@@ -59,9 +59,32 @@
 - **按用户看到的区域合并**：同一块界面上的几处调整写成一条，而不是一个 commit 一条。
 - **判据是「用户会不会注意到」**：重构、测试、依赖升级、文档、内部工具一律不写。
   整个版本确实没有可见变化时，两段各写一句「本次只包含内部改进，界面没有可见变化」。
-- 上限：每段 6 条；单条中文 90 字、英文 240 字符。超了说明还在写开发日志，先合并。
+- 上限：每段 6 条；单条中文 90 字、英文 240 字符。超了说明还在写开发日志，先合并。配图不算条目，见下文「配图」。
 - 不出现文件路径、代码标识符、`#123` 这类编号，也不出现「重构 / 单测 / 守卫」等内部词。
   关联 PR 与 issue 放在 Release 之外的说明或 Footer 里。
+
+## 配图（可选）
+
+默认不带图。发版时用户给了介绍图（常见是中英各一张），才按用户说的位置插进去。
+
+```md
+## 中文
+
+![Vetta 0.6.34 本版介绍](https://github.com/openvetta/open-vetta/releases/download/v0.6.34/whats-new-zh.webp)
+
+### 新增
+```
+
+- **放在哪**：图片只当 GitHub Release 附件，不进仓库、不进安装包。本地暂存在
+  `.github/release-notes/images/v<版本>/`（已 gitignore），发版后由
+  `release-notes.mjs --upload-images` 上传。地址按 tag 与文件名确定，写说明时就能定下来。
+- **写在哪**：单独一行，放在 `## English` / `## 中文` 段内任意位置（段首、某个小节前、条目之间）。
+  中文段放中文图、英文段放英文图；只有一张通用图就两段都引用同一个文件。
+- **格式**：转成 WebP（截图、像素风用 `cwebp -lossless -z 9`，照片用 `cwebp -q 85`），单张不超过 1MB；
+  `![说明](地址)` 的说明文字必填。每段最多 3 张。
+- **加载不出来就当没图**：离线、网络打不开 GitHub、刚发版附件还没传上时，应用里整张图不显示、
+  不留空白，所以正文必须不看图也能读懂，图只做锦上添花。
+- 改版本号（`--retarget`）时，图片地址与本地暂存目录跟着一起改。
 
 ## 开发流水放哪
 
@@ -78,6 +101,8 @@
 | --- | --- |
 | `node scripts/release/release-notes.mjs --check` | 定稿门禁：双语两段、条数、长度、内部术语、占位文字、Footer 指向。发布流水线的 quality 阶段跑的就是它 |
 | `node scripts/release/release-notes.mjs --status` | 查看当前版本是 `unreleased` 还是 `released` |
+| `node scripts/release/release-notes.mjs --images` | 核对说明引用的配图在本地都有、体积合规（预检也会查） |
+| `node scripts/release/release-notes.mjs --upload-images` | Release 建好后上传配图并确认地址能打开；没配图时什么都不做 |
 | `node scripts/release/release-notes.mjs --mark-released` | 发版完成后标为已发布（默认今天） |
 | `node scripts/release/collect-release-commits.mjs` | 列出上一版到 HEAD 的提交、动机与触及区域，起草用 |
 | `node scripts/release/release-preflight.mjs` | 打 tag 前预检，在合并好的 main 上运行，含说明定稿与上一版核对 |

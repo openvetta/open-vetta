@@ -21,7 +21,32 @@ export const LIMITS = {
 	itemsPerLanguage: 6,
 	// 中文一个字承载的信息量约为英文三个字符，因此上限按语言分开。
 	itemLength: { en: 240, zh: 90 },
+	// 配图是可选的：一般一段一张介绍图，多给一两张余量。
+	imagesPerLanguage: 3,
 };
+
+/**
+ * 配图托管在 GitHub Release 附件里，不进仓库也不进安装包；地址由 tag 与文件名决定，
+ * 写说明时就能定下来，发版后再上传。应用里加载不出来时整张图隐藏，正文照常可读。
+ */
+export const RELEASE_IMAGE_BASE = "https://github.com/openvetta/open-vetta/releases/download";
+export const RELEASE_IMAGE_NAME = /^[A-Za-z0-9][\w.-]*\.(?:webp|png|jpe?g|gif|avif)$/i;
+
+/** 单独成行的图片：`![说明](地址)`，或外面再包一层链接 `[![说明](地址)](链接)`。 */
+const IMAGE_LINE = /^(?:\[)?!\[([^\]]*)\]\((\S+?)\)(?:\]\((\S+?)\))?$/;
+
+/** 地址是本仓库某个 tag 下的 Release 附件时，返回 { tag, name }。 */
+export function parseReleaseImageUrl(url) {
+	const prefix = `${RELEASE_IMAGE_BASE}/`;
+	if (!String(url).startsWith(prefix)) return null;
+	const [tag, name, ...rest] = String(url).slice(prefix.length).split("/");
+	if (rest.length > 0 || !/^v\d+\.\d+\.\d+$/.test(tag ?? "") || !RELEASE_IMAGE_NAME.test(name ?? "")) return null;
+	return { tag, name };
+}
+
+export function releaseImageUrl(version, name) {
+	return `${RELEASE_IMAGE_BASE}/v${version}/${name}`;
+}
 
 const LANGUAGE_BY_HEADING = new Map([
 	["english", "en"],
@@ -63,6 +88,7 @@ function emptyLanguage() {
 	return {
 		total: 0,
 		items: [],
+		images: [],
 		sections: { added: [], improved: [], fixed: [], upgrade: [] },
 	};
 }
@@ -80,6 +106,7 @@ export function parseReleaseNotes(text) {
 		languages: { en: emptyLanguage(), zh: emptyLanguage() },
 		strayHeadings: [],
 		strayBullets: [],
+		strayImages: [],
 	};
 	let language = null;
 	let section = null;
@@ -130,6 +157,14 @@ export function parseReleaseNotes(text) {
 			continue;
 		}
 
+		const image = IMAGE_LINE.exec(trimmed.trim());
+		if (image) {
+			const entry = { alt: image[1].trim(), url: image[2], line };
+			if (language) parsed.languages[language].images.push(entry);
+			else parsed.strayImages.push(entry);
+			continue;
+		}
+
 		const bullet = /^[-*] (.+)$/.exec(trimmed);
 		if (!bullet) continue;
 		if (!language || !section) {
@@ -172,8 +207,29 @@ export function validateReleaseNotes(text, { version, previousTag } = {}) {
 		problems.push(`第 ${stray.line} 行的条目不在任何小节里；放进 新增 / 改进 / 修复 / 升级注意 之下`);
 	}
 
+	for (const stray of parsed.strayImages) {
+		problems.push(`第 ${stray.line} 行的配图不在 \`## English\` / \`## 中文\` 段里；放进对应语言的段落，应用只显示界面语言那一段`);
+	}
+
 	for (const language of RELEASE_NOTE_LANGUAGES) {
 		const block = parsed.languages[language];
+		const languageName = language === "zh" ? "中文" : "English";
+		if (block.images.length > LIMITS.imagesPerLanguage) {
+			problems.push(`${languageName} 有 ${block.images.length} 张配图，超过 ${LIMITS.imagesPerLanguage} 张上限`);
+		}
+		for (const image of block.images) {
+			if (!image.alt) {
+				problems.push(`第 ${image.line} 行的配图缺少说明文字 \`![说明](地址)\`：图片加载不出来、读屏时靠它`);
+			}
+			const target = parseReleaseImageUrl(image.url);
+			if (!target) {
+				problems.push(
+					`第 ${image.line} 行的配图地址 ${image.url} 不是本仓库的 Release 附件；写成 ${RELEASE_IMAGE_BASE}/v<版本>/<文件名>.webp`,
+				);
+			} else if (version && target.tag !== `v${version}`) {
+				problems.push(`第 ${image.line} 行的配图指向 ${target.tag}，应为本版 v${version} 的附件`);
+			}
+		}
 		if (block.total > LIMITS.itemsPerLanguage) {
 			problems.push(
 				`${language === "zh" ? "中文" : "English"} 有 ${block.total} 条，超过 ${LIMITS.itemsPerLanguage} 条上限；把同类合并成主题，细节留在代码与 PR 里`,
@@ -227,6 +283,17 @@ export function validateReleaseNotes(text, { version, previousTag } = {}) {
 	return { problems, warnings, stats };
 }
 
+/** 说明里引用的配图，按出现顺序去重；只认本仓库 Release 附件的地址。 */
+export function releaseNoteImages(text) {
+	const parsed = parseReleaseNotes(text);
+	const seen = new Map();
+	for (const image of [...parsed.languages.en.images, ...parsed.languages.zh.images, ...parsed.strayImages]) {
+		const target = parseReleaseImageUrl(image.url);
+		if (target && !seen.has(image.url)) seen.set(image.url, { ...target, url: image.url });
+	}
+	return [...seen.values()];
+}
+
 /** 预检摘要用的一句话，例：`中文 4 条（新增 1 / 改进 3）/ English 4 条`。 */
 export function summarizeReleaseNotes(text) {
 	const parsed = parseReleaseNotes(text);
@@ -235,7 +302,8 @@ export function summarizeReleaseNotes(text) {
 		.filter(([, items]) => items.length > 0)
 		.map(([key, items]) => `${SECTION_LABELS.zh[key]} ${items.length}`);
 	const zhText = `中文 ${zh.total} 条${sections.length > 0 ? `（${sections.join(" / ")}）` : ""}`;
-	return `${zhText}/ English ${parsed.languages.en.total} 条`;
+	const imageCount = zh.images.length + parsed.languages.en.images.length;
+	return `${zhText}/ English ${parsed.languages.en.total} 条${imageCount > 0 ? `，配图 ${imageCount} 张` : ""}`;
 }
 
 const COMPARE_BASE = "https://github.com/openvetta/open-vetta/compare";

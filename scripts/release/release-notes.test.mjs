@@ -6,11 +6,13 @@ import { readFileSync } from "node:fs";
 import {
 	checkReleaseNotes,
 	desktopVersion,
+	inspectReleaseImages,
 	markReleased,
 	parseReleaseStatus,
 	releaseNotesPath,
 	requireReleaseNotes,
 	requireUnreleasedNotes,
+	uploadReleaseImages,
 } from "./release-notes.mjs";
 
 const roots = [];
@@ -131,3 +133,54 @@ describe("release status marker", () => {
 	});
 });
 
+describe("release note images", () => {
+	const url = (name) => `https://github.com/openvetta/open-vetta/releases/download/v0.6.34/${name}`;
+	const withImages = (names) => (v) =>
+		[`# Vetta ${v}`, "<!-- release-status: unreleased -->", "", "## 中文", "", ...names.map((n) => `![介绍](${url(n)})`), ""].join("\n");
+	const stage = (root, name, bytes) => {
+		mkdirSync(join(root, ".github/release-notes/images/v0.6.34"), { recursive: true });
+		writeFileSync(join(root, ".github/release-notes/images/v0.6.34", name), Buffer.alloc(bytes));
+	};
+
+	it("没有配图时什么都不传", async () => {
+		const root = fixtureRoot("0.6.34", ["0.6.34"], withImages([]));
+		const calls = [];
+		await expect(uploadReleaseImages("0.6.34", { root, github: (args) => calls.push(args) })).resolves.toEqual([]);
+		expect(calls).toEqual([]);
+	});
+
+	it("引用的图片本地缺失或过大都要报出来", () => {
+		const root = fixtureRoot("0.6.34", ["0.6.34"], withImages(["a.webp", "b.webp"]));
+		stage(root, "b.webp", 2 * 1024 * 1024);
+		const { problems } = inspectReleaseImages("0.6.34", root);
+		expect(problems.join("\n")).toContain("本地没有 .github/release-notes/images/v0.6.34/a.webp");
+		expect(problems.join("\n")).toContain("超过 1024KB");
+	});
+
+	it("上传到本版 Release 并逐个确认能打开", async () => {
+		const root = fixtureRoot("0.6.34", ["0.6.34"], withImages(["whats-new-en.webp", "whats-new-zh.webp"]));
+		stage(root, "whats-new-en.webp", 100);
+		stage(root, "whats-new-zh.webp", 100);
+		const calls = [];
+		const checked = [];
+		const images = await uploadReleaseImages("0.6.34", {
+			root,
+			github: (args) => calls.push(args),
+			reachable: async (u) => (checked.push(u), true),
+		});
+		expect(images.map((image) => image.name)).toEqual(["whats-new-en.webp", "whats-new-zh.webp"]);
+		expect(calls).toHaveLength(1);
+		expect(calls[0].slice(0, 2)).toEqual(["release", "upload"]);
+		expect(calls[0][2]).toBe("v0.6.34");
+		expect(calls[0].at(-1)).toBe("--clobber");
+		expect(checked).toEqual([url("whats-new-en.webp"), url("whats-new-zh.webp")]);
+	});
+
+	it("上传后打不开就失败，不当作完成", async () => {
+		const root = fixtureRoot("0.6.34", ["0.6.34"], withImages(["a.webp"]));
+		stage(root, "a.webp", 100);
+		await expect(
+			uploadReleaseImages("0.6.34", { root, github: () => {}, reachable: async () => false }),
+		).rejects.toThrow(/上传后仍打不开/);
+	});
+});

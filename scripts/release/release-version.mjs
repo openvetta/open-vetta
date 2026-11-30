@@ -20,6 +20,7 @@ import { releaseNoteTemplate } from "./release-notes-format.mjs";
 import {
 	desktopVersion,
 	parseReleaseStatus,
+	releaseImagesDir,
 	releaseNotesPath,
 	requireReleaseNotes,
 	requireUnreleasedNotes,
@@ -134,9 +135,14 @@ export function retarget({ root = repositoryRoot, version, latestReleased, allow
 	if (existsSync(join(root, toPath))) throw new Error(`${toPath} 已存在`);
 	const text = readFileSync(join(root, fromPath), "utf8")
 		.replace(/^# Vetta .+$/m, `# Vetta ${version}`)
-		.replace(/^(\*\*Full Changelog\*\*: \S*\.\.\.)v\d+\.\d+\.\d+\s*$/m, `$1v${version}`);
+		.replace(/^(\*\*Full Changelog\*\*: \S*\.\.\.)v\d+\.\d+\.\d+\s*$/m, `$1v${version}`)
+		// 配图地址按 tag 定址，跟着版本号一起改；本地暂存的图片目录也一起改名。
+		.replaceAll(`/releases/download/v${current}/`, `/releases/download/v${version}/`);
 	writeFileSync(join(root, fromPath), text);
 	renameSync(join(root, fromPath), join(root, toPath));
+	const imagesFrom = join(root, releaseImagesDir(current));
+	const imagesTo = join(root, releaseImagesDir(version));
+	if (existsSync(imagesFrom) && !existsSync(imagesTo)) renameSync(imagesFrom, imagesTo);
 	writeVersion(root, version);
 	return { from: current, version, bump, notesPath: toPath };
 }
