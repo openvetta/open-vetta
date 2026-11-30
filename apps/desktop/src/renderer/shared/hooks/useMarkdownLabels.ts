@@ -1,10 +1,13 @@
 import { isMac, isWindows } from "@shared/lib/platform";
+import { linkOpenTargetAtom } from "@shared/store/atoms";
 import type { MarkdownLabels } from "@vetta-org/theme-ui/markdown";
+import { useAtomValue } from "jotai";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
 export function useMarkdownLabels(): MarkdownLabels {
 	const { t } = useTranslation("chat");
+	const linkOpenTarget = useAtomValue(linkOpenTargetAtom);
 	return useMemo(
 		() => ({
 			copy: t("copyButton.label"),
@@ -16,6 +19,13 @@ export function useMarkdownLabels(): MarkdownLabels {
 					: isWindows
 						? t("markdown.revealInExplorer")
 						: t("markdown.revealInFileManager"),
+			},
+			// 第一项永远是当前默认方式，第二项是另一种，跟随「链接打开方式」设置互换。
+			urlLink: {
+				open: linkOpenTarget === "system" ? t("markdown.openLinkInSystemBrowser") : t("markdown.openLinkInVetta"),
+				openAlternate:
+					linkOpenTarget === "system" ? t("markdown.openLinkInVetta") : t("markdown.openLinkInSystemBrowser"),
+				copy: t("markdown.copyLink"),
 			},
 			rich: {
 				preview: t("markdown.preview"),
@@ -40,6 +50,6 @@ export function useMarkdownLabels(): MarkdownLabels {
 				actionFailed: t("markdown.actionFailed"),
 			},
 		}),
-		[t],
+		[linkOpenTarget, t],
 	);
 }

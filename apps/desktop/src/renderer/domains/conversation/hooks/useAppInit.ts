@@ -8,6 +8,7 @@ import {
 	SELECTED_MODEL_STORAGE_KEY,
 	selectedModelAtom,
 	sessionExecutionModeAtom,
+	setLinkOpenTargetAtom,
 	workspacePathAtom,
 } from "@shared/store/atoms";
 import { useSetAtom } from "jotai";
@@ -21,6 +22,7 @@ export function useAppInit(): void {
 	const setSessionExecutionMode = useSetAtom(sessionExecutionModeAtom);
 	const setKnowledgeBaseEnabled = useSetAtom(knowledgeBaseEnabledAtom);
 	const setKnowledgeProcessingCwd = useSetAtom(knowledgeProcessingCwdAtom);
+	const setLinkOpenTarget = useSetAtom(setLinkOpenTargetAtom);
 	const { refreshProjects } = useProjectActions();
 	const { refreshProjects: refreshBatchProjects } = useBatchTasks();
 
@@ -41,6 +43,7 @@ export function useAppInit(): void {
 			setSessionExecutionMode(executionMode);
 			localStorage.setItem("vetta-session-execution-mode", executionMode);
 			setKnowledgeBaseEnabled(config.knowledgeBase?.enabled === true);
+			setLinkOpenTarget(config.linkOpenTarget === "system" ? "system" : "builtin");
 			if (config.knowledgeProcessingCwd) {
 				setKnowledgeProcessingCwd(config.knowledgeProcessingCwd);
 			}
@@ -76,5 +79,6 @@ export function useAppInit(): void {
 		setDefaultImConversationCwd,
 		setKnowledgeBaseEnabled,
 		setKnowledgeProcessingCwd,
+		setLinkOpenTarget,
 	]);
 }

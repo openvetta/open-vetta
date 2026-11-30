@@ -1,4 +1,5 @@
 import type { FileLinkMenuLabels } from "./FileLinkBadge";
+import type { UrlLinkMenuLabels } from "./UrlLinkBadge";
 
 export interface RichContentLabels {
 	preview: string;
@@ -51,5 +52,7 @@ export interface MarkdownLabels {
 	copied: string;
 	/** 文件徽标右键菜单文案；缺省时不出菜单。 */
 	fileLink?: FileLinkMenuLabels;
+	/** 网址徽标右键菜单文案；缺省时不出菜单。 */
+	urlLink?: UrlLinkMenuLabels;
 	rich?: RichContentLabels;
 }

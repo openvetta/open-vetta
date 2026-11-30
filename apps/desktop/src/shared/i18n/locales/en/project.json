@@ -208,6 +208,7 @@
 		"claw": "Claw"
 	},
 	"actions": {
+		"addProject": "Add Project",
 		"newProject": "New Project",
 		"openProject": "Open Project",
 		"addFromRemoteHost": "Add from remote host",
@@ -231,6 +232,7 @@
 		"hintClose": "Esc Close",
 		"hintCreate": "Enter Create",
 		"hintClone": "Enter Clone",
+		"hintAdd": "Enter Add",
 		"hintStop": "Esc Stop",
 		"hintBack": "Esc Back"
 	},
@@ -432,7 +434,9 @@
 		"details": "Technical details",
 		"backToHosts": "Pick another host",
 		"cancel": "Cancel",
-		"confirm": "Add this folder as a project",
+		"confirm": "Use this folder",
+		"nameLabel": "Project name",
+		"nameDescription": "{{location}}\nDefaults to the folder name. Pick something easier to tell apart; you can also rename it later from the sidebar.",
 		"failedTitle": "Could not add this project"
 	},
 	"orphanRemote": {

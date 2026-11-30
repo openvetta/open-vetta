@@ -20,7 +20,10 @@ const mocks = vi.hoisted(() => ({
 		],
 	),
 	pasteUserMessage: vi.fn(),
+	pathForFile: vi.fn((_file: File) => ""),
+	insertInputParts: vi.fn(),
 	recordInputImagesAdded: vi.fn(),
+	recordInputFilesAdded: vi.fn(),
 }));
 
 vi.mock("@lexical/react/LexicalComposerContext", () => ({
@@ -43,6 +46,11 @@ vi.mock("../persistImages", () => ({
 }));
 vi.mock("@shared/lib/app-monitor-events", () => ({
 	recordInputImagesAdded: mocks.recordInputImagesAdded,
+	recordInputFilesAdded: mocks.recordInputFilesAdded,
+}));
+vi.mock("../inputEditorHandle", () => ({
+	$insertInputParts: vi.fn(),
+	insertInputParts: mocks.insertInputParts,
 }));
 
 const { PasteImagePlugin } = await import("./PasteImagePlugin");
@@ -55,9 +63,16 @@ describe("PasteImagePlugin", () => {
 		mocks.persistImageFiles.mockClear();
 		mocks.pasteUserMessage.mockReset();
 		mocks.recordInputImagesAdded.mockClear();
+		mocks.recordInputFilesAdded.mockClear();
+		mocks.insertInputParts.mockClear();
+		mocks.pathForFile.mockReset();
+		mocks.pathForFile.mockReturnValue("");
 		Object.defineProperty(window, "vetta", {
 			configurable: true,
-			value: { clipboard: { pasteUserMessage: mocks.pasteUserMessage } },
+			value: {
+				clipboard: { pasteUserMessage: mocks.pasteUserMessage },
+				fs: { pathForFile: mocks.pathForFile },
+			},
 		});
 	});
 
@@ -127,5 +142,63 @@ describe("PasteImagePlugin", () => {
 			]),
 		);
 		expect(mocks.persistBase64Images).not.toHaveBeenCalled();
+	});
+
+	it("inserts Finder-copied files and folders as path tokens, persisting only the copied images", async () => {
+		render(<PasteImagePlugin />);
+		let prevented = 0;
+		const preventDefault = () => {
+			prevented += 1;
+		};
+		const folder = new File([], "adir", { type: "" });
+		const picture = new File([new Uint8Array([9])], "pic.png", { type: "image/png" });
+		const text = new File([new Uint8Array([1])], "notes.txt", { type: "text/plain" });
+		const paths = new Map<File, string>([
+			[folder, "/Users/me/adir"],
+			[picture, "/Users/me/pic.png"],
+			[text, "/Users/me/notes.txt"],
+		]);
+		mocks.pathForFile.mockImplementation((file: File) => paths.get(file) ?? "");
+		mocks.persistImageFiles.mockResolvedValueOnce(["C:/persisted/pic.png"]);
+		const item = (file: File, isDirectory: boolean) => ({
+			kind: "file",
+			type: file.type,
+			getAsFile: () => file,
+			webkitGetAsEntry: () => ({ isDirectory }),
+		});
+		const event = {
+			clipboardData: {
+				items: [item(folder, true), item(picture, false), item(text, false)],
+				getData: vi.fn(() => ""),
+			},
+			preventDefault,
+		} as unknown as ClipboardEvent;
+
+		expect(mocks.handler?.(event)).toBe(true);
+		expect(prevented).toBe(1);
+		// 整段调用序列一起断言：文件与文件夹按原路径、图片落盘后的路径，只插入一批。
+		await waitFor(() =>
+			expect(mocks.insertInputParts.mock.calls).toEqual([
+				[
+					[
+						{ kind: "file", path: "/Users/me/adir", isDirectory: true },
+						{ kind: "file", path: "/Users/me/notes.txt", isDirectory: false },
+						{ kind: "image", path: "C:/persisted/pic.png" },
+					],
+				],
+			]),
+		);
+		// 只有图片落盘，文档和文件夹不复制。
+		expect(mocks.persistImageFiles.mock.calls).toEqual([[[picture], null, "paste"]]);
+		expect(mocks.pasteUserMessage.mock.calls).toEqual([]);
+		expect(mocks.recordInputFilesAdded.mock.calls).toEqual([
+			[
+				"paste",
+				[
+					{ path: "/Users/me/adir", name: "adir", isDirectory: true, sizeBytes: 0 },
+					{ path: "/Users/me/notes.txt", name: "notes.txt", isDirectory: false, sizeBytes: 1 },
+				],
+			],
+		]);
 	});
 });

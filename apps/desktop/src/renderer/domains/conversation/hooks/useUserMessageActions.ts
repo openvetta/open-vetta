@@ -1,9 +1,10 @@
-import type { ConversationUserMessageViewModel } from "@shared/conversation";
+import { type ConversationUserMessageViewModel, userAuthoredText } from "@shared/conversation";
 import { type InputSegment, parseInputSegments, segmentsToText } from "@shared/lib/input-tokens";
 import {
 	type ActiveSession,
 	activeSessionAtom,
 	appshotAttachmentAtom,
+	browserCapturesAtom,
 	confirmDialogAtom,
 	inputValueAtom,
 	isStreamingAtom,
@@ -30,7 +31,7 @@ function matchesPromptRef(segment: InputSegment, ref: { readonly kind: string; r
 
 function fillInputFromUserMessage(message: ConversationUserMessageViewModel): void {
 	const store = getDefaultStore();
-	const { segments, legacyRef } = parseInputSegments(message.text);
+	const { segments, legacyRef } = parseInputSegments(userAuthoredText(message.text));
 	const ref = message.promptRef ?? legacyRef ?? null;
 	const restored: InputSegment[] = [...segments];
 	if (ref && ref.kind === "skill" && !restored.some((segment) => matchesPromptRef(segment, ref))) {
@@ -40,7 +41,11 @@ function fillInputFromUserMessage(message: ConversationUserMessageViewModel): vo
 		restored.flatMap((segment) => (segment.kind === "file" || segment.kind === "image" ? [segment.path] : [])),
 	);
 	for (const attachment of message.attachments ?? []) {
-		if (covered.has(attachment.path)) continue;
+		if (
+			covered.has(attachment.path) ||
+			message.browserCaptures?.some((capture) => capture.imagePath === attachment.path)
+		)
+			continue;
 		covered.add(attachment.path);
 		restored.push(
 			attachment.kind === "image" || isUserImageFile(attachment.path)
@@ -54,6 +59,7 @@ function fillInputFromUserMessage(message: ConversationUserMessageViewModel): vo
 	}
 	store.set(inputValueAtom, segmentsToText(restored));
 	store.set(appshotAttachmentAtom, null);
+	store.set(browserCapturesAtom, message.browserCaptures?.map((capture) => ({ ...capture })) ?? []);
 }
 
 function inputHasDraft(): boolean {
@@ -61,7 +67,8 @@ function inputHasDraft(): boolean {
 	return (
 		store.get(inputValueAtom).trim().length > 0 ||
 		store.get(mentionedFilesAtom).length > 0 ||
-		store.get(appshotAttachmentAtom) !== null
+		store.get(appshotAttachmentAtom) !== null ||
+		store.get(browserCapturesAtom).length > 0
 	);
 }
 

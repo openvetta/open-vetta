@@ -23,6 +23,7 @@ import {
 import { SkillTypeIcon } from "../skills/skill-icon";
 import { InlineTokenChip } from "./InlineTokenChip";
 import { FileLinkBadge } from "./FileLinkBadge";
+import { type OpenUrlHandler, UrlLinkBadge } from "./UrlLinkBadge";
 import { WebsiteIcon } from "./WebsiteIcon";
 import { useRenderSnapshot } from "./use-render-snapshot";
 import { chatUrlTransform, classifyMarkdownLink, normalizeLocalFileLinksInMarkdown } from "./markdown-link";
@@ -63,7 +64,8 @@ export interface MarkdownContentProps {
 	onOpenFile: (path: string) => void;
 	/** 在系统文件管理器中定位文件；传入后文件徽标右键出现「在访达中显示」。 */
 	onRevealFile?: (path: string) => void;
-	onOpenUrl: (url: string) => void;
+	/** `alternate` 为 true 时改用非默认的打开方式（右键第二项、⌘/Ctrl+点击）。 */
+	onOpenUrl: OpenUrlHandler;
 	/** 传入即启用行内 token 渲染；仅用户消息需要，助手 markdown 不受影响。 */
 	inlineTokens?: InlineTokenSupport;
 }
@@ -273,21 +275,34 @@ export const MarkdownContent = memo(function MarkdownContent({
 				}
 				if (kind.type === "url") {
 					return (
-						<a
-							href={kind.url}
-							title={kind.url}
+						<UrlLinkBadge
+							url={kind.url}
 							className={LINK_BADGE_CLASS}
-							onClick={(e) => {
-								e.preventDefault();
-								onOpenUrlRef.current(kind.url);
-							}}
+							menuLabels={labelsRef.current.urlLink}
+							onOpen={(...args) => onOpenUrlRef.current(...args)}
 						>
 							<WebsiteIcon href={kind.url} />
 							<span className="truncate">{children}</span>
+						</UrlLinkBadge>
+					);
+				}
+				// 邮件地址交给宿主（系统邮件客户端），不进内置浏览器。
+				if (/^mailto:/i.test(kind.href)) {
+					return (
+						<a
+							href={kind.href}
+							title={kind.href}
+							className="text-chart-2 underline decoration-chart-2/30"
+							onClick={(e) => {
+								e.preventDefault();
+								onOpenUrlRef.current(kind.href);
+							}}
+						>
+							{children}
 						</a>
 					);
 				}
-				// mailto / fragment / unknown: never target=_blank — that opens the OS browser
+				// fragment / unknown: never target=_blank — that opens the OS browser
 				// for misclassified local paths. Keep visible but non-navigating.
 				return (
 					<span className="text-chart-2 underline decoration-chart-2/30" title={kind.href || undefined}>

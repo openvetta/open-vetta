@@ -41,14 +41,26 @@ export function ProjectsPanel(props: ProjectsPanelProps): JSX.Element {
 	};
 
 	const showEmptyProjectsSection = spaceId !== MAIN_SPACE && !hasUserProjects;
-	// 平铺时项目会话已并入「对话」列表，项目区整体收起。
-	const showProjectsRegion = model.sessionGrouping === "project" && (hasUserProjects || showEmptyProjectsSection);
 	const showStartCard =
 		!hasUserProjects &&
 		!showEmptyProjectsSection &&
 		!model.defaultSessionsLoading &&
 		model.defaultSessions.length === 0 &&
 		model.defaultConversationFilter === "conversation";
+	// 「添加项目」必须始终可达（openvetta/open-vetta#94）：引导卡片不在时，
+	// 没有项目也要露出带「+」的项目区标题。
+	const showAddProjectHeader = !showStartCard && !model.defaultSessionsLoading;
+	// 平铺时项目会话已并入「对话」列表，项目区整体收起，「添加项目」改挂在「对话」标题行。
+	const showProjectsRegion =
+		model.sessionGrouping === "project" && (hasUserProjects || showEmptyProjectsSection || showAddProjectHeader);
+	const conversationHeaderActions =
+		model.sessionGrouping !== "project" && (hasUserProjects || showAddProjectHeader) ? (
+			<AddProjectMenu
+				className="shrink-0"
+				iconClassName="icon-[solar--add-folder-linear]"
+				reveal={hasUserProjects ? "hover" : "always"}
+			/>
+		) : undefined;
 
 	const defaultSection =
 		showDefaultRegion && model.defaultProject ? (
@@ -57,6 +69,7 @@ export function ProjectsPanel(props: ProjectsPanelProps): JSX.Element {
 					activeSessionPath={model.activeSessionPath}
 					activeTeamSessionId={model.activeTeamSessionId}
 					defaultConversationFilter={model.defaultConversationFilter}
+					headerActions={conversationHeaderActions}
 					listClassName={props.defaultSessionListClassName}
 					project={model.defaultProject}
 					projectOrigins={model.defaultProjectOrigins}

@@ -71,6 +71,8 @@ export interface DesktopConfigData {
 	notificationsEnabled?: boolean;
 	/** Agent 事件的系统横幅、内置提示音与显示时机。 */
 	notificationPreferences: DesktopNotificationPreferences;
+	/** 对话里的网址链接默认打开位置。缺省视为 "builtin"（内置浏览器）。 */
+	linkOpenTarget?: "builtin" | "system";
 	/** 实验性功能开关分组（「Agent配置 → 扩展功能」）。缺省视为全部开启。 */
 	experimental?: {
 		/** Vetta CLI 提示词开关。仅对桌面端对话会话生效，缺省开。 */

@@ -52,12 +52,19 @@ export interface InsertTokenOptions {
 	replaceTrigger?: boolean;
 }
 
-export type InputInsertionPart = { kind: "text"; text: string } | { kind: "image"; path: string };
+export type InputInsertionPart =
+	| { kind: "text"; text: string }
+	| { kind: "image"; path: string }
+	| { kind: "file"; path: string; isDirectory: boolean };
 
 export function $insertInputParts(parts: readonly InputInsertionPart[]): void {
 	for (const part of parts) {
 		if (part.kind === "image") {
 			$insertTokenNodes([$createImageTokenNode(part.path)]);
+			continue;
+		}
+		if (part.kind === "file") {
+			$insertTokenNodes([$createFileTokenNode(part.path, part.isDirectory)]);
 			continue;
 		}
 		const selection = $getSelection();

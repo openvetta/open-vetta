@@ -9,6 +9,40 @@ import { activeSessionAtom } from "./chat-atoms";
 
 const BROWSER_TAB_KEY = "browser";
 
+export type LinkOpenTarget = "builtin" | "system";
+
+export const LINK_OPEN_TARGET_STORAGE_KEY = "vetta-link-open-target";
+
+function readCachedLinkOpenTarget(): LinkOpenTarget {
+	try {
+		return localStorage.getItem(LINK_OPEN_TARGET_STORAGE_KEY) === "system" ? "system" : "builtin";
+	} catch {
+		return "builtin";
+	}
+}
+
+/**
+ * 对话里网址链接的默认打开位置（设置 → 通用）。真相源是桌面配置文件，
+ * localStorage 只做首屏缓存，启动后由 useAppInit 用配置值覆盖。
+ */
+export const linkOpenTargetAtom = atom<LinkOpenTarget>(readCachedLinkOpenTarget());
+
+/** 写入内存与首屏缓存；落盘由调用方经 config.set 完成。 */
+export const setLinkOpenTargetAtom = atom(null, (_get, set, target: LinkOpenTarget) => {
+	set(linkOpenTargetAtom, target);
+	try {
+		localStorage.setItem(LINK_OPEN_TARGET_STORAGE_KEY, target);
+	} catch {
+		// 缓存写不进去不影响本次会话
+	}
+});
+
+/** 右键「另一种方式」或 ⌘/Ctrl+点击时取反。 */
+export function resolveLinkOpenTarget(preference: LinkOpenTarget, alternate: boolean): LinkOpenTarget {
+	if (!alternate) return preference;
+	return preference === "builtin" ? "system" : "builtin";
+}
+
 /**
  * 工作空间级内置浏览器：每个 workspace.id 当前预览的 URL。
  * 仅内存存活——切走再切回同一工作空间仍在（webview 跨活动 tab 保活），App 重启清空。

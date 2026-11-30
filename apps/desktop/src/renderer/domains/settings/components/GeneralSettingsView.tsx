@@ -41,6 +41,8 @@ export function GeneralSettingsView({ model }: GeneralSettingsViewProps): JSX.El
 			executionMode={model.executionMode}
 			onExecutionModeChange={(mode) => void model.actions.changeExecutionMode(mode)}
 			sandboxUnavailableReason={model.sandboxUnavailableReason}
+			linkOpenTarget={model.linkOpenTarget}
+			onLinkOpenTargetChange={model.actions.changeLinkOpenTarget}
 			notifications={{
 				sectionTitle: model.labels.sections.notifications,
 				labels: {

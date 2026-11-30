@@ -9,12 +9,15 @@ import { playNotificationSound } from "@shared/audio/notification-sound-player";
 import {
 	confirmDialogAtom,
 	debugModeAtom,
+	type LinkOpenTarget,
+	linkOpenTargetAtom,
 	type SessionExecutionMode,
 	sessionExecutionModeAtom,
+	setLinkOpenTargetAtom,
 	workspacePathAtom,
 } from "@shared/store/atoms";
 import { diagnosticsExportDialogOpenAtom } from "@shared/store/diagnostics-export-atoms";
-import { useAtom, useSetAtom } from "jotai";
+import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { DEFAULT_NOTIFICATION_PREFERENCES } from "@/shared/notification-preferences";
@@ -25,6 +28,7 @@ export interface GeneralSettingsModel {
 	actions: {
 		changeExecutionMode: (mode: string) => Promise<void>;
 		exportDiagnostics: () => void;
+		changeLinkOpenTarget: (target: LinkOpenTarget) => void;
 		resetWorkspace: () => Promise<void>;
 		selectWorkspace: () => Promise<void>;
 		startAppGuide: () => void;
@@ -40,6 +44,7 @@ export interface GeneralSettingsModel {
 	};
 	debugMode: boolean;
 	executionMode: SessionExecutionMode;
+	linkOpenTarget: LinkOpenTarget;
 	labels: GeneralSettingsLabels;
 	notificationsEnabled: boolean;
 	notificationPreferences: DesktopNotificationPreferences;
@@ -55,6 +60,10 @@ interface GeneralSettingsLabels {
 	exportDiagnostics: string;
 	exportDiagnosticsDescription: string;
 	fullAccess: string;
+	linkOpenTarget: string;
+	linkOpenTargetDescription: string;
+	linkOpenTargetBuiltin: string;
+	linkOpenTargetSystem: string;
 	reset: string;
 	sandboxDescription: string;
 	sandboxTitle: string;
@@ -97,6 +106,8 @@ export function useGeneralSettingsModel(): GeneralSettingsModel {
 	const [executionMode, setExecutionMode] = useAtom(sessionExecutionModeAtom);
 	const setConfirmDialog = useSetAtom(confirmDialogAtom);
 	const setDiagnosticsExportDialogOpen = useSetAtom(diagnosticsExportDialogOpenAtom);
+	const linkOpenTarget = useAtomValue(linkOpenTargetAtom);
+	const setLinkOpenTarget = useSetAtom(setLinkOpenTargetAtom);
 	const [sandboxUnavailableReason, setSandboxUnavailableReason] = useState<string | null>(null);
 	const [notificationsEnabled, setNotificationsEnabled] = useState(true);
 	const [notificationPreferences, setNotificationPreferences] = useState(DEFAULT_NOTIFICATION_PREFERENCES);
@@ -215,6 +226,18 @@ export function useGeneralSettingsModel(): GeneralSettingsModel {
 		[executionMode, sandboxUnavailableReason, setExecutionMode],
 	);
 
+	const changeLinkOpenTarget = useCallback(
+		(target: LinkOpenTarget) => {
+			if (target === linkOpenTarget) return;
+			setLinkOpenTarget(target);
+			void window.vetta.config.set({ linkOpenTarget: target }).catch((error: unknown) => {
+				console.error("[GeneralSettings] failed to save link open target:", error);
+			});
+			recordSettingsUsage({ tab: "general", action: "changed", target: "link-open-target", value: target });
+		},
+		[linkOpenTarget, setLinkOpenTarget],
+	);
+
 	const startAppGuide = useCallback(() => {
 		openSetupWizard();
 		recordSettingsUsage({ tab: "general", action: "selected", target: "setup-guide" });
@@ -228,6 +251,10 @@ export function useGeneralSettingsModel(): GeneralSettingsModel {
 			exportDiagnostics: t("exportDiagnostics"),
 			exportDiagnosticsDescription: t("exportDiagnosticsDescription"),
 			fullAccess: t("fullAccess"),
+			linkOpenTarget: t("linkOpenTarget"),
+			linkOpenTargetDescription: t("linkOpenTargetDescription"),
+			linkOpenTargetBuiltin: t("linkOpenTargetBuiltin"),
+			linkOpenTargetSystem: t("linkOpenTargetSystem"),
 			reset: t("reset"),
 			sandboxDescription: t("sandboxDescription"),
 			sandboxTitle: t("sandbox.title"),
@@ -278,6 +305,7 @@ export function useGeneralSettingsModel(): GeneralSettingsModel {
 	return {
 		actions: {
 			changeExecutionMode,
+			changeLinkOpenTarget,
 			exportDiagnostics,
 			resetWorkspace,
 			selectWorkspace,
@@ -300,6 +328,7 @@ export function useGeneralSettingsModel(): GeneralSettingsModel {
 		},
 		debugMode,
 		executionMode,
+		linkOpenTarget,
 		labels,
 		notificationsEnabled,
 		notificationPreferences,

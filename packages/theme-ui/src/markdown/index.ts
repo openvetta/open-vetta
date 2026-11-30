@@ -10,3 +10,4 @@ export { MarkdownContent } from "./MarkdownContent";
 export type { RichContentLabels } from "./rich-labels";
 export type { StableMarkdownSplit } from "./stable-blocks";
 export { splitStableMarkdownBlocks } from "./stable-blocks";
+export type { OpenUrlHandler, UrlLinkMenuLabels } from "./UrlLinkBadge";
