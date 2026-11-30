@@ -2,7 +2,7 @@
 
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { ReleaseNoteMarkdown } from "./ReleaseNoteMarkdown";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -17,12 +17,12 @@ afterEach(() => {
 	}
 });
 
-function mount(note: string): HTMLDivElement {
+function mount(note: string, onOpenImage?: (image: { src: string; alt: string }) => void): HTMLDivElement {
 	const container = document.createElement("div");
 	document.body.append(container);
 	const root = createRoot(container);
 	mounted.push({ root, container });
-	act(() => root.render(<ReleaseNoteMarkdown>{note}</ReleaseNoteMarkdown>));
+	act(() => root.render(<ReleaseNoteMarkdown onOpenImage={onOpenImage}>{note}</ReleaseNoteMarkdown>));
 	return container;
 }
 
@@ -54,5 +54,31 @@ describe("release note images", () => {
 		const paragraph = container.querySelector("p") as HTMLParagraphElement;
 		expect(paragraph.querySelector('[data-release-image="failed"]')).not.toBeNull();
 		expect(paragraph.className).toContain("[&:has([data-release-image])]:my-0");
+	});
+
+	it("opens the loaded image in the host lightbox instead of following the GitHub link", () => {
+		const onOpenImage = vi.fn();
+		const container = mount(`[![本版介绍](${URL_ZH})](${URL_ZH})`, onOpenImage);
+		const image = container.querySelector("img") as HTMLImageElement;
+		const button = container.querySelector("button") as HTMLButtonElement;
+		expect(button.className).toBe("hidden");
+
+		act(() => {
+			image.dispatchEvent(new Event("load"));
+		});
+		expect(button.className).toContain("cursor-zoom-in");
+		expect(button.getAttribute("aria-label")).toBe("本版介绍");
+
+		const click = new MouseEvent("click", { bubbles: true, cancelable: true });
+		act(() => {
+			button.dispatchEvent(click);
+		});
+		expect(onOpenImage).toHaveBeenCalledWith({ src: URL_ZH, alt: "本版介绍" });
+		expect(click.defaultPrevented).toBe(true);
+	});
+
+	it("is not clickable when the host offers no lightbox", () => {
+		const container = mount(`![本版介绍](${URL_ZH})`);
+		expect(container.querySelector("button")).toBeNull();
 	});
 });

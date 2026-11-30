@@ -1,4 +1,4 @@
-import { type JSX, useState } from "react";
+import { createContext, type JSX, type MouseEvent, useContext, useState } from "react";
 import ReactMarkdown, { type Components, defaultUrlTransform } from "react-markdown";
 import remarkGfm from "remark-gfm";
 
@@ -26,6 +26,13 @@ function isWebImage(src: string | undefined): src is string {
 	}
 }
 
+export interface ReleaseNoteImageTarget {
+	readonly src: string;
+	readonly alt: string;
+}
+
+const OpenImageContext = createContext<((image: ReleaseNoteImageTarget) => void) | undefined>(undefined);
+
 /**
  * 发布说明的配图托管在 GitHub Release 附件里，离线、被墙或还没上传时都会加载失败。
  * 加载成功前不占位，失败就整张不渲染：用户看到的和没配图时一样，不出现破图图标。
@@ -33,9 +40,11 @@ function isWebImage(src: string | undefined): src is string {
  */
 function ReleaseNoteImage({ src, alt }: { readonly src?: string; readonly alt?: string }): JSX.Element {
 	const [state, setState] = useState<"loading" | "loaded" | "failed">("loading");
+	const onOpen = useContext(OpenImageContext);
 	// 失败时留一个隐藏标记，让外层段落仍认得「这里只有配图」而收起边距。
 	if (!isWebImage(src) || state === "failed") return <span hidden data-release-image="failed" />;
-	return (
+	const loaded = state === "loaded";
+	const image = (
 		<img
 			src={src}
 			alt={alt ?? ""}
@@ -45,9 +54,30 @@ function ReleaseNoteImage({ src, alt }: { readonly src?: string; readonly alt?: 
 			onLoad={() => setState("loaded")}
 			onError={() => setState("failed")}
 			className={
-				state === "loaded" ? "my-2 block h-auto w-full rounded-md border border-border/60" : "hidden"
+				!loaded ? "hidden" : onOpen ? "block h-auto w-full" : "my-2 block h-auto w-full rounded-md border border-border/60"
 			}
 		/>
+	);
+	if (!onOpen) return image;
+	// 点图在宿主的灯箱里放大看；GitHub 正文会把图包在链接里，这里拦下，不跳去浏览器。
+	const open = (event: MouseEvent) => {
+		event.preventDefault();
+		event.stopPropagation();
+		onOpen({ src, alt: alt ?? "" });
+	};
+	return (
+		<button
+			type="button"
+			aria-label={alt}
+			onClick={open}
+			className={
+				loaded
+					? "my-2 block w-full cursor-zoom-in overflow-hidden rounded-md border border-border/60 outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+					: "hidden"
+			}
+		>
+			{image}
+		</button>
 	);
 }
 
@@ -90,10 +120,23 @@ function releaseNoteUrlTransform(url: string, key: string): string {
 }
 
 /** 更新日志的 Markdown 渲染：设置页预览与更新弹窗共用。 */
-export function ReleaseNoteMarkdown({ children }: { readonly children: string }): JSX.Element {
+export function ReleaseNoteMarkdown({
+	children,
+	onOpenImage,
+}: {
+	readonly children: string;
+	/** 点配图时调用，宿主据此打开灯箱；不传时配图只展示、不可点。 */
+	readonly onOpenImage?: (image: ReleaseNoteImageTarget) => void;
+}): JSX.Element {
 	return (
-		<ReactMarkdown remarkPlugins={[remarkGfm]} components={releaseNoteComponents} urlTransform={releaseNoteUrlTransform}>
-			{children}
-		</ReactMarkdown>
+		<OpenImageContext.Provider value={onOpenImage}>
+			<ReactMarkdown
+				remarkPlugins={[remarkGfm]}
+				components={releaseNoteComponents}
+				urlTransform={releaseNoteUrlTransform}
+			>
+				{children}
+			</ReactMarkdown>
+		</OpenImageContext.Provider>
 	);
 }
