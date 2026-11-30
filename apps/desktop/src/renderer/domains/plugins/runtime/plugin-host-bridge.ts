@@ -1,4 +1,5 @@
 import { useSidebarState } from "@shared/app-shell/sidebar-state";
+import type { ChatConversationItem } from "@shared/store/atoms";
 import {
 	activeSessionAtom,
 	activeSessionCwdAtom,
@@ -838,15 +839,39 @@ function useActiveConversation(): ConversationState {
 	return useMemo(() => ({ id, cwd, sessionPath, model, isStreaming }), [id, cwd, sessionPath, model, isStreaming]);
 }
 
+/**
+ * 对话流里没变的消息保持同一个对象，这里按对象缓存映射结果：流式输出时每次更新只重算
+ * 正在变的那一条，而不是把整段历史（连同工具调用）重扫一遍。
+ */
+const pluginMessageCache = new WeakMap<object, ConversationMessage>();
+
+export function toPluginConversationMessage(message: ChatConversationItem): ConversationMessage | null {
+	if (message.kind === "event") return null;
+	const cached = pluginMessageCache.get(message);
+	if (cached) return cached;
+	const toolNames =
+		message.kind === "agent"
+			? [...new Set(message.blocks.flatMap((block) => (block.type === "tool_call" ? [block.toolName] : [])))]
+			: [];
+	const mapped: ConversationMessage = {
+		id: message.id,
+		role: message.role,
+		text: message.text ?? "",
+		timestamp: message.timestamp,
+		...(toolNames.length > 0 ? { toolNames } : {}),
+	};
+	pluginMessageCache.set(message, mapped);
+	return mapped;
+}
+
 function useConversationMessages(): ConversationMessage[] {
 	const messages = useAtomValue(chatMessagesAtom);
 	return useMemo(
 		() =>
-			messages.flatMap((message) =>
-				message.kind === "event"
-					? []
-					: [{ id: message.id, role: message.role, text: message.text ?? "", timestamp: message.timestamp }],
-			),
+			messages.flatMap((message) => {
+				const mapped = toPluginConversationMessage(message);
+				return mapped ? [mapped] : [];
+			}),
 		[messages],
 	);
 }
