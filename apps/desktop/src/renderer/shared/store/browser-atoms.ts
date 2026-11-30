@@ -3,7 +3,7 @@ import {
 	activityPanelOpenAtom,
 	activityPanelTabByProjectAtom,
 	hiddenActivityTabsAtom,
-	setActivityPanelWidthAtom,
+	setActivityPanelWidthTabAtom,
 } from "./activity-atoms";
 import { activeSessionAtom } from "./chat-atoms";
 
@@ -66,9 +66,10 @@ export const openUrlInActivityWorkspaceAtom = atom(null, (get, set, input: { wor
 		next.set(input.workspaceId, input.url);
 		return next;
 	});
+	// 先按浏览器这张卡定宽度再翻开面板：浏览器默认拉满（用户拖过就用拖过的），
+	// 两次写入落在同一帧，面板一步以最终宽度滑出。不改用户给别的卡定的宽度。
+	set(setActivityPanelWidthTabAtom, BROWSER_TAB_KEY);
 	set(activityPanelOpenAtom, true);
-	// 从消息链接展开浏览器时默认拉到最大宽度，给预览页面足够空间。
-	set(setActivityPanelWidthAtom, "max");
 	// 用户把浏览器页签关进「+」之后，链接/端口预览仍要能把它带回来：
 	// 否则这里把激活 tab 设成 browser，面板打开了却看不到这个 tab。
 	const hiddenMap = get(hiddenActivityTabsAtom);

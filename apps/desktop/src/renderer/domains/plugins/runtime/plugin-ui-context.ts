@@ -7,6 +7,7 @@ import {
 	activeSessionAtom,
 	activityPanelOpenAtom,
 	activityPanelTabByProjectAtom,
+	activityPanelWidthTabAtom,
 	attachedPluginTabsAtom,
 	type FilePreviewItem,
 	filePreviewAtom,
@@ -17,6 +18,8 @@ import {
 	promptAttachmentAtom,
 	resolveActivityWorkspaceKey,
 	setActivityPanelWidthAtom,
+	setActivityPanelWidthTabAtom,
+	setActivityTabDefaultWidthAtom,
 	workspaceViewHeaderKey,
 } from "@shared/store/atoms";
 import { showToast } from "@shared/store/toast-atoms";
@@ -152,25 +155,19 @@ function setPluginActivityTabVisible(
 }
 
 /**
- * `openActivityTab` 的 width 什么时候算数。
- *
- * - 首次 attach：总是算数，这是标签卡第一次露面。
- * - 面板本来关着、这次由用户操作或工具调用翻开：算数——此刻正是在决定面板以多宽
- *   出现；不认的话插件只能等内容挂载后再补一次宽度，面板滑完又被拉宽一截。
- * - activate 里的调用：会随每次启动/热更新重放，不能把用户手动拖出的宽度冲回去。
- * - 面板已经开着、标签卡也在：只是切过来，保持用户当前宽度。
+ * `openActivityTab` 的 width 是这张卡的**默认宽度**，不是一次性改面板宽度：面板宽度按选中的
+ * 标签卡决定，用户在这张卡上拖过就以用户为准（见 activity-atoms）。所以 activate 里的重放、
+ * 面板已开着时的重复调用都不会冲掉用户的宽度，不必再区分调用时机。
  */
-export function shouldApplyOpenWidth({
-	alreadyAttached,
-	panelWasOpen,
-	activating,
-}: {
-	alreadyAttached: boolean;
-	panelWasOpen: boolean;
-	activating: boolean;
-}): boolean {
-	if (!alreadyAttached) return true;
-	return !panelWasOpen && !activating;
+function registerOpenWidth(pluginId: string, tabId: string, width: number | "max" | undefined): void {
+	if (width == null) return;
+	getDefaultStore().set(setActivityTabDefaultWidthAtom, { tab: `plugin:${pluginId}:${tabId}`, width });
+}
+
+/** 这个工作空间是不是此刻在前台显示的那个：只有它的选中卡决定面板宽度。 */
+function isForegroundActivityScope(scopeKey: string): boolean {
+	const mounted = getDefaultStore().get(mountedActivityWorkspacesAtom);
+	return mounted.length === 0 || mounted[0]?.id === scopeKey;
 }
 
 /**
@@ -213,12 +210,10 @@ function openPluginActivityTab(
 	const activeBefore = active.get(scopeKey) ?? null;
 	active.set(scopeKey, `plugin:${key}` as ActivityTabKey);
 	store.set(activityPanelTabByProjectAtom, active);
-	const panelWasOpen = store.get(activityPanelOpenAtom);
-	// width 必须和 open 写在同一次同步调用里：面板宽度是瞬间到位、靠 transform 滑出的，
-	// 晚一拍再改宽度就是滑完之后再猛地一拉。
-	if (options?.width != null && shouldApplyOpenWidth({ alreadyAttached, panelWasOpen, activating })) {
-		store.set(setActivityPanelWidthAtom, options.width);
-	}
+	registerOpenWidth(pluginId, tabId, options?.width);
+	// 宽度必须和 open 写在同一次同步调用里：面板宽度是瞬间到位、靠 transform 滑出的，
+	// 等面板挂载后再按选中卡重算，就是滑完之后再猛地一拉。
+	if (isForegroundActivityScope(scopeKey)) store.set(setActivityPanelWidthTabAtom, `plugin:${key}`);
 	store.set(activityPanelOpenAtom, true);
 	console.debug(
 		`[activity-tab-debug] open ${JSON.stringify({
@@ -229,6 +224,7 @@ function openPluginActivityTab(
 			width: options?.width ?? null,
 			requestedCwd: options?.cwd ?? null,
 			alreadyAttached,
+			activating,
 			recordsBefore,
 			recordsAfter: store.get(attachedPluginTabsAtom).get(scopeKey) ?? [],
 			activeBefore,
@@ -257,6 +253,7 @@ function attachBackgroundActivityTab(
 ): void {
 	const scopeKey = resolveActivityTabScopeKey(options?.cwd);
 	if (scopeKey) writePluginTabVisibility(scopeKey, pluginId, tabId, true);
+	registerOpenWidth(pluginId, tabId, options?.width);
 	console.info(`[activity-tab] attached in background ${JSON.stringify({ pluginId, tabId })}`);
 }
 
@@ -418,6 +415,19 @@ export function createPluginUiApi({
 		}
 		if (contribution.useMeta !== undefined && typeof contribution.useMeta !== "function") {
 			throw new Error("Activity tab useMeta must be a function");
+		}
+		if (
+			contribution.defaultWidth !== undefined &&
+			contribution.defaultWidth !== "max" &&
+			!(typeof contribution.defaultWidth === "number" && Number.isFinite(contribution.defaultWidth))
+		) {
+			throw new Error('Activity tab defaultWidth must be a finite number or "max"');
+		}
+		if (contribution.defaultWidth !== undefined) {
+			getDefaultStore().set(setActivityTabDefaultWidthAtom, {
+				tab: `plugin:${plugin.id}:${contribution.id}`,
+				width: contribution.defaultWidth,
+			});
 		}
 		const normalized: PluginActivityTabContribution = {
 			id: contribution.id,
@@ -934,7 +944,12 @@ export function createPluginUiApi({
 		assertActivityTabSessionId(options?.sessionId);
 		// 宽度是全局的，后台会话不能改用户眼前的面板。
 		if (classifyActivityTabRequest(options?.sessionId) === "background") return;
-		getDefaultStore().set(setActivityPanelWidthAtom, width);
+		const store = getDefaultStore();
+		// 这是标签卡内部切换模式时要的临时宽度（如 git 进出图谱），只对插件自己正在显示的卡
+		// 生效，切走即失效，也不会写进用户给面板定的宽度。
+		const currentTab = store.get(activityPanelWidthTabAtom);
+		if (!currentTab?.startsWith(`plugin:${plugin.id}:`)) return;
+		store.set(setActivityPanelWidthAtom, width);
 	};
 	const setPromptAttachment = (attachment: PluginPromptAttachment | null): void => {
 		createPluginPermissionApi(plugin).require("ui.slot.input-action");

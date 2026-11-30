@@ -5,6 +5,7 @@ All notable changes to `@vetta-org/plugin-sdk` are documented in this file.
 ## [Unreleased]
 
 - `openActivityTab` 与 `setActivityPanelWidth` 新增 `sessionId`，需要 Plugin API `^2.14.0`：工具 handler 传入 `session.id` 后，请求来自后台会话时宿主只把标签卡上到那个会话的标签栏，不再在用户正在看的会话里打开面板、切走标签卡、拉宽；用户之后切到那个会话也不自动展开，由用户从标签栏打开（需要引导时用 turn 卡）。此前同时跑几个会话时，后台会话的工具会抢走前台的活动面板。不传 `sessionId` 的调用（用户点击触发的打开）行为不变；旧宿主忽略这个字段、照常立即打开，不需要为它提高 `pluginApiVersion` 下限。
+- 活动面板宽度改为跟着选中的标签卡走，需要 Plugin API `^2.14.0`：`registerActivityTab` 新增 `defaultWidth`（画布、预览这类宽内容卡声明 `"max"`），`openActivityTab` 的 `width` 同样作为这张卡的默认宽度；用户在某张卡上拖出的宽度只记在那张卡上并以用户为准，没声明宽度的卡共用普通卡宽度（默认 360）。`setActivityPanelWidth` 变为本插件正在显示的卡的临时宽度，切走即失效、不落盘。此前任何一张卡要的「拉满」都会写进全局宽度，新会话打开待办也是拉满。**行为变化**：在挂载时调用 `setActivityPanelWidth("max")` 的插件应改为声明 `defaultWidth`，否则每次激活都会冲掉用户在这张卡上拖出的宽度。
 - 插件看到的对话消息新增 `toolNames`，需要 Plugin API `^2.14.0`：助手消息里调用过的工具名（去重），打开历史会话同样有，插件可据此判断「这个会话做过某类事」，不必另存状态。旧宿主不提供这个字段。
 - 新增 `ui.isSessionInView(sessionId)`，需要 Plugin API `^2.14.0`：查询某个会话此刻是否在用户眼前（普通会话即正在显示的那一个，团队会话含全部成员），供工具决定副作用该不该落到用户眼前的界面上。方法是可选的，旧宿主上不存在，调用前先判断。
 - 离屏截图新增 `pixelRatio`：期望的设备像素比（只升不降，上限 4）。此前离屏窗口只能按显示器缩放出图，要更锐的交付图（放大合成的渲染图）只能退回 html-to-image 这类 DOM 克隆方案，既会出现克隆重排导致的多余换行，又依赖插件渲染进程不被节流——应用退到后台就截不动。宿主用窗口与页面缩放同时放大实现，页面布局与不传时一致，实际倍率看结果的 `scaleFactor`。旧宿主忽略这个字段、照常按显示器缩放出图，不需要为它提高 `pluginApiVersion` 下限。

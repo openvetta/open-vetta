@@ -8,6 +8,8 @@ import {
 	activityPanelWidthModeAtom,
 	attachedPluginTabsAtom,
 	mountedActivityWorkspacesAtom,
+	resetActivityPanelWidthAtom,
+	setActivityPanelWidthTabAtom,
 } from "@shared/store/atoms";
 import type { PluginPermission } from "@vetta-org/plugin-sdk";
 import { getDefaultStore } from "jotai";
@@ -16,12 +18,12 @@ import { PluginLocalContributions } from "./plugin-local-contributions";
 import { createPluginUiApi } from "./plugin-ui-context";
 
 const CWD = "/work/project";
-const USER_WIDTH = 400;
+const CANVAS = "plugin:demo-plugin:canvas";
 
-function createUi(isActivating?: () => boolean) {
+function createUi(isActivating?: () => boolean, pluginId = "demo-plugin") {
 	return createPluginUiApi({
 		plugin: {
-			id: "demo-plugin",
+			id: pluginId,
 			name: "Demo",
 			permissions: ["ui.slot.activity-tab"] as PluginPermission[],
 			grantedPermissions: ["ui.slot.activity-tab"] as PluginPermission[],
@@ -35,7 +37,12 @@ function createUi(isActivating?: () => boolean) {
 	});
 }
 
-describe("openActivityTab width", () => {
+/** 用户在当前选中的卡上拖出一个宽度。 */
+function userDrags(px: number): void {
+	getDefaultStore().set(activityPanelWidthAtom, px);
+}
+
+describe("插件打开标签卡时的宽度", () => {
 	beforeEach(() => {
 		vi.spyOn(console, "info").mockImplementation(() => undefined);
 		vi.spyOn(console, "debug").mockImplementation(() => undefined);
@@ -43,14 +50,17 @@ describe("openActivityTab width", () => {
 		store.set(activeSessionAtom, { cwd: CWD, runtimeId: "runtime-1", sessionPath: "/sessions/1.jsonl" });
 		store.set(attachedPluginTabsAtom, new Map([[CWD, ["demo-plugin:canvas"]]]));
 		store.set(activityPanelTabByProjectAtom, new Map());
-		store.set(mountedActivityWorkspacesAtom, []);
+		store.set(mountedActivityWorkspacesAtom, [{ id: CWD, cwd: CWD, runtimeIds: ["runtime-1"] }]);
 		store.set(activityPanelOpenAtom, false);
-		store.set(activityPanelWidthAtom, USER_WIDTH);
+		// 每个用例从「停在待办、所有卡都没拖过」开始。
+		store.set(setActivityPanelWidthTabAtom, CANVAS);
+		store.set(resetActivityPanelWidthAtom);
+		store.set(setActivityPanelWidthTabAtom, "todo");
+		store.set(resetActivityPanelWidthAtom);
 	});
 
-	// 标签卡早已 attach（插件先 setActivityTabVisible 亮出来）时，翻开关着的面板也要认
-	// 宽度，否则面板按旧宽度滑完再被插件拉宽一截。
-	it("把关着的面板翻开时采用请求的宽度，且宽度先于打开写入", () => {
+	// 面板宽度瞬间到位、靠 transform 滑出：宽度晚一拍才变就是滑完再猛地一拉。
+	it("翻开面板那一刻已经是这张卡的宽度", () => {
 		const store = getDefaultStore();
 		let modeWhenOpened: unknown = null;
 		const unsubscribe = store.sub(activityPanelOpenAtom, () => {
@@ -61,36 +71,80 @@ describe("openActivityTab width", () => {
 		unsubscribe();
 
 		expect(store.get(activityPanelOpenAtom)).toBe(true);
-		expect(store.get(activityPanelWidthModeAtom)).toEqual({ kind: "max" });
 		expect(modeWhenOpened).toEqual({ kind: "max" });
 	});
 
-	it("面板已经开着时只切标签卡，保留用户拖出的宽度", () => {
+	it("插件要的宽度只属于它的卡：切回普通卡恢复 360", () => {
 		const store = getDefaultStore();
-		store.set(activityPanelOpenAtom, true);
-
 		createUi().openActivityTab("canvas", { width: "max" });
-
-		expect(store.get(activityPanelWidthModeAtom)).toEqual({ kind: "fixed", px: USER_WIDTH });
+		store.set(setActivityPanelWidthTabAtom, "todo");
+		expect(store.get(activityPanelWidthModeAtom)).toEqual({ kind: "fixed", px: 360 });
 	});
 
-	// activate 里的调用随每次启动/热更新重放，不能把用户的宽度冲回初始值。
-	it("activate 期间的重放不改宽度", () => {
+	it("用户在这张卡上拖过就以用户为准，插件再打开（含 activate 重放）也不冲掉", () => {
 		const store = getDefaultStore();
-
-		createUi(() => true).openActivityTab("canvas", { width: 420 });
-
-		expect(store.get(activityPanelOpenAtom)).toBe(true);
-		expect(store.get(activityPanelWidthModeAtom)).toEqual({ kind: "fixed", px: USER_WIDTH });
-	});
-
-	it("首次 attach 照旧采用宽度，activate 期间也一样", () => {
-		const store = getDefaultStore();
-		store.set(attachedPluginTabsAtom, new Map());
-		store.set(activityPanelOpenAtom, true);
+		createUi().openActivityTab("canvas", { width: "max" });
+		userDrags(640);
 
 		createUi(() => true).openActivityTab("canvas", { width: "max" });
+		createUi().openActivityTab("canvas", { width: "max" });
 
+		expect(store.get(activityPanelWidthModeAtom)).toEqual({ kind: "fixed", px: 640 });
+	});
+
+	it("不给宽度的标签卡与普通卡共用用户宽度", () => {
+		const store = getDefaultStore();
+		userDrags(500);
+		createUi().openActivityTab("history");
+		expect(store.get(activityPanelWidthModeAtom)).toEqual({ kind: "fixed", px: 500 });
+	});
+
+	it("注册时声明 defaultWidth 的卡，用户直接点开也拉满", () => {
+		const store = getDefaultStore();
+		createUi().registerActivityTab({ id: "studio", label: "Studio", component: () => null, defaultWidth: "max" });
+		store.set(setActivityPanelWidthTabAtom, "plugin:demo-plugin:studio");
 		expect(store.get(activityPanelWidthModeAtom)).toEqual({ kind: "max" });
+	});
+
+	it("拒绝非法的 defaultWidth", () => {
+		expect(() =>
+			createUi().registerActivityTab({ id: "bad", label: "Bad", component: () => null, defaultWidth: Number.NaN }),
+		).toThrow("defaultWidth");
+	});
+
+	it("别的项目里的卡被打开，不改前台面板的宽度", () => {
+		const store = getDefaultStore();
+		createUi().openActivityTab("canvas", { width: "max", cwd: "/work/other" });
+		expect(store.get(activityPanelWidthModeAtom)).toEqual({ kind: "fixed", px: 360 });
+	});
+});
+
+describe("setActivityPanelWidth：标签卡内部切换模式的临时宽度", () => {
+	beforeEach(() => {
+		const store = getDefaultStore();
+		store.set(mountedActivityWorkspacesAtom, [{ id: CWD, cwd: CWD, runtimeIds: ["runtime-1"] }]);
+		store.set(setActivityPanelWidthTabAtom, "todo");
+		store.set(resetActivityPanelWidthAtom);
+	});
+
+	it("只对插件自己正在显示的卡生效，切走即失效，不改用户宽度", () => {
+		const store = getDefaultStore();
+		store.set(setActivityPanelWidthTabAtom, "plugin:demo-plugin:changes");
+		createUi().setActivityPanelWidth("max");
+		expect(store.get(activityPanelWidthModeAtom)).toEqual({ kind: "max" });
+
+		store.set(setActivityPanelWidthTabAtom, "todo");
+		expect(store.get(activityPanelWidthModeAtom)).toEqual({ kind: "fixed", px: 360 });
+		store.set(setActivityPanelWidthTabAtom, "plugin:demo-plugin:changes");
+		expect(store.get(activityPanelWidthModeAtom)).toEqual({ kind: "fixed", px: 360 });
+	});
+
+	it("别的插件或内置卡在前台时忽略", () => {
+		const store = getDefaultStore();
+		store.set(setActivityPanelWidthTabAtom, "plugin:other-plugin:panel");
+		createUi().setActivityPanelWidth("max");
+		store.set(setActivityPanelWidthTabAtom, "todo");
+		createUi().setActivityPanelWidth(900);
+		expect(store.get(activityPanelWidthModeAtom)).toEqual({ kind: "fixed", px: 360 });
 	});
 });

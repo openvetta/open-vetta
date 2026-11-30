@@ -455,7 +455,7 @@ ctx.ui.openActivityTab("preview", { width: "max", cwd: session.cwd, sessionId: s
 
 工具的其它副作用要不要落到用户眼前，用 `ctx.ui.isSessionInView?.(session.id)` 判断（普通会话即正在显示的那一个，团队会话含全部成员；旧宿主没有这个方法）。
 
-`width` **只在该 tab 首次 attach 时生效**：tab 已 attach 的重复调用（含 reload/热更新导致的 `activate()` 重放）只做激活，不会覆盖用户手动拖出的面板宽度。
+面板宽度跟着选中的标签卡走（Plugin API `^2.14.0`）：`width` 是这张卡的**默认宽度**，与注册时的 `defaultWidth` 同义（首选在注册时声明）。用户在这张卡上拖过就以用户为准，别的标签卡各用各的宽度；重复调用（含 `activate()` 重放）不会冲掉用户的宽度。没有声明宽度的卡共用用户给普通卡定的宽度（默认 360），双击分隔条回到默认。标签卡内部切换模式时的临时宽度用 `setActivityPanelWidth`：只对本插件正在显示的卡生效，切走即失效。
 
 示例：`packages/plugins/presets/git`、`externals/mobile-ui-preview`。
 

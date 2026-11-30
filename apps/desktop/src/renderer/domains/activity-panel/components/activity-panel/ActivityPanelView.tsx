@@ -93,6 +93,7 @@ export function ActivityPanelView({
 				onResizeStart={actions.onResizeStart}
 				onResize={actions.onResize}
 				onResizeEnd={actions.onResizeEnd}
+				onResizeReset={actions.onResizeReset}
 			>
 				<ActivityPanelPrimitive.Desktop
 					present={!model.narrowSheet}

@@ -58,6 +58,8 @@ export interface ActivityPanelActions {
 	onResizeStart: () => void;
 	onResize: (width: number) => void;
 	onResizeEnd: (width: number) => void;
+	/** 双击分隔条：当前标签卡回到默认宽度。 */
+	onResizeReset: () => void;
 	onRestoreTab: (key: string) => void;
 	onTabChange: (key: ActivityTabKey) => void;
 	onTabDragEnd: (event: TabBarDragEvent<ActivityTabKey>) => boolean | undefined;

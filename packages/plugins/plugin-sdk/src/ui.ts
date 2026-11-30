@@ -275,6 +275,14 @@ export type PluginActivityTabMetaResult = PluginActivityTabMeta | null;
 
 export interface PluginActivityTabContribution {
 	/**
+	 * 这张卡需要的面板宽度：像素值，或 `"max"`（跟随窗口拉满）。画布、预览这类宽内容卡声明它。
+	 *
+	 * 面板宽度按选中的标签卡决定：声明了 `defaultWidth` 的卡用它自己的宽度，用户在它上面拖出的
+	 * 宽度也只记在这张卡上；没声明的卡共用用户给普通卡定的宽度（默认 360）。用户拖过就以用户为准，
+	 * 双击分隔条回到这里声明的值。Plugin API `^2.14.0`；旧宿主忽略。
+	 */
+	defaultWidth?: number | "max";
+	/**
 	 * 标签栏上的默认相对位置，越小越靠前；缺省 100（排在全部内置标签卡之后）。
 	 *
 	 * 内置的取值可作标尺：文件 0、批量 10、浏览器 15、计划 18、待办 20、后台任务 30。
@@ -377,16 +385,16 @@ export interface PluginActivityTabTargetOptions {
 /** Options for {@link PluginUiApi.openActivityTab}. */
 export interface PluginOpenActivityTabOptions extends PluginActivityTabTargetOptions {
 	/**
-	 * Desired panel width as it opens: a pixel number, or `"max"` to track the
-	 * widest the window allows — `"max"` keeps following window resizes until the
-	 * user drags the divider. The host clamps to its min/max bounds. Omit to keep
-	 * the user's current width.
+	 * The width this tab wants: a pixel number, or `"max"` to track the widest
+	 * the window allows. The host clamps to its min/max bounds.
 	 *
-	 * Applied when the tab is attached for the first time, or when this call opens
-	 * a closed panel — the panel then slides in at this width in one motion.
-	 * Ignored when the panel is already open with the tab attached (the user's
-	 * width stands), and for calls made while `activate` is still running, since
-	 * those replay on every reload.
+	 * Since Plugin API `^2.14.0` this is the tab's **default** width (same as
+	 * `defaultWidth` on registration, which is the preferred place to declare
+	 * it): the panel width follows the selected tab, a width the user dragged on
+	 * this tab always wins, and other tabs keep their own widths. Repeating the
+	 * call (including `activate` replays) never overrides the user. When this
+	 * call opens the panel, it slides in at the tab's width in one motion. Older
+	 * hosts apply it only on first attach or when opening a closed panel.
 	 */
 	width?: number | "max";
 	/**
@@ -1029,16 +1037,13 @@ export interface PluginUiApi {
 	 */
 	setActivityTabVisible(tabId: string, visible: boolean, options?: PluginActivityTabTargetOptions): void;
 	/**
-	 * 直接设置活动面板宽度：像素值，或 `"max"` 表示「跟随窗口拉满」（宿主仍会夹到
-	 * 自己的 min/max 内，必要时自动收起侧边栏）。
+	 * 给本插件**正在显示的**标签卡一个临时宽度：像素值，或 `"max"`（跟随窗口拉满，宿主仍会
+	 * 夹到 min/max 内，必要时自动收起侧边栏）。用于标签卡内部切换模式时（如进出全宽的图谱视图）。
 	 *
-	 * `"max"` 是一种持续状态而非一次性求值：窗口尺寸变化时面板跟着变宽变窄，直到
-	 * 用户拖动分隔条或有人写入具体像素为止。传数字则是一次性的固定宽度。
-	 *
-	 * 与 `openActivityTab(id, { width })` 的区别：那里的宽度只在「标签卡首次 attach」
-	 * 或「把关着的面板翻开」时生效，且 activate 里的调用除外（避免重放覆盖用户手拖的
-	 * 宽度）；这个是命令式的，每次调用都生效，供插件在自己的标签卡被激活、进入某种
-	 * 视图时按需调整。用户随后仍可拖动。
+	 * Plugin API `^2.14.0` 起：只在面板当前选中的是本插件的卡时生效；切走这张卡即失效、
+	 * 不落盘，也不改用户给面板定的宽度（用户拖一下就以用户为准）。这张卡**一直**需要的宽度
+	 * 请用注册时的 `defaultWidth` 声明，不要在挂载时调用本方法——那样每次激活都会冲掉用户
+	 * 在这张卡上拖出的宽度。旧宿主上它直接改面板宽度。
 	 */
 	setActivityPanelWidth(width: number | "max", options?: PluginActivityPanelWidthOptions): void;
 	/**

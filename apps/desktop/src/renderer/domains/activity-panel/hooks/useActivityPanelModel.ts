@@ -15,14 +15,16 @@ import {
 	attachedPluginTabsAtom,
 	type FloatingActivityTabPlacement,
 	hiddenActivityTabsAtom,
+	resetActivityPanelWidthAtom,
 	resolveActivityPanelWidth,
+	setActivityPanelWidthTabAtom,
 	sidebarCollapsedAtom,
 	sidebarWidthAtom,
 	syncActivityPanelPreviewAvailabilityAtom,
 	syncActivityPanelWidthToWindowAtom,
 } from "@shared/store/atoms";
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ActivityPanelActions, ActivityPanelModel } from "../components/activity-panel/types";
 import { resolveActivityTabs } from "../registry/resolve-activity-tabs";
 import type { ActivityTabDefinition, ActivityTabId, ActivityTabMeta, ResolvedActivityTab } from "../registry/types";
@@ -184,8 +186,10 @@ export function useActivityPanelModel({
 		},
 		[isOpen, setSidebarCollapsed, sidebarCollapsed, sidebarWidth, windowWidth],
 	);
+	const resizeStartWidthRef = useRef(width);
 	const onResizeStart = useCallback(() => {
 		liveWidthRef.current = width;
+		resizeStartWidthRef.current = width;
 		setIsResizing(true);
 	}, [setIsResizing, width]);
 	const onResize = useCallback(
@@ -199,11 +203,14 @@ export function useActivityPanelModel({
 	const onResizeEnd = useCallback(
 		(finalWidth: number) => {
 			liveWidthRef.current = finalWidth;
-			setWidth(finalWidth);
+			// 只点了一下（含双击的前两次按下）没拖动：不算用户定了宽度，否则「拉满」会被固化成像素。
+			if (finalWidth !== resizeStartWidthRef.current) setWidth(finalWidth);
 			setIsResizing(false);
 		},
 		[setIsResizing, setWidth],
 	);
+	const resetWidth = useSetAtom(resetActivityPanelWidthAtom);
+	const onResizeReset = useCallback(() => resetWidth(), [resetWidth]);
 	const onClose = useCallback(() => setOpen(false), [setOpen]);
 	useEffect(() => () => setIsResizing(false), [setIsResizing]);
 
@@ -274,6 +281,12 @@ export function useActivityPanelModel({
 		if (dockedTabItems.some((item) => item.key === fallback)) return fallback;
 		return dockedTabItems[0]?.key ?? fallback;
 	}, [knowledgeHistory, workspaceId, tabByProject, profile, dockedTabItems, tabItems]);
+	// 面板宽度跟着选中的停靠标签卡走（各卡各记各的，见 activity-atoms）。布局前上报，
+	// 避免先按上一张卡的宽度画一帧再跳。
+	const setWidthTab = useSetAtom(setActivityPanelWidthTabAtom);
+	useLayoutEffect(() => {
+		setWidthTab(activeTab);
+	}, [activeTab, setWidthTab]);
 	useEffect(() => {
 		console.debug(
 			`[activity-tab-debug] resolved ${JSON.stringify({
@@ -436,6 +449,7 @@ export function useActivityPanelModel({
 			onResizeStart,
 			onResize,
 			onResizeEnd,
+			onResizeReset,
 			onRestoreTab,
 			onTabChange,
 			onTabDragEnd: floating.actions.onDockedTabDragEnd,
@@ -458,6 +472,7 @@ export function useActivityPanelModel({
 			onResizeStart,
 			onResize,
 			onResizeEnd,
+			onResizeReset,
 			onRestoreTab,
 			onTabChange,
 			onTabDragStart,
