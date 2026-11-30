@@ -12,6 +12,7 @@ import { useNotesVisibility } from "../notes/notes-visibility";
 import { getPluginCtx, notify } from "../plugin-context";
 import { InteractionView } from "../interaction/InteractionView";
 import { DesignSession } from "../vetd/design-session";
+import { noteCanvasOpened } from "../vetd/design-target";
 import { findVetdFiles } from "../vetd/discover";
 import { scaffoldDesign } from "../vetd/scaffold";
 import { BridgeHub, type ElementQuery, type SelectedElementPayload } from "./bridge-client";
@@ -149,6 +150,8 @@ export function CanvasTab() {
 			return;
 		}
 		localStorage.setItem(storageKey(cwd), selectedPath);
+		// 用户眼前换成了这份：前台会话的设计工具从此操作它（见 vetd/design-target）。
+		noteCanvasOpened(cwd, selectedPath);
 		const recoveryKey = `${cwd}\0${selectedPath}`;
 		if (recoveryKeyRef.current !== recoveryKey) {
 			recoveryKeyRef.current = recoveryKey;
@@ -203,6 +206,7 @@ export function CanvasTab() {
 				recoverCurrent?.(new Error(reason));
 			});
 			setCanvasController({
+				cwd,
 				session: nextSession,
 				notes: nextNotes,
 				port: server.port,

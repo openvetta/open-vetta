@@ -10,7 +10,7 @@ import type {
 	PluginFsApi,
 } from "@vetta-org/plugin-sdk";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { setCanvasController } from "../src/canvas/design-runtime";
+import { setCanvasController, setDisplayedConversation } from "../src/canvas/design-runtime";
 import { registerDirectionTool } from "../src/direction/direction-tool";
 import { loud, night, OBVIOUS, option } from "./proposal-fixture";
 
@@ -34,8 +34,11 @@ const fs = {
 		files.has(path) || [...files.keys()].some((key) => key.startsWith(`${path}/`)) ? { isDirectory: false } : null,
 } as unknown as PluginFsApi;
 
-const openDesign = (width: number) =>
+const openDesign = (width: number) => {
+	// 用户正在看这个会话，画布开在同一项目：前台会话的工具复用画布（见 vetd/design-target）。
+	setDisplayedConversation({ id: "session-1", cwd: "C:/work" });
 	setCanvasController({
+		cwd: "C:/work",
 		port: 1,
 		captureFrame: async () => "",
 		session: {
@@ -47,9 +50,10 @@ const openDesign = (width: number) =>
 		resolveNoteElements: async () => [],
 		openDesign: async () => {},
 	} as never);
+};
 
 const call = (input: Record<string, unknown>) =>
-	handler({ host: { fs }, session: { cwd: "C:/work" }, trigger: { input } } as never) as Promise<Record<string, unknown>>;
+	handler({ host: { fs }, session: { id: "session-1", cwd: "C:/work" }, trigger: { input } } as never) as Promise<Record<string, unknown>>;
 
 beforeEach(() => {
 	files = new Map();

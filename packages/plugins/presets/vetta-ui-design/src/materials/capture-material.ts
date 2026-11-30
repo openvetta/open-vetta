@@ -19,13 +19,18 @@ export interface MaterialTarget {
 	captureInCanvas(frameId: string): Promise<string>;
 	/** 期望的设备像素比；省略按显示器缩放。 */
 	pixelRatio?: number;
+	/**
+	 * 这一帧的构建错误。缺省读画布记下的那份，只对画布当前打开的设计成立；
+	 * 导出别的设计（画布没开着它）时由调用方给出，见 vetd/design-target 的 frameErrorOf。
+	 */
+	frameError?(frameId: string): string | null;
 }
 
 export async function captureMaterial(target: MaterialTarget, format: MaterialFormat): Promise<FullFrameImage> {
 	const { frame } = target;
 	// 构建失败的帧渲染的是错误占位，永远不会发出「画完了」的信号——离屏截图只会
 	// 白等到超时。先问一声，立刻把编译错误报出去。
-	const buildError = getFrameError(frame.id);
+	const buildError = (target.frameError ?? getFrameError)(frame.id);
 	if (buildError) throw new Error(`Frame "${frame.id}" cannot build:\n${buildError}`);
 	if (offscreenRasterSupported()) {
 		const capture = getPluginCtx().capture;

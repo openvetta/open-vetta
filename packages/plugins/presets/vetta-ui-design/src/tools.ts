@@ -3,7 +3,6 @@ import type { ElementQuery, SelectedElementPayload } from "./canvas/bridge-clien
 import {
 	type CanvasController,
 	getCanvasController,
-	getFrameError,
 	setPendingDesignPath,
 } from "./canvas/design-runtime";
 import { CREED_CHECK, CREED_LINE } from "./creed";
@@ -47,6 +46,20 @@ import { tellIssues } from "./vetd/tells-probe";
 import { frameRadius } from "./vetd/manifest-types";
 import { PRODUCT_SIZE_SUMMARY, PRODUCT_TYPES, resolveDefaultFrameSize } from "./vetd/product-size";
 import { SIZE_CATEGORIES, type SizeCategoryId, searchSizePresets } from "./vetd/size-presets";
+import {
+	DESIGN_PARAMETER,
+	type DesignTarget,
+	type DesignToolSession,
+	describeCaptureFailure,
+	frameErrorOf,
+	HEADLESS_CAPTURE_UNSUPPORTED,
+	isSessionInView,
+	readNotesFile,
+	rememberSessionDesign,
+	resolveDesignTarget,
+	resolveVetdPathForSession,
+	withDesignPort,
+} from "./vetd/design-target";
 import { DESIGN_ONLY_TOOLS } from "./vetd/tool-gate";
 import {
 	composeVerificationSheet,
@@ -79,7 +92,7 @@ interface CreateInput {
 	intent?: unknown;
 }
 
-type ScreenshotInput = ScreenshotSelectionInput;
+type ScreenshotInput = ScreenshotSelectionInput & { design?: string };
 
 /** vetd_create 结果开头那句「先做什么」：没有方向就不许开画。 */
 function firstStep(dealt: { ask: readonly unknown[] } | null, awaitingProposal: boolean): string {
@@ -149,7 +162,7 @@ function statusNote(
 	if (shell && (shell.layout || shell.components.length > 0)) {
 		return "This design already has shared UI (see `sharedShell`) — reuse it instead of writing a second copy.";
 	}
-	return "Design open on the canvas.";
+	return "Design ready.";
 }
 
 export function registerDesignTools(ctx: PluginContext): void {
@@ -273,7 +286,9 @@ export function registerDesignTools(ctx: PluginContext): void {
 			// 顶栏「打开画布」的列表跟着长一份，不必等下一次会话切换才看得见新设计。
 			addDesignPath(session.cwd, result.vetdPath);
 			for (const toolName of DESIGN_ONLY_TOOLS) actions.tools.enable(toolName);
-			setPendingDesignPath(result.vetdPath, session.cwd);
+			// 只在用户正在看这个会话时让画布切过去。后台会话建的设计不能把用户眼前的画布换掉
+			// （同一项目的几个会话共用一块画布）；用户切到这个会话时 index.tsx 会按记录换过去。
+			if (isSessionInView(session.id)) setPendingDesignPath(result.vetdPath, session.cwd);
 			console.debug(
 				`[vetta-ui-design:activity-tab-debug] vetd_create requesting canvas ${JSON.stringify({
 					sessionCwd: session.cwd,
@@ -281,8 +296,10 @@ export function registerDesignTools(ctx: PluginContext): void {
 					tabId: CANVAS_TAB_ID,
 				})}`,
 			);
+			// 记到会话名下：之后这个会话转到后台，截图、状态仍然操作这一份，而不是用户画布上那份。
+			rememberSessionDesign(session.id, result.vetdPath);
 			ctx.ui.setActivityTabVisible(CANVAS_TAB_ID, true, { cwd: session.cwd });
-			openCanvasTab(ctx.ui, session.cwd);
+			openCanvasTab(ctx.ui, { cwd: session.cwd, sessionId: session.id });
 			const stated = statedIntentFrom(trigger.input.intent);
 			const dealt =
 				directionMode === "page" && dealSession && dealParams
@@ -320,7 +337,7 @@ export function registerDesignTools(ctx: PluginContext): void {
 		name: SCREENSHOT_TOOL_NAME,
 		label: "%tool.vetd_screenshot%",
 		description:
-			"Capture and machine-check one or more rendered design frames. Prefer `frames` or `all: true` for a multi-screen checkpoint: the tool inspects sources once, reuses one delivery capture session, and returns one contact-sheet path to Read once. The existing `frame` form remains available for a targeted recheck. Each frame reports measured/source `issues`; `stalled: true` means two consecutive captures had the same image and issues, so stop blind edits instead of trying a third cosmetic change.\nDo NOT use to capture anything that is not a frame of an open .vetd design — a dev server, a website, or an app you are building in the repo; drive those with the browser tooling instead.\nOnly for verifying frames of the design document currently open on the canvas.",
+			"Capture and machine-check one or more rendered design frames. Prefer `frames` or `all: true` for a multi-screen checkpoint: the tool inspects sources once, reuses one delivery capture session, and returns one contact-sheet path to Read once. The existing `frame` form remains available for a targeted recheck. Each frame reports measured/source `issues`; `stalled: true` means two consecutive captures had the same image and issues, so stop blind edits instead of trying a third cosmetic change.\nDo NOT use to capture anything that is not a frame of an open .vetd design — a dev server, a website, or an app you are building in the repo; drive those with the browser tooling instead.\nOnly for verifying frames of a .vetd design document: the one this conversation is working on, unless `design` names another. It works whether or not that design is open on the canvas.",
 		parameters: {
 			type: "object",
 			properties: {
@@ -339,6 +356,7 @@ export function registerDesignTools(ctx: PluginContext): void {
 					type: "boolean",
 					description: "Set to true to capture every frame in the open design as one verification batch.",
 				},
+				design: DESIGN_PARAMETER,
 			},
 			additionalProperties: false,
 		},
@@ -347,17 +365,18 @@ export function registerDesignTools(ctx: PluginContext): void {
 		// 所以批量串行；上限 12 帧，外层留足内层极端超时与总览合成时间。
 		timeoutMs: 270_000,
 		handler: async ({ host, session, trigger }) => {
-			const controller = getCanvasController();
-			if (!controller) {
-				openCanvasTab(ctx.ui, session.cwd);
-				return {
-					ok: false,
-					retryable: true,
-					error:
-						"The design canvas is not open (it was just requested to open). Wait a moment and retry, or ask the user to open the Design tab.",
-				};
+			let target: DesignTarget;
+			try {
+				target = await resolveDesignTarget(ctx, host.fs, session, trigger.input.design);
+			} catch (error) {
+				return { ok: false, error: error instanceof Error ? error.message : String(error) };
 			}
-			const known = controller.session.manifest.frames.map((frame) => frame.id);
+			// 画布没开着这份设计（后台会话、或画布在看别的设计）时只能离屏渲染。
+			if (!target.live && !offscreenRasterSupported()) {
+				return { ok: false, error: HEADLESS_CAPTURE_UNSUPPORTED };
+			}
+			const live = target.live;
+			const known = target.session.manifest.frames.map((frame) => frame.id);
 			let selection: ReturnType<typeof resolveScreenshotSelection>;
 			try {
 				selection = resolveScreenshotSelection(trigger.input, known);
@@ -367,7 +386,8 @@ export function registerDesignTools(ctx: PluginContext): void {
 					error: error instanceof Error ? error.message : String(error),
 				};
 			}
-			const { dirPath, vetdPath } = controller.session;
+			const { dirPath, vetdPath } = target;
+			const designNotes = live ? live.notes.notes : await readNotesFile(host.fs, dirPath);
 			// 源码检查与指纹各做一次，而不是跟帧数线性重复。
 			const [sourceIssues, sourceFingerprints, tells] = await Promise.all([
 				inspectIssues(ctx, host.fs, dirPath),
@@ -389,7 +409,7 @@ export function registerDesignTools(ctx: PluginContext): void {
 			type Failure = { ok: false; frame: string; retryable: boolean; error: string };
 			type Result = Success | Failure;
 
-			const captureOne = async (frameId: string): Promise<Result> => {
+			const captureOne = async (port: number, frameId: string): Promise<Result> => {
 				const blocking = blockingSyntaxIssues(sourceIssues, frameId);
 				if (blocking.length > 0) {
 					return {
@@ -401,7 +421,7 @@ export function registerDesignTools(ctx: PluginContext): void {
 							.join("\n")}`,
 					};
 				}
-				const frameSize = controller.session.manifest.frames.find((frame) => frame.id === frameId);
+				const frameSize = target.session.manifest.frames.find((frame) => frame.id === frameId);
 				if (!frameSize) {
 					const exists = await host.fs
 						.readFile(`${dirPath}/frames/${frameId}.tsx`)
@@ -416,16 +436,16 @@ export function registerDesignTools(ctx: PluginContext): void {
 							: `Unknown frame "${frameId}". Available frames: ${known.join(", ") || "(none)"}`,
 					};
 				}
-				const buildError = getFrameError(frameId);
+				const buildError = frameErrorOf(target, frameId);
 				if (buildError) {
 					return { ok: false, frame: frameId, retryable: true, error: `Frame "${frameId}" cannot build:\n${buildError}` };
 				}
 				let dataUrl: string;
 				let probe: unknown;
 				try {
-					if (useOffscreen) {
+					if (useOffscreen || !live) {
 						const raster = await captureFrameOffscreen({
-							port: controller.port,
+							port,
 							frameId,
 							width: frameSize.width,
 							height: frameSize.height,
@@ -435,11 +455,11 @@ export function registerDesignTools(ctx: PluginContext): void {
 						dataUrl = raster.dataUrl;
 						probe = raster.probe;
 					} else {
-						dataUrl = await controller.captureFrame(frameId);
+						dataUrl = await live.captureFrame(frameId);
 					}
 				} catch (error) {
-					const reason = error instanceof Error ? error.message : String(error);
-					const late = getFrameError(frameId);
+					const reason = describeCaptureFailure(error);
+					const late = frameErrorOf(target, frameId);
 					return {
 						ok: false,
 						frame: frameId,
@@ -447,7 +467,7 @@ export function registerDesignTools(ctx: PluginContext): void {
 						error: late ? `Screenshot failed (${reason}); frame build error:\n${late}` : `Screenshot failed: ${reason}`,
 					};
 				}
-				const lateError = getFrameError(frameId);
+				const lateError = frameErrorOf(target, frameId);
 				if (lateError) {
 					return { ok: false, frame: frameId, retryable: true, error: `Frame failed to build during capture:\n${lateError}` };
 				}
@@ -464,7 +484,7 @@ export function registerDesignTools(ctx: PluginContext): void {
 				const path = snapshotPath(dirPath, frameId, capturedAt);
 				await host.fs.writeFile(path, dataUrl.split(",")[1] ?? "", "base64");
 				await pruneSnapshots(host.fs, dirPath, frameId);
-				const framePendingNotes = pendingNotes(controller.notes.notes).filter(
+				const framePendingNotes = pendingNotes(designNotes).filter(
 					(note) => note.anchor.kind !== "free" && note.anchor.frameId === frameId,
 				).length;
 				return {
@@ -487,8 +507,21 @@ export function registerDesignTools(ctx: PluginContext): void {
 				};
 			};
 
-			const results: Result[] = [];
-			for (const frameId of selection.frameIds) results.push(await captureOne(frameId));
+			let results: Result[];
+			try {
+				results = await withDesignPort(ctx, target, async (port) => {
+					const captured: Result[] = [];
+					for (const frameId of selection.frameIds) captured.push(await captureOne(port, frameId));
+					return captured;
+				});
+			} catch (error) {
+				// 只有无画布时才会走到这里：租用引擎失败（依赖没装好、vite 起不来）。
+				return {
+					ok: false,
+					retryable: true,
+					error: `The design engine could not start for ${vetdPath}: ${error instanceof Error ? error.message : String(error)}`,
+				};
+			}
 			const successful = results.filter((result): result is Success => result.ok);
 			const failed = results.filter((result): result is Failure => !result.ok);
 			if (successful.length > 0) await ensureDesignIgnored(host.fs, dirPath);
@@ -551,89 +584,86 @@ export function registerDesignTools(ctx: PluginContext): void {
 		},
 	});
 
-	ctx.agent.registerTool({
+	ctx.agent.registerTool<{ design?: string }>({
 		id: "vetd-status",
 		name: "vetd_status",
 		label: "%tool.vetd_status%",
 		description:
 			"Inspect the Vetta UI Design state: workspace designs, the open design, frames, shared UI, source-only `issues`, `renderVerification`, pending notes and engine diagnostics. `issues: []` only means the source checks are clear; it is never proof that UI verification passed. `renderVerification` reports which latest captures are clean, stale, unverified, or still have measured issues. Call this once before editing an existing design; use vetd_screenshot batches for subsequent verification.\nDo NOT use to survey a code repository, locate its UI source files or read its build state — use the ordinary file search and read tools instead.\nOnly for .vetd design documents and the design canvas.",
-		parameters: { type: "object", properties: {}, additionalProperties: false },
+		parameters: { type: "object", properties: { design: DESIGN_PARAMETER }, additionalProperties: false },
 		scope_use: SCOPE_USE,
-		handler: async ({ host, session }) => {
+		handler: async ({ host, session, trigger }) => {
 			const designs = await findVetdFiles(host.fs, session.cwd);
-			const controller = getCanvasController();
-			const engine = await engineDiagnostics(controller?.session.dirPath ?? null);
-			const shell = controller ? await inspectSharedShell(host.fs, controller.session.dirPath) : null;
-			const [issues, sourceFingerprints] = controller
-				? await Promise.all([
-						inspectIssues(ctx, host.fs, controller.session.dirPath),
-						designSourceFingerprints(
-							host.fs,
-							controller.session.dirPath,
-							controller.session.manifest.frames.map((frame) => frame.id),
-						),
-					])
-				: [[], new Map<string, string>()];
-			const renderVerification = controller
-				? summarizeRenderVerification(
-						controller.session.vetdPath,
-						controller.session.manifest.frames.map((frame) => frame.id),
-						sourceFingerprints,
-					)
-				: null;
+			let target: DesignTarget | null = null;
+			let unresolved: string | null = null;
+			if (designs.length > 0 || trigger.input.design) {
+				try {
+					target = await resolveDesignTarget(ctx, host.fs, session, trigger.input.design, designs);
+				} catch (error) {
+					unresolved = error instanceof Error ? error.message : String(error);
+				}
+			}
+			const engine = await engineDiagnostics(target?.dirPath ?? null);
+			if (!target) {
+				return { designs, open: null, engine, ...(unresolved ? { note: unresolved } : {}) };
+			}
+			const current: DesignTarget = target;
+			const { dirPath, vetdPath } = current;
+			const manifest = current.session.manifest;
+			const frameIds = manifest.frames.map((frame) => frame.id);
+			const [shell, issues, sourceFingerprints, designNotes, installed] = await Promise.all([
+				inspectSharedShell(host.fs, dirPath),
+				inspectIssues(ctx, host.fs, dirPath),
+				designSourceFingerprints(host.fs, dirPath, frameIds),
+				current.live ? Promise.resolve(current.live.notes.notes) : readNotesFile(host.fs, dirPath),
+				readDesignDependencies(host.fs, dirPath),
+			]);
+			const renderVerification = summarizeRenderVerification(vetdPath, frameIds, sourceFingerprints);
 			// 这份设计装过的第三方库。react 三件套不列：它们由引擎提供，每份设计都有，
 			// 报出来只是每轮多几个 token。
-			const dependencies = controller
-				? (await readDesignDependencies(host.fs, controller.session.dirPath)).filter(
-						(name) => !ENGINE_PROVIDED_PACKAGES.includes(name as (typeof ENGINE_PROVIDED_PACKAGES)[number]),
-					)
-				: [];
+			const dependencies = installed.filter(
+				(name) => !ENGINE_PROVIDED_PACKAGES.includes(name as (typeof ENGINE_PROVIDED_PACKAGES)[number]),
+			);
 			return {
 				designs,
-				open: controller
-					? {
-							vetdPath: controller.session.vetdPath,
-							sourcesDir: controller.session.dirPath,
-							// 这份设计是什么品类的。新画框漏声明尺寸时兜底就是它，所以
-							// agent 补声明时该照着它写，而不是回去猜。
-							...(controller.session.manifest.defaultFrameSize
-								? { defaultFrameSize: controller.session.manifest.defaultFrameSize }
-								: {}),
-							// 手机界面的状态栏设置：加新页面时照着它写，不要回到默认。
-							...(controller.session.manifest.statusBar ? { statusBar: controller.session.manifest.statusBar } : {}),
-							...(controller.session.manifest.interactionMode
-								? { interactionMode: controller.session.manifest.interactionMode }
-								: {}),
-							// 复用面先于画框列出：agent 是一屏一屏往下写的，看不见既有的
-							// 外壳与组件就会在每个 frame 里重抄一遍导航栏。
-							sharedShell: shell,
-							// 已装的第三方库，import 前先看这里：装过的直接用，没有的
-							// 先掂量能不能用 Tailwind + React 写出来，真需要才 vetd_install。
-							...(dependencies.length > 0 ? { dependencies } : {}),
-							// 保留 `issues` 字段兼容旧客户端/提示词，但明确它只来自源码检查。
-							issues,
-							renderVerification,
-							// 用户在画布上留的待处理备注数。非零时先调 vetd_notes 看内容。
-							pendingNotes: pendingNotes(controller.notes.notes).length,
-							frames: controller.session.manifest.frames.map((frame) => {
-								const buildError = getFrameError(frame.id);
-								return {
-									id: frame.id,
-									file: frame.file,
-									title: frame.title,
-									width: frame.width,
-									height: frame.height,
-									// 画布上实际生效的屏幕圆角（用户可能在画布上手动调过，以这个为准）。
-									radius: frameRadius(frame),
-									...(buildError ? { buildError } : {}),
-								};
-							}),
-						}
-					: null,
+				open: {
+					vetdPath,
+					sourcesDir: dirPath,
+					// 画布此刻是否正开着这份设计。false 时截图照样可用（离屏渲染），只是用户眼前看不到。
+					onCanvas: current.live !== null,
+					// 这份设计是什么品类的。新画框漏声明尺寸时兜底就是它，所以
+					// agent 补声明时该照着它写，而不是回去猜。
+					...(manifest.defaultFrameSize ? { defaultFrameSize: manifest.defaultFrameSize } : {}),
+					// 手机界面的状态栏设置：加新页面时照着它写，不要回到默认。
+					...(manifest.statusBar ? { statusBar: manifest.statusBar } : {}),
+					...(manifest.interactionMode ? { interactionMode: manifest.interactionMode } : {}),
+					// 复用面先于画框列出：agent 是一屏一屏往下写的，看不见既有的
+					// 外壳与组件就会在每个 frame 里重抄一遍导航栏。
+					sharedShell: shell,
+					// 已装的第三方库，import 前先看这里：装过的直接用，没有的
+					// 先掂量能不能用 Tailwind + React 写出来，真需要才 vetd_install。
+					...(dependencies.length > 0 ? { dependencies } : {}),
+					// 保留 `issues` 字段兼容旧客户端/提示词，但明确它只来自源码检查。
+					issues,
+					renderVerification,
+					// 用户在画布上留的待处理备注数。非零时先调 vetd_notes 看内容。
+					pendingNotes: pendingNotes(designNotes).length,
+					frames: manifest.frames.map((frame) => {
+						const buildError = frameErrorOf(current, frame.id);
+						return {
+							id: frame.id,
+							file: frame.file,
+							title: frame.title,
+							width: frame.width,
+							height: frame.height,
+							// 画布上实际生效的屏幕圆角（用户可能在画布上手动调过，以这个为准）。
+							radius: frameRadius(frame),
+							...(buildError ? { buildError } : {}),
+						};
+					}),
+				},
 				engine,
-				...(controller && renderVerification
-					? { note: statusNote(shell, issues, controller.session.manifest.frames.length, renderVerification) }
-					: {}),
+				note: statusNote(shell, issues, manifest.frames.length, renderVerification),
 			};
 		},
 	});
@@ -681,19 +711,9 @@ export function registerDesignTools(ctx: PluginContext): void {
 		},
 	});
 
-	/** 无画布场景下解析目标 .vetd：显式参数 > 打开的画布 > cwd 里唯一那份。 */
-	const resolveVetdPath = async (host: { fs: PluginContext["fs"] }, cwd: string, explicit?: string) => {
-		if (explicit) return explicit;
-		const controller = getCanvasController();
-		if (controller) return controller.session.vetdPath;
-		const designs = await findVetdFiles(host.fs, cwd);
-		if (designs.length === 1) return designs[0];
-		throw new Error(
-			designs.length === 0
-				? "No .vetd design document in the workspace. Create one with vetd_create first."
-				: `Multiple design documents found — pass \`design\` to pick one: ${designs.join(", ")}`,
-		);
-	};
+	/** 解析这次调用的目标 .vetd，规则见 vetd/design-target 的 resolveVetdPathForSession。 */
+	const resolveVetdPath = (host: { fs: PluginContext["fs"] }, toolSession: DesignToolSession, explicit?: string) =>
+		resolveVetdPathForSession(host.fs, toolSession, explicit);
 
 
 	/**
@@ -746,7 +766,12 @@ export function registerDesignTools(ctx: PluginContext): void {
 					error: `Not valid npm package names: ${invalid.join(", ")}. Pass registry names, optionally with a version (\`recharts\`, \`react-markdown@10\`).`,
 				};
 			}
-			const designDir = await resolveVetdPath(host, session.cwd, trigger.input.design);
+			let designDir: string;
+			try {
+				designDir = await resolveVetdPath(host, session, trigger.input.design);
+			} catch (error) {
+				return { ok: false, error: error instanceof Error ? error.message : String(error) };
+			}
 			try {
 				const outputTail = await installDesignDependencies(
 					ctx,
@@ -779,6 +804,7 @@ export function registerDesignTools(ctx: PluginContext): void {
 	interface NotesInput {
 		ids?: string[];
 		resolve?: { id: string; reply: string }[];
+		design?: string;
 	}
 
 	/** 拿到一批待办时的干活方式。列表读取与 resolve 后的续办共用。 */
@@ -840,6 +866,7 @@ export function registerDesignTools(ctx: PluginContext): void {
 					},
 					description: "Mark notes resolved with a reply each. Only resolve notes you actually addressed.",
 				},
+				design: DESIGN_PARAMETER,
 			},
 			additionalProperties: false,
 		},
@@ -848,7 +875,16 @@ export function registerDesignTools(ctx: PluginContext): void {
 		timeoutMs: 120_000,
 		handler: async ({ host, session, trigger }) => {
 			const { ids, resolve } = trigger.input;
-			const controller = getCanvasController();
+			let vetdPath: string;
+			try {
+				vetdPath = await resolveVetdPath(host, session, trigger.input.design);
+			} catch (error) {
+				return { ok: false, error: error instanceof Error ? error.message : String(error) };
+			}
+			// 画布正开着这份设计才走活体（NotesStore 是画布那边的唯一写者，锚点也只有活体能保鲜）；
+			// 画布开着别的设计时，这份设计照「没开画布」处理，直接读写文件。
+			const canvas = getCanvasController();
+			const controller = canvas && canvas.session.vetdPath === vetdPath ? canvas : null;
 
 			// —— 回写：agent 处理完的备注在这里定点落状态（插件仍是唯一写者）。 ——
 			if (resolve && resolve.length > 0) {
@@ -882,13 +918,7 @@ export function registerDesignTools(ctx: PluginContext): void {
 						note: NOTES_KEEP_GOING_HINT,
 					};
 				}
-				// 画布没开：没有别的写者，直接 patch 文件（同样按 id 定点，不整体重写语义）。
-				let vetdPath: string;
-				try {
-					vetdPath = await resolveVetdPath(host, session.cwd);
-				} catch (error) {
-					return { ok: false, error: error instanceof Error ? error.message : String(error) };
-				}
+				// 画布没开着这份设计：没有别的写者，直接 patch 文件（同样按 id 定点，不整体重写语义）。
 				const dirPath = vetdPath;
 				const path = notesFilePath(dirPath);
 				const file = parseNotesFile(await host.fs.readFile(path).then((r) => r.content, () => ""));
@@ -920,19 +950,13 @@ export function registerDesignTools(ctx: PluginContext): void {
 
 			// —— 读取。画布没开时退化成纯文本锚点（截不了标注图，锚点也无法保鲜）。 ——
 			if (!controller) {
-				let vetdPath: string;
-				try {
-					vetdPath = await resolveVetdPath(host, session.cwd);
-				} catch (error) {
-					return { ok: false, error: error instanceof Error ? error.message : String(error) };
-				}
 				const dirPath = vetdPath;
 				const file = parseNotesFile(await host.fs.readFile(notesFilePath(dirPath)).then((r) => r.content, () => ""));
 				const targets = ids && ids.length > 0 ? file.notes.filter((note) => ids.includes(note.id)) : pendingNotes(file.notes);
 				return {
 					ok: true,
 					notes: targets.map((note, index) => toNoteView(note, index + 1, dirPath)),
-					note: "The design canvas is not open, so anchors are frozen snapshots (source line numbers may have drifted) and no annotated screenshots are available. Locate elements by their text/domPath if a line looks wrong.",
+					note: "This design is not open on the canvas, so anchors are frozen snapshots (source line numbers may have drifted) and no annotated screenshots are available. Locate elements by their text/domPath if a line looks wrong.",
 				};
 			}
 

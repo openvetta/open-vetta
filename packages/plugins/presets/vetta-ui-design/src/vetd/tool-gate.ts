@@ -23,9 +23,13 @@ export const DESIGN_ONLY_TOOLS = [
 	ASSETS_TOOL_NAME,
 ] as const;
 
-/** 这一轮该不该开闸：画布开着，或者 cwd 里确实有设计稿。 */
+/**
+ * 这一轮该不该开闸：这个项目的画布开着，或者 cwd 里确实有设计稿。
+ *
+ * 画布只代表它自己那个项目：别的项目里开着画布，不该让这边纯代码仓库的会话也冒出设计工具。
+ */
 export async function designToolsActive(ctx: Pick<PluginContext, "fs">, cwd: string): Promise<boolean> {
-	if (getCanvasController()) return true;
+	if (getCanvasController()?.cwd === cwd) return true;
 	return await hasDesignInWorkspace(ctx.fs, cwd);
 }
 

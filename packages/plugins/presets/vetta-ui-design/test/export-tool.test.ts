@@ -11,8 +11,21 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const captureMaterial = vi.hoisted(() => vi.fn());
 vi.mock("../src/materials/capture-material", () => ({ captureMaterial }));
 
-import { setCanvasController } from "../src/canvas/design-runtime";
+// 无画布执行的两处外部边界：租用引擎（真实实现会起 vite）与宿主是否有离屏截图。
+const engine = vi.hoisted(() => ({ release: vi.fn(), lease: vi.fn() }));
+vi.mock("../src/engine/engine-manager", async (importOriginal) => ({
+	...(await importOriginal<typeof import("../src/engine/engine-manager")>()),
+	leaseDesignServer: engine.lease,
+}));
+const offscreen = vi.hoisted(() => ({ supported: vi.fn(() => true) }));
+vi.mock("../src/canvas/offscreen-raster", async (importOriginal) => ({
+	...(await importOriginal<typeof import("../src/canvas/offscreen-raster")>()),
+	offscreenRasterSupported: offscreen.supported,
+}));
+
+import { setCanvasController, setDisplayedConversation, setFrameError } from "../src/canvas/design-runtime";
 import { EXPORT_TOOL_NAME, registerExportTool } from "../src/materials/export-tool";
+import { resetSessionDesignsForTest } from "../src/vetd/design-target";
 import { DESIGN_ONLY_TOOLS } from "../src/vetd/tool-gate";
 
 interface Registration {
@@ -21,7 +34,7 @@ interface Registration {
 	parameters: { required?: string[]; properties: Record<string, unknown> };
 	handler(context: {
 		host: { fs: unknown };
-		session: { cwd: string };
+		session: { id: string; cwd: string };
 		trigger: { input: Record<string, unknown> };
 	}): Promise<Record<string, unknown>>;
 }
@@ -36,7 +49,26 @@ const ctx = {
 		},
 	},
 	ui: { openActivityTab, setActivityPanelWidth: vi.fn() },
+	// 只读快照从这里读（与画布同一个 ctx.fs）：后台会话那份设计 /work/landing.vetd。
+	fs: {
+		readFile: async (path: string) => {
+			const content = LANDING_FILES[path];
+			if (content === undefined) throw new Error(`missing: ${path}`);
+			return { content, encoding: "utf8" };
+		},
+		readDir: async (path: string) =>
+			path === "/work/landing.vetd/frames"
+				? [{ name: "hero.tsx", path: "/work/landing.vetd/frames/hero.tsx", isDirectory: false }]
+				: [],
+		writeFile: vi.fn(async () => undefined),
+	},
 } as unknown as PluginContext;
+
+const LANDING_FILES: Record<string, string> = {
+	"/work/landing.vetd/design.json": JSON.stringify({ version: 2, type: "vetta-design", frames: [] }),
+	"/work/landing.vetd/frames/hero.tsx":
+		"export const frame = { width: 1440, height: 900, title: \"Hero\" };\nexport default function Hero() { return null; }",
+};
 
 /** 内存文件系统：记录写入，`existing` 里的路径视为已存在。 */
 function memoryFs(existing: string[] = []) {
@@ -56,7 +88,10 @@ function memoryFs(existing: string[] = []) {
 }
 
 function openCanvas(): void {
+	// 用户正在看这个会话，画布开在同一项目：前台会话的工具复用画布（见 vetd/design-target）。
+	setDisplayedConversation({ id: "session-1", cwd: "/work/" });
 	setCanvasController({
+		cwd: "/work/",
 		port: 4321,
 		captureFrame: async () => "",
 		resolveNoteElements: async () => [],
@@ -79,12 +114,16 @@ function openCanvas(): void {
 }
 
 function call(input: Record<string, unknown>, fs: unknown = memoryFs().fs) {
-	return tool.handler({ host: { fs }, session: { cwd: "/work/" }, trigger: { input } });
+	return tool.handler({ host: { fs }, session: { id: "session-1", cwd: "/work/" }, trigger: { input } });
 }
 
 beforeEach(() => {
 	setCanvasController(null);
+	resetSessionDesignsForTest();
 	openActivityTab.mockReset();
+	engine.release.mockReset();
+	engine.lease.mockReset().mockResolvedValue({ port: 5555, release: engine.release });
+	offscreen.supported.mockReset().mockReturnValue(true);
 	captureMaterial.mockReset().mockImplementation(async (target: { frame: { id: string } }, format: string) => ({
 		dataUrl: `data:image/${format};base64,${btoa(`${format}:${target.frame.id}`)}`,
 		cssWidth: 390,
@@ -178,10 +217,88 @@ describe("出错时", () => {
 		expect(written.size).toBe(0);
 	});
 
-	it("画布没开时请求打开并让 agent 稍后重试", async () => {
+});
+
+/**
+ * 同时开着几个会话：用户在看 checkout 那个会话（画布开着 checkout），另一个会话在后台
+ * 做 landing。后台会话导出时既不能导成 checkout，也不能去抢开画布，要不挂画布地渲染。
+ */
+describe("后台会话导出", () => {
+	const background = (input: Record<string, unknown>, fs: unknown) =>
+		tool.handler({ host: { fs }, session: { id: "session-2", cwd: "/work/" }, trigger: { input } });
+
+	it("导出自己那份设计：引擎按租用启动、离屏出图，用完释放，不碰面板", async () => {
+		openCanvas();
+		setFrameError("hero", "画布那份设计的同名帧坏了");
+		const { fs, written } = memoryFs();
+
+		const result = await background({ format: "images", design: "/work/landing.vetd" }, fs);
+
+		expect(result).toMatchObject({ ok: true, format: "images", frames: ["hero"] });
+		expect(engine.lease).toHaveBeenCalledWith(expect.anything(), "/work/landing.vetd");
+		const [target] = captureMaterial.mock.calls[0] as [{ port: number; frameError(id: string): string | null }];
+		expect(target.port).toBe(5555);
+		// 画布记下的帧错误属于 checkout，不能报到 landing 的同名帧上。
+		expect(target.frameError("hero")).toBeNull();
+		expect([...written.keys()]).toEqual(["/work/landing-frames/01-Hero.png"]);
+		expect(engine.release).toHaveBeenCalledTimes(1);
+		expect(openActivityTab).not.toHaveBeenCalled();
+		// 只读快照不写 design.json，画布随后打开这份设计时才不会和它抢着写。
+		expect((ctx.fs.writeFile as ReturnType<typeof vi.fn>).mock.calls).toEqual([]);
+		setFrameError("hero", null);
+	});
+
+	it("后台会话没指定、项目里又有多份设计时，要求传 design 而不是导出画布上那份", async () => {
+		openCanvas();
+		const fs = {
+			...memoryFs().fs,
+			listFilesRecursive: async () => [
+				{ path: "/work/checkout.vetd/design.json", relPath: "checkout.vetd/design.json", name: "design.json" },
+				{ path: "/work/landing.vetd/design.json", relPath: "landing.vetd/design.json", name: "design.json" },
+			],
+		};
+
+		const result = await background({ format: "pdf" }, fs);
+
+		expect(result).toMatchObject({ ok: false, error: expect.stringMatching(/pass `design`/) });
+		expect(captureMaterial).not.toHaveBeenCalled();
+		expect(engine.lease).not.toHaveBeenCalled();
+	});
+
+	it("会话指定过一次设计后，之后不带 design 也继续导出那一份", async () => {
+		openCanvas();
+		const fs = {
+			...memoryFs().fs,
+			listFilesRecursive: async () => [
+				{ path: "/work/checkout.vetd/design.json", relPath: "checkout.vetd/design.json", name: "design.json" },
+				{ path: "/work/landing.vetd/design.json", relPath: "landing.vetd/design.json", name: "design.json" },
+			],
+		};
+		await background({ format: "pdf", design: "/work/landing.vetd" }, fs);
+		captureMaterial.mockClear();
+
+		const again = await background({ format: "pdf" }, fs);
+
+		expect(again).toMatchObject({ ok: true, frames: ["hero"] });
+		expect((captureMaterial.mock.calls[0] as [{ port: number }])[0].port).toBe(5555);
+	});
+
+	it("旧宿主没有离屏截图时说清楚要打开画布，而不是一直让 agent 重试", async () => {
+		offscreen.supported.mockReturnValue(false);
+
+		const result = await background({ format: "pdf", design: "/work/landing.vetd" }, memoryFs().fs);
+
+		expect(result).toMatchObject({ ok: false, error: expect.stringMatching(/open this conversation and the Design tab/) });
+		expect(result).not.toHaveProperty("retryable");
+		expect(engine.lease).not.toHaveBeenCalled();
+	});
+
+	it("用户正在看的会话仍然导出画布上那份，沿用画布的引擎", async () => {
+		openCanvas();
 		const result = await call({ format: "pdf" });
-		expect(result).toMatchObject({ ok: false, retryable: true });
-		expect(openActivityTab).toHaveBeenCalled();
+		expect(result).toMatchObject({ ok: true });
+		expect((captureMaterial.mock.calls[0] as [{ port: number }])[0].port).toBe(4321);
+		expect(engine.lease).not.toHaveBeenCalled();
 	});
 });
 

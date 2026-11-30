@@ -8,6 +8,7 @@ import {
 	notifyAgentToolEnd,
 	notifyAgentToolStart,
 	notifyFrameSettled,
+	setDisplayedConversation,
 	setPendingDesignPath,
 } from "./canvas/design-runtime";
 import { refreshDesignCatalog } from "./design-systems/index";
@@ -23,6 +24,7 @@ import { CANVAS_TAB_ID, GALLERY_VIEW_ID } from "./tab-ids";
 import { registerDesignTools } from "./tools";
 import { claimCanvasAutoOpen, openCanvasAfterWarmup } from "./vetd/auto-open";
 import { setDesignPaths } from "./vetd/design-presence";
+import { sessionDesignOf } from "./vetd/design-target";
 import { registerToolGate } from "./vetd/tool-gate";
 import { isPureDesignProject, pickDesignPaths } from "./vetd/discover";
 
@@ -75,9 +77,12 @@ function pendingScreenshotCard(toolCall: PluginPendingToolCall): CardDescriptor 
 	if (toolCall.toolName !== SCREENSHOT_TOOL_NAME) return null;
 	const raw = toolCall.args.frame;
 	const frameId = typeof raw === "string" ? raw.replace(/\.tsx$/, "") : "";
-	const session = getCanvasController()?.session;
-	if (!frameId || !session) return null;
-	return screenshotCardDescriptor(session.vetdPath, session.dirPath, frameId);
+	// 显式指定了设计就按它出卡；否则按画布那份——用户看得到的进行中卡片只属于前台会话，
+	// 而前台会话的截图目标正是画布上的设计（见 vetd/design-target）。
+	const design = typeof toolCall.args.design === "string" ? toolCall.args.design : null;
+	const vetdPath = design ?? getCanvasController()?.session.vetdPath ?? null;
+	if (!frameId || !vetdPath) return null;
+	return screenshotCardDescriptor(vetdPath, vetdPath, frameId);
 }
 
 const DesignStyleLibrary = lazy(() =>
@@ -200,9 +205,15 @@ export default definePlugin({
 		ctx.conversation.on((event) => {
 			if (event.type === "conversation-changed") {
 				const { cwd, id } = event.conversation;
+				// 新会话页等还没有会话（或项目）的页面：没有哪个会话在前台，工具都不该认画布。
+				setDisplayedConversation(id && cwd ? { id, cwd } : null);
 				if (!cwd) return;
 				latestCwd = cwd;
 				latestSessionId = id;
+				// 画布跟着会话走：切到一个在做别的设计的会话时，画布换到那份。同一项目的几个
+				// 会话共用一块画布，不换的话用户看到的是上一个会话的设计。
+				const ownDesign = id ? sessionDesignOf(id) : null;
+				if (ownDesign) setPendingDesignPath(ownDesign, cwd);
 				revealTabForCwd(cwd, id);
 				return;
 			}

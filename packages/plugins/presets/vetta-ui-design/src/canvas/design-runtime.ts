@@ -1,6 +1,6 @@
 /**
  * Module-level runtime shared between the canvas UI and the agent tools
- * (vetd_screenshot / vetd_status need to reach the live canvas), plus the
+ * (tools reuse the live canvas when it shows their design, see vetd/design-target), plus the
  * "modifying" frame state fed by conversation tool events (index.tsx).
  */
 import type { NotesStore } from "../notes/notes-store";
@@ -11,6 +11,8 @@ import type { ElementQuery, SelectedElementPayload } from "./bridge-client";
 export type FrameActivity = "reading" | "modifying" | "creating" | "updated";
 
 export interface CanvasController {
+	/** 画布所在会话的工作目录。工具据此判断画布上这份设计是不是自己会话的。 */
+	cwd: string;
 	session: DesignSession;
 	/** 当前打开设计的备注（vetd_notes / vetd_status 都从这里读写）。 */
 	notes: NotesStore;
@@ -46,6 +48,20 @@ export function setCanvasController(next: CanvasController | null): void {
 
 export function getCanvasController(): CanvasController | null {
 	return controller;
+}
+
+/**
+ * 用户此刻正在看的会话（宿主 conversation-changed 推来的那一个）。画布只会出现在它的
+ * 活动面板里，所以「画布上那份设计」只对这个会话算数；后台会话的工具不能拿它当目标。
+ */
+let displayedConversation: { readonly id: string; readonly cwd: string } | null = null;
+
+export function setDisplayedConversation(next: { readonly id: string; readonly cwd: string } | null): void {
+	displayedConversation = next;
+}
+
+export function getDisplayedConversation(): { readonly id: string; readonly cwd: string } | null {
+	return displayedConversation;
 }
 
 /** Hand-off from tools (vetd_create) to the canvas: open this design when the matching cwd mounts/refreshes. */
