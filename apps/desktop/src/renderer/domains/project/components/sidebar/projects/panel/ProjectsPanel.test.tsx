@@ -286,6 +286,33 @@ it("keeps section header actions visible only while their list is empty", async 
 	expect(reveal("New Project")).toBe("always");
 });
 
+describe("ProjectsPanel add project entry (openvetta/open-vetta#94)", () => {
+	const addProjectTrigger = () =>
+		screen.queryAllByRole("button", { name: "New Project" }).find((button) => button.dataset.reveal);
+
+	it("keeps the add project button reachable with chats but no projects", async () => {
+		const { store } = renderPanel();
+		act(() => {
+			store.set(projectsAtom, [{ cwd: DEFAULT_CWD, type: "normal", isDefault: true, sessionCount: 1 }]);
+			store.set(batchProjectsAtom, []);
+		});
+		await screen.findByRole("button", { name: "Existing conversation" });
+
+		await waitFor(() => expect(addProjectTrigger()?.dataset.reveal).toBe("always"));
+		fireEvent.click(addProjectTrigger() as HTMLElement);
+		expect(await screen.findByText("Add from remote host")).toBeDefined();
+	});
+
+	it("moves the add project button to the Chat header in the flat list", async () => {
+		const { store } = renderPanel();
+		await screen.findByRole("button", { name: "Existing conversation" });
+		act(() => store.set(sidebarSessionViewAtom, { grouping: "flat" }));
+
+		await waitFor(() => expect(screen.queryByRole("button", { name: "Projects" })).toBeNull());
+		expect(addProjectTrigger()?.dataset.reveal).toBe("hover");
+	});
+});
+
 it("opens an overflow workspace and highlights the grouped trigger in a narrow sidebar", async () => {
 	availableSidebarWidth = 68;
 	renderPanel(true, true);

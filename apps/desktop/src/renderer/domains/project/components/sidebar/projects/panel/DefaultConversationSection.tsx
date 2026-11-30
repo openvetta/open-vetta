@@ -1,5 +1,6 @@
 import type { DefaultConversationFilter, Project } from "@shared/store/atoms";
 import { cn } from "@shared/lib/utils";
+import type { ReactNode } from "react";
 import { DefaultConversationSectionView } from "@vetta-org/theme-ui/project/DefaultConversationSectionView";
 import { DefaultConversationFilterSelect } from "../../filters/DefaultConversationFilterSelect";
 import { useDefaultConversationSectionModel } from "../../../../hooks/useDefaultConversationSectionModel";
@@ -12,6 +13,8 @@ interface DefaultConversationSectionProps {
 	activeTeamSessionId: string;
 	className?: string;
 	defaultConversationFilter: DefaultConversationFilter;
+	/** 标题行上额外的操作（如平铺时的「添加项目」）。 */
+	headerActions?: ReactNode;
 	listClassName?: string;
 	onNewSession: (cwd: string) => void;
 	onRenameSession: (cwd: string, sessionPath: string, name: string) => void;
@@ -44,6 +47,7 @@ export function DefaultConversationSection(
 			actionsAlwaysVisible={isEmpty && model.showNewSession}
 			className={props.className}
 			filterSelect={<DefaultConversationFilterSelect />}
+			headerActions={props.headerActions}
 			labels={model.labels}
 			list={
 				<DefaultSessionList
