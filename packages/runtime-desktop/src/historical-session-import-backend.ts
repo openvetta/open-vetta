@@ -7,7 +7,9 @@ import {
 import type {
 	RuntimeHostSessionAssembly,
 	RuntimeHostSessionBackend,
+	RuntimeSessionCatalog,
 	RuntimeSessionCreateRequest,
+	RuntimeSessionPathResolveRequest,
 } from "@vetta/runtime-core";
 import { createDesktopHistoricalSessionHost } from "./historical-session-host.js";
 
@@ -18,6 +20,38 @@ export class DesktopHistoricalSessionImportError extends Error {
 	}
 }
 
+/**
+ * Imports one historical file and returns the Runtime conversation file that represents it.
+ * Repeated imports of unchanged data reuse the same target, so callers can treat the result
+ * as the session's canonical path.
+ */
+export async function importDesktopHistoricalSession(request: RuntimeSessionPathResolveRequest): Promise<string> {
+	const sourcePath = request.sessionPath.trim();
+	if (!sourcePath) throw new Error("Historical session import requires a source path");
+	const migration = await migrateCodingAgentHistoricalSession(
+		sourcePath,
+		resolveTargetRootDir(sourcePath, request.sessionDir),
+		createDesktopHistoricalSessionHost(),
+	);
+	if (migration.kind === "session-incompatible") {
+		throw new DesktopHistoricalSessionImportError(migration);
+	}
+	return migration.targetPath;
+}
+
+/**
+ * Resolves historical files to their imported conversation before RuntimeHost reuses open sessions.
+ * Paths the historical catalog does not own are returned unchanged.
+ */
+export function createDesktopHistoricalSessionPathResolver(
+	historicalCatalog: Pick<RuntimeSessionCatalog, "ownsSession">,
+): (request: RuntimeSessionPathResolveRequest) => Promise<string> {
+	return async (request) =>
+		(await historicalCatalog.ownsSession(request.sessionPath))
+			? importDesktopHistoricalSession(request)
+			: request.sessionPath;
+}
+
 /** Imports historical session data before opening it with the production Runtime. */
 export class DesktopHistoricalSessionImportBackend implements RuntimeHostSessionBackend {
 	constructor(private readonly targetBackend: RuntimeHostSessionBackend) {}
@@ -25,19 +59,18 @@ export class DesktopHistoricalSessionImportBackend implements RuntimeHostSession
 	async createAssembly(request: RuntimeSessionCreateRequest): Promise<RuntimeHostSessionAssembly> {
 		const sourcePath = request.sessionPath?.trim();
 		if (!sourcePath) throw new Error("Historical session import requires a source path");
-		const targetRootDir = resolve(request.sessionDir ?? dirname(sourcePath));
-		const migration = await migrateCodingAgentHistoricalSession(
-			sourcePath,
-			targetRootDir,
-			createDesktopHistoricalSessionHost(),
-		);
-		if (migration.kind === "session-incompatible") {
-			throw new DesktopHistoricalSessionImportError(migration);
-		}
+		const sessionPath = await importDesktopHistoricalSession({
+			sessionPath: sourcePath,
+			...(request.sessionDir ? { sessionDir: request.sessionDir } : {}),
+		});
 		return this.targetBackend.createAssembly({
 			...request,
-			sessionPath: migration.targetPath,
-			sessionDir: targetRootDir,
+			sessionPath,
+			sessionDir: resolveTargetRootDir(sourcePath, request.sessionDir),
 		});
 	}
+}
+
+function resolveTargetRootDir(sourcePath: string, sessionDir: string | undefined): string {
+	return resolve(sessionDir ?? dirname(sourcePath));
 }

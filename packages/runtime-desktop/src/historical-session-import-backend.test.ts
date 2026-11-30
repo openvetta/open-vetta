@@ -1,9 +1,18 @@
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { RuntimeHostSessionAssembly, RuntimeSessionCreateRequest } from "@vetta/runtime-core";
-import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+	CatalogRoutedRuntimeHostSessionBackend,
+	RuntimeHost,
+	type RuntimeHostSessionAssembly,
+	type RuntimeHostSessionBackend,
+	type RuntimeSessionCatalog,
+	type RuntimeSessionCreateRequest,
+} from "@vetta/runtime-core";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { createDesktopHistoricalSessionFormat } from "./historical-session-format.js";
+import {
+	createDesktopHistoricalSessionPathResolver,
 	DesktopHistoricalSessionImportBackend,
 	DesktopHistoricalSessionImportError,
 } from "./historical-session-import-backend.js";
@@ -64,6 +73,78 @@ describe("Desktop historical session import", () => {
 		await expect(readFile(fixture.targetRootDir)).rejects.toMatchObject({ code: "ENOENT" });
 	});
 
+	describe("when the Runtime resolves historical paths before opening", () => {
+		// 生产组合对同一 Session id 只允许一个活动实例，第二次组合会直接报错。
+		function runtimeWithSingleOwnerBackend() {
+			const open = new Set<string>();
+			const createAssembly = vi.fn(async (request: RuntimeSessionCreateRequest) => {
+				const sessionPath = request.sessionPath ?? "";
+				const sessionId = sessionPath.endsWith(".conversation.jsonl") ? sessionPath : "unexpected-historical-path";
+				if (open.has(sessionId)) {
+					throw new Error(`Coding Agent image configuration scope is already registered: ${sessionId}`);
+				}
+				open.add(sessionId);
+				return sessionAssembly(sessionId, sessionPath);
+			});
+			const runtimeBackend: RuntimeHostSessionBackend = { createAssembly };
+			const historicalCatalog = createDesktopHistoricalSessionFormat().sessionCatalog;
+			const conversationCatalog = {
+				ownsSession: async (sessionPath: string) => sessionPath.endsWith(".conversation.jsonl"),
+			} as RuntimeSessionCatalog;
+			const runtime = new RuntimeHost({
+				sessionBackend: new CatalogRoutedRuntimeHostSessionBackend({
+					defaultBackend: runtimeBackend,
+					routes: [
+						{ catalog: historicalCatalog, backend: new DesktopHistoricalSessionImportBackend(runtimeBackend) },
+						{ catalog: conversationCatalog, backend: runtimeBackend },
+					],
+				}),
+				resolveSessionPath: createDesktopHistoricalSessionPathResolver(historicalCatalog),
+			});
+			return { runtime, createAssembly };
+		}
+
+		it("opens the historical entry onto the conversation already imported from it", async () => {
+			const fixture = await createFixture(historicalSession("hello"));
+			const { runtime, createAssembly } = runtimeWithSingleOwnerBackend();
+			const config = { sessionPath: fixture.sourcePath, sessionDir: fixture.targetRootDir };
+
+			const fromHistory = await runtime.createSession(config);
+			const importedPath = runtime.getSessionView(fromHistory.sessionId).sessionPath;
+			expect(importedPath).toMatch(/\.conversation\.jsonl$/);
+
+			await expect(runtime.createSession(config)).resolves.toEqual(fromHistory);
+			await expect(runtime.createSession({ sessionPath: importedPath })).resolves.toEqual(fromHistory);
+			expect(createAssembly).toHaveBeenCalledOnce();
+			await runtime.close();
+		});
+
+		it("reuses the imported conversation when it was opened before the historical entry", async () => {
+			const fixture = await createFixture(historicalSession("hello"));
+			const config = { sessionPath: fixture.sourcePath, sessionDir: fixture.targetRootDir };
+			const first = runtimeWithSingleOwnerBackend();
+			const imported = await first.runtime.createSession(config);
+			const importedPath = first.runtime.getSessionView(imported.sessionId).sessionPath;
+			await first.runtime.close();
+
+			const { runtime, createAssembly } = runtimeWithSingleOwnerBackend();
+			const fromImported = await runtime.createSession({ sessionPath: importedPath });
+			await expect(runtime.createSession(config)).resolves.toEqual(fromImported);
+			expect(createAssembly).toHaveBeenCalledOnce();
+			await runtime.close();
+		});
+
+		it("leaves Runtime conversation paths untouched", async () => {
+			const fixture = await createFixture(historicalSession("hello"));
+			const resolve = createDesktopHistoricalSessionPathResolver(
+				createDesktopHistoricalSessionFormat().sessionCatalog,
+			);
+			const conversationPath = join(fixture.targetRootDir, "missing.conversation.jsonl");
+
+			await expect(resolve({ sessionPath: conversationPath })).resolves.toBe(conversationPath);
+		});
+	});
+
 	it("exposes a typed import error", () => {
 		const error = new DesktopHistoricalSessionImportError({
 			kind: "session-incompatible",
@@ -92,6 +173,24 @@ function createRequest(sourcePath: string, sessionDir: string): RuntimeSessionCr
 		sessionDir,
 		executionMode: "full-access",
 		getSessionId: () => undefined,
+	};
+}
+
+function sessionAssembly(sessionId: string, sessionPath: string): RuntimeHostSessionAssembly {
+	return {
+		lifecycle: { sessionId, sessionPath, dispose: async () => {} },
+		historyReader: { readHistory: () => [] },
+		historyController: {} as RuntimeHostSessionAssembly["historyController"],
+		executionController: { isBusy: () => false, reconfigure: async () => {} },
+		workspaceView: { readWorkingDirectory: () => undefined },
+		configurationController: {} as RuntimeHostSessionAssembly["configurationController"],
+		modelController: {} as RuntimeHostSessionAssembly["modelController"],
+		modelView: {} as RuntimeHostSessionAssembly["modelView"],
+		corePorts: {
+			turnControl: {} as RuntimeHostSessionAssembly["corePorts"]["turnControl"],
+			eventStream: { subscribe: () => () => {} },
+			stateReader: {} as RuntimeHostSessionAssembly["corePorts"]["stateReader"],
+		},
 	};
 }
 
