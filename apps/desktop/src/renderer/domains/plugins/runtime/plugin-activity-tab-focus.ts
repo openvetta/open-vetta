@@ -9,7 +9,8 @@ import { getDefaultStore } from "jotai";
  * 会被打开面板、切走标签卡、拉宽——这就是「乱抢活动面板」。
  *
  * - `foreground`：请求来自用户正在看的会话，照常打开。
- * - `background`：来自别的会话，只上栏，打开动作记成待展示，等用户切到那个会话再补上。
+ * - `background`：来自别的会话，只把标签卡上到那个会话的标签栏。用户之后切过去也不会
+ *   自动展开——切换会话从不替用户打开面板，要不要看由用户自己点（插件可用 turn 卡引导）。
  * - `unspecified`：插件没说是哪个会话（用户点击、activate 重放、老插件），沿用原行为。
  */
 export type ActivityTabRequestFocus = "foreground" | "background" | "unspecified";
@@ -35,63 +36,4 @@ export function assertActivityTabSessionId(sessionId: unknown): void {
 	if (typeof sessionId !== "string" || sessionId.trim().length === 0) {
 		throw new Error("Activity tab sessionId must be a non-empty string");
 	}
-}
-
-export interface PendingActivityTabReveal {
-	readonly pluginId: string;
-	/** 在请求会话变成前台时执行原本被推迟的打开。 */
-	readonly reveal: () => void;
-}
-
-/**
- * 后台会话推迟的打开，按会话只留最后一次（同一会话里先开画布再开历史，切过去时
- * 看到的应当是最后要求展示的那张）。会话切到前台时逐个执行并清除。
- */
-const pendingByRuntime = new Map<string, PendingActivityTabReveal>();
-let unsubscribeFlush: (() => void) | null = null;
-
-function flushPendingReveals(): void {
-	if (pendingByRuntime.size === 0) return;
-	const displayed = readDisplayedRuntimeIds();
-	for (const [runtimeId, pending] of [...pendingByRuntime]) {
-		if (!displayed.has(runtimeId)) continue;
-		pendingByRuntime.delete(runtimeId);
-		pending.reveal();
-	}
-	if (pendingByRuntime.size === 0) stopWatching();
-}
-
-function startWatching(): void {
-	if (unsubscribeFlush) return;
-	const store = getDefaultStore();
-	const offMounted = store.sub(mountedActivityWorkspacesAtom, flushPendingReveals);
-	const offActive = store.sub(activeSessionAtom, flushPendingReveals);
-	unsubscribeFlush = () => {
-		offMounted();
-		offActive();
-	};
-}
-
-function stopWatching(): void {
-	unsubscribeFlush?.();
-	unsubscribeFlush = null;
-}
-
-export function deferActivityTabReveal(sessionId: string, pending: PendingActivityTabReveal): void {
-	pendingByRuntime.set(sessionId, pending);
-	startWatching();
-}
-
-/** 插件卸载/重载时撤掉它推迟的打开，免得切会话时打开一张已不存在的标签卡。 */
-export function dropPendingActivityTabReveals(pluginId: string): void {
-	for (const [runtimeId, pending] of [...pendingByRuntime]) {
-		if (pending.pluginId === pluginId) pendingByRuntime.delete(runtimeId);
-	}
-	if (pendingByRuntime.size === 0) stopWatching();
-}
-
-/** 仅测试用：清空模块级状态。 */
-export function resetPendingActivityTabRevealsForTest(): void {
-	pendingByRuntime.clear();
-	stopWatching();
 }

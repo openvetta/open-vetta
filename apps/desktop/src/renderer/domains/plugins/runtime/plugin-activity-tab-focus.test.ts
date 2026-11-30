@@ -12,7 +12,6 @@ import {
 import type { PluginPermission } from "@vetta-org/plugin-sdk";
 import { getDefaultStore } from "jotai";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { resetPendingActivityTabRevealsForTest } from "./plugin-activity-tab-focus";
 import { PluginLocalContributions } from "./plugin-local-contributions";
 import { createPluginUiApi } from "./plugin-ui-context";
 
@@ -69,7 +68,6 @@ describe("活动面板打开请求的会话归属", () => {
 	beforeEach(() => {
 		vi.spyOn(console, "info").mockImplementation(() => undefined);
 		vi.spyOn(console, "debug").mockImplementation(() => undefined);
-		resetPendingActivityTabRevealsForTest();
 		const store = getDefaultStore();
 		store.set(attachedPluginTabsAtom, new Map());
 		store.set(activityPanelTabByProjectAtom, new Map([[PROJECT_A, "todo"]]));
@@ -79,7 +77,6 @@ describe("活动面板打开请求的会话归属", () => {
 	});
 
 	afterEach(() => {
-		resetPendingActivityTabRevealsForTest();
 		vi.restoreAllMocks();
 	});
 
@@ -105,86 +102,26 @@ describe("活动面板打开请求的会话归属", () => {
 		expect(getDefaultStore().get(attachedPluginTabsAtom).get(PROJECT_A)).toEqual(["demo-plugin:canvas"]);
 	});
 
-	it("用户切到那个后台会话时，补上当初被推迟的打开与宽度", () => {
-		openCanvasLikeDesignTool(createUi(), PROJECT_B, OTHER_PROJECT_BACKGROUND);
-		expect(panelState()).toEqual(UNTOUCHED);
-
-		showSession(PROJECT_B, OTHER_PROJECT_BACKGROUND);
-
-		expect(panelState()).toEqual({ ...UNTOUCHED, open: true, tabB: CANVAS, width: { kind: "max" } });
-	});
-
-	it("同一项目里切到后台会话时也补上打开", () => {
-		openCanvasLikeDesignTool(createUi(), PROJECT_A, SAME_PROJECT_BACKGROUND);
-
-		showSession(PROJECT_A, SAME_PROJECT_BACKGROUND);
-
-		expect(panelState()).toEqual({ ...UNTOUCHED, open: true, tabA: CANVAS, width: { kind: "max" } });
-	});
-
-	it("推迟的打开只补一次：之后用户关掉面板再切回来不会再弹开", () => {
-		openCanvasLikeDesignTool(createUi(), PROJECT_B, OTHER_PROJECT_BACKGROUND);
-		showSession(PROJECT_B, OTHER_PROJECT_BACKGROUND);
-		getDefaultStore().set(activityPanelOpenAtom, false);
-
-		showSession(PROJECT_A, FOREGROUND);
-		showSession(PROJECT_B, OTHER_PROJECT_BACKGROUND);
-
-		expect(getDefaultStore().get(activityPanelOpenAtom)).toBe(false);
-	});
-
-	it("切到别的会话不会触发不属于它的推迟打开", () => {
+	// 切换会话从不替用户打开面板：后台请求过的标签卡只在标签栏上等用户自己点。
+	it("用户之后切到那个后台会话时也不自动展开，标签卡在栏上可以自己点开", () => {
 		openCanvasLikeDesignTool(createUi(), PROJECT_B, OTHER_PROJECT_BACKGROUND);
 
-		showSession(PROJECT_A, SAME_PROJECT_BACKGROUND);
+		showSession(PROJECT_B, OTHER_PROJECT_BACKGROUND);
 
 		expect(panelState()).toEqual(UNTOUCHED);
+		expect(getDefaultStore().get(attachedPluginTabsAtom).get(PROJECT_B)).toEqual(["demo-plugin:canvas"]);
 	});
 
-	it("同一后台会话先后要求打开两张标签卡，切过去时看到最后那张", () => {
+	it("同一后台会话先后请求两张标签卡，两张都上栏", () => {
 		const ui = createUi();
 		ui.openActivityTab("canvas", { cwd: PROJECT_B, sessionId: OTHER_PROJECT_BACKGROUND });
 		ui.openActivityTab("history", { cwd: PROJECT_B, sessionId: OTHER_PROJECT_BACKGROUND });
 
-		showSession(PROJECT_B, OTHER_PROJECT_BACKGROUND);
-
-		expect(panelState().tabB).toBe("plugin:demo-plugin:history");
 		expect(getDefaultStore().get(attachedPluginTabsAtom).get(PROJECT_B)).toEqual([
 			"demo-plugin:canvas",
 			"demo-plugin:history",
 		]);
-	});
-
-	it("没有跟着打开的后台宽度请求不会在切会话时改宽度", () => {
-		createUi().setActivityPanelWidth("max", { sessionId: OTHER_PROJECT_BACKGROUND });
-
-		showSession(PROJECT_B, OTHER_PROJECT_BACKGROUND);
-
-		expect(panelState().width).toEqual({ kind: "fixed", px: USER_WIDTH });
-	});
-
-	it("后台留下的宽度不会被之后在前台的打开强行套用", () => {
-		const ui = createUi();
-		ui.setActivityTabVisible("canvas", true, { cwd: PROJECT_B });
-		getDefaultStore().set(activityPanelOpenAtom, true);
-		ui.setActivityPanelWidth("max", { sessionId: OTHER_PROJECT_BACKGROUND });
-		showSession(PROJECT_B, OTHER_PROJECT_BACKGROUND);
-
-		// 面板开着、只是切标签卡：按原规则保留用户宽度。
-		ui.openActivityTab("canvas", { width: "max", cwd: PROJECT_B, sessionId: OTHER_PROJECT_BACKGROUND });
-
-		expect(panelState().width).toEqual({ kind: "fixed", px: USER_WIDTH });
-		expect(panelState().tabB).toBe(CANVAS);
-	});
-
-	it("插件卸载后撤掉它推迟的打开", () => {
-		const disposers: Array<() => void> = [];
-		openCanvasLikeDesignTool(createUi(disposers), PROJECT_B, OTHER_PROJECT_BACKGROUND);
-		for (const dispose of disposers) dispose();
-
-		showSession(PROJECT_B, OTHER_PROJECT_BACKGROUND);
-
-		expect(panelState().open).toBe(false);
+		expect(panelState()).toEqual(UNTOUCHED);
 	});
 
 	it("不传 sessionId 的调用（用户点击、旧插件）沿用原行为立即打开", () => {

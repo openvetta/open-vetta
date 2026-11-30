@@ -393,9 +393,10 @@ export interface PluginOpenActivityTabOptions extends PluginActivityTabTargetOpt
 	 * The session on whose behalf the tab opens — pass `session.id` from the
 	 * tool handler context. When that session is not the one the user is
 	 * looking at (several conversations running at once), the host only puts
-	 * the tab on that session's tab bar and opens it once the user switches to
-	 * that session, instead of opening the panel, switching its tab and
-	 * resizing it in front of the user. Omit for calls the user triggered
+	 * the tab on that session's tab bar — it does not open the panel, switch
+	 * its tab or resize it in front of the user, and switching to that session
+	 * later does not open it either: the user opens it from the tab bar (guide
+	 * them with a turn card if needed). Omit for calls the user triggered
 	 * directly (a button or menu in the foreground), which always open.
 	 * Plugin API `^2.14.0`; older hosts ignore it and open immediately.
 	 */
@@ -406,9 +407,8 @@ export interface PluginOpenActivityTabOptions extends PluginActivityTabTargetOpt
 export interface PluginActivityPanelWidthOptions {
 	/**
 	 * Same as {@link PluginOpenActivityTabOptions.sessionId}: when that session
-	 * is in the background the width is held and applied together with the
-	 * session's next `openActivityTab`, so it never resizes the panel the user
-	 * is looking at. Plugin API `^2.14.0`; older hosts ignore it.
+	 * is in the background the call is ignored, so it never resizes the panel
+	 * the user is looking at. Plugin API `^2.14.0`; older hosts ignore it.
 	 */
 	sessionId?: string;
 }
