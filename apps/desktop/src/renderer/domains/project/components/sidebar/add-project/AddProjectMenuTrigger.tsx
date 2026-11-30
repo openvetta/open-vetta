@@ -17,7 +17,7 @@ export const AddProjectMenuTrigger = forwardRef<HTMLButtonElement, AddProjectMen
 		return (
 			<AddProjectMenuTriggerView
 				ref={ref}
-				label={t("actions.newProject")}
+				label={t("actions.addProject")}
 				open={open}
 				variant={variant}
 				{...props}

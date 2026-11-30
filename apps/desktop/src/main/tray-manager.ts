@@ -1,7 +1,8 @@
-import { app, Menu, nativeImage, Tray } from "electron";
+import { execFile } from "node:child_process";
+import { app, Menu, nativeImage, nativeTheme, Tray } from "electron";
 import { mainT } from "./i18n/index.js";
 import { getAppLogger } from "./logger.js";
-import { getMainWindow, iconPath, macTrayIconPath, showMainWindow } from "./window-manager.js";
+import { getMainWindow, iconPath, showMainWindow, trayIconPaths } from "./window-manager.js";
 
 const log = getAppLogger("tray");
 
@@ -77,16 +78,56 @@ function buildTrayMenu(): Electron.Menu {
 	]);
 }
 
+// Windows 任务栏颜色跟随「系统模式」(SystemUsesLightTheme)，
+// 它可以和「应用模式」不同，所以不能只看 nativeTheme.shouldUseDarkColors。
+let winTaskbarIsDark = true; // Windows 11 默认深色任务栏
+
+function readWinTaskbarIsDark(): Promise<boolean> {
+	return new Promise((resolve) => {
+		execFile(
+			"reg",
+			[
+				"query",
+				"HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize",
+				"/v",
+				"SystemUsesLightTheme",
+			],
+			{ windowsHide: true },
+			(err, stdout) => {
+				if (err) return resolve(nativeTheme.shouldUseDarkColors); // 读不到就退回应用主题
+				const m = stdout.match(/SystemUsesLightTheme\s+REG_DWORD\s+0x([0-9a-f]+)/i);
+				resolve(m ? Number.parseInt(m[1], 16) === 0 : nativeTheme.shouldUseDarkColors);
+			},
+		);
+	});
+}
+
+// 不要 resize：会丢掉 @2x、.ico 多尺寸和模板标记，图标重新变糊。
 function loadTrayIcon(): Electron.NativeImage {
 	if (isMac) {
-		const image = nativeImage.createFromPath(macTrayIconPath);
-		if (image.isEmpty()) return image;
-		return image.resize({ width: 22, height: 22 });
+		const image = nativeImage.createFromPath(trayIconPaths.macTemplate);
+		if (!image.isEmpty()) image.setTemplateImage(true);
+		return image;
+	}
+	if (isWindows) {
+		return nativeImage.createFromPath(
+			winTaskbarIsDark ? trayIconPaths.winDarkTaskbar : trayIconPaths.winLightTaskbar,
+		);
 	}
 	const icon = nativeImage.createFromPath(iconPath[process.platform]);
-	if (icon.isEmpty()) return icon;
-	return isWindows ? icon.resize({ width: 16, height: 16 }) : icon.resize({ width: 22, height: 22 });
+	return icon.isEmpty() ? icon : icon.resize({ width: 22, height: 22 });
 }
+
+async function refreshWinTrayIcon(): Promise<void> {
+	if (!isWindows || !tray) return;
+	const next = await readWinTaskbarIsDark();
+	if (next === winTaskbarIsDark || !tray) return;
+	winTaskbarIsDark = next;
+	const image = loadTrayIcon();
+	if (!image.isEmpty()) tray.setImage(image);
+}
+
+let winThemeListenerRegistered = false;
 
 export function createTray(): void {
 	if (tray) return;
@@ -102,6 +143,14 @@ export function createTray(): void {
 	log.info("Created successfully");
 	tray.setToolTip("Vetta");
 	tray.setContextMenu(buildTrayMenu());
+
+	if (isWindows) {
+		void refreshWinTrayIcon(); // 首次读取真实任务栏主题
+		if (!winThemeListenerRegistered) {
+			winThemeListenerRegistered = true;
+			nativeTheme.on("updated", () => void refreshWinTrayIcon());
+		}
+	}
 
 	// Mac 状态栏惯例：左/右键都由 setContextMenu 默认弹菜单，不另绑 click。
 	// Win/Linux：左键切换主窗口显隐，右键走上下文菜单。

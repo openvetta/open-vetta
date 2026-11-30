@@ -27,9 +27,17 @@ export const iconPath: Record<string, string> = {
 	linux: join(buildDir, "icon.png"),
 };
 
-// macOS 状态栏图标：直接用彩色 PNG logo（icon.icns 在 Tray 上表现不佳）。
-// 不作为 template，故不跟随菜单栏深/浅色反相，但保留品牌色。
-export const macTrayIconPath = join(buildDir, "icon.png");
+// 彩色 PNG logo：用作原生拖拽图标等需要位图的场合。
+export const appIconPngPath = join(buildDir, "icon.png");
+
+// 托盘图标：单色线框水滴。
+// macOS 用模板图（文件名以 Template 结尾，同目录 @2x 自动加载），系统随菜单栏深浅反色。
+// Windows 按任务栏深浅二选一；Linux 仍用 iconPath.linux。
+export const trayIconPaths = {
+	macTemplate: join(buildDir, "tray", "mac", "trayTemplate.png"),
+	winLightTaskbar: join(buildDir, "tray", "win", "tray-light-taskbar.ico"),
+	winDarkTaskbar: join(buildDir, "tray", "win", "tray-dark-taskbar.ico"),
+};
 
 let mainWindow: BrowserWindow | null = null;
 

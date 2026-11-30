@@ -208,6 +208,7 @@
 		"claw": "Claw"
 	},
 	"actions": {
+		"addProject": "添加项目",
 		"newProject": "新建项目",
 		"openProject": "打开项目",
 		"addFromRemoteHost": "从远程主机添加",

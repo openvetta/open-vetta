@@ -271,24 +271,24 @@ it("keeps section header actions visible only while their list is empty", async 
 
 	// 主空间：有项目，但没有归属这里的对话。
 	await screen.findByRole("button", { name: "My batch project", expanded: false });
-	expect(reveal("New Project")).toBe("hover");
+	expect(reveal("Add Project")).toBe("hover");
 	expect(reveal("New Session")).toBe("always");
 
 	// Work：项目和对话都有。
 	fireEvent.click(screen.getByRole("button", { name: "Work" }));
 	await screen.findByRole("button", { name: "Existing conversation" });
-	expect(reveal("New Project")).toBe("hover");
+	expect(reveal("Add Project")).toBe("hover");
 	expect(reveal("New Session")).toBe("hover");
 
 	// Personal：项目和对话都没有。
 	fireEvent.click(screen.getByRole("button", { name: "Personal" }));
 	await waitFor(() => expect(screen.queryByRole("button", { name: "Existing conversation" })).toBeNull());
-	expect(reveal("New Project")).toBe("always");
+	expect(reveal("Add Project")).toBe("always");
 });
 
 describe("ProjectsPanel add project entry (openvetta/open-vetta#94)", () => {
 	const addProjectTrigger = () =>
-		screen.queryAllByRole("button", { name: "New Project" }).find((button) => button.dataset.reveal);
+		screen.queryAllByRole("button", { name: "Add Project" }).find((button) => button.dataset.reveal);
 
 	it("keeps the add project button reachable with chats but no projects", async () => {
 		const { store } = renderPanel();
