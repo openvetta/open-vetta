@@ -741,7 +741,9 @@ export function useSessionMessageSender({ bumpSuggestionToken }: SessionMessageS
 					}
 					sendResult = { status: "queued", queueItemId: outcome.queueItemId };
 				} else if (outcome?.status === "failed") {
-					if (hiddenOptimisticMessageId) recoverQueuedSend(hiddenOptimisticMessageId);
+					// 带 turnId 说明这一轮已收下这条消息、它会留在历史里（同下方 user.failed 的判断）；
+					// 再还原回输入框会让用户重发出第二条。只有没开成一轮的拒绝才找回。
+					if (hiddenOptimisticMessageId && !outcome.turnId) recoverQueuedSend(hiddenOptimisticMessageId);
 					if (optimisticUserMsgId && !outcome.turnId) {
 						dispatchConversationFeed({
 							type: "user.failed",

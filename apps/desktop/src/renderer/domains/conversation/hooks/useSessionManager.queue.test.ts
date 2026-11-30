@@ -1182,3 +1182,48 @@ it("排队消息失败时用户已在写下一条，新草稿保留、失败的�
 		}),
 	]);
 });
+
+it("排队消息已开始一轮、这一轮失败时，不把消息还原回输入框，免得重发成两条", async () => {
+	// 带 turnId 的失败回执：这一轮已经收下这条消息，它留在历史里，失败只体现为错误块。
+	mocks.prompt.mockImplementation(async () => ({
+		status: "failed",
+		turnId: "turn-1",
+		error: { message: "模型调用失败" },
+	}));
+	const store = await mount("排队消息", true);
+	const {
+		activeInputDraftKeyAtom,
+		browserCapturesAtom,
+		conversationFeedAtom,
+		inputValueAtom,
+		modelSupportsImagesAtom,
+	} = await import("@shared/store/atoms");
+	const { stagedSendRecoveriesAtom } = await import("../services/staged-new-session-send");
+	const capture = {
+		version: 1 as const,
+		id: "capture-turn-failed",
+		imagePath: "/cache/capture-turn-failed.png",
+		url: "https://example.test/",
+		title: "Example",
+		mode: "region" as const,
+		width: 20,
+		height: 20,
+		viewport: { width: 20, height: 20 },
+		rect: { x: 0, y: 0, width: 10, height: 10 },
+		note: "看右上角",
+	};
+	store.set(activeInputDraftKeyAtom, sessionPath);
+	store.set(modelSupportsImagesAtom, false);
+	store.set(browserCapturesAtom, [capture]);
+
+	let result: Awaited<ReturnType<SessionManagerProbe["sendMessage"]>>;
+	await act(async () => {
+		result = await manager?.sendMessage();
+	});
+
+	expect(result?.status).toBe("failed");
+	expect(store.get(inputValueAtom)).toBe("");
+	expect(store.get(browserCapturesAtom)).toEqual([]);
+	expect(store.get(stagedSendRecoveriesAtom).size).toBe(0);
+	expect(JSON.stringify(store.get(conversationFeedAtom))).toContain("模型调用失败");
+});
