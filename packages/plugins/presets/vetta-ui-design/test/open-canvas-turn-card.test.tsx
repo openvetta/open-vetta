@@ -70,7 +70,9 @@ it("做过设计的老会话（改版前的记录，插件没有另存任何状�
 
 	const card = render();
 
-	expect(card.textContent).toContain("turnCard.openCanvas.titleNamed:landing");
+	expect(card.textContent).toBe("landingheader.openCanvas");
+	// 只有一份设计：没有下拉箭头。
+	expect(card.querySelectorAll("button")).toHaveLength(1);
 	act(() => card.querySelector("button")?.click());
 	expect(state.openCanvasFor).toHaveBeenCalledWith("/work", "/work/landing.vetd");
 });
@@ -96,26 +98,65 @@ it("别的项目的画布开着不影响这个会话的入口", () => {
 	expect(render().textContent).toContain("header.openCanvas");
 });
 
-it("项目里有多份设计时打开这个会话自己的那份", () => {
+const menuItems = () => [...host.querySelectorAll<HTMLButtonElement>('[role="menuitemradio"]')];
+const chooser = () => host.querySelector<HTMLButtonElement>('button[aria-label="turnCard.openCanvas.choose"]');
+
+it("多份设计时点主按钮打开这个会话自己的那份，箭头展开全部设计并标出当前那份", () => {
 	state.messages = [message("a1", ["vetd_create"])];
 	setDesignPaths("/work", ["/work/a.vetd", "/work/b.vetd"]);
 	rememberSessionDesign("session-1", "/work/b.vetd");
-
 	const card = render();
-	act(() => card.querySelector("button")?.click());
 
-	expect(state.openCanvasFor).toHaveBeenCalledWith("/work", "/work/b.vetd");
+	expect(card.textContent).toContain("b");
+	act(() => card.querySelector("button")?.click());
+	expect(state.openCanvasFor).toHaveBeenLastCalledWith("/work", "/work/b.vetd");
+
+	act(() => chooser()?.click());
+	expect(menuItems().map((item) => [item.textContent, item.getAttribute("aria-checked")])).toEqual([
+		["a", "false"],
+		["b", "true"],
+	]);
+	act(() => menuItems()[0]?.click());
+	expect(state.openCanvasFor).toHaveBeenLastCalledWith("/work", "/work/a.vetd");
+	expect(menuItems()).toHaveLength(0);
 });
 
-it("多份设计又没有记录时，交给画布自己记住的选择", () => {
+it("多份设计又没有记录时，点主按钮直接展开列表让用户挑，不盲开", () => {
 	state.messages = [message("a1", ["vetd_create"])];
 	setDesignPaths("/work", ["/work/a.vetd", "/work/b.vetd"]);
-
 	const card = render();
 
-	expect(card.textContent).toContain("turnCard.openCanvas.title");
+	expect(card.textContent).toBe("header.openCanvas");
 	act(() => card.querySelector("button")?.click());
-	expect(state.openCanvasFor).toHaveBeenCalledWith("/work", undefined);
+	expect(state.openCanvasFor).not.toHaveBeenCalled();
+	expect(menuItems().map((item) => item.textContent)).toEqual(["a", "b"]);
+});
+
+it("按 Esc 或点别处收起下拉", () => {
+	state.messages = [message("a1", ["vetd_create"])];
+	setDesignPaths("/work", ["/work/a.vetd", "/work/b.vetd"]);
+	render();
+
+	act(() => chooser()?.click());
+	act(() => {
+		window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+	});
+	expect(menuItems()).toHaveLength(0);
+
+	act(() => chooser()?.click());
+	act(() => {
+		document.body.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+	});
+	expect(menuItems()).toHaveLength(0);
+});
+
+it("子目录里的同名设计在下拉里带上所在目录", () => {
+	state.messages = [message("a1", ["vetd_create"])];
+	setDesignPaths("/work", ["/work/landing.vetd", "/work/docs/landing.vetd"]);
+	render();
+
+	act(() => chooser()?.click());
+	expect(menuItems().map((item) => item.textContent)).toEqual(["landing/work/docs", "landing"]);
 });
 
 it("设计稿都删掉了就不显示", () => {

@@ -377,7 +377,5 @@
 	"interaction.switchDevice": "Switch device",
 	"interaction.openExternal.short": "Browser",
 	"header.openCanvas": "Open canvas",
-	"turnCard.openCanvas.title": "This conversation's design",
-	"turnCard.openCanvas.titleNamed": "Design · {{name}}",
-	"turnCard.openCanvas.hint": "The canvas is closed. Open it to see the frames and notes."
+	"turnCard.openCanvas.choose": "Choose a design to open"
 }

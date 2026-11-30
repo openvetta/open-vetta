@@ -377,7 +377,5 @@
 	"interaction.switchDevice": "切换设备",
 	"interaction.openExternal.short": "浏览器打开",
 	"header.openCanvas": "打开画布",
-	"turnCard.openCanvas.title": "这个会话的设计稿",
-	"turnCard.openCanvas.titleNamed": "设计稿 · {{name}}",
-	"turnCard.openCanvas.hint": "画布已收起，打开查看画面与备注"
+	"turnCard.openCanvas.choose": "选择要打开的设计"
 }
