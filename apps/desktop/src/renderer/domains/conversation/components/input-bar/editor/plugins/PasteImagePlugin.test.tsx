@@ -146,7 +146,10 @@ describe("PasteImagePlugin", () => {
 
 	it("inserts Finder-copied files and folders as path tokens, persisting only the copied images", async () => {
 		render(<PasteImagePlugin />);
-		const preventDefault = vi.fn();
+		let prevented = 0;
+		const preventDefault = () => {
+			prevented += 1;
+		};
 		const folder = new File([], "adir", { type: "" });
 		const picture = new File([new Uint8Array([9])], "pic.png", { type: "image/png" });
 		const text = new File([new Uint8Array([1])], "notes.txt", { type: "text/plain" });
@@ -172,19 +175,30 @@ describe("PasteImagePlugin", () => {
 		} as unknown as ClipboardEvent;
 
 		expect(mocks.handler?.(event)).toBe(true);
-		expect(preventDefault).toHaveBeenCalledOnce();
+		expect(prevented).toBe(1);
+		// 整段调用序列一起断言：文件与文件夹按原路径、图片落盘后的路径，只插入一批。
 		await waitFor(() =>
-			expect(mocks.insertInputParts).toHaveBeenCalledWith([
-				{ kind: "file", path: "/Users/me/adir", isDirectory: true },
-				{ kind: "file", path: "/Users/me/notes.txt", isDirectory: false },
-				{ kind: "image", path: "C:/persisted/pic.png" },
+			expect(mocks.insertInputParts.mock.calls).toEqual([
+				[
+					[
+						{ kind: "file", path: "/Users/me/adir", isDirectory: true },
+						{ kind: "file", path: "/Users/me/notes.txt", isDirectory: false },
+						{ kind: "image", path: "C:/persisted/pic.png" },
+					],
+				],
 			]),
 		);
-		expect(mocks.persistImageFiles).toHaveBeenCalledWith([picture], null, "paste");
-		expect(mocks.pasteUserMessage).not.toHaveBeenCalled();
-		expect(mocks.recordInputFilesAdded).toHaveBeenCalledWith("paste", [
-			{ path: "/Users/me/adir", name: "adir", isDirectory: true, sizeBytes: 0 },
-			{ path: "/Users/me/notes.txt", name: "notes.txt", isDirectory: false, sizeBytes: 1 },
+		// 只有图片落盘，文档和文件夹不复制。
+		expect(mocks.persistImageFiles.mock.calls).toEqual([[[picture], null, "paste"]]);
+		expect(mocks.pasteUserMessage.mock.calls).toEqual([]);
+		expect(mocks.recordInputFilesAdded.mock.calls).toEqual([
+			[
+				"paste",
+				[
+					{ path: "/Users/me/adir", name: "adir", isDirectory: true, sizeBytes: 0 },
+					{ path: "/Users/me/notes.txt", name: "notes.txt", isDirectory: false, sizeBytes: 1 },
+				],
+			],
 		]);
 	});
 });

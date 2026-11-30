@@ -8,7 +8,12 @@ import { useRendererMarkdownModel } from "./useRendererMarkdownModel";
 
 vi.mock("./useMarkdownHost", () => ({ useMarkdownHost: () => undefined }));
 
-const openExternal = vi.fn(async (_url: string) => undefined);
+/** 交给系统打开的网址，按顺序记录：断言整段序列，多开一次也会被发现。 */
+const openedExternally: string[] = [];
+async function openExternal(url: string): Promise<undefined> {
+	openedExternally.push(url);
+	return undefined;
+}
 
 function setup(preference: LinkOpenTarget, cwd: string | null = "/repo") {
 	const store = createStore();
@@ -20,7 +25,7 @@ function setup(preference: LinkOpenTarget, cwd: string | null = "/repo") {
 
 describe("useRendererMarkdownModel link routing", () => {
 	beforeEach(() => {
-		openExternal.mockClear();
+		openedExternally.length = 0;
 		Object.defineProperty(window, "vetta", { configurable: true, value: { shell: { openExternal } } });
 	});
 
@@ -28,23 +33,24 @@ describe("useRendererMarkdownModel link routing", () => {
 		const { store, onOpenUrl } = setup("builtin");
 		onOpenUrl("https://example.test/a");
 		expect(store.get(browserUrlByWorkspaceAtom).get("/repo")).toBe("https://example.test/a");
-		expect(openExternal).not.toHaveBeenCalled();
+		expect(openedExternally).toEqual([]);
 		onOpenUrl("https://example.test/b", { alternate: true });
-		expect(openExternal).toHaveBeenCalledWith("https://example.test/b");
+		expect(openedExternally).toEqual(["https://example.test/b"]);
 	});
 
 	it("opens in the system browser when the user prefers it, and in Vetta as the alternate", () => {
 		const { store, onOpenUrl } = setup("system");
 		onOpenUrl("https://example.test/a");
-		expect(openExternal).toHaveBeenCalledWith("https://example.test/a");
+		expect(openedExternally).toEqual(["https://example.test/a"]);
 		onOpenUrl("https://example.test/b", { alternate: true });
 		expect(store.get(browserUrlByWorkspaceAtom).get("/repo")).toBe("https://example.test/b");
+		expect(openedExternally).toEqual(["https://example.test/a"]);
 	});
 
 	it("falls back to the system for mail links and when no workspace can host the browser", () => {
 		setup("builtin").onOpenUrl("mailto:hi@example.test");
-		expect(openExternal).toHaveBeenLastCalledWith("mailto:hi@example.test");
+		expect(openedExternally).toEqual(["mailto:hi@example.test"]);
 		setup("builtin", null).onOpenUrl("https://example.test/c");
-		expect(openExternal).toHaveBeenLastCalledWith("https://example.test/c");
+		expect(openedExternally).toEqual(["mailto:hi@example.test", "https://example.test/c"]);
 	});
 });

@@ -235,11 +235,12 @@ describe("AddProjectSplash", () => {
 		fireEvent.change(input, { target: { value: ".." } });
 		fireEvent.keyDown(input, { key: "Enter" });
 		expect(view.getByRole("alert").textContent).toBe("newProjectDialog.invalidError");
-		expect(h.onRemoteConfirm).not.toHaveBeenCalled();
+		expect(h.onRemoteConfirm.mock.calls).toEqual([]);
 
 		fireEvent.change(input, { target: { value: "  build-box web  " } });
 		fireEvent.keyDown(input, { key: "Enter" });
-		expect(h.onRemoteConfirm).toHaveBeenCalledWith("h1", "/home/me", "build-box web");
+		// 被拦下的名字一次都不提交，改好后只提交一次、去掉首尾空格。
+		expect(h.onRemoteConfirm.mock.calls).toEqual([["h1", "/home/me", "build-box web"]]);
 	});
 
 	it("steps back from naming to the directory it was browsing", async () => {
