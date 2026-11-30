@@ -281,9 +281,13 @@ export function useProjectActions() {
 	 * 两者走同一个服务，校验、授权根登记和变更广播才不会有两套行为。
 	 */
 	const openProjectPath = useCallback(
-		async (path: string, spaceId = store.get(spacesAtom).selected): Promise<string> => {
+		async (
+			path: string,
+			{ spaceId = store.get(spacesAtom).selected, name }: { spaceId?: string; name?: string } = {},
+		): Promise<string> => {
 			const config = await window.vetta.config.get();
-			const entry = await window.vetta.project.open({ path });
+			// name 缺省时主进程回退到目录名；已登记过的路径不改名，沿用原来的名字。
+			const entry = await window.vetta.project.open({ path, name });
 			const resolvedPath = entry.path;
 			const existing = [...config.projects, ...config.archivedProjects].some(
 				(project) => project.path === resolvedPath,
@@ -305,7 +309,7 @@ export function useProjectActions() {
 		const spaceId = store.get(spacesAtom).selected;
 		const cwd = await window.vetta.dialog.selectFolder();
 		if (!cwd) return null;
-		return openProjectPath(cwd, spaceId);
+		return openProjectPath(cwd, { spaceId });
 	}, [openProjectPath, store]);
 
 	const expandProject = useCallback(

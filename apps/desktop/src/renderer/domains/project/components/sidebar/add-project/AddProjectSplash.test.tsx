@@ -212,7 +212,46 @@ describe("AddProjectSplash", () => {
 		await waitFor(() => expect(view.getByText("app")).toBeTruthy());
 		fireEvent.click(view.getByText("remotePicker.confirm"));
 
-		expect(h.onRemoteConfirm).toHaveBeenCalledWith("h1", "/home/me");
+		// 选完目录先命名，预填目录名，直接回车就用它。
+		const input = view.getByLabelText("remotePicker.nameLabel") as HTMLInputElement;
+		expect(input.value).toBe("me");
+		fireEvent.keyDown(input, { key: "Enter" });
+
+		expect(h.onRemoteConfirm).toHaveBeenCalledWith("h1", "/home/me", "me");
+	});
+
+	it("lets the remote project be renamed before it is added, with the same name rules", async () => {
+		const h = handlers();
+		const view = render(<Harness handlers={h} taken={["web"]} />);
+		fireEvent.click(view.getByText("actions.addFromRemoteHost"));
+		fireEvent.click(await view.findByText("build-box"));
+		await waitFor(() => expect(view.getByText("app")).toBeTruthy());
+		fireEvent.click(view.getByText("remotePicker.confirm"));
+		const input = view.getByLabelText("remotePicker.nameLabel");
+
+		fireEvent.change(input, { target: { value: "web" } });
+		fireEvent.keyDown(input, { key: "Enter" });
+		expect(view.getByRole("alert").textContent).toBe("newProjectDialog.duplicateError");
+		fireEvent.change(input, { target: { value: ".." } });
+		fireEvent.keyDown(input, { key: "Enter" });
+		expect(view.getByRole("alert").textContent).toBe("newProjectDialog.invalidError");
+		expect(h.onRemoteConfirm).not.toHaveBeenCalled();
+
+		fireEvent.change(input, { target: { value: "  build-box web  " } });
+		fireEvent.keyDown(input, { key: "Enter" });
+		expect(h.onRemoteConfirm).toHaveBeenCalledWith("h1", "/home/me", "build-box web");
+	});
+
+	it("steps back from naming to the directory it was browsing", async () => {
+		const view = render(<Harness handlers={handlers()} />);
+		fireEvent.click(view.getByText("actions.addFromRemoteHost"));
+		fireEvent.click(await view.findByText("build-box"));
+		await waitFor(() => expect(view.getByText("app")).toBeTruthy());
+		fireEvent.click(view.getByText("remotePicker.confirm"));
+
+		fireEvent.keyDown(window, { key: "Escape" });
+		expect(view.getByText("app")).toBeTruthy();
+		expect(view.getByText("/home/me")).toBeTruthy();
 	});
 
 	it("steps back from the directory to the host list before leaving the step", async () => {

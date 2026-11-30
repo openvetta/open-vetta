@@ -232,6 +232,7 @@
 		"hintClose": "Esc 关闭",
 		"hintCreate": "回车 创建",
 		"hintClone": "回车 克隆",
+		"hintAdd": "回车 添加",
 		"hintStop": "Esc 停止",
 		"hintBack": "Esc 返回"
 	},
@@ -457,7 +458,9 @@
 		"details": "技术详情",
 		"backToHosts": "换一台主机",
 		"cancel": "取消",
-		"confirm": "添加此目录为项目",
+		"confirm": "使用此目录",
+		"nameLabel": "项目名称",
+		"nameDescription": "{{location}}\n默认用目录名，可以改成更好认的名字；以后也能在侧边栏右键重命名。",
 		"failedTitle": "无法添加这个项目"
 	},
 	"orphanRemote": {
