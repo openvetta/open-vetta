@@ -27,7 +27,7 @@ interface EditToolInput extends GenerateToolInput {
 
 function toolContext<TInput>(input: TInput) {
 	return {
-		session: { id: "session-1" },
+		session: { id: "session-1", cwd: "/work/project" },
 		trigger: { input },
 	} as unknown as Parameters<PluginAgentToolRegistration<TInput>["handler"]>[0];
 }
@@ -162,6 +162,8 @@ describe("image generation media tools", () => {
 			{ id: "blob-1", url: "vetta-media://local/blob-1", mimeType: "image/png" },
 			{ providerId: "desktop-app:vetta", sessionId: "session-1" },
 		);
+		// 带上触发会话，后台会话生成完不会在用户正在看的会话里打开面板。
+		expect(openActivityTab).toHaveBeenCalledWith("history", { cwd: "/work/project", sessionId: "session-1" });
 	});
 
 	it("uses the configured provider and model and preserves the provider id on the image record", async () => {
@@ -267,6 +269,7 @@ describe("image generation media tools", () => {
 		);
 		expect(read).not.toHaveBeenCalled();
 		expect(releaseArtifact).toHaveBeenCalledWith(artifact);
+		expect(openActivityTab).toHaveBeenCalledWith("history", { cwd: "/work/project", sessionId: "session-1" });
 	});
 });
 
