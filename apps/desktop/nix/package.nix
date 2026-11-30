@@ -1,13 +1,32 @@
 {
   lib,
   appimageTools,
+  bubblewrap,
+  coreutils,
   desktop-file-utils,
   fetchurl,
   makeWrapper,
+  nix,
+  writeShellApplication,
 }:
 
 let
   appId = "com.openvetta.Vetta";
+  sandboxBwrap =
+    fhsenv:
+    writeShellApplication {
+      name = "vetta-bwrap";
+      runtimeInputs = [
+        bubblewrap
+        coreutils
+        nix
+      ];
+      runtimeEnv = {
+        VETTA_FHSENV = fhsenv;
+        NIX_STORE_DIR = builtins.storeDir;
+      };
+      text = builtins.readFile ./bwrap.sh;
+    };
 in
 appimageTools.wrapType2 (finalAttrs: {
   pname = "vetta";
@@ -28,7 +47,8 @@ appimageTools.wrapType2 (finalAttrs: {
 
   extraInstallCommands = ''
     # Updates are managed by Nix.
-    wrapProgram "$out/bin/vetta" --unset APPIMAGE --set CHROME_DESKTOP ${appId}.desktop
+    wrapProgram "$out/bin/vetta" --unset APPIMAGE --set CHROME_DESKTOP ${appId}.desktop \
+      --set-default VETTA_LINUX_BWRAP_PATH ${lib.getExe (sandboxBwrap finalAttrs.finalPackage.fhsenv)}
 
     cp ${finalAttrs.contents}/Vetta.desktop ${appId}.desktop
     desktop-file-install --dir="$out/share/applications" \
