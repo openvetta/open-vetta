@@ -1,5 +1,5 @@
 import { Dialog } from "radix-ui";
-import type { ComponentProps, ReactNode } from "react";
+import { type ComponentProps, type ReactNode, useRef } from "react";
 
 type ContentProps = ComponentProps<typeof Dialog.Content>;
 
@@ -11,11 +11,15 @@ export function StageDialogContent({
 }: {
 	artwork: ReactNode;
 	children: ReactNode;
-	/** Call `preventDefault()` to keep focus off the first control when the stage opens. */
+	/**
+	 * Call `preventDefault()` to keep focus off the first control when the stage opens.
+	 * Focus then lands on the stage itself, so it never stays on the opener outside the modal.
+	 */
 	onOpenAutoFocus?: ContentProps["onOpenAutoFocus"];
 	/** Needed when the dialog is opened without a `Dialog.Trigger`, so focus can return to the opener. */
 	onCloseAutoFocus?: ContentProps["onCloseAutoFocus"];
 }) {
+	const contentRef = useRef<HTMLDivElement>(null);
 	return (
 		<Dialog.Portal>
 			<Dialog.Overlay
@@ -24,7 +28,12 @@ export function StageDialogContent({
 			/>
 			<Dialog.Content
 				data-slot="dialog-stage"
-				onOpenAutoFocus={onOpenAutoFocus}
+				ref={contentRef}
+				onOpenAutoFocus={(event) => {
+					onOpenAutoFocus?.(event);
+					// Radix skips its own container fallback once the event is cancelled.
+					if (event.defaultPrevented) contentRef.current?.focus({ preventScroll: true });
+				}}
 				onCloseAutoFocus={onCloseAutoFocus}
 				className="no-drag fixed inset-0 z-50 overflow-y-auto outline-none"
 			>

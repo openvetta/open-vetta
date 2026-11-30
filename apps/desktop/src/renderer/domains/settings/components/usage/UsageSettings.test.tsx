@@ -154,6 +154,8 @@ describe("用量设置页", () => {
 		await userEvent.click(screen.getByRole("button", { name: "制作小票" }));
 		const dialog = await screen.findByRole("dialog");
 
+		// 焦点要进到浮层里（落在浮层本身），而不是留在浮层外的触发按钮上。
+		expect(dialog.contains(document.activeElement)).toBe(true);
 		expect(within(dialog).queryAllByRole("button")).not.toContain(document.activeElement);
 	});
 
