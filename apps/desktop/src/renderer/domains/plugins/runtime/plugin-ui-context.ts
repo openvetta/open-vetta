@@ -1185,6 +1185,10 @@ export function createPluginUiApi({
 		openActivityTab,
 		setActivityTabVisible,
 		setActivityPanelWidth,
+		isSessionInView: (sessionId: string) =>
+			typeof sessionId === "string" &&
+			sessionId.length > 0 &&
+			classifyActivityTabRequest(sessionId) === "foreground",
 		setPromptAttachment,
 		previewImage,
 		previewFile,

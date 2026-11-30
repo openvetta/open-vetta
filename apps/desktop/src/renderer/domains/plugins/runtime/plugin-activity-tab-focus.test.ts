@@ -231,6 +231,18 @@ describe("活动面板打开请求的会话归属", () => {
 		expect(store.get(activityPanelOpenAtom)).toBe(true);
 	});
 
+	it("isSessionInView 回答会话是否在用户眼前，Team 含全部成员", () => {
+		const ui = createUi();
+		expect(ui.isSessionInView?.(FOREGROUND)).toBe(true);
+		expect(ui.isSessionInView?.(SAME_PROJECT_BACKGROUND)).toBe(false);
+		expect(ui.isSessionInView?.("")).toBe(false);
+		getDefaultStore().set(mountedActivityWorkspacesAtom, [
+			{ id: "agent-team:ws-1", cwd: PROJECT_B, runtimeIds: ["coordinator", "member-1"] },
+		]);
+		expect(ui.isSessionInView?.("member-1")).toBe(true);
+		expect(ui.isSessionInView?.(FOREGROUND)).toBe(false);
+	});
+
 	it("拒绝空的 sessionId", () => {
 		const ui = createUi();
 		expect(() => ui.openActivityTab("canvas", { sessionId: "" })).toThrow("sessionId");

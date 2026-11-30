@@ -1042,6 +1042,13 @@ export interface PluginUiApi {
 	 */
 	setActivityPanelWidth(width: number | "max", options?: PluginActivityPanelWidthOptions): void;
 	/**
+	 * 这个会话此刻是否在用户眼前：普通会话就是正在显示的那一个，团队会话里任一成员都算。
+	 * 传工具 handler 上下文里的 `session.id`。用来决定一个工具的副作用该不该落到用户
+	 * 眼前的界面上（例如把画布切到刚建好的设计），同时跑着几个会话时尤其要分清。
+	 * Plugin API `^2.14.0`；旧宿主没有这个方法，调用前先判断是否存在。
+	 */
+	isSessionInView?(sessionId: string): boolean;
+	/**
 	 * Bind or clear plugin-owned context for outgoing prompts. The host renders
 	 * its label/icon and carries a structured `context` as a versioned snapshot.
 	 * Attachments default to one-shot; `lifecycle: "sticky"` remains until the

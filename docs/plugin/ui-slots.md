@@ -453,6 +453,8 @@ tool handler 还应传 `sessionId: session.id`（Plugin API `^2.14.0`）。用�
 ctx.ui.openActivityTab("preview", { width: "max", cwd: session.cwd, sessionId: session.id });
 ```
 
+工具的其它副作用要不要落到用户眼前，用 `ctx.ui.isSessionInView?.(session.id)` 判断（普通会话即正在显示的那一个，团队会话含全部成员；旧宿主没有这个方法）。
+
 `width` **只在该 tab 首次 attach 时生效**：tab 已 attach 的重复调用（含 reload/热更新导致的 `activate()` 重放）只做激活，不会覆盖用户手动拖出的面板宽度。
 
 示例：`packages/plugins/presets/git`、`externals/mobile-ui-preview`。
