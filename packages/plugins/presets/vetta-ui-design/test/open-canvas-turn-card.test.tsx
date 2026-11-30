@@ -3,27 +3,27 @@
  * 「打开画布」turn 卡：切入会话不再自动展开画布，入口由这张卡给出。只在这个会话做过设计、
  * 画布又不在用户眼前时出现；打开改版前的老会话同样要出现（判断取自对话记录）。
  */
-import type { ConversationMessage, PluginContext } from "@vetta-org/plugin-sdk";
+import type {
+	ConversationMessage,
+	PluginActivityTabTargetOptions,
+	PluginContext,
+	PluginOpenActivityTabOptions,
+} from "@vetta-org/plugin-sdk";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({
 	conversation: { id: "session-1" as string | null, cwd: "/work" as string | null },
 	messages: [] as ConversationMessage[],
-	openCanvasFor: vi.fn(),
 }));
 vi.mock("@vetta-org/plugin-sdk", () => ({
 	useTranslation: () => ({ t: (key: string, params?: Record<string, string>) => (params?.name ? `${key}:${params.name}` : key) }),
 	useActiveConversation: () => state.conversation,
 	useConversationMessages: () => state.messages,
 }));
-vi.mock("../src/header/canvas-header-action", () => ({
-	designName: (path: string) => path.split("/").pop()?.replace(/\.vetd$/, "") ?? path,
-	openCanvasFor: state.openCanvasFor,
-}));
 
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { setCanvasVisibility } from "../src/canvas/design-runtime";
+import { setCanvasVisibility, setPendingDesignPath, takePendingDesignPath } from "../src/canvas/design-runtime";
 import { setPluginCtx } from "../src/plugin-context";
 import { OpenCanvasTurnCard } from "../src/turn-card/OpenCanvasTurnCard";
 import { resetDesignPaths, setDesignPaths } from "../src/vetd/design-presence";
@@ -39,6 +39,42 @@ const message = (id: string, toolNames?: string[]): ConversationMessage => ({
 	...(toolNames ? { toolNames } : {}),
 });
 
+/**
+ * 假宿主活动面板：按项目记上栏的标签卡、打开选中的那张；画布标签卡一打开就像真画布挂载那样
+ * 取走该项目待打开的设计，于是 `canvasDesign` 就是用户点完后画布上显示的那份。
+ */
+function fakeActivityPanel() {
+	const projects = new Map<string, { visibleTabs: Set<string>; selected: string | null; canvasDesign: string | null }>();
+	const project = (cwd = "<active>") => {
+		let entry = projects.get(cwd);
+		if (!entry) {
+			entry = { visibleTabs: new Set(), selected: null, canvasDesign: null };
+			projects.set(cwd, entry);
+		}
+		return entry;
+	};
+	return {
+		ui: {
+			setActivityTabVisible(tabId: string, visible: boolean, options?: PluginActivityTabTargetOptions) {
+				const entry = project(options?.cwd);
+				if (visible) entry.visibleTabs.add(tabId);
+				else entry.visibleTabs.delete(tabId);
+			},
+			openActivityTab(tabId: string, options?: PluginOpenActivityTabOptions) {
+				const entry = project(options?.cwd);
+				entry.selected = tabId;
+				if (tabId === "canvas") entry.canvasDesign = takePendingDesignPath(options?.cwd) ?? entry.canvasDesign;
+			},
+		},
+		projectState: (cwd: string) => {
+			const entry = projects.get(cwd);
+			return entry ? { ...entry, visibleTabs: [...entry.visibleTabs] } : null;
+		},
+		projectKeys: () => [...projects.keys()],
+	};
+}
+
+let panel: ReturnType<typeof fakeActivityPanel>;
 let host: HTMLDivElement;
 let root: Root;
 function render(): HTMLDivElement {
@@ -47,10 +83,11 @@ function render(): HTMLDivElement {
 }
 
 beforeEach(() => {
-	setPluginCtx({ plugin: { iconUrl: undefined } } as unknown as PluginContext);
+	panel = fakeActivityPanel();
+	setPluginCtx({ plugin: { iconUrl: undefined }, ui: panel.ui } as unknown as PluginContext);
 	state.conversation = { id: "session-1", cwd: "/work" };
 	state.messages = [];
-	state.openCanvasFor.mockReset();
+	setPendingDesignPath(null, "/work");
 	resetDesignPaths();
 	resetSessionDesignsForTest();
 	setCanvasVisibility("/work", false);
@@ -74,7 +111,12 @@ it("做过设计的老会话（改版前的记录，插件没有另存任何状�
 	// 只有一份设计：没有下拉箭头。
 	expect(card.querySelectorAll("button")).toHaveLength(1);
 	act(() => card.querySelector("button")?.click());
-	expect(state.openCanvasFor).toHaveBeenCalledWith("/work", "/work/landing.vetd");
+	expect(panel.projectKeys()).toEqual(["/work"]);
+	expect(panel.projectState("/work")).toStrictEqual({
+		visibleTabs: ["canvas"],
+		selected: "canvas",
+		canvasDesign: "/work/landing.vetd",
+	});
 });
 
 it("在有设计稿的仓库里写代码的会话不显示（入口留给顶栏）", () => {
@@ -109,7 +151,7 @@ it("多份设计时点主按钮打开这个会话自己的那份，箭头展开�
 
 	expect(card.textContent).toContain("b");
 	act(() => card.querySelector("button")?.click());
-	expect(state.openCanvasFor).toHaveBeenLastCalledWith("/work", "/work/b.vetd");
+	expect(panel.projectState("/work")).toStrictEqual({ visibleTabs: ["canvas"], selected: "canvas", canvasDesign: "/work/b.vetd" });
 
 	act(() => chooser()?.click());
 	expect(menuItems().map((item) => [item.textContent, item.getAttribute("aria-checked")])).toEqual([
@@ -117,7 +159,7 @@ it("多份设计时点主按钮打开这个会话自己的那份，箭头展开�
 		["b", "true"],
 	]);
 	act(() => menuItems()[0]?.click());
-	expect(state.openCanvasFor).toHaveBeenLastCalledWith("/work", "/work/a.vetd");
+	expect(panel.projectState("/work")).toStrictEqual({ visibleTabs: ["canvas"], selected: "canvas", canvasDesign: "/work/a.vetd" });
 	expect(menuItems()).toHaveLength(0);
 });
 
@@ -128,7 +170,9 @@ it("多份设计又没有记录时，点主按钮直接展开列表让用户挑�
 
 	expect(card.textContent).toBe("header.openCanvas");
 	act(() => card.querySelector("button")?.click());
-	expect(state.openCanvasFor).not.toHaveBeenCalled();
+	// 面板一点没动：画布没上栏、没打开，也没有待打开的设计留给之后挂载的画布。
+	expect(panel.projectKeys()).toEqual([]);
+	expect(takePendingDesignPath("/work")).toBeNull();
 	expect(menuItems().map((item) => item.textContent)).toEqual(["a", "b"]);
 });
 

@@ -74,18 +74,27 @@ describe("Desktop historical session import", () => {
 	});
 
 	describe("when the Runtime resolves historical paths before opening", () => {
-		// 生产组合对同一 Session id 只允许一个活动实例，第二次组合会直接报错。
+		// 生产组合对同一 Session id 只允许一个活动实例，第二次组合会直接报错；关闭时释放。
 		function runtimeWithSingleOwnerBackend() {
 			const open = new Set<string>();
-			const createAssembly = vi.fn(async (request: RuntimeSessionCreateRequest) => {
+			const createAssembly = async (request: RuntimeSessionCreateRequest) => {
 				const sessionPath = request.sessionPath ?? "";
 				const sessionId = sessionPath.endsWith(".conversation.jsonl") ? sessionPath : "unexpected-historical-path";
 				if (open.has(sessionId)) {
 					throw new Error(`Coding Agent image configuration scope is already registered: ${sessionId}`);
 				}
 				open.add(sessionId);
-				return sessionAssembly(sessionId, sessionPath);
-			});
+				const created = sessionAssembly(sessionId, sessionPath);
+				return {
+					...created,
+					lifecycle: {
+						...created.lifecycle,
+						dispose: async () => {
+							open.delete(sessionId);
+						},
+					},
+				};
+			};
 			const runtimeBackend: RuntimeHostSessionBackend = { createAssembly };
 			const historicalCatalog = createDesktopHistoricalSessionFormat().sessionCatalog;
 			const conversationCatalog = {
@@ -101,12 +110,12 @@ describe("Desktop historical session import", () => {
 				}),
 				resolveSessionPath: createDesktopHistoricalSessionPathResolver(historicalCatalog),
 			});
-			return { runtime, createAssembly };
+			return { runtime, open };
 		}
 
 		it("opens the historical entry onto the conversation already imported from it", async () => {
 			const fixture = await createFixture(historicalSession("hello"));
-			const { runtime, createAssembly } = runtimeWithSingleOwnerBackend();
+			const { runtime, open } = runtimeWithSingleOwnerBackend();
 			const config = { sessionPath: fixture.sourcePath, sessionDir: fixture.targetRootDir };
 
 			const fromHistory = await runtime.createSession(config);
@@ -115,8 +124,10 @@ describe("Desktop historical session import", () => {
 
 			await expect(runtime.createSession(config)).resolves.toEqual(fromHistory);
 			await expect(runtime.createSession({ sessionPath: importedPath })).resolves.toEqual(fromHistory);
-			expect(createAssembly).toHaveBeenCalledOnce();
+			// 三次打开只组合出一个落在导入文件上的活动实例。
+			expect([...open]).toEqual([importedPath]);
 			await runtime.close();
+			expect(open.size).toBe(0);
 		});
 
 		it("reuses the imported conversation when it was opened before the historical entry", async () => {
@@ -127,11 +138,14 @@ describe("Desktop historical session import", () => {
 			const importedPath = first.runtime.getSessionView(imported.sessionId).sessionPath;
 			await first.runtime.close();
 
-			const { runtime, createAssembly } = runtimeWithSingleOwnerBackend();
+			expect(first.open.size).toBe(0);
+
+			const { runtime, open } = runtimeWithSingleOwnerBackend();
 			const fromImported = await runtime.createSession({ sessionPath: importedPath });
 			await expect(runtime.createSession(config)).resolves.toEqual(fromImported);
-			expect(createAssembly).toHaveBeenCalledOnce();
+			expect([...open]).toEqual([importedPath]);
 			await runtime.close();
+			expect(open.size).toBe(0);
 		});
 
 		it("leaves Runtime conversation paths untouched", async () => {

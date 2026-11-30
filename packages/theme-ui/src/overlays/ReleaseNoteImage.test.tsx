@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
-import { act } from "react";
+import { act, type JSX, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { ReleaseNoteMarkdown } from "./ReleaseNoteMarkdown";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -24,6 +24,21 @@ function mount(note: string, onOpenImage?: (image: { src: string; alt: string })
 	mounted.push({ root, container });
 	act(() => root.render(<ReleaseNoteMarkdown onOpenImage={onOpenImage}>{note}</ReleaseNoteMarkdown>));
 	return container;
+}
+
+/** 最小宿主：点图后显示一个灯箱，测的是用户看到的结果而不是回调本身。 */
+function HostWithLightbox({ note }: { readonly note: string }): JSX.Element {
+	const [opened, setOpened] = useState<{ src: string; alt: string } | null>(null);
+	return (
+		<>
+			<ReleaseNoteMarkdown onOpenImage={setOpened}>{note}</ReleaseNoteMarkdown>
+			{opened && (
+				<div role="dialog" data-src={opened.src}>
+					{opened.alt}
+				</div>
+			)}
+		</>
+	);
 }
 
 describe("release note images", () => {
@@ -57,8 +72,11 @@ describe("release note images", () => {
 	});
 
 	it("opens the loaded image in the host lightbox instead of following the GitHub link", () => {
-		const onOpenImage = vi.fn();
-		const container = mount(`[![本版介绍](${URL_ZH})](${URL_ZH})`, onOpenImage);
+		const container = document.createElement("div");
+		document.body.append(container);
+		const root = createRoot(container);
+		mounted.push({ root, container });
+		act(() => root.render(<HostWithLightbox note={`[![本版介绍](${URL_ZH})](${URL_ZH})`} />));
 		const image = container.querySelector("img") as HTMLImageElement;
 		const button = container.querySelector("button") as HTMLButtonElement;
 		expect(button.className).toBe("hidden");
@@ -68,12 +86,15 @@ describe("release note images", () => {
 		});
 		expect(button.className).toContain("cursor-zoom-in");
 		expect(button.getAttribute("aria-label")).toBe("本版介绍");
+		expect(container.querySelector('[role="dialog"]')).toBeNull();
 
 		const click = new MouseEvent("click", { bubbles: true, cancelable: true });
 		act(() => {
 			button.dispatchEvent(click);
 		});
-		expect(onOpenImage).toHaveBeenCalledWith({ src: URL_ZH, alt: "本版介绍" });
+		const lightbox = container.querySelector('[role="dialog"]') as HTMLElement;
+		expect(lightbox.getAttribute("data-src")).toBe(URL_ZH);
+		expect(lightbox.textContent).toBe("本版介绍");
 		expect(click.defaultPrevented).toBe(true);
 	});
 

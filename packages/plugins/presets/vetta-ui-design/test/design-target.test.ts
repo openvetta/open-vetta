@@ -136,13 +136,18 @@ describe("目标设计解析", () => {
 });
 
 describe("打开目标设计", () => {
+	/**
+	 * 假工作区：文件内容、每个文件的修改次数（写入同样内容也算一次，像 mtime）与目录监听都是状态，
+	 * 事后看磁盘有没有被写过、有没有挂上监听。
+	 */
 	function snapshotCtx() {
-		const writeFile = vi.fn(async () => undefined);
 		const files: Record<string, string> = {
 			// design.json 里还没有 hero：快照要按源码对账出来，但不能写回去。
 			[`${LANDING}/design.json`]: JSON.stringify({ version: 2, type: "vetta-design", frames: [] }),
 			[`${LANDING}/frames/hero.tsx`]: 'export const frame = { width: 1440, height: 900, title: "Hero" };',
 		};
+		const revisions: Record<string, number> = Object.fromEntries(Object.keys(files).map((path) => [path, 0]));
+		const watched = new Set<string>();
 		const ctx = {
 			fs: {
 				readFile: async (path: string) => {
@@ -151,11 +156,17 @@ describe("打开目标设计", () => {
 				},
 				readDir: async (path: string) =>
 					path === `${LANDING}/frames` ? [{ name: "hero.tsx", path: `${LANDING}/frames/hero.tsx`, isDirectory: false }] : [],
-				writeFile,
-				watchDirectory: vi.fn(() => ({ dispose() {} })),
+				writeFile: async (path: string, content: string) => {
+					files[path] = content;
+					revisions[path] = (revisions[path] ?? 0) + 1;
+				},
+				watchDirectory: (path: string) => {
+					watched.add(path);
+					return { dispose: () => watched.delete(path) };
+				},
 			},
 		} as unknown as PluginContext;
-		return { ctx, writeFile };
+		return { ctx, disk: () => ({ files: { ...files }, revisions: { ...revisions } }), watching: () => [...watched] };
 	}
 
 	it("画布开着这份设计就复用画布", async () => {
@@ -166,7 +177,8 @@ describe("打开目标设计", () => {
 
 	it("画布开着别的设计时读只读快照：画框照源码对账，不写 design.json、不监听目录", async () => {
 		canvasShowing(CHECKOUT);
-		const { ctx, writeFile } = snapshotCtx();
+		const { ctx, disk, watching } = snapshotCtx();
+		const before = disk();
 
 		const target = await openDesignTarget(ctx, LANDING);
 
@@ -174,8 +186,8 @@ describe("打开目标设计", () => {
 		expect(target.session.manifest.frames.map((frame) => [frame.id, frame.width, frame.height])).toEqual([
 			["hero", 1440, 900],
 		]);
-		expect(writeFile).not.toHaveBeenCalled();
-		expect(ctx.fs.watchDirectory).not.toHaveBeenCalled();
+		expect(disk()).toStrictEqual(before);
+		expect(watching()).toEqual([]);
 	});
 
 	it("画布记下的帧错误只对画布那份设计成立", async () => {

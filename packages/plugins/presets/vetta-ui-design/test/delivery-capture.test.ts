@@ -7,7 +7,7 @@
  * 断言落在它交给宿主的参数上。
  */
 import type { PluginOffscreenCaptureOptions } from "@vetta-org/plugin-sdk";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { captureDeliveryShot } from "../src/canvas/delivery-capture";
 import { captureFrameOffscreen } from "../src/canvas/offscreen-raster";
 
@@ -28,18 +28,30 @@ function fakeHost() {
 	return { calls, offscreen };
 }
 
+/** 假画布 iframe：记着用 html-to-image 截过几次。 */
+function fakeCanvas() {
+	const canvas = {
+		shots: 0,
+		captureInCanvas: async () => {
+			canvas.shots += 1;
+			return "data:image/png;base64,aW4=";
+		},
+	};
+	return canvas;
+}
+
 describe("captureDeliveryShot", () => {
 	it("宿主有离屏能力时按请求的倍率出 png，不碰画布 iframe", async () => {
 		const host = fakeHost();
-		const captureInCanvas = vi.fn(async () => "data:image/png;base64,aW4=");
+		const canvas = fakeCanvas();
 
 		const dataUrl = await captureDeliveryShot(
 			{ port: 4321, frame, pixelRatio: 4 },
-			{ captureInCanvas, offscreen: host.offscreen, supported: () => true },
+			{ captureInCanvas: canvas.captureInCanvas, offscreen: host.offscreen, supported: () => true },
 		);
 
 		expect(dataUrl).toBe("data:image/png;base64,b2Zm");
-		expect(captureInCanvas).not.toHaveBeenCalled();
+		expect(canvas.shots).toBe(0);
 		expect(host.calls).toHaveLength(1);
 		expect(host.calls[0]).toMatchObject({
 			url: "http://127.0.0.1:4321/",
@@ -54,28 +66,31 @@ describe("captureDeliveryShot", () => {
 
 	it("旧宿主没有离屏能力时退回画布内截图", async () => {
 		const host = fakeHost();
-		const captureInCanvas = vi.fn(async () => "data:image/png;base64,aW4=");
+		const canvas = fakeCanvas();
 
 		const dataUrl = await captureDeliveryShot(
 			{ port: 4321, frame, pixelRatio: 2 },
-			{ captureInCanvas, offscreen: host.offscreen, supported: () => false },
+			{ captureInCanvas: canvas.captureInCanvas, offscreen: host.offscreen, supported: () => false },
 		);
 
 		expect(dataUrl).toBe("data:image/png;base64,aW4=");
+		expect(canvas.shots).toBe(1);
 		expect(host.calls).toHaveLength(0);
 	});
 
 	it("调用方已放弃（工作台关了）就不再截", async () => {
 		const host = fakeHost();
+		const canvas = fakeCanvas();
 		const controller = new AbortController();
 		controller.abort(new Error("closed"));
 
 		await expect(
 			captureDeliveryShot(
 				{ port: 4321, frame, pixelRatio: 2, signal: controller.signal },
-				{ captureInCanvas: vi.fn(), offscreen: host.offscreen, supported: () => true },
+				{ captureInCanvas: canvas.captureInCanvas, offscreen: host.offscreen, supported: () => true },
 			),
 		).rejects.toThrow("closed");
 		expect(host.calls).toHaveLength(0);
+		expect(canvas.shots).toBe(0);
 	});
 });
