@@ -14,6 +14,21 @@ Official installers are published on the website CDN. This repository is the sou
 
 A source checkout produces the **lite** build: no Vetta login, no subscription, keys stay on your machine. Official installers may be the **full** build. The two shapes are documented in [Build Modes](docs/desktop/build-modes.en.md).
 
+### NixOS
+
+On x86_64, run these commands from the repository root with flakes enabled.
+
+```bash
+nix run .#vetta          # Run once
+nix profile add .#vetta  # Install with a desktop menu entry
+```
+
+For declarative installation, set `inputs.open-vetta.url = "github:openvetta/open-vetta";` in your system flake. Add the package in a NixOS module that has access to `inputs`.
+
+```nix
+environment.systemPackages = [ inputs.open-vetta.packages.x86_64-linux.vetta ];
+```
+
 ## Develop from source
 
 Requires **Bun 1.3+** and **Node 20+**. macOS, Windows, and Linux are supported.
