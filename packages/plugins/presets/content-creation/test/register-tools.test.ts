@@ -303,6 +303,18 @@ describe("content creation progressive tool surface", () => {
 			generationSource: { sourceNodeId: "assets", assetIds: ["hero"] },
 		});
 		expect(JSON.stringify(result)).not.toContain("aW1hZ2U=");
+		expect(openActivityTab).toHaveBeenCalledWith("workspace", { width: "max", cwd: "C:/project", sessionId: "session" });
+	});
+
+	// 内容项目可以由 projectDir 指到别处，但面板属于触发工具的会话。
+	it("opens the workspace for the triggering session even when editing another project directory", async () => {
+		const result = await execute("edit", {
+			projectDir: "D:/elsewhere",
+			operations: [{ type: "update_workflow", title: "Campaign" }],
+		});
+		expect(result).toMatchObject({ ok: true, status: "applied" });
+		expect(edit).toHaveBeenCalledWith("D:/elsewhere", expect.any(Array), undefined);
+		expect(openActivityTab).toHaveBeenCalledWith("workspace", { width: "max", cwd: "C:/project", sessionId: "session" });
 	});
 
 	it("returns actionable directory-selection errors", async () => {
