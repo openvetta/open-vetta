@@ -16,7 +16,8 @@ export function BrowserCaptureDialog({
 }: {
 	capture: BrowserCapture;
 	onCancel: () => void;
-	onSave: (note: string) => void;
+	/** 不传即只读：对话历史里点开已发送的截图，只看不改。 */
+	onSave?: (note: string) => void;
 	editing?: boolean;
 	onCloseAutoFocus?: (event: Event) => void;
 }) {
@@ -46,16 +47,29 @@ export function BrowserCaptureDialog({
 				<p className="my-4 text-xs tabular-nums">
 					{capture.width} × {capture.height} PNG
 				</p>
-				<label className="space-y-2 text-sm">
-					{t("browserCapture.note")}
-					<Textarea value={note} maxLength={10000} onChange={(event) => setNote(event.target.value)} />
-				</label>
-				<Button variant="primary" className="mt-6" onClick={() => onSave(note)}>
-					{t(editing ? "browserCapture.save" : "browserCapture.add")}
-				</Button>
-				<Button variant="ghost" className="mt-2" onClick={onCancel}>
-					{t("browserCapture.cancel")}
-				</Button>
+				{onSave ? (
+					<>
+						<label className="space-y-2 text-sm">
+							{t("browserCapture.note")}
+							<Textarea value={note} maxLength={10000} onChange={(event) => setNote(event.target.value)} />
+						</label>
+						<Button variant="primary" className="mt-6" onClick={() => onSave(note)}>
+							{t(editing ? "browserCapture.save" : "browserCapture.add")}
+						</Button>
+						<Button variant="ghost" className="mt-2" onClick={onCancel}>
+							{t("browserCapture.cancel")}
+						</Button>
+					</>
+				) : (
+					<>
+						{capture.note ? (
+							<p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{capture.note}</p>
+						) : null}
+						<Button variant="ghost" className="mt-6" onClick={onCancel}>
+							{t("browserCapture.close")}
+						</Button>
+					</>
+				)}
 			</StageDialogContent>
 		</Dialog.Root>
 	);

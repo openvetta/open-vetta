@@ -23,12 +23,12 @@ export function MessageThumbnail({
 			ref={openRef}
 			type="button"
 			onClick={onOpen}
-			className="group relative h-20 w-20 overflow-hidden rounded-xl border border-border/60 bg-muted/60 transition-colors hover:border-primary/50"
+			className="group relative h-20 w-20 shrink-0 overflow-hidden rounded-xl border border-border/60 bg-muted/60 transition-colors hover:border-primary/50"
 			title={title}
 		>
 			<img src={src} alt={alt} className="h-full w-full object-cover" />
 			<span className="pointer-events-none absolute inset-0 bg-foreground/0 transition-colors group-hover:bg-foreground/10" />
-			<span className="pointer-events-none absolute bottom-1 right-1 rounded bg-foreground/45 px-1 text-[9px] font-medium leading-[1.4] text-background/90">
+			<span className="pointer-events-none absolute bottom-1 right-1 flex items-center gap-0.5 rounded bg-foreground/45 px-1 text-[9px] font-medium leading-[1.4] text-background/90">
 				{badge}
 			</span>
 		</button>

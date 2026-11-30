@@ -1,4 +1,3 @@
-import { BrowserCaptureCards } from "@shared/components/BrowserCaptures";
 import type { ConversationParticipantViewModel, ConversationUserMessageViewModel } from "@shared/conversation";
 import { toTokenPath } from "@shared/lib/input-tokens";
 import { pathBasename } from "@shared/lib/utils";
@@ -14,6 +13,7 @@ import { useTranslation } from "react-i18next";
 import { useSkillTokenMeta } from "../../hooks/useSkillTokenMeta";
 import { AppshotCard } from "../AppshotCard";
 import { TextBlockView } from "../blocks/TextBlock";
+import { MessageBrowserCapture } from "./MessageBrowserCapture";
 import { MessageThumbnail } from "./MessageThumbnail";
 import { isSettingsAssistTabId, projectUserMessage, userMessagePreviewSource } from "./userMessageProjection";
 
@@ -72,16 +72,13 @@ export const UserMessage = memo(function UserMessage({
 					: "messageList.userMessage.settingsAssist.unknown",
 			)
 		: "";
-	const hasImages = projection.imageItems.length > 0;
+	const captures = message.browserCaptures ?? [];
+	// 截图和图片同属「随这条消息发出去的图」，排在同一排缩略图里。
+	const hasThumbnails = captures.length > 0 || projection.imageItems.length > 0;
 	const hasFileBadges = projection.fileBadges.length > 0;
 	const hasAppshot = Boolean(projection.appshot);
 	const empty =
-		!message.browserCaptures?.length &&
-		!projection.displayText &&
-		!hasSettingsAssistBadge &&
-		!hasFileBadges &&
-		!hasImages &&
-		!hasAppshot;
+		!projection.displayText && !hasSettingsAssistBadge && !hasFileBadges && !hasThumbnails && !hasAppshot;
 	const hasBubble = Boolean(projection.displayText) || empty;
 
 	return (
@@ -94,12 +91,12 @@ export const UserMessage = memo(function UserMessage({
 						onActionsVisibleChange={onActionsVisibleChange}
 					>
 						<MessageLayout.OutgoingContent>
-							{message.browserCaptures?.length ? (
-								<BrowserCaptureCards captures={message.browserCaptures} />
-							) : null}
 							{hasSettingsAssistBadge ? <SettingsAssistBadgeView label={settingsLabel} /> : null}
-							{hasImages ? (
+							{hasThumbnails ? (
 								<div className="flex max-w-full justify-end gap-2 overflow-x-auto">
+									{captures.map((capture) => (
+										<MessageBrowserCapture key={capture.id} capture={capture} />
+									))}
 									{projection.imageItems.map((item, index) => (
 										<MessageThumbnail
 											key={item.path ?? item.url ?? `${item.name}-${index}`}
@@ -121,7 +118,7 @@ export const UserMessage = memo(function UserMessage({
 							    without a bubble they fall back to centring on the whole message. */}
 							{hasBubble ? (
 								<div
-									className={`relative flex max-w-full flex-col items-end ${hasImages || hasAppshot || hasSettingsAssistBadge ? "mt-2" : ""}`}
+									className={`relative flex max-w-full flex-col items-end ${hasThumbnails || hasAppshot || hasSettingsAssistBadge ? "mt-2" : ""}`}
 								>
 									{projection.displayText ? (
 										<MessageVisual.OutgoingBubble
