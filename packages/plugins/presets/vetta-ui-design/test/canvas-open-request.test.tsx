@@ -11,6 +11,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
 	designs: [] as string[],
+	active: true,
 	startDesignServer: vi.fn(),
 	// 必须是稳定引用：t 在开设计那个 effect 的依赖里，每次渲染换新函数会无限重开。
 	t: (key: string) => key,
@@ -18,7 +19,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("@vetta-org/plugin-sdk", () => ({
-	useActivityTab: () => ({ cwd: "C:/project" }),
+	useActivityTab: () => ({ cwd: "C:/project", active: mocks.active }),
 	useTranslation: () => ({ t: mocks.t }),
 }));
 
@@ -72,7 +73,7 @@ vi.mock("../src/canvas/DesignCanvas", () => ({
 vi.mock("../src/interaction/InteractionView", () => ({ InteractionView: () => null }));
 
 import { CanvasTab } from "../src/canvas/CanvasTab";
-import { setPendingDesignPath } from "../src/canvas/design-runtime";
+import { getVisibleCanvasCwd, setPendingDesignPath } from "../src/canvas/design-runtime";
 
 const FIRST = "C:/project/first.vetd";
 const SECOND = "C:/project/second.vetd";
@@ -148,4 +149,24 @@ it("leaves a request for another project's cwd for that project's canvas", async
 
 	expect(picker().value).toBe(FIRST);
 	expect(mocks.startDesignServer).toHaveBeenCalledTimes(1);
+});
+
+// 「打开画布」turn 卡靠这个隐藏：画布切到别的标签卡后仍保活挂着，不能拿挂载当可见。
+it("reports whether the canvas is in front of the user, not merely mounted", async () => {
+	mocks.active = true;
+	await act(async () => root.render(<CanvasTab />));
+	await flush();
+	expect(getVisibleCanvasCwd()).toBe("C:/project");
+
+	mocks.active = false;
+	await act(async () => root.render(<CanvasTab key="same" />));
+	await flush();
+	expect(getVisibleCanvasCwd()).toBeNull();
+
+	mocks.active = true;
+	await act(async () => root.render(<CanvasTab key="same" />));
+	await flush();
+	await act(async () => root.unmount());
+	root = createRoot(host);
+	expect(getVisibleCanvasCwd()).toBeNull();
 });

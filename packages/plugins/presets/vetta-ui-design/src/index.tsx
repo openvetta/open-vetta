@@ -22,11 +22,12 @@ import { setPluginCtx } from "./plugin-context";
 import { openCanvasTab } from "./canvas/open-canvas-tab";
 import { CANVAS_TAB_ID, GALLERY_VIEW_ID } from "./tab-ids";
 import { registerDesignTools } from "./tools";
-import { claimCanvasAutoOpen, openCanvasAfterWarmup } from "./vetd/auto-open";
+import { openCanvasAfterWarmup } from "./vetd/auto-open";
 import { setDesignPaths } from "./vetd/design-presence";
 import { sessionDesignOf } from "./vetd/design-target";
+import { OpenCanvasTurnCard } from "./turn-card/OpenCanvasTurnCard";
 import { registerToolGate } from "./vetd/tool-gate";
-import { isPureDesignProject, pickDesignPaths } from "./vetd/discover";
+import { pickDesignPaths } from "./vetd/discover";
 
 /**
  * 大件 UI 面组件全部懒加载：App 启动时宿主会整包求值本插件的入口 chunk，
@@ -105,9 +106,10 @@ export default definePlugin({
 		/**
 		 * cwd 里有 .vetd 才把画布 Tab 上栏。
 		 *
-		 * 纯设计项目（除设计稿和 README 之类外没有别的文件）额外自动展开画布：
-		 * 这种目录打开就是为了看设计，先给面板。混合项目不抢；每次打开（切入）
-		 * 会话都展开一次，同一会话内关掉后不再反复弹。
+		 * 切入会话不自动展开画布（哪怕是纯设计项目）：切换会话从不替用户打开面板。
+		 * 自动打开只发生在用户正在看的会话新建设计时（vetd_create）；其余时候由顶栏
+		 * 「打开画布」和做过设计的会话底部的 turn 卡给入口。唯一例外是从画廊点进来的
+		 * 那一次——用户已经明说要看设计了。
 		 */
 		const revealTabForCwd = (cwd: string | null, sessionId: string | null): void => {
 			if (!cwd) return;
@@ -135,13 +137,7 @@ export default definePlugin({
 							() => openCanvasTab(ctx.ui),
 						);
 					};
-					if (claimCanvasReveal(cwd)) {
-						openCanvas();
-						return;
-					}
-					if (!isPureDesignProject(files)) return;
-					if (!claimCanvasAutoOpen(sessionId)) return;
-					openCanvas();
+					if (claimCanvasReveal(cwd)) openCanvas();
 				});
 		};
 
@@ -183,6 +179,8 @@ export default definePlugin({
 			render: (context) => <DesignStyleLibrary context={context} />,
 		});
 		ctx.ui.registerGlobalSlot({ id: "export-mockup-dialog", component: ExportMockupDialog });
+		// 做过设计、画布又不在眼前时，消息列表底部给一个「打开画布」入口（切入会话不再自动展开）。
+		ctx.ui.registerTurnCard({ id: "open-canvas", component: OpenCanvasTurnCard, scope_use: ["project", "conversation"] });
 		ctx.ui.registerCardRenderer({
 			type: SCREENSHOT_CARD_TYPE,
 			component: ScreenshotCard,

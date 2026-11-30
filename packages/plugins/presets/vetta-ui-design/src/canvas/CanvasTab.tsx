@@ -23,6 +23,7 @@ import {
 	setCanvasController,
 	setPendingDesignPath,
 	takePendingDesignPath,
+	setCanvasVisibility,
 } from "./design-runtime";
 import { DesignCanvas, type FrameCapture } from "./DesignCanvas";
 import { byCanvasOrder } from "./frame-order";
@@ -42,7 +43,12 @@ function storageKey(cwd: string): string {
 }
 
 export function CanvasTab() {
-	const { cwd } = useActivityTab();
+	const { cwd, active } = useActivityTab();
+	// 「打开画布」turn 卡据此隐藏：画布已在用户眼前就不必再引导。
+	useEffect(() => {
+		setCanvasVisibility(cwd, active);
+		return () => setCanvasVisibility(cwd, false);
+	}, [cwd, active]);
 	const { t } = useTranslation();
 	const [files, setFiles] = useState<string[]>([]);
 	const [selectedPath, setSelectedPath] = useState<string | null>(null);

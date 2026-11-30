@@ -64,6 +64,29 @@ export function getDisplayedConversation(): { readonly id: string; readonly cwd:
 	return displayedConversation;
 }
 
+/**
+ * 画布此刻是否在用户眼前：面板开着且选中的正是画布（或画布浮出来了）。只看组件挂没挂
+ * 不够——画布切到别的标签卡后仍会保活挂着。值是画布所在面板的 cwd，看不见时为 null。
+ */
+let visibleCanvasCwd: string | null = null;
+const canvasVisibilityListeners = new Set<() => void>();
+
+export function setCanvasVisibility(cwd: string | null, visible: boolean): void {
+	const next = visible ? cwd : visibleCanvasCwd === cwd ? null : visibleCanvasCwd;
+	if (next === visibleCanvasCwd) return;
+	visibleCanvasCwd = next;
+	for (const listener of canvasVisibilityListeners) listener();
+}
+
+export function getVisibleCanvasCwd(): string | null {
+	return visibleCanvasCwd;
+}
+
+export function onCanvasVisibility(listener: () => void): () => void {
+	canvasVisibilityListeners.add(listener);
+	return () => canvasVisibilityListeners.delete(listener);
+}
+
 /** Hand-off from tools (vetd_create) to the canvas: open this design when the matching cwd mounts/refreshes. */
 let pendingDesignPath: string | null = null;
 const pendingDesignPathsByCwd = new Map<string, string>();

@@ -86,6 +86,8 @@ vi.mock("../src/canvas/design-runtime", () => ({
 	onPendingDesignPath: () => () => {},
 	// 画布打开设计时记到前台会话名下（vetd/design-target）：这个用例没有前台会话。
 	getDisplayedConversation: () => null,
+	// 画布向 turn 卡上报自己是否在用户眼前：这个用例不关心。
+	setCanvasVisibility: vi.fn(),
 	getCanvasController: () => null,
 }));
 vi.mock("../src/canvas/bridge-client", () => ({ BridgeHub: class {} }));
