@@ -1115,6 +1115,8 @@ export interface PluginOffscreenCaptureOptions {
 	timeoutMs?: number;
 	format?: "jpeg" | "png";
 	quality?: number;
+	/** 期望的设备像素比（不低于显示器缩放，上限 4）；宿主按页面缩放实现，窗口放不下时自动降低。 */
+	pixelRatio?: number;
 }
 
 export interface PluginOffscreenCaptureResult {

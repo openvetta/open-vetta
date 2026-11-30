@@ -13,6 +13,7 @@ vi.mock("electron", () => ({
 			loadURL: hooks.loadURL,
 			executeJavaScript: hooks.executeJavaScript,
 			capturePage: hooks.capturePage,
+			setZoomFactor: vi.fn(),
 			stopPainting: vi.fn(),
 			on: vi.fn(),
 		};
