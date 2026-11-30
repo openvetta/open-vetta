@@ -32,11 +32,12 @@ describe("copyFrameImage", () => {
 	it("copies the offscreen render, not the in-canvas html-to-image shot", async () => {
 		setPluginCtx({ capture: { offscreen }, ui: { copyImage } } as unknown as PluginContext);
 
-		await copyFrameImage({ port: 4321, frame, captureInCanvas });
+		await copyFrameImage({ port: 4321, frame, captureInCanvas, pixelRatio: 2 });
 
 		expect(captureInCanvas).not.toHaveBeenCalled();
+		// 带上倍率：1 倍屏上复制出来的图也不糊。
 		expect(offscreen).toHaveBeenCalledWith(
-			expect.objectContaining({ url: "http://127.0.0.1:4321/", width: 1080, height: 1440, format: "png" }),
+			expect.objectContaining({ url: "http://127.0.0.1:4321/", width: 1080, height: 1440, format: "png", pixelRatio: 2 }),
 		);
 		expect(copyImage).toHaveBeenCalledTimes(1);
 		expect(copyImage).toHaveBeenCalledWith(OFFSCREEN_PNG);

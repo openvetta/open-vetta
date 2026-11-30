@@ -56,6 +56,13 @@ export interface OffscreenRasterRequest {
 	height: number;
 	/** jpeg 质量，0–1。 */
 	quality: number;
+	/** 出图格式，默认 jpeg（画布位图）；交付物（复制、渲染图、标注图）要 png。 */
+	format?: "jpeg" | "png";
+	/**
+	 * 期望的设备像素比（见 SDK 的 `PluginOffscreenCaptureOptions.pixelRatio`）。省略按
+	 * 显示器缩放；旧宿主忽略它，同样按显示器缩放出图。
+	 */
+	pixelRatio?: number;
 	/**
 	 * 位图队列的槽位（0 起，上限 OFFSCREEN_RASTER_SLOTS）。同一 slot 的请求在宿主侧
 	 * 串行复用同一个隐藏窗口，不同 slot 之间才是真并行。
@@ -319,8 +326,9 @@ export async function captureFrameOffscreen(
 			readyExpression: FRAME_READY_EXPRESSION,
 			settleMs: 300,
 			timeoutMs: 20_000,
-			format: "jpeg",
+			format: request.format ?? "jpeg",
 			quality: request.quality,
+			...(request.pixelRatio === undefined ? {} : { pixelRatio: request.pixelRatio }),
 			...extra,
 		});
 	const probe = request.probeLayout === true ? { probeScript: DELIVERY_PROBE_SCRIPT } : {};
@@ -392,7 +400,9 @@ async function stitchTallFrame(
 		);
 	}
 	if (canvas === null) throw new Error("tall frame produced no tiles");
-	return { dataUrl: canvas.toDataURL("image/jpeg", request.quality), probe: probed };
+	const dataUrl =
+		request.format === "png" ? canvas.toDataURL("image/png") : canvas.toDataURL("image/jpeg", request.quality);
+	return { dataUrl, probe: probed };
 }
 
 /**
