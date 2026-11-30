@@ -1,4 +1,4 @@
-import type { ConversationUserMessageViewModel } from "@shared/conversation";
+import { type ConversationUserMessageViewModel, userAuthoredText } from "@shared/conversation";
 import {
 	type InputSegment,
 	parseInputSegments,
@@ -39,8 +39,9 @@ export interface UserMessageProjection {
 }
 
 export function projectUserMessage(message: ConversationUserMessageViewModel): UserMessageProjection {
-	const parsedUser = parseUserPrefixes(message.text);
-	const { segments: parsedSegments, legacyRef } = parseInputSegments(message.text);
+	const authoredText = userAuthoredText(message.text);
+	const parsedUser = parseUserPrefixes(authoredText);
+	const { segments: parsedSegments, legacyRef } = parseInputSegments(authoredText);
 	// Newly sent messages carry the exact editor snapshot. Historical messages do
 	// not, so they retain the text parser as a backwards-compatible fallback.
 	const segments = message.inputSegments
@@ -56,7 +57,7 @@ export function projectUserMessage(message: ConversationUserMessageViewModel): U
 
 	const serialized = serializeInputSegments(bodySegments);
 	const displayText = serialized.text;
-	const memberMentions = projectMemberMentionOffsets(message.text, displayText, message.memberMentions ?? []);
+	const memberMentions = projectMemberMentionOffsets(authoredText, displayText, message.memberMentions ?? []);
 	const inlineTokenAnnotations = projectInlineTokenAnnotations(serialized.tokens, displayText, memberMentions);
 	const inlinePaths = new Set(
 		bodySegments.flatMap((segment) =>
@@ -69,7 +70,11 @@ export function projectUserMessage(message: ConversationUserMessageViewModel): U
 	const appshotImage =
 		attachmentRefs.find((attachment) => isAppshotPath(attachment.path) && /\.png$/i.test(attachment.path))?.path ??
 		null;
-	const displayAttachments = attachmentRefs.filter((attachment) => !isAppshotPath(attachment.path));
+	const displayAttachments = attachmentRefs.filter(
+		(attachment) =>
+			!isAppshotPath(attachment.path) &&
+			!message.browserCaptures?.some((capture) => capture.imagePath === attachment.path),
+	);
 	const inlineImagePaths = bodySegments.flatMap((segment) => (segment.kind === "image" ? [segment.path] : []));
 	const inlineImageKeys = new Set(inlineImagePaths.map(toTokenPath));
 	const imageFiles = [
@@ -102,12 +107,15 @@ export function projectUserMessage(message: ConversationUserMessageViewModel): U
 	const copyImageSources = [
 		...imageItems.map(userMessagePreviewSource).filter((source) => source.length > 0),
 		...(appshot?.imagePath ? [toVettaFileUrl(appshot.imagePath)] : []),
+		...(message.browserCaptures ?? []).map((capture) => toVettaFileUrl(capture.imagePath)),
 	];
 
 	return {
 		appshot,
 		copyImageSources,
-		copyText: displayText.trim(),
+		copyText: [displayText.trim(), ...(message.browserCaptures ?? []).map((capture) => capture.note.trim())]
+			.filter(Boolean)
+			.join("\n\n"),
 		displayText,
 		fileBadges,
 		imageIndexByPath,
