@@ -1,5 +1,5 @@
 import { type JSX, useState } from "react";
-import ReactMarkdown, { type Components } from "react-markdown";
+import ReactMarkdown, { type Components, defaultUrlTransform } from "react-markdown";
 import remarkGfm from "remark-gfm";
 
 const EXTERNAL_LINK_PROTOCOLS = new Set(["http:", "https:", "mailto:"]);
@@ -13,8 +13,12 @@ function isExternalLink(href: string | undefined): href is string {
 	}
 }
 
+// 开发态预览会把本地暂存的配图内嵌成 data URL；只放行图片类型。
+const INLINE_IMAGE = /^data:image\/(?:webp|png|jpeg|gif|avif);base64,/;
+
 function isWebImage(src: string | undefined): src is string {
 	if (!src) return false;
+	if (INLINE_IMAGE.test(src)) return true;
 	try {
 		return new URL(src).protocol === "https:";
 	} catch {
@@ -81,10 +85,14 @@ const releaseNoteComponents: Components = {
 	),
 };
 
+function releaseNoteUrlTransform(url: string, key: string): string {
+	return key === "src" && INLINE_IMAGE.test(url) ? url : defaultUrlTransform(url);
+}
+
 /** 更新日志的 Markdown 渲染：设置页预览与更新弹窗共用。 */
 export function ReleaseNoteMarkdown({ children }: { readonly children: string }): JSX.Element {
 	return (
-		<ReactMarkdown remarkPlugins={[remarkGfm]} components={releaseNoteComponents}>
+		<ReactMarkdown remarkPlugins={[remarkGfm]} components={releaseNoteComponents} urlTransform={releaseNoteUrlTransform}>
 			{children}
 		</ReactMarkdown>
 	);

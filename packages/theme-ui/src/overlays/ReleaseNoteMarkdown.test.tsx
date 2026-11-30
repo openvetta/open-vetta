@@ -40,4 +40,10 @@ describe("ReleaseNoteMarkdown", () => {
 			expect(html).toContain('data-release-image="failed"');
 		}
 	});
+
+	it("shows inline image data used by the development preview, but no other data URLs", () => {
+		const html = renderNote("![预览](data:image/webp;base64,UklGRg==)");
+		expect(html).toContain('src="data:image/webp;base64,UklGRg=="');
+		expect(renderNote("![x](data:text/html;base64,PGI+)")).not.toContain("<img");
+	});
 });

@@ -100,4 +100,36 @@ describe("readCurrentReleaseNote", () => {
 		expect(readCurrentReleaseNote({ ...base, version: "9.9.9" })).toBeUndefined();
 		expect(readCurrentReleaseNote({ ...base, version: "1.0.0" })).toBeUndefined();
 	});
+
+	it("开发态把本地暂存的配图内嵌显示，打包后保留 Release 地址", () => {
+		const url = "https://github.com/openvetta/open-vetta/releases/download/v1.2.3/whats-new-zh.webp";
+		const missing = "https://github.com/openvetta/open-vetta/releases/download/v1.2.3/missing.webp";
+		const note = `${SAMPLE}\n![介绍](${url})\n\n![没暂存](${missing})\n`;
+		const repo = makeRoot();
+		mkdirSync(join(repo, ".github", "release-notes", "images", "v1.2.3"), { recursive: true });
+		mkdirSync(join(repo, "apps", "desktop"), { recursive: true });
+		writeFileSync(join(repo, ".github", "release-notes", "v1.2.3.md"), note);
+		writeFileSync(join(repo, ".github", "release-notes", "images", "v1.2.3", "whats-new-zh.webp"), "RIFF");
+		const dev = readCurrentReleaseNote({
+			version: "1.2.3",
+			isPackaged: false,
+			resourcesPath: "/nope",
+			cwd: join(repo, "apps", "desktop"),
+			language: "zh",
+		});
+		expect(dev).toContain(`![介绍](data:image/webp;base64,${Buffer.from("RIFF").toString("base64")})`);
+		expect(dev).toContain(`![没暂存](${missing})`);
+
+		const resources = makeRoot();
+		mkdirSync(join(resources, "release-notes"));
+		writeFileSync(join(resources, "release-notes", "v1.2.3.md"), note);
+		const packaged = readCurrentReleaseNote({
+			version: "1.2.3",
+			isPackaged: true,
+			resourcesPath: resources,
+			cwd: "/nope",
+			language: "zh",
+		});
+		expect(packaged).toContain(`![介绍](${url})`);
+	});
 });
