@@ -1,6 +1,7 @@
 {
   esbuild,
   gitMinimal,
+  hello,
   runCommand,
   testers,
   vetta,
@@ -54,7 +55,10 @@ testers.runNixOSTest {
   name = "vetta-agent-sandbox";
   nodes.machine = {
     nix.enable = true;
-    users.users.alice.isNormalUser = true;
+    users.users.alice = {
+      isNormalUser = true;
+      packages = [ hello ];
+    };
     networking.hosts."127.0.0.1" = [ "vetta-sandbox.test" ];
     time.timeZone = "Asia/Singapore";
     environment.etc."vetta-test-host-only".text = "host fixture";
@@ -79,10 +83,13 @@ testers.runNixOSTest {
     machine.succeed(as_user("mkdir workspace sibling && echo original > sibling/marker"))
     machine.succeed(sandbox("git init -q && echo hello > greeting && git add greeting && git ls-files --error-unmatch greeting"))
     machine.succeed(as_user("grep -Fx hello workspace/greeting"))
+    profile_tool = "hello --version && command -v hello"
+    assert machine.succeed(sandbox(profile_tool)).strip() == machine.succeed(as_user(profile_tool)).strip()
 
     machine.succeed(sandbox(
         "check-tool-data && test -r ${vetta}/share/applications/com.openvetta.Vetta.desktop "
-        "&& test ! -e ${vetta}/bin/vetta && test ! -w /nix/store",
+        "&& test ! -e ${vetta}/bin/vetta && test ! -w /nix/store "
+        "&& test ! -e /etc/profiles/per-user/alice/bin/hello",
         "${vetta}/share/applications",
         path="${largeTool}/bin:/usr/bin",
     ))
