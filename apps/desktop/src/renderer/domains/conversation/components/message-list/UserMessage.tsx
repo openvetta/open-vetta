@@ -14,6 +14,7 @@ import { useTranslation } from "react-i18next";
 import { useSkillTokenMeta } from "../../hooks/useSkillTokenMeta";
 import { AppshotCard } from "../AppshotCard";
 import { TextBlockView } from "../blocks/TextBlock";
+import { MessageThumbnail } from "./MessageThumbnail";
 import { isSettingsAssistTabId, projectUserMessage, userMessagePreviewSource } from "./userMessageProjection";
 
 export interface UserMessageProps {
@@ -100,28 +101,18 @@ export const UserMessage = memo(function UserMessage({
 							{hasImages ? (
 								<div className="flex max-w-full justify-end gap-2 overflow-x-auto">
 									{projection.imageItems.map((item, index) => (
-										<button
+										<MessageThumbnail
 											key={item.path ?? item.url ?? `${item.name}-${index}`}
-											type="button"
-											onClick={() => setFilePreview({ items: [...projection.imageItems], index })}
-											className="group relative h-20 w-20 overflow-hidden rounded-xl border border-border/60 bg-muted/60 transition-colors hover:border-primary/50"
+											src={userMessagePreviewSource(item)}
+											alt={item.name}
 											title={item.path ?? item.name}
-										>
-											<img
-												src={userMessagePreviewSource(item)}
-												alt={item.name}
-												className="h-full w-full object-cover"
-											/>
-											<span className="pointer-events-none absolute inset-0 bg-foreground/0 transition-colors group-hover:bg-foreground/10" />
-											<span className="pointer-events-none absolute bottom-1 right-1 rounded bg-foreground/45 px-1 text-[9px] font-medium leading-[1.4] text-background/90">
-												{t("inputBar.capsule.imageBadge", {
-													index:
-														(item.path
-															? projection.imageIndexByPath.get(toTokenPath(item.path))
-															: undefined) ?? index + 1,
-												})}
-											</span>
-										</button>
+											onOpen={() => setFilePreview({ items: [...projection.imageItems], index })}
+											badge={t("inputBar.capsule.imageBadge", {
+												index:
+													(item.path ? projection.imageIndexByPath.get(toTokenPath(item.path)) : undefined) ??
+													index + 1,
+											})}
+										/>
 									))}
 								</div>
 							) : null}
