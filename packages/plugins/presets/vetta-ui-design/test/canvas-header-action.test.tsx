@@ -72,7 +72,6 @@ describe("openCanvasFor", () => {
 		expect(mocks.log).toEqual([
 			["pending", "/repo/landing.vetd", "/repo"],
 			["visible", "canvas", true, { cwd: "/repo" }],
-			["width", "max"],
 			["open", "canvas", { width: "max", cwd: "/repo" }],
 		]);
 	});
@@ -81,7 +80,6 @@ describe("openCanvasFor", () => {
 		openCanvasFor("/repo");
 		expect(mocks.log).toEqual([
 			["visible", "canvas", true, { cwd: "/repo" }],
-			["width", "max"],
 			["open", "canvas", { width: "max", cwd: "/repo" }],
 		]);
 	});

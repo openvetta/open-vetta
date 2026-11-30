@@ -31,6 +31,7 @@ import {
 } from "@vetta/runtime-core";
 import {
 	createDesktopHistoricalSessionFormat,
+	createDesktopHistoricalSessionPathResolver,
 	createDesktopResultArtifactRuntime,
 	createDesktopRuntimeHostPlatformServices,
 	createRuntimeSessionCompactionLogger,
@@ -296,6 +297,8 @@ export function createDesktopRuntimeComposition(): DesktopRuntimeComposition {
 				},
 			});
 		},
+		// 旧格式会话先换算成导入后的文件，已打开的同一会话直接复用，不会被组合第二次。
+		resolveSessionPath: createDesktopHistoricalSessionPathResolver(historicalFormat.sessionCatalog),
 		sessionCatalog: new CompositeRuntimeSessionCatalog(
 			[historicalFormat.sessionCatalog, conversationCatalog],
 			platformServices.pathServices.normalize,

@@ -3,7 +3,8 @@ import {
 	ACTIVITY_PANEL_DEFAULT_WIDTH,
 	ACTIVITY_PANEL_PREVIEW_MIN_WIDTH,
 	activityPanelWidthAtom,
-	setActivityPanelWidthAtom,
+	activityPanelWidthTabAtom,
+	setActivityTabTransientWidthAtom,
 } from "./activity-atoms";
 
 export type FilePreviewKind = "image" | "file";
@@ -97,38 +98,31 @@ export const inlineFilePreviewContextReadonlyAtom = atom(
 	(_get, set, ctx: FilePreviewContext | null) => set(inlineFilePreviewContextAtom, ctx),
 );
 
-/** 内嵌预览展开前的面板宽度，用于关闭/离开时回拉。null 表示当前不是「主动点开」拉宽的。 */
-const inlinePreviewRestoreWidthAtom = atom<number | null>(null);
+/** 内嵌预览所在的标签卡。 */
+const FILE_TAB_KEY = "file";
 
 /**
- * 主动点开文件预览：记住当前宽度（仅首次），经 host API 把面板拉到 max，再写入预览上下文。
+ * 主动点开文件预览：给文件卡一个「拉满」的临时宽度，再写入预览上下文。
  * 文件树点击 / 聊天附件卡片等「显式」入口走这里——会把面板拉宽以展示预览。
+ * 临时宽度只属于文件卡、不落盘，不会改用户给面板定的宽度。
  */
-export const openInlineFilePreviewAtom = atom(null, (get, set, value: FilePreviewItem | FilePreviewContext) => {
-	if (get(inlinePreviewRestoreWidthAtom) === null) {
-		set(inlinePreviewRestoreWidthAtom, get(activityPanelWidthAtom));
-	}
-	set(setActivityPanelWidthAtom, "max");
+export const openInlineFilePreviewAtom = atom(null, (_get, set, value: FilePreviewItem | FilePreviewContext) => {
+	set(setActivityTabTransientWidthAtom, { tab: FILE_TAB_KEY, width: "max" });
 	set(inlineFilePreviewAtom, value);
 });
 
 /**
- * 关闭内嵌预览：清空预览上下文，并把面板宽度回拉到点开前（若有记录）。
+ * 关闭内嵌预览：清空预览上下文，撤掉文件卡的临时宽度（面板自然回到点开前的宽度）。
  * 关闭按钮、切走文件 tab、切换 session 都走这里，保证不残留「拉宽」形态。
  */
 export const closeInlineFilePreviewAtom = atom(null, (get, set) => {
 	const hadPreview = get(inlineFilePreviewContextAtom) !== null;
 	set(inlineFilePreviewAtom, null);
-	const restore = get(inlinePreviewRestoreWidthAtom);
-	set(inlinePreviewRestoreWidthAtom, null);
-	// 从未打开过内嵌预览（既无主动点开记录、当前也无预览上下文）时不碰宽度——否则切走文件
-	// tab 的卸载清理会把其它来源（如插件 openActivityTab 拉到 max）刚设的宽度误重置为默认。
-	if (!hadPreview && restore === null) return;
-	// 关闭后必须把面板收到阈值以下，否则「宽度驱动」会立刻又自动选中第一个文件。
-	// 主动点开的回拉到点开前宽度；纯靠拖宽触发的（无记录）回拉到默认宽度。
-	const target =
-		restore !== null && restore < ACTIVITY_PANEL_PREVIEW_MIN_WIDTH ? restore : ACTIVITY_PANEL_DEFAULT_WIDTH;
+	set(setActivityTabTransientWidthAtom, { tab: FILE_TAB_KEY, width: null });
+	if (!hadPreview || get(activityPanelWidthTabAtom) !== FILE_TAB_KEY) return;
+	// 用户自己把面板拖到了阈值以上：关掉后「宽度驱动」会立刻又自动选中第一个文件，
+	// 只能收回默认宽度（与旧行为一致）。
 	if (get(activityPanelWidthAtom) >= ACTIVITY_PANEL_PREVIEW_MIN_WIDTH) {
-		set(setActivityPanelWidthAtom, target);
+		set(activityPanelWidthAtom, ACTIVITY_PANEL_DEFAULT_WIDTH);
 	}
 });

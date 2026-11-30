@@ -10,10 +10,18 @@
  * 这里直接写进会话的工作目录。
  */
 import type { PluginContext, PluginFsApi } from "@vetta-org/plugin-sdk";
-import { getCanvasController } from "../canvas/design-runtime";
 import { byCanvasOrder } from "../canvas/frame-order";
+import { offscreenRasterSupported } from "../canvas/offscreen-raster";
 import { bytesToBase64 } from "../mockup/binary";
-import { openCanvasTab } from "../canvas/open-canvas-tab";
+import {
+	DESIGN_PARAMETER,
+	type DesignTarget,
+	describeCaptureFailure,
+	frameErrorOf,
+	HEADLESS_CAPTURE_UNSUPPORTED,
+	resolveDesignTarget,
+	withDesignPort,
+} from "../vetd/design-target";
 import { captureMaterial } from "./capture-material";
 import { type MaterialBundle, type MaterialFrame, type MaterialKind, renderMaterials } from "./export-materials";
 
@@ -22,6 +30,7 @@ export const EXPORT_TOOL_NAME = "vetd_export";
 interface ExportInput {
 	format?: MaterialKind;
 	frames?: string[];
+	design?: string;
 }
 
 interface ExportToolOptions {
@@ -71,7 +80,7 @@ export function registerExportTool(ctx: PluginContext, options: ExportToolOption
 		name: EXPORT_TOOL_NAME,
 		label: "%tool.vetd_export%",
 		description:
-			"Export the open design as deliverable files into the current working directory: `format: \"pdf\"` writes one PDF with one page per frame; `format: \"images\"` writes one full-size PNG per frame into a `<design>-frames/` folder. Every file holds the frame's FULL content, including what scrolls below the frame's viewport. Omit `frames` to export every frame in canvas order. Existing files are never overwritten.\nExport ONE format per request, the one the user named: \"export PDF\" is `pdf` only, \"export images\" is `images` only. Never produce both in the same request — each format re-renders every frame, so doubling it doubles a slow export. If the user did not say which format, ask instead of exporting both.\nDo NOT use for design verification or to look at your own work — that is vetd_screenshot; this tool performs no checks and its output is not meant to be Read back.\nOnly for when the user asks to export, download or hand off the design as PDF or images.",
+			"Export the design this conversation is working on as deliverable files into the current working directory: `format: \"pdf\"` writes one PDF with one page per frame; `format: \"images\"` writes one full-size PNG per frame into a `<design>-frames/` folder. Every file holds the frame's FULL content, including what scrolls below the frame's viewport. Omit `frames` to export every frame in canvas order. Existing files are never overwritten.\nExport ONE format per request, the one the user named: \"export PDF\" is `pdf` only, \"export images\" is `images` only. Never produce both in the same request — each format re-renders every frame, so doubling it doubles a slow export. If the user did not say which format, ask instead of exporting both.\nDo NOT use for design verification or to look at your own work — that is vetd_screenshot; this tool performs no checks and its output is not meant to be Read back.\nOnly for when the user asks to export, download or hand off the design as PDF or images.",
 		parameters: {
 			type: "object",
 			properties: {
@@ -86,6 +95,7 @@ export function registerExportTool(ctx: PluginContext, options: ExportToolOption
 					minItems: 1,
 					description: "Frame ids to export, in this order. Omit to export every frame (canvas order).",
 				},
+				design: DESIGN_PARAMETER,
 			},
 			required: ["format"],
 			additionalProperties: false,
@@ -99,17 +109,18 @@ export function registerExportTool(ctx: PluginContext, options: ExportToolOption
 			if (format !== "pdf" && format !== "images") {
 				return { ok: false, error: 'Pass `format`: "pdf" or "images".' };
 			}
-			const controller = getCanvasController();
-			if (!controller) {
-				openCanvasTab(ctx.ui, session.cwd);
-				return {
-					ok: false,
-					retryable: true,
-					error:
-						"The design canvas is not open (it was just requested to open). Wait a moment and retry, or ask the user to open the Design tab.",
-				};
+			let target: DesignTarget;
+			try {
+				target = await resolveDesignTarget(ctx, host.fs, session, trigger.input.design);
+			} catch (error) {
+				return { ok: false, error: error instanceof Error ? error.message : String(error) };
 			}
-			const { manifest, name } = controller.session;
+			// 画布没开着这份设计时只能离屏渲染；旧宿主没有离屏能力就说清楚。
+			if (!target.live && !offscreenRasterSupported()) {
+				return { ok: false, error: HEADLESS_CAPTURE_UNSUPPORTED };
+			}
+			const live = target.live;
+			const { manifest, name } = target.session;
 			const byId = new Map(manifest.frames.map((frame) => [frame.id, frame]));
 			let selected = [...manifest.frames].sort(byCanvasOrder);
 			if (requested && requested.length > 0) {
@@ -132,22 +143,31 @@ export function registerExportTool(ctx: PluginContext, options: ExportToolOption
 			let current: string | null = null;
 			let bundle: MaterialBundle | null;
 			try {
-				bundle = await renderMaterials({
-					designName: name,
-					frames: selected.map((frame): MaterialFrame => ({ id: frame.id, title: frame.title || frame.id })),
-					kind: format,
-					capture: (frame, imageFormat) => {
-						current = frame.id;
-						const entry = byId.get(frame.id);
-						if (!entry) throw new Error(`frame not on canvas: ${frame.id}`);
-						return captureMaterial(
-							{ port: controller.port, frame: entry, captureInCanvas: (frameId) => controller.captureFrame(frameId) },
-							imageFormat,
-						);
-					},
-				});
+				bundle = await withDesignPort(ctx, target, (port) =>
+					renderMaterials({
+						designName: name,
+						frames: selected.map((frame): MaterialFrame => ({ id: frame.id, title: frame.title || frame.id })),
+						kind: format,
+						capture: (frame, imageFormat) => {
+							current = frame.id;
+							const entry = byId.get(frame.id);
+							if (!entry) throw new Error(`frame not on canvas: ${frame.id}`);
+							return captureMaterial(
+								{
+									port,
+									frame: entry,
+									// 画布内截图只是旧宿主的退路，没有画布时上面已经拦下。
+									captureInCanvas: (frameId) =>
+										live ? live.captureFrame(frameId) : Promise.reject(new Error(HEADLESS_CAPTURE_UNSUPPORTED)),
+									frameError: (frameId) => frameErrorOf(target, frameId),
+								},
+								imageFormat,
+							);
+						},
+					}),
+				);
 			} catch (error) {
-				const reason = error instanceof Error ? error.message : String(error);
+				const reason = describeCaptureFailure(error);
 				return {
 					ok: false,
 					retryable: true,

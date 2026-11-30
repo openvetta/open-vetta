@@ -429,7 +429,12 @@ export function registerSessionIpc(webContents: WebContents): () => void {
 	const mcpElicitationMap = new Map<string, (result: DesktopMcpElicitationResponse) => void>();
 	const sandboxGrantMap = new Map<string, (decision: CodingAgentSandboxAuthorizationDecision) => void>();
 	const pluginToolMap = new Map<string, (result: unknown) => void>();
-	const pluginToolRendererHost = new PluginToolRendererHostLifecycle();
+	const pluginToolRendererHost = new PluginToolRendererHostLifecycle({
+		// 插件工具干活期间主窗口不节流，窗口在后台（切到别的应用、最小化）也照常推进。
+		onBusyChange: (busy) => {
+			if (!webContents.isDestroyed()) webContents.setBackgroundThrottling(!busy);
+		},
+	});
 	const pluginHookMap = new Map<string, (result: unknown) => void>();
 	const pluginContinuationMap = new Map<string, (result: unknown) => void>();
 	const pluginSystemPromptMap = new Map<string, (result: unknown) => void>();

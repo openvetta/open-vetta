@@ -15,6 +15,12 @@ export interface ConversationMessage {
 	role: "user" | "assistant" | "compaction";
 	text: string;
 	timestamp?: number;
+	/**
+	 * 这条助手消息里调用过的工具名（去重，按首次出现顺序）。没有调用工具时省略。
+	 * 来自对话记录本身，打开历史会话同样有，插件可据此判断「这个会话做过某类事」。
+	 * Plugin API `^2.14.0`；旧宿主不提供这个字段。
+	 */
+	toolNames?: string[];
 }
 
 export type ConversationEvent =

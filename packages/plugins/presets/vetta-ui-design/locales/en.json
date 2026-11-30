@@ -376,5 +376,6 @@
 	"interaction.deviceMenu": "Device & model",
 	"interaction.switchDevice": "Switch device",
 	"interaction.openExternal.short": "Browser",
-	"header.openCanvas": "Open canvas"
+	"header.openCanvas": "Open canvas",
+	"turnCard.openCanvas.choose": "Choose a design to open"
 }

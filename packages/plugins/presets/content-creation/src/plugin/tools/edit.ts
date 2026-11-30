@@ -4,8 +4,9 @@ import type { ContentCreationAgentService } from "../../agent/service";
 import {
 	CONTENT_PROJECT_DIR_PROPERTY,
 	CONTENT_REVISION_PROPERTY,
-	CONTENT_WORKSPACE_TAB_ID,
+	type ContentToolSession,
 	type ContentProjectInput,
+	openContentWorkspaceTab,
 	resolveContentProjectCwd,
 } from "./shared";
 import { contentCreationToolError } from "./tool-error";
@@ -41,14 +42,14 @@ export const CONTENT_EDIT_INPUT_SCHEMA = {
 export async function executeContentEdit(
 	ctx: PluginContext,
 	agent: ContentCreationAgentService,
-	sessionCwd: string,
+	session: ContentToolSession,
 	input: EditInput,
 ) {
 	try {
-		const cwd = resolveContentProjectCwd(input, sessionCwd);
+		const cwd = resolveContentProjectCwd(input, session.cwd);
 		const project = await agent.edit(cwd, input.operations, input.expectedRevision);
 		const state = await agent.inspect(cwd);
-		ctx.ui.openActivityTab(CONTENT_WORKSPACE_TAB_ID, { width: "max" });
+		openContentWorkspaceTab(ctx, session);
 		return {
 			ok: true,
 			status: "applied",

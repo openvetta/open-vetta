@@ -64,7 +64,8 @@ export function FilePreviewDialogView({
 			{context && item && (
 				<motion.div
 					// no-drag：盖住下层页面顶部的 -webkit-app-region: drag，否则那块区域的点击会被系统拖窗口接管，浮层按钮点不了
-					className="no-drag fixed inset-0 z-50 bg-background/95"
+					// z-[110]：灯箱总是用户主动打开的，要盖过 z-[100] 的模态弹窗（如版本介绍里点配图），仍低于右键菜单 z-[120]
+					className="no-drag fixed inset-0 z-[110] bg-background/95"
 					initial={{ opacity: 0 }}
 					animate={{ opacity: 1 }}
 					exit={{ opacity: 0 }}

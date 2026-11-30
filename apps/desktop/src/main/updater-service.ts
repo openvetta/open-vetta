@@ -148,7 +148,7 @@ export class UpdaterService {
 			const result = await this.engine.checkForUpdates();
 			if (!result) {
 				this.setState({
-					phase: "idle",
+					phase: "error",
 					error: this.translate("updater.errors.configurationUnavailable"),
 				});
 				return this.getState();
@@ -186,8 +186,9 @@ export class UpdaterService {
 			this.scheduleAutoDownload(this.autoDownloadDelayMs);
 		} catch (error) {
 			console.error("[updater] check failed", error);
+			// 必须是 error：界面把 idle 显示成「已是最新版本」，连不上更新源时会误导用户。
 			this.setState({
-				phase: "idle",
+				phase: "error",
 				error: this.translate("updater.errors.checkFailed"),
 			});
 		}

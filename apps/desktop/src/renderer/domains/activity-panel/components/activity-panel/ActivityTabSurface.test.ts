@@ -31,6 +31,7 @@ function actions(): ActivityPanelActions {
 		onResizeStart: vi.fn(),
 		onResize: vi.fn(),
 		onResizeEnd: vi.fn(),
+		onResizeReset: vi.fn(),
 		onRestoreTab: vi.fn(),
 		onTabChange: vi.fn(),
 		onTabDragEnd: vi.fn(),

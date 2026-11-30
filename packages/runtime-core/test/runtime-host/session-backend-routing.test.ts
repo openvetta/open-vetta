@@ -40,6 +40,93 @@ describe("CatalogRoutedRuntimeHostSessionBackend", () => {
 		await runtime.close();
 	});
 
+	describe("when a persisted path resolves to another open Session file", () => {
+		const legacyPath = "C:/sessions/2026-01-01_legacy.jsonl";
+		const importedPath = "C:/sessions/legacy-import-a.conversation.jsonl";
+
+		// 生产 Backend 对同一 Session id 只允许一个活动组合；第二次组合会直接失败。
+		// 假 Backend 记下当前打开的组合（Session id → 文件），关闭时移除。
+		function importingRuntime() {
+			const openAssemblies = new Map<string, string | undefined>();
+			const createAssembly = async (request: RuntimeSessionCreateRequest) => {
+				if (request.sessionPath !== importedPath) throw new Error(`unexpected path: ${request.sessionPath}`);
+				if (openAssemblies.has("legacy-import-a")) {
+					throw new Error("Coding Agent image configuration scope is already registered: legacy-import-a");
+				}
+				openAssemblies.set("legacy-import-a", request.sessionPath);
+				const created = assembly("legacy-import-a");
+				return {
+					...created,
+					lifecycle: {
+						...created.lifecycle,
+						sessionPath: importedPath,
+						dispose: async () => {
+							openAssemblies.delete("legacy-import-a");
+						},
+					},
+				};
+			};
+			const resolvedPaths: string[] = [];
+			const resolveSessionPath = async ({ sessionPath }: { sessionPath: string }) => {
+				resolvedPaths.push(sessionPath);
+				return sessionPath === legacyPath ? importedPath : sessionPath;
+			};
+			const runtime = new RuntimeHost({ sessionBackend: { createAssembly }, resolveSessionPath });
+			return { runtime, openAssemblies, resolvedPaths };
+		}
+
+		it("reuses the Session already open from the imported file", async () => {
+			const { runtime, openAssemblies } = importingRuntime();
+
+			await expect(runtime.createSession({ sessionPath: importedPath })).resolves.toEqual({
+				sessionId: "legacy-import-a",
+			});
+			await expect(runtime.createSession({ sessionPath: legacyPath })).resolves.toEqual({
+				sessionId: "legacy-import-a",
+			});
+
+			expect(openAssemblies).toEqual(new Map([["legacy-import-a", importedPath]]));
+			await runtime.close();
+			expect(openAssemblies.size).toBe(0);
+		});
+
+		it("reuses the Session when the same historical path is reopened", async () => {
+			const { runtime, openAssemblies } = importingRuntime();
+
+			await runtime.createSession({ sessionPath: legacyPath });
+			await expect(runtime.createSession({ sessionPath: legacyPath })).resolves.toEqual({
+				sessionId: "legacy-import-a",
+			});
+
+			// 唯一打开的组合落在导入后的文件上，而不是历史路径。
+			expect(openAssemblies).toEqual(new Map([["legacy-import-a", importedPath]]));
+			expect(runtime.getSessionView("legacy-import-a").sessionPath).toBe(importedPath);
+			await runtime.close();
+			expect(openAssemblies.size).toBe(0);
+		});
+
+		it("coalesces concurrent opens of the historical and imported paths", async () => {
+			const { runtime, openAssemblies, resolvedPaths } = importingRuntime();
+
+			const results = await Promise.all([
+				runtime.createSession({ sessionPath: legacyPath }),
+				runtime.createSession({ sessionPath: importedPath }),
+				runtime.createSession({ sessionPath: legacyPath }),
+			]);
+
+			expect(results).toEqual([
+				{ sessionId: "legacy-import-a" },
+				{ sessionId: "legacy-import-a" },
+				{ sessionId: "legacy-import-a" },
+			]);
+			expect(openAssemblies).toEqual(new Map([["legacy-import-a", importedPath]]));
+			// 同一路径的并发请求只解析一次，迁移不会被并发触发。
+			expect(resolvedPaths.filter((path) => path === legacyPath)).toHaveLength(1);
+			await runtime.close();
+			expect(openAssemblies.size).toBe(0);
+		});
+	});
+
 	it("exposes a session-scoped view without creating a second lifecycle owner", async () => {
 		const dispose = vi.fn(async () => {});
 		const retry = vi.fn(async () => {});

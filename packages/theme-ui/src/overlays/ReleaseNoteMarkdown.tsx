@@ -1,5 +1,5 @@
-import type { JSX } from "react";
-import ReactMarkdown, { type Components } from "react-markdown";
+import { createContext, type JSX, type MouseEvent, useContext, useState } from "react";
+import ReactMarkdown, { type Components, defaultUrlTransform } from "react-markdown";
 import remarkGfm from "remark-gfm";
 
 const EXTERNAL_LINK_PROTOCOLS = new Set(["http:", "https:", "mailto:"]);
@@ -13,6 +13,74 @@ function isExternalLink(href: string | undefined): href is string {
 	}
 }
 
+// 开发态预览会把本地暂存的配图内嵌成 data URL；只放行图片类型。
+const INLINE_IMAGE = /^data:image\/(?:webp|png|jpeg|gif|avif);base64,/;
+
+function isWebImage(src: string | undefined): src is string {
+	if (!src) return false;
+	if (INLINE_IMAGE.test(src)) return true;
+	try {
+		return new URL(src).protocol === "https:";
+	} catch {
+		return false;
+	}
+}
+
+export interface ReleaseNoteImageTarget {
+	readonly src: string;
+	readonly alt: string;
+}
+
+const OpenImageContext = createContext<((image: ReleaseNoteImageTarget) => void) | undefined>(undefined);
+
+/**
+ * 发布说明的配图托管在 GitHub Release 附件里，离线、被墙或还没上传时都会加载失败。
+ * 加载成功前不占位，失败就整张不渲染：用户看到的和没配图时一样，不出现破图图标。
+ * 不用 loading="lazy"：懒加载的图在 display:none 时不会发起请求，永远等不到 onLoad。
+ */
+function ReleaseNoteImage({ src, alt }: { readonly src?: string; readonly alt?: string }): JSX.Element {
+	const [state, setState] = useState<"loading" | "loaded" | "failed">("loading");
+	const onOpen = useContext(OpenImageContext);
+	// 失败时留一个隐藏标记，让外层段落仍认得「这里只有配图」而收起边距。
+	if (!isWebImage(src) || state === "failed") return <span hidden data-release-image="failed" />;
+	const loaded = state === "loaded";
+	const image = (
+		<img
+			src={src}
+			alt={alt ?? ""}
+			decoding="async"
+			draggable={false}
+			data-release-image={state}
+			onLoad={() => setState("loaded")}
+			onError={() => setState("failed")}
+			className={
+				!loaded ? "hidden" : onOpen ? "block h-auto w-full" : "my-2 block h-auto w-full rounded-md border border-border/60"
+			}
+		/>
+	);
+	if (!onOpen) return image;
+	// 点图在宿主的灯箱里放大看；GitHub 正文会把图包在链接里，这里拦下，不跳去浏览器。
+	const open = (event: MouseEvent) => {
+		event.preventDefault();
+		event.stopPropagation();
+		onOpen({ src, alt: alt ?? "" });
+	};
+	return (
+		<button
+			type="button"
+			aria-label={alt}
+			onClick={open}
+			className={
+				loaded
+					? "my-2 block w-full cursor-zoom-in overflow-hidden rounded-md border border-border/60 outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
+					: "hidden"
+			}
+		>
+			{image}
+		</button>
+	);
+}
+
 /** 更新日志的排版：标题、列表、行内代码要有层次和间距，不依赖宿主的 markdown 样式。 */
 const releaseNoteComponents: Components = {
 	h1: ({ children }) => <h1 className="mb-2 text-[14px] font-semibold text-foreground">{children}</h1>,
@@ -20,7 +88,9 @@ const releaseNoteComponents: Components = {
 		<h2 className="mb-1.5 mt-4 text-[13px] font-semibold text-foreground first:mt-0">{children}</h2>
 	),
 	h3: ({ children }) => <h3 className="mb-1 mt-3 text-[12.5px] font-semibold text-foreground">{children}</h3>,
-	p: ({ children }) => <p className="my-1.5">{children}</p>,
+	// 只装着配图的段落不留外边距：图没加载出来时整段高度为零，和没配图一样。
+	p: ({ children }) => <p className="my-1.5 [&:has([data-release-image])]:my-0">{children}</p>,
+	img: ({ src, alt }) => <ReleaseNoteImage src={typeof src === "string" ? src : undefined} alt={alt} />,
 	ul: ({ children }) => <ul className="my-1.5 list-disc space-y-1.5 pl-5">{children}</ul>,
 	ol: ({ children }) => <ol className="my-1.5 list-decimal space-y-1.5 pl-5">{children}</ol>,
 	li: ({ children }) => <li className="pl-0.5">{children}</li>,
@@ -45,11 +115,28 @@ const releaseNoteComponents: Components = {
 	),
 };
 
+function releaseNoteUrlTransform(url: string, key: string): string {
+	return key === "src" && INLINE_IMAGE.test(url) ? url : defaultUrlTransform(url);
+}
+
 /** 更新日志的 Markdown 渲染：设置页预览与更新弹窗共用。 */
-export function ReleaseNoteMarkdown({ children }: { readonly children: string }): JSX.Element {
+export function ReleaseNoteMarkdown({
+	children,
+	onOpenImage,
+}: {
+	readonly children: string;
+	/** 点配图时调用，宿主据此打开灯箱；不传时配图只展示、不可点。 */
+	readonly onOpenImage?: (image: ReleaseNoteImageTarget) => void;
+}): JSX.Element {
 	return (
-		<ReactMarkdown remarkPlugins={[remarkGfm]} components={releaseNoteComponents}>
-			{children}
-		</ReactMarkdown>
+		<OpenImageContext.Provider value={onOpenImage}>
+			<ReactMarkdown
+				remarkPlugins={[remarkGfm]}
+				components={releaseNoteComponents}
+				urlTransform={releaseNoteUrlTransform}
+			>
+				{children}
+			</ReactMarkdown>
+		</OpenImageContext.Provider>
 	);
 }

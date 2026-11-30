@@ -12,6 +12,7 @@ import { useNotesVisibility } from "../notes/notes-visibility";
 import { getPluginCtx, notify } from "../plugin-context";
 import { InteractionView } from "../interaction/InteractionView";
 import { DesignSession } from "../vetd/design-session";
+import { noteCanvasOpened } from "../vetd/design-target";
 import { findVetdFiles } from "../vetd/discover";
 import { scaffoldDesign } from "../vetd/scaffold";
 import { BridgeHub, type ElementQuery, type SelectedElementPayload } from "./bridge-client";
@@ -22,6 +23,7 @@ import {
 	setCanvasController,
 	setPendingDesignPath,
 	takePendingDesignPath,
+	setCanvasVisibility,
 } from "./design-runtime";
 import { DesignCanvas, type FrameCapture } from "./DesignCanvas";
 import { byCanvasOrder } from "./frame-order";
@@ -41,7 +43,12 @@ function storageKey(cwd: string): string {
 }
 
 export function CanvasTab() {
-	const { cwd } = useActivityTab();
+	const { cwd, active } = useActivityTab();
+	// 「打开画布」turn 卡据此隐藏：画布已在用户眼前就不必再引导。
+	useEffect(() => {
+		setCanvasVisibility(cwd, active);
+		return () => setCanvasVisibility(cwd, false);
+	}, [cwd, active]);
 	const { t } = useTranslation();
 	const [files, setFiles] = useState<string[]>([]);
 	const [selectedPath, setSelectedPath] = useState<string | null>(null);
@@ -84,12 +91,6 @@ export function CanvasTab() {
 		setInteracting(false);
 		setInteractionMounted(false);
 	}, [session]);
-
-	// 画布很吃宽度：每次激活本标签卡（切走会卸载，故每次都触发）把活动面板拉满，
-	// 用户之后仍可自行拖窄。
-	useEffect(() => {
-		getPluginCtx().ui.setActivityPanelWidth("max");
-	}, []);
 
 	const refreshFiles = useCallback(async (): Promise<string[]> => {
 		if (!cwd) {
@@ -149,6 +150,8 @@ export function CanvasTab() {
 			return;
 		}
 		localStorage.setItem(storageKey(cwd), selectedPath);
+		// 用户眼前换成了这份：前台会话的设计工具从此操作它（见 vetd/design-target）。
+		noteCanvasOpened(cwd, selectedPath);
 		const recoveryKey = `${cwd}\0${selectedPath}`;
 		if (recoveryKeyRef.current !== recoveryKey) {
 			recoveryKeyRef.current = recoveryKey;
@@ -203,6 +206,7 @@ export function CanvasTab() {
 				recoverCurrent?.(new Error(reason));
 			});
 			setCanvasController({
+				cwd,
 				session: nextSession,
 				notes: nextNotes,
 				port: server.port,

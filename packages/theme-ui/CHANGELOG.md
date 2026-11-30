@@ -4,6 +4,8 @@ All notable changes to `@vetta-org/theme-ui` are documented in this file.
 
 ## [Unreleased]
 
+- `ResizeHandle` 新增 `onReset`（双击把手触发），`ActivityPanelRoot` 新增 `onResizeReset` 并接到面板分隔条上：宿主据此实现「双击分隔条恢复默认宽度」。两者都是可选的，不传时行为不变。
+
 ## [0.2.0] — 2026-11-27
 
 > 升到 0.2.0：下面「Removed」里的导出已删除，依赖改为 `@vetta-org/ui` `^0.1.2`、`@vetta-org/theme-sdk` `^0.2.0`。

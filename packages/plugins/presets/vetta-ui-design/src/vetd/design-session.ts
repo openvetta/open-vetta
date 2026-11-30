@@ -112,6 +112,8 @@ export class DesignSession {
 	private lastThemeCss: string | null = null;
 	private viewportTimer: number | null = null;
 	private disposed = false;
+	/** 只读快照（{@link loadSnapshot}）：对账照算，但从不落盘。 */
+	private readOnly = false;
 	private writing = Promise.resolve();
 	private manifestNeedsRepair = false;
 	/** 用户操作的撤销 / 重做栈（只在内存里，关掉设计就清空；跨重启由版本历史兜底）。 */
@@ -188,6 +190,18 @@ export class DesignSession {
 		const schedule = () => this.scheduleReconcile();
 		this.watchHandles.push(this.ctx.fs.watchDirectory(this.dirPath, schedule));
 		this.watchHandles.push(this.ctx.fs.watchDirectory(`${this.dirPath}/frames`, schedule));
+	}
+
+	/**
+	 * 只读快照：读 design.json、按源码对账出画框与尺寸，但不落盘、不监听、不接版本历史。
+	 *
+	 * 给无画布执行的工具用（后台会话截图、导出）。manifest 只能有一个写者，也就是
+	 * 打开这份设计的画布；快照写盘的话，画布随后打开时就会和它抢着改同一个文件。
+	 */
+	async loadSnapshot(): Promise<void> {
+		this.readOnly = true;
+		await this.loadManifest();
+		await this.reconcile();
 	}
 
 	dispose(): void {
@@ -309,7 +323,7 @@ export class DesignSession {
 		if (known.size > 0) dirty = true; // deleted frames
 
 		this.manifest = { ...this.manifest, frames: nextFrames };
-		if (!dirty) return;
+		if (!dirty || this.readOnly) return;
 		await this.persist();
 		this.manifestNeedsRepair = false;
 		this.emit("frames");
@@ -685,6 +699,7 @@ export class DesignSession {
 	}
 
 	private persist(): Promise<void> {
+		if (this.readOnly) return this.writing;
 		// Serialize writes so rapid drag updates cannot interleave.
 		const snapshot = `${JSON.stringify(this.manifest, null, "\t")}\n`;
 		this.writing = this.writing

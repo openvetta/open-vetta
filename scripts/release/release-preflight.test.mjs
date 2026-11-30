@@ -115,6 +115,12 @@ describe("release preflight", () => {
 		expect(evaluatePreflight(facts({ notes: null })).problems.join()).toMatch(/缺少发布说明/);
 	});
 
+	it("blocks a release whose referenced images are not staged locally", () => {
+		const problem = "配图 a.webp 在说明里引用了，但本地没有 .github/release-notes/images/v0.5.70/a.webp";
+		expect(evaluatePreflight(facts({ imageProblems: [problem] })).problems).toContain(problem);
+		expect(evaluatePreflight(facts({ imageProblems: [] })).problems).toEqual([]);
+	});
+
 	// 发布说明是 Release 正文，单语或旧结构不能直接发出去。
 	it("requires the bilingual structure and a Full Changelog footer", () => {
 		const singleLanguage = "# Vetta 0.5.70\n<!-- release-status: unreleased -->\n\n## 新增\n\n- 一条\n";

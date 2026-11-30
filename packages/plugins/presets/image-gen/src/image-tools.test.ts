@@ -27,7 +27,7 @@ interface EditToolInput extends GenerateToolInput {
 
 function toolContext<TInput>(input: TInput) {
 	return {
-		session: { id: "session-1" },
+		session: { id: "session-1", cwd: "/work/project" },
 		trigger: { input },
 	} as unknown as Parameters<PluginAgentToolRegistration<TInput>["handler"]>[0];
 }
@@ -45,7 +45,11 @@ describe("image generation media tools", () => {
 	const read = vi.fn<ImageRepository["read"]>();
 	const lineage = vi.fn<ImageRepository["lineage"]>();
 	const sessionLineages = vi.fn<ImageRepository["sessionLineages"]>();
-	const openActivityTab = vi.fn();
+	// 宿主的活动面板按会话各自记着打开了哪张卡；不带 sessionId 时落在用户正在看的会话上。
+	const activityPanels = new Map<string, { tabId: string; cwd?: string }>();
+	const openActivityTab = (tabId: string, options?: { cwd?: string; sessionId?: string }) => {
+		activityPanels.set(options?.sessionId ?? "displayed-session", { tabId, cwd: options?.cwd });
+	};
 	const getImageGeneration = vi.fn();
 	const media: PluginMediaApi = {
 		registerProvider: vi.fn(),
@@ -79,6 +83,7 @@ describe("image generation media tools", () => {
 
 	beforeEach(() => {
 		registrations.clear();
+		activityPanels.clear();
 		vi.clearAllMocks();
 		getImageGeneration.mockResolvedValue({});
 		listProviders.mockResolvedValue([
@@ -162,6 +167,8 @@ describe("image generation media tools", () => {
 			{ id: "blob-1", url: "vetta-media://local/blob-1", mimeType: "image/png" },
 			{ providerId: "desktop-app:vetta", sessionId: "session-1" },
 		);
+		// 带上触发会话，后台会话生成完不会在用户正在看的会话里打开面板。
+		expect(activityPanels).toEqual(new Map([["session-1", { tabId: "history", cwd: "/work/project" }]]));
 	});
 
 	it("uses the configured provider and model and preserves the provider id on the image record", async () => {
@@ -267,6 +274,7 @@ describe("image generation media tools", () => {
 		);
 		expect(read).not.toHaveBeenCalled();
 		expect(releaseArtifact).toHaveBeenCalledWith(artifact);
+		expect(activityPanels).toEqual(new Map([["session-1", { tabId: "history", cwd: "/work/project" }]]));
 	});
 });
 

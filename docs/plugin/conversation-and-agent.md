@@ -512,12 +512,14 @@ interface PluginCaptureApi {
 		timeoutMs?: number; // 整体超时（上限 60s）
 		format?: "jpeg" | "png";
 		quality?: number; // 仅 jpeg，0–1
+		pixelRatio?: number; // 期望的设备像素比（只升不降，上限 4）；旧宿主忽略
 	}): Promise<{ dataUrl: string; scaleFactor: number }>;
 	releaseOffscreen(sessionKey: string): Promise<void>; // 幂等；下次同 key 重新加载
 }
 ```
 
-- `scaleFactor` 是实际设备像素比（跟随主显示器，Retina 为 2），插件不可指定。
+- `scaleFactor` 是实际设备像素比。不传 `pixelRatio` 时跟随主显示器（Retina 为 2）。
+- `pixelRatio` 用于需要比屏幕更锐的交付图：宿主把窗口与页面缩放同时放大，页面看到的 CSS 视口不变，只有位图更密。显示器本身已够就按显示器出；放大后窗口边长超出宿主上限时自动降低，实际倍率以 `scaleFactor` 为准。缩放按 `sessionKey` 隔离，需要指定倍率时请带 `sessionKey`（一次性请求共用一个分区，倍率不同的并发请求可能互相影响）。
 - 会话窗口闲置约 30s 自动回收；插件禁用/卸载/重载、App 退出时统一清扫；每插件并存会话上限 4。
 - `readyExpression` 求值抛错按「未就绪」处理并继续轮询，直到超时。
 

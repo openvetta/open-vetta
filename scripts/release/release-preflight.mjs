@@ -15,7 +15,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { summarizeReleaseNotes, validateReleaseNotes } from "./release-notes-format.mjs";
-import { desktopVersion, parseReleaseStatus, releaseNotesPath } from "./release-notes.mjs";
+import { desktopVersion, inspectReleaseImages, parseReleaseStatus, releaseNotesPath } from "./release-notes.mjs";
 import { classifyBump, latestReleasedVersion, lockfileDesktopVersion } from "./release-version.mjs";
 
 const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
@@ -76,6 +76,8 @@ export function evaluatePreflight(facts) {
 		problems.push(...notesCheck.problems);
 		warnings.push(...notesCheck.warnings);
 	}
+	// 6. 引用的配图本地都在：它们不进仓库，发版后由 --upload-images 传成 Release 附件
+	problems.push(...(facts.imageProblems ?? []));
 
 	const bumpText = { patch: "修订号升级", minor: "次版本号升级", major: "主版本号升级", irregular: "跳号", invalid: "版本倒退" }[bump];
 	const summary = [
@@ -126,13 +128,17 @@ export function collectFacts({ root = repositoryRoot, tag, allowIrregular = fals
 		const stderr = String(error?.stderr ?? "");
 		githubReleaseExists = /release not found|not found/i.test(stderr) ? false : null;
 	}
+	const notes = existsSync(notesFile) ? readFileSync(notesFile, "utf8") : null;
+	const imageProblems =
+		notes && /^\d+\.\d+\.\d+$/.test(version) ? inspectReleaseImages(version, root, notes).problems : [];
 	const devMerged = git(root, ["merge-base", "--is-ancestor", "dev", "HEAD"], true) !== null;
 	const diff = git(root, ["diff", "--stat", "dev", "HEAD"], true);
 	return {
 		tag: resolvedTag,
 		packageVersion,
 		lockVersion: lockfileDesktopVersion(readFileSync(join(root, "bun.lock"), "utf8")),
-		notes: existsSync(notesFile) ? readFileSync(notesFile, "utf8") : null,
+		notes,
+		imageProblems,
 		localTagExists: tags.includes(resolvedTag),
 		remoteTagExists: Boolean(git(root, ["ls-remote", "--tags", "origin", `refs/tags/${resolvedTag}`], true)),
 		githubReleaseExists,

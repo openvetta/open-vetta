@@ -3,8 +3,9 @@ import type { ContentLocalAssetService } from "../../generation/local-asset-serv
 import {
 	CONTENT_PROJECT_DIR_PROPERTY,
 	CONTENT_REVISION_PROPERTY,
-	CONTENT_WORKSPACE_TAB_ID,
+	type ContentToolSession,
 	type ContentProjectInput,
+	openContentWorkspaceTab,
 	resolveContentProjectCwd,
 } from "./shared";
 import { contentCreationToolError } from "./tool-error";
@@ -62,7 +63,7 @@ export const CONTENT_ASSETS_INPUT_SCHEMA = {
 export async function executeContentAssets(
 	ctx: PluginContext,
 	localAssets: ContentLocalAssetService,
-	sessionCwd: string,
+	session: ContentToolSession,
 	input: AssetsInput,
 ) {
 	try {
@@ -71,7 +72,7 @@ export async function executeContentAssets(
 			return { ok: true, status: "listed", count: candidates.length, candidates };
 		}
 		const imported = await localAssets.import({
-			projectDir: resolveContentProjectCwd(input, sessionCwd),
+			projectDir: resolveContentProjectCwd(input, session.cwd),
 			paths: input.paths,
 			recursive: input.recursive,
 			directoryMode: input.directoryMode,
@@ -80,7 +81,7 @@ export async function executeContentAssets(
 			nodeName: input.nodeName,
 			nodePurpose: input.nodePurpose,
 		});
-		ctx.ui.openActivityTab(CONTENT_WORKSPACE_TAB_ID, { width: "max" });
+		openContentWorkspaceTab(ctx, session);
 		const generationSources = imported.assets.map(({ id, kind }) => ({
 			sourceNodeId: imported.assetNodeId,
 			assetIds: [id],

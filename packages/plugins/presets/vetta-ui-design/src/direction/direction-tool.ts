@@ -7,7 +7,7 @@
  * 正文；这里的描述只说做什么、什么时候不用。
  */
 import type { PluginContext } from "@vetta-org/plugin-sdk";
-import { getCanvasController } from "../canvas/design-runtime";
+import { DESIGN_PARAMETER, type DesignTarget, resolveDesignTarget } from "../vetd/design-target";
 import { ASSETS, PAGE_SECTORS, PAGE_TONES, type PageInput } from "./deal";
 import {
 	dealIntoDesign,
@@ -54,6 +54,7 @@ interface DirectionInput extends DealParams {
 	reason?: unknown;
 	options?: unknown;
 	obvious?: unknown;
+	design?: string;
 }
 
 interface DirectionToolOptions {
@@ -155,18 +156,21 @@ export function registerDirectionTool(ctx: PluginContext, options: DirectionTool
 					type: "string",
 					description: "redraw: why the dealt slot cannot work. propose after a choice: why the chosen direction is being replaced.",
 				},
+				design: DESIGN_PARAMETER,
 			},
 			required: ["action"],
 			additionalProperties: false,
 		},
 		scope_use: options.scopeUse,
 		handler: async ({ host, session, trigger }) => {
-			const controller = getCanvasController();
-			if (!controller) {
-				return { ok: false, error: "No design is open on the canvas. Create one with vetd_create, or open it first." };
+			let target: DesignTarget;
+			try {
+				target = await resolveDesignTarget(ctx, host.fs, session, trigger.input.design);
+			} catch (error) {
+				return { ok: false, error: error instanceof Error ? error.message : String(error) };
 			}
-			const { dirPath } = controller.session;
-			const frameWidth = controller.session.manifest.defaultFrameSize?.width ?? 1440;
+			const { dirPath } = target;
+			const frameWidth = target.session.manifest.defaultFrameSize?.width ?? 1440;
 			const input = trigger.input;
 			const now = new Date().toISOString();
 			const writeRecord = (record: DirectionRecord) => writeDirectionRecord(host.fs, dirPath, record);

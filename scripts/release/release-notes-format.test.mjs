@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
 	parseReleaseNotes,
+	releaseImageUrl,
+	releaseNoteImages,
 	releaseNoteTemplate,
 	summarizeReleaseNotes,
 	validateReleaseNotes,
@@ -122,6 +124,70 @@ describe("validateReleaseNotes", () => {
 describe("summarizeReleaseNotes", () => {
 	it("给预检摘要用的一句话", () => {
 		expect(summarizeReleaseNotes(note({ zh: "- 一。\n- 二。" }))).toBe("中文 2 条（新增 2）/ English 1 条");
+	});
+
+	it("有配图时带上张数", () => {
+		const zh = `![介绍图](${releaseImageUrl("0.6.14", "whats-new-zh.webp")})\n\n- 一。`;
+		expect(summarizeReleaseNotes(note({ zh }))).toBe("中文 1 条（新增 1）/ English 1 条，配图 1 张");
+	});
+});
+
+describe("配图", () => {
+	const enImage = `![What's new](${releaseImageUrl("0.6.14", "whats-new-en.webp")})`;
+	const zhImage = `![本版介绍](${releaseImageUrl("0.6.14", "whats-new-zh.webp")})`;
+
+	it("不带图照常通过：配图是可选的", () => {
+		expect(validate(note()).problems).toEqual([]);
+		expect(releaseNoteImages(note())).toEqual([]);
+	});
+
+	it("中英各配一张，放在段首或条目之间都能通过，且不算进条目数", () => {
+		const text = note({
+			en: `- Plugins can now reuse the host's keycaps.\n\n${enImage}`,
+			zh: `${zhImage}\n\n- 插件可以复用宿主的快捷键键帽。`,
+		});
+		expect(validate(text).problems).toEqual([]);
+		const parsed = parseReleaseNotes(text);
+		expect(parsed.languages.en.total).toBe(1);
+		expect(parsed.languages.zh.images).toEqual([
+			{ alt: "本版介绍", url: releaseImageUrl("0.6.14", "whats-new-zh.webp"), line: expect.any(Number) },
+		]);
+		expect(releaseNoteImages(text).map((image) => image.name)).toEqual(["whats-new-en.webp", "whats-new-zh.webp"]);
+	});
+
+	it("外面包一层链接的图片同样认得", () => {
+		const url = releaseImageUrl("0.6.14", "whats-new-zh.webp");
+		const text = note({ zh: `[![本版介绍](${url})](${url})\n\n- 插件可以复用宿主的快捷键键帽。` });
+		expect(validate(text).problems).toEqual([]);
+		expect(releaseNoteImages(text)).toEqual([{ tag: "v0.6.14", name: "whats-new-zh.webp", url }]);
+	});
+
+	it("两段共用同一张图只上传一次", () => {
+		const shared = `![Vetta 0.6.14](${releaseImageUrl("0.6.14", "banner.webp")})`;
+		const text = note({ en: `${shared}\n\n- Plugins can now reuse the host's keycaps.`, zh: `${shared}\n\n- 插件可以复用宿主的快捷键键帽。` });
+		expect(releaseNoteImages(text).map((image) => image.name)).toEqual(["banner.webp"]);
+	});
+
+	it("地址只能是本版 Release 附件", () => {
+		const external = note({ zh: "![介绍](https://example.com/a.webp)\n\n- 插件可以复用宿主的快捷键键帽。" });
+		expect(validate(external).problems.join("\n")).toContain("不是本仓库的 Release 附件");
+
+		const otherVersion = note({ zh: `![介绍](${releaseImageUrl("0.6.13", "a.webp")})\n\n- 插件可以复用宿主的快捷键键帽。` });
+		expect(validate(otherVersion).problems.join("\n")).toContain("应为本版 v0.6.14 的附件");
+	});
+
+	it("要求说明文字，且每段有张数上限", () => {
+		const noAlt = note({ zh: `![](${releaseImageUrl("0.6.14", "a.webp")})\n\n- 插件可以复用宿主的快捷键键帽。` });
+		expect(validate(noAlt).problems.join("\n")).toContain("缺少说明文字");
+
+		const many = ["a", "b", "c", "d"].map((n) => `![图 ${n}](${releaseImageUrl("0.6.14", `${n}.webp`)})`).join("\n\n");
+		const tooMany = note({ zh: `${many}\n\n- 插件可以复用宿主的快捷键键帽。` });
+		expect(validate(tooMany).problems.join("\n")).toContain("超过 3 张上限");
+	});
+
+	it("语言段之外的图片要拦下", () => {
+		const text = note().replace("## English", `${enImage}\n\n## English`);
+		expect(validate(text).problems.join("\n")).toContain("不在 `## English` / `## 中文` 段里");
 	});
 });
 

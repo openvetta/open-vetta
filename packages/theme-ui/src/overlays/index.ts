@@ -31,6 +31,7 @@ export type {
 	MagpieHandoverDialogViewProps,
 } from "./MagpieHandoverDialogView";
 export { MagpieHandoverDialogView } from "./MagpieHandoverDialogView";
+export type { ReleaseNoteImageTarget } from "./ReleaseNoteMarkdown";
 export type {
 	RouteErrorPageViewLabels,
 	RouteErrorPageViewProps,

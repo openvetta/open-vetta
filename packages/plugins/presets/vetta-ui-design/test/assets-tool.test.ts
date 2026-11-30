@@ -20,7 +20,7 @@ vi.mock("../src/assets/raster", async (importOriginal) => ({
 }));
 
 import { registerAssetsTool } from "../src/assets/assets-tool";
-import { setCanvasController } from "../src/canvas/design-runtime";
+import { setCanvasController, setDisplayedConversation } from "../src/canvas/design-runtime";
 
 const DIR = "C:/work/films.vetd";
 let files: Map<string, string>;
@@ -71,12 +71,15 @@ const fs = {
 } as unknown as PluginFsApi;
 
 const call = (input: Record<string, unknown>) =>
-	handler({ host: { fs }, session: { cwd: "C:/work" }, trigger: { input } } as never) as Promise<Record<string, unknown>>;
+	handler({ host: { fs }, session: { id: "session-1", cwd: "C:/work" }, trigger: { input } } as never) as Promise<Record<string, unknown>>;
 
 beforeEach(() => {
 	files = new Map();
 	requests = [];
+	// 用户正在看这个会话，画布开在同一项目：前台会话的工具复用画布（见 vetd/design-target）。
+	setDisplayedConversation({ id: "session-1", cwd: "C:/work" });
 	setCanvasController({
+		cwd: "C:/work",
 		port: 1,
 		captureFrame: async () => "",
 		session: { vetdPath: DIR, dirPath: DIR, manifest: { version: 1, type: "vetta-design", canvas: { x: 0, y: 0, zoom: 1 }, frames: [] } } as never,

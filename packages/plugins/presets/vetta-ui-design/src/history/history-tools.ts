@@ -8,12 +8,17 @@
  */
 import type { PluginContext } from "@vetta-org/plugin-sdk";
 import { getCanvasController } from "../canvas/design-runtime";
+import type { DesignToolSession } from "../vetd/design-target";
 import { listHistory } from "./history-client";
 import { restoreDesign } from "./restore";
 
 interface HistoryToolsOptions {
 	/** 无画布场景下解析目标 .vetd（显式参数 > 打开的画布 > cwd 里唯一那份）。 */
-	resolveVetdPath(host: { fs: PluginContext["fs"] }, cwd: string, explicit?: string): Promise<string>;
+	resolveVetdPath(
+		host: { fs: PluginContext["fs"] },
+		toolSession: DesignToolSession,
+		explicit?: string,
+	): Promise<string>;
 	scopeUse: readonly ("project" | "conversation")[];
 }
 
@@ -45,7 +50,7 @@ ctx.agent.registerTool<HistoryInput>({
 	scope_use: SCOPE_USE,
 	handler: async ({ host, session, trigger }) => {
 		try {
-			const designDir = await resolveVetdPath(host, session.cwd, trigger.input.design);
+			const designDir = await resolveVetdPath(host, session, trigger.input.design);
 			const commits = await listHistory(ctx, designDir, trigger.input.limit ?? 30);
 			return {
 				ok: true,
@@ -94,7 +99,7 @@ ctx.agent.registerTool<RestoreInput>({
 		const version = trigger.input.version?.trim();
 		if (!version) return { ok: false, error: "Pass a `version` from vetd_history." };
 		try {
-			const designDir = await resolveVetdPath(host, session.cwd, trigger.input.design);
+			const designDir = await resolveVetdPath(host, session, trigger.input.design);
 			const target = (await listHistory(ctx, designDir, 200)).find((commit) => commit.sha === version);
 			if (!target) {
 				return { ok: false, error: `No version "${version}" in this design's history. Call vetd_history first.` };

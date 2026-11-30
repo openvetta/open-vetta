@@ -71,7 +71,7 @@ gh run list --workflow desktop-release.yml --limit 3  # 流水线跑到哪了
 | --- | --- |
 | 状态 `unreleased`，远端没有 tag | 第 1 步；说明还没定稿就是第 2 步 |
 | 远端已有 tag，run 在跑或失败了 | 第 6 步 |
-| run 成功，状态仍是 `unreleased` | 第 8 步 |
+| run 成功，状态仍是 `unreleased` | 第 8 步（有配图先确认已上传） |
 | 状态 `released`，`package.json` 还是这个版本 | 第 9 步的 `--start-next` |
 
 ## 发版流程
@@ -109,7 +109,15 @@ node scripts/release/release-notes.mjs --status
    - 再双语：两段条数与顺序一一对应；每段最多 6 条；单条中文 ≤90 字、英文 ≤240 字符。
    - 破坏性变更或需要用户动手的（重新登录、迁移配置、旧项目要重开）写进「升级注意 / Upgrade notes」。
 
-3. 做覆盖对账，把这张表贴进对话：
+3. 配图（可选，默认没有）：只有用户这次给了图，才往说明里插。用户没提就不插，也不要自己去找图或生成图。
+
+   - 用户给了图（附件、路径，或说「用 images 目录里那几张」）：按用户说的对应关系与位置插。没说位置就放在各语言段的段首（`## English` / `## 中文` 下面、第一个小节之前）。只给了一张、没说语言，就两段共用这一张。
+   - 转成 WebP 放进 `.github/release-notes/images/v<版本>/`（已 gitignore，不提交）。截图、像素风、界面图用 `cwebp -lossless -z 9 <原图> -o <目标>.webp`；照片类用 `cwebp -q 85`。文件名用小写短横线，比如 `whats-new-zh.webp` / `whats-new-en.webp`。
+   - 单独一行写 `![<说明>](https://github.com/openvetta/open-vetta/releases/download/v<版本>/<文件名>)`。说明文字必填，中文段写中文、英文段写英文，简述图里是什么。
+   - 跑 `node scripts/release/release-notes.mjs --images` 确认每张都在、体积合规。
+   - 图片只是补充：正文条目照常完整写，不能因为图里写了就省掉文字。应用里图片加载不出来时会整张隐藏。
+
+4. 做覆盖对账，把这张表贴进对话：
 
    ```text
    <短 hash> <标题> → 第 N 条（新增 / 改进 / 修复）｜内部改动，不写
@@ -117,13 +125,13 @@ node scripts/release/release-notes.mjs --status
 
    这张表是判断有没有漏写的唯一依据，不进发布说明。有拿不准是否用户可见的条目：人在场就直接问用户；直接调用时按「写进去」处理，在表里标「存疑」，并在最终汇报里列出来。
 
-4. 过门禁，改了再跑：
+5. 过门禁，改了再跑：
 
    ```bash
    node scripts/release/release-notes.mjs --check
    ```
 
-5. 在 dev 上跑一遍流水线 quality 阶段的同款检查。它比发版预检严（比如 test-assertion-depth 门禁），在这里挂掉只损失几分钟；等 tag 推出去再挂，就要白跑一轮流水线，还得删 tag 重打：
+6. 在 dev 上跑一遍流水线 quality 阶段的同款检查。它比发版预检严（比如 test-assertion-depth 门禁），在这里挂掉只损失几分钟；等 tag 推出去再挂，就要白跑一轮流水线，还得删 tag 重打：
 
    ```bash
    bun run check:full
@@ -131,7 +139,7 @@ node scripts/release/release-notes.mjs --status
 
    没过就在 dev 上修好、单独提交，再继续。
 
-6. 提交定稿，下一步才合并进 main：
+7. 提交定稿，下一步才合并进 main（只提交说明文件，配图不进仓库）：
 
    ```bash
    git add .github/release-notes/v<版本>.md
@@ -157,13 +165,14 @@ git merge --no-ff dev -m "chore(release): 合并 dev 发布 v<版本>"
 node scripts/release/release-preflight.mjs
 ```
 
-它检查五件事，任何一项不过都会列出来并以非零退出：
+它检查六件事，任何一项不过都会列出来并以非零退出：
 
 1. tag、`apps/desktop/package.json`、`bun.lock`、发布说明的文件名和标题，版本号处处一致。**这一项最要紧**：`desktop-release` 对版本号不符的 tag 会直接失败。
 2. 本地、远端都没有这个 tag，GitHub 上没有同名 Release，发布说明标着 `unreleased`。
 3. 版本比上一个已发布的大，且是正常的下一个修订号、次版本号或主版本号。跳号或没归零（0.5.69 → 0.5.72、0.5.69 → 0.6.1）会被拦下，用户确认是有意的才加 `--allow-irregular`。
 4. 当前在 main 上，dev 已完整合并，main 与 dev 文件内容一致，工作区干净。
 5. 发布说明已按双语格式定稿：`## English` / `## 中文` 两段齐全、条数对齐、单条长度与内部术语合规、文末 Full Changelog 指向上一版，没有 TODO / 待补之类的占位文字。
+6. 说明里引用的配图在本地暂存目录都找得到，地址指向本版、体积合规。没配图时这项自动通过。
 
 预检不过：退回 main（`git reset --hard origin/main`，只在这一步、合并提交还没推送时可以这样做），回到 dev 修好再来。
 
@@ -249,6 +258,14 @@ gh release view v<版本> --json isDraft,isPrerelease,assets --jq '.isDraft, .is
 gh api repos/openvetta/open-vetta/releases/latest --jq .tag_name
 ```
 
+说明里有配图的话，先把配图上传：
+
+```bash
+node scripts/release/release-notes.mjs --upload-images
+```
+
+它把本地暂存的配图传成这次 Release 的附件，再逐个确认地址能打开；没配图时直接跳过。上传失败或打不开就重跑这一条，不影响已发布的安装包与正文：应用里那几张图在传上去之前按没图处理。
+
 - 三份清单的 `version` 都是新版本，`releases/latest` 指向这次的 tag。
 - 清单里每个文件 `https://github.com/openvetta/open-vetta/releases/download/v<版本>/<url>` 用 `curl -sSIL` 拿到 200，最后一跳的 `content-length` 与清单里的 `size` 一致。
 - GitHub Release 不是草稿、不是预发布，资源齐全（0.6.18 是 19 个）。
@@ -293,6 +310,7 @@ git commit -m "chore(release): 这一版的版本号改为 0.6.0"
 
 - 发了哪个版本，tag 指向哪个提交，Release 链接。
 - 发布说明定稿成什么样（中英各几条、合并了哪些同类改动），以及覆盖表里哪些提交被判为内部改动。
+- 有配图时：插在哪、各多大、`--upload-images` 是否成功。
 - 无人值守时自行拍板的地方：标「存疑」的条目、为了让流水线过而做的修复提交、有没有删 tag 重打。
 - 哪些 job 失败过、原因、各重试了几次。
 - 线上更新源验证的结果，以及没能验证的部分（比如没在装着旧版本的机器上实际点过「检查更新」）。

@@ -9,7 +9,7 @@
  * 一个工具三个动作，理由同 vetd_direction：描述每轮都在系统提示里。
  */
 import type { PluginContext, PluginFsApi } from "@vetta-org/plugin-sdk";
-import { getCanvasController } from "../canvas/design-runtime";
+import { DESIGN_PARAMETER, resolveVetdPathForSession } from "../vetd/design-target";
 import { pruneSnapshots, snapshotPath } from "../cards/snapshots";
 import { composeVerificationSheet } from "../vetd/render-verification";
 import {
@@ -68,6 +68,7 @@ interface AssetsInput {
 	width?: unknown;
 	height?: unknown;
 	name?: unknown;
+	design?: string;
 }
 
 let photoIndex: Promise<IndexedPhoto[]> | null = null;
@@ -203,16 +204,21 @@ export function registerAssetsTool(ctx: PluginContext, options: { scopeUse: read
 				width: { type: "number", description: "get: the slot's display width in px." },
 				height: { type: "number", description: "get: the slot's display height in px." },
 				name: { type: "string", description: "get: a short file name, e.g. `hero-desert`." },
+				design: DESIGN_PARAMETER,
 			},
 			required: ["action"],
 			additionalProperties: false,
 		},
 		scope_use: options.scopeUse,
 		timeoutMs: 120_000,
-		handler: async ({ host, trigger }) => {
-			const controller = getCanvasController();
-			if (!controller) return { ok: false, error: "No design is open on the canvas. Create one with vetd_create, or open it first." };
-			const { dirPath } = controller.session;
+		handler: async ({ host, session, trigger }) => {
+			// 只用到设计目录（vetdPath 即目录，ADR-0066），不必读整份设计。
+			let dirPath: string;
+			try {
+				dirPath = await resolveVetdPathForSession(host.fs, session, trigger.input.design);
+			} catch (error) {
+				return { ok: false, error: error instanceof Error ? error.message : String(error) };
+			}
 			const input = trigger.input;
 			try {
 				if (input.action === "search") {

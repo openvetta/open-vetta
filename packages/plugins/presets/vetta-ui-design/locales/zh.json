@@ -376,5 +376,6 @@
 	"interaction.deviceMenu": "设备与机型",
 	"interaction.switchDevice": "切换设备",
 	"interaction.openExternal.short": "浏览器打开",
-	"header.openCanvas": "打开画布"
+	"header.openCanvas": "打开画布",
+	"turnCard.openCanvas.choose": "选择要打开的设计"
 }

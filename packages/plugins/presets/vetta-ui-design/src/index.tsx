@@ -8,6 +8,7 @@ import {
 	notifyAgentToolEnd,
 	notifyAgentToolStart,
 	notifyFrameSettled,
+	setDisplayedConversation,
 	setPendingDesignPath,
 } from "./canvas/design-runtime";
 import { refreshDesignCatalog } from "./design-systems/index";
@@ -21,10 +22,12 @@ import { setPluginCtx } from "./plugin-context";
 import { openCanvasTab } from "./canvas/open-canvas-tab";
 import { CANVAS_TAB_ID, GALLERY_VIEW_ID } from "./tab-ids";
 import { registerDesignTools } from "./tools";
-import { claimCanvasAutoOpen, openCanvasAfterWarmup } from "./vetd/auto-open";
+import { openCanvasAfterWarmup } from "./vetd/auto-open";
 import { setDesignPaths } from "./vetd/design-presence";
+import { sessionDesignOf } from "./vetd/design-target";
+import { OpenCanvasTurnCard } from "./turn-card/OpenCanvasTurnCard";
 import { registerToolGate } from "./vetd/tool-gate";
-import { isPureDesignProject, pickDesignPaths } from "./vetd/discover";
+import { pickDesignPaths } from "./vetd/discover";
 
 /**
  * 大件 UI 面组件全部懒加载：App 启动时宿主会整包求值本插件的入口 chunk，
@@ -75,9 +78,12 @@ function pendingScreenshotCard(toolCall: PluginPendingToolCall): CardDescriptor 
 	if (toolCall.toolName !== SCREENSHOT_TOOL_NAME) return null;
 	const raw = toolCall.args.frame;
 	const frameId = typeof raw === "string" ? raw.replace(/\.tsx$/, "") : "";
-	const session = getCanvasController()?.session;
-	if (!frameId || !session) return null;
-	return screenshotCardDescriptor(session.vetdPath, session.dirPath, frameId);
+	// 显式指定了设计就按它出卡；否则按画布那份——用户看得到的进行中卡片只属于前台会话，
+	// 而前台会话的截图目标正是画布上的设计（见 vetd/design-target）。
+	const design = typeof toolCall.args.design === "string" ? toolCall.args.design : null;
+	const vetdPath = design ?? getCanvasController()?.session.vetdPath ?? null;
+	if (!frameId || !vetdPath) return null;
+	return screenshotCardDescriptor(vetdPath, vetdPath, frameId);
 }
 
 const DesignStyleLibrary = lazy(() =>
@@ -100,9 +106,10 @@ export default definePlugin({
 		/**
 		 * cwd 里有 .vetd 才把画布 Tab 上栏。
 		 *
-		 * 纯设计项目（除设计稿和 README 之类外没有别的文件）额外自动展开画布：
-		 * 这种目录打开就是为了看设计，先给面板。混合项目不抢；每次打开（切入）
-		 * 会话都展开一次，同一会话内关掉后不再反复弹。
+		 * 切入会话不自动展开画布（哪怕是纯设计项目）：切换会话从不替用户打开面板。
+		 * 自动打开只发生在用户正在看的会话新建设计时（vetd_create）；其余时候由顶栏
+		 * 「打开画布」和做过设计的会话底部的 turn 卡给入口。唯一例外是从画廊点进来的
+		 * 那一次——用户已经明说要看设计了。
 		 */
 		const revealTabForCwd = (cwd: string | null, sessionId: string | null): void => {
 			if (!cwd) return;
@@ -130,13 +137,7 @@ export default definePlugin({
 							() => openCanvasTab(ctx.ui),
 						);
 					};
-					if (claimCanvasReveal(cwd)) {
-						openCanvas();
-						return;
-					}
-					if (!isPureDesignProject(files)) return;
-					if (!claimCanvasAutoOpen(sessionId)) return;
-					openCanvas();
+					if (claimCanvasReveal(cwd)) openCanvas();
 				});
 		};
 
@@ -153,6 +154,9 @@ export default definePlugin({
 			scope_use: ["project", "conversation"],
 			// 出现条件由插件驱动：cwd 里有 .vetd 才上栏；vetd_create / 预览「打开画布」也会拉起。
 			initiallyVisible: false,
+			// 画布很吃宽度：这张卡默认拉满。宽度按标签卡记，用户在画布上拖过就以用户为准，
+			// 也不会带到待办这类普通卡上（所以不能在挂载时调 setActivityPanelWidth 强行拉满）。
+			defaultWidth: "max",
 		});
 		// 会话顶栏的「打开画布」：cwd 里有 .vetd 才出现，一份直接开、多份列出来选。
 		// 声明 `pin: "prefer"`：有设计稿的会话里，进画布是最主要的动作，藏在收纳托盘
@@ -178,6 +182,8 @@ export default definePlugin({
 			render: (context) => <DesignStyleLibrary context={context} />,
 		});
 		ctx.ui.registerGlobalSlot({ id: "export-mockup-dialog", component: ExportMockupDialog });
+		// 做过设计、画布又不在眼前时，消息列表底部给一个「打开画布」入口（切入会话不再自动展开）。
+		ctx.ui.registerTurnCard({ id: "open-canvas", component: OpenCanvasTurnCard, scope_use: ["project", "conversation"] });
 		ctx.ui.registerCardRenderer({
 			type: SCREENSHOT_CARD_TYPE,
 			component: ScreenshotCard,
@@ -200,9 +206,15 @@ export default definePlugin({
 		ctx.conversation.on((event) => {
 			if (event.type === "conversation-changed") {
 				const { cwd, id } = event.conversation;
+				// 新会话页等还没有会话（或项目）的页面：没有哪个会话在前台，工具都不该认画布。
+				setDisplayedConversation(id && cwd ? { id, cwd } : null);
 				if (!cwd) return;
 				latestCwd = cwd;
 				latestSessionId = id;
+				// 画布跟着会话走：切到一个在做别的设计的会话时，画布换到那份。同一项目的几个
+				// 会话共用一块画布，不换的话用户看到的是上一个会话的设计。
+				const ownDesign = id ? sessionDesignOf(id) : null;
+				if (ownDesign) setPendingDesignPath(ownDesign, cwd);
 				revealTabForCwd(cwd, id);
 				return;
 			}

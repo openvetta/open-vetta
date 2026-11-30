@@ -141,6 +141,16 @@ describe("retarget the version in development", () => {
 		expect(lockfileDesktopVersion(read(root, "bun.lock"))).toBe("0.6.0");
 	});
 
+	it("moves image addresses and the staged image folder along with the version", () => {
+		const image = "![介绍](https://github.com/openvetta/open-vetta/releases/download/v0.5.70/whats-new-zh.webp)";
+		const root = repo("0.5.70", `${unreleased("0.5.70")}\n${image}\n`);
+		mkdirSync(join(root, ".github/release-notes/images/v0.5.70"), { recursive: true });
+		writeFileSync(join(root, ".github/release-notes/images/v0.5.70/whats-new-zh.webp"), "x");
+		retarget({ root, version: "0.6.0", latestReleased: "0.5.69" });
+		expect(read(root, ".github/release-notes/v0.6.0.md")).toContain("/releases/download/v0.6.0/whats-new-zh.webp");
+		expect(existsSync(join(root, ".github/release-notes/images/v0.6.0/whats-new-zh.webp"))).toBe(true);
+	});
+
 	it("refuses a released version or one not above the last release", () => {
 		expect(() => retarget({ root: repo("0.5.69", released("0.5.69")), version: "0.6.0", latestReleased: "0.5.68" })).toThrow(
 			/不能再发一次/,

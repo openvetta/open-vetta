@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import {
+	ACTIVITY_PANEL_DEFAULT_WIDTH,
 	activityPanelOpenAtom,
 	activityPanelPreviewAvailableAtom,
 	activityPanelResizingAtom,
@@ -142,7 +143,7 @@ it("面板拖动期间只同步离散阈值，结束时才提交并持久化最�
 	});
 	expect(store.get(activityPanelWidthAtom)).toBe(initialWidth);
 	expect(store.get(activityPanelPreviewAvailableAtom)).toBe(false);
-	expect(localStorage.getItem("vetta-activity-panel-width")).toBeNull();
+	expect(localStorage.getItem("vetta-activity-panel-widths.v1")).toBeNull();
 
 	act(() => latest?.actions.onResize(540));
 	expect(store.get(activityPanelWidthAtom)).toBe(initialWidth);
@@ -151,5 +152,46 @@ it("面板拖动期间只同步离散阈值，结束时才提交并持久化最�
 	act(() => latest?.actions.onResizeEnd(540));
 	expect(store.get(activityPanelWidthAtom)).toBe(540);
 	expect(store.get(activityPanelResizingAtom)).toBe(false);
-	expect(localStorage.getItem("vetta-activity-panel-width")).toBe("540");
+	expect(JSON.parse(localStorage.getItem("vetta-activity-panel-widths.v1") ?? "{}")).toEqual({ shared: 540 });
+});
+
+function mountPanel(store: ReturnType<typeof createStore>) {
+	let latest: ReturnType<typeof useActivityPanelModel> | null = null;
+	function Probe() {
+		latest = useActivityPanelModel({ cwd: null, workspaceId: "test", definitions: [], metaById: new Map() });
+		return null;
+	}
+	act(() => {
+		root = createRoot(container as HTMLDivElement);
+		root.render(createElement(Provider, { store }, createElement(Probe)));
+	});
+	return () => latest;
+}
+
+// 双击分隔条会先触发两次「按下-松开」：没拖动就不算用户定了宽度，否则拉满会被固化成像素。
+it("只点一下分隔条不记录宽度", () => {
+	const store = createStore();
+	store.set(activityPanelOpenAtom, true);
+	const model = mountPanel(store);
+	const width = store.get(activityPanelWidthAtom);
+
+	act(() => model()?.actions.onResizeStart());
+	act(() => model()?.actions.onResizeEnd(width));
+
+	expect(localStorage.getItem("vetta-activity-panel-widths.v1")).toBeNull();
+	expect(store.get(activityPanelResizingAtom)).toBe(false);
+});
+
+it("双击分隔条恢复默认宽度", () => {
+	const store = createStore();
+	store.set(activityPanelOpenAtom, true);
+	const model = mountPanel(store);
+	act(() => model()?.actions.onResizeStart());
+	act(() => model()?.actions.onResizeEnd(700));
+	expect(store.get(activityPanelWidthAtom)).toBe(700);
+
+	act(() => model()?.actions.onResizeReset());
+
+	expect(store.get(activityPanelWidthAtom)).toBe(ACTIVITY_PANEL_DEFAULT_WIDTH);
+	expect(JSON.parse(localStorage.getItem("vetta-activity-panel-widths.v1") ?? "{}")).toEqual({});
 });

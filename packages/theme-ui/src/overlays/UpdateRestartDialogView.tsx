@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from "motion/react";
 import { type JSX, type RefObject, useEffect, useState } from "react";
 import { cn, OVERLAY_BACKDROP_CLASS, PANEL_SHADOW_CLASS } from "@vetta-org/ui/utils";
-import { ReleaseNoteMarkdown } from "./ReleaseNoteMarkdown";
+import { ReleaseNoteMarkdown, type ReleaseNoteImageTarget } from "./ReleaseNoteMarkdown";
 import { ThemeSurface } from "../appearance/ThemeSurface";
 
 /**
@@ -47,6 +47,8 @@ export interface UpdateRestartDialogViewProps {
 	readonly visible: boolean;
 	/** 正文正在加载（版本介绍从磁盘读取时）。 */
 	readonly loading?: boolean;
+	/** 点说明里的配图时调用，宿主打开灯箱。 */
+	readonly onOpenImage?: (image: ReleaseNoteImageTarget) => void;
 }
 
 // 底部主按钮：通栏胶囊，悬浮在正文之上。
@@ -61,6 +63,7 @@ export function UpdateRestartDialogView({
 	emptyText,
 	loading = false,
 	onClose,
+	onOpenImage,
 	overlayRef,
 	primary,
 	releaseNote,
@@ -135,7 +138,7 @@ export function UpdateRestartDialogView({
 								{releaseNote && (
 									<div className="mt-5">
 										<div className="markdown-body text-[13px] leading-[1.6] break-words text-muted-foreground">
-											<ReleaseNoteMarkdown>{releaseNote}</ReleaseNoteMarkdown>
+											<ReleaseNoteMarkdown onOpenImage={onOpenImage}>{releaseNote}</ReleaseNoteMarkdown>
 										</div>
 									</div>
 								)}
@@ -146,7 +149,7 @@ export function UpdateRestartDialogView({
 										)}
 										<div className="mt-2 divide-y divide-border/60 overflow-hidden rounded-xl border border-border/60">
 											{earlierReleaseNotes.map((item) => (
-												<EarlierReleaseNote key={item.id} item={item} />
+												<EarlierReleaseNote key={item.id} item={item} onOpenImage={onOpenImage} />
 											))}
 										</div>
 									</div>
@@ -206,7 +209,13 @@ export function UpdateRestartDialogView({
 	);
 }
 
-function EarlierReleaseNote({ item }: { readonly item: UpdateRestartDialogEarlierNote }): JSX.Element {
+function EarlierReleaseNote({
+	item,
+	onOpenImage,
+}: {
+	readonly item: UpdateRestartDialogEarlierNote;
+	readonly onOpenImage?: (image: ReleaseNoteImageTarget) => void;
+}): JSX.Element {
 	const [open, setOpen] = useState(false);
 	return (
 		<div>
@@ -226,7 +235,7 @@ function EarlierReleaseNote({ item }: { readonly item: UpdateRestartDialogEarlie
 			</button>
 			{open && (
 				<div className="markdown-body px-4 pt-1 pb-4 text-[13px] leading-[1.6] break-words text-muted-foreground">
-					<ReleaseNoteMarkdown>{item.note}</ReleaseNoteMarkdown>
+					<ReleaseNoteMarkdown onOpenImage={onOpenImage}>{item.note}</ReleaseNoteMarkdown>
 				</div>
 			)}
 		</div>

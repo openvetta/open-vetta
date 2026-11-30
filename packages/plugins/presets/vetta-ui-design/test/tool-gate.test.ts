@@ -75,12 +75,20 @@ describe("设计工具闸门", () => {
 		expect(effects.every((effect) => effect.enabled)).toBe(true);
 	});
 
-	it("画布开着时不管工作区扫描结果都放行", async () => {
+	it("本项目的画布开着时不管工作区扫描结果都放行", async () => {
 		const { provider, listCalls } = harness([ref("src/pages/home.tsx")]);
-		setCanvasController({} as never);
+		setCanvasController({ cwd: "/proj" } as never);
 		const effects = await run(provider);
 		expect(effects.every((effect) => effect.enabled)).toBe(true);
 		expect(listCalls()).toBe(0);
+	});
+
+	// 同时开着几个会话：别的项目里的画布不该让纯代码仓库的会话冒出设计工具。
+	it("别的项目的画布开着时，这边仍按工作区扫描结果决定", async () => {
+		const { provider } = harness([ref("src/pages/home.tsx")]);
+		setCanvasController({ cwd: "/other-project" } as never);
+		const effects = await run(provider);
+		expect(effects.every((effect) => !effect.enabled)).toBe(true);
 	});
 
 	it("同一 cwd 只扫一次工作区", async () => {

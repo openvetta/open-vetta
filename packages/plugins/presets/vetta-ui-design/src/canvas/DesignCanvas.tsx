@@ -13,8 +13,9 @@ import {
 import { useNotesAutoDispatch, useNotesHandoff } from "../notes/handoff";
 import type { NotesStore } from "../notes/notes-store";
 import { noteWorldPosition, pendingNotes } from "../notes/types";
-import { type FullFrameImage, type MaterialFormat, measureFullFrameHeight } from "../materials/capture-full-frame";
-import { captureMaterial } from "../materials/capture-material";
+import { measureFullFrameHeight } from "../materials/capture-full-frame";
+import { captureMaterial, type MaterialTarget } from "../materials/capture-material";
+import { copyFrameImage as copyFrameImageToClipboard } from "../materials/copy-frame-image";
 import { loadImage } from "../mockup/load-image";
 import { exportMaterials, type MaterialFrame } from "../materials/export-materials";
 import { getPluginCtx, notify } from "../plugin-context";
@@ -62,6 +63,7 @@ import { refreshCover } from "./cover-compose";
 import { useFrameRasters } from "./frame-raster";
 import { useBridgeEvents } from "./use-bridge-events";
 import { displayFrames, isExpandable, useFrameExtents } from "./frame-extent";
+import { captureDeliveryShot } from "./delivery-capture";
 import { offscreenRasterSupported, setOffscreenStorageSeed } from "./offscreen-raster";
 import { type FrameDragEdge, FrameView } from "./FrameView";
 import { GapHandles } from "./GapHandles";
@@ -152,8 +154,8 @@ interface Rect {
 
 /** Below this the marquee counts as a click, not a drag. */
 const MARQUEE_MIN = 4;
-/** 右键「复制为图片」的截图倍率：粘到聊天/文档里要经得起看，1 倍太糊。 */
-const COPY_PIXEL_RATIO = 2;
+/** 交付图（复制、标注图、截图工具）的默认倍率：粘到聊天/文档里要经得起看，1 倍太糊。 */
+const DELIVERY_PIXEL_RATIO = 2;
 /**
  * 视口裁剪的预留量，单位是「屏」：可见区域外这么多才停止渲染 frame。
  *
@@ -1275,7 +1277,7 @@ export function DesignCanvas({
 	 * 80 张图 126ms→2272ms（本地服务器、单张 150ms 延迟；线上 CDN 只会更糟）。
 	 * 一个从没兑现过的兜底不值这个价，关掉。
 	 */
-	const captureFaithfully = useCallback(
+	const captureInCanvas = useCallback(
 		(
 			frameId: string,
 			{ signal, ...options }: { keepHighlight?: boolean; pixelRatio?: number; signal?: AbortSignal } = {},
@@ -1289,6 +1291,23 @@ export function DesignCanvas({
 				return runLive(frameId, () => bridge.capture(frameId, { ...options, timeoutMs: 30_000 }));
 			}),
 		[bridge, runLive, withCaptureLock],
+	);
+
+	/**
+	 * 交付图（渲染图工作台、标注图、旧宿主上的截图工具）：有离屏就走离屏，与位图形态、
+	 * 下载素材同一条真实渲染管线，Vetta 退到后台也照常出图；见 delivery-capture。
+	 */
+	const captureFaithfully = useCallback(
+		(frameId: string, { signal, pixelRatio }: { pixelRatio?: number; signal?: AbortSignal } = {}): Promise<string> => {
+			const frame = session.manifest.frames.find((entry) => entry.id === frameId);
+			if (!frame) return Promise.reject(new Error(`frame not on canvas: ${frameId}`));
+			const ratio = pixelRatio ?? DELIVERY_PIXEL_RATIO;
+			return captureDeliveryShot(
+				{ port, frame, pixelRatio: ratio, signal },
+				{ captureInCanvas: () => captureInCanvas(frameId, { pixelRatio: ratio, signal }) },
+			);
+		},
+		[session, port, captureInCanvas],
 	);
 
 	// vetd_screenshot 走的是 CanvasTab 注册的 controller，够不到这里的 runLive，
@@ -1443,18 +1462,14 @@ export function DesignCanvas({
 		});
 	};
 
-	/** 下载素材用的整帧截图（含视口外的滚动空间），见 materials/capture-material。 */
-	const captureFrameMaterial = useCallback(
-		(frame: VetdFrameEntry, format: MaterialFormat): Promise<FullFrameImage> =>
-			captureMaterial(
-				{
-					port,
-					frame,
-					captureInCanvas: (frameId) => captureFaithfully(frameId, { pixelRatio: COPY_PIXEL_RATIO }),
-				},
-				format,
-			),
-		[port, captureFaithfully],
+	/** 下载素材与复制共用的截图目标：整帧（含视口外的滚动空间），见 materials/capture-material。 */
+	const materialTarget = useCallback(
+		(frame: VetdFrameEntry): MaterialTarget => ({
+			port,
+			frame,
+			captureInCanvas: (frameId) => captureInCanvas(frameId, { pixelRatio: DELIVERY_PIXEL_RATIO }),
+		}),
+		[port, captureInCanvas],
 	);
 
 	/** 「下载素材」的四个动作：范围（选中 / 全部）按画布顺序，形态（图片 / PDF）交给导出器。 */
@@ -1474,7 +1489,7 @@ export function DesignCanvas({
 					capture: (frame, format) => {
 						const entry = byId.get(frame.id);
 						if (!entry) throw new Error(`frame not on canvas: ${frame.id}`);
-						return captureFrameMaterial(entry, format);
+						return captureMaterial(materialTarget(entry), format);
 					},
 					saveAs: (fileName, base64, options) => getPluginCtx().fs.saveAs(fileName, base64, "base64", options),
 					saveTitle: t("canvas.download.save.title"),
@@ -1492,13 +1507,14 @@ export function DesignCanvas({
 		})();
 	};
 
-	/** 菜单「复制为图片」：按 2 倍截一张，走宿主原生剪贴板。 */
+	/** 菜单「复制为图片」：与下载素材同一张图，见 materials/copy-frame-image。 */
 	const copyFrameImage = (frameId: string): void => {
 		setMenuAnchor(null);
 		void (async () => {
 			try {
-				const dataUrl = await captureFaithfully(frameId, { pixelRatio: COPY_PIXEL_RATIO });
-				await getPluginCtx().ui.copyImage(dataUrl);
+				const frame = session.manifest.frames.find((entry) => entry.id === frameId);
+				if (!frame) throw new Error(`frame not on canvas: ${frameId}`);
+				await copyFrameImageToClipboard({ ...materialTarget(frame), pixelRatio: DELIVERY_PIXEL_RATIO });
 				notify({ message: t("canvas.frame.copyImage.done"), variant: "success", durationMs: 3000 });
 			} catch (error) {
 				notify({ message: t("canvas.frame.copyImage.failed"), error });

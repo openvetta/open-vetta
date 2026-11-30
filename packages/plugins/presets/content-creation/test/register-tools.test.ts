@@ -50,7 +50,11 @@ function toolContext<TInput>(input: TInput) {
 
 describe("content creation progressive tool surface", () => {
 	const registered = new Map<string, PluginAgentToolRegistration<unknown>>();
-	const openActivityTab = vi.fn();
+	// 宿主的活动面板按会话各自记着打开了哪张卡、开多宽；不带 sessionId 时落在用户正在看的会话上。
+	const activityPanels = new Map<string, { tabId: string; cwd?: string; width?: number | "max" }>();
+	const openActivityTab = (tabId: string, options?: { cwd?: string; sessionId?: string; width?: number | "max" }) => {
+		activityPanels.set(options?.sessionId ?? "displayed-session", { tabId, cwd: options?.cwd, width: options?.width });
+	};
 	const edit = vi.fn(async (_cwd: string, _operations: readonly unknown[], _expectedRevision?: number) => ({
 		projectId: "project",
 		revision: 2,
@@ -104,6 +108,7 @@ describe("content creation progressive tool surface", () => {
 
 	beforeEach(() => {
 		registered.clear();
+		activityPanels.clear();
 		vi.clearAllMocks();
 		runApprovals.clear();
 		registerContentCreationTools(ctx, agent, runApprovals, localAssets);
@@ -303,6 +308,37 @@ describe("content creation progressive tool surface", () => {
 			generationSource: { sourceNodeId: "assets", assetIds: ["hero"] },
 		});
 		expect(JSON.stringify(result)).not.toContain("aW1hZ2U=");
+		expect(activityPanels).toEqual(new Map([["session", { tabId: "workspace", cwd: "C:/project", width: "max" }]]));
+	});
+
+	// 内容项目可以由 projectDir 指到别处，但面板属于触发工具的会话。
+	it("opens the workspace for the triggering session even when editing another project directory", async () => {
+		// 两个目录各有一个内容项目；服务按 cwd 改对应项目，带了与当前不符的版本号就拒绝。
+		const projects = new Map([
+			["C:/project", { ...createContentProject("C:/project"), revision: 3 }],
+			["D:/elsewhere", { ...createContentProject("D:/elsewhere"), revision: 3 }],
+		]);
+		edit.mockImplementationOnce(async (cwd, operations, expectedRevision) => {
+			const project = projects.get(cwd);
+			if (!project) throw new Error(`no content project in ${cwd}`);
+			if (expectedRevision !== undefined && expectedRevision !== project.revision) {
+				throw new Error(`stale revision ${expectedRevision}`);
+			}
+			const next = applyContentProjectCommands(
+				project,
+				parseContentAgentOperations(project, operations, TOOL_TEST_MODELS),
+			);
+			projects.set(cwd, next);
+			return next;
+		});
+		const result = await execute("edit", {
+			projectDir: "D:/elsewhere",
+			operations: [{ type: "update_workflow", title: "Campaign" }],
+		});
+		expect(result).toMatchObject({ ok: true, status: "applied" });
+		expect(projects.get("D:/elsewhere")?.workflow.title).toBe("Campaign");
+		expect(projects.get("C:/project")?.workflow.title).toBe("Untitled content workflow");
+		expect(activityPanels).toEqual(new Map([["session", { tabId: "workspace", cwd: "C:/project", width: "max" }]]));
 	});
 
 	it("returns actionable directory-selection errors", async () => {
