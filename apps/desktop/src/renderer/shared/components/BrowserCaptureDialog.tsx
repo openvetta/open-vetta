@@ -65,7 +65,7 @@ export function BrowserCaptureDialog({
 						{capture.note ? (
 							<p className="whitespace-pre-wrap break-words text-sm leading-relaxed">{capture.note}</p>
 						) : null}
-						<Button variant="ghost" className="mt-6" onClick={onCancel}>
+						<Button variant="secondary" className="mt-6" onClick={onCancel}>
 							{t("browserCapture.close")}
 						</Button>
 					</>
