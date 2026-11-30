@@ -4,10 +4,23 @@
   runCommand,
   testers,
   vetta,
+  writeShellScriptBin,
   writeText,
 }:
 
 let
+  dependencies = builtins.genList (i: builtins.toFile "vetta-test-data-${toString i}" "data") 3000;
+  manifest = builtins.toFile "vetta-test-manifest" (
+    builtins.concatStringsSep "\n" dependencies + "\n"
+  );
+  manifestLink = runCommand "vetta-test-manifest-link" { } ''ln -s ${manifest} "$out"'';
+  largeTool = writeShellScriptBin "check-tool-data" ''
+    manifest=$(readlink ${manifestLink}) || exit 1
+    while IFS= read -r file; do
+      [[ -r $file ]] || exit 1
+    done < "$manifest"
+  '';
+
   # Electron's Node mode has no app object. Use the packaged binary resolver.
   electron = writeText "electron.mjs" "export const app = { isPackaged: true };";
   runner = runCommand "vetta-sandbox-test.mjs" { nativeBuildInputs = [ esbuild ]; } ''
@@ -42,6 +55,10 @@ testers.runNixOSTest {
   nodes.machine = {
     nix.enable = true;
     users.users.alice.isNormalUser = true;
+    networking.hosts."127.0.0.1" = [ "vetta-sandbox.test" ];
+    time.timeZone = "Asia/Singapore";
+    environment.etc."vetta-test-host-only".text = "host fixture";
+    virtualisation.additionalPaths = [ largeTool ];
     environment.systemPackages = [
       vetta
       gitMinimal
@@ -63,8 +80,24 @@ testers.runNixOSTest {
     machine.succeed(sandbox("git init -q && echo hello > greeting && git add greeting && git ls-files --error-unmatch greeting"))
     machine.succeed(as_user("grep -Fx hello workspace/greeting"))
 
+    machine.succeed(sandbox(
+        "check-tool-data && test -r ${vetta}/share/applications/com.openvetta.Vetta.desktop "
+        "&& test ! -e ${vetta}/bin/vetta && test ! -e ${runner} && test ! -w /nix/store "
+        "&& test ! -e ../sibling/marker && echo ready > large-result",
+        "${vetta}/share/applications",
+        path="${largeTool}/bin:/usr/bin",
+    ))
+    machine.succeed(as_user("grep -Fx ready workspace/large-result"))
+    machine.succeed("test -r /etc/vetta-test-host-only")
+    machine.succeed(sandbox(
+        "id -un | grep -Fx alice && getent hosts vetta-sandbox.test && test -r /etc/resolv.conf "
+        "&& test ! -e /.host-etc/vetta-test-host-only"
+    ))
+    system_files = "sha256sum /etc/os-release /etc/localtime /etc/ssl/certs/ca-certificates.crt"
+    assert machine.succeed(sandbox(system_files)).strip() == machine.succeed(system_files).strip()
+
     # The runner is a store path outside the installed tools' closures.
-    machine.succeed(sandbox("test ! -e ${runner}"))
+    machine.succeed(sandbox("test ! -e ${runner} && test ! -w /nix/store"))
     machine.succeed(sandbox("git --version && test ! -e ${vetta}", path="${gitMinimal}/bin:/usr/bin"))
     write_sibling = "echo changed > ../sibling/marker"
     machine.fail(sandbox(write_sibling))

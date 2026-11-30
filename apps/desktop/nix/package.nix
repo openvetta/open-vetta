@@ -2,30 +2,33 @@
   lib,
   appimageTools,
   bubblewrap,
-  coreutils,
   desktop-file-utils,
   fetchurl,
   makeWrapper,
   nix,
-  writeShellApplication,
+  python3,
+  replaceVarsWith,
 }:
 
 let
   appId = "com.openvetta.Vetta";
+  storeView = "/.vetta-store";
   sandboxBwrap =
     fhsenv:
-    writeShellApplication {
+    replaceVarsWith {
       name = "vetta-bwrap";
-      runtimeInputs = [
-        bubblewrap
-        coreutils
-        nix
-      ];
-      runtimeEnv = {
-        VETTA_FHSENV = fhsenv;
-        NIX_STORE_DIR = builtins.storeDir;
+      src = ./bwrap.py;
+      isExecutable = true;
+      replacements = {
+        inherit
+          bubblewrap
+          fhsenv
+          nix
+          python3
+          storeView
+          ;
+        inherit (builtins) storeDir;
       };
-      text = builtins.readFile ./bwrap.sh;
     };
 in
 appimageTools.wrapType2 (finalAttrs: {
@@ -39,6 +42,10 @@ appimageTools.wrapType2 (finalAttrs: {
 
   # AppRun uses unshare to detect whether the Chromium sandbox can run.
   extraPkgs = pkgs: [ pkgs.util-linux ];
+  extraBwrapArgs = [
+    "--dir"
+    storeView
+  ];
 
   nativeBuildInputs = [
     desktop-file-utils
@@ -48,7 +55,7 @@ appimageTools.wrapType2 (finalAttrs: {
   extraInstallCommands = ''
     # Updates are managed by Nix.
     wrapProgram "$out/bin/vetta" --unset APPIMAGE --set CHROME_DESKTOP ${appId}.desktop \
-      --set-default VETTA_LINUX_BWRAP_PATH ${lib.getExe (sandboxBwrap finalAttrs.finalPackage.fhsenv)}
+      --set-default VETTA_LINUX_BWRAP_PATH ${sandboxBwrap finalAttrs.finalPackage.fhsenv}
 
     cp ${finalAttrs.contents}/Vetta.desktop ${appId}.desktop
     desktop-file-install --dir="$out/share/applications" \
