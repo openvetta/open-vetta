@@ -61,6 +61,18 @@ describe("defaultAgentMode 兼容旧字段名", () => {
 	});
 });
 
+describe("链接打开方式", () => {
+	it("读出用户选的系统浏览器，缺省或非法值回落内置浏览器", async () => {
+		expect((await (await loadStoreWithConfig({ linkOpenTarget: "system" })).readDesktopConfig()).linkOpenTarget).toBe(
+			"system",
+		);
+		expect((await (await loadStoreWithConfig({ linkOpenTarget: "chrome" })).readDesktopConfig()).linkOpenTarget).toBe(
+			"builtin",
+		);
+		expect((await (await loadStoreWithConfig({})).readDesktopConfig()).linkOpenTarget).toBe("builtin");
+	});
+});
+
 describe("desktop config schema migration", () => {
 	it("migrates an unversioned config to v2 and writes the new preferences back", async () => {
 		const store = await loadStoreWithConfig({ projects: [], fieldFromNewerVersion: { keep: true } });

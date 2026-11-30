@@ -15,6 +15,10 @@ export interface GeneralSettingsViewLabels {
 	readonly workspaceDescription: string;
 	readonly sandboxTitle: string;
 	readonly sandboxDescription: string;
+	readonly linkOpenTarget: string;
+	readonly linkOpenTargetDescription: string;
+	readonly linkOpenTargetBuiltin: string;
+	readonly linkOpenTargetSystem: string;
 	readonly debugMode: string;
 	readonly debugModeDescription: string;
 	readonly exportDiagnostics: string;
@@ -48,6 +52,9 @@ export interface GeneralSettingsViewProps {
 	readonly executionMode: string;
 	readonly onExecutionModeChange: (mode: string) => void;
 	readonly sandboxUnavailableReason: string | null;
+	/** 对话里网址链接的默认打开位置。 */
+	readonly linkOpenTarget: "builtin" | "system";
+	readonly onLinkOpenTargetChange: (target: "builtin" | "system") => void;
 	readonly notifications: Omit<NotificationSettingsViewProps, "section">;
 	readonly debugMode: boolean;
 	readonly onDebugChange: (checked: boolean) => void;
@@ -79,6 +86,8 @@ export function GeneralSettingsView({
 	executionMode,
 	onExecutionModeChange,
 	sandboxUnavailableReason,
+	linkOpenTarget,
+	onLinkOpenTargetChange,
 	notifications,
 	debugMode,
 	onDebugChange,
@@ -123,6 +132,16 @@ export function GeneralSettingsView({
 								disabled: Boolean(sandboxUnavailableReason),
 								title: sandboxUnavailableReason ?? undefined,
 							},
+						]}
+					/>
+				</SettingRow>
+				<SettingRow title={labels.linkOpenTarget} description={labels.linkOpenTargetDescription} border={false}>
+					<MotionSelect
+						value={linkOpenTarget}
+						onValueChange={(value) => onLinkOpenTargetChange(value === "system" ? "system" : "builtin")}
+						options={[
+							{ value: "builtin", label: labels.linkOpenTargetBuiltin },
+							{ value: "system", label: labels.linkOpenTargetSystem },
 						]}
 					/>
 				</SettingRow>

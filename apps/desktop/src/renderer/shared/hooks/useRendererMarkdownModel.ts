@@ -7,9 +7,11 @@ import {
 	activityPanelOpenAtom,
 	activityPanelTabByProjectAtom,
 	filePreviewAtom,
+	linkOpenTargetAtom,
 	openInlineFilePreviewAtom,
 	openUrlInActivityWorkspaceAtom,
 	resolvedThemeAtom,
+	resolveLinkOpenTarget,
 } from "@shared/store/atoms";
 import { showToast } from "@shared/store/toast-atoms";
 import { isSshProjectUri } from "@vetta/ssh-transport/project-uri";
@@ -39,6 +41,7 @@ export function useRendererMarkdownModel(
 	const setActivityPanelOpen = useSetAtom(activityPanelOpenAtom);
 	const setActivityTabByProject = useSetAtom(activityPanelTabByProjectAtom);
 	const openUrlInWorkspace = useSetAtom(openUrlInActivityWorkspaceAtom);
+	const linkOpenTarget = useAtomValue(linkOpenTargetAtom);
 	const narrow = useNarrowScreen();
 	const cwd = cwdOverride === undefined ? activeCwd : cwdOverride;
 	const workspaceId = workspaceIdOverride ?? cwd;
@@ -89,10 +92,18 @@ export function useRendererMarkdownModel(
 	// 远程项目里的文件在远端机器上，本机文件管理器定位不到。
 	const onRevealFile = cwd && isSshProjectUri(cwd) ? undefined : revealFile;
 	const onOpenUrl = useCallback(
-		(url: string) => {
-			if (workspaceId) openUrlInWorkspace({ workspaceId, url });
+		(url: string, options?: { alternate?: boolean }) => {
+			const target = resolveLinkOpenTarget(linkOpenTarget, options?.alternate === true);
+			// 内置浏览器只承载网页，且要挂在某个工作空间下；其余情况交给系统（邮件地址走邮件客户端）。
+			if (target === "builtin" && workspaceId && /^https?:/i.test(url)) {
+				openUrlInWorkspace({ workspaceId, url });
+				return;
+			}
+			void window.vetta.shell.openExternal(url).catch((error: unknown) => {
+				console.warn("[markdown] open external link failed", error);
+			});
 		},
-		[openUrlInWorkspace, workspaceId],
+		[linkOpenTarget, openUrlInWorkspace, workspaceId],
 	);
 	const getFileIconClass = useCallback((fileName: string) => getFileIcon(fileName, false, false), []);
 

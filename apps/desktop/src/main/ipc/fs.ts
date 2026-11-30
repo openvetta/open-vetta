@@ -43,6 +43,7 @@ import {
 	normalizeExperimental,
 	normalizeImageGeneration,
 	normalizeKnowledgeBase,
+	normalizeLinkOpenTarget,
 	normalizeShortcuts,
 	type ProjectEntry,
 	persistVettaCliPaths,
@@ -475,6 +476,10 @@ export function registerFsIpc(): () => void {
 								},
 							})
 						: current.notificationPreferences,
+				linkOpenTarget:
+					patch.linkOpenTarget !== undefined
+						? normalizeLinkOpenTarget(patch.linkOpenTarget)
+						: current.linkOpenTarget,
 				language: patch.language ?? current.language,
 				experimental:
 					patch.experimental !== undefined

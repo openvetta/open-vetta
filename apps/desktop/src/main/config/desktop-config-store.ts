@@ -52,6 +52,8 @@ export interface DesktopConfig {
 	vettaCliAppPath?: string;
 	notificationsEnabled?: boolean;
 	notificationPreferences: DesktopNotificationPreferences;
+	/** 对话里的网址链接默认在哪打开（设置 → 通用）。缺省 builtin，即右侧活动面板的内置浏览器。 */
+	linkOpenTarget?: LinkOpenTarget;
 	language?: LanguagePreference;
 	/** 主窗口界面缩放比例（设置 → 外观 → 界面大小）。缺省 1。 */
 	uiZoomFactor?: number;
@@ -183,6 +185,12 @@ function migrateProjectEntries(entries: unknown): ProjectEntry[] {
 		return (entries as string[]).map((path) => ({ path }));
 	}
 	return entries as ProjectEntry[];
+}
+
+export type LinkOpenTarget = "builtin" | "system";
+
+export function normalizeLinkOpenTarget(value: unknown): LinkOpenTarget {
+	return value === "system" ? "system" : "builtin";
 }
 
 export function normalizeExecutionMode(value: unknown): "sandbox" | "full-access" {
@@ -324,6 +332,7 @@ function parseDesktopConfig(parsed: Record<string, unknown>): DesktopConfig {
 		vettaCliAppPath: typeof parsed.vettaCliAppPath === "string" ? parsed.vettaCliAppPath : undefined,
 		notificationsEnabled: typeof parsed.notificationsEnabled === "boolean" ? parsed.notificationsEnabled : true,
 		notificationPreferences: normalizeNotificationPreferences(parsed.notificationPreferences),
+		linkOpenTarget: normalizeLinkOpenTarget(parsed.linkOpenTarget),
 		language: isLanguagePreference(parsed.language) ? parsed.language : undefined,
 		uiZoomFactor: typeof parsed.uiZoomFactor === "number" ? normalizeUiZoomFactor(parsed.uiZoomFactor) : undefined,
 		appIconId: isAppIconId(parsed.appIconId) ? parsed.appIconId : undefined,
