@@ -1,4 +1,4 @@
-import type { ConversationUserMessageViewModel } from "@shared/conversation";
+import { type ConversationUserMessageViewModel, userAuthoredText } from "@shared/conversation";
 import { type InputSegment, parseInputSegments, segmentsToText } from "@shared/lib/input-tokens";
 import {
 	type ActiveSession,
@@ -31,7 +31,7 @@ function matchesPromptRef(segment: InputSegment, ref: { readonly kind: string; r
 
 function fillInputFromUserMessage(message: ConversationUserMessageViewModel): void {
 	const store = getDefaultStore();
-	const { segments, legacyRef } = parseInputSegments(message.text);
+	const { segments, legacyRef } = parseInputSegments(userAuthoredText(message.text));
 	const ref = message.promptRef ?? legacyRef ?? null;
 	const restored: InputSegment[] = [...segments];
 	if (ref && ref.kind === "skill" && !restored.some((segment) => matchesPromptRef(segment, ref))) {

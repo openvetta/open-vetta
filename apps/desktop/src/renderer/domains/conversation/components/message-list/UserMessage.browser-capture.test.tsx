@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { createConversationUserMessage } from "@shared/conversation";
+import { ATTACHMENT_ONLY_PROMPT_TEXT, createConversationUserMessage } from "@shared/conversation";
 import { cleanup, getDefaultNormalizer, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterAll, afterEach, beforeAll, expect, it, vi } from "vitest";
@@ -39,11 +39,11 @@ const capture = (id: string, note: string) => ({
 // 悬浮提示用换行分隔标题和说明；默认的空白折叠会把换行压成空格。
 const exact = { normalizer: getDefaultNormalizer({ collapseWhitespace: false }) };
 
-function renderSent(captures: ReturnType<typeof capture>[]) {
+function renderSent(captures: ReturnType<typeof capture>[], text = "这个元素是什么") {
 	render(
 		<UserMessage
 			message={{
-				...createConversationUserMessage({ id: "user-capture", text: "这个元素是什么" }),
+				...createConversationUserMessage({ id: "user-capture", text }),
 				browserCaptures: captures,
 			}}
 		/>,
@@ -81,4 +81,15 @@ it("多张截图排成一排，没写说明的悬浮提示只有标题", () => {
 	const first = screen.getByTitle("百度一下，你就知道\n看搜索框", exact);
 	const second = screen.getByTitle("百度一下，你就知道", exact);
 	expect(first.parentElement).toBe(second.parentElement);
+});
+
+it.each([
+	["刚发出（正文为空）", ""],
+	["重新打开后（落盘的是替模型补的占位正文）", ATTACHMENT_ONLY_PROMPT_TEXT],
+])("只发截图不写字时，%s气泡仍在、文案是「请看截图」而不是占位英文", (_case, text) => {
+	renderSent([capture("only", "")], text);
+
+	expect(screen.getByText("messageList.userMessage.seeScreenshots")).toBeTruthy();
+	expect(screen.queryByText(ATTACHMENT_ONLY_PROMPT_TEXT)).toBeNull();
+	expect(screen.getByTitle("百度一下，你就知道", exact)).toBeTruthy();
 });

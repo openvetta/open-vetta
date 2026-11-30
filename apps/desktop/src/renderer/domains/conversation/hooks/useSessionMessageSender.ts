@@ -1,7 +1,11 @@
 import { waitForPluginHostFirstReady } from "@domains/plugins/runtime/plugin-events";
 import { useProjectActions } from "@domains/project/hooks/useProjects";
 import type { PersistedImageResult } from "@preload/api";
-import { type ConversationUserMessageViewModel, createConversationUserMessage } from "@shared/conversation";
+import {
+	ATTACHMENT_ONLY_PROMPT_TEXT,
+	type ConversationUserMessageViewModel,
+	createConversationUserMessage,
+} from "@shared/conversation";
 import { i18n } from "@shared/i18n";
 import {
 	BUILTIN_KNOWLEDGE_RETRIEVAL_ACTION_ID,
@@ -580,7 +584,7 @@ export function useSessionMessageSender({ bumpSuggestionToken }: SessionMessageS
 
 			const promptMessageId = optimisticUserMsgId ?? nextId("user");
 			const promptReq: PromptRequest = {
-				text: text || "(see attached content)",
+				text: text || ATTACHMENT_ONLY_PROMPT_TEXT,
 				messageId: promptMessageId,
 			};
 			if (!hasOverride && browserCaptures.length) {

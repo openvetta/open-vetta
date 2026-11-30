@@ -676,6 +676,8 @@
 	"messageList": {
 		"scrollToBottom": "Scroll to bottom",
 		"userMessage": {
+			"seeScreenshots": "See the screenshots",
+			"seeAttachments": "See the attachments",
 			"expand": "Expand message",
 			"skillBadge": "Skill",
 			"settingsAssist": {

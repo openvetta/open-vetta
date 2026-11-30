@@ -676,6 +676,8 @@
 	"messageList": {
 		"scrollToBottom": "滚动到底部",
 		"userMessage": {
+			"seeScreenshots": "请看截图",
+			"seeAttachments": "请看附件",
 			"expand": "展开消息",
 			"skillBadge": "技能",
 			"settingsAssist": {

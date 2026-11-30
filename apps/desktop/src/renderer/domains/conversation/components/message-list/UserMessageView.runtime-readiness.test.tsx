@@ -182,7 +182,10 @@ it("带图片的消息，侧边操作按钮只对准正文气泡居中，不把�
 			<div data-testid="side-actions" />
 		</UserMessage>,
 	);
-	expect(screen.getByTestId("side-actions").parentElement?.contains(screen.getByRole("img"))).toBe(true);
+	// 只发图片不写字时也留一个「请看附件」气泡，侧边操作仍只对准它，不把图片算进去。
+	const imageOnlyAnchor = screen.getByTestId("side-actions").parentElement;
+	expect(imageOnlyAnchor?.contains(screen.getByText("messageList.userMessage.seeAttachments"))).toBe(true);
+	expect(imageOnlyAnchor?.contains(screen.getByRole("img"))).toBe(false);
 });
 
 it("发送包含正文、表格和代码的 Markdown 时，富内容保留独立的主题面板", () => {

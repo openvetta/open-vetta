@@ -79,7 +79,16 @@ export const UserMessage = memo(function UserMessage({
 	const hasAppshot = Boolean(projection.appshot);
 	const empty =
 		!projection.displayText && !hasSettingsAssistBadge && !hasFileBadges && !hasThumbnails && !hasAppshot;
-	const hasBubble = Boolean(projection.displayText) || empty;
+	// 只发了截图或附件、没写字：气泡仍然留着，免得缩略图孤零零地悬着，文案替用户说一句「请看…」。
+	const attachmentOnly = !projection.displayText.trim() && (hasThumbnails || hasFileBadges || hasAppshot);
+	const attachmentOnlyText = attachmentOnly
+		? t(
+				captures.length > 0 && projection.imageItems.length === 0 && !hasFileBadges && !hasAppshot
+					? "messageList.userMessage.seeScreenshots"
+					: "messageList.userMessage.seeAttachments",
+			)
+		: "";
+	const hasBubble = Boolean(projection.displayText) || empty || attachmentOnly;
 
 	return (
 		<>
@@ -120,7 +129,7 @@ export const UserMessage = memo(function UserMessage({
 								<div
 									className={`relative flex max-w-full flex-col items-end ${hasThumbnails || hasAppshot || hasSettingsAssistBadge ? "mt-2" : ""}`}
 								>
-									{projection.displayText ? (
+									{projection.displayText && !attachmentOnly ? (
 										<MessageVisual.OutgoingBubble
 											className={`cursor-text ${pending ? "ring-1 ring-primary/40" : ""}`}
 											style={{ wordBreak: "break-word" }}
@@ -136,6 +145,11 @@ export const UserMessage = memo(function UserMessage({
 													className="max-w-full overflow-x-auto [overflow-wrap:anywhere] [&_code]:break-all"
 												/>
 											</UserMessagePrimitive.Text>
+										</MessageVisual.OutgoingBubble>
+									) : null}
+									{attachmentOnly ? (
+										<MessageVisual.OutgoingBubble className={pending ? "ring-1 ring-primary/40" : undefined}>
+											{attachmentOnlyText}
 										</MessageVisual.OutgoingBubble>
 									) : null}
 									{empty ? (

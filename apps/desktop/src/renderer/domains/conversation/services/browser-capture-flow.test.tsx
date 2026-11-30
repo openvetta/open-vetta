@@ -20,7 +20,7 @@ import {
 import { fullHistoryToChat } from "./chat-service";
 import { stageNewSessionSend, restoreStagedNewSessionSend } from "./staged-new-session-send";
 import { useUserMessageEditAction } from "../hooks/useUserMessageActions";
-import type { ConversationUserMessageViewModel } from "@shared/conversation";
+import { ATTACHMENT_ONLY_PROMPT_TEXT, type ConversationUserMessageViewModel } from "@shared/conversation";
 
 const translation = vi.hoisted(() => ({ t: (key: string) => key }));
 vi.mock("react-i18next", () => ({ useTranslation: () => translation }));
@@ -97,4 +97,30 @@ it("keeps screenshots in their draft, snapshots the first send, restores history
 	await waitFor(() => expect(store.get(browserCapturesAtom)).toEqual([capture]));
 	expect(store.get(inputValueAtom)).toBe("Inspect the page");
 	expect(store.get(pendingMessageEditAtom)).toEqual({ entryId: "entry-a", mode: "replace" });
+});
+
+it("编辑一条只发了截图的历史消息时，输入框不出现替模型补的占位正文", async () => {
+	const record = buildBrowserCaptureContext([capture], "user-only");
+	const history: HistoryEntry[] = [
+		{
+			type: "custom_marker",
+			customType: BROWSER_CAPTURE_CONTEXT,
+			details: record.metadata,
+			timestamp: "2026-11-27T00:00:00Z",
+		},
+		{
+			type: "message",
+			entryId: "entry-only",
+			messageId: "user-only",
+			message: { role: "user", content: [{ type: "text", text: ATTACHMENT_ONLY_PROMPT_TEXT }], timestamp: 1 },
+		},
+	];
+	const message = fullHistoryToChat(history).find((item) => item.kind === "user");
+	if (!message || message.kind !== "user") throw new Error("User message missing");
+	store.set(activeSessionAtom, { cwd: "C:/work", sessionPath: "conversation-a", runtimeId: "runtime-a" });
+	render(<Edit message={message} />);
+	await act(async () => fireEvent.click(screen.getByText("Edit message")));
+
+	await waitFor(() => expect(store.get(browserCapturesAtom)).toEqual([capture]));
+	expect(store.get(inputValueAtom)).toBe("");
 });

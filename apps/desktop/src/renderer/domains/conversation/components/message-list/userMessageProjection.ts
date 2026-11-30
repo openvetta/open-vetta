@@ -1,4 +1,4 @@
-import type { ConversationUserMessageViewModel } from "@shared/conversation";
+import { type ConversationUserMessageViewModel, userAuthoredText } from "@shared/conversation";
 import {
 	type InputSegment,
 	parseInputSegments,
@@ -39,8 +39,9 @@ export interface UserMessageProjection {
 }
 
 export function projectUserMessage(message: ConversationUserMessageViewModel): UserMessageProjection {
-	const parsedUser = parseUserPrefixes(message.text);
-	const { segments: parsedSegments, legacyRef } = parseInputSegments(message.text);
+	const authoredText = userAuthoredText(message.text);
+	const parsedUser = parseUserPrefixes(authoredText);
+	const { segments: parsedSegments, legacyRef } = parseInputSegments(authoredText);
 	// Newly sent messages carry the exact editor snapshot. Historical messages do
 	// not, so they retain the text parser as a backwards-compatible fallback.
 	const segments = message.inputSegments
@@ -56,7 +57,7 @@ export function projectUserMessage(message: ConversationUserMessageViewModel): U
 
 	const serialized = serializeInputSegments(bodySegments);
 	const displayText = serialized.text;
-	const memberMentions = projectMemberMentionOffsets(message.text, displayText, message.memberMentions ?? []);
+	const memberMentions = projectMemberMentionOffsets(authoredText, displayText, message.memberMentions ?? []);
 	const inlineTokenAnnotations = projectInlineTokenAnnotations(serialized.tokens, displayText, memberMentions);
 	const inlinePaths = new Set(
 		bodySegments.flatMap((segment) =>
