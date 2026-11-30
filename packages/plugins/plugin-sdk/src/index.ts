@@ -88,6 +88,7 @@ export type {
 	PluginActivityTabRetention,
 	PluginActivityTabTargetOptions,
 	PluginCaptureRegion,
+	PluginActivityPanelWidthOptions,
 	PluginOpenActivityTabOptions,
 	PluginPromptDecoration,
 	PluginInputActionContribution,

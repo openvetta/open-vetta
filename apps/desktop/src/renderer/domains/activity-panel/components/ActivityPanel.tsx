@@ -75,16 +75,16 @@ export function ActivityPanel(props: ActivityPanelProps): JSX.Element {
 
 /**
  * 登记挂载中的工作空间，供插件 API 把会话 cwd 翻成面板真正使用的工作空间键
- * （普通对话两者同值，Team 不同，见 ADR-0111）。
+ * （普通对话两者同值，Team 不同，见 ADR-0111），并判断打开请求是否来自正在展示的会话。
  */
 function useMountedActivityWorkspace(workspace: ActivityWorkspace): void {
 	const setMounted = useSetAtom(mountedActivityWorkspacesAtom);
-	const { id, cwd } = workspace;
+	const { id, cwd, runtimeIds } = workspace;
 	useEffect(() => {
-		const entry = { id, cwd };
+		const entry = { id, cwd, runtimeIds };
 		setMounted((previous) => [entry, ...previous.filter((item) => item.id !== id)]);
 		return () => setMounted((previous) => previous.filter((item) => item.id !== id));
-	}, [id, cwd, setMounted]);
+	}, [id, cwd, runtimeIds, setMounted]);
 }
 
 /** Conversation-page adapter. The generic panel itself never reads conversation state. */

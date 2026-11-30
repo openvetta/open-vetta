@@ -192,14 +192,20 @@ export const setActivityPanelTabDraggingAtom = atom(null, (get, set, dragging: b
  * 面板状态一律按 `workspace.id` 隔离，而插件 API 只知道会话 cwd；普通对话里两者同值，
  * Team 的工作空间 id 与 cwd 不同。插件写入前用本表把 cwd 翻成真正的工作空间键，
  * 表里没有时退回 cwd（既有普通对话记录因此原样可用）。
+ *
+ * `runtimeIds` 是该面板此刻展示的运行时会话（普通对话一个，Team 含协调与成员），插件 API
+ * 据此判断一次打开请求是不是来自用户正在看的会话；缺省视为不含任何会话。
  */
-export const mountedActivityWorkspacesAtom = atom<readonly { readonly id: string; readonly cwd: string | null }[]>([]);
+export interface MountedActivityWorkspace {
+	readonly id: string;
+	readonly cwd: string | null;
+	readonly runtimeIds?: readonly string[];
+}
+
+export const mountedActivityWorkspacesAtom = atom<readonly MountedActivityWorkspace[]>([]);
 
 /** cwd → 已挂载工作空间键；没有对应面板时返回 cwd 本身。 */
-export function resolveActivityWorkspaceKey(
-	mounted: readonly { readonly id: string; readonly cwd: string | null }[],
-	cwd: string,
-): string {
+export function resolveActivityWorkspaceKey(mounted: readonly MountedActivityWorkspace[], cwd: string): string {
 	return mounted.find((workspace) => workspace.cwd === cwd)?.id ?? cwd;
 }
 

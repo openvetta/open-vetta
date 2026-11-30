@@ -24,6 +24,7 @@ import { isSshProjectUri } from "@vetta/ssh-transport/project-uri";
 import type {
 	Disposable,
 	PluginAbilityDetailSlotContribution,
+	PluginActivityPanelWidthOptions,
 	PluginActivityTabContribution,
 	PluginActivityTabTargetOptions,
 	PluginBottomPanelContribution,
@@ -55,6 +56,12 @@ import type { ComponentType } from "react";
 const HEADER_ACTION_SURFACES = new Set<PluginHeaderActionSurface>(["conversation", "new-session"]);
 
 import { explicitTabVisibility, withPluginTabVisibility } from "./attached-tabs";
+import {
+	assertActivityTabSessionId,
+	classifyActivityTabRequest,
+	deferActivityTabReveal,
+	dropPendingActivityTabReveals,
+} from "./plugin-activity-tab-focus";
 import type { PluginAgentApiRegistration } from "./plugin-agent-context";
 import { copyTextToClipboard, formatPluginErrorDetail, resolvePluginDisplayText } from "./plugin-host-apis";
 import { activateInputActionIds } from "./plugin-input-action-state";
@@ -185,8 +192,14 @@ function openPluginActivityTab(
 	tabId: string,
 	options: PluginOpenActivityTabOptions | undefined,
 	activating: boolean,
+	forcedWidth?: number | "max",
 ): void {
 	const store = getDefaultStore();
+	const sessionId = options?.sessionId;
+	if (options && sessionId !== undefined && classifyActivityTabRequest(sessionId) === "background") {
+		deferPluginActivityTabOpen(pluginId, pluginVersion, capabilitySessionId, tabId, options, sessionId, forcedWidth);
+		return;
+	}
 	const scopeKey = resolveActivityTabScopeKey(options?.cwd);
 	if (!scopeKey) {
 		logPluginRuntimeWarn("activity tab open skipped", {
@@ -210,7 +223,9 @@ function openPluginActivityTab(
 	const panelWasOpen = store.get(activityPanelOpenAtom);
 	// width 必须和 open 写在同一次同步调用里：面板宽度是瞬间到位、靠 transform 滑出的，
 	// 晚一拍再改宽度就是滑完之后再猛地一拉。
-	if (options?.width != null && shouldApplyOpenWidth({ alreadyAttached, panelWasOpen, activating })) {
+	if (forcedWidth != null) {
+		store.set(setActivityPanelWidthAtom, forcedWidth);
+	} else if (options?.width != null && shouldApplyOpenWidth({ alreadyAttached, panelWasOpen, activating })) {
 		store.set(setActivityPanelWidthAtom, options.width);
 	}
 	store.set(activityPanelOpenAtom, true);
@@ -237,6 +252,39 @@ function openPluginActivityTab(
 			alreadyAttached,
 			widthRequested: options?.width != null,
 		})}`,
+	);
+}
+
+/**
+ * 后台会话请求打开：标签卡照常上到那个会话的标签栏，但不打开面板、不切标签卡、不改宽度，
+ * 等用户切到那个会话时再按原请求打开（见 plugin-activity-tab-focus）。
+ */
+function deferPluginActivityTabOpen(
+	pluginId: string,
+	pluginVersion: string,
+	capabilitySessionId: string,
+	tabId: string,
+	options: PluginOpenActivityTabOptions,
+	sessionId: string,
+	forcedWidth: number | "max" | undefined,
+): void {
+	const scopeKey = resolveActivityTabScopeKey(options.cwd);
+	if (scopeKey) writePluginTabVisibility(scopeKey, pluginId, tabId, true);
+	deferActivityTabReveal(sessionId, {
+		pluginId,
+		reveal: () =>
+			openPluginActivityTab(
+				pluginId,
+				pluginVersion,
+				capabilitySessionId,
+				tabId,
+				{ ...options, sessionId: undefined },
+				false,
+				forcedWidth,
+			),
+	});
+	console.info(
+		`[activity-tab] deferred ${JSON.stringify({ pluginId, tabId, widthRequested: options.width != null })}`,
 	);
 }
 
@@ -889,13 +937,37 @@ export function createPluginUiApi({
 			throw new Error("Activity tab cwd must be an absolute path");
 		}
 	};
+	const deferredPanelWidthBySession = new Map<string, number | "max">();
+	disposers.push(() => {
+		deferredPanelWidthBySession.clear();
+		dropPendingActivityTabReveals(plugin.id);
+	});
 	const openActivityTab = (tabId: string, options?: PluginOpenActivityTabOptions): void => {
 		createPluginPermissionApi(plugin).require("ui.slot.activity-tab");
 		if (typeof tabId !== "string" || tabId.trim().length === 0) {
 			throw new Error("Activity tab id is required");
 		}
 		validateActivityTabCwd(options?.cwd);
-		openPluginActivityTab(plugin.id, plugin.activeVersion, capabilitySessionId, tabId, options, isActivating());
+		assertActivityTabSessionId(options?.sessionId);
+		const sessionId = options?.sessionId;
+		// 后台会话先 setActivityPanelWidth 再 open（设计画布就是这样）：那次宽度被推迟，
+		// 跟着这次打开一起在会话切到前台时生效。
+		let deferredWidth: number | "max" | undefined;
+		if (sessionId !== undefined) {
+			if (classifyActivityTabRequest(sessionId) === "background") {
+				deferredWidth = deferredPanelWidthBySession.get(sessionId);
+			}
+			deferredPanelWidthBySession.delete(sessionId);
+		}
+		openPluginActivityTab(
+			plugin.id,
+			plugin.activeVersion,
+			capabilitySessionId,
+			tabId,
+			options,
+			isActivating(),
+			deferredWidth,
+		);
 	};
 	const setActivityTabVisible = (tabId: string, visible: boolean, options?: PluginActivityTabTargetOptions): void => {
 		createPluginPermissionApi(plugin).require("ui.slot.activity-tab");
@@ -905,11 +977,19 @@ export function createPluginUiApi({
 		validateActivityTabCwd(options?.cwd);
 		setPluginActivityTabVisible(plugin.id, tabId, visible === true, options?.cwd);
 	};
-	const setActivityPanelWidth = (width: number | "max"): void => {
+	const setActivityPanelWidth = (width: number | "max", options?: PluginActivityPanelWidthOptions): void => {
 		createPluginPermissionApi(plugin).require("ui.slot.activity-tab");
 		if (width !== "max" && !Number.isFinite(width)) {
 			throw new Error('Activity panel width must be a finite number or "max"');
 		}
+		assertActivityTabSessionId(options?.sessionId);
+		const sessionId = options?.sessionId;
+		if (sessionId !== undefined && classifyActivityTabRequest(sessionId) === "background") {
+			// 宽度是全局的，后台会话不能改用户眼前的面板；只留给它随后的 openActivityTab。
+			deferredPanelWidthBySession.set(sessionId, width);
+			return;
+		}
+		if (sessionId !== undefined) deferredPanelWidthBySession.delete(sessionId);
 		getDefaultStore().set(setActivityPanelWidthAtom, width);
 	};
 	const setPromptAttachment = (attachment: PluginPromptAttachment | null): void => {

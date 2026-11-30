@@ -389,6 +389,28 @@ export interface PluginOpenActivityTabOptions extends PluginActivityTabTargetOpt
 	 * those replay on every reload.
 	 */
 	width?: number | "max";
+	/**
+	 * The session on whose behalf the tab opens — pass `session.id` from the
+	 * tool handler context. When that session is not the one the user is
+	 * looking at (several conversations running at once), the host only puts
+	 * the tab on that session's tab bar and opens it once the user switches to
+	 * that session, instead of opening the panel, switching its tab and
+	 * resizing it in front of the user. Omit for calls the user triggered
+	 * directly (a button or menu in the foreground), which always open.
+	 * Plugin API `^2.14.0`; older hosts ignore it and open immediately.
+	 */
+	sessionId?: string;
+}
+
+/** Options for {@link PluginUiApi.setActivityPanelWidth}. */
+export interface PluginActivityPanelWidthOptions {
+	/**
+	 * Same as {@link PluginOpenActivityTabOptions.sessionId}: when that session
+	 * is in the background the width is held and applied together with the
+	 * session's next `openActivityTab`, so it never resizes the panel the user
+	 * is looking at. Plugin API `^2.14.0`; older hosts ignore it.
+	 */
+	sessionId?: string;
 }
 
 export interface PluginCaptureRegion {
@@ -989,7 +1011,9 @@ export interface PluginUiApi {
 	 * to leave the user's current width untouched.
 	 *
 	 * Omit `options.cwd` for the conversation currently displayed by the host.
-	 * Tool handlers and background work should pass their session cwd explicitly.
+	 * Tool handlers and background work should pass their session cwd explicitly,
+	 * together with `options.sessionId`, so a tool running in a background
+	 * conversation does not grab the panel the user is looking at.
 	 */
 	openActivityTab(tabId: string, options?: PluginOpenActivityTabOptions): void;
 	/**
@@ -1016,7 +1040,7 @@ export interface PluginUiApi {
 	 * 宽度）；这个是命令式的，每次调用都生效，供插件在自己的标签卡被激活、进入某种
 	 * 视图时按需调整。用户随后仍可拖动。
 	 */
-	setActivityPanelWidth(width: number | "max"): void;
+	setActivityPanelWidth(width: number | "max", options?: PluginActivityPanelWidthOptions): void;
 	/**
 	 * Bind or clear plugin-owned context for outgoing prompts. The host renders
 	 * its label/icon and carries a structured `context` as a versioned snapshot.

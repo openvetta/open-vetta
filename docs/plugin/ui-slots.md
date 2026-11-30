@@ -442,13 +442,15 @@ ctx.ui.registerActivityTab({
 ### openActivityTab
 
 ```ts
-ctx.ui.openActivityTab(tabId, options?: { width?: number | "max"; cwd?: string });
+ctx.ui.openActivityTab(tabId, options?: { width?: number | "max"; cwd?: string; sessionId?: string });
 ```
 
 编程方式 attach（如需）并激活本插件某个 tab；`width: "max"` 尽量拉满（宿主仍 clamp）。载荷经插件自己的内存状态传递。缺省作用于宿主当前显示的会话；tool handler 与后台任务应传入触发会话的 `cwd`，避免异步执行期间用户切换前台后串写到别的项目。
 
+tool handler 还应传 `sessionId: session.id`（Plugin API `^2.14.0`）。用户可能同时开着好几个会话，面板开合与宽度却是全局一份：请求来自用户正在看的会话时照常打开；来自后台会话时宿主只把 tab 上到那个会话的标签栏，等用户切过去再按这次请求打开，不在用户眼前打开面板、切走标签卡或改宽度。用户在前台点按钮、菜单触发的打开不传 `sessionId`，总是立即打开。`setActivityPanelWidth(width, { sessionId })` 同理：后台会话的宽度留到它下一次 `openActivityTab` 一起生效。
+
 ```ts
-ctx.ui.openActivityTab("preview", { width: "max", cwd: session.cwd });
+ctx.ui.openActivityTab("preview", { width: "max", cwd: session.cwd, sessionId: session.id });
 ```
 
 `width` **只在该 tab 首次 attach 时生效**：tab 已 attach 的重复调用（含 reload/热更新导致的 `activate()` 重放）只做激活，不会覆盖用户手动拖出的面板宽度。
