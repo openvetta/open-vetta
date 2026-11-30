@@ -2,33 +2,80 @@
   lib,
   appimageTools,
   bubblewrap,
+  coreutils,
   desktop-file-utils,
   fetchurl,
   makeWrapper,
   nix,
-  python3,
-  replaceVarsWith,
+  util-linux,
+  writeShellApplication,
 }:
 
 let
   appId = "com.openvetta.Vetta";
   storeView = "/.vetta-store";
-  sandboxBwrap =
+  sandboxStore =
     fhsenv:
-    replaceVarsWith {
-      name = "vetta-bwrap";
-      src = ./bwrap.py;
-      isExecutable = true;
-      replacements = {
-        inherit
-          bubblewrap
-          fhsenv
-          nix
-          python3
-          storeView
-          ;
-        inherit (builtins) storeDir;
-      };
+    writeShellApplication {
+      name = "vetta-sandbox-store";
+      runtimeInputs = [
+        bubblewrap
+        coreutils
+        nix
+        util-linux
+      ];
+      text = ''
+        roots=(${fhsenv})
+        policy=()
+        while (($#)) && [[ $1 != -- ]]; do
+          case $1 in
+            --setenv|--ro-bind)
+              if [[ $1 == --setenv && $2 == PATH ]]; then
+                mapfile -d : -t dirs < <(printf '%s:' "$3")
+                for dir in "''${dirs[@]}"; do
+                  [[ -d $dir ]] || continue
+                  path=$(realpath -e -- "$dir")
+                  if [[ $path == ${builtins.storeDir}/* ]]; then
+                    roots+=("$path")
+                  fi
+                done
+              elif [[ $1 == --ro-bind && $2 == /etc && $3 == /etc ]]; then
+                # buildFHSEnv links these system files into /.host-etc.
+                for file in passwd group hosts nsswitch.conf resolv.conf os-release localtime \
+                  ssl/certs/ca-certificates.crt ssl/certs/ca-bundle.crt pki/tls/certs/ca-bundle.crt; do
+                  policy+=(--ro-bind-try "/etc/$file" "/.host-etc/$file")
+                done
+              fi
+              policy+=("$1" "$2" "$3")
+              shift 3
+              ;;
+            *)
+              policy+=("$1")
+              shift
+              ;;
+          esac
+        done
+
+        # A mount table can hold the entire closure without expanding bwrap's argv.
+        mount --no-mtab -t tmpfs tmpfs ${storeView}
+        nix-store --store auto --query --requisites "''${roots[@]}" | while IFS= read -r path; do
+          target="${storeView}/''${path##*/}"
+          if [[ -L $path ]]; then
+            cp -P -- "$path" "$target"
+          else
+            if [[ -f $path ]]; then
+              : > "$target"
+            fi
+            printf '%s %s none rbind,ro=recursive,X-mount.mkdir 0 0\n' "$path" "$target"
+          fi
+        done > ${storeView}/fstab
+        mount --all --internal-only --no-mtab --fstab ${storeView}/fstab
+        rm ${storeView}/fstab
+
+        # Only the private mount setup needs user-namespace capabilities.
+        exec setpriv --inh-caps=-all --ambient-caps=-all bwrap --bind ${storeView} ${builtins.storeDir} \
+          "''${policy[@]}" --remount-ro ${builtins.storeDir} "$@"
+      '';
     };
 in
 appimageTools.wrapType2 (finalAttrs: {
@@ -53,9 +100,12 @@ appimageTools.wrapType2 (finalAttrs: {
   ];
 
   extraInstallCommands = ''
+    makeWrapper ${util-linux}/bin/unshare "$out/libexec/vetta-bwrap" \
+      --add-flags "--map-current-user --mount --keep-caps" \
+      --add-flag ${lib.getExe (sandboxStore finalAttrs.finalPackage.fhsenv)}
     # Updates are managed by Nix.
     wrapProgram "$out/bin/vetta" --unset APPIMAGE --set CHROME_DESKTOP ${appId}.desktop \
-      --set-default VETTA_LINUX_BWRAP_PATH ${sandboxBwrap finalAttrs.finalPackage.fhsenv}
+      --set-default VETTA_LINUX_BWRAP_PATH "$out/libexec/vetta-bwrap"
 
     cp ${finalAttrs.contents}/Vetta.desktop ${appId}.desktop
     desktop-file-install --dir="$out/share/applications" \

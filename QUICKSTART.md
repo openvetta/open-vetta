@@ -16,7 +16,7 @@ A source checkout produces the **lite** build: no Vetta login, no subscription, 
 
 ### NixOS
 
-On x86_64, run these commands from the repository root with flakes enabled.
+With flakes enabled, run or install the official x86_64 AppImage from the repository root.
 
 ```bash
 nix run .#vetta          # Run once

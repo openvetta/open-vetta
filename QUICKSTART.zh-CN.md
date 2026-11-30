@@ -16,7 +16,7 @@ macOS、Windows、Linux 安装包：
 
 ### NixOS
 
-在 x86_64 系统上启用 flakes 后，从仓库根目录运行。
+启用 flakes 后，可在仓库根目录运行或安装官方 x86_64 AppImage。
 
 ```bash
 nix run .#vetta          # 临时运行

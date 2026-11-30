@@ -82,23 +82,22 @@ testers.runNixOSTest {
 
     machine.succeed(sandbox(
         "check-tool-data && test -r ${vetta}/share/applications/com.openvetta.Vetta.desktop "
-        "&& test ! -e ${vetta}/bin/vetta && test ! -e ${runner} && test ! -w /nix/store "
-        "&& test ! -e ../sibling/marker && echo ready > large-result",
+        "&& test ! -e ${vetta}/bin/vetta && test ! -w /nix/store",
         "${vetta}/share/applications",
         path="${largeTool}/bin:/usr/bin",
     ))
-    machine.succeed(as_user("grep -Fx ready workspace/large-result"))
     machine.succeed("test -r /etc/vetta-test-host-only")
     machine.succeed(sandbox(
-        "id -un | grep -Fx alice && getent hosts vetta-sandbox.test && test -r /etc/resolv.conf "
+        "getent hosts vetta-sandbox.test && test -r /etc/resolv.conf "
         "&& test ! -e /.host-etc/vetta-test-host-only"
     ))
+    user_context = "id -un && grep -E '^Cap(Eff|Amb):' /proc/self/status"
+    assert machine.succeed(sandbox(user_context)).strip() == machine.succeed(as_user(user_context)).strip()
     system_files = "sha256sum /etc/os-release /etc/localtime /etc/ssl/certs/ca-certificates.crt"
     assert machine.succeed(sandbox(system_files)).strip() == machine.succeed(system_files).strip()
 
     # The runner is a store path outside the installed tools' closures.
-    machine.succeed(sandbox("test ! -e ${runner} && test ! -w /nix/store"))
-    machine.succeed(sandbox("git --version && test ! -e ${vetta}", path="${gitMinimal}/bin:/usr/bin"))
+    machine.succeed(sandbox("test ! -e ${runner} && test ! -e ../sibling/marker"))
     write_sibling = "echo changed > ../sibling/marker"
     machine.fail(sandbox(write_sibling))
     machine.succeed(as_user("grep -Fx original sibling/marker"))

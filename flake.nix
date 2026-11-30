@@ -16,9 +16,6 @@
         default = vetta;
       };
 
-      checks.${system} = {
-        desktop = vetta;
-        sandbox = pkgs.callPackage ./apps/desktop/nix/sandbox-test.nix { inherit vetta; };
-      };
+      checks.${system}.sandbox = pkgs.callPackage ./apps/desktop/nix/sandbox-test.nix { inherit vetta; };
     };
 }
