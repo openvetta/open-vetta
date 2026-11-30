@@ -114,6 +114,31 @@ describe("UpdaterService", () => {
 		});
 	});
 
+	// 连不上更新源（例如所在网络访问不了 GitHub）时必须报错，不能落回 idle：
+	// 两处界面都把 idle 显示成「已是最新版本」，用户会以为没有新版本。
+	it("reports a failed check as an error instead of up to date", async () => {
+		const engine = new FakeUpdateEngine();
+		engine.checkForUpdates = async () => {
+			throw new Error("net::ERR_CONNECTION_TIMED_OUT");
+		};
+		const service = new UpdaterService(engine, "0.6.31", true, translate);
+
+		await service.check();
+
+		expect(service.getState()).toMatchObject({ phase: "error", error: "updater.errors.checkFailed" });
+	});
+
+	it("reports a missing update configuration as an error instead of up to date", async () => {
+		const service = new UpdaterService(new FakeUpdateEngine(), "0.6.31", true, translate);
+
+		await service.check();
+
+		expect(service.getState()).toMatchObject({
+			phase: "error",
+			error: "updater.errors.configurationUnavailable",
+		});
+	});
+
 	it("reports progress and marks the downloaded update ready", async () => {
 		const engine = createAvailableEngine();
 		const service = new UpdaterService(engine, "0.5.21", true, translate);
