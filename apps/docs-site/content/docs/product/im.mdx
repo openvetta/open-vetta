@@ -3,7 +3,7 @@ title: 配置 IM 渠道
 description: 在设置 → Claw 中配置 IM 渠道，选择绑定、凭证或本机权限，并完成连接验证。
 ---
 
-消息渠道配置位于 **设置 → Claw** 的 **消息渠道** 区域。当前客户端注册了八种传输渠道；不同渠道的接入方式、平台限制和成熟度不同。同一时间只有一个 **活动渠道**，切换前请确认旧渠道上的任务已结束。
+消息渠道配置位于 **设置 → Claw** 的 **消息渠道** 区域。当前客户端列出八种传输渠道，其中 WhatsApp 尚未开放；不同渠道的接入方式、平台限制和成熟度不同。同一时间只有一个 **活动渠道**，切换前请确认旧渠道上的任务已结束。
 
 完成渠道配置后，阅读 [Vetta Claw](/product/claw/) 了解总开关、对话模型与会话命令。
 
@@ -13,11 +13,11 @@ description: 在设置 → Claw 中配置 IM 渠道，选择绑定、凭证或�
 | --- | --- | --- | --- |
 | 飞书 | 扫码接入，或填写 App ID / App Secret | 飞书开放平台与组织权限 | 稳定入口 |
 | 微信 | QR 绑定 ClawBot | 使用微信扫描并保持 Vetta 运行 | 稳定入口 |
-| Telegram | Bot Token | 需要在 BotFather 创建机器人 | 可用，按客户端表单为准 |
-| Slack | Bot Token + App Token | 需要 Socket Mode 与对应 scopes | 可用，按客户端表单为准 |
-| Discord | Bot Token | 需要开启 Message Content Intent | 可用，按客户端表单为准 |
+| Telegram | Bot Token | 需要在 BotFather 创建机器人；群里需要 @ 它 | 可用，按客户端表单为准 |
+| Slack | Bot Token + App Token | 需要 Socket Mode 与对应 scopes；频道里需要 @ 它 | 可用，按客户端表单为准 |
+| Discord | Bot Token | 需要开启 Message Content Intent；服务器里需要 @ 它 | 可用，按客户端表单为准 |
 | Signal | 托管 QR 绑定，或高级 endpoint/account | 托管模式会使用 signal-cli；高级模式需本机服务 | Beta |
-| WhatsApp | QR 绑定 | 需要在 Vetta 中完成扫码并保持桌面运行 | Beta |
+| WhatsApp | — | — | 未开放：选择它会启动失败，请先使用其他渠道 |
 | iMessage | 本机 Messages 数据库与系统权限 | 仅 macOS，需要 Full Disk Access 与 Automation | Beta |
 
 “可用”表示客户端和网关已提供对应配置与传输实现，不代表第三方平台的账号审核、网络可达性或 API 配额由 Vetta 保证。遇到渠道未出现在当前版本界面时，以客户端实际列表为准。
@@ -39,7 +39,7 @@ description: 在设置 → Claw 中配置 IM 渠道，选择绑定、凭证或�
 
 微信渠道接的是腾讯的 **ClawBot** 机器人：绑定后在微信里和 ClawBot 单聊，它不接管你的个人号，也不处理群聊。
 
-1. 在 **设置 → Claw** 打开微信卡片上的 **绑定** / **管理**。
+1. 在 **设置 → Claw** 点微信卡片上的 **扫码绑定**（已绑定时为 **管理 / 解绑**）。
 2. 用微信扫描二维码并确认授权。
 3. 绑定成功后把活动渠道切到微信，在微信里打开 ClawBot 发送测试消息。
 4. 更换账号时先 **解除绑定**，再重新扫码。
@@ -48,16 +48,17 @@ description: 在设置 → Claw 中配置 IM 渠道，选择绑定、凭证或�
 
 ## 配置其它渠道
 
-其它渠道都从 **设置 → Claw → 消息渠道** 的对应卡片进入。不要把一个渠道的凭证填到另一个渠道：
+其它渠道都从 **设置 → Claw → 消息渠道** 的对应卡片进入，配置对话框里的 **使用说明** 有逐步指引。不要把一个渠道的凭证填到另一个渠道：
 
-- **Telegram**：从 BotFather 获取 Bot Token；可按界面提示限制允许的用户。
+- **Telegram**：从 BotFather 获取 Bot Token；建议用 @userinfobot 查到自己的用户 ID 填进允许列表，留空表示任何找到这个机器人的人都能用。
 - **Slack**：同时填写 Bot Token 和 App Token，并在 Slack 应用中启用 Socket Mode 及所需 scopes。
 - **Discord**：创建 Bot，开启 Message Content Intent，再把 Token 填入 Vetta。
-- **Signal**：默认优先走本机托管的 QR 绑定；只有使用外部 signal-cli 服务时才填写 endpoint 与 E.164 account。
-- **WhatsApp**：点击绑定并扫描二维码；会话状态由网关保存，解除绑定后再更换账号。
+- **Signal**：先按对话框给出的命令安装 signal-cli，再扫码把 Vetta 关联为手机 Signal 的一台设备。回复用的是你本人的号码，建议在允许列表里填上号码。只有使用外部 signal-cli 服务时才填写服务地址与 E.164 账号。
 - **iMessage**：在 macOS 系统设置授予 Vetta 访问 Messages 数据与自动化控制的权限；它不需要 Bot Token。
 
-保存后使用 **测试连接** 或发送一条最小私聊消息。结构校验通过不等于第三方服务已经接受消息；连接状态、实时日志和目标 IM 中的实际回复才是最终验收证据。
+WhatsApp 卡片仍会显示，但该渠道尚未开放，切换为活动渠道会启动失败。
+
+保存后使用 **测试连接**（Telegram、Slack、Discord 的配置对话框提供）或发送一条最小私聊消息。结构校验通过不等于第三方服务已经接受消息；连接状态、实时日志和目标 IM 中的实际回复才是最终验收证据。
 
 ## 安全与恢复
 

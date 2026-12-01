@@ -1,13 +1,15 @@
 ---
 title: 配置 MCP 连接器
-description: 在能力页添加推荐或自定义 MCP，并管理凭证与自动批准。
+description: 在能力页添加公开列表中的或自定义的 MCP，并管理凭证与自动批准。
 ---
 
-MCP 让 Agent 调用外部工具与数据源。在桌面端，MCP 通过侧栏 **能力** 管理（「连接」分组、推荐项，以及 **添加能力 → 手动添加 MCP**）。设置页侧栏不再单独挂载 MCP 页签。
+MCP 让 Agent 调用外部工具与数据源。在桌面端，MCP 通过侧栏 **能力** 管理（「公开」列表的「连接」分组，以及 **添加能力 → 手动添加 MCP**）。设置页侧栏不再单独挂载 MCP 页签。
 
 配置文件：`~/.vetta/agent/mcp.json`（全局）。OAuth 凭证可能额外保存在 `~/.vetta/agent/mcp-auth/`。
 
-全局 MCP 连接会在应用启动后预热并跨会话复用。项目 `.vetta/mcp.json` 中的连接、引用 `${PROJECT_ROOT}` 的全局连接，以及设置了 `"resourceScope": "workspace"` 的全局连接仍按工作区隔离，并可使用当前工作区的 MCP roots。依赖 `roots/list`、但配置文本里没有 `${PROJECT_ROOT}` 的全局连接，应在高级 JSON 配置中显式设置 `resourceScope` 为 `workspace`。
+MCP 服务总在这台电脑上运行，在 SSH 远程项目里也一样：stdio 命令在本机启动，HTTP 请求从本机发出。
+
+全局 MCP 连接会在应用启动后预热并跨会话复用。项目 `.vetta/mcp.json` 中的连接、引用 `${PROJECT_ROOT}` 的全局连接，以及设置了 `"resourceScope": "workspace"` 的全局连接仍按项目隔离，并以当前项目目录作为 MCP roots。依赖 `roots/list`、但配置文本里没有 `${PROJECT_ROOT}` 的全局连接，应在高级 JSON 配置中显式设置 `resourceScope` 为 `workspace`。
 
 ## 兼容项目里的 `.mcp.json`
 
@@ -26,31 +28,25 @@ MCP 让 Agent 调用外部工具与数据源。在桌面端，MCP 通过侧栏 *
 
 你已经说清「只给这个项目」或「所有项目」时它不会再问。确认弹窗会显示配置位置。因为项目文件会进仓库，项目级连接里的密钥应写成 `${环境变量名}` 引用，真实值放在环境变量里，不要写明文。
 
-## 添加推荐 / 发现中的 MCP
+## 从公开列表添加 MCP
 
-发现列表中的推荐连接器来自内置预设与市场数据。当前代码中标记为可在发现列表展示的内置示例包括（以你安装的客户端版本为准）：
-
-- **Notion**（远程 HTTP，浏览器 OAuth）
-- **Figma**（stdio + API Key）
-- **GitHub**（远程 HTTP + Personal Access Token）
-
-其它预设可能已内置匹配逻辑但未在发现列表展示。
+**能力 → 公开** 的「连接」分组列出已启用能力来源提供的 MCP，默认来自内置的 Vetta 官方来源，你自行添加的[能力来源](/product/abilities/)里的 MCP 也会列在这里。具体有哪些连接器以你看到的列表为准。
 
 <Steps>
   <Step>
     ### 选择连接器
 
-    在 **能力 → 发现** 中打开 MCP 详情。
+    在 **能力 → 公开** 中打开 MCP 详情，选择 **添加能力**。
   </Step>
   <Step>
     ### 完成凭证或授权
 
-    按提示填写密钥，或完成浏览器授权 / 设备码流程。未完成配置前状态为 **需配置**。
+    按提示填写密钥、完成浏览器账户授权，或用对应 App 扫码登录。未完成配置前状态为 **需要配置**。部分连接器由 Vetta 在本机托管运行，首次使用可能需要先下载运行依赖；它们的 **连接设置** 可填写代理地址。
   </Step>
   <Step>
     ### 在会话中验证
 
-    保存并启用后，在对话中让 Agent 列出或调用相关工具。
+    启用后，详情页的 **可用工具** 会列出这个 MCP 提供的工具。再在对话中让 Agent 列出或调用相关工具。
   </Step>
 </Steps>
 
@@ -60,7 +56,7 @@ MCP 让 Agent 调用外部工具与数据源。在桌面端，MCP 通过侧栏 *
 
 <Tabs items={["STDIO", "HTTP", "SSE"]}>
   <Tab value="STDIO">
-    本地进程：填写 **命令**、**参数**，可选环境变量与工作目录。
+    本地进程：填写命令和参数，可选环境变量与工作目录。
 
     配置落盘形态示例（键名即服务名）：
 
@@ -139,7 +135,7 @@ MCP 让 Agent 调用外部工具与数据源。在桌面端，MCP 通过侧栏 *
 </Callout>
 
 <Continue>
-  <ContinueLink href="/product/abilities/" title="管理能力" description="查看发现、我的、启用状态和其它能力类型。" />
+  <ContinueLink href="/product/abilities/" title="管理能力" description="查看公开、个人、启用状态和其它能力类型。" />
   <ContinueLink href="/core/context-tools-and-permissions/" title="工具与权限" description="理解工具调用、确认请求和完全访问的边界。" />
   <ContinueLink href="/troubleshooting/" title="连接器不可用" description="按连接状态、进程、网络与认证逐层排查。" />
 </Continue>

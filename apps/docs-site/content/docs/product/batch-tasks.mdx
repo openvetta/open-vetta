@@ -74,13 +74,13 @@ C:\work\docs-site
     <PanelItem title="项目名称">列表和推送中显示的名称</PanelItem>
     <PanelItem title="提示词">应用于每个目录的同一任务说明，可用 `/` 唤出技能</PanelItem>
     <PanelItem title="模型">所有子任务使用的模型</PanelItem>
-    <PanelItem title="文件夹列表">每行或每次选择一个目录，每个目录生成一个子任务</PanelItem>
+    <PanelItem title="文件夹列表">用「选择添加」逐个选目录，或用「文本添加」每行粘贴一个路径；每个目录生成一个子任务</PanelItem>
   </PanelGroup>
   <PanelGroup title="执行约束">
     <PanelItem title="并发数">同时处于运行中的子任务上限</PanelItem>
     <PanelItem title="超时">单次运行硬超时；暂停后恢复会重新计时</PanelItem>
-    <PanelItem title="沙盒状态">跟随默认、完全访问或使用沙盒</PanelItem>
-    <PanelItem title="产物校验">子任务目录顶层必须全部匹配的文件名或 glob</PanelItem>
+    <PanelItem title="沙盒状态">跟随全局默认、完全访问或使用沙盒</PanelItem>
+    <PanelItem title="产物校验">可选。每行一个文件名或通配符，子任务目录顶层必须全部匹配才算成功</PanelItem>
     <PanelItem title="消息推送">子任务完成和项目全部完成时通知已配置 Webhook</PanelItem>
   </PanelGroup>
 </Panel>
@@ -121,8 +121,9 @@ C:\work\docs-site
 <Beats>
   <li>**开始**：按并发数把未执行或可恢复的任务加入队列。</li>
   <li>**停止**：中断运行中任务，并清空除已完成外的会话、产物和状态后重置；确认框会说明具体影响。</li>
-  <li>**重置失败**：只清理失败任务并重新入队，不必重跑全部目录。</li>
-  <li>单任务支持执行、继续、重试、重新运行、删除和跳转到会话。</li>
+  <li>**N 失败 · 重置**：点任务列表上的这个标记，只清理失败任务并重新入队，不必重跑全部目录。</li>
+  <li>**重置**：删除所有任务（包括已完成）的会话和文件，然后重新执行全部任务。</li>
+  <li>单任务支持执行、继续、重试、重新运行、取消等待、删除和跳转到会话。</li>
 </Beats>
 
 活动面板中的 **执行进度** 用于看整体；进入单任务会话检查工具、消息和具体失败原因。

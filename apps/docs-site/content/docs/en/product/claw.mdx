@@ -13,12 +13,12 @@ Claw session data is stored in the im-gateway directory, such as `~/.vetta/im-ga
   <Step>
     ### Enable Claw
 
-    Open **Settings → Claw** and turn on the main switch. The active channel must already be configured, such as Feishu App credentials or a bound WeChat account; otherwise Vetta cannot enable Claw.
+    Open **Settings → Claw** and turn on **Enable IM Bridge**. When the active channel is Telegram, Slack, or Discord, the bridge only starts after its token is filled in. Scan-based channels such as Feishu and WeChat can be enabled first and bound by scanning afterward.
   </Step>
   <Step>
     ### Choose the conversation model
 
-    Choose a **Conversation model** on the same page, optionally set a thinking level, and select **Test connection**.
+    Choose a **Chat Model** on the same page, optionally set a thinking level, and click **Test Connection**. Without one, Claw follows the global default model.
   </Step>
   <Step>
     ### Configure a messaging channel
@@ -28,21 +28,32 @@ Claw session data is stored in the im-gateway directory, such as `~/.vetta/im-ga
   <Step>
     ### Keep the desktop running
 
-    The state should be running. Fully quitting Vetta stops the sidecar and prevents new messages from arriving. Use the status area for process details, **View logs**, and **Restart**.
+    The state should be running. Fully quitting Vetta stops the sidecar and prevents new messages from arriving. **Status & Logs** shows the bridge process and the latest error, with **View live logs** and **Restart Bridge**.
   </Step>
 </Steps>
 
 ## Session commands
 
-Send these commands in a bound IM direct message; the current `im-gateway` command set is authoritative:
+Send these commands in a chat with the bot; the current `im-gateway` command set is authoritative. Feishu and WeChat support private chats only. In Telegram, Slack, and Discord you can also @ the bot in a group:
 
 | Command | Purpose |
 | --- | --- |
 | `/help` | Show available commands |
 | `/new` | Start a new session in the current conversation and clear context; facts that can be retained are written to long-term memory when possible |
 | `/whoami` | Show diagnostics for the current user, session directory, and connection pool |
+| `/notify` | Send future results of automations with **Send via Claw** turned on to this chat |
 
 Project-switching commands such as the old `/projects` and `/use` are removed. IM works in the Claw session directory and does not switch desktop projects inside a channel.
+
+## Where automation results go
+
+Automations with **Send via Claw** turned on post their results to the chat shown under **Automation results**:
+
+- The first private chat with the bot becomes the receiving chat automatically, shown as **First private chat**.
+- To use another chat, including a group, send `/notify` there. Settings then shows **Chat chosen with /notify**.
+- **Clear** removes the current receiving chat. Each channel keeps its own, and disconnecting a channel clears it.
+
+See [Create an automation](/product/automation/).
 
 ## Boundaries
 

@@ -1,9 +1,9 @@
 ---
 title: 配置消息推送
-description: 在设置中添加飞书或钉钉 Webhook，供批量任务等场景推送通知。
+description: 在设置中添加飞书或钉钉 Webhook，供批量任务和自动化推送通知。
 ---
 
-入口：**设置 → 消息推送**。用于把任务完成等事件推送到群机器人（常见为 **飞书 / 钉钉**）。凭据保存在本机（如 `~/.vetta/desktop-app/webhook-credentials.json` 一类路径）。
+入口：**设置 → 消息推送**。用于把批量任务、自动化的执行结果推送到群机器人（常见为 **飞书 / 钉钉**）。凭据保存在本机（如 `~/.vetta/desktop-app/webhook-credentials.json` 一类路径）。
 
 ## 添加渠道
 
@@ -22,6 +22,7 @@ description: 在设置中添加飞书或钉钉 Webhook，供批量任务等场�
 ## 谁会触发推送
 
 - **批量任务** 创建/编辑时若勾选 **启用消息推送**：每个子任务完成时推送一次，项目全部完成时再推送汇总。
+- **自动化** 在任务的 **通知** 中配置 **Webhook 通知**：选择要发到哪些 Webhook、发送时机（总是 / 仅成功时 / 仅失败时）和通知文案。每次执行结束按时机推送，中止的执行不发送；已停用的 Webhook 不会发送。详见 [创建自动化任务](/product/automation/)。
 - 其它产品能力是否推送，以当前客户端实现为准；未在界面声明的事件不要假定会触发。
 
 ## 安全
@@ -33,5 +34,6 @@ description: 在设置中添加飞书或钉钉 Webhook，供批量任务等场�
 
 <Cards>
   <Card title="批量任务" href="/product/batch-tasks/" description="可在批量项目中启用消息推送。" />
+  <Card title="创建自动化任务" href="/product/automation/" description="在自动化的通知中选择 Webhook。" />
   <Card title="故障排查" href="/troubleshooting/" description="其它运行问题。" />
 </Cards>

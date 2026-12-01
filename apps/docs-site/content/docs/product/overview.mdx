@@ -9,9 +9,9 @@ description: 按任务选择模型、能力、知识库、批量任务、自动�
   <li>能力、知识和自动化是一次成功任务的延伸</li>
 </Takeaways>
 
-Vetta 桌面端将 Agent、项目上下文和本机工具整合在一个工作空间中。以下按「要完成什么」组织，不要求先理解内部架构。
+Vetta 桌面端把 Agent、项目上下文和本机工具放在同一个应用里。以下按「要完成什么」组织，不要求先理解内部架构。
 
-第一次使用时，先阅读[理解 Vetta 的工作方式](/core/overview/)；它解释工作区、会话、工具和结果之间的关系，避免把 Vetta 当成只生成答案的聊天框。
+第一次使用时，先阅读[理解 Vetta 的工作方式](/core/overview/)；它解释项目、会话、工具和结果之间的关系，避免把 Vetta 当成只生成答案的聊天框。
 
 ## 开始工作
 
@@ -29,7 +29,7 @@ Vetta 桌面端将 Agent、项目上下文和本机工具整合在一个工作�
   <Step>
     ### 按需接入能力与资料
 
-    需要外部工具时在 [能力](/product/abilities/) 中添加 MCP 或技能；需要长期资料时使用 [知识库](/product/knowledge-base/)。
+    需要外部工具时在 [能力](/product/abilities/) 中添加 MCP、技能或插件；需要长期资料时使用 [知识库](/product/knowledge-base/)。
   </Step>
 </Steps>
 
@@ -43,7 +43,7 @@ Vetta 桌面端将 Agent、项目上下文和本机工具整合在一个工作�
     同一提示处理多个文件夹，可设并发与产物校验。每个目录必须能独立验收。
   </Entry>
   <Entry href="/product/automation/" kicker="03 / SCHEDULE" title="自动化">
-    单次、每天或按小时间隔调度任务；需保持应用运行。
+    单次、按间隔、每小时、每天、每周、每月或 cron 表达式调度任务；需保持应用运行。
   </Entry>
   <Entry href="/product/claw/" kicker="04 / CHANNEL" title="Claw / IM">
     在已配置的 IM 渠道中继续对话，桌面端保持运行。
@@ -52,9 +52,15 @@ Vetta 桌面端将 Agent、项目上下文和本机工具整合在一个工作�
     飞书/钉钉 Webhook，供批量任务等推送通知。
   </Entry>
   <Entry href="/product/remote-control/" kicker="06 / PHONE" title="远程连接">
-    用 iPhone 或 Android 继续这台电脑上的会话。Android 还可以查看并操作桌面。
+    用 iPhone 或 Android 继续这台电脑上的会话，也可以查看并操作电脑桌面。
   </Entry>
-  <Entry href="/product/settings/" kicker="07 / CONFIG" title="设置参考">
+  <Entry href="/product/agent-teams/" kicker="07 / TEAM" title="智能体团队">
+    一个负责人带几位常驻成员分阶段完成任务：取证、实现、审查各有其人。
+  </Entry>
+  <Entry href="/product/design/" kicker="08 / DESIGN" title="设计画布">
+    在画布上生成可运行的界面，选中即改，导出图片或 PDF。
+  </Entry>
+  <Entry href="/product/settings/" kicker="09 / CONFIG" title="设置参考">
     按入口查找模型、权限、快捷键、环境和集成配置。
   </Entry>
 </Entries>
@@ -63,7 +69,7 @@ Vetta 桌面端将 Agent、项目上下文和本机工具整合在一个工作�
 
 <Entries>
   <Entry href="/core/workspaces-and-sessions/" kicker="BOUNDARY" title="项目、工作区与会话">
-    选择文件边界，管理历史、分叉和项目指令。
+    选择本机或 SSH 远程目录作为文件边界，管理历史、分叉和项目指令。
   </Entry>
   <Entry href="/core/context-tools-and-permissions/" kicker="CONTROL" title="上下文、工具与权限">
     引用材料、选择执行模式并处理权限请求。
@@ -98,14 +104,14 @@ Vetta 桌面端将 Agent、项目上下文和本机工具整合在一个工作�
 
 <Continue>
 	<ContinueLink href="/examples/" title="浏览实战示例" description="从完整起始状态、任务输入和验收步骤开始。" />
-  <ContinueLink href="/product/abilities/" title="能力市场" description="发现 / 我的、导入技能与插件、手动 MCP、外置仓库。" />
+  <ContinueLink href="/product/abilities/" title="能力市场" description="公开 / 个人、导入技能与插件包、手动 MCP、能力来源。" />
   <ContinueLink href="/product/agent-teams/" title="智能体团队" description="用有负责人和分工的常驻团队完成一次任务。" />
-  <ContinueLink href="/product/design/" title="用 Vetta 做设计" description="在设计画布上生成真实界面，选中改稿、预览与导出。" />
-  <ContinueLink href="/product/mcp/" title="MCP 连接器" description="推荐连接、凭证与手动 STDIO/HTTP 配置。" />
+  <ContinueLink href="/product/design/" title="用 Vetta 做设计" description="在设计画布上生成真实界面，选中改稿、交互预览与导出。" />
+  <ContinueLink href="/product/mcp/" title="MCP 连接器" description="公开列表、凭证与手动 STDIO / HTTP / SSE 配置。" />
   <ContinueLink href="/product/browser/" title="浏览器操作" description="在真实浏览器里读页、填表、复用登录态。" />
-  <ContinueLink href="/product/settings/" title="设置参考" description="按平台和构建模式查找所有主要设置入口。" />
-  <ContinueLink href="/product/remote-control/" title="远程连接与移动端" description="配对 iPhone 或 Android，继续会话，并按手机打开桌面画面。" />
+  <ContinueLink href="/product/settings/" title="设置参考" description="按设置页查找模型、权限、SSH 主机和集成等入口。" />
+  <ContinueLink href="/product/remote-control/" title="远程连接与移动端" description="配对 iPhone 或 Android，继续会话，并在手机上操作电脑桌面。" />
   <ContinueLink href="/plugins/overview/" title="插件开发" description="扩展界面、消息卡片与 Agent 工具。" />
   <ContinueLink href="/themes/overview/" title="主题开发" description="外观、组件与主题页面。" />
-  <ContinueLink href="/troubleshooting/" title="故障排查" description="登录、模型、文件访问与插件加载。" />
+  <ContinueLink href="/troubleshooting/" title="故障排查" description="模型、文件访问、MCP 与插件加载。" />
 </Continue>
