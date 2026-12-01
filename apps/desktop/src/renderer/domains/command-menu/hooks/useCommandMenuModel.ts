@@ -549,7 +549,8 @@ export function useCommandMenuModel({ onOpenSession }: UseCommandMenuModelArgs):
 			setSelectedId((current) => {
 				if (orderedIds.length === 0) return null;
 				const index = current ? orderedIds.indexOf(current) : -1;
-				const next = (index + delta + orderedIds.length) % orderedIds.length;
+				// 到顶 / 到底就停住，不绕回另一端：连按方向键冲过头时，选中项突然跳到列表另一头会让人迷失位置。
+				const next = Math.min(Math.max(index + delta, 0), orderedIds.length - 1);
 				return orderedIds[next];
 			});
 		},
