@@ -40,30 +40,32 @@ function renderTrigger() {
 }
 
 const button = () => screen.getByRole("button");
+const indicator = () => button().querySelector<HTMLElement>("[data-trigger-indicator]");
 
 describe("SidebarCommandMenuTrigger indicator", () => {
 	it("follows the command menu's active sessions and clears when they are gone", () => {
 		const store = renderTrigger();
 		expect(button().querySelector("[data-trigger-indicator]")).toBeNull();
-		expect(button().querySelector("[data-status]")).toBeNull();
 
 		act(() => store.set(runningSessionPathsAtom, new Set(["/a"])));
-		expect(button().querySelector('[data-status="active"]')).not.toBeNull();
+		expect(indicator()?.dataset.triggerIndicator).toBe("running");
+		expect(indicator()?.textContent).toBe("1");
 		expect(button().getAttribute("title")).toContain("Running");
 
 		act(() => store.set(attentionSessionPathsAtom, new Set(["/b"])));
-		expect(button().querySelector('[data-trigger-indicator="unread"]')).not.toBeNull();
+		expect(indicator()?.dataset.triggerIndicator).toBe("unread");
+		expect(indicator()?.textContent).toBe("2");
 		expect(button().getAttribute("title")).toContain("Just finished");
 
 		act(() => store.set(pendingInteractionPathsAtom, new Map([["/a", 1]])));
-		expect(button().querySelector('[data-trigger-indicator="waiting"]')).not.toBeNull();
+		expect(indicator()?.dataset.triggerIndicator).toBe("waiting");
+		expect(indicator()?.textContent).toBe("2");
 
 		act(() => {
 			store.set(runningSessionPathsAtom, new Set());
 			store.set(pendingInteractionPathsAtom, new Map());
 			store.set(attentionSessionPathsAtom, new Set());
 		});
-		expect(button().querySelector("[data-trigger-indicator]")).toBeNull();
-		expect(button().querySelector("[data-status]")).toBeNull();
+		expect(indicator()).toBeNull();
 	});
 });
