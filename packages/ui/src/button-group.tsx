@@ -58,7 +58,7 @@ function ButtonGroup({
 					"shadow-none",
 					variant !== "ghost" && "bg-foreground/[0.06] dark:bg-white/[0.08]",
 					variant === "glass" &&
-						"dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.22),inset_0_-1px_0_rgb(255_255_255/0.1),inset_0_0_20px_rgb(255_255_255/0.05),0_8px_32px_rgb(0_0_0/0.18)]",
+						"dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.12),inset_0_-1px_0_rgb(255_255_255/0.05),inset_0_0_20px_rgb(255_255_255/0.03),0_8px_32px_rgb(0_0_0/0.18)]",
 					variant === "glass" && blur && "backdrop-blur-md backdrop-saturate-150",
 					// 幽灵态没有容器底，分隔线会悬空，一并去掉。
 					variant === "ghost" && "*:before:hidden",
