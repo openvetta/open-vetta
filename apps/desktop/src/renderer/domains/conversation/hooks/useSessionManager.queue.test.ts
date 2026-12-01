@@ -404,7 +404,7 @@ it.each([false, true])("截图准备期间保护新输入并在所属会话恢�
 		modelSupportsImagesAtom,
 		newSessionInputDraftKey,
 	} = await import("@shared/store/atoms");
-	const { stageNewSessionSend, stagedSendRecoveriesAtom } = await import("../services/staged-new-session-send");
+	const { stageNewSessionSend } = await import("../services/staged-new-session-send");
 	const capture = {
 		version: 1 as const,
 		id: "capture-racing",
@@ -453,10 +453,6 @@ it.each([false, true])("截图准备期间保护新输入并在所属会话恢�
 	}
 	expect(store.get(inputValueAtom)).toBe("newer text");
 	expect(store.get(browserCapturesAtom)).toEqual([]);
-	expect(store.get(stagedSendRecoveriesAtom).get(stagedInput.optimisticMessage.id)).toMatchObject({
-		draftKey: sessionPath,
-		staged: { browserCaptures: [capture] },
-	});
 });
 
 it("暂停批任务不续跑无法承载的截图，并保留带备注的编辑器草稿", async () => {
@@ -1146,7 +1142,6 @@ it("排队消息失败时用户已在写下一条，新草稿保留、失败的�
 	const store = await mount("排队消息", true);
 	const { activeInputDraftKeyAtom, browserCapturesAtom, inputSegmentsAtom, inputValueAtom, modelSupportsImagesAtom } =
 		await import("@shared/store/atoms");
-	const { stagedSendRecoveriesAtom } = await import("../services/staged-new-session-send");
 	const capture = {
 		version: 1 as const,
 		id: "capture-queued-newer",
@@ -1175,12 +1170,6 @@ it("排队消息失败时用户已在写下一条，新草稿保留、失败的�
 
 	expect(store.get(inputValueAtom)).toBe("下一条");
 	expect(store.get(browserCapturesAtom)).toEqual([]);
-	expect([...store.get(stagedSendRecoveriesAtom).values()]).toEqual([
-		expect.objectContaining({
-			draftKey: sessionPath,
-			staged: expect.objectContaining({ rawText: "排队消息", browserCaptures: [capture] }),
-		}),
-	]);
 });
 
 it("排队消息已开始一轮、这一轮失败时，不把消息还原回输入框，免得重发成两条", async () => {
@@ -1198,7 +1187,6 @@ it("排队消息已开始一轮、这一轮失败时，不把消息还原回输�
 		inputValueAtom,
 		modelSupportsImagesAtom,
 	} = await import("@shared/store/atoms");
-	const { stagedSendRecoveriesAtom } = await import("../services/staged-new-session-send");
 	const capture = {
 		version: 1 as const,
 		id: "capture-turn-failed",
@@ -1224,6 +1212,5 @@ it("排队消息已开始一轮、这一轮失败时，不把消息还原回输�
 	expect(result?.status).toBe("failed");
 	expect(store.get(inputValueAtom)).toBe("");
 	expect(store.get(browserCapturesAtom)).toEqual([]);
-	expect(store.get(stagedSendRecoveriesAtom).size).toBe(0);
 	expect(JSON.stringify(store.get(conversationFeedAtom))).toContain("模型调用失败");
 });

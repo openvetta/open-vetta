@@ -1,5 +1,4 @@
 import { InputBarToolbar } from "./InputBarToolbarActions";
-import { StagedSendRecovery } from "./StagedSendRecovery";
 import { InputBarModelAction } from "./InputBarToolbar";
 import { useBottomPanelPills } from "@domains/bottom-panel/hooks/useBottomPanelPills";
 import { pathBasename, toVettaFileUrl } from "@shared/lib/utils";
@@ -255,13 +254,10 @@ export const DefaultInputBarConnector = memo(function DefaultInputBarConnector(p
 	};
 
 	return (
-		<>
-			<StagedSendRecovery />
-			<InputBar model={model}>
-				<InputBarToolbar model={model}>
-					<InputBarModelAction visible={!model.commands?.slashOpen} />
-				</InputBarToolbar>
-			</InputBar>
-		</>
+		<InputBar model={model}>
+			<InputBarToolbar model={model}>
+				<InputBarModelAction visible={!model.commands?.slashOpen} />
+			</InputBarToolbar>
+		</InputBar>
 	);
 });

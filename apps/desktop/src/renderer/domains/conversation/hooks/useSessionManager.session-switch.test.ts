@@ -867,8 +867,7 @@ it("新会话首发在建会话途中被切走时不留下全局忙碌态", { ti
 	expect(store.get(activeSessionAtom)?.runtimeId).toBe("runtime-second");
 	expect(store.get(pendingSessionSendAtom)).toBeNull();
 	expect(store.get(isConversationBusyAtom)).toBe(false);
-	// 首条消息没有派发到被取代的 Runtime，而是留作新会话草稿里的可恢复项。
+	// 首条消息不会派发到被取代的 Runtime，也不会写进切到的会话的输入框。
 	expect(prompt).not.toHaveBeenCalled();
-	const { stagedSendRecoveriesAtom } = await import("../services/staged-new-session-send");
-	expect([...store.get(stagedSendRecoveriesAtom).values()].map((entry) => entry.staged.rawText)).toEqual(["hello"]);
+	expect(store.get(inputValueAtom)).toBe("");
 });
