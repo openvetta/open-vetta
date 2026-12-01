@@ -1,46 +1,113 @@
 ---
 title: Quick start
-description: Install Vetta, complete the first-run flow, configure a model, and prepare a workspace for a verifiable task.
+description: Install Vetta, complete the first-run guide, configure a model, and prepare a project for a verifiable task.
 ---
 
 <Takeaways>
   <li>A desktop build for the current operating system</li>
   <li>At least one working default model</li>
-  <li>A project that can be opened and used for a session</li>
+  <li>A project you can add and use for a session</li>
 </Takeaways>
 
-After this page, Vetta has a working model and can create a project. Builds that include an account also finish sign-in. The open-source build has no account: configure your own model and continue. Setup normally takes only a few minutes.
+After this page, Vetta has a working model and can add projects. Vetta needs no account registration or sign-in; you configure your own models. Setup normally happens once. Afterwards you can start tasks from a project or from Chat.
+
+If you are upgrading an existing installation, moving to another device, or running from source, read [installation, updates, and migration](/getting-started/installation-and-updates/) first, then return here for the first-run configuration.
+
+<MediaFrame>
+  <img src="/images/product/workspace.webp" alt="The Vetta main window after first-run setup" width="2000" height="1361" />
+  <figcaption>When setup is done, the sidebar holds projects, sessions, and common entries; the center area creates sessions and accepts tasks.</figcaption>
+</MediaFrame>
 
 ## Before you start
 
-| Requirement | What to prepare |
-| --- | --- |
-| Computer | Windows, macOS, or Linux; use the [download page](https://openvetta.com/download) as the source of truth for available builds |
-| Account | Only builds that include a Vetta account ask you to authorize in the browser. The open-source build skips this |
-| Model service | An organization-provided model or a provider configured under **Settings → Model configuration** |
+<Kit>
+  <KitItem index="01" title="Computer">
+    Windows, macOS, or Linux. The [download page](https://openvetta.com/download) is the source of truth for available builds.
+  </KitItem>
+  <KitItem index="02" title="Model service">
+    Credentials for at least one model service, such as a provider API key or a compatible endpoint and key from your organization.
+  </KitItem>
+  <KitItem index="03" title="Project directory">
+    A local directory the Agent may read and change. For the first run, use a test directory backed by Git or another backup.
+  </KitItem>
+</Kit>
 
 ## Install and launch
 
-1. Download the installer for the current operating system and CPU architecture from the [Vetta download page](https://openvetta.com/download).
-2. Launch Vetta and complete the first-run guide. Choose the UI language and appearance, and grant macOS permissions when requested. Builds with an account then ask you to authorize in the browser. The open-source build has no account step.
-3. On a build with accounts, confirm that the account area shows a signed-in state. If the link expired, use **Re-authorize** in the login dialog. Skip this on the open-source build.
+<Steps>
+  <Step>
+    ### Download and install
+
+    Get the installer for the current operating system and CPU architecture from the [Vetta download page](https://openvetta.com/download), install it, and launch Vetta. A platform or architecture missing from the download page has no build; do not substitute a package for another platform.
+  </Step>
+  <Step>
+    ### Complete the first-run guide
+
+    The first launch opens a short guide:
+
+    1. **Language & appearance**: choose the UI language (follows the system by default), appearance mode, and theme colors.
+    2. **Grant permissions** (macOS only): grant screen capture, automation, and system notification permissions when prompted. All of them are optional and can be changed later under **Settings → Permissions**.
+    3. **Welcome to Vetta**: click **Get started** to enter the main window.
+
+    You can reopen the guide later from **App setup guide** under **Settings → General**.
+  </Step>
+</Steps>
 
 ## Configure a model
 
-Open **Settings → Model configuration**. Choose a preset provider, enter its API key, pull the model list, and set one model as the default. For a custom provider, configure its API type, Base URL, model ID, and key explicitly.
+Open **Settings → Models** (the sidebar's **More → Model Settings** also leads there):
+
+<Beats>
+  <li>Under **Preset Providers**, choose a supported provider (such as Claude, OpenAI, DeepSeek, Z.ai (GLM), Kimi, Grok, Qwen, or Gemini) and enter its API key.</li>
+  <li>Use **Fetch from API** to pull the model list and add models, or use **Add model** manually.</li>
+  <li>Choose your usual model in **Default model** at the top of the page. New sessions, automations, and other entry points use it when no model is selected; a model picked in the input bar takes priority.</li>
+  <li>Optional: adjust the global level under **Thinking Mode** (Off, Minimal, Low, Medium, High, XHigh). Models that do not support a level fall back automatically.</li>
+</Beats>
+
+Without a preset, use **Add provider** to configure a custom name, API type, Base URL, and API key.
 
 <Callout title="Keep keys private" type="warn">
-  Enter API keys only in the credential configuration UI. Do not put keys in prompts, project files, logs, or issue reports. Local model configuration is stored under `~/.vetta/agent/models.json`.
+  Enter API keys only in the credential configuration UI. Forms such as `sk-...` and `env:MY_API_KEY` are supported. Do not put keys in prompts, project files, or issue reports. The configuration lives locally in `~/.vetta/agent/models.json`.
 </Callout>
+
+## Main window entries
+
+The top of the sidebar holds common entries, with **New Session** always first. On first use, **Capabilities**, **Agents**, and the **Design** gallery from the built-in design plugin (when enabled) are pinned; everything else sits under **More**:
+
+<Panel>
+  <PanelGroup title="Pinned by default">
+    <PanelItem title="New Session">Start a task in Chat or in the selected project</PanelItem>
+    <PanelItem title="Capabilities">Skills, MCP, plugins, and bundles</PanelItem>
+    <PanelItem title="Agents">Manage agents and assemble teams</PanelItem>
+    <PanelItem title="Design">The design gallery of projects that contain designs</PanelItem>
+  </PanelGroup>
+  <PanelGroup title="More">
+    <PanelItem title="Automation">Run tasks once or on a schedule</PanelItem>
+    <PanelItem title="Knowledge">Import and organize long-lived reference material (marked BETA)</PanelItem>
+    <PanelItem title="Batch Tasks">Apply one prompt to many folders</PanelItem>
+    <PanelItem title="Model Settings / Agent Settings / Appearance">Jump to the matching settings section</PanelItem>
+    <PanelItem title="More options">Lists every entry and always stays last</PanelItem>
+  </PanelGroup>
+</Panel>
+
+Navigation is customizable. Open **More** and use **Pin** / **Unpin** to move entries between the **Customize navigation** and **More** groups, or drag to reorder. Up to five entries can be pinned, including New Session; **Reset order** restores the initial layout. Entries contributed by plugins appear here too.
+
+Projects and sessions are listed below the entries. The bottom of the sidebar switches [workspaces](/core/workspaces-and-sessions/#group-with-workspaces) and opens **Settings**, which holds everything else: Claw, knowledge-base processing, environment, notifications, Vetta Vivi, and more.
 
 ## Ready-to-use checklist
 
 <Checklist title="Before the first task">
-  <li>On a build with accounts, the account area shows a signed-in state. The open-source build has no account to check.</li>
-  <li>At least one model is configured and selected as the default.</li>
-  <li>A new session can select the model without a credential or connection error.</li>
-  <li>The correct project directory is open.</li>
-  <li>You understand whether the session uses restricted sandbox or full access.</li>
+  <li>**Settings → Models** has at least one model, selected as the default at the top.</li>
+  <li>A new session can select that model without a credential or connection error.</li>
+  <li>For local files, the correct project directory has been created or opened through **Add Project**.</li>
+  <li>You know whether new sessions run **Sandboxed** or with **Full access**.</li>
 </Checklist>
 
-If a model test fails, fix the provider configuration before retrying a task. Continue with [your first task](/getting-started/first-task/) or [model configuration](/product/models/).
+If a model test fails, fix the configuration before retrying a task. See [model configuration](/product/models/) and [troubleshooting](/troubleshooting/).
+
+<Continue>
+  <ContinueLink href="/getting-started/first-task/" title="Run your first task" description="Choose a project, write the goal, and check the result." />
+  <ContinueLink href="/examples/" title="Pick a worked example" description="Start from a complete code, document, batch, or automation task." />
+  <ContinueLink href="/product/models/" title="Configure models" description="Preset providers, custom providers, and verification." />
+  <ContinueLink href="/product/overview/" title="Product guide overview" description="Browse connection, execution, and extension features by task." />
+</Continue>

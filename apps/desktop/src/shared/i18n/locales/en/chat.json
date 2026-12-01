@@ -79,7 +79,10 @@
 			"durationHour": "{{hr}}h {{min}}m",
 			"empty": "No background tasks",
 			"clearFinished": "Clear finished ({{count}})",
-			"stop": "Stop"
+			"stop": "Stop",
+			"statusExited": "Exited",
+			"detachedBadge": "Detached",
+			"detachedHint": "Processes still running after their command finished (process group {{processGroupId}}). They keep running when Vetta quits; come back to this conversation to stop them."
 		},
 		"mcpTasks": {
 			"statusWorking": "Working",
@@ -524,12 +527,13 @@
 		"releaseToRef": "Release to reference file"
 	},
 	"editDiff": {
-		"anchor": {
-			"badge": "Anchor edit",
+		"block": {
+			"badge": "Block edit",
 			"delete": "Delete",
 			"insertAfter": "Insert after",
 			"replace": "Replace line",
-			"replaceRange": "Replace range"
+			"replaceRange": "Replace range",
+			"unknownTarget": "No target"
 		},
 		"netChangeLabel": "Net {{net}}",
 		"newTextEmpty": "Empty replacement text",
@@ -1206,11 +1210,6 @@
 		"originalLocation": "Original: {{path}}"
 	},
 	"browserCapture": {
-		"unsentDraft": "Unsent draft",
-		"restoreWhenEmpty": "Send or clear your current input to restore the full draft.",
-		"restoreDraft": "Restore full draft",
-		"restoreScreenshots": "Add screenshots and notes to current input",
-		"discardDraft": "Discard unsent draft",
 		"save": "Save annotation",
 		"select": "Select and capture",
 		"restartRequired": "Screenshot support is not loaded. Fully restart the desktop app and try again. In development, restart Electron; refreshing the page does not update the screenshot bridge.",

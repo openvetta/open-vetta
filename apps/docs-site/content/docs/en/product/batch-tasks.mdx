@@ -67,20 +67,20 @@ Set artifact verification to `release-readiness.md`. A normal model reply withou
 
 ## Create a batch project
 
-Open **More → Batch tasks**, select **New project**, and configure:
+Open **More → Batch Tasks**, select **New Project**, and configure:
 
 <Panel>
   <PanelGroup title="Task definition">
     <PanelItem title="Project name">The name shown in lists and notifications</PanelItem>
     <PanelItem title="Prompt">The same task for every directory; `/` can invoke a skill</PanelItem>
     <PanelItem title="Model">The model used by all subtasks</PanelItem>
-    <PanelItem title="Folder list">One directory per line or selection; each creates a subtask</PanelItem>
+    <PanelItem title="Folder list">Use **Pick** to choose directories, or **Text** to paste one path per line; each directory creates a subtask</PanelItem>
   </PanelGroup>
   <PanelGroup title="Execution constraints">
     <PanelItem title="Concurrency">The maximum number of running subtasks</PanelItem>
     <PanelItem title="Timeout">The hard timeout for one run; resuming after a pause starts timing again</PanelItem>
-    <PanelItem title="Sandbox state">Follow default, full access, or sandboxed</PanelItem>
-    <PanelItem title="Artifact verification">File names or globs that must all match at the target directory root</PanelItem>
+    <PanelItem title="Sandbox state">Follow global default, full access, or sandboxed</PanelItem>
+    <PanelItem title="Artifact verification">Optional. One file name or glob per line; all must match at the subtask directory root for it to succeed</PanelItem>
     <PanelItem title="Notifications">Notify the configured webhook when a subtask or the whole project completes</PanelItem>
   </PanelGroup>
 </Panel>
@@ -121,8 +121,9 @@ Open **More → Batch tasks**, select **New project**, and configure:
 <Beats>
   <li>**Start**: enqueue pending or recoverable tasks up to the concurrency limit.</li>
   <li>**Stop**: interrupt running tasks and reset sessions, artifacts, and state except completed items; the confirmation dialog explains the impact.</li>
-  <li>**Reset failed**: clean up only failed tasks and enqueue them again.</li>
-  <li>Each task supports run, continue, retry, rerun, delete, and jump to session.</li>
+  <li>**N failed · reset**: click this badge on the task list to clean up only the failed tasks and enqueue them again, without rerunning every directory.</li>
+  <li>**Reset**: delete the sessions and files of every task, completed ones included, then run all tasks again.</li>
+  <li>Each task supports run, resume, retry, rerun, cancel wait, delete, and go to session.</li>
 </Beats>
 
 Use **Execution progress** in the activity panel for the global view. Open an individual session for tools, messages, and the concrete failure.

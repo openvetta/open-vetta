@@ -25,6 +25,8 @@ export interface DesktopNotificationApi {
 	 * 只存内存，重启清空。
 	 */
 	listAttentionSessions(): Promise<string[]>;
+	/** 把这些会话移出「需要回来看」（启动器「全部已读」）；不在集合里的忽略。 */
+	markSessionsSeen(sessionPaths: readonly string[]): Promise<void>;
 	onAttentionSessionsChanged(handler: (sessionPaths: string[]) => void): () => void;
 	/** 主进程完成策略判定后发送的内置提示音命令。 */
 	onSound(handler: (payload: NotificationSoundPayload) => void): () => void;

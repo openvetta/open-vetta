@@ -72,6 +72,23 @@ describe("DockAttentionTracker", () => {
 		expect(dock.label).toBe("");
 	});
 
+	it("marks a batch seen with a single change notification", () => {
+		const changes: (readonly string[])[] = [];
+		const host: DockBadgeHost = { setBadge: () => {}, bounce: () => {} };
+		const tracker = new DockAttentionTracker(host, (paths) => changes.push(paths));
+		tracker.record("a.jsonl", "unread-result", false);
+		tracker.record("b.jsonl", "unread-result", false);
+		tracker.record("c.jsonl", "action-required", false);
+		changes.length = 0;
+
+		tracker.markManySeen(["a.jsonl", "b.jsonl", "missing.jsonl"]);
+		expect(tracker.sessionPaths).toEqual(["c.jsonl"]);
+		expect(changes).toEqual([["c.jsonl"]]);
+
+		tracker.markManySeen(["missing.jsonl"]);
+		expect(changes).toHaveLength(1);
+	});
+
 	it("drops deleted sessions so the badge cannot get stuck", () => {
 		const { dock, tracker } = createTracker();
 		tracker.record("project/a.jsonl", "unread-result", false);

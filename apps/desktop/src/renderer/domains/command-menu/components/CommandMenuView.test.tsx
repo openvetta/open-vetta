@@ -17,6 +17,7 @@ const labels = {
 	title: "Command Menu",
 	actionsLabel: "Actions",
 	newSession: "New session",
+	markAllRead: "Mark all read",
 	hintSelect: "Open",
 	hintClose: "Close",
 };
@@ -38,7 +39,6 @@ function props(overrides: Partial<CommandMenuViewProps> = {}): CommandMenuViewPr
 		groups: [],
 		selectedId: null,
 		labels,
-		suppressSelectionAnimation: false,
 		onQueryChange: vi.fn(),
 		onHoverItem: vi.fn(),
 		onActivateItem: vi.fn(),
@@ -58,6 +58,19 @@ describe("CommandMenuView", () => {
 
 		rerender(<CommandMenuView {...props({ open: true })} />);
 		expect(screen.getByRole("dialog", { name: "Command Menu" })).toBeTruthy();
+	});
+
+	it("paints the selection on the new row in the same render, without a sliding marker", () => {
+		const groups = [group({ items: [item({ id: "a", title: "alpha" }), item({ id: "b", title: "beta" })] })];
+		const { rerender } = render(<CommandMenuView {...props({ groups, selectedId: "a" })} />);
+		const marked = () =>
+			Array.from(document.querySelectorAll("[data-slot=command-menu-active-marker]")).map(
+				(node) => node.closest("[role=option]")?.id,
+			);
+		expect(marked()).toEqual(["command-menu-item-a"]);
+
+		rerender(<CommandMenuView {...props({ groups, selectedId: "b" })} />);
+		expect(marked()).toEqual(["command-menu-item-b"]);
 	});
 
 	it("keeps the fixed group order regardless of how many results each group has", () => {
@@ -248,6 +261,20 @@ describe("CommandMenuView", () => {
 		await userEvent.click(within(actions).getByRole("button", { name: /Close/ }));
 		await userEvent.click(screen.getByRole("button", { name: /New session/ }));
 		expect(intents).toEqual(["open:project:demo", "close", "new-session"]);
+	});
+
+	it("offers mark-all-read next to new session only when the host passes a handler", async () => {
+		const intents: string[] = [];
+		const onMarkAllRead = () => intents.push("mark-all-read");
+		const { rerender } = render(<CommandMenuView {...props({ onNewSession: vi.fn() })} />);
+		expect(screen.queryByRole("button", { name: /Mark all read/ })).toBeNull();
+
+		rerender(<CommandMenuView {...props({ onNewSession: vi.fn(), onMarkAllRead })} />);
+		const markAllRead = screen.getByRole("button", { name: /Mark all read/ });
+		// 与「新会话」同一个按钮组胶囊。
+		expect(markAllRead.parentElement).toBe(screen.getByRole("button", { name: /New session/ }).parentElement);
+		await userEvent.click(markAllRead);
+		expect(intents).toEqual(["mark-all-read"]);
 	});
 
 	it("disables the open action when nothing is selected", () => {

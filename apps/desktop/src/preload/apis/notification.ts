@@ -8,6 +8,7 @@ const NOTIFICATION_CHANNELS = {
 	NAVIGATE: "vetta:notification:navigate",
 	SOUND: "vetta:notification:sound",
 	LIST_ATTENTION: "vetta:notification:list-attention-sessions",
+	MARK_SEEN: "vetta:notification:mark-sessions-seen",
 	ATTENTION_CHANGED: "vetta:notification:attention-sessions-changed",
 } as const;
 
@@ -17,6 +18,7 @@ export function createNotificationApi(ipc: IpcRenderer): Pick<DesktopApi, "notif
 			setForegroundSession: (sessionPath) => ipc.invoke(NOTIFICATION_CHANNELS.SET_FOREGROUND, sessionPath),
 			onNavigate: (handler) => onIpcEvent(ipc, NOTIFICATION_CHANNELS.NAVIGATE, handler),
 			listAttentionSessions: () => ipc.invoke(NOTIFICATION_CHANNELS.LIST_ATTENTION),
+			markSessionsSeen: (sessionPaths) => ipc.invoke(NOTIFICATION_CHANNELS.MARK_SEEN, sessionPaths),
 			onAttentionSessionsChanged: (handler) =>
 				onIpcEvent(ipc, NOTIFICATION_CHANNELS.ATTENTION_CHANGED, (payload: unknown) => {
 					if (Array.isArray(payload)) handler(payload.filter((path): path is string => typeof path === "string"));

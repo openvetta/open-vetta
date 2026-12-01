@@ -9,6 +9,32 @@ The knowledge base is for source material that should be reused across sessions.
 
 Use the knowledge base for stable requirements, product notes, internal guides, and other material that will be queried repeatedly. For a one-off question, providing a small set of project files directly is usually clearer and cheaper.
 
+## Turn on the knowledge base
+
+If the page says the knowledge base is not enabled yet:
+
+1. Click **Enable Knowledge Base**, or open **Settings → Knowledge Base**.
+2. Turn on **Enable Knowledge Base** and choose a **Processing model** (optionally with a thinking level).
+3. Click **Test connection** to confirm the model is reachable.
+
+Automatic processing does not run until a processing model is selected.
+
+## Background processing settings
+
+Open **Settings → Knowledge Base**.
+
+| Setting | Description |
+| --- | --- |
+| Enable Knowledge Base | When off, the AI stops using the knowledge base and stops processing materials |
+| Processing interval | Every 3, 5, 10, or 30 minutes, or Never to process manually only |
+| Parallel batches | How many batches run at once. Higher is faster and uses more model quota |
+| Processing model | The model and thinking level used for processing. Nothing runs automatically without one |
+| Test connection | Checks that the selected processing model is reachable |
+| Process now | Starts a processing round immediately |
+| Retry Failed Files | Files that fail repeatedly stop retrying. Use this after fixing them to clear the pause and retry |
+| Processing Records | **View Records** shows what each round processed |
+| Clear Wiki | Deletes processed wiki notes and records while **keeping the originals**. Everything is processed again next time |
+
 ## Import material
 
 <Steps>
@@ -25,7 +51,7 @@ Use the knowledge base for stable requirements, product notes, internal guides, 
   <Step>
     ### Process and inspect records
 
-    Start processing, then open **Processing history** to inspect successful and failed files. Keep the originals as the source of truth.
+    Start processing, then open **Processing Records** to inspect successful and failed files. Keep the originals as the source of truth.
   </Step>
 </Steps>
 

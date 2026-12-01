@@ -79,7 +79,10 @@
 			"durationHour": "{{hr}} 小时 {{min}} 分",
 			"empty": "暂无后台任务",
 			"clearFinished": "清除已结束 ({{count}})",
-			"stop": "终止"
+			"stop": "终止",
+			"statusExited": "已退出",
+			"detachedBadge": "后台进程",
+			"detachedHint": "命令结束后仍在运行的进程（进程组 {{processGroupId}}）。关闭 Vetta 也不会停止，回到这个对话可以随时终止。"
 		},
 		"mcpTasks": {
 			"statusWorking": "处理中",
@@ -524,12 +527,13 @@
 		"releaseToRef": "松开以引用文件"
 	},
 	"editDiff": {
-		"anchor": {
-			"badge": "锚点编辑",
+		"block": {
+			"badge": "分块编辑",
 			"delete": "删除",
 			"insertAfter": "插入到其后",
 			"replace": "替换该行",
-			"replaceRange": "替换区间"
+			"replaceRange": "替换区间",
+			"unknownTarget": "未指定位置"
 		},
 		"netChangeLabel": "净 {{net}}",
 		"newTextEmpty": "空替换文本",
@@ -1206,11 +1210,6 @@
 		"originalLocation": "原位置：{{path}}"
 	},
 	"browserCapture": {
-		"unsentDraft": "未发送的草稿",
-		"restoreWhenEmpty": "发送或清空当前输入后即可恢复整条草稿。",
-		"restoreDraft": "恢复整条草稿",
-		"restoreScreenshots": "将截图和说明加入当前输入",
-		"discardDraft": "丢弃这条未发送的草稿",
 		"save": "保存说明",
 		"select": "选择并截图",
 		"restartRequired": "截图功能尚未加载，请完整重启桌面应用后重试。开发环境需要重新启动 Electron，仅刷新页面无法更新截图接口。",

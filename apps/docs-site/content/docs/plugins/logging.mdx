@@ -28,8 +28,21 @@ syncLogger.warn("Remote catalog is unavailable", { retryInMs: 5_000 });
   `plugin.json` 中声明 `pluginApiVersion: "^2.5.0"`。旧插件无需迁移，仍可照常加载。
 </Callout>
 
-`logger` 用于诊断日志，不会向用户显示通知。需要用户采取行动时，继续使用
-`ctx.notify.info()`、`ctx.notify.warning()` 或 `ctx.notify.error()`。
+`logger` 用于诊断日志，不会向用户显示通知。需要用户知道或采取行动时，调用
+`ctx.ui.notify()`（无需权限），用 `variant` 区分 `info`、`success`、`warning` 和 `error`：
+
+```ts
+try {
+	await syncCatalog();
+} catch (error) {
+	logger.error("Catalog sync failed", { error: String(error) });
+	ctx.ui.notify({ message: "目录同步失败，请稍后重试", variant: "error", error });
+}
+```
+
+带上 `error` 时宿主会在 Toast 上提供「复制堆栈」，并默认保持显示直到用户关闭；`title` 缺省为插件
+名称，`durationMs` 可以改自动消失的时间（`0` 表示常驻）。React 组件拿不到 `ctx`，需要时在
+`activate()` 里把 `ctx.ui.notify` 存到模块变量。
 
 由插件启动的托管服务进程，其 stdout/stderr 属于宿主的服务生命周期日志，不会自动经过这个
 JavaScript `logger`。

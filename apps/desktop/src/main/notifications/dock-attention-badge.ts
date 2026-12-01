@@ -61,6 +61,15 @@ export class DockAttentionTracker {
 		if (sessionPath && this.pending.delete(sessionPath)) this.render();
 	}
 
+	/** 用户在启动器里「全部已读」：一次移出多条，只通知渲染层一次。 */
+	markManySeen(sessionPaths: readonly string[]): void {
+		let changed = false;
+		for (const sessionPath of sessionPaths) {
+			if (this.pending.delete(sessionPath)) changed = true;
+		}
+		if (changed) this.render();
+	}
+
 	/** 会话被删除后再也打不开，必须移出计数，否则角标会一直挂到重启。 */
 	forget(isDeleted: (sessionPath: string) => boolean): void {
 		let changed = false;

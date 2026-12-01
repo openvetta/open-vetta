@@ -46,7 +46,7 @@ The manifest structure has exactly one implementation: the TypeBox schema export
       required: true,
     },
     pluginApiVersion: {
-      description: "Compatible Plugin API range, currently ^2.0.0.",
+      description: "Compatible Plugin API range. Declare the tier your plugin actually uses, for example ^2.0.0 or ^2.14.0. See the version table below.",
       type: "string",
       required: true,
     },
@@ -98,7 +98,7 @@ The manifest structure has exactly one implementation: the TypeBox schema export
       type: "string[]",
     },
     agent: {
-      description: "Agent-side contributions: systemPrompt, skillPaths, mcpServers, toolPolicy, agents, teams.",
+      description: "Agent-side contributions: systemPrompt, skillPaths, skillPresentation, mcpServers, toolPolicy, agents, teams.",
       type: "object",
     },
     providers: {
@@ -115,6 +115,51 @@ The manifest structure has exactly one implementation: the TypeBox schema export
 <Callout title="There is only one loading path" type="info">
   The manifest has no field for selecting a loading mode. A `runtime` field is rejected by the validator so a manifest never looks like it is choosing a path the host does not implement. The `agent_mode` field is deprecated and carries no runtime semantics; do not write it in new plugins.
 </Callout>
+
+## Plugin API versions
+
+The desktop host currently implements Plugin API `2.14.0`. Set `pluginApiVersion` to the tier your plugin actually uses: manifest validation fails closed on unknown fields, so an older host rejects a whole manifest that uses newer fields. With the version declared, the older host reports a clear "version not supported" error instead of silently dropping a contribution. Plugins that only use the basics can declare `^2.0.0`.
+
+| Version | Adds |
+| --- | --- |
+| `2.2.0` | Role slots and cross-plugin references for team members (`agents[].roles`, `members[].role` / `optional`) |
+| `2.3.0` | Per-member briefs (`members[].instructions` / `instructionsPath`) |
+| `2.4.0` | Media Provider v5 model catalog and controlled input reads |
+| `2.5.0` | Build-time identity-bound persistent `logger` |
+| `2.6.0` | Default position for activity-panel tabs (`order` on `registerActivityTab`) |
+| `2.7.0` | Session bottom panel (`registerBottomPanel`, `ui.slot.bottom-panel`); file decoration states, change events, and standalone file icon themes |
+| `2.8.0` | Name filters and extra ignored directories for `fs.listFilesRecursive`; `openTerminal` / `revealInstance` on bottom panels and `terminal.run` |
+| `2.9.0` | Conversation header actions (`registerHeaderAction`, `ui.slot.header-action`) |
+| `2.10.0` | Per-frame meta reported by activity-panel tabs (`useMeta` on `registerActivityTab`) |
+| `2.11.0` | Header action `label` / `tone` / `disabledReason` / `promoteWhenActive`, menu item kinds, popover sizes and the `dialog` host, `surfaces` and `pin` |
+| `2.12.0` | Generation metrics (`useGenerationMetrics`, `conversation.getGenerationMetrics` / `onGenerationMetrics`) and `agent.session.metrics` |
+| `2.13.0` | `labelRole: "readout"` for header actions |
+| `2.14.0` | `sessionId` on `openActivityTab` / `setActivityPanelWidth`; `ui.isSessionInView`; `toolNames` on conversation messages; `defaultWidth` on `registerActivityTab` |
+
+## Skill presentation
+
+Skills packaged through `agent.skillPaths` are hidden as implementation details by default: they still load and the agent can still call them, but they do not appear as standalone options in the ability catalog, agent ability configuration, command menu, or skill picker. Declare the ones you want to expose in `agent.skillPresentation`:
+
+```json
+{
+  "agent": {
+    "skillPaths": ["agent/skills"],
+    "skillPresentation": {
+      "defaultVisibility": "hidden",
+      "skills": {
+        "my-skill": { "defaultVisibility": "visible", "displayName": "%skill.name%" }
+      }
+    }
+  }
+}
+```
+
+- `defaultVisibility`: the default for all of this plugin's skills, `visible` or `hidden`.
+- `surfaces`: an object of per-entry overrides keyed by `abilityCatalog`, `agentConfiguration`, `commandPalette`, `skillPicker`, or `pluginDetail`, each set to `visible` or `hidden`.
+- `skills.<skill name>`: override a single skill by the name in its `SKILL.md`, with `defaultVisibility`, `surfaces`, `displayName`, or `displayDescription`.
+- `displayName` / `displayDescription` only change the text users see and accept `%catalogKey%`; they do not change the skill name, invocation route, or saved references.
+
+This field affects presentation only, never loading, invocation, or permissions.
 
 ## Paths and hostnames are normalised
 

@@ -1,6 +1,6 @@
 ---
 title: 配置与数据路径
-description: 查找模型、设置、MCP、能力、会话和项目级配置，并理解各路径的所有权。
+description: 查找模型、设置、MCP、能力、会话、团队、工作空间和项目级配置，并理解各路径的所有权。
 ---
 
 下表中的 `~` 表示当前系统用户目录。桌面界面是首选配置入口；直接编辑文件适合开发、诊断和受控迁移。
@@ -11,14 +11,21 @@ description: 查找模型、设置、MCP、能力、会话和项目级配置，�
 | --- | --- |
 | `~/.vetta/agent/settings.json` | Coding Agent 全局设置 |
 | `~/.vetta/agent/models.json` | 自定义 Provider 和模型覆盖 |
-| `~/.vetta/agent/auth.json` | 登录、OAuth 或手动凭证记录 |
-| `~/.vetta/agent/mcp.json` | MCP 服务配置 |
+| `~/.vetta/agent/auth.json` | 模型服务商的 OAuth 或手动凭证记录 |
+| `~/.vetta/agent/mcp.json` | 全局 MCP 服务配置 |
+| `~/.vetta/agent/mcp-auth/` | MCP 的 OAuth 授权状态 |
 | `~/.vetta/agent/sessions/` | 按安全 cwd 组织的会话文件 |
 | `~/.vetta/abilities.json` | 已安装能力索引 |
 | `~/.vetta/skills/` | 用户级技能 |
 | `~/.vetta/plugins/` | 用户级插件 |
+| `~/.vetta/agent-teams/` | 智能体、团队配置，以及不指定项目的团队会话目录 |
+| `~/.vetta/knowledges/` | 知识库资料与整理结果 |
+| `~/.vetta/spaces.v1.json` | 侧栏工作空间列表、项目与会话的归属，以及每个空间的「对话能看见同空间的项目」开关 |
+| `~/.vetta/ssh-hosts.json` | 已登记的 SSH 主机（名称、连接目标、端口、私钥路径、认证方式），不含密码 |
 
-可以使用 `VETTA_CODING_AGENT_DIR` 覆盖 Agent 目录，但宿主、sidecar 和迁移工具必须使用同一值，避免会话和配置分裂。
+环境变量 `VETTA_HOME` 可以把整个 `~/.vetta` 换到别处；`VETTA_CODING_AGENT_DIR` 只覆盖 Agent 目录（默认 `~/.vetta/agent`）。所有读写同一份数据的 Vetta 进程（桌面端、命令行）必须使用相同的值，避免会话和配置分裂。
+
+SSH 主机密码、能力来源的 GitHub 访问令牌等需要保密的凭据加密保存在本机安全存储中，不写入上表这些明文配置文件。
 
 ## 项目路径
 
@@ -26,10 +33,14 @@ description: 查找模型、设置、MCP、能力、会话和项目级配置，�
 | --- | --- |
 | `<cwd>/AGENTS.md` | 项目长期指令，供项目会话自动加载 |
 | `<cwd>/.vetta/settings.json` | 覆盖全局 Agent 设置 |
+| `<cwd>/.vetta/mcp.json` | 项目级 MCP 服务，只在这个项目里生效，可随仓库提交 |
+| `<cwd>/.mcp.json` | 其他工具（如 Claude Code）使用的项目 MCP 文件；Vetta 只读取并入项目层，不改写它，同名连接以 `.vetta/mcp.json` 为准 |
 | `<cwd>/.vetta/skills/` | 项目级技能 |
 | `<cwd>/.vetta/extensions/` | 项目级 Coding Agent Extension |
 
-项目设置中的相对路径相对于 `.vetta/settings.json` 所在目录解析。项目级配置优先于全局配置。
+项目设置中的相对路径相对于 `.vetta/settings.json` 所在目录解析。项目级配置优先于全局配置。项目里的 MCP 文件会在打开项目时启动其中的 stdio 命令，只在信任的仓库里使用，详见 [MCP 连接器](/product/mcp/)。
+
+SSH 远程项目的项目文件（包括上面这些项目级路径）在远端主机上；会话文件和全局配置仍保存在本机。
 
 ## 修改和迁移原则
 

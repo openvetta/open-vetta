@@ -12,22 +12,24 @@ description: 用工作区、任务、执行、结果和复用五个概念建立�
 Vetta 不是只返回一段答案的聊天框。它把 Agent 放进一个明确的本地工作区，让模型在可检查的权限和工具边界内读取资料、修改文件、执行命令，并把过程和结果保留在会话中。
 
 <MediaFrame>
-  <img src="/images/product/workspace.webp" alt="Vetta 主工作区，左侧管理项目和会话，中间承载任务输入与结果" width="2354" height="1613" />
-  <figcaption>一个工作区同时容纳项目上下文、会话历史、Agent 执行和输出文件。</figcaption>
+  <img src="/images/product/workspace.webp" alt="Vetta 主工作区，左侧管理项目和会话，中间承载任务输入与结果" width="2000" height="1361" />
+  <figcaption>项目上下文、会话历史、Agent 执行和输出文件在同一个窗口中。</figcaption>
 </MediaFrame>
 
 ## 五个核心对象
 
 <ConceptMap aria-label="Vetta 核心对象关系">
-  <div><span>01</span><strong>工作区</strong><small>一组本地资料与允许操作的边界</small></div>
+  <div><span>01</span><strong>工作区</strong><small>项目目录：一组本地资料与允许操作的边界</small></div>
   <div><span>02</span><strong>任务</strong><small>目标、上下文、约束和验收条件</small></div>
   <div><span>03</span><strong>会话</strong><small>一次连续工作的消息、工具和状态记录</small></div>
   <div><span>04</span><strong>执行</strong><small>模型推理、工具调用、权限确认和后台工作</small></div>
   <div><span>05</span><strong>结果</strong><small>回复、文件、产物、测试和未解决风险</small></div>
 </ConceptMap>
 
+这里的「工作区」指 Agent 能处理的项目目录。侧栏里的「工作空间」是另一回事：它把多个项目和会话分组显示，不改变文件边界，见[用工作空间分组](/core/workspaces-and-sessions/#用工作空间分组)。
+
 <Spread index="LOOP" title="一次工作如何闭合">
-  工作区可以包含多个会话；每个会话在同一项目背景下处理一个连续目标。任务执行成功后，可以把稳定方法沉淀为技能或知识，也可以交给批量任务和自动化再次运行。
+  一个项目可以包含多个会话；每个会话在同一项目背景下处理一个连续目标。任务执行成功后，可以把稳定方法沉淀为技能或知识，也可以交给批量任务和自动化再次运行。
 </Spread>
 
 ## 一项工作的标准闭环
@@ -36,7 +38,7 @@ Vetta 不是只返回一段答案的聊天框。它把 Agent 放进一个明确�
   <Step>
     ### 选择边界
 
-    选择现有项目、打开本地目录，或在默认「对话」工作区中开始。需要改文件时，优先使用对应项目目录。
+    选择现有项目、通过 **添加项目** 打开本地目录，或在默认的「对话」中开始。需要改文件时，优先使用对应项目目录。
   </Step>
   <Step>
     ### 给出可执行任务
@@ -70,7 +72,7 @@ Vetta 不是只返回一段答案的聊天框。它把 Agent 放进一个明确�
 </Callout>
 
 <Continue>
-  <ContinueLink href="/core/workspaces-and-sessions/" title="项目、工作区与会话" description="选择正确边界，理解历史、分叉与项目指令。" />
+  <ContinueLink href="/core/workspaces-and-sessions/" title="项目、工作区与会话" description="选择正确边界，用工作空间分组，理解历史、版本、分叉与项目指令。" />
   <ContinueLink href="/core/context-tools-and-permissions/" title="上下文、工具与权限" description="控制 Agent 看见的内容和允许执行的动作。" />
   <ContinueLink href="/core/progress-results-and-recovery/" title="进度、结果与恢复" description="检查过程、验证结果，并从失败中继续。" />
 </Continue>

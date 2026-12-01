@@ -15,14 +15,17 @@ The `ctx` passed to `activate(ctx)` is the single outlet for every capability. O
 | Add UI and pages | `ctx.ui.register*` | one per slot | Dispose the returned `Disposable` on deactivate |
 | Extend the file explorer | `ctx.fileExplorer.*` | `ui.file-explorer.*`, `workspace.read` | Return a recoverable parse error |
 | Read conversation state and events | `ctx.conversation.on` and conversation hooks | `agent.session.read` | Events are a read-only view of host state |
-| Read generation speed and usage | `useGenerationMetrics`, `ctx.conversation.onGenerationMetrics` | `agent.session.metrics` | The host computes the numbers with one shared definition and exposes no conversation content; values are estimates while generating |
-| Drive the current conversation | `ctx.conversation.sendPrompt`, `insertText`, `abort` | `agent.session.write` | Never start a turn the user did not ask for |
+| Read generation speed and usage | `useGenerationMetrics`, `ctx.conversation.getGenerationMetrics` / `onGenerationMetrics` | `agent.session.metrics` | The host computes the numbers with one shared definition and exposes no conversation content; values are estimates while generating |
+| Drive the current conversation | `ctx.conversation.sendPrompt`, `insertText`, `abort`, `createSession` | `agent.session.write` | Never start a turn the user did not ask for; call `createSession` first when there is no active conversation |
 | Register tools and hooks | `ctx.agent.registerTool`, `registerHook` | `agent.tools.register` / `agent.hooks.register` plus the matching execute | Use structured schemas and stable errors |
 | Shape system prompts and continuation | `registerSystemPromptProvider`, `registerContinuationProvider` | `agent.systemPrompt.write`, `agent.continuation.register` | A provider is evaluated once per Turn and does not re-run when plugin state changes mid-Turn |
 | Run host commands | `ctx.command.run`, `ctx.command.spawn` | `agent.command.run` / `agent.command.spawn` | The manifest must declare `commands`; keep secrets out of arguments |
 | Run a command in a terminal for the user | `useBottomPanel().openTerminal` inside a bottom panel | `terminal.run` | The command is typed into the user's own shell and stays visible; its cwd must be inside the session folder |
-| Capture an offscreen render | `ctx.capture.offscreen` | `capture.offscreen` | `undefined` on older hosts, so check before use |
-| Read and write files | `ctx.fs.*` | `fs.read` / `fs.write` | `stat` large files before deciding how to read them |
+| Capture an offscreen render | `ctx.capture.offscreen`, `releaseOffscreen` | `capture.offscreen` | `undefined` on older hosts, so check before use; `pixelRatio` renders sharper than the screen |
+| Preview, capture, and copy images | `ctx.ui.previewImage`, `previewFile`, `captureRegion`, `copyImage` | see [UI helpers](/plugins/ui-and-hooks/) | The previewer dispatches by extension; local paths need `fs.read` |
+| Follow the sidebar layout | `useSidebarState`, `ctx.ui.getSidebarState` / `onSidebarStateChanged` | none | Layout only, no user data |
+| Read and write files | `ctx.fs.*` | `fs.read` / `fs.write` | `stat` large files before deciding how to read them; `listFilesRecursive` returns at most 10,000 files and can filter by name |
+| Get an application icon | `ctx.command.appIcon` | `agent.command.run` | macOS only; no `commands` entry needed |
 | Call external networks | `ctx.network.request` | `network.fetch` | Declare the smallest `network.allowedHosts` |
 | Browser automation | `ctx.browser.*` | `browser.open` / `read` / `interact` and others | Use logical profiles; no cookies, tokens, or arbitrary JS execution |
 | Store private plugin data | `ctx.storage.*` | `storage.read` / `storage.write` | Isolated by plugin id; use one `commit()` for multi-file consistency instead of consecutive `writeFile()` calls |
@@ -30,13 +33,17 @@ The `ctx` passed to `activate(ctx)` is the single outlet for every capability. O
 | Use configured models | `ctx.ai.listModels`, `complete`, `stream`, `chat` | `ai.models.list` / `ai.complete` | Uses the user's credentials; never persist a key yourself |
 | Maintain your own model providers | `ctx.models.replaceOwnedProviders`, `listOwnedProviders` | `models.manage` | Writes are atomic snapshots, so omitting deletes; read back and reconcile first, and note the returned apiKey is masked |
 | Generate and provide media | `ctx.media.submit`, `registerProvider` | `media.generate` / `media.provider.register` | Track progress and cancellation of long work through `ctx.jobs` |
+| Keep or release generated artifacts | `ctx.artifacts.persist`, `release` | `media.generate` | Artifacts are temporary by default; persist them to plugin storage or a workspace file to keep them |
+| Let the user pick a model | `ModelPicker` | none | Picking needs no permission; calling the model with the key still needs `ai.complete` |
 | Recognise and provide OCR | `ctx.ocr.recognize`, `registerProvider` | `ai.ocr.recognize` / `ai.ocr.provider.register` | Consuming and providing are separate permissions |
 | Manage CLIs and local services | `ctx.cliProviders.*`, `ctx.services.*` | declared through manifest `providers` | The host owns probing, installation, start and stop, and health checks |
 | Register discoverable actions | `ctx.appActions.register` | `app.actions.register` + `app.actionHandler.execute` | High-impact operations still need confirmation |
 | Provide skills or MCP servers | the `agent` field in `plugin.json` | `agent.skills.control` / `agent.mcp.control` | Re-verify source and permissions on install, enable, and reload |
 | Contribute agents and teams | `agent.agents`, `agent.teams` in `plugin.json` | none | The host lays them down as ordinary profiles; members may cross plugins, but the leader must be this plugin's own |
 | Stage material on the new-session page | `ctx.ui.registerNewSessionContext` | `ui.slot.new-session-context` | Activation may only name this plugin's own agents or abilities, and never sees raw keystrokes |
-| Add localized copy | `ctx.i18n` and package `locales/` | none | Keep keys and `defaultLocale` aligned |
+| Add localized copy | `ctx.i18n`, `useTranslation`, and package `locales/` | none | Keep keys and `defaultLocale` aligned |
+| Read the default work mode | `ctx.getAgentMode`, `onAgentModeChanged` | none | Returns the default for new sessions, not the mode of a running session; use it for presentation only |
+| Reuse host components | `@vetta-org/theme-ui/plugin-ui` | none | Enable `hostThemeUi` in the build config; see [host components](/plugins/ui-and-hooks/) |
 
 <Callout title="Two fields must be null-checked" type="warn">
   `ctx.capture` is `undefined` on hosts without offscreen capture, and `ctx.gateway` is available only to built-in official plugins, so third-party plugins always read `undefined`. Check before use rather than assuming they exist.
@@ -47,6 +54,32 @@ The `ctx` passed to `activate(ctx)` is the single outlet for every capability. O
 `ctx.network.request` is proxied by the main process, and beyond the host allowlist it applies a fixed set of limits: a 120-second default timeout capped at 300 seconds, 32 MB each for the request and response body, at most 5 redirects, and http or https only.
 
 Each redirect hop is re-checked against the allowlist, redirects on anything other than GET or HEAD are refused, and a cross-origin hop strips the `authorization` and `cookie` headers. Failures come back as enumerated reasons rather than a generic network error, so you can tell an undeclared host from an oversized body, a timeout, or a transport failure.
+
+## Conversation, file, and artifact details
+
+**Create a conversation when there is none.** `ctx.conversation.sendPrompt` throws when there is no active conversation. `createSession(cwd, { navigate })` creates a conversation, makes it active, and resolves once it can take prompts. By default it navigates to the conversation page; background work passes `navigate: false` to stay on the current page. It never reuses an existing conversation, so the plugin decides whether a new one is needed.
+
+```ts
+await ctx.conversation.createSession(workspaceCwd, { navigate: false });
+const result = await ctx.conversation.sendPrompt("Summarize this week's changes");
+if (result.status === "queued") {
+	// While a turn is running the prompt joins the queue; pair result.queueItemId with queue-changed events
+}
+```
+
+**Generation metrics.** `getGenerationMetrics()` returns a snapshot for the active conversation, and `onGenerationMetrics()` pushes updates about every 250 ms while generating and replays the current value right after subscribing. Both need `agent.session.metrics` (or `agent.session.read`) and Plugin API `^2.12.0`; the methods are absent on older hosts, so check first.
+
+**Tool names on messages.** `ConversationMessage.toolNames` (`^2.14.0`) lists the tools an assistant message called. It comes from the transcript itself, so reopened conversations have it too, which lets a plugin tell whether a conversation has done a certain kind of work.
+
+**Find files by name.** `ctx.fs.listFilesRecursive(root, { names, ignoredDirectories })` (`^2.8.0`) returns only files whose base name exactly matches `names`, and skips extra directories on top of the host defaults such as `node_modules`, `.git`, and `dist`. The 10,000-file cap counts matches, so a manifest scan in a large repository is not truncated by unrelated files. Older hosts ignore the filters; filter again yourself if you support them.
+
+**Sharper offscreen captures.** `pixelRatio` on `ctx.capture.offscreen({ url, width, height, pixelRatio })` only scales up, capped at 4. The page sees the same CSS viewport and only the bitmap gets denser; the effective ratio is reported as `scaleFactor`. Pass a `sessionKey` when you need a specific ratio, and free a reused offscreen window with `releaseOffscreen(sessionKey)`.
+
+**Keep generated artifacts.** Media generation returns temporary artifacts. Use `ctx.artifacts.persist(artifact, { type: "plugin-blob" })` to store one in plugin storage, or `{ type: "workspace-file", path }` to write it into the workspace, and `release()` to drop temporary artifacts you no longer need. Both need `media.generate`.
+
+**Application icons.** On macOS, `ctx.command.appIcon("Visual Studio Code")` returns the installed application's icon as a PNG data URL, or `null` if it is not installed, which suits "open with" menus that grey out missing apps. It needs `agent.command.run` and only searches the standard application folders.
+
+**Default work mode.** `ctx.getAgentMode()` reads the user's current default mode for new conversations, and `onAgentModeChanged()` fires when the user changes that setting. The mode is fixed when a conversation is created, so never use it inside a tool or hook handler to infer the mode of the conversation making the call, and never hide features based on it.
 
 ## Choosing the right API
 
@@ -72,7 +105,7 @@ Built-in and external plugins follow different approval policies: system plugins
   <li>Disable, reload, and re-enable never register the same UI, tool, or listener twice.</li>
   <li>Revoking any optional permission leaves the rest of the plugin usable.</li>
   <li>Missing permissions, network failures, parse failures, and model failures all surface a recoverable error.</li>
-  <li>Both the published archive and the development link are verified; a working link is not a substitute for testing the archive.</li>
+  <li>Both the published `.vettapkg` and the hot-reload workflow are verified; working under `watch` is not a substitute for testing the package.</li>
 </Checklist>
 
 <Callout title="A plugin is not a security sandbox" type="warn">

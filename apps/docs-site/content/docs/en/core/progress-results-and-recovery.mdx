@@ -1,16 +1,95 @@
 ---
 title: Progress, results, and recovery
-description: Inspect long-running work, verify real artifacts, and recover from partial or failed execution.
+description: Inspect todos, tools, and background tasks, verify real artifacts, and continue after an interruption or failure.
 ---
 
-## Inspect progress
+<Takeaways>
+  <li>The final reply is a delivery note, not the only evidence</li>
+  <li>Accept results on four layers: goal, scope, verification, and risk</li>
+  <li>After a failure, check what already happened before narrowing the fix</li>
+</Takeaways>
 
-Use the todo list, interim updates, tool history, background task state, and permission requests to locate the last successful step. Do not repeatedly retry while the failure cause is unknown.
+Vetta's final reply is a delivery note, not the only evidence. Whether a task is done depends on the actual files, tool results, tests, and activity records together.
 
-## Verify results
+## Where to watch execution
 
-Check the actual files and diffs, run the relevant read-only or targeted checks, and compare the output with the acceptance criteria. A final response is a report; it is not a substitute for inspecting the artifact.
+<Panel>
+  <PanelGroup title="In the session">
+    <PanelItem title="Message stream">Interim updates, tool cards, and the final reply. Answers: what is the Agent doing now?</PanelItem>
+    <PanelItem title="Input-area todos">Pending, in progress, and done. Answers: how far has the plan got?</PanelItem>
+  </PanelGroup>
+  <PanelGroup title="Activity panel">
+    <PanelItem title="Files">Project files and artifacts. Answers: what was actually created or changed?</PanelItem>
+    <PanelItem title="Todo / Plan / Workflows">Task breakdown, the plan from plan mode, and workflow progress. Answers: which step has been reached?</PanelItem>
+    <PanelItem title="Background tasks">Commands, sub-agents, and their duration; you can stop them. Answers: is work still running?</PanelItem>
+    <PanelItem title="Port forwarding / Browser">Ports opened by development servers and the built-in browser preview. Answers: is the service really running, and does the page work?</PanelItem>
+    <PanelItem title="Git">Provided by the built-in Git plugin: changes, staging, and branches. Answers: which files changed?</PanelItem>
+    <PanelItem title="Debug">Appears after turning on **Debug mode** under **Settings → General**; records tool calls and request history. Answers: which action failed, and with what arguments?</PanelItem>
+    <PanelItem title="Special tabs">Batch task progress, knowledge processing history, and tabs contributed by plugins.</PanelItem>
+  </PanelGroup>
+</Panel>
 
-## Recover deliberately
+Long tasks can keep running in the background. A command left running in the background becomes a background task that you can inspect or stop from the Background tasks tab of its original session. The input area shows the queue of pending messages; after the previous turn is interrupted, the queue pauses until you click **Resume sending** or **Send now**.
 
-For a partial result, keep the useful artifact and state the remaining gap in a follow-up task. For repeated failures, reduce the model, tools, attachments, concurrency, or directory scope until a minimal reproduction is stable. Stop before deleting or overwriting valuable work.
+## Accept on four layers of evidence
+
+<EvidenceGrid>
+  <div><span>01</span><strong>Goal</strong><p>The final behavior matches the task description.</p></div>
+  <div><span>02</span><strong>Scope</strong><p>Changes stay within the allowed paths and modules.</p></div>
+  <div><span>03</span><strong>Verification</strong><p>The agreed tests, commands, or manual checks really ran.</p></div>
+  <div><span>04</span><strong>Risk</strong><p>Failed tools, unfinished todos, or items left for a human.</p></div>
+</EvidenceGrid>
+
+Write the acceptance criteria into the task up front:
+
+<Plate no="01" title="Done when">
+
+```text
+Done when:
+1. An invalid refresh token returns 401;
+2. The existing login flow still passes;
+3. One regression test is added;
+4. The auth tests actually run, and the command and result are reported;
+5. No file outside the auth module changes.
+```
+
+</Plate>
+
+## Recognize common end states
+
+| State | Meaning | Next step |
+| --- | --- | --- |
+| Succeeded | The Agent ended the turn normally | Check the result against the acceptance criteria |
+| Failed | A tool, the model, or the runtime returned an error | Read the failed card and debug records, fix, and retry |
+| Aborted | You stopped it or the host ended execution | Check for partial writes, then continue or start a new session |
+| Waiting for approval | An action needs your permission or choice | Check the impact, then allow, deny, or add information |
+| Running in background | The foreground reply ended but subtasks continue | Wait, stop, or inspect their results in the Background tasks tab |
+
+## Recover from a failure
+
+<Steps>
+  <Step>
+    ### Confirm what already happened
+
+    Look at the last successful tool call, the current files, and unfinished todos. Do not assume the failure left no changes behind.
+  </Step>
+  <Step>
+    ### Narrow the fix
+
+    Reference the error log or failing file and ask for only the remaining problem. Resending a broad task unchanged repeats work.
+  </Step>
+  <Step>
+    ### Continue, retry, or branch
+
+    Continue the same path in the original session. If the problem lies in an earlier message, **Edit** it and send again; the previous continuation stays as another version. To keep the current state and try another approach in a new session, use **Fork to new session**. Start a new session when the context has drifted from the goal. Neither editing nor forking rolls back files already written to disk.
+  </Step>
+  <Step>
+    ### Run the acceptance again
+
+    After a successful fix, rerun the full acceptance, not only the step that failed.
+  </Step>
+</Steps>
+
+<Callout type="info" title="Session history is not version control">
+  Vetta keeps conversation and tool records, but they do not replace Git, project backups, or database migration rollbacks. Establish a recoverable baseline before running destructive tasks on important projects.
+</Callout>

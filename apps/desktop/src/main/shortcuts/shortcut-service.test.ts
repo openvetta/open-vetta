@@ -64,4 +64,22 @@ describe("ShortcutService", () => {
 		expect(Object.keys(settings)).toEqual(["bindings"]);
 		expect(settings.bindings).toContainEqual(expect.objectContaining({ id: "new-session", shortcut: "mod+shift+n" }));
 	});
+
+	it("keeps workspace switching fixed at ctrl+1~9", async () => {
+		const fixture = createFixture({
+			shortcuts: { bindings: { "switch-space-1": "mod+1" } as Record<string, string> },
+		});
+
+		const settings = await fixture.service.getSettings();
+		expect(settings.bindings.map((binding) => binding.id)).not.toContain("switch-space-1");
+		await expect(fixture.service.setBinding("switch-space-1", "mod+1")).rejects.toThrow(
+			"Unknown or non-customizable shortcut action id: switch-space-1",
+		);
+		await expect(fixture.service.resetBinding("switch-space-2")).rejects.toThrow(
+			"Unknown or non-customizable shortcut action id: switch-space-2",
+		);
+		await expect(fixture.service.setBinding("new-session", "ctrl+3")).rejects.toThrow(
+			'Shortcut "ctrl+3" is already bound to "switch-space-3".',
+		);
+	});
 });

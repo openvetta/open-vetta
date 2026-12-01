@@ -77,7 +77,14 @@ function render() {
 	return renderHook(() => useCommandMenuModel({ onOpenSession: vi.fn(async () => undefined) }));
 }
 
+// 记录每次发给宿主的「标为已读」批次，断言最终清掉的是哪些会话。
+const seenBatches: string[][] = [];
+const markSessionsSeen = async (paths: readonly string[]) => {
+	seenBatches.push([...paths]);
+};
+
 beforeEach(() => {
+	seenBatches.length = 0;
 	navigate.mockReset();
 	prefetchCommandMenuAction.mockReset();
 	scopeBindings.current = [];
@@ -98,6 +105,7 @@ beforeEach(() => {
 			session: { listSessions: async () => projectSessions.current },
 			// 面板打开后会去读生效的开关键；默认绑定即 mod+t。
 			config: { get: async () => ({}), onShortcutsChanged: () => () => undefined },
+			notification: { markSessionsSeen },
 		},
 	});
 	store.set(commandMenuOpenAtom, true);
@@ -106,6 +114,18 @@ beforeEach(() => {
 		{ cwd: "/w/alpha", name: "alpha", sessionCount: 0, type: "normal" },
 		{ cwd: "/w/alpine", name: "alpine", sessionCount: 0, type: "normal" },
 	]);
+});
+
+it("offers mark-all-read only for finished-but-unseen sessions and clears just those", () => {
+	store.set(runningSessionPathsAtom, new Set(["/run.jsonl"]));
+	store.set(pendingInteractionPathsAtom, new Map([["/ask.jsonl", 1]]));
+	store.set(attentionSessionPathsAtom, new Set(["/run.jsonl", "/ask.jsonl"]));
+	const { result } = render();
+	expect(result.current.onMarkAllRead).toBeUndefined();
+
+	act(() => store.set(attentionSessionPathsAtom, new Set(["/run.jsonl", "/ask.jsonl", "/done.jsonl"])));
+	act(() => result.current.onMarkAllRead?.());
+	expect(seenBatches).toEqual([["/done.jsonl"]]);
 });
 
 it("prepares the selected settings command without activating it", () => {
@@ -143,26 +163,19 @@ it("falls back to the first row only when the anchored id disappears", async () 
 	await waitFor(() => expect(result.current.selectedId).toBe("project:/w/alpha"));
 });
 
-it("suppresses the marker animation on typing but not on arrow navigation", async () => {
-	const { result } = render();
-	act(() => result.current.onQueryChange("alp"));
-	expect(result.current.suppressSelectionAnimation).toBe(true);
-
-	press("arrowdown");
-	expect(result.current.suppressSelectionAnimation).toBe(false);
-
-	act(() => result.current.onQueryChange("alph"));
-	expect(result.current.suppressSelectionAnimation).toBe(true);
-});
-
-it("wraps around at both ends of the flattened row order", () => {
+it("stops at both ends of the flattened row order instead of wrapping around", () => {
 	const { result } = render();
 	act(() => result.current.onQueryChange("alp"));
 
+	const first = result.current.selectedId;
 	press("arrowup");
+	expect(result.current.selectedId).toBe(first);
+
+	for (let i = 0; i < 50; i += 1) press("arrowdown");
 	const last = result.current.selectedId;
+	expect(last).not.toBe(first);
 	press("arrowdown");
-	expect(result.current.selectedId).not.toBe(last);
+	expect(result.current.selectedId).toBe(last);
 });
 
 it("opens a project on its latest session rather than the project overview", async () => {
@@ -327,20 +340,6 @@ it("starts a new conversation when the new-session shortcut is pressed inside th
 	press("mod+n");
 	expect(store.get(commandMenuOpenAtom)).toBe(false);
 	expect(navigate).toHaveBeenLastCalledWith({ to: "/new-session/$cwd", params: { cwd: encodeURIComponent("/w/chat") } });
-});
-
-it("slides the selection only for arrow keys, not when the pointer hovers a row", () => {
-	store.set(projectsAtom, [
-		{ cwd: "/w/a", name: "A", sessionCount: 0, type: "normal" },
-		{ cwd: "/w/b", name: "B", sessionCount: 0, type: "normal" },
-	]);
-	const { result } = render();
-
-	press("arrowdown");
-	expect(result.current.suppressSelectionAnimation).toBe(false);
-	act(() => result.current.onHoverItem("project:/w/a"));
-	expect(result.current.selectedId).toBe("project:/w/a");
-	expect(result.current.suppressSelectionAnimation).toBe(true);
 });
 
 it("lists recently opened sessions and does not search again when one starts running", () => {

@@ -1,15 +1,132 @@
 ---
 title: Configure models
-description: Add a preset or custom provider, verify its connection, and choose a default model for sessions and tasks.
+description: Enable a preset or custom provider, register models, and choose the default model and thinking level.
 ---
 
-Open **Settings → Model configuration**. Select a preset provider, enter the API key, pull the available models, and set one as the default. For a custom provider, specify its API type, Base URL, model ID, and credential explicitly.
+Model configuration decides which models regular sessions, knowledge base processing, batch tasks, automations, and Claw can use. Open **Settings → Models**.
 
-## Verification checklist
+The configuration file is `~/.vetta/agent/models.json` (an isolated development environment may use the directory that `VETTA_CONFIG_DIR` points to). When another program rewrites this file, Vetta picks up the new content without a restart.
 
-- Use a short test request before starting a large task.
-- Confirm the selected model supports the context and tool behavior you need.
-- Keep the API key out of prompts, project files, logs, and issue reports.
-- Record the provider and model ID when reporting a reproducible failure.
+## Thinking mode and default model
 
-The local configuration file is `~/.vetta/agent/models.json`. Treat it as sensitive and use the UI for changes whenever possible.
+- **Thinking Mode**: a global setting that applies to every session immediately. Options: Off, Minimal, Low, Medium, High, and XHigh. When a model does not support a level, the client falls back automatically.
+- **Default model**: the selector at the top of the page. New chats, automations, and other paths that do not name a model use it, and you can pick its default thinking level there too. A model chosen in the input bar takes priority.
+
+## Add a provider
+
+<Tabs items={["Preset providers", "Custom providers"]}>
+  <Tab value="Preset providers">
+    The built-in presets currently include (the app's list is authoritative):
+
+    - Claude
+    - OpenAI
+    - DeepSeek
+    - Z.ai (GLM)
+    - Kimi (Global)
+    - Kimi (China)
+    - Grok
+    - Qwen
+    - Gemini
+    - Magpie (managed by Magpie, see below)
+
+    <Steps>
+      <Step>
+        ### Expand the preset
+
+        In **Preset Providers**, expand the provider you want. Its public model catalog and prices are visible even before you enter a key.
+      </Step>
+      <Step>
+        ### Enter the API key
+
+        Enter the key the provider issued and save it. Vetta uses it to verify the key and fetch the models your account can use. A key that fails verification is not saved.
+      </Step>
+      <Step>
+        ### Check the model list
+
+        Open the list with **View models & pricing** and search it if needed. If it looks stale, click **Refresh model list**. Preset models come from the catalog and your account, so you do not add them by hand.
+      </Step>
+      <Step>
+        ### Enable it and choose a default
+
+        Turn the provider on or off with the switch at the end of its row, then pick your usual model in **Default model** at the top of the page. To change the key, click **Replace API Key**.
+      </Step>
+    </Steps>
+  </Tab>
+  <Tab value="Custom providers">
+    In **Providers**, click **Add provider** and configure at least:
+
+    - Provider name
+    - API type
+    - Base URL
+    - API key (forms such as `env:VAR` or `cmd:...` are accepted; follow the hints in the UI)
+    - Optional: custom headers, and whether to send the key in the Authorization header
+
+    After saving, register models under the provider: use **Fetch from API** to tick models the endpoint returns (when the protocol supports it), or **Add model** manually (model ID, display name, input capabilities, context window, max output, reasoning support, and so on).
+
+    When you register a model manually, **the model ID must match the upstream API exactly**. Wrong capability flags can make the client send parameters the provider does not support.
+
+	The table below only shows how the fields relate. The domain and model ID are fictional placeholders and cannot be called:
+
+	| Field | Example | What to check |
+	| --- | --- | --- |
+	| Provider name | `Team proxy` | Only used to identify it on this machine |
+	| API type | `OpenAI Compatible` | Must match the upstream protocol |
+	| Base URL | `https://api.example.com/v1` | Check whether it should include `/v1` |
+	| API key | `env:TEAM_MODEL_KEY` | The variable must be visible to the Vetta process |
+	| Model ID | `team-model-id` | The exact ID the API accepts, not the display name |
+  </Tab>
+</Tabs>
+
+## Magpie
+
+The Magpie row is managed by Magpie. Vetta has no switch, key, or port for it and only shows whether it is connected:
+
+- **Managed by Magpie**: it is connected, and the models Magpie provides appear in the model picker.
+- **Not connected · switch Vetta on in Magpie's Agents page to connect**: open Magpie's Agents page and switch Vetta on. **How to connect** shows the full steps.
+
+When you switch Vetta on or off in Magpie, its models appear or disappear automatically without restarting Vetta.
+
+<Callout title="Upgrading from an older version" type="info">
+  A Magpie entry enabled in older Vetta settings is removed on upgrade. Connect again once from Magpie. If your default model was a Magpie model, choose the default model again after connecting.
+</Callout>
+
+## OpenAI Responses transport
+
+This only affects OpenAI Responses and Codex requests. Other providers ignore it:
+
+| Option | Behavior |
+| --- | --- |
+| SSE | Always streams over HTTP. Best compatibility |
+| WebSocket | Forces WebSocket. Fails outright if the provider or a relay gateway does not support it |
+| Automatic | Prefers WebSocket and falls back to SSE if the handshake fails |
+
+If you see connection errors through a relay gateway, switch back to SSE first to rule out the transport.
+
+## Verify the configuration
+
+<Steps>
+  <Step>
+    ### Session probe
+
+    Create a session, explicitly select the model, and send a short message.
+  </Step>
+  <Step>
+    ### Knowledge base probe
+
+    If the model processes the knowledge base, choose it as the processing model in **Settings → Knowledge Base** and click **Test connection**.
+  </Step>
+</Steps>
+
+Common causes of failure: an extra or missing Base URL path segment, a model ID that does not exist, an invalid key, an account without access, a proxy blocking the request, or an unreachable network.
+
+<Checklist title="Before using a model for real work">
+  <li>A new session can explicitly select the model and complete a short message.</li>
+  <li>After changing the default model, new sessions show the expected selection.</li>
+  <li>The model's capability flags match what the upstream actually supports, without relying on guesses.</li>
+  <li>Models used by the knowledge base, automations, or Claw have been verified from their own entry points.</li>
+  <li>The configuration file and diagnostics contain no real keys that could end up in a repository.</li>
+</Checklist>
+
+<Callout title="Keys and the configuration file" type="warn">
+  Do not commit a `models.json` that contains keys or paste it into an issue. To investigate, export a diagnostics bundle from Settings, and still check that it contains no keys before you share it.
+</Callout>

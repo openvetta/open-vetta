@@ -45,12 +45,9 @@ So a team member cannot reach for subagent tooling to drive another member: thos
 
 The entry point is **Agents** in the sidebar. Teams sit at the top, the agent library below — a team is assembled from agents, and one agent can serve in several teams at once.
 
-<MediaFrame>
-  <img src="/images/product/agents-center.webp" alt="The Vetta Agents page with four preset team cards above and eight built-in agents below" width="1920" height="1223" />
-  <figcaption>A team card shows its member avatars and headcount; selecting it offers to start a session or open team settings. An agent card opens that agent's profile.</figcaption>
-</MediaFrame>
+A team card shows its member avatars and headcount, and its **Start a session with this team** action is always available. Clicking a team you created enters member selection: click agent cards below to recruit or remove them, then save or exit at the top. Clicking a preset team opens its read-only details instead. An agent card opens that agent's profile.
 
-On first launch the built-in **Preset Agents** extension lays down five general-purpose personas:
+The built-in **Preset Agents** extension provides five general-purpose personas:
 
 | Agent | Role | What it owns |
 | --- | --- | --- |
@@ -67,11 +64,11 @@ Plus two preset teams, both led by the Master:
 | Dev Team | Master · Developer · Researcher · Auditor | Establish the evidence, implement and self-verify, then review; blocking findings go back to the implementation or the plan |
 | Planning Team | Master · Researcher · Auditor · Business | Research first, turn it into requirements and a business model, and ship only once the audit finds no fatal flaw |
 
-These personas and teams are maintained by the extension, not by the host, which ships no presets of its own: the Agents page labels where each came from, they cannot be deleted, and disabling the extension puts them away together. Anything you create yourself is untouched.
+The **Vetta Design** system plugin also provides a **Designer** that produces screens on the [design canvas](/product/design/). You can pick it on its own or recruit it into a team of your own.
 
-None of those pipelines is hardcoded. Each lives in the **team assignment** written on that team's Master (see "Configure a team" below), so changing the workflow means editing a paragraph of text, not waiting for a release.
+These personas and teams are provided and maintained by their extensions, not by the host, which ships no presets of its own. The Agents page labels where each came from; they are updated as a whole with the plugin and cannot be edited or deleted in the app, and disabling the extension puts them away together. Anything you create yourself is untouched.
 
-The preset content is materialized into ordinary team files on first launch. From then on it behaves exactly like anything you create: rename it, rewrite responsibilities, add or remove members, or delete the team outright — a deleted team is never re-injected.
+None of those pipelines is hardcoded. Each lives in the **team assignment** written on the team's lead (see "Configure a team" below). A preset team's roster and assignments are read-only; the only thing you can adjust is the model each member uses (see "View and adjust member models"). To change the workflow or the roster, create your own team: recruit the same agents and write your own assignments.
 
 ## Run a task with a team
 
@@ -79,12 +76,12 @@ The preset content is materialized into ordinary team files on first launch. Fro
   <Step>
     ### Pick the team
 
-    On the **new session** page, use the selector above the composer to **pick a team or a single agent**; you can also select a team card on the Agents page and start a session from it. Choosing a single agent is still an ordinary session with a different persona — only a team enters team collaboration.
+    On the **new session** page, use the selector above the composer to **pick a team or a single agent**; you can also use **Start a session with this team** on a team card on the Agents page. Choosing a single agent is still an ordinary session with a different persona — only a team enters team collaboration.
   </Step>
   <Step>
-    ### Settle the workspace
+    ### Settle the working directory
 
-    With no project selected, the session gets a **new workspace** of its own. Select a project and it works in that project directory instead. The workspace is fixed when the session is created, the coordination runtime and every member share that one directory, and later changes to your project list never redirect it.
+    With no project selected, the session gets a **new directory** of its own. Select a project and it works in that project directory instead. The working directory is fixed when the session is created, the coordination runtime and every member share that one directory, and later changes to your project list never redirect it.
   </Step>
   <Step>
     ### Describe the task and send
@@ -167,6 +164,8 @@ Failures are classified by cause, which decides what can happen next:
 
 So when a member reports a failure, check which class it falls into first: retrying a task that ran out of credit will never make progress.
 
+Automatic recovery has a limit: **Automatic recovery attempts** in team settings sets how many times each new task may recover on its own (0–10, default 2, 0 turns it off). Once the limit is reached, the task keeps its progress and waits for you.
+
 ## How it works: results are shared, execution is not
 
 A team session actually holds N+1 conversations: one **public coordination conversation**, plus a **private conversation** per member. The main timeline is the public one; opening a member shows you its private one.
@@ -203,6 +202,8 @@ Event ids are also derived from stable fields such as the session, request, and 
 
 There are two layers to adjust: **the agent itself** (open its profile on the Agents page) and **how it behaves inside one team** (edit it in team settings).
 
+Clicking a team card you created enters member selection: click agent cards below to add or remove them, and use save or exit at the top to commit or discard the change. Once the card is selected, its gear opens the detailed settings: team name, owner, and member assignments. Preset agents and preset teams are read-only; the editing below applies only to what you create yourself.
+
 <MediaFrame>
   <img src="/images/product/agent-profile.webp" alt="The Vetta agent profile drawer with basics, system prompt, and abilities tabs" width="1920" height="1215" />
   <figcaption>A profile has three parts: basics (avatar, name, responsibilities), system prompt, and abilities. Ability switches affect this agent only — they never install or uninstall anything globally.</figcaption>
@@ -220,7 +221,7 @@ When an agent is referenced by several teams, saving first lists the affected te
 
 ### Team settings: members and assignments
 
-The gear icon opens team settings, where you add or remove members, change the owner, and write a **team assignment** for each member:
+The gear icon opens team settings, where you add or remove members, change the owner, set **Automatic recovery attempts**, and write a **team assignment** for each member:
 
 | Assignment field | What it does | Who sees it |
 | --- | --- | --- |
@@ -229,24 +230,24 @@ The gear icon opens team settings, where you add or remove members, change the o
 
 An assignment is an **increment**: an empty field falls back to the agent profile, and nothing here affects the same agent in another team. It is appended after the persona and the role's collaboration rules rather than replacing them — so there is no need to restate rules like "report back to the owner".
 
-The preset teams' fixed pipelines are built exactly this way: the workflow lives in the Master's additional instructions. Changing the pipeline means editing that paragraph.
+The preset teams' fixed pipelines are built exactly this way: the workflow lives in the Master's additional instructions. A preset team's assignments can only be viewed; for a different workflow, write a paragraph like it in a team of your own.
 
 Adding a member also asks how it binds:
 
-- **Follows the agent library** (reference): edits to the profile flow into this team. This is the default.
-- **This team only** (copy): a private copy of the profile, independent from the library version afterwards.
+- **Follow agent library updates** (reference): edits to the profile flow into this team. This is the default.
+- **Use only in this team** (copy): a private copy of the profile, independent from the library version afterwards.
 
 ### When a change takes effect
 
 A member runtime is rebuilt based on the profile revision plus a fingerprint of its assignment: edit either one and it applies **from the next turn**, with history preserved. Editing unrelated fields such as the team name or description never disturbs a member session in flight.
 
-## Sessions, workspaces, and files
+## Sessions, working directories, and files
 
 ### One team, many sessions
 
-A team is configuration; a session is one piece of work. The same team can run several sessions at once, each with its own workspace, drafts, attachments, conversation defaults, and history.
+A team is configuration; a session is one piece of work. The same team can run several sessions at once, each with its own working directory, drafts, attachments, conversation defaults, and history.
 
-The workspace is fixed when the session is created:
+The working directory is fixed when the session is created:
 
 | Choice at creation | Working directory |
 | --- | --- |
@@ -254,6 +255,8 @@ The workspace is fixed when the session is created:
 | A project selected | That project's directory |
 
 The coordination runtime and every member share that one directory, so files a member writes are visible to the others — **files are their real shared workbench**, while messages carry only conclusions.
+
+Like any conversation, a team session belongs to a workspace in the sidebar; one tied to a project follows that project. If its workspace (other than the main workspace) has **Conversations can see projects in this space** turned on, the lead and members know which other local projects share the space and can read their files without asking each time; changes still need your approval. See [Security and data boundaries](/reference/security-and-data/).
 
 Team sessions use the same underlying storage format as ordinary conversations, but their ownership is recorded explicitly: they never leak into the ordinary conversation list or search results, and appear in the sidebar as team sessions. For a team, the activity panel exposes only the tabs with unambiguous semantics — **files** and **browser**.
 
@@ -297,10 +300,10 @@ Writes use a revision check plus atomic replacement: when the same configuration
 ## Troubleshooting
 
 - **A task sits in "waiting"**: waiting is not failure. Check whether it is blocked on an external condition such as expired credentials or exhausted credit — fix that and the affected tasks are woken for retry. Otherwise it is simply queued or still running.
-- **A member keeps drifting off target**: edit its assignment in **this team** (responsibility plus additional instructions) rather than its agent profile, which would affect every team referencing it.
+- **A member keeps drifting off target**: edit its assignment in **this team** (responsibility plus additional instructions) rather than its agent profile, which would affect every team referencing it. A preset team's assignments are read-only, so build a team of your own first.
 - **A configuration change seems to do nothing**: profile and assignment edits apply from the **next turn**; a turn already in flight is unaffected.
 - **You need to add a requirement mid-flight**: just send another message in the team session, and `@` someone to address them specifically.
-- **Deleting an agent**: the affected teams are listed before you confirm. It is then removed from them; if it was the owner, ownership passes to the next remaining member, and a team left with no members at all is deleted too.
+- **Deleting an agent**: only agents you created can be deleted. The affected teams are listed before you confirm. It is then removed from them; if it was the owner, ownership passes to the next remaining member, and a team left with no members at all is deleted too.
 - **A team session is missing from the conversation list**: team sessions appear in the sidebar under their team identity and are deliberately kept out of the ordinary list and search results.
 
 <Continue>

@@ -1,28 +1,78 @@
 ---
 title: How Vetta workflows work
-description: Build a reliable mental model for workspaces, tasks, sessions, execution, permissions, and results.
+description: "Build a complete mental model from five ideas: the project boundary, task, session, execution, and result."
 ---
 
-Vetta is a desktop Agent workspace, not only a chat box. A useful task flows through five objects:
+<Takeaways>
+  <li>Vetta is a bounded local workbench, not a chat box</li>
+  <li>Five objects make up one complete piece of work</li>
+  <li>Accept results from files and execution records, not from a confident summary</li>
+</Takeaways>
 
-| Object | Meaning |
-| --- | --- |
-| Workspace | Local files and the boundary of allowed operations |
-| Task | Goal, context, constraints, and acceptance criteria |
-| Session | The continuous record of messages, tools, and state |
-| Execution | Model reasoning, tool calls, permission checks, and background work |
-| Result | Replies, files, artifacts, tests, and unresolved risks |
+Vetta is not a chat box that only returns an answer. It puts the Agent inside a clear local boundary, lets the model read material, change files, and run commands within inspectable permission and tool limits, and keeps the process and results in the session.
+
+<MediaFrame>
+  <img src="/images/product/workspace.webp" alt="The Vetta main window: projects and sessions on the left, task input and results in the center" width="2000" height="1361" />
+  <figcaption>Project context, session history, Agent execution, and output files live in one window.</figcaption>
+</MediaFrame>
+
+## Five core objects
+
+<ConceptMap aria-label="How Vetta's core objects relate">
+  <div><span>01</span><strong>Project</strong><small>The project directory: local material and the boundary of allowed operations</small></div>
+  <div><span>02</span><strong>Task</strong><small>Goal, context, constraints, and acceptance criteria</small></div>
+  <div><span>03</span><strong>Session</strong><small>The record of messages, tools, and state for one continuous piece of work</small></div>
+  <div><span>04</span><strong>Execution</strong><small>Model reasoning, tool calls, permission checks, and background work</small></div>
+  <div><span>05</span><strong>Result</strong><small>Replies, files, artifacts, tests, and unresolved risks</small></div>
+</ConceptMap>
+
+The project directory is the boundary the Agent works in. A **workspace** in the sidebar is something else: it groups several projects and sessions for display without changing any file boundary. See [group with workspaces](/core/workspaces-and-sessions/#group-with-workspaces).
+
+<Spread index="LOOP" title="How one piece of work closes">
+  A project can hold many sessions; each session pursues one continuous goal against the same project background. Once a task succeeds, turn the stable method into a skill or knowledge, or hand it to a batch task or automation to run again.
+</Spread>
 
 ## The standard loop
 
-1. Choose the correct project or workspace boundary.
-2. Describe a small, executable goal and how success will be checked.
-3. Watch the Agent's plan, tools, permissions, and background jobs.
-4. Verify actual files, artifacts, tests, and execution history.
-5. Reuse a stable method as a skill, capability, batch task, or automation.
+<Steps>
+  <Step>
+    ### Choose the boundary
+
+    Pick an existing project, open a local directory through **Add Project**, or start in the default Chat. When files must change, prefer the matching project directory.
+  </Step>
+  <Step>
+    ### Give an executable task
+
+    State the goal, the paths it may touch, necessary constraints, and how success is checked. Reference files with `@` and choose skills with `/`.
+  </Step>
+  <Step>
+    ### Watch and authorize
+
+    Follow the Agent's interim updates, todos, tool calls, and background tasks. When a permission request appears, check the action and its impact before allowing it.
+  </Step>
+  <Step>
+    ### Verify the result
+
+    Do not stop at the final reply. Check file changes, artifacts, test results, failed tools, and anything left for a human.
+  </Step>
+</Steps>
+
+## How Vetta differs from an ordinary chat
+
+<Compare leftTitle="Ordinary model chat" rightTitle="Vetta workflow">
+  <CompareRow label="Context" left="Mostly pasted content" right="Project directory, referenced files, images, knowledge, and capabilities together" />
+  <CompareRow label="Actions" left="Text suggestions" right="Local tools, file changes, and deterministic actions" />
+  <CompareRow label="Permissions" left="Usually invisible" right="Sandbox, full access, and per-action approval are explicit" />
+  <CompareRow label="Process" left="Mostly the reply" right="Todos, tool calls, background tasks, and request history can be inspected" />
+  <CompareRow label="Reuse" left="Copy the prompt again" right="Skills, knowledge, batch tasks, and automation" />
+</Compare>
 
 <Callout type="info" title="A confident answer is not proof">
-  A model summary does not prove that a file changed, a command passed, or an artifact was created. Use the workspace and execution records as the acceptance evidence.
+  A confident model summary does not prove that a file changed, a command passed, or an artifact was created. Use the actual files and execution records in the project as the acceptance evidence.
 </Callout>
 
-Continue with [workspaces and sessions](/core/workspaces-and-sessions/) or [context, tools, and permissions](/core/context-tools-and-permissions/).
+<Continue>
+  <ContinueLink href="/core/workspaces-and-sessions/" title="Projects, workspaces, and sessions" description="Choose the right boundary, group with workspaces, and understand history, versions, forks, and project instructions." />
+  <ContinueLink href="/core/context-tools-and-permissions/" title="Context, tools, and permissions" description="Control what the Agent sees and which actions it may take." />
+  <ContinueLink href="/core/progress-results-and-recovery/" title="Progress, results, and recovery" description="Inspect the process, verify results, and continue after failures." />
+</Continue>

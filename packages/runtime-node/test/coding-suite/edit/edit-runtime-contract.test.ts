@@ -234,6 +234,112 @@ describe("runtime edit tool", () => {
 		expect(runtimeError).toMatch(/not both|missing edit payload|edits array is empty/i);
 	});
 
+	describe("replaceAll", () => {
+		async function runEdit(initial: string, input: Omit<EditToolInput, "path">, fileName = "file.tsx") {
+			const runtimeDirectory = createTemporaryDirectory("replace-all");
+			writeFileSync(join(runtimeDirectory, fileName), initial);
+			const tool = createEditTool(runtimeDirectory, { pathPolicy: permissivePathPolicy });
+			const run = () => tool.execute(runtimeRequest({ path: fileName, ...input }));
+			const readBack = () => readFileSync(join(runtimeDirectory, fileName), "utf-8");
+			return { run, readBack };
+		}
+
+		const selectorFile = [
+			"await renderAskBar()",
+			"const trigger = container.querySelector('button[aria-label=\"Recipes\"]')",
+			"expect(trigger).not.toBeNull()",
+			"await renderAskBar()",
+			"const trigger = container.querySelector('button[aria-label=\"Recipes\"]')!",
+			"await act(async () => trigger.click())",
+		].join("\n");
+
+		it("changes every occurrence of a repeated selector in one call and reports the count", async () => {
+			const { run, readBack } = await runEdit(selectorFile, {
+				oldText: 'button[aria-label="Recipes"]',
+				newText: 'button[aria-label="Quick prompts"]',
+				replaceAll: true,
+			});
+
+			const result = await run();
+
+			expect(result.content[0]).toMatchObject({ text: expect.stringContaining("replaced 2 occurrences") });
+			expect(readBack()).toBe(selectorFile.replaceAll('"Recipes"', '"Quick prompts"'));
+		});
+
+		it("without replaceAll still refuses a repeated text and points at replaceAll", async () => {
+			const { run, readBack } = await runEdit(selectorFile, {
+				oldText: 'button[aria-label="Recipes"]',
+				newText: 'button[aria-label="Quick prompts"]',
+			});
+
+			const message = await errorMessage(run());
+
+			expect(message).toMatch(/Found 2 occurrences/);
+			expect(message).toContain("replaceAll: true");
+			expect(readBack()).toBe(selectorFile);
+		});
+
+		it("points a block edit that matches several places at replaceAll", async () => {
+			const { run, readBack } = await runEdit(selectorFile, {
+				edits: [{ oldText: "await renderAskBar()", newText: "await renderAskBar({})" }],
+			});
+
+			expect(await errorMessage(run())).toContain("`replaceAll: true`");
+			expect(readBack()).toBe(selectorFile);
+		});
+
+		it("keeps CRLF line endings and replaces a single occurrence like a normal edit", async () => {
+			const { run, readBack } = await runEdit("a = 1\r\nb = 2\r\n", {
+				oldText: "b = 2",
+				newText: "b = 3",
+				replaceAll: true,
+			});
+
+			const result = await run();
+
+			expect(result.content[0]).toMatchObject({ text: "Successfully replaced text in file.tsx." });
+			expect(readBack()).toBe("a = 1\r\nb = 3\r\n");
+		});
+
+		it("replaces multi-line occurrences without touching overlapping text twice", async () => {
+			const { run, readBack } = await runEdit(
+				"x\nx\nx\n",
+				{ oldText: "x\nx", newText: "y", replaceAll: true },
+				"f.txt",
+			);
+
+			await run();
+
+			expect(readBack()).toBe("y\nx\n");
+		});
+
+		it("matches every occurrence when oldText uses typographic quotes the file does not", async () => {
+			const { run, readBack } = await runEdit(
+				"say('hi')\nsay('hi')\n",
+				{
+					oldText: "say(\u2018hi\u2019)",
+					newText: "say('bye')",
+					replaceAll: true,
+				},
+				"f.txt",
+			);
+
+			await run();
+
+			expect(readBack()).toBe("say('bye')\nsay('bye')\n");
+		});
+
+		it("rejects an empty oldText and a combination with block edits, writing nothing", async () => {
+			const empty = await runEdit("abc", { oldText: "", newText: "x", replaceAll: true }, "f.txt");
+			expect(await errorMessage(empty.run())).toMatch(/non-empty oldText/);
+			expect(empty.readBack()).toBe("abc");
+
+			const mixed = await runEdit("abc", { edits: [{ oldText: "abc", newText: "x" }], replaceAll: true }, "f.txt");
+			expect(await errorMessage(mixed.run())).toMatch(/only applies to exact-text mode/);
+			expect(mixed.readBack()).toBe("abc");
+		});
+	});
+
 	it("preserves fuzzy existing-path resolution without rewriting path-like replacement text", async () => {
 		const runtimeDirectory = createTemporaryDirectory("path");
 		const exactName = "招标文件-发布稿.txt";

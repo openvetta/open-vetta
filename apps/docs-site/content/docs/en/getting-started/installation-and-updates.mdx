@@ -1,15 +1,29 @@
 ---
 title: Installation, updates, and migration
-description: Choose the correct build, preserve local data, and diagnose upgrades or device changes without losing the recovery path.
+description: Choose the package that matches your system, upgrade, and move projects, sessions, and local configuration safely.
 ---
+
+<Takeaways>
+  <li>Confirm the package matches the current operating system and CPU architecture</li>
+  <li>Keep a project export or version-control baseline before upgrading</li>
+  <li>Do not mix session content, credentials, and project files into one backup</li>
+</Takeaways>
 
 ## Choose the installation source
 
-Use the official [download page](https://openvetta.com/download) for released installers. The open-source repository is the source for development builds; do not mix a development data directory with a production profile unless the build explicitly documents that compatibility.
+Get the installer that matches the current operating system and architecture from the [download page](https://openvetta.com/download). The repository targets Windows, macOS, and Linux; a platform or architecture missing from the download page has no substitute package.
 
-Windows x64 releases provide three formats. The Inno `.exe` installer is recommended for most users and participates in in-app updates. Use `.msi` for standard Windows Installer deployment, or extract `.zip` and run `Vetta.exe` without installing. MSI and ZIP are supplemental downloads; in-app updates still use the Inno installer.
+macOS has separate Apple silicon (arm64) and Intel (x64) builds. Pick the one for your processor.
 
-Linux releases currently target x64 and provide AppImage, DEB, and RPM packages. Use AppImage without installing, DEB on Debian/Ubuntu, or RPM on Fedora/RHEL-family distributions:
+Windows has separate x64 and ARM64 builds. Since 0.6.21, ARM devices such as Snapdragon laptops can run the native ARM64 build instead of x64 emulation; voice input is not yet available on ARM64. Each architecture comes in three formats:
+
+| Format | Best for | Updates |
+| --- | --- | --- |
+| `.exe` installer | Most users | In-app automatic updates |
+| `.msi` | Standard Windows Installer deployment | No in-app updates; download and install new versions manually |
+| `.zip` | Running `Vetta.exe` after extracting, without installing | No in-app updates; download and replace new versions manually |
+
+Linux releases target x64 and provide AppImage, DEB, and RPM packages. Use AppImage without installing, DEB on Debian/Ubuntu, or RPM on Fedora/RHEL-family distributions:
 
 ```bash
 VERSION=x.y.z # Replace with the downloaded version
@@ -25,25 +39,51 @@ chmod +x "./Vetta-${VERSION}.AppImage"
 "./Vetta-${VERSION}.AppImage"
 ```
 
-The DEB and RPM files are currently distributed directly over HTTPS rather than through an APT or DNF repository. After installation, the app updater continues using the same package format.
+The DEB and RPM files are distributed directly over HTTPS rather than through an APT or DNF repository. After installation, the app updater keeps using the same package format.
 
-Before upgrading, record the current Vetta version, operating system, architecture, and the location of any local projects you need to keep.
+Developers running the desktop app from source need Bun 1.3+ and Node.js 20+ and use the development commands under `apps/desktop`. Development builds use a separate data directory by default so they do not overwrite an installed version's data.
 
-## Update safely
+## In-app updates
 
-1. Finish or stop active tasks and wait for background work to reach a known state.
-2. Export diagnostics if you are investigating an issue.
-3. Install the new version over the existing application when the installer supports in-place updates.
-4. Reopen Vetta and verify sign-in, model configuration, one existing project, and one small read-only task.
+Vetta checks for new versions periodically in the background, and you can click **Check for Updates** under **Settings → General**. After a new version downloads, restart Vetta to apply it. The update dialog shows what the version brings, and lists the notes of every version in between when you skip several. Packages and release notes come from the project's [GitHub Releases](https://github.com/openvetta/open-vetta/releases).
 
-## Move to a new device
+Windows `.msi` and `.zip` installations do not update automatically; get the new version from the download page and install or replace it manually. Development builds run from source do not update automatically either.
 
-Projects and credentials have different recovery requirements. Copy project files through your normal secure backup process. Re-authenticate on the new device and configure credentials again instead of copying browser cookies or OAuth state.
+## Before upgrading
 
-<Callout title="Do not copy secrets blindly" type="warn">
-  Never upload or share API keys, OAuth cookies, pairing QR codes, webhook URLs, or an unredacted diagnostic bundle. Check the [security and data boundaries](/reference/security-and-data/) before collecting logs.
+<Checklist title="Keep this evidence before an upgrade">
+  <li>Project directories have a Git commit, an archive, or another recoverable copy.</li>
+  <li>No task, batch task, or knowledge-base processing is still running.</li>
+  <li>Important sessions have finished writing and are not retrying or waiting for permission.</li>
+  <li>If you use IM, webhooks, or automation, you have recorded the current switches, channels, and task states.</li>
+  <li>Credentials stay in the system or Vetta configuration store; do not copy `models.json`, tokens, or cookies into backup notes.</li>
+</Checklist>
+
+Installing a new version normally keeps local configuration and data directories. If models, plugins, or runtimes misbehave after an upgrade, re-verify the capability in Settings first, then read [configuration and data paths](/reference/configuration-paths/) and [troubleshooting](/troubleshooting/). Do not start by deleting the whole `~/.vetta` directory.
+
+## What to migrate
+
+| Content | Recommendation | Notes |
+| --- | --- | --- |
+| Project files | Git, project export, or a file-system backup | This is the primary copy of real task output |
+| Project-level `.vetta/` | Move it with the project | Keep the directory structure and confirm it contains no credentials |
+| Ordinary sessions | Move the session directories and their metadata | Never let two processes write the same session |
+| Workspace grouping | Move `~/.vetta/spaces.v1.json`, or regroup on the new device | Only records sidebar grouping; move projects in again if their paths changed |
+| Models, MCP, and other settings | Prefer reconfiguring in Settings | Redact before copying by hand and check version compatibility |
+| Credentials and OAuth state | Never copy them into public or cross-device notes | Enter or authorize them again on the new device |
+| Knowledge-base originals | Back up the original files | Processed results can be regenerated; they are not the originals |
+| IM bindings | Rebinding per channel is safer | QR bindings and third-party conversations have their own lifecycle |
+
+Global paths, project paths, and session directories are listed in [configuration and data paths](/reference/configuration-paths/). These paths describe the current implementation and are not a stable cross-version protocol; integrations should prefer the SDK, RPC, or public CLI.
+
+## Verify after upgrading
+
+1. Launch Vetta and confirm a known project opens.
+2. Explicitly choose a model and send a minimal test message.
+3. Open a past session and confirm its messages and artifacts are readable.
+4. If you use plugins, MCP, knowledge, or automation, run one read-only or test action for each.
+5. Confirm the version, permissions, and data boundaries match expectations before resuming unattended tasks.
+
+<Callout title="Do not fix upgrades by deleting data" type="warn">
+  Deleting the whole user data directory affects sessions, configuration, knowledge, plugins, and channel state at once. Save diagnostics with **Settings → General → Export diagnostics**, keep a copy of the directory, and identify the failing component before any targeted cleanup.
 </Callout>
-
-## If an update breaks a workflow
-
-Capture the version and the last successful step, reproduce the issue with the smallest project and model, and inspect the execution history. If a downgrade is necessary, preserve the new diagnostic evidence first and verify that local session data remains readable by the older build.

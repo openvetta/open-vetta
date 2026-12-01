@@ -230,7 +230,6 @@ function VirtualRows({
 						<CommandMenuRow
 							item={row}
 							active={row.id === selectedId}
-							suppressSelectionAnimation={false}
 							onActivate={onOpenRow}
 							onHover={onHoverRow}
 							onMore={onMoreRow}
@@ -405,7 +404,6 @@ export function ManageSessionsSplashView(props: ManageSessionsSplashViewProps): 
 									key={row.id}
 									item={row}
 									active={row.id === selectedId}
-									suppressSelectionAnimation={false}
 									onActivate={onOpenRow}
 									onHover={onHoverRow}
 									onMore={onMoreRow}

@@ -1,0 +1,129 @@
+---
+title: 界面辅助、Hooks 与宿主组件
+description: ctx.ui 上的预览、截图、侧边栏与通知方法，SDK 导出的 React hooks、ModelPicker，以及可复用的宿主成品组件。
+---
+
+[扩展点](/plugins/extension-points/)负责「把界面放到哪里」，这一页负责「界面里能调用什么」：`ctx.ui` 上的命令式辅助方法、从 `@vetta-org/plugin-sdk` 导入的 React hooks，以及与宿主外观一致的现成组件。
+
+React 组件拿不到 `ctx`。组件里需要的 `ctx.ui.*` 方法，在 `activate()` 里存到模块变量；能用 hook 的场景优先用 hook。
+
+## ctx.ui 辅助方法
+
+| 方法 | 用途 | 权限 |
+| --- | --- | --- |
+| `notify({ message, title?, variant?, error?, durationMs? })` | 宿主右下角 Toast。带 `error` 时提供「复制堆栈」并默认常驻 | 无 |
+| `previewImage(ref, group?)` | 用宿主全屏图片预览器打开图片；传 `group` 时带缩略图条与左右切换 | `ui.slot.message` |
+| `previewFile(file, group?)` | 打开任意文件的宿主预览器，按扩展名分发，其它插件注册的文件预览也会生效 | 含本地 `path` 时 `fs.read`；只有 `url` 时 `ui.slot.message` |
+| `captureRegion(rect, defaultFileName)` | 截取当前 Vetta 窗口的一块区域并弹出保存对话框，坐标用 `getBoundingClientRect()` 的值 | `ui.slot.activity-tab` |
+| `copyImage(dataUrl)` | 把 `data:image/...;base64,` 图片写入系统剪贴板，不依赖 `ClipboardItem` | 无 |
+| `getSidebarState()`、`onSidebarStateChanged(listener)` | 读取与订阅左侧侧边栏形态 `{ collapsed, narrow, visible }`，回调按值去重 | 无 |
+| `createQrCode(text)` | 把一段文本渲染成跟随宿主主题的 PNG data URL | 无 |
+| `isSessionInView(sessionId)` | 会话此刻是否在用户眼前，团队会话里任一成员显示都算。`^2.14.0`，旧宿主上不存在 | 无 |
+| `openExternal(url)` | 用系统默认浏览器打开 `http` / `https` 链接，不是内置浏览器面板 | `shell.openExternal` |
+
+`previewFile` 的条目可以写本地绝对 `path` 或 `url`；`name` 要带扩展名，因为预览器按扩展名而不是 `mimeType` 选择渲染器。
+
+```tsx
+import { definePlugin } from "@vetta-org/plugin-sdk";
+
+let preview: ((path: string) => void) | undefined;
+
+export default definePlugin({
+	activate(ctx) {
+		preview = (path) => ctx.ui.previewFile({ path });
+	},
+});
+```
+
+## React hooks
+
+以下 hook 都从 `@vetta-org/plugin-sdk` 导入，只能在宿主渲染的插件组件里调用：
+
+| Hook | 返回 | 说明 |
+| --- | --- | --- |
+| `useActiveConversation()` | `{ id, cwd, sessionPath, model, isStreaming }` | 当前活动会话，无会话时各项为 `null` / `false`。需要 `agent.session.read` |
+| `useConversationMessages()` | `ConversationMessage[]` | 活动会话的消息：`id`、`role`、`text`、`timestamp`，助手消息另有 `toolNames`（本条调用过的工具名，`^2.14.0`）。需要 `agent.session.read` |
+| `useGenerationMetrics()` | 生成指标快照 | 首字延迟、tok/s、token 用量，生成中为估算值。需要 `agent.session.metrics`，并声明 `^2.12.0`，否则旧宿主上插件整体加载失败 |
+| `usePromptAttachment()` | 本插件挂在下一条提问上的附件或 `null` | 发送、关闭胶囊或切换会话后自动清空 |
+| `useSidebarState()` | `{ collapsed, narrow, visible }` | 侧边栏形态，变化时重渲染；沉浸式工作区视图用它给左上角的展开按钮让位 |
+| `useTranslation()` | `{ locale, t }` | 按宿主语言解析本插件 `locales/` 里的文案，语言切换时重渲染；`t` 接受不带 `%` 的裸 key |
+| `useActivityTab()` | `{ cwd, active }` | 所在活动面板的 cwd 作用域与是否可见。不要用 `useActiveConversation().cwd` 代替：项目详情页的面板 cwd 属于项目 |
+| `useBottomPanel()` | 实例信息与 `setMeta`、`setCloseGuard`、`openTerminal`、`revealInstance` | 只在底部面板组件里有效，见[底部面板](/plugins/extension-points/) |
+| `usePluginShortcutScope(register, options)` | 无 | 在组件生命周期内挂载快捷键 scope，`register` 传 `activate()` 里保存的 `ctx.ui.registerShortcutScope` |
+
+拿不到 hook 的地方（`activate()`、工具 handler、命令式绘制的画布）改用对应的命令式接口：`ctx.conversation.on`、`ctx.conversation.getGenerationMetrics` / `onGenerationMetrics`、`ctx.ui.getSidebarState` / `onSidebarStateChanged`。
+
+## 让用户选模型：ModelPicker
+
+`ModelPicker` 就是会话输入栏里那个模型选择器，由宿主渲染：模型清单、服务商分栏、收藏、搜索、推理档位与主题定制都和宿主保持一致。插件只提供受控的 `value` / `onChange`，决定选中的 `modelKey` 存到哪里。
+
+```tsx
+import { ModelPicker } from "@vetta-org/plugin-sdk";
+
+function ModelField({ value, onChange }: { value: string | null; onChange(key: string | null): void }) {
+	return (
+		<ModelPicker
+			value={value}
+			onChange={onChange}
+			emptyOption={{ label: "跟随默认模型" }}
+			ariaLabel="生成模型"
+			className="w-full"
+		/>
+	);
+}
+```
+
+| 属性 | 说明 |
+| --- | --- |
+| `value` / `onChange` | 受控值，`provider/modelId` 格式；只有提供 `emptyOption` 时才会回调 `null` |
+| `reasoning` | `{ value, onChange }`，提供后出现推理档位一栏 |
+| `emptyOption` | `{ label }`，列表顶部的空值项，例如「跟随默认」 |
+| `placeholder`、`defaultModelKey`、`autoSelectDefault` | 未选中时的文案、打「默认」徽章的模型、未选中时自动选上宿主默认模型 |
+| `variant` | `field`（默认，表单选择框）或 `inline`（输入栏式无边框胶囊） |
+| `className`、`menuClassName` | 追加到触发器与弹出菜单；选择器放在 `z-50` 以上的浮层里时用 `menuClassName` 抬高菜单 |
+
+使用选择器本身不需要权限，插件只拿到用户选中的那个 key；拿这个 key 调用模型仍需要 `ai.complete`。选择器列出的是宿主里所有可选模型，用户可能选中尚未配置凭据的模型，调用失败时要把错误提示给用户。
+
+## 宿主成品组件：@vetta-org/theme-ui/plugin-ui
+
+一小组经过审核的宿主组件从窄入口 `@vetta-org/theme-ui/plugin-ui` 开放，与桌面端自己用的是同一份，适合在插件的设置面板和列表里做出一致的外观。它们都是纯展示组件，文案和数据都经 props 传入。
+
+启用方式：在 `vettaPluginFederation()` 里打开 `hostThemeUi: true`，并把 `@vetta-org/theme-ui` 加进 `devDependencies`。运行时组件来自宿主共享域，不会打进插件 bundle。不要从 `@vetta-org/theme-ui` 的其它入口导入宿主业务组件，它们不是插件公共 API。
+
+| 组件 | 用途 |
+| --- | --- |
+| `SettingSection`、`SettingRow`、`SettingHeading` | 设置分组卡片、卡片中的一行设置项、同款小节标题。`SettingHeading` 必须传 `section={{ id, title? }}` |
+| `MotionSelect` | 设置页下拉：`value` / `onValueChange` / `options` / `placeholder` / `disabled` |
+| `SegmentedControl` | 分段控件，`items` 为 `{ key, label, icon?, count?, badge? }[]`，`value` / `onChange` 受控 |
+| `ModelSelectorView` | 模型选择器的纯视图，只在需要完全自定义清单时使用；普通选模型请用 `ModelPicker` |
+| `ProviderIcon`、`getProviderIcon`、`PROVIDER_ICONS` | 模型服务商图标，`symbol` 未知时不渲染 |
+| `VettaKbd` | 快捷键键帽，`keys` 传 `"mod+shift+k"` 这类快捷键串或键位数组，`mod` 在 macOS 显示 ⌘、Windows 显示 Ctrl |
+| `MultiplierTag`、`fmtMultiplier` | 倍率小标签与倍率格式化 |
+
+```tsx
+import { MotionSelect, SettingRow, SettingSection } from "@vetta-org/theme-ui/plugin-ui";
+
+function ExportSettings({ format, setFormat }: { format: string; setFormat(value: string): void }) {
+	return (
+		<SettingSection section={{ id: "my-plugin-export", title: "导出" }}>
+			<SettingRow title="输出格式" description="导出时使用的默认格式" border={false}>
+				<MotionSelect
+					value={format}
+					onValueChange={setFormat}
+					options={[
+						{ value: "md", label: "Markdown" },
+						{ value: "pdf", label: "PDF" },
+					]}
+				/>
+			</SettingRow>
+		</SettingSection>
+	);
+}
+```
+
+`SegmentedControl` 需要 Vetta 桌面端 0.6.21 及以上与 `@vetta-org/theme-ui` `^0.2.0`。
+
+<Continue>
+  <ContinueLink href="/plugins/capabilities/" title="插件能力参考" description="按目标查找 ctx 上的对话、文件、网络、模型与存储 API。" />
+  <ContinueLink href="/plugins/extension-points/" title="扩展点" description="选择界面槽位并核对缺权限时的行为。" />
+</Continue>

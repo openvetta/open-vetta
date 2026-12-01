@@ -63,34 +63,53 @@ export function useNewSessionSend(options: NewSessionSendOptions): {
 				if (!targetCwd) return;
 				const stagedInput = stageNewSessionSend(overrideText, interactionId);
 				if (!stagedInput) return;
-				getDefaultStore().set(pendingSessionSendAtom, {
-					messageId: stagedInput.optimisticMessage.id,
-					interactionId,
-				});
+				const messageId = stagedInput.optimisticMessage.id;
+				// pendingSessionSendAtom 是全局忙碌态（所有会话的输入栏与「正在回复」都读它），
+				// 由这里设置也由这里负责收尾：无论打开被切走取代、建会话失败还是发送提前返回，
+				// 都必须释放，否则别的会话会一直显示忙碌、暂停按钮也无从中止。
+				const releasePending = (): void => {
+					const store = getDefaultStore();
+					if (store.get(pendingSessionSendAtom)?.messageId === messageId) store.set(pendingSessionSendAtom, null);
+				};
+				let settled = false;
+				getDefaultStore().set(pendingSessionSendAtom, { messageId, interactionId });
 				// 发送意图确认后立即建立 assistant 草稿，头像/名称与暂停按钮同帧出现；
 				// 后续 session.create、订阅和 prompt 只负责让该草稿进入正式流式生命周期。
 				dispatchConversationFeed({ type: "turn.pending", startedAt: Date.now() });
-				await openSession(targetCwd, undefined, executionMode, {
-					interactionId,
-					...(agentProfileId ? { agentProfileId } : {}),
-					newSessionDraftKey: draftKey,
-					newConversationSpace: targetCwd === defaultConversationCwd ? spaceId : undefined,
-					navigateBeforeCreate: true,
-					preserveMessagesBeforeCreate: true,
-					onCreateError: () => {
-						getDefaultStore().set(pendingSessionSendAtom, null);
+				try {
+					await openSession(targetCwd, undefined, executionMode, {
+						interactionId,
+						...(agentProfileId ? { agentProfileId } : {}),
+						newSessionDraftKey: draftKey,
+						newConversationSpace: targetCwd === defaultConversationCwd ? spaceId : undefined,
+						navigateBeforeCreate: true,
+						preserveMessagesBeforeCreate: true,
+						onCreateError: () => {
+							settled = true;
+							releasePending();
+							restoreStagedNewSessionSend(stagedInput);
+						},
+						onPromptReady: async () => {
+							settled = true;
+							await sendMessage(undefined, {
+								interactionId,
+								stagedInput,
+								stagedInputOrigin: "new-session",
+							})
+								.catch((error: unknown) => {
+									console.error("[useNewSessionSend] prompt-ready send failed", error);
+								})
+								.finally(releasePending);
+						},
+					});
+				} finally {
+					// 打开被后来的切换取代（或水合失败）时 openSession 静默返回，首条消息从未派发：
+					// 释放忙碌态，并把消息退回新会话草稿（已离开则留作可恢复项）。
+					if (!settled) {
+						releasePending();
 						restoreStagedNewSessionSend(stagedInput);
-					},
-					onPromptReady: async () => {
-						await sendMessage(undefined, {
-							interactionId,
-							stagedInput,
-							stagedInputOrigin: "new-session",
-						}).catch((error: unknown) => {
-							console.error("[useNewSessionSend] prompt-ready send failed", error);
-						});
-					},
-				});
+					}
+				}
 			} finally {
 				sendingRef.current = false;
 			}

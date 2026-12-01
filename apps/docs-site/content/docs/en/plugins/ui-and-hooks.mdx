@@ -1,0 +1,129 @@
+---
+title: UI helpers, hooks, and host components
+description: Preview, capture, sidebar, and notification helpers on ctx.ui, the React hooks and ModelPicker exported by the SDK, and reusable host components.
+---
+
+[Extension points](/plugins/extension-points/) decide where your UI goes; this page covers what that UI can call: imperative helpers on `ctx.ui`, React hooks imported from `@vetta-org/plugin-sdk`, and ready-made components that match the host's look.
+
+React components do not receive `ctx`. Store the `ctx.ui.*` methods a component needs in a module variable during `activate()`, and prefer a hook wherever one exists.
+
+## ctx.ui helpers
+
+| Method | Purpose | Permission |
+| --- | --- | --- |
+| `notify({ message, title?, variant?, error?, durationMs? })` | Host toast in the bottom-right corner. With `error`, it adds a "copy stack" action and stays open by default | none |
+| `previewImage(ref, group?)` | Open an image in the host's full-screen previewer; pass `group` for a thumbnail strip and arrows | `ui.slot.message` |
+| `previewFile(file, group?)` | Open any file in the host previewer, dispatched by extension, so file previews registered by other plugins apply too | `fs.read` when an entry has a local `path`; `ui.slot.message` for url-only calls |
+| `captureRegion(rect, defaultFileName)` | Capture a rectangle of the current Vetta window and open a save dialog; coordinates come from `getBoundingClientRect()` | `ui.slot.activity-tab` |
+| `copyImage(dataUrl)` | Write a `data:image/...;base64,` image to the system clipboard without relying on `ClipboardItem` | none |
+| `getSidebarState()`, `onSidebarStateChanged(listener)` | Read and subscribe to the left sidebar state `{ collapsed, narrow, visible }`; callbacks are de-duplicated by value | none |
+| `createQrCode(text)` | Render text as a PNG data URL that follows the host theme | none |
+| `isSessionInView(sessionId)` | Whether a session is in front of the user right now; in a team session, any visible member counts. `^2.14.0`, absent on older hosts | none |
+| `openExternal(url)` | Open an `http` / `https` link in the system browser, not the in-app browser panel | `shell.openExternal` |
+
+Each `previewFile` entry takes a local absolute `path` or a `url`. Include the extension in `name`, because the previewer chooses a renderer by extension, not by `mimeType`.
+
+```tsx
+import { definePlugin } from "@vetta-org/plugin-sdk";
+
+let preview: ((path: string) => void) | undefined;
+
+export default definePlugin({
+	activate(ctx) {
+		preview = (path) => ctx.ui.previewFile({ path });
+	},
+});
+```
+
+## React hooks
+
+Import these from `@vetta-org/plugin-sdk` and call them only inside plugin components the host renders:
+
+| Hook | Returns | Notes |
+| --- | --- | --- |
+| `useActiveConversation()` | `{ id, cwd, sessionPath, model, isStreaming }` | The active conversation; fields are `null` / `false` when there is none. Needs `agent.session.read` |
+| `useConversationMessages()` | `ConversationMessage[]` | Messages of the active conversation: `id`, `role`, `text`, `timestamp`, and on assistant messages `toolNames`, the tools that message called (`^2.14.0`). Needs `agent.session.read` |
+| `useGenerationMetrics()` | Generation metrics snapshot | Time to first token, tok/s, and token usage, estimated while generating. Needs `agent.session.metrics` and `^2.12.0`; otherwise the whole plugin fails to load on older hosts |
+| `usePromptAttachment()` | This plugin's attachment on the next prompt, or `null` | Cleared after sending, closing the capsule, or switching sessions |
+| `useSidebarState()` | `{ collapsed, narrow, visible }` | Sidebar state that re-renders on change; immersive workspace views use it to make room for the expand button in the top-left corner |
+| `useTranslation()` | `{ locale, t }` | Resolves this plugin's `locales/` strings in the host language and re-renders when it changes; `t` takes a bare key without `%` |
+| `useActivityTab()` | `{ cwd, active }` | The cwd scope of the activity panel and whether the tab is visible. Do not substitute `useActiveConversation().cwd`: on a project page, the panel cwd belongs to the project |
+| `useBottomPanel()` | Instance info plus `setMeta`, `setCloseGuard`, `openTerminal`, `revealInstance` | Only meaningful inside a bottom panel component; see [the bottom panel](/plugins/extension-points/) |
+| `usePluginShortcutScope(register, options)` | nothing | Mounts a shortcut scope for the component's lifetime; pass the `ctx.ui.registerShortcutScope` saved in `activate()` as `register` |
+
+Where hooks are unavailable (`activate()`, tool handlers, imperatively drawn canvases), use the imperative counterparts: `ctx.conversation.on`, `ctx.conversation.getGenerationMetrics` / `onGenerationMetrics`, and `ctx.ui.getSidebarState` / `onSidebarStateChanged`.
+
+## Let the user pick a model: ModelPicker
+
+`ModelPicker` is the same model picker as the conversation composer, rendered by the host: the model list, provider columns, favourites, search, reasoning levels, and theme customisation all stay in sync with the host. The plugin only supplies a controlled `value` / `onChange` and decides where to store the chosen `modelKey`.
+
+```tsx
+import { ModelPicker } from "@vetta-org/plugin-sdk";
+
+function ModelField({ value, onChange }: { value: string | null; onChange(key: string | null): void }) {
+	return (
+		<ModelPicker
+			value={value}
+			onChange={onChange}
+			emptyOption={{ label: "Use default model" }}
+			ariaLabel="Generation model"
+			className="w-full"
+		/>
+	);
+}
+```
+
+| Prop | Notes |
+| --- | --- |
+| `value` / `onChange` | Controlled value in `provider/modelId` form; `null` is only reported when `emptyOption` is set |
+| `reasoning` | `{ value, onChange }`; adds a reasoning-level column |
+| `emptyOption` | `{ label }`, an empty entry at the top of the list such as "Use default" |
+| `placeholder`, `defaultModelKey`, `autoSelectDefault` | Text when nothing is selected, the model that gets the "default" badge, and auto-selecting the host default when empty |
+| `variant` | `field` (default, a form select) or `inline` (a borderless composer-style pill) |
+| `className`, `menuClassName` | Appended to the trigger and the popup menu; use `menuClassName` to raise the menu when the picker sits in an overlay above `z-50` |
+
+The picker itself needs no permission, and the plugin only receives the key the user chose. Calling a model with that key still needs `ai.complete`. The picker lists every model available in the host, so a user may pick one without credentials configured; surface the error to the user when the call fails.
+
+## Host components: @vetta-org/theme-ui/plugin-ui
+
+A small, reviewed set of host components is exposed through the narrow `@vetta-org/theme-ui/plugin-ui` entry. They are the same components the desktop app uses, so plugin settings panels and lists look consistent with the host. All of them are presentational: text and data come in through props.
+
+To enable them, set `hostThemeUi: true` in `vettaPluginFederation()` and add `@vetta-org/theme-ui` to `devDependencies`. At runtime the components come from the host share scope and are not bundled into your plugin. Do not import host feature components from other `@vetta-org/theme-ui` entries; they are not public plugin API.
+
+| Component | Purpose |
+| --- | --- |
+| `SettingSection`, `SettingRow`, `SettingHeading` | A settings group card, a setting row inside it, and a matching section heading. `SettingHeading` requires `section={{ id, title? }}` |
+| `MotionSelect` | Settings dropdown: `value` / `onValueChange` / `options` / `placeholder` / `disabled` |
+| `SegmentedControl` | Segmented control; `items` is `{ key, label, icon?, count?, badge? }[]` with controlled `value` / `onChange` |
+| `ModelSelectorView` | The presentational model selector, for fully custom model lists only; use `ModelPicker` for ordinary model selection |
+| `ProviderIcon`, `getProviderIcon`, `PROVIDER_ICONS` | Model provider icons; unknown `symbol` values render nothing |
+| `VettaKbd` | Keyboard key caps; `keys` takes a shortcut string such as `"mod+shift+k"` or an array of keys, and `mod` shows ⌘ on macOS and Ctrl on Windows |
+| `MultiplierTag`, `fmtMultiplier` | A small multiplier tag and its formatter |
+
+```tsx
+import { MotionSelect, SettingRow, SettingSection } from "@vetta-org/theme-ui/plugin-ui";
+
+function ExportSettings({ format, setFormat }: { format: string; setFormat(value: string): void }) {
+	return (
+		<SettingSection section={{ id: "my-plugin-export", title: "Export" }}>
+			<SettingRow title="Output format" description="Default format for exports" border={false}>
+				<MotionSelect
+					value={format}
+					onValueChange={setFormat}
+					options={[
+						{ value: "md", label: "Markdown" },
+						{ value: "pdf", label: "PDF" },
+					]}
+				/>
+			</SettingRow>
+		</SettingSection>
+	);
+}
+```
+
+`SegmentedControl` requires Vetta Desktop 0.6.21 or later and `@vetta-org/theme-ui` `^0.2.0`.
+
+<Continue>
+  <ContinueLink href="/plugins/capabilities/" title="Plugin capability reference" description="Find the ctx APIs for conversations, files, network, models, and storage." />
+  <ContinueLink href="/plugins/extension-points/" title="Extension points" description="Choose UI slots and check what a missing permission does." />
+</Continue>

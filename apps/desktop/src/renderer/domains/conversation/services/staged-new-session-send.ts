@@ -24,19 +24,8 @@ import { dispatchConversationFeed, resetConversationFeed } from "./conversation-
 
 const pendingSessionSends = new Map<string, StagedSendInput>();
 
-/** Failed snapshots stay available even when a newer composer draft owns the scope. */
-export const stagedSendRecoveriesAtom = atom<ReadonlyMap<string, { draftKey: string | null; staged: StagedSendInput }>>(
-	new Map(),
-);
-
-function retainForRecovery(staged: StagedSendInput, draftKey = staged.draftKey): void {
-	const store = getDefaultStore();
-	const recoveries = new Map(store.get(stagedSendRecoveriesAtom));
-	recoveries.set(staged.optimisticMessage.id, { draftKey, staged });
-	store.set(stagedSendRecoveriesAtom, recoveries);
-}
-
-export const recoveryComposerEmptyAtom = atom((get) => {
+/** A failed send is only restored into an untouched composer; newer input always wins. */
+const composerEmptyAtom = atom((get) => {
 	return (
 		get(inputValueAtom).length === 0 &&
 		get(inputSegmentsAtom).every((segment) => segment.kind === "text" && segment.text === "") &&
@@ -46,30 +35,6 @@ export const recoveryComposerEmptyAtom = atom((get) => {
 		get(browserCapturesAtom).length === 0
 	);
 });
-
-export function restoreRetainedSend(messageId: string, mode: "full" | "captures" | "dismiss"): void {
-	const store = getDefaultStore();
-	const recoveries = store.get(stagedSendRecoveriesAtom);
-	const recovery = recoveries.get(messageId);
-	if (!recovery || recovery.draftKey !== store.get(activeInputDraftKeyAtom)) return;
-	if (mode === "captures") {
-		const existing = store.get(browserCapturesAtom);
-		const ids = new Set(existing.map((capture) => capture.id));
-		const additions = recovery.staged.browserCaptures?.filter((capture) => !ids.has(capture.id));
-		if (additions?.length) {
-			store.set(browserCapturesAtom, [...existing, ...additions]);
-			persistCurrentSessionInputDraft();
-		}
-		return;
-	}
-	if (mode === "full") {
-		if (!store.get(recoveryComposerEmptyAtom)) return;
-		applyStagedDraft(recovery.staged);
-	}
-	const next = new Map(recoveries);
-	next.delete(messageId);
-	store.set(stagedSendRecoveriesAtom, next);
-}
 
 function modelKeyToParts(key: string | null | undefined): { provider: string; id: string } | undefined {
 	if (!key) return undefined;
@@ -207,19 +172,10 @@ export function cancelStagedPendingSessionSend(messageId: string): StagedSendInp
 /** Restores a staged draft when runtime creation fails before dispatch. */
 export function restoreStagedNewSessionSend(staged: StagedSendInput, draftKey = staged.draftKey): void {
 	const store = getDefaultStore();
-	if (draftKey !== store.get(activeInputDraftKeyAtom)) {
-		if (!staged.hasOverride) retainForRecovery(staged, draftKey);
-		return;
-	}
+	// The user has moved on to another draft, or typed something newer: the unsent message is dropped.
+	if (draftKey !== store.get(activeInputDraftKeyAtom)) return;
 	resetConversationFeed(store);
-	if (staged.hasOverride) {
-		return;
-	}
-	if (!store.get(recoveryComposerEmptyAtom)) {
-		retainForRecovery(staged, draftKey);
-		persistCurrentSessionInputDraft();
-		return;
-	}
+	if (staged.hasOverride || !store.get(composerEmptyAtom)) return;
 	applyStagedDraft(staged);
 }
 
@@ -237,7 +193,7 @@ function applyStagedDraft(staged: StagedSendInput): void {
 /**
  * Rolls back a deferred send when its target open fails or is superseded.
  * Only restore into an untouched composer; text entered after the accepted send
- * has priority and must never be overwritten by recovery.
+ * has priority, and the unsent message is dropped instead.
  */
 export function restoreStagedPendingSessionSend(
 	staged: StagedSendInput,
@@ -249,15 +205,9 @@ export function restoreStagedPendingSessionSend(
 	if (staged.hasOverride) return;
 	const activeDraftKey = store.get(activeInputDraftKeyAtom);
 	if (activeDraftKey !== staged.draftKey) {
-		if (!staged.draftKey || staged.attachedImages.length > 0) {
-			retainForRecovery(staged);
-			return;
-		}
+		if (!staged.draftKey || staged.attachedImages.length > 0) return;
 		const targetDraft = loadSessionInputDraft(staged.draftKey);
-		if (targetDraft.text || targetDraft.captures?.length || targetDraft.appshot) {
-			retainForRecovery(staged);
-			return;
-		}
+		if (targetDraft.text || targetDraft.captures?.length || targetDraft.appshot) return;
 		persistSessionInputDraft(staged.draftKey, {
 			text: staged.rawText,
 			segments: staged.inputSegments.slice(),
@@ -266,9 +216,6 @@ export function restoreStagedPendingSessionSend(
 		});
 		return;
 	}
-	if (!store.get(recoveryComposerEmptyAtom) && options?.overwriteComposer !== true) {
-		retainForRecovery(staged);
-		return;
-	}
+	if (!store.get(composerEmptyAtom) && options?.overwriteComposer !== true) return;
 	applyStagedDraft(staged);
 }
