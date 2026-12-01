@@ -1,9 +1,9 @@
 ---
 title: Platform and capability compatibility
-description: Check the support boundary for Desktop, phones, remote projects, and build modes.
+description: Check the support boundary for Vetta Desktop, the phone apps, Windows packages, and SSH remote projects.
 ---
 
-This page describes the public boundary of the current implementation. A download, tenant, or organization policy can hide more. After installation, the settings page and the download page decide what you actually have.
+This page describes the public boundary of the current implementation. After installation, the settings page and the download page decide what you actually have.
 
 ## Platform matrix
 
@@ -12,23 +12,39 @@ This page describes the public boundary of the current implementation. A downloa
 | Desktop workspace and Agent | Supported | Supported | Supported | — | — |
 | Models, MCP, knowledge, batch, automation | Supported | Supported | Supported | — | — |
 | Desktop IM gateway | Depends on the gateway build | Depends on the gateway build | Depends on the gateway build | — | — |
-| SSH remote projects | Supported | Supported | Supported | — | — |
+| SSH remote projects (this computer connects out) | Supported | Supported | Supported | — | — |
 | Application snapshots | — | Supported | — | — | — |
 | macOS iMessage | — | Beta | — | — | — |
 | Pair a phone and continue sessions | As the computer | As the computer | As the computer | Supported | Supported on iOS 26 or later |
 | Pair with a connection code | The computer can show one | The computer can show one | The computer can show one | Supported | Supported |
-| View and control the computer desktop | As the controlled computer | As the controlled computer | As the controlled computer | Supported | — |
+| View and control the computer desktop | As the controlled computer | As the controlled computer | As the controlled computer | Supported | Supported |
 
-Phone columns describe the Vetta phone app. The desktop columns say whether that Desktop can be the paired computer or the SSH client. iPhone can scan a QR code, use a connection code, or enter a LAN address. It has no desktop picture.
+Phone columns describe the Vetta phone app; the desktop columns say whether that Desktop can be the paired computer. iPhone can also pair by entering the computer's address on the same Wi-Fi.
 
-## Build modes
+## Windows packages
 
-| Mode | Main difference |
-| --- | --- |
-| Open source / serv-less | No Vetta Serv account, subscription, or remote model catalog. Local sessions, your own API keys, and the built-in capability catalog |
-| Commercial / Vetta Serv | May include sign-in, organizations, subscriptions, the official marketplace, and a remote model catalog |
+| Architecture | Downloads | Notes |
+| --- | --- | --- |
+| x64 | Installer, MSI, ZIP | — |
+| ARM64 | Installer, MSI, ZIP | Native builds since v0.6.21, so devices such as Snapdragon laptops no longer run Vetta under x64 emulation. Voice input is not available yet; the command sandbox still runs under x64 emulation |
 
-Both modes can include local sessions, plugins, themes, IM, and the knowledge base. The exact system plugins can still vary by build profile and tenant. The open-source build does not require sign-in.
+Only a copy installed with the **installer** (.exe) can check for and install updates from inside the app. The MSI and ZIP builds cannot update automatically for now; download new versions from the download page by hand.
+
+## SSH remote projects
+
+For a remote project, the Agent, model keys, session history, MCP servers, and plugins stay on this computer; commands and file reads and writes happen on the remote host.
+
+**This computer (connecting out)**
+
+- Needs the system OpenSSH `ssh` command. `~/.ssh/config`, ssh-agent, ProxyJump, and the rest follow OpenSSH's own rules: if `ssh host` works in a terminal, Vetta can connect.
+- Supported on Windows since v0.6.23. The OpenSSH built into Windows cannot reuse connections, so every action opens its own: running a command takes one extra handshake, and hosts with two-step login may ask you to verify more than once.
+
+**Remote host (where the project lives)**
+
+- Linux or macOS (x64 or ARM64) is recommended. Vetta uploads a small helper program automatically so background tasks keep running after a disconnect and the file tree refreshes promptly. When the helper cannot be used, Vetta falls back to plain `ssh` commands: the basics still work, but background tasks end when the connection drops.
+- Commands run through the remote `/bin/sh`. A Windows host cannot hold a remote project.
+- Common login shells such as bash and zsh work as-is; since v0.6.23, csh and tcsh login shells also run commands, read and write files, and run background tasks normally.
+- Remote projects have no sandbox and do not use the runtimes from this computer's **Environment** settings; they use the remote host's own tools.
 
 ## What the labels mean
 
@@ -41,8 +57,8 @@ Both modes can include local sessions, plugins, themes, IM, and the knowledge ba
 
 Include:
 
-- Vetta version, where the build came from, and the operating system version. For a phone, include the phone OS version too.
-- CPU architecture, and whether a proxy or corporate network is in use.
+- Vetta version, how it was installed (installer, MSI, ZIP, and so on), and the operating system version. For a phone, include the phone OS version too.
+- CPU architecture, and whether a proxy or corporate network is in use. For a remote project, also include the remote system, architecture, and login shell.
 - Whether the settings page shows the entry, and the last step that succeeded.
 - A redacted error, the time, and the smallest steps that reproduce it.
 
