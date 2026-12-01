@@ -70,7 +70,8 @@ import { createDesktopPluginHookAdapterFactory } from "../plugins/coding-agent-h
 import { pluginAgentContributionService } from "../plugins/plugin-catalog.js";
 import { getDesktopCodingAgentPluginRuntimeSource } from "../plugins/plugin-runtime-service.js";
 import { getDesktopRuntimeConfigurationService } from "../runtime-configuration/runtime-configuration-composition.js";
-import { getAvailableLinuxBubblewrapPath, getAvailableMacosSandboxExecPath } from "../sandbox/capability.js";
+import { resolveLinuxBubblewrapBinary } from "../sandbox/binary-resolver.js";
+import { getAvailableMacosSandboxExecPath } from "../sandbox/capability.js";
 import { resolveWindowsSandboxHostBinary } from "../sandbox/windows-binary-resolver.js";
 import { getSiblingProjectsService } from "../spaces/sibling-projects-instance.js";
 import { getSshConnection } from "../ssh/ssh-runtime.js";
@@ -133,7 +134,7 @@ export function createDesktopRuntimeComposition(): DesktopRuntimeComposition {
 	const modelStream = createLoopbackSessionAffinityStream(providerObservationRuntime?.streamFn);
 	const getDefaultExecutionMode = async () => (await readDesktopConfig()).defaultExecutionMode;
 	const sandboxHostPath = resolveWindowsSandboxHostBinary()?.path;
-	const linuxBubblewrapPath = getAvailableLinuxBubblewrapPath();
+	const linuxBubblewrapPath = resolveLinuxBubblewrapBinary()?.path;
 	const macosSandboxExecPath = getAvailableMacosSandboxExecPath();
 	const sessionExtensionFunctions = createDesktopCodingAgentFunctionSource();
 	const historicalFormat = createDesktopHistoricalSessionFormat();

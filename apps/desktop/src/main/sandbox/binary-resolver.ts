@@ -1,5 +1,5 @@
-import { accessSync, constants, existsSync } from "node:fs";
-import { join } from "node:path";
+import { accessSync, constants, existsSync, statSync } from "node:fs";
+import { delimiter, join, resolve } from "node:path";
 import { app } from "electron";
 
 export type LinuxSandboxBackend = "bundled-bwrap" | "system-bwrap";
@@ -7,24 +7,15 @@ export type LinuxSandboxBackend = "bundled-bwrap" | "system-bwrap";
 export interface ResolvedLinuxBubblewrapBinary {
 	path: string;
 	backend: LinuxSandboxBackend;
-	arch: string;
 }
 
-function assertExecutable(path: string): void {
-	accessSync(path, constants.X_OK);
-}
-
-function findOnPathUnix(binary: string): string | undefined {
-	const pathValue = process.env.PATH;
-	if (!pathValue) return undefined;
-
-	for (const entry of pathValue.split(process.platform === "win32" ? ";" : ":")) {
+export function findOnPathUnix(binary: string): string | undefined {
+	for (const entry of (process.env.PATH ?? "").split(delimiter)) {
 		if (!entry) continue;
-		const candidate = join(entry, binary);
-		if (!existsSync(candidate)) continue;
+		const candidate = resolve(entry, binary);
 		try {
-			assertExecutable(candidate);
-			return candidate;
+			accessSync(candidate, constants.X_OK);
+			if (statSync(candidate).isFile()) return candidate;
 		} catch {
 			// Ignore non-executable matches.
 		}
@@ -42,41 +33,13 @@ function resolveBundledBubblewrapPath(): string {
 }
 
 export function resolveLinuxBubblewrapBinary(): ResolvedLinuxBubblewrapBinary | undefined {
-	const arch = process.arch;
-	const explicitPath = process.env.VETTA_LINUX_BWRAP_PATH?.trim();
+	if (process.platform !== "linux") return undefined;
+	const configured = process.env.VETTA_LINUX_BWRAP_PATH?.trim();
+	if (configured) return { path: resolve(configured), backend: "system-bwrap" };
 
-	if (explicitPath) {
-		if (!existsSync(explicitPath)) {
-			throw new Error(`Configured Linux sandbox binary does not exist: ${explicitPath}`);
-		}
-		assertExecutable(explicitPath);
-		return {
-			path: explicitPath,
-			backend: "system-bwrap",
-			arch,
-		};
-	}
+	const bundled = resolveBundledBubblewrapPath();
+	if (existsSync(bundled)) return { path: bundled, backend: "bundled-bwrap" };
 
-	const bundledPath = resolveBundledBubblewrapPath();
-	if (existsSync(bundledPath)) {
-		assertExecutable(bundledPath);
-		return {
-			path: bundledPath,
-			backend: "bundled-bwrap",
-			arch,
-		};
-	}
-
-	for (const binary of ["bwrap", "bubblewrap"]) {
-		const resolved = findOnPathUnix(binary);
-		if (resolved) {
-			return {
-				path: resolved,
-				backend: "system-bwrap",
-				arch,
-			};
-		}
-	}
-
-	return undefined;
+	const system = findOnPathUnix("bwrap") ?? findOnPathUnix("bubblewrap");
+	return system ? { path: system, backend: "system-bwrap" } : undefined;
 }

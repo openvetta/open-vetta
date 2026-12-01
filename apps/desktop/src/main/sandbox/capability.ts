@@ -3,7 +3,7 @@ import { accessSync, constants, existsSync, mkdirSync, mkdtempSync, rmSync, writ
 import { homedir, tmpdir } from "node:os";
 import { isAbsolute, join, resolve as resolvePath } from "node:path";
 import type { SessionExecutionMode } from "@vetta/runtime-core";
-import { type LinuxSandboxBackend, resolveLinuxBubblewrapBinary } from "./binary-resolver.js";
+import { findOnPathUnix, type LinuxSandboxBackend, resolveLinuxBubblewrapBinary } from "./binary-resolver.js";
 import { resolveWindowsSandboxHostBinary } from "./windows-binary-resolver.js";
 
 export type SandboxStatus = "unknown" | "available" | "unavailable";
@@ -114,25 +114,6 @@ function classifyLinuxProbeFailure(stderr: string, errorCode?: string): { reason
 		reason: "probe_command_failed",
 		details: stderr || "The Linux sandbox probe command failed.",
 	};
-}
-
-function findOnPathUnix(binary: string): string | undefined {
-	const pathValue = process.env.PATH;
-	if (!pathValue) return undefined;
-
-	for (const entry of pathValue.split(":")) {
-		if (!entry) continue;
-		const candidate = resolvePath(entry, binary);
-		if (!existsSync(candidate)) continue;
-		try {
-			accessSync(candidate, constants.X_OK);
-			return candidate;
-		} catch {
-			// Ignore non-executable matches.
-		}
-	}
-
-	return undefined;
 }
 
 function resolveMacosSandboxExecPath(): string | undefined {
@@ -495,6 +476,9 @@ function probeLinuxSandbox(): SandboxCapability {
 		};
 	}
 
+	if (!existsSync(resolved.path)) {
+		throw new Error(`Configured Linux sandbox binary does not exist: ${resolved.path}`);
+	}
 	const probeCommandPath = resolveLinuxProbeCommandPath();
 	if (!probeCommandPath) {
 		return {
@@ -668,12 +652,6 @@ export function getLinuxSandboxCapability(): LinuxSandboxCapability {
 				? sandboxCapability.backend
 				: null,
 	};
-}
-
-export function getAvailableLinuxBubblewrapPath(): string | undefined {
-	return sandboxCapability.backend === "bundled-bwrap" || sandboxCapability.backend === "system-bwrap"
-		? sandboxCapability.binaryPath
-		: undefined;
 }
 
 export function getAvailableMacosSandboxExecPath(): string | undefined {
