@@ -39,7 +39,6 @@ function props(overrides: Partial<CommandMenuViewProps> = {}): CommandMenuViewPr
 		groups: [],
 		selectedId: null,
 		labels,
-		suppressSelectionAnimation: false,
 		onQueryChange: vi.fn(),
 		onHoverItem: vi.fn(),
 		onActivateItem: vi.fn(),
@@ -59,6 +58,19 @@ describe("CommandMenuView", () => {
 
 		rerender(<CommandMenuView {...props({ open: true })} />);
 		expect(screen.getByRole("dialog", { name: "Command Menu" })).toBeTruthy();
+	});
+
+	it("paints the selection on the new row in the same render, without a sliding marker", () => {
+		const groups = [group({ items: [item({ id: "a", title: "alpha" }), item({ id: "b", title: "beta" })] })];
+		const { rerender } = render(<CommandMenuView {...props({ groups, selectedId: "a" })} />);
+		const marked = () =>
+			Array.from(document.querySelectorAll("[data-slot=command-menu-active-marker]")).map(
+				(node) => node.closest("[role=option]")?.id,
+			);
+		expect(marked()).toEqual(["command-menu-item-a"]);
+
+		rerender(<CommandMenuView {...props({ groups, selectedId: "b" })} />);
+		expect(marked()).toEqual(["command-menu-item-b"]);
 	});
 
 	it("keeps the fixed group order regardless of how many results each group has", () => {

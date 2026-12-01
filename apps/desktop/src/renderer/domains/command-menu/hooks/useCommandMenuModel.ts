@@ -101,7 +101,6 @@ export interface CommandMenuModel {
 	readonly onNewSession: () => void;
 	/** 有跑完未看的会话时才有值：把它们一次标为已读。 */
 	readonly onMarkAllRead: (() => void) | undefined;
-	readonly suppressSelectionAnimation: boolean;
 	readonly onQueryChange: (value: string) => void;
 	readonly onHoverItem: (id: string) => void;
 	readonly onActivateItem: (id: string) => void;
@@ -432,8 +431,6 @@ export function useCommandMenuModel({ onOpenSession }: UseCommandMenuModelArgs):
 	);
 
 	const [selectedId, setSelectedId] = useState<string | null>(null);
-	// 只有方向键移动才播指示条位移；结果重算导致的选中变化一律不播。
-	const [suppressSelectionAnimation, setSuppressSelectionAnimation] = useState(true);
 
 	/**
 	 * 选中态锚在 id 上：异步会话结果到达会重排列表，若锚在下标，光标的视觉位置不动
@@ -457,7 +454,6 @@ export function useCommandMenuModel({ onOpenSession }: UseCommandMenuModelArgs):
 		setOpen(false);
 		setQuery("");
 		setSelectedId(null);
-		setSuppressSelectionAnimation(true);
 	}, [setOpen]);
 
 	/** 与全局「新建会话」快捷键同一落点：默认进「对话」的新会话页，cwd 未就绪时退回第一个项目。 */
@@ -550,7 +546,6 @@ export function useCommandMenuModel({ onOpenSession }: UseCommandMenuModelArgs):
 
 	const move = useCallback(
 		(delta: number) => {
-			setSuppressSelectionAnimation(false);
 			setSelectedId((current) => {
 				if (orderedIds.length === 0) return null;
 				const index = current ? orderedIds.indexOf(current) : -1;
@@ -590,15 +585,9 @@ export function useCommandMenuModel({ onOpenSession }: UseCommandMenuModelArgs):
 
 	const onQueryChange = useCallback((value: string) => {
 		setQuery(value);
-		setSuppressSelectionAnimation(true);
 	}, []);
 
-	/**
-	 * 鼠标悬停让选中底色直接落到指针下那一行，不做滑动：指针扫过一串行时，
-	 * 底色追着指针一路滑会显得拖沓。只有方向键移动才播放滑动。
-	 */
 	const onHoverItem = useCallback((id: string) => {
-		setSuppressSelectionAnimation(true);
 		setSelectedId(id);
 	}, []);
 
@@ -633,7 +622,6 @@ export function useCommandMenuModel({ onOpenSession }: UseCommandMenuModelArgs):
 		newSessionShortcut: newSessionKey,
 		onNewSession: newSession,
 		onMarkAllRead: markAllRead,
-		suppressSelectionAnimation,
 		onQueryChange,
 		onHoverItem,
 		onActivateItem: activate,

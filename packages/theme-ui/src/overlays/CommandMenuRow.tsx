@@ -1,4 +1,3 @@
-import { motion } from "motion/react";
 import { memo, type JSX } from "react";
 import { cn } from "@vetta-org/ui/utils";
 import { ConversationTagDotsView } from "../project/ConversationTagDotsView";
@@ -39,8 +38,6 @@ function Highlighted({
 export interface CommandMenuRowProps {
 	readonly item: CommandMenuItemView;
 	readonly active: boolean;
-	/** 结果集刚变化时抑制指示条的位移动画，避免逐击键抖动。 */
-	readonly suppressSelectionAnimation: boolean;
 	readonly onActivate: (id: string) => void;
 	readonly onHover: (id: string) => void;
 	/** 给了就在悬停 / 选中时于行尾显示「更多」按钮，给不爱用键盘的人。 */
@@ -52,7 +49,6 @@ export interface CommandMenuRowProps {
 export const CommandMenuRow = memo(function CommandMenuRow({
 	item,
 	active,
-	suppressSelectionAnimation,
 	onActivate,
 	onHover,
 	onMore,
@@ -82,17 +78,11 @@ export const CommandMenuRow = memo(function CommandMenuRow({
 			)}
 		>
 			{active && (
-				<motion.span
+				// 选中底色由当前行直接画，换行即换，不做行间滑动：连按方向键时滑动动画会被反复打断，
+				// 再叠上列表滚动跟随，指示条会落后、回跳，手感发飘。
+				<span
 					aria-hidden="true"
-					layoutId="command-menu-active-marker"
-					// 结果重算时 layout 动画会把指示条从旧行“弹”到新行，逐击键播放既抖又费；
-					// 只有用户主动上下移动选中项时才让它滑动。
-					layout={!suppressSelectionAnimation}
-					transition={
-						suppressSelectionAnimation
-							? { duration: 0 }
-							: { type: "spring", stiffness: 500, damping: 32 }
-					}
+					data-slot="command-menu-active-marker"
 					className="absolute inset-0 rounded-lg bg-foreground/[0.06] dark:bg-white/[0.08] dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.08)]"
 				/>
 			)}

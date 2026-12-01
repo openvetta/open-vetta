@@ -159,18 +159,6 @@ it("falls back to the first row only when the anchored id disappears", async () 
 	await waitFor(() => expect(result.current.selectedId).toBe("project:/w/alpha"));
 });
 
-it("suppresses the marker animation on typing but not on arrow navigation", async () => {
-	const { result } = render();
-	act(() => result.current.onQueryChange("alp"));
-	expect(result.current.suppressSelectionAnimation).toBe(true);
-
-	press("arrowdown");
-	expect(result.current.suppressSelectionAnimation).toBe(false);
-
-	act(() => result.current.onQueryChange("alph"));
-	expect(result.current.suppressSelectionAnimation).toBe(true);
-});
-
 it("wraps around at both ends of the flattened row order", () => {
 	const { result } = render();
 	act(() => result.current.onQueryChange("alp"));
@@ -343,20 +331,6 @@ it("starts a new conversation when the new-session shortcut is pressed inside th
 	press("mod+n");
 	expect(store.get(commandMenuOpenAtom)).toBe(false);
 	expect(navigate).toHaveBeenLastCalledWith({ to: "/new-session/$cwd", params: { cwd: encodeURIComponent("/w/chat") } });
-});
-
-it("slides the selection only for arrow keys, not when the pointer hovers a row", () => {
-	store.set(projectsAtom, [
-		{ cwd: "/w/a", name: "A", sessionCount: 0, type: "normal" },
-		{ cwd: "/w/b", name: "B", sessionCount: 0, type: "normal" },
-	]);
-	const { result } = render();
-
-	press("arrowdown");
-	expect(result.current.suppressSelectionAnimation).toBe(false);
-	act(() => result.current.onHoverItem("project:/w/a"));
-	expect(result.current.selectedId).toBe("project:/w/a");
-	expect(result.current.suppressSelectionAnimation).toBe(true);
 });
 
 it("lists recently opened sessions and does not search again when one starts running", () => {

@@ -43,8 +43,6 @@ export interface CommandMenuViewProps {
 	readonly newSessionShortcut?: string;
 	/** 给了就在「新会话」同一组里追加「全部已读」；宿主只在有跑完未看的会话时传。 */
 	readonly onMarkAllRead?: () => void;
-	/** 结果集因击键刚变化：抑制选中指示条的位移动画。 */
-	readonly suppressSelectionAnimation: boolean;
 	readonly inputRef?: RefObject<HTMLInputElement | null>;
 	readonly onQueryChange: (value: string) => void;
 	readonly onHoverItem: (id: string) => void;
@@ -62,7 +60,6 @@ export function CommandMenuView({
 	onNewSession,
 	newSessionShortcut,
 	onMarkAllRead,
-	suppressSelectionAnimation,
 	inputRef,
 	onQueryChange,
 	onHoverItem,
@@ -150,7 +147,6 @@ export function CommandMenuView({
 								key={item.id}
 								item={item}
 								active={item.id === selectedId}
-								suppressSelectionAnimation={suppressSelectionAnimation}
 								onActivate={onActivateItem}
 								onHover={handleHoverItem}
 								registerRef={registerRef}

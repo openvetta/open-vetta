@@ -38,7 +38,6 @@ export function CommandMenu({ onOpenSession }: CommandMenuProps): JSX.Element {
 			onNewSession={model.onNewSession}
 			newSessionShortcut={model.newSessionShortcut}
 			onMarkAllRead={model.onMarkAllRead}
-			suppressSelectionAnimation={model.suppressSelectionAnimation}
 			inputRef={inputRef}
 			onQueryChange={model.onQueryChange}
 			onHoverItem={model.onHoverItem}

@@ -206,7 +206,6 @@ function LauncherPreview({
 											statusLabel: row.status ? labels.status[row.status] : undefined,
 										}}
 										active={rowId(groupIndex, index) === firstId}
-										suppressSelectionAnimation
 										onActivate={noop}
 										onHover={noop}
 										registerRef={noop}
