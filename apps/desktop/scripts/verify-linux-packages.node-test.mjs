@@ -14,8 +14,9 @@ import {
 const paths = [
 	"/opt/Vetta/Vetta",
 	"/opt/Vetta/resources/package-type",
-	"/usr/share/applications/vetta.desktop",
-	"/usr/share/icons/hicolor/512x512/apps/vetta.png",
+	"/usr/share/applications/Vetta.desktop",
+	"/usr/share/icons/hicolor/512x512/apps/Vetta.png",
+	"/usr/share/mime/packages/Vetta.xml",
 ];
 
 test("Linux package inspection accepts matching Debian and RPM packages", () => {
@@ -25,6 +26,19 @@ test("Linux package inspection accepts matching Debian and RPM packages", () => 
 			deb: { name: "vetta", version: "1.2.3", arch: "amd64", paths },
 			rpm: { name: "vetta", version: "1.2.3", arch: "x86_64", paths },
 		}),
+	);
+});
+
+test("Linux package inspection rejects a desktop entry with a different application ID", () => {
+	const renamedPaths = paths.map((path) => path.replace("Vetta.desktop", "vetta.desktop"));
+	assert.throws(
+		() =>
+			verifyLinuxPackageInspection({
+				expectedVersion: "1.2.3",
+				deb: { name: "vetta", version: "1.2.3", arch: "amd64", paths: renamedPaths },
+				rpm: { name: "vetta", version: "1.2.3", arch: "x86_64", paths },
+			}),
+		/Debian package is missing \/usr\/share\/applications\/Vetta\.desktop/,
 	);
 });
 
