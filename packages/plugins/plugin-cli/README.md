@@ -51,7 +51,7 @@ npx @vetta-org/plugin-cli uninstall some-id    # by id, from anywhere
 npx @vetta-org/plugin-cli init hub \
   --name my-market \
   --repository https://github.com/me/my-market \
-  --min-app-version 0.55.0
+  --min-app-version 0.6.35
 ```
 
 Creates the index skeleton, the `abilities/` layout, a repository-level `AGENTS.md`, and a CI
