@@ -322,7 +322,7 @@ function buildGuidelines(tools: string[], scenario?: ConversationScenario): stri
 			"Use edit for precise, surgical changes. Prefer block mode: pass `edits` with `oldText`/`oldEndText` copied from the file (not retyped from memory) plus `newText`; the batch is atomic, and an unmatched `oldText` is rejected with the candidate lines so you can make it more specific",
 		);
 		guidelinesList.push(
-			"When `oldText` matches several places the error lists them: add a neighbouring line until it is unique, instead of retrying the same value. Nothing you read earlier goes stale — locate blocks by their text, and use the line numbers from the latest result only as orientation",
+			"When `oldText` matches several places the error lists them: add a neighbouring line until it is unique, instead of retrying the same value. When every one of them should change the same way, use exact-text mode with `replaceAll: true`. Nothing you read earlier goes stale — locate blocks by their text, and use the line numbers from the latest result only as orientation",
 		);
 	}
 	if (hasSelectedCommandTool) {

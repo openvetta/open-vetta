@@ -32,25 +32,34 @@ interface FuzzyMatchResult {
 	readonly index: number;
 	readonly matchLength: number;
 	readonly contentForReplacement: string;
+	/** The text actually searched for in contentForReplacement (oldText, or its normalized form). */
+	readonly needle: string;
 }
 
 function fuzzyFindText(content: string, oldText: string): FuzzyMatchResult {
 	const exactIndex = content.indexOf(oldText);
 	if (exactIndex !== -1) {
-		return { found: true, index: exactIndex, matchLength: oldText.length, contentForReplacement: content };
+		return {
+			found: true,
+			index: exactIndex,
+			matchLength: oldText.length,
+			contentForReplacement: content,
+			needle: oldText,
+		};
 	}
 
 	const fuzzyContent = normalizeForFuzzyMatch(content);
 	const fuzzyOldText = normalizeForFuzzyMatch(oldText);
 	const fuzzyIndex = fuzzyContent.indexOf(fuzzyOldText);
 	if (fuzzyIndex === -1) {
-		return { found: false, index: -1, matchLength: 0, contentForReplacement: content };
+		return { found: false, index: -1, matchLength: 0, contentForReplacement: content, needle: oldText };
 	}
 	return {
 		found: true,
 		index: fuzzyIndex,
 		matchLength: fuzzyOldText.length,
 		contentForReplacement: fuzzyContent,
+		needle: fuzzyOldText,
 	};
 }
 
@@ -139,6 +148,20 @@ export interface ExactTextEditResult {
 	readonly baseContent: string;
 	readonly newContent: string;
 	readonly strippedPrefixCount: number;
+	/** How many places were replaced: always 1 unless replaceAll was requested. */
+	readonly replacedCount: number;
+}
+
+/** Non-overlapping start offsets of `needle` in `haystack`, left to right. */
+function occurrenceOffsets(haystack: string, needle: string): number[] {
+	const offsets: number[] = [];
+	let from = 0;
+	while (true) {
+		const index = haystack.indexOf(needle, from);
+		if (index === -1) return offsets;
+		offsets.push(index);
+		from = index + needle.length;
+	}
 }
 
 export function prepareExactTextEdit(
@@ -146,7 +169,11 @@ export function prepareExactTextEdit(
 	oldText: string,
 	newText: string,
 	displayPath: string,
+	replaceAll = false,
 ): ExactTextEditResult {
+	if (replaceAll && oldText.length === 0) {
+		throw new Error("replaceAll needs a non-empty oldText — an empty string matches everywhere.");
+	}
 	const { bom, text: content } = stripBom(rawContent);
 	const originalEnding = detectLineEnding(content);
 	const normalizedContent = normalizeToLF(content);
@@ -170,24 +197,38 @@ export function prepareExactTextEdit(
 		);
 	}
 
-	const fuzzyContent = normalizeForFuzzyMatch(normalizedContent);
-	const fuzzyOldText = normalizeForFuzzyMatch(normalizedOldText);
-	const occurrences = fuzzyContent.split(fuzzyOldText).length - 1;
-	if (occurrences > 1) {
-		throw new Error(
-			`Found ${occurrences} occurrences of the text in ${displayPath}. The text must be unique. Please provide more context to make it unique.`,
-		);
+	const baseContent = matchResult.contentForReplacement;
+	// Whether the hit came from the exact or the normalized pass, every further occurrence is looked up
+	// in the same text with the same needle, so the offsets all agree with baseContent.
+	const needle = matchResult.needle;
+	let offsets: number[];
+	if (replaceAll) {
+		offsets = occurrenceOffsets(baseContent, needle);
+	} else {
+		const fuzzyContent = normalizeForFuzzyMatch(normalizedContent);
+		const fuzzyOldText = normalizeForFuzzyMatch(normalizedOldText);
+		const occurrences = fuzzyContent.split(fuzzyOldText).length - 1;
+		if (occurrences > 1) {
+			throw new Error(
+				`Found ${occurrences} occurrences of the text in ${displayPath}. The text must be unique. Please provide more context to make it unique, or pass replaceAll: true if every occurrence should change.`,
+			);
+		}
+		offsets = [matchResult.index];
 	}
 
-	const startLine = lineOfOffset(matchResult.index);
-	const endLine = lineOfOffset(matchResult.index + Math.max(1, matchResult.matchLength) - 1);
+	const firstOffset = offsets[0] ?? matchResult.index;
+	const lastOffset = offsets.at(-1) ?? matchResult.index;
+	const startLine = lineOfOffset(firstOffset);
+	const endLine = lineOfOffset(lastOffset + Math.max(1, matchResult.matchLength) - 1);
 	const sanitizedNewText = stripLineNumberPrefixes(newText, lineNumberRange(startLine, endLine));
 	const normalizedNewText = normalizeToLF(sanitizedNewText.text);
-	const baseContent = matchResult.contentForReplacement;
-	const replacedContent =
-		baseContent.substring(0, matchResult.index) +
-		normalizedNewText +
-		baseContent.substring(matchResult.index + matchResult.matchLength);
+	let replacedContent = "";
+	let cursor = 0;
+	for (const offset of offsets) {
+		replacedContent += baseContent.substring(cursor, offset) + normalizedNewText;
+		cursor = offset + matchResult.matchLength;
+	}
+	replacedContent += baseContent.substring(cursor);
 	if (baseContent === replacedContent) {
 		throw new Error(
 			`No changes made to ${displayPath}. The replacement produced identical content. This might indicate an issue with special characters or the text not existing as expected.`,
@@ -198,5 +239,6 @@ export function prepareExactTextEdit(
 		baseContent,
 		newContent: replacedContent,
 		strippedPrefixCount: sanitizedNewText.strippedLines.length,
+		replacedCount: offsets.length,
 	};
 }
