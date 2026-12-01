@@ -524,12 +524,13 @@
 		"releaseToRef": "松开以引用文件"
 	},
 	"editDiff": {
-		"anchor": {
-			"badge": "锚点编辑",
+		"block": {
+			"badge": "分块编辑",
 			"delete": "删除",
 			"insertAfter": "插入到其后",
 			"replace": "替换该行",
-			"replaceRange": "替换区间"
+			"replaceRange": "替换区间",
+			"unknownTarget": "未指定位置"
 		},
 		"netChangeLabel": "净 {{net}}",
 		"newTextEmpty": "空替换文本",

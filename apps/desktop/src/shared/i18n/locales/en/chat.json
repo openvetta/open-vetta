@@ -524,12 +524,13 @@
 		"releaseToRef": "Release to reference file"
 	},
 	"editDiff": {
-		"anchor": {
-			"badge": "Anchor edit",
+		"block": {
+			"badge": "Block edit",
 			"delete": "Delete",
 			"insertAfter": "Insert after",
 			"replace": "Replace line",
-			"replaceRange": "Replace range"
+			"replaceRange": "Replace range",
+			"unknownTarget": "No target"
 		},
 		"netChangeLabel": "Net {{net}}",
 		"newTextEmpty": "Empty replacement text",
