@@ -3,21 +3,29 @@ title: Coding Agent API 参考
 description: 按公开导出路径查找 Session、Host、配置、扩展、资源和运行时 API，并遵守生命周期与兼容边界。
 ---
 
-本页是 `@vetta/coding-agent` 的导出地图。具体类型、参数和返回值以安装版本的声明文件为准；示例应只从 `package.json#exports` 中列出的入口导入，不要深度导入 `src/**`。
+本页是 `@vetta/coding-agent` 的导出地图。具体类型、参数和返回值以源码中的声明为准；示例应只从 `package.json#exports` 中列出的入口导入，不要深度导入 `src/**` 或 `dist/**`。
+
+<Callout type="info" title="发布状态">
+  `@vetta/coding-agent` 目前没有发布到 npm，只在 Vetta monorepo 内以 workspace 依赖（`"@vetta/coding-agent": "workspace:*"`）使用。在仓库外集成时，优先通过 [RPC 模式](/developers/rpc/) 驱动已安装的桌面应用。
+</Callout>
 
 ## 导出路径
 
 | 入口 | 用途 |
 | --- | --- |
-| `@vetta/coding-agent` | 默认产品组合入口 |
-| `@vetta/coding-agent/sdk` | 创建和管理进程内 Session |
-| `@vetta/coding-agent/rpc` | NDJSON RPC 帧、命令和事件合同 |
+| `@vetta/coding-agent` | 包根，与 `/extensions` 相同的 Extension 稳定门面 |
+| `@vetta/coding-agent/sdk` | 创建和管理进程内 Session、Host 与离线 Catalog |
+| `@vetta/coding-agent/rpc` | NDJSON RPC 帧、命令、事件、`RpcClient` 和 `RPC_FAILURE_CODES` |
 | `@vetta/coding-agent/settings` | 全局/项目设置和 Schema |
+| `@vetta/coding-agent/config` | 配置目录、包目录和环境变量常量（如 `getAgentDir()`、`CONFIG_DIR_NAME`） |
 | `@vetta/coding-agent/resources` | Skill、Extension、Prompt 等资源来源 |
-| `@vetta/coding-agent/extensions` | Extension 来源与生命周期 |
+| `@vetta/coding-agent/extensions` | Extension 合同与生命周期 |
+| `@vetta/coding-agent/extensions/pi-compat` | 加载和适配 pi 生态的 Extension 与工具定义 |
 | `@vetta/coding-agent/session-extensions` | Session 级扩展能力 |
 | `@vetta/coding-agent/hooks` | Host/Agent 生命周期 Hook |
 | `@vetta/coding-agent/host-services` | 宿主提供的模型、文件和运行时服务 |
+| `@vetta/coding-agent/host` | 供运行时工具组合根使用的 Node 宿主能力，如编辑/写入路径策略 |
+| `@vetta/coding-agent/composition` | 产品组合根：运行时定义、Session 选择、工具结果策略和观测常量 |
 | `@vetta/coding-agent/historical-sessions` | 离线读取和管理历史会话 |
 | `@vetta/coding-agent/bootstrap` | 从启动参数和环境创建宿主配置 |
 | `@vetta/coding-agent/function-extensions` | 函数式扩展来源 |
@@ -58,14 +66,14 @@ create → inspect diagnostics → subscribe → prompt / steer / followUp
 
 ## 兼容策略
 
-1. 在 `package.json` 中固定兼容的 `@vetta/coding-agent` 版本范围。
+1. 跟随 monorepo 同步升级，不要复制 `dist/` 产物到仓库外长期使用。
 2. 启动时记录版本和 diagnostics，遇到未知能力时提供降级或清晰错误。
 3. RPC 宿主按响应和事件分别路由，并处理无 `id` 的事件。
 4. 取消、重试、压缩、工具失败和进程退出都要映射到上层状态。
 5. 只有公开导出、类型定义和文档明确承诺的字段才可作为集成合同。
 
 <Callout title="声明文件是 API 事实源" type="warn">
-  本页帮助选择入口，不替代版本化 API 声明。升级依赖后重新检查导出路径、事件联合类型和错误码，并运行宿主自己的合同测试。
+  本页帮助选择入口，不替代 API 声明。拉取新代码后重新检查导出路径、事件联合类型和错误码，并运行宿主自己的合同测试。
 </Callout>
 
 <Continue>

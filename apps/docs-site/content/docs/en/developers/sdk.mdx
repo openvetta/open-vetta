@@ -5,6 +5,10 @@ description: Create Agent sessions inside a TypeScript process, subscribe to eve
 
 `@vetta/coding-agent/sdk` is the in-process integration entry point. It provides typed Sessions, Hosts, and offline session catalogs without requiring the CLI or stdout parsing.
 
+<Callout type="info" title="Available inside the monorepo only">
+  `@vetta/coding-agent` is not currently published to npm. Reference it only inside the Vetta monorepo as a workspace dependency (`"@vetta/coding-agent": "workspace:*"`). Hosts outside the repository should use [RPC mode](/developers/rpc/) to drive the installed desktop app instead.
+</Callout>
+
 ## Create a minimal session
 
 ```typescript

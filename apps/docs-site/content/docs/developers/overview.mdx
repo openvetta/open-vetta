@@ -20,12 +20,12 @@ Vetta 提供从内容能力到完整宿主集成的多层扩展面。先根据�
 
 <Entries>
   <Entry kicker="SKILL" title="技能">让 Agent 遵循领域流程。运行边界是 Markdown 指令和可选脚本。</Entry>
-  <Entry href="/product/mcp/" kicker="MCP" title="连接器">连接外部工具或数据。运行边界是 STDIO 或 HTTP 工具服务。</Entry>
+  <Entry href="/product/mcp/" kicker="MCP" title="连接器">连接外部工具或数据。运行边界是 STDIO、HTTP 或 SSE 工具服务。</Entry>
   <Entry href="/plugins/overview/" kicker="PLUGIN" title="插件">扩展 Vetta 桌面 UI 和 Agent。运行边界是插件宿主与权限模型。</Entry>
-  <Entry href="/themes/overview/" kicker="THEME" title="主题">改变桌面视觉和主题页面。运行边界是受策展管理的主题模块。</Entry>
-  <Entry href="/developers/sdk/" kicker="SDK" title="进程内 SDK">在 TypeScript 进程中嵌入 Agent。同进程、类型化 Session API。</Entry>
-  <Entry href="/developers/rpc/" kicker="RPC" title="子进程 RPC">从非 TS 宿主或隔离进程驱动 Agent。stdin/stdout NDJSON。</Entry>
-  <Entry href="/developers/cli-and-settings/" kicker="CLI" title="命令行">从脚本执行一次任务。独立命令进程，text / json 输出。</Entry>
+  <Entry href="/themes/overview/" kicker="THEME" title="主题">改变桌面视觉和主题页面。运行边界是主题包与主题 SDK。</Entry>
+  <Entry href="/developers/sdk/" kicker="SDK" title="进程内 SDK">在 monorepo 内的 TypeScript 进程中嵌入 Agent。同进程、类型化 Session API。</Entry>
+  <Entry href="/developers/rpc/" kicker="RPC" title="子进程 RPC">从任意语言驱动已安装的桌面应用或隔离进程。stdin/stdout NDJSON。</Entry>
+  <Entry href="/developers/cli-and-settings/" kicker="CLI" title="命令行">从脚本执行一次任务。复用桌面应用可执行文件，text / json 输出。</Entry>
 </Entries>
 
 ## 决策原则
@@ -34,8 +34,8 @@ Vetta 提供从内容能力到完整宿主集成的多层扩展面。先根据�
   <li>只有提示和步骤时使用 Skill，不要创建插件。</li>
   <li>只需要外部工具协议时使用 MCP，不要依赖桌面内部实现。</li>
   <li>需要 Vetta UI、文件预览、消息卡片或宿主动作时使用 Plugin。</li>
-  <li>自己拥有进程生命周期且使用 TypeScript 时优先 SDK。</li>
-  <li>需要语言无关、故障隔离或 sidecar 时使用 RPC。</li>
+  <li>在 Vetta monorepo 内、自己拥有进程生命周期且使用 TypeScript 时优先 SDK；`@vetta/coding-agent` 未发布到 npm。</li>
+  <li>需要语言无关、故障隔离、sidecar，或在仓库外集成时使用 RPC。</li>
 </Beats>
 
 <Callout type="warn" title="只使用公开入口">

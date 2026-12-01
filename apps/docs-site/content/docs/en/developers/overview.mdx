@@ -1,17 +1,51 @@
 ---
 title: Choose a development path
-description: Select the narrowest stable entry point for plugins, themes, SDK, RPC, or CLI integration.
+description: Choose between plugins, themes, SDK, RPC, or CLI based on host boundaries, and avoid heavy integrations for simple needs.
 ---
 
-| Need | Recommended entry |
-| --- | --- |
-| Add instructions and a repeatable workflow | Skill |
-| Connect an external tool or data source | MCP |
-| Extend Vetta UI, files, messages, or host actions | Plugin |
-| Embed an Agent in a TypeScript process | SDK |
-| Drive an isolated or language-independent process | RPC |
-| Run one task from a script | CLI |
+<Takeaways>
+  <li>Pick the narrowest, most stable entry point first</li>
+  <li>A prompt is not a plugin, and an external tool is not a desktop extension</li>
+  <li>Cross package boundaries only through public exports</li>
+</Takeaways>
 
-Use only public package exports. Do not import from `@vetta/coding-agent/src/**` or another package's private source directory.
+Vetta offers extension surfaces ranging from content capabilities to full host integration. Choose the narrowest, most stable entry point for your goal, then read its contract.
 
-Read [SDK API reference](/developers/sdk-reference/) for entry points, lifecycle rules, and compatibility guidance.
+<MediaFrame>
+  <img src="/images/product/plugin-workbench.webp" alt="The Vetta plugin workbench showing a mobile preview and a spreadsheet preview side by side" width="1536" height="836" />
+  <figcaption>Plugins can reach into the workspace, files, and message views; the SDK and RPC run the Agent inside your own host.</figcaption>
+</MediaFrame>
+
+## Choose an entry point
+
+<Entries>
+  <Entry kicker="SKILL" title="Skills">Make the Agent follow a domain workflow. The boundary is Markdown instructions plus optional scripts.</Entry>
+  <Entry href="/product/mcp/" kicker="MCP" title="Connectors">Connect external tools or data. The boundary is a STDIO, HTTP, or SSE tool server.</Entry>
+  <Entry href="/plugins/overview/" kicker="PLUGIN" title="Plugins">Extend the Vetta desktop UI and Agent. The boundary is the plugin host and its permission model.</Entry>
+  <Entry href="/themes/overview/" kicker="THEME" title="Themes">Change the desktop look and theme pages. The boundary is a theme package and the theme SDK.</Entry>
+  <Entry href="/developers/sdk/" kicker="SDK" title="In-process SDK">Embed the Agent in a TypeScript process inside the monorepo. Same process, typed Session API.</Entry>
+  <Entry href="/developers/rpc/" kicker="RPC" title="Child-process RPC">Drive the installed desktop app or an isolated process from any language. stdin/stdout NDJSON.</Entry>
+  <Entry href="/developers/cli-and-settings/" kicker="CLI" title="Command line">Run one task from a script. Reuses the desktop app executable, with text or JSON output.</Entry>
+</Entries>
+
+## Decision rules
+
+<Beats>
+  <li>If you only have prompts and steps, use a Skill instead of building a plugin.</li>
+  <li>If you only need an external tool protocol, use MCP and do not depend on desktop internals.</li>
+  <li>Use a Plugin when you need Vetta UI, file previews, message cards, or host actions.</li>
+  <li>Prefer the SDK when you work inside the Vetta monorepo, own the process lifecycle, and use TypeScript; `@vetta/coding-agent` is not published to npm.</li>
+  <li>Use RPC for language independence, fault isolation, sidecars, or integrations outside the repository.</li>
+</Beats>
+
+<Callout type="warn" title="Use public entry points only">
+  Cross-package integrations may use only the subpaths declared in `package.json#exports`. Do not deep-import from `@vetta/coding-agent/src/**` or another package's source directory.
+</Callout>
+
+<Continue>
+  <ContinueLink href="/plugins/getting-started/" title="Build your first plugin" description="Build and load a minimal desktop plugin." />
+  <ContinueLink href="/developers/sdk/" title="Use the Coding Agent SDK" description="Create a Session, subscribe to events, and manage its lifecycle." />
+  <ContinueLink href="/developers/sdk-reference/" title="Coding Agent API reference" description="Find Session, Host, resource, and runtime APIs by public export." />
+  <ContinueLink href="/developers/rpc/" title="Integrate with RPC mode" description="Drive a child process with NDJSON commands and events." />
+  <ContinueLink href="/developers/cli-and-settings/" title="CLI and settings" description="Run one-off tasks and understand global and project configuration." />
+</Continue>

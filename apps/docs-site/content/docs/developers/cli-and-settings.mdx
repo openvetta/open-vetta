@@ -5,6 +5,17 @@ description: 用 text 或 json 模式执行脚本任务，并理解全局、项�
 
 CLI 适合从终端执行一次任务、输出 JSON 事件或启动 RPC。桌面应用用户通常不需要手工维护这些文件；宿主和自动化集成应使用公开参数与 Schema。
 
+## 命令入口
+
+| 入口 | 适用场景 |
+| --- | --- |
+| 已安装的桌面应用：`Vetta --agent-rpc <参数…>` | 正式使用。`--agent-rpc` 之后的参数原样交给 Agent 命令行 |
+| 从源码构建 `apps/cli-host`：`vetta <参数…>` | 在 monorepo 内开发或调试；`@vetta/cli-host` 没有发布到 npm |
+
+安装包不会在 `PATH` 中放入独立的 `vetta` 命令，而是复用应用自身的可执行文件：macOS 为 `/Applications/Vetta.app/Contents/MacOS/Vetta`，Windows 为安装目录中的 `Vetta.exe`，Linux 为安装后的 `Vetta` 可执行文件。该模式不启动窗口，日志写入 stderr。`Vetta --help` 只列出桌面应用自己的命令，并且只要参数里出现 `--help` 或 `-h` 就会显示这份帮助；Agent 参数以本页为准，源码入口可用 `vetta --help` 查看完整列表。
+
+下文示例用 `vetta` 代表上述任一入口；使用安装包时替换为 `Vetta --agent-rpc`。
+
 ## 运行一次任务
 
 ```bash
@@ -30,6 +41,12 @@ vetta --continue "继续上次任务"
 | `--session <path>` | 打开指定会话文件 |
 | `--session-dir <dir>` | 指定会话存储和查找目录 |
 | `--no-session` | 不保存本次会话 |
+| `--thinking <level>` | 思考档位：`off`、`minimal`、`low`、`medium`、`high`、`xhigh` |
+| `--tools <a,b,…>` / `--no-tools` | 指定或禁用内置工具 |
+| `--append-system-prompt <text>` | 在系统提示词后追加文本或文件内容 |
+| `--list-models [search]` | 列出可用模型后退出 |
+| `--export <file>` | 将会话文件导出为 HTML 后退出 |
+| `--offline` | 禁止启动阶段的网络操作 |
 
 `--resume` 已不支持，使用 `--continue` 或 `--session`。
 
@@ -44,9 +61,11 @@ vetta --continue "继续上次任务"
 
 常用配置包括默认模型、思考档位、消息队列、上下文压缩、自动重试、资源路径、MCP、图片处理、个性化和 shell。完整字段以 `@vetta/coding-agent/settings` 导出的 Schema 为准。
 
-## Windows Shell
+## 命令 Shell
 
-Windows 默认查找 Git Bash 或 PATH 中的 `bash`。也可以显式配置：
+Windows 默认依次使用 PATH 中的 `pwsh.exe`、`powershell.exe`，都找不到时退回 `cmd.exe`；PowerShell 会自动加上 UTF-8 输出前缀。macOS 和 Linux 默认使用 `/bin/bash`，没有时使用 PATH 中的 `bash` 或 `sh`。
+
+需要改用 Git Bash 等 POSIX shell 时可以显式配置。`shellPath` 指向的程序会以 `-c <命令>` 方式调用，路径不存在时命令执行直接报错：
 
 ```json
 {
@@ -59,7 +78,7 @@ Windows 默认查找 Git Bash 或 PATH 中的 `bash`。也可以显式配置：
 
 ## 安装资源包
 
-CLI 可以安装包含 extensions、skills 和 prompts 的 npm、Git 或本地资源源：
+`install`、`list`、`update`、`remove` 子命令可以安装包含 extensions、skills 和 prompts 的 npm、Git 或本地资源源：
 
 ```bash
 vetta install npm:@scope/package@1.2.3

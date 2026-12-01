@@ -9,18 +9,23 @@ RPC 模式适合语言无关集成、sidecar 和需要进程隔离的宿主。�
 
 ## 启动进程
 
+已安装的桌面应用通过 `--agent-rpc` 进入无窗口的 RPC 模式，之后的参数原样交给 Agent：
+
 ```bash
-vetta-agent-rpc --mode rpc \
+# macOS 示例；Windows 使用安装目录中的 Vetta.exe
+/Applications/Vetta.app/Contents/MacOS/Vetta --agent-rpc --mode rpc \
   --session-dir /path/to/conversations \
-  --provider openai \
   --model openai/gpt-4o
 ```
+
+在 monorepo 内从源码构建 `apps/cli-host` 后，也可以使用等价的 `vetta-agent-rpc --mode rpc …`（或 `vetta --mode rpc …`）。通过桌面应用启动时，应用会把你在 Vetta 里配置的自定义模型服务凭据注入子进程。`@vetta/cli-host` 没有发布到 npm。参数说明见 [CLI 与设置](/developers/cli-and-settings/)。
 
 - 工作目录就是进程 `cwd`，RPC 中没有运行时修改 cwd 的命令。
 - 一个进程只有一个活动会话。
 - `--continue` 恢复目录中最近会话；`--session <path>` 打开指定会话。
 - `--no-session` 创建不落盘的临时会话。
 - 同一会话文件禁止多个 writer。
+- 启动失败（会话被占用、会话或扩展不兼容等）时，进程在 stdout 写一帧 `"command": "startup"`、`"success": false` 的响应，并带 `errorCode`（如 `session_locked`、`session_incompatible`、`extension_incompatible`），然后以非零状态退出。错误码常量从 `@vetta/coding-agent/rpc` 的 `RPC_FAILURE_CODES` 导入。
 
 ## 帧模型
 
@@ -48,7 +53,7 @@ vetta-agent-rpc --mode rpc \
 | 目标 | 命令 |
 | --- | --- |
 | 输入 | `prompt`、`steer`、`follow_up`、`abort`、`new_session` |
-| 状态 | `get_state`、`get_session_stats`、`get_messages`、`get_commands` |
+| 状态 | `get_state`、`get_session_stats`、`get_messages`、`get_last_assistant_text`、`get_commands` |
 | 模型 | `set_model`、`cycle_model`、`get_available_models` |
 | 思考 | `set_thinking_level`、`cycle_thinking_level` |
 | 队列 | `set_steering_mode`、`set_follow_up_mode` |
