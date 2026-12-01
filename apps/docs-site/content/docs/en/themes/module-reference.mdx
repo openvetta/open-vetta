@@ -1,49 +1,142 @@
 ---
 title: Theme module reference
-description: Reference the public theme modules, tokens, lifecycle rules, and ownership boundaries.
+description: Understand the responsibilities of appearance, component, region, page, runtime, host hooks, and theme storage.
 ---
 
-A theme exports a `ThemeModule` composed of focused public modules. Keep each module declarative where possible and make its lifecycle explicit.
+`ThemeModule` is the public composition contract of a theme. A theme declares only what it actually provides; anything it leaves out keeps the default UI.
 
-## Module responsibilities
+```typescript
+import type { ThemeModule } from "@vetta-org/theme-sdk";
 
-| Module | Responsibility |
+const theme: ThemeModule = {
+  meta: {
+    id: "my-theme",
+    name: "My Theme",
+    sdkVersion: "0.2.0",
+    version: "0.1.0",
+  },
+  appearance: {},
+  components: {},
+  regions: {},
+  pages: [],
+  runtime: [],
+};
+
+export default theme;
+```
+
+## Capability precedence
+
+For the same area, the effective order is:
+
+<Lifecycle aria-label="Theme capability precedence">
+  <span>Region override</span><b>→</b><span>Component override</span><b>→</b><span>Appearance config</span><b>→</b><span>Default UI</span>
+</Lifecycle>
+
+Stop at appearance when you only change backgrounds, borders, and colors; use a component override to replace a single button or list item; use a region only when the whole area must be recomposed.
+
+## appearance
+
+`ThemeAppearance` provides:
+
+- `colorScheme`: the theme's preferred `light` or `dark` mode. When the theme activates, the host switches the display mode to it rather than only setting CSS `color-scheme`.
+- `colors.common`: token overrides shared by both modes.
+- `colors.light` / `colors.dark`: mode-specific color overrides.
+- `surfaces`: background images, corner images, nine-slice, or horizontal-slice decorations on surface slots registered by the host.
+
+Appearance never changes component behavior. Surface decorations must not intercept pointer events or take part in content layout.
+
+## components
+
+A component override replaces one registered local component. The implementation must stay compatible with the host props contract:
+
+- Pass through `onClick`, `disabled`, `title`, `aria-*`, and `data-*`.
+- Forward `ref` when acting as a button, trigger, or focus target.
+- Do not depend on Desktop-internal atoms, router, IPC, or private hooks.
+- Do not swallow the default action or assume DOM structure the parent does not promise.
+
+A theme can read model hooks from public subpaths such as `@vetta-org/theme-sdk/app-shell` and `sidebar`, then pass the model to the official props-driven views.
+
+## regions
+
+A region override takes over a complete area. It can rearrange default components, insert theme UI, and reuse `@vetta-org/theme-ui`. It still does not own business data loading or cross-domain flows.
+
+Region props provide stable models, actions, and classNames. Do not reimplement project queries, session switching, permission prompts, or IPC inside a theme.
+
+## pages
+
+A theme can declare its own pages:
+
+```typescript
+{
+  id: "gallery",
+  title: { "en-US": "Gallery", "zh-CN": "..." },
+  layout: "main",
+  component: GalleryPage,
+  nav: { icon: "icon-[lucide--image]", order: 20 }
+}
+```
+
+The page component receives three props: `layout`, `pageId`, and `themeId`. `layout` defaults to `content`. Every page appears in the theme page navigation, sorted by `nav.order` (default 0) and then by ID. Titles fall back from the current locale to its base language, then `zh-CN`, then `en-US`.
+
+| layout | Coverage |
 | --- | --- |
-| `appearance` | Define color, typography, spacing, and surface tokens |
-| `components` | Override public host component slots |
-| `pages` | Register a page and its navigation entry |
-| `regions` | Render into a public host region |
-| `runtime` | Run headless theme behavior while the theme is active |
-| `storage` | Persist theme-owned preferences within the public storage contract |
+| `content` | Keeps the app shell and standard content constraints |
+| `main` | Takes over the main content area, keeps the global shell |
+| `app` | Uses the widest theme page area |
 
-## Ownership boundary
+The host serves pages from the fixed `/theme/$themeId/$pageId` route. Page IDs must stay stable within a theme, and titles must be localized records.
 
-| Owner | Owns |
+## runtime
+
+`runtime` lists UI-less React components that stay mounted while the theme is active. They are suited to syncing public host data into theme-owned state and usually return `null`.
+
+Do not use runtime to bypass the theme boundary for general business logic, access private stores, or hold global side effects that cannot be cleaned up. Every effect must be released on unmount.
+
+## Theme-owned storage
+
+`@vetta-org/theme-sdk/storage` provides JSON key-value storage isolated to the active theme:
+
+```typescript
+import { useThemeStorage, useThemeStorageValue } from "@vetta-org/theme-sdk/storage";
+
+const storage = useThemeStorage();
+const value = storage.get("progress");
+storage.set("progress", { score: 42 });
+
+// React subscription for a single key: returns [value, setValue, { status }]
+const [score, setScore] = useThemeStorageValue("score", 0);
+```
+
+- `useThemeStorage()` returns `{ themeId, status, get, set, remove, clear, subscribe }`. `status` is `loading`, `ready`, or `error`; `get` returns `undefined` until the store is ready.
+- Values may only be `null`, booleans, finite numbers, strings, arrays, and plain objects.
+- Keys must start with a letter or digit and contain only letters, digits, `.`, `_`, `:`, and `-`, up to 128 characters.
+- Writes update the in-memory cache first; the host persists them asynchronously.
+- A theme cannot pass an arbitrary themeId; the host enforces isolation. `clear()` only removes the current theme's data.
+
+Each key is stored in its own file: `~/.vetta/desktop-app/themes/<themeId>/<key>.json`, with the key URL-encoded. A single-file `data.json` from older versions is split and migrated automatically on first read. There is no theme uninstall flow yet, so this directory is never cleaned up automatically.
+
+## Package boundaries
+
+| Package | Contents |
 | --- | --- |
-| Theme SDK | Stable theme contracts, tokens, lifecycle, and public primitives |
-| Theme package | Theme components, assets, styles, pages, and runtime |
-| `desktop` | Business state, IPC, routing, host adapters, and default connected containers |
+| `@vetta-org/theme-sdk` | Theme protocol, registry, host facade, model hooks, and props types |
+| `@vetta-org/theme-ui` | Surface, decoration, and layout primitives not tied to Desktop private state |
+| Your theme package | Theme components, images, styles, pages, and runtime |
+| `desktop` | Real business state, IPC, router, host adapters, and default connected containers |
 
-Themes must not import `@shared/*`, `@domains/*`, or `desktop/src/**`. When a stable capability is missing, propose the narrowest addition to the Theme SDK rather than depending on a private implementation.
-
-## Lifecycle requirements
-
-1. Register UI, pages, regions, and listeners during activation.
-2. Keep returned cleanup functions and call them during deactivation.
-3. Stop timers, subscriptions, and runtime work when the theme is disabled.
-4. Do not retain references to a host object after deactivation.
-5. Keep user-visible text in the host's i18n resources.
+Themes must not import `@shared/*`, `@domains/*`, or `desktop/src/**`. When a new stable capability is needed, add a narrow contract to the Theme SDK first instead of deep-importing host implementation.
 
 ## Acceptance checklist
 
-1. Default UI behavior is unchanged without the theme.
-2. Dark mode, window sizes, and route changes remain usable.
-3. Component overrides preserve keyboard, focus, and aria behavior.
+1. Default UI behavior is unchanged when no theme is active.
+2. Light and dark modes, window sizes, and page switches cause no content occlusion.
+3. Component overrides keep keyboard, focus, and aria behavior.
 4. Regions do not duplicate host data fetching or permission logic.
-5. Runtime and subscriptions are completely cleaned up when disabled.
-6. Public package exports are used instead of internal paths.
-7. Validate the real host with the repository's approved UI verification flow when that workflow is authorized.
+5. Runtime components and subscriptions are fully cleaned up when the theme is deactivated.
+6. User-visible text goes through i18n.
+7. Validate against a real desktop host with the repository `verify:ui:*` workflow.
 
 <Callout type="info" title="Current distribution boundary">
-  Themes are currently intended for built-in or curated distribution. Remote theme markets, general ZIP installation, and automatic storage cleanup on uninstall are not public capabilities yet.
+  Themes are still a developer preview: the host discovers remote themes in `~/.vetta/themes/`, but a theme store, package installation, a user-facing switcher, and automatic storage cleanup on uninstall are not public capabilities yet.
 </Callout>

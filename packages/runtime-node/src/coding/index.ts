@@ -68,11 +68,16 @@ export type {
 	BackgroundCommandOutputStore,
 	BackgroundCommandProcess,
 	BackgroundCommandProcessOperations,
+	DetachedProcessGroup,
+	DetachedProcessGroupListener,
+	DetachedProcessRecord,
+	DetachedProcessRegistry,
 	SpawnBackgroundCommandProcessOptions,
 } from "./shared/background-command-host.js";
 export { createBackgroundCommandService } from "./shared/background-command-lifecycle.js";
 export type {
 	BackgroundCommandEvent,
+	BackgroundCommandKind,
 	BackgroundCommandService,
 	BackgroundCommandSnapshot,
 	BackgroundCommandStatus,

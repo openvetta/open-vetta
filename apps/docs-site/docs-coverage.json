@@ -3,8 +3,8 @@
 	"statusValues": ["complete", "partial", "beta", "developer-preview", "internal-only", "not-applicable"],
 	"areas": [
 		{
-			"id": "onboarding-auth",
-			"source": "apps/desktop/src/renderer/onboarding and domains/auth",
+			"id": "onboarding",
+			"source": "apps/desktop/src/renderer/onboarding",
 			"status": "complete",
 			"pages": ["/getting-started/"]
 		},
@@ -12,31 +12,34 @@
 			"id": "core-workflow",
 			"source": "apps/desktop/src/renderer/domains/conversation",
 			"status": "complete",
-			"pages": [
-				"/getting-started/first-task/",
-				"/core/overview/",
-				"/core/workspaces-and-sessions/",
-				"/core/context-tools-and-permissions/",
-				"/core/progress-results-and-recovery/"
-			]
+			"pages": ["/getting-started/first-task/", "/core/overview/", "/core/workspaces-and-sessions/", "/core/context-tools-and-permissions/", "/core/progress-results-and-recovery/"]
 		},
 		{
 			"id": "workflow-examples",
 			"source": "apps/desktop/src/renderer/domains/conversation, batch-tasks, knowledge-base and scheduler",
 			"status": "complete",
-			"pages": [
-				"/examples/",
-				"/examples/review-and-fix-code/",
-				"/examples/document-to-brief/",
-				"/examples/batch-project-audit/",
-				"/examples/scheduled-project-report/"
-			]
+			"pages": ["/examples/", "/examples/review-and-fix-code/", "/examples/document-to-brief/", "/examples/batch-project-audit/", "/examples/scheduled-project-report/"]
 		},
 		{
 			"id": "project-files",
 			"source": "apps/desktop/src/renderer/domains/project and domains/file-explorer",
 			"status": "complete",
 			"pages": ["/core/workspaces-and-sessions/", "/core/progress-results-and-recovery/"]
+		},
+		{
+			"id": "ssh-remote-projects",
+			"source": ["apps/desktop/src/main/ssh", "packages/ssh-transport", "apps/ssh-helper"],
+			"status": "partial",
+			"platforms": ["windows", "macos", "linux"],
+			"pages": ["/core/workspaces-and-sessions/", "/product/settings/", "/reference/compatibility/", "/reference/security-and-data/", "/reference/configuration-paths/"],
+			"note": "已覆盖添加主机、远程项目、发起端与远端条件（Windows 发起端、csh/tcsh 登录 shell）、凭据保存和无沙盒边界；端口转发与远程终端还没有完整的任务说明。"
+		},
+		{
+			"id": "workspaces",
+			"source": ["apps/desktop/src/main/spaces", "apps/desktop/src/renderer/domains/project"],
+			"status": "complete",
+			"pages": ["/core/workspaces-and-sessions/", "/core/context-tools-and-permissions/", "/reference/security-and-data/", "/reference/configuration-paths/", "/product/agent-teams/"],
+			"note": "已覆盖侧栏分组、Ctrl+1–9 切换与移除、同空间项目可见开关（默认开启、免确认只读、不是隔离）与存储位置。"
 		},
 		{
 			"id": "models",
@@ -64,7 +67,7 @@
 		},
 		{
 			"id": "agent-teams",
-			"source": "packages/agent-team and apps/desktop/src/main/agent-teams",
+			"source": ["packages/agent-team", "apps/desktop/src/main/agent-teams", "packages/plugins/presets/preset-agent"],
 			"status": "complete",
 			"pages": ["/product/agent-teams/"]
 		},
@@ -82,8 +85,15 @@
 		},
 		{
 			"id": "application-environment",
-			"source": "apps/desktop/src/renderer/domains/settings",
+			"source": ["apps/desktop/src/renderer/domains/settings", "apps/desktop/src/main/runtimes"],
 			"status": "complete",
+			"pages": ["/product/application-environment/"]
+		},
+		{
+			"id": "git-detection",
+			"source": ["apps/desktop/src/main/runtimes/git-detection.ts", "apps/desktop/src/renderer/domains/settings/components/EnvironmentSettingsView.tsx"],
+			"status": "complete",
+			"platforms": ["windows", "macos", "linux"],
 			"pages": ["/product/application-environment/"]
 		},
 		{
@@ -108,7 +118,7 @@
 		},
 		{
 			"id": "app-snapshot",
-			"source": "apps/desktop/src/main/appshot and native/appshot",
+			"source": ["apps/desktop/src/main/appshot", "apps/desktop/native/appshot"],
 			"status": "complete",
 			"pages": ["/product/app-snapshot/"]
 		},
@@ -126,8 +136,8 @@
 		},
 		{
 			"id": "themes",
-			"source": "packages/themes",
-			"status": "complete",
+			"source": ["apps/desktop/src/main/themes", "packages/theme-sdk"],
+			"status": "developer-preview",
 			"pages": ["/themes/overview/", "/themes/getting-started/", "/themes/module-reference/"]
 		},
 		{
@@ -150,13 +160,13 @@
 			"status": "beta",
 			"platforms": ["android", "ios"],
 			"pages": ["/product/remote-control/", "/reference/compatibility/"],
-			"note": "iPhone 需要 iOS 26 起。两端都缓存最近会话；解除配对后 iPhone 清缓存，Android 保留只读记录。"
+			"note": "iPhone 需要 iOS 26 起。两端都能继续会话、用连接码配对，并查看与操作电脑桌面；都缓存最近会话，解除配对后 iPhone 清缓存，Android 保留只读记录。"
 		},
 		{
 			"id": "plugin-capabilities",
 			"source": ["packages/plugins/plugin-sdk", "packages/plugins/plugin-vite", "packages/plugins/plugin-cli", "docs/plugin"],
 			"status": "partial",
-			"pages": ["/plugins/overview/", "/plugins/getting-started/", "/plugins/manifest-and-permissions/", "/plugins/extension-points/", "/plugins/capabilities/"]
+			"pages": ["/plugins/overview/", "/plugins/getting-started/", "/plugins/manifest-and-permissions/", "/plugins/extension-points/", "/plugins/capabilities/", "/plugins/ui-and-hooks/"]
 		},
 		{
 			"id": "internal-operations",

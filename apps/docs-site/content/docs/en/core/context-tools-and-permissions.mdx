@@ -1,22 +1,101 @@
 ---
 title: Context, tools, and permissions
-description: Control what the Agent can read, which tools it can call, and which actions require explicit approval.
+description: Control what the Agent can see, which tools it can call, and when it needs your explicit approval.
 ---
 
-## Context is a budget
+<Takeaways>
+  <li>Context, tools, and permissions are presented separately</li>
+  <li>Reference specific files instead of describing them vaguely</li>
+  <li>Validate a task with the sandbox and one-time approvals first</li>
+</Takeaways>
 
-Use `@` references for the files that establish facts. Add only the relevant directory, images, skills, or knowledge sources. Long, unrelated context makes it harder to tell which evidence the Agent used.
+Task quality depends on three things: what context the Agent receives, which tools it may use, and whether an action crosses the current permission boundary. Vetta presents the three separately so you can make an explicit trade-off between speed and risk.
 
-## Tools are actions
+## What goes into a model call
 
-Tools can read files, write files, run commands, access configured MCP services, or start background work. Before approving a tool call, check its target path, command, external destination, and whether the action is reversible.
+<Panel>
+  <PanelGroup title="You provide">
+    <PanelItem title="Current task">The goal, constraints, and acceptance criteria you type</PanelItem>
+    <PanelItem title="Project files">Source, configuration, documents, and data referenced with `@` or read by tools</PanelItem>
+    <PanelItem title="Images">Pasted or attached screenshots, interfaces, and visual references</PanelItem>
+    <PanelItem title="Project instructions">`AGENTS.md` and `CLAUDE.md` in the project, holding long-lived rules</PanelItem>
+  </PanelGroup>
+  <PanelGroup title="Vetta adds">
+    <PanelItem title="Skills">Reusable methods and work modes chosen with `/`</PanelItem>
+    <PanelItem title="Knowledge">Long-lived cross-project material, when knowledge retrieval is on for the turn</PanelItem>
+    <PanelItem title="Plugins / MCP">External tools and data from enabled capabilities</PanelItem>
+    <PanelItem title="Projects in the same workspace">Names and paths of other projects, when the workspace turns on **Conversations can see projects in this space**</PanelItem>
+  </PanelGroup>
+</Panel>
 
-## Permission modes
+The context ring in the input area shows usage for the most recent model call. Expand it to see how much the base instructions, extensions, tool schemas, message history, and current input each take up.
 
-- **Restricted sandbox**: the default starting point for tasks with a narrow workspace boundary.
-- **Full access**: use only when the task genuinely needs wider file or system access and the scope is understood.
-- **Per-action approval**: inspect each request and allow only the action that matches the task.
+## Reference files instead of describing them
 
-Never use elevated access to hide an incorrect path or an unclear task. Narrow the task first, then expand the boundary only when necessary.
+When the Agent must rely on specific material, reference the files and say what they are for:
+
+<Plate no="01" title="A task with references">
+
+```text
+Read @src/auth/login.ts and @test/auth/login.test.ts.
+Find why an invalid refresh token is still accepted, change only the auth module, and add a regression test.
+Run the auth tests afterwards and report the actual result.
+```
+
+</Plate>
+
+Images dragged in from outside become attachments; other files usually become references. Referencing a file inside the project does not create a second copy of the source of truth.
+
+## Tools and execution modes
+
+Vetta's tools read and edit files, run commands, search content, and maintain todos; plugins and MCP can add further actions.
+
+<Fork>
+  <ForkPane kicker="DEFAULT" title="Sandboxed">
+    <li>Restricted access within the project directory only</li>
+    <li>Suits projects of uncertain origin and first runs</li>
+    <li>Prefer it whenever nothing outside the project is needed</li>
+    <li>If the platform has no usable sandbox backend, the UI explains why</li>
+  </ForkPane>
+  <ForkPane kicker="ELEVATED" title="Full access">
+    <li>Allows wider access to files and processes on the current system</li>
+    <li>Suits tasks that clearly need other directories or system tools</li>
+    <li>Confirm that the prompt, project, and extensions are trustworthy</li>
+    <li>Do not treat it as the default</li>
+  </ForkPane>
+</Fork>
+
+Each session can switch modes in the input bar. The default is set by **Default sandbox mode** under **Settings → General**. It affects only sessions created later without their own choice; open sessions do not change.
+
+[SSH remote projects](/core/workspaces-and-sessions/#projects-on-a-remote-host) have no sandbox: a sandbox can constrain only processes on this computer, and remote commands run on the remote host. The UI says so.
+
+### Reading projects in the same workspace
+
+If the project's [workspace](/core/workspaces-and-sessions/#group-with-workspaces) has **Conversations can see projects in this space** on (the default), the Agent's read tool can read files in other local projects of that workspace without an approval prompt; writes and edits still ask each time. This only reduces prompts; it is not an isolation boundary. Even with the switch off, the Agent may still read outside the project directory through commands. Rely on the sandbox to limit access.
+
+## Handle permission requests
+
+<MediaFrame portrait>
+  <img src="/images/product/permission-choice.webp" alt="Vetta asks the user to choose and confirm during execution" width="900" height="1640" />
+  <figcaption>When a decision or a high-impact action is needed, Vetta puts the choice back into the execution instead of handling it silently.</figcaption>
+</MediaFrame>
+
+The permission drawer in the input area lists pending requests:
+
+<Entries>
+  <Entry kicker="ONCE" title="Allow once">Approves only the current request.</Entry>
+  <Entry kicker="SESSION" title="Don't ask again this session">Later requests of the same kind in this session are allowed automatically.</Entry>
+  <Entry kicker="DENY" title="Deny">The action does not run, and the Agent receives the denial.</Entry>
+</Entries>
+
+Before approving, check at least the target path, command, network destination, and whether the action is reversible. Do not approve every external tool call just because the task comes from a trusted project. The same-workspace allowance covers reads only; check write requests that touch those projects one by one.
+
+## External capabilities are a new trust boundary
+
+Skills shape how a task is done, plugins can extend the host UI and Agent capabilities, and MCP can connect to external processes or services. Check the source, permissions, and configuration before installing or enabling one. Enter credentials only in the dedicated settings screens, never in tasks, project files, or issue reports.
+
+<Callout type="warn" title="Least privilege first">
+  Validate a task with the sandbox and one-time approvals first. Switch to full access only when the task truly needs content outside the project directory, and use session-wide approval only for stable, well-understood actions of the same kind.
+</Callout>
 
 Read [security and data boundaries](/reference/security-and-data/) before configuring credentials or external services.

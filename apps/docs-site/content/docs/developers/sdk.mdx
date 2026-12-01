@@ -5,6 +5,10 @@ description: 在 TypeScript 进程内创建 Agent 会话、订阅事件、发送
 
 `@vetta/coding-agent/sdk` 是进程内集成入口。它提供类型化 Session、Host 和离线会话目录，不要求通过 CLI 或解析 stdout。
 
+<Callout type="info" title="只在 monorepo 内可用">
+  `@vetta/coding-agent` 目前没有发布到 npm，只能在 Vetta monorepo 内以 workspace 依赖（`"@vetta/coding-agent": "workspace:*"`）引用。仓库外的宿主请改用 [RPC 模式](/developers/rpc/) 驱动已安装的桌面应用。
+</Callout>
+
 ## 创建最小会话
 
 ```typescript

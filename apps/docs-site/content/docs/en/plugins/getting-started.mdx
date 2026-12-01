@@ -115,24 +115,24 @@ Choose the path for development debugging or release installation:
 
 <Tabs items={["Development", "Release installation"]}>
   <Tab value="Development">
-    Run `bunx vetta-plugin dev` to start the plugin development server, then load it through a Vetta development link. This is useful for quickly checking UI and tool registration, but run the production build and `.vettapkg` installation flow before release.
+    Install once with `npm run install:vetta` (so the host has the manifest and grants), then run `npx vetta-plugin-cli watch`: the host loads the plugin from your project directory, React components and CSS update through Vite HMR, and changes to the entry, `plugin.json`, or locales replace only this plugin's activation. This is useful for quickly checking UI and tool registration, but reinstall after changing install-time content such as permissions or `commands`, and run the production build and `.vettapkg` installation flow before release.
   </Tab>
   <Tab value="Release installation">
     <Steps>
       <Step>
         ### Production build
 
-        Run `bunx vite build` to generate `dist/mf-manifest.json`, `remoteEntry.js`, and the stylesheet.
+        Run `npm run build` (`vite build`) to generate `dist/mf-manifest.json`, `remoteEntry.js`, and the stylesheet.
       </Step>
       <Step>
         ### Archive the package
 
-        Use the `.vettapkg` extension and ZIP container. Its archive root must contain `plugin.json` and `dist/`. Once Vetta is installed, users can double-click the file to install it.
+        Run `npm run pack` (`vetta-plugin pack`) to produce the release package. It uses the `.vettapkg` extension and ZIP container. Its archive root must contain `plugin.json` and `dist/`. Once Vetta is installed, users can double-click the file to install it.
       </Step>
       <Step>
         ### Install and enable
 
-        In the **Capabilities** page, open **Add capability → Import plugin package** and select the `.vettapkg` file. Enable it and grant permissions in the **Enable and permissions** dialog.
+        On the **Abilities** page, open **Add ability → Import plugin package** and select the `.vettapkg` file (a legacy `.zip` containing `plugin.json` also works). Enable it and grant permissions in the **Enable and permissions** dialog.
       </Step>
       <Step>
         ### Verify loading
@@ -150,10 +150,10 @@ marketplace:
 
 ```bash
 npx @vetta-org/plugin-cli init hub --name my-market \
-  --repository https://github.com/me/my-market --min-app-version 0.55.0
+  --repository https://github.com/me/my-market --min-app-version 0.6.35
 ```
 
-That creates the `.vetta/marketplace.json` index, the `abilities/` layout, a repository-level
+`--min-app-version` is the oldest Vetta Desktop version your abilities support. Set it from the host features you actually use and never above the version your users run, or nobody can install them. The command creates the `.vetta/marketplace.json` index, the `abilities/` layout, a repository-level
 `AGENTS.md`, and CI running `sync --check`. Add abilities by running `init` inside
 `abilities/plugins/<slug>` — **every development command acts on the nearest ability directory**,
 so working inside a marketplace is identical to working on a standalone plugin.

@@ -3,13 +3,15 @@ import type { BackgroundCommandSnapshot } from "@vetta/runtime-tools";
 /** 将通用后台命令快照投影为 Coding Agent 的模型上下文通知。 */
 export function buildCodingAgentBackgroundCommandNotification(task: BackgroundCommandSnapshot): string {
 	const statusText =
-		task.status === "completed"
-			? `completed (exit code ${task.exitCode ?? 0})`
-			: task.status === "killed"
-				? task.endedBy === "caller"
-					? "was terminated by the user from the UI"
-					: "was killed"
-				: `failed (exit code ${task.exitCode ?? "unknown"})`;
+		task.kind === "detached-process" && task.status === "completed"
+			? "exited (all processes it left running have ended)"
+			: task.status === "completed"
+				? `completed (exit code ${task.exitCode ?? 0})`
+				: task.status === "killed"
+					? task.endedBy === "caller"
+						? "was terminated by the user from the UI"
+						: "was killed"
+					: `failed (exit code ${task.exitCode ?? "unknown"})`;
 	const summary = `Background command "${task.command}" ${statusText}`;
 	const callerStopNote =
 		task.status === "killed" && task.endedBy === "caller"

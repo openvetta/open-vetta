@@ -46,7 +46,7 @@ description: 声明插件身份、加载入口、样式、权限、命令、网�
       required: true,
     },
     pluginApiVersion: {
-      description: "兼容的 Plugin API 版本范围，当前为 ^2.0.0。",
+      description: "兼容的 Plugin API 版本范围，写成插件实际用到的那一档，例如 ^2.0.0 或 ^2.14.0。见下方版本表。",
       type: "string",
       required: true,
     },
@@ -98,7 +98,7 @@ description: 声明插件身份、加载入口、样式、权限、命令、网�
       type: "string[]",
     },
     agent: {
-      description: "Agent 侧贡献：systemPrompt、skillPaths、mcpServers、toolPolicy、agents、teams。",
+      description: "Agent 侧贡献：systemPrompt、skillPaths、skillPresentation、mcpServers、toolPolicy、agents、teams。",
       type: "object",
     },
     providers: {
@@ -115,6 +115,51 @@ description: 声明插件身份、加载入口、样式、权限、命令、网�
 <Callout title="加载方式只有一种" type="info">
   清单不提供加载模式选择字段。写了 `runtime` 字段会被校验器直接拒绝，避免清单看起来像在选一条宿主并不存在的加载路径。`agent_mode` 字段已废弃且没有任何运行时语义，新插件不要写。
 </Callout>
+
+## Plugin API 版本
+
+当前桌面宿主实现的 Plugin API 是 `2.14.0`。`pluginApiVersion` 应写成插件实际用到的那一档：清单校验对未知字段 fail-closed，旧宿主会整份拒掉用到新字段的清单；声明了版本，旧宿主给出的就是指向明确的「版本不支持」错误，而不是少了一项贡献。只用基础能力的插件写 `^2.0.0` 即可。
+
+| 版本 | 新增 |
+| --- | --- |
+| `2.2.0` | 团队成员的角色槽位与跨插件引用（`agents[].roles`、`members[].role` / `optional`） |
+| `2.3.0` | 团队成员的任务书（`members[].instructions` / `instructionsPath`） |
+| `2.4.0` | Media Provider v5 的模型目录与受控输入读取 |
+| `2.5.0` | 构建期绑定插件身份的持久化 `logger` |
+| `2.6.0` | 活动面板标签卡自报默认排位（`registerActivityTab` 的 `order`） |
+| `2.7.0` | 会话底部面板（`registerBottomPanel`、`ui.slot.bottom-panel`）；文件装饰状态、变更事件与独立文件图标主题 |
+| `2.8.0` | `fs.listFilesRecursive` 的文件名筛选与额外忽略目录；底部面板的 `openTerminal` / `revealInstance` 与 `terminal.run` |
+| `2.9.0` | 会话页顶栏动作（`registerHeaderAction`、`ui.slot.header-action`） |
+| `2.10.0` | 活动面板标签卡自报这一帧的 meta（`registerActivityTab` 的 `useMeta`） |
+| `2.11.0` | 顶栏动作的 `label` / `tone` / `disabledReason` / `promoteWhenActive`、菜单项类型、气泡宽度与 `dialog` 容器、`surfaces` 与 `pin` |
+| `2.12.0` | 生成指标（`useGenerationMetrics`、`conversation.getGenerationMetrics` / `onGenerationMetrics`）与 `agent.session.metrics` |
+| `2.13.0` | 顶栏动作的 `labelRole: "readout"` |
+| `2.14.0` | `openActivityTab` / `setActivityPanelWidth` 的 `sessionId`；`ui.isSessionInView`；对话消息的 `toolNames`；`registerActivityTab` 的 `defaultWidth` |
+
+## Skill 展示策略
+
+插件通过 `agent.skillPaths` 打包的 Skill 默认作为内部实现隐藏：照常加载、可被 Agent 调用，只是不作为独立选项出现在能力中心、智能体能力配置、命令菜单或 Skill 选择器里。需要公开的 Skill 用 `agent.skillPresentation` 显式声明：
+
+```json
+{
+  "agent": {
+    "skillPaths": ["agent/skills"],
+    "skillPresentation": {
+      "defaultVisibility": "hidden",
+      "skills": {
+        "my-skill": { "defaultVisibility": "visible", "displayName": "%skill.name%" }
+      }
+    }
+  }
+}
+```
+
+- `defaultVisibility`：本插件全部 Skill 的默认值，`visible` 或 `hidden`。
+- `surfaces`：按入口覆盖默认值的对象，键可用 `abilityCatalog`、`agentConfiguration`、`commandPalette`、`skillPicker`、`pluginDetail`，值同样是 `visible` 或 `hidden`。
+- `skills.<Skill 名>`：按 `SKILL.md` 中的 Skill 名单独覆盖，可写 `defaultVisibility`、`surfaces`、`displayName`、`displayDescription`。
+- `displayName` / `displayDescription` 只改用户看到的文案，支持 `%catalogKey%`，不改变 Skill 名、调用路由或已保存的引用。
+
+这个字段只影响界面呈现，不影响加载、调用或权限。
 
 ## 路径与主机名会被归一化
 

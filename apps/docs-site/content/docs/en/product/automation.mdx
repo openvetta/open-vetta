@@ -1,6 +1,6 @@
 ---
 title: Create an automation
-description: Give a manually verified task to the local scheduler and run it once, daily, or at an interval while checking execution history.
+description: Give a manually verified task to the local scheduler, run it once, at an interval, daily, weekly, monthly, or on a cron schedule, and check history and notifications.
 ---
 
 Automation is for stable, repeatable tasks that do not need to be re-explained every time. Scheduling happens in the desktop client: a fully exited Vetta, a sleeping computer, or a shut-down computer cannot run the schedule.
@@ -29,56 +29,87 @@ Run this task in the target project first, inspect `reports/daily-status.md`, an
 
 ## Create the task
 
-Open **Automations** in the sidebar. The page includes templates such as morning briefings, work summaries, and weekly reviews; edit their data sources and output requirements before using them.
+Open **Automation** in the sidebar and click **Create**. The **Recommended** section offers templates such as a morning briefing, a daily wrap-up, and a weekly review; edit their data sources and output requirements before using them.
+
+You can also right-click a session in the sidebar and choose **Create automation from this session**. The form starts with **Same session** and that session selected, so every run continues in it.
+
+**Details**
 
 | Field | Description |
 | --- | --- |
-| Task name | The name shown on cards and in execution history |
-| Prompt | A complete task that can be understood without session memory |
-| Worktree | A conversation or existing project directory |
-| Model | The model used for each run |
-| Schedule | One time, daily, or every N hours / days |
-| Sandbox | Follow default, full access, or sandboxed |
-| Enabled | Whether saving permits the scheduler to trigger it |
+| Task title | Optional. When empty, the first line of the task is used |
+| Task | A complete task that can be understood unattended. Supports Markdown; type `/` to pick a skill. Click **Edit** to write longer content in a dialog |
+| Run in | **New session each time**, or **Same session**: pick an existing session or start a new one, and every run continues there with its context building up |
+| Project | **None (Conversation)** or a project in the sidebar |
+| Model | The model and thinking level for each run; follows the default model unless you choose one |
+
+**Frequency**
+
+| Repeat | Description |
+| --- | --- |
+| Once | Runs once at a chosen date and time |
+| Interval | Every N minutes, counted from when you save; changing the interval restarts the count |
+| Hourly | At a chosen minute of every hour |
+| Daily / Weekly / Monthly | A time, plus weekdays or days of the month. Months without the chosen date (such as Feb 30) are skipped; pick **Last day** to run at month end |
+| Custom | Edit a cron expression (minute hour day month weekday) in local time; it stays in sync with the pickers |
+
+**Notification**: turn on **Send via Claw**, configure a **Webhook notification**, or both. See below.
 
 <Steps>
   <Step>
     ### Fix inputs and outputs
 
-    State the input sources, target path, allowed changes, and failure conditions. Do not rely on “what we discussed last time”.
+    State the input sources, target path, allowed changes, and failure conditions in the task. Do not rely on "what we discussed last time". Only **Same session** carries earlier context forward.
   </Step>
   <Step>
     ### Choose the schedule
 
-    Check the next execution time shown in the UI. Schedules use the operating system time zone; recheck after a time-zone or daylight-saving change.
+    Check the next run time shown in the UI. Schedules use the operating system time zone; recheck after a time-zone or daylight-saving change.
   </Step>
   <Step>
-    ### Run immediately after saving
+    ### Run immediately after creating
 
     Use **Run now** on the first run. Do not wait for the next scheduled point to discover a model, directory, or permission problem.
   </Step>
   <Step>
     ### Accept history and the real artifact
 
-    Open the execution record and inspect the actual file or external result in the target directory.
+    Open a record in the run history to see its session (**Open chat** in the details **More** menu opens the latest run's session directly), and inspect the actual file or external result in the target directory.
   </Step>
 </Steps>
 
 ## State and recovery
 
-Task details include execution history with success, failure, running, and aborted states. Common actions are:
+The list can be filtered by **All**, **Active**, **Paused**, and **Done**. Task details include run history with Succeeded, Failed, Running, Aborted, Skipped, and Missed states:
+
+- **Skipped**: the previous run was still going at the scheduled time, so this one did not start.
+- **Missed**: the app wasn't running or the computer was asleep. Several misses in a row are merged into one record with the count and end time. Missed times are not run later.
+
+Common actions:
 
 - **Pause** keeps the configuration but blocks future triggers.
 - **Enable** resumes future runs and does not replay missed times.
 - **Run now** starts an additional validation or catch-up run without changing the schedule.
-- **Edit** changes the task, directory, model, or schedule; run it immediately again after editing.
-- **Delete** removes the task configuration; the UI confirmation explains how related history and sessions are handled.
+- Change the task, project, model, or schedule directly in the details and click **Save**; run it immediately again afterward.
+- **Delete** removes the task configuration and cannot be undone.
 
-The activity panel also shows project-level automation summaries, today's executions, enabled tasks, and recent records.
+When a card shows **Paused · target unavailable**, the bound session was deleted or the target project was removed from the sidebar. Pick a session or project again, then enable it.
 
 ## Send results to Claw
 
-Turn on **Send via Claw** under the task's **Notification** section. After each successful or failed run, the result goes to the current Claw channel's result chat; aborted runs send nothing. The first private chat with the bot becomes the result chat, and later messages from other people don't change it. To send results somewhere else, including a group, send `/notify` in that chat. Claw settings show whether a result chat is set and let you clear it. Each channel keeps its own result chat, and disconnecting a channel clears it. When a result is not sent, the reason appears in execution history and the run status is unchanged.
+Turn on **Send via Claw** under the task's **Notification** section. After each successful or failed run, the result goes to the current Claw channel's result chat; aborted runs send nothing. The first private chat with the bot becomes the result chat, and later messages from other people don't change it. To send results somewhere else, including a group, send `/notify` in that chat. **Automation results** in Claw settings shows whether a result chat is set and lets you clear it. Each channel keeps its own result chat, and disconnecting a channel clears it. When a result is not sent, the reason appears in run history and the run status is unchanged. See [Vetta Claw](/product/claw/).
+
+## Webhook notification
+
+Configure **Webhook notification** under the task's **Notification** section to push results to the group bots added in [Webhook settings](/product/webhook/):
+
+| Item | Description |
+| --- | --- |
+| Notify | Tick one or more webhooks; if there are none yet, follow the link to add one in Settings. Disabled webhooks do not send |
+| Send when | Always, Only on success, or Only on failure; aborted runs send nothing |
+| Message | Can use variables for the task, status, start time, duration, reply, and error; long replies are truncated |
+
+When sending fails, the reason also appears in run history and the run status is unchanged.
 
 ## Common failures
 

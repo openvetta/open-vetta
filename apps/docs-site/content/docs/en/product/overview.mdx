@@ -1,21 +1,117 @@
 ---
 title: User guide overview
-description: Choose models, capabilities, knowledge, batch tasks, automation, and integrations by the work you need to complete.
+description: Choose models, abilities, knowledge, batch tasks, automation, and extensions by the work you need to complete.
 ---
 
-Start with one ordinary session, then add only the capability that solves the next real constraint.
+<Takeaways>
+  <li>Get one ordinary session working first</li>
+  <li>Choose how to run work by its goal, not by the feature menu</li>
+  <li>Abilities, knowledge, and automation extend a task that already succeeds</li>
+</Takeaways>
+
+The Vetta desktop app brings the Agent, project context, and local tools together in one application. This guide is organized by what you want to get done; you do not need to understand the internal architecture first.
+
+If this is your first time, read [How Vetta workflows work](/core/overview/). It explains how projects, sessions, tools, and results relate, so you do not treat Vetta as a chat box that only produces answers.
+
+## Get started
+
+<Steps>
+  <Step>
+    ### Configure a model
+
+    Add a provider and model under [Configure models](/product/models/), and set it as the default.
+  </Step>
+  <Step>
+    ### Run your first task
+
+    Follow [Run your first complete task](/getting-started/first-task/): choose a working directory and state the goal and acceptance criteria.
+  </Step>
+  <Step>
+    ### Add abilities and material as needed
+
+    When you need external tools, add an MCP server, skill, or plugin under [Abilities](/product/abilities/). For long-lived reference material, use the [knowledge base](/product/knowledge-base/).
+  </Step>
+</Steps>
+
+## Choose how to run work
 
 <Entries>
-  <Entry href="/product/models/" kicker="01 / MODEL" title="Configure a model">Add a preset or custom provider and verify the connection.</Entry>
-  <Entry href="/product/abilities/" kicker="02 / CAPABILITIES" title="Add capabilities">Install skills, MCP connectors, plugins, or bundles.</Entry>
-  <Entry href="/product/browser/" kicker="03 / BROWSER" title="Drive a browser">Read pages, fill forms, and reuse sign-in state in a real browser.</Entry>
-  <Entry href="/product/knowledge-base/" kicker="04 / KNOWLEDGE" title="Reuse knowledge">Import and retrieve source material with traceable boundaries.</Entry>
-  <Entry href="/product/design/" kicker="05 / DESIGN" title="Design interfaces">Generate real React screens on a canvas, then revise them by selection.</Entry>
-  <Entry href="/product/agent-teams/" kicker="06 / TEAM" title="Run an agent team">Delegate a phased task to standing specialists under one owner.</Entry>
-  <Entry href="/product/batch-tasks/" kicker="07 / BATCH" title="Run batch tasks">Fan one validated task out to independent directories.</Entry>
-  <Entry href="/product/automation/" kicker="08 / AUTOMATION" title="Schedule work">Turn a verified task into a local scheduled run.</Entry>
-  <Entry href="/product/im/" kicker="09 / IM" title="Connect messaging">Use supported IM channels as a controlled task entry point.</Entry>
-  <Entry href="/product/remote-control/" kicker="10 / PHONE" title="Use a phone">Pair an iPhone or Android phone and continue this computer's sessions. Android can also view the desktop.</Entry>
+  <Entry href="/getting-started/first-task/" kicker="01 / SESSION" title="Ordinary session">
+    One open-ended goal, run in a project session. Best for proving a method the first time and for work that needs interactive decisions.
+  </Entry>
+  <Entry href="/product/batch-tasks/" kicker="02 / BATCH" title="Batch tasks">
+    One prompt across several folders, with concurrency and artifact checks. Every directory must be verifiable on its own.
+  </Entry>
+  <Entry href="/product/automation/" kicker="03 / SCHEDULE" title="Automation">
+    Schedule a task once, at an interval, hourly, daily, weekly, monthly, or with a cron expression. The app must stay running.
+  </Entry>
+  <Entry href="/product/claw/" kicker="04 / CHANNEL" title="Claw / IM">
+    Continue a conversation from a configured IM channel while the desktop app keeps running.
+  </Entry>
+  <Entry href="/product/webhook/" kicker="05 / SIGNAL" title="Message notifications">
+    Feishu and DingTalk webhooks that batch tasks and other features can notify.
+  </Entry>
+  <Entry href="/product/remote-control/" kicker="06 / PHONE" title="Remote access">
+    Use an iPhone or Android phone to continue this computer's sessions, and to view and control its desktop.
+  </Entry>
+  <Entry href="/product/agent-teams/" kicker="07 / TEAM" title="Agent teams">
+    A lead and a few standing members finish a task in phases: research, implementation, and review each have an owner.
+  </Entry>
+  <Entry href="/product/design/" kicker="08 / DESIGN" title="Design canvas">
+    Generate runnable screens on a canvas, revise them by selection, and export images or PDF.
+  </Entry>
+  <Entry href="/product/settings/" kicker="09 / CONFIG" title="Settings map">
+    Find model, permission, shortcut, environment, and integration settings by entry point.
+  </Entry>
 </Entries>
 
-For settings and platform limits, see [settings](/product/settings/) and [compatibility](/reference/compatibility/).
+## Manage a task
+
+<Entries>
+  <Entry href="/core/workspaces-and-sessions/" kicker="BOUNDARY" title="Projects, workspaces, and sessions">
+    Choose a local or SSH remote directory as the file boundary, and manage history, forks, and project instructions.
+  </Entry>
+  <Entry href="/core/context-tools-and-permissions/" kicker="CONTROL" title="Context, tools, and permissions">
+    Reference material, choose an execution mode, and handle permission requests.
+  </Entry>
+  <Entry href="/core/progress-results-and-recovery/" kicker="EVIDENCE" title="Progress, results, and recovery">
+    Check todos, tools, background tasks, and the real artifacts.
+  </Entry>
+</Entries>
+
+## From guides to complete examples
+
+Guides explain entry points, states, and boundaries; examples combine them into tasks you can run and verify as-is. The first time you try a kind of work, copy the closest example, then replace the directories, input sources, and artifact names.
+
+<Entries>
+  <Entry href="/examples/review-and-fix-code/" kicker="CODE" title="Review and fix code">
+    Complete a safe code fix with a baseline, a minimal change, targeted tests, and the final diff.
+  </Entry>
+  <Entry href="/examples/document-to-brief/" kicker="DOCS" title="Turn documents into a decision brief">
+    Extract facts from named material, separate evidence from inference, and produce a reviewable Markdown artifact.
+  </Entry>
+  <Entry href="/examples/batch-project-audit/" kicker="BATCH" title="Audit several projects in batch">
+    Fan one task out to several directories and control quality with fixed artifact rules and spot checks.
+  </Entry>
+  <Entry href="/examples/scheduled-project-report/" kicker="SCHEDULE" title="Generate a scheduled project report">
+    Run it once right away, then on a schedule, and judge success by the history and the real file.
+  </Entry>
+</Entries>
+
+## Extend Vetta
+
+**Abilities** in the sidebar manages skills, MCP, plugins, and bundles in one place. For developer-facing extensions, see the plugin and theme documentation.
+
+<Continue>
+  <ContinueLink href="/examples/" title="Browse examples" description="Start from a complete starting state, task input, and acceptance steps." />
+  <ContinueLink href="/product/abilities/" title="Abilities" description="Public / Personal, importing skills and plugin packages, manual MCP, and marketplace sources." />
+  <ContinueLink href="/product/agent-teams/" title="Agent teams" description="Complete a task with a standing team that has a lead and a division of labor." />
+  <ContinueLink href="/product/design/" title="Design with Vetta" description="Generate real screens on the design canvas, revise by selection, preview interactively, and export." />
+  <ContinueLink href="/product/mcp/" title="MCP connectors" description="Public listings, credentials, and manual STDIO / HTTP / SSE configuration." />
+  <ContinueLink href="/product/browser/" title="Browser use" description="Read pages, fill forms, and reuse sign-in state in a real browser." />
+  <ContinueLink href="/product/settings/" title="Settings map" description="Find models, permissions, SSH hosts, integrations, and other entries in Settings." />
+  <ContinueLink href="/product/remote-control/" title="Remote access and phones" description="Pair an iPhone or Android phone, continue sessions, and control the computer's desktop from the phone." />
+  <ContinueLink href="/plugins/overview/" title="Plugin development" description="Extend the interface, message cards, and Agent tools." />
+  <ContinueLink href="/themes/overview/" title="Theme development" description="Appearance, components, and theme pages." />
+  <ContinueLink href="/troubleshooting/" title="Troubleshooting" description="Models, file access, MCP, and plugin loading." />
+</Continue>

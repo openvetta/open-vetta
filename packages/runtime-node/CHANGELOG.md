@@ -6,6 +6,8 @@ All notable changes to `@vetta/runtime-node` are documented in this file.
 
 ### Added
 
+- `edit` 精确文本模式新增 `replaceAll`：一次替换文件内全部出现处并回报处数；空 `oldText` 与分块模式混用会被拒绝。
+  多处匹配的报错（两种模式）都会提示改用 `replaceAll: true`。
 - Node 沙箱新增会话级额外可读根目录：宿主经 `setSandboxSessionReadRootResolver` 按会话给出根目录，
   `findSessionReadRoot` 以 realpath 比较并排除敏感 deny 路径；解析失败按不放行处理（ADR-0159）。
 - 新增本地模型网关会话亲和性 Stream 适配器，由 Node 宿主显式把 Runtime Session 映射为

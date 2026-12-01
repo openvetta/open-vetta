@@ -141,7 +141,7 @@
 	"engine.status.error": "Design engine failed to start",
 	"engine.status.retry": "Retry",
 	"engine.error.exited": "The design engine exited repeatedly in a short period, so automatic restart was stopped. Last exit: {{reason}}",
-	"engine.error.node": "Managed Node runtime unavailable. Install Node in Settings → Environments and retry.",
+	"engine.error.node": "Managed Node runtime unavailable. Install Node in Settings → Environment and retry.",
 	"engine.error.install": "Design engine dependency install failed. Check your network and retry.",
 	"engine.error.server": "Design engine process exited unexpectedly.",
 	"controlbar.select": "Select",

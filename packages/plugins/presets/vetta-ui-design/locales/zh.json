@@ -141,7 +141,7 @@
 	"engine.status.error": "设计引擎启动失败",
 	"engine.status.retry": "重试",
 	"engine.error.exited": "设计引擎在短时间内连续退出，已停止自动重启。最后一次退出：{{reason}}",
-	"engine.error.node": "托管 Node 运行时不可用。请在「设置 → 环境管理」中安装 Node 后重试。",
+	"engine.error.node": "托管 Node 运行时不可用。请在「设置 → 应用环境」中安装 Node 后重试。",
 	"engine.error.install": "设计引擎依赖安装失败，请检查网络后重试。",
 	"engine.error.server": "设计引擎进程异常退出。",
 	"controlbar.select": "选择",

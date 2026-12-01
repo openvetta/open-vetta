@@ -24,6 +24,7 @@ export interface EditToolInput extends ToolEventInputBase {
 	path: string;
 	oldText?: string;
 	newText?: string;
+	replaceAll?: boolean;
 	edits?: BlockEditInput[];
 }
 

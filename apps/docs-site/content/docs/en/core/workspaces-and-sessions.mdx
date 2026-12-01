@@ -1,34 +1,159 @@
 ---
-title: Workspaces and sessions
-description: Select the right boundary for files and tools, then use session history to continue work safely.
+title: Projects, workspaces, and sessions
+description: Choose the file boundary for a task, group work with workspaces, manage continuous conversations, and keep long-lived rules in project instructions.
 ---
 
-## Workspace boundaries
+<Takeaways>
+  <li>Choose the right project before starting a session</li>
+  <li>Put long-lived rules in AGENTS.md</li>
+  <li>Removing from the list, archiving, clearing sessions, and deleting sessions are different operations</li>
+</Takeaways>
 
-A project workspace identifies the files and directories relevant to a task. Open the narrowest directory that contains the required context. The default Chat workspace is useful for tasks that do not need project files.
+A project sets the local directory and long-term background for a body of work; a session records the messages, tool calls, and results of one continuous task. Choosing the project first, then starting a session, avoids wrong paths and mixed context.
 
-A project can also live on an SSH host you can already reach from a terminal.
+<Callout type="info" title="Project directory versus workspace">
+  On this page, the directory boundary the Agent can read and write is the project directory. A **workspace** in the sidebar is something else: it groups projects and sessions for display and never changes files. See [group with workspaces](#group-with-workspaces).
+</Callout>
 
-1. Open **Settings → SSH hosts**. Add a host, or import aliases from `~/.ssh/config`. The connection target is an alias that already works, or `user@host`.
+## Choose where to start
+
+**New Session** in the sidebar starts in Chat by default. To work on a directory, click **Add Project** first and pick one of these in the panel:
+
+<Entries>
+  <Entry kicker="CHAT" title="Chat">Questions and one-off tasks that need no fixed project. Each session gets its own working directory, separate from your projects.</Entry>
+  <Entry kicker="NEW" title="New Project">Create an empty project folder in the default projects directory. Good for starting from scratch.</Entry>
+  <Entry kicker="OPEN" title="Open Project">Register a folder that already exists on this computer. Files stay where they are; nothing is copied.</Entry>
+  <Entry kicker="SSH" title="Add from remote host">Use a folder on a registered SSH host as a project. Commands and file changes happen on that machine.</Entry>
+  <Entry kicker="IMPORT" title="Import Project">Restore a Vetta project archive exported from another computer, sessions included.</Entry>
+  <Entry kicker="GIT" title="Import from Git repository">Enter a repository URL and a destination folder; Vetta clones it and opens it as a project. Git must be installed on this computer.</Entry>
+</Entries>
+
+Choose a project when the task reads, edits, or produces files. Discussions, short drafts, and lookups can start in Chat. The default location for new projects is set under **Settings → General**.
+
+## Projects on a remote host
+
+Besides local directories, a project can live on a machine you can already reach with `ssh`.
+
+1. Open **Settings → SSH hosts**. Add a host, or import aliases from `~/.ssh/config`. The connection target is an alias that already works in a terminal, or `user@host`.
 2. When adding a project, choose **Add from remote host** and pick a directory on that machine.
-3. The Agent's commands and file changes then run on that host. The session terminal opens there too.
+3. The Agent's commands and file changes then run on that host. The session terminal opens there too, so you do not need a separate ssh session.
 
-Remote projects have no sandbox. A sandbox can constrain only processes on this computer, and remote commands run on the other machine. Deleting the host record does not delete remote files. Remove projects that still live on that host first. If the host is deleted or added again under a new identity, the project asks you to bind it again. Its sessions stay with the project.
+Remote projects have no sandbox. A sandbox can constrain only processes on this computer, and remote commands run on the other machine. Deleting the host record does not delete remote files; remove projects that still live on that host first. If the host is deleted or added again under a new identity, the project asks you to bind it again. Its sessions stay with the project.
 
-## Session history
+## Group with workspaces
 
-A session keeps messages, tool calls, permission decisions, background work, and results together. Reuse a session when the goal is one continuous piece of work; start a new session when the context or authorization boundary changes.
+Workspaces group your sidebar. Keep projects and sessions apart by what you are working on; the sidebar shows only the current workspace, so other work stays out of the way.
 
-Before continuing an old session, check the current project path, model, outstanding todos, and the last verified artifact. History is context, not proof that the current files are unchanged.
+<Beats>
+  <li>Click a workspace icon at the bottom of the sidebar, or press `Control` + `1`–`9` to jump to a workspace in sidebar order (only the first nine have shortcuts). The shortcuts are listed under **Settings → Shortcuts**.</li>
+  <li>Click **New workspace** at the bottom of the sidebar to create one with a name, an icon, and the sibling-project switch described below. Edit or remove existing workspaces under **Settings → Workspaces**; the sidebar's workspace menu also opens **Workspace settings**.</li>
+  <li>Right-click a project or session and choose **Move to workspace**. Anything unassigned stays in the **Main workspace**.</li>
+  <li>Each workspace remembers the project or session you last opened and takes you back to it.</li>
+  <li>Creating workspaces and moving items between them only changes grouping. Project files stay where they are, and global search still finds everything. Grouping is stored in `~/.vetta/spaces.v1.json`.</li>
+  <li>When removing a workspace in Settings, you can remove only the workspace (its projects and conversations move back to the main workspace) or remove it together with its projects. The latter deletes the workspace's standalone sessions and their working directories but keeps project files, and asks you to type the workspace name to confirm.</li>
+</Beats>
+
+### Conversations can see projects in this space
+
+The dialog for creating or editing a workspace has a **Conversations can see projects in this space** switch. It is on by default; the main workspace does not have it. When it is on:
+
+- Sessions in the workspace are told which other projects share it (name and path).
+- The Agent's read tool can read files in those projects without asking each time.
+- Changes to those projects still need your approval each time.
+- SSH remote projects and archived projects are not included.
+
+Turning the switch off only stops the notice and the read allowance. It is **not isolation**: the Agent may still reach content outside its directory in other ways, such as commands. To really limit access, use [Sandboxed mode](/core/context-tools-and-permissions/#tools-and-execution-modes).
+
+## Projects and sessions
+
+<Relationship aria-label="How projects relate to sessions">
+  <RelationshipRoot><strong>Project</strong><span>Directory, AGENTS.md, files, and artifacts</span></RelationshipRoot>
+  <RelationshipChildren>
+    <div><strong>Session A</strong><span>Fix a login bug</span></div>
+    <div><strong>Session B</strong><span>Add deployment notes</span></div>
+    <div><strong>Session C</strong><span>Forked from B to try another approach</span></div>
+  </RelationshipChildren>
+</Relationship>
+
+<Beats>
+  <li>A project can have many sessions. They share the project directory but keep separate conversation and execution history.</li>
+  <li>A new goal usually gets a new session; continue the same goal in the original session.</li>
+  <li>**Fork to new session** explores another path from existing context without overwriting the original session.</li>
+  <li>Editing an earlier message creates a new version within the same session, as described next.</li>
+</Beats>
+
+## Edit an earlier message and resend
+
+Hover a message you sent and click **Edit**; its content returns to the input box:
+
+- Editing the last message replaces the original message and reply when you send.
+- Editing an earlier message answers again from that point and keeps the previous continuation as another version. The message shows its position (for example "Version 2 of 2"); use **Previous version** / **Next version** to switch.
+
+If a reply is still being generated, editing or switching versions first asks you to confirm the interruption; content already produced stays in the original version. Versions only affect the conversation; they do not roll back files the Agent already wrote to disk.
 
 ## Ask a side question
 
-In an ordinary conversation, select message text and choose **Ask AI** from the context menu. A small panel keeps the discussion beside its source. You can ask follow-up questions or stop an answer. Closing the panel lets the answer continue; questions and answers are saved automatically.
+In an ordinary conversation, select message text and choose **Ask AI** from the context menu. The discussion happens in a small panel where you can ask follow-up questions or stop an answer. Closing the panel lets the answer continue; questions and answers are saved automatically.
 
-Messages with saved notes show a note marker on hover or keyboard focus. Reopen it there, then search questions and answers in the current conversation from the note panel.
+Messages with saved notes show a note marker on hover or keyboard focus. Click it to reopen the notes and search questions and answers in the current conversation from the note panel.
 
-Notes use a fixed text snapshot up to the source message. Existing compaction summaries replace older history. They use the conversation's current model and incur separate model usage, without reading image contents, executing tools, creating an ordinary session, or adding to the main conversation's context. Deleting the source session also deletes its notes.
+Notes use the text context up to the source message at the time of the first question; existing compaction summaries and later records stand in for older history. They do not read image contents or execute tools. They use the conversation's current model and incur separate model usage, without creating an ordinary session or adding to the main conversation's context. Deleting the source session also deletes its notes.
 
-## Safe branching
+## Keep long-lived rules in project instructions
 
-Use a new session or a worktree when you need an isolated attempt. Make the acceptance criteria explicit so two attempts can be compared by files, tests, and diffs rather than by conversation tone.
+**Project instructions** on the project detail page preview and edit three files:
+
+| File | Purpose |
+| --- | --- |
+| `AGENTS.md` | Project-level AI instructions, loaded automatically by every session |
+| `CLAUDE.md` | Also loaded automatically; when it conflicts with `AGENTS.md`, `AGENTS.md` wins |
+| `CONTEXT.md` | Core project background, domain model, and long-lived context notes |
+
+Instruction files suit rules every session must follow, such as the tech stack, test commands, directory ownership, and forbidden actions. An instruction file in a subdirectory applies only to that directory, and deeper files take precedence; requirements you give directly in the conversation always override instruction files.
+
+<Plate no="01" title="Project rules">
+
+```markdown
+# Project rules
+
+- Use Bun; do not switch package managers.
+- Run `bun run test:auth` after changing the auth module.
+- Do not edit `generated/`; the build script produces it.
+```
+
+</Plate>
+
+Do not put one-off tasks, keys, or temporary personal information in project instructions. One-off requirements belong in the current message.
+
+## Manage history and artifacts
+
+<Beats>
+  <li>The sidebar's **View options** switch between grouping by **Project** and a **Flat list**, sorted by **Last reply** or **Created**.</li>
+  <li>Right-click a session to rename it, **Pin conversation**, add tags, move it to a workspace, open its artifact folder, **Create automation from this session**, or delete it. Pinned sessions also appear in the project detail's recent and pinned list.</li>
+  <li>The filter in the Chat area switches between **Chat**, **Claw**, and the tags you created.</li>
+  <li>Right-click a project and choose **Manage sessions** to search, rename, move to a tag, or delete sessions, or to **Clear all**.</li>
+  <li>The project detail page shows the session count and offers a new session, export, the activity panel, and running background tasks and ports.</li>
+  <li>Exporting a project includes the project files, `.vetta/sessions` history, and batch task state; file locks are excluded.</li>
+  <li>**Clear artifacts** in the activity panel's Files tab deletes artifact files in the project directory but keeps session records.</li>
+</Beats>
+
+<Callout type="warn" title="Know which operation you are choosing">
+  <ul>
+    <li>**Remove from list**: removes the project from Vetta's list without deleting files on disk.</li>
+    <li>**Archive project**: hides it from the sidebar; restore it under **Settings → Archived**. Permanently deleting it there also removes only the record, not the project directory.</li>
+    <li>**Delete** a session: permanently deletes the session record; sessions under Chat are deleted together with their own working directory.</li>
+    <li>**Clear sessions** (right-click Chat): deletes all Chat sessions together with the files in their working directories; Claw sessions are not affected. A project's **Manage sessions → Clear all** deletes only sessions, never project files.</li>
+  </ul>
+  None of these deletions can be undone; read the confirmation dialog first.
+</Callout>
+
+## Recommended habits
+
+<Checklist title="Keep these habits for long-term use">
+  <li>One stable directory per project.</li>
+  <li>One clear goal per session.</li>
+  <li>Related projects share a workspace; unrelated work lives apart.</li>
+  <li>Long-lived rules go in `AGENTS.md`; this task's acceptance criteria go in the task message.</li>
+  <li>Compare approaches by forking or by editing an earlier message into a new version, not by overwriting goals back and forth in one session.</li>
+  <li>Export important projects or use your own version control before destructive operations.</li>
+</Checklist>

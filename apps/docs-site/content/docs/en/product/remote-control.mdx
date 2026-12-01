@@ -73,6 +73,15 @@ While the computer is online, the phone can:
 - Send a follow-up, stop the current turn, or start a new session.
 - Answer a question the computer is waiting on.
 - Send images and files, hold to dictate into the input (the text is not sent until you send it), and change the model and thinking level used for later replies in that session.
+- Search for and reference a skill from the computer under **Skills** in the input.
+- Browse the files in the session folder: files the agent creates in that session are listed, and the phone can preview or share them. Open a file on the computer when it is too large or cannot be previewed; when it changes on the computer, tap to reload. If the computer's Vetta is too old, the phone asks you to update it first.
+
+iPhone can also:
+
+- **Read aloud** a reply, or turn on **Read replies aloud** to hear the whole turn's text when each reply finishes.
+- Notify you when a session is done, stops with an error, or waits for your answer, and show running sessions in a Live Activity on the Lock Screen and in the Dynamic Island. A simple question can be answered with one tap on the Live Activity. This does not use Apple's push service: it only updates for about 30 seconds after the app leaves the screen and during background refreshes that iOS schedules, so a phone that stays in the background for long may miss notifications.
+
+On Android, turn on **Stay connected in the background** in Settings to get session notifications too, and choose which projects and events notify you.
 
 While the computer is offline, the phone can still read the 50 most recently cached sessions. It cannot send or start a session.
 
@@ -88,7 +97,9 @@ The computer captures its screen only while a phone has this page open and in fr
 
 On macOS, Vetta needs **Screen Recording** to show the picture and **Accessibility** to take taps and typing (System Settings → Privacy & Security). When either is missing, the phone says which one, and the computer shows a notification that opens the right pane. Restart Vetta after granting Screen Recording.
 
-On iPhone, the whole screen works like a trackpad, inside the picture or outside it: move one finger to move the pointer, tap to click, tap with two fingers to right-click, and hold a finger for half a second to drag. Pinch with two fingers to zoom, and move two fingers to move a zoomed picture. The pointer follows your finger at once, always shows, and takes the shape it has on the computer (arrow, I-beam, hand); a zoomed picture moves only with two fingers. There is no scrolling gesture yet: drag the scroll bar. The bar above the keyboard adds Esc, Tab, the arrow keys, and ⌃ ⌥ ⌘ ⇧: tap one to hold it for the next key, or tap it twice to lock it. **Paste** types the iPhone's clipboard on the computer. Shortcuts from a hardware keyboard go straight through. Only the remote desktop turns to landscape.
+On iPhone, the whole screen works like a trackpad, inside the picture or outside it: move one finger to move the pointer, tap to click, tap with two fingers to right-click, and hold a finger for half a second to drag. Slide two fingers up or down to scroll, and pinch to zoom; once zoomed, moving two fingers pans the picture instead. The pointer follows your finger at once, always shows, and takes the shape it has on the computer (arrow, I-beam, hand). The bar above the keyboard adds Esc, Tab, the arrow keys, and ⌃ ⌥ ⌘ ⇧: tap one to hold it for the next key, or tap it twice to lock it. **Paste** types the iPhone's clipboard on the computer. Shortcuts from a hardware keyboard go straight through. Only the remote desktop turns to landscape.
+
+The remote desktop shows the current route (direct on LAN, direct over the internet, direct over VPN, and so on), latency, and frames per second, so you can tell whether lag comes from the network or the computer.
 
 The picture is set up through the relay and then travels directly between phone and computer, so the computer icon stays hidden when away-from-home access is off or the phone is offline. Once a direct connection is up, sessions and chats use it too. Some networks cannot connect directly: sessions then keep working through the relay, and the phone says the desktop cannot be shown on this network. The Agent's own execution mode, tool permissions, and confirmations are unchanged.
 

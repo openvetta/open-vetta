@@ -12,7 +12,7 @@ const theme: ThemeModule = {
   meta: {
     id: "my-theme",
     name: "My Theme",
-    sdkVersion: "0.1.0",
+    sdkVersion: "0.2.0",
     version: "0.1.0",
   },
   appearance: {},
@@ -39,7 +39,7 @@ export default theme;
 
 `ThemeAppearance` 提供：
 
-- `colorScheme`：主题激活时偏好的 `light` 或 `dark` 模式。
+- `colorScheme`：主题偏好的 `light` 或 `dark` 模式。激活主题时宿主会直接切换到该模式，而不只是设置 CSS `color-scheme`。
 - `colors.common`：明暗模式共享的 token 覆盖。
 - `colors.light` / `colors.dark`：模式专属颜色覆盖。
 - `surfaces`：在宿主登记的表面槽位上增加背景图、四角图、九宫格或水平切片装饰。
@@ -69,13 +69,15 @@ Region props 提供稳定 model、actions 和 classNames。不要在主题中重
 
 ```typescript
 {
-  id: "sanctum",
-  title: { "zh-CN": "洞府", "en-US": "Sanctum" },
+  id: "gallery",
+  title: { "zh-CN": "画廊", "en-US": "Gallery" },
   layout: "main",
-  component: SanctumPage,
-  nav: { order: 20 }
+  component: GalleryPage,
+  nav: { icon: "icon-[lucide--image]", order: 20 }
 }
 ```
+
+页面组件收到 `layout`、`pageId` 与 `themeId` 三个 props。`layout` 省略时为 `content`。所有页面都会进入主题页面导航，按 `nav.order`（默认 0）再按 ID 排序。标题先按当前语言、再按基础语言、`zh-CN`、`en-US` 依次回退。
 
 | layout | 覆盖范围 |
 | --- | --- |
@@ -93,22 +95,26 @@ Region props 提供稳定 model、actions 和 classNames。不要在主题中重
 
 ## 主题自有存储
 
-`useThemeStorage()` 提供按当前 `themeId` 隔离的 JSON 可序列化键值存储：
+`@vetta-org/theme-sdk/storage` 提供按当前主题隔离的 JSON 键值存储：
 
 ```typescript
-import { useThemeStorage } from "@vetta-org/theme-sdk/storage";
+import { useThemeStorage, useThemeStorageValue } from "@vetta-org/theme-sdk/storage";
 
 const storage = useThemeStorage();
 const value = storage.get("progress");
 storage.set("progress", { score: 42 });
+
+// 单个键的 React 订阅写法，返回 [value, setValue, { status }]
+const [score, setScore] = useThemeStorageValue("score", 0);
 ```
 
-- 只支持 `null`、布尔、数字、字符串、数组和普通对象。
+- `useThemeStorage()` 返回 `{ themeId, status, get, set, remove, clear, subscribe }`，`status` 为 `loading`、`ready` 或 `error`；未就绪时 `get` 返回 `undefined`。
+- 值只支持 `null`、布尔、有限数字、字符串、数组和普通对象。
+- 键须以字母或数字开头，只含字母、数字、`.`、`_`、`:`、`-`，最长 128 个字符。
 - 写入先更新内存缓存，再由宿主异步持久化。
-- 主题不能传入任意 themeId，隔离由宿主保证。
-- `clear()` 只清理当前主题的数据。
+- 主题不能传入任意 themeId，隔离由宿主保证；`clear()` 只清理当前主题的数据。
 
-数据默认落在 `~/.vetta/desktop-app/themes/<themeId>/data.json`。当前主题卸载流程不会自动清理该目录。
+每个键单独存为一个文件：`~/.vetta/desktop-app/themes/<themeId>/<key>.json`，键名经 URL 编码。旧版本的单文件 `data.json` 会在首次读取时自动拆分迁移。当前没有主题卸载流程，该目录不会被自动清理。
 
 ## 包边界
 
@@ -132,5 +138,5 @@ storage.set("progress", { score: 42 });
 7. 通过仓库 `verify:ui:*` 流程验证真实桌面宿主。
 
 <Callout type="info" title="当前分发边界">
-  主题仍面向内置或策展发布。远程主题市场、通用 ZIP 安装和卸载时自动清理存储尚未作为公开能力提供。
+  主题仍处于开发者预览：宿主会从 `~/.vetta/themes/` 发现远程主题，但主题商店、主题包安装、面向用户的切换界面以及卸载时自动清理存储尚未作为公开能力提供。
 </Callout>

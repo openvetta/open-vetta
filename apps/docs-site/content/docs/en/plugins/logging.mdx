@@ -32,8 +32,23 @@ the source.
   continue to load unchanged.
 </Callout>
 
-`logger` is for diagnostics and does not show notifications to users. When the user needs to take
-action, continue to use `ctx.notify.info()`, `ctx.notify.warning()`, or `ctx.notify.error()`.
+`logger` is for diagnostics and does not show notifications to users. When the user needs to know
+something or take action, call `ctx.ui.notify()` (no permission required) and pick a `variant`:
+`info`, `success`, `warning`, or `error`:
+
+```ts
+try {
+	await syncCatalog();
+} catch (error) {
+	logger.error("Catalog sync failed", { error: String(error) });
+	ctx.ui.notify({ message: "Catalog sync failed. Try again later.", variant: "error", error });
+}
+```
+
+When `error` is present, the host adds a "copy stack" action to the toast and keeps it open until
+the user dismisses it. `title` defaults to the plugin name, and `durationMs` changes the
+auto-dismiss delay (`0` keeps the toast open). React components do not receive `ctx`; store
+`ctx.ui.notify` in a module variable during `activate()` if a component needs it.
 
 The stdout/stderr of a managed service process started by a plugin belongs to the host's service
 lifecycle logging and does not automatically pass through this JavaScript `logger`.

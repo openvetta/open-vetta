@@ -109,24 +109,24 @@ export default definePlugin({
 
 <Tabs items={["开发调试", "发布安装"]}>
   <Tab value="开发调试">
-    使用 `bunx vetta-plugin dev` 启动插件开发服务，再通过 Vetta 的开发链接加载。改动后可快速验证界面与工具注册，但发布前仍要执行生产构建并测试 ZIP 安装流程。
+    先用 `npm run install:vetta` 装一次（让宿主拿到清单与授权），再运行 `npx vetta-plugin-cli watch`：宿主改从本工程目录加载，React 组件与 CSS 走 Vite HMR，入口、`plugin.json`、locale 改动只替换本插件的激活。改动后可快速验证界面与工具注册，但权限、`commands` 这类安装态内容变化后要重新安装，发布前仍要执行生产构建并测试 `.vettapkg` 安装流程。
   </Tab>
   <Tab value="发布安装">
     <Steps>
       <Step>
         ### 生产构建
 
-        运行 `bunx vite build`，生成 `dist/mf-manifest.json`、`remoteEntry.js` 和样式文件。
+        运行 `npm run build`（即 `vite build`），生成 `dist/mf-manifest.json`、`remoteEntry.js` 和样式文件。
       </Step>
       <Step>
         ### 打包归档
 
-        发布包使用 `.vettapkg` 扩展名和 ZIP 容器，并在归档根目录包含 `plugin.json` 和 `dist/`。安装了 Vetta 后可以双击该文件安装。
+        运行 `npm run pack`（即 `vetta-plugin pack`）生成发布包。发布包使用 `.vettapkg` 扩展名和 ZIP 容器，并在归档根目录包含 `plugin.json` 和 `dist/`。安装了 Vetta 后可以双击该文件安装。
       </Step>
       <Step>
         ### 安装并启用
 
-        在侧栏 **能力** 页打开 **添加能力 → 导入插件压缩包**，选择 ZIP；安装后在 **启用与权限** 对话框中启用并授权。
+        在侧栏 **能力** 页打开 **添加能力 → 导入插件包**，选择 `.vettapkg` 文件（旧版 `.zip` 仍可导入，需包含 `plugin.json`）；安装后在 **启用与权限** 对话框中启用并授权。
       </Step>
       <Step>
         ### 验证加载
@@ -143,10 +143,10 @@ export default definePlugin({
 
 ```bash
 npx @vetta-org/plugin-cli init hub --name my-market \
-  --repository https://github.com/me/my-market --min-app-version 0.55.0
+  --repository https://github.com/me/my-market --min-app-version 0.6.35
 ```
 
-它生成 `.vetta/marketplace.json` 索引、`abilities/` 目录约定、一份仓库级 `AGENTS.md`，以及跑
+`--min-app-version` 是这些能力支持的最低 Vetta 桌面端版本，按你实际用到的宿主能力填写，不要高于用户手里的版本，否则所有人都装不上。它生成 `.vetta/marketplace.json` 索引、`abilities/` 目录约定、一份仓库级 `AGENTS.md`，以及跑
 `sync --check` 的 CI。之后在 `abilities/plugins/<slug>` 里照常 `init` 即可——**开发命令一律作用于
 最近的那个能力目录**，所以在市场仓库里开发与开发单插件完全一样。
 

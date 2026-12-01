@@ -1,6 +1,6 @@
 ---
 title: Configuration and data paths
-description: Locate model, settings, MCP, capability, session, and project configuration while preserving ownership boundaries.
+description: Locate model, settings, MCP, ability, session, team, workspace, and project configuration while preserving ownership boundaries.
 ---
 
 In the tables below, `~` means the current system user's home directory. The desktop UI is the preferred configuration entry point; direct file edits are for development, diagnosis, and controlled migration.
@@ -11,14 +11,21 @@ In the tables below, `~` means the current system user's home directory. The des
 | --- | --- |
 | `~/.vetta/agent/settings.json` | Global Coding Agent settings |
 | `~/.vetta/agent/models.json` | Custom providers and model overrides |
-| `~/.vetta/agent/auth.json` | Login, OAuth, or manually configured credentials |
-| `~/.vetta/agent/mcp.json` | MCP server configuration |
+| `~/.vetta/agent/auth.json` | OAuth or manually configured credentials for model providers |
+| `~/.vetta/agent/mcp.json` | Global MCP server configuration |
+| `~/.vetta/agent/mcp-auth/` | OAuth authorization state for MCP servers |
 | `~/.vetta/agent/sessions/` | Session files organized by safe cwd |
-| `~/.vetta/abilities.json` | Installed capability index |
+| `~/.vetta/abilities.json` | Installed ability index |
 | `~/.vetta/skills/` | User-level skills |
 | `~/.vetta/plugins/` | User-level plugins |
+| `~/.vetta/agent-teams/` | Agent and team configuration, plus the directories of team sessions started without a project |
+| `~/.vetta/knowledges/` | Knowledge base sources and processed results |
+| `~/.vetta/spaces.v1.json` | Sidebar workspaces, which projects and sessions belong to each, and each space's "Conversations can see projects in this space" switch |
+| `~/.vetta/ssh-hosts.json` | Registered SSH hosts (name, connection target, port, private key path, authentication method), without passwords |
 
-Set `VETTA_CODING_AGENT_DIR` to override the Agent directory. The host, sidecar, and migration tools must use the same value or sessions and configuration will split across directories.
+The `VETTA_HOME` environment variable moves the whole `~/.vetta` elsewhere; `VETTA_CODING_AGENT_DIR` overrides only the Agent directory (default `~/.vetta/agent`). Every Vetta process that reads and writes the same data (the desktop app and the command line) must use the same values, or sessions and configuration will split across directories.
+
+Secrets such as SSH host passwords and GitHub access tokens for marketplace sources are encrypted in this device's secure storage, not written to the plain configuration files above.
 
 ## Project paths
 
@@ -26,10 +33,14 @@ Set `VETTA_CODING_AGENT_DIR` to override the Agent directory. The host, sidecar,
 | --- | --- |
 | `<cwd>/AGENTS.md` | Long-lived project instructions automatically loaded by project sessions |
 | `<cwd>/.vetta/settings.json` | Project overrides for global Agent settings |
+| `<cwd>/.vetta/mcp.json` | Project-level MCP servers, active only in this project; it can be committed with the repository |
+| `<cwd>/.mcp.json` | The project MCP file used by other tools such as Claude Code; Vetta reads it into the project layer without rewriting it, and `.vetta/mcp.json` wins for a server defined in both |
 | `<cwd>/.vetta/skills/` | Project-level skills |
 | `<cwd>/.vetta/extensions/` | Project-level Coding Agent extensions |
 
-Relative paths in project settings resolve from the directory containing `.vetta/settings.json`. Project configuration takes precedence over global configuration.
+Relative paths in project settings resolve from the directory containing `.vetta/settings.json`. Project configuration takes precedence over global configuration. Opening a project starts any stdio commands in its MCP files, so use them only in repositories you trust; see [MCP connectors](/product/mcp/).
+
+In an SSH remote project, the project files, including the project paths above, live on the remote host; session files and global configuration stay on this computer.
 
 ## Editing and migration rules
 

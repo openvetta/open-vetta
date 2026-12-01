@@ -4,6 +4,8 @@ All notable changes to `@vetta-org/plugin-sdk` are documented in this file.
 
 ## [Unreleased]
 
+## [0.3.19] — 2026-12-01
+
 - `openActivityTab` 与 `setActivityPanelWidth` 新增 `sessionId`，需要 Plugin API `^2.14.0`：工具 handler 传入 `session.id` 后，请求来自后台会话时宿主只把标签卡上到那个会话的标签栏，不再在用户正在看的会话里打开面板、切走标签卡、拉宽；用户之后切到那个会话也不自动展开，由用户从标签栏打开（需要引导时用 turn 卡）。此前同时跑几个会话时，后台会话的工具会抢走前台的活动面板。不传 `sessionId` 的调用（用户点击触发的打开）行为不变；旧宿主忽略这个字段、照常立即打开，不需要为它提高 `pluginApiVersion` 下限。
 - 活动面板宽度改为跟着选中的标签卡走，需要 Plugin API `^2.14.0`：`registerActivityTab` 新增 `defaultWidth`（画布、预览这类宽内容卡声明 `"max"`），`openActivityTab` 的 `width` 同样作为这张卡的默认宽度；用户在某张卡上拖出的宽度只记在那张卡上并以用户为准，没声明宽度的卡共用普通卡宽度（默认 360）。`setActivityPanelWidth` 变为本插件正在显示的卡的临时宽度，切走即失效、不落盘。此前任何一张卡要的「拉满」都会写进全局宽度，新会话打开待办也是拉满。**行为变化**：在挂载时调用 `setActivityPanelWidth("max")` 的插件应改为声明 `defaultWidth`，否则每次激活都会冲掉用户在这张卡上拖出的宽度。
 - 插件看到的对话消息新增 `toolNames`，需要 Plugin API `^2.14.0`：助手消息里调用过的工具名（去重），打开历史会话同样有，插件可据此判断「这个会话做过某类事」，不必另存状态。旧宿主不提供这个字段。

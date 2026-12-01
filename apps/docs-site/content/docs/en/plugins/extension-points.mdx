@@ -21,7 +21,8 @@ Every `ctx.ui` registration maps to its own permission:
 | Global overlay | `registerGlobalSlot` | `ui.slot.global` |
 | Workspace view (full page plus sidebar entry) | `registerWorkspaceView`, `openWorkspaceView`, `setWorkspaceViewBadge`, `setWorkspaceViewHeader` | `ui.slot.workspace-view` |
 | File preview | `registerFilePreview` | `ui.slot.file-preview` |
-| Activity panel tab | `registerActivityTab`, `openActivityTab`, `setActivityTabVisible` | `ui.slot.activity-tab` |
+| Activity panel tab | `registerActivityTab`, `openActivityTab`, `setActivityTabVisible`, `setActivityPanelWidth` | `ui.slot.activity-tab` |
+| Session bottom panel (multiple instances) | `registerBottomPanel`, `useBottomPanel` | `ui.slot.bottom-panel`; opening a terminal from it also needs `terminal.run` |
 | Composer action and attachment | `registerInputAction`, `setPromptAttachment` | `ui.slot.input-action` |
 | New-session context block | `registerNewSessionContext` | `ui.slot.new-session-context` |
 | Conversation header action (declarative; users can stow and drag) | `registerHeaderAction` | `ui.slot.header-action` |
@@ -31,10 +32,36 @@ Every `ctx.ui` registration maps to its own permission:
 | Runtime block on an ability detail page | `registerAbilityDetailSlot` | `ui.slot.ability-detail` |
 | Keyboard shortcut scope | `registerShortcutScope`, `usePluginShortcutScope` | `ui.shortcuts.register` |
 | Open the system browser | `openExternal` | `shell.openExternal` |
+| Check whether a session is in front of the user | `isSessionInView` | none |
 
 Components use the host's shared React runtime and design tokens. Registration functions return a `Disposable`; release it during deactivation so reloads do not register the same UI twice.
 
-A header action (`registerHeaderAction`) can carry both state and a way in: `label` puts text such as the current branch next to the icon, `tone` gives the badge and icon a semantic colour, menu items can declare `checkbox` / `radio` / section labels / loading and empty rows / a single submenu level, and the popover can pick a width (`size`) or upgrade to a host dialog (`host: "dialog"`). `surfaces` decides whether the action appears on the conversation page or the new-session page, and `pin: "prefer"` gives “state that must be visible” a default seat in the header for users who never customised their layout. These fields require Plugin API `^2.11.0`; the full contract lives in `docs/plugin/ui-slots.md`.
+### Activity panel tabs
+
+`registerActivityTab` only adds the tab to the panel's "+" pool; attach records are stored per session cwd. A few optional fields control how it shows up:
+
+- `order` (`^2.6.0`): its default position in the tab bar; a user's own reordering wins.
+- `useMeta` (`^2.10.0`): a React hook that reports this frame's availability, title, and badge per workspace, so a tab can appear only in directories where it applies.
+- `defaultWidth` (`^2.14.0`): the width this tab always wants, in pixels or `"max"`. The panel width follows the selected tab, and a width the user dragged on this tab always wins.
+
+`openActivityTab(tabId, { cwd, width, sessionId })` means "the user wants to see this now": it attaches, selects, and opens the panel. Tool handlers and background work should pass their own session's `cwd` and `sessionId` (`^2.14.0`). When that session is not the one in front of the user, the host only adds the tab to that session's tab bar; it does not open the panel, switch tabs, or resize it. `setActivityTabVisible` only decides whether the tab belongs in the bar and neither selects nor opens it.
+
+`setActivityPanelWidth(width, { sessionId })` asks for a temporary width while a tab switches modes internally (for example entering a full-width view). It only applies while one of this plugin's tabs is selected, stops applying when the user switches away, and is never persisted; a `sessionId` that points at a background session is ignored. Declare a width the tab always needs with `defaultWidth` instead of calling this on mount.
+
+When a tool runs in several sessions at once, call `ctx.ui.isSessionInView(session.id)` (`^2.14.0`; absent on older hosts, so check first) to decide whether a side effect should land in the UI the user is looking at. In a team session, any visible member counts.
+
+### Bottom panel
+
+`registerBottomPanel` (`^2.7.0`) adds a component to the "+" menu of the session's bottom panel. One contribution can have several instances in the same session; cap them with `maxInstances`. Inside the component, `useBottomPanel()` returns this instance's `instanceId`, the owning session's `cwd`, and `active` (pause polling and animation when it is false), plus:
+
+- `setMeta()`: rename the instance or change its icon and status dot live.
+- `setCloseGuard()`: decide before closing, for example to confirm unsaved work.
+- `openTerminal({ command, ... })` (`^2.8.0`, needs `terminal.run`): open a new terminal in the same pane and type the command into the user's own shell, fully visible; the cwd must stay inside the session directory. It throws when the permission is missing or the request is invalid.
+- `revealInstance(instanceId)`: bring another instance in the same bottom panel to the front.
+
+### Header actions
+
+A header action (`registerHeaderAction`) can carry both state and a way in: `label` puts text such as the current branch next to the icon, `tone` gives the badge and icon a semantic colour, menu items can declare `checkbox` / `radio` / section labels / loading and empty rows / a single submenu level, and the popover can pick a width (`size`) or upgrade to a host dialog (`host: "dialog"`). `surfaces` decides whether the action appears on the conversation page or the new-session page, and `pin: "prefer"` gives “state that must be visible” a default seat in the header for users who never customised their layout. These fields require Plugin API `^2.11.0`. `labelRole: "readout"` (`^2.13.0`) marks the text as a changing reading such as `≈123 tok/s`, which stays visible even when the header holds more than four actions; when the action is stowed or the header is too narrow it still collapses to the icon, so repeat the reading in `title`, and never mark a command name as a readout. The full contract is in `ui-slots.md` in the SDK manual (`npx vetta-plugin-cli docs` prints its directory).
 
 <Callout title="Style through className only" type="warn">
   A plugin shares one page with the host. Element selectors such as `button`, `div`, or `*` in a stylesheet entry leak into the whole interface, and they leak only on the user's machine. `@vetta-org/plugin-vite` scopes plugin CSS to the plugin root and wires in the host theme tokens, so semantic classes such as `text-foreground` and `bg-card` work directly.
@@ -122,8 +149,8 @@ Registration points differ in how they treat "declared but not granted", and the
 
 | Behaviour | Registration points |
 | --- | --- |
-| Throws `Plugin permission denied` and aborts the call | `registerInputAction`, `registerCardRenderer`, `registerToolCallSlot`, `registerTurnCard`, `registerShortcutScope`, `openActivityTab`, `setActivityTabVisible`, `setPromptAttachment`, `fileExplorer.*`, `registerSystemPromptProvider`, `registerContinuationProvider`, `conversation.*`, `fs.*`, `network.*`, `storage.*`, `media.*`, `ai.*`, `command.run` |
-| Skips the contribution with a console warning, leaving other capabilities intact | `registerGlobalSlot`, `registerFilePreview`, `registerActivityTab`, `registerNewSessionContext`, `registerHeaderAction`, `agent.registerTool`, `agent.registerHook`, `appActions.register` |
+| Throws `Plugin permission denied` and aborts the call | `registerInputAction`, `registerCardRenderer`, `registerToolCallSlot`, `registerTurnCard`, `registerShortcutScope`, `openWorkspaceView`, `setWorkspaceViewBadge`, `setWorkspaceViewHeader`, `openActivityTab`, `setActivityTabVisible`, `setActivityPanelWidth`, `setPromptAttachment`, `previewImage`, `previewFile`, `captureRegion`, `openExternal`, `useBottomPanel().openTerminal`, `fileExplorer.*`, `registerSystemPromptProvider`, `registerContinuationProvider`, `conversation.*`, `fs.*`, `network.*`, `storage.*`, `media.*`, `ai.*`, `command.run` |
+| Skips the contribution with a console warning, leaving other capabilities intact | `registerGlobalSlot`, `registerWorkspaceView`, `registerAbilityDetailSlot`, `registerFilePreview`, `registerActivityTab`, `registerBottomPanel`, `registerNewSessionContext`, `registerHeaderAction`, `agent.registerTool`, `agent.registerHook`, `appActions.register` |
 
 <Callout title="Keep optional registrations independent" type="info">
   One missing permission should not take down the rest of the plugin. Keep each registration in `activate()` independent so a single throw does not abort the whole initialisation, and use `ctx.permissions.has()` to check before registering optional surfaces.

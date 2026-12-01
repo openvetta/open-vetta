@@ -1,6 +1,6 @@
 ---
 title: Let the Agent drive a browser
-description: Use Browser Use to navigate, read pages, fill forms, and reuse sign-in state in a real browser, with confirmation kept before submitting.
+description: Use Browser Use to navigate, read pages, fill forms, and reuse sign-in state in a real browser, and use the built-in browser to annotate page screenshots for the conversation.
 ---
 
 <Takeaways>
@@ -109,6 +109,40 @@ Open these two product pages and compare price, stock, and estimated delivery in
 - Publishing, submitting, sending, deleting, paying, and changing access are irreversible. The Agent should spell out exactly what will happen and wait for your confirmation; saying "fill it in but do not submit" in the task is the safest phrasing.
 - Credentials, cookies, and tokens are never copied into chat output. Do not put emails, passwords, cookies, or tokens into account keys, profile names, or prompts either.
 - Asking for a browser task authorizes that browser task. It does not authorize anything else on the target site.
+
+## Built-in browser and screenshots
+
+Besides letting the Agent drive Chrome, Vetta has its own **Browser** tab in the activity panel for you to read pages and point the Agent at what is on them. It is separate from Browser Use above: the Agent does not click or fill forms through it.
+
+- **Opening pages**: click a link in the conversation, or type a URL in the address bar and press Enter. The toolbar has Back, Forward, Reload, and **Open in system browser**.
+- **Open links in**: under **Settings → General → Basics**, choose whether links in conversations open in the **Vetta browser** or the **System browser** by default. Right-click a link or ⌘/Ctrl-click it to use the other option.
+
+### Send a screenshot to the conversation
+
+<Steps>
+  <Step>
+    ### Start selecting
+
+    With a page open, click **Select and capture** in the browser toolbar.
+  </Step>
+  <Step>
+    ### Pick the target
+
+    Hover to highlight an element and click to select it, or drag with the left mouse button to draw a region. A toolbar floats over the page: after selecting an element, use **Expand selection** / **Shrink selection** to adjust it, then click **Confirm screenshot**. Click **Cancel** or press Escape to stop.
+  </Step>
+  <Step>
+    ### Annotate and add
+
+    In the preview that opens, optionally fill in **Annotation (optional)**, then click **Add to conversation**. The screenshot enters the input as a thumbnail; open it to change the annotation or remove it.
+  </Step>
+  <Step>
+    ### Send
+
+    After sending, screenshots sit in the same row as the message's images. Open one to see it full size with the page title, address, and annotation.
+  </Step>
+</Steps>
+
+Screenshot images only go to models that accept image input. If the page changes during selection, or you switch conversations or workspaces, select again. If the screenshots are too large to send together, remove some first. If a message queued during a reply fails to send, its text, screenshots, and annotations come back without overwriting the new draft you are writing.
 
 ## When it does not work
 
