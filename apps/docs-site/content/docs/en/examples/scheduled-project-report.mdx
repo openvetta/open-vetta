@@ -49,17 +49,24 @@ Reread reports/daily-status.md when finished and confirm that all sections exist
   <Step>
     ### Create the automation
 
-    In the **Automations** sidebar, create a task with the worktree, model, and execution mode that already passed the dry run.
+    Open **More → Automation** in the sidebar (you can pin it), click **Create**, paste the task above, and fill in:
+
+    - **Run in**: choose **New session each time** so every run starts from a clean context. **Same session** keeps accumulating context in one session and does not suit this example.
+    - **Project**: choose the project that passed the dry run. With **None (Conversation)** the task runs in Chat and cannot read the project files.
+    - **Model**: choose the model used in the dry run, or follow the default model.
+    - **Notification** (optional): get the result through a webhook or **Send via Claw**.
+
+    You can also right-click the session that passed the dry run and choose **Create automation from this session**.
   </Step>
   <Step>
     ### Set the schedule
 
-    Choose the required interval and verify the displayed next run time and system time zone.
+    Under **Repeat**, choose daily or the interval you need, and verify the displayed next run time and system time zone.
   </Step>
   <Step>
     ### Run it immediately
 
-    Use **Run now** after saving. Do not wait for the scheduled time to discover a path, credential, or permission problem.
+    Use **Run now** after saving. Do not wait for the scheduled time to discover a project, credential, or permission problem.
   </Step>
   <Step>
     ### Check both kinds of evidence
@@ -80,13 +87,13 @@ Reread reports/daily-status.md when finished and confirm that all sections exist
   <li>Run now succeeded and produced a report file, not only a final reply.</li>
   <li>Report facts trace back to `tasks/` or `CHANGELOG.md`.</li>
   <li>Missing input creates a clear failure instead of reusing an old report.</li>
-  <li>The schedule, time zone, enabled state, and worktree are correct.</li>
+  <li>The schedule, time zone, enabled state, and selected project are correct.</li>
   <li>You understand that Vetta cannot run on schedule while it is closed or the device is asleep.</li>
 </Checklist>
 
 ## Recovery
 
-Pause the automation first so a bad configuration does not continue running. Correct the path, model, permission, or prompt based on the concrete history entry, then use **Run now** again. A missed time is not automatically replayed after re-enabling; run it manually when needed.
+Pause the automation first so a bad configuration does not continue running. Correct the project, model, permission, or prompt based on the concrete history entry, then use **Run now** again. Run history marks times that did not run as **Missed** and gives the reason, such as the app not running or the system sleeping. A missed time is not automatically replayed after re-enabling; run it manually when needed. If the project is removed from the sidebar, the automation pauses and asks you to choose a project again.
 
 ```text
 The report has this problem: [missing source / wrong path / incomplete content].
