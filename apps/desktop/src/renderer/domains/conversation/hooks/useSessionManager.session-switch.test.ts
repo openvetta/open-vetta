@@ -779,3 +779,100 @@ it("新会话首发不等整轮 prompt 跑完就回填会话状态", { timeout: 
 
 	runningTurn.resolve(undefined);
 });
+
+it("新会话首发在建会话途中被切走时不留下全局忙碌态", { timeout: 10_000 }, async () => {
+	const { activeSessionAtom, inputValueAtom, isConversationBusyAtom, pendingSessionSendAtom } = await import(
+		"@shared/store/atoms"
+	);
+	const { useSessionManager } = await import("./useSessionManager");
+	const { useNewSessionSend } = await import("../components/new-session/useNewSessionSend");
+	const store = getDefaultStore();
+	vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => setTimeout(() => callback(0), 0));
+	const newRuntimeCreated = deferred<{ cwd: string; sessionId: string; sessionPath: string }>();
+	// 记录派发到 Runtime 的首条消息；被取代的会话不应收到任何一条。
+	const dispatchedPrompts: unknown[][] = [];
+	const prompt = async (...args: unknown[]) => {
+		dispatchedPrompts.push(args);
+	};
+	const sessionApi = {
+		autoTitle: vi.fn(),
+		create: vi.fn(async (config: { sessionPath?: string }) =>
+			config.sessionPath === undefined
+				? newRuntimeCreated.promise
+				: { cwd, sessionId: "runtime-second", sessionPath: secondSessionPath },
+		),
+		getFullHistory: vi.fn(async () => userHistory("older", "entry-1")),
+		getQueueState: vi.fn(async () => ({ paused: false, entries: [] })),
+		getSessionPath: vi.fn(async () => secondSessionPath),
+		openViewer: vi.fn(async () => ({ history: userHistory("older", "entry-1") })),
+		getState: vi.fn(async () => ({
+			activeToolNames: [],
+			contextPercent: null,
+			contextWindow: 128_000,
+			executionMode: "full-access" as const,
+			isStreaming: false,
+			messageCount: 1,
+			model: null,
+			scenario: "project" as const,
+		})),
+		prompt,
+		subscribe: vi.fn(async () => vi.fn()),
+		updateSettings: vi.fn(async () => undefined),
+	};
+	Object.defineProperty(window, "vetta", {
+		configurable: true,
+		value: {
+			batchTasks: { resumeTaskWithText: vi.fn() },
+			config: { get: vi.fn() },
+			dialog: { persistImages: vi.fn() },
+			session: withSessionAttach(sessionApi),
+		},
+	});
+	store.set(activeSessionAtom, null);
+	store.set(pendingSessionSendAtom, null);
+	store.set(inputValueAtom, "hello");
+
+	let send: ((text?: string) => Promise<void>) | undefined;
+	function Probe() {
+		manager = useSessionManager();
+		const newSession = useNewSessionSend({
+			cwd,
+			executionMode: "full-access",
+			openSession: manager.openSession,
+			sendMessage: manager.sendMessage,
+		});
+		send = newSession.send;
+		return null;
+	}
+
+	await act(async () => {
+		root = createRoot(container as HTMLDivElement);
+		root.render(createElement(Probe));
+	});
+
+	let sending: Promise<void> | undefined;
+	await act(async () => {
+		sending = send?.();
+		await new Promise((resolve) => setTimeout(resolve, 20));
+	});
+	// 建会话已在途：首发挂起，还没有任何消息派发出去。
+	expect(store.get(pendingSessionSendAtom)).not.toBeNull();
+	expect(dispatchedPrompts).toEqual([]);
+
+	// 用户在 session.create 返回前切到另一个已有会话。
+	await act(async () => {
+		await manager?.openSession(cwd, secondSessionPath);
+	});
+	await act(async () => {
+		newRuntimeCreated.resolve({ cwd, sessionId: "runtime-new", sessionPath: firstCanonicalPath });
+		await sending;
+		await new Promise((resolve) => setTimeout(resolve, 20));
+	});
+
+	expect(store.get(activeSessionAtom)?.runtimeId).toBe("runtime-second");
+	expect(store.get(pendingSessionSendAtom)).toBeNull();
+	expect(store.get(isConversationBusyAtom)).toBe(false);
+	// 首条消息不会派发到被取代的 Runtime，也不会写进切到的会话的输入框。
+	expect(dispatchedPrompts).toEqual([]);
+	expect(store.get(inputValueAtom)).toBe("");
+});

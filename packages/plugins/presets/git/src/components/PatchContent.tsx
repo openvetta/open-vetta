@@ -1,3 +1,4 @@
+import type { DiffLineAnnotation, SelectedLineRange } from "@pierre/diffs";
 import { PatchDiff, Virtualizer } from "@pierre/diffs/react";
 import type { ReactNode } from "react";
 import { Component, useMemo } from "react";
@@ -40,25 +41,45 @@ class DiffErrorBoundary extends Component<{ patch: string; children: ReactNode }
  * It needs a bounded height: the virtualizer element becomes the scroll
  * container, so pass it only where the pane already has a definite height.
  */
-export function PatchContent({
+export function PatchContent<A = undefined>({
 	patch,
 	diffStyle = "unified",
 	virtualize = false,
+	annotations,
+	renderAnnotation,
+	onCommentRange,
 }: {
 	patch: string;
 	diffStyle?: "unified" | "split";
 	virtualize?: boolean;
+	/** Rows rendered under specific lines (review comments and their composer). */
+	annotations?: DiffLineAnnotation<A>[];
+	renderAnnotation?: (annotation: DiffLineAnnotation<A>) => ReactNode;
+	/**
+	 * Turns on the "+" beside hovered line numbers; dragging along the numbers
+	 * first picks a range. Called with the lines the user wants to comment on.
+	 */
+	onCommentRange?: (range: SelectedLineRange) => void;
 }): JSX.Element {
 	const mode = useHostMode();
 	const parsed = useMemo(() => parseDiff(patch), [patch]);
+	const commentable = onCommentRange !== undefined;
 	const options = useMemo(
 		() => ({
 			theme: mode === "dark" ? "github-dark-default" : "github-light-default",
 			diffStyle,
 			overflow: "wrap" as const,
 			disableFileHeader: true,
+			...(commentable
+				? {
+						enableGutterUtility: true,
+						enableLineSelection: true,
+						lineHoverHighlight: "number" as const,
+						onGutterUtilityClick: (range: SelectedLineRange) => onCommentRange?.(range),
+					}
+				: {}),
 		}),
-		[mode, diffStyle],
+		[mode, diffStyle, commentable, onCommentRange],
 	);
 
 	// diff 区用 --background、文件列用 --muted：两块区域靠表面色分层，而不是靠一条竖线。
@@ -72,7 +93,16 @@ export function PatchContent({
 	} as React.CSSProperties;
 
 	if (parsed.binary || parsed.lines.length === 0) return <DiffView patch={patch} />;
-	const diff = <PatchDiff patch={patch} options={options} style={diffCssVars} disableWorkerPool />;
+	const diff = (
+		<PatchDiff<A>
+			patch={patch}
+			options={options}
+			style={diffCssVars}
+			lineAnnotations={annotations}
+			renderAnnotation={renderAnnotation}
+			disableWorkerPool
+		/>
+	);
 	return (
 		<DiffErrorBoundary patch={patch}>
 			{virtualize ? <Virtualizer className="h-full overflow-auto">{diff}</Virtualizer> : diff}

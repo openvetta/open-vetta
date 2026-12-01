@@ -3,7 +3,9 @@ import {
 	closeAllNotifications,
 	handleMainWindowFocused,
 	listAttentionSessionPaths,
+	markAttentionSessionsSeen,
 	NOTIFICATION_LIST_ATTENTION_CHANNEL,
+	NOTIFICATION_MARK_SEEN_CHANNEL,
 	NOTIFICATION_SET_FOREGROUND_CHANNEL,
 	setForegroundSessionPath,
 	setNotificationWebContents,
@@ -25,12 +27,17 @@ export function registerNotificationIpc(webContents: WebContents): () => void {
 		setForegroundSessionPath(typeof sessionPath === "string" && sessionPath.length > 0 ? sessionPath : null);
 	});
 	ipcMain.handle(NOTIFICATION_LIST_ATTENTION_CHANNEL, () => listAttentionSessionPaths());
+	ipcMain.handle(NOTIFICATION_MARK_SEEN_CHANNEL, (_event, sessionPaths: unknown) => {
+		if (!Array.isArray(sessionPaths)) return;
+		markAttentionSessionsSeen(sessionPaths.filter((path): path is string => typeof path === "string"));
+	});
 	const window = BrowserWindow.fromWebContents(webContents);
 	window?.on("focus", handleMainWindowFocused);
 	return () => {
 		if (window && !window.isDestroyed()) window.off("focus", handleMainWindowFocused);
 		ipcMain.removeHandler(NOTIFICATION_SET_FOREGROUND_CHANNEL);
 		ipcMain.removeHandler(NOTIFICATION_LIST_ATTENTION_CHANNEL);
+		ipcMain.removeHandler(NOTIFICATION_MARK_SEEN_CHANNEL);
 		setNotificationWebContents(null);
 		setForegroundSessionPath(null);
 		closeAllNotifications();

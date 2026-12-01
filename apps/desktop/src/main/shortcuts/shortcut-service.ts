@@ -3,7 +3,7 @@ import { BrowserWindow } from "electron";
 import {
 	findShortcutBindingConflict,
 	getShortcutActionDef,
-	isShortcutActionId,
+	isCustomizableShortcutActionId,
 	isValidShortcutCombo,
 	listShortcutBindingsSnapshot,
 	normalizeShortcutBindings,
@@ -39,7 +39,7 @@ export class ShortcutService {
 	}
 
 	async setBinding(id: string, shortcut: string): Promise<ShortcutBindingsResult> {
-		if (!isShortcutActionId(id)) throw new Error(`Unknown shortcut action id: ${id}`);
+		if (!isCustomizableShortcutActionId(id)) throw new Error(`Unknown or non-customizable shortcut action id: ${id}`);
 		const normalized = normalizeShortcutCombo(shortcut);
 		if (!isValidShortcutCombo(normalized)) throw new Error(`Invalid shortcut combo: ${shortcut}`);
 
@@ -61,7 +61,7 @@ export class ShortcutService {
 	}
 
 	async resetBinding(id: string): Promise<ShortcutBindingResetResult> {
-		if (!isShortcutActionId(id)) throw new Error(`Unknown shortcut action id: ${id}`);
+		if (!isCustomizableShortcutActionId(id)) throw new Error(`Unknown or non-customizable shortcut action id: ${id}`);
 		let next: ShortcutBindings = {};
 		await this.options.updateConfig((config) => {
 			next = { ...readBindings(config) };

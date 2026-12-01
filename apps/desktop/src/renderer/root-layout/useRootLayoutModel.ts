@@ -11,6 +11,7 @@ import type { CodingAgentPlanReviewRequest } from "@vetta/coding-agent/function-
 import { getDefaultStore, useAtom, useAtomValue, useSetAtom } from "jotai";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { FILE_EDITOR_SAVE_EVENT, OPEN_MODEL_SELECTOR_EVENT, SPACE_SHORTCUT_ACTIONS } from "@/shared/shortcuts";
+import { useSwitchToPreviousSession } from "../domains/command-menu/hooks/useSwitchToPreviousSession";
 import { loadNewSessionPage } from "../domains/conversation/components/loadNewSessionPage";
 import { useAppInit } from "../domains/conversation/hooks/useAppInit";
 import { useSessionManager } from "../domains/conversation/hooks/useSessionManager";
@@ -497,6 +498,12 @@ export function useRootLayoutModel(): RootLayoutModel {
 	const defaultCwdRef = useRef(defaultConversationCwd);
 	defaultCwdRef.current = defaultConversationCwd;
 
+	const currentPathRef = useRef(currentPath);
+	currentPathRef.current = currentPath;
+	const activeSessionPathRef = useRef<string | null>(null);
+	activeSessionPathRef.current = activeSession?.sessionPath || null;
+	const switchToPreviousSession = useSwitchToPreviousSession({ onOpenSession: openSession });
+
 	useGlobalShortcuts(
 		useCallback(
 			(actionId: string) => {
@@ -532,6 +539,11 @@ export function useRootLayoutModel(): RootLayoutModel {
 						setCommandMenuOpen(true);
 						break;
 					}
+					case "previous-session": {
+						// 「当前」与记最近打开的口径一致：只有聊天页上开着的会话才算。
+						switchToPreviousSession(currentPathRef.current === "/" ? activeSessionPathRef.current : null);
+						break;
+					}
 					case "open-model-selector": {
 						window.dispatchEvent(new Event(OPEN_MODEL_SELECTOR_EVENT));
 						break;
@@ -542,7 +554,7 @@ export function useRootLayoutModel(): RootLayoutModel {
 					}
 				}
 			},
-			[openProject, navigate, setCommandMenuOpen, switchSpace],
+			[openProject, navigate, setCommandMenuOpen, switchSpace, switchToPreviousSession],
 		),
 	);
 

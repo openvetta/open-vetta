@@ -16,6 +16,7 @@ export const FILE_EDITOR_SAVE_EVENT = "vetta:file-editor-save";
 /** 「打开模型选择」快捷键触发后由根布局广播；输入栏里的模型选择器收到就切换开合。 */
 export const OPEN_MODEL_SELECTOR_EVENT = "vetta:open-model-selector";
 
+/** 切换工作空间固定为 Ctrl+1~9，不进设置页、不接受自定义；冲突检测仍会把它们算上。 */
 export const SPACE_SHORTCUT_ACTIONS = ([1, 2, 3, 4, 5, 6, 7, 8, 9] as const).map(
 	(position) =>
 		({
@@ -27,9 +28,8 @@ export const SPACE_SHORTCUT_ACTIONS = ([1, 2, 3, 4, 5, 6, 7, 8, 9] as const).map
 		}) as const satisfies ShortcutActionDef,
 );
 
-/** 可配置的全局快捷键动作（白名单）。as const 保留字面量类型。 */
-export const SHORTCUT_ACTIONS = [
-	...SPACE_SHORTCUT_ACTIONS,
+/** 用户可自定义的快捷键动作（白名单）。as const 保留字面量类型。 */
+export const CUSTOMIZABLE_SHORTCUT_ACTIONS = [
 	{
 		id: "new-session",
 		labelKey: "shortcutNewSessionLabel",
@@ -56,6 +56,14 @@ export const SHORTCUT_ACTIONS = [
 		labelKey: "shortcutOpenCommandMenuLabel",
 		descriptionKey: "shortcutOpenCommandMenuDesc",
 		defaultShortcut: "mod+t",
+		scope: "app",
+	},
+	{
+		// 回到上一个打开的会话，再按一次切回来；mac 上也是 Control，不与 ⌘ 系的应用快捷键冲突。
+		id: "previous-session",
+		labelKey: "shortcutPreviousSessionLabel",
+		descriptionKey: "shortcutPreviousSessionDesc",
+		defaultShortcut: "ctrl+tab",
 		scope: "app",
 	},
 	{
@@ -88,21 +96,30 @@ export const SHORTCUT_ACTIONS = [
 	},
 ] as const satisfies readonly ShortcutActionDef[];
 
+/** 全部生效的快捷键动作：固定的工作空间切换 + 可自定义的动作。 */
+export const SHORTCUT_ACTIONS = [...SPACE_SHORTCUT_ACTIONS, ...CUSTOMIZABLE_SHORTCUT_ACTIONS] as const;
+
 export type ShortcutActionId = (typeof SHORTCUT_ACTIONS)[number]["id"];
+export type CustomizableShortcutActionId = (typeof CUSTOMIZABLE_SHORTCUT_ACTIONS)[number]["id"];
 
 /** 自定义绑定：actionId → 序列化组合键（如 mod+shift+n）。缺省 id 表示用默认键。 */
-export type ShortcutBindings = Partial<Record<ShortcutActionId, string>>;
+export type ShortcutBindings = Partial<Record<CustomizableShortcutActionId, string>>;
 
 export interface ShortcutsConfig {
 	bindings?: ShortcutBindings;
 }
 
 const SHORTCUT_ACTION_IDS = new Set<string>(SHORTCUT_ACTIONS.map((action) => action.id));
+const CUSTOMIZABLE_SHORTCUT_ACTION_IDS = new Set<string>(CUSTOMIZABLE_SHORTCUT_ACTIONS.map((action) => action.id));
 
 const MODIFIER_TOKENS = new Set(["mod", "shift", "alt", "ctrl"]);
 
 export function isShortcutActionId(value: unknown): value is ShortcutActionId {
 	return typeof value === "string" && SHORTCUT_ACTION_IDS.has(value);
+}
+
+export function isCustomizableShortcutActionId(value: unknown): value is CustomizableShortcutActionId {
+	return typeof value === "string" && CUSTOMIZABLE_SHORTCUT_ACTION_IDS.has(value);
 }
 
 export function getShortcutActionDef(id: ShortcutActionId): (typeof SHORTCUT_ACTIONS)[number] {
@@ -149,17 +166,17 @@ export function normalizeShortcutCombo(value: string): string {
 }
 
 export function getEffectiveShortcut(actionId: ShortcutActionId, bindings: ShortcutBindings = {}): string {
-	const custom = bindings[actionId];
+	const custom = isCustomizableShortcutActionId(actionId) ? bindings[actionId] : undefined;
 	if (typeof custom === "string" && custom.length > 0) return custom;
 	return getShortcutActionDef(actionId).defaultShortcut;
 }
 
-/** 仅保留合法 actionId + 合法 combo 的绑定；非法项丢弃。 */
+/** 仅保留可自定义 actionId + 合法 combo 的绑定；非法项与旧版存下的工作空间键丢弃。 */
 export function normalizeShortcutBindings(value: unknown): ShortcutBindings {
 	if (typeof value !== "object" || value === null || Array.isArray(value)) return {};
 	const raw = value as Record<string, unknown>;
 	const result: ShortcutBindings = {};
-	for (const action of SHORTCUT_ACTIONS) {
+	for (const action of CUSTOMIZABLE_SHORTCUT_ACTIONS) {
 		const combo = raw[action.id];
 		if (typeof combo !== "string") continue;
 		const normalized = normalizeShortcutCombo(combo);
@@ -181,7 +198,7 @@ export function normalizeShortcutsConfig(value: unknown): ShortcutsConfig {
 
 /** 查找与 candidate 冲突的其它 action（比较生效后的键）。 */
 export function findShortcutBindingConflict(
-	actionId: ShortcutActionId,
+	actionId: CustomizableShortcutActionId,
 	candidate: string,
 	bindings: ShortcutBindings,
 ): ShortcutActionId | null {
@@ -197,7 +214,7 @@ export function findShortcutBindingConflict(
 }
 
 export function listShortcutBindingsSnapshot(bindings: ShortcutBindings = {}) {
-	return SHORTCUT_ACTIONS.map((action) => {
+	return CUSTOMIZABLE_SHORTCUT_ACTIONS.map((action) => {
 		const shortcut = getEffectiveShortcut(action.id, bindings);
 		const isDefault = bindings[action.id] === undefined;
 		return {

@@ -1805,6 +1805,8 @@
     "shortcutDescription": "Works anywhere in the app. Press it again or hit Esc to close",
     "sidebarHint": "The search button at the top of the sidebar opens the launcher too"
   },
+  "shortcutPreviousSessionLabel": "Previous session",
+  "shortcutPreviousSessionDesc": "Jump back to the previously opened session; press again to return. Use the launcher to pick an older one.",
   "shortcutOpenModelSelectorLabel": "Open model menu",
   "shortcutOpenModelSelectorDesc": "Open the model menu in the input to pick model, reasoning and sandbox access; press again to close.",
   "shortcutSaveFileLabel": "Save File",

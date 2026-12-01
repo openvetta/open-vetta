@@ -1,6 +1,13 @@
-import type { PluginAiApi, PluginCommandApi, PluginFsApi, PluginOfficialApi, PluginStorageApi, PluginUiApi } from "@vetta-org/plugin-sdk";
+import type {
+	PluginAiApi,
+	PluginCommandApi,
+	PluginConversationApi,
+	PluginFsApi,
+	PluginOfficialApi,
+	PluginStorageApi,
+	PluginUiApi,
+} from "@vetta-org/plugin-sdk";
 import type { GitTabProbe } from "./tab-visibility";
-import type { ChangeCode, TurnChangeDelta } from "./types";
 
 /**
  * Module Federation may duplicate this module across remote/host boundaries, so
@@ -13,20 +20,6 @@ export type PanelResizer = (width: number | "max") => void;
 /** Bring the Git tab to the front, opening the activity panel if it is closed. */
 export type PanelOpener = () => void;
 
-/** Agent turn lifecycle phase, surfaced from `ctx.conversation.on` to plugin components. */
-export type TurnPhase = "start" | "end";
-
-/**
- * Per-cwd turn-card state, persisted on the runtime so it survives session
- * switches and component remounts: `baseline` = git status before the current
- * turn (to diff against), `delta` = the last computed "this turn's changes" to
- * re-show when the user switches back to this conversation.
- */
-interface TurnCardState {
-	baseline: Map<string, ChangeCode> | null;
-	delta: TurnChangeDelta | null;
-}
-
 interface GitRuntime {
 	command: PluginCommandApi | null;
 	fs: PluginFsApi | null;
@@ -34,13 +27,18 @@ interface GitRuntime {
 	storage: PluginStorageApi | null;
 	ai: PluginAiApi | null;
 	ui: PluginUiApi | null;
+	conversation: PluginConversationApi | null;
 	resizePanel: PanelResizer | null;
 	openPanel: PanelOpener | null;
 	refreshListeners: Set<() => void>;
-	turnPhaseListeners: Set<(phase: TurnPhase) => void>;
-	turnCardStates: Map<string, TurnCardState>;
 	/** Tail of the serialized write chain (see {@link enqueueWrite}). */
 	writeQueue: Promise<void>;
+	/** Tail of the serialized snapshot chain (see {@link enqueueSnapshot}). */
+	snapshotQueue: Promise<void>;
+	/** Repository root → path of its private snapshot index. */
+	snapshotIndexes: Map<string, string>;
+	/** Turn-review module state; owned and typed by `turnReview.ts`. */
+	turnReview: unknown;
 	/** Pending debounce timer for {@link emitRefreshSignal}. */
 	refreshTimer: ReturnType<typeof setTimeout> | null;
 	/** Subscribers to settings saves (see `settings.ts`). */
@@ -65,12 +63,14 @@ function runtime(): GitRuntime {
 			storage: null,
 			ai: null,
 			ui: null,
+			conversation: null,
 			resizePanel: null,
 			openPanel: null,
 			refreshListeners: new Set<() => void>(),
-			turnPhaseListeners: new Set<(phase: TurnPhase) => void>(),
-			turnCardStates: new Map<string, TurnCardState>(),
 			writeQueue: Promise.resolve(),
+			snapshotQueue: Promise.resolve(),
+			snapshotIndexes: new Map<string, string>(),
+			turnReview: null,
 			refreshTimer: null,
 			settingsListeners: new Set<(settings: unknown) => void>(),
 			commitRequestListeners: new Set<(root: string) => void>(),
@@ -103,32 +103,42 @@ export function enqueueWrite<T>(task: () => Promise<T>): Promise<T> {
 	return result;
 }
 
-function turnCardState(cwd: string): TurnCardState {
-	const states = runtime().turnCardStates;
-	let state = states.get(cwd);
-	if (!state) {
-		state = { baseline: null, delta: null };
-		states.set(cwd, state);
-	}
-	return state;
+/**
+ * Serialize turn snapshots. Each one runs `git add -A` against the same private
+ * index, and git refuses a second writer while `<index>.lock` is held. Kept apart
+ * from {@link enqueueWrite}: a first snapshot of a big repository can take
+ * seconds, and the user's staging clicks should not wait behind it.
+ */
+export function enqueueSnapshot<T>(task: () => Promise<T>): Promise<T> {
+	const rt = runtime();
+	const result = rt.snapshotQueue.then(task, task);
+	rt.snapshotQueue = result.then(
+		() => undefined,
+		() => undefined,
+	);
+	return result;
 }
 
-/** Read the persisted pre-turn baseline for a cwd (null = not yet established). */
-export function getTurnBaseline(cwd: string): Map<string, ChangeCode> | null {
-	return turnCardState(cwd).baseline;
+/** Repository root → private snapshot index path (see `turnSnapshot.ts`). */
+export function snapshotIndexCache(): Map<string, string> {
+	return runtime().snapshotIndexes;
 }
 
-export function setTurnBaseline(cwd: string, baseline: Map<string, ChangeCode> | null): void {
-	turnCardState(cwd).baseline = baseline;
+/** Lazily created slot for the turn-review module's state. */
+export function turnReviewSlot<T>(create: () => T): T {
+	const rt = runtime();
+	if (rt.turnReview === null) rt.turnReview = create();
+	return rt.turnReview as T;
 }
 
-/** Read the persisted last-turn change delta for a cwd (re-shown on session switch-back). */
-export function getTurnDelta(cwd: string): TurnChangeDelta | null {
-	return turnCardState(cwd).delta;
+export function setConversationApi(api: PluginConversationApi): void {
+	runtime().conversation = api;
 }
 
-export function setTurnDelta(cwd: string, delta: TurnChangeDelta | null): void {
-	turnCardState(cwd).delta = delta;
+export function getConversationApi(): PluginConversationApi {
+	const api = runtime().conversation;
+	if (!api) throw new Error("Git plugin conversation API not initialized");
+	return api;
 }
 
 export function setGitCommand(api: PluginCommandApi): void {
@@ -292,17 +302,6 @@ export function emitRefreshSignal(): void {
 }
 
 /**
- * Subscribe to agent turn lifecycle phases (start / end). The turn card uses
- * this to snapshot a baseline at turn-start and diff against it at turn-end so
- * it shows only THIS turn's changes (not all pre-existing uncommitted files).
- */
-export function onTurnPhase(listener: (phase: TurnPhase) => void): () => void {
-	const set = runtime().turnPhaseListeners;
-	set.add(listener);
-	return () => set.delete(listener);
-}
-
-/**
  * Subscribe to commit requests raised elsewhere (the turn card's "commit this
  * turn"), so the commit box can take focus and draft a message for them.
  */
@@ -317,7 +316,3 @@ export function requestCommit(root: string): void {
 	for (const listener of runtime().commitRequestListeners) listener(root);
 }
 
-/** Fire a turn lifecycle phase to subscribers. */
-export function emitTurnPhase(phase: TurnPhase): void {
-	for (const listener of runtime().turnPhaseListeners) listener(phase);
-}
