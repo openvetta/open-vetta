@@ -1,12 +1,15 @@
 {
   esbuild,
   gitMinimal,
+  glib,
   hello,
   runCommand,
+  shared-mime-info,
   testers,
   vetta,
   writeShellScriptBin,
   writeText,
+  zip,
 }:
 
 let
@@ -21,6 +24,11 @@ let
       [[ -r $file ]] || exit 1
     done < "$manifest"
   '';
+  linkedTool = runCommand "vetta-test-linked-tool" { } ''
+    mkdir -p "$out/bin"
+    ln -s ${largeTool}/bin/check-tool-data "$out/bin/check-tool-data"
+  '';
+  profileTool = writeShellScriptBin "vetta-profile-tool" "echo profile-tool";
 
   # Electron's Node mode has no app object. Use the packaged binary resolver.
   electron = writeText "electron.mjs" "export const app = { isPackaged: true };";
@@ -30,12 +38,14 @@ let
       --alias:@vetta/runtime-node=${../../../packages/runtime-node/src} \
       --alias:@vetta/action-rpc=${../../../packages/action-rpc/src/endpoint-file.ts} \
       --outfile="$out" <<'JS'
-    import { assertSandboxAvailableForMode, getAvailableLinuxBubblewrapPath } from "./capability.ts";
+    import { resolveLinuxBubblewrapBinary } from "./binary-resolver.ts";
+    import { assertSandboxAvailableForMode } from "./capability.ts";
     import { createLinuxBubblewrapCommandOperations, runWithSandboxShellGrant } from "@vetta/runtime-node/sandbox";
 
+    const bubblewrapPath = resolveLinuxBubblewrapBinary()?.path;
     await assertSandboxAvailableForMode("sandbox", async () => "sandbox");
     const shell = createLinuxBubblewrapCommandOperations({
-      bubblewrapPath: getAvailableLinuxBubblewrapPath(),
+      bubblewrapPath,
       resolveShell: () => ({ executable: "/bin/bash", args: ["-c"] }),
     });
     const [command, path, ...allowWriteRoots] = process.argv.slice(2);
@@ -55,6 +65,7 @@ testers.runNixOSTest {
   name = "vetta-agent-sandbox";
   nodes.machine = {
     nix.enable = true;
+    nix.settings.experimental-features = [ "nix-command" ];
     users.users.alice = {
       isNormalUser = true;
       packages = [ hello ];
@@ -62,10 +73,15 @@ testers.runNixOSTest {
     networking.hosts."127.0.0.1" = [ "vetta-sandbox.test" ];
     time.timeZone = "Asia/Singapore";
     environment.etc."vetta-test-host-only".text = "host fixture";
-    virtualisation.additionalPaths = [ largeTool ];
+    virtualisation.additionalPaths = [
+      linkedTool
+      profileTool
+    ];
     environment.systemPackages = [
-      vetta
       gitMinimal
+      glib.bin
+      vetta
+      zip
     ];
   };
 
@@ -80,18 +96,43 @@ testers.runNixOSTest {
         return as_user(f"cd workspace && ELECTRON_RUN_AS_NODE=1 {args}")
 
     machine.wait_for_unit("multi-user.target")
-    machine.succeed(as_user("mkdir workspace sibling && echo original > sibling/marker"))
+    metadata = 'const pkg = require(process.resourcesPath + "/app.asar/package.json"); pkg.desktopName ?? (pkg.name + ".desktop")'
+    desktop_id = machine.succeed(as_user("ELECTRON_RUN_AS_NODE=1 vetta -p " + shlex.quote(metadata))).strip()
+    desktop_entry = f"${vetta}/share/applications/{desktop_id}"
+    machine.succeed(f"grep -Fx 'StartupWMClass=Vetta' {desktop_entry}")
+    machine.succeed(f"grep -Fx 'Icon=Vetta' {desktop_entry}")
+    machine.succeed("test -r ${vetta}/share/icons/hicolor/256x256/apps/Vetta.png")
+    machine.succeed(as_user(
+        "nix profile add --offline --profile desktop-profile ${vetta} ${shared-mime-info} "
+        "&& test -x desktop-profile/bin/vetta "
+        f"&& test -r desktop-profile/share/applications/{desktop_id}"
+    ))
+    machine.succeed(as_user(
+        "touch package.json && zip -q plugin.vettapkg package.json "
+        "&& gio info -a standard::content-type plugin.vettapkg | grep -F 'application/vnd.vetta.plugin+zip' "
+        f"&& gio mime application/vnd.vetta.plugin+zip | grep -F '{desktop_id}' "
+        f"&& gio mime x-scheme-handler/vetta | grep -F '{desktop_id}'"
+    ))
+    machine.succeed(as_user(
+        "mkdir workspace sibling && echo original > sibling/marker "
+        "&& nix profile add --offline ${profileTool}"
+    ))
     machine.succeed(sandbox("git init -q && echo hello > greeting && git add greeting && git ls-files --error-unmatch greeting"))
     machine.succeed(as_user("grep -Fx hello workspace/greeting"))
-    profile_tool = "hello --version && command -v hello"
-    assert machine.succeed(sandbox(profile_tool)).strip() == machine.succeed(as_user(profile_tool)).strip()
+    for profile_tool in ("hello --version && command -v hello", "vetta-profile-tool && command -v vetta-profile-tool"):
+        assert machine.succeed(sandbox(profile_tool)).strip() == machine.succeed(as_user(profile_tool)).strip()
 
+    machine.succeed(as_user(
+        "mkdir 'tool links' "
+        "&& ln -s ${linkedTool}/bin/check-tool-data 'tool links/check-tool-data' "
+        "&& 'tool links/check-tool-data'"
+    ))
     machine.succeed(sandbox(
-        "check-tool-data && test -r ${vetta}/share/applications/com.openvetta.Vetta.desktop "
+        f"check-tool-data && test -r {desktop_entry} "
         "&& test ! -e ${vetta}/bin/vetta && test ! -w /nix/store "
         "&& test ! -e /etc/profiles/per-user/alice/bin/hello",
         "${vetta}/share/applications",
-        path="${largeTool}/bin:/usr/bin",
+        path="/home/alice/tool links:/usr/bin",
     ))
     machine.succeed("test -r /etc/vetta-test-host-only")
     machine.succeed(sandbox(

@@ -1,10 +1,12 @@
 {
   lib,
   appimageTools,
+  asar,
   bubblewrap,
   coreutils,
   desktop-file-utils,
   fetchurl,
+  jq,
   makeWrapper,
   nix,
   util-linux,
@@ -12,7 +14,6 @@
 }:
 
 let
-  appId = "com.openvetta.Vetta";
   storeView = "/.vetta-store";
   sandbox = writeShellApplication {
     name = "vetta-sandbox-store";
@@ -27,11 +28,11 @@ let
 in
 appimageTools.wrapType2 (finalAttrs: {
   pname = "vetta";
-  version = "0.6.34";
+  version = "0.6.35";
 
   src = fetchurl {
     url = "https://github.com/openvetta/open-vetta/releases/download/v${finalAttrs.version}/Vetta-${finalAttrs.version}.AppImage";
-    hash = "sha256-+psmJbvC+whuKnk8oFib35BjC9N8VyfAa7hRUQi73Ag=";
+    hash = "sha256-o/qLKWnc+kkkEGw43LFxM9Dz/1xBufDQ6YzExOMsOXk=";
   };
 
   # AppRun uses unshare to detect whether the Chromium sandbox can run.
@@ -42,7 +43,9 @@ appimageTools.wrapType2 (finalAttrs: {
   ];
 
   nativeBuildInputs = [
+    asar
     desktop-file-utils
+    jq
     makeWrapper
   ];
 
@@ -52,19 +55,18 @@ appimageTools.wrapType2 (finalAttrs: {
       --add-flag ${lib.getExe sandbox} \
       --add-flag ${finalAttrs.finalPackage.fhsenv} --add-flag ${storeView}
     # Updates are managed by Nix.
-    wrapProgram "$out/bin/vetta" --unset APPIMAGE --set CHROME_DESKTOP ${appId}.desktop \
+    wrapProgram "$out/bin/vetta" --unset APPIMAGE \
       --set-default VETTA_LINUX_BWRAP_PATH "$out/libexec/vetta-bwrap"
 
-    cp ${finalAttrs.contents}/Vetta.desktop ${appId}.desktop
+    # Electron falls back to the package name when a release omits desktopName.
+    asar extract-file ${finalAttrs.contents}/resources/app.asar package.json
+    desktop_name=$(jq -r '.desktopName // (.name + ".desktop")' package.json)
+    cp ${finalAttrs.contents}/*.desktop "$desktop_name"
     desktop-file-install --dir="$out/share/applications" \
       --set-key=Exec --set-value="$out/bin/vetta %U" \
-      --set-key=StartupWMClass --set-value=vetta \
-      --set-icon=${appId} \
-      --remove-key=X-AppImage-Version ${appId}.desktop
-    install -Dm444 ${finalAttrs.contents}/usr/share/icons/hicolor/256x256/apps/Vetta.png \
-      "$out/share/icons/hicolor/256x256/apps/${appId}.png"
-    install -Dm444 ${finalAttrs.contents}/usr/share/mime/packages/Vetta.xml \
-      "$out/share/mime/packages/${appId}.xml"
+      --remove-key=X-AppImage-Version "$desktop_name"
+    cp -r ${finalAttrs.contents}/usr/share/icons "$out/share/"
+    install -Dm444 -t "$out/share/mime/packages" ${finalAttrs.contents}/usr/share/mime/packages/Vetta.xml
   '';
 
   meta = {

@@ -8,14 +8,39 @@ store_dir=${fhs_root%/*}
 roots=("$fhs_root")
 policy=()
 
+add_linked_tool_roots() {
+  local dir=$1 link target
+  for link in "$dir"/*; do
+    [[ -L $link && -f $link && -x $link ]] || continue
+    target=$(readlink -- "$link") || continue
+    if [[ $target != /* ]]; then
+      target="$dir/$target"
+    fi
+
+    # Keep the first store output so its closure includes any further links.
+    target=$(realpath -ms -- "$target")
+    if [[ $target != "$store_dir"/* ]]; then
+      target=$(realpath -qe -- "$link") || continue
+    fi
+    if [[ $target == "$store_dir"/* ]]; then
+      roots+=("$target")
+    fi
+  done
+}
+
 add_path_roots() {
   local -a dirs
   local dir path host_dir
   mapfile -d : -t dirs < <(printf '%s:' "$1")
   for dir in "${dirs[@]}"; do
     [[ -d $dir ]] || continue
-    path=$(realpath -e -- "$dir")
-    [[ $path == "$store_dir"/* ]] || continue
+    path=$(realpath -qe -- "$dir") || continue
+    if [[ $path != "$store_dir"/* ]]; then
+      if [[ ! $path -ef "$fhs_root$path" ]]; then
+        add_linked_tool_roots "$path"
+      fi
+      continue
+    fi
     roots+=("$path")
 
     # buildFHSEnv redirects host profiles under /etc through /.host-etc.

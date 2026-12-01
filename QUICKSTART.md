@@ -23,7 +23,7 @@ nix run .#vetta          # Run once
 nix profile add .#vetta  # Install with a desktop menu entry
 ```
 
-For declarative installation, set `inputs.open-vetta.url = "github:openvetta/open-vetta";` in your system flake. Add the package in a NixOS module that has access to `inputs`.
+To register `.vettapkg` files and `vetta://` links system-wide, set `inputs.open-vetta.url = "github:openvetta/open-vetta/dev";` in your flake and add the package in a NixOS module with access to `inputs`.
 
 ```nix
 environment.systemPackages = [ inputs.open-vetta.packages.x86_64-linux.vetta ];

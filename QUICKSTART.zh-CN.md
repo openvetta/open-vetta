@@ -23,7 +23,7 @@ nix run .#vetta          # 临时运行
 nix profile add .#vetta  # 安装并添加应用菜单入口
 ```
 
-声明式安装时，在系统 flake 中设置 `inputs.open-vetta.url = "github:openvetta/open-vetta";`，并在可访问 `inputs` 的 NixOS 模块中加入以下配置。
+要在系统中注册 `.vettapkg` 文件和 `vetta://` 链接，在 flake 中设置 `inputs.open-vetta.url = "github:openvetta/open-vetta/dev";`，并在可访问 `inputs` 的 NixOS 模块中添加软件包。
 
 ```nix
 environment.systemPackages = [ inputs.open-vetta.packages.x86_64-linux.vetta ];
