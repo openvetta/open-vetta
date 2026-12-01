@@ -1005,6 +1005,7 @@
 		"loading": "Searching sessions",
 		"title": "Launcher",
 		"actionsLabel": "Actions",
+		"markAllRead": "Mark all read",
 		"newSession": "New session",
 		"hintSelect": "Open",
 		"hintClose": "Close",

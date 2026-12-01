@@ -17,6 +17,7 @@ const labels = {
 	title: "Command Menu",
 	actionsLabel: "Actions",
 	newSession: "New session",
+	markAllRead: "Mark all read",
 	hintSelect: "Open",
 	hintClose: "Close",
 };
@@ -248,6 +249,19 @@ describe("CommandMenuView", () => {
 		await userEvent.click(within(actions).getByRole("button", { name: /Close/ }));
 		await userEvent.click(screen.getByRole("button", { name: /New session/ }));
 		expect(intents).toEqual(["open:project:demo", "close", "new-session"]);
+	});
+
+	it("offers mark-all-read next to new session only when the host passes a handler", async () => {
+		const onMarkAllRead = vi.fn();
+		const { rerender } = render(<CommandMenuView {...props({ onNewSession: vi.fn() })} />);
+		expect(screen.queryByRole("button", { name: /Mark all read/ })).toBeNull();
+
+		rerender(<CommandMenuView {...props({ onNewSession: vi.fn(), onMarkAllRead })} />);
+		const markAllRead = screen.getByRole("button", { name: /Mark all read/ });
+		// 与「新会话」同一个按钮组胶囊。
+		expect(markAllRead.parentElement).toBe(screen.getByRole("button", { name: /New session/ }).parentElement);
+		await userEvent.click(markAllRead);
+		expect(onMarkAllRead).toHaveBeenCalledTimes(1);
 	});
 
 	it("disables the open action when nothing is selected", () => {

@@ -99,6 +99,8 @@ export interface CommandMenuModel {
 	/** 新建会话的生效快捷键，显示在左下角按钮里。 */
 	readonly newSessionShortcut: string;
 	readonly onNewSession: () => void;
+	/** 有跑完未看的会话时才有值：把它们一次标为已读。 */
+	readonly onMarkAllRead: (() => void) | undefined;
 	readonly suppressSelectionAnimation: boolean;
 	readonly onQueryChange: (value: string) => void;
 	readonly onHoverItem: (id: string) => void;
@@ -177,6 +179,23 @@ export function useCommandMenuModel({ onOpenSession }: UseCommandMenuModelArgs):
 	const activity = useMemo(
 		() => ({ runningPaths, waitingPaths, attentionPaths }),
 		[runningPaths, waitingPaths, attentionPaths],
+	);
+	/**
+	 * 跑完未看的会话（「进行中」组里标为「刚完成」的那些）：「全部已读」只清它们。
+	 * 在跑 / 等回答的会话还要用户盯着，标已读也不会让它们离开「进行中」，所以不动。
+	 */
+	const unreadPaths = useMemo(
+		() => [...attentionPaths].filter((path) => resolveSessionStatus(path, activity) === "unread"),
+		[attentionPaths, activity],
+	);
+	const markAllRead = useMemo(
+		() =>
+			unreadPaths.length > 0
+				? () => {
+						void window.vetta.notification.markSessionsSeen(unreadPaths).catch(() => undefined);
+					}
+				: undefined,
+		[unreadPaths],
 	);
 	const recentVisits = useAtomValue(recentSessionVisitsAtom);
 	const recentRank = useMemo(
@@ -621,6 +640,7 @@ export function useCommandMenuModel({ onOpenSession }: UseCommandMenuModelArgs):
 			title: t("commandMenu.title"),
 			actionsLabel: t("commandMenu.actionsLabel"),
 			newSession: t("commandMenu.newSession"),
+			markAllRead: t("commandMenu.markAllRead"),
 			hintSelect: t("commandMenu.hintSelect"),
 			hintClose: t("commandMenu.hintClose"),
 		}),
@@ -641,6 +661,7 @@ export function useCommandMenuModel({ onOpenSession }: UseCommandMenuModelArgs):
 		toggleShortcut: toggleKey,
 		newSessionShortcut: newSessionKey,
 		onNewSession: newSession,
+		onMarkAllRead: markAllRead,
 		suppressSelectionAnimation,
 		onQueryChange,
 		onHoverItem,

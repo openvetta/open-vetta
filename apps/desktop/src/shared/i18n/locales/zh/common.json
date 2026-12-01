@@ -1005,6 +1005,7 @@
 		"loading": "正在搜索会话",
 		"title": "启动器",
 		"actionsLabel": "操作",
+		"markAllRead": "全部已读",
 		"newSession": "新会话",
 		"hintSelect": "打开",
 		"hintClose": "关闭",

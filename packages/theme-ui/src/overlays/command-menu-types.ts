@@ -55,6 +55,8 @@ export interface CommandMenuViewLabels {
 	readonly actionsLabel: string;
 	/** 左下角「新会话」按钮文案。 */
 	readonly newSession: string;
+	/** 新会话旁「全部已读」按钮文案；宿主不支持时不传。 */
+	readonly markAllRead?: string;
 	/** 按钮文案只写动作（「打开」），键帽由视图按平台渲染。 */
 	readonly hintSelect: string;
 	readonly hintClose: string;
