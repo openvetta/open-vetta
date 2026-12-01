@@ -77,10 +77,14 @@ function render() {
 	return renderHook(() => useCommandMenuModel({ onOpenSession: vi.fn(async () => undefined) }));
 }
 
-const markSessionsSeen = vi.fn(async (_paths: readonly string[]) => undefined);
+// 记录每次发给宿主的「标为已读」批次，断言最终清掉的是哪些会话。
+const seenBatches: string[][] = [];
+const markSessionsSeen = async (paths: readonly string[]) => {
+	seenBatches.push([...paths]);
+};
 
 beforeEach(() => {
-	markSessionsSeen.mockClear();
+	seenBatches.length = 0;
 	navigate.mockReset();
 	prefetchCommandMenuAction.mockReset();
 	scopeBindings.current = [];
@@ -121,7 +125,7 @@ it("offers mark-all-read only for finished-but-unseen sessions and clears just t
 
 	act(() => store.set(attentionSessionPathsAtom, new Set(["/run.jsonl", "/ask.jsonl", "/done.jsonl"])));
 	act(() => result.current.onMarkAllRead?.());
-	expect(markSessionsSeen).toHaveBeenCalledWith(["/done.jsonl"]);
+	expect(seenBatches).toEqual([["/done.jsonl"]]);
 });
 
 it("prepares the selected settings command without activating it", () => {

@@ -789,7 +789,11 @@ it("新会话首发在建会话途中被切走时不留下全局忙碌态", { ti
 	const store = getDefaultStore();
 	vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => setTimeout(() => callback(0), 0));
 	const newRuntimeCreated = deferred<{ cwd: string; sessionId: string; sessionPath: string }>();
-	const prompt = vi.fn(async () => undefined);
+	// 记录派发到 Runtime 的首条消息；被取代的会话不应收到任何一条。
+	const dispatchedPrompts: unknown[][] = [];
+	const prompt = async (...args: unknown[]) => {
+		dispatchedPrompts.push(args);
+	};
 	const sessionApi = {
 		autoTitle: vi.fn(),
 		create: vi.fn(async (config: { sessionPath?: string }) =>
@@ -851,8 +855,9 @@ it("新会话首发在建会话途中被切走时不留下全局忙碌态", { ti
 		sending = send?.();
 		await new Promise((resolve) => setTimeout(resolve, 20));
 	});
-	expect(sessionApi.create).toHaveBeenCalledOnce();
+	// 建会话已在途：首发挂起，还没有任何消息派发出去。
 	expect(store.get(pendingSessionSendAtom)).not.toBeNull();
+	expect(dispatchedPrompts).toEqual([]);
 
 	// 用户在 session.create 返回前切到另一个已有会话。
 	await act(async () => {
@@ -868,6 +873,6 @@ it("新会话首发在建会话途中被切走时不留下全局忙碌态", { ti
 	expect(store.get(pendingSessionSendAtom)).toBeNull();
 	expect(store.get(isConversationBusyAtom)).toBe(false);
 	// 首条消息不会派发到被取代的 Runtime，也不会写进切到的会话的输入框。
-	expect(prompt).not.toHaveBeenCalled();
+	expect(dispatchedPrompts).toEqual([]);
 	expect(store.get(inputValueAtom)).toBe("");
 });

@@ -264,7 +264,8 @@ describe("CommandMenuView", () => {
 	});
 
 	it("offers mark-all-read next to new session only when the host passes a handler", async () => {
-		const onMarkAllRead = vi.fn();
+		const intents: string[] = [];
+		const onMarkAllRead = () => intents.push("mark-all-read");
 		const { rerender } = render(<CommandMenuView {...props({ onNewSession: vi.fn() })} />);
 		expect(screen.queryByRole("button", { name: /Mark all read/ })).toBeNull();
 
@@ -273,7 +274,7 @@ describe("CommandMenuView", () => {
 		// 与「新会话」同一个按钮组胶囊。
 		expect(markAllRead.parentElement).toBe(screen.getByRole("button", { name: /New session/ }).parentElement);
 		await userEvent.click(markAllRead);
-		expect(onMarkAllRead).toHaveBeenCalledTimes(1);
+		expect(intents).toEqual(["mark-all-read"]);
 	});
 
 	it("disables the open action when nothing is selected", () => {
