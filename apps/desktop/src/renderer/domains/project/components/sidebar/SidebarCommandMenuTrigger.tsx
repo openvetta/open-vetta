@@ -40,7 +40,7 @@ export function SidebarCommandMenuTrigger(): JSX.Element {
 			variant="ghost"
 			onClick={() => setOpen(true)}
 		>
-			<span aria-hidden="true" className="icon-[solar--magnifer-linear] size-4" />
+			<span aria-hidden="true" className="icon-[solar--command-linear] size-4" />
 		</Button>
 	);
 }
