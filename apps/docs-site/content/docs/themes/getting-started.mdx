@@ -1,53 +1,70 @@
 ---
 title: 创建主题模块
-description: 定义主题清单、导出 ThemeModule 并在桌面应用中验证。
+description: 定义主题清单、导出 ThemeModule，并放进远程主题目录在桌面应用中验证。
 ---
 
-当前流程适用于 Vetta monorepo 中的内置或策展主题。主题包放在 `packages/themes/builtin/<id>/`，入口文件只负责组装主题能力。
+主题是一个 Module Federation 远程模块加上一份 `theme.json` 清单。入口文件只负责组装 `ThemeModule`，大型页面与状态逻辑放在独立模块中。
+
+## 前置条件
+
+- 熟悉 TypeScript、React 与 Vite。
+- 安装 `@vetta-org/theme-sdk`（当前版本 0.2.0）；需要表面、布局 primitive 时再安装 `@vetta-org/theme-ui`。两者与 React 都应声明为构建时的共享依赖，不要打进主题产物。
+- 一个用于验证的 Vetta 桌面应用。
+
+## 目录结构
+
+<Files>
+  <Folder name="my-theme" defaultOpen>
+    <File name="theme.json" />
+    <File name="package.json" />
+    <File name="vite.config.ts" />
+    <Folder name="src" defaultOpen>
+      <File name="index.ts" />
+    </Folder>
+  </Folder>
+</Files>
 
 ## 定义主题清单
 
-`theme.json` 至少声明身份、SDK 版本、构建入口和实际能力：
-
 ```json
 {
-  "schemaVersion": 1,
   "id": "my-theme",
-  "version": "0.1.0",
-  "sdkVersion": "^0.1.0",
   "displayName": { "zh-CN": "我的主题", "en-US": "My Theme" },
-  "runtime": "module-federation",
+  "version": "0.1.0",
+  "sdkVersion": "^0.2.0",
   "entry": "dist/mf-manifest.json",
   "moduleFederation": {
     "remoteName": "theme_my_theme",
     "expose": "./theme"
   },
-  "styles": ["dist/style.css"],
-  "capabilities": ["appearance"]
+  "styles": ["dist/style.css"]
 }
 ```
-
-## 关键字段
 
 <TypeTable
   type={{
     id: {
-      description: "主题稳定标识。",
+      description: "主题稳定标识，只能包含字母、数字、点、下划线和连字符，且以字母或数字开头。必须与所在目录名一致。",
       type: "string",
       required: true,
     },
+    displayName: {
+      description: "按语言给出的显示名称，例如 { \"zh-CN\": \"…\", \"en-US\": \"…\" }。",
+      type: "Record<string, string>",
+      required: true,
+    },
     version: {
-      description: "主题版本。",
+      description: "主题版本。也用于资源 URL 的缓存键，发布新构建时应递增。",
       type: "string",
       required: true,
     },
     sdkVersion: {
-      description: "兼容的主题 SDK 版本范围。",
+      description: "构建时使用的 Theme SDK 版本范围。宿主当前只记录该值，不据此拒绝加载。",
       type: "string",
       required: true,
     },
     entry: {
-      description: "Module Federation 清单路径。",
+      description: "Module Federation 清单相对主题目录的路径。",
       type: "string",
       required: true,
     },
@@ -61,15 +78,14 @@ description: 定义主题清单、导出 ThemeModule 并在桌面应用中验证
       type: "string",
       required: true,
     },
-    capabilities: {
-      description: "模块真实提供的能力，须与 ThemeModule 实现一致。",
+    styles: {
+      description: "激活主题时注入的样式表，路径相对主题目录。",
       type: "string[]",
-      required: true,
     },
   }}
 />
 
-清单中的能力必须反映模块真实提供的内容，入口、远程名称和 expose 必须与 Vite 配置一致。
+缺少任一必填字段时整个主题会被跳过。宿主不读取其他字段（例如旧示例中的 `schemaVersion`、`runtime`、`capabilities`），主题实际提供哪些能力以导出的 `ThemeModule` 为准。所有路径都必须位于主题目录内，越界路径会被拒绝。
 
 ## 导出模块
 
@@ -80,21 +96,21 @@ const theme: ThemeModule = {
   meta: {
     id: "my-theme",
     name: "My Theme",
-    sdkVersion: "0.1.0",
-    version: "0.1.0"
+    sdkVersion: "0.2.0",
+    version: "0.1.0",
   },
   appearance: {
     colors: {
       light: { accent: "oklch(0.58 0.12 165)" },
-      dark: { accent: "oklch(0.72 0.1 165)" }
-    }
-  }
+      dark: { accent: "oklch(0.72 0.1 165)" },
+    },
+  },
 };
 
 export default theme;
 ```
 
-先只实现 `appearance` 并验证明暗模式，再按需要增加组件、页面或运行时。大型页面与状态逻辑放在独立模块中，入口文件只组合 `ThemeModule`。
+`meta.id` 与清单的 `id` 保持一致。先只实现 `appearance` 并验证明暗模式，再按需要增加组件、区域、页面或运行时，见 [主题模块参考](/themes/module-reference/)。
 
 ## 构建与验证
 
@@ -102,20 +118,20 @@ export default theme;
   <Step>
     ### 配置构建
 
-    Vite 需要暴露 `./theme`，生成 `mf-manifest.json`，并将 React、`@vetta-org/theme-sdk` 与宿主 UI 包配置为不重复打包的共享单例。
+    Vite 通过 Module Federation 插件暴露 `./theme`、生成 `mf-manifest.json`，并把 `react`、`react-dom`、`react/jsx-runtime`、`@vetta-org/theme-sdk`（含 `/pages`、`/routing`、`/storage`、`/usage` 子路径）、`@vetta-org/theme-ui`（含 `/app-shell`、`/sidebar` 子路径）、`@vetta-org/ui` 与 `motion/react` 声明为共享单例，由宿主提供。
   </Step>
   <Step>
-    ### 接入桌面应用
+    ### 放入远程主题目录
 
-    构建后把主题接入桌面应用的策展清单。
+    把 `theme.json` 与构建产物复制到 `~/.vetta/themes/my-theme/`，保持清单中的相对路径不变，然后重启桌面应用。
   </Step>
   <Step>
-    ### 运行验证
+    ### 检查加载结果
 
-    通过根目录 `bun run verify:ui:*` 流程检查加载、切换、明暗模式、窗口尺寸和主题页面。
+    渲染进程日志中的 `[theme-runtime]` 记录了远程注册、样式注入与模块加载过程。清单无效时主进程会输出 `Skipping invalid remote theme` 警告；目录名与 `id` 不一致的主题会被直接忽略，不输出警告。
   </Step>
 </Steps>
 
-<Callout title="当前没有独立 ZIP 安装" type="info">
-  当前没有独立 ZIP 安装步骤。主题随 monorepo 内置或策展流程发布。
+<Callout title="当前没有安装与切换入口" type="info">
+  正式版没有主题包安装步骤，也不提供面向用户的 UI 主题切换界面，见 [当前发布边界](/themes/overview/)。在 Vetta 仓库中开发时，可用根目录 `bun run verify:ui:*` 流程启动真实桌面宿主，检查加载、明暗模式、窗口尺寸和主题页面。
 </Callout>

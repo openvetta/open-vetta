@@ -1,15 +1,17 @@
 ---
-title: Create a theme
-description: Build, preview, and validate a Vetta theme module with a small, public contract.
+title: Create a theme module
+description: Define a theme manifest, export a ThemeModule, and validate it in the desktop app from the remote theme directory.
 ---
+
+A theme is a Module Federation remote plus a `theme.json` manifest. The entry file only assembles the `ThemeModule`; keep large pages and state logic in separate modules.
 
 ## Prerequisites
 
-- A Vetta monorepo checkout with Bun installed.
-- Familiarity with TypeScript, React, and the public Theme SDK.
-- A desktop host for validating the real renderer, focus behavior, and lifecycle.
+- Familiarity with TypeScript, React, and Vite.
+- `@vetta-org/theme-sdk` installed (currently 0.2.0); add `@vetta-org/theme-ui` when you need surface or layout primitives. Declare both, together with React, as shared dependencies so they are not bundled into the theme output.
+- A Vetta desktop app to validate against.
 
-## Theme package shape
+## Directory layout
 
 <Files>
   <Folder name="my-theme" defaultOpen>
@@ -17,48 +19,119 @@ description: Build, preview, and validate a Vetta theme module with a small, pub
     <File name="package.json" />
     <File name="vite.config.ts" />
     <Folder name="src" defaultOpen>
-      <File name="index.tsx" />
-      <File name="theme.css" />
+      <File name="index.ts" />
     </Folder>
   </Folder>
 </Files>
 
-`theme.json` declares the stable identity and entry point. The module should use public Theme SDK contracts instead of importing `desktop/src/**`, `@domains/*`, or `@shared/*`.
+## Define the manifest
 
-## Choose a module
+```json
+{
+  "id": "my-theme",
+  "displayName": { "en-US": "My Theme" },
+  "version": "0.1.0",
+  "sdkVersion": "^0.2.0",
+  "entry": "dist/mf-manifest.json",
+  "moduleFederation": {
+    "remoteName": "theme_my_theme",
+    "expose": "./theme"
+  },
+  "styles": ["dist/style.css"]
+}
+```
 
-Start with the smallest module that meets the goal:
+<TypeTable
+  type={{
+    id: {
+      description: "Stable theme identifier. Letters, digits, dots, underscores, and hyphens only, starting with a letter or digit. Must equal the directory name.",
+      type: "string",
+      required: true,
+    },
+    displayName: {
+      description: "Display name per locale, for example { \"en-US\": \"…\", \"zh-CN\": \"…\" }; add every locale you support.",
+      type: "Record<string, string>",
+      required: true,
+    },
+    version: {
+      description: "Theme version. Also used as the cache key in asset URLs; bump it for every new build.",
+      type: "string",
+      required: true,
+    },
+    sdkVersion: {
+      description: "Theme SDK version range used at build time. The host currently records it but does not refuse to load on mismatch.",
+      type: "string",
+      required: true,
+    },
+    entry: {
+      description: "Path of the Module Federation manifest, relative to the theme directory.",
+      type: "string",
+      required: true,
+    },
+    "moduleFederation.remoteName": {
+      description: "Remote name; must match the Vite configuration.",
+      type: "string",
+      required: true,
+    },
+    "moduleFederation.expose": {
+      description: "Exposed entry, usually ./theme.",
+      type: "string",
+      required: true,
+    },
+    styles: {
+      description: "Stylesheets injected when the theme activates, relative to the theme directory.",
+      type: "string[]",
+    },
+  }}
+/>
 
-| Goal | Module |
-| --- | --- |
-| Colors, typography, and surfaces | `appearance` |
-| A public host component replacement | `components` |
-| A navigable theme page | `pages` |
-| Content in a public host region | `regions` |
-| Subscriptions or headless theme behavior | `runtime` |
+If any required field is missing, the whole theme is skipped. The host reads no other fields (such as `schemaVersion`, `runtime`, or `capabilities` from older examples); what a theme actually provides is defined by the exported `ThemeModule`. Every path must stay inside the theme directory; paths that escape it are rejected.
 
-Keep real project state, IPC, routing, permissions, and host adapters in Desktop. A theme should receive public contracts instead of recreating those systems.
+## Export the module
 
-## Build and preview
+```ts
+import type { ThemeModule } from "@vetta-org/theme-sdk";
 
-Use the repository's theme package scripts to build the Module Federation entry, then load the theme in a development Desktop instance. Validate both enabled and disabled states; a theme must clean up registrations, subscriptions, and runtime work when deactivated.
+const theme: ThemeModule = {
+  meta: {
+    id: "my-theme",
+    name: "My Theme",
+    sdkVersion: "0.2.0",
+    version: "0.1.0",
+  },
+  appearance: {
+    colors: {
+      light: { accent: "oklch(0.58 0.12 165)" },
+      dark: { accent: "oklch(0.72 0.1 165)" },
+    },
+  },
+};
 
-<Checklist title="First validation">
-  <li>The theme identity and entry match the package output.</li>
-  <li>Default UI behavior is unchanged when the theme is disabled.</li>
-  <li>Dark mode, window sizes, and page changes do not clip or cover content.</li>
-  <li>Component overrides preserve keyboard, focus, and aria behavior.</li>
-  <li>All registrations and subscriptions are removed on deactivation.</li>
-  <li>User-visible copy uses the existing i18n contract.</li>
-</Checklist>
+export default theme;
+```
 
-<Callout title="Stay inside the public boundary" type="warn">
-  If a theme needs a capability that is not public, add a narrow contract to the Theme SDK first. Do not deep-import a host implementation to make a prototype work.
+Keep `meta.id` equal to the manifest `id`. Implement only `appearance` first and validate light and dark modes, then add components, regions, pages, or runtime as needed; see the [theme module reference](/themes/module-reference/).
+
+## Build and validate
+
+<Steps>
+  <Step>
+    ### Configure the build
+
+    Use the Module Federation Vite plugin to expose `./theme` and emit `mf-manifest.json`. Declare `react`, `react-dom`, `react/jsx-runtime`, `@vetta-org/theme-sdk` (including the `/pages`, `/routing`, `/storage`, and `/usage` subpaths), `@vetta-org/theme-ui` (including the `/app-shell` and `/sidebar` subpaths), `@vetta-org/ui`, and `motion/react` as shared singletons provided by the host.
+  </Step>
+  <Step>
+    ### Place it in the remote theme directory
+
+    Copy `theme.json` and the build output to `~/.vetta/themes/my-theme/`, keeping the relative paths from the manifest, then restart the desktop app.
+  </Step>
+  <Step>
+    ### Check the load result
+
+    `[theme-runtime]` entries in the renderer log trace remote registration, style injection, and module loading. An invalid manifest produces a `Skipping invalid remote theme` warning in the main process; a theme whose directory name differs from its `id` is ignored without a warning.
+  </Step>
+</Steps>
+
+<Callout title="No install or switch entry yet" type="info">
+  Release builds have no theme package installer and no user-facing UI theme switcher; see the [current distribution boundary](/themes/overview/). When developing inside the Vetta repository, use the root `bun run verify:ui:*` workflow to start a real desktop host and check loading, light and dark modes, window sizes, and theme pages.
 </Callout>
-
-## Next steps
-
-<Cards>
-  <Card title="Theme module reference" href="/themes/module-reference/" description="Read the public module, token, and lifecycle contracts." />
-  <Card title="Plugin extension points" href="/plugins/extension-points/" description="Use a plugin when the feature needs tools, files, messages, or Agent capabilities." />
-</Cards>
