@@ -50,7 +50,13 @@ export function formatDuration(
 }
 
 export function toBashItem(task: BackgroundTask, now: number, t: TFunction<"chat">): BackgroundWorkViewItem {
-	const meta = bashStatusMeta(task.status, t);
+	const detached = task.kind === "detached-process";
+	const statusMeta = bashStatusMeta(task.status, t);
+	// A detached group has no exit code of its own: it simply runs out of processes.
+	const meta =
+		detached && task.status === "completed"
+			? { ...statusMeta, label: t("activityPanel.backgroundTasks.statusExited") }
+			: statusMeta;
 	return {
 		kind: "bash",
 		id: task.id,
@@ -62,5 +68,13 @@ export function toBashItem(task: BackgroundTask, now: number, t: TFunction<"chat
 		statusLabel: meta.label,
 		statusClassName: meta.className,
 		durationLabel: formatDuration(task.startedAt, task.endedAt, now, t),
+		...(detached
+			? {
+					badgeLabel: t("activityPanel.backgroundTasks.detachedBadge"),
+					badgeTitle: t("activityPanel.backgroundTasks.detachedHint", {
+						processGroupId: task.processGroupId ?? "?",
+					}),
+				}
+			: {}),
 	};
 }

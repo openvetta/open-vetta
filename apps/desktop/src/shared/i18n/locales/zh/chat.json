@@ -79,7 +79,10 @@
 			"durationHour": "{{hr}} 小时 {{min}} 分",
 			"empty": "暂无后台任务",
 			"clearFinished": "清除已结束 ({{count}})",
-			"stop": "终止"
+			"stop": "终止",
+			"statusExited": "已退出",
+			"detachedBadge": "后台进程",
+			"detachedHint": "命令结束后仍在运行的进程（进程组 {{processGroupId}}）。关闭 Vetta 也不会停止，回到这个对话可以随时终止。"
 		},
 		"mcpTasks": {
 			"statusWorking": "处理中",
