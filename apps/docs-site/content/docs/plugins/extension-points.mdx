@@ -21,7 +21,8 @@ description: 按产品目标选择界面、文件、Agent、Provider 或 App Act
 | 全局浮层 | `registerGlobalSlot` | `ui.slot.global` |
 | 工作区视图（整页 + 侧边栏入口） | `registerWorkspaceView`、`openWorkspaceView`、`setWorkspaceViewBadge`、`setWorkspaceViewHeader` | `ui.slot.workspace-view` |
 | 文件预览 | `registerFilePreview` | `ui.slot.file-preview` |
-| 活动面板 Tab | `registerActivityTab`、`openActivityTab`、`setActivityTabVisible` | `ui.slot.activity-tab` |
+| 活动面板 Tab | `registerActivityTab`、`openActivityTab`、`setActivityTabVisible`、`setActivityPanelWidth` | `ui.slot.activity-tab` |
+| 会话底部面板（可多开实例） | `registerBottomPanel`、`useBottomPanel` | `ui.slot.bottom-panel`；在面板里开终端另需 `terminal.run` |
 | 输入栏动作与附件 | `registerInputAction`、`setPromptAttachment` | `ui.slot.input-action` |
 | 新会话上下文区 | `registerNewSessionContext` | `ui.slot.new-session-context` |
 | 会话页顶栏动作（声明式，用户可收纳、拖动） | `registerHeaderAction` | `ui.slot.header-action` |
@@ -31,10 +32,36 @@ description: 按产品目标选择界面、文件、Agent、Provider 或 App Act
 | 能力详情页运行时区块 | `registerAbilityDetailSlot` | `ui.slot.ability-detail` |
 | 键盘快捷键 scope | `registerShortcutScope`、`usePluginShortcutScope` | `ui.shortcuts.register` |
 | 打开系统默认浏览器 | `openExternal` | `shell.openExternal` |
+| 判断会话是否在用户眼前 | `isSessionInView` | 无需权限 |
 
 组件使用宿主共享的 React 与设计令牌。注册函数返回 `Disposable`，在停用阶段释放，避免重载后重复注册。
 
-顶栏动作（`registerHeaderAction`）把状态和入口合在一格：`label` 让分支名这类状态直接出现在图标右侧，`tone` 给角标和图标加语义色，菜单项可以声明 `checkbox` / `radio` / 分组标题 / 加载 / 空态 / 一层子菜单，气泡可选宽度（`size`）或升级成宿主对话框（`host: "dialog"`）。`surfaces` 决定动作出现在会话页还是新会话页，`pin: "prefer"` 让「状态就该看得见」的动作在用户没调整过布局时优先上栏。这些字段需要 Plugin API `^2.11.0`，完整规则见 `docs/plugin/ui-slots.md`。
+### 活动面板 Tab
+
+`registerActivityTab` 只把标签卡放进面板的「+」可添加池，上栏记录按会话 cwd 保存。几个可选字段决定它怎么出现：
+
+- `order`（`^2.6.0`）：在栏里的默认排位，用户拖动过就以用户为准。
+- `useMeta`（`^2.10.0`）：一个 React hook，按工作空间自报这一帧的可用性、标题和角标，可以只在满足条件的目录里上栏。
+- `defaultWidth`（`^2.14.0`）：这张卡一直需要的宽度，像素值或 `"max"`。面板宽度跟随选中的卡，用户在这张卡上拖出的宽度始终优先。
+
+`openActivityTab(tabId, { cwd, width, sessionId })` 是「用户此刻要看它」：上栏、激活并展开面板。工具 handler 和后台任务应传入自己会话的 `cwd` 与 `sessionId`（`^2.14.0`）：目标会话不在用户眼前时，宿主只把标签卡放到那个会话的栏里，不打开面板、不切换选中项也不改宽度。`setActivityTabVisible` 只决定「它该不该在栏里」，不激活也不展开。
+
+`setActivityPanelWidth(width, { sessionId })` 用于标签卡内部切换模式（例如进出全宽视图）时要一个临时宽度：只在面板当前选中的是本插件的卡时生效，切走即失效，不落盘；`sessionId` 指向后台会话时直接忽略。卡片一直需要的宽度请用 `defaultWidth`，不要在挂载时调用它。
+
+工具同时跑在多个会话里时，用 `ctx.ui.isSessionInView(session.id)`（`^2.14.0`，旧宿主上不存在，先判断）决定副作用该不该落到用户眼前的界面上；团队会话里任一成员在显示都算。
+
+### 底部面板
+
+`registerBottomPanel`（`^2.7.0`）把组件放进会话底部面板的「+」菜单，同一贡献可以在一个会话里开多份实例，用 `maxInstances` 限制数量。组件里用 `useBottomPanel()` 拿到本实例的 `instanceId`、所属会话的 `cwd` 和 `active`（不活动时应暂停轮询与动画），并可调用：
+
+- `setMeta()`：实时改名字、图标与状态点。
+- `setCloseGuard()`：关闭前裁决，例如有未保存内容时让用户确认。
+- `openTerminal({ command, ... })`（`^2.8.0`，需要 `terminal.run`）：在同一格子里新开一个终端，替用户把命令敲进他自己的 shell，全程可见；cwd 只能在会话目录之内。缺权限或请求不合规时抛错。
+- `revealInstance(instanceId)`：把同一底部面板里的某个实例切到前台。
+
+### 顶栏动作
+
+顶栏动作（`registerHeaderAction`）把状态和入口合在一格：`label` 让分支名这类状态直接出现在图标右侧，`tone` 给角标和图标加语义色，菜单项可以声明 `checkbox` / `radio` / 分组标题 / 加载 / 空态 / 一层子菜单，气泡可选宽度（`size`）或升级成宿主对话框（`host: "dialog"`）。`surfaces` 决定动作出现在会话页还是新会话页，`pin: "prefer"` 让「状态就该看得见」的动作在用户没调整过布局时优先上栏。这些字段需要 Plugin API `^2.11.0`。`labelRole: "readout"`（`^2.13.0`）把文字标成随时间变化的读数（如 `≈123 tok/s`），顶栏超过 4 格时仍然显示；被收纳或页头挤窄时照样只剩图标，所以读数也要写进 `title`，命令名称不要标成 readout。完整规则见 SDK 手册的 `ui-slots.md`（`npx vetta-plugin-cli docs` 打印手册目录）。
 
 <Callout title="样式只用 className" type="warn">
   插件与宿主共享同一个页面。在样式入口里写 `button`、`div`、`*` 这类元素选择器会污染整个界面，而且是只在用户机器上复现的那种污染。`@vetta-org/plugin-vite` 会自动把插件 CSS 限定到插件根节点并接入宿主主题令牌，`text-foreground`、`bg-card` 这类语义类直接可用。
@@ -122,8 +149,8 @@ App Action 让插件通过宿主动作系统暴露可发现命令，适合导航
 
 | 行为 | 涉及的注册点 |
 | --- | --- |
-| 抛出 `Plugin permission denied` 并中断调用 | `registerInputAction`、`registerCardRenderer`、`registerToolCallSlot`、`registerTurnCard`、`registerShortcutScope`、`openActivityTab`、`setActivityTabVisible`、`setPromptAttachment`、`fileExplorer.*`、`registerSystemPromptProvider`、`registerContinuationProvider`、`conversation.*`、`fs.*`、`network.*`、`storage.*`、`media.*`、`ai.*`、`command.run` |
-| 跳过该贡献并打印警告，不影响其它能力 | `registerGlobalSlot`、`registerFilePreview`、`registerActivityTab`、`registerNewSessionContext`、`registerHeaderAction`、`agent.registerTool`、`agent.registerHook`、`appActions.register` |
+| 抛出 `Plugin permission denied` 并中断调用 | `registerInputAction`、`registerCardRenderer`、`registerToolCallSlot`、`registerTurnCard`、`registerShortcutScope`、`openWorkspaceView`、`setWorkspaceViewBadge`、`setWorkspaceViewHeader`、`openActivityTab`、`setActivityTabVisible`、`setActivityPanelWidth`、`setPromptAttachment`、`previewImage`、`previewFile`、`captureRegion`、`openExternal`、`useBottomPanel().openTerminal`、`fileExplorer.*`、`registerSystemPromptProvider`、`registerContinuationProvider`、`conversation.*`、`fs.*`、`network.*`、`storage.*`、`media.*`、`ai.*`、`command.run` |
+| 跳过该贡献并打印警告，不影响其它能力 | `registerGlobalSlot`、`registerWorkspaceView`、`registerAbilityDetailSlot`、`registerFilePreview`、`registerActivityTab`、`registerBottomPanel`、`registerNewSessionContext`、`registerHeaderAction`、`agent.registerTool`、`agent.registerHook`、`appActions.register` |
 
 <Callout title="把可选能力的注册拆开" type="info">
   一个缺失权限不应拖垮插件的其它能力。在 `activate()` 里让各项注册互相独立，避免一处抛错中断整段初始化。运行时也可以用 `ctx.permissions.has()` 自查后再决定是否注册。
