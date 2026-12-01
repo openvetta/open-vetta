@@ -135,4 +135,16 @@ describe("ButtonGroup", () => {
 		expect(className).not.toContain("not-first:before:absolute");
 		expect(className).toContain("first:before:hidden");
 	});
+
+	test("hovered item hides its own divider and its right neighbour's, same as active", async () => {
+		await mount(
+			<ButtonGroup>
+				<ButtonGroupItem title="a" />
+				<ButtonGroupItem title="b" />
+			</ButtonGroup>,
+		);
+		const className = document.querySelector("button")?.className ?? "";
+		expect(className).toContain("hover:before:opacity-0");
+		expect(className).toContain("[:hover+&]:before:opacity-0");
+	});
 });

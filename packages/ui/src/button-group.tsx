@@ -134,8 +134,9 @@ const ButtonGroupItem = React.forwardRef<HTMLButtonElement, ButtonGroupItemProps
 					// 伪元素必须对每一项都是绝对定位（第一项直接隐藏）：下面 active 的 before:opacity-0 会让任何项生成 ::before，
 					// 若它留在文档流里，第一项 active 时就成了 flex 子项，和 gap 一起把图标推偏半个 gap。
 				"before:pointer-events-none before:absolute before:top-1/2 before:-left-px before:h-3.5 before:w-px before:-translate-y-1/2 before:bg-foreground/15 first:before:hidden",
-				// 选中项的底色会贴着分隔线：它自己的左线和右邻项的左线一起隐藏，避免线与底色连成一片。
+				// 悬停 / 选中项的底色会贴着分隔线：它自己的左线和右邻项的左线一起隐藏，避免线与底色连成一片。
 				"data-[active]:before:opacity-0 [[data-active]+&]:before:opacity-0",
+				"hover:before:opacity-0 [:hover+&]:before:opacity-0",
 				className,
 			)}
 			{...props}
