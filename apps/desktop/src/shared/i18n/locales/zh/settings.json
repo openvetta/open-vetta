@@ -1805,6 +1805,8 @@
     "shortcutDescription": "在应用内任何地方按下即可打开，再按一次或按 Esc 关闭",
     "sidebarHint": "侧栏顶部的搜索按钮也能打开启动器"
   },
+  "shortcutPreviousSessionLabel": "回到上一个会话",
+  "shortcutPreviousSessionDesc": "回到上一个打开的会话，再按一次切回来。想挑更早的会话用启动器。",
   "shortcutOpenModelSelectorLabel": "打开模型选择",
   "shortcutOpenModelSelectorDesc": "在输入框弹出模型菜单，可选模型、思考强度与沙箱权限；再按一次收起。",
   "shortcutSaveFileLabel": "保存文件",

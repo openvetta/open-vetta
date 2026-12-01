@@ -59,6 +59,14 @@ export const CUSTOMIZABLE_SHORTCUT_ACTIONS = [
 		scope: "app",
 	},
 	{
+		// 回到上一个打开的会话，再按一次切回来；mac 上也是 Control，不与 ⌘ 系的应用快捷键冲突。
+		id: "previous-session",
+		labelKey: "shortcutPreviousSessionLabel",
+		descriptionKey: "shortcutPreviousSessionDesc",
+		defaultShortcut: "ctrl+tab",
+		scope: "app",
+	},
+	{
 		id: "open-model-selector",
 		labelKey: "shortcutOpenModelSelectorLabel",
 		descriptionKey: "shortcutOpenModelSelectorDesc",
