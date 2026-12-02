@@ -84,7 +84,7 @@ describe("TextBlockView streaming tail", () => {
 		const chunks = Array.from(container.querySelectorAll(".streaming-chunk"), (node) => node.textContent);
 		expect(chunks[0]).toBe("As twilight falls,");
 		expect(chunks.join("")).toBe(shownText(container));
-		expect(container.querySelector(".streaming-chunk-latest")).not.toBeNull();
+		expect(container.querySelector(".streaming-chunk-age-1")).not.toBeNull();
 	});
 
 	it("holds back an unfinished word until it completes", () => {
@@ -134,14 +134,14 @@ describe("TextBlockView streaming tail", () => {
 
 		rerender(`${FULL_TEXT} The end`, false);
 		expect(shownText(container)).toBe(`${FULL_TEXT} The end`);
-		const lastChunk = container.querySelector(".streaming-chunk-latest");
+		const lastChunk = container.querySelector(".streaming-chunk-age-1");
 		expect(lastChunk).not.toBeNull();
 		expect(container.querySelector(".markdown-streaming-tail")).not.toBeNull();
 
 		advance(200);
 		// 分段 span 留在原地（不重建 DOM），只是包裹类没了，暗色随之消失。
 		expect(container.querySelector(".markdown-streaming-tail")).toBeNull();
-		expect(container.querySelector(".streaming-chunk-latest")).toBe(lastChunk);
+		expect(container.querySelector(".streaming-chunk-age-1")).toBe(lastChunk);
 	});
 
 	it("lifts the dimming once the text stops growing, even before the turn ends", () => {

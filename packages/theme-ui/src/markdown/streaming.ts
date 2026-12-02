@@ -12,10 +12,14 @@ import {
 
 const WHITESPACE_ONLY = /^\s+$/;
 
+/** 尾部渐亮拖尾的级数：最新的这么多个短语依次标 `streaming-chunk-age-1`（最新）… `-N`。 */
+const STREAMING_CHUNK_AGE_TIERS = 4;
+
 /**
- * 把流式尾块的正文按短语包成 `.streaming-chunk`，最新的两个短语再加 `-latest` / `-recent`：
- * 宿主 CSS 让它们略暗，下一次放出短语时随重渲染一起变亮。不用 CSS 淡入动画——每个短语各跑一段
- * 动画意味着流式全程连续出帧，毛玻璃窗口每帧都要整窗重合成；这样亮度只随放出节奏变，不多一帧。
+ * 把流式尾块的正文按短语包成 `.streaming-chunk`，最新的几个短语再按新旧标 `-age-1` … `-age-N`：
+ * 宿主 CSS 让它们由暗到亮排成一条拖尾，每放出一个短语，整条拖尾随重渲染亮一级。不用 CSS 淡入
+ * 动画——每个短语各跑一段动画意味着流式全程连续出帧，毛玻璃窗口每帧都要整窗重合成；这样亮度只随
+ * 放出节奏变，不多一帧。级数多、每级差小，单次亮度跳变就小。
  */
 export function rehypeStreamingChunks() {
 	return (tree: HastRoot): void => {
@@ -52,10 +56,11 @@ export function rehypeStreamingChunks() {
 		}
 
 		visit(tree, false);
-		const latest = chunks.at(-1);
-		const recent = chunks.at(-2);
-		if (latest) latest.properties = { className: ["streaming-chunk", "streaming-chunk-latest"] };
-		if (recent) recent.properties = { className: ["streaming-chunk", "streaming-chunk-recent"] };
+		for (let age = 1; age <= STREAMING_CHUNK_AGE_TIERS; age++) {
+			const chunk = chunks.at(-age);
+			if (!chunk) break;
+			chunk.properties = { className: ["streaming-chunk", `streaming-chunk-age-${age}`] };
+		}
 	};
 }
 

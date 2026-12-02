@@ -828,22 +828,36 @@ textarea:focus {
 
 /* Streaming tail: 逐短语渐亮（参照 Gemini 网页端）。TextBlockView 只放出已写完的短语，一次一个、
    间隔 50~300ms 随积压变化；rehype 插件把流式末尾消息的文字按短语包成 .streaming-chunk，
-   并给最新的两个短语打上 -latest / -recent。
-   不用 CSS 动画：每个短语各跑一段淡入意味着流式全程连续出帧，而毛玻璃窗口每帧都要整窗重合成
-   （steps() 也只是打折）。改成「最新短语偏暗、次新略暗、再往前全亮」，亮度只在下一次放出短语时
-   随 React 重渲染一起变，出帧数与放出节奏完全一致，不多一帧。
+   并给最新的四个短语按新旧打上 -age-1（最新）… -age-4。
+   流式期间不用 CSS 动画：每个短语各跑一段淡入意味着流式全程连续出帧，而毛玻璃窗口每帧都要整窗
+   重合成（steps() 也只是打折）。改成「越新越暗」的四级拖尾，亮度只在下一次放出短语时随 React
+   重渲染一起亮一级，出帧数与放出节奏完全一致，不多一帧。级差控制在 0.13~0.15：只有两级时每次
+   跳 0.2~0.25，10Hz 的跳变看上去就是掉帧。
+   收尾（流结束或空闲）撤掉 .markdown-streaming-tail 时拖尾整体走一次 steps(4) 过渡：只多 4 帧，
+   免得末尾几个短语从暗一步跳到全亮。过渡只写在非尾块状态上，流式期间的逐级变亮仍是零额外帧。
    只动 opacity：保持 inline 排版，不用 inline-block / transform，避免换行位置变化和上下跳动；
    也不加 will-change，免得长回复里几百个片段被永久提升成合成层。 */
-.markdown-streaming-tail .streaming-chunk-recent {
-	opacity: 0.8;
+.markdown-streaming-tail .streaming-chunk-age-4 {
+	opacity: 0.87;
 }
-.markdown-streaming-tail .streaming-chunk-latest {
-	opacity: 0.55;
+.markdown-streaming-tail .streaming-chunk-age-3 {
+	opacity: 0.74;
+}
+.markdown-streaming-tail .streaming-chunk-age-2 {
+	opacity: 0.6;
+}
+.markdown-streaming-tail .streaming-chunk-age-1 {
+	opacity: 0.45;
+}
+.markdown-body:not(.markdown-streaming-tail) .streaming-chunk {
+	transition: opacity 240ms steps(4, jump-end);
 }
 @media (prefers-reduced-motion: reduce) {
-	.markdown-streaming-tail .streaming-chunk-recent,
-	.markdown-streaming-tail .streaming-chunk-latest {
+	.markdown-streaming-tail .streaming-chunk {
 		opacity: 1;
+	}
+	.markdown-body:not(.markdown-streaming-tail) .streaming-chunk {
+		transition: none;
 	}
 }
 
