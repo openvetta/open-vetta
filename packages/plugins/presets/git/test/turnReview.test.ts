@@ -4,12 +4,23 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { PluginCommandApi } from "@vetta-org/plugin-sdk";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { setGitCommand } from "../src/git/runtime";
-import { applyTurnFiles, getTurnReview, handleConversationEvent, resetTurnReviews } from "../src/git/turnReview";
+import { setGitCommand, setStorageApi } from "../src/git/runtime";
+import {
+	addReviewComment,
+	applyTurnFiles,
+	flushTurnReviewSaves,
+	getTurnReview,
+	handleConversationEvent,
+	hydrateTurnReviews,
+	resetTurnReviews,
+	setReviewNote,
+} from "../src/git/turnReview";
 import { parseNumstatZ, snapshotFileDiff } from "../src/git/turnSnapshot";
 
 const PREFIX = join(tmpdir(), "vetta-git-turn-");
 let root: string;
+/** Plugin storage kept in memory; it outlives `resetTurnReviews`, as the disk outlives a restart. */
+const storageFiles = new Map<string, string>();
 
 const git = (...args: string[]): string =>
 	execFileSync("git", args, { cwd: root, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
@@ -63,6 +74,14 @@ beforeEach(async () => {
 	git("add", "--", "app.ts", "old-name.ts", "gone.ts");
 	git("commit", "-m", "initial");
 	setGitCommand(fixtureCommand());
+	storageFiles.clear();
+	setStorageApi({
+		readFile: async (path: string) => storageFiles.get(path) ?? null,
+		writeFile: async (path: string, data: string) => {
+			storageFiles.set(path, data);
+			return { revision: "1", changedPaths: [path] };
+		},
+	} as never);
 	resetTurnReviews();
 	await handleConversationEvent({
 		type: "conversation-changed",
@@ -159,6 +178,69 @@ describe("turn review over real snapshots", () => {
 		await endTurn();
 		expect(getTurnReview(root)?.files.map((file) => file.path)).toEqual(["untracked.ts"]);
 		expect(git("status", "--porcelain")).toBe("?? untracked.ts");
+	});
+});
+
+describe("turn review across an app restart", () => {
+	/** Forget everything in memory, as quitting the app does, and read the saved state back. */
+	async function restart(): Promise<void> {
+		await flushTurnReviewSaves();
+		resetTurnReviews();
+		await hydrateTurnReviews();
+	}
+
+	it("brings back the files, what was put back and the unsent comments", async () => {
+		await startTurn();
+		write("app.ts", "one\nchanged\nthree\n");
+		write("fresh.ts", "brand new\n");
+		await endTurn();
+		expect(await applyTurnFiles(root, ["fresh.ts"], "revert")).toEqual({ status: "done" });
+		addReviewComment(root, { path: "app.ts", side: "additions", start: 2, end: 2, body: "why?", excerpt: ["changed"] });
+		setReviewNote(root, "overall");
+
+		await restart();
+
+		const review = getTurnReview(root);
+		expect(review?.files.map((file) => file.path).sort()).toEqual(["app.ts", "fresh.ts"]);
+		expect([...review!.reverted]).toEqual(["fresh.ts"]);
+		expect(review?.comments).toEqual([expect.objectContaining({ id: "c1", body: "why?" })]);
+		expect(review?.note).toBe("overall");
+		// The restored review still drives the worktree: put the reverted file forward again.
+		expect(await applyTurnFiles(root, ["fresh.ts"], "restore")).toEqual({ status: "done" });
+		expect(read("fresh.ts")).toBe("brand new\n");
+		// Ids keep counting past the saved ones, so removing one never removes another.
+		addReviewComment(root, { path: "app.ts", side: "additions", start: 1, end: 1, body: "more", excerpt: ["one"] });
+		expect(getTurnReview(root)?.comments.map((comment) => comment.id)).toEqual(["c1", "c2"]);
+	});
+
+	it("does not bring back a review the next turn already replaced", async () => {
+		await startTurn();
+		write("app.ts", "edited\n");
+		await endTurn();
+		await flushTurnReviewSaves();
+		resetTurnReviews();
+		await handleConversationEvent({
+			type: "conversation-changed",
+			conversation: { id: "s1", cwd: root, sessionPath: null, model: null, isStreaming: false },
+		});
+		// A turn starts before the saved state has been read back.
+		await startTurn();
+		await hydrateTurnReviews();
+		expect(getTurnReview(root)).toBeNull();
+	});
+
+	it("drops a saved review whose snapshots git no longer has", async () => {
+		await startTurn();
+		write("app.ts", "edited\n");
+		await endTurn();
+		await flushTurnReviewSaves();
+		const saved = storageFiles.get("turn-reviews.json")!;
+		const missing = "0".repeat(40);
+		storageFiles.set("turn-reviews.json", saved.replaceAll(getTurnReview(root)!.before, missing));
+
+		resetTurnReviews();
+		await hydrateTurnReviews();
+		expect(getTurnReview(root)).toBeNull();
 	});
 });
 
