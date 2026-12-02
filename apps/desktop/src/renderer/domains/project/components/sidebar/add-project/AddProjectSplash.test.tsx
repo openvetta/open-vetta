@@ -168,6 +168,47 @@ describe("AddProjectSplash", () => {
 		);
 	});
 
+	it("clones on Enter even when focus is on the choose-folder button", async () => {
+		clone.mockResolvedValue({ path: "/picked/repo", name: "repo" });
+		const h = handlers();
+		const view = render(<Harness handlers={h} />);
+		fireEvent.click(view.getByText("actions.cloneFromGit"));
+		const input = view.getByPlaceholderText("gitCloneDialog.urlPlaceholder");
+		fireEvent.change(input, { target: { value: "https://github.com/a/repo.git" } });
+		const choose = view.getByText("gitCloneDialog.choose");
+		fireEvent.click(choose);
+		await waitFor(() => expect(view.getByText("/picked")).toBeTruthy());
+		const selectFolder = (window as unknown as { vetta: { dialog: { selectFolder: ReturnType<typeof vi.fn> } } })
+			.vetta.dialog.selectFolder;
+		selectFolder.mockClear();
+
+		choose.focus();
+		const enter = fireEvent.keyDown(choose, { key: "Enter" });
+
+		expect(enter).toBe(false);
+		await waitFor(() => expect(h.onCloned).toHaveBeenCalledWith("/picked/repo"));
+		expect(clone).toHaveBeenCalledTimes(1);
+		expect(selectFolder).not.toHaveBeenCalled();
+	});
+
+	it("clones from the Clone button, which stays disabled without a URL", async () => {
+		clone.mockResolvedValue({ path: "/work/repo", name: "repo" });
+		const h = handlers();
+		const view = render(<Harness handlers={h} />);
+		fireEvent.click(view.getByText("actions.cloneFromGit"));
+		await waitFor(() => expect(view.getByText("/work")).toBeTruthy());
+		const button = view.getByText("gitCloneDialog.clone").closest("button");
+		expect(button?.disabled).toBe(true);
+
+		fireEvent.change(view.getByPlaceholderText("gitCloneDialog.urlPlaceholder"), {
+			target: { value: "https://github.com/a/repo.git" },
+		});
+		expect(button?.disabled).toBe(false);
+		fireEvent.click(button as HTMLButtonElement);
+
+		await waitFor(() => expect(h.onCloned).toHaveBeenCalledWith("/work/repo"));
+	});
+
 	it("shows git's reason on failure and stays on the Git step", async () => {
 		clone.mockResolvedValue({ error: { code: "clone-failed", message: "repository not found" } });
 		const h = handlers();

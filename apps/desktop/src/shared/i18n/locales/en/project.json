@@ -374,6 +374,7 @@
 		"urlPlaceholder": "https://github.com/owner/repo.git",
 		"parentLabel": "Save to",
 		"choose": "Choose…",
+		"clone": "Clone",
 		"stop": "Stop",
 		"cloning": "Cloning…",
 		"registerFailedTitle": "Cloned, but could not add it as a project",
