@@ -3,7 +3,8 @@ import { accessSync, constants, existsSync, mkdirSync, mkdtempSync, rmSync, writ
 import { homedir, tmpdir } from "node:os";
 import { isAbsolute, join, resolve as resolvePath } from "node:path";
 import type { SessionExecutionMode } from "@vetta/runtime-core";
-import { findOnPathUnix, type LinuxSandboxBackend, resolveLinuxBubblewrapBinary } from "./binary-resolver.js";
+import { findUnixExecutableOnPath, type LinuxSandboxBackend } from "@vetta/runtime-node/sandbox";
+import { resolveLinuxBubblewrapBinary } from "./binary-resolver.js";
 import { resolveWindowsSandboxHostBinary } from "./windows-binary-resolver.js";
 
 export type SandboxStatus = "unknown" | "available" | "unavailable";
@@ -126,12 +127,12 @@ function resolveMacosSandboxExecPath(): string | undefined {
 			accessSync(explicitPath, constants.X_OK);
 			return explicitPath;
 		}
-		const resolved = findOnPathUnix(explicitPath);
+		const resolved = findUnixExecutableOnPath(explicitPath);
 		if (resolved) return resolved;
 		throw new Error(`Configured macOS sandbox-exec binary does not exist on PATH: ${explicitPath}`);
 	}
 	if (existsSync("/usr/bin/sandbox-exec")) return "/usr/bin/sandbox-exec";
-	return findOnPathUnix("sandbox-exec");
+	return findUnixExecutableOnPath("sandbox-exec");
 }
 
 function buildMacosProbeProfile(): string {

@@ -70,13 +70,10 @@ import { createDesktopPluginHookAdapterFactory } from "../plugins/coding-agent-h
 import { pluginAgentContributionService } from "../plugins/plugin-catalog.js";
 import { getDesktopCodingAgentPluginRuntimeSource } from "../plugins/plugin-runtime-service.js";
 import { getDesktopRuntimeConfigurationService } from "../runtime-configuration/runtime-configuration-composition.js";
-import { resolveLinuxBubblewrapBinary } from "../sandbox/binary-resolver.js";
-import { getAvailableMacosSandboxExecPath } from "../sandbox/capability.js";
-import { resolveWindowsSandboxHostBinary } from "../sandbox/windows-binary-resolver.js";
 import { getSiblingProjectsService } from "../spaces/sibling-projects-instance.js";
 import { getSshConnection } from "../ssh/ssh-runtime.js";
 import { createCodingAgentObservationLogPort } from "./coding-agent-observation-log-port.js";
-import { DesktopRuntimeHost } from "./desktop-runtime-host.js";
+import { createDesktopRuntimeHost } from "./desktop-runtime-host.js";
 import { createDesktopCodingAgentFunctionSource } from "./function-extension-source.js";
 import { getOrCreateSharedModelRuntime, readDesktopMcpDebug } from "./host-services.js";
 import { DesktopMcpResourceManager } from "./mcp-resource-manager.js";
@@ -133,9 +130,6 @@ export function createDesktopRuntimeComposition(): DesktopRuntimeComposition {
 	const runtimeConfiguration = getDesktopRuntimeConfigurationService();
 	const modelStream = createLoopbackSessionAffinityStream(providerObservationRuntime?.streamFn);
 	const getDefaultExecutionMode = async () => (await readDesktopConfig()).defaultExecutionMode;
-	const sandboxHostPath = resolveWindowsSandboxHostBinary()?.path;
-	const linuxBubblewrapPath = resolveLinuxBubblewrapBinary()?.path;
-	const macosSandboxExecPath = getAvailableMacosSandboxExecPath();
 	const sessionExtensionFunctions = createDesktopCodingAgentFunctionSource();
 	const historicalFormat = createDesktopHistoricalSessionFormat();
 	const defaultResultArtifacts = createDesktopResultArtifactRuntime(getAgentDir());
@@ -255,13 +249,10 @@ export function createDesktopRuntimeComposition(): DesktopRuntimeComposition {
 		return { mcpResources, runtimeBackendPool };
 	};
 	const siblingProjects = getSiblingProjectsService();
-	const runtime = new DesktopRuntimeHost({
+	const runtime = createDesktopRuntimeHost({
 		...platformServices,
 		decoratePromptRequest: (sessionId, request) => siblingProjects.decoratePrompt(sessionId, request),
 		getDefaultExecutionMode,
-		linuxBubblewrapPath,
-		macosSandboxExecPath,
-		sandboxHostPath,
 		observationPort: {
 			record: (record) => observationHub.record(record),
 			flush: () => observationHub.flush(),
