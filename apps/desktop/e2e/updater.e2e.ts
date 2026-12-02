@@ -51,7 +51,7 @@ describe("Vetta Desktop packaged updater", () => {
 		await browser.execute(() => {
 			window.location.hash = "/settings/general";
 		});
-		const checkButton = await $('[data-testid="updater-check"]');
+		const checkButton = await $('[data-testid="updater-check"]').getElement();
 		await checkButton.waitForDisplayed({ timeout: UPDATE_TIMEOUT_MS });
 		await activateRendererControl(checkButton);
 		await waitForUpdaterPhase(checkButton, "checking");
@@ -64,7 +64,7 @@ describe("Vetta Desktop packaged updater", () => {
 
 			const language = await $("html").getAttribute("lang");
 			const labels = language?.startsWith("zh") ? zh : en;
-			const downloadButton = await dialog.$(`aria/${labels.updateDialog.updateNow}`);
+			const downloadButton = await dialog.$(`aria/${labels.updateDialog.updateNow}`).getElement();
 			await activateRendererControl(downloadButton);
 			await waitForUpdaterPhase(checkButton, "ready");
 		} else {
