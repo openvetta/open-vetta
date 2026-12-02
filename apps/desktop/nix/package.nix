@@ -5,10 +5,10 @@
   coreutils,
   desktop-file-utils,
   fetchurl,
-  makeWrapper,
   nix,
   util-linux,
   writeShellApplication,
+  writeShellScript,
 }:
 
 let
@@ -39,21 +39,22 @@ appimageTools.wrapType2 (finalAttrs: {
     "--dir"
     storeView
   ];
+  extraPreBwrapCmds =
+    let
+      bwrap = writeShellScript "vetta-bwrap" ''
+        exec ${util-linux}/bin/unshare --map-current-user --mount --keep-caps \
+          ${lib.getExe sandbox} ${finalAttrs.finalPackage.fhsenv} ${storeView} "$@"
+      '';
+    in
+    ''
+      # Nix manages updates for this installation.
+      unset APPIMAGE
+      export VETTA_LINUX_BWRAP_PATH="''${VETTA_LINUX_BWRAP_PATH-${bwrap}}"
+    '';
 
-  nativeBuildInputs = [
-    desktop-file-utils
-    makeWrapper
-  ];
+  nativeBuildInputs = [ desktop-file-utils ];
 
   extraInstallCommands = ''
-    makeWrapper ${util-linux}/bin/unshare "$out/libexec/vetta-bwrap" \
-      --add-flags "--map-current-user --mount --keep-caps" \
-      --add-flag ${lib.getExe sandbox} \
-      --add-flag ${finalAttrs.finalPackage.fhsenv} --add-flag ${storeView}
-    # Updates are managed by Nix.
-    wrapProgram "$out/bin/vetta" --unset APPIMAGE \
-      --set-default VETTA_LINUX_BWRAP_PATH "$out/libexec/vetta-bwrap"
-
     cp ${finalAttrs.contents}/*.desktop vetta.desktop
     desktop-file-install --dir="$out/share/applications" \
       --set-key=Exec --set-value="$out/bin/vetta %U" \
@@ -66,7 +67,6 @@ appimageTools.wrapType2 (finalAttrs: {
   meta = {
     description = "Vetta AI agent desktop application";
     homepage = "https://www.openvetta.com";
-    mainProgram = "vetta";
     platforms = [ "x86_64-linux" ];
     license = lib.licenses.asl20;
   };

@@ -60,7 +60,6 @@ in
 testers.runNixOSTest {
   name = "vetta-agent-sandbox";
   nodes.machine = {
-    nix.enable = true;
     nix.settings.experimental-features = [ "nix-command" ];
     users.users.alice = {
       isNormalUser = true;
