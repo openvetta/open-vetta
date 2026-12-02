@@ -29,6 +29,8 @@ nix profile add .#vetta  # 安装并添加应用菜单入口
 environment.systemPackages = [ inputs.open-vetta.packages.x86_64-linux.vetta ];
 ```
 
+通过 profile 安装后，先更新本地仓库，再运行 `nix profile upgrade vetta`。通过系统配置安装时，更新 `open-vetta` flake 输入并重建 NixOS。
+
 ## 从源码开发
 
 需要 **Bun 1.3+** 和 **Node 20+**。支持 macOS、Windows、Linux。

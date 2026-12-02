@@ -3,6 +3,7 @@
   gitMinimal,
   glib,
   hello,
+  nodejs,
   runCommand,
   shared-mime-info,
   testers,
@@ -28,7 +29,6 @@ let
     mkdir -p "$out/bin"
     ln -s ${largeTool}/bin/check-tool-data "$out/bin/check-tool-data"
   '';
-  profileTool = writeShellScriptBin "vetta-profile-tool" "echo profile-tool";
 
   # Electron's Node mode has no app object. Use the packaged binary resolver.
   electron = writeText "electron.mjs" "export const app = { isPackaged: true };";
@@ -75,7 +75,7 @@ testers.runNixOSTest {
     environment.etc."vetta-test-host-only".text = "host fixture";
     virtualisation.additionalPaths = [
       linkedTool
-      profileTool
+      nodejs
     ];
     environment.systemPackages = [
       gitMinimal
@@ -115,11 +115,11 @@ testers.runNixOSTest {
     ))
     machine.succeed(as_user(
         "mkdir workspace sibling && echo original > sibling/marker "
-        "&& nix profile add --offline ${profileTool}"
+        "&& nix profile add --offline ${nodejs}"
     ))
     machine.succeed(sandbox("git init -q && echo hello > greeting && git add greeting && git ls-files --error-unmatch greeting"))
     machine.succeed(as_user("grep -Fx hello workspace/greeting"))
-    for profile_tool in ("hello --version && command -v hello", "vetta-profile-tool && command -v vetta-profile-tool"):
+    for profile_tool in ("hello --version && command -v hello", "npm --version && command -v npm"):
         assert machine.succeed(sandbox(profile_tool)).strip() == machine.succeed(as_user(profile_tool)).strip()
 
     machine.succeed(as_user(

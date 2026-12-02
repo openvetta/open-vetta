@@ -28,11 +28,11 @@ let
 in
 appimageTools.wrapType2 (finalAttrs: {
   pname = "vetta";
-  version = "0.6.35";
+  version = "0.6.37";
 
   src = fetchurl {
     url = "https://github.com/openvetta/open-vetta/releases/download/v${finalAttrs.version}/Vetta-${finalAttrs.version}.AppImage";
-    hash = "sha256-o/qLKWnc+kkkEGw43LFxM9Dz/1xBufDQ6YzExOMsOXk=";
+    hash = "sha256-1ys8hWQBJXd0eWit6kWPYly2NH6yTasivQh97GwkQKM=";
   };
 
   # AppRun uses unshare to detect whether the Chromium sandbox can run.

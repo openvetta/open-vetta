@@ -29,6 +29,8 @@ To register `.vettapkg` files and `vetta://` links system-wide, set `inputs.open
 environment.systemPackages = [ inputs.open-vetta.packages.x86_64-linux.vetta ];
 ```
 
+For profile updates, update this checkout and run `nix profile upgrade vetta`. For a system installation, update the `open-vetta` flake input and rebuild NixOS.
+
 ## Develop from source
 
 Requires **Bun 1.3+** and **Node 20+**. macOS, Windows, and Linux are supported.

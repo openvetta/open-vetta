@@ -7,6 +7,8 @@ shift 2
 store_dir=${fhs_root%/*}
 roots=("$fhs_root")
 policy=()
+declare -A read_only_binds=()
+sandbox_path=
 
 add_linked_tool_roots() {
   local dir=$1 link target
@@ -30,7 +32,7 @@ add_linked_tool_roots() {
 
 add_path_roots() {
   local -a dirs
-  local dir path host_dir
+  local dir path host_dir index
   mapfile -d : -t dirs < <(printf '%s:' "$1")
   for dir in "${dirs[@]}"; do
     [[ -d $dir ]] || continue
@@ -43,11 +45,19 @@ add_path_roots() {
     fi
     roots+=("$path")
 
+    dir=$(realpath -ms -- "$dir")
+    # Keep relative links such as bin/npm -> ../lib/... inside their store output.
+    if [[ $dir != "$path" && -v 'read_only_binds[$dir]' ]]; then
+      index=${read_only_binds[$dir]}
+      policy[index]=--symlink
+      policy[index+1]="$path"
+    fi
+
     # buildFHSEnv redirects host profiles under /etc through /.host-etc.
     if [[ $dir == /etc/* ]]; then
-      host_dir=$(realpath -ms -- "/.host-etc/${dir#/etc/}")
-      if [[ $host_dir == /.host-etc/* && $host_dir -ef $path ]]; then
-        policy+=(--ro-bind "$path" "$host_dir")
+      host_dir="/.host-etc/${dir#/etc/}"
+      if [[ $host_dir -ef $path ]]; then
+        policy+=(--symlink "$path" "$host_dir")
       fi
     fi
   done
@@ -57,12 +67,15 @@ while (($#)) && [[ $1 != -- ]]; do
   case $1 in
     --setenv|--ro-bind)
       if [[ $1 == --setenv && $2 == PATH ]]; then
-        add_path_roots "$3"
+        sandbox_path=$3
       elif [[ $1 == --ro-bind && $2 == /etc && $3 == /etc ]]; then
         for file in passwd group hosts nsswitch.conf resolv.conf os-release localtime \
           ssl/certs/ca-certificates.crt ssl/certs/ca-bundle.crt pki/tls/certs/ca-bundle.crt; do
           policy+=(--ro-bind-try "/etc/$file" "/.host-etc/$file")
         done
+      fi
+      if [[ $1 == --ro-bind && $2 == "$3" ]]; then
+        read_only_binds["$3"]=${#policy[@]}
       fi
       policy+=("$1" "$2" "$3")
       shift 3
@@ -73,6 +86,7 @@ while (($#)) && [[ $1 != -- ]]; do
       ;;
   esac
 done
+add_path_roots "$sandbox_path"
 
 # Large closures exceed bwrap's argument limit, including when passed via --args.
 mount --no-mtab -t tmpfs tmpfs "$store_view"
