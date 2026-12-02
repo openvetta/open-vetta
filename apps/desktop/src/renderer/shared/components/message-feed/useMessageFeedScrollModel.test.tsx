@@ -270,8 +270,11 @@ describe("useMessageFeedScrollModel", () => {
 	});
 
 	it("returns to the tail and resumes streaming follow from the bottom shortcut", () => {
-		const requestFrame = vi.fn(() => 1);
-		vi.stubGlobal("requestAnimationFrame", requestFrame);
+		const frames: FrameRequestCallback[] = [];
+		vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
+			frames.push(callback);
+			return frames.length;
+		});
 		vi.stubGlobal("cancelAnimationFrame", vi.fn());
 		vi.stubGlobal(
 			"ResizeObserver",
@@ -292,19 +295,26 @@ describe("useMessageFeedScrollModel", () => {
 			scrollToIndex,
 		} as unknown as VirtuosoHandle;
 		const element = document.createElement("div");
+		Object.defineProperties(element, {
+			scrollHeight: { configurable: true, writable: true, value: 1000 },
+			clientHeight: { configurable: true, value: 400 },
+			scrollTop: { configurable: true, writable: true, value: 600 },
+		});
 
 		act(() => result.current.scrollerRef(element));
+		drainFrames(frames);
 		act(() => element.dispatchEvent(new WheelEvent("wheel", { deltaY: -1 })));
 		expect(result.current.followOutput).toBe(false);
 
-		requestFrame.mockClear();
 		act(() => result.current.scrollToBottom());
-		act(() => result.current.onTotalListHeightChange(2000));
+		Object.defineProperty(element, "scrollHeight", { configurable: true, writable: true, value: 1024 });
+		act(() => result.current.onTotalListHeightChange(1024));
 
 		expect(scrollToIndex).toHaveBeenCalledWith({ index: "LAST", align: "end", behavior: "smooth" });
-		// 流式期间由滑动跟随接管，不交给 Virtuoso 瞬间贴底；跟随意图恢复后，滑动循环重新排上。
+		// 流式期间由滑动跟随接管，不交给 Virtuoso 瞬间贴底；跟随意图恢复后，新长出的内容滑到底。
 		expect(result.current.followOutput).toBe(false);
-		expect(requestFrame).toHaveBeenCalled();
+		drainFrames(frames);
+		expect(element.scrollTop).toBe(624);
 	});
 
 	it("glides to the growing tail while streaming instead of jumping a whole line at once", () => {

@@ -47,6 +47,7 @@ interface Handlers {
 /** 复刻宿主 model 的步骤状态：入口点击切步骤，返回回到 root。 */
 function Harness({ handlers, taken = [] }: { handlers: Handlers; taken?: string[] }): JSX.Element {
 	const [step, setStep] = useState<AddProjectStep>("root");
+	const [clonedPath, setClonedPath] = useState<string | null>(null);
 	const item = (
 		action: AddProjectMenuItemModel["action"],
 		onSelect: () => void,
@@ -58,22 +59,28 @@ function Harness({ handlers, taken = [] }: { handlers: Handlers; taken?: string[
 		onSelect,
 	});
 	return (
-		<AddProjectSplash
-			open
-			step={step}
-			items={[
-				item("newProject", () => setStep("newProject")),
-				item("openProject", handlers.onOpenProject),
-				item("addFromRemoteHost", () => setStep("remoteHost")),
-				item("cloneFromGit", () => setStep("cloneFromGit")),
-			]}
-			onClose={handlers.onClose}
-			onBack={() => setStep("root")}
-			isProjectNameTaken={(name) => taken.includes(name)}
-			onCreateProject={handlers.onCreateProject}
-			onCloned={handlers.onCloned}
-			onRemoteConfirm={handlers.onRemoteConfirm}
-		/>
+		<>
+			{clonedPath ? <output>{`cloned:${clonedPath}`}</output> : null}
+			<AddProjectSplash
+				open
+				step={step}
+				items={[
+					item("newProject", () => setStep("newProject")),
+					item("openProject", handlers.onOpenProject),
+					item("addFromRemoteHost", () => setStep("remoteHost")),
+					item("cloneFromGit", () => setStep("cloneFromGit")),
+				]}
+				onClose={handlers.onClose}
+				onBack={() => setStep("root")}
+				isProjectNameTaken={(name) => taken.includes(name)}
+				onCreateProject={handlers.onCreateProject}
+				onCloned={(path) => {
+					setClonedPath(path);
+					handlers.onCloned(path);
+				}}
+				onRemoteConfirm={handlers.onRemoteConfirm}
+			/>
+		</>
 	);
 }
 
@@ -180,15 +187,18 @@ describe("AddProjectSplash", () => {
 		await waitFor(() => expect(view.getByText("/picked")).toBeTruthy());
 		const selectFolder = (window as unknown as { vetta: { dialog: { selectFolder: ReturnType<typeof vi.fn> } } })
 			.vetta.dialog.selectFolder;
-		selectFolder.mockClear();
+		// 若回车又打开了选目录，存放目录会变成 /elsewhere。
+		selectFolder.mockResolvedValue("/elsewhere");
 
 		choose.focus();
 		const enter = fireEvent.keyDown(choose, { key: "Enter" });
 
 		expect(enter).toBe(false);
-		await waitFor(() => expect(h.onCloned).toHaveBeenCalledWith("/picked/repo"));
-		expect(clone).toHaveBeenCalledTimes(1);
-		expect(selectFolder).not.toHaveBeenCalled();
+		expect(await view.findByText("cloned:/picked/repo")).toBeTruthy();
+		expect(clone.mock.calls).toEqual([
+			[expect.objectContaining({ url: "https://github.com/a/repo.git", parentDir: "/picked" })],
+		]);
+		expect(view.queryByText("/elsewhere")).toBeNull();
 	});
 
 	it("clones from the Clone button, which stays disabled without a URL", async () => {
@@ -206,7 +216,7 @@ describe("AddProjectSplash", () => {
 		expect(button?.disabled).toBe(false);
 		fireEvent.click(button as HTMLButtonElement);
 
-		await waitFor(() => expect(h.onCloned).toHaveBeenCalledWith("/work/repo"));
+		expect(await view.findByText("cloned:/work/repo")).toBeTruthy();
 	});
 
 	it("shows git's reason on failure and stays on the Git step", async () => {
