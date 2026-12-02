@@ -1330,6 +1330,7 @@
   "chatBackgroundDoodleHint": "铺满极细线的小图标，整体透一层五颜六色的渐变。",
   "section_appearance-app-icon": "应用图标",
   "appIconPicker": {
+    "close": "关闭",
     "description": "拖动浏览，点一下就换上。"
   },
   "appIcon_default": "默认",

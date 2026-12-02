@@ -62,7 +62,7 @@ function model(
 			{ hint: "chatBackgroundDoodleHint", id: "doodle", label: "涂鸦" },
 		],
 		labels: {
-			appIcon: { description: "拖动浏览" },
+			appIcon: { close: "关闭", description: "拖动浏览" },
 			newSessionDecorHint: "newSessionDecorHint",
 			newSessionDecorTitle: "新会话页装饰",
 			ornamentHint: "ornamentHint",
@@ -287,6 +287,10 @@ describe("AppearanceSettingsView 的新会话页装饰区域", () => {
 		await user.keyboard("{Escape}");
 		expect(view.queryByRole("dialog")).toBeNull();
 		expect(view.getByRole("button", { name: "编程" })).toBeTruthy();
+
+		await user.click(view.getByRole("button", { name: "编程" }));
+		await user.click(await view.findByRole("button", { name: "关闭" }));
+		expect(view.queryByRole("dialog")).toBeNull();
 	});
 
 	it("应用图标：从图标上开始拖动只移动表盘，松手不会换图标", async () => {

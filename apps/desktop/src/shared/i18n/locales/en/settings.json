@@ -1330,6 +1330,7 @@
   "chatBackgroundDoodleHint": "Thin-line icons tiled edge to edge, washed in a single colorful gradient.",
   "section_appearance-app-icon": "App Icon",
   "appIconPicker": {
+    "close": "Close",
     "description": "Drag to browse, click an icon to switch to it."
   },
   "appIcon_default": "Default",
