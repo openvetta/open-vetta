@@ -119,6 +119,7 @@
 	"canvas.newFrame.defaultTitle": "新画框",
 	"canvas.frame.menu.rename": "重命名",
 	"canvas.frame.menu.copyImage": "复制为图片",
+	"canvas.frame.menu.copyFullImage": "复制完整长图",
 	"canvas.frame.menu.exportMockup": "导出渲染图",
 	"canvas.frame.menu.delete": "删除 Frame",
 	"canvas.frame.copyImage.done": "已复制到剪贴板",

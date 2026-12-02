@@ -7,7 +7,7 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it } from "vitest";
-import { displayFrames, isExpandable, useFrameExtents } from "../src/canvas/frame-extent";
+import { displayFrames, hidesContent, isExpandable, useFrameExtents } from "../src/canvas/frame-extent";
 import type { VetdFrameEntry } from "../src/vetd/manifest-types";
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -30,6 +30,13 @@ it("only calls a frame expandable once its measured content is taller than the d
 	expect(isExpandable(frame("a", 900), null)).toBe(false);
 	expect(isExpandable(frame("a", 900), 901)).toBe(false);
 	expect(isExpandable(frame("a", 900), 6200)).toBe(true);
+});
+
+it("assumes a collapsed frame may hide content until measured, and never an expanded one", () => {
+	expect(hidesContent(frame("a", 900), null)).toBe(true);
+	expect(hidesContent(frame("a", 900), 6200)).toBe(true);
+	expect(hidesContent(frame("a", 900), 900)).toBe(false);
+	expect(hidesContent(frame("a", 900, true), 6200)).toBe(false);
 });
 
 it("swaps in the content height only for expanded frames, keeping other references", () => {
