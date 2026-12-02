@@ -77,13 +77,19 @@ describe("TextBlockView streaming tail", () => {
 		expect(text.length - shownText(container).length).toBeLessThan(100);
 	});
 
-	it("reveals text as plain full-brightness text without phrase segments", () => {
+	it("wraps only freshly revealed text for its fade-in and unwraps it once the fade is over", () => {
 		const { container } = renderView(FULL_TEXT, true);
-		advance(1200);
+		advance(100);
 
-		expect(shownText(container)).toMatch(/^As twilight falls,/);
+		const fading = Array.from(container.querySelectorAll(".streaming-fade"), (node) => node.textContent ?? "");
+		expect(fading.length).toBeGreaterThan(0);
+		// 包裹的是最近放出的部分，拼起来正好是已显示文字的结尾（只包尾部见 streaming-fade 的单元测试）。
+		expect(shownText(container).endsWith(fading.join(""))).toBe(true);
+
+		advance(5000);
+		expect(shownText(container)).toBe(FULL_TEXT);
+		expect(container.querySelector(".streaming-fade")).toBeNull();
 		expect(container.querySelector(".streaming-chunk")).toBeNull();
-		expect(container.querySelector(".markdown-streaming-tail")).toBeNull();
 	});
 
 	it("holds back an unfinished word until it completes", () => {

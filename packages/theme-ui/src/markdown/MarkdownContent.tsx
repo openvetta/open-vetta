@@ -29,6 +29,12 @@ import { useRenderSnapshot } from "./use-render-snapshot";
 import { chatUrlTransform, classifyMarkdownLink, normalizeLocalFileLinksInMarkdown } from "./markdown-link";
 import { useStreamingDisplayText } from "./streaming";
 import {
+	rehypeStreamingFade,
+	STREAMING_FADE_TAG,
+	StreamingFadeSpan,
+	type StreamingReveal,
+} from "./streaming-fade";
+import {
 	INLINE_TOKEN_TAG,
 	rehypeInlineTokens,
 	remarkInlineTokenAnnotations,
@@ -85,6 +91,9 @@ interface MarkdownDocumentProps {
 	inlineTokens?: InlineTokenSupport;
 	live: boolean;
 	text: string;
+	/** 流式尾块里仍在淡入的放出区间，与本文档在整段显示文本中的起始下标。 */
+	reveals?: readonly StreamingReveal[];
+	revealOffset?: number;
 }
 
 /**
@@ -97,14 +106,19 @@ const MarkdownDocument = memo(function MarkdownDocument({
 	inlineTokens,
 	live,
 	text,
+	reveals,
+	revealOffset = 0,
 }: MarkdownDocumentProps): JSX.Element {
 	const hasStructuredAnnotations = inlineTokens?.annotations !== undefined;
+	const markdownSource = useMemo(() => normalizeLocalFileLinksInMarkdown(text), [text]);
+	// 改写过本地文件链接的源码与显示文本坐标对不上，这时不淡入，免得包错位置。
+	const fadeReveals = reveals && reveals.length > 0 && markdownSource === text ? reveals : undefined;
 	const rehypePlugins = useMemo(() => {
 		const plugins: NonNullable<Options["rehypePlugins"]> = [...(definition.rehypePlugins ?? [])];
+		if (fadeReveals) plugins.push(rehypeStreamingFade(fadeReveals, revealOffset));
 		if (inlineTokens && !hasStructuredAnnotations) plugins.push(() => rehypeInlineTokens(inlineTokens.parse));
 		return plugins.length > 0 ? plugins : undefined;
-	}, [hasStructuredAnnotations, inlineTokens, definition]);
-	const markdownSource = useMemo(() => normalizeLocalFileLinksInMarkdown(text), [text]);
+	}, [fadeReveals, revealOffset, hasStructuredAnnotations, inlineTokens, definition]);
 	const normalizedAnnotations = useMemo(
 		() =>
 			inlineTokens?.annotations
@@ -166,7 +180,7 @@ export const MarkdownContent = memo(function MarkdownContent({
 	const definition = definitionOverride ?? inheritedDefinition;
 	const definitionRef = useRef(definition);
 	definitionRef.current = definition;
-	const displayText = useStreamingDisplayText(text, isStreamingTail);
+	const { text: displayText, reveals } = useStreamingDisplayText(text, isStreamingTail);
 	const frozenBlocksRef = useRef(false);
 	if (isStreamingTail && !inlineTokens) frozenBlocksRef.current = true;
 	const splitDocuments = frozenBlocksRef.current && !inlineTokens;
@@ -306,6 +320,7 @@ export const MarkdownContent = memo(function MarkdownContent({
 				);
 			},
 			strong: ({ children }) => <strong className="font-semibold text-foreground">{children}</strong>,
+			[STREAMING_FADE_TAG]: StreamingFadeSpan,
 			"vetta-svg": ({ node }: { node?: HastElement }) => {
 				const source = node?.properties?.source;
 				const rich = labelsRef.current.rich ?? defaultRichContentLabels;
@@ -416,6 +431,9 @@ export const MarkdownContent = memo(function MarkdownContent({
 					inlineTokens={inlineTokens}
 					live={isStreamingTail}
 					text={tail}
+					// 长尾块降频解析时不淡入：放出记录每次都变，会绕过降频逐次重解析。
+					reveals={renderInterval === 0 ? reveals : undefined}
+					revealOffset={renderText.length - tail.length}
 				/>
 			) : null}
 		</div></MarkdownHostProvider>

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { pruneReveals, STREAMING_FADE_MS, type StreamingReveal } from "./streaming-fade";
 import { DEFAULT_RATE_PER_MS, planReveal, REVEAL_TICK_MS, STREAMING_STALL_FLUSH_MS } from "./streaming-reveal";
 
 function clearTimeoutRef(ref: { current: number | null }): void {
@@ -24,18 +25,24 @@ function estimateRate(samples: readonly ArrivalSample[], now: number): number {
 	return (last.length - first.length) / (last.at - first.at);
 }
 
+export interface StreamingDisplay {
+	readonly text: string;
+	/** 仍在淡入期的放出区间，供尾块给新文字挂淡入（见 streaming-fade）。 */
+	readonly reveals: readonly StreamingReveal[];
+}
+
+const NO_REVEALS: readonly StreamingReveal[] = [];
+
 /**
- * 流式尾块：把显示文本匀速追向宿主文本（节奏见 streaming-reveal），放出的文字直接全亮上屏。
+ * 流式尾块：把显示文本匀速追向宿主文本（节奏见 streaming-reveal），并记下每次放出的区间与时刻，
+ * 让新文字平滑淡入（streaming-fade）。
  * 放出由 `text` 变化（宿主每 100ms 一次的增量刷新）驱动，在布局效果里同步更新，与那次渲染落在同一帧；
  * 没有新文本时由兜底 tick 收尾。尾部未写完的词、未闭合的行内语法先扣着；流结束后一次放完。
  *
- * 不做逐短语渐亮：放字只有 10Hz，亮度按这个节奏分级跳看上去就是掉帧，要顺滑又得流式全程逐帧出帧，
- * 毛玻璃窗口每帧都整窗重合成，划不来。
- *
- * 从未作为尾块流式过的实例（历史消息、产品故事等由宿主自己驱动逐字的场景）直接镜像 `text`。
+ * 从未作为尾块流式过的实例（历史消息、产品故事等由宿主自己驱动逐字的场景）直接镜像 `text`，不淡入。
  */
-export function useStreamingDisplayText(text: string, active: boolean): string {
-	const [displayText, setDisplayText] = useState(() => (active ? "" : text));
+export function useStreamingDisplayText(text: string, active: boolean): StreamingDisplay {
+	const [display, setDisplay] = useState<StreamingDisplay>(() => ({ text: active ? "" : text, reveals: NO_REVEALS }));
 	const displayRef = useRef(active ? "" : text);
 	const targetRef = useRef(text);
 	const activeRef = useRef(active);
@@ -47,6 +54,8 @@ export function useStreamingDisplayText(text: string, active: boolean): string {
 	/** 扣留开始的时间；null 表示当前没有扣留。 */
 	const heldSinceRef = useRef<number | null>(null);
 	const tickTimerRef = useRef<number | null>(null);
+	/** 最后一段淡入结束后撤掉包裹，让尾块回到纯文本节点。 */
+	const fadeClearTimerRef = useRef<number | null>(null);
 
 	const reveal = useCallback(function reveal(): void {
 		clearTimeoutRef(tickTimerRef);
@@ -69,7 +78,19 @@ export function useStreamingDisplayText(text: string, active: boolean): string {
 		if (step && step.end > shown) {
 			const next = target.slice(0, step.end);
 			displayRef.current = next;
-			setDisplayText(next);
+			const at = performance.now();
+			setDisplay((current) => ({
+				text: next,
+				reveals: [...pruneReveals(current.reveals, at), { start: shown, end: next.length, at }],
+			}));
+			clearTimeoutRef(fadeClearTimerRef);
+			fadeClearTimerRef.current = window.setTimeout(() => {
+				fadeClearTimerRef.current = null;
+				// 计时从最后一次放出算起，到点时所有记录都已淡入完。
+				setDisplay((current) =>
+					current.reveals.length === 0 ? current : { text: current.text, reveals: NO_REVEALS },
+				);
+			}, STREAMING_FADE_MS);
 			lastAdvanceAtRef.current = now;
 		}
 		if (displayRef.current.length >= target.length) lastAdvanceAtRef.current = now;
@@ -81,7 +102,13 @@ export function useStreamingDisplayText(text: string, active: boolean): string {
 		}
 	}, []);
 
-	useEffect(() => () => clearTimeoutRef(tickTimerRef), []);
+	useEffect(
+		() => () => {
+			clearTimeoutRef(tickTimerRef);
+			clearTimeoutRef(fadeClearTimerRef);
+		},
+		[],
+	);
 
 	// 用布局效果：放出后的 setState 会在浏览器绘制前同步重渲染，与宿主那次增量刷新落在同一帧。
 	useLayoutEffect(() => {
@@ -94,10 +121,11 @@ export function useStreamingDisplayText(text: string, active: boolean): string {
 		if (!streamedRef.current || !text.startsWith(shown)) {
 			// 从未流式过，或宿主改写了已显示内容（不是追加）：直接对齐，不做节奏。
 			clearTimeoutRef(tickTimerRef);
+			clearTimeoutRef(fadeClearTimerRef);
 			samplesRef.current = [];
 			heldSinceRef.current = null;
 			displayRef.current = text;
-			setDisplayText(text);
+			setDisplay({ text, reveals: NO_REVEALS });
 			streamedRef.current = active;
 			return;
 		}
@@ -112,5 +140,5 @@ export function useStreamingDisplayText(text: string, active: boolean): string {
 		reveal();
 	}, [text, active, reveal]);
 
-	return displayText;
+	return display;
 }
