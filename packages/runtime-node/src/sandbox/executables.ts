@@ -30,8 +30,8 @@ export function findLinuxBubblewrapBinary(
 		const path =
 			configured.includes("/") || isAbsolute(configured)
 				? resolve(configured)
-				: (findUnixExecutableOnPath(configured) ?? resolve(configured));
-		return { path, backend: "system-bwrap" };
+				: findUnixExecutableOnPath(configured);
+		return path ? { path, backend: "system-bwrap" } : undefined;
 	}
 	if (options.bundledPath && existsSync(options.bundledPath)) {
 		return { path: options.bundledPath, backend: "bundled-bwrap" };
@@ -44,8 +44,7 @@ export function resolveLinuxBubblewrapPath(explicitPath?: string): string {
 	const binary = findLinuxBubblewrapBinary({ explicitPath });
 	if (!binary) {
 		throw new Error(
-			"Linux sandbox requires bubblewrap. Install `bwrap`/`bubblewrap` or set VETTA_LINUX_BWRAP_PATH." +
-				"\nSearched:\n  - bwrap\n  - bubblewrap",
+			"Linux sandbox requires bubblewrap. Install `bwrap`/`bubblewrap` or set VETTA_LINUX_BWRAP_PATH to an executable.",
 		);
 	}
 	if (!existsSync(binary.path)) throw new Error(`Configured Linux sandbox binary does not exist: ${binary.path}`);

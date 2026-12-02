@@ -31,6 +31,7 @@ describe("Node sandbox host", () => {
 
 	it("selects configured, bundled and system Bubblewrap without an external which command", async () => {
 		const root = await mkdtemp(join(tmpdir(), "vetta-sandbox-binaries-"));
+		const cwd = vi.spyOn(process, "cwd").mockReturnValue(root);
 		try {
 			const bin = join(root, "bin");
 			await mkdir(bin);
@@ -47,7 +48,12 @@ describe("Node sandbox host", () => {
 
 			vi.stubEnv("VETTA_LINUX_BWRAP_PATH", system);
 			expect(findLinuxBubblewrapBinary({ bundledPath })).toEqual({ path: system, backend: "system-bwrap" });
+			vi.stubEnv("PATH", bin);
+			expect(resolveLinuxBubblewrapPath("bwrap")).toBe(system);
+			expect(resolveLinuxBubblewrapPath("./bundled")).toBe(bundledPath);
+			expect(() => resolveLinuxBubblewrapPath("bundled")).toThrow("Linux sandbox requires bubblewrap");
 		} finally {
+			cwd.mockRestore();
 			vi.unstubAllEnvs();
 			await rm(root, { recursive: true, force: true });
 		}
