@@ -128,6 +128,7 @@ export interface AppearanceSettingsModel {
 	chatBackgroundId: ChatBackgroundId;
 	chatBackgroundOptions: AppearanceChatBackgroundOption[];
 	labels: {
+		appIcon: { description: string; done: string };
 		/** 「新会话页装饰」这块合并区域的说明，点明装饰件与纹理只影响新会话页。 */
 		newSessionDecorHint: string;
 		newSessionDecorTitle: string;
@@ -361,6 +362,7 @@ export function useAppearanceSettingsModel(): AppearanceSettingsModel {
 
 	const labels = useMemo(
 		() => ({
+			appIcon: { description: t("appIconPicker.description"), done: t("appIconPicker.done") },
 			newSessionDecorHint: t("newSessionDecorHint"),
 			newSessionDecorTitle: t("newSessionDecorTitle"),
 			ornamentHint: t("ornamentHint"),

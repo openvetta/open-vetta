@@ -3,13 +3,15 @@
  * 外观设置页的「新会话页装饰」这块区域：装饰件与纹理收在同一块里，
  * 用户点纹理卡片能把选择交回模型，选中态跟着走。
  */
-import { render } from "@testing-library/react";
+import { render, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useChatBackground } from "@shared/hooks/useChatBackground";
 import { CHAT_BACKGROUND_STORAGE_KEY } from "@shared/theme/chat-background";
 import { applyInitialUserBubbleAppearance, USER_BUBBLE_PALETTE } from "@shared/theme/user-bubble-appearance";
 import { createStore, Provider } from "jotai";
+import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
+import type { AppIconId } from "@/shared/app-icon";
 import type { AppearanceSettingsModel } from "./useAppearanceSettingsModel";
 
 const { renderMarioPreview } = vi.hoisted(() => ({ renderMarioPreview: vi.fn() }));
@@ -72,6 +74,7 @@ function model(
 			{ hint: "chatBackgroundDoodleHint", id: "doodle", label: "涂鸦" },
 		],
 		labels: {
+			appIcon: { description: "挑一个喜欢的图标", done: "完成" },
 			newSessionDecorHint: "newSessionDecorHint",
 			newSessionDecorTitle: "新会话页装饰",
 			ornamentHint: "ornamentHint",
@@ -265,29 +268,53 @@ describe("AppearanceSettingsView 的新会话页装饰区域", () => {
 		expect(renderMarioPreview).toHaveBeenCalledTimes(rendered);
 	});
 
-	it("应用图标区：只显示当前图标，点开 popover 选另一个把 id 交回模型", async () => {
-		const setAppIcon = vi.fn();
-		const view = render(<AppearanceSettingsView model={model({ actions: { setAppIcon } })} />);
+	it("应用图标：打开浮层换一个图标，选中态随之移动，点完成后设置行显示新图标", async () => {
+		const user = userEvent.setup();
+		function Harness() {
+			const [iconId, setIconId] = useState<AppIconId>("default");
+			const base = model();
+			return (
+				<AppearanceSettingsView
+					model={{
+						...base,
+						actions: { ...base.actions, setAppIcon: setIconId },
+						appIconGroups: base.appIconGroups.map((group) => ({
+							...group,
+							options: group.options.map((option) => ({ ...option, active: option.id === iconId })),
+						})),
+					}}
+				/>
+			);
+		}
+		const view = render(<Harness />);
 
-		expect(view.getAllByText("应用图标").length).toBeGreaterThan(0);
-		expect(view.queryByTitle("编程")).toBeNull();
-		await userEvent.click(view.getByText("默认"));
-		await userEvent.click(await view.findByRole("button", { name: "像素" }));
-		await userEvent.click(view.getByTitle("编程"));
+		expect(view.queryByRole("dialog")).toBeNull();
+		await user.click(view.getByRole("button", { name: "默认" }));
+		const dialog = within(await view.findByRole("dialog", { name: "应用图标" }));
+		expect(dialog.getByRole("button", { name: "默认", pressed: true })).toBeTruthy();
 
-		expect(setAppIcon).toHaveBeenCalledWith("coding");
+		await user.click(dialog.getByRole("button", { name: "像素" }));
+		await user.click(dialog.getByRole("button", { name: "编程", pressed: false }));
+		expect(dialog.getByRole("button", { name: "编程", pressed: true })).toBeTruthy();
+
+		await user.click(dialog.getByRole("button", { name: "完成" }));
+		expect(view.queryByRole("dialog")).toBeNull();
+		expect(view.getByRole("button", { name: "编程" })).toBeTruthy();
 	});
 
-	it("应用图标 popover 按风格分组，打开时停在当前图标所在的组，切换分组只显示该组", async () => {
+	it("应用图标浮层按风格分组，重新打开时回到当前图标所在的组", async () => {
+		const user = userEvent.setup();
 		const view = render(<AppearanceSettingsView model={model()} />);
 
-		await userEvent.click(view.getByText("默认"));
-		expect(await view.findByTitle("默认")).toBeTruthy();
-		expect(view.queryByTitle("柯基")).toBeNull();
+		await user.click(view.getByRole("button", { name: "默认" }));
+		await user.click(await view.findByRole("button", { name: "动物" }));
+		expect(view.getByRole("button", { name: "柯基" })).toBeTruthy();
+		expect(view.queryByRole("button", { name: "默认" })).toBeNull();
 
-		await userEvent.click(view.getByRole("button", { name: "动物" }));
-		expect(view.getByTitle("柯基")).toBeTruthy();
-		expect(view.queryByTitle("默认")).toBeNull();
+		await user.click(view.getByRole("button", { name: "完成" }));
+		await user.click(view.getByRole("button", { name: "默认" }));
+		expect(await view.findByRole("button", { name: "默认", pressed: true })).toBeTruthy();
+		expect(view.queryByRole("button", { name: "柯基" })).toBeNull();
 	});
 
 	it("界面大小行只显示当前百分比，点开 popover 后恢复默认在默认值时不可点", async () => {

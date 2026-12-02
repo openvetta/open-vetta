@@ -1329,6 +1329,10 @@
   "chatBackgroundDoodleTitle": "涂鸦",
   "chatBackgroundDoodleHint": "铺满极细线的小图标，整体透一层五颜六色的渐变。",
   "section_appearance-app-icon": "应用图标",
+  "appIconPicker": {
+    "description": "挑一个喜欢的图标，点选后立即生效。",
+    "done": "完成"
+  },
   "appIconGroup_classic": "经典",
   "appIconGroup_animals": "动物",
   "appIconGroup_pixel": "像素",

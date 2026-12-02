@@ -1329,6 +1329,10 @@
   "chatBackgroundDoodleTitle": "Doodle",
   "chatBackgroundDoodleHint": "Thin-line icons tiled edge to edge, washed in a single colorful gradient.",
   "section_appearance-app-icon": "App Icon",
+  "appIconPicker": {
+    "description": "Pick an icon you like. It applies as soon as you click it.",
+    "done": "Done"
+  },
   "appIconGroup_classic": "Classic",
   "appIconGroup_animals": "Animals",
   "appIconGroup_pixel": "Pixel",
