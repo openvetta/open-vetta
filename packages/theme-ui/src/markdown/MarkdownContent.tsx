@@ -27,7 +27,7 @@ import { type OpenUrlHandler, UrlLinkBadge } from "./UrlLinkBadge";
 import { WebsiteIcon } from "./WebsiteIcon";
 import { useRenderSnapshot } from "./use-render-snapshot";
 import { chatUrlTransform, classifyMarkdownLink, normalizeLocalFileLinksInMarkdown } from "./markdown-link";
-import { useStreamingDisplayText, rehypeStreamingChunks } from "./streaming";
+import { useStreamingDisplayText } from "./streaming";
 import {
 	INLINE_TOKEN_TAG,
 	rehypeInlineTokens,
@@ -80,7 +80,6 @@ function basename(path: string): string {
 }
 
 interface MarkdownDocumentProps {
-	animateChunks: boolean;
 	components: Components;
 	definition: MarkdownDefinition;
 	inlineTokens?: InlineTokenSupport;
@@ -93,7 +92,6 @@ interface MarkdownDocumentProps {
  * 已提交块不会跟着整篇重跑 remark；流式结束后分块结构保持不变，已提交块不会重挂。
  */
 const MarkdownDocument = memo(function MarkdownDocument({
-	animateChunks,
 	components,
 	definition,
 	inlineTokens,
@@ -103,10 +101,9 @@ const MarkdownDocument = memo(function MarkdownDocument({
 	const hasStructuredAnnotations = inlineTokens?.annotations !== undefined;
 	const rehypePlugins = useMemo(() => {
 		const plugins: NonNullable<Options["rehypePlugins"]> = [...(definition.rehypePlugins ?? [])];
-		if (animateChunks) plugins.push(rehypeStreamingChunks);
 		if (inlineTokens && !hasStructuredAnnotations) plugins.push(() => rehypeInlineTokens(inlineTokens.parse));
 		return plugins.length > 0 ? plugins : undefined;
-	}, [animateChunks, hasStructuredAnnotations, inlineTokens, definition]);
+	}, [hasStructuredAnnotations, inlineTokens, definition]);
 	const markdownSource = useMemo(() => normalizeLocalFileLinksInMarkdown(text), [text]);
 	const normalizedAnnotations = useMemo(
 		() =>
@@ -148,8 +145,8 @@ const MarkdownDocument = memo(function MarkdownDocument({
  * Memo'd markdown renderer for chat text blocks. Host injects file/url handlers and theme.
  *
  * `components` 映射的函数引用必须在 streaming 期间保持稳定：React 把 components.p 等
- * 当成元素类型；引用一变就会整树 remount，`.streaming-chunk` 的 CSS 入场动画对已有
- * 文本整段重播，表现为 text block 高频闪烁。labels / 回调通过 ref 读取，不进 deps。
+ * 当成元素类型；引用一变就会整树 remount，已有文本整段重挂，表现为 text block 高频闪烁。
+ * labels / 回调通过 ref 读取，不进 deps。
  */
 export const MarkdownContent = memo(function MarkdownContent({
 	text,
@@ -169,9 +166,7 @@ export const MarkdownContent = memo(function MarkdownContent({
 	const definition = definitionOverride ?? inheritedDefinition;
 	const definitionRef = useRef(definition);
 	definitionRef.current = definition;
-	const { displayText, animateChunks } = useStreamingDisplayText(text, isStreamingTail);
-	const chunkedRef = useRef(false);
-	if (animateChunks) chunkedRef.current = true;
+	const displayText = useStreamingDisplayText(text, isStreamingTail);
 	const frozenBlocksRef = useRef(false);
 	if (isStreamingTail && !inlineTokens) frozenBlocksRef.current = true;
 	const splitDocuments = frozenBlocksRef.current && !inlineTokens;
@@ -392,10 +387,7 @@ export const MarkdownContent = memo(function MarkdownContent({
 		[theme],
 	);
 
-	// 分段 span 一旦挂上就保留到实例卸载：结束时若把 rehype 插件撤掉，整个尾块会重建 DOM，
-	// 表现为回复结尾「卡一下」。「最新短语略暗」只挂在包裹类上，撤掉包裹类就恢复全亮，DOM 不动。
-	// 切块一旦启用就保持到实例卸载：流式结束时 `animateChunks` 要等 settle 才关，若此刻把
-	// 已冻结块并回单一文档，已上屏的节点会整段重挂并再包成 `.streaming-chunk` 重放淡入。
+	// 切块一旦启用就保持到实例卸载：流式结束时若把已冻结块并回单一文档，已上屏的节点会整段重挂。
 	// 稳定块只按已闭合的顶层围栏切分，分块与整篇渲染结果一致，因此结束后不需要再合并。
 	const split = useMemo(
 		() => renderText === displayText ? candidateSplit : splitDocuments ? splitStableMarkdownBlocks(renderText) : null,
@@ -406,11 +398,10 @@ export const MarkdownContent = memo(function MarkdownContent({
 	const showTail = !split || tail.length > 0 || committed.length === 0;
 
 	return (
-		<MarkdownHostProvider host={host}><div className={cn("markdown-body break-words", animateChunks && "markdown-streaming-tail", className)}>
+		<MarkdownHostProvider host={host}><div className={cn("markdown-body break-words", className)}>
 			{committed.map((block, index) => (
 				<MarkdownDocument
 					key={`committed-${index}`}
-					animateChunks={false}
 					components={components}
 					definition={definition}
 					live={false}
@@ -420,7 +411,6 @@ export const MarkdownContent = memo(function MarkdownContent({
 			{showTail ? (
 				<MarkdownDocument
 					key="tail"
-					animateChunks={chunkedRef.current}
 					components={components}
 					definition={definition}
 					inlineTokens={inlineTokens}
