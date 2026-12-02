@@ -19,6 +19,14 @@ export function isExpandable(frame: VetdFrameEntry, fullHeight: number | null): 
 }
 
 /**
+ * 画布上看到的可能不是全部内容：收起着，且装不下或还没量出来。没量过按「可能有」算
+ * （与 {@link isExpandable} 相反）：右键菜单宁可多给一项「复制完整长图」，也别让它缺席。
+ */
+export function hidesContent(frame: VetdFrameEntry, fullHeight: number | null): boolean {
+	return frame.expanded !== true && (fullHeight === null || isExpandable(frame, fullHeight));
+}
+
+/**
  * 画布显示用的 frame：展开且量到了内容高度的，高度换成内容高度；其余原样返回同一个
  * 引用（FrameView 走 memo，平白换引用会让它重渲染）。
  */
