@@ -40,7 +40,7 @@ describe("Vetta Desktop smoke — boot contract", () => {
 		expect(snapshot.ready).toBe(true);
 		expect(snapshot.name.length).toBeGreaterThan(0);
 		if (process.platform === "linux" && process.env.VETTA_E2E_PACKAGED === "1") {
-			expect(snapshot.desktopName).toBe("Vetta.desktop");
+			expect(snapshot.desktopName).toBe("vetta.desktop");
 		}
 		expect(snapshot.version.length).toBeGreaterThan(0);
 		expect(snapshot.windowCount).toBeGreaterThanOrEqual(1);

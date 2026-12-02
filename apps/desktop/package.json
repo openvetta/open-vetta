@@ -3,7 +3,7 @@
 	"version": "0.6.38",
 	"description": "Vetta Desktop App",
 	"author": "Vetta",
-	"desktopName": "Vetta.desktop",
+	"desktopName": "vetta.desktop",
 	"type": "module",
 	"private": true,
 	"main": "dist/main/index.js",

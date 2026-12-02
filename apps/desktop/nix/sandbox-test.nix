@@ -30,7 +30,7 @@ let
     ln -s ${largeTool}/bin/check-tool-data "$out/bin/check-tool-data"
   '';
 
-  # Electron's Node mode has no app object. Use the packaged binary resolver.
+  # Electron's Node mode has no app object for the desktop capability probe.
   electron = writeText "electron.mjs" "export const app = { isPackaged: true };";
   runner = runCommand "vetta-sandbox-test.mjs" { nativeBuildInputs = [ esbuild ]; } ''
     cd ${../src/main/sandbox}
@@ -38,14 +38,11 @@ let
       --alias:@vetta/runtime-node=${../../../packages/runtime-node/src} \
       --alias:@vetta/action-rpc=${../../../packages/action-rpc/src/endpoint-file.ts} \
       --outfile="$out" <<'JS'
-    import { resolveLinuxBubblewrapBinary } from "./binary-resolver.ts";
     import { assertSandboxAvailableForMode } from "./capability.ts";
     import { createLinuxBubblewrapCommandOperations, runWithSandboxShellGrant } from "@vetta/runtime-node/sandbox";
 
-    const bubblewrapPath = resolveLinuxBubblewrapBinary()?.path;
     await assertSandboxAvailableForMode("sandbox", async () => "sandbox");
     const shell = createLinuxBubblewrapCommandOperations({
-      bubblewrapPath,
       resolveShell: () => ({ executable: "/bin/bash", args: ["-c"] }),
     });
     const [command, path, ...allowWriteRoots] = process.argv.slice(2);
@@ -96,22 +93,20 @@ testers.runNixOSTest {
         return as_user(f"cd workspace && ELECTRON_RUN_AS_NODE=1 {args}")
 
     machine.wait_for_unit("multi-user.target")
-    metadata = 'const pkg = require(process.resourcesPath + "/app.asar/package.json"); pkg.desktopName ?? (pkg.name + ".desktop")'
-    desktop_id = machine.succeed(as_user("ELECTRON_RUN_AS_NODE=1 vetta -p " + shlex.quote(metadata))).strip()
-    desktop_entry = f"${vetta}/share/applications/{desktop_id}"
-    machine.succeed(f"grep -Fx 'StartupWMClass=Vetta' {desktop_entry}")
+    desktop_entry = "${vetta}/share/applications/vetta.desktop"
+    machine.succeed(f"grep -Fx 'StartupWMClass=vetta' {desktop_entry}")
     machine.succeed(f"grep -Fx 'Icon=Vetta' {desktop_entry}")
     machine.succeed("test -r ${vetta}/share/icons/hicolor/256x256/apps/Vetta.png")
     machine.succeed(as_user(
         "nix profile add --offline --profile desktop-profile ${vetta} ${shared-mime-info} "
         "&& test -x desktop-profile/bin/vetta "
-        f"&& test -r desktop-profile/share/applications/{desktop_id}"
+        "&& test -r desktop-profile/share/applications/vetta.desktop"
     ))
     machine.succeed(as_user(
         "touch package.json && zip -q plugin.vettapkg package.json "
         "&& gio info -a standard::content-type plugin.vettapkg | grep -F 'application/vnd.vetta.plugin+zip' "
-        f"&& gio mime application/vnd.vetta.plugin+zip | grep -F '{desktop_id}' "
-        f"&& gio mime x-scheme-handler/vetta | grep -F '{desktop_id}'"
+        "&& gio mime application/vnd.vetta.plugin+zip | grep -F 'vetta.desktop' "
+        "&& gio mime x-scheme-handler/vetta | grep -F 'vetta.desktop'"
     ))
     machine.succeed(as_user(
         "mkdir workspace sibling && echo original > sibling/marker "

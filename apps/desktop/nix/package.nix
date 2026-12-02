@@ -1,12 +1,10 @@
 {
   lib,
   appimageTools,
-  asar,
   bubblewrap,
   coreutils,
   desktop-file-utils,
   fetchurl,
-  jq,
   makeWrapper,
   nix,
   util-linux,
@@ -43,9 +41,7 @@ appimageTools.wrapType2 (finalAttrs: {
   ];
 
   nativeBuildInputs = [
-    asar
     desktop-file-utils
-    jq
     makeWrapper
   ];
 
@@ -58,13 +54,11 @@ appimageTools.wrapType2 (finalAttrs: {
     wrapProgram "$out/bin/vetta" --unset APPIMAGE \
       --set-default VETTA_LINUX_BWRAP_PATH "$out/libexec/vetta-bwrap"
 
-    # Match the app ID Electron derives from the packaged manifest.
-    asar extract-file ${finalAttrs.contents}/resources/app.asar package.json
-    desktop_name=$(jq -r '.desktopName // (.name + ".desktop")' package.json)
-    cp ${finalAttrs.contents}/*.desktop "$desktop_name"
+    cp ${finalAttrs.contents}/*.desktop vetta.desktop
     desktop-file-install --dir="$out/share/applications" \
       --set-key=Exec --set-value="$out/bin/vetta %U" \
-      --remove-key=X-AppImage-Version "$desktop_name"
+      --set-key=StartupWMClass --set-value=vetta \
+      --remove-key=X-AppImage-Version vetta.desktop
     cp -r ${finalAttrs.contents}/usr/share/icons "$out/share/"
     install -Dm444 -t "$out/share/mime/packages" ${finalAttrs.contents}/usr/share/mime/packages/Vetta.xml
   '';

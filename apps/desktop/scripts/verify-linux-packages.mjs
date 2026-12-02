@@ -11,7 +11,7 @@ const defaultReleaseDir = join(packageDir, "release");
 const requiredPayloadPaths = [
 	"/opt/Vetta/Vetta",
 	"/opt/Vetta/resources/package-type",
-	"/usr/share/applications/Vetta.desktop",
+	"/usr/share/applications/vetta.desktop",
 	"/usr/share/mime/packages/Vetta.xml",
 ];
 
