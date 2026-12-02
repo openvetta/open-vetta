@@ -20,8 +20,10 @@ With flakes enabled, run or install the official x86_64 AppImage from the reposi
 
 ```bash
 nix run .#vetta          # Run once
-nix profile add .#vetta  # Install with a desktop menu entry
+nix profile add .#vetta  # Install with a desktop menu entry (Nix 2.30+)
 ```
+
+On Nix versions before 2.30, install with `nix profile install .#vetta`.
 
 To register `.vettapkg` files and `vetta://` links system-wide, set `inputs.open-vetta.url = "github:openvetta/open-vetta/dev";` in your flake and add the package in a NixOS module with access to `inputs`.
 

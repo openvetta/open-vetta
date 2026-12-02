@@ -20,8 +20,10 @@ macOS、Windows、Linux 安装包：
 
 ```bash
 nix run .#vetta          # 临时运行
-nix profile add .#vetta  # 安装并添加应用菜单入口
+nix profile add .#vetta  # 安装并添加应用菜单入口（Nix 2.30 及以上）
 ```
+
+使用 Nix 2.30 之前的版本时，请用 `nix profile install .#vetta` 安装。
 
 要在系统中注册 `.vettapkg` 文件和 `vetta://` 链接，在 flake 中设置 `inputs.open-vetta.url = "github:openvetta/open-vetta/dev";`，并在可访问 `inputs` 的 NixOS 模块中添加软件包。
 
