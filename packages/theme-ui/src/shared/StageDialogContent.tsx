@@ -10,7 +10,8 @@ export function StageDialogContent({
 	onCloseAutoFocus,
 }: {
 	artwork: ReactNode;
-	children: ReactNode;
+	/** Caption column beside the artwork; leave it out to let the artwork stand alone. */
+	children?: ReactNode;
 	/**
 	 * Call `preventDefault()` to keep focus off the first control when the stage opens.
 	 * Focus then lands on the stage itself, so it never stays on the opener outside the modal.
@@ -43,7 +44,9 @@ export function StageDialogContent({
 				<div className="pointer-events-none relative flex min-h-full items-center justify-center px-8 py-10">
 					<div className="flex max-w-full flex-wrap items-start justify-center gap-x-10 gap-y-6">
 						<div className="pointer-events-auto min-w-0 max-w-full">{artwork}</div>
-						<div className="pointer-events-auto flex w-[240px] max-w-full flex-col pt-1">{children}</div>
+						{children ? (
+							<div className="pointer-events-auto flex w-[240px] max-w-full flex-col pt-1">{children}</div>
+						) : null}
 					</div>
 				</div>
 			</Dialog.Content>

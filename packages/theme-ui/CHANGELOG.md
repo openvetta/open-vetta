@@ -4,6 +4,8 @@ All notable changes to `@vetta-org/theme-ui` are documented in this file.
 
 ## [Unreleased]
 
+- `StageDialogContent` 的 `children` 改为可选：不传时只展示 `artwork`，不留右侧说明列。
+- `SegmentedControl` 换外观：去掉灰色底槽与描边，各项平铺，选中项垫一枚圆角胶囊（`secondary` 底色），计数改为小胶囊。API 不变，单项高度为 28px。
 - `ResizeHandle` 新增 `onReset`（双击把手触发），`ActivityPanelRoot` 新增 `onResizeReset` 并接到面板分隔条上：宿主据此实现「双击分隔条恢复默认宽度」。两者都是可选的，不传时行为不变。
 
 ## [0.2.0] — 2026-11-27

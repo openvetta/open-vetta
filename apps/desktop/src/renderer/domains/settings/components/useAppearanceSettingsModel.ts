@@ -14,7 +14,7 @@ import { THEMES } from "@shared/theme/themes";
 import type { ThemeDef } from "@shared/theme/tokens";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { APP_ICON_GROUPS, type AppIconGroupId, type AppIconId } from "@/shared/app-icon";
+import { APP_ICON_IDS, type AppIconId } from "@/shared/app-icon";
 import { isAppearanceUiThemeEnabled } from "@/shared/feature-flags";
 import type { LanguagePreference } from "@/shared/i18n/config";
 import { UI_ZOOM_DEFAULT, UI_ZOOM_STEPS, uiZoomStepIndex } from "@/shared/ui-zoom";
@@ -22,22 +22,29 @@ import appIconArchitectPreview from "../assets/app-icons/architect.png";
 import appIconAuditorPreview from "../assets/app-icons/auditor.png";
 import appIconBinaryPreview from "../assets/app-icons/binary.png";
 import appIconBlackPreview from "../assets/app-icons/black.png";
+import appIconBlockPreview from "../assets/app-icons/block.png";
 import appIconCodingPreview from "../assets/app-icons/coding.png";
 import appIconCookPreview from "../assets/app-icons/cook.png";
 import appIconDarkPreview from "../assets/app-icons/dark.png";
 import appIconDefaultPreview from "../assets/app-icons/default.png";
 import appIconDesignPreview from "../assets/app-icons/design.png";
+import appIconDropletPreview from "../assets/app-icons/droplet.png";
 import appIconErminePreview from "../assets/app-icons/ermine.png";
 import appIconExecutorPreview from "../assets/app-icons/executor.png";
 import appIconGamePreview from "../assets/app-icons/game.png";
 import appIconLightPreview from "../assets/app-icons/light.png";
+import appIconMiniPreview from "../assets/app-icons/mini.png";
 import appIconOptimizerPreview from "../assets/app-icons/optimizer.png";
+import appIconPenguinPreview from "../assets/app-icons/penguin.png";
+import appIconPromptPreview from "../assets/app-icons/prompt.png";
+import appIconRabbitPreview from "../assets/app-icons/rabbit.png";
 import appIconReadPreview from "../assets/app-icons/read.png";
 import appIconRedPreview from "../assets/app-icons/red.png";
 import appIconResearcherPreview from "../assets/app-icons/researcher.png";
 import appIconRouterPreview from "../assets/app-icons/router.png";
 import appIconSleepPreview from "../assets/app-icons/sleep.png";
 import appIconSportPreview from "../assets/app-icons/sport.png";
+import appIconStrapPreview from "../assets/app-icons/strap.png";
 import appIconStudyPreview from "../assets/app-icons/study.png";
 import appIconSynthesizerPreview from "../assets/app-icons/synthesizer.png";
 import appIconTranslatorPreview from "../assets/app-icons/translator.png";
@@ -104,12 +111,6 @@ export interface AppearanceAppIconOption {
 	preview: string;
 }
 
-export interface AppearanceAppIconGroup {
-	id: AppIconGroupId;
-	label: string;
-	options: AppearanceAppIconOption[];
-}
-
 export interface AppearanceSettingsModel {
 	actions: {
 		changeLanguage: (language: LanguagePreference) => void;
@@ -124,10 +125,11 @@ export interface AppearanceSettingsModel {
 		resetUiZoom: () => void;
 	};
 	activeUiThemeId: string;
-	appIconGroups: AppearanceAppIconGroup[];
+	appIconOptions: AppearanceAppIconOption[];
 	chatBackgroundId: ChatBackgroundId;
 	chatBackgroundOptions: AppearanceChatBackgroundOption[];
 	labels: {
+		appIcon: { close: string; description: string };
 		/** 「新会话页装饰」这块合并区域的说明，点明装饰件与纹理只影响新会话页。 */
 		newSessionDecorHint: string;
 		newSessionDecorTitle: string;
@@ -213,6 +215,13 @@ const UI_THEME_OPTIONS = [
 
 const APP_ICON_PREVIEWS: Record<AppIconId, string> = {
 	default: appIconDefaultPreview,
+	penguin: appIconPenguinPreview,
+	mini: appIconMiniPreview,
+	strap: appIconStrapPreview,
+	rabbit: appIconRabbitPreview,
+	prompt: appIconPromptPreview,
+	block: appIconBlockPreview,
+	droplet: appIconDropletPreview,
 	red: appIconRedPreview,
 	black: appIconBlackPreview,
 	light: appIconLightPreview,
@@ -299,17 +308,13 @@ export function useAppearanceSettingsModel(): AppearanceSettingsModel {
 		[activeThemeId, availableThemes, t, themeRuntimeStatus],
 	);
 
-	const appIconGroups = useMemo<AppearanceAppIconGroup[]>(
+	const appIconOptions = useMemo<AppearanceAppIconOption[]>(
 		() =>
-			APP_ICON_GROUPS.map((group) => ({
-				id: group.id,
-				label: t(`appIconGroup_${group.id}`),
-				options: group.icons.map((id) => ({
-					id,
-					active: appIconId === id,
-					label: t(`appIcon_${id}`),
-					preview: APP_ICON_PREVIEWS[id],
-				})),
+			APP_ICON_IDS.map((id) => ({
+				id,
+				active: appIconId === id,
+				label: t(`appIcon_${id}`),
+				preview: APP_ICON_PREVIEWS[id],
 			})),
 		[appIconId, t],
 	);
@@ -361,6 +366,7 @@ export function useAppearanceSettingsModel(): AppearanceSettingsModel {
 
 	const labels = useMemo(
 		() => ({
+			appIcon: { close: t("appIconPicker.close"), description: t("appIconPicker.description") },
 			newSessionDecorHint: t("newSessionDecorHint"),
 			newSessionDecorTitle: t("newSessionDecorTitle"),
 			ornamentHint: t("ornamentHint"),
@@ -440,7 +446,7 @@ export function useAppearanceSettingsModel(): AppearanceSettingsModel {
 	return {
 		actions,
 		activeUiThemeId: activeThemeId,
-		appIconGroups,
+		appIconOptions,
 		chatBackgroundId: backgroundId,
 		chatBackgroundOptions,
 		labels,
