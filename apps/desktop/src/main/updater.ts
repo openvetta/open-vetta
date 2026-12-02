@@ -21,8 +21,6 @@ import { UpdaterService } from "./updater-service.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
-export type { UpdaterPhase, UpdaterState } from "../shared/updater.js";
-
 export function getAppVersion(): string {
 	return app.isPackaged
 		? app.getVersion()

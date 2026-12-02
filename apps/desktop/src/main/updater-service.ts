@@ -1,7 +1,7 @@
 import { basename } from "node:path";
 import type { BrowserWindow } from "electron";
 
-import type { UpdaterState } from "../shared/updater.js";
+import type { UpdaterState } from "../preload/api-types/updater.js";
 import type { UpdateEngine, UpdateEngineDownload, UpdateEngineInfo } from "./updater-engine.js";
 
 const EVENT_CHANNEL = "vetta:updater:state";
