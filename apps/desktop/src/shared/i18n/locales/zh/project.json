@@ -398,6 +398,7 @@
 		"urlPlaceholder": "https://github.com/owner/repo.git",
 		"parentLabel": "存放到",
 		"choose": "选择…",
+		"clone": "克隆",
 		"stop": "停止",
 		"cloning": "克隆中…",
 		"registerFailedTitle": "克隆完成，但无法添加为项目",

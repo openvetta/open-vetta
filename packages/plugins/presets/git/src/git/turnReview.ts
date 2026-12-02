@@ -3,6 +3,7 @@ import { resolveRepoRoot } from "./run";
 import { emitRefreshSignal, turnReviewSlot } from "./runtime";
 import type { TurnFileChange } from "./turnSnapshot";
 import { applyTreeToPaths, diffSnapshots, pathsChangedSince, snapshotWorktree, touchedPaths } from "./turnSnapshot";
+import { loadSavedReviews, saveReviews } from "./turnReviewStore";
 
 /**
  * What the last agent turn changed in a working directory, and what the user is
@@ -10,8 +11,13 @@ import { applyTreeToPaths, diffSnapshots, pathsChangedSince, snapshotWorktree, t
  *
  * Owned here rather than by the turn card, so the card, the panel's review view
  * and the conversation-event wiring in `activate` all read one source. State is
- * keyed by conversation cwd and survives session switches and remounts.
+ * keyed by conversation cwd and survives session switches and remounts; it is
+ * also saved to plugin storage (see `turnReviewStore`) and read back on start,
+ * so an app restart does not take the card and the review view with it.
  */
+
+/** Batch saves: typing a note or toggling several files writes the file once. */
+const SAVE_DEBOUNCE_MS = 300;
 
 /** Which side of a diff a comment points at: the new text, or text the turn removed. */
 export type ReviewSide = "additions" | "deletions";
@@ -67,6 +73,12 @@ interface ReviewState {
 	/** Latest unanswered "show the review" request; the panel may not be mounted yet. */
 	pendingRequest: { cwd: string; path: string | null } | null;
 	nextCommentId: number;
+	/** cwds whose review this process set or cleared, and when; saved reviews never override them. */
+	changedAt: Map<string, number>;
+	saveTimer: ReturnType<typeof setTimeout> | null;
+	/** Tail of the save chain, so two saves never interleave their read-modify-write. */
+	saving: Promise<void>;
+	hydration: Promise<void> | null;
 }
 
 function state(): ReviewState {
@@ -79,14 +91,70 @@ function state(): ReviewState {
 		reviewRequests: new Set(),
 		pendingRequest: null,
 		nextCommentId: 1,
+		changedAt: new Map(),
+		saveTimer: null,
+		saving: Promise.resolve(),
+		hydration: null,
 	}));
+}
+
+function scheduleSave(): void {
+	const s = state();
+	if (s.saveTimer !== null) clearTimeout(s.saveTimer);
+	s.saveTimer = setTimeout(() => {
+		s.saveTimer = null;
+		const reviews = new Map(s.reviews);
+		const changedAt = new Map(s.changedAt);
+		s.saving = s.saving.then(() => saveReviews(reviews, changedAt));
+	}, SAVE_DEBOUNCE_MS);
 }
 
 function publish(cwd: string, review: TurnReview | null): void {
 	const s = state();
+	// Marked even when there was nothing to clear: a turn that started here must
+	// not have an older saved review resurrected under it by a late hydration.
+	s.changedAt.set(cwd, Date.now());
 	if (review) s.reviews.set(cwd, review);
 	else if (!s.reviews.delete(cwd)) return;
+	scheduleSave();
 	for (const listener of s.listeners) listener();
+}
+
+/**
+ * Read saved reviews back (once per process; wired from `activate`). A directory
+ * whose review already changed in this process keeps the newer state.
+ */
+export function hydrateTurnReviews(): Promise<void> {
+	const s = state();
+	if (!s.hydration) {
+		s.hydration = loadSavedReviews().then((saved) => {
+			let added = false;
+			for (const [cwd, review] of saved) {
+				if (s.changedAt.has(cwd) || s.reviews.has(cwd)) continue;
+				s.reviews.set(cwd, review);
+				added = true;
+				for (const comment of review.comments) {
+					const n = Number(/^c(\d+)$/.exec(comment.id)?.[1]);
+					if (n >= s.nextCommentId) s.nextCommentId = n + 1;
+				}
+			}
+			if (added) for (const listener of s.listeners) listener();
+		});
+	}
+	return s.hydration;
+}
+
+/** Test hook: resolves once pending saves have been written. */
+export async function flushTurnReviewSaves(): Promise<void> {
+	const s = state();
+	if (s.saveTimer !== null) {
+		clearTimeout(s.saveTimer);
+		s.saveTimer = null;
+		const reviews = new Map(s.reviews);
+		const changedAt = new Map(s.changedAt);
+		s.saving = s.saving.then(() => saveReviews(reviews, changedAt));
+	}
+	await s.saving;
 }
 
 function update(cwd: string, change: (review: TurnReview) => TurnReview): void {
@@ -290,5 +358,9 @@ export function resetTurnReviews(): void {
 	s.pending = null;
 	s.pendingRequest = null;
 	s.activeCwd = null;
+	s.changedAt.clear();
+	s.hydration = null;
+	if (s.saveTimer !== null) clearTimeout(s.saveTimer);
+	s.saveTimer = null;
 	for (const listener of s.listeners) listener();
 }
