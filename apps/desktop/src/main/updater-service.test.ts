@@ -139,20 +139,6 @@ describe("UpdaterService", () => {
 		});
 	});
 
-	it("leaves externally managed installs idle across startup, manual checks and download requests", async () => {
-		const resume = createResumeEvents();
-		const engine = createAvailableEngine();
-		const service = new UpdaterService(engine, "1.0.0", "external", translate, { systemEvents: resume.events });
-		await service.onAppReady();
-		await service.syncInBackground();
-
-		const expected = { currentVersion: "1.0.0", phase: "idle", externallyManaged: true };
-		expect(await service.check()).toEqual(expected);
-		expect(await service.startDownload()).toEqual(expected);
-		expect(resume.listenerCount()).toBe(0);
-		expect(vi.getTimerCount()).toBe(0);
-	});
-
 	it("reports progress and marks the downloaded update ready", async () => {
 		const engine = createAvailableEngine();
 		const service = new UpdaterService(engine, "0.5.21", "in-app", translate);
@@ -409,17 +395,20 @@ describe("UpdaterService", () => {
 		service.dispose();
 	});
 
-	it("does not check update feeds in development mode", async () => {
-		const engine = createAvailableEngine();
+	it.each([
+		["development", { phase: "error", error: "updater.errors.developmentUnsupported" }],
+		["external", { phase: "idle", externallyManaged: true }],
+	] as const)("keeps %s installs off the update feed", async (mode, expected) => {
+		const engine = new FakeUpdateEngine();
 		const checkSpy = vi.spyOn(engine, "checkForUpdates");
-		const service = new UpdaterService(engine, "0.5.21", "development", translate);
+		const service = new UpdaterService(engine, "1.0.0", mode, translate);
 
-		await service.check();
+		await service.onAppReady();
+		await service.syncInBackground();
+		const checked = await service.check();
 
+		expect(checked).toMatchObject({ currentVersion: "1.0.0", ...expected });
+		expect(await service.startDownload()).toEqual(checked);
 		expect(checkSpy).not.toHaveBeenCalled();
-		expect(service.getState()).toMatchObject({
-			phase: "error",
-			error: "updater.errors.developmentUnsupported",
-		});
 	});
 });

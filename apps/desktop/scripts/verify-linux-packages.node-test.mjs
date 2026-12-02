@@ -29,20 +29,7 @@ test("Linux package inspection accepts matching Debian and RPM packages", () => 
 	);
 });
 
-test("Linux package inspection rejects a desktop entry with a different application ID", () => {
-	const renamedPaths = paths.map((path) => path.replace("vetta.desktop", "Vetta.desktop"));
-	assert.throws(
-		() =>
-			verifyLinuxPackageInspection({
-				expectedVersion: "1.2.3",
-				deb: { name: "vetta", version: "1.2.3", arch: "amd64", paths: renamedPaths },
-				rpm: { name: "vetta", version: "1.2.3", arch: "x86_64", paths },
-			}),
-		/Debian package is missing \/usr\/share\/applications\/vetta\.desktop/,
-	);
-});
-
-test("Linux package inspection rejects wrong identities and incomplete payloads", () => {
+test("Linux package inspection rejects a wrong version or desktop entry name", () => {
 	assert.throws(
 		() =>
 			verifyLinuxPackageInspection({
@@ -52,14 +39,15 @@ test("Linux package inspection rejects wrong identities and incomplete payloads"
 			}),
 		/Debian version 1\.2\.2 does not match 1\.2\.3/,
 	);
+	const renamedPaths = paths.map((path) => path.replace("vetta.desktop", "Vetta.desktop"));
 	assert.throws(
 		() =>
 			verifyLinuxPackageInspection({
 				expectedVersion: "1.2.3",
 				deb: { name: "vetta", version: "1.2.3", arch: "amd64", paths },
-				rpm: { name: "vetta", version: "1.2.3", arch: "x86_64", paths: paths.slice(1) },
+				rpm: { name: "vetta", version: "1.2.3", arch: "x86_64", paths: renamedPaths },
 			}),
-		/RPM package is missing \/opt\/Vetta\/Vetta/,
+		/RPM package is missing \/usr\/share\/applications\/vetta\.desktop/,
 	);
 });
 

@@ -46,10 +46,9 @@ describe("Node sandbox host", () => {
 			expect(resolveLinuxBubblewrapPath()).toBe(system);
 			expect(findLinuxBubblewrapBinary({ bundledPath })).toEqual({ path: bundledPath, backend: "bundled-bwrap" });
 
-			vi.stubEnv("VETTA_LINUX_BWRAP_PATH", system);
+			vi.stubEnv("VETTA_LINUX_BWRAP_PATH", "bwrap");
 			expect(findLinuxBubblewrapBinary({ bundledPath })).toEqual({ path: system, backend: "system-bwrap" });
 			vi.stubEnv("PATH", bin);
-			expect(resolveLinuxBubblewrapPath("bwrap")).toBe(system);
 			expect(resolveLinuxBubblewrapPath("./bundled")).toBe(bundledPath);
 			expect(() => resolveLinuxBubblewrapPath("bundled")).toThrow("Linux sandbox requires bubblewrap");
 		} finally {

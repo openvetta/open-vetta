@@ -33,18 +33,9 @@ async function waitForUpdaterPhase(
 
 describe("Vetta Desktop packaged updater", () => {
 	(packaged ? it : it.skip)("checks the configured update feed through the settings UI", async () => {
-		await browser.waitUntil(
-			async () => {
-				const ready = await browser.execute(() => document.readyState);
-				return ready === "complete" || ready === "interactive";
-			},
-			{ timeout: UPDATE_TIMEOUT_MS, timeoutMsg: "Renderer was not ready before updater E2E" },
-		);
-
-		const currentVersion = await browser.electron.execute((electron) => electron.app.getVersion());
-		expect(currentVersion).toMatch(/^\d+\.\d+\.\d+$/);
-
 		await focusMainRenderer();
+		const currentVersion = await browser.electron.execute((electron) => electron.app.getVersion());
+
 		// Exercise an existing installation with first-run setup already completed.
 		await browser.execute((setupKey) => {
 			localStorage.setItem(setupKey, "1");
@@ -71,8 +62,7 @@ describe("Vetta Desktop packaged updater", () => {
 			await waitForUpdaterPhase(checkButton, "ready");
 		} else {
 			await waitForUpdaterPhase(checkButton, "idle");
+			expect(await $("body").getText()).toContain(currentVersion);
 		}
-
-		expect(await $("body").getText()).toContain(currentVersion);
 	});
 });

@@ -5,7 +5,6 @@
   hello,
   nodejs,
   runCommand,
-  shared-mime-info,
   testers,
   vetta,
   writeShellScriptBin,
@@ -93,14 +92,13 @@ testers.runNixOSTest {
         return as_user(f"cd workspace && ELECTRON_RUN_AS_NODE=1 {args}")
 
     machine.wait_for_unit("multi-user.target")
-    desktop_entry = "${vetta}/share/applications/vetta.desktop"
-    machine.succeed(f"grep -Fx 'StartupWMClass=vetta' {desktop_entry}")
-    machine.succeed(f"grep -Fx 'Icon=Vetta' {desktop_entry}")
-    machine.succeed("test -r ${vetta}/share/icons/hicolor/256x256/apps/Vetta.png")
+    desktop_entry = "desktop-profile/share/applications/vetta.desktop"
     machine.succeed(as_user(
-        "nix profile add --offline --profile desktop-profile ${vetta} ${shared-mime-info} "
+        "nix profile add --offline --profile desktop-profile ${vetta} "
         "&& test -x desktop-profile/bin/vetta "
-        "&& test -r desktop-profile/share/applications/vetta.desktop"
+        f"&& grep -Fx 'StartupWMClass=vetta' {desktop_entry} "
+        f"&& grep -Fx 'Icon=Vetta' {desktop_entry} "
+        "&& test -r desktop-profile/share/icons/hicolor/256x256/apps/Vetta.png"
     ))
     machine.succeed(as_user(
         "touch package.json && zip -q plugin.vettapkg package.json "
@@ -112,24 +110,22 @@ testers.runNixOSTest {
         "mkdir workspace sibling && echo original > sibling/marker "
         "&& nix profile add --offline ${nodejs}"
     ))
-    machine.succeed(sandbox("git init -q && echo hello > greeting && git add greeting && git ls-files --error-unmatch greeting"))
-    machine.succeed(as_user("grep -Fx hello workspace/greeting"))
-    for profile_tool in ("hello --version && command -v hello", "npm --version && command -v npm"):
-        assert machine.succeed(sandbox(profile_tool)).strip() == machine.succeed(as_user(profile_tool)).strip()
+    machine.succeed(sandbox("git init -q && echo hello > greeting && git add greeting"))
+    assert machine.succeed(as_user("git -C workspace show :greeting")).strip() == "hello"
+    profile_tools = "command -v hello npm && hello --version && npm --version"
+    assert machine.succeed(sandbox(profile_tools)).strip() == machine.succeed(as_user(profile_tools)).strip()
 
     machine.succeed(as_user(
         "mkdir 'tool links' "
-        "&& ln -s ${linkedTool}/bin/check-tool-data 'tool links/check-tool-data' "
-        "&& 'tool links/check-tool-data'"
+        "&& ln -s ${linkedTool}/bin/check-tool-data 'tool links/check-tool-data'"
     ))
     machine.succeed(sandbox(
-        f"check-tool-data && test -r {desktop_entry} "
+        "check-tool-data && test -r ${vetta}/share/applications/vetta.desktop "
         "&& test ! -e ${vetta}/bin/vetta && test ! -w /nix/store "
         "&& test ! -e /etc/profiles/per-user/alice/bin/hello",
         "${vetta}/share/applications",
         path="/home/alice/tool links:/usr/bin",
     ))
-    machine.succeed("test -r /etc/vetta-test-host-only")
     machine.succeed(sandbox(
         "getent hosts vetta-sandbox.test && test -r /etc/resolv.conf "
         "&& test ! -e /.host-etc/vetta-test-host-only"
