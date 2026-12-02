@@ -26,12 +26,18 @@ export interface MaterialTarget {
 	frameError?(frameId: string): string | null;
 }
 
+/**
+ * 构建失败的帧渲染的是错误占位，永远不会发出「画完了」的信号——离屏截图只会
+ * 白等到超时。先问一声，立刻把编译错误报出去。
+ */
+export function assertFrameBuilds({ frame, frameError }: MaterialTarget): void {
+	const buildError = (frameError ?? getFrameError)(frame.id);
+	if (buildError) throw new Error(`Frame "${frame.id}" cannot build:\n${buildError}`);
+}
+
 export async function captureMaterial(target: MaterialTarget, format: MaterialFormat): Promise<FullFrameImage> {
 	const { frame } = target;
-	// 构建失败的帧渲染的是错误占位，永远不会发出「画完了」的信号——离屏截图只会
-	// 白等到超时。先问一声，立刻把编译错误报出去。
-	const buildError = (target.frameError ?? getFrameError)(frame.id);
-	if (buildError) throw new Error(`Frame "${frame.id}" cannot build:\n${buildError}`);
+	assertFrameBuilds(target);
 	if (offscreenRasterSupported()) {
 		const capture = getPluginCtx().capture;
 		if (!capture) throw new Error("offscreen capture unavailable");

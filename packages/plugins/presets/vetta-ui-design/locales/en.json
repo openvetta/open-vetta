@@ -119,6 +119,7 @@
 	"canvas.newFrame.defaultTitle": "New frame",
 	"canvas.frame.menu.rename": "Rename",
 	"canvas.frame.menu.copyImage": "Copy as image",
+	"canvas.frame.menu.copyFullImage": "Copy full page as image",
 	"canvas.frame.menu.exportMockup": "Export mockup",
 	"canvas.frame.menu.delete": "Delete frame",
 	"canvas.frame.copyImage.done": "Copied to clipboard",

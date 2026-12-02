@@ -15,7 +15,7 @@ import type { NotesStore } from "../notes/notes-store";
 import { noteWorldPosition, pendingNotes } from "../notes/types";
 import { measureFullFrameHeight } from "../materials/capture-full-frame";
 import { captureMaterial, type MaterialTarget } from "../materials/capture-material";
-import { copyFrameImage as copyFrameImageToClipboard } from "../materials/copy-frame-image";
+import { type CopyRange, copyFrameImage as copyFrameImageToClipboard } from "../materials/copy-frame-image";
 import { loadImage } from "../mockup/load-image";
 import { exportMaterials, type MaterialFrame } from "../materials/export-materials";
 import { getPluginCtx, notify } from "../plugin-context";
@@ -62,7 +62,7 @@ import { type FrameMenuAnchor, FrameContextMenu } from "./FrameContextMenu";
 import { refreshCover } from "./cover-compose";
 import { useFrameRasters } from "./frame-raster";
 import { useBridgeEvents } from "./use-bridge-events";
-import { displayFrames, isExpandable, useFrameExtents } from "./frame-extent";
+import { displayFrames, hidesContent, isExpandable, useFrameExtents } from "./frame-extent";
 import { captureDeliveryShot } from "./delivery-capture";
 import { offscreenRasterSupported, setOffscreenStorageSeed } from "./offscreen-raster";
 import { type FrameDragEdge, FrameView } from "./FrameView";
@@ -1507,14 +1507,15 @@ export function DesignCanvas({
 		})();
 	};
 
-	/** 菜单「复制为图片」：与下载素材同一张图，见 materials/copy-frame-image。 */
-	const copyFrameImage = (frameId: string): void => {
+	/** 菜单里的两种复制，见 materials/copy-frame-image。展开着的 frame 看到的就是完整内容，一律复制整页。 */
+	const copyFrameImage = (frameId: string, requested: CopyRange): void => {
 		setMenuAnchor(null);
 		void (async () => {
 			try {
 				const frame = session.manifest.frames.find((entry) => entry.id === frameId);
 				if (!frame) throw new Error(`frame not on canvas: ${frameId}`);
-				await copyFrameImageToClipboard({ ...materialTarget(frame), pixelRatio: DELIVERY_PIXEL_RATIO });
+				const range = frame.expanded === true ? "full" : requested;
+				await copyFrameImageToClipboard({ ...materialTarget(frame), pixelRatio: DELIVERY_PIXEL_RATIO }, range);
 				notify({ message: t("canvas.frame.copyImage.done"), variant: "success", durationMs: 3000 });
 			} catch (error) {
 				notify({ message: t("canvas.frame.copyImage.failed"), error });
@@ -1601,6 +1602,12 @@ export function DesignCanvas({
 	}, [tool]);
 	const askMode = resolveAskMode(blockedReason);
 	const askInMenu = askActive && selection?.kind === "frames";
+	/** 旧宿主没有离屏截图，截不出视口外的内容，不给「复制完整长图」。 */
+	const canCopyFull = (frameId: string): boolean => {
+		const stored = storedManifest.frames.find((frame) => frame.id === frameId);
+		return stored !== undefined && offscreenRasterSupported() && hidesContent(stored, fullHeightOf(frameId));
+	};
+
 	const expandAction = menuFrameId === null ? null : expandActionOf(menuFrameId);
 	/**
 	 * Frame Menu 的按钮，自上而下：让 Vetta 去做、展开/收起画布高度。
@@ -1869,9 +1876,12 @@ export function DesignCanvas({
 
 			{menuAnchor ? (
 				<FrameContextMenu
+					// 换个位置右击就是一张新菜单，菜单项按新的 frame 重新定。
+					key={`${menuAnchor.frameId}:${menuAnchor.x}:${menuAnchor.y}`}
 					anchor={menuAnchor}
+					canCopyFull={canCopyFull(menuAnchor.frameId)}
 					onRename={() => startRename(menuAnchor.frameId)}
-					onCopyImage={() => copyFrameImage(menuAnchor.frameId)}
+					onCopyImage={(range) => copyFrameImage(menuAnchor.frameId, range)}
 					onExportMockup={() => {
 						setMenuAnchor(null);
 						openExport();

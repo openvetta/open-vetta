@@ -21,10 +21,9 @@ describe("streaming-time animations stay low-rate", () => {
 		expect(stylesCss).not.toContain("@keyframes tool-call-text-breathe");
 	});
 
-	it("streaming chunks dim the newest phrases instead of running a fade-in animation", () => {
-		expect(stylesCss).not.toContain("@keyframes streaming-chunk-fade");
-		expect(stylesCss).not.toMatch(/\.streaming-chunk \{[^}]*animation/);
-		expect(ruleBody(".markdown-streaming-tail .streaming-chunk-latest")).toContain("opacity: 0.55;");
-		expect(ruleBody(".markdown-streaming-tail .streaming-chunk-recent")).toContain("opacity: 0.8;");
+	it("streamed text has no per-phrase brightness animation at all", () => {
+		// 10Hz 放字下的逐级渐亮看上去就是掉帧，要顺滑又得逐帧出帧；所以流式文字直接全亮上屏。
+		expect(stylesCss).not.toContain("streaming-chunk");
+		expect(stylesCss).not.toContain("markdown-streaming-tail");
 	});
 });

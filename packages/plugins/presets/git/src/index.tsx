@@ -20,7 +20,7 @@ import {
 	setUiApi,
 } from "./git/runtime";
 import { CHANGES_TAB_ID } from "./git/tab-visibility";
-import { handleConversationEvent } from "./git/turnReview";
+import { handleConversationEvent, hydrateTurnReviews } from "./git/turnReview";
 
 export default definePlugin({
 	activate(ctx) {
@@ -38,6 +38,8 @@ export default definePlugin({
 		setUiApi(ctx.ui);
 		// 审阅意见由用户点「发给 Agent」才发出，走宿主的正常发送路径（流式中会排队）。
 		setConversationApi(ctx.conversation);
+		// 本轮审阅落在插件存储里：重启后 turn 卡与面板「本轮」视图照旧可用。
+		void hydrateTurnReviews();
 
 		// Let panels resize their host activity panel (narrow click → max, close → narrow).
 		// 面板内部改宽度走 setActivityPanelWidth：openActivityTab 语义是「打开某个标签卡」，
