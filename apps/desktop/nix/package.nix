@@ -28,11 +28,11 @@ let
 in
 appimageTools.wrapType2 (finalAttrs: {
   pname = "vetta";
-  version = "0.6.37";
+  version = "0.6.38";
 
   src = fetchurl {
     url = "https://github.com/openvetta/open-vetta/releases/download/v${finalAttrs.version}/Vetta-${finalAttrs.version}.AppImage";
-    hash = "sha256-1ys8hWQBJXd0eWit6kWPYly2NH6yTasivQh97GwkQKM=";
+    hash = "sha256-J55CbQhueI6Lc77/BhZ9hn0nf30zWGDW2qGD3uBlqcw=";
   };
 
   # AppRun uses unshare to detect whether the Chromium sandbox can run.
@@ -58,7 +58,7 @@ appimageTools.wrapType2 (finalAttrs: {
     wrapProgram "$out/bin/vetta" --unset APPIMAGE \
       --set-default VETTA_LINUX_BWRAP_PATH "$out/libexec/vetta-bwrap"
 
-    # Electron falls back to the package name when a release omits desktopName.
+    # Match the app ID Electron derives from the packaged manifest.
     asar extract-file ${finalAttrs.contents}/resources/app.asar package.json
     desktop_name=$(jq -r '.desktopName // (.name + ".desktop")' package.json)
     cp ${finalAttrs.contents}/*.desktop "$desktop_name"
