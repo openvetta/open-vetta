@@ -1,3 +1,4 @@
+import { SETUP_WIZARD_STORAGE_KEY } from "../src/renderer/shared/setup-wizard/storage";
 import en from "../src/shared/i18n/locales/en/common.json" with { type: "json" };
 import zh from "../src/shared/i18n/locales/zh/common.json" with { type: "json" };
 
@@ -30,10 +31,6 @@ async function waitForUpdaterPhase(
 	});
 }
 
-async function activateRendererControl(element: WebdriverIO.Element): Promise<void> {
-	await browser.execute((control) => control.click(), element);
-}
-
 describe("Vetta Desktop packaged updater", () => {
 	(packaged ? it : it.skip)("checks the configured update feed through the settings UI", async () => {
 		await browser.waitUntil(
@@ -48,12 +45,18 @@ describe("Vetta Desktop packaged updater", () => {
 		expect(currentVersion).toMatch(/^\d+\.\d+\.\d+$/);
 
 		await focusMainRenderer();
-		await browser.execute(() => {
+		// Exercise an existing installation with first-run setup already completed.
+		await browser.execute((setupKey) => {
+			localStorage.setItem(setupKey, "1");
 			window.location.hash = "/settings/general";
-		});
+		}, SETUP_WIZARD_STORAGE_KEY);
+		await browser.refresh();
 		const checkButton = await $('[data-testid="updater-check"]').getElement();
 		await checkButton.waitForDisplayed({ timeout: UPDATE_TIMEOUT_MS });
-		await activateRendererControl(checkButton);
+
+		// The startup check can still own the button when settings first opens.
+		await checkButton.waitForEnabled({ timeout: UPDATE_TIMEOUT_MS });
+		await checkButton.click();
 		await waitForUpdaterPhase(checkButton, "checking");
 
 		if (process.platform === "linux") {
@@ -64,8 +67,7 @@ describe("Vetta Desktop packaged updater", () => {
 
 			const language = await $("html").getAttribute("lang");
 			const labels = language?.startsWith("zh") ? zh : en;
-			const downloadButton = await dialog.$(`aria/${labels.updateDialog.updateNow}`).getElement();
-			await activateRendererControl(downloadButton);
+			await dialog.$(`button=${labels.updateDialog.updateNow}`).click();
 			await waitForUpdaterPhase(checkButton, "ready");
 		} else {
 			await waitForUpdaterPhase(checkButton, "idle");
