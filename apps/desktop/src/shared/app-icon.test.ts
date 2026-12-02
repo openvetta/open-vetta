@@ -17,6 +17,17 @@ describe("app-icon", () => {
 		expect(normalizeAppIconId("dark")).toBe("dark");
 	});
 
+	it("上一版出厂的水滴与同批 logo 方案都是可选风格，各自带 macOS 与圆角版本", () => {
+		for (const id of ["droplet", "penguin", "mini", "strap", "rabbit", "prompt", "block"]) {
+			expect(normalizeAppIconId(id)).toBe(id);
+			for (const suffix of ["-mac", "-round"]) {
+				expect(existsSync(join(__dirname, `../../build/app-icons/${id}${suffix}.png`)), `${id}${suffix}`).toBe(
+					true,
+				);
+			}
+		}
+	});
+
 	it("眼镜水滴的红、黑、浅色底版都是可选风格", () => {
 		for (const id of ["red", "black", "light"]) expect(normalizeAppIconId(id)).toBe(id);
 	});
