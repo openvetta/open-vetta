@@ -100,7 +100,7 @@ describe("UpdaterService", () => {
 
 	it("maps an available electron-updater release to the existing state contract", async () => {
 		const engine = createAvailableEngine();
-		const service = new UpdaterService(engine, "0.5.21", true, translate);
+		const service = new UpdaterService(engine, "0.5.21", "in-app", translate);
 
 		await service.check();
 
@@ -121,7 +121,7 @@ describe("UpdaterService", () => {
 		engine.checkForUpdates = async () => {
 			throw new Error("net::ERR_CONNECTION_TIMED_OUT");
 		};
-		const service = new UpdaterService(engine, "0.6.31", true, translate);
+		const service = new UpdaterService(engine, "0.6.31", "in-app", translate);
 
 		await service.check();
 
@@ -129,7 +129,7 @@ describe("UpdaterService", () => {
 	});
 
 	it("reports a missing update configuration as an error instead of up to date", async () => {
-		const service = new UpdaterService(new FakeUpdateEngine(), "0.6.31", true, translate);
+		const service = new UpdaterService(new FakeUpdateEngine(), "0.6.31", "in-app", translate);
 
 		await service.check();
 
@@ -139,9 +139,23 @@ describe("UpdaterService", () => {
 		});
 	});
 
+	it("leaves externally managed installs idle across startup, manual checks and download requests", async () => {
+		const resume = createResumeEvents();
+		const engine = createAvailableEngine();
+		const service = new UpdaterService(engine, "1.0.0", "external", translate, { systemEvents: resume.events });
+		await service.onAppReady();
+		await service.syncInBackground();
+
+		const expected = { currentVersion: "1.0.0", phase: "idle", externallyManaged: true };
+		expect(await service.check()).toEqual(expected);
+		expect(await service.startDownload()).toEqual(expected);
+		expect(resume.listenerCount()).toBe(0);
+		expect(vi.getTimerCount()).toBe(0);
+	});
+
 	it("reports progress and marks the downloaded update ready", async () => {
 		const engine = createAvailableEngine();
-		const service = new UpdaterService(engine, "0.5.21", true, translate);
+		const service = new UpdaterService(engine, "0.5.21", "in-app", translate);
 		await service.check();
 
 		const downloadPromise = service.startDownload();
@@ -171,7 +185,7 @@ describe("UpdaterService", () => {
 
 	it("cancels an active download without surfacing a download error", async () => {
 		const engine = createAvailableEngine();
-		const service = new UpdaterService(engine, "0.5.21", true, translate);
+		const service = new UpdaterService(engine, "0.5.21", "in-app", translate);
 		await service.check();
 		void service.startDownload();
 
@@ -186,7 +200,7 @@ describe("UpdaterService", () => {
 
 	it("cancels a stalled download and allows the user to retry", async () => {
 		const engine = createAvailableEngine();
-		const service = new UpdaterService(engine, "0.5.21", true, translate, {
+		const service = new UpdaterService(engine, "0.5.21", "in-app", translate, {
 			downloadStallTimeoutMs: 1_000,
 		});
 		await service.check();
@@ -214,7 +228,7 @@ describe("UpdaterService", () => {
 
 	it("does not treat Squirrel.Mac staging as a stalled download", async () => {
 		const engine = createAvailableEngine();
-		const service = new UpdaterService(engine, "0.5.21", true, translate, {
+		const service = new UpdaterService(engine, "0.5.21", "in-app", translate, {
 			downloadStallTimeoutMs: 1_000,
 			stagingTimeoutMs: 10_000,
 		});
@@ -248,7 +262,7 @@ describe("UpdaterService", () => {
 
 	it("gives up when Squirrel.Mac never finishes staging", async () => {
 		const engine = createAvailableEngine();
-		const service = new UpdaterService(engine, "0.5.21", true, translate, {
+		const service = new UpdaterService(engine, "0.5.21", "in-app", translate, {
 			downloadStallTimeoutMs: 1_000,
 			stagingTimeoutMs: 10_000,
 		});
@@ -267,7 +281,7 @@ describe("UpdaterService", () => {
 
 	it("keeps a downloaded update ready when cancel is requested", async () => {
 		const engine = createAvailableEngine();
-		const service = new UpdaterService(engine, "0.5.21", true, translate);
+		const service = new UpdaterService(engine, "0.5.21", "in-app", translate);
 		await service.check();
 		const downloadPromise = service.startDownload();
 		engine.completeDownload(["C:\\updates\\Vetta-0.6.0.exe"]);
@@ -282,7 +296,7 @@ describe("UpdaterService", () => {
 	it("keeps checking on a schedule while the app stays open", async () => {
 		const engine = createUpToDateEngine();
 		const checkSpy = vi.spyOn(engine, "checkForUpdates");
-		const service = new UpdaterService(engine, "0.5.21", true, translate, { periodicCheckIntervalMs: 60_000 });
+		const service = new UpdaterService(engine, "0.5.21", "in-app", translate, { periodicCheckIntervalMs: 60_000 });
 
 		await service.onAppReady();
 		await vi.advanceTimersByTimeAsync(0);
@@ -302,7 +316,7 @@ describe("UpdaterService", () => {
 	it("does not re-check while an update is already available or downloading", async () => {
 		const engine = createAvailableEngine();
 		const checkSpy = vi.spyOn(engine, "checkForUpdates");
-		const service = new UpdaterService(engine, "0.5.21", true, translate, {
+		const service = new UpdaterService(engine, "0.5.21", "in-app", translate, {
 			autoDownloadDelayMs: 10_000_000,
 			periodicCheckIntervalMs: 60_000,
 		});
@@ -321,7 +335,7 @@ describe("UpdaterService", () => {
 		const engine = createUpToDateEngine();
 		const checkSpy = vi.spyOn(engine, "checkForUpdates");
 		const resume = createResumeEvents();
-		const service = new UpdaterService(engine, "0.5.21", true, translate, {
+		const service = new UpdaterService(engine, "0.5.21", "in-app", translate, {
 			periodicCheckIntervalMs: 600_000,
 			backgroundCheckMinGapMs: 60_000,
 			systemEvents: resume.events,
@@ -355,7 +369,7 @@ describe("UpdaterService", () => {
 	it("syncs opportunistically when the user opens the settings menu", async () => {
 		const engine = createUpToDateEngine();
 		const checkSpy = vi.spyOn(engine, "checkForUpdates");
-		const service = new UpdaterService(engine, "0.5.21", true, translate, {
+		const service = new UpdaterService(engine, "0.5.21", "in-app", translate, {
 			backgroundCheckMinGapMs: 60_000,
 			periodicCheckIntervalMs: 600_000,
 		});
@@ -378,7 +392,7 @@ describe("UpdaterService", () => {
 
 	it("does not sync in the background while a download is in flight", async () => {
 		const engine = createAvailableEngine();
-		const service = new UpdaterService(engine, "0.5.21", true, translate, {
+		const service = new UpdaterService(engine, "0.5.21", "in-app", translate, {
 			backgroundCheckMinGapMs: 0,
 			periodicCheckIntervalMs: 0,
 		});
@@ -398,7 +412,7 @@ describe("UpdaterService", () => {
 	it("does not check update feeds in development mode", async () => {
 		const engine = createAvailableEngine();
 		const checkSpy = vi.spyOn(engine, "checkForUpdates");
-		const service = new UpdaterService(engine, "0.5.21", false, translate);
+		const service = new UpdaterService(engine, "0.5.21", "development", translate);
 
 		await service.check();
 

@@ -1,3 +1,6 @@
+import en from "../src/shared/i18n/locales/en/common.json" with { type: "json" };
+import zh from "../src/shared/i18n/locales/zh/common.json" with { type: "json" };
+
 const packaged = process.env.VETTA_E2E_PACKAGED === "1";
 const UPDATE_TIMEOUT_MS = 60_000;
 
@@ -55,11 +58,13 @@ describe("Vetta Desktop packaged updater", () => {
 
 		if (process.platform === "linux") {
 			await waitForUpdaterPhase(checkButton, "available");
-			const detail = await $('[data-testid="updater-detail"]');
-			await detail.waitForDisplayed({ timeout: UPDATE_TIMEOUT_MS });
-			expect(await detail.getText()).toContain(currentVersion);
+			const dialog = await $('[role="dialog"][aria-modal="true"]');
+			await dialog.waitForDisplayed({ timeout: UPDATE_TIMEOUT_MS });
+			expect(await dialog.getText()).toContain(currentVersion);
 
-			const downloadButton = await $('[data-testid="updater-primary"]');
+			const language = await $("html").getAttribute("lang");
+			const labels = language?.startsWith("zh") ? zh : en;
+			const downloadButton = await dialog.$(`aria/${labels.updateDialog.updateNow}`);
 			await activateRendererControl(downloadButton);
 			await waitForUpdaterPhase(checkButton, "ready");
 		} else {
