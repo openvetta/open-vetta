@@ -3,7 +3,7 @@
  * 外观设置页的「新会话页装饰」这块区域：装饰件与纹理收在同一块里，
  * 用户点纹理卡片能把选择交回模型，选中态跟着走。
  */
-import { render, within } from "@testing-library/react";
+import { act, fireEvent, render, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useChatBackground } from "@shared/hooks/useChatBackground";
 import { CHAT_BACKGROUND_STORAGE_KEY } from "@shared/theme/chat-background";
@@ -51,22 +51,10 @@ function model(
 			overrides.actions,
 		),
 		activeUiThemeId: "default",
-		appIconGroups: [
-			{
-				id: "classic",
-				label: "经典",
-				options: [{ active: true, id: "default", label: "默认", preview: "default.png" }],
-			},
-			{
-				id: "animals",
-				label: "动物",
-				options: [{ active: false, id: "router", label: "柯基", preview: "router.png" }],
-			},
-			{
-				id: "pixel",
-				label: "像素",
-				options: [{ active: false, id: "coding", label: "编程", preview: "coding.png" }],
-			},
+		appIconOptions: [
+			{ active: true, id: "default", label: "默认", preview: "default.png" },
+			{ active: false, id: "router", label: "柯基", preview: "router.png" },
+			{ active: false, id: "coding", label: "编程", preview: "coding.png" },
 		],
 		chatBackgroundId: "none",
 		chatBackgroundOptions: [
@@ -74,7 +62,7 @@ function model(
 			{ hint: "chatBackgroundDoodleHint", id: "doodle", label: "涂鸦" },
 		],
 		labels: {
-			appIcon: { description: "挑一个喜欢的图标", done: "完成" },
+			appIcon: { description: "拖动浏览" },
 			newSessionDecorHint: "newSessionDecorHint",
 			newSessionDecorTitle: "新会话页装饰",
 			ornamentHint: "ornamentHint",
@@ -116,6 +104,20 @@ function model(
 function AppearanceWithChatBackground() {
 	const { backgroundId, setBackground } = useChatBackground();
 	return <AppearanceSettingsView model={model({ chatBackgroundId: backgroundId, actions: { setChatBackground: setBackground } })} />;
+}
+
+function AppearanceWithAppIcon() {
+	const [iconId, setIconId] = useState<AppIconId>("default");
+	const base = model();
+	return (
+		<AppearanceSettingsView
+			model={{
+				...base,
+				actions: { ...base.actions, setAppIcon: setIconId },
+				appIconOptions: base.appIconOptions.map((option) => ({ ...option, active: option.id === iconId })),
+			}}
+		/>
+	);
 }
 
 describe("AppearanceSettingsView 的聊天外观区域", () => {
@@ -268,53 +270,53 @@ describe("AppearanceSettingsView 的新会话页装饰区域", () => {
 		expect(renderMarioPreview).toHaveBeenCalledTimes(rendered);
 	});
 
-	it("应用图标：打开浮层换一个图标，选中态随之移动，点完成后设置行显示新图标", async () => {
+	it("应用图标：点一枚立即换上，浮层留着可以接着换，Esc 关闭后设置行显示新图标", async () => {
 		const user = userEvent.setup();
-		function Harness() {
-			const [iconId, setIconId] = useState<AppIconId>("default");
-			const base = model();
-			return (
-				<AppearanceSettingsView
-					model={{
-						...base,
-						actions: { ...base.actions, setAppIcon: setIconId },
-						appIconGroups: base.appIconGroups.map((group) => ({
-							...group,
-							options: group.options.map((option) => ({ ...option, active: option.id === iconId })),
-						})),
-					}}
-				/>
-			);
-		}
-		const view = render(<Harness />);
+		const view = render(<AppearanceWithAppIcon />);
 
-		expect(view.queryByRole("dialog")).toBeNull();
 		await user.click(view.getByRole("button", { name: "默认" }));
 		const dialog = within(await view.findByRole("dialog", { name: "应用图标" }));
 		expect(dialog.getByRole("button", { name: "默认", pressed: true })).toBeTruthy();
 
-		await user.click(dialog.getByRole("button", { name: "像素" }));
-		await user.click(dialog.getByRole("button", { name: "编程", pressed: false }));
+		await user.click(dialog.getByRole("button", { name: "柯基" }));
+		expect(dialog.getByRole("button", { name: "柯基", pressed: true })).toBeTruthy();
+		await user.click(dialog.getByRole("button", { name: "编程" }));
 		expect(dialog.getByRole("button", { name: "编程", pressed: true })).toBeTruthy();
+		expect(dialog.getByRole("button", { name: "柯基", pressed: false })).toBeTruthy();
 
-		await user.click(dialog.getByRole("button", { name: "完成" }));
+		await user.keyboard("{Escape}");
 		expect(view.queryByRole("dialog")).toBeNull();
 		expect(view.getByRole("button", { name: "编程" })).toBeTruthy();
 	});
 
-	it("应用图标浮层按风格分组，重新打开时回到当前图标所在的组", async () => {
+	it("应用图标：从图标上开始拖动只移动表盘，松手不会换图标", async () => {
 		const user = userEvent.setup();
-		const view = render(<AppearanceSettingsView model={model()} />);
-
+		const view = render(<AppearanceWithAppIcon />);
 		await user.click(view.getByRole("button", { name: "默认" }));
-		await user.click(await view.findByRole("button", { name: "动物" }));
-		expect(view.getByRole("button", { name: "柯基" })).toBeTruthy();
-		expect(view.queryByRole("button", { name: "默认" })).toBeNull();
+		const icon = await view.findByRole("button", { name: "柯基" });
+		// jsdom 的指针事件不带坐标与主指针标记，补上才会被识别为拖动。
+		const pointer = (target: Element | Window, type: string, pageX: number) =>
+			act(async () => {
+				const event = new MouseEvent(type, { bubbles: true, button: 0, buttons: 1 });
+				Object.defineProperties(event, {
+					pageX: { value: pageX },
+					pageY: { value: 0 },
+					isPrimary: { value: true },
+					pointerId: { value: 1 },
+					pointerType: { value: "mouse" },
+				});
+				target.dispatchEvent(event);
+				await new Promise((resolve) => setTimeout(resolve, 40));
+			});
 
-		await user.click(view.getByRole("button", { name: "完成" }));
-		await user.click(view.getByRole("button", { name: "默认" }));
-		expect(await view.findByRole("button", { name: "默认", pressed: true })).toBeTruthy();
-		expect(view.queryByRole("button", { name: "柯基" })).toBeNull();
+		await pointer(icon, "pointerdown", 0);
+		for (const pageX of [20, 60, 100]) await pointer(window, "pointermove", pageX);
+		await pointer(window, "pointerup", 100);
+		fireEvent.click(icon);
+		expect(view.getByRole("button", { name: "默认", pressed: true })).toBeTruthy();
+
+		await user.click(icon);
+		expect(view.getByRole("button", { name: "柯基", pressed: true })).toBeTruthy();
 	});
 
 	it("界面大小行只显示当前百分比，点开 popover 后恢复默认在默认值时不可点", async () => {

@@ -1330,13 +1330,8 @@
   "chatBackgroundDoodleHint": "铺满极细线的小图标，整体透一层五颜六色的渐变。",
   "section_appearance-app-icon": "应用图标",
   "appIconPicker": {
-    "description": "挑一个喜欢的图标，点选后立即生效。",
-    "done": "完成"
+    "description": "拖动浏览，点一下就换上。"
   },
-  "appIconGroup_picks": "精选",
-  "appIconGroup_classic": "经典",
-  "appIconGroup_animals": "动物",
-  "appIconGroup_pixel": "像素",
   "appIcon_default": "默认",
   "appIcon_penguin": "毛绒企鹅",
   "appIcon_mini": "小 V",

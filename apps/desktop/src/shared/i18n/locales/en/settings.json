@@ -1330,13 +1330,8 @@
   "chatBackgroundDoodleHint": "Thin-line icons tiled edge to edge, washed in a single colorful gradient.",
   "section_appearance-app-icon": "App Icon",
   "appIconPicker": {
-    "description": "Pick an icon you like. It applies as soon as you click it.",
-    "done": "Done"
+    "description": "Drag to browse, click an icon to switch to it."
   },
-  "appIconGroup_picks": "Picks",
-  "appIconGroup_classic": "Classic",
-  "appIconGroup_animals": "Animals",
-  "appIconGroup_pixel": "Pixel",
   "appIcon_default": "Default",
   "appIcon_penguin": "Plush Penguin",
   "appIcon_mini": "Mini V",

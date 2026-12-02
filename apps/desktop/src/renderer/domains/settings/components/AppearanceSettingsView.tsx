@@ -530,7 +530,7 @@ export function AppearanceSettingsView({ model }: { model: AppearanceSettingsMod
 					<div id={SETTINGS_SECTION["appearance-app-icon"].id} data-setting-section-id={SETTINGS_SECTION["appearance-app-icon"].id}>
 						<SettingRow title={model.labels.sections.appIcon} border={false}>
 							<AppIconPicker
-								groups={model.appIconGroups}
+								options={model.appIconOptions}
 								labels={{ title: model.labels.sections.appIcon, ...model.labels.appIcon }}
 								onSelect={model.actions.setAppIcon}
 							/>
