@@ -7,6 +7,7 @@ export function createStorageApi(ipc: IpcRenderer): Pick<DesktopApi, "storage"> 
 			scan: () => ipc.invoke("vetta:storage:scan"),
 			getLastScan: () => ipc.invoke("vetta:storage:get-last-scan"),
 			clean: (ids) => ipc.invoke("vetta:storage:clean", ids),
+			trashOwner: (path) => ipc.invoke("vetta:storage:trash-owner", path),
 		},
 	};
 }

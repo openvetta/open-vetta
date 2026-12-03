@@ -141,6 +141,56 @@ describe("存储扫描", () => {
 		expect(byPath(scan.candidates, "workspace/linked/node_modules")).toBeUndefined();
 		expect(scan.largest.find((owner) => owner.path === "workspace/linked")?.bytes).toBeLessThan(MB);
 	});
+
+	it("对话和项目可以逐层看到较大的内容，依赖目录不再展开", async () => {
+		await write("workspace/app/assets/video/intro.mp4", 5 * MB);
+		const { explorer } = await createService().scan();
+		const app = explorer.owners[0];
+		expect(app?.path).toBe("workspace/app");
+		expect(app?.children.map((node) => node.name)).toEqual(["assets", "dist", "out"]);
+		expect(app?.children[0]?.children?.[0]).toMatchObject({
+			name: "video",
+			children: [{ name: "intro.mp4", directory: false }],
+		});
+		const idle = explorer.owners.find((owner) => owner.path === "conversation/idle");
+		expect(idle?.children).toEqual([{ name: "node_modules", bytes: expect.any(Number), directory: true }]);
+		expect(explorer.totalBytes).toBe(explorer.owners.reduce((sum, owner) => sum + owner.bytes, 0));
+	});
+
+	it("很小的项目也列出，并能看到里面的内容", async () => {
+		await write("workspace/tiny/notes/a.md");
+		const tiny = (await createService().scan()).explorer.owners.find((owner) => owner.path === "workspace/tiny");
+		expect(tiny?.children).toMatchObject([{ name: "notes", children: [{ name: "a.md" }] }]);
+	});
+});
+
+describe("删除整个项目", () => {
+	it("移到废纸篓并留下记录，之后的结果里不再出现", async () => {
+		const service = createService();
+		await service.scan();
+		expect(await service.trashOwner("workspace/app")).toBeNull();
+		expect(trashed).toEqual([join(home, "workspace/app")]);
+		expect(service.getLastScan()?.explorer.owners.map((owner) => owner.path)).not.toContain("workspace/app");
+		expect(await readFile(join(home, "storage-cleanup-log.jsonl"), "utf8")).toContain('"path":"workspace/app"');
+	});
+
+	it("扫描没列出的路径、消息渠道的对话、正在使用或换成链接的目录都不删除", async () => {
+		await write("im-gateway/conversation/chat/a.txt");
+		const service = createService();
+		await service.scan();
+		for (const path of ["knowledges", "../outside", "workspace", "workspace/app/out"]) {
+			expect(await service.trashOwner(path)).toBe("not-found");
+		}
+		expect(await service.trashOwner("im-gateway/conversation/chat")).toBe("not-allowed");
+		processes?.cwds.push(join(home, "workspace/app/out"));
+		expect(await service.trashOwner("workspace/app")).toBe("in-use");
+		running.push(join(home, "conversation/.vetta/sessions/idle.jsonl"));
+		expect(await service.trashOwner("conversation/idle")).toBe("running-session");
+		await rm(join(home, "workspace/py"), { recursive: true });
+		await symlink(outside, join(home, "workspace/py"), "junction");
+		expect(await service.trashOwner("workspace/py")).toBe("changed");
+		expect(trashed).toEqual([]);
+	});
 });
 
 describe("清理", () => {

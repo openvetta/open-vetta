@@ -58,6 +58,19 @@ export interface StorageOwnerUsage {
 	sessionPath?: string;
 }
 
+/** 目录里的一项；子项之和小于自身时，差额是没有单独列出的较小内容。 */
+export interface StorageNode {
+	name: string;
+	bytes: number;
+	directory: boolean;
+	/** 只保留较大的子项，从大到小；依赖、产物和版本库不再展开。 */
+	children?: StorageNode[];
+}
+
+export interface StorageOwnerTree extends StorageOwnerUsage {
+	children: StorageNode[];
+}
+
 export interface StorageScan {
 	scannedAt: number;
 	/** 数据目录的绝对路径，用于在文件管理器中打开。 */
@@ -67,6 +80,8 @@ export interface StorageScan {
 	candidates: StorageCandidate[];
 	/** 占用最大的对话与项目，从大到小。 */
 	largest: StorageOwnerUsage[];
+	/** 设置页逐层查看用；owners 是全部对话与项目，从大到小，totalBytes 是它们之和。 */
+	explorer: { totalBytes: number; owners: StorageOwnerTree[] };
 }
 
 export type StorageCleanFailure = StorageBlockReason | "not-found" | "changed" | "not-allowed" | "failed";

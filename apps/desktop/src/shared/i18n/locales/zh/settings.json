@@ -1536,13 +1536,29 @@
     "cleaned": "已清理 {{freed}}。",
     "cleanedPartly": "已清理 {{freed}}，另有 {{skipped}} 项正在使用或已变化，没有清理。",
     "blocked": "正在使用，现在不能清理。等对话或安装任务结束后重新计算。",
+    "trashTitle": "删除「{{name}}」？",
+    "trashConfirm": "移到废纸篓",
+    "trashMessage": {
+      "projects": "整个项目文件夹会移到系统废纸篓（回收站），并从项目列表移除。需要时可以从废纸篓恢复。",
+      "conversations": "这个文件夹没有对应的对话记录，会整个移到系统废纸篓（回收站）。需要时可以从废纸篓恢复。"
+    },
+    "trashBusy": "「{{name}}」正在使用，没有删除。先停止相关的对话或程序再试。",
+    "trashFailed": "没能删除「{{name}}」，请重新计算后再试。",
     "confirmTitle": "清理 {{size}}？",
     "cleanableHint": "其中 {{size}} 可以清理",
     "afterClean": "清理后占用约 {{size}}",
     "selectHint": "勾选要清理的内容",
     "assistPotential": "可能还能腾出 {{size}}",
     "confirmAction": "清理",
-    "largestDescription": "这些是你的内容，不会自动清理。不需要的对话可以在这里逐个删除。",
+    "largestDescription": "点开可以逐层查看。这些是你的内容，不会自动清理。",
+    "tabs": {
+      "overview": "概览",
+      "content": "会话"
+    },
+    "view": "查看",
+    "all": "全部",
+    "rest": "其他较小的内容",
+    "empty": "还没有占用空间的对话和项目。",
     "shares": {
       "cleanable": "可以清理",
       "yours": "你的内容"

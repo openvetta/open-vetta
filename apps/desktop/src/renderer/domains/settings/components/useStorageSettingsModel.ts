@@ -9,9 +9,9 @@ import {
 	openSessionFnRef,
 	runningSessionPathsAtom,
 } from "@shared/store/atoms";
-import { useNavigate } from "@tanstack/react-router";
+import { useNavigate, useSearch } from "@tanstack/react-router";
 import { formatFileSize as formatSize } from "@vetta-org/theme-ui/knowledge";
-import type { StorageSettingsViewProps } from "@vetta-org/theme-ui/settings";
+import type { StorageSettingsViewProps, StorageTabView } from "@vetta-org/theme-ui/settings";
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -56,12 +56,22 @@ export function useStorageSettingsModel(): StorageSettingsViewProps {
 	const { t, i18n } = useTranslation("settings");
 	const { t: tProject } = useTranslation("project");
 	const navigate = useNavigate();
+	const search = useSearch({ strict: false }) as { section?: string; h2?: string; nav?: string };
+	const targetSection = search.section ?? search.h2;
+	const target = `${targetSection ?? ""}:${search.nav ?? ""}`;
+	const [handledTarget, setHandledTarget] = useState<string | null>(null);
+	const [tab, setTab] = useState<StorageTabView>("overview");
+	// 从设置搜索跳来时先切到所在标签页；渲染期间就切，外层才能找到并高亮目标分区。
+	if (target !== handledTarget) {
+		setHandledTarget(target);
+		if (targetSection) setTab(targetSection === SETTINGS_SECTION["storage-largest"].id ? "content" : "overview");
+	}
 	const setConfirm = useSetAtom(confirmDialogAtom);
 	const conversationCwd = useAtomValue(defaultConversationCwdAtom);
 	const runningSessions = useAtomValue(runningSessionPathsAtom);
 	const automationLinks = useAtomValue(automationSessionLinksAtom);
 	const [activeSession, setActiveSession] = useAtom(activeSessionAtom);
-	const { deleteSession } = useProjectActions();
+	const { deleteSession, removeProject } = useProjectActions();
 	const { options: models } = useModelOptions();
 	const [scan, setScan] = useState<StorageScan | null>(null);
 	const [titles, setTitles] = useState<ReadonlyMap<string, string>>(new Map());
@@ -138,10 +148,54 @@ export function useStorageSettingsModel(): StorageSettingsViewProps {
 		await rescan();
 	};
 
+	/** 重新扫描要几秒，先把删掉的从图上拿走。 */
+	const dropOwner = (matches: (owner: StorageScan["explorer"]["owners"][number]) => boolean) =>
+		setScan((current) => {
+			const removed = current?.explorer.owners.find(matches);
+			if (!current || !removed) return current;
+			return {
+				...current,
+				explorer: {
+					totalBytes: current.explorer.totalBytes - removed.bytes,
+					owners: current.explorer.owners.filter((owner) => owner !== removed),
+				},
+			};
+		});
+
+	const trashOwner = async (name: string, path: string, absolutePath: string) => {
+		setError(null);
+		try {
+			const failure = await window.vetta.storage.trashOwner(path);
+			if (failure) {
+				const busy = failure === "running-session" || failure === "in-use";
+				setError(t(busy ? "storage.trashBusy" : "storage.trashFailed", { name }));
+				return;
+			}
+		} catch {
+			setError(t("storage.trashFailed", { name }));
+			return;
+		}
+		dropOwner((owner) => owner.path === path);
+		if (activeSession && `${activeSession.cwd}/`.startsWith(`${absolutePath}/`)) setActiveSession(null);
+		// 没登记在项目列表里的目录会报找不到，文件夹已经删掉，不算失败。
+		await removeProject(absolutePath).catch(() => undefined);
+		await rescan();
+	};
+
+	const confirmTrashOwner = (name: string, group: "conversations" | "projects", path: string, absolutePath: string) =>
+		setConfirm({
+			title: t("storage.trashTitle", { name }),
+			message: t(`storage.trashMessage.${group}`),
+			confirmLabel: t("storage.trashConfirm"),
+			variant: "danger",
+			onConfirm: () => void trashOwner(name, path, absolutePath),
+		});
+
 	const removeConversation = async (cwd: string, sessionPath: string) => {
 		setError(null);
 		try {
 			await deleteSession(cwd, sessionPath);
+			dropOwner((owner) => owner.sessionPath === sessionPath);
 			// 会话没了，标注和正在显示的会话都不能再指向它。
 			void window.vetta.conversationTags.forgetConversations([sessionPath]);
 			if (activeSession?.sessionPath === sessionPath) setActiveSession(null);
@@ -191,6 +245,36 @@ export function useStorageSettingsModel(): StorageSettingsViewProps {
 		};
 	}, [capacityBytes, navigate, scan, t]);
 
+	const explorer: StorageSettingsViewProps["explorer"] = scan && {
+		totalBytes: scan.explorer.totalBytes,
+		owners: scan.explorer.owners.map((owner) => {
+			const { sessionPath } = owner;
+			const absolutePath = `${scan.home}/${owner.path}`;
+			const title = (sessionPath && titles.get(sessionPath)) || (owner.path.split("/").at(-1) ?? owner.path);
+			let onDelete: (() => void) | undefined;
+			if (sessionPath) {
+				if (!runningSessions.has(sessionPath)) {
+					onDelete = () => confirmRemoveConversation(title, absolutePath, sessionPath);
+				}
+			} else if (!owner.path.startsWith("im-gateway/")) {
+				onDelete = () => confirmTrashOwner(title, owner.group, owner.path, absolutePath);
+			}
+			return {
+				id: owner.path,
+				title,
+				kind: owner.group,
+				meta: [
+					t(`storage.owner.${owner.group}`),
+					...(owner.lastActiveAt === null ? [] : [formatLastActive(owner.lastActiveAt, i18n.language)]),
+				].join(" · "),
+				bytes: owner.bytes,
+				children: owner.children,
+				...(sessionPath ? { onOpen: () => void openSessionFnRef.current?.(absolutePath, sessionPath) } : {}),
+				...(onDelete ? { onDelete } : {}),
+			};
+		}),
+	};
+
 	const hasModel = models.length > 0;
 	const reviewBytes = sumBytes(scan?.candidates.filter((item) => item.tier === "review" && !item.blocked) ?? []);
 	const selectedActions = CLEAN_ACTIONS.map(({ id }) => ({ id, ready: readyCandidates(scan, id) })).filter(
@@ -226,7 +310,14 @@ export function useStorageSettingsModel(): StorageSettingsViewProps {
 				largest: t("section_storage-largest"),
 			},
 			largestDescription: t("storage.largestDescription"),
+			tabs: { overview: t("storage.tabs.overview"), content: t("storage.tabs.content") },
+			view: t("storage.view"),
+			all: t("storage.all"),
+			rest: t("storage.rest"),
+			empty: t("storage.empty"),
 		},
+		tab,
+		onTabChange: setTab,
 		overviewSection: SETTINGS_SECTION["storage-overview"],
 		cleanSection: SETTINGS_SECTION["storage-clean"],
 		largestSection: SETTINGS_SECTION["storage-largest"],
@@ -246,27 +337,7 @@ export function useStorageSettingsModel(): StorageSettingsViewProps {
 		}),
 		assistPotential:
 			hasModel && reviewBytes > 0 ? t("storage.assistPotential", { size: formatSize(reviewBytes) }) : null,
-		largest: (scan?.largest ?? []).map((owner) => {
-			const { sessionPath } = owner;
-			const name = owner.path.split("/").at(-1) ?? owner.path;
-			const absolutePath = `${scan?.home}/${owner.path}`;
-			const title = (sessionPath && titles.get(sessionPath)) || name;
-			return {
-				id: owner.path,
-				title,
-				kind: owner.group,
-				meta: [
-					t(`storage.owner.${owner.group}`),
-					...(owner.lastActiveAt === null ? [] : [formatLastActive(owner.lastActiveAt, i18n.language)]),
-				].join(" · "),
-				bytes: owner.bytes,
-				...(sessionPath ? { onOpen: () => void openSessionFnRef.current?.(absolutePath, sessionPath) } : {}),
-				...(sessionPath && !runningSessions.has(sessionPath)
-					? { onDelete: () => confirmRemoveConversation(title, absolutePath, sessionPath) }
-					: {}),
-				onReveal: () => void window.vetta.shell.showItemInFolder(absolutePath),
-			};
-		}),
+		explorer,
 		scanning,
 		cleaning,
 		cleanResult,
@@ -301,6 +372,7 @@ export function useStorageSettingsModel(): StorageSettingsViewProps {
 				onConfirm: () => void clean(ids),
 			});
 		},
+		onReveal: (path) => void window.vetta.shell.showItemInFolder(`${scan?.home}/${path}`),
 		onAssist: () => {
 			if (!hasModel) {
 				void navigate({ to: "/settings/$tab", params: { tab: "models" }, search: {} });

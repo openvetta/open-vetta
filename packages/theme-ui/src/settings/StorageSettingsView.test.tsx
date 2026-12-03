@@ -40,6 +40,11 @@ function render(overrides: Partial<StorageSettingsViewProps> = {}): HTMLDivEleme
 			delete: "Delete",
 			sections: { overview: "Overview", clean: "Clean up", largest: "Largest" },
 			largestDescription: "Your content",
+			tabs: { overview: "Overview", content: "Chats" },
+			view: "View",
+			all: "All",
+			rest: "Smaller items",
+			empty: "Nothing yet",
 		},
 		overviewSection: { id: "storage-overview" },
 		cleanSection: { id: "storage-clean" },
@@ -57,7 +62,10 @@ function render(overrides: Partial<StorageSettingsViewProps> = {}): HTMLDivEleme
 			{ id: "downloads", title: "Download cache", description: "npm", bytes: 1024, blocked: false, selected: true },
 			{ id: "interface", title: "Interface cache", description: "ui", bytes: 0, blocked: true, selected: true },
 		],
-		largest: [],
+		tab: "overview",
+		onTabChange: () => {},
+		explorer: { totalBytes: 0, owners: [] },
+		onReveal: () => {},
 		scanning: false,
 		cleaning: false,
 		cleanResult: null,
@@ -113,16 +121,52 @@ describe("StorageSettingsView", () => {
 		expect(button(container, "Clear")).toBeUndefined();
 	});
 
-	it("没有会话记录的项目点击后显示位置，不能打开或删除", () => {
+	it("点开项目进入下一层，点面包屑返回；不能再展开的内容显示位置", () => {
 		const revealed: string[] = [];
 		const container = render({
-			largest: [
-				{ id: "p", kind: "projects", title: "Site", meta: "Project", bytes: 1024, onReveal: () => revealed.push("p") },
-			],
+			tab: "content",
+			explorer: {
+				totalBytes: 4096,
+				owners: [owner("Site", 4096, [{ name: "video.mp4", bytes: 3072, directory: false }])],
+			},
+			onReveal: (path) => revealed.push(path),
 		});
-		const labels = [...container.querySelectorAll("li [aria-label]")].map((item) => item.getAttribute("aria-label"));
-		expect(labels).toEqual(["Show location Site"]);
-		act(() => container.querySelector<HTMLElement>('[aria-label="Show location Site"]')?.click());
-		expect(revealed).toEqual(["p"]);
+		expect(rows(container)).toEqual(["SiteProject4.00 KB"]);
+		click(container, "View Site");
+		expect(rows(container)).toEqual(["video.mp43.00 KB", "Smaller items1.00 KB"]);
+		click(container, "Show location video.mp4");
+		expect(revealed).toEqual(["workspace/Site/video.mp4"]);
+		act(() => button(container, "All")?.click());
+		expect(rows(container)).toEqual(["SiteProject4.00 KB"]);
+	});
+
+	it("较小的项目合成一项，点开后可以继续查看和删除", () => {
+		const deleted: string[] = [];
+		const owners = Array.from({ length: 15 }, (_, index) => ({
+			...owner(`P${index}`, 2048, [{ name: "a.md", bytes: 2048, directory: false }]),
+			onDelete: () => deleted.push(`P${index}`),
+		}));
+		const container = render({ tab: "content", explorer: { totalBytes: 15 * 2048, owners } });
+		expect(rows(container)).toHaveLength(13);
+		click(container, "View Smaller items");
+		expect(rows(container)).toEqual(["P12Project2.00 KB", "P13Project2.00 KB", "P14Project2.00 KB"]);
+		click(container, "Delete P13");
+		expect(deleted).toEqual(["P13"]);
+		click(container, "View P14");
+		expect(rows(container)).toEqual(["a.md2.00 KB"]);
 	});
 });
+
+type Owner = NonNullable<StorageSettingsViewProps["explorer"]>["owners"][number];
+
+const owner = (title: string, bytes: number, children: Owner["children"]): Owner => ({
+	id: `workspace/${title}`,
+	kind: "projects",
+	title,
+	meta: "Project",
+	bytes,
+	children,
+});
+const rows = (container: HTMLElement) => [...container.querySelectorAll("li")].map((row) => row.textContent);
+const click = (container: HTMLElement, label: string) =>
+	act(() => container.querySelector<HTMLElement>(`[aria-label="${label}"]`)?.click());

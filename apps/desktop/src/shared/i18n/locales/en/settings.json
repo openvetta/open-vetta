@@ -1536,13 +1536,29 @@
     "cleaned": "Cleared {{freed}}.",
     "cleanedPartly": "Cleared {{freed}}. Items skipped because they are in use or have changed: {{skipped}}.",
     "blocked": "In use and can't be cleared now. Recalculate after the chat or install finishes.",
+    "trashTitle": "Delete “{{name}}”?",
+    "trashConfirm": "Move to Trash",
+    "trashMessage": {
+      "projects": "The whole project folder moves to the system Trash (Recycle Bin) and leaves your project list. You can restore the folder from there.",
+      "conversations": "This folder has no matching chat. It moves to the system Trash (Recycle Bin), and you can restore it from there."
+    },
+    "trashBusy": "“{{name}}” is in use and wasn’t deleted. Stop the related chat or program and try again.",
+    "trashFailed": "Couldn’t delete “{{name}}”. Recalculate and try again.",
     "confirmTitle": "Clear {{size}}?",
     "cleanableHint": "{{size}} of it can be cleared",
     "afterClean": "About {{size}} used after clearing",
     "selectHint": "Select what to clear",
     "assistPotential": "Could free up to {{size}}",
     "confirmAction": "Clear",
-    "largestDescription": "This is your content and is never cleared automatically. You can delete chats you no longer need one at a time.",
+    "largestDescription": "Click to look inside. This is your content and is never cleared automatically.",
+    "tabs": {
+      "overview": "Overview",
+      "content": "Chats"
+    },
+    "view": "View",
+    "all": "All",
+    "rest": "Smaller items",
+    "empty": "No chats or projects use space yet.",
     "shares": {
       "cleanable": "Can be cleared",
       "yours": "Your content"

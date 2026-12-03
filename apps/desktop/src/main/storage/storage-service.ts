@@ -2,7 +2,7 @@ import { readdir, realpath, stat } from "node:fs/promises";
 import { dirname, isAbsolute, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Worker } from "node:worker_threads";
-import type { StorageCleanResult, StorageScan } from "../../shared/storage.js";
+import type { StorageCleanFailure, StorageCleanResult, StorageScan } from "../../shared/storage.js";
 import type { ProcessUsage } from "./process-usage.js";
 import {
 	cleanStorage,
@@ -10,6 +10,7 @@ import {
 	purgeStagedStorage,
 	type StorageCleanOrigin,
 	type StorageUsageSnapshot,
+	trashStorageOwner,
 } from "./storage-cleaner.js";
 import type { StorageScanInput } from "./storage-scanner.js";
 
@@ -79,6 +80,35 @@ export class StorageService {
 			const cleaned = new Set(result.items.filter((item) => item.ok).map((item) => item.id));
 			this.lastScan = { ...scan, candidates: scan.candidates.filter((candidate) => !cleaned.has(candidate.id)) };
 			return result;
+		});
+	}
+
+	/** 设置页确认后把整个对话目录或项目移到废纸篓；成功返回 null，否则返回原因。 */
+	trashOwner(path: string): Promise<StorageCleanFailure | null> {
+		return this.exclusive(async () => {
+			const scan = this.getLastScan();
+			if (!scan) throw new StorageScanRequiredError();
+			const owner = scan.explorer.owners.find((item) => item.path === path);
+			if (!owner) return "not-found";
+			// 消息渠道的对话由网关维护目录，不能绕过它删除。
+			if (path.startsWith("im-gateway/")) return "not-allowed";
+			const failure = await trashStorageOwner({ path, bytes: owner.bytes }, await this.readUsage(), {
+				home: this.deps.home,
+				trash: this.deps.trash,
+				onError: this.deps.onError,
+				now: () => this.now(),
+			});
+			if (failure) return failure;
+			this.lastScan = {
+				...scan,
+				candidates: scan.candidates.filter((candidate) => candidate.owner !== path),
+				largest: scan.largest.filter((item) => item.path !== path),
+				explorer: {
+					totalBytes: scan.explorer.totalBytes - owner.bytes,
+					owners: scan.explorer.owners.filter((item) => item !== owner),
+				},
+			};
+			return null;
 		});
 	}
 

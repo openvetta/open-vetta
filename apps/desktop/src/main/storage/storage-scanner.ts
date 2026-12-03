@@ -6,7 +6,8 @@ import {
 	type StorageCandidate,
 	type StorageCandidateKind,
 	type StorageGroupId,
-	type StorageOwnerUsage,
+	type StorageNode,
+	type StorageOwnerTree,
 	type StorageScan,
 } from "../../shared/storage.js";
 import {
@@ -31,6 +32,9 @@ export interface StorageScanInput {
 }
 
 const LARGEST_LIMIT = 8;
+/** 逐层查看时每层最多列出的项数；再多也看不清，其余合并显示。 */
+const EXPLORER_LIMIT = 12;
+const EXPLORER_MIN_SHARE = 0.01;
 /** 更小的项目不值得让用户逐条过目。 */
 const MIN_REVIEW_BYTES = 1024 * 1024;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -65,7 +69,7 @@ export function scanStorage(input: StorageScanInput): StorageScan {
 	const seenLinks = new Set<string>();
 	const groups = new Map<StorageGroupId, number>(STORAGE_GROUP_IDS.map((id) => [id, 0]));
 	const candidates: StorageCandidate[] = [];
-	const owners: StorageOwnerUsage[] = [];
+	const owners: StorageOwnerTree[] = [];
 	const sessionByCwd = new Map<string, { sessionPath: string; updatedAt: number }>();
 	for (const session of input.sessions) {
 		const known = sessionByCwd.get(session.cwd);
@@ -113,8 +117,9 @@ export function scanStorage(input: StorageScanInput): StorageScan {
 		);
 	}
 
-	function walkOwned(path: string, owner: OwnerWalk): number {
+	function walkOwned(path: string, owner: OwnerWalk): { bytes: number; children: StorageNode[] } {
 		let bytes = 0;
+		const nodes: StorageNode[] = [];
 		const entries = entriesOf(abs(path));
 		const names = new Set(entries.map((entry) => entry.name));
 		for (const entry of entries) {
@@ -122,22 +127,36 @@ export function scanStorage(input: StorageScanInput): StorageScan {
 			if (!entry.isDirectory()) {
 				const stat = statOf(abs(child));
 				if (!stat) continue;
-				bytes += fileBytes(stat);
+				const size = fileBytes(stat);
+				bytes += size;
+				if (size > 0) nodes.push({ name: entry.name, bytes: size, directory: false });
 				if (entry.name !== ".DS_Store") owner.newestFileAt = Math.max(owner.newestFileAt, stat.mtimeMs);
 				continue;
 			}
 			// 版本库与会话数据只计体积，里面永远不产生候选。
 			if (entry.name === ".git" || entry.name === ".vetta") {
-				bytes += measure(child);
+				const size = measure(child);
+				bytes += size;
+				if (size > 0) nodes.push({ name: entry.name, bytes: size, directory: true });
 				continue;
 			}
 			const found = classifyOwned(child, entry.name, names);
 			if (!found) {
-				bytes += walkOwned(child, owner);
+				const inner = walkOwned(child, owner);
+				bytes += inner.bytes;
+				if (inner.bytes > 0) {
+					nodes.push({
+						name: entry.name,
+						bytes: inner.bytes,
+						directory: true,
+						...(inner.children.length > 0 ? { children: inner.children } : {}),
+					});
+				}
 				continue;
 			}
 			const childBytes = measure(child);
 			bytes += childBytes;
+			if (childBytes > 0) nodes.push({ name: entry.name, bytes: childBytes, directory: true });
 			if (childBytes < MIN_REVIEW_BYTES) continue;
 			addCandidate(owner.candidates, {
 				...found,
@@ -148,7 +167,11 @@ export function scanStorage(input: StorageScanInput): StorageScan {
 				tier: "review",
 			});
 		}
-		return bytes;
+		const children = nodes
+			.filter((node) => node.bytes >= bytes * EXPLORER_MIN_SHARE)
+			.sort((a, b) => b.bytes - a.bytes)
+			.slice(0, EXPLORER_LIMIT);
+		return { bytes, children };
 	}
 
 	function classifyOwned(
@@ -207,11 +230,13 @@ export function scanStorage(input: StorageScanInput): StorageScan {
 				continue;
 			}
 			const owner: OwnerWalk = { path, group, newestFileAt: 0, candidates: [] };
-			const ownerBytes = walkOwned(path, owner);
+			const { bytes: ownerBytes, children: allChildren } = walkOwned(path, owner);
+			// 小项目也要能逐层看，大项目里的零碎则不必带给界面。
+			const children = pruneNodes(allChildren, Math.min(MIN_REVIEW_BYTES, ownerBytes * EXPLORER_MIN_SHARE));
 			bytes += ownerBytes;
 			const session = sessionByCwd.get(abs(path));
 			const lastActiveAt = Math.max(owner.newestFileAt, session?.updatedAt ?? 0) || null;
-			owners.push({ path, group, bytes: ownerBytes, lastActiveAt, sessionPath: session?.sessionPath });
+			owners.push({ path, group, bytes: ownerBytes, lastActiveAt, sessionPath: session?.sessionPath, children });
 			for (const candidate of owner.candidates) {
 				candidate.lastActiveAt = lastActiveAt;
 				const idle = lastActiveAt !== null && input.now - lastActiveAt >= STORAGE_IDLE_DAYS * DAY_MS;
@@ -307,14 +332,28 @@ export function scanStorage(input: StorageScanInput): StorageScan {
 		groups.set(candidate.group, Math.max(0, (groups.get(candidate.group) ?? 0) - candidate.bytes));
 	}
 
+	owners.sort((a, b) => b.bytes - a.bytes);
 	return {
 		scannedAt: input.now,
 		home: input.home,
 		totalBytes,
 		groups: STORAGE_GROUP_IDS.map((id) => ({ id, bytes: groups.get(id) ?? 0 })),
 		candidates: candidates.sort((a, b) => b.bytes - a.bytes),
-		largest: owners.sort((a, b) => b.bytes - a.bytes).slice(0, LARGEST_LIMIT),
+		largest: owners.slice(0, LARGEST_LIMIT).map(({ children: _children, ...owner }) => owner),
+		explorer: {
+			totalBytes: owners.reduce((sum, owner) => sum + owner.bytes, 0),
+			owners,
+		},
 	};
+}
+
+function pruneNodes(nodes: readonly StorageNode[], minBytes: number): StorageNode[] {
+	return nodes
+		.filter((node) => node.bytes >= minBytes)
+		.map(({ children, ...node }) => {
+			const kept = pruneNodes(children ?? [], minBytes);
+			return kept.length > 0 ? { ...node, children: kept } : node;
+		});
 }
 
 const UNRESTORABLE = { disposal: "trash", restoreCommand: null } as const;

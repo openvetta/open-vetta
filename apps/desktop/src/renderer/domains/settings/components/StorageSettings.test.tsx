@@ -17,10 +17,19 @@ vi.mock("react-i18next", () => ({
 	}),
 }));
 vi.mock("@shared/i18n", () => ({ i18n: { t: (key: string) => key } }));
-vi.mock("@tanstack/react-router", () => ({ useNavigate: () => (target: unknown) => opened.push(target) }));
+const route = vi.hoisted(() => ({ search: {} as Record<string, string> }));
+vi.mock("@tanstack/react-router", () => ({
+	useNavigate: () => (target: unknown) => opened.push(target),
+	useSearch: () => route.search,
+}));
 const deleted = vi.hoisted(() => [] as string[]);
 vi.mock("@domains/project/hooks/useProjects", () => ({
-	useProjectActions: () => ({ deleteSession: async (_cwd: string, path: string) => void deleted.push(path) }),
+	useProjectActions: () => ({
+		deleteSession: async (_cwd: string, path: string) => void deleted.push(path),
+		removeProject: async () => {
+			throw new Error("Project not found");
+		},
+	}),
 }));
 vi.mock("@shared/components/ModelSelect", () => ({ useModelOptions: () => models }));
 
@@ -41,13 +50,27 @@ const scan: StorageScan = {
 		{ ...base, evidence: [], id: "app", kind: "app-cache", group: "app", path: "b", bytes: GB, tier: "manual", blocked: "running-session" },
 		{ ...base, evidence: [], id: "deps", kind: "dependencies", group: "projects", path: "c", bytes: GB, tier: "review" },
 	],
-	largest: [
-		{ path: "conversation/x", group: "conversations", bytes: GB, lastActiveAt: null, sessionPath: "/s/x.jsonl" },
-	],
+	largest: [],
+	explorer: {
+		totalBytes: 2 * GB,
+		owners: [
+			{
+				path: "conversation/x",
+				group: "conversations",
+				bytes: GB,
+				lastActiveAt: null,
+				sessionPath: "/s/x.jsonl",
+				children: [],
+			},
+			{ path: "workspace/site", group: "projects", bytes: GB, lastActiveAt: null, children: [] },
+		],
+	},
 };
 
 /** 记录实际效果的假宿主：清掉的条目会从下一次扫描结果里消失。 */
 let cleaned: string[] = [];
+let trashed: string[] = [];
+let trashFailure: "in-use" | null = null;
 const storage = {
 	scan: async () => ({
 		...scan,
@@ -55,6 +78,10 @@ const storage = {
 		candidates: scan.candidates.filter((item) => !cleaned.includes(item.id)),
 	}),
 	getLastScan: async () => null,
+	trashOwner: async (path: string) => {
+		if (!trashFailure) trashed.push(path);
+		return trashFailure;
+	},
 	clean: async (ids: string[]) => {
 		cleaned.push(...ids);
 		return { freedBytes: 3 * GB, trashedBytes: 0, items: [] };
@@ -64,7 +91,10 @@ const store = getDefaultStore();
 
 beforeEach(() => {
 	cleaned = [];
+	trashed = [];
+	trashFailure = null;
 	opened.length = 0;
+	route.search = {};
 	deleted.length = 0;
 	store.set(runningSessionPathsAtom, new Set<string>());
 	models.options = [{ key: "a/b" }];
@@ -86,11 +116,10 @@ afterEach(() => {
 });
 
 describe("存储空间设置页", () => {
-	it("展示内容与缓存的占用（不含运行环境）与最大的对话；确认后只清理可手动清理且未被占用的条目，并重新计算", async () => {
+	it("展示内容与缓存的占用，不含运行环境；确认后只清理可手动清理且未被占用的条目，并重新计算", async () => {
 		const user = userEvent.setup();
 		render(<StorageSettings />);
 		expect(await screen.findByText("14.0")).toBeTruthy();
-		expect(await screen.findByText("行业调研")).toBeTruthy();
 		expect(screen.getByText("storage.blocked")).toBeTruthy();
 
 		await user.click(await screen.findByRole("button", { name: "storage.clean 3.00 GB" }));
@@ -114,6 +143,7 @@ describe("存储空间设置页", () => {
 	it("确认后删除整个对话；正在运行的对话不提供删除", async () => {
 		const user = userEvent.setup();
 		render(<StorageSettings />);
+		await user.click(screen.getByRole("button", { name: "storage.tabs.content" }));
 		await user.click(await screen.findByRole("button", { name: "storage.delete 行业调研" }));
 		expect(deleted).toEqual([]);
 		await act(async () => store.get(confirmDialogAtom)?.onConfirm(false));
@@ -121,6 +151,30 @@ describe("存储空间设置页", () => {
 
 		act(() => store.set(runningSessionPathsAtom, new Set(["/s/x.jsonl"])));
 		expect(screen.queryByRole("button", { name: "storage.delete 行业调研" })).toBeNull();
+	});
+
+	it("确认后把项目移到废纸篓；正在使用时说明原因且不删除", async () => {
+		route.search = { section: "storage-largest" };
+		trashFailure = "in-use";
+		const user = userEvent.setup();
+		render(<StorageSettings />);
+		await user.click(await screen.findByRole("button", { name: "storage.delete site" }));
+		await act(async () => store.get(confirmDialogAtom)?.onConfirm(false));
+		expect(screen.getByRole("alert").textContent).toBe("storage.trashBusy site");
+
+		trashFailure = null;
+		await user.click(screen.getByRole("button", { name: "storage.delete site" }));
+		expect(trashed).toEqual([]);
+		await act(async () => store.get(confirmDialogAtom)?.onConfirm(false));
+		expect(trashed).toEqual(["workspace/site"]);
+		expect(screen.queryByRole("alert")).toBeNull();
+	});
+
+	it("从设置搜索跳到「占用最大的对话和项目」时直接显示会话标签页", async () => {
+		route.search = { section: "storage-largest" };
+		render(<StorageSettings />);
+		expect(document.getElementById("storage-largest")).toBeTruthy();
+		expect(await screen.findByRole("button", { name: "storage.reveal 行业调研" })).toBeTruthy();
 	});
 
 	it("让 Vetta 清理：新建对话后发出带清理技能指引的首条消息", async () => {

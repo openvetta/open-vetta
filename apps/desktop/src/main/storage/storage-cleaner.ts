@@ -42,7 +42,7 @@ function isWithin(path: string, root: string): boolean {
 }
 
 export function findBlockReason(
-	candidate: StorageCandidate,
+	candidate: Pick<StorageCandidate, "kind" | "owner" | "path" | "evidence">,
 	homes: readonly string[],
 	usage: StorageUsageSnapshot,
 ): StorageBlockReason | undefined {
@@ -136,6 +136,42 @@ export async function cleanStorage(
 	return { freedBytes: sum("delete"), trashedBytes: sum("trash"), items };
 }
 
+/** 把整个对话目录或项目移到废纸篓；只接受扫描列出的路径，删除前同样核对占用与符号链接。 */
+export async function trashStorageOwner(
+	owner: { path: string; bytes: number },
+	usage: StorageUsageSnapshot,
+	deps: Pick<StorageCleanerDependencies, "home" | "trash" | "now" | "onError">,
+): Promise<StorageCleanFailure | null> {
+	const realHome = await realpath(deps.home);
+	const homes = [...new Set([deps.home, realHome])];
+	const subject = { kind: "build-output" as const, owner: owner.path, path: owner.path, evidence: [] };
+	const blocked = findBlockReason(subject, homes, usage);
+	if (blocked) return blocked;
+	const target = join(realHome, owner.path);
+	if (!(await isRealDirectory(target))) return "changed";
+	try {
+		await deps.trash(target);
+	} catch (error) {
+		deps.onError(owner.path, error);
+		return "failed";
+	}
+	const entry = { at: new Date(deps.now()).toISOString(), origin: "settings", ...owner, disposal: "trash" };
+	await appendFile(join(realHome, CLEANUP_LOG), `${JSON.stringify(entry)}\n`).catch((error: unknown) =>
+		deps.onError(CLEANUP_LOG, error),
+	);
+	return null;
+}
+
+/** 自身是目录，且任何一级父目录都不是符号链接。 */
+async function isRealDirectory(target: string): Promise<boolean> {
+	try {
+		const parent = dirname(target);
+		return (await lstat(target)).isDirectory() && (await realpath(parent)) === parent;
+	} catch {
+		return false;
+	}
+}
+
 /** 清掉上次中途退出留下的残余。 */
 export async function purgeStagedStorage(home: string): Promise<void> {
 	await rm(join(home, STORAGE_STAGING_DIR), { recursive: true, force: true });
@@ -165,9 +201,7 @@ async function isUnchanged(candidate: StorageCandidate, realHome: string): Promi
 	const target = join(realHome, candidate.path);
 	const parent = dirname(target);
 	try {
-		if (!(await lstat(target)).isDirectory()) return false;
-		// 任何一级父目录是符号链接，真实路径就会对不上。
-		if ((await realpath(parent)) !== parent) return false;
+		if (!(await isRealDirectory(target))) return false;
 		if (candidate.kind === "python-venv") return (await lstat(join(target, "pyvenv.cfg"))).isFile();
 		if (candidate.kind !== "dependencies" && candidate.kind !== "build-output") return true;
 		const siblings = new Set(await readdir(parent));
