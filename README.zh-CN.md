@@ -86,6 +86,10 @@ bun run dev
 
 公开文档持续维护当前任务指南与截图：[浏览全部产品能力](https://docs.openvetta.com/product/overview/)。
 
+<p align="center">
+  <img src="docs/assets/design-banner.webp" alt="Vetta Design">
+</p>
+
 ## Vetta Design
 
 Vetta Design 是桌面端自带的设计画布。说清楚要哪些页面，Vetta 就把它们并排画在画布上。每个画框都是真实的 React 页面，不是图片。
@@ -140,6 +144,16 @@ Vetta Design 也能做多设备设计，画框按各自的屏幕尺寸来。
   <img src="docs/assets/design-poster-thanks-comic.webp" width="32%" alt="感谢 LINUX DO 佬友的海报，漫画分格风格">
   <img src="docs/assets/design-poster-thanks-handheld.webp" width="32%" alt="感谢 LINUX DO 佬友的海报，复古掌机风格">
   <img src="docs/assets/design-poster-intro.webp" width="32%" alt="Open Vetta 产品海报，深蓝背景上是应用图标">
+</p>
+
+### Logo 设计
+
+Logo 和应用图标也可以用 Vetta Design 来做。
+
+<p align="center">
+  <img src="docs/assets/design-logo-play.webp" width="49%" alt="用 Vetta Design 设计的应用图标，蓝色渐变图形中间是白色播放符号">
+  <img src="docs/assets/design-logo-hexagon.webp" width="49%" alt="用 Vetta Design 设计的应用图标，蓝色六边形上是折带组成的白色字母 G">
+  <img src="docs/assets/design-logo-vetta-plans.webp" width="98%" alt="用 Vetta Design 设计的八个 Open Vetta 应用图标方案">
 </p>
 
 ## 扩展模型

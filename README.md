@@ -86,6 +86,10 @@ The development app uses `~/.vetta-dev` by default, keeping installed-app data i
 
 The public documentation has the current task guides and screenshots: [browse all product capabilities](https://docs.openvetta.com/product/overview/).
 
+<p align="center">
+  <img src="docs/assets/design-banner.webp" alt="Vetta Design">
+</p>
+
 ## Vetta Design
 
 Vetta Design is the design canvas built into the desktop app. Describe the screens you need, and Vetta lays them out side by side. Every frame is a real React page rather than a picture.
@@ -140,6 +144,16 @@ These Vetta posters were designed in Vetta Design too.
   <img src="docs/assets/design-poster-thanks-comic.webp" width="32%" alt="Thank-you poster for the LINUX DO community in a comic panel style">
   <img src="docs/assets/design-poster-thanks-handheld.webp" width="32%" alt="Thank-you poster for the LINUX DO community styled as a retro handheld console">
   <img src="docs/assets/design-poster-intro.webp" width="32%" alt="Open Vetta product poster with the app icon on a dark blue background">
+</p>
+
+### Logos
+
+Vetta Design works for logos and app icons as well.
+
+<p align="center">
+  <img src="docs/assets/design-logo-play.webp" width="49%" alt="App icon with a white play symbol on a blue gradient shape, designed in Vetta Design">
+  <img src="docs/assets/design-logo-hexagon.webp" width="49%" alt="App icon with a white letter G made of folded strips on a blue hexagon, designed in Vetta Design">
+  <img src="docs/assets/design-logo-vetta-plans.webp" width="98%" alt="Eight app icon proposals for Open Vetta, designed in Vetta Design">
 </p>
 
 ## Extension model
