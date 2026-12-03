@@ -6,19 +6,15 @@ export interface StorageBarSegment {
 	readonly bytes: number;
 	/** 只用主题变量拼出来的颜色。 */
 	readonly color: string;
-	/** 用斜线纹理代替实色，表示这部分可以腾出来。 */
-	readonly hatched?: boolean;
 }
 
 /** 斜线纹理：color 为线条色，底色由调用方决定。 */
 export const hatch = (color: string): string =>
 	`repeating-linear-gradient(135deg, ${color} 0 2px, transparent 2px 7px)`;
 
-const tint = (color: string, percent: number): string => `color-mix(in srgb, ${color} ${percent}%, transparent)`;
-
 /**
  * 分段占用条：一段一类，宽度按体积分配。纯示意图，信息与键盘操作都在图例里。
- * 清理后各段按比例回缩，右侧用淡斜线露出空出来的部分。
+ * 清理后各段按比例回缩，右侧用浅底露出空出来的部分。
  */
 export function StorageBar({
 	segments,
@@ -36,7 +32,7 @@ export function StorageBar({
 	const used = visible.reduce((sum, segment) => sum + segment.bytes, 0);
 	const free = visible.length === 0 ? 1 : Math.max(0, 1 - used / capacityBytes);
 	return (
-		<div aria-hidden="true" className="flex h-10 w-full" onMouseLeave={() => onActiveChange(null)}>
+		<div aria-hidden="true" className="flex h-5 w-full" onMouseLeave={() => onActiveChange(null)}>
 			{visible.map((segment) => (
 				// 间隙算在段内，指针从一段移到另一段时不会落空。
 				<div
@@ -50,18 +46,14 @@ export function StorageBar({
 							"h-full rounded-md transition-opacity duration-200",
 							activeId !== null && activeId !== segment.id && "opacity-35",
 						)}
-						style={
-							segment.hatched
-								? { backgroundColor: tint(segment.color, 22), backgroundImage: hatch(segment.color) }
-								: { backgroundColor: segment.color }
-						}
+						style={{ backgroundColor: segment.color }}
 					/>
 				</div>
 			))}
 			{free > 0.001 && (
 				<div
-					className="basis-0 rounded-md bg-muted-foreground/5"
-					style={{ flexGrow: free * 1000, backgroundImage: hatch(tint("var(--muted-foreground)", 16)) }}
+					className="basis-0 rounded-md bg-muted-foreground/12"
+					style={{ flexGrow: free * 1000 }}
 				/>
 			)}
 		</div>

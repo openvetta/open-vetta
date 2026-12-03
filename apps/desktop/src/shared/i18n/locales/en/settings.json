@@ -1545,7 +1545,6 @@
     "trashBusy": "“{{name}}” is in use and wasn’t deleted. Stop the related chat or program and try again.",
     "trashFailed": "Couldn’t delete “{{name}}”. Recalculate and try again.",
     "confirmTitle": "Clear {{size}}?",
-    "cleanableHint": "{{size}} of it can be cleared",
     "afterClean": "All safe to clear; recreated or downloaded again when needed. About {{size}} in use afterwards.",
     "selectHint": "Select what to clear",
     "assistPotential": "Could free up to {{size}}",

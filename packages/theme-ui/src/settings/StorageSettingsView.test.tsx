@@ -29,7 +29,6 @@ function render(overrides: Partial<StorageSettingsViewProps> = {}): HTMLDivEleme
 			cleanEmpty: "Clear",
 			inUse: "In use",
 			nothingToClean: "Nothing to clear",
-			cleanableHint: (size) => `${size} can be cleared`,
 			afterClean: (size) => `${size} after clearing`,
 			selectHint: "Select items",
 			assistTitle: "Clean up with Vetta",
@@ -110,15 +109,14 @@ describe("StorageSettingsView", () => {
 		expect(status?.textContent).toBe("2.00 KB after clearing");
 	});
 
-	it("聚焦图例时读出该类的大小、占比与构成，移开后恢复总占用", () => {
+	it("聚焦图例时读出该类的占比，移开后恢复总占用", () => {
 		const container = render();
 		const legend = button(container, "Clearable1.00 KB");
 		act(() => legend?.focus());
 		expect(container.textContent).toContain("33%");
-		expect(container.textContent).toContain("Download cache 1.00 KB");
 		act(() => legend?.blur());
 		expect(container.textContent).not.toContain("33%");
-		expect(container.textContent).toContain("1.00 KB can be cleared");
+		expect(container.textContent).toContain("Total3.00 KB");
 	});
 
 	it("清理中或重新计算中不能再发起清理", () => {

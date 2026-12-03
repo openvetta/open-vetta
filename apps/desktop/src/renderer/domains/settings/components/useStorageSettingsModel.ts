@@ -291,7 +291,6 @@ export function useStorageSettingsModel(): StorageSettingsViewProps {
 			cleaning: t("storage.cleaning"),
 			clean: (size) => t("storage.clean", { size }),
 			cleanEmpty: t("storage.confirmAction"),
-			cleanableHint: (size) => t("storage.cleanableHint", { size }),
 			afterClean: (size) => t("storage.afterClean", { size }),
 			selectHint: CLEAN_ACTIONS.some(({ id }) => readyCandidates(scan, id).length > 0)
 				? t("storage.selectHint")

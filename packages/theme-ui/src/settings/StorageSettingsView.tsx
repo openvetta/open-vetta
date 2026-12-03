@@ -4,9 +4,8 @@ import { type JSX, type ReactNode, useId, useState } from "react";
 import { formatFileSize } from "../knowledge/types";
 import { SegmentedControl } from "../shared/SegmentedControl";
 import { SettingHeading, type SettingSectionMeta } from "./SettingChrome";
-import { hatch, StorageBar, type StorageBarSegment } from "./StorageBar";
+import { StorageBar, type StorageBarSegment } from "./StorageBar";
 import { StorageExplorer, type StorageExplorerLabels, type StorageExplorerProps } from "./StorageExplorer";
-import { StorageReadout } from "./StorageReadout";
 
 export type StorageTabView = "overview" | "content";
 
@@ -50,8 +49,6 @@ export interface StorageSettingsViewLabels extends StorageExplorerLabels {
 	/** 勾选后的预告：清理后还占多少。 */
 	readonly afterClean: (size: string) => string;
 	readonly selectHint: string;
-	/** 总占用下的一句话：其中多少可以清理。 */
-	readonly cleanableHint: (size: string) => string;
 	readonly assistTitle: string;
 	readonly assistDescription: string;
 	readonly assistAction: string;
@@ -99,8 +96,6 @@ const CLEANABLE_COLOR = "var(--context-segment-5)";
 
 interface OverviewPart extends StorageBarSegment {
 	readonly label: string;
-	/** 指到时显示在总数下方的构成。 */
-	readonly detail: string;
 	readonly onSelect?: () => void;
 }
 
@@ -113,7 +108,6 @@ function toParts(shares: readonly StorageShareView[], goTo: (target: "clean" | "
 				label: item.label,
 				bytes: item.bytes,
 				color: CONTENT_COLORS[item.id] ?? "var(--muted-foreground)",
-				detail: share.label,
 				onSelect: item.onOpen ?? (() => goTo("content")),
 			}));
 		}
@@ -123,13 +117,6 @@ function toParts(shares: readonly StorageShareView[], goTo: (target: "clean" | "
 				label: share.label,
 				bytes: share.bytes,
 				color: CLEANABLE_COLOR,
-				hatched: true,
-				detail: share.items
-					.filter((item) => item.bytes > 0)
-					.sort((a, b) => b.bytes - a.bytes)
-					.slice(0, 3)
-					.map((item) => `${item.label} ${formatFileSize(item.bytes)}`)
-					.join(" · "),
 				onSelect: () => goTo("clean"),
 			},
 		];
@@ -143,7 +130,7 @@ export function StorageSettingsView(props: StorageSettingsViewProps): JSX.Elemen
 			<h1 className="mb-1.5 text-[20px] font-bold text-foreground">{labels.title}</h1>
 			<p className="text-[13px] text-muted-foreground">{labels.description}</p>
 			<SegmentedControl
-				className="mt-5 -ml-2.5"
+				className="mt-5"
 				items={[
 					{ key: "overview", label: labels.tabs.overview },
 					{ key: "content", label: labels.tabs.content },
@@ -191,7 +178,7 @@ function OverviewTab(props: StorageSettingsViewProps): JSX.Element {
 			<StorageOverview {...props} />
 			<CleanSection {...props} />
 
-			<section className="mt-14 flex items-center gap-8">
+			<section className="mt-10 flex items-center gap-8">
 				<div className="min-w-0 flex-1">
 					<h2 className="text-[15px] font-semibold text-foreground">{labels.assistTitle}</h2>
 					<p className="mt-1.5 text-[12px] leading-relaxed text-muted-foreground">{labels.assistDescription}</p>
@@ -223,8 +210,7 @@ function StorageOverview({
 	});
 	const active = parts.find((part) => part.id === activeId);
 	const total = overview?.totalBytes ?? 0;
-	const cleanableBytes = parts.find((part) => part.id === "cleanable")?.bytes ?? 0;
-	const hint = cleanableBytes > 0 ? labels.cleanableHint(formatFileSize(cleanableBytes)) : "";
+	const refreshLabel = scanning ? labels.scanning : labels.rescan;
 
 	return (
 		<section
@@ -232,21 +218,32 @@ function StorageOverview({
 			aria-label={labels.sections.overview}
 			data-setting-section-id={overviewSection.id}
 			data-setting-section-highlight-target={overviewSection.id}
-			className="mt-8"
+			className="mt-4 rounded-xl bg-muted-foreground/7 px-4 pt-3.5 pb-2.5"
 		>
-			<StorageReadout
-				title={active?.label ?? labels.total}
-				bytes={overview ? (active?.bytes ?? total) : null}
-				share={active && total > 0 ? active.bytes / total : undefined}
-				hint={active ? active.detail : hint}
-				scanning={scanning}
-				disabled={cleaning}
-				scanningLabel={labels.scanning}
-				rescanLabel={labels.rescan}
-				onRescan={onRescan}
-			/>
+			<div className="flex items-start justify-between gap-4">
+				<div className="min-w-0">
+					<div className="truncate text-[12px] leading-4 text-muted-foreground">
+						{active?.label ?? labels.total}
+						{active && total > 0 && ` · ${formatShare(active.bytes / total)}`}
+					</div>
+					<div className="mt-0.5 text-[22px] leading-7 font-semibold tracking-tight text-foreground">
+						{overview ? formatFileSize(active?.bytes ?? total) : <span className="text-muted-foreground">—</span>}
+					</div>
+				</div>
+				<Button
+					variant="ghost"
+					size="icon-sm"
+					className="-mt-1 -mr-1.5"
+					title={refreshLabel}
+					aria-label={refreshLabel}
+					disabled={scanning || cleaning}
+					onClick={onRescan}
+				>
+					<span aria-hidden="true" className={cn("icon-[solar--refresh-linear] h-4 w-4", scanning && "animate-spin")} />
+				</Button>
+			</div>
 
-			<div className="mt-6">
+			<div className="mt-2.5">
 				<StorageBar
 					segments={parts}
 					capacityBytes={overview?.capacityBytes ?? 0}
@@ -255,30 +252,23 @@ function StorageOverview({
 				/>
 			</div>
 
-			<ul className="mt-5 -ml-2 flex min-h-12 flex-wrap justify-between gap-y-2">
+			{/* 首次扫描时先留出一行，结果出来后卡片不会变高。 */}
+			<ul className="-mx-2 mt-1.5 flex min-h-7 flex-wrap justify-between" onMouseLeave={() => setActiveId(null)}>
 				{parts
 					.filter((part) => part.bytes > 0)
 					.map((part) => (
 						<li key={part.id}>
 							<Button
 								variant="ghost"
-								className={cn(
-									"h-auto flex-col items-start gap-0.5 px-2 py-1 font-normal",
-									activeId === part.id && "bg-accent/50",
-								)}
+								className={cn("h-7 gap-1.5 px-2 text-[12px] font-normal", activeId === part.id && "bg-accent/50")}
 								onMouseEnter={() => setActiveId(part.id)}
-								onMouseLeave={() => setActiveId(null)}
 								onFocus={() => setActiveId(part.id)}
 								onBlur={() => setActiveId(null)}
 								onClick={part.onSelect}
 							>
-								<span className="flex items-center gap-1.5 text-[12px] text-muted-foreground">
-									<span aria-hidden="true" className="h-2 w-2 rounded-full" style={{ background: part.color }} />
-									{part.label}
-								</span>
-								<span className="pl-3.5 text-[13px] font-medium text-foreground tabular-nums">
-									{formatFileSize(part.bytes)}
-								</span>
+								<span aria-hidden="true" className="h-2 w-2 shrink-0 rounded-full" style={{ background: part.color }} />
+								<span className="text-muted-foreground">{part.label}</span>
+								<span className="text-foreground tabular-nums">{formatFileSize(part.bytes)}</span>
 							</Button>
 						</li>
 					))}
@@ -286,6 +276,8 @@ function StorageOverview({
 		</section>
 	);
 }
+
+const formatShare = (share: number): string => (share < 0.01 ? "<1%" : `${Math.round(share * 100)}%`);
 
 /** 一排可勾选的色块；说明不常驻，指到或聚焦哪块就在标题下读哪块。 */
 function CleanSection({
@@ -320,7 +312,7 @@ function CleanSection({
 
 	return (
 		<section
-			className="mt-12"
+			className="mt-10"
 			data-setting-section-id={cleanSection.id}
 			data-setting-section-highlight-target={cleanSection.id}
 		>
@@ -377,7 +369,7 @@ function CleanTile({
 	onToggle,
 }: {
 	readonly action: StorageCleanActionView;
-	/** 占全部可清理体积的比例，决定斜线铺多宽。 */
+	/** 占全部可清理体积的比例，决定底部色条多宽。 */
 	readonly share: number;
 	readonly disabled: boolean;
 	readonly emptyLabel: string;
@@ -418,13 +410,12 @@ function CleanTile({
 			<span
 				aria-hidden="true"
 				className={cn(
-					"absolute bottom-0 left-0 h-2 origin-left transition-transform duration-300 ease-out motion-reduce:transition-none",
+					"absolute bottom-0 left-0 h-1 origin-left transition-transform duration-300 ease-out motion-reduce:transition-none",
 					!checked && "scale-x-0",
 				)}
 				style={{
 					width: `${share * 100}%`,
-					backgroundColor: `color-mix(in srgb, ${CLEANABLE_COLOR} 22%, transparent)`,
-					backgroundImage: hatch(CLEANABLE_COLOR),
+					backgroundColor: CLEANABLE_COLOR,
 				}}
 			/>
 			<span className="flex items-center justify-between gap-2">

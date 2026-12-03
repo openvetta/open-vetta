@@ -126,7 +126,7 @@ describe("存储空间设置页", () => {
 	it("展示内容与缓存的占用，不含运行环境；确认后只清理可手动清理且未被占用的条目，并重新计算", async () => {
 		const user = userEvent.setup();
 		render(<StorageSettings />);
-		expect(await screen.findByText("14.0")).toBeTruthy();
+		expect(await screen.findByText("14.0 GB")).toBeTruthy();
 		expect(screen.getByText("storage.blocked")).toBeTruthy();
 
 		await user.click(await screen.findByRole("button", { name: "storage.clean 3.00 GB" }));
@@ -136,7 +136,7 @@ describe("存储空间设置页", () => {
 		expect(await screen.findByText("storage.cleaned 3.00 GB")).toBeTruthy();
 		expect(cleaned).toEqual(["npm"]);
 		await waitFor(() => expect(screen.queryByRole("button", { name: "storage.clean 3.00 GB" })).toBeNull());
-		expect(await screen.findByText("11.0")).toBeTruthy();
+		expect(await screen.findByText("11.0 GB")).toBeTruthy();
 	});
 
 	it("取消勾选的内容不会被清理", async () => {
