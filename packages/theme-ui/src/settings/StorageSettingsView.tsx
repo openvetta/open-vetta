@@ -117,6 +117,7 @@ function toParts(shares: readonly StorageShareView[], goTo: (target: "clean" | "
 				label: share.label,
 				bytes: share.bytes,
 				color: CLEANABLE_COLOR,
+				hatched: true,
 				onSelect: () => goTo("clean"),
 			},
 		];

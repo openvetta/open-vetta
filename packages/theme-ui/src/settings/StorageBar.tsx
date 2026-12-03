@@ -6,6 +6,8 @@ export interface StorageBarSegment {
 	readonly bytes: number;
 	/** 只用主题变量拼出来的颜色。 */
 	readonly color: string;
+	/** 用斜线纹理代替实色，表示这部分可以腾出来。 */
+	readonly hatched?: boolean;
 }
 
 /** 斜线纹理：color 为线条色，底色由调用方决定。 */
@@ -46,7 +48,14 @@ export function StorageBar({
 							"h-full rounded-md transition-opacity duration-200",
 							activeId !== null && activeId !== segment.id && "opacity-35",
 						)}
-						style={{ backgroundColor: segment.color }}
+						style={
+							segment.hatched
+								? {
+										backgroundColor: `color-mix(in srgb, ${segment.color} 22%, transparent)`,
+										backgroundImage: hatch(segment.color),
+									}
+								: { backgroundColor: segment.color }
+						}
 					/>
 				</div>
 			))}
