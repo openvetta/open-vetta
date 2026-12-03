@@ -13,6 +13,7 @@ import {
 	DOMAIN_SESSION_CAPABILITIES,
 	DOMAIN_SHORTCUT_CAPABILITIES,
 	DOMAIN_SKILL_CAPABILITIES,
+	DOMAIN_STORAGE_USAGE_CAPABILITIES,
 	DOMAIN_UPDATER_CAPABILITIES,
 	DOMAIN_WEBHOOK_CAPABILITIES,
 	FOUNDATION_GATEWAY_CAPABILITIES,
@@ -42,6 +43,7 @@ describe("PluginCapabilityAdapter official domain capabilities", () => {
 			...Object.values(DOMAIN_MCP_CAPABILITIES).map((capability) => capability.id),
 			...Object.values(DOMAIN_BATCH_TASK_CAPABILITIES).map((capability) => capability.id),
 			...Object.values(DOMAIN_DOWNLOAD_CAPABILITIES).map((capability) => capability.id),
+			...Object.values(DOMAIN_STORAGE_USAGE_CAPABILITIES).map((capability) => capability.id),
 			...Object.values(DOMAIN_UPDATER_CAPABILITIES).map((capability) => capability.id),
 			...Object.values(DOMAIN_KNOWLEDGE_CAPABILITIES).map((capability) => capability.id),
 			...Object.values(DOMAIN_PROJECT_CAPABILITIES).map((capability) => capability.id),
@@ -145,6 +147,13 @@ describe("PluginCapabilityAdapter official domain capabilities", () => {
 			},
 		]);
 		await expect(adapter.cancelDownload(sessionId, "download")).resolves.toBeUndefined();
+		await expect(adapter.scanStorageUsage(sessionId)).resolves.toMatchObject({ totalBytes: 1 });
+		await expect(adapter.getLastStorageScan(sessionId)).resolves.toBeNull();
+		await expect(adapter.cleanStorageUsage(sessionId, ["npm-cache:a"])).resolves.toEqual({
+			freedBytes: 1,
+			trashedBytes: 0,
+			items: [],
+		});
 		await expect(adapter.getUpdaterState(sessionId)).resolves.toEqual({
 			phase: "idle",
 			currentVersion: "1.0.0",

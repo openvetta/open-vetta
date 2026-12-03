@@ -628,6 +628,33 @@
 			"dingtalk": "DingTalk",
 			"botSuffix": "bot"
 		},
+		"storage": {
+			"ops": {
+				"clean": {
+					"title": "Clean up Vetta storage",
+					"summary": "Only the items you select are cleaned up. The Vetta app verifies sizes, paths and how to restore them.",
+					"confirm": "Clean up selected",
+					"badge": "Storage",
+					"selected": "Selected: {{count}}. Deleted directly: {{deleted}}. Moved to Trash: {{trashed}}.",
+					"outdated": "The scan is out of date, so these items can't be verified. Reject this and ask Vetta to scan again."
+				}
+			},
+			"kinds": {
+				"npm-cache": "npm download cache",
+				"pip-cache": "pip download cache",
+				"app-cache": "Interface cache",
+				"dependencies": "Project dependencies",
+				"npx-package": "Tool installed by npx",
+				"python-venv": "Python virtual environment",
+				"build-output": "Build output"
+			},
+			"restore": {
+				"command": "To restore: {{command}}",
+				"auto": "Recreated or downloaded again when needed.",
+				"trash": "May not be possible to recreate, so it goes to the Trash. Space is freed after you empty the Trash.",
+				"blocked": "In use and can't be cleaned up now."
+			}
+		},
 		"downloads": {
 			"ops": {
 				"cancel": {

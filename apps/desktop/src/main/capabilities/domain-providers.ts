@@ -15,6 +15,7 @@ import {
 	DOMAIN_SESSION_CAPABILITIES,
 	DOMAIN_SHORTCUT_CAPABILITIES,
 	DOMAIN_SKILL_CAPABILITIES,
+	DOMAIN_STORAGE_USAGE_CAPABILITIES,
 	DOMAIN_UPDATER_CAPABILITIES,
 	DOMAIN_WEBHOOK_CAPABILITIES,
 } from "@vetta-org/capability-sdk";
@@ -34,6 +35,7 @@ import { getDesktopProjectService } from "../projects/project-service-instance.j
 import { getDesktopSchedulerService } from "../scheduler/scheduler-service.js";
 import { getDesktopShortcutService } from "../shortcuts/shortcut-service.js";
 import { getDesktopSkillService } from "../skills/skill-service.js";
+import { getDesktopStorageService } from "../storage/host.js";
 import { getAppVersion, updaterService } from "../updater.js";
 import { getWebhookManager } from "../webhook/index.js";
 import { registerDesktopAiProviders } from "./ai-providers.js";
@@ -51,6 +53,7 @@ const DOMAIN_SESSION_PROVIDER_OWNER = "vetta.domain.session";
 const DOMAIN_SKILL_PROVIDER_OWNER = "vetta.domain.skill";
 const DOMAIN_SHORTCUT_PROVIDER_OWNER = "vetta.domain.shortcut";
 const DOMAIN_DOWNLOAD_PROVIDER_OWNER = "vetta.domain.download";
+const DOMAIN_STORAGE_USAGE_PROVIDER_OWNER = "vetta.domain.storage-usage";
 const DOMAIN_UPDATER_PROVIDER_OWNER = "vetta.domain.updater";
 const DOMAIN_KNOWLEDGE_PROVIDER_OWNER = "vetta.domain.knowledge";
 const DOMAIN_SCHEDULER_PROVIDER_OWNER = "vetta.domain.scheduler";
@@ -450,6 +453,26 @@ export function registerDesktopDomainProviders(
 			},
 		}),
 	]);
+	const storageUsageRegistration = registry.registerOwner(DOMAIN_STORAGE_USAGE_PROVIDER_OWNER, [
+		bindCapability(DOMAIN_STORAGE_USAGE_CAPABILITIES.SCAN, {
+			execute: async (_input, context) => {
+				assertNotAborted(context.signal);
+				return getDesktopStorageService().scan();
+			},
+		}),
+		bindCapability(DOMAIN_STORAGE_USAGE_CAPABILITIES.GET_LAST_SCAN, {
+			execute: async (_input, context) => {
+				assertNotAborted(context.signal);
+				return getDesktopStorageService().getLastScan();
+			},
+		}),
+		bindCapability(DOMAIN_STORAGE_USAGE_CAPABILITIES.CLEAN, {
+			execute: async ({ ids }, context) => {
+				assertNotAborted(context.signal);
+				return getDesktopStorageService().clean(ids, "agent");
+			},
+		}),
+	]);
 	const updaterRegistration = registry.registerOwner(DOMAIN_UPDATER_PROVIDER_OWNER, [
 		bindCapability(DOMAIN_UPDATER_CAPABILITIES.GET_STATE, {
 			execute: async (_input, context) => {
@@ -686,6 +709,7 @@ export function registerDesktopDomainProviders(
 			schedulerRegistration.dispose();
 			knowledgeRegistration.dispose();
 			updaterRegistration.dispose();
+			storageUsageRegistration.dispose();
 			downloadRegistration.dispose();
 			batchTaskRegistration.dispose();
 			shortcutRegistration.dispose();

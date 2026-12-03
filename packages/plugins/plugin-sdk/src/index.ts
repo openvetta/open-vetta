@@ -204,6 +204,8 @@ export type {
 	PluginOfficialImageGenerationSettings,
 	PluginOfficialImageGenerationSettingsUpdate,
 	PluginOfficialDownloadItem,
+	PluginOfficialStorageScan,
+	PluginOfficialStorageCleanResult,
 	PluginOfficialUpdaterState,
 	PluginOfficialWebhookKind,
 	PluginOfficialWebhookEndpoint,

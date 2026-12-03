@@ -157,6 +157,7 @@ cap.foundation.vetta.notification.show
 - 模型配置。
 - 知识库。
 - 下载任务。
+- Vetta 数据目录的占用扫描与清理。
 - 应用更新。
 - 外观设置。
 
@@ -633,6 +634,7 @@ window.vetta.capabilities.invoke({
 - 官方插件的 MCP 配置已迁移为 `PluginOfficialApi mcp facade -> Preload/IPC 桥接 -> Plugin Adapter -> AccessSession -> Domain MCP Capability -> McpSettingsService`；服务列表、脱敏详情、增改、启停和删除分别使用精确 Grant，`listNames` 继续由服务列表派生。配置更新在主进程单例服务中串行完成，原 MCP Config IPC 保持兼容并复用同一服务；Capability 输出会遮蔽敏感 Header 和环境变量，同时局部更新会保留 OAuth client 等内部配置字段。OAuth 登录和授权状态仍留在原 Desktop MCP API。
 - 官方插件的项目管理已迁移为 `PluginOfficialApi projects facade -> Preload/IPC 桥接 -> Plugin Adapter -> AccessSession -> Domain Project/Session Capability -> 项目与会话服务`；七个项目操作和两个会话查询分别使用精确 Grant，公开 facade 保持兼容，不再直连 `window.vetta.session.*`。
 - 官方插件的下载查询与取消已迁移为 `PluginOfficialApi downloads facade -> Preload/IPC 桥接 -> Plugin Adapter -> AccessSession -> Domain Download Capability -> 下载服务`；原 Downloads IPC 与 Provider 共用单例服务，公开 facade 和下载持久化格式保持兼容。
+- 官方插件的存储占用走 `PluginOfficialApi storageUsage facade -> Preload/IPC 桥接 -> Plugin Adapter -> AccessSession -> Domain Storage Usage Capability -> StorageService`；扫描、读取最近扫描与清理分别使用精确 Grant。清理只接受最近扫描给出的条目 id，删除前由主进程重新核对占用、链接与清单；设置页的 Storage IPC 复用同一个服务（ADR-0163）。
 - 官方插件的调度任务管理已迁移为 `PluginOfficialApi scheduler facade -> Preload/IPC 桥接 -> Plugin Adapter -> AccessSession -> Domain Scheduler Capability -> SchedulerService`；九个操作使用独立 Grant，`listTaskIds` 由任务列表派生，调度引擎和原 Scheduler IPC 继续复用同一个服务实例。
 - 官方插件的 Webhook 管理已迁移为 `PluginOfficialApi webhook facade -> Preload/IPC 桥接 -> Plugin Adapter -> AccessSession -> Domain Webhook Capability -> WebhookManager`；端点与 Provider 查询、端点增删改、启停、测试和发送分别使用精确 Grant，原 Webhook IPC 与 Provider 继续复用同一个服务实例。
 - 官方插件的知识库管理已迁移为 `PluginOfficialApi knowledge facade -> Preload/IPC 桥接 -> Plugin Adapter -> AccessSession -> Domain Knowledge Capability -> KnowledgeService`；知识库查询与增删改、文件状态、文件导入/删除、加工状态与设置、立即加工和失败重试共十二个操作分别使用精确 Grant，原 Knowledge IPC 与 Provider 共用同一个领域服务。

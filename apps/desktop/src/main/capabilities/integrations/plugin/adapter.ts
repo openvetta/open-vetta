@@ -17,6 +17,7 @@ import { type PluginSchedulerMethods, pluginSchedulerMethods } from "./domain/sc
 import { type PluginSessionMethods, pluginSessionMethods } from "./domain/session.js";
 import { type PluginShortcutMethods, pluginShortcutMethods } from "./domain/shortcut.js";
 import { type PluginSkillMethods, pluginSkillMethods } from "./domain/skill.js";
+import { type PluginStorageUsageMethods, pluginStorageUsageMethods } from "./domain/storage-usage.js";
 import { type PluginUpdaterMethods, pluginUpdaterMethods } from "./domain/updater.js";
 import { type PluginWebhookMethods, pluginWebhookMethods } from "./domain/webhook.js";
 import { type PluginArtifactMethods, pluginArtifactMethods } from "./foundation/artifacts.js";
@@ -60,6 +61,7 @@ export interface PluginCapabilityAdapter
 		PluginSkillMethods,
 		PluginShortcutMethods,
 		PluginDownloadMethods,
+		PluginStorageUsageMethods,
 		PluginUpdaterMethods,
 		PluginBatchTaskMethods,
 		PluginSchedulerMethods,
@@ -239,6 +241,7 @@ Object.assign(
 	pluginSkillMethods,
 	pluginShortcutMethods,
 	pluginDownloadMethods,
+	pluginStorageUsageMethods,
 	pluginUpdaterMethods,
 	pluginBatchTaskMethods,
 	pluginSchedulerMethods,

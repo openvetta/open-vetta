@@ -4,6 +4,8 @@ All notable changes to `@vetta-org/plugin-sdk` are documented in this file.
 
 ## [Unreleased]
 
+- 官方插件新增 `ctx.official.storageUsage`（`scan` / `getLastScan` / `clean`）：读取 Vetta 数据目录的占用构成，并清理扫描列出的条目。清理只接受扫描给出的条目 id，不接受路径，避免调用方扩大宿主的删除范围。仅可信官方插件可用，第三方插件不受影响。
+
 - 文档：手册补 `@vetta-org/theme-ui/plugin-ui` 的 `StageDialogContent`（全屏舞台浮层）。插件此前只有带卡片的 `Dialog`，想展示海报、大图只能自己拼全屏遮罩。组件随宿主发布，需要 Desktop 0.6.39+；类型需要 `@vetta-org/theme-ui` 0.2.0 之后的版本。旧宿主没有这个导出，插件会加载失败。
 
 ## [0.3.19] — 2026-12-01
