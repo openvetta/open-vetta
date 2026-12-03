@@ -5,6 +5,9 @@ import {
 	type RuntimeQueuePromptIfRunningOutcome,
 	type RuntimeTurnPromptOutcome,
 } from "@vetta/runtime-core";
+import { resolveLinuxBubblewrapBinary } from "../sandbox/binary-resolver.js";
+import { getAvailableMacosSandboxExecPath } from "../sandbox/capability.js";
+import { resolveWindowsSandboxHostBinary } from "../sandbox/windows-binary-resolver.js";
 
 /** 在 prompt 进入 RuntimeHost 前补充产品侧上下文；实现不得抛错，失败时原样返回。 */
 export type DesktopPromptRequestDecorator = (sessionId: string, request: PromptRequest) => Promise<PromptRequest>;
@@ -17,6 +20,17 @@ export type DesktopPromptRequestDecorator = (sessionId: string, request: PromptR
  */
 export interface DesktopRuntimeHostOptions extends RuntimeHostOptions {
 	readonly decoratePromptRequest: DesktopPromptRequestDecorator;
+}
+
+export function createDesktopRuntimeHost(
+	options: Omit<DesktopRuntimeHostOptions, "sandboxHostPath" | "linuxBubblewrapPath" | "macosSandboxExecPath">,
+): DesktopRuntimeHost {
+	return new DesktopRuntimeHost({
+		...options,
+		sandboxHostPath: resolveWindowsSandboxHostBinary()?.path,
+		linuxBubblewrapPath: resolveLinuxBubblewrapBinary()?.path,
+		macosSandboxExecPath: getAvailableMacosSandboxExecPath(),
+	});
 }
 
 export class DesktopRuntimeHost extends RuntimeHost {

@@ -63,7 +63,7 @@ const electronVersion = JSON.parse(readFileSync(electronPkgPath, "utf8")).versio
 
 // 正式发布以 apps/desktop/package.json 为唯一真源。本地更新闭环测试可用
 // VETTA_DESKTOP_BUILD_VERSION 生成更高版本产物，不修改源码版本或创建 tag。
-const packageVersion = JSON.parse(readFileSync(join(projectRoot, "package.json"), "utf8")).version;
+const { version: packageVersion, desktopName } = JSON.parse(readFileSync(join(projectRoot, "package.json"), "utf8"));
 const buildVersionOverride = process.env.VETTA_DESKTOP_BUILD_VERSION?.trim();
 const appVersion = buildVersionOverride || packageVersion;
 if (!/^\d+\.\d+\.\d+$/.test(appVersion)) {
@@ -286,6 +286,7 @@ const appPkg = {
 	author: LINUX_PACKAGE_METADATA.author,
 	homepage: LINUX_PACKAGE_METADATA.homepage,
 	license: LINUX_PACKAGE_METADATA.license,
+	desktopName,
 	type: "module",
 	main: "main/index.js",
 	dependencies: Object.fromEntries(externalDepInfos.map(({ dep, version }) => [dep, version])),
@@ -833,6 +834,7 @@ const builderConfig = {
 	},
 	linux: {
 		target: LINUX_RELEASE_TARGETS,
+		syncDesktopName: true,
 		category: "Utility",
 		description: "Vetta AI agent desktop application",
 		icon: "build/icon.png",

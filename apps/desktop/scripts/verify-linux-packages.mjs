@@ -8,7 +8,12 @@ import { parse } from "yaml";
 const execFileAsync = promisify(execFile);
 const packageDir = resolve(import.meta.dirname, "..");
 const defaultReleaseDir = join(packageDir, "release");
-const requiredPayloadPaths = ["/opt/Vetta/Vetta", "/opt/Vetta/resources/package-type"];
+const requiredPayloadPaths = [
+	"/opt/Vetta/Vetta",
+	"/opt/Vetta/resources/package-type",
+	"/usr/share/applications/vetta.desktop",
+	"/usr/share/mime/packages/Vetta.xml",
+];
 
 function requireValue(value, label) {
 	if (typeof value !== "string" || value.trim().length === 0) {
@@ -55,11 +60,8 @@ function verifyPayload(format, paths) {
 			throw new Error(`[verify-linux-packages] ${format} package is missing ${requiredPath}`);
 		}
 	}
-	if (![...pathSet].some((filePath) => /^\/usr\/share\/applications\/[^/]+\.desktop$/.test(filePath))) {
-		throw new Error(`[verify-linux-packages] ${format} package has no desktop entry`);
-	}
-	if (![...pathSet].some((filePath) => filePath.startsWith("/usr/share/icons/hicolor/") && filePath.endsWith(".png"))) {
-		throw new Error(`[verify-linux-packages] ${format} package has no hicolor icon`);
+	if (!paths.some((filePath) => /^\/usr\/share\/icons\/hicolor\/[^/]+\/apps\/Vetta\.png$/.test(filePath))) {
+		throw new Error(`[verify-linux-packages] ${format} package has no Vetta hicolor icon`);
 	}
 }
 

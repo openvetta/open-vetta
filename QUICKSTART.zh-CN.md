@@ -14,6 +14,25 @@ macOS、Windows、Linux 安装包：
 
 从源码检出得到的是 **lite** 构建：无 Vetta 登录、无订阅，密钥留在本机。官方安装包可能是 **full** 构建。两种形态见[构建模式](docs/desktop/build-modes.md)。
 
+### NixOS
+
+启用 flakes 后，可在仓库根目录运行或安装官方 x86_64 AppImage。
+
+```bash
+nix run .#vetta          # 临时运行
+nix profile add .#vetta  # 安装并添加应用菜单入口（Nix 2.30 及以上）
+```
+
+使用 Nix 2.30 之前的版本时，请用 `nix profile install .#vetta` 安装。
+
+要在系统中注册 `.vettapkg` 文件和 `vetta://` 链接，在 flake 中设置 `inputs.open-vetta.url = "github:openvetta/open-vetta/dev";`，并在可访问 `inputs` 的 NixOS 模块中添加软件包。
+
+```nix
+environment.systemPackages = [ inputs.open-vetta.packages.x86_64-linux.vetta ];
+```
+
+通过 profile 安装后，先更新本地仓库，再运行 `nix profile upgrade vetta`。通过系统配置安装时，更新 `open-vetta` flake 输入并重建 NixOS。
+
 ## 从源码开发
 
 需要 **Bun 1.3+** 和 **Node 20+**。支持 macOS、Windows、Linux。

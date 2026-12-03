@@ -17,11 +17,9 @@ import { handOffToInstaller, MACOS_SHIPIT_JOB_LABEL } from "./mac-installer-hand
 import { runQuitCleanup } from "./quit-cleanup.js";
 import { markPendingUpdateRelaunch } from "./update-relaunch-marker.js";
 import { ElectronUpdaterEngine } from "./updater-engine.js";
-import { type UpdaterPhase, UpdaterService, type UpdaterState } from "./updater-service.js";
+import { UpdaterService } from "./updater-service.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-
-export type { UpdaterPhase, UpdaterState };
 
 export function getAppVersion(): string {
 	return app.isPackaged
@@ -132,7 +130,8 @@ const systemEvents = {
 		return () => powerMonitor.off("resume", listener);
 	},
 };
-export const updaterService = new UpdaterService(updaterEngine, currentVersion, app.isPackaged, mainT, {
+const updateMode = !app.isPackaged ? "development" : autoUpdater.isUpdaterActive() ? "in-app" : "external";
+export const updaterService = new UpdaterService(updaterEngine, currentVersion, updateMode, mainT, {
 	systemEvents,
 });
 
