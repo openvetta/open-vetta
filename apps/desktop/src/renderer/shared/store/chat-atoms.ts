@@ -348,7 +348,7 @@ export const isCompactingAtom = atom<boolean>(false);
 /** 当前会话由 Runtime 计算的压缩资格；不属于新会话草稿。 */
 export const contextCompactionEligibilityAtom = atom<ContextCompactionEligibility>({ status: "unknown" });
 
-/** 自动重试退避中的进度；null = 没在重试。由 retry.start / retry.end 驱动。 */
+/** 自动重试的进度；null = 没在重试。retry.start 写入，重试有了输出或回合结束时清空。 */
 export interface RetryProgress {
 	attempt: number;
 	maxAttempts: number;
