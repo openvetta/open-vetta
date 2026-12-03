@@ -204,6 +204,15 @@ export type {
 } from "./SpacesSettingsView";
 export { SpacesSettingsView } from "./SpacesSettingsView";
 export type {
+	StorageCleanActionView,
+	StorageOwnerRowView,
+	StorageSettingsViewLabels,
+	StorageSettingsViewProps,
+	StorageShareKindView,
+	StorageShareView,
+} from "./StorageSettingsView";
+export { StorageSettingsView } from "./StorageSettingsView";
+export type {
 	WebhookEndpointListViewLabels,
 	WebhookEndpointListViewProps,
 	WebhookEndpointRowView,

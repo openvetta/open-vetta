@@ -700,6 +700,7 @@
 				"plugins": "插件配置协助",
 				"pet": "桌宠配置协助",
 				"environment": "应用环境协助",
+				"storage": "存储清理",
 				"shortcuts": "快捷键配置协助",
 				"agent": "Agent配置协助",
 				"unknown": "设置配置协助"

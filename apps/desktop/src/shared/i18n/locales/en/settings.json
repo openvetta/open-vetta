@@ -1256,6 +1256,7 @@
   "tabAppshot": "App Snapshot",
   "betaBadge": "BETA",
   "tabEnvironment": "Environment",
+  "tabStorage": "Storage",
   "tabExtensions": "More options",
   "tabKnowledge": "Knowledge Base",
   "tabPet": "Vetta Vivi",
@@ -1388,6 +1389,9 @@
   "section_environment-runtime": "Runtime",
   "section_environment-tools": "Developer tools",
   "section_environment-mirrors": "Mirrors",
+  "section_storage-overview": "Overview",
+  "section_storage-clean": "Clean up",
+  "section_storage-largest": "Largest chats and projects",
   "section_permissions-system": "System Permissions",
   "section_imbridge-basics": "Basics",
   "section_imbridge-channels": "Message Channels",
@@ -1513,6 +1517,68 @@
     "useFormConfig": "Form configuration",
     "editServerHint": "Editing “{{name}}”",
     "editServerFallback": "Edit this connector’s configuration"
+  },
+  "storage": {
+    "description": "Chats, projects, knowledge bases, caches and runtimes that Vetta keeps on this computer.",
+    "total": "Total",
+    "scanning": "Calculating…",
+    "rescan": "Recalculate",
+    "cleaning": "Clearing…",
+    "clean": "Clear {{size}}",
+    "nothingToClean": "Nothing to clear",
+    "open": "Open",
+    "reveal": "Show location",
+    "scanFailed": "Couldn't calculate storage. Try again.",
+    "cleanFailed": "Cleanup didn't finish. Recalculate and try again.",
+    "cleaned": "Cleared {{freed}}.",
+    "cleanedPartly": "Cleared {{freed}}. Items skipped because they are in use or have changed: {{skipped}}.",
+    "blocked": "In use and can't be cleared now. Recalculate after the chat or install finishes.",
+    "confirmTitle": "Clear {{name}}?",
+    "confirmAction": "Clear",
+    "largestDescription": "This is your content and is never cleared automatically. Open a chat you no longer need to delete it.",
+    "shares": {
+      "cleanable": "Can be cleared",
+      "yours": "Your content",
+      "required": "Needed by Vetta"
+    },
+    "groups": {
+      "conversations": "Chats",
+      "projects": "Projects",
+      "knowledge": "Knowledge bases",
+      "history": "Chat history and settings",
+      "plugins": "Plugins and skills",
+      "runtimes": "Runtimes such as Node.js and Python",
+      "app": "App data",
+      "other": "Other"
+    },
+    "owner": {
+      "conversations": "Chat",
+      "projects": "Project"
+    },
+    "actions": {
+      "downloads": {
+        "title": "Download cache",
+        "description": "npm and pip cache left over from installing dependencies. It is downloaded again when needed.",
+        "confirm": "This deletes {{size}} of npm and pip download cache. Dependencies are downloaded again the next time they are installed."
+      },
+      "interface": {
+        "title": "Interface cache",
+        "description": "Resources the Vetta interface has loaded. They are recreated automatically.",
+        "confirm": "This deletes {{size}} of interface cache. Some pages will open a little slower next time."
+      },
+      "dependencies": {
+        "title": "Dependencies in idle chats",
+        "description": "node_modules in chats unused for more than 14 days. They can be reinstalled from the lockfile.",
+        "confirm": "This deletes {{size}} of dependencies. Folders: {{count}}. Chat history and other files are kept. You need to be online to reinstall the dependencies before using them again."
+      }
+    },
+    "assistTitle": "Clean up with Vetta",
+    "assistDescription": "Vetta finds unused dependencies, build output and other items that can be cleaned up, then lists them for you to confirm before anything is deleted.",
+    "assistAction": "Start chat",
+    "assistNoModel": "Set up a model first so Vetta can help you clean up.",
+    "assistSetupModel": "Set up a model",
+    "assistMessage": "Check how much space Vetta is using and list what can be cleaned up",
+    "assistInstruction": "The user started a cleanup from the Storage settings page. First load vetta-storage-cleanup with invoke_skill and follow its workflow. In this turn, scan and explain the usage, then submit one cleanup list for the app to confirm. Never delete files through the shell."
   },
   "aiAssist": {
     "cta": "Let Vetta configure for you",

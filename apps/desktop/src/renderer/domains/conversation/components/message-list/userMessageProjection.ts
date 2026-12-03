@@ -218,6 +218,7 @@ const SETTINGS_ASSIST_TAB_IDS = [
 	"appearance",
 	"pet",
 	"environment",
+	"storage",
 	"shortcuts",
 	"agent",
 ] as const;
