@@ -202,6 +202,45 @@ Vetta Design works for logos and app icons as well.
   <img src="docs/assets/design-logo-vetta-plans.webp" width="98%" alt="Eight app icon proposals for Open Vetta, designed in Vetta Design">
 </p>
 
+## Automation and batch tasks
+
+Once a task works in a normal session, put it on a schedule or run it across many folders.
+
+<p align="center">
+  <img src="apps/docs-site/public/images/product/batch-tasks.webp" width="80%" alt="Batch Tasks in Vetta with 300 folders queued and three running at once">
+</p>
+
+**Automation: one task, on a schedule**
+
+- **Pick when it runs.** Once, every few minutes, hourly, daily, weekly, monthly, or with a cron expression.
+- **Start fresh or keep the context.** Each run can open a new session or continue in the same one.
+- **Get the result where you chat.** Send it to a Claw conversation or a group bot webhook.
+- **Check what happened.** The run history shows successes, failures, and skipped or missed runs, and opens the session behind each run.
+
+**Batch tasks: one prompt, many folders**
+
+- **Every folder gets its own session.** Set the prompt, model, and timeout once, and choose how many run at the same time.
+- **Check for real files.** List the files each folder must end up with; a task only counts as done when they exist.
+- **Rerun only the failures.** Reset the failed folders without touching the finished ones.
+
+Automations run on your computer, so Vetta must be open and the computer awake. Missed runs are recorded but not made up later. See the [automation](https://docs.openvetta.com/product/automation/) and [batch task](https://docs.openvetta.com/product/batch-tasks/) guides.
+
+## Plugins
+
+Plugins add new pages, panels, and agent tools to Vetta. Find them under **Capabilities** in the sidebar, next to skills, MCP connectors, and bundles.
+
+<p align="center">
+  <img src="docs/assets/abilities.webp" width="49%" alt="Abilities page in Vetta listing plugins, skills, and connectors to add">
+  <img src="docs/assets/plugin-detail.webp" width="49%" alt="Detail page of the Memory plugin with buttons to disable, reload, review permissions, and remove it">
+</p>
+
+- **Change more than the chat.** A plugin can add a full page, an activity or bottom panel, file previews, message cards, and top bar buttons.
+- **Give the agent new abilities.** Plugins can register tools and hooks, and bundle skills, MCP servers, agents, and teams. They can also connect model, image, video, and OCR services.
+- **You approve the permissions.** Each plugin declares what it needs. You grant permissions when you enable it and can review them later.
+- **Use your own sources.** Add a GitHub repository as an ability source, including private ones, or import a `.vettapkg` file.
+
+Git, Vetta Design, and the built-in browser are plugins too. To write your own, see [Build a plugin from any directory](#build-a-plugin-from-any-directory).
+
 ## Extension model
 
 Vetta exposes several extension levels so a simple workflow does not need to become a full plugin:

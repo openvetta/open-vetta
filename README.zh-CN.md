@@ -202,6 +202,51 @@ Logo 和应用图标也可以用 Vetta Design 来做。
   <img src="docs/assets/design-logo-vetta-plans.webp" width="98%" alt="用 Vetta Design 设计的八个 Open Vetta 应用图标方案">
 </p>
 
+## 自动化与批量任务
+
+一个任务在普通会话里跑通之后，可以让它定时执行，也可以一次用到很多个目录上。
+
+<p align="center">
+  <img src="apps/docs-site/public/images/product/batch-tasks.webp" width="80%" alt="Vetta 批量任务页面，300 个目录排队，3 个同时运行">
+</p>
+
+**自动化：一个任务，按时执行**
+
+- **时间随你定。** 可以只执行一次，也可以每隔几分钟、每小时、每天、每周、每月执行，或者写 cron 表达式。
+- **新会话或接着聊。** 每次可以新建会话，也可以在同一个会话里接着运行，保留上下文。
+- **结果发到聊天里。** 可以发到 Claw 对话，也可以通过 Webhook 发给群机器人。
+- **执行情况有记录。** 历史里能看到成功、失败、跳过和错过的执行，点开就是对应的会话。
+
+**批量任务：一份提示词，处理很多目录**
+
+- **每个目录一个独立会话。** 提示词、模型和超时只设一次，同时跑几个由你定。
+- **检查文件是否真的生成。** 写明每个目录必须产出哪些文件，文件齐了才算完成。
+- **只重跑失败的。** 重置失败的目录，已完成的不受影响。
+
+自动化在你的电脑上执行，需要 Vetta 开着、电脑没有睡眠。错过的执行会记录下来，但不会补跑。详见[自动化](https://docs.openvetta.com/product/automation/)和[批量任务](https://docs.openvetta.com/product/batch-tasks/)指南。
+
+## 插件系统
+
+插件可以给 Vetta 增加新的页面、面板和 Agent 工具。点侧栏的 **能力** 就能找到，技能、MCP 连接器和套装也在这里。
+
+<p align="center">
+  <img src="docs/assets/abilities.webp" width="49%" alt="Vetta 能力页，列出可以添加的插件、技能和连接器">
+  <img src="docs/assets/plugin-detail.webp" width="49%" alt="Memory 插件详情页，可以停用、重载、查看权限和移除">
+</p>
+
+- **不只扩展对话。** 插件可以增加整页视图、活动面板和底部面板、文件预览、消息卡片和顶栏按钮。
+- **给 Agent 加本事。** 插件可以注册工具和 Hook，也可以自带技能、MCP 服务、智能体和团队，还能接入模型、图像、视频和 OCR 服务。
+- **权限由你批准。** 插件要声明自己需要什么权限，启用时由你授权，之后也能随时查看。
+- **可以用自己的来源。** 把 GitHub 仓库添加为能力来源，私有仓库也行；也可以直接导入 `.vettapkg` 文件。
+
+Git、Vetta Design 和内置浏览器本身也是插件。想自己写一个，不需要 Vetta 源码，用这条命令创建工程：
+
+```bash
+npx @vetta-org/plugin-cli init --id my-plugin --name "My Plugin"
+```
+
+后续步骤见[创建第一个插件](https://docs.openvetta.com/plugins/getting-started/)。
+
 ## 扩展模型
 
 Vetta 提供不同重量的扩展入口，简单流程不必被做成完整插件：
