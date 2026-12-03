@@ -86,6 +86,36 @@ The development app uses `~/.vetta-dev` by default, keeping installed-app data i
 
 The public documentation has the current task guides and screenshots: [browse all product capabilities](https://docs.openvetta.com/product/overview/).
 
+## Git and code review
+
+Review what the agent changed, write the commit message, and commit without leaving the session.
+
+<p align="center">
+  <img src="docs/assets/git-graph.webp" alt="Git panel in Vetta with the conversation on the left, the commit graph in the middle, and a commit's files and diff on the right">
+</p>
+
+- **AI commit messages.** Click ✨ in the commit box and Vetta writes the message from your diff. It follows the rules in the project's `AGENTS.md` / `CLAUDE.md` first, then your own template, and matches the style of recent commits. Stop it at any time or edit the result, and pick the model it uses in settings. It never adds a session to your sidebar.
+- **Review each turn.** See only the files changed in the last turn. Revert or restore them one by one, comment on specific lines, and send all your comments back to the agent at once.
+- **Everyday Git in one panel.** Stage, discard, resolve conflicts, commit, amend, pull, and push. Switch branches and commit from the session's top bar too.
+- **Commit graph.** Browse local and remote branches, and open any commit to see its files and diffs. Right-click to create a branch, check out, or reset; checkout and reset ask for confirmation first.
+
+Staging only part of a file is not supported yet; use the built-in terminal for that.
+
+## Remote development
+
+Open a folder on an SSH host as a project. The agent's commands, file edits, and searches run on that machine, while model keys and session history stay on your computer.
+
+<p align="center">
+  <img src="docs/assets/remote-development.webp" alt="Remote project in Vetta with the conversation and a remote terminal on the left and the port mapping panel on the right">
+</p>
+
+- **Uses your existing SSH setup.** If `ssh host` works in your terminal, Vetta can connect. Import aliases from `~/.ssh/config`; jump hosts keep working.
+- **Map remote ports to your computer.** The port mapping panel lists services running on the host with their process, command line, and start time. Map one with a click and preview it in the built-in browser, or stop the process holding a port.
+- **A terminal on the host.** The session terminal opens in the remote project folder, and the Git panel works on the remote repository.
+- **Background tasks keep running.** Dev servers the agent starts survive a dropped connection when Vetta's small helper can run on the host.
+
+Remote hosts need Linux or macOS; you can connect from macOS, Windows, or Linux. Remote projects have no sandbox, so commands run with the permissions of your login account. See [projects on a remote host](https://docs.openvetta.com/core/workspaces-and-sessions/#projects-on-a-remote-host) and [platform support](https://docs.openvetta.com/reference/compatibility/).
+
 <p align="center">
   <img src="docs/assets/design-banner.webp" alt="Vetta Design">
 </p>

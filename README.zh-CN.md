@@ -86,6 +86,36 @@ bun run dev
 
 公开文档持续维护当前任务指南与截图：[浏览全部产品能力](https://docs.openvetta.com/product/overview/)。
 
+## Git 与代码审阅
+
+看 Agent 改了什么、写提交信息、提交代码，都不用离开会话。
+
+<p align="center">
+  <img src="docs/assets/git-graph.webp" alt="Vetta 的 Git 面板，左侧是对话，中间是提交图，右侧是某次提交的文件和差异">
+</p>
+
+- **AI 写提交信息。** 点提交框里的 ✨，Vetta 根据改动写好提交信息。它先遵守项目 `AGENTS.md` / `CLAUDE.md` 里的要求，再参考你自己的模板，并贴合最近几条提交的风格。生成时随时能停，写完还能手改，用哪个模型可以在设置里选，也不会在侧栏多出一个会话。
+- **逐轮审阅。** 只看上一轮改动的文件，可以逐个撤回或恢复，也可以针对某几行写意见，再一次性发给 Agent。
+- **日常 Git 操作都在一个面板里。** 暂存、丢弃、处理冲突、提交、修补上一次提交、拉取和推送。切分支和提交也可以直接在会话顶栏完成。
+- **提交图。** 浏览本地和远端分支，点开任意提交查看文件和差异。右键可以建分支、检出或 reset，检出和 reset 会先让你确认。
+
+暂不支持只暂存文件里的一部分改动，需要时请用内置终端。
+
+## 远程开发
+
+把 SSH 主机上的目录当作项目打开。Agent 的命令、文件修改和搜索都在那台机器上执行，模型密钥和会话历史留在你的电脑上。
+
+<p align="center">
+  <img src="docs/assets/remote-development.webp" alt="Vetta 中的远程项目，左侧是对话和远端终端，右侧是端口映射面板">
+</p>
+
+- **沿用现有的 SSH 配置。** 终端里 `ssh 主机` 能连上，Vetta 就能连上。可以从 `~/.ssh/config` 导入别名，跳板机照常可用。
+- **把远端端口映射到本机。** 端口映射面板列出远端正在运行的服务，带进程名、命令行和启动时间。点一下就能映射，并在内置浏览器里预览；也可以终止占着端口的进程。
+- **终端直接开在远端。** 会话终端打开就在远端项目目录，Git 面板也直接操作远端仓库。
+- **后台任务不中断。** 只要 Vetta 的小程序能在远端运行，Agent 启动的开发服务器在断线后会继续跑。
+
+远端需要是 Linux 或 macOS，本机用 macOS、Windows、Linux 都能连接。远程项目没有沙盒，命令以登录账号的权限执行。详见[远程主机上的项目](https://docs.openvetta.com/core/workspaces-and-sessions/)和[平台支持](https://docs.openvetta.com/reference/compatibility/)。
+
 <p align="center">
   <img src="docs/assets/design-banner.webp" alt="Vetta Design">
 </p>
