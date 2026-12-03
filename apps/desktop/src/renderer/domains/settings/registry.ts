@@ -52,6 +52,7 @@ export const SETTINGS_TABS: readonly SettingsTabRegistration[] = [
 		icon: "icon-[solar--smartphone-rotate-angle-linear]",
 	},
 	{ key: "appearance", label: "外观", labelKey: "tabAppearance", icon: "icon-[mdi--palette-outline]" },
+	{ key: "storage", label: "存储空间", labelKey: "tabStorage", icon: "icon-[solar--ssd-square-linear]" },
 	{ key: "context", label: "Agent配置", labelKey: "tabContext", icon: "icon-[mdi--robot-outline]" },
 	{ key: "models", label: "模型配置", labelKey: "tabModels", icon: "icon-[mdi--brain]" },
 	{
@@ -74,7 +75,6 @@ export const SETTINGS_TABS: readonly SettingsTabRegistration[] = [
 		macOnly: true,
 	},
 	{ key: "environment", label: "应用环境", labelKey: "tabEnvironment", icon: "icon-[mdi--package-variant-closed]" },
-	{ key: "storage", label: "存储空间", labelKey: "tabStorage", icon: "icon-[solar--ssd-square-linear]" },
 	{
 		key: "knowledge",
 		label: "知识库设置",
