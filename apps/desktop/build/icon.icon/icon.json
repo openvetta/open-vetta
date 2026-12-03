@@ -4,7 +4,8 @@
     {
       "layers": [
         { "image-name": "vetta.png", "name": "vetta" }
-      ]
+      ],
+      "translucency": { "enabled": false, "value": 0.5 }
     }
   ],
   "supported-platforms": { "squares": ["macOS"] }
