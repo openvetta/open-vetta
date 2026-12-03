@@ -28,6 +28,15 @@ type CleanActionId = (typeof CLEAN_ACTIONS)[number]["id"];
 const YOURS = ["conversations", "projects", "knowledge"] as const;
 const REQUIRED = ["history", "plugins", "runtimes", "app", "other"] as const;
 
+/** 相对时间跟随界面语言；一天以内不必精确到小时。 */
+function formatLastActive(timestamp: number, language: string): string {
+	const days = Math.floor((Date.now() - timestamp) / 86_400_000);
+	const formatter = new Intl.RelativeTimeFormat(language, { numeric: "auto" });
+	if (days < 30) return formatter.format(-Math.max(0, days), "day");
+	if (days < 365) return formatter.format(-Math.floor(days / 30), "month");
+	return formatter.format(-Math.floor(days / 365), "year");
+}
+
 const sumBytes = (items: readonly { bytes: number }[]) => items.reduce((sum, item) => sum + item.bytes, 0);
 
 function manualCandidates(scan: StorageScan | null, id: CleanActionId): StorageCandidate[] {
@@ -35,8 +44,11 @@ function manualCandidates(scan: StorageScan | null, id: CleanActionId): StorageC
 	return scan?.candidates.filter((item) => item.tier === "manual" && kinds.includes(item.kind)) ?? [];
 }
 
+const readyCandidates = (scan: StorageScan | null, id: CleanActionId) =>
+	manualCandidates(scan, id).filter((item) => !item.blocked);
+
 export function useStorageSettingsModel(): StorageSettingsViewProps {
-	const { t } = useTranslation("settings");
+	const { t, i18n } = useTranslation("settings");
 	const { t: tProject } = useTranslation("project");
 	const navigate = useNavigate();
 	const setConfirm = useSetAtom(confirmDialogAtom);
@@ -49,15 +61,21 @@ export function useStorageSettingsModel(): StorageSettingsViewProps {
 	const [scan, setScan] = useState<StorageScan | null>(null);
 	const [titles, setTitles] = useState<ReadonlyMap<string, string>>(new Map());
 	const [scanning, setScanning] = useState(false);
-	const [cleaningId, setCleaningId] = useState<CleanActionId | null>(null);
-	const [notice, setNotice] = useState<StorageSettingsViewProps["notice"]>(null);
+	/** 圆柱整根代表的体积：本次打开页面以来的最大占用，清理后才看得出空出多少。 */
+	const [capacityBytes, setCapacityBytes] = useState(0);
+	const [cleaning, setCleaning] = useState(false);
+	const [excluded, setExcluded] = useState<ReadonlySet<string>>(new Set());
+	const [cleanResult, setCleanResult] = useState<string | null>(null);
+	const [error, setError] = useState<string | null>(null);
 
 	const rescan = useCallback(async () => {
 		setScanning(true);
 		try {
-			setScan(await window.vetta.storage.scan());
+			const next = await window.vetta.storage.scan();
+			setScan(next);
+			setCapacityBytes((current) => Math.max(current, next.totalBytes));
 		} catch {
-			setNotice({ tone: "error", text: t("storage.scanFailed") });
+			setError(t("storage.scanFailed"));
 		} finally {
 			setScanning(false);
 		}
@@ -86,40 +104,44 @@ export function useStorageSettingsModel(): StorageSettingsViewProps {
 		};
 	}, [conversationCwd]);
 
-	const clean = useCallback(
-		async (id: CleanActionId) => {
-			const ids = manualCandidates(scan, id)
-				.filter((item) => !item.blocked)
-				.map((item) => item.id);
-			setCleaningId(id);
-			setNotice(null);
-			try {
-				const result = await window.vetta.storage.clean(ids);
-				const skipped = result.items.filter((item) => !item.ok).length;
-				const freed = formatSize(result.freedBytes);
-				setNotice({
-					tone: "info",
-					text: skipped > 0 ? t("storage.cleanedPartly", { freed, skipped }) : t("storage.cleaned", { freed }),
-				});
-			} catch {
-				setNotice({ tone: "error", text: t("storage.cleanFailed") });
-			} finally {
-				setCleaningId(null);
-			}
-			await rescan();
-		},
-		[rescan, scan, t],
-	);
+	const clean = async (ids: string[]) => {
+		setCleaning(true);
+		setError(null);
+		setCleanResult(null);
+		try {
+			const result = await window.vetta.storage.clean(ids);
+			const done = result.items.filter((item) => item.ok);
+			const freed = formatSize(result.freedBytes);
+			const skipped = result.items.length - done.length;
+			setCleanResult(skipped > 0 ? t("storage.cleanedPartly", { freed, skipped }) : t("storage.cleaned", { freed }));
+			// 重新扫描要几秒，先按结果把清掉的部分从图上拿走。
+			const doneIds = new Set(done.map((item) => item.id));
+			setScan((current) => {
+				if (!current) return current;
+				const removed = current.candidates.filter((item) => doneIds.has(item.id));
+				return {
+					...current,
+					totalBytes: current.totalBytes - sumBytes(removed),
+					candidates: current.candidates.filter((item) => !doneIds.has(item.id)),
+				};
+			});
+		} catch {
+			setError(t("storage.cleanFailed"));
+		} finally {
+			setCleaning(false);
+		}
+		await rescan();
+	};
 
 	const removeConversation = async (cwd: string, sessionPath: string) => {
-		setNotice(null);
+		setError(null);
 		try {
 			await deleteSession(cwd, sessionPath);
 			// 会话没了，标注和正在显示的会话都不能再指向它。
 			void window.vetta.conversationTags.forgetConversations([sessionPath]);
 			if (activeSession?.sessionPath === sessionPath) setActiveSession(null);
 		} catch {
-			setNotice({ tone: "error", text: t("storage.deleteFailed") });
+			setError(t("storage.deleteFailed"));
 		}
 		await rescan();
 	};
@@ -156,15 +178,21 @@ export function useStorageSettingsModel(): StorageSettingsViewProps {
 		const required = REQUIRED.map((id) => ({ id, label: t(`storage.groups.${id}`), bytes: bytesOf(id) }));
 		return {
 			totalBytes: scan.totalBytes,
+			capacityBytes: Math.max(capacityBytes, scan.totalBytes),
 			shares: [
-				{ kind: "cleanable", label: t("storage.shares.cleanable"), bytes: sumBytes(cleanable), items: cleanable },
-				{ kind: "yours", label: t("storage.shares.yours"), bytes: sumBytes(yours), items: yours },
+				// 从左到右拼成圆柱；可清理的放最右，清掉后从这一端退回去。
 				{ kind: "required", label: t("storage.shares.required"), bytes: sumBytes(required), items: required },
+				{ kind: "yours", label: t("storage.shares.yours"), bytes: sumBytes(yours), items: yours },
+				{ kind: "cleanable", label: t("storage.shares.cleanable"), bytes: sumBytes(cleanable), items: cleanable },
 			],
 		};
-	}, [navigate, scan, t]);
+	}, [capacityBytes, navigate, scan, t]);
 
 	const hasModel = models.length > 0;
+	const reviewBytes = sumBytes(scan?.candidates.filter((item) => item.tier === "review" && !item.blocked) ?? []);
+	const selectedActions = CLEAN_ACTIONS.map(({ id }) => ({ id, ready: readyCandidates(scan, id) })).filter(
+		({ id, ready }) => ready.length > 0 && !excluded.has(id),
+	);
 
 	return {
 		labels: {
@@ -175,6 +203,13 @@ export function useStorageSettingsModel(): StorageSettingsViewProps {
 			rescan: t("storage.rescan"),
 			cleaning: t("storage.cleaning"),
 			clean: (size) => t("storage.clean", { size }),
+			cleanEmpty: t("storage.confirmAction"),
+			cleanableHint: (size) => t("storage.cleanableHint", { size }),
+			afterClean: (size) => t("storage.afterClean", { size }),
+			selectHint: CLEAN_ACTIONS.some(({ id }) => readyCandidates(scan, id).length > 0)
+				? t("storage.selectHint")
+				: "",
+			inUse: t("storage.inUse"),
 			nothingToClean: t("storage.nothingToClean"),
 			assistTitle: t("storage.assistTitle"),
 			assistDescription: hasModel ? t("storage.assistDescription") : t("storage.assistNoModel"),
@@ -195,15 +230,19 @@ export function useStorageSettingsModel(): StorageSettingsViewProps {
 		overview,
 		cleanActions: CLEAN_ACTIONS.map(({ id }) => {
 			const candidates = manualCandidates(scan, id);
-			const ready = candidates.filter((item) => !item.blocked);
+			const ready = readyCandidates(scan, id);
 			const allBlocked = candidates.length > 0 && ready.length === 0;
 			return {
 				id,
 				title: t(`storage.actions.${id}.title`),
 				description: allBlocked ? t("storage.blocked") : t(`storage.actions.${id}.description`),
 				bytes: sumBytes(ready),
+				blocked: allBlocked,
+				selected: !excluded.has(id),
 			};
 		}),
+		assistPotential:
+			hasModel && reviewBytes > 0 ? t("storage.assistPotential", { size: formatSize(reviewBytes) }) : null,
 		largest: (scan?.largest ?? []).map((owner) => {
 			const { sessionPath } = owner;
 			const name = owner.path.split("/").at(-1) ?? owner.path;
@@ -212,7 +251,11 @@ export function useStorageSettingsModel(): StorageSettingsViewProps {
 			return {
 				id: owner.path,
 				title,
-				meta: t(`storage.owner.${owner.group}`),
+				kind: owner.group,
+				meta: [
+					t(`storage.owner.${owner.group}`),
+					...(owner.lastActiveAt === null ? [] : [formatLastActive(owner.lastActiveAt, i18n.language)]),
+				].join(" · "),
 				bytes: owner.bytes,
 				...(sessionPath ? { onOpen: () => void openSessionFnRef.current?.(absolutePath, sessionPath) } : {}),
 				...(sessionPath && !runningSessions.has(sessionPath)
@@ -222,31 +265,44 @@ export function useStorageSettingsModel(): StorageSettingsViewProps {
 			};
 		}),
 		scanning,
-		cleaningId,
-		notice,
+		cleaning,
+		cleanResult,
+		error,
 		onRescan: () => {
-			setNotice(null);
+			setError(null);
+			setCleanResult(null);
+			setCapacityBytes(0);
 			void rescan();
 		},
-		onClean: (id) => {
-			const action = CLEAN_ACTIONS.find((item) => item.id === id);
-			if (!action) return;
-			const ready = manualCandidates(scan, action.id).filter((item) => !item.blocked);
+		onToggleClean: (id, selected) => {
+			setCleanResult(null);
+			setExcluded((current) => {
+				const next = new Set(current);
+				if (selected) next.delete(id);
+				else next.add(id);
+				return next;
+			});
+		},
+		onClean: () => {
+			const ids = selectedActions.flatMap(({ ready }) => ready.map((item) => item.id));
 			setConfirm({
-				title: t("storage.confirmTitle", { name: t(`storage.actions.${action.id}.title`) }),
-				message: t(`storage.actions.${action.id}.confirm`, {
-					size: formatSize(sumBytes(ready)),
-					count: ready.length,
+				title: t("storage.confirmTitle", {
+					size: formatSize(sumBytes(selectedActions.flatMap(({ ready }) => ready))),
 				}),
+				message: selectedActions
+					.map(({ id, ready }) =>
+						t(`storage.actions.${id}.confirm`, { size: formatSize(sumBytes(ready)), count: ready.length }),
+					)
+					.join("\n\n"),
 				confirmLabel: t("storage.confirmAction"),
-				onConfirm: () => void clean(action.id),
+				onConfirm: () => void clean(ids),
 			});
 		},
 		onAssist: () => {
 			if (!hasModel) {
 				void navigate({ to: "/settings/$tab", params: { tab: "models" }, search: {} });
 			} else if (!startStorageCleanupChat(conversationCwd)) {
-				setNotice({ tone: "error", text: t("aiAssist.error.noWorkspace") });
+				setError(t("aiAssist.error.noWorkspace"));
 			}
 		},
 	};

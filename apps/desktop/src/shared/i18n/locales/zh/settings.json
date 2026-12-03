@@ -1519,13 +1519,14 @@
     "editServerFallback": "修改此连接器的配置"
   },
   "storage": {
-    "description": "Vetta 在这台电脑上保存的对话、项目、知识库、缓存和运行环境。",
+    "description": "看看 Vetta 占了多少空间，把不需要的腾出来。",
     "total": "总占用",
     "scanning": "正在计算…",
     "rescan": "重新计算",
     "cleaning": "正在清理…",
     "clean": "清理 {{size}}",
-    "nothingToClean": "无需清理",
+    "inUse": "使用中",
+    "nothingToClean": "现在没有需要清理的内容。",
     "open": "打开",
     "reveal": "显示位置",
     "delete": "删除",
@@ -1535,7 +1536,11 @@
     "cleaned": "已清理 {{freed}}。",
     "cleanedPartly": "已清理 {{freed}}，另有 {{skipped}} 项正在使用或已变化，没有清理。",
     "blocked": "正在使用，现在不能清理。等对话或安装任务结束后重新计算。",
-    "confirmTitle": "清理{{name}}？",
+    "confirmTitle": "清理 {{size}}？",
+    "cleanableHint": "其中 {{size}} 可以清理",
+    "afterClean": "清理后占用约 {{size}}",
+    "selectHint": "勾选要清理的内容",
+    "assistPotential": "可能还能腾出 {{size}}",
     "confirmAction": "清理",
     "largestDescription": "这些是你的内容，不会自动清理。不需要的对话可以在这里逐个删除。",
     "shares": {
@@ -1549,7 +1554,7 @@
       "knowledge": "知识库",
       "history": "会话记录与配置",
       "plugins": "插件与技能",
-      "runtimes": "Node.js、Python 等运行环境",
+      "runtimes": "运行环境",
       "app": "应用数据",
       "other": "其他"
     },

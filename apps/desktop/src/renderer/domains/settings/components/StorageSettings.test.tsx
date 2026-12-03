@@ -12,6 +12,7 @@ const opened = vi.hoisted(() => [] as unknown[]);
 const models = vi.hoisted(() => ({ options: [{ key: "a/b" }] as unknown[] }));
 vi.mock("react-i18next", () => ({
 	useTranslation: () => ({
+		i18n: { language: "zh" },
 		t: (key: string, values?: Record<string, unknown>) => (values ? `${key} ${Object.values(values).join(" ")}` : key),
 	}),
 }));
@@ -48,7 +49,11 @@ const scan: StorageScan = {
 /** 记录实际效果的假宿主：清掉的条目会从下一次扫描结果里消失。 */
 let cleaned: string[] = [];
 const storage = {
-	scan: async () => ({ ...scan, candidates: scan.candidates.filter((item) => !cleaned.includes(item.id)) }),
+	scan: async () => ({
+		...scan,
+		totalBytes: scan.totalBytes - (cleaned.includes("npm") ? 3 * GB : 0),
+		candidates: scan.candidates.filter((item) => !cleaned.includes(item.id)),
+	}),
 	getLastScan: async () => null,
 	clean: async (ids: string[]) => {
 		cleaned.push(...ids);
@@ -84,7 +89,7 @@ describe("存储空间设置页", () => {
 	it("展示总占用与最大的对话；确认后只清理可手动清理且未被占用的条目，并重新计算", async () => {
 		const user = userEvent.setup();
 		render(<StorageSettings />);
-		expect(await screen.findByText("17.0 GB")).toBeTruthy();
+		expect(await screen.findByText("17.0")).toBeTruthy();
 		expect(await screen.findByText("行业调研")).toBeTruthy();
 		expect(screen.getByText("storage.blocked")).toBeTruthy();
 
@@ -95,6 +100,15 @@ describe("存储空间设置页", () => {
 		expect(await screen.findByText("storage.cleaned 3.00 GB")).toBeTruthy();
 		expect(cleaned).toEqual(["npm"]);
 		await waitFor(() => expect(screen.queryByRole("button", { name: "storage.clean 3.00 GB" })).toBeNull());
+		expect(await screen.findByText("14.0")).toBeTruthy();
+	});
+
+	it("取消勾选的内容不会被清理", async () => {
+		const user = userEvent.setup();
+		render(<StorageSettings />);
+		await screen.findByRole("button", { name: "storage.clean 3.00 GB" });
+		await user.click(screen.getByRole("checkbox", { name: "storage.actions.downloads.title" }));
+		expect(screen.getByRole("button", { name: "storage.confirmAction" })).toHaveProperty("disabled", true);
 	});
 
 	it("确认后删除整个对话；正在运行的对话不提供删除", async () => {
