@@ -366,6 +366,14 @@ Licensed under [Apache-2.0](LICENSE).
 
 - **Friends & Links:** [LINUX DO](https://linux.do/) - A Chinese community for technology enthusiasts. This project is linked with and endorsed by LINUX DO.
 
+## Contributors
+
+Thanks to everyone who has contributed to Open Vetta. Want to join them? Start with [`CONTRIBUTING.md`](CONTRIBUTING.md).
+
+<a href="https://github.com/openvetta/open-vetta/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=openvetta/open-vetta" alt="Open Vetta contributors">
+</a>
+
 ## Star History
 
 <a href="https://www.star-history.com/?repos=openvetta%2Fopen-vetta&type=date&legend=top-left">
