@@ -49,6 +49,7 @@
 		"builtin": "内建"
 	},
 	"card": {
+		"downloads": "下载 {{value}} 次",
 		"noDescription": "暂无能力说明"
 	},
 	"operation": {

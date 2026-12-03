@@ -12,6 +12,7 @@ import { memo } from "react";
 import { useTranslation } from "react-i18next";
 import { useAbilityText } from "../hooks/useAbilityText";
 import type { AbilitiesModel, AbilityItem, McpAbility } from "../types";
+import { AbilityDownloadCount } from "./AbilityDownloadCount";
 import { AbilityIcon } from "./AbilityIcon";
 import { AbilityStatusBadges } from "./AbilityBadges";
 import { AbilityOperationStatus } from "./AbilityOperationStatus";
@@ -166,6 +167,7 @@ export const AbilityCard = memo(function AbilityCard({
 					</p>
 				)}
 			</div>
+			{!item.busy && <AbilityDownloadCount count={item.downloadCount} />}
 			{!item.busy && (
 				<div className="shrink-0" onClick={(event) => event.stopPropagation()}>
 					{item.installed ? (

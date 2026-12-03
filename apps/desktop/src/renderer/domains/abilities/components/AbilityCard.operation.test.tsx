@@ -54,6 +54,15 @@ function ability(overrides: Partial<SkillAbility> = {}): SkillAbility {
 afterEach(cleanup);
 
 describe("AbilityCard operation feedback", () => {
+	it("shows a download count only when one is known", () => {
+		const view = render(<AbilityCard item={ability()} model={model} />);
+		expect(screen.queryByText("card.downloads")).toBeNull();
+
+		view.rerender(<AbilityCard item={ability({ downloadCount: 103 })} model={model} />);
+		expect(screen.getByText("103")).toBeTruthy();
+		expect(screen.getByText("card.downloads")).toBeTruthy();
+	});
+
 	it("replaces the description with installation progress without putting text inside the add button", () => {
 		const view = render(<AbilityCard item={ability()} model={model} />);
 		expect(screen.getByText("Helps with a familiar task")).toBeTruthy();
