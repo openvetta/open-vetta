@@ -584,6 +584,15 @@ VETTA_R2_PREFIX=desktop/test
 
 配置写在正在运行版本的 `app-update.yml` 中，因此包含修复的第一个版本只是新基线；必须再发布一个更高版本，才能验证优化后的真实升级。若 multipart 差分失败，electron-updater 会回退完整下载，日志会出现 `Cannot download differentially, fallback to full download`。
 
+### 10.14 固定到任务栏后显示 Electron 图标，或更新后打开旧版
+
+有两个独立原因：
+
+1. electron-builder 在 `afterPack` 之后才给根目录 `Vetta.exe` 写图标与版本信息，而此时它已是启动器，`versions/<版本>/Vetta.exe` 仍是 Electron 原样。`windows-version-layout.mjs` 现在会给版本目录内的主程序补写，`build-inno-installer.mjs` 在打包时校验两个 exe 的产品名与图标。
+2. 从运行中的窗口固定，默认会固定到带版本号的主程序。`windows-taskbar-identity.ts` 为进程、窗口和快捷方式设置同一个 AppUserModelID，并让固定项指向稳定启动器；启动时会修正任务栏、开始菜单和桌面上已有的 Vetta 快捷方式。
+
+AppUserModelID 在 `prepare-pack.js`、`installer.iss` 与 `windows-taskbar-identity.ts` 三处必须一致，由单元测试校验。
+
 ## 11. 实测案例：0.5.55 → 0.5.56
 
 本次用于确认差分缓存修复是否生效的结果：
@@ -709,6 +718,8 @@ install failed
 | `apps/desktop/native/windows-launcher/main.go` | 稳定入口、版本选择和 pending 回退 |
 | `apps/desktop/build/installer.iss` | Inno 普通/后台模式、版本目录写入、进度文件和首次缓存播种 |
 | `apps/desktop/scripts/windows-version-layout.mjs` | 把 electron-builder 目录转换为稳定启动器 + 版本目录布局 |
+| `apps/desktop/scripts/windows-executable-branding.mjs` | 校验启动器与主程序的产品名和图标 |
+| `apps/desktop/src/main/windows-taskbar-identity.ts` | 任务栏身份、固定项指向启动器、修正旧快捷方式 |
 | `apps/desktop/scripts/build-inno-installer.mjs` | 构建 EXE、blockmap、files manifest 和 `latest.yml` |
 | `apps/desktop/scripts/verify-inno-update.mjs` | 发布前临时安装与全文件预检 |
 | `apps/desktop/scripts/publish-update-artifacts-r2.mjs` | R2 原子发布、缓存头、幂等校验和公开可读验证 |
