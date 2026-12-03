@@ -134,12 +134,12 @@ describe("OpenMarketplaceManager", () => {
 				mcpSetupStatus: vi.fn(async () => ({})),
 			}),
 		});
-		const updated = vi.fn();
-		manager.subscribeToUpdates(updated);
+		const updated: string[] = [];
+		manager.subscribeToUpdates((sourceId) => updated.push(sourceId));
 		const counts = async () => (await manager.list()).abilities.map((item) => item.downloadCount);
 
 		expect(await counts()).toEqual([undefined, undefined, undefined, undefined]);
-		await vi.waitFor(() => expect(updated).toHaveBeenCalledWith("official"));
+		await vi.waitFor(() => expect(updated).toContain("official"));
 		expect(await counts()).toEqual([42, undefined, undefined, undefined]);
 		expect(fetchDownloadStats.mock.calls.map(([url]) => url)).toEqual([
 			"https://github.com/example/official/raw/refs/heads/stats/stats.json",
