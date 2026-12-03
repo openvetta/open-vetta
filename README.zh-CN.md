@@ -101,6 +101,22 @@ bun run dev
 
 暂不支持只暂存文件里的一部分改动，需要时请用内置终端。
 
+### GitHub 工作台
+
+装上 GitHub 工作台插件，不用离开 Vetta 就能处理 Issue 和 PR。它不是预装的：点侧栏的 **能力**，在插件市场里搜索 **GitHub 工作台**，添加即可。
+
+<p align="center">
+  <img src="docs/assets/github-workbench.webp" width="49%" alt="Vetta 的 GitHub 工作台页面，左侧是需要你处理的事项，右侧是打开的 Issue">
+  <img src="docs/assets/github-repository.webp" width="49%" alt="Vetta 项目里的 GitHub 标签页，显示仓库数据、当前分支和未关闭的 Issue">
+</p>
+
+- **一眼看到要处理的事。** 等你审阅的 PR、你自己 CI 失败或被要求修改的 PR、提到你的和分配给你的，都在一个列表里。
+- **直接交给 AI。** 分诊 Issue、起草回复、审阅 PR、修 CI，都会在本地克隆目录里新开一个会话。插件会要求 AI 先出草稿，等你确认再发布、合并或推送。
+- **仓库信息就在代码旁边。** GitHub 标签页显示仓库数据、当前分支的 PR 和检查结果，以及全部 Issue，还能让 AI 起草 PR。
+- **改动前先确认。** 在工作台里评论、批准、合并、加标签和关闭，都会先显示将要执行的命令。
+
+需要 Vetta 0.6.32 或更高版本，并安装 [GitHub CLI](https://cli.github.com/)，用 `gh auth login` 登录。详见[插件说明](https://github.com/openvetta/vetta-official-marketplace/blob/main/abilities/plugins/gh-workbench/README.md)。
+
 ## 远程开发
 
 把 SSH 主机上的目录当作项目打开。Agent 的命令、文件修改和搜索都在那台机器上执行，模型密钥和会话历史留在你的电脑上。

@@ -101,6 +101,22 @@ Review what the agent changed, write the commit message, and commit without leav
 
 Staging only part of a file is not supported yet; use the built-in terminal for that.
 
+### GitHub Workbench
+
+The GitHub Workbench plugin lets you handle issues and pull requests without leaving Vetta. It is not preinstalled: open **Capabilities** in the sidebar, search for **GitHub Workbench**, and add it.
+
+<p align="center">
+  <img src="docs/assets/github-workbench.webp" width="49%" alt="GitHub Workbench page in Vetta with a list of items that need you and an open issue beside it">
+  <img src="docs/assets/github-repository.webp" width="49%" alt="GitHub tab in a Vetta project showing repository stats, the current branch, and open issues">
+</p>
+
+- **See what needs you.** Review requests, your own pull requests with failing CI or requested changes, mentions, and assignments, all in one list.
+- **Hand it to the AI.** Triage an issue, draft a reply, review a pull request, or fix CI in a new session inside your local clone. The AI is told to draft first and wait for your confirmation before it posts, merges, or pushes.
+- **Keep the repository beside your code.** The GitHub tab shows repository stats, the current branch's pull request and checks, and every issue. It can also draft a pull request with AI.
+- **Confirm before anything changes.** Commenting, approving, merging, labeling, and closing from the workbench show the exact command first.
+
+It needs Vetta 0.6.32 or later and the [GitHub CLI](https://cli.github.com/), signed in with `gh auth login`. See the [plugin README](https://github.com/openvetta/vetta-official-marketplace/blob/main/abilities/plugins/gh-workbench/README.md).
+
 ## Remote development
 
 Open a folder on an SSH host as a project. The agent's commands, file edits, and searches run on that machine, while model keys and session history stay on your computer.
