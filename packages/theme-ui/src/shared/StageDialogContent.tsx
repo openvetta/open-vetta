@@ -3,15 +3,15 @@ import { type ComponentProps, type ReactNode, useRef } from "react";
 
 type ContentProps = ComponentProps<typeof Dialog.Content>;
 
-export function StageDialogContent({
-	artwork,
-	children,
-	onOpenAutoFocus,
-	onCloseAutoFocus,
-}: {
+export interface StageDialogContentProps {
 	artwork: ReactNode;
 	/** Caption column beside the artwork; leave it out to let the artwork stand alone. */
 	children?: ReactNode;
+	/**
+	 * Accessible name of the round close button in the top-right corner of the window.
+	 * Leave it out when the caption column already offers a way to close.
+	 */
+	closeLabel?: string;
 	/**
 	 * Call `preventDefault()` to keep focus off the first control when the stage opens.
 	 * Focus then lands on the stage itself, so it never stays on the opener outside the modal.
@@ -19,7 +19,19 @@ export function StageDialogContent({
 	onOpenAutoFocus?: ContentProps["onOpenAutoFocus"];
 	/** Needed when the dialog is opened without a `Dialog.Trigger`, so focus can return to the opener. */
 	onCloseAutoFocus?: ContentProps["onCloseAutoFocus"];
-}) {
+}
+
+/**
+ * Full-window stage for one piece of artwork: no card, just a blurred backdrop that closes on click.
+ * Render it inside a Dialog root, and give it a Dialog title and description (visually hidden is fine).
+ */
+export function StageDialogContent({
+	artwork,
+	children,
+	closeLabel,
+	onOpenAutoFocus,
+	onCloseAutoFocus,
+}: StageDialogContentProps) {
 	const contentRef = useRef<HTMLDivElement>(null);
 	return (
 		<Dialog.Portal>
@@ -49,6 +61,19 @@ export function StageDialogContent({
 						) : null}
 					</div>
 				</div>
+				{/* 48px from the top: clears the Windows caption buttons in the same corner. */}
+				{closeLabel ? (
+					<Dialog.Close asChild>
+						<button
+							type="button"
+							title={closeLabel}
+							aria-label={closeLabel}
+							className="fixed top-12 right-6 flex h-9 w-9 items-center justify-center rounded-full bg-white text-black shadow-md outline-none transition-transform hover:scale-105 active:scale-95 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+						>
+							<span aria-hidden className="icon-[mdi--close] h-5 w-5" />
+						</button>
+					</Dialog.Close>
+				) : null}
 			</Dialog.Content>
 		</Dialog.Portal>
 	);
