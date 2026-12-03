@@ -239,7 +239,7 @@ vettaPluginFederation({
 | `SettingRow` | 分组卡片里的一行设置项卡片：左侧 `title` / `description`，右侧放控件（`children`）；`border={false}` 去掉底部分隔线（最后一行） |
 | `SettingHeading` | 与分组同款的 15px 小节标题。**必填 `section={{ id, title? }}`**（与 `SettingSection` 同形）：只传 `title` 会在渲染期读 `section.id` 而抛错 |
 | `SegmentedControl` | **分段控件**：并排若干互斥选项，选中项垫一枚圆角胶囊、切换时滑动过去（弹簧动画），与宿主设置页、能力页同一套。`items` 传 `{ key, label, icon?, count?, badge? }[]`（`count` 是跟在标题后的灰字计数，0 不显示；`badge` 是红色未读徽标）、`value` / `onChange` 受控，泛型推断 `key` 联合类型；`className` 加在容器上，`suppressLayoutAnimation` 在容器尺寸动画期间关掉指示器滑动以免抖动。需要 Desktop 0.6.21+ 与 `@vetta-org/theme-ui` `^0.2.0` |
-| `StageDialogContent` | **全屏舞台浮层**：没有卡片，内容直接放在模糊背景上，点空白处或按 Esc 关闭，与宿主「制作小票」「应用图标」同一套，适合海报、大图这类单件展示。`artwork` 是主体；`children` 可选，是右侧 240px 的说明列；`closeLabel` 可选，传入后窗口右上角出现圆形关闭按钮（已避开 Windows 窗口控制按钮），文字用作提示与读屏名称，**请传本地化文案**；`onOpenAutoFocus` / `onCloseAutoFocus` 控制焦点。需要 Desktop 0.6.39+ 与 `@vetta-org/theme-ui` 0.2.0 之后的版本，用法见[下文](#全屏舞台浮层-stagedialogcontent) |
+| `StageDialogContent` | **全屏舞台浮层**：没有卡片，内容直接放在模糊背景上，点空白处或按 Esc 关闭，与宿主「制作小票」「应用图标」同一套，适合海报、大图这类单件展示。`artwork` 是主体；`children` 可选，是右侧 240px 的说明列；`closeLabel` 可选，传入后窗口右上角出现圆形关闭按钮（已避开 Windows 窗口控制按钮），文字用作提示与读屏名称，**请传本地化文案**；`onOpenAutoFocus` / `onCloseAutoFocus` 控制焦点。需要 Desktop 0.6.39+ 与 `@vetta-org/theme-ui` `^0.2.1`，用法见[下文](#全屏舞台浮层-stagedialogcontent) |
 | `VettaKbd` | **快捷键键帽**：`keys` 传快捷键串（`"mod+shift+k"`）或键位数组，渲染成一组浮雕键帽，与设置页快捷键、应用快照的键盘预览同一套质感。`mod` 在 macOS 显示 ⌘、Windows 显示 Ctrl；`ctrl` 始终是物理 Control 键（mac 上 ⌃）；需要完全分系统时把该项写成 `{ mac, windows, linux }`。另有 `size`（`xs` 默认 / `sm`）、`separator`（键之间显示 `+`）、`platform`（强制平台，缺省按窗口判断）。键帽整体带读屏文案（「⌘ K」读作「Command K」） |
 
 ```tsx

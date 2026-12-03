@@ -86,6 +86,76 @@ The development app uses `~/.vetta-dev` by default, keeping installed-app data i
 
 The public documentation has the current task guides and screenshots: [browse all product capabilities](https://docs.openvetta.com/product/overview/).
 
+<p align="center">
+  <img src="docs/assets/design-banner.webp" alt="Vetta Design">
+</p>
+
+## Vetta Design
+
+Vetta Design is the design canvas built into the desktop app. Describe the screens you need, and Vetta lays them out side by side. Every frame is a real React page rather than a picture.
+
+<p align="center">
+  <img src="docs/assets/design-gallery.webp" width="49%" alt="Vetta Design gallery with ready-made styles">
+  <img src="docs/assets/design-canvas.webp" width="49%" alt="Vetta Design canvas with the conversation on the left and a selected landing page frame on the right">
+</p>
+
+- **Design more than app screens.** Make mobile, watch, and desktop interfaces, landing pages, slides, and posters, and mix sizes in one design.
+- **Point at what to change.** Select a frame or a single element and say what you want, or pin notes on the canvas for Vetta to work through.
+- **Click through it.** Switch to interaction mode to follow real links between screens at preset device sizes.
+- **Go back to any version.** Vetta saves a version after each change it completes, and restoring one keeps your current state too.
+- **Take it with you.** Export images, PDF, or mockups, or send a `.vetdz` share file. The design itself is a `.vetd` folder of source files that can live in Git.
+
+Open **Design** in the sidebar to start from a blank design or a ready-made style. See the [Vetta Design guide](https://docs.openvetta.com/product/design/).
+
+### Made with Vetta Design
+
+These are release cards for Vetta itself, all designed in Vetta Design.
+
+<p align="center">
+  <img src="docs/assets/design-release-0.6.34.webp" width="49%" alt="Vetta 0.6.34 release card in a pixel game style">
+  <img src="docs/assets/design-release-0.6.35.webp" width="49%" alt="Vetta 0.6.35 release card in a bold pop style">
+  <img src="docs/assets/design-release-0.6.36.webp" width="49%" alt="Vetta 0.6.36 release card in a riso print style">
+  <img src="docs/assets/design-release-0.6.39.webp" width="49%" alt="Vetta 0.6.39 release card in a neon sign style">
+</p>
+
+### Designs for every device
+
+Vetta Design also covers multi-device work, with frames sized for each screen.
+
+**Watch**
+
+<p align="center">
+  <img src="docs/assets/design-watch-sleep.webp" width="49%" alt="Sleep summary screen on a watch, designed in Vetta Design">
+  <img src="docs/assets/design-watch-recorder.webp" width="49%" alt="Meeting recorder screen on a watch, designed in Vetta Design">
+</p>
+
+**iPad & iPhone**
+
+<p align="center">
+  <img src="docs/assets/design-ipad-meeting.webp" width="72%" alt="Meeting details on an iPad in Vetta Design interaction mode">
+  <img src="docs/assets/design-iphone-community.webp" width="25%" alt="Community app home screen on an iPhone, designed in Vetta Design">
+</p>
+
+### Posters
+
+These Vetta posters were designed in Vetta Design too.
+
+<p align="center">
+  <img src="docs/assets/design-poster-thanks-comic.webp" width="32%" alt="Thank-you poster for the LINUX DO community in a comic panel style">
+  <img src="docs/assets/design-poster-thanks-handheld.webp" width="32%" alt="Thank-you poster for the LINUX DO community styled as a retro handheld console">
+  <img src="docs/assets/design-poster-intro.webp" width="32%" alt="Open Vetta product poster with the app icon on a dark blue background">
+</p>
+
+### Logos
+
+Vetta Design works for logos and app icons as well.
+
+<p align="center">
+  <img src="docs/assets/design-logo-play.webp" width="49%" alt="App icon with a white play symbol on a blue gradient shape, designed in Vetta Design">
+  <img src="docs/assets/design-logo-hexagon.webp" width="49%" alt="App icon with a white letter G made of folded strips on a blue hexagon, designed in Vetta Design">
+  <img src="docs/assets/design-logo-vetta-plans.webp" width="98%" alt="Eight app icon proposals for Open Vetta, designed in Vetta Design">
+</p>
+
 ## Extension model
 
 Vetta exposes several extension levels so a simple workflow does not need to become a full plugin:
