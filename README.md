@@ -86,6 +86,52 @@ The development app uses `~/.vetta-dev` by default, keeping installed-app data i
 
 The public documentation has the current task guides and screenshots: [browse all product capabilities](https://docs.openvetta.com/product/overview/).
 
+## Git and code review
+
+Review what the agent changed, write the commit message, and commit without leaving the session.
+
+<p align="center">
+  <img src="docs/assets/git-graph.webp" alt="Git panel in Vetta with the conversation on the left, the commit graph in the middle, and a commit's files and diff on the right">
+</p>
+
+- **AI commit messages.** Click ✨ in the commit box and Vetta writes the message from your diff. It follows the rules in the project's `AGENTS.md` / `CLAUDE.md` first, then your own template, and matches the style of recent commits. Stop it at any time or edit the result, and pick the model it uses in settings. It never adds a session to your sidebar.
+- **Review each turn.** See only the files changed in the last turn. Revert or restore them one by one, comment on specific lines, and send all your comments back to the agent at once.
+- **Everyday Git in one panel.** Stage, discard, resolve conflicts, commit, amend, pull, and push. Switch branches and commit from the session's top bar too.
+- **Commit graph.** Browse local and remote branches, and open any commit to see its files and diffs. Right-click to create a branch, check out, or reset; checkout and reset ask for confirmation first.
+
+Staging only part of a file is not supported yet; use the built-in terminal for that.
+
+### GitHub Workbench
+
+The GitHub Workbench plugin lets you handle issues and pull requests without leaving Vetta. It is not preinstalled: open **Capabilities** in the sidebar, search for **GitHub Workbench**, and add it.
+
+<p align="center">
+  <img src="docs/assets/github-workbench.webp" width="49%" alt="GitHub Workbench page in Vetta with a list of items that need you and an open issue beside it">
+  <img src="docs/assets/github-repository.webp" width="49%" alt="GitHub tab in a Vetta project showing repository stats, the current branch, and open issues">
+</p>
+
+- **See what needs you.** Review requests, your own pull requests with failing CI or requested changes, mentions, and assignments, all in one list.
+- **Hand it to the AI.** Triage an issue, draft a reply, review a pull request, or fix CI in a new session inside your local clone. The AI is told to draft first and wait for your confirmation before it posts, merges, or pushes.
+- **Keep the repository beside your code.** The GitHub tab shows repository stats, the current branch's pull request and checks, and every issue. It can also draft a pull request with AI.
+- **Confirm before anything changes.** Commenting, approving, merging, labeling, and closing from the workbench show the exact command first.
+
+It needs Vetta 0.6.32 or later and the [GitHub CLI](https://cli.github.com/), signed in with `gh auth login`. See the [plugin README](https://github.com/openvetta/vetta-official-marketplace/blob/main/abilities/plugins/gh-workbench/README.md).
+
+## Remote development
+
+Open a folder on an SSH host as a project. The agent's commands, file edits, and searches run on that machine, while model keys and session history stay on your computer.
+
+<p align="center">
+  <img src="docs/assets/remote-development.webp" alt="Remote project in Vetta with the conversation and a remote terminal on the left and the port mapping panel on the right">
+</p>
+
+- **Uses your existing SSH setup.** If `ssh host` works in your terminal, Vetta can connect. Import aliases from `~/.ssh/config`; jump hosts keep working.
+- **Map remote ports to your computer.** The port mapping panel lists services running on the host with their process, command line, and start time. Map one with a click and preview it in the built-in browser, or stop the process holding a port.
+- **A terminal on the host.** The session terminal opens in the remote project folder, and the Git panel works on the remote repository.
+- **Background tasks keep running.** Dev servers the agent starts survive a dropped connection when Vetta's small helper can run on the host.
+
+Remote hosts need Linux or macOS; you can connect from macOS, Windows, or Linux. Remote projects have no sandbox, so commands run with the permissions of your login account. See [projects on a remote host](https://docs.openvetta.com/core/workspaces-and-sessions/#projects-on-a-remote-host) and [platform support](https://docs.openvetta.com/reference/compatibility/).
+
 <p align="center">
   <img src="docs/assets/design-banner.webp" alt="Vetta Design">
 </p>
@@ -155,6 +201,45 @@ Vetta Design works for logos and app icons as well.
   <img src="docs/assets/design-logo-hexagon.webp" width="49%" alt="App icon with a white letter G made of folded strips on a blue hexagon, designed in Vetta Design">
   <img src="docs/assets/design-logo-vetta-plans.webp" width="98%" alt="Eight app icon proposals for Open Vetta, designed in Vetta Design">
 </p>
+
+## Automation and batch tasks
+
+Once a task works in a normal session, put it on a schedule or run it across many folders.
+
+<p align="center">
+  <img src="apps/docs-site/public/images/product/batch-tasks.webp" width="80%" alt="Batch Tasks in Vetta with 300 folders queued and three running at once">
+</p>
+
+**Automation: one task, on a schedule**
+
+- **Pick when it runs.** Once, every few minutes, hourly, daily, weekly, monthly, or with a cron expression.
+- **Start fresh or keep the context.** Each run can open a new session or continue in the same one.
+- **Get the result where you chat.** Send it to a Claw conversation or a group bot webhook.
+- **Check what happened.** The run history shows successes, failures, and skipped or missed runs, and opens the session behind each run.
+
+**Batch tasks: one prompt, many folders**
+
+- **Every folder gets its own session.** Set the prompt, model, and timeout once, and choose how many run at the same time.
+- **Check for real files.** List the files each folder must end up with; a task only counts as done when they exist.
+- **Rerun only the failures.** Reset the failed folders without touching the finished ones.
+
+Automations run on your computer, so Vetta must be open and the computer awake. Missed runs are recorded but not made up later. See the [automation](https://docs.openvetta.com/product/automation/) and [batch task](https://docs.openvetta.com/product/batch-tasks/) guides.
+
+## Plugins
+
+Plugins add new pages, panels, and agent tools to Vetta. Find them under **Capabilities** in the sidebar, next to skills, MCP connectors, and bundles.
+
+<p align="center">
+  <img src="docs/assets/abilities.webp" width="49%" alt="Abilities page in Vetta listing plugins, skills, and connectors to add">
+  <img src="docs/assets/plugin-detail.webp" width="49%" alt="Detail page of the Memory plugin with buttons to disable, reload, review permissions, and remove it">
+</p>
+
+- **Change more than the chat.** A plugin can add a full page, an activity or bottom panel, file previews, message cards, and top bar buttons.
+- **Give the agent new abilities.** Plugins can register tools and hooks, and bundle skills, MCP servers, agents, and teams. They can also connect model, image, video, and OCR services.
+- **You approve the permissions.** Each plugin declares what it needs. You grant permissions when you enable it and can review them later.
+- **Use your own sources.** Add a GitHub repository as an ability source, including private ones, or import a `.vettapkg` file.
+
+Git, Vetta Design, and the built-in browser are plugins too. To write your own, see [Build a plugin from any directory](#build-a-plugin-from-any-directory).
 
 ## Extension model
 
