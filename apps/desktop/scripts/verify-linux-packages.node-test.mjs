@@ -15,39 +15,41 @@ const paths = [
 	"/opt/Vetta/Vetta",
 	"/opt/Vetta/resources/package-type",
 	"/usr/share/applications/vetta.desktop",
-	"/usr/share/icons/hicolor/512x512/apps/vetta.png",
+	"/usr/share/icons/hicolor/512x512/apps/Vetta.png",
+	"/usr/share/mime/packages/Vetta.xml",
 ];
+const expectedVersion = "1.2.3";
+const deb = { name: "vetta", version: expectedVersion, arch: "amd64", paths };
+const rpm = { name: "vetta", version: expectedVersion, arch: "x86_64", paths };
 
 test("Linux package inspection accepts matching Debian and RPM packages", () => {
-	assert.doesNotThrow(() =>
-		verifyLinuxPackageInspection({
-			expectedVersion: "1.2.3",
-			deb: { name: "vetta", version: "1.2.3", arch: "amd64", paths },
-			rpm: { name: "vetta", version: "1.2.3", arch: "x86_64", paths },
-		}),
+	assert.doesNotThrow(() => verifyLinuxPackageInspection({ expectedVersion, deb, rpm }));
+});
+
+test("Linux package inspection rejects a wrong Debian version", () => {
+	assert.throws(
+		() => verifyLinuxPackageInspection({ expectedVersion, deb: { ...deb, version: "1.2.2" }, rpm }),
+		/Debian version 1\.2\.2 does not match 1\.2\.3/,
 	);
 });
 
-test("Linux package inspection rejects wrong identities and incomplete payloads", () => {
-	assert.throws(
-		() =>
-			verifyLinuxPackageInspection({
-				expectedVersion: "1.2.3",
-				deb: { name: "vetta", version: "1.2.2", arch: "amd64", paths },
-				rpm: { name: "vetta", version: "1.2.3", arch: "x86_64", paths },
-			}),
-		/Debian version 1\.2\.2 does not match 1\.2\.3/,
-	);
-	assert.throws(
-		() =>
-			verifyLinuxPackageInspection({
-				expectedVersion: "1.2.3",
-				deb: { name: "vetta", version: "1.2.3", arch: "amd64", paths },
-				rpm: { name: "vetta", version: "1.2.3", arch: "x86_64", paths: paths.slice(1) },
-			}),
-		/RPM package is missing \/opt\/Vetta\/Vetta/,
-	);
+test("Linux package inspection rejects a Debian package without its MIME definition", () => {
+	const mimePath = "/usr/share/mime/packages/Vetta.xml";
+	const incompleteDeb = { ...deb, paths: paths.filter((path) => path !== mimePath) };
+	assert.throws(() => verifyLinuxPackageInspection({ expectedVersion, deb: incompleteDeb, rpm }), {
+		message: `[verify-linux-packages] Debian package is missing ${mimePath}`,
+	});
 });
+
+for (const [requiredName, wrongCase, expectedError] of [
+	["vetta.desktop", "Vetta.desktop", /RPM package is missing \/usr\/share\/applications\/vetta\.desktop/],
+	["Vetta.png", "vetta.png", /RPM package has no Vetta hicolor icon/],
+]) {
+	test(`Linux package inspection rejects an RPM with ${wrongCase} instead of ${requiredName}`, () => {
+		const renamedRpm = { ...rpm, paths: paths.map((path) => path.replace(requiredName, wrongCase)) };
+		assert.throws(() => verifyLinuxPackageInspection({ expectedVersion, deb, rpm: renamedRpm }), expectedError);
+	});
+}
 
 test("package command output parsers normalize Debian and RPM metadata", () => {
 	assert.deepEqual(

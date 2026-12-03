@@ -1,6 +1,7 @@
 import { basename } from "node:path";
 import type { BrowserWindow } from "electron";
 
+import type { UpdaterState } from "../preload/api-types/updater.js";
 import type { UpdateEngine, UpdateEngineDownload, UpdateEngineInfo } from "./updater-engine.js";
 
 const EVENT_CHANNEL = "vetta:updater:state";
@@ -15,23 +16,6 @@ const DEFAULT_STAGING_TIMEOUT_MS = 600_000;
 const DEFAULT_PERIODIC_CHECK_INTERVAL_MS = 2 * 60 * 60 * 1_000;
 // 机会性补查的触发源都可能连发（合盖再开、反复开合菜单），与上一次检查间隔太近就跳过。
 const DEFAULT_BACKGROUND_CHECK_MIN_GAP_MS = 30 * 60 * 1_000;
-
-export type UpdaterPhase = "idle" | "checking" | "available" | "downloading" | "ready" | "installing" | "error";
-
-export interface UpdaterState {
-	phase: UpdaterPhase;
-	currentVersion: string;
-	latestVersion?: string;
-	releaseNote?: string;
-	/** 跨多个版本更新时，中间各版的说明（从新到旧），对话框里折叠显示。 */
-	earlierReleaseNotes?: Array<{ version: string; note: string }>;
-	/** 0..1 */
-	progress?: number;
-	downloadedBytes?: number;
-	totalBytes?: number;
-	assetFileName?: string;
-	error?: string;
-}
 
 export type UpdaterTranslate = (key: string, options?: Record<string, unknown>) => string;
 
@@ -81,13 +65,14 @@ export class UpdaterService {
 	constructor(
 		private readonly engine: UpdateEngine,
 		currentVersion: string,
-		private readonly isPackaged: boolean,
+		private readonly mode: "in-app" | "external" | "development",
 		private readonly translate: UpdaterTranslate,
 		options: UpdaterServiceOptions = {},
 	) {
 		this.state = {
 			phase: "idle",
 			currentVersion,
+			...(mode === "external" && { externallyManaged: true }),
 		};
 		this.autoDownloadDelayMs = options.autoDownloadDelayMs ?? DEFAULT_AUTO_DOWNLOAD_DELAY_MS;
 		this.autoDownloadRetryDelaysMs = options.autoDownloadRetryDelaysMs ?? DEFAULT_AUTO_DOWNLOAD_RETRY_DELAYS_MS;
@@ -108,7 +93,7 @@ export class UpdaterService {
 	}
 
 	async onAppReady(): Promise<void> {
-		if (!this.isPackaged) return;
+		if (this.mode !== "in-app") return;
 		await this.engine.onAppReady?.();
 		this.disposeSystemEvents =
 			this.systemEvents?.onResume(() => {
@@ -126,6 +111,7 @@ export class UpdaterService {
 	}
 
 	check(): Promise<UpdaterState> {
+		if (this.mode === "external") return Promise.resolve(this.getState());
 		if (this.checkPromise) return this.checkPromise;
 		this.lastCheckStartedAt = Date.now();
 		this.checkPromise = this.runCheck().finally(() => {
@@ -135,7 +121,7 @@ export class UpdaterService {
 	}
 
 	private async runCheck(): Promise<UpdaterState> {
-		if (!this.isPackaged) {
+		if (this.mode === "development") {
 			this.setState({
 				phase: "error",
 				error: this.translate("updater.errors.developmentUnsupported"),
@@ -198,7 +184,7 @@ export class UpdaterService {
 	async startDownload(options?: { auto?: boolean }): Promise<UpdaterState> {
 		const auto = options?.auto === true;
 		if (this.state.phase === "downloading" || this.state.phase === "ready") return this.getState();
-		if (!this.isPackaged) {
+		if (this.mode === "development") {
 			if (!auto) {
 				this.setState({
 					phase: "error",
@@ -321,7 +307,7 @@ export class UpdaterService {
 	 * 避免刚查完又被积压的定时器再查一次。
 	 */
 	async syncInBackground(): Promise<void> {
-		if (!this.isPackaged) return;
+		if (this.mode !== "in-app") return;
 		if (Date.now() - this.lastCheckStartedAt < this.backgroundCheckMinGapMs) return;
 		await this.checkIfNotBusy();
 		this.schedulePeriodicCheck();
