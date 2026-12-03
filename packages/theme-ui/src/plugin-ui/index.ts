@@ -32,5 +32,7 @@ export { fmtMultiplier, MultiplierTag } from "../shared/MultiplierTag";
 export { getProviderIcon, PROVIDER_ICONS, ProviderIcon } from "../shared/provider-icon";
 export type { SegmentedControlItem, SegmentedControlProps } from "../shared/SegmentedControl";
 export { SegmentedControl } from "../shared/SegmentedControl";
+export type { StageDialogContentProps } from "../shared/StageDialogContent";
+export { StageDialogContent } from "../shared/StageDialogContent";
 export type { VettaKbdProps, VettaKbdSize } from "../shared/VettaKbd";
 export { VettaKbd } from "../shared/VettaKbd";

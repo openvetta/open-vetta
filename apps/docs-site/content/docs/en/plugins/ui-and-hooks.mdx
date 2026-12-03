@@ -95,6 +95,7 @@ To enable them, set `hostThemeUi: true` in `vettaPluginFederation()` and add `@v
 | `SettingSection`, `SettingRow`, `SettingHeading` | A settings group card, a setting row inside it, and a matching section heading. `SettingHeading` requires `section={{ id, title? }}` |
 | `MotionSelect` | Settings dropdown: `value` / `onValueChange` / `options` / `placeholder` / `disabled` |
 | `SegmentedControl` | Segmented control; `items` is `{ key, label, icon?, count?, badge? }[]` with controlled `value` / `onChange` |
+| `StageDialogContent` | Full-window stage for a poster or large image. `artwork` is the main content, `children` is an optional caption column on the right, and `closeLabel` adds a close button in the top-right corner. Wrap it in `Dialog` from `@vetta-org/ui` and include a `DialogTitle` |
 | `ModelSelectorView` | The presentational model selector, for fully custom model lists only; use `ModelPicker` for ordinary model selection |
 | `ProviderIcon`, `getProviderIcon`, `PROVIDER_ICONS` | Model provider icons; unknown `symbol` values render nothing |
 | `VettaKbd` | Keyboard key caps; `keys` takes a shortcut string such as `"mod+shift+k"` or an array of keys, and `mod` shows ⌘ on macOS and Ctrl on Windows |
@@ -122,6 +123,8 @@ function ExportSettings({ format, setFormat }: { format: string; setFormat(value
 ```
 
 `SegmentedControl` requires Vetta Desktop 0.6.21 or later and `@vetta-org/theme-ui` `^0.2.0`.
+
+`StageDialogContent` requires Vetta Desktop 0.6.39 or later, a `@vetta-org/theme-ui` release newer than 0.2.0, and `hostUi: true`.
 
 <Continue>
   <ContinueLink href="/plugins/capabilities/" title="Plugin capability reference" description="Find the ctx APIs for conversations, files, network, models, and storage." />

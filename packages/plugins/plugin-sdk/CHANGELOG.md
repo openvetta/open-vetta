@@ -4,6 +4,8 @@ All notable changes to `@vetta-org/plugin-sdk` are documented in this file.
 
 ## [Unreleased]
 
+- 文档：手册补 `@vetta-org/theme-ui/plugin-ui` 的 `StageDialogContent`（全屏舞台浮层）。插件此前只有带卡片的 `Dialog`，想展示海报、大图只能自己拼全屏遮罩。组件随宿主发布，需要 Desktop 0.6.39+；类型需要 `@vetta-org/theme-ui` 0.2.0 之后的版本。旧宿主没有这个导出，插件会加载失败。
+
 ## [0.3.19] — 2026-12-01
 
 - `openActivityTab` 与 `setActivityPanelWidth` 新增 `sessionId`，需要 Plugin API `^2.14.0`：工具 handler 传入 `session.id` 后，请求来自后台会话时宿主只把标签卡上到那个会话的标签栏，不再在用户正在看的会话里打开面板、切走标签卡、拉宽；用户之后切到那个会话也不自动展开，由用户从标签栏打开（需要引导时用 turn 卡）。此前同时跑几个会话时，后台会话的工具会抢走前台的活动面板。不传 `sessionId` 的调用（用户点击触发的打开）行为不变；旧宿主忽略这个字段、照常立即打开，不需要为它提高 `pluginApiVersion` 下限。
