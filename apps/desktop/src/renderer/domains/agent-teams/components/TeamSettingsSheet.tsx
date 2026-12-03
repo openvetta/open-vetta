@@ -250,7 +250,7 @@ export function TeamSettingsSheet({
 											rows={3}
 											placeholder={t("settings.descriptionPlaceholder")}
 											aria-label={t("settings.description")}
-											className="min-h-20 w-full resize-none rounded-xl border border-border/60 bg-background/50 px-3.5 py-2.5 text-[12px] leading-relaxed text-foreground caret-primary outline-none transition-colors placeholder:text-muted-foreground/50 hover:border-border focus:border-primary/50 focus:bg-background"
+											className="min-h-20 w-full resize-none rounded-xl border border-border/60 bg-background/50 px-3.5 py-2.5 text-[13px] leading-relaxed text-foreground caret-primary outline-none transition-colors placeholder:text-muted-foreground/50 hover:border-border focus:border-primary/50 focus:bg-background"
 										/>
 									</label>
 									<label className="flex flex-col gap-1.5">
@@ -312,7 +312,7 @@ export function TeamSettingsSheet({
 															</span>
 														)}
 													</span>
-													<span className="mt-0.5 block truncate text-[13px] text-muted-foreground">
+													<span className="mt-0.5 block truncate text-[12px] text-muted-foreground">
 														{member.description}
 													</span>
 												</button>
@@ -320,7 +320,7 @@ export function TeamSettingsSheet({
 													<Button
 														variant="ghost"
 														size="icon-sm"
-														className="shrink-0 text-muted-foreground hover:text-amber-400"
+														className="shrink-0 text-muted-foreground/60 hover:text-amber-400"
 														title={t("settings.makeLeader", { name: member.name })}
 														aria-label={t("settings.makeLeader", { name: member.name })}
 														onClick={() => setDraft((current) => ({ ...current, leaderId: member.id }))}
@@ -332,7 +332,7 @@ export function TeamSettingsSheet({
 													<Button
 														variant="ghost"
 														size="icon-sm"
-														className="shrink-0 text-muted-foreground hover:text-destructive"
+														className="shrink-0 text-muted-foreground/60 hover:text-destructive"
 														title={t("teams.removeMember", { name: member.name })}
 														aria-label={t("teams.removeMember", { name: member.name })}
 														onClick={() => toggleMember(member.id)}
@@ -428,7 +428,7 @@ export function TeamSettingsSheet({
 									/>
 									<div className="min-w-0 flex-1">
 										<div className="truncate text-[13px] font-medium text-foreground">{agent.name}</div>
-										<div className="truncate text-[13px] text-muted-foreground">{agent.description}</div>
+										<div className="truncate text-[12px] text-muted-foreground">{agent.description}</div>
 									</div>
 									<Button variant="outline" size="sm" className="shrink-0" onClick={() => addMember(agent)}>
 										<span className="text-[12px] font-medium">{t("settings.add")}</span>
@@ -489,7 +489,7 @@ function MemberAssignmentRow({
 				<span className="flex items-center gap-1.5">
 					<span className="text-[12px] font-medium text-primary">{t("settings.assignmentBadge")}</span>
 					{assignment.instructions && (
-						<span className="rounded-full bg-primary/15 px-1.5 py-0.5 text-[10px] font-medium text-primary">
+						<span className="rounded-full bg-primary/15 px-1.5 py-0.5 text-[12px] font-medium text-primary">
 							{t("settings.assignmentHasInstructions")}
 						</span>
 					)}
@@ -581,7 +581,7 @@ function MemberAssignmentEditor({
 						autoFocus={Boolean(assignment?.instructions?.trim())}
 						placeholder={t("settings.assignmentInstructionsPlaceholder")}
 						aria-label={t("settings.assignmentInstructions")}
-						className="min-h-60 w-full resize-y rounded-xl border border-border/60 bg-background/50 px-3.5 py-2.5 font-mono text-[12px] leading-relaxed text-foreground caret-primary outline-none transition-colors placeholder:text-muted-foreground/50 hover:border-border focus:border-primary/50 focus:bg-background"
+						className="min-h-60 w-full resize-y rounded-xl border border-border/60 bg-background/50 px-3.5 py-2.5 font-mono text-[13px] leading-relaxed text-foreground caret-primary outline-none transition-colors placeholder:text-muted-foreground/50 hover:border-border focus:border-primary/50 focus:bg-background"
 					/>
 				) : (
 					<InstructionsMarkdown text={instructions} />
