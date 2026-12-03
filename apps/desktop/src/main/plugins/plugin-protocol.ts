@@ -144,6 +144,7 @@ export const SegmentedControl = themeUi.SegmentedControl;
 export const SettingHeading = themeUi.SettingHeading;
 export const SettingRow = themeUi.SettingRow;
 export const SettingSection = themeUi.SettingSection;
+export const StageDialogContent = themeUi.StageDialogContent;
 export const VettaKbd = themeUi.VettaKbd;
 export const MultiplierTag = themeUi.MultiplierTag;
 export const fmtMultiplier = themeUi.fmtMultiplier;

@@ -22,6 +22,7 @@ export const SETTINGS_TAB_LOADERS = {
 	pet: async () => ({ default: (await import("./PetSettings")).PetSettings }),
 	sshHosts: async () => ({ default: (await import("./SshHostsSettings")).SshHostsSettings }),
 	spaces: async () => ({ default: (await import("./SpacesSettings")).SpacesSettings }),
+	storage: async () => ({ default: (await import("./StorageSettings")).StorageSettings }),
 	shortcuts: async () => ({ default: (await import("./ShortcutsSettings")).ShortcutsSettings }),
 	webhook: async () => ({ default: (await import("./WebhookSettings")).WebhookSettings }),
 } satisfies Record<Exclude<SettingsTab, "mcp">, SettingsTabLoader>;

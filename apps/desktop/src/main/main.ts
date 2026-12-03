@@ -102,6 +102,7 @@ import {
 	setMainWindow,
 	showMainWindow,
 } from "./window-manager.js";
+import { initWindowsTaskbarIdentity } from "./windows-taskbar-identity.js";
 
 configureRemoteVideoEncoding(app.commandLine, process.platform, process.versions.chrome ?? "");
 
@@ -307,6 +308,8 @@ if (!isCliMode) {
 		app.setAsDefaultProtocolClient(PROTOCOL);
 	}
 }
+
+const windowsTaskbarIdentity = isCliMode ? undefined : initWindowsTaskbarIdentity();
 
 /**
  * 深链入口（`vetta://pair/...` 等）：不解析具体路由，只负责把应用窗口叫回前台。
@@ -620,6 +623,10 @@ if (!gotSingleLock) {
 
 		ipcMain.handle("vetta:tray:set-tooltip", (_event, tooltip: string) => {
 			getTray()?.setToolTip(tooltip);
+		});
+
+		windowsTaskbarIdentity?.repairShortcuts().catch((err) => {
+			mainLog.warn("failed to repair Windows shortcuts", err);
 		});
 
 		// Dock 图标按用户在「设置 → 外观 → 应用图标」里的选择套用（开发态默认图标用 icon-dock.png）。

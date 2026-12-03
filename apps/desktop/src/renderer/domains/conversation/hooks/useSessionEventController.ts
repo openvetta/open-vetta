@@ -35,6 +35,11 @@ function isDeferrableFeedEvent(event: SessionEvent): boolean {
 	);
 }
 
+/** `start` may precede a usable connection and `error` is another failure; anything else is real output. */
+function provesModelReconnected(event: SessionEvent): boolean {
+	return event.channel === "assistant" && event.type !== "start" && event.type !== "error";
+}
+
 /**
  * Routes one active session's Runtime events: message list events to the
  * conversation feed (batched), session-wide state to its atoms, and Turn
@@ -176,6 +181,8 @@ export function useSessionEventController({ activeSessionRef }: SessionEventCont
 			if (getChatStreamOwner() !== sessionId) return;
 			switch (routeSessionEvent(event)) {
 				case "conversation-feed":
+					// retry.end only arrives after the whole retried Turn, tool rounds included.
+					if (provesModelReconnected(event)) setRetryProgress(null);
 					enqueueFeedEvent(sessionId, event);
 					applyTurnLifecycle(sessionId, event);
 					return;
@@ -190,7 +197,7 @@ export function useSessionEventController({ activeSessionRef }: SessionEventCont
 					return;
 			}
 		},
-		[activeSessionRef, applySessionStateEvent, applyTurnLifecycle, enqueueFeedEvent],
+		[activeSessionRef, applySessionStateEvent, applyTurnLifecycle, enqueueFeedEvent, setRetryProgress],
 	);
 
 	return { bumpSuggestionToken, createSessionEventHandler, resetEventBuffers, holdFeedWrites, releaseFeedWrites };

@@ -62,6 +62,7 @@ export type SettingsTab =
 	| "models"
 	| "mcp"
 	| "environment"
+	| "storage"
 	| "extensions"
 	| "permissions"
 	| "im"

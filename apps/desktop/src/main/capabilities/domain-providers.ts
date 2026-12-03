@@ -15,10 +15,12 @@ import {
 	DOMAIN_SESSION_CAPABILITIES,
 	DOMAIN_SHORTCUT_CAPABILITIES,
 	DOMAIN_SKILL_CAPABILITIES,
+	DOMAIN_STORAGE_USAGE_CAPABILITIES,
 	DOMAIN_UPDATER_CAPABILITIES,
 	DOMAIN_WEBHOOK_CAPABILITIES,
 } from "@vetta-org/capability-sdk";
 import type { ScheduledTask } from "../../shared/automation.js";
+import type { StorageScan } from "../../shared/storage.js";
 import { getDesktopAgentSettingsService } from "../agent-settings/agent-settings-service.js";
 import type { ArtifactStore } from "../artifacts/artifact-store.js";
 import { getDesktopBatchTaskService } from "../batch-tasks/batch-task-service.js";
@@ -34,6 +36,7 @@ import { getDesktopProjectService } from "../projects/project-service-instance.j
 import { getDesktopSchedulerService } from "../scheduler/scheduler-service.js";
 import { getDesktopShortcutService } from "../shortcuts/shortcut-service.js";
 import { getDesktopSkillService } from "../skills/skill-service.js";
+import { getDesktopStorageService } from "../storage/host.js";
 import { getAppVersion, updaterService } from "../updater.js";
 import { getWebhookManager } from "../webhook/index.js";
 import { registerDesktopAiProviders } from "./ai-providers.js";
@@ -51,11 +54,17 @@ const DOMAIN_SESSION_PROVIDER_OWNER = "vetta.domain.session";
 const DOMAIN_SKILL_PROVIDER_OWNER = "vetta.domain.skill";
 const DOMAIN_SHORTCUT_PROVIDER_OWNER = "vetta.domain.shortcut";
 const DOMAIN_DOWNLOAD_PROVIDER_OWNER = "vetta.domain.download";
+const DOMAIN_STORAGE_USAGE_PROVIDER_OWNER = "vetta.domain.storage-usage";
 const DOMAIN_UPDATER_PROVIDER_OWNER = "vetta.domain.updater";
 const DOMAIN_KNOWLEDGE_PROVIDER_OWNER = "vetta.domain.knowledge";
 const DOMAIN_SCHEDULER_PROVIDER_OWNER = "vetta.domain.scheduler";
 const DOMAIN_WEBHOOK_PROVIDER_OWNER = "vetta.domain.webhook";
 const DOMAIN_OCR_PROVIDER_OWNER = "vetta.domain.ocr";
+
+/** 目录树只给设置页用，不放进插件和模型能拿到的结果。 */
+function withoutExplorer({ explorer: _explorer, ...scan }: StorageScan): Omit<StorageScan, "explorer"> {
+	return scan;
+}
 
 function assertNotAborted(signal: AbortSignal): void {
 	if (signal.aborted) {
@@ -450,6 +459,27 @@ export function registerDesktopDomainProviders(
 			},
 		}),
 	]);
+	const storageUsageRegistration = registry.registerOwner(DOMAIN_STORAGE_USAGE_PROVIDER_OWNER, [
+		bindCapability(DOMAIN_STORAGE_USAGE_CAPABILITIES.SCAN, {
+			execute: async (_input, context) => {
+				assertNotAborted(context.signal);
+				return withoutExplorer(await getDesktopStorageService().scan());
+			},
+		}),
+		bindCapability(DOMAIN_STORAGE_USAGE_CAPABILITIES.GET_LAST_SCAN, {
+			execute: async (_input, context) => {
+				assertNotAborted(context.signal);
+				const scan = getDesktopStorageService().getLastScan();
+				return scan && withoutExplorer(scan);
+			},
+		}),
+		bindCapability(DOMAIN_STORAGE_USAGE_CAPABILITIES.CLEAN, {
+			execute: async ({ ids }, context) => {
+				assertNotAborted(context.signal);
+				return getDesktopStorageService().clean(ids, "agent");
+			},
+		}),
+	]);
 	const updaterRegistration = registry.registerOwner(DOMAIN_UPDATER_PROVIDER_OWNER, [
 		bindCapability(DOMAIN_UPDATER_CAPABILITIES.GET_STATE, {
 			execute: async (_input, context) => {
@@ -686,6 +716,7 @@ export function registerDesktopDomainProviders(
 			schedulerRegistration.dispose();
 			knowledgeRegistration.dispose();
 			updaterRegistration.dispose();
+			storageUsageRegistration.dispose();
 			downloadRegistration.dispose();
 			batchTaskRegistration.dispose();
 			shortcutRegistration.dispose();

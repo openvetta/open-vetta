@@ -95,6 +95,7 @@ function ModelField({ value, onChange }: { value: string | null; onChange(key: s
 | `SettingSection`、`SettingRow`、`SettingHeading` | 设置分组卡片、卡片中的一行设置项、同款小节标题。`SettingHeading` 必须传 `section={{ id, title? }}` |
 | `MotionSelect` | 设置页下拉：`value` / `onValueChange` / `options` / `placeholder` / `disabled` |
 | `SegmentedControl` | 分段控件，`items` 为 `{ key, label, icon?, count?, badge? }[]`，`value` / `onChange` 受控 |
+| `StageDialogContent` | 全屏舞台浮层，适合海报、大图；`artwork` 是主体，`children` 是可选的右侧说明列，传 `closeLabel` 会显示右上角关闭按钮。外层使用 `@vetta-org/ui` 的 `Dialog`，并提供 `DialogTitle` |
 | `ModelSelectorView` | 模型选择器的纯视图，只在需要完全自定义清单时使用；普通选模型请用 `ModelPicker` |
 | `ProviderIcon`、`getProviderIcon`、`PROVIDER_ICONS` | 模型服务商图标，`symbol` 未知时不渲染 |
 | `VettaKbd` | 快捷键键帽，`keys` 传 `"mod+shift+k"` 这类快捷键串或键位数组，`mod` 在 macOS 显示 ⌘、Windows 显示 Ctrl |
@@ -122,6 +123,8 @@ function ExportSettings({ format, setFormat }: { format: string; setFormat(value
 ```
 
 `SegmentedControl` 需要 Vetta 桌面端 0.6.21 及以上与 `@vetta-org/theme-ui` `^0.2.0`。
+
+`StageDialogContent` 需要 Vetta 桌面端 0.6.39 及以上与 `@vetta-org/theme-ui` 0.2.0 之后的版本，并同时开启 `hostUi: true`。
 
 <Continue>
   <ContinueLink href="/plugins/capabilities/" title="插件能力参考" description="按目标查找 ctx 上的对话、文件、网络、模型与存储 API。" />

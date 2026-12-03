@@ -4,7 +4,9 @@ All notable changes to `@vetta-org/theme-ui` are documented in this file.
 
 ## [Unreleased]
 
+- `./plugin-ui` 新增 `StageDialogContent`（及 `StageDialogContentProps` 类型）：宿主「制作小票」「应用图标」同款的全屏舞台浮层开放给插件，外层搭配 `@vetta-org/ui` 的 `Dialog` 使用。运行时随 Desktop 0.6.39 起提供。
 - `StageDialogContent` 的 `children` 改为可选：不传时只展示 `artwork`，不留右侧说明列。
+- `StageDialogContent` 新增可选 `closeLabel`：传入后在窗口右上角显示圆形关闭按钮（已避开 Windows 窗口控制按钮），文字用作提示与读屏名称；不传时不显示。
 - `SegmentedControl` 换外观：去掉灰色底槽与描边，各项平铺，选中项垫一枚圆角胶囊（`secondary` 底色），计数改为小胶囊。API 不变，单项高度为 28px。
 - `ResizeHandle` 新增 `onReset`（双击把手触发），`ActivityPanelRoot` 新增 `onResizeReset` 并接到面板分隔条上：宿主据此实现「双击分隔条恢复默认宽度」。两者都是可选的，不传时行为不变。
 

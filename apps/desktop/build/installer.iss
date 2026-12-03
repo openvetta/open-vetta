@@ -11,6 +11,11 @@
   #error Arch is required
 #endif
 
+; Must match appId in scripts/prepare-pack.js and WINDOWS_APP_USER_MODEL_ID in
+; src/main/windows-taskbar-identity.ts, otherwise a pinned shortcut and the running
+; application show up as two taskbar buttons.
+#define AppUserModelId "com.vetta.desktop"
+
 [Setup]
 AppId={{A2B92798-AB76-4F6B-A9B9-C252DBCB617C}
 AppName=Vetta
@@ -67,8 +72,8 @@ Source: "{#SourceDir}\versions\{#AppVersion}\*"; DestDir: "{code:GetUpdateVersio
 Source: "{#SourceDir}\versions\{#AppVersion}\resources\app.asar"; DestDir: "{code:GetUpdateVersionDirectory}\resources"; Flags: ignoreversion nocompression; Check: IsBackgroundUpdate
 
 [Icons]
-Name: "{group}\Vetta"; Filename: "{app}\Vetta.exe"; Check: IsNotBackgroundUpdate
-Name: "{autodesktop}\Vetta"; Filename: "{app}\Vetta.exe"; Tasks: desktopicon; Check: IsNotBackgroundUpdate
+Name: "{group}\Vetta"; Filename: "{app}\Vetta.exe"; AppUserModelID: "{#AppUserModelId}"; Check: IsNotBackgroundUpdate
+Name: "{autodesktop}\Vetta"; Filename: "{app}\Vetta.exe"; AppUserModelID: "{#AppUserModelId}"; Tasks: desktopicon; Check: IsNotBackgroundUpdate
 
 [Registry]
 Root: HKCU; Subkey: "Software\Classes\vetta"; ValueType: string; ValueName: ""; ValueData: "URL:Vetta Protocol"; Flags: uninsdeletekey; Check: IsNotBackgroundUpdate

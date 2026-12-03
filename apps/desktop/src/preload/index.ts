@@ -26,6 +26,7 @@ import { createSessionApi } from "./apis/session.js";
 import { createSessionPinsApi } from "./apis/session-pins.js";
 import { createSpeechInputApi } from "./apis/speech-input.js";
 import { createSshApi } from "./apis/ssh.js";
+import { createStorageApi } from "./apis/storage.js";
 import { createSystemApi } from "./apis/system.js";
 import { createTerminalApi } from "./apis/terminal.js";
 import { createThemesApi } from "./apis/themes.js";
@@ -64,6 +65,7 @@ const rawApi: Omit<DesktopApi, "hostAccess"> = {
 	...createSessionPinsApi(ipcRenderer),
 	...createProjectApi(ipcRenderer),
 	...createSshApi(ipcRenderer),
+	...createStorageApi(ipcRenderer),
 	...createTerminalApi(ipcRenderer),
 	...createRuntimeConfigurationApi(ipcRenderer),
 	remotePairing: createRemotePairingApi(ipcRenderer),

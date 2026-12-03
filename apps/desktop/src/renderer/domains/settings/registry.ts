@@ -14,6 +14,7 @@ export type SettingsTabLabelKey =
 	| "tabShortcuts"
 	| "tabAppshot"
 	| "tabEnvironment"
+	| "tabStorage"
 	| "tabExtensions"
 	| "tabKnowledge"
 	| "tabPet"
@@ -51,6 +52,7 @@ export const SETTINGS_TABS: readonly SettingsTabRegistration[] = [
 		icon: "icon-[solar--smartphone-rotate-angle-linear]",
 	},
 	{ key: "appearance", label: "外观", labelKey: "tabAppearance", icon: "icon-[mdi--palette-outline]" },
+	{ key: "storage", label: "存储空间", labelKey: "tabStorage", icon: "icon-[solar--ssd-square-linear]" },
 	{ key: "context", label: "Agent配置", labelKey: "tabContext", icon: "icon-[mdi--robot-outline]" },
 	{ key: "models", label: "模型配置", labelKey: "tabModels", icon: "icon-[mdi--brain]" },
 	{
@@ -138,6 +140,9 @@ export const SETTINGS_SECTIONS = [
 	{ tab: "environment", id: "environment-runtime", title: "运行时", titleKey: "section_environment-runtime" },
 	{ tab: "environment", id: "environment-tools", title: "开发工具", titleKey: "section_environment-tools" },
 	{ tab: "environment", id: "environment-mirrors", title: "镜像源", titleKey: "section_environment-mirrors" },
+	{ tab: "storage", id: "storage-overview", title: "占用概览", titleKey: "section_storage-overview" },
+	{ tab: "storage", id: "storage-clean", title: "清理", titleKey: "section_storage-clean" },
+	{ tab: "storage", id: "storage-largest", title: "占用最大的对话和项目", titleKey: "section_storage-largest" },
 	{ tab: "permissions", id: "permissions-system", title: "系统权限", titleKey: "section_permissions-system" },
 	{ tab: "im", id: "imbridge-basics", title: "基础", titleKey: "section_imbridge-basics" },
 	{ tab: "im", id: "imbridge-channels", title: "消息渠道", titleKey: "section_imbridge-channels" },

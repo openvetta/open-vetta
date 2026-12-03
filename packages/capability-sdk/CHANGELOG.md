@@ -4,6 +4,10 @@ All notable changes to `@vetta-org/capability-sdk` are documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- Storage usage domain capabilities (`storage-usage.scan` / `last-scan.get` / `clean`): official plugins can read what the Vetta data directory is made of and clean scanned items. `clean` only accepts candidate ids from a recent scan, never paths, so a caller cannot widen what the host is willing to delete.
+
 ## [0.1.3] — 2026-11-11
 
 ### Added

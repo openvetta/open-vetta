@@ -1256,6 +1256,7 @@
   "tabAppshot": "App Snapshot",
   "betaBadge": "BETA",
   "tabEnvironment": "Environment",
+  "tabStorage": "Storage",
   "tabExtensions": "More options",
   "tabKnowledge": "Knowledge Base",
   "tabPet": "Vetta Vivi",
@@ -1388,6 +1389,9 @@
   "section_environment-runtime": "Runtime",
   "section_environment-tools": "Developer tools",
   "section_environment-mirrors": "Mirrors",
+  "section_storage-overview": "Overview",
+  "section_storage-clean": "Clean up",
+  "section_storage-largest": "Largest chats and projects",
   "section_permissions-system": "System Permissions",
   "section_imbridge-basics": "Basics",
   "section_imbridge-channels": "Message Channels",
@@ -1513,6 +1517,83 @@
     "useFormConfig": "Form configuration",
     "editServerHint": "Editing “{{name}}”",
     "editServerFallback": "Edit this connector’s configuration"
+  },
+  "storage": {
+    "description": "See how much space your content and cache use, and free up what you don't need.",
+    "total": "Content and cache",
+    "scanning": "Calculating…",
+    "rescan": "Recalculate",
+    "cleaning": "Clearing…",
+    "clean": "Clear {{size}}",
+    "inUse": "In use",
+    "nothingToClean": "Nothing to clear right now.",
+    "open": "Open",
+    "reveal": "Show location",
+    "delete": "Delete",
+    "deleteFailed": "Couldn't delete this chat. Try again.",
+    "scanFailed": "Couldn't calculate storage. Try again.",
+    "cleanFailed": "Cleanup didn't finish. Recalculate and try again.",
+    "cleaned": "Cleared {{freed}}.",
+    "cleanedPartly": "Cleared {{freed}}. Items skipped because they are in use or have changed: {{skipped}}.",
+    "blocked": "In use and can't be cleared now. Recalculate after the chat or install finishes.",
+    "trashTitle": "Delete “{{name}}”?",
+    "trashConfirm": "Move to Trash",
+    "trashMessage": {
+      "projects": "The whole project folder moves to the system Trash (Recycle Bin) and leaves your project list. You can restore the folder from there.",
+      "conversations": "This folder has no matching chat. It moves to the system Trash (Recycle Bin), and you can restore it from there."
+    },
+    "trashBusy": "“{{name}}” is in use and wasn’t deleted. Stop the related chat or program and try again.",
+    "trashFailed": "Couldn’t delete “{{name}}”. Recalculate and try again.",
+    "confirmTitle": "Clear {{size}}?",
+    "afterClean": "All safe to clear; recreated or downloaded again when needed. About {{size}} in use afterwards.",
+    "selectHint": "Select what to clear",
+    "assistPotential": "Could free up to {{size}}",
+    "confirmAction": "Clear",
+    "largestDescription": "Click to look inside. This is your content and is never cleared automatically.",
+    "tabs": {
+      "overview": "Overview",
+      "content": "Chats"
+    },
+    "view": "View",
+    "all": "All",
+    "rest": "Smaller items",
+    "empty": "No chats or projects use space yet.",
+    "shares": {
+      "cleanable": "Can be cleared",
+      "yours": "Your content"
+    },
+    "groups": {
+      "conversations": "Chats",
+      "projects": "Projects",
+      "knowledge": "Knowledge bases"
+    },
+    "owner": {
+      "conversations": "Chat",
+      "projects": "Project"
+    },
+    "actions": {
+      "downloads": {
+        "title": "Download cache",
+        "description": "npm and pip cache left over from installing dependencies. It is downloaded again when needed.",
+        "confirm": "This deletes {{size}} of npm and pip download cache. Dependencies are downloaded again the next time they are installed."
+      },
+      "interface": {
+        "title": "Interface cache",
+        "description": "Resources the Vetta interface has loaded. They are recreated automatically.",
+        "confirm": "This deletes {{size}} of interface cache. Some pages will open a little slower next time."
+      },
+      "dependencies": {
+        "title": "Dependencies in idle chats",
+        "description": "node_modules in chats unused for more than 14 days. They can be reinstalled from the lockfile.",
+        "confirm": "This deletes {{size}} of dependencies. Folders: {{count}}. Chat history and other files are kept. You need to be online to reinstall the dependencies before using them again."
+      }
+    },
+    "assistTitle": "Clean up with Vetta",
+    "assistDescription": "Vetta finds unused dependencies, build output and other items that can be cleaned up, then lists them for you to confirm before anything is deleted.",
+    "assistAction": "Start chat",
+    "assistNoModel": "Set up a model first so Vetta can help you clean up.",
+    "assistSetupModel": "Set up a model",
+    "assistMessage": "@skill:vetta-storage-cleanup Check how much space Vetta is using and list what can be cleaned up"
   },
   "aiAssist": {
     "cta": "Let Vetta configure for you",

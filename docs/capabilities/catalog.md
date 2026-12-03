@@ -137,6 +137,9 @@
 | `cap.domain.vetta.skill.installed.list` | domain | query | 1 |
 | `cap.domain.vetta.skill.installed.set-enabled` | domain | command | 1 |
 | `cap.domain.vetta.skill.installed.uninstall` | domain | command | 1 |
+| `cap.domain.vetta.storage-usage.scan` | domain | query | 1 |
+| `cap.domain.vetta.storage-usage.last-scan.get` | domain | query | 1 |
+| `cap.domain.vetta.storage-usage.clean` | domain | command | 1 |
 | `cap.domain.vetta.updater.state.get` | domain | query | 1 |
 | `cap.domain.vetta.updater.current-version.get` | domain | query | 1 |
 | `cap.domain.vetta.updater.check` | domain | command | 1 |

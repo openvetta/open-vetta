@@ -628,6 +628,33 @@
 			"dingtalk": "钉钉",
 			"botSuffix": "机器人"
 		},
+		"storage": {
+			"ops": {
+				"clean": {
+					"title": "清理 Vetta 存储",
+					"summary": "只清理你勾选的内容。大小、路径和恢复方式由 Vetta 应用核对。",
+					"confirm": "清理所选",
+					"badge": "存储",
+					"selected": "已选 {{count}} 项：直接删除 {{deleted}}，移到废纸篓 {{trashed}}。",
+					"outdated": "扫描结果已过期，无法核对这些内容。请拒绝，并让 Vetta 重新扫描。"
+				}
+			},
+			"kinds": {
+				"npm-cache": "npm 下载缓存",
+				"pip-cache": "pip 下载缓存",
+				"app-cache": "界面缓存",
+				"dependencies": "项目依赖",
+				"npx-package": "npx 临时安装的工具",
+				"python-venv": "Python 虚拟环境",
+				"build-output": "构建产物"
+			},
+			"restore": {
+				"command": "恢复方式：{{command}}",
+				"auto": "需要时会自动重新生成或下载。",
+				"trash": "不保证能重新生成，会移到废纸篓；清空废纸篓后才释放空间。",
+				"blocked": "正在使用，现在不能清理。"
+			}
+		},
 		"downloads": {
 			"ops": {
 				"cancel": {

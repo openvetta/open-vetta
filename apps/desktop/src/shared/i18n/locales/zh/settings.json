@@ -1256,6 +1256,7 @@
   "tabAppshot": "应用快照",
   "betaBadge": "BETA",
   "tabEnvironment": "应用环境",
+  "tabStorage": "存储空间",
   "tabExtensions": "更多选项",
   "tabKnowledge": "知识库设置",
   "tabPet": "Vetta Vivi",
@@ -1388,6 +1389,9 @@
   "section_environment-runtime": "运行时",
   "section_environment-tools": "开发工具",
   "section_environment-mirrors": "镜像源",
+  "section_storage-overview": "占用概览",
+  "section_storage-clean": "清理",
+  "section_storage-largest": "占用最大的对话和项目",
   "section_permissions-system": "系统权限",
   "section_imbridge-basics": "基础",
   "section_imbridge-channels": "消息渠道",
@@ -1513,6 +1517,83 @@
     "useFormConfig": "表单配置",
     "editServerHint": "正在编辑「{{name}}」",
     "editServerFallback": "修改此连接器的配置"
+  },
+  "storage": {
+    "description": "看看内容和缓存占了多少空间，把不需要的腾出来。",
+    "total": "内容与缓存",
+    "scanning": "正在计算…",
+    "rescan": "重新计算",
+    "cleaning": "正在清理…",
+    "clean": "清理 {{size}}",
+    "inUse": "使用中",
+    "nothingToClean": "现在没有需要清理的内容。",
+    "open": "打开",
+    "reveal": "显示位置",
+    "delete": "删除",
+    "deleteFailed": "没能删除这个对话，请重试。",
+    "scanFailed": "没能计算占用，请重试。",
+    "cleanFailed": "清理没有完成，请重新计算后再试。",
+    "cleaned": "已清理 {{freed}}。",
+    "cleanedPartly": "已清理 {{freed}}，另有 {{skipped}} 项正在使用或已变化，没有清理。",
+    "blocked": "正在使用，现在不能清理。等对话或安装任务结束后重新计算。",
+    "trashTitle": "删除「{{name}}」？",
+    "trashConfirm": "移到废纸篓",
+    "trashMessage": {
+      "projects": "整个项目文件夹会移到系统废纸篓（回收站），并从项目列表移除。需要时可以从废纸篓恢复。",
+      "conversations": "这个文件夹没有对应的对话记录，会整个移到系统废纸篓（回收站）。需要时可以从废纸篓恢复。"
+    },
+    "trashBusy": "「{{name}}」正在使用，没有删除。先停止相关的对话或程序再试。",
+    "trashFailed": "没能删除「{{name}}」，请重新计算后再试。",
+    "confirmTitle": "清理 {{size}}？",
+    "afterClean": "都可以放心清理，需要时会重新生成或下载。清理后占用约 {{size}}。",
+    "selectHint": "勾选要清理的内容",
+    "assistPotential": "可能还能腾出 {{size}}",
+    "confirmAction": "清理",
+    "largestDescription": "点开可以逐层查看。这些是你的内容，不会自动清理。",
+    "tabs": {
+      "overview": "概览",
+      "content": "会话"
+    },
+    "view": "查看",
+    "all": "全部",
+    "rest": "其他较小的内容",
+    "empty": "还没有占用空间的对话和项目。",
+    "shares": {
+      "cleanable": "可以清理",
+      "yours": "你的内容"
+    },
+    "groups": {
+      "conversations": "对话",
+      "projects": "项目",
+      "knowledge": "知识库"
+    },
+    "owner": {
+      "conversations": "对话",
+      "projects": "项目"
+    },
+    "actions": {
+      "downloads": {
+        "title": "下载缓存",
+        "description": "安装依赖时留下的 npm 和 pip 缓存，清理后会在需要时重新下载。",
+        "confirm": "将删除 {{size}} 的 npm 和 pip 下载缓存。以后安装依赖时会重新下载。"
+      },
+      "interface": {
+        "title": "界面缓存",
+        "description": "Vetta 界面加载过的资源，清理后会自动重新生成。",
+        "confirm": "将删除 {{size}} 的界面缓存。下次打开部分页面会稍慢。"
+      },
+      "dependencies": {
+        "title": "闲置对话的依赖",
+        "description": "超过 14 天没用过的对话里的 node_modules，可以按锁文件重新安装。",
+        "confirm": "将删除 {{count}} 处依赖，共 {{size}}。对话记录和其他文件会保留；再次使用这些依赖前需要联网重新安装。"
+      }
+    },
+    "assistTitle": "让 Vetta 清理",
+    "assistDescription": "Vetta 会找出闲置的依赖、构建产物等可以清理的内容，列出清单，经你确认后再删除。",
+    "assistAction": "开始对话",
+    "assistNoModel": "需要先配置模型，Vetta 才能帮你清理。",
+    "assistSetupModel": "配置模型",
+    "assistMessage": "@skill:vetta-storage-cleanup 帮我看看 Vetta 占用了多少空间，列出可以清理的内容"
   },
   "aiAssist": {
     "cta": "让Vetta帮您配置",

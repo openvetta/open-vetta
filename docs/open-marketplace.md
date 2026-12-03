@@ -162,6 +162,7 @@ node tools/open-vetta/scripts/release/check-plugin-marketplace-publication.mjs .
 上述示例假定市场 CI 已将一个固定版本的 `open-vetta` 检出到 `tools/open-vetta/`；
 同时运行与该版本配套的 `vetta-plugin-cli sync --check`。它核实每个最低 App 版本的
 稳定 GitHub Release 或显式固定的首次联调 commit、对应宿主的 Plugin API 和 ZIP 摘要。
+同仓库公开 Release 的摘要取自 GitHub 附件元数据，避免 CI 抬高下载次数；元数据不可用时才下载核对。
 候选配置只在稳定 Release 返回 404 时生效，不能绕过不完整的正式发布。已发布的插件版本不得
 覆盖制品或改变摘要；建议对承载插件 ZIP 的 GitHub 仓库启用 Immutable releases。
 回滚应把目录指针退回此前的版本记录。
