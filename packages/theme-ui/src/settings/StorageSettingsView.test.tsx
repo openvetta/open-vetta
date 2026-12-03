@@ -45,10 +45,9 @@ function render(overrides: Partial<StorageSettingsViewProps> = {}): HTMLDivEleme
 		cleanSection: { id: "storage-clean" },
 		largestSection: { id: "storage-largest" },
 		overview: {
-			totalBytes: 4096,
-			capacityBytes: 4096,
+			totalBytes: 3072,
+			capacityBytes: 3072,
 			shares: [
-				{ kind: "required", label: "Needed", bytes: 1024, items: [{ id: "runtimes", label: "Runtimes", bytes: 1024 }] },
 				{ kind: "yours", label: "Yours", bytes: 2048, items: [{ id: "projects", label: "Projects", bytes: 2048 }] },
 				{ kind: "cleanable", label: "Clearable", bytes: 1024, items: [{ id: "downloads", label: "Download cache", bytes: 1024 }] },
 			],
@@ -83,7 +82,7 @@ const button = (container: HTMLElement, label: string) =>
 describe("StorageSettingsView", () => {
 	it("预告清理后的占用；使用中的条目不能勾选", () => {
 		const container = render();
-		expect(container.textContent).toContain("3.00 KB after clearing");
+		expect(container.textContent).toContain("2.00 KB after clearing");
 		expect(container.textContent).toContain("In use");
 		expect([...container.querySelectorAll("input")].map((box) => [box.checked, box.disabled])).toEqual([
 			[true, false],
@@ -94,12 +93,12 @@ describe("StorageSettingsView", () => {
 
 	it("聚焦图例时读出该类的大小、占比与构成，移开后恢复总占用", () => {
 		const container = render();
-		const legend = button(container, "Needed1.00 KB");
+		const legend = button(container, "Clearable1.00 KB");
 		act(() => legend?.focus());
-		expect(container.textContent).toContain("25%");
-		expect(container.textContent).toContain("Runtimes 1.00 KB");
+		expect(container.textContent).toContain("33%");
+		expect(container.textContent).toContain("Download cache 1.00 KB");
 		act(() => legend?.blur());
-		expect(container.textContent).not.toContain("25%");
+		expect(container.textContent).not.toContain("33%");
 		expect(container.textContent).toContain("1.00 KB can be cleared");
 	});
 

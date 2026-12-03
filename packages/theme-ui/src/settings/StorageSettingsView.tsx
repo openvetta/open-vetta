@@ -3,9 +3,9 @@ import { cn } from "@vetta-org/ui/utils";
 import { type JSX, type ReactNode, useState } from "react";
 import { formatFileSize } from "../knowledge/types";
 import { SettingHeading, type SettingSectionMeta } from "./SettingChrome";
-import { StorageCylinder, type StorageCylinderSegment } from "./StorageCylinder";
+import { StorageBar, type StorageBarSegment } from "./StorageBar";
 
-export type StorageShareKindView = "required" | "yours" | "cleanable";
+export type StorageShareKindView = "yours" | "cleanable";
 
 export interface StorageShareItemView {
 	readonly id: string;
@@ -22,7 +22,7 @@ export interface StorageShareView {
 }
 
 export interface StorageCleanActionView {
-	/** 与「可以清理」分段里的条目同 id，圆柱与清单靠它互相高亮。 */
+	/** 与「可以清理」分段里的条目同 id，占用条与清单靠它互相高亮。 */
 	readonly id: string;
 	readonly title: string;
 	readonly description: string;
@@ -76,7 +76,7 @@ export interface StorageSettingsViewProps {
 	readonly overviewSection: SettingSectionMeta;
 	readonly cleanSection: SettingSectionMeta;
 	readonly largestSection: SettingSectionMeta;
-	/** null 表示首次扫描还没有结果。capacityBytes 是圆柱整根代表的体积，清理后大于 totalBytes。 */
+	/** null 表示首次扫描还没有结果。capacityBytes 是占用条整条代表的体积，清理后大于 totalBytes。 */
 	readonly overview: {
 		readonly totalBytes: number;
 		readonly capacityBytes: number;
@@ -97,23 +97,22 @@ export interface StorageSettingsViewProps {
 	readonly onAssist: () => void;
 }
 
-/** 你的内容每类一个色相；运行所需是中性灰，可以清理单独一个暖色，一眼能分出三大类。 */
+/** 你的内容每类一个色相，可以清理单独一个暖色。 */
 const CONTENT_COLORS: Record<string, string> = {
 	conversations: "var(--context-segment-1)",
 	projects: "var(--context-segment-2)",
 	knowledge: "var(--context-segment-3)",
 };
-const REQUIRED_COLOR = "color-mix(in srgb, var(--muted-foreground) 55%, var(--background))";
 const CLEANABLE_COLOR = "var(--context-segment-5)";
 
-interface OverviewPart extends StorageCylinderSegment {
+interface OverviewPart extends StorageBarSegment {
 	readonly label: string;
 	/** 指到时显示在总数下方的构成。 */
 	readonly detail: string;
 	readonly onSelect?: () => void;
 }
 
-/** 运行所需、可以清理各合成一段；你的内容按类别分段。 */
+/** 你的内容按类别分段，可以清理的合成一段。 */
 function toParts(shares: readonly StorageShareView[], scrollTo: (kind: "clean" | "largest") => void): OverviewPart[] {
 	return shares.flatMap((share): OverviewPart[] => {
 		if (share.kind === "yours") {
@@ -121,25 +120,25 @@ function toParts(shares: readonly StorageShareView[], scrollTo: (kind: "clean" |
 				id: item.id,
 				label: item.label,
 				bytes: item.bytes,
-				color: CONTENT_COLORS[item.id] ?? REQUIRED_COLOR,
+				color: CONTENT_COLORS[item.id] ?? "var(--muted-foreground)",
 				detail: share.label,
 				onSelect: item.onOpen ?? (() => scrollTo("largest")),
 			}));
 		}
-		const cleanable = share.kind === "cleanable";
 		return [
 			{
 				id: share.kind,
 				label: share.label,
 				bytes: share.bytes,
-				color: cleanable ? CLEANABLE_COLOR : REQUIRED_COLOR,
+				color: CLEANABLE_COLOR,
+				hatched: true,
 				detail: share.items
 					.filter((item) => item.bytes > 0)
 					.sort((a, b) => b.bytes - a.bytes)
 					.slice(0, 3)
 					.map((item) => `${item.label} ${formatFileSize(item.bytes)}`)
 					.join(" · "),
-				...(cleanable ? { onSelect: () => scrollTo("clean") } : {}),
+				onSelect: () => scrollTo("clean"),
 			},
 		];
 	});
@@ -305,7 +304,7 @@ function StorageOverview({
 			</div>
 
 			<div className="mt-6">
-				<StorageCylinder
+				<StorageBar
 					segments={parts}
 					capacityBytes={overview?.capacityBytes ?? 0}
 					activeId={activeId}

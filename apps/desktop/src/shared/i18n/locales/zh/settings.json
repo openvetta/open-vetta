@@ -1519,8 +1519,8 @@
     "editServerFallback": "修改此连接器的配置"
   },
   "storage": {
-    "description": "看看 Vetta 占了多少空间，把不需要的腾出来。",
-    "total": "总占用",
+    "description": "看看内容和缓存占了多少空间，把不需要的腾出来。",
+    "total": "内容与缓存",
     "scanning": "正在计算…",
     "rescan": "重新计算",
     "cleaning": "正在清理…",
@@ -1545,18 +1545,12 @@
     "largestDescription": "这些是你的内容，不会自动清理。不需要的对话可以在这里逐个删除。",
     "shares": {
       "cleanable": "可以清理",
-      "yours": "你的内容",
-      "required": "Vetta 运行所需"
+      "yours": "你的内容"
     },
     "groups": {
       "conversations": "对话",
       "projects": "项目",
-      "knowledge": "知识库",
-      "history": "会话记录与配置",
-      "plugins": "插件与技能",
-      "runtimes": "运行环境",
-      "app": "应用数据",
-      "other": "其他"
+      "knowledge": "知识库"
     },
     "owner": {
       "conversations": "对话",

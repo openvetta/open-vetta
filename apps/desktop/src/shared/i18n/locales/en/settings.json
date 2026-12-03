@@ -1519,8 +1519,8 @@
     "editServerFallback": "Edit this connector’s configuration"
   },
   "storage": {
-    "description": "See how much space Vetta uses and free up what you don't need.",
-    "total": "Total",
+    "description": "See how much space your content and cache use, and free up what you don't need.",
+    "total": "Content and cache",
     "scanning": "Calculating…",
     "rescan": "Recalculate",
     "cleaning": "Clearing…",
@@ -1545,18 +1545,12 @@
     "largestDescription": "This is your content and is never cleared automatically. You can delete chats you no longer need one at a time.",
     "shares": {
       "cleanable": "Can be cleared",
-      "yours": "Your content",
-      "required": "Needed by Vetta"
+      "yours": "Your content"
     },
     "groups": {
       "conversations": "Chats",
       "projects": "Projects",
-      "knowledge": "Knowledge bases",
-      "history": "History and settings",
-      "plugins": "Plugins and skills",
-      "runtimes": "Runtimes",
-      "app": "App data",
-      "other": "Other"
+      "knowledge": "Knowledge bases"
     },
     "owner": {
       "conversations": "Chat",

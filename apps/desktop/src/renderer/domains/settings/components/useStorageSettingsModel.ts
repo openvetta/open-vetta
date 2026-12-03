@@ -26,7 +26,6 @@ const CLEAN_ACTIONS = [
 type CleanActionId = (typeof CLEAN_ACTIONS)[number]["id"];
 
 const YOURS = ["conversations", "projects", "knowledge"] as const;
-const REQUIRED = ["history", "plugins", "runtimes", "app", "other"] as const;
 
 /** 相对时间跟随界面语言；一天以内不必精确到小时。 */
 function formatLastActive(timestamp: number, language: string): string {
@@ -42,6 +41,12 @@ const sumBytes = (items: readonly { bytes: number }[]) => items.reduce((sum, ite
 function manualCandidates(scan: StorageScan | null, id: CleanActionId): StorageCandidate[] {
 	const kinds: readonly StorageCandidate["kind"][] = CLEAN_ACTIONS.find((action) => action.id === id)?.kinds ?? [];
 	return scan?.candidates.filter((item) => item.tier === "manual" && kinds.includes(item.kind)) ?? [];
+}
+
+/** 图上只算用户能处理的部分：自己的内容和可清理的缓存，不含 Vetta 运行所需的文件。 */
+function contentBytes(scan: StorageScan): number {
+	const yours = scan.groups.filter((group) => (YOURS as readonly string[]).includes(group.id));
+	return sumBytes(yours) + sumBytes(CLEAN_ACTIONS.flatMap(({ id }) => manualCandidates(scan, id)));
 }
 
 const readyCandidates = (scan: StorageScan | null, id: CleanActionId) =>
@@ -61,7 +66,7 @@ export function useStorageSettingsModel(): StorageSettingsViewProps {
 	const [scan, setScan] = useState<StorageScan | null>(null);
 	const [titles, setTitles] = useState<ReadonlyMap<string, string>>(new Map());
 	const [scanning, setScanning] = useState(false);
-	/** 圆柱整根代表的体积：本次打开页面以来的最大占用，清理后才看得出空出多少。 */
+	/** 占用条整条代表的体积：本次打开页面以来的最大占用，清理后才看得出空出多少。 */
 	const [capacityBytes, setCapacityBytes] = useState(0);
 	const [cleaning, setCleaning] = useState(false);
 	const [excluded, setExcluded] = useState<ReadonlySet<string>>(new Set());
@@ -73,7 +78,7 @@ export function useStorageSettingsModel(): StorageSettingsViewProps {
 		try {
 			const next = await window.vetta.storage.scan();
 			setScan(next);
-			setCapacityBytes((current) => Math.max(current, next.totalBytes));
+			setCapacityBytes((current) => Math.max(current, contentBytes(next)));
 		} catch {
 			setError(t("storage.scanFailed"));
 		} finally {
@@ -175,13 +180,11 @@ export function useStorageSettingsModel(): StorageSettingsViewProps {
 			bytes: bytesOf(id),
 			...(id === "knowledge" ? { onOpen: () => void navigate({ to: "/knowledge" }) } : {}),
 		}));
-		const required = REQUIRED.map((id) => ({ id, label: t(`storage.groups.${id}`), bytes: bytesOf(id) }));
 		return {
-			totalBytes: scan.totalBytes,
-			capacityBytes: Math.max(capacityBytes, scan.totalBytes),
+			totalBytes: contentBytes(scan),
+			capacityBytes: Math.max(capacityBytes, contentBytes(scan)),
 			shares: [
-				// 从左到右拼成圆柱；可清理的放最右，清掉后从这一端退回去。
-				{ kind: "required", label: t("storage.shares.required"), bytes: sumBytes(required), items: required },
+				// 从左到右排列；可清理的放最右，清掉后从这一端退回去。
 				{ kind: "yours", label: t("storage.shares.yours"), bytes: sumBytes(yours), items: yours },
 				{ kind: "cleanable", label: t("storage.shares.cleanable"), bytes: sumBytes(cleanable), items: cleanable },
 			],
