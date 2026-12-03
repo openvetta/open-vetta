@@ -99,6 +99,17 @@ describe("StorageSettingsView", () => {
 		expect(button(container, "Clear 1.00 KB")?.disabled).toBe(false);
 	});
 
+	it("聚焦清理色块时在标题下读出说明，移开后恢复清理后的占用", () => {
+		const container = render();
+		const box = container.querySelector("input");
+		const status = container.querySelector('[role="status"]');
+		act(() => box?.focus());
+		expect(status?.nextElementSibling?.textContent).toBe("npm");
+		act(() => box?.blur());
+		expect(status?.nextElementSibling).toBeNull();
+		expect(status?.textContent).toBe("2.00 KB after clearing");
+	});
+
 	it("聚焦图例时读出该类的大小、占比与构成，移开后恢复总占用", () => {
 		const container = render();
 		const legend = button(container, "Clearable1.00 KB");

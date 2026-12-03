@@ -1,10 +1,10 @@
 import { Button } from "@vetta-org/ui/button";
 import { cn } from "@vetta-org/ui/utils";
-import { type JSX, type ReactNode, useState } from "react";
+import { type JSX, type ReactNode, useId, useState } from "react";
 import { formatFileSize } from "../knowledge/types";
 import { SegmentedControl } from "../shared/SegmentedControl";
 import { SettingHeading, type SettingSectionMeta } from "./SettingChrome";
-import { StorageBar, type StorageBarSegment } from "./StorageBar";
+import { hatch, StorageBar, type StorageBarSegment } from "./StorageBar";
 import { StorageExplorer, type StorageExplorerLabels, type StorageExplorerProps } from "./StorageExplorer";
 import { StorageReadout } from "./StorageReadout";
 
@@ -185,36 +185,11 @@ export function StorageSettingsView(props: StorageSettingsViewProps): JSX.Elemen
 }
 
 function OverviewTab(props: StorageSettingsViewProps): JSX.Element {
-	const { labels, overview, cleanActions, cleaning, scanning } = props;
-	// 首次扫描前先按完整清单占位，有结果后只留真的有内容的条目。
-	const visibleActions = overview ? cleanActions.filter((item) => item.bytes > 0 || item.blocked) : cleanActions;
+	const { labels } = props;
 	return (
 		<>
 			<StorageOverview {...props} />
-
-			<PlainSection section={props.cleanSection} title={labels.sections.clean}>
-				<div className="-mx-3">
-					{visibleActions.map((action) => (
-						<CleanActionRow
-							key={action.id}
-							action={action}
-							disabled={cleaning || action.bytes === 0}
-							emptyLabel={overview ? labels.inUse : "—"}
-							onToggle={(selected) => props.onToggleClean(action.id, selected)}
-						/>
-					))}
-				</div>
-				<CleanFooter
-					labels={labels}
-					totalBytes={overview?.totalBytes ?? 0}
-					selectedBytes={cleanActions.reduce((sum, action) => sum + (action.selected ? action.bytes : 0), 0)}
-					ready={overview !== null && !scanning}
-					cleaning={cleaning}
-					result={props.cleanResult}
-					empty={visibleActions.length === 0}
-					onClean={props.onClean}
-				/>
-			</PlainSection>
+			<CleanSection {...props} />
 
 			<section className="mt-14 flex items-center gap-8">
 				<div className="min-w-0 flex-1">
@@ -228,28 +203,6 @@ function OverviewTab(props: StorageSettingsViewProps): JSX.Element {
 				</Button>
 			</section>
 		</>
-	);
-}
-
-/** 不画框的分区：只靠标题与留白分层；保留设置搜索定位用的锚点。 */
-function PlainSection({
-	section,
-	title,
-	children,
-}: {
-	readonly section: SettingSectionMeta;
-	readonly title: string;
-	readonly children: ReactNode;
-}): JSX.Element {
-	return (
-		<section
-			className="mt-14"
-			data-setting-section-id={section.id}
-			data-setting-section-highlight-target={section.id}
-		>
-			<SettingHeading section={section} title={title} />
-			<div className="mt-3">{children}</div>
-		</section>
 	);
 }
 
@@ -334,99 +287,180 @@ function StorageOverview({
 	);
 }
 
-function CleanActionRow({
+/** 一排可勾选的色块；说明不常驻，指到或聚焦哪块就在标题下读哪块。 */
+function CleanSection({
+	labels,
+	overview,
+	cleanSection,
+	cleanActions,
+	cleanResult,
+	scanning,
+	cleaning,
+	onToggleClean,
+	onClean,
+}: StorageSettingsViewProps): JSX.Element {
+	const [activeId, setActiveId] = useState<string | null>(null);
+	// 首次扫描前先按完整清单占位，有结果后只留真的有内容的条目。
+	const actions = overview ? cleanActions.filter((item) => item.bytes > 0 || item.blocked) : cleanActions;
+	const active = actions.find((action) => action.id === activeId);
+	const cleanableBytes = actions.reduce((sum, action) => sum + action.bytes, 0);
+	const selectedBytes = actions.reduce((sum, action) => sum + (action.selected ? action.bytes : 0), 0);
+	const empty = actions.length === 0;
+
+	let status: ReactNode = empty ? labels.nothingToClean : labels.selectHint;
+	if (selectedBytes > 0) status = labels.afterClean(formatFileSize((overview?.totalBytes ?? 0) - selectedBytes));
+	if (cleanResult) {
+		status = (
+			<span className="flex items-center gap-1.5 text-foreground">
+				<span aria-hidden="true" className="icon-[solar--check-circle-linear] h-4 w-4 shrink-0 text-emerald-400" />
+				{cleanResult}
+			</span>
+		);
+	}
+
+	return (
+		<section
+			className="mt-12"
+			data-setting-section-id={cleanSection.id}
+			data-setting-section-highlight-target={cleanSection.id}
+		>
+			<div className="flex items-start justify-between gap-6">
+				<div className="min-w-0 flex-1">
+					<SettingHeading section={cleanSection} title={labels.sections.clean} />
+					{/* 留足两行，说明变长时下面的色块不会跳动。 */}
+					<div className={cn("mt-1.5 text-[12px] leading-[18px] text-muted-foreground tabular-nums", !empty && "min-h-9")}>
+						<div role="status" className={cn(active && "sr-only")}>
+							{status}
+						</div>
+						{active && <div aria-hidden="true">{active.description}</div>}
+					</div>
+				</div>
+				{!empty && (
+					<Button
+						variant="primary"
+						disabled={!overview || scanning || cleaning || selectedBytes === 0}
+						onClick={onClean}
+					>
+						{cleaning ? labels.cleaning : selectedBytes > 0 ? labels.clean(formatFileSize(selectedBytes)) : labels.cleanEmpty}
+					</Button>
+				)}
+			</div>
+			{!empty && (
+				<div
+					className="mt-2 grid gap-1"
+					style={{ gridTemplateColumns: `repeat(${actions.length}, minmax(0, 1fr))` }}
+					onMouseLeave={() => setActiveId(null)}
+				>
+					{actions.map((action) => (
+						<CleanTile
+							key={action.id}
+							action={action}
+							share={cleanableBytes > 0 ? action.bytes / cleanableBytes : 0}
+							disabled={cleaning || action.bytes === 0}
+							emptyLabel={overview ? labels.inUse : "—"}
+							onActiveChange={(on) => setActiveId(on ? action.id : null)}
+							onToggle={(selected) => onToggleClean(action.id, selected)}
+						/>
+					))}
+				</div>
+			)}
+		</section>
+	);
+}
+
+function CleanTile({
 	action,
+	share,
 	disabled,
 	emptyLabel,
+	onActiveChange,
 	onToggle,
 }: {
 	readonly action: StorageCleanActionView;
+	/** 占全部可清理体积的比例，决定斜线铺多宽。 */
+	readonly share: number;
 	readonly disabled: boolean;
 	readonly emptyLabel: string;
+	readonly onActiveChange: (active: boolean) => void;
 	readonly onToggle: (selected: boolean) => void;
 }): JSX.Element {
+	const descriptionId = useId();
 	const available = action.bytes > 0;
 	const checked = action.selected && available;
+	const [amount, unit] = available ? formatFileSize(action.bytes).split(" ") : [];
 	return (
 		<label
 			className={cn(
-				"flex items-center gap-3.5 rounded-lg px-3 py-3 transition-colors duration-200 has-focus-visible:bg-accent/40",
-				disabled ? "cursor-default" : "cursor-pointer hover:bg-accent/40",
+				"relative overflow-hidden rounded-lg px-3 pt-2.5 pb-4 transition-colors duration-200 has-focus-visible:ring-2 has-focus-visible:ring-ring",
+				disabled ? "cursor-default" : "cursor-pointer",
 			)}
+			style={{
+				backgroundColor: checked
+					? `color-mix(in srgb, ${CLEANABLE_COLOR} 12%, transparent)`
+					: "color-mix(in srgb, var(--muted-foreground) 8%, transparent)",
+			}}
+			onMouseEnter={() => onActiveChange(true)}
 		>
 			<input
 				type="checkbox"
 				className="sr-only"
 				aria-label={action.title}
+				aria-describedby={descriptionId}
 				checked={checked}
 				disabled={disabled}
+				onFocus={() => onActiveChange(true)}
+				onBlur={() => onActiveChange(false)}
 				onChange={(event) => onToggle(event.target.checked)}
 			/>
+			<span id={descriptionId} className="sr-only">
+				{action.description}
+			</span>
 			<span
 				aria-hidden="true"
 				className={cn(
-					"flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full transition-colors duration-200",
-					checked ? "bg-primary text-primary-foreground" : "bg-muted-foreground/20 text-transparent",
-					!available && "opacity-40",
+					"absolute bottom-0 left-0 h-2 origin-left transition-transform duration-300 ease-out motion-reduce:transition-none",
+					!checked && "scale-x-0",
 				)}
-			>
-				<span className="icon-[mdi--check] h-3 w-3" />
-			</span>
-			<span className="min-w-0 flex-1">
-				<span className="block text-[13px] font-medium text-foreground">{action.title}</span>
-				<span className="mt-1 block text-[12px] text-muted-foreground">{action.description}</span>
-			</span>
-			<span
-				className={cn(
-					"shrink-0 text-[13px] tabular-nums",
-					checked ? "font-medium text-foreground" : "text-muted-foreground",
+				style={{
+					width: `${share * 100}%`,
+					backgroundColor: `color-mix(in srgb, ${CLEANABLE_COLOR} 22%, transparent)`,
+					backgroundImage: hatch(CLEANABLE_COLOR),
+				}}
+			/>
+			<span className="flex items-center justify-between gap-2">
+				<span className={cn("truncate text-[12px]", checked ? "text-foreground" : "text-muted-foreground")}>
+					{action.title}
+				</span>
+				{available && (
+					<span
+						aria-hidden="true"
+						className={cn(
+							"flex h-4 w-4 shrink-0 items-center justify-center rounded-[5px] transition-colors duration-200",
+							checked ? "text-background" : "bg-muted-foreground/20 text-transparent",
+						)}
+						style={checked ? { backgroundColor: CLEANABLE_COLOR } : undefined}
+					>
+						<span className="icon-[mdi--check] h-3 w-3" />
+					</span>
 				)}
-			>
-				{available ? formatFileSize(action.bytes) : emptyLabel}
+			</span>
+			<span className="mt-1.5 flex h-6 items-baseline gap-1">
+				{available ? (
+					<>
+						<span
+							className={cn(
+								"text-[20px] leading-6 font-semibold tracking-tight tabular-nums",
+								checked ? "text-foreground" : "text-muted-foreground",
+							)}
+						>
+							{amount}
+						</span>
+						<span className="text-[12px] text-muted-foreground">{unit}</span>
+					</>
+				) : (
+					<span className="text-[13px] leading-6 text-muted-foreground">{emptyLabel}</span>
+				)}
 			</span>
 		</label>
-	);
-}
-
-function CleanFooter({
-	labels,
-	totalBytes,
-	selectedBytes,
-	ready,
-	cleaning,
-	result,
-	empty,
-	onClean,
-}: {
-	readonly labels: StorageSettingsViewLabels;
-	readonly totalBytes: number;
-	readonly selectedBytes: number;
-	readonly ready: boolean;
-	readonly cleaning: boolean;
-	readonly result: string | null;
-	readonly empty: boolean;
-	readonly onClean: () => void;
-}): JSX.Element {
-	let status: ReactNode = empty ? labels.nothingToClean : labels.selectHint;
-	if (selectedBytes > 0) status = labels.afterClean(formatFileSize(totalBytes - selectedBytes));
-	if (result) {
-		status = (
-			<span className="flex items-center gap-1.5 text-foreground">
-				<span aria-hidden="true" className="icon-[solar--check-circle-linear] h-4 w-4 shrink-0 text-emerald-400" />
-				{result}
-			</span>
-		);
-	}
-	return (
-		<div className={cn("flex items-center justify-between gap-4", !empty && "mt-4 pl-8")}>
-			<div role="status" className="min-w-0 text-[12px] text-muted-foreground tabular-nums">
-				{status}
-			</div>
-			{!empty && (
-				<Button variant="primary" disabled={!ready || cleaning || selectedBytes === 0} onClick={onClean}>
-					{cleaning ? labels.cleaning : selectedBytes > 0 ? labels.clean(formatFileSize(selectedBytes)) : labels.cleanEmpty}
-				</Button>
-			)}
-		</div>
 	);
 }

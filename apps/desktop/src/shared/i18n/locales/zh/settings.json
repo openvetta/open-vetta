@@ -1546,7 +1546,7 @@
     "trashFailed": "没能删除「{{name}}」，请重新计算后再试。",
     "confirmTitle": "清理 {{size}}？",
     "cleanableHint": "其中 {{size}} 可以清理",
-    "afterClean": "清理后占用约 {{size}}",
+    "afterClean": "都可以放心清理，需要时会重新生成或下载。清理后占用约 {{size}}。",
     "selectHint": "勾选要清理的内容",
     "assistPotential": "可能还能腾出 {{size}}",
     "confirmAction": "清理",
