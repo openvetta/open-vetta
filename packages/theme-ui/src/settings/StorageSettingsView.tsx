@@ -33,6 +33,8 @@ export interface StorageOwnerRowView {
 	readonly bytes: number;
 	readonly onOpen?: () => void;
 	readonly onReveal: () => void;
+	/** 只有能整体删除、且没在运行的对话才有。 */
+	readonly onDelete?: () => void;
 }
 
 export interface StorageSettingsViewLabels {
@@ -49,6 +51,7 @@ export interface StorageSettingsViewLabels {
 	readonly assistAction: string;
 	readonly open: string;
 	readonly reveal: string;
+	readonly delete: string;
 	readonly sections: { readonly overview: string; readonly clean: string; readonly largest: string };
 	readonly largestDescription: string;
 }
@@ -182,6 +185,17 @@ export function StorageSettingsView({
 								<Button variant="field" onClick={row.onReveal}>
 									{labels.reveal}
 								</Button>
+								{row.onDelete && (
+									<Button
+										variant="ghost"
+										size="icon"
+										title={labels.delete}
+										aria-label={`${labels.delete} ${row.title}`}
+										onClick={row.onDelete}
+									>
+										<span aria-hidden="true" className="icon-[solar--trash-bin-trash-linear] h-4 w-4" />
+									</Button>
+								)}
 							</div>
 						</SettingRow>
 					))}

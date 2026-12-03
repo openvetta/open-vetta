@@ -32,6 +32,7 @@ function render(overrides: Partial<StorageSettingsViewProps> = {}): HTMLDivEleme
 			assistAction: "Start chat",
 			open: "Open",
 			reveal: "Show location",
+			delete: "Delete",
 			sections: { overview: "Overview", clean: "Clean up", largest: "Largest" },
 			largestDescription: "Your content",
 		},
@@ -82,10 +83,11 @@ describe("StorageSettingsView", () => {
 		]);
 	});
 
-	it("没有会话记录的项目只能显示位置，不能打开", () => {
+	it("没有会话记录的项目只能显示位置，不能打开或删除", () => {
 		const row = { id: "p", title: "Site", meta: "Project", bytes: 1024, onReveal: () => {} };
 		const labels = buttons(render({ largest: [row] })).map(([label]) => label);
 		expect(labels).toContain("Show location");
 		expect(labels).not.toContain("Open");
+		expect(document.querySelector('[aria-label="Delete Site"]')).toBeNull();
 	});
 });

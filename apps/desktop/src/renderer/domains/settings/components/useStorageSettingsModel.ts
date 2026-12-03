@@ -1,10 +1,18 @@
+import { useProjectActions } from "@domains/project/hooks/useProjects";
 import type { StorageCandidate, StorageScan } from "@preload/api";
 import { useModelOptions } from "@shared/components/ModelSelect";
-import { confirmDialogAtom, defaultConversationCwdAtom, openSessionFnRef } from "@shared/store/atoms";
+import {
+	activeSessionAtom,
+	automationSessionLinksAtom,
+	confirmDialogAtom,
+	defaultConversationCwdAtom,
+	openSessionFnRef,
+	runningSessionPathsAtom,
+} from "@shared/store/atoms";
 import { useNavigate } from "@tanstack/react-router";
 import { formatFileSize as formatSize } from "@vetta-org/theme-ui/knowledge";
 import type { StorageSettingsViewProps } from "@vetta-org/theme-ui/settings";
-import { useAtomValue, useSetAtom } from "jotai";
+import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { SETTINGS_SECTION } from "../registry";
@@ -29,9 +37,14 @@ function manualCandidates(scan: StorageScan | null, id: CleanActionId): StorageC
 
 export function useStorageSettingsModel(): StorageSettingsViewProps {
 	const { t } = useTranslation("settings");
+	const { t: tProject } = useTranslation("project");
 	const navigate = useNavigate();
 	const setConfirm = useSetAtom(confirmDialogAtom);
 	const conversationCwd = useAtomValue(defaultConversationCwdAtom);
+	const runningSessions = useAtomValue(runningSessionPathsAtom);
+	const automationLinks = useAtomValue(automationSessionLinksAtom);
+	const [activeSession, setActiveSession] = useAtom(activeSessionAtom);
+	const { deleteSession } = useProjectActions();
 	const { options: models } = useModelOptions();
 	const [scan, setScan] = useState<StorageScan | null>(null);
 	const [titles, setTitles] = useState<ReadonlyMap<string, string>>(new Map());
@@ -98,6 +111,34 @@ export function useStorageSettingsModel(): StorageSettingsViewProps {
 		[rescan, scan, t],
 	);
 
+	const removeConversation = async (cwd: string, sessionPath: string) => {
+		setNotice(null);
+		try {
+			await deleteSession(cwd, sessionPath);
+			// 会话没了，标注和正在显示的会话都不能再指向它。
+			void window.vetta.conversationTags.forgetConversations([sessionPath]);
+			if (activeSession?.sessionPath === sessionPath) setActiveSession(null);
+		} catch {
+			setNotice({ tone: "error", text: t("storage.deleteFailed") });
+		}
+		await rescan();
+	};
+
+	const confirmRemoveConversation = (name: string, cwd: string, sessionPath: string) => {
+		const message = tProject("sidebar.dialogs.deleteSessionMessage", { name });
+		const bound = automationLinks.get(sessionPath);
+		setConfirm({
+			title: tProject("sidebar.dialogs.deleteSessionTitle"),
+			message:
+				bound?.mode === "same-session"
+					? `${message}\n\n${tProject("sidebar.dialogs.deleteBoundSessionHint", { task: bound.taskName })}`
+					: message,
+			confirmLabel: tProject("sidebar.dialogs.deleteConfirm"),
+			variant: "danger",
+			onConfirm: () => void removeConversation(cwd, sessionPath),
+		});
+	};
+
 	const overview = useMemo<StorageSettingsViewProps["overview"]>(() => {
 		if (!scan) return null;
 		const bytesOf = (id: string) => scan.groups.find((group) => group.id === id)?.bytes ?? 0;
@@ -140,6 +181,7 @@ export function useStorageSettingsModel(): StorageSettingsViewProps {
 			assistAction: hasModel ? t("storage.assistAction") : t("storage.assistSetupModel"),
 			open: t("storage.open"),
 			reveal: t("storage.reveal"),
+			delete: t("storage.delete"),
 			sections: {
 				overview: t("section_storage-overview"),
 				clean: t("section_storage-clean"),
@@ -166,12 +208,16 @@ export function useStorageSettingsModel(): StorageSettingsViewProps {
 			const { sessionPath } = owner;
 			const name = owner.path.split("/").at(-1) ?? owner.path;
 			const absolutePath = `${scan?.home}/${owner.path}`;
+			const title = (sessionPath && titles.get(sessionPath)) || name;
 			return {
 				id: owner.path,
-				title: (sessionPath && titles.get(sessionPath)) || name,
+				title,
 				meta: t(`storage.owner.${owner.group}`),
 				bytes: owner.bytes,
 				...(sessionPath ? { onOpen: () => void openSessionFnRef.current?.(absolutePath, sessionPath) } : {}),
+				...(sessionPath && !runningSessions.has(sessionPath)
+					? { onDelete: () => confirmRemoveConversation(title, absolutePath, sessionPath) }
+					: {}),
 				onReveal: () => void window.vetta.shell.showItemInFolder(absolutePath),
 			};
 		}),

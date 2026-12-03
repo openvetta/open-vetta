@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /** 设置 → 存储空间：看到占用构成 → 确认后清理；让 Vetta 清理会新建对话并发出首条消息。 */
 import type { StorageScan } from "@preload/api";
-import { confirmDialogAtom, defaultConversationCwdAtom } from "@shared/store/atoms";
+import { confirmDialogAtom, defaultConversationCwdAtom, runningSessionPathsAtom } from "@shared/store/atoms";
 import { activeSessionAtom, openSessionFnRef, sendMessageFnRef } from "@shared/store/chat-atoms";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -17,6 +17,10 @@ vi.mock("react-i18next", () => ({
 }));
 vi.mock("@shared/i18n", () => ({ i18n: { t: (key: string) => key } }));
 vi.mock("@tanstack/react-router", () => ({ useNavigate: () => (target: unknown) => opened.push(target) }));
+const deleted = vi.hoisted(() => [] as string[]);
+vi.mock("@domains/project/hooks/useProjects", () => ({
+	useProjectActions: () => ({ deleteSession: async (_cwd: string, path: string) => void deleted.push(path) }),
+}));
 vi.mock("@shared/components/ModelSelect", () => ({ useModelOptions: () => models }));
 
 const { StorageSettings } = await import("./StorageSettings");
@@ -56,6 +60,8 @@ const store = getDefaultStore();
 beforeEach(() => {
 	cleaned = [];
 	opened.length = 0;
+	deleted.length = 0;
+	store.set(runningSessionPathsAtom, new Set<string>());
 	models.options = [{ key: "a/b" }];
 	store.set(defaultConversationCwdAtom, "/home/.vetta/conversation");
 	store.set(confirmDialogAtom, null);
@@ -63,6 +69,7 @@ beforeEach(() => {
 	(window as unknown as { vetta: unknown }).vetta = {
 		storage,
 		session: { listSessions: async () => [{ path: "/s/x.jsonl", name: "行业调研", firstMessage: "" }] },
+		conversationTags: { forgetConversations: async () => undefined },
 		shell: { showItemInFolder: async () => undefined },
 	};
 });
@@ -88,6 +95,18 @@ describe("存储空间设置页", () => {
 		expect(await screen.findByText("storage.cleaned 3.00 GB")).toBeTruthy();
 		expect(cleaned).toEqual(["npm"]);
 		await waitFor(() => expect(screen.queryByRole("button", { name: "storage.clean 3.00 GB" })).toBeNull());
+	});
+
+	it("确认后删除整个对话；正在运行的对话不提供删除", async () => {
+		const user = userEvent.setup();
+		render(<StorageSettings />);
+		await user.click(await screen.findByRole("button", { name: "storage.delete 行业调研" }));
+		expect(deleted).toEqual([]);
+		await act(async () => store.get(confirmDialogAtom)?.onConfirm(false));
+		expect(deleted).toEqual(["/s/x.jsonl"]);
+
+		act(() => store.set(runningSessionPathsAtom, new Set(["/s/x.jsonl"])));
+		expect(screen.queryByRole("button", { name: "storage.delete 行业调研" })).toBeNull();
 	});
 
 	it("让 Vetta 清理：新建对话后发出带清理技能指引的首条消息", async () => {

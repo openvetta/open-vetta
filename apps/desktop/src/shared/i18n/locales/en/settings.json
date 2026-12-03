@@ -1528,6 +1528,8 @@
     "nothingToClean": "Nothing to clear",
     "open": "Open",
     "reveal": "Show location",
+    "delete": "Delete",
+    "deleteFailed": "Couldn't delete this chat. Try again.",
     "scanFailed": "Couldn't calculate storage. Try again.",
     "cleanFailed": "Cleanup didn't finish. Recalculate and try again.",
     "cleaned": "Cleared {{freed}}.",
@@ -1535,7 +1537,7 @@
     "blocked": "In use and can't be cleared now. Recalculate after the chat or install finishes.",
     "confirmTitle": "Clear {{name}}?",
     "confirmAction": "Clear",
-    "largestDescription": "This is your content and is never cleared automatically. Open a chat you no longer need to delete it.",
+    "largestDescription": "This is your content and is never cleared automatically. You can delete chats you no longer need one at a time.",
     "shares": {
       "cleanable": "Can be cleared",
       "yours": "Your content",

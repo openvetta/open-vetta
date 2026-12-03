@@ -1528,6 +1528,8 @@
     "nothingToClean": "无需清理",
     "open": "打开",
     "reveal": "显示位置",
+    "delete": "删除",
+    "deleteFailed": "没能删除这个对话，请重试。",
     "scanFailed": "没能计算占用，请重试。",
     "cleanFailed": "清理没有完成，请重新计算后再试。",
     "cleaned": "已清理 {{freed}}。",
@@ -1535,7 +1537,7 @@
     "blocked": "正在使用，现在不能清理。等对话或安装任务结束后重新计算。",
     "confirmTitle": "清理{{name}}？",
     "confirmAction": "清理",
-    "largestDescription": "这些是你的内容，不会自动清理。不需要的对话可以打开后删除。",
+    "largestDescription": "这些是你的内容，不会自动清理。不需要的对话可以在这里逐个删除。",
     "shares": {
       "cleanable": "可以清理",
       "yours": "你的内容",
