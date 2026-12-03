@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { stringify } from "yaml";
+import { verifyWindowsLayoutBranding } from "./windows-executable-branding.mjs";
 
 const require = createRequire(import.meta.url);
 const { appBuilderPath } = require("app-builder-bin");
@@ -92,6 +93,8 @@ async function main() {
 	if (!existsSync(join(sourceDir, "versions", version, "Vetta.exe"))) {
 		throw new Error(`[build-inno] versioned Electron output not found: ${sourceDir}`);
 	}
+
+	await verifyWindowsLayoutBranding(sourceDir, version);
 
 	const publishConfig = Array.isArray(builderConfig.publish) ? builderConfig.publish[0] : undefined;
 	await writeAppUpdateConfig(sourceDir, version, publishConfig);

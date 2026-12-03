@@ -5,6 +5,7 @@ import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { promisify } from "node:util";
 import { parse } from "yaml";
+import { verifyWindowsLayoutBranding } from "./windows-executable-branding.mjs";
 import { windowsSupplementalArtifactNames } from "./windows-packaging-contract.mjs";
 
 const execFileAsync = promisify(execFile);
@@ -61,6 +62,11 @@ export async function verifyExtractedWindowsLayout(root, expectedVersion) {
 	return validRoots[0];
 }
 
+async function verifyPackageContents(extractionRoot, expectedVersion) {
+	const layoutRoot = await verifyExtractedWindowsLayout(extractionRoot, expectedVersion);
+	await verifyWindowsLayoutBranding(layoutRoot, expectedVersion);
+}
+
 export async function readExpectedWindowsVersion(releaseDir) {
 	const document = parse(await readFile(join(releaseDir, "latest.yml"), "utf8"));
 	if (typeof document?.version !== "string" || !/^\d+\.\d+\.\d+$/.test(document.version)) {
@@ -103,8 +109,8 @@ export async function verifyWindowsPackages({ releaseDir = defaultReleaseDir } =
 		await extractMsi(msiPath, msiRoot);
 		await extractZip(zipPath, zipRoot);
 		await Promise.all([
-			verifyExtractedWindowsLayout(msiRoot, expectedVersion),
-			verifyExtractedWindowsLayout(zipRoot, expectedVersion),
+			verifyPackageContents(msiRoot, expectedVersion),
+			verifyPackageContents(zipRoot, expectedVersion),
 		]);
 		console.info(`[verify-windows-packages] MSI and ZIP packages verified: ${expectedVersion}`);
 		return { version: expectedVersion, msiPath, zipPath };
