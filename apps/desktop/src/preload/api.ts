@@ -33,6 +33,7 @@ import type { DesktopSessionPinsApi } from "./api-types/session-pins.js";
 import type { DesktopSkillsApi } from "./api-types/skills.js";
 import type { DesktopSpeechInputApi } from "./api-types/speech-input.js";
 import type { DesktopSshApi } from "./api-types/ssh.js";
+import type { DesktopStorageApi } from "./api-types/storage.js";
 import type {
 	DesktopClipboardApi,
 	DesktopPermissionsApi,
@@ -78,6 +79,7 @@ export type * from "./api-types/shared.js";
 export type * from "./api-types/skills.js";
 export type * from "./api-types/speech-input.js";
 export type * from "./api-types/ssh.js";
+export type * from "./api-types/storage.js";
 export type * from "./api-types/system.js";
 export type * from "./api-types/terminal.js";
 export type * from "./api-types/theme.js";
@@ -131,6 +133,7 @@ export interface DesktopApi {
 	diagnostics: DesktopDiagnosticsApi;
 	project: DesktopProjectApi;
 	ssh: DesktopSshApi;
+	storage: DesktopStorageApi;
 	terminal: DesktopTerminalApi;
 	webhook: DesktopWebhookApi;
 	runtimes: DesktopRuntimesApi;
