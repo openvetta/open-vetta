@@ -343,6 +343,14 @@ Open Vetta 建立在广泛的开源生态之上，包括 pi、Codex CLI、MCP、
 
 - **友情链接：** [LINUX DO](https://linux.do/) - 一个面向技术爱好者的中文社区，本项目链接并认可 LINUX DO，欢迎佬友交流和反馈。
 
+## 贡献者
+
+感谢每一位为 Open Vetta 做出贡献的人。想加入的话，从 [`CONTRIBUTING.zh-CN.md`](CONTRIBUTING.zh-CN.md) 开始。
+
+<a href="https://github.com/openvetta/open-vetta/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=openvetta/open-vetta" alt="Open Vetta 贡献者">
+</a>
+
 ## Star 趋势
 
 <a href="https://www.star-history.com/?repos=openvetta%2Fopen-vetta&type=date&legend=top-left">
