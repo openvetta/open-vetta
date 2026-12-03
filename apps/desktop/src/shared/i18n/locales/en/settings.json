@@ -1594,8 +1594,7 @@
     "assistAction": "Start chat",
     "assistNoModel": "Set up a model first so Vetta can help you clean up.",
     "assistSetupModel": "Set up a model",
-    "assistMessage": "Check how much space Vetta is using and list what can be cleaned up",
-    "assistInstruction": "The user started a cleanup from the Storage settings page. First load vetta-storage-cleanup with invoke_skill and follow its workflow. In this turn, scan and explain the usage, then submit one cleanup list for the app to confirm. Never delete files through the shell."
+    "assistMessage": "@skill:vetta-storage-cleanup Check how much space Vetta is using and list what can be cleaned up"
   },
   "aiAssist": {
     "cta": "Let Vetta configure for you",

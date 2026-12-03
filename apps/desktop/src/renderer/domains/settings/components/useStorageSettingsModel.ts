@@ -16,7 +16,7 @@ import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { SETTINGS_SECTION } from "../registry";
-import { startStorageCleanupChat } from "./startStorageCleanupChat";
+import { prefillStorageCleanupChat } from "./prefillStorageCleanupChat";
 
 const CLEAN_ACTIONS = [
 	{ id: "downloads", kinds: ["npm-cache", "pip-cache"] },
@@ -376,8 +376,11 @@ export function useStorageSettingsModel(): StorageSettingsViewProps {
 		onAssist: () => {
 			if (!hasModel) {
 				void navigate({ to: "/settings/$tab", params: { tab: "models" }, search: {} });
-			} else if (!startStorageCleanupChat(conversationCwd)) {
+			} else if (!conversationCwd) {
 				setError(t("aiAssist.error.noWorkspace"));
+			} else {
+				prefillStorageCleanupChat(conversationCwd);
+				void navigate({ to: "/new-session/$cwd", params: { cwd: encodeURIComponent(conversationCwd) } });
 			}
 		},
 	};

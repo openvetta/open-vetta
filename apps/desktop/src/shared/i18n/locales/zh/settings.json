@@ -1594,8 +1594,7 @@
     "assistAction": "开始对话",
     "assistNoModel": "需要先配置模型，Vetta 才能帮你清理。",
     "assistSetupModel": "配置模型",
-    "assistMessage": "帮我看看 Vetta 占用了多少空间，列出可以清理的内容",
-    "assistInstruction": "用户从「存储空间」设置页发起清理。先用 invoke_skill 加载 vetta-storage-cleanup 并按其流程执行。本轮先扫描并说明占用，再提交一份清理清单，由应用弹出确认；不要用 shell 删除任何文件。"
+    "assistMessage": "@skill:vetta-storage-cleanup 帮我看看 Vetta 占用了多少空间，列出可以清理的内容"
   },
   "aiAssist": {
     "cta": "让Vetta帮您配置",

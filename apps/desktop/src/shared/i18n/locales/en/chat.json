@@ -700,7 +700,6 @@
 				"plugins": "Plugin setup assist",
 				"pet": "Pet setup assist",
 				"environment": "Environment setup assist",
-				"storage": "Storage cleanup",
 				"shortcuts": "Shortcut setup assist",
 				"agent": "Agent setup assist",
 				"unknown": "Settings setup assist"

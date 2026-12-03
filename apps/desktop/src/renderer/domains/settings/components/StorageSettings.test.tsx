@@ -1,8 +1,14 @@
 // @vitest-environment jsdom
-/** 设置 → 存储空间：看到占用构成 → 确认后清理；让 Vetta 清理会新建对话并发出首条消息。 */
+/** 设置 → 存储空间：看到占用构成 → 确认后清理；让 Vetta 清理会跳到新会话页并预填请求。 */
 import type { StorageScan } from "@preload/api";
 import { confirmDialogAtom, defaultConversationCwdAtom, runningSessionPathsAtom } from "@shared/store/atoms";
 import { activeSessionAtom, openSessionFnRef, sendMessageFnRef } from "@shared/store/chat-atoms";
+import {
+	loadSessionInputDraft,
+	newSessionInputDraftKey,
+	prefillNewSessionInputDraft,
+	sessionInputDraftMapAtom,
+} from "@shared/store/session-input-draft";
 import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { getDefaultStore } from "jotai";
@@ -101,6 +107,7 @@ beforeEach(() => {
 	store.set(defaultConversationCwdAtom, "/home/.vetta/conversation");
 	store.set(confirmDialogAtom, null);
 	store.set(activeSessionAtom, null);
+	store.set(sessionInputDraftMapAtom, {});
 	(window as unknown as { vetta: unknown }).vetta = {
 		storage,
 		session: { listSessions: async () => [{ path: "/s/x.jsonl", name: "行业调研", firstMessage: "" }] },
@@ -177,35 +184,22 @@ describe("存储空间设置页", () => {
 		expect(await screen.findByRole("button", { name: "storage.reveal 行业调研" })).toBeTruthy();
 	});
 
-	it("让 Vetta 清理：新建对话后发出带清理技能指引的首条消息", async () => {
+	it("让 Vetta 清理：跳到新会话页并预填请求，不发送；原有草稿保留，重复点击不重复填", async () => {
 		const user = userEvent.setup();
-		openSessionFnRef.current = async () => {
-			store.set(activeSessionAtom, { runtimeId: "new", cwd: "/x" } as never);
-		};
-		const sent: unknown[][] = [];
-		sendMessageFnRef.current = (async (...args: unknown[]) => void sent.push(args)) as never;
+		const cwd = "/home/.vetta/conversation";
+		const draft = () => loadSessionInputDraft(newSessionInputDraftKey(cwd)).text;
+		const sent: unknown[] = [];
+		sendMessageFnRef.current = async (...args) => void sent.push(args);
 		render(<StorageSettings />);
-		await user.click(screen.getByRole("button", { name: "storage.assistAction" }));
-		await waitFor(() => expect(sent).toHaveLength(1));
-		expect(sent[0]).toMatchObject([
-			"settings:storage.assistMessage",
-			{ metadata: { settingsAssistInstruction: "settings:storage.assistInstruction" }, settingsAssistTabId: "storage" },
-		]);
-	});
+		const button = screen.getByRole("button", { name: "storage.assistAction" });
+		await user.click(button);
+		expect(draft()).toBe("settings:storage.assistMessage");
+		expect(opened).toEqual([{ to: "/new-session/$cwd", params: { cwd: encodeURIComponent(cwd) } }]);
 
-	it("新对话创建失败时不把消息发进原来的会话", async () => {
-		const user = userEvent.setup();
-		store.set(activeSessionAtom, { runtimeId: "old", cwd: "/x" } as never);
-		let attempts = 0;
-		openSessionFnRef.current = async () => {
-			attempts += 1;
-		};
-		const sent: unknown[][] = [];
-		sendMessageFnRef.current = (async (...args: unknown[]) => void sent.push(args)) as never;
-		render(<StorageSettings />);
-		await user.click(screen.getByRole("button", { name: "storage.assistAction" }));
-		await waitFor(() => expect(attempts).toBe(1));
-		await act(async () => {});
+		prefillNewSessionInputDraft(cwd, "写到一半");
+		await user.click(button);
+		await user.click(button);
+		expect(draft()).toBe("settings:storage.assistMessage\n\n写到一半");
 		expect(sent).toEqual([]);
 	});
 

@@ -21,7 +21,7 @@ Agent 调用时请省略，不要把真实密钥写进 RPC 参数。
 Catalog 冲突策略：同一 action id **先注册为准**，后到者只记日志。
 
 **存储清理技能**：`agent/skills/vetta-storage-cleanup` 教 Vetta 先扫描、按证据判断、一次提交清单。
-设置页「让 Vetta 清理」按这个名称加载它，改名要同步桌面端 `settings.json` 的 `storage.assistInstruction`。
+设置页「让 Vetta 清理」会在新会话输入框预填 `@skill:` 标记引用它，改名要同步桌面端 `settings.json` 的 `storage.assistMessage`。
 可清理范围与删除规则在宿主代码里，不写进技能（ADR-0163）。
 
 本插件只通过受信任的 `ctx.official` 能力读写宿主数据。写操作仍由宿主根据 `effect`
