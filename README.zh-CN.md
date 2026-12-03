@@ -86,6 +86,62 @@ bun run dev
 
 公开文档持续维护当前任务指南与截图：[浏览全部产品能力](https://docs.openvetta.com/product/overview/)。
 
+## Vetta Design
+
+Vetta Design 是桌面端自带的设计画布。说清楚要哪些页面，Vetta 就把它们并排画在画布上。每个画框都是真实的 React 页面，不是图片。
+
+<p align="center">
+  <img src="docs/assets/design-gallery.webp" width="49%" alt="Vetta Design 画廊，展示可选的现成风格">
+  <img src="docs/assets/design-canvas.webp" width="49%" alt="Vetta Design 设计画布，左侧是对话，右侧选中了一个落地页画框">
+</p>
+
+- **不只画 App 界面。** 手机、手表和桌面界面，落地页、幻灯片、海报都能做，同一份设计里可以混排不同尺寸。
+- **指着哪里改哪里。** 选中一个画框或某个元素，直接说怎么改；也可以把备注钉在画布上，让 Vetta 逐条处理。
+- **能点着走一遍。** 切到交互模式，按预设机型尺寸点击真实链接，在页面之间跳转。
+- **随时回到旧版本。** Vetta 每完成一次修改就存一个版本，恢复旧版本时，当前内容也会先存下来。
+- **方便带走。** 可导出图片、PDF 和渲染图，也可以发 `.vetdz` 分享包。设计稿本身是一个装着源码的 `.vetd` 目录，可以放进 Git。
+
+点侧栏的 **设计**，从空白设计或现成风格开始。详见 [Vetta Design 使用指南](https://docs.openvetta.com/product/design/)。
+
+### 用 Vetta Design 做的
+
+下面是 Vetta 自己的版本发布图，都是用 Vetta Design 设计的。
+
+<p align="center">
+  <img src="docs/assets/design-release-0.6.34.webp" width="49%" alt="Vetta 0.6.34 版本发布图，像素游戏风格">
+  <img src="docs/assets/design-release-0.6.35.webp" width="49%" alt="Vetta 0.6.35 版本发布图，波普风格">
+  <img src="docs/assets/design-release-0.6.36.webp" width="49%" alt="Vetta 0.6.36 版本发布图，Riso 印刷风格">
+  <img src="docs/assets/design-release-0.6.39.webp" width="49%" alt="Vetta 0.6.39 版本发布图，霓虹灯牌风格">
+</p>
+
+### 多设备设计
+
+Vetta Design 也能做多设备设计，画框按各自的屏幕尺寸来。
+
+**手表**
+
+<p align="center">
+  <img src="docs/assets/design-watch-sleep.webp" width="49%" alt="用 Vetta Design 设计的手表睡眠概览页面">
+  <img src="docs/assets/design-watch-recorder.webp" width="49%" alt="用 Vetta Design 设计的手表会议录音页面">
+</p>
+
+**iPad 与 iPhone**
+
+<p align="center">
+  <img src="docs/assets/design-ipad-meeting.webp" width="72%" alt="Vetta Design 交互模式下的 iPad 会议详情页面">
+  <img src="docs/assets/design-iphone-community.webp" width="25%" alt="用 Vetta Design 设计的 iPhone 社区应用首页">
+</p>
+
+### 海报设计
+
+这几张 Vetta 海报也是用 Vetta Design 设计的。
+
+<p align="center">
+  <img src="docs/assets/design-poster-thanks-comic.webp" width="32%" alt="感谢 LINUX DO 佬友的海报，漫画分格风格">
+  <img src="docs/assets/design-poster-thanks-handheld.webp" width="32%" alt="感谢 LINUX DO 佬友的海报，复古掌机风格">
+  <img src="docs/assets/design-poster-intro.webp" width="32%" alt="Open Vetta 产品海报，深蓝背景上是应用图标">
+</p>
+
 ## 扩展模型
 
 Vetta 提供不同重量的扩展入口，简单流程不必被做成完整插件：
