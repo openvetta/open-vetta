@@ -210,7 +210,7 @@ export interface CodingAgentRuntimeContextOptions {
 	readonly createTodoRuntime?: (sessionOptions: CodingAgentRuntimeSessionOptions) => CodingAgentTodoRuntime;
 	/** 运行中读取压缩设置；未提供时使用 Coding Agent 既有默认值。 */
 	readonly resolveCompactionSettings?: CodingAgentCompactionRuntimeOptions["resolveSettings"];
-	/** 提供此读取器的宿主，未指定专用模型时让辅助任务跟随会话档位。 */
+	/** 读取自动标题、输入预测的专用模型与档位；未提供或未指定时用会话模型的最低档。 */
 	readonly readSessionAssistancePreference?: CodingAgentSessionAssistancePreferenceReader;
 	/** 为每个 Session 创建 Extension 压缩事件的窄适配器。 */
 	readonly createCompactionExtensionRuntime?: (

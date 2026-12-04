@@ -35,8 +35,8 @@ export function createCodingAgentSessionAssistanceExtension(): SessionExtensionD
 					{
 						kind: "endpoint",
 						token: CODING_AGENT_SESSION_TITLE_GENERATE,
-						handle: ({ userText, assistantText, sessionReasoning }) =>
-							requireRuntime(runtime).generateTitle(userText, assistantText, sessionReasoning),
+						handle: ({ userText, assistantText }) =>
+							requireRuntime(runtime).generateTitle(userText, assistantText),
 					},
 					{
 						kind: "endpoint",

@@ -36,7 +36,7 @@ describe("Desktop RuntimeHost capabilities", () => {
 		}
 	});
 
-	it("applies updated assistance settings to an open Desktop session without altering its chat model", async () => {
+	it("applies updated assistance settings to an open Desktop session without following its chat reasoning", async () => {
 		const cwd = await temporaryDirectory("desktop-runtime-assistance-workspace-");
 		const sessionDir = await temporaryDirectory("desktop-runtime-assistance-sessions-");
 		const agentDir = await temporaryDirectory("desktop-runtime-assistance-agent-");
@@ -80,10 +80,10 @@ describe("Desktop RuntimeHost capabilities", () => {
 			runtime.invokeSessionExtension(sessionId, CODING_AGENT_NEXT_PROMPT_SUGGESTIONS, { conversation: "Proceed" }),
 		).resolves.toEqual(["Continue"]);
 		expect(calls).toEqual([
-			[MODEL.id, "high"],
+			[MODEL.id, "minimal"],
 			[preferred.id, "medium"],
 			[MODEL.id, "high"],
-			[MODEL.id, undefined],
+			[MODEL.id, "minimal"],
 		]);
 	});
 

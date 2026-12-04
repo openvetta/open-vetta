@@ -27,7 +27,6 @@ const modelCooldownUntil = new Map<string, number>();
 export interface CodingAgentSessionAssistanceRuntimeOptions {
 	readonly models: RuntimeSessionModelView;
 	readonly readSessionId: () => string;
-	readonly readSessionReasoning?: () => string;
 	readonly readPreference?: CodingAgentSessionAssistancePreferenceReader;
 	readonly streamFn?: StreamFn;
 	readonly observationPublisher?: RuntimeObservationPublisher;
@@ -49,7 +48,7 @@ export class CodingAgentSessionAssistanceRuntime {
 		this.now = options.now ?? Date.now;
 	}
 
-	async generateTitle(userText: string, assistantText: string, sessionReasoning?: string): Promise<string | null> {
+	async generateTitle(userText: string, assistantText: string): Promise<string | null> {
 		const trimmedUser = userText.trim().slice(0, 800);
 		const trimmedAssistant = assistantText.trim().slice(0, 1500);
 		const promptText =
@@ -61,34 +60,30 @@ export class CodingAgentSessionAssistanceRuntime {
 			`<user_message>\n${trimmedUser}\n</user_message>\n\n` +
 			`<assistant_reply>\n${trimmedAssistant}\n</assistant_reply>`;
 
-		return this.runWithFailover(
-			"title.generate",
-			async ({ model, apiKey, reasoning }) => {
-				const stream = await (this.options.streamFn ?? streamSimple)(
-					model,
-					{
-						systemPrompt:
-							"You are a session title generator. Output exactly one short title and nothing else, in the same language as the user's message.",
-						messages: [
-							{
-								role: "user" as const,
-								content: [{ type: "text" as const, text: promptText }],
-								timestamp: this.now(),
-							},
-						],
-					},
-					{ apiKey, maxTokens: 256, reasoning, sessionId: this.options.readSessionId() },
-				);
-				const response = await stream.result();
-				if (response.stopReason === "error") {
-					throw toModelFailure(normalizeAssistantMessageError(response, model));
-				}
-				const rawText = readText(response.content);
-				const rawThinking = readThinking(response.content);
-				return sanitizeAutoTitle(rawText || rawThinking) || null;
-			},
-			sessionReasoning,
-		);
+		return this.runWithFailover("title.generate", async ({ model, apiKey, reasoning }) => {
+			const stream = await (this.options.streamFn ?? streamSimple)(
+				model,
+				{
+					systemPrompt:
+						"You are a session title generator. Output exactly one short title and nothing else, in the same language as the user's message.",
+					messages: [
+						{
+							role: "user" as const,
+							content: [{ type: "text" as const, text: promptText }],
+							timestamp: this.now(),
+						},
+					],
+				},
+				{ apiKey, maxTokens: 256, reasoning, sessionId: this.options.readSessionId() },
+			);
+			const response = await stream.result();
+			if (response.stopReason === "error") {
+				throw toModelFailure(normalizeAssistantMessageError(response, model));
+			}
+			const rawText = readText(response.content);
+			const rawThinking = readThinking(response.content);
+			return sanitizeAutoTitle(rawText || rawThinking) || null;
+		});
 	}
 
 	async generateNextPrompts(conversation: string): Promise<readonly string[]> {
@@ -141,18 +136,13 @@ export class CodingAgentSessionAssistanceRuntime {
 	private async runWithFailover<T>(
 		operation: CodingAgentSessionAssistanceOperation,
 		run: (candidate: CodingAgentSessionAssistanceCandidate) => Promise<T | null>,
-		sessionReasoningOverride?: string,
 	): Promise<T | null> {
 		this.options.observationPublisher?.record(CODING_AGENT_SESSION_ASSISTANCE_OBSERVATION, {
 			operation,
 			phase: "started",
 		});
 		const preference = this.options.readPreference ? await this.options.readPreference(operation) : undefined;
-		const sessionReasoning = sessionReasoningOverride ?? this.options.readSessionReasoning?.();
-		const candidates = await resolveSessionAssistanceCandidates(this.options.models, this.now, {
-			preference,
-			sessionReasoning,
-		});
+		const candidates = await resolveSessionAssistanceCandidates(this.options.models, this.now, preference);
 		for (const [index, candidate] of candidates.entries()) {
 			const startedAt = this.now();
 			try {
@@ -204,10 +194,7 @@ export class CodingAgentSessionAssistanceRuntime {
 export async function resolveSessionAssistanceCandidates(
 	source: RuntimeSessionModelView,
 	now: () => number = Date.now,
-	selection?: {
-		readonly preference?: CodingAgentSessionAssistancePreference;
-		readonly sessionReasoning?: string;
-	},
+	preference?: CodingAgentSessionAssistancePreference,
 ): Promise<readonly CodingAgentSessionAssistanceCandidate[]> {
 	source.refreshAvailableModels();
 	const candidates: CodingAgentSessionAssistanceCandidate[] = [];
@@ -224,13 +211,12 @@ export async function resolveSessionAssistanceCandidates(
 	};
 	const currentModel = source.readCurrentModel();
 	const availableModels = source.readAvailableModels();
-	const preference = selection?.preference;
 	if (preference) {
 		const preferred = availableModels.find((model) => `${model.provider}/${model.id}` === preference.modelKey);
 		if (preferred) await add(preferred, resolvePreferredReasoning(preferred, preference.reasoning));
 	}
-	const sessionReasoning = selection?.sessionReasoning;
-	await add(currentModel, sessionReasoning !== undefined && !currentModel?.reasoning ? "off" : sessionReasoning);
+	// 未指定专用模型时仍用最低档：标题和预测要快、要省，不随会话的思考强度升档。
+	await add(currentModel);
 	for (const model of availableModels) {
 		await add(model);
 		if (candidates.length >= MAX_CANDIDATES) break;

@@ -16,8 +16,6 @@ export type CodingAgentSessionAssistancePreferenceReader = (
 export interface CodingAgentSessionTitleRequest {
 	readonly userText: string;
 	readonly assistantText: string;
-	/** 协调会话不执行 Team 的用户轮次，由 Team 提供有效的会话档位。 */
-	readonly sessionReasoning?: string;
 }
 
 export const CODING_AGENT_SESSION_TITLE_GENERATE = defineSessionExtensionEndpoint<

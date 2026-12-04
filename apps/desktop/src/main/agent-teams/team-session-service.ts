@@ -997,12 +997,10 @@ export class AgentTeamSessionService {
 		this.autoTitleScheduledSessions.add(session.id);
 		void (async () => {
 			const modelKey = input.modelKey ?? session.modelSettings?.modelKey;
-			let sessionReasoning = input.reasoning ?? session.modelSettings?.reasoning;
 			if (modelKey) {
 				try {
 					await runtime.selectSessionModel(coordination.sessionId, modelKey, "if-changed");
 				} catch (error) {
-					sessionReasoning = undefined;
 					log.warn("Agent Team auto-title model selection failed", {
 						teamSessionId: session.id,
 						error: errorMessage(error),
@@ -1012,7 +1010,6 @@ export class AgentTeamSessionService {
 			return runtime.invokeSessionExtension(coordination.sessionId, CODING_AGENT_SESSION_TITLE_GENERATE, {
 				userText: text,
 				assistantText: "",
-				sessionReasoning,
 			});
 		})()
 			.then(async (title) => {

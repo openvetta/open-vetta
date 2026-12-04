@@ -21,7 +21,7 @@ function createModel(provider: string, id: string): Model<Api> {
 }
 
 describe("CodingAgentSessionAssistanceRuntime", () => {
-	it("uses the injected model-call port and current conversation identity for session assistance", async () => {
+	it("uses the injected model-call port, current conversation identity and the lowest reasoning level", async () => {
 		const model = createModel("session-assistance-identity", "current");
 		const view = createView(model, [model], async () => "test-key");
 		const responses: AssistantMessage[] = [
@@ -43,21 +43,18 @@ describe("CodingAgentSessionAssistanceRuntime", () => {
 		];
 		const streamFn = vi.fn<StreamFn>(() => completedStream(responses.shift()));
 		let sessionId = "conversation-42";
-		let sessionReasoning = "high";
 		const runtime = new CodingAgentSessionAssistanceRuntime({
 			models: view,
 			readSessionId: () => sessionId,
-			readSessionReasoning: () => sessionReasoning,
 			streamFn,
 		});
 
 		await expect(runtime.generateTitle("你好", "")).resolves.toBe("会话标题");
 		sessionId = "conversation-43";
-		sessionReasoning = "off";
 		await expect(runtime.generateNextPrompts("用户：你好")).resolves.toEqual(["继续"]);
 		expect(streamFn).toHaveBeenCalledTimes(2);
-		expect(streamFn.mock.calls[0]?.[2]).toMatchObject({ sessionId: "conversation-42", reasoning: "high" });
-		expect(streamFn.mock.calls[1]?.[2]).toMatchObject({ sessionId: "conversation-43", reasoning: undefined });
+		expect(streamFn.mock.calls[0]?.[2]).toMatchObject({ sessionId: "conversation-42", reasoning: "minimal" });
+		expect(streamFn.mock.calls[1]?.[2]).toMatchObject({ sessionId: "conversation-43", reasoning: "minimal" });
 	});
 
 	it("applies saved preferences per task without changing the session, and falls back without carrying over reasoning", async () => {
@@ -79,7 +76,6 @@ describe("CodingAgentSessionAssistanceRuntime", () => {
 		const runtime = new CodingAgentSessionAssistanceRuntime({
 			models: view,
 			readSessionId: () => "conversation",
-			readSessionReasoning: () => "low",
 			readPreference: async (task) =>
 				task === "title.generate" ? titlePreference : { modelKey: `${provider}/predict`, reasoning: "invalid" },
 			streamFn: (model, context, options) => {
@@ -103,8 +99,8 @@ describe("CodingAgentSessionAssistanceRuntime", () => {
 			["title", "high"],
 			["predict", "medium"],
 			["title", "high"],
-			["chat", "low"],
-			["chat", "low"],
+			["chat", "minimal"],
+			["chat", "minimal"],
 		]);
 	});
 
