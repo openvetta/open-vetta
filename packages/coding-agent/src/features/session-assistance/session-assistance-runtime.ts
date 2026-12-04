@@ -1,6 +1,7 @@
 import type { StreamFn } from "@vetta/agent-core";
 import {
 	type Api,
+	getModelReasoningPreset,
 	getReasoningPreset,
 	type Model,
 	normalizeAssistantMessageError,
@@ -13,6 +14,11 @@ import {
 import type { RuntimeSessionModelView } from "@vetta/runtime-core";
 import { type RuntimeObservationPublisher, runtimeObservationFailure } from "@vetta/runtime-core/observation";
 import { CODING_AGENT_SESSION_ASSISTANCE_OBSERVATION } from "../../runtime-contracts/session-assistance-observability.js";
+import type {
+	CodingAgentSessionAssistanceOperation,
+	CodingAgentSessionAssistancePreference,
+	CodingAgentSessionAssistancePreferenceReader,
+} from "./session-assistance-contract.js";
 
 const MAX_CANDIDATES = 3;
 const MODEL_COOLDOWN_MS = 2 * 60 * 1000;
@@ -21,6 +27,8 @@ const modelCooldownUntil = new Map<string, number>();
 export interface CodingAgentSessionAssistanceRuntimeOptions {
 	readonly models: RuntimeSessionModelView;
 	readonly readSessionId: () => string;
+	readonly readSessionReasoning?: () => string;
+	readonly readPreference?: CodingAgentSessionAssistancePreferenceReader;
 	readonly streamFn?: StreamFn;
 	readonly observationPublisher?: RuntimeObservationPublisher;
 	readonly now?: () => number;
@@ -41,7 +49,7 @@ export class CodingAgentSessionAssistanceRuntime {
 		this.now = options.now ?? Date.now;
 	}
 
-	async generateTitle(userText: string, assistantText: string): Promise<string | null> {
+	async generateTitle(userText: string, assistantText: string, sessionReasoning?: string): Promise<string | null> {
 		const trimmedUser = userText.trim().slice(0, 800);
 		const trimmedAssistant = assistantText.trim().slice(0, 1500);
 		const promptText =
@@ -53,30 +61,34 @@ export class CodingAgentSessionAssistanceRuntime {
 			`<user_message>\n${trimmedUser}\n</user_message>\n\n` +
 			`<assistant_reply>\n${trimmedAssistant}\n</assistant_reply>`;
 
-		return this.runWithFailover("title.generate", async ({ model, apiKey, reasoning }) => {
-			const stream = await (this.options.streamFn ?? streamSimple)(
-				model,
-				{
-					systemPrompt:
-						"You are a session title generator. Output exactly one short title and nothing else, in the same language as the user's message.",
-					messages: [
-						{
-							role: "user" as const,
-							content: [{ type: "text" as const, text: promptText }],
-							timestamp: this.now(),
-						},
-					],
-				},
-				{ apiKey, maxTokens: 256, reasoning, sessionId: this.options.readSessionId() },
-			);
-			const response = await stream.result();
-			if (response.stopReason === "error") {
-				throw toModelFailure(normalizeAssistantMessageError(response, model));
-			}
-			const rawText = readText(response.content);
-			const rawThinking = readThinking(response.content);
-			return sanitizeAutoTitle(rawText || rawThinking) || null;
-		});
+		return this.runWithFailover(
+			"title.generate",
+			async ({ model, apiKey, reasoning }) => {
+				const stream = await (this.options.streamFn ?? streamSimple)(
+					model,
+					{
+						systemPrompt:
+							"You are a session title generator. Output exactly one short title and nothing else, in the same language as the user's message.",
+						messages: [
+							{
+								role: "user" as const,
+								content: [{ type: "text" as const, text: promptText }],
+								timestamp: this.now(),
+							},
+						],
+					},
+					{ apiKey, maxTokens: 256, reasoning, sessionId: this.options.readSessionId() },
+				);
+				const response = await stream.result();
+				if (response.stopReason === "error") {
+					throw toModelFailure(normalizeAssistantMessageError(response, model));
+				}
+				const rawText = readText(response.content);
+				const rawThinking = readThinking(response.content);
+				return sanitizeAutoTitle(rawText || rawThinking) || null;
+			},
+			sessionReasoning,
+		);
 	}
 
 	async generateNextPrompts(conversation: string): Promise<readonly string[]> {
@@ -127,14 +139,20 @@ export class CodingAgentSessionAssistanceRuntime {
 	}
 
 	private async runWithFailover<T>(
-		operation: "title.generate" | "next-prompts.generate",
+		operation: CodingAgentSessionAssistanceOperation,
 		run: (candidate: CodingAgentSessionAssistanceCandidate) => Promise<T | null>,
+		sessionReasoningOverride?: string,
 	): Promise<T | null> {
 		this.options.observationPublisher?.record(CODING_AGENT_SESSION_ASSISTANCE_OBSERVATION, {
 			operation,
 			phase: "started",
 		});
-		const candidates = await resolveSessionAssistanceCandidates(this.options.models, this.now);
+		const preference = this.options.readPreference ? await this.options.readPreference(operation) : undefined;
+		const sessionReasoning = sessionReasoningOverride ?? this.options.readSessionReasoning?.();
+		const candidates = await resolveSessionAssistanceCandidates(this.options.models, this.now, {
+			preference,
+			sessionReasoning,
+		});
 		for (const [index, candidate] of candidates.entries()) {
 			const startedAt = this.now();
 			try {
@@ -186,26 +204,45 @@ export class CodingAgentSessionAssistanceRuntime {
 export async function resolveSessionAssistanceCandidates(
 	source: RuntimeSessionModelView,
 	now: () => number = Date.now,
+	selection?: {
+		readonly preference?: CodingAgentSessionAssistancePreference;
+		readonly sessionReasoning?: string;
+	},
 ): Promise<readonly CodingAgentSessionAssistanceCandidate[]> {
 	source.refreshAvailableModels();
 	const candidates: CodingAgentSessionAssistanceCandidate[] = [];
 	const seen = new Set<string>();
-	const add = async (model: Model<Api> | undefined): Promise<void> => {
+	const add = async (model: Model<Api> | undefined, level?: string): Promise<void> => {
 		if (!model || candidates.length >= MAX_CANDIDATES) return;
 		const key = `${model.provider}/${model.id}`;
 		if (seen.has(key) || isModelCoolingDown(key, now)) return;
 		const apiKey = await source.resolveApiKey(model);
 		if (!apiKey) return;
 		seen.add(key);
-		const level = getReasoningPreset(model.api)?.levels[0] || "minimal";
-		candidates.push({ model, apiKey, reasoning: level === "off" ? undefined : level, key });
+		const effort = level ?? (getReasoningPreset(model.api)?.levels[0] || "minimal");
+		candidates.push({ model, apiKey, reasoning: effort === "off" ? undefined : effort, key });
 	};
-	await add(source.readCurrentModel());
-	for (const model of source.readAvailableModels()) {
+	const currentModel = source.readCurrentModel();
+	const availableModels = source.readAvailableModels();
+	const preference = selection?.preference;
+	if (preference) {
+		const preferred = availableModels.find((model) => `${model.provider}/${model.id}` === preference.modelKey);
+		if (preferred) await add(preferred, resolvePreferredReasoning(preferred, preference.reasoning));
+	}
+	const sessionReasoning = selection?.sessionReasoning;
+	await add(currentModel, sessionReasoning !== undefined && !currentModel?.reasoning ? "off" : sessionReasoning);
+	for (const model of availableModels) {
 		await add(model);
 		if (candidates.length >= MAX_CANDIDATES) break;
 	}
 	return candidates;
+}
+
+function resolvePreferredReasoning(model: Model<Api>, requested: string | undefined): string {
+	const preset = getModelReasoningPreset(model);
+	if (!preset) return "off";
+	if (requested === "off" || (requested !== undefined && preset.levels.includes(requested))) return requested;
+	return preset.default;
 }
 
 export function cleanSuggestionList(items: readonly unknown[]): string[] {

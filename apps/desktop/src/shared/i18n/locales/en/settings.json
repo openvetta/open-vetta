@@ -838,6 +838,15 @@
     "appOpDesc": "Let the agent operate the Vetta app in new sessions.",
     "inputPrediction": "Input prediction",
     "inputPredictionDesc": "Predict your next message after each reply and show it faintly in the empty input. Press Tab to fill it in.",
+    "sessionAssistance": {
+      "followSession": "Follow session",
+      "titleModel": "Auto title model",
+      "titleModelDesc": "Model and reasoning effort used to generate session titles.",
+      "promptPredictionModel": "Input prediction model",
+      "promptPredictionModelDesc": "Model and reasoning effort used to generate input predictions.",
+      "loadFailed": "Couldn't load model settings",
+      "saveFailed": "Couldn't save model settings. The previous setting was restored."
+    },
     "agentSkill": "Adapt Universal Agent Skill",
     "agentSkillDesc": "Auto-discover Agent Skills in ~/.agents/skills and the project's .agents/skills.",
     "maxTokens": "Max tokens",

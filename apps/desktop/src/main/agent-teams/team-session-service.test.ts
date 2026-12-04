@@ -600,13 +600,15 @@ describe("AgentTeamSessionService streaming contract", () => {
 			selectSessionModel: vi.fn(async (_id: string, modelKey: string) => {
 				titleModel = modelKey;
 			}),
-			invokeSessionExtension: vi.fn(async () => {
-				if (omitNextTitle) {
-					omitNextTitle = false;
-					return null;
-				}
-				return titleModel === "openai/gpt-test" ? "团队标题已生成" : null;
-			}),
+			invokeSessionExtension: vi.fn(
+				async (_id: string, _endpoint: unknown, request: { sessionReasoning?: string }) => {
+					if (omitNextTitle) {
+						omitNextTitle = false;
+						return null;
+					}
+					return titleModel === "openai/gpt-test" ? `团队标题 ${request.sessionReasoning}` : null;
+				},
+			),
 			subscribe: () => () => undefined,
 			prompt: vi.fn(async () => ({})),
 			getFullHistory: () => [],
@@ -626,15 +628,15 @@ describe("AgentTeamSessionService streaming contract", () => {
 			id: "project:workspace",
 			cwd: "C:/workspace",
 		});
-		await service.updateModelSettings(created.id, { modelKey: "openai/gpt-test" });
+		await service.updateModelSettings(created.id, { modelKey: "openai/gpt-test", reasoning: "medium" });
 		await service.send(created.id, { requestId: "first-task", text: "制定发布计划", targetMemberIds: [] });
 		await vi.waitFor(async () => {
 			expect((await service.listSessions(team.id)).find((item) => item.id === created.id)?.title).toBe(
-				"团队标题已生成",
+				"团队标题 medium",
 			);
 		});
 		const restored = await service.read(created.id);
-		expect(restored.title).toBe("团队标题已生成");
+		expect(restored.title).toBe("团队标题 medium");
 		expect(runtime.selectSessionModel).toHaveBeenCalledWith(created.id, "openai/gpt-test", "if-changed");
 
 		const retrySession = await service.createRecord(team, document, {
@@ -642,7 +644,7 @@ describe("AgentTeamSessionService streaming contract", () => {
 			id: "project:workspace",
 			cwd: "C:/workspace",
 		});
-		await service.updateModelSettings(retrySession.id, { modelKey: "openai/gpt-test" });
+		await service.updateModelSettings(retrySession.id, { modelKey: "openai/gpt-test", reasoning: "medium" });
 		omitNextTitle = true;
 		await service.send(retrySession.id, {
 			requestId: "retry-first-task",
@@ -654,13 +656,15 @@ describe("AgentTeamSessionService streaming contract", () => {
 			requestId: "retry-second-task",
 			text: "继续执行",
 			targetMemberIds: [],
+			reasoning: "off",
 		});
 		await vi.waitFor(async () => {
-			expect((await service.read(retrySession.id)).title).toBe("团队标题已生成");
+			expect((await service.read(retrySession.id)).title).toBe("团队标题 off");
 		});
 		expect(runtime.invokeSessionExtension).toHaveBeenLastCalledWith(retrySession.id, expect.anything(), {
 			userText: "检查账户权限",
 			assistantText: "",
+			sessionReasoning: "off",
 		});
 	});
 

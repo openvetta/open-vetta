@@ -189,6 +189,10 @@ export function createDesktopRuntimeComposition(): DesktopRuntimeComposition {
 				agentRuntime: { runtime: agentRuntime },
 				modelRegistry: modelRuntime,
 				resolveCompactionSettings: () => runtimeConfiguration.readCompactionSettings(),
+				readSessionAssistancePreference: async (operation) => {
+					const { sessionAssistance } = await readDesktopConfig();
+					return operation === "title.generate" ? sessionAssistance?.title : sessionAssistance?.promptPrediction;
+				},
 				createPromptRuntimeSources: createDesktopPromptRuntimeSources,
 				createPluginRuntime: () => getDesktopCodingAgentPluginRuntimeSource(),
 				// 工作模式注册表归 desktop 所有（ADR-0071 修订）：coding-agent 只保留 core.mode

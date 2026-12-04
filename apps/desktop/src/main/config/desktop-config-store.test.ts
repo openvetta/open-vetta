@@ -73,6 +73,27 @@ describe("链接打开方式", () => {
 	});
 });
 
+it("persists and clears each session assistance preference independently", async () => {
+	const { mergeSessionAssistancePreferences } = await import("./session-assistance-preferences.js");
+	const store = await loadStoreWithConfig({ schemaVersion: 2 });
+	const title = { modelKey: "provider/title", reasoning: "off" };
+	const promptPrediction = { modelKey: "provider/group/predict", reasoning: "high" };
+	const save = (patch: unknown) =>
+		store.updateDesktopConfig((config) => ({
+			...config,
+			sessionAssistance: mergeSessionAssistancePreferences(config.sessionAssistance, patch),
+		}));
+
+	expect((await store.readDesktopConfig()).sessionAssistance).toBeUndefined();
+	await Promise.all([save({ title }), save({ promptPrediction })]);
+	expect((await store.readDisk()).sessionAssistance).toEqual({ title, promptPrediction });
+	expect((await store.readDesktopConfig()).sessionAssistance).toEqual({ title, promptPrediction });
+	await save({ title: { modelKey: 42 }, promptPrediction: null });
+	expect((await store.readDesktopConfig()).sessionAssistance).toEqual({ title });
+	await save({ title: null });
+	expect(await store.readDisk()).not.toHaveProperty("sessionAssistance");
+});
+
 describe("desktop config schema migration", () => {
 	it("migrates an unversioned config to v2 and writes the new preferences back", async () => {
 		const store = await loadStoreWithConfig({ projects: [], fieldFromNewerVersion: { keep: true } });
