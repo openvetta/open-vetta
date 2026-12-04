@@ -62,6 +62,11 @@ export interface DesktopConfig {
 	/** 新建会话的默认工作模式（合法值来自 main/agent-modes 模式注册表，ADR-0071）。会话创建时固化进会话，改这里只影响之后新建的会话。 */
 	defaultAgentMode?: string;
 	experimental?: ExperimentalConfig;
+	/**
+	 * 斜杠面板里列出 MCP 服务与工具供引用（设置 → Agent配置 → 在输入框中引用 MCP）。缺省关。
+	 * 不放进 experimental：那一组由 agent-settings-service 按 capability 键整体改写。
+	 */
+	inputMcpReferences?: boolean;
 	/** 应用代理（设置 → 通用设置 → 网络代理）。缺省不启用。 */
 	proxy?: DesktopProxyConfig;
 	imageGeneration?: ImageGenerationConfig;
@@ -337,6 +342,7 @@ function parseDesktopConfig(parsed: Record<string, unknown>): DesktopConfig {
 		uiZoomFactor: typeof parsed.uiZoomFactor === "number" ? normalizeUiZoomFactor(parsed.uiZoomFactor) : undefined,
 		appIconId: isAppIconId(parsed.appIconId) ? parsed.appIconId : undefined,
 		experimental: normalizeExperimental(parsed.experimental),
+		inputMcpReferences: parsed.inputMcpReferences === true,
 		proxy: normalizeProxyConfig(parsed.proxy),
 		imageGeneration: normalizeImageGeneration(parsed.imageGeneration),
 		knowledgeBase: normalizeKnowledgeBase(parsed.knowledgeBase),

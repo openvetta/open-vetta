@@ -1,7 +1,7 @@
 import type { SkillInfo } from "@preload/api";
 import { useThemeComponent } from "@vetta-org/theme-sdk";
 import { useCommandPanelModel } from "../../hooks/useCommandPanelModel";
-import type { ConnectorGridItem } from "../../hooks/useConnectorGrid";
+import type { ConnectorTokenInput } from "../input-bar/editor/inputEditorHandle";
 import type { InputActionBarModel } from "../useInputActionBarModel";
 import { CommandPanelView } from "./CommandPanelView";
 
@@ -12,7 +12,7 @@ export interface CommandPanelProps {
 	onClose: () => void;
 	/** icon 是从市场目录解析出的那张图，交给调用方在行内胶囊上复用。 */
 	onSelect: (skill: SkillInfo, icon?: string) => void;
-	onSelectConnector: (connector: ConnectorGridItem) => void;
+	onSelectConnector: (connector: ConnectorTokenInput) => void;
 	/** 触发词原文（含 `/`）。 */
 	filter: string;
 	/** 当前会话/项目 cwd，用于列出项目级 skill 目录。 */

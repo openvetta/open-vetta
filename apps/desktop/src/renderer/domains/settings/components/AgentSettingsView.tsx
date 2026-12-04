@@ -109,11 +109,21 @@ export function AgentSettingsView({ model, imageGeneration, runtimeConfiguration
 				<SettingRow
 					title={model.labels.inputPrediction}
 					description={model.labels.inputPredictionDescription}
-					border={false}
 				>
 					<Switch
 						checked={model.promptPredictionEnabled}
 						onCheckedChange={model.actions.togglePromptPrediction}
+					/>
+				</SettingRow>
+				<SettingRow
+					title={model.labels.inputMcpReferences}
+					description={model.labels.inputMcpReferencesDescription}
+					border={false}
+				>
+					<Switch
+						checked={model.inputMcpReferencesEnabled}
+						onCheckedChange={model.actions.toggleInputMcpReferences}
+						aria-label={model.labels.inputMcpReferences}
 					/>
 				</SettingRow>
 			</SettingSection>

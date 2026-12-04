@@ -82,6 +82,8 @@ export interface DesktopConfigData {
 		/** 适配通用 Agent Skill 开关。发现 ~/.agents/skills 与 <cwd>/.agents/skills，缺省开。 */
 		agentSkills?: boolean;
 	};
+	/** 斜杠面板里列出 MCP 服务与工具供引用。缺省关。 */
+	inputMcpReferences?: boolean;
 	/** 图片生成 Provider 偏好；空值表示自动选择。 */
 	imageGeneration?: {
 		textToImageProviderId?: string | null;

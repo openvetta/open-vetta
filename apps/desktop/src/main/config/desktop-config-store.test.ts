@@ -73,6 +73,21 @@ describe("链接打开方式", () => {
 	});
 });
 
+describe("输入框引用 MCP", () => {
+	it("缺省关闭；打开后写回磁盘仍在，非布尔值视为关闭", async () => {
+		const store = await loadStoreWithConfig({});
+		expect((await store.readDesktopConfig()).inputMcpReferences).toBe(false);
+
+		await store.updateDesktopConfig((current) => ({ ...current, inputMcpReferences: true }));
+		expect((await store.readDisk()).inputMcpReferences).toBe(true);
+		expect((await store.readDesktopConfig()).inputMcpReferences).toBe(true);
+
+		expect(
+			(await (await loadStoreWithConfig({ inputMcpReferences: "yes" })).readDesktopConfig()).inputMcpReferences,
+		).toBe(false);
+	});
+});
+
 describe("desktop config schema migration", () => {
 	it("migrates an unversioned config to v2 and writes the new preferences back", async () => {
 		const store = await loadStoreWithConfig({ projects: [], fieldFromNewerVersion: { keep: true } });

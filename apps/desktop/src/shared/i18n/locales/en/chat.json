@@ -1129,7 +1129,16 @@
 			"plugin": "Plugin",
 			"market": "Market"
 		},
-		"connectorsSection": "Connected"
+		"connectorsSection": "Connected",
+		"mcp": {
+			"section": "MCP",
+			"projectTag": "Project",
+			"citeServer": "Let the agent use this MCP",
+			"backHint": "Esc to go back",
+			"loading": "Loading tools…",
+			"loadFailed": "Couldn't load tools: {{message}}",
+			"noTools": "This MCP has no tools"
+		}
 	},
 	"suggestionBubbles": {
 		"sendTooltip": "Click to send this suggestion"

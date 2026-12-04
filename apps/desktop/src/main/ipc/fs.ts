@@ -487,6 +487,8 @@ export function registerFsIpc(): () => void {
 						? normalizeLinkOpenTarget(patch.linkOpenTarget)
 						: current.linkOpenTarget,
 				language: patch.language ?? current.language,
+				inputMcpReferences:
+					typeof patch.inputMcpReferences === "boolean" ? patch.inputMcpReferences : current.inputMcpReferences,
 				experimental:
 					patch.experimental !== undefined
 						? normalizeExperimental({ ...current.experimental, ...patch.experimental })
