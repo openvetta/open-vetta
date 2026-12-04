@@ -19,6 +19,7 @@ import type { ConversationOwnershipManager } from "@vetta/runtime-storage/conver
 import type { SubagentTypeRegistryLike } from "@vetta/runtime-subagents";
 import type { CodingToolResultPolicy } from "@vetta/runtime-tools";
 import type { CodingAgentKnowledgeRuntime } from "../../features/knowledge/contracts.js";
+import type { CodingAgentSessionAssistancePreferenceReader } from "../../features/session-assistance/session-assistance-contract.js";
 import type { CodingAgentTodoRuntime } from "../../features/todo/contracts.js";
 import type { CodingAgentMemoryRolloverRuntime } from "../../memory/index.js";
 import type { ModelInputImageProcessor } from "../../model-context/image-normalization.js";
@@ -209,6 +210,8 @@ export interface CodingAgentRuntimeContextOptions {
 	readonly createTodoRuntime?: (sessionOptions: CodingAgentRuntimeSessionOptions) => CodingAgentTodoRuntime;
 	/** 运行中读取压缩设置；未提供时使用 Coding Agent 既有默认值。 */
 	readonly resolveCompactionSettings?: CodingAgentCompactionRuntimeOptions["resolveSettings"];
+	/** 提供此读取器的宿主，未指定专用模型时让辅助任务跟随会话档位。 */
+	readonly readSessionAssistancePreference?: CodingAgentSessionAssistancePreferenceReader;
 	/** 为每个 Session 创建 Extension 压缩事件的窄适配器。 */
 	readonly createCompactionExtensionRuntime?: (
 		sessionOptions: CodingAgentRuntimeSessionOptions,

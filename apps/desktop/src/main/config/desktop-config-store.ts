@@ -12,11 +12,13 @@ import {
 	type DesktopNotificationPreferences,
 	normalizeNotificationPreferences,
 } from "../../shared/notification-preferences.js";
+import type { DesktopSessionAssistancePreferences } from "../../shared/session-assistance-preferences.js";
 import { normalizeShortcutsConfig, type ShortcutsConfig } from "../../shared/shortcuts.js";
 import { normalizeUiZoomFactor } from "../../shared/ui-zoom.js";
 import { isAgentMode } from "../agent-modes/index.js";
 import { DEFAULT_PROXY_CONFIG, type DesktopProxyConfig, normalizeProxyConfig } from "../proxy/proxy-settings.js";
 import { DESKTOP_CONFIG_SCHEMA_VERSION, migrateDesktopConfig } from "./desktop/migrate-config.js";
+import { mergeSessionAssistancePreferences } from "./session-assistance-preferences.js";
 
 export interface ProjectEntry {
 	path: string;
@@ -70,6 +72,7 @@ export interface DesktopConfig {
 	/** 应用代理（设置 → 通用设置 → 网络代理）。缺省不启用。 */
 	proxy?: DesktopProxyConfig;
 	imageGeneration?: ImageGenerationConfig;
+	sessionAssistance?: DesktopSessionAssistancePreferences;
 	knowledgeBase?: KnowledgeBaseConfig;
 	shortcuts?: ShortcutsConfig;
 	appshot?: AppshotConfig;
@@ -345,6 +348,7 @@ function parseDesktopConfig(parsed: Record<string, unknown>): DesktopConfig {
 		inputMcpReferences: parsed.inputMcpReferences === true,
 		proxy: normalizeProxyConfig(parsed.proxy),
 		imageGeneration: normalizeImageGeneration(parsed.imageGeneration),
+		sessionAssistance: mergeSessionAssistancePreferences(undefined, parsed.sessionAssistance),
 		knowledgeBase: normalizeKnowledgeBase(parsed.knowledgeBase),
 		shortcuts: normalizeShortcuts(parsed.shortcuts),
 		appshot: normalizeAppshot(parsed.appshot),

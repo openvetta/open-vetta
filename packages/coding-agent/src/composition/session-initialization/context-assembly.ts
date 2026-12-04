@@ -77,6 +77,10 @@ export function createCodingAgentSessionContextAssembly(
 		new CodingAgentSessionAssistanceRuntime({
 			models: modelRuntime,
 			readSessionId: options.readSessionId,
+			readPreference: profile.readSessionAssistancePreference,
+			readSessionReasoning: profile.readSessionAssistancePreference
+				? () => modelRuntime.readThinkingLevel()
+				: undefined,
 			streamFn: profile.streamFn,
 			observationPublisher: options.observationPublisher,
 		}),

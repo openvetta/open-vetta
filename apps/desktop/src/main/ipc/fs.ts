@@ -51,6 +51,7 @@ import {
 	readDesktopConfig,
 	updateDesktopConfig,
 } from "../config/desktop-config-store.js";
+import { mergeSessionAssistancePreferences } from "../config/session-assistance-preferences.js";
 import {
 	allowProjectRoot,
 	createFilesystemDirectory,
@@ -450,8 +451,10 @@ export function registerFsIpc(): () => void {
 
 	ipcMain.handle(CHANNELS.CONFIG_SET, async (_event, config: unknown) => {
 		if (typeof config !== "object" || config === null) throw new Error("Invalid config");
-		// proxy 走补丁语义（口令可省略），与其余整体覆盖的字段不同，故单独放宽为 unknown。
-		const patch = config as Partial<Omit<DesktopConfig, "proxy">> & { proxy?: unknown };
+		const patch = config as Partial<Omit<DesktopConfig, "proxy" | "sessionAssistance">> & {
+			proxy?: unknown;
+			sessionAssistance?: unknown;
+		};
 		const next = await updateDesktopConfig(
 			(current): DesktopConfig => ({
 				// updater 在中央队列里拿到最新快照；这张白名单只决定哪些字段允许被补丁改写。
@@ -497,6 +500,7 @@ export function registerFsIpc(): () => void {
 					patch.imageGeneration !== undefined
 						? normalizeImageGeneration({ ...current.imageGeneration, ...patch.imageGeneration })
 						: current.imageGeneration,
+				sessionAssistance: mergeSessionAssistancePreferences(current.sessionAssistance, patch.sessionAssistance),
 				knowledgeBase:
 					patch.knowledgeBase !== undefined
 						? normalizeKnowledgeBase({ ...current.knowledgeBase, ...patch.knowledgeBase })
