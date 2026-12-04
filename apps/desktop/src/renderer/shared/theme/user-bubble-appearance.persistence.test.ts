@@ -35,6 +35,15 @@ describe("自定义气泡配色的持久化", () => {
 		expect(root.dataset.userBubbleWeight).toBe("medium");
 	});
 
+	it("没选过字重时用「适中」，选过「默认」的照样读回「默认」", () => {
+		applyInitialUserBubbleAppearance();
+		expect(root.dataset.userBubbleWeight).toBe("medium");
+
+		localStorage.setItem(STORAGE_KEY, JSON.stringify({ shape: "default", color: "default", weight: "default" }));
+		applyInitialUserBubbleAppearance();
+		expect(root.dataset.userBubbleWeight).toBe("default");
+	});
+
 	it("存储里的自选色重启后照样生效，并按底色给出可读的前景", () => {
 		localStorage.setItem(STORAGE_KEY, JSON.stringify({ shape: "default", color: "#f5cf57", weight: "default" }));
 

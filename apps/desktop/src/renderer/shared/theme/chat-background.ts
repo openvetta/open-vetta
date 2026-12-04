@@ -8,14 +8,14 @@ import type { ComponentType } from "react";
  * 目录元数据，画法由实现表给出。目录与实现表都放在 shared：对话页要按 id 铺，
  * 设置页要按同一张表画预览，两边共用一份表才不会出现「预览与页面对不上」。
  *
- * 默认是「无」：这层墙纸是可选的装饰，没选过的用户升级后对话页观感不变。
+ * 默认是「涂鸦」：没选过的用户打开对话页就铺这层墙纸；不想要的可以在设置里改回「无」。
  */
 
 export type ChatBackgroundId = "doodle" | "none";
 
 export const CHAT_BACKGROUND_STORAGE_KEY = "vetta-chat-background";
 
-export const DEFAULT_CHAT_BACKGROUND_ID: ChatBackgroundId = "none";
+export const DEFAULT_CHAT_BACKGROUND_ID: ChatBackgroundId = "doodle";
 
 export interface ChatBackgroundCatalogEntry {
 	/** i18n 描述文案（settings 命名空间）。 */
