@@ -22,13 +22,6 @@ export interface StagePickerSectionView {
 	readonly options: readonly StagePickerOptionView[];
 }
 
-export interface StagePickerActionView {
-	readonly key: string;
-	readonly label: string;
-	readonly icon: string;
-	readonly onClick: () => void;
-}
-
 export interface StagePickerListViewLabels {
 	readonly searchPlaceholder: string;
 	readonly clear: string;
@@ -48,8 +41,6 @@ export interface StagePickerListViewProps {
 	readonly query: string;
 	/** 已经选了某一项时才出现「不指定」：没选时它和关掉浮层是一回事。 */
 	readonly clearVisible: boolean;
-	/** 列表之后的操作行，例如「新建项目」。 */
-	readonly actions?: readonly StagePickerActionView[];
 	readonly onQueryChange: (query: string) => void;
 	readonly onSearchKeyDown?: (event: KeyboardEvent<HTMLInputElement>) => void;
 	readonly onSelect: (key: string | null) => void;
@@ -73,7 +64,6 @@ export function StagePickerListView({
 	searchVisible,
 	query,
 	clearVisible,
-	actions,
 	onQueryChange,
 	onSearchKeyDown,
 	onSelect,
@@ -150,13 +140,6 @@ export function StagePickerListView({
 						),
 					)
 				)}
-				{actions && actions.length > 0 && (
-					<div className="mt-3 flex flex-col">
-						{actions.map((action) => (
-							<GhostRow key={action.key} icon={action.icon} label={action.label} onClick={action.onClick} />
-						))}
-					</div>
-				)}
 			</ScrollFade>
 		</div>
 	);
@@ -210,7 +193,7 @@ function StageOption({
 	);
 }
 
-/** 「不指定」与「新建 / 打开」这类次要操作：没有底色，只在悬停时出现。 */
+/** 「不指定」这类次要操作：没有底色，只在悬停时出现。 */
 function GhostRow({
 	icon,
 	label,
@@ -224,7 +207,7 @@ function GhostRow({
 		<button
 			type="button"
 			onClick={onClick}
-			className="mb-1.5 flex w-full items-center justify-center gap-1.5 rounded-xl py-2 text-[12px] text-muted-foreground transition-colors last:mb-0 hover:bg-muted hover:text-foreground dark:hover:bg-card"
+			className="mb-3 flex w-full items-center justify-center gap-1.5 rounded-xl py-2 text-[12px] text-muted-foreground transition-colors hover:bg-muted hover:text-foreground dark:hover:bg-card"
 		>
 			<span className={cn(icon, "h-3.5 w-3.5 shrink-0")} aria-hidden />
 			{label}

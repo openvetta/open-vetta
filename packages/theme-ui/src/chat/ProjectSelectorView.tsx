@@ -1,3 +1,4 @@
+import { Button } from "@vetta-org/ui/button";
 import { cn } from "@vetta-org/ui/utils";
 import { Dialog } from "radix-ui";
 import type { JSX, KeyboardEvent } from "react";
@@ -26,6 +27,8 @@ export interface ProjectSelectorViewLabels {
 	readonly triggerTitle: string;
 	/** 舞台右上角关闭按钮的读屏名称。 */
 	readonly close: string;
+	/** 舞台右侧说明栏里标题下的一句话。 */
+	readonly description: string;
 }
 
 export interface ProjectSelectorViewProps {
@@ -59,7 +62,7 @@ export interface ProjectSelectorViewProps {
 
 /**
  * 新会话页 hero 与输入框之间的项目选择器：chip 点开是舞台浮层（与切换智能体同一套），
- * 单列列出项目，底部是新建 / 打开本地项目。
+ * 左栏单列列出项目，右栏是说明与新建 / 打开本地项目。
  */
 export function ProjectSelectorView({
 	open,
@@ -140,51 +143,46 @@ export function ProjectSelectorView({
 						if (!searchVisible) event.preventDefault();
 					}}
 					artwork={
-						<>
-							<Dialog.Title className="sr-only">{labels.placeholder}</Dialog.Title>
-							<Dialog.Description className="sr-only">{labels.triggerTitle}</Dialog.Description>
-							<StagePickerListView
-								sections={[
-									{
-										listLabel: labels.placeholder,
-										options: options.map((option, index) => ({
-											key: option.cwd,
-											title: option.name,
-											icon: "icon-[solar--folder-linear]",
-											selected: option.selected,
-											highlighted: index === highlightIndex,
-										})),
-									},
-								]}
-								labels={{
-									searchPlaceholder: labels.searchPlaceholder,
-									clear: labels.clear,
-									empty: labels.empty,
-								}}
-								searchVisible={searchVisible}
-								query={query}
-								clearVisible={selectedName !== null}
-								actions={[
-									{
-										key: "new",
-										label: labels.newProject,
-										icon: "icon-[solar--add-folder-linear]",
-										onClick: onCreateProject,
-									},
-									{
-										key: "open",
-										label: labels.openProject,
-										icon: "icon-[solar--folder-open-linear]",
-										onClick: onOpenProject,
-									},
-								]}
-								onQueryChange={onQueryChange}
-								onSearchKeyDown={handleSearchKeyDown}
-								onSelect={onSelect}
-							/>
-						</>
+						<StagePickerListView
+							sections={[
+								{
+									listLabel: labels.placeholder,
+									options: options.map((option, index) => ({
+										key: option.cwd,
+										title: option.name,
+										icon: "icon-[solar--folder-linear]",
+										selected: option.selected,
+										highlighted: index === highlightIndex,
+									})),
+								},
+							]}
+							labels={{
+								searchPlaceholder: labels.searchPlaceholder,
+								clear: labels.clear,
+								empty: labels.empty,
+							}}
+							searchVisible={searchVisible}
+							query={query}
+							clearVisible={selectedName !== null}
+							onQueryChange={onQueryChange}
+							onSearchKeyDown={handleSearchKeyDown}
+							onSelect={onSelect}
+						/>
 					}
-				/>
+				>
+					<Dialog.Title className="text-[20px] font-semibold text-foreground">{labels.placeholder}</Dialog.Title>
+					<Dialog.Description className="mt-2 text-[13px] leading-relaxed text-muted-foreground">
+						{labels.description}
+					</Dialog.Description>
+					<Button variant="primary" className="mt-7 w-full" onClick={onCreateProject}>
+						<span className="icon-[solar--add-folder-linear] h-4 w-4" aria-hidden />
+						{labels.newProject}
+					</Button>
+					<Button variant="field" className="mt-2 w-full" onClick={onOpenProject}>
+						<span className="icon-[solar--folder-open-linear] h-4 w-4" aria-hidden />
+						{labels.openProject}
+					</Button>
+				</StageDialogContent>
 			</Dialog.Root>
 		</div>
 	);

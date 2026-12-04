@@ -952,7 +952,8 @@
 			"preparing": "Preparing project",
 			"triggerTitle": "Choose the project for this session",
 			"createFailedTitle": "Failed to create project",
-			"close": "Close"
+			"close": "Close",
+			"description": "Pick the project folder this session works in. If it isn't listed, create a new project or open a folder from your computer."
 		},
 		"agentSelector": {
 			"clear": "No agent",
