@@ -560,10 +560,6 @@
 		"noResults": "没有命中任何页面",
 		"noTitle": "(无标题)"
 	},
-	"guideBadgeSwiper": {
-		"dismissTooltip": "不再提示",
-		"petFeatureText": "新增桌宠功能，点击前往设置开启"
-	},
 	"imagePreview": {
 		"altText": "读取的图片",
 		"imageLabel": "图片",
@@ -930,12 +926,6 @@
 		"defaultContext": "普通会话",
 		"teamNewWorkspaceContext": "新工作空间",
 		"projectContext": "项目 · {{name}}",
-		"mascot": {
-			"menuTrigger": "吉祥物设置",
-			"hideMascot": "关闭吉祥物",
-			"showMascot": "显示吉祥物",
-			"playOnce": "播放一次当前吉祥物动画"
-		},
 		"mario": {
 			"hit": "顶出蘑菇",
 			"reset": "把蘑菇收回砖块"
@@ -951,7 +941,9 @@
 			"creating": "正在创建…",
 			"preparing": "正在准备项目",
 			"triggerTitle": "选择本次会话所属的项目",
-			"createFailedTitle": "项目创建失败"
+			"createFailedTitle": "项目创建失败",
+			"close": "关闭",
+			"description": "这次会话在哪个项目目录里工作。列表里没有合适的，可以新建一个，或打开电脑上已有的文件夹。"
 		},
 		"agentSelector": {
 			"clear": "不指定智能体",
@@ -967,7 +959,8 @@
 			"groupAgents": "智能体",
 			"pick": "切换智能体",
 			"pickTitle": "指定一个团队或单个智能体来完成这次任务",
-			"switchTitle": "更换本次会话的团队或智能体"
+			"switchTitle": "更换本次会话的团队或智能体",
+			"close": "关闭"
 		}
 	},
 	"planMode": {

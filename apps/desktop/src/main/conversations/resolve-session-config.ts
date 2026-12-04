@@ -6,6 +6,7 @@ import type {
 	CodingAgentRuntimeToolRegistration,
 } from "@vetta/coding-agent/runtime";
 import type { SessionConfig } from "@vetta/runtime-core";
+import { DEFAULT_AGENT_MODE } from "../agent-modes/index.js";
 import { allowProjectRoot, readDesktopConfig } from "../ipc/fs.js";
 import { type DesktopAgentMode, LEGACY_SESSION_AGENT_MODE, readSessionAgentMode } from "./session-agent-mode-store.js";
 import {
@@ -93,7 +94,7 @@ export async function resolveDesktopSessionConfig(
 			: config?.appendSystemPrompt;
 	const agentMode = await resolveSessionAgentMode(
 		config?.sessionPath,
-		config?.agentMode ?? desktopConfig.defaultAgentMode ?? "work",
+		config?.agentMode ?? desktopConfig.defaultAgentMode ?? DEFAULT_AGENT_MODE,
 	);
 	const {
 		scenario: _scenario,

@@ -15,7 +15,7 @@ import {
 import type { DesktopSessionAssistancePreferences } from "../../shared/session-assistance-preferences.js";
 import { normalizeShortcutsConfig, type ShortcutsConfig } from "../../shared/shortcuts.js";
 import { normalizeUiZoomFactor } from "../../shared/ui-zoom.js";
-import { isAgentMode } from "../agent-modes/index.js";
+import { DEFAULT_AGENT_MODE, isAgentMode } from "../agent-modes/index.js";
 import { DEFAULT_PROXY_CONFIG, type DesktopProxyConfig, normalizeProxyConfig } from "../proxy/proxy-settings.js";
 import { DESKTOP_CONFIG_SCHEMA_VERSION, migrateDesktopConfig } from "./desktop/migrate-config.js";
 import { mergeSessionAssistancePreferences } from "./session-assistance-preferences.js";
@@ -176,7 +176,7 @@ const DEFAULT_CONFIG: DesktopConfig = {
 	archivedProjects: [],
 	workspacePath: join(getVettaHomePath(), "workspace"),
 	defaultExecutionMode: "full-access",
-	defaultAgentMode: "work",
+	defaultAgentMode: DEFAULT_AGENT_MODE,
 	debugMode: false,
 	notificationsEnabled: true,
 	notificationPreferences: DEFAULT_NOTIFICATION_PREFERENCES,
@@ -206,8 +206,8 @@ export function normalizeExecutionMode(value: unknown): "sandbox" | "full-access
 }
 
 export function normalizeAgentMode(value: unknown): string {
-	// 合法模式由 main/agent-modes 的 modes/*.md 注册表定义（ADR-0071）；无效值回落 work。
-	return isAgentMode(value) ? value : "work";
+	// 合法模式由 main/agent-modes 的 modes/*.md 注册表定义（ADR-0071）；无效值回落出厂默认。
+	return isAgentMode(value) ? value : DEFAULT_AGENT_MODE;
 }
 
 const KB_POLL_INTERVALS = [3, 5, 10, 30];

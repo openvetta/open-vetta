@@ -333,7 +333,7 @@ export const sessionExecutionModeAtom = atom<SessionExecutionMode>(getStoredExec
  */
 export type AgentMode = string;
 /** 出厂默认模式：atom 水合前的初始值，也是模式 toggle 的显示排序锚点（默认模式排最前）。 */
-export const FACTORY_DEFAULT_AGENT_MODE: AgentMode = "work";
+export const FACTORY_DEFAULT_AGENT_MODE: AgentMode = "coding";
 export const defaultAgentModeAtom = atom<AgentMode>(FACTORY_DEFAULT_AGENT_MODE);
 
 /** Per-turn stats (speed, duration) for the last completed turn */

@@ -134,11 +134,12 @@ describe("AppearanceSettingsView 的聊天外观区域", () => {
 			expect(preview.closest('[data-message-visual="outgoingbubble"]')).not.toBeNull();
 			const section = preview.closest('[data-setting-section-id="appearance-chat-background"]');
 			expect(settings.getByRole("heading", { name: "section_appearance-chat-background" })).toBeTruthy();
-			expect(section?.querySelector("svg pattern")).toBeNull();
-			await user.click(settings.getByRole("button", { name: "chatAppearanceBackground" }));
-			await user.click(settings.getByRole("button", { name: "涂鸦" }));
+			// 没选过时默认铺涂鸦，预览里就有那层纹路。
 			expect(section?.querySelector("svg pattern")).not.toBeNull();
-			expect(localStorage.getItem(CHAT_BACKGROUND_STORAGE_KEY)).toBe("doodle");
+			await user.click(settings.getByRole("button", { name: "chatAppearanceBackground" }));
+			await user.click(settings.getByRole("button", { name: "无" }));
+			expect(section?.querySelector("svg pattern")).toBeNull();
+			expect(localStorage.getItem(CHAT_BACKGROUND_STORAGE_KEY)).toBe("none");
 			expect(root.dataset.userBubbleShape).toBe("default");
 			expect(root.style.getPropertyValue("--user-bubble-bg")).toBe("");
 

@@ -50,14 +50,24 @@ describe("defaultAgentMode 兼容旧字段名", () => {
 		expect((await store.readDesktopConfig()).defaultAgentMode).toBe("work");
 	});
 
-	it("两个字段都没有时回落 work", async () => {
+	it("两个字段都没有时回落出厂默认 coding", async () => {
 		const store = await loadStoreWithConfig({});
+		expect((await store.readDesktopConfig()).defaultAgentMode).toBe("coding");
+	});
+
+	it("配置文件不存在时回落出厂默认 coding", async () => {
+		const store = await loadStoreWithConfig(undefined);
+		expect((await store.readDesktopConfig()).defaultAgentMode).toBe("coding");
+	});
+
+	it("已落盘的 work 不被新出厂默认改写", async () => {
+		const store = await loadStoreWithConfig({ defaultAgentMode: "work" });
 		expect((await store.readDesktopConfig()).defaultAgentMode).toBe("work");
 	});
 
-	it("配置文件不存在时回落 work", async () => {
-		const store = await loadStoreWithConfig(undefined);
-		expect((await store.readDesktopConfig()).defaultAgentMode).toBe("work");
+	it("无效值回落出厂默认 coding", async () => {
+		const store = await loadStoreWithConfig({ defaultAgentMode: "nope" });
+		expect((await store.readDesktopConfig()).defaultAgentMode).toBe("coding");
 	});
 });
 
