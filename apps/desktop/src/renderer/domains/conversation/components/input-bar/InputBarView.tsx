@@ -148,7 +148,7 @@ export function InputBarView({ model, className, classNames, children }: InputBa
 											onSelectConnector={commands.onConnectorSelect}
 											filter={commands.slashFilter}
 											cwd={model.effectiveCwd || undefined}
-											className={model.isFocused ? "border-primary/20" : undefined}
+											className={model.isFocused ? "border-primary/10" : "border-border/60 dark:border-border/70"}
 											allowCompaction={commands.allowCompaction}
 										/>
 									</PerfSendProfiler>
