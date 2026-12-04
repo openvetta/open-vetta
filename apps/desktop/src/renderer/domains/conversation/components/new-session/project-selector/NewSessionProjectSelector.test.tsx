@@ -187,8 +187,7 @@ describe("NewSessionProjectSelector", () => {
 
 		await user.click(screen.getByRole("button", { name: /triggerTitle/ }));
 		await user.click(screen.getByRole("button", { name: /projectSelector\.newProject/ }));
-		await user.type(screen.getByPlaceholderText("newProjectDialog.placeholder"), "Gamma");
-		await user.click(screen.getByRole("button", { name: "newProjectDialog.create" }));
+		await user.type(screen.getByPlaceholderText("newProjectDialog.placeholder"), "Gamma{Enter}");
 
 		expect(onSelectPendingProject).toHaveBeenCalledWith("Gamma");
 		expect(onSelectProject).not.toHaveBeenCalled();
@@ -200,8 +199,7 @@ describe("NewSessionProjectSelector", () => {
 
 		await user.click(screen.getByRole("button", { name: /triggerTitle/ }));
 		await user.click(screen.getByRole("button", { name: /projectSelector\.newProject/ }));
-		await user.type(screen.getByPlaceholderText("newProjectDialog.placeholder"), " alpha ");
-		await user.click(screen.getByRole("button", { name: "newProjectDialog.create" }));
+		await user.type(screen.getByPlaceholderText("newProjectDialog.placeholder"), " alpha {Enter}");
 
 		expect(screen.getByText("newProjectDialog.duplicateError")).toBeTruthy();
 		expect(onSelectPendingProject).not.toHaveBeenCalled();
