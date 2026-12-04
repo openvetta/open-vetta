@@ -125,7 +125,7 @@ export function NewSessionAgentSelector({
 					aria-label={triggerLabel}
 					title={selectedOption?.title ?? triggerLabel}
 					className={cn(
-						"no-drag flex h-7 max-w-[16rem] min-w-0 cursor-pointer items-center gap-1.5 rounded-lg bg-card px-2.5 text-[12px] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground data-[state=open]:bg-accent data-[state=open]:text-foreground",
+						"no-drag flex h-7 max-w-[16rem] min-w-0 cursor-pointer items-center gap-1.5 rounded-lg bg-muted px-2.5 text-[12px] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground data-[state=open]:bg-accent data-[state=open]:text-foreground dark:bg-card dark:data-[state=open]:bg-accent",
 						className,
 					)}
 					onKeyDown={(event) => {
