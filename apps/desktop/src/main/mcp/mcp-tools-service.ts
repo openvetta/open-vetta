@@ -1,19 +1,19 @@
 import { join } from "node:path";
 import { getVettaHomePath } from "@vetta/action-rpc";
 import { MCP_DEFAULT_PROTOCOL_VERSION, type McpClientHandle, type McpServerConfig } from "@vetta/runtime-mcp";
-import {
-	createMcpClient,
-	FileMcpConfigSource,
-	FileMcpOAuthStateStore,
-	McpOAuthProvider,
-} from "@vetta/runtime-node/mcp";
-import type { McpAvailableTool } from "../../preload/api-types/mcp.js";
+import { createMcpClient, FileMcpOAuthStateStore, McpOAuthProvider } from "@vetta/runtime-node/mcp";
+import type { McpAvailableTool, McpReferenceableServer } from "../../preload/api-types/mcp.js";
 import { ensureOpenMarketplaceManagedMcpRuntime } from "../abilities/open-marketplace/open-marketplace-mcp-runtime-host.js";
-import { DEFAULT_CONVERSATION_CWD } from "../config/desktop-config-store.js";
+import {
+	createSessionMcpConfigSource,
+	listReferenceableMcpServers,
+	loadBuiltinMcpServers,
+} from "./mcp-reference-catalog.js";
 import { readMcpConfig } from "./mcp-settings-service.js";
 
 export interface McpToolsServiceOptions {
-	readonly loadServer: (name: string) => Promise<McpServerConfig | undefined>;
+	/** `cwd` 决定读哪个项目的配置；缺省只看全局与内置。 */
+	readonly loadServer: (name: string, cwd: string | undefined) => Promise<McpServerConfig | undefined>;
 	readonly createClient: (name: string, config: McpServerConfig) => McpClientHandle;
 }
 
@@ -22,16 +22,17 @@ export class McpToolsService {
 	private readonly pending = new Map<string, Promise<McpAvailableTool[]>>();
 	constructor(private readonly options: McpToolsServiceOptions) {}
 
-	list(name: string): Promise<McpAvailableTool[]> {
-		const existing = this.pending.get(name);
+	list(name: string, cwd?: string): Promise<McpAvailableTool[]> {
+		const key = `${cwd ?? ""}\0${name}`;
+		const existing = this.pending.get(key);
 		if (existing) return existing;
-		const operation = this.discover(name).finally(() => this.pending.delete(name));
-		this.pending.set(name, operation);
+		const operation = this.discover(name, cwd).finally(() => this.pending.delete(key));
+		this.pending.set(key, operation);
 		return operation;
 	}
 
-	private async discover(name: string): Promise<McpAvailableTool[]> {
-		const config = await this.options.loadServer(name);
+	private async discover(name: string, cwd: string | undefined): Promise<McpAvailableTool[]> {
+		const config = await this.options.loadServer(name, cwd);
 		if (!config) throw new Error("MCP server not found");
 		if (config.disabled) throw new Error("MCP server is disabled");
 		const client = this.options.createClient(name, config);
@@ -63,15 +64,12 @@ let service: McpToolsService | undefined;
 export function getDesktopMcpToolsService(): McpToolsService {
 	const agentDir = join(getVettaHomePath(), "agent");
 	service ??= new McpToolsService({
-		loadServer: async (name) => {
+		loadServer: async (name, cwd) => {
 			await readMcpConfig();
-			const source = new FileMcpConfigSource({
-				globalConfigPath: join(agentDir, "mcp.json"),
-				projectConfigPath: "",
-				projectRoot: DEFAULT_CONVERSATION_CWD,
-				includeServer: (entry) => entry.name === name,
-			});
-			return source.loadMerged().mcpServers[name];
+			return (
+				createSessionMcpConfigSource(agentDir, cwd).loadMerged().mcpServers[name] ??
+				loadBuiltinMcpServers(agentDir)[name]
+			);
 		},
 		createClient: (name, config) => {
 			const store = new FileMcpOAuthStateStore({ authDirectory: join(agentDir, "mcp-auth") });
@@ -104,4 +102,13 @@ export function getDesktopMcpToolsService(): McpToolsService {
 		},
 	});
 	return service;
+}
+
+export async function listDesktopReferenceableMcpServers(cwd: string | undefined): Promise<McpReferenceableServer[]> {
+	const agentDir = join(getVettaHomePath(), "agent");
+	await readMcpConfig();
+	return listReferenceableMcpServers({
+		source: createSessionMcpConfigSource(agentDir, cwd),
+		builtinNames: Object.keys(loadBuiltinMcpServers(agentDir)),
+	});
 }
