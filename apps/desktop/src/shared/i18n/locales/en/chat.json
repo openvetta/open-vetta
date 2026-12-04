@@ -569,7 +569,9 @@
 		"imageLabel": "Image",
 		"originalLabel": "Original",
 		"processedLabel": "Model input",
-		"showInFolderButton": "Show original in file manager"
+		"showInFolderButton": "Show original in file manager",
+		"showInFinderButton": "Show original in Finder",
+		"showInExplorerButton": "Show original in File Explorer"
 	},
 	"inputActionBar": {
 		"chip": {

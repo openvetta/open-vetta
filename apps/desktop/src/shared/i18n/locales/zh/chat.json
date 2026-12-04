@@ -569,7 +569,9 @@
 		"imageLabel": "图片",
 		"originalLabel": "原图",
 		"processedLabel": "模型使用图",
-		"showInFolderButton": "在文件管理器中显示原图"
+		"showInFolderButton": "在文件管理器中显示原图",
+		"showInFinderButton": "在访达中显示原图",
+		"showInExplorerButton": "在资源管理器中显示原图"
 	},
 	"inputActionBar": {
 		"chip": {
