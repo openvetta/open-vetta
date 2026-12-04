@@ -478,6 +478,10 @@
 			"types": "./src/chat/NewSessionPageLayoutView.tsx",
 			"import": "./src/chat/NewSessionPageLayoutView.tsx"
 		},
+		"./chat/AgentStageListView": {
+			"types": "./src/chat/AgentStageListView.tsx",
+			"import": "./src/chat/AgentStageListView.tsx"
+		},
 		"./chat/NewSessionPicker": {
 			"types": "./src/chat/NewSessionPicker.tsx",
 			"import": "./src/chat/NewSessionPicker.tsx"

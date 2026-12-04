@@ -69,6 +69,15 @@ describe("new session hero identity", () => {
 	if (!team || !agent) throw new Error("missing Agent Team fixture");
 
 	beforeEach(() => {
+		// 浮层里的列表靠 ResizeObserver 判断要不要渐隐，jsdom 没有它。
+		vi.stubGlobal(
+			"ResizeObserver",
+			class {
+				observe(): void {}
+				unobserve(): void {}
+				disconnect(): void {}
+			},
+		);
 		resetAgentTeamDirectoryForTest();
 		Object.defineProperty(window, "vetta", {
 			configurable: true,
