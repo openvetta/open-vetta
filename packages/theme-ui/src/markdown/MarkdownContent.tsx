@@ -1,6 +1,7 @@
 import { MarkdownHostProvider } from "./host";
 import type { MarkdownHost } from "./host";
 import { MarkdownImage } from "./MarkdownImage";
+import { PreviewErrorBoundary } from "../file-preview/PreviewErrorBoundary";
 import { createContext, memo, useContext, useMemo, useRef } from "react";
 import type { JSX } from "react";
 import ReactMarkdown from "react-markdown";
@@ -100,7 +101,7 @@ interface MarkdownDocumentProps {
  * 一块已经冻结或仍在增长的 markdown。独立 memo：流式时只有 tail 的 `text` 变，
  * 已提交块不会跟着整篇重跑 remark；流式结束后分块结构保持不变，已提交块不会重挂。
  */
-const MarkdownDocument = memo(function MarkdownDocument({
+const MarkdownDocumentContent = memo(function MarkdownDocumentContent({
 	components,
 	definition,
 	inlineTokens,
@@ -152,6 +153,21 @@ const MarkdownDocument = memo(function MarkdownDocument({
 				{markdownSource}
 			</ReactMarkdown>
 		</MarkdownCodeLiveContext.Provider>
+	);
+});
+
+/**
+ * 解析或渲染失败只退回这一块的纯文本：没有这层边界，一条回复出错就会冒泡到路由，
+ * 整个会话页变空，且历史里存着这条回复，重开会话也打不开。文本一变就重试。
+ */
+const MarkdownDocument = memo(function MarkdownDocument(props: MarkdownDocumentProps): JSX.Element {
+	return (
+		<PreviewErrorBoundary
+			resetKey={props.text}
+			fallback={<p className="my-1.5 whitespace-pre-wrap text-[14px] leading-[1.6] text-foreground">{props.text}</p>}
+		>
+			<MarkdownDocumentContent {...props} />
+		</PreviewErrorBoundary>
 	);
 });
 
