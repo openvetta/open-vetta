@@ -560,10 +560,6 @@
 		"noResults": "No pages matched",
 		"noTitle": "(untitled)"
 	},
-	"guideBadgeSwiper": {
-		"dismissTooltip": "Don't show again",
-		"petFeatureText": "New desktop pet feature — click to enable in settings"
-	},
 	"imagePreview": {
 		"altText": "Loaded image",
 		"imageLabel": "Image",

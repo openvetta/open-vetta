@@ -32,7 +32,6 @@ function domProps(props: Record<string, unknown>): Record<string, unknown> {
 	const motionOnly = new Set(["animate", "exit", "initial", "transition", "variants", "whileHover", "whileTap"]);
 	return Object.fromEntries(Object.entries(props).filter(([key]) => !motionOnly.has(key)));
 }
-vi.mock("../GuideBadgeSwiper", () => ({ GuideBadgeSwiper: () => null }));
 vi.mock("./ornament/HeroOrnamentSlot", () => ({ HeroOrnamentSlot: () => null }));
 vi.mock("@vetta-org/theme-sdk", () => ({ useThemeComponent: (_key: string, fallback: unknown) => fallback }));
 vi.mock("react-i18next", () => ({

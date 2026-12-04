@@ -560,10 +560,6 @@
 		"noResults": "没有命中任何页面",
 		"noTitle": "(无标题)"
 	},
-	"guideBadgeSwiper": {
-		"dismissTooltip": "不再提示",
-		"petFeatureText": "新增桌宠功能，点击前往设置开启"
-	},
 	"imagePreview": {
 		"altText": "读取的图片",
 		"imageLabel": "图片",
