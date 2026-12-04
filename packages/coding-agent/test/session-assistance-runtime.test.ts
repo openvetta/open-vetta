@@ -96,6 +96,34 @@ describe("CodingAgentSessionAssistanceRuntime", () => {
 		expect(sanitizeSuggestions('analysis [step 1]\n["继续重构", "补充测试"]')).toEqual(["继续重构", "补充测试"]);
 		expect(cleanSuggestionList(["继续重构", "继续重构", 42, "补充测试"])).toEqual(["继续重构", "补充测试"]);
 	});
+
+	it("truncates auto titles by visual width and never splits a latin word", () => {
+		// 中英混排在 40 宽度单位内完整保留。
+		for (const title of [
+			"使用Docker部署PostgreSQL数据库集群",
+			"Docker和Kubernetes集群部署实践指南",
+			"Spring Boot集成Redis缓存方案说明",
+			"React组件渲染性能优化实践总结",
+			"确认Grafana监控面板是否正常运行",
+		]) {
+			expect(sanitizeAutoTitle(title)).toBe(title);
+		}
+		expect(sanitizeAutoTitle("在Kubernetes集群中配置Ingress控制器与证书自动续期的完整流程")).toBe(
+			"在Kubernetes集群中配置Ingress控制器与证",
+		);
+		expect(sanitizeAutoTitle("一".repeat(20))).toBe("一".repeat(20));
+		expect(sanitizeAutoTitle("一".repeat(21))).toBe("一".repeat(20));
+		// 切点落在英文词内时整词丢弃，并清理残留的空白与标点。
+		expect(sanitizeAutoTitle("部署指南：配置一个高可用的分布式PostgreSQL")).toBe("部署指南：配置一个高可用的分布式");
+		expect(sanitizeAutoTitle("Docker Compose Service Configuration Reference")).toBe(
+			"Docker Compose Service Configuration",
+		);
+		expect(sanitizeAutoTitle("How to configure Nginx as a reverse proxy")).toBe(
+			"How to configure Nginx as a reverse",
+		);
+		// 单个超长 token 退回硬切，不清空。
+		expect(sanitizeAutoTitle("a".repeat(41))).toBe("a".repeat(40));
+	});
 });
 
 function completedStream(message: AssistantMessage | undefined) {

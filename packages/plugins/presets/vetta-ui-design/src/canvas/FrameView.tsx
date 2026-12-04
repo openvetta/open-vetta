@@ -9,6 +9,7 @@ import { FrameLoadingOverlay } from "./FrameLoadingOverlay";
 import { FrameMenu, type FrameMenuItem } from "./FrameMenu";
 import { FrameRadiusHandles } from "./FrameRadiusHandles";
 import { FrameTitleInput } from "./FrameTitleInput";
+import { useRasterLevel } from "./raster-lod";
 
 type ResizeEdge = "nw" | "ne" | "sw" | "se" | "e" | "s";
 /** 一次拖拽在改什么：整体位置，还是某条边/某个角。 */
@@ -56,6 +57,11 @@ interface FrameViewProps {
 	 */
 	parked: boolean;
 	raster: string | null;
+	/**
+	 * 落定后的画布缩放（缩放途中不变）。只用来给位图挑显示档位，见 raster-lod.ts；
+	 * 反向缩放的标题与手柄走 CSS 变量，不读它。
+	 */
+	zoom: number;
 	/** 变化时 iframe 的 URL 跟着变，强制它重新导航（刷新按钮走这条路）。 */
 	reloadNonce: number;
 	/**
@@ -127,6 +133,7 @@ export const FrameView = memo(function FrameView({
 	live,
 	parked,
 	raster,
+	zoom,
 	reloadNonce,
 	paintTick,
 	moveDelta,
@@ -221,7 +228,9 @@ export const FrameView = memo(function FrameView({
 	 * frame-raster 侧已经预解码过一轮，这里是第二道保险：真画出来了才撤活体。
 	 */
 	const [paintedRaster, setPaintedRaster] = useState<string | null>(null);
-	const rasterPainted = raster !== null && paintedRaster === raster;
+	/** 实际挂在 img 上的那一档（源图或它的缩小版），见 raster-lod.ts。 */
+	const shownRaster = useRasterLevel(raster, frame.width, zoom);
+	const rasterPainted = shownRaster !== null && paintedRaster === shownRaster;
 
 	// live / loaded 必须同步参与：revealed 在 effect 里落下，比这两者慢一个提交，
 	// 只靠它的话「活体刚被收起来」的那一帧位图已经是透明的，照样露白底。
@@ -342,7 +351,11 @@ export const FrameView = memo(function FrameView({
 		// biome-ignore lint/a11y/noStaticElementInteractions: canvas manipulation surface
 		<div
 			className="absolute"
-			style={{ left: rect.x, top: rect.y, width: rect.width, height: rect.height }}
+			// will-change 让每个 frame 常驻为独立合成层：缩放时 GPU 直接拉伸已画好的纹理，
+			// 不再按每一档新比例重新栅格化、重新解码位图（12-04 trace：缩放途中提交被解码挡
+			// 90ms 的长帧由每趟四五次降到零）。必须常驻、不随缩放开关——起手加、停下撤的
+			// 话每次开关都要整层重画，实测比不加还卡。world 层本身仍不提层，见 DesignCanvas。
+			style={{ left: rect.x, top: rect.y, width: rect.width, height: rect.height, willChange: "transform" }}
 			data-vetd-frame={frame.id}
 			// 标题栏、遮罩、手柄都在这层里，右键落在 frame 任意处都算命中。检查态下
 			// 事件被跨源 iframe 吃掉，那时本来就该用 iframe 自己的菜单。
@@ -469,7 +482,7 @@ export const FrameView = memo(function FrameView({
 				    盖在 iframe 上就会把点击全吃掉，元素选择直接失效。它只是一层画面。 */}
 				{raster ? (
 					<img
-						src={raster}
+						src={shownRaster ?? raster}
 						alt=""
 						aria-hidden
 						className="pointer-events-none absolute inset-0 h-full w-full object-cover transition-opacity"
@@ -482,7 +495,7 @@ export const FrameView = memo(function FrameView({
 							opacity: shouldShowRaster ? 1 : 0,
 							transitionDuration: shouldShowRaster ? "0ms" : "200ms",
 						}}
-						onLoad={() => setPaintedRaster(raster)}
+						onLoad={() => setPaintedRaster(shownRaster)}
 					/>
 				) : null}
 				{!raster && !loaded && !buildError ? <FrameLoadingOverlay frameWidth={rect.width} /> : null}

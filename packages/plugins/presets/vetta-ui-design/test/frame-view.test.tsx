@@ -50,6 +50,7 @@ function renderFrame(
 				}}
 				port={1234}
 				getZoom={() => 1}
+				zoom={1}
 				bridge={bridge}
 				selected={selected}
 				entered={false}
@@ -210,5 +211,12 @@ it("tells the page how round its frame is, so the engine can drop backdrop-filte
 	const { cleanup } = renderFrame(false, true);
 	// 没设过圆角就是画布默认的 12px；设备级圆角走同一条通道，由引擎按阈值判断。
 	expect(radii).toEqual([12]);
+	cleanup();
+});
+
+it("keeps every frame on its own compositor layer so zooming stretches it instead of re-decoding the bitmap", () => {
+	const { host, cleanup } = renderFrame(false, false, "data:image/jpeg;base64,shot");
+	// 常驻而不是缩放时才开：开关本身就要整层重画，起手照样卡。
+	expect(host.querySelector<HTMLElement>("[data-vetd-frame]")?.style.willChange).toBe("transform");
 	cleanup();
 });

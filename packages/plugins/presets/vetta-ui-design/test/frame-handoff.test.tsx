@@ -61,6 +61,7 @@ function mountFrame(scene: Scene): { host: HTMLElement; update(next: Scene): Pro
 				frame={{ id: "home", title: "Home", x: 0, y: 0, width: 390, height: 844 }}
 				port={5173}
 				getZoom={() => 1}
+				zoom={1}
 				bridge={bridge}
 				selected
 				entered={false}

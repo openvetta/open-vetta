@@ -5,9 +5,20 @@ import type { Processor } from "unified";
 declare module "micromark-util-types" {
 	interface TokenTypeMap {
 		vettaMath: "vettaMath";
+		vettaMathData: "vettaMathData";
 	}
 }
 
+type State = ReturnType<Tokenizer> | undefined;
+
+/** micromark's line ending codes: CRLF, LF, CR. */
+const isLineEnding = (code: number | null): boolean => code !== null && code < -2;
+
+/**
+ * Line endings must sit in their own `lineEnding` token: micromark splits text into
+ * per-line chunks, and a token that swallows a line ending corrupts that split
+ * (a RangeError from its splice buffer, or a hang) once the formula spans lines.
+ */
 const tokenize: Tokenizer = (effects, ok, nok) => {
 	let closing = 41;
 	let count = 0;
@@ -21,16 +32,32 @@ const tokenize: Tokenizer = (effects, ok, nok) => {
 		if (code !== 40 && code !== 91) return nok(code);
 		closing = code === 40 ? 41 : 93;
 		effects.consume(code);
-		return body;
+		return between;
 	}
-	function body(code: number | null): ReturnType<Tokenizer> | undefined {
-		if (code === null || ++count > 16_000) return nok(code);
+	function between(code: number | null): State {
+		if (code === null) return nok(code);
+		if (isLineEnding(code)) {
+			effects.enter("lineEnding");
+			effects.consume(code);
+			effects.exit("lineEnding");
+			return between;
+		}
+		effects.enter("vettaMathData");
+		return data(code);
+	}
+	function data(code: number | null): State {
+		if (code === null || isLineEnding(code)) {
+			effects.exit("vettaMathData");
+			return between(code);
+		}
+		if (++count > 16_000) return nok(code);
 		effects.consume(code);
-		return code === 92 ? end : body;
+		return code === 92 ? afterBackslash : data;
 	}
-	function end(code: number | null): ReturnType<Tokenizer> | undefined {
+	function afterBackslash(code: number | null): State {
 		if (code === closing) {
 			effects.consume(code);
+			effects.exit("vettaMathData");
 			effects.exit("vettaMath");
 			return ok;
 		}
@@ -38,9 +65,9 @@ const tokenize: Tokenizer = (effects, ok, nok) => {
 		// A doubled slash is TeX's line break, not a closing delimiter.
 		if (code === 92) {
 			effects.consume(code);
-			return body;
+			return data;
 		}
-		return body(code);
+		return data(code);
 	}
 };
 

@@ -1779,6 +1779,7 @@ export function DesignCanvas({
 						live={isLive(frame.id)}
 						parked={isParked(frame.id)}
 						raster={rasterOf(frame.id)}
+						zoom={viewport.zoom}
 						reloadNonce={reloadNonceOf(frame.id)}
 						paintTick={paintTicks.get(frame.id) ?? 0}
 						moveDelta={dragRef.current?.origins.has(frame.id) ? moveDelta : null}
