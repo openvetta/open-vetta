@@ -930,12 +930,6 @@
 		"defaultContext": "General conversation",
 		"teamNewWorkspaceContext": "New workspace",
 		"projectContext": "Project · {{name}}",
-		"mascot": {
-			"menuTrigger": "Mascot settings",
-			"hideMascot": "Hide mascot",
-			"showMascot": "Show mascot",
-			"playOnce": "Play the current mascot animation once"
-		},
 		"mario": {
 			"hit": "Bump out the mushroom",
 			"reset": "Put the mushroom back"
