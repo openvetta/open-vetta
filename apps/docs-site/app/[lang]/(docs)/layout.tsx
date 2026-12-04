@@ -12,10 +12,6 @@ interface LayoutProps {
 	children: ReactNode;
 }
 
-// The visible URL is shared by both languages; render per request so a shared cache
-// cannot serve one locale's HTML to another locale.
-export const dynamic = "force-dynamic";
-
 export default async function Layout({ params, children }: LayoutProps) {
 	const { lang } = await params;
 	if (!isDocsLanguage(lang)) notFound();
