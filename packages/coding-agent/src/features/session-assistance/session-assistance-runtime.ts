@@ -246,14 +246,32 @@ export function sanitizeAutoTitle(raw: string): string {
 	const candidate = Array.from(lastLine.trim()).length <= 60 ? lastLine : lines[0];
 	const stripped = candidate.replace(/^[^\p{L}\p{N}]+/u, "").replace(/[^\p{L}\p{N}]+$/u, "");
 	if (!stripped) return "";
-	const hasCjk = /[㐀-鿿豈-﫿぀-ヿ가-힯]/u.test(stripped);
-	const limit = hasCjk ? 14 : 40;
 	const chars = Array.from(stripped);
-	if (chars.length <= limit) return stripped;
-	const cut = chars.slice(0, limit).join("");
-	if (hasCjk) return cut;
-	const lastSpace = cut.lastIndexOf(" ");
-	return (lastSpace > 0 ? cut.slice(0, lastSpace) : cut).trimEnd();
+	let width = 0;
+	let end = 0;
+	while (end < chars.length) {
+		const next = width + titleCharWidth(chars[end]);
+		if (next > AUTO_TITLE_WIDTH_BUDGET) break;
+		width = next;
+		end += 1;
+	}
+	if (end === chars.length) return stripped;
+	let keep = end;
+	// 切点落在英文单词或标识符中间时整词丢弃，不留半截词；整条只有一个超长 token 时退回硬切。
+	if (TITLE_WORD_CHAR.test(chars[end]) && TITLE_WORD_CHAR.test(chars[end - 1] ?? "")) {
+		while (keep > 0 && TITLE_WORD_CHAR.test(chars[keep - 1])) keep -= 1;
+	}
+	const trimTail = (text: string) => text.replace(/[^\p{L}\p{N}]+$/u, "");
+	return trimTail(chars.slice(0, keep).join("")) || trimTail(chars.slice(0, end).join(""));
+}
+
+/** 侧边栏标题的视觉宽度预算：中日韩/全角字符记 2，其余记 1，约等于 20 个汉字或 40 个英文字符。 */
+const AUTO_TITLE_WIDTH_BUDGET = 40;
+const TITLE_WORD_CHAR = /^[A-Za-z0-9]$/;
+const TITLE_WIDE_CHAR = /^[ᄀ-ᅟ⺀-〾ぁ-㏿㐀-䶿一-鿿ꀀ-꓏가-힣豈-﫿︰-﹏＀-｠￠-￦\u{20000}-\u{3FFFD}]$/u;
+
+function titleCharWidth(char: string): number {
+	return TITLE_WIDE_CHAR.test(char) ? 2 : 1;
 }
 
 function readText(content: readonly unknown[]): string {
