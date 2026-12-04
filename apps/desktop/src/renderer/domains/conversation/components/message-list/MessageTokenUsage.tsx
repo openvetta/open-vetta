@@ -1,5 +1,6 @@
 import { Button } from "@shared/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@shared/components/ui/popover";
+import { ButtonGroup, ButtonGroupItem } from "@vetta-org/ui/button-group";
 import { aggregatePromptCacheUsage, type Usage } from "@vetta/ai/protocol";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -183,28 +184,18 @@ export function MessageTokenUsage({ usages, sessionUsages = usages }: MessageTok
 				sideOffset={6}
 				className="w-64 max-w-64 gap-0"
 			>
-				<div
-					role="tablist"
-					aria-label={t("messageList.tokenUsage.scopeLabel")}
-					className="mb-2 flex rounded-md bg-muted/50 p-0.5"
-				>
+				<ButtonGroup aria-label={t("messageList.tokenUsage.scopeLabel")} className="mb-2 flex w-full">
 					{(["session", "message"] as const).map((value) => (
-						<button
+						<ButtonGroupItem
 							key={value}
-							type="button"
-							role="tab"
-							aria-selected={scope === value}
-							className={`flex-1 rounded-sm px-1.5 py-1 text-[10px] transition-colors ${
-								scope === value
-									? "bg-background text-foreground"
-									: "text-muted-foreground hover:text-foreground"
-							}`}
+							className="flex-1"
+							active={scope === value}
+							aria-pressed={scope === value}
+							label={t(`messageList.tokenUsage.${value}`)}
 							onClick={() => setScope(value)}
-						>
-							{t(`messageList.tokenUsage.${value}`)}
-						</button>
+						/>
 					))}
-				</div>
+				</ButtonGroup>
 				<div className="flex items-baseline justify-between gap-2">
 					<span className="text-[11px] font-semibold">{title}</span>
 					<span className="text-[10px] text-muted-foreground">
