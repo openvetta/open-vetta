@@ -351,7 +351,11 @@ export const FrameView = memo(function FrameView({
 		// biome-ignore lint/a11y/noStaticElementInteractions: canvas manipulation surface
 		<div
 			className="absolute"
-			style={{ left: rect.x, top: rect.y, width: rect.width, height: rect.height }}
+			// will-change 让每个 frame 常驻为独立合成层：缩放时 GPU 直接拉伸已画好的纹理，
+			// 不再按每一档新比例重新栅格化、重新解码位图（12-04 trace：缩放途中提交被解码挡
+			// 90ms 的长帧由每趟四五次降到零）。必须常驻、不随缩放开关——起手加、停下撤的
+			// 话每次开关都要整层重画，实测比不加还卡。world 层本身仍不提层，见 DesignCanvas。
+			style={{ left: rect.x, top: rect.y, width: rect.width, height: rect.height, willChange: "transform" }}
 			data-vetd-frame={frame.id}
 			// 标题栏、遮罩、手柄都在这层里，右键落在 frame 任意处都算命中。检查态下
 			// 事件被跨源 iframe 吃掉，那时本来就该用 iframe 自己的菜单。

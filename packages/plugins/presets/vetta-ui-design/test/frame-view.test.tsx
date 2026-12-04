@@ -213,3 +213,10 @@ it("tells the page how round its frame is, so the engine can drop backdrop-filte
 	expect(radii).toEqual([12]);
 	cleanup();
 });
+
+it("keeps every frame on its own compositor layer so zooming stretches it instead of re-decoding the bitmap", () => {
+	const { host, cleanup } = renderFrame(false, false, "data:image/jpeg;base64,shot");
+	// 常驻而不是缩放时才开：开关本身就要整层重画，起手照样卡。
+	expect(host.querySelector<HTMLElement>("[data-vetd-frame]")?.style.willChange).toBe("transform");
+	cleanup();
+});
