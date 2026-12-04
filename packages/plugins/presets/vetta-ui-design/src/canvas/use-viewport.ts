@@ -65,6 +65,21 @@ export function inverseScale(zoom: number): number {
 }
 
 /**
+ * 单个滚轮事件折算成缩放倍率时，delta 的上限。
+ *
+ * 触控板捏合每个事件只给 1–10 的小 delta，指数换算刚好顺滑；但 Windows 上鼠标滚轮
+ * 一格就是 deltaY=100，按 e^(delta×0.01) 一格就乘 e≈2.7——37% 一下跳到 100%。
+ * 封顶 20 后一格约 1.22 倍，与缩放按钮的一档（ZOOM_STEP）相当，捏合不受影响。
+ */
+const WHEEL_ZOOM_MAX_DELTA = 20;
+
+/** 一个 Ctrl/⌘ + 滚轮事件对应的缩放倍率。 */
+export function wheelZoomFactor(deltaY: number): number {
+	const delta = Math.max(-WHEEL_ZOOM_MAX_DELTA, Math.min(WHEEL_ZOOM_MAX_DELTA, deltaY));
+	return Math.exp(-delta * 0.01);
+}
+
+/**
  * 绕定点缩放：`anchor` 是容器内坐标，缩放前后它对应的世界点保持不动。
  * 光标缩放与按钮缩放（锚点取容器中心）共用它。
  */
@@ -310,7 +325,7 @@ export function useViewport({ initial, onCommit, onPaint }: UseViewportOptions):
 				wheel.ctrlKey || wheel.metaKey
 					? zoomAround(
 							current,
-							current.zoom * Math.exp(-wheel.deltaY * 0.01),
+							current.zoom * wheelZoomFactor(wheel.deltaY),
 							wheel.clientX - bounds.left,
 							wheel.clientY - bounds.top,
 						)
