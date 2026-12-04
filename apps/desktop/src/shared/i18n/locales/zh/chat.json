@@ -951,7 +951,8 @@
 			"creating": "正在创建…",
 			"preparing": "正在准备项目",
 			"triggerTitle": "选择本次会话所属的项目",
-			"createFailedTitle": "项目创建失败"
+			"createFailedTitle": "项目创建失败",
+			"close": "关闭"
 		},
 		"agentSelector": {
 			"clear": "不指定智能体",

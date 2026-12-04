@@ -951,7 +951,8 @@
 			"creating": "Creating…",
 			"preparing": "Preparing project",
 			"triggerTitle": "Choose the project for this session",
-			"createFailedTitle": "Failed to create project"
+			"createFailedTitle": "Failed to create project",
+			"close": "Close"
 		},
 		"agentSelector": {
 			"clear": "No agent",

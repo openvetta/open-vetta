@@ -97,6 +97,7 @@ export function NewSessionProjectSelector({
 					pendingHint: t("newSession.projectSelector.pendingHint"),
 					creating: t("newSession.projectSelector.creating"),
 					triggerTitle: t("newSession.projectSelector.triggerTitle"),
+					close: t("newSession.projectSelector.close"),
 				}}
 				selectedName={selectedName}
 				pendingCreate={selection?.kind === "pending-create"}

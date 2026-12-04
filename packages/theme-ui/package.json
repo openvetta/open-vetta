@@ -478,9 +478,9 @@
 			"types": "./src/chat/NewSessionPageLayoutView.tsx",
 			"import": "./src/chat/NewSessionPageLayoutView.tsx"
 		},
-		"./chat/AgentStageListView": {
-			"types": "./src/chat/AgentStageListView.tsx",
-			"import": "./src/chat/AgentStageListView.tsx"
+		"./chat/StagePickerListView": {
+			"types": "./src/chat/StagePickerListView.tsx",
+			"import": "./src/chat/StagePickerListView.tsx"
 		},
 		"./chat/NewSessionPicker": {
 			"types": "./src/chat/NewSessionPicker.tsx",

@@ -3,7 +3,7 @@ import { useLocalizedAgentTeamDocument } from "@shared/agent-teams/agent-team-lo
 import { BotAvatar } from "@shared/components/BotAvatar";
 import { type AgentTeamDocument, listLibraryAgentProfiles } from "@vetta/agent-team";
 import { cn } from "@shared/lib/utils";
-import { AgentStageListView, type AgentStageOptionView } from "@vetta-org/theme-ui/chat/AgentStageListView";
+import { StagePickerListView, type StagePickerOptionView } from "@vetta-org/theme-ui/chat/StagePickerListView";
 import { StageDialogContent } from "@vetta-org/theme-ui/shared";
 import { AvatarStackView } from "@vetta-org/theme-ui/shared/AvatarStackView";
 import { Dialog as DialogPrimitive } from "radix-ui";
@@ -140,7 +140,7 @@ export function NewSessionAgentSelector({
 						<BotAvatar size="sm" className="pointer-events-none -ml-1" />
 					)}
 					<span className="min-w-0 truncate">{selectedOption?.title ?? t("newSession.agentSelector.pick")}</span>
-					<span className="icon-[solar--alt-arrow-down-linear] h-3 w-3 shrink-0 opacity-70" aria-hidden />
+					<span className="icon-[solar--arrow-right-up-linear] h-3 w-3 shrink-0 opacity-70" aria-hidden />
 				</div>
 			</DialogPrimitive.Trigger>
 			<StageDialogContent
@@ -153,7 +153,7 @@ export function NewSessionAgentSelector({
 					<>
 						<DialogPrimitive.Title className="sr-only">{t("newSession.agentSelector.pick")}</DialogPrimitive.Title>
 						<DialogPrimitive.Description className="sr-only">{triggerLabel}</DialogPrimitive.Description>
-						<AgentStageListView
+						<StagePickerListView
 							status={loading ? "loading" : error ? "error" : "ready"}
 							sections={[
 								{ label: t("newSession.agentSelector.groupTeams"), options: visibleTeams.map(toStageOption) },
@@ -181,7 +181,7 @@ export function NewSessionAgentSelector({
 	);
 }
 
-function toStageOption(option: NewSessionTargetOption): AgentStageOptionView {
+function toStageOption(option: NewSessionTargetOption): StagePickerOptionView {
 	return {
 		key: option.targetKey,
 		title: option.title,
