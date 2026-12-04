@@ -569,7 +569,9 @@
 		"imageLabel": "Image",
 		"originalLabel": "Original",
 		"processedLabel": "Model input",
-		"showInFolderButton": "Show original in file manager"
+		"showInFolderButton": "Show original in file manager",
+		"showInFinderButton": "Show original in Finder",
+		"showInExplorerButton": "Show original in File Explorer"
 	},
 	"inputActionBar": {
 		"chip": {
@@ -1127,7 +1129,16 @@
 			"plugin": "Plugin",
 			"market": "Market"
 		},
-		"connectorsSection": "Connected"
+		"connectorsSection": "Connected",
+		"mcp": {
+			"section": "MCP",
+			"projectTag": "Project",
+			"citeServer": "Let the agent use this MCP",
+			"backHint": "Esc to go back",
+			"loading": "Loading tools…",
+			"loadFailed": "Couldn't load tools: {{message}}",
+			"noTools": "This MCP has no tools"
+		}
 	},
 	"suggestionBubbles": {
 		"sendTooltip": "Click to send this suggestion"

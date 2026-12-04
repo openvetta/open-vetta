@@ -96,6 +96,23 @@ describe("projectUserMessage", () => {
 		expect(projection.inlineTokenAnnotations[1]).toMatchObject({ kind: "file", isDirectory: true });
 	});
 
+	it("指定了工具的 MCP 引用以 服务名/工具名 交给气泡胶囊", () => {
+		const inputSegments: InputSegment[] = [
+			{ kind: "text", text: "用 " },
+			{ kind: "connector", name: "github", tool: "list_issues" },
+			{ kind: "text", text: " 和 " },
+			{ kind: "connector", name: "github" },
+		];
+		const projection = projectUserMessage(
+			createConversationUserMessage({ id: "user-mcp", text: segmentsToText(inputSegments), inputSegments }),
+		);
+
+		expect(projection.inlineTokenAnnotations).toEqual([
+			{ kind: "connector", name: "github/list_issues", text: "@mcp:github/list_issues", start: 2, end: 25 },
+			{ kind: "connector", name: "github", text: "@mcp:github", start: 28, end: 39 },
+		]);
+	});
+
 	it("规范历史使用附件合同恢复 png 文件与目录类型", () => {
 		const projection = projectUserMessage(
 			createConversationUserMessage({

@@ -1,4 +1,8 @@
 import type { DesktopNotificationPreferences } from "../../shared/notification-preferences.js";
+import type {
+	DesktopSessionAssistancePatch,
+	DesktopSessionAssistancePreferences,
+} from "../../shared/session-assistance-preferences.js";
 import type { ProjectEntry } from "./shared.js";
 
 export type {
@@ -82,6 +86,8 @@ export interface DesktopConfigData {
 		/** 适配通用 Agent Skill 开关。发现 ~/.agents/skills 与 <cwd>/.agents/skills，缺省开。 */
 		agentSkills?: boolean;
 	};
+	/** 斜杠面板里列出 MCP 服务与工具供引用。缺省关。 */
+	inputMcpReferences?: boolean;
 	/** 图片生成 Provider 偏好；空值表示自动选择。 */
 	imageGeneration?: {
 		textToImageProviderId?: string | null;
@@ -89,6 +95,8 @@ export interface DesktopConfigData {
 		imageToImageProviderId?: string | null;
 		imageToImageModelId?: string | null;
 	};
+	/** 未配置的辅助任务使用会话的模型与思考强度。 */
+	sessionAssistance?: DesktopSessionAssistancePreferences;
 	/** 默认「对话」项目的绝对路径（~/.vetta/conversation），主进程已确保目录存在。 */
 	defaultConversationCwd?: string;
 	/** im-gateway 自己的 cwd（~/.vetta/im-gateway/conversation），与桌面「对话」物理分家（ADR-0005）。 */
@@ -142,9 +150,10 @@ export interface DesktopConfigData {
 	proxy?: DesktopProxyConfigData;
 }
 
-/** `config.set` 的补丁形态：proxy 走补丁语义，其余字段整体覆盖。 */
-export type DesktopConfigPatchData = Partial<Omit<DesktopConfigData, "proxy">> & {
+/** `config.set` 的补丁形态；辅助任务可按组更新或清除。 */
+export type DesktopConfigPatchData = Partial<Omit<DesktopConfigData, "proxy" | "sessionAssistance">> & {
 	proxy?: DesktopProxyConfigPatchData;
+	sessionAssistance?: DesktopSessionAssistancePatch;
 };
 
 export interface ShortcutsBindingsChangedEvent {

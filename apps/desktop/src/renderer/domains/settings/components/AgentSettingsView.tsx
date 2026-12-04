@@ -20,11 +20,14 @@ import { RuntimeConfigurationSections } from "./RuntimeConfigurationSections";
 import type { RuntimeConfigurationModel } from "./useRuntimeConfigurationModel";
 import { ImageGenerationSettingsSection } from "./ImageGenerationSettingsSection";
 import type { ImageGenerationSettingsModel } from "./useImageGenerationSettingsModel";
+import { SessionAssistanceModelRow } from "./SessionAssistanceModelRow";
+import type { SessionAssistanceSettingsModel } from "./useSessionAssistanceSettingsModel";
 
 export interface AgentSettingsViewProps {
 	model: AgentSettingsModel;
 	imageGeneration: ImageGenerationSettingsModel;
 	runtimeConfiguration: RuntimeConfigurationModel;
+	sessionAssistance: SessionAssistanceSettingsModel;
 }
 
 /** 自定义指令：设置项右侧只放一个入口按钮，点开 Dialog 编辑，点「应用」才写入；关闭未应用则放弃草稿。 */
@@ -73,7 +76,12 @@ function CustomInstructionsDialog({ model }: { model: AgentSettingsModel }): JSX
 	);
 }
 
-export function AgentSettingsView({ model, imageGeneration, runtimeConfiguration }: AgentSettingsViewProps): JSX.Element {
+export function AgentSettingsView({
+	model,
+	imageGeneration,
+	runtimeConfiguration,
+	sessionAssistance,
+}: AgentSettingsViewProps): JSX.Element {
 	const personaOptions = useMemo(
 		() => model.personas.map((persona) => ({ value: persona.id, label: persona.label })),
 		[model.personas],
@@ -106,14 +114,24 @@ export function AgentSettingsView({ model, imageGeneration, runtimeConfiguration
 				>
 					<CustomInstructionsDialog model={model} />
 				</SettingRow>
-				<SettingRow
-					title={model.labels.inputPrediction}
-					description={model.labels.inputPredictionDescription}
-					border={false}
-				>
+				<SessionAssistanceModelRow model={sessionAssistance} task="title" />
+				<SettingRow title={model.labels.inputPrediction} description={model.labels.inputPredictionDescription}>
 					<Switch
 						checked={model.promptPredictionEnabled}
 						onCheckedChange={model.actions.togglePromptPrediction}
+					/>
+				</SettingRow>
+				{/* 不随输入预测开关禁用：关闭时也能预设模型。 */}
+				<SessionAssistanceModelRow model={sessionAssistance} task="promptPrediction" />
+				<SettingRow
+					title={model.labels.inputMcpReferences}
+					description={model.labels.inputMcpReferencesDescription}
+					border={false}
+				>
+					<Switch
+						checked={model.inputMcpReferencesEnabled}
+						onCheckedChange={model.actions.toggleInputMcpReferences}
+						aria-label={model.labels.inputMcpReferences}
 					/>
 				</SettingRow>
 			</SettingSection>

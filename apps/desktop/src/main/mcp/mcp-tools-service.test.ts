@@ -60,6 +60,26 @@ describe("McpToolsService", () => {
 		await expect(service.list("missing")).rejects.toThrow("not found");
 		expect(createClient).not.toHaveBeenCalled();
 	});
+	it("resolves the server for the session's project and keeps projects apart", async () => {
+		const loadServer = vi.fn(async (_name: string, cwd: string | undefined) =>
+			cwd ? ({ command: `${cwd}/mcp` } as const) : undefined,
+		);
+		const createClient = vi.fn(
+			() =>
+				({
+					initialize: async () => ({ capabilities: { tools: {} } }),
+					listTools: async () => ({ tools: [{ name: "only" }] }),
+					close: async () => undefined,
+				}) as unknown as McpClientHandle,
+		);
+		const service = new McpToolsService({ loadServer, createClient });
+		const first = service.list("docs", "/a");
+		expect(service.list("docs", "/b")).not.toBe(first);
+		await expect(first).resolves.toEqual([{ name: "only", description: undefined }]);
+		await expect(service.list("docs")).rejects.toThrow("not found");
+		expect(createClient).toHaveBeenCalledWith("docs", { command: "/a/mcp" });
+		expect(createClient).toHaveBeenCalledWith("docs", { command: "/b/mcp" });
+	});
 	it("rejects looping pagination and releases the client", async () => {
 		const { service, listTools, close } = fixture();
 		listTools.mockReset().mockResolvedValue({ tools: [], nextCursor: "loop" });

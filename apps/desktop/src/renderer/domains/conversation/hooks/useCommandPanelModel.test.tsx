@@ -12,6 +12,10 @@ import { useCommandPanelModel } from "./useCommandPanelModel";
 
 vi.mock("./useSkillList", () => ({ useSkillList: () => ({ items: [] }) }));
 vi.mock("./useConnectorGrid", () => ({ useConnectorGrid: () => ({ items: [], columns: 4 }) }));
+vi.mock("./useMcpReferences", () => ({
+	useMcpReferenceServers: () => ({ enabled: false }),
+	useMcpTools: () => ({ status: "loading" }),
+}));
 vi.mock("./useSkillIconMap", () => ({ useSkillIconMap: () => new Map(), skillIconOf: () => undefined }));
 vi.mock("../components/useInputActionBarModel", () => ({
 	useInputActionBarModel: () => ({ builtins: [], items: [], actions: { toggleItem: vi.fn() } }),

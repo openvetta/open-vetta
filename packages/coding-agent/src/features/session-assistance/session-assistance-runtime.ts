@@ -1,6 +1,7 @@
 import type { StreamFn } from "@vetta/agent-core";
 import {
 	type Api,
+	getModelReasoningPreset,
 	getReasoningPreset,
 	type Model,
 	normalizeAssistantMessageError,
@@ -13,6 +14,11 @@ import {
 import type { RuntimeSessionModelView } from "@vetta/runtime-core";
 import { type RuntimeObservationPublisher, runtimeObservationFailure } from "@vetta/runtime-core/observation";
 import { CODING_AGENT_SESSION_ASSISTANCE_OBSERVATION } from "../../runtime-contracts/session-assistance-observability.js";
+import type {
+	CodingAgentSessionAssistanceOperation,
+	CodingAgentSessionAssistancePreference,
+	CodingAgentSessionAssistancePreferenceReader,
+} from "./session-assistance-contract.js";
 
 const MAX_CANDIDATES = 3;
 const MODEL_COOLDOWN_MS = 2 * 60 * 1000;
@@ -21,6 +27,7 @@ const modelCooldownUntil = new Map<string, number>();
 export interface CodingAgentSessionAssistanceRuntimeOptions {
 	readonly models: RuntimeSessionModelView;
 	readonly readSessionId: () => string;
+	readonly readPreference?: CodingAgentSessionAssistancePreferenceReader;
 	readonly streamFn?: StreamFn;
 	readonly observationPublisher?: RuntimeObservationPublisher;
 	readonly now?: () => number;
@@ -127,14 +134,15 @@ export class CodingAgentSessionAssistanceRuntime {
 	}
 
 	private async runWithFailover<T>(
-		operation: "title.generate" | "next-prompts.generate",
+		operation: CodingAgentSessionAssistanceOperation,
 		run: (candidate: CodingAgentSessionAssistanceCandidate) => Promise<T | null>,
 	): Promise<T | null> {
 		this.options.observationPublisher?.record(CODING_AGENT_SESSION_ASSISTANCE_OBSERVATION, {
 			operation,
 			phase: "started",
 		});
-		const candidates = await resolveSessionAssistanceCandidates(this.options.models, this.now);
+		const preference = this.options.readPreference ? await this.options.readPreference(operation) : undefined;
+		const candidates = await resolveSessionAssistanceCandidates(this.options.models, this.now, preference);
 		for (const [index, candidate] of candidates.entries()) {
 			const startedAt = this.now();
 			try {
@@ -186,26 +194,41 @@ export class CodingAgentSessionAssistanceRuntime {
 export async function resolveSessionAssistanceCandidates(
 	source: RuntimeSessionModelView,
 	now: () => number = Date.now,
+	preference?: CodingAgentSessionAssistancePreference,
 ): Promise<readonly CodingAgentSessionAssistanceCandidate[]> {
 	source.refreshAvailableModels();
 	const candidates: CodingAgentSessionAssistanceCandidate[] = [];
 	const seen = new Set<string>();
-	const add = async (model: Model<Api> | undefined): Promise<void> => {
+	const add = async (model: Model<Api> | undefined, level?: string): Promise<void> => {
 		if (!model || candidates.length >= MAX_CANDIDATES) return;
 		const key = `${model.provider}/${model.id}`;
 		if (seen.has(key) || isModelCoolingDown(key, now)) return;
 		const apiKey = await source.resolveApiKey(model);
 		if (!apiKey) return;
 		seen.add(key);
-		const level = getReasoningPreset(model.api)?.levels[0] || "minimal";
-		candidates.push({ model, apiKey, reasoning: level === "off" ? undefined : level, key });
+		const effort = level ?? (getReasoningPreset(model.api)?.levels[0] || "minimal");
+		candidates.push({ model, apiKey, reasoning: effort === "off" ? undefined : effort, key });
 	};
-	await add(source.readCurrentModel());
-	for (const model of source.readAvailableModels()) {
+	const currentModel = source.readCurrentModel();
+	const availableModels = source.readAvailableModels();
+	if (preference) {
+		const preferred = availableModels.find((model) => `${model.provider}/${model.id}` === preference.modelKey);
+		if (preferred) await add(preferred, resolvePreferredReasoning(preferred, preference.reasoning));
+	}
+	// 未指定专用模型时仍用最低档：标题和预测要快、要省，不随会话的思考强度升档。
+	await add(currentModel);
+	for (const model of availableModels) {
 		await add(model);
 		if (candidates.length >= MAX_CANDIDATES) break;
 	}
 	return candidates;
+}
+
+function resolvePreferredReasoning(model: Model<Api>, requested: string | undefined): string {
+	const preset = getModelReasoningPreset(model);
+	if (!preset) return "off";
+	if (requested === "off" || (requested !== undefined && preset.levels.includes(requested))) return requested;
+	return preset.default;
 }
 
 export function cleanSuggestionList(items: readonly unknown[]): string[] {

@@ -51,6 +51,7 @@ import {
 	readDesktopConfig,
 	updateDesktopConfig,
 } from "../config/desktop-config-store.js";
+import { mergeSessionAssistancePreferences } from "../config/session-assistance-preferences.js";
 import {
 	allowProjectRoot,
 	createFilesystemDirectory,
@@ -71,7 +72,7 @@ import { watchRemoteDirectory } from "../filesystem/remote-directory-watch.js";
 import { getDesktopMcpOAuthService } from "../mcp/mcp-oauth-service.js";
 import { getDesktopMcpSettingsService, readMcpConfig, writeMcpConfig } from "../mcp/mcp-settings-service.js";
 import { getDesktopMcpSetupLoginService } from "../mcp/mcp-setup-login-service.js";
-import { getDesktopMcpToolsService } from "../mcp/mcp-tools-service.js";
+import { getDesktopMcpToolsService, listDesktopReferenceableMcpServers } from "../mcp/mcp-tools-service.js";
 import { fetchProviderModels } from "../models/fetch-models.js";
 import { lookupModelMetadata } from "../models/lookup-model-metadata.js";
 import { getDesktopModelSettingsService, onDesktopModelSettingsChanged } from "../models/model-settings-host.js";
@@ -158,6 +159,7 @@ const CHANNELS = {
 	MODELS_FETCH_PROVIDER_MODELS: "vetta:models:fetch-provider-models",
 	MODELS_LOOKUP_MODEL_METADATA: "vetta:models:lookup-model-metadata",
 	MCP_LIST_TOOLS: "vetta:mcp:list-tools",
+	MCP_LIST_REFERENCEABLE: "vetta:mcp:list-referenceable",
 	MCP_GET: "vetta:mcp:get",
 	MCP_SET: "vetta:mcp:set",
 	MCP_LOGIN: "vetta:mcp:login",
@@ -169,6 +171,11 @@ const CHANNELS = {
 	MCP_CANCEL_SETUP_LOGIN: "vetta:mcp:cancel-setup-login",
 	MCP_CLEAR_SETUP_LOGIN: "vetta:mcp:clear-setup-login",
 } as const;
+
+/** 可选的会话目录；非字符串或空白一律视为没有。 */
+function optionalCwd(value: unknown): string | undefined {
+	return typeof value === "string" && value.trim() ? value.trim() : undefined;
+}
 
 function assertNonEmptyString(value: unknown, fieldName: string): asserts value is string {
 	if (typeof value !== "string" || value.trim().length === 0) {
@@ -444,8 +451,10 @@ export function registerFsIpc(): () => void {
 
 	ipcMain.handle(CHANNELS.CONFIG_SET, async (_event, config: unknown) => {
 		if (typeof config !== "object" || config === null) throw new Error("Invalid config");
-		// proxy 走补丁语义（口令可省略），与其余整体覆盖的字段不同，故单独放宽为 unknown。
-		const patch = config as Partial<Omit<DesktopConfig, "proxy">> & { proxy?: unknown };
+		const patch = config as Partial<Omit<DesktopConfig, "proxy" | "sessionAssistance">> & {
+			proxy?: unknown;
+			sessionAssistance?: unknown;
+		};
 		const next = await updateDesktopConfig(
 			(current): DesktopConfig => ({
 				// updater 在中央队列里拿到最新快照；这张白名单只决定哪些字段允许被补丁改写。
@@ -481,6 +490,8 @@ export function registerFsIpc(): () => void {
 						? normalizeLinkOpenTarget(patch.linkOpenTarget)
 						: current.linkOpenTarget,
 				language: patch.language ?? current.language,
+				inputMcpReferences:
+					typeof patch.inputMcpReferences === "boolean" ? patch.inputMcpReferences : current.inputMcpReferences,
 				experimental:
 					patch.experimental !== undefined
 						? normalizeExperimental({ ...current.experimental, ...patch.experimental })
@@ -489,6 +500,7 @@ export function registerFsIpc(): () => void {
 					patch.imageGeneration !== undefined
 						? normalizeImageGeneration({ ...current.imageGeneration, ...patch.imageGeneration })
 						: current.imageGeneration,
+				sessionAssistance: mergeSessionAssistancePreferences(current.sessionAssistance, patch.sessionAssistance),
 				knowledgeBase:
 					patch.knowledgeBase !== undefined
 						? normalizeKnowledgeBase({ ...current.knowledgeBase, ...patch.knowledgeBase })
@@ -551,10 +563,14 @@ export function registerFsIpc(): () => void {
 		return lookupModelMetadata(modelId.trim());
 	});
 
-	ipcMain.handle(CHANNELS.MCP_LIST_TOOLS, async (_event, serverName: unknown) => {
+	ipcMain.handle(CHANNELS.MCP_LIST_TOOLS, async (_event, serverName: unknown, cwd?: unknown) => {
 		if (typeof serverName !== "string" || !serverName.trim()) throw new Error("Invalid server name");
-		return getDesktopMcpToolsService().list(serverName.trim());
+		return getDesktopMcpToolsService().list(serverName.trim(), optionalCwd(cwd));
 	});
+
+	ipcMain.handle(CHANNELS.MCP_LIST_REFERENCEABLE, async (_event, cwd?: unknown) =>
+		listDesktopReferenceableMcpServers(optionalCwd(cwd)),
+	);
 
 	ipcMain.handle(CHANNELS.MCP_GET, async (): Promise<McpConfig> => {
 		return mcp.getConfig();
@@ -698,6 +714,7 @@ export function registerFsIpc(): () => void {
 		ipcMain.removeHandler(CHANNELS.MODELS_FETCH_PROVIDER_MODELS);
 		ipcMain.removeHandler(CHANNELS.MODELS_LOOKUP_MODEL_METADATA);
 		ipcMain.removeHandler(CHANNELS.MCP_LIST_TOOLS);
+		ipcMain.removeHandler(CHANNELS.MCP_LIST_REFERENCEABLE);
 		ipcMain.removeHandler(CHANNELS.MCP_GET);
 		ipcMain.removeHandler(CHANNELS.MCP_SET);
 		ipcMain.removeHandler(CHANNELS.MCP_LOGIN);

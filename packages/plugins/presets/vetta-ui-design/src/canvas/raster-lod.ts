@@ -65,11 +65,6 @@ function touch(source: string, entry: SourceEntry): void {
 	}
 }
 
-async function decodeBitmap(source: string): Promise<ImageBitmap> {
-	const blob = await (await fetch(source)).blob();
-	return createImageBitmap(blob);
-}
-
 /** 只读尺寸：img 的 load 不需要把整张图解码出来，比 createImageBitmap 便宜得多。 */
 function sourceWidth(source: string): Promise<number> {
 	let width = widths.get(source);
@@ -85,8 +80,15 @@ function sourceWidth(source: string): Promise<number> {
 	return width;
 }
 
-async function renderLevel(source: string, level: number): Promise<string | null> {
-	const bitmap = await decodeBitmap(source);
+/**
+ * 生成一档缩小版：读源图、解码、缩小、编码成 jpeg。
+ *
+ * 整段只用 Worker 里也有的 API，且不引用外部变量：它的源码会原样拼进 Worker（见
+ * shrinkWorker）。在主线程跑这一段，每档每帧都有一次 50–70ms 的长任务（读 data URL
+ * 约 60ms、缩小加编码约 45ms），手势落定时屏幕上 N 帧一起换档就是 N 倍的停顿。
+ */
+async function shrink(source: string, level: number, quality: number): Promise<Blob | null> {
+	const bitmap = await createImageBitmap(await (await fetch(source)).blob());
 	try {
 		const width = Math.max(1, Math.round(bitmap.width * level));
 		const height = Math.max(1, Math.round(bitmap.height * level));
@@ -95,16 +97,76 @@ async function renderLevel(source: string, level: number): Promise<string | null
 		if (!context) return null;
 		context.imageSmoothingQuality = "high";
 		context.drawImage(bitmap, 0, 0, width, height);
-		const blob = await canvas.convertToBlob({ type: "image/jpeg", quality: LEVEL_JPEG_QUALITY });
-		const url = URL.createObjectURL(blob);
-		// 先解码再交出去：没解码的 img 挂上去是透明的，换档那一下会闪。
-		const image = new Image();
-		image.src = url;
-		await image.decode().catch(() => undefined);
-		return url;
+		return await canvas.convertToBlob({ type: "image/jpeg", quality });
 	} finally {
 		bitmap.close();
 	}
+}
+
+interface ShrinkReply {
+	id: number;
+	blob: Blob | null;
+}
+
+/** 所有缩小版共用一个 Worker，按需创建。null 表示此环境起不了 Worker，退回主线程。 */
+let worker: Worker | null | undefined;
+let nextJobId = 0;
+const jobs = new Map<number, (blob: Blob | null) => void>();
+
+function shrinkWorker(): Worker | null {
+	if (worker !== undefined) return worker;
+	worker = null;
+	if (typeof Worker === "undefined" || typeof OffscreenCanvas === "undefined") return worker;
+	// 内联源码而不是单独的 worker 入口：插件经模块联邦加载，worker 入口的产物路径不由
+	// 插件自己决定；Blob URL 与页面同源，任何加载方式下都起得来。
+	const body = `const shrink = ${shrink.toString()};
+self.onmessage = async (event) => {
+	const { id, source, level, quality } = event.data;
+	let blob = null;
+	try { blob = await shrink(source, level, quality); } catch {}
+	self.postMessage({ id, blob });
+};`;
+	const url = URL.createObjectURL(new Blob([body], { type: "text/javascript" }));
+	try {
+		const created = new Worker(url);
+		created.onmessage = (event: MessageEvent<ShrinkReply>) => {
+			const resolve = jobs.get(event.data.id);
+			jobs.delete(event.data.id);
+			resolve?.(event.data.blob);
+		};
+		// Worker 整个挂了：在途的全部按失败交回，之后改走主线程。
+		created.onerror = () => {
+			worker = null;
+			created.terminate();
+			for (const resolve of jobs.values()) resolve(null);
+			jobs.clear();
+		};
+		worker = created;
+	} finally {
+		URL.revokeObjectURL(url);
+	}
+	return worker;
+}
+
+function shrinkOffMainThread(source: string, level: number): Promise<Blob | null> {
+	const target = shrinkWorker();
+	if (!target) return shrink(source, level, LEVEL_JPEG_QUALITY);
+	const id = nextJobId++;
+	return new Promise((resolve) => {
+		jobs.set(id, resolve);
+		target.postMessage({ id, source, level, quality: LEVEL_JPEG_QUALITY });
+	});
+}
+
+async function renderLevel(source: string, level: number): Promise<string | null> {
+	const blob = await shrinkOffMainThread(source, level);
+	if (!blob) return null;
+	const url = URL.createObjectURL(blob);
+	// 先解码再交出去：没解码的 img 挂上去是透明的，换档那一下会闪。
+	const image = new Image();
+	image.src = url;
+	await image.decode().catch(() => undefined);
+	return url;
 }
 
 /** 取（必要时生成）某一档的显示图。level 为 1 直接返回源图。失败返回 null。 */

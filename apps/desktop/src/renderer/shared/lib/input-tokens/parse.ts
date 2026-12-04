@@ -2,7 +2,7 @@ import { isAttachmentPath, isImagePath } from "./paths";
 import type { InputSegment, LegacyPromptRef, ParsedInput } from "./types";
 
 /**
- * 行内 token 扫描：`@skill:名字` / `@mcp:名字` / `@/abs/path`。
+ * 行内 token 扫描：`@skill:名字` / `@mcp:服务名[/工具名]` / `@/abs/path`。
  * 只在词首（行首或空白后）起匹配，`a@b.com`、代码里的 `arr@idx` 不会被误认。
  *
  * 裸写形式排除全角句读——中文里 `@/a/b.ts。还有` 没有空白可依，
@@ -67,6 +67,15 @@ function takeLegacyPrefixes(text: string): {
 	return { legacyRef, paths, body: remaining };
 }
 
+/** `服务名/工具名` 按第一个 `/` 切开；没有工具名时引用整个服务。 */
+function connectorSegment(body: string): InputSegment {
+	const slash = body.indexOf("/");
+	if (slash <= 0) return { kind: "connector", name: body };
+	const tool = body.slice(slash + 1);
+	const name = body.slice(0, slash);
+	return tool ? { kind: "connector", name, tool } : { kind: "connector", name };
+}
+
 /** 扫描正文中的行内 token；不认识的 `@…` 原样留作文本。 */
 function scanInline(body: string, segments: InputSegment[]): void {
 	let cursor = 0;
@@ -79,8 +88,7 @@ function scanInline(body: string, segments: InputSegment[]): void {
 			const name = quotedName ?? bareName ?? "";
 			if (name === "") continue;
 			pushText(segments, body.slice(cursor, start));
-			const kind = namespace === "mcp" ? "connector" : "skill";
-			segments.push({ kind, name });
+			segments.push(namespace === "mcp" ? connectorSegment(name) : { kind: "skill", name });
 			cursor = start + raw.length;
 			continue;
 		}

@@ -8,7 +8,6 @@ import type { CodingAgentGoalState } from "@vetta/coding-agent/session-extension
 import type { BottomPanelTabViewModel } from "@vetta-org/theme-ui/bottom-panel";
 import type { InputBarContextMenuViewProps, SessionDropZoneViewProps } from "@vetta-org/theme-ui/chat";
 import type { ComponentProps, MouseEvent, ReactNode } from "react";
-import type { ConnectorGridItem } from "../../hooks/useConnectorGrid";
 import type { ContextRingModel } from "../../hooks/useContextRingModel";
 import type { StartNewSessionGoal } from "../../services/goal-mode-entry";
 import type { AtPanelItem, AtPanelSelection } from "../AtPanel";
@@ -17,6 +16,7 @@ import type { McpElicitationPanel } from "../McpElicitationPanel";
 import type { QuestionPanel } from "../QuestionPanel";
 import type { InputActionBarModel } from "../useInputActionBarModel";
 import type { ActiveActionCapsule } from "./ActiveActionCapsules";
+import type { ConnectorTokenInput } from "./editor/inputEditorHandle";
 import type { TriggerMatch } from "./editor/tokens/trigger";
 
 export interface ConnectedInputBarProps {
@@ -150,7 +150,7 @@ export interface InputBarCommandModel {
 	readonly onSlashClose: () => void;
 	readonly onSlashSelect: (skill: SkillInfo, icon?: string) => void;
 	readonly allowCompaction?: boolean;
-	readonly onConnectorSelect: (connector: ConnectorGridItem) => void;
+	readonly onConnectorSelect: (connector: ConnectorTokenInput) => void;
 	readonly onAtClose: () => void;
 	readonly onAtSelect: (selection: AtPanelSelection) => void;
 	readonly onOpen: () => void;

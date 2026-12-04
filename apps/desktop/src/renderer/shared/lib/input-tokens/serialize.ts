@@ -12,9 +12,14 @@ export function skillTokenText(name: string): string {
 	return `@skill:${quoteIfNeeded(name)}`;
 }
 
-/** 单个连接器 token 的文本形式。 */
-export function connectorTokenText(name: string): string {
-	return `@mcp:${quoteIfNeeded(name)}`;
+/** `@mcp:` 之后的那段：`服务名` 或 `服务名/工具名`。 */
+export function connectorTokenValue(name: string, tool?: string): string {
+	return tool ? `${name}/${tool}` : name;
+}
+
+/** 单个 MCP token 的文本形式：`@mcp:服务名` 或 `@mcp:服务名/工具名`。 */
+export function connectorTokenText(name: string, tool?: string): string {
+	return `@mcp:${quoteIfNeeded(connectorTokenValue(name, tool))}`;
 }
 
 /**
@@ -43,7 +48,7 @@ function segmentToText(segment: InputSegment): string {
 		case "skill":
 			return skillTokenText(segment.name);
 		case "connector":
-			return connectorTokenText(segment.name);
+			return connectorTokenText(segment.name, segment.tool);
 		case "file":
 		case "image":
 			return pathTokenText(segment.path);
@@ -66,7 +71,8 @@ export interface SerializedInputSegments {
 }
 
 export type SerializedInputToken =
-	| ({ readonly kind: "skill" | "connector"; readonly name: string } & SerializedInputTokenRange)
+	| ({ readonly kind: "skill"; readonly name: string } & SerializedInputTokenRange)
+	| ({ readonly kind: "connector"; readonly name: string; readonly tool?: string } & SerializedInputTokenRange)
 	| ({
 			readonly kind: "file" | "image";
 			readonly path: string;
@@ -117,8 +123,16 @@ export function serializeInputSegments(segments: readonly InputSegment[]): Seria
 				start,
 				end: out.length,
 			});
-		} else if (segment.kind === "skill" || segment.kind === "connector") {
-			tokens.push({ kind: segment.kind, name: segment.name, start, end: out.length });
+		} else if (segment.kind === "skill") {
+			tokens.push({ kind: "skill", name: segment.name, start, end: out.length });
+		} else if (segment.kind === "connector") {
+			tokens.push({
+				kind: "connector",
+				name: segment.name,
+				...(segment.tool ? { tool: segment.tool } : {}),
+				start,
+				end: out.length,
+			});
 		} else if (segment.kind === "file" || segment.kind === "image") {
 			tokens.push({
 				kind: segment.kind,

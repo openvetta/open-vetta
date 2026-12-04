@@ -8,11 +8,14 @@ import { type RefObject, useCallback, useEffect, useLayoutEffect, useMemo, useRe
 import { useTranslation } from "react-i18next";
 import type {
 	CommandPanelLabels,
+	CommandPanelMcpModel,
+	CommandPanelMcpServerRow,
 	CommandPanelOperationItem,
 	CommandPanelProps,
 } from "../components/command-panel/types";
-import type { ConnectorGridItem } from "./useConnectorGrid";
 import { useConnectorGrid } from "./useConnectorGrid";
+import { isMcpServerDrillable, matchesMcpQuery, type McpReferenceServer } from "./mcp-references";
+import { useMcpReferenceServers, useMcpTools } from "./useMcpReferences";
 import {
 	type InputActionBarModel,
 	useInputActionBarModel,
@@ -20,14 +23,33 @@ import {
 import { skillIconOf, useSkillIconMap } from "./useSkillIconMap";
 import { useSkillList } from "./useSkillList";
 import { useDefaultContextRingModel } from "./useContextRingModel";
-import { focusInputEditor, removeInputTrigger } from "../components/input-bar/editor/inputEditorHandle";
+import {
+	type ConnectorTokenInput,
+	focusInputEditor,
+	removeInputTrigger,
+} from "../components/input-bar/editor/inputEditorHandle";
+
+/**
+ * 面板当前显示什么：顶层（操作 + MCP 服务 + skills），或下钻到某个 MCP 服务的工具。
+ * `query` 记下钻那一刻的过滤词，之后多打的字只用来过滤工具。
+ */
+type CommandPanelScope = { kind: "root" } | { kind: "mcp"; server: McpReferenceServer; query: string };
+
+const ROOT_SCOPE: CommandPanelScope = { kind: "root" };
+
+/** 键盘序号上的一行：Enter 选中；能下钻的行 Tab 也下钻。 */
+interface PanelEntry {
+	select: () => void;
+	drill?: () => void;
+}
 
 export interface CommandPanelModelInput {
 	inputActions?: InputActionBarModel;
 	open: boolean;
 	onClose: () => void;
 	onSelect: (skill: SkillInfo, icon?: string) => void;
-	onSelectConnector: (connector: ConnectorGridItem) => void;
+	/** 连接器宫格与 MCP 引用共用：带 tool 时引用该服务的某个工具。 */
+	onSelectConnector: (connector: ConnectorTokenInput) => void;
 	/** 触发词原文（含 `/`）。 */
 	filter: string;
 	cwd?: string;
@@ -75,6 +97,15 @@ export function useCommandPanelModel({
 		prefetch: true,
 	});
 	const { items: connectors, columns } = useConnectorGrid(open, true);
+	const mcpReferences = useMcpReferenceServers(open, cwd);
+	const [storedScope, setScope] = useState<CommandPanelScope>(ROOT_SCOPE);
+	// 删到比下钻时还短，说明用户在改顶层的过滤词，回到顶层。
+	const scope =
+		open && storedScope.kind === "mcp" && normalizedFilter.startsWith(storedScope.query) ? storedScope : ROOT_SCOPE;
+	const mcpTools = useMcpTools(scope.kind === "mcp" ? scope.server : null, cwd);
+	useEffect(() => {
+		if (!open) setScope(ROOT_SCOPE);
+	}, [open]);
 	const iconMap = useSkillIconMap(open, true);
 	const resolveIcon = useCallback((skill: SkillInfo) => skillIconOf(iconMap, skill), [iconMap]);
 	// 选中时把解析好的图标一起带出去：行内胶囊要和列表里显示的是同一张图。
@@ -145,8 +176,92 @@ export function useCommandPanelModel({
 		};
 	}, [activeSession, allowCompaction, compactionEligibility.status, contextRing, operationMatches, queuedCompaction, queueingCompaction, selectCompaction, t]);
 
+	const citeMcp = useCallback(
+		(server: McpReferenceServer, tool?: string) =>
+			onSelectConnector({
+				name: server.name,
+				label: server.label,
+				...(server.iconUrl ? { iconUrl: server.iconUrl } : {}),
+				...(tool ? { tool } : {}),
+			}),
+		[onSelectConnector],
+	);
+	const enterScope = useCallback((next: CommandPanelScope) => {
+		setScope(next);
+		setActiveIndex(0);
+	}, []);
+
+	const mcpServerRow = useCallback(
+		(server: McpReferenceServer, drillable: boolean): CommandPanelMcpServerRow => ({
+			id: server.name,
+			label: server.label,
+			...(server.iconUrl ? { iconUrl: server.iconUrl } : {}),
+			...(server.origin === "project" ? { tag: t("slashPanel.mcp.projectTag") } : {}),
+			drillable,
+			onSelect: drillable
+				? () => enterScope({ kind: "mcp", server, query: normalizedFilter })
+				: () => citeMcp(server),
+		}),
+		[citeMcp, enterScope, normalizedFilter, t],
+	);
+
+	const mcp = useMemo((): CommandPanelMcpModel | undefined => {
+		if (!mcpReferences.enabled) return undefined;
+		if (scope.kind === "mcp") {
+			const toolQuery = normalizedFilter.slice(scope.query.length);
+			return {
+				kind: "server",
+				server: mcpServerRow(scope.server, false),
+				serverHint: t("slashPanel.mcp.citeServer"),
+				backHint: t("slashPanel.mcp.backHint"),
+				tools:
+					mcpTools.status === "ready"
+						? {
+								status: "ready",
+								rows: mcpTools.tools
+									.filter((tool) => matchesMcpQuery(toolQuery, tool.name))
+									.map((tool) => ({
+										id: tool.name,
+										label: tool.name,
+										...(tool.description ? { description: tool.description } : {}),
+										onSelect: () => citeMcp(scope.server, tool.name),
+									})),
+								emptyMessage: toolQuery ? t("slashPanel.emptyNoMatch") : t("slashPanel.mcp.noTools"),
+							}
+						: mcpTools.status === "error"
+							? { status: "error", message: t("slashPanel.mcp.loadFailed", { message: mcpTools.message }) }
+							: { status: "loading", message: t("slashPanel.mcp.loading") },
+			};
+		}
+		return {
+			kind: "list",
+			title: t("slashPanel.mcp.section"),
+			indexOffset: operation ? 1 : 0,
+			servers: mcpReferences.servers
+				.filter((server) => matchesMcpQuery(normalizedFilter, server.label, server.name))
+				.map((server) => mcpServerRow(server, isMcpServerDrillable(server, cwd))),
+		};
+	}, [citeMcp, cwd, mcpReferences, mcpServerRow, mcpTools, normalizedFilter, operation, scope, t]);
+
+	const entries = useMemo((): PanelEntry[] => {
+		if (mcp?.kind === "server") {
+			return [
+				{ select: mcp.server.onSelect },
+				...(mcp.tools.status === "ready" ? mcp.tools.rows.map((row) => ({ select: row.onSelect })) : []),
+			];
+		}
+		return [
+			...(operation ? [{ select: operation.onSelect }] : []),
+			...(mcp?.kind === "list"
+				? mcp.servers.map((row) => ({ select: row.onSelect, ...(row.drillable ? { drill: row.onSelect } : {}) }))
+				: []),
+			...items.map((skill) => ({ select: () => selectSkill(skill) })),
+		];
+	}, [items, mcp, operation, selectSkill]);
+
 	const keyBindings = useMemo((): ShortcutBinding[] => {
-		const itemCount = items.length + (operation ? 1 : 0);
+		const itemCount = entries.length;
+		const drill = entries[activeIndex]?.drill;
 		return [
 			{
 				key: "arrowdown",
@@ -166,21 +281,17 @@ export function useCommandPanelModel({
 			},
 			{
 				key: "enter",
-				run: () => {
-					if (operation && activeIndex === 0) {
-						operation.onSelect();
-						return;
-					}
-					const target = items[activeIndex - (operation ? 1 : 0)];
-					if (target) selectSkill(target);
-				},
+				run: () => entries[activeIndex]?.select(),
 			},
 			{
 				key: "escape",
-				run: () => onClose(),
+				// 下钻里 Esc 是返回上一层，不是收起面板。
+				run: () => (scope.kind === "mcp" ? enterScope(ROOT_SCOPE) : onClose()),
 			},
+			// 只在当前行能下钻时接管 Tab，否则 Tab 仍归输入框（填入输入预测等）。
+			...(drill ? [{ key: "tab", run: drill }] : []),
 		];
-	}, [activeIndex, items, onClose, operation, selectSkill]);
+	}, [activeIndex, enterScope, entries, onClose, scope.kind]);
 
 	useShortcutScope({
 		id: "overlay:command-panel",
@@ -265,6 +376,7 @@ export function useCommandPanelModel({
 			onHoverItem: setActiveIndex,
 			onSelectItem: selectSkill,
 			onSelectConnector,
+			...(mcp ? { mcp } : {}),
 		},
 	};
 }

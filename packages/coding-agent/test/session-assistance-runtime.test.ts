@@ -17,11 +17,11 @@ import {
 } from "../src/features/session-assistance/session-assistance-runtime.js";
 
 function createModel(provider: string, id: string): Model<Api> {
-	return { api: "openai-responses", provider, id, input: ["text"] } as Model<Api>;
+	return { api: "openai-responses", provider, id, input: ["text"], reasoning: true } as Model<Api>;
 }
 
 describe("CodingAgentSessionAssistanceRuntime", () => {
-	it("uses the injected model-call port and current conversation identity for session assistance", async () => {
+	it("uses the injected model-call port, current conversation identity and the lowest reasoning level", async () => {
 		const model = createModel("session-assistance-identity", "current");
 		const view = createView(model, [model], async () => "test-key");
 		const responses: AssistantMessage[] = [
@@ -53,8 +53,55 @@ describe("CodingAgentSessionAssistanceRuntime", () => {
 		sessionId = "conversation-43";
 		await expect(runtime.generateNextPrompts("用户：你好")).resolves.toEqual(["继续"]);
 		expect(streamFn).toHaveBeenCalledTimes(2);
-		expect(streamFn.mock.calls[0]?.[2]).toMatchObject({ sessionId: "conversation-42" });
-		expect(streamFn.mock.calls[1]?.[2]).toMatchObject({ sessionId: "conversation-43" });
+		expect(streamFn.mock.calls[0]?.[2]).toMatchObject({ sessionId: "conversation-42", reasoning: "minimal" });
+		expect(streamFn.mock.calls[1]?.[2]).toMatchObject({ sessionId: "conversation-43", reasoning: "minimal" });
+	});
+
+	it("applies saved preferences per task without changing the session, and falls back without carrying over reasoning", async () => {
+		const provider = "session-assistance-overrides";
+		const current = createModel(provider, "chat");
+		const title = { ...createModel(provider, "title"), reasoningLevels: ["low", "high"] };
+		const prediction = {
+			...createModel(provider, "predict"),
+			reasoningLevels: ["low", "medium"],
+			defaultReasoningLevel: "medium",
+		};
+		const view = createView(current, [prediction, current, title], async () => "test-key");
+		let titlePreference: { modelKey: string; reasoning: string } | undefined = {
+			modelKey: `${provider}/title`,
+			reasoning: "high",
+		};
+		let failTitle = false;
+		const calls: [string, string | undefined][] = [];
+		const runtime = new CodingAgentSessionAssistanceRuntime({
+			models: view,
+			readSessionId: () => "conversation",
+			readPreference: async (task) =>
+				task === "title.generate" ? titlePreference : { modelKey: `${provider}/predict`, reasoning: "invalid" },
+			streamFn: (model, context, options) => {
+				calls.push([model.id, options?.reasoning]);
+				const predicting = Boolean(context.tools?.length);
+				if (model.id === "title" && failTitle) throw new Error("Provider unavailable");
+				return completedStream({
+					...createAssistantMessage({ api: model.api, provider: model.provider, model: model.id }),
+					content: [{ type: "text", text: predicting ? '["继续"]' : `Title from ${model.id}` }],
+				});
+			},
+		});
+
+		await expect(runtime.generateTitle("你好", "")).resolves.toBe("Title from title");
+		await expect(runtime.generateNextPrompts("用户：你好")).resolves.toEqual(["继续"]);
+		failTitle = true;
+		await expect(runtime.generateTitle("你好", "")).resolves.toBe("Title from chat");
+		titlePreference = undefined;
+		await expect(runtime.generateTitle("你好", "")).resolves.toBe("Title from chat");
+		expect(calls).toEqual([
+			["title", "high"],
+			["predict", "medium"],
+			["title", "high"],
+			["chat", "minimal"],
+			["chat", "minimal"],
+		]);
 	});
 
 	it("keeps current-model priority, deduplication, available order and the three-candidate limit", async () => {

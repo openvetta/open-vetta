@@ -569,7 +569,9 @@
 		"imageLabel": "图片",
 		"originalLabel": "原图",
 		"processedLabel": "模型使用图",
-		"showInFolderButton": "在文件管理器中显示原图"
+		"showInFolderButton": "在文件管理器中显示原图",
+		"showInFinderButton": "在访达中显示原图",
+		"showInExplorerButton": "在资源管理器中显示原图"
 	},
 	"inputActionBar": {
 		"chip": {
@@ -1127,7 +1129,16 @@
 			"plugin": "插件",
 			"market": "市场"
 		},
-		"connectorsSection": "已接入"
+		"connectorsSection": "已接入",
+		"mcp": {
+			"section": "MCP",
+			"projectTag": "项目",
+			"citeServer": "让 Agent 使用这个 MCP",
+			"backHint": "Esc 返回",
+			"loading": "正在读取工具…",
+			"loadFailed": "读取工具失败：{{message}}",
+			"noTools": "这个 MCP 没有可用的工具"
+		}
 	},
 	"suggestionBubbles": {
 		"sendTooltip": "点击发送此建议"

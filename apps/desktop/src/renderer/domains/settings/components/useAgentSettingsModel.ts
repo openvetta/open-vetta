@@ -41,12 +41,14 @@ export interface AgentSettingsModel {
 		setCustomPrompt: (value: string) => void;
 		setPersonaId: (value: string) => void;
 		toggleAgentSkills: (checked: boolean) => void;
+		toggleInputMcpReferences: (checked: boolean) => void;
 		togglePromptPrediction: (checked: boolean) => void;
 		toggleVettaCli: (checked: boolean) => void;
 	};
 	agentSkillsEnabled: boolean;
 	customPrompt: string;
 	dirty: boolean;
+	inputMcpReferencesEnabled: boolean;
 	justSaved: boolean;
 	labels: AgentSettingsLabels;
 	personaId: string;
@@ -71,6 +73,8 @@ interface AgentSettingsLabels {
 	customInstructionsEdit: string;
 	customInstructionsPlaceholder: string;
 	defaultPersona: string;
+	inputMcpReferences: string;
+	inputMcpReferencesDescription: string;
 	inputPrediction: string;
 	inputPredictionDescription: string;
 	persona: string;
@@ -92,6 +96,7 @@ export function useAgentSettingsModel(): AgentSettingsModel {
 	const [justSaved, setJustSaved] = useState(false);
 	const [vettaCliEnabled, setVettaCliEnabled] = useState(true);
 	const [promptPredictionEnabled, setPromptPredictionEnabled] = useState(false);
+	const [inputMcpReferencesEnabled, setInputMcpReferencesEnabled] = useState(false);
 	const [agentSkillsEnabled, setAgentSkillsEnabled] = useState(true);
 
 	useEffect(() => {
@@ -104,6 +109,7 @@ export function useAgentSettingsModel(): AgentSettingsModel {
 		void window.vetta.config.get().then((config) => {
 			setVettaCliEnabled(config.experimental?.vettaCli === true);
 			setPromptPredictionEnabled(config.experimental?.promptPrediction === true);
+			setInputMcpReferencesEnabled(config.inputMcpReferences === true);
 			setAgentSkillsEnabled(config.experimental?.agentSkills !== false);
 		});
 	}, []);
@@ -118,6 +124,12 @@ export function useAgentSettingsModel(): AgentSettingsModel {
 		setPromptPredictionEnabled(checked);
 		void window.vetta.config.set({ experimental: { promptPrediction: checked } });
 		recordSettingsUsage({ tab: "agent", action: checked ? "enabled" : "disabled", target: "prompt-prediction" });
+	}, []);
+
+	const toggleInputMcpReferences = useCallback((checked: boolean) => {
+		setInputMcpReferencesEnabled(checked);
+		void window.vetta.config.set({ inputMcpReferences: checked });
+		recordSettingsUsage({ tab: "agent", action: checked ? "enabled" : "disabled", target: "input-mcp-references" });
 	}, []);
 
 	const toggleAgentSkills = useCallback((checked: boolean) => {
@@ -181,6 +193,8 @@ export function useAgentSettingsModel(): AgentSettingsModel {
 			customInstructionsEdit: t("agentSettings.customInstructionsEdit"),
 			customInstructionsPlaceholder: t("agentSettings.customInstructionsPlaceholder"),
 			defaultPersona: t("agentSettings.default"),
+			inputMcpReferences: t("agentSettings.inputMcpReferences"),
+			inputMcpReferencesDescription: t("agentSettings.inputMcpReferencesDesc"),
 			inputPrediction: t("agentSettings.inputPrediction"),
 			inputPredictionDescription: t("agentSettings.inputPredictionDesc"),
 			persona: t("agentSettings.persona"),
@@ -202,12 +216,14 @@ export function useAgentSettingsModel(): AgentSettingsModel {
 			setCustomPrompt,
 			setPersonaId,
 			toggleAgentSkills,
+			toggleInputMcpReferences,
 			togglePromptPrediction,
 			toggleVettaCli,
 		},
 		agentSkillsEnabled,
 		customPrompt,
 		dirty,
+		inputMcpReferencesEnabled,
 		justSaved,
 		labels,
 		personaId,

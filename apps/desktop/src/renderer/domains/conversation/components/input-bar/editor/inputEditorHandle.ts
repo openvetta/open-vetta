@@ -83,13 +83,20 @@ export function insertSkillToken(name: string, alias?: string, icon?: string, op
 	insert(() => [$createSkillTokenNode(name, alias, icon)], options);
 }
 
-export function insertConnectorToken(
-	name: string,
-	label: string,
-	iconUrl?: string,
-	options?: InsertTokenOptions,
-): void {
-	insert(() => [$createConnectorTokenNode(name, label, iconUrl)], options);
+export interface ConnectorTokenInput {
+	/** mcp.json 里的服务名。 */
+	name: string;
+	label: string;
+	iconUrl?: string;
+	/** 只引用该服务的某个工具时传入。 */
+	tool?: string;
+}
+
+export function insertConnectorToken(connector: ConnectorTokenInput, options?: InsertTokenOptions): void {
+	insert(
+		() => [$createConnectorTokenNode(connector.name, connector.label, connector.iconUrl, connector.tool)],
+		options,
+	);
 }
 
 export function insertFileToken(path: string, isDirectory = false, options?: InsertTokenOptions): void {

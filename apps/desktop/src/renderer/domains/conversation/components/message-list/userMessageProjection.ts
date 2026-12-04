@@ -1,5 +1,6 @@
 import { type ConversationUserMessageViewModel, userAuthoredText } from "@shared/conversation";
 import {
+	connectorTokenValue,
 	type InputSegment,
 	parseInputSegments,
 	type SerializedInputToken,
@@ -156,8 +157,11 @@ function projectInlineTokenAnnotations(
 				...range,
 			};
 		}
-		if ("name" in token) {
-			return { kind: token.kind, name: token.name, ...range };
+		if (token.kind === "connector") {
+			return { kind: "connector", name: connectorTokenValue(token.name, token.tool), ...range };
+		}
+		if (token.kind === "skill") {
+			return { kind: "skill", name: token.name, ...range };
 		}
 		return {
 			kind: token.kind,
