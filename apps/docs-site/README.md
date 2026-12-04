@@ -82,12 +82,14 @@ Fumadocs 搜索索引由站点内容生成，因此需要通过构建后的站�
 
 公开站点由 Vercel Git 集成自动发布，不必再跑 `vercel deploy`。
 
-- 项目：`vetta-docs`，Root Directory 为 `apps/docs-site`
-- 生产分支：`dev` → https://vetta-docs.vercel.app
+- 项目：`bent2685s-projects/vetta-docs`，Root Directory 为 `apps/docs-site`
+- 生产分支：`main` → https://docs.openvetta.com（DNS 在 Cloudflare，CNAME 指向 Vercel 并开启代理）。推到 `dev` 只会得到 Preview，正式站随发版合并进 `main` 才更新
 - PR 与其他分支：Preview 部署
 - 是否跳过未受影响的提交由 Vercel 项目自身的 monorepo 检测负责；不要添加依赖 Git 历史的 `ignoreCommand`，因为上传阶段会排除 `.git`
 
 GitHub Actions [`.github/workflows/docs-site.yml`](../../.github/workflows/docs-site.yml) 在同样的路径变更上跑 typecheck、测试和 `next build`，不重复执行 `vercel deploy`。
+
+文档页在构建时按语言预渲染成静态 HTML。访客看到的网址不带语言，由 `proxy.ts` 按 `FD_LOCALE` cookie 或 `Accept-Language` 改写到 `/zh/...`、`/en/...`，所以 `app/[lang]` 下的布局和页面只能从路由参数取语言，不能读请求头，也不能设 `force-dynamic`：那样每次访问都会跑一次函数，曾经因此耗尽托管额度、整站被停。
 
 默认 canonical 为 `https://docs.openvetta.com`；其他环境可通过 `DOCS_SITE_URL` 覆盖。
 
