@@ -148,7 +148,7 @@ export function useInputBarTriggerModel({
 		focusInputEditor();
 	}, []);
 	const handleConnectorSelect = useCallback((connector: ConnectorGridItem) => {
-		insertConnectorToken(connector.name, connector.label, connector.iconUrl, { replaceTrigger: true });
+		insertConnectorToken(connector, { replaceTrigger: true });
 		setTrigger(null);
 		focusInputEditor();
 	}, []);

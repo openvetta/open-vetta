@@ -48,6 +48,7 @@ function collect(node: LexicalNode, out: InputSegment[]): void {
 		out.push({
 			kind: "connector",
 			name: node.getName(),
+			...(node.getTool() ? { tool: node.getTool() } : {}),
 			label: node.getLabel(),
 			...(node.getIconUrl() ? { iconUrl: node.getIconUrl() } : {}),
 		});
@@ -138,7 +139,7 @@ function segmentNodes(segment: InputSegment): LexicalNode[] {
 			return [$createSkillTokenNode(segment.name, segment.alias, segment.icon)];
 		case "connector":
 			// 从旧文本还原时拿不到展示名与 logo，用真实名兜底；结构化来源保留完整展示信息。
-			return [$createConnectorTokenNode(segment.name, segment.label ?? segment.name, segment.iconUrl)];
+			return [$createConnectorTokenNode(segment.name, segment.label ?? segment.name, segment.iconUrl, segment.tool)];
 		case "file":
 			return [$createFileTokenNode(segment.path, segment.isDirectory ?? false)];
 		case "image":
