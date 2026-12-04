@@ -50,6 +50,7 @@ function renderFrame(
 				}}
 				port={1234}
 				getZoom={() => 1}
+				zoom={1}
 				bridge={bridge}
 				selected={selected}
 				entered={false}
