@@ -22,6 +22,8 @@ export default async function Layout({ params, children }: LayoutProps) {
 				tree={source.getPageTree(lang)}
 				{...baseOptions(lang)}
 				sidebar={{
+					// Prefetch requests still run the locale proxy and can repeat for the same link.
+					prefetch: false,
 					banner: <StudioBanner language={lang} />,
 				}}
 			>

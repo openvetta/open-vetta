@@ -42,4 +42,11 @@ describe("Vercel deployment contract", () => {
 			expect(contents, file).not.toMatch(/force-dynamic/u);
 		}
 	});
+
+	it("disables automatic prefetch for documentation sidebar links", () => {
+		const layout = readFileSync(resolve(appRoot, "app/[lang]/(docs)/layout.tsx"), "utf8");
+		const sidebarOptions = layout.match(/\bsidebar\s*=\s*\{\{(.*?)\}\}/su)?.[1];
+
+		expect(sidebarOptions).toMatch(/\bprefetch\s*:\s*false\b/u);
+	});
 });
