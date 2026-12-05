@@ -334,6 +334,51 @@ describe("MCP input schema projection", () => {
 		});
 	});
 
+	it("keeps parameter descriptions, defaults and portable constraints for the model", () => {
+		const schema = convertMcpJsonSchemaToTypeBox({
+			type: "object",
+			properties: {
+				title: {
+					type: "string",
+					title: "Title",
+					description: "Note title",
+					minLength: 1,
+					maxLength: 200,
+					pattern: "^(?P<name>\\w+)$",
+					format: "my-format",
+				},
+				page: { type: "integer", description: "Page number", default: 1, minimum: 1, maximum: 100 },
+				tags: { type: "array", items: { type: "string" }, maxItems: 5, examples: [["daily"]] },
+			},
+			required: ["title"],
+		});
+
+		expect(JSON.parse(JSON.stringify(schema.properties))).toEqual({
+			title: { type: "string", description: "Note title", minLength: 1, maxLength: 200 },
+			page: {
+				description: "Page number",
+				default: 1,
+				anyOf: [{ type: "null" }, { type: "integer", minimum: 1, maximum: 100 }],
+			},
+			tags: {
+				examples: [["daily"]],
+				anyOf: [{ type: "null" }, { type: "array", items: { type: "string" }, maxItems: 5 }],
+			},
+		});
+	});
+
+	it("converts a type list into a union that tries null first", () => {
+		const schema = convertMcpJsonSchemaToTypeBox({
+			type: "object",
+			properties: { since: { type: ["string", "null"], description: "ISO date" } },
+			required: ["since"],
+		});
+
+		expect(JSON.parse(JSON.stringify(schema.properties))).toEqual({
+			since: { description: "ISO date", anyOf: [{ type: "null" }, { type: "string" }] },
+		});
+	});
+
 	it("omits required entirely when the server declares no required properties", () => {
 		const schema = convertMcpJsonSchemaToTypeBox({
 			type: "object",

@@ -40,6 +40,19 @@ const UPDATE_MEMORY: McpTool = {
 	},
 };
 
+const WRITE_NOTE: McpTool = {
+	name: "write_note",
+	description: "Write one note.",
+	inputSchema: {
+		type: "object",
+		properties: {
+			title: { type: "string", minLength: 1, description: "Note title" },
+			content: { type: "string" },
+		},
+		required: ["title", "content"],
+	},
+};
+
 describe("MCP tool call through the Coding Agent projection", () => {
 	it("calls the server with only the arguments the model provided", async () => {
 		const { tool, calls } = projectedMcpTool(READ_NOTE);
@@ -83,6 +96,15 @@ describe("MCP tool call through the Coding Agent projection", () => {
 				args: { uri: "memory://a", append: "new line", options: { tag: "daily" } },
 			},
 		]);
+	});
+
+	it("rejects an empty title locally with the server's own constraint instead of calling the server", async () => {
+		const { tool, calls } = projectedMcpTool(WRITE_NOTE);
+
+		await expect(callAsModel(tool, { title: "", content: "body" })).rejects.toThrow(
+			"title: must NOT have fewer than 1 characters",
+		);
+		expect(calls).toEqual([]);
 	});
 
 	it("tells the model that optional non-nullable parameters may be null", () => {

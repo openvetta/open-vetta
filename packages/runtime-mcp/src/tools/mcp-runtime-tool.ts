@@ -10,11 +10,36 @@ import {
 	PRESERVE_MCP_TOOL_RESULT_POLICY,
 } from "./mcp-tool-result-policy.js";
 
+/** Annotations the model reads; `title` is omitted because generators such as Pydantic only echo the property name. */
+const MCP_ANNOTATION_KEYWORDS = ["description", "default", "examples"] as const;
+
+/**
+ * Constraints whose JSON Schema meaning is identical for the server and the local validator and that every model
+ * provider accepts. `pattern` (regex dialects differ, e.g. Python named groups) and `format` (local validation may be
+ * stricter than the server's parser) are deliberately left to the server.
+ */
+const MCP_CONSTRAINT_KEYWORDS = ["minLength", "maxLength", "minimum", "maximum", "minItems", "maxItems"] as const;
+
 /** Projects an MCP Tool input JSON Schema into the schema shown to the model and used for local validation. */
 export function convertMcpJsonSchemaToTypeBox(jsonSchema: unknown): TSchema {
 	if (!jsonSchema) return Type.Object({});
 	const schema = asRecord(jsonSchema);
 	if (!schema) return Type.Any();
+	// Keywords sit on the converted node itself; JSON Schema applies each constraint only to its own instance type.
+	return {
+		...convertMcpSchemaShape(schema),
+		...pickKeywords(schema, MCP_ANNOTATION_KEYWORDS),
+		...pickKeywords(schema, MCP_CONSTRAINT_KEYWORDS),
+	};
+}
+
+function convertMcpSchemaShape(schema: Readonly<Record<string, unknown>>): TSchema {
+	if (Array.isArray(schema.type)) {
+		const types = schema.type.filter((type): type is string => typeof type === "string");
+		return types.length > 0
+			? nullFirstUnion(types.map((type) => convertMcpSchemaShape({ ...schema, type })))
+			: Type.Any();
+	}
 
 	if (schema.type === "object") {
 		const required = Array.isArray(schema.required)
@@ -197,8 +222,16 @@ function nullFirstUnion(branches: readonly TSchema[]): TSchema {
 	return Type.Union([...branches.filter(isNullSchema), ...branches.filter((branch) => !isNullSchema(branch))]);
 }
 
+/** Keeps annotations on the outer schema so the model still reads them next to the property name. */
 function withNull(schema: TSchema): TSchema {
-	return acceptsNull(schema) ? schema : Type.Union([Type.Null(), schema]);
+	if (acceptsNull(schema)) return schema;
+	const valueSchema: TSchema = { ...schema };
+	for (const keyword of MCP_ANNOTATION_KEYWORDS) delete valueSchema[keyword];
+	return { ...Type.Union([Type.Null(), valueSchema]), ...pickKeywords(schema, MCP_ANNOTATION_KEYWORDS) };
+}
+
+function pickKeywords(schema: Readonly<Record<string, unknown>>, keywords: readonly string[]): Record<string, unknown> {
+	return Object.fromEntries(keywords.filter((keyword) => schema[keyword] !== undefined).map((k) => [k, schema[k]]));
 }
 
 function isNullSchema(schema: TSchema): boolean {
