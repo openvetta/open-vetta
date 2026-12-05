@@ -40,6 +40,8 @@ async function isValidLayoutRoot(root, expectedVersion) {
 			assertNonEmptyFile(join(root, "Vetta.exe")),
 			assertNonEmptyFile(join(root, "versions", expectedVersion, "Vetta.exe")),
 			assertNonEmptyFile(join(root, "versions", expectedVersion, "resources", "app.asar")),
+			// 没有它应用内更新每次都会 ENOENT 失败（openvetta/open-vetta#110）。
+			assertNonEmptyFile(join(root, "versions", expectedVersion, "resources", "app-update.yml")),
 		]);
 		return true;
 	} catch {

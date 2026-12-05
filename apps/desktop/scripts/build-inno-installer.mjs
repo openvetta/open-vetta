@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { stringify } from "yaml";
 import { verifyWindowsLayoutBranding } from "./windows-executable-branding.mjs";
+import { windowsAppUpdateConfigPath } from "./windows-version-layout.mjs";
 
 const require = createRequire(import.meta.url);
 const { appBuilderPath } = require("app-builder-bin");
@@ -49,17 +50,14 @@ export function unpackedDirectory(arch, root = releaseDir) {
 	return join(root, directory);
 }
 
-export async function writeAppUpdateConfig(sourceDir, version, publishConfig) {
-	const appUpdateConfigPath = join(sourceDir, "versions", version, "resources", "app-update.yml");
-	if (publishConfig) {
-		await writeFile(
-			appUpdateConfigPath,
-			stringify({ ...publishConfig, updaterCacheDirName: "vetta-updater" }),
-			"utf8",
-		);
-		return;
+// app-update.yml 由 afterPack（windows-version-layout.mjs）写进版本目录，MSI/ZIP 也靠它；
+// 这里只确认它确实存在，避免安装包又悄悄丢了应用内更新。
+export function assertAppUpdateConfig(sourceDir, version, publishConfig) {
+	if (!publishConfig) return;
+	const appUpdateConfigPath = windowsAppUpdateConfigPath(sourceDir, version);
+	if (!existsSync(appUpdateConfigPath)) {
+		throw new Error(`[build-inno] updater config missing from the packed version: ${appUpdateConfigPath}`);
 	}
-	await rm(appUpdateConfigPath, { force: true });
 }
 
 async function collectVerificationFiles(root, relativeRoot = "") {
@@ -97,10 +95,7 @@ async function main() {
 	await verifyWindowsLayoutBranding(sourceDir, version);
 
 	const publishConfig = Array.isArray(builderConfig.publish) ? builderConfig.publish[0] : undefined;
-	await writeAppUpdateConfig(sourceDir, version, publishConfig);
-	if (publishConfig) {
-		console.log(`[build-inno] wrote app-update.yml for ${publishConfig.provider}`);
-	}
+	assertAppUpdateConfig(sourceDir, version, publishConfig);
 	const fileName = `Vetta-${version}-win-${arch}.exe`;
 	const verificationManifestPath = join(releaseDir, `${fileName}.files.json`);
 	await writeInnoVerificationManifest(join(sourceDir, "versions", version), verificationManifestPath, version);

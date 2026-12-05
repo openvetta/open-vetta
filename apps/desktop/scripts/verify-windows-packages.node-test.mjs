@@ -9,7 +9,7 @@ import {
 	verifyExtractedWindowsLayout,
 } from "./verify-windows-packages.mjs";
 
-async function createLayout(root, version) {
+async function createLayout(root, version, { withUpdaterConfig = true } = {}) {
 	const versionDir = join(root, "versions", version);
 	await mkdir(join(versionDir, "resources"), { recursive: true });
 	await Promise.all([
@@ -17,6 +17,7 @@ async function createLayout(root, version) {
 		writeFile(join(root, "current.json"), `${JSON.stringify({ version })}\n`),
 		writeFile(join(versionDir, "Vetta.exe"), "application"),
 		writeFile(join(versionDir, "resources", "app.asar"), "archive"),
+		...(withUpdaterConfig ? [writeFile(join(versionDir, "resources", "app-update.yml"), "provider: generic\n")] : []),
 	]);
 }
 
@@ -42,6 +43,19 @@ test("Windows package inspection rejects an incomplete or wrong-version layout",
 	const root = await mkdtemp(join(tmpdir(), "vetta-windows-package-layout-"));
 	try {
 		await createLayout(root, "1.2.2");
+		await assert.rejects(
+			() => verifyExtractedWindowsLayout(root, "1.2.3"),
+			/expected one complete 1\.2\.3 layout/,
+		);
+	} finally {
+		await rm(root, { recursive: true, force: true });
+	}
+});
+
+test("Windows package inspection rejects a package that cannot update in-app", async () => {
+	const root = await mkdtemp(join(tmpdir(), "vetta-windows-package-layout-"));
+	try {
+		await createLayout(root, "1.2.3", { withUpdaterConfig: false });
 		await assert.rejects(
 			() => verifyExtractedWindowsLayout(root, "1.2.3"),
 			/expected one complete 1\.2\.3 layout/,
