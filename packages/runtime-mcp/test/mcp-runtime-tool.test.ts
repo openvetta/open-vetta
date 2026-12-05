@@ -12,6 +12,7 @@ import type {
 	McpToolsListResult,
 } from "../src/protocol/index.js";
 import {
+	convertMcpJsonSchemaToTypeBox,
 	createMcpRuntimeTool,
 	createMcpToolResultPolicy,
 	executeMcpToolCall,
@@ -290,6 +291,36 @@ describe("MCP Runtime Tool result policy", () => {
 				},
 			},
 		});
+	});
+});
+
+describe("MCP input schema projection", () => {
+	it("keeps only the properties the server declares as required", () => {
+		const schema = convertMcpJsonSchemaToTypeBox({
+			type: "object",
+			properties: {
+				path: { type: "string" },
+				section: { type: "string" },
+				filter: {
+					type: "object",
+					properties: { tag: { type: "string" }, since: { type: "string" } },
+					required: ["tag"],
+				},
+			},
+			required: ["path"],
+		});
+
+		expect(schema.required).toEqual(["path"]);
+		expect(schema.properties.filter.required).toEqual(["tag"]);
+	});
+
+	it("omits required entirely when the server declares no required properties", () => {
+		const schema = convertMcpJsonSchemaToTypeBox({
+			type: "object",
+			properties: { query: { type: "string" } },
+		});
+
+		expect(schema.required ?? []).toEqual([]);
 	});
 });
 

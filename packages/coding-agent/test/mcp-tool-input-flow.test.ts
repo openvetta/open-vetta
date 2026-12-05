@@ -1,0 +1,72 @@
+import type { ModelCallFrameCompositionContext, RuntimeToolDefinition } from "@vetta/runtime-core/kernel";
+import { createMcpRuntimeTool, type IMcpClient, type McpTool } from "@vetta/runtime-mcp";
+import { describe, expect, it } from "vitest";
+import { createCodingAgentToolProjectionPipeline } from "../src/tool-policy/tool-projection-policy.js";
+
+// openvetta/open-vetta#109: what FastMCP emits for
+// `read_note(path: str, section: str | None = None, limit: int | None = None)`.
+const READ_NOTE: McpTool = {
+	name: "read_note",
+	description: "Read one note.",
+	inputSchema: {
+		type: "object",
+		properties: {
+			path: { type: "string", title: "Path" },
+			section: { anyOf: [{ type: "string" }, { type: "null" }], default: null, title: "Section" },
+			limit: { anyOf: [{ type: "integer" }, { type: "null" }], default: null, title: "Limit" },
+		},
+		required: ["path"],
+	},
+};
+
+describe("MCP tool call through the Coding Agent projection", () => {
+	it("calls the server with only the arguments the model provided", async () => {
+		const { tool, calls } = projectedMcpTool(READ_NOTE);
+
+		await callAsModel(tool, { path: "notes/a.md", description: "Read the note" });
+
+		expect(calls).toEqual([{ name: "read_note", args: { path: "notes/a.md" } }]);
+	});
+});
+
+function projectedMcpTool(mcpTool: McpTool): {
+	readonly tool: RuntimeToolDefinition;
+	readonly calls: { readonly name: string; readonly args: unknown }[];
+} {
+	const calls: { name: string; args: unknown }[] = [];
+	const client = {
+		async callTool(name: string, args: unknown) {
+			calls.push({ name, args });
+			return { content: [{ type: "text" as const, text: "ok" }] };
+		},
+	} as unknown as IMcpClient;
+	const base = createMcpRuntimeTool(mcpTool, client, "demo");
+	const tool = createCodingAgentToolProjectionPipeline()
+		.projectTools(new Map([[base.name, base]]), frameContext())
+		.get(base.name);
+	if (!tool) throw new Error("Projected MCP Tool is missing");
+	return { tool, calls };
+}
+
+/** Mirrors the Turn engine: validate the model's arguments, then execute with the decoded input. */
+async function callAsModel(tool: RuntimeToolDefinition, args: Record<string, unknown>) {
+	if (!tool.validateInput) throw new Error("Projected MCP Tool is missing input validation");
+	const input = tool.validateInput(args);
+	return tool.execute({
+		sessionId: "session-1",
+		turnId: "turn-1",
+		toolCallId: "call-1",
+		input,
+		signal: new AbortController().signal,
+	});
+}
+
+function frameContext(): ModelCallFrameCompositionContext {
+	return {
+		sessionId: "session-1",
+		turnId: "turn-1",
+		messages: [],
+		signal: new AbortController().signal,
+		frame: { instructions: [], tools: new Map() },
+	};
+}

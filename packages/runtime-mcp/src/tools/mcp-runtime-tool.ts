@@ -10,31 +10,26 @@ import {
 	PRESERVE_MCP_TOOL_RESULT_POLICY,
 } from "./mcp-tool-result-policy.js";
 
-/** Preserve the legacy MCP JSON Schema projection used by Coding Agent tools. */
+/** Projects an MCP Tool input JSON Schema into the schema shown to the model and used for local validation. */
 export function convertMcpJsonSchemaToTypeBox(jsonSchema: unknown): TSchema {
 	if (!jsonSchema) return Type.Object({});
 	const schema = asRecord(jsonSchema);
 	if (!schema) return Type.Any();
 
 	if (schema.type === "object") {
+		const required = Array.isArray(schema.required)
+			? schema.required.filter((value): value is string => typeof value === "string")
+			: [];
 		const properties: Record<string, TSchema> = {};
 		const sourceProperties = asRecord(schema.properties);
 		if (sourceProperties) {
 			for (const [key, propertySchema] of Object.entries(sourceProperties)) {
-				properties[key] = convertMcpJsonSchemaToTypeBox(propertySchema);
+				const property = convertMcpJsonSchemaToTypeBox(propertySchema);
+				// Optional must be applied before Type.Object derives `required`; the server's list is the only source.
+				properties[key] = required.includes(key) ? property : Type.Optional(property);
 			}
 		}
-		const required = Array.isArray(schema.required)
-			? schema.required.filter((value): value is string => typeof value === "string")
-			: [];
-		const objectSchema = Type.Object(properties);
-		// Compatibility: the original adapter marked properties optional only after
-		// Type.Object materialized `required`, so its serialized required list remains unchanged.
-		for (const key of Object.keys(properties)) {
-			const property = objectSchema.properties[key];
-			if (!required.includes(key) && property) objectSchema.properties[key] = Type.Optional(property);
-		}
-		return objectSchema;
+		return Type.Object(properties);
 	}
 
 	if (schema.type === "array") {
