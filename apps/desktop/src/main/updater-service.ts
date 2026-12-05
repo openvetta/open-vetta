@@ -19,6 +19,25 @@ const DEFAULT_BACKGROUND_CHECK_MIN_GAP_MS = 30 * 60 * 1_000;
 
 export type UpdaterTranslate = (key: string, options?: Record<string, unknown>) => string;
 
+export type UpdateMode = "in-app" | "external" | "development";
+
+export interface UpdateModeInput {
+	isPackaged: boolean;
+	/** electron-updater 是否处于可用状态（即 `isUpdaterActive()`）。 */
+	updaterActive: boolean;
+	/** 是否有更新源：安装包里的 app-update.yml，或运行时显式设置的 feed。 */
+	hasUpdateSource: boolean;
+}
+
+/**
+ * 没有更新源的安装包（0.6.42 之前的 Windows MSI/ZIP 就是这样）每次检查都会因读不到
+ * app-update.yml 而失败，按「通过原安装渠道更新」处理：不再反复检查，也不把它报成网络问题。
+ */
+export function resolveUpdateMode({ isPackaged, updaterActive, hasUpdateSource }: UpdateModeInput): UpdateMode {
+	if (!isPackaged) return "development";
+	return updaterActive && hasUpdateSource ? "in-app" : "external";
+}
+
 /**
  * 宿主提供的系统电源事件。订阅发生在 app ready 之后（Electron 的 `powerMonitor`
  * 在 ready 前不可用），因此这里只暴露订阅函数，由 {@link UpdaterService.onAppReady} 调用。
@@ -65,7 +84,7 @@ export class UpdaterService {
 	constructor(
 		private readonly engine: UpdateEngine,
 		currentVersion: string,
-		private readonly mode: "in-app" | "external" | "development",
+		private readonly mode: UpdateMode,
 		private readonly translate: UpdaterTranslate,
 		options: UpdaterServiceOptions = {},
 	) {
