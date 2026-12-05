@@ -311,7 +311,27 @@ describe("MCP input schema projection", () => {
 		});
 
 		expect(schema.required).toEqual(["path"]);
-		expect(schema.properties.filter.required).toEqual(["tag"]);
+		expect(schema.properties.filter.anyOf[1].required).toEqual(["tag"]);
+	});
+
+	it("lets optional parameters accept null and tries null before other union branches", () => {
+		const schema = convertMcpJsonSchemaToTypeBox({
+			type: "object",
+			properties: {
+				path: { type: "string" },
+				section: { anyOf: [{ type: "string" }, { type: "null" }] },
+				limit: { type: "integer" },
+				meta: {},
+			},
+			required: ["path"],
+		});
+
+		expect(JSON.parse(JSON.stringify(schema.properties))).toEqual({
+			path: { type: "string" },
+			section: { anyOf: [{ type: "null" }, { type: "string" }] },
+			limit: { anyOf: [{ type: "null" }, { type: "integer" }] },
+			meta: {},
+		});
 	});
 
 	it("omits required entirely when the server declares no required properties", () => {

@@ -26,7 +26,9 @@ export function convertMcpJsonSchemaToTypeBox(jsonSchema: unknown): TSchema {
 			for (const [key, propertySchema] of Object.entries(sourceProperties)) {
 				const property = convertMcpJsonSchemaToTypeBox(propertySchema);
 				// Optional must be applied before Type.Object derives `required`; the server's list is the only source.
-				properties[key] = required.includes(key) ? property : Type.Optional(property);
+				// Models often send null for an omitted optional parameter. Accepting it here keeps the shared
+				// coercing validator from turning it into ""/0/false; execute() drops it before calling the server.
+				properties[key] = required.includes(key) ? property : Type.Optional(withNull(property));
 			}
 		}
 		return Type.Object(properties);
@@ -46,12 +48,8 @@ export function convertMcpJsonSchemaToTypeBox(jsonSchema: unknown): TSchema {
 	if (schema.type === "integer") return Type.Integer();
 	if (schema.type === "boolean") return Type.Boolean();
 	if (schema.type === "null") return Type.Null();
-	if (Array.isArray(schema.anyOf)) {
-		return Type.Union(schema.anyOf.map(convertMcpJsonSchemaToTypeBox));
-	}
-	if (Array.isArray(schema.oneOf)) {
-		return Type.Union(schema.oneOf.map(convertMcpJsonSchemaToTypeBox));
-	}
+	if (Array.isArray(schema.anyOf)) return nullFirstUnion(schema.anyOf.map(convertMcpJsonSchemaToTypeBox));
+	if (Array.isArray(schema.oneOf)) return nullFirstUnion(schema.oneOf.map(convertMcpJsonSchemaToTypeBox));
 	return Type.Any();
 }
 
@@ -155,7 +153,7 @@ export function createMcpRuntimeTool(
 			`External MCP tool "${mcpTool.name}" from server "${serverName}". The server did not provide a capability description. Use only when the user explicitly refers to this tool or its input schema clearly matches the requested operation; do not infer behavior from the server name alone.`,
 		inputSchema: convertMcpJsonSchemaToTypeBox(mcpTool.inputSchema),
 		execute: (request) =>
-			executeMcpToolCall(client, mcpTool, request.input, {
+			executeMcpToolCall(client, mcpTool, omitNullOptionalProperties(request.input, mcpTool.inputSchema), {
 				resultPolicy: options.resultPolicy,
 				context: {
 					sessionId: request.sessionId,
@@ -189,6 +187,69 @@ function directExecutionContext(toolName: string): McpToolResultContext {
 		serverName: "",
 		toolName,
 	};
+}
+
+/**
+ * Ajv with `coerceTypes` coerces null into the first union branch it tries (`string` -> ""), but leaves it alone
+ * when a `null` branch is tried first, while still coercing other values such as "7" -> 7.
+ */
+function nullFirstUnion(branches: readonly TSchema[]): TSchema {
+	return Type.Union([...branches.filter(isNullSchema), ...branches.filter((branch) => !isNullSchema(branch))]);
+}
+
+function withNull(schema: TSchema): TSchema {
+	return acceptsNull(schema) ? schema : Type.Union([Type.Null(), schema]);
+}
+
+function isNullSchema(schema: TSchema): boolean {
+	return schema.type === "null";
+}
+
+/** Inspects a converted schema; an unconstrained schema (Type.Any) already accepts null. */
+function acceptsNull(schema: TSchema): boolean {
+	if (isNullSchema(schema)) return true;
+	if (Array.isArray(schema.anyOf)) return schema.anyOf.some((branch: TSchema) => acceptsNull(branch));
+	return schema.type === undefined;
+}
+
+/** Inspects the server's own schema, which decides whether null is a meaningful value or an omission. */
+function jsonSchemaAcceptsNull(jsonSchema: unknown): boolean {
+	const schema = asRecord(jsonSchema);
+	if (!schema) return true;
+	if (schema.type === "null" || schema.nullable === true) return true;
+	if (Array.isArray(schema.type)) return schema.type.includes("null");
+	if (Array.isArray(schema.enum)) return schema.enum.includes(null);
+	const branches = Array.isArray(schema.anyOf) ? schema.anyOf : Array.isArray(schema.oneOf) ? schema.oneOf : undefined;
+	if (branches) return branches.some(jsonSchemaAcceptsNull);
+	return schema.type === undefined && !("const" in schema);
+}
+
+/** Drops null from optional parameters the server cannot accept null for, so null means "not provided". */
+function omitNullOptionalProperties<T>(value: T, jsonSchema: unknown): T {
+	const schema = asRecord(jsonSchema);
+	if (!schema) return value;
+	if (Array.isArray(value)) {
+		return (
+			schema.type === "array" && schema.items !== undefined
+				? value.map((item) => omitNullOptionalProperties(item, schema.items))
+				: value
+		) as T;
+	}
+	const record = asRecord(value);
+	const properties = asRecord(schema.properties);
+	if (!record || schema.type !== "object" || !properties) return value;
+	const required = Array.isArray(schema.required) ? schema.required : [];
+	const result: Record<string, unknown> = {};
+	for (const [key, propertyValue] of Object.entries(record)) {
+		const propertySchema = properties[key];
+		if (propertySchema === undefined) {
+			result[key] = propertyValue;
+			continue;
+		}
+		if (propertyValue === null && !required.includes(key) && !jsonSchemaAcceptsNull(propertySchema)) continue;
+		result[key] = omitNullOptionalProperties(propertyValue, propertySchema);
+	}
+	return result as T;
 }
 
 function asRecord(value: unknown): Record<string, unknown> | undefined {

@@ -19,6 +19,27 @@ const READ_NOTE: McpTool = {
 	},
 };
 
+// A TypeScript SDK (zod `.optional()`) style schema: optional parameters do not accept null.
+const UPDATE_MEMORY: McpTool = {
+	name: "update_memory",
+	description: "Edit one memory.",
+	inputSchema: {
+		type: "object",
+		properties: {
+			uri: { type: "string" },
+			old_string: { type: "string" },
+			new_string: { type: "string" },
+			append: { type: "string" },
+			priority: { type: "integer" },
+			options: {
+				type: "object",
+				properties: { dryRun: { type: "boolean" }, tag: { type: "string" } },
+			},
+		},
+		required: ["uri"],
+	},
+};
+
 describe("MCP tool call through the Coding Agent projection", () => {
 	it("calls the server with only the arguments the model provided", async () => {
 		const { tool, calls } = projectedMcpTool(READ_NOTE);
@@ -26,6 +47,54 @@ describe("MCP tool call through the Coding Agent projection", () => {
 		await callAsModel(tool, { path: "notes/a.md", description: "Read the note" });
 
 		expect(calls).toEqual([{ name: "read_note", args: { path: "notes/a.md" } }]);
+	});
+
+	it("passes explicit nulls for nullable parameters through instead of coercing them to empty values", async () => {
+		const { tool, calls } = projectedMcpTool(READ_NOTE);
+
+		await callAsModel(tool, { path: "notes/a.md", section: null, limit: null });
+
+		expect(calls).toEqual([{ name: "read_note", args: { path: "notes/a.md", section: null, limit: null } }]);
+	});
+
+	it("still accepts a numeric string for an integer parameter", async () => {
+		const { tool, calls } = projectedMcpTool(READ_NOTE);
+
+		await callAsModel(tool, { path: "notes/a.md", limit: "20" });
+
+		expect(calls).toEqual([{ name: "read_note", args: { path: "notes/a.md", limit: 20 } }]);
+	});
+
+	it("treats null for an optional non-nullable parameter as omitted", async () => {
+		const { tool, calls } = projectedMcpTool(UPDATE_MEMORY);
+
+		await callAsModel(tool, {
+			uri: "memory://a",
+			append: "new line",
+			old_string: null,
+			new_string: null,
+			priority: null,
+			options: { dryRun: null, tag: "daily" },
+		});
+
+		expect(calls).toEqual([
+			{
+				name: "update_memory",
+				args: { uri: "memory://a", append: "new line", options: { tag: "daily" } },
+			},
+		]);
+	});
+
+	it("tells the model that optional non-nullable parameters may be null", () => {
+		const { tool } = projectedMcpTool(UPDATE_MEMORY);
+
+		expect(tool.inputSchema).toMatchObject({
+			required: ["uri"],
+			properties: {
+				uri: { type: "string" },
+				old_string: { anyOf: [{ type: "null" }, { type: "string" }] },
+			},
+		});
 	});
 });
 
