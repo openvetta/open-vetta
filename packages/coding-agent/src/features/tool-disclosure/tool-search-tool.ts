@@ -30,17 +30,10 @@ export interface ToolSearchDetails {
 	readonly totalDeferred: number;
 }
 
-export const TOOL_SEARCH_DESCRIPTION = `Load deferred tools so they become callable.
+export const TOOL_SEARCH_DESCRIPTION = `Load tools from the "Deferred tools" list in the system prompt so they become callable starting with your next step in this turn; they stay loaded for the rest of the session.
 
-Only some tools are loaded up front. Every other available tool is listed in the "Deferred tools" section of the system prompt and cannot be called until it is loaded. Loaded tools stay callable for the rest of the session, starting with your next step in this turn.
-
-Query forms:
-- "select:name_a,name_b" loads exactly those tools. Prefer this when you know the names from the list.
-- Keywords (a capability like "chart" or "image edit", a plugin or MCP server name, or part of a tool name) load the best matches.
-
-Guidance:
-- Load every tool the task needs in one call.
-- If nothing matches, retry once with broader words taken from the list, then stop. Do not guess tool names.`;
+- Prefer "select:name_a,name_b" with names from the list; keywords load the best matches.
+- Load everything a task needs in one call. If nothing matches, retry once with broader words from the list, then stop; never guess tool names.`;
 
 /** The loader for deferred tools; it searches only the index it was built with. */
 export function createToolSearchTool(options: {
