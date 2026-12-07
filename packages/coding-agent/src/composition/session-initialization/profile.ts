@@ -28,6 +28,7 @@ export type CodingAgentSessionInitializationProfile = Pick<
 	| "knowledgeRuntime"
 	| "maxStopHookContinuations"
 	| "modelInputImageProcessor"
+	| "imageTextRecognizer"
 	| "ocrMaxConcurrent"
 	| "promptResourceSource"
 	| "promptSettingsSource"
@@ -79,6 +80,7 @@ export function createCodingAgentSessionInitializationProfile(
 		knowledgeRuntime: options.knowledgeRuntime,
 		maxStopHookContinuations: options.maxStopHookContinuations,
 		modelInputImageProcessor: options.modelInputImageProcessor,
+		imageTextRecognizer: options.imageTextRecognizer,
 		ocrMaxConcurrent: options.ocrMaxConcurrent,
 		promptResourceSource: options.promptResourceSource,
 		promptSettingsSource: options.promptSettingsSource,

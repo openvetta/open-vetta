@@ -10,7 +10,7 @@ import type {
 } from "@vetta/runtime-core/kernel";
 import type { SessionExtensionContinuationSource } from "@vetta/runtime-core/session-extensions";
 import type { McpDeferredToolController } from "@vetta/runtime-mcp";
-import { guardCodingToolRegistration } from "@vetta/runtime-tools";
+import { guardCodingToolRegistration, type ImageTextRecognizer } from "@vetta/runtime-tools";
 import { createEcosystemToolInterceptor } from "../../adapters/ecosystem/tool-interceptor-adapter.js";
 import { CodingAgentPromptRequestAdapter } from "../../adapters/runtime-core/prompt-request-adapter.js";
 import { CodingAgentLegacyImageSettingsRuntime } from "../../adapters/settings/legacy-image-settings-adapter.js";
@@ -42,8 +42,12 @@ import {
 import { wrapRuntimeToolsWithInterceptionPipeline } from "../../interception/tool/pipeline.js";
 import type { CodingAgentMemoryRolloverRuntime } from "../../memory/index.js";
 import type { ModelInputImageProcessor } from "../../model-context/image-normalization.js";
+import { gateImageTextRecognizer } from "../../model-context/image-text-recognition.js";
 import { CodingAgentModelCallFrameComposer } from "../../model-context/model-call-frame-composer.js";
-import { CodingAgentModelCallMessageFinalizer } from "../../model-context/model-call-message-finalizer.js";
+import {
+	CodingAgentModelCallMessageFinalizer,
+	createCodingAgentImageTextProjection,
+} from "../../model-context/model-call-message-finalizer.js";
 import type { AgentPluginRuntimeConfig } from "../../model-context/plugin-runtime.js";
 import { CodingAgentPromptRuntime } from "../../model-context/prompt-runtime.js";
 import type { CodingAgentModePromptResolver } from "../../model-context/system-prompt-sources.js";
@@ -66,6 +70,7 @@ import type {
 	CodingAgentSystemPromptOptionsResolver,
 	CodingAgentToolActivation,
 } from "../../runtime-contracts/index.js";
+import { getCodingAgentOcrExecutionGate } from "../../tool-policy/ocr-execution-gate.js";
 import type { CodingAgentSessionInitializationTimeline } from "../session-initialization/initialization-timeline.js";
 import type { CodingAgentSubagentRuntime } from "../subagent/runtime.js";
 import type { CodingToolsRuntimeComposition } from "../tool-surface/runtime-tools-composition.js";
@@ -137,6 +142,9 @@ export interface CodingAgentTurnCapabilitySessionAssemblyOptions {
 	readonly conversationContextProjector: NonNullable<RuntimeCapabilityDefinition["conversationContextProjector"]>;
 	readonly modelRuntime: RuntimeModel;
 	readonly modelInputImageProcessor?: ModelInputImageProcessor;
+	/** 模型不收图片时把图片转为文字的宿主能力；缺省时图片以"OCR 不可用"占位。 */
+	readonly imageTextRecognizer?: ImageTextRecognizer;
+	readonly ocrMaxConcurrent?: number;
 	readonly hookRuntime: EcosystemHookRuntime;
 	readonly pluginRuntime?: CodingAgentPluginRuntimeSource;
 	readonly pluginMcpRuntime?: CodingAgentPluginMcpRuntime;
@@ -255,6 +263,15 @@ export async function createCodingAgentTurnCapabilitySessionAssembly(
 		undefined,
 		options.modelInputImageProcessor,
 		options.imageSettingsSnapshots,
+		undefined,
+		undefined,
+		createCodingAgentImageTextProjection(
+			options.imageTextRecognizer &&
+				gateImageTextRecognizer(
+					options.imageTextRecognizer,
+					getCodingAgentOcrExecutionGate(options.ocrMaxConcurrent),
+				),
+		),
 	);
 	const enhanceSystemPromptOptions = async (
 		resolver: CodingAgentSystemPromptOptionsResolver,

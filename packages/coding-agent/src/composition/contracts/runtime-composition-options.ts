@@ -17,7 +17,7 @@ import type {
 import type { McpRuntimeToolSource } from "@vetta/runtime-mcp";
 import type { ConversationOwnershipManager } from "@vetta/runtime-storage/conversation";
 import type { SubagentTypeRegistryLike } from "@vetta/runtime-subagents";
-import type { CodingToolResultPolicy } from "@vetta/runtime-tools";
+import type { CodingToolResultPolicy, ImageTextRecognizer } from "@vetta/runtime-tools";
 import type { CodingAgentKnowledgeRuntime } from "../../features/knowledge/contracts.js";
 import type { CodingAgentSessionAssistancePreferenceReader } from "../../features/session-assistance/session-assistance-contract.js";
 import type { CodingAgentTodoRuntime } from "../../features/todo/contracts.js";
@@ -82,6 +82,8 @@ export interface CodingAgentRuntimeModelOptions {
 	readonly streamFn?: AgentCoreTurnEngineOptions["streamFn"];
 	/** 模型图片处理由最终平台选择；缺省时安全省略图片，不隐式选择 Node 实现。 */
 	readonly modelInputImageProcessor?: ModelInputImageProcessor;
+	/** 当前模型不收图片时，宿主用它把图片识别成文字；缺省则图片以"OCR 不可用"占位。 */
+	readonly imageTextRecognizer?: ImageTextRecognizer;
 }
 
 export interface CodingAgentRuntimeToolOptions {

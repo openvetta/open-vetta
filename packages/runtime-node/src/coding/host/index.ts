@@ -11,6 +11,11 @@ export {
 } from "./bash-executor.js";
 export { createNodeCommandProcessHost, NodeCommandProcessAbortedError } from "./command-process.js";
 export {
+	createDesktopImageTextRecognizer,
+	type DesktopImageTextRecognizerOptions,
+	getNodeImageTextRecognizer,
+} from "./desktop-image-text-recognizer.js";
+export {
 	createNodeDetachedProcessRegistry,
 	type NodeDetachedProcessRegistryOptions,
 } from "./detached-process-registry.js";

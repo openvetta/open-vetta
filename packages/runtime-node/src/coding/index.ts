@@ -28,6 +28,11 @@ export {
 	type CodingToolsFeatureOptions,
 	createCodingToolsFeature,
 } from "./coding-tools-feature.js";
+export {
+	createDesktopImageTextRecognizer,
+	type DesktopImageTextRecognizerOptions,
+	getNodeImageTextRecognizer,
+} from "./host/desktop-image-text-recognizer.js";
 export * from "./host/index.js";
 export {
 	type CodingToolExecutable,

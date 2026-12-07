@@ -26,7 +26,11 @@ import type {
 } from "@vetta/runtime-core";
 import { RetryableCleanup, RetryableCloseController } from "@vetta/runtime-core";
 import type { McpRuntimeToolSource } from "@vetta/runtime-mcp";
-import { nodeModelInputImageProcessor, nodeWorkspaceFactsFileSource } from "@vetta/runtime-node/coding";
+import {
+	getNodeImageTextRecognizer,
+	nodeModelInputImageProcessor,
+	nodeWorkspaceFactsFileSource,
+} from "@vetta/runtime-node/coding";
 import { createFileConversationPersistence, resolveSessionIdFromPath } from "@vetta/runtime-node/conversation";
 import type { CodingToolResultPolicy } from "@vetta/runtime-tools";
 import { normalizeProjectCwd, parseProjectLocation } from "@vetta/ssh-transport";
@@ -276,6 +280,7 @@ export class DesktopRuntimeBackendPool implements RuntimeHostSessionBackend {
 			...observationOptions,
 			modelInputImageProcessor:
 				this.options.compositionDefaults.modelInputImageProcessor ?? nodeModelInputImageProcessor,
+			imageTextRecognizer: this.options.compositionDefaults.imageTextRecognizer ?? getNodeImageTextRecognizer(),
 			ocrMaxConcurrent:
 				this.options.compositionDefaults.ocrMaxConcurrent ??
 				resolvePositiveInteger(process.env.VETTA_KB_OCR_CONCURRENCY),

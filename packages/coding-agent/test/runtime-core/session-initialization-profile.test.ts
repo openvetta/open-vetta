@@ -60,6 +60,7 @@ describe("Coding Agent session initialization profile", () => {
 			"enableSubagents",
 			"generateCompaction",
 			"hookConfigLayers",
+			"imageTextRecognizer",
 			"initialModel",
 			"initialThinkingLevel",
 			"knowledgeRuntime",

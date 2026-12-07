@@ -17,8 +17,32 @@ import {
 	resolveModelInputImageProcessor,
 } from "./image-normalization.js";
 import type { CodingAgentLegacyImageSettingsSource } from "./image-settings-source.js";
+import {
+	createSessionImageInputOverrides,
+	ImageTextCache,
+	type ImageTextRecognizer,
+	projectImagesToText,
+	type SessionImageInputOverrides,
+	UNAVAILABLE_IMAGE_TEXT_RECOGNIZER,
+} from "./image-text-recognition.js";
 
 export type CodingAgentImageSettingsSource = CodingAgentLegacyImageSettingsSource;
+
+/** 长寿命 finalizer 持有、由每回合 clone 共享引用的图片转文字状态。 */
+export interface CodingAgentImageTextProjection {
+	readonly recognizer: ImageTextRecognizer;
+	readonly cache: ImageTextCache;
+	/** 会话级覆盖；拒图恢复通过它让本会话不再向该模型发图。 */
+	readonly overrides: SessionImageInputOverrides;
+}
+
+export function createCodingAgentImageTextProjection(recognizer?: ImageTextRecognizer): CodingAgentImageTextProjection {
+	return {
+		recognizer: recognizer ?? UNAVAILABLE_IMAGE_TEXT_RECOGNIZER,
+		cache: new ImageTextCache(),
+		overrides: createSessionImageInputOverrides(),
+	};
+}
 
 /** 在最终模型调用边界应用动态图片预算与全局禁图语义。 */
 export class CodingAgentModelCallMessageFinalizer implements ModelCallMessageFinalizer {
@@ -28,6 +52,7 @@ export class CodingAgentModelCallMessageFinalizer implements ModelCallMessageFin
 		private readonly configurationSource?: RuntimeConfigurationSnapshotSource,
 		private readonly boundConfiguration?: CodingImageConfiguration,
 		private readonly configurationLease?: RuntimeConfigurationSnapshotLease,
+		readonly imageTextProjection: CodingAgentImageTextProjection = createCodingAgentImageTextProjection(),
 	) {}
 
 	bindForTurn(context: RuntimeSnapshotAcquireContext): ModelCallMessageFinalizer {
@@ -49,6 +74,7 @@ export class CodingAgentModelCallMessageFinalizer implements ModelCallMessageFin
 				undefined,
 				configuration,
 				lease,
+				this.imageTextProjection,
 			);
 		}
 		this.settings?.reloadImageSettings?.();
@@ -66,6 +92,10 @@ export class CodingAgentModelCallMessageFinalizer implements ModelCallMessageFin
 				...(lowWatermarkBytes === undefined ? {} : { getImageRequestLowWatermarkBytes: () => lowWatermarkBytes }),
 			},
 			this.imageProcessor,
+			undefined,
+			undefined,
+			undefined,
+			this.imageTextProjection,
 		);
 	}
 
@@ -75,11 +105,15 @@ export class CodingAgentModelCallMessageFinalizer implements ModelCallMessageFin
 
 	async finalize(input: ModelCallMessageFinalizationInput, signal: AbortSignal): Promise<readonly Message[]> {
 		signal.throwIfAborted();
+		const { recognizer, cache, overrides } = this.imageTextProjection;
+		const messages = overrides.acceptsImages(input.modelBinding.model)
+			? input.messages
+			: await projectImagesToText(input.messages, recognizer, cache, signal);
 		const autoResize = this.boundConfiguration?.autoResize ?? this.settings?.getImageAutoResize?.();
 		const normalized =
 			autoResize === false
-				? [...input.messages]
-				: await normalizeModelInputImages(input.messages, signal, {
+				? [...messages]
+				: await normalizeModelInputImages(messages, signal, {
 						processor: resolveModelInputImageProcessor(this.imageProcessor),
 						resizeOptions: this.boundConfiguration?.resize,
 					});

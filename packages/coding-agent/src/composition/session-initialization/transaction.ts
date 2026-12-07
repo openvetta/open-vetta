@@ -341,6 +341,8 @@ async function initializeSession<TOwnershipBinding>(
 				conversationContextProjector: options.conversationContextOverlay,
 				modelRuntime,
 				modelInputImageProcessor: profile.modelInputImageProcessor,
+				imageTextRecognizer: profile.imageTextRecognizer,
+				ocrMaxConcurrent: profile.ocrMaxConcurrent,
 				hookRuntime,
 				pluginRuntime,
 				pluginMcpRuntime,

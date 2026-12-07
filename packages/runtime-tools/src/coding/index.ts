@@ -44,6 +44,7 @@ export {
 	type CodingImageRequestBudgetConfiguration,
 	type CodingImageResizeConfiguration,
 } from "./image-configuration.js";
+export type { ImageTextRecognition, ImageTextRecognizer } from "./image-text-recognition.js";
 export {
 	CODING_TOOL_CATALOG_OBSERVATION,
 	CODING_TOOL_CONFIGURATION_ISSUE_OBSERVATION,
