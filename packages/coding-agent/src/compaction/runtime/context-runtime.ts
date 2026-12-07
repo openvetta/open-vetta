@@ -40,8 +40,8 @@ import {
 	prepareCompaction,
 } from "../index.js";
 import { CodingAgentAutomaticCompactionStrategy } from "./automatic-compaction-strategy.js";
+import { BackgroundCompaction } from "./background-compaction.js";
 import { CodingAgentCompactionCommitLifecycle } from "./compaction-commit-lifecycle.js";
-import { CompactionPrefireCache } from "./compaction-prefire-cache.js";
 import { CodingAgentContextSummaryStrategy } from "./context-summary-strategy.js";
 import { isRuntimeMessage, toCompactionSessionEntries } from "./conversation-compaction-projection.js";
 import { CodingAgentImageRequestFailureRecovery } from "./image-request-failure-recovery.js";
@@ -68,7 +68,7 @@ export class DefaultCodingAgentContextRuntime
 	private readonly extensionRuntime: CodingAgentCompactionExtensionRuntime | undefined;
 	private readonly now: () => number;
 	private readonly usage: RuntimeContextUsageTracker;
-	private readonly prefire: CompactionPrefireCache;
+	private readonly background: BackgroundCompaction;
 	private readonly automaticCompaction: CodingAgentAutomaticCompactionStrategy;
 	private readonly manualCompaction: CodingAgentManualCompactionStrategy;
 	private readonly contextSummary: CodingAgentContextSummaryStrategy;
@@ -91,10 +91,8 @@ export class DefaultCodingAgentContextRuntime
 			estimateDocumentTokens: (document) =>
 				estimateContextTokens(selectConversationDocumentModelMessages(document).filter(isRuntimeMessage)).tokens,
 		});
-		this.prefire = new CompactionPrefireCache({
-			resolveApiKey: options.resolveApiKey,
-			generateCompaction,
-			canAttempt: () => circuitBreaker.canAttempt(),
+		this.background = new BackgroundCompaction({
+			recordFailure: () => circuitBreaker.recordFailure(),
 			observations: options.observationPublisher,
 		});
 		const recordFactory = {
@@ -108,7 +106,7 @@ export class DefaultCodingAgentContextRuntime
 			generateCompaction,
 			failureRecovery: options.failureRecovery ?? new CodingAgentImageRequestFailureRecovery(),
 			circuitBreaker,
-			prefire: this.prefire,
+			background: this.background,
 			recordFactory,
 			recordEstimatedTokens: (tokens) => this.usage.recordEstimatedTokens(tokens),
 			timeoutMs: options.automaticCompactionTimeoutMs,
@@ -291,7 +289,7 @@ export class DefaultCodingAgentContextRuntime
 	}
 
 	dispose(): void {
-		this.prefire.dispose();
+		this.background.dispose();
 	}
 
 	private async transformWith(

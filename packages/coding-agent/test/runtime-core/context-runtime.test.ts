@@ -769,6 +769,7 @@ describe("DefaultCodingAgentContextRuntime", () => {
 			new AbortController().signal,
 		);
 
+		await vi.waitFor(() => expect(generateCompaction).toHaveBeenCalled());
 		expect(prepareSideRequest).toHaveBeenCalledWith(
 			[
 				...history,
@@ -789,7 +790,44 @@ describe("DefaultCodingAgentContextRuntime", () => {
 		);
 	});
 
-	it("continues without compacting when automatic compaction outlives its time budget", async () => {
+	it("applies a background summary at the threshold without ever waiting for it", async () => {
+		const history = [
+			userMessage("old request".repeat(40), 1),
+			assistantMessage("old response", 82, 2),
+			userMessage("current input", 3),
+		] satisfies Message[];
+		const observations: RuntimeSessionObservationEvent[] = [];
+		const summary = deferred<void>();
+		const generateCompaction = vi.fn(async (preparation: CompactionPreparation) => {
+			await summary.promise;
+			return summaryOf(preparation);
+		});
+		const runtime = new CodingAgentContextRuntime({
+			hookRuntime: createHookRuntime(),
+			resolveApiKey: () => "key",
+			resolveSettings: compactingSettings,
+			generateCompaction,
+		});
+		const input: ContextPreparationInput = {
+			...preparationInput(documentFromMessages(history), history, history, observations),
+			reason: "model_call",
+		};
+
+		const whileGenerating = await runtime.prepare(input, new AbortController().signal);
+		await vi.waitFor(() => expect(generateCompaction).toHaveBeenCalledOnce());
+		const stillGenerating = await runtime.prepare(input, new AbortController().signal);
+		summary.resolve();
+		await vi.waitFor(async () =>
+			expect((await runtime.prepare(input, new AbortController().signal)).compaction).toBeDefined(),
+		);
+
+		expect(whileGenerating.compaction).toBeUndefined();
+		expect(stillGenerating.compaction).toBeUndefined();
+		expect(generateCompaction).toHaveBeenCalledOnce();
+		expect(observations).toMatchObject([{ type: "compaction.start", reason: "threshold" }]);
+	});
+
+	it("stops waiting for a slow summary at the hard limit once, without cancelling it", async () => {
 		const history = [
 			userMessage("old request".repeat(40), 1),
 			assistantMessage("old response", 90, 2),
@@ -797,16 +835,18 @@ describe("DefaultCodingAgentContextRuntime", () => {
 		] satisfies Message[];
 		const observations: RuntimeSessionObservationEvent[] = [];
 		const generationSignals: AbortSignal[] = [];
+		const summary = deferred<void>();
 		const generateCompaction = vi.fn(
-			(
-				_preparation: CompactionPreparation,
+			async (
+				preparation: CompactionPreparation,
 				_model: unknown,
 				_apiKey: string,
 				_custom: unknown,
 				signal: AbortSignal,
 			) => {
 				generationSignals.push(signal);
-				return new Promise<CompactionResult>(() => undefined);
+				await summary.promise;
+				return summaryOf(preparation);
 			},
 		);
 		const runtime = new CodingAgentContextRuntime({
@@ -821,36 +861,83 @@ describe("DefaultCodingAgentContextRuntime", () => {
 			reason: "model_call",
 		};
 
-		const prepared = await runtime.prepare(input, new AbortController().signal);
+		const timedOut = await runtime.prepare(input, new AbortController().signal);
+		const afterTimeout = await runtime.prepare(input, new AbortController().signal);
+		const observedBeforeSummary = observations.length;
+		summary.resolve();
+		await vi.waitFor(async () =>
+			expect((await runtime.prepare(input, new AbortController().signal)).compaction).toBeDefined(),
+		);
 
-		expect(prepared.compaction).toBeUndefined();
-		expect(prepared.messages.map(messageText)).toEqual(history.map(messageText));
-		expect(generationSignals[0]?.aborted).toBe(true);
+		expect(timedOut.compaction).toBeUndefined();
+		expect(timedOut.messages.map(messageText)).toEqual(history.map(messageText));
+		expect(afterTimeout.compaction).toBeUndefined();
+		expect(generateCompaction).toHaveBeenCalledOnce();
+		expect(generationSignals[0]?.aborted).toBe(false);
+		expect(observedBeforeSummary).toBe(2);
 		expect(observations).toMatchObject([
 			{ type: "compaction.start", reason: "threshold" },
 			{
 				type: "compaction.end",
 				success: false,
 				reason: "threshold",
-				errorMessage: "Compaction did not finish within 10ms; continuing without it",
+				errorMessage: "Compaction did not finish within 10ms; it keeps running and applies once ready",
 			},
+			{ type: "compaction.start", reason: "threshold" },
 		]);
 	});
 
-	it("stops retrying automatic compaction after repeated timeouts", async () => {
+	it("reports a summary that failed in the background once the threshold is crossed", async () => {
+		const history = [
+			userMessage("old request".repeat(40), 1),
+			assistantMessage("old response", 72, 2),
+			userMessage("current input", 3),
+		] satisfies Message[];
+		const crossed = [...history.slice(0, 1), assistantMessage("old response", 82, 2), history[2]] satisfies Message[];
+		const observations: RuntimeSessionObservationEvent[] = [];
+		const generateCompaction = vi.fn(async (): Promise<CompactionResult> => {
+			throw new Error("provider unavailable");
+		});
+		const runtime = new CodingAgentContextRuntime({
+			hookRuntime: createHookRuntime(),
+			resolveApiKey: () => "key",
+			resolveSettings: compactingSettings,
+			generateCompaction,
+		});
+
+		await runtime.prepare(
+			{ ...preparationInput(documentFromMessages(history), history, history, observations), reason: "model_call" },
+			new AbortController().signal,
+		);
+		await vi.waitFor(() => expect(generateCompaction).toHaveBeenCalledOnce());
+		const silentWhileBelowThreshold = observations.length;
+		await runtime.prepare(
+			{ ...preparationInput(documentFromMessages(crossed), crossed, crossed, observations), reason: "model_call" },
+			new AbortController().signal,
+		);
+
+		expect(silentWhileBelowThreshold).toBe(0);
+		expect(observations).toMatchObject([
+			{ type: "compaction.start", reason: "threshold" },
+			{ type: "compaction.end", success: false, errorMessage: "provider unavailable" },
+		]);
+	});
+
+	it("stops starting summaries after repeated failures", async () => {
 		const history = [
 			userMessage("old request".repeat(40), 1),
 			assistantMessage("old response", 90, 2),
 			userMessage("current input", 3),
 		] satisfies Message[];
 		const observations: RuntimeSessionObservationEvent[] = [];
-		const generateCompaction = vi.fn(() => new Promise<CompactionResult>(() => undefined));
+		const generateCompaction = vi.fn(async (): Promise<CompactionResult> => {
+			throw new Error("provider unavailable");
+		});
 		const runtime = new CodingAgentContextRuntime({
 			hookRuntime: createHookRuntime(),
 			resolveApiKey: () => "key",
 			resolveSettings: compactingSettings,
 			generateCompaction,
-			automaticCompactionTimeoutMs: 5,
 		});
 		const input: ContextPreparationInput = {
 			...preparationInput(documentFromMessages(history), history, history, observations),
@@ -860,11 +947,16 @@ describe("DefaultCodingAgentContextRuntime", () => {
 		for (let attempt = 0; attempt < 3; attempt += 1) {
 			await runtime.prepare(input, new AbortController().signal);
 		}
-		const afterTimeouts = observations.length;
+		const afterFailures = observations.length;
 		await runtime.prepare(input, new AbortController().signal);
 
 		expect(generateCompaction).toHaveBeenCalledTimes(3);
-		expect(observations).toHaveLength(afterTimeouts);
+		expect(observations.at(-1)).toMatchObject({
+			type: "compaction.end",
+			success: false,
+			errorMessage: "provider unavailable",
+		});
+		expect(observations).toHaveLength(afterFailures);
 	});
 
 	it("persists a threshold compaction while keeping transient turn input outside the summary", async () => {
@@ -995,16 +1087,20 @@ describe("DefaultCodingAgentContextRuntime", () => {
 		);
 	});
 
-	it("does not generate or persist a compaction when the pre-compact hook blocks", async () => {
+	it("does not persist a compaction when the pre-compact hook blocks", async () => {
 		const history = [
 			userMessage("old request".repeat(40), 1),
 			assistantMessage("old response", 90, 2),
 			userMessage("kept request", 3),
 		] satisfies Message[];
 		const observations: RuntimeSessionObservationEvent[] = [];
-		const generateCompaction = vi.fn(async (_preparation: CompactionPreparation): Promise<CompactionResult> => {
-			throw new Error("must not run");
-		});
+		const generateCompaction = vi.fn(
+			async (preparation: CompactionPreparation): Promise<CompactionResult> => ({
+				summary: "summary",
+				firstKeptEntryId: preparation.firstKeptEntryId,
+				tokensBefore: preparation.tokensBefore,
+			}),
+		);
 		const hooks = createHookRuntime({
 			...emptyHookOutcome(),
 			shouldBlock: true,
@@ -1025,7 +1121,6 @@ describe("DefaultCodingAgentContextRuntime", () => {
 
 		expect(prepared.messages).toEqual(history);
 		expect(prepared.compaction).toBeUndefined();
-		expect(generateCompaction).not.toHaveBeenCalled();
 		expect(observations).toMatchObject([
 			{ type: "compaction.start", reason: "threshold", contextWindow: 100, thresholdTokens: 80, source: "agent" },
 			{
@@ -1653,3 +1748,19 @@ const MODEL: Model<Api> = {
 	contextWindow: 100,
 	maxTokens: 20,
 };
+
+function deferred<T>(): { readonly promise: Promise<T>; resolve(value: T): void } {
+	let resolve: (value: T) => void = () => undefined;
+	const promise = new Promise<T>((settle) => {
+		resolve = settle;
+	});
+	return { promise, resolve };
+}
+
+function summaryOf(preparation: CompactionPreparation): CompactionResult {
+	return {
+		summary: "summary",
+		firstKeptEntryId: preparation.firstKeptEntryId,
+		tokensBefore: preparation.tokensBefore,
+	};
+}

@@ -1,9 +1,10 @@
-import { type Message, providerAuthenticationError } from "@vetta/ai";
+import { type Api, type Message, type Model, providerAuthenticationError } from "@vetta/ai";
 import { runtimeFailureFromError } from "@vetta/runtime-core";
 import type {
 	ConsecutiveFailureCircuitBreaker,
 	ContextPreparationInput,
 	PreparedContext,
+	RuntimeSessionObservationEvent,
 } from "@vetta/runtime-core/kernel";
 import type {
 	CodingAgentCompactionExtensionRuntime,
@@ -14,16 +15,16 @@ import type {
 import {
 	type CompactionGenerationContext,
 	type CompactionPreparation,
+	type CompactionResult,
 	type CompactionSettings,
 	createInConversationSummaryRequest,
 	estimateContextTokens,
 	estimateTokens,
+	getCompactionPressure,
 	getCompactThreshold,
 	prepareCompaction,
-	shouldCompact,
-	shouldPrefire,
 } from "../index.js";
-import type { CompactionPrefireCache } from "./compaction-prefire-cache.js";
+import type { BackgroundCompaction } from "./background-compaction.js";
 import type { CodingAgentCompactionRecordFactoryOptions } from "./compaction-record-factory.js";
 import { createCodingAgentCompactionRecord } from "./compaction-record-factory.js";
 import {
@@ -44,15 +45,15 @@ export interface CodingAgentAutomaticCompactionStrategyOptions {
 	readonly generateCompaction: NonNullable<CodingAgentContextRuntimeOptions["generateCompaction"]>;
 	readonly failureRecovery: CodingAgentModelCallFailureRecovery;
 	readonly circuitBreaker: ConsecutiveFailureCircuitBreaker;
-	readonly prefire: CompactionPrefireCache;
+	readonly background: BackgroundCompaction;
 	readonly recordFactory: CodingAgentCompactionRecordFactoryOptions;
 	readonly recordEstimatedTokens: (tokens: number) => void;
 	readonly timeoutMs?: number;
 }
 
 /**
- * Runtime Core fails the whole Turn when a context checkpoint runs past five minutes. Automatic
- * compaction gives up a minute earlier so the Turn continues and the commit still fits.
+ * Runtime Core fails the whole Turn when a context checkpoint runs past five minutes. A model call
+ * stops waiting for the background summary a minute earlier so the Turn continues and the commit fits.
  */
 const DEFAULT_AUTOMATIC_COMPACTION_TIMEOUT_MS = 240_000;
 
@@ -113,69 +114,72 @@ export class CodingAgentAutomaticCompactionStrategy {
 		);
 
 		if (reason === "assistant_error" && !overflow) return unchanged(callMessages, assembledTokens);
-		if (!overflow && !shouldCompact(estimate.tokens, contextWindow, settings)) {
-			if (shouldPrefire(estimate.tokens, contextWindow, settings)) {
-				const generationContext = await this.generationContext(
-					input,
-					callMessages,
-					assembledTokens,
-					contextWindow,
-					settings,
-					signal,
-				);
-				this.options.prefire.start(entries, settings, model, input.modelBinding?.credential, generationContext);
-			}
-			return unchanged(callMessages, assembledTokens);
-		}
+		const pressure = overflow ? "overflow" : getCompactionPressure(estimate.tokens, contextWindow, settings);
+		if (pressure === "below") return unchanged(callMessages, assembledTokens);
 		const compactionReason = overflow ? "overflow" : "threshold";
-		const preparation = prepareCompaction(entries, settings);
-		const skipReason = this.skipReason(preparation);
-		// Crossing the threshold again is checked on every model call; a skip there is not news worth
-		// a failure line each time. Overflow still reports it because the model call cannot proceed.
-		if (skipReason && compactionReason === "threshold") return unchanged(callMessages, assembledTokens);
-		await input.reportObservation({
-			type: "compaction.start",
-			reason: compactionReason,
-			contextTokens: estimate.tokens,
-			contextWindow,
-			thresholdTokens: getCompactThreshold(contextWindow, settings),
-			source: "agent",
-		});
-		if (skipReason || !preparation) {
-			await input.reportObservation({
-				type: "compaction.end",
-				success: false,
+		const report = (observation: CompactionEndObservation) =>
+			input.reportObservation({ type: "compaction.end", reason: compactionReason, source: "agent", ...observation });
+		const reportStart = () =>
+			input.reportObservation({
+				type: "compaction.start",
 				reason: compactionReason,
-				errorMessage: skipReason,
+				contextTokens: estimate.tokens,
+				contextWindow,
+				thresholdTokens: getCompactThreshold(contextWindow, settings),
 				source: "agent",
 			});
-			return unchanged(callMessages, assembledTokens);
-		}
 
+		let job = this.options.background.current(entries);
+		if (job?.state.status === "failed") {
+			// A summary that failed in the background is news once the context needs it.
+			const error = job.state.error;
+			this.options.background.discard(job);
+			job = undefined;
+			if (pressure !== "prefire") {
+				await reportStart();
+				await report({ success: false, errorMessage: errorMessage(error), failure: compactionFailure(error) });
+				return unchanged(callMessages, assembledTokens);
+			}
+		}
+		if (!job) {
+			const preparation = prepareCompaction(entries, settings);
+			const skipReason = this.skipReason(preparation);
+			if (skipReason || !preparation) {
+				// Crossing the threshold again is checked on every model call; a skip there is not news
+				// worth a failure line each time. Overflow still reports it because the call cannot proceed.
+				if (overflow) {
+					await reportStart();
+					await report({ success: false, errorMessage: skipReason });
+				}
+				return unchanged(callMessages, assembledTokens);
+			}
+			const generationContext = overflow
+				? { reasoning: input.modelBinding?.reasoning }
+				: await this.generationContext(input, callMessages, assembledTokens, contextWindow, settings, signal);
+			const credential = input.modelBinding?.credential;
+			job = this.options.background.start(entries, preparation, (jobSignal) =>
+				this.generate(preparation, model, credential, generationContext, jobSignal),
+			);
+			if (!job) return unchanged(callMessages, assembledTokens);
+		}
+		if (pressure === "prefire") return unchanged(callMessages, assembledTokens);
+		const mustWait = pressure === "overflow" || (pressure === "hard-limit" && !job.waitedAtHardLimit);
+		if (job.state.status === "running" && !mustWait) return unchanged(callMessages, assembledTokens);
+
+		await reportStart();
 		const timeoutMs = this.options.timeoutMs ?? DEFAULT_AUTOMATIC_COMPACTION_TIMEOUT_MS;
 		const deadline = new AbortController();
-		const timer = setTimeout(
-			() =>
-				deadline.abort(
-					new Error(`Compaction did not finish within ${formatDuration(timeoutMs)}; continuing without it`),
-				),
-			timeoutMs,
-		);
+		const timer = setTimeout(() => deadline.abort(new CompactionWaitTimeout(timeoutMs)), timeoutMs);
 		const attemptSignal = AbortSignal.any([signal, deadline.signal]);
 		try {
-			const apiKey = input.modelBinding?.credential
-				? await input.modelBinding.credential.resolve()
-				: await this.options.resolveApiKey(model);
-			if (!apiKey) {
-				await input.reportObservation({
-					type: "compaction.end",
+			if (job.state.status === "running") await untilAborted(job.settled, attemptSignal);
+			if (job.state.status === "failed") {
+				// The job already counted against the circuit breaker when it failed.
+				this.options.background.discard(job);
+				await report({
 					success: false,
-					reason: compactionReason,
-					errorMessage: `No API key for ${model.provider}`,
-					failure: runtimeFailureFromError(
-						providerAuthenticationError(model, `No credentials configured for ${model.provider}/${model.id}`),
-					),
-					source: "agent",
+					errorMessage: errorMessage(job.state.error),
+					failure: compactionFailure(job.state.error),
 				});
 				return unchanged(callMessages, assembledTokens);
 			}
@@ -184,54 +188,27 @@ export class CodingAgentAutomaticCompactionStrategy {
 				attemptSignal,
 			);
 			if (preHookOutcome.shouldStop || preHookOutcome.shouldBlock) {
-				await input.reportObservation({
-					type: "compaction.end",
+				await report({
 					success: false,
-					reason: compactionReason,
 					errorMessage:
 						preHookOutcome.stopReason ?? preHookOutcome.blockReason ?? "Compaction blocked by ecosystem hook",
-					source: "agent",
 				});
 				return unchanged(callMessages, assembledTokens);
 			}
-			await untilAborted(
-				this.options.memoryRollover?.beforeCompaction({ preparation, model, apiKey, signal: attemptSignal }),
-				attemptSignal,
-			);
-
 			const extensionResult = await untilAborted(
-				extensionRuntime?.beforeCompaction({ preparation, branchEntries: entries, signal: attemptSignal }),
+				extensionRuntime?.beforeCompaction({
+					preparation: job.preparation,
+					branchEntries: entries,
+					signal: attemptSignal,
+				}),
 				attemptSignal,
 			);
 			if (extensionResult?.cancel) {
-				await input.reportObservation({
-					type: "compaction.end",
-					success: false,
-					reason: compactionReason,
-					errorMessage: "Compaction cancelled by extension",
-					source: "agent",
-				});
+				await report({ success: false, errorMessage: "Compaction cancelled by extension" });
 				return unchanged(callMessages, assembledTokens);
 			}
-			const prefired = extensionResult?.compaction ? undefined : this.options.prefire.take(entries);
-			const generationContext =
-				overflow || prefired || extensionResult?.compaction
-					? { reasoning: input.modelBinding?.reasoning }
-					: await this.generationContext(
-							input,
-							callMessages,
-							assembledTokens,
-							contextWindow,
-							settings,
-							attemptSignal,
-						);
-			const result =
-				extensionResult?.compaction ??
-				prefired ??
-				(await untilAborted(
-					this.options.generateCompaction(preparation, model, apiKey, undefined, attemptSignal, generationContext),
-					attemptSignal,
-				));
+			const result = extensionResult?.compaction ?? this.options.background.take(job);
+			if (!result) throw new Error("Background compaction was superseded before it could be applied");
 			attemptSignal.throwIfAborted();
 			const record = createCodingAgentCompactionRecord(
 				result,
@@ -260,19 +237,35 @@ export class CodingAgentAutomaticCompactionStrategy {
 			this.options.recordEstimatedTokens(compactedEstimate);
 			return { messages, estimatedTokens: compactedEstimate, compaction: record };
 		} catch (error) {
-			this.options.circuitBreaker.recordFailure();
-			await input.reportObservation({
-				type: "compaction.end",
-				success: false,
-				reason: compactionReason,
-				errorMessage: error instanceof Error ? error.message : String(error),
-				failure: runtimeFailureFromError(error, { origin: "provider", code: "COMPACTION_FAILED" }),
-				source: "agent",
-			});
+			const waitedTooLong = deadline.signal.aborted && !signal.aborted;
+			if (waitedTooLong && job.state.status === "running") {
+				// The summary keeps generating; later calls adopt it without stopping again.
+				this.options.background.markWaitedAtHardLimit(job);
+			} else if (!signal.aborted) {
+				this.options.circuitBreaker.recordFailure();
+			}
+			await report({ success: false, errorMessage: errorMessage(error), failure: compactionFailure(error) });
 			return unchanged(callMessages, assembledTokens);
 		} finally {
 			clearTimeout(timer);
 		}
+	}
+
+	/** Generates the summary of one history prefix, off the model call that started it. */
+	private async generate(
+		preparation: CompactionPreparation,
+		model: Model<Api>,
+		credential: { resolve(): Promise<string | undefined> | string | undefined } | undefined,
+		generationContext: CompactionGenerationContext,
+		signal: AbortSignal,
+	): Promise<CompactionResult> {
+		const apiKey = credential ? await credential.resolve() : await this.options.resolveApiKey(model);
+		if (!apiKey) {
+			throw providerAuthenticationError(model, `No credentials configured for ${model.provider}/${model.id}`);
+		}
+		await this.options.memoryRollover?.beforeCompaction({ preparation, model, apiKey, signal });
+		signal.throwIfAborted();
+		return await this.options.generateCompaction(preparation, model, apiKey, undefined, signal, generationContext);
 	}
 
 	/**
@@ -311,6 +304,27 @@ export class CodingAgentAutomaticCompactionStrategy {
 		}
 		return undefined;
 	}
+}
+
+type CompactionEndObservation = Omit<
+	Extract<RuntimeSessionObservationEvent, { readonly type: "compaction.end" }>,
+	"type" | "reason" | "source"
+>;
+
+/** Waiting for the background summary ran out of the checkpoint's budget. */
+class CompactionWaitTimeout extends Error {
+	constructor(timeoutMs: number) {
+		super(`Compaction did not finish within ${formatDuration(timeoutMs)}; it keeps running and applies once ready`);
+		this.name = "CompactionWaitTimeout";
+	}
+}
+
+function compactionFailure(error: unknown) {
+	return runtimeFailureFromError(error, { origin: "provider", code: "COMPACTION_FAILED" });
+}
+
+function errorMessage(error: unknown): string {
+	return error instanceof Error ? error.message : String(error);
 }
 
 /** Settles with the signal's reason as soon as it aborts, even when the work ignores the signal. */

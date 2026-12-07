@@ -2,11 +2,10 @@ import { describe, expect, test } from "vitest";
 import {
 	DEFAULT_COMPACTION_SETTINGS,
 	fingerprintCompactionPrefix,
+	getCompactHardLimit,
+	getCompactionPressure,
 	getCompactThreshold,
-	isPrefireCacheValid,
 	PREFIRE_LEAD_PERCENT,
-	type PrefireCache,
-	shouldPrefire,
 } from "../src/compaction/index.js";
 import type { CodingAgentSessionEntry as SessionEntry } from "../src/sessions/index.js";
 
@@ -47,54 +46,27 @@ describe("fingerprintCompactionPrefix", () => {
 	});
 });
 
-describe("isPrefireCacheValid", () => {
-	function cacheFor(entries: SessionEntry[], firstKept: string): PrefireCache {
-		const fingerprint = fingerprintCompactionPrefix(entries, firstKept);
-		if (!fingerprint) throw new Error("test setup: fingerprint undefined");
-		return {
-			fingerprint,
-			result: { summary: "s", firstKeptEntryId: firstKept, tokensBefore: 100, details: undefined },
-		};
-	}
-
-	test("valid when prefix unchanged even after new tail messages", () => {
-		const atPrefire = [entry("a"), entry("b"), entry("c")];
-		const cache = cacheFor(atPrefire, "c");
-		const atTrigger = [...atPrefire, entry("d"), entry("e")];
-		expect(isPrefireCacheValid(cache, atTrigger)).toBe(true);
-	});
-
-	test("invalid after rewind/branch (prefix changed)", () => {
-		const cache = cacheFor([entry("a"), entry("b"), entry("c")], "c");
-		expect(isPrefireCacheValid(cache, [entry("a"), entry("X"), entry("c"), entry("d")])).toBe(false);
-	});
-
-	test("invalid when branch already ends with a compaction", () => {
-		const atPrefire = [entry("a"), entry("b"), entry("c")];
-		const cache = cacheFor(atPrefire, "c");
-		expect(isPrefireCacheValid(cache, [...atPrefire, compactionEntry("comp")])).toBe(false);
-	});
-
-	test("invalid on empty branch", () => {
-		const cache = cacheFor([entry("a"), entry("b"), entry("c")], "c");
-		expect(isPrefireCacheValid(cache, [])).toBe(false);
-	});
-});
-
-describe("shouldPrefire", () => {
+describe("getCompactionPressure", () => {
 	const window = 200_000;
 	const settings = DEFAULT_COMPACTION_SETTINGS;
 	const threshold = getCompactThreshold(window, settings);
+	const hardLimit = getCompactHardLimit(window, settings);
 	const lead = Math.floor((window * PREFIRE_LEAD_PERCENT) / 100);
 
-	test("fires inside the lead band, not before, not at threshold", () => {
-		expect(shouldPrefire(threshold - lead - 1, window, settings)).toBe(false);
-		expect(shouldPrefire(threshold - lead, window, settings)).toBe(true);
-		expect(shouldPrefire(threshold - 1, window, settings)).toBe(true);
-		expect(shouldPrefire(threshold, window, settings)).toBe(false);
+	test("rises from prefire through the threshold to the hard limit", () => {
+		expect(getCompactionPressure(threshold - lead - 1, window, settings)).toBe("below");
+		expect(getCompactionPressure(threshold - lead, window, settings)).toBe("prefire");
+		expect(getCompactionPressure(threshold, window, settings)).toBe("prefire");
+		expect(getCompactionPressure(threshold + 1, window, settings)).toBe("threshold");
+		expect(getCompactionPressure(hardLimit, window, settings)).toBe("threshold");
+		expect(getCompactionPressure(hardLimit + 1, window, settings)).toBe("hard-limit");
 	});
 
-	test("never fires without a context window", () => {
-		expect(shouldPrefire(1000, 0, settings)).toBe(false);
+	test("puts the hard limit halfway between the threshold and the window", () => {
+		expect(hardLimit).toBe(threshold + (window - threshold) / 2);
+	});
+
+	test("never asks for compaction without a context window", () => {
+		expect(getCompactionPressure(1000, 0, settings)).toBe("below");
 	});
 });

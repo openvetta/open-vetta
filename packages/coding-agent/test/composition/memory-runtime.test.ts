@@ -211,7 +211,8 @@ describe("Greenfield CLI memory runtime", () => {
 		);
 		const responses = [
 			assistantMessage([{ type: "text", text: "First response." }], "stop", 1_000),
-			assistantMessage([{ type: "text", text: "Second response." }], "stop", 6_000),
+			// Past the rollover hard limit (6,800 of 8,000), so the turn waits for the summary.
+			assistantMessage([{ type: "text", text: "Second response." }], "stop", 7_000),
 		];
 		let responseIndex = 0;
 		const composition = await createCodingAgentRuntimeComposition({

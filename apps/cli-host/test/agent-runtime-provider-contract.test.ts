@@ -846,9 +846,10 @@ function sessionContinuityResponse(
 			return { kind: "events", events: textResponseEvents("Continuation resumed after rollover.") };
 		}
 		rolloverTriggeredFixtures.add(fixture.root);
+		// Past the rollover hard limit (6,800 of 8,000), so the same Turn waits for the summary.
 		return {
 			kind: "events",
-			events: textResponseEvents("Continuation rollover response.", { inputTokens: 5_999, outputTokens: 1 }),
+			events: textResponseEvents("Continuation rollover response.", { inputTokens: 6_999, outputTokens: 1 }),
 		};
 	}
 	if (currentUserText.includes(`seed-${semantic}-resources`)) {
