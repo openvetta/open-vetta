@@ -20,6 +20,7 @@ import { createToolOriginResolver } from "../../tool-policy/disclosure/tool-orig
 import { replayToolActivations, TOOL_ACTIVATION_ENTRY_TYPE, type ToolActivationEntryData } from "./activation-entry.js";
 import { ToolActivationSequence } from "./activation-ledger.js";
 import { createToolSearchTool } from "./tool-search-tool.js";
+import { createUnlistedToolStub } from "./unlisted-tool-stub.js";
 
 export interface CodingAgentToolDisclosureRuntimeOptions {
 	/**
@@ -73,6 +74,7 @@ export class CodingAgentToolDisclosureRuntime implements CodingAgentToolDisclosu
 					index,
 					activate: (toolNames, query) => this.activate(toolNames, { kind: "search", query }),
 				}),
+			createStub: (tool) => createUnlistedToolStub(tool, (toolName) => this.activate([toolName], { kind: "call" })),
 		});
 	}
 

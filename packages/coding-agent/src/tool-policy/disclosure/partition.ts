@@ -30,11 +30,13 @@ export interface ToolDisclosureInput {
 export function partitionToolSurface(
 	input: ToolDisclosureInput & {
 		readonly createToolSearch: (index: readonly ToolIndexEntry[]) => RuntimeToolDefinition;
+		readonly createStub: (tool: RuntimeToolDefinition) => RuntimeToolDefinition;
 	},
 ): ToolDisclosurePartition {
-	if (input.mode === "full") return { listed: input.eligible, index: [] };
+	const unlisted = new Map<string, RuntimeToolDefinition>();
+	if (input.mode === "full") return { listed: input.eligible, unlisted, index: [] };
 	const index = buildToolIndex(input.eligible, input.originOf);
-	if (index.length === 0) return { listed: input.eligible, index };
+	if (index.length === 0) return { listed: input.eligible, unlisted, index };
 	const deferred = new Set(index.map(({ name }) => name));
 	const listed = new Map<string, RuntimeToolDefinition>();
 	let contributionIndex = 0;
@@ -48,10 +50,11 @@ export function partitionToolSurface(
 			continue;
 		}
 		const rank = input.ledger.rank(name);
-		if (rank !== undefined) listed.set(name, withModelOrder(tool, LOADED_TOOL_BASE + rank));
+		if (rank === undefined) unlisted.set(name, input.createStub(tool));
+		else listed.set(name, withModelOrder(tool, LOADED_TOOL_BASE + rank));
 	}
 	listed.set(TOOL_SEARCH_TOOL_NAME, input.createToolSearch(index));
-	return { listed, index };
+	return { listed, unlisted, index };
 }
 
 /** Names a request carries for an eligible name list, in send order, `tool_search` included. */

@@ -12,3 +12,4 @@ export {
 	type ToolSearchDetails,
 	type ToolSearchInput,
 } from "./tool-search-tool.js";
+export { createUnlistedToolStub, type ToolNotLoadedDetails } from "./unlisted-tool-stub.js";

@@ -37,6 +37,8 @@ export type ToolActivationSource =
 export interface ToolDisclosurePartition {
 	/** Tools sent to the provider, with the projected `modelOrder` that fixes their send order. */
 	readonly listed: ReadonlyMap<string, RuntimeToolDefinition>;
+	/** Executable but never sent: a stand-in for each deferred tool not loaded yet, so a call by name loads it. */
+	readonly unlisted: ReadonlyMap<string, RuntimeToolDefinition>;
 	/** Eligible tools that are not always loaded, sorted; empty in `full` mode. Never depends on the ledger. */
 	readonly index: readonly ToolIndexEntry[];
 }

@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { type Api, type AssistantMessage, type AssistantMessageEvent, EventStream, type Model } from "@vetta/ai";
 import type { CodingAgentRuntimeComposition } from "@vetta/coding-agent/composition";
 import type { CodingAgentPluginRuntimeSource, CodingAgentRuntimeModelSource } from "@vetta/coding-agent/host-services";
+import { CODING_AGENT_PERMISSION_MODE_SET } from "@vetta/coding-agent/session-extensions";
 import { createMcpServerRuntimeToolSource, type McpClientHandle, type McpTool } from "@vetta/runtime-mcp";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createCodingAgentRuntimeComposition } from "./fixtures/runtime-composition.js";
@@ -182,6 +183,48 @@ describe("progressive tool disclosure keeps the model request prefix stable", ()
 		await session.dispose();
 	});
 
+	it("loads a deferred tool the model calls by name without running it, then runs the retry", async () => {
+		const harness = await createHarness();
+		harness.respond(
+			toolCall("mcp_docs_lookup", { q: "guessed" }),
+			toolCall("mcp_docs_lookup", { query: "cache" }),
+			text("looked up"),
+		);
+		const session = await harness.composition.createSession({ sessionId: "unlisted-call" });
+
+		await session.prompt({ text: "look something up" });
+
+		const [first, afterStub, afterRetry] = harness.requests;
+		expect(harness.mcpCalls).toEqual(["docs:lookup"]);
+		expect(afterStub?.toolResults.at(-1)).toMatchObject({ isError: true });
+		expect(afterStub?.toolResults.at(-1)?.text).toContain(
+			"mcp_docs_lookup was not loaded, so this call did not run. It is loaded now:\nLook up a value.\nInput schema:",
+		);
+		expect(first?.tools.map(({ name }) => name)).not.toContain("mcp_docs_lookup");
+		expect(afterStub?.tools).toEqual([...(first?.tools ?? []), expect.objectContaining({ name: "mcp_docs_lookup" })]);
+		expect(afterStub?.systemPrompt).toBe(first?.systemPrompt);
+		expect(afterRetry?.toolResults.at(-1)).toMatchObject({ isError: false, text: "result" });
+		await session.dispose();
+	});
+
+	it("keeps a tool hidden by plan mode unknown instead of loading it", async () => {
+		const harness = await createHarness();
+		harness.respond(toolCall("mcp_docs_lookup", { query: "cache" }), text("blocked"), text("after"));
+		const session = await harness.composition.createSession({ sessionId: "plan-hidden" });
+		await session.invokeExtension(CODING_AGENT_PERMISSION_MODE_SET, { permissionMode: "plan" });
+
+		await session.prompt({ text: "look something up" });
+		await session.prompt({ text: "again" });
+
+		const [first, afterCall, nextTurn] = harness.requests;
+		expect(harness.mcpCalls).toEqual([]);
+		expect(afterCall?.toolResults.at(-1)).toMatchObject({ isError: true });
+		expect(afterCall?.toolResults.at(-1)?.text).toContain("not found");
+		expect(first?.systemPrompt).not.toContain("mcp_docs_lookup");
+		expect(nextTurn?.tools).toEqual(first?.tools);
+		await session.dispose();
+	});
+
 	it("renders identical request bytes whatever order plugins and MCP servers were registered in", async () => {
 		const forward = await createHarness();
 		const reversed = await createHarness({ reverseRegistration: true });
@@ -225,9 +268,14 @@ describe("progressive tool disclosure keeps the model request prefix stable", ()
 		const conversations = await createTemporaryDirectory("tool-disclosure-conversations-");
 		const order = <T>(values: readonly T[]): T[] =>
 			options.reverseRegistration ? [...values].reverse() : [...values];
+		const mcpCalls: string[] = [];
 		const servers = order([
-			mcpServer("docs", [mcpTool("lookup", "Look up a value.", ["query"]), mcpTool("index", "Index pages.")]),
-			mcpServer("notes", [mcpTool("jot", "Append a note.", ["text"])]),
+			mcpServer(
+				"docs",
+				[mcpTool("lookup", "Look up a value.", ["query"]), mcpTool("index", "Index pages.")],
+				mcpCalls,
+			),
+			mcpServer("notes", [mcpTool("jot", "Append a note.", ["text"])], mcpCalls),
 		]);
 		const pluginRuntime: CodingAgentPluginRuntimeSource = {
 			readAgentPlugins: () => ({
@@ -275,6 +323,18 @@ describe("progressive tool disclosure keeps the model request prefix stable", ()
 					JSON.parse(
 						JSON.stringify({
 							sessionId: streamOptions?.sessionId,
+							toolResults: context.messages.flatMap((message) =>
+								message.role === "toolResult"
+									? [
+											{
+												isError: message.isError,
+												text: message.content
+													.map((part) => (part.type === "text" ? part.text : ""))
+													.join(""),
+											},
+										]
+									: [],
+							),
 							systemPrompt: context.systemPrompt,
 							tools: (context.tools ?? []).map(({ name, description, parameters }) => ({
 								name,
@@ -293,6 +353,7 @@ describe("progressive tool disclosure keeps the model request prefix stable", ()
 		return {
 			composition,
 			requests,
+			mcpCalls,
 			respond: (...messages: AssistantMessage[]) => responses.push(...messages),
 		};
 	}
@@ -306,6 +367,7 @@ describe("progressive tool disclosure keeps the model request prefix stable", ()
 
 interface RecordedRequest {
 	readonly sessionId?: string;
+	readonly toolResults: Array<{ readonly isError: boolean; readonly text: string }>;
 	readonly systemPrompt: string | undefined;
 	readonly tools: Array<{ readonly name: string; readonly description: string; readonly parameters: unknown }>;
 }
@@ -338,11 +400,14 @@ function mcpTool(name: string, description: string, required: readonly string[] 
 	};
 }
 
-function mcpServer(name: string, tools: readonly McpTool[]) {
+function mcpServer(name: string, tools: readonly McpTool[], calls: string[]) {
 	const client: McpClientHandle = {
 		initialize: async () => ({ protocolVersion: "test", serverInfo: { name, version: "1" }, capabilities: {} }),
 		listTools: async () => ({ tools: [...tools] }),
-		callTool: async () => ({ content: [{ type: "text", text: "result" }] }),
+		callTool: async (toolName) => {
+			calls.push(`${name}:${toolName}`);
+			return { content: [{ type: "text", text: "result" }] };
+		},
 		listResources: async () => ({ resources: [] }),
 		readResource: async () => ({ contents: [] }),
 		listPrompts: async () => ({ prompts: [] }),

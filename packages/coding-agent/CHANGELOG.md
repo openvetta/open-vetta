@@ -2,6 +2,7 @@
 
 ### Added
 
+- 模型未加载就按名字调用延迟工具时，调用不会执行，而是加载该工具并返回其完整说明与输入 schema，请模型按 schema 重试（`details.kind === "tool_not_loaded"`）；替身经模型调用帧的 `unlistedTools` 执行，不进入拦截管线。被计划模式等隐藏的工具仍按未知工具处理。
 - 已加载的工具写入会话文档（`tool_activation` 自定义条目），恢复会话、切换分支与压缩后仍沿当前分支回放；Runtime Session 新增 `initialToolActivations`，新建的子代理会话从父会话已加载的工具起步。
 - 工具改为渐进披露：每次请求只完整发送核心工具（读写、命令、检索、todo、技能入口等）与宿主注入的 Session 工具，其余内置、扩展、插件与 MCP 工具只在系统提示词的「Deferred tools」索引里列出，由 `tool_search`（`select:` 精确加载或关键词）按需加载；已加载工具按加载顺序追加在工具列表末尾，系统提示词不随加载变化。Composition 新增 `toolDisclosure?: ToolDisclosureMode`（`"progressive"` 默认 / `"full"`），并从 `./composition` 导出 `ToolDisclosureMode`；显式工具列表仍全量发送。
 - 沙箱宿主合同新增可选 `findSessionReadRoot`：`read` 越过 cwd 时，若目标落在本会话的额外可读根目录（如同空间兄弟项目）内则免确认读取；`write`/`edit` 仍逐次确认（ADR-0159）。

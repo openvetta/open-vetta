@@ -234,10 +234,11 @@ export class CodingAgentModelCallFrameComposer implements ModelCallFrameComposer
 		this.options.onPromptDiagnostics?.(compiledPrompt.diagnostics);
 		const systemPrompt = compiledPrompt.content;
 		this.options.extensionEvents?.recordSystemPrompt(systemPrompt);
-		const listedTools =
-			this.options.toolDisclosure?.partition({ activation: prepared.activation, eligible: selectedTools }).listed ??
-			selectedTools;
-		const orderedTools = orderModelTools(listedTools);
+		const partition = this.options.toolDisclosure?.partition({
+			activation: prepared.activation,
+			eligible: selectedTools,
+		});
+		const orderedTools = orderModelTools(partition?.listed ?? selectedTools);
 		const projectedTools =
 			this.options.toolProjectionPipeline?.projectTools(orderedTools, prepared.effectiveContext) ?? orderedTools;
 		const tools = this.options.wrapTools?.(projectedTools, prepared.effectiveContext) ?? projectedTools;
@@ -255,6 +256,8 @@ export class CodingAgentModelCallFrameComposer implements ModelCallFrameComposer
 				},
 			],
 			tools,
+			// Stubs are not executions of the real tool, so they skip interception, hooks and plan gates.
+			...(partition && partition.unlisted.size > 0 ? { unlistedTools: partition.unlisted } : {}),
 			// 整段 Prompt 只落在这一个 InstructionBlock 里，因此编译期算出的切分点可以直接透传给 Provider。
 			systemPromptStableLength: compiledPrompt.stableLength,
 			promptCacheSystemPromptBlocks: compiledPrompt.promptCacheBlocks,

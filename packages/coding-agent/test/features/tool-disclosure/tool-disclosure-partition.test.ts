@@ -59,6 +59,38 @@ describe("progressive tool disclosure", () => {
 		]);
 	});
 
+	it("holds back a stand-in for each deferred tool not loaded yet that loads it instead of running it", async () => {
+		let realRuns = 0;
+		const eligible = toolMap([
+			tool("read", { modelOrder: 100 }),
+			tool("create_goal", {
+				inputSchema: { type: "object", properties: { objective: { type: "string" } }, required: ["objective"] },
+				async execute() {
+					realRuns += 1;
+					return { content: [] };
+				},
+			}),
+			tool("get_goal"),
+		]);
+		const disclosure = runtime();
+		disclosure.activate(["get_goal"], { kind: "call" });
+
+		const stub = disclosure.partition({ activation: SCOPE, eligible }).unlisted;
+		expect([...stub.keys()]).toEqual(["create_goal"]);
+		const result = await stub.get("create_goal")?.execute({
+			sessionId: "session",
+			turnId: "turn",
+			toolCallId: "call",
+			input: { anything: true },
+			signal: new AbortController().signal,
+		});
+
+		expect(realRuns).toBe(0);
+		expect(result).toMatchObject({ isError: true, details: { kind: "tool_not_loaded", toolName: "create_goal" } });
+		expect(disclosure.readLedger().sequence).toEqual(["get_goal", "create_goal"]);
+		expect(disclosure.partition({ activation: SCOPE, eligible }).unlisted.size).toBe(0);
+	});
+
 	it("sends every eligible tool as is for an explicit tool list or the full mode", () => {
 		const eligible = toolMap([tool("read", { modelOrder: 100 }), tool("create_goal"), tool("mcp_docs_lookup")]);
 
@@ -70,6 +102,7 @@ describe("progressive tool disclosure", () => {
 
 		for (const partition of [explicit, full]) {
 			expect(partition.listed).toBe(eligible);
+			expect(partition.unlisted.size).toBe(0);
 			expect(partition.index).toEqual([]);
 		}
 	});
