@@ -325,15 +325,8 @@ describe("Vetta CLI Desktop Runtime canary", { timeout: INTEGRATION_TEST_TIMEOUT
 			cwd: workspace,
 			assistantText: "DESKTOP_CLI_CANARY_AUTO",
 		});
-		const initialAutomaticEnd = observedCompactions.find(
-			(event) => event.sessionId === automaticResponse.result.sessionId && event.type === "compaction.end",
-		);
-		expect(initialAutomaticEnd).toMatchObject({
-			type: "compaction.end",
-			success: false,
-			reason: "threshold",
-			errorMessage: "No eligible history prefix remained after applying the compaction keep-tail policy",
-		});
+		// The first Turn crosses the threshold with nothing old enough to summarize; that skip stays silent.
+		expect(observedCompactions.filter((event) => event.sessionId === automaticResponse.result.sessionId)).toEqual([]);
 
 		const automaticContinuationResponse = completedCliResponseSchema.parse(
 			await runVettaDebug(endpointFilePath, "conversation.continue", {

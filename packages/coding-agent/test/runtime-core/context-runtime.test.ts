@@ -620,7 +620,7 @@ describe("DefaultCodingAgentContextRuntime", () => {
 		await bound.releaseTurnBinding?.();
 	});
 
-	it("does not generate an automatic compaction when the keep-tail policy would retain every message", async () => {
+	it("skips a threshold compaction silently when the keep-tail policy would retain every message", async () => {
 		const history = [
 			userMessage("old request", 1),
 			assistantMessage("old response", 90, 2),
@@ -643,16 +643,51 @@ describe("DefaultCodingAgentContextRuntime", () => {
 		};
 
 		const prepared = await runtime.prepare(input, new AbortController().signal);
+		await runtime.prepare(input, new AbortController().signal);
+
+		expect(prepared.compaction).toBeUndefined();
+		expect(prepared.messages.map(messageText)).toEqual(history.map(messageText));
+		expect(generateCompaction).not.toHaveBeenCalled();
+		expect(hooks.runPreCompact).not.toHaveBeenCalled();
+		expect(observations).toEqual([]);
+	});
+
+	it("reports an overflow compaction that has no eligible history prefix", async () => {
+		const overflow = overflowAssistantMessage(3);
+		const messages = [
+			userMessage("old request", 1),
+			assistantMessage("old response", 90, 2),
+			overflow,
+		] satisfies Message[];
+		const observations: RuntimeSessionObservationEvent[] = [];
+		const generateCompaction = vi.fn(async (): Promise<CompactionResult> => {
+			throw new Error("must not run");
+		});
+		const runtime = new CodingAgentContextRuntime({
+			hookRuntime: createHookRuntime(),
+			resolveApiKey: () => "key",
+			resolveSettings: () => ({ ...compactingSettings(), keepRecentTokens: 50_000 }),
+			generateCompaction,
+		});
+
+		const prepared = await runtime.prepare(
+			{
+				...preparationInput(documentFromMessages(messages), messages, messages, observations),
+				reason: "assistant_error",
+				triggeringAssistantMessage: overflow,
+				recoveryAttempt: 0,
+			},
+			new AbortController().signal,
+		);
 
 		expect(prepared.compaction).toBeUndefined();
 		expect(generateCompaction).not.toHaveBeenCalled();
-		expect(hooks.runPreCompact).not.toHaveBeenCalled();
 		expect(observations).toMatchObject([
-			{ type: "compaction.start", reason: "threshold" },
+			{ type: "compaction.start", reason: "overflow" },
 			{
 				type: "compaction.end",
 				success: false,
-				reason: "threshold",
+				reason: "overflow",
 				errorMessage: "No eligible history prefix remained after applying the compaction keep-tail policy",
 			},
 		]);
@@ -712,6 +747,7 @@ describe("DefaultCodingAgentContextRuntime", () => {
 			assistantMessage("old response", 90, 2),
 			userMessage("current input", 3),
 		] satisfies Message[];
+		const observations: RuntimeSessionObservationEvent[] = [];
 		const generateCompaction = vi.fn(() => new Promise<CompactionResult>(() => undefined));
 		const runtime = new CodingAgentContextRuntime({
 			hookRuntime: createHookRuntime(),
@@ -721,15 +757,18 @@ describe("DefaultCodingAgentContextRuntime", () => {
 			automaticCompactionTimeoutMs: 5,
 		});
 		const input: ContextPreparationInput = {
-			...preparationInput(documentFromMessages(history), history, history, []),
+			...preparationInput(documentFromMessages(history), history, history, observations),
 			reason: "model_call",
 		};
 
-		for (let attempt = 0; attempt < 4; attempt += 1) {
+		for (let attempt = 0; attempt < 3; attempt += 1) {
 			await runtime.prepare(input, new AbortController().signal);
 		}
+		const afterTimeouts = observations.length;
+		await runtime.prepare(input, new AbortController().signal);
 
 		expect(generateCompaction).toHaveBeenCalledTimes(3);
+		expect(observations).toHaveLength(afterTimeouts);
 	});
 
 	it("persists a threshold compaction while keeping transient turn input outside the summary", async () => {

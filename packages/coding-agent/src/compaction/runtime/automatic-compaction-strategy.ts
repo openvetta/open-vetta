@@ -12,6 +12,7 @@ import type {
 	CodingAgentPinnedModelContext,
 } from "../../runtime-contracts/index.js";
 import {
+	type CompactionPreparation,
 	type CompactionSettings,
 	estimateContextTokens,
 	getCompactThreshold,
@@ -116,6 +117,11 @@ export class CodingAgentAutomaticCompactionStrategy {
 			return unchanged(callMessages, assembledTokens);
 		}
 		const compactionReason = overflow ? "overflow" : "threshold";
+		const preparation = prepareCompaction(entries, settings);
+		const skipReason = this.skipReason(preparation);
+		// Crossing the threshold again is checked on every model call; a skip there is not news worth
+		// a failure line each time. Overflow still reports it because the model call cannot proceed.
+		if (skipReason && compactionReason === "threshold") return unchanged(callMessages, assembledTokens);
 		await input.reportObservation({
 			type: "compaction.start",
 			reason: compactionReason,
@@ -124,12 +130,12 @@ export class CodingAgentAutomaticCompactionStrategy {
 			thresholdTokens: getCompactThreshold(contextWindow, settings),
 			source: "agent",
 		});
-		if (!this.options.circuitBreaker.canAttempt()) {
+		if (skipReason || !preparation) {
 			await input.reportObservation({
 				type: "compaction.end",
 				success: false,
 				reason: compactionReason,
-				errorMessage: "Compaction circuit breaker is open after repeated failures",
+				errorMessage: skipReason,
 				source: "agent",
 			});
 			return unchanged(callMessages, assembledTokens);
@@ -158,20 +164,6 @@ export class CodingAgentAutomaticCompactionStrategy {
 					failure: runtimeFailureFromError(
 						providerAuthenticationError(model, `No credentials configured for ${model.provider}/${model.id}`),
 					),
-					source: "agent",
-				});
-				return unchanged(callMessages, assembledTokens);
-			}
-			const preparation = prepareCompaction(entries, settings);
-			if (
-				!preparation ||
-				(preparation.messagesToSummarize.length === 0 && preparation.turnPrefixMessages.length === 0)
-			) {
-				await input.reportObservation({
-					type: "compaction.end",
-					success: false,
-					reason: compactionReason,
-					errorMessage: "No eligible history prefix remained after applying the compaction keep-tail policy",
 					source: "agent",
 				});
 				return unchanged(callMessages, assembledTokens);
@@ -259,6 +251,18 @@ export class CodingAgentAutomaticCompactionStrategy {
 		} finally {
 			clearTimeout(timer);
 		}
+	}
+
+	private skipReason(preparation: CompactionPreparation | undefined): string | undefined {
+		if (!this.options.circuitBreaker.canAttempt())
+			return "Compaction circuit breaker is open after repeated failures";
+		if (
+			!preparation ||
+			(preparation.messagesToSummarize.length === 0 && preparation.turnPrefixMessages.length === 0)
+		) {
+			return "No eligible history prefix remained after applying the compaction keep-tail policy";
+		}
+		return undefined;
 	}
 }
 
