@@ -234,9 +234,7 @@ function validateAndDecodeInput(
 	} catch (error) {
 		const issueSummary =
 			error instanceof ToolArgumentsValidationError ? `: ${formatToolArgumentValidationIssues(error.issues)}` : "";
-		throw new Error(`Runtime Tool ${toolName} input rejected by projection ${projectorId}${issueSummary}`, {
-			cause: error,
-		});
+		throw new Error(`Validation failed for tool "${toolName}"${issueSummary}`, { cause: error });
 	}
 }
 
