@@ -456,7 +456,7 @@
       },
       "keepRecentTokens": {
         "title": "Recent conversation kept after compaction (tokens)",
-        "description": "Keep about this many tokens of recent conversation verbatim when compacting; older content is summarized."
+        "description": "Keep about this many tokens of recent conversation verbatim when compacting; older content is summarized. 0 keeps only the most recent step."
       },
       "autoResize": {
         "title": "Automatic resize",

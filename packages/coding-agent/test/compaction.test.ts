@@ -360,6 +360,23 @@ describe("findCutPoint", () => {
 	});
 });
 
+describe("default keep-tail policy", () => {
+	it("keeps only the most recent step and summarizes everything before it", () => {
+		const entries = [
+			createMessageEntry(createUserMessage("Fix the compaction timeout")),
+			createMessageEntry(createAssistantMessage("Reading the strategy")),
+			createMessageEntry(createToolResult("strategy source")),
+			createMessageEntry(createAssistantMessage("Running the tests")),
+			createMessageEntry(createToolResult("tests passed")),
+		];
+
+		const preparation = prepareCompaction(entries, DEFAULT_COMPACTION_SETTINGS);
+
+		expect(preparation?.firstKeptEntryId).toBe(entries[3]?.id);
+		expect(preparation?.turnPrefixMessages.map(({ role }) => role)).toEqual(["user", "assistant", "toolResult"]);
+	});
+});
+
 describe("buildSessionContext", () => {
 	it("should load all messages when no compaction", () => {
 		const entries: SessionEntry[] = [

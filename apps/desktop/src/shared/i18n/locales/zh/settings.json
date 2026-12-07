@@ -456,7 +456,7 @@
       },
       "keepRecentTokens": {
         "title": "压缩后保留的最近对话（tokens）",
-        "description": "压缩时保留最近约这么多 token 的对话原文，更早的整理成摘要。"
+        "description": "压缩时保留最近约这么多 token 的对话原文，更早的整理成摘要。为 0 时只保留最近一步。"
       },
       "autoResize": {
         "title": "自动缩放",
