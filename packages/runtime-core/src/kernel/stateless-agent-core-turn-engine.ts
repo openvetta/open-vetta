@@ -189,7 +189,8 @@ export class StatelessAgentCoreTurnEngine implements TurnEnginePort {
 				...(stableLength !== undefined ? { systemPromptStableLength: stableLength } : {}),
 				...(promptCacheSystemPromptBlocks ? { promptCacheSystemPromptBlocks } : {}),
 				messages: finalizedMessages,
-				tools: tools.map(toModelTool),
+				// Unlisted tools stay executable, but the provider only ever sees the advertised ones.
+				tools: tools.filter(({ name }) => frame.tools.has(name)).map(toModelTool),
 			};
 		};
 		const frameStreamOptions = (frame: ModelCallFrame) => ({
@@ -234,7 +235,9 @@ export class StatelessAgentCoreTurnEngine implements TurnEnginePort {
 			observer: () => eventDelivery.recordEmission(),
 			resolveTools: async ({ modelCallIndex, messages: frameMessages, signal }) => {
 				const frame = await resolveFrame(modelCallIndex, frameMessages, signal);
-				const tools = [...frame.tools.values()].map((tool) => toAgentTool(tool, request, identities));
+				const tools = [...frame.tools.values(), ...(frame.unlistedTools?.values() ?? [])].map((tool) =>
+					toAgentTool(tool, request, identities),
+				);
 				toolsByCall.set(modelCallIndex, tools);
 				return tools;
 			},
