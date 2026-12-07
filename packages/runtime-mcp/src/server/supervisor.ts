@@ -473,7 +473,7 @@ export class McpServerSupervisor {
 			if (result.capabilities?.tools) {
 				const toolsStartedAt = Date.now();
 				try {
-					server.tools = (await client.listTools()).tools;
+					server.tools = keepPublishedOrder(server.tools, (await client.listTools()).tools);
 					this.log(`Server ${name} provides ${server.tools.length} tools`);
 				} catch (error) {
 					catalogComplete = false;
@@ -653,6 +653,18 @@ export class McpServerSupervisor {
 /** Statuses that serve calls: `idle` starts its process on the first one. */
 function isLive(status: McpServerStatus): boolean {
 	return status === "ready" || status === "idle";
+}
+
+/**
+ * Tools already published keep their position; new ones follow in live order. The model sees
+ * MCP tools in this order, so a server that lists the same tools differently on each start
+ * would otherwise change the prompt and invalidate the provider's prompt cache.
+ */
+function keepPublishedOrder(published: readonly McpTool[], live: readonly McpTool[]): McpTool[] {
+	const position = new Map(published.map((tool, index) => [tool.name, index]));
+	const known = live.filter((tool) => position.has(tool.name));
+	known.sort((left, right) => (position.get(left.name) ?? 0) - (position.get(right.name) ?? 0));
+	return [...known, ...live.filter((tool) => !position.has(tool.name))];
 }
 
 /** Tools the model was shown that the live server no longer matches. New live tools are not drift. */
