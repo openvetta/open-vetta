@@ -21,4 +21,8 @@ describe("routeSessionEvent", () => {
 		expect(routeSessionEvent(event({ type: "compaction.start" }))).toBe("both");
 		expect(routeSessionEvent(event({ type: "compaction.end" }))).toBe("both");
 	});
+
+	it("sends a retry start to both the retry banner and the feed whose failed reply it continues", () => {
+		expect(routeSessionEvent(event({ type: "retry.start" }))).toBe("both");
+	});
 });

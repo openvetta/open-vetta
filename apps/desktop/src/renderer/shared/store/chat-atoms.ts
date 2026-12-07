@@ -208,6 +208,8 @@ export interface ConversationFeedState {
 	readonly queuedUsers: readonly ConversationUserMessageViewModel[];
 	/** Turn currently streaming, from `conversation.turn.*` facts. */
 	readonly activeTurnId: string | null;
+	/** Failed Turn that an automatic retry runs again; the retry's Turn continues its reply. */
+	readonly retryingTurnId: string | null;
 	/** Counter for renderer-local item ids (drafts before a Turn exists, local errors). */
 	readonly localSequence: number;
 }
@@ -221,6 +223,7 @@ export function createConversationFeedState(runtimeId: string | null = null): Co
 		sequence: 0,
 		queuedUsers: [],
 		activeTurnId: null,
+		retryingTurnId: null,
 		localSequence: 0,
 	};
 }

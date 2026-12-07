@@ -188,8 +188,14 @@ function applyRuntimeEvent(state: ConversationFeedState, event: SessionEvent): C
 	}
 	if (event.channel === "assistant") return applyAssistantEvent(state, event);
 	switch (event.type) {
+		case "retry.start":
+			return startRetry(state);
 		case "conversation.turn.started": {
-			const resolved = resolveTurnAssistant(state, event.turnId, event.timestamp);
+			const resolved = resolveTurnAssistant(
+				continueRetriedReply(state, event.turnId),
+				event.turnId,
+				event.timestamp,
+			);
 			const item = resolved.items[resolved.index] as AgentItem;
 			const active =
 				item.phase === "streaming" && item.endedAt === undefined && item.startedAt !== undefined
@@ -278,14 +284,18 @@ function applyRuntimeEvent(state: ConversationFeedState, event: SessionEvent): C
 		case "compaction.end":
 			return applyCompactionEvent(state, event);
 		case "error":
-			return appendFeedError(state, {
-				type: "error.appended",
-				message: event.error.message,
-				timestamp: event.timestamp,
-				...(event.retryAttempts ? { attempts: event.retryAttempts } : {}),
-				...(event.turnId ? { turnId: event.turnId } : {}),
-				details: toChatErrorDetails(event.error),
-			});
+			// The terminal error of a retry operation: no further attempt continues the reply.
+			return appendFeedError(
+				{ ...state, retryingTurnId: null },
+				{
+					type: "error.appended",
+					message: event.error.message,
+					timestamp: event.timestamp,
+					...(event.retryAttempts ? { attempts: event.retryAttempts } : {}),
+					...(event.turnId ? { turnId: event.turnId } : {}),
+					details: toChatErrorDetails(event.error),
+				},
+			);
 		default:
 			return state;
 	}
@@ -438,6 +448,38 @@ function applyCompactionEvent(
 	return withItems(resolved.state, replaceAt(resolved.items, resolved.index, { ...item, blocks }));
 }
 
+/** The tail reply's Turn failed and an automatic retry is about to run it again. */
+function startRetry(state: ConversationFeedState): ConversationFeedState {
+	const reply = state.items[findLastIndex(state.items, (item) => item.kind === "agent")];
+	if (reply?.kind !== "agent" || reply.phase !== "failed") return state;
+	return { ...state, retryingTurnId: reply.turnId };
+}
+
+/**
+ * A retry runs the failed Turn again as a new Turn. The retry continues the failed
+ * reply in the same row and the failure it supersedes leaves the transcript, the
+ * way history projects the attempts the Runtime persisted.
+ */
+function continueRetriedReply(state: ConversationFeedState, turnId: string): ConversationFeedState {
+	if (state.retryingTurnId === null) return state;
+	const index = findLastIndex(state.items, (item) => item.kind === "agent" && item.turnId === state.retryingTurnId);
+	const failed = state.items[index];
+	if (failed?.kind !== "agent") return { ...state, retryingTurnId: null };
+	const blocks = failed.blocks.filter((block) => block.type !== "error");
+	const continued: AgentItem = withStableRenderKey(failed, {
+		...failed,
+		id: currentAssistantId(state.items, turnId),
+		turnId,
+		phase: "streaming",
+		text: blocks.flatMap((block) => (block.type === "text" ? [block.text] : [])).join(""),
+		blocks,
+		endedAt: undefined,
+		durationSeconds: undefined,
+		modelRequestStartedAt: undefined,
+	});
+	return { ...state, items: replaceAt(state.items, index, continued), retryingTurnId: null };
+}
+
 /** Settle only the assistant message owned by the terminal Turn. */
 function finishTurn(
 	state: ConversationFeedState,
@@ -572,6 +614,7 @@ function attachFeed(
 	return {
 		...merged,
 		sequence: 0,
+		retryingTurnId: null,
 		queuedUsers: awaitingAppend.length > 0 ? [...merged.queuedUsers, ...awaitingAppend] : merged.queuedUsers,
 	};
 }

@@ -951,4 +951,210 @@ describe("conversation feed", () => {
 			expect(rejoined.items.at(-1)?.kind).toBe("agent");
 		});
 	});
+
+	/**
+	 * Each automatic retry re-runs the failed Turn as a new Turn of its own, and the
+	 * Runtime persists every failed attempt. Event order and history records follow
+	 * a real Coding Agent session whose model upstream was unreachable.
+	 */
+	describe("automatic retry of a failed Turn", () => {
+		const failure = {
+			code: "AI_TRANSPORT_FAILED",
+			message: "Connection error.",
+			retryable: true,
+			origin: "provider" as const,
+		};
+
+		const failedAttempt = (turnId: string, at: number): SessionEvent[] => [
+			turnStarted(turnId, at),
+			modelRequest(turnId, 0, at + 1),
+			assistantEvent(
+				turnId,
+				0,
+				{ type: "error", reason: "error", error: { ...assistant([], "error"), errorMessage: failure.message } },
+				at + 2,
+			),
+			{
+				...base(at + 3),
+				channel: "runtime",
+				source: "runtime-core",
+				type: "conversation.turn.failed",
+				turnId,
+				error: failure,
+			},
+		];
+		const retryStart = (attempt: number, at: number): SessionEvent =>
+			({
+				...base(at),
+				channel: "runtime",
+				source: "agent",
+				type: "retry.start",
+				attempt,
+				maxAttempts: 3,
+				delayMs: 2_000,
+				errorMessage: failure.message,
+			}) as SessionEvent;
+		const retryEnd = (success: boolean, attempt: number, at: number): SessionEvent =>
+			({ ...base(at), channel: "runtime", source: "agent", type: "retry.end", success, attempt }) as SessionEvent;
+
+		const userEntry = {
+			type: "message",
+			entryId: "e-u1",
+			messageId: "u1",
+			turnId: "t1",
+			message: { role: "user", content: "hi", timestamp: 1 },
+		};
+		const timing = (at: number) => ({
+			type: "assistant_turn_timing",
+			timing: { startedAt: at, endedAt: at + 3, durationMs: 3 },
+			timestamp: new Date(at + 3).toISOString(),
+		});
+		const failedRecords = (turnId: string, at: number) => [
+			{
+				type: "message",
+				entryId: `e-${turnId}`,
+				turnId,
+				message: { ...assistant([], "error"), errorMessage: failure.message },
+			},
+			{ type: "error", entryId: `e-${turnId}-error`, turnId, ...failure, timestamp: new Date(at + 3).toISOString() },
+			timing(at),
+		];
+		const history = (...records: unknown[]) => fullHistoryToChat([userEntry, ...records] as HistoryEntry[]);
+
+		/** What the transcript shows, phase aside: live rows keep "failed" where history has no phase. */
+		function transcript(items: readonly ChatConversationItem[]) {
+			return items.map((item) =>
+				item.kind === "agent"
+					? {
+							id: item.id,
+							blocks: item.blocks.map((block) =>
+								block.type === "error" ? { error: block.text, attempts: block.attempts } : block.type,
+							),
+							text: item.text,
+							durationSeconds: item.durationSeconds,
+						}
+					: { id: item.id },
+			);
+		}
+
+		it("shows a Turn whose retries all failed as one reply with one error carrying the final attempt count", () => {
+			let live = reduce(
+				freshFeed(),
+				{ type: "user.sent", message: optimisticUser("u1", "hi") },
+				events(turnStarted("t1", 10), userAppended("t1", "u1", "hi", 10), ...failedAttempt("t1", 10).slice(1)),
+			);
+			const records: unknown[] = [];
+			["t1", "t2", "t3", "t4"].forEach((turnId, index) => {
+				const at = 10 + index * 10;
+				if (index > 0) live = reduce(live, events(...failedAttempt(turnId, at)));
+				records.push(...failedRecords(turnId, at));
+				const settle = index < 3 ? retryStart(index + 1, at + 4) : retryEnd(false, 3, at + 4);
+				// History requested at the Turn's failure arrives while the retry waits.
+				live = reduce(live, events(settle), {
+					type: "history.loaded",
+					items: history(...records),
+					revision: index + 1,
+				});
+				expect(live.items.filter((item) => item.kind === "agent")).toHaveLength(1);
+			});
+			live = reduce(
+				live,
+				events({
+					...base(50),
+					channel: "runtime",
+					source: "runtime-core",
+					type: "error",
+					turnId: "t4",
+					retryAttempts: 3,
+					error: failure,
+				} as SessionEvent),
+			);
+
+			expect(transcript(live.items)).toEqual([
+				{ id: "u1" },
+				{
+					id: "assistant:t4:0",
+					blocks: [{ error: "Connection error.", attempts: 3 }],
+					text: "Connection error.",
+					// From the first attempt's start to the last attempt's failure.
+					durationSeconds: 0.033,
+				},
+			]);
+			expect(transcript(history(...records))).toEqual(transcript(live.items));
+		});
+
+		it("leaves no error behind when a retry succeeds", () => {
+			let live = reduce(
+				freshFeed(),
+				{ type: "user.sent", message: optimisticUser("u1", "hi") },
+				events(turnStarted("t1", 10), userAppended("t1", "u1", "hi", 10), ...failedAttempt("t1", 10).slice(1)),
+				events(retryStart(1, 14)),
+				{ type: "history.loaded", items: history(...failedRecords("t1", 10)), revision: 1 },
+			);
+			live = reduce(
+				live,
+				events(
+					turnStarted("t2", 20),
+					modelRequest("t2", 0, 21),
+					textDelta("t2", 0, "hello", 22),
+					assistantEvent(
+						"t2",
+						0,
+						{ type: "done", reason: "stop", message: assistant([{ type: "text", text: "hello" }], "stop") },
+						23,
+					),
+					turnEnded("conversation.turn.completed", "t2", 23),
+					retryEnd(true, 1, 24),
+				),
+			);
+			const records = [
+				...failedRecords("t1", 10),
+				{
+					type: "message",
+					entryId: "e-t2",
+					turnId: "t2",
+					message: assistant([{ type: "text", text: "hello" }], "stop"),
+				},
+				timing(20),
+			];
+			live = reduce(live, { type: "history.loaded", items: history(...records), revision: 2 });
+
+			expect(transcript(live.items)).toEqual([
+				{ id: "u1" },
+				{ id: "assistant:t2:0", blocks: ["text"], text: "hello", durationSeconds: 0.013 },
+			]);
+			expect(transcript(history(...records))).toEqual(transcript(live.items));
+		});
+
+		it("keeps the next prompt on its own reply after a retry is cancelled while it waits", () => {
+			const state = reduce(
+				freshFeed(),
+				{ type: "user.sent", message: optimisticUser("u1", "hi") },
+				events(turnStarted("t1", 10), userAppended("t1", "u1", "hi", 10), ...failedAttempt("t1", 10).slice(1)),
+				events(retryStart(1, 14), retryEnd(false, 1, 15), {
+					...base(15),
+					channel: "runtime",
+					source: "runtime-core",
+					type: "error",
+					turnId: "t1",
+					retryAttempts: 1,
+					error: failure,
+				} as SessionEvent),
+				{ type: "user.sent", message: optimisticUser("u2", "again") },
+				events(turnStarted("t2", 20), userAppended("t2", "u2", "again", 20), textDelta("t2", 0, "hello", 21)),
+			);
+
+			expect(transcript(state.items)).toEqual([
+				{ id: "u1" },
+				{
+					id: "assistant:t1:1",
+					blocks: [{ error: "Connection error.", attempts: 1 }],
+					text: "Connection error.",
+					durationSeconds: 0.003,
+				},
+				{ id: "u2" },
+				{ id: "assistant:t2:1", blocks: ["text"], text: "hello", durationSeconds: undefined },
+			]);
+		});
+	});
 });

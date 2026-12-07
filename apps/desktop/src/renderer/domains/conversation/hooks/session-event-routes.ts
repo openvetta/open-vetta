@@ -30,7 +30,8 @@ const RUNTIME_EVENT_ROUTES = {
 	"session.context.state": "session-state",
 	"usage.update": "session-state",
 	"queue.changed": "session-state",
-	"retry.start": "session-state",
+	// The retry banner, and the failed reply the retry continues.
+	"retry.start": "both",
 	"retry.end": "session-state",
 	"compaction.start": "both",
 	"compaction.end": "both",

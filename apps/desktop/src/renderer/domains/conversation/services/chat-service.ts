@@ -596,6 +596,27 @@ export function fullHistoryToChat(entries: HistoryEntry[]): ChatConversationItem
 	/** Automatic compaction recorded before its Turn's reply exists (Turn start), keyed by Turn. */
 	const pendingCompactions = new Map<string, CompactionBlock[]>();
 
+	/**
+	 * An automatic retry runs a failed Turn again as a new Turn, and every failed attempt
+	 * is persisted. A reply that directly follows a Turn's failure is that Turn's retry: it
+	 * continues the failed reply, and the failures it supersedes become its retry count.
+	 */
+	let failedTurnId: string | undefined;
+	const retriedReplies = new Map<string, { readonly attempts: number; readonly startedAt?: number }>();
+
+	function continueRetriedReply(reply: ConversationAgentMessageViewModel, turnId: string): void {
+		const previous = retriedReplies.get(reply.id);
+		retriedReplies.delete(reply.id);
+		reply.blocks = reply.blocks.filter((block) => block.type !== "error");
+		reply.text = reply.blocks.flatMap((block) => (block.type === "text" ? [block.text] : [])).join("\n");
+		reply.id = conversationAssistantMessageId(turnId, turnSegments.get(turnId) ?? 0);
+		reply.turnId = turnId;
+		retriedReplies.set(reply.id, {
+			attempts: (previous?.attempts ?? 0) + 1,
+			startedAt: previous?.startedAt ?? reply.startedAt,
+		});
+	}
+
 	function currentAssistant(turnId?: string): ConversationAgentMessageViewModel {
 		const last = messages.at(-1);
 		const stableId = turnId ? conversationAssistantMessageId(turnId, turnSegments.get(turnId) ?? 0) : undefined;
@@ -635,6 +656,8 @@ export function fullHistoryToChat(entries: HistoryEntry[]): ChatConversationItem
 	let pendingCaptures: ReturnType<typeof parseBrowserCaptureContext> = null;
 
 	for (const entry of entries) {
+		const retriedTurnId = failedTurnId;
+		if (entry.type !== "assistant_turn_timing") failedTurnId = undefined;
 		if (entry.type === "compaction" && entry.turnId) {
 			// Automatic compaction is a step of the reply whose Turn triggered it.
 			const block: CompactionBlock = {
@@ -700,11 +723,13 @@ export function fullHistoryToChat(entries: HistoryEntry[]): ChatConversationItem
 			for (let i = messages.length - 1; i >= 0; i--) {
 				const message = messages[i];
 				if (!patchedAssistant && message.kind === "agent") {
+					// A retried reply spans every attempt, as it did live.
+					const firstStartedAt = retriedReplies.get(message.id)?.startedAt;
 					messages[i] = {
 						...message,
-						startedAt,
+						startedAt: firstStartedAt ?? startedAt,
 						endedAt,
-						durationSeconds: durationMs / 1000,
+						durationSeconds: firstStartedAt === undefined ? durationMs / 1000 : (endedAt - firstStartedAt) / 1000,
 					};
 					patchedAssistant = true;
 					continue;
@@ -747,6 +772,12 @@ export function fullHistoryToChat(entries: HistoryEntry[]): ChatConversationItem
 			);
 			if (!target.text) target.text = entry.message;
 			if (target.timestamp === undefined) target.timestamp = new Date(entry.timestamp).getTime();
+			if (entry.turnId && target.turnId === entry.turnId) {
+				failedTurnId = entry.turnId;
+				const attempts = retriedReplies.get(target.id)?.attempts;
+				const failure = target.blocks.find((block) => block.type === "error" && block.turnId === entry.turnId);
+				if (attempts !== undefined && failure?.type === "error") failure.attempts = attempts;
+			}
 			continue;
 		}
 
@@ -813,6 +844,10 @@ export function fullHistoryToChat(entries: HistoryEntry[]): ChatConversationItem
 			pendingCaptures = null;
 			const entryId = entry.type === "message" ? entry.entryId : undefined;
 			const turnId = entry.type === "message" ? entry.turnId : undefined;
+			const failedReply = messages.at(-1);
+			if (retriedTurnId && turnId && turnId !== retriedTurnId && failedReply?.kind === "agent") {
+				continueRetriedReply(failedReply, turnId);
+			}
 			const target = currentAssistant(turnId);
 			if (m.usage) target.usages = [...(target.usages ?? []), m.usage];
 			if (target.timestamp === undefined && m.timestamp !== undefined) target.timestamp = m.timestamp;
