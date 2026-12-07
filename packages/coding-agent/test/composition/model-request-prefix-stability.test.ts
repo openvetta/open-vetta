@@ -12,7 +12,6 @@ import {
 } from "@vetta/ai";
 import { afterEach, describe, expect, it } from "vitest";
 import type { CompactionSettings } from "../../src/compaction/index.js";
-import type { CodingAgentRuntimeComposition } from "../../src/composition/index.js";
 import type { CodingAgentRuntimeModelSource } from "../../src/public-api/host-services.js";
 import { createCodingAgentRuntimeComposition } from "../fixtures/conversation-persistence.js";
 
@@ -52,7 +51,7 @@ describe("model request prefix stability", () => {
 		const conversationDir = await mkdtemp(join(tmpdir(), "request-prefix-"));
 		cleanups.push(() => rm(conversationDir, { recursive: true, force: true }));
 		const requests: Context[] = [];
-		const composition: CodingAgentRuntimeComposition = await createCodingAgentRuntimeComposition({
+		const composition = await createCodingAgentRuntimeComposition({
 			conversationDir,
 			modelRegistry: modelRegistry(),
 			initialModel: MODEL,
