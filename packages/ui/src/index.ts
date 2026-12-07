@@ -89,4 +89,6 @@ export { StepSlider, type StepSliderProps } from "./step-slider";
 export type { StepperLabels, StepperProps, StepperSize } from "./stepper";
 export { Stepper } from "./stepper";
 export { Switch } from "./switch";
+export type { TooltipApi, TooltipProps, TooltipShape, TooltipVariant } from "./tooltip";
+export { Tooltip } from "./tooltip";
 export { type ClassValue, cn } from "./utils";

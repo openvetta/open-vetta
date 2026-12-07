@@ -72,6 +72,10 @@
 		"./switch": {
 			"types": "./src/switch.tsx",
 			"import": "./src/switch.tsx"
+		},
+		"./tooltip": {
+			"types": "./src/tooltip.tsx",
+			"import": "./src/tooltip.tsx"
 		}
 	},
 	"files": [
