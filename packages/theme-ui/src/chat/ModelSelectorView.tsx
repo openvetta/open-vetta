@@ -118,6 +118,37 @@ export interface ModelSelectorFavorites {
 	};
 }
 
+/** 编辑对象栏里的一项：给谁选模型（如团队的「会话默认」或某位成员）。 */
+export interface ModelSelectorTarget {
+	readonly id: string;
+	readonly label: string;
+	/** 第二行小字，通常是它当前用的模型。 */
+	readonly detail?: string;
+	/** 头像地址；没有时用 `icon`（服务商图标）。 */
+	readonly avatar?: string;
+	readonly icon?: string;
+	/** 所用模型已不可用等需要处理的状态；第二行改用警示色。 */
+	readonly warning?: boolean;
+	readonly disabled?: boolean;
+}
+
+/**
+ * 编辑对象栏：放在供应商栏左边，一次打开菜单就能给多个对象分别选模型。
+ * 视图只负责列出与切换；所选模型、档位与空值项都由宿主按当前对象换掉。
+ */
+export interface ModelSelectorTargets {
+	/** 这一栏的无障碍名称。 */
+	readonly label: string;
+	readonly sections: readonly {
+		readonly id: string;
+		/** 分段标题；不传就只有分隔线。 */
+		readonly label?: string;
+		readonly items: readonly ModelSelectorTarget[];
+	}[];
+	readonly activeId: string;
+	readonly onSelect: (id: string) => void;
+}
+
 export interface ModelSelectorViewProps {
 	selectedModel?: string;
 	selectedOption: ModelSelectorOptionView | null;
@@ -161,6 +192,15 @@ export interface ModelSelectorViewProps {
 	onOpenChange?: (open: boolean) => void;
 	/** 搜索框右侧的刷新按钮：重拉服务商的模型列表。不传就不显示。 */
 	refresh?: { onRefresh: () => void; refreshing: boolean; label: string };
+	/** 编辑对象栏；不传就没有这一栏。 */
+	targets?: ModelSelectorTargets;
+	/**
+	 * 触发器上显示的内容；不传按所选模型显示。有编辑对象栏时所选模型只代表当前对象，
+	 * 触发器要由宿主概括整体。
+	 */
+	trigger?: { readonly label: string; readonly icon?: string; readonly reasoningLabel?: string };
+	/** 选中模型、空值项或档位后都不关闭菜单（例如还要接着给别的成员选）。 */
+	keepOpenOnSelect?: boolean;
 }
 
 const MODEL_ITEM_SELECTOR = "[data-model-key]";
@@ -228,6 +268,9 @@ export function ModelSelectorView({
 	onReasoningSelect,
 	onOpenChange,
 	refresh,
+	targets,
+	trigger,
+	keepOpenOnSelect = false,
 }: ModelSelectorViewProps): JSX.Element {
 	const [openState, setOpenState] = useState(false);
 	// 宿主可以传 open 来控制（例如快捷键唤起）；不传就由视图自己管。
@@ -356,6 +399,13 @@ export function ModelSelectorView({
 		setRailExpanded(false);
 	}, [open]);
 
+	// 换了编辑对象就回到它自己的初始状态：搜索清空，第二栏跟随它的模型。
+	const activeTargetId = targets?.activeId;
+	useEffect(() => {
+		setSearchQuery("");
+		setTabOverride(null);
+	}, [activeTargetId]);
+
 	useEffect(() => {
 		if (!open) return;
 
@@ -395,11 +445,13 @@ export function ModelSelectorView({
 	onModelSelectRef.current = onModelSelect;
 	const reasoningModelKeysRef = useRef(reasoningModelKeys);
 	reasoningModelKeysRef.current = reasoningModelKeys;
+	const keepOpenRef = useRef(keepOpenOnSelect);
+	keepOpenRef.current = keepOpenOnSelect;
 	const handleModelSelect = useCallback(
 		(model: ModelSelectorOptionView, event: Event) => {
 			onModelSelectRef.current(model.key);
 			// 带推理档位的模型：留着菜单，第三栏会随新的选中项刷出档位。
-			if (reasoningModelKeysRef.current?.has(model.key)) event.preventDefault();
+			if (keepOpenRef.current || reasoningModelKeysRef.current?.has(model.key)) event.preventDefault();
 			// 从搜索结果里选的，清掉搜索后第二栏要落在它所属的供应商上。
 			if (searching) setTabOverride(model.provider);
 			setSearchQuery("");
@@ -455,11 +507,17 @@ export function ModelSelectorView({
 					aria-label={ariaLabel}
 					disabled={disabled}
 					variant={triggerVariant}
-					label={selectedOption?.displayName ?? labels.placeholder}
+					label={trigger ? trigger.label : (selectedOption?.displayName ?? labels.placeholder)}
 					icon={
-						selectedOption ? groups.find((group) => group.provider === selectedOption.provider)?.icon : undefined
+						trigger
+							? trigger.icon
+							: selectedOption
+								? groups.find((group) => group.provider === selectedOption.provider)?.icon
+								: undefined
 					}
-					reasoningLabel={currentLevel ? labels.levelLabel(currentLevel) : undefined}
+					reasoningLabel={
+						trigger ? trigger.reasoningLabel : currentLevel ? labels.levelLabel(currentLevel) : undefined
+					}
 					className={cn(className, classNames?.trigger)}
 				/>
 			</DropdownMenuTrigger>
@@ -483,6 +541,7 @@ export function ModelSelectorView({
 						)}
 					>
 						<div className="flex h-[min(340px,60vh)] min-h-0">
+							{targets && <TargetColumn targets={targets} />}
 							{showRail && (
 								<div className="flex w-11 shrink-0 flex-col items-center gap-1 overflow-y-auto overflow-x-hidden border-r border-border/40 p-1">
 									{favorites && (
@@ -577,7 +636,10 @@ export function ModelSelectorView({
 										<DropdownMenuItem
 											aria-current={!selectedModel ? "true" : undefined}
 											className={cn(COMPACT_ITEM_CLASS, !selectedModel && "bg-accent text-accent-foreground")}
-											onSelect={emptyOption.onSelect}
+											onSelect={(event) => {
+												if (keepOpenOnSelect) event.preventDefault();
+												emptyOption.onSelect();
+											}}
 										>
 											<span className="min-w-0 flex-1 truncate">{emptyOption.label}</span>
 										</DropdownMenuItem>
@@ -630,7 +692,10 @@ export function ModelSelectorView({
 													COMPACT_ITEM_CLASS,
 													level === currentLevel && "bg-accent text-accent-foreground",
 												)}
-												onSelect={() => onReasoningSelect(level)}
+												onSelect={(event) => {
+													if (keepOpenOnSelect) event.preventDefault();
+													onReasoningSelect(level);
+												}}
 											>
 												<span className="min-w-0 flex-1 truncate">{labels.levelLabel(level)}</span>
 												{level === currentLevel && (
@@ -652,6 +717,62 @@ export function ModelSelectorView({
 				</div>
 			</DropdownMenuContent>
 		</DropdownMenu>
+	);
+}
+
+/** 编辑对象栏：每项是头像（或服务商图标）+ 名称 + 它当前用的模型；点选只切换对象，不关菜单。 */
+function TargetColumn({ targets }: { readonly targets: ModelSelectorTargets }): JSX.Element {
+	return (
+		<div
+			role="group"
+			aria-label={targets.label}
+			className="flex w-44 shrink-0 flex-col overflow-y-auto overflow-x-hidden border-r border-border/40 p-1"
+		>
+			{targets.sections.map((section, index) => (
+				<div key={section.id} className="flex flex-col">
+					{index > 0 && !section.label && <DropdownMenuSeparator />}
+					{section.label && <DropdownMenuLabel className={COMPACT_LABEL_CLASS}>{section.label}</DropdownMenuLabel>}
+					{section.items.map((item) => {
+						const active = item.id === targets.activeId;
+						return (
+							<DropdownMenuItem
+								key={item.id}
+								data-target-id={item.id}
+								aria-current={active ? "true" : undefined}
+								disabled={item.disabled}
+								title={[item.label, item.detail].filter(Boolean).join(" · ")}
+								className={cn(COMPACT_ITEM_CLASS, "h-10 shrink-0 gap-2", active && "bg-accent text-accent-foreground")}
+								onSelect={(event) => {
+									event.preventDefault();
+									targets.onSelect(item.id);
+								}}
+							>
+								{item.avatar ? (
+									<img src={item.avatar} alt="" className="size-5 shrink-0 rounded-full object-cover" />
+								) : (
+									<span className="flex size-5 shrink-0 items-center justify-center">
+										<ProviderIcon symbol={item.icon} className="size-3.5" />
+									</span>
+								)}
+								<span className="flex min-w-0 flex-1 flex-col justify-center">
+									<span className="truncate">{item.label}</span>
+									{item.detail && (
+										<span
+											className={cn(
+												"truncate text-[10px] leading-[13px]",
+												item.warning ? "text-destructive" : "text-muted-foreground/70",
+											)}
+										>
+											{item.detail}
+										</span>
+									)}
+								</span>
+							</DropdownMenuItem>
+						);
+					})}
+				</div>
+			))}
+		</div>
 	);
 }
 

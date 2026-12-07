@@ -311,6 +311,8 @@ export type {
 	ModelSelectorLabels,
 	ModelSelectorOptionView,
 	ModelSelectorProviderGroup,
+	ModelSelectorTarget,
+	ModelSelectorTargets,
 	ModelSelectorTriggerVariant,
 	ModelSelectorViewProps,
 } from "./ModelSelectorView";
