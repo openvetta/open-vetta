@@ -25,6 +25,7 @@ import {
 	prepareCompaction,
 } from "../index.js";
 import type { BackgroundCompaction } from "./background-compaction.js";
+import { runCompactionHook, untilAborted } from "./compaction-hook-limit.js";
 import type { CodingAgentCompactionRecordFactoryOptions } from "./compaction-record-factory.js";
 import { createCodingAgentCompactionRecord } from "./compaction-record-factory.js";
 import {
@@ -183,11 +184,11 @@ export class CodingAgentAutomaticCompactionStrategy {
 				});
 				return unchanged(callMessages, assembledTokens);
 			}
-			const preHookOutcome = await untilAborted(
-				this.options.hookRuntime.runPreCompact("auto", attemptSignal),
+			const preHookOutcome = await runCompactionHook(
+				(hookSignal) => this.options.hookRuntime.runPreCompact("auto", hookSignal),
 				attemptSignal,
 			);
-			if (preHookOutcome.shouldStop || preHookOutcome.shouldBlock) {
+			if (preHookOutcome?.shouldStop || preHookOutcome?.shouldBlock) {
 				await report({
 					success: false,
 					errorMessage:
@@ -325,18 +326,6 @@ function compactionFailure(error: unknown) {
 
 function errorMessage(error: unknown): string {
 	return error instanceof Error ? error.message : String(error);
-}
-
-/** Settles with the signal's reason as soon as it aborts, even when the work ignores the signal. */
-function untilAborted<T>(work: Promise<T> | T, signal: AbortSignal): Promise<T> {
-	if (signal.aborted) return Promise.reject(signal.reason);
-	return new Promise<T>((resolve, reject) => {
-		const onAbort = () => reject(signal.reason);
-		signal.addEventListener("abort", onAbort, { once: true });
-		Promise.resolve(work)
-			.then(resolve, reject)
-			.finally(() => signal.removeEventListener("abort", onAbort));
-	});
 }
 
 function formatDuration(ms: number): string {
