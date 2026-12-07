@@ -6,6 +6,7 @@ import {
 	type CodingAgentRuntimeModelSource,
 } from "../../src/adapters/runtime-core/model-runtime-adapter.js";
 import { CodingAgentPromptRequestAdapter } from "../../src/adapters/runtime-core/prompt-request-adapter.js";
+import { CodingAgentToolDisclosureRuntime } from "../../src/features/tool-disclosure/index.js";
 import { buildSystemPrompt } from "../../src/model-context/index.js";
 import { CodingAgentModelCallFrameComposer } from "../../src/model-context/model-call-frame-composer.js";
 import { CodingAgentPromptRuntime } from "../../src/model-context/prompt-runtime.js";
@@ -185,22 +186,15 @@ describe("Coding Agent model call and prompt runtime", () => {
 		expect(releaseTurnBinding).toHaveBeenCalledOnce();
 	});
 
-	it("exposes a deferred MCP tool activated between model calls in the same Turn", async () => {
-		let activated = false;
-		const mcpTool = runtimeTool("mcp_search_lookup");
-		const toolSearch = runtimeTool("tool_search");
+	it("exposes a deferred MCP tool loaded between model calls in the same Turn", async () => {
+		const mcpTools = Array.from({ length: 16 }, (_, index) => runtimeTool(`mcp_search_tool_${index}`));
+		const disclosure = new CodingAgentToolDisclosureRuntime({
+			readMcpCatalog: () => mcpTools.map(({ name, description }) => ({ name, description, serverName: "search" })),
+		});
 		const composer = new CodingAgentModelCallFrameComposer({
 			resolveSystemPromptOptions: () => ({ customPrompt: "test", cwd: "C:\\workspace" }),
-			readAvailableTools: () =>
-				new Map([
-					[mcpTool.name, mcpTool],
-					[toolSearch.name, toolSearch],
-				]),
-			readMcpPromptState: () => ({
-				tools: [{ name: mcpTool.name, description: mcpTool.description }],
-				deferred: true,
-			}),
-			bindMcpToolVisibility: () => (toolName) => toolName === mcpTool.name && activated,
+			readAvailableTools: () => new Map(mcpTools.map((tool) => [tool.name, tool])),
+			toolDisclosure: disclosure,
 		});
 		const bound = await composer.bindForTurn({
 			sessionId: "session-1",
@@ -213,12 +207,19 @@ describe("Coding Agent model call and prompt runtime", () => {
 			turnId: "turn-1",
 			signal: new AbortController().signal,
 			messages: [],
-			frame: { instructions: [], tools: new Map([[toolSearch.name, toolSearch]]) },
+			frame: { instructions: [], tools: new Map(mcpTools.map((tool) => [tool.name, tool])) },
 		};
 
-		expect([...(await bound.compose(context)).tools.keys()]).toEqual(["tool_search"]);
-		activated = true;
-		expect([...(await bound.compose(context)).tools.keys()]).toEqual(["mcp_search_lookup", "tool_search"]);
+		const first = await bound.compose(context);
+		expect([...first.tools.keys()]).toEqual(["tool_search"]);
+		await first.tools.get("tool_search")?.execute({
+			sessionId: "session-1",
+			turnId: "turn-1",
+			toolCallId: "search-1",
+			input: { query: "mcp_search_tool_15" },
+			signal: new AbortController().signal,
+		});
+		expect([...(await bound.compose(context)).tools.keys()]).toEqual(["mcp_search_tool_15", "tool_search"]);
 	});
 
 	it("adapts the live model runtime to catalog, credentials and auth refresh ports", async () => {

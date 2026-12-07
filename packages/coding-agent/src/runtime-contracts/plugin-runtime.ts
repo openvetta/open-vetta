@@ -33,6 +33,7 @@ export interface CodingAgentPluginMcpToolComposer {
 		baseAvailableTools: ReadonlyMap<string, RuntimeToolDefinition>,
 		options: {
 			readonly agentMode?: string;
+			/** False leaves the tool out of this call, e.g. when an explicit tool list does not name it. */
 			readonly isToolVisible: (toolName: string) => boolean;
 		},
 	): {

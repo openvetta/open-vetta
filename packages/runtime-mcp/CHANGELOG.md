@@ -6,6 +6,7 @@ All notable changes to `@vetta/runtime-mcp` are documented in this file.
 
 ### Breaking Changes
 
+- **移除 MCP 专用渐进披露**：删除 `McpDeferredToolController`、`createMcpDeferredToolController`、`DEFAULT_MCP_DEFERRED_THRESHOLD`、`createMcpToolSearchRuntimeTool`、`MCP_TOOL_SEARCH_DESCRIPTION`、`scoreMcpDeferredTools` 及相关类型；延迟加载与 `tool_search` 改由 `@vetta/coding-agent` 对所有工具统一处理。`renderMcpToolsPromptSection` 保留。
 - **Node MCP 实现迁至平台层**：文件配置、OAuth 状态文件、Vetta credentials、具体 Client Factory、stdio/HTTP transport、SDK OAuth Provider、Device Flow 和内置 Vetta MCP 改由 `@vetta/runtime-node/mcp` 导出；本包保留协议、Port、Schema、Supervisor 状态机、Tool 投影与渐进披露逻辑。
 
 ### Added

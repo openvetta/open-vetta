@@ -17,7 +17,7 @@ import {
 import type { CodingAgentPluginMcpRuntime } from "../../src/plugins/runtime/mcp-runtime.js";
 
 describe("Coding Agent MCP Session Coordinator", () => {
-	it("merges shared and plugin MCP state for Session controllers and Subagent inheritance", async () => {
+	it("merges shared and plugin MCP state for the Session catalog and Subagent inheritance", async () => {
 		const sharedBase = tool("mcp_shared", "shared base");
 		const sharedPlugin = tool("mcp_shared", "shared plugin");
 		const baseOnly = tool("mcp_base", "base only");
@@ -37,12 +37,8 @@ describe("Coding Agent MCP Session Coordinator", () => {
 			indexes: resources.indexes,
 		});
 
-		const controller = coordinator.createSessionController({
-			sessionId: "session",
-			activation: { mode: "scope", scope: "cli" },
-			pluginRuntime: plugin.runtime,
-		});
-		expect(controller?.readPromptState().tools).toEqual([
+		resources.indexes.pluginMcpRuntimes.set("session", plugin.runtime);
+		expect(coordinator.readSessionCatalog("session")).toEqual([
 			{ name: "mcp_shared", description: "shared plugin" },
 			{ name: "mcp_base", description: "base only" },
 			{ name: "mcp_plugin", description: "plugin only" },
@@ -62,7 +58,7 @@ describe("Coding Agent MCP Session Coordinator", () => {
 		expect(registry.unregisterCalls).toEqual(["mcp_shared", "mcp_base"]);
 	});
 
-	it("reports Turn-boundary refreshes and updates controllers", async () => {
+	it("reports Turn-boundary refreshes and updates the Session catalog", async () => {
 		const alpha = tool("mcp_alpha", "alpha");
 		const beta = tool("mcp_beta", "beta");
 		let currentView = runtimeView(binding(alpha, "alpha"));
@@ -85,16 +81,9 @@ describe("Coding Agent MCP Session Coordinator", () => {
 				observations.push(event);
 			},
 		} as unknown as RuntimeResourceContext);
-		const controller = coordinator.createSessionController({
-			sessionId: "session",
-			activation: { mode: "scope", scope: "cli" },
-		});
-		if (!controller) throw new Error("Expected shared MCP controller");
-		resources.indexes.mcpControllers.set("session", controller);
-
 		currentView = runtimeView(binding(beta, "beta"));
 		await coordinator.refreshSession("session", true);
-		expect(controller.readPromptState().tools).toEqual([{ name: "mcp_beta", description: "beta" }]);
+		expect(coordinator.readSessionCatalog("session")).toEqual([{ name: "mcp_beta", description: "beta" }]);
 		expect(observations).toEqual([
 			{ ...sessionExtensionObservation(CODING_AGENT_MCP_RELOAD_STARTED, {}), source: "extension" },
 			{

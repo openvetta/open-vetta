@@ -10,7 +10,6 @@ import {
 } from "@vetta/runtime-core";
 import type { ConversationContinuationResult } from "@vetta/runtime-core/kernel";
 import { SessionExtensionComposition } from "@vetta/runtime-core/session-extensions";
-import type { McpDeferredToolController } from "@vetta/runtime-mcp";
 import { describe, expect, it, vi } from "vitest";
 import {
 	type CodingAgentSessionResourceIndexes,
@@ -23,6 +22,7 @@ import type { CodingAgentSessionExecutionRuntime } from "../../src/execution/ses
 import type { CodingAgentExtensionRunBridge } from "../../src/extensions/runtime/extension-run-bridge.js";
 import type { CodingAgentAskUserQuestionExtensionRuntime } from "../../src/features/ask-user-question/ask-user-question-session-extension.js";
 import type { CodingAgentTodoRuntime } from "../../src/features/todo/contracts.js";
+import { CodingAgentToolDisclosureRuntime } from "../../src/features/tool-disclosure/index.js";
 import type { CodingAgentSessionConfigurationState } from "../../src/host/session-configuration/configuration-state.js";
 import type { CodingAgentMemoryController, CodingAgentMemoryRolloverRuntime } from "../../src/memory/index.js";
 import type { CodingAgentPluginMcpRuntime } from "../../src/plugins/runtime/mcp-runtime.js";
@@ -126,6 +126,7 @@ describe("Coding Agent Session Resource Lifecycle", () => {
 		indexes.configurationStates.set(activeSessionId, configurationState);
 		indexes.resourceContexts.set(activeSessionId, resourceContext);
 		const lifecycle = createCodingAgentSessionResourceLifecycle({
+			toolDisclosure: new CodingAgentToolDisclosureRuntime({ readMcpCatalog: () => [] }),
 			session: {
 				initialSessionId: activeSessionId,
 				readSessionId: () => activeSessionId,
@@ -233,7 +234,6 @@ describe("Coding Agent Session Resource Lifecycle", () => {
 
 function createIndexes(): CodingAgentSessionResourceIndexes {
 	return {
-		mcpControllers: new InMemoryRuntimeSessionValueIndex<McpDeferredToolController>(),
 		pluginMcpRuntimes: new InMemoryRuntimeSessionValueIndex<CodingAgentPluginMcpRuntime>(),
 		executionRuntimes: new InMemoryRuntimeSessionValueIndex<CodingAgentSessionExecutionRuntime>(),
 		configurationStates: new InMemoryRuntimeSessionValueIndex<CodingAgentSessionConfigurationState>(),
