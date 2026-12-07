@@ -1171,6 +1171,7 @@
 		"unknown": "未知"
 	},
 	"toolLabel": {
+		"notLoaded": "已加载，需重新调用",
 		"alias": {
 			"ask_user_question": "询问",
 			"bash": "执行命令",
@@ -1197,7 +1198,7 @@
 			"task_output": "任务输出",
 			"task_stop": "停止任务",
 			"todo": "待办",
-			"tool_search": "检索工具",
+			"tool_search": "加载工具",
 			"tree": "目录树",
 			"wait_agent": "等待子代理",
 			"write": "写入"

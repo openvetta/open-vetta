@@ -1171,6 +1171,7 @@
 		"unknown": "Unknown"
 	},
 	"toolLabel": {
+		"notLoaded": "Loaded, call again",
 		"alias": {
 			"ask_user_question": "Ask",
 			"bash": "Run command",
@@ -1197,7 +1198,7 @@
 			"task_output": "Task output",
 			"task_stop": "Stop task",
 			"todo": "Todo",
-			"tool_search": "Tool search",
+			"tool_search": "Load tools",
 			"tree": "Directory tree",
 			"wait_agent": "Wait agent",
 			"write": "Write"

@@ -46,7 +46,7 @@ export function projectToolCallBlock(block: ToolCallBlock, exportMode = false) {
 		hasResult,
 		hasMeta,
 		icon: toolIcon(block.toolName),
-		iconColorClass: toolCallIconColorClass(block.status, block.isError),
+		iconColorClass: toolCallIconColorClass(block.status, block.isError, block.uiDetails),
 		mcpServer: mcp?.server,
 		isPending: block.status === "pending",
 		currentPhase: block.currentPhase,
