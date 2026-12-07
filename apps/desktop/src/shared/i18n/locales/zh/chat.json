@@ -803,7 +803,7 @@
 		},
 		"retryIndicator": "正在重新连接（{{attempt}}/{{maxAttempts}}）",
 		"retryReason": "上次请求失败：{{reason}}",
-		"modelImageInputUnsupported": "{{model}} 实际不支持图片输入，已改用文字识别继续。请在模型设置中关闭「支持图片」。",
+		"modelImageInputUnsupported": "{{model}} 实际不支持图片输入，已改用文字识别继续。请在模型设置中关闭该模型的「视觉」。",
 		"dismissNotice": "关闭提示",
 		"streamingPhrases": [
 			"Vetta 正在回复…",
