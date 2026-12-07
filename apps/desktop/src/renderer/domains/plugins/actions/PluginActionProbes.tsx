@@ -12,9 +12,10 @@ export interface ProbedPluginAction<Context> {
 	readonly useAction: (context: Context) => unknown;
 }
 
-/** 发布出去的一项：顶栏按钮组直接用；输入栏还会读 `busy` 与 `tooltipLinks`。 */
+/** 发布出去的一项：顶栏按钮组直接用；输入栏还会读 `busy`、`tooltipLinks` 与 `tooltipDescription`。 */
 export type PluginActionItem = HeaderActionBarItem & {
 	readonly busy?: boolean;
+	readonly tooltipDescription?: string;
 	readonly tooltipLinks?: readonly { id: string; label: string; icon?: ReactNode; onSelect: () => void }[];
 };
 
@@ -55,6 +56,7 @@ function toBarItem(
 		...(value.disabledReason ? { disabledReason: value.disabledReason } : {}),
 		...(value.promoteWhenActive ? { promoteWhenActive: true } : {}),
 		...(value.busy ? { busy: true } : {}),
+		...(value.tooltipDescription ? { tooltipDescription: value.tooltipDescription } : {}),
 		...(value.tooltipLinks.length > 0
 			? {
 					tooltipLinks: value.tooltipLinks.map((link) => ({

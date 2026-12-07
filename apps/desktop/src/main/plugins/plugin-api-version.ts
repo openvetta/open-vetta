@@ -19,7 +19,7 @@
  *   面板宽度按标签卡记（`registerActivityTab` 的 `defaultWidth`）。
  * - 2.15.0：输入栏动作贡献点（`registerComposerAction`，含悬停提示卡入口 `tooltipLinks`）与 `ui.slot.composer-action` 权限；
  *   改写草稿的 `conversation.draft.write` 权限。
- * - 2.16.0：一次性读当前会话最近消息的 `conversation.getMessages`。
+ * - 2.16.0：一次性读当前会话最近消息的 `conversation.getMessages`；输入栏动作提示卡的说明文字 `tooltipDescription`。
  *
  * 清单校验对未知字段 fail-closed。作者把 `pluginApiVersion` 写成用到的那一档，
  * 旧宿主才能给出明确的版本错误。

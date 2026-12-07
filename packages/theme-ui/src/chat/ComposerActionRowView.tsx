@@ -50,6 +50,8 @@ export type ComposerActionItem = Omit<HeaderActionBarItem, "label" | "labelRole"
 	readonly busy?: boolean;
 	/** 排在提示卡标题右边的入口；收进收纳时不显示。 */
 	readonly tooltipLinks?: readonly ComposerActionLink[];
+	/** 提示卡里标题下面的一句说明；收进收纳时不显示。 */
+	readonly tooltipDescription?: string;
 };
 
 export interface ComposerActionRowViewProps {
@@ -129,36 +131,48 @@ const HINT_LINK =
 	"flex h-6 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-foreground/[0.07] hover:text-foreground focus-visible:bg-foreground/[0.07] focus-visible:text-foreground";
 
 /**
- * 悬停按钮时的提示：一行，左边标题，右边插件给的快捷入口（有图标时只显示图标，名称作悬浮提示）。
+ * 悬停按钮时的提示：左边标题（有说明时在下面再排一句），右边插件给的快捷入口（有图标时只显示图标，名称作悬浮提示）。
  * 用通用 `Tooltip`：代替原生 title，入口才点得到；按下按钮、键盘焦点都不弹（理由见 `Tooltip`）。
  * `children` 是触发器（可以是另一个 Radix 触发器），提示的事件经 asChild 合并到它身上。
  */
 function HoverHint({ item, children }: { readonly item: ComposerActionItem; readonly children: ReactElement }): JSX.Element {
 	const links = item.tooltipLinks ?? [];
+	const description = item.tooltipDescription;
 	return (
 		<Tooltip
 			interactive={links.length > 0}
 			data-composer-action-hint={item.key}
-			className={cn(links.length > 0 && "py-1 pr-1")}
+			className={cn(description ? "max-w-72 py-2 pr-1.5 pl-3" : links.length > 0 && "py-1 pr-1")}
 			content={({ close }) => (
-				<>
-					<p className="min-w-0 truncate font-medium">{item.title}</p>
-					{links.map((link) => (
-						<button
-							key={link.id}
-							type="button"
-							title={link.label}
-							aria-label={link.label}
-							onClick={() => {
-								close();
-								link.onSelect();
-							}}
-							className={cn(HINT_LINK, link.icon ? "w-6" : "px-1.5")}
-						>
-							{link.icon ? <span className={HINT_LINK_ICON}>{link.icon}</span> : link.label}
-						</button>
-					))}
-				</>
+				<div className={cn("flex min-w-0 gap-1.5", description ? "items-start gap-3" : "items-center")}>
+					<div className="min-w-0 flex-1">
+						<p className={cn("font-medium", description ? "leading-5" : "truncate")}>{item.title}</p>
+						{description ? (
+							<p className="mt-0.5 text-[11.5px] leading-4 text-muted-foreground">
+								{description}
+							</p>
+						) : null}
+					</div>
+					{links.length > 0 ? (
+						<div className="flex shrink-0 items-center">
+							{links.map((link) => (
+								<button
+									key={link.id}
+									type="button"
+									title={link.label}
+									aria-label={link.label}
+									onClick={() => {
+										close();
+										link.onSelect();
+									}}
+									className={cn(HINT_LINK, link.icon ? "w-6" : "px-1.5")}
+								>
+									{link.icon ? <span className={HINT_LINK_ICON}>{link.icon}</span> : link.label}
+								</button>
+							))}
+						</div>
+					) : null}
+				</div>
 			)}
 		>
 			{children}

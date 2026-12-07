@@ -882,7 +882,7 @@ function useStatus({ cwd }) {
 
 与 [输入栏动作 registerInputAction](#输入栏动作-registerinputaction) 的分工：那是输入框下方的**开关**，开着时给下一次发送加料；这是一次性的**动作**，点了就做完。
 
-声明方式与 [顶栏动作](#会话页顶栏动作-registerheaderaction) 相同：`useAction` 是一个 React hook，返回此刻的声明，`onClick` / `menuItems` / `popover` 三选一，校验与截断规则一样。区别有三点：没有文字（`label` 不生效，名称全靠 `title`），多了 `busy`，多了提示卡入口 `tooltipLinks`。
+声明方式与 [顶栏动作](#会话页顶栏动作-registerheaderaction) 相同：`useAction` 是一个 React hook，返回此刻的声明，`onClick` / `menuItems` / `popover` 三选一，校验与截断规则一样。区别有三点：没有文字（`label` 不生效，名称全靠 `title`），多了 `busy`，多了提示卡入口 `tooltipLinks` 与说明 `tooltipDescription`。
 
 ```tsx
 ctx.ui.registerComposerAction({
@@ -936,6 +936,8 @@ tooltipLinks: [
   },
 ],
 ```
+
+`tooltipDescription`（Plugin API `^2.16.0`）是提示卡里标题下面的一句说明，最长 80 字，讲清按钮做什么；只有图标的按钮光看标题往往猜不出点了会怎样。旧宿主忽略它，不需要为它提高 `pluginApiVersion` 下限。
 
 按钮禁用时收不到悬停，退回原生提示（先写 `disabledReason`）；按钮收进收纳时不显示提示卡。
 

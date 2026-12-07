@@ -68,6 +68,11 @@ export interface PluginComposerActionState
 	 * 需要 Plugin API `^2.15.0`。
 	 */
 	tooltipLinks?: readonly PluginComposerTooltipLink[];
+	/**
+	 * 提示卡里标题下面的一句说明，讲清按钮做什么，最长 80 字，超出截断。不传时提示卡只有标题。
+	 * 按钮被收进收纳时不显示。需要 Plugin API `^2.16.0`，旧宿主忽略它。
+	 */
+	tooltipDescription?: string;
 }
 
 /**

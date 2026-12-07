@@ -228,13 +228,14 @@ describe("PluginComposerActions", () => {
 		expect(clicked).toEqual(["d"]);
 	});
 
-	it("hovering shows the title and the plugin's shortcuts; a shortcut runs and the card closes", async () => {
+	it("hovering shows the title, its description and the plugin's shortcuts; a shortcut runs and the card closes", async () => {
 		const events: string[] = [];
 		const actions = registerAll(SLOT, [
 			{
 				id: "polish",
 				useAction: () => ({
 					title: "Polish",
+					tooltipDescription: "Rewrite the draft to be clearer",
 					icon: <i />,
 					onClick: () => events.push("click"),
 					tooltipLinks: [
@@ -256,7 +257,11 @@ describe("PluginComposerActions", () => {
 			if (!card) throw new Error("hint not open");
 			return card;
 		});
-		expect([...hint.querySelectorAll("p, button")].map((node) => node.textContent)).toEqual(["Polish", "Settings"]);
+		expect([...hint.querySelectorAll("p, button")].map((node) => node.textContent)).toEqual([
+			"Polish",
+			"Rewrite the draft to be clearer",
+			"Settings",
+		]);
 
 		await userEvent.click(screen.getByRole("button", { name: "Settings" }));
 		expect(events).toEqual(["settings"]);

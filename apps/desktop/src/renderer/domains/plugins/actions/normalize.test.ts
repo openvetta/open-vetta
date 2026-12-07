@@ -208,6 +208,28 @@ describe("2.11.0 declarations", () => {
 	});
 });
 
+describe("tooltip description (2.16.0)", () => {
+	const declare = (tooltipDescription: unknown) =>
+		normalizePluginAction({ title: "t", icon, onClick: () => {}, tooltipDescription }).value;
+
+	it("keeps a trimmed description, clipped to the cap; blank or non-string is dropped", () => {
+		expect(declare("  Rewrite the draft  ")?.tooltipDescription).toBe("Rewrite the draft");
+		expect(declare("x".repeat(200))?.tooltipDescription).toHaveLength(PLUGIN_ACTION_LIMITS.tooltipDescription);
+		expect(declare("   ")).not.toHaveProperty("tooltipDescription");
+		expect(declare(42)).not.toHaveProperty("tooltipDescription");
+	});
+
+	it("republishes when the description changes", () => {
+		const sig = (text: string) => {
+			const value = declare(text);
+			if (!value) throw new Error("invalid");
+			return pluginActionSignature(value, () => 0);
+		};
+		expect(sig("a")).toBe(sig("a"));
+		expect(sig("a")).not.toBe(sig("b"));
+	});
+});
+
 describe("tooltip links (2.15.0)", () => {
 	const link = (id: string, label = id) => ({ id, label, onSelect: () => {} });
 

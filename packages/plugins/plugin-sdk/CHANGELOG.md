@@ -4,6 +4,8 @@ All notable changes to `@vetta-org/plugin-sdk` are documented in this file.
 
 ## [Unreleased]
 
+- 输入框按钮的声明新增 `tooltipDescription`，需要 Plugin API `^2.16.0`：提示卡里标题下面的一句说明（最长 80 字）。只有图标的按钮光看标题往往猜不出点了会怎样，此前提示卡只能放一行标题。旧宿主忽略这个字段，不需要为它提高 `pluginApiVersion` 下限。
+
 ## [0.3.21] — 2026-12-07
 
 - 新增输入框按钮 `ctx.ui.registerComposerAction()`，需要 Plugin API `^2.15.0` 与新权限 `ui.slot.composer-action`：在输入框模型选择器左侧放图标按钮，声明方式与顶栏动作相同（`useAction` hook，`onClick` / `menuItems` / `popover` 三选一），另有 `busy` 让宿主显示转圈并拦下点击。此前插件只能在输入框下方放开关型的 input action，做不了「对正在写的这段话做点什么」这种一次性动作。按钮放不下时宿主会从右往左收进这一行最右边的收纳，插件不要假定自己一定露在输入框上。
