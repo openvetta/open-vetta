@@ -15,11 +15,13 @@ import { cn } from "./utils";
  * `sideOffset` 是触发器到尖端的距离。
  *
  * 外观（`variant`）：
- * - `glass`（默认）：与 `ButtonGroup` 同一套玻璃——半透明底、可选背景模糊、一层只落在形状外面的投影；
- *   深色再加按钮组那组内阴影（上沿亮线、下沿淡线、内辉光）。不画描边。
+ * - `glass`（默认）：与 `ButtonGroup` 同一套玻璃——半透明底、一层只落在形状外面的投影；
+ *   深色再加按钮组那组内阴影（上沿亮线、下沿淡线、内辉光）。
  * - `flat`：实色底，不加投影、高光和模糊。
  * - `ghost`：不画底也不画尖角，只有内容，适合贴在已知纯色背景上的轻量标注。
- * 模糊只对 `glass` 生效，由 `blur` 开启（默认开）。`shape` 默认是 `square`（圆角矩形），`pill` 是胶囊。
+ * 浅色下 `glass` / `flat` 都有一圈极淡的细边：白底气泡压在浅色页面上，只靠投影分不出边界。
+ * 背景模糊只对 `glass` 生效，由 `blur` 开启，默认关：提示出现得频繁、面积又小，模糊的合成开销不划算；
+ * 关掉时底色更实，保证文字压在内容上仍然清楚。`shape` 默认是 `square`（圆角矩形），`pill` 是胶囊。
  *
  * 正文和尖角是同一条路径（见 `tooltip-outline`）：分成两块画的话，尖角拿不到背景模糊（父元素的 backdrop-filter
  * 把它关在里面），还会被正文的投影压暗，看起来像缺了一块。同理，淡入淡出只加在各图层上，不加在外壳上：
@@ -50,7 +52,7 @@ export interface TooltipProps
 	shape?: TooltipShape;
 	/** 外观：`glass` 玻璃（默认）、`flat` 扁平、`ghost` 幽灵（无底）。 */
 	variant?: TooltipVariant;
-	/** 是否给提示加背景模糊，默认开，只对 `glass` 生效。 */
+	/** 是否给提示加背景模糊，默认关（省一层 GPU 合成），只对 `glass` 生效；开了底色更透。 */
 	blur?: boolean;
 	/** 提示里有可点的入口：收起留出一点延迟，让指针能移进来。 */
 	interactive?: boolean;
@@ -135,10 +137,9 @@ function TooltipBackdrop({
 				className={cn(
 					layer,
 					glass
-						? [
-								"bg-white/45 dark:bg-[color-mix(in_srgb,var(--popover)_30%,transparent)]",
-								blur && "backdrop-blur-sm backdrop-saturate-150",
-							]
+						? blur
+							? "bg-white/45 backdrop-blur-sm backdrop-saturate-150 dark:bg-[color-mix(in_srgb,var(--popover)_30%,transparent)]"
+							: "bg-white/[0.88] dark:bg-[color-mix(in_srgb,var(--popover)_82%,transparent)]"
 						: "bg-popover",
 				)}
 				style={{ ...box, clipPath: `path('${path}')` }}
@@ -169,6 +170,19 @@ function TooltipBackdrop({
 					<path d={path} filter={`url(#${id}-sheen)`} />
 				</svg>
 			) : null}
+			{/* 浅色的细边：线宽 2、裁在形状里，只留里面那 1px，尖角上也有。深色靠内阴影，不加。 */}
+			<svg aria-hidden data-slot="tooltip-hairline" className={cn(layer, "dark:hidden")} style={box}>
+				<clipPath id={`${id}-inside`}>
+					<path d={path} />
+				</clipPath>
+				<path
+					d={path}
+					fill="none"
+					strokeWidth={2}
+					clipPath={`url(#${id}-inside)`}
+					className="stroke-black/[0.08]"
+				/>
+			</svg>
 		</>
 	);
 }
@@ -178,7 +192,7 @@ function Tooltip({
 	children,
 	shape = "square",
 	variant = "glass",
-	blur = true,
+	blur = false,
 	interactive = false,
 	delay = 400,
 	disabled = false,

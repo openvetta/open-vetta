@@ -78,20 +78,21 @@ describe("Tooltip", () => {
 		await hover(trigger);
 		expect(tip()?.dataset.variant).toBe("glass");
 		expect(tip()?.dataset.shape).toBe("square");
-		expect(surface()?.className).toContain("backdrop-blur");
+		// 默认不开背景模糊：省一层合成。
+		expect(surface()?.className).not.toContain("backdrop-blur");
 		expect(tip()?.querySelector("[data-slot=tooltip-shadow]")).not.toBeNull();
-		// 不画描边：玻璃的轮廓只靠投影与按钮组那组内阴影。
-		expect(tip()?.querySelector("[stroke], [class*='stroke-']")).toBeNull();
+		// 细边只在浅色出现，深色靠内阴影。
+		expect(tip()?.querySelector("[data-slot=tooltip-hairline]")?.getAttribute("class")).toContain("dark:hidden");
 	});
 
-	test("blur off drops the backdrop blur; flat has no shadow; ghost draws no surface at all", async () => {
+	test("blur on adds the backdrop blur; flat has no shadow; ghost draws no surface at all", async () => {
 		const glass = await mount(
-			<Tooltip content="hint" blur={false} shape="pill">
+			<Tooltip content="hint" blur shape="pill">
 				<button type="button">t</button>
 			</Tooltip>,
 		);
 		await hover(glass);
-		expect(surface()?.className).not.toContain("backdrop-blur");
+		expect(surface()?.className).toContain("backdrop-blur");
 		expect(tip()?.dataset.shape).toBe("pill");
 		await leave(glass);
 		document.body.replaceChildren();
