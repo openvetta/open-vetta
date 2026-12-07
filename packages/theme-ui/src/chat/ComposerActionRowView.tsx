@@ -138,7 +138,6 @@ function HoverHint({ item, children }: { readonly item: ComposerActionItem; read
 	return (
 		<Tooltip
 			interactive={links.length > 0}
-			sideOffset={8}
 			data-composer-action-hint={item.key}
 			className={cn(links.length > 0 && "py-1 pr-1")}
 			content={({ close }) => (
