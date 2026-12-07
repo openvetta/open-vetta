@@ -22,7 +22,13 @@ export type { ActionButtonBarItem, ActionButtonBarViewProps } from "./ActionButt
 export { ActionButtonBarView } from "./ActionButtonBarView";
 export type { AgentAvatarSize, AgentAvatarViewProps } from "./AgentAvatarView";
 export { AgentAvatarView } from "./AgentAvatarView";
-export { AnnotationComposer, AnnotationHistoryView, AnnotationTurnView } from "./AnnotationViews";
+export {
+	AnnotationAnswerPlaceholder,
+	AnnotationComposer,
+	AnnotationHistoryView,
+	AnnotationQuoteView,
+	AnnotationTurnView,
+} from "./AnnotationViews";
 export type { AppshotCardViewLabels, AppshotCardViewProps } from "./AppshotCardView";
 export { AppshotCardView } from "./AppshotCardView";
 export type {

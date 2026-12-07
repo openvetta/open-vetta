@@ -6,6 +6,7 @@
 		"saved": "View {{count}} Q&A notes",
 		"close": "Close note",
 		"contextHint": "Uses the text conversation up to this message. This separate discussion does not affect the main conversation. Q&A is saved automatically.",
+		"historyHint": "All Q&A notes saved in this conversation. Open one to keep asking.",
 		"source": "Back to source message",
 		"sourceUnavailable": "The source message is not in the current branch. Saved notes are still available.",
 		"question": "Your question",
