@@ -158,8 +158,9 @@ function GroupedCapsule({
 						side="top"
 						align="start"
 						sideOffset={6}
-							// 宽度跟随触发胶囊：展开只是把收纳的几枚胶囊竖着摊开，不是另开一张面板。
-							className="w-[var(--radix-popover-trigger-width)] overflow-hidden p-1"
+						// 至少与触发胶囊同宽，展开像把收纳的胶囊竖着摊开；但窄容器里触发胶囊只剩图标，
+						// 宽度只跟它走会把名称挤没，所以按名称撑开、过长再截断。
+						className="w-max min-w-[var(--radix-popover-trigger-width)] max-w-64 overflow-hidden p-1"
 						style={{ animation: "none" }}
 					>
 						<motion.div
