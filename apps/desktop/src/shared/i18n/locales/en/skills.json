@@ -27,6 +27,10 @@
 		"install-ability": {
 			"name": "Install Ability",
 			"description": "Install plugins, Skills, and MCP servers into this machine's Vetta, reloading right away when a plugin upgrade leaves a pending version."
+		},
+		"plugin-dev": {
+			"name": "Plugin Dev",
+			"description": "Create, modify and debug Vetta desktop plugins: cold start in an empty directory, read the manual shipped with the SDK, install locally and iterate with hot reload."
 		}
 	}
 }

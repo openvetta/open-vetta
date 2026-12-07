@@ -16,5 +16,14 @@
     "type": "skill",
     "alias": "安装能力",
     "description": "在本机 Vetta 中安装插件、Skill/场景与 MCP 能力，并在插件升级挂起待应用版本时立即重载。"
+  },
+  "plugin-dev": {
+    "name": "plugin-dev",
+    "version": "1.0.0",
+    "source": "builtin",
+    "enabled": true,
+    "type": "skill",
+    "alias": "制作插件",
+    "description": "创建、修改、调试 Vetta 桌面插件：空目录冷启动，读随 SDK 发布的最新手册，装进本机并热更新迭代。"
   }
 }

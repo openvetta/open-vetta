@@ -34,6 +34,13 @@ const MANIFEST = {
 		enabled: true,
 		type: "skill",
 	},
+	"plugin-dev": {
+		name: "plugin-dev",
+		version: "1.0.0",
+		source: "builtin",
+		enabled: true,
+		type: "skill",
+	},
 };
 
 describe("readBuiltinSkillsManifest", () => {
@@ -42,7 +49,7 @@ describe("readBuiltinSkillsManifest", () => {
 	});
 
 	it("返回清单里的全部内置技能", () => {
-		expect(Object.keys(readBuiltinSkillsManifest())).toEqual(["create-skill", "install-ability"]);
+		expect(Object.keys(readBuiltinSkillsManifest())).toEqual(["create-skill", "install-ability", "plugin-dev"]);
 	});
 });
 

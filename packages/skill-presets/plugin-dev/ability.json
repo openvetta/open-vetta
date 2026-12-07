@@ -1,0 +1,96 @@
+{
+	"schemaVersion": 1,
+	"type": "skill",
+	"slug": "plugin-dev",
+	"version": "1.0.0",
+	"detail": {
+		"blocks": [
+			{
+				"type": "showcase",
+				"showcase": {
+					"template": "chat-over-canvas",
+					"canvas": "code",
+					"user_prompt": "帮我做一个 Vetta 插件，把每天的待办放进侧栏。",
+					"assistant_reply": "我先问清插件 id、要解决的问题和权限，再起工程、读最新手册、装进你的 Vetta，并用热更新迭代。"
+				}
+			},
+			{
+				"type": "feature-grid",
+				"title": "从一句话到装进 Vetta",
+				"items": [
+					{
+						"title": "先问清再动手",
+						"description": "插件 id、名称、要解决的问题和权限都先跟你确认，不替你臆测。",
+						"icon": "solar:chat-round-dots-linear"
+					},
+					{
+						"title": "读最新手册",
+						"description": "手册随 SDK 发布，开工前检查是否落后，只读用到的那几章。",
+						"icon": "solar:book-2-linear"
+					},
+					{
+						"title": "装进本机",
+						"description": "一条命令构建、打包并交给 Vetta，权限由你在确认框里批准。",
+						"icon": "solar:download-minimalistic-linear"
+					},
+					{
+						"title": "热更新迭代",
+						"description": "改完代码自动重载，不用反复安装。",
+						"icon": "solar:refresh-square-linear"
+					},
+					{
+						"title": "交付前自检",
+						"description": "权限、样式、错误上报和多语言逐项过一遍。",
+						"icon": "solar:clipboard-check-linear"
+					}
+				]
+			}
+		],
+		"i18n": {
+			"en": {
+				"blocks": [
+					{
+						"type": "showcase",
+						"showcase": {
+							"template": "chat-over-canvas",
+							"canvas": "code",
+							"user_prompt": "Build me a Vetta plugin that puts my daily to-dos in the sidebar.",
+							"assistant_reply": "I'll first confirm the plugin id, the problem and the permissions, then scaffold the project, read the latest manual, install it into your Vetta and iterate with hot reload."
+						}
+					},
+					{
+						"type": "feature-grid",
+						"title": "From one sentence to installed in Vetta",
+						"items": [
+							{
+								"title": "Ask before building",
+								"description": "Plugin id, name, the problem to solve and permissions are confirmed with you first, never guessed.",
+								"icon": "solar:chat-round-dots-linear"
+							},
+							{
+								"title": "Read the latest manual",
+								"description": "The manual ships with the SDK; it is checked for staleness before work starts, and only the chapters you need are read.",
+								"icon": "solar:book-2-linear"
+							},
+							{
+								"title": "Install locally",
+								"description": "One command builds, packs and hands it to Vetta; you approve the permissions in a confirmation sheet.",
+								"icon": "solar:download-minimalistic-linear"
+							},
+							{
+								"title": "Iterate with hot reload",
+								"description": "Edits reload automatically, no repeated installs.",
+								"icon": "solar:refresh-square-linear"
+							},
+							{
+								"title": "Self-check before handoff",
+								"description": "Permissions, styling, error reporting and i18n are checked one by one.",
+								"icon": "solar:clipboard-check-linear"
+							}
+						]
+					}
+				]
+			}
+		}
+	}
+}
