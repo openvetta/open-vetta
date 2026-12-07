@@ -1,10 +1,10 @@
 import { ModelPicker, useTranslation } from "@vetta-org/plugin-sdk";
 import { SegmentedControl, SettingRow, SettingSection } from "@vetta-org/theme-ui/plugin-ui";
-import { Button, INPUT_FILL_CLASS, Input, Stepper, TEXTAREA_FILL_CLASS, cn } from "@vetta-org/ui";
+import { Stepper, TEXTAREA_FILL_CLASS, cn } from "@vetta-org/ui";
 import { type JSX, useCallback, useEffect, useRef, useState } from "react";
+import { PresetList } from "./PresetList";
 import {
 	type OptimizeMode,
-	type OptimizePreset,
 	type OptimizerSettings,
 	RESULT_COUNT_MAX,
 	RESULT_COUNT_MIN,
@@ -15,55 +15,8 @@ import {
 /** 改动后多久写盘：边打字边存，但不必每个字都写一次。 */
 const SAVE_DELAY_MS = 400;
 
-function newPresetId(): string {
-	return `preset-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
-}
-
-function PresetEditor({
-	preset,
-	onChange,
-	onRemove,
-}: {
-	readonly preset: OptimizePreset;
-	readonly onChange: (next: OptimizePreset) => void;
-	readonly onRemove: () => void;
-}): JSX.Element {
-	const { t } = useTranslation();
-	return (
-		<li className="flex flex-col gap-2 rounded-xl bg-muted/40 p-3">
-			<div className="flex items-center gap-2">
-				<Input
-					value={preset.name}
-					onChange={(event) => onChange({ ...preset, name: event.target.value })}
-					placeholder={t("settings.presetNamePlaceholder")}
-					aria-label={t("settings.presetName")}
-					className={cn(INPUT_FILL_CLASS, "h-8 flex-1")}
-				/>
-				<Button
-					type="button"
-					variant="ghost"
-					size="icon-sm"
-					title={t("settings.removePreset")}
-					aria-label={t("settings.removePreset")}
-					onClick={onRemove}
-				>
-					<span className="icon-[solar--trash-bin-minimalistic-linear] size-4" />
-				</Button>
-			</div>
-			<textarea
-				value={preset.instruction}
-				onChange={(event) => onChange({ ...preset, instruction: event.target.value })}
-				rows={2}
-				placeholder={t("settings.presetInstructionPlaceholder")}
-				aria-label={t("settings.presetInstruction")}
-				className={cn(TEXTAREA_FILL_CLASS, "w-full resize-y leading-relaxed")}
-			/>
-		</li>
-	);
-}
-
 /**
- * 设置 → 扩展里的「优化提示词」页。宿主没有声明式的设置 schema，页面自己拼，
+ * 设置 → 更多选项里的「优化提示词」页。宿主没有声明式的设置 schema，页面自己拼，
  * 但分组卡片、设置行、分段控件与模型选择器都用宿主的，看起来与内置设置页一致。改动自动保存。
  */
 export function SettingsView(): JSX.Element {
@@ -109,9 +62,6 @@ export function SettingsView(): JSX.Element {
 		return <div className="px-6 py-4 text-[12px] text-muted-foreground">{t("settings.loading")}</div>;
 	}
 
-	const updatePreset = (id: string, next: OptimizePreset) =>
-		update({ presets: settings.presets.map((preset) => (preset.id === id ? next : preset)) });
-
 	return (
 		// 宿主把插件页铺满且不替它滚动（外层 overflow-hidden、插件根是 display: contents），滚动容器得自己给。
 		<div className="min-h-0 flex-1 overflow-y-auto">
@@ -122,7 +72,11 @@ export function SettingsView(): JSX.Element {
 				</div>
 
 				<SettingSection section={{ id: "prompt-optimizer-mode", title: t("settings.modeSection") }}>
-					<SettingRow title={t("settings.mode")} description={t(`settings.modeHint.${settings.mode}`)}>
+					<SettingRow
+						title={t("settings.mode")}
+						description={t(`settings.modeHint.${settings.mode}`)}
+						border={settings.mode === "direct"}
+					>
 						<SegmentedControl<OptimizeMode>
 							items={[
 								{ key: "direct", label: t("settings.modeDirect") },
@@ -146,35 +100,17 @@ export function SettingsView(): JSX.Element {
 								className={cn(TEXTAREA_FILL_CLASS, "mt-2 w-full resize-y leading-relaxed")}
 							/>
 						</div>
-					) : (
-						<div className="px-4 py-3">
-							<div className="text-[13px] font-medium text-foreground">{t("settings.presets")}</div>
-							<div className="mt-0.5 text-[12px] leading-relaxed text-muted-foreground">{t("settings.presetsHint")}</div>
-							<ul className="mt-3 flex flex-col gap-2">
-								{settings.presets.map((preset) => (
-									<PresetEditor
-										key={preset.id}
-										preset={preset}
-										onChange={(next) => updatePreset(preset.id, next)}
-										onRemove={() => update({ presets: settings.presets.filter((entry) => entry.id !== preset.id) })}
-									/>
-								))}
-							</ul>
-							<Button
-								type="button"
-								variant="outline"
-								size="sm"
-								className="mt-3"
-								onClick={() =>
-									update({ presets: [...settings.presets, { id: newPresetId(), name: "", instruction: "" }] })
-								}
-							>
-								<span className="icon-[solar--add-circle-linear] size-4" />
-								{t("settings.addPreset")}
-							</Button>
-						</div>
-					)}
+					) : null}
 				</SettingSection>
+
+				{settings.mode === "options" ? (
+					<SettingSection
+						section={{ id: "prompt-optimizer-presets", title: t("settings.presets") }}
+						description={t("settings.presetsHint")}
+					>
+						<PresetList presets={settings.presets} onChange={(presets) => update({ presets })} />
+					</SettingSection>
+				) : null}
 
 				<SettingSection section={{ id: "prompt-optimizer-generation", title: t("settings.generationSection") }}>
 					<SettingRow title={t("settings.model")} description={t("settings.modelHint")}>
