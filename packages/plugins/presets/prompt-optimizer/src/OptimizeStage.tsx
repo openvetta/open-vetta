@@ -8,6 +8,7 @@ import {
 	cancelOptimize,
 	confirmCandidate,
 	confirmPreset,
+	openSettings,
 	selectCandidate,
 	selectPreset,
 	useFlowState,
@@ -193,6 +194,9 @@ export function OptimizeStage(): JSX.Element {
 			{staged ? (
 				<StageDialogContent
 					closeLabel={t("stage.close")}
+					toolbar={[
+						{ key: "settings", icon: "icon-[solar--settings-linear]", label: t("stage.settings"), onClick: openSettings },
+					]}
 					// 焦点留在舞台上，不落到第一张卡：免得一打开就像选中了什么。
 					onOpenAutoFocus={(event) => event.preventDefault()}
 					artwork={staged.phase === "choosing" ? <PresetList state={staged} /> : <CandidateList state={staged} />}

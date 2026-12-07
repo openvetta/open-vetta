@@ -5,9 +5,17 @@ import { setRuntime } from "./runtime";
 import { SettingsView } from "./SettingsView";
 import { useOptimizeAction } from "./useOptimizeAction";
 
+const SETTINGS_VIEW_ID = "settings";
+
 export default definePlugin({
 	activate(ctx) {
-		setRuntime({ ai: ctx.ai, storage: ctx.storage, i18n: ctx.i18n, notify: (options) => ctx.ui.notify(options) });
+		setRuntime({
+			ai: ctx.ai,
+			storage: ctx.storage,
+			i18n: ctx.i18n,
+			notify: (options) => ctx.ui.notify(options),
+			openSettings: () => ctx.ui.openWorkspaceView(SETTINGS_VIEW_ID),
+		});
 
 		// 模型选择器左边的按钮：草稿交给模型改写，改完写回输入框或在舞台上挑。
 		ctx.ui.registerComposerAction({ id: "optimize", order: 10, useAction: useOptimizeAction });
@@ -17,7 +25,7 @@ export default definePlugin({
 
 		// 配好之后很少再来：只出现在 设置 → 更多选项 里，不占侧边栏。
 		ctx.ui.registerWorkspaceView({
-			id: "settings",
+			id: SETTINGS_VIEW_ID,
 			label: "%settings.title%",
 			icon: "icon-[solar--magic-wand-2-linear]",
 			description: "%settings.tagline%",

@@ -130,6 +130,12 @@ export function cancelOptimize(): void {
 	setState(IDLE);
 }
 
+/** 从按钮提示卡或舞台去设置页：先收起舞台、停掉生成，草稿不动。 */
+export function openSettings(): void {
+	cancelOptimize();
+	runtime().openSettings();
+}
+
 function apply(text: string): void {
 	store().context?.draftApi.replace(text);
 	store().context = null;

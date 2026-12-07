@@ -17,6 +17,7 @@
 	"stage.optimize": "优化",
 	"stage.use": "使用",
 	"stage.cancel": "取消",
+	"stage.settings": "优化提示词设置",
 	"stage.close": "关闭",
 	"stage.candidateLabel": "版本 {{index}}",
 	"stage.candidateFailed": "这一版没有生成出来。",

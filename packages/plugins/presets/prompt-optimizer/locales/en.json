@@ -17,6 +17,7 @@
 	"stage.optimize": "Optimize",
 	"stage.use": "Use",
 	"stage.cancel": "Cancel",
+	"stage.settings": "Prompt Optimizer settings",
 	"stage.close": "Close",
 	"stage.candidateLabel": "Version {{index}}",
 	"stage.candidateFailed": "This version failed to generate.",

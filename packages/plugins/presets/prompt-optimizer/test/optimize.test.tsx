@@ -31,9 +31,11 @@ interface FakeModel {
 let model: FakeModel;
 let notices: Array<{ message: string; variant?: string }>;
 let stored: OptimizerSettings;
+let settingsOpened = 0;
 
 function setup(settings: Partial<OptimizerSettings>): void {
 	model = { answers: [], requests: [], gates: [], hold: false };
+	settingsOpened = 0;
 	notices = [];
 	stored = { ...defaultSettings((key) => key), ...settings };
 	setRuntime({
@@ -58,6 +60,9 @@ function setup(settings: Partial<OptimizerSettings>): void {
 		} as never,
 		i18n: { locale: "en", t: (key: string) => key } as never,
 		notify: (options) => notices.push(options),
+		openSettings: () => {
+			settingsOpened += 1;
+		},
 	});
 }
 
@@ -195,6 +200,26 @@ describe("options optimization on the stage", () => {
 		await userEvent.click(screen.getByRole("button", { name: "stage.cancel" }));
 		await act(async () => releaseAll());
 
+		expect(getFlowState().phase).toBe("idle");
+		expect(screen.queryByRole("radiogroup")).toBeNull();
+		expect(box.text).toBe("draft");
+	});
+
+	it("the stage's settings shortcut closes the stage, stops generation and opens the settings page", async () => {
+		setup({ mode: "direct", resultCount: 2 });
+		model.answers = ["one", "two"];
+		model.hold = true;
+		const box = composer("draft");
+		render(<OptimizeStage />);
+
+		await act(async () => {
+			void startOptimize(box);
+		});
+		await screen.findByRole("radiogroup");
+		await userEvent.click(screen.getByRole("button", { name: "stage.settings" }));
+		await act(async () => releaseAll());
+
+		expect(settingsOpened).toBe(1);
 		expect(getFlowState().phase).toBe("idle");
 		expect(screen.queryByRole("radiogroup")).toBeNull();
 		expect(box.text).toBe("draft");
