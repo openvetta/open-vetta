@@ -201,6 +201,20 @@ export interface ActiveToolsUpdateEvent extends SessionEventBase {
 	activeToolNames: string[];
 }
 
+/** 非致命会话提示的稳定代码；UI 按代码显示本地化文案。 */
+export type SessionNoticeCode = "model-image-input-unsupported";
+
+/**
+ * 不中断回合、需要告知用户的提示。
+ * `model-image-input-unsupported`：模型配置声称支持图片，但服务端拒绝，本会话已改用文字识别。
+ */
+export interface SessionNoticeEvent extends SessionEventBase {
+	type: "session.notice";
+	code: SessionNoticeCode;
+	provider: string;
+	modelId: string;
+}
+
 export interface CompactionStartEvent extends SessionEventBase {
 	type: "compaction.start";
 	reason: "threshold" | "overflow" | "manual";
@@ -253,6 +267,7 @@ export type SessionEvent =
 	| ErrorEvent
 	| SessionExtensionEvent
 	| ActiveToolsUpdateEvent
+	| SessionNoticeEvent
 	| CompactionStartEvent
 	| CompactionEndEvent
 	| RetryStartEvent

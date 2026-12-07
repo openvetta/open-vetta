@@ -95,6 +95,24 @@ describe("mapRuntimeSessionObservationEvent", () => {
 		expect(event.activeToolNames).not.toBe(activeToolNames);
 	});
 
+	it("maps a session notice observation into the host event", () => {
+		expect(
+			mapRuntimeSessionObservationEvent("session-1", {
+				type: "session.notice",
+				code: "model-image-input-unsupported",
+				provider: "private-llm",
+				modelId: "small-vl",
+				source: "agent",
+			}),
+		).toMatchObject({
+			type: "session.notice",
+			code: "model-image-input-unsupported",
+			provider: "private-llm",
+			modelId: "small-vl",
+			sessionId: "session-1",
+		});
+	});
+
 	it("preserves structured failures on retry and compaction observations", () => {
 		const failure = {
 			code: "AI_RATE_LIMITED",

@@ -151,6 +151,8 @@ export function projectRuntimeSessionObservation(
 			};
 		case "active_tools_update":
 			return { ...base, count: event.activeToolNames.length };
+		case "session.notice":
+			return { ...base, reason: event.code, modelProvider: event.provider, modelId: event.modelId };
 		case "compaction.start":
 			return {
 				...base,

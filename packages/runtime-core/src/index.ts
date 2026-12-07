@@ -28,6 +28,8 @@ export type {
 	SessionFacade,
 	SessionHistoryInfo,
 	SessionLifecycleEvent,
+	SessionNoticeCode,
+	SessionNoticeEvent,
 	SessionStateSnapshot,
 	SettingsPatch,
 	ToolEndEvent,
