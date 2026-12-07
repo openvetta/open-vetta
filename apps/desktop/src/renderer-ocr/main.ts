@@ -91,6 +91,8 @@ function parsePageRange(spec: string, total: number): number[] {
 	const m = spec.match(/^(\d+)(?:-(\d+))?$/);
 	if (!m) throw new Error(`Invalid pages spec: ${spec}`);
 	const start = Math.max(1, Number(m[1]));
+	if (start > total)
+		throw new Error(`Page ${start} is out of range: the PDF has ${total} page${total === 1 ? "" : "s"}.`);
 	const end = m[2] ? Math.min(total, Number(m[2])) : start;
 	if (end < start) throw new Error(`Invalid pages spec: ${spec}`);
 	const out: number[] = [];
