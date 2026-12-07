@@ -113,89 +113,92 @@ export function SettingsView(): JSX.Element {
 		update({ presets: settings.presets.map((preset) => (preset.id === id ? next : preset)) });
 
 	return (
-		<div className="mx-auto flex w-full max-w-2xl flex-col gap-2 px-6 py-5">
-			<div>
-				<h1 className="text-[15px] font-semibold text-foreground">{t("settings.title")}</h1>
-				<p className="mt-1 mb-4 text-[12px] leading-relaxed text-muted-foreground">{t("settings.tagline")}</p>
-			</div>
+		// 宿主把插件页铺满且不替它滚动（外层 overflow-hidden、插件根是 display: contents），滚动容器得自己给。
+		<div className="min-h-0 flex-1 overflow-y-auto">
+			<div className="mx-auto flex w-full max-w-2xl flex-col gap-2 px-6 py-5">
+				<div>
+					<h1 className="text-[15px] font-semibold text-foreground">{t("settings.title")}</h1>
+					<p className="mt-1 mb-4 text-[12px] leading-relaxed text-muted-foreground">{t("settings.tagline")}</p>
+				</div>
 
-			<SettingSection section={{ id: "prompt-optimizer-mode", title: t("settings.modeSection") }}>
-				<SettingRow title={t("settings.mode")} description={t(`settings.modeHint.${settings.mode}`)}>
-					<SegmentedControl<OptimizeMode>
-						items={[
-							{ key: "direct", label: t("settings.modeDirect") },
-							{ key: "options", label: t("settings.modeOptions") },
-						]}
-						value={settings.mode}
-						onChange={(mode) => update({ mode })}
-						className="h-8"
-					/>
-				</SettingRow>
-				{settings.mode === "direct" ? (
-					<div className="px-4 py-3">
-						<div className="text-[13px] font-medium text-foreground">{t("settings.guidance")}</div>
-						<div className="mt-0.5 text-[12px] leading-relaxed text-muted-foreground">{t("settings.guidanceHint")}</div>
-						<textarea
-							value={settings.guidance}
-							onChange={(event) => update({ guidance: event.target.value })}
-							rows={4}
-							placeholder={t("settings.guidancePlaceholder")}
-							aria-label={t("settings.guidance")}
-							className={cn(TEXTAREA_FILL_CLASS, "mt-2 w-full resize-y leading-relaxed")}
+				<SettingSection section={{ id: "prompt-optimizer-mode", title: t("settings.modeSection") }}>
+					<SettingRow title={t("settings.mode")} description={t(`settings.modeHint.${settings.mode}`)}>
+						<SegmentedControl<OptimizeMode>
+							items={[
+								{ key: "direct", label: t("settings.modeDirect") },
+								{ key: "options", label: t("settings.modeOptions") },
+							]}
+							value={settings.mode}
+							onChange={(mode) => update({ mode })}
+							className="h-8"
 						/>
-					</div>
-				) : (
-					<div className="px-4 py-3">
-						<div className="text-[13px] font-medium text-foreground">{t("settings.presets")}</div>
-						<div className="mt-0.5 text-[12px] leading-relaxed text-muted-foreground">{t("settings.presetsHint")}</div>
-						<ul className="mt-3 flex flex-col gap-2">
-							{settings.presets.map((preset) => (
-								<PresetEditor
-									key={preset.id}
-									preset={preset}
-									onChange={(next) => updatePreset(preset.id, next)}
-									onRemove={() => update({ presets: settings.presets.filter((entry) => entry.id !== preset.id) })}
-								/>
-							))}
-						</ul>
-						<Button
-							type="button"
-							variant="outline"
-							size="sm"
-							className="mt-3"
-							onClick={() =>
-								update({ presets: [...settings.presets, { id: newPresetId(), name: "", instruction: "" }] })
-							}
-						>
-							<span className="icon-[solar--add-circle-linear] size-4" />
-							{t("settings.addPreset")}
-						</Button>
-					</div>
-				)}
-			</SettingSection>
+					</SettingRow>
+					{settings.mode === "direct" ? (
+						<div className="px-4 py-3">
+							<div className="text-[13px] font-medium text-foreground">{t("settings.guidance")}</div>
+							<div className="mt-0.5 text-[12px] leading-relaxed text-muted-foreground">{t("settings.guidanceHint")}</div>
+							<textarea
+								value={settings.guidance}
+								onChange={(event) => update({ guidance: event.target.value })}
+								rows={4}
+								placeholder={t("settings.guidancePlaceholder")}
+								aria-label={t("settings.guidance")}
+								className={cn(TEXTAREA_FILL_CLASS, "mt-2 w-full resize-y leading-relaxed")}
+							/>
+						</div>
+					) : (
+						<div className="px-4 py-3">
+							<div className="text-[13px] font-medium text-foreground">{t("settings.presets")}</div>
+							<div className="mt-0.5 text-[12px] leading-relaxed text-muted-foreground">{t("settings.presetsHint")}</div>
+							<ul className="mt-3 flex flex-col gap-2">
+								{settings.presets.map((preset) => (
+									<PresetEditor
+										key={preset.id}
+										preset={preset}
+										onChange={(next) => updatePreset(preset.id, next)}
+										onRemove={() => update({ presets: settings.presets.filter((entry) => entry.id !== preset.id) })}
+									/>
+								))}
+							</ul>
+							<Button
+								type="button"
+								variant="outline"
+								size="sm"
+								className="mt-3"
+								onClick={() =>
+									update({ presets: [...settings.presets, { id: newPresetId(), name: "", instruction: "" }] })
+								}
+							>
+								<span className="icon-[solar--add-circle-linear] size-4" />
+								{t("settings.addPreset")}
+							</Button>
+						</div>
+					)}
+				</SettingSection>
 
-			<SettingSection section={{ id: "prompt-optimizer-generation", title: t("settings.generationSection") }}>
-				<SettingRow title={t("settings.model")} description={t("settings.modelHint")}>
-					<ModelPicker
-						value={settings.modelKey}
-						onChange={(modelKey) => update({ modelKey })}
-						emptyOption={{ label: t("settings.modelDefault") }}
-						placeholder={t("settings.modelDefault")}
-						ariaLabel={t("settings.model")}
-						className="w-56"
-					/>
-				</SettingRow>
-				<SettingRow title={t("settings.resultCount")} description={t("settings.resultCountHint")} border={false}>
-					<Stepper
-						value={settings.resultCount}
-						onValueChange={(resultCount) => update({ resultCount })}
-						min={RESULT_COUNT_MIN}
-						max={RESULT_COUNT_MAX}
-						size="sm"
-						aria-label={t("settings.resultCount")}
-					/>
-				</SettingRow>
-			</SettingSection>
+				<SettingSection section={{ id: "prompt-optimizer-generation", title: t("settings.generationSection") }}>
+					<SettingRow title={t("settings.model")} description={t("settings.modelHint")}>
+						<ModelPicker
+							value={settings.modelKey}
+							onChange={(modelKey) => update({ modelKey })}
+							emptyOption={{ label: t("settings.modelDefault") }}
+							placeholder={t("settings.modelDefault")}
+							ariaLabel={t("settings.model")}
+							className="w-56"
+						/>
+					</SettingRow>
+					<SettingRow title={t("settings.resultCount")} description={t("settings.resultCountHint")} border={false}>
+						<Stepper
+							value={settings.resultCount}
+							onValueChange={(resultCount) => update({ resultCount })}
+							min={RESULT_COUNT_MIN}
+							max={RESULT_COUNT_MAX}
+							size="sm"
+							aria-label={t("settings.resultCount")}
+						/>
+					</SettingRow>
+				</SettingSection>
+			</div>
 		</div>
 	);
 }
