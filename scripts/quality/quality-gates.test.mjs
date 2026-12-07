@@ -842,6 +842,18 @@ describe("Turborepo build orchestration", () => {
 		expect(docsBuild.outputs).toContain(".next/**");
 	});
 
+	it("rebuilds the plugin SDK when the bundled manual under docs/plugin changes", () => {
+		expect(turboConfig.tasks["@vetta-org/plugin-sdk#build"].inputs).toContain("$TURBO_ROOT$/docs/plugin/**");
+		const configuration = readTurboConfiguration();
+		configuration.turboConfig = {
+			...configuration.turboConfig,
+			tasks: { ...configuration.turboConfig.tasks, "@vetta-org/plugin-sdk#build": { inputs: ["$TURBO_DEFAULT$"] } },
+		};
+		expect(findTurboConfigurationProblems(configuration)).toContain(
+			"turbo plugin-sdk build.inputs 缺少 $TURBO_ROOT$/docs/plugin/**（SDK 构建会打包根 docs/plugin）",
+		);
+	});
+
 	it("keeps Desktop build and remote cache outside the initial cache boundary", () => {
 		expect(turboConfig.tasks["@vetta/desktop#build"]).toMatchObject({
 			cache: false,

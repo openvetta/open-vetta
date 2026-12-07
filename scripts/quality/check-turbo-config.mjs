@@ -30,6 +30,7 @@ export function findTurboConfigurationProblems({
 	const build = turboConfig.tasks?.build ?? {};
 	const desktopBuild = turboConfig.tasks?.["@vetta/desktop#build"] ?? {};
 	const docsBuild = turboConfig.tasks?.["@vetta/docs-site#build"] ?? {};
+	const sdkBuild = turboConfig.tasks?.["@vetta-org/plugin-sdk#build"] ?? {};
 
 	for (const value of missingValues(turboConfig.globalDependencies, REQUIRED_GLOBAL_DEPENDENCIES)) {
 		problems.push(`turbo globalDependencies 缺少 ${value}`);
@@ -57,6 +58,9 @@ export function findTurboConfigurationProblems({
 	}
 	if (!docsBuild.dependsOn?.includes("^build")) {
 		problems.push('turbo docs build.dependsOn 必须包含 "^build"');
+	}
+	for (const value of missingValues(sdkBuild.inputs, [...REQUIRED_BUILD_INPUTS, "$TURBO_ROOT$/docs/plugin/**"])) {
+		problems.push(`turbo plugin-sdk build.inputs 缺少 ${value}（SDK 构建会打包根 docs/plugin）`);
 	}
 	if (!build.dependsOn?.includes("^build")) {
 		problems.push('turbo build.dependsOn 必须包含 "^build"');
