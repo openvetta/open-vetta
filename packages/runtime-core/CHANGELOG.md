@@ -6,6 +6,7 @@ All notable changes to `@vetta/runtime-core` are documented in this file.
 
 ### Fixed
 
+- 活动 Turn 期间送达的异步上下文（后台任务完成、子代理通知）现在在下一个工具批次结束后并入同一 Turn 的下一次模型调用，不再等整轮结束；不会跳过已发出的工具调用。之后不再调用模型时仍在 Turn 结束后启动一次 continuation，`requestContinuation` 的 Promise 仍在消费这些记录的 Turn 结束后才 settle。
 - 会话初始化、切模、设置档位与 Turn 绑定保留推理模型请求的原始 effort，修复 GPT-5.6 / GPT-6 及模型别名的 `xhigh` 在发送前被静默降为 `high`；非推理模型仍关闭推理。
 
 - 手动与自动上下文压缩提交后会立即刷新 Context Usage，并通过一次 `compaction.end` 事件通知宿主；队列压缩不再重复发送成功事件。
