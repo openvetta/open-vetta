@@ -7,8 +7,16 @@ import {
 	type SimpleStreamOptions,
 	type streamSimple,
 } from "@vetta/ai";
-import { describe, expect, it } from "vitest";
-import { CompactionSummaryStallError, completeSummaryStream, generateSummary } from "../src/compaction/index.js";
+import type { ModelCallSideRequest } from "@vetta/runtime-core/kernel";
+import { describe, expect, it, vi } from "vitest";
+import {
+	type CompactionPreparation,
+	CompactionSummaryStallError,
+	compact,
+	completeSummaryStream,
+	generateSummary,
+} from "../src/compaction/index.js";
+import { createFileOps } from "../src/compaction/summary-support.js";
 import { classifyRuntimeFailure } from "../src/execution/failure-classification.js";
 
 describe("compaction summary stream", () => {
@@ -57,6 +65,71 @@ describe("compaction summary stream", () => {
 		expect(requests.map((options) => options?.reasoning)).toEqual(["low", "low"]);
 	});
 });
+
+describe("compaction summarized inside the conversation", () => {
+	it("uses the conversation's own answer and keeps the file lists", async () => {
+		const sideRequest = recordedSideRequest(
+			"<analysis>draft</analysis><summary>## Primary Goal\nShip the compaction fix for the long-running task.\n\n## Next Steps\n1. Verify it.</summary>",
+		);
+		const fallback = vi.fn<typeof streamSimple>();
+
+		const result = await compact(preparation(), MODEL, "key", undefined, undefined, {
+			sideRequest,
+			stream: fallback,
+		});
+
+		expect(result.summary).toMatch(/^## Primary Goal\nShip the compaction fix/);
+		expect(result.summary).not.toContain("draft");
+		expect(result.summary).toContain("src/fix.ts");
+		expect(sideRequest.maxTokens).toEqual([800]);
+		expect(fallback).not.toHaveBeenCalled();
+	});
+
+	it("falls back to the serialized history when the conversation answers without a summary", async () => {
+		const sideRequest = recordedSideRequest("Let me keep working on the task instead.");
+		const fallback = vi.fn<typeof streamSimple>(() =>
+			tricklingStream(
+				1,
+				1,
+				"<summary>## Primary Goal\nShip the compaction fix from the serialized history.</summary>",
+			),
+		);
+
+		const result = await compact(preparation(), MODEL, "key", undefined, undefined, {
+			sideRequest,
+			stream: fallback,
+		});
+
+		expect(result.summary).toContain("from the serialized history");
+		expect(fallback).toHaveBeenCalledOnce();
+	});
+});
+
+function recordedSideRequest(answer: string): ModelCallSideRequest & { readonly maxTokens: (number | undefined)[] } {
+	const maxTokens: (number | undefined)[] = [];
+	return {
+		maxTokens,
+		context: { messages: [] },
+		stream: async (options) => {
+			maxTokens.push(options.maxTokens);
+			return tricklingStream(1, 1, answer);
+		},
+	};
+}
+
+function preparation(): CompactionPreparation {
+	const fileOps = createFileOps();
+	fileOps.edited.add("src/fix.ts");
+	return {
+		firstKeptEntryId: "entry-2",
+		messagesToSummarize: [userMessage("Fix the compaction timeout")],
+		turnPrefixMessages: [],
+		isSplitTurn: false,
+		tokensBefore: 100,
+		fileOps,
+		settings: { enabled: true, reserveTokens: 1_000, minFreePercent: 20, keepRecentTokens: 0 },
+	};
+}
 
 function tricklingStream(chunks: number, intervalMs: number, text: string): AssistantMessageEventStream {
 	const stream = new AssistantMessageEventStream();

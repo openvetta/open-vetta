@@ -1,4 +1,4 @@
-import { providerAuthenticationError } from "@vetta/ai";
+import { type Message, providerAuthenticationError } from "@vetta/ai";
 import { runtimeFailureFromError } from "@vetta/runtime-core";
 import type {
 	ConsecutiveFailureCircuitBreaker,
@@ -12,9 +12,12 @@ import type {
 	CodingAgentPinnedModelContext,
 } from "../../runtime-contracts/index.js";
 import {
+	type CompactionGenerationContext,
 	type CompactionPreparation,
 	type CompactionSettings,
+	createInConversationSummaryRequest,
 	estimateContextTokens,
+	estimateTokens,
 	getCompactThreshold,
 	prepareCompaction,
 	shouldCompact,
@@ -105,7 +108,6 @@ export class CodingAgentAutomaticCompactionStrategy {
 			return unchanged(callMessages, assembledTokens);
 		}
 
-		const generationContext = { reasoning: input.modelBinding?.reasoning };
 		const entries = toActiveCompactionSessionEntries(
 			projectPinnedConversationDocument(input.compactionSourceDocument ?? input.document, pinnedContext),
 		);
@@ -113,6 +115,14 @@ export class CodingAgentAutomaticCompactionStrategy {
 		if (reason === "assistant_error" && !overflow) return unchanged(callMessages, assembledTokens);
 		if (!overflow && !shouldCompact(estimate.tokens, contextWindow, settings)) {
 			if (shouldPrefire(estimate.tokens, contextWindow, settings)) {
+				const generationContext = await this.generationContext(
+					input,
+					callMessages,
+					assembledTokens,
+					contextWindow,
+					settings,
+					signal,
+				);
 				this.options.prefire.start(entries, settings, model, input.modelBinding?.credential, generationContext);
 			}
 			return unchanged(callMessages, assembledTokens);
@@ -204,6 +214,17 @@ export class CodingAgentAutomaticCompactionStrategy {
 				return unchanged(callMessages, assembledTokens);
 			}
 			const prefired = extensionResult?.compaction ? undefined : this.options.prefire.take(entries);
+			const generationContext =
+				overflow || prefired || extensionResult?.compaction
+					? { reasoning: input.modelBinding?.reasoning }
+					: await this.generationContext(
+							input,
+							callMessages,
+							assembledTokens,
+							contextWindow,
+							settings,
+							attemptSignal,
+						);
 			const result =
 				extensionResult?.compaction ??
 				prefired ??
@@ -251,6 +272,31 @@ export class CodingAgentAutomaticCompactionStrategy {
 			return unchanged(callMessages, assembledTokens);
 		} finally {
 			clearTimeout(timer);
+		}
+	}
+
+	/**
+	 * Prepares the summary as a follow-up of this very model call when the conversation still fits
+	 * with the summary request and its answer, so the provider serves the history from its cache.
+	 */
+	private async generationContext(
+		input: ContextPreparationInput,
+		callMessages: readonly Message[],
+		callTokens: number,
+		contextWindow: number,
+		settings: CompactionSettings,
+		signal: AbortSignal,
+	): Promise<CompactionGenerationContext> {
+		const reasoning = input.modelBinding?.reasoning;
+		const request = createInConversationSummaryRequest();
+		const requestTokens = callTokens + estimateTokens(request) + Math.floor(0.8 * settings.reserveTokens);
+		if (!input.prepareSideRequest || requestTokens > contextWindow) return { reasoning };
+		try {
+			const sideRequest = await input.prepareSideRequest([...callMessages, request], signal);
+			return { reasoning, sideRequest };
+		} catch (error) {
+			if (signal.aborted) throw error;
+			return { reasoning };
 		}
 	}
 

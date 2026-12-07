@@ -84,6 +84,7 @@ export class DefaultCodingAgentContextRuntime
 			((preparation, model, apiKey, customInstructions, signal, context) =>
 				compact(preparation, model, apiKey, customInstructions, signal, {
 					...(context?.reasoning === undefined ? {} : { reasoning: context.reasoning }),
+					...(context?.sideRequest ? { sideRequest: context.sideRequest } : {}),
 				}));
 		const circuitBreaker = new ConsecutiveFailureCircuitBreaker({ now: this.now });
 		this.usage = new RuntimeContextUsageTracker({

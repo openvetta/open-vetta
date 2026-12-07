@@ -44,9 +44,31 @@ describe("model request prefix stability", () => {
 		expectAppendOnly(requests);
 	});
 
+	it("asks for the automatic compaction summary as a continuation of the cached conversation", async () => {
+		const requests = await recordRequests({
+			// Threshold 3,000 tokens; the conversation, the request and a 4,000-token answer still fit in 8,000.
+			settings: { enabled: true, keepRecentTokens: 0, reserveTokens: 5_000, minFreePercent: 90 },
+			reportedInputTokens: 3_100,
+			useDefaultCompaction: true,
+			prompts: ["first task", "second task"],
+		});
+
+		const summaryRequestIndex = requests.findIndex(isSummaryRequest);
+		const [firstTurn, summaryRequest, secondTurn] = requests;
+		expect(summaryRequestIndex).toBe(1);
+		expect(summaryRequest?.systemPrompt).toBe(firstTurn?.systemPrompt);
+		expect(summaryRequest?.tools).toEqual(firstTurn?.tools);
+		expect(summaryRequest?.messages.slice(0, firstTurn?.messages.length).map(withoutUsage)).toEqual(
+			firstTurn?.messages.map(withoutUsage),
+		);
+		expect(JSON.stringify(secondTurn?.messages[0])).toContain("Ship the compaction fix");
+	});
+
 	async function recordRequests(options: {
 		readonly settings: CompactionSettings;
 		readonly reportedInputTokens: number;
+		readonly useDefaultCompaction?: boolean;
+		readonly prompts?: readonly string[];
 	}): Promise<Context[]> {
 		const conversationDir = await mkdtemp(join(tmpdir(), "request-prefix-"));
 		cleanups.push(() => rm(conversationDir, { recursive: true, force: true }));
@@ -58,20 +80,25 @@ describe("model request prefix stability", () => {
 			initialThinkingLevel: "off",
 			activation: { mode: "explicit", toolNames: [] },
 			resolveCompactionSettings: () => options.settings,
-			generateCompaction: async () => {
-				throw new Error("compaction is unavailable in this test");
-			},
+			...(options.useDefaultCompaction
+				? {}
+				: {
+						generateCompaction: async () => {
+							throw new Error("compaction is unavailable in this test");
+						},
+					}),
 			streamFn: (_model, context) => {
 				requests.push(structuredClone(context));
-				return new RecordedAssistantStream(
-					assistantMessage(`answer ${requests.length}`, options.reportedInputTokens),
-				);
+				const text = isSummaryRequest(context)
+					? "<summary>## Primary Goal\nShip the compaction fix for the long-running task.\n\n## Next Steps\n1. Run the second task.</summary>"
+					: `answer ${requests.length}`;
+				return new RecordedAssistantStream(assistantMessage(text, options.reportedInputTokens));
 			},
 		});
 		cleanups.push(() => composition.dispose());
 		const session = await composition.createSession({ sessionId: "prefix", cwd: conversationDir });
 		cleanups.push(() => session.dispose());
-		for (const text of ["first task", "second task", "third task"]) {
+		for (const text of options.prompts ?? ["first task", "second task", "third task"]) {
 			await expect(session.prompt({ text })).resolves.toMatchObject({ status: "completed" });
 		}
 		return requests;
@@ -90,6 +117,10 @@ function expectAppendOnly(requests: readonly Context[]): void {
 			previous.messages.map(withoutUsage),
 		);
 	}
+}
+
+function isSummaryRequest(context: Context): boolean {
+	return JSON.stringify(context.messages.at(-1)?.content).includes("CONTEXT COMPACTION REQUEST");
 }
 
 /** Usage is local accounting that providers never receive. */

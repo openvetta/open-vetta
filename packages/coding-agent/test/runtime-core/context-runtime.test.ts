@@ -15,6 +15,7 @@ import {
 } from "@vetta/runtime-core/conversation";
 import type {
 	ContextPreparationInput,
+	ModelCallSideRequest,
 	RuntimeSessionObservationEvent,
 	StoredSessionEvent,
 } from "@vetta/runtime-core/kernel";
@@ -727,6 +728,64 @@ describe("DefaultCodingAgentContextRuntime", () => {
 			undefined,
 			expect.any(AbortSignal),
 			{ reasoning: "low" },
+		);
+	});
+
+	it("summarizes on the triggering model call while the conversation still fits with the request", async () => {
+		const model = { ...MODEL, contextWindow: 100_000 };
+		const history = [
+			userMessage("old request".repeat(40), 1),
+			assistantMessage("old response", 50_100, 2),
+			userMessage("current input", 3),
+		] satisfies Message[];
+		const sideRequest: ModelCallSideRequest = {
+			context: { messages: [] },
+			stream: async () => {
+				throw new Error("not sent by this strategy");
+			},
+		};
+		const prepareSideRequest = vi.fn(async () => sideRequest);
+		const generateCompaction = vi.fn(
+			async (preparation: CompactionPreparation): Promise<CompactionResult> => ({
+				summary: "summary",
+				firstKeptEntryId: preparation.firstKeptEntryId,
+				tokensBefore: preparation.tokensBefore,
+			}),
+		);
+		const runtime = new CodingAgentContextRuntime({
+			hookRuntime: createHookRuntime(),
+			resolveApiKey: () => "key",
+			resolveSettings: () => ({ enabled: true, reserveTokens: 50_000, minFreePercent: 90, keepRecentTokens: 1 }),
+			generateCompaction,
+		});
+
+		await runtime.prepare(
+			{
+				...preparationInput(documentFromMessages(history), history, history, []),
+				modelBinding: { model },
+				reason: "model_call",
+				prepareSideRequest,
+			},
+			new AbortController().signal,
+		);
+
+		expect(prepareSideRequest).toHaveBeenCalledWith(
+			[
+				...history,
+				expect.objectContaining({
+					role: "user",
+					content: [{ type: "text", text: expect.stringContaining("CONTEXT COMPACTION REQUEST") }],
+				}),
+			],
+			expect.any(AbortSignal),
+		);
+		expect(generateCompaction).toHaveBeenCalledWith(
+			expect.anything(),
+			model,
+			"key",
+			undefined,
+			expect.any(AbortSignal),
+			expect.objectContaining({ sideRequest }),
 		);
 	});
 
