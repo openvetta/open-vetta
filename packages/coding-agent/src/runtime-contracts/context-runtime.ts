@@ -82,6 +82,8 @@ export interface CodingAgentContextRuntimeOptions {
 	readonly bindPinnedModelContext?: CodingAgentPinnedModelContextBinder;
 	readonly failureRecovery?: CodingAgentModelCallFailureRecovery;
 	readonly now?: () => number;
+	/** Time budget for one automatic compaction; past it the Turn continues with the uncompacted context. */
+	readonly automaticCompactionTimeoutMs?: number;
 	readonly readCompactionWorkState?: () => CompactionWorkStateSnapshot;
 	/** Receives privacy-safe Context/Compaction diagnostics; failures are isolated by the publisher. */
 	readonly observationPublisher?: RuntimeObservationPublisher;

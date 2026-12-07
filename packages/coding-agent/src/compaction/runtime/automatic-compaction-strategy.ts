@@ -43,7 +43,14 @@ export interface CodingAgentAutomaticCompactionStrategyOptions {
 	readonly prefire: CompactionPrefireCache;
 	readonly recordFactory: CodingAgentCompactionRecordFactoryOptions;
 	readonly recordEstimatedTokens: (tokens: number) => void;
+	readonly timeoutMs?: number;
 }
+
+/**
+ * Runtime Core fails the whole Turn when a context checkpoint runs past five minutes. Automatic
+ * compaction gives up a minute earlier so the Turn continues and the commit still fits.
+ */
+const DEFAULT_AUTOMATIC_COMPACTION_TIMEOUT_MS = 240_000;
 
 /** Coding-specific automatic compaction policy used behind Runtime Core's ContextStrategy contract. */
 export class CodingAgentAutomaticCompactionStrategy {
@@ -128,6 +135,16 @@ export class CodingAgentAutomaticCompactionStrategy {
 			return unchanged(callMessages, assembledTokens);
 		}
 
+		const timeoutMs = this.options.timeoutMs ?? DEFAULT_AUTOMATIC_COMPACTION_TIMEOUT_MS;
+		const deadline = new AbortController();
+		const timer = setTimeout(
+			() =>
+				deadline.abort(
+					new Error(`Compaction did not finish within ${formatDuration(timeoutMs)}; continuing without it`),
+				),
+			timeoutMs,
+		);
+		const attemptSignal = AbortSignal.any([signal, deadline.signal]);
 		try {
 			const apiKey = input.modelBinding?.credential
 				? await input.modelBinding.credential.resolve()
@@ -159,7 +176,10 @@ export class CodingAgentAutomaticCompactionStrategy {
 				});
 				return unchanged(callMessages, assembledTokens);
 			}
-			const preHookOutcome = await this.options.hookRuntime.runPreCompact("auto", signal);
+			const preHookOutcome = await untilAborted(
+				this.options.hookRuntime.runPreCompact("auto", attemptSignal),
+				attemptSignal,
+			);
 			if (preHookOutcome.shouldStop || preHookOutcome.shouldBlock) {
 				await input.reportObservation({
 					type: "compaction.end",
@@ -171,13 +191,15 @@ export class CodingAgentAutomaticCompactionStrategy {
 				});
 				return unchanged(callMessages, assembledTokens);
 			}
-			await this.options.memoryRollover?.beforeCompaction({ preparation, model, apiKey, signal });
+			await untilAborted(
+				this.options.memoryRollover?.beforeCompaction({ preparation, model, apiKey, signal: attemptSignal }),
+				attemptSignal,
+			);
 
-			const extensionResult = await extensionRuntime?.beforeCompaction({
-				preparation,
-				branchEntries: entries,
-				signal,
-			});
+			const extensionResult = await untilAborted(
+				extensionRuntime?.beforeCompaction({ preparation, branchEntries: entries, signal: attemptSignal }),
+				attemptSignal,
+			);
 			if (extensionResult?.cancel) {
 				await input.reportObservation({
 					type: "compaction.end",
@@ -192,8 +214,11 @@ export class CodingAgentAutomaticCompactionStrategy {
 			const result =
 				extensionResult?.compaction ??
 				prefired ??
-				(await this.options.generateCompaction(preparation, model, apiKey, undefined, signal));
-			signal.throwIfAborted();
+				(await untilAborted(
+					this.options.generateCompaction(preparation, model, apiKey, undefined, attemptSignal),
+					attemptSignal,
+				));
+			attemptSignal.throwIfAborted();
 			const record = createCodingAgentCompactionRecord(
 				result,
 				compactionReason,
@@ -231,8 +256,26 @@ export class CodingAgentAutomaticCompactionStrategy {
 				source: "agent",
 			});
 			return unchanged(callMessages, assembledTokens);
+		} finally {
+			clearTimeout(timer);
 		}
 	}
+}
+
+/** Settles with the signal's reason as soon as it aborts, even when the work ignores the signal. */
+function untilAborted<T>(work: Promise<T> | T, signal: AbortSignal): Promise<T> {
+	if (signal.aborted) return Promise.reject(signal.reason);
+	return new Promise<T>((resolve, reject) => {
+		const onAbort = () => reject(signal.reason);
+		signal.addEventListener("abort", onAbort, { once: true });
+		Promise.resolve(work)
+			.then(resolve, reject)
+			.finally(() => signal.removeEventListener("abort", onAbort));
+	});
+}
+
+function formatDuration(ms: number): string {
+	return ms % 1000 === 0 ? `${ms / 1000}s` : `${ms}ms`;
 }
 
 function unchanged(messages: PreparedContext["messages"], estimatedTokens: number): PreparedContext {

@@ -658,6 +658,80 @@ describe("DefaultCodingAgentContextRuntime", () => {
 		]);
 	});
 
+	it("continues without compacting when automatic compaction outlives its time budget", async () => {
+		const history = [
+			userMessage("old request".repeat(40), 1),
+			assistantMessage("old response", 90, 2),
+			userMessage("current input", 3),
+		] satisfies Message[];
+		const observations: RuntimeSessionObservationEvent[] = [];
+		const generationSignals: AbortSignal[] = [];
+		const generateCompaction = vi.fn(
+			(
+				_preparation: CompactionPreparation,
+				_model: unknown,
+				_apiKey: string,
+				_custom: unknown,
+				signal: AbortSignal,
+			) => {
+				generationSignals.push(signal);
+				return new Promise<CompactionResult>(() => undefined);
+			},
+		);
+		const runtime = new CodingAgentContextRuntime({
+			hookRuntime: createHookRuntime(),
+			resolveApiKey: () => "key",
+			resolveSettings: compactingSettings,
+			generateCompaction,
+			automaticCompactionTimeoutMs: 10,
+		});
+		const input: ContextPreparationInput = {
+			...preparationInput(documentFromMessages(history), history, history, observations),
+			reason: "model_call",
+		};
+
+		const prepared = await runtime.prepare(input, new AbortController().signal);
+
+		expect(prepared.compaction).toBeUndefined();
+		expect(prepared.messages.map(messageText)).toEqual(history.map(messageText));
+		expect(generationSignals[0]?.aborted).toBe(true);
+		expect(observations).toMatchObject([
+			{ type: "compaction.start", reason: "threshold" },
+			{
+				type: "compaction.end",
+				success: false,
+				reason: "threshold",
+				errorMessage: "Compaction did not finish within 10ms; continuing without it",
+			},
+		]);
+	});
+
+	it("stops retrying automatic compaction after repeated timeouts", async () => {
+		const history = [
+			userMessage("old request".repeat(40), 1),
+			assistantMessage("old response", 90, 2),
+			userMessage("current input", 3),
+		] satisfies Message[];
+		const generateCompaction = vi.fn(() => new Promise<CompactionResult>(() => undefined));
+		const runtime = new CodingAgentContextRuntime({
+			hookRuntime: createHookRuntime(),
+			resolveApiKey: () => "key",
+			resolveSettings: compactingSettings,
+			generateCompaction,
+			automaticCompactionTimeoutMs: 5,
+		});
+		const input: ContextPreparationInput = {
+			...preparationInput(documentFromMessages(history), history, history, []),
+			reason: "model_call",
+		};
+
+		for (let attempt = 0; attempt < 4; attempt += 1) {
+			await runtime.prepare(input, new AbortController().signal);
+		}
+
+		expect(generateCompaction).toHaveBeenCalledTimes(3);
+	});
+
 	it("persists a threshold compaction while keeping transient turn input outside the summary", async () => {
 		const history = [
 			userMessage("old request".repeat(40), 1),

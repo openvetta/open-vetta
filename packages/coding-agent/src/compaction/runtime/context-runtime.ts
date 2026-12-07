@@ -108,6 +108,7 @@ export class DefaultCodingAgentContextRuntime
 			prefire: this.prefire,
 			recordFactory,
 			recordEstimatedTokens: (tokens) => this.usage.recordEstimatedTokens(tokens),
+			timeoutMs: options.automaticCompactionTimeoutMs,
 		});
 		this.manualCompaction = new CodingAgentManualCompactionStrategy({
 			resolveApiKey: options.resolveApiKey,
