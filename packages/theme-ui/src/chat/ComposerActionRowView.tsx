@@ -52,7 +52,7 @@ const BUTTON_CLASS =
 	"relative flex size-7 shrink-0 items-center justify-center rounded-lg text-foreground outline-none transition-[transform,background-color] duration-150 ease-out hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-accent/60 disabled:pointer-events-none disabled:opacity-30";
 /** hover / press 缩放走 CSS：这一行常驻输入栏，和 InputBarToolbarButton 一样不用 motion。 */
 const INTERACTION_CLASS = "will-change-transform hover:scale-[1.06] active:scale-[0.92]";
-const SPINNER = <span className="icon-[solar--refresh-linear] size-4 animate-spin" />;
+const SPINNER = <span className="icon-[solar--refresh-linear] size-3.5 animate-spin" />;
 
 const POPOVER_WIDTH = {
 	sm: "w-max max-w-[min(92vw,16rem)]",
@@ -101,7 +101,8 @@ const ActionButton = forwardRef<HTMLButtonElement, ActionButtonProps>(function A
 			className={cn(BUTTON_CLASS, !inert && INTERACTION_CLASS, active && "bg-primary/10 text-primary", className)}
 			{...props}
 		>
-			<span className="pointer-events-none flex size-[17px] items-center justify-center overflow-hidden text-[16px] [&>*]:max-h-[17px] [&>*]:max-w-[17px]">
+			{/* 与右侧模型选择器的图标同高（14px），比顶栏按钮小一号；点击区域仍是 28px。 */}
+			<span className="pointer-events-none flex size-3.5 items-center justify-center overflow-hidden text-[14px] [&>*]:max-h-3.5 [&>*]:max-w-3.5">
 				{busy ? SPINNER : icon}
 			</span>
 			<Badge badge={badge} tone={tone} />
