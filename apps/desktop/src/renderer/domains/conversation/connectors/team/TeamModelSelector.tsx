@@ -11,6 +11,8 @@ import { agentAvatarUrl } from "@shared/agent-teams/agent-avatar";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { resolveTeamMemberModel } from "../../../../../shared/agent-team-member-model";
+import { ExecutionModeSelector } from "../../components/ExecutionModeSelector";
+import { useModelSelectorFooter } from "../../components/model-selector-footer";
 import type { TeamChatActions, TeamComposerViewModel } from "./teamChatModel";
 
 const DEFAULT_TARGET = "default";
@@ -29,6 +31,8 @@ export function TeamModelSelector({
 }): JSX.Element {
 	const { t } = useTranslation(["agent-teams", "common"]);
 	const ThemedModelSelectorView = useThemeComponent("chat.modelSelectorView", ModelSelectorView);
+	// 输入栏把沙箱权限交给模型菜单的底栏，与单智能体会话同一处。
+	const executionMode = useModelSelectorFooter()?.executionMode;
 	const { state, select, reload } = useTeamMemberModels(model.teamId);
 	const preferences = state?.models;
 	const [open, setOpen] = useState(false);
@@ -224,14 +228,23 @@ export function TeamModelSelector({
 				)
 			}
 			footerEnd={
-				state?.error ? (
-					<button
-						type="button"
-						onClick={() => void reload()}
-						className="rounded-md px-2 py-0.5 text-[11px] text-foreground transition-colors hover:bg-muted"
-					>
-						{t("models.retry")}
-					</button>
+				state?.error || executionMode ? (
+					<span className="flex shrink-0 items-center gap-1">
+						{state?.error ? (
+							<button
+								type="button"
+								onClick={() => void reload()}
+								className="rounded-md px-2 py-0.5 text-[11px] text-foreground transition-colors hover:bg-muted"
+							>
+								{t("models.retry")}
+							</button>
+						) : null}
+						{executionMode ? (
+							<ExecutionModeSelector
+								model={{ ...executionMode, showLabel: true, contentAlign: "end", className: "ml-0" }}
+							/>
+						) : null}
+					</span>
 				) : undefined
 			}
 		/>

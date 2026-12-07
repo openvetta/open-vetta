@@ -14,6 +14,7 @@ import type {
 } from "../../../../../shared/agent-team-member-model";
 import teams from "../../../../../shared/i18n/locales/zh/agent-teams.json";
 import common from "../../../../../shared/i18n/locales/zh/common.json";
+import { ModelSelectorFooterProvider, type ModelSelectorFooterValue } from "../../components/model-selector-footer";
 import { TeamModelSelector } from "./TeamModelSelector";
 import type { TeamComposerViewModel } from "./teamChatModel";
 
@@ -116,7 +117,7 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-function mount(teamMembers = members) {
+function mount(teamMembers = members, footer: ModelSelectorFooterValue | null = null) {
 	const store = createStore();
 	store.set(localModelsConfigAtom, config);
 	function Conversation() {
@@ -138,7 +139,9 @@ function mount(teamMembers = members) {
 	render(
 		<Provider store={store}>
 			<I18nextProvider i18n={i18n}>
-				<Conversation />
+				<ModelSelectorFooterProvider value={footer}>
+					<Conversation />
+				</ModelSelectorFooterProvider>
 			</I18nextProvider>
 		</Provider>,
 	);
@@ -191,6 +194,30 @@ describe("team model selector", () => {
 		expect(target("负责人").querySelector("img")?.getAttribute("src")).toBe("/leader.webp");
 		expect(modelItem("Model A").getAttribute("aria-current")).toBe("true");
 		expect(screen.getByRole("status").textContent).toContain("切换仅影响跟随默认的 1 位成员");
+	});
+
+	it("puts the input bar's sandbox permission in the menu footer like the single-agent picker", async () => {
+		mount(members, {
+			active: true,
+			executionMode: {
+				open: false,
+				disabled: false,
+				selectedOption: {
+					mode: "full-access",
+					icon: "icon-[solar--shield-cross-linear]",
+					label: "完全访问",
+					title: "完全访问",
+					disabled: false,
+					selected: true,
+				},
+				options: [],
+				onOpenChange: vi.fn(),
+				onSelect: vi.fn(),
+			},
+		});
+		expect(screen.queryByRole("button", { name: /完全访问/ })).toBeNull();
+		await openMenu();
+		expect(screen.getByRole("button", { name: /完全访问/ })).toBeTruthy();
 	});
 
 	it("changes the conversation default without touching member preferences and keeps the menu open", async () => {

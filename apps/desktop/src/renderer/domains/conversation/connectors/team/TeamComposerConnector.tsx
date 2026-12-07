@@ -449,6 +449,7 @@ export function TeamComposerConnector({
 		},
 		routing,
 		leadingTools: [{ kind: "execution-mode", model: executionModeModel }],
+		executionModeInModelMenu: true,
 		trailingTools: contextRingModel ? [{ kind: "context-usage", model: contextRingModel, render: renderContextRing }] : [],
 		sendBehavior: "direct",
 		labels: {
