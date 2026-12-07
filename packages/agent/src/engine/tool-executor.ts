@@ -26,6 +26,10 @@ export interface ToolExecutionBatchResult {
 	readonly steeringMessages?: readonly Message[];
 }
 
+/**
+ * 逐个执行是有意的：每个工具结束后都要能让位给用户插话（steering），跳过同批其余调用。
+ * 并发执行会失去这个边界，只能等整批完成或整体中止（openvetta/open-vetta#115）。
+ */
 export async function executeRuntimeToolCalls(request: ExecuteToolCallsRequest): Promise<ToolExecutionBatchResult> {
 	const results: ToolResultMessage[] = [];
 	for (let index = 0; index < request.calls.length; index += 1) {
