@@ -2,7 +2,7 @@ import { DefaultChatView, ChatComposer } from "../../components/chat-view/Defaul
 import { createActivityWorkspace } from "@shared/workspace/activity-workspace";
 import type { ActivityWorkspace } from "@shared/workspace/activity-workspace";
 import type { WorkSurfaceScope } from "@shared/workspace/work-surface";
-import { memo, useMemo } from "react";
+import { memo, useCallback, useMemo, useRef } from "react";
 import { TeamComposerConnector } from "./TeamComposerConnector";
 import { TeamConversation } from "./TeamConversation";
 import { TeamMemberRoster } from "./TeamMemberRoster";
@@ -89,10 +89,12 @@ const TeamComposer = memo(function TeamComposer({
 	model,
 	actions,
 	workSurface,
+	readFeedItems,
 }: {
 	readonly model: TeamComposerViewModel;
 	readonly actions: TeamChatActions;
 	readonly workSurface: WorkSurfaceScope | null;
+	readonly readFeedItems: () => TeamChatViewModel["feedItems"];
 }): JSX.Element {
 	return (
 		<TeamComposerConnector
@@ -100,6 +102,7 @@ const TeamComposer = memo(function TeamComposer({
 			actions={actions}
 			workSurface={workSurface}
 			contentWidth="message"
+			readFeedItems={readFeedItems}
 		/>
 	);
 });
@@ -118,6 +121,10 @@ export function TeamChatView({
 		[model.feedKey, model.workspace],
 	);
 	const activity = useMemo(() => ({ pluginScenario: model.pluginScenario }), [model.pluginScenario]);
+	// 插件读最近消息时才取：对话流随流式输出不停变，传进 memo 的输入框会让它跟着重渲。
+	const feedItems = useRef(model.feedItems);
+	feedItems.current = model.feedItems;
+	const readFeedItems = useCallback(() => feedItems.current, []);
 	const composerModel = useMemo<TeamComposerViewModel>(
 		() => ({
 			teamId: model.teamId,
@@ -197,7 +204,12 @@ export function TeamChatView({
 			/>
 			{model.memberViewId ? null : (
 				<ChatComposer>
-					<TeamComposer model={composerModel} actions={actions} workSurface={workSurface} />
+					<TeamComposer
+						model={composerModel}
+						actions={actions}
+						workSurface={workSurface}
+						readFeedItems={readFeedItems}
+					/>
 				</ChatComposer>
 			)}
 		</DefaultChatView>

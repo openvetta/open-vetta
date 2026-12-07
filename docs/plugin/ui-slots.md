@@ -878,7 +878,7 @@ function useStatus({ cwd }) {
 
 - 权限：`ui.slot.composer-action`（缺权限 **warn + noop**）
 - 读草稿要 `conversation.draft.read`，改写草稿要 `conversation.draft.write`；未授予时读到空串、写入被忽略并在控制台警告
-- 会话页与新会话页都会出现，`surfaces` 可以收窄；团队会话的输入框暂不显示
+- 会话页与新会话页都会出现（团队会话的输入框也有），`surfaces` 可以收窄。团队输入框里写回的草稿中，`@成员` 会被重新认成点名，消息照样发给那位成员，所以改写时保留 `@handle` 原样
 
 与 [输入栏动作 registerInputAction](#输入栏动作-registerinputaction) 的分工：那是输入框下方的**开关**，开着时给下一次发送加料；这是一次性的**动作**，点了就做完。
 

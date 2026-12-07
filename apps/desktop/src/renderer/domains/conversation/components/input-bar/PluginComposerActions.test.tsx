@@ -141,6 +141,36 @@ describe("PluginComposerActions", () => {
 		expect(editor.focused).toBe(1);
 	});
 
+	// 团队会话的草稿在团队自己的模型里，不在 inputValueAtom。
+	it("an input box that owns its draft hands it in, and the plugin reads and rewrites that one", async () => {
+		const actions = registerAll(
+			[...SLOT, "conversation.draft.read", "conversation.draft.write"],
+			[
+				{
+					id: "polish",
+					useAction: ({ hasDraft, draft }) =>
+						hasDraft ? { title: "Polish", icon: <i />, onClick: () => draft.replace(`${draft.read()}!`) } : null,
+				},
+			],
+		);
+		const store = createStore();
+		store.set(pluginComposerActionsAtom, actions);
+		store.set(inputValueAtom, "single-agent draft");
+		const replaced: string[] = [];
+		render(
+			<Provider store={store}>
+				<PluginComposerActions
+					surface="conversation"
+					cwd="/repo"
+					draft={{ hasDraft: true, read: () => "@research team draft", replace: (text) => replaced.push(text) }}
+				/>
+			</Provider>,
+		);
+		await userEvent.click(await screen.findByRole("button", { name: "Polish" }));
+		expect(replaced).toEqual(["@research team draft!"]);
+		expect(editor.replaced).toEqual([]);
+	});
+
 	it("without the draft permissions, reading gives an empty string and replacing is ignored", async () => {
 		const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
 		let read: string | null = null;

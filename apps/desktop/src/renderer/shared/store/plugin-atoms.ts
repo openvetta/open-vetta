@@ -25,6 +25,7 @@ import type {
 	PluginWorkspaceViewHeader,
 } from "@vetta-org/plugin-sdk";
 import { atom, getDefaultStore } from "jotai";
+import type { ChatConversationItem } from "./chat-atoms";
 
 /** A loaded plugin's i18n catalogs + fallback locale, keyed by plugin id. */
 export interface PluginI18nEntry {
@@ -531,6 +532,11 @@ export interface PluginConversationOverride {
 	/** 团队会话 id；仅用于识别「换了一个会话」。 */
 	id: string | null;
 	cwd: string | null;
+	/**
+	 * 团队会话此刻的对话流。单智能体的 `chatMessagesAtom` 在团队页上是别的会话留下的，
+	 * 插件读最近消息时走这里；新会话页没有对话，不提供。
+	 */
+	readItems?: () => readonly ChatConversationItem[];
 }
 
 export const pluginConversationOverrideAtom = atom<PluginConversationOverride | null>(null);

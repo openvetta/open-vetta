@@ -18,7 +18,14 @@ import { useInputBarContextMenuModel } from "../../components/input-bar/useInput
 import { useInputBarTriggerModel } from "../../components/input-bar/useInputBarTriggerModel";
 import { useSpeechInput } from "../../components/input-bar/useSpeechInput";
 import { useInputBarInteractionSource } from "../../components/input-bar/useInputBarSources";
-import { insertMemberToken, removeMemberToken } from "../../components/input-bar/editor/inputEditorHandle";
+import {
+	focusInputEditor,
+	insertMemberToken,
+	removeMemberToken,
+	replaceInputSegments,
+} from "../../components/input-bar/editor/inputEditorHandle";
+import { type ComposerDraftSource, PluginComposerActions } from "../../components/input-bar/PluginComposerActions";
+import type { ChatConversationItem } from "@shared/store/atoms";
 import {
 	useContextRingModel,
 	useContextRingScopeModels,
@@ -38,10 +45,16 @@ function attachmentFromPath(path: string): TeamAttachmentViewModel {
 	};
 }
 
-function projectTeamDraftSegments(model: TeamComposerViewModel): readonly InputSegment[] {
-	const mentions = [...(model.draftMemberMentions ?? [])].sort((left, right) => left.start - right.start);
-	if (mentions.length === 0) return parseInputSegments(model.draft).segments;
-	const members = new Map(model.members.map((member) => [member.id, member]));
+type DraftMemberMention = NonNullable<TeamComposerViewModel["draftMemberMentions"]>[number];
+
+function projectMemberSegments(
+	draft: string,
+	draftMentions: readonly DraftMemberMention[],
+	teamMembers: TeamComposerViewModel["members"],
+): readonly InputSegment[] {
+	const mentions = [...draftMentions].sort((left, right) => left.start - right.start);
+	if (mentions.length === 0) return parseInputSegments(draft).segments;
+	const members = new Map(teamMembers.map((member) => [member.id, member]));
 	const segments: InputSegment[] = [];
 	let cursor = 0;
 	for (const mention of mentions) {
@@ -49,11 +62,11 @@ function projectTeamDraftSegments(model: TeamComposerViewModel): readonly InputS
 		if (
 			!member ||
 			mention.start < cursor ||
-			mention.end > model.draft.length ||
-			model.draft.slice(mention.start, mention.end) !== `@${mention.handle}`
+			mention.end > draft.length ||
+			draft.slice(mention.start, mention.end) !== `@${mention.handle}`
 		)
 			continue;
-		segments.push(...parseInputSegments(model.draft.slice(cursor, mention.start)).segments);
+		segments.push(...parseInputSegments(draft.slice(cursor, mention.start)).segments);
 		segments.push({
 			kind: "member",
 			memberId: member.id,
@@ -64,8 +77,38 @@ function projectTeamDraftSegments(model: TeamComposerViewModel): readonly InputS
 		});
 		cursor = mention.end;
 	}
-	segments.push(...parseInputSegments(model.draft.slice(cursor)).segments);
+	segments.push(...parseInputSegments(draft.slice(cursor)).segments);
 	return segments;
+}
+
+function projectTeamDraftSegments(model: TeamComposerViewModel): readonly InputSegment[] {
+	return projectMemberSegments(model.draft, model.draftMemberMentions ?? [], model.members);
+}
+
+/**
+ * 插件整段改写草稿后，把文字里的 `@handle` 重新认成成员标记。改写只给回纯文字，不认回来的话
+ * 点名的成员就丢了，消息改发给负责人。前面紧挨着字母数字的 `@`（邮箱）不算；
+ * 一个 handle 是另一个的前缀时先认长的。
+ */
+function teamDraftSegmentsFromText(
+	text: string,
+	members: TeamComposerViewModel["members"],
+): readonly InputSegment[] {
+	const handles = members
+		.map((member) => ({ id: member.id, handle: member.handle.trim() || member.id }))
+		.sort((left, right) => right.handle.length - left.handle.length);
+	const mentions: DraftMemberMention[] = [];
+	for (let index = 0; index < text.length; index++) {
+		if (text[index] !== "@" || /[\w@]/.test(text[index - 1] ?? "")) continue;
+		const found = handles.find(
+			({ handle }) => text.startsWith(`@${handle}`, index) && !/[\w-]/.test(text[index + 1 + handle.length] ?? ""),
+		);
+		if (!found) continue;
+		const end = index + 1 + found.handle.length;
+		mentions.push({ participantId: found.id, handle: found.handle, start: index, end });
+		index = end - 1;
+	}
+	return projectMemberSegments(text, mentions, members);
 }
 
 export function TeamComposerConnector({
@@ -74,6 +117,7 @@ export function TeamComposerConnector({
 	workSurface,
 	onExpandedChange,
 	contentWidth = "compact",
+	readFeedItems,
 }: {
 	readonly model: TeamComposerViewModel;
 	readonly actions: TeamChatActions;
@@ -81,6 +125,8 @@ export function TeamComposerConnector({
 	readonly contentWidth?: InputBarContentWidth;
 	/** 命令区展开回调：新会话页据此淡出 hero，否则 hero（含装饰件）会压住向上生长的面板。 */
 	readonly onExpandedChange?: (expanded: boolean) => void;
+	/** 团队会话此刻的对话流，供插件读最近消息；新会话页没有对话，不传。须是稳定引用。 */
+	readonly readFeedItems?: () => readonly ChatConversationItem[];
 }): JSX.Element {
 	const { t } = useTranslation("chat");
 	const setFilePreview = useSetAtom(filePreviewAtom);
@@ -96,17 +142,32 @@ export function TeamComposerConnector({
 	useEffect(() => {
 		const token = `${teamSessionId ?? ""}:${teamCwd ?? ""}`;
 		publishedRef.current = token;
-		setPluginConversation({ id: teamSessionId, cwd: teamCwd });
+		setPluginConversation({ id: teamSessionId, cwd: teamCwd, ...(readFeedItems ? { readItems: readFeedItems } : {}) });
 		return () => {
 			// 新会话页与团队会话页可能短暂同时挂载：只有还是自己那一份时才收回，
 			// 否则会把后挂载的那个工作区一起清掉。
 			if (publishedRef.current === token) setPluginConversation(null);
 		};
-	}, [setPluginConversation, teamCwd, teamSessionId]);
+	}, [readFeedItems, setPluginConversation, teamCwd, teamSessionId]);
 	const [dragKind, setDragKind] = useState<"files" | "internal" | null>(null);
 	const isStreaming = model.status === "sending" || model.status === "streaming" || model.status === "cancelling";
 	const isEmpty = model.draft.trim().length === 0 && model.attachments.length === 0;
 	const editorSegments = useMemo(() => projectTeamDraftSegments(model), [model]);
+	// 输入框插件按钮读写的是团队自己的草稿；点击时才读，用 ref 取最新值，不让按钮随打字重渲。
+	const latestDraft = useRef({ draft: model.draft, members: model.members });
+	latestDraft.current = { draft: model.draft, members: model.members };
+	const hasDraft = model.draft.trim().length > 0;
+	const composerDraft = useMemo<ComposerDraftSource>(
+		() => ({
+			hasDraft,
+			read: () => latestDraft.current.draft,
+			replace: (text) => {
+				replaceInputSegments(teamDraftSegmentsFromText(text, latestDraft.current.members));
+				focusInputEditor();
+			},
+		}),
+		[hasDraft],
+	);
 	const atItems = useMemo<readonly AtPanelItem[]>(
 		() => model.members.map((member) => {
 			const handle = member.handle.trim() || member.id;
@@ -429,6 +490,13 @@ export function TeamComposerConnector({
 	return (
 		<InputBar model={inputModel}>
 			<InputBarToolbar model={inputModel}>
+				{model.editorEnabled ? (
+					<PluginComposerActions
+						surface={model.activeSessionId ? "conversation" : "new-session"}
+						cwd={teamCwd}
+						draft={composerDraft}
+					/>
+				) : null}
 				<TeamModelSelector key={`${model.teamId}:${model.activeSessionId ?? "new"}`} model={model} actions={actions} />
 			</InputBarToolbar>
 		</InputBar>

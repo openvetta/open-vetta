@@ -72,15 +72,28 @@ function wrapUseAction(action: RegisteredComposerAction): (context: ComposerHost
 	return wrapped;
 }
 
+/**
+ * 草稿不在 `inputValueAtom` 里的输入框（团队会话由自己的模型持有草稿）用它接管读写。
+ * `replace` 要负责把焦点还给输入框。
+ */
+export interface ComposerDraftSource {
+	readonly hasDraft: boolean;
+	readonly read: () => string;
+	readonly replace: (text: string) => void;
+}
+
 export interface PluginComposerActionsProps {
 	readonly surface: PluginComposerActionSurface;
 	readonly cwd: string | null;
+	/** 缺省读写单智能体输入框的草稿。 */
+	readonly draft?: ComposerDraftSource;
 }
 
 /** 输入栏模型选择器左侧的插件动作：探针收集各插件的声明，`ComposerActionRowView` 负责排布与收纳。 */
 export const PluginComposerActions = memo(function PluginComposerActions({
 	surface,
 	cwd,
+	draft,
 }: PluginComposerActionsProps): JSX.Element | null {
 	const registered = useAtomValue(pluginComposerActionsAtom);
 	// 每次挂载一份：页面卸载后插件探针的发布不会残留到下一次。
@@ -93,13 +106,16 @@ export const PluginComposerActions = memo(function PluginComposerActions({
 		[registered, surface],
 	);
 	// 只在空与非空之间切换时变化：插件的 hook 不会每敲一个字重跑一次。
-	const hasDraft = !useAtomValue(inputBlankAtom);
+	const inputBlank = useAtomValue(inputBlankAtom);
 	const store = useStore();
-	const readDraft = useCallback(() => store.get(inputValueAtom), [store]);
-	const replaceDraft = useCallback((text: string) => {
+	const readInput = useCallback(() => store.get(inputValueAtom), [store]);
+	const replaceInput = useCallback((text: string) => {
 		replaceInputSegments(parseInputSegments(text).segments);
 		focusInputEditor();
 	}, []);
+	const hasDraft = draft ? draft.hasDraft : !inputBlank;
+	const readDraft = draft?.read ?? readInput;
+	const replaceDraft = draft?.replace ?? replaceInput;
 	const context = useMemo<ComposerHostContext>(
 		() => ({ surface, cwd, hasDraft, readDraft, replaceDraft }),
 		[surface, cwd, hasDraft, readDraft, replaceDraft],

@@ -40,7 +40,7 @@ function Sidebar() {
 }
 ```
 
-拿不到 hook 的地方（点击回调、`activate()`）用 `ctx.conversation.getMessages({ limit })` 一次性读：返回当前活动会话最后 `limit` 条消息（不传则全部），旧的在前，没有会话时为空数组。需要 `agent.session.read` 与 Plugin API `^2.16.0`，旧宿主上方法不存在。只在点击时读一次的场景别在常驻组件里挂 `useConversationMessages`：它随流式输出每次更新都会重渲。
+拿不到 hook 的地方（点击回调、`activate()`）用 `ctx.conversation.getMessages({ limit })` 一次性读：返回当前活动会话最后 `limit` 条消息（不传则全部），旧的在前，没有会话时为空数组；团队会话里读到的是团队的对话流。需要 `agent.session.read` 与 Plugin API `^2.16.0`，旧宿主上方法不存在。只在点击时读一次的场景别在常驻组件里挂 `useConversationMessages`：它随流式输出每次更新都会重渲。
 
 ```ts
 const recent = ctx.conversation.getMessages?.({ limit: 6 }) ?? [];

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { type ChatConversationItem, chatMessagesAtom } from "@shared/store/atoms";
+import { type ChatConversationItem, chatMessagesAtom, pluginConversationOverrideAtom } from "@shared/store/atoms";
 import { getDefaultStore } from "jotai";
 import { describe, expect, it } from "vitest";
 import { pluginHostBridge, toPluginConversationMessage } from "./plugin-host-bridge";
@@ -83,5 +83,25 @@ describe("一次性读最近的消息", () => {
 		expect(read({ limit: 2 }).map((message) => message.text)).toEqual(["回一", "第二句"]);
 		getDefaultStore().set(chatMessagesAtom, []);
 		expect(read({ limit: 2 })).toEqual([]);
+	});
+
+	// 团队页上 chatMessagesAtom 还是之前那个单智能体会话的，插件不能把它当成团队的对话。
+	it("团队会话挂着时读团队自己的对话流，新会话页（没有对话流）读到空", () => {
+		const store = getDefaultStore();
+		store.set(chatMessagesAtom, [user("old", "上一个单智能体会话")]);
+		store.set(pluginConversationOverrideAtom, {
+			id: "team-1",
+			cwd: "/repo",
+			readItems: () => [user("t1", "团队里说的话"), agent("t2", [], "负责人回复")],
+		});
+		const read = pluginHostBridge.conversation.getMessages;
+		expect(read({ limit: 6 }).map((message) => message.text)).toEqual(["团队里说的话", "负责人回复"]);
+
+		store.set(pluginConversationOverrideAtom, { id: null, cwd: "/repo" });
+		expect(read()).toEqual([]);
+
+		store.set(pluginConversationOverrideAtom, null);
+		expect(read().map((message) => message.id)).toEqual(["old"]);
+		store.set(chatMessagesAtom, []);
 	});
 });

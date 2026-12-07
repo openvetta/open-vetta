@@ -783,7 +783,9 @@ const conversation: PluginConversationApi = {
 		if (active?.runtimeId) await window.vetta.session.abort(active.runtimeId);
 	},
 	getMessages: (options?: { readonly limit?: number }): ConversationMessage[] => {
-		const items = store.get(chatMessagesAtom);
+		// 团队会话挂着时读团队自己的对话流：此时 chatMessagesAtom 是之前那个单智能体会话的。
+		const override = store.get(pluginConversationOverrideAtom);
+		const items = override ? (override.readItems?.() ?? []) : store.get(chatMessagesAtom);
 		const limit = options?.limit;
 		const messages: ConversationMessage[] = [];
 		// 从尾部往前取，只映射要用的那几条：长会话里点一下不必把整段历史过一遍。
