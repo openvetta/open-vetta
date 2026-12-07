@@ -48,7 +48,7 @@ export interface ComposerActionLink {
 export type ComposerActionItem = Omit<HeaderActionBarItem, "label" | "labelRole" | "promoteWhenActive" | "retainWhenNarrow"> & {
 	/** 正在处理：图标换成转圈，点击无效。 */
 	readonly busy?: boolean;
-	/** 排在提示卡标题下面的入口；收进收纳时不显示。 */
+	/** 排在提示卡标题右边的入口；收进收纳时不显示。 */
 	readonly tooltipLinks?: readonly ComposerActionLink[];
 };
 
@@ -125,9 +125,11 @@ const ActionButton = forwardRef<HTMLButtonElement, ActionButtonProps>(function A
 
 const HINT_LINK_ICON =
 	"pointer-events-none flex size-3.5 shrink-0 items-center justify-center text-[14px] [&>*]:max-h-3.5 [&>*]:max-w-3.5";
+const HINT_LINK =
+	"flex h-6 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:bg-accent focus-visible:text-foreground";
 
 /**
- * 悬停按钮时的提示卡：标题，下面是插件给的快捷入口。
+ * 悬停按钮时的提示卡：一行，左边标题，右边插件给的快捷入口（有图标时只显示图标，名称作悬浮提示）。
  * 代替原生 title，入口才点得到；鼠标从按钮移进卡片时不会收起。按下按钮就收起，免得挡住菜单或气泡。
  * `children` 是触发器（可以是另一个 Radix 触发器），提示卡的事件经 asChild 合并到它身上。
  */
@@ -147,28 +149,27 @@ function HoverHint({ item, children }: { readonly item: ComposerActionItem; read
 					data-composer-action-hint={item.key}
 					className={cn(
 						FLOATING_SURFACE_CLASS,
-						"no-drag z-50 flex max-w-64 origin-(--radix-hover-card-content-transform-origin) flex-col rounded-xl px-2.5 py-2 text-[12px] outline-hidden duration-100 data-[side=top]:slide-in-from-bottom-1 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+						"no-drag z-50 flex max-w-64 origin-(--radix-hover-card-content-transform-origin) items-center gap-1.5 rounded-xl py-1 pr-1 pl-2.5 text-[12px] outline-hidden duration-100 data-[side=top]:slide-in-from-bottom-1 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
 					)}
 				>
-					<p className="font-medium text-foreground">{item.title}</p>
-					{links.length > 0 ? (
-						<div className="-mx-1 mt-1.5 flex flex-col border-t border-border/60 pt-1">
-							{links.map((link) => (
-								<button
-									key={link.id}
-									type="button"
-									onClick={() => {
-										setOpen(false);
-										link.onSelect();
-									}}
-									className="flex h-7 items-center gap-1.5 rounded-lg px-1.5 text-left text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:bg-accent focus-visible:text-foreground"
-								>
-									{link.icon ? <span className={HINT_LINK_ICON}>{link.icon}</span> : null}
-									<span className="truncate">{link.label}</span>
-								</button>
-							))}
-						</div>
-					) : null}
+					<p className={cn("min-w-0 truncate font-medium text-foreground", links.length === 0 && "py-1 pr-1.5")}>
+						{item.title}
+					</p>
+					{links.map((link) => (
+						<button
+							key={link.id}
+							type="button"
+							title={link.label}
+							aria-label={link.label}
+							onClick={() => {
+								setOpen(false);
+								link.onSelect();
+							}}
+							className={cn(HINT_LINK, link.icon ? "w-6" : "px-1.5")}
+						>
+							{link.icon ? <span className={HINT_LINK_ICON}>{link.icon}</span> : link.label}
+						</button>
+					))}
 				</HoverCard.Content>
 			</HoverCard.Portal>
 		</HoverCard.Root>

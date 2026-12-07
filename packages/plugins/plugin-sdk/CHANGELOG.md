@@ -7,7 +7,7 @@ All notable changes to `@vetta-org/plugin-sdk` are documented in this file.
 ## [0.3.21] — 2026-12-07
 
 - 新增输入框按钮 `ctx.ui.registerComposerAction()`，需要 Plugin API `^2.15.0` 与新权限 `ui.slot.composer-action`：在输入框模型选择器左侧放图标按钮，声明方式与顶栏动作相同（`useAction` hook，`onClick` / `menuItems` / `popover` 三选一），另有 `busy` 让宿主显示转圈并拦下点击。此前插件只能在输入框下方放开关型的 input action，做不了「对正在写的这段话做点什么」这种一次性动作。按钮放不下时宿主会从右往左收进这一行最右边的收纳，插件不要假定自己一定露在输入框上。
-- 输入框按钮的声明新增 `tooltipLinks`：鼠标停在按钮上时宿主弹出写着 `title` 的提示卡，这些入口（最多 3 个，`{ id, label, icon?, onSelect }`）排在标题下面，用来放「设置」这类与按钮相关、又不值得单占一格的去处。按钮收进收纳时不显示。
+- 输入框按钮的声明新增 `tooltipLinks`：鼠标停在按钮上时宿主弹出写着 `title` 的提示卡，这些入口（最多 3 个，`{ id, label, icon?, onSelect }`）和标题排在同一行、在它右边，有图标时只显示图标，用来放「设置」这类与按钮相关、又不值得单占一格的去处。按钮收进收纳时不显示。
 - 新权限 `conversation.draft.write`：输入框按钮通过 `context.draft.replace(text)` 整体替换草稿，用户按撤销能回到替换前。读草稿沿用 `conversation.draft.read`（`context.draft.read()`），未授予时读到空串、写入被忽略。上下文只给 `hasDraft` 而不推送逐键变化，要全文时在点击回调里读。
 
 ## [0.3.20] — 2026-12-03
