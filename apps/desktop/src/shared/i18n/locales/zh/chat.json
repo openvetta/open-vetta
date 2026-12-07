@@ -754,6 +754,8 @@
 		},
 		"tokenUsage": {
 			"trigger": "查看 Token 用量",
+			"description": "发给模型和模型回复的 Token。命中缓存的部分计价更低、回得更快。",
+			"close": "关闭",
 			"sessionTitle": "会话 Token",
 			"messageTitle": "当前消息 Token",
 			"scopeLabel": "Token 统计范围",

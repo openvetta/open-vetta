@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import type { Usage } from "@vetta/ai";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
@@ -14,6 +14,7 @@ vi.stubGlobal("ResizeObserver", TestResizeObserver);
 
 const labels: Record<string, string> = {
 	"messageList.tokenUsage.trigger": "查看 Token 用量",
+	"messageList.tokenUsage.close": "关闭",
 	"messageList.tokenUsage.sessionTitle": "会话 Token",
 	"messageList.tokenUsage.messageTitle": "当前消息 Token",
 	"messageList.tokenUsage.scopeLabel": "Token 统计范围",
@@ -183,15 +184,17 @@ describe("MessageTokenUsage", () => {
 		expect(within(panel).getAllByText("--")).toHaveLength(2);
 	});
 
-	it("closes when the message list scrolls behind the panel", async () => {
+	it("opens on a stage named by the scope title and closes with the round button", async () => {
 		const user = userEvent.setup();
 		render(<MessageTokenUsage usages={[usage({ input: 40, output: 10 })]} />);
 
-		await user.click(screen.getByRole("button", { name: "查看 Token 用量" }));
-		await screen.findByRole("dialog");
+		const trigger = screen.getByRole("button", { name: "查看 Token 用量" });
+		await user.click(trigger);
+		expect(await screen.findByRole("dialog", { name: "会话 Token" })).toBeTruthy();
 
-		fireEvent.scroll(document.body);
+		await user.click(screen.getByRole("button", { name: "关闭" }));
 		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+		expect(document.activeElement).toBe(trigger);
 	});
 
 	it("renders nothing when a historical message has no usage", () => {

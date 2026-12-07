@@ -754,6 +754,8 @@
 		},
 		"tokenUsage": {
 			"trigger": "View token usage",
+			"description": "Tokens sent to and received from the model. Cached tokens cost less and come back faster.",
+			"close": "Close",
 			"sessionTitle": "Session tokens",
 			"messageTitle": "Current message tokens",
 			"scopeLabel": "Token usage scope",
