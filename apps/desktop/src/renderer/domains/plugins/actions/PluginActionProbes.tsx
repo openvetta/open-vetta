@@ -1,4 +1,4 @@
-import { type JSX, createElement, memo, useCallback, useLayoutEffect, useRef } from "react";
+import { type JSX, type ReactNode, createElement, memo, useCallback, useLayoutEffect, useRef } from "react";
 import { type PrimitiveAtom, useSetAtom } from "jotai";
 import type { HeaderActionBarItem } from "@vetta-org/theme-ui/chat";
 import { HeaderSlot } from "../components/WorkspaceViewHeaderSlot";
@@ -12,8 +12,11 @@ export interface ProbedPluginAction<Context> {
 	readonly useAction: (context: Context) => unknown;
 }
 
-/** 发布出去的一项：顶栏按钮组直接用；输入栏还会读 `busy`。 */
-export type PluginActionItem = HeaderActionBarItem & { readonly busy?: boolean };
+/** 发布出去的一项：顶栏按钮组直接用；输入栏还会读 `busy` 与 `tooltipLinks`。 */
+export type PluginActionItem = HeaderActionBarItem & {
+	readonly busy?: boolean;
+	readonly tooltipLinks?: readonly { id: string; label: string; icon?: ReactNode; onSelect: () => void }[];
+};
 
 export type PublishedPluginActions = Readonly<Record<string, PluginActionItem>>;
 
@@ -52,6 +55,18 @@ function toBarItem(
 		...(value.disabledReason ? { disabledReason: value.disabledReason } : {}),
 		...(value.promoteWhenActive ? { promoteWhenActive: true } : {}),
 		...(value.busy ? { busy: true } : {}),
+		...(value.tooltipLinks.length > 0
+			? {
+					tooltipLinks: value.tooltipLinks.map((link) => ({
+						id: link.id,
+						label: link.label,
+						...(link.icon !== undefined ? { icon: link.icon } : {}),
+						onSelect: guarded(action.pluginId, () =>
+							latest.current.tooltipLinks.find((entry) => entry.id === link.id)?.onSelect(),
+						),
+					})),
+				}
+			: {}),
 	};
 	if (behavior.type === "menu") {
 		return {

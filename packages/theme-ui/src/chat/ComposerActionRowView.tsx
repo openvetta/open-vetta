@@ -1,6 +1,8 @@
+import { HoverCard } from "radix-ui";
 import {
 	type ComponentPropsWithoutRef,
 	type JSX,
+	type ReactElement,
 	type ReactNode,
 	forwardRef,
 	useLayoutEffect,
@@ -21,7 +23,7 @@ import {
 	PopoverTrigger,
 } from "@vetta-org/ui";
 import { SessionTopMenuItems } from "@vetta-org/ui/session-top-item";
-import { cn } from "@vetta-org/ui/utils";
+import { FLOATING_SURFACE_CLASS, cn } from "@vetta-org/ui/utils";
 import { composerActionRowWidth, fitComposerActions } from "./composer-action-fit";
 import type { HeaderActionBarItem } from "./HeaderActionBarView";
 import { headerActionToneBadgeClass } from "./HeaderActionBarView";
@@ -35,9 +37,19 @@ import { ActionOverflowEntries } from "./HeaderActionOverflowMenu";
  * 收纳里的项点开即用（菜单展开二级，气泡内联展开）。本组件只管渲染与测量，顺序由调用方决定。
  */
 
+/** 悬停提示卡里的快捷入口，例如「设置」。 */
+export interface ComposerActionLink {
+	readonly id: string;
+	readonly label: string;
+	readonly icon?: ReactNode;
+	readonly onSelect: () => void;
+}
+
 export type ComposerActionItem = Omit<HeaderActionBarItem, "label" | "labelRole" | "promoteWhenActive" | "retainWhenNarrow"> & {
 	/** 正在处理：图标换成转圈，点击无效。 */
 	readonly busy?: boolean;
+	/** 排在提示卡标题下面的入口；收进收纳时不显示。 */
+	readonly tooltipLinks?: readonly ComposerActionLink[];
 };
 
 export interface ComposerActionRowViewProps {
@@ -76,6 +88,7 @@ function Badge({ badge, tone }: Pick<ComposerActionItem, "badge" | "tone">): JSX
 interface ActionButtonProps extends Omit<ComponentPropsWithoutRef<"button">, "title"> {
 	readonly title: string;
 	readonly icon: ReactNode;
+	/** 原生悬浮提示；行内按钮平时用 HoverHint 代替，只在禁用时（收不到悬停）传。 */
 	readonly tooltip?: string;
 	readonly badge?: ComposerActionItem["badge"];
 	readonly tone?: ComposerActionItem["tone"];
@@ -93,7 +106,7 @@ const ActionButton = forwardRef<HTMLButtonElement, ActionButtonProps>(function A
 		<button
 			ref={ref}
 			type="button"
-			title={tooltip ?? title}
+			title={tooltip}
 			aria-label={title}
 			aria-busy={busy || undefined}
 			aria-pressed={active || undefined}
@@ -110,6 +123,58 @@ const ActionButton = forwardRef<HTMLButtonElement, ActionButtonProps>(function A
 	);
 });
 
+const HINT_LINK_ICON =
+	"pointer-events-none flex size-3.5 shrink-0 items-center justify-center text-[14px] [&>*]:max-h-3.5 [&>*]:max-w-3.5";
+
+/**
+ * 悬停按钮时的提示卡：标题，下面是插件给的快捷入口。
+ * 代替原生 title，入口才点得到；鼠标从按钮移进卡片时不会收起。按下按钮就收起，免得挡住菜单或气泡。
+ * `children` 是触发器（可以是另一个 Radix 触发器），提示卡的事件经 asChild 合并到它身上。
+ */
+function HoverHint({ item, children }: { readonly item: ComposerActionItem; readonly children: ReactElement }): JSX.Element {
+	const [open, setOpen] = useState(false);
+	const links = item.tooltipLinks ?? [];
+	return (
+		<HoverCard.Root open={open} onOpenChange={setOpen} openDelay={400} closeDelay={links.length > 0 ? 150 : 0}>
+			<HoverCard.Trigger asChild onPointerDown={() => setOpen(false)}>
+				{children}
+			</HoverCard.Trigger>
+			<HoverCard.Portal>
+				<HoverCard.Content
+					side="top"
+					sideOffset={8}
+					collisionPadding={8}
+					data-composer-action-hint={item.key}
+					className={cn(
+						FLOATING_SURFACE_CLASS,
+						"no-drag z-50 flex max-w-64 origin-(--radix-hover-card-content-transform-origin) flex-col rounded-xl px-2.5 py-2 text-[12px] outline-hidden duration-100 data-[side=top]:slide-in-from-bottom-1 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+					)}
+				>
+					<p className="font-medium text-foreground">{item.title}</p>
+					{links.length > 0 ? (
+						<div className="-mx-1 mt-1.5 flex flex-col border-t border-border/60 pt-1">
+							{links.map((link) => (
+								<button
+									key={link.id}
+									type="button"
+									onClick={() => {
+										setOpen(false);
+										link.onSelect();
+									}}
+									className="flex h-7 items-center gap-1.5 rounded-lg px-1.5 text-left text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:bg-accent focus-visible:text-foreground"
+								>
+									{link.icon ? <span className={HINT_LINK_ICON}>{link.icon}</span> : null}
+									<span className="truncate">{link.label}</span>
+								</button>
+							))}
+						</div>
+					) : null}
+				</HoverCard.Content>
+			</HoverCard.Portal>
+		</HoverCard.Root>
+	);
+}
+
 function ItemButton({
 	item,
 	...props
@@ -117,8 +182,8 @@ function ItemButton({
 	return (
 		<ActionButton
 			title={item.title}
-			// 禁用时把原因放在悬浮提示首位：只说「不可用」用户没法自救。
-			tooltip={item.disabled && item.disabledReason ? `${item.disabledReason}\n${item.title}` : item.title}
+			// 禁用的按钮收不到悬停、弹不出提示卡，退回原生提示，并把原因放在首位：只说「不可用」用户没法自救。
+			tooltip={item.disabled ? (item.disabledReason ? `${item.disabledReason}\n${item.title}` : item.title) : undefined}
 			icon={item.icon}
 			badge={item.badge}
 			tone={item.tone}
@@ -138,7 +203,9 @@ function InlineAction({ item }: { readonly item: ComposerActionItem }): JSX.Elem
 	if (behavior.type === "menu") {
 		return (
 			<DropdownMenu>
-				<DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>
+				<HoverHint item={item}>
+					<DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>
+				</HoverHint>
 				<DropdownMenuContent side="top" align="end" sideOffset={8} className="min-w-40">
 					<SessionTopMenuItems items={behavior.items} />
 				</DropdownMenuContent>
@@ -151,7 +218,9 @@ function InlineAction({ item }: { readonly item: ComposerActionItem }): JSX.Elem
 		if (behavior.host === "dialog") {
 			return (
 				<Dialog open={open} onOpenChange={setOpen}>
-					<DialogTrigger asChild>{trigger}</DialogTrigger>
+					<HoverHint item={item}>
+						<DialogTrigger asChild>{trigger}</DialogTrigger>
+					</HoverHint>
 					<DialogContent className={cn("max-h-[min(80vh,40rem)] overflow-auto", width)}>
 						<DialogHeader>
 							<DialogTitle className="text-[15px]">{behavior.dialogTitle ?? item.title}</DialogTitle>
@@ -163,14 +232,20 @@ function InlineAction({ item }: { readonly item: ComposerActionItem }): JSX.Elem
 		}
 		return (
 			<Popover open={open} onOpenChange={setOpen}>
-				<PopoverTrigger asChild>{trigger}</PopoverTrigger>
+				<HoverHint item={item}>
+					<PopoverTrigger asChild>{trigger}</PopoverTrigger>
+				</HoverHint>
 				<PopoverContent side="top" align="end" sideOffset={8} className={cn("max-h-[min(70vh,32rem)] overflow-auto", width)}>
 					{content}
 				</PopoverContent>
 			</Popover>
 		);
 	}
-	return <ItemButton item={item} onClick={behavior.onClick} />;
+	return (
+		<HoverHint item={item}>
+			<ItemButton item={item} onClick={behavior.onClick} />
+		</HoverHint>
+	);
 }
 
 /** 收纳里的项沿用顶栏「更多」的渲染；忙碌中的项在那里显示转圈且不可点。 */
@@ -186,6 +261,7 @@ function Tray({ items, label }: { readonly items: readonly ComposerActionItem[];
 			<DropdownMenuTrigger asChild>
 				<ActionButton
 					title={label}
+					tooltip={label}
 					icon={<span className="icon-[solar--box-minimalistic-linear]" />}
 					badge={badged ? true : undefined}
 					tone={badged?.tone}

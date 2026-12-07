@@ -207,3 +207,41 @@ describe("2.11.0 declarations", () => {
 		expect(normalizePluginAction(base).value?.promoteWhenActive).toBe(false);
 	});
 });
+
+describe("tooltip links (2.15.0)", () => {
+	const link = (id: string, label = id) => ({ id, label, onSelect: () => {} });
+
+	it("keeps well-formed links up to the cap, dropping blank, callback-less and duplicate ones", () => {
+		const { value } = normalizePluginAction({
+			title: "t",
+			icon,
+			onClick: () => {},
+			tooltipLinks: [
+				link("settings"),
+				{ id: "no-callback", label: "x" },
+				link("blank", "  "),
+				link("settings", "again"),
+				link("help"),
+				link("docs"),
+				link("extra"),
+			],
+		});
+		expect(value?.tooltipLinks.map((entry) => entry.id)).toEqual(["settings", "help", "docs"]);
+		expect(PLUGIN_ACTION_LIMITS.tooltipLinks).toBe(3);
+	});
+
+	it("republishes when a link label changes, not when only its callback does", () => {
+		const sig = (label: string) => {
+			const { value } = normalizePluginAction({
+				title: "t",
+				icon,
+				onClick: () => {},
+				tooltipLinks: [link("s", label)],
+			});
+			if (!value) throw new Error("invalid");
+			return pluginActionSignature(value, () => 0);
+		};
+		expect(sig("Settings")).toBe(sig("Settings"));
+		expect(sig("Settings")).not.toBe(sig("Preferences"));
+	});
+});

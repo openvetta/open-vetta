@@ -8,6 +8,8 @@ export const PLUGIN_ACTION_LIMITS = {
 	menuLabel: 40,
 	/** 子菜单只允许一层：再深就该换成一个能搜索的列表，别在按钮上做树。 */
 	menuDepth: 1,
+	/** 悬停提示卡里的入口：多了提示卡就成了第二个菜单。 */
+	tooltipLinks: 3,
 } as const;
 
 export type PluginActionTone = "neutral" | "info" | "success" | "warning" | "danger";
@@ -40,6 +42,14 @@ export interface NormalizedMenuItem {
 	separatorBefore?: boolean;
 }
 
+/** 悬停提示卡里的快捷入口（输入栏动作用）。 */
+export interface NormalizedTooltipLink {
+	id: string;
+	label: string;
+	icon?: ReactNode;
+	onSelect: () => void;
+}
+
 export type PluginActionPopoverSize = "sm" | "md" | "lg";
 export type PluginActionPopoverHost = "popover" | "dialog";
 
@@ -69,6 +79,8 @@ export interface NormalizedPluginAction {
 	promoteWhenActive: boolean;
 	/** 正在处理（输入栏动作用）：宿主显示转圈并拦下点击。 */
 	busy: boolean;
+	/** 悬停提示卡里的快捷入口（输入栏动作用）。 */
+	tooltipLinks: NormalizedTooltipLink[];
 	behavior: NormalizedBehavior;
 }
 
@@ -118,6 +130,29 @@ function normalizeMenuItems(raw: unknown, depth = 0): NormalizedMenuItem[] {
 		});
 	}
 	return items;
+}
+
+/** 缺 id、名称或回调、id 重复的入口直接丢掉，超出上限的截掉。 */
+function normalizeTooltipLinks(raw: unknown): NormalizedTooltipLink[] {
+	if (!Array.isArray(raw)) return [];
+	const seen = new Set<string>();
+	const links: NormalizedTooltipLink[] = [];
+	for (const entry of raw) {
+		if (links.length >= PLUGIN_ACTION_LIMITS.tooltipLinks) break;
+		if (entry === null || typeof entry !== "object") continue;
+		const link = entry as Record<string, unknown>;
+		if (typeof link.id !== "string" || link.id === "" || seen.has(link.id)) continue;
+		if (typeof link.label !== "string" || link.label.trim() === "") continue;
+		if (typeof link.onSelect !== "function") continue;
+		seen.add(link.id);
+		links.push({
+			id: link.id,
+			label: clip(link.label, PLUGIN_ACTION_LIMITS.label),
+			...(link.icon !== undefined && link.icon !== null ? { icon: link.icon as ReactNode } : {}),
+			onSelect: link.onSelect as () => void,
+		});
+	}
+	return links;
 }
 
 /**
@@ -201,6 +236,7 @@ export function normalizePluginAction(raw: unknown): { value: NormalizedPluginAc
 			...(disabledReason ? { disabledReason } : {}),
 			promoteWhenActive: state.promoteWhenActive === true,
 			busy: state.busy === true,
+			tooltipLinks: normalizeTooltipLinks(state.tooltipLinks),
 			behavior,
 		},
 	};
@@ -231,7 +267,7 @@ let fallbackCounter = 0;
 
 /**
  * 一次声明里「会改变屏幕上画面」的那部分内容的签名：标题、图标、角标、颜色、选中 / 禁用 / 禁用原因、
- * 点击行为的种类与菜单项文案。回调（`onClick` / `onSelect`）不在其中——它们由调用方通过 ref 始终
+ * 提示卡入口、点击行为的种类与菜单项文案。回调（`onClick` / `onSelect`）不在其中——它们由调用方通过 ref 始终
  * 指向最新的，不需要为此重新发布。
  * 探针据此判断「声明没变」就不再通知按钮组，避免插件每次重渲染（流式期间很频繁）都带动整个按钮组重渲。
  */
@@ -258,6 +294,9 @@ export function pluginActionSignature(
 		action.disabledReason ?? "",
 		action.promoteWhenActive ? 1 : 0,
 		action.busy ? 1 : 0,
+		action.tooltipLinks
+			.map((link) => `${link.id}|${link.label}|${iconSignature(link.icon, () => `l${fallbackCounter++}`)}`)
+			.join(";"),
 		behaviorPart,
 	].join("\u0001");
 }

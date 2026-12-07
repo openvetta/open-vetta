@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { PluginHeaderActionState } from "./ui.js";
 
 /** 输入栏动作可以出现的页面，与 {@link PluginHeaderActionSurface} 同义。 */
@@ -33,6 +34,18 @@ export interface PluginComposerActionContext {
 	draft: PluginComposerDraftApi;
 }
 
+/** 悬停提示卡里的一个快捷入口，例如「设置」。 */
+export interface PluginComposerTooltipLink {
+	/** 在这个动作内唯一。 */
+	id: string;
+	/** 入口名称，最长 24 字。 */
+	label: string;
+	/** 名称左边的小图标，建议 iconify：`<span className="icon-[solar--settings-linear]" />`。 */
+	icon?: ReactNode;
+	/** 点了之后提示卡先收起再调用。 */
+	onSelect: () => void;
+}
+
 /**
  * 输入栏动作此刻的声明，由 {@link PluginComposerActionContribution.useAction} 返回。
  *
@@ -48,6 +61,12 @@ export interface PluginComposerActionState
 	 * 正在处理（例如等模型返回）。宿主把图标换成转圈并拦下点击，处理完记得改回 `false`。
 	 */
 	busy?: boolean;
+	/**
+	 * 鼠标停在按钮上时，宿主弹出写着 `title` 的提示卡；这里的入口排在标题下面，最多 3 个，
+	 * 用来放「设置」这类与按钮相关、但不该占一格按钮的去处。按钮被收进收纳时不显示。
+	 * 需要 Plugin API `^2.15.0`。
+	 */
+	tooltipLinks?: readonly PluginComposerTooltipLink[];
 }
 
 /**

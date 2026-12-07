@@ -82,7 +82,7 @@ export {
 } from "./ChatHeaderActionsView";
 export type { CompactionStepViewProps } from "./CompactionStepView";
 export { CompactionStepView } from "./CompactionStepView";
-export type { ComposerActionItem, ComposerActionRowViewProps } from "./ComposerActionRowView";
+export type { ComposerActionItem, ComposerActionLink, ComposerActionRowViewProps } from "./ComposerActionRowView";
 export { ComposerActionRowView } from "./ComposerActionRowView";
 export type { ContextRingViewProps } from "./ContextRingView";
 export { CIRCUMFERENCE as CONTEXT_RING_CIRCUMFERENCE, ContextRingView } from "./ContextRingView";

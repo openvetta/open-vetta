@@ -198,6 +198,41 @@ describe("PluginComposerActions", () => {
 		expect(clicked).toEqual(["d"]);
 	});
 
+	it("hovering shows the title and the plugin's shortcuts; a shortcut runs and the card closes", async () => {
+		const events: string[] = [];
+		const actions = registerAll(SLOT, [
+			{
+				id: "polish",
+				useAction: () => ({
+					title: "Polish",
+					icon: <i />,
+					onClick: () => events.push("click"),
+					tooltipLinks: [
+						{ id: "settings", label: "Settings", onSelect: () => events.push("settings") },
+						// 缺回调的入口点了没反应，宿主不画它。
+						{ id: "broken", label: "Broken" } as never,
+					],
+				}),
+			},
+		]);
+		mount(actions);
+
+		const button = await screen.findByRole("button", { name: "Polish" });
+		// 提示卡代替原生 title，否则会弹两层提示。
+		expect(button.getAttribute("title")).toBeNull();
+		await userEvent.hover(button);
+		const hint = await waitFor(() => {
+			const card = document.querySelector('[data-composer-action-hint="demo:polish"]');
+			if (!card) throw new Error("hint not open");
+			return card;
+		});
+		expect([...hint.querySelectorAll("p, button")].map((node) => node.textContent)).toEqual(["Polish", "Settings"]);
+
+		await userEvent.click(screen.getByRole("button", { name: "Settings" }));
+		expect(events).toEqual(["settings"]);
+		await waitFor(() => expect(document.querySelector("[data-composer-action-hint]")).toBeNull());
+	});
+
 	it("an action whose hook returns null takes no slot, and a popover action opens its content", async () => {
 		function Panel({ close }: { close: () => void }) {
 			const [count] = useState(3);

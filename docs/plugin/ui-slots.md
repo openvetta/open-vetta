@@ -882,7 +882,7 @@ function useStatus({ cwd }) {
 
 与 [输入栏动作 registerInputAction](#输入栏动作-registerinputaction) 的分工：那是输入框下方的**开关**，开着时给下一次发送加料；这是一次性的**动作**，点了就做完。
 
-声明方式与 [顶栏动作](#会话页顶栏动作-registerheaderaction) 相同：`useAction` 是一个 React hook，返回此刻的声明，`onClick` / `menuItems` / `popover` 三选一，校验与截断规则一样。区别只有两点：没有文字（`label` 不生效，名称全靠 `title`），多了 `busy`。
+声明方式与 [顶栏动作](#会话页顶栏动作-registerheaderaction) 相同：`useAction` 是一个 React hook，返回此刻的声明，`onClick` / `menuItems` / `popover` 三选一，校验与截断规则一样。区别有三点：没有文字（`label` 不生效，名称全靠 `title`），多了 `busy`，多了提示卡入口 `tooltipLinks`。
 
 ```tsx
 ctx.ui.registerComposerAction({
@@ -923,6 +923,21 @@ ctx.ui.registerComposerAction({
 `busy: true` 时宿主把图标换成转圈并拦下点击。等模型、等网络这类事情要设它，否则用户会以为没点上而连点。
 
 图标按 14px 显示，与右侧模型选择器的图标同高，比顶栏按钮小一号；`icon` 里不必再写尺寸。
+
+鼠标停在按钮上时宿主弹出写着 `title` 的提示卡（代替原生悬浮提示，鼠标可以移进去）。`tooltipLinks` 里的入口排在标题下面，最多 3 个，每项 `{ id, label, icon?, onSelect }`，名称最长 24 字；点了提示卡先收起再调 `onSelect`。用来放「设置」这类和按钮有关、又不值得单占一格的去处：
+
+```tsx
+tooltipLinks: [
+  {
+    id: "settings",
+    label: t("polish.settings"),
+    icon: <span className="icon-[solar--settings-linear]" />,
+    onSelect: () => ctx.ui.openWorkspaceView("settings"),
+  },
+],
+```
+
+按钮禁用时收不到悬停，退回原生提示（先写 `disabledReason`）；按钮收进收纳时不显示提示卡。
 
 ### 宿主怎么摆放
 

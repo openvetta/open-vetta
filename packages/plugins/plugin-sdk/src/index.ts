@@ -124,6 +124,7 @@ export type {
 	PluginComposerActionState,
 	PluginComposerActionSurface,
 	PluginComposerDraftApi,
+	PluginComposerTooltipLink,
 } from "./composer-action.js";
 
 // Keyboard shortcuts (host ShortcutScopeStack)
