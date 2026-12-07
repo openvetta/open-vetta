@@ -1,6 +1,6 @@
 import type { PluginComposerDraftApi } from "@vetta-org/plugin-sdk";
 import { useSyncExternalStore } from "react";
-import { type CandidateOutcome, runOptimize } from "./optimize";
+import { CONVERSATION_MESSAGE_LIMIT, type CandidateOutcome, conversationExcerpt, runOptimize } from "./optimize";
 import { runtime } from "./runtime";
 import { type OptimizePreset, type OptimizerSettings, loadSettings, usablePresets } from "./settings";
 
@@ -36,6 +36,8 @@ const IDLE: FlowState = { phase: "idle" };
 interface FlowContext {
 	draftApi: PluginComposerDraftApi;
 	settings: OptimizerSettings;
+	/** 点按钮那一刻的对话摘录：挑方向要花时间，期间对话可能又往前走了，以用户点击时看到的为准。 */
+	conversation: string | null;
 	abort: AbortController | null;
 }
 
@@ -82,6 +84,10 @@ export async function startOptimize(draftApi: PluginComposerDraftApi): Promise<v
 	}
 	const settings = await loadSettings();
 	if (store().state.phase !== "idle") return;
+	// 多取一倍：没有文字的助手消息（只调了工具）和压缩摘要会被滤掉。
+	const conversation = settings.useConversation
+		? conversationExcerpt(runtime().recentMessages(CONVERSATION_MESSAGE_LIMIT * 2))
+		: null;
 
 	if (settings.mode === "options") {
 		const presets = usablePresets(settings);
@@ -89,11 +95,11 @@ export async function startOptimize(draftApi: PluginComposerDraftApi): Promise<v
 			runtime().notify({ message: runtime().i18n.t("notice.noPresets"), variant: "info" });
 			return;
 		}
-		store().context = { draftApi, settings, abort: null };
+		store().context = { draftApi, settings, conversation, abort: null };
 		setState({ phase: "choosing", draft, presets, selected: presets[0].id });
 		return;
 	}
-	store().context = { draftApi, settings, abort: null };
+	store().context = { draftApi, settings, conversation, abort: null };
 	void generate(draft, settings.guidance);
 }
 
@@ -152,7 +158,7 @@ function updateCandidates(abort: AbortController, update: (candidates: readonly 
 async function generate(draft: string, instruction: string): Promise<void> {
 	const context = store().context;
 	if (!context) return;
-	const { settings } = context;
+	const { settings, conversation } = context;
 	const count = settings.resultCount;
 	const abort = new AbortController();
 	context.abort = abort;
@@ -171,6 +177,7 @@ async function generate(draft: string, instruction: string): Promise<void> {
 			ai: runtime().ai,
 			draft,
 			instruction,
+			conversation,
 			modelKey: settings.modelKey,
 			count,
 			signal: abort.signal,

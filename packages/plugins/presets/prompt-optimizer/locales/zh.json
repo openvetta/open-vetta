@@ -50,5 +50,7 @@
 	"settings.modelHint": "改写提示词用不着最强的模型，选一个快的更顺手。",
 	"settings.modelDefault": "跟随默认模型",
 	"settings.resultCount": "结果数量",
-	"settings.resultCountHint": "一次生成几个版本。为 1 时直接写回输入框，多于 1 时在舞台上挑一个。"
+	"settings.resultCountHint": "一次生成几个版本。为 1 时直接写回输入框，多于 1 时在舞台上挑一个。",
+	"settings.useConversation": "参考当前对话",
+	"settings.useConversationHint": "会把最近几轮对话一并发给模型，让它看懂「上面那个方案」这类说法，结果更贴合上下文，花费略增。"
 }

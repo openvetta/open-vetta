@@ -3,7 +3,7 @@
 	"name": "%plugin.name%",
 	"version": "0.1.0",
 	"defaultLocale": "zh",
-	"pluginApiVersion": "^2.15.0",
+	"pluginApiVersion": "^2.16.0",
 	"entry": "dist/mf-manifest.json",
 	"moduleFederation": {
 		"remoteName": "prompt_optimizer",
@@ -16,6 +16,7 @@
 		"ui.slot.workspace-view",
 		"conversation.draft.read",
 		"conversation.draft.write",
+		"agent.session.read",
 		"ai.complete",
 		"storage.read",
 		"storage.write"
