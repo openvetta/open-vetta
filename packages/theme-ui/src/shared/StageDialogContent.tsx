@@ -29,7 +29,8 @@ export interface StageDialogContentProps {
 	toolbar?: readonly StageToolbarAction[];
 	/**
 	 * Call `preventDefault()` to keep focus off the first control when the stage opens.
-	 * Focus then lands on the stage itself, so it never stays on the opener outside the modal.
+	 * Focus then lands on the stage itself, so it never stays on the opener outside the modal,
+	 * unless the handler has already moved focus to a control inside the stage.
 	 */
 	onOpenAutoFocus?: ContentProps["onOpenAutoFocus"];
 	/** Needed when the dialog is opened without a `Dialog.Trigger`, so focus can return to the opener. */
@@ -61,7 +62,9 @@ export function StageDialogContent({
 				onOpenAutoFocus={(event) => {
 					onOpenAutoFocus?.(event);
 					// Radix skips its own container fallback once the event is cancelled.
-					if (event.defaultPrevented) contentRef.current?.focus({ preventScroll: true });
+					const content = contentRef.current;
+					if (event.defaultPrevented && !content?.contains(document.activeElement))
+						content?.focus({ preventScroll: true });
 				}}
 				onCloseAutoFocus={onCloseAutoFocus}
 				className="no-drag fixed inset-0 z-50 overflow-y-auto outline-none"

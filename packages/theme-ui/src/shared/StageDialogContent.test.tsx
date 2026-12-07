@@ -78,6 +78,48 @@ describe("StageDialogContent", () => {
 		expect(clicks).toEqual(["settings"]);
 	});
 
+	it("keeps focus where the open handler moved it inside the stage", () => {
+		act(() =>
+			root.render(
+				<Dialog defaultOpen>
+					<StageDialogContent
+						onOpenAutoFocus={(event) => {
+							event.preventDefault();
+							document.querySelector<HTMLTextAreaElement>("#question")?.focus();
+						}}
+						artwork={
+							<>
+								<button type="button">First</button>
+								<textarea id="question" />
+							</>
+						}
+					>
+						<DialogTitle>Ask</DialogTitle>
+						<DialogDescription>Ask about the quote.</DialogDescription>
+					</StageDialogContent>
+				</Dialog>,
+			),
+		);
+		expect(document.activeElement?.id).toBe("question");
+	});
+
+	it("falls back to the stage itself when the open handler only cancels the default focus", () => {
+		act(() =>
+			root.render(
+				<Dialog defaultOpen>
+					<StageDialogContent
+						onOpenAutoFocus={(event) => event.preventDefault()}
+						artwork={<button type="button">First</button>}
+					>
+						<DialogTitle>Ask</DialogTitle>
+						<DialogDescription>Ask about the quote.</DialogDescription>
+					</StageDialogContent>
+				</Dialog>,
+			),
+		);
+		expect(document.activeElement).toBe(stage());
+	});
+
 	it("shows no close button without a label, and still closes on a backdrop click", () => {
 		openStage();
 		expect(stage()?.textContent).toContain("Poster");
