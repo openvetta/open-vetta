@@ -432,6 +432,10 @@
         "images": {
           "title": "Image processing",
           "description": "Configure image normalization, safety limits, compression, and model request budgets."
+        },
+        "tools": {
+          "title": "Tool loading",
+          "description": "Choose whether non-core tools are loaded on demand or sent in full with every request."
         }
       },
       "vetta": {
@@ -442,6 +446,10 @@
       }
     },
     "fields": {
+      "loadOnDemand": {
+        "title": "Load tools on demand",
+        "description": "Send only core tools with every request and load the rest through tool search when needed. Saves tokens in long conversations; turn it off for small models that struggle to call tool search."
+      },
       "enabled": {
         "title": "Automatic compaction",
         "description": "Compact long conversations as they approach the model limit. Manual compaction remains available when this is off."

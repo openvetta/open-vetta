@@ -41,6 +41,7 @@ ${chalk.bold("Options:")}
   --no-session                   Don't save session (ephemeral)
   --models <patterns>            Comma-separated model patterns for Ctrl+P cycling
   --no-tools                     Disable all built-in tools
+  --all-tools                    Send every tool in full; by default non-core tools load on demand via tool_search
   --tools <tools>                Comma-separated tools (default: ${defaultTools})
                                  Available: ${CODING_AGENT_BUILT_IN_TOOL_NAMES.join(", ")}
   --thinking <level>             Set thinking level: off, minimal, low, medium, high, xhigh
@@ -112,6 +113,6 @@ ${chalk.bold("Environment Variables:")}
 ${chalk.bold(`Available Tools (default: ${defaultTools}):`)}
   read, bash, shell, edit, write, grep, glob, find, ls, dir_tree,
   current_time, progress, tool_search
-  Non-core tools load on demand via tool_search.
+  Non-core tools load on demand via tool_search; --all-tools sends every tool in full.
 `);
 }

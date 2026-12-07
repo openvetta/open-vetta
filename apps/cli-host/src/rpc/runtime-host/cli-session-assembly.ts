@@ -173,6 +173,7 @@ export async function createCliSessionAssembly(options: CliSessionAssemblyOption
 							mode: "scope",
 							scope: options.backend === "im" ? "im-claw" : (parsed.scenario ?? "cli"),
 						},
+			toolDisclosure: parsed.allTools ? "full" : undefined,
 			enableSubagents: options.backend !== "im" && options.intent === "rpc",
 			createSubagentId: randomUUID,
 			subagentPathPort: { dirname, join },

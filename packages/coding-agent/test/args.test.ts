@@ -247,6 +247,13 @@ describe("parseArgs", () => {
 		});
 	});
 
+	describe("--all-tools flag", () => {
+		test("parses --all-tools flag", () => {
+			expect(parseArgs(["--all-tools"]).allTools).toBe(true);
+			expect(parseArgs([]).allTools).toBeUndefined();
+		});
+	});
+
 	describe("messages and file args", () => {
 		test("parses plain text messages", () => {
 			const result = parseArgs(["hello", "world"]);

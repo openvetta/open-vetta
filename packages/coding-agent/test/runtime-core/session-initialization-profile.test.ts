@@ -74,6 +74,7 @@ describe("Coding Agent session initialization profile", () => {
 			"resolveModePrompt",
 			"resolvePromptResource",
 			"resolveSystemPromptOptions",
+			"resolveToolDisclosure",
 			"sessionExtensionFunctions",
 			"streamFn",
 			"subagentMaxConcurrent",

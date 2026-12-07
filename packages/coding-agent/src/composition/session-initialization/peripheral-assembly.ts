@@ -181,7 +181,7 @@ export async function createCodingAgentSessionPeripheralAssembly(
 					}),
 			}),
 			createCodingAgentToolDisclosureSessionExtension({
-				readConfiguredMode: () => profile.toolDisclosure ?? "progressive",
+				readConfiguredMode: () => profile.resolveToolDisclosure?.() ?? profile.toolDisclosure ?? "progressive",
 				readMcpCatalog: () => options.mcpCoordinator.readSessionCatalog(options.readSessionId()),
 				sessionToolNames: [
 					...(sessionOptions.sessionRuntimeTools ?? []).map(({ tool }) => tool.name),

@@ -30,11 +30,18 @@ export type { HostSettingsDefaults } from "./views/host-settings.js";
 
 export type SettingsRuntime = SettingsRuntimeContract;
 
+export type { ToolDisclosureMode } from "../tool-policy/disclosure/contracts.js";
 export {
 	CODING_AGENT_COMPACTION_CONFIGURATION,
 	CODING_AGENT_COMPACTION_CONFIGURATION_ID,
 	type CodingAgentCompactionConfiguration,
 } from "./configuration/compaction-configuration.js";
+export {
+	CODING_AGENT_TOOLS_CONFIGURATION,
+	CODING_AGENT_TOOLS_CONFIGURATION_ID,
+	type CodingAgentToolsConfiguration,
+	toToolDisclosureMode,
+} from "./configuration/tools-configuration.js";
 
 export const SettingsRuntime = {
 	fromStorage: createSettingsRuntimeFromStorage,
