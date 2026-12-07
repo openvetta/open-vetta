@@ -20,7 +20,9 @@ export type StorageCandidateKind =
 	| "dependencies"
 	| "npx-package"
 	| "python-venv"
-	| "build-output";
+	| "build-output"
+	/** Git 插件为非 Git 项目存的本轮审阅快照（影子仓库），下一轮会重新建立。 */
+	| "turn-snapshot";
 
 /** manual：规则就能判定，设置页可直接清；review：要结合上下文判断，只经 Vetta 提议、用户审批后清理。 */
 export type StorageCandidateTier = "manual" | "review";

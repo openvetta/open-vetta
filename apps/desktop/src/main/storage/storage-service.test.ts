@@ -97,6 +97,7 @@ beforeEach(async () => {
 	await write("plugin-data/vetta-ui-design/design-engine/0.4.0/node_modules/vite/index.js", 2 * MB);
 	await write("plugin-data/vetta-ui-design/.storage/objects/a.bin", 2 * MB);
 	await write("knowledges/raws/book.pdf", 2 * MB);
+	await write("turn-snapshots/svn-app-0123456789abcdef.git/objects/pack/a.pack", 2 * MB);
 	await write("agent/auth.json");
 });
 
@@ -117,6 +118,7 @@ describe("存储扫描", () => {
 			["electron-user-data/Cache", "manual", "delete"],
 			["runtimes/.npm-cache/_cacache", "manual", "delete"],
 			["runtimes/.npm-cache/_npx/abc", "review", "delete"],
+			["turn-snapshots/svn-app-0123456789abcdef.git", "manual", "delete"],
 			["workspace/app/dist", "review", "trash"],
 			["workspace/py/.venv", "review", "trash"],
 		]);
@@ -277,6 +279,12 @@ describe("清理", () => {
 				processes = null;
 			},
 			"usage-unknown",
+		],
+		[
+			"有会话在生成时清本轮审阅快照，这一轮就没有审阅",
+			"turn-snapshots/svn-app-0123456789abcdef.git",
+			() => running.push(join(home, "conversation/.vetta/sessions/recent.jsonl")),
+			"running-session",
 		],
 		[
 			"有会话在运行时清界面缓存会掐断模型请求",
