@@ -34,6 +34,8 @@ export type { ScrollFadeProps } from "./ScrollFade";
 export { ScrollFade } from "./ScrollFade";
 export type { SegmentedControlItem, SegmentedControlProps } from "./SegmentedControl";
 export { SegmentedControl } from "./SegmentedControl";
+export type { StageChoiceCardProps } from "./StageChoiceCard";
+export { StageChoiceCard } from "./StageChoiceCard";
 export type { StageDialogContentProps } from "./StageDialogContent";
 export { StageDialogContent } from "./StageDialogContent";
 export type { SyntaxHighlightedCodeProps } from "./SyntaxHighlightedCode";

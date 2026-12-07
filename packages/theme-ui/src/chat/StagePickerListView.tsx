@@ -1,6 +1,7 @@
 import { cn } from "@vetta-org/ui/utils";
 import type { JSX, KeyboardEvent, ReactNode } from "react";
 import { ScrollFade } from "../shared/ScrollFade";
+import { StageChoiceCard } from "../shared/StageChoiceCard";
 
 export interface StagePickerOptionView {
 	readonly key: string;
@@ -50,11 +51,11 @@ export interface StagePickerListViewProps {
 /** 头像格子的边长；拼贴、单个头像和图标共用，标题因此在同一条竖线上对齐。 */
 const LEADING_BOX = "h-10 w-10";
 const MOSAIC_CELLS = 4;
-/** 浅色下舞台背景与 card 几乎同亮，卡片要用深一档的 muted 才看得出轮廓。 */
+/** 与 StageChoiceCard 同一档底色：浅色下舞台背景与 card 几乎同亮，要深一档才看得出轮廓。 */
 const CARD_SURFACE = "bg-muted dark:bg-card";
 
 /**
- * 舞台浮层里的单列选择列表：上下边缘随滚动渐隐，选中项用与图标选择同款的蓝色描边。
+ * 舞台浮层里的单列选择列表：上下边缘随滚动渐隐，每一项是一张 StageChoiceCard。
  * 只管展示；放进 `StageDialogContent` 的 artwork 里用。
  */
 export function StagePickerListView({
@@ -154,19 +155,12 @@ function StageOption({
 }): JSX.Element {
 	const avatars = option.avatarUrls ?? [];
 	return (
-		<button
-			type="button"
-			role="option"
-			aria-selected={option.selected}
+		<StageChoiceCard
+			selected={option.selected}
+			highlighted={option.highlighted}
 			title={option.title}
 			onClick={() => onSelect(option.key)}
-			className={cn(
-				CARD_SURFACE,
-				"flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left outline-none transition-colors hover:bg-accent focus-visible:bg-accent",
-				option.highlighted && "bg-accent dark:bg-accent",
-				// 与图标选择的选中描边同色同粗细，隔一圈底色浮在卡片外。
-				option.selected && "ring-2 ring-blue-500 ring-offset-2 ring-offset-background",
-			)}
+			className="flex w-full items-center gap-3 px-3 py-2.5"
 		>
 			{avatars.length > 1 ? (
 				<AvatarMosaic avatarUrls={avatars} />
@@ -189,7 +183,7 @@ function StageOption({
 					<span className="truncate text-[12px] text-muted-foreground/80">{option.subtitle}</span>
 				)}
 			</span>
-		</button>
+		</StageChoiceCard>
 	);
 }
 
