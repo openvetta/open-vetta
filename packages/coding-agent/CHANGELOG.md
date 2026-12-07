@@ -176,6 +176,11 @@
 
 ### Breaking Changes
 
+- 内置工具名单、模型工具顺序、平台声明、计划模式白名单与系统提示词移除 `doc_to_pdf`、`extract_text_from_pdf`、
+  `extract_text_from_img`、`render_pdf_page`；`CodingAgentToolEnvironment.createSpecializedToolRegistrations`、
+  `CodingAgentSpecializedToolRegistrationContext` 与 `CODING_AGENT_MODEL_TOOL_ORDER` 中对应的四个键一并删除。
+  `read` 的说明与知识库加工提示词改为 PDF、图片统一走 `read`（ADR-0166）。
+
 - 完整移除工具副作用分级与会话首调确认：删除 `sideEffect` / `side_effect`、工具名兜底、确认台账与 consent 扩展合同，Desktop/SDK/CLI/IM 不再安装专用适配。原受拦截工具无需确认宿主即可执行；沙盒、插件权限、Hook 与业务确认不变，不保留兼容层（ADR-0071 2026-08-30 修订）。
 - **MCP Supervisor 改为 Host 注入**：Coding Agent 的 MCP Tool Source 与 Plugin MCP Runtime 不再创建或选择
   `runtime-node` Supervisor，改为接收由 CLI、Desktop 或 SDK Host 创建的 `McpServerSupervisor` 并负责其会话内初始化和释放。

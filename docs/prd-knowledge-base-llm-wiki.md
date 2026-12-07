@@ -109,7 +109,7 @@
 ### 工具面（理念：尽量少）
 - **`kb_write_page`**：唯一写 wiki 页入口。守封闭 frontmatter schema；upsert（有 id 就地更新，无 id 走 source_hash 新建）；分配 id；写规范 frontmatter；顺手刷新 `tags.json` / `manifest.json`。
 - **`filter_by_tags({ all, any, none })`**：高频检索捷径。`all`=交（同时含）、`any`=并（含其一）、`none`=补（不含），三者同时生效取交集；`none` 相对全库。非必经检索路径。
-- 其余复用现有工具：`dir_tree`/`glob`（列）、`read` + `extract_text_from_pdf`/`extract_text_from_img`/`doc_to_pdf`/`render_pdf_page`（读原文/OCR）、`grep`（全文搜 / 按 id 反查）、`write`/`edit`（写/维护 indexes）、`current_time`（时间戳）。
+- 其余复用现有工具：`dir_tree`/`glob`（列）、`read`（读原文：文本、PDF 按页、图片；纯文本模型下图片与扫描页自动转 OCR 文字，见 ADR-0166）、`grep`（全文搜 / 按 id 反查）、`write`/`edit`（写/维护 indexes）、`current_time`（时间戳）。
 - 加工约定（frontmatter 规则、wiki 树组织、indexes 维护、孤儿抢救）全部写进 `kb-processing` skill，由加工会话加载，而非新增工具。
 
 ### 检索（多模态、无必经路）
