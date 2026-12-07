@@ -52,6 +52,17 @@ describe("tooltipOutline", () => {
 		for (const [, y] of tipLeft) expect(Math.abs(y - 14)).toBeLessThanOrEqual(1.31);
 	});
 
+	test("the arrow follows the trigger when the bubble is pushed, but never into a corner", () => {
+		const tipX = (arrowAt: number) => {
+			const deepest = points(tooltipOutline(body, 10, "top", arrowAt).path).filter(([, y]) => y > 30);
+			return deepest.reduce((sum, [x]) => sum + x, 0) / deepest.length;
+		};
+		expect(tipX(80)).toBeCloseTo(80, 0);
+		// 太靠边时停在圆角旁边：10 的圆角加半个尖角宽。
+		expect(tipX(2)).toBeCloseTo(10 + TOOLTIP_ARROW_WIDTH / 2, 0);
+		expect(tipX(99)).toBeCloseTo(100 - 10 - TOOLTIP_ARROW_WIDTH / 2, 0);
+	});
+
 	test("the corner radius never exceeds half the body, so a pill stays a pill", () => {
 		const outline = tooltipOutline(body, 999, "top");
 		expect(outline.path).toContain("A 14 14 0 0 1");

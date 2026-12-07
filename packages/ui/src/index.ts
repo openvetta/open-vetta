@@ -1,3 +1,4 @@
+export type { BubbleLookProps, BubbleShape, BubbleVariant } from "./bubble";
 export { Button, buttonVariants } from "./button";
 export type { ButtonGroupItemProps, ButtonGroupProps, ButtonGroupShape, ButtonGroupVariant } from "./button-group";
 export { ButtonGroup, ButtonGroupItem, useInButtonGroup } from "./button-group";
@@ -57,6 +58,8 @@ export {
 	Popover,
 	PopoverAnchor,
 	PopoverArrow,
+	PopoverBubbleContent,
+	type PopoverBubbleContentProps,
 	PopoverContent,
 	PopoverDescription,
 	PopoverHeader,
