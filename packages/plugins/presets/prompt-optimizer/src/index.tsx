@@ -19,7 +19,7 @@ export default definePlugin({
 		ctx.ui.registerWorkspaceView({
 			id: "settings",
 			label: "%settings.title%",
-			icon: "icon-[solar--magic-stick-3-linear]",
+			icon: "icon-[solar--magic-wand-2-linear]",
 			description: "%settings.tagline%",
 			sidebar: false,
 			component: SettingsView,

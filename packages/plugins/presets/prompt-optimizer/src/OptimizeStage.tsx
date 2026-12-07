@@ -74,7 +74,7 @@ function PresetList({ state }: { readonly state: Extract<StagedState, { phase: "
 						className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-background text-muted-foreground"
 						aria-hidden
 					>
-						<span className="icon-[solar--magic-stick-3-linear] h-5 w-5" />
+						<span className="icon-[solar--magic-wand-2-linear] h-5 w-5" />
 					</span>
 					<span className="flex min-w-0 flex-1 flex-col gap-0.5">
 						<span className="truncate text-[13px] font-medium text-foreground">{preset.name}</span>
