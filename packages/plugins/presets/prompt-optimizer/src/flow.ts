@@ -76,7 +76,10 @@ export function useFlowState(): FlowState {
 export async function startOptimize(draftApi: PluginComposerDraftApi): Promise<void> {
 	if (store().state.phase !== "idle") return;
 	const draft = draftApi.read();
-	if (draft.trim() === "") return;
+	if (draft.trim() === "") {
+		runtime().notify({ message: runtime().i18n.t("notice.emptyDraft"), variant: "info" });
+		return;
+	}
 	const settings = await loadSettings();
 	if (store().state.phase !== "idle") return;
 

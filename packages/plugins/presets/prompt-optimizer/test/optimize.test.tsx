@@ -142,10 +142,11 @@ describe("direct optimization", () => {
 		expect(notices).toEqual([expect.objectContaining({ message: "notice.failed", variant: "error" })]);
 	});
 
-	it("ignores a click with an empty draft", async () => {
+	it("asks the user to type something first when the draft is empty", async () => {
 		await startOptimize(composer("   "));
 		expect(getFlowState().phase).toBe("idle");
 		expect(model.requests).toHaveLength(0);
+		expect(notices).toEqual([expect.objectContaining({ message: "notice.emptyDraft", variant: "info" })]);
 	});
 });
 
