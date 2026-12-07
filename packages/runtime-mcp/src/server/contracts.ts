@@ -50,6 +50,8 @@ export interface McpServerSupervisorState {
 export interface McpServerSupervisorStats {
 	readonly totalServers: number;
 	readonly readyServers: number;
+	/** Servers published from a cached catalog whose process has not been started. */
+	readonly idleServers: number;
 	readonly errorServers: number;
 	readonly totalTools: number;
 	readonly totalResources: number;
