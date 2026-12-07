@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-import type { ChatConversationItem } from "@shared/store/atoms";
+import { type ChatConversationItem, chatMessagesAtom } from "@shared/store/atoms";
+import { getDefaultStore } from "jotai";
 import { describe, expect, it } from "vitest";
-import { toPluginConversationMessage } from "./plugin-host-bridge";
+import { pluginHostBridge, toPluginConversationMessage } from "./plugin-host-bridge";
 
 function agent(id: string, toolNames: string[], text = ""): ChatConversationItem {
 	return {
@@ -62,5 +63,25 @@ describe("插件看到的对话消息", () => {
 		const updated = agent("a3", ["vetd_status", "vetd_screenshot"]);
 		expect(toPluginConversationMessage(updated)).not.toBe(first);
 		expect(toPluginConversationMessage(updated)?.toolNames).toEqual(["vetd_status", "vetd_screenshot"]);
+	});
+});
+
+describe("一次性读最近的消息", () => {
+	function user(id: string, text: string): ChatConversationItem {
+		return { kind: "user", id, role: "user", text, timestamp: 1 } as unknown as ChatConversationItem;
+	}
+
+	it("按原顺序返回，limit 只留最后几条，时间线事件不占名额", () => {
+		getDefaultStore().set(chatMessagesAtom, [
+			user("u1", "第一句"),
+			agent("a1", [], "回一"),
+			{ kind: "event", id: "e1" } as unknown as ChatConversationItem,
+			user("u2", "第二句"),
+		]);
+		const read = pluginHostBridge.conversation.getMessages;
+		expect(read().map((message) => message.id)).toEqual(["u1", "a1", "u2"]);
+		expect(read({ limit: 2 }).map((message) => message.text)).toEqual(["回一", "第二句"]);
+		getDefaultStore().set(chatMessagesAtom, []);
+		expect(read({ limit: 2 })).toEqual([]);
 	});
 });
