@@ -233,6 +233,7 @@
     "retry": "重新加载",
     "loadOrSaveError": "成员模型读取或保存失败：{{error}}。未保存的选择没有生效，请重新加载后重试。",
     "default": "会话默认",
+    "members": "成员",
     "defaultHint": "切换仅影响跟随默认的 {{count}} 位成员。",
     "unavailable": "{{model}} 当前不可用，请重新选择；系统不会自动替换。",
     "memberLabel": "{{member}}的模型",

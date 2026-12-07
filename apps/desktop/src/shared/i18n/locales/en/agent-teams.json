@@ -233,6 +233,7 @@
     "retry": "Reload",
     "loadOrSaveError": "Could not load or save member models: {{error}}. Unsaved selections have not taken effect. Reload and try again.",
     "default": "Conversation default",
+    "members": "Members",
     "defaultHint": "Changing this affects only the {{count}} members following it.",
     "unavailable": "{{model}} is unavailable. Choose another model; it will not be replaced automatically.",
     "memberLabel": "Model for {{member}}",
