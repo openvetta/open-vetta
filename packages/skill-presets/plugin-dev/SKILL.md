@@ -65,7 +65,9 @@ npx -y @vetta-org/plugin-cli@latest docs --check-latest
 
 ## 4. 宿主兼容
 
-手册会用 `Plugin API ^x.y.z` 标出较新的接口。用到时，把 `plugin.json` 的 `pluginApiVersion` 提到那个下限。安装若报宿主不兼容，说明用户的 Vetta 比这个接口旧：告诉用户升级 Vetta，不要绕开。
+手册会用 `Plugin API ^x.y.z` 标出较新的接口，而用户的 Vetta 可能比手册旧。`npx vetta-plugin-cli docs` 会打印正在运行的 Vetta 支持的 Plugin API 版本：手册标注高于它的接口不要用，除非用户同意先升级 Vetta。
+
+`docs` 若说读不到宿主版本（Vetta 没开，或比这个检查更旧），就退回老办法：用到某个接口时把 `plugin.json` 的 `pluginApiVersion` 提到它的下限；安装若报宿主不兼容，说明 Vetta 太旧，告诉用户升级，不要绕开。
 
 ## 5. 安装与迭代
 

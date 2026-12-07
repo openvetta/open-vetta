@@ -30,5 +30,5 @@ status: accepted
 
 - 用户看到：输入栏的「制作插件」开关和对应活动面板消失；能力页多出内置技能「制作插件」。
 - **有意失去免确认安装。** 工作台的「应用到 Vetta」不弹确认，这个特权只来自它是系统插件。把代码装进宿主本应由用户批准，现在 `install:vetta` 会让宿主弹一次确认框，列出权限，用户确认后才安装；改了权限或命令后需要再装一次让用户批准新增权限。
-- **已知缺口：Agent 读不到宿主的 `PLUGIN_API_VERSION`。** 它只能依靠手册标注的 `Plugin API ^x.y.z` 下限，把 `pluginApiVersion` 提到该下限，并在安装报宿主不兼容时让用户升级 Vetta。若手册比用户的宿主新，错误要到安装那一步才出现。
+- **宿主版本由 `docs` 询问运行中的 Vetta。** 手册来自 npm 最新版，用户的 Vetta 可能更旧。`vetta-plugin-cli docs` 通过只读操作 `plugins.query { operation: "host" }` 取得宿主的 `PLUGIN_API_VERSION`（主进程经官方插件专用通道返回，不新增清单字段，版本号不变），打印它并与工程 `pluginApiVersion` 对照，Agent 因此在写代码前就知道哪些接口不能用。Vetta 没开或比这个检查更旧时，`docs` 报告「读不到」且不失败，Agent 退回到把 `pluginApiVersion` 提到接口下限、安装报不兼容时让用户升级 Vetta 的老办法。
 - 手册和 CLI 的新鲜度从「随 App 发版」变成「随 npm 发版」：需要联网才能拿到最新手册，离线时用工程里已装的那份。
