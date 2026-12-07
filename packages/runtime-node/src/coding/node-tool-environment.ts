@@ -82,6 +82,7 @@ export function createNodeFileToolRegistrations(
 	return [
 		createReadToolRegistration(options.cwd, {
 			...options.readOptions,
+			desktop: getNodeVettaDesktopCommandPort(),
 			configurationSource: options.configurationSource,
 		}),
 		createEditToolRegistration(options.cwd, { pathPolicy: options.editPathPolicy }),
@@ -134,6 +135,7 @@ export function createNodeCodingToolEnvironment(options: NodeCodingToolEnvironme
 		registrations: [
 			createReadToolRegistration(options.cwd, {
 				...options.readOptions,
+				desktop,
 				configurationSource: options.configurationSource,
 			}),
 			createEditToolRegistration(options.cwd, { pathPolicy: options.editPathPolicy }),

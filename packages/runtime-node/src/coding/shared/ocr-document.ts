@@ -21,11 +21,12 @@ const OcrPageResultSchema = Type.Object(
 	{
 		page: Type.Number(),
 		text: Type.String(),
-		source: Type.Union([Type.Literal("text-layer"), Type.Literal("ocr")]),
+		source: Type.Union([Type.Literal("text-layer"), Type.Literal("ocr"), Type.Literal("image")]),
 		width: Type.Number(),
 		height: Type.Number(),
 		ocrDurationMs: Type.Optional(Type.Number()),
 		confidence: Type.Optional(Type.Number()),
+		image: Type.Optional(Type.String()),
 	},
 	{ additionalProperties: true },
 );
@@ -48,11 +49,13 @@ export interface OcrCliResponse {
 export interface OcrPageResult {
 	readonly page: number;
 	readonly text: string;
-	readonly source: "text-layer" | "ocr";
+	readonly source: "text-layer" | "ocr" | "image";
 	readonly width: number;
 	readonly height: number;
 	readonly ocrDurationMs?: number;
 	readonly confidence?: number;
+	/** Rendered page PNG path; present when source is "image" (desktop --render-scanned). */
+	readonly image?: string;
 }
 
 export interface OcrJsonDocument {

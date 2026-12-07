@@ -14,6 +14,7 @@ import {
 	createTreeToolRegistration,
 	createWriteToolRegistration,
 	type EditPathPolicy,
+	getNodeVettaDesktopCommandPort,
 	type ReadToolOptions,
 	remotePosixToolPathHost,
 	type WritePathPolicy,
@@ -110,6 +111,8 @@ export function createSshCodingToolEnvironment(options: SshCodingToolEnvironment
 			createReadToolRegistration(remoteCwd, {
 				...options.readOptions,
 				pathHost,
+				// 远端 PDF 的字节经 SSH 取回后，交给本机 Vetta Desktop 解析与渲染。
+				desktop: getNodeVettaDesktopCommandPort(),
 				operations: createSshReadOperations(connection, { localReadRoots: options.localReadRoots }),
 			}),
 			createEditToolRegistration(remoteCwd, {

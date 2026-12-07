@@ -25,7 +25,10 @@ describe("product tool description routing", () => {
 
 	it("owns product routing for platform reads", () => {
 		expect(CODING_AGENT_READ_TOOL_DESCRIPTION).toContain("42:const x = 1;");
-		expect(CODING_AGENT_READ_TOOL_DESCRIPTION).toContain("PDF text: use `extract_text_from_pdf`");
+		expect(CODING_AGENT_READ_TOOL_DESCRIPTION).toContain("PDFs: `read` returns pages as `--- Page n ---`");
+		expect(CODING_AGENT_READ_TOOL_DESCRIPTION).toContain("pass `pages`");
+		expect(CODING_AGENT_READ_TOOL_DESCRIPTION).not.toContain("extract_text_from_pdf");
+		expect(CODING_AGENT_READ_TOOL_DESCRIPTION).not.toContain("render_pdf_page");
 		expect(CODING_AGENT_READ_TOOL_DESCRIPTION).toContain(
 			"exact skill name shown in the current available-skills list",
 		);

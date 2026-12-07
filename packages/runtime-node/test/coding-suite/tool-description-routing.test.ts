@@ -33,6 +33,7 @@ describe("coding tool description routing", () => {
 		expect(READ_TOOL_DESCRIPTION).toContain("offset and limit");
 		expect(READ_TOOL_DESCRIPTION).toContain("vision-capable model can inspect");
 		expect(READ_TOOL_DESCRIPTION).toContain("prefer this tool when visual understanding");
+		expect(READ_TOOL_DESCRIPTION).toContain("`pages`");
 		expect(READ_TOOL_DESCRIPTION).not.toContain("SKILL.md");
 		expect(READ_TOOL_DESCRIPTION).not.toContain("invoke_skill");
 	});

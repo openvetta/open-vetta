@@ -7,6 +7,7 @@ import {
 	RuntimeToolExecutionError,
 	type RuntimeToolResult,
 } from "@vetta/runtime-core/kernel";
+import type { DesktopCommandPort } from "../../shared/desktop-command.js";
 import { renderNumberedLines } from "../../shared/numbered-lines.js";
 import { localToolPathHost, resolveReadPath, type ToolPathHost } from "../../shared/path-resolution.js";
 import { decodeTextBuffer } from "../../shared/text-decoding.js";
@@ -21,6 +22,7 @@ import {
 	isImageResizeFailure,
 	resizeImageBuffer,
 } from "./image-resize.js";
+import { hasPdfMagic, readPdf, rejectOffsetLimitForPdf } from "./pdf-read.js";
 
 export const ReadToolInputSchema = Type.Object({
 	description: Type.Optional(
@@ -34,6 +36,12 @@ export const ReadToolInputSchema = Type.Object({
 	}),
 	offset: Type.Optional(Type.Number({ description: "Line number to start reading from (1-indexed)" })),
 	limit: Type.Optional(Type.Number({ description: "Maximum number of lines to read" })),
+	pages: Type.Optional(
+		Type.String({
+			description:
+				'PDF files only: pages to read, "3" or "1-5" (1-based, at most 20 per call). Defaults to the first 10 pages.',
+		}),
+	),
 });
 
 export type ReadToolInput = Static<typeof ReadToolInputSchema>;
@@ -74,6 +82,10 @@ export interface ReadToolOptions {
 	readonly binaryContentHint?: (extension: string) => string | undefined;
 	/** 路径在哪台机器上解析；缺省为本机。远端项目必须换掉，见 {@link ToolPathHost}。 */
 	readonly pathHost?: ToolPathHost;
+	/** Vetta Desktop 命令端口；读 PDF 时用它抽文字层并把扫描页渲染成图片。缺省则 PDF 报“需要 Vetta Desktop”。 */
+	readonly desktop?: DesktopCommandPort;
+	/** 读 PDF 的临时目录根；缺省为系统临时目录。 */
+	readonly pdfTempDirectory?: string;
 }
 
 const defaultReadOperations: ReadOperations = {
@@ -133,7 +145,7 @@ export function createReadTool(cwd: string, options: ReadToolOptions = {}): Runt
 		description: READ_TOOL_DESCRIPTION,
 		inputSchema: ReadToolInputSchema,
 		execute(request) {
-			const { path, offset, limit } = request.input;
+			const { path, offset, limit, pages } = request.input;
 			const absolutePath = resolveReadPath(path, cwd, options?.pathHost ?? localToolPathHost);
 
 			return new Promise<RuntimeToolResult>((resolve, reject) => {
@@ -156,12 +168,15 @@ export function createReadTool(cwd: string, options: ReadToolOptions = {}): Runt
 							return;
 						}
 
-						const mimeType = operations.detectImageMimeType
-							? await operations.detectImageMimeType(absolutePath)
-							: undefined;
+						const isPdfPath = extname(absolutePath).toLowerCase() === ".pdf";
+						const mimeType =
+							!isPdfPath && operations.detectImageMimeType
+								? await operations.detectImageMimeType(absolutePath)
+								: undefined;
 						let result: RuntimeToolResult;
 
 						if (mimeType) {
+							rejectPagesForNonPdf(pages);
 							result = await readImage(
 								absolutePath,
 								mimeType,
@@ -171,15 +186,36 @@ export function createReadTool(cwd: string, options: ReadToolOptions = {}): Runt
 								imageResizeOptions,
 							);
 						} else {
-							result = await readText(
-								absolutePath,
-								path,
-								offset,
-								limit,
-								operations,
-								preserveFullText,
-								binaryContentHint,
-							);
+							const buffer = await operations.readFile(absolutePath);
+							if (isPdfPath || hasPdfMagic(buffer)) {
+								rejectOffsetLimitForPdf(offset, limit);
+								result = await readPdf(buffer, pages, request.signal, {
+									desktop: options.desktop,
+									tempDirectory: options.pdfTempDirectory,
+									readPageImage: async (imagePath) =>
+										(
+											await readImage(
+												imagePath,
+												"image/png",
+												autoResizeImages,
+												defaultReadOperations,
+												imageProcessor,
+												imageResizeOptions,
+											)
+										).content.flatMap(stripImageReadNote),
+								});
+							} else {
+								rejectPagesForNonPdf(pages);
+								result = await readText(
+									absolutePath,
+									path,
+									offset,
+									limit,
+									buffer,
+									preserveFullText,
+									binaryContentHint,
+								);
+							}
 						}
 
 						if (aborted) {
@@ -266,16 +302,30 @@ async function readImage(
 	};
 }
 
+function rejectPagesForNonPdf(pages: string | undefined): void {
+	if (pages === undefined) return;
+	throw new RuntimeToolExecutionError("`pages` only applies to PDF files. Use offset and limit for text files.", {
+		code: "read_pages_not_pdf",
+		retryable: false,
+	});
+}
+
+/** A PDF page already has its own heading, so drop the generic "Read image file" note but keep dimension/failure notes. */
+function stripImageReadNote(part: RuntimeToolResult["content"][number]): RuntimeToolResult["content"] {
+	if (part.type !== "text") return [part];
+	const remainder = part.text.replace(/^Read image file \[[^\]]*\]\n?/, "").trim();
+	return remainder ? [{ type: "text", text: remainder }] : [];
+}
+
 async function readText(
 	absolutePath: string,
 	requestedPath: string,
 	offset: number | undefined,
 	limit: number | undefined,
-	operations: ReadOperations,
+	buffer: Buffer,
 	preserveFullText: ReadToolOptions["preserveFullText"],
 	binaryContentHint: ReadToolOptions["binaryContentHint"],
 ): Promise<RuntimeToolResult> {
-	const buffer = await operations.readFile(absolutePath);
 	const extension = extname(absolutePath).toLowerCase();
 	if (KNOWN_BINARY_EXTENSIONS.has(extension) || isLikelyBinaryContent(buffer)) {
 		const extensionLabel = extension || "(no extension)";
