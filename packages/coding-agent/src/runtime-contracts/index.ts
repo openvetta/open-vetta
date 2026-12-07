@@ -13,6 +13,7 @@ export type {
 	CodingAgentModelCallFailureRecovery,
 	CodingAgentModelCallFailureRecoveryInput,
 	CodingAgentModelCallFailureRecoveryResult,
+	CodingAgentModelCallRecoveryNotice,
 	CodingAgentPinnedConversationProjection,
 	CodingAgentPinnedModelContext,
 	CodingAgentPinnedModelContextBinder,

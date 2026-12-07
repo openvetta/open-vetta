@@ -201,7 +201,8 @@ async function initializeSession<TOwnershipBinding>(
 			todoRegistration,
 			todoRuntime,
 		} = peripherals;
-		const { contextRuntime, hookRuntime, memoryController, modelRuntime, subagentRuntime } = context;
+		const { contextRuntime, hookRuntime, imageTextProjection, memoryController, modelRuntime, subagentRuntime } =
+			context;
 		const agentConfiguration = sessionExtensions.services.require(AGENT_SESSION_CONFIGURATION);
 		configurationState.setPluginSelection((plugins) =>
 			selectAgentPlugins(plugins, agentConfiguration.readAdmitted().plugins),
@@ -341,8 +342,7 @@ async function initializeSession<TOwnershipBinding>(
 				conversationContextProjector: options.conversationContextOverlay,
 				modelRuntime,
 				modelInputImageProcessor: profile.modelInputImageProcessor,
-				imageTextRecognizer: profile.imageTextRecognizer,
-				ocrMaxConcurrent: profile.ocrMaxConcurrent,
+				imageTextProjection,
 				hookRuntime,
 				pluginRuntime,
 				pluginMcpRuntime,
