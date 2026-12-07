@@ -4,9 +4,15 @@ All notable changes to `@vetta-org/plugin-cli` are documented in this file.
 
 ## Unreleased
 
+## [0.1.8] — 2026-12-07
+
 ### Changed
 
 - `docs` now asks the running Vetta which Plugin API version it supports (via the `plugins.query` `host` operation) and prints it, flagging a plugin whose `pluginApiVersion` floor is above it. `--json` gains `host` and `hostCompatible`. If Vetta is not running or is too old to answer, `docs` says the version is unknown and still succeeds.
+
+## [0.1.7] — 2026-09-20
+
+### Changed
 
 - `add` and `add .` now use the dedicated `.vettapkg` plugin package format. Existing `.zip` files remain accepted as a compatibility import path.
 

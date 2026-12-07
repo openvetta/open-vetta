@@ -4,6 +4,14 @@ All notable changes to `@vetta-org/capability-sdk` are documented in this file.
 
 ## [Unreleased]
 
+## [0.2.0] — 2026-12-07
+
+> 升到 0.2.0：下面「Removed」里的能力与导出已删除，桌面端已不再提供快捷面板。
+
+### Removed
+
+- Quick panel domain capabilities (`quick-panel.trigger.set` / `quick-panel.post-send-behavior.set`) and their exports (`DOMAIN_QUICK_PANEL_CAPABILITIES`, `DOMAIN_QUICK_PANEL_CAPABILITY_CATALOG`, `QUICK_PANEL_TRIGGERS`, `QUICK_PANEL_POST_SEND_BEHAVIORS`, `QuickPanel*` types). Vetta Desktop removed the double-tap modifier quick panel, so these capabilities have nothing to act on. Shortcut binding capabilities (`shortcut.*`) are unchanged.
+
 ### Added
 
 - Storage usage domain capabilities (`storage-usage.scan` / `last-scan.get` / `clean`): official plugins can read what the Vetta data directory is made of and clean scanned items. `clean` only accepts candidate ids from a recent scan, never paths, so a caller cannot widen what the host is willing to delete.
