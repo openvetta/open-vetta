@@ -84,7 +84,7 @@ export type { CompactionStepViewProps } from "./CompactionStepView";
 export { CompactionStepView } from "./CompactionStepView";
 export type { ComposerActionItem, ComposerActionLink, ComposerActionRowViewProps } from "./ComposerActionRowView";
 export { ComposerActionRowView } from "./ComposerActionRowView";
-export type { ContextRingViewProps } from "./ContextRingView";
+export type { ContextRingHint, ContextRingViewProps } from "./ContextRingView";
 export { CIRCUMFERENCE as CONTEXT_RING_CIRCUMFERENCE, ContextRingView } from "./ContextRingView";
 export type { CopyIconButtonLabels, CopyIconButtonProps } from "./CopyIconButton";
 export { CopyIconButton } from "./CopyIconButton";

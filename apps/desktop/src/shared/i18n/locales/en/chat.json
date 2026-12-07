@@ -474,6 +474,13 @@
 		}
 	},
 	"contextRing": {
+		"hint": {
+			"title": "Context",
+			"used": "{{tokens}} / {{window}} tokens",
+			"unknown": "{{window}} window, usage unknown",
+			"compacting": "Compacting context…",
+			"openDetails": "See what's in it"
+		},
 		"tooltip": {
 			"compacting": "Compacting context...",
 			"unknown": "Context window {{window}} (usage unknown)",

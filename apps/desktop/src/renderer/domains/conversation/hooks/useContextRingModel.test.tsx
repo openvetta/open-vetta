@@ -67,6 +67,41 @@ describe("useContextRingModel", () => {
 		expect(result.current?.tooltip).toBe("contextRing.tooltip.usage");
 	});
 
+	it("builds the hover card: rounded percent with a bar, a decimal while small, and a warning near the limit", () => {
+		const store = createStore();
+		const wrapper = ({ children }: { children: ReactNode }) => <Provider store={store}>{children}</Provider>;
+		store.set(contextUsageAtom, { percent: null, contextTokens: 40_400, contextWindow: 100_000 });
+		const { result } = renderHook(() => useDefaultContextRingModel(false), { wrapper });
+
+		expect(result.current?.hint).toMatchObject({
+			title: "contextRing.hint.title",
+			value: "40%",
+			detail: "contextRing.hint.used",
+			action: "contextRing.hint.openDetails",
+			critical: false,
+		});
+		expect(result.current?.hint.percent).toBeCloseTo(40.4);
+
+		act(() => store.set(contextUsageAtom, { percent: null, contextTokens: 3_200, contextWindow: 100_000 }));
+		expect(result.current?.hint.value).toBe("3.2%");
+
+		act(() => store.set(contextUsageAtom, { percent: null, contextTokens: 95_000, contextWindow: 100_000 }));
+		expect(result.current?.hint.critical).toBe(true);
+	});
+
+	it("drops the number and bar when usage is unknown or the context is being compacted", () => {
+		const store = createStore();
+		const wrapper = ({ children }: { children: ReactNode }) => <Provider store={store}>{children}</Provider>;
+		store.set(contextUsageAtom, { percent: null, contextWindow: 100_000 });
+		const { result } = renderHook(() => useDefaultContextRingModel(false), { wrapper });
+
+		expect(result.current?.hint).toEqual({
+			title: "contextRing.hint.title",
+			detail: "contextRing.hint.unknown",
+			action: "contextRing.hint.openDetails",
+		});
+	});
+
 	it("builds an independent context model for every team member", () => {
 		const firstComposition: ContextCompositionReport = {
 			version: 1,

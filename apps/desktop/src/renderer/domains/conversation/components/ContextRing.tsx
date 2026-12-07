@@ -1,8 +1,8 @@
 import { ContextRingView } from "@vetta-org/theme-ui/chat/ContextRingView";
 import { AgentAvatarView } from "@vetta-org/theme-ui/chat/AgentAvatarView";
 import { Button } from "@shared/components/ui/button";
-import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@shared/components/ui/popover";
-import { cn, FROSTED_SURFACE_CLASS } from "@vetta-org/ui/utils";
+import { Popover, PopoverBubbleContent, PopoverTitle, PopoverTrigger } from "@shared/components/ui/popover";
+import { cn } from "@vetta-org/ui/utils";
 import {
 	createContext,
 	useCallback,
@@ -116,13 +116,17 @@ export function ContextRingTrigger({ className }: { readonly className?: string 
 					color={context.model.color}
 					isCompacting={context.model.isCompacting}
 					tooltip={context.model.tooltip}
+					hint={context.model.hint}
+					onHintAction={() => context.setOpen(true)}
+					// 构成弹层开着时不再弹悬停提示，两个气泡会叠在圈上方。
+					tooltipDisabled={context.open}
 				/>
 			</Button>
 		</PopoverTrigger>
 	);
 }
 
-export interface ContextRingContentProps extends Omit<ComponentProps<typeof PopoverContent>, "children" | "className"> {
+export interface ContextRingContentProps extends Omit<ComponentProps<typeof PopoverBubbleContent>, "children" | "className"> {
 	readonly children?: ReactNode;
 	readonly className?: string;
 }
@@ -132,15 +136,10 @@ export function ContextRingContent({ children, className, ...props }: ContextRin
 	const context = useContext(ContextRingContext);
 	if (context && !context.open) return null;
 	return (
-		<PopoverContent
-			side="top"
-			align="end"
-			{...props}
-			// 与模型选择、待办弹层同一层皮：沿用外投影与深色细线，底色换成同款毛玻璃。
-			className={cn("w-64 p-0", FROSTED_SURFACE_CLASS, className)}
-		>
+		// 与圈的悬停提示同一种气泡：尖角指着圈，上方放不下翻到下方；被窗口边缘推开时尖角仍指着圈。
+		<PopoverBubbleContent side="top" {...props} className={cn("w-64 p-0", className)}>
 			{children}
-		</PopoverContent>
+		</PopoverBubbleContent>
 	);
 }
 

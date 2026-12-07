@@ -474,6 +474,13 @@
 		}
 	},
 	"contextRing": {
+		"hint": {
+			"title": "上下文",
+			"used": "{{tokens}} / {{window}} tokens",
+			"unknown": "窗口 {{window}}，用量未知",
+			"compacting": "正在压缩上下文…",
+			"openDetails": "查看构成"
+		},
 		"tooltip": {
 			"compacting": "正在压缩上下文...",
 			"unknown": "上下文窗口 {{window}}（使用量未知）",

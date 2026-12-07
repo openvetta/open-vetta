@@ -1,6 +1,5 @@
 // @vitest-environment jsdom
 
-import { FROSTED_SURFACE_CLASS } from "@vetta-org/ui/utils";
 import { act, createElement, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -25,6 +24,7 @@ vi.mock("../hooks/useContextRingModel", () => ({
 			color: "currentColor",
 			isCompacting: false,
 			tooltip: "Context 25% used",
+			hint: { title: "Context", value: "25%", detail: "25k / 100k tokens", percent: 25 },
 			details: includeDetails ? contextRingCapture.details : null,
 		};
 	},
@@ -48,8 +48,8 @@ vi.mock("@shared/components/ui/popover", () => ({
 		contextRingCapture.onOpenChange = onOpenChange ?? null;
 		return createElement("div", null, children);
 	},
-	PopoverContent: ({ children, className }: { children: ReactNode; className?: string }) =>
-		createElement("section", { className }, children),
+	PopoverBubbleContent: ({ children, className }: { children: ReactNode; className?: string }) =>
+		createElement("section", { className, "data-slot": "popover-bubble" }, children),
 	PopoverTitle: ({ children }: { children: ReactNode }) => createElement("h2", null, children),
 	PopoverTrigger: ({ children }: { children: ReactNode }) => createElement("div", null, children),
 }));
@@ -76,17 +76,15 @@ describe("ContextRing", () => {
 		await unmount();
 	});
 
-	it("renders the popover with the model selector's frosted surface", async () => {
-		// 上下文构成弹层与模型选择弹层同一层皮：毛玻璃底色，外投影和深色细线由 PopoverContent 自带。
+	it("renders the details in the same bubble as the ring's hover hint", async () => {
+		// 构成弹层与圈的悬停提示同一种气泡（带指着圈的尖角）；外观由 PopoverBubbleContent 自带，这里只给宽度。
 		const { container, unmount } = render();
 		await act(async () => contextRingCapture.onOpenChange?.(true));
 
-		const section = container.querySelector<HTMLElement>("section");
+		const section = container.querySelector<HTMLElement>('[data-slot="popover-bubble"]');
 		expect(section).not.toBeNull();
 		const tokens = new Set((section?.className ?? "").split(/\s+/));
-		for (const token of FROSTED_SURFACE_CLASS.split(/\s+/)) {
-			expect(tokens.has(token)).toBe(true);
-		}
+		expect(tokens.has("w-64")).toBe(true);
 		expect(tokens.has("p-0")).toBe(true);
 
 		await unmount();
@@ -100,6 +98,7 @@ describe("ContextRing", () => {
 			color: "currentColor",
 			isCompacting: false,
 			tooltip: "Context 25% used",
+			hint: { title: "Context", value: "25%", detail: "25k / 100k tokens", percent: 25 },
 			details: details(),
 		});
 
@@ -128,6 +127,7 @@ describe("ContextRing", () => {
 			color: "currentColor",
 			isCompacting: false,
 			tooltip: "Context 25% used",
+			hint: { title: "Context", value: "25%", detail: "25k / 100k tokens", percent: 25 },
 			details: details(),
 		});
 		await act(async () => contextRingCapture.onOpenChange?.(true));
@@ -153,6 +153,7 @@ describe("ContextRing", () => {
 			color: "currentColor",
 			isCompacting: false,
 			tooltip: "Context 25% used",
+			hint: { title: "Context", value: "25%", detail: "25k / 100k tokens", percent: 25 },
 			details: details(),
 		});
 		await act(async () => contextRingCapture.onOpenChange?.(true));
@@ -175,6 +176,7 @@ function render(
 		color: "currentColor",
 		isCompacting: false,
 		tooltip: "Context 25% used",
+		hint: { title: "Context", value: "25%", detail: "25k / 100k tokens", percent: 25 },
 		details: null,
 	},
 ): { container: HTMLElement; unmount: () => Promise<void> } {
