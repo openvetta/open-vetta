@@ -10,6 +10,7 @@ import { createVettaActionRegistrar } from "../action-usage";
 type PluginsQueryInput =
 	| { operation: "help" }
 	| { operation: "list" }
+	| { operation: "host" }
 	| { operation: "get"; id: string };
 type PluginsManageInput =
 	| { operation: "set-enabled"; id: string; enabled: boolean }
@@ -41,6 +42,7 @@ const querySchema: PluginJsonSchema = {
 	oneOf: [
 		{ properties: { operation: { const: "help" } }, required: ["operation"], additionalProperties: false },
 		{ properties: { operation: { const: "list" } }, required: ["operation"], additionalProperties: false },
+		{ properties: { operation: { const: "host" } }, required: ["operation"], additionalProperties: false },
 		{
 			properties: {
 				operation: { const: "get" },
@@ -149,6 +151,7 @@ const manageSchema: PluginJsonSchema = {
 
 const queryExamples: PluginAppActionExample<PluginsQueryInput>[] = [
 	{ description: "列出插件", input: { operation: "list" } },
+	{ description: "读取正在运行的 Vetta 支持的 Plugin API 版本", input: { operation: "host" } },
 ];
 const manageExamples: PluginAppActionExample<PluginsManageInput>[] = [
 	{ description: "停用插件", input: { operation: "set-enabled", id: "my-plugin", enabled: false } },
@@ -165,8 +168,8 @@ export function registerPluginsActions(ctx: PluginContext): void {
 		id: "plugins.query",
 		publicId: "plugins.query",
 		title: "查询插件",
-		summary: "列出或查看已安装插件。",
-		description: '对象参数；operation 为 "help"、"list" 或 "get"。',
+		summary: "列出或查看已安装插件，或读取宿主支持的 Plugin API 版本。",
+		description: '对象参数；operation 为 "help"、"list"、"host" 或 "get"。host 返回 { pluginApiVersion }。',
 		keywords: ["插件", "plugin", "扩展", "extension"],
 		effect: "read",
 		inputSchema: querySchema,
@@ -182,6 +185,7 @@ export function registerPluginsActions(ctx: PluginContext): void {
 				};
 			}
 			if (input.operation === "list") return { plugins: await ctx.official.plugins.list() };
+			if (input.operation === "host") return { pluginApiVersion: await ctx.official.plugins.hostApiVersion() };
 			return { plugin: await ctx.official.plugins.get(input.id) };
 		},
 	});

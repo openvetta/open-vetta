@@ -645,6 +645,8 @@ export interface PluginOfficialApi {
 		remove(path: string): Promise<void>;
 	};
 	plugins: {
+		/** 正在运行的 Vetta 宿主支持的 Plugin API 版本（semver，如 `2.16.0`）。 */
+		hostApiVersion(): Promise<string>;
 		list(): Promise<PluginOfficialPluginSummary[]>;
 		get(id: string): Promise<PluginOfficialPluginSummary>;
 		setEnabled(id: string, enabled: boolean): Promise<PluginOfficialPluginSummary>;

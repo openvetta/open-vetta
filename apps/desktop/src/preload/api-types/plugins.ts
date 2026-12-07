@@ -653,6 +653,7 @@ export interface DesktopPluginCapabilityWebhookApi {
 
 export interface DesktopPluginSystemApi {
 	list(sessionId: string): Promise<InstalledPlugin[]>;
+	hostApiVersion(sessionId: string): Promise<string>;
 	installFromUrl(sessionId: string, url: string, options?: { initiator?: "plugin-cli" }): Promise<InstalledPlugin>;
 	installFromPath(
 		sessionId: string,

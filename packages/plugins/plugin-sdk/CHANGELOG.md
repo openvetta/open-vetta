@@ -4,6 +4,8 @@ All notable changes to `@vetta-org/plugin-sdk` are documented in this file.
 
 ## [Unreleased]
 
+- 官方插件新增 `ctx.official.plugins.hostApiVersion()`：返回正在运行的 Vetta 支持的 Plugin API 版本，`vetta-plugin-cli docs` 借此告诉 Agent 哪些手册里标了 `Plugin API ^x.y.z` 的接口在用户这台机器上还不能用。此前手册总是随 npm 最新版，而用户的 Vetta 可能更旧，Agent 无从知道。仅官方插件可用，不涉及清单字段，`pluginApiVersion` 不变。
+
 - 输入框按钮提示卡里不带 `icon` 的 `tooltipLinks` 入口改为文字链接，接在说明末尾（没有说明时在标题下一行），不再挤在标题右边当文字按钮。带图标的入口不变。
 
 - 输入框按钮的声明新增 `tooltipDescription`，需要 Plugin API `^2.16.0`：提示卡里标题下面的一句说明（最长 80 字）。只有图标的按钮光看标题往往猜不出点了会怎样，此前提示卡只能放一行标题。旧宿主忽略这个字段，不需要为它提高 `pluginApiVersion` 下限。
