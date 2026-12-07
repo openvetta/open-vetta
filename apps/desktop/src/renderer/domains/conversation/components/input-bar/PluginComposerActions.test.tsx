@@ -257,11 +257,12 @@ describe("PluginComposerActions", () => {
 			if (!card) throw new Error("hint not open");
 			return card;
 		});
-		expect([...hint.querySelectorAll("p, button")].map((node) => node.textContent)).toEqual([
+		// 不带图标的入口是接在说明末尾的文字链接。
+		expect([...hint.querySelectorAll("p")].map((node) => node.textContent)).toEqual([
 			"Polish",
-			"Rewrite the draft to be clearer",
-			"Settings",
+			"Rewrite the draft to be clearer Settings",
 		]);
+		expect(hint.querySelector("p:last-child button")?.textContent).toBe("Settings");
 
 		await userEvent.click(screen.getByRole("button", { name: "Settings" }));
 		expect(events).toEqual(["settings"]);

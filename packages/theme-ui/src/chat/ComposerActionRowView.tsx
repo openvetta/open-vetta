@@ -127,52 +127,71 @@ const ActionButton = forwardRef<HTMLButtonElement, ActionButtonProps>(function A
 
 const HINT_LINK_ICON =
 	"pointer-events-none flex size-3.5 shrink-0 items-center justify-center text-[14px] [&>*]:max-h-3.5 [&>*]:max-w-3.5";
-const HINT_LINK =
-	"flex h-6 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-foreground/[0.07] hover:text-foreground focus-visible:bg-foreground/[0.07] focus-visible:text-foreground";
+const HINT_ICON_LINK =
+	"flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-foreground/[0.07] hover:text-foreground focus-visible:bg-foreground/[0.07] focus-visible:text-foreground";
+/** 文字入口：主题色加粗、虚线下划线，像正文里的一个链接；悬停时下划线变实。 */
+const HINT_TEXT_LINK =
+	"inline rounded-sm font-semibold text-primary underline decoration-primary/50 decoration-dashed underline-offset-[3px] outline-none transition-colors hover:decoration-solid focus-visible:ring-2 focus-visible:ring-ring/60";
 
 /**
- * 悬停按钮时的提示：左边标题（有说明时在下面再排一句），右边插件给的快捷入口（有图标时只显示图标，名称作悬浮提示）。
+ * 悬停按钮时的提示：标题，有说明时下面再排一句。插件给的入口分两种摆法：
+ * 带图标的是标题右边的图标按钮（名称作悬浮提示）；不带图标的是文字链接，接在说明（没有说明时是标题下一行）的末尾，
+ * 读起来是一句话里的一个去处，不像多出来的按钮。
  * 用通用 `Tooltip`：代替原生 title，入口才点得到；按下按钮、键盘焦点都不弹（理由见 `Tooltip`）。
  * `children` 是触发器（可以是另一个 Radix 触发器），提示的事件经 asChild 合并到它身上。
  */
 function HoverHint({ item, children }: { readonly item: ComposerActionItem; readonly children: ReactElement }): JSX.Element {
 	const links = item.tooltipLinks ?? [];
+	const iconLinks = links.filter((link) => link.icon);
+	const textLinks = links.filter((link) => !link.icon);
 	const description = item.tooltipDescription;
+	const tall = Boolean(description) || textLinks.length > 0;
 	return (
 		<Tooltip
 			data-composer-action-hint={item.key}
-			className={cn(description ? "max-w-72 py-2 pr-1.5 pl-3" : links.length > 0 && "py-1 pr-1")}
-			content={({ close }) => (
-				<div className={cn("flex min-w-0 gap-1.5", description ? "items-start gap-3" : "items-center")}>
-					<div className="min-w-0 flex-1">
-						<p className={cn("font-medium", description ? "leading-5" : "truncate")}>{item.title}</p>
-						{description ? (
-							<p className="mt-0.5 text-[11.5px] leading-4 text-muted-foreground">
-								{description}
-							</p>
+			className={cn(tall ? "max-w-60 py-2 pl-3" : iconLinks.length > 0 && "py-1 pr-1", tall && (iconLinks.length > 0 ? "pr-1.5" : "pr-3"))}
+			content={({ close }) => {
+				const select = (link: ComposerActionLink) => {
+					close();
+					link.onSelect();
+				};
+				return (
+					<div className={cn("flex min-w-0 gap-1.5", tall ? "items-start gap-3" : "items-center")}>
+						<div className="min-w-0 flex-1">
+							<p className={cn("font-medium", tall ? "leading-5" : "truncate")}>{item.title}</p>
+							{tall ? (
+								<p className="mt-0.5 text-[11.5px] leading-[1.15rem] text-muted-foreground">
+									{description}
+									{textLinks.map((link, index) => (
+										<span key={link.id}>
+											{description || index > 0 ? " " : null}
+											<button type="button" onClick={() => select(link)} className={HINT_TEXT_LINK}>
+												{link.label}
+											</button>
+										</span>
+									))}
+								</p>
+							) : null}
+						</div>
+						{iconLinks.length > 0 ? (
+							<div className="flex shrink-0 items-center">
+								{iconLinks.map((link) => (
+									<button
+										key={link.id}
+										type="button"
+										title={link.label}
+										aria-label={link.label}
+										onClick={() => select(link)}
+										className={HINT_ICON_LINK}
+									>
+										<span className={HINT_LINK_ICON}>{link.icon}</span>
+									</button>
+								))}
+							</div>
 						) : null}
 					</div>
-					{links.length > 0 ? (
-						<div className="flex shrink-0 items-center">
-							{links.map((link) => (
-								<button
-									key={link.id}
-									type="button"
-									title={link.label}
-									aria-label={link.label}
-									onClick={() => {
-										close();
-										link.onSelect();
-									}}
-									className={cn(HINT_LINK, link.icon ? "w-6" : "px-1.5")}
-								>
-									{link.icon ? <span className={HINT_LINK_ICON}>{link.icon}</span> : link.label}
-								</button>
-							))}
-						</div>
-					) : null}
-				</div>
-			)}
+				);
+			}}
 		>
 			{children}
 		</Tooltip>
