@@ -3,14 +3,17 @@ import {
 	AIError,
 	type AssistantMessage,
 	AssistantMessageEventStream,
+	type Context,
 	getAIErrorDetails,
 	type Message,
 	type Model,
+	type SimpleStreamOptions,
 	type UserMessage,
 } from "@vetta/ai";
 import { describe, expect, it } from "vitest";
 import {
 	AgentCoreTurnEngine,
+	type ModelCallSideRequest,
 	type RuntimeSnapshot,
 	type RuntimeToolDefinition,
 	type SessionContextRecord,
@@ -264,6 +267,58 @@ describe("StatelessAgentCoreTurnEngine", () => {
 				],
 			},
 		});
+	});
+
+	it("prepares side requests on the triggering model call frame that outlive the Turn", async () => {
+		const requests: { context: Context; options: SimpleStreamOptions | undefined }[] = [];
+		const engine = new StatelessAgentCoreTurnEngine({
+			model: model(),
+			streamOptions: { reasoning: "medium" },
+			streamFn: (_model, context, streamOptions) => {
+				requests.push({ context: structuredClone(context), options: streamOptions });
+				return recordedStream(assistant([{ type: "text", text: requests.length === 1 ? "done" : "summary" }]));
+			},
+		});
+		const tool: RuntimeToolDefinition = {
+			name: "echo",
+			label: "Echo",
+			description: "Echo",
+			inputSchema: { type: "object" },
+			async execute() {
+				return { content: [{ type: "text", text: "echoed" }] };
+			},
+		};
+		let sideRequest: ModelCallSideRequest | undefined;
+		const observations: string[] = [];
+
+		for await (const event of engine.execute({
+			sessionId: "session-1",
+			turnId: "turn-1",
+			snapshot: snapshot([tool]),
+			messages: [user("initial")],
+			signal: new AbortController().signal,
+			reportObservation: async (observation) => {
+				observations.push(observation.type);
+			},
+			checkpoint: async ({ reason, messages, prepareSideRequest }) => {
+				if (reason !== "model_call") return undefined;
+				sideRequest = await prepareSideRequest?.([...messages, user("summarize")], new AbortController().signal);
+				return { messages };
+			},
+		})) {
+			void event;
+		}
+		const startedBeforeSideRequest = observations.filter((type) => type === "model.request.started").length;
+		const stream = await sideRequest?.stream({ maxTokens: 64, signal: new AbortController().signal });
+		const summary = await stream?.result();
+
+		expect(summary?.content).toEqual([{ type: "text", text: "summary" }]);
+		const [main, side] = requests;
+		expect(side?.context.systemPrompt).toBe(main?.context.systemPrompt);
+		expect(side?.context.tools).toEqual(main?.context.tools);
+		expect(side?.context.messages).toEqual([...(main?.context.messages ?? []), user("summarize")]);
+		expect(side?.options).toMatchObject({ sessionId: "session-1", reasoning: "medium", maxTokens: 64 });
+		expect(observations.filter((type) => type === "model.request.started")).toHaveLength(startedBeforeSideRequest);
 	});
 
 	it("delivers queued context via appendQueuedContext without duplicating it as a message event", async () => {

@@ -18,6 +18,7 @@ import {
 	type IdGenerator,
 	KERNEL_ERROR_CODES,
 	type KernelEvent,
+	type ModelCallSideRequestFactory,
 	type PreparedContext,
 	type RuntimeSessionContextBuffer,
 	type RuntimeSnapshot,
@@ -694,6 +695,45 @@ describe("greenfield runtime kernel", () => {
 			"message.appended",
 			"turn.completed",
 		]);
+	});
+
+	it("hands the engine's side request factory to the context strategy", async () => {
+		const prepareSideRequest: ModelCallSideRequestFactory = async () => {
+			throw new Error("not sent in this test");
+		};
+		const received: (ModelCallSideRequestFactory | undefined)[] = [];
+		const contextStrategy: ContextStrategy = {
+			async prepare(input) {
+				if (input.reason === "model_call") received.push(input.prepareSideRequest);
+				return { messages: input.messages, estimatedTokens: input.messages.length };
+			},
+		};
+		const engine: TurnEnginePort = {
+			async *execute(request) {
+				await request.checkpoint?.(
+					{
+						reason: "model_call",
+						messages: [userMessage("current input")],
+						modelCallIndex: 0,
+						recoveryAttempt: 0,
+						prepareSideRequest,
+					},
+					request.signal,
+				);
+				yield { type: "message", message: assistantMessage("done") };
+				yield { type: "completed", stopReason: "stop" };
+			},
+		};
+		const harness = await createHarness({
+			contextStrategy,
+			runtimeSnapshot: snapshot(contextStrategy),
+			turnEngine: engine,
+			modelBindingProvider: { bind: () => ({ model: TEST_MODEL }) },
+		});
+
+		await harness.session.send({ message: userMessage("current input") });
+
+		expect(received).toEqual([prepareSideRequest]);
 	});
 
 	it("uses the admitted document only for the first model call and the latest document afterwards", async () => {

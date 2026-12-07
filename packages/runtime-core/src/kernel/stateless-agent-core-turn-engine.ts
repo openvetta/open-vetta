@@ -36,6 +36,7 @@ import {
 import type {
 	ContinuationMessage,
 	ModelCallFrame,
+	ModelCallSideRequestFactory,
 	QueuedSessionInput,
 	RuntimeToolDefinition,
 	RuntimeToolResult,
@@ -122,6 +123,7 @@ export class StatelessAgentCoreTurnEngine implements TurnEnginePort {
 		let currentFrame = initialFrame;
 		const inputQueue = request.inputQueue;
 		const frames = new Map<number, ModelCallFrame>();
+		const toolsByCall = new Map<number, readonly AgentRuntimeToolDefinition[]>();
 		const lifecycle = request.snapshot.contextCompositionPublisher
 			? createContextCompositionLifecycle({
 					turnId: request.turnId,
@@ -152,6 +154,79 @@ export class StatelessAgentCoreTurnEngine implements TurnEnginePort {
 			return frame;
 		};
 
+		const composeContext = async (
+			frame: ModelCallFrame,
+			callMessages: readonly Message[],
+			tools: readonly AgentRuntimeToolDefinition[],
+			signal: AbortSignal,
+		): Promise<Context> => {
+			const runtimeMessages = toRuntimeMessages(callMessages, identities);
+			const finalizedMessages = request.snapshot.modelCallMessageFinalizer
+				? [
+						...(await request.snapshot.modelCallMessageFinalizer.finalize(
+							{
+								sessionId: request.sessionId,
+								turnId: request.turnId,
+								messages: runtimeMessages,
+								modelBinding: request.modelBinding ?? {
+									model,
+									reasoning: this.options.streamOptions?.reasoning,
+								},
+							},
+							signal,
+						)),
+					]
+				: runtimeMessages;
+			// instructionOverride 替换整段 Prompt，Frame 上算出的稳定前缀长度随即失效，必须丢弃。
+			const stableLength = request.instructionOverride ? 0 : frame.systemPromptStableLength;
+			const promptCacheSystemPromptBlocks = request.instructionOverride
+				? undefined
+				: frame.promptCacheSystemPromptBlocks;
+			return {
+				systemPrompt: composeModelCallSystemPrompt({
+					instructions: request.instructionOverride ?? frame.instructions,
+				}),
+				...(stableLength !== undefined ? { systemPromptStableLength: stableLength } : {}),
+				...(promptCacheSystemPromptBlocks ? { promptCacheSystemPromptBlocks } : {}),
+				messages: finalizedMessages,
+				tools: tools.map(toModelTool),
+			};
+		};
+		const frameStreamOptions = (frame: ModelCallFrame) => ({
+			...this.options.streamOptions,
+			...(request.modelBinding ? { reasoning: request.modelBinding.reasoning } : {}),
+			sessionId: request.sessionId,
+			...(frame.promptCacheKey ? { promptCacheKey: frame.promptCacheKey } : {}),
+		});
+		const resolveApiKey = async () =>
+			request.modelBinding?.credential
+				? await request.modelBinding.credential.resolve()
+				: this.options.resolveApiKey
+					? await this.options.resolveApiKey(model)
+					: await this.options.getApiKey?.(model.provider);
+		const sideRequestFactory = (modelCallIndex: number): ModelCallSideRequestFactory | undefined => {
+			const frame = frames.get(modelCallIndex);
+			const tools = toolsByCall.get(modelCallIndex);
+			if (!frame || !tools) return undefined;
+			return async (sideMessages, signal) => {
+				const context = await composeContext(frame, sideMessages, tools, signal);
+				const streamOptions = frameStreamOptions(frame);
+				const apiKey = await resolveApiKey();
+				// Side requests skip the model-call lifecycle: they are not part of the visible Turn.
+				const stream = this.options.streamFn ?? streamSimple;
+				return {
+					context,
+					stream: async ({ maxTokens, signal: streamSignal }) =>
+						await stream(model, context, {
+							...streamOptions,
+							...(maxTokens === undefined ? {} : { maxTokens }),
+							apiKey: apiKey || this.options.streamOptions?.apiKey,
+							signal: streamSignal,
+						}),
+				};
+			};
+		};
+
 		return {
 			messages,
 			limits: resolveLimits(this.options.limits),
@@ -159,56 +234,18 @@ export class StatelessAgentCoreTurnEngine implements TurnEnginePort {
 			observer: () => eventDelivery.recordEmission(),
 			resolveTools: async ({ modelCallIndex, messages: frameMessages, signal }) => {
 				const frame = await resolveFrame(modelCallIndex, frameMessages, signal);
-				return [...frame.tools.values()].map((tool) => toAgentTool(tool, request, identities));
+				const tools = [...frame.tools.values()].map((tool) => toAgentTool(tool, request, identities));
+				toolsByCall.set(modelCallIndex, tools);
+				return tools;
 			},
 			resolveModelCall: async ({ modelCallIndex, messages: callMessages, tools, signal }) => {
 				const frame = frames.get(modelCallIndex);
 				if (!frame) throw turnProtocolError(`Missing model-call frame at index ${modelCallIndex}`);
 				currentFrame = frame;
-				const runtimeMessages = toRuntimeMessages(callMessages, identities);
-				const finalizedMessages = request.snapshot.modelCallMessageFinalizer
-					? [
-							...(await request.snapshot.modelCallMessageFinalizer.finalize(
-								{
-									sessionId: request.sessionId,
-									turnId: request.turnId,
-									messages: runtimeMessages,
-									modelBinding: request.modelBinding ?? {
-										model,
-										reasoning: this.options.streamOptions?.reasoning,
-									},
-								},
-								signal,
-							)),
-						]
-					: runtimeMessages;
-				// instructionOverride 替换整段 Prompt，Frame 上算出的稳定前缀长度随即失效，必须丢弃。
-				const stableLength = request.instructionOverride ? 0 : frame.systemPromptStableLength;
-				const promptCacheSystemPromptBlocks = request.instructionOverride
-					? undefined
-					: frame.promptCacheSystemPromptBlocks;
-				const context: Context = {
-					systemPrompt: composeModelCallSystemPrompt({
-						instructions: request.instructionOverride ?? frame.instructions,
-					}),
-					...(stableLength !== undefined ? { systemPromptStableLength: stableLength } : {}),
-					...(promptCacheSystemPromptBlocks ? { promptCacheSystemPromptBlocks } : {}),
-					messages: finalizedMessages,
-					tools: tools.map(toModelTool),
-				};
-				const effectiveStreamOptions = {
-					...this.options.streamOptions,
-					...(request.modelBinding ? { reasoning: request.modelBinding.reasoning } : {}),
-					sessionId: request.sessionId,
-					...(frame.promptCacheKey ? { promptCacheKey: frame.promptCacheKey } : {}),
-					signal,
-				};
+				const context = await composeContext(frame, callMessages, tools, signal);
+				const effectiveStreamOptions = { ...frameStreamOptions(frame), signal };
 				const generation = telemetry.startGeneration(context, effectiveStreamOptions);
-				const apiKey = request.modelBinding?.credential
-					? await request.modelBinding.credential.resolve()
-					: this.options.resolveApiKey
-						? await this.options.resolveApiKey(model)
-						: await this.options.getApiKey?.(model.provider);
+				const apiKey = await resolveApiKey();
 				const providerStream: StreamFn = async (...args) => {
 					// Context reports and credentials are preparation; only this boundary
 					// means the provider is being invoked. Preserve lifecycle event order.
@@ -294,6 +331,7 @@ export class StatelessAgentCoreTurnEngine implements TurnEnginePort {
 									)),
 								];
 							}
+							const prepareSideRequest = sideRequestFactory(checkpointRequest.modelCallIndex);
 							const result = await request.checkpoint?.(
 								{
 									reason: checkpointRequest.reason,
@@ -301,6 +339,7 @@ export class StatelessAgentCoreTurnEngine implements TurnEnginePort {
 									modelCallIndex: checkpointRequest.modelCallIndex,
 									assistantMessage: checkpointRequest.assistantMessage,
 									recoveryAttempt: checkpointRequest.recoveryAttempt,
+									...(prepareSideRequest ? { prepareSideRequest } : {}),
 								},
 								signal,
 							);
