@@ -3,7 +3,7 @@ import type { RuntimeToolDefinition } from "@vetta/runtime-core/kernel";
 /** `progressive` sends only the always-loaded tools in full; `full` sends every eligible tool. */
 export type ToolDisclosureMode = "progressive" | "full";
 
-/** Who contributed a tool. Decides whether it may be deferred and which index group it joins. */
+/** Who contributed a tool. Decides whether it is always loaded and which index group it joins. */
 export type ToolOrigin =
 	| { readonly kind: "builtin" }
 	| { readonly kind: "session" }
@@ -14,6 +14,11 @@ export type ToolOrigin =
 export interface ToolIndexEntry {
 	readonly name: string;
 	readonly origin: ToolOrigin;
+	/** First sentence of the description, at most 120 characters. */
+	readonly summary: string;
+	/** Required input fields in schema order. */
+	readonly requiredParams: readonly string[];
+	/** The full description; search scores against it, the index never renders it. */
 	readonly description: string;
 }
 
@@ -30,8 +35,8 @@ export type ToolActivationSource =
 	| { readonly kind: "inherited"; readonly parentSessionId: string };
 
 export interface ToolDisclosurePartition {
-	/** Tools sent to the provider, in send order. */
+	/** Tools sent to the provider, with the projected `modelOrder` that fixes their send order. */
 	readonly listed: ReadonlyMap<string, RuntimeToolDefinition>;
-	/** Eligible tools that are not sent; empty in `full` mode. Never depends on the ledger. */
+	/** Eligible tools that are not always loaded, sorted; empty in `full` mode. Never depends on the ledger. */
 	readonly index: readonly ToolIndexEntry[];
 }

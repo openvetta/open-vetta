@@ -19,4 +19,8 @@ export const DISPATCH_WORKFLOWS_TOOL_DESCRIPTION = [
 	"To continue it, call followup_task(target: task_name, message: 'continue the remaining todos').",
 	"Only dispatch NEW workflows for NEW scopes — dispatching again resets nothing for interrupted ones",
 	"(their names stay reserved) and would duplicate work.",
+	"",
+	"Before dispatch, account for child startup and token cost and close ambiguities yourself. Children inherit",
+	"parent capabilities by default but remain leaf workers. After dispatching, do not sit in wait_agent: end",
+	"your turn or continue useful root work and react to notifications passively.",
 ].join("\n");

@@ -136,33 +136,41 @@ describe("Agent Runtime Provider contract", { timeout: 30_000 }, () => {
 				await process.request("prompt-extension-tool", "prompt", { message: "Run extension_echo with hello" });
 				await process.waitFor((frame) => frame.type === "agent_end", mark);
 
-				expect(server.requests).toHaveLength(2);
-				const firstRequest = server.requests[0];
-				const secondRequest = server.requests[1];
-				if (!firstRequest || !secondRequest) throw new Error("Expected two Provider requests");
+				expect(server.requests).toHaveLength(3);
+				const [firstRequest, loadedRequest, resultRequest] = server.requests;
+				if (!firstRequest || !loadedRequest || !resultRequest) throw new Error("Expected three Provider requests");
 				const frames = process.framesSince(mark);
 				return {
 					firstProviderRequest: observableProviderRequest(firstRequest.body, fixture),
-					secondProviderInput: normalizeProviderValue(secondRequest.body.input, fixture),
+					loadedProviderRequest: observableProviderRequest(loadedRequest.body, fixture),
+					resultProviderInput: normalizeProviderValue(resultRequest.body.input, fixture),
 					frames: observeFrames(frames),
 					progressEventCount: frames.filter(({ type }) => type === "tool_execution_update").length,
 				};
 			},
 			(_request, index) =>
 				index === 0
-					? { kind: "events", events: toolCallResponseEvents("extension_echo", { value: "hello" }) }
-					: { kind: "events", events: textResponseEvents("Extension Tool completed.") },
+					? { kind: "events", events: toolCallResponseEvents("tool_search", { query: "select:extension_echo" }) }
+					: index === 1
+						? { kind: "events", events: toolCallResponseEvents("extension_echo", { value: "hello" }) }
+						: { kind: "events", events: textResponseEvents("Extension Tool completed.") },
 			async (fixture) => ({
 				extraArgs: ["--extension", await writeToolContractExtension(fixture)],
 			}),
 		);
 
-		expect(providerToolNames(observation.firstProviderRequest)).toContain("extension_echo");
-		expect(JSON.stringify(observation.secondProviderInput)).toContain("extension-result:hello");
+		// Extension tools load on demand: listed in the deferred index first, sent in full once loaded.
+		expect(providerToolNames(observation.firstProviderRequest)).not.toContain("extension_echo");
+		expect(JSON.stringify(observation.firstProviderRequest)).toContain("- extension_echo");
+		expect(providerToolNames(observation.loadedProviderRequest).at(-1)).toBe("extension_echo");
+		expect(JSON.stringify(observation.resultProviderInput)).toContain("extension-result:hello");
 		expect(observation).toMatchObject({
 			frames: {
 				finalText: "Extension Tool completed.",
-				tools: [{ name: "extension_echo", isError: false }],
+				tools: [
+					{ name: "tool_search", isError: false },
+					{ name: "extension_echo", isError: false },
+				],
 			},
 			progressEventCount: 1,
 		});

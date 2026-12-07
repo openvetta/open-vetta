@@ -112,5 +112,6 @@ ${chalk.bold("Environment Variables:")}
 ${chalk.bold(`Available Tools (default: ${defaultTools}):`)}
   read, bash, shell, edit, write, grep, glob, find, ls, dir_tree,
   current_time, progress, tool_search
+  Non-core tools load on demand via tool_search.
 `);
 }

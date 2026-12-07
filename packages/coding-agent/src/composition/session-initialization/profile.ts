@@ -42,6 +42,7 @@ export type CodingAgentSessionInitializationProfile = Pick<
 	| "subagentPathPort"
 	| "subagentWorkspacePort"
 	| "systemPromptAdvertisedToolNames"
+	| "toolDisclosure"
 	| "streamFn"
 	| "workspaceFacts"
 >;
@@ -94,6 +95,7 @@ export function createCodingAgentSessionInitializationProfile(
 		subagentPathPort: options.subagentPathPort,
 		subagentWorkspacePort: options.subagentWorkspacePort,
 		systemPromptAdvertisedToolNames: options.systemPromptAdvertisedToolNames,
+		toolDisclosure: options.toolDisclosure,
 		streamFn: options.streamFn,
 		workspaceFacts: options.workspaceFacts,
 	};

@@ -66,6 +66,7 @@ export interface CodingAgentSessionPeripheralAssemblyOptions {
 	readonly codingTools: CodingToolsRuntimeComposition;
 	readonly indexes: CodingAgentSessionResourceIndexes;
 	readonly mcpCoordinator: CodingAgentMcpSessionCoordinator;
+	readonly isExtensionTool?: (toolName: string, sessionId: string) => boolean;
 	readonly resourceContext: RuntimeResourceContext;
 	readonly configurationSource: RuntimeConfigurationSnapshotSource;
 	readonly observationPublisher?: RuntimeObservationPublisher;
@@ -148,7 +149,14 @@ export async function createCodingAgentSessionPeripheralAssembly(
 		options.indexes.pluginMcpRuntimes.set(options.readSessionId(), pluginMcpRuntime);
 	}
 	const toolDisclosure = new CodingAgentToolDisclosureRuntime({
+		readConfiguredMode: () => profile.toolDisclosure ?? "progressive",
 		readMcpCatalog: () => options.mcpCoordinator.readSessionCatalog(options.readSessionId()),
+		sessionToolNames: [
+			...(sessionOptions.sessionRuntimeTools ?? []).map(({ tool }) => tool.name),
+			...(sessionOptions.sessionTools ?? []).map(({ definition }) => definition.name),
+		],
+		readPluginTools: () => pluginRuntime?.readAgentPlugins()?.toolContributions ?? [],
+		isExtensionTool: (toolName) => options.isExtensionTool?.(toolName, options.readSessionId()) === true,
 	});
 	const createTodoRuntime = profile.createTodoRuntime;
 	const additionalExtensions = await profile.createSessionExtensionDefinitions?.(sessionOptions);

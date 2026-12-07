@@ -506,6 +506,8 @@ describe("Runtime composition contract", () => {
 			modelRegistry: modelRegistry(),
 			initialModel: MODEL,
 			initialThinkingLevel: "off",
+			// Every eligible tool is sent, so each request shows the synchronized MCP catalog.
+			toolDisclosure: "full",
 			mcpSource,
 			streamFn: (_model, context) => {
 				modelTools.push((context.tools ?? []).map(({ name }) => name));
@@ -596,13 +598,14 @@ describe("Runtime composition contract", () => {
 		const second = await composition.createSession({ sessionId: "deferred-second" });
 
 		await first.prompt({ text: "activate topic 15" });
-		expect(modelCalls[0]?.systemPrompt).toContain("MCP (Model Context Protocol) tools:");
-		// 系统提示词只保留 MCP 索引（此处超过阈值，按 server 压缩）；具体工具由 params.tools 承载。
-		expect(modelCalls[0]?.systemPrompt).toContain("- search (16 tools): tool_0, tool_1, tool_2, ...");
-		expect(modelCalls[0]?.systemPrompt).toContain("**MCP tool usage (deferred)**");
+		// 系统提示词只列出延迟工具的名字（超过 12 个的 server 只列名字）；加载后的工具由 params.tools 承载。
+		expect(modelCalls[0]?.systemPrompt).toContain("# Deferred tools");
+		expect(modelCalls[0]?.systemPrompt).toContain("## MCP search (16 tools)\nmcp_search_tool_0, mcp_search_tool_1,");
+		expect(modelCalls[0]?.systemPrompt).not.toContain("MCP (Model Context Protocol) tools:");
 		expect(modelCalls[0]?.messages).toEqual(["activate topic 15"]);
 		expect(modelCalls[0]?.tools.map(({ name }) => name)).toEqual(["tool_search"]);
-		expect(modelCalls[1]?.tools.map(({ name }) => name)).toEqual(["mcp_search_tool_15", "tool_search"]);
+		expect(modelCalls[1]?.tools.map(({ name }) => name)).toEqual(["tool_search", "mcp_search_tool_15"]);
+		expect(modelCalls[1]?.systemPrompt).toBe(modelCalls[0]?.systemPrompt);
 		expect(first.readState().activeToolNames).toEqual(expect.arrayContaining(["mcp_search_tool_15", "tool_search"]));
 
 		await second.prompt({ text: "do not inherit activation" });
@@ -611,11 +614,11 @@ describe("Runtime composition contract", () => {
 		fixture.setAvailable(false);
 		await first.prompt({ text: "after removal" });
 		expect(modelCalls[3]?.systemPrompt).not.toContain("mcp_search_tool_15");
-		expect(modelCalls[3]?.tools).toEqual([]);
+		expect(modelCalls[3]?.tools.map(({ name }) => name)).toEqual(["tool_search"]);
 
 		fixture.setAvailable(true);
 		await first.prompt({ text: "after restore" });
-		expect(modelCalls[4]?.tools.map(({ name }) => name)).toEqual(["mcp_search_tool_15", "tool_search"]);
+		expect(modelCalls[4]?.tools.map(({ name }) => name)).toEqual(["tool_search", "mcp_search_tool_15"]);
 		await first.dispose();
 
 		const resumed = await composition.resumeSession({ sessionId: "deferred-first" });
@@ -625,11 +628,11 @@ describe("Runtime composition contract", () => {
 		await second.dispose();
 	});
 
-	it("projects all parent file MCP bindings into general children without child-side deferral", async () => {
+	it("projects all parent file MCP bindings into general children as deferred tools", async () => {
 		const conversations = await createTemporaryDirectory("runtime-subagent-mcp-");
 		const fixture = createMcpSourceFixture(16);
 		const rootMcpTools: string[][] = [];
-		const childMcpTools: string[][] = [];
+		const childCalls: Array<{ readonly mcpTools: string[]; readonly systemPrompt: string }> = [];
 		let rootCalls = 0;
 		const composition = await createCodingAgentRuntimeComposition({
 			conversationDir: conversations,
@@ -638,13 +641,29 @@ describe("Runtime composition contract", () => {
 			initialModel: MODEL,
 			initialThinkingLevel: "off",
 			mcpSource: fixture.source,
-			streamFn: (_model, context) => {
+			streamFn: (_model, context, options) => {
 				const toolNames = (context.tools ?? []).map(({ name }) => name);
 				const mcpTools = toolNames.filter((name) => name === "tool_search" || name.startsWith("mcp_"));
-				if (toolNames.includes("spawn_agent")) {
+				if (options?.sessionId === "subagent-file-mcp") {
 					rootMcpTools.push(mcpTools);
-					if (rootCalls === 0) {
-						rootCalls += 1;
+					rootCalls += 1;
+					// spawn_agent loads on demand, so the root loads it before delegating.
+					if (rootCalls === 1) {
+						return new RecordedAssistantStream(
+							assistantMessage(
+								[
+									{
+										type: "toolCall",
+										id: "load-spawn",
+										name: "tool_search",
+										arguments: { query: "select:spawn_agent" },
+									},
+								],
+								"toolUse",
+							),
+						);
+					}
+					if (rootCalls === 2) {
 						return new RecordedAssistantStream(
 							assistantMessage(
 								[
@@ -666,7 +685,7 @@ describe("Runtime composition contract", () => {
 					}
 					return new RecordedAssistantStream(assistantMessage([{ type: "text", text: "root done" }]));
 				}
-				childMcpTools.push(mcpTools);
+				childCalls.push({ mcpTools, systemPrompt: context.systemPrompt ?? "" });
 				return new RecordedAssistantStream(assistantMessage([{ type: "text", text: "child done" }]));
 			},
 		});
@@ -674,12 +693,16 @@ describe("Runtime composition contract", () => {
 		const session = await composition.createSession({ sessionId: "subagent-file-mcp" });
 
 		await session.prompt({ text: "delegate MCP inspection" });
-		await vi.waitFor(() => expect(childMcpTools).toHaveLength(1));
+		await vi.waitFor(() => expect(childCalls).toHaveLength(1));
 
 		expect(rootMcpTools[0]).toEqual(["tool_search"]);
-		expect(new Set(childMcpTools[0])).toEqual(new Set(fixture.descriptors.map(({ name }) => name)));
-		expect(childMcpTools[0]).toHaveLength(fixture.descriptors.length);
-		expect(childMcpTools[0]).not.toContain("tool_search");
+		expect(childCalls[0]?.mcpTools).toEqual(["tool_search"]);
+		expect(childCalls[0]?.systemPrompt).toContain(
+			`## MCP search (16 tools)\n${fixture.descriptors
+				.map(({ name }) => name)
+				.sort()
+				.join(", ")}`,
+		);
 		await session.dispose();
 	});
 
@@ -746,18 +769,16 @@ describe("Runtime composition contract", () => {
 
 		await session.prompt({ text: "discover tools" });
 		expect(calls[0]?.systemPrompt).toContain("Composed Coding Agent prompt");
-		expect(calls[0]?.systemPrompt).toContain("MCP (Model Context Protocol) tools:");
-		expect(calls[0]?.systemPrompt).toContain("- search (16 tools): tool_0, tool_1, tool_2, ...");
-		expect(calls[0]?.systemPrompt).not.toContain("mcp_search_tool_15");
-		expect(calls[0]?.systemPrompt).toContain("**MCP tool usage (deferred)**");
-		expect(calls[0]?.systemPrompt?.match(/MCP \(Model Context Protocol\) tools:/g)).toHaveLength(1);
+		expect(calls[0]?.systemPrompt).toContain("## MCP search (16 tools)\nmcp_search_tool_0, mcp_search_tool_1,");
+		expect(calls[0]?.systemPrompt).not.toContain("MCP (Model Context Protocol) tools:");
+		expect(calls[0]?.systemPrompt?.match(/# Deferred tools/g)).toHaveLength(1);
 		expect(calls[0]?.mcpTools).toEqual(["tool_search"]);
 
 		fixture.setAvailable(false);
 		await session.prompt({ text: "after removal" });
 		expect(calls[1]?.systemPrompt).toContain("Composed Coding Agent prompt");
 		expect(calls[1]?.systemPrompt).not.toContain("mcp_search_tool_15");
-		expect(calls[1]?.mcpTools).toEqual([]);
+		expect(calls[1]?.mcpTools).toEqual(["tool_search"]);
 		await session.dispose();
 	});
 

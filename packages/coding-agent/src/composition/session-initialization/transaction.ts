@@ -148,6 +148,8 @@ async function initializeSession<TOwnershipBinding>(
 				codingTools: options.codingTools,
 				indexes: options.registry.indexes,
 				mcpCoordinator: options.mcpCoordinator,
+				isExtensionTool: (toolName, sessionId) =>
+					options.extensionToolRuntime?.hasTool(toolName, sessionId) === true,
 				resourceContext,
 				configurationSource: options.imageSettingsSnapshots,
 				observationPublisher: agentSessionObservations,

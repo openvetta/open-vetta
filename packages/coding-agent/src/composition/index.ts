@@ -25,6 +25,7 @@ export type {
 	CodingAgentKnowledgeRuntime,
 	CodingAgentKnowledgeWriteOperations,
 	CodingAgentMemoryRuntimeFactoryOptions,
+	ToolDisclosureMode,
 } from "./contracts/runtime-composition-options.js";
 export {
 	CODING_AGENT_SESSION_ASSISTANCE_OBSERVATION,

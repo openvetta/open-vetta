@@ -187,7 +187,7 @@ describe("Coding Agent model call and prompt runtime", () => {
 	});
 
 	it("exposes a deferred MCP tool loaded between model calls in the same Turn", async () => {
-		const mcpTools = Array.from({ length: 16 }, (_, index) => runtimeTool(`mcp_search_tool_${index}`));
+		const mcpTools = Array.from({ length: 3 }, (_, index) => runtimeTool(`mcp_search_tool_${index}`));
 		const disclosure = new CodingAgentToolDisclosureRuntime({
 			readMcpCatalog: () => mcpTools.map(({ name, description }) => ({ name, description, serverName: "search" })),
 		});
@@ -216,10 +216,10 @@ describe("Coding Agent model call and prompt runtime", () => {
 			sessionId: "session-1",
 			turnId: "turn-1",
 			toolCallId: "search-1",
-			input: { query: "mcp_search_tool_15" },
+			input: { query: "select:mcp_search_tool_2" },
 			signal: new AbortController().signal,
 		});
-		expect([...(await bound.compose(context)).tools.keys()]).toEqual(["mcp_search_tool_15", "tool_search"]);
+		expect([...(await bound.compose(context)).tools.keys()]).toEqual(["tool_search", "mcp_search_tool_2"]);
 	});
 
 	it("adapts the live model runtime to catalog, credentials and auth refresh ports", async () => {

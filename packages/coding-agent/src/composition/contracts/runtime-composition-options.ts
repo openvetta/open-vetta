@@ -25,6 +25,10 @@ import type { CodingAgentMemoryRolloverRuntime } from "../../memory/index.js";
 import type { ModelInputImageProcessor } from "../../model-context/image-normalization.js";
 import type { CodingAgentModePromptResolver } from "../../model-context/system-prompt-sources.js";
 import type { ConversationScenario } from "../../profiles/index.js";
+import type { ToolDisclosureMode } from "../../tool-policy/disclosure/contracts.js";
+
+export type { ToolDisclosureMode };
+
 import type {
 	CodingAgentCompactionExtensionRuntime,
 	CodingAgentCompactionRuntimeOptions,
@@ -98,6 +102,11 @@ export interface CodingAgentRuntimeToolOptions {
 	readonly knowledgeRuntime?: CodingAgentKnowledgeRuntime;
 	/** 仅用于保留宿主既有系统提示词合同；不会把名称对应的工具加入可执行 Tool Frame。 */
 	readonly systemPromptAdvertisedToolNames?: readonly string[];
+	/**
+	 * `progressive` (default) sends only the always-loaded tools in full and lists the rest for
+	 * `tool_search`; `full` sends every eligible tool. An explicit activation always runs `full`.
+	 */
+	readonly toolDisclosure?: ToolDisclosureMode;
 	readonly mcpSource?: McpRuntimeToolSource;
 	readonly tokenBudget?: number;
 	readonly reservedOutputTokens?: number;

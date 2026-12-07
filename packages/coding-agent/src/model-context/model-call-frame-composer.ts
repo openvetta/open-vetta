@@ -333,7 +333,7 @@ export class CodingAgentModelCallFrameComposer implements ModelCallFrameComposer
 				...promptOptions,
 				selectedTools: orderModelToolNames(advertisedTools, availableTools),
 				toolDescriptions: Object.fromEntries([...availableTools].map(([name, tool]) => [name, tool.description])),
-				...this.describeMcpTools(selectedTools, availableTools, activation),
+				...this.describeDisclosedTools(selectedTools, availableTools, activation),
 			});
 			appendFeatureInstructions(draft, effectiveContext.frame.instructions);
 			return (
@@ -353,12 +353,15 @@ export class CodingAgentModelCallFrameComposer implements ModelCallFrameComposer
 		};
 	}
 
-	/** The MCP section lists eligible MCP tools; deferred ones read as an index to load from. */
-	private describeMcpTools(
+	/**
+	 * Progressive mode lists every deferred tool in the index block; full mode keeps the MCP section.
+	 * Both derive from the eligible names alone, so loading a tool never changes the system prompt.
+	 */
+	private describeDisclosedTools(
 		eligibleNames: readonly string[],
 		availableTools: ReadonlyMap<string, RuntimeToolDefinition>,
 		activation: CodingAgentToolActivation,
-	): Pick<BuildSystemPromptOptions, "mcpTools" | "mcpDeferred"> {
+	): Pick<BuildSystemPromptOptions, "mcpTools" | "toolIndex"> {
 		const disclosure = this.options.toolDisclosure;
 		if (!disclosure) return {};
 		const eligible = new Map(
@@ -367,12 +370,15 @@ export class CodingAgentModelCallFrameComposer implements ModelCallFrameComposer
 				return tool ? [[name, tool] as const] : [];
 			}),
 		);
+		if (disclosure.resolveMode(activation) === "progressive") {
+			const toolIndex = disclosure.partition({ activation, eligible }).index;
+			return toolIndex.length > 0 ? { toolIndex } : {};
+		}
 		const mcpTools = disclosure
 			.readMcpCatalog()
 			.filter(({ name }) => eligible.has(name))
 			.map(({ name, description }) => ({ name, description }));
-		if (mcpTools.length === 0) return {};
-		return { mcpTools, mcpDeferred: disclosure.partition({ activation, eligible }).index.length > 0 };
+		return mcpTools.length > 0 ? { mcpTools } : {};
 	}
 }
 

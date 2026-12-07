@@ -2,12 +2,7 @@ export * from "./apps/index.js";
 export * from "./auth/index.js";
 export * from "./client/index.js";
 export * from "./config/index.js";
-export {
-	DEFAULT_MCP_COMPACT_PROMPT_THRESHOLD,
-	type RenderMcpToolsPromptSectionOptions,
-	renderMcpToolsInstruction,
-	renderMcpToolsPromptSection,
-} from "./mcp-prompt.js";
+export { type RenderMcpToolsPromptSectionOptions, renderMcpToolsPromptSection } from "./mcp-prompt.js";
 export {
 	MCP_RUNTIME_OBSERVATION,
 	type McpRuntimeObservation,

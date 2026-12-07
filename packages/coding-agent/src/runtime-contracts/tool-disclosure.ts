@@ -3,6 +3,7 @@ import type { McpRuntimeToolDescriptor } from "@vetta/runtime-mcp";
 import type {
 	ToolActivationLedger,
 	ToolActivationSource,
+	ToolDisclosureMode,
 	ToolDisclosurePartition,
 } from "../tool-policy/disclosure/contracts.js";
 import type { CodingAgentToolActivation } from "./tool-runtime.js";
@@ -13,6 +14,8 @@ import type { CodingAgentToolActivation } from "./tool-runtime.js";
  * made by one model call is visible to the next call in the same Turn.
  */
 export interface CodingAgentToolDisclosurePort {
+	/** `full` for an explicit tool list, otherwise the configured mode. */
+	resolveMode(activation: CodingAgentToolActivation): ToolDisclosureMode;
 	partition(input: {
 		readonly activation: CodingAgentToolActivation;
 		readonly eligible: ReadonlyMap<string, RuntimeToolDefinition>;

@@ -5,36 +5,51 @@ import type { CodingAgentToolActivation } from "../../runtime-contracts/tool-run
 import type {
 	ToolActivationLedger,
 	ToolActivationSource,
+	ToolDisclosureMode,
 	ToolDisclosurePartition,
 	ToolOrigin,
 } from "../../tool-policy/disclosure/contracts.js";
 import { resolveToolDisclosureMode } from "../../tool-policy/disclosure/mode.js";
 import { partitionToolSurface, selectListedToolNames } from "../../tool-policy/disclosure/partition.js";
-import { resolveToolOrigin } from "../../tool-policy/disclosure/tool-origins.js";
+import { createToolOriginResolver } from "../../tool-policy/disclosure/tool-origins.js";
 import { ToolActivationSequence } from "./activation-ledger.js";
 import { createToolSearchTool } from "./tool-search-tool.js";
 
 export interface CodingAgentToolDisclosureRuntimeOptions {
+	/**
+	 * The configured mode, read on every model call; `progressive` when absent. An explicit tool
+	 * activation still forces `full`. Hosts plug their "load tools on demand" setting in here.
+	 */
+	readonly readConfiguredMode?: () => ToolDisclosureMode;
 	/** Shared and Session plugin MCP tools as currently registered, in catalog order. */
 	readonly readMcpCatalog: () => readonly McpRuntimeToolDescriptor[];
+	/** Tools the host injected for this Session only; they define its role and are always loaded. */
+	readonly sessionToolNames?: readonly string[];
+	readonly readPluginTools?: () => readonly { readonly name: string; readonly pluginId: string }[];
+	readonly isExtensionTool?: (name: string) => boolean;
 }
 
 /** Owns one Session's loaded-tool ledger and applies the disclosure policy to each model call. */
 export class CodingAgentToolDisclosureRuntime implements CodingAgentToolDisclosurePort {
 	private readonly ledger = new ToolActivationSequence();
-	private readonly originOfTool = (toolName: string): ToolOrigin =>
-		resolveToolOrigin(this.options.readMcpCatalog(), toolName);
+	private readonly sessionToolNames: ReadonlySet<string>;
 
-	constructor(private readonly options: CodingAgentToolDisclosureRuntimeOptions) {}
+	constructor(private readonly options: CodingAgentToolDisclosureRuntimeOptions) {
+		this.sessionToolNames = new Set(options.sessionToolNames ?? []);
+	}
+
+	resolveMode(activation: CodingAgentToolActivation): ToolDisclosureMode {
+		return resolveToolDisclosureMode(activation, this.options.readConfiguredMode?.() ?? "progressive");
+	}
 
 	partition(input: {
 		readonly activation: CodingAgentToolActivation;
 		readonly eligible: ReadonlyMap<string, RuntimeToolDefinition>;
 	}): ToolDisclosurePartition {
 		return partitionToolSurface({
-			mode: resolveToolDisclosureMode(input.activation),
+			mode: this.resolveMode(input.activation),
 			eligible: input.eligible,
-			originOf: this.originOfTool,
+			originOf: this.createOriginResolver(),
 			ledger: this.ledger,
 			createToolSearch: (index) =>
 				createToolSearchTool({
@@ -49,9 +64,9 @@ export class CodingAgentToolDisclosureRuntime implements CodingAgentToolDisclosu
 		readonly eligibleNames: readonly string[];
 	}): readonly string[] {
 		return selectListedToolNames({
-			mode: resolveToolDisclosureMode(input.activation),
+			mode: this.resolveMode(input.activation),
 			eligibleNames: input.eligibleNames,
-			originOf: this.originOfTool,
+			originOf: this.createOriginResolver(),
 			ledger: this.ledger,
 		});
 	}
@@ -66,5 +81,14 @@ export class CodingAgentToolDisclosureRuntime implements CodingAgentToolDisclosu
 
 	readLedger(): ToolActivationLedger {
 		return this.ledger;
+	}
+
+	private createOriginResolver(): (name: string) => ToolOrigin {
+		return createToolOriginResolver({
+			sessionToolNames: this.sessionToolNames,
+			mcpCatalog: this.options.readMcpCatalog(),
+			pluginTools: this.options.readPluginTools?.() ?? [],
+			isExtensionTool: this.options.isExtensionTool ?? (() => false),
+		});
 	}
 }

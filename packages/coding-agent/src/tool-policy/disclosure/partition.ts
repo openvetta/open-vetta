@@ -1,4 +1,5 @@
 import type { RuntimeToolDefinition } from "@vetta/runtime-core/kernel";
+import { isAlwaysLoaded } from "./always-loaded-tools.js";
 import type {
 	ToolActivationLedger,
 	ToolDisclosureMode,
@@ -6,11 +7,13 @@ import type {
 	ToolIndexEntry,
 	ToolOrigin,
 } from "./contracts.js";
+import { buildToolIndex } from "./tool-index.js";
+import { TOOL_SEARCH_TOOL_NAME } from "./tool-search-name.js";
 
-export const TOOL_SEARCH_TOOL_NAME = "tool_search";
-
-/** Deferral starts only once more MCP tools than this are eligible. */
-export const MCP_DEFERRAL_THRESHOLD = 15;
+/** Always-loaded tools without a declared order follow every ordered one, in contribution order. */
+const UNORDERED_ALWAYS_LOADED_BASE = 50_000;
+/** Loaded tools follow every always-loaded tool, in load order, so a load only appends. */
+const LOADED_TOOL_BASE = 100_000;
 
 export interface ToolDisclosureInput {
 	readonly mode: ToolDisclosureMode;
@@ -19,55 +22,51 @@ export interface ToolDisclosureInput {
 	readonly ledger: ToolActivationLedger;
 }
 
-/** The single decision point: which eligible tools are sent, and which are only indexed. Pure. */
+/**
+ * The single decision point: which eligible tools are sent, and which are only indexed. Pure.
+ * Every sent tool carries a `modelOrder` derived from (eligible set, ledger) alone, so a request is a
+ * deterministic function of both and loading a tool appends it after everything sent before.
+ */
 export function partitionToolSurface(
 	input: ToolDisclosureInput & {
 		readonly createToolSearch: (index: readonly ToolIndexEntry[]) => RuntimeToolDefinition;
 	},
 ): ToolDisclosurePartition {
-	const index = buildToolIndex(input);
+	if (input.mode === "full") return { listed: input.eligible, index: [] };
+	const index = buildToolIndex(input.eligible, input.originOf);
 	if (index.length === 0) return { listed: input.eligible, index };
+	const deferred = new Set(index.map(({ name }) => name));
 	const listed = new Map<string, RuntimeToolDefinition>();
+	let contributionIndex = 0;
 	for (const [name, tool] of input.eligible) {
-		if (isListed(name, input)) listed.set(name, tool);
+		const position = contributionIndex++;
+		if (!deferred.has(name)) {
+			listed.set(
+				name,
+				tool.modelOrder === undefined ? withModelOrder(tool, UNORDERED_ALWAYS_LOADED_BASE + position) : tool,
+			);
+			continue;
+		}
+		const rank = input.ledger.rank(name);
+		if (rank !== undefined) listed.set(name, withModelOrder(tool, LOADED_TOOL_BASE + rank));
 	}
 	listed.set(TOOL_SEARCH_TOOL_NAME, input.createToolSearch(index));
 	return { listed, index };
 }
 
-/** Names the provider receives for an eligible name list, `tool_search` included. */
+/** Names a request carries for an eligible name list, in send order, `tool_search` included. */
 export function selectListedToolNames(
 	input: Omit<ToolDisclosureInput, "eligible"> & { readonly eligibleNames: readonly string[] },
 ): readonly string[] {
-	const deferrable = input.eligibleNames.filter((name) => isDeferrable(name, input));
-	if (!defersAny(input.mode, deferrable.length)) return input.eligibleNames;
-	return [...input.eligibleNames.filter((name) => isListed(name, input)), TOOL_SEARCH_TOOL_NAME];
+	if (input.mode === "full") return input.eligibleNames;
+	const alwaysLoaded = input.eligibleNames.filter((name) => isAlwaysLoaded(name, input.originOf(name)));
+	if (alwaysLoaded.length === input.eligibleNames.length) return input.eligibleNames;
+	const loaded = input.eligibleNames
+		.filter((name) => !alwaysLoaded.includes(name) && input.ledger.rank(name) !== undefined)
+		.sort((left, right) => (input.ledger.rank(left) ?? 0) - (input.ledger.rank(right) ?? 0));
+	return [...alwaysLoaded, TOOL_SEARCH_TOOL_NAME, ...loaded];
 }
 
-/** Eligible tools that may be deferred, whether or not they are loaded already. Ignores the ledger. */
-export function buildToolIndex(
-	input: Pick<ToolDisclosureInput, "mode" | "eligible" | "originOf">,
-): readonly ToolIndexEntry[] {
-	const entries: ToolIndexEntry[] = [];
-	for (const [name, tool] of input.eligible) {
-		const origin = input.originOf(name);
-		if (isDeferrableOrigin(origin)) entries.push({ name, origin, description: tool.description });
-	}
-	return defersAny(input.mode, entries.length) ? entries : [];
-}
-
-function isListed(name: string, input: Pick<ToolDisclosureInput, "originOf" | "ledger">): boolean {
-	return !isDeferrable(name, input) || input.ledger.rank(name) !== undefined;
-}
-
-function isDeferrable(name: string, input: Pick<ToolDisclosureInput, "originOf">): boolean {
-	return isDeferrableOrigin(input.originOf(name));
-}
-
-function isDeferrableOrigin(origin: ToolOrigin): boolean {
-	return origin.kind === "mcp";
-}
-
-function defersAny(mode: ToolDisclosureMode, deferrableCount: number): boolean {
-	return mode === "progressive" && deferrableCount > MCP_DEFERRAL_THRESHOLD;
+function withModelOrder(tool: RuntimeToolDefinition, modelOrder: number): RuntimeToolDefinition {
+	return { ...tool, modelOrder };
 }

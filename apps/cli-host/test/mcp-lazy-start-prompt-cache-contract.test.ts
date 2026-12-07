@@ -47,7 +47,7 @@ describe("MCP lazy start keeps the model request prefix stable", () => {
 
 	it("sends the same system prompt and tools before and after a model tool call starts the server", async () => {
 		const docsTools = [lookupTool(), tool("summarize"), tool("index")];
-		const harness = await createHarness({ docsCached: docsTools, docsLive: docsTools });
+		const harness = await createHarness({ docsCached: docsTools, docsLive: docsTools, toolDisclosure: "full" });
 		harness.respond(
 			assistantMessage(
 				[{ type: "toolCall", id: "call-1", name: "mcp_docs_lookup", arguments: { query: "cache" } }],
@@ -73,6 +73,42 @@ describe("MCP lazy start keeps the model request prefix stable", () => {
 		await session.dispose();
 	});
 
+	it("keeps the deferred index stable and loads the tool its schema was cached for when a tool call starts the server", async () => {
+		const docsTools = [lookupTool(), tool("summarize"), tool("index")];
+		const harness = await createHarness({ docsCached: docsTools, docsLive: docsTools });
+		harness.respond(
+			assistantMessage(
+				[{ type: "toolCall", id: "load-1", name: "tool_search", arguments: { query: "select:mcp_docs_lookup" } }],
+				"toolUse",
+			),
+			assistantMessage(
+				[{ type: "toolCall", id: "call-1", name: "mcp_docs_lookup", arguments: { query: "cache" } }],
+				"toolUse",
+			),
+			assistantMessage([{ type: "text", text: "looked up" }]),
+			assistantMessage([{ type: "text", text: "second turn" }]),
+		);
+		const session = await harness.composition.createSession({ sessionId: "lazy-progressive-call" });
+
+		await session.prompt({ text: "look something up" });
+		await session.prompt({ text: "and again" });
+
+		expect(harness.clients.started("docs")).toBe(1);
+		expect(harness.clients.calls("docs")).toEqual(["lookup"]);
+		expect(harness.requests).toHaveLength(4);
+		const [beforeLoad, loadedBeforeStart, afterStartSameTurn, nextTurn] = harness.requests;
+		expect(beforeLoad?.tools.map(({ name }) => name)).not.toContain("mcp_docs_lookup");
+		expect(beforeLoad?.systemPrompt).toContain("## MCP docs\n- mcp_docs_index: Tool index");
+		expect(loadedBeforeStart?.systemPrompt).toBe(beforeLoad?.systemPrompt);
+		expect(loadedBeforeStart?.tools).toEqual([
+			...(beforeLoad?.tools ?? []),
+			expect.objectContaining({ name: "mcp_docs_lookup" }),
+		]);
+		expect(afterStartSameTurn).toEqual(loadedBeforeStart);
+		expect(nextTurn).toEqual(loadedBeforeStart);
+		await session.dispose();
+	});
+
 	it("keeps the deferred MCP index and tools stable when a server with many tools starts", async () => {
 		const docsTools = Array.from({ length: 16 }, (_, index) => tool(`topic_${index}`));
 		const harness = await createHarness({ docsCached: docsTools, docsLive: docsTools });
@@ -88,7 +124,9 @@ describe("MCP lazy start keeps the model request prefix stable", () => {
 
 		expect(harness.clients.started("docs")).toBe(1);
 		const [beforeStart, afterStart] = harness.requests;
-		expect(beforeStart?.systemPrompt).toContain("**MCP tool usage (deferred)**");
+		expect(beforeStart?.systemPrompt).toContain(
+			"## MCP docs (16 tools)\nmcp_docs_topic_0, mcp_docs_topic_1, mcp_docs_topic_10",
+		);
 		expect(afterStart).toEqual(beforeStart);
 		await session.dispose();
 	});
@@ -112,7 +150,11 @@ describe("MCP lazy start keeps the model request prefix stable", () => {
 		await session.dispose();
 	});
 
-	async function createHarness(options: { readonly docsCached: McpTool[]; readonly docsLive: McpTool[] }) {
+	async function createHarness(options: {
+		readonly docsCached: McpTool[];
+		readonly docsLive: McpTool[];
+		readonly toolDisclosure?: "full" | "progressive";
+	}) {
 		const conversations = await createTemporaryDirectory("lazy-mcp-conversations-");
 		// `docs` comes first so a re-registration on start would move its tools behind `notes`.
 		const servers: Record<string, McpServerConfig> = { docs: { command: "docs" }, notes: { command: "notes" } };
@@ -139,6 +181,7 @@ describe("MCP lazy start keeps the model request prefix stable", () => {
 			initialModel: MODEL,
 			initialThinkingLevel: "off",
 			mcpSource: createMcpServerRuntimeToolSource(supervisor),
+			...(options.toolDisclosure ? { toolDisclosure: options.toolDisclosure } : {}),
 			streamFn: (_model, context) => {
 				requests.push(
 					JSON.parse(
