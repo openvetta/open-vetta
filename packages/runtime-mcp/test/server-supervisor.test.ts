@@ -78,6 +78,7 @@ describe("McpServerSupervisor", () => {
 
 		expect(oldClient.closed).toBe(false);
 		expect(supervisor.getServerBinding("docs")?.client).not.toBe(oldClient);
+		expect(supervisor.getServerBinding("docs")?.view.generation).toBeGreaterThan(oldBinding.view.generation);
 		expect(supervisor.getStats()).toMatchObject({ retiredServers: 1, activeLeases: 1 });
 
 		await lease.release();

@@ -81,8 +81,7 @@ export class McpServerRuntimeToolSource implements McpRuntimeToolSource {
 						serverName: binding.view.name,
 						fingerprint: JSON.stringify({
 							server: binding.view.name,
-							status: binding.view.status,
-							startedAt: binding.view.startedAt,
+							generation: binding.view.generation,
 							tool: mcpTool,
 						}),
 					}),

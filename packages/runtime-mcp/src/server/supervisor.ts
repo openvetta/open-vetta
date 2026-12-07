@@ -22,6 +22,7 @@ import type {
 } from "./contracts.js";
 
 interface ManagedMcpServer {
+	readonly generation: number;
 	name: string;
 	config: McpServerConfig;
 	status: McpServerStatus;
@@ -83,6 +84,7 @@ export class McpServerSupervisor {
 	/** 候选代失败时的配置签名；同一签名在退避窗口内不重试，避免每轮 prompt 都被同一个坏 server 拖住。 */
 	private failedSignature: string | undefined;
 	private retryNotBefore = 0;
+	private lastGeneration = 0;
 
 	constructor(options: McpServerSupervisorOptions) {
 		this.configSource = options.configSource;
@@ -189,7 +191,7 @@ export class McpServerSupervisor {
 		if (!server) return;
 		this.servers.delete(name);
 		await this.retireServer(server);
-		this.servers.set(name, createManagedServer(name, server.config, outcome.status, outcome.error));
+		this.servers.set(name, this.createServer(name, server.config, outcome.status, outcome.error));
 	}
 
 	async enableServer(name: string): Promise<void> {
@@ -215,7 +217,7 @@ export class McpServerSupervisor {
 		const config = { ...server.config, disabled: true };
 		this.servers.delete(name);
 		await this.retireServer(server);
-		this.servers.set(name, createManagedServer(name, config, "stopped"));
+		this.servers.set(name, this.createServer(name, config, "stopped"));
 		this.log(`Server ${name} disabled`);
 	}
 
@@ -306,30 +308,55 @@ export class McpServerSupervisor {
 
 	private async startServer(name: string, config: McpServerConfig, publish = true): Promise<ManagedMcpServer> {
 		this.log(`Initializing server: ${name}`);
-		const startedAt = Date.now();
-		let handshakeMs = 0;
-		let toolsMs = 0;
-		let resourcesMs = 0;
-		const server = createManagedServer(name, config, "starting");
+		const server = this.createServer(name, config, "starting");
 		if (publish) this.servers.set(name, server);
 
 		try {
-			const client = this.clientFactory(name, config, {
+			await this.connectClient(server, (client) => {
+				server.client = client;
+			});
+			server.status = "ready";
+			server.error = undefined;
+			if (publish && this.servers.get(name) !== server) {
+				await this.retireServer(server);
+				return server;
+			}
+			this.log(`Server ${name} is ready`);
+		} catch (error) {
+			server.client = undefined;
+			this.markFailed(server, error);
+		}
+		return server;
+	}
+
+	/**
+	 * Spawns a client for `server`, handshakes and fills the discovered state.
+	 * `adopt` receives the client before the handshake so a concurrent retirement can close it mid-start.
+	 * A half-started client is closed before the error propagates.
+	 */
+	private async connectClient(server: ManagedMcpServer, adopt: (client: McpClientHandle) => void): Promise<void> {
+		const { name, config } = server;
+		const startedAt = Date.now();
+		let client: McpClientHandle | undefined;
+		try {
+			client = this.clientFactory(name, config, {
 				debug: this.debug || config.debug,
 				onDiagnostic: (message) => this.log(message),
 				interactionHandlers: this.interactionHandlers,
 			});
-			server.client = client;
+			adopt(client);
 			server.startedAt = Date.now();
 			const result = await client.initialize({
 				protocolVersion: this.protocolVersion,
 				clientInfo: this.clientInfo,
 				capabilities: buildClientCapabilities(this.interactionHandlers, this.clientCapabilities),
 			});
-			handshakeMs = Date.now() - startedAt;
+			const handshakeMs = Date.now() - startedAt;
 			server.serverInfo = result.serverInfo;
 			server.pid = client.getPid();
 
+			let toolsMs = 0;
+			let resourcesMs = 0;
 			if (result.capabilities?.tools) {
 				const toolsStartedAt = Date.now();
 				try {
@@ -352,38 +379,39 @@ export class McpServerSupervisor {
 					resourcesMs = Date.now() - resourcesStartedAt;
 				}
 			}
-
-			server.status = "ready";
-			server.error = undefined;
-			if (publish && this.servers.get(name) !== server) {
-				await this.retireServer(server);
-				return server;
-			}
-			this.log(`Server ${name} is ready`);
 			this.log(
 				`MCP server startup timing name=${name} handshakeMs=${handshakeMs} toolsMs=${toolsMs} resourcesMs=${resourcesMs} totalMs=${Date.now() - startedAt}`,
 			);
 		} catch (error) {
-			const failedClient = server.client;
-			if (failedClient) {
+			if (client) {
 				try {
-					await failedClient.close();
+					await client.close();
 				} catch (closeError) {
 					this.log(`Error closing failed server ${name}: ${getErrorMessage(closeError)}`);
 				}
-				server.client = undefined;
 			}
-			if (this.authRequiredErrorMatcher(error)) {
-				server.status = "needs_auth";
-				server.error = getErrorMessage(error);
-				this.log(`Server ${name} needs OAuth authorization`);
-				return server;
-			}
-			server.status = "error";
-			server.error = getErrorMessage(error);
-			this.log(`Failed to initialize server ${name}: ${server.error}`);
+			throw error;
 		}
-		return server;
+	}
+
+	private markFailed(server: ManagedMcpServer, error: unknown): void {
+		server.error = getErrorMessage(error);
+		if (this.authRequiredErrorMatcher(error)) {
+			server.status = "needs_auth";
+			this.log(`Server ${server.name} needs OAuth authorization`);
+			return;
+		}
+		server.status = "error";
+		this.log(`Failed to initialize server ${server.name}: ${server.error}`);
+	}
+
+	private createServer(
+		name: string,
+		config: McpServerConfig,
+		status: McpServerStatus,
+		error?: string,
+	): ManagedMcpServer {
+		return createManagedServer(++this.lastGeneration, name, config, status, error);
 	}
 
 	private async reconcileToEffectiveConfig(): Promise<boolean> {
@@ -510,6 +538,7 @@ export class McpServerSupervisor {
 
 function toView(server: ManagedMcpServer): McpServerView {
 	return {
+		generation: server.generation,
 		name: server.name,
 		config: server.config,
 		status: server.status,
@@ -527,12 +556,14 @@ function toBinding(server: ManagedMcpServer, acquireLease: () => McpServerBindin
 }
 
 function createManagedServer(
+	generation: number,
 	name: string,
 	config: McpServerConfig,
 	status: McpServerStatus,
 	error?: string,
 ): ManagedMcpServer {
 	return {
+		generation,
 		name,
 		config: { ...config },
 		status,

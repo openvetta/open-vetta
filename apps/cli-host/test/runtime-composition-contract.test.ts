@@ -1032,7 +1032,7 @@ function createMcpServerBinding(client: McpClientHandle, tools: readonly McpTool
 		status: "ready" as const,
 		tools,
 		resources: [],
-		startedAt: 1,
+		generation: 1,
 	};
 	return {
 		client,
