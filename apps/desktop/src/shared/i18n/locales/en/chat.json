@@ -803,6 +803,8 @@
 		},
 		"retryIndicator": "Reconnecting ({{attempt}}/{{maxAttempts}})",
 		"retryReason": "Last request failed: {{reason}}",
+		"modelImageInputUnsupported": "{{model}} does not actually accept image input, so Vetta switched to text recognition and kept going. Turn off \"Supports images\" for this model in Model settings.",
+		"dismissNotice": "Dismiss",
 		"streamingPhrases": [
 			"Vetta is replying…",
 			"Please hold on…",

@@ -109,6 +109,38 @@ export function MessageListFooterRetry({
 	);
 }
 
+/** 不打断回合的一行提示（扁平，无边框）；用户可关闭。 */
+export function MessageListFooterNotice({
+	dismissLabel,
+	label,
+	onDismiss,
+}: {
+	readonly dismissLabel: string;
+	readonly label: string;
+	readonly onDismiss: () => void;
+}): JSX.Element {
+	return (
+		<motion.div
+			initial={INDICATOR_INITIAL}
+			animate={INDICATOR_ANIMATE}
+			exit={INDICATOR_EXIT}
+			transition={INDICATOR_TRANSITION}
+			className="flex items-start gap-2 py-1 text-[12px] text-muted-foreground"
+		>
+			<span className="icon-[solar--info-circle-linear] mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-500/80" aria-hidden />
+			<span className="min-w-0 flex-1">{label}</span>
+			<button
+				type="button"
+				aria-label={dismissLabel}
+				onClick={onDismiss}
+				className="mt-0.5 shrink-0 text-muted-foreground/60 hover:text-foreground"
+			>
+				<span className="icon-[solar--close-circle-linear] block h-3.5 w-3.5" aria-hidden />
+			</button>
+		</motion.div>
+	);
+}
+
 export const MessageListFooterWaiting = forwardRef<
 	HTMLDivElement,
 	MessageListFooterPrimitiveProps
@@ -123,5 +155,6 @@ export const MessageListFooter = {
 	Pending: MessageListFooterPending,
 	Compacting: MessageListFooterCompacting,
 	Retry: MessageListFooterRetry,
+	Notice: MessageListFooterNotice,
 	Waiting: MessageListFooterWaiting,
 } as const;

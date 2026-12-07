@@ -1,7 +1,7 @@
-import { retryProgressAtom } from "@shared/store/atoms";
+import { activeSessionRuntimeIdAtom, modelImageInputNoticeBySessionAtom, retryProgressAtom } from "@shared/store/atoms";
 import { MessageListFooter as MessageListFooterPrimitive } from "@vetta-org/theme-ui/chat";
-import { useAtomValue } from "jotai";
-import { memo } from "react";
+import { useAtomValue, useSetAtom } from "jotai";
+import { memo, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { PluginTurnCardHost } from "../../plugins/components/PluginTurnCardHost";
 import { classifyChatError } from "../services/classifyChatError";
@@ -23,6 +23,17 @@ export const MessageListFooter = memo(function MessageListFooter({
 }) {
 	const { t } = useTranslation("chat");
 	const retryProgress = useAtomValue(retryProgressAtom);
+	const noticeRuntimeId = useAtomValue(activeSessionRuntimeIdAtom);
+	const imageNotices = useAtomValue(modelImageInputNoticeBySessionAtom);
+	const setImageNotices = useSetAtom(modelImageInputNoticeBySessionAtom);
+	const imageNotice = noticeRuntimeId ? imageNotices[noticeRuntimeId] : undefined;
+	const dismissImageNotice = useCallback(() => {
+		if (!noticeRuntimeId) return;
+		setImageNotices((previous) => {
+			const { [noticeRuntimeId]: _dismissed, ...rest } = previous;
+			return rest;
+		});
+	}, [noticeRuntimeId, setImageNotices]);
 	const retryKind = retryProgress ? classifyChatError(retryProgress.errorMessage) : undefined;
 	const retryLabel = retryProgress
 		? t("messageList.retryIndicator", {
@@ -52,6 +63,14 @@ export const MessageListFooter = memo(function MessageListFooter({
 						key="retrying"
 						label={retryLabel}
 						detail={retryDetail}
+					/>
+				) : null}
+				{imageNotice ? (
+					<MessageListFooterPrimitive.Notice
+						key="model-image-input-unsupported"
+						label={t("messageList.modelImageInputUnsupported", { model: imageNotice.modelId })}
+						dismissLabel={t("messageList.dismissNotice")}
+						onDismiss={dismissImageNotice}
 					/>
 				) : null}
 			</MessageListFooterPrimitive.Presence>

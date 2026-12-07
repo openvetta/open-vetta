@@ -30,6 +30,7 @@ const RUNTIME_EVENT_TYPES = {
 	"retry.end": true,
 	"queue.changed": true,
 	"session.context.state": true,
+	"session.notice": true,
 } satisfies Record<RuntimeSessionEventType, true>;
 
 const ASSISTANT_EVENT_TYPE_KEYS = {

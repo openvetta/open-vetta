@@ -253,6 +253,7 @@ export type { MessageListFooterPrimitiveProps } from "./MessageListFooterView";
 export {
 	MessageListFooter,
 	MessageListFooterCompacting,
+	MessageListFooterNotice,
 	MessageListFooterPending,
 	MessageListFooterPresence,
 	MessageListFooterRetry,
