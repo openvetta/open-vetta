@@ -47,9 +47,10 @@ async function leave(trigger: HTMLElement): Promise<void> {
 }
 
 const tip = () => document.querySelector<HTMLElement>("[data-slot=tooltip]");
+const surface = () => tip()?.querySelector<HTMLElement>("[data-slot=tooltip-surface]") ?? null;
 
 describe("Tooltip", () => {
-	test("hovering past the delay shows the content above the trigger with a pointing arrow", async () => {
+	test("hovering past the delay shows the content above the trigger, drawn as one outline with its arrow", async () => {
 		const trigger = await mount(
 			<Tooltip content="Optimize prompt">
 				<button type="button">t</button>
@@ -60,7 +61,10 @@ describe("Tooltip", () => {
 		await hover(trigger, 200);
 		expect(tip()?.textContent).toBe("Optimize prompt");
 		expect(tip()?.dataset.side).toBe("top");
-		expect(tip()?.querySelector("[data-slot=tooltip-arrow]")).not.toBeNull();
+		// 底与边缘按同一条路径裁出，尖角是这条路径的一部分。
+		const path = tip()?.querySelector("[data-slot=tooltip-edge] path")?.getAttribute("d");
+		expect(path).toBeTruthy();
+		expect(surface()?.style.clipPath).toContain(path ?? "");
 		// 提示挂在 body 上，不是触发器的后代，免得被父级 overflow 裁掉。
 		expect(trigger.contains(tip())).toBe(false);
 	});
@@ -74,19 +78,31 @@ describe("Tooltip", () => {
 		await hover(trigger);
 		expect(tip()?.dataset.variant).toBe("glass");
 		expect(tip()?.dataset.shape).toBe("square");
-		expect(tip()?.className).toContain("backdrop-blur");
+		expect(surface()?.className).toContain("backdrop-blur");
+		expect(tip()?.querySelector("[data-slot=tooltip-shadow]")).not.toBeNull();
 	});
 
-	test("blur off drops the backdrop blur; ghost draws neither surface nor arrow", async () => {
+	test("blur off drops the backdrop blur; flat has no shadow; ghost draws no surface at all", async () => {
 		const glass = await mount(
 			<Tooltip content="hint" blur={false} shape="pill">
 				<button type="button">t</button>
 			</Tooltip>,
 		);
 		await hover(glass);
-		expect(tip()?.className).not.toContain("backdrop-blur");
-		expect(tip()?.className).toContain("rounded-full");
+		expect(surface()?.className).not.toContain("backdrop-blur");
+		expect(tip()?.dataset.shape).toBe("pill");
 		await leave(glass);
+		document.body.replaceChildren();
+
+		const flat = await mount(
+			<Tooltip content="hint" variant="flat">
+				<button type="button">t</button>
+			</Tooltip>,
+		);
+		await hover(flat);
+		expect(surface()?.className).toContain("bg-popover");
+		expect(tip()?.querySelector("[data-slot=tooltip-shadow]")).toBeNull();
+		await leave(flat);
 		document.body.replaceChildren();
 
 		const ghost = await mount(
@@ -95,8 +111,9 @@ describe("Tooltip", () => {
 			</Tooltip>,
 		);
 		await hover(ghost);
-		expect(tip()?.className).not.toMatch(/\bbg-/);
-		expect(tip()?.querySelector("[data-slot=tooltip-arrow]")).toBeNull();
+		expect(tip()?.textContent).toBe("hint");
+		expect(surface()).toBeNull();
+		expect(tip()?.querySelector("svg")).toBeNull();
 	});
 
 	test("pressing the trigger closes it, and it stays closed until the pointer leaves", async () => {

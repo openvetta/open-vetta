@@ -1,23 +1,28 @@
 import * as React from "react";
 import { HoverCard as HoverCardPrimitive } from "radix-ui";
 import type { ButtonGroupShape, ButtonGroupVariant } from "./button-group";
+import { TOOLTIP_ARROW_HEIGHT, type TooltipOutline, type TooltipSide, tooltipOutline } from "./tooltip-outline";
 import { cn } from "./utils";
 
 /**
- * 通用悬停提示：圆角矩形加一个居中的小尖尖，指向触发器。外观参数与 `ButtonGroup` 同一套（`shape` / `variant` / `blur`），
+ * 通用悬停提示：圆角矩形加一个居中的小尖角，指向触发器。外观参数与 `ButtonGroup` 同一套（`shape` / `variant` / `blur`），
  * 放在按钮组旁边时两者是一个家族。
  *
  * 用法：`<Tooltip content="优化提示词"><button … /></Tooltip>`；`children` 是触发器，可以是另一个 Radix 触发器（`asChild` 合并事件）。
  * 提示里放可点的入口时传 `interactive`，`content` 写成函数拿到 `close`，点完入口收起提示。
  *
- * 位置：默认从上方弹出，上方放不下时自动翻到下方（`side` 可改首选方向）。尖尖跟着翻转，始终指向触发器中心；
- * 提示被窗口边缘推开时尖尖也仍指向触发器。
+ * 位置：默认从上方弹出，上方放不下时自动翻到下方（`side` 可改首选方向），尖角跟着翻到另一条边。
+ * `sideOffset` 是触发器到尖端的距离。
  *
  * 外观（`variant`）：
- * - `glass`（默认）：半透明底叠在内容上，可选背景模糊；深色加上沿亮线，深浅色都有一层柔和投影。
- * - `flat`：实色底，不加投影、高光和模糊；深色补一圈极淡描边，免得和页面背景糊在一起。
- * - `ghost`：不画底也不画尖尖，只有内容，适合贴在已知纯色背景上的轻量标注。
+ * - `glass`（默认）：透出背后内容的玻璃——半透明底、可选背景模糊、上亮下暗的边缘高光、只落在形状外面的投影。
+ * - `flat`：实色底加一圈极淡描边，不加投影、高光和模糊。
+ * - `ghost`：不画底也不画尖角，只有内容，适合贴在已知纯色背景上的轻量标注。
  * 模糊只对 `glass` 生效，由 `blur` 开启（默认开）。`shape` 默认是 `square`（圆角矩形），`pill` 是胶囊。
+ *
+ * 正文和尖角是同一条路径（见 `tooltip-outline`）：分成两块画的话，尖角拿不到背景模糊（父元素的 backdrop-filter
+ * 把它关在里面），还会被正文的投影压暗，看起来像缺了一块。同理，淡入淡出只加在各图层上，不加在外壳上：
+ * 外壳透明度一变，里面的背景模糊在动画期间就失效，提示会先清晰再突然变糊。
  *
  * 交互：
  * - 按下触发器立刻收起（不播淡出），并在指针离开触发器前不再弹出：点按钮是要打开别的东西，提示这时冒出来只会闪一下。
@@ -35,7 +40,7 @@ export interface TooltipApi {
 }
 
 export interface TooltipProps
-	extends Omit<React.ComponentProps<typeof HoverCardPrimitive.Content>, "content" | "children" | "asChild"> {
+	extends Omit<React.ComponentProps<typeof HoverCardPrimitive.Content>, "content" | "children" | "asChild" | "ref"> {
 	/** 提示内容；函数形式能拿到 `close`。为空（`null` / `undefined` / `false` / `""`）时只渲染触发器。 */
 	content: React.ReactNode | ((api: TooltipApi) => React.ReactNode);
 	/** 触发器：单个可接收 ref 与事件的元素。 */
@@ -54,32 +59,112 @@ export interface TooltipProps
 	disabled?: boolean;
 }
 
-const ARROW_WIDTH = 12;
-const ARROW_HEIGHT = 6;
-/** 尖尖朝下（`side="top"` 的方向）的三角，尖端略圆；其他方向由 Radix 旋转。用 clip-path 而不是 SVG，背景模糊才能裁成三角。 */
-const ARROW_STYLE: React.CSSProperties = {
-	width: ARROW_WIDTH,
-	height: ARROW_HEIGHT,
-	clipPath: "path('M0 0H12L7.15 5.1Q6 6.2 4.85 5.1Z')",
-};
+const SQUARE_RADIUS = 10;
+const FADE = "group-data-open:animate-in group-data-open:fade-in-0 duration-100";
+const FADE_OUT = "group-data-closed:animate-out group-data-closed:fade-out-0";
 
-/** 底色：正文和尖尖共用，两者看起来才是一整块。 */
-function fillClass(variant: TooltipVariant, blur: boolean): string {
-	if (variant === "ghost") return "";
-	if (variant === "flat") return "bg-popover";
-	return cn(
-		"bg-white/70 dark:bg-[color-mix(in_srgb,var(--popover)_70%,transparent)]",
-		blur && "backdrop-blur-xl backdrop-saturate-150",
-	);
+/** 量出正文尺寸与 Radix 实际放置的方向（翻转后会变），算出外形。 */
+function useOutline(host: HTMLElement | null, radius: (height: number) => number): TooltipOutline | null {
+	const [box, setBox] = React.useState<{ width: number; height: number; side: TooltipSide } | null>(null);
+	React.useLayoutEffect(() => {
+		if (!host) return;
+		const measure = () => {
+			const side = (host.dataset.side as TooltipSide | undefined) ?? "top";
+			const width = host.offsetWidth;
+			const height = host.offsetHeight;
+			setBox((prev) =>
+				prev && prev.width === width && prev.height === height && prev.side === side ? prev : { width, height, side },
+			);
+		};
+		measure();
+		const resize = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+		resize?.observe(host);
+		const flip = new MutationObserver(measure);
+		flip.observe(host, { attributes: true, attributeFilter: ["data-side"] });
+		return () => {
+			resize?.disconnect();
+			flip.disconnect();
+		};
+	}, [host]);
+	if (!box) return null;
+	return tooltipOutline(box, radius(box.height), box.side);
 }
 
-/** 外缘：只加在正文上。 */
-function edgeClass(variant: TooltipVariant): string {
-	if (variant === "ghost") return "";
-	if (variant === "flat") return "dark:ring-1 dark:ring-white/10";
-	return cn(
-		"shadow-[0_0_0_1px_rgb(0_0_0/0.06),0_6px_16px_-6px_rgb(0_0_0/0.22)]",
-		"dark:shadow-[inset_0_1px_0_rgb(255_255_255/0.14),0_8px_24px_rgb(0_0_0/0.35)]",
+/** 画在内容下面的几层：投影、底（含背景模糊）、边缘。都按同一条路径裁出，不接收指针。 */
+function TooltipBackdrop({
+	host,
+	shape,
+	variant,
+	blur,
+	fadeOut,
+}: {
+	host: HTMLElement | null;
+	shape: TooltipShape;
+	variant: Exclude<TooltipVariant, "ghost">;
+	blur: boolean;
+	fadeOut: boolean;
+}) {
+	const id = React.useId().replace(/[^a-zA-Z0-9_-]/g, "");
+	const outline = useOutline(host, (height) => (shape === "pill" ? height / 2 : SQUARE_RADIUS));
+	if (!outline) return null;
+	const { left, top, width, height, path } = outline;
+	const layer = cn("pointer-events-none absolute", FADE, fadeOut && FADE_OUT);
+	const box: React.CSSProperties = { left, top, width, height };
+	const glass = variant === "glass";
+	return (
+		<>
+			{glass ? (
+				// 只留形状外面的投影：玻璃是半透明的，投影落在里面会把它压脏。
+				<svg aria-hidden data-slot="tooltip-shadow" className={layer} style={box} overflow="visible">
+					<filter id={`${id}-shadow`} x="-50%" y="-50%" width="200%" height="200%">
+						<feGaussianBlur in="SourceAlpha" stdDeviation="6" />
+						<feOffset dy="4" />
+						<feComposite in2="SourceAlpha" operator="out" />
+					</filter>
+					<path d={path} className="fill-black/20 dark:fill-black/60" filter={`url(#${id}-shadow)`} />
+				</svg>
+			) : null}
+			<span
+				aria-hidden
+				data-slot="tooltip-surface"
+				className={cn(
+					layer,
+					glass
+						? [
+								"bg-white/40 bg-linear-to-b from-white/45 to-white/5",
+								"dark:bg-[color-mix(in_srgb,var(--popover)_35%,transparent)] dark:from-white/[0.12] dark:to-white/[0.03]",
+								blur && "backdrop-blur-md backdrop-saturate-[1.8]",
+							]
+						: "bg-popover",
+				)}
+				style={{ ...box, clipPath: `path('${path}')` }}
+			/>
+			<svg aria-hidden data-slot="tooltip-edge" className={layer} style={box} overflow="visible">
+				<defs>
+					<clipPath id={`${id}-inside`}>
+						<path d={path} />
+					</clipPath>
+					<linearGradient id={`${id}-light`} x1="0" y1="0" x2="0" y2="1">
+						<stop offset="0" className="[stop-color:rgb(255_255_255/0.95)] dark:[stop-color:rgb(255_255_255/0.42)]" />
+						<stop offset="1" className="[stop-color:rgb(255_255_255/0.35)] dark:[stop-color:rgb(255_255_255/0.06)]" />
+					</linearGradient>
+				</defs>
+				{/* 外缘一圈极淡的暗线，把玻璃从浅色背景上托出来；深色靠高光，不需要。 */}
+				<path d={path} fill="none" strokeWidth={1} className="stroke-black/[0.07] dark:stroke-transparent" />
+				{glass ? (
+					// 线宽 2、裁在形状里，只剩里面那 1px：上沿最亮，往下渐淡，尖角也跟着描。
+					<path d={path} fill="none" strokeWidth={2} stroke={`url(#${id}-light)`} clipPath={`url(#${id}-inside)`} />
+				) : (
+					<path
+						d={path}
+						fill="none"
+						strokeWidth={2}
+						clipPath={`url(#${id}-inside)`}
+						className="stroke-transparent dark:stroke-white/10"
+					/>
+				)}
+			</svg>
+		</>
 	);
 }
 
@@ -100,10 +185,11 @@ function Tooltip({
 }: TooltipProps) {
 	const [open, setOpen] = React.useState(false);
 	const [pressed, setPressed] = React.useState(false);
+	const [host, setHost] = React.useState<HTMLDivElement | null>(null);
 	const pointer = React.useRef({ over: false, pressed: false });
 	const empty = content === null || content === undefined || content === false || content === "";
 	if (disabled || empty) return children;
-	const fill = fillClass(variant, blur);
+	const drawn = variant !== "ghost";
 	return (
 		<HoverCardPrimitive.Root
 			open={open}
@@ -133,30 +219,27 @@ function Tooltip({
 			</HoverCardPrimitive.Trigger>
 			<HoverCardPrimitive.Portal>
 				<HoverCardPrimitive.Content
+					ref={setHost}
 					data-slot="tooltip"
 					data-variant={variant}
 					data-shape={shape}
 					side={side}
-					sideOffset={sideOffset}
+					// Radix 量的是到正文的距离，尖角的高度要加进去。
+					sideOffset={drawn ? sideOffset + TOOLTIP_ARROW_HEIGHT : sideOffset}
 					collisionPadding={collisionPadding}
 					className={cn(
-						"no-drag z-50 flex max-w-64 origin-(--radix-hover-card-content-transform-origin) items-center gap-1.5 px-2.5 py-1.5 text-[12px] leading-4 text-popover-foreground outline-hidden",
-						shape === "pill" ? "rounded-full" : "rounded-xl",
-						fill,
-						edgeClass(variant),
-						"duration-100 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95",
-						"data-[side=top]:slide-in-from-bottom-1 data-[side=bottom]:slide-in-from-top-1 data-[side=left]:slide-in-from-right-1 data-[side=right]:slide-in-from-left-1",
-						!pressed && "data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+						"group no-drag relative z-50 flex max-w-64 origin-(--radix-hover-card-content-transform-origin) px-2.5 py-1.5 text-[12px] leading-4 text-popover-foreground outline-hidden",
+						// 外壳只缩放不淡入，理由见文件头。
+						"duration-100 data-open:animate-in data-open:zoom-in-95",
+						!pressed && "data-closed:animate-out data-closed:zoom-out-95",
 						className,
 					)}
 					{...props}
 				>
-					{typeof content === "function" ? content({ close: () => setOpen(false) }) : content}
-					{variant === "ghost" ? null : (
-						<HoverCardPrimitive.Arrow asChild width={ARROW_WIDTH} height={ARROW_HEIGHT}>
-							<div data-slot="tooltip-arrow" className={fill} style={ARROW_STYLE} />
-						</HoverCardPrimitive.Arrow>
-					)}
+					{drawn ? <TooltipBackdrop host={host} shape={shape} variant={variant} blur={blur} fadeOut={!pressed} /> : null}
+					<div className={cn("relative flex min-w-0 items-center gap-1.5", FADE, !pressed && FADE_OUT)}>
+						{typeof content === "function" ? content({ close: () => setOpen(false) }) : content}
+					</div>
 				</HoverCardPrimitive.Content>
 			</HoverCardPrimitive.Portal>
 		</HoverCardPrimitive.Root>
