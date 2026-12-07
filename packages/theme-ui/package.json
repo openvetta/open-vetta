@@ -386,10 +386,6 @@
 			"types": "./src/chat/GuideBadgeSwiperView.tsx",
 			"import": "./src/chat/GuideBadgeSwiperView.tsx"
 		},
-		"./chat/InlineModelPicker": {
-			"types": "./src/chat/InlineModelPicker.tsx",
-			"import": "./src/chat/InlineModelPicker.tsx"
-		},
 		"./chat/InputBarBackground": {
 			"types": "./src/chat/InputBarBackground.tsx",
 			"import": "./src/chat/InputBarBackground.tsx"
@@ -465,10 +461,6 @@
 		"./chat/MessageVisualView": {
 			"types": "./src/chat/MessageVisualView.tsx",
 			"import": "./src/chat/MessageVisualView.tsx"
-		},
-		"./chat/ModelConfiguration": {
-			"types": "./src/chat/ModelConfiguration.tsx",
-			"import": "./src/chat/ModelConfiguration.tsx"
 		},
 		"./chat/ModelSelectorView": {
 			"types": "./src/chat/ModelSelectorView.tsx",
