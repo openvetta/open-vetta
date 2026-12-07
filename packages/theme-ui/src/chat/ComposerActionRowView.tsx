@@ -1,4 +1,3 @@
-import { HoverCard } from "radix-ui";
 import {
 	type ComponentPropsWithoutRef,
 	type JSX,
@@ -21,9 +20,10 @@ import {
 	Popover,
 	PopoverContent,
 	PopoverTrigger,
+	Tooltip,
 } from "@vetta-org/ui";
 import { SessionTopMenuItems } from "@vetta-org/ui/session-top-item";
-import { FLOATING_SURFACE_CLASS, cn } from "@vetta-org/ui/utils";
+import { cn } from "@vetta-org/ui/utils";
 import { composerActionRowWidth, fitComposerActions } from "./composer-action-fit";
 import type { HeaderActionBarItem } from "./HeaderActionBarView";
 import { headerActionToneBadgeClass } from "./HeaderActionBarView";
@@ -126,63 +126,24 @@ const ActionButton = forwardRef<HTMLButtonElement, ActionButtonProps>(function A
 const HINT_LINK_ICON =
 	"pointer-events-none flex size-3.5 shrink-0 items-center justify-center text-[14px] [&>*]:max-h-3.5 [&>*]:max-w-3.5";
 const HINT_LINK =
-	"flex h-6 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:bg-accent focus-visible:text-foreground";
+	"flex h-6 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-foreground/[0.07] hover:text-foreground focus-visible:bg-foreground/[0.07] focus-visible:text-foreground";
 
 /**
- * 悬停按钮时的提示卡：一行，左边标题，右边插件给的快捷入口（有图标时只显示图标，名称作悬浮提示）。
- * 代替原生 title，入口才点得到；鼠标从按钮移进卡片时不会收起。
- * 按下按钮就立刻收起（不播淡出），并在鼠标离开按钮前不再弹出：点按钮是要打开别的东西（菜单、气泡、舞台），
- * 提示卡在这时冒出来只会闪一下。Radix 的延时打开计时器不随受控 `open` 取消，所以打开请求要在这里再过一道。
- * 也不随键盘焦点弹出：舞台、对话框关闭时焦点会还给按钮，那时弹卡同样是闪一下。
- * `children` 是触发器（可以是另一个 Radix 触发器），提示卡的事件经 asChild 合并到它身上。
+ * 悬停按钮时的提示：一行，左边标题，右边插件给的快捷入口（有图标时只显示图标，名称作悬浮提示）。
+ * 用通用 `Tooltip`：代替原生 title，入口才点得到；按下按钮、键盘焦点都不弹（理由见 `Tooltip`）。
+ * `children` 是触发器（可以是另一个 Radix 触发器），提示的事件经 asChild 合并到它身上。
  */
 function HoverHint({ item, children }: { readonly item: ComposerActionItem; readonly children: ReactElement }): JSX.Element {
-	const [open, setOpen] = useState(false);
-	const [pressed, setPressed] = useState(false);
-	const pointer = useRef({ over: false, pressed: false });
 	const links = item.tooltipLinks ?? [];
 	return (
-		<HoverCard.Root
-			open={open}
-			onOpenChange={(next) => {
-				if (next && (!pointer.current.over || pointer.current.pressed)) return;
-				setOpen(next);
-			}}
-			openDelay={400}
-			closeDelay={links.length > 0 ? 150 : 0}
-		>
-			<HoverCard.Trigger
-				asChild
-				onPointerEnter={() => {
-					pointer.current.over = true;
-				}}
-				onPointerLeave={() => {
-					pointer.current = { over: false, pressed: false };
-					setPressed(false);
-				}}
-				onPointerDown={() => {
-					pointer.current.pressed = true;
-					setPressed(true);
-					setOpen(false);
-				}}
-			>
-				{children}
-			</HoverCard.Trigger>
-			<HoverCard.Portal>
-				<HoverCard.Content
-					side="top"
-					sideOffset={8}
-					collisionPadding={8}
-					data-composer-action-hint={item.key}
-					className={cn(
-						FLOATING_SURFACE_CLASS,
-						"no-drag z-50 flex max-w-64 origin-(--radix-hover-card-content-transform-origin) items-center gap-1.5 rounded-xl py-1 pr-1 pl-2.5 text-[12px] outline-hidden duration-100 data-[side=top]:slide-in-from-bottom-1 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95",
-						!pressed && "data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
-					)}
-				>
-					<p className={cn("min-w-0 truncate font-medium text-foreground", links.length === 0 && "py-1 pr-1.5")}>
-						{item.title}
-					</p>
+		<Tooltip
+			interactive={links.length > 0}
+			sideOffset={8}
+			data-composer-action-hint={item.key}
+			className={cn(links.length > 0 && "py-1 pr-1")}
+			content={({ close }) => (
+				<>
+					<p className="min-w-0 truncate font-medium">{item.title}</p>
 					{links.map((link) => (
 						<button
 							key={link.id}
@@ -190,7 +151,7 @@ function HoverHint({ item, children }: { readonly item: ComposerActionItem; read
 							title={link.label}
 							aria-label={link.label}
 							onClick={() => {
-								setOpen(false);
+								close();
 								link.onSelect();
 							}}
 							className={cn(HINT_LINK, link.icon ? "w-6" : "px-1.5")}
@@ -198,9 +159,11 @@ function HoverHint({ item, children }: { readonly item: ComposerActionItem; read
 							{link.icon ? <span className={HINT_LINK_ICON}>{link.icon}</span> : link.label}
 						</button>
 					))}
-				</HoverCard.Content>
-			</HoverCard.Portal>
-		</HoverCard.Root>
+				</>
+			)}
+		>
+			{children}
+		</Tooltip>
 	);
 }
 
