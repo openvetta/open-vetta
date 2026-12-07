@@ -133,11 +133,13 @@ describe("Desktop RuntimeHost model-call frame contract", () => {
 		assertCanonicalModelCallFrame(before);
 		assertCanonicalModelCallFrame(after);
 		const beforeNames = toolNames(before.body.tools);
-		expect(beforeNames).toContain("plugin_model_call_frame");
+		// Plugin tools load on demand: the plugin tool is listed in the deferred index, not sent in full.
+		expect(beforeNames).not.toContain("plugin_model_call_frame");
+		expect(JSON.stringify(before.body.input)).toContain("- plugin_model_call_frame");
 		expect(beforeNames).toContain("ask_user_question");
 		expect(JSON.stringify(before.body.input)).toContain("Model-call frame plugin instruction");
 		const afterNames = toolNames(after.body.tools);
-		expect(afterNames).not.toContain("plugin_model_call_frame");
+		expect(JSON.stringify(after.body.input)).not.toContain("plugin_model_call_frame");
 		expect(afterNames).not.toContain("ask_user_question");
 		expect(JSON.stringify(after.body.input)).not.toContain("Model-call frame plugin instruction");
 		expect(sharedProviderBody(after.body)).not.toEqual(sharedProviderBody(before.body));
