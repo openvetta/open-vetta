@@ -7,6 +7,7 @@ import {
 	parsePluginReloadCommand,
 	runPluginAddCommand,
 	runPluginCommand,
+	type PluginCommandDependencies,
 } from "../src/command.js";
 
 describe("plugin add command", () => {
@@ -123,7 +124,7 @@ describe("docs command reports the running Vetta's Plugin API", () => {
 		return root;
 	}
 
-	async function docs(root: string, json: boolean, runAction: () => Promise<unknown>) {
+	async function docs(root: string, json: boolean, runAction: PluginCommandDependencies["runAction"]) {
 		let stdout = "";
 		const code = await runPluginCommand(
 			{ type: "docs", json, checkLatest: false },
@@ -142,10 +143,15 @@ describe("docs command reports the running Vetta's Plugin API", () => {
 
 	it("states the host version and that the project floor fits", async () => {
 		const root = pluginProject("^2.14.0");
-		const runAction = vi.fn().mockResolvedValue({ pluginApiVersion: "2.16.0" });
+		// 只认 plugins.query 的 host 操作：输出里出现这个版本，就说明问对了宿主。
+		const runAction = async (actionId: string, input: unknown) => {
+			if (actionId === "plugins.query" && (input as { operation?: unknown }).operation === "host") {
+				return { pluginApiVersion: "2.16.0" };
+			}
+			throw new Error(`unexpected action ${actionId}`);
+		};
 
 		const text = await docs(root, false, runAction);
-		expect(runAction).toHaveBeenCalledWith("plugins.query", { operation: "host" });
 		expect(text.code).toBe(0);
 		expect(text.stdout).toContain(
 			"Running Vetta supports Plugin API 2.16.0. APIs the manual marks above 2.16.0 are unavailable there.",
