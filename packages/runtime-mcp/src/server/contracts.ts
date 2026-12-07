@@ -10,6 +10,8 @@ import type {
 
 /** Transport-neutral observation of one managed MCP server. */
 export interface McpServerView {
+	/** Monotonic per supervisor; a restart, reconfiguration or reconnect always yields a new value. */
+	readonly generation: number;
 	readonly name: string;
 	readonly config: McpServerConfig;
 	readonly status: McpServerStatus;
@@ -48,6 +50,8 @@ export interface McpServerSupervisorState {
 export interface McpServerSupervisorStats {
 	readonly totalServers: number;
 	readonly readyServers: number;
+	/** Servers published from a cached catalog whose process has not been started. */
+	readonly idleServers: number;
 	readonly errorServers: number;
 	readonly totalTools: number;
 	readonly totalResources: number;

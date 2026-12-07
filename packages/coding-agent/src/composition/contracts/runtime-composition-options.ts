@@ -17,7 +17,7 @@ import type {
 import type { McpRuntimeToolSource } from "@vetta/runtime-mcp";
 import type { ConversationOwnershipManager } from "@vetta/runtime-storage/conversation";
 import type { SubagentTypeRegistryLike } from "@vetta/runtime-subagents";
-import type { CodingToolResultPolicy } from "@vetta/runtime-tools";
+import type { CodingToolResultPolicy, ImageTextRecognizer } from "@vetta/runtime-tools";
 import type { CodingAgentKnowledgeRuntime } from "../../features/knowledge/contracts.js";
 import type { CodingAgentSessionAssistancePreferenceReader } from "../../features/session-assistance/session-assistance-contract.js";
 import type { CodingAgentTodoRuntime } from "../../features/todo/contracts.js";
@@ -25,6 +25,10 @@ import type { CodingAgentMemoryRolloverRuntime } from "../../memory/index.js";
 import type { ModelInputImageProcessor } from "../../model-context/image-normalization.js";
 import type { CodingAgentModePromptResolver } from "../../model-context/system-prompt-sources.js";
 import type { ConversationScenario } from "../../profiles/index.js";
+import type { ToolDisclosureMode } from "../../tool-policy/disclosure/contracts.js";
+
+export type { ToolDisclosureMode };
+
 import type {
 	CodingAgentCompactionExtensionRuntime,
 	CodingAgentCompactionRuntimeOptions,
@@ -82,6 +86,8 @@ export interface CodingAgentRuntimeModelOptions {
 	readonly streamFn?: AgentCoreTurnEngineOptions["streamFn"];
 	/** 模型图片处理由最终平台选择；缺省时安全省略图片，不隐式选择 Node 实现。 */
 	readonly modelInputImageProcessor?: ModelInputImageProcessor;
+	/** 当前模型不收图片时，宿主用它把图片识别成文字；缺省则图片以"OCR 不可用"占位。 */
+	readonly imageTextRecognizer?: ImageTextRecognizer;
 }
 
 export interface CodingAgentRuntimeToolOptions {
@@ -96,6 +102,11 @@ export interface CodingAgentRuntimeToolOptions {
 	readonly knowledgeRuntime?: CodingAgentKnowledgeRuntime;
 	/** 仅用于保留宿主既有系统提示词合同；不会把名称对应的工具加入可执行 Tool Frame。 */
 	readonly systemPromptAdvertisedToolNames?: readonly string[];
+	/**
+	 * `progressive` (default) sends only the always-loaded tools in full and lists the rest for
+	 * `tool_search`; `full` sends every eligible tool. An explicit activation always runs `full`.
+	 */
+	readonly toolDisclosure?: ToolDisclosureMode;
 	readonly mcpSource?: McpRuntimeToolSource;
 	readonly tokenBudget?: number;
 	readonly reservedOutputTokens?: number;
@@ -210,6 +221,8 @@ export interface CodingAgentRuntimeContextOptions {
 	readonly createTodoRuntime?: (sessionOptions: CodingAgentRuntimeSessionOptions) => CodingAgentTodoRuntime;
 	/** 运行中读取压缩设置；未提供时使用 Coding Agent 既有默认值。 */
 	readonly resolveCompactionSettings?: CodingAgentCompactionRuntimeOptions["resolveSettings"];
+	/** 每个 Turn 读取「按需加载工具」设置；返回值优先于 `toolDisclosure`。显式工具列表恒为 "full"，不受它影响。 */
+	readonly resolveToolDisclosure?: () => ToolDisclosureMode;
 	/** 读取自动标题、输入预测的专用模型与档位；未提供或未指定时用会话模型的最低档。 */
 	readonly readSessionAssistancePreference?: CodingAgentSessionAssistancePreferenceReader;
 	/** 为每个 Session 创建 Extension 压缩事件的窄适配器。 */

@@ -189,6 +189,7 @@ export function createDesktopRuntimeComposition(): DesktopRuntimeComposition {
 				agentRuntime: { runtime: agentRuntime },
 				modelRegistry: modelRuntime,
 				resolveCompactionSettings: () => runtimeConfiguration.readCompactionSettings(),
+				resolveToolDisclosure: () => runtimeConfiguration.readToolDisclosureMode(),
 				readSessionAssistancePreference: async (operation) => {
 					const { sessionAssistance } = await readDesktopConfig();
 					return operation === "title.generate" ? sessionAssistance?.title : sessionAssistance?.promptPrediction;

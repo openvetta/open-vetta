@@ -1,4 +1,4 @@
-import { Popover, PopoverContent, PopoverTrigger } from "@shared/components/ui/popover";
+import { Popover, PopoverBubbleContent, PopoverTrigger } from "@shared/components/ui/popover";
 import { cn } from "@shared/lib/utils";
 import { AgentAvatarView } from "@vetta-org/theme-ui/chat/AgentAvatarView";
 import { useState } from "react";
@@ -98,14 +98,12 @@ export function InputBarMention({
 						</span>
 					</button>
 				</PopoverTrigger>
-				<PopoverContent
-					side="top"
-					align="start"
-					sideOffset={8}
-					className="w-[268px] gap-0 overflow-hidden p-0"
-				>
-					<div className="flex items-baseline justify-between gap-2 border-b border-border/60 px-3 py-2">
-						<span className="text-[12px] font-medium text-foreground">{model.labels.title}</span>
+				{/* 与输入栏其他提示同一种气泡：尖角指着 @，上方放不下时翻到下方。 */}
+				<PopoverBubbleContent side="top" align="start" sideOffset={8} className="w-[252px] p-1.5">
+					<div className="flex items-baseline justify-between gap-2 px-2 pt-1 pb-1.5">
+						<span className="text-[11px] font-medium tracking-wide text-muted-foreground">
+							{model.labels.title}
+						</span>
 						{hasSelection ? (
 							<button
 								type="button"
@@ -119,20 +117,16 @@ export function InputBarMention({
 						) : null}
 					</div>
 					{model.participants.length === 0 ? (
-						<p className="px-3 py-6 text-center text-[12px] text-muted-foreground">
-							{model.labels.empty}
-						</p>
+						<p className="px-2 py-5 text-center text-[12px] text-muted-foreground">{model.labels.empty}</p>
 					) : (
-						<div className="max-h-[264px] overflow-y-auto p-1.5 no-scrollbar">
+						<div className="flex max-h-[264px] flex-col gap-0.5 overflow-y-auto no-scrollbar">
 							{model.participants.map((participant) => (
 								<MentionRow key={participant.id} participant={participant} />
 							))}
 						</div>
 					)}
-					<p className="border-t border-border/60 px-3 py-1.5 text-[11px] text-muted-foreground">
-						{model.labels.hint}
-					</p>
-				</PopoverContent>
+					<p className="px-2 pt-2 pb-1 text-[11px] leading-4 text-muted-foreground/80">{model.labels.hint}</p>
+				</PopoverBubbleContent>
 			</Popover>
 		</span>
 	);
@@ -145,8 +139,8 @@ function MentionRow({ participant }: { readonly participant: MentionParticipant 
 			aria-pressed={participant.selected}
 			data-selected={participant.selected}
 			className={cn(
-				"group flex w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-left transition-colors",
-				participant.selected ? "bg-primary/10" : "hover:bg-accent/70",
+				"group flex w-full items-center gap-2.5 rounded-[10px] px-2 py-1.5 text-left transition-colors",
+				participant.selected ? "bg-primary/10" : "hover:bg-foreground/[0.06]",
 			)}
 			onClick={participant.onSelect}
 		>
@@ -159,13 +153,11 @@ function MentionRow({ participant }: { readonly participant: MentionParticipant 
 				/>
 				<MentionStatusDot status={participant.status} />
 			</span>
-			<span className="flex min-w-0 flex-1 flex-col gap-0.5">
-				<span className="flex min-w-0 items-center gap-1.5">
+			<span className="flex min-w-0 flex-1 flex-col">
+				<span className="flex min-w-0 items-baseline gap-1.5">
 					<span className="truncate text-[12.5px] font-medium text-foreground">{participant.name}</span>
-					{participant.badgeLabel ? (
-						<span className="shrink-0 rounded-full bg-muted px-1.5 py-px text-[10px] leading-[15px] text-muted-foreground">
-							{participant.badgeLabel}
-						</span>
+					{participant.badgeLabel && participant.badgeLabel !== participant.name ? (
+						<span className="shrink-0 text-[11px] text-muted-foreground/80">{participant.badgeLabel}</span>
 					) : null}
 				</span>
 				{participant.statusLabel ? (

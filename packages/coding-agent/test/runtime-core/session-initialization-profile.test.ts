@@ -60,6 +60,7 @@ describe("Coding Agent session initialization profile", () => {
 			"enableSubagents",
 			"generateCompaction",
 			"hookConfigLayers",
+			"imageTextRecognizer",
 			"initialModel",
 			"initialThinkingLevel",
 			"knowledgeRuntime",
@@ -73,6 +74,7 @@ describe("Coding Agent session initialization profile", () => {
 			"resolveModePrompt",
 			"resolvePromptResource",
 			"resolveSystemPromptOptions",
+			"resolveToolDisclosure",
 			"sessionExtensionFunctions",
 			"streamFn",
 			"subagentMaxConcurrent",
@@ -80,6 +82,7 @@ describe("Coding Agent session initialization profile", () => {
 			"subagentTypeRegistry",
 			"subagentWorkspacePort",
 			"systemPromptAdvertisedToolNames",
+			"toolDisclosure",
 			"workspaceFacts",
 		]);
 		expect(profile.createSessionHookAdapterFactories).toBe(createSessionHookAdapterFactories);

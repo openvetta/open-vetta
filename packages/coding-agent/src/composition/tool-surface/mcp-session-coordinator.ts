@@ -7,21 +7,19 @@ import {
 } from "@vetta/runtime-core";
 import { sessionExtensionObservation } from "@vetta/runtime-core/session-extensions";
 import {
-	createMcpDeferredToolController,
 	createMcpRuntimeToolSynchronizer,
-	type McpDeferredToolController,
+	type McpRuntimeToolDescriptor,
 	type McpRuntimeToolRegistry,
 	type McpRuntimeToolSnapshot,
 	type McpRuntimeToolSource,
 	type McpRuntimeToolView,
 } from "@vetta/runtime-mcp";
-import type { CodingAgentPluginMcpRuntime, CodingAgentToolActivation } from "../../runtime-contracts/index.js";
+import type { CodingAgentPluginMcpRuntime } from "../../runtime-contracts/index.js";
 import { CODING_AGENT_MCP_RELOAD_FINISHED, CODING_AGENT_MCP_RELOAD_STARTED } from "./mcp-session-extension-contract.js";
 
 export interface CodingAgentMcpSessionIndexes {
 	readonly pluginMcpRuntimes: RuntimeSessionValueIndex<CodingAgentPluginMcpRuntime>;
 	readonly resourceContexts: RuntimeSessionValueIndex<RuntimeResourceContext>;
-	readonly mcpControllers: RuntimeSessionValueIndex<McpDeferredToolController>;
 	readonly mcpRefreshObservedSessions: RuntimeSessionMarkerIndex;
 }
 
@@ -32,21 +30,16 @@ export interface CodingAgentMcpSessionCoordinatorOptions {
 	readonly observationPublisher?: RuntimeObservationPublisher;
 }
 
-export interface CodingAgentMcpSessionControllerOptions {
-	readonly sessionId: string;
-	readonly activation: CodingAgentToolActivation;
-	readonly pluginRuntime?: CodingAgentPluginMcpRuntime;
-}
-
 export interface CodingAgentMcpSessionCoordinator {
 	readonly sharedRuntimeAvailable: boolean;
-	createSessionController(options: CodingAgentMcpSessionControllerOptions): McpDeferredToolController | undefined;
+	/** Shared and Session plugin MCP tools as currently registered; plugin tools win a name clash. */
+	readSessionCatalog(sessionId: string): readonly McpRuntimeToolDescriptor[];
 	refreshSession(sessionId: string, reportPromptBoundary: boolean): Promise<McpRuntimeToolSnapshot | undefined>;
 	readInheritedToolView(pluginRuntime?: CodingAgentPluginMcpRuntime): Promise<McpRuntimeToolView>;
 	dispose(): void;
 }
 
-/** 组合共享 MCP、Session Plugin MCP、渐进披露状态与模型调用边界刷新。 */
+/** 组合共享 MCP、Session Plugin MCP 与模型调用边界刷新。 */
 export async function createCodingAgentMcpSessionCoordinator(
 	options: CodingAgentMcpSessionCoordinatorOptions,
 ): Promise<CodingAgentMcpSessionCoordinator> {
@@ -82,7 +75,6 @@ export async function createCodingAgentMcpSessionCoordinator(
 			const baseSnapshot = await synchronizer?.refresh();
 			const pluginSnapshot = await pluginRuntime?.refresh();
 			const snapshot = mergeMcpSnapshots(baseSnapshot, pluginSnapshot);
-			if (snapshot) options.indexes.mcpControllers.get(sessionId)?.refresh(snapshot);
 			const changed = snapshot?.revision !== before?.revision;
 			if (reportPromptBoundary && (firstPromptRefresh || changed) && resourceContext) {
 				if (!startReported) {
@@ -121,19 +113,9 @@ export async function createCodingAgentMcpSessionCoordinator(
 
 	return {
 		sharedRuntimeAvailable: synchronizer !== undefined,
-		createSessionController(controllerOptions) {
-			if (!synchronizer && !controllerOptions.pluginRuntime) return undefined;
-			const controller = createMcpDeferredToolController({
-				sessionId: controllerOptions.sessionId,
-				deferredEnabled: controllerOptions.activation.mode !== "explicit",
-				explicitToolNames:
-					controllerOptions.activation.mode === "explicit"
-						? new Set(controllerOptions.activation.toolNames)
-						: undefined,
-			});
-			const snapshot = mergeMcpSnapshots(synchronizer?.snapshot(), controllerOptions.pluginRuntime?.snapshot());
-			if (snapshot) controller.refresh(snapshot);
-			return controller;
+		readSessionCatalog(sessionId) {
+			const pluginRuntime = options.indexes.pluginMcpRuntimes.get(sessionId);
+			return mergeMcpSnapshots(synchronizer?.snapshot(), pluginRuntime?.snapshot())?.tools ?? [];
 		},
 		refreshSession,
 		async readInheritedToolView(pluginRuntime) {

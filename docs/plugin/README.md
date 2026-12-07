@@ -10,6 +10,8 @@
 > npx vetta-plugin-cli docs --check-latest
 > ```
 >
+> 它还会打印正在运行的 Vetta 支持的 Plugin API 版本：手册里标了 `Plugin API ^x.y.z` 且高于它的接口，在用户这台机器上用不了。
+>
 > 落后就按它打印的命令升级 SDK 并重读。`docs` 的输出永远比手册和 `AGENTS.md` 新（`npx` 默认取最新的 CLI），冲突时以它为准。
 
 ## 文档导航

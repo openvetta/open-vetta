@@ -9,12 +9,20 @@ import {
 	type McpServerInteractionHandlers,
 	type McpServerSupervisor,
 } from "@vetta/runtime-mcp";
-import { createMcpClient, createNodeMcpSupervisor, FileMcpConfigSource } from "@vetta/runtime-node/mcp";
+import {
+	createMcpClient,
+	createNodeMcpSupervisor,
+	FileMcpConfigSource,
+	FileMcpServerCatalogCache,
+} from "@vetta/runtime-node/mcp";
 import { isSshProjectUri } from "@vetta/ssh-transport";
 import { ensureOpenMarketplaceManagedMcpRuntime } from "../abilities/open-marketplace/open-marketplace-mcp-runtime-host.js";
+import { getApplicationCacheService } from "../cache/application-cache-service.js";
 import { getDesktopMcpElicitationBroker } from "../conversations/mcp-elicitation-broker.js";
 import { getAppLogger } from "../logger.js";
 import { type DesktopMcpResourceScope, resolveDesktopMcpServerResourceScope } from "./mcp-resource-scope.js";
+
+const MCP_CATALOG_CACHE_NAMESPACE = "mcp-catalog";
 
 export interface DesktopMcpSupervisorOptions {
 	readonly projectRoot: string;
@@ -102,6 +110,9 @@ export function createDesktopMcpSupervisor(options: DesktopMcpSupervisorOptions)
 		enabled: true,
 		configSource,
 		includeBuiltinServers: !options.dynamicOnly && options.resourceScope !== "workspace",
+		catalogCache: new FileMcpServerCatalogCache({
+			directory: getApplicationCacheService().namespace(MCP_CATALOG_CACHE_NAMESPACE).rootDir,
+		}),
 		clientFactory: (name, config, clientOptions) => {
 			const runtimeId = config.type === "http" ? managedRuntimeId(config) : undefined;
 			const resolvedConfig: McpServerConfig =

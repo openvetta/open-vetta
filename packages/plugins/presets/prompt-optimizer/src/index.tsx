@@ -15,6 +15,7 @@ export default definePlugin({
 			i18n: ctx.i18n,
 			notify: (options) => ctx.ui.notify(options),
 			openSettings: () => ctx.ui.openWorkspaceView(SETTINGS_VIEW_ID),
+			recentMessages: (limit) => ctx.conversation.getMessages({ limit }),
 		});
 
 		// 模型选择器左边的按钮：草稿交给模型改写，改完写回输入框或在舞台上挑。

@@ -1,6 +1,6 @@
 import type { ToolPhase } from "@vetta/agent-core";
 import type { AssistantMessageEvent, CacheUsageReporting } from "@vetta/ai";
-import type { RuntimeEventSource, SessionError } from "./contracts.js";
+import type { RuntimeEventSource, SessionError, SessionNoticeCode } from "./contracts.js";
 import type { RuntimeFailure } from "./failure-contract.js";
 import type { SessionExtensionObservation } from "./session-extensions/contracts.js";
 
@@ -98,6 +98,12 @@ export type RuntimeSessionObservationEvent = RuntimeSessionObservationBase &
 				readonly failure?: RuntimeFailure;
 		  }
 		| { readonly type: "active_tools_update"; readonly activeToolNames: readonly string[] }
+		| {
+				readonly type: "session.notice";
+				readonly code: SessionNoticeCode;
+				readonly provider: string;
+				readonly modelId: string;
+		  }
 		| {
 				readonly type: "compaction.start";
 				readonly reason: "threshold" | "overflow" | "manual";

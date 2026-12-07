@@ -53,6 +53,12 @@ describe("Desktop Runtime composition boundary", () => {
 		);
 	});
 
+	it("binds the persisted tool loading switch into Turn admission", () => {
+		expect(productionSources.composition).toContain(
+			"resolveToolDisclosure: () => runtimeConfiguration.readToolDisclosureMode()",
+		);
+	});
+
 	it("keeps the Runtime entry limited to singleton lifecycle ownership", () => {
 		expect(productionSources.runtimeEntry).toContain("DesktopRuntimeController");
 		expect(productionSources.runtimeEntry).not.toContain("CatalogRoutedRuntimeHostSessionBackend");

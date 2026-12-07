@@ -1,6 +1,7 @@
 export type {
 	BranchSummarySettings,
 	CodingAgentCompactionConfiguration,
+	CodingAgentToolsConfiguration,
 	CompactionSettings,
 	HostSettingsPort,
 	ImageSettings,
@@ -17,12 +18,16 @@ export type {
 	SettingsLifecyclePort,
 	SettingsScope,
 	SettingsStoragePort,
+	ToolDisclosureMode,
 } from "../settings/index.js";
 export {
 	CODING_AGENT_COMPACTION_CONFIGURATION,
 	CODING_AGENT_COMPACTION_CONFIGURATION_ID,
+	CODING_AGENT_TOOLS_CONFIGURATION,
+	CODING_AGENT_TOOLS_CONFIGURATION_ID,
 	createInMemorySettingsRuntime,
 	createSettingsRuntimeFromStorage,
 	MemorySettingsStorage,
 	SettingsRuntime,
+	toToolDisclosureMode,
 } from "../settings/index.js";

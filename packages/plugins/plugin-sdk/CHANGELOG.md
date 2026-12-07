@@ -4,10 +4,17 @@ All notable changes to `@vetta-org/plugin-sdk` are documented in this file.
 
 ## [Unreleased]
 
+- 官方插件新增 `ctx.official.plugins.hostApiVersion()`：返回正在运行的 Vetta 支持的 Plugin API 版本，`vetta-plugin-cli docs` 借此告诉 Agent 哪些手册里标了 `Plugin API ^x.y.z` 的接口在用户这台机器上还不能用。此前手册总是随 npm 最新版，而用户的 Vetta 可能更旧，Agent 无从知道。仅官方插件可用，不涉及清单字段，`pluginApiVersion` 不变。
+
+- 输入框按钮提示卡里不带 `icon` 的 `tooltipLinks` 入口改为文字链接，接在说明末尾（没有说明时在标题下一行），不再挤在标题右边当文字按钮。带图标的入口不变。
+
+- 输入框按钮的声明新增 `tooltipDescription`，需要 Plugin API `^2.16.0`：提示卡里标题下面的一句说明（最长 80 字）。只有图标的按钮光看标题往往猜不出点了会怎样，此前提示卡只能放一行标题。旧宿主忽略这个字段，不需要为它提高 `pluginApiVersion` 下限。
+
 ## [0.3.21] — 2026-12-07
 
 - 新增输入框按钮 `ctx.ui.registerComposerAction()`，需要 Plugin API `^2.15.0` 与新权限 `ui.slot.composer-action`：在输入框模型选择器左侧放图标按钮，声明方式与顶栏动作相同（`useAction` hook，`onClick` / `menuItems` / `popover` 三选一），另有 `busy` 让宿主显示转圈并拦下点击。此前插件只能在输入框下方放开关型的 input action，做不了「对正在写的这段话做点什么」这种一次性动作。按钮放不下时宿主会从右往左收进这一行最右边的收纳，插件不要假定自己一定露在输入框上。
 - 输入框按钮的声明新增 `tooltipLinks`：鼠标停在按钮上时宿主弹出写着 `title` 的提示卡，这些入口（最多 3 个，`{ id, label, icon?, onSelect }`）和标题排在同一行、在它右边，有图标时只显示图标，用来放「设置」这类与按钮相关、又不值得单占一格的去处。按钮收进收纳时不显示。
+- 新增 `ctx.conversation.getMessages({ limit })`，需要 Plugin API `^2.16.0` 与 `agent.session.read`：一次性读出当前活动会话最近的消息，与 `useConversationMessages()` 同源。此前在点击回调这类拿不到 hook 的地方，只能从订阅之后的 `message-added` 事件自己攒，订阅之前的历史拿不到；为此在常驻组件里挂 hook 又会让它随流式输出不停重渲。旧宿主上方法不存在，用前判断。
 - 新权限 `conversation.draft.write`：输入框按钮通过 `context.draft.replace(text)` 整体替换草稿，用户按撤销能回到替换前。读草稿沿用 `conversation.draft.read`（`context.draft.read()`），未授予时读到空串、写入被忽略。上下文只给 `hasDraft` 而不推送逐键变化，要全文时在点击回调里读。
 
 ## [0.3.20] — 2026-12-03

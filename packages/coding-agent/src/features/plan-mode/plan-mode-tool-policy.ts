@@ -19,9 +19,6 @@ const READ_ONLY_TOOL_NAMES: ReadonlySet<string> = new Set([
 	"find",
 	"ls",
 	"dir_tree",
-	"render_pdf_page",
-	"extract_text_from_pdf",
-	"extract_text_from_img",
 	"current_time",
 	"progress",
 	"todo",
@@ -33,6 +30,8 @@ const READ_ONLY_TOOL_NAMES: ReadonlySet<string> = new Set([
 	"list_agents",
 	"wait_agent",
 	"interrupt_agent",
+	// Loading a deferred tool only changes the Session tool list; the loaded tool is gated on its own.
+	"tool_search",
 	CODING_AGENT_EXIT_PLAN_MODE_TOOL_NAME,
 ]);
 

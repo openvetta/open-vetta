@@ -1,9 +1,8 @@
 // @vitest-environment jsdom
 
-import { FROSTED_SURFACE_CLASS } from "@vetta-org/ui/utils";
-import { act, createElement, type ReactNode } from "react";
+import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ContextRingModel } from "../hooks/useContextRingModel";
 import type { ContextRingDetailsModel } from "../services/context-ring-details";
 import { ContextRing } from "./ContextRing";
@@ -12,7 +11,6 @@ Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
 const contextRingCapture = vi.hoisted(() => ({
 	includeDetails: [] as boolean[],
-	onOpenChange: null as ((open: boolean) => void) | null,
 	details: null as unknown,
 }));
 
@@ -25,6 +23,7 @@ vi.mock("../hooks/useContextRingModel", () => ({
 			color: "currentColor",
 			isCompacting: false,
 			tooltip: "Context 25% used",
+			hint: { title: "Context", value: "25%", detail: "25k / 100k tokens", percent: 25 },
 			details: includeDetails ? contextRingCapture.details : null,
 		};
 	},
@@ -34,155 +33,139 @@ vi.mock("react-i18next", () => ({
 	useTranslation: () => ({ t: (key: string) => key }),
 }));
 
-vi.mock("@vetta-org/theme-ui/chat", () => ({
+vi.mock("@vetta-org/theme-ui/chat/ContextRingView", () => ({
 	ContextRingView: () => createElement("span", { "data-testid": "context-ring-view" }),
 }));
 
-vi.mock("@shared/components/ui/button", () => ({
-	Button: ({ children, "aria-label": ariaLabel }: { children: ReactNode; "aria-label"?: string }) =>
-		createElement("button", { type: "button", "aria-label": ariaLabel }, children),
-}));
-
-vi.mock("@shared/components/ui/popover", () => ({
-	Popover: ({ children, onOpenChange }: { children: ReactNode; onOpenChange?: (open: boolean) => void }) => {
-		contextRingCapture.onOpenChange = onOpenChange ?? null;
-		return createElement("div", null, children);
-	},
-	PopoverContent: ({ children, className }: { children: ReactNode; className?: string }) =>
-		createElement("section", { className }, children),
-	PopoverTitle: ({ children }: { children: ReactNode }) => createElement("h2", null, children),
-	PopoverTrigger: ({ children }: { children: ReactNode }) => createElement("div", null, children),
-}));
+const model: ContextRingModel = {
+	percent: 25,
+	offset: 10,
+	color: "currentColor",
+	isCompacting: false,
+	tooltip: "Context 25% used",
+	hint: { title: "Context", value: "25%", detail: "25k / 100k tokens", percent: 25 },
+	details: null,
+};
 
 describe("ContextRing", () => {
 	beforeEach(() => {
 		contextRingCapture.includeDetails = [];
-		contextRingCapture.onOpenChange = null;
 		contextRingCapture.details = null;
+		vi.stubGlobal(
+			"ResizeObserver",
+			class {
+				observe() {}
+				unobserve() {}
+				disconnect() {}
+			},
+		);
+	});
+	afterEach(() => {
+		vi.unstubAllGlobals();
 	});
 
-	it("builds and renders details only after the user opens the popover", async () => {
+	it("builds and renders details only after the user opens the stage", async () => {
 		const { container, unmount } = render();
 
-		expect(container.querySelector("button")?.getAttribute("aria-label")).toBe("Context 25% used");
-		expect(container.textContent).not.toContain("contextRing.details.unavailableAfterRestart");
+		expect(trigger(container).getAttribute("aria-label")).toBe("Context 25% used");
+		expect(stage()).toBeNull();
 		expect(contextRingCapture.includeDetails).toHaveLength(0);
 
-		await act(async () => contextRingCapture.onOpenChange?.(true));
+		await open(container);
 
-		expect(container.textContent).toContain("contextRing.details.unavailableAfterRestart");
+		expect(stage()?.textContent).toContain("contextRing.details.unavailableAfterRestart");
 		expect(contextRingCapture.includeDetails).toHaveLength(0);
 
 		await unmount();
 	});
 
-	it("renders the popover with the model selector's frosted surface", async () => {
-		// 上下文构成弹层与模型选择弹层同一层皮：毛玻璃底色，外投影和深色细线由 PopoverContent 自带。
-		const { container, unmount } = render();
-		await act(async () => contextRingCapture.onOpenChange?.(true));
+	it("opens the composition on a stage named by its title and closes with the round button", async () => {
+		const { container, unmount } = render({ ...model, details: details() });
+		await open(container);
 
-		const section = container.querySelector<HTMLElement>("section");
-		expect(section).not.toBeNull();
-		const tokens = new Set((section?.className ?? "").split(/\s+/));
-		for (const token of FROSTED_SURFACE_CLASS.split(/\s+/)) {
-			expect(tokens.has(token)).toBe(true);
-		}
-		expect(tokens.has("p-0")).toBe(true);
+		expect(document.querySelector('[role="dialog"]')?.getAttribute("aria-labelledby")).toBeTruthy();
+		expect(stage()?.textContent).toContain("contextRing.details.stageTitle");
+		expect(stage()?.textContent).toContain("25%");
+
+		await act(async () => click(document.body, '[aria-label="contextRing.details.close"]'));
+		expect(stage()).toBeNull();
 
 		await unmount();
 	});
 
 	it("renders actual context usage with calibrated group tokens and normalized composition", async () => {
-		contextRingCapture.details = details();
-		const { container, unmount } = render({
-			percent: 25,
-			offset: 10,
-			color: "currentColor",
-			isCompacting: false,
-			tooltip: "Context 25% used",
-			details: details(),
-		});
+		const { container, unmount } = render({ ...model, details: details() });
 
-		await act(async () => contextRingCapture.onOpenChange?.(true));
+		await open(container);
 
 		// 两个分项占估算构成的 25% 与 75%，合计 100%。
-		const widths = [...container.querySelectorAll<HTMLElement>("section [aria-label]")].map(
+		const widths = [...(stage()?.querySelectorAll<HTMLElement>("button[aria-label^='group:']") ?? [])].map(
 			(node) => node.style.width,
 		);
 		expect(widths).toEqual(["25%", "75%"]);
-		expect(container.textContent).toContain("8");
-		expect(container.textContent).toContain("24");
-		expect(container.textContent).toContain("contextRing.details.actual");
-		expect(container.textContent).toContain("32 / 400");
-		expect(container.textContent).not.toContain("contextRing.details.estimated");
-		expect(container.textContent).not.toContain("≈");
+		const text = stage()?.textContent ?? "";
+		expect(text).toContain("8");
+		expect(text).toContain("24");
+		expect(text).toContain("contextRing.details.actual");
+		expect(text).toContain("32 / 400");
+		expect(text).toContain("openai/gpt-test");
+		expect(text).not.toContain("≈");
 
 		await unmount();
 	});
 
 	it("opens the selected group as a second pane and returns to the overview", async () => {
-		contextRingCapture.details = details();
-		const { container, unmount } = render({
-			percent: 25,
-			offset: 10,
-			color: "currentColor",
-			isCompacting: false,
-			tooltip: "Context 25% used",
-			details: details(),
-		});
-		await act(async () => contextRingCapture.onOpenChange?.(true));
+		const { container, unmount } = render({ ...model, details: details() });
+		await open(container);
 
-		await act(async () => click(container, '[aria-label="group:tools"]'));
+		await act(async () => click(document.body, '[aria-label="group:tools"]'));
 
-		expect(container.textContent).toContain("tool:read");
-		expect(container.textContent).not.toContain("group:conversation");
+		expect(stage()?.textContent).toContain("tool:read");
+		expect(stage()?.textContent).not.toContain("group:conversation");
 
-		await act(async () => click(container, '[aria-label="contextRing.details.back"]'));
+		await act(async () => click(document.body, '[aria-label="contextRing.details.back"]'));
 
-		expect(container.textContent).toContain("group:conversation");
-		expect(container.textContent).not.toContain("tool:read");
+		expect(stage()?.textContent).toContain("group:conversation");
+		expect(stage()?.textContent).not.toContain("tool:read");
 
 		await unmount();
 	});
 
-	it("resets to the overview when the popover closes", async () => {
-		contextRingCapture.details = details();
-		const { container, unmount } = render({
-			percent: 25,
-			offset: 10,
-			color: "currentColor",
-			isCompacting: false,
-			tooltip: "Context 25% used",
-			details: details(),
-		});
-		await act(async () => contextRingCapture.onOpenChange?.(true));
-		await act(async () => click(container, '[aria-label="group:tools"]'));
+	it("resets to the overview when the stage closes", async () => {
+		const { container, unmount } = render({ ...model, details: details() });
+		await open(container);
+		await act(async () => click(document.body, '[aria-label="group:tools"]'));
 
-		await act(async () => contextRingCapture.onOpenChange?.(false));
-		await act(async () => contextRingCapture.onOpenChange?.(true));
+		await act(async () => click(document.body, '[aria-label="contextRing.details.close"]'));
+		await open(container);
 
-		expect(container.textContent).toContain("group:conversation");
-		expect(container.textContent).not.toContain("tool:read");
+		expect(stage()?.textContent).toContain("group:conversation");
+		expect(stage()?.textContent).not.toContain("tool:read");
 
 		await unmount();
 	});
 });
 
-function render(
-	model: ContextRingModel | null = {
-		percent: 25,
-		offset: 10,
-		color: "currentColor",
-		isCompacting: false,
-		tooltip: "Context 25% used",
-		details: null,
-	},
-): { container: HTMLElement; unmount: () => Promise<void> } {
+function stage(): HTMLElement | null {
+	return document.querySelector<HTMLElement>('[data-slot="dialog-stage"]');
+}
+
+function trigger(container: HTMLElement): HTMLButtonElement {
+	const button = container.querySelector<HTMLButtonElement>("button[aria-label]");
+	if (!button) throw new Error("missing trigger");
+	return button;
+}
+
+async function open(container: HTMLElement): Promise<void> {
+	await act(async () => trigger(container).click());
+}
+
+function render(ringModel: ContextRingModel | null = model): { container: HTMLElement; unmount: () => Promise<void> } {
 	const container = document.createElement("div");
 	document.body.append(container);
 	const root = createRoot(container);
 	act(() => {
-		root.render(createElement(ContextRing, { model }));
+		root.render(createElement(ContextRing, { model: ringModel }));
 	});
 	return {
 		container,

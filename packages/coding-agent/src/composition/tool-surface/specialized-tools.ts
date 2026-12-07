@@ -1,5 +1,4 @@
 import type { AgentFeatureDefinition, ModelCallContributionContext } from "@vetta/runtime-core/kernel";
-import type { CodingToolRegistration } from "@vetta/runtime-tools";
 import {
 	type CodingAgentKnowledgeWriteOperations,
 	createCodingAgentKnowledgeWritePageToolRegistration,
@@ -11,10 +10,8 @@ import {
 	selectCodingAgentToolRegistrations,
 } from "../../runtime-contracts/index.js";
 import { CODING_AGENT_MODEL_TOOL_ORDER } from "../../tool-policy/model-tool-order.js";
-import { declareCodingAgentPlatformTool } from "../../tool-policy/platform-tool-declarations.js";
 
 export interface CodingAgentSpecializedToolOptions {
-	readonly platformRegistrations?: readonly CodingToolRegistration[];
 	readonly knowledgePageWriter?: CodingAgentKnowledgeWriteOperations;
 }
 
@@ -25,14 +22,11 @@ export interface CodingAgentSpecializedToolFeatureOptions {
 	) => Promise<CodingAgentToolActivation> | CodingAgentToolActivation;
 }
 
-/** 组装宿主专用 Tool 与 Coding Agent 的进度、知识写入产品 Tool。 */
+/** 组装 Coding Agent 的进度、知识写入产品 Tool。 */
 export function createCodingAgentSpecializedToolRegistrations(
 	options: CodingAgentSpecializedToolOptions,
 ): readonly CodingAgentRuntimeToolRegistration[] {
 	return [
-		...(options.platformRegistrations ?? [])
-			.map(declareCodingAgentPlatformTool)
-			.map(withCodingAgentSpecializedToolOrder),
 		createProgressToolRegistration({
 			modelOrder: CODING_AGENT_MODEL_TOOL_ORDER.progress,
 		}),
@@ -45,25 +39,6 @@ export function createCodingAgentSpecializedToolRegistrations(
 				]
 			: []),
 	];
-}
-
-const SPECIALIZED_TOOL_MODEL_ORDER: Readonly<Record<string, number>> = {
-	doc_to_pdf: CODING_AGENT_MODEL_TOOL_ORDER.docToPdf,
-	extract_text_from_pdf: CODING_AGENT_MODEL_TOOL_ORDER.extractTextFromPdf,
-	extract_text_from_img: CODING_AGENT_MODEL_TOOL_ORDER.extractTextFromImage,
-	render_pdf_page: CODING_AGENT_MODEL_TOOL_ORDER.renderPdfPage,
-};
-
-function withCodingAgentSpecializedToolOrder(
-	registration: CodingAgentRuntimeToolRegistration,
-): CodingAgentRuntimeToolRegistration {
-	const modelOrder = SPECIALIZED_TOOL_MODEL_ORDER[registration.tool.name];
-	if (modelOrder === undefined) return registration;
-	return {
-		...registration,
-		modelOrder,
-		tool: { ...registration.tool, modelOrder },
-	};
 }
 
 /** 专用工具按 Session 创建，避免把 Composition Root cwd 固化到其他会话。 */

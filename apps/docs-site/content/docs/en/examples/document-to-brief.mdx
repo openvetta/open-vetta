@@ -23,7 +23,7 @@ research/
 output/
 ```
 
-Open several source files first and confirm that they are readable and contain no information that should not be sent to the model. Run OCR for scans or exclude files whose text cannot be extracted, and record that limitation.
+Open several source files first and confirm that they are readable and contain no information that should not be sent to the model. Scanned PDFs and images are read through `read`; when the current model cannot view images, Vetta converts them to text with local OCR automatically. Exclude files whose text still cannot be recognised, and record that limitation.
 
 ## Submit the complete task
 

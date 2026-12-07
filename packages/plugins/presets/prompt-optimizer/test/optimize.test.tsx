@@ -1,11 +1,16 @@
 // @vitest-environment jsdom
 import { act, cleanup, render, renderHook, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { PluginAiCompleteRequest, PluginAiStreamOptions, PluginComposerDraftApi } from "@vetta-org/plugin-sdk";
+import type {
+	ConversationMessage,
+	PluginAiCompleteRequest,
+	PluginAiStreamOptions,
+	PluginComposerDraftApi,
+} from "@vetta-org/plugin-sdk";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cancelOptimize, getFlowState, startOptimize } from "../src/flow";
+import { cancelOptimize, confirmPreset, getFlowState, startOptimize } from "../src/flow";
 import { OptimizeStage } from "../src/OptimizeStage";
-import { buildOptimizeRequest, cleanOptimizedText } from "../src/optimize";
+import { buildOptimizeRequest, cleanOptimizedText, conversationExcerpt } from "../src/optimize";
 import { setRuntime } from "../src/runtime";
 import { useOptimizeAction } from "../src/useOptimizeAction";
 import { type OptimizerSettings, defaultSettings, parseSettings } from "../src/settings";
@@ -33,11 +38,18 @@ let model: FakeModel;
 let notices: Array<{ message: string; variant?: string }>;
 let stored: OptimizerSettings;
 let settingsOpened = 0;
+/** 当前会话里已有的消息，旧的在前。 */
+let conversation: ConversationMessage[];
+
+function message(role: ConversationMessage["role"], text: string): ConversationMessage {
+	return { id: `${role}-${text.slice(0, 8)}`, role, text };
+}
 
 function setup(settings: Partial<OptimizerSettings>): void {
 	model = { answers: [], requests: [], gates: [], hold: false };
 	settingsOpened = 0;
 	notices = [];
+	conversation = [];
 	stored = { ...defaultSettings((key) => key), ...settings };
 	setRuntime({
 		ai: {
@@ -64,6 +76,7 @@ function setup(settings: Partial<OptimizerSettings>): void {
 		openSettings: () => {
 			settingsOpened += 1;
 		},
+		recentMessages: (limit) => conversation.slice(-limit),
 	});
 }
 
@@ -156,6 +169,71 @@ describe("direct optimization", () => {
 	});
 });
 
+describe("referring to the current conversation", () => {
+	it("sends the recent conversation along by default, and nothing of it once turned off", async () => {
+		setup({ mode: "direct", resultCount: 1 });
+		conversation = [message("user", "加一个缓存层"), message("assistant", "建议用内存 LRU 缓存，放在 service 层。")];
+		model.answers = ["Rewrite", "Rewrite"];
+
+		await startOptimize(composer("把上面那个方案改成用 Redis"));
+		await waitFor(() => expect(getFlowState().phase).toBe("idle"));
+		const prompt = model.requests[0].prompt;
+		expect(prompt).toContain("<conversation>");
+		expect(prompt).toContain("建议用内存 LRU 缓存");
+		// 对话在前、草稿在后，模型先看懂上下文再改写。
+		expect(prompt.indexOf("<conversation>")).toBeLessThan(prompt.indexOf("<draft>"));
+
+		stored = { ...stored, useConversation: false };
+		await startOptimize(composer("把上面那个方案改成用 Redis"));
+		await waitFor(() => expect(model.requests).toHaveLength(2));
+		expect(model.requests[1].prompt).not.toContain("LRU");
+		expect(model.requests[1].prompt).not.toContain("<conversation>");
+	});
+
+	it("a new conversation adds nothing to the request", async () => {
+		setup({ mode: "direct", resultCount: 1 });
+		model.answers = ["Rewrite"];
+		await startOptimize(composer("写个登录页"));
+		await waitFor(() => expect(getFlowState().phase).toBe("idle"));
+		expect(model.requests[0].prompt).not.toContain("<conversation>");
+	});
+
+	it("uses the conversation as it was when the button was clicked, even if it moves on while picking a direction", async () => {
+		setup({ mode: "options", resultCount: 1 });
+		conversation = [message("assistant", "方案 A：拆成两个服务")];
+		model.answers = ["Rewrite"];
+
+		await startOptimize(composer("按上面的做"));
+		expect(getFlowState().phase).toBe("choosing");
+		conversation = [...conversation, message("assistant", "方案 B：保持单体")];
+		confirmPreset();
+		await waitFor(() => expect(model.requests).toHaveLength(1));
+		expect(model.requests[0].prompt).toContain("方案 A");
+		expect(model.requests[0].prompt).not.toContain("方案 B");
+	});
+
+	it("keeps the excerpt small: recent text messages only, long ones cut in the middle, capped in total", () => {
+		expect(conversationExcerpt([])).toBeNull();
+		expect(conversationExcerpt([message("assistant", "  "), message("compaction", "summary")])).toBeNull();
+
+		const many = Array.from({ length: 10 }, (_, index) => message(index % 2 ? "assistant" : "user", `turn ${index}`));
+		const recent = conversationExcerpt(many) ?? "";
+		expect(recent).not.toContain("turn 3");
+		expect(recent.startsWith("[user]\nturn 4")).toBe(true);
+		expect(recent.endsWith("[assistant]\nturn 9")).toBe(true);
+
+		const long = `开头说要做什么${"x".repeat(5000)}最后的结论`;
+		const clipped = conversationExcerpt([message("assistant", long)]) ?? "";
+		expect(clipped).toContain("开头说要做什么");
+		expect(clipped).toContain("最后的结论");
+		expect(clipped).toContain("…");
+		expect(clipped.length).toBeLessThan(1600);
+
+		const huge = Array.from({ length: 6 }, (_, index) => message("assistant", `${index}${"y".repeat(3000)}`));
+		expect((conversationExcerpt(huge) ?? "").length).toBeLessThanOrEqual(4200);
+	});
+});
+
 describe("options optimization on the stage", () => {
 	it("pick a direction, then pick one of several versions to put back", async () => {
 		setup({ mode: "options", resultCount: 3 });
@@ -235,11 +313,12 @@ describe("options optimization on the stage", () => {
 });
 
 describe("input-box button", () => {
-	it("stays clickable with an empty draft and offers a settings shortcut in its hover card", () => {
+	it("stays clickable with an empty draft and its hover card explains it and offers a settings shortcut", () => {
 		const { result } = renderHook(() =>
 			useOptimizeAction({ surface: "conversation", cwd: null, hasDraft: false, draft: composer("") }),
 		);
 		expect(result.current.disabled).toBeUndefined();
+		expect(result.current.tooltipDescription).toBe("action.description");
 		expect(result.current.tooltipLinks?.map((link) => link.label)).toEqual(["action.settings"]);
 
 		result.current.tooltipLinks?.[0].onSelect();

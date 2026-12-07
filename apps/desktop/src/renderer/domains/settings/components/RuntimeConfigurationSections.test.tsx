@@ -18,6 +18,7 @@ const translations = vi.hoisted<Record<string, string>>(() => ({
 	"runtimeConfiguration.fields.keepRecentTokens.title": "压缩后保留的最近对话（tokens）",
 	"runtimeConfiguration.fields.keepRecentTokens.description":
 		"每次压缩时，最近约这么多 token 的对话保留原文；更早的内容整理成摘要。数值越大，保留的近期细节越多。",
+	"runtimeConfiguration.fields.loadOnDemand.title": "按需加载工具",
 	"runtimeConfiguration.custom": "自定义",
 	"runtimeConfiguration.fields.resize.maxWidth.title": "最大宽度",
 	"runtimeConfiguration.fields.resize.maxHeight.title": "最大高度",
@@ -265,5 +266,54 @@ describe("Agent 设置的图片处理配置", () => {
 		fireEvent.blur(custom);
 		expect(set).not.toHaveBeenCalled();
 		expect(custom.value).toBe("82");
+	});
+});
+
+describe("Agent 设置的工具加载配置", () => {
+	it("按需加载开关默认打开，关闭时保存 loadOnDemand: false", async () => {
+		const toolsCatalog = (value: RuntimeConfigurationJsonObject): DesktopRuntimeConfigurationCatalog => ({
+			snapshotId: "snapshot-tools",
+			definitionVersion: 1,
+			entries: [
+				{
+					configurationId: "coding.tools",
+					definitionRevisionId: "definition-tools",
+					definitionSourceId: "desktop-builtins",
+					schemaVersion: 1,
+					apply: "next-turn",
+					descriptor: {
+						title: "Tool loading",
+						schema: { type: "object", properties: { loadOnDemand: { type: "boolean" } } },
+					},
+					defaultValue: { loadOnDemand: true },
+					value,
+					redactedPaths: [],
+					appliedLayerIds: [],
+					diagnostics: [],
+					consumers: [{ kind: "runtime", id: "tool-disclosure", support: "native" }],
+				},
+			],
+		});
+		const saved: Array<[string, RuntimeConfigurationJsonObject]> = [];
+		const set = async (id: string, patch: RuntimeConfigurationJsonObject) => {
+			saved.push([id, patch]);
+			return toolsCatalog(patch);
+		};
+		(window as unknown as { vetta: unknown }).vetta = {
+			runtimeConfiguration: {
+				list: vi.fn(async () => toolsCatalog({ loadOnDemand: true })),
+				set,
+				onChanged: vi.fn(() => () => undefined),
+			},
+			plugins: { onOcrProvidersChanged: vi.fn(() => () => undefined) },
+		};
+
+		render(<Harness />);
+
+		const toggle = await screen.findByRole("switch", { name: "按需加载工具" });
+		expect(toggle.getAttribute("aria-checked")).toBe("true");
+		await userEvent.click(toggle);
+		await waitFor(() => expect(saved).toEqual([["coding.tools", { loadOnDemand: false }]]));
+		expect(toggle.getAttribute("aria-checked")).toBe("false");
 	});
 });

@@ -2,8 +2,11 @@ import { createHash } from "node:crypto";
 import {
 	CODING_AGENT_COMPACTION_CONFIGURATION,
 	CODING_AGENT_COMPACTION_CONFIGURATION_ID,
+	CODING_AGENT_TOOLS_CONFIGURATION,
 	type CodingAgentCompactionConfiguration,
 	type ResolvedCompactionSettings,
+	type ToolDisclosureMode,
+	toToolDisclosureMode,
 } from "@vetta/coding-agent/settings";
 import {
 	projectRuntimeConfigurationCatalog,
@@ -19,7 +22,10 @@ import type {
 	DesktopRuntimeConfigurationEntry,
 } from "../../preload/api.js";
 
-const BUILTIN_DEFINITION_SOURCE = { id: "desktop-builtins", revision: "coding-context-images-and-ocr-v2" } as const;
+const BUILTIN_DEFINITION_SOURCE = {
+	id: "desktop-builtins",
+	revision: "coding-context-images-ocr-and-tools-v3",
+} as const;
 const DESKTOP_LAYER_SOURCE_ID = "desktop.runtime-configuration";
 const DESKTOP_LAYER_ID = "desktop.persisted-settings";
 
@@ -90,6 +96,23 @@ export class DesktopRuntimeConfigurationService {
 		}
 	}
 
+	/** 与压缩设置同一条路径：每个 Turn 开始时同步读取快照，设置页改动下一轮生效。 */
+	readToolDisclosureMode(): ToolDisclosureMode {
+		this.synchronize();
+		const lease = this.center.acquire();
+		try {
+			return toToolDisclosureMode(
+				lease.snapshot.read(CODING_AGENT_TOOLS_CONFIGURATION) ?? CODING_AGENT_TOOLS_CONFIGURATION.defaultValue,
+			);
+		} finally {
+			void lease
+				.release()
+				.catch((error) =>
+					this.dependencies.logger.warn("failed to release tool loading configuration snapshot", error),
+				);
+		}
+	}
+
 	async set(
 		configurationId: string,
 		patch: RuntimeConfigurationJsonObject,
@@ -97,6 +120,7 @@ export class DesktopRuntimeConfigurationService {
 		this.synchronize();
 		if (
 			configurationId !== CODING_AGENT_COMPACTION_CONFIGURATION.id &&
+			configurationId !== CODING_AGENT_TOOLS_CONFIGURATION.id &&
 			configurationId !== CODING_IMAGE_CONFIGURATION.id &&
 			configurationId !== VETTA_OCR_CONFIGURATION.id
 		) {
@@ -117,7 +141,8 @@ export class DesktopRuntimeConfigurationService {
 				settings.compaction = toPersistedCompactionSettings(
 					CODING_AGENT_COMPACTION_CONFIGURATION.codec.decode(decoded),
 				);
-			} else if (configurationId === CODING_IMAGE_CONFIGURATION.id) settings.images = decoded;
+			} else if (configurationId === CODING_AGENT_TOOLS_CONFIGURATION.id) settings.tools = decoded;
+			else if (configurationId === CODING_IMAGE_CONFIGURATION.id) settings.images = decoded;
 			else settings.ocr = decoded;
 		});
 		this.dependencies.logger.info("runtime configuration updated", { configurationId });
@@ -136,6 +161,10 @@ export class DesktopRuntimeConfigurationService {
 			});
 			this.center.definitions.upsert({
 				source: BUILTIN_DEFINITION_SOURCE,
+				definition: CODING_AGENT_TOOLS_CONFIGURATION,
+			});
+			this.center.definitions.upsert({
+				source: BUILTIN_DEFINITION_SOURCE,
 				definition: CODING_IMAGE_CONFIGURATION,
 			});
 			this.center.definitions.upsert({
@@ -151,6 +180,8 @@ export class DesktopRuntimeConfigurationService {
 		if (isRecord(compaction)) {
 			values[CODING_AGENT_COMPACTION_CONFIGURATION.id] = projectPersistedCompactionSettings(compaction);
 		}
+		const tools = settings.tools;
+		if (isRecord(tools)) values[CODING_AGENT_TOOLS_CONFIGURATION.id] = toJsonObject(tools);
 		const images = settings.images;
 		if (isRecord(images)) values[CODING_IMAGE_CONFIGURATION.id] = toJsonObject(images);
 		const ocr = settings.ocr;
@@ -167,7 +198,12 @@ export class DesktopRuntimeConfigurationService {
 	}
 
 	private readPersistedValue(configurationId: string): RuntimeConfigurationJsonObject {
-		const field = configurationId === CODING_IMAGE_CONFIGURATION.id ? "images" : "ocr";
+		const field =
+			configurationId === CODING_IMAGE_CONFIGURATION.id
+				? "images"
+				: configurationId === CODING_AGENT_TOOLS_CONFIGURATION.id
+					? "tools"
+					: "ocr";
 		if (configurationId === CODING_AGENT_COMPACTION_CONFIGURATION.id) {
 			const compaction = this.dependencies.readAgentSettings().compaction;
 			return isRecord(compaction) ? projectPersistedCompactionSettings(compaction) : {};
@@ -241,9 +277,12 @@ function resolveConsumers(configurationId: string): DesktopRuntimeConfigurationC
 	if (configurationId === CODING_AGENT_COMPACTION_CONFIGURATION_ID) {
 		return [{ kind: "runtime", id: "context-compaction", support: "native" }];
 	}
+	if (configurationId === CODING_AGENT_TOOLS_CONFIGURATION.id) {
+		return [{ kind: "runtime", id: "tool-disclosure", support: "native" }];
+	}
 	if (configurationId === VETTA_OCR_CONFIGURATION.id) {
 		return [
-			{ kind: "tool", id: "extract_text_from_img", support: "native" },
+			{ kind: "runtime", id: "model-input-image-ocr", support: "native" },
 			{ kind: "runtime", id: "plugin-ocr", support: "native" },
 		];
 	}

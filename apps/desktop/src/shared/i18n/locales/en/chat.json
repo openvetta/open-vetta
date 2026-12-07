@@ -6,6 +6,7 @@
 		"saved": "View {{count}} Q&A notes",
 		"close": "Close note",
 		"contextHint": "Uses the text conversation up to this message. This separate discussion does not affect the main conversation. Q&A is saved automatically.",
+		"historyHint": "All Q&A notes saved in this conversation. Open one to keep asking.",
 		"source": "Back to source message",
 		"sourceUnavailable": "The source message is not in the current branch. Saved notes are still available.",
 		"question": "Your question",
@@ -474,13 +475,23 @@
 		}
 	},
 	"contextRing": {
+		"hint": {
+			"title": "Context",
+			"used": "{{tokens}} / {{window}} tokens",
+			"unknown": "{{window}} window, usage unknown",
+			"compacting": "Compacting context…",
+			"openDetails": "See what's in it"
+		},
 		"tooltip": {
 			"compacting": "Compacting context...",
 			"unknown": "Context window {{window}} (usage unknown)",
 			"usage": "Context {{tokens}} tokens used ({{percent}}%, {{window}} window)"
 		},
 		"details": {
-			"title": "Context composition (latest call)",
+			"stageTitle": "Context composition",
+			"description": "What the latest call sent to the model, grouped by source. Open a group to see each item in it.",
+			"model": "Model",
+			"close": "Close",
 			"actual": "Actual input",
 			"section": "Section",
 			"category": "Category",
@@ -743,6 +754,8 @@
 		},
 		"tokenUsage": {
 			"trigger": "View token usage",
+			"description": "Tokens sent to and received from the model. Cached tokens cost less and come back faster.",
+			"close": "Close",
 			"sessionTitle": "Session tokens",
 			"messageTitle": "Current message tokens",
 			"scopeLabel": "Token usage scope",
@@ -803,6 +816,8 @@
 		},
 		"retryIndicator": "Reconnecting ({{attempt}}/{{maxAttempts}})",
 		"retryReason": "Last request failed: {{reason}}",
+		"modelImageInputUnsupported": "{{model}} does not actually accept image input, so Vetta switched to text recognition and kept going. Turn off \"Vision\" for this model in Model settings.",
+		"dismissNotice": "Dismiss",
 		"streamingPhrases": [
 			"Vetta is replying…",
 			"Please hold on…",
@@ -1156,17 +1171,15 @@
 		"unknown": "Unknown"
 	},
 	"toolLabel": {
+		"notLoaded": "Loaded, call again",
 		"alias": {
 			"ask_user_question": "Ask",
 			"bash": "Run command",
 			"current_time": "Current time",
 			"dir_tree": "Directory tree",
 			"dispatch_workflows": "Dispatch workflows",
-			"doc_to_pdf": "To PDF",
 			"easy_use_vettaApp": "Use app",
 			"edit": "Edit",
-			"extract_text_from_img": "Extract text (image)",
-			"extract_text_from_pdf": "Extract text (PDF)",
 			"find": "Find files",
 			"followup_task": "Follow-up task",
 			"glob": "Match files",
@@ -1179,14 +1192,13 @@
 			"ls": "List",
 			"memory": "Memory",
 			"read": "Read",
-			"render_pdf_page": "Render PDF page",
 			"send_message": "Send message",
 			"shell": "Run command",
 			"spawn_agent": "Spawn agent",
 			"task_output": "Task output",
 			"task_stop": "Stop task",
 			"todo": "Todo",
-			"tool_search": "Tool search",
+			"tool_search": "Load tools",
 			"tree": "Directory tree",
 			"wait_agent": "Wait agent",
 			"write": "Write"

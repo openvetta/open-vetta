@@ -234,6 +234,18 @@ describe("Q&A note interaction", () => {
 		expect(restored.store.get(pendingScrollToEntryAtom)).toEqual({ entryId: "reply" });
 	});
 
+	it("asks with Enter and keeps Shift+Enter as a line break", async () => {
+		const user = userEvent.setup();
+		mount();
+		await askFromSelection(user);
+		const question = screen.getByLabelText("annotations.question") as HTMLTextAreaElement;
+		await user.type(question, "Why{Shift>}{Enter}{/Shift}now?");
+		expect(question.value).toBe("Why\nnow?");
+		expect(saved).toEqual([]);
+		await user.keyboard("{Enter}");
+		await waitFor(() => expect(saved[0]?.turns[0]?.question).toBe("Why\nnow?"));
+	});
+
 	it("opens from selected text and retains the original copy/add-to-input actions", async () => {
 		const user = userEvent.setup();
 		mount();

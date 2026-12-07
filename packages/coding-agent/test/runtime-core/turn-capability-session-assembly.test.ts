@@ -23,6 +23,8 @@ import type { CodingAgentSessionExecutionRuntime } from "../../src/execution/ses
 import { CodingAgentExtensionRunBridge } from "../../src/extensions/runtime/extension-run-bridge.js";
 import { CodingAgentPlanModeRuntime } from "../../src/features/plan-mode/index.js";
 import { CodingAgentTodoRuntime } from "../../src/features/todo/todo-runtime.js";
+import { CodingAgentToolDisclosureRuntime } from "../../src/features/tool-disclosure/index.js";
+import { createCodingAgentImageTextProjection } from "../../src/model-context/model-call-message-finalizer.js";
 import type { CodingAgentContextRuntime } from "../../src/runtime-contracts/index.js";
 import { createFileSettingsRuntime } from "../fixtures/file-settings-runtime.js";
 import { createTestSessionResourceRuntime } from "../fixtures/node-resource-runtime.js";
@@ -105,6 +107,9 @@ describe("Coding Agent Turn Capability session assembly", () => {
 			hookRuntime: {} as unknown as EcosystemHookRuntime,
 			extensionEvents,
 			imageSettingsSnapshots: new CodingAgentImageSettingsSnapshotRouter(),
+			imageTextProjection: createCodingAgentImageTextProjection(),
+			mcpCatalog: () => [],
+			toolDisclosure: new CodingAgentToolDisclosureRuntime({ readMcpCatalog: () => [] }),
 		});
 		disposals.push(() => assembly.dispose());
 		const capabilities = await compileAssemblyCapabilities(assembly);
@@ -204,6 +209,9 @@ describe("Coding Agent Turn Capability session assembly", () => {
 			hookRuntime,
 			extensionEvents: new CodingAgentExtensionRunBridge(),
 			imageSettingsSnapshots: new CodingAgentImageSettingsSnapshotRouter(),
+			imageTextProjection: createCodingAgentImageTextProjection(),
+			mcpCatalog: () => [],
+			toolDisclosure: new CodingAgentToolDisclosureRuntime({ readMcpCatalog: () => [] }),
 		});
 		disposals.push(() => assembly.dispose());
 		expect(runtimeSourceFactory).toHaveBeenCalledWith({ runtimeSkillPaths: [skillDir] });
@@ -287,6 +295,9 @@ describe("Coding Agent Turn Capability session assembly", () => {
 			hookRuntime: createPassthroughHookRuntime(),
 			extensionEvents,
 			imageSettingsSnapshots: new CodingAgentImageSettingsSnapshotRouter(),
+			imageTextProjection: createCodingAgentImageTextProjection(),
+			mcpCatalog: () => [],
+			toolDisclosure: new CodingAgentToolDisclosureRuntime({ readMcpCatalog: () => [] }),
 		});
 		disposals.push(() => assembly.dispose());
 		const capabilities = await compileAssemblyCapabilities(assembly);
@@ -369,6 +380,9 @@ describe("Coding Agent Turn Capability session assembly", () => {
 			hookRuntime: createPassthroughHookRuntime(),
 			extensionEvents: new CodingAgentExtensionRunBridge(),
 			imageSettingsSnapshots: new CodingAgentImageSettingsSnapshotRouter(),
+			imageTextProjection: createCodingAgentImageTextProjection(),
+			mcpCatalog: () => [],
+			toolDisclosure: new CodingAgentToolDisclosureRuntime({ readMcpCatalog: () => [] }),
 		});
 		disposals.push(() => assembly.dispose());
 		const capabilities = await compileAssemblyCapabilities(assembly);
@@ -450,6 +464,9 @@ describe("Coding Agent Turn Capability session assembly", () => {
 			hookRuntime: createPassthroughHookRuntime(),
 			extensionEvents: new CodingAgentExtensionRunBridge(),
 			imageSettingsSnapshots: new CodingAgentImageSettingsSnapshotRouter(),
+			imageTextProjection: createCodingAgentImageTextProjection(),
+			mcpCatalog: () => [],
+			toolDisclosure: new CodingAgentToolDisclosureRuntime({ readMcpCatalog: () => [] }),
 		});
 		disposals.push(() => assembly.dispose());
 		const capabilities = await compileAssemblyCapabilities(assembly);

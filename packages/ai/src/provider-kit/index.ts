@@ -1,3 +1,4 @@
+export * from "./image-input-rejection.js";
 export * from "./provider-credential.js";
 export * from "./provider-error.js";
 export * from "./stream-errors.js";

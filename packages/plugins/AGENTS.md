@@ -25,14 +25,13 @@
 
 ### 唯一真源：`docs/plugin/`
 
-手册写在仓库根的 `docs/plugin/`，**不要在别处维护副本**。它有两个自动出口：
+手册写在仓库根的 `docs/plugin/`，**不要在别处维护副本**。它的自动出口：
 
 | 出口 | 机制 | 到达谁 |
 | --- | --- | --- |
 | npm tarball | `plugin-sdk/scripts/bundle-docs.mjs` 在 `plugin-sdk` 的 `build` 里跑，把整个目录拷进包 | 插件工程的 `node_modules/@vetta-org/plugin-sdk/docs/`，由 `vetta-plugin-cli docs` 解析 |
-| 插件工作台 | 工作台内置 `plugin-cli`（`bundle-cli.mjs`），由它解析上面那份 | 工作台里开发的插件 |
 
-两条都是构建期自动的，**不需要手工拷贝**。改 `docs/plugin/` 就够了。
+这条出口是构建期自动的，**不需要手工拷贝**。改 `docs/plugin/` 就够了。
 
 ### 一次对外合同改动要动的东西
 
@@ -108,11 +107,6 @@ VETTA_TENANT=common bun run dist:win
 `.artifacts/system-plugins` 下不属于该组合的旧插件；`prepare-pack.js` 只把该
 profile + 租户的 zip 制品打入 `Resources/system-plugins`。同一次构建务必使用一致的
 `VETTA_SYSTEM_PLUGIN_PROFILE` 与 `VETTA_TENANT`，否则打包阶段会因缺少对应 zip 而报错。
-
-若租户包含 `plugin-workbench`，`build-presets.mjs` 在算缓存哈希之前会先跑
-`presets/plugin-workbench/scripts/bundle-cli.mjs`，把 `plugin-cli` 的构建产物内置到该插件包内
-`agent/cli/`。**工作台不再自带手册副本**：手册随 `@vetta-org/plugin-sdk` 进被编辑工程自己的
-`node_modules`，由 CLI 的 `docs` 命令解析——那份才与该工程实际编译的 SDK 版本一致。
 
 ## Preset 与外置插件的区别
 

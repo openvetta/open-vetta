@@ -50,7 +50,7 @@ packages/plugins/presets/
 - **权限**：`plugin.json` 声明的权限**自动全量授予**，用户不可撤。
 - **停用**：默认启用，用户可在设置里关闭（偏好存 `~/.vetta/system-plugin-prefs.json`），但**不可卸载、不可改文件/权限**。
 - **更新**：版本随 App，不走用户插件的 pending/reload 更新流。
-- **硬隔离**：若声明 `contributionMode.hardIsolation`，agent 贡献仍受 mode gate（如插件工作台），与用户授权无关。
+- **硬隔离**：若声明 `contributionMode.hardIsolation`，agent 贡献仍受 mode gate，与用户授权无关。
 
 ## 何时做成系统插件
 

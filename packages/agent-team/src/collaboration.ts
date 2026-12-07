@@ -32,7 +32,6 @@ export interface TeamCapabilityDescriptor {
 	readonly kind: TeamCapabilityKind;
 	readonly id: string;
 	readonly label: string;
-	readonly summary?: string;
 }
 
 export interface TeamRosterMemberDescriptor {

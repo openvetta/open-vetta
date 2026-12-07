@@ -118,7 +118,7 @@ The manifest structure has exactly one implementation: the TypeBox schema export
 
 ## Plugin API versions
 
-The desktop host currently implements Plugin API `2.15.0`. Set `pluginApiVersion` to the tier your plugin actually uses: manifest validation fails closed on unknown fields, so an older host rejects a whole manifest that uses newer fields. With the version declared, the older host reports a clear "version not supported" error instead of silently dropping a contribution. Plugins that only use the basics can declare `^2.0.0`.
+The desktop host currently implements Plugin API `2.16.0`. Set `pluginApiVersion` to the tier your plugin actually uses: manifest validation fails closed on unknown fields, so an older host rejects a whole manifest that uses newer fields. With the version declared, the older host reports a clear "version not supported" error instead of silently dropping a contribution. Plugins that only use the basics can declare `^2.0.0`.
 
 | Version | Adds |
 | --- | --- |
@@ -136,6 +136,7 @@ The desktop host currently implements Plugin API `2.15.0`. Set `pluginApiVersion
 | `2.13.0` | `labelRole: "readout"` for header actions |
 | `2.14.0` | `sessionId` on `openActivityTab` / `setActivityPanelWidth`; `ui.isSessionInView`; `toolNames` on conversation messages; `defaultWidth` on `registerActivityTab` |
 | `2.15.0` | Input box buttons (`registerComposerAction`, `ui.slot.composer-action`) and `conversation.draft.write` for rewriting the draft |
+| `2.16.0` | `conversation.getMessages` for a one-off read of the active conversation's recent messages |
 
 ## Skill presentation
 

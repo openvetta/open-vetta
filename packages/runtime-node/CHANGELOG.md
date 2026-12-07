@@ -28,6 +28,11 @@ All notable changes to `@vetta/runtime-node` are documented in this file.
 
 ### Breaking Changes
 
+- 删除 `extract_text_from_pdf`、`extract_text_from_img`、`render_pdf_page`、`doc_to_pdf` 四个 Tool 及其公开导出
+  （各 `create*Tool` / `create*ToolRegistration`、描述常量、输入 Schema 与类型），同时删除 Office/WPS 的
+  `createNodeDocToPdfOperations`、`createNodeSpecializedToolRegistrations` 与 `NodeCodingToolEnvironment.createSpecializedToolRegistrations`。
+  PDF 与图片改由 `read` 读取，纯文本模型下的图片由 Coding Agent 自动转 OCR 文字（ADR-0166）。
+
 - `glob` Tool 只返回文件路径，不再返回目录。后端从 node `glob` 换成 ripgrep（`rg --files`），因此结果
   改为按修改时间倒序，命中上限时返回的是**最近修改的 N 个**，而不再是遍历序的前 N 个——截断结果不再
   偏向某一棵子树。目录发现请改用 `dir_tree`；需要目录路径且已显式激活 `find` 时也可用 `find`。

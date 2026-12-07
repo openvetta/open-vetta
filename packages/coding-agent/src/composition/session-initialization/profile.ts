@@ -28,10 +28,12 @@ export type CodingAgentSessionInitializationProfile = Pick<
 	| "knowledgeRuntime"
 	| "maxStopHookContinuations"
 	| "modelInputImageProcessor"
+	| "imageTextRecognizer"
 	| "ocrMaxConcurrent"
 	| "promptResourceSource"
 	| "promptSettingsSource"
 	| "resolveCompactionSettings"
+	| "resolveToolDisclosure"
 	| "readSessionAssistancePreference"
 	| "resolveModePrompt"
 	| "resolvePromptResource"
@@ -41,6 +43,7 @@ export type CodingAgentSessionInitializationProfile = Pick<
 	| "subagentPathPort"
 	| "subagentWorkspacePort"
 	| "systemPromptAdvertisedToolNames"
+	| "toolDisclosure"
 	| "streamFn"
 	| "workspaceFacts"
 >;
@@ -79,10 +82,12 @@ export function createCodingAgentSessionInitializationProfile(
 		knowledgeRuntime: options.knowledgeRuntime,
 		maxStopHookContinuations: options.maxStopHookContinuations,
 		modelInputImageProcessor: options.modelInputImageProcessor,
+		imageTextRecognizer: options.imageTextRecognizer,
 		ocrMaxConcurrent: options.ocrMaxConcurrent,
 		promptResourceSource: options.promptResourceSource,
 		promptSettingsSource: options.promptSettingsSource,
 		resolveCompactionSettings: options.resolveCompactionSettings,
+		resolveToolDisclosure: options.resolveToolDisclosure,
 		readSessionAssistancePreference: options.readSessionAssistancePreference,
 		resolveModePrompt: options.resolveModePrompt,
 		resolvePromptResource: options.resolvePromptResource,
@@ -92,6 +97,7 @@ export function createCodingAgentSessionInitializationProfile(
 		subagentPathPort: options.subagentPathPort,
 		subagentWorkspacePort: options.subagentWorkspacePort,
 		systemPromptAdvertisedToolNames: options.systemPromptAdvertisedToolNames,
+		toolDisclosure: options.toolDisclosure,
 		streamFn: options.streamFn,
 		workspaceFacts: options.workspaceFacts,
 	};

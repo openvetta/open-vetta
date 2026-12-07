@@ -5,6 +5,7 @@ import type {
 	ContextCompositionReport,
 	RuntimeDocumentParticipant,
 	RuntimeObservationPublisher,
+	SessionNoticeCode,
 } from "@vetta/runtime-core";
 import type {
 	ContextCompositionPublisher,
@@ -25,6 +26,7 @@ import type {
 } from "../compaction/index.js";
 import type { CompactionWorkStateSnapshot } from "../compaction/work-state-recovery.js";
 import type { CodingAgentMemoryCompactionPolicy } from "../memory/index.js";
+import type { CodingAgentImageTextProjection } from "../model-context/model-call-message-finalizer.js";
 import type { CodingAgentCompactionEntry, CodingAgentSessionEntry } from "../sessions/index.js";
 
 export type ContextHookRuntime = Pick<EcosystemHookRuntime, "markSessionStart" | "runPostCompact" | "runPreCompact">;
@@ -33,10 +35,20 @@ export interface CodingAgentModelCallFailureRecoveryInput {
 	readonly messages: readonly Message[];
 	readonly assistantMessage: AssistantMessage;
 	readonly recoveryAttempt: number;
+	/** 失败的那次模型调用所用的模型；缺省时无法判断"模型不收图片"。 */
+	readonly model?: Model<Api>;
+}
+
+/** 恢复过程中发现、需要告知用户的非致命情况。 */
+export interface CodingAgentModelCallRecoveryNotice {
+	readonly code: SessionNoticeCode;
+	readonly provider: string;
+	readonly modelId: string;
 }
 
 export interface CodingAgentModelCallFailureRecoveryResult {
 	readonly messages: readonly Message[];
+	readonly notice?: CodingAgentModelCallRecoveryNotice;
 }
 
 export interface CodingAgentModelCallFailureRecovery {
@@ -90,6 +102,8 @@ export interface CodingAgentContextRuntimeOptions {
 	};
 	readonly bindPinnedModelContext?: CodingAgentPinnedModelContextBinder;
 	readonly failureRecovery?: CodingAgentModelCallFailureRecovery;
+	/** 默认恢复在模型拒绝图片时用它改为文字识别并让本会话不再发图；缺省则只能省略图片重试。 */
+	readonly imageTextProjection?: CodingAgentImageTextProjection;
 	readonly now?: () => number;
 	/** Time budget for one automatic compaction; past it the Turn continues with the uncompacted context. */
 	readonly automaticCompactionTimeoutMs?: number;

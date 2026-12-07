@@ -196,20 +196,6 @@ if (process.env.VETTA_SKIP_PLUGIN_TOOLING_BUILD === "1") {
 	}
 }
 
-// 工具包构建完才能内置：工作台不再自带手册副本，改为内置 plugin-cli 的单文件产物，
-// 由它的 `docs` 命令去解析被编辑工程自己的 node_modules 里那份手册——版本因此与工程
-// 实际编译的 SDK 一致。内置结果参与下方 hashDirectory，CLI 变更会触发 rebuild。
-const pluginWorkbenchDir = join(presetsDir, "plugin-workbench");
-const pluginWorkbenchBundleScript = join(pluginWorkbenchDir, "scripts", "bundle-cli.mjs");
-if (entries.includes("plugin-workbench") && existsSync(pluginWorkbenchBundleScript)) {
-	await run(
-		process.execPath,
-		[pluginWorkbenchBundleScript],
-		pluginWorkbenchDir,
-		"内置 plugin-cli 到 plugin-workbench (agent/cli)",
-	);
-}
-
 const toolingHash = createHash("sha256");
 for (const name of ["plugin-sdk", "plugin-vite", "plugin-cli"]) {
 	toolingHash.update(name);

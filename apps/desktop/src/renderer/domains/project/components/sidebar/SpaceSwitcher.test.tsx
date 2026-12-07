@@ -128,7 +128,7 @@ describe("SpaceSwitcher 新建工作空间", () => {
 		expect(popover.innerHTML).not.toContain("bg-border");
 
 		await user.click(add);
-		await waitFor(() => expect(document.querySelector('[data-slot="popover-content"]')).toBeNull());
+		await waitFor(() => expect(document.querySelector('[data-slot="popover-bubble"]')).toBeNull());
 		const editor = await screen.findByRole("dialog");
 		expect(within(editor).getByLabelText("Workspace name")).toBeTruthy();
 	});

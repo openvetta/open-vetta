@@ -31,7 +31,7 @@
 		],
 		"toolPolicy": {
 			"deny": [
-				"doc_to_pdf"
+				"ls"
 			]
 		}
 	},

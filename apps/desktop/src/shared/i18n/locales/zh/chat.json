@@ -6,6 +6,7 @@
 		"saved": "查看 {{count}} 条问答批注",
 		"close": "关闭批注",
 		"contextHint": "参考截至此处的文字对话，单独讨论，不影响主对话。问答自动保存。",
+		"historyHint": "这个对话里保存的全部问答批注，点开一条可以接着追问。",
 		"source": "回到原消息",
 		"sourceUnavailable": "原消息不在当前分支中，仍可查看已保存的批注。",
 		"question": "你的问题",
@@ -474,13 +475,23 @@
 		}
 	},
 	"contextRing": {
+		"hint": {
+			"title": "上下文",
+			"used": "{{tokens}} / {{window}} tokens",
+			"unknown": "窗口 {{window}}，用量未知",
+			"compacting": "正在压缩上下文…",
+			"openDetails": "查看构成"
+		},
 		"tooltip": {
 			"compacting": "正在压缩上下文...",
 			"unknown": "上下文窗口 {{window}}（使用量未知）",
 			"usage": "上下文已使用 {{tokens}} tokens（{{percent}}%，{{window}} 窗口）"
 		},
 		"details": {
-			"title": "上下文构成（最近一次调用）",
+			"stageTitle": "上下文构成",
+			"description": "最近一次调用发给模型的内容，按来源分组。点一组可以看到里面每一项。",
+			"model": "模型",
+			"close": "关闭",
 			"actual": "实际输入",
 			"section": "区块",
 			"category": "分类",
@@ -743,6 +754,8 @@
 		},
 		"tokenUsage": {
 			"trigger": "查看 Token 用量",
+			"description": "发给模型和模型回复的 Token。命中缓存的部分计价更低、回得更快。",
+			"close": "关闭",
 			"sessionTitle": "会话 Token",
 			"messageTitle": "当前消息 Token",
 			"scopeLabel": "Token 统计范围",
@@ -803,6 +816,8 @@
 		},
 		"retryIndicator": "正在重新连接（{{attempt}}/{{maxAttempts}}）",
 		"retryReason": "上次请求失败：{{reason}}",
+		"modelImageInputUnsupported": "{{model}} 实际不支持图片输入，已改用文字识别继续。请在模型设置中关闭该模型的「视觉」。",
+		"dismissNotice": "关闭提示",
 		"streamingPhrases": [
 			"Vetta 正在回复…",
 			"请耐心等待…",
@@ -1156,17 +1171,15 @@
 		"unknown": "未知"
 	},
 	"toolLabel": {
+		"notLoaded": "已加载，需重新调用",
 		"alias": {
 			"ask_user_question": "询问",
 			"bash": "执行命令",
 			"current_time": "当前时间",
 			"dir_tree": "目录树",
 			"dispatch_workflows": "派发工作流",
-			"doc_to_pdf": "转 PDF",
 			"easy_use_vettaApp": "使用应用",
 			"edit": "修改",
-			"extract_text_from_img": "图片取字",
-			"extract_text_from_pdf": "PDF 取字",
 			"find": "查找文件",
 			"followup_task": "追加任务",
 			"glob": "匹配文件",
@@ -1179,14 +1192,13 @@
 			"ls": "列目录",
 			"memory": "记忆",
 			"read": "读取",
-			"render_pdf_page": "渲染 PDF 页",
 			"send_message": "发送消息",
 			"shell": "执行命令",
 			"spawn_agent": "派生子代理",
 			"task_output": "任务输出",
 			"task_stop": "停止任务",
 			"todo": "待办",
-			"tool_search": "检索工具",
+			"tool_search": "加载工具",
 			"tree": "目录树",
 			"wait_agent": "等待子代理",
 			"write": "写入"

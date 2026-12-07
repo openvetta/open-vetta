@@ -38,6 +38,7 @@ const SESSION_EVENT_PRODUCERS = {
 	error: { file: "runtime-host/kernel-session-events.ts" },
 	"session.extension": { file: "session-extensions/contracts.ts" },
 	active_tools_update: { file: "runtime-host/runtime-host-session-event-relay.ts" },
+	"session.notice": { file: "session-observation.ts" },
 	"compaction.start": { file: "runtime-host/composed-runtime-factory.ts" },
 	"compaction.end": { file: "kernel/turn-pipeline.ts" },
 	"retry.start": { file: "runtime-host/session-retry.ts" },

@@ -358,6 +358,13 @@ export interface RetryProgress {
 }
 export const retryProgressAtom = atom<RetryProgress | null>(null);
 
+/** 模型配置声称支持图片、实际被服务端拒绝后的提示；按会话 runtimeId 索引，用户关闭后移除。 */
+export interface ModelImageInputNotice {
+	provider: string;
+	modelId: string;
+}
+export const modelImageInputNoticeBySessionAtom = atom<Record<string, ModelImageInputNotice>>({});
+
 /** 当前 session 是否正在懒重载 MCP 配置（用户发 prompt 后 ~1-3s）。
  * 仅由 Coding Agent MCP 扩展观察驱动；UI 用一条非阻塞的小提示告知用户。 */
 export const isReloadingMcpAtom = atom<boolean>(false);

@@ -139,6 +139,71 @@ describe("TeamTurnCoordinator", () => {
 		await expect(delegation).rejects.toThrow("stopped");
 		expect(enqueueAssignment).not.toHaveBeenCalled();
 	});
+
+	it("lists member tools by name without their full descriptions", async () => {
+		const description = "Run a shell command.";
+		const runtime = {
+			readSessionActiveToolNames: () => ["bash"],
+			readSessionAvailableTools: () =>
+				new Map([
+					["bash", { name: "bash", label: "Bash", description }],
+					["write", { name: "write", label: "Write", description }],
+				]),
+		} as unknown as RuntimeHost;
+		const profile = (id: string, name: string) => ({
+			id,
+			revision: 1,
+			name,
+			description: `${name} duties`,
+			mentionHandle: id,
+			blueprintId: id,
+			abilities: { selectionMode: "custom" as const, skills: [], mcpServers: [], plugins: [] },
+			scope: { kind: "library" as const },
+			createdAt: 1,
+			updatedAt: 1,
+		});
+		const coordinator = new TeamTurnCoordinator({
+			runtime: () => runtime,
+			extensions: {} as AgentTeamExtensionRegistry,
+			collaborationStore: {} as TeamCollaborationStore,
+			sessionState: { get: () => session, values: () => [session] } as unknown as TeamSessionStateRepository,
+			eventHub: { isTurnActive: () => false } as unknown as TeamSessionEventHub,
+			readSession: async () => session,
+			readDocument: async () => ({
+				schemaVersion: AGENT_TEAM_SCHEMA_VERSION,
+				revision: 0,
+				agents: [profile("leader", "Leader"), profile("member", "Member")],
+				teams: [
+					{
+						id: "team",
+						revision: 1,
+						name: "Team",
+						description: "",
+						leaderMemberId: "leader",
+						members: ["leader", "member"].map((id) => ({
+							id,
+							handle: id,
+							binding: { kind: "reference" as const, agentProfileId: id },
+						})),
+						orchestrationPolicyId: "leader-delegates-v1",
+						contextPolicyId: "public-results-v1",
+						createdAt: 1,
+						updatedAt: 1,
+					},
+				],
+			}),
+			observations: () => undefined,
+			publishSessionUpdated: () => undefined,
+		});
+
+		const roster = await coordinator.listMembers(session.id, "leader-runtime");
+
+		expect(roster.members.map((member) => member.capabilities)).toEqual([
+			[{ kind: "tool", id: "bash", label: "Bash" }],
+			[{ kind: "tool", id: "bash", label: "Bash" }],
+		]);
+		expect(JSON.stringify(roster)).not.toContain("Run a shell command");
+	});
 });
 
 const session: TeamSessionDocument = {

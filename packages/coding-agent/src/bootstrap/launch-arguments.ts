@@ -31,6 +31,8 @@ export interface Args {
 	models?: string[];
 	tools?: CodingAgentBuiltInToolName[];
 	noTools?: boolean;
+	/** Send every eligible tool in full instead of loading non-core tools on demand. */
+	allTools?: boolean;
 	extensions?: string[];
 	noExtensions?: boolean;
 	print?: boolean;
@@ -120,6 +122,8 @@ export function parseArgs(args: string[], options: ParseCodingAgentLaunchArgumen
 			result.models = args[++i].split(",").map((s) => s.trim());
 		} else if (arg === "--no-tools") {
 			result.noTools = true;
+		} else if (arg === "--all-tools") {
+			result.allTools = true;
 		} else if (arg === "--tools" && i + 1 < args.length) {
 			const toolNames = args[++i].split(",").map((s) => s.trim());
 			const validTools: CodingAgentBuiltInToolName[] = [];

@@ -11,13 +11,14 @@ export {
 } from "./bash-executor.js";
 export { createNodeCommandProcessHost, NodeCommandProcessAbortedError } from "./command-process.js";
 export {
+	createDesktopImageTextRecognizer,
+	type DesktopImageTextRecognizerOptions,
+	getNodeImageTextRecognizer,
+} from "./desktop-image-text-recognizer.js";
+export {
 	createNodeDetachedProcessRegistry,
 	type NodeDetachedProcessRegistryOptions,
 } from "./detached-process-registry.js";
-export {
-	createNodeDocToPdfOperations,
-	type NodeDocToPdfOperationsOptions,
-} from "./doc-to-pdf-operations.js";
 export {
 	createLocalCodingToolExecutableResolver,
 	type LocalCodingToolExecutableResolverOptions,
@@ -60,14 +61,11 @@ export {
 	type NodeHostSessionCommandEnvironmentOptions,
 } from "./session-command-environment.js";
 export {
-	createNodeSpecializedToolRegistrations,
-	type NodeSpecializedToolRegistrationOptions,
-} from "./specialized-tool-registrations.js";
-export {
 	createNodeHostCodingToolEnvironment,
 	type NodeHostCodingToolEnvironmentOptions,
 } from "./tool-environment.js";
 export {
 	createNodeVettaDesktopCommandPort,
+	getNodeVettaDesktopCommandPort,
 	type NodeVettaDesktopCommandPortOptions,
 } from "./vetta-desktop-command-port.js";

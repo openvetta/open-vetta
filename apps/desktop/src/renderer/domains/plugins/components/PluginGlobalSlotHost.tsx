@@ -100,7 +100,7 @@ export function PluginGlobalSlotHost(): JSX.Element | null {
 			for (const pluginId of event.pluginIds) pendingPluginIdsRef.current.add(pluginId);
 			reloadPlugins();
 		};
-		// Main process install/enable/reload (Action / workbench) → re-load remotes.
+		// Main process install/enable/reload (Action / CLI) → re-load remotes.
 		const unsubMain = window.vetta.plugins.onPluginsChanged(requestMainReload);
 		return unsubMain;
 	}, [reloadPlugins]);

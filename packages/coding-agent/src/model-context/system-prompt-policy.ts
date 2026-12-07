@@ -2,6 +2,8 @@
 
 import { renderMcpToolsPromptSection } from "@vetta/runtime-mcp";
 import type { ConversationScenario } from "../profiles/index.js";
+import type { ToolIndexEntry } from "../tool-policy/disclosure/contracts.js";
+import { renderToolIndex } from "../tool-policy/disclosure/tool-index.js";
 import type { AgentPluginRuntimeConfig } from "./plugin-runtime.js";
 import {
 	applySystemPromptOperations,
@@ -23,7 +25,7 @@ const builtInToolDescriptions: Record<string, string> = {
 	write: "Create or overwrite files",
 	grep: "Search file contents for patterns (respects .gitignore)",
 	glob: "Primary file and directory path matcher for exact names and glob patterns (respects .gitignore)",
-	find: "Deferred high-volume path matcher; use only after activation when glob is insufficient",
+	find: "High-volume path matcher; use only when glob is insufficient",
 	ls: "List directory contents",
 	dir_tree: "Render directory tree with [D]/[F] node types and child counts",
 	invoke_skill: "Invoke a skill by name to handle specialized tasks (e.g., PDF, DOCX processing)",
@@ -34,19 +36,12 @@ const builtInToolDescriptions: Record<string, string> = {
 	progress: "Announce readable milestones during substantive multi-step tool work",
 	ask_user_question:
 		"Ask the user multiple-choice questions and wait for their answers (clarify ambiguity, gather preferences, offer decisions)",
-	doc_to_pdf: "Convert .doc/.docx files to PDF using Microsoft Office or WPS Office",
-	extract_text_from_pdf:
-		"Extract text from a PDF (scanned or born-digital) via Vetta Desktop's local PP-OCRv5 OCR; uses the embedded text layer when present, otherwise OCRs each page",
-	extract_text_from_img:
-		"Extract text from a single image (PNG/JPG/WebP/BMP/GIF) via Vetta Desktop's local PP-OCRv5 OCR",
-	render_pdf_page:
-		"Render a single PDF page to a PNG (via pdftoppm) for visual inspection (seals/stamps, signatures, handwriting, layout); follow up with `read` on the returned PNG path. Use when the task needs a visual judgment OCR cannot make.",
 	kb_write_page:
 		"Create or update a knowledge base wiki page (closed frontmatter schema, stable id, upsert by id/source_hash, auto-refreshes tag/manifest caches)",
 	kb_filter_by_tags:
 		"Filter knowledge base wiki pages by tags using set algebra (all=AND, any=OR, none=NOT); a retrieval shortcut",
 	kb_list_available_tags: "List all tags in the knowledge base with page counts; call before kb_filter_by_tags",
-	tool_search: "Search the deferred MCP tool index by keyword and activate matching tools so they become callable",
+	tool_search: "Load deferred tools listed in the system prompt so they become callable",
 };
 
 export const VETTA_CLI_GUIDANCE = `# Vetta Desktop CLI\n\n${[
@@ -198,15 +193,12 @@ export interface BuildSystemPromptOptions {
 	 * `cli` 场景剔除；未传（SDK 直调）保守保留，与旧行为一致。
 	 */
 	scenario?: ConversationScenario;
-	/**
-	 * MCP 渐进披露模式：true 时 mcpTools 是「未加载的索引」而非已激活工具，
-	 * MCP 段落改为引导经 tool_search 检索激活。
-	 */
-	mcpDeferred?: boolean;
+	/** Deferred tools, rendered as the `# Deferred tools` block; derived from eligibility, never from loads. */
+	toolIndex?: readonly ToolIndexEntry[];
 }
 
-export function renderMcpToolsSection(mcpTools: McpToolInfo[], markdownTools: boolean, mcpDeferred = false): string {
-	return renderMcpToolsPromptSection(mcpTools, { deferred: mcpDeferred, markdown: markdownTools });
+export function renderMcpToolsSection(mcpTools: McpToolInfo[], markdownTools: boolean): string {
+	return renderMcpToolsPromptSection(mcpTools, { markdown: markdownTools });
 }
 
 /**
@@ -297,12 +289,6 @@ function buildGuidelines(tools: string[], scenario?: ConversationScenario): stri
 	if (hasDirTree) {
 		guidelinesList.push(
 			'Use dir_tree (not bash "tree", "ls -R", "find", "fd", or "rg --files") whenever you need to view directory structure or explore a codebase. Only fall back to bash if dir_tree cannot fulfill the specific requirement (e.g., custom output formatting)',
-		);
-	}
-
-	if (tools.includes("dispatch_workflows")) {
-		guidelinesList.push(
-			"PARALLEL WORKFLOWS ARE EXPENSIVE: use dispatch_workflows only for an extremely complex request with multiple unrelated, non-overlapping workflows that are each independently complex. Never use subagents for a simple task, an ambiguous request, sequential steps, or work the root can complete directly with a small number of tool calls. Before dispatch, account for child startup and token cost, close ambiguities yourself, and give every child a detailed structured task contract covering relevant history, verified current state, one objective, exact scope, constraints, context, deliverables, and functional validation. Completion means those validations pass, not merely that code was written. Children inherit parent capabilities by default but remain leaf workers. After dispatching, do not sit in wait_agent: end your turn or continue useful root work and react to notifications passively. Resume interrupted work with followup_task instead of duplicating it.",
 		);
 	}
 
@@ -405,7 +391,7 @@ export function buildSystemPromptDraft(options: BuildSystemPromptOptions = {}): 
 		modePrompt,
 		agentPlugins,
 		scenario,
-		mcpDeferred,
+		toolIndex,
 	} = options;
 	const resolvedCwd = cwd ?? ".";
 	const dateTime = buildDateTime();
@@ -428,7 +414,8 @@ export function buildSystemPromptDraft(options: BuildSystemPromptOptions = {}): 
 	});
 	// 不再渲染 `core.tools` 工具清单：其 `- name: description` 与 params.tools 中每个 tool 的
 	// description 是同一份字符串，模型会读到两遍。增量信息只有下面的 guidelines。
-	blocks.push(coreBlock("core.mcp", "mcp", renderMcpToolsSection(mcpTools, false, mcpDeferred), 250));
+	blocks.push(coreBlock("core.tool-index", "tools", renderToolIndex(toolIndex ?? []), 250));
+	blocks.push(coreBlock("core.mcp", "mcp", renderMcpToolsSection(mcpTools, false), 250));
 	blocks.push(coreBlock("core.guidelines", "guidelines", `Guidelines:\n${buildGuidelines(tools, scenario)}\n`, 300));
 	blocks.push(coreBlock("core.append", "append", appendSystemPrompt ?? "", 400));
 	blocks.push(coreBlock("core.context", "context", renderContextSection(workspaceFacts, contextFiles), 500));

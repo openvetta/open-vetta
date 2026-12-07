@@ -27,6 +27,10 @@
 		"install-ability": {
 			"name": "安装能力",
 			"description": "在本机 Vetta 中安装插件、Skill 与 MCP 能力，并在插件升级挂起待应用版本时立即重载。"
+		},
+		"plugin-dev": {
+			"name": "制作插件",
+			"description": "创建、修改、调试 Vetta 桌面插件：空目录冷启动，读随 SDK 发布的最新手册，装进本机并热更新迭代。"
 		}
 	}
 }

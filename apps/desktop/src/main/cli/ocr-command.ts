@@ -32,6 +32,7 @@ export type OcrCliCommand =
 			quiet: boolean;
 			preferTextLayer: boolean;
 			textLayerMinChars: number;
+			renderScannedDir?: string;
 	  }
 	| {
 			type: "ocr-img";
@@ -48,9 +49,10 @@ export interface OcrPageResult {
 	text: string;
 	width: number;
 	height: number;
-	source: "text-layer" | "ocr";
+	source: "text-layer" | "ocr" | "image";
 	ocrDurationMs?: number;
 	confidence?: number;
+	image?: string;
 }
 
 export interface OcrCliResponse {
@@ -92,6 +94,10 @@ Options:
   --no-text-layer             Skip text-layer probe; force full OCR.
   --text-layer-min-chars <n>  If a page's text layer has fewer chars than
                               this, fall back to OCR (default: 20).
+  --render-scanned <dir>      No OCR. Return the text layer for pages that have
+                              one; render every other page to <dir>/page-N.png
+                              and return its path in "image" (source "image").
+                              Used by the agent \`read\` tool.
   --progress                  Emit NDJSON progress events on stderr.
   --verbose                     Mirror renderer console.log to stderr (verbose).
   --quiet                     Suppress all stderr except structured errors.
@@ -124,7 +130,9 @@ Output JSON file <output> structure:
     "pages": [
       { "page": 1, "source": "text-layer", "text": "...", "width": 1240, "height": 1754 },
       { "page": 2, "source": "ocr", "text": "...", "width": 1240, "height": 1754,
-        "ocrDurationMs": 1532, "confidence": 87.4 }
+        "ocrDurationMs": 1532, "confidence": 87.4 },
+      { "page": 3, "source": "image", "text": "", "width": 1240, "height": 1754,
+        "image": "/dir/page-3.png" }       (only with --render-scanned)
     ]
   }
 
@@ -198,6 +206,7 @@ function parseOcrPdfOptions(args: string[]): Omit<Extract<OcrCliCommand, { type:
 	let quiet = false;
 	let preferTextLayer = true;
 	let textLayerMinChars = 20;
+	let renderScannedDir: string | undefined;
 
 	for (let i = 0; i < args.length; i++) {
 		const arg = args[i];
@@ -230,6 +239,12 @@ function parseOcrPdfOptions(args: string[]): Omit<Extract<OcrCliCommand, { type:
 			textLayerMinChars = parseIntOption("--text-layer-min-chars", args[++i], 0);
 			continue;
 		}
+		if (arg === "--render-scanned") {
+			const value = args[++i];
+			if (!value) throw new OcrCliError("ARGUMENT_ERROR", 2, "--render-scanned requires a directory");
+			renderScannedDir = value;
+			continue;
+		}
 		if (arg === "--progress") {
 			progress = true;
 			continue;
@@ -260,8 +275,23 @@ function parseOcrPdfOptions(args: string[]): Omit<Extract<OcrCliCommand, { type:
 	if (quiet && verbose) {
 		throw new OcrCliError("ARGUMENT_ERROR", 2, "--quiet and --verbose are mutually exclusive");
 	}
+	if (renderScannedDir !== undefined && !preferTextLayer) {
+		throw new OcrCliError("ARGUMENT_ERROR", 2, "--render-scanned cannot be combined with --no-text-layer");
+	}
 
-	return { input, output, pages, dpi, langs, progress, verbose, quiet, preferTextLayer, textLayerMinChars };
+	return {
+		input,
+		output,
+		pages,
+		dpi,
+		langs,
+		progress,
+		verbose,
+		quiet,
+		preferTextLayer,
+		textLayerMinChars,
+		...(renderScannedDir !== undefined ? { renderScannedDir: resolve(renderScannedDir) } : {}),
+	};
 }
 
 function parseOcrImgOptions(args: string[]): Omit<Extract<OcrCliCommand, { type: "ocr-img" }>, "type"> {
@@ -422,6 +452,7 @@ export async function runOcrCliCommand(command: OcrCliCommand): Promise<number> 
 						langs: command.langs,
 						preferTextLayer: command.preferTextLayer,
 						textLayerMinChars: command.textLayerMinChars,
+						renderScannedDir: command.renderScannedDir,
 						debug: command.verbose,
 						onProgress: onProgress as never,
 						onLog,
@@ -429,7 +460,7 @@ export async function runOcrCliCommand(command: OcrCliCommand): Promise<number> 
 
 		const durationMs = Date.now() - startedAt;
 		const textLayerPages = result.pages.filter((p) => p.source === "text-layer").length;
-		const ocrPages = result.pages.length - textLayerPages;
+		const ocrPages = result.pages.filter((p) => p.source === "ocr").length;
 		const document = {
 			version: 1 as const,
 			meta: {

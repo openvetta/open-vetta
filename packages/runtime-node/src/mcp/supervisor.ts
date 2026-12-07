@@ -2,6 +2,7 @@ import { join } from "node:path";
 import {
 	MCP_DEFAULT_PROTOCOL_VERSION,
 	type McpClientCapabilities,
+	type McpServerCatalogCache,
 	type McpServerInteractionHandlers,
 	McpServerSupervisor,
 	type RuntimeMcpClientFactory,
@@ -34,6 +35,8 @@ export interface NodeMcpSupervisorOptions {
 	readonly onDiagnostic?: (message: string) => void;
 	readonly interactionHandlers?: McpServerInteractionHandlers;
 	readonly clientCapabilities?: McpClientCapabilities;
+	/** Lets stdio servers with a fresh cached catalog start on first use instead of at session start. */
+	readonly catalogCache?: McpServerCatalogCache;
 }
 
 export interface NodeMcpSupervisorComposition {
@@ -86,6 +89,7 @@ export function createNodeMcpSupervisor(options: NodeMcpSupervisorOptions): Node
 		onDiagnostic: options.onDiagnostic,
 		interactionHandlers: options.interactionHandlers,
 		clientCapabilities: options.clientCapabilities,
+		catalogCache: options.catalogCache,
 	});
 	return { supervisor, configSource };
 }

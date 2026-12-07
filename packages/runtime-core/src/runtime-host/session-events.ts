@@ -137,6 +137,8 @@ export function mapRuntimeSessionObservationEvent(
 			};
 		case "active_tools_update":
 			return { ...base, type: event.type, activeToolNames: [...event.activeToolNames] };
+		case "session.notice":
+			return { ...base, type: event.type, code: event.code, provider: event.provider, modelId: event.modelId };
 		case "compaction.start":
 			return {
 				...base,

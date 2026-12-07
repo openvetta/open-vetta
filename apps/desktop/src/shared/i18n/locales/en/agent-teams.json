@@ -222,9 +222,6 @@
   },
   "models": {
     "defaultHint_zero": "No members currently follow the default.",
-    "fixedCount": "{{count}} set individually",
-    "reasoning": "Reasoning: {{level}}",
-    "custom": "Member overrides",
     "title": "Team models",
     "configured": "Per member",
     "scopeHint": "Member settings apply to all conversations in this team. The conversation default applies only here.",
@@ -233,13 +230,9 @@
     "retry": "Reload",
     "loadOrSaveError": "Could not load or save member models: {{error}}. Unsaved selections have not taken effect. Reload and try again.",
     "default": "Conversation default",
+    "members": "Members",
     "defaultHint": "Changing this affects only the {{count}} members following it.",
     "unavailable": "{{model}} is unavailable. Choose another model; it will not be replaced automatically.",
-    "memberLabel": "Model for {{member}}",
-    "expand": "Customize members",
-    "collapse": "Group by model",
-    "back": "Back to team models",
-    "memberScopeHint": "Changes are saved immediately and apply to this member across all team conversations.",
-    "mixedReasoning": "Mixed reasoning levels"
+    "memberScopeHint": "Changes are saved immediately and apply to this member across all team conversations."
   }
 }

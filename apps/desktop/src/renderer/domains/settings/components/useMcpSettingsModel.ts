@@ -130,12 +130,44 @@ type McpJsonValidationResult =
 	| { valid: true; config: McpConfigData }
 	| {
 			valid: false;
-			error: "jsonMustHaveMcpServers" | "jsonTypeMustBeStdioOrHttp" | "jsonMissingUrl" | "jsonMissingCommand";
+			error:
+				| "jsonMustHaveMcpServers"
+				| "jsonPasteNoServers"
+				| "jsonTypeMustBeStdioOrHttp"
+				| "jsonMissingUrl"
+				| "jsonMissingCommand";
 			name?: string;
 	  };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/**
+ * 添加连接器时接受三种粘贴：标准 `{ "mcpServers": {...} }`、省掉外层的 `{ "名字": {...} }`，
+ * 以及从别处配置里直接复制出来的 `"名字": {...}` 片段（可带结尾逗号）。
+ * 整份配置的 JSON 编辑器不走这里：保存会替换全部配置，宽松解析可能把其他连接器删掉。
+ */
+function readPastedMcpServers(text: string): unknown {
+	const trimmed = text.trim();
+	let value: unknown;
+	try {
+		value = JSON.parse(trimmed);
+	} catch (error) {
+		if (trimmed.startsWith("{")) throw error;
+		try {
+			value = JSON.parse(`{${trimmed.replace(/,\s*$/, "")}}`);
+		} catch {
+			throw error;
+		}
+	}
+	if (isRecord(value) && !("mcpServers" in value) && isServerMap(value)) return { mcpServers: value };
+	return value;
+}
+
+function isServerMap(value: Record<string, unknown>): boolean {
+	const servers = Object.values(value);
+	return servers.length > 0 && servers.every(isRecord);
 }
 
 function validateMcpJsonValue(value: unknown): McpJsonValidationResult {
@@ -581,11 +613,13 @@ export function useMcpSettingsModel(options?: McpSettingsModelOptions): McpSetti
 	);
 
 	const parseJsonConfig = useCallback(
-		(text: string): McpConfigData | null => {
+		(text: string, source: "config" | "paste"): McpConfigData | null => {
 			try {
-				const result = validateMcpJsonValue(JSON.parse(text));
+				const result = validateMcpJsonValue(source === "paste" ? readPastedMcpServers(text) : JSON.parse(text));
 				if (result.valid) return result.config;
-				setJsonError(result.name ? t(result.error, { name: result.name }) : t(result.error));
+				const error =
+					source === "paste" && result.error === "jsonMustHaveMcpServers" ? "jsonPasteNoServers" : result.error;
+				setJsonError(result.name ? t(error, { name: result.name }) : t(error));
 				return null;
 			} catch (error) {
 				setJsonError(t("jsonParseError", { msg: error instanceof Error ? error.message : String(error) }));
@@ -596,7 +630,7 @@ export function useMcpSettingsModel(options?: McpSettingsModelOptions): McpSetti
 	);
 
 	const handleJsonSave = useCallback(async () => {
-		const parsed = parseJsonConfig(jsonText);
+		const parsed = parseJsonConfig(jsonText, "config");
 		if (!parsed) return;
 		try {
 			setJsonError(null);
@@ -609,7 +643,7 @@ export function useMcpSettingsModel(options?: McpSettingsModelOptions): McpSetti
 
 	const handleAddServersFromJson = useCallback(async (): Promise<boolean> => {
 		if (!config) return false;
-		const parsed = parseJsonConfig(jsonText);
+		const parsed = parseJsonConfig(jsonText, "paste");
 		if (!parsed) return false;
 		if (Object.keys(parsed.mcpServers).length === 0) {
 			setJsonError(t("jsonMustIncludeServer"));

@@ -25,12 +25,16 @@ describe("product tool description routing", () => {
 
 	it("owns product routing for platform reads", () => {
 		expect(CODING_AGENT_READ_TOOL_DESCRIPTION).toContain("42:const x = 1;");
-		expect(CODING_AGENT_READ_TOOL_DESCRIPTION).toContain("PDF text: use `extract_text_from_pdf`");
+		expect(CODING_AGENT_READ_TOOL_DESCRIPTION).toContain("PDFs: `read` returns pages as `--- Page n ---`");
+		expect(CODING_AGENT_READ_TOOL_DESCRIPTION).toContain("pass `pages`");
+		expect(CODING_AGENT_READ_TOOL_DESCRIPTION).not.toContain("extract_text_from_pdf");
+		expect(CODING_AGENT_READ_TOOL_DESCRIPTION).not.toContain("render_pdf_page");
 		expect(CODING_AGENT_READ_TOOL_DESCRIPTION).toContain(
 			"exact skill name shown in the current available-skills list",
 		);
 		expect(CODING_AGENT_READ_TOOL_DESCRIPTION).not.toContain('invoke_skill(name="docx")');
-		expect(CODING_AGENT_READ_TOOL_DESCRIPTION).toContain("Prefer `read` for images");
-		expect(CODING_AGENT_READ_TOOL_DESCRIPTION).toContain("Image OCR: use `extract_text_from_img` only when");
+		expect(CODING_AGENT_READ_TOOL_DESCRIPTION).toContain("`read` is the only tool needed for images");
+		expect(CODING_AGENT_READ_TOOL_DESCRIPTION).toContain("converted to text by OCR automatically");
+		expect(CODING_AGENT_READ_TOOL_DESCRIPTION).not.toContain("extract_text_from_img");
 	});
 });

@@ -1,16 +1,18 @@
 import { isMcpAuthRequiredError, type McpClientHandle, type RuntimeMcpClientFactory } from "../client/index.js";
 import type { McpConfigSource } from "../config/index.js";
-import type {
-	McpClientCapabilities,
-	McpClientInfo,
-	McpConfig,
-	McpResource,
-	McpServerConfig,
-	McpServerInfo,
-	McpServerInteractionHandlers,
-	McpServerStatus,
-	McpTool,
+import {
+	isStdioServerConfig,
+	type McpClientCapabilities,
+	type McpClientInfo,
+	type McpConfig,
+	type McpResource,
+	type McpServerConfig,
+	type McpServerInfo,
+	type McpServerInteractionHandlers,
+	type McpServerStatus,
+	type McpTool,
 } from "../protocol/index.js";
+import { DEFAULT_MCP_CATALOG_MAX_AGE_MS, type McpServerCatalog, type McpServerCatalogCache } from "./catalog-cache.js";
 import type {
 	McpDynamicServerSet,
 	McpServerBinding,
@@ -20,8 +22,10 @@ import type {
 	McpServerSupervisorStats,
 	McpServerView,
 } from "./contracts.js";
+import { LazyMcpClient, type McpLazyActivation, type McpToolDrift } from "./lazy-client.js";
 
 interface ManagedMcpServer {
+	readonly generation: number;
 	name: string;
 	config: McpServerConfig;
 	status: McpServerStatus;
@@ -52,6 +56,13 @@ export interface McpServerSupervisorOptions {
 	readonly authRequiredErrorMatcher?: (error: unknown) => boolean;
 	/** Product-owned defaults. File config may override the same name. */
 	readonly builtinServers?: Readonly<Record<string, McpServerConfig>>;
+	/**
+	 * With a fresh cached catalog, a stdio server is published as `idle` and only started on first use.
+	 * Without one every server starts eagerly.
+	 */
+	readonly catalogCache?: McpServerCatalogCache;
+	/** A cached catalog older than this is ignored. Defaults to 7 days. */
+	readonly catalogMaxAgeMs?: number;
 }
 
 const MCP_CANDIDATE_RETRY_BACKOFF_MS = 30_000;
@@ -72,6 +83,8 @@ export class McpServerSupervisor {
 	private readonly interactionHandlers?: McpServerInteractionHandlers;
 	private readonly clientCapabilities?: McpClientCapabilities;
 	private readonly authRequiredErrorMatcher: (error: unknown) => boolean;
+	private readonly catalogCache?: McpServerCatalogCache;
+	private readonly catalogMaxAgeMs: number;
 	private enabled: boolean;
 	private readonly builtinServers = new Map<string, McpServerConfig>();
 	private dynamicServers = new Map<string, McpServerConfig>();
@@ -83,6 +96,7 @@ export class McpServerSupervisor {
 	/** 候选代失败时的配置签名；同一签名在退避窗口内不重试，避免每轮 prompt 都被同一个坏 server 拖住。 */
 	private failedSignature: string | undefined;
 	private retryNotBefore = 0;
+	private lastGeneration = 0;
 
 	constructor(options: McpServerSupervisorOptions) {
 		this.configSource = options.configSource;
@@ -95,6 +109,8 @@ export class McpServerSupervisor {
 		this.interactionHandlers = options.interactionHandlers;
 		this.clientCapabilities = options.clientCapabilities;
 		this.authRequiredErrorMatcher = options.authRequiredErrorMatcher ?? isMcpAuthRequiredError;
+		this.catalogCache = options.catalogCache;
+		this.catalogMaxAgeMs = options.catalogMaxAgeMs ?? DEFAULT_MCP_CATALOG_MAX_AGE_MS;
 		for (const [name, config] of Object.entries(options.builtinServers ?? {})) {
 			if (name && !name.includes("_")) this.builtinServers.set(name, config);
 		}
@@ -110,15 +126,15 @@ export class McpServerSupervisor {
 			this.globalConfig = this.configSource.loadGlobal() ?? undefined;
 			this.projectConfig = this.configSource.loadProject() ?? undefined;
 			const config = this.loadEffectiveConfig();
-			const starts: Promise<ManagedMcpServer>[] = [];
+			const entries: Array<readonly [string, McpServerConfig]> = [];
 			for (const [name, serverConfig] of Object.entries(config.mcpServers)) {
 				if (serverConfig.disabled) {
 					this.log(`Skipping disabled server: ${name}`);
 					continue;
 				}
-				starts.push(this.startServer(name, serverConfig));
+				entries.push([name, serverConfig]);
 			}
-			await Promise.allSettled(starts);
+			await Promise.allSettled(await this.launchServers(entries, true));
 			this.lastSignature = this.combinedSignature();
 			this.log(`Initialized ${this.servers.size} MCP servers`);
 		} catch (error) {
@@ -189,13 +205,13 @@ export class McpServerSupervisor {
 		if (!server) return;
 		this.servers.delete(name);
 		await this.retireServer(server);
-		this.servers.set(name, createManagedServer(name, server.config, outcome.status, outcome.error));
+		this.servers.set(name, this.createServer(name, server.config, outcome.status, outcome.error));
 	}
 
 	async enableServer(name: string): Promise<void> {
 		const server = this.servers.get(name);
 		if (!server) throw new Error(`Server '${name}' not found`);
-		if (server.status === "ready") {
+		if (isLive(server.status)) {
 			this.log(`Server ${name} is already enabled`);
 			return;
 		}
@@ -215,7 +231,7 @@ export class McpServerSupervisor {
 		const config = { ...server.config, disabled: true };
 		this.servers.delete(name);
 		await this.retireServer(server);
-		this.servers.set(name, createManagedServer(name, config, "stopped"));
+		this.servers.set(name, this.createServer(name, config, "stopped"));
 		this.log(`Server ${name} disabled`);
 	}
 
@@ -237,9 +253,10 @@ export class McpServerSupervisor {
 		return [...this.servers.values()].map((server) => toBinding(server, () => this.acquireServerLease(server)));
 	}
 
+	/** Bindings that can serve calls: started servers and idle ones that start on first use. */
 	getReadyServerBindings(): McpServerBinding[] {
 		return [...this.servers.values()]
-			.filter((server) => server.status === "ready" && server.client !== undefined)
+			.filter((server) => isLive(server.status) && server.client !== undefined)
 			.map((server) => toBinding(server, () => this.acquireServerLease(server)));
 	}
 
@@ -254,12 +271,14 @@ export class McpServerSupervisor {
 
 	getStats(): McpServerSupervisorStats {
 		let readyServers = 0;
+		let idleServers = 0;
 		let errorServers = 0;
 		let totalTools = 0;
 		let totalResources = 0;
 		for (const server of this.servers.values()) {
-			if (server.status === "ready") {
-				readyServers++;
+			if (isLive(server.status)) {
+				if (server.status === "ready") readyServers++;
+				else idleServers++;
 				totalTools += server.tools.length;
 				totalResources += server.resources.length;
 			} else if (server.status === "error") {
@@ -269,6 +288,7 @@ export class McpServerSupervisor {
 		return {
 			totalServers: this.servers.size,
 			readyServers,
+			idleServers,
 			errorServers,
 			totalTools,
 			totalResources,
@@ -306,36 +326,157 @@ export class McpServerSupervisor {
 
 	private async startServer(name: string, config: McpServerConfig, publish = true): Promise<ManagedMcpServer> {
 		this.log(`Initializing server: ${name}`);
-		const startedAt = Date.now();
-		let handshakeMs = 0;
-		let toolsMs = 0;
-		let resourcesMs = 0;
-		const server = createManagedServer(name, config, "starting");
+		const server = this.createServer(name, config, "starting");
 		if (publish) this.servers.set(name, server);
 
 		try {
-			const client = this.clientFactory(name, config, {
+			const { catalogComplete } = await this.connectClient(server, (client) => {
+				server.client = client;
+			});
+			server.status = "ready";
+			server.error = undefined;
+			if (publish && this.servers.get(name) !== server) {
+				await this.retireServer(server);
+				return server;
+			}
+			this.log(`Server ${name} is ready`);
+			if (catalogComplete) this.persistCatalog(server);
+		} catch (error) {
+			server.client = undefined;
+			this.markFailed(server, error);
+		}
+		return server;
+	}
+
+	/** Publishes a server from its cached catalog without spawning it, or starts it when no usable catalog exists. */
+	private async launchServers(
+		entries: ReadonlyArray<readonly [string, McpServerConfig]>,
+		publish: boolean,
+	): Promise<Array<Promise<ManagedMcpServer>>> {
+		// Read every catalog before starting anything so servers are published in config order.
+		const catalogs = await Promise.all(entries.map(([name, config]) => this.readFreshCatalog(name, config)));
+		return entries.map(([name, config], index) => {
+			const catalog = catalogs[index];
+			return catalog
+				? Promise.resolve(this.createIdleServer(name, config, catalog, publish))
+				: this.startServer(name, config, publish);
+		});
+	}
+
+	private async readFreshCatalog(name: string, config: McpServerConfig): Promise<McpServerCatalog | undefined> {
+		if (!this.catalogCache || !isStdioServerConfig(config)) return undefined;
+		try {
+			const catalog = await this.catalogCache.read(name, config);
+			if (!catalog) return undefined;
+			if (Date.now() - catalog.savedAt >= this.catalogMaxAgeMs) {
+				this.log(`Cached catalog for ${name} is stale, starting it now`);
+				return undefined;
+			}
+			return catalog;
+		} catch (error) {
+			this.log(`Failed to read cached catalog for ${name}: ${getErrorMessage(error)}`);
+			return undefined;
+		}
+	}
+
+	private createIdleServer(
+		name: string,
+		config: McpServerConfig,
+		catalog: McpServerCatalog,
+		publish: boolean,
+	): ManagedMcpServer {
+		const server = this.createServer(name, config, "idle");
+		server.tools = [...catalog.tools];
+		server.resources = [...catalog.resources];
+		server.serverInfo = catalog.serverInfo;
+		server.client = new LazyMcpClient(name, () => this.activateServer(server));
+		if (publish) this.servers.set(name, server);
+		this.log(`Server ${name} idle with ${server.tools.length} cached tools`);
+		return server;
+	}
+
+	/**
+	 * Starts the process behind an idle generation. The generation object stays the same,
+	 * so tools published from it keep their identity; only live tools and the cache change.
+	 */
+	private async activateServer(server: ManagedMcpServer): Promise<McpLazyActivation> {
+		this.log(`Starting idle server on first use: ${server.name}`);
+		const published = server.tools;
+		try {
+			const { client, catalogComplete } = await this.connectClient(server);
+			server.status = "ready";
+			server.error = undefined;
+			this.log(`Server ${server.name} is ready`);
+			const drift = diffTools(published, server.tools);
+			if (drift.size > 0) {
+				this.log(`Server ${server.name} tools changed since cached catalog: ${[...drift.keys()].join(", ")}`);
+			}
+			if (catalogComplete) this.persistCatalog(server);
+			return { client, drift };
+		} catch (error) {
+			this.markFailed(server, error);
+			throw error;
+		}
+	}
+
+	private persistCatalog(server: ManagedMcpServer): void {
+		const cache = this.catalogCache;
+		if (!cache || !isStdioServerConfig(server.config)) return;
+		const catalog: McpServerCatalog = {
+			tools: server.tools,
+			resources: server.resources,
+			serverInfo: server.serverInfo,
+			savedAt: Date.now(),
+		};
+		void (async () => {
+			try {
+				await cache.write(server.name, server.config, catalog);
+			} catch (error) {
+				this.log(`Failed to write cached catalog for ${server.name}: ${getErrorMessage(error)}`);
+			}
+		})();
+	}
+
+	/**
+	 * Spawns a client for `server`, handshakes and fills the discovered state.
+	 * `adopt` receives the client before the handshake so a concurrent retirement can close it mid-start.
+	 * A half-started client is closed before the error propagates.
+	 * `catalogComplete` is false when a listing failed, so the result must not be cached as the full catalog.
+	 */
+	private async connectClient(
+		server: ManagedMcpServer,
+		adopt?: (client: McpClientHandle) => void,
+	): Promise<{ readonly client: McpClientHandle; readonly catalogComplete: boolean }> {
+		const { name, config } = server;
+		const startedAt = Date.now();
+		let client: McpClientHandle | undefined;
+		try {
+			client = this.clientFactory(name, config, {
 				debug: this.debug || config.debug,
 				onDiagnostic: (message) => this.log(message),
 				interactionHandlers: this.interactionHandlers,
 			});
-			server.client = client;
+			adopt?.(client);
 			server.startedAt = Date.now();
 			const result = await client.initialize({
 				protocolVersion: this.protocolVersion,
 				clientInfo: this.clientInfo,
 				capabilities: buildClientCapabilities(this.interactionHandlers, this.clientCapabilities),
 			});
-			handshakeMs = Date.now() - startedAt;
+			const handshakeMs = Date.now() - startedAt;
 			server.serverInfo = result.serverInfo;
 			server.pid = client.getPid();
 
+			let toolsMs = 0;
+			let resourcesMs = 0;
+			let catalogComplete = true;
 			if (result.capabilities?.tools) {
 				const toolsStartedAt = Date.now();
 				try {
-					server.tools = (await client.listTools()).tools;
+					server.tools = keepPublishedOrder(server.tools, (await client.listTools()).tools);
 					this.log(`Server ${name} provides ${server.tools.length} tools`);
 				} catch (error) {
+					catalogComplete = false;
 					this.log(`Failed to list tools for ${name}: ${getErrorMessage(error)}`);
 				} finally {
 					toolsMs = Date.now() - toolsStartedAt;
@@ -347,43 +488,46 @@ export class McpServerSupervisor {
 					server.resources = (await client.listResources()).resources;
 					this.log(`Server ${name} provides ${server.resources.length} resources`);
 				} catch (error) {
+					catalogComplete = false;
 					this.log(`Failed to list resources for ${name}: ${getErrorMessage(error)}`);
 				} finally {
 					resourcesMs = Date.now() - resourcesStartedAt;
 				}
 			}
-
-			server.status = "ready";
-			server.error = undefined;
-			if (publish && this.servers.get(name) !== server) {
-				await this.retireServer(server);
-				return server;
-			}
-			this.log(`Server ${name} is ready`);
 			this.log(
 				`MCP server startup timing name=${name} handshakeMs=${handshakeMs} toolsMs=${toolsMs} resourcesMs=${resourcesMs} totalMs=${Date.now() - startedAt}`,
 			);
+			return { client, catalogComplete };
 		} catch (error) {
-			const failedClient = server.client;
-			if (failedClient) {
+			if (client) {
 				try {
-					await failedClient.close();
+					await client.close();
 				} catch (closeError) {
 					this.log(`Error closing failed server ${name}: ${getErrorMessage(closeError)}`);
 				}
-				server.client = undefined;
 			}
-			if (this.authRequiredErrorMatcher(error)) {
-				server.status = "needs_auth";
-				server.error = getErrorMessage(error);
-				this.log(`Server ${name} needs OAuth authorization`);
-				return server;
-			}
-			server.status = "error";
-			server.error = getErrorMessage(error);
-			this.log(`Failed to initialize server ${name}: ${server.error}`);
+			throw error;
 		}
-		return server;
+	}
+
+	private markFailed(server: ManagedMcpServer, error: unknown): void {
+		server.error = getErrorMessage(error);
+		if (this.authRequiredErrorMatcher(error)) {
+			server.status = "needs_auth";
+			this.log(`Server ${server.name} needs OAuth authorization`);
+			return;
+		}
+		server.status = "error";
+		this.log(`Failed to initialize server ${server.name}: ${server.error}`);
+	}
+
+	private createServer(
+		name: string,
+		config: McpServerConfig,
+		status: McpServerStatus,
+		error?: string,
+	): ManagedMcpServer {
+		return createManagedServer(++this.lastGeneration, name, config, status, error);
 	}
 
 	private async reconcileToEffectiveConfig(): Promise<boolean> {
@@ -398,22 +542,20 @@ export class McpServerSupervisor {
 		}
 
 		const candidates = new Map<string, ManagedMcpServer>();
-		const starts: Promise<void>[] = [];
+		const changedEntries: Array<readonly [string, McpServerConfig]> = [];
 		for (const [name, nextConfig] of Object.entries(config.mcpServers)) {
 			const current = this.servers.get(name);
 			if (nextConfig.disabled || (current && configsEqual(current.config, nextConfig))) continue;
-			starts.push(
-				this.startServer(name, nextConfig, false).then((candidate) => {
-					candidates.set(name, candidate);
-				}),
-			);
+			changedEntries.push([name, nextConfig]);
 		}
-		await Promise.allSettled(starts);
+		for (const result of await Promise.allSettled(await this.launchServers(changedEntries, false))) {
+			if (result.status === "fulfilled") candidates.set(result.value.name, result.value);
+		}
 		if (revision !== this.reconcileRevision) {
 			await Promise.all([...candidates.values()].map((candidate) => this.retireServer(candidate)));
 			return false;
 		}
-		const failed = [...candidates.values()].filter((candidate) => candidate.status !== "ready");
+		const failed = [...candidates.values()].filter((candidate) => !isLive(candidate.status));
 		if (failed.length > 0) {
 			await Promise.all([...candidates.values()].map((candidate) => this.retireServer(candidate)));
 			// 不推进 lastSignature：配置未真正生效，退避期过后下一次 reload 要重试，
@@ -508,8 +650,40 @@ export class McpServerSupervisor {
 	}
 }
 
+/** Statuses that serve calls: `idle` starts its process on the first one. */
+function isLive(status: McpServerStatus): boolean {
+	return status === "ready" || status === "idle";
+}
+
+/**
+ * Tools already published keep their position; new ones follow in live order. The model sees
+ * MCP tools in this order, so a server that lists the same tools differently on each start
+ * would otherwise change the prompt and invalidate the provider's prompt cache.
+ */
+function keepPublishedOrder(published: readonly McpTool[], live: readonly McpTool[]): McpTool[] {
+	const position = new Map(published.map((tool, index) => [tool.name, index]));
+	const known = live.filter((tool) => position.has(tool.name));
+	known.sort((left, right) => (position.get(left.name) ?? 0) - (position.get(right.name) ?? 0));
+	return [...known, ...live.filter((tool) => !position.has(tool.name))];
+}
+
+/** Tools the model was shown that the live server no longer matches. New live tools are not drift. */
+function diffTools(published: readonly McpTool[], live: readonly McpTool[]): Map<string, McpToolDrift> {
+	const liveByName = new Map(live.map((tool) => [tool.name, tool]));
+	const drift = new Map<string, McpToolDrift>();
+	for (const tool of published) {
+		const current = liveByName.get(tool.name);
+		if (!current) drift.set(tool.name, { kind: "removed" });
+		else if (JSON.stringify(current.inputSchema) !== JSON.stringify(tool.inputSchema)) {
+			drift.set(tool.name, { kind: "changed", current });
+		}
+	}
+	return drift;
+}
+
 function toView(server: ManagedMcpServer): McpServerView {
 	return {
+		generation: server.generation,
 		name: server.name,
 		config: server.config,
 		status: server.status,
@@ -527,12 +701,14 @@ function toBinding(server: ManagedMcpServer, acquireLease: () => McpServerBindin
 }
 
 function createManagedServer(
+	generation: number,
 	name: string,
 	config: McpServerConfig,
 	status: McpServerStatus,
 	error?: string,
 ): ManagedMcpServer {
 	return {
+		generation,
 		name,
 		config: { ...config },
 		status,

@@ -104,7 +104,8 @@ export class DefaultCodingAgentContextRuntime
 			hookRuntime: options.hookRuntime,
 			memoryRollover: options.memoryRollover,
 			generateCompaction,
-			failureRecovery: options.failureRecovery ?? new CodingAgentImageRequestFailureRecovery(),
+			failureRecovery:
+				options.failureRecovery ?? new CodingAgentImageRequestFailureRecovery(options.imageTextProjection),
 			circuitBreaker,
 			background: this.background,
 			recordFactory,

@@ -119,7 +119,7 @@
 - 字符串路径：打入该 `.mcp.json`
 - 约定目录 **`mcp/`** 一并打入
 
-另外，构建工具也会把 **`scripts/`** 打进 zip（工作台脚本等同理），便于 `args: ["./scripts/start-mcp.mjs"]`。
+另外，构建工具也会把 **`scripts/`** 打进 zip（自带脚本等同理），便于 `args: ["./scripts/start-mcp.mjs"]`。
 
 `node_modules` 默认不进 zip；由预构建 bundle 或文档说明运行时安装。
 

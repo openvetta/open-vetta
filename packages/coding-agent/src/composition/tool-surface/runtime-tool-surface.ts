@@ -105,14 +105,10 @@ export async function createCodingAgentRuntimeToolSurface(
 			// owner binding is missing or stale during initialization/rollback.
 			if (isCodingAgentSessionExecutionToolName(registration.tool.name)) return false;
 			if (executionRuntime?.ownsTool(registration.tool.name)) return false;
-			if (
-				registration.availabilityPolicy === "knowledge-runtime" &&
-				!isCodingAgentKnowledgeToolEnabled(activation, context, knowledgeAvailable)
-			) {
-				return false;
-			}
-			const controller = options.indexes.mcpControllers.get(context.sessionId);
-			return !controller?.isManagedTool(registration.tool.name) || controller.isToolVisible(registration.tool.name);
+			return (
+				registration.availabilityPolicy !== "knowledge-runtime" ||
+				isCodingAgentKnowledgeToolEnabled(activation, context, knowledgeAvailable)
+			);
 		},
 		additionalRegistrations: [
 			...(options.knowledgeRuntime

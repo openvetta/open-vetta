@@ -22,6 +22,8 @@
 
 ### Changed
 
+- `team_list_members` 名册里成员能力只列工具名与 label；移除不再有生产者的 `TeamCapabilityDescriptor.summary`。
+- Team 任务工具（`team_delegate_task`、`team_get_task`、`team_wait_tasks`、`team_continue_task`、`team_retry_task`、`team_cancel_task`）发给模型的内容改为 `TeamTaskView`：只含任务 ID、状态、当前尝试、等待原因、重试预算与结果正文；完整 `TeamTaskSnapshot` 仍在 `details`。
 - Reciprocal `team_send_message` questions sent while answering an incoming Team question or integrating a completion notification are delivered as `inform`. The public message remains visible, but the triggering member is not started again, preventing asynchronous response loops while leaving questions to other members unchanged.
 
 - 结果发布记录新增向后兼容的可选 `purpose`，用于区分成功结果与失败/取消时仅供展示的终态片段；旧记录省略该字段时仍按成功结果恢复。

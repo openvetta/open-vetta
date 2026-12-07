@@ -5,7 +5,13 @@ import { getDefaultStore } from "jotai";
 import { shortenPath } from "./format";
 
 /** Collapsed-row icon color: success and error keep a status, pending stays quiet. */
-export function toolCallIconColorClass(status: ToolCallBlock["status"], isError?: boolean): string {
+export function toolCallIconColorClass(
+	status: ToolCallBlock["status"],
+	isError?: boolean,
+	uiDetails?: ToolCallBlock["uiDetails"],
+): string {
+	// A deferred tool called before it was loaded is a normal step, not a failure: it is loaded now.
+	if (uiDetails?.toolSearch?.kind === "not_loaded") return "text-muted-foreground/60";
 	if (status === "error" || isError === true) return "text-destructive/70";
 	if (status === "success") return "text-emerald-400";
 	if (status === "cancelled") return "text-muted-foreground/60";
@@ -140,8 +146,15 @@ export function toolLabel(block: ToolCallBlock, aliased = false): { name: string
 	const name = block.toolName;
 	let displayName = aliased ? toolAlias(name) : name;
 	let detail = "";
+	const toolSearch = block.uiDetails?.toolSearch;
 
-	if (name === "read" || name === "write" || name === "edit") {
+	if (toolSearch?.kind === "not_loaded") {
+		detail = i18n.t("chat:toolLabel.notLoaded");
+	} else if (name === "tool_search") {
+		const loaded = toolSearch?.kind === "loaded" ? toolSearch.activated.map((tool) => tool.name) : [];
+		const query = getStringArg(args, "query");
+		detail = loaded.length > 0 ? loaded.join(", ") : (query ?? "");
+	} else if (name === "read" || name === "write" || name === "edit") {
 		const path = args.file_path ?? args.path;
 		if (typeof path === "string") detail = shortenPath(path);
 		if (name === "edit" && block.uiDetails?.firstChangedLine !== undefined) {
@@ -157,18 +170,9 @@ export function toolLabel(block: ToolCallBlock, aliased = false): { name: string
 		const path = args.path ?? args.pattern;
 		if (typeof path === "string") detail = shortenPath(path);
 		else if (name === "dir_tree" || name === "tree") detail = ".";
-	} else if (name === "extract_text_from_img" || name === "extract_text_from_pdf" || name === "html_to_pdf") {
+	} else if (name === "html_to_pdf") {
 		const input = args.input;
 		if (typeof input === "string") detail = shortenPath(input);
-	} else if (name === "render_pdf_page") {
-		const input = args.input;
-		if (typeof input === "string") {
-			detail = shortenPath(input);
-			if (typeof args.page === "number") detail += `:p${args.page}`;
-		}
-	} else if (name === "doc_to_pdf") {
-		const path = args.path;
-		if (typeof path === "string") detail = shortenPath(path);
 	} else if (name === "ask_user_question") {
 		const questions = args.questions;
 		if (Array.isArray(questions) && questions.length > 0) {

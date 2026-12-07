@@ -2,6 +2,10 @@
 
 ### Added
 
+- 调用技能时自动加载它需要的延迟工具：插件自带技能加载该插件的全部工具，技能正文以完整词元提到的工具（名字含 `_` 或 `-`）一并加载；`invoke_skill` 成功后与 `/skill:`、`promptRef` 展开时都会触发，后者在本 Turn 首次模型调用前生效。`CodingAgentPromptResourceExpansion` 新增可选 `skill` 字段携带展开的技能。
+- 模型未加载就按名字调用延迟工具时，调用不会执行，而是加载该工具并返回其完整说明与输入 schema，请模型按 schema 重试（`details.kind === "tool_not_loaded"`）；替身经模型调用帧的 `unlistedTools` 执行，不进入拦截管线。被计划模式等隐藏的工具仍按未知工具处理。
+- 已加载的工具写入会话文档（`tool_activation` 自定义条目），恢复会话、切换分支与压缩后仍沿当前分支回放；Runtime Session 新增 `initialToolActivations`，新建的子代理会话从父会话已加载的工具起步。
+- 工具改为渐进披露：每次请求只完整发送核心工具（读写、命令、检索、todo、技能入口等）与宿主注入的 Session 工具，其余内置、扩展、插件与 MCP 工具只在系统提示词的「Deferred tools」索引里列出，由 `tool_search`（`select:` 精确加载或关键词）按需加载；已加载工具按加载顺序追加在工具列表末尾，系统提示词不随加载变化。Composition 新增 `toolDisclosure?: ToolDisclosureMode`（`"progressive"` 默认 / `"full"`），并从 `./composition` 导出 `ToolDisclosureMode`；显式工具列表仍全量发送。
 - 沙箱宿主合同新增可选 `findSessionReadRoot`：`read` 越过 cwd 时，若目标落在本会话的额外可读根目录（如同空间兄弟项目）内则免确认读取；`write`/`edit` 仍逐次确认（ADR-0159）。
 
 - Runtime Session 新增可选的 `automaticRetry` 策略输入；由外层持久任务调度器负责重试的宿主可以关闭 Runtime Host 内层自动重试，默认行为保持开启。
@@ -175,6 +179,11 @@
   JSON import attribute 导致应用启动失败；`dark.json` 与 `light.json` 继续作为唯一编辑来源。
 
 ### Breaking Changes
+
+- 内置工具名单、模型工具顺序、平台声明、计划模式白名单与系统提示词移除 `doc_to_pdf`、`extract_text_from_pdf`、
+  `extract_text_from_img`、`render_pdf_page`；`CodingAgentToolEnvironment.createSpecializedToolRegistrations`、
+  `CodingAgentSpecializedToolRegistrationContext` 与 `CODING_AGENT_MODEL_TOOL_ORDER` 中对应的四个键一并删除。
+  `read` 的说明与知识库加工提示词改为 PDF、图片统一走 `read`（ADR-0166）。
 
 - 完整移除工具副作用分级与会话首调确认：删除 `sideEffect` / `side_effect`、工具名兜底、确认台账与 consent 扩展合同，Desktop/SDK/CLI/IM 不再安装专用适配。原受拦截工具无需确认宿主即可执行；沙盒、插件权限、Hook 与业务确认不变，不保留兼容层（ADR-0071 2026-08-30 修订）。
 - **MCP Supervisor 改为 Host 注入**：Coding Agent 的 MCP Tool Source 与 Plugin MCP Runtime 不再创建或选择

@@ -1,6 +1,6 @@
 import { ModelPicker, useTranslation } from "@vetta-org/plugin-sdk";
 import { SegmentedControl, SettingRow, SettingSection } from "@vetta-org/theme-ui/plugin-ui";
-import { Stepper, TEXTAREA_FILL_CLASS, cn } from "@vetta-org/ui";
+import { Stepper, Switch, TEXTAREA_FILL_CLASS, cn } from "@vetta-org/ui";
 import { type JSX, useCallback, useEffect, useRef, useState } from "react";
 import { PresetList } from "./PresetList";
 import {
@@ -123,7 +123,7 @@ export function SettingsView(): JSX.Element {
 							className="w-56"
 						/>
 					</SettingRow>
-					<SettingRow title={t("settings.resultCount")} description={t("settings.resultCountHint")} border={false}>
+					<SettingRow title={t("settings.resultCount")} description={t("settings.resultCountHint")}>
 						<Stepper
 							value={settings.resultCount}
 							onValueChange={(resultCount) => update({ resultCount })}
@@ -131,6 +131,13 @@ export function SettingsView(): JSX.Element {
 							max={RESULT_COUNT_MAX}
 							size="sm"
 							aria-label={t("settings.resultCount")}
+						/>
+					</SettingRow>
+					<SettingRow title={t("settings.useConversation")} description={t("settings.useConversationHint")} border={false}>
+						<Switch
+							checked={settings.useConversation}
+							onCheckedChange={(useConversation) => update({ useConversation })}
+							aria-label={t("settings.useConversation")}
 						/>
 					</SettingRow>
 				</SettingSection>

@@ -1,18 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
+import { McpAuthRequiredError, type McpServerConfig } from "../src/index.js";
 import {
-	McpAuthRequiredError,
-	type McpClientHandle,
-	type McpConfig,
-	type McpConfigSource,
-	type McpInitializeParams,
-	type McpInitializeResult,
-	type McpJsonObject,
-	type McpResourceReadResult,
-	type McpServerConfig,
-	McpServerSupervisor,
-	type McpToolCallResult,
-	type RuntimeMcpClientFactory,
-} from "../src/index.js";
+	createSupervisor,
+	type FakeClient,
+	FakeClientFactory,
+	http,
+	MutableConfigSource,
+	stdio,
+} from "./support/supervisor-fixtures.js";
 
 describe("McpServerSupervisor", () => {
 	it("owns startup state while isolating server and discovery failures", async () => {
@@ -54,6 +49,7 @@ describe("McpServerSupervisor", () => {
 		expect(supervisor.getStats()).toEqual({
 			totalServers: 4,
 			readyServers: 2,
+			idleServers: 0,
 			errorServers: 1,
 			totalTools: 1,
 			totalResources: 2,
@@ -78,6 +74,7 @@ describe("McpServerSupervisor", () => {
 
 		expect(oldClient.closed).toBe(false);
 		expect(supervisor.getServerBinding("docs")?.client).not.toBe(oldClient);
+		expect(supervisor.getServerBinding("docs")?.view.generation).toBeGreaterThan(oldBinding.view.generation);
 		expect(supervisor.getStats()).toMatchObject({ retiredServers: 1, activeLeases: 1 });
 
 		await lease.release();
@@ -245,126 +242,3 @@ describe("McpServerSupervisor", () => {
 		expect(supervisor.getState().servers).toEqual([]);
 	});
 });
-
-class MutableConfigSource implements McpConfigSource {
-	signature = "files-v1";
-	loadError: Error | undefined;
-
-	constructor(public servers: Record<string, McpServerConfig>) {}
-
-	loadGlobal(): McpConfig | null {
-		return null;
-	}
-
-	loadProject(): McpConfig | null {
-		return { mcpServers: this.servers };
-	}
-
-	loadMerged(): McpConfig {
-		if (this.loadError) throw this.loadError;
-		return { mcpServers: this.servers };
-	}
-
-	getMergedSignature(): string {
-		return this.signature;
-	}
-
-	getConfigPaths(): { readonly global: string; readonly project: string } {
-		return { global: "global.json", project: "project.json" };
-	}
-}
-
-class FakeClientFactory {
-	readonly initializeErrors = new Map<string, Error>();
-	readonly toolListErrors = new Set<string>();
-	readonly resourceListErrors = new Set<string>();
-	readonly clients: FakeClient[] = [];
-
-	readonly create: RuntimeMcpClientFactory = (name) => {
-		const client = new FakeClient(
-			name,
-			this.initializeErrors.get(name),
-			this.toolListErrors.has(name),
-			this.resourceListErrors.has(name),
-		);
-		this.clients.push(client);
-		return client;
-	};
-}
-
-class FakeClient implements McpClientHandle {
-	private initialized = false;
-	closed = false;
-
-	constructor(
-		readonly name: string,
-		private readonly initializeError?: Error,
-		private readonly toolListError = false,
-		private readonly resourceListError = false,
-	) {}
-
-	async initialize(_params: McpInitializeParams): Promise<McpInitializeResult> {
-		if (this.initializeError) throw this.initializeError;
-		this.initialized = true;
-		return {
-			protocolVersion: "test",
-			serverInfo: { name: this.name, version: "1" },
-			capabilities: { tools: {}, resources: {} },
-		};
-	}
-
-	async listTools() {
-		if (this.toolListError) throw new Error("tool discovery failed");
-		return { tools: [{ name: `tool-${this.name}`, inputSchema: { type: "object" as const } }] };
-	}
-
-	async callTool(_name: string, _args?: McpJsonObject): Promise<McpToolCallResult> {
-		return { content: [] };
-	}
-
-	async listResources() {
-		if (this.resourceListError) throw new Error("resource discovery failed");
-		return { resources: [{ uri: `test://${this.name}`, name: this.name }] };
-	}
-
-	async readResource(_uri: string): Promise<McpResourceReadResult> {
-		return { contents: [] };
-	}
-
-	async listPrompts() {
-		return { prompts: [] };
-	}
-
-	async close(): Promise<void> {
-		this.closed = true;
-	}
-
-	getName(): string {
-		return this.name;
-	}
-
-	getPid(): number | undefined {
-		return 123;
-	}
-
-	isClientInitialized(): boolean {
-		return this.initialized;
-	}
-}
-
-function createSupervisor(source: McpConfigSource, clientFactory: RuntimeMcpClientFactory) {
-	return new McpServerSupervisor({
-		configSource: source,
-		clientFactory,
-		protocolVersion: "test",
-		clientInfo: { name: "runtime-test", version: "1" },
-	});
-}
-
-function stdio(command: string): McpServerConfig {
-	return { command };
-}
-
-function http(name: string): McpServerConfig {
-	return { type: "http", url: `https://${name}.test/mcp` };
-}

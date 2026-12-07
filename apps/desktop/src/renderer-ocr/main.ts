@@ -12,9 +12,10 @@ interface OcrPageResult {
 	text: string;
 	width: number;
 	height: number;
-	source: "text-layer" | "ocr";
+	source: "text-layer" | "ocr" | "image";
 	ocrDurationMs?: number;
 	confidence?: number;
+	imagePng?: ArrayBuffer;
 }
 
 interface OcrPdfStartPayload {
@@ -26,6 +27,7 @@ interface OcrPdfStartPayload {
 	langs: string[];
 	preferTextLayer: boolean;
 	textLayerMinChars: number;
+	renderScanned?: boolean;
 }
 
 interface OcrImageStartPayload {
@@ -89,6 +91,8 @@ function parsePageRange(spec: string, total: number): number[] {
 	const m = spec.match(/^(\d+)(?:-(\d+))?$/);
 	if (!m) throw new Error(`Invalid pages spec: ${spec}`);
 	const start = Math.max(1, Number(m[1]));
+	if (start > total)
+		throw new Error(`Page ${start} is out of range: the PDF has ${total} page${total === 1 ? "" : "s"}.`);
 	const end = m[2] ? Math.min(total, Number(m[2])) : start;
 	if (end < start) throw new Error(`Invalid pages spec: ${spec}`);
 	const out: number[] = [];
@@ -266,8 +270,20 @@ async function runImagePipeline(payload: OcrImageStartPayload): Promise<void> {
 	}
 }
 
+function canvasToPngBytes(canvas: HTMLCanvasElement): Promise<ArrayBuffer> {
+	return new Promise((resolve, reject) => {
+		canvas.toBlob((blob) => {
+			if (!blob) {
+				reject(new Error("Failed to encode page image as PNG"));
+				return;
+			}
+			blob.arrayBuffer().then(resolve, reject);
+		}, "image/png");
+	});
+}
+
 async function runPdfPipeline(payload: OcrPdfStartPayload): Promise<void> {
-	const { sessionId, pdfBytes, pages, dpi, preferTextLayer, textLayerMinChars } = payload;
+	const { sessionId, pdfBytes, pages, dpi, preferTextLayer, textLayerMinChars, renderScanned } = payload;
 	const bridge = window.__vettaOcr;
 	try {
 		log(`loading PDF (${pdfBytes.byteLength} bytes)`);
@@ -313,6 +329,21 @@ async function runPdfPipeline(payload: OcrPdfStartPayload): Promise<void> {
 			}
 			bridge.reportProgress(sessionId, { page: pageNum, total: wanted.length, phase: "render" });
 			const rendered = await renderPageToCanvas(probeDoc, pageNum, dpi);
+			if (renderScanned) {
+				const imagePng = await canvasToPngBytes(rendered.canvas);
+				results.push({
+					page: pageNum,
+					text: "",
+					width: rendered.width,
+					height: rendered.height,
+					source: "image",
+					imagePng,
+				});
+				rendered.canvas.width = 0;
+				rendered.canvas.height = 0;
+				log(`page ${pageNum}: rendered as image (${imagePng.byteLength} bytes)`);
+				continue;
+			}
 			ocrTodo.push({ page: pageNum, ...rendered });
 		}
 

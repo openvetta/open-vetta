@@ -143,6 +143,7 @@ export const PLUGIN_CAPABILITY_CHANNELS = {
 
 export const PLUGIN_SYSTEM_CHANNELS = {
 	LIST: "vetta:plugins:system:list",
+	HOST_API_VERSION: "vetta:plugins:system:host-api-version",
 	INSTALL_FROM_URL: "vetta:plugins:system:install-from-url",
 	INSTALL_FROM_PATH: "vetta:plugins:system:install-from-path",
 	UNINSTALL: "vetta:plugins:system:uninstall",

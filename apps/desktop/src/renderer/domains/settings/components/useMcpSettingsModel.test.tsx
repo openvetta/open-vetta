@@ -98,6 +98,85 @@ describe("useMcpSettingsModel", () => {
 		expect(result.current.addingServer).toBe(false);
 	});
 
+	it.each([
+		[
+			"a bare server entry",
+			'"slow": {\n  "command": "node",\n  "args": ["server.mjs"]\n}',
+			{ slow: { command: "node", args: ["server.mjs"] } },
+		],
+		[
+			"bare server entries with a trailing comma",
+			'"slow": { "command": "node" },\n"remote": { "type": "http", "url": "https://mcp.test/mcp" },\n',
+			{ slow: { command: "node" }, remote: { type: "http", url: "https://mcp.test/mcp" } },
+		],
+		[
+			"a server map without the mcpServers wrapper",
+			'{ "slow": { "command": "node", "args": ["server.mjs"] } }',
+			{ slow: { command: "node", args: ["server.mjs"] } },
+		],
+	])("adds connectors pasted as %s", async (_label, pasted, expectedServers) => {
+		let persisted: unknown;
+		const set = async (config: unknown) => {
+			persisted = config;
+		};
+		(window as unknown as { vetta: unknown }).vetta = {
+			mcp: {
+				get: vi.fn(async () => ({ mcpServers: { existing: { command: "existing-command" } } })),
+				set,
+				authStatus: vi.fn(async () => ({})),
+			},
+		};
+		const { result } = renderHook(() => useMcpSettingsModel());
+		await waitFor(() => expect(result.current.config).not.toBeNull());
+
+		act(() => {
+			result.current.onStartAddServer();
+			result.current.onModeSwitch("json");
+			result.current.setJsonText(pasted);
+		});
+
+		let added = false;
+		await act(async () => {
+			added = await result.current.onAddServersFromJson();
+		});
+
+		expect(added).toBe(true);
+		expect(persisted).toEqual({
+			mcpServers: { existing: { command: "existing-command" }, ...expectedServers },
+		});
+	});
+
+	it("rejects a pasted server definition that has no name", async () => {
+		let persisted: unknown;
+		const set = async (config: unknown) => {
+			persisted = config;
+		};
+		(window as unknown as { vetta: unknown }).vetta = {
+			mcp: {
+				get: vi.fn(async () => ({ mcpServers: {} })),
+				set,
+				authStatus: vi.fn(async () => ({})),
+			},
+		};
+		const { result } = renderHook(() => useMcpSettingsModel());
+		await waitFor(() => expect(result.current.config).not.toBeNull());
+
+		act(() => {
+			result.current.onStartAddServer();
+			result.current.onModeSwitch("json");
+			result.current.setJsonText('{ "command": "node", "args": ["server.mjs"] }');
+		});
+
+		let added = true;
+		await act(async () => {
+			added = await result.current.onAddServersFromJson();
+		});
+
+		expect(added).toBe(false);
+		expect(result.current.jsonError).toBe("jsonPasteNoServers");
+		expect(persisted).toBeUndefined();
+	});
+
 	it("keeps the add dialog open and reports invalid MCP JSON", async () => {
 		const set = vi.fn(async () => undefined);
 		(window as unknown as { vetta: unknown }).vetta = {

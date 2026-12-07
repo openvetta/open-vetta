@@ -4,7 +4,7 @@
 
 ## 0. 在仓库外开发（推荐给 Agent）
 
-你不需要 Vetta 的源码仓库，也不需要插件工作台。任意空目录里：
+你不需要 Vetta 的源码仓库。任意空目录里：
 
 ```bash
 npx @vetta-org/plugin-cli init --id my-plugin --name "My Plugin"
@@ -266,17 +266,17 @@ GitHub 能力市场有两种分发合同：schema v1/v2 从 `source.path` 目录
 
 ## 8. 调试闭环（dev loop）
 
-1. 插件工作台制作的用户插件首次先点「应用到 Vetta」；安装、授权和启用完成后，工作台会等待工程内的 `vetta-plugin dev` 真正就绪，再把热更新标为运行中。
-2. 后续可在插件工作台开关热更新；开发进程由 Desktop 主进程持有，关闭工作台面板不会中止，不需要另开 `vite build --watch`。
+1. 用户插件首次先 `npm run install:vetta` 装进 Vetta；用户在确认框里批准权限并启用后，再在工程目录跑 `npx vetta-plugin-cli watch` 开启热更新，宿主会等待工程内的 `vetta-plugin dev` 真正就绪，再改从源码加载。
+2. 热更新的开发进程由 Desktop 主进程持有，不需要另开 `vite build --watch`；`npx vetta-plugin-cli watch --stop` 结束，回落到安装版。
 3. 修改 React 组件或 CSS 后由 Vite HMR 直接更新，组件状态在 Fast Refresh 可保留时不会丢失。
 4. 修改插件入口、`plugin.json`、locale 或 agent 资源时，宿主只替换当前插件的 activation，其他插件不重载。
 5. permissions、commands 等安装态能力需要正式同步时，再重新构建并安装 zip。
 
 宿主会一直保留安装版或系统插件 staging 作为稳定基线；工程内开发服务器确认 manifest 可访问并完成插件本地入口模块图转换后，才发送版本化 ready 握手并原子切换到源码 overlay。ready 前的依赖编译失败不会替换当前插件，运行中的服务器异常退出会先回退稳定版本并有限重启。React 等宿主共享依赖仍在 Renderer 的真实 share scope 中加载。
 
-`bun run dev` 可单独启动同一个开发服务器并输出 NDJSON 状态，主要用于宿主或工具集成；使用插件工作台时不要重复启动。安装更新版本仍会记为 **pending**，直到 `reload` 才切换正式安装态的 `activeVersion`。
+`bun run dev` 可单独启动同一个开发服务器并输出 NDJSON 状态，主要用于宿主或工具集成；已经用 `vetta-plugin-cli watch` 开了热更新时不要重复启动。安装更新版本仍会记为 **pending**，直到 `reload` 才切换正式安装态的 `activeVersion`。
 
-开发 Desktop 仓库内的 preset 时，不需要打开插件工作台。`apps/desktop` 的开发启动器默认会为当前
+开发 Desktop 仓库内的 preset 时，不需要 `watch`。`apps/desktop` 的开发启动器默认会为当前
 `VETTA_TENANT` 包含的全部 preset 启动开发服务器；直接运行即可：
 
 ```powershell

@@ -715,3 +715,76 @@ describe("ModelSelectorView 收藏", () => {
 	});
 
 });
+
+describe("ModelSelectorView 编辑对象栏", () => {
+	beforeAll(() => {
+		Element.prototype.scrollIntoView = vi.fn();
+	});
+
+	const targets = (activeId: string, onSelect: (id: string) => void = () => undefined) => ({
+		label: "Edit for",
+		activeId,
+		onSelect,
+		sections: [
+			{ id: "default", items: [{ id: "default", label: "Default", detail: "Alpha Model 0", icon: "alpha" }] },
+			{
+				id: "members",
+				label: "Members",
+				items: [
+					{ id: "a", label: "Ann", detail: "Follows default", avatar: "/ann.webp" },
+					{ id: "b", label: "Bob", detail: "gone/model", avatar: "/bob.webp", warning: true },
+				],
+			},
+		],
+	});
+
+	it("在供应商栏左边列出对象并标出当前那个；点选只切换对象，菜单保持打开", async () => {
+		const user = userEvent.setup();
+		const selected: string[] = [];
+		renderView({ targets: targets("default", (id) => selected.push(id)) });
+		await openMenu(user);
+
+		const column = screen.getByRole("group", { name: "Edit for" });
+		expect(within(column).getByRole("menuitem", { name: /^Default/ }).getAttribute("aria-current")).toBe("true");
+		expect(within(column).getByText("Members")).toBeTruthy();
+		expect(within(column).getByText("gone/model").className).toContain("text-destructive");
+		await user.click(within(column).getByRole("menuitem", { name: /^Ann/ }));
+		expect(selected).toEqual(["a"]);
+		expect(screen.getByPlaceholderText("Search models")).toBeTruthy();
+	});
+
+	it("切换对象时清掉搜索词", async () => {
+		const user = userEvent.setup();
+		const { rerender } = renderView({ targets: targets("default") });
+		await openMenu(user);
+		await user.type(screen.getByPlaceholderText("Search models"), "Magpie");
+		rerender(<ModelSelectorView {...baseProps({ targets: targets("a") })} />);
+		expect((screen.getByPlaceholderText("Search models") as HTMLInputElement).value).toBe("");
+	});
+
+	it("trigger 覆盖触发器文案与图标", () => {
+		renderView({ trigger: { label: "Per member" } });
+		expect(screen.getByRole("button", { name: "Per member" })).toBeTruthy();
+		expect(screen.queryByRole("button", { name: /Alpha Model 0/ })).toBeNull();
+	});
+
+	it("keepOpenOnSelect 时选模型、空值项与档位都不关闭菜单", async () => {
+		const user = userEvent.setup();
+		const picks: string[] = [];
+		renderView({
+			keepOpenOnSelect: true,
+			onModelSelect: (key: string) => picks.push(`model:${key}`),
+			onReasoningSelect: (level: string) => picks.push(`level:${level}`),
+			menuLevels: ["off", "high"],
+			currentLevel: "high",
+			emptyOption: { label: "Follow default", onSelect: () => picks.push("empty") },
+		});
+		await openMenu(user);
+
+		await user.click(screen.getByRole("menuitem", { name: /^Alpha Model 2\b/ }));
+		await user.click(screen.getByRole("menuitem", { name: "level:off" }));
+		await user.click(screen.getByRole("menuitem", { name: "Follow default" }));
+		expect(picks).toEqual(["model:alpha/m2", "level:off", "empty"]);
+		expect(screen.getByPlaceholderText("Search models")).toBeTruthy();
+	});
+});

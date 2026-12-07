@@ -12,6 +12,8 @@ export interface ReadToolInput extends ToolEventInputBase {
 	path: string;
 	offset?: number;
 	limit?: number;
+	/** PDF only: "3" or "1-5". */
+	pages?: string;
 }
 
 export interface BlockEditInput {

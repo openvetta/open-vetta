@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-import type { ChatConversationItem } from "@shared/store/atoms";
+import { type ChatConversationItem, chatMessagesAtom, pluginConversationOverrideAtom } from "@shared/store/atoms";
+import { getDefaultStore } from "jotai";
 import { describe, expect, it } from "vitest";
-import { toPluginConversationMessage } from "./plugin-host-bridge";
+import { pluginHostBridge, toPluginConversationMessage } from "./plugin-host-bridge";
 
 function agent(id: string, toolNames: string[], text = ""): ChatConversationItem {
 	return {
@@ -62,5 +63,45 @@ describe("插件看到的对话消息", () => {
 		const updated = agent("a3", ["vetd_status", "vetd_screenshot"]);
 		expect(toPluginConversationMessage(updated)).not.toBe(first);
 		expect(toPluginConversationMessage(updated)?.toolNames).toEqual(["vetd_status", "vetd_screenshot"]);
+	});
+});
+
+describe("一次性读最近的消息", () => {
+	function user(id: string, text: string): ChatConversationItem {
+		return { kind: "user", id, role: "user", text, timestamp: 1 } as unknown as ChatConversationItem;
+	}
+
+	it("按原顺序返回，limit 只留最后几条，时间线事件不占名额", () => {
+		getDefaultStore().set(chatMessagesAtom, [
+			user("u1", "第一句"),
+			agent("a1", [], "回一"),
+			{ kind: "event", id: "e1" } as unknown as ChatConversationItem,
+			user("u2", "第二句"),
+		]);
+		const read = pluginHostBridge.conversation.getMessages;
+		expect(read().map((message) => message.id)).toEqual(["u1", "a1", "u2"]);
+		expect(read({ limit: 2 }).map((message) => message.text)).toEqual(["回一", "第二句"]);
+		getDefaultStore().set(chatMessagesAtom, []);
+		expect(read({ limit: 2 })).toEqual([]);
+	});
+
+	// 团队页上 chatMessagesAtom 还是之前那个单智能体会话的，插件不能把它当成团队的对话。
+	it("团队会话挂着时读团队自己的对话流，新会话页（没有对话流）读到空", () => {
+		const store = getDefaultStore();
+		store.set(chatMessagesAtom, [user("old", "上一个单智能体会话")]);
+		store.set(pluginConversationOverrideAtom, {
+			id: "team-1",
+			cwd: "/repo",
+			readItems: () => [user("t1", "团队里说的话"), agent("t2", [], "负责人回复")],
+		});
+		const read = pluginHostBridge.conversation.getMessages;
+		expect(read({ limit: 6 }).map((message) => message.text)).toEqual(["团队里说的话", "负责人回复"]);
+
+		store.set(pluginConversationOverrideAtom, { id: null, cwd: "/repo" });
+		expect(read()).toEqual([]);
+
+		store.set(pluginConversationOverrideAtom, null);
+		expect(read().map((message) => message.id)).toEqual(["old"]);
+		store.set(chatMessagesAtom, []);
 	});
 });

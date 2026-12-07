@@ -36,6 +36,7 @@ const RUNTIME_EVENT_ROUTES = {
 	"compaction.end": "both",
 	active_tools_update: "session-state",
 	"session.extension": "session-state",
+	"session.notice": "session-state",
 	// Streaming state follows conversation.turn.* facts; the lifecycle is kept for other hosts.
 	"session.lifecycle": "ignored",
 	// The durable path is adopted from session.create and history, not from this notice.

@@ -40,7 +40,10 @@ export interface PluginComposerTooltipLink {
 	id: string;
 	/** 入口名称，最长 24 字。 */
 	label: string;
-	/** 名称左边的小图标，建议 iconify：`<span className="icon-[solar--settings-linear]" />`。 */
+	/**
+	 * 图标，建议 iconify：`<span className="icon-[solar--settings-linear]" />`。给了图标，入口是标题右边的图标按钮；
+	 * 不给，入口是一个文字链接，接在 `tooltipDescription` 末尾（没有说明时在标题下一行）。
+	 */
 	icon?: ReactNode;
 	/** 点了之后提示卡先收起再调用。 */
 	onSelect: () => void;
@@ -62,12 +65,17 @@ export interface PluginComposerActionState
 	 */
 	busy?: boolean;
 	/**
-	 * 鼠标停在按钮上时，宿主弹出写着 `title` 的提示卡；这里的入口和标题排在同一行、在它右边，最多 3 个
-	 * （有 `icon` 时只显示图标，`label` 作悬浮提示与读屏名称），
+	 * 鼠标停在按钮上时，宿主弹出写着 `title` 的提示卡；这里的入口最多 3 个：有 `icon` 的排在标题右边、只显示图标
+	 * （`label` 作悬浮提示与读屏名称），没有 `icon` 的是文字链接、接在说明末尾。
 	 * 用来放「设置」这类与按钮相关、但不该占一格按钮的去处。按钮被收进收纳时不显示。
 	 * 需要 Plugin API `^2.15.0`。
 	 */
 	tooltipLinks?: readonly PluginComposerTooltipLink[];
+	/**
+	 * 提示卡里标题下面的一句说明，讲清按钮做什么，最长 80 字，超出截断。不传时提示卡只有标题。
+	 * 按钮被收进收纳时不显示。需要 Plugin API `^2.16.0`，旧宿主忽略它。
+	 */
+	tooltipDescription?: string;
 }
 
 /**

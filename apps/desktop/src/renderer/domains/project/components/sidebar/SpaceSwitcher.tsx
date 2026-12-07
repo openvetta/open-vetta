@@ -1,4 +1,4 @@
-import { Popover, PopoverContent, PopoverTrigger } from "@shared/components/ui/popover";
+import { Popover, PopoverBubbleContent, PopoverTrigger } from "@shared/components/ui/popover";
 import { useShortcutBindings } from "@shared/hooks/useShortcutBinding";
 import { getEffectiveShortcut } from "@shared/lib/shortcuts";
 import { cn } from "@shared/lib/utils";
@@ -121,17 +121,20 @@ export function SpaceSwitcher(): JSX.Element {
 								icon={<MoreDots hiddenStatus={hiddenStatus} />}
 							/>
 						</PopoverTrigger>
-						<PopoverContent side="top" align="start" className="w-56 gap-1 p-1">
-							<div className="flex flex-col">
+						{/* 点击弹出的同款气泡：尖角指着「更多」，上方放不下时翻到下方。 */}
+						<PopoverBubbleContent side="top" align="start" sideOffset={8} className="flex w-56 flex-col gap-2 p-1.5">
+							<div className="flex flex-col gap-0.5">
 								{items.map((space, index) => {
 									// Ctrl+1..9 对应完整顺序里的前 9 个工作空间，更多的没有快捷键可用。
 									const shortcut = index < 9 ? getEffectiveShortcut(`switch-space-${index + 1}`, bindings) : "";
 									return (
-										<Button
+										<button
 											key={space.id}
 											type="button"
-											variant={state.selected === space.id ? "secondary" : "ghost"}
-											className="w-full justify-start"
+											className={cn(
+												"flex h-8 w-full items-center gap-2 rounded-[10px] px-2 text-left text-[12.5px] text-foreground transition-colors",
+												state.selected === space.id ? "bg-foreground/[0.08] font-medium" : "hover:bg-foreground/[0.06]",
+											)}
 											aria-label={titledSpaceName(space.name, space.id)}
 											aria-keyshortcuts={shortcut || undefined}
 											onClick={() => {
@@ -142,7 +145,7 @@ export function SpaceSwitcher(): JSX.Element {
 											<SpaceGlyphWithStatus spaceId={space.id} icon={space.icon} />
 											<span className="truncate">{space.name}</span>
 											{shortcut && <VettaKbd keys={shortcut} size="xs" className="ml-auto" />}
-										</Button>
+										</button>
 									);
 								})}
 							</div>
@@ -162,7 +165,7 @@ export function SpaceSwitcher(): JSX.Element {
 									}}
 								/>
 							</div>
-						</PopoverContent>
+						</PopoverBubbleContent>
 					</Popover>
 				) : (
 					<ButtonGroupItem

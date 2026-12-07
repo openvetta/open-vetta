@@ -26,6 +26,49 @@ describe("toolCallIconColorClass", () => {
 	});
 });
 
+describe("tool disclosure cards", () => {
+	const loaded = {
+		kind: "loaded" as const,
+		query: "select:render_chart,generate_image",
+		activated: [
+			{ name: "render_chart", summary: "Render a chart" },
+			{ name: "generate_image", summary: "Generate an image" },
+		],
+		alreadyActive: [],
+	};
+
+	it("shows which tools tool_search loaded", () => {
+		const search = { ...block("tool_search", { query: "chart image" }), uiDetails: { toolSearch: loaded } };
+		expect(toolLabel(search)).toEqual({ name: "tool_search", detail: "render_chart, generate_image" });
+	});
+
+	it("falls back to the query while the search is running or matched nothing", () => {
+		expect(toolLabel(block("tool_search", { query: "chart image" }))).toEqual({
+			name: "tool_search",
+			detail: "chart image",
+		});
+		const empty = {
+			...block("tool_search", { query: "zzz" }),
+			uiDetails: { toolSearch: { ...loaded, activated: [] } },
+		};
+		expect(toolLabel(empty).detail).toBe("zzz");
+	});
+
+	it("labels a call to an unloaded tool as a normal step, not a failure", () => {
+		const details = { toolSearch: { kind: "not_loaded" as const, toolName: "generate_image" } };
+		const called = {
+			...block("generate_image", { prompt: "a cat" }),
+			status: "error" as const,
+			isError: true,
+			uiDetails: details,
+		};
+		expect(toolLabel(called).name).toBe("generate_image");
+		expect(toolLabel(called).detail).not.toBe("");
+		expect(toolCallIconColorClass("error", true, details)).toBe("text-muted-foreground/60");
+		expect(toolCallIconColorClass("error", true)).toBe("text-destructive/70");
+	});
+});
+
 describe("toolCallDurationMs", () => {
 	it("shows the live elapsed ticker while pending", () => {
 		expect(toolCallDurationMs("pending", undefined, 0)).toBe(0);

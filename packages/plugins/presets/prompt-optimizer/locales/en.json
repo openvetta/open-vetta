@@ -2,7 +2,8 @@
 	"plugin.name": "Prompt Optimizer",
 	"plugin.description": "Adds a button left of the model picker in the input box that has a model rewrite what you're typing to be clearer and more specific. Rewrite directly, pick a direction first, or generate several versions and choose one.",
 	"action.title": "Optimize prompt",
-	"action.settings": "Settings",
+	"action.description": "Have a model rewrite what you're typing to be clearer and more specific.",
+	"action.settings": "Configure prompt optimizer",
 	"preset.clear.name": "Clearer",
 	"preset.clear.instruction": "Smooth the wording and remove vague or repeated phrases so the intent is obvious at a glance.",
 	"preset.specific.name": "More specific",
@@ -50,5 +51,7 @@
 	"settings.modelHint": "Rewriting a prompt doesn't need the strongest model; a fast one feels better.",
 	"settings.modelDefault": "Use the default model",
 	"settings.resultCount": "Number of results",
-	"settings.resultCountHint": "How many versions to generate. With 1 the result goes straight into the input box; with more you pick one on a stage."
+	"settings.resultCountHint": "How many versions to generate. With 1 the result goes straight into the input box; with more you pick one on a stage.",
+	"settings.useConversation": "Use the current conversation",
+	"settings.useConversationHint": "Sends the last few messages along so the model understands references like “that approach above”. Rewrites fit the context better and cost a little more."
 }

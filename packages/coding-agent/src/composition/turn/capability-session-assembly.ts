@@ -9,7 +9,7 @@ import type {
 	RuntimeToolDefinition,
 } from "@vetta/runtime-core/kernel";
 import type { SessionExtensionContinuationSource } from "@vetta/runtime-core/session-extensions";
-import type { McpDeferredToolController } from "@vetta/runtime-mcp";
+import type { McpRuntimeToolDescriptor } from "@vetta/runtime-mcp";
 import { guardCodingToolRegistration } from "@vetta/runtime-tools";
 import { createEcosystemToolInterceptor } from "../../adapters/ecosystem/tool-interceptor-adapter.js";
 import { CodingAgentPromptRequestAdapter } from "../../adapters/runtime-core/prompt-request-adapter.js";
@@ -43,7 +43,10 @@ import { wrapRuntimeToolsWithInterceptionPipeline } from "../../interception/too
 import type { CodingAgentMemoryRolloverRuntime } from "../../memory/index.js";
 import type { ModelInputImageProcessor } from "../../model-context/image-normalization.js";
 import { CodingAgentModelCallFrameComposer } from "../../model-context/model-call-frame-composer.js";
-import { CodingAgentModelCallMessageFinalizer } from "../../model-context/model-call-message-finalizer.js";
+import {
+	type CodingAgentImageTextProjection,
+	CodingAgentModelCallMessageFinalizer,
+} from "../../model-context/model-call-message-finalizer.js";
 import type { AgentPluginRuntimeConfig } from "../../model-context/plugin-runtime.js";
 import { CodingAgentPromptRuntime } from "../../model-context/prompt-runtime.js";
 import type { CodingAgentModePromptResolver } from "../../model-context/system-prompt-sources.js";
@@ -65,6 +68,7 @@ import type {
 	CodingAgentRuntimeToolRegistration,
 	CodingAgentSystemPromptOptionsResolver,
 	CodingAgentToolActivation,
+	CodingAgentToolDisclosurePort,
 } from "../../runtime-contracts/index.js";
 import type { CodingAgentSessionInitializationTimeline } from "../session-initialization/initialization-timeline.js";
 import type { CodingAgentSubagentRuntime } from "../subagent/runtime.js";
@@ -137,10 +141,14 @@ export interface CodingAgentTurnCapabilitySessionAssemblyOptions {
 	readonly conversationContextProjector: NonNullable<RuntimeCapabilityDefinition["conversationContextProjector"]>;
 	readonly modelRuntime: RuntimeModel;
 	readonly modelInputImageProcessor?: ModelInputImageProcessor;
+	/** 与上下文运行时（拒图恢复）共享的图片转文字状态。 */
+	readonly imageTextProjection: CodingAgentImageTextProjection;
 	readonly hookRuntime: EcosystemHookRuntime;
 	readonly pluginRuntime?: CodingAgentPluginRuntimeSource;
 	readonly pluginMcpRuntime?: CodingAgentPluginMcpRuntime;
-	readonly mcpController?: McpDeferredToolController;
+	/** Shared and Session plugin MCP tools as currently registered. */
+	readonly mcpCatalog: () => readonly McpRuntimeToolDescriptor[];
+	readonly toolDisclosure: CodingAgentToolDisclosurePort;
 	readonly extensionEvents: CodingAgentExtensionRunBridge;
 	readonly extensionToolRuntime?: CodingAgentExtensionToolRuntime;
 	readonly initializationTimeline?: CodingAgentSessionInitializationTimeline;
@@ -165,7 +173,6 @@ export interface CodingAgentTurnCapabilitySessionAssembly {
 export async function createCodingAgentTurnCapabilitySessionAssembly(
 	options: CodingAgentTurnCapabilitySessionAssemblyOptions,
 ): Promise<CodingAgentTurnCapabilitySessionAssembly> {
-	const mcpController = options.mcpController;
 	const pluginSession = {
 		id: options.session.initialSessionId,
 		cwd: options.session.cwd,
@@ -185,7 +192,7 @@ export async function createCodingAgentTurnCapabilitySessionAssembly(
 					invokeTool: options.pluginRuntime.invokeTool,
 					runOrchestrator: pluginRunOrchestrator,
 					shouldPreserveBaseTool: (toolName) =>
-						options.mcpController?.isManagedTool(toolName) === true ||
+						options.mcpCatalog().some(({ name }) => name === toolName) ||
 						options.extensionToolRuntime?.hasTool(toolName, options.session.readSessionId()) === true,
 					resolveActivation: (context) => toPluginToolActivation(options.activation.resolve(context)),
 					bindActivation: () => {
@@ -255,6 +262,9 @@ export async function createCodingAgentTurnCapabilitySessionAssembly(
 		undefined,
 		options.modelInputImageProcessor,
 		options.imageSettingsSnapshots,
+		undefined,
+		undefined,
+		options.imageTextProjection,
 	);
 	const enhanceSystemPromptOptions = async (
 		resolver: CodingAgentSystemPromptOptionsResolver,
@@ -288,6 +298,7 @@ export async function createCodingAgentTurnCapabilitySessionAssembly(
 		? createCodingAgentInvokeSkillFeature({
 				resourceSource: promptResourceSource,
 				hookRuntime: options.hookRuntime,
+				toolDisclosure: options.toolDisclosure,
 			})
 		: undefined;
 	const toolInterceptionCatalog = new DynamicContributionCatalog<CodingAgentToolInterceptor>();
@@ -348,14 +359,12 @@ export async function createCodingAgentTurnCapabilitySessionAssembly(
 		tools: [
 			...new Set([
 				...readAvailableTools().keys(),
-				...(options.mcpController?.readCatalog().map(({ name }) => name) ?? []),
+				...options.mcpCatalog().map(({ name }) => name),
 				...(options.readAllAgentPlugins()?.toolContributions?.map(({ name }) => name) ?? []),
 			]),
 		].sort(),
 		mcpServers: [
-			...new Set(
-				(options.mcpController?.readCatalog() ?? []).flatMap(({ serverName }) => (serverName ? [serverName] : [])),
-			),
+			...new Set(options.mcpCatalog().flatMap(({ serverName }) => (serverName ? [serverName] : []))),
 		].sort(),
 		plugins: [
 			...new Set([
@@ -370,16 +379,12 @@ export async function createCodingAgentTurnCapabilitySessionAssembly(
 	const bindToolSelection = () =>
 		composePlanModeToolSelection(
 			options.planModeRuntime.bindForTurn().isPlanActive,
-			createAgentToolSelection(
-				options.agentConfiguration.readAdmitted(),
-				options.mcpController?.readCatalog() ?? [],
-			),
+			createAgentToolSelection(options.agentConfiguration.readAdmitted(), options.mcpCatalog()),
 		);
 	const modelCallFrameComposer = new CodingAgentModelCallFrameComposer({
 		promptCacheKey: options.session.promptCacheKey,
 		allowsTool: (name) => bindToolSelection()(name),
 		bindToolSelection,
-		readMcpPromptState: mcpController ? () => mcpController.readPromptState() : undefined,
 		readAvailableTools,
 		readActiveToolNamesOverride: options.activation.readActiveToolNamesOverride,
 		pluginRunOrchestrator,
@@ -388,8 +393,7 @@ export async function createCodingAgentTurnCapabilitySessionAssembly(
 		readAgentPlugins: options.activation.readAgentPlugins,
 		pluginHandlerLeaseProvider: options.pluginRuntime?.handlerLeaseProvider,
 		readAgentMode: options.activation.readAgentMode,
-		isMcpToolVisible: (toolName) => options.mcpController?.isToolVisible(toolName) ?? true,
-		bindMcpToolVisibility: () => options.mcpController?.bindToolVisibility() ?? (() => true),
+		toolDisclosure: options.toolDisclosure,
 		systemPromptAdvertisedToolNames: options.prompt.systemPromptAdvertisedToolNames,
 		wrapTools: (tools, context) => {
 			const hookedTools = wrapRuntimeToolsWithInterceptionPipeline(tools, toolInterceptionCatalog, context);
@@ -458,6 +462,7 @@ export async function createCodingAgentTurnCapabilitySessionAssembly(
 		),
 		hookRuntime: options.hookRuntime,
 		extensionEvents: options.extensionEvents,
+		toolDisclosure: options.toolDisclosure,
 		onPrepared: () => options.todoRuntime.flush(),
 	});
 	const capabilityDefinition: RuntimeCapabilityDefinition = {

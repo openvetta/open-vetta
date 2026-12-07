@@ -374,7 +374,8 @@ export interface IMcpClient {
 	close(): Promise<void>;
 }
 
-export type McpServerStatus = "starting" | "ready" | "error" | "stopped" | "needs_auth";
+/** `idle`: tools and resources are known from a cached catalog and the process has not been started yet. */
+export type McpServerStatus = "starting" | "idle" | "ready" | "error" | "stopped" | "needs_auth";
 
 export interface McpServerInstance {
 	name: string;

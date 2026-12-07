@@ -80,7 +80,6 @@ function dependencies(skills: readonly Skill[], agentMode: string | undefined) {
 	return {
 		toolNames: [],
 		resourceLoader: resourceSource(skills),
-		mcpManager: undefined,
 		cwd: "/workspace",
 		settingsManager: { getPersonalization: () => ({ personaId: "", customPrompt: "" }) },
 		memoryMode: false,

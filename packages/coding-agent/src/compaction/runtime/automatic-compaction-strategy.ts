@@ -81,10 +81,14 @@ export class CodingAgentAutomaticCompactionStrategy {
 					messages: input.messages,
 					assistantMessage: input.triggeringAssistantMessage,
 					recoveryAttempt: input.recoveryAttempt ?? 0,
+					...(model ? { model } : {}),
 				},
 				signal,
 			);
 			if (recovery) {
+				if (recovery.notice) {
+					await input.reportObservation({ type: "session.notice", source: "agent", ...recovery.notice });
+				}
 				const recoveredTokens = estimateContextTokens(recovery.messages).tokens;
 				this.options.recordEstimatedTokens(recoveredTokens);
 				return { messages: recovery.messages, estimatedTokens: recoveredTokens, retry: true };

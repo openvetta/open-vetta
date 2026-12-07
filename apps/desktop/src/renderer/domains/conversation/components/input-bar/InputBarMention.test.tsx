@@ -8,6 +8,16 @@ import type { InputBarModel } from "./types";
 
 afterEach(cleanup);
 
+// 气泡的底板按自身尺寸重绘，jsdom 没有 ResizeObserver。
+vi.stubGlobal(
+	"ResizeObserver",
+	class {
+		observe() {}
+		unobserve() {}
+		disconnect() {}
+	},
+);
+
 const labels: NonNullable<InputBarModel["routing"]>["labels"] = {
 	trigger: "Mention members",
 	title: "Mention team members",
@@ -97,6 +107,17 @@ describe("InputBarMention", () => {
 		await user.click(screen.getByRole("button", { name: "Clear all" }));
 		expect(first).toHaveBeenCalledOnce();
 		expect(second).toHaveBeenCalledOnce();
+	});
+
+	it("leaves out the role tag when it only repeats the member name", async () => {
+		const user = userEvent.setup();
+		render(
+			<InputBarMention
+				model={{ labels, participants: [participant({ name: "Auditor", badgeLabel: "Auditor" })] }}
+			/>,
+		);
+		await user.click(screen.getByRole("button", { name: "Mention members" }));
+		expect(screen.getAllByText("Auditor")).toHaveLength(1);
 	});
 
 	it("shows the empty hint when the team has no members", async () => {

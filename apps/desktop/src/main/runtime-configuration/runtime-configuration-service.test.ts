@@ -1,6 +1,7 @@
 import {
 	CODING_AGENT_COMPACTION_CONFIGURATION,
 	CODING_AGENT_COMPACTION_CONFIGURATION_ID,
+	CODING_AGENT_TOOLS_CONFIGURATION_ID,
 } from "@vetta/coding-agent/settings";
 import { CODING_IMAGE_CONFIGURATION_ID, VETTA_OCR_CONFIGURATION_ID } from "@vetta/runtime-tools";
 import { describe, expect, it, vi } from "vitest";
@@ -36,6 +37,7 @@ describe("DesktopRuntimeConfigurationService", () => {
 		expect(catalog.entries.map(({ configurationId }) => configurationId)).toEqual([
 			CODING_AGENT_COMPACTION_CONFIGURATION_ID,
 			CODING_IMAGE_CONFIGURATION_ID,
+			CODING_AGENT_TOOLS_CONFIGURATION_ID,
 			VETTA_OCR_CONFIGURATION_ID,
 		]);
 		expect(
@@ -95,6 +97,29 @@ describe("DesktopRuntimeConfigurationService", () => {
 		await expect(
 			harness.service.set(CODING_AGENT_COMPACTION_CONFIGURATION_ID, { contextThresholdPercent: 101 }),
 		).rejects.toThrow("contextThresholdPercent");
+		await harness.service.close();
+	});
+
+	it("loads tools on demand by default and persists the switch to settings.tools", async () => {
+		const harness = createHarness();
+		expect(harness.service.readToolDisclosureMode()).toBe("progressive");
+
+		await harness.service.set(CODING_AGENT_TOOLS_CONFIGURATION_ID, { loadOnDemand: false });
+		expect(harness.readAgentSettings().tools).toEqual({ loadOnDemand: false });
+		expect(harness.service.readToolDisclosureMode()).toBe("full");
+
+		await harness.service.set(CODING_AGENT_TOOLS_CONFIGURATION_ID, { loadOnDemand: true });
+		expect(harness.readAgentSettings().tools).toEqual({ loadOnDemand: true });
+		expect(harness.service.readToolDisclosureMode()).toBe("progressive");
+		await expect(harness.service.set(CODING_AGENT_TOOLS_CONFIGURATION_ID, { loadOnDemand: "no" })).rejects.toThrow(
+			"loadOnDemand",
+		);
+		await harness.service.close();
+	});
+
+	it("reads a previously saved switch from agent settings", async () => {
+		const harness = createHarness({ tools: { loadOnDemand: false } });
+		expect(harness.service.readToolDisclosureMode()).toBe("full");
 		await harness.service.close();
 	});
 

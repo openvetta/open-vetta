@@ -11,10 +11,8 @@
         "media-viewer",
         "office-viewer",
         "svg-viewer",
-        "chart-renderer",
         "git",
         "scripts",
-        "plugin-workbench",
         "browser",
         "open-in-app",
         "prompt-optimizer"
@@ -29,10 +27,8 @@
         "media-viewer",
         "office-viewer",
         "svg-viewer",
-        "chart-renderer",
         "git",
         "scripts",
-        "plugin-workbench",
         "browser",
         "open-in-app",
         "prompt-optimizer"

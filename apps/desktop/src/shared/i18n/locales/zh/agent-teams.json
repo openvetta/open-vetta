@@ -222,9 +222,6 @@
   },
   "models": {
     "defaultHint_zero": "当前没有成员跟随默认模型。",
-    "fixedCount": "{{count}} 位单独设置",
-    "reasoning": "推理：{{level}}",
-    "custom": "单独指定的模型",
     "title": "团队模型",
     "configured": "按成员配置",
     "scopeHint": "成员模型设置适用于此团队的所有会话；会话默认模型仅用于当前会话。",
@@ -233,13 +230,9 @@
     "retry": "重新加载",
     "loadOrSaveError": "成员模型读取或保存失败：{{error}}。未保存的选择没有生效，请重新加载后重试。",
     "default": "会话默认",
+    "members": "成员",
     "defaultHint": "切换仅影响跟随默认的 {{count}} 位成员。",
     "unavailable": "{{model}} 当前不可用，请重新选择；系统不会自动替换。",
-    "memberLabel": "{{member}}的模型",
-    "expand": "按成员设置",
-    "collapse": "合并显示",
-    "back": "返回团队模型",
-    "memberScopeHint": "此成员的设置适用于团队所有会话，选择后立即保存。",
-    "mixedReasoning": "不同推理档位"
+    "memberScopeHint": "此成员的设置适用于团队所有会话，选择后立即保存。"
   }
 }

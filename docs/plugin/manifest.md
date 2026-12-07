@@ -116,7 +116,7 @@ Schema 只描述 `plugin.json` 数据本身；Plugin API 版本是否兼容、�
 
 - `hardIsolation: true`：该插件的 agent 贡献（tools / skills / MCP / systemPrompt）在 **mode 未打开**时不进入会话（冷启动即 gate，不必等 UI activate）。
 - 通常配合 `registerInputAction({ hardIsolation: true })` 作为用户开关（ADR-0041）。
-- **用户自建插件默认不要开**；模式型系统插件（如插件工作台）使用。
+- **用户自建插件默认不要开**；仅模式型系统插件使用。
 
 ## agent_mode（已废弃）
 

@@ -28,6 +28,11 @@ export {
 	type CodingToolsFeatureOptions,
 	createCodingToolsFeature,
 } from "./coding-tools-feature.js";
+export {
+	createDesktopImageTextRecognizer,
+	type DesktopImageTextRecognizerOptions,
+	getNodeImageTextRecognizer,
+} from "./host/desktop-image-text-recognizer.js";
 export * from "./host/index.js";
 export {
 	type CodingToolExecutable,
@@ -41,10 +46,6 @@ export {
 	type NodeForegroundCommandHostOptions,
 	type NodeShellCommand,
 } from "./host/index.js";
-export {
-	createNodeSpecializedToolRegistrations,
-	type NodeSpecializedToolRegistrationOptions,
-} from "./host/specialized-tool-registrations.js";
 export { nodeModelInputImageProcessor } from "./model-input-image-processor.js";
 export {
 	createNodeCodingToolEnvironment,
@@ -55,7 +56,6 @@ export {
 	type NodeCommandToolEnvironment,
 	type NodeCommandToolEnvironmentOptions,
 	type NodeFileToolEnvironmentOptions,
-	type NodeSpecializedToolRegistrationContext,
 } from "./node-tool-environment.js";
 export {
 	type BackgroundCommandExecutorOptions,
@@ -146,17 +146,6 @@ export {
 	createBashToolRegistration,
 } from "./tools/bash/index.js";
 export {
-	createDocToPdfTool,
-	createDocToPdfToolRegistration,
-	DOC_TO_PDF_TOOL_DESCRIPTION,
-	type DocToPdfDetectedBackend,
-	type DocToPdfOfficeBackend,
-	type DocToPdfOperations,
-	type DocToPdfToolInput,
-	DocToPdfToolInputSchema,
-	type DocToPdfToolOptions,
-} from "./tools/doc-to-pdf/index.js";
-export {
 	type BlockEditInput,
 	BlockEditInputSchema,
 	createEditTool,
@@ -169,22 +158,6 @@ export {
 	EditToolInputSchema,
 	type EditToolOptions,
 } from "./tools/edit/index.js";
-export {
-	createExtractTextFromImageTool,
-	createExtractTextFromImageToolRegistration,
-	EXTRACT_TEXT_FROM_IMAGE_TOOL_DESCRIPTION,
-	type ExtractTextFromImageToolInput,
-	ExtractTextFromImageToolInputSchema,
-	type ExtractTextFromImageToolOptions,
-} from "./tools/extract-text-from-image/index.js";
-export {
-	createExtractTextFromPdfTool,
-	createExtractTextFromPdfToolRegistration,
-	EXTRACT_TEXT_FROM_PDF_TOOL_DESCRIPTION,
-	type ExtractTextFromPdfToolInput,
-	ExtractTextFromPdfToolInputSchema,
-	type ExtractTextFromPdfToolOptions,
-} from "./tools/extract-text-from-pdf/index.js";
 export {
 	createFindTool,
 	createFindToolRegistration,
@@ -253,17 +226,6 @@ export {
 	resizeImage,
 	resizeImageBuffer,
 } from "./tools/read/index.js";
-export {
-	createRenderPdfPageTool,
-	createRenderPdfPageToolRegistration,
-	RENDER_PDF_PAGE_TOOL_DESCRIPTION,
-	RenderPdfPageProcessAbortedError,
-	type RenderPdfPageProcessPort,
-	type RenderPdfPageProcessResult,
-	type RenderPdfPageToolInput,
-	RenderPdfPageToolInputSchema,
-	type RenderPdfPageToolOptions,
-} from "./tools/render-pdf-page/index.js";
 export {
 	createShellTool,
 	createShellToolRegistration,

@@ -17,7 +17,7 @@ import {
 	type McpRuntimeToolBinding,
 	type McpRuntimeToolSource,
 	type McpRuntimeToolSynchronizer,
-	renderMcpToolsInstruction,
+	renderMcpToolsPromptSection,
 } from "@vetta/runtime-mcp";
 import { acquirePreview, executeTextTool } from "./support/preview.js";
 
@@ -148,7 +148,7 @@ export async function runMcpCapabilityExample(): Promise<McpCapabilityExampleRes
 function createMcpFeature(synchronizer: McpRuntimeToolSynchronizer): AgentFeatureDefinition {
 	const capture = (): ModelCallContribution => {
 		const snapshot = synchronizer.snapshot();
-		const content = renderMcpToolsInstruction(snapshot.tools, false);
+		const content = renderMcpToolsPromptSection(snapshot.tools);
 		return {
 			instructions: content ? [{ id: "mcp.tools", content, priority: 500 }] : [],
 			tools: synchronizer.view().tools.map(({ tool }) => tool),

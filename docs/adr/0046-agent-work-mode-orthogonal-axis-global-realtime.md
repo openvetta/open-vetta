@@ -10,6 +10,10 @@
 > 取代：资源侧 `agent_mode` 声明整体废弃（解析保留、语义为零），模式重心由 mode prompt、工作区事实
 > 与工具自描述在任务解释层承担，模式注册表改由 `modes/*.md` 派生（注册表归属见 ADR-0071 的 2026-08 修订）。
 
+> **工具清单修订（ADR-0166）**：正文末尾「首期仅文档处理 5 工具」中的 `doc_to_pdf` / `extract_text_from_pdf` /
+> `extract_text_from_img` / `render_pdf_page` 已被 [ADR-0166](0166-ocr-as-model-input-projection-and-read-pdf.md)
+> 删除，现仅剩 `html_to_pdf`。
+
 > **机制修订（ADR-0069）**：本 ADR 的产品语义继续有效；“下一个 Turn 生效”现由统一的
 > Session configuration overlay 与 Turn-bound runtime generation 实现。活动 Turn 不重新读取全局 mode，
 > mode、Plugin 与 Execution Mode 的目标值由同一个 overlay 接受并在后续 Turn 发布，不再把 mode

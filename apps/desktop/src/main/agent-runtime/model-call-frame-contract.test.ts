@@ -133,11 +133,13 @@ describe("Desktop RuntimeHost model-call frame contract", () => {
 		assertCanonicalModelCallFrame(before);
 		assertCanonicalModelCallFrame(after);
 		const beforeNames = toolNames(before.body.tools);
-		expect(beforeNames).toContain("plugin_model_call_frame");
+		// Plugin tools load on demand: the plugin tool is listed in the deferred index, not sent in full.
+		expect(beforeNames).not.toContain("plugin_model_call_frame");
+		expect(JSON.stringify(before.body.input)).toContain("- plugin_model_call_frame");
 		expect(beforeNames).toContain("ask_user_question");
 		expect(JSON.stringify(before.body.input)).toContain("Model-call frame plugin instruction");
 		const afterNames = toolNames(after.body.tools);
-		expect(afterNames).not.toContain("plugin_model_call_frame");
+		expect(JSON.stringify(after.body.input)).not.toContain("plugin_model_call_frame");
 		expect(afterNames).not.toContain("ask_user_question");
 		expect(JSON.stringify(after.body.input)).not.toContain("Model-call frame plugin instruction");
 		expect(sharedProviderBody(after.body)).not.toEqual(sharedProviderBody(before.body));
@@ -194,20 +196,20 @@ describe("Desktop RuntimeHost model-call frame contract", () => {
 		expect(observations.runtime).toEqual(expected);
 	}, 30_000);
 
-	it("keeps specialized-tool cwd isolated across sessions sharing one RuntimeHost", async () => {
+	it("keeps file-tool cwd isolated across sessions sharing one RuntimeHost", async () => {
 		const firstCwd = await temporaryDirectory("desktop-frame-first-cwd-");
 		const secondCwd = await temporaryDirectory("desktop-frame-second-cwd-");
 		await Promise.all([
-			writeFile(join(firstCwd, "source.pdf"), "%PDF-1.4\n", "utf8"),
-			writeFile(join(secondCwd, "source.pdf"), "%PDF-1.4\n", "utf8"),
+			writeFile(join(firstCwd, "notes.txt"), "marker-from-first-workspace\n", "utf8"),
+			writeFile(join(secondCwd, "notes.txt"), "marker-from-second-workspace\n", "utf8"),
 		]);
 		const server = await startOpenAiResponsesTestServer((_request, index) => {
 			if (index === 0 || index === 2) {
 				return {
 					kind: "events",
 					events: toolCallResponseEvents(
-						"render_pdf_page",
-						{ input: "source.pdf", page: 1, output: "invalid.txt" },
+						"read",
+						{ path: "notes.txt" },
 						{
 							callId: `call_cwd_${index}`,
 							itemId: `item_cwd_${index}`,
@@ -251,16 +253,16 @@ describe("Desktop RuntimeHost model-call frame contract", () => {
 			executionMode: "full-access",
 		});
 
-		await fixture.runtime.prompt(first.sessionId, { text: "Render the relative PDF in the first workspace" });
-		await fixture.runtime.prompt(second.sessionId, { text: "Render the relative PDF in the second workspace" });
+		await fixture.runtime.prompt(first.sessionId, { text: "Read the relative file in the first workspace" });
+		await fixture.runtime.prompt(second.sessionId, { text: "Read the relative file in the second workspace" });
 
 		expect(server.requests).toHaveLength(4);
 		const firstToolResult = collectStringValues(server.requests[1]?.body.input).join("\n");
 		const secondToolResult = collectStringValues(server.requests[3]?.body.input).join("\n");
-		expect(firstToolResult).toContain(join(firstCwd, "invalid.txt"));
-		expect(firstToolResult).not.toContain(secondCwd);
-		expect(secondToolResult).toContain(join(secondCwd, "invalid.txt"));
-		expect(secondToolResult).not.toContain(firstCwd);
+		expect(firstToolResult).toContain("marker-from-first-workspace");
+		expect(firstToolResult).not.toContain("marker-from-second-workspace");
+		expect(secondToolResult).toContain("marker-from-second-workspace");
+		expect(secondToolResult).not.toContain("marker-from-first-workspace");
 	}, 30_000);
 
 	// 工作模式注册表归 desktop 所有（ADR-0071 修订）：coding-agent 只保留 core.mode 槽位。

@@ -11,9 +11,11 @@ export interface OcrPageResult {
 	text: string;
 	width: number;
 	height: number;
-	source: "text-layer" | "ocr";
+	source: "text-layer" | "ocr" | "image";
 	ocrDurationMs?: number;
 	confidence?: number;
+	/** Render-only mode: PNG bytes of a page without a usable text layer. */
+	imagePng?: ArrayBuffer;
 }
 
 export interface OcrPdfStartPayload {
@@ -25,6 +27,8 @@ export interface OcrPdfStartPayload {
 	langs: string[];
 	preferTextLayer: boolean;
 	textLayerMinChars: number;
+	/** Skip OCR: render pages without a usable text layer to PNG instead. */
+	renderScanned?: boolean;
 }
 
 export interface OcrImageStartPayload {

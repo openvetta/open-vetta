@@ -229,8 +229,8 @@ export interface InstalledPlugin {
 
 export interface PluginInstallOptions {
 	source?: "archive" | "remote" | "npm";
-	/** Diagnostic initiator; the host uses it to distinguish CLI/workbench installs from manual package imports. */
-	initiator?: "plugin-cli" | "plugin-workbench";
+	/** Diagnostic initiator; the host uses it to distinguish CLI installs from manual package imports. */
+	initiator?: "plugin-cli";
 	grantedPermissions?: PluginPermission[];
 	/** When true, enable the plugin after install (default false for GUI parity; agent path may set true). */
 	enable?: boolean;
@@ -653,12 +653,13 @@ export interface DesktopPluginCapabilityWebhookApi {
 
 export interface DesktopPluginSystemApi {
 	list(sessionId: string): Promise<InstalledPlugin[]>;
+	hostApiVersion(sessionId: string): Promise<string>;
 	installFromUrl(sessionId: string, url: string, options?: { initiator?: "plugin-cli" }): Promise<InstalledPlugin>;
 	installFromPath(
 		sessionId: string,
 		path: string,
 		options?: {
-			initiator?: "plugin-cli" | "plugin-workbench";
+			initiator?: "plugin-cli";
 			grantedPermissions?: string[];
 			enable?: boolean;
 			source?: "archive" | "npm";

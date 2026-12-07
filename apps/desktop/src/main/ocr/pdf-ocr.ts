@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { extname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { app, BrowserWindow, ipcMain } from "electron";
@@ -14,9 +14,13 @@ export interface OcrPageResult {
 	text: string;
 	width: number;
 	height: number;
-	source: "text-layer" | "ocr";
+	source: "text-layer" | "ocr" | "image";
 	ocrDurationMs?: number;
 	confidence?: number;
+	/** Absolute path of the rendered page PNG (source "image" only). */
+	image?: string;
+	/** Renderer-to-main transfer only; never present in the returned result. */
+	imagePng?: ArrayBuffer;
 }
 
 export interface PdfOcrInput {
@@ -26,6 +30,8 @@ export interface PdfOcrInput {
 	langs: string[];
 	preferTextLayer: boolean;
 	textLayerMinChars: number;
+	/** When set, skip OCR and render pages without a text layer into this directory. */
+	renderScannedDir?: string;
 	debug: boolean;
 	onProgress?: (event: OcrProgressEvent) => void;
 	onLog?: (level: "info" | "warn" | "error", message: string) => void;
@@ -209,7 +215,7 @@ export async function runPdfOcr(input: PdfOcrInput): Promise<PdfOcrResult> {
 		pdfBytes.byteOffset + pdfBytes.byteLength,
 	) as ArrayBuffer;
 
-	return runOcrInWindow(
+	const result = await runOcrInWindow(
 		{ debug: input.debug, onProgress: input.onProgress, onLog: input.onLog },
 		(sessionId) => ({
 			sessionId,
@@ -220,9 +226,22 @@ export async function runPdfOcr(input: PdfOcrInput): Promise<PdfOcrResult> {
 			langs: input.langs,
 			preferTextLayer: input.preferTextLayer,
 			textLayerMinChars: input.textLayerMinChars,
+			renderScanned: input.renderScannedDir !== undefined,
 		}),
 		[arrayBuffer],
 	);
+	const dir = input.renderScannedDir;
+	if (dir === undefined) return result;
+	await mkdir(dir, { recursive: true });
+	const pages = await Promise.all(
+		result.pages.map(async ({ imagePng, ...page }) => {
+			if (!imagePng) return page;
+			const image = join(dir, `page-${page.page}.png`);
+			await writeFile(image, Buffer.from(imagePng));
+			return { ...page, image };
+		}),
+	);
+	return { ...result, pages };
 }
 
 export async function runImageOcr(input: ImageOcrInput): Promise<PdfOcrResult> {

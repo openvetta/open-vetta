@@ -18,6 +18,8 @@ export interface PluginProject {
 	readonly root: string;
 	readonly pluginId: string;
 	readonly version: string;
+	/** plugin.json 的 `pluginApiVersion`（如 `^2.16.0`）；没写或不是字符串时缺省。 */
+	readonly pluginApiVersion?: string;
 }
 
 export interface PluginHub {
@@ -66,6 +68,7 @@ export function findPluginProject(from: string): PluginProject | undefined {
 			root: dir,
 			pluginId,
 			version: typeof manifest?.version === "string" ? manifest.version : "0.0.0",
+			...(typeof manifest?.pluginApiVersion === "string" ? { pluginApiVersion: manifest.pluginApiVersion } : {}),
 		};
 	}
 	return undefined;

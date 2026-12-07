@@ -37,7 +37,11 @@ import {
 	type RuntimeSessionCatalog,
 } from "@vetta/runtime-core";
 import { createMcpToolResultPolicy } from "@vetta/runtime-mcp";
-import { nodeModelInputImageProcessor, nodeWorkspaceFactsFileSource } from "@vetta/runtime-node/coding";
+import {
+	getNodeImageTextRecognizer,
+	nodeModelInputImageProcessor,
+	nodeWorkspaceFactsFileSource,
+} from "@vetta/runtime-node/coding";
 import {
 	createConversationSeedDraft,
 	createFileConversationPersistence,
@@ -143,6 +147,7 @@ export async function createCliSessionAssembly(options: CliSessionAssemblyOption
 			codingToolResultPolicy,
 			modelRegistry: bootstrap.modelRegistry,
 			modelInputImageProcessor: nodeModelInputImageProcessor,
+			imageTextRecognizer: getNodeImageTextRecognizer(),
 			initialModel: options.initialModel,
 			initialThinkingLevel: options.initialThinkingLevel,
 			streamFn: createLoopbackSessionAffinityStream(),
@@ -168,6 +173,7 @@ export async function createCliSessionAssembly(options: CliSessionAssemblyOption
 							mode: "scope",
 							scope: options.backend === "im" ? "im-claw" : (parsed.scenario ?? "cli"),
 						},
+			toolDisclosure: parsed.allTools ? "full" : undefined,
 			enableSubagents: options.backend !== "im" && options.intent === "rpc",
 			createSubagentId: randomUUID,
 			subagentPathPort: { dirname, join },

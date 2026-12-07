@@ -60,7 +60,9 @@ describe("plan mode tool policy", () => {
 		for (const name of ["read", "grep", "glob", "dir_tree", "bash", "shell", "spawn_agent", "exit_plan_mode"]) {
 			expect(isToolVisibleInPlanMode(name)).toBe(true);
 		}
-		for (const name of ["write", "edit", "doc_to_pdf", "kb_write_page", "dispatch_workflows", "mcp__github__push"]) {
+		// Loading a deferred tool only changes the tool list; the loaded tool is gated on its own.
+		expect(evaluatePlanModeToolCall("tool_search", { query: "select:list_agents" })).toEqual({ allowed: true });
+		for (const name of ["write", "edit", "kb_write_page", "dispatch_workflows", "mcp__github__push"]) {
 			expect(isToolVisibleInPlanMode(name)).toBe(false);
 		}
 	});

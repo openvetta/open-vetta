@@ -33,7 +33,7 @@ describe("McpServerRuntimeToolSource", () => {
 			productMetadata: { serverName: "search", toolName: "lookup" },
 		});
 		expect(published?.fingerprint).toContain('"server":"search"');
-		expect(published?.fingerprint).toContain('"startedAt":1');
+		expect(published?.fingerprint).toContain('"generation":1');
 		const result = await published?.tool.execute({
 			sessionId: "session",
 			turnId: "turn",
@@ -225,12 +225,12 @@ class RecordingRegistry implements McpRuntimeToolRegistry {
 	}
 }
 
-function binding(client: McpClientHandle, startedAt: number): McpServerBinding {
+function binding(client: McpClientHandle, generation: number): McpServerBinding {
 	const view: McpServerBinding["view"] = {
 		name: "search",
 		config: { command: "search" },
 		status: "ready",
-		startedAt,
+		generation,
 		tools: [
 			{
 				name: "lookup",

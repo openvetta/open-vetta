@@ -5,7 +5,7 @@ Remote Cache 当前保持关闭。仓库侧已经完成以下前置条件：
 - build 使用 strict environment mode，并按普通包、Docs、Desktop 分别收窄输出相关变量；
 - 根 `tsconfig.base.json`、根 `.env*`、workspace lockfile 与内部任务图参与哈希；
 - Desktop 完整 build 保持 `cache: false`；
-- build 输入排除不影响输出的包根测试与说明文件，同时为 plugin-workbench 声明根 `docs/plugin/**` 跨 workspace 输入；
+- build 输入排除不影响输出的包根测试与说明文件；
 - `remoteCache.signature` 已开启，未来上传和恢复制品必须提供 `TURBO_REMOTE_CACHE_SIGNATURE_KEY`；
 - 本地和 CI 生成 run summary，三平台 CI 将 summary 保留 7 天用于比较命中率和耗时。
 

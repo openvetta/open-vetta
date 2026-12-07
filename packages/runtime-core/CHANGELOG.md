@@ -36,6 +36,8 @@ All notable changes to `@vetta/runtime-core` are documented in this file.
 
 ### Added
 
+- `ModelCallFrame.unlistedTools`：模型按名调用时可以执行、但不会发给 Provider 的工具；名称不得与 `tools` 重叠，Side request 同样只带 `tools`。
+
 - Session 输入队列支持带稳定条目标识的 `steer`/`followUp` 请求，以及只在运行态原子入队的 `queuePromptIfRunning` 入口；宿主可以区分立即优先处理与等待完整 Turn 两种发送意图，并在重启后恢复队列。
 
 - LLM 生成 Span 记录本次调用的有效输出上限 `maxTokens`，`stopReason: "length"` 可与 `usage.output` 对照判断是请求上限过小还是网关自行截断。

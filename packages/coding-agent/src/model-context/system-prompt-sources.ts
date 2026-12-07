@@ -23,14 +23,9 @@ export type SystemPromptResourceSource = Pick<
 	"getAgentsFiles" | "getAppendSystemPrompt" | "getSkills" | "getSystemPrompt"
 >;
 
-export interface SystemPromptMcpSource {
-	getTools(): ReadonlyArray<{ readonly name: string; readonly description?: string }>;
-}
-
 export interface SystemPromptSourceDependencies {
 	toolNames: readonly string[];
 	resourceLoader: SystemPromptResourceSource;
-	mcpManager: SystemPromptMcpSource | undefined;
 	cwd: string;
 	/** 会话创建时固化的工作区性质事实；undefined 表示未探测到或探测失败。 */
 	workspaceFacts?: string;
@@ -44,7 +39,6 @@ export interface SystemPromptSourceDependencies {
 	resolveModePrompt?: CodingAgentModePromptResolver;
 	agentPlugins?: AgentPluginRuntimeConfig;
 	scenario?: ConversationScenario;
-	mcpDeferred?: boolean;
 }
 
 export function buildPersonalizationBlock(settings: PersonalizationSettingsSource): string | undefined {
@@ -63,14 +57,6 @@ export function resolveSystemPromptOptionsFromSources(
 	const loaderAppendSystemPrompt = dependencies.resourceLoader.getAppendSystemPrompt();
 	// skill 清单在任何工作模式下一致，顺序即加载序（ADR-0071：模式差异只由 modePrompt 承担）。
 	const loadedSkills = dependencies.resourceLoader.getSkills().skills;
-	const mcpTools =
-		dependencies.mcpManager
-			?.getTools()
-			.filter((tool) => dependencies.mcpDeferred || dependencies.toolNames.includes(tool.name))
-			.map((tool) => ({
-				name: tool.name,
-				description: tool.description || "Tool from MCP server",
-			})) ?? [];
 	const memory =
 		dependencies.memoryMode && dependencies.memoryFile
 			? renderMemoryForPrompt(dependencies.memoryFile, dependencies.memorySnapshot, dependencies.memoryCharLimit)
@@ -84,12 +70,10 @@ export function resolveSystemPromptOptionsFromSources(
 		customPrompt: dependencies.resourceLoader.getSystemPrompt(),
 		appendSystemPrompt: loaderAppendSystemPrompt.length > 0 ? loaderAppendSystemPrompt.join("\n\n") : undefined,
 		selectedTools: [...dependencies.toolNames],
-		mcpTools,
 		memory,
 		personalization: buildPersonalizationBlock(dependencies.settingsManager),
 		modePrompt: dependencies.resolveModePrompt?.(dependencies.agentMode) ?? "",
 		agentPlugins: dependencies.agentPlugins,
 		scenario: dependencies.scenario,
-		mcpDeferred: dependencies.mcpDeferred,
 	};
 }

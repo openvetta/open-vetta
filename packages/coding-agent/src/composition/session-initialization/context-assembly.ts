@@ -14,8 +14,14 @@ import type { CodingAgentExtensionRunBridge } from "../../extensions/runtime/ext
 import { CodingAgentSessionAssistanceRuntime } from "../../features/session-assistance/session-assistance-runtime.js";
 import { CODING_AGENT_SESSION_ASSISTANCE_RUNTIME_OWNER } from "../../features/session-assistance/session-assistance-session-extension.js";
 import { type CodingAgentMemoryController, CodingAgentSessionMemoryController } from "../../memory/index.js";
+import { gateImageTextRecognizer } from "../../model-context/image-text-recognition.js";
+import {
+	type CodingAgentImageTextProjection,
+	createCodingAgentImageTextProjection,
+} from "../../model-context/model-call-message-finalizer.js";
 import type { ConversationScenario } from "../../profiles/index.js";
 import type { CodingAgentContextRuntime } from "../../runtime-contracts/index.js";
+import { getCodingAgentOcrExecutionGate } from "../../tool-policy/ocr-execution-gate.js";
 import type { CodingAgentConversationSessionPathAssessment } from "../contracts/conversation-persistence.js";
 import type { CodingAgentRuntimeSessionOptions } from "../contracts/index.js";
 import type { CodingAgentSubagentRuntime } from "../subagent/runtime.js";
@@ -59,6 +65,8 @@ export interface CodingAgentSessionContextAssembly {
 	readonly memoryController?: CodingAgentMemoryController;
 	readonly hookRuntime: EcosystemHookRuntime;
 	readonly contextRuntime: CodingAgentContextRuntime;
+	/** 会话内唯一的图片转文字状态：finalizer 投影与拒图恢复共享同一份识别器、缓存与"不收图"记录。 */
+	readonly imageTextProjection: CodingAgentImageTextProjection;
 	readonly subagentRuntime?: CodingAgentSubagentRuntime;
 }
 
@@ -124,7 +132,12 @@ export function createCodingAgentSessionContextAssembly(
 		configLayers: profile.hookConfigLayers,
 		maxStopContinuations: profile.maxStopHookContinuations,
 	});
+	const imageTextProjection = createCodingAgentImageTextProjection(
+		profile.imageTextRecognizer &&
+			gateImageTextRecognizer(profile.imageTextRecognizer, getCodingAgentOcrExecutionGate(profile.ocrMaxConcurrent)),
+	);
 	const contextRuntime = (profile.createContextRuntime ?? createDefaultCodingAgentContextRuntime)({
+		imageTextProjection,
 		hookRuntime,
 		resolveApiKey: (model) => modelRuntime.resolveApiKey(model),
 		resolveSettings: profile.resolveCompactionSettings,
@@ -183,6 +196,7 @@ export function createCodingAgentSessionContextAssembly(
 			};
 		},
 		readParentToolActivation: () => profile.activation,
+		readParentLoadedToolNames: () => peripherals.toolDisclosure.readLedger().sequence,
 		workspacePort: profile.subagentWorkspacePort,
 		typeRegistry: profile.subagentTypeRegistry,
 		createChildFactory: profile.createSubagentChildFactory,
@@ -206,6 +220,7 @@ export function createCodingAgentSessionContextAssembly(
 		memoryController,
 		hookRuntime,
 		contextRuntime,
+		imageTextProjection,
 		subagentRuntime,
 	};
 }

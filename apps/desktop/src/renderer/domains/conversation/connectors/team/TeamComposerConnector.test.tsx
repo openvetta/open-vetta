@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 
-import { pendingQuestionsAtom } from "@shared/store/atoms";
+import { pendingQuestionsAtom, pluginConversationOverrideAtom } from "@shared/store/atoms";
 import { act, render } from "@testing-library/react";
 import { createStore, Provider } from "jotai";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { ComposerDraftSource, PluginComposerActionsProps } from "../../components/input-bar/PluginComposerActions";
 import type { InputBarModel } from "../../components/input-bar/types";
 import type { TeamChatActions, TeamChatViewModel } from "./teamChatModel";
 import { TeamComposerConnector } from "./TeamComposerConnector";
@@ -13,6 +14,10 @@ const captured = vi.hoisted(() => ({
 	model: undefined as InputBarModel | undefined,
 	insertMemberToken: vi.fn(),
 	removeMemberToken: vi.fn(),
+	replaceInputSegments: vi.fn(),
+	/** 编辑器收到的操作顺序：写回后要把焦点还给输入框，用户才能接着改。 */
+	editorOps: [] as string[],
+	composer: undefined as PluginComposerActionsProps | undefined,
 }));
 
 Object.defineProperty(window, "vetta", {
@@ -23,9 +28,21 @@ Object.defineProperty(window, "vetta", {
 });
 
 vi.mock("../../components/InputBar", () => ({
-	InputBar: ({ model }: { model: InputBarModel }) => {
+	InputBar: ({ model, children }: { model: InputBarModel; children: ReactNode }) => {
 		captured.model = model;
-		return <div data-testid="input-bar" />;
+		return <div data-testid="input-bar">{children}</div>;
+	},
+}));
+
+// 工具栏与模型选择器有自己的测试；这里只看团队输入框交给插件按钮槽的是什么。
+vi.mock("../../components/input-bar/InputBarToolbarActions", () => ({
+	InputBarToolbar: ({ children }: { children: ReactNode }) => <>{children}</>,
+}));
+vi.mock("./TeamModelSelector", () => ({ TeamModelSelector: () => null }));
+vi.mock("../../components/input-bar/PluginComposerActions", () => ({
+	PluginComposerActions: (props: PluginComposerActionsProps) => {
+		captured.composer = props;
+		return null;
 	},
 }));
 
@@ -35,6 +52,13 @@ vi.mock("../../components/input-bar/editor/inputEditorHandle", async () => ({
 	)),
 	insertMemberToken: captured.insertMemberToken,
 	removeMemberToken: captured.removeMemberToken,
+	replaceInputSegments: (...args: unknown[]) => {
+		captured.editorOps.push("replace");
+		return captured.replaceInputSegments(...args);
+	},
+	focusInputEditor: () => {
+		captured.editorOps.push("focus");
+	},
 }));
 
 vi.mock("react-i18next", () => ({
@@ -263,5 +287,68 @@ describe("TeamComposerConnector", () => {
 			expect.objectContaining({ kind: "member", memberId: "member-1", handle: "research" }),
 			{ kind: "text", text: " review this" },
 		]);
+	});
+
+	describe("input-box plugin buttons", () => {
+		/** 渲染后插件按钮槽拿到的 props；经函数读，免得 TS 把重置后的 undefined 当成定值。 */
+		function composerProps(): PluginComposerActionsProps | undefined {
+			return captured.composer;
+		}
+
+		function composerDraft(): ComposerDraftSource {
+			const draft = composerProps()?.draft;
+			if (!draft) throw new Error("team composer did not hand a draft source to the plugin slot");
+			return draft;
+		}
+
+		it("reads the team draft and writes a rewrite back with the named members still routed", () => {
+			captured.composer = undefined;
+			captured.replaceInputSegments.mockClear();
+			render(
+				<TeamComposerConnector
+					model={model({ draft: "@research review this", draftMemberMentions: [{ participantId: "member-1", handle: "research", start: 0, end: 9 }] })}
+					actions={actions()}
+					workSurface={null}
+				/>,
+			);
+			expect(composerProps()).toMatchObject({ surface: "conversation", cwd: "C:/workspace" });
+			expect(composerDraft()).toMatchObject({ hasDraft: true });
+			expect(composerDraft().read()).toBe("@research review this");
+
+			captured.editorOps.length = 0;
+			composerDraft().replace("@research please review, then @build ships it. Mail me@build.com, not @builds.");
+			expect(captured.editorOps).toEqual(["replace", "focus"]);
+			const [segments] = captured.replaceInputSegments.mock.calls.at(-1) ?? [];
+			expect(segments).toEqual([
+				expect.objectContaining({ kind: "member", memberId: "member-1", handle: "research" }),
+				{ kind: "text", text: " please review, then " },
+				expect.objectContaining({ kind: "member", memberId: "member-2", handle: "build" }),
+				{ kind: "text", text: " ships it. Mail me@build.com, not @builds." },
+			]);
+		});
+
+		it("is a new-session button before the team conversation exists, and hidden while the editor is off", () => {
+			captured.composer = undefined;
+			const { rerender } = render(
+				<TeamComposerConnector model={model({ activeSessionId: null, draft: "" })} actions={actions()} workSurface={null} />,
+			);
+			expect(composerProps()?.surface).toBe("new-session");
+			expect(composerDraft().hasDraft).toBe(false);
+
+			captured.composer = undefined;
+			rerender(<TeamComposerConnector model={model({ editorEnabled: false })} actions={actions()} workSurface={null} />);
+			expect(composerProps()).toBeUndefined();
+		});
+
+		it("hands plugins the team's own feed for reading recent messages", () => {
+			const store = createStore();
+			const readFeedItems = () => [];
+			render(
+				<Provider store={store}>
+					<TeamComposerConnector model={model()} actions={actions()} workSurface={null} readFeedItems={readFeedItems} />
+				</Provider>,
+			);
+			expect(store.get(pluginConversationOverrideAtom)).toMatchObject({ id: "session-1", readItems: readFeedItems });
+		});
 	});
 });

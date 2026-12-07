@@ -39,6 +39,7 @@ export type {
 } from "./runtime-host.js";
 export {
 	type CodingAgentInitialTodoLockSource,
+	type CodingAgentInitialToolActivations,
 	type CodingAgentRuntimeSessionConfiguration,
 	type CodingAgentRuntimeSessionOptions,
 	parseCodingAgentRuntimeSessionConfiguration,
@@ -70,7 +71,6 @@ export type {
 	CodingAgentSubagentWorkspacePort,
 } from "./subagent.js";
 export type {
-	CodingAgentSpecializedToolRegistrationContext,
 	CodingAgentToolEnvironment,
 	CodingAgentToolEnvironmentContext,
 	CodingAgentToolEnvironmentFactory,

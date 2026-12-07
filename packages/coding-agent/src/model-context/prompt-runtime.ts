@@ -76,7 +76,6 @@ export class CodingAgentPromptRuntime {
 		const promptOptions = resolveSystemPromptOptionsFromSources({
 			toolNames: context.activeToolNames,
 			resourceLoader: this.options.resourceLoader,
-			mcpManager: undefined,
 			cwd: this.options.cwd,
 			workspaceFacts: this.workspaceFacts,
 			settingsManager: this.options.settingsManager,

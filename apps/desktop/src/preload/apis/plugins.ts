@@ -301,6 +301,7 @@ export function createPluginsApi(ipc: IpcRenderer, webUtils: WebUtils): Pick<Des
 				},
 				pluginSystem: {
 					list: (sessionId) => ipc.invoke(PLUGIN_SYSTEM_CHANNELS.LIST, sessionId),
+					hostApiVersion: (sessionId) => ipc.invoke(PLUGIN_SYSTEM_CHANNELS.HOST_API_VERSION, sessionId),
 					installFromUrl: (sessionId, url, options) =>
 						ipc.invoke(PLUGIN_SYSTEM_CHANNELS.INSTALL_FROM_URL, sessionId, url, options),
 					installFromPath: (sessionId, path, options) =>

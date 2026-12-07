@@ -8,7 +8,6 @@ import type {
 } from "@vetta/runtime-core/kernel";
 import type { RuntimeObservationPublisher } from "@vetta/runtime-core/observation";
 import { SessionExtensionComposition, sessionExtensionObservation } from "@vetta/runtime-core/session-extensions";
-import type { McpDeferredToolController } from "@vetta/runtime-mcp";
 import { createAgentConfigurationSessionExtension } from "../../agent-configuration/session-configuration-extension.js";
 import { createCodingAgentBackgroundWorkSessionExtension } from "../../execution/background/background-work-session-extension.js";
 import {
@@ -35,6 +34,11 @@ import {
 	createCodingAgentTodoSessionExtension,
 } from "../../features/todo/todo-session-extension.js";
 import { CODING_AGENT_TODO_OBSERVATION } from "../../features/todo/todo-session-extension-contract.js";
+import {
+	CODING_AGENT_TOOL_DISCLOSURE_RUNTIME,
+	type CodingAgentToolDisclosureRuntime,
+	createCodingAgentToolDisclosureSessionExtension,
+} from "../../features/tool-disclosure/index.js";
 import { CodingAgentSessionConfigurationState } from "../../host/session-configuration/configuration-state.js";
 import { createCodingAgentSessionProfileStateExtension } from "../../host/session-configuration/session-profile-state-extension.js";
 import { type CodingAgentMemoryRolloverRuntime, createCodingAgentMemoryRuntimeFeature } from "../../memory/index.js";
@@ -46,7 +50,6 @@ import type {
 	CodingAgentRuntimeToolRegistration,
 	CodingAgentToolActivation,
 } from "../../runtime-contracts/index.js";
-import { getCodingAgentOcrExecutionGate } from "../../tool-policy/ocr-execution-gate.js";
 import type { CodingAgentRuntimeSessionOptions } from "../contracts/index.js";
 import type { CodingAgentSessionResourceIndexes } from "../session-lifecycle/resource-lifecycle.js";
 import { createCodingAgentSubagentSessionExtension } from "../subagent/subagent-session-extension.js";
@@ -67,6 +70,7 @@ export interface CodingAgentSessionPeripheralAssemblyOptions {
 	readonly codingTools: CodingToolsRuntimeComposition;
 	readonly indexes: CodingAgentSessionResourceIndexes;
 	readonly mcpCoordinator: CodingAgentMcpSessionCoordinator;
+	readonly isExtensionTool?: (toolName: string, sessionId: string) => boolean;
 	readonly resourceContext: RuntimeResourceContext;
 	readonly configurationSource: RuntimeConfigurationSnapshotSource;
 	readonly observationPublisher?: RuntimeObservationPublisher;
@@ -84,7 +88,7 @@ export interface CodingAgentSessionPeripheralAssembly {
 	readonly specializedToolFeature: AgentFeatureDefinition;
 	readonly pluginRuntime?: CodingAgentPluginRuntimeSource;
 	readonly pluginMcpRuntime?: CodingAgentPluginMcpRuntime;
-	readonly mcpController?: McpDeferredToolController;
+	readonly toolDisclosure: CodingAgentToolDisclosureRuntime;
 	readonly executionRuntime: CodingAgentSessionExecutionRuntime;
 	readonly memoryRuntime?: CodingAgentMemoryRolloverRuntime;
 	readonly todoRuntime: CodingAgentTodoRuntime;
@@ -110,16 +114,8 @@ export async function createCodingAgentSessionPeripheralAssembly(
 	const configurationState = new CodingAgentSessionConfigurationState(sessionOptions.agentMode, () =>
 		pluginRuntime?.readAgentPlugins(),
 	);
-	const platformSpecializedToolRegistrations = await options.codingTools.createSpecializedToolRegistrations?.({
-		cwd: options.sessionCwd,
-		agentDir: profile.agentDir,
-		scenario: options.scenario,
-		ocrExecutionGate: getCodingAgentOcrExecutionGate(profile.ocrMaxConcurrent),
-		configurationSource: options.configurationSource,
-	});
 	const specializedToolRegistrations = [
 		...createCodingAgentSpecializedToolRegistrations({
-			platformRegistrations: platformSpecializedToolRegistrations,
 			knowledgePageWriter: sessionOptions.knowledgePageWriter ?? profile.knowledgeRuntime?.write,
 		}),
 		...(sessionOptions.sessionRuntimeTools ?? []),
@@ -156,20 +152,6 @@ export async function createCodingAgentSessionPeripheralAssembly(
 		await pluginMcpRuntime.reconfigure(configurationState.readAgentPlugins());
 		options.indexes.pluginMcpRuntimes.set(options.readSessionId(), pluginMcpRuntime);
 	}
-	const mcpController = options.mcpCoordinator.createSessionController({
-		sessionId: sessionOptions.sessionId,
-		activation: options.activation,
-		pluginRuntime: pluginMcpRuntime,
-	});
-	if (mcpController) {
-		options.indexes.mcpControllers.set(options.readSessionId(), mcpController);
-		options.deferRollback({
-			id: "mcp-controller-binding",
-			rollback: () => {
-				options.indexes.mcpControllers.unbind(options.readSessionId(), mcpController);
-			},
-		});
-	}
 	const createTodoRuntime = profile.createTodoRuntime;
 	const additionalExtensions = await profile.createSessionExtensionDefinitions?.(sessionOptions);
 	const sessionExtensions = await SessionExtensionComposition.create({
@@ -197,6 +179,17 @@ export async function createCodingAgentSessionPeripheralAssembly(
 						...sessionExtensionObservation(CODING_AGENT_PLAN_MODE_OBSERVATION, state),
 						source: "extension",
 					}),
+			}),
+			createCodingAgentToolDisclosureSessionExtension({
+				readConfiguredMode: () => profile.resolveToolDisclosure?.() ?? profile.toolDisclosure ?? "progressive",
+				readMcpCatalog: () => options.mcpCoordinator.readSessionCatalog(options.readSessionId()),
+				sessionToolNames: [
+					...(sessionOptions.sessionRuntimeTools ?? []).map(({ tool }) => tool.name),
+					...(sessionOptions.sessionTools ?? []).map(({ definition }) => definition.name),
+				],
+				readPluginTools: () => pluginRuntime?.readAgentPlugins()?.toolContributions ?? [],
+				isExtensionTool: (toolName) => options.isExtensionTool?.(toolName, options.readSessionId()) === true,
+				initialActivations: sessionOptions.initialToolActivations,
 			}),
 			createCodingAgentSandboxAuthorizationSessionExtension(),
 			createCodingAgentBackgroundWorkSessionExtension(),
@@ -227,6 +220,7 @@ export async function createCodingAgentSessionPeripheralAssembly(
 	const todoEnabled = todoExtension.toolEnabled;
 	const askUserQuestionRuntime = sessionExtensions.services.require(CODING_AGENT_ASK_USER_QUESTION_RUNTIME);
 	const planModeRuntime = sessionExtensions.services.require(CODING_AGENT_PLAN_MODE_RUNTIME);
+	const toolDisclosure = sessionExtensions.services.require(CODING_AGENT_TOOL_DISCLOSURE_RUNTIME);
 	const sandboxAuthorization = sessionExtensions.services.require(CODING_AGENT_SANDBOX_AUTHORIZATION_RUNTIME);
 
 	const executionEnvironment = await profile.createSessionExecutionEnvironment({
@@ -297,7 +291,6 @@ export async function createCodingAgentSessionPeripheralAssembly(
 			: []),
 		...sessionExtensions.features,
 		...(memoryRuntime ? [createCodingAgentMemoryRuntimeFeature(memoryRuntime.toolRegistration)] : []),
-		...(mcpController ? [mcpController.createFeature({ includePromptInstruction: false })] : []),
 	];
 	const baseCapabilities: RuntimeCapabilityDefinition = {
 		...options.codingTools.capabilities,
@@ -313,7 +306,7 @@ export async function createCodingAgentSessionPeripheralAssembly(
 		specializedToolFeature,
 		pluginRuntime,
 		pluginMcpRuntime,
-		mcpController,
+		toolDisclosure,
 		executionRuntime,
 		memoryRuntime,
 		todoRuntime,

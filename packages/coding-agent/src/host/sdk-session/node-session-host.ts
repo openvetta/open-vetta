@@ -6,7 +6,11 @@ import {
 	type SessionExtensionFunctionSource,
 } from "@vetta/runtime-core/session-extensions";
 import { createMcpToolResultPolicy, EMPTY_MCP_CONFIG_SOURCE, type McpServerSupervisor } from "@vetta/runtime-mcp";
-import { nodeModelInputImageProcessor, nodeWorkspaceFactsFileSource } from "@vetta/runtime-node/coding";
+import {
+	getNodeImageTextRecognizer,
+	nodeModelInputImageProcessor,
+	nodeWorkspaceFactsFileSource,
+} from "@vetta/runtime-node/coding";
 import {
 	createLoopbackSessionAffinityStream,
 	createNodeHtmlExportFileAdapters,
@@ -261,6 +265,7 @@ async function createCodingAgentSdkSessionComposition(
 			},
 			modelRegistry,
 			modelInputImageProcessor: nodeModelInputImageProcessor,
+			imageTextRecognizer: getNodeImageTextRecognizer(),
 			initialModel: initial.model,
 			initialThinkingLevel: initial.thinkingLevel,
 			streamFn: createLoopbackSessionAffinityStream(),

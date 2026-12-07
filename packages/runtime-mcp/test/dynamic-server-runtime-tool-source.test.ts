@@ -34,7 +34,7 @@ describe("McpDynamicServerRuntimeToolSource", () => {
 					status: "ready",
 					tools: [{ name: "search", description: "Search docs", inputSchema: { type: "object" } }],
 					resources: [],
-					startedAt: 10,
+					generation: 1,
 				},
 				client: {
 					initialize: async () => ({ protocolVersion: "test", serverInfo: { name: "test", version: "1" } }),

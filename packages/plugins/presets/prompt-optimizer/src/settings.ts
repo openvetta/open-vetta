@@ -29,6 +29,8 @@ export interface OptimizerSettings {
 	readonly modelKey: string | null;
 	/** 一次生成几个候选；1 时直接写回输入框，不弹出挑选。 */
 	readonly resultCount: number;
+	/** 把最近几轮对话一并发给模型，让它看懂草稿里「上面那个」指什么。 */
+	readonly useConversation: boolean;
 }
 
 /** 首次使用时的选项：名称与指引都按当前语言给出，之后归用户自己改。 */
@@ -43,6 +45,7 @@ export function defaultSettings(t: (key: string) => string): OptimizerSettings {
 		})),
 		modelKey: null,
 		resultCount: 1,
+		useConversation: true,
 	};
 }
 
@@ -71,6 +74,7 @@ export function parseSettings(raw: unknown, fallback: OptimizerSettings): Optimi
 		presets: parsePresets(value.presets) ?? fallback.presets,
 		modelKey: typeof value.modelKey === "string" && value.modelKey.length > 0 ? value.modelKey : null,
 		resultCount: clampCount(value.resultCount),
+		useConversation: typeof value.useConversation === "boolean" ? value.useConversation : fallback.useConversation,
 	};
 }
 

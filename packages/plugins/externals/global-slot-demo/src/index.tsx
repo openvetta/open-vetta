@@ -73,7 +73,7 @@ function DemoGlobalSlot() {
 	const agentExamples = [
 		"Dynamic prompt provider: fiction-system-prompt",
 		"Skill path: agent/skills/fiction-outline",
-		"Tool policy: deny doc_to_pdf",
+		"Tool policy: deny ls",
 		"JS tool: novel_write_chapter_file",
 		"Continuation: one fiction next-step prompt per session",
 		"File API: api.fs.writeFile(...)",

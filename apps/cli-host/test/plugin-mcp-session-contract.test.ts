@@ -40,6 +40,8 @@ describe("Session-local Plugin MCP contract", { timeout: INTEGRATION_TEST_TIMEOU
 			initialModel: MODEL,
 			initialThinkingLevel: "off",
 			enableSubagents: false,
+			// Every eligible tool is sent, so the request shows which plugin MCP tools each Session sees.
+			toolDisclosure: "full",
 			createPluginMcpRuntime: () => createTestPluginMcpRuntime(clients),
 			streamFn: (_model, context) => {
 				modelMcpTools.push(
@@ -81,10 +83,10 @@ describe("Session-local Plugin MCP contract", { timeout: INTEGRATION_TEST_TIMEOU
 		expect(clients.first("plugin-beta-docs").closeCalls).toBe(1);
 	});
 
-	it("includes session plugin tools in progressive disclosure and removes the search surface", async () => {
+	it("lists session plugin tools in the deferred index and drops them when the plugin is removed", async () => {
 		const conversationDir = await temporaryDirectory("runtime-plugin-mcp-deferred-");
 		const clients = new FakeClientFactory(16);
-		const modelMcpTools: string[][] = [];
+		const requests: { readonly tools: string[]; readonly systemPrompt: string }[] = [];
 		const composition = await createCodingAgentRuntimeComposition({
 			conversationDir,
 			modelRegistry: modelRegistry(),
@@ -93,11 +95,12 @@ describe("Session-local Plugin MCP contract", { timeout: INTEGRATION_TEST_TIMEOU
 			enableSubagents: false,
 			createPluginMcpRuntime: () => createTestPluginMcpRuntime(clients),
 			streamFn: (_model, context) => {
-				modelMcpTools.push(
-					(context.tools ?? [])
+				requests.push({
+					tools: (context.tools ?? [])
 						.map(({ name }) => name)
 						.filter((name) => name === "tool_search" || name.startsWith("mcp_plugin-")),
-				);
+					systemPrompt: context.systemPrompt ?? "",
+				});
 				return new RecordedAssistantStream(assistantText("done"));
 			},
 		});
@@ -108,13 +111,14 @@ describe("Session-local Plugin MCP contract", { timeout: INTEGRATION_TEST_TIMEOU
 		});
 
 		await session.prompt({ text: "discover" });
-		expect(modelMcpTools[0]).toEqual(["tool_search"]);
+		expect(requests[0]?.tools).toEqual(["tool_search"]);
+		expect(requests[0]?.systemPrompt).toContain("mcp_plugin-many-docs_");
 
 		await session.invokeExtension(CODING_AGENT_PLUGIN_CONFIGURATION_APPLY, {
 			agentPlugins: undefined,
 		});
 		await session.prompt({ text: "removed" });
-		expect(modelMcpTools[1]).toEqual([]);
+		expect(requests[1]?.systemPrompt).not.toContain("mcp_plugin-");
 		await session.dispose();
 	});
 
@@ -131,6 +135,8 @@ describe("Session-local Plugin MCP contract", { timeout: INTEGRATION_TEST_TIMEOU
 			modelRegistry: modelRegistry(),
 			initialModel: MODEL,
 			initialThinkingLevel: "off",
+			// Root and child send every eligible tool, so both requests show the projected MCP binding.
+			toolDisclosure: "full",
 			createPluginMcpRuntime,
 			streamFn: (_model, context) => {
 				const toolNames = (context.tools ?? []).map(({ name }) => name);

@@ -10,6 +10,8 @@ export const PLUGIN_ACTION_LIMITS = {
 	menuDepth: 1,
 	/** 悬停提示卡里的入口：多了提示卡就成了第二个菜单。 */
 	tooltipLinks: 3,
+	/** 提示卡里的说明：一两行讲清按钮做什么，再长就该进设置页。 */
+	tooltipDescription: 80,
 } as const;
 
 export type PluginActionTone = "neutral" | "info" | "success" | "warning" | "danger";
@@ -81,6 +83,8 @@ export interface NormalizedPluginAction {
 	busy: boolean;
 	/** 悬停提示卡里的快捷入口（输入栏动作用）。 */
 	tooltipLinks: NormalizedTooltipLink[];
+	/** 悬停提示卡里标题下的说明（输入栏动作用）。 */
+	tooltipDescription?: string;
 	behavior: NormalizedBehavior;
 }
 
@@ -237,6 +241,9 @@ export function normalizePluginAction(raw: unknown): { value: NormalizedPluginAc
 			promoteWhenActive: state.promoteWhenActive === true,
 			busy: state.busy === true,
 			tooltipLinks: normalizeTooltipLinks(state.tooltipLinks),
+			...(typeof state.tooltipDescription === "string" && state.tooltipDescription.trim() !== ""
+				? { tooltipDescription: clip(state.tooltipDescription, PLUGIN_ACTION_LIMITS.tooltipDescription) }
+				: {}),
 			behavior,
 		},
 	};
@@ -267,7 +274,7 @@ let fallbackCounter = 0;
 
 /**
  * 一次声明里「会改变屏幕上画面」的那部分内容的签名：标题、图标、角标、颜色、选中 / 禁用 / 禁用原因、
- * 提示卡入口、点击行为的种类与菜单项文案。回调（`onClick` / `onSelect`）不在其中——它们由调用方通过 ref 始终
+ * 提示卡入口与说明、点击行为的种类与菜单项文案。回调（`onClick` / `onSelect`）不在其中——它们由调用方通过 ref 始终
  * 指向最新的，不需要为此重新发布。
  * 探针据此判断「声明没变」就不再通知按钮组，避免插件每次重渲染（流式期间很频繁）都带动整个按钮组重渲。
  */
@@ -297,6 +304,7 @@ export function pluginActionSignature(
 		action.tooltipLinks
 			.map((link) => `${link.id}|${link.label}|${iconSignature(link.icon, () => `l${fallbackCounter++}`)}`)
 			.join(";"),
+		action.tooltipDescription ?? "",
 		behaviorPart,
 	].join("\u0001");
 }

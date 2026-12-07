@@ -1,8 +1,6 @@
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { Type } from "@sinclair/typebox";
-import type { CodingToolRegistration } from "@vetta/runtime-tools";
 import { afterEach, describe, expect, it } from "vitest";
 import { createCodingAgentSpecializedToolRegistrations } from "../../src/composition/tool-surface/specialized-tools.js";
 import {
@@ -12,7 +10,6 @@ import {
 	type CodingAgentKnowledgeWriteOperations,
 } from "../../src/features/knowledge/index.js";
 import { PROGRESS_TOOL_CATEGORY, PROGRESS_TOOL_SCOPES } from "../../src/features/progress/index.js";
-import { ALL_SCENARIOS } from "../../src/profiles/index.js";
 import type { Skill } from "../../src/resources/skills/index.js";
 import { createCodingAgentInvokeSkillFeature } from "../../src/resources/skills/invoke-skill-feature.js";
 import type {
@@ -29,22 +26,12 @@ describe("Coding Agent specialized tool surface", () => {
 		}
 	});
 
-	it("assembles the complete specialized tool definitions and activation metadata", () => {
+	it("assembles the product specialized tool definitions and activation metadata", () => {
 		const knowledgeOperations = createKnowledgeOperations();
 		const registrations = createCodingAgentSpecializedToolRegistrations({
-			platformRegistrations: [
-				platformRegistration("doc_to_pdf"),
-				platformRegistration("extract_text_from_pdf"),
-				platformRegistration("extract_text_from_img"),
-				platformRegistration("render_pdf_page"),
-			],
 			knowledgePageWriter: knowledgeOperations,
 		});
 		expect(registrations.map(runtimeActivationDefinition)).toEqual([
-			toolContract("doc_to_pdf", ALL_SCENARIOS, "doc"),
-			toolContract("extract_text_from_pdf", ALL_SCENARIOS, "doc"),
-			toolContract("extract_text_from_img", ALL_SCENARIOS, "doc"),
-			toolContract("render_pdf_page", ALL_SCENARIOS, "doc"),
 			toolContract("progress", PROGRESS_TOOL_SCOPES, PROGRESS_TOOL_CATEGORY),
 			toolContract(
 				"kb_write_page",
@@ -58,7 +45,7 @@ describe("Coding Agent specialized tool surface", () => {
 			expect(tool.description.length).toBeGreaterThan(0);
 			expect(tool.inputSchema).toMatchObject({ type: "object" });
 		}
-		expect(registrations.map(({ tool }) => tool.modelOrder)).toEqual([1_000, 1_200, 1_300, 1_400, 1_600, 1_700]);
+		expect(registrations.map(({ tool }) => tool.modelOrder)).toEqual([1_600, 1_700]);
 	});
 
 	it("freezes skill visibility and content per Turn", async () => {
@@ -132,18 +119,6 @@ function createKnowledgeOperations(): CodingAgentKnowledgeWriteOperations {
 	return {
 		write: async () => ({ action: "create", id: "page-1", path: "page.md" }),
 		resolveAbsolutePath: (path) => path,
-	};
-}
-
-function platformRegistration(name: string): CodingToolRegistration {
-	return {
-		tool: {
-			name,
-			label: name,
-			description: `${name} description`,
-			inputSchema: Type.Object({}),
-			execute: async () => ({ content: [{ type: "text", text: "ok" }] }),
-		},
 	};
 }
 
