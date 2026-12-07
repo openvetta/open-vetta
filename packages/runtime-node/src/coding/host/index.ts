@@ -20,10 +20,6 @@ export {
 	type NodeDetachedProcessRegistryOptions,
 } from "./detached-process-registry.js";
 export {
-	createNodeDocToPdfOperations,
-	type NodeDocToPdfOperationsOptions,
-} from "./doc-to-pdf-operations.js";
-export {
 	createLocalCodingToolExecutableResolver,
 	type LocalCodingToolExecutableResolverOptions,
 } from "./executable-resolver.js";
@@ -64,10 +60,6 @@ export {
 	type NodeHostSessionCommandEnvironment,
 	type NodeHostSessionCommandEnvironmentOptions,
 } from "./session-command-environment.js";
-export {
-	createNodeSpecializedToolRegistrations,
-	type NodeSpecializedToolRegistrationOptions,
-} from "./specialized-tool-registrations.js";
 export {
 	createNodeHostCodingToolEnvironment,
 	type NodeHostCodingToolEnvironmentOptions,

@@ -34,13 +34,6 @@ const builtInToolDescriptions: Record<string, string> = {
 	progress: "Announce readable milestones during substantive multi-step tool work",
 	ask_user_question:
 		"Ask the user multiple-choice questions and wait for their answers (clarify ambiguity, gather preferences, offer decisions)",
-	doc_to_pdf: "Convert .doc/.docx files to PDF using Microsoft Office or WPS Office",
-	extract_text_from_pdf:
-		"Extract text from a PDF (scanned or born-digital) via Vetta Desktop's local PP-OCRv5 OCR; uses the embedded text layer when present, otherwise OCRs each page",
-	extract_text_from_img:
-		"Extract text from a single image (PNG/JPG/WebP/BMP/GIF) via Vetta Desktop's local PP-OCRv5 OCR",
-	render_pdf_page:
-		"Render a single PDF page to a PNG (via pdftoppm) for visual inspection (seals/stamps, signatures, handwriting, layout); follow up with `read` on the returned PNG path. Use when the task needs a visual judgment OCR cannot make.",
 	kb_write_page:
 		"Create or update a knowledge base wiki page (closed frontmatter schema, stable id, upsert by id/source_hash, auto-refreshes tag/manifest caches)",
 	kb_filter_by_tags:

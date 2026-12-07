@@ -58,7 +58,7 @@ The settings page can also install and enable the generated zip from the plugin 
   - Operations run in returned order. Replace can create the target when add is off, update only changes an existing target, and remove runs last.
 - `plugin.json` declares the static agent resources:
   - `agent.skillPaths` contributes `agent/skills/fiction-outline/SKILL.md` to the skill loader.
-  - `agent.toolPolicy.deny` hides `doc_to_pdf` from the active tool set as a low-risk example.
+  - `agent.toolPolicy.deny` hides `ls` from the active tool set as a low-risk example.
 - `src/index.tsx` registers `novel_write_chapter_file` at activation time. The tool schema is authored with `@sinclair/typebox`, and the handler writes through the host-controlled `api.fs.writeFile(...)` bridge.
 - `src/index.tsx` registers `fiction-next-step` with `ctx.agent.registerContinuationProvider(...)`. It is disabled by default through the `continuationDemoEnabled` plugin setting. When enabled, it injects one short next-step request per session and uses `idempotencyKey` to prevent duplicate continuation.
 - Tailwind CSS is compiled inside the plugin through `@tailwindcss/vite`; only utilities are imported, so the plugin does not inject Tailwind Preflight into the host.

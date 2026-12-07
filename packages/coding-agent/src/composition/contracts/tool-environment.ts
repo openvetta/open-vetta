@@ -1,5 +1,5 @@
 import type { RuntimeConfigurationSnapshotSource } from "@vetta/runtime-core/configuration";
-import type { AsyncExecutionGate, BackgroundCommandService, CodingToolRegistration } from "@vetta/runtime-tools";
+import type { BackgroundCommandService, CodingToolRegistration } from "@vetta/runtime-tools";
 import type { ConversationScenario } from "../../profiles/index.js";
 
 export interface CodingAgentToolEnvironmentContext {
@@ -13,14 +13,7 @@ export interface CodingAgentToolEnvironmentContext {
 export interface CodingAgentToolEnvironment {
 	readonly registrations: readonly CodingToolRegistration[];
 	readonly backgroundService?: BackgroundCommandService;
-	readonly createSpecializedToolRegistrations?: (
-		context: CodingAgentSpecializedToolRegistrationContext,
-	) => readonly CodingToolRegistration[] | Promise<readonly CodingToolRegistration[]>;
 	dispose(): void;
-}
-
-export interface CodingAgentSpecializedToolRegistrationContext extends CodingAgentToolEnvironmentContext {
-	readonly ocrExecutionGate: AsyncExecutionGate;
 }
 
 export type CodingAgentToolEnvironmentFactory = (

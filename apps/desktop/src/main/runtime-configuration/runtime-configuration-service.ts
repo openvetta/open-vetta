@@ -243,7 +243,6 @@ function resolveConsumers(configurationId: string): DesktopRuntimeConfigurationC
 	}
 	if (configurationId === VETTA_OCR_CONFIGURATION.id) {
 		return [
-			{ kind: "tool", id: "extract_text_from_img", support: "native" },
 			{ kind: "runtime", id: "model-input-image-ocr", support: "native" },
 			{ kind: "runtime", id: "plugin-ocr", support: "native" },
 		];

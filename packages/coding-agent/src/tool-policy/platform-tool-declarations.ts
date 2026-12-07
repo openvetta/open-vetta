@@ -16,10 +16,6 @@ const ALL_SCENARIO_CORE: PlatformToolDeclaration = Object.freeze({
 	scopeUse: ALL_SCENARIOS,
 	category: "core",
 });
-const ALL_SCENARIO_DOCUMENT: PlatformToolDeclaration = Object.freeze({
-	scopeUse: ALL_SCENARIOS,
-	category: "doc",
-});
 const EXPLICIT_ONLY_CORE: PlatformToolDeclaration = Object.freeze({
 	scopeUse: Object.freeze([]),
 	category: "core",
@@ -49,10 +45,6 @@ const PLATFORM_TOOL_DECLARATIONS: Readonly<Record<string, PlatformToolDeclaratio
 	dir_tree: ALL_SCENARIO_CORE,
 	ls: EXPLICIT_ONLY_CORE,
 	find: EXPLICIT_ONLY_CORE,
-	doc_to_pdf: ALL_SCENARIO_DOCUMENT,
-	render_pdf_page: ALL_SCENARIO_DOCUMENT,
-	extract_text_from_pdf: ALL_SCENARIO_DOCUMENT,
-	extract_text_from_img: ALL_SCENARIO_DOCUMENT,
 });
 
 export function declareCodingAgentPlatformTool(

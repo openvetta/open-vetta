@@ -1,11 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-	EXTRACT_TEXT_FROM_IMAGE_TOOL_DESCRIPTION,
-	EXTRACT_TEXT_FROM_PDF_TOOL_DESCRIPTION,
-	FIND_TOOL_DESCRIPTION,
-	GLOB_TOOL_DESCRIPTION,
-	READ_TOOL_DESCRIPTION,
-} from "../../src/coding/index.js";
+import { FIND_TOOL_DESCRIPTION, GLOB_TOOL_DESCRIPTION, READ_TOOL_DESCRIPTION } from "../../src/coding/index.js";
 
 describe("coding tool description routing", () => {
 	it("makes glob the primary path matcher and find a non-duplicative fallback", () => {
@@ -23,11 +17,6 @@ describe("coding tool description routing", () => {
 		expect(FIND_TOOL_DESCRIPTION).toContain("directory paths, which `glob` never returns");
 	});
 
-	it("routes every PDF text request to extraction and visual judgment to rendering", () => {
-		expect(EXTRACT_TEXT_FROM_PDF_TOOL_DESCRIPTION).toContain("textual content from any PDF");
-		expect(EXTRACT_TEXT_FROM_PDF_TOOL_DESCRIPTION).not.toContain("`read` plus a PDF-text-extracting tool");
-	});
-
 	it("keeps the platform read description product-neutral", () => {
 		expect(READ_TOOL_DESCRIPTION).toContain("prefixed with their line number");
 		expect(READ_TOOL_DESCRIPTION).toContain("offset and limit");
@@ -36,10 +25,5 @@ describe("coding tool description routing", () => {
 		expect(READ_TOOL_DESCRIPTION).toContain("`pages`");
 		expect(READ_TOOL_DESCRIPTION).not.toContain("SKILL.md");
 		expect(READ_TOOL_DESCRIPTION).not.toContain("invoke_skill");
-	});
-
-	it("routes image OCR behind direct visual reading", () => {
-		expect(EXTRACT_TEXT_FROM_IMAGE_TOOL_DESCRIPTION).toContain("machine-extracted text");
-		expect(EXTRACT_TEXT_FROM_IMAGE_TOOL_DESCRIPTION).toContain("use `read` first");
 	});
 });

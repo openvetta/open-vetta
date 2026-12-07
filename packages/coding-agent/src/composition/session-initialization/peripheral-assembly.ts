@@ -46,7 +46,6 @@ import type {
 	CodingAgentRuntimeToolRegistration,
 	CodingAgentToolActivation,
 } from "../../runtime-contracts/index.js";
-import { getCodingAgentOcrExecutionGate } from "../../tool-policy/ocr-execution-gate.js";
 import type { CodingAgentRuntimeSessionOptions } from "../contracts/index.js";
 import type { CodingAgentSessionResourceIndexes } from "../session-lifecycle/resource-lifecycle.js";
 import { createCodingAgentSubagentSessionExtension } from "../subagent/subagent-session-extension.js";
@@ -110,16 +109,8 @@ export async function createCodingAgentSessionPeripheralAssembly(
 	const configurationState = new CodingAgentSessionConfigurationState(sessionOptions.agentMode, () =>
 		pluginRuntime?.readAgentPlugins(),
 	);
-	const platformSpecializedToolRegistrations = await options.codingTools.createSpecializedToolRegistrations?.({
-		cwd: options.sessionCwd,
-		agentDir: profile.agentDir,
-		scenario: options.scenario,
-		ocrExecutionGate: getCodingAgentOcrExecutionGate(profile.ocrMaxConcurrent),
-		configurationSource: options.configurationSource,
-	});
 	const specializedToolRegistrations = [
 		...createCodingAgentSpecializedToolRegistrations({
-			platformRegistrations: platformSpecializedToolRegistrations,
 			knowledgePageWriter: sessionOptions.knowledgePageWriter ?? profile.knowledgeRuntime?.write,
 		}),
 		...(sessionOptions.sessionRuntimeTools ?? []),

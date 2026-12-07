@@ -663,7 +663,7 @@ describe("Coding Agent model call and prompt runtime", () => {
 			"followup_task",
 			"shell",
 			"read",
-			"doc_to_pdf",
+			"grep",
 			"spawn_agent",
 			"kb_filter_by_tags",
 			"plugin_second",
@@ -672,7 +672,7 @@ describe("Coding Agent model call and prompt runtime", () => {
 		const orders = new Map<string, number>([
 			["read", CODING_AGENT_MODEL_TOOL_ORDER.read],
 			["shell", CODING_AGENT_MODEL_TOOL_ORDER.command],
-			["doc_to_pdf", CODING_AGENT_MODEL_TOOL_ORDER.docToPdf],
+			["grep", CODING_AGENT_MODEL_TOOL_ORDER.grep],
 			["current_time", CODING_AGENT_MODEL_TOOL_ORDER.currentTime],
 			["progress", CODING_AGENT_MODEL_TOOL_ORDER.progress],
 			["kb_filter_by_tags", CODING_AGENT_MODEL_TOOL_ORDER.knowledgeFilter],
@@ -697,7 +697,7 @@ describe("Coding Agent model call and prompt runtime", () => {
 		expect([...frame.tools.keys()]).toEqual([
 			"read",
 			"shell",
-			"doc_to_pdf",
+			"grep",
 			"current_time",
 			"progress",
 			"kb_filter_by_tags",

@@ -70,7 +70,6 @@ export type {
 	CodingAgentSubagentWorkspacePort,
 } from "./subagent.js";
 export type {
-	CodingAgentSpecializedToolRegistrationContext,
 	CodingAgentToolEnvironment,
 	CodingAgentToolEnvironmentContext,
 	CodingAgentToolEnvironmentFactory,

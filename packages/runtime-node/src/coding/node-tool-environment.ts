@@ -1,6 +1,5 @@
 import type { RuntimeConfigurationSnapshotSource } from "@vetta/runtime-core/configuration";
-import type { AsyncExecutionGate, CodingToolExecutableResolver, CodingToolRegistration } from "@vetta/runtime-tools";
-import { createNodeSpecializedToolRegistrations } from "./host/specialized-tool-registrations.js";
+import type { CodingToolExecutableResolver, CodingToolRegistration } from "@vetta/runtime-tools";
 import { getNodeVettaDesktopCommandPort } from "./host/vetta-desktop-command-port.js";
 import { createBackgroundCommandToolExecutor } from "./shared/background-command-executor.js";
 import type { BackgroundCommandHost } from "./shared/background-command-host.js";
@@ -59,16 +58,7 @@ export interface NodeCommandToolEnvironment {
 	dispose(): void;
 }
 
-export interface NodeSpecializedToolRegistrationContext {
-	readonly cwd: string;
-	readonly ocrExecutionGate: AsyncExecutionGate;
-}
-
-export interface NodeCodingToolEnvironment extends NodeCommandToolEnvironment {
-	readonly createSpecializedToolRegistrations: (
-		context: NodeSpecializedToolRegistrationContext,
-	) => readonly CodingToolRegistration[];
-}
+export type NodeCodingToolEnvironment = NodeCommandToolEnvironment;
 
 /**
  * 创建 Session 独占的文件读写工具。
@@ -148,8 +138,6 @@ export function createNodeCodingToolEnvironment(options: NodeCodingToolEnvironme
 			createWriteToolRegistration(options.cwd, { pathPolicy: options.writePathPolicy }),
 		],
 		backgroundService: commandEnvironment.backgroundService,
-		createSpecializedToolRegistrations: ({ cwd, ocrExecutionGate }) =>
-			createNodeSpecializedToolRegistrations(cwd, { executionGate: ocrExecutionGate, desktop }),
 		dispose: () => commandEnvironment.dispose(),
 	};
 }
