@@ -77,6 +77,13 @@ function releaseAll(): void {
 	for (const release of model.gates.splice(0)) release();
 }
 
+// 舞台列表用宿主的 ScrollFade，它靠 ResizeObserver 判断要不要渐隐；jsdom 没有，给个不触发的空实现。
+globalThis.ResizeObserver ??= class {
+	observe(): void {}
+	unobserve(): void {}
+	disconnect(): void {}
+};
+
 beforeEach(() => {
 	setup({});
 });
