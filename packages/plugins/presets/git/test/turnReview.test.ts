@@ -107,7 +107,7 @@ describe("turn review over real snapshots", () => {
 			expect.objectContaining({ path: "app.ts", code: "M", additions: 1, deletions: 0 }),
 		]);
 		// The diff is the turn's own edit, not the user's earlier one.
-		const patch = await snapshotFileDiff(root, review!.before, review!.after, review!.files[0]!);
+		const patch = await snapshotFileDiff(review!.repo, review!.before, review!.after, review!.files[0]!);
 		expect(patch).toContain("+four (agent)");
 		expect(patch).not.toContain("+TWO (user)");
 	});

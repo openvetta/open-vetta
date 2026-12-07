@@ -646,7 +646,8 @@
 				"dependencies": "Project dependencies",
 				"npx-package": "Tool installed by npx",
 				"python-venv": "Python virtual environment",
-				"build-output": "Build output"
+				"build-output": "Build output",
+				"turn-snapshot": "Turn review snapshots"
 			},
 			"restore": {
 				"command": "To restore: {{command}}",

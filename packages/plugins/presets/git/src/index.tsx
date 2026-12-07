@@ -13,6 +13,7 @@ import {
 	setConversationApi,
 	setFsApi,
 	setGitCommand,
+	setI18nApi,
 	setOfficialApi,
 	setPanelOpener,
 	setPanelResizer,
@@ -36,6 +37,8 @@ export default definePlugin({
 		setAiApi(ctx.ai);
 		// 失败统一走宿主 toast（自带「复制堆栈」），不在面板里长期占位。
 		setUiApi(ctx.ui);
+		// 后台快照（影子仓库停用）弹的提示不在 React 里，翻译走 ctx.i18n。
+		setI18nApi(ctx.i18n);
 		// 审阅意见由用户点「发给 Agent」才发出，走宿主的正常发送路径（流式中会排队）。
 		setConversationApi(ctx.conversation);
 		// 本轮审阅落在插件存储里：重启后 turn 卡与面板「本轮」视图照旧可用。

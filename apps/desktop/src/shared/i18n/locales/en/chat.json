@@ -634,7 +634,8 @@
 		"toolbar": {
 			"addImage": "Add image",
 			"attachFile": "Attach file reference",
-			"skills": "Skills"
+			"skills": "Skills",
+			"moreActions": "More"
 		},
 		"speech": {
 			"actions": {

@@ -81,7 +81,8 @@ export function TurnReviewView({
 	const sorted = useMemo(() => [...review.files].sort((a, b) => a.path.localeCompare(b.path)), [review.files]);
 	const active = sorted.find((file) => file.path === focusPath) ?? (wide ? sorted[0] : undefined);
 
-	const kept = sorted.filter((file) => !review.reverted.has(file.path));
+	// Large files a shadow snapshot left out cannot be put back, so "revert all" leaves them be.
+	const kept = sorted.filter((file) => !review.reverted.has(file.path) && !file.skipped);
 	const commentCounts = useMemo(() => {
 		const counts = new Map<string, number>();
 		for (const comment of review.comments) counts.set(comment.path, (counts.get(comment.path) ?? 0) + 1);
@@ -265,7 +266,11 @@ function ReviewDiffPane({
 		setPatch(null);
 		setError(null);
 		setDraft(null);
-		snapshotFileDiff(review.root, review.before, review.after, file)
+		if (file.skipped) {
+			setPatch("");
+			return;
+		}
+		snapshotFileDiff(review.repo, review.before, review.after, file)
 			.then((value) => {
 				if (alive) setPatch(value);
 			})
@@ -275,7 +280,7 @@ function ReviewDiffPane({
 		return () => {
 			alive = false;
 		};
-	}, [review.root, review.before, review.after, file]);
+	}, [review.repo, review.before, review.after, file]);
 
 	const comments = useMemo(() => review.comments.filter((comment) => comment.path === file.path), [review.comments, file.path]);
 
@@ -336,10 +341,12 @@ function ReviewDiffPane({
 						{file.origPath ? `${file.origPath} → ${file.path}` : file.path}
 					</span>
 				</div>
-				<Button type="button" size="xs" variant="ghost" disabled={busy} onClick={onToggle}>
-					{reverted ? <RedoIcon className="h-3.5 w-3.5" /> : <UndoIcon className="h-3.5 w-3.5" />}
-					{t(reverted ? "review.restoreFile" : "review.revertFile")}
-				</Button>
+				{file.skipped ? null : (
+					<Button type="button" size="xs" variant="ghost" disabled={busy} onClick={onToggle}>
+						{reverted ? <RedoIcon className="h-3.5 w-3.5" /> : <UndoIcon className="h-3.5 w-3.5" />}
+						{t(reverted ? "review.restoreFile" : "review.revertFile")}
+					</Button>
+				)}
 				<Button
 					type="button"
 					variant="ghost"
@@ -358,7 +365,9 @@ function ReviewDiffPane({
 			</div>
 
 			{/* 撤回后 diff 仍是「本轮改了什么」，只是提示它眼下不在工作区里。 */}
-			{reverted ? (
+			{file.skipped ? (
+				<div className="mx-2 mb-1 rounded-md bg-muted/60 px-2 py-1 text-[11px] text-muted-foreground">{t("review.skippedBanner")}</div>
+			) : reverted ? (
 				<div className="mx-2 mb-1 rounded-md bg-muted/60 px-2 py-1 text-[11px] text-muted-foreground">{t("review.revertedBanner")}</div>
 			) : (
 				!file.binary && <div className="px-2.5 pb-1 text-[11px] text-muted-foreground/70">{t("review.commentHint")}</div>
@@ -369,6 +378,7 @@ function ReviewDiffPane({
 				{!error && patch === null && <div className="px-3 py-2 text-[12px] text-muted-foreground">{t("diff.loading")}</div>}
 				{!error &&
 					patch !== null &&
+					!file.skipped &&
 					(patch.trim().length === 0 ? (
 						<div className="px-3 py-2 text-[12px] text-muted-foreground">{t("diff.empty")}</div>
 					) : (

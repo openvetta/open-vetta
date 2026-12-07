@@ -36,6 +36,7 @@ Read `evidence`, `lastActiveAt`, `owner` and `restoreCommand`. You may read file
 | `npx-package` | Idle; npx downloads it again | It backs an MCP server or tool the user uses |
 | `build-output` | The project has a build script that recreates it | It may be the only copy of a deliverable the user wants to keep |
 | `python-venv` | The project looks finished | Packages were installed by hand and nothing records them |
+| `turn-snapshot` | `lastActiveAt` is old; the next turn in that folder records a new one | The user may still want to revert the last turn in that folder (the folder name starts the path's last part) |
 
 `disposal: "trash"` means the item may not be possible to recreate. It goes to the system Trash and is unchecked by default. Say so, and only include it when you have a real reason.
 

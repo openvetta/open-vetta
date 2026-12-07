@@ -15,6 +15,7 @@ import {
 } from "@vetta/runtime-core/conversation";
 import type {
 	ContextPreparationInput,
+	ModelCallSideRequest,
 	RuntimeSessionObservationEvent,
 	StoredSessionEvent,
 } from "@vetta/runtime-core/kernel";
@@ -620,7 +621,7 @@ describe("DefaultCodingAgentContextRuntime", () => {
 		await bound.releaseTurnBinding?.();
 	});
 
-	it("does not generate an automatic compaction when the keep-tail policy would retain every message", async () => {
+	it("skips a threshold compaction silently when the keep-tail policy would retain every message", async () => {
 		const history = [
 			userMessage("old request", 1),
 			assistantMessage("old response", 90, 2),
@@ -643,19 +644,308 @@ describe("DefaultCodingAgentContextRuntime", () => {
 		};
 
 		const prepared = await runtime.prepare(input, new AbortController().signal);
+		await runtime.prepare(input, new AbortController().signal);
 
 		expect(prepared.compaction).toBeUndefined();
+		expect(prepared.messages.map(messageText)).toEqual(history.map(messageText));
 		expect(generateCompaction).not.toHaveBeenCalled();
 		expect(hooks.runPreCompact).not.toHaveBeenCalled();
+		expect(observations).toEqual([]);
+	});
+
+	it("reports an overflow compaction that has no eligible history prefix", async () => {
+		const overflow = overflowAssistantMessage(3);
+		const messages = [
+			userMessage("old request", 1),
+			assistantMessage("old response", 90, 2),
+			overflow,
+		] satisfies Message[];
+		const observations: RuntimeSessionObservationEvent[] = [];
+		const summaries = summaryModel(async () => {
+			throw new Error("must not run");
+		});
+		const runtime = new CodingAgentContextRuntime({
+			hookRuntime: createHookRuntime(),
+			resolveApiKey: () => "key",
+			resolveSettings: () => ({ ...compactingSettings(), keepRecentTokens: 50_000 }),
+			generateCompaction: summaries.generateCompaction,
+		});
+
+		const prepared = await runtime.prepare(
+			{
+				...preparationInput(documentFromMessages(messages), messages, messages, observations),
+				reason: "assistant_error",
+				triggeringAssistantMessage: overflow,
+				recoveryAttempt: 0,
+			},
+			new AbortController().signal,
+		);
+
+		expect(prepared.compaction).toBeUndefined();
+		expect(summaries.requests).toEqual([]);
+		expect(observations).toMatchObject([
+			{ type: "compaction.start", reason: "overflow" },
+			{
+				type: "compaction.end",
+				success: false,
+				reason: "overflow",
+				errorMessage: "No eligible history prefix remained after applying the compaction keep-tail policy",
+			},
+		]);
+	});
+
+	it("asks the summary to reason at the conversation's level", async () => {
+		const history = [
+			userMessage("old request".repeat(40), 1),
+			assistantMessage("old response", 90, 2),
+			userMessage("current input", 3),
+		] satisfies Message[];
+		const summaries = summaryModel(async (preparation) => summaryOf(preparation));
+		const runtime = new CodingAgentContextRuntime({
+			hookRuntime: createHookRuntime(),
+			resolveApiKey: () => "key",
+			resolveSettings: compactingSettings,
+			generateCompaction: summaries.generateCompaction,
+		});
+		const input: ContextPreparationInput = {
+			...preparationInput(documentFromMessages(history), history, history, []),
+			modelBinding: { model: MODEL, reasoning: "low" },
+			reason: "model_call",
+		};
+
+		await runtime.prepare(input, new AbortController().signal);
+
+		expect(summaries.requests).toEqual([
+			{
+				model: MODEL,
+				apiKey: "key",
+				customInstructions: undefined,
+				signal: expect.any(AbortSignal),
+				context: { reasoning: "low" },
+			},
+		]);
+	});
+
+	it("summarizes on the triggering model call while the conversation still fits with the request", async () => {
+		const model = { ...MODEL, contextWindow: 100_000 };
+		const history = [
+			userMessage("old request".repeat(40), 1),
+			assistantMessage("old response", 50_100, 2),
+			userMessage("current input", 3),
+		] satisfies Message[];
+		const sideRequest: ModelCallSideRequest = {
+			context: { messages: [] },
+			stream: async () => {
+				throw new Error("not sent by this strategy");
+			},
+		};
+		const sideRequestsPrepared: { readonly messages: readonly unknown[]; readonly signal: AbortSignal }[] = [];
+		const prepareSideRequest: NonNullable<ContextPreparationInput["prepareSideRequest"]> = async (
+			messages,
+			signal,
+		) => {
+			sideRequestsPrepared.push({ messages, signal });
+			return sideRequest;
+		};
+		const summaries = summaryModel(async (preparation) => summaryOf(preparation));
+		const runtime = new CodingAgentContextRuntime({
+			hookRuntime: createHookRuntime(),
+			resolveApiKey: () => "key",
+			resolveSettings: () => ({ enabled: true, reserveTokens: 50_000, minFreePercent: 90, keepRecentTokens: 1 }),
+			generateCompaction: summaries.generateCompaction,
+		});
+
+		await runtime.prepare(
+			{
+				...preparationInput(documentFromMessages(history), history, history, []),
+				modelBinding: { model },
+				reason: "model_call",
+				prepareSideRequest,
+			},
+			new AbortController().signal,
+		);
+
+		await vi.waitFor(() => expect(summaries.requests).toHaveLength(1));
+		expect(sideRequestsPrepared).toEqual([
+			{
+				messages: [
+					...history,
+					expect.objectContaining({
+						role: "user",
+						content: [{ type: "text", text: expect.stringContaining("CONTEXT COMPACTION REQUEST") }],
+					}),
+				],
+				signal: expect.any(AbortSignal),
+			},
+		]);
+		expect(summaries.requests).toEqual([
+			{
+				model,
+				apiKey: "key",
+				customInstructions: undefined,
+				signal: expect.any(AbortSignal),
+				context: expect.objectContaining({ sideRequest }),
+			},
+		]);
+	});
+
+	it("applies a background summary at the threshold without ever waiting for it", async () => {
+		const history = [
+			userMessage("old request".repeat(40), 1),
+			assistantMessage("old response", 82, 2),
+			userMessage("current input", 3),
+		] satisfies Message[];
+		const observations: RuntimeSessionObservationEvent[] = [];
+		const summary = deferred<void>();
+		const summaries = summaryModel(async (preparation) => {
+			await summary.promise;
+			return summaryOf(preparation);
+		});
+		const runtime = new CodingAgentContextRuntime({
+			hookRuntime: createHookRuntime(),
+			resolveApiKey: () => "key",
+			resolveSettings: compactingSettings,
+			generateCompaction: summaries.generateCompaction,
+		});
+		const input: ContextPreparationInput = {
+			...preparationInput(documentFromMessages(history), history, history, observations),
+			reason: "model_call",
+		};
+
+		const whileGenerating = await runtime.prepare(input, new AbortController().signal);
+		await vi.waitFor(() => expect(summaries.requests).toHaveLength(1));
+		const stillGenerating = await runtime.prepare(input, new AbortController().signal);
+		summary.resolve();
+		await vi.waitFor(async () =>
+			expect((await runtime.prepare(input, new AbortController().signal)).compaction).toBeDefined(),
+		);
+
+		expect(whileGenerating.compaction).toBeUndefined();
+		expect(stillGenerating.compaction).toBeUndefined();
+		expect(summaries.requests).toHaveLength(1);
+		expect(observations).toMatchObject([{ type: "compaction.start", reason: "threshold" }]);
+	});
+
+	it("stops waiting for a slow summary at the hard limit once, without cancelling it", async () => {
+		const history = [
+			userMessage("old request".repeat(40), 1),
+			assistantMessage("old response", 90, 2),
+			userMessage("current input", 3),
+		] satisfies Message[];
+		const observations: RuntimeSessionObservationEvent[] = [];
+		const summary = deferred<void>();
+		const summaries = summaryModel(async (preparation) => {
+			await summary.promise;
+			return summaryOf(preparation);
+		});
+		const runtime = new CodingAgentContextRuntime({
+			hookRuntime: createHookRuntime(),
+			resolveApiKey: () => "key",
+			resolveSettings: compactingSettings,
+			generateCompaction: summaries.generateCompaction,
+			automaticCompactionTimeoutMs: 10,
+		});
+		const input: ContextPreparationInput = {
+			...preparationInput(documentFromMessages(history), history, history, observations),
+			reason: "model_call",
+		};
+
+		const timedOut = await runtime.prepare(input, new AbortController().signal);
+		const afterTimeout = await runtime.prepare(input, new AbortController().signal);
+		const observedBeforeSummary = observations.length;
+		summary.resolve();
+		await vi.waitFor(async () =>
+			expect((await runtime.prepare(input, new AbortController().signal)).compaction).toBeDefined(),
+		);
+
+		expect(timedOut.compaction).toBeUndefined();
+		expect(timedOut.messages.map(messageText)).toEqual(history.map(messageText));
+		expect(afterTimeout.compaction).toBeUndefined();
+		expect(summaries.requests).toHaveLength(1);
+		expect(summaries.requests[0]?.signal.aborted).toBe(false);
+		expect(observedBeforeSummary).toBe(2);
 		expect(observations).toMatchObject([
 			{ type: "compaction.start", reason: "threshold" },
 			{
 				type: "compaction.end",
 				success: false,
 				reason: "threshold",
-				errorMessage: "No eligible history prefix remained after applying the compaction keep-tail policy",
+				errorMessage: "Compaction did not finish within 10ms; it keeps running and applies once ready",
 			},
+			{ type: "compaction.start", reason: "threshold" },
 		]);
+	});
+
+	it("reports a summary that failed in the background once the threshold is crossed", async () => {
+		const history = [
+			userMessage("old request".repeat(40), 1),
+			assistantMessage("old response", 72, 2),
+			userMessage("current input", 3),
+		] satisfies Message[];
+		const crossed = [...history.slice(0, 1), assistantMessage("old response", 82, 2), history[2]] satisfies Message[];
+		const observations: RuntimeSessionObservationEvent[] = [];
+		const summaries = summaryModel(async () => {
+			throw new Error("provider unavailable");
+		});
+		const runtime = new CodingAgentContextRuntime({
+			hookRuntime: createHookRuntime(),
+			resolveApiKey: () => "key",
+			resolveSettings: compactingSettings,
+			generateCompaction: summaries.generateCompaction,
+		});
+
+		await runtime.prepare(
+			{ ...preparationInput(documentFromMessages(history), history, history, observations), reason: "model_call" },
+			new AbortController().signal,
+		);
+		await vi.waitFor(() => expect(summaries.requests).toHaveLength(1));
+		const silentWhileBelowThreshold = observations.length;
+		await runtime.prepare(
+			{ ...preparationInput(documentFromMessages(crossed), crossed, crossed, observations), reason: "model_call" },
+			new AbortController().signal,
+		);
+
+		expect(silentWhileBelowThreshold).toBe(0);
+		expect(observations).toMatchObject([
+			{ type: "compaction.start", reason: "threshold" },
+			{ type: "compaction.end", success: false, errorMessage: "provider unavailable" },
+		]);
+	});
+
+	it("stops starting summaries after repeated failures", async () => {
+		const history = [
+			userMessage("old request".repeat(40), 1),
+			assistantMessage("old response", 90, 2),
+			userMessage("current input", 3),
+		] satisfies Message[];
+		const observations: RuntimeSessionObservationEvent[] = [];
+		const summaries = summaryModel(async () => {
+			throw new Error("provider unavailable");
+		});
+		const runtime = new CodingAgentContextRuntime({
+			hookRuntime: createHookRuntime(),
+			resolveApiKey: () => "key",
+			resolveSettings: compactingSettings,
+			generateCompaction: summaries.generateCompaction,
+		});
+		const input: ContextPreparationInput = {
+			...preparationInput(documentFromMessages(history), history, history, observations),
+			reason: "model_call",
+		};
+
+		for (let attempt = 0; attempt < 3; attempt += 1) {
+			await runtime.prepare(input, new AbortController().signal);
+		}
+		const afterFailures = observations.length;
+		await runtime.prepare(input, new AbortController().signal);
+
+		expect(summaries.requests).toHaveLength(3);
+		expect(observations.at(-1)).toMatchObject({
+			type: "compaction.end",
+			success: false,
+			errorMessage: "provider unavailable",
+		});
+		expect(observations).toHaveLength(afterFailures);
 	});
 
 	it("persists a threshold compaction while keeping transient turn input outside the summary", async () => {
@@ -786,16 +1076,20 @@ describe("DefaultCodingAgentContextRuntime", () => {
 		);
 	});
 
-	it("does not generate or persist a compaction when the pre-compact hook blocks", async () => {
+	it("does not persist a compaction when the pre-compact hook blocks", async () => {
 		const history = [
 			userMessage("old request".repeat(40), 1),
 			assistantMessage("old response", 90, 2),
 			userMessage("kept request", 3),
 		] satisfies Message[];
 		const observations: RuntimeSessionObservationEvent[] = [];
-		const generateCompaction = vi.fn(async (_preparation: CompactionPreparation): Promise<CompactionResult> => {
-			throw new Error("must not run");
-		});
+		const generateCompaction = vi.fn(
+			async (preparation: CompactionPreparation): Promise<CompactionResult> => ({
+				summary: "summary",
+				firstKeptEntryId: preparation.firstKeptEntryId,
+				tokensBefore: preparation.tokensBefore,
+			}),
+		);
 		const hooks = createHookRuntime({
 			...emptyHookOutcome(),
 			shouldBlock: true,
@@ -816,7 +1110,6 @@ describe("DefaultCodingAgentContextRuntime", () => {
 
 		expect(prepared.messages).toEqual(history);
 		expect(prepared.compaction).toBeUndefined();
-		expect(generateCompaction).not.toHaveBeenCalled();
 		expect(observations).toMatchObject([
 			{ type: "compaction.start", reason: "threshold", contextWindow: 100, thresholdTokens: 80, source: "agent" },
 			{
@@ -1260,6 +1553,41 @@ describe("DefaultCodingAgentContextRuntime", () => {
 
 		expect(runtime.readUsage(1_000)).toEqual({ tokens: 250, contextWindow: 1_000, percent: 25 });
 	});
+
+	it("reports the compacted context as soon as a compaction lands in the document", () => {
+		const runtime = new CodingAgentContextRuntime({
+			hookRuntime: createHookRuntime(),
+			resolveApiKey: () => "key",
+		});
+		let document = documentFromMessages([
+			userMessage("discarded ".repeat(400), 1),
+			userMessage("kept", 2),
+			assistantMessage("kept response", 6_000, 3),
+		]);
+		runtime.initialize(document);
+		expect(runtime.readUsage(8_000).tokens).toBe(6_000);
+
+		document = applyStoredEventToConversationDocument(
+			document,
+			{
+				type: "context.compacted",
+				sessionId: "session-1",
+				turnId: "manual-compaction",
+				record: {
+					summary: "short summary",
+					summaryMessage: userMessage(`${COMPACTION_SUMMARY_PREFIX}short summary${COMPACTION_SUMMARY_SUFFIX}`, 4),
+					firstKeptEntryId: "event-2",
+					tokensBefore: 6_000,
+					reason: "manual",
+				},
+				timestamp: 4,
+			},
+			4,
+		);
+		runtime.onDocumentChanged(document);
+
+		expect(runtime.readUsage(8_000).tokens).toBeLessThan(200);
+	});
 });
 
 function preparationInput(
@@ -1409,3 +1737,47 @@ const MODEL: Model<Api> = {
 	contextWindow: 100,
 	maxTokens: 20,
 };
+
+function deferred<T>(): { readonly promise: Promise<T>; resolve(value: T): void } {
+	let resolve: (value: T) => void = () => undefined;
+	const promise = new Promise<T>((settle) => {
+		resolve = settle;
+	});
+	return { promise, resolve };
+}
+
+type SummaryGenerator = NonNullable<CodingAgentContextRuntimeOptions["generateCompaction"]>;
+
+interface SummaryRequest {
+	readonly model: Model<Api>;
+	readonly apiKey: string;
+	readonly customInstructions: string | undefined;
+	readonly signal: AbortSignal;
+	readonly context: Parameters<SummaryGenerator>[5];
+}
+
+/**
+ * Stands in for the summary model and keeps every request the runtime sent it, in order.
+ * How many summaries a turn pays for, and with which model, key and reasoning, is the outcome these tests pin.
+ */
+function summaryModel(answer: (preparation: CompactionPreparation, signal: AbortSignal) => Promise<CompactionResult>): {
+	readonly generateCompaction: SummaryGenerator;
+	readonly requests: readonly SummaryRequest[];
+} {
+	const requests: SummaryRequest[] = [];
+	return {
+		requests,
+		generateCompaction: (preparation, model, apiKey, customInstructions, signal, context) => {
+			requests.push({ model, apiKey, customInstructions, signal, context });
+			return answer(preparation, signal);
+		},
+	};
+}
+
+function summaryOf(preparation: CompactionPreparation): CompactionResult {
+	return {
+		summary: "summary",
+		firstKeptEntryId: preparation.firstKeptEntryId,
+		tokensBefore: preparation.tokensBefore,
+	};
+}

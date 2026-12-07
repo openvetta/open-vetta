@@ -4,6 +4,7 @@ import type {
 	PluginActivityTabContribution,
 	PluginBottomPanelContribution,
 	PluginCardRendererContribution,
+	PluginComposerActionContribution,
 	PluginFileExplorerContextMenuContribution,
 	PluginFileExplorerDecorationProvider,
 	PluginFileExplorerEntry,
@@ -32,6 +33,15 @@ export type ResolvedPluginNewSessionContextContribution = PluginNewSessionContex
 	pluginIconUrl?: string;
 };
 
+/**
+ * 宿主侧补全的输入栏动作：草稿读写权限在注册时钉死，理由同
+ * {@link ResolvedPluginNewSessionContextContribution}。
+ */
+export type ResolvedPluginComposerActionContribution = PluginComposerActionContribution & {
+	canReadDraft: boolean;
+	canWriteDraft: boolean;
+};
+
 /** Host-normalized workspace view with a resolved full-color image source. */
 export type ResolvedPluginWorkspaceViewContribution = PluginWorkspaceViewContribution & {
 	iconUrl?: string;
@@ -55,6 +65,7 @@ export interface LoadedPlugin {
 	inputActions: PluginInputActionContribution[];
 	newSessionContexts: ResolvedPluginNewSessionContextContribution[];
 	headerActions: PluginHeaderActionContribution[];
+	composerActions: ResolvedPluginComposerActionContribution[];
 	cardRenderers: PluginCardRendererContribution[];
 	toolCallSlots: PluginToolCallSlotContribution[];
 	turnCards: PluginTurnCardContribution[];
@@ -85,6 +96,7 @@ export class PluginLocalContributions {
 	readonly inputActions: PluginInputActionContribution[] = [];
 	readonly newSessionContexts: ResolvedPluginNewSessionContextContribution[] = [];
 	readonly headerActions: PluginHeaderActionContribution[] = [];
+	readonly composerActions: ResolvedPluginComposerActionContribution[] = [];
 	readonly cardRenderers: PluginCardRendererContribution[] = [];
 	readonly toolCallSlots: PluginToolCallSlotContribution[] = [];
 	readonly turnCards: PluginTurnCardContribution[] = [];
@@ -103,6 +115,7 @@ export class PluginLocalContributions {
 		this.inputActions.length = 0;
 		this.newSessionContexts.length = 0;
 		this.headerActions.length = 0;
+		this.composerActions.length = 0;
 		this.cardRenderers.length = 0;
 		this.toolCallSlots.length = 0;
 		this.turnCards.length = 0;
@@ -128,6 +141,7 @@ export class PluginLocalContributions {
 			inputActions: this.inputActions,
 			newSessionContexts: this.newSessionContexts,
 			headerActions: this.headerActions,
+			composerActions: this.composerActions,
 			cardRenderers: this.cardRenderers,
 			toolCallSlots: this.toolCallSlots,
 			turnCards: this.turnCards,

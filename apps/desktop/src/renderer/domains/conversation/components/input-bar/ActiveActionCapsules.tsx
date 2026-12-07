@@ -158,8 +158,10 @@ function GroupedCapsule({
 						side="top"
 						align="start"
 						sideOffset={6}
-							// 宽度跟随触发胶囊：展开只是把收纳的几枚胶囊竖着摊开，不是另开一张面板。
-							className="w-[var(--radix-popover-trigger-width)] overflow-hidden p-1"
+						// 至少与触发胶囊同宽，展开像把收纳的胶囊竖着摊开；但窄容器里触发胶囊只剩图标，
+						// 宽度只跟它走会把名称挤没，所以按名称撑开、过长再截断。
+						// 圆角 = 胶囊 rounded-lg(8) + 内边距 p-1(4)，内外同心；浮层默认的 2xl 会让四角缝隙比四边宽。
+						className="w-max min-w-[var(--radix-popover-trigger-width)] max-w-64 rounded-xl p-1"
 						style={{ animation: "none" }}
 					>
 						<motion.div

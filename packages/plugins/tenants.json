@@ -16,7 +16,8 @@
         "scripts",
         "plugin-workbench",
         "browser",
-        "open-in-app"
+        "open-in-app",
+        "prompt-optimizer"
       ]
     },
     "production": {
@@ -33,7 +34,8 @@
         "scripts",
         "plugin-workbench",
         "browser",
-        "open-in-app"
+        "open-in-app",
+        "prompt-optimizer"
       ]
     }
   }

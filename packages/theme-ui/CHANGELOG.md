@@ -4,6 +4,12 @@ All notable changes to `@vetta-org/theme-ui` are documented in this file.
 
 ## [Unreleased]
 
+## [0.2.2] — 2026-12-07
+
+- `./plugin-ui` 新增 `StageChoiceCard`（及 `StageChoiceCardProps` 类型）：新会话页选项目、选智能体同款的舞台选择卡，深一档底色，选中时隔一圈底色描蓝边。`role` 取 `option`（缺省）或 `radio`，内容与排版由调用方决定。运行时随 Desktop 0.6.42 起提供。
+- `StageDialogContent` 新增可选 `toolbar`（及 `StageToolbarAction` 类型）：右上角关闭按钮左侧的一排圆形图标入口，每项 `{ key, icon, label, onClick }`，用于「去设置」这类离开舞台的快捷入口。旧宿主忽略这个属性。运行时随 Desktop 0.6.42 起提供。
+- `./plugin-ui` 新增 `ScrollFade`（及 `ScrollFadeProps` 类型）：边缘随滚动渐隐的滚动容器，舞台上的长列表用它代替滚动条。运行时随 Desktop 0.6.42 起提供。
+
 ## [0.2.1] — 2026-12-03
 
 - `./plugin-ui` 新增 `StageDialogContent`（及 `StageDialogContentProps` 类型）：宿主「制作小票」「应用图标」同款的全屏舞台浮层开放给插件，外层搭配 `@vetta-org/ui` 的 `Dialog` 使用。运行时随 Desktop 0.6.39 起提供。

@@ -77,5 +77,7 @@ export const DEFAULT_COMPACTION_SETTINGS: CompactionSettings = {
 	enabled: true,
 	reserveTokens: 36000,
 	minFreePercent: 20,
-	keepRecentTokens: 20000,
+	// Keep only the most recent step verbatim: the summary carries the rest, and a short tail leaves
+	// room for long work before the next compaction.
+	keepRecentTokens: 0,
 };

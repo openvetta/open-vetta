@@ -28,8 +28,8 @@ export function ViviOrnament({ mounted }: OrnamentProps): JSX.Element {
 					alt=""
 					// 图宽 128px 时高约 72px，身体底缘在顶下约 42px：图底往下 11px 时身体底缘正好算在
 					// 输入框顶边（容器底之上 19px），但毛边的半透明让它看着悬空，再多压 4px → 15px。
-					// 离右缘留 32px，不贴着输入框右角。
-					className="pointer-events-none absolute right-8 -bottom-[15px] h-auto w-32"
+					// 离右缘只留 4px：尾巴垂在输入框右侧内边距里，不压住正文末尾的字。
+					className="pointer-events-none absolute right-1 -bottom-[15px] h-auto w-32"
 					data-testid="vivi-ornament"
 					draggable={false}
 					src={VIVI_IMAGE_URL}

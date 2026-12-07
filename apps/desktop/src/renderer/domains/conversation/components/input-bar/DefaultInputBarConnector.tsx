@@ -1,5 +1,6 @@
 import { InputBarToolbar } from "./InputBarToolbarActions";
 import { InputBarModelAction } from "./InputBarToolbar";
+import { PluginComposerActions } from "./PluginComposerActions";
 import { useBottomPanelPills } from "@domains/bottom-panel/hooks/useBottomPanelPills";
 import { pathBasename, toVettaFileUrl } from "@shared/lib/utils";
 import { browserCapturesAtom, currentScenarioAtom } from "@shared/store/atoms";
@@ -256,6 +257,10 @@ export const DefaultInputBarConnector = memo(function DefaultInputBarConnector(p
 	return (
 		<InputBar model={model}>
 			<InputBarToolbar model={model}>
+				<PluginComposerActions
+					surface={session.activeSession ? "conversation" : "new-session"}
+					cwd={session.effectiveCwd || null}
+				/>
 				<InputBarModelAction visible={!model.commands?.slashOpen} />
 			</InputBarToolbar>
 		</InputBar>

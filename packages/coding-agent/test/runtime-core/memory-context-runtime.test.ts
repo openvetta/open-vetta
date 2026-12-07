@@ -9,6 +9,7 @@ import type {
 	ContextCompactionRecord,
 	ContextPreparationInput,
 	ConversationContinuationResult,
+	PreparedContext,
 } from "@vetta/runtime-core/kernel";
 import { describe, expect, it, vi } from "vitest";
 import type { CompactionSettings } from "../../src/compaction/index.js";
@@ -63,7 +64,8 @@ describe("Greenfield memory rollover context integration", () => {
 			reason: "model_call",
 		};
 
-		const prepared = await runtime.prepare(input, new AbortController().signal);
+		// 75 of 100 tokens crosses the 70% memory threshold; the summary is applied once it is ready.
+		const prepared = await prepareUntilCompacted(runtime, input);
 		const committed = await runtime.onCompactionCommitted(prepared.compaction!, input, new AbortController().signal);
 
 		expect(prepared.compaction).toMatchObject({
@@ -325,3 +327,16 @@ const MODEL: Model<Api> = {
 	contextWindow: 100,
 	maxTokens: 20,
 };
+
+async function prepareUntilCompacted(
+	runtime: DefaultCodingAgentContextRuntime,
+	input: ContextPreparationInput,
+): Promise<PreparedContext> {
+	let prepared: PreparedContext | undefined;
+	await vi.waitFor(async () => {
+		prepared = await runtime.prepare(input, new AbortController().signal);
+		expect(prepared.compaction).toBeDefined();
+	});
+	if (!prepared) throw new Error("context was never prepared");
+	return prepared;
+}

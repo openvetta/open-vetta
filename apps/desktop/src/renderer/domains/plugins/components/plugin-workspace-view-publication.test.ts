@@ -21,6 +21,7 @@ function loadedPlugin(): LoadedPlugin {
 		inputActions: [],
 		newSessionContexts: [],
 		headerActions: [],
+		composerActions: [],
 		cardRenderers: [],
 		toolCallSlots: [],
 		turnCards: [],

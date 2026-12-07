@@ -1,7 +1,8 @@
 import { execFileSync } from "node:child_process";
-import { mkdir, readdir, rename, writeFile } from "node:fs/promises";
+import { mkdir, readdir, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { setTimeout } from "node:timers/promises";
+import { stringify } from "yaml";
 
 const VERSION_PATTERN = /^[0-9A-Za-z][0-9A-Za-z.+-]{0,63}$/;
 // builder-util Arch enum: ia32=0, x64=1, arm64=3.
@@ -26,6 +27,30 @@ async function renameWithRetry(source, destination) {
 			await setTimeout(500);
 		}
 	}
+}
+
+export function windowsAppUpdateConfigPath(appOutDir, version) {
+	return join(appOutDir, "versions", version, "resources", "app-update.yml");
+}
+
+function firstPublishConfig(publish) {
+	const config = Array.isArray(publish) ? publish[0] : publish;
+	return config && typeof config === "object" ? config : undefined;
+}
+
+// electron-builder 只给 NSIS/AppX 写 app-update.yml。Inno、MSI、ZIP 都从 afterPack 之后的
+// 同一份目录打包，所以在这里写进版本目录，三种 Windows 安装包才都能应用内更新。
+export async function writeAppUpdateConfig(appOutDir, version, publishConfig) {
+	const appUpdateConfigPath = windowsAppUpdateConfigPath(appOutDir, version);
+	if (publishConfig) {
+		await writeFile(
+			appUpdateConfigPath,
+			stringify({ ...publishConfig, updaterCacheDirName: "vetta-updater" }),
+			"utf8",
+		);
+		return;
+	}
+	await rm(appUpdateConfigPath, { force: true });
 }
 
 export function validateLayoutVersion(version) {
@@ -95,6 +120,7 @@ export async function brandVersionedExecutable(context, version) {
 export async function applyWindowsVersionLayout(context, launcherPath) {
 	const version = validateLayoutVersion(context.packager.appInfo.version);
 	await createWindowsVersionLayout(context.appOutDir, version, launcherPath);
+	await writeAppUpdateConfig(context.appOutDir, version, firstPublishConfig(context.packager.config?.publish));
 	await brandVersionedExecutable(context, version);
 	return version;
 }

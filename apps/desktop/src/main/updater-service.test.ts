@@ -2,7 +2,7 @@ import type { ProgressInfo } from "builder-util-runtime";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { UpdateEngine, UpdateEngineCheckResult, UpdateEngineDownload } from "./updater-engine.js";
-import { UpdaterService } from "./updater-service.js";
+import { resolveUpdateMode, UpdaterService } from "./updater-service.js";
 
 class FakeUpdateEngine implements UpdateEngine {
 	checkResult: UpdateEngineCheckResult | null = null;
@@ -410,5 +410,33 @@ describe("UpdaterService", () => {
 		expect(checked).toMatchObject({ currentVersion: "1.0.0", ...expected });
 		expect(await service.startDownload()).toEqual(checked);
 		expect(checkSpy).not.toHaveBeenCalled();
+	});
+
+	it.each([
+		[{ isPackaged: false, updaterActive: false, hasUpdateSource: false }, "development"],
+		[{ isPackaged: true, updaterActive: true, hasUpdateSource: true }, "in-app"],
+		[{ isPackaged: true, updaterActive: false, hasUpdateSource: true }, "external"],
+		[{ isPackaged: true, updaterActive: true, hasUpdateSource: false }, "external"],
+	] as const)("resolves %o to the %s update mode", (input, expected) => {
+		expect(resolveUpdateMode(input)).toBe(expected);
+	});
+
+	// openvetta/open-vetta#110：MSI/ZIP 没带 app-update.yml，启动、周期与手动检查全部 ENOENT，
+	// 界面却显示「连不上更新服务器」。
+	it("tells a package without an update source to update through its install channel instead of failing every check", async () => {
+		const engine = new FakeUpdateEngine();
+		// 假如还去检查，就会像线上一样得到 ENOENT，状态变成 error。
+		vi.spyOn(engine, "checkForUpdates").mockRejectedValue(
+			new Error("ENOENT: no such file or directory, open 'resources\\app-update.yml'"),
+		);
+		const mode = resolveUpdateMode({ isPackaged: true, updaterActive: true, hasUpdateSource: false });
+		const service = new UpdaterService(engine, "0.6.41", mode, translate, { periodicCheckIntervalMs: 0 });
+
+		await service.onAppReady();
+		const checked = await service.check();
+
+		expect(checked).toMatchObject({ phase: "idle", currentVersion: "0.6.41", externallyManaged: true });
+		expect(checked.error).toBeUndefined();
+		service.dispose();
 	});
 });

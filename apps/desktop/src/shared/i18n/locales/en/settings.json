@@ -456,7 +456,7 @@
       },
       "keepRecentTokens": {
         "title": "Recent conversation kept after compaction (tokens)",
-        "description": "Keep about this many tokens of recent conversation verbatim when compacting; older content is summarized."
+        "description": "Keep about this many tokens of recent conversation verbatim when compacting; older content is summarized. 0 keeps only the most recent step."
       },
       "autoResize": {
         "title": "Automatic resize",
@@ -1598,6 +1598,11 @@
         "title": "Dependencies in idle chats",
         "description": "node_modules in chats unused for more than 14 days. They can be reinstalled from the lockfile.",
         "confirm": "This deletes {{size}} of dependencies. Folders: {{count}}. Chat history and other files are kept. You need to be online to reinstall the dependencies before using them again."
+      },
+      "snapshots": {
+        "title": "Turn review snapshots",
+        "description": "Snapshots kept for non-Git projects (such as SVN) so each turn can be reviewed and reverted. After cleaning, the last turn can no longer be reverted; the next turn records again.",
+        "confirm": "This deletes turn review snapshots for {{count}} projects, {{size}} in total. The last turn in those projects can no longer be reverted. Project files are not affected."
       }
     },
     "assistTitle": "Clean up with Vetta",

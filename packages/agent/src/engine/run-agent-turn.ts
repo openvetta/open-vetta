@@ -314,20 +314,20 @@ async function checkpoint(
 	assistantMessage?: AgentRunResult["lastAssistantMessage"],
 ): Promise<AgentCheckpointResult | undefined> {
 	if (!request.checkpoint) return undefined;
-	return await withTimeout(
-		request.checkpoint(
-			{
-				reason,
-				messages: [...state.messages],
-				modelCallIndex,
-				recoveryAttempt: state.consecutiveRecoveryAttempts,
-				assistantMessage,
-			},
-			signal,
-		),
-		request.limits.checkpointTimeoutMs,
-		signal,
+	const timeoutMs = request.limits.checkpointTimeoutMs;
+	// The checkpoint gets its own signal so its work stops once the run gives up waiting for it.
+	const timedOut = new AbortController();
+	const work = request.checkpoint(
+		{
+			reason,
+			messages: [...state.messages],
+			modelCallIndex,
+			recoveryAttempt: state.consecutiveRecoveryAttempts,
+			assistantMessage,
+		},
+		AbortSignal.any([signal, timedOut.signal]),
 	);
+	return await withTimeout(work, timeoutMs, signal, timedOut);
 }
 
 function finish(
@@ -400,10 +400,19 @@ function interruptible<T>(promise: Promise<T>, signal: AbortSignal): Promise<T> 
 	});
 }
 
-function withTimeout<T>(promise: Promise<T>, timeoutMs: number, signal: AbortSignal): Promise<T> {
+function withTimeout<T>(
+	promise: Promise<T>,
+	timeoutMs: number,
+	signal: AbortSignal,
+	onTimeout: AbortController,
+): Promise<T> {
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	const timeout = new Promise<never>((_resolve, reject) => {
-		timer = setTimeout(() => reject(new Error(`Agent checkpoint exceeded ${timeoutMs}ms`)), timeoutMs);
+		timer = setTimeout(() => {
+			const error = new Error(`Agent checkpoint exceeded ${timeoutMs}ms`);
+			onTimeout.abort(error);
+			reject(error);
+		}, timeoutMs);
 	});
 	return interruptible(Promise.race([promise, timeout]), signal).finally(() => {
 		if (timer) clearTimeout(timer);

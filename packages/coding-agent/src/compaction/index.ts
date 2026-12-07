@@ -8,6 +8,7 @@ export * from "./prefire.js";
 export * from "./summary-generation-recovery.js";
 export * from "./summary-input-degradation.js";
 export * from "./summary-quality.js";
+export * from "./summary-stream.js";
 export { serializeConversation } from "./summary-support.js";
 export * from "./token-policy.js";
 export * from "./user-turn-boundary.js";

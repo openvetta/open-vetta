@@ -732,6 +732,7 @@ export class TurnPipeline {
 			modelBinding: checkpoint.modelBinding,
 			document: currentDocument,
 			compactionSourceDocument: checkpoint.compactionSourceDocument,
+			...(request.prepareSideRequest ? { prepareSideRequest: request.prepareSideRequest } : {}),
 			reportObservation: (observation: RuntimeSessionObservationEvent) =>
 				this.publishObservation(state.sessionId, turnId, observation),
 		} as const;

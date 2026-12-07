@@ -1,0 +1,69 @@
+/* 导入 theme 层 + utilities 层（不要 preflight，避免 reset 污染宿主全局）。 */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+
+/* 输入框按钮与设置页入口的 iconify 图标由这里生成，随 dist/style.css 一起装进插件包。 */
+@plugin "@iconify/tailwind4";
+
+/* 舞台上的卡片依次浮起：位移很小、时间很短，只交代「这是新出现的」。 */
+@keyframes po-rise {
+	from {
+		opacity: 0;
+		transform: translateY(6px);
+	}
+	to {
+		opacity: 1;
+		transform: none;
+	}
+}
+
+.po-rise {
+	animation: po-rise 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/* 还没出字的候选：一排缓慢流动的占位条。 */
+@keyframes po-shimmer {
+	from {
+		background-position: 200% 0;
+	}
+	to {
+		background-position: -200% 0;
+	}
+}
+
+.po-shimmer {
+	background-image: linear-gradient(
+		90deg,
+		color-mix(in srgb, var(--foreground) 6%, transparent) 0%,
+		color-mix(in srgb, var(--foreground) 12%, transparent) 50%,
+		color-mix(in srgb, var(--foreground) 6%, transparent) 100%
+	);
+	background-size: 200% 100%;
+	animation: po-shimmer 1.6s linear infinite;
+}
+
+/* 流式输出末尾的光标。 */
+@keyframes po-blink {
+	50% {
+		opacity: 0;
+	}
+}
+
+.po-caret {
+	display: inline-block;
+	width: 2px;
+	height: 1em;
+	margin-left: 2px;
+	vertical-align: -0.15em;
+	background: currentColor;
+	animation: po-blink 1s steps(1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.po-rise,
+	.po-shimmer,
+	.po-caret {
+		animation: none;
+	}
+}

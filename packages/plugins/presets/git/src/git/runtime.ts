@@ -3,6 +3,7 @@ import type {
 	PluginCommandApi,
 	PluginConversationApi,
 	PluginFsApi,
+	PluginI18nApi,
 	PluginOfficialApi,
 	PluginStorageApi,
 	PluginUiApi,
@@ -28,6 +29,7 @@ interface GitRuntime {
 	ai: PluginAiApi | null;
 	ui: PluginUiApi | null;
 	conversation: PluginConversationApi | null;
+	i18n: PluginI18nApi | null;
 	resizePanel: PanelResizer | null;
 	openPanel: PanelOpener | null;
 	refreshListeners: Set<() => void>;
@@ -37,6 +39,8 @@ interface GitRuntime {
 	snapshotQueue: Promise<void>;
 	/** Repository root → path of its private snapshot index. */
 	snapshotIndexes: Map<string, string>;
+	/** Non-git directory → its shadow snapshot repository; owned and typed by `snapshotRepo.ts`. */
+	shadowRepos: Map<string, unknown>;
 	/** Turn-review module state; owned and typed by `turnReview.ts`. */
 	turnReview: unknown;
 	/** Pending debounce timer for {@link emitRefreshSignal}. */
@@ -64,12 +68,14 @@ function runtime(): GitRuntime {
 			ai: null,
 			ui: null,
 			conversation: null,
+			i18n: null,
 			resizePanel: null,
 			openPanel: null,
 			refreshListeners: new Set<() => void>(),
 			writeQueue: Promise.resolve(),
 			snapshotQueue: Promise.resolve(),
 			snapshotIndexes: new Map<string, string>(),
+			shadowRepos: new Map<string, unknown>(),
 			turnReview: null,
 			refreshTimer: null,
 			settingsListeners: new Set<(settings: unknown) => void>(),
@@ -122,6 +128,11 @@ export function enqueueSnapshot<T>(task: () => Promise<T>): Promise<T> {
 /** Repository root → private snapshot index path (see `turnSnapshot.ts`). */
 export function snapshotIndexCache(): Map<string, string> {
 	return runtime().snapshotIndexes;
+}
+
+/** Non-git directory → shadow snapshot repository (see `snapshotRepo.ts`). */
+export function shadowRepoCache<T>(): Map<string, T> {
+	return runtime().shadowRepos as Map<string, T>;
 }
 
 /** Lazily created slot for the turn-review module's state. */
@@ -196,6 +207,20 @@ export function notifyError(message: string, error?: unknown): void {
 	const ui = runtime().ui;
 	if (!ui) return;
 	ui.notify({ message, error, variant: "error" });
+}
+
+/** Surface a notice as a host toast (no-op before activation, as in tests). */
+export function notifyInfo(message: string): void {
+	runtime().ui?.notify({ message, variant: "info", durationMs: 0 });
+}
+
+export function setI18nApi(api: PluginI18nApi): void {
+	runtime().i18n = api;
+}
+
+/** Translate outside React (toasts raised by background work). Falls back to the key. */
+export function translate(key: string, params?: Record<string, string | number>): string {
+	return runtime().i18n?.t(key, params) ?? key;
 }
 
 export function setOfficialApi(api: PluginOfficialApi): void {

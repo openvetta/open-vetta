@@ -1,0 +1,25 @@
+{
+	"id": "prompt-optimizer",
+	"name": "%plugin.name%",
+	"version": "0.1.0",
+	"defaultLocale": "zh",
+	"pluginApiVersion": "^2.15.0",
+	"entry": "dist/mf-manifest.json",
+	"moduleFederation": {
+		"remoteName": "prompt_optimizer",
+		"expose": "./plugin"
+	},
+	"styles": ["dist/style.css"],
+	"permissions": [
+		"ui.slot.composer-action",
+		"ui.slot.global",
+		"ui.slot.workspace-view",
+		"conversation.draft.read",
+		"conversation.draft.write",
+		"ai.complete",
+		"storage.read",
+		"storage.write"
+	],
+	"description": "%plugin.description%",
+	"author": "Vetta"
+}

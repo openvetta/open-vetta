@@ -12,6 +12,7 @@ import type {
 	McpToolsListResult,
 } from "../src/protocol/index.js";
 import {
+	convertMcpJsonSchemaToTypeBox,
 	createMcpRuntimeTool,
 	createMcpToolResultPolicy,
 	executeMcpToolCall,
@@ -290,6 +291,101 @@ describe("MCP Runtime Tool result policy", () => {
 				},
 			},
 		});
+	});
+});
+
+describe("MCP input schema projection", () => {
+	it("keeps only the properties the server declares as required", () => {
+		const schema = convertMcpJsonSchemaToTypeBox({
+			type: "object",
+			properties: {
+				path: { type: "string" },
+				section: { type: "string" },
+				filter: {
+					type: "object",
+					properties: { tag: { type: "string" }, since: { type: "string" } },
+					required: ["tag"],
+				},
+			},
+			required: ["path"],
+		});
+
+		expect(schema.required).toEqual(["path"]);
+		expect(schema.properties.filter.anyOf[1].required).toEqual(["tag"]);
+	});
+
+	it("lets optional parameters accept null and tries null before other union branches", () => {
+		const schema = convertMcpJsonSchemaToTypeBox({
+			type: "object",
+			properties: {
+				path: { type: "string" },
+				section: { anyOf: [{ type: "string" }, { type: "null" }] },
+				limit: { type: "integer" },
+				meta: {},
+			},
+			required: ["path"],
+		});
+
+		expect(JSON.parse(JSON.stringify(schema.properties))).toEqual({
+			path: { type: "string" },
+			section: { anyOf: [{ type: "null" }, { type: "string" }] },
+			limit: { anyOf: [{ type: "null" }, { type: "integer" }] },
+			meta: {},
+		});
+	});
+
+	it("keeps parameter descriptions, defaults and portable constraints for the model", () => {
+		const schema = convertMcpJsonSchemaToTypeBox({
+			type: "object",
+			properties: {
+				title: {
+					type: "string",
+					title: "Title",
+					description: "Note title",
+					minLength: 1,
+					maxLength: 200,
+					pattern: "^(?P<name>\\w+)$",
+					format: "my-format",
+				},
+				page: { type: "integer", description: "Page number", default: 1, minimum: 1, maximum: 100 },
+				tags: { type: "array", items: { type: "string" }, maxItems: 5, examples: [["daily"]] },
+			},
+			required: ["title"],
+		});
+
+		expect(JSON.parse(JSON.stringify(schema.properties))).toEqual({
+			title: { type: "string", description: "Note title", minLength: 1, maxLength: 200 },
+			page: {
+				description: "Page number",
+				default: 1,
+				anyOf: [{ type: "null" }, { type: "integer", minimum: 1, maximum: 100 }],
+			},
+			tags: {
+				examples: [["daily"]],
+				anyOf: [{ type: "null" }, { type: "array", items: { type: "string" }, maxItems: 5 }],
+			},
+		});
+	});
+
+	it("converts a type list into a union that tries null first", () => {
+		const schema = convertMcpJsonSchemaToTypeBox({
+			type: "object",
+			properties: { since: { type: ["string", "null"], description: "ISO date" } },
+			required: ["since"],
+		});
+
+		expect(JSON.parse(JSON.stringify(schema.properties))).toEqual({
+			since: { description: "ISO date", anyOf: [{ type: "null" }, { type: "string" }] },
+		});
+	});
+
+	it("omits required entirely when the server declares no required properties", () => {
+		const schema = convertMcpJsonSchemaToTypeBox({
+			type: "object",
+			properties: { query: { type: "string" } },
+		});
+
+		expect(schema.required ?? []).toEqual([]);
 	});
 });
 

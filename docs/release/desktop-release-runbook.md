@@ -241,6 +241,7 @@ R2 的 `latest*.yml` 不能先于安装包公开。版本化安装包和旧版 b
 - `VETTA_UPDATE_URL` 是否为 HTTPS 且无凭据/query/hash；
 - 是否误设置了不支持的 `none`；
 - 安装包是否来自旧版本或错误的 build 环境。
+- 是否是 0.6.42 之前的 Windows MSI / ZIP 包：当时只有 Inno EXE 带 `app-update.yml`（openvetta/open-vetta#110）。现在由 afterPack 写进版本目录，三种 Windows 包都带，`verify:packages:windows` 也会检查。
 
 ### test 发布后 stable 客户端看不到更新
 

@@ -1,8 +1,15 @@
 import type { ConversationEvent } from "@vetta-org/plugin-sdk";
-import { resolveRepoRoot } from "./run";
 import { emitRefreshSignal, turnReviewSlot } from "./runtime";
+import { forgetShadowRepo, ShadowRepoDisabled, resolveSnapshotRepo, type SnapshotRepo } from "./snapshotRepo";
 import type { TurnFileChange } from "./turnSnapshot";
-import { applyTreeToPaths, diffSnapshots, pathsChangedSince, snapshotWorktree, touchedPaths } from "./turnSnapshot";
+import {
+	applyTreeToPaths,
+	diffSnapshots,
+	pathsChangedSince,
+	releaseSnapshots,
+	snapshotWorktree,
+	touchedPaths,
+} from "./turnSnapshot";
 import { loadSavedReviews, saveReviews } from "./turnReviewStore";
 
 /**
@@ -37,7 +44,8 @@ export interface ReviewComment {
 
 export interface TurnReview {
 	cwd: string;
-	root: string;
+	/** Where the snapshots live: the project's Git repository, or a shadow one. */
+	repo: SnapshotRepo;
 	/** Snapshot tree from before the turn. */
 	before: string;
 	/** Snapshot tree from after the turn. */
@@ -53,7 +61,7 @@ export interface TurnReview {
 }
 
 interface Snapshot {
-	root: string;
+	repo: SnapshotRepo;
 	tree: string;
 }
 
@@ -175,11 +183,13 @@ export function subscribeTurnReviews(listener: () => void): () => void {
 
 async function takeSnapshot(cwd: string): Promise<Snapshot | null> {
 	try {
-		const root = await resolveRepoRoot(cwd);
-		if (!root) return null;
-		return { root, tree: await snapshotWorktree(root) };
+		const repo = await resolveSnapshotRepo(cwd);
+		if (!repo) return null;
+		return { repo, tree: await snapshotWorktree(repo) };
 	} catch {
 		// Snapshots are best effort: a failure costs the review of one turn, never the turn.
+		// The shadow repository may have been deleted from Settings → Storage: reopen it next time.
+		forgetShadowRepo(cwd);
 		return null;
 	}
 }
@@ -190,33 +200,43 @@ async function finishTurn(cwd: string, beforePromise: Promise<Snapshot | null>):
 	const [before, after] = await Promise.all([beforePromise, afterPromise]);
 	// A newer turn has started meanwhile; its own end will publish.
 	if (state().pending?.cwd === cwd) return;
-	if (!before || !after || before.root !== after.root) {
+	if (!before || !after || !sameRepo(before.repo, after.repo)) {
 		publish(cwd, null);
 		return;
 	}
 	let files: TurnFileChange[];
 	try {
-		files = await diffSnapshots(after.root, before.tree, after.tree);
+		files = await diffSnapshots(after.repo, before.tree, after.tree);
 	} catch {
 		files = [];
 	}
 	if (state().pending?.cwd === cwd) return;
-	if (files.length === 0) {
+	// Prune before publishing: past the size cap the store is switched off and these
+	// very trees are dropped, and a card that cannot show or revert anything must not appear.
+	// A shadow store serves one directory, whose only review is the one being replaced.
+	const kept = await releaseSnapshots(after.repo, [before.tree, after.tree]).catch(() => true);
+	if (state().pending?.cwd === cwd) return;
+	if (files.length === 0 || !kept) {
 		publish(cwd, null);
-		return;
+	} else {
+		publish(cwd, {
+			cwd,
+			repo: after.repo,
+			before: before.tree,
+			after: after.tree,
+			files,
+			additions: files.reduce((sum, f) => sum + f.additions, 0),
+			deletions: files.reduce((sum, f) => sum + f.deletions, 0),
+			reverted: new Set(),
+			comments: [],
+			note: "",
+		});
 	}
-	publish(cwd, {
-		cwd,
-		root: after.root,
-		before: before.tree,
-		after: after.tree,
-		files,
-		additions: files.reduce((sum, f) => sum + f.additions, 0),
-		deletions: files.reduce((sum, f) => sum + f.deletions, 0),
-		reverted: new Set(),
-		comments: [],
-		note: "",
-	});
+}
+
+/** The shadow repository's location follows from its root, so kind and root identify a store. */
+function sameRepo(a: SnapshotRepo, b: SnapshotRepo): boolean {
+	return a.kind === b.kind && a.root === b.root;
 }
 
 /**
@@ -281,17 +301,24 @@ export async function applyTurnFiles(
 	const review = getTurnReview(cwd);
 	if (!review) return { status: "done" };
 	const wanted = new Set(paths);
+	// A large file the shadow snapshot left out has no recorded content to go back or forward to.
 	const changes = review.files.filter(
-		(file) => wanted.has(file.path) && review.reverted.has(file.path) === (direction === "restore"),
+		(file) => wanted.has(file.path) && !file.skipped && review.reverted.has(file.path) === (direction === "restore"),
 	);
 	if (changes.length === 0) return { status: "done" };
 	const touched = touchedPaths(changes);
 	const [expected, target] = direction === "revert" ? [review.after, review.before] : [review.before, review.after];
-	if (!force) {
-		const edited = await pathsChangedSince(review.root, expected, touched);
-		if (edited.length > 0) return { status: "conflict", paths: edited };
+	try {
+		if (!force) {
+			const edited = await pathsChangedSince(review.repo, expected, touched);
+			if (edited.length > 0) return { status: "conflict", paths: edited };
+		}
+		await applyTreeToPaths(review.repo, target, touched);
+	} catch (error) {
+		// The snapshots behind this review were dropped with the store: nothing left to review.
+		if (error instanceof ShadowRepoDisabled) publish(cwd, null);
+		throw error;
 	}
-	await applyTreeToPaths(review.root, target, touched);
 	update(cwd, (current) => {
 		const reverted = new Set(current.reverted);
 		for (const change of changes) {

@@ -1,0 +1,344 @@
+import { HoverCard } from "radix-ui";
+import {
+	type ComponentPropsWithoutRef,
+	type JSX,
+	type ReactElement,
+	type ReactNode,
+	forwardRef,
+	useLayoutEffect,
+	useRef,
+	useState,
+} from "react";
+import {
+	Dialog,
+	DialogContent,
+	DialogHeader,
+	DialogTitle,
+	DialogTrigger,
+	DropdownMenu,
+	DropdownMenuContent,
+	DropdownMenuTrigger,
+	Popover,
+	PopoverContent,
+	PopoverTrigger,
+} from "@vetta-org/ui";
+import { SessionTopMenuItems } from "@vetta-org/ui/session-top-item";
+import { FLOATING_SURFACE_CLASS, cn } from "@vetta-org/ui/utils";
+import { composerActionRowWidth, fitComposerActions } from "./composer-action-fit";
+import type { HeaderActionBarItem } from "./HeaderActionBarView";
+import { headerActionToneBadgeClass } from "./HeaderActionBarView";
+import { ActionOverflowEntries } from "./HeaderActionOverflowMenu";
+
+/**
+ * 输入栏模型选择器左侧的一行插件动作。
+ *
+ * 每项与顶栏动作是同一份声明（点击 / 菜单 / 气泡），只是只有图标、外观跟输入栏的附件、语音按钮一致。
+ * 这一行的宽度按「全部摊开」声明、可以被挤压：分到的宽度放不下时，从右往左收进最右边的收纳按钮，
+ * 收纳里的项点开即用（菜单展开二级，气泡内联展开）。本组件只管渲染与测量，顺序由调用方决定。
+ */
+
+/** 悬停提示卡里的快捷入口，例如「设置」。 */
+export interface ComposerActionLink {
+	readonly id: string;
+	readonly label: string;
+	readonly icon?: ReactNode;
+	readonly onSelect: () => void;
+}
+
+export type ComposerActionItem = Omit<HeaderActionBarItem, "label" | "labelRole" | "promoteWhenActive" | "retainWhenNarrow"> & {
+	/** 正在处理：图标换成转圈，点击无效。 */
+	readonly busy?: boolean;
+	/** 排在提示卡标题右边的入口；收进收纳时不显示。 */
+	readonly tooltipLinks?: readonly ComposerActionLink[];
+};
+
+export interface ComposerActionRowViewProps {
+	readonly items: readonly ComposerActionItem[];
+	readonly labels: {
+		/** 收纳按钮的名称（悬浮提示与读屏）。 */
+		readonly more: string;
+	};
+}
+
+const BUTTON_CLASS =
+	"relative flex size-7 shrink-0 items-center justify-center rounded-lg text-foreground outline-none transition-[transform,background-color] duration-150 ease-out hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-accent/60 disabled:pointer-events-none disabled:opacity-30";
+/** hover / press 缩放走 CSS：这一行常驻输入栏，和 InputBarToolbarButton 一样不用 motion。 */
+const INTERACTION_CLASS = "will-change-transform hover:scale-[1.06] active:scale-[0.92]";
+const SPINNER = <span className="icon-[solar--refresh-linear] size-3.5 animate-spin" />;
+
+const POPOVER_WIDTH = {
+	sm: "w-max max-w-[min(92vw,16rem)]",
+	md: "w-max max-w-[min(92vw,24rem)]",
+	lg: "w-max max-w-[min(92vw,32rem)]",
+} as const;
+
+function Badge({ badge, tone }: Pick<ComposerActionItem, "badge" | "tone">): JSX.Element | null {
+	if (badge === undefined) return null;
+	const color = headerActionToneBadgeClass(tone) ?? "bg-red-500";
+	if (badge === true) return <span className={`absolute top-0.5 right-0.5 size-1.5 rounded-full ${color}`} />;
+	return (
+		<span
+			className={`absolute -top-0.5 -right-0.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-full px-1 text-[9px] leading-none font-semibold text-white tabular-nums ${color}`}
+		>
+			{badge > 99 ? "99+" : badge}
+		</span>
+	);
+}
+
+interface ActionButtonProps extends Omit<ComponentPropsWithoutRef<"button">, "title"> {
+	readonly title: string;
+	readonly icon: ReactNode;
+	/** 原生悬浮提示；行内按钮平时用 HoverHint 代替，只在禁用时（收不到悬停）传。 */
+	readonly tooltip?: string;
+	readonly badge?: ComposerActionItem["badge"];
+	readonly tone?: ComposerActionItem["tone"];
+	readonly active?: boolean;
+	readonly busy?: boolean;
+}
+
+/** 一格图标按钮；可以直接作为 Radix 触发器（`asChild`）使用。 */
+const ActionButton = forwardRef<HTMLButtonElement, ActionButtonProps>(function ActionButton(
+	{ title, icon, tooltip, badge, tone, active, busy, disabled, className, ...props },
+	ref,
+) {
+	const inert = disabled || busy;
+	return (
+		<button
+			ref={ref}
+			type="button"
+			title={tooltip}
+			aria-label={title}
+			aria-busy={busy || undefined}
+			aria-pressed={active || undefined}
+			disabled={inert}
+			className={cn(BUTTON_CLASS, !inert && INTERACTION_CLASS, active && "bg-primary/10 text-primary", className)}
+			{...props}
+		>
+			{/* 与右侧模型选择器的图标同高（14px），比顶栏按钮小一号；点击区域仍是 28px。 */}
+			<span className="pointer-events-none flex size-3.5 items-center justify-center overflow-hidden text-[14px] [&>*]:max-h-3.5 [&>*]:max-w-3.5">
+				{busy ? SPINNER : icon}
+			</span>
+			<Badge badge={badge} tone={tone} />
+		</button>
+	);
+});
+
+const HINT_LINK_ICON =
+	"pointer-events-none flex size-3.5 shrink-0 items-center justify-center text-[14px] [&>*]:max-h-3.5 [&>*]:max-w-3.5";
+const HINT_LINK =
+	"flex h-6 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:bg-accent focus-visible:text-foreground";
+
+/**
+ * 悬停按钮时的提示卡：一行，左边标题，右边插件给的快捷入口（有图标时只显示图标，名称作悬浮提示）。
+ * 代替原生 title，入口才点得到；鼠标从按钮移进卡片时不会收起。
+ * 按下按钮就立刻收起（不播淡出），并在鼠标离开按钮前不再弹出：点按钮是要打开别的东西（菜单、气泡、舞台），
+ * 提示卡在这时冒出来只会闪一下。Radix 的延时打开计时器不随受控 `open` 取消，所以打开请求要在这里再过一道。
+ * 也不随键盘焦点弹出：舞台、对话框关闭时焦点会还给按钮，那时弹卡同样是闪一下。
+ * `children` 是触发器（可以是另一个 Radix 触发器），提示卡的事件经 asChild 合并到它身上。
+ */
+function HoverHint({ item, children }: { readonly item: ComposerActionItem; readonly children: ReactElement }): JSX.Element {
+	const [open, setOpen] = useState(false);
+	const [pressed, setPressed] = useState(false);
+	const pointer = useRef({ over: false, pressed: false });
+	const links = item.tooltipLinks ?? [];
+	return (
+		<HoverCard.Root
+			open={open}
+			onOpenChange={(next) => {
+				if (next && (!pointer.current.over || pointer.current.pressed)) return;
+				setOpen(next);
+			}}
+			openDelay={400}
+			closeDelay={links.length > 0 ? 150 : 0}
+		>
+			<HoverCard.Trigger
+				asChild
+				onPointerEnter={() => {
+					pointer.current.over = true;
+				}}
+				onPointerLeave={() => {
+					pointer.current = { over: false, pressed: false };
+					setPressed(false);
+				}}
+				onPointerDown={() => {
+					pointer.current.pressed = true;
+					setPressed(true);
+					setOpen(false);
+				}}
+			>
+				{children}
+			</HoverCard.Trigger>
+			<HoverCard.Portal>
+				<HoverCard.Content
+					side="top"
+					sideOffset={8}
+					collisionPadding={8}
+					data-composer-action-hint={item.key}
+					className={cn(
+						FLOATING_SURFACE_CLASS,
+						"no-drag z-50 flex max-w-64 origin-(--radix-hover-card-content-transform-origin) items-center gap-1.5 rounded-xl py-1 pr-1 pl-2.5 text-[12px] outline-hidden duration-100 data-[side=top]:slide-in-from-bottom-1 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95",
+						!pressed && "data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+					)}
+				>
+					<p className={cn("min-w-0 truncate font-medium text-foreground", links.length === 0 && "py-1 pr-1.5")}>
+						{item.title}
+					</p>
+					{links.map((link) => (
+						<button
+							key={link.id}
+							type="button"
+							title={link.label}
+							aria-label={link.label}
+							onClick={() => {
+								setOpen(false);
+								link.onSelect();
+							}}
+							className={cn(HINT_LINK, link.icon ? "w-6" : "px-1.5")}
+						>
+							{link.icon ? <span className={HINT_LINK_ICON}>{link.icon}</span> : link.label}
+						</button>
+					))}
+				</HoverCard.Content>
+			</HoverCard.Portal>
+		</HoverCard.Root>
+	);
+}
+
+function ItemButton({
+	item,
+	...props
+}: { readonly item: ComposerActionItem } & ComponentPropsWithoutRef<"button">): JSX.Element {
+	return (
+		<ActionButton
+			title={item.title}
+			// 禁用的按钮收不到悬停、弹不出提示卡，退回原生提示，并把原因放在首位：只说「不可用」用户没法自救。
+			tooltip={item.disabled ? (item.disabledReason ? `${item.disabledReason}\n${item.title}` : item.title) : undefined}
+			icon={item.icon}
+			badge={item.badge}
+			tone={item.tone}
+			active={item.active}
+			busy={item.busy}
+			disabled={item.disabled}
+			data-composer-action={item.key}
+			{...props}
+		/>
+	);
+}
+
+function InlineAction({ item }: { readonly item: ComposerActionItem }): JSX.Element {
+	const [open, setOpen] = useState(false);
+	const { behavior } = item;
+	const trigger = <ItemButton item={item} />;
+	if (behavior.type === "menu") {
+		return (
+			<DropdownMenu>
+				<HoverHint item={item}>
+					<DropdownMenuTrigger asChild>{trigger}</DropdownMenuTrigger>
+				</HoverHint>
+				<DropdownMenuContent side="top" align="end" sideOffset={8} className="min-w-40">
+					<SessionTopMenuItems items={behavior.items} />
+				</DropdownMenuContent>
+			</DropdownMenu>
+		);
+	}
+	if (behavior.type === "popover") {
+		const content = behavior.render({ close: () => setOpen(false) });
+		const width = POPOVER_WIDTH[behavior.size ?? "md"];
+		if (behavior.host === "dialog") {
+			return (
+				<Dialog open={open} onOpenChange={setOpen}>
+					<HoverHint item={item}>
+						<DialogTrigger asChild>{trigger}</DialogTrigger>
+					</HoverHint>
+					<DialogContent className={cn("max-h-[min(80vh,40rem)] overflow-auto", width)}>
+						<DialogHeader>
+							<DialogTitle className="text-[15px]">{behavior.dialogTitle ?? item.title}</DialogTitle>
+						</DialogHeader>
+						{content}
+					</DialogContent>
+				</Dialog>
+			);
+		}
+		return (
+			<Popover open={open} onOpenChange={setOpen}>
+				<HoverHint item={item}>
+					<PopoverTrigger asChild>{trigger}</PopoverTrigger>
+				</HoverHint>
+				<PopoverContent side="top" align="end" sideOffset={8} className={cn("max-h-[min(70vh,32rem)] overflow-auto", width)}>
+					{content}
+				</PopoverContent>
+			</Popover>
+		);
+	}
+	return (
+		<HoverHint item={item}>
+			<ItemButton item={item} onClick={behavior.onClick} />
+		</HoverHint>
+	);
+}
+
+/** 收纳里的项沿用顶栏「更多」的渲染；忙碌中的项在那里显示转圈且不可点。 */
+function toTrayItem(item: ComposerActionItem): HeaderActionBarItem {
+	return item.busy ? { ...item, icon: SPINNER, disabled: true } : item;
+}
+
+function Tray({ items, label }: { readonly items: readonly ComposerActionItem[]; readonly label: string }): JSX.Element {
+	const [open, setOpen] = useState(false);
+	const badged = items.find((item) => item.badge !== undefined);
+	return (
+		<DropdownMenu open={open} onOpenChange={setOpen}>
+			<DropdownMenuTrigger asChild>
+				<ActionButton
+					title={label}
+					tooltip={label}
+					icon={<span className="icon-[solar--box-minimalistic-linear]" />}
+					badge={badged ? true : undefined}
+					tone={badged?.tone}
+					data-composer-action-tray="true"
+				/>
+			</DropdownMenuTrigger>
+			<DropdownMenuContent side="top" align="end" sideOffset={8} className="min-w-44">
+				<ActionOverflowEntries items={items.map(toTrayItem)} onClose={() => setOpen(false)} />
+			</DropdownMenuContent>
+		</DropdownMenu>
+	);
+}
+
+export function ComposerActionRowView({ items, labels }: ComposerActionRowViewProps): JSX.Element | null {
+	const rowRef = useRef<HTMLDivElement>(null);
+	const [available, setAvailable] = useState<number | null>(null);
+
+	const hasItems = items.length > 0;
+	useLayoutEffect(() => {
+		if (!hasItems) return;
+		const row = rowRef.current;
+		if (!row || typeof ResizeObserver === "undefined") return;
+		const observer = new ResizeObserver(([entry]) => {
+			const width = entry?.contentRect.width ?? 0;
+			// 0 说明还没参与布局（隐藏中），当作没量到，别把所有按钮都收进去。
+			setAvailable(width > 0 ? width : null);
+		});
+		observer.observe(row);
+		return () => observer.disconnect();
+	}, [hasItems]);
+
+	if (!hasItems) return null;
+	const shown = fitComposerActions(items.length, available);
+	const inline = items.slice(0, shown);
+	const stowed = items.slice(shown);
+	return (
+		<div
+			ref={rowRef}
+			data-composer-actions="true"
+			// 宽度按「全部摊开」声明，挤压优先落在这一行（shrink 远大于模型选择器），放不下的进收纳；
+			// 宽度不随显示个数变化，所以测量不会来回振荡。
+			style={{ width: composerActionRowWidth(items.length) }}
+			className="flex min-w-7 shrink-[100] items-center justify-end gap-0.5"
+		>
+			{inline.map((item) => (
+				<InlineAction key={item.key} item={item} />
+			))}
+			{stowed.length > 0 ? <Tray items={stowed} label={labels.more} /> : null}
+		</div>
+	);
+}

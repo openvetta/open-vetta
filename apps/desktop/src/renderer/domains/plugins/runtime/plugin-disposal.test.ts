@@ -25,6 +25,7 @@ function loadedPlugin(id: string, dispose: () => Promise<void>): LoadedPlugin {
 		inputActions: [],
 		newSessionContexts: [],
 		headerActions: [],
+		composerActions: [],
 		cardRenderers: [],
 		toolCallSlots: [],
 		turnCards: [],

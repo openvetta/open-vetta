@@ -3,11 +3,11 @@ import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
-import { unpackedDirectory, writeAppUpdateConfig, writeInnoVerificationManifest } from "./build-inno-installer.mjs";
+import { assertAppUpdateConfig, unpackedDirectory, writeInnoVerificationManifest } from "./build-inno-installer.mjs";
 import { windowsSupplementalArtifactNames } from "./windows-packaging-contract.mjs";
 import { resolveUpdatePublishConfig } from "./resolve-update-publish-config.mjs";
 
-test("writes updater config into the version directory installed by Inno", async () => {
+test("refuses to build an installer whose packed version lost the updater config", async () => {
 	const sourceDir = await mkdtemp(join(tmpdir(), "vetta-inno-test-"));
 	const version = "0.5.42";
 	const resourcesDir = join(sourceDir, "versions", version, "resources");
@@ -18,14 +18,11 @@ test("writes updater config into the version directory installed by Inno", async
 			VETTA_UPDATE_PROVIDER: "generic",
 			VETTA_UPDATE_URL: "https://releases.openvetta.com/desktop/test",
 		});
-		assert.ok(publishConfig);
-		await writeAppUpdateConfig(sourceDir, version, publishConfig);
+		assert.throws(() => assertAppUpdateConfig(sourceDir, version, publishConfig), /updater config missing/);
+		assert.doesNotThrow(() => assertAppUpdateConfig(sourceDir, version, undefined));
 
-		const config = await readFile(join(resourcesDir, "app-update.yml"), "utf8");
-		assert.match(config, /provider: generic/);
-		assert.match(config, /url: https:\/\/releases\.openvetta\.com\/desktop\/test/);
-		assert.match(config, /useMultipleRangeRequest: true/);
-		assert.match(config, /updaterCacheDirName: vetta-updater/);
+		await writeFile(join(resourcesDir, "app-update.yml"), "provider: generic\n");
+		assert.doesNotThrow(() => assertAppUpdateConfig(sourceDir, version, publishConfig));
 	} finally {
 		await rm(sourceDir, { recursive: true, force: true });
 	}

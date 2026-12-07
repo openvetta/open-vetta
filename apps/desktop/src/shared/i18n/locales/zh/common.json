@@ -646,7 +646,8 @@
 				"dependencies": "项目依赖",
 				"npx-package": "npx 临时安装的工具",
 				"python-venv": "Python 虚拟环境",
-				"build-output": "构建产物"
+				"build-output": "构建产物",
+				"turn-snapshot": "本轮审阅快照"
 			},
 			"restore": {
 				"command": "恢复方式：{{command}}",

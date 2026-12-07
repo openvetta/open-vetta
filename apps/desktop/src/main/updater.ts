@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
@@ -17,7 +17,7 @@ import { handOffToInstaller, MACOS_SHIPIT_JOB_LABEL } from "./mac-installer-hand
 import { runQuitCleanup } from "./quit-cleanup.js";
 import { markPendingUpdateRelaunch } from "./update-relaunch-marker.js";
 import { ElectronUpdaterEngine } from "./updater-engine.js";
-import { UpdaterService } from "./updater-service.js";
+import { resolveUpdateMode, UpdaterService } from "./updater-service.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -36,21 +36,21 @@ const { autoUpdater } = electronUpdater;
  * override behind the E2E marker prevents runtime environment variables from
  * changing the update source in production builds.
  */
-function configureE2eUpdateFeed(): void {
-	if (!app.isPackaged || process.env.VETTA_E2E !== "1") return;
+function configureE2eUpdateFeed(): boolean {
+	if (!app.isPackaged || process.env.VETTA_E2E !== "1") return false;
 	const feedUrl = process.env.VETTA_E2E_UPDATE_URL?.trim();
-	if (!feedUrl) return;
+	if (!feedUrl) return false;
 	try {
 		const parsedUrl = new URL(feedUrl);
 		const isLocalHttp =
 			parsedUrl.protocol === "http:" && ["127.0.0.1", "localhost", "::1"].includes(parsedUrl.hostname);
 		if (parsedUrl.protocol !== "https:" && !isLocalHttp) {
 			console.warn("[updater] ignored insecure or unsupported E2E update feed");
-			return;
+			return false;
 		}
 		if (parsedUrl.username || parsedUrl.password || parsedUrl.search || parsedUrl.hash) {
 			console.warn("[updater] ignored E2E update feed with credentials or URL decorations");
-			return;
+			return false;
 		}
 		autoUpdater.setFeedURL({
 			provider: "generic",
@@ -58,12 +58,14 @@ function configureE2eUpdateFeed(): void {
 			useMultipleRangeRequest: true,
 		});
 		console.info(`[updater] E2E update feed configured: ${feedUrl}`);
+		return true;
 	} catch (error) {
 		console.error("[updater] failed to configure E2E update feed", error);
+		return false;
 	}
 }
 
-configureE2eUpdateFeed();
+const e2eUpdateFeedConfigured = configureE2eUpdateFeed();
 const currentVersion = getAppVersion();
 const innoWindowsUpdate =
 	process.platform === "win32" && app.isPackaged && isVersionedWindowsExecutable(process.execPath, currentVersion)
@@ -130,7 +132,16 @@ const systemEvents = {
 		return () => powerMonitor.off("resume", listener);
 	},
 };
-const updateMode = !app.isPackaged ? "development" : autoUpdater.isUpdaterActive() ? "in-app" : "external";
+const updateMode = resolveUpdateMode({
+	isPackaged: app.isPackaged,
+	updaterActive: autoUpdater.isUpdaterActive(),
+	// electron-updater 打包后从 resourcesPath 读 app-update.yml；E2E 显式设置 feed 时不需要它。
+	hasUpdateSource:
+		e2eUpdateFeedConfigured || (app.isPackaged && existsSync(join(process.resourcesPath, "app-update.yml"))),
+});
+if (updateMode === "external" && app.isPackaged) {
+	console.warn("[updater] no app-update.yml in this package; in-app updates are disabled");
+}
 export const updaterService = new UpdaterService(updaterEngine, currentVersion, updateMode, mainT, {
 	systemEvents,
 });

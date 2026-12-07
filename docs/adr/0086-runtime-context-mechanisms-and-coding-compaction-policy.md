@@ -2,7 +2,7 @@
 
 ## 状态
 
-Accepted
+Accepted；Prefire 部分由 ADR-0164 取代（后台摘要改为自动压缩的主路径，失败计入熔断）。
 
 ## 背景
 

@@ -46,7 +46,7 @@ The manifest structure has exactly one implementation: the TypeBox schema export
       required: true,
     },
     pluginApiVersion: {
-      description: "Compatible Plugin API range. Declare the tier your plugin actually uses, for example ^2.0.0 or ^2.14.0. See the version table below.",
+      description: "Compatible Plugin API range. Declare the tier your plugin actually uses, for example ^2.0.0 or ^2.15.0. See the version table below.",
       type: "string",
       required: true,
     },
@@ -118,7 +118,7 @@ The manifest structure has exactly one implementation: the TypeBox schema export
 
 ## Plugin API versions
 
-The desktop host currently implements Plugin API `2.14.0`. Set `pluginApiVersion` to the tier your plugin actually uses: manifest validation fails closed on unknown fields, so an older host rejects a whole manifest that uses newer fields. With the version declared, the older host reports a clear "version not supported" error instead of silently dropping a contribution. Plugins that only use the basics can declare `^2.0.0`.
+The desktop host currently implements Plugin API `2.15.0`. Set `pluginApiVersion` to the tier your plugin actually uses: manifest validation fails closed on unknown fields, so an older host rejects a whole manifest that uses newer fields. With the version declared, the older host reports a clear "version not supported" error instead of silently dropping a contribution. Plugins that only use the basics can declare `^2.0.0`.
 
 | Version | Adds |
 | --- | --- |
@@ -135,6 +135,7 @@ The desktop host currently implements Plugin API `2.14.0`. Set `pluginApiVersion
 | `2.12.0` | Generation metrics (`useGenerationMetrics`, `conversation.getGenerationMetrics` / `onGenerationMetrics`) and `agent.session.metrics` |
 | `2.13.0` | `labelRole: "readout"` for header actions |
 | `2.14.0` | `sessionId` on `openActivityTab` / `setActivityPanelWidth`; `ui.isSessionInView`; `toolNames` on conversation messages; `defaultWidth` on `registerActivityTab` |
+| `2.15.0` | Input box buttons (`registerComposerAction`, `ui.slot.composer-action`) and `conversation.draft.write` for rewriting the draft |
 
 ## Skill presentation
 
@@ -199,7 +200,7 @@ On update the host keeps permissions that were already granted and are still dec
 
 <Accordions type="single">
   <Accordion title="Interface and file explorer">
-    `ui.slot.global`, `ui.slot.workspace-view`, `ui.slot.file-preview`, `ui.slot.activity-tab`, `ui.slot.bottom-panel`, `ui.slot.input-action`, `ui.slot.new-session-context`, `ui.slot.header-action`, `ui.slot.message`, `ui.slot.tool-call`, `ui.slot.turn-card`, `ui.slot.ability-detail`, `ui.shortcuts.register`, `ui.file-explorer.decorations`, `ui.file-explorer.context-menu`, `ui.file-explorer.toolbar`, `workspace.read`, `conversation.draft.read`, `shell.openExternal`
+    `ui.slot.global`, `ui.slot.workspace-view`, `ui.slot.file-preview`, `ui.slot.activity-tab`, `ui.slot.bottom-panel`, `ui.slot.input-action`, `ui.slot.new-session-context`, `ui.slot.header-action`, `ui.slot.composer-action`, `ui.slot.message`, `ui.slot.tool-call`, `ui.slot.turn-card`, `ui.slot.ability-detail`, `ui.shortcuts.register`, `ui.file-explorer.decorations`, `ui.file-explorer.context-menu`, `ui.file-explorer.toolbar`, `workspace.read`, `conversation.draft.read`, `conversation.draft.write`, `shell.openExternal`
   </Accordion>
   <Accordion title="Conversation and commands">
     `agent.session.read`, `agent.session.metrics` (read-only generation speed and usage), `agent.session.write`, `agent.command.run`, `agent.command.spawn`, `terminal.run`, `capture.offscreen`
