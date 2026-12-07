@@ -11,6 +11,7 @@ export function useOptimizeAction({ draft }: PluginComposerActionContext): Plugi
 	const staged = state.phase === "choosing" || (state.phase === "results" && state.staged);
 	return {
 		title: t("action.title"),
+		tooltipDescription: t("action.description"),
 		icon: <span className="icon-[solar--magic-wand-2-linear]" />,
 		busy: state.phase === "results" && !state.staged,
 		active: staged,

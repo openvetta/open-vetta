@@ -313,11 +313,12 @@ describe("options optimization on the stage", () => {
 });
 
 describe("input-box button", () => {
-	it("stays clickable with an empty draft and offers a settings shortcut in its hover card", () => {
+	it("stays clickable with an empty draft and its hover card explains it and offers a settings shortcut", () => {
 		const { result } = renderHook(() =>
 			useOptimizeAction({ surface: "conversation", cwd: null, hasDraft: false, draft: composer("") }),
 		);
 		expect(result.current.disabled).toBeUndefined();
+		expect(result.current.tooltipDescription).toBe("action.description");
 		expect(result.current.tooltipLinks?.map((link) => link.label)).toEqual(["action.settings"]);
 
 		result.current.tooltipLinks?.[0].onSelect();
