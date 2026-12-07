@@ -1373,6 +1373,41 @@ describe("DefaultCodingAgentContextRuntime", () => {
 
 		expect(runtime.readUsage(1_000)).toEqual({ tokens: 250, contextWindow: 1_000, percent: 25 });
 	});
+
+	it("reports the compacted context as soon as a compaction lands in the document", () => {
+		const runtime = new CodingAgentContextRuntime({
+			hookRuntime: createHookRuntime(),
+			resolveApiKey: () => "key",
+		});
+		let document = documentFromMessages([
+			userMessage("discarded ".repeat(400), 1),
+			userMessage("kept", 2),
+			assistantMessage("kept response", 6_000, 3),
+		]);
+		runtime.initialize(document);
+		expect(runtime.readUsage(8_000).tokens).toBe(6_000);
+
+		document = applyStoredEventToConversationDocument(
+			document,
+			{
+				type: "context.compacted",
+				sessionId: "session-1",
+				turnId: "manual-compaction",
+				record: {
+					summary: "short summary",
+					summaryMessage: userMessage(`${COMPACTION_SUMMARY_PREFIX}short summary${COMPACTION_SUMMARY_SUFFIX}`, 4),
+					firstKeptEntryId: "event-2",
+					tokensBefore: 6_000,
+					reason: "manual",
+				},
+				timestamp: 4,
+			},
+			4,
+		);
+		runtime.onDocumentChanged(document);
+
+		expect(runtime.readUsage(8_000).tokens).toBeLessThan(200);
+	});
 });
 
 function preparationInput(
