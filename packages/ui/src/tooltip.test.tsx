@@ -61,8 +61,8 @@ describe("Tooltip", () => {
 		await hover(trigger, 200);
 		expect(tip()?.textContent).toBe("Optimize prompt");
 		expect(tip()?.dataset.side).toBe("top");
-		// 底与边缘按同一条路径裁出，尖角是这条路径的一部分。
-		const path = tip()?.querySelector("[data-slot=tooltip-edge] path")?.getAttribute("d");
+		// 底与投影按同一条路径画，尖角是这条路径的一部分。
+		const path = tip()?.querySelector("[data-slot=tooltip-shadow] path")?.getAttribute("d");
 		expect(path).toBeTruthy();
 		expect(surface()?.style.clipPath).toContain(path ?? "");
 		// 提示挂在 body 上，不是触发器的后代，免得被父级 overflow 裁掉。
@@ -80,6 +80,8 @@ describe("Tooltip", () => {
 		expect(tip()?.dataset.shape).toBe("square");
 		expect(surface()?.className).toContain("backdrop-blur");
 		expect(tip()?.querySelector("[data-slot=tooltip-shadow]")).not.toBeNull();
+		// 不画描边：玻璃的轮廓只靠投影与按钮组那组内阴影。
+		expect(tip()?.querySelector("[stroke], [class*='stroke-']")).toBeNull();
 	});
 
 	test("blur off drops the backdrop blur; flat has no shadow; ghost draws no surface at all", async () => {

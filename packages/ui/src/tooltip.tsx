@@ -15,8 +15,9 @@ import { cn } from "./utils";
  * `sideOffset` 是触发器到尖端的距离。
  *
  * 外观（`variant`）：
- * - `glass`（默认）：透出背后内容的玻璃——半透明底、可选背景模糊、上亮下暗的边缘高光、只落在形状外面的投影。
- * - `flat`：实色底加一圈极淡描边，不加投影、高光和模糊。
+ * - `glass`（默认）：与 `ButtonGroup` 同一套玻璃——半透明底、可选背景模糊、一层只落在形状外面的投影；
+ *   深色再加按钮组那组内阴影（上沿亮线、下沿淡线、内辉光）。不画描边。
+ * - `flat`：实色底，不加投影、高光和模糊。
  * - `ghost`：不画底也不画尖角，只有内容，适合贴在已知纯色背景上的轻量标注。
  * 模糊只对 `glass` 生效，由 `blur` 开启（默认开）。`shape` 默认是 `square`（圆角矩形），`pill` 是胶囊。
  *
@@ -114,14 +115,14 @@ function TooltipBackdrop({
 	return (
 		<>
 			{glass ? (
-				// 只留形状外面的投影：玻璃是半透明的，投影落在里面会把它压脏。
+				// 投影只留在形状外面：玻璃是半透明的，投影落在里面会把它压脏，尖角也会被压得看不见。
 				<svg aria-hidden data-slot="tooltip-shadow" className={layer} style={box} overflow="visible">
-					<filter id={`${id}-shadow`} x="-50%" y="-50%" width="200%" height="200%">
-						<feGaussianBlur in="SourceAlpha" stdDeviation="6" />
-						<feOffset dy="4" />
+					<filter id={`${id}-shadow`} x="-100%" y="-100%" width="300%" height="300%">
+						<feGaussianBlur in="SourceAlpha" stdDeviation="10" />
+						<feOffset dy="6" />
 						<feComposite in2="SourceAlpha" operator="out" />
 					</filter>
-					<path d={path} className="fill-black/20 dark:fill-black/60" filter={`url(#${id}-shadow)`} />
+					<path d={path} className="fill-black/[0.14] dark:fill-black/40" filter={`url(#${id}-shadow)`} />
 				</svg>
 			) : null}
 			<span
@@ -131,39 +132,39 @@ function TooltipBackdrop({
 					layer,
 					glass
 						? [
-								"bg-white/40 bg-linear-to-b from-white/45 to-white/5",
-								"dark:bg-[color-mix(in_srgb,var(--popover)_35%,transparent)] dark:from-white/[0.12] dark:to-white/[0.03]",
-								blur && "backdrop-blur-md backdrop-saturate-[1.8]",
+								"bg-white/45 dark:bg-[color-mix(in_srgb,var(--popover)_30%,transparent)]",
+								blur && "backdrop-blur-sm backdrop-saturate-150",
 							]
 						: "bg-popover",
 				)}
 				style={{ ...box, clipPath: `path('${path}')` }}
 			/>
-			<svg aria-hidden data-slot="tooltip-edge" className={layer} style={box} overflow="visible">
-				<defs>
-					<clipPath id={`${id}-inside`}>
-						<path d={path} />
-					</clipPath>
-					<linearGradient id={`${id}-light`} x1="0" y1="0" x2="0" y2="1">
-						<stop offset="0" className="[stop-color:rgb(255_255_255/0.95)] dark:[stop-color:rgb(255_255_255/0.42)]" />
-						<stop offset="1" className="[stop-color:rgb(255_255_255/0.35)] dark:[stop-color:rgb(255_255_255/0.06)]" />
-					</linearGradient>
-				</defs>
-				{/* 外缘一圈极淡的暗线，把玻璃从浅色背景上托出来；深色靠高光，不需要。 */}
-				<path d={path} fill="none" strokeWidth={1} className="stroke-black/[0.07] dark:stroke-transparent" />
-				{glass ? (
-					// 线宽 2、裁在形状里，只剩里面那 1px：上沿最亮，往下渐淡，尖角也跟着描。
-					<path d={path} fill="none" strokeWidth={2} stroke={`url(#${id}-light)`} clipPath={`url(#${id}-inside)`} />
-				) : (
-					<path
-						d={path}
-						fill="none"
-						strokeWidth={2}
-						clipPath={`url(#${id}-inside)`}
-						className="stroke-transparent dark:stroke-white/10"
-					/>
-				)}
-			</svg>
+			{glass ? (
+				// 与 ButtonGroup 深色玻璃同一组内阴影（上沿亮线、下沿淡线、一圈内辉光），但从整条轮廓算出来：
+				// box-shadow 只能沿矩形走，尖角上没有，轮廓就在尖角根部断开。浅色和按钮组一样不加。
+				<svg aria-hidden data-slot="tooltip-sheen" className={cn(layer, "hidden dark:block")} style={box}>
+					<filter id={`${id}-sheen`} x="0" y="0" width="100%" height="100%">
+						<feOffset in="SourceAlpha" dy="1" result="down" />
+						<feComposite in="SourceAlpha" in2="down" operator="out" result="topEdge" />
+						<feOffset in="SourceAlpha" dy="-1" result="up" />
+						<feComposite in="SourceAlpha" in2="up" operator="out" result="bottomEdge" />
+						<feGaussianBlur in="SourceAlpha" stdDeviation="6" result="soft" />
+						<feComposite in="SourceAlpha" in2="soft" operator="arithmetic" k2="1" k3="-1" result="rim" />
+						<feFlood floodColor="#fff" floodOpacity="0.12" />
+						<feComposite in2="topEdge" operator="in" result="top" />
+						<feFlood floodColor="#fff" floodOpacity="0.05" />
+						<feComposite in2="bottomEdge" operator="in" result="bottom" />
+						<feFlood floodColor="#fff" floodOpacity="0.03" />
+						<feComposite in2="rim" operator="in" result="glow" />
+						<feMerge>
+							<feMergeNode in="glow" />
+							<feMergeNode in="bottom" />
+							<feMergeNode in="top" />
+						</feMerge>
+					</filter>
+					<path d={path} filter={`url(#${id}-sheen)`} />
+				</svg>
+			) : null}
 		</>
 	);
 }

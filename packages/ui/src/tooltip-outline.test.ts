@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { TOOLTIP_ARROW_HEIGHT, tooltipOutline } from "./tooltip-outline";
+import { TOOLTIP_ARROW_HEIGHT, TOOLTIP_ARROW_WIDTH, tooltipOutline } from "./tooltip-outline";
 
 /** 把路径里的坐标都取出来，看形状占到哪里。 */
 function points(path: string): [number, number][] {
@@ -21,7 +21,9 @@ describe("tooltipOutline", () => {
 		expect(outline).toMatchObject({ left: 0, top: 0, width: 100, height: 28 + TOOLTIP_ARROW_HEIGHT });
 		const below = points(outline.path).filter(([, y]) => y > 28);
 		expect(below.length).toBeGreaterThan(0);
-		for (const [x] of below) expect(Math.abs(x - 50)).toBeLessThanOrEqual(1.31);
+		// 根部的小圆角略低于正文下沿，但不超出尖角的宽度；再往下就只剩尖端。
+		for (const [x] of below) expect(Math.abs(x - 50)).toBeLessThanOrEqual(TOOLTIP_ARROW_WIDTH / 2);
+		for (const [x] of below.filter(([, y]) => y > 30)) expect(Math.abs(x - 50)).toBeLessThanOrEqual(1.31);
 		expect(Math.max(...points(outline.path).map(([, y]) => y))).toBe(28 + TOOLTIP_ARROW_HEIGHT);
 	});
 

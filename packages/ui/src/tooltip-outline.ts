@@ -6,7 +6,7 @@
 export type TooltipSide = "top" | "right" | "bottom" | "left";
 
 /** 尖角宽高（尖角朝下时）。 */
-export const TOOLTIP_ARROW_WIDTH = 12;
+export const TOOLTIP_ARROW_WIDTH = 14;
 export const TOOLTIP_ARROW_HEIGHT = 6;
 
 export interface TooltipOutline {
@@ -40,6 +40,14 @@ export function tooltipOutline(
 	const r = Math.max(0, Math.min(radius, length / 2, depth / 2));
 	const center = length / 2;
 	const half = TOOLTIP_ARROW_WIDTH / 2;
+	// 尖端略圆：两侧收到离尖端约 1px 处，用一段二次曲线连起来。
+	const tipInset: Point = [1.3, reach - 1.1];
+	// 尖角根部与正文之间的小圆角：沿正文边和尖角斜边各让出 `fillet`，用二次曲线接上，免得像硬贴上去的。
+	const fillet = Math.max(0, Math.min(2, center - half - r));
+	const slopeX = half - tipInset[0];
+	const slopeY = tipInset[1];
+	const slope = Math.hypot(slopeX, slopeY);
+	const along: Point = [(slopeX / slope) * fillet, (slopeY / slope) * fillet];
 
 	const map: (point: Point) => Point = {
 		top: ([x, y]: Point): Point => [x, y],
@@ -57,11 +65,12 @@ export function tooltipOutline(
 		arc([length, r]),
 		`L ${at([length, depth - r])}`,
 		arc([length - r, depth]),
-		`L ${at([center + half, depth])}`,
-		// 尖端略圆：两侧收到离尖端约 1px 处，用一段二次曲线连起来。
-		`L ${at([center + 1.3, depth + reach - 1.1])}`,
-		`Q ${at([center, depth + reach])} ${at([center - 1.3, depth + reach - 1.1])}`,
-		`L ${at([center - half, depth])}`,
+		`L ${at([center + half + fillet, depth])}`,
+		`Q ${at([center + half, depth])} ${at([center + half - along[0], depth + along[1]])}`,
+		`L ${at([center + tipInset[0], depth + tipInset[1]])}`,
+		`Q ${at([center, depth + reach])} ${at([center - tipInset[0], depth + tipInset[1]])}`,
+		`L ${at([center - half + along[0], depth + along[1]])}`,
+		`Q ${at([center - half, depth])} ${at([center - half - fillet, depth])}`,
 		`L ${at([r, depth])}`,
 		arc([0, depth - r]),
 		`L ${at([0, r])}`,
