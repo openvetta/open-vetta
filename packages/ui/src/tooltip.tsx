@@ -60,7 +60,7 @@ export interface TooltipProps
 	disabled?: boolean;
 }
 
-const SQUARE_RADIUS = 10;
+const SQUARE_RADIUS = 14;
 const FADE = "group-data-open:animate-in group-data-open:fade-in-0 duration-100";
 const FADE_OUT = "group-data-closed:animate-out group-data-closed:fade-out-0";
 
