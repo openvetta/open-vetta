@@ -1,22 +1,22 @@
 import { describe, expect, it } from "vitest";
-import { HEADER_ACTION_LIMITS, headerActionSignature, normalizeHeaderAction } from "./normalize";
+import { normalizePluginAction, PLUGIN_ACTION_LIMITS, pluginActionSignature } from "./normalize";
 
 const icon = "icon";
 
-describe("normalizeHeaderAction", () => {
+describe("normalizePluginAction", () => {
 	it("null means not applicable, without a problem", () => {
-		expect(normalizeHeaderAction(null)).toEqual({ value: null });
+		expect(normalizePluginAction(null)).toEqual({ value: null });
 	});
 
 	it("requires a title, an icon and exactly some behaviour", () => {
-		expect(normalizeHeaderAction({ icon, onClick: () => {} }).problem).toMatch(/title/);
-		expect(normalizeHeaderAction({ title: "t", onClick: () => {} }).problem).toMatch(/icon/);
-		expect(normalizeHeaderAction({ title: "t", icon }).problem).toMatch(/onClick/);
+		expect(normalizePluginAction({ icon, onClick: () => {} }).problem).toMatch(/title/);
+		expect(normalizePluginAction({ title: "t", onClick: () => {} }).problem).toMatch(/icon/);
+		expect(normalizePluginAction({ title: "t", icon }).problem).toMatch(/onClick/);
 	});
 
 	it("prefers menuItems over popover over onClick", () => {
 		const onSelect = () => {};
-		const menu = normalizeHeaderAction({
+		const menu = normalizePluginAction({
 			title: "t",
 			icon,
 			onClick: () => {},
@@ -24,22 +24,22 @@ describe("normalizeHeaderAction", () => {
 			menuItems: [{ id: "a", label: "A", onSelect }],
 		});
 		expect(menu.value?.behavior.type).toBe("menu");
-		const popover = normalizeHeaderAction({ title: "t", icon, onClick: () => {}, popover: () => null });
+		const popover = normalizePluginAction({ title: "t", icon, onClick: () => {}, popover: () => null });
 		expect(popover.value?.behavior.type).toBe("popover");
-		expect(normalizeHeaderAction({ title: "t", icon, onClick: () => {} }).value?.behavior.type).toBe("click");
+		expect(normalizePluginAction({ title: "t", icon, onClick: () => {} }).value?.behavior.type).toBe("click");
 	});
 
 	it("clips the title and caps the menu", () => {
 		const long = "x".repeat(100);
 		const items = Array.from({ length: 30 }, (_, index) => ({ id: `i${index}`, label: long, onSelect: () => {} }));
-		const { value } = normalizeHeaderAction({ title: long, icon, menuItems: items });
-		expect(value?.title).toHaveLength(HEADER_ACTION_LIMITS.title);
-		expect(value?.behavior.type === "menu" && value.behavior.items).toHaveLength(HEADER_ACTION_LIMITS.menuItems);
+		const { value } = normalizePluginAction({ title: long, icon, menuItems: items });
+		expect(value?.title).toHaveLength(PLUGIN_ACTION_LIMITS.title);
+		expect(value?.behavior.type === "menu" && value.behavior.items).toHaveLength(PLUGIN_ACTION_LIMITS.menuItems);
 	});
 
 	it("drops malformed and duplicate menu items; an empty menu falls through to the next behaviour", () => {
 		const onSelect = () => {};
-		const { value } = normalizeHeaderAction({
+		const { value } = normalizePluginAction({
 			title: "t",
 			icon,
 			onClick: () => {},
@@ -50,21 +50,21 @@ describe("normalizeHeaderAction", () => {
 
 	it("accepts only positive numbers or true as a badge", () => {
 		const base = { title: "t", icon, onClick: () => {} };
-		expect(normalizeHeaderAction({ ...base, badge: 3 }).value?.badge).toBe(3);
-		expect(normalizeHeaderAction({ ...base, badge: true }).value?.badge).toBe(true);
-		expect(normalizeHeaderAction({ ...base, badge: 0 }).value?.badge).toBeUndefined();
-		expect(normalizeHeaderAction({ ...base, badge: "9" }).value?.badge).toBeUndefined();
-		expect(normalizeHeaderAction({ ...base, badge: Number.NaN }).value?.badge).toBeUndefined();
+		expect(normalizePluginAction({ ...base, badge: 3 }).value?.badge).toBe(3);
+		expect(normalizePluginAction({ ...base, badge: true }).value?.badge).toBe(true);
+		expect(normalizePluginAction({ ...base, badge: 0 }).value?.badge).toBeUndefined();
+		expect(normalizePluginAction({ ...base, badge: "9" }).value?.badge).toBeUndefined();
+		expect(normalizePluginAction({ ...base, badge: Number.NaN }).value?.badge).toBeUndefined();
 	});
 });
 
-describe("headerActionSignature", () => {
+describe("pluginActionSignature", () => {
 	const ids = (component: object) => (component as { id?: number }).id ?? 0;
 	const base = () => ({ title: "t", icon: { type: "span", props: { className: "a" } }, onClick: () => {} });
 	const sig = (raw: object) => {
-		const { value } = normalizeHeaderAction(raw);
+		const { value } = normalizePluginAction(raw);
 		if (!value) throw new Error("invalid");
-		return headerActionSignature(value, ids);
+		return pluginActionSignature(value, ids);
 	};
 
 	it("republishes when an action switches between a plain label and a readout", () => {
@@ -101,37 +101,37 @@ describe("2.11.0 declarations", () => {
 	const base = { title: "t", icon, onClick: () => {} };
 
 	it("clips the label and drops a blank one", () => {
-		const { value } = normalizeHeaderAction({ ...base, label: "x".repeat(60) });
-		expect(value?.label).toHaveLength(HEADER_ACTION_LIMITS.label);
-		expect(normalizeHeaderAction({ ...base, label: "   " }).value?.label).toBeUndefined();
+		const { value } = normalizePluginAction({ ...base, label: "x".repeat(60) });
+		expect(value?.label).toHaveLength(PLUGIN_ACTION_LIMITS.label);
+		expect(normalizePluginAction({ ...base, label: "   " }).value?.label).toBeUndefined();
 	});
 
 	it("keeps labelRole only as a readout that has a label to show", () => {
-		expect(normalizeHeaderAction({ ...base, label: "≈12 tok/s", labelRole: "readout" }).value?.labelRole).toBe(
+		expect(normalizePluginAction({ ...base, label: "≈12 tok/s", labelRole: "readout" }).value?.labelRole).toBe(
 			"readout",
 		);
 		// caption 就是默认语义，非法值同样按默认处理；没有文字时这个角色无从谈起。
-		expect(normalizeHeaderAction({ ...base, label: "main", labelRole: "caption" }).value?.labelRole).toBeUndefined();
-		expect(normalizeHeaderAction({ ...base, label: "main", labelRole: "loud" }).value?.labelRole).toBeUndefined();
-		expect(normalizeHeaderAction({ ...base, labelRole: "readout" }).value?.labelRole).toBeUndefined();
+		expect(normalizePluginAction({ ...base, label: "main", labelRole: "caption" }).value?.labelRole).toBeUndefined();
+		expect(normalizePluginAction({ ...base, label: "main", labelRole: "loud" }).value?.labelRole).toBeUndefined();
+		expect(normalizePluginAction({ ...base, labelRole: "readout" }).value?.labelRole).toBeUndefined();
 	});
 
 	it("accepts only known tones", () => {
-		expect(normalizeHeaderAction({ ...base, tone: "danger" }).value?.tone).toBe("danger");
+		expect(normalizePluginAction({ ...base, tone: "danger" }).value?.tone).toBe("danger");
 		// neutral 就是默认外观，不必写进声明里。
-		expect(normalizeHeaderAction({ ...base, tone: "neutral" }).value?.tone).toBeUndefined();
-		expect(normalizeHeaderAction({ ...base, tone: "loud" }).value?.tone).toBeUndefined();
+		expect(normalizePluginAction({ ...base, tone: "neutral" }).value?.tone).toBeUndefined();
+		expect(normalizePluginAction({ ...base, tone: "loud" }).value?.tone).toBeUndefined();
 	});
 
 	it("keeps a disabled reason only when the action is actually disabled", () => {
 		expect(
-			normalizeHeaderAction({ ...base, disabled: true, disabledReason: "merge in progress" }).value?.disabledReason,
+			normalizePluginAction({ ...base, disabled: true, disabledReason: "merge in progress" }).value?.disabledReason,
 		).toBe("merge in progress");
-		expect(normalizeHeaderAction({ ...base, disabledReason: "nope" }).value?.disabledReason).toBeUndefined();
+		expect(normalizePluginAction({ ...base, disabledReason: "nope" }).value?.disabledReason).toBeUndefined();
 	});
 
 	it("accepts structured menu items without onSelect for decorative kinds", () => {
-		const { value } = normalizeHeaderAction({
+		const { value } = normalizePluginAction({
 			title: "t",
 			icon,
 			menuItems: [
@@ -148,7 +148,7 @@ describe("2.11.0 declarations", () => {
 	});
 
 	it("drops interactive items that cannot fire, and submenus without children", () => {
-		const { value } = normalizeHeaderAction({
+		const { value } = normalizePluginAction({
 			title: "t",
 			icon,
 			menuItems: [
@@ -168,7 +168,7 @@ describe("2.11.0 declarations", () => {
 	});
 
 	it("supports only one submenu level", () => {
-		const { value } = normalizeHeaderAction({
+		const { value } = normalizePluginAction({
 			title: "t",
 			icon,
 			onClick: () => {},
@@ -189,7 +189,7 @@ describe("2.11.0 declarations", () => {
 
 	it("normalizes the object form of a popover, and rejects one without a component", () => {
 		const Component = () => null;
-		const { value } = normalizeHeaderAction({
+		const { value } = normalizePluginAction({
 			title: "t",
 			icon,
 			popover: { component: Component, size: "lg", host: "dialog", title: "Commit" },
@@ -198,12 +198,12 @@ describe("2.11.0 declarations", () => {
 			type: "popover",
 			popover: { component: Component, size: "lg", host: "dialog", dialogTitle: "Commit" },
 		});
-		const fallback = normalizeHeaderAction({ title: "t", icon, onClick: () => {}, popover: { size: "lg" } });
+		const fallback = normalizePluginAction({ title: "t", icon, onClick: () => {}, popover: { size: "lg" } });
 		expect(fallback.value?.behavior.type).toBe("click");
 	});
 
 	it("keeps promoteWhenActive", () => {
-		expect(normalizeHeaderAction({ ...base, promoteWhenActive: true }).value?.promoteWhenActive).toBe(true);
-		expect(normalizeHeaderAction(base).value?.promoteWhenActive).toBe(false);
+		expect(normalizePluginAction({ ...base, promoteWhenActive: true }).value?.promoteWhenActive).toBe(true);
+		expect(normalizePluginAction(base).value?.promoteWhenActive).toBe(false);
 	});
 });
