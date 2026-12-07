@@ -313,6 +313,21 @@ describe("runAgentTurn", () => {
 		await expect(within(collect(run.events))).resolves.toBeDefined();
 	});
 
+	it("aborts the work of a checkpoint that ran past its timeout", async () => {
+		let checkpointSignal: AbortSignal | undefined;
+		const run = runAgentTurn({
+			...request([successResponse(assistant([]))]),
+			limits: { ...DEFAULT_LIMITS, checkpointTimeoutMs: 5 },
+			checkpoint: (_request, signal) => {
+				checkpointSignal = signal;
+				return new Promise(() => undefined);
+			},
+		});
+
+		await expect(within(run.result)).resolves.toMatchObject({ status: "failed" });
+		expect(checkpointSignal?.aborted).toBe(true);
+	});
+
 	it("stops an infinite tool loop at the model-call budget", async () => {
 		let callIndex = 0;
 		let executions = 0;
