@@ -18,7 +18,7 @@ import { cn } from "./utils";
  * 点击弹出的同款浮层用 `PopoverBubbleContent`。
  *
  * 用法：`<Tooltip content="优化提示词"><button … /></Tooltip>`；`children` 是触发器，可以是另一个 Radix 触发器（`asChild` 合并事件）。
- * 提示里放可点的入口时传 `interactive`，`content` 写成函数拿到 `close`，点完入口收起提示。
+ * 提示里放可点的入口时，`content` 写成函数拿到 `close`，点完入口收起提示。
  *
  * 位置：默认从上方弹出，上方放不下时自动翻到下方（`side` 可改首选方向），尖角跟着翻到另一条边。
  * `sideOffset` 是触发器到尖端的距离。
@@ -27,7 +27,7 @@ import { cn } from "./utils";
  * - 按下触发器立刻收起（不播淡出），并在指针离开触发器前不再弹出：点按钮是要打开别的东西，提示这时冒出来只会闪一下。
  *   Radix 的延时打开计时器不随受控 `open` 取消，所以打开请求要在这里再过一道。
  * - 不随键盘焦点弹出：舞台、对话框关闭时焦点会还给触发器，那时弹出同样是闪一下。
- * - `interactive` 时收起稍有延迟，指针能从触发器移进提示里点里面的入口；否则指针一离开触发器就收。
+ * - 指针离开触发器后稍等再收，指针能移进气泡里（看完长内容、点里面的入口）；停在气泡上就一直不收。
  */
 
 export type TooltipShape = BubbleShape;
@@ -45,8 +45,6 @@ export interface TooltipProps
 	content: React.ReactNode | ((api: TooltipApi) => React.ReactNode);
 	/** 触发器：单个可接收 ref 与事件的元素。 */
 	children: React.ReactElement;
-	/** 提示里有可点的入口：收起留出一点延迟，让指针能移进来。 */
-	interactive?: boolean;
 	/** 悬停多久后弹出，毫秒，默认 400。 */
 	delay?: number;
 	/** 暂时不弹（例如触发器自己的浮层正开着）；已弹出的会收起。触发器不会因此重新挂载。 */
@@ -59,7 +57,6 @@ function Tooltip({
 	shape = "square",
 	variant = "glass",
 	blur = false,
-	interactive = false,
 	delay = 400,
 	disabled = false,
 	side = "top",
@@ -87,7 +84,7 @@ function Tooltip({
 				setOpen(next);
 			}}
 			openDelay={delay}
-			closeDelay={interactive ? 150 : 0}
+			closeDelay={150}
 		>
 			<HoverCardPrimitive.Trigger
 				asChild

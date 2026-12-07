@@ -140,6 +140,31 @@ describe("Tooltip", () => {
 		expect(tip()).not.toBeNull();
 	});
 
+	test("the pointer can move from the trigger into the bubble and it stays open there", async () => {
+		const trigger = await mount(
+			<Tooltip content="hint">
+				<button type="button">t</button>
+			</Tooltip>,
+		);
+		await hover(trigger);
+		const bubble = tip();
+		if (!bubble) throw new Error("not open");
+		await act(async () => {
+			trigger.dispatchEvent(pointer("pointerout"));
+			vi.advanceTimersByTime(100);
+			bubble.dispatchEvent(pointer("pointerover"));
+			vi.advanceTimersByTime(1000);
+		});
+		expect(tip()).not.toBeNull();
+
+		// 离开气泡后才收起。
+		await act(async () => {
+			bubble.dispatchEvent(pointer("pointerout"));
+			vi.advanceTimersByTime(500);
+		});
+		expect(tip()).toBeNull();
+	});
+
 	test("keyboard focus alone does not open it", async () => {
 		const trigger = await mount(
 			<Tooltip content="hint">
