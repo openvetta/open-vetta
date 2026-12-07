@@ -32,6 +32,7 @@ import type {
 	PluginActivityTabTargetOptions,
 	PluginBottomPanelContribution,
 	PluginCardRendererContribution,
+	PluginComposerActionContribution,
 	PluginContext,
 	PluginFilePreviewContribution,
 	PluginGlobalSlotContribution,
@@ -66,6 +67,7 @@ import { activateInputActionIds } from "./plugin-input-action-state";
 import type {
 	PluginLocalContributions,
 	ResolvedPluginBottomPanelContribution,
+	ResolvedPluginComposerActionContribution,
 	ResolvedPluginNewSessionContextContribution,
 	ResolvedPluginWorkspaceViewContribution,
 } from "./plugin-local-contributions";
@@ -307,6 +309,7 @@ export function createPluginUiApi({
 		inputActions,
 		newSessionContexts,
 		headerActions,
+		composerActions,
 		cardRenderers,
 		toolCallSlots,
 		turnCards,
@@ -590,6 +593,53 @@ export function createPluginUiApi({
 			dispose: () => {
 				const index = headerActions.indexOf(normalized);
 				if (index >= 0) headerActions.splice(index, 1);
+				onChanged();
+			},
+		};
+	};
+
+	const registerComposerAction = (contribution: PluginComposerActionContribution): Disposable => {
+		if (!hasPluginPermission(plugin, "ui.slot.composer-action")) {
+			warnSkippedPluginContribution(plugin, "ui.slot.composer-action", "composer action");
+			return noopDisposable;
+		}
+		if (typeof contribution.id !== "string" || contribution.id.trim().length === 0) {
+			throw new Error("Composer action id is required");
+		}
+		if (contribution.id.length > 64) {
+			throw new Error("Composer action id must be at most 64 characters");
+		}
+		if (composerActions.some((existing) => existing.id === contribution.id)) {
+			throw new Error(`Composer action id already registered: ${contribution.id}`);
+		}
+		if (typeof contribution.useAction !== "function") {
+			throw new Error("Composer action `useAction` must be a function (a React hook returning the action state)");
+		}
+		if (contribution.order !== undefined && !Number.isFinite(contribution.order)) {
+			throw new Error("Composer action order must be a finite number");
+		}
+		if (contribution.surfaces !== undefined) {
+			if (
+				!Array.isArray(contribution.surfaces) ||
+				contribution.surfaces.some((surface) => !HEADER_ACTION_SURFACES.has(surface))
+			) {
+				throw new Error(`Composer action surfaces must be an array of ${[...HEADER_ACTION_SURFACES].join(" | ")}`);
+			}
+		}
+		const normalized: ResolvedPluginComposerActionContribution = {
+			id: contribution.id,
+			order: contribution.order,
+			...(contribution.surfaces ? { surfaces: [...new Set(contribution.surfaces)] } : {}),
+			useAction: contribution.useAction,
+			canReadDraft: hasPluginPermission(plugin, "conversation.draft.read"),
+			canWriteDraft: hasPluginPermission(plugin, "conversation.draft.write"),
+		};
+		composerActions.push(normalized);
+		onChanged();
+		return {
+			dispose: () => {
+				const index = composerActions.indexOf(normalized);
+				if (index >= 0) composerActions.splice(index, 1);
 				onChanged();
 			},
 		};
@@ -1133,6 +1183,7 @@ export function createPluginUiApi({
 		registerInputAction,
 		registerNewSessionContext,
 		registerHeaderAction,
+		registerComposerAction,
 		registerCardRenderer,
 		registerToolCallSlot,
 		registerTurnCard,

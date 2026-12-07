@@ -447,7 +447,9 @@
 			"shellOpenExternal": "使用系统默认浏览器或应用打开插件指定的外部链接。",
 			"uiSlotNewSessionContext": "允许插件在新会话页输入框下方展示一块内容，仅当用户选中该插件的智能体、团队，或在输入框里提到它的能力时出现。",
 			"uiSlotHeaderAction": "允许插件在会话页顶栏右侧、内置按钮组左边放置自定义按钮，例如「用外部应用打开」。",
-			"conversationDraftRead": "允许插件读取你在输入框里尚未发送的内容。仅在该插件的上下文区处于展示状态时提供。"
+			"uiSlotComposerAction": "允许插件在输入框模型选择器左侧放置图标按钮，放不下时收进最右侧的收纳。",
+			"conversationDraftRead": "允许插件读取你在输入框里尚未发送的内容。仅在该插件的上下文区处于展示状态、或你点了它在输入框上的按钮时提供。",
+			"conversationDraftWrite": "允许插件改写输入框里尚未发送的内容，例如把草稿换成优化后的版本。发不发送仍由你决定。"
 		},
 		"uiSlotGlobal": "全局 UI Slot",
 		"uiSlotAbilityDetail": "显示详情配置面板",
@@ -512,7 +514,9 @@
 		"shellOpenExternal": "用系统浏览器打开链接",
 		"uiSlotNewSessionContext": "新会话上下文区",
 		"uiSlotHeaderAction": "会话页顶栏动作",
-		"conversationDraftRead": "读取输入框草稿"
+		"uiSlotComposerAction": "输入框按钮",
+		"conversationDraftRead": "读取输入框草稿",
+		"conversationDraftWrite": "改写输入框草稿"
 	},
 	"meta": {
 		"title": "其他",

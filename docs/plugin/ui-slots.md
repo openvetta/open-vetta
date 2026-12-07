@@ -872,6 +872,64 @@ function useStatus({ cwd }) {
 
 官方示例：`packages/plugins/presets/open-in-app`（最小动作）与 `packages/plugins/presets/git`（状态 + 快捷操作气泡）。
 
+## 输入框按钮 registerComposerAction
+
+在输入框**模型选择器左侧**放一个图标按钮，点它直接执行、弹菜单或弹气泡。适合「对我正在写的这段话做点什么」：优化提示词、套模板、翻译草稿。需要 Plugin API `^2.15.0`。
+
+- 权限：`ui.slot.composer-action`（缺权限 **warn + noop**）
+- 读草稿要 `conversation.draft.read`，改写草稿要 `conversation.draft.write`；未授予时读到空串、写入被忽略并在控制台警告
+- 会话页与新会话页都会出现，`surfaces` 可以收窄；团队会话的输入框暂不显示
+
+与 [输入栏动作 registerInputAction](#输入栏动作-registerinputaction) 的分工：那是输入框下方的**开关**，开着时给下一次发送加料；这是一次性的**动作**，点了就做完。
+
+声明方式与 [顶栏动作](#会话页顶栏动作-registerheaderaction) 相同：`useAction` 是一个 React hook，返回此刻的声明，`onClick` / `menuItems` / `popover` 三选一，校验与截断规则一样。区别只有两点：没有文字（`label` 不生效，名称全靠 `title`），多了 `busy`。
+
+```tsx
+ctx.ui.registerComposerAction({
+  id: "polish",
+  order: 10,
+  useAction: ({ hasDraft, draft }) => {
+    const [busy, setBusy] = useState(false);
+    return {
+      title: t("polish.title"),
+      icon: <span className="icon-[solar--magic-stick-3-linear]" />,
+      disabled: !hasDraft,
+      disabledReason: t("polish.empty"),
+      busy,
+      onClick: async () => {
+        setBusy(true);
+        try {
+          const { text } = await ctx.ai.complete({ prompt: draft.read() });
+          draft.replace(text);
+        } finally {
+          setBusy(false);
+        }
+      },
+    };
+  },
+});
+```
+
+上下文（`PluginComposerActionContext`）：
+
+| 字段 | 说明 |
+| --- | --- |
+| `surface` | `"conversation"` 或 `"new-session"` |
+| `cwd` | 当前工作目录，没有项目时为 `null` |
+| `hasDraft` | 输入框有没有内容。只在空与非空之间切换时变化，hook 不会每敲一个字重跑一次 |
+| `draft.read()` | 此刻的草稿全文，在点击回调里调用；引用的文件、技能以文本形式出现 |
+| `draft.replace(text)` | 整体替换草稿并把焦点还给输入框；用户按撤销能回到替换前 |
+
+`busy: true` 时宿主把图标换成转圈并拦下点击。等模型、等网络这类事情要设它，否则用户会以为没点上而连点。
+
+### 宿主怎么摆放
+
+- 所有插件的按钮排成一行，按 `order` 从左到右，紧挨模型选择器；`useAction` 返回 `null` 的不占位；
+- 输入框变窄时这一行先让位：放不下的按钮**从右往左**收进这一行最右边的「收纳」按钮，点开是一个列表；收纳里的菜单动作展开二级菜单，气泡动作的内容在二级浮层里内联展开（宽度随内容，最宽约 32rem）；
+- 被收纳的按钮带角标时，收纳按钮也带一个点。
+
+所以不要假定自己一定露在输入框上，也不要在文案里写「左边的按钮」。需要全屏展示结果（多个候选让用户挑一个）时，在 [全局浮层](#全局浮层-registerglobalslot) 里放 `StageDialogContent`，由按钮的回调打开它，见 [styling-and-pitfalls](./styling-and-pitfalls.md#全屏舞台浮层-stagedialogcontent)。
+
 ## 工具行内渲染 registerToolCallSlot
 
 按 **toolName** 替换宿主默认的工具调用行内 UI（transcript 内嵌渲染）。**首个注册胜**。

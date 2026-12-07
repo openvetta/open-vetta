@@ -12,8 +12,10 @@ import {
 	type PluginI18nEntry,
 	pluginI18nByIdAtom,
 	pluginInputActionsAtom,
+	pluginComposerActionsAtom,
 	pluginHeaderActionsAtom,
 	pluginNewSessionContextsAtom,
+	type RegisteredComposerAction,
 	type RegisteredHeaderAction,
 	type RegisteredNewSessionContext,
 	pluginToolCallSlotsAtom,
@@ -67,6 +69,7 @@ export function PluginGlobalSlotHost(): JSX.Element | null {
 	const setInputActions = useSetAtom(pluginInputActionsAtom);
 	const setNewSessionContexts = useSetAtom(pluginNewSessionContextsAtom);
 	const setHeaderActions = useSetAtom(pluginHeaderActionsAtom);
+	const setComposerActions = useSetAtom(pluginComposerActionsAtom);
 	const setCardRenderers = useSetAtom(pluginCardRenderersAtom);
 	const setToolCallSlots = useSetAtom(pluginToolCallSlotsAtom);
 	const setTurnCards = useSetAtom(pluginTurnCardsAtom);
@@ -354,6 +357,31 @@ export function PluginGlobalSlotHost(): JSX.Element | null {
 			.map(({ sortOrder: _sortOrder, registrationIndex: _registrationIndex, ...action }) => action);
 		if (actions.length > 0 || !hostLoading) setHeaderActions(actions);
 	}, [plugins, revision, hostLoading, setHeaderActions]);
+
+	// Publish composer actions in display order (left to right beside the model picker).
+	useEffect(() => {
+		const actions: RegisteredComposerAction[] = plugins
+			.flatMap((plugin) =>
+				plugin.composerActions.map((contribution, index) => ({
+					pluginId: plugin.id,
+					actionId: `${plugin.id}:${contribution.id}`,
+					...(contribution.surfaces ? { surfaces: contribution.surfaces } : {}),
+					useAction: contribution.useAction,
+					canReadDraft: contribution.canReadDraft,
+					canWriteDraft: contribution.canWriteDraft,
+					sortOrder: contribution.order ?? Number.MAX_SAFE_INTEGER,
+					registrationIndex: index,
+				})),
+			)
+			.sort(
+				(left, right) =>
+					left.sortOrder - right.sortOrder ||
+					left.pluginId.localeCompare(right.pluginId) ||
+					left.registrationIndex - right.registrationIndex,
+			)
+			.map(({ sortOrder: _sortOrder, registrationIndex: _registrationIndex, ...action }) => action);
+		if (actions.length > 0 || !hostLoading) setComposerActions(actions);
+	}, [plugins, revision, hostLoading, setComposerActions]);
 
 	// Publish card renderers (keyed by type). The per-message card host resolves
 	// each card descriptor's `type` to one of these.

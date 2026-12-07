@@ -42,7 +42,9 @@ ctx.permissions.require("fs.read");  // 缺则抛 Plugin permission denied: fs.r
 | `ui.slot.input-action` | `registerInputAction` / `setPromptAttachment` | [ui-slots](./ui-slots.md#输入栏动作-registerinputaction) |
 | `ui.slot.new-session-context` | `ctx.ui.registerNewSessionContext()` | [ui-slots](./ui-slots.md#新会话上下文区-registernewsessioncontext) |
 | `ui.slot.header-action` | `ctx.ui.registerHeaderAction()` | [ui-slots](./ui-slots.md#会话页顶栏动作-registerheaderaction) |
-| `conversation.draft.read` | 新会话上下文区的 `context.draft`（未授予恒为空串） | 同上 |
+| `ui.slot.composer-action` | `ctx.ui.registerComposerAction()` | [ui-slots](./ui-slots.md#输入框按钮-registercomposeraction) |
+| `conversation.draft.read` | 新会话上下文区的 `context.draft`；输入框按钮的 `draft.read()`（未授予恒为空串） | 同上 |
+| `conversation.draft.write` | 输入框按钮的 `draft.replace()`（未授予时忽略） | [ui-slots](./ui-slots.md#输入框按钮-registercomposeraction) |
 | `ui.slot.message` | `ctx.ui.registerCardRenderer()` | [message-cards](./message-cards.md) |
 | `ui.slot.tool-call` | `ctx.ui.registerToolCallSlot()` | [ui-slots](./ui-slots.md#工具行内渲染-registertoolcallslot) |
 | `ui.slot.turn-card` | `ctx.ui.registerTurnCard()` | [ui-slots](./ui-slots.md#本轮-turn-卡-registerturncard) |

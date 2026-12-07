@@ -118,6 +118,13 @@ export type {
 	PluginNotifyOptions,
 	PluginUiApi,
 } from "./ui.js";
+export type {
+	PluginComposerActionContext,
+	PluginComposerActionContribution,
+	PluginComposerActionState,
+	PluginComposerActionSurface,
+	PluginComposerDraftApi,
+} from "./composer-action.js";
 
 // Keyboard shortcuts (host ShortcutScopeStack)
 export type {

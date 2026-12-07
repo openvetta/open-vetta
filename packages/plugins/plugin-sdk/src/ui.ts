@@ -1,4 +1,5 @@
 import type { ComponentType, ReactNode } from "react";
+import type { PluginComposerActionContribution } from "./composer-action.js";
 import type { ConversationMessage } from "./conversation.js";
 import type { Disposable } from "./disposable.js";
 import type { PluginImageRef } from "./images.js";
@@ -925,6 +926,16 @@ export interface PluginUiApi {
 	 * permission (missing permission = **warn+noop**) and Plugin API `^2.9.0`.
 	 */
 	registerHeaderAction(contribution: PluginHeaderActionContribution): Disposable;
+	/**
+	 * Register a **composer action** — an icon button to the left of the input
+	 * bar's model picker (click, menu or popover, same declaration as a header
+	 * action minus the text label). Actions that do not fit collapse into a tray
+	 * at the right end of the row. Reading or replacing the draft from it needs
+	 * `conversation.draft.read` / `conversation.draft.write`. Needs the
+	 * `ui.slot.composer-action` permission (missing permission = **warn+noop**)
+	 * and Plugin API `^2.15.0`.
+	 */
+	registerComposerAction(contribution: PluginComposerActionContribution): Disposable;
 	/**
 	 * Navigate to one of this plugin's own workspace views. `viewId` is the
 	 * contribution id passed to {@link PluginUiApi.registerWorkspaceView}. No-op

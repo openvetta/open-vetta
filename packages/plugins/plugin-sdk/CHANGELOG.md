@@ -4,6 +4,11 @@ All notable changes to `@vetta-org/plugin-sdk` are documented in this file.
 
 ## [Unreleased]
 
+## [0.3.21] — 2026-12-07
+
+- 新增输入框按钮 `ctx.ui.registerComposerAction()`，需要 Plugin API `^2.15.0` 与新权限 `ui.slot.composer-action`：在输入框模型选择器左侧放图标按钮，声明方式与顶栏动作相同（`useAction` hook，`onClick` / `menuItems` / `popover` 三选一），另有 `busy` 让宿主显示转圈并拦下点击。此前插件只能在输入框下方放开关型的 input action，做不了「对正在写的这段话做点什么」这种一次性动作。按钮放不下时宿主会从右往左收进这一行最右边的收纳，插件不要假定自己一定露在输入框上。
+- 新权限 `conversation.draft.write`：输入框按钮通过 `context.draft.replace(text)` 整体替换草稿，用户按撤销能回到替换前。读草稿沿用 `conversation.draft.read`（`context.draft.read()`），未授予时读到空串、写入被忽略。上下文只给 `hasDraft` 而不推送逐键变化，要全文时在点击回调里读。
+
 ## [0.3.20] — 2026-12-03
 
 - 官方插件新增 `ctx.official.storageUsage`（`scan` / `getLastScan` / `clean`）：读取 Vetta 数据目录的占用构成，并清理扫描列出的条目。清理只接受扫描给出的条目 id，不接受路径，避免调用方扩大宿主的删除范围。仅可信官方插件可用，第三方插件不受影响。

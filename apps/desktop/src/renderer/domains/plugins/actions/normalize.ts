@@ -67,6 +67,8 @@ export interface NormalizedPluginAction {
 	disabled: boolean;
 	disabledReason?: string;
 	promoteWhenActive: boolean;
+	/** 正在处理（输入栏动作用）：宿主显示转圈并拦下点击。 */
+	busy: boolean;
 	behavior: NormalizedBehavior;
 }
 
@@ -198,6 +200,7 @@ export function normalizePluginAction(raw: unknown): { value: NormalizedPluginAc
 			disabled,
 			...(disabledReason ? { disabledReason } : {}),
 			promoteWhenActive: state.promoteWhenActive === true,
+			busy: state.busy === true,
 			behavior,
 		},
 	};
@@ -254,6 +257,7 @@ export function pluginActionSignature(
 		action.disabled ? 1 : 0,
 		action.disabledReason ?? "",
 		action.promoteWhenActive ? 1 : 0,
+		action.busy ? 1 : 0,
 		behaviorPart,
 	].join("\u0001");
 }

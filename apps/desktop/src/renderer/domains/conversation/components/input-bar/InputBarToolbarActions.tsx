@@ -111,7 +111,8 @@ export function InputBarToolbar({
 				<InputBarLeadingActions model={model} />
 			</MessageInput.ToolbarLeading>
 			<MessageInput.ToolbarTrailing>
-				<div className={slashOpen ? "hidden" : "min-w-0 shrink"}>
+				{/* 模型选择器与它左侧的插件动作一行排开；空间不够时插件动作先收进收纳。 */}
+				<div className={slashOpen ? "hidden" : "flex min-w-0 shrink items-center gap-1"}>
 					<ModelSelectorFooterProvider value={footer}>{children}</ModelSelectorFooterProvider>
 				</div>
 				<InputBarTrailingActions model={model} />

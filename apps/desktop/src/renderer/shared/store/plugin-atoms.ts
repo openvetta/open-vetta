@@ -4,6 +4,8 @@ import type {
 	PluginActivityTabContribution,
 	PluginBottomPanelContribution,
 	PluginCardRendererContribution,
+	PluginComposerActionContribution,
+	PluginComposerActionSurface,
 	PluginFileExplorerContextMenuContribution,
 	PluginFileExplorerDecorationProvider,
 	PluginFileExplorerEntry,
@@ -250,6 +252,22 @@ export interface RegisteredHeaderAction {
 
 /** 会话页顶栏的插件动作，由 PluginGlobalSlotHost 发布。 */
 export const pluginHeaderActionsAtom = atom<RegisteredHeaderAction[]>([]);
+
+/** 输入栏模型选择器左侧的一个插件动作。已按 `order`、插件 id、注册顺序排好，就是显示顺序。 */
+export interface RegisteredComposerAction {
+	pluginId: string;
+	/** Namespaced id (`${pluginId}:${contributionId}`). */
+	actionId: string;
+	/** 出现在哪些页面；省略视为两处都出现。 */
+	surfaces?: readonly PluginComposerActionSurface[];
+	useAction: PluginComposerActionContribution["useAction"];
+	/** 注册时是否获授 `conversation.draft.read` / `conversation.draft.write`。 */
+	canReadDraft: boolean;
+	canWriteDraft: boolean;
+}
+
+/** 输入栏的插件动作，由 PluginGlobalSlotHost 发布。 */
+export const pluginComposerActionsAtom = atom<RegisteredComposerAction[]>([]);
 
 /**
  * 当前「正在查看」会话的 input-action 工作集（插件 toggle ids）。

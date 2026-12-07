@@ -398,6 +398,10 @@
 			"types": "./src/chat/InputBarContextMenuView.tsx",
 			"import": "./src/chat/InputBarContextMenuView.tsx"
 		},
+		"./chat/ComposerActionRowView": {
+			"types": "./src/chat/ComposerActionRowView.tsx",
+			"import": "./src/chat/ComposerActionRowView.tsx"
+		},
 		"./chat/InputBarPlaceholder": {
 			"types": "./src/chat/InputBarPlaceholder.tsx",
 			"import": "./src/chat/InputBarPlaceholder.tsx"

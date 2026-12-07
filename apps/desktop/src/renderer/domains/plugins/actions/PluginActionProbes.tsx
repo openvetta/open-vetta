@@ -12,7 +12,10 @@ export interface ProbedPluginAction<Context> {
 	readonly useAction: (context: Context) => unknown;
 }
 
-export type PublishedPluginActions = Readonly<Record<string, HeaderActionBarItem>>;
+/** 发布出去的一项：顶栏按钮组直接用；输入栏还会读 `busy`。 */
+export type PluginActionItem = HeaderActionBarItem & { readonly busy?: boolean };
+
+export type PublishedPluginActions = Readonly<Record<string, PluginActionItem>>;
 
 /** 插件回调抛错（含异步）只记日志，不能冒到宿主的事件处理里去。 */
 function guarded(pluginId: string, fn: () => unknown): () => void {
@@ -34,7 +37,7 @@ function toBarItem(
 	action: ProbedPluginAction<never>,
 	value: NormalizedPluginAction,
 	latest: { current: NormalizedPluginAction },
-): HeaderActionBarItem {
+): PluginActionItem {
 	const { behavior } = value;
 	const common = {
 		key: action.actionId,
@@ -48,6 +51,7 @@ function toBarItem(
 		disabled: value.disabled,
 		...(value.disabledReason ? { disabledReason: value.disabledReason } : {}),
 		...(value.promoteWhenActive ? { promoteWhenActive: true } : {}),
+		...(value.busy ? { busy: true } : {}),
 	};
 	if (behavior.type === "menu") {
 		return {
@@ -123,7 +127,7 @@ const ActionProbe = memo(function ActionProbe<Context>({
 }: {
 	readonly action: ProbedPluginAction<Context>;
 	readonly context: Context;
-	readonly onItem: (key: string, item: HeaderActionBarItem | null) => void;
+	readonly onItem: (key: string, item: PluginActionItem | null) => void;
 }): null {
 	const raw = action.useAction(context);
 	const { value, problem } = normalizePluginAction(raw);
@@ -157,7 +161,7 @@ const ActionProbe = memo(function ActionProbe<Context>({
 }) as <Context>(props: {
 	readonly action: ProbedPluginAction<Context>;
 	readonly context: Context;
-	readonly onItem: (key: string, item: HeaderActionBarItem | null) => void;
+	readonly onItem: (key: string, item: PluginActionItem | null) => void;
 }) => null;
 
 /**
@@ -175,7 +179,7 @@ export const PluginActionProbeHost = memo(function PluginActionProbeHost<Context
 }): JSX.Element {
 	const setItems = useSetAtom(itemsAtom);
 	const onItem = useCallback(
-		(key: string, item: HeaderActionBarItem | null) => {
+		(key: string, item: PluginActionItem | null) => {
 			setItems((previous) => {
 				if (item === null) {
 					if (!(key in previous)) return previous;

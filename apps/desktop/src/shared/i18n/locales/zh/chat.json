@@ -634,7 +634,8 @@
 		"toolbar": {
 			"addImage": "添加图片",
 			"attachFile": "附加文件引用",
-			"skills": "技能"
+			"skills": "技能",
+			"moreActions": "收纳"
 		},
 		"speech": {
 			"actions": {
