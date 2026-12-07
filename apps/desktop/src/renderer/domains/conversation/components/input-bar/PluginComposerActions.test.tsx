@@ -233,6 +233,37 @@ describe("PluginComposerActions", () => {
 		await waitFor(() => expect(document.querySelector("[data-composer-action-hint]")).toBeNull());
 	});
 
+	it("clicking the button does not flash the hover card, even before the hover delay has passed", async () => {
+		const clicks: string[] = [];
+		const actions = registerAll(SLOT, [
+			{ id: "polish", useAction: () => ({ title: "Polish", icon: <i />, onClick: () => clicks.push("click") }) },
+		]);
+		mount(actions);
+		const button = await screen.findByRole("button", { name: "Polish" });
+		const hint = () => document.querySelector("[data-composer-action-hint]");
+
+		// 悬停后不等提示卡出来就点：延时打开的计时器到点也不能再把它弹出来。
+		await userEvent.hover(button);
+		await userEvent.click(button);
+		await act(() => new Promise((resolve) => setTimeout(resolve, 600)));
+		expect(clicks).toEqual(["click"]);
+		expect(hint()).toBeNull();
+
+		// 提示卡已经出来时点：立刻收起，鼠标还停在按钮上也不再弹出。
+		await userEvent.unhover(button);
+		await userEvent.hover(button);
+		await waitFor(() => expect(hint()).not.toBeNull());
+		await userEvent.click(button);
+		await act(() => new Promise((resolve) => setTimeout(resolve, 600)));
+		expect(hint()).toBeNull();
+
+		// 焦点回到按钮（舞台、对话框关闭时会这样）不弹提示卡。
+		await userEvent.unhover(button);
+		act(() => button.focus());
+		await act(() => new Promise((resolve) => setTimeout(resolve, 600)));
+		expect(hint()).toBeNull();
+	});
+
 	it("an action whose hook returns null takes no slot, and a popover action opens its content", async () => {
 		function Panel({ close }: { close: () => void }) {
 			const [count] = useState(3);
