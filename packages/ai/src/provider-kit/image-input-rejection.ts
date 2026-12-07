@@ -11,7 +11,7 @@ const REJECTION_STATUS_CODES: ReadonlySet<number> = new Set([400, 415, 422]);
 
 /** 坏图或体积问题：模型本身收图，只是这张图不行，由"省略图片重试"处理。 */
 const BAD_IMAGE_PATTERN =
-	/invalid.{0,30}image|image.{0,40}(too large|too big|invalid|corrupt|decode|dimension|format|exceeds)|unsupported image (format|type)|payload too large|entity too large|rate.?limit|context (length|window)/i;
+	/invalid image|image.{0,40}(too large|too big|invalid|corrupt|decode|dimension|format|exceeds)|unsupported image (format|type)|payload too large|entity too large|rate.?limit|context (length|window)/i;
 
 /** OpenAI 兼容服务、llama.cpp 等对"模型不收图片"的常见措辞。 */
 const IMAGE_INPUT_REJECTION_PATTERNS: readonly RegExp[] = [

@@ -7,6 +7,7 @@ describe("isImageInputRejection", () => {
 		"This model does not support image input",
 		"image input is not supported",
 		"image_url is only supported by certain models.",
+		"Invalid content type. image_url is only supported by certain models.",
 		"unknown variant `image_url`, expected `text`",
 		"Model is not a multimodal model",
 		"At most 0 image(s) may be provided in one request.",
