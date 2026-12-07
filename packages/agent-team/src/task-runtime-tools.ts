@@ -1,6 +1,65 @@
 import { type Static, Type } from "@sinclair/typebox";
-import type { RuntimeToolDefinition } from "@vetta/runtime-core/kernel";
-import type { TeamMessageControlPort, TeamTaskControlPort } from "./task-control.js";
+import type { RuntimeToolDefinition, RuntimeToolResult } from "@vetta/runtime-core/kernel";
+import type { TeamExecutionIssue, TeamMemberTurnAttempt, TeamWorkItem, TeamWorkItemState } from "./collaboration.js";
+import type {
+	TeamMessageControlPort,
+	TeamTaskControlPort,
+	TeamTaskSnapshot,
+	TeamWaitTasksResult,
+} from "./task-control.js";
+import type { TeamTaskRecovery } from "./task-recovery.js";
+
+/**
+ * What the model reads back about a Team task. The full snapshot stays in `details`;
+ * repeated ids, participant uuids, timestamps and the model's own objective are left out
+ * because polling repeats them on every call.
+ */
+export interface TeamTaskView {
+	readonly teamTaskId: string;
+	readonly kind?: TeamWorkItem["kind"];
+	readonly state: TeamWorkItemState;
+	readonly attempt?: {
+		readonly number: number;
+		readonly mode: TeamMemberTurnAttempt["mode"];
+		readonly state: TeamMemberTurnAttempt["state"];
+		readonly nextRetryAt?: number;
+		readonly issue?: TeamExecutionIssue;
+	};
+	readonly lastIssue?: TeamExecutionIssue;
+	readonly recovery?: TeamTaskRecovery;
+	readonly result?: string;
+}
+
+function toTeamTaskView({ teamTaskId, workItem, attempt, result }: TeamTaskSnapshot): TeamTaskView {
+	return {
+		teamTaskId,
+		...(workItem.kind ? { kind: workItem.kind } : {}),
+		state: workItem.state,
+		...(attempt
+			? {
+					attempt: {
+						number: attempt.attempt,
+						mode: attempt.mode,
+						state: attempt.state,
+						...(attempt.nextRetryAt !== undefined ? { nextRetryAt: attempt.nextRetryAt } : {}),
+						...(attempt.issue ? { issue: attempt.issue } : {}),
+					},
+				}
+			: {}),
+		...(workItem.lastIssue ? { lastIssue: workItem.lastIssue } : {}),
+		...(workItem.recovery ? { recovery: workItem.recovery } : {}),
+		...(result ? { result: result.text } : {}),
+	};
+}
+
+function taskResult(task: TeamTaskSnapshot): RuntimeToolResult {
+	return { content: [{ type: "text", text: JSON.stringify(toTeamTaskView(task)) }], details: task };
+}
+
+function waitResult(result: TeamWaitTasksResult): RuntimeToolResult {
+	const view = { reason: result.reason, tasks: result.tasks.map(toTeamTaskView) };
+	return { content: [{ type: "text", text: JSON.stringify(view) }], details: result };
+}
 
 export const TeamDelegateTaskInputSchema = Type.Object(
 	{
@@ -77,7 +136,7 @@ export function createTeamDelegateTaskTool(port: TeamTaskControlPort): RuntimeTo
 				targetHandle: input.target,
 				objective: input.objective,
 			});
-			return { content: [{ type: "text", text: JSON.stringify(task) }], details: task };
+			return taskResult(task);
 		},
 	};
 }
@@ -97,7 +156,7 @@ export function createTeamGetTaskTool(port: TeamTaskControlPort): RuntimeToolDef
 				signal,
 				...input,
 			});
-			return { content: [{ type: "text", text: JSON.stringify(task) }], details: task };
+			return taskResult(task);
 		},
 	};
 }
@@ -118,7 +177,7 @@ export function createTeamWaitTasksTool(port: TeamTaskControlPort): RuntimeToolD
 				teamTaskIds: input.teamTaskIds,
 				timeoutMs: input.timeoutMs ?? 30_000,
 			});
-			return { content: [{ type: "text", text: JSON.stringify(result) }], details: result };
+			return waitResult(result);
 		},
 	};
 }
@@ -150,7 +209,7 @@ function createResumeTool(port: TeamTaskControlPort, mode: "continue" | "retry")
 				...input,
 				mode,
 			});
-			return { content: [{ type: "text", text: JSON.stringify(task) }], details: task };
+			return taskResult(task);
 		},
 	};
 }
@@ -170,7 +229,7 @@ export function createTeamCancelTaskTool(port: TeamTaskControlPort): RuntimeTool
 				signal,
 				...input,
 			});
-			return { content: [{ type: "text", text: JSON.stringify(task) }], details: task };
+			return taskResult(task);
 		},
 	};
 }

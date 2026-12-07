@@ -88,6 +88,57 @@ describe("team task runtime tools", () => {
 		]);
 	});
 
+	it("shows the model only what it needs to act on, keeping the full snapshot in details", async () => {
+		const issue = { category: "rate-limit", retryability: "automatic", code: "429" } as const;
+		const task: TeamTaskSnapshot = {
+			...snapshot("waiting"),
+			workItem: {
+				...snapshot("waiting").workItem,
+				objective: "Investigate the rollout. ".repeat(100),
+				recovery: { maxAutomaticRetries: 3, automaticRetries: 1 },
+			},
+			attempt: {
+				id: "attempt:work:task:member:2",
+				workItemId: "work:task:member",
+				participantConversationId: "member-runtime",
+				sourceTurnId: "member-turn",
+				attempt: 2,
+				mode: "retry",
+				state: "waiting-retry",
+				lastProgressAt: 5,
+				nextRetryAt: 60_000,
+				issue,
+			},
+			result: { messageId: "message", authorId: "member", text: "Partial findings" },
+		};
+		const port = {
+			waitTasks: vi.fn().mockResolvedValue({ reason: "state-changed", tasks: [task] }),
+		} as unknown as TeamTaskControlPort;
+
+		const result = await createTeamWaitTasksTool(port).execute({
+			sessionId: "leader-runtime",
+			turnId: "turn",
+			toolCallId: "call",
+			signal: new AbortController().signal,
+			input: { teamTaskIds: [task.teamTaskId] },
+		});
+
+		const text = result.content[0]?.type === "text" ? result.content[0].text : "";
+		expect(JSON.parse(text)).toEqual({
+			reason: "state-changed",
+			tasks: [
+				{
+					teamTaskId: "work:task:member",
+					state: "waiting",
+					attempt: { number: 2, mode: "retry", state: "waiting-retry", nextRetryAt: 60_000, issue },
+					recovery: { maxAutomaticRetries: 3, automaticRetries: 1 },
+					result: "Partial findings",
+				},
+			],
+		});
+		expect(result.details).toEqual({ reason: "state-changed", tasks: [task] });
+	});
+
 	it("documents non-blocking Team semantics and the subagent boundary", () => {
 		const port = {} as TeamTaskControlPort;
 		expect(createTeamDelegateTaskTool(port).description).toContain("without waiting");
