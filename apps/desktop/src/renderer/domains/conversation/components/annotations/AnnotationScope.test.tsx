@@ -241,7 +241,7 @@ describe("Q&A note interaction", () => {
 		const question = screen.getByLabelText("annotations.question") as HTMLTextAreaElement;
 		await user.type(question, "Why{Shift>}{Enter}{/Shift}now?");
 		expect(question.value).toBe("Why\nnow?");
-		expect(api.ask).not.toHaveBeenCalled();
+		expect(saved).toEqual([]);
 		await user.keyboard("{Enter}");
 		await waitFor(() => expect(saved[0]?.turns[0]?.question).toBe("Why\nnow?"));
 	});

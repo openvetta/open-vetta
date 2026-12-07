@@ -721,7 +721,7 @@ describe("ModelSelectorView 编辑对象栏", () => {
 		Element.prototype.scrollIntoView = vi.fn();
 	});
 
-	const targets = (activeId: string, onSelect = vi.fn()) => ({
+	const targets = (activeId: string, onSelect: (id: string) => void = () => undefined) => ({
 		label: "Edit for",
 		activeId,
 		onSelect,
@@ -740,8 +740,8 @@ describe("ModelSelectorView 编辑对象栏", () => {
 
 	it("在供应商栏左边列出对象并标出当前那个；点选只切换对象，菜单保持打开", async () => {
 		const user = userEvent.setup();
-		const onSelect = vi.fn();
-		renderView({ targets: targets("default", onSelect) });
+		const selected: string[] = [];
+		renderView({ targets: targets("default", (id) => selected.push(id)) });
 		await openMenu(user);
 
 		const column = screen.getByRole("group", { name: "Edit for" });
@@ -749,7 +749,7 @@ describe("ModelSelectorView 编辑对象栏", () => {
 		expect(within(column).getByText("Members")).toBeTruthy();
 		expect(within(column).getByText("gone/model").className).toContain("text-destructive");
 		await user.click(within(column).getByRole("menuitem", { name: /^Ann/ }));
-		expect(onSelect).toHaveBeenCalledWith("a");
+		expect(selected).toEqual(["a"]);
 		expect(screen.getByPlaceholderText("Search models")).toBeTruthy();
 	});
 
@@ -770,25 +770,21 @@ describe("ModelSelectorView 编辑对象栏", () => {
 
 	it("keepOpenOnSelect 时选模型、空值项与档位都不关闭菜单", async () => {
 		const user = userEvent.setup();
-		const onModelSelect = vi.fn();
-		const onReasoningSelect = vi.fn();
-		const onEmpty = vi.fn();
+		const picks: string[] = [];
 		renderView({
 			keepOpenOnSelect: true,
-			onModelSelect,
-			onReasoningSelect,
+			onModelSelect: (key: string) => picks.push(`model:${key}`),
+			onReasoningSelect: (level: string) => picks.push(`level:${level}`),
 			menuLevels: ["off", "high"],
 			currentLevel: "high",
-			emptyOption: { label: "Follow default", onSelect: onEmpty },
+			emptyOption: { label: "Follow default", onSelect: () => picks.push("empty") },
 		});
 		await openMenu(user);
 
 		await user.click(screen.getByRole("menuitem", { name: /^Alpha Model 2\b/ }));
 		await user.click(screen.getByRole("menuitem", { name: "level:off" }));
 		await user.click(screen.getByRole("menuitem", { name: "Follow default" }));
-		expect(onModelSelect).toHaveBeenCalledWith("alpha/m2");
-		expect(onReasoningSelect).toHaveBeenCalledWith("off");
-		expect(onEmpty).toHaveBeenCalledTimes(1);
+		expect(picks).toEqual(["model:alpha/m2", "level:off", "empty"]);
 		expect(screen.getByPlaceholderText("Search models")).toBeTruthy();
 	});
 });

@@ -33,14 +33,13 @@ describe("projectImagesToText", () => {
 	});
 
 	it("does not recognize the same image twice across calls", async () => {
-		const recognizer = fakeRecognizer(async () => ({ kind: "text", text: "hello" }));
+		const recognizer = numberedRecognizer();
 		const cache = new ImageTextCache();
 
 		await projectImagesToText([userImage("same")], recognizer, cache, signal());
 		const second = await projectImagesToText([toolImage("same")], recognizer, cache, signal());
 
-		expect(recognizer.recognize).toHaveBeenCalledTimes(1);
-		expect(contentOf(second[0])).toEqual([{ type: "text", text: `${OCR_PREFIX}hello` }]);
+		expect(contentOf(second[0])).toEqual([{ type: "text", text: `${OCR_PREFIX}ocr#1` }]);
 	});
 
 	it("shows an empty-result note and caches it", async () => {
@@ -50,7 +49,11 @@ describe("projectImagesToText", () => {
 	});
 
 	it("turns unavailable and thrown failures into placeholders without retrying the same image", async () => {
-		const unavailable = fakeRecognizer(async () => ({ kind: "unavailable", reason: "engine missing" }));
+		// 只有第一次识别失败；同一张图若再识别一次，就会拿到 "late" 而不是占位说明。
+		let attempts = 0;
+		const unavailable = fakeRecognizer(async () =>
+			++attempts === 1 ? { kind: "unavailable", reason: "engine missing" } : { kind: "text", text: "late" },
+		);
 		const thrown = fakeRecognizer(async () => {
 			throw new Error("boom");
 		});
@@ -63,19 +66,20 @@ describe("projectImagesToText", () => {
 		const missing = "[Image omitted: the current model cannot view images and OCR is unavailable (engine missing)]";
 		expect(contentOf(first[0])).toEqual([{ type: "text", text: missing }]);
 		expect(contentOf(again[0])).toEqual([{ type: "text", text: missing }]);
-		expect(unavailable.recognize).toHaveBeenCalledTimes(1);
 		expect(contentOf(other[0])).toEqual([
 			{ type: "text", text: "[Image omitted: the current model cannot view images and OCR is unavailable (boom)]" },
 		]);
 	});
 
 	it("recognizes at most 20 new images per call", async () => {
-		const recognizer = fakeRecognizer(async () => ({ kind: "text", text: "t" }));
+		const recognizer = numberedRecognizer();
 		const messages = Array.from({ length: 21 }, (_, index) => userImage(`img-${index}`));
 
 		const projected = await projectImagesToText(messages, recognizer, new ImageTextCache(), signal());
 
-		expect(recognizer.recognize).toHaveBeenCalledTimes(20);
+		expect(new Set(projected.slice(0, 20).map((message) => contentOf(message)[0]?.text))).toEqual(
+			new Set(Array.from({ length: 20 }, (_, index) => `${OCR_PREFIX}ocr#${index + 1}`)),
+		);
 		expect(contentOf(projected[20])).toEqual([
 			{ type: "text", text: "[Image omitted: too many images to OCR in one request]" },
 		]);
@@ -153,11 +157,15 @@ describe("model call finalizer image projection", () => {
 	});
 
 	it("leaves images untouched for a vision model", async () => {
-		const recognizer = fakeRecognizer(async () => ({ kind: "text", text: "hi" }));
+		const recognized: string[] = [];
+		const recognizer = fakeRecognizer(async (image) => {
+			recognized.push(image.data);
+			return { kind: "text", text: "hi" };
+		});
 		const messages = [userImage("p")];
 		const result = await run(finalizer(recognizer), visionModel, messages);
 		expect(result[0]).toBe(messages[0]);
-		expect(recognizer.recognize).not.toHaveBeenCalled();
+		expect(recognized).toEqual([]);
 	});
 
 	it("projects for a vision model that the session marked unsupported, including per-turn clones", async () => {
@@ -177,7 +185,13 @@ describe("model call finalizer image projection", () => {
 });
 
 function fakeRecognizer(impl: (image: ImageContent) => Promise<ImageTextRecognition>) {
-	return { recognize: vi.fn((image: ImageContent) => impl(image)) } satisfies ImageTextRecognizer;
+	return { recognize: (image: ImageContent) => impl(image) } satisfies ImageTextRecognizer;
+}
+
+/** 第 n 次识别返回 "ocr#n"：结果文字本身就能说明识别了几次、有没有命中缓存。 */
+function numberedRecognizer(): ImageTextRecognizer {
+	let recognitions = 0;
+	return fakeRecognizer(async () => ({ kind: "text", text: `ocr#${++recognitions}` }));
 }
 
 function signal(): AbortSignal {

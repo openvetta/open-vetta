@@ -115,7 +115,10 @@ describe("useMcpSettingsModel", () => {
 			{ slow: { command: "node", args: ["server.mjs"] } },
 		],
 	])("adds connectors pasted as %s", async (_label, pasted, expectedServers) => {
-		const set = vi.fn(async () => undefined);
+		let persisted: unknown;
+		const set = async (config: unknown) => {
+			persisted = config;
+		};
 		(window as unknown as { vetta: unknown }).vetta = {
 			mcp: {
 				get: vi.fn(async () => ({ mcpServers: { existing: { command: "existing-command" } } })),
@@ -138,13 +141,16 @@ describe("useMcpSettingsModel", () => {
 		});
 
 		expect(added).toBe(true);
-		expect(set).toHaveBeenCalledWith({
+		expect(persisted).toEqual({
 			mcpServers: { existing: { command: "existing-command" }, ...expectedServers },
 		});
 	});
 
 	it("rejects a pasted server definition that has no name", async () => {
-		const set = vi.fn(async () => undefined);
+		let persisted: unknown;
+		const set = async (config: unknown) => {
+			persisted = config;
+		};
 		(window as unknown as { vetta: unknown }).vetta = {
 			mcp: {
 				get: vi.fn(async () => ({ mcpServers: {} })),
@@ -168,7 +174,7 @@ describe("useMcpSettingsModel", () => {
 
 		expect(added).toBe(false);
 		expect(result.current.jsonError).toBe("jsonPasteNoServers");
-		expect(set).not.toHaveBeenCalled();
+		expect(persisted).toBeUndefined();
 	});
 
 	it("keeps the add dialog open and reports invalid MCP JSON", async () => {

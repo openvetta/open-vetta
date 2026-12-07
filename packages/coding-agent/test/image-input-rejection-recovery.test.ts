@@ -8,7 +8,7 @@ import {
 	type Model,
 } from "@vetta/ai";
 import type { ContextPreparationInput, RuntimeSessionObservationEvent } from "@vetta/runtime-core/kernel";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { CodingAgentImageRequestFailureRecovery } from "../src/compaction/runtime/image-request-failure-recovery.js";
 import { DefaultCodingAgentContextRuntime } from "../src/compaction/runtime/index.js";
 import type { ImageTextRecognizer } from "../src/model-context/image-text-recognition.js";
@@ -37,7 +37,7 @@ const REJECTION = { message: "400 image input is not supported", statusCode: 400
 
 describe("image input rejection recovery", () => {
 	it("marks the model, replaces images with OCR text and retries", async () => {
-		const { recovery, projection, recognizer } = setup();
+		const { recovery, projection } = setup();
 		const error = failed(REJECTION);
 
 		const result = await recovery.recover(
@@ -57,8 +57,7 @@ describe("image input rejection recovery", () => {
 			modelId: "small-vl",
 		});
 		expect(result?.messages).toHaveLength(1);
-		expect(content(result?.messages[0])).toEqual([{ type: "text", text: `${OCR_PREFIX}text:pic` }]);
-		expect(recognizer.recognize).toHaveBeenCalledTimes(1);
+		expect(content(result?.messages[0])).toEqual([{ type: "text", text: `${OCR_PREFIX}text:pic#1` }]);
 	});
 
 	it("keeps omitting images for a bad-image error without marking the model", async () => {
@@ -126,7 +125,8 @@ describe("image input rejection recovery", () => {
 			signal(),
 		);
 
-		expect(content(finalized[0])).toEqual([{ type: "text", text: `${OCR_PREFIX}text:pic` }]);
+		// #1 说明后续调用复用了恢复时识别出的文字，没有再识别一次。
+		expect(content(finalized[0])).toEqual([{ type: "text", text: `${OCR_PREFIX}text:pic#1` }]);
 	});
 
 	it("reports the notice once through the context runtime and never loops", async () => {
@@ -195,11 +195,16 @@ describe("image input rejection recovery", () => {
 });
 
 function setup() {
+	// 识别结果带上第几次识别，结果文字本身就能说明有没有重复识别。
+	let recognitions = 0;
 	const recognizer = {
-		recognize: vi.fn(async (image: ImageContent) => ({ kind: "text" as const, text: `text:${image.data}` })),
+		recognize: async (image: ImageContent) => ({
+			kind: "text" as const,
+			text: `text:${image.data}#${++recognitions}`,
+		}),
 	} satisfies ImageTextRecognizer;
 	const projection = createCodingAgentImageTextProjection(recognizer);
-	return { recognizer, projection, recovery: new CodingAgentImageRequestFailureRecovery(projection) };
+	return { projection, recovery: new CodingAgentImageRequestFailureRecovery(projection) };
 }
 
 function failed(input: { message: string; statusCode?: number }): AssistantMessage {

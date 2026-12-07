@@ -15,7 +15,8 @@ const captured = vi.hoisted(() => ({
 	insertMemberToken: vi.fn(),
 	removeMemberToken: vi.fn(),
 	replaceInputSegments: vi.fn(),
-	focusInputEditor: vi.fn(),
+	/** 编辑器收到的操作顺序：写回后要把焦点还给输入框，用户才能接着改。 */
+	editorOps: [] as string[],
 	composer: undefined as PluginComposerActionsProps | undefined,
 }));
 
@@ -51,8 +52,13 @@ vi.mock("../../components/input-bar/editor/inputEditorHandle", async () => ({
 	)),
 	insertMemberToken: captured.insertMemberToken,
 	removeMemberToken: captured.removeMemberToken,
-	replaceInputSegments: captured.replaceInputSegments,
-	focusInputEditor: captured.focusInputEditor,
+	replaceInputSegments: (...args: unknown[]) => {
+		captured.editorOps.push("replace");
+		return captured.replaceInputSegments(...args);
+	},
+	focusInputEditor: () => {
+		captured.editorOps.push("focus");
+	},
 }));
 
 vi.mock("react-i18next", () => ({
@@ -309,8 +315,9 @@ describe("TeamComposerConnector", () => {
 			expect(composerDraft()).toMatchObject({ hasDraft: true });
 			expect(composerDraft().read()).toBe("@research review this");
 
+			captured.editorOps.length = 0;
 			composerDraft().replace("@research please review, then @build ships it. Mail me@build.com, not @builds.");
-			expect(captured.focusInputEditor).toHaveBeenCalled();
+			expect(captured.editorOps).toEqual(["replace", "focus"]);
 			const [segments] = captured.replaceInputSegments.mock.calls.at(-1) ?? [];
 			expect(segments).toEqual([
 				expect.objectContaining({ kind: "member", memberId: "member-1", handle: "research" }),

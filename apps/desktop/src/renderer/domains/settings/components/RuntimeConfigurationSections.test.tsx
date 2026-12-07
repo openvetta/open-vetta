@@ -294,7 +294,11 @@ describe("Agent 设置的工具加载配置", () => {
 				},
 			],
 		});
-		const set = vi.fn(async (_id: string, patch: RuntimeConfigurationJsonObject) => toolsCatalog(patch));
+		const saved: Array<[string, RuntimeConfigurationJsonObject]> = [];
+		const set = async (id: string, patch: RuntimeConfigurationJsonObject) => {
+			saved.push([id, patch]);
+			return toolsCatalog(patch);
+		};
 		(window as unknown as { vetta: unknown }).vetta = {
 			runtimeConfiguration: {
 				list: vi.fn(async () => toolsCatalog({ loadOnDemand: true })),
@@ -309,6 +313,7 @@ describe("Agent 设置的工具加载配置", () => {
 		const toggle = await screen.findByRole("switch", { name: "按需加载工具" });
 		expect(toggle.getAttribute("aria-checked")).toBe("true");
 		await userEvent.click(toggle);
-		await waitFor(() => expect(set).toHaveBeenCalledWith("coding.tools", { loadOnDemand: false }));
+		await waitFor(() => expect(saved).toEqual([["coding.tools", { loadOnDemand: false }]]));
+		expect(toggle.getAttribute("aria-checked")).toBe("false");
 	});
 });
