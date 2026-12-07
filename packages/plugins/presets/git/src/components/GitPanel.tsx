@@ -52,6 +52,9 @@ export function GitPanel(): JSX.Element {
 
 	// 本轮视图跟着审阅走：新一轮开始（或没有改动）时它消失，回到变更视图。
 	const activeView: ViewTab = view === "review" && !review ? "changes" : view;
+	// 不是 Git 仓库的目录（SVN 检出、普通文件夹）也有本轮审阅，快照存在影子仓库里；
+	// 那里没有变更列表和提交图可看，面板只剩「本轮」一个视图。
+	const shadowReview = review?.repo.kind === "shadow" && (state.kind === "not-repo" || state.kind === "no-git") ? review : null;
 
 	const load = useCallback(async (): Promise<void> => {
 		const id = ++loadIdRef.current;
@@ -133,6 +136,8 @@ export function GitPanel(): JSX.Element {
 			<div className="flex h-9 shrink-0 items-center justify-between px-2">
 				{state.kind === "ready" ? (
 					<SegmentedControl items={viewItems} value={activeView} onChange={setView} className="h-7" />
+				) : shadowReview ? (
+					<div className="flex items-center gap-1.5 text-[12px] font-medium text-foreground">{t("view.tabReview")}</div>
 				) : (
 					<div className="flex items-center gap-1.5 text-[12px] font-medium text-foreground">
 						<GitIcon className="h-3.5 w-3.5 text-muted-foreground" />
@@ -151,8 +156,14 @@ export function GitPanel(): JSX.Element {
 			{state.kind === "loading" && <div className="px-3 py-4 text-[12px] text-muted-foreground">{t("state.loading")}</div>}
 			{state.kind === "no-cwd" && <div className="px-3 py-4 text-[12px] text-muted-foreground">{t("state.noCwd")}</div>}
 			{state.kind === "error" && <div className="px-3 py-4 text-[12px] text-rose-500">{state.message}</div>}
-			{state.kind === "not-repo" && <InitRepoCta onInit={handleInit} />}
-			{state.kind === "no-git" && <NoGitCta onRecheck={load} />}
+			{shadowReview ? (
+				<TurnReviewView review={shadowReview} focusPath={reviewFocus} onFocusPath={setReviewFocus} />
+			) : (
+				<>
+					{state.kind === "not-repo" && <InitRepoCta onInit={handleInit} />}
+					{state.kind === "no-git" && <NoGitCta onRecheck={load} />}
+				</>
+			)}
 			{state.kind === "ready" &&
 				(activeView === "graph" ? (
 					<GraphView root={state.root} reloadToken={graphReloadToken} />

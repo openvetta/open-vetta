@@ -20,7 +20,7 @@
 				"items": [
 					{
 						"title": "审阅本轮改动",
-						"description": "每轮对话后列出 Agent 真正改了什么，可逐个文件撤回或恢复，在 diff 行旁留言并一次发回给 Agent。",
+						"description": "每轮对话后列出 Agent 真正改了什么，可逐个文件撤回或恢复，在 diff 行旁留言并一次发回给 Agent。SVN 等非 Git 项目也能用。",
 						"icon": "solar:chat-square-code-linear"
 					},
 					{

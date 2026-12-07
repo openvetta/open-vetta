@@ -1,5 +1,6 @@
 import { readJsonFile, writeJsonFile } from "@vetta-org/plugin-sdk";
-import { getGitCommand, getStorageApi } from "./runtime";
+import { getStorageApi } from "./runtime";
+import { type SnapshotRepo, snapshotGit } from "./snapshotRepo";
 import type { ReviewComment, TurnReview } from "./turnReview";
 
 /**
@@ -18,9 +19,12 @@ const MAX_SAVED = 30;
 
 const FILE_VERSION = 1;
 
-interface SavedReview extends Omit<TurnReview, "reverted"> {
+interface SavedReview extends Omit<TurnReview, "reverted" | "repo"> {
 	reverted: string[];
 	savedAt: number;
+	repo?: SnapshotRepo;
+	/** Written before shadow repositories existed: always a Git repository root. */
+	root?: string;
 }
 
 interface SavedFile {
@@ -32,10 +36,20 @@ function toSaved(review: TurnReview, savedAt: number): SavedReview {
 	return { ...review, reverted: [...review.reverted], savedAt };
 }
 
+function savedRepo(saved: SavedReview): SnapshotRepo | null {
+	const repo = saved.repo;
+	if (repo?.kind === "repo" && typeof repo.root === "string") return { kind: "repo", root: repo.root };
+	if (repo?.kind === "shadow" && typeof repo.root === "string" && typeof repo.gitDir === "string") {
+		return { kind: "shadow", root: repo.root, gitDir: repo.gitDir };
+	}
+	return typeof saved.root === "string" ? { kind: "repo", root: saved.root } : null;
+}
+
 function fromSaved(saved: SavedReview): TurnReview | null {
+	const repo = saved ? savedRepo(saved) : null;
 	if (
 		typeof saved?.cwd !== "string" ||
-		typeof saved.root !== "string" ||
+		!repo ||
 		typeof saved.before !== "string" ||
 		typeof saved.after !== "string" ||
 		!Array.isArray(saved.files) ||
@@ -46,7 +60,7 @@ function fromSaved(saved: SavedReview): TurnReview | null {
 	const comments: ReviewComment[] = Array.isArray(saved.comments) ? saved.comments : [];
 	return {
 		cwd: saved.cwd,
-		root: saved.root,
+		repo,
 		before: saved.before,
 		after: saved.after,
 		files: saved.files,
@@ -59,14 +73,15 @@ function fromSaved(saved: SavedReview): TurnReview | null {
 }
 
 /**
- * Snapshot trees are loose objects no ref points at, so `git gc` prunes them
- * after its grace period (two weeks by default). A review whose trees are gone
- * can no longer show a diff or put anything back, and is dropped.
+ * In a Git repository snapshot trees are loose objects no ref points at, so
+ * `git gc` prunes them after its grace period (two weeks by default); a shadow
+ * repository drops them once a later turn replaces the review. A review whose
+ * trees are gone can no longer show a diff or put anything back, and is dropped.
  */
 async function treesExist(review: TurnReview): Promise<boolean> {
 	try {
 		for (const tree of [review.before, review.after]) {
-			const res = await getGitCommand().run("git", ["cat-file", "-e", `${tree}^{tree}`], { cwd: review.root });
+			const res = await snapshotGit(review.repo, ["cat-file", "-e", `${tree}^{tree}`]);
 			if (res.exitCode !== 0) return false;
 		}
 		return true;
