@@ -49,6 +49,14 @@ export function createNodeVettaDesktopCommandPort(
 	};
 }
 
+let sharedDesktopCommandPort: DesktopCommandPort | undefined;
+
+/** 进程级共享的桌面端命令端口：工具与图片文字识别器复用同一份定位与执行实现。 */
+export function getNodeVettaDesktopCommandPort(): DesktopCommandPort {
+	sharedDesktopCommandPort ??= createNodeVettaDesktopCommandPort();
+	return sharedDesktopCommandPort;
+}
+
 interface VettaExecutableLocationOptions {
 	readonly platform: NodeJS.Platform;
 	readonly environment: Readonly<Record<string, string | undefined>>;

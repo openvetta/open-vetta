@@ -69,5 +69,6 @@ export {
 } from "./tool-environment.js";
 export {
 	createNodeVettaDesktopCommandPort,
+	getNodeVettaDesktopCommandPort,
 	type NodeVettaDesktopCommandPortOptions,
 } from "./vetta-desktop-command-port.js";
