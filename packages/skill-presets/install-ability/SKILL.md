@@ -1,6 +1,6 @@
 ---
 name: install-ability
-description: 在本机 Vetta 中安装能力——插件（plugin）、Skill 与 MCP 服务器。用户说「装一个插件 / install plugin / 从能力市场安装 / 加一个 MCP server / 配置 MCP / 装个 skill」，或插件装完没生效、需要 reload、pending 版本没应用时使用。不用于安装 npm 依赖、IDE 插件、浏览器扩展，也不用于开发插件（那是 plugin-workbench）或创作 Skill（那是 create-skill）。
+description: 在本机 Vetta 中安装能力——插件（plugin）、Skill 与 MCP 服务器。用户说「装一个插件 / install plugin / 从能力市场安装 / 加一个 MCP server / 配置 MCP / 装个 skill」，或插件装完没生效、需要 reload、pending 版本没应用时使用。不用于安装 npm 依赖、IDE 插件、浏览器扩展，也不用于开发插件（那是 plugin-dev）或创作 Skill（那是 create-skill）。
 metadata:
   version: 1.0.0
   author: Vetta
@@ -56,12 +56,6 @@ npx @vetta-org/plugin-cli reload <plugin-id>
 
 `.` 表示「当前插件工程」（会先 pack）。加 `--json` 便于解析结果。
 
-npx 不可用或离线时，用系统插件「制作插件」内置的同一份 CLI：先 `plugins.query` → `{"operation":"get","id":"plugin-workbench"}` 取 `rootPath`，再
-
-```bash
-node "{workbenchRoot}/agent/cli/vetta-plugin-cli.js" add <source> --json
-```
-
 CLI 不直接写插件目录，它把请求交给正在运行的宿主校验、审批、安装。npm 包会以关闭生命周期脚本的方式下载，只解出 `package.json#vetta.archive` 声明的那个归档。
 
 ### 2.2 安装后必须重载（本 skill 的核心）
@@ -104,7 +98,7 @@ plugins.manage {"operation":"install-from-url","url":"https://…/x.zip"}
 plugins.manage {"operation":"reload","id":"<plugin-id>"}
 ```
 
-本地路径安装用 `install-from-path`（zip 绝对路径 + `"enable": true`）。若目标是「制作插件」工作台里的工程，改为引导用户点面板的「应用到 Vetta」，那条路径不弹确认。
+本地路径安装用 `install-from-path`（zip 绝对路径 + `"enable": true`）。
 
 ### 2.5 退出码
 
