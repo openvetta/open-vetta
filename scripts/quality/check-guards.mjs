@@ -151,7 +151,6 @@ export function createQuickGuardPlan(inputFiles) {
 		matchesAny(files, [
 			/^(?:package\.json|turbo\.json|vercel\.json)$/u,
 			/^apps\/docs-site\/(?:package\.json|vercel\.json)$/u,
-			/^packages\/plugins\/presets\/plugin-workbench\/package\.json$/u,
 		])
 	) {
 		add("turbo-config");

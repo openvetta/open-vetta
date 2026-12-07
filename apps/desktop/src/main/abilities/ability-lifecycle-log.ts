@@ -5,6 +5,7 @@ const log = getAppLogger("ability");
 
 type ResourceLifecycleEvent = Extract<AppMonitorEvent, { type: "resource.lifecycle" }>;
 
+// "plugin-workbench" 已下线，但用户磁盘上的旧日志行仍带这个值，类型里保留以便读取。
 export type AbilityInstallMode = "marketplace" | "manual-package" | "plugin-cli" | "plugin-workbench" | "plugin-api";
 
 export type AbilityArtifactKind =

@@ -288,7 +288,6 @@ export class PluginLifecycleService {
 
 function installMode(options: PluginInstallOptions | undefined, fallback: "manual-package" | "plugin-api") {
 	if (options?.initiator === "plugin-cli") return "plugin-cli" as const;
-	if (options?.initiator === "plugin-workbench") return "plugin-workbench" as const;
 	return fallback;
 }
 

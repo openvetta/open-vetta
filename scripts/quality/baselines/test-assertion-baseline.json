@@ -594,7 +594,6 @@
     "packages/plugins/presets/content-creation/test/imported-media-file.test.ts": 1,
     "packages/plugins/presets/content-creation/test/workspace.test.ts": 1,
     "packages/plugins/presets/open-in-app/test/OpenInApp.test.tsx": 1,
-    "packages/plugins/presets/plugin-workbench/src/reinstall.test.ts": 1,
     "packages/plugins/presets/scripts/test/discover.test.ts": 1,
     "packages/plugins/presets/vetta-actions/src/domains/im.test.ts": 1,
     "packages/plugins/presets/vetta-ui-design/test/canvas-open-request.test.tsx": 1,

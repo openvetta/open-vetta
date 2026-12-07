@@ -12,7 +12,6 @@ const REQUIRED_BUILD_ENV = ["NODE_ENV", "VETTA_PLUGIN_DEV_WATCH", "VETTA_PLUGIN_
 const REQUIRED_BUILD_OUTPUTS = ["dist/**", "release/**", ".next/**", "!.next/cache/**"];
 const REQUIRED_DESKTOP_BUILD_ENV = ["NODE_ENV", "VETTA_*", "VETD_*"];
 const REQUIRED_DOCS_BUILD_ENV = ["DOCS_SITE_URL", "NODE_ENV"];
-const PLUGIN_WORKBENCH_DOCS_INPUT = "$TURBO_ROOT$/docs/plugin/**";
 
 function missingValues(actual, required) {
 	const values = new Set(actual ?? []);
@@ -31,7 +30,6 @@ export function findTurboConfigurationProblems({
 	const build = turboConfig.tasks?.build ?? {};
 	const desktopBuild = turboConfig.tasks?.["@vetta/desktop#build"] ?? {};
 	const docsBuild = turboConfig.tasks?.["@vetta/docs-site#build"] ?? {};
-	const pluginWorkbenchBuild = turboConfig.tasks?.["@vetta/plugin-plugin-workbench#build"] ?? {};
 
 	for (const value of missingValues(turboConfig.globalDependencies, REQUIRED_GLOBAL_DEPENDENCIES)) {
 		problems.push(`turbo globalDependencies 缺少 ${value}`);
@@ -59,18 +57,6 @@ export function findTurboConfigurationProblems({
 	}
 	if (!docsBuild.dependsOn?.includes("^build")) {
 		problems.push('turbo docs build.dependsOn 必须包含 "^build"');
-	}
-	for (const value of missingValues(pluginWorkbenchBuild.env, REQUIRED_BUILD_ENV)) {
-		problems.push(`plugin-workbench build.env 缺少 ${value}`);
-	}
-	for (const value of missingValues(pluginWorkbenchBuild.outputs, REQUIRED_BUILD_OUTPUTS)) {
-		problems.push(`plugin-workbench build.outputs 缺少 ${value}`);
-	}
-	if (!pluginWorkbenchBuild.dependsOn?.includes("^build")) {
-		problems.push('plugin-workbench build.dependsOn 必须包含 "^build"');
-	}
-	if (!pluginWorkbenchBuild.inputs?.includes(PLUGIN_WORKBENCH_DOCS_INPUT)) {
-		problems.push(`plugin-workbench build.inputs 缺少 ${PLUGIN_WORKBENCH_DOCS_INPUT}`);
 	}
 	if (!build.dependsOn?.includes("^build")) {
 		problems.push('turbo build.dependsOn 必须包含 "^build"');

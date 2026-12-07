@@ -13,7 +13,6 @@
         "svg-viewer",
         "git",
         "scripts",
-        "plugin-workbench",
         "browser",
         "open-in-app",
         "prompt-optimizer"
@@ -30,7 +29,6 @@
         "svg-viewer",
         "git",
         "scripts",
-        "plugin-workbench",
         "browser",
         "open-in-app",
         "prompt-optimizer"

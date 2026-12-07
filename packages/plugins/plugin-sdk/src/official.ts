@@ -655,7 +655,7 @@ export interface PluginOfficialApi {
 		installFromPath(
 			path: string,
 			options?: {
-				initiator?: "plugin-cli" | "plugin-workbench";
+				initiator?: "plugin-cli";
 				grantedPermissions?: string[];
 				enable?: boolean;
 				source?: "archive" | "npm";

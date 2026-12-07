@@ -92,7 +92,7 @@ export type { SetPluginDevLinkOptions } from "./plugin-dev-link-service.js";
 
 /**
  * Tell every renderer to re-list and re-load plugins (MF remotes + activity tabs).
- * Without this, install/enable via Action or workbench leaves the UI on the pre-install set.
+ * Without this, install/enable via Action or CLI leaves the UI on the pre-install set.
  */
 /**
  * 主进程内部的插件变更订阅。

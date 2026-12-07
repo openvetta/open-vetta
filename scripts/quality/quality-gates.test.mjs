@@ -840,11 +840,6 @@ describe("Turborepo build orchestration", () => {
 		expect(docsBuild.env).toEqual(["DOCS_SITE_URL", "NODE_ENV"]);
 		expect(docsBuild.dependsOn).toContain("^build");
 		expect(docsBuild.outputs).toContain(".next/**");
-		const pluginWorkbenchBuild = turboConfig.tasks["@vetta/plugin-plugin-workbench#build"];
-		expect(pluginWorkbenchBuild.inputs).toContain("$TURBO_ROOT$/docs/plugin/**");
-		expect(pluginWorkbenchBuild.dependsOn).toContain("^build");
-		expect(pluginWorkbenchBuild.outputs).toContain("release/**");
-		expect(pluginWorkbenchBuild.env).toEqual(expect.arrayContaining(turboConfig.tasks.build.env));
 	});
 
 	it("keeps Desktop build and remote cache outside the initial cache boundary", () => {
