@@ -488,7 +488,10 @@
 			"usage": "Context {{tokens}} tokens used ({{percent}}%, {{window}} window)"
 		},
 		"details": {
-			"title": "Context composition (latest call)",
+			"stageTitle": "Context composition",
+			"description": "What the latest call sent to the model, grouped by source. Open a group to see each item in it.",
+			"model": "Model",
+			"close": "Close",
 			"actual": "Actual input",
 			"section": "Section",
 			"category": "Category",
