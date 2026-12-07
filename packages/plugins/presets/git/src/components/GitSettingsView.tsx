@@ -87,66 +87,69 @@ export function GitSettingsView(): JSX.Element {
 	}
 
 	return (
-		<div className="mx-auto flex w-full max-w-2xl flex-col gap-2 px-6 py-5">
-			<div>
-				<h1 className="text-[15px] font-semibold text-foreground">{t("settings.title")}</h1>
-				<p className="mt-1 mb-4 text-[12px] leading-relaxed text-muted-foreground">{t("settings.tagline")}</p>
-			</div>
-
-			{!gitAvailable && <NoGitBanner onRecheck={checkGit} />}
-
-			<SettingSection
-				section={{ id: "git-commit-message", title: t("settings.commitSectionTitle") }}
-			>
-				<div className="px-4 py-3">
-					<div className="text-[13px] font-medium text-foreground">{t("settings.templateTitle")}</div>
-					<div className="mt-0.5 text-[12px] leading-relaxed text-muted-foreground">
-						{t("settings.templateHint")}
-					</div>
-					<textarea
-						value={settings.messageTemplate}
-						onChange={(event) => update({ messageTemplate: event.target.value })}
-						rows={6}
-						placeholder={t("settings.templatePlaceholder")}
-						className="mt-2 w-full resize-y rounded-md border border-border bg-background px-2.5 py-2 text-[12px] leading-relaxed text-foreground outline-none placeholder:text-muted-foreground/70 focus:border-ring"
-					/>
+		// 宿主把插件页铺满且不替它滚动（外层 overflow-hidden、插件根是 display: contents），滚动容器得自己给。
+		<div className="min-h-0 flex-1 overflow-y-auto">
+			<div className="mx-auto flex w-full max-w-2xl flex-col gap-2 px-6 py-5">
+				<div>
+					<h1 className="text-[15px] font-semibold text-foreground">{t("settings.title")}</h1>
+					<p className="mt-1 mb-4 text-[12px] leading-relaxed text-muted-foreground">{t("settings.tagline")}</p>
 				</div>
-				<SettingRow title={t("settings.modelTitle")} description={t("settings.modelHint")} border={false}>
-					{/* 与会话输入栏、知识库设置同一个选择器：模型目录、服务商分栏与收藏都由宿主提供。 */}
-					<ModelPicker
-						value={settings.modelKey ?? null}
-						onChange={(modelKey) => update({ modelKey })}
-						emptyOption={{ label: t("settings.modelDefault") }}
-						placeholder={t("settings.modelDefault")}
-						ariaLabel={t("settings.modelTitle")}
-						className="w-56"
-					/>
-				</SettingRow>
-			</SettingSection>
 
-			<SettingSection
-				section={{ id: "git-panel-behavior", title: t("settings.behaviorSectionTitle") }}
-			>
-				<SettingRow title={t("settings.pushAfterCommitTitle")} description={t("settings.pushAfterCommitHint")}>
-					<Switch checked={settings.pushAfterCommit} onCheckedChange={(next) => update({ pushAfterCommit: next })} />
-				</SettingRow>
-				<SettingRow
-					title={t("settings.confirmDiscardTitle")}
-					description={t("settings.confirmDiscardHint")}
-					border={false}
+				{!gitAvailable && <NoGitBanner onRecheck={checkGit} />}
+
+				<SettingSection
+					section={{ id: "git-commit-message", title: t("settings.commitSectionTitle") }}
 				>
-					<Switch checked={settings.confirmDiscard} onCheckedChange={(next) => update({ confirmDiscard: next })} />
-				</SettingRow>
-			</SettingSection>
+					<div className="px-4 py-3">
+						<div className="text-[13px] font-medium text-foreground">{t("settings.templateTitle")}</div>
+						<div className="mt-0.5 text-[12px] leading-relaxed text-muted-foreground">
+							{t("settings.templateHint")}
+						</div>
+						<textarea
+							value={settings.messageTemplate}
+							onChange={(event) => update({ messageTemplate: event.target.value })}
+							rows={6}
+							placeholder={t("settings.templatePlaceholder")}
+							className="mt-2 w-full resize-y rounded-md border border-border bg-background px-2.5 py-2 text-[12px] leading-relaxed text-foreground outline-none placeholder:text-muted-foreground/70 focus:border-ring"
+						/>
+					</div>
+					<SettingRow title={t("settings.modelTitle")} description={t("settings.modelHint")} border={false}>
+						{/* 与会话输入栏、知识库设置同一个选择器：模型目录、服务商分栏与收藏都由宿主提供。 */}
+						<ModelPicker
+							value={settings.modelKey ?? null}
+							onChange={(modelKey) => update({ modelKey })}
+							emptyOption={{ label: t("settings.modelDefault") }}
+							placeholder={t("settings.modelDefault")}
+							ariaLabel={t("settings.modelTitle")}
+							className="w-56"
+						/>
+					</SettingRow>
+				</SettingSection>
 
-			<div className="mt-2 flex items-center gap-2">
-				<Button type="button" size="sm" onClick={() => void persist()}>
-					{t("settings.save")}
-				</Button>
-				<Button type="button" size="sm" variant="ghost" onClick={() => update(DEFAULT_SETTINGS)}>
-					{t("settings.reset")}
-				</Button>
-				{saved && <span className="text-[12px] text-emerald-500">{t("settings.saved")}</span>}
+				<SettingSection
+					section={{ id: "git-panel-behavior", title: t("settings.behaviorSectionTitle") }}
+				>
+					<SettingRow title={t("settings.pushAfterCommitTitle")} description={t("settings.pushAfterCommitHint")}>
+						<Switch checked={settings.pushAfterCommit} onCheckedChange={(next) => update({ pushAfterCommit: next })} />
+					</SettingRow>
+					<SettingRow
+						title={t("settings.confirmDiscardTitle")}
+						description={t("settings.confirmDiscardHint")}
+						border={false}
+					>
+						<Switch checked={settings.confirmDiscard} onCheckedChange={(next) => update({ confirmDiscard: next })} />
+					</SettingRow>
+				</SettingSection>
+
+				<div className="mt-2 flex items-center gap-2">
+					<Button type="button" size="sm" onClick={() => void persist()}>
+						{t("settings.save")}
+					</Button>
+					<Button type="button" size="sm" variant="ghost" onClick={() => update(DEFAULT_SETTINGS)}>
+						{t("settings.reset")}
+					</Button>
+					{saved && <span className="text-[12px] text-emerald-500">{t("settings.saved")}</span>}
+				</div>
 			</div>
 		</div>
 	);

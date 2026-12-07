@@ -57,6 +57,18 @@ describe("Git settings page chrome", () => {
 		expect(document.querySelector('[data-setting-section-id="git-panel-behavior"]')).not.toBeNull();
 	});
 
+	it("scrolls itself, because the host fills the page but does not scroll plugin views", async () => {
+		host();
+		const { container } = render(<GitSettingsView />);
+
+		await screen.findByText("settings.commitSectionTitle");
+		// jsdom 没有布局，只能看结构：最外层要能在宿主的 flex 列里收缩（min-h-0 flex-1）并纵向滚动，
+		// 整页内容（含底部的保存按钮）都在这个容器里。
+		const root = container.firstElementChild as HTMLElement;
+		expect(root.className.split(" ")).toEqual(expect.arrayContaining(["min-h-0", "flex-1", "overflow-y-auto"]));
+		expect(root.contains(screen.getByRole("button", { name: "settings.save" }))).toBe(true);
+	});
+
 	it("uses the host model picker and shows the saved model key", async () => {
 		host();
 		render(<GitSettingsView />);
