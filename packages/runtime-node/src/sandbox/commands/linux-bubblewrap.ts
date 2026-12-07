@@ -8,6 +8,7 @@ import type { ForegroundCommandOperations } from "@vetta/runtime-tools";
 import { findUnixExecutableOnPath, resolveLinuxBubblewrapPath } from "../executables.js";
 import { getSandboxShellGrant } from "../sandbox-permissions.js";
 import type { NodeSandboxEnvironment, NodeSandboxShell } from "./contracts.js";
+import { resolveGitGlobalConfig } from "./git-config.js";
 
 const LINUX_ENV_WHITELIST = [
 	"PATH",
@@ -134,6 +135,7 @@ function collectEnvReadOnlyMounts(env: NodeSandboxEnvironment | undefined): {
 		env?.NPM_CONFIG_USERCONFIG ?? process.env.NPM_CONFIG_USERCONFIG,
 		env?.PIP_CONFIG_FILE ?? process.env.PIP_CONFIG_FILE,
 		endpointFile,
+		resolveGitGlobalConfig(),
 	]
 		.map(existingFile)
 		.filter((path): path is string => path !== undefined);
@@ -252,6 +254,8 @@ export function buildLinuxSandboxArgs(
 						: baseEnv[key];
 		if (typeof value === "string" && value.length > 0) args.push("--setenv", key, value);
 	}
+	const gitGlobalConfig = resolveGitGlobalConfig();
+	if (gitGlobalConfig) args.push("--setenv", "GIT_CONFIG_GLOBAL", gitGlobalConfig);
 	args.push("--setenv", "HOME", SANDBOX_HOME, "--setenv", "TMPDIR", "/tmp", "--setenv", "PWD", cwd);
 	args.push("--chdir", cwd, "--", shell.executable, ...shell.args, command);
 	return args;

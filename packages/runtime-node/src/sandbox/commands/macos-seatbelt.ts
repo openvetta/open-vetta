@@ -8,6 +8,7 @@ import type { SandboxShellGrant } from "@vetta/runtime-core/sandbox";
 import type { ForegroundCommandOperations } from "@vetta/runtime-tools";
 import { getSandboxShellGrant } from "../sandbox-permissions.js";
 import type { NodeSandboxEnvironment, NodeSandboxShell } from "./contracts.js";
+import { resolveGitGlobalConfig } from "./git-config.js";
 
 const MACOS_ENV_WHITELIST = ["PATH", "LANG", "LC_ALL", "TERM", "VETTA_CLI_APP_PATH"] as const;
 
@@ -140,6 +141,8 @@ function buildSandboxEnv(
 					: baseEnv[key];
 		if (typeof value === "string" && value.length > 0) nextEnv[key] = value;
 	}
+	const gitGlobalConfig = resolveGitGlobalConfig();
+	if (gitGlobalConfig) nextEnv.GIT_CONFIG_GLOBAL = gitGlobalConfig;
 	nextEnv.HOME = join(tempRoot, "home");
 	nextEnv.TMPDIR = join(tempRoot, "tmp");
 	nextEnv.PWD = cwd;
