@@ -2,6 +2,7 @@
 	"plugin.name": "Prompt Optimizer",
 	"plugin.description": "Adds a button left of the model picker in the input box that has a model rewrite what you're typing to be clearer and more specific. Rewrite directly, pick a direction first, or generate several versions and choose one.",
 	"action.title": "Optimize prompt",
+	"action.settings": "Settings",
 	"preset.clear.name": "Clearer",
 	"preset.clear.instruction": "Smooth the wording and remove vague or repeated phrases so the intent is obvious at a glance.",
 	"preset.specific.name": "More specific",

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, renderHook, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { PluginAiCompleteRequest, PluginAiStreamOptions, PluginComposerDraftApi } from "@vetta-org/plugin-sdk";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -7,6 +7,7 @@ import { cancelOptimize, getFlowState, startOptimize } from "../src/flow";
 import { OptimizeStage } from "../src/OptimizeStage";
 import { buildOptimizeRequest, cleanOptimizedText } from "../src/optimize";
 import { setRuntime } from "../src/runtime";
+import { useOptimizeAction } from "../src/useOptimizeAction";
 import { type OptimizerSettings, defaultSettings, parseSettings } from "../src/settings";
 
 vi.mock("@vetta-org/plugin-sdk", async (importOriginal) => {
@@ -230,6 +231,19 @@ describe("options optimization on the stage", () => {
 		await startOptimize(composer("draft"));
 		expect(getFlowState().phase).toBe("idle");
 		expect(notices).toEqual([expect.objectContaining({ message: "notice.noPresets" })]);
+	});
+});
+
+describe("input-box button", () => {
+	it("stays clickable with an empty draft and offers a settings shortcut in its hover card", () => {
+		const { result } = renderHook(() =>
+			useOptimizeAction({ surface: "conversation", cwd: null, hasDraft: false, draft: composer("") }),
+		);
+		expect(result.current.disabled).toBeUndefined();
+		expect(result.current.tooltipLinks?.map((link) => link.label)).toEqual(["action.settings"]);
+
+		result.current.tooltipLinks?.[0].onSelect();
+		expect(settingsOpened).toBe(1);
 	});
 });
 

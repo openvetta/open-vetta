@@ -2,6 +2,7 @@
 	"plugin.name": "优化提示词",
 	"plugin.description": "在输入框模型选择器左边加一个按钮，把正在写的话交给模型改写得更清楚、更具体。可以直接改写，也可以先挑优化方向，或一次生成几个版本挑一个。",
 	"action.title": "优化提示词",
+	"action.settings": "设置",
 	"preset.clear.name": "更清晰",
 	"preset.clear.instruction": "理顺语序，去掉含糊和重复的说法，让意图一眼能看懂。",
 	"preset.specific.name": "更具体",
