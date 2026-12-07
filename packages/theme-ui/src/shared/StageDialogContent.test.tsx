@@ -50,6 +50,34 @@ describe("StageDialogContent", () => {
 		expect(stage()).toBeNull();
 	});
 
+	it("puts toolbar entries left of the close button, in the given order", () => {
+		const clicks: string[] = [];
+		act(() =>
+			root.render(
+				<Dialog defaultOpen>
+					<StageDialogContent
+						closeLabel="Close poster"
+						toolbar={[
+							{ key: "settings", icon: "icon-[solar--settings-linear]", label: "Settings", onClick: () => clicks.push("settings") },
+							{ key: "help", icon: "icon-[solar--question-circle-linear]", label: "Help", onClick: () => clicks.push("help") },
+						]}
+						artwork={<p>Poster</p>}
+					>
+						<DialogTitle>Share poster</DialogTitle>
+						<DialogDescription>Save it as an image.</DialogDescription>
+					</StageDialogContent>
+				</Dialog>,
+			),
+		);
+		const labels = [...(stage()?.querySelectorAll('button:not([aria-hidden="true"])') ?? [])].map((button) =>
+			button.getAttribute("aria-label"),
+		);
+		expect(labels).toEqual(["Settings", "Help", "Close poster"]);
+
+		act(() => stage()?.querySelector<HTMLButtonElement>('button[aria-label="Settings"]')?.click());
+		expect(clicks).toEqual(["settings"]);
+	});
+
 	it("shows no close button without a label, and still closes on a backdrop click", () => {
 		openStage();
 		expect(stage()?.textContent).toContain("Poster");

@@ -36,7 +36,7 @@ export type { SegmentedControlItem, SegmentedControlProps } from "../shared/Segm
 export { SegmentedControl } from "../shared/SegmentedControl";
 export type { StageChoiceCardProps } from "../shared/StageChoiceCard";
 export { StageChoiceCard } from "../shared/StageChoiceCard";
-export type { StageDialogContentProps } from "../shared/StageDialogContent";
+export type { StageDialogContentProps, StageToolbarAction } from "../shared/StageDialogContent";
 export { StageDialogContent } from "../shared/StageDialogContent";
 export type { VettaKbdProps, VettaKbdSize } from "../shared/VettaKbd";
 export { VettaKbd } from "../shared/VettaKbd";

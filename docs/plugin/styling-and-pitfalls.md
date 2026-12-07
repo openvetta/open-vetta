@@ -239,7 +239,7 @@ vettaPluginFederation({
 | `SettingRow` | 分组卡片里的一行设置项卡片：左侧 `title` / `description`，右侧放控件（`children`）；`border={false}` 去掉底部分隔线（最后一行） |
 | `SettingHeading` | 与分组同款的 15px 小节标题。**必填 `section={{ id, title? }}`**（与 `SettingSection` 同形）：只传 `title` 会在渲染期读 `section.id` 而抛错 |
 | `SegmentedControl` | **分段控件**：并排若干互斥选项，选中项垫一枚圆角胶囊、切换时滑动过去（弹簧动画），与宿主设置页、能力页同一套。`items` 传 `{ key, label, icon?, count?, badge? }[]`（`count` 是跟在标题后的灰字计数，0 不显示；`badge` 是红色未读徽标）、`value` / `onChange` 受控，泛型推断 `key` 联合类型；`className` 加在容器上，`suppressLayoutAnimation` 在容器尺寸动画期间关掉指示器滑动以免抖动。需要 Desktop 0.6.21+ 与 `@vetta-org/theme-ui` `^0.2.0` |
-| `StageDialogContent` | **全屏舞台浮层**：没有卡片，内容直接放在模糊背景上，点空白处或按 Esc 关闭，与宿主「制作小票」「应用图标」同一套，适合海报、大图这类单件展示。`artwork` 是主体；`children` 可选，是右侧 240px 的说明列；`closeLabel` 可选，传入后窗口右上角出现圆形关闭按钮（已避开 Windows 窗口控制按钮），文字用作提示与读屏名称，**请传本地化文案**；`onOpenAutoFocus` / `onCloseAutoFocus` 控制焦点。需要 Desktop 0.6.39+ 与 `@vetta-org/theme-ui` `^0.2.1`，用法见[下文](#全屏舞台浮层-stagedialogcontent) |
+| `StageDialogContent` | **全屏舞台浮层**：没有卡片，内容直接放在模糊背景上，点空白处或按 Esc 关闭，与宿主「制作小票」「应用图标」同一套，适合海报、大图这类单件展示。`artwork` 是主体；`children` 可选，是右侧 240px 的说明列；`closeLabel` 可选，传入后窗口右上角出现圆形关闭按钮（已避开 Windows 窗口控制按钮），文字用作提示与读屏名称，**请传本地化文案**；`toolbar` 可选，是关闭按钮左侧的一排圆形图标入口（`{ key, icon, label, onClick }[]`，`icon` 是 iconify 类名，Desktop 0.6.42+）；`onOpenAutoFocus` / `onCloseAutoFocus` 控制焦点。需要 Desktop 0.6.39+ 与 `@vetta-org/theme-ui` `^0.2.1`，用法见[下文](#全屏舞台浮层-stagedialogcontent) |
 | `StageChoiceCard` | **舞台选择卡**：新会话页选项目、选智能体同款，深一档底色，悬停变亮，选中时隔一圈底色描一道蓝边。`selected` 必填，`highlighted` 表示键盘停在这一项；`role` 取 `"option"`（缺省，放进 `role="listbox"`）或 `"radio"`（放进 `role="radiogroup"`）；其余属性透传给 `<button>`，排版写在 `className` 里。蓝边画在卡片外 4px，滚动容器要留出余量（如 `p-1.5`）。需要 Desktop 0.6.42+ 与 `@vetta-org/theme-ui` `^0.2.2` |
 | `ScrollFade` | **渐隐滚动容器**：还有内容时对应边缘渐隐，不显示滚动条。`edges` 取 `"bottom"`（缺省）或 `"both"`，`fadeSize` 是渐隐高度（px）。需要 Desktop 0.6.42+ 与 `@vetta-org/theme-ui` `^0.2.2` |
 | `VettaKbd` | **快捷键键帽**：`keys` 传快捷键串（`"mod+shift+k"`）或键位数组，渲染成一组浮雕键帽，与设置页快捷键、应用快照的键盘预览同一套质感。`mod` 在 macOS 显示 ⌘、Windows 显示 Ctrl；`ctrl` 始终是物理 Control 键（mac 上 ⌃）；需要完全分系统时把该项写成 `{ mac, windows, linux }`。另有 `size`（`xs` 默认 / `sm`）、`separator`（键之间显示 `+`）、`platform`（强制平台，缺省按窗口判断）。键帽整体带读屏文案（「⌘ K」读作「Command K」） |
@@ -296,6 +296,7 @@ import { StageDialogContent } from "@vetta-org/theme-ui/plugin-ui";
   **类名写在这层的里面，不要写在它自己身上**：插件 CSS 编译成 `@scope`，只匹配根节点里面的元素，
   根节点自己的 `w-*`、`flex` 等不会生效，宽度会跟着内容忽宽忽窄。
 - 它盖住整个窗口，只在用户主动点击后打开，不要自动弹出。
+- `toolbar` 放离开舞台的快捷入口（如「设置」），两三个为限；入口的 `onClick` 里先关掉舞台再跳转。
 - 旧宿主没有这个导出，插件会加载失败；要兼容 0.6.39 之前的 Desktop 就不要使用它。
 - 舞台上让用户从几项里挑一个时，每项用 `StageChoiceCard`，列表用 `ScrollFade`（留 `p-1.5` 给选中描边），
   与宿主选项目、选智能体一致。示例见 `packages/plugins/presets/prompt-optimizer`。
