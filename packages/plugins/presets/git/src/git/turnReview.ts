@@ -1,6 +1,6 @@
 import type { ConversationEvent } from "@vetta-org/plugin-sdk";
 import { emitRefreshSignal, turnReviewSlot } from "./runtime";
-import { ShadowRepoDisabled, resolveSnapshotRepo, type SnapshotRepo } from "./snapshotRepo";
+import { forgetShadowRepo, ShadowRepoDisabled, resolveSnapshotRepo, type SnapshotRepo } from "./snapshotRepo";
 import type { TurnFileChange } from "./turnSnapshot";
 import {
 	applyTreeToPaths,
@@ -188,6 +188,8 @@ async function takeSnapshot(cwd: string): Promise<Snapshot | null> {
 		return { repo, tree: await snapshotWorktree(repo) };
 	} catch {
 		// Snapshots are best effort: a failure costs the review of one turn, never the turn.
+		// The shadow repository may have been deleted from Settings → Storage: reopen it next time.
+		forgetShadowRepo(cwd);
 		return null;
 	}
 }

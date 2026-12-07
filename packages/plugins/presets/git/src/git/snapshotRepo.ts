@@ -171,6 +171,14 @@ export async function resolveSnapshotRepo(cwd: string): Promise<SnapshotRepo | n
 	return { kind: "shadow", root: cwd, gitDir: shadow.gitDir };
 }
 
+/**
+ * Open the shadow repository afresh on the next snapshot. Settings → Storage can
+ * delete it while the app runs; reopening recreates it instead of failing every turn.
+ */
+export function forgetShadowRepo(cwd: string): void {
+	shadowRepoCache().delete(cwd);
+}
+
 /** Thrown when a shadow snapshot gives up on a directory; the store has been switched off. */
 export class ShadowRepoDisabled extends Error {}
 

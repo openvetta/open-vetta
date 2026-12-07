@@ -230,6 +230,24 @@ describe("turn review in a directory that is not a Git repository", () => {
 		expect(shadowGit("for-each-ref", "refs/vetta/")).toBe("");
 	}, 60_000);
 
+	it("starts over when the snapshots are deleted from Settings → Storage", async () => {
+		await startTurn();
+		write("app.ts", "edited\n");
+		await endTurn();
+		rmSync(join(home, ".vetta", "turn-snapshots"), { recursive: true, force: true });
+
+		// The turn running while the folder went away loses its review; the next one has it again.
+		await startTurn();
+		write("app.ts", "edited again\n");
+		await endTurn();
+		await startTurn();
+		write("app.ts", "edited a third time\n");
+		await endTurn();
+
+		expect(getTurnReview(root)?.files.map((file) => file.path)).toEqual(["app.ts"]);
+		expect(existsSync(join(shadowDir(), "HEAD"))).toBe(true);
+	});
+
 	it("leaves Vetta's own conversation folders alone", async () => {
 		root = join(home, ".vetta", "conversation", "c1");
 		mkdirSync(root, { recursive: true });
