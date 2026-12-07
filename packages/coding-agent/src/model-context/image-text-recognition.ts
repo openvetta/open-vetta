@@ -25,23 +25,23 @@ export function createSessionImageInputOverrides(): SessionImageInputOverrides {
 	};
 }
 
-/** 以图片内容哈希为键的识别结果缓存，只缓存成功文本（失败下次可重试），LRU 淘汰。 */
+/** 以图片内容哈希为键的识别结果缓存，失败也缓存：同一张图在会话内只识别一次，避免每次模型调用都重新等待超时。LRU 淘汰。 */
 export class ImageTextCache {
-	private readonly entries = new Map<string, string>();
+	private readonly entries = new Map<string, ImageTextRecognition>();
 
 	constructor(private readonly capacity = CACHE_CAPACITY) {}
 
-	get(key: string): string | undefined {
-		const text = this.entries.get(key);
-		if (text === undefined) return undefined;
+	get(key: string): ImageTextRecognition | undefined {
+		const recognition = this.entries.get(key);
+		if (recognition === undefined) return undefined;
 		this.entries.delete(key);
-		this.entries.set(key, text);
-		return text;
+		this.entries.set(key, recognition);
+		return recognition;
 	}
 
-	set(key: string, text: string): void {
+	set(key: string, recognition: ImageTextRecognition): void {
 		this.entries.delete(key);
-		this.entries.set(key, text);
+		this.entries.set(key, recognition);
 		if (this.entries.size > this.capacity) {
 			const oldest = this.entries.keys().next();
 			if (!oldest.done) this.entries.delete(oldest.value);
@@ -80,7 +80,7 @@ export async function projectImagesToText(
 		if (texts.has(key) || pending.has(key)) continue;
 		const cached = cache.get(key);
 		if (cached !== undefined) {
-			texts.set(key, formatRecognition({ kind: "text", text: cached }));
+			texts.set(key, formatRecognition(cached));
 		} else if (pending.size < MAX_NEW_RECOGNITIONS_PER_CALL) {
 			pending.set(key, image);
 		} else {
@@ -90,7 +90,7 @@ export async function projectImagesToText(
 	await Promise.all(
 		[...pending].map(async ([key, image]) => {
 			const recognition = await recognizeWithLimits(recognizer, image, signal);
-			if (recognition.kind === "text") cache.set(key, recognition.text);
+			cache.set(key, recognition);
 			texts.set(key, formatRecognition(recognition));
 		}),
 	);

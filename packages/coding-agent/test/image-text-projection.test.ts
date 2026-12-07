@@ -49,30 +49,24 @@ describe("projectImagesToText", () => {
 		expect(contentOf(projected[0])).toEqual([{ type: "text", text: "[Image: OCR found no text]" }]);
 	});
 
-	it("turns unavailable and thrown failures into placeholders and retries them next time", async () => {
-		let attempt = 0;
-		const recognizer = fakeRecognizer(async () => {
-			attempt += 1;
-			if (attempt === 1) return { kind: "unavailable", reason: "engine missing" };
-			if (attempt === 2) throw new Error("boom");
-			return { kind: "text", text: "ok" };
+	it("turns unavailable and thrown failures into placeholders without retrying the same image", async () => {
+		const unavailable = fakeRecognizer(async () => ({ kind: "unavailable", reason: "engine missing" }));
+		const thrown = fakeRecognizer(async () => {
+			throw new Error("boom");
 		});
 		const cache = new ImageTextCache();
 
-		const first = await projectImagesToText([userImage("x")], recognizer, cache, signal());
-		const second = await projectImagesToText([userImage("x")], recognizer, cache, signal());
-		const third = await projectImagesToText([userImage("x")], recognizer, cache, signal());
+		const first = await projectImagesToText([userImage("x")], unavailable, cache, signal());
+		const again = await projectImagesToText([userImage("x")], unavailable, cache, signal());
+		const other = await projectImagesToText([userImage("y")], thrown, cache, signal());
 
-		expect(contentOf(first[0])).toEqual([
-			{
-				type: "text",
-				text: "[Image omitted: the current model cannot view images and OCR is unavailable (engine missing)]",
-			},
-		]);
-		expect(contentOf(second[0])).toEqual([
+		const missing = "[Image omitted: the current model cannot view images and OCR is unavailable (engine missing)]";
+		expect(contentOf(first[0])).toEqual([{ type: "text", text: missing }]);
+		expect(contentOf(again[0])).toEqual([{ type: "text", text: missing }]);
+		expect(unavailable.recognize).toHaveBeenCalledTimes(1);
+		expect(contentOf(other[0])).toEqual([
 			{ type: "text", text: "[Image omitted: the current model cannot view images and OCR is unavailable (boom)]" },
 		]);
-		expect(contentOf(third[0])).toEqual([{ type: "text", text: `${OCR_PREFIX}ok` }]);
 	});
 
 	it("recognizes at most 20 new images per call", async () => {
@@ -119,11 +113,11 @@ describe("projectImagesToText", () => {
 describe("ImageTextCache", () => {
 	it("evicts the least recently used entry beyond capacity", () => {
 		const cache = new ImageTextCache(2);
-		cache.set("a", "1");
-		cache.set("b", "2");
+		cache.set("a", { kind: "text", text: "1" });
+		cache.set("b", { kind: "text", text: "2" });
 		cache.get("a");
-		cache.set("c", "3");
-		expect(cache.get("a")).toBe("1");
+		cache.set("c", { kind: "text", text: "3" });
+		expect(cache.get("a")).toEqual({ kind: "text", text: "1" });
 		expect(cache.get("b")).toBeUndefined();
 	});
 });
