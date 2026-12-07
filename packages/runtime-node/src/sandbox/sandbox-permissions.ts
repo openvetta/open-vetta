@@ -235,6 +235,15 @@ export function assertSandboxPathNotDenied(targetPath: string, toolName: string)
 	);
 }
 
+export function assertSandboxSearchRootNotDenied(rootPath: string, toolName: string): void {
+	assertSandboxPathNotDenied(rootPath, toolName);
+	const coveredRoot = getSandboxDenyRoots().find((denyRoot) => isPathInsideRoot(denyRoot, rootPath));
+	if (!coveredRoot) return;
+	throw new Error(
+		`Access denied by sandbox: "${rootPath}" contains the sensitive sandbox deny path "${coveredRoot}" for tool "${toolName}". Search a narrower directory.`,
+	);
+}
+
 function shouldSkipShellPath(rawPath: string): boolean {
 	const trimmed = rawPath.trim();
 	if (trimmed.length === 0) return true;

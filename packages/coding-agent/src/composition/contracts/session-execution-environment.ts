@@ -20,6 +20,8 @@ export interface CodingAgentSandboxHostServices {
 		workspaceCwd: string,
 	): Promise<CodingAgentSandboxWorkspacePathAccess>;
 	assertPathNotDenied(targetPath: string, toolName: string): void;
+	/** 递归搜索的根覆盖了敏感目录时拒绝：搜索会进入它，与直接访问它等价。 */
+	assertSearchRootNotDenied(rootPath: string, toolName: string): void;
 	collectShellWritePermissionRequests(command: string, cwd: string): SandboxPermissionRequest[];
 	isDeniedPath(targetPath: string): boolean;
 	findSessionGrant(sessionId: string, request: SandboxPermissionRequest): SandboxSessionGrantEntry | undefined;
