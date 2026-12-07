@@ -3,7 +3,7 @@ import { openSettings, startOptimize, useFlowState } from "./flow";
 
 /**
  * 输入框上的「优化提示词」按钮：生成中转圈，舞台开着时呈选中态。草稿为空也能点，点了提示先输入内容。
- * 悬停提示卡里放「设置」入口，不必再去设置里翻。
+ * 悬停提示卡的说明末尾接一个「配置优化提示词」文字链接，不必再去设置里翻。
  */
 export function useOptimizeAction({ draft }: PluginComposerActionContext): PluginComposerActionState {
 	const { t } = useTranslation();
@@ -20,7 +20,6 @@ export function useOptimizeAction({ draft }: PluginComposerActionContext): Plugi
 			{
 				id: "settings",
 				label: t("action.settings"),
-				icon: <span className="icon-[solar--settings-linear]" />,
 				onSelect: openSettings,
 			},
 		],
