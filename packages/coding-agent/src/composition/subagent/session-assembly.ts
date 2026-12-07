@@ -26,6 +26,7 @@ import {
 } from "../../runtime-contracts/subagent-observability.js";
 import type {
 	CodingAgentConversationSessionPathAssessment,
+	CodingAgentInitialToolActivations,
 	CodingAgentSubagentChildFactory,
 	CodingAgentSubagentChildFactoryContext,
 	CodingAgentSubagentProfile,
@@ -53,6 +54,7 @@ export interface CodingAgentSubagentChildSessionOptions {
 	readonly systemPromptAddon: string;
 	readonly forkContextMessages?: readonly Message[];
 	readonly initialTodos?: readonly string[];
+	readonly initialToolActivations?: CodingAgentInitialToolActivations;
 	readonly sessionRuntimeTools?: readonly CodingAgentRuntimeToolRegistration[];
 }
 
@@ -88,6 +90,8 @@ export interface CodingAgentSubagentSessionAssemblyOptions {
 	readonly readThinkingLevel: () => NonNullable<SessionConfig["thinkingLevel"]>;
 	readonly readInheritedMcpView: () => Promise<McpRuntimeToolView>;
 	readonly readParentToolActivation?: () => CodingAgentToolActivation | undefined;
+	/** Tools the parent has loaded; a new child starts with them so it need not search again. */
+	readonly readParentLoadedToolNames?: () => readonly string[];
 	readonly workspacePort?: CodingAgentSubagentWorkspacePort;
 	readonly typeRegistry?: SubagentTypeRegistryLike<CodingAgentSubagentProfile>;
 	readonly createChildFactory?: (context: CodingAgentSubagentChildFactoryContext) => CodingAgentSubagentChildFactory;
@@ -308,6 +312,10 @@ async function openChild(
 			forkContextMessages: operation === "create" ? forkContext : undefined,
 			initialTodos:
 				operation === "create" && resolvedProfile.todoPolicy.mode === "enabled" ? todo.initialItems : undefined,
+			initialToolActivations:
+				operation === "create"
+					? { parentSessionId, toolNames: [...(options.readParentLoadedToolNames?.() ?? [])] }
+					: undefined,
 			sessionRuntimeTools,
 		};
 		const childSession =

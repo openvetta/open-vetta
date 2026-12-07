@@ -622,8 +622,8 @@ describe("Runtime composition contract", () => {
 		await first.dispose();
 
 		const resumed = await composition.resumeSession({ sessionId: "deferred-first" });
-		await resumed.prompt({ text: "resume without ephemeral activation" });
-		expect(modelCalls[5]?.tools.map(({ name }) => name)).toEqual(["tool_search"]);
+		await resumed.prompt({ text: "resume with the persisted activation" });
+		expect(modelCalls[5]?.tools.map(({ name }) => name)).toEqual(["tool_search", "mcp_search_tool_15"]);
 		await resumed.dispose();
 		await second.dispose();
 	});

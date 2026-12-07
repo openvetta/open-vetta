@@ -1,4 +1,8 @@
 export {
+	CODING_AGENT_TOOL_DISCLOSURE_RUNTIME,
+	createCodingAgentToolDisclosureSessionExtension,
+} from "./session-extension.js";
+export {
 	CodingAgentToolDisclosureRuntime,
 	type CodingAgentToolDisclosureRuntimeOptions,
 } from "./tool-disclosure-runtime.js";

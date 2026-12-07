@@ -5,6 +5,12 @@ export class ToolActivationSequence implements ToolActivationLedger {
 	private readonly names: string[] = [];
 	private readonly ranks = new Map<string, number>();
 
+	static from(names: readonly string[]): ToolActivationSequence {
+		const sequence = new ToolActivationSequence();
+		sequence.append(names);
+		return sequence;
+	}
+
 	get sequence(): readonly string[] {
 		return this.names;
 	}

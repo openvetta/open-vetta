@@ -39,6 +39,7 @@ export type {
 } from "./runtime-host.js";
 export {
 	type CodingAgentInitialTodoLockSource,
+	type CodingAgentInitialToolActivations,
 	type CodingAgentRuntimeSessionConfiguration,
 	type CodingAgentRuntimeSessionOptions,
 	parseCodingAgentRuntimeSessionConfiguration,

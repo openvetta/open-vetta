@@ -196,6 +196,7 @@ export function createCodingAgentSessionContextAssembly(
 			};
 		},
 		readParentToolActivation: () => profile.activation,
+		readParentLoadedToolNames: () => peripherals.toolDisclosure.readLedger().sequence,
 		workspacePort: profile.subagentWorkspacePort,
 		typeRegistry: profile.subagentTypeRegistry,
 		createChildFactory: profile.createSubagentChildFactory,

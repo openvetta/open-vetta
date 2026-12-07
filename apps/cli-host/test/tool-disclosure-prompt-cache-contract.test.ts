@@ -87,6 +87,101 @@ describe("progressive tool disclosure keeps the model request prefix stable", ()
 		await sessionB.dispose();
 	});
 
+	it("restores loaded tools on resume so the first request after it equals the last one before", async () => {
+		const harness = await createHarness();
+		harness.respond(toolCall("tool_search", { query: "select:mcp_docs_lookup" }), text("loaded"), text("resumed"));
+		const session = await harness.composition.createSession({ sessionId: "resume-loaded" });
+		await session.prompt({ text: "load the docs lookup" });
+		await session.dispose();
+
+		const resumed = await harness.composition.resumeSession({ sessionId: "resume-loaded" });
+		await resumed.prompt({ text: "after resume" });
+
+		const [, lastBefore, firstAfter] = harness.requests;
+		expect(lastBefore?.tools.map(({ name }) => name)).toContain("mcp_docs_lookup");
+		expect(firstAfter?.tools).toEqual(lastBefore?.tools);
+		expect(firstAfter?.systemPrompt).toBe(lastBefore?.systemPrompt);
+		await resumed.dispose();
+	});
+
+	it("drops tools loaded on a branch the user edited away from", async () => {
+		const harness = await createHarness();
+		harness.respond(
+			text("first"),
+			toolCall("tool_search", { query: "select:mcp_docs_lookup" }),
+			text("loaded"),
+			text("edited"),
+		);
+		const session = await harness.composition.createSession({ sessionId: "branch-loaded" });
+		await session.prompt({ text: "first" });
+		await session.prompt({ text: "load the docs lookup" });
+		const loadMessage = session
+			.readHistory()
+			.find(
+				(entry) =>
+					entry.type === "message" &&
+					entry.message.role === "user" &&
+					JSON.stringify(entry.message).includes("load the"),
+			);
+		if (loadMessage?.type !== "message" || !loadMessage.entryId) throw new Error("Expected the load message entry");
+
+		await session.navigateForEdit(loadMessage.entryId);
+		await session.prompt({ text: "do something else" });
+
+		const [first, , loaded, edited] = harness.requests;
+		expect(loaded?.tools.map(({ name }) => name)).toContain("mcp_docs_lookup");
+		expect(edited?.tools).toEqual(first?.tools);
+		await session.dispose();
+	});
+
+	it("keeps loaded tools through compaction", async () => {
+		const harness = await createHarness({ compaction: true });
+		harness.respond(
+			toolCall("tool_search", { query: "select:mcp_docs_lookup" }),
+			text("loaded".repeat(20)),
+			text("after compaction"),
+		);
+		const session = await harness.composition.createSession({ sessionId: "compaction-loaded" });
+		await session.prompt({ text: "load the docs lookup ".repeat(20) });
+		await session.compact();
+		await session.prompt({ text: "continue" });
+
+		const [, loaded, afterCompaction] = harness.requests;
+		expect(session.readHistory().some((entry) => entry.type === "compaction")).toBe(true);
+		expect(afterCompaction?.tools).toEqual(loaded?.tools);
+		expect(afterCompaction?.systemPrompt).toBe(loaded?.systemPrompt);
+		await session.dispose();
+	});
+
+	it("starts a child Session with the tools its parent loaded", async () => {
+		const harness = await createHarness({ subagents: true });
+		harness.respond(
+			toolCall("tool_search", { query: "select:spawn_agent,mcp_docs_lookup" }),
+			toolCall("spawn_agent", {
+				description: "Look something up",
+				task_name: "lookup",
+				message: "Use the docs lookup.",
+				agent_type: "general",
+			}),
+			text("child done"),
+			text("root done"),
+			text("root handled"),
+		);
+		const session = await harness.composition.createSession({ sessionId: "parent-loaded" });
+
+		await session.prompt({ text: "delegate the lookup" });
+		await vi.waitFor(() =>
+			expect(harness.requests.some(({ sessionId }) => sessionId !== "parent-loaded")).toBe(true),
+		);
+
+		const child = harness.requests.find(({ sessionId }) => sessionId !== "parent-loaded");
+		const childTools = child?.tools.map(({ name }) => name) ?? [];
+		expect(childTools.at(-1)).toBe("mcp_docs_lookup");
+		// The child cannot delegate, so the inherited spawn_agent stays out of its request.
+		expect(childTools).not.toContain("spawn_agent");
+		await session.dispose();
+	});
+
 	it("renders identical request bytes whatever order plugins and MCP servers were registered in", async () => {
 		const forward = await createHarness();
 		const reversed = await createHarness({ reverseRegistration: true });
@@ -120,7 +215,13 @@ describe("progressive tool disclosure keeps the model request prefix stable", ()
 		await reversedSession.dispose();
 	});
 
-	async function createHarness(options: { readonly reverseRegistration?: boolean } = {}) {
+	async function createHarness(
+		options: {
+			readonly reverseRegistration?: boolean;
+			readonly compaction?: boolean;
+			readonly subagents?: boolean;
+		} = {},
+	) {
 		const conversations = await createTemporaryDirectory("tool-disclosure-conversations-");
 		const order = <T>(values: readonly T[]): T[] =>
 			options.reverseRegistration ? [...values].reverse() : [...values];
@@ -145,16 +246,35 @@ describe("progressive tool disclosure keeps the model request prefix stable", ()
 			modelRegistry: modelRegistry(),
 			initialModel: MODEL,
 			initialThinkingLevel: "off",
-			enableSubagents: false,
+			enableSubagents: options.subagents === true,
+			...(options.compaction
+				? {
+						resolveCompactionSettings: () => ({
+							enabled: true,
+							reserveTokens: 20,
+							minFreePercent: 20,
+							keepRecentTokens: 1,
+						}),
+						generateCompaction: async (preparation: {
+							readonly firstKeptEntryId: string;
+							readonly tokensBefore: number;
+						}) => ({
+							summary: "summary",
+							firstKeptEntryId: preparation.firstKeptEntryId,
+							tokensBefore: preparation.tokensBefore,
+						}),
+					}
+				: {}),
 			createPluginRuntime: () => pluginRuntime,
 			mcpSource: createMcpServerRuntimeToolSource({
 				reloadIfChanged: async () => false,
 				getReadyServerBindings: () => servers,
 			}),
-			streamFn: (_model, context) => {
+			streamFn: (_model, context, streamOptions) => {
 				requests.push(
 					JSON.parse(
 						JSON.stringify({
+							sessionId: streamOptions?.sessionId,
 							systemPrompt: context.systemPrompt,
 							tools: (context.tools ?? []).map(({ name, description, parameters }) => ({
 								name,
@@ -185,6 +305,7 @@ describe("progressive tool disclosure keeps the model request prefix stable", ()
 });
 
 interface RecordedRequest {
+	readonly sessionId?: string;
 	readonly systemPrompt: string | undefined;
 	readonly tools: Array<{ readonly name: string; readonly description: string; readonly parameters: unknown }>;
 }

@@ -65,6 +65,8 @@ export interface CodingAgentRuntimeSessionOptions {
 	readonly forkContextMessages?: readonly Message[];
 	/** Workflow 子 Session 的初始 Todo。 */
 	readonly initialTodos?: readonly string[];
+	/** 新建子 Session 时继承的父 Session 已加载工具；恢复时只回放子 Session 自己的记录。 */
+	readonly initialToolActivations?: CodingAgentInitialToolActivations;
 	/** 产品组合创建初始 Todo 后施加的锁；不会暴露可写 TodoStore 给宿主。 */
 	readonly initialTodoLockSource?: CodingAgentInitialTodoLockSource;
 	/** 产品会话自己的 Knowledge Writer；普通会话继续使用 Composition 默认实现。 */
@@ -73,6 +75,11 @@ export interface CodingAgentRuntimeSessionOptions {
 	readonly sessionTools?: readonly CodingAgentSessionToolRegistration[];
 	/** 仅由产品宿主为单个 Session 注入的中立 Runtime Tool 注册。 */
 	readonly sessionRuntimeTools?: readonly CodingAgentRuntimeToolRegistration[];
+}
+
+export interface CodingAgentInitialToolActivations {
+	readonly parentSessionId: string;
+	readonly toolNames: readonly string[];
 }
 
 /** RuntimeHost 创建前可用的 Coding Agent 产品配置；Session id 可由后端按路径解析。 */
@@ -132,6 +139,19 @@ export function parseCodingAgentRuntimeSessionConfiguration(value: unknown): Cod
 		"sessionExtensionFunctions",
 		"knowledgePageWriter",
 	]);
+	if (value.initialToolActivations !== undefined) {
+		const initial = value.initialToolActivations;
+		if (
+			!isRecord(initial) ||
+			typeof initial.parentSessionId !== "string" ||
+			!Array.isArray(initial.toolNames) ||
+			initial.toolNames.some((name) => typeof name !== "string")
+		) {
+			throw new Error(
+				"Coding Agent Runtime Session field initialToolActivations must hold a parentSessionId and tool names",
+			);
+		}
+	}
 	if (value.env !== undefined) {
 		if (!isRecord(value.env) || Object.values(value.env).some((item) => typeof item !== "string")) {
 			throw new Error("Coding Agent Runtime Session field env must contain only string values");

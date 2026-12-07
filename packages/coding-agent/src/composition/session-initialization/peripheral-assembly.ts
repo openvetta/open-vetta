@@ -34,7 +34,11 @@ import {
 	createCodingAgentTodoSessionExtension,
 } from "../../features/todo/todo-session-extension.js";
 import { CODING_AGENT_TODO_OBSERVATION } from "../../features/todo/todo-session-extension-contract.js";
-import { CodingAgentToolDisclosureRuntime } from "../../features/tool-disclosure/index.js";
+import {
+	CODING_AGENT_TOOL_DISCLOSURE_RUNTIME,
+	type CodingAgentToolDisclosureRuntime,
+	createCodingAgentToolDisclosureSessionExtension,
+} from "../../features/tool-disclosure/index.js";
 import { CodingAgentSessionConfigurationState } from "../../host/session-configuration/configuration-state.js";
 import { createCodingAgentSessionProfileStateExtension } from "../../host/session-configuration/session-profile-state-extension.js";
 import { type CodingAgentMemoryRolloverRuntime, createCodingAgentMemoryRuntimeFeature } from "../../memory/index.js";
@@ -148,16 +152,6 @@ export async function createCodingAgentSessionPeripheralAssembly(
 		await pluginMcpRuntime.reconfigure(configurationState.readAgentPlugins());
 		options.indexes.pluginMcpRuntimes.set(options.readSessionId(), pluginMcpRuntime);
 	}
-	const toolDisclosure = new CodingAgentToolDisclosureRuntime({
-		readConfiguredMode: () => profile.toolDisclosure ?? "progressive",
-		readMcpCatalog: () => options.mcpCoordinator.readSessionCatalog(options.readSessionId()),
-		sessionToolNames: [
-			...(sessionOptions.sessionRuntimeTools ?? []).map(({ tool }) => tool.name),
-			...(sessionOptions.sessionTools ?? []).map(({ definition }) => definition.name),
-		],
-		readPluginTools: () => pluginRuntime?.readAgentPlugins()?.toolContributions ?? [],
-		isExtensionTool: (toolName) => options.isExtensionTool?.(toolName, options.readSessionId()) === true,
-	});
 	const createTodoRuntime = profile.createTodoRuntime;
 	const additionalExtensions = await profile.createSessionExtensionDefinitions?.(sessionOptions);
 	const sessionExtensions = await SessionExtensionComposition.create({
@@ -185,6 +179,17 @@ export async function createCodingAgentSessionPeripheralAssembly(
 						...sessionExtensionObservation(CODING_AGENT_PLAN_MODE_OBSERVATION, state),
 						source: "extension",
 					}),
+			}),
+			createCodingAgentToolDisclosureSessionExtension({
+				readConfiguredMode: () => profile.toolDisclosure ?? "progressive",
+				readMcpCatalog: () => options.mcpCoordinator.readSessionCatalog(options.readSessionId()),
+				sessionToolNames: [
+					...(sessionOptions.sessionRuntimeTools ?? []).map(({ tool }) => tool.name),
+					...(sessionOptions.sessionTools ?? []).map(({ definition }) => definition.name),
+				],
+				readPluginTools: () => pluginRuntime?.readAgentPlugins()?.toolContributions ?? [],
+				isExtensionTool: (toolName) => options.isExtensionTool?.(toolName, options.readSessionId()) === true,
+				initialActivations: sessionOptions.initialToolActivations,
 			}),
 			createCodingAgentSandboxAuthorizationSessionExtension(),
 			createCodingAgentBackgroundWorkSessionExtension(),
@@ -215,6 +220,7 @@ export async function createCodingAgentSessionPeripheralAssembly(
 	const todoEnabled = todoExtension.toolEnabled;
 	const askUserQuestionRuntime = sessionExtensions.services.require(CODING_AGENT_ASK_USER_QUESTION_RUNTIME);
 	const planModeRuntime = sessionExtensions.services.require(CODING_AGENT_PLAN_MODE_RUNTIME);
+	const toolDisclosure = sessionExtensions.services.require(CODING_AGENT_TOOL_DISCLOSURE_RUNTIME);
 	const sandboxAuthorization = sessionExtensions.services.require(CODING_AGENT_SANDBOX_AUTHORIZATION_RUNTIME);
 
 	const executionEnvironment = await profile.createSessionExecutionEnvironment({
