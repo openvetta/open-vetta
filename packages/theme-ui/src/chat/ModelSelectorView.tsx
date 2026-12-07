@@ -681,7 +681,7 @@ export function ModelSelectorView({
 								)}
 							</div>
 							{menuLevels.length > 0 && (
-								<div className="relative flex w-32 shrink-0 flex-col overflow-hidden border-l border-border/40">
+								<div className="relative flex w-32 shrink-0 flex-col overflow-hidden border-l border-border/40 max-[560px]:w-24">
 									<ThemeSurface slot="chat.modelSelectorReasoningMenu" />
 									<div className="relative z-10 flex min-h-0 flex-1 flex-col overflow-y-auto p-1">
 										<DropdownMenuLabel className={COMPACT_LABEL_CLASS}>{labels.reasoningHeader}</DropdownMenuLabel>
@@ -720,18 +720,27 @@ export function ModelSelectorView({
 	);
 }
 
-/** 编辑对象栏：每项是头像（或服务商图标）+ 名称 + 它当前用的模型；点选只切换对象，不关菜单。 */
+/**
+ * 编辑对象栏：每项是头像（或服务商图标）+ 名称 + 它当前用的模型；点选只切换对象，不关菜单。
+ *
+ * 窗口窄到四栏并排放不下（约 640px）时，这一栏收成只有头像的窄栏，把宽度让给模型列表；
+ * 名称与当前模型留在悬停提示里，模型不可用时头像上挂一个红点。按窗口宽度而不是菜单宽度切换，
+ * 是因为菜单宽度本身由内容撑开，没法拿它做容器查询。
+ */
 function TargetColumn({ targets }: { readonly targets: ModelSelectorTargets }): JSX.Element {
 	return (
 		<div
 			role="group"
 			aria-label={targets.label}
-			className="flex w-44 shrink-0 flex-col overflow-y-auto overflow-x-hidden border-r border-border/40 p-1"
+			className="flex w-44 shrink-0 flex-col overflow-y-auto overflow-x-hidden border-r border-border/40 p-1 max-[680px]:w-12"
 		>
 			{targets.sections.map((section, index) => (
 				<div key={section.id} className="flex flex-col">
 					{index > 0 && !section.label && <DropdownMenuSeparator />}
-					{section.label && <DropdownMenuLabel className={COMPACT_LABEL_CLASS}>{section.label}</DropdownMenuLabel>}
+					{index > 0 && section.label && <DropdownMenuSeparator className="hidden max-[680px]:block" />}
+					{section.label && (
+						<DropdownMenuLabel className={cn(COMPACT_LABEL_CLASS, "max-[680px]:hidden")}>{section.label}</DropdownMenuLabel>
+					)}
 					{section.items.map((item) => {
 						const active = item.id === targets.activeId;
 						return (
@@ -739,22 +748,39 @@ function TargetColumn({ targets }: { readonly targets: ModelSelectorTargets }): 
 								key={item.id}
 								data-target-id={item.id}
 								aria-current={active ? "true" : undefined}
+								aria-label={item.label}
 								disabled={item.disabled}
 								title={[item.label, item.detail].filter(Boolean).join(" · ")}
-								className={cn(COMPACT_ITEM_CLASS, "h-10 shrink-0 gap-2", active && "bg-accent text-accent-foreground")}
+								className={cn(
+									COMPACT_ITEM_CLASS,
+									"h-10 shrink-0 gap-2 max-[680px]:justify-center max-[680px]:px-0",
+									active && "bg-accent text-accent-foreground",
+								)}
 								onSelect={(event) => {
 									event.preventDefault();
 									targets.onSelect(item.id);
 								}}
 							>
-								{item.avatar ? (
-									<img src={item.avatar} alt="" className="size-5 shrink-0 rounded-full object-cover" />
-								) : (
-									<span className="flex size-5 shrink-0 items-center justify-center">
-										<ProviderIcon symbol={item.icon} className="size-3.5" />
-									</span>
-								)}
-								<span className="flex min-w-0 flex-1 flex-col justify-center">
+								<span className="relative flex shrink-0">
+									{item.avatar ? (
+										<img
+											src={item.avatar}
+											alt=""
+											className="size-5 shrink-0 rounded-full object-cover max-[680px]:size-6"
+										/>
+									) : (
+										<span className="flex size-5 shrink-0 items-center justify-center max-[680px]:size-6">
+											<ProviderIcon symbol={item.icon} className="size-3.5 max-[680px]:size-4" />
+										</span>
+									)}
+									{item.warning && (
+										<span
+											aria-hidden="true"
+											className="absolute -top-0.5 -right-0.5 hidden size-2 rounded-full bg-destructive ring-2 ring-popover max-[680px]:block"
+										/>
+									)}
+								</span>
+								<span className="flex min-w-0 flex-1 flex-col justify-center max-[680px]:hidden">
 									<span className="truncate">{item.label}</span>
 									{item.detail && (
 										<span
