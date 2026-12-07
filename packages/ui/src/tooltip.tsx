@@ -62,7 +62,11 @@ export interface TooltipProps
 
 const SQUARE_RADIUS = 14;
 const FADE = "group-data-open:animate-in group-data-open:fade-in-0 duration-100";
-const FADE_OUT = "group-data-closed:animate-out group-data-closed:fade-out-0";
+/**
+ * 淡出停在终点：Radix 只给外壳补 `animation-fill-mode: forwards`，里面各层的淡出一结束就弹回不透明，
+ * 一直亮到外壳动画结束卸载，几层结束时刻又不一样，关闭时会闪好几下。
+ */
+const FADE_OUT = "group-data-closed:animate-out group-data-closed:fade-out-0 group-data-closed:fill-mode-forwards";
 
 /** 量出正文尺寸与 Radix 实际放置的方向（翻转后会变），算出外形。 */
 function useOutline(host: HTMLElement | null, radius: (height: number) => number): TooltipOutline | null {
