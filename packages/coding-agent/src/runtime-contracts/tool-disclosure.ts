@@ -1,5 +1,6 @@
 import type { RuntimeToolDefinition } from "@vetta/runtime-core/kernel";
 import type { McpRuntimeToolDescriptor } from "@vetta/runtime-mcp";
+import type { SkillProvenance } from "../resources/skills/contracts.js";
 import type {
 	ToolActivationLedger,
 	ToolActivationSource,
@@ -27,6 +28,11 @@ export interface CodingAgentToolDisclosurePort {
 	}): readonly string[];
 	/** Shared and Session plugin MCP tools as currently registered, in catalog order. */
 	readMcpCatalog(): readonly McpRuntimeToolDescriptor[];
+	/** Loads the tools a skill needs (its plugin's tools and the tools its body names); returns the new ones. */
+	activateForSkill(
+		skill: { readonly name: string; readonly provenance?: SkillProvenance },
+		body: string,
+	): readonly string[];
 	/** Returns the names that were not loaded before, in the order given. */
 	activate(toolNames: readonly string[], source: ToolActivationSource): readonly string[];
 	readLedger(): ToolActivationLedger;

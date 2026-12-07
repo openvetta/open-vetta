@@ -19,6 +19,7 @@ import type {
 	CodingAgentPromptRequestRuntime,
 	CodingAgentPromptResourceExpansion,
 	CodingAgentPromptResourceResolver,
+	CodingAgentToolDisclosurePort,
 } from "../runtime-contracts/index.js";
 import {
 	PROMPT_ATTACHMENT_CONTEXT_TYPE,
@@ -37,6 +38,8 @@ export interface DefaultCodingAgentPromptRequestRuntimeOptions {
 	readonly hookRuntime?: EcosystemHookRuntime;
 	readonly extensionEvents?: CodingAgentPromptInputInterceptor;
 	readonly inputSource?: Exclude<InputSource, "extension">;
+	/** Loads the deferred tools a user-invoked skill needs before the Turn's first model call. */
+	readonly toolDisclosure?: Pick<CodingAgentToolDisclosurePort, "activateForSkill">;
 	readonly onPrepared?: () => Promise<void> | void;
 }
 
@@ -48,6 +51,7 @@ export class DefaultCodingAgentPromptRequestRuntime implements CodingAgentPrompt
 	private readonly extensionEvents: CodingAgentPromptInputInterceptor | undefined;
 	private readonly inputSource: Exclude<InputSource, "extension">;
 	private readonly onPrepared: (() => Promise<void> | void) | undefined;
+	private readonly toolDisclosure: DefaultCodingAgentPromptRequestRuntimeOptions["toolDisclosure"];
 
 	constructor(options: DefaultCodingAgentPromptRequestRuntimeOptions = {}) {
 		this.now = options.now ?? Date.now;
@@ -56,6 +60,7 @@ export class DefaultCodingAgentPromptRequestRuntime implements CodingAgentPrompt
 		this.extensionEvents = options.extensionEvents;
 		this.inputSource = options.inputSource ?? "rpc";
 		this.onPrepared = options.onPrepared;
+		this.toolDisclosure = options.toolDisclosure;
 	}
 
 	async bindForTurn(context: RuntimeSnapshotAcquireContext): Promise<CodingAgentPromptRequestRuntime> {
@@ -67,6 +72,7 @@ export class DefaultCodingAgentPromptRequestRuntime implements CodingAgentPrompt
 			hookRuntime: this.hookRuntime,
 			extensionEvents: this.extensionEvents?.bindForTurn?.(context) ?? this.extensionEvents,
 			inputSource: this.inputSource,
+			toolDisclosure: this.toolDisclosure,
 			onPrepared: this.onPrepared,
 		});
 	}
@@ -111,6 +117,7 @@ export class DefaultCodingAgentPromptRequestRuntime implements CodingAgentPrompt
 		context: RuntimeInputRequestPreparationContext,
 	): Promise<SessionInput> {
 		const expansion = await this.expandPrompt(request, context);
+		if (expansion.skill) this.toolDisclosure?.activateForSkill(expansion.skill, expansion.skill.body);
 		const hookContexts = await this.runPromptHooks(
 			expansion.text,
 			expansion.promptResourceHookContribution ?? expansion.skillHookContribution,

@@ -7,6 +7,7 @@ import type { RuntimeToolDefinition } from "@vetta/runtime-core/kernel";
 import type { McpRuntimeToolDescriptor } from "@vetta/runtime-mcp";
 import type { CodingAgentToolDisclosurePort } from "../../runtime-contracts/tool-disclosure.js";
 import type { CodingAgentToolActivation } from "../../runtime-contracts/tool-runtime.js";
+import { isAlwaysLoaded } from "../../tool-policy/disclosure/always-loaded-tools.js";
 import type {
 	ToolActivationLedger,
 	ToolActivationSource,
@@ -16,6 +17,8 @@ import type {
 } from "../../tool-policy/disclosure/contracts.js";
 import { resolveToolDisclosureMode } from "../../tool-policy/disclosure/mode.js";
 import { partitionToolSurface, selectListedToolNames } from "../../tool-policy/disclosure/partition.js";
+import { resolveSkillActivation, type SkillActivationInput } from "../../tool-policy/disclosure/skill-activation.js";
+import { compareIndexOrder } from "../../tool-policy/disclosure/tool-index.js";
 import { createToolOriginResolver } from "../../tool-policy/disclosure/tool-origins.js";
 import { replayToolActivations, TOOL_ACTIVATION_ENTRY_TYPE, type ToolActivationEntryData } from "./activation-entry.js";
 import { ToolActivationSequence } from "./activation-ledger.js";
@@ -51,6 +54,8 @@ export class CodingAgentToolDisclosureRuntime implements CodingAgentToolDisclosu
 	private documentContext: RuntimeDocumentParticipantContext | undefined;
 	private persistenceTail: Promise<void> = Promise.resolve();
 	private pendingWrites = 0;
+	/** Every tool name a model call has offered as eligible; gated tools stay known after they close. */
+	private readonly seenToolNames = new Set<string>();
 
 	constructor(private readonly options: CodingAgentToolDisclosureRuntimeOptions) {
 		this.sessionToolNames = new Set(options.sessionToolNames ?? []);
@@ -64,6 +69,7 @@ export class CodingAgentToolDisclosureRuntime implements CodingAgentToolDisclosu
 		readonly activation: CodingAgentToolActivation;
 		readonly eligible: ReadonlyMap<string, RuntimeToolDefinition>;
 	}): ToolDisclosurePartition {
+		for (const name of input.eligible.keys()) this.seenToolNames.add(name);
 		return partitionToolSurface({
 			mode: this.resolveMode(input.activation),
 			eligible: input.eligible,
@@ -98,6 +104,25 @@ export class CodingAgentToolDisclosureRuntime implements CodingAgentToolDisclosu
 		const added = this.ledger.append(toolNames);
 		if (added.length > 0) this.persist({ version: 1, toolNames: added, source });
 		return added;
+	}
+
+	/** Deferred tools this Session knows, in index order, whether or not a gate currently hides them. */
+	readCatalog(): readonly { readonly name: string; readonly origin: ToolOrigin }[] {
+		const originOf = this.createOriginResolver();
+		const names = new Set([
+			...this.seenToolNames,
+			...this.options.readMcpCatalog().map(({ name }) => name),
+			...(this.options.readPluginTools?.() ?? []).map(({ name }) => name),
+		]);
+		return [...names]
+			.map((name) => ({ name, origin: originOf(name) }))
+			.filter(({ name, origin }) => !isAlwaysLoaded(name, origin))
+			.sort(compareIndexOrder);
+	}
+
+	activateForSkill(skill: SkillActivationInput["skill"], body: string): readonly string[] {
+		const toolNames = resolveSkillActivation({ skill, body, catalog: this.readCatalog() });
+		return toolNames.length > 0 ? this.activate(toolNames, { kind: "skill", skill: skill.name }) : [];
 	}
 
 	initialize(document: ConversationDocument, context: RuntimeDocumentParticipantContext): void {

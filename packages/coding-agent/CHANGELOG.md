@@ -2,6 +2,7 @@
 
 ### Added
 
+- 调用技能时自动加载它需要的延迟工具：插件自带技能加载该插件的全部工具，技能正文以完整词元提到的工具（名字含 `_` 或 `-`）一并加载；`invoke_skill` 成功后与 `/skill:`、`promptRef` 展开时都会触发，后者在本 Turn 首次模型调用前生效。`CodingAgentPromptResourceExpansion` 新增可选 `skill` 字段携带展开的技能。
 - 模型未加载就按名字调用延迟工具时，调用不会执行，而是加载该工具并返回其完整说明与输入 schema，请模型按 schema 重试（`details.kind === "tool_not_loaded"`）；替身经模型调用帧的 `unlistedTools` 执行，不进入拦截管线。被计划模式等隐藏的工具仍按未知工具处理。
 - 已加载的工具写入会话文档（`tool_activation` 自定义条目），恢复会话、切换分支与压缩后仍沿当前分支回放；Runtime Session 新增 `initialToolActivations`，新建的子代理会话从父会话已加载的工具起步。
 - 工具改为渐进披露：每次请求只完整发送核心工具（读写、命令、检索、todo、技能入口等）与宿主注入的 Session 工具，其余内置、扩展、插件与 MCP 工具只在系统提示词的「Deferred tools」索引里列出，由 `tool_search`（`select:` 精确加载或关键词）按需加载；已加载工具按加载顺序追加在工具列表末尾，系统提示词不随加载变化。Composition 新增 `toolDisclosure?: ToolDisclosureMode`（`"progressive"` 默认 / `"full"`），并从 `./composition` 导出 `ToolDisclosureMode`；显式工具列表仍全量发送。

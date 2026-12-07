@@ -9,11 +9,14 @@ import type {
 import type { CodingAgentLegacyImageSettingsSource } from "../model-context/image-settings-source.js";
 import type { BuildSystemPromptOptions, PersonalizationSettingsSource } from "../model-context/index.js";
 import type { SessionResourceRuntime } from "../resources/index.js";
+import type { SkillProvenance } from "../resources/skills/contracts.js";
 
 export interface CodingAgentPromptResourceExpansion {
 	readonly text: string;
 	readonly promptRef?: PromptResourceRef;
 	readonly skillInjection?: string;
+	/** The expanded skill, so the Session can load the tools it needs. */
+	readonly skill?: { readonly name: string; readonly provenance?: SkillProvenance; readonly body: string };
 	readonly promptResourceHookContribution?: EcosystemHookContributionSource;
 	/** @deprecated Use promptResourceHookContribution. */
 	readonly skillHookContribution?: EcosystemHookContributionSource;

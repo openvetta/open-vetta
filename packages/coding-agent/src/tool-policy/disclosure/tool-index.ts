@@ -28,10 +28,17 @@ export function buildToolIndex(
 			description: tool.description,
 		});
 	}
-	return entries.sort(
-		(left, right) =>
-			compareCodeUnits(originGroupKey(left.origin), originGroupKey(right.origin)) ||
-			compareCodeUnits(left.name, right.name),
+	return entries.sort(compareIndexOrder);
+}
+
+/** Index order: origin group (built-in, extension, plugins, MCP servers), then name, by code unit. */
+export function compareIndexOrder(
+	left: { readonly name: string; readonly origin: ToolOrigin },
+	right: { readonly name: string; readonly origin: ToolOrigin },
+): number {
+	return (
+		compareCodeUnits(originGroupKey(left.origin), originGroupKey(right.origin)) ||
+		compareCodeUnits(left.name, right.name)
 	);
 }
 

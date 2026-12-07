@@ -298,6 +298,7 @@ export async function createCodingAgentTurnCapabilitySessionAssembly(
 		? createCodingAgentInvokeSkillFeature({
 				resourceSource: promptResourceSource,
 				hookRuntime: options.hookRuntime,
+				toolDisclosure: options.toolDisclosure,
 			})
 		: undefined;
 	const toolInterceptionCatalog = new DynamicContributionCatalog<CodingAgentToolInterceptor>();
@@ -461,6 +462,7 @@ export async function createCodingAgentTurnCapabilitySessionAssembly(
 		),
 		hookRuntime: options.hookRuntime,
 		extensionEvents: options.extensionEvents,
+		toolDisclosure: options.toolDisclosure,
 		onPrepared: () => options.todoRuntime.flush(),
 	});
 	const capabilityDefinition: RuntimeCapabilityDefinition = {
