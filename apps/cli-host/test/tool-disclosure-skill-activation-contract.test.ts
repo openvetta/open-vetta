@@ -69,7 +69,30 @@ describe("invoking a plugin skill loads the plugin's tools", () => {
 		await session.dispose();
 	}, 20_000);
 
-	async function createHarness(toolDisclosure: "full" | "progressive") {
+	it("applies a changed tool loading setting from the next Turn", async () => {
+		let mode: "full" | "progressive" = "progressive";
+		const harness = await createHarness("progressive", () => mode);
+		harness.respond(text("first"), text("second"));
+		const session = await harness.createSession("setting-toggle");
+
+		await session.prompt({ text: "design something" });
+		mode = "full";
+		await session.prompt({ text: "design again" });
+
+		const [progressive, full] = harness.requests;
+		expect(harness.toolNames(progressive)).toContain("tool_search");
+		expect(harness.toolNames(progressive)).not.toContain("fx_create");
+		expect(progressive?.systemPrompt).toContain("# Deferred tools");
+		expect(harness.toolNames(full)).not.toContain("tool_search");
+		expect(harness.toolNames(full)).toEqual(expect.arrayContaining(["fx_create", "fx_export"]));
+		expect(full?.systemPrompt).not.toContain("# Deferred tools");
+		await session.dispose();
+	}, 20_000);
+
+	async function createHarness(
+		toolDisclosure: "full" | "progressive",
+		resolveToolDisclosure?: () => "full" | "progressive",
+	) {
 		const root = await createTemporaryDirectory("skill-activation-");
 		const workspace = join(root, "workspace");
 		const skillDir = join(root, "skills", SKILL_NAME);
@@ -91,6 +114,7 @@ describe("invoking a plugin skill loads the plugin's tools", () => {
 			initialThinkingLevel: "off",
 			enableSubagents: false,
 			toolDisclosure,
+			resolveToolDisclosure,
 			createPromptRuntimeSources: createCliPromptRuntimeSources,
 			streamFn: (_model, context) => {
 				requests.push(
