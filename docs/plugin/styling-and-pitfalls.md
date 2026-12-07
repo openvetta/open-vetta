@@ -293,6 +293,8 @@ import { StageDialogContent } from "@vetta-org/theme-ui/plugin-ui";
 - 必须有 `DialogTitle`，也建议有 `DialogDescription`；不想显示就加 `className="sr-only"`，放进 `artwork` 里。
 - 浮层渲染在 `document.body` 下，插件 CSS 默认管不到。`artwork` 和 `children` 里用到插件自己的样式时，
   各包一层 `data-vetta-plugin-root="<插件 id>"`。
+  **类名写在这层的里面，不要写在它自己身上**：插件 CSS 编译成 `@scope`，只匹配根节点里面的元素，
+  根节点自己的 `w-*`、`flex` 等不会生效，宽度会跟着内容忽宽忽窄。
 - 它盖住整个窗口，只在用户主动点击后打开，不要自动弹出。
 - 旧宿主没有这个导出，插件会加载失败；要兼容 0.6.39 之前的 Desktop 就不要使用它。
 - 舞台上让用户从几项里挑一个时，每项用 `StageChoiceCard`，列表用 `ScrollFade`（留 `p-1.5` 给选中描边），

@@ -17,13 +17,13 @@ const PLUGIN_ROOT = "prompt-optimizer";
 
 type StagedState = Exclude<FlowState, { phase: "idle" }>;
 
-/** 舞台浮层渲染在 body 下，插件样式要靠这一层根节点才生效。 */
-function PluginRoot({ children, className }: { readonly children: ReactNode; readonly className?: string }): JSX.Element {
-	return (
-		<div data-vetta-plugin-root={PLUGIN_ROOT} className={className}>
-			{children}
-		</div>
-	);
+/**
+ * 舞台浮层渲染在 body 下，插件样式要靠这一层根节点才生效。
+ * 插件 CSS 编译成 `@scope`，类名只匹配根节点里面的元素、匹配不到根节点自己，所以这里不收 className，
+ * 布局写在里面一层。
+ */
+function PluginRoot({ children }: { readonly children: ReactNode }): JSX.Element {
+	return <div data-vetta-plugin-root={PLUGIN_ROOT}>{children}</div>;
 }
 
 /** 卡片依次浮起（po-rise），每张晚一点点。 */
@@ -42,12 +42,14 @@ function ChoiceList({
 	readonly children: ReactNode;
 }): JSX.Element {
 	return (
-		<PluginRoot className={`flex max-h-[calc(100vh-112px)] flex-col ${width}`}>
-			<ScrollFade edges="both" fadeSize={32} className="min-h-0 flex-1 overflow-y-auto p-1.5">
-				<div role="radiogroup" aria-label={label} className="flex flex-col gap-2">
-					{children}
-				</div>
-			</ScrollFade>
+		<PluginRoot>
+			<div className={`flex max-h-[calc(100vh-112px)] flex-col ${width}`}>
+				<ScrollFade edges="both" fadeSize={32} className="min-h-0 flex-1 overflow-y-auto p-1.5">
+					<div role="radiogroup" aria-label={label} className="flex flex-col gap-2">
+						{children}
+					</div>
+				</ScrollFade>
+			</div>
 		</PluginRoot>
 	);
 }
@@ -150,23 +152,25 @@ function Caption({ state }: { readonly state: StagedState }): JSX.Element {
 	const generating = state.phase === "results" && state.candidates.some((candidate) => candidate.status === "streaming");
 	const canConfirm = choosing || (state.phase === "results" && state.selected !== null);
 	return (
-		<PluginRoot className="flex flex-col">
-			<DialogTitle className="text-[20px] font-semibold text-foreground">
-				{choosing ? t("stage.chooseTitle") : t("stage.pickTitle")}
-			</DialogTitle>
-			<DialogDescription className="mt-2 text-[13px] leading-relaxed text-muted-foreground">
-				{choosing ? t("stage.chooseHint") : generating ? t("stage.generating") : t("stage.pickHint")}
-			</DialogDescription>
-			<p className="mt-6 text-[12px] text-muted-foreground/70">{t("stage.original")}</p>
-			<p className="mt-1.5 line-clamp-6 whitespace-pre-wrap break-words text-[13px] leading-relaxed text-foreground/80">
-				{state.draft}
-			</p>
-			<Button variant="primary" className="mt-7 w-full" disabled={!canConfirm} onClick={choosing ? confirmPreset : confirmCandidate}>
-				{choosing ? t("stage.optimize") : t("stage.use")}
-			</Button>
-			<Button variant="field" className="mt-2 w-full" onClick={cancelOptimize}>
-				{t("stage.cancel")}
-			</Button>
+		<PluginRoot>
+			<div className="flex flex-col">
+				<DialogTitle className="text-[20px] font-semibold text-foreground">
+					{choosing ? t("stage.chooseTitle") : t("stage.pickTitle")}
+				</DialogTitle>
+				<DialogDescription className="mt-2 text-[13px] leading-relaxed text-muted-foreground">
+					{choosing ? t("stage.chooseHint") : generating ? t("stage.generating") : t("stage.pickHint")}
+				</DialogDescription>
+				<p className="mt-6 text-[12px] text-muted-foreground/70">{t("stage.original")}</p>
+				<p className="mt-1.5 line-clamp-6 whitespace-pre-wrap break-words text-[13px] leading-relaxed text-foreground/80">
+					{state.draft}
+				</p>
+				<Button variant="primary" className="mt-7 w-full" disabled={!canConfirm} onClick={choosing ? confirmPreset : confirmCandidate}>
+					{choosing ? t("stage.optimize") : t("stage.use")}
+				</Button>
+				<Button variant="field" className="mt-2 w-full" onClick={cancelOptimize}>
+					{t("stage.cancel")}
+				</Button>
+			</div>
 		</PluginRoot>
 	);
 }
