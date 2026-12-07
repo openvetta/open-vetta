@@ -8,7 +8,7 @@ import {
 	type streamSimple,
 } from "@vetta/ai";
 import type { ModelCallSideRequest } from "@vetta/runtime-core/kernel";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
 	type CompactionPreparation,
 	CompactionSummaryStallError,
@@ -71,39 +71,50 @@ describe("compaction summarized inside the conversation", () => {
 		const sideRequest = recordedSideRequest(
 			"<analysis>draft</analysis><summary>## Primary Goal\nShip the compaction fix for the long-running task.\n\n## Next Steps\n1. Verify it.</summary>",
 		);
-		const fallback = vi.fn<typeof streamSimple>();
+		const fallback = recordedHistoryStream(
+			"<summary>## Primary Goal\nWritten from the serialized history.</summary>",
+		);
 
 		const result = await compact(preparation(), MODEL, "key", undefined, undefined, {
 			sideRequest,
-			stream: fallback,
+			stream: fallback.stream,
 		});
 
 		expect(result.summary).toMatch(/^## Primary Goal\nShip the compaction fix/);
 		expect(result.summary).not.toContain("draft");
 		expect(result.summary).toContain("src/fix.ts");
 		expect(sideRequest.maxTokens).toEqual([800]);
-		expect(fallback).not.toHaveBeenCalled();
+		expect(result.summary).not.toContain("serialized history");
+		expect(fallback.requests).toBe(0);
 	});
 
 	it("falls back to the serialized history when the conversation answers without a summary", async () => {
 		const sideRequest = recordedSideRequest("Let me keep working on the task instead.");
-		const fallback = vi.fn<typeof streamSimple>(() =>
-			tricklingStream(
-				1,
-				1,
-				"<summary>## Primary Goal\nShip the compaction fix from the serialized history.</summary>",
-			),
+		const fallback = recordedHistoryStream(
+			"<summary>## Primary Goal\nShip the compaction fix from the serialized history.</summary>",
 		);
 
 		const result = await compact(preparation(), MODEL, "key", undefined, undefined, {
 			sideRequest,
-			stream: fallback,
+			stream: fallback.stream,
 		});
 
 		expect(result.summary).toContain("from the serialized history");
-		expect(fallback).toHaveBeenCalledOnce();
+		expect(fallback.requests).toBe(1);
 	});
 });
+
+/** The serialized-history summary request, counted: each one is a full re-read of the conversation by the provider. */
+function recordedHistoryStream(answer: string): { readonly stream: typeof streamSimple; readonly requests: number } {
+	const recorded = {
+		requests: 0,
+		stream: (() => {
+			recorded.requests += 1;
+			return tricklingStream(1, 1, answer);
+		}) as typeof streamSimple,
+	};
+	return recorded;
+}
 
 function recordedSideRequest(answer: string): ModelCallSideRequest & { readonly maxTokens: (number | undefined)[] } {
 	const maxTokens: (number | undefined)[] = [];

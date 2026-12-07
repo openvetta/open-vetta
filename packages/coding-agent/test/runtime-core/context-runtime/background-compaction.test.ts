@@ -9,7 +9,11 @@ import type { CodingAgentSessionEntry as SessionEntry } from "../../../src/sessi
 describe("BackgroundCompaction", () => {
 	it("keeps one job for a prefix while the conversation only appends, and hands its result out once", async () => {
 		const background = new BackgroundCompaction({ recordFailure: vi.fn() });
-		const generate = vi.fn(async () => RESULT);
+		let generations = 0;
+		const generate = async () => {
+			generations += 1;
+			return RESULT;
+		};
 		const atStart = [entry("a"), entry("b"), entry("c")];
 		const job = background.start(atStart, preparation("c"), generate);
 		if (!job) throw new Error("job was not started");
@@ -18,7 +22,7 @@ describe("BackgroundCompaction", () => {
 		const later = background.current([...atStart, entry("d"), entry("e")]);
 
 		expect(later).toBe(job);
-		expect(generate).toHaveBeenCalledOnce();
+		expect(generations).toBe(1);
 		expect(background.take(job)).toEqual(RESULT);
 		expect(background.take(job)).toBeUndefined();
 		expect(background.current([...atStart, entry("d")])).toBeUndefined();
@@ -42,8 +46,12 @@ describe("BackgroundCompaction", () => {
 	});
 
 	it("counts a failed job against the circuit breaker and keeps it until discarded", async () => {
-		const recordFailure = vi.fn();
-		const background = new BackgroundCompaction({ recordFailure });
+		let failuresCounted = 0;
+		const background = new BackgroundCompaction({
+			recordFailure: () => {
+				failuresCounted += 1;
+			},
+		});
 		const entries = [entry("a"), entry("b"), entry("c")];
 		const job = background.start(entries, preparation("c"), async () => {
 			throw new Error("provider unavailable");
@@ -51,15 +59,19 @@ describe("BackgroundCompaction", () => {
 		await job?.settled;
 
 		expect(job?.state).toMatchObject({ status: "failed" });
-		expect(recordFailure).toHaveBeenCalledOnce();
+		expect(failuresCounted).toBe(1);
 		expect(background.current(entries)).toBe(job);
 		if (job) background.discard(job);
 		expect(background.current(entries)).toBeUndefined();
 	});
 
 	it("aborts the running job on dispose without counting it as a failure", async () => {
-		const recordFailure = vi.fn();
-		const background = new BackgroundCompaction({ recordFailure });
+		let failuresCounted = 0;
+		const background = new BackgroundCompaction({
+			recordFailure: () => {
+				failuresCounted += 1;
+			},
+		});
 		const job = background.start(
 			[entry("a"), entry("b"), entry("c")],
 			preparation("c"),
@@ -73,7 +85,7 @@ describe("BackgroundCompaction", () => {
 		await job?.settled;
 
 		expect(job?.state).toMatchObject({ status: "failed" });
-		expect(recordFailure).not.toHaveBeenCalled();
+		expect(failuresCounted).toBe(0);
 	});
 
 	it("reports privacy-safe success and failure observations", async () => {

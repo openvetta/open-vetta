@@ -661,14 +661,14 @@ describe("DefaultCodingAgentContextRuntime", () => {
 			overflow,
 		] satisfies Message[];
 		const observations: RuntimeSessionObservationEvent[] = [];
-		const generateCompaction = vi.fn(async (): Promise<CompactionResult> => {
+		const summaries = summaryModel(async () => {
 			throw new Error("must not run");
 		});
 		const runtime = new CodingAgentContextRuntime({
 			hookRuntime: createHookRuntime(),
 			resolveApiKey: () => "key",
 			resolveSettings: () => ({ ...compactingSettings(), keepRecentTokens: 50_000 }),
-			generateCompaction,
+			generateCompaction: summaries.generateCompaction,
 		});
 
 		const prepared = await runtime.prepare(
@@ -682,7 +682,7 @@ describe("DefaultCodingAgentContextRuntime", () => {
 		);
 
 		expect(prepared.compaction).toBeUndefined();
-		expect(generateCompaction).not.toHaveBeenCalled();
+		expect(summaries.requests).toEqual([]);
 		expect(observations).toMatchObject([
 			{ type: "compaction.start", reason: "overflow" },
 			{
@@ -700,18 +700,12 @@ describe("DefaultCodingAgentContextRuntime", () => {
 			assistantMessage("old response", 90, 2),
 			userMessage("current input", 3),
 		] satisfies Message[];
-		const generateCompaction = vi.fn(
-			async (preparation: CompactionPreparation): Promise<CompactionResult> => ({
-				summary: "summary",
-				firstKeptEntryId: preparation.firstKeptEntryId,
-				tokensBefore: preparation.tokensBefore,
-			}),
-		);
+		const summaries = summaryModel(async (preparation) => summaryOf(preparation));
 		const runtime = new CodingAgentContextRuntime({
 			hookRuntime: createHookRuntime(),
 			resolveApiKey: () => "key",
 			resolveSettings: compactingSettings,
-			generateCompaction,
+			generateCompaction: summaries.generateCompaction,
 		});
 		const input: ContextPreparationInput = {
 			...preparationInput(documentFromMessages(history), history, history, []),
@@ -721,14 +715,15 @@ describe("DefaultCodingAgentContextRuntime", () => {
 
 		await runtime.prepare(input, new AbortController().signal);
 
-		expect(generateCompaction).toHaveBeenCalledWith(
-			expect.anything(),
-			MODEL,
-			"key",
-			undefined,
-			expect.any(AbortSignal),
-			{ reasoning: "low" },
-		);
+		expect(summaries.requests).toEqual([
+			{
+				model: MODEL,
+				apiKey: "key",
+				customInstructions: undefined,
+				signal: expect.any(AbortSignal),
+				context: { reasoning: "low" },
+			},
+		]);
 	});
 
 	it("summarizes on the triggering model call while the conversation still fits with the request", async () => {
@@ -744,19 +739,20 @@ describe("DefaultCodingAgentContextRuntime", () => {
 				throw new Error("not sent by this strategy");
 			},
 		};
-		const prepareSideRequest = vi.fn(async () => sideRequest);
-		const generateCompaction = vi.fn(
-			async (preparation: CompactionPreparation): Promise<CompactionResult> => ({
-				summary: "summary",
-				firstKeptEntryId: preparation.firstKeptEntryId,
-				tokensBefore: preparation.tokensBefore,
-			}),
-		);
+		const sideRequestsPrepared: { readonly messages: readonly unknown[]; readonly signal: AbortSignal }[] = [];
+		const prepareSideRequest: NonNullable<ContextPreparationInput["prepareSideRequest"]> = async (
+			messages,
+			signal,
+		) => {
+			sideRequestsPrepared.push({ messages, signal });
+			return sideRequest;
+		};
+		const summaries = summaryModel(async (preparation) => summaryOf(preparation));
 		const runtime = new CodingAgentContextRuntime({
 			hookRuntime: createHookRuntime(),
 			resolveApiKey: () => "key",
 			resolveSettings: () => ({ enabled: true, reserveTokens: 50_000, minFreePercent: 90, keepRecentTokens: 1 }),
-			generateCompaction,
+			generateCompaction: summaries.generateCompaction,
 		});
 
 		await runtime.prepare(
@@ -769,25 +765,28 @@ describe("DefaultCodingAgentContextRuntime", () => {
 			new AbortController().signal,
 		);
 
-		await vi.waitFor(() => expect(generateCompaction).toHaveBeenCalled());
-		expect(prepareSideRequest).toHaveBeenCalledWith(
-			[
-				...history,
-				expect.objectContaining({
-					role: "user",
-					content: [{ type: "text", text: expect.stringContaining("CONTEXT COMPACTION REQUEST") }],
-				}),
-			],
-			expect.any(AbortSignal),
-		);
-		expect(generateCompaction).toHaveBeenCalledWith(
-			expect.anything(),
-			model,
-			"key",
-			undefined,
-			expect.any(AbortSignal),
-			expect.objectContaining({ sideRequest }),
-		);
+		await vi.waitFor(() => expect(summaries.requests).toHaveLength(1));
+		expect(sideRequestsPrepared).toEqual([
+			{
+				messages: [
+					...history,
+					expect.objectContaining({
+						role: "user",
+						content: [{ type: "text", text: expect.stringContaining("CONTEXT COMPACTION REQUEST") }],
+					}),
+				],
+				signal: expect.any(AbortSignal),
+			},
+		]);
+		expect(summaries.requests).toEqual([
+			{
+				model,
+				apiKey: "key",
+				customInstructions: undefined,
+				signal: expect.any(AbortSignal),
+				context: expect.objectContaining({ sideRequest }),
+			},
+		]);
 	});
 
 	it("applies a background summary at the threshold without ever waiting for it", async () => {
@@ -798,7 +797,7 @@ describe("DefaultCodingAgentContextRuntime", () => {
 		] satisfies Message[];
 		const observations: RuntimeSessionObservationEvent[] = [];
 		const summary = deferred<void>();
-		const generateCompaction = vi.fn(async (preparation: CompactionPreparation) => {
+		const summaries = summaryModel(async (preparation) => {
 			await summary.promise;
 			return summaryOf(preparation);
 		});
@@ -806,7 +805,7 @@ describe("DefaultCodingAgentContextRuntime", () => {
 			hookRuntime: createHookRuntime(),
 			resolveApiKey: () => "key",
 			resolveSettings: compactingSettings,
-			generateCompaction,
+			generateCompaction: summaries.generateCompaction,
 		});
 		const input: ContextPreparationInput = {
 			...preparationInput(documentFromMessages(history), history, history, observations),
@@ -814,7 +813,7 @@ describe("DefaultCodingAgentContextRuntime", () => {
 		};
 
 		const whileGenerating = await runtime.prepare(input, new AbortController().signal);
-		await vi.waitFor(() => expect(generateCompaction).toHaveBeenCalledOnce());
+		await vi.waitFor(() => expect(summaries.requests).toHaveLength(1));
 		const stillGenerating = await runtime.prepare(input, new AbortController().signal);
 		summary.resolve();
 		await vi.waitFor(async () =>
@@ -823,7 +822,7 @@ describe("DefaultCodingAgentContextRuntime", () => {
 
 		expect(whileGenerating.compaction).toBeUndefined();
 		expect(stillGenerating.compaction).toBeUndefined();
-		expect(generateCompaction).toHaveBeenCalledOnce();
+		expect(summaries.requests).toHaveLength(1);
 		expect(observations).toMatchObject([{ type: "compaction.start", reason: "threshold" }]);
 	});
 
@@ -834,26 +833,16 @@ describe("DefaultCodingAgentContextRuntime", () => {
 			userMessage("current input", 3),
 		] satisfies Message[];
 		const observations: RuntimeSessionObservationEvent[] = [];
-		const generationSignals: AbortSignal[] = [];
 		const summary = deferred<void>();
-		const generateCompaction = vi.fn(
-			async (
-				preparation: CompactionPreparation,
-				_model: unknown,
-				_apiKey: string,
-				_custom: unknown,
-				signal: AbortSignal,
-			) => {
-				generationSignals.push(signal);
-				await summary.promise;
-				return summaryOf(preparation);
-			},
-		);
+		const summaries = summaryModel(async (preparation) => {
+			await summary.promise;
+			return summaryOf(preparation);
+		});
 		const runtime = new CodingAgentContextRuntime({
 			hookRuntime: createHookRuntime(),
 			resolveApiKey: () => "key",
 			resolveSettings: compactingSettings,
-			generateCompaction,
+			generateCompaction: summaries.generateCompaction,
 			automaticCompactionTimeoutMs: 10,
 		});
 		const input: ContextPreparationInput = {
@@ -872,8 +861,8 @@ describe("DefaultCodingAgentContextRuntime", () => {
 		expect(timedOut.compaction).toBeUndefined();
 		expect(timedOut.messages.map(messageText)).toEqual(history.map(messageText));
 		expect(afterTimeout.compaction).toBeUndefined();
-		expect(generateCompaction).toHaveBeenCalledOnce();
-		expect(generationSignals[0]?.aborted).toBe(false);
+		expect(summaries.requests).toHaveLength(1);
+		expect(summaries.requests[0]?.signal.aborted).toBe(false);
 		expect(observedBeforeSummary).toBe(2);
 		expect(observations).toMatchObject([
 			{ type: "compaction.start", reason: "threshold" },
@@ -895,21 +884,21 @@ describe("DefaultCodingAgentContextRuntime", () => {
 		] satisfies Message[];
 		const crossed = [...history.slice(0, 1), assistantMessage("old response", 82, 2), history[2]] satisfies Message[];
 		const observations: RuntimeSessionObservationEvent[] = [];
-		const generateCompaction = vi.fn(async (): Promise<CompactionResult> => {
+		const summaries = summaryModel(async () => {
 			throw new Error("provider unavailable");
 		});
 		const runtime = new CodingAgentContextRuntime({
 			hookRuntime: createHookRuntime(),
 			resolveApiKey: () => "key",
 			resolveSettings: compactingSettings,
-			generateCompaction,
+			generateCompaction: summaries.generateCompaction,
 		});
 
 		await runtime.prepare(
 			{ ...preparationInput(documentFromMessages(history), history, history, observations), reason: "model_call" },
 			new AbortController().signal,
 		);
-		await vi.waitFor(() => expect(generateCompaction).toHaveBeenCalledOnce());
+		await vi.waitFor(() => expect(summaries.requests).toHaveLength(1));
 		const silentWhileBelowThreshold = observations.length;
 		await runtime.prepare(
 			{ ...preparationInput(documentFromMessages(crossed), crossed, crossed, observations), reason: "model_call" },
@@ -930,14 +919,14 @@ describe("DefaultCodingAgentContextRuntime", () => {
 			userMessage("current input", 3),
 		] satisfies Message[];
 		const observations: RuntimeSessionObservationEvent[] = [];
-		const generateCompaction = vi.fn(async (): Promise<CompactionResult> => {
+		const summaries = summaryModel(async () => {
 			throw new Error("provider unavailable");
 		});
 		const runtime = new CodingAgentContextRuntime({
 			hookRuntime: createHookRuntime(),
 			resolveApiKey: () => "key",
 			resolveSettings: compactingSettings,
-			generateCompaction,
+			generateCompaction: summaries.generateCompaction,
 		});
 		const input: ContextPreparationInput = {
 			...preparationInput(documentFromMessages(history), history, history, observations),
@@ -950,7 +939,7 @@ describe("DefaultCodingAgentContextRuntime", () => {
 		const afterFailures = observations.length;
 		await runtime.prepare(input, new AbortController().signal);
 
-		expect(generateCompaction).toHaveBeenCalledTimes(3);
+		expect(summaries.requests).toHaveLength(3);
 		expect(observations.at(-1)).toMatchObject({
 			type: "compaction.end",
 			success: false,
@@ -1755,6 +1744,34 @@ function deferred<T>(): { readonly promise: Promise<T>; resolve(value: T): void 
 		resolve = settle;
 	});
 	return { promise, resolve };
+}
+
+type SummaryGenerator = NonNullable<CodingAgentContextRuntimeOptions["generateCompaction"]>;
+
+interface SummaryRequest {
+	readonly model: Model<Api>;
+	readonly apiKey: string;
+	readonly customInstructions: string | undefined;
+	readonly signal: AbortSignal;
+	readonly context: Parameters<SummaryGenerator>[5];
+}
+
+/**
+ * Stands in for the summary model and keeps every request the runtime sent it, in order.
+ * How many summaries a turn pays for, and with which model, key and reasoning, is the outcome these tests pin.
+ */
+function summaryModel(answer: (preparation: CompactionPreparation, signal: AbortSignal) => Promise<CompactionResult>): {
+	readonly generateCompaction: SummaryGenerator;
+	readonly requests: readonly SummaryRequest[];
+} {
+	const requests: SummaryRequest[] = [];
+	return {
+		requests,
+		generateCompaction: (preparation, model, apiKey, customInstructions, signal, context) => {
+			requests.push({ model, apiKey, customInstructions, signal, context });
+			return answer(preparation, signal);
+		},
+	};
 }
 
 function summaryOf(preparation: CompactionPreparation): CompactionResult {
