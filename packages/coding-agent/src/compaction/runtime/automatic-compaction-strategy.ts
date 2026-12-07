@@ -105,6 +105,7 @@ export class CodingAgentAutomaticCompactionStrategy {
 			return unchanged(callMessages, assembledTokens);
 		}
 
+		const generationContext = { reasoning: input.modelBinding?.reasoning };
 		const entries = toActiveCompactionSessionEntries(
 			projectPinnedConversationDocument(input.compactionSourceDocument ?? input.document, pinnedContext),
 		);
@@ -112,7 +113,7 @@ export class CodingAgentAutomaticCompactionStrategy {
 		if (reason === "assistant_error" && !overflow) return unchanged(callMessages, assembledTokens);
 		if (!overflow && !shouldCompact(estimate.tokens, contextWindow, settings)) {
 			if (shouldPrefire(estimate.tokens, contextWindow, settings)) {
-				this.options.prefire.start(entries, settings, model, input.modelBinding?.credential);
+				this.options.prefire.start(entries, settings, model, input.modelBinding?.credential, generationContext);
 			}
 			return unchanged(callMessages, assembledTokens);
 		}
@@ -207,7 +208,7 @@ export class CodingAgentAutomaticCompactionStrategy {
 				extensionResult?.compaction ??
 				prefired ??
 				(await untilAborted(
-					this.options.generateCompaction(preparation, model, apiKey, undefined, attemptSignal),
+					this.options.generateCompaction(preparation, model, apiKey, undefined, attemptSignal, generationContext),
 					attemptSignal,
 				));
 			attemptSignal.throwIfAborted();

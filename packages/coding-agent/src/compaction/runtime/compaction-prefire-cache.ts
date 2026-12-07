@@ -4,6 +4,7 @@ import { CODING_AGENT_COMPACTION_PREFIRE_OBSERVATION } from "../../runtime-contr
 import type { CodingAgentContextRuntimeOptions } from "../../runtime-contracts/index.js";
 import type { CodingAgentSessionEntry as SessionEntry } from "../../sessions/index.js";
 import {
+	type CompactionGenerationContext,
 	type CompactionPreparation,
 	type CompactionResult,
 	type CompactionSettings,
@@ -32,6 +33,7 @@ export class CompactionPrefireCache {
 		settings: CompactionSettings,
 		model: Model<Api>,
 		credential?: { resolve(): Promise<string | undefined> | string | undefined },
+		generationContext?: CompactionGenerationContext,
 	): void {
 		if (this.abortController || this.disposed || !this.options.canAttempt()) return;
 		const preparation = prepareCompaction([...entries], settings);
@@ -41,9 +43,11 @@ export class CompactionPrefireCache {
 
 		const controller = new AbortController();
 		this.abortController = controller;
-		void this.generate(preparation, fingerprint, model, credential, controller.signal).finally(() => {
-			if (this.abortController === controller) this.abortController = undefined;
-		});
+		void this.generate(preparation, fingerprint, model, credential, controller.signal, generationContext).finally(
+			() => {
+				if (this.abortController === controller) this.abortController = undefined;
+			},
+		);
 	}
 
 	take(entries: readonly SessionEntry[]): CompactionResult | undefined {
@@ -67,11 +71,19 @@ export class CompactionPrefireCache {
 		model: Model<Api>,
 		credential: { resolve(): Promise<string | undefined> | string | undefined } | undefined,
 		signal: AbortSignal,
+		generationContext: CompactionGenerationContext | undefined,
 	): Promise<void> {
 		try {
 			const apiKey = credential ? await credential.resolve() : await this.options.resolveApiKey(model);
 			if (!apiKey) return;
-			const result = await this.options.generateCompaction(preparation, model, apiKey, undefined, signal);
+			const result = await this.options.generateCompaction(
+				preparation,
+				model,
+				apiKey,
+				undefined,
+				signal,
+				generationContext,
+			);
 			if (signal.aborted || this.disposed) return;
 			this.cache = { fingerprint, result };
 			this.options.observations?.record(CODING_AGENT_COMPACTION_PREFIRE_OBSERVATION, {

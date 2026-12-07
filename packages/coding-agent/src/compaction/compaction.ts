@@ -6,8 +6,8 @@
  */
 
 import type { AgentMessage } from "@vetta/agent-core";
-import type { Api, Model } from "@vetta/ai";
-import { completeSimple, normalizeAssistantMessageError } from "@vetta/ai";
+import type { Api, Model, SimpleStreamOptions } from "@vetta/ai";
+import { normalizeAssistantMessageError, streamSimple } from "@vetta/ai";
 import {
 	convertToLlm,
 	createBranchSummaryMessage,
@@ -23,6 +23,7 @@ import {
 	type CompactionSummaryInputCandidate,
 	createCompactionSummaryInputCandidates,
 } from "./summary-input-degradation.js";
+import { completeSummaryStream, DEFAULT_SUMMARY_STALL_TIMEOUT_MS } from "./summary-stream.js";
 import {
 	buildSummaryGenerationPrompt,
 	computeFileLists,
@@ -400,7 +401,17 @@ function extractSummaryFromResponse(text: string): string {
  * If previousSummary is provided, uses the update prompt to merge.
  */
 export interface CompactionSummaryGenerationOptions extends CompactionSummaryGenerationRecoveryOptions {
-	readonly completion?: typeof completeSimple;
+	readonly stream?: typeof streamSimple;
+	/** How long the summary stream may stay silent before it is treated as stuck and retried. */
+	readonly stallTimeoutMs?: number;
+	/** Reasoning level for the history summary; without one the summary reasons at "high". */
+	readonly reasoning?: SimpleStreamOptions["reasoning"];
+}
+
+/** Conversation facts an automatic compaction passes to the summary generator. */
+export interface CompactionGenerationContext {
+	/** Reasoning level of the conversation's model calls; the summary follows it. */
+	readonly reasoning?: SimpleStreamOptions["reasoning"];
 }
 
 export async function generateSummary(
@@ -431,8 +442,8 @@ export async function generateSummary(
 				basePrompt,
 				previousSummary,
 				customInstructions,
-				completion: generationOptions.completion ?? completeSimple,
-				reasoning: "high",
+				generationOptions,
+				reasoning: generationOptions.reasoning ?? "high",
 				errorPrefix: "Summarization failed",
 			}),
 		signal,
@@ -670,7 +681,7 @@ async function generateTurnPrefixSummary(
 				maxTokens,
 				signal,
 				basePrompt: TURN_PREFIX_SUMMARIZATION_PROMPT,
-				completion: generationOptions.completion ?? completeSimple,
+				generationOptions,
 				errorPrefix: "Turn prefix summarization failed",
 			}),
 		signal,
@@ -687,8 +698,8 @@ interface CompleteSummaryCandidateOptions {
 	readonly basePrompt: string;
 	readonly previousSummary?: string;
 	readonly customInstructions?: string;
-	readonly completion: typeof completeSimple;
-	readonly reasoning?: "high";
+	readonly generationOptions: CompactionSummaryGenerationOptions;
+	readonly reasoning?: SimpleStreamOptions["reasoning"];
 	readonly errorPrefix: string;
 }
 
@@ -700,24 +711,30 @@ async function completeSummaryCandidate(options: CompleteSummaryCandidateOptions
 		instructions: options.basePrompt,
 		customFocus: options.customInstructions,
 	});
-	const response = await options.completion(
-		options.model,
-		{
-			systemPrompt: SUMMARIZATION_SYSTEM_PROMPT,
-			messages: [
+	const stream = options.generationOptions.stream ?? streamSimple;
+	const response = await completeSummaryStream(
+		(signal) =>
+			stream(
+				options.model,
 				{
-					role: "user",
-					content: [{ type: "text", text: promptText }],
-					timestamp: Date.now(),
+					systemPrompt: SUMMARIZATION_SYSTEM_PROMPT,
+					messages: [
+						{
+							role: "user",
+							content: [{ type: "text", text: promptText }],
+							timestamp: Date.now(),
+						},
+					],
 				},
-			],
-		},
-		{
-			maxTokens: options.maxTokens,
-			signal: options.signal,
-			apiKey: options.apiKey,
-			...(options.reasoning ? { reasoning: options.reasoning } : {}),
-		},
+				{
+					maxTokens: options.maxTokens,
+					signal,
+					apiKey: options.apiKey,
+					...(options.reasoning ? { reasoning: options.reasoning } : {}),
+				},
+			),
+		options.generationOptions.stallTimeoutMs ?? DEFAULT_SUMMARY_STALL_TIMEOUT_MS,
+		options.signal,
 	);
 	if (response.stopReason === "error") {
 		throw normalizeAssistantMessageError(response, options.model);

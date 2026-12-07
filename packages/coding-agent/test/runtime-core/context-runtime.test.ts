@@ -693,6 +693,43 @@ describe("DefaultCodingAgentContextRuntime", () => {
 		]);
 	});
 
+	it("asks the summary to reason at the conversation's level", async () => {
+		const history = [
+			userMessage("old request".repeat(40), 1),
+			assistantMessage("old response", 90, 2),
+			userMessage("current input", 3),
+		] satisfies Message[];
+		const generateCompaction = vi.fn(
+			async (preparation: CompactionPreparation): Promise<CompactionResult> => ({
+				summary: "summary",
+				firstKeptEntryId: preparation.firstKeptEntryId,
+				tokensBefore: preparation.tokensBefore,
+			}),
+		);
+		const runtime = new CodingAgentContextRuntime({
+			hookRuntime: createHookRuntime(),
+			resolveApiKey: () => "key",
+			resolveSettings: compactingSettings,
+			generateCompaction,
+		});
+		const input: ContextPreparationInput = {
+			...preparationInput(documentFromMessages(history), history, history, []),
+			modelBinding: { model: MODEL, reasoning: "low" },
+			reason: "model_call",
+		};
+
+		await runtime.prepare(input, new AbortController().signal);
+
+		expect(generateCompaction).toHaveBeenCalledWith(
+			expect.anything(),
+			MODEL,
+			"key",
+			undefined,
+			expect.any(AbortSignal),
+			{ reasoning: "low" },
+		);
+	});
+
 	it("continues without compacting when automatic compaction outlives its time budget", async () => {
 		const history = [
 			userMessage("old request".repeat(40), 1),

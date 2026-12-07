@@ -17,7 +17,12 @@ import type {
 	SessionContextRecord,
 	TurnObserver,
 } from "@vetta/runtime-core/kernel";
-import type { CompactionPreparation, CompactionResult, CompactionSettings } from "../compaction/index.js";
+import type {
+	CompactionGenerationContext,
+	CompactionPreparation,
+	CompactionResult,
+	CompactionSettings,
+} from "../compaction/index.js";
 import type { CompactionWorkStateSnapshot } from "../compaction/work-state-recovery.js";
 import type { CodingAgentMemoryCompactionPolicy } from "../memory/index.js";
 import type { CodingAgentCompactionEntry, CodingAgentSessionEntry } from "../sessions/index.js";
@@ -58,17 +63,21 @@ export type CodingAgentPinnedModelContextBinder = (
 	context: RuntimeSnapshotAcquireContext,
 ) => CodingAgentPinnedModelContext | undefined | Promise<CodingAgentPinnedModelContext | undefined>;
 
+/** Generates one compaction summary; automatic compaction also passes the conversation's generation context. */
+export type CodingAgentCompactionGenerator = (
+	preparation: CompactionPreparation,
+	model: Model<Api>,
+	apiKey: string,
+	customInstructions: string | undefined,
+	signal: AbortSignal,
+	context?: CompactionGenerationContext,
+) => Promise<CompactionResult>;
+
 export interface CodingAgentContextRuntimeOptions {
 	readonly hookRuntime: ContextHookRuntime;
 	readonly resolveApiKey: (model: Model<Api>) => Promise<string | undefined> | string | undefined;
 	readonly resolveSettings?: () => CompactionSettings;
-	readonly generateCompaction?: (
-		preparation: CompactionPreparation,
-		model: Model<Api>,
-		apiKey: string,
-		customInstructions: string | undefined,
-		signal: AbortSignal,
-	) => Promise<CompactionResult>;
+	readonly generateCompaction?: CodingAgentCompactionGenerator;
 	readonly extensionRuntime?: CodingAgentCompactionExtensionRuntime;
 	readonly memoryRollover?: CodingAgentMemoryCompactionPolicy;
 	readonly transformAgentContext?: (
@@ -147,11 +156,5 @@ export interface CodingAgentCompactionExtensionRuntime {
 
 export interface CodingAgentCompactionRuntimeOptions {
 	readonly resolveSettings?: () => CompactionSettings;
-	readonly generateCompaction?: (
-		preparation: CompactionPreparation,
-		model: Model<Api>,
-		apiKey: string,
-		customInstructions: string | undefined,
-		signal: AbortSignal,
-	) => Promise<CompactionResult>;
+	readonly generateCompaction?: CodingAgentCompactionGenerator;
 }
