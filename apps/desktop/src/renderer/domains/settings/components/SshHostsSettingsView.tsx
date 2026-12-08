@@ -1,5 +1,5 @@
-import { Button } from "@shared/components/ui/button";
 import { SettingsPageShellView, SettingSection } from "@vetta-org/theme-ui/settings";
+import { ButtonGroup, ButtonGroupItem } from "@vetta-org/ui/button-group";
 import { SETTINGS_SECTION } from "../registry";
 import { SshHostDialog } from "./SshHostDialog";
 import { SshHostList } from "./SshHostList";
@@ -20,24 +20,19 @@ export function SshHostsSettingsView({ model }: { model: SshHostsSettingsModel }
 					title={
 						<div className="flex items-center justify-between gap-3">
 							<span>{labels.section}</span>
-							<div className="flex items-center gap-2">
-								<Button
-									variant="field"
-									onClick={() => void actions.importFromConfig()}
+							<ButtonGroup blur={false} shape="square" variant="flat">
+								<ButtonGroupItem
+									label={labels.importFromConfig}
+									icon={<span className="icon-[solar--import-linear] size-3.5" aria-hidden="true" />}
 									disabled={model.importing}
-								>
-									<span className="icon-[solar--import-linear] h-3.5 w-3.5" />
-									{labels.importFromConfig}
-								</Button>
-								<Button
-									variant="primary"
-									size="sm"
+									onClick={() => void actions.importFromConfig()}
+								/>
+								<ButtonGroupItem
+									label={labels.add}
+									icon={<span className="icon-[solar--add-circle-linear] size-3.5" aria-hidden="true" />}
 									onClick={actions.startAdd}
-								>
-									<span className="icon-[solar--add-circle-linear] h-3.5 w-3.5" />
-									{labels.add}
-								</Button>
-							</div>
+								/>
+							</ButtonGroup>
 						</div>
 					}
 				>

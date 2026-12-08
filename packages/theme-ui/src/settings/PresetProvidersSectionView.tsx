@@ -53,7 +53,7 @@ export function PresetProvidersSectionView({
 			>
 				{/* 有行也要显示:目录不可达时六家都在、但都是 0 个模型,不说原因用户只能干猜。 */}
 				{error && (
-					<div className="flex items-start gap-2 border-b border-border px-5 py-3 text-[12px] text-amber-400">
+					<div className="mx-4 flex items-start gap-2 border-b border-border/60 py-3 text-[12px] text-amber-400 dark:border-border">
 						<span className="icon-[mdi--alert-circle-outline] mt-0.5 h-3.5 w-3.5 shrink-0" />
 						<span className="min-w-0">{error}</span>
 					</div>

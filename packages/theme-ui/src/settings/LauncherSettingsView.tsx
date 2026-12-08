@@ -7,7 +7,7 @@ import { CommandMenuRow } from "../overlays/CommandMenuRow";
 import { COMMAND_MENU_FLOATING_GROUP_CLASS } from "../overlays/CommandMenuView";
 import { SplashInputHeader } from "../overlays/SplashParts";
 import { VettaKbd } from "../shared/VettaKbd";
-import { SettingHeading, SettingRow, SettingSection, type SettingSectionMeta } from "./SettingChrome";
+import { SettingHeading, SettingRow, SettingSection, settingRowDividerClass, type SettingSectionMeta } from "./SettingChrome";
 import { ShortcutRecorderView } from "./ShortcutRecorderView";
 
 export type LauncherPreviewStatusView = "waiting" | "running" | "unread";
@@ -116,11 +116,11 @@ export function LauncherSettingsView({
 			 */}
 			<div className="mb-6" data-setting-section-highlight-target={featuresSection.id}>
 				<SettingHeading section={featuresSection} title={labels.featuresTitle} className="mb-3" />
-				<ul className="overflow-hidden rounded-xl border border-border bg-card">
+				<ul className="overflow-hidden rounded-xl bg-card">
 					{features.map((feature) => (
 						<li
 							key={feature.title}
-							className="flex items-center gap-3 border-b border-border px-4 py-3 last:border-b-0"
+							className={cn("relative flex items-center gap-3 px-4 py-3", settingRowDividerClass)}
 						>
 							<span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
 								<span aria-hidden="true" className={cn(feature.icon, "h-4 w-4")} />

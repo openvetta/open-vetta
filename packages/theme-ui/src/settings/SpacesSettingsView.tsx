@@ -1,6 +1,6 @@
 import type { JSX, ReactNode } from "react";
 import { Button, cn } from "@vetta-org/ui";
-import { SettingSection, type SettingSectionMeta } from "./SettingChrome";
+import { SettingSection, settingRowDividerClass, type SettingSectionMeta } from "./SettingChrome";
 
 export interface SpacesFeatureView {
 	readonly icon: string;
@@ -69,13 +69,10 @@ export function SpacesSettingsView({
 			<p className="mb-6 text-[13px] leading-relaxed text-muted-foreground">{labels.subtitle}</p>
 
 			<div className="mb-8">
-				<h2 className="mb-3 text-[15px] font-semibold text-foreground">{labels.featuresTitle}</h2>
-				<ul className="overflow-hidden rounded-xl border border-border bg-card">
+				<h2 className="mb-3 px-4 text-[13px] font-medium text-foreground">{labels.featuresTitle}</h2>
+				<ul className="overflow-hidden rounded-xl bg-card">
 					{features.map((feature) => (
-						<li
-							key={feature.title}
-							className="flex items-center gap-3 border-b border-border px-4 py-3 last:border-b-0"
-						>
+						<li key={feature.title} className={cn("relative flex items-center gap-3 px-4 py-3", settingRowDividerClass)}>
 							<span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
 								<span aria-hidden="true" className={cn(feature.icon, "h-4 w-4")} />
 							</span>
@@ -100,14 +97,14 @@ export function SpacesSettingsView({
 					</div>
 				}
 			>
-				<div className="flex items-center gap-3 border-b border-border px-5 py-3.5">
+				<div className={cn("flex items-center gap-3 px-4 py-3.5", settingRowDividerClass)}>
 					<SpaceIconBadge>{labels.main.icon}</SpaceIconBadge>
 					<div className="min-w-0 flex-1 text-[13px] font-medium text-foreground">{labels.main.name}</div>
 				</div>
 				{spaces.map((space) => (
 					<div
 						key={space.id}
-						className="flex items-center gap-2 border-b border-border px-5 py-3 last:border-b-0"
+						className={cn("flex items-center gap-2 px-4 py-3", settingRowDividerClass)}
 						draggable
 						onDragStart={(event) => event.dataTransfer.setData("application/x-vetta-space", space.id)}
 						onDragOver={(event) => event.preventDefault()}

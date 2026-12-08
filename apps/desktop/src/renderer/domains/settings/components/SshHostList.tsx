@@ -1,5 +1,7 @@
 import { Button } from "@shared/components/ui/button";
 import type { SshConnectionStatus } from "@vetta/ssh-transport";
+import { settingRowDividerClass } from "@vetta-org/theme-ui/settings";
+import { cn } from "@vetta-org/ui";
 import type { SshHostRowMessage, SshHostsSettingsModel } from "./useSshHostsSettingsModel";
 
 export function SshHostList({ model }: { model: SshHostsSettingsModel }): JSX.Element {
@@ -10,8 +12,8 @@ export function SshHostList({ model }: { model: SshHostsSettingsModel }): JSX.El
 				const testing = model.testingId === host.id;
 				const message = model.rowMessage[host.id];
 				return (
-					<li key={host.id} className="border-b border-border last:border-b-0">
-						<div className="flex items-center justify-between gap-6 px-5 py-4">
+					<li key={host.id} className={cn("relative", settingRowDividerClass)}>
+						<div className="flex items-center justify-between gap-6 px-4 py-4">
 							<div className="min-w-0">
 								<div className="flex items-center gap-2">
 									<span className="truncate text-[13px] font-medium text-foreground">{host.label}</span>

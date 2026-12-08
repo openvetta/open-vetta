@@ -1,6 +1,6 @@
 import type { JSX } from "react";
 import { Button, cn } from "@vetta-org/ui";
-import { SettingSection, type SettingSectionMeta } from "./SettingChrome";
+import { SettingSection, settingRowDividerClass, type SettingSectionMeta } from "./SettingChrome";
 
 export interface ArchivedProjectRowView {
 	readonly path: string;
@@ -116,7 +116,7 @@ export function ArchivedProjectsSettingsView({
 				</div>
 			) : (
 				<SettingSection title={labels.sectionTitle} section={section}>
-					<div className="flex min-h-11 items-center gap-3 border-b border-border px-5 py-2">
+					<div className={cn("flex min-h-11 items-center gap-3 px-4 py-2", settingRowDividerClass)}>
 						<SelectBox
 							checked={allSelected}
 							indeterminate={someSelected}
@@ -150,15 +150,12 @@ export function ArchivedProjectsSettingsView({
 						)}
 					</div>
 					{failedCount > 0 && (
-						<div role="alert" className="border-b border-border px-5 py-2 text-[12px] text-destructive">
+						<div role="alert" className="mx-4 border-b border-border/60 py-2 text-[12px] text-destructive dark:border-border">
 							{labels.batchFailed}
 						</div>
 					)}
 					{projects.map((entry) => (
-						<div
-							key={entry.path}
-							className="flex items-center gap-3 border-b border-border px-5 py-3.5 last:border-b-0"
-						>
+						<div key={entry.path} className={cn("flex items-center gap-3 px-4 py-3.5", settingRowDividerClass)}>
 							<SelectBox
 								checked={selected.has(entry.path)}
 								label={labels.selectProject(entry.name)}

@@ -1,3 +1,5 @@
+import { settingRowDividerClass } from "@vetta-org/theme-ui/settings";
+import { cn } from "@vetta-org/ui";
 import type { ExtensionEntryModel, ExtensionsSettingsModel } from "./useExtensionsSettingsModel";
 
 function ExtensionIcon({ entry }: { entry: ExtensionEntryModel }): JSX.Element {
@@ -19,7 +21,10 @@ function ExtensionRow({ entry }: { entry: ExtensionEntryModel }): JSX.Element {
 			type="button"
 			onClick={entry.open}
 			title={entry.description ? `${entry.label} · ${entry.description}` : `${entry.label} · ${entry.pluginName}`}
-			className="group flex w-full min-w-0 items-center gap-3 overflow-hidden px-3.5 py-3 text-left outline-none transition-colors duration-200 hover:bg-accent/40 focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring"
+			className={cn(
+				"group relative flex w-full min-w-0 items-center gap-3 overflow-hidden px-4 py-3 text-left outline-none transition-colors duration-200 hover:bg-accent/40 focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring",
+				settingRowDividerClass,
+			)}
 		>
 			<span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-[color-mix(in_oklab,var(--foreground)_7%,transparent)] text-muted-foreground transition-colors duration-200 group-hover:bg-primary/12 group-hover:text-primary">
 				<ExtensionIcon entry={entry} />
@@ -66,12 +71,12 @@ export function ExtensionsSettingsView({ model }: { model: ExtensionsSettingsMod
 				</div>
 			) : (
 				<>
-					<div className="mb-3 flex items-baseline gap-2">
-						<h2 className="text-[15px] font-semibold text-foreground">{model.labels.sectionTitle}</h2>
+					<div className="mb-3 flex items-baseline gap-2 px-4">
+						<h2 className="text-[13px] font-medium text-foreground">{model.labels.sectionTitle}</h2>
 						<span className="text-[12px] text-muted-foreground">{model.labels.count}</span>
 					</div>
-					{/* 行之间只用发丝线分隔，整块是一张卡：比逐行描边更安静，也更像设置表。 */}
-					<div className="divide-y divide-border/50 overflow-hidden rounded-xl border border-border/60 bg-card/40">
+					{/* 行之间只用两端留空的发丝线分隔，整块是一张无边框卡。 */}
+					<div className="overflow-hidden rounded-xl bg-card/40">
 						{model.entries.map((entry) => (
 							<ExtensionRow key={entry.key} entry={entry} />
 						))}

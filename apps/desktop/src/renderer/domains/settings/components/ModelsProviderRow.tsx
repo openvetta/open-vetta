@@ -39,12 +39,7 @@ export function ModelsProviderRow({
 	const visibleModels = models.slice(0, visibleCount);
 	const remaining = models.length - visibleCount;
 	return (
-		<div
-			className={cn(
-				"overflow-hidden rounded-xl border border-border bg-card shadow-xs transition-colors",
-				isExpanded && "border-border/80",
-			)}
-		>
+		<div className="overflow-hidden rounded-xl bg-card transition-colors">
 			{/* 卡片头：折叠箭头 + 图标 + 名称与 meta；右侧紧凑操作。 */}
 			<div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3">
 				<button
