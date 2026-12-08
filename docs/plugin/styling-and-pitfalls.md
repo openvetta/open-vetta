@@ -243,6 +243,7 @@ vettaPluginFederation({
 | `StageChoiceCard` | **舞台选择卡**：新会话页选项目、选智能体同款，深一档底色，悬停变亮，选中时隔一圈底色描一道蓝边。`selected` 必填，`highlighted` 表示键盘停在这一项；`role` 取 `"option"`（缺省，放进 `role="listbox"`）或 `"radio"`（放进 `role="radiogroup"`）；其余属性透传给 `<button>`，排版写在 `className` 里。蓝边画在卡片外 4px，滚动容器要留出余量（如 `p-1.5`）。需要 Desktop 0.6.42+ 与 `@vetta-org/theme-ui` `^0.2.2` |
 | `ScrollFade` | **渐隐滚动容器**：还有内容时对应边缘渐隐，不显示滚动条。`edges` 取 `"bottom"`（缺省）或 `"both"`，`fadeSize` 是渐隐高度（px）。需要 Desktop 0.6.42+ 与 `@vetta-org/theme-ui` `^0.2.2` |
 | `Markdown` | **宿主 Markdown 渲染器**：`<Markdown text={...} />`，规则与聊天区一致，用法见[下文](#markdown-宿主的-markdown-渲染器)。需要 Desktop 0.6.46+ 与 `@vetta-org/theme-ui` `^0.2.3` |
+| `FileIcon` | **文件类型图标**：`<FileIcon name="报告.docx" />`，与文件面板同一套彩色图标，按扩展名和常见文件名（`package.json`、`Dockerfile` 等）取；`name` 可以是带目录的路径，`directory` 取目录图标，缺省 14px，`className` 改尺寸。图标样式由宿主提供，插件不必自带图标集。需要 Desktop 0.6.46+ 与 `@vetta-org/theme-ui` `^0.2.3` |
 | `FilePreview` | **内嵌文件预览**：`<FilePreview name="报告.docx" data={bytes} />`，与文件面板同一套预览器，用法见[下文](#filepreview-内嵌文件预览)。需要 Desktop 0.6.46+ 与 `@vetta-org/theme-ui` `^0.2.3` |
 | `VettaKbd` | **快捷键键帽**：`keys` 传快捷键串（`"mod+shift+k"`）或键位数组，渲染成一组浮雕键帽，与设置页快捷键、应用快照的键盘预览同一套质感。`mod` 在 macOS 显示 ⌘、Windows 显示 Ctrl；`ctrl` 始终是物理 Control 键（mac 上 ⌃）；需要完全分系统时把该项写成 `{ mac, windows, linux }`。另有 `size`（`xs` 默认 / `sm`）、`separator`（键之间显示 `+`）、`platform`（强制平台，缺省按窗口判断）。键帽整体带读屏文案（「⌘ K」读作「Command K」） |
 

@@ -25,9 +25,10 @@ describe("plugin shared modules", () => {
 		}
 	});
 
-	it("hands plugins the host-connected FilePreview through plugin-ui", () => {
+	it("hands plugins the host's file preview and file icons through plugin-ui", () => {
 		for (const name of ["@vetta-org/theme-ui/plugin-ui", "@vetta/theme-ui/plugin-ui"] as const) {
 			expect(pluginSharedModules[name].module).toHaveProperty("FilePreview", expect.any(Function));
+			expect(pluginSharedModules[name].module).toHaveProperty("FileIcon", expect.any(Function));
 		}
 	});
 

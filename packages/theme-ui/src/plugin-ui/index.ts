@@ -32,6 +32,8 @@ export type { MotionSelectOption, MotionSelectProps } from "../settings/MotionSe
 export { MotionSelect } from "../settings/MotionSelect";
 export type { SettingSectionMeta } from "../settings/SettingChrome";
 export { SettingHeading, SettingRow, SettingSection } from "../settings/SettingChrome";
+export type { FileIconProps } from "../shared/FileIcon";
+export { FileIcon } from "../shared/FileIcon";
 export type { VettaKbdKey, VettaKbdPlatform } from "../shared/kbd-keys";
 export type { MultiplierTagProps } from "../shared/MultiplierTag";
 export { fmtMultiplier, MultiplierTag } from "../shared/MultiplierTag";
