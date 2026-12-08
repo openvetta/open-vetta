@@ -1330,6 +1330,7 @@
   "newSessionDecorHint": "New session page only: the ornament sits above the composer; the texture is the page backdrop.",
   "section_appearance-chat-background": "Chat appearance",
   "chatAppearanceBackground": "Chat background",
+  "chatAppearancePreview": "Preview",
   "userBubbleShape": "Bubble shape",
   "userBubbleColor": "Bubble color",
   "userBubbleColorCustom": "Custom",

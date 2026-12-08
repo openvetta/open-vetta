@@ -1330,6 +1330,7 @@
   "newSessionDecorHint": "只影响新会话页：装饰件在输入框上方，纹理是整页底衬。",
   "section_appearance-chat-background": "聊天外观",
   "chatAppearanceBackground": "聊天背景",
+  "chatAppearancePreview": "预览",
   "userBubbleShape": "气泡外观",
   "userBubbleColor": "气泡颜色",
   "userBubbleColorCustom": "自定义",
