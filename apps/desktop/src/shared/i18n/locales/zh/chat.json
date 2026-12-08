@@ -764,6 +764,8 @@
 			"modelCalls": "{{count}} 次模型调用",
 			"total": "总计",
 			"prompt": "Prompt Token",
+			"cost": "估算花费",
+			"costHint": "按模型配置的单价估算，未配置单价的调用不计入",
 			"uncachedInput": "输入",
 			"output": "输出",
 			"cacheRead": "缓存命中",

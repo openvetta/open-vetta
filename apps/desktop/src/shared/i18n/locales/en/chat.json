@@ -764,6 +764,8 @@
 			"modelCalls": "{{count}} model calls",
 			"total": "Total",
 			"prompt": "Prompt tokens",
+			"cost": "Estimated cost",
+			"costHint": "Estimated from each model's configured price. Calls without a price are not counted.",
 			"uncachedInput": "Input",
 			"output": "Output",
 			"cacheRead": "Cache hit",
