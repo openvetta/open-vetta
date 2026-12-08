@@ -466,6 +466,113 @@ Content`,
 		});
 	});
 
+	describe("generic Agent Skills", () => {
+		function writeSkill(directory: string, name: string, description = "Generic Agent Skill"): string {
+			const skillDirectory = join(directory, name);
+			const path = join(skillDirectory, "SKILL.md");
+			mkdirSync(skillDirectory, { recursive: true });
+			writeFileSync(path, `---\nname: ${name}\ndescription: ${description}\n---\nSkill instructions.`);
+			return path;
+		}
+
+		it("recognizes global skills from the home directory and preserves explicit paths when discovery is off", async () => {
+			const genericDir = join(agentDir, ".agents", "skills");
+			const globalPath = writeSkill(genericDir, "shared-workflow");
+			const explicitPath = writeSkill(genericDir, "explicit-workflow");
+			writeSkill(join(agentDir, "skills"), "native-workflow");
+
+			const options = { cwd: agentDir, agentDir, additionalSkillPaths: [explicitPath] };
+			const enabled = createCodingAgentSessionResourceRuntime(options);
+			await enabled.reload();
+			expect(enabled.getSkills().skills.find(({ name }) => name === "shared-workflow")).toMatchObject({
+				filePath: globalPath,
+				source: "agents-user",
+			});
+
+			for (const [flags, expectedSkills] of [
+				[{ includeAgentSkills: false }, ["native-workflow", "explicit-workflow"]],
+				[{ noSkills: true }, ["explicit-workflow"]],
+			] as const) {
+				const disabled = createCodingAgentSessionResourceRuntime({ ...options, ...flags });
+				await disabled.reload();
+				expect(disabled.getSkills().skills.map(({ name }) => name)).toEqual(expectedSkills);
+			}
+		});
+
+		it("refreshes ancestor skills within a Git project and keeps them disabled when the switch is off", async () => {
+			const project = join(cwd, "repo");
+			const workspace = join(project, "packages", "app");
+			const genericDir = join(project, ".agents", "skills");
+			mkdirSync(workspace, { recursive: true });
+			writeFileSync(join(project, ".git"), "gitdir: /worktree/gitdir\n");
+			writeSkill(join(cwd, ".agents", "skills"), "outside-repo");
+			writeSkill(genericDir, "repo-workflow");
+			const excludedPath = writeSkill(genericDir, "excluded-workflow");
+			const settings = SettingsRuntime.inMemory();
+			settings.setProjectSkillPaths([`-${excludedPath}`]);
+			const loader = createCodingAgentSessionResourceRuntime({ cwd: workspace, agentDir, settings });
+
+			await loader.reload();
+			expect(loader.getSkills().skills).toMatchObject([{ name: "repo-workflow", source: "agents-project" }]);
+			const addedPath = writeSkill(genericDir, "added-workflow", "First version");
+			await loader.refreshSkillsIfChanged();
+			expect(loader.getSkills().skills.find(({ name }) => name === "added-workflow")?.description).toBe(
+				"First version",
+			);
+			writeSkill(genericDir, "added-workflow", "Second version with more content");
+			await loader.refreshSkillsIfChanged();
+			expect(loader.getSkills().skills.find(({ name }) => name === "added-workflow")?.description).toBe(
+				"Second version with more content",
+			);
+			rmSync(addedPath);
+			await loader.refreshSkillsIfChanged();
+			expect(loader.getSkills().skills.map(({ name }) => name)).not.toContain("added-workflow");
+
+			const disabled = createCodingAgentSessionResourceRuntime({
+				cwd: workspace,
+				agentDir,
+				includeAgentSkills: false,
+			});
+			await disabled.reload();
+			expect(disabled.getSkills().skills).toEqual([]);
+			writeSkill(genericDir, "unloaded-workflow");
+			expect(await disabled.refreshSkillsIfChanged()).toBe(false);
+		});
+
+		it("uses an enabled generic skill when the same-name managed skill is disabled", async () => {
+			const genericSkill = writeSkill(join(agentDir, ".agents", "skills"), "shared-workflow");
+			const managedSkill = writeSkill(join(agentDir, "managed-skills"), "shared-workflow");
+			const manifest = join(agentDir, "skills-manifest.json");
+			writeFileSync(manifest, JSON.stringify({ "shared-workflow": { enabled: true } }));
+			const loader = createCodingAgentSessionResourceRuntime({ cwd, agentDir });
+
+			await loader.reload();
+			expect(loader.getSkills().skills.find(({ name }) => name === "shared-workflow")?.filePath).toBe(managedSkill);
+
+			writeFileSync(manifest, JSON.stringify({ "shared-workflow": { enabled: false } }));
+			await loader.refreshSkillsIfChanged();
+			expect(loader.getSkills().skills.find(({ name }) => name === "shared-workflow")).toMatchObject({
+				filePath: genericSkill,
+				source: "agents-user",
+			});
+		});
+
+		it("refreshes discovered skills when an existing ignore file changes", async () => {
+			const skillDir = join(agentDir, ".agents", "skills");
+			writeSkill(skillDir, "global-workflow");
+			const ignoreFile = join(skillDir, ".ignore");
+			writeFileSync(ignoreFile, "# Nothing to ignore\n");
+			const loader = createCodingAgentSessionResourceRuntime({ cwd, agentDir });
+
+			await loader.reload();
+			expect(loader.getSkills().skills.map(({ name }) => name)).toContain("global-workflow");
+			writeFileSync(ignoreFile, "# Ignore this workflow\nglobal-workflow/\n");
+
+			await loader.refreshSkillsIfChanged();
+			expect(loader.getSkills().skills.map(({ name }) => name)).not.toContain("global-workflow");
+		});
+	});
+
 	describe("extendResources", () => {
 		it("should load skills and prompts with extension metadata", async () => {
 			const extraSkillDir = join(tempDir, "extra-skills", "extra-skill");

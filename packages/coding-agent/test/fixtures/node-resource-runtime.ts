@@ -86,7 +86,15 @@ export function createTestSessionResourceRuntime(
 	const agentDir = options.agentDir ?? getAgentDir();
 	const resourceAccess = options.resourceAccess ?? createNodeResourcePackageHost().resourceAccess;
 	const settings = options.settings ?? createCodingAgentNodeSettingsRuntime(cwd, agentDir);
-	const packages = options.packages ?? createTestResourcePackageRuntime({ cwd, agentDir, settings, resourceAccess });
+	const packages =
+		options.packages ??
+		createTestResourcePackageRuntime({
+			cwd,
+			agentDir,
+			settings,
+			resourceAccess,
+			managedSkillsDir: options.skillLocations?.managedSkillsDir,
+		});
 	return createSessionResourceRuntime({
 		...options,
 		cwd,
