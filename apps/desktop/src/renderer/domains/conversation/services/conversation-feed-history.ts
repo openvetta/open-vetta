@@ -161,7 +161,8 @@ function withDurableCompactionSummaries(live: ContentBlock[], durable: readonly 
 
 function sameError(left: ErrorBlock, right: ErrorBlock): boolean {
 	if (left.turnId && right.turnId) return left.turnId === right.turnId;
-	return left.kind === right.kind && left.text === right.text;
+	// kind is derived from details that only one side may carry, so it can differ for the same failure.
+	return left.text === right.text;
 }
 
 /** Keep the DOM row when an item's identity fields change (draft adoption, durable entryId). */
