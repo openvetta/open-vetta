@@ -1,5 +1,6 @@
-import { HostMarkdownProvider } from "@vetta-org/theme-ui/markdown";
-import type { HostMarkdownRenderer, MarkdownProps } from "@vetta-org/theme-ui/markdown";
+// 走子路径而不是 markdown 入口：入口会连带 MarkdownContent，把整个渲染栈拉进首屏。
+import { HostMarkdownProvider } from "@vetta-org/theme-ui/markdown/host-markdown";
+import type { HostMarkdownRenderer, MarkdownProps } from "@vetta-org/theme-ui/markdown/host-markdown";
 import { lazy, Suspense } from "react";
 import type { ReactNode } from "react";
 
