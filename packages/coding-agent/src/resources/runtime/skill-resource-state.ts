@@ -80,7 +80,10 @@ export async function computeSkillsFingerprint(
 						}),
 					);
 					for (const [index, result] of results.entries()) {
-						if (result.status === "rejected") throw result.reason;
+						if (result.status === "rejected" || result.value.info.status === "rejected") {
+							options.signal?.throwIfAborted();
+							continue;
+						}
 						await walk(paths[index], result.value);
 					}
 				}

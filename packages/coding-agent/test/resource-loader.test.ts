@@ -539,22 +539,29 @@ Content`,
 			expect(await disabled.refreshSkillsIfChanged()).toBe(false);
 		});
 
-		it("uses an enabled generic skill when the same-name managed skill is disabled", async () => {
+		it("uses the generic fallback when a managed skill is disabled during reload", async () => {
 			const genericSkill = writeSkill(join(agentDir, ".agents", "skills"), "shared-workflow");
 			const managedSkill = writeSkill(join(agentDir, "managed-skills"), "shared-workflow");
 			const manifest = join(agentDir, "skills-manifest.json");
 			writeFileSync(manifest, JSON.stringify({ "shared-workflow": { enabled: true } }));
-			const loader = createCodingAgentSessionResourceRuntime({ cwd, agentDir });
+			const resourceAccess = createNodeResourceAccess();
+			const loader = createCodingAgentSessionResourceRuntime({ cwd, agentDir, resourceAccess });
 
 			await loader.reload();
 			expect(loader.getSkills().skills.find(({ name }) => name === "shared-workflow")?.filePath).toBe(managedSkill);
 
-			writeFileSync(manifest, JSON.stringify({ "shared-workflow": { enabled: false } }));
+			const { readText } = resourceAccess.files;
+			resourceAccess.files.readText = (path, options) => {
+				if (path === managedSkill) {
+					writeFileSync(manifest, JSON.stringify({ "shared-workflow": { enabled: false } }));
+				}
+				return readText(path, options);
+			};
+			await loader.reloadSkills();
+			resourceAccess.files.readText = readText;
 			await loader.refreshSkillsIfChanged();
-			expect(loader.getSkills().skills.find(({ name }) => name === "shared-workflow")).toMatchObject({
-				filePath: genericSkill,
-				source: "agents-user",
-			});
+
+			expect(loader.getSkills().skills).toMatchObject([{ filePath: genericSkill, source: "agents-user" }]);
 		});
 
 		it("refreshes discovered skills when an existing ignore file changes", async () => {
@@ -570,6 +577,26 @@ Content`,
 
 			await loader.refreshSkillsIfChanged();
 			expect(loader.getSkills().skills.map(({ name }) => name)).not.toContain("global-workflow");
+		});
+
+		it("refreshes a skill when a sibling ignore-file stat fails", async () => {
+			const skillDir = join(agentDir, ".agents", "skills");
+			writeSkill(skillDir, "global-workflow", "Original description");
+			const ignoreFile = join(skillDir, ".ignore");
+			writeFileSync(ignoreFile, "");
+			const resourceAccess = createNodeResourceAccess();
+			const { stat } = resourceAccess.files;
+			resourceAccess.files.stat = async (path, options) => {
+				if (path === ignoreFile) throw new Error("Cannot stat ignore file");
+				return stat(path, options);
+			};
+			const loader = createCodingAgentSessionResourceRuntime({ cwd, agentDir, resourceAccess });
+
+			await loader.reload();
+			expect(loader.getSkills().skills).toMatchObject([{ description: "Original description" }]);
+			writeSkill(skillDir, "global-workflow", "Updated workflow description");
+			await loader.refreshSkillsIfChanged();
+			expect(loader.getSkills().skills).toMatchObject([{ description: "Updated workflow description" }]);
 		});
 	});
 

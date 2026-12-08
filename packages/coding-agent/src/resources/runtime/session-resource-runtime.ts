@@ -120,8 +120,7 @@ class DefaultSessionResourceRuntime implements SessionResourceRuntime {
 			this.additionalSkillPaths,
 		);
 		this.lastSkillPaths = this.merge(this.nonRuntimeSkillPaths, this.runtimeSkillPaths);
-		await this.updateSkills(this.lastSkillPaths, [], signal);
-		this.skillsFingerprint = await this.computeFingerprint(signal);
+		await this.reloadSkillsNow(signal);
 	}
 
 	setRuntimeSkillPaths(paths: string[], signal?: AbortSignal): Promise<void> {
@@ -138,8 +137,7 @@ class DefaultSessionResourceRuntime implements SessionResourceRuntime {
 		}
 		this.runtimeSkillPaths = nextPaths;
 		this.lastSkillPaths = this.merge(this.nonRuntimeSkillPaths, this.runtimeSkillPaths);
-		await this.updateSkills(this.lastSkillPaths, [], signal);
-		this.skillsFingerprint = await this.computeFingerprint(signal);
+		await this.reloadSkillsNow(signal);
 	}
 
 	setAdditionalExtensionPaths(paths: string[]): void {
@@ -150,9 +148,14 @@ class DefaultSessionResourceRuntime implements SessionResourceRuntime {
 		return this.enqueueSkillOperation(() => this.reloadSkillsNow(signal));
 	}
 
-	private async reloadSkillsNow(signal?: AbortSignal): Promise<void> {
-		await this.updateSkills(this.lastSkillPaths, [], signal);
-		this.skillsFingerprint = await this.computeFingerprint(signal);
+	private async reloadSkillsNow(
+		signal?: AbortSignal,
+		extensionPaths: NonNullable<ResourceExtensionPaths["skillPaths"]> = [],
+	): Promise<void> {
+		// Capture the baseline before loading so edits during the load remain visible to the next refresh.
+		const fingerprint = await this.computeFingerprint(signal);
+		await this.updateSkills(this.lastSkillPaths, extensionPaths, signal);
+		this.skillsFingerprint = fingerprint;
 	}
 
 	async extendResources(paths: ResourceExtensionPaths, signal?: AbortSignal): Promise<void> {
@@ -166,8 +169,7 @@ class DefaultSessionResourceRuntime implements SessionResourceRuntime {
 					skills.map((entry) => entry.path),
 				);
 				this.lastSkillPaths = this.merge(this.nonRuntimeSkillPaths, this.runtimeSkillPaths);
-				await this.updateSkills(this.lastSkillPaths, skills, signal);
-				this.skillsFingerprint = await this.computeFingerprint(signal);
+				await this.reloadSkillsNow(signal, skills);
 			});
 		}
 		if (prompts.length > 0) {
@@ -235,8 +237,7 @@ class DefaultSessionResourceRuntime implements SessionResourceRuntime {
 		await this.enqueueSkillOperation(async () => {
 			this.nonRuntimeSkillPaths = skillPaths;
 			this.lastSkillPaths = this.merge(this.nonRuntimeSkillPaths, this.runtimeSkillPaths);
-			await this.updateSkills(this.lastSkillPaths);
-			this.skillsFingerprint = await this.computeFingerprint();
+			await this.reloadSkillsNow();
 		});
 		const promptPaths = this.options.noPromptTemplates
 			? this.merge(additionalPrompts, this.options.additionalPromptTemplatePaths ?? [])
