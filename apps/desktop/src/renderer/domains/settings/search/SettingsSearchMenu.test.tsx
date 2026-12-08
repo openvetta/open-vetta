@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -42,11 +42,15 @@ vi.mock("../components/settings-tab-loaders", () => ({
 
 const { SettingsSearchMenu } = await import("./SettingsSearchMenu");
 
-function SearchHarness() {
-	const [open, setOpen] = useState(true);
+function SearchHarness({ initialOpen = true }: { initialOpen?: boolean }) {
+	const [open, setOpen] = useState(initialOpen);
 	const [destination, setDestination] = useState("none");
 	return (
 		<div>
+			<button type="button">背景按钮</button>
+			<button type="button" onClick={() => setOpen(true)}>
+				打开搜索
+			</button>
 			<output data-testid="open-state">{String(open)}</output>
 			<output data-testid="destination">{destination}</output>
 			<SettingsSearchMenu
@@ -92,5 +96,79 @@ describe("SettingsSearchMenu", () => {
 
 		expect(screen.getByTestId("destination").textContent).toBe("ext:workspace:browser/console");
 		expect(screen.getByTestId("open-state").textContent).toBe("false");
+	});
+
+	it("does not activate a result or close search when confirming an IME candidate with Enter", async () => {
+		const user = userEvent.setup();
+		render(<SearchHarness />);
+
+		const input = screen.getByRole("combobox", { name: "搜索设置" });
+		await user.type(input, "proxy");
+		expect(screen.getByText("网络代理")).toBeTruthy();
+
+		const composingEnter = new KeyboardEvent("keydown", {
+			key: "Enter",
+			bubbles: true,
+			cancelable: true,
+			isComposing: true,
+		});
+		fireEvent(input, composingEnter);
+
+		expect(composingEnter.defaultPrevented).toBe(false);
+		expect(screen.getByTestId("open-state").textContent).toBe("true");
+		expect(screen.getByTestId("destination").textContent).toBe("none");
+
+		await user.keyboard("{Enter}");
+		expect(screen.getByTestId("open-state").textContent).toBe("false");
+		expect(screen.getByTestId("destination").textContent).toBe("section:environment:general-network");
+	});
+
+	it("preserves native Enter activation for the focused Close button and non-selected result rows", async () => {
+		const user = userEvent.setup();
+		const { unmount } = render(<SearchHarness />);
+
+		const closeButton = screen.getByRole("button", { name: /关闭/ });
+		closeButton.focus();
+		await user.keyboard("{Enter}");
+
+		expect(screen.getByTestId("open-state").textContent).toBe("false");
+		expect(screen.getByTestId("destination").textContent).toBe("none");
+		unmount();
+
+		render(<SearchHarness />);
+		const networkOption = screen.getByRole("option", { name: /网络代理/ });
+		expect(networkOption.getAttribute("aria-selected")).toBe("false");
+		networkOption.focus();
+		await user.keyboard("{Enter}");
+
+		expect(screen.getByTestId("open-state").textContent).toBe("false");
+		expect(screen.getByTestId("destination").textContent).toBe("section:environment:general-network");
+	});
+
+	it("contains Tab/Shift+Tab focus inside the modal and restores focus to the trigger when dismissed", async () => {
+		const user = userEvent.setup();
+		render(<SearchHarness initialOpen={false} />);
+
+		const trigger = screen.getByRole("button", { name: "打开搜索" });
+		const backgroundButton = screen.getByRole("button", { name: "背景按钮" });
+
+		await user.click(trigger);
+		const dialog = screen.getByRole("dialog", { name: "搜索设置" });
+		const input = within(dialog).getByRole("combobox", { name: "搜索设置" });
+		const closeButton = within(dialog).getByRole("button", { name: /关闭/ });
+
+		await waitFor(() => expect(document.activeElement).toBe(input));
+
+		await user.tab({ shift: true });
+		expect(document.activeElement).toBe(closeButton);
+		expect(dialog.contains(document.activeElement)).toBe(true);
+		expect(document.activeElement).not.toBe(backgroundButton);
+
+		await user.tab();
+		expect(document.activeElement).toBe(input);
+
+		await user.keyboard("{Escape}");
+		expect(screen.getByTestId("open-state").textContent).toBe("false");
+		expect(document.activeElement).toBe(trigger);
 	});
 });

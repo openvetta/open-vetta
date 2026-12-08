@@ -12,6 +12,10 @@ export function SettingsSearchMenu(props: UseSettingsSearchModelArgs): JSX.Eleme
 
 	useEffect(() => {
 		if (!model.open) return;
+		if (inputRef.current) {
+			inputRef.current.focus();
+			return;
+		}
 		const frame = requestAnimationFrame(() => inputRef.current?.focus());
 		return () => cancelAnimationFrame(frame);
 	}, [model.open]);

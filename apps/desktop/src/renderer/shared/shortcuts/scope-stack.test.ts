@@ -4,19 +4,25 @@ import { afterEach, describe, expect, test, vi } from "vitest";
 import { matchesShortcut } from "../lib/platform";
 import { __setShortcutScopeStackForTests, ShortcutScopeStack } from "./scope-stack";
 
-function fakeKeyEvent(key: string): KeyboardEvent {
+function fakeKeyEvent(
+	key: string,
+	overrides: Partial<Pick<KeyboardEvent, "isComposing" | "keyCode">> = {},
+): KeyboardEvent {
 	const event = {
 		key,
 		metaKey: false,
 		ctrlKey: false,
 		shiftKey: false,
 		altKey: false,
+		isComposing: false,
+		keyCode: 0,
 		defaultPrevented: false,
 		target: null,
 		preventDefault() {
 			this.defaultPrevented = true;
 		},
 		stopPropagation() {},
+		...overrides,
 	};
 	return event as unknown as KeyboardEvent;
 }
@@ -99,5 +105,33 @@ describe("ShortcutScopeStack", () => {
 		const event = fakeKeyEvent("ArrowLeft");
 		expect(matchesShortcut(event, "arrowleft")).toBe(true);
 		expect(matchesShortcut(event, "arrowright")).toBe(false);
+	});
+
+	test("ignores IME composing key events without dispatching or preventing default", () => {
+		const stack = new ShortcutScopeStack();
+		let triggered = 0;
+		stack.register({
+			id: "overlay",
+			kind: "overlay",
+			exclusive: true,
+			getBindings: () => [
+				{
+					key: "enter",
+					run: () => {
+						triggered += 1;
+					},
+				},
+			],
+		});
+
+		const composingEvent = fakeKeyEvent("Enter", { isComposing: true });
+		stack.handleKeyDownForTests(composingEvent);
+		expect(triggered).toBe(0);
+		expect(composingEvent.defaultPrevented).toBe(false);
+
+		const legacyImeEvent = fakeKeyEvent("Enter", { keyCode: 229 });
+		stack.handleKeyDownForTests(legacyImeEvent);
+		expect(triggered).toBe(0);
+		expect(legacyImeEvent.defaultPrevented).toBe(false);
 	});
 });

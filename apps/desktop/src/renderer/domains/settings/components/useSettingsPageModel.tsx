@@ -102,17 +102,16 @@ export function useSettingsPageModel(): SettingsPageModel {
 	const activeTab: SettingsTab =
 		rawTab && validTabKeys.has(rawTab as SettingsTab) ? (rawTab as SettingsTab) : "general";
 
-	// 停在某个分组下的页面（含搜索或深链跳入）时，确保它所属的分组自动展开。
-	useEffect(() => {
-		const activeGroup = getSettingsTabGroup(activeTab);
-		if (!activeGroup) return;
+	const expandGroupForTab = useCallback((tab: SettingsTab) => {
+		const group = getSettingsTabGroup(tab);
+		if (!group) return;
 		setCollapsedGroupIds((current) => {
-			if (!current.includes(activeGroup)) return current;
-			const next = current.filter((id) => id !== activeGroup);
+			if (!current.includes(group)) return current;
+			const next = current.filter((id) => id !== group);
 			saveCollapsedGroups(next);
 			return next;
 		});
-	}, [activeTab]);
+	}, []);
 
 	const sectionId = getTargetSectionId(search);
 	/** 设置壳内嵌打开的插件工作区视图；只有「更多选项」标签下才有意义。 */
@@ -122,6 +121,12 @@ export function useSettingsPageModel(): SettingsPageModel {
 	}, [activeTab, search.view]);
 	const navigationNonce = typeof search.nav === "string" ? search.nav : undefined;
 	const targetSection = sectionId ? findSettingsSection(sectionId) : undefined;
+
+	// 停在某个分组下的页面（含跨 Tab、同 Tab 搜索或深链跳入）时，确保所属分组自动展开；
+	// 仅在目标页或导航事件变化时触发，不干扰用户手动折叠。
+	useEffect(() => {
+		expandGroupForTab(activeTab);
+	}, [activeTab, expandGroupForTab, navigationNonce, targetSection?.id]);
 
 	// MCP 已并入能力页（ADR-0049）；旧 /settings/mcp 与 mcp-* section 深链重定向过去。
 	useEffect(() => {
@@ -279,21 +284,23 @@ export function useSettingsPageModel(): SettingsPageModel {
 
 	const onSelectTab = useCallback(
 		(tab: SettingsTab) => {
+			expandGroupForTab(tab);
 			// 显式落到标签本身：从内嵌的插件视图切回设置项时要把 `view` 清掉。
 			void navigate({ to: "/settings/$tab", params: { tab }, search: {} });
 		},
-		[navigate],
+		[expandGroupForTab, navigate],
 	);
 
 	const onSelectSection = useCallback(
 		(tab: SettingsTab, section: SettingsSectionId) => {
+			expandGroupForTab(tab);
 			void navigate({
 				to: "/settings/$tab",
 				params: { tab },
 				search: { section, nav: String(Date.now()) },
 			});
 		},
-		[navigate],
+		[expandGroupForTab, navigate],
 	);
 
 	const searchExtensions = useMemo(

@@ -68,6 +68,8 @@ export class ShortcutScopeStack {
 
 	private readonly onKeyDown = (event: KeyboardEvent): void => {
 		if (event.defaultPrevented) return;
+		// IME 合成期间（如中文输入法按 Enter 确认候选词）不拦截按键，也不阻止默认行为。
+		if (event.isComposing || event.keyCode === 229) return;
 
 		const ordered = this.scopes
 			.filter((scope) => (scope.enabled ? scope.enabled() : true))

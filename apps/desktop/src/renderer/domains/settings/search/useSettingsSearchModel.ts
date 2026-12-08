@@ -163,7 +163,8 @@ export function useSettingsSearchModel({
 			() => [
 				{ key: "arrowdown", run: () => move(1) },
 				{ key: "arrowup", run: () => move(-1) },
-				{ key: "enter", run: () => selectedIdRef.current && activate(selectedIdRef.current) },
+				// 仅在搜索输入框内接管 Enter 激活当前高亮项；聚焦到关闭按钮或其他结果按钮时保留原生 Enter 激活。
+				{ key: "enter", when: "editable", run: () => selectedIdRef.current && activate(selectedIdRef.current) },
 				{ key: "escape", run: () => close() },
 				{ key: SETTINGS_SEARCH_SHORTCUT, run: () => close() },
 			],

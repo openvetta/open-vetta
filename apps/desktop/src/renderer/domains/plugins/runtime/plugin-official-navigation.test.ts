@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 // 草稿模块经 chat-atoms 在导入期读一次 localStorage（node 环境没有），得先于 import 补上。
-vi.hoisted(() => {
+const platformState = vi.hoisted(() => {
 	const store = new Map<string, string>();
 	(globalThis as { localStorage?: unknown }).localStorage = {
 		getItem: (key: string) => store.get(key) ?? null,
@@ -9,7 +9,17 @@ vi.hoisted(() => {
 		removeItem: (key: string) => void store.delete(key),
 		clear: () => store.clear(),
 	};
+	return { isMac: true, isWindows: false };
 });
+
+vi.mock("@shared/lib/platform", () => ({
+	get isMac() {
+		return platformState.isMac;
+	},
+	get isWindows() {
+		return platformState.isWindows;
+	},
+}));
 
 import { loadSessionInputDraft, newSessionInputDraftKey } from "@shared/store/session-input-draft";
 import {
@@ -39,6 +49,8 @@ function stubWindowHash(onWrite: (hash: string) => void): void {
 afterEach(() => {
 	pluginRendererCapabilityHost.closeSession(SESSION_ID);
 	(globalThis as { window?: unknown }).window = undefined;
+	platformState.isMac = true;
+	platformState.isWindows = false;
 });
 
 describe("createOfficialNavigationApi", () => {
@@ -116,5 +128,54 @@ describe("createOfficialNavigationApi", () => {
 		await navigation.open({ target: "plugins", draft: "@skill:vetta-ui-design " });
 
 		expect(loadSessionInputDraft(newSessionInputDraftKey("/w/blank")).text).toBe("");
+	});
+
+	it("filters macOnly settings sections out of the catalog and resolver on Windows while keeping them on macOS", () => {
+		platformState.isMac = false;
+		platformState.isWindows = true;
+
+		const windowsHelp = getOfficialNavigationHelp() as {
+			catalog: { settings: { tabs: Array<{ id: string; sections: Array<{ id: string }> }> } };
+		};
+		const windowsPermissionsTab = windowsHelp.catalog.settings.tabs.find((tab) => tab.id === "permissions");
+		expect(windowsPermissionsTab?.sections.map((section) => section.id)).toContain("permissions-execution");
+		expect(windowsPermissionsTab?.sections.map((section) => section.id)).not.toContain("permissions-system");
+		expect(() => resolveOfficialNavigationOpen({ target: "permissions-system" })).toThrow("unknown target");
+
+		platformState.isMac = true;
+		platformState.isWindows = false;
+
+		const macHelp = getOfficialNavigationHelp() as {
+			catalog: { settings: { tabs: Array<{ id: string; sections: Array<{ id: string }> }> } };
+		};
+		const macPermissionsTab = macHelp.catalog.settings.tabs.find((tab) => tab.id === "permissions");
+		expect(macPermissionsTab?.sections.map((section) => section.id)).toContain("permissions-system");
+		expect(resolveOfficialNavigationOpen({ target: "permissions-system" }).resolved).toMatchObject({
+			kind: "settings-section",
+			tab: "permissions",
+			section: "permissions-system",
+		});
+	});
+
+	it("preserves legacy (general, general-network) navigation pair while still rejecting unrelated mismatches", () => {
+		const legacy = resolveOfficialNavigationOpen({
+			target: "settings",
+			tab: "general",
+			section: "general-network",
+		});
+		expect(legacy.hashPath).toMatch(/^\/settings\/environment\?section=general-network&nav=\d+$/);
+		expect(legacy.resolved).toMatchObject({
+			kind: "settings-section",
+			tab: "environment",
+			section: "general-network",
+		});
+
+		expect(() =>
+			resolveOfficialNavigationOpen({
+				target: "settings",
+				tab: "general",
+				section: "models-providers",
+			}),
+		).toThrow('section "models-providers" belongs to tab "models", not "general"');
 	});
 });

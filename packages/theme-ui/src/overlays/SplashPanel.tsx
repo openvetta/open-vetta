@@ -1,9 +1,35 @@
 import { AnimatePresence, motion } from "motion/react";
-import { useRef, type JSX, type ReactNode } from "react";
+import {
+	type JSX,
+	type KeyboardEvent as ReactKeyboardEvent,
+	type ReactNode,
+	useEffect,
+	useLayoutEffect,
+	useRef,
+} from "react";
 import { createPortal } from "react-dom";
 import { ThemeSurface } from "../appearance/ThemeSurface";
 import "./command-menu.css";
 import { cn, GLASS_PANEL_CLASS, OVERLAY_BACKDROP_CLASS } from "@vetta-org/ui/utils";
+
+const TABBABLE_SELECTOR = [
+	"a[href]",
+	"area[href]",
+	"button:not([disabled])",
+	'input:not([disabled]):not([type="hidden"])',
+	"select:not([disabled])",
+	"textarea:not([disabled])",
+	'[tabindex]:not([tabindex="-1"])',
+].join(", ");
+
+function getTabbableElements(container: HTMLElement): HTMLElement[] {
+	return Array.from(container.querySelectorAll<HTMLElement>(TABBABLE_SELECTOR)).filter(
+		(element) =>
+			element.tabIndex >= 0 &&
+			!element.hasAttribute("hidden") &&
+			element.getAttribute("aria-hidden") !== "true",
+	);
+}
 
 /**
  * 居中偏上的 Splash 面板外壳：遮罩 + 入场动效 + 高光边 + 主题 surface 槽位。
@@ -41,6 +67,60 @@ export function SplashPanel({
 	width = "640px",
 }: SplashPanelProps): JSX.Element {
 	const overlayRef = useRef<HTMLDivElement | null>(null);
+	const dialogRef = useRef<HTMLDivElement | null>(null);
+	const wasOpenRef = useRef(false);
+	const previousFocusRef = useRef<HTMLElement | null>(null);
+
+	useLayoutEffect(() => {
+		if (open && !wasOpenRef.current) {
+			const active = document.activeElement;
+			previousFocusRef.current =
+				active instanceof HTMLElement && !dialogRef.current?.contains(active) ? active : null;
+			if (dialogRef.current && !dialogRef.current.contains(active)) {
+				dialogRef.current.focus({ preventScroll: true });
+			}
+		} else if (!open && wasOpenRef.current) {
+			const previous = previousFocusRef.current;
+			previousFocusRef.current = null;
+			if (previous?.isConnected) {
+				previous.focus({ preventScroll: true });
+			}
+		}
+		wasOpenRef.current = open;
+	}, [open]);
+
+	useEffect(
+		() => () => {
+			if (wasOpenRef.current && previousFocusRef.current?.isConnected) {
+				previousFocusRef.current.focus({ preventScroll: true });
+			}
+		},
+		[],
+	);
+
+	const handleDialogKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+		if (event.key !== "Tab") return;
+		const dialog = dialogRef.current;
+		if (!dialog) return;
+		const tabbables = getTabbableElements(dialog);
+		if (tabbables.length === 0) {
+			event.preventDefault();
+			dialog.focus({ preventScroll: true });
+			return;
+		}
+		const first = tabbables[0];
+		const last = tabbables[tabbables.length - 1];
+		const active = document.activeElement;
+		if (event.shiftKey) {
+			if (active === first || active === dialog || !dialog.contains(active)) {
+				event.preventDefault();
+				last.focus();
+			}
+		} else if (active === last || !dialog.contains(active)) {
+			event.preventDefault();
+			first.focus();
+		}
+	};
 
 	return createPortal(
 		<AnimatePresence>
@@ -59,16 +139,19 @@ export function SplashPanel({
 					}}
 				>
 					<motion.div
+						ref={dialogRef}
 						role="dialog"
 						aria-modal="true"
 						aria-label={label}
+						tabIndex={-1}
+						onKeyDown={handleDialogKeyDown}
 						initial={{ opacity: 0, scale: 0.96, y: -8 }}
 						animate={{ opacity: 1, scale: 1, y: 0 }}
 						exit={{ opacity: 0, scale: 0.96, y: -8 }}
 						transition={{ duration: 0.16, ease: [0.25, 0.1, 0.25, 1] }}
 						style={{ width: `min(${width}, calc(100vw - 32px))` }}
 						// 玻璃面板：与 ButtonGroup 同一套半透明叠层 + 内阴影高光边（见 GLASS_PANEL_CLASS）。
-						className={cn("command-menu-sheen relative flex flex-col rounded-2xl", GLASS_PANEL_CLASS)}
+						className={cn("command-menu-sheen relative flex flex-col rounded-2xl outline-none", GLASS_PANEL_CLASS)}
 					>
 						<ThemeSurface slot="root.commandMenu.panel" />
 						<div className="relative z-10 flex min-h-0 flex-col">

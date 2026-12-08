@@ -1,3 +1,4 @@
+import { isMac, isWindows } from "@shared/lib/platform";
 import { prefillNewSessionInputDraft } from "@shared/store/session-input-draft";
 import type { PluginOfficialApi } from "@vetta-org/plugin-sdk";
 import {
@@ -112,7 +113,7 @@ function isAbsolutePath(value: string): boolean {
 }
 
 function getVisibleSettingsSections(): readonly SettingsSectionRegistration[] {
-	return SETTINGS_SECTIONS.filter((section) => isSettingsSectionVisible(section));
+	return SETTINGS_SECTIONS.filter((section) => isSettingsSectionVisible(section, { isMac, isWindows }));
 }
 
 function getSettingsTabsByKey(): Map<string, SettingsTabRegistration> {
@@ -316,7 +317,10 @@ export function resolveOfficialNavigationOpen(input: {
 	}
 
 	if (target === "settings" || targetTab) {
-		const tabKey = input.tab ? normalizeTarget(input.tab) : (targetTab?.key ?? explicitSection?.tab ?? "general");
+		const rawTabKey = input.tab ? normalizeTarget(input.tab) : (targetTab?.key ?? explicitSection?.tab ?? "general");
+		// 历史兼容：网络代理分区曾属于 `general`，迁至 `environment` 后保留旧的 (tab, section) 组合。
+		const tabKey =
+			rawTabKey === "general" && explicitSection?.id === "general-network" ? explicitSection.tab : rawTabKey;
 		if (isMcpSettingsTarget(tabKey, explicitSection)) {
 			const section = explicitSection?.tab === "mcp" ? explicitSection : undefined;
 			return {
