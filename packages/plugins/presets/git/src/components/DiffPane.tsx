@@ -1,6 +1,7 @@
 import { useTranslation } from "@vetta-org/plugin-sdk";
 import { Button } from "@vetta-org/ui";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { workingFileVersions } from "../git/fileVersions";
 import { fileDiff } from "../git/run";
 import type { ChangeEntry, ChangeSection } from "../git/types";
 import { FileTypeIcon } from "./FileTypeIcon";
@@ -34,6 +35,7 @@ export function DiffPane({
 	const [patch, setPatch] = useState<string | null>(null);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
+	const binaryVersions = useMemo(() => workingFileVersions(root, entry, section), [root, entry, section]);
 
 	useEffect(() => {
 		let alive = true;
@@ -109,7 +111,7 @@ export function DiffPane({
 					(patch.trim().length === 0 ? (
 						<div className="px-3 py-2 text-[12px] text-muted-foreground">{t("diff.empty")}</div>
 					) : (
-						<PatchContent patch={patch} diffStyle={diffStyle} virtualize />
+						<PatchContent patch={patch} diffStyle={diffStyle} virtualize binaryVersions={binaryVersions} />
 					))}
 			</div>
 		</div>

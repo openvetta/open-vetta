@@ -88,7 +88,7 @@ const SHADOW_CONFIG = ["-c", "core.autocrlf=false", "-c", "core.safecrlf=false"]
 export function snapshotGit(
 	repo: SnapshotRepo,
 	args: string[],
-	options: { env?: Record<string, string>; timeoutMs?: number } = {},
+	options: { env?: Record<string, string>; timeoutMs?: number; stdoutEncoding?: "utf8" | "base64" } = {},
 ): Promise<PluginCommandRunResult> {
 	// `--work-tree=.` rather than an absolute path: for a remote project `root` is an
 	// `ssh://` workspace id, and only the cwd is translated to the remote machine.

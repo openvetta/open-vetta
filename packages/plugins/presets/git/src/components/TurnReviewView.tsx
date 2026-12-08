@@ -3,6 +3,7 @@ import { useTranslation } from "@vetta-org/plugin-sdk";
 import { Button } from "@vetta-org/ui";
 import type { KeyboardEvent } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { turnFileVersions } from "../git/fileVersions";
 import { buildReviewPrompt, excerptFromPatch } from "../git/reviewPrompt";
 import { getConversationApi, notifyError, resizePanel } from "../git/runtime";
 import type { ReviewComment, TurnReview } from "../git/turnReview";
@@ -260,6 +261,10 @@ function ReviewDiffPane({
 	const [error, setError] = useState<string | null>(null);
 	const [draft, setDraft] = useState<CommentRange | null>(null);
 	const reverted = review.reverted.has(file.path);
+	const binaryVersions = useMemo(
+		() => turnFileVersions(review.repo, review.before, review.after, file),
+		[review.repo, review.before, review.after, file],
+	);
 
 	useEffect(() => {
 		let alive = true;
@@ -389,6 +394,7 @@ function ReviewDiffPane({
 							annotations={annotations}
 							renderAnnotation={renderAnnotation}
 							onCommentRange={file.binary ? undefined : onCommentRange}
+							binaryVersions={binaryVersions}
 						/>
 					))}
 			</div>
