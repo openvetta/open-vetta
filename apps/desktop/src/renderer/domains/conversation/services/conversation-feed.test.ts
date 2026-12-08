@@ -1126,6 +1126,54 @@ describe("conversation feed", () => {
 			expect(transcript(history(...records))).toEqual(transcript(live.items));
 		});
 
+		/** The reply row as the user sees it: one card, in progress or failed. */
+		function replyRow(state: ConversationFeedState) {
+			const replies = state.items.filter((item) => item.kind === "agent");
+			expect(replies).toHaveLength(1);
+			const reply = replies[0] as Extract<ChatConversationItem, { readonly kind: "agent" }>;
+			return {
+				key: conversationItemRenderKey(reply),
+				phase: reply.phase,
+				errors: reply.blocks.filter((block) => block.type === "error").length,
+			};
+		}
+
+		it("keeps the reply in progress between attempts instead of flashing each failure", () => {
+			let live = reduce(
+				freshFeed(),
+				{ type: "user.sent", message: optimisticUser("u1", "hi") },
+				events(turnStarted("t1", 10), userAppended("t1", "u1", "hi", 10)),
+			);
+			const key = replyRow(live).key;
+			const seen: ReturnType<typeof replyRow>[] = [];
+			const records: unknown[] = [];
+			["t1", "t2", "t3"].forEach((turnId, index) => {
+				const at = 10 + index * 10;
+				const attempt = failedAttempt(turnId, at);
+				records.push(...failedRecords(turnId, at));
+				// Each attempt's failure and its retry arrive together; history lands while the retry waits.
+				live = reduce(live, events(...(index === 0 ? attempt.slice(1) : attempt), retryStart(index + 1, at + 4)));
+				seen.push(replyRow(live));
+				live = reduce(live, { type: "history.loaded", items: history(...records), revision: index + 1 });
+				seen.push(replyRow(live));
+			});
+
+			expect(new Set(seen.map((row) => JSON.stringify(row)))).toEqual(
+				new Set([JSON.stringify({ key, phase: "streaming", errors: 0 })]),
+			);
+		});
+
+		it("shows the failure once a retry is cancelled while it waits", () => {
+			const state = reduce(
+				freshFeed(),
+				{ type: "user.sent", message: optimisticUser("u1", "hi") },
+				events(turnStarted("t1", 10), userAppended("t1", "u1", "hi", 10), ...failedAttempt("t1", 10).slice(1)),
+				events(retryStart(1, 14), retryEnd(false, 1, 15)),
+			);
+
+			expect(replyRow(state)).toMatchObject({ phase: "failed" });
+		});
+
 		it("keeps the next prompt on its own reply after a retry is cancelled while it waits", () => {
 			const state = reduce(
 				freshFeed(),
