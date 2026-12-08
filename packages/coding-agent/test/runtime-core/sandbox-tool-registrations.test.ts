@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, realpath, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import type { RuntimeToolDefinition } from "@vetta/runtime-core/kernel";
@@ -18,9 +18,9 @@ import {
 	type NodeSandboxPlatform,
 	setSandboxSessionReadRootResolver,
 } from "@vetta/runtime-node/sandbox";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CodingAgentSandboxAuthorizationPort } from "../../src/execution/sandbox/authorization-contract.js";
-import { createCodingAgentSandboxToolRegistrations } from "../../src/execution/sandbox/tool-registrations.js";
+import { createCodingAgentSandboxTools } from "../../src/execution/sandbox/tool-registrations.js";
 import { ALL_SCENARIOS } from "../../src/profiles/index.js";
 import { declareCodingAgentPlatformTools } from "../../src/tool-policy/platform-tool-declarations.js";
 
@@ -344,7 +344,7 @@ function createRegistrations(options: CreateRegistrationsOptions): readonly Codi
 			return options.decision;
 		},
 	};
-	return createCodingAgentSandboxToolRegistrations({
+	const sandboxTools = createCodingAgentSandboxTools({
 		cwd: options.cwd,
 		authorization,
 		getSessionId: () => options.sessionId,
@@ -359,6 +359,142 @@ function createRegistrations(options: CreateRegistrationsOptions): readonly Codi
 				}),
 		},
 	});
+	if (!sandboxTools) throw new Error("Sandbox tool set is unavailable");
+	return sandboxTools.registrations;
+}
+
+describe("sandbox guard for read-only tools (openvetta/open-vetta#112)", () => {
+	let home: string;
+	let cwd: string;
+
+	beforeEach(async () => {
+		home = await realpath(await mkdtemp(join(tmpdir(), "vetta-sandbox-home-")));
+		cwd = join(home, "project");
+		await mkdir(join(home, ".ssh"), { recursive: true });
+		await writeFile(join(home, ".ssh", "known_hosts"), "secret", "utf8");
+		await mkdir(join(cwd, "src"), { recursive: true });
+		vi.stubEnv("HOME", home);
+	});
+
+	afterEach(async () => {
+		vi.unstubAllEnvs();
+		await rm(home, { recursive: true, force: true });
+	});
+
+	it.each([
+		{ toolName: "ls", input: { path: "~/.ssh" } },
+		{ toolName: "glob", input: { path: "~/.ssh", pattern: "*" } },
+		{ toolName: "glob", input: { pattern: "/HOME/.ssh/*" } },
+		{ toolName: "grep", input: { path: "~/.ssh/known_hosts", pattern: "zzzz" } },
+		{ toolName: "find", input: { path: "~/.ssh", pattern: "*" } },
+		{ toolName: "tree", input: { path: "~/.ssh" } },
+	])("rejects $toolName on a deny path without prompting ($input)", async ({ toolName, input }) => {
+		const fake = guardFakeTool(toolName, cwd, "allow_once");
+		const resolvedInput = Object.fromEntries(
+			Object.entries(input).map(([key, value]) => [key, value.replace("/HOME", home)]),
+		);
+
+		await expect(fake.tool.execute(createRequest("sandbox-read-session", resolvedInput))).rejects.toThrow(
+			"Access denied by sandbox",
+		);
+		expect(fake.executions).toBe(0);
+		expect(fake.prompts).toEqual([]);
+	});
+
+	it.each([
+		{ toolName: "grep", input: { path: "~", pattern: "BEGIN" } },
+		{ toolName: "glob", input: { pattern: "/HOME/.s*/known_hosts" } },
+	])("rejects a recursive $toolName whose search root contains a deny path", async ({ toolName, input }) => {
+		const fake = guardFakeTool(toolName, cwd, "allow_once");
+		const resolvedInput = Object.fromEntries(
+			Object.entries(input).map(([key, value]) => [key, value.replace("/HOME", home)]),
+		);
+
+		await expect(fake.tool.execute(createRequest("sandbox-read-session", resolvedInput))).rejects.toThrow(
+			"Search a narrower directory",
+		);
+		expect(fake.executions).toBe(0);
+	});
+
+	it("runs read-only tools inside the workspace without prompting", async () => {
+		for (const toolName of ["ls", "glob", "grep", "find", "tree"]) {
+			const fake = guardFakeTool(toolName, cwd, "deny");
+			await fake.tool.execute(createRequest("sandbox-read-session", { path: "src", pattern: "*" }));
+			await fake.tool.execute(createRequest("sandbox-read-session", { pattern: "*" }));
+			expect({ toolName, executions: fake.executions, prompts: fake.prompts }).toEqual({
+				toolName,
+				executions: 2,
+				prompts: [],
+			});
+		}
+	});
+
+	it("asks for file.read before a read-only tool leaves the workspace", async () => {
+		const outside = await mkdtemp(join(tmpdir(), "vetta-sandbox-ls-outside-"));
+		try {
+			const fake = guardFakeTool("ls", cwd, "deny");
+
+			await expect(fake.tool.execute(createRequest("sandbox-read-session", { path: outside }))).rejects.toThrow(
+				"outside workspace root",
+			);
+			expect(fake.executions).toBe(0);
+			expect(fake.prompts).toEqual([expect.objectContaining({ toolName: "ls", capability: "file.read" })]);
+		} finally {
+			await rm(outside, { recursive: true, force: true });
+		}
+	});
+});
+
+function guardFakeTool(
+	toolName: string,
+	cwd: string,
+	decision: SandboxPermissionDecision,
+): {
+	readonly tool: RuntimeToolDefinition;
+	readonly executions: number;
+	readonly prompts: RecordedAuthorizationRequest[];
+} {
+	const prompts: RecordedAuthorizationRequest[] = [];
+	let executions = 0;
+	const sandboxTools = createCodingAgentSandboxTools({
+		cwd,
+		authorization: {
+			isAvailable: () => true,
+			request: async (sessionId, request, sensitive) => {
+				prompts.push({ ...request, sessionId, sensitive });
+				return decision;
+			},
+		},
+		getSessionId: () => "sandbox-read-session",
+		environment: {
+			createToolSet: () =>
+				createNodeSandboxCodingToolEnvironment({
+					cwd,
+					platform: "linux",
+					commandOperations: { exec: async () => ({ exitCode: 0 }) },
+					editPathPolicy: { getRejectionReason: () => undefined },
+					writePathPolicy: { getRejectionReason: () => undefined },
+				}),
+		},
+	});
+	if (!sandboxTools) throw new Error("Sandbox tool set is unavailable");
+	const tool = sandboxTools.guardReadOnlyTool<Readonly<Record<string, unknown>>>({
+		name: toolName,
+		label: toolName,
+		description: toolName,
+		inputSchema: { type: "object" },
+		execute: async () => {
+			executions += 1;
+			return { content: [{ type: "text", text: "ran" }] };
+		},
+	});
+	return {
+		tool,
+		get executions() {
+			return executions;
+		},
+		prompts,
+	};
 }
 
 interface RecordedAuthorizationRequest extends SandboxPermissionRequest {

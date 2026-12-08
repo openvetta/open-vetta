@@ -364,6 +364,12 @@ export class StatelessAgentCoreTurnEngine implements TurnEnginePort {
 							? this.consumeQueuedInputs(inputQueue.takeSteeringInputs(), request, identities)
 							: [...inputQueue.takeSteering()]
 				: undefined,
+			takeContextMessages: inputQueue?.takeAsyncContext
+				? async () => {
+						const context = inputQueue.takeAsyncContext?.() ?? [];
+						return context.length > 0 ? this.consumeQueuedInputs([{ context }], request, identities) : [];
+					}
+				: undefined,
 			takeContinuationMessages:
 				inputQueue || request.snapshot.continuationPolicy
 					? async ({ messages: continuationMessages, signal }) => {

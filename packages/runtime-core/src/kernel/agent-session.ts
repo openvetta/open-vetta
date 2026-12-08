@@ -12,6 +12,7 @@ import type {
 	SessionSendOptions,
 	SessionSendResult,
 	SessionStreamingBehavior,
+	TurnInputQueue,
 	TurnResult,
 	TurnSessionIdentity,
 } from "./contracts.js";
@@ -43,6 +44,7 @@ export class AgentSession {
 	private readonly identity: MutableTurnSessionIdentity;
 	private readonly pipeline: TurnPipeline;
 	private readonly inputQueue: SessionInputQueue;
+	private readonly turnInputQueue: TurnInputQueue;
 	private readonly onQueueOperation: CreateAgentSessionOptions["onQueueOperation"];
 	private readonly onQueueOperationError: CreateAgentSessionOptions["onQueueOperationError"];
 	private currentState: AgentSessionState = "idle";
@@ -70,6 +72,16 @@ export class AgentSession {
 		});
 		this.onQueueOperation = options.onQueueOperation;
 		this.onQueueOperationError = options.onQueueOperationError;
+		const queue = this.inputQueue;
+		// Turn 看到的输入视图：用户队列原样转发；异步上下文仍由本 Session 的续跑缓冲独占。
+		this.turnInputQueue = {
+			takeSteering: () => queue.takeSteering(),
+			takeFollowUps: () => queue.takeFollowUps(),
+			takeSteeringInputs: () => queue.takeSteeringInputs(),
+			takeFollowUpInputs: () => queue.takeFollowUpInputs(),
+			enqueueFollowUps: (messages, options) => queue.enqueueFollowUps(messages, options),
+			takeAsyncContext: () => this.takeContinuationContextIntoActiveTurn(),
+		};
 	}
 
 	static async create(options: CreateAgentSessionOptions): Promise<AgentSession> {
@@ -228,9 +240,10 @@ export class AgentSession {
 	/**
 	 * 请求一次异步续跑。
 	 *
-	 * 与显式 continue 不同：活动 Turn 期间到达的多个请求会合并，并在当前 Turn
-	 * 完成后串行启动一次 continuation。后台任务和子代理通知使用该入口唤醒
-	 * 空闲 Session，避免绕过 Session 的并发状态机。
+	 * 与显式 continue 不同：活动 Turn 期间到达的多个请求会合并；若当前 Turn 还会
+	 * 再调用模型，就在下一个工具批次结束后并入该 Turn，否则在 Turn 完成后串行启动
+	 * 一次 continuation。后台任务和子代理通知使用该入口唤醒空闲 Session，避免绕过
+	 * Session 的并发状态机。
 	 */
 	requestContinuation(context: readonly SessionContextRecord[] = []): Promise<void> {
 		if (this.currentState === "closed" || this.currentState === "closing") {
@@ -466,10 +479,10 @@ export class AgentSession {
 		const controller = new AbortController();
 		this.activeController = controller;
 		const turn = input
-			? this.pipeline.run(this.identity, input, controller.signal, this.inputQueue)
+			? this.pipeline.run(this.identity, input, controller.signal, this.turnInputQueue)
 			: retrying
-				? this.pipeline.retry(this.identity, controller.signal, this.inputQueue)
-				: this.pipeline.continue(this.identity, controller.signal, this.inputQueue, continuationContext);
+				? this.pipeline.retry(this.identity, controller.signal, this.turnInputQueue)
+				: this.pipeline.continue(this.identity, controller.signal, this.turnInputQueue, continuationContext);
 		this.activeTurn = turn;
 
 		try {
@@ -507,7 +520,7 @@ export class AgentSession {
 		};
 		signal?.addEventListener("abort", abort, { once: true });
 		if (signal?.aborted) abort();
-		const turn = this.pipeline.runRequest(this.identity, request, controller.signal, this.inputQueue, preparer);
+		const turn = this.pipeline.runRequest(this.identity, request, controller.signal, this.turnInputQueue, preparer);
 		this.activeTurn = turn;
 		try {
 			const result = await turn;
@@ -605,6 +618,27 @@ export class AgentSession {
 				for (const waiter of waiters) waiter.reject(error);
 			}
 		}
+	}
+
+	/**
+	 * 活动 Turn 在工具批次之间并入已缓冲的续跑上下文。等待者改为跟随这个 Turn 结束，
+	 * 与它们原本等待的续跑 Turn 语义一致（团队 attempt 据此判断消费这些记录的回合已结束）；
+	 * 取走之后到达的通知照常留到回合结束再续跑。
+	 */
+	private takeContinuationContextIntoActiveTurn(): readonly SessionContextRecord[] {
+		const turn = this.activeTurn;
+		if (!turn || this.currentState !== "running" || this.continuationContext.length === 0) return [];
+		const waiters = this.continuationWaiters.splice(0);
+		this.continuationRequested = false;
+		void turn.then(
+			() => {
+				for (const waiter of waiters) waiter.resolve();
+			},
+			(error: unknown) => {
+				for (const waiter of waiters) waiter.reject(error);
+			},
+		);
+		return this.continuationContext.splice(0);
 	}
 
 	private finishActiveTurn(deferContinuations = false): void {

@@ -27,6 +27,8 @@ export interface ToolSearchDetails {
 	readonly query: string;
 	readonly activated: readonly { readonly name: string; readonly summary: string; readonly origin: ToolOrigin }[];
 	readonly alreadyActive: readonly string[];
+	/** Selected names the Session knows that a gate hides right now; they are loaded and appear once it opens. */
+	readonly hidden: readonly string[];
 	readonly totalDeferred: number;
 }
 
@@ -39,6 +41,8 @@ export const TOOL_SEARCH_DESCRIPTION = `Load tools from the "Deferred tools" lis
 export function createToolSearchTool(options: {
 	readonly index: readonly ToolIndexEntry[];
 	readonly activate: (toolNames: readonly string[], query: string) => readonly string[];
+	/** Deferred tools the Session knows, including ones a plugin gate keeps out of this index. */
+	readonly isKnownTool: (name: string) => boolean;
 }): RuntimeToolDefinition<ToolSearchInput> {
 	return {
 		name: TOOL_SEARCH_TOOL_NAME,
@@ -50,7 +54,11 @@ export function createToolSearchTool(options: {
 			const input = request.input;
 			const query = parseToolSearchQuery(input.query);
 			const entriesByName = new Map(options.index.map((entry) => [entry.name, entry]));
-			const unknown = query.kind === "select" ? query.names.filter((name) => !entriesByName.has(name)) : [];
+			const notIndexed = query.kind === "select" ? query.names.filter((name) => !entriesByName.has(name)) : [];
+			// A gated tool is real, only switched off here; loading it now lists it the moment the gate opens.
+			const hidden = notIndexed.filter((name) => options.isKnownTool(name));
+			const unknown = notIndexed.filter((name) => !hidden.includes(name));
+			if (hidden.length > 0) options.activate(hidden, input.query);
 			const matches =
 				query.kind === "select"
 					? query.names.flatMap((name) => entriesByName.get(name) ?? [])
@@ -71,8 +79,13 @@ export function createToolSearchTool(options: {
 				for (const tool of activated) lines.push(`- ${tool.name}: ${tool.summary}`);
 			}
 			if (alreadyActive.length > 0) lines.push(`Already loaded: ${alreadyActive.join(", ")}`);
+			if (hidden.length > 0) {
+				lines.push(
+					`Loaded, but switched off in the current context; they join your tools once their plugin switches them on, so do not search for them again: ${hidden.join(", ")}`,
+				);
+			}
 			if (unknown.length > 0) lines.push(`Not in the deferred list: ${unknown.join(", ")}`);
-			if (matches.length === 0 && unknown.length === 0) {
+			if (matches.length === 0 && notIndexed.length === 0) {
 				lines.push(
 					`No deferred tool matched "${input.query}" (${options.index.length} listed). ` +
 						'Use names from the "Deferred tools" list, e.g. select:<name>.',
@@ -84,6 +97,7 @@ export function createToolSearchTool(options: {
 					query: input.query,
 					activated,
 					alreadyActive,
+					hidden,
 					totalDeferred: options.index.length,
 				} satisfies ToolSearchDetails,
 			};

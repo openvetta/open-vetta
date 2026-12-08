@@ -11,6 +11,7 @@ import { createWindowsSandboxCommandOperations } from "./commands/windows-host.j
 import {
 	addSessionGrant,
 	assertSandboxPathNotDenied,
+	assertSandboxSearchRootNotDenied,
 	collectShellWritePermissionRequests,
 	findSessionGrant,
 	findSessionReadRoot,
@@ -33,6 +34,7 @@ export interface NodeSandboxHost {
 	readonly commandOperations: ForegroundCommandOperations;
 	resolveWorkspacePathAccess(requestedPath: string, workspaceCwd: string): Promise<NodeWorkspacePathAccess>;
 	assertPathNotDenied(targetPath: string, toolName: string): void;
+	assertSearchRootNotDenied(rootPath: string, toolName: string): void;
 	collectShellWritePermissionRequests(command: string, cwd: string): SandboxPermissionRequest[];
 	isDeniedPath(targetPath: string): boolean;
 	findSessionGrant(sessionId: string, request: SandboxPermissionRequest): SandboxSessionGrantEntry | undefined;
@@ -51,6 +53,7 @@ export function createNodeSandboxHost(options: NodeSandboxHostOptions = {}): Nod
 		commandOperations,
 		resolveWorkspacePathAccess: resolveNodeWorkspacePathAccess,
 		assertPathNotDenied: assertSandboxPathNotDenied,
+		assertSearchRootNotDenied: assertSandboxSearchRootNotDenied,
 		collectShellWritePermissionRequests,
 		isDeniedPath: isDeniedSandboxPath,
 		findSessionGrant,

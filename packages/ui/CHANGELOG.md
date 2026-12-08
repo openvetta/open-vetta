@@ -4,6 +4,17 @@ All notable changes to `@vetta-org/ui` are documented in this file.
 
 ## [Unreleased]
 
+## [0.1.3] — 2026-12-07
+
+### Added
+
+- 新增通用悬停提示 `Tooltip`（及 `TooltipProps` / `TooltipApi` / `TooltipShape` / `TooltipVariant` 类型，另有子路径 `./tooltip`）：圆角矩形加指向触发器的小尖角，外观参数与 `ButtonGroup` 同一套（`shape` / `variant` / `blur`）。默认从上方弹出、放不下时翻到下方；按下触发器立即收起、不随键盘焦点弹出，避免点按钮或关闭浮层时闪一下；指针可以移进气泡，停在上面就不收起，`content` 写成函数可拿到 `close`，用来放可点的入口。插件里的运行时随 Desktop 0.6.43 起提供。
+- `./popover` 新增 `PopoverBubbleContent`（及 `PopoverBubbleContentProps` 类型）：点击弹出的同款气泡，尖角跟随触发器。气泡外观相关类型 `BubbleLookProps` / `BubbleShape` / `BubbleVariant` 一并导出。插件里的运行时随 Desktop 0.6.43 起提供。
+
+### Changed
+
+- `ButtonGroup` 玻璃态在深色下的边缘高光减淡；悬停某一项时，与选中项一样隐藏它两侧的分隔线。
+
 ## [0.1.2] — 2026-11-27
 
 ### Added

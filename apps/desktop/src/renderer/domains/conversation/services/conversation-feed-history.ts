@@ -24,7 +24,10 @@ export function mergeHistorySnapshot(
 	const incomingIds = new Set(incoming.map((item) => item.id));
 	const merged = incoming.map((durable) => {
 		const current = currentById.get(durable.id);
-		return current ? mergeDurableItem(current, durable, state.activeTurnId) : durable;
+		if (!current) return durable;
+		// A reply waiting for an automatic retry stays in progress; history only holds the failed attempt.
+		if (current.id === state.awaitingRetry?.id) return current;
+		return mergeDurableItem(current, durable, state.activeTurnId);
 	});
 
 	const localsAfter = new Map<string | null, ChatConversationItem[]>();

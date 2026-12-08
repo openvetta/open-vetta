@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { buildSystemPrompt, VETTA_CLI_GUIDANCE } from "../src/model-context/index.js";
+import { createCodingAgentCommandToolDescription } from "../src/tool-policy/platform-tool-descriptions.js";
 
 describe("VETTA_CLI_GUIDANCE", () => {
 	test("distinguishes the target application and inspection from execution", () => {
@@ -51,18 +52,22 @@ describe("buildSystemPrompt", () => {
 			expect(prompt).not.toContain("- write: Create or overwrite files");
 		});
 
-		test("keeps the tool-conditional guidelines that carry the incremental information", () => {
+		// 工具自己的用法只写在工具描述里；guidelines 再写一遍会让同一条规则在每次请求里出现两次。
+		test("leaves tool usage rules to the tool descriptions", () => {
 			const prompt = buildSystemPrompt({
-				selectedTools: ["read", "bash", "edit", "write", "dir_tree", "current_time"],
+				selectedTools: ["read", "bash", "edit", "write", "grep", "glob", "dir_tree", "current_time"],
 				contextFiles: [],
 				skills: [],
 			});
 
 			expect(prompt).toContain("Guidelines:");
-			expect(prompt).toContain("Use dir_tree (not bash");
-			expect(prompt).toContain("Use the current_time tool");
-			expect(prompt).toContain("Use read to examine files before editing");
-			expect(prompt).toContain("Use write only for new files or complete rewrites");
+			expect(prompt).not.toContain("Use dir_tree (not bash");
+			expect(prompt).not.toContain("Use the current_time tool");
+			expect(prompt).not.toContain("Use read to examine files before editing");
+			expect(prompt).not.toContain("Use write only for new files");
+			expect(prompt).not.toContain("Prefer block mode");
+			expect(prompt).not.toContain("Reach for bash + python3");
+			expect(prompt).not.toContain("run_in_background");
 		});
 
 		test("keeps the skills section, which is gated on the resolved tool set", () => {
@@ -96,9 +101,9 @@ describe("buildSystemPrompt", () => {
 				skills: [],
 			});
 
-			expect(prompt).toContain("Use read to examine files before editing");
-			expect(prompt).toContain("run_in_background: true");
-			expect(prompt).toContain("Use dir_tree (not bash");
+			// 默认工具集含 edit/write 与 dir_tree：有总结规则，没有「交给 shell 做文件操作」的兜底。
+			expect(prompt).toContain("When summarizing your actions");
+			expect(prompt).not.toContain("Use the shell tool for file operations");
 		});
 
 		test("accepts the host-selected default command tool without reading process state", () => {
@@ -110,30 +115,20 @@ describe("buildSystemPrompt", () => {
 			});
 
 			expect(prompt).toContain("Current working directory: C:/workspace");
-			expect(prompt).toContain("run_in_background: true");
 		});
 
-		test("includes foreground vs background guideline when bash is selected", () => {
-			const prompt = buildSystemPrompt({
-				selectedTools: ["bash", "read"],
-				contextFiles: [],
-				skills: [],
-			});
+		test.each(["bash", "shell"] as const)(
+			"the %s description carries the foreground/background rules",
+			(toolName) => {
+				const description = createCodingAgentCommandToolDescription(toolName);
 
-			expect(prompt).toContain("run_in_background: true");
-			expect(prompt).toContain("auto-promote");
-		});
-
-		test("tells the model background tasks notify on completion and must not be polled", () => {
-			const prompt = buildSystemPrompt({
-				selectedTools: ["bash", "read"],
-				contextFiles: [],
-				skills: [],
-			});
-
-			expect(prompt).toContain("<task-notification>");
-			expect(prompt).toContain("Do NOT spawn a polling");
-		});
+				expect(description).toContain("blocks the whole turn until it exits");
+				expect(description).toContain("auto-promoted");
+				expect(description).toContain("run_in_background: true");
+				expect(description).toContain("<task-notification>");
+				expect(description).toContain("Never start a second command to poll");
+			},
+		);
 	});
 
 	describe("scenario gating of UI rendering guidelines", () => {
@@ -226,15 +221,12 @@ describe("buildSystemPrompt", () => {
 	});
 
 	describe("tool-conditional wording", () => {
-		test("names only the exploration tools that are actually available", () => {
-			const prompt = buildSystemPrompt({
-				selectedTools: ["bash", "grep", "dir_tree"],
-				contextFiles: [],
-				skills: [],
-			});
+		test("routes file operations to the shell only when no exploration tool is available", () => {
+			const shellOnly = buildSystemPrompt({ selectedTools: ["bash", "read"], contextFiles: [], skills: [] });
+			const withGrep = buildSystemPrompt({ selectedTools: ["bash", "read", "grep"], contextFiles: [], skills: [] });
 
-			expect(prompt).toContain("Prefer grep/dir_tree over the shell tool for file exploration");
-			expect(prompt).not.toContain("grep/glob/find/ls/dir_tree");
+			expect(shellOnly).toContain("Use the shell tool for file operations like ls, rg, find");
+			expect(withGrep).not.toContain("Use the shell tool for file operations");
 		});
 
 		test("file-name fidelity does not direct the model to ls or find", () => {
@@ -372,7 +364,7 @@ describe("buildSystemPrompt", () => {
 			});
 
 			expect(prompt).toContain("Custom base instruction");
-			expect(prompt).toContain("run_in_background: true");
+			expect(prompt).toContain("Use the shell tool for file operations like ls, rg, find");
 			expect(prompt).not.toContain("MANDATORY file-link format");
 		});
 	});

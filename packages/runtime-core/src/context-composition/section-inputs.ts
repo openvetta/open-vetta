@@ -30,18 +30,40 @@ export function toolSchemaSection(input: {
 	};
 }
 
+/** Providers bill an image by its pixels, not its base64 length; this matches the compaction estimate. */
+export const IMAGE_ATTACHMENT_TOKENS = 1_200;
+
+/**
+ * Estimates only what a provider tokenizes: text, thinking, tool calls and results. Usage, details,
+ * timestamps and opaque signatures never reach the model, and images carry a fixed cost.
+ */
 export function messageSection(input: {
 	readonly id: string;
 	readonly kind: "history" | "runtime_context" | "user_input";
 	readonly source: ContextSectionSource;
 	readonly message: Message;
 }): ContextCompositionSectionInput {
+	const { content, imageCount } = modelVisibleContent(input.message);
 	return {
 		id: input.id,
 		kind: input.kind,
 		source: input.source,
-		content: stableJsonStringify(input.message),
+		content,
+		...(imageCount > 0 ? { attachmentTokens: imageCount * IMAGE_ATTACHMENT_TOKENS } : {}),
 	};
+}
+
+function modelVisibleContent(message: Message): { readonly content: string; readonly imageCount: number } {
+	if (typeof message.content === "string") return { content: message.content, imageCount: 0 };
+	let imageCount = 0;
+	const parts = message.content.map((block): string => {
+		if (block.type === "text") return block.text;
+		if (block.type === "thinking") return block.thinking;
+		if (block.type === "toolCall") return `${block.name} ${stableJsonStringify(block.arguments)}`;
+		imageCount += 1;
+		return "";
+	});
+	return { content: parts.filter(Boolean).join("\n"), imageCount };
 }
 
 export function stableJsonStringify(value: unknown): string {

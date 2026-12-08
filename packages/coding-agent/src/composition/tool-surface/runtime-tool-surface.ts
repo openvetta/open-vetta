@@ -20,7 +20,7 @@ import {
 	resolveCodingAgentToolActivation,
 } from "../../tool-policy/activation-policy.js";
 import { CODING_AGENT_MODEL_TOOL_ORDER } from "../../tool-policy/model-tool-order.js";
-import type { CodingAgentToolEnvironmentFactory } from "../contracts/index.js";
+import type { CodingAgentToolEnvironment, CodingAgentToolEnvironmentFactory } from "../contracts/index.js";
 import {
 	type CodingAgentMcpSessionCoordinator,
 	type CodingAgentMcpSessionIndexes,
@@ -84,12 +84,15 @@ export async function createCodingAgentRuntimeToolSurface(
 			{ backgroundTasksAvailable, knowledgeAvailable },
 			activeToolNamesOverride,
 		);
-	const environment = await options.createToolEnvironment({
-		cwd: options.cwd,
-		agentDir: options.agentDir,
-		scenario: options.scenario,
-		configurationSource: options.configurationSource,
-	});
+	const environment = routeReadOnlyToolsThroughExecutionRuntime(
+		await options.createToolEnvironment({
+			cwd: options.cwd,
+			agentDir: options.agentDir,
+			scenario: options.scenario,
+			configurationSource: options.configurationSource,
+		}),
+		options.indexes.executionRuntimes,
+	);
 	const tools = createCodingToolsRuntimeComposition({
 		cwd: options.cwd,
 		environment,
@@ -163,5 +166,32 @@ export async function createCodingAgentRuntimeToolSurface(
 		knowledgeAvailable,
 		backgroundTasksAvailable,
 		resolveActivation,
+	};
+}
+
+const EXECUTION_GUARDED_READ_ONLY_TOOL_NAMES: ReadonlySet<string> = new Set(["ls", "glob", "grep", "find", "tree"]);
+
+/** 这些只读工具由组合层注册，执行时交给所属 Session 的执行运行时，沙箱模式下与 read 同一守卫。 */
+export function routeReadOnlyToolsThroughExecutionRuntime(
+	environment: CodingAgentToolEnvironment,
+	executionRuntimes: RuntimeSessionValueIndex<CodingAgentSessionExecutionRuntime>,
+): CodingAgentToolEnvironment {
+	return {
+		registrations: environment.registrations.map((registration) => {
+			if (!EXECUTION_GUARDED_READ_ONLY_TOOL_NAMES.has(registration.tool.name)) return registration;
+			const tool = registration.tool;
+			return {
+				...registration,
+				tool: {
+					...tool,
+					execute: (request) => {
+						const executionRuntime = executionRuntimes.get(request.sessionId);
+						return executionRuntime ? executionRuntime.executeReadOnlyTool(tool, request) : tool.execute(request);
+					},
+				},
+			};
+		}),
+		...(environment.backgroundService ? { backgroundService: environment.backgroundService } : {}),
+		dispose: () => environment.dispose(),
 	};
 }

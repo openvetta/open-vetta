@@ -3,6 +3,7 @@ import {
 	buildContextCompositionReport,
 	completeContextCompositionReport,
 	HeuristicTokenEstimator,
+	IMAGE_ATTACHMENT_TOKENS,
 	instructionSection,
 	messageSection,
 	stableJsonStringify,
@@ -72,6 +73,63 @@ describe("context composition report", () => {
 		);
 
 		expect(report.estimate).toEqual(expected);
+	});
+
+	it("counts an image at a fixed cost instead of by its base64 length", async () => {
+		const withImage = (data: string) =>
+			messageSection({
+				id: "message:0",
+				kind: "user_input",
+				source: { owner: "user", id: "current-input" },
+				message: {
+					role: "user",
+					content: [
+						{ type: "text", text: "what is this" },
+						{ type: "image", data, mimeType: "image/png" },
+					],
+					timestamp: 1,
+				},
+			});
+		const estimate = async (data: string) =>
+			(
+				await buildContextCompositionReport(
+					{ callId: "call-1", snapshotId: "snapshot-1", createdAt: 1, model, sections: [withImage(data)] },
+					new HeuristicTokenEstimator(),
+				)
+			).sections[0]?.estimatedTokens;
+
+		const small = await estimate("a".repeat(100));
+		const large = await estimate("a".repeat(1_000_000));
+
+		expect(large).toBe(small);
+		expect(small).toBeGreaterThanOrEqual(IMAGE_ATTACHMENT_TOKENS);
+	});
+
+	it("leaves fields the model never sees out of a message estimate", async () => {
+		const toolResult = (details: string) =>
+			messageSection({
+				id: "message:0",
+				kind: "history",
+				source: { owner: "unknown", id: "history:0" },
+				message: {
+					role: "toolResult",
+					toolCallId: "call-1",
+					toolName: "edit",
+					content: [{ type: "text", text: "Edited 1 file" }],
+					details: { diff: details },
+					isError: false,
+					timestamp: 1,
+				},
+			});
+		const estimate = async (details: string) =>
+			(
+				await buildContextCompositionReport(
+					{ callId: "call-1", snapshotId: "snapshot-1", createdAt: 1, model, sections: [toolResult(details)] },
+					new HeuristicTokenEstimator(),
+				)
+			).sections[0]?.estimatedTokens;
+
+		expect(await estimate("x".repeat(100_000))).toBe(await estimate(""));
 	});
 
 	it("adds provider usage without rewriting prepared section estimates", async () => {

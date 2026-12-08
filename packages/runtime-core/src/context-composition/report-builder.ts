@@ -31,7 +31,7 @@ export async function buildContextCompositionReport(
 				kind: section.kind,
 				category: section.category,
 				source: section.source,
-				estimatedTokens: estimate.tokens,
+				estimatedTokens: estimate.tokens === null ? null : estimate.tokens + (section.attachmentTokens ?? 0),
 				estimateMethod: estimate.method,
 				tokenizerId: estimate.tokenizerId,
 				characters,

@@ -1,13 +1,14 @@
 import { spawn, spawnSync } from "node:child_process";
-import { existsSync, realpathSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import { delimiter, isAbsolute, join } from "node:path";
-import { getVettaConfigDirName } from "@vetta/action-rpc";
+import { ACTION_RPC_ENDPOINT_FILE_ENV, getActionRpcEndpointFilePath, getVettaConfigDirName } from "@vetta/action-rpc";
 import type { SandboxShellGrant } from "@vetta/runtime-core/sandbox";
 import type { ForegroundCommandOperations } from "@vetta/runtime-tools";
 import { getSandboxShellGrant } from "../sandbox-permissions.js";
 import type { NodeSandboxEnvironment, NodeSandboxShell } from "./contracts.js";
+import { resolveGitGlobalConfig } from "./git-config.js";
 
 const MACOS_ENV_WHITELIST = ["PATH", "LANG", "LC_ALL", "TERM", "VETTA_CLI_APP_PATH"] as const;
 
@@ -70,7 +71,34 @@ function buildPathFilters(kind: "subpath" | "literal", paths: readonly string[])
 	return paths.map((path) => `(${kind} ${JSON.stringify(path)})`).join(" ");
 }
 
-export function buildMacosSandboxProfile(cwd: string, tempRoot: string, grant: SandboxShellGrant | undefined): string {
+/** 沙箱里的 `vetta action` 要连的本机动作服务：只放行它的 endpoint 文件和那一个端口。 */
+export interface MacosSandboxActionServer {
+	readonly endpointFile: string;
+	readonly port: number;
+}
+
+export function resolveMacosSandboxActionServer(
+	env: NodeSandboxEnvironment | undefined,
+): MacosSandboxActionServer | undefined {
+	try {
+		const endpointFile = realpathSync(env?.[ACTION_RPC_ENDPOINT_FILE_ENV] ?? getActionRpcEndpointFilePath());
+		const { url } = JSON.parse(readFileSync(endpointFile, "utf8")) as { url?: unknown };
+		if (typeof url !== "string") return undefined;
+		const { hostname, port } = new URL(url);
+		if (hostname !== "127.0.0.1" && hostname !== "localhost") return undefined;
+		const portNumber = Number(port);
+		return Number.isInteger(portNumber) && portNumber > 0 ? { endpointFile, port: portNumber } : undefined;
+	} catch {
+		return undefined;
+	}
+}
+
+export function buildMacosSandboxProfile(
+	cwd: string,
+	tempRoot: string,
+	grant: SandboxShellGrant | undefined,
+	actionServer?: MacosSandboxActionServer,
+): string {
 	const homeDir = normalizeExistingPath(homedir());
 	const realCwd = normalizeExistingPath(cwd);
 	const sandboxHome = normalizeExistingPath(join(tempRoot, "home"));
@@ -100,6 +128,12 @@ export function buildMacosSandboxProfile(cwd: string, tempRoot: string, grant: S
 		`(deny file-read* ${buildPathFilters("subpath", sensitiveDenyPaths)})`,
 		`(allow file-write* ${buildPathFilters("subpath", writablePaths)} ${buildPathFilters("subpath", writableDeviceSubpaths)} ${buildPathFilters("literal", writableDeviceLiterals)})`,
 		`(deny file-write* ${buildPathFilters("subpath", sensitiveDenyPaths)})`,
+		...(actionServer
+			? [
+					`(allow file-read* ${buildPathFilters("literal", [actionServer.endpointFile])})`,
+					`(allow network-outbound (remote ip "localhost:${actionServer.port}"))`,
+				]
+			: []),
 	].join("\n");
 }
 
@@ -128,6 +162,7 @@ function buildSandboxEnv(
 	tempRoot: string,
 	env: NodeSandboxEnvironment | undefined,
 	vettaShimDir: string | undefined,
+	actionServer: MacosSandboxActionServer | undefined,
 ): NodeJS.ProcessEnv {
 	const baseEnv = env ?? process.env;
 	const nextEnv: NodeJS.ProcessEnv = {};
@@ -140,6 +175,9 @@ function buildSandboxEnv(
 					: baseEnv[key];
 		if (typeof value === "string" && value.length > 0) nextEnv[key] = value;
 	}
+	if (actionServer) nextEnv[ACTION_RPC_ENDPOINT_FILE_ENV] = actionServer.endpointFile;
+	const gitGlobalConfig = resolveGitGlobalConfig();
+	if (gitGlobalConfig) nextEnv.GIT_CONFIG_GLOBAL = gitGlobalConfig;
 	nextEnv.HOME = join(tempRoot, "home");
 	nextEnv.TMPDIR = join(tempRoot, "tmp");
 	nextEnv.PWD = cwd;
@@ -161,11 +199,16 @@ export function createMacosSeatbeltCommandOperations(
 					await mkdir(join(tempRoot, "tmp"), { recursive: true });
 					const vettaShimDir = await createVettaCliShim(tempRoot, env);
 					const profilePath = join(tempRoot, "profile.sb");
-					await writeFile(profilePath, buildMacosSandboxProfile(cwd, tempRoot, getSandboxShellGrant(cwd)), "utf8");
+					const actionServer = vettaShimDir ? resolveMacosSandboxActionServer(env) : undefined;
+					await writeFile(
+						profilePath,
+						buildMacosSandboxProfile(cwd, tempRoot, getSandboxShellGrant(cwd), actionServer),
+						"utf8",
+					);
 					const child = spawn(sandboxExecPath, ["-f", profilePath, shell.executable, ...shell.args, command], {
 						cwd,
 						detached: true,
-						env: buildSandboxEnv(cwd, tempRoot, env, vettaShimDir),
+						env: buildSandboxEnv(cwd, tempRoot, env, vettaShimDir, actionServer),
 						stdio: ["ignore", "pipe", "pipe"],
 					});
 					let timedOut = false;

@@ -2,6 +2,7 @@
 
 import { renderMcpToolsPromptSection } from "@vetta/runtime-mcp";
 import type { ConversationScenario } from "../profiles/index.js";
+import { SKILL_SELECTION_GUIDANCE } from "../resources/skills/usage-guidance.js";
 import type { ToolIndexEntry } from "../tool-policy/disclosure/contracts.js";
 import { renderToolIndex } from "../tool-policy/disclosure/tool-index.js";
 import type { AgentPluginRuntimeConfig } from "./plugin-runtime.js";
@@ -264,61 +265,15 @@ function buildGuidelines(tools: string[], scenario?: ConversationScenario): stri
 	const hasSelectedCommandTool = tools.includes("bash") || tools.includes("shell");
 	const hasEdit = tools.includes("edit");
 	const hasWrite = tools.includes("write");
-	const hasDirTree = tools.includes("dir_tree");
-	const hasRead = tools.includes("read");
 
-	// 只点名本次真实可用的探索工具，避免引导模型去调用不存在的 find/ls。
-	const explorationTools = ["grep", "glob", "find", "ls", "dir_tree"].filter((tool) => tools.includes(tool));
-	if (hasSelectedCommandTool && explorationTools.length === 0) {
+	// 工具自己的用法（何时后台运行、用 dir_tree/current_time/read 代替哪些命令、edit 的块模式、何时改用
+	// python3、write 的适用范围）只写在各工具描述里：工具在场时描述必在请求里，这里再写一遍只是重复。
+	// 只保留描述覆盖不到的一条：没有任何专用探索工具时，文件操作交给命令工具。
+	const hasExplorationTool = ["grep", "glob", "find", "ls", "dir_tree"].some((tool) => tools.includes(tool));
+	if (hasSelectedCommandTool && !hasExplorationTool) {
 		guidelinesList.push("Use the shell tool for file operations like ls, rg, find");
-	} else if (hasSelectedCommandTool) {
-		guidelinesList.push(
-			`Prefer ${explorationTools.join("/")} over the shell tool for file exploration (faster, respects .gitignore)`,
-		);
 	}
 
-	if (hasSelectedCommandTool) {
-		guidelinesList.push(
-			"Before bash/shell: if the process may not exit on its own (dev server, watcher, docker compose up without -d, make dev), MUST set run_in_background: true. Foreground blocks the entire agent turn until exit (or auto-promote after the soft wait).",
-		);
-		guidelinesList.push(
-			"Background tasks (run_in_background, or auto-promoted) automatically deliver a <task-notification> when they finish. Do NOT spawn a polling/sleep/wait command to check on them; do other work or end your turn, and read output via task_output only when needed.",
-		);
-	}
-
-	if (hasDirTree) {
-		guidelinesList.push(
-			'Use dir_tree (not bash "tree", "ls -R", "find", "fd", or "rg --files") whenever you need to view directory structure or explore a codebase. Only fall back to bash if dir_tree cannot fulfill the specific requirement (e.g., custom output formatting)',
-		);
-	}
-
-	if (tools.includes("current_time")) {
-		guidelinesList.push(
-			'Use the current_time tool (not bash "date", "timedatectl", or other shell commands) when you need to know the current date or time. Only fall back to bash if current_time cannot fulfill the specific requirement (e.g., timezone conversion, date arithmetic)',
-		);
-	}
-
-	if (hasRead && hasEdit) {
-		guidelinesList.push(
-			"Use read to examine files before editing — not cat, head, tail, or sed to display file contents",
-		);
-	}
-	if (hasEdit) {
-		guidelinesList.push(
-			"Use edit for precise, surgical changes. Prefer block mode: pass `edits` with `oldText`/`oldEndText` copied from the file (not retyped from memory) plus `newText`; the batch is atomic, and an unmatched `oldText` is rejected with the candidate lines so you can make it more specific",
-		);
-		guidelinesList.push(
-			"When `oldText` matches several places the error lists them: add a neighbouring line until it is unique, instead of retrying the same value. When every one of them should change the same way, use exact-text mode with `replaceAll: true`. Nothing you read earlier goes stale — locate blocks by their text, and use the line numbers from the latest result only as orientation",
-		);
-	}
-	if (hasSelectedCommandTool) {
-		guidelinesList.push(
-			"Reach for bash + python3 when an edit stops being surgical: the same change across many files, renaming a symbol everywhere, reformatting, restructuring from a list of pairs, or writing a large block by hand. A python3 script that reads, transforms, writes and prints a diff is one deterministic call you can verify; doing the same through block edits is dozens of calls you cannot. Use python3 rather than sed/awk once the pattern contains quotes, slashes, or needs a reported count; sed -i is fine for a single mechanical substitution",
-		);
-	}
-	if (hasWrite) {
-		guidelinesList.push("Use write only for new files or complete rewrites");
-	}
 	if (hasEdit || hasWrite) {
 		guidelinesList.push(
 			"When summarizing your actions, output plain text directly - do NOT use cat or shell commands to display what you did",
@@ -403,7 +358,13 @@ export function buildSystemPromptDraft(options: BuildSystemPromptOptions = {}): 
 	const blocks: SystemPromptBlock[] = [];
 	const hasInvokeSkill = tools.includes("invoke_skill");
 	const hasRead = tools.includes("read");
-	const skillsSection = (hasRead || hasInvokeSkill) && skills.length > 0 ? formatModelVisibleSkills(skills) : "";
+	const skillsSection =
+		(hasRead || hasInvokeSkill) && skills.length > 0
+			? formatModelVisibleSkills(skills, {
+					selectionGuidanceInToolDescription:
+						hasInvokeSkill && (resolvedToolDescriptions.invoke_skill ?? "").includes(SKILL_SELECTION_GUIDANCE),
+				})
+			: "";
 
 	blocks.push(coreBlock("core.subconscious", "subconscious", SUBCONSCIOUS, 100));
 	blocks.push(coreBlock("core.base", "base", customPrompt ?? "", 150));

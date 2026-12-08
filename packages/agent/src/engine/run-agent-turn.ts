@@ -211,9 +211,10 @@ async function executeRun(
 				signal,
 			);
 			state.messages.push(...batch.results);
-			if (batch.steeringMessages && batch.steeringMessages.length > 0) {
-				pendingInput = { kind: "steering", messages: batch.steeringMessages };
-			}
+			pendingInput =
+				batch.steeringMessages && batch.steeringMessages.length > 0
+					? { kind: "steering", messages: batch.steeringMessages }
+					: await takeInput(request, "context", state, signal);
 		}
 	} catch (error) {
 		finish(signal.aborted ? "aborted" : "failed", state, emit, error);
@@ -226,7 +227,12 @@ async function takeInput(
 	state: RunState,
 	signal: AbortSignal,
 ): Promise<PendingInput | undefined> {
-	const collector = kind === "steering" ? request.takeSteeringMessages : request.takeContinuationMessages;
+	const collector =
+		kind === "steering"
+			? request.takeSteeringMessages
+			: kind === "continuation"
+				? request.takeContinuationMessages
+				: request.takeContextMessages;
 	if (!collector) return undefined;
 	const messages = await interruptible(
 		collector({ modelCallIndex: state.modelCalls, messages: [...state.messages], signal }),
