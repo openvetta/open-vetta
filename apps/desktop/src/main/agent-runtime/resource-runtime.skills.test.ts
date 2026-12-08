@@ -37,6 +37,7 @@ function writeSkill(root: string, name: string): void {
 	writeFileSync(file, `---\nname: ${name}\ndescription: Test skill\n---\nSkill instructions.`);
 }
 
+// 环境变量要在 skill-service 加载前设好，只能动态 import；首次转译整条依赖链在 CI 上会超过默认的 5 秒。
 it("分别列出全局和项目技能，并让通用技能独立于同名安装项的启停状态", async () => {
 	fixtureRoot = mkdtempSync(join(os.tmpdir(), "vetta-desktop-skills-"));
 	home.directory = join(fixtureRoot, "home");
@@ -76,4 +77,4 @@ it("分别列出全局和项目技能，并让通用技能独立于同名安装�
 	writeFileSync(join(settingsDir, "desktop-config.json"), JSON.stringify({ experimental: { agentSkills: false } }));
 	const disabled = await service.list();
 	expect(disabled.map(({ name }) => name)).not.toContain("shared-skill");
-});
+}, 20_000);
