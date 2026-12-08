@@ -146,6 +146,68 @@ describe("feed error blocks", () => {
 			details: { code: "TRANSPORT_FAILED", origin: "provider", statusCode: 503, provider: "deepseek" },
 		});
 	});
+
+	it("runtime error 事件里的版本号数字不会误判成服务端 5xx 错误", () => {
+		const message = "Conversation 2acf2cb5-26d0-442d-842a-69f49fe59a82 is at version 522, expected 521";
+		const state = feedWith({
+			type: "runtime.events",
+			events: [
+				{
+					schemaVersion: 1,
+					sessionId: "session-1",
+					eventId: "event-1",
+					channel: "runtime",
+					source: "runtime-core",
+					type: "error",
+					turnId: "turn-1",
+					timestamp: 2,
+					error: {
+						code: "conversation_version_conflict",
+						origin: "runtime",
+						retryable: false,
+						message,
+					},
+				},
+			],
+		});
+
+		const errors = errorBlocksOf(state.items);
+		expect(errors).toHaveLength(1);
+		expect(errors[0]).toMatchObject({
+			kind: "unknown",
+			text: message,
+			turnId: "turn-1",
+			details: {
+				code: "conversation_version_conflict",
+				origin: "runtime",
+				retryable: false,
+			},
+		});
+	});
+
+	it("同一错误补齐 runtime details 后会重算分类", () => {
+		const message = "Conversation 2acf2cb5-26d0-442d-842a-69f49fe59a82 is at version 522, expected 521";
+		const withTurn = feedWith(
+			feedError(message, { turnId: "turn-1" }),
+			feedError(message, {
+				turnId: "turn-1",
+				details: { code: "conversation_version_conflict", origin: "runtime", retryable: false },
+			}),
+		);
+		expect(errorBlocksOf(withTurn.items)[0]).toMatchObject({ kind: "unknown", turnId: "turn-1" });
+
+		const withoutTurn = feedWith(
+			feedError(message),
+			feedError(message, {
+				details: { code: "conversation_version_conflict", origin: "runtime", retryable: false },
+			}),
+		);
+		expect(errorBlocksOf(withoutTurn.items)).toHaveLength(1);
+		expect(errorBlocksOf(withoutTurn.items)[0]).toMatchObject({
+			kind: "unknown",
+			details: { code: "conversation_version_conflict", origin: "runtime", retryable: false },
+		});
+	});
 });
 
 describe("fullHistoryToChat error entries", () => {
@@ -253,6 +315,72 @@ describe("fullHistoryToChat error entries", () => {
 		]);
 		expect(errors[0]).not.toHaveProperty("repeated");
 	});
+
+	it("classifies a durable runtime version conflict error as unknown instead of server", () => {
+		const message = "Conversation 2acf2cb5-26d0-442d-842a-69f49fe59a82 is at version 522, expected 521";
+		const messages = fullHistoryToChat([
+			{ type: "message", message: { role: "user", content: "hello", timestamp: 1 } },
+			{
+				type: "error",
+				entryId: "error-1",
+				turnId: "turn-1",
+				code: "conversation_version_conflict",
+				retryable: false,
+				origin: "runtime",
+				message,
+				timestamp: "2026-08-13T00:00:00.000Z",
+			},
+		]);
+
+		expect(errorBlocksOf(messages)).toEqual([
+			expect.objectContaining({
+				type: "error",
+				kind: "unknown",
+				text: message,
+				turnId: "turn-1",
+				details: {
+					code: "conversation_version_conflict",
+					origin: "runtime",
+					retryable: false,
+				},
+			}),
+		]);
+	});
+
+	it("reclassifies a preceding assistant error when the durable turn failure marks origin as runtime", () => {
+		const message = "Conversation 2acf2cb5-26d0-442d-842a-69f49fe59a82 is at version 522, expected 521";
+		const messages = fullHistoryToChat([
+			{ type: "message", message: { role: "user", content: "hello", timestamp: 1 } },
+			{
+				type: "message",
+				entryId: "assistant-error-1",
+				message: durableAssistant({ stopReason: "error", errorMessage: message }),
+			},
+			{
+				type: "error",
+				entryId: "error-1",
+				turnId: "turn-1",
+				code: "conversation_version_conflict",
+				retryable: false,
+				origin: "runtime",
+				message,
+				timestamp: "2026-08-13T00:00:00.000Z",
+			},
+		]);
+
+		const errors = errorBlocksOf(messages);
+		expect(errors).toHaveLength(1);
+		expect(errors[0]).toMatchObject({
+			kind: "unknown",
+			text: message,
+			turnId: "turn-1",
+			details: expect.objectContaining({
+				code: "conversation_version_conflict",
+				origin: "runtime",
+				retryable: false,
+			}),
+		});
+	});
 });
 
 describe("durable history arriving after a live terminal error", () => {
@@ -307,5 +435,34 @@ describe("durable history arriving after a live terminal error", () => {
 
 		expect(errorBlocksOf(reconciled.items)).toHaveLength(1);
 		expect(errorBlocksOf(reconciled.items)[0]).toMatchObject({ turnId: "turn-1", attempts: 2 });
+	});
+
+	it("reclassifies a durable error without origin using merged live runtime details", () => {
+		const message = "Conversation 2acf2cb5-26d0-442d-842a-69f49fe59a82 is at version 522, expected 521";
+		const live = feedWith(
+			feedError(message, {
+				turnId: "turn-1",
+				details: { code: "conversation_version_conflict", origin: "runtime", retryable: false },
+			}),
+		);
+		const history = fullHistoryToChat([
+			{
+				type: "error",
+				entryId: "error-1",
+				turnId: "turn-1",
+				code: "conversation_version_conflict",
+				message,
+				timestamp: "2026-08-13T00:00:00.000Z",
+			},
+		]);
+
+		const reconciled = reduceConversationFeed(live, { type: "history.loaded", items: history, revision: 1 });
+
+		expect(errorBlocksOf(reconciled.items)).toHaveLength(1);
+		expect(errorBlocksOf(reconciled.items)[0]).toMatchObject({
+			turnId: "turn-1",
+			kind: "unknown",
+			details: expect.objectContaining({ origin: "runtime" }),
+		});
 	});
 });

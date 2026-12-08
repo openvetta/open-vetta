@@ -670,25 +670,36 @@ function appendFeedError(
 		: -1;
 	const existing = existingIndex >= 0 ? blocks[existingIndex] : undefined;
 	if (existing?.type === "error") {
+		const mergedDetails = action.details ? { ...existing.details, ...action.details } : existing.details;
 		blocks[existingIndex] = {
 			...existing,
 			text: action.message,
+			kind: classifyChatError(action.message, mergedDetails),
 			...(action.attempts ? { attempts: action.attempts } : {}),
-			...(action.details ? { details: { ...existing.details, ...action.details } } : {}),
+			...(mergedDetails ? { details: mergedDetails } : {}),
 		};
 	} else {
 		const last = blocks.at(-1);
 		// The same local failure reported twice (IPC rejection and its error event) shows once.
-		if (!action.turnId && last?.type === "error" && !last.turnId && last.text === action.message) return next;
-		blocks.push({
-			type: "error",
-			id: `${target.id}:error:${blocks.length}`,
-			...(action.turnId ? { turnId: action.turnId } : {}),
-			text: action.message,
-			kind: classifyChatError(action.message),
-			...(action.attempts ? { attempts: action.attempts } : {}),
-			...(action.details ? { details: action.details } : {}),
-		});
+		if (!action.turnId && last?.type === "error" && !last.turnId && last.text === action.message) {
+			if (!action.details) return next;
+			const mergedDetails = { ...last.details, ...action.details };
+			blocks[blocks.length - 1] = {
+				...last,
+				kind: classifyChatError(action.message, mergedDetails),
+				details: mergedDetails,
+			};
+		} else {
+			blocks.push({
+				type: "error",
+				id: `${target.id}:error:${blocks.length}`,
+				...(action.turnId ? { turnId: action.turnId } : {}),
+				text: action.message,
+				kind: classifyChatError(action.message, action.details),
+				...(action.attempts ? { attempts: action.attempts } : {}),
+				...(action.details ? { details: action.details } : {}),
+			});
+		}
 	}
 	const settled: AgentItem =
 		target.id.startsWith(LOCAL_ITEM_PREFIX) && !action.turnId ? { ...target, phase: "failed" } : target;
