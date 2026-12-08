@@ -55,6 +55,26 @@ describe("tool_search over deferred tools", () => {
 		expect(details(result)).toMatchObject({ alreadyActive: ["mcp_docs_t1"], totalDeferred: 4 });
 	});
 
+	it("loads a selected tool its plugin gate hides, so it is listed once the gate opens", async () => {
+		const gated = tool("vetd_install", "Install packages. More.");
+		const closed = toolMap([tool("vetd_create", "Create a design")]);
+		const disclosure = disclosureFor(closed, { vetd_create: "ui-design", vetd_install: "ui-design" });
+
+		const result = await search(disclosure, closed, { query: "select:vetd_install,vetd_guess" });
+
+		expect(text(result)).toBe(
+			[
+				"Loaded, but switched off in the current context; they join your tools once their plugin switches them on, so do not search for them again: vetd_install",
+				"Not in the deferred list: vetd_guess",
+			].join("\n"),
+		);
+		expect(details(result)).toMatchObject({ activated: [], hidden: ["vetd_install"] });
+		const open = toolMap([...closed.values(), gated]);
+		const partition = disclosure.partition({ activation: SCOPE, eligible: open });
+		expect(partition.listed.has("vetd_install")).toBe(true);
+		expect(partition.unlisted.has("vetd_install")).toBe(false);
+	});
+
 	it("keeps the schema and clamps keyword results to ten", async () => {
 		const eligible = toolMap(Array.from({ length: 16 }, (_, index) => tool(`mcp_docs_t${index}`, "Docs page")));
 		const disclosure = disclosureFor(eligible);

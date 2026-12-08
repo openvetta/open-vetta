@@ -79,6 +79,7 @@ export class CodingAgentToolDisclosureRuntime implements CodingAgentToolDisclosu
 				createToolSearchTool({
 					index,
 					activate: (toolNames, query) => this.activate(toolNames, { kind: "search", query }),
+					isKnownTool: (name) => this.readCatalog().some((entry) => entry.name === name),
 				}),
 			createStub: (tool) => createUnlistedToolStub(tool, (toolName) => this.activate([toolName], { kind: "call" })),
 		});
