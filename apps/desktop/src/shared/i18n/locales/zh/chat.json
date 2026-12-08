@@ -745,6 +745,10 @@
 		},
 		"navigation": {
 			"title": "提问",
+			"description": "这段对话里的每个提问，点一条跳到对应位置；搜索也会查找回复里的内容。",
+			"totalLabel": "提问数",
+			"currentLabel": "当前位置",
+			"current": "第 {{turnNumber}} 个",
 			"count": "{{count}}",
 			"open": "查看提问",
 			"close": "关闭提问目录",

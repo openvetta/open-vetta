@@ -150,78 +150,36 @@ export const MessageTimelineTickPreview = createSpanPrimitive(
 	"MessageTimeline.TickPreview",
 	"pointer-events-none absolute left-full z-30 ml-2 w-max max-w-64 rounded-lg border border-border/50 bg-popover px-2.5 py-1.5 text-left text-[12px] leading-snug text-popover-foreground shadow-md line-clamp-3 break-words whitespace-normal opacity-0 delay-0 duration-150 transition-opacity group-hover:opacity-100 group-hover:delay-150 group-focus-visible:opacity-100 group-focus-visible:delay-0",
 );
-export const MessageTimelinePanelPositioner = createPrimitive(
-	"MessageTimeline.PanelPositioner",
-	"absolute top-1/2 left-full z-30 ml-1.5 -translate-y-1/2",
-);
-export const MessageTimelinePanel = createPrimitive(
-	"MessageTimeline.Panel",
-	"flex h-72 w-64 flex-col overflow-hidden rounded-xl border border-border/50 bg-popover shadow-md",
-);
-export const MessageTimelinePanelHeader = createPrimitive(
-	"MessageTimeline.PanelHeader",
-	"px-3 pt-2.5 pb-2",
-);
-export const MessageTimelinePanelHeading = createPrimitive(
-	"MessageTimeline.PanelHeading",
-	"mb-2 flex items-center gap-2",
-);
-export const MessageTimelineTitle = forwardRef<
-	HTMLHeadingElement,
-	ComponentPropsWithoutRef<"h2"> & { readonly asChild?: boolean }
->(function MessageTimelineTitle({ asChild = false, className, ...props }, forwardedRef) {
-	const Comp = asChild ? Slot.Root : "h2";
-	return (
-		<Comp
-			ref={forwardedRef}
-			className={cn("min-w-0 flex-1 truncate text-[12px] font-medium text-foreground/80", className)}
-			{...props}
-		/>
-	);
-});
-export const MessageTimelineCount = createSpanPrimitive(
-	"MessageTimeline.Count",
-	"text-[11px] text-muted-foreground/50",
-);
-export const MessageTimelineBody = createPrimitive(
-	"MessageTimeline.Body",
-	"min-h-0 flex-1 px-1 pb-1",
-);
-export const MessageTimelineEmpty = createPrimitive(
-	"MessageTimeline.Empty",
-	"px-2 py-2 text-[12px] text-muted-foreground",
-);
+/** Stage surface shared with the other stages' fields and selected rows. */
+const STAGE_SURFACE = "bg-muted dark:bg-card";
 
-export const MessageTimelineClose = forwardRef<HTMLButtonElement, MessageTimelineButtonProps>(
-	function MessageTimelineClose({ asChild = false, className, children, type, ...props }, forwardedRef) {
-		const Comp = asChild ? Slot.Root : "button";
+/** Search capsule at the top of the question stage; put the input inside. */
+export const MessageTimelineSearch = forwardRef<HTMLLabelElement, ComponentPropsWithoutRef<"label">>(
+	function MessageTimelineSearch({ className, children, ...props }, forwardedRef) {
 		return (
-			<Comp
+			<label
 				ref={forwardedRef}
-				type={asChild ? undefined : (type ?? "button")}
 				className={cn(
-					"flex h-5 w-5 items-center justify-center rounded-md text-muted-foreground/60 transition-colors hover:bg-accent/60 hover:text-foreground",
+					STAGE_SURFACE,
+					"mx-1.5 flex h-10 shrink-0 items-center gap-2.5 rounded-xl px-3.5 text-muted-foreground",
 					className,
 				)}
 				{...props}
 			>
-				{children ?? <span className="icon-[solar--close-circle-linear] h-3.5 w-3.5" aria-hidden />}
-			</Comp>
+				<span className="icon-[solar--magnifer-linear] h-4 w-4 shrink-0" aria-hidden />
+				{children}
+			</label>
 		);
 	},
 );
 
-export const MessageTimelineEntry = forwardRef<HTMLButtonElement, MessageTimelineButtonProps>(
-	function MessageTimelineEntry({ asChild = false, className, type, ...props }, forwardedRef) {
-		const Comp = asChild ? Slot.Root : "button";
+export const MessageTimelineSearchInput = forwardRef<HTMLInputElement, ComponentPropsWithoutRef<"input">>(
+	function MessageTimelineSearchInput({ className, ...props }, forwardedRef) {
 		return (
-			<Comp
+			<input
 				ref={forwardedRef}
-				type={asChild ? undefined : (type ?? "button")}
 				className={cn(
-					"flex w-full min-w-0 flex-col gap-0.5 rounded-md px-2.5 py-1.5 text-left text-foreground/80 transition-colors",
-					"hover:bg-accent/50 focus-visible:bg-accent/50 focus-visible:outline-none",
-					"aria-[current=location]:bg-primary/15 aria-[current=location]:text-foreground",
+					"min-w-0 flex-1 bg-transparent text-[13px] text-foreground outline-none placeholder:text-muted-foreground/60",
 					className,
 				)}
 				{...props}
@@ -230,13 +188,48 @@ export const MessageTimelineEntry = forwardRef<HTMLButtonElement, MessageTimelin
 	},
 );
 
+export const MessageTimelineEmpty = createPrimitive(
+	"MessageTimeline.Empty",
+	"px-3 py-3 text-[13px] leading-relaxed text-muted-foreground/70",
+);
+
+/** One question in the stage list; mark the reader's position with `aria-current="location"`. */
+export const MessageTimelineEntry = forwardRef<HTMLButtonElement, MessageTimelineButtonProps>(
+	function MessageTimelineEntry({ asChild = false, className, type, ...props }, forwardedRef) {
+		const Comp = asChild ? Slot.Root : "button";
+		return (
+			<Comp
+				ref={forwardedRef}
+				type={asChild ? undefined : (type ?? "button")}
+				className={cn(
+					"group grid w-full min-w-0 grid-cols-[2rem_minmax(0,1fr)] items-baseline gap-x-3 rounded-xl px-3 py-2.5 text-left outline-none transition-colors",
+					"hover:bg-muted focus-visible:bg-muted dark:hover:bg-card dark:focus-visible:bg-card",
+					"aria-[current=location]:bg-muted dark:aria-[current=location]:bg-card",
+					className,
+				)}
+				{...props}
+			/>
+		);
+	},
+);
+
+/** Question number in the entry's left column; the reader's current one turns primary. */
+export const MessageTimelineEntryNumber = createSpanPrimitive(
+	"MessageTimeline.EntryNumber",
+	"text-right text-[12px] font-medium tabular-nums text-muted-foreground/60 group-aria-[current=location]:text-primary",
+);
+export const MessageTimelineEntryText = createSpanPrimitive(
+	"MessageTimeline.EntryText",
+	"flex min-w-0 flex-col gap-1",
+);
 export const MessageTimelineEntryPreview = createSpanPrimitive(
 	"MessageTimeline.EntryPreview",
-	"block w-full truncate text-[12px]",
+	"line-clamp-2 break-words text-[13px] leading-relaxed text-foreground",
 );
+/** The reply text a search matched, under the question it belongs to. */
 export const MessageTimelineEntryMatch = createSpanPrimitive(
 	"MessageTimeline.EntryMatch",
-	"block w-full truncate text-[11px] text-muted-foreground/50",
+	"block truncate text-[12px] text-muted-foreground/80",
 );
 
 export const MessageTimeline = {
@@ -246,16 +239,12 @@ export const MessageTimeline = {
 	Rail: MessageTimelineRail,
 	Tick: MessageTimelineTick,
 	TickPreview: MessageTimelineTickPreview,
-	PanelPositioner: MessageTimelinePanelPositioner,
-	Panel: MessageTimelinePanel,
-	PanelHeader: MessageTimelinePanelHeader,
-	PanelHeading: MessageTimelinePanelHeading,
-	Title: MessageTimelineTitle,
-	Count: MessageTimelineCount,
-	Close: MessageTimelineClose,
-	Body: MessageTimelineBody,
+	Search: MessageTimelineSearch,
+	SearchInput: MessageTimelineSearchInput,
 	Empty: MessageTimelineEmpty,
 	Entry: MessageTimelineEntry,
+	EntryNumber: MessageTimelineEntryNumber,
+	EntryText: MessageTimelineEntryText,
 	EntryPreview: MessageTimelineEntryPreview,
 	EntryMatch: MessageTimelineEntryMatch,
 } as const;

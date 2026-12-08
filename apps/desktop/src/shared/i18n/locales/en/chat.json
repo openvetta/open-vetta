@@ -745,6 +745,10 @@
 		},
 		"navigation": {
 			"title": "Questions",
+			"description": "Every question in this conversation. Pick one to jump to it; search also looks through the replies.",
+			"totalLabel": "Questions",
+			"currentLabel": "You're at",
+			"current": "No. {{turnNumber}}",
 			"count": "{{count}}",
 			"open": "View questions",
 			"close": "Close question list",

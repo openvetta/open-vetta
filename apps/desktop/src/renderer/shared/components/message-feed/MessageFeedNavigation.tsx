@@ -6,12 +6,9 @@ import {
 	type ButtonHTMLAttributes,
 	type ComponentPropsWithoutRef,
 	type ReactNode,
-	type Ref,
 	useCallback,
 	useContext,
-	useEffect,
 	useMemo,
-	useRef,
 	useState,
 } from "react";
 
@@ -81,40 +78,9 @@ export function useMessageFeedNavigationContext(
 	return context;
 }
 
-function composeRefs<T>(...refs: Array<Ref<T> | undefined>): (node: T | null) => void {
-	return (node) => {
-		for (const ref of refs) {
-			if (typeof ref === "function") ref(node);
-			else if (ref) ref.current = node;
-		}
-	};
-}
-
 export interface MessageFeedNavigationPrimitiveProps extends ComponentPropsWithoutRef<"div"> {
 	readonly asChild?: boolean;
 }
-
-export const MessageFeedNavigationDismissable = forwardRef<
-	HTMLDivElement,
-	MessageFeedNavigationPrimitiveProps
->(function MessageFeedNavigationDismissable({ asChild = false, ...props }, forwardedRef) {
-	const { close, open } = useMessageFeedNavigationContext("MessageFeedNavigation.Dismissable");
-	const localRef = useRef<HTMLDivElement>(null);
-	const Comp = asChild ? Slot.Root : "div";
-
-	useEffect(() => {
-		if (!open) return;
-		const onPointerDown = (event: PointerEvent): void => {
-			const target = event.target;
-			if (!(target instanceof Node) || localRef.current?.contains(target)) return;
-			close();
-		};
-		document.addEventListener("pointerdown", onPointerDown);
-		return () => document.removeEventListener("pointerdown", onPointerDown);
-	}, [close, open]);
-
-	return <Comp ref={composeRefs(localRef, forwardedRef)} {...props} />;
-});
 
 export const MessageFeedNavigationState = forwardRef<
 	HTMLDivElement,
@@ -220,7 +186,6 @@ export function MessageFeedNavigationPreview({
 
 export const MessageFeedNavigation = {
 	Root: MessageFeedNavigationRoot,
-	Dismissable: MessageFeedNavigationDismissable,
 	State: MessageFeedNavigationState,
 	Trigger: MessageFeedNavigationTrigger,
 	Close: MessageFeedNavigationClose,

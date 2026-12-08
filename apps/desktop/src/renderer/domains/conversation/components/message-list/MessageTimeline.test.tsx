@@ -4,7 +4,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createConversationAgentMessage, createConversationUserMessage } from "@shared/conversation";
 import { Fragment, type ReactNode } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { MessageTimeline } from "./MessageTimeline";
 import type { ChatConversationItem } from "./types";
 
@@ -13,7 +13,11 @@ vi.mock("react-i18next", () => ({
 		t: (key: string, values?: Record<string, unknown>) => {
 			const labels: Record<string, string> = {
 				"messageList.navigation.title": "Questions",
+				"messageList.navigation.description": "Every question in this conversation.",
+				"messageList.navigation.totalLabel": "Total",
 				"messageList.navigation.count": `${values?.count}`,
+				"messageList.navigation.currentLabel": "You're at",
+				"messageList.navigation.current": `No. ${values?.turnNumber}`,
 				"messageList.navigation.open": "View questions",
 				"messageList.navigation.close": "Close question list",
 				"messageList.navigation.searchLabel": "Search questions",
@@ -46,6 +50,17 @@ vi.mock("react-virtuoso", () => ({
 		</div>
 	),
 }));
+
+beforeAll(() => {
+	vi.stubGlobal(
+		"ResizeObserver",
+		class {
+			observe() {}
+			unobserve() {}
+			disconnect() {}
+		},
+	);
+});
 
 function conversation(turns: number): ChatConversationItem[] {
 	return Array.from({ length: turns }).flatMap((_, index) => [
@@ -80,7 +95,7 @@ describe("MessageTimeline", () => {
 		expect(screen.queryByText("Turn 1")).toBeNull();
 	});
 
-	it("filters by full conversation text and jumps to the matching message without closing", async () => {
+	it("filters by full conversation text and closes the stage after jumping to the match", async () => {
 		const onNavigate = vi.fn();
 		render(<MessageTimeline activeMessageIndex={0} messages={conversation(8)} onNavigate={onNavigate} />);
 		const user = userEvent.setup();
@@ -88,12 +103,33 @@ describe("MessageTimeline", () => {
 		await user.type(screen.getByRole("searchbox", { name: "Search questions" }), "Answer 5");
 
 		const match = screen.getByRole("button", { name: "Find the launch plan Answer 5" });
-		expect(match).toBeTruthy();
 		expect(screen.queryByRole("button", { name: "Question 1" })).toBeNull();
 
 		await user.click(match);
 		expect(onNavigate).toHaveBeenCalledWith(11);
-		expect(screen.getByRole("searchbox", { name: "Search questions" })).toBeTruthy();
+		expect(screen.queryByRole("dialog")).toBeNull();
+	});
+
+	it("jumps to the first match when Enter is pressed in the search field", async () => {
+		const onNavigate = vi.fn();
+		render(<MessageTimeline activeMessageIndex={0} messages={conversation(8)} onNavigate={onNavigate} />);
+		const user = userEvent.setup();
+		await user.click(screen.getByRole("button", { name: "View questions" }));
+		await user.type(screen.getByRole("searchbox", { name: "Search questions" }), "launch{Enter}");
+
+		expect(onNavigate).toHaveBeenCalledWith(10);
+		expect(screen.queryByRole("dialog")).toBeNull();
+	});
+
+	it("marks the question being read and states where it sits", async () => {
+		render(<MessageTimeline activeMessageIndex={6} messages={conversation(8)} onNavigate={vi.fn()} />);
+		await userEvent.click(screen.getByRole("button", { name: "View questions" }));
+
+		const dialog = screen.getByRole("dialog", { name: "Questions" });
+		expect(screen.getByRole("button", { name: "Question 3" }).getAttribute("aria-current")).toBe("location");
+		expect(screen.getByRole("button", { name: "Question 2" }).getAttribute("aria-current")).toBeNull();
+		expect(dialog.textContent).toContain("Total8");
+		expect(dialog.textContent).toContain("You're atNo. 4");
 	});
 
 	it("keeps enough question text on a rail tick to preview several lines", () => {
@@ -119,28 +155,26 @@ describe("MessageTimeline", () => {
 		expect(screen.queryByRole("searchbox", { name: "Search questions" })).toBeNull();
 	});
 
-	it("closes the outline from the panel close button", async () => {
+	it("closes the stage from its close button and returns focus to the rail", async () => {
 		render(<MessageTimeline activeMessageIndex={0} messages={conversation(8)} onNavigate={vi.fn()} />);
 		const user = userEvent.setup();
 		await user.click(screen.getByRole("button", { name: "View questions" }));
-		expect(screen.getByRole("searchbox", { name: "Search questions" })).toBeTruthy();
+		expect(document.activeElement).toBe(screen.getByRole("searchbox", { name: "Search questions" }));
 
 		await user.click(screen.getByRole("button", { name: "Close question list" }));
-		expect(screen.queryByRole("searchbox", { name: "Search questions" })).toBeNull();
+		expect(screen.queryByRole("dialog")).toBeNull();
+		expect(document.activeElement).toBe(screen.getByRole("button", { name: "View questions" }));
 	});
 
-	it("closes the outline when clicking outside", async () => {
-		render(
-			<div>
-				<button type="button">outside</button>
-				<MessageTimeline activeMessageIndex={0} messages={conversation(8)} onNavigate={vi.fn()} />
-			</div>,
-		);
+	it("closes the stage on Escape and clears the search", async () => {
+		render(<MessageTimeline activeMessageIndex={0} messages={conversation(8)} onNavigate={vi.fn()} />);
 		const user = userEvent.setup();
 		await user.click(screen.getByRole("button", { name: "View questions" }));
-		expect(screen.getByRole("searchbox", { name: "Search questions" })).toBeTruthy();
+		await user.type(screen.getByRole("searchbox", { name: "Search questions" }), "launch");
+		await user.keyboard("{Escape}");
+		expect(screen.queryByRole("dialog")).toBeNull();
 
-		await user.click(screen.getByRole("button", { name: "outside" }));
-		expect(screen.queryByRole("searchbox", { name: "Search questions" })).toBeNull();
+		await user.click(screen.getByRole("button", { name: "View questions" }));
+		expect((screen.getByRole("searchbox", { name: "Search questions" }) as HTMLInputElement).value).toBe("");
 	});
 });
