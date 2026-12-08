@@ -4,6 +4,8 @@ All notable changes to `@vetta-org/theme-ui` are documented in this file.
 
 ## [Unreleased]
 
+- `./plugin-ui` 新增 `Markdown`（及 `MarkdownProps` 类型）：`<Markdown text={...} />` 用宿主自己的渲染器渲染，规则与聊天区一致（代码高亮、公式、Mermaid、文件徽标、链接处理），插件不必再自带 `react-markdown`。可选 `cwd`（相对文件链接的基准目录，缺省为当前会话项目）、`isStreamingTail`、`className`。`./markdown` 同时导出宿主侧的 `HostMarkdownProvider` 与 `HostMarkdownRenderer`。运行时随 Desktop 0.6.46 起提供；旧宿主上该导出为 `undefined`，插件需声明最低宿主版本。
+
 ## [0.2.2] — 2026-12-07
 
 - `./plugin-ui` 新增 `StageChoiceCard`（及 `StageChoiceCardProps` 类型）：新会话页选项目、选智能体同款的舞台选择卡，深一档底色，选中时隔一圈底色描蓝边。`role` 取 `option`（缺省）或 `radio`，内容与排版由调用方决定。运行时随 Desktop 0.6.42 起提供。

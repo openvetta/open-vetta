@@ -5,9 +5,10 @@
  * 共享域拿到宿主的同一份运行时实例，因此列进来的东西就成了宿主与插件之间的公共
  * UI 合同——props 变更会同时影响外置插件，加东西前先确认它值得被这样长期维护。
  *
- * 全部是纯展示组件：数据、文案、写回逻辑都由调用方经 props 提供，插件因此可以在
- * 自己的语义下复用宿主的形态（例如看板给「某张卡片」选模型，而宿主输入栏给
- * 「当前会话」选模型，用的是同一个选择器）。
+ * 除 `Markdown` 外都是纯展示组件：数据、文案、写回逻辑都由调用方经 props 提供，插件因此
+ * 可以在自己的语义下复用宿主的形态（例如看板给「某张卡片」选模型，而宿主输入栏给
+ * 「当前会话」选模型，用的是同一个选择器）。`Markdown` 是宿主连接的组件：渲染器由宿主在
+ * 根部经 `HostMarkdownProvider` 注入，所以插件拿到的是聊天区同一套规则；未注入时退回原样文本。
  */
 
 // 主题槽位注册表的类型增强（ThemeSurfaceRegistry）。不带上它，插件那侧的 TS program
@@ -22,6 +23,8 @@ export type {
 	ModelSelectorViewProps,
 } from "../chat/ModelSelectorView";
 export { ModelSelectorView } from "../chat/ModelSelectorView";
+export type { MarkdownProps } from "../markdown/host-markdown";
+export { Markdown } from "../markdown/host-markdown";
 export type { MotionSelectOption, MotionSelectProps } from "../settings/MotionSelect";
 export { MotionSelect } from "../settings/MotionSelect";
 export type { SettingSectionMeta } from "../settings/SettingChrome";

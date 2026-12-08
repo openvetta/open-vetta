@@ -19,6 +19,12 @@ describe("plugin shared modules", () => {
 		);
 	});
 
+	it("hands plugins the host-connected Markdown through plugin-ui", () => {
+		for (const name of ["@vetta-org/theme-ui/plugin-ui", "@vetta/theme-ui/plugin-ui"] as const) {
+			expect(pluginSharedModules[name].module).toHaveProperty("Markdown", expect.any(Function));
+		}
+	});
+
 	it("exposes every registered name to the federation share scope", () => {
 		const shared = createPluginRuntimeShared();
 

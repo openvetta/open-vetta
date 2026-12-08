@@ -229,8 +229,8 @@ vettaPluginFederation({
 
 ### 宿主成品组件
 
-下列组件与桌面端自己用的是同一份，用来在插件的设置面板、列表里做出一致的外观。全部是纯展示组件，
-文案与数据都由调用方经 props 传入：
+下列组件与桌面端自己用的是同一份，用来在插件的设置面板、列表里做出一致的外观。除 `Markdown` 外都是纯展示组件，
+文案与数据都由调用方经 props 传入；`Markdown` 连着宿主，见[下文](#markdown-宿主的-markdown-渲染器)：
 
 | 组件 | 用途 |
 | --- | --- |
@@ -242,6 +242,7 @@ vettaPluginFederation({
 | `StageDialogContent` | **全屏舞台浮层**：没有卡片，内容直接放在模糊背景上，点空白处或按 Esc 关闭，与宿主「制作小票」「应用图标」同一套，适合海报、大图这类单件展示。`artwork` 是主体；`children` 可选，是右侧 240px 的说明列；`closeLabel` 可选，传入后窗口右上角出现圆形关闭按钮（已避开 Windows 窗口控制按钮），文字用作提示与读屏名称，**请传本地化文案**；`toolbar` 可选，是关闭按钮左侧的一排圆形图标入口（`{ key, icon, label, onClick }[]`，`icon` 是 iconify 类名，Desktop 0.6.42+）；`onOpenAutoFocus` / `onCloseAutoFocus` 控制焦点。需要 Desktop 0.6.39+ 与 `@vetta-org/theme-ui` `^0.2.1`，用法见[下文](#全屏舞台浮层-stagedialogcontent) |
 | `StageChoiceCard` | **舞台选择卡**：新会话页选项目、选智能体同款，深一档底色，悬停变亮，选中时隔一圈底色描一道蓝边。`selected` 必填，`highlighted` 表示键盘停在这一项；`role` 取 `"option"`（缺省，放进 `role="listbox"`）或 `"radio"`（放进 `role="radiogroup"`）；其余属性透传给 `<button>`，排版写在 `className` 里。蓝边画在卡片外 4px，滚动容器要留出余量（如 `p-1.5`）。需要 Desktop 0.6.42+ 与 `@vetta-org/theme-ui` `^0.2.2` |
 | `ScrollFade` | **渐隐滚动容器**：还有内容时对应边缘渐隐，不显示滚动条。`edges` 取 `"bottom"`（缺省）或 `"both"`，`fadeSize` 是渐隐高度（px）。需要 Desktop 0.6.42+ 与 `@vetta-org/theme-ui` `^0.2.2` |
+| `Markdown` | **宿主 Markdown 渲染器**：`<Markdown text={...} />`，规则与聊天区一致，用法见[下文](#markdown-宿主的-markdown-渲染器)。需要 Desktop 0.6.46+ 与 `@vetta-org/theme-ui` `^0.2.3` |
 | `VettaKbd` | **快捷键键帽**：`keys` 传快捷键串（`"mod+shift+k"`）或键位数组，渲染成一组浮雕键帽，与设置页快捷键、应用快照的键盘预览同一套质感。`mod` 在 macOS 显示 ⌘、Windows 显示 Ctrl；`ctrl` 始终是物理 Control 键（mac 上 ⌃）；需要完全分系统时把该项写成 `{ mac, windows, linux }`。另有 `size`（`xs` 默认 / `sm`）、`separator`（键之间显示 `+`）、`platform`（强制平台，缺省按窗口判断）。键帽整体带读屏文案（「⌘ K」读作「Command K」） |
 
 ```tsx
@@ -300,6 +301,28 @@ import { StageDialogContent } from "@vetta-org/theme-ui/plugin-ui";
 - 旧宿主没有这个导出，插件会加载失败；要兼容 0.6.39 之前的 Desktop 就不要使用它。
 - 舞台上让用户从几项里挑一个时，每项用 `StageChoiceCard`，列表用 `ScrollFade`（留 `p-1.5` 给选中描边），
   与宿主选项目、选智能体一致。示例见 `packages/plugins/presets/prompt-optimizer`。
+
+### Markdown 宿主的 Markdown 渲染器
+
+要渲染 Markdown 时不必再自带 `react-markdown`：`Markdown` 用宿主聊天区同一个渲染器，代码高亮、公式、Mermaid、文件徽标和链接处理都与聊天区一致，主题也随宿主。
+
+```tsx
+import { Markdown } from "@vetta-org/theme-ui/plugin-ui";
+
+<Markdown text={commit.message} className="text-xs" />
+```
+
+| 属性 | 说明 |
+| --- | --- |
+| `text` | 必填，Markdown 源文本 |
+| `cwd` | 可选，解析相对文件链接的基准目录；省略时取当前会话所在项目。传 `null` 表示不绑定任何目录 |
+| `isStreamingTail` | 可选，文本仍在流式追加时设为 `true`，渲染器会对未闭合的语法放宽处理并做渐显 |
+| `className` | 可选，加在渲染结果的外层节点上 |
+
+- 需要 Desktop 0.6.46+，且开启 `hostThemeUi: true`。旧宿主没有这个导出，`Markdown` 在运行时是 `undefined`，渲染它会报错；要兼容更早的 Desktop 就不要使用它，并在 `plugin.json` 里声明最低宿主版本。
+- 排版沿用宿主聊天区的字号与间距，比插件里常见的 12px 紧凑样式更大。`className` 只加在外层，需要缩小时在这里调字号，不要去覆盖内部元素。
+- 宿主尚未接入渲染器的环境（例如插件自己的单元测试）里，它退回为原样文本，不会抛错。
+- 点击文件、链接的行为由宿主决定（打开预览、浏览器面板等），插件无法接管。
 
 只是要让用户选一个模型时，不要用这里的 `ModelSelectorView` 自己拼数据，直接用
 `@vetta-org/plugin-sdk` 的 `ModelPicker`（见 [ai](./ai.md#让用户选模型modelpicker)）：
