@@ -26,6 +26,7 @@
 		"intro": {
 			"subtitle": "Workspaces group your sidebar. Keep projects and sessions apart by what you're working on — the sidebar shows only the current workspace, so other work stays out of the way.",
 			"title": "How it works",
+			"guide": "How to use",
 			"listTitle": "Your workspaces",
 			"group": {
 				"title": "Group by what you're working on",
