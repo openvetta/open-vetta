@@ -1068,6 +1068,8 @@ export interface PluginCommandRunOptions {
 	cwd?: string;
 	env?: Record<string, string>;
 	timeoutMs?: number;
+	/** `"base64"` returns raw stdout bytes base64-encoded (binary output); default UTF-8. */
+	stdoutEncoding?: "utf8" | "base64";
 }
 
 export interface PluginCommandRunResult {

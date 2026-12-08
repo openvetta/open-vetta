@@ -4,6 +4,8 @@ All notable changes to `@vetta-org/plugin-sdk` are documented in this file.
 
 ## [Unreleased]
 
+- `command.run` 的选项新增 `stdoutEncoding: "base64"`，需要 Plugin API `^2.17.0`：`stdout` 按原始字节的 base64 返回。此前输出一律按 UTF-8 解码，`git cat-file blob` 取出的 docx、图片这类二进制内容会被损坏，插件拿不到文件某个版本的原样字节。缺省仍是 UTF-8，旧宿主忽略这个选项。
+
 ## [0.3.21] — 2026-12-07
 
 - 依赖改为 `@vetta-org/capability-sdk` `^0.2.0`，与宿主同一份能力目录。插件 SDK 用到的类型没有变化。
