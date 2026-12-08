@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { SettingsSidebarView } from "@vetta-org/theme-ui/settings";
@@ -100,6 +100,31 @@ describe("SettingsSidebarView", () => {
 
 		rerender({ activeTab: "general" });
 		expect(screen.queryByText("浏览器操作")).toBeNull();
+	});
+
+	it("展开「更多选项」时把刚展开的清单滚进可见区", async () => {
+		const { container, rerender } = renderSidebar();
+		const nav = container.querySelector("nav") as HTMLElement;
+		Object.defineProperty(nav, "scrollHeight", { configurable: true, value: 640 });
+		Object.defineProperty(nav, "scrollTop", { configurable: true, writable: true, value: 0 });
+		Object.defineProperty(nav, "scrollTo", {
+			configurable: true,
+			value: (options: ScrollToOptions) => {
+				nav.scrollTop = options.top ?? 0;
+			},
+		});
+
+		rerender({ activeTab: "extensions" });
+
+		await screen.findByText("浏览器操作");
+		// 滚动落到底：清单整段进入可视区，而不是停在折叠前的位置。
+		await waitFor(() => expect(nav.scrollTop).toBe(640));
+	});
+
+	it("导航底部留出额外内边距，末项不贴着窗口底", () => {
+		const { container } = renderSidebar();
+		const nav = container.querySelector("nav") as HTMLElement;
+		expect(nav.className).toContain("pb-8");
 	});
 
 	it("下级入口走 onSelectChild，不重复切标签", async () => {

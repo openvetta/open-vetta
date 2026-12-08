@@ -124,6 +124,22 @@ export function SettingsSidebarView({
 		: null;
 
 	const { ref, sync, maskImage } = useFadeEdges();
+	// 就地展开的下级入口永远在这一列的最末（「更多选项」）：窗口不高时展开完还在可视区
+	// 之外，看着像没展开。展开那一刻把导航滚到底，把刚展开的清单顶出来。
+	const expandableParent = allItems.find(
+		(item) => (item.children?.length ?? 0) > 0 && (activeTab === item.key || activeParentKey === item.key),
+	);
+	const expandedParentKey = narrow ? undefined : expandableParent?.key;
+
+	useEffect(() => {
+		if (!expandedParentKey) return;
+		const el = ref.current;
+		if (!el) return;
+		const frame = requestAnimationFrame(() => {
+			el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+		});
+		return () => cancelAnimationFrame(frame);
+	}, [expandedParentKey, ref]);
 
 	return (
 		<div className={cn("settings-sidebar-surface flex min-h-0 shrink-0 flex-col", narrow ? "w-14" : "w-[200px]")}>
@@ -135,7 +151,7 @@ export function SettingsSidebarView({
 				style={maskImage ? { maskImage, WebkitMaskImage: maskImage } : undefined}
 				// no-scrollbar：全局 overlay 滚动条规则无 layer，Tailwind 的 hidden 压不过它。
 				className={cn(
-					"no-scrollbar flex min-h-0 flex-1 flex-col overflow-y-auto pb-2",
+					"no-scrollbar flex min-h-0 flex-1 flex-col overflow-y-auto pb-8",
 					narrow ? "px-2" : "px-2.5",
 				)}
 			>
