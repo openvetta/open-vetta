@@ -2,6 +2,7 @@
 
 import { renderMcpToolsPromptSection } from "@vetta/runtime-mcp";
 import type { ConversationScenario } from "../profiles/index.js";
+import { SKILL_SELECTION_GUIDANCE } from "../resources/skills/usage-guidance.js";
 import type { ToolIndexEntry } from "../tool-policy/disclosure/contracts.js";
 import { renderToolIndex } from "../tool-policy/disclosure/tool-index.js";
 import type { AgentPluginRuntimeConfig } from "./plugin-runtime.js";
@@ -357,7 +358,13 @@ export function buildSystemPromptDraft(options: BuildSystemPromptOptions = {}): 
 	const blocks: SystemPromptBlock[] = [];
 	const hasInvokeSkill = tools.includes("invoke_skill");
 	const hasRead = tools.includes("read");
-	const skillsSection = (hasRead || hasInvokeSkill) && skills.length > 0 ? formatModelVisibleSkills(skills) : "";
+	const skillsSection =
+		(hasRead || hasInvokeSkill) && skills.length > 0
+			? formatModelVisibleSkills(skills, {
+					selectionGuidanceInToolDescription:
+						hasInvokeSkill && (resolvedToolDescriptions.invoke_skill ?? "").includes(SKILL_SELECTION_GUIDANCE),
+				})
+			: "";
 
 	blocks.push(coreBlock("core.subconscious", "subconscious", SUBCONSCIOUS, 100));
 	blocks.push(coreBlock("core.base", "base", customPrompt ?? "", 150));
