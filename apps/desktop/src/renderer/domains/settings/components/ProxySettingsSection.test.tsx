@@ -144,7 +144,7 @@ describe("网络代理设置", () => {
 		// 它确实走代理，只是拨不动——显示成关着会让人以为漏了它。
 		expect(isOn(switchByName("Google"))).toBe(true);
 		expect(switchByName("Google").disabled).toBe(true);
-		expect(screen.getByText("proxy.providerFollowsGlobal")).toBeTruthy();
+		expect(screen.getByRole("button", { name: "proxy.providerFollowsGlobal" })).toBeTruthy();
 	});
 
 	it("上游在本机的服务商显示为始终直连、开关只读，并说明原因", async () => {
@@ -155,7 +155,7 @@ describe("网络代理设置", () => {
 		// 它压根不出网，显示成「走代理」会让人以为开了代理就被接管了。
 		expect(isOn(switchByName("CLIProxyAPI"))).toBe(false);
 		expect(switchByName("CLIProxyAPI").disabled).toBe(true);
-		expect(screen.getByText("proxy.providerLocal")).toBeTruthy();
+		expect(screen.getByRole("button", { name: "proxy.providerLocal" })).toBeTruthy();
 	});
 
 	it("地址填不全时提示请求会失败，而不是让用户以为改走了直连", async () => {

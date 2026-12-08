@@ -20,6 +20,21 @@ const SETTING_ROW_LINE_CLASS =
 export const settingRowDividerClass = cn(SETTING_ROW_LINE_CLASS, "last:after:hidden");
 
 
+/** 设置项/分组标题右侧的说明入口：不占行高，悬停出一枚气泡。 */
+function DescriptionHint({ description }: { description: string }): JSX.Element {
+	return (
+		<Tooltip content={description}>
+			<button
+				type="button"
+				aria-label={description}
+				className="flex shrink-0 items-center justify-center rounded-full text-muted-foreground/60 outline-none transition-colors hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring"
+			>
+				<span aria-hidden="true" className="icon-[solar--info-circle-bold] h-3.5 w-3.5" />
+			</button>
+		</Tooltip>
+	);
+}
+
 export function SettingRow({
 	title,
 	description,
@@ -40,17 +55,7 @@ export function SettingRow({
 					{title}
 				</span>
 				{/* 说明不占行高：挂到标题右侧的 info 图标上，悬停才展开。 */}
-				{description && (
-					<Tooltip content={description}>
-						<button
-							type="button"
-							aria-label={description}
-							className="flex shrink-0 items-center justify-center rounded-full text-muted-foreground/60 outline-none transition-colors hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring"
-						>
-							<span aria-hidden="true" className="icon-[solar--info-circle-bold] h-3.5 w-3.5" />
-						</button>
-					</Tooltip>
-				)}
+				{description && <DescriptionHint description={description} />}
 			</div>
 			<div className="max-w-[min(100%,24rem)] shrink-0">{children}</div>
 		</div>
@@ -77,29 +82,24 @@ export function SettingSection({
 		!(typeof renderedTitle === "string" && renderedTitle.trim() === "");
 	return (
 		<div className="mb-6 py-1.5" data-setting-section-highlight-target={section.id}>
-			{hasTitle &&
-				(typeof renderedTitle === "string" ? (
-					<h2
-						id={section.id}
-						className={cn(
-							"px-4 text-[13px] font-medium text-foreground",
-							description ? "mb-1" : "mb-3",
-						)}
-					>
-						{renderedTitle}
-					</h2>
-				) : (
-					<div
-						id={section.id}
-						className={cn(
-							"px-4 text-[13px] font-medium text-foreground",
-							description ? "mb-1" : "mb-3",
-						)}
-					>
-						{renderedTitle}
-					</div>
-				))}
-			{description && <p className="mb-3 px-4 text-[12px] text-muted-foreground">{description}</p>}
+			{hasTitle && (
+				<div className="mb-3 flex items-center gap-1.5 px-4">
+					{typeof renderedTitle === "string" ? (
+						<h2 id={section.id} className="min-w-0 text-[13px] font-medium text-foreground">
+							{renderedTitle}
+						</h2>
+					) : (
+						<div id={section.id} className="min-w-0 flex-1 text-[13px] font-medium text-foreground">
+							{renderedTitle}
+						</div>
+					)}
+					{/* 分组说明同样收进图标，标题行不额外占一行。 */}
+					{description && <DescriptionHint description={description} />}
+				</div>
+			)}
+			{!hasTitle && description && (
+				<p className="mb-3 px-4 text-[12px] text-muted-foreground">{description}</p>
+			)}
 			<div
 				id={hasTitle ? undefined : section.id}
 				// 无边框卡片：靠 bg-card 与页面底拉开层次，深浅主题下都不贴一道描边。
