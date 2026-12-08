@@ -4,15 +4,25 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { SettingsSidebarView } from "@vetta-org/theme-ui/settings";
 
-const TABS = [
-	{ key: "general", icon: "icon-[a]", label: "通用设置" },
+const GROUPS = [
+	{
+		key: "app",
+		label: "应用",
+		items: [{ key: "general", icon: "icon-[a]", iconBackgroundClass: "bg-settings-icon-1", label: "通用设置" }],
+	},
 	{
 		key: "extensions",
-		icon: "icon-[b]",
-		label: "更多选项",
-		children: [
-			{ key: "workspace:browser/console", icon: "icon-[c]", label: "浏览器操作" },
-			{ key: "workspace:vetta-ui-design/gallery", icon: "icon-[d]", label: "设计" },
+		items: [
+			{
+				key: "extensions",
+				icon: "icon-[b]",
+				iconBackgroundClass: "bg-settings-icon-2",
+				label: "更多选项",
+				children: [
+					{ key: "workspace:browser/console", icon: "icon-[c]", label: "浏览器操作" },
+					{ key: "workspace:vetta-ui-design/gallery", icon: "icon-[d]", label: "设计" },
+				],
+			},
 		],
 	},
 ];
@@ -29,8 +39,7 @@ function renderSidebar(overrides: SidebarOverrides = {}) {
 			narrow={false}
 			onSelectTab={onSelectTab}
 			onSelectChild={onSelectChild}
-			tabs={TABS}
-			title="设置"
+			groups={GROUPS}
 			{...overrides}
 			{...extra}
 		/>
@@ -39,11 +48,29 @@ function renderSidebar(overrides: SidebarOverrides = {}) {
 	return {
 		onSelectTab,
 		onSelectChild,
+		container: rendered.container,
 		rerender: (extra: SidebarOverrides) => rendered.rerender(view(extra)),
 	};
 }
 
 describe("SettingsSidebarView", () => {
+	it("按分组渲染标题，没有标题的尾段不占标题行", () => {
+		const { container } = renderSidebar();
+
+		expect(screen.getByText("应用")).toBeTruthy();
+		// 「更多选项」不归组：入口照旧在，但不应该多出一行空标题。
+		expect(screen.getByText("更多选项")).toBeTruthy();
+		expect(container.querySelectorAll("nav p")).toHaveLength(1);
+	});
+
+	it("侧栏不再渲染「设置」大标题，且彩色图标底跟着条目给出", () => {
+		const { container } = renderSidebar();
+
+		expect(screen.queryByRole("heading")).toBeNull();
+		expect(container.querySelector(".bg-settings-icon-1")).toBeTruthy();
+	});
+
+
 	it("悬停或聚焦标签只预取代码，点击仍选择该标签", () => {
 		const onTabIntent = vi.fn();
 		const { onSelectTab } = renderSidebar({ onTabIntent });
@@ -114,9 +141,8 @@ describe("SettingsSidebarView", () => {
 				betaBadgeLabel="BETA"
 				narrow={false}
 				onSelectTab={vi.fn()}
-				tabs={TABS}
-				title="设置"
-			/>,
+				groups={GROUPS}
+			/>
 		);
 		const nav = container.querySelector("nav") as HTMLElement;
 		expect(nav.className).toContain("no-scrollbar");

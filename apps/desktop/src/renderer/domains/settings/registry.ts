@@ -27,11 +27,32 @@ export interface SettingsTabRegistration {
 	label: string;
 	labelKey: SettingsTabLabelKey;
 	icon: string;
+	/** 图标底衬的 token 类；侧栏把它当图标底色，图标本身用白前景压在上面。 */
+	iconBackgroundClass: string;
+	/** 侧栏分组；缺省表示不归组，始终排在所有分组之后。 */
+	group?: SettingsTabGroupKey;
 	macOnly?: boolean;
 	windowsOnly?: boolean;
 	/** 侧栏标签显示 BETA 徽标 */
 	beta?: boolean;
 }
+
+export type SettingsTabGroupKey = "app" | "agent" | "connection" | "data";
+
+export type SettingsTabGroupLabelKey = "navGroupApp" | "navGroupAgent" | "navGroupConnection" | "navGroupData";
+
+export interface SettingsTabGroupRegistration {
+	key: SettingsTabGroupKey;
+	labelKey: SettingsTabGroupLabelKey;
+}
+
+/** 侧栏分组及分组顺序；组内顺序由 SETTINGS_TABS 的注册顺序决定。 */
+export const SETTINGS_TAB_GROUPS: readonly SettingsTabGroupRegistration[] = [
+	{ key: "app", labelKey: "navGroupApp" },
+	{ key: "agent", labelKey: "navGroupAgent" },
+	{ key: "connection", labelKey: "navGroupConnection" },
+	{ key: "data", labelKey: "navGroupData" },
+] as const;
 
 export interface SettingsSectionRegistration {
 	id: string;
@@ -41,55 +62,170 @@ export interface SettingsSectionRegistration {
 }
 
 export const SETTINGS_TABS: readonly SettingsTabRegistration[] = [
-	{ key: "usage", label: "用量", labelKey: "tabUsage", icon: "icon-[solar--chart-2-linear]" },
-	{ key: "general", label: "通用设置", labelKey: "tabGeneral", icon: "icon-[mdi--cog-outline]" },
+	// 分组顺序 = 侧栏顺序：应用 → Agent → 连接 → 数据与系统 → 不归组的尾段。
+	{
+		key: "usage",
+		label: "用量",
+		labelKey: "tabUsage",
+		icon: "icon-[solar--chart-2-linear]",
+		iconBackgroundClass: "bg-settings-icon-4",
+		group: "app",
+	},
+	{
+		key: "general",
+		label: "通用设置",
+		labelKey: "tabGeneral",
+		icon: "icon-[mdi--cog-outline]",
+		iconBackgroundClass: "bg-settings-icon-1",
+		group: "app",
+	},
 	// ⌘T 面板没有常驻入口，放在靠前的位置让人能发现它。
-	{ key: "launcher", label: "启动器", labelKey: "tabLauncher", icon: "icon-[solar--rocket-2-linear]" },
 	{
-		key: "remote",
-		label: "远程连接",
-		labelKey: "tabRemote",
-		icon: "icon-[solar--smartphone-rotate-angle-linear]",
+		key: "launcher",
+		label: "启动器",
+		labelKey: "tabLauncher",
+		icon: "icon-[solar--rocket-2-linear]",
+		iconBackgroundClass: "bg-settings-icon-7",
+		group: "app",
 	},
-	{ key: "appearance", label: "外观", labelKey: "tabAppearance", icon: "icon-[mdi--palette-outline]" },
-	{ key: "storage", label: "存储空间", labelKey: "tabStorage", icon: "icon-[solar--ssd-square-linear]" },
-	{ key: "context", label: "Agent配置", labelKey: "tabContext", icon: "icon-[mdi--robot-outline]" },
-	{ key: "models", label: "模型配置", labelKey: "tabModels", icon: "icon-[mdi--brain]" },
 	{
-		key: "sshHosts",
-		label: "SSH 主机",
-		labelKey: "tabSshHosts",
-		icon: "icon-[solar--server-linear]",
+		key: "appearance",
+		label: "外观",
+		labelKey: "tabAppearance",
+		icon: "icon-[mdi--palette-outline]",
+		iconBackgroundClass: "bg-settings-icon-8",
+		group: "app",
 	},
-	// MCP 管理已迁至侧栏「扩展 → 连接器」
-	{ key: "im", label: "Claw", labelKey: "tabIm", icon: "icon-[mdi--message-text-outline]" },
-	{ key: "webhook", label: "消息推送", labelKey: "tabWebhook", icon: "icon-[mdi--webhook]" },
-	{ key: "spaces", label: "工作空间", labelKey: "tabSpaces", icon: "icon-[solar--widget-linear]" },
-	{ key: "archive", label: "已归档", labelKey: "tabArchive", icon: "icon-[mdi--archive-outline]" },
-	{ key: "shortcuts", label: "快捷键", labelKey: "tabShortcuts", icon: "icon-[mdi--keyboard-outline]" },
+	{
+		key: "shortcuts",
+		label: "快捷键",
+		labelKey: "tabShortcuts",
+		icon: "icon-[mdi--keyboard-outline]",
+		iconBackgroundClass: "bg-settings-icon-2",
+		group: "app",
+	},
 	{
 		key: "appshot",
 		label: "应用快照",
 		labelKey: "tabAppshot",
 		icon: "icon-[mdi--monitor-screenshot]",
+		iconBackgroundClass: "bg-settings-icon-3",
+		group: "app",
 		macOnly: true,
 	},
-	{ key: "environment", label: "应用环境", labelKey: "tabEnvironment", icon: "icon-[mdi--package-variant-closed]" },
+	{
+		key: "pet",
+		label: "Vetta Vivi",
+		labelKey: "tabPet",
+		icon: "icon-[mdi--paw-outline]",
+		iconBackgroundClass: "bg-settings-icon-6",
+		group: "app",
+	},
+	{
+		key: "context",
+		label: "Agent配置",
+		labelKey: "tabContext",
+		icon: "icon-[mdi--robot-outline]",
+		iconBackgroundClass: "bg-settings-icon-1",
+		group: "agent",
+	},
+	{
+		key: "models",
+		label: "模型配置",
+		labelKey: "tabModels",
+		icon: "icon-[mdi--brain]",
+		iconBackgroundClass: "bg-settings-icon-8",
+		group: "agent",
+	},
 	{
 		key: "knowledge",
 		label: "知识库设置",
 		labelKey: "tabKnowledge",
 		icon: "icon-[mdi--database-outline]",
+		iconBackgroundClass: "bg-settings-icon-3",
+		group: "agent",
 	},
-	{ key: "pet", label: "Vetta Vivi", labelKey: "tabPet", icon: "icon-[mdi--paw-outline]" },
 	{
 		key: "permissions",
 		label: "权限管理",
 		labelKey: "tabPermissions",
 		icon: "icon-[mdi--shield-lock-outline]",
+		iconBackgroundClass: "bg-settings-icon-4",
+		group: "agent",
 		macOnly: true,
 	},
-	{ key: "extensions", label: "更多选项", labelKey: "tabExtensions", icon: "icon-[solar--menu-dots-circle-linear]" },
+	{
+		key: "remote",
+		label: "远程连接",
+		labelKey: "tabRemote",
+		icon: "icon-[solar--smartphone-rotate-angle-linear]",
+		iconBackgroundClass: "bg-settings-icon-2",
+		group: "connection",
+	},
+	{
+		key: "sshHosts",
+		label: "SSH 主机",
+		labelKey: "tabSshHosts",
+		icon: "icon-[solar--server-linear]",
+		iconBackgroundClass: "bg-settings-icon-5",
+		group: "connection",
+	},
+	// MCP 管理已迁至侧栏「扩展 → 连接器」
+	{
+		key: "im",
+		label: "Claw",
+		labelKey: "tabIm",
+		icon: "icon-[mdi--message-text-outline]",
+		iconBackgroundClass: "bg-settings-icon-7",
+		group: "connection",
+	},
+	{
+		key: "webhook",
+		label: "消息推送",
+		labelKey: "tabWebhook",
+		icon: "icon-[mdi--webhook]",
+		iconBackgroundClass: "bg-settings-icon-6",
+		group: "connection",
+	},
+	{
+		key: "storage",
+		label: "存储空间",
+		labelKey: "tabStorage",
+		icon: "icon-[solar--ssd-square-linear]",
+		iconBackgroundClass: "bg-settings-icon-6",
+		group: "data",
+	},
+	{
+		key: "environment",
+		label: "应用环境",
+		labelKey: "tabEnvironment",
+		icon: "icon-[mdi--package-variant-closed]",
+		iconBackgroundClass: "bg-settings-icon-5",
+		group: "data",
+	},
+	{
+		key: "spaces",
+		label: "工作空间",
+		labelKey: "tabSpaces",
+		icon: "icon-[solar--widget-linear]",
+		iconBackgroundClass: "bg-settings-icon-1",
+		group: "data",
+	},
+	{
+		key: "archive",
+		label: "已归档",
+		labelKey: "tabArchive",
+		icon: "icon-[mdi--archive-outline]",
+		iconBackgroundClass: "bg-settings-icon-3",
+		group: "data",
+	},
+	{
+		key: "extensions",
+		label: "更多选项",
+		labelKey: "tabExtensions",
+		icon: "icon-[solar--menu-dots-circle-linear]",
+		iconBackgroundClass: "bg-settings-icon-2",
+	},
 ] as const;
 
 export const SETTINGS_SECTIONS = [
@@ -197,4 +333,33 @@ export function filterVisibleSettingsTabs(
 	{ isMac, isWindows }: SettingsTabVisibilityContext,
 ): readonly SettingsTabRegistration[] {
 	return tabs.filter((tab) => (!tab.macOnly || isMac) && (!tab.windowsOnly || isWindows));
+}
+
+export type SettingsTabGroupSectionKey = SettingsTabGroupKey | "ungrouped";
+
+export interface SettingsTabGroupSection {
+	key: SettingsTabGroupSectionKey;
+	/** 分组标题文案键；不归组的尾段没有标题。 */
+	labelKey?: SettingsTabGroupLabelKey;
+	tabs: readonly SettingsTabRegistration[];
+}
+
+/**
+ * 先按平台过滤可见性，再按分组聚拢；组间顺序取 SETTINGS_TAB_GROUPS，
+ * 组内顺序取注册顺序，不归组的标签汇总成末尾一段。
+ */
+export function groupVisibleSettingsTabs(
+	tabs: readonly SettingsTabRegistration[],
+	context: SettingsTabVisibilityContext,
+): readonly SettingsTabGroupSection[] {
+	const visible = filterVisibleSettingsTabs(tabs, context);
+	const sections: SettingsTabGroupSection[] = SETTINGS_TAB_GROUPS.map((group) => ({
+		key: group.key,
+		labelKey: group.labelKey,
+		tabs: visible.filter((tab) => tab.group === group.key),
+	})).filter((section) => section.tabs.length > 0);
+
+	const ungrouped = visible.filter((tab) => !tab.group);
+	if (ungrouped.length > 0) sections.push({ key: "ungrouped", tabs: ungrouped });
+	return sections;
 }

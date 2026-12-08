@@ -1,14 +1,20 @@
 import { useNavigate, useParams, useRouter, useSearch } from "@tanstack/react-router";
-import { Button } from "@shared/components/ui/button";
 import { useNarrowScreen } from "@shared/hooks/useNarrowScreen";
 import { isMac, isWindows } from "@shared/lib/platform";
-import { pageHeaderLeftSlotAtom, pageHeaderTitleHiddenAtom, type SettingsTab } from "@shared/store/atoms";
+import {
+	commandMenuOpenAtom,
+	pageHeaderLeftSlotAtom,
+	pageHeaderTitleHiddenAtom,
+	type SettingsTab,
+} from "@shared/store/atoms";
+import { ButtonGroup, ButtonGroupItem } from "@vetta-org/ui/button-group";
+import { chromeButtonGroupVariant } from "@vetta-org/theme-ui/shared";
 import { useAtomValue, useSetAtom } from "jotai";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { parseWorkspaceViewRef, workspaceViewNavKey } from "../../plugins/runtime/workspace-view-registry";
-import { filterVisibleSettingsTabs, findSettingsSection, SETTINGS_TABS } from "../registry";
-import type { SettingsNavigationItem, SettingsPageModel } from "./types";
+import { filterVisibleSettingsTabs, findSettingsSection, groupVisibleSettingsTabs, SETTINGS_TABS } from "../registry";
+import type { SettingsNavigationGroup, SettingsNavigationItem, SettingsPageModel } from "./types";
 import { useExtensionsSettingsModel } from "./useExtensionsSettingsModel";
 
 export function useSettingsPageModel(): SettingsPageModel {
@@ -20,6 +26,7 @@ export function useSettingsPageModel(): SettingsPageModel {
 	const router = useRouter();
 	const setHeaderTitleHidden = useSetAtom(pageHeaderTitleHiddenAtom);
 	const setHeaderLeftSlot = useSetAtom(pageHeaderLeftSlotAtom);
+	const setCommandMenuOpen = useSetAtom(commandMenuOpenAtom);
 	const narrow = useNarrowScreen(1000);
 	const highlightingRef = useRef(false);
 
@@ -30,19 +37,26 @@ export function useSettingsPageModel(): SettingsPageModel {
 
 	useEffect(() => {
 		const back = tCommon("actions.back");
+		const search = t("navSearch");
+		// 页头左槽跟侧栏同高：返回与搜索合成一颗通用按钮组，别落成两个孤零零的图标。
 		setHeaderLeftSlot(
-			<Button
-				variant="ghost"
-				size="icon-sm"
-				title={back}
-				aria-label={back}
-				onClick={() => router.history.back()}
-			>
-				<span className="icon-[mdi--arrow-left] h-4 w-4" />
-			</Button>,
+			<ButtonGroup blur={false} variant={chromeButtonGroupVariant} className="no-drag">
+				<ButtonGroupItem
+					aria-label={back}
+					title={back}
+					icon={<span aria-hidden="true" className="icon-[solar--alt-arrow-left-linear] size-4" />}
+					onClick={() => router.history.back()}
+				/>
+				<ButtonGroupItem
+					aria-label={search}
+					title={search}
+					icon={<span aria-hidden="true" className="icon-[solar--magnifer-linear] size-4" />}
+					onClick={() => setCommandMenuOpen(true)}
+				/>
+			</ButtonGroup>,
 		);
 		return () => setHeaderLeftSlot(null);
-	}, [setHeaderLeftSlot, router, tCommon]);
+	}, [setCommandMenuOpen, setHeaderLeftSlot, router, t, tCommon]);
 
 	const visibleTabRegistrations = useMemo(
 		() =>
@@ -121,6 +135,7 @@ export function useSettingsPageModel(): SettingsPageModel {
 			return {
 				beta: tab.beta,
 				icon: tab.icon,
+				iconBackgroundClass: tab.iconBackgroundClass,
 				key: tab.key,
 				label,
 				title: narrow ? label : undefined,
@@ -134,23 +149,27 @@ export function useSettingsPageModel(): SettingsPageModel {
 		() => new Map(extensionEntries.map((entry) => [entry.key, entry])),
 		[extensionEntries],
 	);
-	const tabs = useMemo<readonly SettingsNavigationItem[]>(
+	const groups = useMemo<readonly SettingsNavigationGroup[]>(
 		() =>
-			visibleTabRegistrations.map((tab) => {
-				const item = toNavigationItem(tab);
-				if (tab.key !== "extensions" || extensionEntries.length === 0) return item;
-				return {
-					...item,
-					children: extensionEntries.map((entry) => ({
-						key: entry.key,
-						label: entry.label,
-						icon: entry.icon,
-						...(entry.iconUrl ? { iconUrl: entry.iconUrl } : {}),
-						title: entry.description || entry.pluginName,
-					})),
-				};
-			}),
-		[extensionEntries, toNavigationItem, visibleTabRegistrations],
+			groupVisibleSettingsTabs(SETTINGS_TABS, { isMac, isWindows }).map((section) => ({
+				key: section.key,
+				...(section.labelKey ? { label: t(section.labelKey) } : {}),
+				items: section.tabs.map((tab) => {
+					const item = toNavigationItem(tab);
+					if (tab.key !== "extensions" || extensionEntries.length === 0) return item;
+					return {
+						...item,
+						children: extensionEntries.map((entry) => ({
+							key: entry.key,
+							label: entry.label,
+							icon: entry.icon,
+							...(entry.iconUrl ? { iconUrl: entry.iconUrl } : {}),
+							title: entry.description || entry.pluginName,
+						})),
+					};
+				}),
+			})),
+		[extensionEntries, toNavigationItem, t],
 	);
 
 	return {
@@ -169,8 +188,7 @@ export function useSettingsPageModel(): SettingsPageModel {
 			// 显式落到标签本身：从内嵌的插件视图切回设置项时要把 `view` 清掉。
 			void navigate({ to: "/settings/$tab", params: { tab }, search: {} });
 		},
-		tabs,
-		title: t("title"),
+		groups,
 	};
 }
 

@@ -131,7 +131,6 @@
       "note2Desc": "Anything with options becomes a numbered list — reply with the number or the wording."
     }
   },
-  "title": "Settings",
   "remote": {
     "title": "Remote access",
     "description": "Follow and continue this computer’s sessions on your phone, end-to-end encrypted.",
@@ -2313,6 +2312,11 @@
   "sshPromptReject": "Cancel connection",
   "section_remote-devices": "Paired phones",
   "section_remote-cloud": "Away from home",
+  "navGroupApp": "App",
+  "navGroupAgent": "Agent",
+  "navGroupConnection": "Connections",
+  "navGroupData": "Data & system",
+  "navSearch": "Search",
   "tabUsage": "Usage",
   "section_usage-overview": "Overview",
   "section_usage-trend": "Usage trend",
