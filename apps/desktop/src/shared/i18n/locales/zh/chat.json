@@ -493,6 +493,8 @@
 			"model": "模型",
 			"close": "关闭",
 			"actual": "实际输入",
+			"sessionCost": "本会话估算花费",
+			"sessionCostHint": "按模型配置的单价估算，未配置单价的调用不计入",
 			"section": "区块",
 			"category": "分类",
 			"tokens": "Token",

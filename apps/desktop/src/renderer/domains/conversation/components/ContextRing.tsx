@@ -2,7 +2,10 @@ import { ContextRingView } from "@vetta-org/theme-ui/chat/ContextRingView";
 import { AgentAvatarView } from "@vetta-org/theme-ui/chat/AgentAvatarView";
 import { ScrollFade, StageDialogContent } from "@vetta-org/theme-ui/shared";
 import { Button } from "@shared/components/ui/button";
+import { formatUsdCost } from "@shared/lib/format-cost";
+import { chatMessagesAtom } from "@shared/store/atoms";
 import { cn } from "@vetta-org/ui/utils";
+import { useAtomValue } from "jotai";
 import { Dialog } from "radix-ui";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -121,13 +124,15 @@ export function ContextRingTrigger({ className }: { readonly className?: string 
 export interface ContextRingContentProps {
 	/** 舞台左侧的主体，通常是 `ContextRing.Details`，团队会话在它上面再放一排成员切换。 */
 	readonly children?: ReactNode;
+	/** 说明栏里追加的行（`dt` / `dd` 成对），排在模型与实际输入之后。 */
+	readonly facts?: ReactNode;
 }
 
 /**
  * 构成舞台：左侧是读数、分段色块与分组（或某一组的明细），右侧是标题、说明与模型信息。
  * 主体由调用方组合；标题与说明栏由这里按当前模型画出。
  */
-export function ContextRingContent({ children }: ContextRingContentProps = {}): JSX.Element | null {
+export function ContextRingContent({ children, facts }: ContextRingContentProps = {}): JSX.Element | null {
 	const context = useContext(ContextRingContext);
 	const { t } = useTranslation("chat");
 	if (!context?.open) return null;
@@ -149,22 +154,25 @@ export function ContextRingContent({ children }: ContextRingContentProps = {}): 
 			<Dialog.Description className="mt-2 text-[13px] leading-relaxed text-muted-foreground">
 				{details ? t("contextRing.details.description") : t("contextRing.details.unavailableAfterRestart")}
 			</Dialog.Description>
-			{details ? (
-				<dl className="mt-6 flex flex-col gap-2.5 text-[12px]">
-					<div className="flex items-baseline justify-between gap-3">
-						<dt className="shrink-0 text-muted-foreground">{t("contextRing.details.model")}</dt>
-						<dd className="truncate font-medium text-foreground" title={details.model}>
-							{details.model}
-						</dd>
-					</div>
-					<div className="flex items-baseline justify-between gap-3">
-						<dt className="shrink-0 text-muted-foreground">{t("contextRing.details.actual")}</dt>
-						<dd className="truncate font-medium tabular-nums text-foreground">
-							{details.actualTokens ?? t("contextRing.details.unknown")} / {details.windowLabel}
-						</dd>
-					</div>
-				</dl>
-			) : null}
+			<dl className="mt-6 flex flex-col gap-2.5 text-[12px] empty:hidden">
+				{details ? (
+					<>
+						<div className="flex items-baseline justify-between gap-3">
+							<dt className="shrink-0 text-muted-foreground">{t("contextRing.details.model")}</dt>
+							<dd className="truncate font-medium text-foreground" title={details.model}>
+								{details.model}
+							</dd>
+						</div>
+						<div className="flex items-baseline justify-between gap-3">
+							<dt className="shrink-0 text-muted-foreground">{t("contextRing.details.actual")}</dt>
+							<dd className="truncate font-medium tabular-nums text-foreground">
+								{details.actualTokens ?? t("contextRing.details.unknown")} / {details.windowLabel}
+							</dd>
+						</div>
+					</>
+				) : null}
+				{facts}
+			</dl>
 		</StageDialogContent>
 	);
 }
@@ -232,10 +240,39 @@ function ContextRingDefault({ className, model }: { className?: string; model: C
 	return (
 		<ContextRingRoot model={model}>
 			<ContextRingTrigger className={className} />
-			<ContextRingContent>
+			<ContextRingContent facts={<SessionCostFact />}>
 				<ContextRingDetails />
 			</ContextRingContent>
 		</ContextRingRoot>
+	);
+}
+
+/**
+ * 本会话到目前为止的估算花费，与 Token 用量弹窗的「会话总计」同源。
+ * 只在舞台打开时挂载，输入栏平时不订阅消息流。没有任何计价时不显示。
+ */
+function SessionCostFact(): JSX.Element | null {
+	const { t, i18n } = useTranslation("chat");
+	const messages = useAtomValue(chatMessagesAtom);
+	const cost = useMemo(() => {
+		let total = 0;
+		for (const message of messages) {
+			if (message.kind !== "agent") continue;
+			for (const usage of message.usages ?? []) total += usage.cost?.total ?? 0;
+		}
+		return total;
+	}, [messages]);
+	if (cost <= 0) return null;
+	return (
+		<div className="flex items-baseline justify-between gap-3">
+			<dt className="shrink-0 text-muted-foreground">{t("contextRing.details.sessionCost")}</dt>
+			<dd
+				className="truncate font-medium tabular-nums text-foreground"
+				title={t("contextRing.details.sessionCostHint")}
+			>
+				{formatUsdCost(cost, i18n.resolvedLanguage ?? i18n.language)}
+			</dd>
+		</div>
 	);
 }
 
