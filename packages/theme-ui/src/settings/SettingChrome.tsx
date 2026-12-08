@@ -1,5 +1,5 @@
 import type { JSX, ReactNode } from "react";
-import { cn } from "@vetta-org/ui";
+import { cn, Tooltip } from "@vetta-org/ui";
 
 /** Minimal section meta used by settings chrome (desktop registry satisfies this). */
 export interface SettingSectionMeta {
@@ -20,15 +20,28 @@ export function SettingRow({
 	border?: boolean;
 }): JSX.Element {
 	return (
-		<div className={cn("flex items-center justify-between gap-6 px-4 py-2.5", border && "border-b border-border")}>
-			<div className="min-w-0 flex-1 basis-0">
-				<div className="truncate text-[13px] font-medium text-foreground" title={title}>
+		<div
+			className={cn(
+				"relative flex items-center justify-between gap-6 px-4 py-2.5",
+				// 分隔线用伪元素而不是 border：两侧各让出 px-4，和卡片圆角、内容缩进对齐。
+				border && "after:absolute after:inset-x-4 after:bottom-0 after:h-px after:bg-border",
+			)}
+		>
+			<div className="flex min-w-0 flex-1 basis-0 items-center gap-1.5">
+				<span className="truncate text-[13px] font-medium text-foreground" title={title}>
 					{title}
-				</div>
+				</span>
+				{/* 说明不占行高：挂到标题右侧的 info 图标上，悬停才展开。 */}
 				{description && (
-					<div className="mt-0.5 line-clamp-2 text-[12px] text-muted-foreground" title={description}>
-						{description}
-					</div>
+					<Tooltip content={description}>
+						<button
+							type="button"
+							aria-label={description}
+							className="flex shrink-0 items-center justify-center rounded-full text-muted-foreground/60 outline-none transition-colors hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring"
+						>
+							<span aria-hidden="true" className="icon-[solar--info-circle-bold] h-3.5 w-3.5" />
+						</button>
+					</Tooltip>
 				)}
 			</div>
 			<div className="max-w-[min(100%,24rem)] shrink-0">{children}</div>
@@ -60,22 +73,29 @@ export function SettingSection({
 				(typeof renderedTitle === "string" ? (
 					<h2
 						id={section.id}
-						className={cn("text-[15px] font-semibold text-foreground", description ? "mb-1" : "mb-3")}
+						className={cn(
+							"px-4 text-[13px] font-medium text-foreground",
+							description ? "mb-1" : "mb-3",
+						)}
 					>
 						{renderedTitle}
 					</h2>
 				) : (
 					<div
 						id={section.id}
-						className={cn("text-[15px] font-semibold text-foreground", description ? "mb-1" : "mb-3")}
+						className={cn(
+							"px-4 text-[13px] font-medium text-foreground",
+							description ? "mb-1" : "mb-3",
+						)}
 					>
 						{renderedTitle}
 					</div>
 				))}
-			{description && <p className="mb-3 text-[12px] text-muted-foreground">{description}</p>}
+			{description && <p className="mb-3 px-4 text-[12px] text-muted-foreground">{description}</p>}
 			<div
 				id={hasTitle ? undefined : section.id}
-				className="overflow-hidden rounded-xl border border-border bg-card"
+				// 无边框卡片：靠 bg-card 与页面底拉开层次，深浅主题下都不贴一道描边。
+				className="overflow-hidden rounded-xl bg-card"
 				data-setting-section-id={section.id}
 			>
 				{children}
@@ -97,7 +117,7 @@ export function SettingHeading({
 }): JSX.Element {
 	const renderedTitle = title ?? (t && section.titleKey ? t(section.titleKey) : section.title);
 	return (
-		<h2 id={section.id} className={cn("text-[15px] font-semibold text-foreground", className)}>
+		<h2 id={section.id} className={cn("px-4 text-[13px] font-medium text-foreground", className)}>
 			{renderedTitle}
 		</h2>
 	);
