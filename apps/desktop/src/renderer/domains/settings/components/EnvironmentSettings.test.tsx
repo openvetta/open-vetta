@@ -7,7 +7,6 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
-vi.mock("../ai-assist", () => ({ SettingsAiAssist: () => null }));
 vi.mock("./recordSettingsUsage", () => ({ recordSettingsUsage: vi.fn() }));
 
 const { EnvironmentSettings } = await import("./EnvironmentSettings");

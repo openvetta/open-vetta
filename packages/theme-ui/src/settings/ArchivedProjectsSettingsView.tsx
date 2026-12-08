@@ -107,8 +107,6 @@ export function ArchivedProjectsSettingsView({
 
 	return (
 		<div className="mx-auto w-full max-w-[680px] px-8 pt-2 pb-4">
-			<h1 className="mb-6 text-[20px] font-bold text-foreground">{labels.title}</h1>
-
 			{projects.length === 0 ? (
 				<div className="flex flex-col items-center gap-2.5 py-16 text-center">
 					<span className="icon-[mdi--archive-off-outline] h-8 w-8 text-muted-foreground" />

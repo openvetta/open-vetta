@@ -9,7 +9,6 @@ vi.mock("react-i18next", () => ({
 	useTranslation: () => ({ t: (key: string) => key, i18n: { exists: () => true } }),
 }));
 vi.mock("@shared/components/ModelSelect", () => ({ ModelSelect: () => <div data-testid="model-select" /> }));
-vi.mock("../ai-assist", () => ({ SettingsAiAssist: () => null }));
 vi.mock("./ImFeishuDialog", () => ({ ImFeishuDialog: () => null }));
 vi.mock("./ImChannelConfigDialog", () => ({ ImChannelConfigDialog: () => null }));
 vi.mock("./WechatBindDialog", () => ({ WechatBindDialog: () => null }));

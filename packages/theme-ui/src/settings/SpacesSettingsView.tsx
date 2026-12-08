@@ -65,9 +65,6 @@ export function SpacesSettingsView({
 }: SpacesSettingsViewProps): JSX.Element {
 	return (
 		<div className="mx-auto w-full max-w-[680px] px-8 pt-2 pb-4">
-			<h1 className="mb-1.5 text-[20px] font-bold text-foreground">{labels.title}</h1>
-			<p className="mb-6 text-[13px] leading-relaxed text-muted-foreground">{labels.subtitle}</p>
-
 			<div className="mb-8">
 				<h2 className="mb-3 px-4 text-[13px] font-medium text-foreground">{labels.featuresTitle}</h2>
 				<ul className="overflow-hidden rounded-xl bg-card">

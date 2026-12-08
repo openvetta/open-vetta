@@ -1,4 +1,4 @@
-import { Button } from "@shared/components/ui/button";
+import { ButtonGroup, ButtonGroupItem } from "@vetta-org/ui/button-group";
 import type { SshConnectionStatus } from "@vetta/ssh-transport";
 import { settingRowDividerClass } from "@vetta-org/theme-ui/settings";
 import { cn } from "@vetta-org/ui";
@@ -25,36 +25,37 @@ export function SshHostList({ model }: { model: SshHostsSettingsModel }): JSX.El
 								</p>
 								{message !== undefined && <RowMessage message={message} detailsLabel={labels.testDetails} />}
 							</div>
-							<div className="flex shrink-0 items-center gap-1">
-								<Button
-									variant="ghost"
-									size="sm"
-									onClick={() => void actions.test(host)}
+							<ButtonGroup blur={false} shape="square" variant="flat">
+								<ButtonGroupItem
+									title={testing ? labels.testing : labels.test}
+									aria-label={testing ? labels.testing : labels.test}
+									icon={
+										<span
+											aria-hidden="true"
+											className={
+												testing
+													? "icon-[mdi--loading] size-3.5 animate-spin"
+													: "icon-[solar--bolt-linear] size-3.5"
+											}
+										/>
+									}
 									disabled={testing}
-									aria-label={labels.test}
-								>
-									<span
-										className={`icon-[solar--refresh-linear] h-3.5 w-3.5 ${testing ? "animate-spin" : ""}`}
-									/>
-									{testing ? labels.testing : labels.test}
-								</Button>
-								<Button
-									variant="ghost"
-									size="icon-sm"
-									onClick={() => actions.startEdit(host)}
+									onClick={() => void actions.test(host)}
+								/>
+								<ButtonGroupItem
+									title={labels.edit}
 									aria-label={labels.edit}
-								>
-									<span className="icon-[solar--pen-2-linear] h-3.5 w-3.5" />
-								</Button>
-								<Button
-									variant="ghost"
-									size="icon-sm"
-									onClick={() => actions.remove(host)}
+									icon={<span className="icon-[solar--pen-2-linear] size-3.5" aria-hidden="true" />}
+									onClick={() => actions.startEdit(host)}
+								/>
+								<ButtonGroupItem
+									title={labels.remove}
 									aria-label={labels.remove}
-								>
-									<span className="icon-[solar--trash-bin-trash-linear] h-3.5 w-3.5" />
-								</Button>
-							</div>
+									icon={<span className="icon-[solar--trash-bin-trash-linear] size-3.5" aria-hidden="true" />}
+									className="hover:text-destructive"
+									onClick={() => actions.remove(host)}
+								/>
+							</ButtonGroup>
 						</div>
 					</li>
 				);

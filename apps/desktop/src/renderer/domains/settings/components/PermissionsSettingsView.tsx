@@ -1,8 +1,10 @@
 import { PermissionsSettingsView as ThemePermissionsSettingsView } from "@vetta-org/theme-ui/settings";
 import { SETTINGS_SECTION } from "../registry";
+import { useSettingsPageHeader } from "./useSettingsPageHeader";
 import type { PermissionsSettingsModel } from "./usePermissionsSettingsModel";
 
 export function PermissionsSettingsView({ model }: { model: PermissionsSettingsModel }): JSX.Element {
+	useSettingsPageHeader({ title: model.labels.title, description: model.labels.subtitle });
 	return (
 		<ThemePermissionsSettingsView
 			error={model.error}

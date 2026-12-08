@@ -1,6 +1,9 @@
 import { GeneralSettingsView } from "./GeneralSettingsView";
 import { useGeneralSettingsModel } from "./useGeneralSettingsModel";
+import { useSettingsPageHeader } from "./useSettingsPageHeader";
 
 export function GeneralSettings(): JSX.Element {
-	return <GeneralSettingsView model={useGeneralSettingsModel()} />;
+	const model = useGeneralSettingsModel();
+	useSettingsPageHeader({ title: model.labels.title });
+	return <GeneralSettingsView model={model} />;
 }

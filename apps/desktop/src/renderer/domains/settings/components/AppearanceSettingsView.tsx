@@ -12,7 +12,6 @@ import type { OrnamentId } from "@shared/theme/ornament";
 import type { ThemeDef } from "@shared/theme/tokens";
 import { memo, useEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
-import { SettingsAiAssist } from "../ai-assist";
 import themeLock from "../assets/theme-lock.webp";
 import { SETTINGS_SECTION } from "../registry";
 import { MotionSelect, SettingHeading, SettingRow, SettingSection } from "@vetta-org/theme-ui/settings";
@@ -506,11 +505,6 @@ function DecorPicker({
 export function AppearanceSettingsView({ model }: { model: AppearanceSettingsModel }): JSX.Element {
 	return (
 		<div className="mx-auto w-full max-w-[680px] px-8 pt-2 pb-4">
-			<div className="mb-8 flex min-w-0 flex-wrap items-center justify-between gap-3">
-				<h1 className="text-[20px] font-bold text-foreground">{model.labels.title}</h1>
-				<SettingsAiAssist tabId="appearance" />
-			</div>
-
 			{/* 语言 / 外观模式 / 界面大小 / 应用图标：同一张卡片里的四行；后三个分区锚点挂在各自行的包裹层上，供设置搜索定位。 */}
 			<div className="mb-10">
 				<SettingSection title="" section={SETTINGS_SECTION["appearance-language"]}>

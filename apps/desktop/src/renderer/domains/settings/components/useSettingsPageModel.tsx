@@ -1,12 +1,7 @@
 import { useNavigate, useParams, useRouter, useSearch } from "@tanstack/react-router";
 import { useNarrowScreen } from "@shared/hooks/useNarrowScreen";
 import { isMac, isWindows } from "@shared/lib/platform";
-import {
-	commandMenuOpenAtom,
-	pageHeaderLeftSlotAtom,
-	pageHeaderTitleHiddenAtom,
-	type SettingsTab,
-} from "@shared/store/atoms";
+import { commandMenuOpenAtom, pageHeaderInfoAtom, pageHeaderLeftSlotAtom, pageHeaderRightSlotAtom, pageHeaderTitleAtom, type SettingsTab } from "@shared/store/atoms";
 import { ButtonGroup, ButtonGroupItem } from "@vetta-org/ui/button-group";
 import { chromeButtonGroupVariant } from "@vetta-org/theme-ui/shared";
 import { useAtomValue, useSetAtom } from "jotai";
@@ -24,16 +19,23 @@ export function useSettingsPageModel(): SettingsPageModel {
 	const search = useSearch({ strict: false }) as Record<string, unknown>;
 	const navigate = useNavigate();
 	const router = useRouter();
-	const setHeaderTitleHidden = useSetAtom(pageHeaderTitleHiddenAtom);
 	const setHeaderLeftSlot = useSetAtom(pageHeaderLeftSlotAtom);
+	const setHeaderTitle = useSetAtom(pageHeaderTitleAtom);
+	const setHeaderInfo = useSetAtom(pageHeaderInfoAtom);
+	const setHeaderAction = useSetAtom(pageHeaderRightSlotAtom);
 	const setCommandMenuOpen = useSetAtom(commandMenuOpenAtom);
 	const narrow = useNarrowScreen(1000);
 	const highlightingRef = useRef(false);
 
-	useEffect(() => {
-		setHeaderTitleHidden(true);
-		return () => setHeaderTitleHidden(false);
-	}, [setHeaderTitleHidden]);
+	// 子页各自写入标题/说明/右上角操作；离开设置页时在这里统一复位，避免带出到别的路由。
+	useEffect(
+		() => () => {
+			setHeaderTitle(null);
+			setHeaderInfo(null);
+			setHeaderAction(null);
+		},
+		[setHeaderAction, setHeaderInfo, setHeaderTitle],
+	);
 
 	useEffect(() => {
 		const back = tCommon("actions.back");

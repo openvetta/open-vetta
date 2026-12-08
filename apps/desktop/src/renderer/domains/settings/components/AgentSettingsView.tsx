@@ -12,7 +12,6 @@ import {
 } from "@vetta-org/ui";
 import { Switch } from "@vetta-org/ui";
 import { useMemo, useState } from "react";
-import { SettingsAiAssist } from "../ai-assist";
 import { SETTINGS_SECTION } from "../registry";
 import { MotionSelect, SettingRow, SettingSection } from "@vetta-org/theme-ui/settings";
 import type { AgentSettingsModel } from "./useAgentSettingsModel";
@@ -89,11 +88,6 @@ export function AgentSettingsView({
 
 	return (
 		<div className="mx-auto w-full max-w-[680px] px-8 pt-2 pb-4">
-			<div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-				<h1 className="text-[20px] font-bold text-foreground">{model.labels.title}</h1>
-				<SettingsAiAssist tabId="agent" />
-			</div>
-
 			<SettingSection
 				title={model.labels.sections.personalization}
 				section={SETTINGS_SECTION["agent-personalization"]}

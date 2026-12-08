@@ -1,10 +1,12 @@
 import { KnowledgeHowItWorksDialog } from "@shared/components/KnowledgeHowItWorksDialog";
 import { ModelSelect } from "@shared/components/ModelSelect";
 import { Button, Switch } from "@vetta-org/ui";
+import { ButtonGroup, ButtonGroupItem } from "@vetta-org/ui/button-group";
+import { chromeButtonGroupVariant } from "@vetta-org/theme-ui/shared";
 import { cn } from "@shared/lib/utils";
 import { useMemo, useState } from "react";
-import { SettingsAiAssist } from "../ai-assist";
 import { SETTINGS_SECTION } from "../registry";
+import { useSettingsPageHeader } from "./useSettingsPageHeader";
 import { MotionSelect, SettingRow, SettingSection } from "@vetta-org/theme-ui/settings";
 import type { KnowledgeBaseSettingsModel } from "./useKnowledgeBaseSettingsModel";
 
@@ -29,23 +31,21 @@ export function KnowledgeBaseSettingsView({ model }: { model: KnowledgeBaseSetti
 		[model.agentConcurrencyOptions, model.labels],
 	);
 
+	useSettingsPageHeader({
+		title: model.labels.title,
+		action: (
+			<ButtonGroup blur={false} variant={chromeButtonGroupVariant}>
+				<ButtonGroupItem
+					label={model.labels.howItWorks}
+					icon={<span className="icon-[mdi--lightbulb-on-outline] size-3.5" aria-hidden="true" />}
+					onClick={() => setHowItWorksOpen(true)}
+				/>
+			</ButtonGroup>
+		),
+	});
+
 	return (
 		<div className="mx-auto w-full max-w-[680px] px-8 pt-2 pb-4">
-			<div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-				<h1 className="text-[20px] font-bold text-foreground">{model.labels.title}</h1>
-				<div className="flex flex-wrap items-center gap-2">
-					<SettingsAiAssist tabId="knowledge" />
-					<button
-						type="button"
-						onClick={() => setHowItWorksOpen(true)}
-						className="inline-flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1 text-[12px] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-					>
-						<span className="icon-[mdi--lightbulb-on-outline] h-4 w-4" />
-						<span>{model.labels.howItWorks}</span>
-					</button>
-				</div>
-			</div>
-
 			<SettingSection
 				title={model.labels.sections.processing}
 				section={SETTINGS_SECTION["knowledge-processing"]}

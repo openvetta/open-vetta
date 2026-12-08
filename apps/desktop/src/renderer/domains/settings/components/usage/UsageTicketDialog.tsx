@@ -31,10 +31,14 @@ export function UsageTicketDialog({
 	ticket,
 	rangeLabel,
 	labels,
+	open,
+	onOpenChange,
 }: {
 	ticket: UsageTicketModel;
 	rangeLabel: string;
 	labels: UsageTicketDialogLabels;
+	open: boolean;
+	onOpenChange: (open: boolean) => void;
 }): JSX.Element {
 	const svgRef = useRef<SVGSVGElement>(null);
 	const [busy, setBusy] = useState(false);
@@ -63,13 +67,7 @@ export function UsageTicketDialog({
 	const copy = () => exportImage((dataUrl) => window.vetta.clipboard.writeImage(dataUrl), labels.copied);
 
 	return (
-		<DialogPrimitive.Root>
-			<DialogPrimitive.Trigger asChild>
-				<Button variant="ghost" size="sm">
-					<span className="icon-[solar--ticket-linear] h-3.5 w-3.5" />
-					{labels.open}
-				</Button>
-			</DialogPrimitive.Trigger>
+		<DialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
 			<StageDialogContent
 				onOpenAutoFocus={(event) => event.preventDefault()}
 				artwork={

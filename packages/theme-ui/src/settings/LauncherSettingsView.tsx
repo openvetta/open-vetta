@@ -89,9 +89,6 @@ export function LauncherSettingsView({
 }: LauncherSettingsViewProps): JSX.Element {
 	return (
 		<div className="mx-auto w-full max-w-[680px] px-8 pt-2 pb-8">
-			<h1 className="mb-1.5 text-[20px] font-bold text-foreground">{labels.title}</h1>
-			<p className="mb-6 text-[13px] leading-relaxed text-muted-foreground">{labels.subtitle}</p>
-
 			<section className="mb-8 overflow-hidden rounded-2xl border border-border bg-card">
 				<div className="relative px-6 pt-10 pb-8">
 					<LiquidBackdrop />

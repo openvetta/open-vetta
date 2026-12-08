@@ -3,10 +3,12 @@
  * 设置 → 用量：打开页面后先出页面壳再读报表，默认看今天；切换时间范围、点热力图某天、加载失败重试。
  */
 import settings from "@/shared/i18n/locales/zh/settings.json";
+import { pageHeaderRightSlotAtom, pageHeaderTitleAtom } from "@shared/store/atoms";
 import type { UsageReport } from "@preload/api-types/app-monitor";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createInstance } from "i18next";
+import { getDefaultStore, useAtomValue } from "jotai";
 import { I18nextProvider } from "react-i18next";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -55,10 +57,15 @@ function mockReport(getUsageReport: () => Promise<UsageReport>): void {
 	(window as unknown as { vetta: unknown }).vetta = { appMonitor: { getUsageReport } };
 }
 
+function HeaderActionHost(): JSX.Element {
+	return <>{useAtomValue(pageHeaderRightSlotAtom)}</>;
+}
+
 function renderPage() {
 	return render(
 		<I18nextProvider i18n={i18n}>
 			<UsageSettings />
+			<HeaderActionHost />
 		</I18nextProvider>,
 	);
 }
@@ -87,7 +94,8 @@ describe("用量设置页", () => {
 		mockReport(async () => REPORT);
 		renderPage();
 
-		expect(screen.getByRole("heading", { name: "用量" })).toBeTruthy();
+		// 页面标题已挪到全局页头，内容区不再有 h1。
+		expect(getDefaultStore().get(pageHeaderTitleAtom)).toBe("用量");
 		await screen.findByRole("table");
 
 		expect(cardValue("总用量")).toBe("1.5K");

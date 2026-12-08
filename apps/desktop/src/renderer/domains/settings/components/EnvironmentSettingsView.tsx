@@ -1,6 +1,6 @@
 import { EnvironmentSettingsView as ThemeEnvironmentSettingsView } from "@vetta-org/theme-ui/settings";
-import { SettingsAiAssist } from "../ai-assist";
 import { SETTINGS_SECTION } from "../registry";
+import { useSettingsPageHeader } from "./useSettingsPageHeader";
 import type { EnvironmentSettingsModel } from "./useEnvironmentSettingsModel";
 
 export interface EnvironmentSettingsViewProps {
@@ -8,6 +8,10 @@ export interface EnvironmentSettingsViewProps {
 }
 
 export function EnvironmentSettingsView({ model }: EnvironmentSettingsViewProps): JSX.Element {
+	useSettingsPageHeader({
+		title: model.labels.title,
+		description: model.labels.description,
+	});
 	return (
 		<ThemeEnvironmentSettingsView
 			busy={model.busy}
@@ -19,7 +23,6 @@ export function EnvironmentSettingsView({ model }: EnvironmentSettingsViewProps)
 				onOpenDownload: model.actions.openGitDownload,
 				onRedetect: () => void model.actions.redetect(),
 			}}
-			headerAction={<SettingsAiAssist tabId="environment" />}
 			labels={model.labels}
 			mirrors={model.status?.mirrors ?? null}
 			mirrorsSection={SETTINGS_SECTION["environment-mirrors"]}

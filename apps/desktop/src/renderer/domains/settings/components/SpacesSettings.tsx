@@ -7,6 +7,7 @@ import { forgetSpace, MAIN_SPACE, MAIN_SPACE_ICON, reorderSpace, spaceEditorAtom
 import type { Space } from "@shared/store/spaces";
 import { SpacesSettingsView } from "@vetta-org/theme-ui/settings";
 import { Button } from "@vetta-org/ui/button";
+import { useSettingsPageHeader } from "./useSettingsPageHeader";
 import { useAtomValue, useSetAtom, useStore } from "jotai";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -26,6 +27,7 @@ export function SpacesSettings(): JSX.Element {
 	const setSpaces = useSetAtom(spacesAtom);
 	const edit = useSetAtom(spaceEditorAtom);
 	const [remove, setRemove] = useState<Space>();
+	useSettingsPageHeader({ title: t("spaces.settingsTitle"), description: t("spaces.intro.subtitle") });
 	return (
 		<>
 			<SpacesSettingsView

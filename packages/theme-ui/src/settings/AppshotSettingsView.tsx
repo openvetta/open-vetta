@@ -29,7 +29,6 @@ export interface AppshotSettingsViewLabels {
 
 export interface AppshotSettingsViewProps {
 	readonly labels: AppshotSettingsViewLabels;
-	readonly subtitle: ReactNode;
 	readonly gestureSection: SettingSectionMeta;
 	readonly permissionsSection: SettingSectionMeta;
 	readonly showKeyboardPreview: boolean;
@@ -71,7 +70,6 @@ function StatusBadge({
 
 export function AppshotSettingsView({
 	labels,
-	subtitle,
 	gestureSection,
 	permissionsSection,
 	showKeyboardPreview,
@@ -85,9 +83,6 @@ export function AppshotSettingsView({
 }: AppshotSettingsViewProps): JSX.Element {
 	return (
 		<div className="mx-auto w-full max-w-[680px] px-8 pt-2 pb-4">
-			<h1 className="mb-1.5 text-[20px] font-bold text-foreground">{labels.title}</h1>
-			<p className="mb-6 text-[13px] leading-relaxed text-muted-foreground">{subtitle}</p>
-
 			<SettingSection title={labels.sectionShortcut} section={gestureSection}>
 				<SettingRow title={labels.shortcutTitle} description={labels.shortcutDescription} border={false}>
 					<MotionSelect

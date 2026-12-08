@@ -3,6 +3,7 @@ import { Switch } from "@shared/components/ui/switch";
 import type { ReactNode } from "react";
 import { Fragment, useState } from "react";
 import { RemoteRelayDialog } from "./RemoteRelayDialog";
+import { useSettingsPageHeader } from "./useSettingsPageHeader";
 import type { RemotePairingSettingsModel } from "./useRemotePairingSettingsModel";
 
 /**
@@ -343,11 +344,9 @@ function Row({
 export function RemotePairingSettingsView({ model }: { model: RemotePairingSettingsModel }): JSX.Element {
 	const [relayOpen, setRelayOpen] = useState(false);
 	const { labels } = model;
+	useSettingsPageHeader({ title: labels.title, description: labels.description });
 	return (
 		<div className="mx-auto w-full max-w-[680px] px-8 pt-2 pb-12">
-			<h1 className="text-[20px] font-bold text-foreground">{labels.title}</h1>
-			<p className="mt-1.5 text-[12px] leading-relaxed text-muted-foreground">{labels.description}</p>
-
 			{model.error ? (
 				<div role="alert" className="mt-5 rounded-xl bg-destructive/10 px-4 py-3 text-[12px] text-destructive">
 					{model.error}

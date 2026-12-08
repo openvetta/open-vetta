@@ -1,5 +1,6 @@
 import { ArchivedProjectsSettingsView as ThemeArchivedProjectsSettingsView } from "@vetta-org/theme-ui/settings";
 import { SETTINGS_SECTION } from "../registry";
+import { useSettingsPageHeader } from "./useSettingsPageHeader";
 import type { ArchivedProjectsSettingsModel } from "./useArchivedProjectsSettingsModel";
 
 export interface ArchivedProjectsSettingsViewProps {
@@ -7,6 +8,7 @@ export interface ArchivedProjectsSettingsViewProps {
 }
 
 export function ArchivedProjectsSettingsView({ model }: ArchivedProjectsSettingsViewProps): JSX.Element {
+	useSettingsPageHeader({ title: model.labels.title });
 	return (
 		<ThemeArchivedProjectsSettingsView
 			labels={model.labels}

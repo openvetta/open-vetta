@@ -147,6 +147,11 @@ const EXPLICIT_SOURCE_TESTS = new Map([
 		"packages/theme-ui/src/settings/SettingsSidebarView.tsx",
 		desktopTests("src/renderer/domains/settings/components/SettingsSidebar.test.tsx"),
 	],
+	// 页头模型字段是类型合同，行为落在设置子页写页头的测试里。
+	[
+		"packages/theme-sdk/src/app-shell/types.ts",
+		desktopTests("src/renderer/domains/settings/components/useSettingsPageHeader.test.tsx"),
+	],
 	// 设置包 barrel 新增的导出由这个桌面测试从 `@vetta-org/theme-ui/settings` 消费。
 	[
 		"packages/theme-ui/src/settings/index.ts",

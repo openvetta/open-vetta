@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { defaultConversationCwdAtom } from "@shared/store/atoms";
+import { defaultConversationCwdAtom, pageHeaderInfoAtom } from "@shared/store/atoms";
 import { INITIAL_SPACES, MAIN_SPACE, spaceEditorAtom, spacesAtom } from "@shared/store/spaces";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { createInstance } from "i18next";
@@ -115,7 +115,7 @@ it("explains what workspaces are above the list and still creates one from the l
 	const store = createStore();
 	store.set(defaultConversationCwdAtom, "/test/chat");
 	render(<I18nextProvider i18n={i18n}><Provider store={store}><SpacesSettings /></Provider></I18nextProvider>);
-	expect(screen.getByText(project.spaces.intro.subtitle)).toBeTruthy();
+	expect(store.get(pageHeaderInfoAtom)).toBe(project.spaces.intro.subtitle);
 	for (const key of ["group", "switch", "resume", "safe"] as const) {
 		expect(screen.getByText(project.spaces.intro[key].title)).toBeTruthy();
 		expect(screen.getByText(project.spaces.intro[key].description)).toBeTruthy();
