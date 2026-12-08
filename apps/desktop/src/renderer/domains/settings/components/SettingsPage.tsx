@@ -1,7 +1,8 @@
 import { PluginWorkspaceViewSurface } from "@domains/plugins/components/PluginWorkspaceViewRoute";
-import { useThemeSurface } from "@vetta-org/theme-sdk/appearance";
 import type { SettingsTab } from "@shared/store/atoms";
-import { lazy, Suspense, type ComponentType, type LazyExoticComponent } from "react";
+import { useThemeSurface } from "@vetta-org/theme-sdk/appearance";
+import { type ComponentType, type LazyExoticComponent, lazy, Suspense } from "react";
+import { SettingsSearchMenu } from "../search/SettingsSearchMenu";
 import { SettingsPageView } from "./SettingsPageView";
 import { SETTINGS_TAB_LOADERS, useIdleSettingsTabPrefetch } from "./settings-tab-loaders";
 import { useSettingsPageModel } from "./useSettingsPageModel";
@@ -60,11 +61,21 @@ export function SettingsPage(): JSX.Element {
 	);
 
 	return (
-		<SettingsPageView
-			content={content}
-			contentSurfaceRootClassName={contentSurface?.rootClassName}
-			fillContent={Boolean(embedded)}
-			model={model}
-		/>
+		<>
+			<SettingsPageView
+				content={content}
+				contentSurfaceRootClassName={contentSurface?.rootClassName}
+				fillContent={Boolean(embedded)}
+				model={model}
+			/>
+			<SettingsSearchMenu
+				open={model.searchOpen}
+				onClose={model.onCloseSearch}
+				extensions={model.searchExtensions}
+				onSelectSection={model.onSelectSection}
+				onSelectTab={model.onSelectTab}
+				onSelectExtension={model.onSelectNavigationChild}
+			/>
+		</>
 	);
 }

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { SettingsSidebarView } from "@vetta-org/theme-ui/settings";
 
@@ -142,5 +143,110 @@ describe("SettingsSidebarView", () => {
 		fireEvent.scroll(nav);
 		// 到底：只有顶部渐隐
 		expect(nav.style.maskImage).toMatch(/black, black\)$/);
+	});
+
+	it("支持分组折叠、展开与顶部搜索入口按钮", async () => {
+		const user = userEvent.setup();
+		const groups = [
+			{
+				id: "general",
+				label: "常规",
+				tabs: [{ key: "general", icon: "icon-[a]", label: "通用设置" }],
+			},
+			{
+				id: "system",
+				label: "系统与环境",
+				tabs: [{ key: "environment", icon: "icon-[b]", label: "环境与网络" }],
+			},
+			{
+				id: "extensions",
+				label: "扩展",
+				standalone: true,
+				tabs: [{ key: "extensions", icon: "icon-[c]", label: "更多选项" }],
+			},
+		];
+
+		function GroupedHarness() {
+			const [collapsed, setCollapsed] = useState<string[]>([]);
+			const [searchOpened, setSearchOpened] = useState(false);
+			return (
+				<div>
+					{searchOpened ? <output>search-opened</output> : null}
+					<SettingsSidebarView
+						activeTab="general"
+						betaBadgeLabel="BETA"
+						narrow={false}
+						onSelectTab={() => undefined}
+						tabs={[]}
+						groups={groups}
+						collapsedGroupIds={collapsed}
+						onToggleGroup={(id) =>
+							setCollapsed((prev) => (prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]))
+						}
+						search={{ label: "搜索设置…", shortcut: "mod+f", onOpen: () => setSearchOpened(true) }}
+						title="设置"
+					/>
+				</div>
+			);
+		}
+
+		render(<GroupedHarness />);
+
+		await user.click(screen.getByRole("button", { name: "搜索设置…" }));
+		expect(screen.getByText("search-opened")).toBeTruthy();
+
+		const systemGroupButton = screen.getByRole("button", { name: "系统与环境" });
+		expect(systemGroupButton.getAttribute("aria-expanded")).toBe("true");
+		expect(screen.getByText("环境与网络")).toBeTruthy();
+		// standalone 分组不渲染组标题按钮。
+		expect(screen.queryByRole("button", { name: "扩展" })).toBeNull();
+
+		await user.click(systemGroupButton);
+		expect(systemGroupButton.getAttribute("aria-expanded")).toBe("false");
+		expect(screen.queryByText("环境与网络")).toBeNull();
+
+		await user.click(systemGroupButton);
+		expect(systemGroupButton.getAttribute("aria-expanded")).toBe("true");
+		expect(screen.getByText("环境与网络")).toBeTruthy();
+	});
+
+	it("窄侧栏下搜索收起为图标按钮，不隐藏已折叠分组的图标", async () => {
+		const user = userEvent.setup();
+		const groups = [
+			{
+				id: "system",
+				label: "系统与环境",
+				tabs: [{ key: "environment", icon: "icon-[b]", label: "环境与网络", title: "环境与网络" }],
+			},
+		];
+
+		function NarrowHarness() {
+			const [searchOpened, setSearchOpened] = useState(false);
+			return (
+				<div>
+					{searchOpened ? <output>narrow-search-opened</output> : null}
+					<SettingsSidebarView
+						activeTab="general"
+						betaBadgeLabel="BETA"
+						narrow
+						onSelectTab={() => undefined}
+						tabs={[]}
+						groups={groups}
+						collapsedGroupIds={["system"]}
+						onToggleGroup={() => undefined}
+						search={{ label: "搜索设置…", shortcut: "mod+f", onOpen: () => setSearchOpened(true) }}
+						title="设置"
+					/>
+				</div>
+			);
+		}
+
+		render(<NarrowHarness />);
+
+		const searchButton = screen.getByRole("button", { name: "搜索设置…" });
+		await user.click(searchButton);
+		expect(screen.getByText("narrow-search-opened")).toBeTruthy();
+		// 窄屏图标模式即使分组被折叠也保留图标入口。
+		expect(screen.getByTitle("环境与网络")).toBeTruthy();
 	});
 });

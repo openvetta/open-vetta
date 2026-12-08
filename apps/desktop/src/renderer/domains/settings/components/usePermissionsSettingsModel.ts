@@ -1,4 +1,5 @@
 import type { PermissionKind, PermissionStatus, PermissionsSnapshot } from "@preload/api";
+import { isMac } from "@shared/lib/platform";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { SETTINGS_SECTION } from "../registry";
@@ -74,6 +75,7 @@ export function usePermissionsSettingsModel(): PermissionsSettingsModel {
 	const [error, setError] = useState<string | null>(null);
 
 	const refresh = useCallback(async () => {
+		if (!isMac) return;
 		try {
 			setSnapshot(await window.vetta.permissions.checkAll());
 		} catch (err) {
@@ -82,6 +84,7 @@ export function usePermissionsSettingsModel(): PermissionsSettingsModel {
 	}, []);
 
 	useEffect(() => {
+		if (!isMac) return;
 		void refresh();
 		const handler = () => {
 			void refresh();
@@ -102,14 +105,16 @@ export function usePermissionsSettingsModel(): PermissionsSettingsModel {
 
 	const items = useMemo<PermissionItemModel[]>(
 		() =>
-			ITEM_DEFS.map((item) => ({
-				kind: item.kind,
-				field: item.field,
-				title: t(item.titleKey),
-				description: t(item.descKey),
-				icon: item.icon,
-				hideStatus: "hideStatus" in item ? item.hideStatus : undefined,
-			})),
+			isMac
+				? ITEM_DEFS.map((item) => ({
+						kind: item.kind,
+						field: item.field,
+						title: t(item.titleKey),
+						description: t(item.descKey),
+						icon: item.icon,
+						hideStatus: "hideStatus" in item ? item.hideStatus : undefined,
+					}))
+				: [],
 		[t],
 	);
 

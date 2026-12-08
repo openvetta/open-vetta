@@ -37,6 +37,14 @@ function statusWith(git: GitStatus) {
 
 function mockVetta(git: GitStatus) {
 	const api = {
+		config: {
+			get: vi.fn(async () => ({})),
+			set: vi.fn(async () => undefined),
+		},
+		models: {
+			get: vi.fn(async () => ({ providers: {} })),
+			set: vi.fn(async () => undefined),
+		},
 		runtimes: {
 			getStatus: vi.fn(async () => statusWith(git)),
 			reinstall: vi.fn(),
@@ -133,5 +141,13 @@ describe("EnvironmentSettings · Git", () => {
 		await user.click(await screen.findByRole("button", { name: "environmentGit.installManaged" }));
 		await waitFor(() => expect(screen.getByText("HTTP 404")).toBeTruthy());
 		expect(screen.getByText("environmentGit.missing")).toBeTruthy();
+	});
+
+	it("renders the network proxy section inside Environment & Network", async () => {
+		mockVetta({ available: true, source: "system", version: "2.39.5", install: { kind: "xcode-clt" } });
+		render(<EnvironmentSettings />);
+
+		expect(await screen.findByText("proxy.sectionTitle")).toBeTruthy();
+		expect(document.getElementById("general-network")).not.toBeNull();
 	});
 });

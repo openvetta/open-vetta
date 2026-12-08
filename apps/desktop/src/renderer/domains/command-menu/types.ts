@@ -53,6 +53,8 @@ export interface CommandMenuEntry {
 	readonly groupKey: CommandMenuGroupKey;
 	readonly title: string;
 	readonly subtitle?: string;
+	/** 隐式检索别名（不展示在 UI 上，仅用于辅助命中，如中英文术语）。 */
+	readonly keywords?: readonly string[];
 	/** iconify 类名。 */
 	readonly icon: string;
 	readonly badge?: string;

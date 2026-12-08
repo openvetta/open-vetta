@@ -4,9 +4,7 @@ import { UpdateCheckerAction } from "@vetta-org/theme-ui/overlays";
 import { GeneralSettingsView as ThemeGeneralSettingsView } from "@vetta-org/theme-ui/settings";
 import { BUILTIN_NOTIFICATION_SOUND_IDS, isBuiltinNotificationSoundId } from "@/shared/notification-preferences";
 import { SETTINGS_SECTION } from "../registry";
-import { ProxySettingsSection } from "./ProxySettingsSection";
 import type { GeneralSettingsModel } from "./useGeneralSettingsModel";
-import { useProxySettingsModel } from "./useProxySettingsModel";
 
 export interface GeneralSettingsViewProps {
 	model: GeneralSettingsModel;
@@ -15,7 +13,6 @@ export interface GeneralSettingsViewProps {
 /** Thin host adapter: model + updater pieces for SettingRow (no components/ui host chrome). */
 export function GeneralSettingsView({ model }: GeneralSettingsViewProps): JSX.Element {
 	const updates = useUpdateCheckerModel();
-	const proxy = useProxySettingsModel();
 
 	return (
 		<ThemeGeneralSettingsView
@@ -40,9 +37,6 @@ export function GeneralSettingsView({ model }: GeneralSettingsViewProps): JSX.El
 					progress={updates.progress}
 				/>
 			}
-			executionMode={model.executionMode}
-			onExecutionModeChange={(mode) => void model.actions.changeExecutionMode(mode)}
-			sandboxUnavailableReason={model.sandboxUnavailableReason}
 			linkOpenTarget={model.linkOpenTarget}
 			onLinkOpenTargetChange={model.actions.changeLinkOpenTarget}
 			notifications={{
@@ -80,7 +74,6 @@ export function GeneralSettingsView({ model }: GeneralSettingsViewProps): JSX.El
 			onDebugChange={model.actions.toggleDebug}
 			onExportDiagnostics={model.actions.exportDiagnostics}
 			onStartAppGuide={model.actions.startAppGuide}
-			networkSection={<ProxySettingsSection model={proxy} />}
 		/>
 	);
 }

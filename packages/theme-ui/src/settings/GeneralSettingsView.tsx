@@ -13,8 +13,8 @@ export interface GeneralSettingsViewLabels {
 	};
 	readonly workspaceTitle: string;
 	readonly workspaceDescription: string;
-	readonly sandboxTitle: string;
-	readonly sandboxDescription: string;
+	readonly sandboxTitle?: string;
+	readonly sandboxDescription?: string;
 	readonly linkOpenTarget: string;
 	readonly linkOpenTargetDescription: string;
 	readonly linkOpenTargetBuiltin: string;
@@ -28,8 +28,8 @@ export interface GeneralSettingsViewLabels {
 	readonly startAppGuideAction: string;
 	/** App updates row title, e.g. "当前版本". */
 	readonly appVersion: string;
-	readonly fullAccess: string;
-	readonly useSandbox: string;
+	readonly fullAccess?: string;
+	readonly useSandbox?: string;
 	readonly export: string;
 	readonly reset: string;
 }
@@ -49,9 +49,10 @@ export interface GeneralSettingsViewProps {
 	readonly updatesDescription: string;
 	readonly updatesAction: ReactNode;
 	readonly updatesDetail?: ReactNode;
-	readonly executionMode: string;
-	readonly onExecutionModeChange: (mode: string) => void;
-	readonly sandboxUnavailableReason: string | null;
+	/** 可选：已迁至「安全与权限」页；保留可选字段避免破坏历史调用方。 */
+	readonly executionMode?: string;
+	readonly onExecutionModeChange?: (mode: string) => void;
+	readonly sandboxUnavailableReason?: string | null;
 	/** 对话里网址链接的默认打开位置。 */
 	readonly linkOpenTarget: "builtin" | "system";
 	readonly onLinkOpenTargetChange: (target: "builtin" | "system") => void;
@@ -120,21 +121,23 @@ export function GeneralSettingsView({
 						</button>
 					</div>
 				</SettingRow>
-				<SettingRow title={labels.sandboxTitle} description={labels.sandboxDescription}>
-					<MotionSelect
-						value={executionMode}
-						onValueChange={onExecutionModeChange}
-						options={[
-							{ value: "full-access", label: labels.fullAccess },
-							{
-								value: "sandbox",
-								label: labels.useSandbox,
-								disabled: Boolean(sandboxUnavailableReason),
-								title: sandboxUnavailableReason ?? undefined,
-							},
-						]}
-					/>
-				</SettingRow>
+				{executionMode && onExecutionModeChange && labels.sandboxTitle && labels.fullAccess && labels.useSandbox ? (
+					<SettingRow title={labels.sandboxTitle} description={labels.sandboxDescription}>
+						<MotionSelect
+							value={executionMode}
+							onValueChange={onExecutionModeChange}
+							options={[
+								{ value: "full-access", label: labels.fullAccess },
+								{
+									value: "sandbox",
+									label: labels.useSandbox,
+									disabled: Boolean(sandboxUnavailableReason),
+									title: sandboxUnavailableReason ?? undefined,
+								},
+							]}
+						/>
+					</SettingRow>
+				) : null}
 				<SettingRow title={labels.linkOpenTarget} description={labels.linkOpenTargetDescription} border={false}>
 					<MotionSelect
 						value={linkOpenTarget}

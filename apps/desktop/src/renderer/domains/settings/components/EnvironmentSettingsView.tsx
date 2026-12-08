@@ -1,13 +1,17 @@
 import { EnvironmentSettingsView as ThemeEnvironmentSettingsView } from "@vetta-org/theme-ui/settings";
 import { SettingsAiAssist } from "../ai-assist";
 import { SETTINGS_SECTION } from "../registry";
+import { ProxySettingsSection } from "./ProxySettingsSection";
 import type { EnvironmentSettingsModel } from "./useEnvironmentSettingsModel";
+import { useProxySettingsModel } from "./useProxySettingsModel";
 
 export interface EnvironmentSettingsViewProps {
 	model: EnvironmentSettingsModel;
 }
 
 export function EnvironmentSettingsView({ model }: EnvironmentSettingsViewProps): JSX.Element {
+	const proxy = useProxySettingsModel();
+
 	return (
 		<ThemeEnvironmentSettingsView
 			busy={model.busy}
@@ -23,6 +27,7 @@ export function EnvironmentSettingsView({ model }: EnvironmentSettingsViewProps)
 			labels={model.labels}
 			mirrors={model.status?.mirrors ?? null}
 			mirrorsSection={SETTINGS_SECTION["environment-mirrors"]}
+			networkSection={<ProxySettingsSection model={proxy} />}
 			runtimeSection={SETTINGS_SECTION["environment-runtime"]}
 			status={model.status}
 			toolsSection={SETTINGS_SECTION["environment-tools"]}

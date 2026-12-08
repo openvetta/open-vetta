@@ -1,15 +1,49 @@
-import { useNavigate, useParams, useRouter, useSearch } from "@tanstack/react-router";
 import { Button } from "@shared/components/ui/button";
 import { useNarrowScreen } from "@shared/hooks/useNarrowScreen";
 import { isMac, isWindows } from "@shared/lib/platform";
+import { useShortcutScope } from "@shared/shortcuts";
 import { pageHeaderLeftSlotAtom, pageHeaderTitleHiddenAtom, type SettingsTab } from "@shared/store/atoms";
-import { useAtomValue, useSetAtom } from "jotai";
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useNavigate, useParams, useRouter, useSearch } from "@tanstack/react-router";
+import { useSetAtom } from "jotai";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { parseWorkspaceViewRef, workspaceViewNavKey } from "../../plugins/runtime/workspace-view-registry";
-import { filterVisibleSettingsTabs, findSettingsSection, SETTINGS_TABS } from "../registry";
-import type { SettingsNavigationItem, SettingsPageModel } from "./types";
+import {
+	filterVisibleSettingsTabs,
+	findSettingsSection,
+	getSettingsTabGroup,
+	SETTINGS_GROUPS,
+	SETTINGS_TABS,
+	type SettingsGroupId,
+	type SettingsSectionId,
+} from "../registry";
+import { SETTINGS_SEARCH_SHORTCUT } from "../search/useSettingsSearchModel";
+import type { SettingsNavigationGroup, SettingsNavigationItem, SettingsPageModel } from "./types";
 import { useExtensionsSettingsModel } from "./useExtensionsSettingsModel";
+
+const COLLAPSED_GROUPS_STORAGE_KEY = "vetta-settings-collapsed-groups";
+const SECTION_WAIT_TIMEOUT_MS = 2500;
+const VALID_GROUP_IDS = new Set<string>(SETTINGS_GROUPS.map((group) => group.id));
+
+function loadCollapsedGroups(): SettingsGroupId[] {
+	try {
+		const raw = localStorage.getItem(COLLAPSED_GROUPS_STORAGE_KEY);
+		if (!raw) return [];
+		const parsed: unknown = JSON.parse(raw);
+		if (!Array.isArray(parsed)) return [];
+		return parsed.filter((item): item is SettingsGroupId => typeof item === "string" && VALID_GROUP_IDS.has(item));
+	} catch {
+		return [];
+	}
+}
+
+function saveCollapsedGroups(groups: readonly SettingsGroupId[]): void {
+	try {
+		localStorage.setItem(COLLAPSED_GROUPS_STORAGE_KEY, JSON.stringify(groups));
+	} catch {
+		// 存储配额或隐私模式异常不影响导航交互。
+	}
+}
 
 export function useSettingsPageModel(): SettingsPageModel {
 	const { t } = useTranslation("settings");
@@ -21,7 +55,9 @@ export function useSettingsPageModel(): SettingsPageModel {
 	const setHeaderTitleHidden = useSetAtom(pageHeaderTitleHiddenAtom);
 	const setHeaderLeftSlot = useSetAtom(pageHeaderLeftSlotAtom);
 	const narrow = useNarrowScreen(1000);
-	const highlightingRef = useRef(false);
+	const [searchOpen, setSearchOpen] = useState(false);
+	const [collapsedGroupIds, setCollapsedGroupIds] = useState<SettingsGroupId[]>(() => loadCollapsedGroups());
+	const lastHighlightedRef = useRef<HTMLElement | null>(null);
 
 	useEffect(() => {
 		setHeaderTitleHidden(true);
@@ -44,9 +80,19 @@ export function useSettingsPageModel(): SettingsPageModel {
 		return () => setHeaderLeftSlot(null);
 	}, [setHeaderLeftSlot, router, tCommon]);
 
+	useShortcutScope({
+		id: "surface:settings-search",
+		kind: "surface",
+		active: !searchOpen,
+		exclusive: false,
+		bindings: useMemo(
+			() => [{ key: SETTINGS_SEARCH_SHORTCUT, run: () => setSearchOpen(true), when: "always" }],
+			[],
+		),
+	});
+
 	const visibleTabRegistrations = useMemo(
-		() =>
-			filterVisibleSettingsTabs(SETTINGS_TABS, { isMac, isWindows }),
+		() => filterVisibleSettingsTabs(SETTINGS_TABS, { isMac, isWindows }),
 		[],
 	);
 	const validTabKeys = useMemo(
@@ -55,6 +101,19 @@ export function useSettingsPageModel(): SettingsPageModel {
 	);
 	const activeTab: SettingsTab =
 		rawTab && validTabKeys.has(rawTab as SettingsTab) ? (rawTab as SettingsTab) : "general";
+
+	// 停在某个分组下的页面（含搜索或深链跳入）时，确保它所属的分组自动展开。
+	useEffect(() => {
+		const activeGroup = getSettingsTabGroup(activeTab);
+		if (!activeGroup) return;
+		setCollapsedGroupIds((current) => {
+			if (!current.includes(activeGroup)) return current;
+			const next = current.filter((id) => id !== activeGroup);
+			saveCollapsedGroups(next);
+			return next;
+		});
+	}, [activeTab]);
+
 	const sectionId = getTargetSectionId(search);
 	/** 设置壳内嵌打开的插件工作区视图；只有「更多选项」标签下才有意义。 */
 	const embeddedView = useMemo(() => {
@@ -79,39 +138,73 @@ export function useSettingsPageModel(): SettingsPageModel {
 		void navigate({
 			to: "/settings/$tab",
 			params: { tab: targetSection.tab },
-			search: { section: targetSection.id },
+			search: { section: targetSection.id, ...(navigationNonce ? { nav: navigationNonce } : {}) },
 		});
-	}, [activeTab, navigate, targetSection, validTabKeys]);
+	}, [activeTab, navigate, navigationNonce, targetSection, validTabKeys]);
 
+	// 跨 Tab 搜索/深链跳转时，子页是 React.lazy 懒加载的；如果初次查询 DOM 尚未挂载，
+	// 用带超时的 MutationObserver 等它挂载后立刻滚动定位并触发呼吸高亮。
 	useEffect(() => {
-		if (!targetSection || targetSection.tab !== activeTab || highlightingRef.current) return;
+		if (!targetSection || targetSection.tab !== activeTab) return;
 
-		const element = document.getElementById(targetSection.id);
-		if (!element) return;
+		let cancelled = false;
+		let breatheTimer: ReturnType<typeof setTimeout> | undefined;
+		let cleanupTimer: ReturnType<typeof setTimeout> | undefined;
+		let waitTimeout: ReturnType<typeof setTimeout> | undefined;
+		let observer: MutationObserver | undefined;
 
-		highlightingRef.current = true;
-		element.scrollIntoView({ behavior: "smooth", block: "center" });
+		const highlightElement = (element: HTMLElement) => {
+			if (cancelled) return;
+			observer?.disconnect();
+			observer = undefined;
+			if (waitTimeout) clearTimeout(waitTimeout);
 
-		const target =
-			document.querySelector<HTMLElement>(
-				`[data-setting-section-highlight-target="${targetSection.id}"]`,
-			) ??
-			(element.closest(".mb-6") as HTMLElement | null) ??
-			element;
+			if (lastHighlightedRef.current) {
+				lastHighlightedRef.current.classList.remove("setting-section-breathe");
+			}
 
-		const timer = setTimeout(() => {
-			target.classList.add("setting-section-breathe");
-		}, 500);
-		const cleanupTimer = setTimeout(() => {
-			target.classList.remove("setting-section-breathe");
-			highlightingRef.current = false;
-		}, 4100);
+			element.scrollIntoView?.({ behavior: "smooth", block: "center" });
+
+			const target =
+				document.querySelector<HTMLElement>(`[data-setting-section-highlight-target="${targetSection.id}"]`) ??
+				(element.closest(".mb-6") as HTMLElement | null) ??
+				element;
+			lastHighlightedRef.current = target;
+
+			breatheTimer = setTimeout(() => {
+				if (!cancelled) target.classList.add("setting-section-breathe");
+			}, 350);
+			cleanupTimer = setTimeout(() => {
+				target.classList.remove("setting-section-breathe");
+				if (lastHighlightedRef.current === target) lastHighlightedRef.current = null;
+			}, 3950);
+		};
+
+		const existing = document.getElementById(targetSection.id);
+		if (existing) {
+			highlightElement(existing);
+		} else if (typeof MutationObserver !== "undefined" && document.body) {
+			observer = new MutationObserver(() => {
+				const found = document.getElementById(targetSection.id);
+				if (found) highlightElement(found);
+			});
+			observer.observe(document.body, { childList: true, subtree: true });
+			waitTimeout = setTimeout(() => {
+				observer?.disconnect();
+				observer = undefined;
+			}, SECTION_WAIT_TIMEOUT_MS);
+		}
 
 		return () => {
-			clearTimeout(timer);
-			clearTimeout(cleanupTimer);
-			target.classList.remove("setting-section-breathe");
-			highlightingRef.current = false;
+			cancelled = true;
+			observer?.disconnect();
+			if (waitTimeout) clearTimeout(waitTimeout);
+			if (breatheTimer) clearTimeout(breatheTimer);
+			if (cleanupTimer) clearTimeout(cleanupTimer);
+			if (lastHighlightedRef.current) {
+				lastHighlightedRef.current.classList.remove("setting-section-breathe");
+				lastHighlightedRef.current = null;
+			}
 		};
 	}, [activeTab, navigationNonce, targetSection]);
 
@@ -153,6 +246,68 @@ export function useSettingsPageModel(): SettingsPageModel {
 		[extensionEntries, toNavigationItem, visibleTabRegistrations],
 	);
 
+	const groups = useMemo<readonly SettingsNavigationGroup[]>(() => {
+		const tabItemByKey = new Map(tabs.map((item) => [item.key, item]));
+		const grouped: SettingsNavigationGroup[] = [];
+		for (const group of SETTINGS_GROUPS) {
+			const groupTabs = visibleTabRegistrations
+				.filter((tab) => tab.group === group.id)
+				.flatMap((tab) => {
+					const item = tabItemByKey.get(tab.key);
+					return item ? [item] : [];
+				});
+			if (groupTabs.length === 0) continue;
+			grouped.push({
+				id: group.id,
+				label: t(group.labelKey),
+				...(group.standalone ? { standalone: true } : {}),
+				tabs: groupTabs,
+			});
+		}
+		return grouped;
+	}, [t, tabs, visibleTabRegistrations]);
+
+	const onToggleGroup = useCallback((groupId: string) => {
+		if (!VALID_GROUP_IDS.has(groupId)) return;
+		const id = groupId as SettingsGroupId;
+		setCollapsedGroupIds((current) => {
+			const next = current.includes(id) ? current.filter((item) => item !== id) : [...current, id];
+			saveCollapsedGroups(next);
+			return next;
+		});
+	}, []);
+
+	const onSelectTab = useCallback(
+		(tab: SettingsTab) => {
+			// 显式落到标签本身：从内嵌的插件视图切回设置项时要把 `view` 清掉。
+			void navigate({ to: "/settings/$tab", params: { tab }, search: {} });
+		},
+		[navigate],
+	);
+
+	const onSelectSection = useCallback(
+		(tab: SettingsTab, section: SettingsSectionId) => {
+			void navigate({
+				to: "/settings/$tab",
+				params: { tab },
+				search: { section, nav: String(Date.now()) },
+			});
+		},
+		[navigate],
+	);
+
+	const searchExtensions = useMemo(
+		() =>
+			extensionEntries.map((entry) => ({
+				key: entry.key,
+				label: entry.label,
+				icon: entry.icon,
+				pluginName: entry.pluginName,
+				description: entry.description,
+			})),
+		[extensionEntries],
+	);
+
 	return {
 		activeTab,
 		embeddedView,
@@ -165,11 +320,18 @@ export function useSettingsPageModel(): SettingsPageModel {
 		},
 		betaBadgeLabel: t("betaBadge"),
 		narrow,
-		onSelectTab: (tab) => {
-			// 显式落到标签本身：从内嵌的插件视图切回设置项时要把 `view` 清掉。
-			void navigate({ to: "/settings/$tab", params: { tab }, search: {} });
-		},
+		onSelectTab,
+		onSelectSection,
 		tabs,
+		groups,
+		collapsedGroupIds,
+		onToggleGroup,
+		searchOpen,
+		searchTriggerLabel: t("settingsSearch.trigger"),
+		searchShortcut: SETTINGS_SEARCH_SHORTCUT,
+		onOpenSearch: () => setSearchOpen(true),
+		onCloseSearch: () => setSearchOpen(false),
+		searchExtensions,
 		title: t("title"),
 	};
 }

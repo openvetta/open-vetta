@@ -1,5 +1,6 @@
 import type { JSX } from "react";
 import { Button, cn } from "@vetta-org/ui";
+import { MotionSelect } from "./MotionSelect";
 import { SettingRow, SettingSection, type SettingSectionMeta } from "./SettingChrome";
 
 export type PermissionStatusView = "granted" | "denied" | "unknown";
@@ -10,6 +11,19 @@ export interface PermissionItemView {
 	readonly id: string;
 	readonly status: PermissionStatusView;
 	readonly title: string;
+}
+
+export interface ExecutionSecurityViewProps {
+	readonly executionMode: string;
+	readonly onExecutionModeChange: (mode: string) => void;
+	readonly sandboxUnavailableReason: string | null;
+	readonly labels: {
+		readonly sectionTitle: string;
+		readonly title: string;
+		readonly description: string;
+		readonly fullAccess: string;
+		readonly useSandbox: string;
+	};
 }
 
 export interface PermissionsSettingsViewLabels {
@@ -23,6 +37,8 @@ export interface PermissionsSettingsViewLabels {
 
 export interface PermissionsSettingsViewProps {
 	readonly error: string | null;
+	readonly execution?: ExecutionSecurityViewProps;
+	readonly executionSection?: SettingSectionMeta;
 	readonly items: readonly PermissionItemView[];
 	readonly labels: PermissionsSettingsViewLabels;
 	readonly onOpen: (id: string) => void;
@@ -58,6 +74,8 @@ function StatusBadge({
 
 export function PermissionsSettingsView({
 	error,
+	execution,
+	executionSection,
 	items,
 	labels,
 	onOpen,
@@ -74,29 +92,55 @@ export function PermissionsSettingsView({
 				</div>
 			)}
 
-			<SettingSection title={labels.sectionSystem} section={section}>
-				{items.map((item, idx) => {
-					const isGranted = item.status === "granted";
-					const buttonLabel =
-						item.hideStatus || isGranted ? labels.checkInSystemSettings : labels.goToAuthorize;
-					return (
-						<SettingRow
-							key={item.id}
-							title={item.title}
-							description={item.description}
-							border={idx < items.length - 1}
-						>
-							<div className="flex items-center gap-3">
-								{!item.hideStatus && <StatusBadge status={item.status} labels={labels.status} />}
-								<Button variant="field" onClick={() => onOpen(item.id)}>
-									<span className="icon-[mdi--open-in-new] h-3.5 w-3.5 text-muted-foreground" />
-									{buttonLabel}
-								</Button>
-							</div>
-						</SettingRow>
-					);
-				})}
-			</SettingSection>
+			{execution && executionSection ? (
+				<SettingSection title={execution.labels.sectionTitle} section={executionSection}>
+					<SettingRow
+						title={execution.labels.title}
+						description={execution.labels.description}
+						border={false}
+					>
+						<MotionSelect
+							value={execution.executionMode}
+							onValueChange={execution.onExecutionModeChange}
+							options={[
+								{ value: "full-access", label: execution.labels.fullAccess },
+								{
+									value: "sandbox",
+									label: execution.labels.useSandbox,
+									disabled: Boolean(execution.sandboxUnavailableReason),
+									title: execution.sandboxUnavailableReason ?? undefined,
+								},
+							]}
+						/>
+					</SettingRow>
+				</SettingSection>
+			) : null}
+
+			{items.length > 0 ? (
+				<SettingSection title={labels.sectionSystem} section={section}>
+					{items.map((item, idx) => {
+						const isGranted = item.status === "granted";
+						const buttonLabel =
+							item.hideStatus || isGranted ? labels.checkInSystemSettings : labels.goToAuthorize;
+						return (
+							<SettingRow
+								key={item.id}
+								title={item.title}
+								description={item.description}
+								border={idx < items.length - 1}
+							>
+								<div className="flex items-center gap-3">
+									{!item.hideStatus && <StatusBadge status={item.status} labels={labels.status} />}
+									<Button variant="field" onClick={() => onOpen(item.id)}>
+										<span className="icon-[mdi--open-in-new] h-3.5 w-3.5 text-muted-foreground" />
+										{buttonLabel}
+									</Button>
+								</div>
+							</SettingRow>
+						);
+					})}
+				</SettingSection>
+			) : null}
 		</div>
 	);
 }

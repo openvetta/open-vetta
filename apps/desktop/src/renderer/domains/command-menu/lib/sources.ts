@@ -7,9 +7,12 @@ import { resolveDesktopSessionOpenTarget } from "@/shared/session-access";
 import type { DesktopSessionSearchResult } from "@/shared/session-search";
 import {
 	filterVisibleSettingsTabs,
+	getSettingsSectionKeywordsKey,
+	isSettingsSectionVisible,
 	type RegisteredSettingsSection,
 	SETTINGS_SECTIONS,
 	SETTINGS_TABS,
+	type SettingsSearchKeywordsKey,
 	type SettingsTabLabelKey,
 	type SettingsTabVisibilityContext,
 } from "../../settings/registry";
@@ -24,7 +27,10 @@ import type { CommandMenuEntry } from "../types";
  * 设置目录用到的 i18n key 联合。保持字面量而非 string：i18next 的键是有类型的，
  * 放宽成 string 会让 `t()` 失去校验，改错一个 key 只能在运行时看到原样回显。
  */
-export type CommandMenuSettingsLabelKey = SettingsTabLabelKey | NonNullable<RegisteredSettingsSection["titleKey"]>;
+export type CommandMenuSettingsLabelKey =
+	| SettingsTabLabelKey
+	| NonNullable<RegisteredSettingsSection["titleKey"]>
+	| SettingsSearchKeywordsKey;
 
 /** 会被重定向到能力页的设置 section（ADR-0049），从目录里剔除，避免"点了跳到别处"。 */
 const REDIRECTED_SETTINGS_TAB = "mcp";
@@ -144,10 +150,15 @@ export function buildSettingsEntries(
 	const entries: CommandMenuEntry[] = [];
 	for (const [index, section] of SETTINGS_SECTIONS.entries()) {
 		if (section.tab === REDIRECTED_SETTINGS_TAB) continue;
+		if (!isSettingsSectionVisible(section, visibility)) continue;
 		// 平台 / 账号维度不可见的标签，其 section 也不该被搜到：点进去只会落到兜底标签。
 		const tab = tabByKey.get(section.tab);
 		if (!tab) continue;
 		const titleKey: CommandMenuSettingsLabelKey | undefined = section.titleKey;
+		const keywordsKey = getSettingsSectionKeywordsKey(section.id);
+		const rawKeywords = keywordsKey ? translate(keywordsKey) : undefined;
+		const keywords =
+			rawKeywords && rawKeywords !== keywordsKey ? rawKeywords.split(/\s+/).filter(Boolean) : undefined;
 		entries.push({
 			id: `settings:${section.id}`,
 			groupKey: "settings",
@@ -155,6 +166,7 @@ export function buildSettingsEntries(
 			// section 收窄成 never（当前每条都带 titleKey，但契约上它是可选的）。
 			title: titleKey ? translate(titleKey) : section.title,
 			subtitle: translate(tab.labelKey),
+			...(keywords?.length ? { keywords } : {}),
 			icon: tab.icon,
 			order: index,
 			action: { kind: "openSettingsSection", tab: section.tab, section: section.id },

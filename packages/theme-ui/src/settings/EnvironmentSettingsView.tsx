@@ -54,6 +54,8 @@ export interface EnvironmentSettingsViewProps {
 	readonly runtimeSection: SettingSectionMeta;
 	readonly toolsSection: SettingSectionMeta;
 	readonly mirrorsSection: SettingSectionMeta;
+	/** 网络代理区块，由宿主注入（需要读 models.json 的服务商列表）。 */
+	readonly networkSection?: ReactNode;
 	readonly status: {
 		readonly node: EnvironmentRuntimeStatusView;
 		readonly python: EnvironmentRuntimeStatusView;
@@ -133,6 +135,7 @@ export function EnvironmentSettingsView({
 	labels,
 	mirrors,
 	mirrorsSection,
+	networkSection,
 	onReinstall,
 	runtimeSection,
 	status,
@@ -193,6 +196,8 @@ export function EnvironmentSettingsView({
 					<span className="text-[12px] text-muted-foreground">{mirrors?.pipIndexUrl ?? "—"}</span>
 				</SettingRow>
 			</SettingSection>
+
+			{networkSection}
 		</div>
 	);
 }

@@ -113,6 +113,7 @@ export type {
 } from "./NotificationSoundStage";
 export { NotificationSoundStage } from "./NotificationSoundStage";
 export type {
+	ExecutionSecurityViewProps,
 	PermissionItemView,
 	PermissionStatusView,
 	PermissionsSettingsViewLabels,
@@ -190,7 +191,13 @@ export {
 } from "./SettingsFormFields";
 export type { SettingsPageShellViewProps } from "./SettingsPageShellView";
 export { SettingsPageShellView } from "./SettingsPageShellView";
-export type { SettingsSidebarTabItem, SettingsSidebarViewProps } from "./SettingsSidebarView";
+export type {
+	SettingsSidebarChildItem,
+	SettingsSidebarGroupItem,
+	SettingsSidebarSearchTrigger,
+	SettingsSidebarTabItem,
+	SettingsSidebarViewProps,
+} from "./SettingsSidebarView";
 export { SettingsSidebarView } from "./SettingsSidebarView";
 export type { ShortcutRecorderViewProps } from "./ShortcutRecorderView";
 export { ShortcutRecorderView } from "./ShortcutRecorderView";

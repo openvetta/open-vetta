@@ -11,8 +11,6 @@ import {
 	debugModeAtom,
 	type LinkOpenTarget,
 	linkOpenTargetAtom,
-	type SessionExecutionMode,
-	sessionExecutionModeAtom,
 	setLinkOpenTargetAtom,
 	workspacePathAtom,
 } from "@shared/store/atoms";
@@ -26,7 +24,6 @@ import { recordSettingsUsage } from "./recordSettingsUsage";
 
 export interface GeneralSettingsModel {
 	actions: {
-		changeExecutionMode: (mode: string) => Promise<void>;
 		exportDiagnostics: () => void;
 		changeLinkOpenTarget: (target: LinkOpenTarget) => void;
 		resetWorkspace: () => Promise<void>;
@@ -43,7 +40,6 @@ export interface GeneralSettingsModel {
 		changeNotificationSound: (soundId: BuiltinNotificationSoundId) => void;
 	};
 	debugMode: boolean;
-	executionMode: SessionExecutionMode;
 	linkOpenTarget: LinkOpenTarget;
 	labels: GeneralSettingsLabels;
 	notificationsEnabled: boolean;
@@ -51,7 +47,6 @@ export interface GeneralSettingsModel {
 	notificationSoundId: BuiltinNotificationSoundId;
 	/** The cue now playing from the picker; `key` changes on every play, even of the same sound. */
 	notificationSoundPlayback: NotificationSoundPlayback | null;
-	sandboxUnavailableReason: string | null;
 	workspacePath: string;
 }
 
@@ -67,14 +62,11 @@ interface GeneralSettingsLabels {
 	export: string;
 	exportDiagnostics: string;
 	exportDiagnosticsDescription: string;
-	fullAccess: string;
 	linkOpenTarget: string;
 	linkOpenTargetDescription: string;
 	linkOpenTargetBuiltin: string;
 	linkOpenTargetSystem: string;
 	reset: string;
-	sandboxDescription: string;
-	sandboxTitle: string;
 	sections: {
 		app: string;
 		basics: string;
@@ -103,7 +95,6 @@ interface GeneralSettingsLabels {
 	notificationSounds: Record<BuiltinNotificationSoundId, string>;
 	notificationSoundDescriptions: Record<BuiltinNotificationSoundId, string>;
 	title: string;
-	useSandbox: string;
 	workspaceDescription: string;
 	workspaceTitle: string;
 }
@@ -112,12 +103,10 @@ export function useGeneralSettingsModel(): GeneralSettingsModel {
 	const { t } = useTranslation("settings");
 	const [workspacePath, setWorkspacePath] = useAtom(workspacePathAtom);
 	const [debugMode, setDebugMode] = useAtom(debugModeAtom);
-	const [executionMode, setExecutionMode] = useAtom(sessionExecutionModeAtom);
 	const setConfirmDialog = useSetAtom(confirmDialogAtom);
 	const setDiagnosticsExportDialogOpen = useSetAtom(diagnosticsExportDialogOpenAtom);
 	const linkOpenTarget = useAtomValue(linkOpenTargetAtom);
 	const setLinkOpenTarget = useSetAtom(setLinkOpenTargetAtom);
-	const [sandboxUnavailableReason, setSandboxUnavailableReason] = useState<string | null>(null);
 	const [notificationsEnabled, setNotificationsEnabled] = useState(true);
 	const [notificationPreferences, setNotificationPreferences] = useState(DEFAULT_NOTIFICATION_PREFERENCES);
 	const [notificationSoundPlayback, setNotificationSoundPlayback] = useState<NotificationSoundPlayback | null>(null);
@@ -126,19 +115,8 @@ export function useGeneralSettingsModel(): GeneralSettingsModel {
 		void window.vetta.config.get().then((config) => {
 			setNotificationsEnabled(config.notificationsEnabled !== false);
 			setNotificationPreferences(config.notificationPreferences);
-			const mode = config.defaultExecutionMode ?? "full-access";
-			setExecutionMode(mode);
-			localStorage.setItem("vetta-session-execution-mode", mode);
-			const capability = config.sandbox ?? config.linuxSandbox;
-			if (capability?.status === "unavailable") {
-				const reason = capability.reason ?? "unknown_error";
-				const platform = "platform" in capability ? capability.platform : "linux";
-				setSandboxUnavailableReason(t("sandboxUnavailable", { platform, reason }));
-				return;
-			}
-			setSandboxUnavailableReason(null);
 		});
-	}, [setExecutionMode, t]);
+	}, []);
 
 	const selectWorkspace = useCallback(async () => {
 		const selected = await window.vetta.dialog.selectFolder();
@@ -216,26 +194,6 @@ export function useGeneralSettingsModel(): GeneralSettingsModel {
 		[updateNotificationPreferences],
 	);
 
-	const changeExecutionMode = useCallback(
-		async (mode: string) => {
-			const nextMode = mode as SessionExecutionMode;
-			if (nextMode === executionMode) return;
-			if (nextMode === "sandbox" && sandboxUnavailableReason) return;
-			const previousMode = executionMode;
-			setExecutionMode(nextMode);
-			localStorage.setItem("vetta-session-execution-mode", nextMode);
-			try {
-				await window.vetta.config.set({ defaultExecutionMode: nextMode });
-				recordSettingsUsage({ tab: "general", action: "changed", target: "execution-mode", value: nextMode });
-			} catch (error) {
-				setExecutionMode(previousMode);
-				localStorage.setItem("vetta-session-execution-mode", previousMode);
-				console.error("[GeneralSettings] failed to switch execution mode:", error);
-			}
-		},
-		[executionMode, sandboxUnavailableReason, setExecutionMode],
-	);
-
 	const changeLinkOpenTarget = useCallback(
 		(target: LinkOpenTarget) => {
 			if (target === linkOpenTarget) return;
@@ -260,14 +218,11 @@ export function useGeneralSettingsModel(): GeneralSettingsModel {
 			export: t("export"),
 			exportDiagnostics: t("exportDiagnostics"),
 			exportDiagnosticsDescription: t("exportDiagnosticsDescription"),
-			fullAccess: t("fullAccess"),
 			linkOpenTarget: t("linkOpenTarget"),
 			linkOpenTargetDescription: t("linkOpenTargetDescription"),
 			linkOpenTargetBuiltin: t("linkOpenTargetBuiltin"),
 			linkOpenTargetSystem: t("linkOpenTargetSystem"),
 			reset: t("reset"),
-			sandboxDescription: t("sandboxDescription"),
-			sandboxTitle: t("sandbox.title"),
 			sections: {
 				app: t(SETTINGS_SECTION["general-app"].titleKey),
 				basics: t(SETTINGS_SECTION["general-basics"].titleKey),
@@ -319,7 +274,6 @@ export function useGeneralSettingsModel(): GeneralSettingsModel {
 				"rising-triad": t("notificationSoundRisingTriadDescription"),
 			},
 			title: t("general"),
-			useSandbox: t("useSandbox"),
 			workspaceDescription: t("workspaceDescription"),
 			workspaceTitle: t("workspace.title"),
 		}),
@@ -328,7 +282,6 @@ export function useGeneralSettingsModel(): GeneralSettingsModel {
 
 	return {
 		actions: {
-			changeExecutionMode,
 			changeLinkOpenTarget,
 			exportDiagnostics,
 			resetWorkspace,
@@ -362,14 +315,12 @@ export function useGeneralSettingsModel(): GeneralSettingsModel {
 			},
 		},
 		debugMode,
-		executionMode,
 		linkOpenTarget,
 		labels,
 		notificationsEnabled,
 		notificationPreferences,
 		notificationSoundId: notificationPreferences.events.completed.soundId ?? DEFAULT_NOTIFICATION_SOUND_ID,
 		notificationSoundPlayback,
-		sandboxUnavailableReason,
 		workspacePath,
 	};
 }

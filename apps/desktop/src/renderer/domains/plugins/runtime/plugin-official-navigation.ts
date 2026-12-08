@@ -1,7 +1,7 @@
 import { prefillNewSessionInputDraft } from "@shared/store/session-input-draft";
 import type { PluginOfficialApi } from "@vetta-org/plugin-sdk";
-import { isAppearanceUiThemeEnabled } from "../../../../shared/feature-flags";
 import {
+	isSettingsSectionVisible,
 	SETTINGS_SECTIONS,
 	SETTINGS_TABS,
 	type SettingsSectionRegistration,
@@ -111,15 +111,8 @@ function isAbsolutePath(value: string): boolean {
 	return value.startsWith("/") || /^[a-zA-Z]:[\\/]/.test(value);
 }
 
-function isSettingsSectionVisible(section: SettingsSectionRegistration): boolean {
-	if (section.id === "appearance-ui-theme") return isAppearanceUiThemeEnabled();
-	// 桌宠装饰分区暂隐藏（与 PetSettingsView.showDecorationSection=false 对齐）
-	if (section.id === "pet-decoration") return false;
-	return true;
-}
-
 function getVisibleSettingsSections(): readonly SettingsSectionRegistration[] {
-	return SETTINGS_SECTIONS.filter(isSettingsSectionVisible);
+	return SETTINGS_SECTIONS.filter((section) => isSettingsSectionVisible(section));
 }
 
 function getSettingsTabsByKey(): Map<string, SettingsTabRegistration> {

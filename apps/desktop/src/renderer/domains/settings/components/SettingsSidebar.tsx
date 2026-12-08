@@ -15,6 +15,14 @@ export function SettingsSidebar({ model }: SettingsSidebarProps): JSX.Element {
 			onSelectTab={(tab) => model.onSelectTab(tab as typeof model.activeTab)}
 			onTabIntent={prefetchSettingsTab}
 			tabs={model.tabs}
+			groups={model.groups}
+			collapsedGroupIds={model.collapsedGroupIds}
+			onToggleGroup={model.onToggleGroup}
+			search={{
+				label: model.searchTriggerLabel,
+				shortcut: model.searchShortcut,
+				onOpen: model.onOpenSearch,
+			}}
 			onSelectChild={model.onSelectNavigationChild}
 			activeChildKey={model.activeNavigationChildKey}
 			title={model.title}
