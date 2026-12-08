@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { PluginCommandApi, PluginConversationApi } from "@vetta-org/plugin-sdk";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { getFileIcon } from "@vetta-org/theme-ui/shared/fileIcons";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GitPanel } from "../src/components/GitPanel";
 import { GitTurnCard } from "../src/components/GitTurnCard";
@@ -155,6 +156,15 @@ describe("reviewing a turn from the card and the panel", () => {
 		await waitFor(() => expect(getTurnReview(root)?.comments).toEqual([]));
 		expect((screen.getByLabelText("review.feedbackTitle") as HTMLTextAreaElement).value).toBe("");
 		expect(screen.getByText("review.title(count=2)")).toBeTruthy();
+	});
+
+	it("gives each file of the turn the same icon the file panel shows", async () => {
+		render(<GitTurnCard />);
+
+		for (const name of ["app.ts", "notes.md"]) {
+			const icon = screen.getByTitle(name).querySelector("span[aria-hidden]") as HTMLElement;
+			expect(icon.className).toContain(getFileIcon(name, false));
+		}
 	});
 
 	it("keeps the feedback when the host could not send it", async () => {
