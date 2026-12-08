@@ -1,8 +1,8 @@
 import { useTranslation } from "@vetta-org/plugin-sdk";
+import { Markdown } from "@vetta-org/theme-ui/plugin-ui";
 import { Button } from "@vetta-org/ui";
 import type { CommitNode } from "../../git/types";
 import { CopyIcon } from "../icons";
-import { CommitMessage } from "./CommitMessage";
 
 /** Metadata header for a commit: subject, body, short hash (copyable), author, date. */
 export function CommitMeta({ node }: { node: CommitNode }): JSX.Element {
@@ -15,7 +15,7 @@ export function CommitMeta({ node }: { node: CommitNode }): JSX.Element {
 			<div className="text-[13px] font-medium leading-snug text-foreground">{node.subject}</div>
 			{node.body.trim() && (
 				<div className="mt-1.5">
-					<CommitMessage body={node.body.trim()} />
+					<Markdown text={node.body.trim()} className="break-words" />
 				</div>
 			)}
 			<div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px] text-muted-foreground">
