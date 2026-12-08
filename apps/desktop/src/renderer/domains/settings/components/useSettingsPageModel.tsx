@@ -1,7 +1,15 @@
 import { useNavigate, useParams, useRouter, useSearch } from "@tanstack/react-router";
 import { useNarrowScreen } from "@shared/hooks/useNarrowScreen";
 import { isMac, isWindows } from "@shared/lib/platform";
-import { commandMenuOpenAtom, pageHeaderInfoAtom, pageHeaderLeftSlotAtom, pageHeaderRightSlotAtom, pageHeaderTitleAtom, type SettingsTab } from "@shared/store/atoms";
+import {
+	commandMenuOpenAtom,
+	pageHeaderImmersiveAtom,
+	pageHeaderInfoAtom,
+	pageHeaderLeftSlotAtom,
+	pageHeaderRightSlotAtom,
+	pageHeaderTitleAtom,
+	type SettingsTab,
+} from "@shared/store/atoms";
 import { ButtonGroup, ButtonGroupItem } from "@vetta-org/ui/button-group";
 import { chromeButtonGroupVariant } from "@vetta-org/theme-ui/shared";
 import { useAtomValue, useSetAtom } from "jotai";
@@ -23,19 +31,22 @@ export function useSettingsPageModel(): SettingsPageModel {
 	const setHeaderTitle = useSetAtom(pageHeaderTitleAtom);
 	const setHeaderInfo = useSetAtom(pageHeaderInfoAtom);
 	const setHeaderAction = useSetAtom(pageHeaderRightSlotAtom);
+	const setHeaderImmersive = useSetAtom(pageHeaderImmersiveAtom);
 	const setCommandMenuOpen = useSetAtom(commandMenuOpenAtom);
 	const narrow = useNarrowScreen(1000);
 	const highlightingRef = useRef(false);
 
-	// 子页各自写入标题/说明/右上角操作；离开设置页时在这里统一复位，避免带出到别的路由。
-	useEffect(
-		() => () => {
+	// 沉浸式页头：设置内容从窗口顶边开始，页头浮在上面；离开设置页时一并复位，
+	// 连同子页写入的标题/说明/右上角操作，避免带出到别的路由。
+	useEffect(() => {
+		setHeaderImmersive(true);
+		return () => {
+			setHeaderImmersive(false);
 			setHeaderTitle(null);
 			setHeaderInfo(null);
 			setHeaderAction(null);
-		},
-		[setHeaderAction, setHeaderInfo, setHeaderTitle],
-	);
+		};
+	}, [setHeaderAction, setHeaderImmersive, setHeaderInfo, setHeaderTitle]);
 
 	useEffect(() => {
 		const back = tCommon("actions.back");

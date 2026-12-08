@@ -126,7 +126,7 @@ export function SettingsSidebarView({
 	const { ref, sync, maskImage } = useFadeEdges();
 
 	return (
-		<div className={cn("flex min-h-0 shrink-0 flex-col", narrow ? "w-14" : "w-[200px]")}>
+		<div className={cn("settings-sidebar-surface flex min-h-0 shrink-0 flex-col", narrow ? "w-14" : "w-[200px]")}>
 			{/* 侧栏不再顶一个「设置」大标题，只留一道拖拽条，入口贴着窗口控制按钮开始。 */}
 			<div className="drag-region h-1 shrink-0" />
 			<nav
