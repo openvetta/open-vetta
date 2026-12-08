@@ -52,6 +52,8 @@ export interface ContextCompositionSectionInput {
 	readonly source: ContextSectionSource;
 	/** Sensitive content is used only during estimation and is never copied into the report. */
 	readonly content?: string;
+	/** Fixed cost of binary attachments (images) carried outside `content`, added to its estimate. */
+	readonly attachmentTokens?: number;
 }
 
 export interface TokenEstimateRequest {
