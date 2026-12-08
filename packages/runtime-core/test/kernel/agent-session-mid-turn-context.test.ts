@@ -226,6 +226,60 @@ describe("AgentSession context delivered during an active turn", () => {
 		expect(steeringContextIndex).toBeGreaterThan(firstToolResultIndex);
 		expect(summary.at(-1)).toBe("turn.completed");
 	});
+
+	it("rejects unpersisted continuation waiters without restarting when cancelled during delivery wait", async () => {
+		const assistantAppendEntered = deferred<void>();
+		const releaseAssistantAppend = deferred<void>();
+		const toolFinished = deferred<void>();
+		let pausedAssistantAppend = false;
+		let notificationOutcome: Promise<string> | undefined;
+
+		const harness = await createHarness({
+			responses: [toolUse([call("call-1", "wait")]), text("should never run")],
+			tools: [
+				{
+					name: "wait",
+					output: "waited",
+					afterExecute: (session) => {
+						notificationOutcome = session.requestContinuation([notificationRecord("task finished")]).then(
+							() => "resolved",
+							(error: unknown) => `rejected:${error instanceof Error ? error.message : String(error)}`,
+						);
+						toolFinished.resolve();
+					},
+				},
+			],
+			beforeAppend: async (events) => {
+				const isFirstToolUseAssistant = events.some(
+					(event) =>
+						event.type === "message.appended" &&
+						event.message.role === "assistant" &&
+						event.message.stopReason === "toolUse",
+				);
+				if (!isFirstToolUseAssistant || pausedAssistantAppend) return;
+				pausedAssistantAppend = true;
+				assistantAppendEntered.resolve();
+				await releaseAssistantAppend.promise;
+			},
+		});
+
+		const turnPromise = harness.session.send({ message: user("start") });
+		await Promise.all([assistantAppendEntered.promise, toolFinished.promise]);
+		await flushMicrotasks();
+
+		const cancelPromise = harness.session.cancel("user stopped");
+		releaseAssistantAppend.resolve();
+
+		const [result] = await Promise.all([turnPromise, cancelPromise]);
+		await flushMicrotasks();
+
+		expect(result.status).toBe("cancelled");
+		expect(await notificationOutcome).toBe("rejected:Pending continuation was cancelled");
+		expect(await harness.turnIds()).toEqual(["turn-1"]);
+		expect(await harness.contextAppendedTurnIds()).toEqual([]);
+		expect(harness.modelRequests).toHaveLength(1);
+		expect(harness.session.state).toBe("idle");
+	});
 });
 
 async function createHarness(options: {

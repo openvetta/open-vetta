@@ -372,6 +372,10 @@ export class StatelessAgentCoreTurnEngine implements TurnEnginePort {
 				: undefined,
 			takeContextMessages: inputQueue?.takeAsyncContext
 				? async ({ signal }) => {
+						// 先等前置事件落盘再从 AgentSession 取走续跑上下文，确保等待期间触发 cancel() 时
+						// 未落盘的 continuation waiters 仍由 Session 持有并被正确拒绝，而非随 cancelled turn 误 resolve。
+						await eventDelivery.waitForCurrentDelivery(signal);
+						signal.throwIfAborted();
 						const context = inputQueue.takeAsyncContext?.() ?? [];
 						return context.length > 0
 							? this.consumeQueuedInputs([{ context }], request, identities, eventDelivery, signal)
