@@ -2338,7 +2338,9 @@
       "requests": "模型请求",
       "inputHint": "缓存命中 {{rate}} · {{value}}",
       "outputHint": "占总用量 {{rate}}",
-      "requestsHint": "含工具调用后的每轮续写"
+      "requestsHint": "含工具调用后的每轮续写",
+      "cost": "估算花费",
+      "costHint": "按模型单价估算，未配置单价的不计入"
     },
     "sections": {
       "trend": "用量趋势",
@@ -2354,7 +2356,8 @@
     "table": {
       "model": "模型",
       "total": "合计",
-      "share": "占比"
+      "share": "占比",
+      "cost": "估算花费"
     },
     "series": {
       "unknown": "未知模型",

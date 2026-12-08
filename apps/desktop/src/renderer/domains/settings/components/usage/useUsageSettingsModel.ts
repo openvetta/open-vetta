@@ -1,5 +1,6 @@
 import type { UsageReport, UsageReportSeries } from "@preload/api-types/app-monitor";
 import { waitForCommittedPaint } from "@shared/lib/committed-paint";
+import { formatUsdCost } from "@shared/lib/format-cost";
 import { resolvedThemeAtom, themeNameAtom } from "@shared/store/atoms";
 import { useAtomValue } from "jotai";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -40,7 +41,7 @@ const DEFAULT_PRESET: UsageRangePreset = "today";
 export type UsageLoadStatus = "loading" | "ready" | "error";
 
 export interface UsageCardModel {
-	key: "input" | "output" | "requests";
+	key: "input" | "output" | "requests" | "cost";
 	label: string;
 	value: string;
 	/** Solar icon class for the corner glyph. */
@@ -83,6 +84,8 @@ export interface UsageTableRowModel {
 	/** "In 1.2K · Out 300 · Cache 4K / 0" */
 	detail: string;
 	total: string;
+	/** 估算花费；该行没有任何计价时为 null。 */
+	cost: string | null;
 	share: number;
 	shareLabel: string;
 }
@@ -132,6 +135,7 @@ export interface UsageSettingsModel {
 			model: string;
 			total: string;
 			share: string;
+			cost: string;
 		};
 		ticket: UsageTicketDialogLabels;
 		emptyTitle: string;
@@ -343,10 +347,11 @@ export function useUsageSettingsModel(): UsageSettingsModel {
 					cache: `${formatters.tokens(row.totals.cacheReadTokens)} / ${formatters.tokens(row.totals.cacheWriteTokens)}`,
 				}),
 				total: formatters.tokens(row.tokens),
+				cost: row.totals.costTotal > 0 ? formatUsdCost(row.totals.costTotal, intlLocale) : null,
 				share: row.share,
 				shareLabel: formatters.share(row.share),
 			})),
-		[colors, formatters, seriesLabel, summary, t],
+		[colors, formatters, intlLocale, seriesLabel, summary, t],
 	);
 
 	const distribution = useMemo<UsageSettingsModel["distribution"]>(() => {
@@ -468,8 +473,20 @@ export function useUsageSettingsModel(): UsageSettingsModel {
 				color: TONE.green,
 				hint: { icon: "icon-[solar--info-circle-linear]", text: t("usage.cards.requestsHint") },
 			},
+			...(totals.costTotal > 0
+				? [
+						{
+							key: "cost" as const,
+							label: t("usage.cards.cost"),
+							value: formatUsdCost(totals.costTotal, intlLocale),
+							icon: "icon-[solar--wallet-money-linear]",
+							color: TONE.magenta,
+							hint: { icon: "icon-[solar--info-circle-linear]", text: t("usage.cards.costHint") },
+						},
+					]
+				: []),
 		];
-	}, [formatters, summary, t]);
+	}, [formatters, intlLocale, summary, t]);
 
 	const heatmap = useMemo(
 		() => (report && range ? buildUsageHeatmap(index, report.today, range) : null),
@@ -614,6 +631,7 @@ export function useUsageSettingsModel(): UsageSettingsModel {
 				model: t("usage.table.model"),
 				total: t("usage.table.total"),
 				share: t("usage.table.share"),
+				cost: t("usage.table.cost"),
 			},
 			ticket: {
 				open: t("usage.ticket.open"),

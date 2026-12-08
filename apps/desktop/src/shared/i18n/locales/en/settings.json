@@ -2338,7 +2338,9 @@
       "requests": "Model requests",
       "inputHint": "{{rate}} cache hits · {{value}}",
       "outputHint": "{{rate}} of total",
-      "requestsHint": "Includes each follow-up after a tool call"
+      "requestsHint": "Includes each follow-up after a tool call",
+      "cost": "Estimated cost",
+      "costHint": "Estimated from model prices. Models without a price are not counted."
     },
     "sections": {
       "trend": "Usage trend",
@@ -2354,7 +2356,8 @@
     "table": {
       "model": "Model",
       "total": "Total",
-      "share": "Share"
+      "share": "Share",
+      "cost": "Estimated cost"
     },
     "series": {
       "unknown": "Unknown model",
