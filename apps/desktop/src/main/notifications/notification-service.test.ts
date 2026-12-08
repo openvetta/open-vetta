@@ -89,7 +89,7 @@ describe("agent notification delivery", () => {
 				...DEFAULT_NOTIFICATION_PREFERENCES,
 				events: {
 					...DEFAULT_NOTIFICATION_PREFERENCES.events,
-					completed: { systemEnabled: true, soundId: "single-bell" },
+					completed: { systemEnabled: true, soundId: "crystal-bell" },
 				},
 			},
 		});
