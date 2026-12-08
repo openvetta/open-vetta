@@ -26,7 +26,7 @@ function getTabbableElements(container: HTMLElement): HTMLElement[] {
 	return Array.from(container.querySelectorAll<HTMLElement>(TABBABLE_SELECTOR)).filter(
 		(element) =>
 			element.tabIndex >= 0 &&
-			!element.hasAttribute("hidden") &&
+			!element.closest("[hidden]") &&
 			element.getAttribute("aria-hidden") !== "true",
 	);
 }
@@ -99,7 +99,7 @@ export function SplashPanel({
 	);
 
 	const handleDialogKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
-		if (event.key !== "Tab") return;
+		if (event.defaultPrevented || event.key !== "Tab") return;
 		const dialog = dialogRef.current;
 		if (!dialog) return;
 		const tabbables = getTabbableElements(dialog);

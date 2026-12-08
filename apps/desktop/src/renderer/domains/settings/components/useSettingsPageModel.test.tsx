@@ -51,14 +51,6 @@ vi.mock("react-i18next", () => ({
 	}),
 }));
 
-vi.mock("@shared/hooks/useNarrowScreen", () => ({
-	useNarrowScreen: () => false,
-}));
-
-vi.mock("./settings-tab-loaders", () => ({
-	prefetchSettingsTab: vi.fn(),
-}));
-
 vi.mock("@tanstack/react-router", () => ({
 	useParams: () => ({ tab: routeState.tab }),
 	useSearch: () => routeState.search,

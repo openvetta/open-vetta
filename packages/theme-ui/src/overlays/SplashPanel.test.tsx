@@ -78,4 +78,61 @@ describe("SplashPanel · 模态焦点锁定与恢复", () => {
 		act(() => closeButton?.click());
 		expect(document.activeElement).toBe(trigger);
 	});
+
+	it("当捕获阶段已 preventDefault 消费 Shift+Tab 时（如会话管理切换标签）保留搜索框焦点", () => {
+		act(() => root.render(<Harness />));
+
+		const trigger = host.querySelector<HTMLButtonElement>('[data-testid="trigger"]');
+		act(() => {
+			trigger?.focus();
+			trigger?.click();
+		});
+
+		const dialog = document.querySelector<HTMLElement>('[role="dialog"]');
+		const input = dialog?.querySelector<HTMLInputElement>('input[aria-label="输入框"]');
+		expect(input).not.toBeNull();
+		act(() => input?.focus());
+
+		const consumeShiftTab = (event: KeyboardEvent) => {
+			if (event.key === "Tab" && event.shiftKey) event.preventDefault();
+		};
+		window.addEventListener("keydown", consumeShiftTab, true);
+		try {
+			const shiftTab = new KeyboardEvent("keydown", { key: "Tab", shiftKey: true, bubbles: true, cancelable: true });
+			act(() => {
+				input?.dispatchEvent(shiftTab);
+			});
+			expect(shiftTab.defaultPrevented).toBe(true);
+			expect(document.activeElement).toBe(input);
+		} finally {
+			window.removeEventListener("keydown", consumeShiftTab, true);
+		}
+	});
+
+	it("排除位于 hidden 祖先容器内的控件，最后一个可见控件按 Tab 时正确回绕到首项", () => {
+		act(() =>
+			root.render(
+				<SplashPanel open={true} onClose={() => undefined} label="含隐藏区域的面板">
+					<div>
+						<input aria-label="可见输入框" />
+						<div hidden>
+							<button type="button">隐藏按钮</button>
+						</div>
+					</div>
+				</SplashPanel>,
+			),
+		);
+
+		const dialog = document.querySelector<HTMLElement>('[role="dialog"]');
+		const input = dialog?.querySelector<HTMLInputElement>('input[aria-label="可见输入框"]');
+		expect(input).not.toBeNull();
+		act(() => input?.focus());
+
+		const forwardTab = new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true });
+		act(() => {
+			input?.dispatchEvent(forwardTab);
+		});
+		expect(forwardTab.defaultPrevented).toBe(true);
+		expect(document.activeElement).toBe(input);
+	});
 });
