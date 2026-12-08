@@ -4,6 +4,7 @@ All notable changes to `@vetta-org/theme-ui` are documented in this file.
 
 ## [Unreleased]
 
+- `./plugin-ui` 新增 `FilePreview`（及 `FilePreviewProps` 类型）：`<FilePreview name="报告.docx" data={bytes} />` 用宿主文件面板同一套预览器内嵌显示一个文件，文档、表格、PDF、图片、文本走宿主已注册的预览，不支持的格式显示宿主的「无法预览」。插件此前只能 `previewFile` 打开全屏浮层，或者自己再实现一遍各格式预览。内容由插件读好交进来，宿主不替插件读盘。`./file-preview` 同时导出宿主侧的 `HostFilePreviewProvider` 与 `HostFilePreviewRenderer`。运行时随 Desktop 0.6.46 起提供；旧宿主上该导出为 `undefined`。
 - `./plugin-ui` 新增 `Markdown`（及 `MarkdownProps` 类型）：`<Markdown text={...} />` 用宿主自己的渲染器渲染，规则与聊天区一致（代码高亮、公式、Mermaid、文件徽标、链接处理），插件不必再自带 `react-markdown`。可选 `cwd`（相对文件链接的基准目录，缺省为当前会话项目）、`isStreamingTail`、`className`。`./markdown` 同时导出宿主侧的 `HostMarkdownProvider` 与 `HostMarkdownRenderer`。运行时随 Desktop 0.6.46 起提供；旧宿主上该导出为 `undefined`，插件需声明最低宿主版本。
 
 ## [0.2.2] — 2026-12-07

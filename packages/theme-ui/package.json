@@ -618,6 +618,10 @@
 			"types": "./src/markdown/InlineTokenChip.tsx",
 			"import": "./src/markdown/InlineTokenChip.tsx"
 		},
+		"./file-preview/host-file-preview": {
+			"types": "./src/file-preview/host-file-preview.tsx",
+			"import": "./src/file-preview/host-file-preview.tsx"
+		},
 		"./markdown/host-markdown": {
 			"types": "./src/markdown/host-markdown.tsx",
 			"import": "./src/markdown/host-markdown.tsx"

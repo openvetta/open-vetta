@@ -229,8 +229,8 @@ vettaPluginFederation({
 
 ### 宿主成品组件
 
-下列组件与桌面端自己用的是同一份，用来在插件的设置面板、列表里做出一致的外观。除 `Markdown` 外都是纯展示组件，
-文案与数据都由调用方经 props 传入；`Markdown` 连着宿主，见[下文](#markdown-宿主的-markdown-渲染器)：
+下列组件与桌面端自己用的是同一份，用来在插件的设置面板、列表里做出一致的外观。除 `Markdown`、`FilePreview` 外都是纯展示组件，
+文案与数据都由调用方经 props 传入；`Markdown` 与 `FilePreview` 连着宿主，见[下文](#markdown-宿主的-markdown-渲染器)与[内嵌文件预览](#filepreview-内嵌文件预览)：
 
 | 组件 | 用途 |
 | --- | --- |
@@ -243,6 +243,7 @@ vettaPluginFederation({
 | `StageChoiceCard` | **舞台选择卡**：新会话页选项目、选智能体同款，深一档底色，悬停变亮，选中时隔一圈底色描一道蓝边。`selected` 必填，`highlighted` 表示键盘停在这一项；`role` 取 `"option"`（缺省，放进 `role="listbox"`）或 `"radio"`（放进 `role="radiogroup"`）；其余属性透传给 `<button>`，排版写在 `className` 里。蓝边画在卡片外 4px，滚动容器要留出余量（如 `p-1.5`）。需要 Desktop 0.6.42+ 与 `@vetta-org/theme-ui` `^0.2.2` |
 | `ScrollFade` | **渐隐滚动容器**：还有内容时对应边缘渐隐，不显示滚动条。`edges` 取 `"bottom"`（缺省）或 `"both"`，`fadeSize` 是渐隐高度（px）。需要 Desktop 0.6.42+ 与 `@vetta-org/theme-ui` `^0.2.2` |
 | `Markdown` | **宿主 Markdown 渲染器**：`<Markdown text={...} />`，规则与聊天区一致，用法见[下文](#markdown-宿主的-markdown-渲染器)。需要 Desktop 0.6.46+ 与 `@vetta-org/theme-ui` `^0.2.3` |
+| `FilePreview` | **内嵌文件预览**：`<FilePreview name="报告.docx" data={bytes} />`，与文件面板同一套预览器，用法见[下文](#filepreview-内嵌文件预览)。需要 Desktop 0.6.46+ 与 `@vetta-org/theme-ui` `^0.2.3` |
 | `VettaKbd` | **快捷键键帽**：`keys` 传快捷键串（`"mod+shift+k"`）或键位数组，渲染成一组浮雕键帽，与设置页快捷键、应用快照的键盘预览同一套质感。`mod` 在 macOS 显示 ⌘、Windows 显示 Ctrl；`ctrl` 始终是物理 Control 键（mac 上 ⌃）；需要完全分系统时把该项写成 `{ mac, windows, linux }`。另有 `size`（`xs` 默认 / `sm`）、`separator`（键之间显示 `+`）、`platform`（强制平台，缺省按窗口判断）。键帽整体带读屏文案（「⌘ K」读作「Command K」） |
 
 ```tsx
@@ -323,6 +324,31 @@ import { Markdown } from "@vetta-org/theme-ui/plugin-ui";
 - 排版沿用宿主聊天区的字号与间距，比插件里常见的 12px 紧凑样式更大。`className` 只加在外层，需要缩小时在这里调字号，不要去覆盖内部元素。
 - 宿主尚未接入渲染器的环境（例如插件自己的单元测试）里，它退回为原样文本，不会抛错。
 - 点击文件、链接的行为由宿主决定（打开预览、浏览器面板等），插件无法接管。
+
+### FilePreview 内嵌文件预览
+
+要在插件自己的界面里显示一个文件（改动前后的文档、附件、生成的图片），不必自己实现各格式的预览：`FilePreview` 用的就是文件面板那一套，按扩展名交给宿主已注册的预览（Word、Excel、PowerPoint、PDF、图片、音视频等由对应的预览插件负责），文本按宿主的代码高亮显示，都不支持时显示宿主的「无法预览」。
+
+```tsx
+import { FilePreview } from "@vetta-org/theme-ui/plugin-ui";
+
+const { data } = await ctx.fs.readBinaryFile(path); // base64
+const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
+
+<FilePreview name="验收报告.docx" data={bytes} className="h-[480px]" />
+```
+
+| 属性 | 说明 |
+| --- | --- |
+| `name` | 必填，文件名，**须带扩展名**：宿主按扩展名选预览器 |
+| `data` | 必填，文件内容，`Blob`、`ArrayBuffer` 或 `Uint8Array` |
+| `className` | 可选，加在预览外层。预览铺满这一层，**高度由调用方给**：放在定高的面板里用 `h-full`，放在自然高度的列表里给一个固定高度 |
+
+- 需要 Desktop 0.6.46+，且开启 `hostThemeUi: true`。旧宿主没有这个导出，渲染它会报错；要兼容更早的 Desktop 就改用 `ctx.ui.previewFile` 打开全屏预览。
+- 内容由插件读好交进来，宿主不替插件读盘，所以组件本身不需要权限；读文件用到的 `fs.read`、`agent.command.run` 照常声明。内容整份放在内存里，适合文档、图片这类几十 MB 以内的文件，不适合大视频。
+- 取某个历史版本时，`ctx.command.run("git", ["cat-file", "blob", "<rev>:<path>"], { stdoutEncoding: "base64" })` 拿到原始字节（Plugin API `^2.17.0`），见 [command](./conversation-and-agent.md#命令执行-command)。示例：`packages/plugins/presets/git`。
+- `data` 换成新的对象时预览重新加载。每次渲染都新建 `Uint8Array` 会让预览反复重载，读好后存进 state 或 memo。
+- 宿主尚未接入预览器的环境（例如插件自己的单元测试）里，它只显示文件名，不会抛错。
 
 只是要让用户选一个模型时，不要用这里的 `ModelSelectorView` 自己拼数据，直接用
 `@vetta-org/plugin-sdk` 的 `ModelPicker`（见 [ai](./ai.md#让用户选模型modelpicker)）：
