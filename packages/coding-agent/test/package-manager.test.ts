@@ -216,6 +216,8 @@ Content`,
 			const repoRootSkill = join(repoRoot, ".agents", "skills", "repo-root", "SKILL.md");
 			mkdirSync(join(repoRoot, ".agents", "skills", "repo-root"), { recursive: true });
 			writeFileSync(repoRootSkill, "---\nname: repo-root\ndescription: repo\n---\n");
+			const looseRootSkill = join(repoRoot, ".agents", "skills", "SKILL.md");
+			writeFileSync(looseRootSkill, "---\nname: loose\ndescription: loose root file\n---\n");
 
 			const nestedSkill = join(repoRoot, "packages", ".agents", "skills", "nested", "SKILL.md");
 			mkdirSync(join(repoRoot, "packages", ".agents", "skills", "nested"), { recursive: true });
@@ -231,6 +233,7 @@ Content`,
 			expect(result.skills.some((r) => r.path === repoRootSkill && r.enabled)).toBe(true);
 			expect(result.skills.some((r) => r.path === nestedSkill && r.enabled)).toBe(true);
 			expect(result.skills.some((r) => r.path === aboveRepoSkill)).toBe(false);
+			expect(result.skills.some((r) => r.path === looseRootSkill)).toBe(false);
 		});
 
 		it("should scan .agents/skills up to filesystem root when not in a git repo", async () => {

@@ -1,6 +1,6 @@
 import { chmodSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { rm } from "node:fs/promises";
-import { dirname, join } from "node:path";
+import { dirname, isAbsolute, join, relative, sep } from "node:path";
 import { getVettaHomePath } from "@vetta/action-rpc";
 import { resolvePluginText } from "@vetta-org/plugin-sdk";
 import type { AppMonitorResourceOperation } from "../../preload/api-types/app-monitor.js";
@@ -31,6 +31,11 @@ import { buildPluginSkillSources, findPluginSkillSource, resolvePluginSkillPrese
 const skillsLog = getAppLogger("skills");
 const skillsBaseDir = join(getVettaHomePath(), "skills");
 const manifestPath = join(getVettaHomePath(), "skills-manifest.json");
+
+function isManagedSkillFile(filePath: string): boolean {
+	const path = relative(skillsBaseDir, filePath);
+	return path !== "" && path !== ".." && !path.startsWith(`..${sep}`) && !isAbsolute(path);
+}
 
 export type InstalledSkillType = "skill";
 
@@ -169,14 +174,16 @@ export class SkillService {
 		const pluginSources = buildPluginSkillSources(skillPathContributions, pluginIconById);
 		const language = getAppLanguage();
 		const listed = skills
-			.filter((skill) => {
-				if (isBuiltinSkillFile(skill.filePath)) return builtinManifest[skill.name]?.enabled ?? false;
-				return shouldListSkill(skill, manifest[skill.name]);
-			})
-			.map((skill): ListedSkill => {
+			.map((skill) => {
 				const isBuiltin = isBuiltinSkillFile(skill.filePath);
 				const builtinEntry = isBuiltin ? builtinManifest[skill.name] : undefined;
-				const entry = isBuiltin ? undefined : manifest[skill.name];
+				const entry = !isBuiltin && isManagedSkillFile(skill.filePath) ? manifest[skill.name] : undefined;
+				return { skill, isBuiltin, builtinEntry, entry };
+			})
+			.filter(({ skill, isBuiltin, builtinEntry, entry }) =>
+				isBuiltin ? builtinEntry?.enabled : shouldListSkill(skill, entry),
+			)
+			.map(({ skill, isBuiltin, builtinEntry, entry }): ListedSkill => {
 				const pluginSource = isBuiltin ? undefined : findPluginSkillSource(skill.filePath, pluginSources);
 				const sourcePlugin = pluginSource ? pluginById.get(pluginSource.pluginId) : undefined;
 				const presentation =
