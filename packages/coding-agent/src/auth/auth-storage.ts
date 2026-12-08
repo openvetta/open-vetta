@@ -50,6 +50,10 @@ export class AuthStorage implements CodingAgentAuthRuntime {
 		this.runtimeOverrides.delete(provider);
 	}
 
+	getRuntimeApiKey(provider: string): string | undefined {
+		return this.runtimeOverrides.get(provider);
+	}
+
 	setFallbackResolver(resolver: (provider: string) => string | undefined): void {
 		this.fallbackResolver = resolver;
 	}

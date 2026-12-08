@@ -30,6 +30,7 @@ export function loadLocalModelConfig(
 	path: string | undefined,
 	fileSource: ModelConfigFileSource | undefined,
 	configurationValueResolver: CodingAgentConfigurationValueResolver = literalCodingAgentConfigurationValueResolver,
+	runtimeApiKey: (provider: string) => string | undefined = () => undefined,
 ): LocalModelConfigResult {
 	if (!path || !fileSource?.exists(path)) return emptyResult();
 	try {
@@ -70,7 +71,7 @@ export function loadLocalModelConfig(
 			validation.errors.length > 0
 				? `Some providers in models.json were skipped:\n${validation.errors.map((issue) => `  - ${issue}`).join("\n")}\n\nFile: ${path}`
 				: undefined;
-		const parsedModels = parseModels(validConfig, configurationValueResolver);
+		const parsedModels = parseModels(validConfig, configurationValueResolver, runtimeApiKey);
 		return {
 			models: parsedModels.models,
 			overrides,
@@ -92,6 +93,7 @@ export function loadLocalModelConfig(
 function parseModels(
 	config: ModelsConfig,
 	configurationValueResolver: CodingAgentConfigurationValueResolver,
+	runtimeApiKey: (provider: string) => string | undefined,
 ): { models: Model<Api>[]; providerNames: Set<string> } {
 	const models: Model<Api>[] = [];
 	const providerNames = new Set<string>();
@@ -105,8 +107,11 @@ function parseModels(
 			const providerHeaders = configurationValueResolver.resolveHeaders(provider.headers);
 			const modelHeaders = configurationValueResolver.resolveHeaders(definition.headers);
 			let headers = providerHeaders || modelHeaders ? { ...providerHeaders, ...modelHeaders } : undefined;
-			if (provider.authHeader && provider.apiKey) {
-				const key = configurationValueResolver.resolve(provider.apiKey);
+			if (provider.authHeader) {
+				// 与请求时取密钥的顺序一致：宿主注入的优先，models.json 里只剩凭据引用时也能生成认证头。
+				const key =
+					runtimeApiKey(providerName) ??
+					(provider.apiKey ? configurationValueResolver.resolve(provider.apiKey) : undefined);
 				if (key) headers = { ...headers, Authorization: `Bearer ${key}` };
 			}
 			models.push({

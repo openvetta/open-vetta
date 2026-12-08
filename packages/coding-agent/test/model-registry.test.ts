@@ -903,6 +903,46 @@ describe("CodingAgentModelRuntime", () => {
 			});
 		});
 	});
+
+	describe("authHeader", () => {
+		function authHeaderProvider(apiKey?: string) {
+			const { apiKey: _omitted, ...config } = providerConfig("https://gateway.example.com", [{ id: "relay-model" }]);
+			return { ...config, ...(apiKey === undefined ? {} : { apiKey }), authHeader: true };
+		}
+
+		function authorizationOf(runtime: CodingAgentModelRuntime): string | undefined {
+			return getModelsForProvider(runtime, "relay")[0]?.headers?.Authorization;
+		}
+
+		test("sends the configured apiKey as a Bearer header", () => {
+			writeRawModelsJson({ relay: authHeaderProvider("plain-key") });
+			const runtime = createCodingAgentModelRuntime(authStorage, { modelsJsonPath });
+			expect(authorizationOf(runtime)).toBe("Bearer plain-key");
+		});
+
+		test("uses the host-injected key when models.json only keeps a credential reference", async () => {
+			writeRawModelsJson({ relay: { ...authHeaderProvider(), credentialRef: "vault-ref" } });
+			authStorage.setRuntimeApiKey("relay", "vault-key");
+			const runtime = createCodingAgentModelRuntime(authStorage, { modelsJsonPath });
+
+			expect(authorizationOf(runtime)).toBe("Bearer vault-key");
+			expect(await runtime.getApiKeyForProvider("relay")).toBe("vault-key");
+		});
+
+		test("picks up a rotated host-injected key on refresh", () => {
+			writeRawModelsJson({ relay: authHeaderProvider() });
+			authStorage.setRuntimeApiKey("relay", "old-key");
+			const runtime = createCodingAgentModelRuntime(authStorage, { modelsJsonPath });
+
+			authStorage.setRuntimeApiKey("relay", "new-key");
+			runtime.refresh();
+			expect(authorizationOf(runtime)).toBe("Bearer new-key");
+
+			authStorage.removeRuntimeApiKey("relay");
+			runtime.refresh();
+			expect(authorizationOf(runtime)).toBeUndefined();
+		});
+	});
 });
 
 function createCounterCommand(directory: string, counterFile: string, name: string, fail = false): string {
