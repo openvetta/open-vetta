@@ -81,8 +81,8 @@ describe("Coding Agent model context", () => {
 		const readPrompt = buildSystemPrompt({ selectedTools: ["read"], skills: [] });
 		const writePrompt = buildSystemPrompt({ selectedTools: ["write"], skills: [] });
 		// 工具清单已不进提示词，随工具集变化的是 guidelines。
-		expect(readPrompt).not.toContain("Use write only for new files");
-		expect(writePrompt).toContain("Use write only for new files or complete rewrites");
+		expect(readPrompt).not.toContain("When summarizing your actions");
+		expect(writePrompt).toContain("When summarizing your actions");
 
 		expect(
 			formatModelVisibleSkills([{ name: "a&b", description: "<read>", disableModelInvocation: false }]),
