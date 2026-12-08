@@ -12,6 +12,7 @@ import {
 	type LocalAbilityState,
 	type PluginTextResolver,
 } from "./build-ability-items";
+import { withLocalAbilityPresentation } from "./local-ability-presentation";
 
 const t = ((key: string) => key) as unknown as TFunction<"settings">;
 
@@ -335,6 +336,35 @@ describe("buildSkillAbilities", () => {
 
 		expect(items).toHaveLength(1);
 		expect(items[0]).toMatchObject({ slug: "translator", installed: true, isBuiltin: false });
+	});
+
+	it("shows an available Agent Skill alongside a same-name managed installation", () => {
+		const items = buildSkillAbilities(
+			[],
+			createState({
+				skillManifest: {
+					translator: {
+						name: "translator",
+						source: "custom",
+						enabled: false,
+						version: "1.0.0",
+						type: "skill",
+						installedAt: "2026-07-31T00:00:00.000Z",
+						description: "Managed translator",
+					},
+				},
+				localSkills: [
+					{ name: "translator", description: "Shared translator", source: "agents-user", type: "skill" },
+				],
+			}),
+		).map((item) => withLocalAbilityPresentation(item, { "skill:translator": { icon: "managed-icon.png" } }));
+
+		expect(items).toMatchObject([
+			{ slug: "translator", enabled: false, readonly: false, icon: "managed-icon.png" },
+			{ slug: "translator", enabled: true, readonly: true, skillSource: "agents-user" },
+		]);
+		expect(items[1]?.icon).toBeUndefined();
+		expect(new Set(items.map(({ id }) => id)).size).toBe(2);
 	});
 });
 

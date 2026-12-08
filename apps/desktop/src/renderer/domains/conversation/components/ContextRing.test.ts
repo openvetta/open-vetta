@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 
+import { chatMessagesAtom } from "@shared/store/atoms";
+import { getDefaultStore } from "jotai";
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -30,7 +32,7 @@ vi.mock("../hooks/useContextRingModel", () => ({
 }));
 
 vi.mock("react-i18next", () => ({
-	useTranslation: () => ({ t: (key: string) => key }),
+	useTranslation: () => ({ t: (key: string) => key, i18n: { language: "en" } }),
 }));
 
 vi.mock("@vetta-org/theme-ui/chat/ContextRingView", () => ({
@@ -62,6 +64,24 @@ describe("ContextRing", () => {
 	});
 	afterEach(() => {
 		vi.unstubAllGlobals();
+		getDefaultStore().set(chatMessagesAtom, []);
+	});
+
+	it("shows what the session has cost so far, and nothing when no call was priced", async () => {
+		const first = render();
+		await open(first.container);
+		expect(stage()?.textContent).not.toContain("contextRing.details.sessionCost");
+		await first.unmount();
+
+		getDefaultStore().set(chatMessagesAtom, [
+			agentMessage("a1", [0.004, 0.0083]),
+			agentMessage("a2", [1.5]),
+		] as never);
+		const second = render();
+		await open(second.container);
+		expect(stage()?.textContent).toContain("contextRing.details.sessionCost");
+		expect(stage()?.textContent).toContain("$1.51");
+		await second.unmount();
 	});
 
 	it("builds and renders details only after the user opens the stage", async () => {
@@ -145,6 +165,10 @@ describe("ContextRing", () => {
 		await unmount();
 	});
 });
+
+function agentMessage(id: string, costs: readonly number[]) {
+	return { id, kind: "agent", usages: costs.map((total) => ({ cost: { total } })) };
+}
 
 function stage(): HTMLElement | null {
 	return document.querySelector<HTMLElement>('[data-slot="dialog-stage"]');

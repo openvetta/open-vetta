@@ -1,4 +1,14 @@
-export const BUILTIN_NOTIFICATION_SOUND_IDS = ["soft-chime", "single-bell", "wood-tap", "digital-pulse"] as const;
+/** Order is the order the sound picker lists them in; ids no longer listed fall back to the default. */
+export const BUILTIN_NOTIFICATION_SOUND_IDS = [
+	"soft-chime",
+	"warm-tone",
+	"quick-double",
+	"crisp-drop",
+	"falling-chime",
+	"crystal-bell",
+	"bounce",
+	"rising-triad",
+] as const;
 export const DEFAULT_NOTIFICATION_SOUND_ID = "soft-chime" as const;
 
 export type BuiltinNotificationSoundId = (typeof BUILTIN_NOTIFICATION_SOUND_IDS)[number];

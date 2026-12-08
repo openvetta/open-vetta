@@ -105,7 +105,8 @@ export function SettingsSidebarView({
 
 	return (
 		<div className={cn("flex min-h-0 shrink-0 flex-col", narrow ? "w-14" : "w-[200px]")}>
-			<div className={cn("drag-region", narrow ? "h-12" : "px-5 pb-2 pt-2")}>
+			{/* 窄侧栏不显示标题，只留一道窄边，不能按标题高度空出一块。 */}
+			<div className={cn("drag-region", narrow ? "h-2" : "px-5 pb-2 pt-2")}>
 				{!narrow && <h1 className="text-[20px] font-bold text-foreground">{title}</h1>}
 			</div>
 			<nav

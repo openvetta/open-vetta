@@ -1,4 +1,5 @@
 import { Button } from "@shared/components/ui/button";
+import { formatUsdCost } from "@shared/lib/format-cost";
 import { ScrollFade, StageDialogContent } from "@vetta-org/theme-ui/shared";
 import { cn } from "@vetta-org/ui/utils";
 import { aggregatePromptCacheUsage, type Usage } from "@vetta/ai/protocol";
@@ -26,6 +27,16 @@ interface TokenUsageDetails {
 	writeCallCoverage: number | null;
 	diagnosedCalls: number;
 	latestPromptCache: NonNullable<Usage["promptCache"]> | null;
+	/** 按模型单价估算的花费（美元）；所选范围内没有任何计价时为 null。 */
+	cost: UsageCost | null;
+}
+
+interface UsageCost {
+	input: number;
+	output: number;
+	cacheRead: number;
+	cacheWrite: number;
+	total: number;
 }
 
 export function MessageTokenUsage({ usages, sessionUsages = usages }: MessageTokenUsageProps): JSX.Element | null {
@@ -90,10 +101,30 @@ export function MessageTokenUsage({ usages, sessionUsages = usages }: MessageTok
 	const changedTools = formatDefinitionChanges(latestPromptCache?.changedTools);
 
 	const parts = [
-		{ key: "uncachedInput", label: t("messageList.tokenUsage.uncachedInput"), value: details.input },
-		{ key: "cacheRead", label: t("messageList.tokenUsage.cacheRead"), value: details.cacheRead },
-		{ key: "cacheWrite", label: t("messageList.tokenUsage.cacheWrite"), value: details.cacheWrite },
-		{ key: "output", label: t("messageList.tokenUsage.output"), value: details.output },
+		{
+			key: "uncachedInput",
+			label: t("messageList.tokenUsage.uncachedInput"),
+			value: details.input,
+			cost: details.cost?.input ?? 0,
+		},
+		{
+			key: "cacheRead",
+			label: t("messageList.tokenUsage.cacheRead"),
+			value: details.cacheRead,
+			cost: details.cost?.cacheRead ?? 0,
+		},
+		{
+			key: "cacheWrite",
+			label: t("messageList.tokenUsage.cacheWrite"),
+			value: details.cacheWrite,
+			cost: details.cost?.cacheWrite ?? 0,
+		},
+		{
+			key: "output",
+			label: t("messageList.tokenUsage.output"),
+			value: details.output,
+			cost: details.cost?.output ?? 0,
+		},
 	] as const;
 	const partsTotal = parts.reduce((sum, part) => sum + part.value, 0);
 
@@ -211,12 +242,16 @@ export function MessageTokenUsage({ usages, sessionUsages = usages }: MessageTok
 										) : null,
 									)}
 								</div>
-								<span
-									className="text-[12px] tabular-nums text-muted-foreground"
-									title={numberFormatter.format(details.promptTokens)}
-								>
-									{t("messageList.tokenUsage.prompt")} {formatCompactTokens(details.promptTokens)}
-								</span>
+								<div className="flex items-center justify-between gap-4 text-[12px] tabular-nums text-muted-foreground">
+									<span title={numberFormatter.format(details.promptTokens)}>
+										{t("messageList.tokenUsage.prompt")} {formatCompactTokens(details.promptTokens)}
+									</span>
+									{details.cost ? (
+										<span title={t("messageList.tokenUsage.costHint")}>
+											{t("messageList.tokenUsage.cost")} {formatUsdCost(details.cost.total, language)}
+										</span>
+									) : null}
+								</div>
 							</div>
 							<dl className="grid grid-cols-2 gap-2">
 								{parts.map((part, index) => (
@@ -235,6 +270,11 @@ export function MessageTokenUsage({ usages, sessionUsages = usages }: MessageTok
 										>
 											{formatCompactTokens(part.value)}
 										</dd>
+										{part.cost > 0 ? (
+											<dd className="-mt-1 text-[12px] leading-none tabular-nums text-muted-foreground">
+												{formatUsdCost(part.cost, language)}
+											</dd>
+										) : null}
 									</div>
 								))}
 							</dl>
@@ -337,6 +377,7 @@ export function calculateTokenUsageDetails(usages: readonly Usage[]): TokenUsage
 	let cacheWrite = 0;
 	let totalTokens = 0;
 	let diagnosedCalls = 0;
+	const cost: UsageCost = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 };
 	let latestPromptCache: NonNullable<Usage["promptCache"]> | null = null;
 	for (const usage of usages) {
 		input += usage.input;
@@ -344,6 +385,12 @@ export function calculateTokenUsageDetails(usages: readonly Usage[]): TokenUsage
 		cacheRead += usage.cacheRead;
 		cacheWrite += usage.cacheWrite;
 		totalTokens += usage.totalTokens;
+		// 早期持久化的 usage 可能没有 cost。
+		cost.input += usage.cost?.input ?? 0;
+		cost.output += usage.cost?.output ?? 0;
+		cost.cacheRead += usage.cost?.cacheRead ?? 0;
+		cost.cacheWrite += usage.cost?.cacheWrite ?? 0;
+		cost.total += usage.cost?.total ?? 0;
 		if (usage.promptCache) {
 			diagnosedCalls += 1;
 			latestPromptCache = usage.promptCache;
@@ -362,5 +409,6 @@ export function calculateTokenUsageDetails(usages: readonly Usage[]): TokenUsage
 		writeCallCoverage: promptCache.writeCallCoverage,
 		diagnosedCalls,
 		latestPromptCache,
+		cost: cost.total > 0 ? cost : null,
 	};
 }

@@ -5,11 +5,13 @@
 ## 发现位置
 
 - 用户：`~/.vetta/skills/`、`~/.vetta/agent/skills/`、`~/.agents/skills/`
-- 项目：`<cwd>/.vetta/skills/`、`<cwd>/.agents/skills/`（可沿祖先到 git 根）
+- 项目：`<cwd>/.vetta/skills/`、`<cwd>/.agents/skills/`。通用目录沿祖先扫描到 Git 根，无 Git 仓库时扫描到文件系统根。
 - 包 / settings `skills` / CLI `--skill`
 - `--no-skills` 关闭发现（显式 `--skill` 仍加载）
 
-规则：目录下直接 `.md`，或子目录中的 `SKILL.md`（递归）。
+Vetta 专属目录支持根目录的 `.md` 文件和子目录中的 `SKILL.md`。通用目录只发现子目录中的 `SKILL.md`，同名时已启用的 Vetta 专属技能优先。
+
+桌面端在「Agent 配置 → 扩展功能 → 适配通用 Agent Skill」控制通用目录的自动发现。全局通用技能以只读条目显示在「能力 → 个人」，项目通用技能从对应会话的技能选择器使用。
 
 兼容其他 harness：在 settings 里加路径，例如 `"skills": ["~/.claude/skills"]`。
 

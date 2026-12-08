@@ -258,16 +258,30 @@
   "notificationEventFailed": "任务失败",
   "notificationEventActionRequired": "等待处理",
   "notificationSystemBanner": "系统通知",
-  "notificationPreview": "试听提示音",
-  "notificationPreviewAction": "播放",
-  "notificationNoSound": "无提示音",
+  "notificationSoundPicker": {
+    "title": "选择提示音",
+    "description": "点一下即可试听并换上。",
+    "close": "关闭"
+  },
   "notificationScopeBackground": "仅应用在后台",
   "notificationScopeAway": "离开当前会话时",
   "notificationScopeAlways": "始终",
   "notificationSoundSoftChime": "柔和和弦",
-  "notificationSoundSingleBell": "单音铃声",
-  "notificationSoundWoodTap": "木质轻敲",
-  "notificationSoundDigitalPulse": "数字脉冲",
+  "notificationSoundWarmTone": "温润单音",
+  "notificationSoundQuickDouble": "轻快双响",
+  "notificationSoundCrispDrop": "清脆落点",
+  "notificationSoundFallingChime": "回落铃音",
+  "notificationSoundCrystalBell": "晶莹长铃",
+  "notificationSoundBounce": "弹跳音",
+  "notificationSoundRisingTriad": "上行三音",
+  "notificationSoundSoftChimeDescription": "两声和弦一前一后，最安静的一款，整天开着也不打扰。",
+  "notificationSoundWarmToneDescription": "一声圆润的中音，轻轻落下，适合长时间专注时。",
+  "notificationSoundQuickDoubleDescription": "短促的两下轻点，一闪而过，几乎不打断思路。",
+  "notificationSoundCrispDropDescription": "一高一低的清脆落点，干净利落，很好分辨。",
+  "notificationSoundFallingChimeDescription": "先亮后沉的两声铃音，尾音稍长，像在说「好了」。",
+  "notificationSoundCrystalBellDescription": "晶莹的长铃，泛音绵延，最容易从背景里听出来。",
+  "notificationSoundBounceDescription": "一下弹起再落回，轻快俏皮。",
+  "notificationSoundRisingTriadDescription": "三个音一路向上，带点完成时的雀跃。",
   "debugMode": "调试模式",
   "debugModeDescription": "打开调试模式，可以协助开发者定位问题",
   "exportDiagnostics": "导出诊断包",
@@ -2324,7 +2338,9 @@
       "requests": "模型请求",
       "inputHint": "缓存命中 {{rate}} · {{value}}",
       "outputHint": "占总用量 {{rate}}",
-      "requestsHint": "含工具调用后的每轮续写"
+      "requestsHint": "含工具调用后的每轮续写",
+      "cost": "估算花费",
+      "costHint": "按模型单价估算，未配置单价的不计入"
     },
     "sections": {
       "trend": "用量趋势",
@@ -2340,7 +2356,8 @@
     "table": {
       "model": "模型",
       "total": "合计",
-      "share": "占比"
+      "share": "占比",
+      "cost": "估算花费"
     },
     "series": {
       "unknown": "未知模型",

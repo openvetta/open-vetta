@@ -1,3 +1,4 @@
+import { CONFIG_DIR_NAME } from "../../identity.js";
 import type { ResourceAccessPort } from "../contracts/resource-access.js";
 import type {
 	ResolvedResourcePath,
@@ -7,11 +8,11 @@ import type {
 	ResourcePathMetadata,
 	ResourceSettingsSnapshot,
 } from "../contracts/resource-source.js";
+import { collectSkillFiles } from "../skills/skill-files.js";
 import {
 	collectAncestorAgentSkillEntries,
 	collectAutoExtensionEntries,
 	collectAutoPromptEntries,
-	collectAutoSkillEntries,
 	collectAutoThemeEntries,
 	collectResourceFiles,
 	type ResourceDiscoveryOptions,
@@ -115,18 +116,21 @@ export class ResourceProjector {
 	async projectConfiguredPaths(
 		accumulator: ResourceAccumulator,
 		globalSettings: ResourceSettingsSnapshot,
-		projectSettings: ResourceSettingsSnapshot,
-		globalBaseDir: string,
-		projectBaseDir: string,
+		projectSettings: ResourceSettingsSnapshot | undefined,
+		includeAncestorAgentSkills: boolean,
 	): Promise<void> {
+		const globalBaseDir = this.locations.agentDir;
+		const projectBaseDir = this.resourceAccess.paths.join(this.locations.cwd, CONFIG_DIR_NAME);
 		for (const kind of RESOURCE_KINDS) {
-			await this.resolveLocalEntries(
-				projectSettings[kind] ?? [],
-				kind,
-				accumulator[kind],
-				{ source: "local", scope: "project", origin: "top-level" },
-				projectBaseDir,
-			);
+			if (projectSettings) {
+				await this.resolveLocalEntries(
+					projectSettings[kind] ?? [],
+					kind,
+					accumulator[kind],
+					{ source: "local", scope: "project", origin: "top-level" },
+					projectBaseDir,
+				);
+			}
 			await this.resolveLocalEntries(
 				globalSettings[kind] ?? [],
 				kind,
@@ -135,13 +139,16 @@ export class ResourceProjector {
 				globalBaseDir,
 			);
 		}
-		await this.addAutoDiscoveredResources(
-			accumulator,
-			globalSettings,
-			projectSettings,
-			globalBaseDir,
-			projectBaseDir,
-		);
+		if (projectSettings) {
+			await this.addAutoDiscoveredResources(
+				accumulator,
+				projectSettings,
+				projectBaseDir,
+				"project",
+				includeAncestorAgentSkills,
+			);
+		}
+		await this.addAutoDiscoveredResources(accumulator, globalSettings, globalBaseDir, "user", false);
 	}
 
 	private async collectDefaultResources(
@@ -234,33 +241,21 @@ export class ResourceProjector {
 
 	private async addAutoDiscoveredResources(
 		accumulator: ResourceAccumulator,
-		globalSettings: ResourceSettingsSnapshot,
-		projectSettings: ResourceSettingsSnapshot,
-		globalBaseDir: string,
-		projectBaseDir: string,
+		settings: ResourceSettingsSnapshot,
+		baseDir: string,
+		scope: "user" | "project",
+		includeAncestorAgentSkills: boolean,
 	): Promise<void> {
-		const projectMetadata: ResourcePathMetadata = {
+		const metadata: ResourcePathMetadata = {
 			source: "auto",
-			scope: "project",
+			scope,
 			origin: "top-level",
-			baseDir: projectBaseDir,
+			baseDir,
 		};
-		const userMetadata: ResourcePathMetadata = {
-			source: "auto",
-			scope: "user",
-			origin: "top-level",
-			baseDir: globalBaseDir,
-		};
-		const projectDirs = this.resourceDirs(projectBaseDir);
-		const userDirs = this.resourceDirs(globalBaseDir);
-		const add = async (
-			kind: ResourceKind,
-			paths: Promise<string[]>,
-			metadata: ResourcePathMetadata,
-			overrides: string[],
-			baseDir: string,
-		): Promise<void> => {
-			for (const path of await paths) {
+		const dirs = this.resourceDirs(baseDir);
+		const add = (kind: ResourceKind, paths: string[]): void => {
+			const overrides = settings[kind] ?? [];
+			for (const path of paths) {
 				this.addResource(
 					accumulator[kind],
 					path,
@@ -270,68 +265,18 @@ export class ResourceProjector {
 			}
 		};
 		const discoveryOptions = { resourceAccess: this.resourceAccess } satisfies ResourceDiscoveryOptions;
-		await add(
-			"extensions",
-			collectAutoExtensionEntries(discoveryOptions, projectDirs.extensions),
-			projectMetadata,
-			projectSettings.extensions ?? [],
-			projectBaseDir,
-		);
-		await add(
-			"skills",
-			Promise.all([
-				collectAutoSkillEntries(discoveryOptions, projectDirs.skills),
-				collectAncestorAgentSkillEntries(discoveryOptions, this.locations.cwd),
-			]).then(([skills, ancestors]) => [...skills, ...ancestors]),
-			projectMetadata,
-			projectSettings.skills ?? [],
-			projectBaseDir,
-		);
-		await add(
-			"prompts",
-			collectAutoPromptEntries(discoveryOptions, projectDirs.prompts),
-			projectMetadata,
-			projectSettings.prompts ?? [],
-			projectBaseDir,
-		);
-		await add(
-			"themes",
-			collectAutoThemeEntries(discoveryOptions, projectDirs.themes),
-			projectMetadata,
-			projectSettings.themes ?? [],
-			projectBaseDir,
-		);
-		await add(
-			"extensions",
-			collectAutoExtensionEntries(discoveryOptions, userDirs.extensions),
-			userMetadata,
-			globalSettings.extensions ?? [],
-			globalBaseDir,
-		);
-		await add(
-			"skills",
-			Promise.all([
-				collectAutoSkillEntries(discoveryOptions, userDirs.skills),
-				collectAutoSkillEntries(discoveryOptions, this.managedSkillsDir),
-			]).then(([skills, managed]) => [...skills, ...managed]),
-			userMetadata,
-			globalSettings.skills ?? [],
-			globalBaseDir,
-		);
-		await add(
-			"prompts",
-			collectAutoPromptEntries(discoveryOptions, userDirs.prompts),
-			userMetadata,
-			globalSettings.prompts ?? [],
-			globalBaseDir,
-		);
-		await add(
-			"themes",
-			collectAutoThemeEntries(discoveryOptions, userDirs.themes),
-			userMetadata,
-			globalSettings.themes ?? [],
-			globalBaseDir,
-		);
+		add("extensions", await collectAutoExtensionEntries(discoveryOptions, dirs.extensions));
+		const [skills, additionalSkills] = await Promise.all([
+			collectSkillFiles({ ...discoveryOptions, dir: dirs.skills }),
+			scope === "user"
+				? collectSkillFiles({ ...discoveryOptions, dir: this.managedSkillsDir })
+				: includeAncestorAgentSkills
+					? collectAncestorAgentSkillEntries(discoveryOptions, this.locations.cwd)
+					: [],
+		]);
+		add("skills", [...skills, ...additionalSkills]);
+		add("prompts", await collectAutoPromptEntries(discoveryOptions, dirs.prompts));
+		add("themes", await collectAutoThemeEntries(discoveryOptions, dirs.themes));
 	}
 
 	private resourceDirs(baseDir: string): Record<ResourceKind, string> {

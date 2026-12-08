@@ -107,6 +107,12 @@ export type {
 } from "./NotificationSettingsView";
 export { NotificationSettingsView } from "./NotificationSettingsView";
 export type {
+	NotificationSoundOptionView,
+	NotificationSoundPlaybackView,
+	NotificationSoundStageProps,
+} from "./NotificationSoundStage";
+export { NotificationSoundStage } from "./NotificationSoundStage";
+export type {
 	PermissionItemView,
 	PermissionStatusView,
 	PermissionsSettingsViewLabels,
