@@ -133,8 +133,11 @@ async function openShadow(root: string): Promise<ShadowEntry | null> {
 	const vettaHome = home.stdout.trim();
 	if (home.exitCode !== 0 || !vettaHome || vettaHome.startsWith("~")) return null;
 	// Vetta's own directories (each plain conversation gets one under `conversation/`)
-	// are not projects anyone reviews.
-	if (`${comparablePath(root)}/`.startsWith(`${comparablePath(vettaHome)}/`)) return null;
+	// are not projects anyone reviews. `workspace/` is the exception: it is where
+	// Vetta creates new projects by default.
+	const vettaRoot = `${comparablePath(vettaHome)}/`;
+	const dir = `${comparablePath(root)}/`;
+	if (dir.startsWith(vettaRoot) && !dir.startsWith(`${vettaRoot}workspace/`)) return null;
 	const gitDir = `${vettaHome}/turn-snapshots/${shadowRepoName(root)}`;
 	// Re-running init on an existing repository leaves its contents alone. An empty
 	// template skips the sample hooks git would otherwise copy into every one.

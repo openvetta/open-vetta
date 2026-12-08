@@ -294,6 +294,22 @@ describe("turn review in a directory that is not a Git repository", () => {
 		expect(getTurnReview(root)).toBeNull();
 	});
 
+	it("reviews projects in Vetta's default workspace folder, which lives under ~/.vetta", async () => {
+		root = join(home, ".vetta", "workspace", "测试");
+		mkdirSync(root, { recursive: true });
+		write("notes.txt", "旧备注\n");
+		await handleConversationEvent({
+			type: "conversation-changed",
+			conversation: { id: "s2", cwd: root, sessionPath: null, model: null, isStreaming: false },
+		});
+		await startTurn();
+		write("notes.txt", "旧备注\n新备注\n");
+		await endTurn();
+
+		expect(getTurnReview(root)?.files.map((file) => file.path)).toEqual(["notes.txt"]);
+		expect(existsSync(shadowDir())).toBe(true);
+	});
+
 	it("stops snapshotting a directory with too many files, for good", async () => {
 		for (let i = 0; i <= SHADOW_MAX_NEW_FILES; i++) write(`many/${i}.txt`, "");
 		await startTurn();
