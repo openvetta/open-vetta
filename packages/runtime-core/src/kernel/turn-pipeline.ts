@@ -1012,7 +1012,11 @@ export class TurnPipeline {
 						candidate.type === "turn.transferred"),
 			);
 			if (existingTerminal) {
+				// Another writer (a second app instance recovering this session) already ended
+				// the turn. Live subscribers only learn the turn is over from this fact.
 				state.version = conversation.version;
+				await this.publishSafely(existingTerminal);
+				await this.notifyObserversSafely(state.snapshot, existingTerminal, signal);
 				return;
 			}
 			const recovery = this.recoveryPolicy.plan(conversation);
