@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { PluginCommandApi } from "@vetta-org/plugin-sdk";
@@ -110,6 +110,27 @@ describe("turn review over real snapshots", () => {
 		const patch = await snapshotFileDiff(review!.repo, review!.before, review!.after, review!.files[0]!);
 		expect(patch).toContain("+four (agent)");
 		expect(patch).not.toContain("+TWO (user)");
+	});
+
+	it("leaves out the lock files Office and LibreOffice keep beside open documents", async () => {
+		// Word was open on the report when the turn started, and closed by the time it ended.
+		write("~$report.docx", "owner");
+		await startTurn();
+		write("report.docx", "rewritten");
+		unlinkSync(join(root, "~$report.docx"));
+		write(".~lock.sheet.xlsx#", "lock");
+		write("~WRL0001.tmp", "autosave");
+		await endTurn();
+
+		expect(getTurnReview(root)?.files.map((file) => file.path)).toEqual(["report.docx"]);
+	});
+
+	it("shows no card when the only files that changed were Office lock files", async () => {
+		await startTurn();
+		write("~$report.docx", "owner");
+		await endTurn();
+
+		expect(getTurnReview(root)).toBeNull();
 	});
 
 	it("reverts a whole turn and restores it again without touching the index", async () => {
