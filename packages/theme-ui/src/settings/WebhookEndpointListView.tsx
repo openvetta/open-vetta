@@ -62,7 +62,18 @@ export function WebhookEndpointListView({
 						/>
 						<ButtonGroup blur={false} shape="square" variant="flat">
 							<ButtonGroupItem
-								label={testingId === endpoint.id ? labels.testing : labels.test}
+								title={testingId === endpoint.id ? labels.testing : labels.test}
+								aria-label={testingId === endpoint.id ? labels.testing : labels.test}
+								icon={
+									<span
+										aria-hidden="true"
+										className={
+											testingId === endpoint.id
+												? "icon-[mdi--loading] size-3.5 animate-spin"
+												: "icon-[solar--bolt-linear] size-3.5"
+										}
+									/>
+								}
 								disabled={testingId === endpoint.id}
 								onClick={() => onTest(endpoint.id)}
 							/>
