@@ -150,12 +150,14 @@ async function openShadow(root: string): Promise<ShadowEntry | null> {
 }
 
 /**
- * The snapshot store for `cwd`, or null when there is none: git is missing, or
- * the directory proved too big for shadow snapshots.
+ * The snapshot store for `cwd`, or null when there is none: git is missing, the
+ * directory proved too big for shadow snapshots, or it is not a Git repository
+ * and `allowShadow` is off (no shadow repository is created then).
  */
-export async function resolveSnapshotRepo(cwd: string): Promise<SnapshotRepo | null> {
+export async function resolveSnapshotRepo(cwd: string, { allowShadow = true } = {}): Promise<SnapshotRepo | null> {
 	const root = await resolveRepoRoot(cwd);
 	if (root) return { kind: "repo", root };
+	if (!allowShadow) return null;
 	const cache = shadowRepoCache<Promise<ShadowEntry | null>>();
 	let entry = cache.get(cwd);
 	if (!entry) {

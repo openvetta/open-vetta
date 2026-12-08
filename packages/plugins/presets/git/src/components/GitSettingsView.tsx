@@ -1,9 +1,9 @@
 import { ModelPicker, useTranslation } from "@vetta-org/plugin-sdk";
-import { SettingRow, SettingSection } from "@vetta-org/theme-ui/plugin-ui";
+import { MotionSelect, SettingRow, SettingSection } from "@vetta-org/theme-ui/plugin-ui";
 import { Button, Switch } from "@vetta-org/ui";
 import { useCallback, useEffect, useState } from "react";
 import { getGitCommand } from "../git/runtime";
-import { DEFAULT_SETTINGS, type GitSettings, loadSettings, saveSettings } from "../git/settings";
+import { DEFAULT_SETTINGS, type GitSettings, loadSettings, parseTurnReviewScope, saveSettings } from "../git/settings";
 import { isGitAvailable } from "../git/tab-visibility";
 import { RefreshIcon } from "./icons";
 
@@ -138,6 +138,20 @@ export function GitSettingsView(): JSX.Element {
 						border={false}
 					>
 						<Switch checked={settings.confirmDiscard} onCheckedChange={(next) => update({ confirmDiscard: next })} />
+					</SettingRow>
+				</SettingSection>
+
+				<SettingSection section={{ id: "git-turn-review", title: t("settings.turnReviewSectionTitle") }}>
+					<SettingRow title={t("settings.turnReviewTitle")} description={t("settings.turnReviewHint")} border={false}>
+						<MotionSelect
+							value={settings.turnReview}
+							onValueChange={(value) => update({ turnReview: parseTurnReviewScope(value) ?? DEFAULT_SETTINGS.turnReview })}
+							options={[
+								{ value: "all", label: t("settings.turnReviewAll") },
+								{ value: "git", label: t("settings.turnReviewGitOnly") },
+								{ value: "off", label: t("settings.turnReviewOff") },
+							]}
+						/>
 					</SettingRow>
 				</SettingSection>
 

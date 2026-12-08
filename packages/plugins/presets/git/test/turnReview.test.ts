@@ -5,6 +5,7 @@ import { join } from "node:path";
 import type { PluginCommandApi } from "@vetta-org/plugin-sdk";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { setGitCommand, setStorageApi } from "../src/git/runtime";
+import { DEFAULT_SETTINGS, saveSettings } from "../src/git/settings";
 import {
 	addReviewComment,
 	applyTurnFiles,
@@ -130,6 +131,22 @@ describe("turn review over real snapshots", () => {
 		write("~$report.docx", "owner");
 		await endTurn();
 
+		expect(getTurnReview(root)).toBeNull();
+	});
+
+	it("takes the card down and stops snapshotting once it is turned off in settings", async () => {
+		await hydrateTurnReviews();
+		await startTurn();
+		write("app.ts", "changed by the agent\n");
+		await endTurn();
+		expect(getTurnReview(root)).not.toBeNull();
+
+		await saveSettings({ ...DEFAULT_SETTINGS, turnReview: "off" });
+		expect(getTurnReview(root)).toBeNull();
+
+		await startTurn();
+		write("app.ts", "changed again\n");
+		await endTurn();
 		expect(getTurnReview(root)).toBeNull();
 	});
 
