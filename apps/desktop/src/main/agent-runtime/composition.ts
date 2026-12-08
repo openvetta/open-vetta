@@ -44,7 +44,10 @@ import {
 	PathFilteredRuntimeSessionCatalog,
 	setDesktopSshConnectionResolver,
 } from "@vetta/runtime-desktop";
-import { FileConversationRuntimeSessionFileHistoryReader } from "@vetta/runtime-node/conversation";
+import {
+	FileConversationOwnershipManager,
+	FileConversationRuntimeSessionFileHistoryReader,
+} from "@vetta/runtime-node/conversation";
 import {
 	createLoopbackSessionAffinityStream,
 	createNodeKnowledgeRuntime,
@@ -133,9 +136,13 @@ export function createDesktopRuntimeComposition(): DesktopRuntimeComposition {
 	const sessionExtensionFunctions = createDesktopCodingAgentFunctionSource();
 	const historicalFormat = createDesktopHistoricalSessionFormat();
 	const defaultResultArtifacts = createDesktopResultArtifactRuntime(getAgentDir());
+	// 正式版与 dev:home 等多个实例可能共用 ~/.vetta：会话打开期间持有进程级所有权，
+	// 另一实例恢复同一会话会被拒绝，而不是把这边正在跑的回合判为中断。
+	const conversationOwnershipManager = new FileConversationOwnershipManager();
 	const conversationCatalog = new DesktopRuntimeSessionCatalog({
 		resolveRoots: resolveDesktopRuntimeSessionRoots,
 		artifactCleaner: defaultResultArtifacts.sessionArtifactCleaner,
+		ownershipManager: conversationOwnershipManager,
 	});
 	const imConversationCatalog = new PathFilteredRuntimeSessionCatalog(conversationCatalog, (sessionPath) =>
 		isSessionPathInDirectory(sessionPath, DEFAULT_IM_CONVERSATION_SESSION_DIR),
@@ -187,6 +194,7 @@ export function createDesktopRuntimeComposition(): DesktopRuntimeComposition {
 				tracer: observability.tracer,
 				tracing: { captureContent: false, detail: "standard" },
 				agentRuntime: { runtime: agentRuntime },
+				conversationOwnershipManager,
 				modelRegistry: modelRuntime,
 				resolveCompactionSettings: () => runtimeConfiguration.readCompactionSettings(),
 				resolveToolDisclosure: () => runtimeConfiguration.readToolDisclosureMode(),
