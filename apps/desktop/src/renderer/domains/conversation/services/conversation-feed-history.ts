@@ -5,6 +5,7 @@ import {
 	type ErrorBlock,
 } from "@shared/conversation";
 import type { ChatConversationItem, ConversationFeedState } from "@shared/store/atoms";
+import { classifyChatError } from "./classifyChatError";
 
 type AgentItem = Extract<ChatConversationItem, { readonly kind: "agent" }>;
 
@@ -118,10 +119,11 @@ function mergeAgentItem(current: AgentItem, durable: AgentItem, running: boolean
 		if (block.type !== "error") return block;
 		const live = currentErrors.find((candidate) => sameError(candidate, block));
 		if (!live) return block;
+		const mergedDetails = live.details ? { ...live.details, ...block.details } : block.details;
 		return {
 			...block,
 			...(block.attempts === undefined && live.attempts !== undefined ? { attempts: live.attempts } : {}),
-			...(live.details ? { details: { ...live.details, ...block.details } } : {}),
+			...(mergedDetails ? { details: mergedDetails, kind: classifyChatError(block.text, mergedDetails) } : {}),
 		};
 	});
 	const liveErrors = currentErrors.filter(

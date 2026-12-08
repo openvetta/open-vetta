@@ -421,6 +421,7 @@ function pushHistoryError(
 		if (existing?.type === "error") {
 			existing.text = errorMessage;
 			if (details) existing.details = { ...existing.details, ...details };
+			existing.kind = classifyChatError(errorMessage, existing.details);
 			return;
 		}
 		// The durable assistant error message is projected before turn.failed and
@@ -431,10 +432,11 @@ function pushHistoryError(
 		if (pending?.type === "error" && pending.turnId === undefined && pending.text === errorMessage) {
 			pending.turnId = turnId;
 			if (details) pending.details = { ...pending.details, ...details };
+			pending.kind = classifyChatError(errorMessage, pending.details);
 			return;
 		}
 	}
-	const kind = classifyChatError(errorMessage);
+	const kind = classifyChatError(errorMessage, details);
 	const last = blocks.at(-1);
 	if (last?.type === "error" && last.kind === kind) {
 		last.repeated = (last.repeated ?? 1) + 1;

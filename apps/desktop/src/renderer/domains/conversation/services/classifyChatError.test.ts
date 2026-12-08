@@ -66,4 +66,42 @@ describe("classifyChatError", () => {
 			expect(isRetryableByController(text), text).toBe(true);
 		}
 	});
+
+	it("本地非 provider 错误且无 statusCode 时归类为 unknown，不被消息里的数字误伤", () => {
+		const versionConflict = "Conversation 2acf2cb5-26d0-442d-842a-69f49fe59a82 is at version 522, expected 521";
+		expect(classifyChatError(versionConflict, { origin: "runtime" })).toBe("unknown");
+		expect(classifyChatError("Tool exited with code 401", { origin: "tool" })).toBe("unknown");
+		expect(classifyChatError("Extension failed after 429 retries", { origin: "extension" })).toBe("unknown");
+		expect(classifyChatError("Local internal error 503", { origin: "runtime" })).toBe("unknown");
+	});
+
+	it("非 provider 错误携带真实 statusCode 时仍按状态码或文本归类", () => {
+		expect(classifyChatError("Request failed", { origin: "extension", statusCode: 503 })).toBe("server");
+		expect(classifyChatError("Request failed", { origin: "runtime", statusCode: 401 })).toBe("auth");
+		expect(classifyChatError("Request failed", { origin: "tool", statusCode: 429 })).toBe("rate_limit");
+		expect(classifyChatError("Request failed", { origin: "provider", statusCode: 402 })).toBe("quota");
+		expect(classifyChatError("Request failed", { origin: "provider", statusCode: 400 })).toBe("unknown");
+	});
+
+	it("provider 错误保留既定优先级（配额优先于 429）", () => {
+		expect(
+			classifyChatError("429 Token Plan 5h 窗口额度已用尽，将于 2026-08-06 18:00 重置", {
+				origin: "provider",
+				statusCode: 429,
+			}),
+		).toBe("quota");
+		expect(
+			classifyChatError("You exceeded your current quota", {
+				origin: "provider",
+				statusCode: 429,
+			}),
+		).toBe("quota");
+	});
+
+	it("402 仅在独立词边界处命中 quota，不误伤 UUID 或普通数字", () => {
+		expect(classifyChatError("Conversation 2acf2cb5-26d0-402d-842a-69f49fe59a82 failed")).toBe("unknown");
+		expect(classifyChatError("Expected 14020 items")).toBe("unknown");
+		expect(classifyChatError("HTTP 402")).toBe("quota");
+		expect(classifyChatError("402 Payment Required")).toBe("quota");
+	});
 });
