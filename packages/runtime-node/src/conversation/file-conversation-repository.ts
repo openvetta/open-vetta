@@ -513,21 +513,18 @@ export class FileConversationRepository
 		let lastSelectedImplicitIndex = -1;
 		let hasShiftedImplicit = false;
 		for (const source of file.records) {
-			if (source.recordType !== "conversation.event") continue;
-			if (!selectedTurnIds.has(source.event.turnId)) continue;
-			const recordEntryId = eventRecordDocumentEntryId(source);
-			if (source.event.type === "message.appended" && !recordEntryId) continue;
-			if (recordEntryId && !selectedEntryIds.has(recordEntryId)) continue;
+			const replayable = replayableForkRecord(source, {
+				turnIds: selectedTurnIds,
+				selectedEntryIds,
+				skippedEntryIds: NO_ENTRY_IDS,
+			});
+			if (!replayable) continue;
 			simulatedSequence += 1;
-			if (
-				conversationDocumentEntryPersistence(source.event) === "implicit" &&
-				recordEntryId &&
-				selectedEntryIds.has(recordEntryId)
-			) {
-				const branchIndex = branchIndexById.get(recordEntryId) ?? -1;
-				if (branchIndex > lastSelectedImplicitIndex) lastSelectedImplicitIndex = branchIndex;
-				if (nativeConversationEntryId(simulatedSequence) !== recordEntryId) hasShiftedImplicit = true;
-			}
+			if (replayable.entryId === null) continue;
+			if (conversationDocumentEntryPersistence(replayable.event) !== "implicit") continue;
+			const branchIndex = branchIndexById.get(replayable.entryId) ?? -1;
+			if (branchIndex > lastSelectedImplicitIndex) lastSelectedImplicitIndex = branchIndex;
+			if (nativeConversationEntryId(simulatedSequence) !== replayable.entryId) hasShiftedImplicit = true;
 		}
 		const newSessionId = randomUUID();
 		const newPath = this.conversationPath(newSessionId);
@@ -563,14 +560,17 @@ export class FileConversationRepository
 					: [];
 			}),
 		);
+		// Counted separately from the sequence simulation above: once the seed is
+		// extended, records owned by seeded entries are no longer replayed, so the
+		// replayed count can legitimately differ from the simulated sequence.
 		let replayedEventCount = 0;
 		for (const source of file.records) {
-			if (source.recordType !== "conversation.event") continue;
-			if (!replayedTurnIds.has(source.event.turnId)) continue;
-			const recordEntryId = eventRecordDocumentEntryId(source);
-			if (source.event.type === "message.appended" && !recordEntryId) continue;
-			if (recordEntryId && (!selectedEntryIds.has(recordEntryId) || seededEntryIds.has(recordEntryId))) continue;
-			replayedEventCount += 1;
+			const replayable = replayableForkRecord(source, {
+				turnIds: replayedTurnIds,
+				selectedEntryIds,
+				skippedEntryIds: seededEntryIds,
+			});
+			if (replayable) replayedEventCount += 1;
 		}
 		// Any future append allocates `event-${sequence}` for sequence > replayedEventCount
 		// (including implicit turn.failed events). Remap branch/seed `event-N` IDs above
@@ -645,14 +645,16 @@ export class FileConversationRepository
 				targetDocument = result.document;
 				continue;
 			}
-			if (!replayedTurnIds.has(source.event.turnId)) continue;
-			const recordEntryId = eventRecordDocumentEntryId(source);
-			if (source.event.type === "message.appended" && !recordEntryId) continue;
-			if (recordEntryId && (!selectedEntryIds.has(recordEntryId) || seededEntryIds.has(recordEntryId))) continue;
-			const entry = recordEntryId ? finalEntries.get(recordEntryId) : undefined;
-			const persistence = conversationDocumentEntryPersistence(source.event);
+			const replayable = replayableForkRecord(source, {
+				turnIds: replayedTurnIds,
+				selectedEntryIds,
+				skippedEntryIds: seededEntryIds,
+			});
+			if (!replayable) continue;
+			const entry = replayable.entryId ? finalEntries.get(replayable.entryId) : undefined;
+			const persistence = conversationDocumentEntryPersistence(replayable.event);
 			eventSequence += 1;
-			const forkedEvent = rewriteForkStoredEvent(source.event, newSessionId, entry);
+			const forkedEvent = rewriteForkStoredEvent(replayable.event, newSessionId, entry);
 			const record = {
 				recordType: "conversation.event",
 				schemaVersion: CONVERSATION_SCHEMA_VERSION,
@@ -831,6 +833,33 @@ function eventRecordDocumentEntryId(record: ParsedConversationFile["eventRecords
 		return record.documentEntry?.id ?? null;
 	}
 	return nativeConversationEntryId(record.sequence);
+}
+
+const NO_ENTRY_IDS: ReadonlySet<string> = new Set<string>();
+
+interface ForkReplayFilters {
+	/** `undefined` is a valid turn id: some events (e.g. manual compaction) carry none. */
+	readonly turnIds: ReadonlySet<string | undefined>;
+	readonly selectedEntryIds: ReadonlySet<string>;
+	/** Entries carried by the fork seed; their events must not be replayed on top of it. */
+	readonly skippedEntryIds: ReadonlySet<string>;
+}
+
+/**
+ * Decides whether one record lands in the fork file. The sequence simulation, the
+ * replay count and the replay itself must agree on that answer, so the rule lives
+ * in exactly one place.
+ */
+function replayableForkRecord(
+	source: ParsedConversationFile["records"][number],
+	filters: ForkReplayFilters,
+): { readonly event: StoredSessionEvent; readonly entryId: string | null } | null {
+	if (source.recordType !== "conversation.event") return null;
+	if (!filters.turnIds.has(source.event.turnId)) return null;
+	const entryId = eventRecordDocumentEntryId(source);
+	if (source.event.type === "message.appended" && !entryId) return null;
+	if (entryId && (filters.skippedEntryIds.has(entryId) || !filters.selectedEntryIds.has(entryId))) return null;
+	return { event: source.event, entryId };
 }
 
 function rewriteForkDocumentOperation(
