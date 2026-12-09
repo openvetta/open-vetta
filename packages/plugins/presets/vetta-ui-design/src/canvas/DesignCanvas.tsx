@@ -61,6 +61,7 @@ import type { MaterialAction, MaterialProgress } from "./ExportMenu";
 import { byCanvasOrder } from "./frame-order";
 import { type FrameMenuAnchor, FrameContextMenu } from "./FrameContextMenu";
 import { refreshCover } from "./cover-compose";
+import { coverInputsKey } from "./cover-inputs";
 import { useFrameRasters } from "./frame-raster";
 import { useBridgeEvents } from "./use-bridge-events";
 import { displayFrames, hidesContent, isExpandable, useFrameExtents } from "./frame-extent";
@@ -722,10 +723,18 @@ export const DesignCanvas = memo(function DesignCanvas({
 	 *
 	 * 依赖 rasterOf 的引用：它随位图集合变化（useCallback over rasters），所以一批
 	 * frame 连续落定只会在末尾合成一次，而不是每张图合成一次。
+	 *
+	 * 但这两个引用换得远比封面的输入勤：选中一个 frame 会让它挂活体、取消选中后按原样
+	 * 重截一张（rasterOf 换引用），选中还会去量内容高度、让展开的 frame 换一份显示尺寸
+	 * （manifest.frames 换引用）。所以先比输入键，没变就不排合成。
 	 */
+	const coverSentKeyRef = useRef<string | null>(null);
 	useEffect(() => {
+		const key = coverInputsKey(session.vetdPath, manifest.frames, rasterOf);
+		if (key === coverSentKeyRef.current) return;
 		const timer = window.setTimeout(() => {
-			void refreshCover(session.vetdPath, manifest.frames);
+			coverSentKeyRef.current = key;
+			refreshCover(session.vetdPath, manifest.frames);
 		}, COVER_REFRESH_DEBOUNCE_MS);
 		return () => window.clearTimeout(timer);
 	}, [rasterOf, manifest.frames, session.vetdPath]);

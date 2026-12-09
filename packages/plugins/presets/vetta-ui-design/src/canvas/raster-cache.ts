@@ -34,6 +34,9 @@ function keyOf(vetdPath: string, frameId: string): string {
 	return `${vetdPath}::${frameId}`;
 }
 
+/** 封面合成在 Worker 里自己开库读写（见 cover-compose），库名、表名与键格式必须与这里同源。 */
+export { DB_NAME as RASTER_DB_NAME, STORE as RASTER_STORE, COVER_STORE, keyOf as rasterKeyOf };
+
 let dbPromise: Promise<IDBDatabase | null> | null = null;
 
 function openDb(): Promise<IDBDatabase | null> {

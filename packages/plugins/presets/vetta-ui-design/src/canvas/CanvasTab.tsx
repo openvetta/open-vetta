@@ -243,7 +243,7 @@ export function CanvasTab() {
 			// dispose 之前抄一份 frames——dispose 之后 manifest 不再更新，但读没问题；
 			// 这里先取值只是为了不依赖 dispose 的内部实现。
 			const framesSnapshot = [...nextSession.manifest.frames];
-			void refreshCover(nextSession.vetdPath, framesSnapshot);
+			refreshCover(nextSession.vetdPath, framesSnapshot);
 			nextSession.dispose();
 			nextNotes.dispose();
 			setCanvasController(null);
