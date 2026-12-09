@@ -47,6 +47,10 @@ export interface PluginOffscreenCaptureOptions {
 	 *
 	 * 缩放按会话键隔离；不带 `sessionKey` 的一次性请求共用一个分区，倍率不同的并发
 	 * 一次性请求可能互相影响，需要指定倍率时请带 `sessionKey`。旧宿主忽略此字段。
+	 *
+	 * 同一个 `sessionKey` 换倍率时，宿主会换一个新窗口并重新加载页面：换过缩放的窗口
+	 * 出的字形不准（实测字宽差约 3%）。常换倍率的调用方应把同倍率的请求排在同一个
+	 * 会话键上，免得每次都重载。
 	 */
 	pixelRatio?: number;
 	/**

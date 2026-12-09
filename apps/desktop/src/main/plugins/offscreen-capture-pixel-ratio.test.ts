@@ -4,6 +4,11 @@ interface FakeWindow {
 	partition: string | undefined;
 	contentSize: [number, number];
 	zoomCalls: number[];
+	loads: number;
+	destroyed: boolean;
+	/** 按发生的先后：页面提交、定缩放、加载完成。 */
+	events: string[];
+	onNavigate: (() => void) | null;
 }
 
 const hooks = vi.hoisted(() => ({
@@ -21,6 +26,10 @@ vi.mock("electron", () => ({
 				partition: options.webPreferences?.partition,
 				contentSize: [options.width, options.height],
 				zoomCalls: [],
+				loads: 0,
+				destroyed: false,
+				events: [],
+				onNavigate: null,
 			};
 			hooks.created.push(this.state);
 			const state = this.state;
@@ -36,12 +45,24 @@ vi.mock("electron", () => ({
 					toJPEG: () => Buffer.from("jpeg"),
 					toPNG: () => Buffer.from("png"),
 				})),
-				setZoomFactor: vi.fn((factor: number) => state.zoomCalls.push(factor)),
+				setZoomFactor: vi.fn((factor: number) => {
+					state.zoomCalls.push(factor);
+					state.events.push(`zoom ${factor}`);
+				}),
 				stopPainting: vi.fn(),
 				on: vi.fn(),
+				once: vi.fn((event: string, listener: () => void) => {
+					if (event === "did-navigate") state.onNavigate = listener;
+				}),
+				removeListener: vi.fn(),
 			};
 		}
 		loadURL(): Promise<void> {
+			this.state.loads += 1;
+			this.state.events.push("commit");
+			this.state.onNavigate?.();
+			this.state.onNavigate = null;
+			this.state.events.push("loaded");
 			return Promise.resolve();
 		}
 		getContentSize(): [number, number] {
@@ -51,9 +72,11 @@ vi.mock("electron", () => ({
 			this.state.contentSize = [width, height];
 		}
 		isDestroyed(): boolean {
-			return false;
+			return this.state.destroyed;
 		}
-		destroy(): void {}
+		destroy(): void {
+			this.state.destroyed = true;
+		}
 	},
 }));
 
@@ -115,13 +138,36 @@ describe("离屏截图的 pixelRatio", () => {
 		expect(win?.contentSize[1]).toBeLessThanOrEqual(4096);
 	});
 
-	it("复用窗口时倍率随请求变化，回到默认要显式还原为 1", async () => {
+	// 换过缩放的窗口出的字会带着上一个缩放的字形（实测字宽差约 3%），所以不复用。
+	// 新窗口起步用的是分区里上次记的缩放：等加载完再改，页面就先按旧缩放排过一遍。
+	it("页面一提交就定好缩放，不等加载完成", async () => {
+		await capturePluginOffscreen("vetta-ui-design", { ...base, sessionKey: "k", pixelRatio: 4 });
+		expect(hooks.created[0]?.events).toEqual(["commit", "zoom 2", "loaded"]);
+	});
+
+	it("同一会话换倍率时换一个新窗口：落在同一分区、重新加载", async () => {
 		const sessionKey = "design-raster:7788:delivery";
 		await capturePluginOffscreen("vetta-ui-design", { ...base, sessionKey, pixelRatio: 4 });
-		await capturePluginOffscreen("vetta-ui-design", { ...base, sessionKey });
+		const result = await capturePluginOffscreen("vetta-ui-design", { ...base, sessionKey });
+		expect(hooks.created).toHaveLength(2);
+		const [first, second] = hooks.created;
+		expect(first?.destroyed).toBe(true);
+		expect(first?.zoomCalls).toEqual([2]);
+		expect(second?.partition).toBe(first?.partition);
+		expect(second?.loads).toBe(1);
+		expect(second?.zoomCalls).toEqual([1]);
+		expect(second?.contentSize).toEqual([1080, 1440]);
+		expect(result.scaleFactor).toBe(2);
+	});
+
+	it("倍率没变就复用窗口、不重新加载；exact 取整带来的缩放零头不算变", async () => {
+		const exact = { sessionKey: "design-raster:7788:0", pixelRatio: 1, exactPixelRatio: true } as const;
+		await capturePluginOffscreen("vetta-ui-design", { ...base, ...exact });
+		await capturePluginOffscreen("vetta-ui-design", { ...base, ...exact, width: 391, height: 844 });
 		expect(hooks.created).toHaveLength(1);
-		expect(hooks.created[0]?.zoomCalls).toEqual([2, 1]);
-		expect(hooks.created[0]?.contentSize).toEqual([1080, 1440]);
+		expect(hooks.created[0]?.loads).toBe(1);
+		// 391 × 0.5 = 195.5 → 窗口 196px，缩放 196/391，与 0.5 只差取整的零头。
+		expect(hooks.created[0]?.zoomCalls).toEqual([0.5, 196 / 391]);
 	});
 
 	it("exactPixelRatio 时低于显示器缩放也照办：窗口与页面同比缩小，CSS 视口不变", async () => {
@@ -197,16 +243,6 @@ describe("离屏截图的 pixelRatio", () => {
 			expect(win.contentSize).toEqual([1080, 1440]);
 			expect(win.zoomCalls).toEqual([1]);
 		}
-	});
-
-	it("复用窗口从低倍精确出图回到默认时，页面缩放还原为 1", async () => {
-		const sessionKey = "design-raster:7788:0";
-		await capturePluginOffscreen("vetta-ui-design", { ...base, sessionKey, pixelRatio: 0.5, exactPixelRatio: true });
-		const result = await capturePluginOffscreen("vetta-ui-design", { ...base, sessionKey });
-		expect(hooks.created).toHaveLength(1);
-		expect(hooks.created[0]?.zoomCalls).toEqual([0.25, 1]);
-		expect(hooks.created[0]?.contentSize).toEqual([1080, 1440]);
-		expect(result.scaleFactor).toBe(2);
 	});
 
 	it("不同会话键落在不同的内存分区，缩放互不串扰", async () => {
