@@ -226,7 +226,18 @@ describe("离屏截图的 pixelRatio", () => {
 	it("留着的窗口先离开页面所在的域名，接手的窗口定缩放时不会连带改到它", async () => {
 		const sessionKey = "design-raster:7788:delivery";
 		await capturePluginOffscreen("vetta-ui-design", { ...base, sessionKey, pixelRatio: 4 });
-		await capturePluginOffscreen("vetta-ui-design", { ...base, sessionKey });
+		let open = (): void => {};
+		hooks.blankGate = new Promise<void>((resolve) => {
+			open = resolve;
+		});
+		const pending = capturePluginOffscreen("vetta-ui-design", { ...base, sessionKey });
+		await vi.waitFor(() => expect(hooks.created[0]?.urls).toContain("about:blank"));
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		// 旧窗口还没离开：接手的窗口这时不能已经在加载、定缩放了。
+		expect(hooks.created).toHaveLength(1);
+		open();
+		hooks.blankGate = null;
+		await pending;
 		expect(hooks.created[0]?.zoomCalls).toEqual([2]);
 		await capturePluginOffscreen("vetta-ui-design", { ...base, sessionKey, pixelRatio: 4 });
 		expect(hooks.created[1]?.zoomCalls).toEqual([1]);
