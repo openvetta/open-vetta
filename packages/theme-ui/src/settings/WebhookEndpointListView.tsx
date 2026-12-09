@@ -1,6 +1,7 @@
 import type { JSX } from "react";
-import { Button, Switch } from "@vetta-org/ui";
-import { cn } from "@vetta-org/ui";
+import { cn, Switch } from "@vetta-org/ui";
+import { ButtonGroup, ButtonGroupItem } from "@vetta-org/ui/button-group";
+import { settingRowDividerClass } from "./SettingChrome";
 
 export interface WebhookEndpointRowView {
 	readonly id: string;
@@ -50,7 +51,7 @@ export function WebhookEndpointListView({
 	}
 
 	return (
-		<div className="divide-y divide-border">
+		<div>
 			{endpoints.map((endpoint) => {
 				const message = rowMessages[endpoint.id];
 				const controls = (
@@ -59,35 +60,45 @@ export function WebhookEndpointListView({
 							checked={endpoint.enabled}
 							onCheckedChange={(value) => onToggle(endpoint.id, value)}
 						/>
-						<Button
-							variant="field"
-							onClick={() => onTest(endpoint.id)}
-							disabled={testingId === endpoint.id}
-							title={labels.test}
-						>
-							{testingId === endpoint.id ? labels.testing : labels.test}
-						</Button>
-						<button
-							type="button"
-							onClick={() => onEdit(endpoint.id)}
-							className="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-							title={labels.edit}
-						>
-							<span className="icon-[mdi--pencil-outline] h-3.5 w-3.5" />
-						</button>
-						<button
-							type="button"
-							onClick={() => onDelete(endpoint.id)}
-							className="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-red-500/10 hover:text-red-500"
-							title={labels.delete}
-						>
-							<span className="icon-[mdi--trash-can-outline] h-3.5 w-3.5" />
-						</button>
+						<ButtonGroup blur={false} shape="square" variant="flat">
+							<ButtonGroupItem
+								title={testingId === endpoint.id ? labels.testing : labels.test}
+								aria-label={testingId === endpoint.id ? labels.testing : labels.test}
+								icon={
+									<span
+										aria-hidden="true"
+										className={
+											testingId === endpoint.id
+												? "icon-[mdi--loading] size-3.5 animate-spin"
+												: "icon-[solar--bolt-linear] size-3.5"
+										}
+									/>
+								}
+								disabled={testingId === endpoint.id}
+								onClick={() => onTest(endpoint.id)}
+							/>
+							<ButtonGroupItem
+								title={labels.edit}
+								aria-label={labels.edit}
+								icon={<span className="icon-[mdi--pencil-outline] size-3.5" aria-hidden="true" />}
+								onClick={() => onEdit(endpoint.id)}
+							/>
+							<ButtonGroupItem
+								title={labels.delete}
+								aria-label={labels.delete}
+								icon={<span className="icon-[mdi--trash-can-outline] size-3.5" aria-hidden="true" />}
+								className="hover:text-destructive"
+								onClick={() => onDelete(endpoint.id)}
+							/>
+						</ButtonGroup>
 					</div>
 				);
 
 				return (
-					<div key={endpoint.id} className="flex flex-col gap-2 px-5 py-3">
+					<div
+						key={endpoint.id}
+						className={cn("relative flex flex-col gap-2 px-4 py-3", settingRowDividerClass)}
+					>
 						<div className="flex items-center gap-3">
 							{endpoint.iconClass && <span className={cn(endpoint.iconClass, "h-5 w-5 shrink-0 text-foreground")} />}
 							<div className="min-w-0 flex-1">

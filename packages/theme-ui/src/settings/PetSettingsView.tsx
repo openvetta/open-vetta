@@ -65,7 +65,6 @@ export interface PetSettingsViewProps {
 	readonly decorations: readonly PetDecorationView[];
 	/** 是否展示「桌宠装饰」分区；组件与数据链路保留，默认 true。 */
 	readonly showDecorationSection?: boolean;
-	readonly aiAssistSlot: ReactNode;
 	readonly onChangeEnabled: (value: boolean) => void;
 	readonly onChangeAlwaysOnTop: (value: boolean) => void;
 	readonly onChangeAutoMode: (value: boolean) => void;
@@ -122,7 +121,6 @@ export function PetSettingsView({
 	debugFrame,
 	decorations,
 	showDecorationSection = true,
-	aiAssistSlot,
 	onChangeEnabled,
 	onChangeAlwaysOnTop,
 	onChangeAutoMode,
@@ -130,11 +128,6 @@ export function PetSettingsView({
 }: PetSettingsViewProps): JSX.Element {
 	return (
 		<div className="mx-auto w-full max-w-[680px] px-8 pt-2 pb-4">
-			<div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-				<h1 className="text-[20px] font-bold text-foreground">{labels.pageTitle}</h1>
-				{aiAssistSlot}
-			</div>
-
 			<SettingSection title={labels.sections.display} section={sections.display}>
 				<SettingRow title={labels.showPet} description={labels.showPetDescription}>
 					<Switch checked={enabled} onCheckedChange={onChangeEnabled} />

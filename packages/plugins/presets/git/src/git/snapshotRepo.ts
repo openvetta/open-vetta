@@ -88,7 +88,7 @@ const SHADOW_CONFIG = ["-c", "core.autocrlf=false", "-c", "core.safecrlf=false"]
 export function snapshotGit(
 	repo: SnapshotRepo,
 	args: string[],
-	options: { env?: Record<string, string>; timeoutMs?: number } = {},
+	options: { env?: Record<string, string>; timeoutMs?: number; stdoutEncoding?: "utf8" | "base64" } = {},
 ): Promise<PluginCommandRunResult> {
 	// `--work-tree=.` rather than an absolute path: for a remote project `root` is an
 	// `ssh://` workspace id, and only the cwd is translated to the remote machine.
@@ -133,8 +133,11 @@ async function openShadow(root: string): Promise<ShadowEntry | null> {
 	const vettaHome = home.stdout.trim();
 	if (home.exitCode !== 0 || !vettaHome || vettaHome.startsWith("~")) return null;
 	// Vetta's own directories (each plain conversation gets one under `conversation/`)
-	// are not projects anyone reviews.
-	if (`${comparablePath(root)}/`.startsWith(`${comparablePath(vettaHome)}/`)) return null;
+	// are not projects anyone reviews. `workspace/` is the exception: it is where
+	// Vetta creates new projects by default.
+	const vettaRoot = `${comparablePath(vettaHome)}/`;
+	const dir = `${comparablePath(root)}/`;
+	if (dir.startsWith(vettaRoot) && !dir.startsWith(`${vettaRoot}workspace/`)) return null;
 	const gitDir = `${vettaHome}/turn-snapshots/${shadowRepoName(root)}`;
 	// Re-running init on an existing repository leaves its contents alone. An empty
 	// template skips the sample hooks git would otherwise copy into every one.
@@ -150,12 +153,14 @@ async function openShadow(root: string): Promise<ShadowEntry | null> {
 }
 
 /**
- * The snapshot store for `cwd`, or null when there is none: git is missing, or
- * the directory proved too big for shadow snapshots.
+ * The snapshot store for `cwd`, or null when there is none: git is missing, the
+ * directory proved too big for shadow snapshots, or it is not a Git repository
+ * and `allowShadow` is off (no shadow repository is created then).
  */
-export async function resolveSnapshotRepo(cwd: string): Promise<SnapshotRepo | null> {
+export async function resolveSnapshotRepo(cwd: string, { allowShadow = true } = {}): Promise<SnapshotRepo | null> {
 	const root = await resolveRepoRoot(cwd);
 	if (root) return { kind: "repo", root };
+	if (!allowShadow) return null;
 	const cache = shadowRepoCache<Promise<ShadowEntry | null>>();
 	let entry = cache.get(cwd);
 	if (!entry) {

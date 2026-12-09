@@ -1005,7 +1005,12 @@ function projectLegacySnapshotMessages(snapshot: DesktopTeamSessionSnapshot): Ch
 				id: `${record.id}:error`,
 				turnId: record.turnId,
 				text: record.message.errorMessage,
-				kind: classifyChatError(record.message.errorMessage),
+				kind: classifyChatError(
+					record.message.errorMessage,
+					record.message.failure
+						? { origin: "provider", statusCode: record.message.failure.statusCode }
+						: undefined,
+				),
 			});
 		}
 		const normalized =

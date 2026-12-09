@@ -1,10 +1,10 @@
 import { useTranslation } from "react-i18next";
 import { SettingsPageShellView } from "@vetta-org/theme-ui/settings";
-import { SettingsAiAssist } from "../ai-assist";
 import { ModelsDefaultModelSection } from "./ModelsDefaultModelSection";
 import { ModelTransportSettingsSection } from "./ModelTransportSettingsSection";
 import { ModelsProvidersSection } from "./ModelsProvidersSection";
 import { PresetProvidersSection } from "./PresetProvidersSection";
+import { useSettingsPageHeader } from "./useSettingsPageHeader";
 import type { ModelTransportSettingsModel } from "./useModelTransportSettingsModel";
 import type { ModelsSettingsModel } from "./useModelsSettingsModel";
 
@@ -16,11 +16,10 @@ export function ModelsSettingsView({
 	transport: ModelTransportSettingsModel;
 }): JSX.Element {
 	const { t } = useTranslation("settings");
+	useSettingsPageHeader({ title: model.config ? t("modelSettings.title") : t("modelsTitle") });
 
 	return (
 		<SettingsPageShellView
-			title={model.config ? t("modelSettings.title") : t("modelsTitle")}
-			headerAction={model.config ? <SettingsAiAssist tabId="models" /> : undefined}
 			loading={!model.config}
 			loadingLabel={t("loading")}
 			footer={

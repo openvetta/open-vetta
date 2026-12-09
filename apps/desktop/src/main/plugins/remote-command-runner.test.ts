@@ -70,6 +70,23 @@ describe("插件命令在远程项目所在的机器上执行", () => {
 		).rejects.toThrow(/Command failed to start: vetta-no-such-command \(ENOENT/);
 	});
 
+	it("要求 base64 时交回远端文件的原始字节", async () => {
+		const root = createRemoteRepository();
+		const bytes = Buffer.from([0x50, 0x4b, 0x03, 0x04, 0x00, 0xff, 0xfe, 0x80, 0x0a, 0xc3]);
+		writeFileSync(join(root, "report.docx"), bytes);
+		execFileSync("git", ["add", "report.docx"], { cwd: root });
+
+		const result = await runRemotePluginCommand({
+			...limits,
+			file: "git",
+			args: ["cat-file", "blob", ":report.docx"],
+			cwd: formatLoopbackProjectUri("build-01", root),
+			stdoutEncoding: "base64",
+		});
+
+		expect(Buffer.from(result.stdout, "base64").equals(bytes)).toBe(true);
+	});
+
 	it("只透传插件显式给出的环境变量", async () => {
 		const root = createRemoteRepository();
 		const result = await runRemotePluginCommand({

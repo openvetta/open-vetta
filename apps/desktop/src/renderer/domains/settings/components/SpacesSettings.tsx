@@ -7,6 +7,9 @@ import { forgetSpace, MAIN_SPACE, MAIN_SPACE_ICON, reorderSpace, spaceEditorAtom
 import type { Space } from "@shared/store/spaces";
 import { SpacesSettingsView } from "@vetta-org/theme-ui/settings";
 import { Button } from "@vetta-org/ui/button";
+import { ButtonGroup, ButtonGroupItem } from "@vetta-org/ui/button-group";
+import { chromeButtonGroupVariant } from "@vetta-org/theme-ui/shared";
+import { useSettingsPageHeader } from "./useSettingsPageHeader";
 import { useAtomValue, useSetAtom, useStore } from "jotai";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -22,10 +25,30 @@ const SPACES_FEATURES = [
 
 export function SpacesSettings(): JSX.Element {
 	const { t } = useTranslation("project");
+	const { t: tCommon } = useTranslation("common");
 	const state = useAtomValue(spacesAtom);
 	const setSpaces = useSetAtom(spacesAtom);
 	const edit = useSetAtom(spaceEditorAtom);
 	const [remove, setRemove] = useState<Space>();
+	const [guideOpen, setGuideOpen] = useState(false);
+	useSettingsPageHeader({
+		title: t("spaces.settingsTitle"),
+		description: t("spaces.intro.subtitle"),
+		action: (
+			<ButtonGroup blur={false} variant={chromeButtonGroupVariant}>
+				<ButtonGroupItem
+					label={t("spaces.intro.guide")}
+					icon={<span className="icon-[mdi--book-open-page-variant-outline] size-3.5" aria-hidden="true" />}
+					onClick={() => setGuideOpen(true)}
+				/>
+				<ButtonGroupItem
+					label={t("spaces.new")}
+					icon={<span className="icon-[solar--add-circle-linear] size-3.5" aria-hidden="true" />}
+					onClick={() => edit({})}
+				/>
+			</ButtonGroup>
+		),
+	});
 	return (
 		<>
 			<SpacesSettingsView
@@ -35,12 +58,12 @@ export function SpacesSettings(): JSX.Element {
 					title: t(`spaces.intro.${key}.title`),
 					description: t(`spaces.intro.${key}.description`),
 				}))}
+				guideOpen={guideOpen}
+				onGuideOpenChange={setGuideOpen}
 				labels={{
-					title: t("spaces.settingsTitle"),
 					subtitle: t("spaces.intro.subtitle"),
 					featuresTitle: t("spaces.intro.title"),
-					listTitle: t("spaces.intro.listTitle"),
-					newSpace: t("spaces.new"),
+					close: tCommon("actions.close"),
 					edit: (name) => t("spaces.spaceEdit", { name }),
 					remove: (name) => t("spaces.spaceRemove", { name }),
 					main: { id: MAIN_SPACE, name: t("spaces.main"), icon: <SpaceGlyph icon={MAIN_SPACE_ICON} /> },
@@ -50,7 +73,6 @@ export function SpacesSettings(): JSX.Element {
 					name: space.name,
 					icon: <SpaceGlyph icon={space.icon} />,
 				}))}
-				onCreate={() => edit({})}
 				onEdit={(id) => {
 					const space = state.spaces.find((item) => item.id === id);
 					if (space) edit({ space });

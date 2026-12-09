@@ -22,7 +22,11 @@ export function MessageTimeline({
 		() => ({
 			open: t("messageList.navigation.open"),
 			title: t("messageList.navigation.title"),
+			description: t("messageList.navigation.description"),
+			totalLabel: t("messageList.navigation.totalLabel"),
 			count: (count: number) => t("messageList.navigation.count", { count }),
+			currentLabel: t("messageList.navigation.currentLabel"),
+			current: (turnNumber: number) => t("messageList.navigation.current", { turnNumber }),
 			noResults: t("messageList.navigation.noResults"),
 			close: t("messageList.navigation.close"),
 			searchPlaceholder: t("messageList.navigation.searchPlaceholder"),

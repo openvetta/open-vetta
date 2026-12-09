@@ -409,7 +409,6 @@
     "apps/desktop/src/renderer/domains/conversation/components/input-bar/editor/plugins/StructuredClipboardPlugin.test.tsx": 2,
     "apps/desktop/src/renderer/domains/conversation/components/InputBar.test.tsx": 2,
     "apps/desktop/src/renderer/domains/conversation/components/mcp-app/McpAppSurface.test.tsx": 2,
-    "apps/desktop/src/renderer/domains/conversation/components/message-list/MessageTimeline.test.tsx": 2,
     "apps/desktop/src/renderer/domains/conversation/components/ModelSelectorView.test.tsx": 2,
     "apps/desktop/src/renderer/domains/conversation/components/new-session/NewSessionAgentSelector.test.tsx": 2,
     "apps/desktop/src/renderer/domains/conversation/connectors/team/TeamChatDelegationFlow.test.tsx": 2,

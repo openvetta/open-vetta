@@ -1,6 +1,6 @@
 import { useTranslation } from "@vetta-org/plugin-sdk";
+import { FileIcon } from "@vetta-org/theme-ui/plugin-ui";
 import type { TurnFileChange } from "../git/turnSnapshot";
-import { FileTypeIcon } from "./FileTypeIcon";
 import { CommentIcon, RedoIcon, UndoIcon } from "./icons";
 import { StatusBadge } from "./StatusBadge";
 
@@ -48,7 +48,7 @@ export function TurnFileRow({
 				aria-current={active || undefined}
 				className="flex min-w-0 flex-1 items-center gap-2 py-1 pl-1 text-left text-foreground outline-none focus-visible:ring-1 focus-visible:ring-ring/50 rounded-md"
 			>
-				<FileTypeIcon path={file.path} className={`h-4 w-4 shrink-0 ${reverted ? "opacity-40" : ""}`} />
+				<FileIcon name={file.path} className={`h-4 w-4 ${reverted ? "opacity-40" : ""}`} />
 				<span className={`min-w-0 flex-1 truncate ${reverted ? "text-muted-foreground line-through decoration-muted-foreground/40" : ""}`}>
 					<span>{name}</span>
 					{dir && <span className="text-muted-foreground/50"> {dir}</span>}

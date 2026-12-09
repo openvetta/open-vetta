@@ -1,15 +1,16 @@
 import type { DiffLineAnnotation, SelectedLineRange } from "@pierre/diffs";
 import { useTranslation } from "@vetta-org/plugin-sdk";
+import { FileIcon as HostFileIcon } from "@vetta-org/theme-ui/plugin-ui";
 import { Button } from "@vetta-org/ui";
 import type { KeyboardEvent } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { turnFileVersions } from "../git/fileVersions";
 import { buildReviewPrompt, excerptFromPatch } from "../git/reviewPrompt";
 import { getConversationApi, notifyError, resizePanel } from "../git/runtime";
 import type { ReviewComment, TurnReview } from "../git/turnReview";
 import { addReviewComment, clearReviewFeedback, removeReviewComment, setReviewNote } from "../git/turnReview";
 import type { TurnFileChange } from "../git/turnSnapshot";
 import { snapshotFileDiff } from "../git/turnSnapshot";
-import { FileTypeIcon } from "./FileTypeIcon";
 import { CommentIcon, FileIcon, RedoIcon, SendIcon, SplitViewIcon, UndoIcon, UnifiedViewIcon } from "./icons";
 import { PatchContent } from "./PatchContent";
 import type { CommentRange } from "./ReviewAnnotations";
@@ -260,6 +261,10 @@ function ReviewDiffPane({
 	const [error, setError] = useState<string | null>(null);
 	const [draft, setDraft] = useState<CommentRange | null>(null);
 	const reverted = review.reverted.has(file.path);
+	const binaryVersions = useMemo(
+		() => turnFileVersions(review.repo, review.before, review.after, file),
+		[review.repo, review.before, review.after, file],
+	);
 
 	useEffect(() => {
 		let alive = true;
@@ -328,7 +333,7 @@ function ReviewDiffPane({
 			<div className="flex shrink-0 items-center gap-1.5 px-2 py-1.5">
 				<div className="flex min-w-0 flex-1 flex-col justify-center gap-0.5">
 					<div className="flex items-center gap-1.5">
-						<FileTypeIcon path={file.path} className="h-4 w-4 shrink-0" />
+						<HostFileIcon name={file.path} className="h-4 w-4" />
 						<span
 							className="min-w-0 flex-1 truncate text-[12px] text-foreground"
 							title={file.origPath ? `${file.origPath} → ${file.path}` : file.path}
@@ -389,6 +394,7 @@ function ReviewDiffPane({
 							annotations={annotations}
 							renderAnnotation={renderAnnotation}
 							onCommentRange={file.binary ? undefined : onCommentRange}
+							binaryVersions={binaryVersions}
 						/>
 					))}
 			</div>

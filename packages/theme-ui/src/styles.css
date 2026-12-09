@@ -89,6 +89,7 @@ textarea::placeholder {
 	--color-input: var(--input);
 	--color-input-bar-bg: var(--input-bar-bg);
 	--color-muted: var(--muted);
+	--color-panel: var(--panel);
 	--color-muted-foreground: var(--muted-foreground);
 	--color-popover: var(--popover);
 	--color-popover-foreground: var(--popover-foreground);
@@ -97,4 +98,12 @@ textarea::placeholder {
 	--color-ring: var(--ring);
 	--color-secondary: var(--secondary);
 	--color-secondary-foreground: var(--secondary-foreground);
+	--color-settings-icon-1: var(--settings-icon-1);
+	--color-settings-icon-2: var(--settings-icon-2);
+	--color-settings-icon-3: var(--settings-icon-3);
+	--color-settings-icon-4: var(--settings-icon-4);
+	--color-settings-icon-5: var(--settings-icon-5);
+	--color-settings-icon-6: var(--settings-icon-6);
+	--color-settings-icon-7: var(--settings-icon-7);
+	--color-settings-icon-8: var(--settings-icon-8);
 }

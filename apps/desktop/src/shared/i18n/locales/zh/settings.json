@@ -131,7 +131,6 @@
       "note2Desc": "带选项的内容会变成编号列表，回复编号或选项文字即可。"
     }
   },
-  "title": "设置",
   "remote": {
     "title": "远程连接",
     "description": "在手机上查看并继续这台电脑上的会话，全程端到端加密。",
@@ -1194,6 +1193,9 @@
   "unarchive": "取消归档",
   "deleteProject": "删除",
   "archivedSelectAll": "全选",
+  "archivedDeselectAll": "取消全选",
+  "archivedSelectMode": "选择",
+  "archivedSelectDone": "完成",
   "archivedSelectProject": "选择「{{name}}」",
   "archivedSelectedCount": "已选 {{count}} 个",
   "archivedClearSelection": "取消选择",
@@ -1331,6 +1333,7 @@
   "newSessionDecorHint": "只影响新会话页：装饰件在输入框上方，纹理是整页底衬。",
   "section_appearance-chat-background": "聊天外观",
   "chatAppearanceBackground": "聊天背景",
+  "chatAppearancePreview": "预览",
   "userBubbleShape": "气泡外观",
   "userBubbleColor": "气泡颜色",
   "userBubbleColorCustom": "自定义",
@@ -2313,6 +2316,11 @@
   "sshPromptReject": "取消连接",
   "section_remote-devices": "已配对的手机",
   "section_remote-cloud": "外网访问",
+  "navGroupApp": "应用",
+  "navGroupAgent": "Agent",
+  "navGroupConnection": "连接",
+  "navGroupData": "数据与系统",
+  "navSearch": "搜索",
   "tabUsage": "用量",
   "section_usage-overview": "概览",
   "section_usage-trend": "用量趋势",

@@ -531,6 +531,63 @@
 					"badge": "Reload",
 					"impact": "The plugin will be reloaded."
 				}
+			},
+			"stage": {
+				"eyebrows": {
+					"install": "Plugin install request",
+					"manage": "Plugin request"
+				},
+				"tags": {
+					"reload": "Reload",
+					"uninstall": "Uninstall",
+					"enable": "Turn on",
+					"disable": "Turn off",
+					"devWatch": "Hot reload",
+					"devWatchStop": "Stop hot reload"
+				},
+				"summaries": {
+					"reload": "Load the plugin again so it picks up its latest files.",
+					"uninstall": "The plugin is removed from Vetta, along with the screens and abilities it provides.",
+					"devWatch": "The plugin loads from its project folder and picks up source changes on its own; stopping hot reload switches it back to the installed copy.",
+					"devWatchStop": "Stop watching the project folder; the plugin loads from its installed copy again."
+				},
+				"confirms": {
+					"devWatch": "Turn on hot reload",
+					"devWatchStop": "Stop hot reload"
+				},
+				"states": {
+					"enabled": "On",
+					"disabled": "Off"
+				},
+				"sources": {
+					"url": "URL",
+					"archive": "Local package",
+					"npm": "npm",
+					"system": "Built-in"
+				},
+				"titles": {
+					"url": "Install a plugin from a URL",
+					"archive": "Install a local plugin package",
+					"npm": "Install a plugin from npm",
+					"reload": "Reload plugin",
+					"uninstall": "Uninstall plugin",
+					"devWatch": "Turn on plugin hot reload",
+					"devWatchStop": "Stop plugin hot reload"
+				},
+				"facts": {
+					"protocol": "Protocol",
+					"state": "Current state",
+					"source": "Source",
+					"author": "Author",
+					"projectDir": "Project folder",
+					"requested": "Requested version",
+					"afterInstall": "After install",
+					"permissions": "Permissions granted",
+					"digest": "SHA-256"
+				},
+				"enable": "Enable right away",
+				"keepDisabled": "Keep disabled",
+				"edit": "Edit"
 			}
 		},
 		"im": {

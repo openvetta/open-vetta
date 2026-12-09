@@ -80,7 +80,10 @@ describe("Tooltip", () => {
 		expect(tip()?.dataset.shape).toBe("square");
 		// 默认不开背景模糊：省一层合成。
 		expect(surface()?.className).not.toContain("backdrop-blur");
-		expect(tip()?.querySelector("[data-slot=bubble-shadow]")).not.toBeNull();
+		// 浅色下玻璃退成扁平：实色底，投影只在深色显示；模糊即使开了也只挂在深色上。
+		expect(surface()?.className.split(" ")).toContain("bg-popover");
+		expect(surface()?.className).not.toContain("bg-white");
+		expect(tip()?.querySelector("[data-slot=bubble-shadow]")?.getAttribute("class")).toContain("hidden dark:block");
 		// 细边只在浅色出现，深色靠内阴影。
 		expect(tip()?.querySelector("[data-slot=bubble-hairline]")?.getAttribute("class")).toContain("dark:hidden");
 	});
@@ -92,7 +95,8 @@ describe("Tooltip", () => {
 			</Tooltip>,
 		);
 		await hover(glass);
-		expect(surface()?.className).toContain("backdrop-blur");
+		expect(surface()?.className).toContain("dark:backdrop-blur-sm");
+		expect(surface()?.className.split(" ").some((name) => name.startsWith("backdrop-"))).toBe(false);
 		expect(tip()?.dataset.shape).toBe("pill");
 		await leave(glass);
 		document.body.replaceChildren();

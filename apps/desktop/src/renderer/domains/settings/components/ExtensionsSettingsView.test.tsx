@@ -2,6 +2,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
+import { settingsChildIconBackground } from "@vetta-org/theme-ui/settings";
 import { ExtensionsSettingsView } from "./ExtensionsSettingsView";
 import {
 	toExtensionEntry,
@@ -111,34 +112,7 @@ describe("ExtensionsSettingsView", () => {
 		expect(screen.queryAllByRole("button")).toHaveLength(0);
 	});
 
-	it("clamps the description to two lines so long text cannot overflow onto neighbours", () => {
-		const { container } = render(
-			<ExtensionsSettingsView
-				model={{
-					labels: LABELS,
-					entries: [entry({ description: "把本地 ComfyUI 工作流接成统一的视频生成 Provider。" })],
-				}}
-			/>,
-		);
-
-		const description = container.querySelector(".line-clamp-2");
-		expect(description?.textContent).toBe("把本地 ComfyUI 工作流接成统一的视频生成 Provider。");
-		// grid item 的 min-width:auto 会让长文案撑破卡片，卡片必须自己夹住溢出。
-		expect(container.querySelector("button")?.className).toContain("min-w-0");
-		expect(container.querySelector("button")?.className).toContain("overflow-hidden");
-	});
-
-	it("shows the plugin name in the description slot when the view has no description", () => {
-		const { container } = render(
-			<ExtensionsSettingsView model={{ labels: LABELS, entries: [entry({ pluginName: "Browser" })] }} />,
-		);
-
-		expect(container.querySelector(".line-clamp-2")?.textContent).toBe("Browser");
-		// 描述位已经是插件名，底部不再重复一行归属。
-		expect(screen.getAllByText("Browser")).toHaveLength(1);
-	});
-
-	it("adds an attribution row only when the description came from the view itself", () => {
+	it("keeps the description behind an info hint instead of a second line", () => {
 		render(
 			<ExtensionsSettingsView
 				model={{
@@ -148,8 +122,27 @@ describe("ExtensionsSettingsView", () => {
 			/>,
 		);
 
-		expect(screen.getByText("浏览器运行时状态与使用说明")).toBeTruthy();
-		expect(screen.getByText("Browser")).toBeTruthy();
+		// 说明只挂在 info 图标上，行里不再铺一行文字，也不再带插件名小标签。
+		expect(screen.getByRole("button", { name: "浏览器运行时状态与使用说明" })).toBeTruthy();
+		expect(screen.queryByText("Browser")).toBeNull();
+	});
+
+	it("shows no info hint when the view has no description", () => {
+		render(<ExtensionsSettingsView model={{ labels: LABELS, entries: [entry({ pluginName: "Browser" })] }} />);
+
+		expect(screen.getAllByRole("button")).toHaveLength(1);
+		expect(screen.queryByText("Browser")).toBeNull();
+	});
+
+	it("gives each entry the same icon background as its expanded sidebar child", () => {
+		const { container } = render(
+			<ExtensionsSettingsView
+				model={{ labels: LABELS, entries: [entry({ key: "workspace:browser/console" })] }}
+			/>,
+		);
+
+		const tile = container.querySelector("button > span:first-child");
+		expect(tile?.classList.contains(settingsChildIconBackground("workspace:browser/console"))).toBe(true);
 	});
 
 	it("renders an image icon as <img> and a class icon as a masked span", () => {

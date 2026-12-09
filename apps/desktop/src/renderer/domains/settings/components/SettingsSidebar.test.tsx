@@ -1,18 +1,28 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { SettingsSidebarView } from "@vetta-org/theme-ui/settings";
 
-const TABS = [
-	{ key: "general", icon: "icon-[a]", label: "通用设置" },
+const GROUPS = [
+	{
+		key: "app",
+		label: "应用",
+		items: [{ key: "general", icon: "icon-[a]", iconBackgroundClass: "bg-settings-icon-1", label: "通用设置" }],
+	},
 	{
 		key: "extensions",
-		icon: "icon-[b]",
-		label: "更多选项",
-		children: [
-			{ key: "workspace:browser/console", icon: "icon-[c]", label: "浏览器操作" },
-			{ key: "workspace:vetta-ui-design/gallery", icon: "icon-[d]", label: "设计" },
+		items: [
+			{
+				key: "extensions",
+				icon: "icon-[b]",
+				iconBackgroundClass: "bg-settings-icon-2",
+				label: "更多选项",
+				children: [
+					{ key: "workspace:browser/console", icon: "icon-[c]", label: "浏览器操作" },
+					{ key: "workspace:vetta-ui-design/gallery", icon: "icon-[d]", label: "设计" },
+				],
+			},
 		],
 	},
 ];
@@ -29,8 +39,7 @@ function renderSidebar(overrides: SidebarOverrides = {}) {
 			narrow={false}
 			onSelectTab={onSelectTab}
 			onSelectChild={onSelectChild}
-			tabs={TABS}
-			title="设置"
+			groups={GROUPS}
 			{...overrides}
 			{...extra}
 		/>
@@ -39,11 +48,29 @@ function renderSidebar(overrides: SidebarOverrides = {}) {
 	return {
 		onSelectTab,
 		onSelectChild,
+		container: rendered.container,
 		rerender: (extra: SidebarOverrides) => rendered.rerender(view(extra)),
 	};
 }
 
 describe("SettingsSidebarView", () => {
+	it("按分组渲染标题，没有标题的尾段不占标题行", () => {
+		const { container } = renderSidebar();
+
+		expect(screen.getByText("应用")).toBeTruthy();
+		// 「更多选项」不归组：入口照旧在，但不应该多出一行空标题。
+		expect(screen.getByText("更多选项")).toBeTruthy();
+		expect(container.querySelectorAll("nav p")).toHaveLength(1);
+	});
+
+	it("侧栏不再渲染「设置」大标题，且彩色图标底跟着条目给出", () => {
+		const { container } = renderSidebar();
+
+		expect(screen.queryByRole("heading")).toBeNull();
+		expect(container.querySelector(".bg-settings-icon-1")).toBeTruthy();
+	});
+
+
 	it("悬停或聚焦标签只预取代码，点击仍选择该标签", () => {
 		const onTabIntent = vi.fn();
 		const { onSelectTab } = renderSidebar({ onTabIntent });
@@ -73,6 +100,45 @@ describe("SettingsSidebarView", () => {
 
 		rerender({ activeTab: "general" });
 		expect(screen.queryByText("浏览器操作")).toBeNull();
+	});
+
+	it("展开「更多选项」时把刚展开的清单滚进可见区", async () => {
+		const { container, rerender } = renderSidebar();
+		const nav = container.querySelector("nav") as HTMLElement;
+		Object.defineProperty(nav, "scrollHeight", { configurable: true, value: 640 });
+		Object.defineProperty(nav, "scrollTop", { configurable: true, writable: true, value: 0 });
+		Object.defineProperty(nav, "scrollTo", {
+			configurable: true,
+			value: (options: ScrollToOptions) => {
+				nav.scrollTop = options.top ?? 0;
+			},
+		});
+
+		rerender({ activeTab: "extensions" });
+
+		await screen.findByText("浏览器操作");
+		// 滚动落到底：清单整段进入可视区，而不是停在折叠前的位置。
+		await waitFor(() => expect(nav.scrollTop).toBe(640));
+	});
+
+	it("导航底部留出额外内边距，末项不贴着窗口底", () => {
+		const { container } = renderSidebar();
+		const nav = container.querySelector("nav") as HTMLElement;
+		expect(nav.className).toContain("pb-8");
+	});
+
+	it("下级入口也带彩色图标底，同一入口每次渲染颜色不变", () => {
+		const iconBackground = (container: HTMLElement) =>
+			[...container.querySelector('button[title="浏览器操作"] > span')!.classList].find((name) =>
+				name.startsWith("bg-settings-icon-"),
+			);
+		const first = renderSidebar({ activeTab: "extensions" });
+		const color = iconBackground(first.container);
+		first.rerender({ activeTab: "general" });
+		first.rerender({ activeTab: "extensions" });
+
+		expect(color).toBeTruthy();
+		expect(iconBackground(first.container)).toBe(color);
 	});
 
 	it("下级入口走 onSelectChild，不重复切标签", async () => {
@@ -114,9 +180,8 @@ describe("SettingsSidebarView", () => {
 				betaBadgeLabel="BETA"
 				narrow={false}
 				onSelectTab={vi.fn()}
-				tabs={TABS}
-				title="设置"
-			/>,
+				groups={GROUPS}
+			/>
 		);
 		const nav = container.querySelector("nav") as HTMLElement;
 		expect(nav.className).toContain("no-scrollbar");

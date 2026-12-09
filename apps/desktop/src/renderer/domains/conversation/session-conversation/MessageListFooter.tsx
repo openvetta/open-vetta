@@ -34,7 +34,7 @@ export const MessageListFooter = memo(function MessageListFooter({
 			return rest;
 		});
 	}, [noticeRuntimeId, setImageNotices]);
-	const retryKind = retryProgress ? classifyChatError(retryProgress.errorMessage) : undefined;
+	const retryKind = retryProgress ? classifyChatError(retryProgress.errorMessage, retryProgress.details) : undefined;
 	const retryLabel = retryProgress
 		? t("messageList.retryIndicator", {
 				attempt: retryProgress.attempt,

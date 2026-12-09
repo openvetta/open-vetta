@@ -70,7 +70,7 @@ Schema 只描述 `plugin.json` 数据本身；Plugin API 版本是否兼容、�
 | `browser` | 使用 `browser.*` 权限时必填 | `{ allowedHosts: string[] }` | 浏览器顶层导航的最大 host 授权；session 只能收窄，见 [browser.md](./browser.md)。 |
 | `description` | ❌ | string | 简介。可用 `%key%`。 |
 | `author` | ❌ | string | 作者。 |
-| `icon` | ❌ | string | 能力页/插件列表展示的图标，也是所有带图标的宿主入口未单独声明时的默认图标，包括[工作区视图、Activity Tab、输入动作与新会话上下文](./ui-slots.md)、[消息卡片](./message-cards.md)及[文件操作](./file-explorer.md)。任一入口都可声明自己的 `icon` 覆盖它。支持 Iconify 名（如 `solar:widget-add-bold`）、`http(s)://` 外链，或包内相对路径（如 `assets/icon.png`）。 |
+| `icon` | ❌ | string | 能力页/插件列表展示的图标，也是所有带图标的宿主入口未单独声明时的默认图标，包括[工作区视图、Activity Tab、输入动作与新会话上下文](./ui-slots.md)、[消息卡片](./message-cards.md)及[文件操作](./file-explorer.md)。任一入口都可声明自己的 `icon` 覆盖它。支持包内相对路径（如 `icon.svg`、`assets/icon.png`，推荐）、`http(s)://` 外链或 Iconify 名（如 `solar:widget-add-bold`）。Iconify 名只是类名，要插件自己的样式表用 `@plugin "@iconify/tailwind4"` 生成这条规则、且插件已激活才画得出来；安装确认、停用状态下宿主会改用默认图标，所以插件图标优先用包内文件。单色图请画成黑色，宿主会按主题着色或垫底。 |
 | `defaultLocale` | ❌ | string | i18n 缺译回退 locale，默认 `"zh"`。见 [i18n](#i18n)。 |
 | `guidingWords` | ❌ | string[] | 新会话引导词，见 [下文](#guidingwords引导词)。条目可用 `%key%`。 |
 | `agent` | ❌ | object | Agent 侧贡献（prompt / skill / **MCP** / toolPolicy），见 [Agent 清单](#agent-agent-侧贡献)。 |

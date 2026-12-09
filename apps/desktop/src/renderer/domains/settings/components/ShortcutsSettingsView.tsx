@@ -1,19 +1,30 @@
 import { ShortcutsSettingsView as ThemeShortcutsSettingsView } from "@vetta-org/theme-ui/settings";
-import { SettingsAiAssist } from "../ai-assist";
+import { ButtonGroup, ButtonGroupItem } from "@vetta-org/ui/button-group";
+import { chromeButtonGroupVariant } from "@vetta-org/theme-ui/shared";
 import { SETTINGS_SECTION } from "../registry";
 import { ShortcutRecorder } from "./ShortcutRecorder";
+import { useSettingsPageHeader } from "./useSettingsPageHeader";
 import type { ShortcutsSettingsModel } from "./useShortcutsSettingsModel";
 
 export function ShortcutsSettingsView({ model }: { model: ShortcutsSettingsModel }): JSX.Element {
+	useSettingsPageHeader({
+		title: model.title,
+		action: (
+			<ButtonGroup blur={false} variant={chromeButtonGroupVariant}>
+				<ButtonGroupItem
+					label={model.resetAllLabel}
+					icon={<span className="icon-[mdi--restore] size-3.5" aria-hidden="true" />}
+					onClick={model.onResetAll}
+				/>
+			</ButtonGroup>
+		),
+	});
+
 	return (
 		<ThemeShortcutsSettingsView
-			title={model.title}
-			resetAllLabel={model.resetAllLabel}
 			shortcutHint={model.shortcutHint}
 			globalSection={SETTINGS_SECTION["shortcuts-global"]}
 			globalSectionTitle={model.globalSectionTitle}
-			aiAssistSlot={<SettingsAiAssist tabId="shortcuts" />}
-			onResetAll={model.onResetAll}
 			shortcutActions={model.shortcutActions.map((action) => ({
 				id: action.id,
 				label: action.label,

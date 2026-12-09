@@ -403,6 +403,22 @@ function npmInstallInput(resolved: ResolvedNpmPluginArchive): Record<string, unk
 	};
 }
 
+/**
+ * Vetta answers a declined approval with an ordinary result (`status: "rejected"`), not an error,
+ * because agents calling the action directly read its message. A CLI must not report that as done:
+ * it fails with a non-zero exit so a script or agent stops instead of assuming the change landed.
+ */
+async function runManageAction(dependencies: PluginCommandDependencies, input: Record<string, unknown>): Promise<unknown> {
+	const result = await dependencies.runAction("plugins.manage", input);
+	if (typeof result === "object" && result !== null && (result as { status?: unknown }).status === "rejected") {
+		throw new ActionRpcError(
+			"ACTION_REJECTED",
+			"Rejected: the user declined this request in Vetta, so nothing was changed. Do not retry it; ask the user what to do next.",
+		);
+	}
+	return result;
+}
+
 function resultSummary(result: unknown): string {
 	if (typeof result !== "object" || result === null || Array.isArray(result)) return "Plugin installed.\n";
 	const response = result as Record<string, unknown>;
@@ -493,19 +509,19 @@ export async function runPluginCommand(
 	try {
 		let result: unknown;
 		if (command.type === "reload") {
-			result = await dependencies.runAction("plugins.manage", {
+			result = await runManageAction(dependencies, {
 				operation: "reload",
 				id: command.pluginId,
 			});
 		} else if (isHttpUrl(command.source)) {
-			result = await dependencies.runAction("plugins.manage", {
+			result = await runManageAction(dependencies, {
 				operation: "install-from-url",
 				initiator: "plugin-cli",
 				url: command.source,
 			});
 		} else if (isDirectorySource(command.source)) {
 			const { archivePath, project } = resolveProjectArchive(command.source);
-			result = await dependencies.runAction("plugins.manage", {
+			result = await runManageAction(dependencies, {
 				operation: "install-from-path",
 				initiator: "plugin-cli",
 				path: archivePath,
@@ -513,7 +529,7 @@ export async function runPluginCommand(
 			});
 			driftHint = indexDriftHint(project);
 		} else if (isLocalPackage(command.source)) {
-			result = await dependencies.runAction("plugins.manage", {
+			result = await runManageAction(dependencies, {
 				operation: "install-from-path",
 				initiator: "plugin-cli",
 				path: resolve(command.source),
@@ -521,7 +537,7 @@ export async function runPluginCommand(
 			});
 		} else {
 			resolvedNpm = await dependencies.resolveNpmArchive(command.source);
-			result = await dependencies.runAction("plugins.manage", npmInstallInput(resolvedNpm));
+			result = await runManageAction(dependencies, npmInstallInput(resolvedNpm));
 		}
 		dependencies.writeStdout(
 			command.json
@@ -858,8 +874,8 @@ async function runWatchCommand(
 			);
 		}
 		const result = command.stop
-			? await dependencies.runAction("plugins.manage", { operation: "dev-watch-stop", id: project.pluginId })
-			: await dependencies.runAction("plugins.manage", {
+			? await runManageAction(dependencies, { operation: "dev-watch-stop", id: project.pluginId })
+			: await runManageAction(dependencies, {
 					operation: "dev-watch",
 					id: project.pluginId,
 					projectDir: project.root,
@@ -908,7 +924,7 @@ async function runUninstallCommand(
 			}
 			pluginId = project.pluginId;
 		}
-		const result = await dependencies.runAction("plugins.manage", { operation: "uninstall", id: pluginId });
+		const result = await runManageAction(dependencies, { operation: "uninstall", id: pluginId });
 		dependencies.writeStdout(
 			command.json ? `${JSON.stringify({ ok: true, result })}\n` : `Uninstalled ${pluginId}.\n`,
 		);

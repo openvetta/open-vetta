@@ -18,7 +18,6 @@ import { BundleInstallDialog } from "../components/detail/BundleInstallDialog";
 import { useAbilitiesModel } from "./useAbilitiesModel";
 
 vi.mock("@shared/tour", () => ({ CapabilitiesTour: () => null }));
-vi.mock("../../settings/ai-assist", () => ({ SettingsAiAssist: () => null }));
 vi.mock("../components/AbilityMcpDialogs", () => ({ AbilityMcpDialogs: () => null }));
 const navigation = vi.hoisted(() => vi.fn());
 vi.mock("@tanstack/react-router", () => ({ useNavigate: () => navigation }));

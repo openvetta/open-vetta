@@ -4,6 +4,8 @@ export { defaultMarkdown, extendMarkdown, MarkdownProvider, useMarkdownDefinitio
 export type { FileLinkMenuLabels } from "./FileLinkBadge";
 export type { MarkdownHost } from "./host";
 export { MarkdownHostProvider } from "./host";
+export type { HostMarkdownRenderer } from "./host-markdown";
+export { HostMarkdownProvider } from "./host-markdown";
 export type { InlineTokenAnnotation, InlineTokenPiece, InlineTokenSupport } from "./inline-tokens";
 export type { MarkdownContentProps, MarkdownLabels } from "./MarkdownContent";
 export { MarkdownContent } from "./MarkdownContent";

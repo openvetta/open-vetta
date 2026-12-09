@@ -1,6 +1,7 @@
 import { PluginWorkspaceViewSurface } from "@domains/plugins/components/PluginWorkspaceViewRoute";
 import { useThemeSurface } from "@vetta-org/theme-sdk/appearance";
-import type { SettingsTab } from "@shared/store/atoms";
+import { settingsOverlayAtom, type SettingsTab } from "@shared/store/atoms";
+import { useAtomValue } from "jotai";
 import { lazy, Suspense, type ComponentType, type LazyExoticComponent } from "react";
 import { SettingsPageView } from "./SettingsPageView";
 import { SETTINGS_TAB_LOADERS, useIdleSettingsTabPrefetch } from "./settings-tab-loaders";
@@ -33,6 +34,7 @@ const SETTINGS_CONTENT: Record<Exclude<SettingsTab, "mcp">, LazyExoticComponent<
 
 export function SettingsPage(): JSX.Element {
 	const model = useSettingsPageModel();
+	const overlay = useAtomValue(settingsOverlayAtom);
 	const contentSurface = useThemeSurface("settings.pageContent");
 	const Content =
 		model.activeTab === "mcp" ? SETTINGS_CONTENT.general : SETTINGS_CONTENT[model.activeTab];
@@ -64,6 +66,7 @@ export function SettingsPage(): JSX.Element {
 			content={content}
 			contentSurfaceRootClassName={contentSurface?.rootClassName}
 			fillContent={Boolean(embedded)}
+			overlay={overlay}
 			model={model}
 		/>
 	);

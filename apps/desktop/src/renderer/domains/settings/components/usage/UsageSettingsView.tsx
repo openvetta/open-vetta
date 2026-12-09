@@ -5,7 +5,10 @@ import { SegmentedControl } from "@shared/components/ui/segmented-control";
 import { cn } from "@shared/lib/utils";
 import { type CSSProperties, type ReactNode, useState } from "react";
 import type { DateRange } from "react-day-picker";
+import { ButtonGroup, ButtonGroupItem } from "@vetta-org/ui/button-group";
+import { chromeButtonGroupVariant } from "@vetta-org/theme-ui/shared";
 import { SETTINGS_SECTION } from "../../registry";
+import { useSettingsPageHeader } from "../useSettingsPageHeader";
 import { dayKeyFromLocalDate, localDateFromDayKey, type UsageRangePreset } from "./usage-aggregation";
 import { UsageHeatmap } from "./UsageHeatmap";
 import { HATCH_BACKGROUND } from "./usage-chart-theme";
@@ -313,8 +316,8 @@ function LoadingPlaceholder(): JSX.Element {
 	return (
 		<div aria-hidden="true" className="flex flex-col gap-4">
 			<div className={cn(CARD, "h-[168px]")} />
-			<div className="grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-4">
-				{Array.from({ length: 3 }, (_, index) => (
+			<div className="grid grid-cols-1 gap-4 @min-[480px]:grid-cols-2 @min-[600px]:grid-cols-4">
+				{Array.from({ length: 4 }, (_, index) => (
 					<div key={index} className={cn(CARD, "h-[96px]")} />
 				))}
 			</div>
@@ -325,29 +328,41 @@ function LoadingPlaceholder(): JSX.Element {
 
 export function UsageSettingsView({ model }: { model: UsageSettingsModel }): JSX.Element {
 	const { labels } = model;
-	return (
-		<div className="mx-auto w-full max-w-[920px] px-8 pt-2 pb-8">
-			<div className="mb-5 flex flex-wrap items-start justify-between gap-3">
-				<div>
-					<h1 className="text-[20px] font-bold text-foreground">{labels.title}</h1>
-					<p className="mt-1 text-[12px] text-muted-foreground">{labels.subtitle}</p>
-				</div>
-				<div className="flex items-center gap-1">
+	const [ticketOpen, setTicketOpen] = useState(false);
+	useSettingsPageHeader({
+		title: labels.title,
+		description: labels.subtitle,
+		action: (
+			<ButtonGroup blur={false} variant={chromeButtonGroupVariant}>
 				{model.ticket && (
-						<UsageTicketDialog ticket={model.ticket} rangeLabel={model.rangeLabel} labels={labels.ticket} />
-					)}
-				<Button
-					variant="ghost"
-					size="icon-sm"
+					<ButtonGroupItem
+						label={labels.ticket.open}
+						icon={<span className="icon-[solar--ticket-linear] size-3.5" aria-hidden="true" />}
+						onClick={() => setTicketOpen(true)}
+					/>
+				)}
+				<ButtonGroupItem
 					title={labels.refresh}
 					aria-label={labels.refresh}
-					onClick={model.actions.reload}
+					icon={<span className="icon-[solar--refresh-linear] size-3.5" aria-hidden="true" />}
 					disabled={model.status === "loading"}
-				>
-					<span className="icon-[solar--refresh-linear] h-3.5 w-3.5" />
-				</Button>
-				</div>
-			</div>
+					onClick={model.actions.reload}
+				/>
+			</ButtonGroup>
+		),
+	});
+
+	return (
+		<div className="@container mx-auto w-full max-w-[680px] px-8 pt-2 pb-8">
+			{model.ticket && (
+				<UsageTicketDialog
+					ticket={model.ticket}
+					rangeLabel={model.rangeLabel}
+					labels={labels.ticket}
+					open={ticketOpen}
+					onOpenChange={setTicketOpen}
+				/>
+			)}
 
 			{model.status === "error" ? (
 				<StatusMessage
@@ -377,7 +392,7 @@ export function UsageSettingsView({ model }: { model: UsageSettingsModel }): JSX
 							className="flex flex-col gap-4"
 						>
 							<UsageHero model={model} />
-							<div className="grid grid-cols-[repeat(auto-fit,minmax(180px,1fr))] gap-4">
+							<div className="grid grid-cols-1 gap-4 @min-[480px]:grid-cols-2 @min-[600px]:grid-cols-4">
 								{model.cards.map((card) => (
 									<StatCard key={card.key} card={card} />
 								))}

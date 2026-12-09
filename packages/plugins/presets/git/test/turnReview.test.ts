@@ -1,10 +1,11 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { PluginCommandApi } from "@vetta-org/plugin-sdk";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { setGitCommand, setStorageApi } from "../src/git/runtime";
+import { DEFAULT_SETTINGS, saveSettings } from "../src/git/settings";
 import {
 	addReviewComment,
 	applyTurnFiles,
@@ -110,6 +111,43 @@ describe("turn review over real snapshots", () => {
 		const patch = await snapshotFileDiff(review!.repo, review!.before, review!.after, review!.files[0]!);
 		expect(patch).toContain("+four (agent)");
 		expect(patch).not.toContain("+TWO (user)");
+	});
+
+	it("leaves out the lock files Office and LibreOffice keep beside open documents", async () => {
+		// Word was open on the report when the turn started, and closed by the time it ended.
+		write("~$report.docx", "owner");
+		await startTurn();
+		write("report.docx", "rewritten");
+		unlinkSync(join(root, "~$report.docx"));
+		write(".~lock.sheet.xlsx#", "lock");
+		write("~WRL0001.tmp", "autosave");
+		await endTurn();
+
+		expect(getTurnReview(root)?.files.map((file) => file.path)).toEqual(["report.docx"]);
+	});
+
+	it("shows no card when the only files that changed were Office lock files", async () => {
+		await startTurn();
+		write("~$report.docx", "owner");
+		await endTurn();
+
+		expect(getTurnReview(root)).toBeNull();
+	});
+
+	it("takes the card down and stops snapshotting once it is turned off in settings", async () => {
+		await hydrateTurnReviews();
+		await startTurn();
+		write("app.ts", "changed by the agent\n");
+		await endTurn();
+		expect(getTurnReview(root)).not.toBeNull();
+
+		await saveSettings({ ...DEFAULT_SETTINGS, turnReview: "off" });
+		expect(getTurnReview(root)).toBeNull();
+
+		await startTurn();
+		write("app.ts", "changed again\n");
+		await endTurn();
+		expect(getTurnReview(root)).toBeNull();
 	});
 
 	it("reverts a whole turn and restores it again without touching the index", async () => {

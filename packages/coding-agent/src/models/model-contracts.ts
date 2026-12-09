@@ -24,6 +24,8 @@ export interface ModelCredentialStore {
 	get(provider: string): ModelCredential | undefined;
 	hasAuth(provider: string): boolean;
 	getApiKey(provider: string): Promise<string | undefined>;
+	/** 宿主在运行时注入的密钥（如桌面端从安全存储解出的），models.json 里只留引用时靠它生成认证头。 */
+	getRuntimeApiKey(provider: string): string | undefined;
 	getOAuthProviders(): readonly OAuthProviderInterface[];
 }
 

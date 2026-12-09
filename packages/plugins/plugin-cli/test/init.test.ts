@@ -79,6 +79,14 @@ describe("scaffolding a project", () => {
 		expect(brief).not.toContain("agent/docs/plugin");
 	});
 
+	it("ships its icon as a packaged file, so Vetta can draw it before the plugin's CSS is loaded", () => {
+		const result = initPluginProject({ targetDir: join(scratch(), "demo"), pluginId: "demo", displayName: "Demo" });
+		const manifest = JSON.parse(readFileSync(join(result.root, "plugin.json"), "utf8")) as { icon: string };
+		// An Iconify name only renders once the plugin's own stylesheet is active.
+		expect(manifest.icon).not.toMatch(/^[a-z0-9-]+:[a-z0-9-]+$/);
+		expect(readFileSync(join(result.root, manifest.icon), "utf8")).toMatch(/^<svg /);
+	});
+
 	it("derives a valid module federation remote name from a kebab-case id", () => {
 		const root = scratch();
 

@@ -1,5 +1,7 @@
 import type { ConversationEvent } from "@vetta-org/plugin-sdk";
 import { emitRefreshSignal, turnReviewSlot } from "./runtime";
+import type { TurnReviewScope } from "./settings";
+import { loadSettings, onSettingsChanged } from "./settings";
 import { forgetShadowRepo, ShadowRepoDisabled, resolveSnapshotRepo, type SnapshotRepo } from "./snapshotRepo";
 import type { TurnFileChange } from "./turnSnapshot";
 import {
@@ -87,6 +89,10 @@ interface ReviewState {
 	/** Tail of the save chain, so two saves never interleave their read-modify-write. */
 	saving: Promise<void>;
 	hydration: Promise<void> | null;
+	/** Where turns are snapshotted, from the settings page. */
+	scope: TurnReviewScope;
+	/** Settles once the saved scope is known; snapshots wait for it so an "off" is never missed. */
+	scopeLoaded: Promise<void>;
 }
 
 function state(): ReviewState {
@@ -103,6 +109,8 @@ function state(): ReviewState {
 		saveTimer: null,
 		saving: Promise.resolve(),
 		hydration: null,
+		scope: "all",
+		scopeLoaded: Promise.resolve(),
 	}));
 }
 
@@ -128,17 +136,40 @@ function publish(cwd: string, review: TurnReview | null): void {
 	for (const listener of s.listeners) listener();
 }
 
+function allowedIn(scope: TurnReviewScope, repo: SnapshotRepo): boolean {
+	return scope === "all" || (scope === "git" && repo.kind === "repo");
+}
+
 /**
- * Read saved reviews back (once per process; wired from `activate`). A directory
- * whose review already changed in this process keeps the newer state.
+ * Follow the settings page: snapshot every directory, Git repositories only, or
+ * nothing. Reviews the new scope no longer covers disappear at once, together
+ * with the baselines they would have been compared against.
+ */
+export function setTurnReviewScope(scope: TurnReviewScope): void {
+	const s = state();
+	s.scope = scope;
+	for (const [cwd, review] of [...s.reviews]) {
+		if (allowedIn(scope, review.repo)) continue;
+		s.lastKnown.delete(cwd);
+		publish(cwd, null);
+	}
+	if (scope === "off") s.lastKnown.clear();
+}
+
+/**
+ * Read the scope setting and saved reviews back (once per process; wired from
+ * `activate`), then follow scope changes. A directory whose review already
+ * changed in this process keeps the newer state.
  */
 export function hydrateTurnReviews(): Promise<void> {
 	const s = state();
 	if (!s.hydration) {
-		s.hydration = loadSavedReviews().then((saved) => {
+		s.scopeLoaded = loadSettings().then((settings) => setTurnReviewScope(settings.turnReview));
+		onSettingsChanged((settings) => setTurnReviewScope(settings.turnReview));
+		s.hydration = Promise.all([loadSavedReviews(), s.scopeLoaded]).then(([saved]) => {
 			let added = false;
 			for (const [cwd, review] of saved) {
-				if (s.changedAt.has(cwd) || s.reviews.has(cwd)) continue;
+				if (s.changedAt.has(cwd) || s.reviews.has(cwd) || !allowedIn(s.scope, review.repo)) continue;
 				s.reviews.set(cwd, review);
 				added = true;
 				for (const comment of review.comments) {
@@ -182,8 +213,11 @@ export function subscribeTurnReviews(listener: () => void): () => void {
 }
 
 async function takeSnapshot(cwd: string): Promise<Snapshot | null> {
+	const s = state();
+	await s.scopeLoaded;
+	if (s.scope === "off") return null;
 	try {
-		const repo = await resolveSnapshotRepo(cwd);
+		const repo = await resolveSnapshotRepo(cwd, { allowShadow: s.scope === "all" });
 		if (!repo) return null;
 		return { repo, tree: await snapshotWorktree(repo) };
 	} catch {
@@ -387,6 +421,8 @@ export function resetTurnReviews(): void {
 	s.activeCwd = null;
 	s.changedAt.clear();
 	s.hydration = null;
+	s.scope = "all";
+	s.scopeLoaded = Promise.resolve();
 	if (s.saveTimer !== null) clearTimeout(s.saveTimer);
 	s.saveTimer = null;
 	for (const listener of s.listeners) listener();

@@ -29,6 +29,8 @@ import {
 	ModelsUpsertProviderApproval,
 } from "./models";
 import {
+	PluginsDevWatchApproval,
+	PluginsDevWatchStopApproval,
 	PluginsInstallFromPathApproval,
 	PluginsInstallFromUrlApproval,
 	PluginsReloadApproval,
@@ -122,6 +124,8 @@ export function DomainManageApprovals(): JSX.Element {
 			<PluginsInstallFromPathApproval />
 			<PluginsUninstallApproval />
 			<PluginsReloadApproval />
+			<PluginsDevWatchApproval />
+			<PluginsDevWatchStopApproval />
 
 			<ImSetEnabledApproval />
 			<ImRestartApproval />

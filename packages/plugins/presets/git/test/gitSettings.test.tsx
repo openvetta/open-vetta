@@ -85,4 +85,22 @@ describe("Git settings page chrome", () => {
 		const picker = await screen.findByTestId("host-model-picker");
 		expect(picker.textContent).toBe("settings.modelDefault");
 	});
+
+	it("shows where the turn changes card is enabled, as last saved", async () => {
+		host();
+		storageWith({ messageTemplate: "", modelKey: null, pushAfterCommit: false, confirmDiscard: true, turnReview: "git" });
+		render(<GitSettingsView />);
+
+		await screen.findByText("settings.turnReviewTitle");
+		expect(document.querySelector('[data-setting-section-id="git-turn-review"]')).not.toBeNull();
+		expect(screen.getByText("settings.turnReviewGitOnly")).toBeTruthy();
+	});
+
+	it("enables the card everywhere when the saved value is missing or unknown", async () => {
+		host();
+		storageWith({ messageTemplate: "", modelKey: null, pushAfterCommit: false, confirmDiscard: true, turnReview: "sometimes" });
+		render(<GitSettingsView />);
+
+		expect(await screen.findByText("settings.turnReviewAll")).toBeTruthy();
+	});
 });

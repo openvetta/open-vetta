@@ -1,6 +1,7 @@
 import type { JSX, ReactNode } from "react";
 import { Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Switch, cn } from "@vetta-org/ui";
 import { InputField } from "./SettingsFormFields";
+import { settingRowDividerClass } from "./SettingChrome";
 
 export interface PresetProviderRowModelView {
 	readonly displayName: string;
@@ -95,9 +96,9 @@ export function PresetProviderRowView({
 	};
 
 	return (
-		<div className="border-b border-border last:border-b-0">
+		<div className={cn("relative", settingRowDividerClass)}>
 			{/* 编辑一律走弹窗：窄屏下行内输入框会把左侧名称挤没。 */}
-			<div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-5 py-3">
+			<div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3">
 				<button
 					type="button"
 					onClick={onToggleExpanded}
@@ -202,7 +203,7 @@ export function PresetProviderRowView({
 			</div>
 
 			{/* 错误行独立展示,弹窗关着时也能看到校验失败原因。 */}
-			{row.modelsError && <div className="truncate px-5 pb-2.5 text-[11px] text-amber-400">{row.modelsError}</div>}
+			{row.modelsError && <div className="truncate px-4 pb-2.5 text-[11px] text-amber-400">{row.modelsError}</div>}
 
 			{row.isExpanded && modelsList}
 

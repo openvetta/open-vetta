@@ -11,6 +11,7 @@ export const monoTheme: ThemeDef = {
 		...defaultTheme.dark,
 		background: "#0f0f0f",
 		muted: "rgb(24, 24, 24)",
+		panel: "rgb(24, 24, 24)",
 		secondary: "#171717",
 		card: "rgb(29, 29, 29)",
 		// 覆盖经典偏蓝 popover/border，侧栏设置菜单等浮层保持中性灰
@@ -34,13 +35,14 @@ export const monoTheme: ThemeDef = {
 	},
 	light: {
 		...defaultTheme.light,
-		// 画布背景色；card 略压灰（原 248 与 bg 几乎同白），与 bg 拉开层次；
+		// 画布背景色；card 压灰（248、245 与 bg 几乎同白，240 又过灰），与 bg 拉开层次；
 		// 仍要比 accent(232) 浅，card 的 hover 才看得出来
 		background: "#faf9f9",
-		card: "rgb(245, 245, 245)",
+		card: "rgb(243, 243, 243)",
 		popover: "rgb(255, 255, 255)",
-		// 比 card(245) 深约 9~10，bg-muted 的控件（下拉、操作按钮）在 card 上才看得出
+		// 比 card(243) 深约 7，bg-muted 的控件（下拉、操作按钮）在 card 上才看得出
 		muted: "rgb(236, 236, 236)",
+		panel: "rgb(245, 245, 245)",
 		// secondary 略深于 muted，便于 bg-secondary 可辨
 		secondary: "#f1f0f0",
 		// 边框适当加深以适配 #faf9f9 底色，层次清晰不发白

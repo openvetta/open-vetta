@@ -127,11 +127,15 @@ describe("Agent 设置的上下文压缩配置", () => {
 				contextThresholdPercent: 75,
 			}),
 		);
-		expect(screen.getByText(translations["runtimeConfiguration.fields.contextThresholdPercent.description"])).toBeTruthy();
+		expect(
+			screen.getByRole("button", { name: translations["runtimeConfiguration.fields.contextThresholdPercent.description"] }),
+		).toBeTruthy();
 		expect(
 			(screen.getByRole("spinbutton", { name: "压缩后保留的最近对话（tokens）" }) as HTMLInputElement).value,
 		).toBe("20000");
-		expect(screen.getByText(translations["runtimeConfiguration.fields.keepRecentTokens.description"])).toBeTruthy();
+		expect(
+			screen.getByRole("button", { name: translations["runtimeConfiguration.fields.keepRecentTokens.description"] }),
+		).toBeTruthy();
 		expect(screen.queryByText(/runtimeConfiguration\.applyLabel|生效时间/)).toBeNull();
 	});
 });

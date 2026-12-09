@@ -171,7 +171,12 @@ class ModelRuntimeImplementation implements CodingAgentModelRuntime {
 	}
 
 	private rebuildModels(): void {
-		const local = loadLocalModelConfig(this.modelsJsonPath, this.configFileSource, this.configurationValueResolver);
+		const local = loadLocalModelConfig(
+			this.modelsJsonPath,
+			this.configFileSource,
+			this.configurationValueResolver,
+			(provider) => this.credentials.getRuntimeApiKey(provider),
+		);
 		this.customProviderApiKeys = new Map(local.apiKeys);
 		this.customProviderNames = new Set(local.providerNames);
 		this.loadError = local.error;
@@ -230,8 +235,10 @@ class ModelRuntimeImplementation implements CodingAgentModelRuntime {
 				const providerHeaders = this.configurationValueResolver.resolveHeaders(config.headers);
 				const modelHeaders = this.configurationValueResolver.resolveHeaders(definition.headers);
 				let headers = providerHeaders || modelHeaders ? { ...providerHeaders, ...modelHeaders } : undefined;
-				if (config.authHeader && config.apiKey) {
-					const key = this.configurationValueResolver.resolve(config.apiKey);
+				if (config.authHeader) {
+					const key =
+						this.credentials.getRuntimeApiKey(providerName) ??
+						(config.apiKey ? this.configurationValueResolver.resolve(config.apiKey) : undefined);
 					if (key) headers = { ...headers, Authorization: `Bearer ${key}` };
 				}
 				this.models.push({

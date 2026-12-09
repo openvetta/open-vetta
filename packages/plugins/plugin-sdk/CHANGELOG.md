@@ -4,6 +4,15 @@ All notable changes to `@vetta-org/plugin-sdk` are documented in this file.
 
 ## [Unreleased]
 
+## [0.3.23] — 2026-12-09
+
+- 0.3.22 的类型声明构建不完整：manifest 结构里的 `defaultVisibility` 与 `surfaces` 退化成了 `any`，插件清单这两项失去类型检查；运行时代码不受影响。0.3.22 已标记为废弃，0.3.23 内容与它预期一致。
+
+## [0.3.22] — 2026-12-09 [DEPRECATED]
+
+- `command.run` 的选项新增 `stdoutEncoding: "base64"`，需要 Plugin API `^2.17.0`：`stdout` 按原始字节的 base64 返回。此前输出一律按 UTF-8 解码，`git cat-file blob` 取出的 docx、图片这类二进制内容会被损坏，插件拿不到文件某个版本的原样字节。缺省仍是 UTF-8，旧宿主忽略这个选项。
+- `tailwind-theme.css` 登记 `--color-panel`，插件可用 `bg-panel` 取活动面板的底色。
+
 ## [0.3.21] — 2026-12-07
 
 - 依赖改为 `@vetta-org/capability-sdk` `^0.2.0`，与宿主同一份能力目录。插件 SDK 用到的类型没有变化。

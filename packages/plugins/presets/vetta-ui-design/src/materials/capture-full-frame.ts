@@ -13,7 +13,12 @@
  */
 import type { PluginOffscreenCaptureOptions, PluginOffscreenCaptureResult } from "@vetta-org/plugin-sdk";
 import { canvasToJpegDataUrl } from "../mockup/render";
-import { FRAME_READY_EXPRESSION, framePrepareScript, OFFSCREEN_MAX_VIEWPORT_PX } from "../canvas/offscreen-raster";
+import {
+	FRAME_READY_EXPRESSION,
+	framePrepareScript,
+	OFFSCREEN_MAX_VIEWPORT_PX,
+	withReloadRearm,
+} from "../canvas/offscreen-raster";
 import { SCROLL_PROBE_SCRIPT, SCROLL_RESET_SCRIPT, parseScrollProbe, scrollPrepareScript, scrollReadyExpression } from "./scroll-probe";
 import { planTiles } from "./tile-plan";
 
@@ -114,7 +119,7 @@ async function shootOnce(
 	viewportHeight: number,
 	extra: Partial<PluginOffscreenCaptureOptions>,
 ): Promise<PluginOffscreenCaptureResult> {
-	return deps.capture({
+	return deps.capture(withReloadRearm({
 		url: `http://127.0.0.1:${request.port}/`,
 		width: request.width,
 		height: viewportHeight,
@@ -127,7 +132,7 @@ async function shootOnce(
 		...(request.format === "jpeg" ? { quality: request.quality ?? 0.92 } : {}),
 		...(request.pixelRatio === undefined ? {} : { pixelRatio: request.pixelRatio }),
 		...extra,
-	});
+	}));
 }
 
 async function fromDataUrl(deps: FullFrameDeps, dataUrl: string, cssWidth: number, cssHeight: number): Promise<FullFrameImage> {

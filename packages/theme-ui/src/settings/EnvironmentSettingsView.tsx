@@ -1,5 +1,5 @@
 import { Button } from "@vetta-org/ui";
-import type { JSX, ReactNode } from "react";
+import type { JSX } from "react";
 import {
 	type EnvironmentGitRowViewProps,
 	EnvironmentGitRowView,
@@ -44,7 +44,6 @@ export interface EnvironmentSettingsViewProps {
 	readonly error: string | null;
 	/** Git 行的交互状态与回调；状态与文案分别来自 status.git 与 labels.git。 */
 	readonly git: Omit<EnvironmentGitRowViewProps, "labels" | "status">;
-	readonly headerAction?: ReactNode;
 	readonly labels: EnvironmentSettingsViewLabels;
 	readonly mirrors?: {
 		readonly npmRegistry: string;
@@ -129,7 +128,6 @@ export function EnvironmentSettingsView({
 	busy,
 	error,
 	git,
-	headerAction,
 	labels,
 	mirrors,
 	mirrorsSection,
@@ -140,14 +138,6 @@ export function EnvironmentSettingsView({
 }: EnvironmentSettingsViewProps): JSX.Element {
 	return (
 		<div className="mx-auto w-full max-w-[680px] px-8 pt-2 pb-4">
-			<div className="mb-6">
-				<div className="mb-1.5 flex flex-wrap items-center justify-between gap-3">
-					<h1 className="text-[20px] font-bold text-foreground">{labels.title}</h1>
-					{headerAction}
-				</div>
-				<p className="text-[13px] text-muted-foreground">{labels.description}</p>
-			</div>
-
 			{error && (
 				<div className="mb-4 rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-2.5 text-[12px] text-destructive">
 					{error}

@@ -3,6 +3,8 @@ import { ThemeHostProvider } from "@vetta-org/theme-sdk";
 import { StrictMode } from "react";
 import type { Root } from "react-dom/client";
 import { I18nextProvider } from "react-i18next";
+import { PluginFilePreviewProvider } from "./domains/plugins/components/PluginFilePreviewProvider";
+import { PluginMarkdownProvider } from "./domains/plugins/components/PluginMarkdownProvider";
 import { router } from "./router";
 import { i18n, initI18n } from "./shared/i18n";
 import { initializeHostedRoutes } from "./initialize-hosted-routes";
@@ -22,7 +24,11 @@ export function renderApp(root: Root): void {
 					<ThemeRuntimeProvider>
 						<ThemeController />
 						<ThemeColorOverrideBridge />
-						<RouterProvider router={router} />
+						<PluginMarkdownProvider>
+							<PluginFilePreviewProvider>
+								<RouterProvider router={router} />
+							</PluginFilePreviewProvider>
+						</PluginMarkdownProvider>
 					</ThemeRuntimeProvider>
 				</ThemeHostProvider>
 			</I18nextProvider>

@@ -531,6 +531,63 @@
 					"badge": "重载",
 					"impact": "插件将重新加载。"
 				}
+			},
+			"stage": {
+				"eyebrows": {
+					"install": "插件安装请求",
+					"manage": "插件管理请求"
+				},
+				"tags": {
+					"reload": "重载",
+					"uninstall": "卸载",
+					"enable": "开启",
+					"disable": "关闭",
+					"devWatch": "热更新",
+					"devWatchStop": "关闭热更新"
+				},
+				"summaries": {
+					"reload": "重新加载插件，让它读入最新的文件。",
+					"uninstall": "插件会从 Vetta 移除，它提供的界面和能力随之消失。",
+					"devWatch": "插件改从工程目录加载，源码改动后自动生效；关闭热更新后恢复从安装目录加载。",
+					"devWatchStop": "停止监听工程目录，插件恢复从安装目录加载。"
+				},
+				"confirms": {
+					"devWatch": "开启热更新",
+					"devWatchStop": "关闭热更新"
+				},
+				"states": {
+					"enabled": "已开启",
+					"disabled": "已关闭"
+				},
+				"sources": {
+					"url": "网络地址",
+					"archive": "本地插件包",
+					"npm": "npm",
+					"system": "内置"
+				},
+				"titles": {
+					"url": "从网络地址安装插件",
+					"archive": "安装本地插件包",
+					"npm": "从 npm 安装插件",
+					"reload": "重载插件",
+					"uninstall": "卸载插件",
+					"devWatch": "开启插件热更新",
+					"devWatchStop": "关闭插件热更新"
+				},
+				"facts": {
+					"protocol": "协议",
+					"state": "当前状态",
+					"source": "来源",
+					"author": "作者",
+					"projectDir": "工程目录",
+					"requested": "请求版本",
+					"afterInstall": "安装后",
+					"permissions": "授予权限",
+					"digest": "SHA-256"
+				},
+				"enable": "立即启用",
+				"keepDisabled": "保持停用",
+				"edit": "修改"
 			}
 		},
 		"im": {

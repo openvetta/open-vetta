@@ -29,6 +29,7 @@ function renderFrame(
 	extra: {
 		expanded?: boolean;
 		menuItems?: FrameMenuItem[] | null;
+		copying?: boolean;
 	} = {},
 ): { host: HTMLElement; label: HTMLElement; cleanup: () => void } {
 	const host = document.createElement("div");
@@ -70,6 +71,7 @@ function renderFrame(
 				activity={undefined}
 				buildError={null}
 				renaming={renaming}
+				copying={extra.copying ?? false}
 				onSelect={() => {}}
 				onContextMenu={() => {}}
 				onRenameStart={() => {}}
@@ -109,6 +111,16 @@ it("drops the clamp while renaming so the input is not cut off", () => {
 	const { label, cleanup } = renderFrame(true);
 	expect(label.style.maxWidth).toBe("");
 	cleanup();
+});
+
+it("marks the title bar while a copy-as-image is still being produced", () => {
+	const idle = renderFrame(false);
+	expect(idle.label.textContent).not.toContain("canvas.frame.copyImage.copying");
+	idle.cleanup();
+
+	const copying = renderFrame(false, false, null, { copying: true });
+	expect(copying.label.textContent).toContain("canvas.frame.copyImage.copying");
+	copying.cleanup();
 });
 
 it("shows the size badge only while selected, under the frame", () => {

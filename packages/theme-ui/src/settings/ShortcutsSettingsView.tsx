@@ -1,5 +1,4 @@
 import type { JSX, ReactNode } from "react";
-import { Button } from "@vetta-org/ui";
 import { SettingRow, SettingSection, type SettingSectionMeta } from "./SettingChrome";
 
 export interface ShortcutActionRowView {
@@ -10,38 +9,20 @@ export interface ShortcutActionRowView {
 }
 
 export interface ShortcutsSettingsViewProps {
-	readonly title: string;
-	readonly resetAllLabel: string;
 	readonly shortcutHint: string;
 	readonly globalSection: SettingSectionMeta;
 	readonly globalSectionTitle?: string;
-	readonly aiAssistSlot: ReactNode;
-	readonly onResetAll: () => void;
 	readonly shortcutActions: readonly ShortcutActionRowView[];
 }
 
 export function ShortcutsSettingsView({
-	title,
-	resetAllLabel,
 	shortcutHint,
 	globalSection,
 	globalSectionTitle,
-	aiAssistSlot,
-	onResetAll,
 	shortcutActions,
 }: ShortcutsSettingsViewProps): JSX.Element {
 	return (
 		<div className="mx-auto w-full max-w-[680px] px-8 pt-2 pb-4">
-			<div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-				<h1 className="text-[20px] font-bold text-foreground">{title}</h1>
-				<div className="flex flex-wrap items-center gap-2">
-					{aiAssistSlot}
-					<Button variant="field" onClick={onResetAll}>
-						<span className="icon-[mdi--restore] h-3.5 w-3.5" />
-						{resetAllLabel}
-					</Button>
-				</div>
-			</div>
 
 			<SettingSection section={globalSection} title={globalSectionTitle}>
 				{shortcutActions.map((action, idx) => (

@@ -14,12 +14,12 @@ import { cn } from "./utils";
  * 外观参数与 `ButtonGroup` 同一套（`shape` / `variant` / `blur`）。
  *
  * 外观（`variant`）：
- * - `glass`（默认）：与 `ButtonGroup` 同一套玻璃——半透明底、一层只落在形状外面的投影；
- *   深色再加按钮组那组内阴影（上沿亮线、下沿淡线、内辉光）。
+ * - `glass`（默认）：与 `ButtonGroup` 同一个约定——深色是玻璃：半透明底、一层只落在形状外面的投影，
+ *   加按钮组那组内阴影（上沿亮线、下沿淡线、内辉光）；浅色画出来与 `flat` 相同（浅色上的玻璃不好看）。
  * - `flat`：实色底，不加投影、高光和模糊。
  * - `ghost`：不画底也不画尖角，只有内容，适合贴在已知纯色背景上的轻量标注。
- * 浅色下 `glass` / `flat` 都有一圈极淡的细边：白底气泡压在浅色页面上，只靠投影分不出边界。
- * 背景模糊只对 `glass` 生效，由 `blur` 开启，默认关：气泡出现得频繁，模糊的合成开销不划算；
+ * 浅色下 `glass` / `flat` 都有一圈极淡的细边：白底气泡压在浅色页面上，没有它分不出边界。
+ * 背景模糊只对深色的 `glass` 生效，由 `blur` 开启，默认关：气泡出现得频繁，模糊的合成开销不划算；
  * 关掉时底色更实，保证文字压在内容上仍然清楚。`shape` 默认是 `square`（圆角矩形），`pill` 是胶囊。
  *
  * 正文和尖角是同一条路径（见 `tooltip-outline`）：分成两块画的话，尖角拿不到背景模糊（父元素的 backdrop-filter
@@ -37,9 +37,9 @@ export type BubbleVariant = ButtonGroupVariant;
 export interface BubbleLookProps {
 	/** 外观：`square` 圆角矩形（默认）或 `pill` 胶囊。 */
 	shape?: BubbleShape;
-	/** 外观：`glass` 玻璃（默认）、`flat` 扁平、`ghost` 幽灵（无底）。 */
+	/** 外观：`glass` 玻璃（默认，浅色下是扁平）、`flat` 扁平、`ghost` 幽灵（无底）。 */
 	variant?: BubbleVariant;
-	/** 是否加背景模糊，默认关（省一层 GPU 合成），只对 `glass` 生效；开了底色更透。 */
+	/** 是否加背景模糊，默认关（省一层 GPU 合成），只对深色的 `glass` 生效；开了底色更透。 */
 	blur?: boolean;
 }
 
@@ -153,14 +153,14 @@ export function BubbleBackdrop({
 	return (
 		<>
 			{glass ? (
-				// 投影只留在形状外面：玻璃是半透明的，投影落在里面会把它压脏，尖角也会被压得看不见。
-				<svg aria-hidden data-slot="bubble-shadow" className={layer} style={box} overflow="visible">
+				// 投影只留在形状外面：玻璃是半透明的，投影落在里面会把它压脏，尖角也会被压得看不见。浅色不加。
+				<svg aria-hidden data-slot="bubble-shadow" className={cn(layer, "hidden dark:block")} style={box} overflow="visible">
 					<filter id={`${id}-shadow`} x="-100%" y="-100%" width="300%" height="300%">
 						<feGaussianBlur in="SourceAlpha" stdDeviation="10" />
 						<feOffset dy="6" />
 						<feComposite in2="SourceAlpha" operator="out" />
 					</filter>
-					<path d={path} className="fill-black/[0.14] dark:fill-black/40" filter={`url(#${id}-shadow)`} />
+					<path d={path} className="fill-black/40" filter={`url(#${id}-shadow)`} />
 				</svg>
 			) : null}
 			<span
@@ -168,11 +168,11 @@ export function BubbleBackdrop({
 				data-slot="bubble-surface"
 				className={cn(
 					layer,
-					glass
-						? blur
-							? "bg-white/45 backdrop-blur-sm backdrop-saturate-150 dark:bg-[color-mix(in_srgb,var(--popover)_30%,transparent)]"
-							: "bg-white/[0.88] dark:bg-[color-mix(in_srgb,var(--popover)_82%,transparent)]"
-						: "bg-popover",
+					"bg-popover",
+					glass &&
+						(blur
+							? "dark:bg-[color-mix(in_srgb,var(--popover)_30%,transparent)] dark:backdrop-blur-sm dark:backdrop-saturate-150"
+							: "dark:bg-[color-mix(in_srgb,var(--popover)_82%,transparent)]"),
 				)}
 				style={{ ...box, clipPath: `path('${path}')` }}
 			/>

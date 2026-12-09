@@ -1,6 +1,7 @@
 import { useTranslation } from "@vetta-org/plugin-sdk";
 import { Button } from "@vetta-org/ui";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { commitFileVersions } from "../../git/fileVersions";
 import { commitFileDiff, commitFiles } from "../../git/log";
 import { parseNameStatus } from "../../git/parseLog";
 import type { ChangeEntry, CommitNode } from "../../git/types";
@@ -24,6 +25,7 @@ function CommitFileDiff({ root, hash, entry }: { root: string; hash: string; ent
 	const { t } = useTranslation();
 	const [patch, setPatch] = useState<string | null>(null);
 	const [error, setError] = useState<string | null>(null);
+	const binaryVersions = useMemo(() => commitFileVersions(root, hash, entry), [root, hash, entry]);
 
 	useEffect(() => {
 		let alive = true;
@@ -57,7 +59,7 @@ function CommitFileDiff({ root, hash, entry }: { root: string; hash: string; ent
 			) : patch.trim().length === 0 ? (
 				<div className="px-3 py-2 text-[12px] text-muted-foreground">{t("diff.empty")}</div>
 			) : (
-				<PatchContent patch={patch} />
+				<PatchContent patch={patch} binaryVersions={binaryVersions} />
 			)}
 		</div>
 	);

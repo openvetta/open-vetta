@@ -204,6 +204,8 @@ describe("CommandMenuView", () => {
 		expect(onClose).not.toHaveBeenCalled();
 
 		const backdrop = screen.getByRole("dialog").parentElement as HTMLElement;
+		// 有 no-drag 才能接管窗口顶部拖拽区的点击，否则那块空白点了不会关。
+		expect(backdrop.className).toContain("no-drag");
 		await userEvent.click(backdrop);
 		expect(onClose).toHaveBeenCalledTimes(1);
 	});

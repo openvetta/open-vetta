@@ -359,15 +359,27 @@ export class StatelessAgentCoreTurnEngine implements TurnEnginePort {
 						}
 					: undefined,
 			takeSteeringMessages: inputQueue
-				? async () =>
+				? async ({ signal }) =>
 						inputQueue.takeSteeringInputs
-							? this.consumeQueuedInputs(inputQueue.takeSteeringInputs(), request, identities)
+							? this.consumeQueuedInputs(
+									inputQueue.takeSteeringInputs(),
+									request,
+									identities,
+									eventDelivery,
+									signal,
+								)
 							: [...inputQueue.takeSteering()]
 				: undefined,
 			takeContextMessages: inputQueue?.takeAsyncContext
-				? async () => {
+				? async ({ signal }) => {
+						// 先等前置事件落盘再从 AgentSession 取走续跑上下文，确保等待期间触发 cancel() 时
+						// 未落盘的 continuation waiters 仍由 Session 持有并被正确拒绝，而非随 cancelled turn 误 resolve。
+						await eventDelivery.waitForCurrentDelivery(signal);
+						signal.throwIfAborted();
 						const context = inputQueue.takeAsyncContext?.() ?? [];
-						return context.length > 0 ? this.consumeQueuedInputs([{ context }], request, identities) : [];
+						return context.length > 0
+							? this.consumeQueuedInputs([{ context }], request, identities, eventDelivery, signal)
+							: [];
 					}
 				: undefined,
 			takeContinuationMessages:
@@ -395,7 +407,13 @@ export class StatelessAgentCoreTurnEngine implements TurnEnginePort {
 							// internal：这是内部控制信号，不该出现在面向用户的队列投影里。
 							inputQueue.enqueueFollowUps(policyMessages, { internal: true });
 							return inputQueue.takeFollowUpInputs
-								? this.consumeQueuedInputs(inputQueue.takeFollowUpInputs(), request, identities)
+								? this.consumeQueuedInputs(
+										inputQueue.takeFollowUpInputs(),
+										request,
+										identities,
+										eventDelivery,
+										signal,
+									)
 								: [...inputQueue.takeFollowUps()];
 						}
 					: undefined,
@@ -406,6 +424,8 @@ export class StatelessAgentCoreTurnEngine implements TurnEnginePort {
 		inputs: readonly QueuedSessionInput[],
 		request: TurnEngineRequest,
 		identities: WeakMap<object, RuntimeMessageEnvelope>,
+		eventDelivery: AgentEventDeliveryBarrier,
+		signal: AbortSignal,
 	): Promise<Message[]> {
 		const preparedInputs = await Promise.all(
 			inputs.map(async (input): Promise<QueuedSessionInput | undefined> => {
@@ -415,7 +435,7 @@ export class StatelessAgentCoreTurnEngine implements TurnEnginePort {
 				const prepared = await preparer.prepare(input.request, {
 					sessionId: request.sessionId,
 					turnId: request.turnId,
-					signal: request.signal,
+					signal,
 					queueing: true,
 					modelBinding: request.modelBinding,
 				});
@@ -432,7 +452,13 @@ export class StatelessAgentCoreTurnEngine implements TurnEnginePort {
 			}
 		}
 		const context = admittedInputs.flatMap((input) => input.context ?? []);
-		if (context.length > 0) await request.appendQueuedContext?.(context);
+		if (context.length > 0 && request.appendQueuedContext) {
+			// appendQueuedContext 直接写回会话存储，必须先等此前发出的事件完成落盘并推进
+			// state.version，避免与主事件循环并发写冲突或打乱因果顺序。
+			await eventDelivery.waitForCurrentDelivery(signal);
+			signal.throwIfAborted();
+			await request.appendQueuedContext(context);
+		}
 		return admittedInputs.flatMap((input) => {
 			const contextMessages = (input.context ?? []).map((record) => {
 				const message = contextRecordToUserMessage(record);

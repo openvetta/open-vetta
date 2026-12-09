@@ -228,7 +228,7 @@ describe("AppearanceSettingsView 的新会话页装饰区域", () => {
 
 		const headings = Array.from(view.container.querySelectorAll("h2")).map((h) => h.textContent?.trim());
 		expect(headings).toContain("新会话页装饰");
-		expect(view.getByText("newSessionDecorHint")).toBeTruthy();
+		expect(view.getByRole("button", { name: "newSessionDecorHint" })).toBeTruthy();
 		// 触发器只显示当前选中的那一档，别的档在 popover 打开前不渲染。
 		expect(view.getByRole("button", { name: "纹理" }).textContent).toContain("网格");
 		expect(view.queryByTitle("textureNoneHint")).toBeNull();

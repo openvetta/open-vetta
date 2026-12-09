@@ -1,9 +1,9 @@
 import { ModelPicker, useTranslation } from "@vetta-org/plugin-sdk";
-import { SettingRow, SettingSection } from "@vetta-org/theme-ui/plugin-ui";
+import { MotionSelect, SettingRow, SettingSection } from "@vetta-org/theme-ui/plugin-ui";
 import { Button, Switch } from "@vetta-org/ui";
 import { useCallback, useEffect, useState } from "react";
 import { getGitCommand } from "../git/runtime";
-import { DEFAULT_SETTINGS, type GitSettings, loadSettings, saveSettings } from "../git/settings";
+import { DEFAULT_SETTINGS, type GitSettings, loadSettings, parseTurnReviewScope, saveSettings } from "../git/settings";
 import { isGitAvailable } from "../git/tab-visibility";
 import { RefreshIcon } from "./icons";
 
@@ -89,7 +89,7 @@ export function GitSettingsView(): JSX.Element {
 	return (
 		// 宿主把插件页铺满且不替它滚动（外层 overflow-hidden、插件根是 display: contents），滚动容器得自己给。
 		<div className="min-h-0 flex-1 overflow-y-auto">
-			<div className="mx-auto flex w-full max-w-2xl flex-col gap-2 px-6 py-5">
+			<div className="mx-auto flex w-full max-w-2xl flex-col gap-2 px-6 pt-10 pb-5">
 				<div>
 					<h1 className="text-[15px] font-semibold text-foreground">{t("settings.title")}</h1>
 					<p className="mt-1 mb-4 text-[12px] leading-relaxed text-muted-foreground">{t("settings.tagline")}</p>
@@ -138,6 +138,20 @@ export function GitSettingsView(): JSX.Element {
 						border={false}
 					>
 						<Switch checked={settings.confirmDiscard} onCheckedChange={(next) => update({ confirmDiscard: next })} />
+					</SettingRow>
+				</SettingSection>
+
+				<SettingSection section={{ id: "git-turn-review", title: t("settings.turnReviewSectionTitle") }}>
+					<SettingRow title={t("settings.turnReviewTitle")} description={t("settings.turnReviewHint")} border={false}>
+						<MotionSelect
+							value={settings.turnReview}
+							onValueChange={(value) => update({ turnReview: parseTurnReviewScope(value) ?? DEFAULT_SETTINGS.turnReview })}
+							options={[
+								{ value: "all", label: t("settings.turnReviewAll") },
+								{ value: "git", label: t("settings.turnReviewGitOnly") },
+								{ value: "off", label: t("settings.turnReviewOff") },
+							]}
+						/>
 					</SettingRow>
 				</SettingSection>
 

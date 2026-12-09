@@ -174,6 +174,17 @@ async function skippedPaths(repo: SnapshotRepo, paths: readonly string[]): Promi
 	);
 }
 
+/**
+ * Lock files office suites keep beside an open document: Word / Excel / PowerPoint
+ * owner files (`~$report.docx`), Word's autosave temporaries (`~WRL0001.tmp`) and
+ * LibreOffice locks (`.~lock.report.docx#`). They come and go as the user opens
+ * and closes documents, so they are never something the agent changed.
+ */
+export function isOfficeLockFile(path: string): boolean {
+	const name = path.slice(path.lastIndexOf("/") + 1);
+	return name.startsWith("~$") || /^~WR[LD]\d*\.tmp$/i.test(name) || (name.startsWith(".~lock.") && name.endsWith("#"));
+}
+
 /** Files that differ between two snapshots, with per-file line counts. */
 export async function diffSnapshots(repo: SnapshotRepo, before: string, after: string): Promise<TurnFileChange[]> {
 	if (before === after) return [];
@@ -188,7 +199,8 @@ export async function diffSnapshots(repo: SnapshotRepo, before: string, after: s
 	if (raw && raw.exitCode !== 0) throw failure(raw, "diff-tree");
 	const counts = parseNumstatZ(stats.stdout);
 	const skipped = raw ? await skippedPaths(repo, placeholderPaths(raw.stdout)) : new Set<string>();
-	return parseNameStatus(names.stdout).map((entry) => {
+	const changes = parseNameStatus(names.stdout).filter((entry) => !isOfficeLockFile(entry.path));
+	return changes.map((entry) => {
 		const c = counts.get(entry.path);
 		const change: TurnFileChange = { ...entry, additions: c?.additions ?? 0, deletions: c?.deletions ?? 0, binary: c?.binary ?? false };
 		return skipped.has(entry.path) ? { ...change, binary: true, skipped: true } : change;

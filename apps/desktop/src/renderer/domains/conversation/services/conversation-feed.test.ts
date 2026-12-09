@@ -802,6 +802,27 @@ describe("conversation feed", () => {
 		]);
 	});
 
+	it("shows one error card when history and the live feed classify the same failure differently", () => {
+		const reply = (error: Record<string, unknown>) =>
+			({
+				id: "assistant:t1:0",
+				kind: "agent",
+				phase: "failed",
+				text: "",
+				blocks: [{ type: "error", id: "assistant:t1:0:error:0", text: "Service Unavailable", ...error }],
+			}) as unknown as ChatConversationItem;
+		// Live carries the provider status code; a partial history has no Turn identity or status code.
+		const live = {
+			...freshFeed(),
+			items: [reply({ turnId: "t1", kind: "server", details: { origin: "provider", statusCode: 503 } })],
+		};
+
+		const state = reduce(live, { type: "history.loaded", items: [reply({ kind: "unknown" })], revision: 1 });
+
+		const agent = state.items[0] as Extract<ChatConversationItem, { readonly kind: "agent" }>;
+		expect(agent.blocks).toEqual([expect.objectContaining({ type: "error", kind: "server" })]);
+	});
+
 	it("keeps the editor snapshot of a visible send once history confirms it", () => {
 		const segments = [{ kind: "text" as const, text: "hi" }];
 		const sent = reduce(freshFeed(), {

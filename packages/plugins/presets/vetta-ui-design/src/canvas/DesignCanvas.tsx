@@ -379,6 +379,9 @@ export function DesignCanvas({
 	const [menuAnchor, setMenuAnchor] = useState<FrameMenuAnchor | null>(null);
 	/** 正在就地重命名的 frame id（标题栏变输入框）。 */
 	const [renamingId, setRenamingId] = useState<string | null>(null);
+	/** 正在复制为图片的 frame（标题栏挂「复制中」）。同一 frame 复制没完成前，重复点击直接忽略。 */
+	const [copyingIds, setCopyingIds] = useState<ReadonlySet<string>>(() => new Set());
+	const copyingRef = useRef(new Set<string>());
 	/** 待确认删除的 frame id，非 null 时显示二次确认。 */
 	const [deletingId, setDeletingId] = useState<string | null>(null);
 	const [moveDelta, setMoveDelta] = useState<{ dx: number; dy: number } | null>(null);
@@ -1510,6 +1513,9 @@ export function DesignCanvas({
 	/** 菜单里的两种复制，见 materials/copy-frame-image。展开着的 frame 看到的就是完整内容，一律复制整页。 */
 	const copyFrameImage = (frameId: string, requested: CopyRange): void => {
 		setMenuAnchor(null);
+		if (copyingRef.current.has(frameId)) return;
+		copyingRef.current.add(frameId);
+		setCopyingIds(new Set(copyingRef.current));
 		void (async () => {
 			try {
 				const frame = session.manifest.frames.find((entry) => entry.id === frameId);
@@ -1519,6 +1525,9 @@ export function DesignCanvas({
 				notify({ message: t("canvas.frame.copyImage.done"), variant: "success", durationMs: 3000 });
 			} catch (error) {
 				notify({ message: t("canvas.frame.copyImage.failed"), error });
+			} finally {
+				copyingRef.current.delete(frameId);
+				setCopyingIds(new Set(copyingRef.current));
 			}
 		})();
 	};
@@ -1788,6 +1797,7 @@ export function DesignCanvas({
 						activity={activity.get(frame.id)}
 						buildError={frameErrors.get(frame.id) ?? null}
 						renaming={renamingId === frame.id}
+						copying={copyingIds.has(frame.id)}
 						onRenameStart={startRename}
 						onRenameCommit={commitRename}
 						onRenameCancel={cancelRename}

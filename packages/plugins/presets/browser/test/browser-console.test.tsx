@@ -18,12 +18,7 @@ vi.mock("@vetta-org/plugin-sdk", () => ({
 
 import { act } from "react";
 import { createRoot } from "react-dom/client";
-import {
-	BrowserConsole,
-	type BrowserConsolePorts,
-	PLUGIN_ICON_URL,
-	UPSTREAM_REPO_URL,
-} from "../src/components/BrowserConsole";
+import { BrowserConsole, type BrowserConsolePorts, UPSTREAM_REPO_URL } from "../src/components/BrowserConsole";
 import type { RuntimeStatus } from "../src/runtime/runtime-controller";
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -101,14 +96,19 @@ function buttonWithText(host: HTMLElement, text: string): HTMLButtonElement | un
 	return [...host.querySelectorAll("button")].find((button) => button.textContent === text);
 }
 
-describe("页头图标", () => {
-	it("走 vetta-plugin:// 协议，而不是打包器生成的资源路径", () => {
-		// 回归：`import icon from "../../icon.png"` 在 dev 链接下会变成插件 dev server 上的
-		// 路径 URL，但 remote 跑在宿主页面里、按宿主 origin 解析，开发态图标直接 404 空白。
+describe("页面外观", () => {
+	it("分组卡片用宿主的 SettingSection，与其他插件设置页同一套外观", () => {
 		const { host, cleanup } = renderConsole();
-		const img = host.querySelector("img");
-		expect(img?.getAttribute("src")).toBe(PLUGIN_ICON_URL);
-		expect(PLUGIN_ICON_URL.startsWith("vetta-plugin://")).toBe(true);
+		const sections = [...host.querySelectorAll("[data-setting-section-id]")].map((node) =>
+			node.getAttribute("data-setting-section-id"),
+		);
+		expect(sections).toEqual([
+			"browser-runtime",
+			"browser-capabilities",
+			"browser-prompts",
+			"browser-vs-search",
+			"browser-cli",
+		]);
 		cleanup();
 	});
 });

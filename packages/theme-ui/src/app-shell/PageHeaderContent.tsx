@@ -3,6 +3,7 @@ import type { JSX, ReactNode } from "react";
 import { useThemeComponent } from "@vetta-org/theme-sdk";
 import type { PageHeaderContentProps as SdkPageHeaderContentProps } from "@vetta-org/theme-sdk/app-shell";
 import { ButtonGroup, ButtonGroupItem } from "@vetta-org/ui/button-group";
+import { Tooltip } from "@vetta-org/ui/tooltip";
 import { cn } from "@vetta-org/ui/utils";
 import { PageHeaderSidebarTrigger } from "./PageHeaderSidebarTrigger";
 import { PageHeaderTitle } from "./PageHeaderTitle";
@@ -77,7 +78,24 @@ export function PageHeaderContent({
 					: null}
 				</AnimatePresence>
 				{model.leftSlot}
-				{!model.titleHidden && <ThemePageHeaderTitle title={model.title} className={classNames?.title} />}
+				{!model.titleHidden && (
+					<ThemePageHeaderTitle
+						title={model.title}
+						// 左侧有返回/搜索按钮时，标题与按钮组之间留出一点呼吸，别贴着。
+						className={cn(model.leftSlot ? "ms-1.5" : undefined, classNames?.title)}
+					/>
+				)}
+				{!model.titleHidden && model.titleInfo && (
+					<Tooltip content={model.titleInfo}>
+						<button
+							type="button"
+							aria-label={typeof model.titleInfo === "string" ? model.titleInfo : undefined}
+							className="no-drag flex size-4 shrink-0 items-center justify-center rounded-full text-muted-foreground/60 outline-none transition-colors hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring"
+						>
+							<span aria-hidden="true" className="icon-[solar--info-circle-bold] size-3.5" />
+						</button>
+					</Tooltip>
+				)}
 				{typeof model.titleBadge === "string" ? (
 					<span
 						className="max-w-[min(40vw,22rem)] truncate text-[11px] font-normal text-muted-foreground/55"

@@ -193,3 +193,43 @@ describe("docs command reports the running Vetta's Plugin API", () => {
 		expect(json).not.toHaveProperty("hostCompatible");
 	});
 });
+
+describe("user declines the request in Vetta", () => {
+	const rejected = {
+		status: "rejected",
+		actionId: "plugins.manage",
+		actionTitle: "插件管理",
+		message: "用户拒绝 action",
+	};
+	const run = (command: Parameters<typeof runPluginCommand>[0]) => {
+		const stdout: string[] = [];
+		const stderr: string[] = [];
+		const done = runPluginCommand(command, {
+			resolveNpmArchive: vi.fn(),
+			runAction: vi.fn().mockResolvedValue(rejected),
+			writeStdout: (value) => stdout.push(value),
+			writeStderr: (value) => stderr.push(value),
+		});
+		return done.then((code) => ({ code, stdout, stderr }));
+	};
+
+	it("add fails with a non-zero exit and says the user declined, instead of claiming it installed", async () => {
+		const { code, stdout, stderr } = await run({ type: "add", source: "./demo-0.1.0.vettapkg", json: false });
+		expect(code).not.toBe(0);
+		expect(stdout).toEqual([]);
+		expect(stderr.join("")).toMatch(/^Rejected: the user declined/);
+	});
+
+	it("--json reports ok:false with ACTION_REJECTED", async () => {
+		const { code, stdout } = await run({ type: "add", source: "./demo-0.1.0.vettapkg", json: true });
+		expect(code).not.toBe(0);
+		expect(JSON.parse(stdout.join(""))).toMatchObject({ ok: false, error: { code: "ACTION_REJECTED" } });
+	});
+
+	it("reload and uninstall fail the same way", async () => {
+		expect((await run({ type: "reload", pluginId: "demo", json: false })).code).not.toBe(0);
+		const uninstall = await run({ type: "uninstall", pluginId: "demo", json: false });
+		expect(uninstall.code).not.toBe(0);
+		expect(uninstall.stdout).toEqual([]);
+	});
+});

@@ -1,3 +1,4 @@
+export { PluginsDevWatchApproval, PluginsDevWatchStopApproval } from "./PluginsDevWatchApproval";
 export { PluginsInstallFromPathApproval } from "./PluginsInstallFromPathApproval";
 export { PluginsInstallFromUrlApproval } from "./PluginsInstallFromUrlApproval";
 export { PluginsReloadApproval } from "./PluginsReloadApproval";

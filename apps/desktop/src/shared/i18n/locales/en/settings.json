@@ -131,7 +131,6 @@
       "note2Desc": "Anything with options becomes a numbered list — reply with the number or the wording."
     }
   },
-  "title": "Settings",
   "remote": {
     "title": "Remote access",
     "description": "Follow and continue this computer’s sessions on your phone, end-to-end encrypted.",
@@ -1194,6 +1193,9 @@
   "unarchive": "Unarchive",
   "deleteProject": "Delete",
   "archivedSelectAll": "Select all",
+  "archivedDeselectAll": "Deselect all",
+  "archivedSelectMode": "Select",
+  "archivedSelectDone": "Done",
   "archivedSelectProject": "Select {{name}}",
   "archivedSelectedCount": "{{count}} selected",
   "archivedClearSelection": "Clear selection",
@@ -1331,6 +1333,7 @@
   "newSessionDecorHint": "New session page only: the ornament sits above the composer; the texture is the page backdrop.",
   "section_appearance-chat-background": "Chat appearance",
   "chatAppearanceBackground": "Chat background",
+  "chatAppearancePreview": "Preview",
   "userBubbleShape": "Bubble shape",
   "userBubbleColor": "Bubble color",
   "userBubbleColorCustom": "Custom",
@@ -2313,6 +2316,11 @@
   "sshPromptReject": "Cancel connection",
   "section_remote-devices": "Paired phones",
   "section_remote-cloud": "Away from home",
+  "navGroupApp": "App",
+  "navGroupAgent": "Agent",
+  "navGroupConnection": "Connections",
+  "navGroupData": "Data & system",
+  "navSearch": "Search",
   "tabUsage": "Usage",
   "section_usage-overview": "Overview",
   "section_usage-trend": "Usage trend",
