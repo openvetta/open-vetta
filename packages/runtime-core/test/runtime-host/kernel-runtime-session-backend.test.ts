@@ -1439,6 +1439,63 @@ describe("KernelRuntimeSessionBackend", () => {
 		});
 		await session.dispose();
 	});
+
+	it("recallQueued 原子撤回排队消息并完整还原正文、附件、截图上下文与图片，拒绝压缩屏障", async () => {
+		const engine = new BlockingTurnEngine();
+		const { backend } = createBackend(engine);
+		const session = await backend.create({ id: "recall-session" });
+		const assembly = session.createCoreAssembly();
+		const firstTurn = session.prompt({ text: "first" });
+		await engine.started;
+
+		const queued = await session.prompt({
+			text: "带附件的排队消息",
+			messageId: "user-queued-1",
+			promptRef: { kind: "skill", name: "review" },
+			attachments: [{ kind: "file", path: "/repo/a.ts" }],
+			images: [{ type: "image", data: "YWJj", mimeType: "image/png" }],
+			context: [
+				{
+					type: "browser_capture_context",
+					modelVisible: true,
+					display: false,
+					content: "capture",
+					metadata: { version: 1, messageId: "user-queued-1", captures: [] },
+				},
+			],
+			streamingBehavior: "followUp",
+		});
+		const compact = assembly.queueController?.enqueueContextCompaction();
+		if (queued.status !== "queued" || !queued.id) throw new Error("expected queued message");
+		if (!compact?.id) throw new Error("expected queued compaction");
+
+		expect(assembly.queueController?.recallQueued?.(compact.id)).toBeNull();
+		const recalled = assembly.queueController?.recallQueued?.(queued.id);
+		expect(recalled).toEqual({
+			id: queued.id,
+			text: "带附件的排队消息",
+			messageId: "user-queued-1",
+			promptRef: { kind: "skill", name: "review" },
+			attachments: [{ kind: "file", path: "/repo/a.ts" }],
+			images: [{ type: "image", data: "YWJj", mimeType: "image/png" }],
+			context: [
+				{
+					type: "browser_capture_context",
+					modelVisible: true,
+					display: false,
+					content: "capture",
+					metadata: { version: 1, messageId: "user-queued-1", captures: [] },
+				},
+			],
+		});
+		// 再次撤回同一条目返回 null，队列仅剩压缩项。
+		expect(assembly.queueController?.recallQueued?.(queued.id)).toBeNull();
+		expect(assembly.queueController?.readQueueState().entries.map((entry) => entry.id)).toEqual([compact.id]);
+
+		await session.abort("done");
+		await firstTurn;
+		await session.dispose();
+	});
 });
 
 function snapshot(

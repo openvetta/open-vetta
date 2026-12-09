@@ -1,4 +1,4 @@
-import { isCompactingAtom } from "@shared/store/atoms";
+import { activeSessionAtom, confirmDialogAtom, isCompactingAtom } from "@shared/store/atoms";
 import {
 	getQueueForSession,
 	isQueuePausedForSession,
@@ -7,28 +7,33 @@ import {
 	setQueueForSessionAtom,
 } from "@shared/store/message-queue-atoms";
 import type { QueueCardItem, QueueCardPausedBanner, QueueCardViewLabels } from "@vetta-org/theme-ui/chat";
-import { useAtomValue, useSetAtom } from "jotai";
-import { useCallback, useMemo } from "react";
+import { useAtomValue, useSetAtom, useStore } from "jotai";
+import { useCallback, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
+import { composerHasDraft, restoreRecalledQueuedMessageToComposer } from "../services/queue-recall";
 
 export interface QueueCardModel {
 	items: QueueCardItem[];
 	labels: QueueCardViewLabels;
 	onReorder: (orderedIds: readonly string[]) => void;
+	onEdit: (id: string) => void;
 	onRemove: (id: string) => void;
 	paused: QueueCardPausedBanner | undefined;
 }
 
 /**
  * 队列抽屉数据模型。队列属主在主进程 kernel（ADR-0060）：本地 atom 只是镜像，
- * 增删排序全部走 IPC；镜像同时做乐观更新，等 queue.changed 回流校正。
+ * 增删排序与撤回修改全部走 IPC；镜像同时做乐观更新，等 queue.changed 回流校正。
  */
 export function useQueueCardModel(runtimeId: string): QueueCardModel {
 	const { t } = useTranslation("chat");
+	const store = useStore();
 	const queueMap = useAtomValue(messageQueueBySessionAtom);
 	const setQueue = useSetAtom(setQueueForSessionAtom);
+	const setConfirmDialog = useSetAtom(confirmDialogAtom);
 	const fullItems = getQueueForSession(queueMap, runtimeId);
 	const isCompacting = useAtomValue(isCompactingAtom);
+	const recallingIdsRef = useRef(new Set<string>());
 
 	const items = useMemo<QueueCardItem[]>(() => {
 		const compactionIndex = fullItems.findIndex((item) => item.kind === "context_compaction");
@@ -62,10 +67,54 @@ export function useQueueCardModel(runtimeId: string): QueueCardModel {
 		[fullItems, runtimeId, setQueue],
 	);
 
+	const performRecall = useCallback(
+		async (id: string) => {
+			if (recallingIdsRef.current.has(id)) return;
+			const activeRuntimeId = store.get(activeSessionAtom)?.runtimeId;
+			if (activeRuntimeId && activeRuntimeId !== runtimeId) return;
+			recallingIdsRef.current.add(id);
+			try {
+				const recalled = await window.vetta.session.recallQueuedMessage(runtimeId, id);
+				if (!recalled) return;
+				const latestQueue = getQueueForSession(store.get(messageQueueBySessionAtom), runtimeId);
+				setQueue({ runtimeId, items: latestQueue.filter((item) => item.id !== id) });
+				const currentRuntimeId = store.get(activeSessionAtom)?.runtimeId;
+				if (currentRuntimeId && currentRuntimeId !== runtimeId) return;
+				restoreRecalledQueuedMessageToComposer(runtimeId, recalled, store);
+			} catch (err) {
+				console.warn("[useQueueCardModel] recall failed", err);
+			} finally {
+				recallingIdsRef.current.delete(id);
+			}
+		},
+		[runtimeId, setQueue, store],
+	);
+
+	const onEdit = useCallback(
+		(id: string) => {
+			const start = (): void => {
+				void performRecall(id);
+			};
+			if (composerHasDraft(store)) {
+				setConfirmDialog({
+					title: t("messageList.edit.overwriteDraftTitle"),
+					message: t("inputBar.drawer.queueEditOverwriteBody"),
+					confirmLabel: t("messageList.edit.overwriteDraftConfirm"),
+					cancelLabel: t("messageList.interrupt.cancel"),
+					onConfirm: start,
+				});
+				return;
+			}
+			start();
+		},
+		[performRecall, setConfirmDialog, store, t],
+	);
+
 	const labels = useMemo<QueueCardViewLabels>(
 		() => ({
 			empty: t("inputBar.drawer.queueEmpty"),
 			sendNow: t("inputBar.drawer.queueSendNow"),
+			edit: t("inputBar.drawer.queueEdit"),
 			delete: t("inputBar.drawer.queueDelete"),
 		}),
 		[t],
@@ -89,5 +138,5 @@ export function useQueueCardModel(runtimeId: string): QueueCardModel {
 		[isPaused, runtimeId, t],
 	);
 
-	return { items, labels, onReorder, onRemove, paused };
+	return { items, labels, onReorder, onEdit, onRemove, paused };
 }

@@ -1,15 +1,74 @@
 // @vitest-environment jsdom
 
-import { act, renderHook } from "@testing-library/react";
-import { initI18n } from "@shared/i18n";
-import { isCompactingAtom } from "@shared/store/atoms";
+import { ATTACHMENT_ONLY_PROMPT_TEXT, createConversationUserMessage } from "@shared/conversation";
+import { i18n, initI18n } from "@shared/i18n";
+import { QueueCard } from "@shared/components/QueueCard";
+import {
+	activeSessionAtom,
+	appshotAttachmentAtom,
+	attachedImagesAtom,
+	browserCapturesAtom,
+	confirmDialogAtom,
+	conversationFeedAtom,
+	focusInputRequestAtom,
+	inputValueAtom,
+	isCompactingAtom,
+	mentionedFilesAtom,
+	pendingMessageEditAtom,
+} from "@shared/store/atoms";
 import { messageQueueBySessionAtom } from "@shared/store/message-queue-atoms";
+import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
+import type { RuntimeRecalledQueuedMessage } from "@vetta/runtime-core";
 import { createStore, Provider } from "jotai";
 import type { ReactNode } from "react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { buildBrowserCaptureContext } from "../../../../shared/browser-capture";
+import { dispatchConversationFeed } from "../services/conversation-feed-store";
 import { useQueueCardModel } from "./useQueueCardModel";
 
 initI18n();
+void i18n.changeLanguage("zh");
+
+function stubVettaSession(overrides: Partial<Record<string, unknown>> = {}) {
+	const session = {
+		removeQueuedMessage: vi.fn(async () => true),
+		recallQueuedMessage: vi.fn(async (): Promise<RuntimeRecalledQueuedMessage | null> => null),
+		reorderQueuedMessages: vi.fn(async () => undefined),
+		resumeQueue: vi.fn(async () => undefined),
+		...overrides,
+	};
+	(window as unknown as { vetta?: { session: Record<string, unknown> } }).vetta = { session };
+	return session;
+}
+
+const sampleCapture = {
+	version: 1 as const,
+	id: "cap-1",
+	imagePath: "/cache/cap-1.png",
+	url: "https://example.test/",
+	title: "Example",
+	mode: "region" as const,
+	width: 100,
+	height: 80,
+	viewport: { width: 800, height: 600 },
+	rect: { x: 10, y: 10, width: 100, height: 80 },
+	note: "检查按钮",
+};
+
+const sampleAppshot = {
+	id: "appshot-1",
+	appName: "Safari",
+	windowTitle: "Docs",
+	documentPath: null,
+	imagePath: "/tmp/app.png",
+	iconPath: null,
+	textPath: null,
+	capturedAt: 1,
+};
+
+afterEach(() => {
+	vi.restoreAllMocks();
+});
 
 describe("useQueueCardModel compaction barrier", () => {
 	it("只允许压缩屏障前的消息立即发送，并在压缩执行中禁用所有立即发送入口", () => {
@@ -44,5 +103,215 @@ describe("useQueueCardModel compaction barrier", () => {
 
 		act(() => store.set(isCompactingAtom, true));
 		expect(result.current.items.find((item) => item.id === "before")?.canSendNow).toBe(false);
+	});
+});
+
+describe("QueueCard 立即发送与撤回修改用户流程", () => {
+	it("空输入框下点击撤回修改：原子移出队列、还原同会话富快照到输入框并触发聚焦", async () => {
+		const store = createStore();
+		store.set(
+			messageQueueBySessionAtom,
+			new Map([
+				[
+					"session-1",
+					[{ id: "q-1", behavior: "followUp", kind: "message", displayText: "帮我看下这个文件" }],
+				],
+			]),
+		);
+		store.set(pendingMessageEditAtom, { entryId: "old-entry", mode: "replace" });
+		dispatchConversationFeed({ type: "feed.bound", runtimeId: "session-1" }, store);
+		dispatchConversationFeed(
+			{
+				type: "user.queued",
+				runtimeId: "session-1",
+				message: createConversationUserMessage({
+					id: "msg-queued-1",
+					deliveryPhase: "pending",
+					text: "帮我看下这个文件",
+					inputSegments: [
+						{ kind: "file", path: "/repo/app.ts", isDirectory: false },
+						{ kind: "text", text: " 帮我看下这个文件" },
+					],
+					timestamp: 1,
+					attachments: [{ kind: "file", path: "/repo/app.ts" }],
+					browserCaptures: [sampleCapture],
+					appshot: sampleAppshot,
+				}),
+			},
+			store,
+		);
+		const recalledCalls: Array<[string, string]> = [];
+		stubVettaSession({
+			recallQueuedMessage: async (sessionId: string, itemId: string) => {
+				recalledCalls.push([sessionId, itemId]);
+				return {
+					id: itemId,
+					text: "帮我看下这个文件",
+					messageId: "msg-queued-1",
+				};
+			},
+		});
+		const sentNowIds: string[] = [];
+
+		render(
+			<Provider store={store}>
+				<QueueCard runtimeId="session-1" onSendNow={(id) => sentNowIds.push(id)} />
+			</Provider>,
+		);
+
+		fireEvent.click(screen.getByRole("button", { name: "立即发送" }));
+		expect(sentNowIds).toEqual(["q-1"]);
+
+		fireEvent.click(screen.getByRole("button", { name: "撤回修改" }));
+
+		await waitFor(() => expect(recalledCalls).toEqual([["session-1", "q-1"]]));
+		expect(store.get(messageQueueBySessionAtom).get("session-1")).toBeUndefined();
+		expect(store.get(conversationFeedAtom).queuedUsers).toEqual([]);
+		expect(store.get(pendingMessageEditAtom)).toBeNull();
+		expect(store.get(inputValueAtom)).toContain("/repo/app.ts");
+		expect(store.get(inputValueAtom)).toContain("帮我看下这个文件");
+		expect(store.get(mentionedFilesAtom)).toEqual([
+			{ path: "/repo/app.ts", name: "app.ts", isDirectory: false },
+		]);
+		expect(store.get(browserCapturesAtom)).toEqual([sampleCapture]);
+		expect(store.get(appshotAttachmentAtom)).toEqual(sampleAppshot);
+		expect(store.get(focusInputRequestAtom)).toBe(1);
+	});
+
+	it("重启恢复后无前端快照时，仍凭主进程返回内容还原纯截图与附件且不暴露占位正文", async () => {
+		const store = createStore();
+		store.set(
+			messageQueueBySessionAtom,
+			new Map([
+				[
+					"session-1",
+					[{ id: "q-restored", behavior: "followUp", kind: "message", displayText: ATTACHMENT_ONLY_PROMPT_TEXT }],
+				],
+			]),
+		);
+		stubVettaSession({
+			recallQueuedMessage: vi.fn(async () => ({
+				id: "q-restored",
+				text: ATTACHMENT_ONLY_PROMPT_TEXT,
+				messageId: "msg-restored",
+				promptRef: { kind: "skill", name: "audit" },
+				attachments: [
+					{ kind: "image", path: sampleCapture.imagePath },
+					{ kind: "file", path: "/repo/notes.md" },
+				],
+				images: [{ type: "image", data: "Y2FwdHVyZQ==", mimeType: "image/png" }],
+				context: [buildBrowserCaptureContext([sampleCapture], "msg-restored")],
+			})),
+		});
+
+		render(
+			<Provider store={store}>
+				<QueueCard runtimeId="session-1" onSendNow={vi.fn()} />
+			</Provider>,
+		);
+
+		fireEvent.click(screen.getByRole("button", { name: "撤回修改" }));
+
+		await waitFor(() => expect(store.get(browserCapturesAtom)).toEqual([sampleCapture]));
+		expect(store.get(inputValueAtom)).not.toContain(ATTACHMENT_ONLY_PROMPT_TEXT);
+		expect(store.get(inputValueAtom)).toContain("@skill:audit");
+		expect(store.get(inputValueAtom)).toContain("/repo/notes.md");
+		// 随 browserCaptures 携带的截图副本不应重复塞进 attachedImagesAtom。
+		expect(store.get(attachedImagesAtom)).toEqual([]);
+		expect(store.get(mentionedFilesAtom)).toEqual([
+			{ path: "/repo/notes.md", name: "notes.md", isDirectory: false },
+		]);
+	});
+
+	it("输入框已有草稿时先弹覆盖确认，取消不动队列与草稿，确认后才撤回并替换", async () => {
+		const store = createStore();
+		store.set(inputValueAtom, "正在写的新草稿");
+		store.set(
+			messageQueueBySessionAtom,
+			new Map([["session-1", [{ id: "q-1", behavior: "followUp", kind: "message", displayText: "排队旧消息" }]]]),
+		);
+		const recalledCalls: Array<[string, string]> = [];
+		stubVettaSession({
+			recallQueuedMessage: async (sessionId: string, itemId: string) => {
+				recalledCalls.push([sessionId, itemId]);
+				return { id: itemId, text: "排队旧消息" };
+			},
+		});
+
+		render(
+			<Provider store={store}>
+				<QueueCard runtimeId="session-1" onSendNow={vi.fn()} />
+			</Provider>,
+		);
+
+		fireEvent.click(screen.getByRole("button", { name: "撤回修改" }));
+
+		const dialog = store.get(confirmDialogAtom);
+		expect(dialog).not.toBeNull();
+		expect(recalledCalls).toEqual([]);
+		expect(store.get(inputValueAtom)).toBe("正在写的新草稿");
+		expect(store.get(messageQueueBySessionAtom).get("session-1")).toHaveLength(1);
+
+		// 模拟用户点确认。
+		await act(async () => {
+			dialog?.onConfirm(false);
+		});
+
+		await waitFor(() => expect(store.get(inputValueAtom)).toBe("排队旧消息"));
+		expect(recalledCalls).toEqual([["session-1", "q-1"]]);
+		expect(store.get(messageQueueBySessionAtom).get("session-1")).toBeUndefined();
+	});
+
+	it("撤回竞态（条目刚被消费返回 null）或已切走会话时，不污染当前输入框", async () => {
+		const store = createStore();
+		store.set(
+			messageQueueBySessionAtom,
+			new Map([["session-1", [{ id: "q-gone", behavior: "followUp", kind: "message", displayText: "已消费" }]]]),
+		);
+		stubVettaSession({
+			recallQueuedMessage: vi.fn(async () => null),
+		});
+
+		render(
+			<Provider store={store}>
+				<QueueCard runtimeId="session-1" onSendNow={vi.fn()} />
+			</Provider>,
+		);
+
+		fireEvent.click(screen.getByRole("button", { name: "撤回修改" }));
+		await act(async () => {
+			await Promise.resolve();
+		});
+
+		expect(store.get(inputValueAtom)).toBe("");
+		expect(store.get(focusInputRequestAtom)).toBe(0);
+
+		// 切换会话后不污染新会话输入框。
+		let resolveRecall: ((value: RuntimeRecalledQueuedMessage | null) => void) | undefined;
+		stubVettaSession({
+			recallQueuedMessage: vi.fn(
+				() =>
+					new Promise<RuntimeRecalledQueuedMessage | null>((resolve) => {
+						resolveRecall = resolve;
+					}),
+			),
+		});
+		store.set(activeSessionAtom, {
+			runtimeId: "session-1",
+			cwd: "/repo",
+			sessionPath: "/repo/s1.jsonl",
+		});
+		fireEvent.click(screen.getByRole("button", { name: "撤回修改" }));
+		store.set(activeSessionAtom, {
+			runtimeId: "session-2",
+			cwd: "/repo",
+			sessionPath: "/repo/s2.jsonl",
+		});
+		store.set(inputValueAtom, "会话二草稿");
+		await act(async () => {
+			resolveRecall?.({ id: "q-gone", text: "会话一消息" });
+		});
+
+		expect(store.get(inputValueAtom)).toBe("会话二草稿");
 	});
 });
