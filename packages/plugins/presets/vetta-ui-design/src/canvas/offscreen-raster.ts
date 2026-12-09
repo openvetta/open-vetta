@@ -10,6 +10,7 @@
  * html-to-image 老路，画布位图则不截、挂活体兜底。
  */
 import type { PluginOffscreenCaptureOptions, PluginOffscreenCaptureResult } from "@vetta-org/plugin-sdk";
+import { OFFSCREEN_PARAM } from "../../engine/src/offscreen-mark";
 import { HOME_FRAME_ID } from "../../engine/src/routes";
 import { STORAGE_SEED_PARAM, type StorageEntries } from "../../engine/src/storage-sync";
 import { planTiles } from "../materials/tile-plan";
@@ -121,11 +122,14 @@ export function setOffscreenStorageSeed(port: number, entries: StorageEntries): 
 	return changed;
 }
 
-/** 离屏窗口要加载的引擎地址：恒为根路径，带上画布状态的快照（有的话）。 */
+/**
+ * 离屏窗口要加载的引擎地址：恒为根路径，带上离屏标记（引擎据此切帧不走 transition，见
+ * engine/src/main.tsx）和画布状态的快照（有的话）。
+ */
 export function offscreenEngineUrl(port: number): string {
-	const base = `http://127.0.0.1:${port}/`;
+	const base = `http://127.0.0.1:${port}/?${OFFSCREEN_PARAM}=1`;
 	const seed = storageSeeds.get(port);
-	return seed ? `${base}?${STORAGE_SEED_PARAM}=${encodeURIComponent(seed)}` : base;
+	return seed ? `${base}&${STORAGE_SEED_PARAM}=${encodeURIComponent(seed)}` : base;
 }
 
 function sessionKeyOf(port: number, slot: number | null): string {

@@ -84,7 +84,7 @@ describe("copyFrameImage", () => {
 		// 带上倍率：1 倍屏上复制出来的图也不糊。
 		expect(host.offscreenRenders).toHaveLength(1);
 		expect(host.offscreenRenders[0]).toMatchObject({
-			url: "http://127.0.0.1:4321/",
+			url: "http://127.0.0.1:4321/?vetd-offscreen=1",
 			width: 1080,
 			height: 1440,
 			format: "png",

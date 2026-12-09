@@ -7,6 +7,7 @@ import enginePackageLockJson from "../../engine/package-lock.json?raw";
 import engineBridge from "../../engine/src/bridge.ts?raw";
 import engineIosStatusBar from "../../engine/src/ios/StatusBar.tsx?raw";
 import engineMain from "../../engine/src/main.tsx?raw";
+import engineOffscreenMark from "../../engine/src/offscreen-mark.ts?raw";
 import enginePreloadable from "../../engine/src/preloadable.tsx?raw";
 import engineRoundFrame from "../../engine/src/round-frame.ts?raw";
 import engineRoutes from "../../engine/src/routes.ts?raw";
@@ -30,6 +31,7 @@ export const ENGINE_FILES: Record<string, string> = {
 	"index.html": engineIndexHtml,
 	"src/main.tsx": engineMain,
 	"src/ios/StatusBar.tsx": engineIosStatusBar,
+	"src/offscreen-mark.ts": engineOffscreenMark,
 	"src/preloadable.tsx": enginePreloadable,
 	"src/bridge.ts": engineBridge,
 	"src/round-frame.ts": engineRoundFrame,

@@ -54,7 +54,7 @@ describe("captureDeliveryShot", () => {
 		expect(canvas.shots).toBe(0);
 		expect(host.calls).toHaveLength(1);
 		expect(host.calls[0]).toMatchObject({
-			url: "http://127.0.0.1:4321/",
+			url: "http://127.0.0.1:4321/?vetd-offscreen=1",
 			width: 1080,
 			height: 1440,
 			format: "png",
