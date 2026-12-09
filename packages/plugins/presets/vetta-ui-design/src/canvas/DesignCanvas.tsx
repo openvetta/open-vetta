@@ -62,7 +62,7 @@ import type { MaterialAction, MaterialProgress } from "./ExportMenu";
 import { byCanvasOrder } from "./frame-order";
 import { type FrameMenuAnchor, FrameContextMenu } from "./FrameContextMenu";
 import { type FrameRasterState, useFrameRasters } from "./frame-raster";
-import { liveFrameIdOf, type PressHold } from "./live-frame";
+import { liveFrameIdOf, type PressHold, pressHoldOrphaned } from "./live-frame";
 import { useBridgeEvents } from "./use-bridge-events";
 import { displayFrames, hidesContent, isExpandable, useFrameExtents } from "./frame-extent";
 import { captureDeliveryShot } from "./delivery-capture";
@@ -599,6 +599,10 @@ export const DesignCanvas = memo(function DesignCanvas({
 	const liveFrameId = liveFrameIdOf({ suspended, activeFrameId, pressHold, frames: storedManifest.frames });
 	const liveFrameIdRef = useRef(liveFrameId);
 	liveFrameIdRef.current = liveFrameId;
+	const holdOrphaned = pressHoldOrphaned(pressHold, storedManifest.frames);
+	useEffect(() => {
+		if (holdOrphaned) setPressHold(null);
+	}, [holdOrphaned]);
 
 	/**
 	 * 空闲 frame 用位图代替活体 iframe，画布上就不再有 N 套渲染树同时合成。位图按视口

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { liveFrameIdOf } from "../src/canvas/live-frame";
+import { liveFrameIdOf, pressHoldOrphaned } from "../src/canvas/live-frame";
 
 const frames = [{ id: "home" }, { id: "detail" }];
 
@@ -30,6 +30,14 @@ describe("哪一帧保持活体", () => {
 	it("被按的 frame 中途被删：当作已经松手", () => {
 		const pressHold = { frameId: "gone", liveFrameId: "home" };
 		expect(liveFrameIdOf({ suspended: false, activeFrameId: "detail", pressHold, frames })).toBe("detail");
+	});
+
+	// 画布据此清掉按住的状态：同名 frame 再出现时不会接着冻住活体。
+	it("被按的 frame 不在画布上了：这次按住作废", () => {
+		const pressHold = { frameId: "detail", liveFrameId: "home" };
+		expect(pressHoldOrphaned(pressHold, [{ id: "home" }])).toBe(true);
+		expect(pressHoldOrphaned(pressHold, frames)).toBe(false);
+		expect(pressHoldOrphaned(null, frames)).toBe(false);
 	});
 
 	it("交互模式下一帧都不留，按着也一样", () => {
