@@ -274,7 +274,6 @@ async function produceOpenAICompletions(
 		);
 		stream.push({ type: "done", reason: output.stopReason, message: output });
 	} catch (error) {
-		for (const block of output.content) Reflect.deleteProperty(block, "index");
 		const normalized = options?.signal?.aborted
 			? new AIAbortedError(undefined, { cause: error })
 			: normalizeOpenAISdkError(error, model);
