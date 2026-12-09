@@ -3,7 +3,6 @@ import {
 	Component,
 	type ComponentType,
 	type ReactNode,
-	StrictMode,
 	Suspense,
 	useEffect,
 	useLayoutEffect,
@@ -350,11 +349,9 @@ const Router = window.location.protocol === "about:" || window.location.protocol
 // 不用顶层 await：导出快照走 vite build，构建目标未必支持。
 void Promise.all([layout?.preload(), currentFrameId ? framePreloadable(currentFrameId)?.preload() : undefined]).then(() => {
 	root.render(
-		<StrictMode>
-			<Router>
-				<App />
-			</Router>
-		</StrictMode>,
+		<Router>
+			<App />
+		</Router>,
 	);
 });
 

@@ -303,9 +303,14 @@ export function tallFramePrepareScript(frameId: string, frameHeight: number, scr
 	var TOP = ${top};
 	window.__vetdScrollAt = null;
 	${framePrepareScript(frameId)};
-	var timer = setInterval(function () {
-		if (!${FRAME_PAINTED_EXPRESSION}) return;
-		clearInterval(timer);
+	var SCROLL_TOKEN = window.__vetdPrepareToken;
+	var SCROLL_DEADLINE = Date.now() + 20000;
+	(function waitPaint() {
+		if (window.__vetdPrepareToken !== SCROLL_TOKEN) return;
+		if (!${FRAME_PAINTED_EXPRESSION}) {
+			if (Date.now() < SCROLL_DEADLINE) requestAnimationFrame(waitPaint);
+			return;
+		}
 		var style = document.getElementById("${TALL_STYLE_ID}");
 		if (!style) {
 			style = document.createElement("style");
@@ -314,8 +319,10 @@ export function tallFramePrepareScript(frameId: string, frameHeight: number, scr
 		}
 		style.textContent = "html{min-height:${Math.round(frameHeight)}px !important;scrollbar-width:none !important}";
 		window.scrollTo({ top: TOP, behavior: "instant" });
-		requestAnimationFrame(function () { window.__vetdScrollAt = TOP; });
-	}, 50);
+		requestAnimationFrame(function () {
+			if (window.__vetdPrepareToken === SCROLL_TOKEN) window.__vetdScrollAt = TOP;
+		});
+	})();
 })()`;
 }
 
@@ -350,7 +357,7 @@ export async function captureFrameOffscreen(
 			// __vetdPainted 由引擎在「chunk 到齐 + 字体就绪 + 绘制过一帧」后写入
 			// （见 engine/src/main.tsx 的 FramePainted）；图片解码另等 complete。
 			readyExpression: FRAME_READY_EXPRESSION,
-			settleMs: 300,
+			settleMs: 50,
 			timeoutMs: 20_000,
 			format: request.format ?? "jpeg",
 			quality: request.quality,

@@ -1,5 +1,5 @@
 import type { PluginFsApi } from "@vetta-org/plugin-sdk";
-import { pickDesignPaths } from "./discover";
+import { DISCOVER_LIST_OPTIONS, pickDesignPaths } from "./discover";
 
 /**
  * 「当前工作区里到底有没有设计稿」的单一事实源。
@@ -10,6 +10,8 @@ import { pickDesignPaths } from "./discover";
  * 顺手把结论喂进来：正常情况下闸门一次磁盘都不碰。
  */
 const presenceByCwd = new Map<string, boolean>();
+/** 在途扫描去重：多个并发 SystemPromptProvider 或会话切换同时查同一个 cwd 时只扫一次。 */
+const inFlightByCwd = new Map<string, Promise<string[]>>();
 
 /** 已经拿到文件列表的调用方把结论喂进来（会话切换、vetd_create 落盘后）。 */
 export function setDesignPresence(cwd: string, present: boolean): void {
@@ -24,6 +26,30 @@ export function cachedDesignPresence(cwd: string): boolean | undefined {
 /** 测试用：清掉进程内缓存。 */
 export function resetDesignPresence(): void {
 	presenceByCwd.clear();
+	inFlightByCwd.clear();
+}
+
+/**
+ * 扫一次工作区里的设计路径，并同时刷新存在性与列表缓存。
+ * 同一个 cwd 上并发调用合并为一次 `listFilesRecursive(cwd, { names: ["design.json"] })`。
+ */
+export function refreshDesignPaths(fs: PluginFsApi, cwd: string): Promise<string[]> {
+	const existing = inFlightByCwd.get(cwd);
+	if (existing) return existing;
+	const pending = fs
+		.listFilesRecursive(cwd, DISCOVER_LIST_OPTIONS)
+		.catch(() => [])
+		.then((files) => {
+			const { bundles, legacyFiles } = pickDesignPaths(files);
+			const found = [...bundles, ...legacyFiles].sort();
+			setDesignPaths(cwd, found);
+			return found;
+		})
+		.finally(() => {
+			if (inFlightByCwd.get(cwd) === pending) inFlightByCwd.delete(cwd);
+		});
+	inFlightByCwd.set(cwd, pending);
+	return pending;
 }
 
 /**
@@ -35,11 +61,8 @@ export function resetDesignPresence(): void {
 export async function hasDesignInWorkspace(fs: PluginFsApi, cwd: string): Promise<boolean> {
 	const cached = presenceByCwd.get(cwd);
 	if (cached !== undefined) return cached;
-	const files = await fs.listFilesRecursive(cwd).catch(() => []);
-	const { bundles, legacyFiles } = pickDesignPaths(files);
-	const present = bundles.length + legacyFiles.length > 0;
-	presenceByCwd.set(cwd, present);
-	return present;
+	const found = await refreshDesignPaths(fs, cwd);
+	return found.length > 0;
 }
 
 /**
@@ -86,4 +109,5 @@ export function subscribeDesignPaths(listener: () => void): () => void {
 /** 测试用：清掉进程内的设计列表缓存。 */
 export function resetDesignPaths(): void {
 	designsByCwd.clear();
+	inFlightByCwd.clear();
 }

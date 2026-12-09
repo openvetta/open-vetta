@@ -60,19 +60,22 @@ export async function scanProjectDesigns(fs: PluginFsApi, cwd: string): Promise<
 		return [];
 	}
 	const bundleNames = new Set(entries.filter((entry) => entry.isDirectory).map((entry) => entry.name));
-	const designs: GalleryDesign[] = [];
+	const targets: Array<{ path: string; fallbackModifiedAt: number }> = [];
 	for (const entry of entries) {
 		const legacyPath = legacyDesignPathOf(entry, bundleNames);
 		if (legacyPath) {
 			// 打包分享文件（zip）也叫 `.vetd`，migrate 靠内容嗅探放过它并返回 false。
 			const migrated = await migrateLegacyDesign(fs, legacyPath).catch(() => false);
 			if (!migrated) continue;
-			designs.push(await describeDesign(fs, legacyPath, entry.modifiedAt));
+			targets.push({ path: legacyPath, fallbackModifiedAt: entry.modifiedAt });
 			continue;
 		}
 		if (!entry.isDirectory || !entry.name.endsWith(".vetd")) continue;
-		designs.push(await describeDesign(fs, entry.path, entry.modifiedAt));
+		targets.push({ path: entry.path, fallbackModifiedAt: entry.modifiedAt });
 	}
+	const designs = await Promise.all(
+		targets.map(({ path, fallbackModifiedAt }) => describeDesign(fs, path, fallbackModifiedAt)),
+	);
 	return designs.sort((left, right) => right.modifiedAt - left.modifiedAt);
 }
 

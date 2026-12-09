@@ -42,10 +42,34 @@ export const TELLS_PROBE_SCRIPT = `(() => {
 	const safe = (fn) => { try { fn(); } catch {} };
 	const root = document.body;
 	if (!root) return [];
-	const all = Array.from(root.querySelectorAll("*"));
-	const visible = (el) => {
-		const r = el.getBoundingClientRect();
-		return r.width > 0 && r.height > 0;
+	const shared = window.__vetdProbeCache && window.__vetdProbeCache.root === root
+		? window.__vetdProbeCache
+		: (() => {
+			const next = { root, all: root.querySelectorAll("*"), styles: new WeakMap(), rects: new WeakMap() };
+			window.__vetdProbeCache = next;
+			Promise.resolve().then(() => {
+				if (window.__vetdProbeCache === next) window.__vetdProbeCache = null;
+			});
+			return next;
+		})();
+	const all = shared.all;
+	const styleCache = shared.styles;
+	const rectCache = shared.rects;
+	const getStyle = (el) => {
+		let s = styleCache.get(el);
+		if (!s) {
+			s = getComputedStyle(el);
+			styleCache.set(el, s);
+		}
+		return s;
+	};
+	const getRect = (el) => {
+		let r = rectCache.get(el);
+		if (!r) {
+			r = el.getBoundingClientRect();
+			rectCache.set(el, r);
+		}
+		return r;
 	};
 	const inside = (el, selector) => !!(el.closest && el.closest(selector));
 	const CODE = "pre, code, kbd, samp";
@@ -55,30 +79,52 @@ export const TELLS_PROBE_SCRIPT = `(() => {
 		for (const child of el.childNodes) if (child.nodeType === 3 && (child.textContent || "").trim()) return true;
 		return false;
 	};
-	const textEls = all.filter((el) => ownText(el) && visible(el));
 
-	safe(() => {
-		for (const el of all) {
-			const style = getComputedStyle(el);
-			const bg = style.backgroundImage || "";
-			if (!/gradient\\(/.test(bg)) continue;
-			const clip = style.webkitBackgroundClip || style.backgroundClip || "";
-			if (clip === "text") { push("tell-gradient-text", el, bg.slice(0, 60)); continue; }
-			const r = el.getBoundingClientRect();
-			if (r.width * r.height < 1600) continue;
-			// 照片上压字用的中性遮罩是唯一默认允许的渐变。
-			if (el.parentElement && el.parentElement.querySelector("img, video")) continue;
-			push("tell-gradient", el, bg.slice(0, 60));
+	const families = new Map();
+	const tiles = [];
+	const fakes = [];
+	let pictures = 0;
+
+	for (let i = 0; i < all.length; i += 1) {
+		const el = all[i];
+		let style;
+		try { style = getStyle(el); } catch { continue; }
+		const bg = style.backgroundImage || "";
+		const hasGradient = bg !== "" && bg !== "none" && /gradient\\(/.test(bg);
+		const tag = el.tagName;
+
+		if (hasGradient) {
+			safe(() => {
+				const clip = style.webkitBackgroundClip || style.backgroundClip || "";
+				if (clip === "text") {
+					push("tell-gradient-text", el, bg.slice(0, 60));
+				} else {
+					const r = getRect(el);
+					if (r.width * r.height >= 1600 && !(el.parentElement && el.parentElement.querySelector("img, video"))) {
+						push("tell-gradient", el, bg.slice(0, 60));
+					}
+				}
+			});
+			// 假图片位：一块渐变里放一个图标充当海报、封面或缩略图。嵌套时报最里层。
+			safe(() => {
+				const r = getRect(el);
+				if (r.width < 64 || r.height < 64) return;
+				if (r.width > window.innerWidth * 0.95 && r.height > window.innerHeight * 0.5) return;
+				if (el.querySelector("img, video, picture, canvas")) return;
+				if (!el.querySelector('[class*="icon-["], svg')) return;
+				const t = (el.textContent || "").trim();
+				if (t.length > 40) return;
+				// 1.586:1 带文字的渐变面是一张卡（银行卡、礼品卡），是物件不是图片位。
+				if (Math.abs(r.width / r.height - 1.586) < 0.1 && t.length > 0) return;
+				fakes.push(el);
+			});
 		}
-	});
 
-	safe(() => {
-		for (const el of all) {
-			const style = getComputedStyle(el);
-			if (style.position === "fixed" || style.position === "absolute" || style.position === "sticky") continue;
-			if (inside(el, FLOATING)) continue;
+		safe(() => {
 			const shadow = style.boxShadow || "";
-			if (!shadow || shadow === "none") continue;
+			if (!shadow || shadow === "none") return;
+			if (style.position === "fixed" || style.position === "absolute" || style.position === "sticky") return;
+			if (inside(el, FLOATING)) return;
 			// 逐层拆：focus ring 之类 blur 为 0 的不算投影。取最大 blur 与最大 alpha。
 			let blur = 0;
 			let alpha = 0;
@@ -91,136 +137,112 @@ export const TELLS_PROBE_SCRIPT = `(() => {
 				const layerAlpha = a ? parseFloat(a[1]) : 1;
 				if (layerBlur > 0 && layerAlpha > alpha) alpha = layerAlpha;
 			}
-			if (blur <= 0) continue;
-			push("tell-shadow", el, shadow.slice(0, 60), alpha);
-		}
-	});
+			if (blur > 0) push("tell-shadow", el, shadow.slice(0, 60), alpha);
+		});
 
-	safe(() => {
-		for (const el of all) {
-			const style = getComputedStyle(el);
+		safe(() => {
 			const filter = style.backdropFilter || style.webkitBackdropFilter || "";
-			if (/blur\\(/.test(filter)) push("tell-glass", el, filter);
+			if (filter && filter !== "none" && /blur\\(/.test(filter)) push("tell-glass", el, filter);
+		});
+
+		if (ownText(el)) {
+			safe(() => {
+				const r = getRect(el);
+				if (r.width <= 0 || r.height <= 0) return;
+				const size = parseFloat(style.fontSize) || 0;
+				const text = (el.textContent || "").trim();
+				if (size > 0 && size <= 14) {
+					const tracking = parseFloat(style.letterSpacing) || 0;
+					if (tracking >= size * 0.05) {
+						const caps = style.textTransform === "uppercase" || (/[A-Z]{3}/.test(text) && text === text.toUpperCase());
+						if (caps && !inside(el, CODE)) {
+							push("tell-micro-label", el, size + "px, tracking " + tracking.toFixed(1) + "px", size);
+						}
+					}
+				}
+				if (size > 0 && size < 13) push("tell-small-text", el, size + "px", size);
+				const family = (style.fontFamily || "").split(",")[0].trim().replace(/^["']|["']$/g, "");
+				if (family) {
+					const mono = /mono|courier|menlo|consolas|monospace/i.test(family);
+					if (mono) {
+						if (!inside(el, CODE) && !inside(el, "[data-ui]")) push("tell-mono", el, family);
+					} else {
+						families.set(family, (families.get(family) || 0) + 1);
+					}
+				}
+				// 只认默认按表情渲染的字符：© ® ™、箭头这类文字符号不算。
+				const found = text.match(/\\p{Emoji_Presentation}/u);
+				if (found) push("tell-emoji", el, found[0]);
+			});
 		}
-	});
+
+		if (tag === "H1" || tag === "H2" || tag === "H3") {
+			safe(() => {
+				const size = parseFloat(style.fontSize) || 0;
+				if (size < 32) return;
+				const r = getRect(el);
+				if (r.width <= 0 || r.height <= 0) return;
+				const tops = [];
+				const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+				let node = walker.nextNode();
+				while (node) {
+					if ((node.textContent || "").trim()) {
+						const range = document.createRange();
+						range.selectNodeContents(node);
+						for (const rect of range.getClientRects()) if (rect.width > 0 && rect.height > 0) tops.push(rect.top);
+					}
+					node = walker.nextNode();
+				}
+				tops.sort((a, b) => a - b);
+				let lines = 0;
+				let last = null;
+				for (const top of tops) {
+					if (last === null || top - last > size * 0.5) { lines += 1; last = top; }
+				}
+				if (lines > 2) push("tell-headline-lines", el, lines + " lines at " + size + "px", lines);
+			});
+		}
+
+		// 图标方块：一个图标独占一个有底色的小方块。
+		safe(() => {
+			const cls = el.getAttribute && el.getAttribute("class") || "";
+			if (cls.indexOf("icon-[") === -1) return;
+			const box = el.parentElement;
+			if (!box || box.children.length !== 1 || (box.textContent || "").trim()) return;
+			const r = getRect(box);
+			if (r.width > 64 || r.height > 64 || Math.abs(r.width - r.height) > 4 || r.width < 20) return;
+			const boxBg = getStyle(box).backgroundColor;
+			if (!boxBg || boxBg === "transparent" || boxBg === "rgba(0, 0, 0, 0)") return;
+			tiles.push(box);
+		});
+
+		// 真实图片数：<img>、<video>，以及用 url() 铺的背景图，面积至少 64x64。整帧一个计数。
+		safe(() => {
+			const isMedia = (tag === "IMG" && el.naturalWidth > 0) || tag === "VIDEO";
+			if (!isMedia && (bg === "" || bg === "none" || !/url\\(/.test(bg))) return;
+			const r = getRect(el);
+			if (r.width >= 64 && r.height >= 64) pictures += 1;
+		});
+	}
 
 	safe(() => {
-		for (const el of textEls) {
-			if (inside(el, CODE)) continue;
-			const style = getComputedStyle(el);
-			const size = parseFloat(style.fontSize) || 0;
-			const tracking = parseFloat(style.letterSpacing) || 0;
-			const text = (el.textContent || "").trim();
-			const caps = style.textTransform === "uppercase" || (/[A-Z]{3}/.test(text) && text === text.toUpperCase());
-			if (caps && size > 0 && size <= 14 && tracking >= size * 0.05) push("tell-micro-label", el, size + "px, tracking " + tracking.toFixed(1) + "px", size);
-		}
-	});
-
-	safe(() => {
-		for (const el of textEls) {
-			const size = parseFloat(getComputedStyle(el).fontSize) || 0;
-			if (size > 0 && size < 13) push("tell-small-text", el, size + "px", size);
-		}
-	});
-
-	safe(() => {
-		const families = new Map();
-		for (const el of textEls) {
-			const family = (getComputedStyle(el).fontFamily || "").split(",")[0].trim().replace(/^["']|["']$/g, "");
-			if (!family) continue;
-			const mono = /mono|courier|menlo|consolas|monospace/i.test(family);
-			if (mono && !inside(el, CODE) && !inside(el, "[data-ui]")) push("tell-mono", el, family);
-			if (mono) continue;
-			families.set(family, (families.get(family) || 0) + 1);
-		}
 		if (families.size > 2) push("tell-font-count", root, Array.from(families.keys()).join(", "), families.size);
 	});
-
 	safe(() => {
-		for (const el of root.querySelectorAll("h1, h2, h3")) {
-			const size = parseFloat(getComputedStyle(el).fontSize) || 0;
-			if (size < 32 || !visible(el)) continue;
-			const tops = [];
-			const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-			let node = walker.nextNode();
-			while (node) {
-				if ((node.textContent || "").trim()) {
-					const range = document.createRange();
-					range.selectNodeContents(node);
-					for (const rect of range.getClientRects()) if (rect.width > 0 && rect.height > 0) tops.push(rect.top);
-				}
-				node = walker.nextNode();
-			}
-			tops.sort((a, b) => a - b);
-			let lines = 0;
-			let last = null;
-			for (const top of tops) {
-				if (last === null || top - last > size * 0.5) { lines += 1; last = top; }
-			}
-			if (lines > 2) push("tell-headline-lines", el, lines + " lines at " + size + "px", lines);
-		}
-	});
-
-	// 图标方块：一个图标独占一个有底色的小方块。单个可能是 logo，三个以上就是一排
-	// 「图标顶在卡片上」或「KPI 配彩色圆」。
-	safe(() => {
-		const tiles = [];
-		for (const icon of root.querySelectorAll('[class*="icon-["]')) {
-			const box = icon.parentElement;
-			if (!box || box.children.length !== 1 || (box.textContent || "").trim()) continue;
-			const r = box.getBoundingClientRect();
-			if (r.width > 64 || r.height > 64 || Math.abs(r.width - r.height) > 4 || r.width < 20) continue;
-			const bg = getComputedStyle(box).backgroundColor;
-			if (!bg || bg === "transparent" || bg === "rgba(0, 0, 0, 0)") continue;
-			tiles.push(box);
-		}
 		if (tiles.length >= 3) push("tell-icon-tile", tiles[0], tiles.length + " icons in tinted squares", tiles.length);
 	});
-
-	// 假图片位：一块渐变里放一个图标充当海报、封面或缩略图（实测 Emby 稿的海报全是
-	// 这样）。只认渐变：纯色方块配图标是按钮和图标方块，另有规则。嵌套时报最里层。
 	safe(() => {
-		const fakes = [];
-		for (const el of all) {
-			const r = el.getBoundingClientRect();
-			if (r.width < 64 || r.height < 64) continue;
-			if (r.width > window.innerWidth * 0.95 && r.height > window.innerHeight * 0.5) continue;
-			if (!/gradient\\(/.test(getComputedStyle(el).backgroundImage || "")) continue;
-			if (el.querySelector("img, video, picture, canvas")) continue;
-			if (!el.querySelector('[class*="icon-["], svg')) continue;
-			if ((el.textContent || "").trim().length > 40) continue;
-			// 1.586:1 带文字的渐变面是一张卡（银行卡、礼品卡），是物件不是图片位。
-			if (Math.abs(r.width / r.height - 1.586) < 0.1 && (el.textContent || "").trim().length > 0) continue;
-			fakes.push(el);
-		}
 		const innermost = fakes.filter((a) => !fakes.some((b) => b !== a && a.contains(b)));
 		for (const el of innermost) {
-			const r = el.getBoundingClientRect();
+			const r = getRect(el);
 			push("tell-fake-media", el, Math.round(r.width) + "x" + Math.round(r.height) + " gradient holding an icon", innermost.length);
 		}
 	});
-
-	// 真实图片数：<img>、<video>，以及用 url() 铺的背景图，面积至少 64x64。整帧一个计数。
 	safe(() => {
-		let pictures = 0;
-		for (const el of all) {
-			const r = el.getBoundingClientRect();
-			if (r.width < 64 || r.height < 64) continue;
-			const tag = el.tagName;
-			if ((tag === "IMG" && el.naturalWidth > 0) || tag === "VIDEO") { pictures += 1; continue; }
-			if (/url\\(/.test(getComputedStyle(el).backgroundImage || "")) pictures += 1;
-		}
 		push("tell-few-pictures", root, pictures + " real picture(s)", pictures);
 	});
 
-	// 只认默认按表情渲染的字符：© ® ™、箭头这类文字符号不算。
-	safe(() => {
-		for (const el of textEls) {
-			const found = (el.textContent || "").match(/\\p{Emoji_Presentation}/u);
-			if (found) push("tell-emoji", el, found[0]);
-		}
-	});
-
+	if (window.__vetdProbeCache === shared) window.__vetdProbeCache = null;
 	return out;
 })()`;
 

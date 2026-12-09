@@ -32,16 +32,30 @@ export interface NotesHandoff {
 
 export function useNotesHandoff(cwd: string | null): NotesHandoff {
 	const { t } = useTranslation();
-	const [conversation, setConversation] = useState<{ cwd: string | null; isStreaming: boolean } | null>(null);
+	const [conversation, setConversation] = useState<{
+		id: string | null;
+		cwd: string | null;
+		isStreaming: boolean;
+	} | null>(null);
 
 	useEffect(() => {
 		const handle = getPluginCtx().conversation.on((event) => {
 			if (event.type === "conversation-changed") {
-				setConversation({ cwd: event.conversation.cwd, isStreaming: event.conversation.isStreaming });
+				const nextId = event.conversation.id ?? null;
+				const nextCwd = event.conversation.cwd;
+				const nextStreaming = event.conversation.isStreaming;
+				setConversation((current) =>
+					current &&
+					current.id === nextId &&
+					current.cwd === nextCwd &&
+					current.isStreaming === nextStreaming
+						? current
+						: { id: nextId, cwd: nextCwd, isStreaming: nextStreaming },
+				);
 			} else if (event.type === "turn-start") {
-				setConversation((current) => (current ? { ...current, isStreaming: true } : current));
+				setConversation((current) => (current && !current.isStreaming ? { ...current, isStreaming: true } : current));
 			} else if (event.type === "turn-end") {
-				setConversation((current) => (current ? { ...current, isStreaming: false } : current));
+				setConversation((current) => (current && current.isStreaming ? { ...current, isStreaming: false } : current));
 			}
 		});
 		return () => handle.dispose();

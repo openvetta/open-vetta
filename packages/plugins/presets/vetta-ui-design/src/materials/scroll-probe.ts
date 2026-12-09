@@ -140,11 +140,15 @@ export function scrollPrepareScript(frameId: string, scrollTop: number): string 
 		return;
 	}
 	${NAVIGATE_TO_FRAME_STATEMENTS}
-	var timer = setInterval(function () {
-		if (!${FRAME_PAINTED_EXPRESSION}) return;
-		clearInterval(timer);
+	var SCROLL_DEADLINE = Date.now() + 60000;
+	(function waitPaint() {
+		if (window.__vetdPrepareToken !== TOKEN) return;
+		if (!${FRAME_PAINTED_EXPRESSION}) {
+			if (Date.now() < SCROLL_DEADLINE) requestAnimationFrame(waitPaint);
+			return;
+		}
 		apply();
-	}, 50);`)}
+	})();`)}
 })()`;
 }
 

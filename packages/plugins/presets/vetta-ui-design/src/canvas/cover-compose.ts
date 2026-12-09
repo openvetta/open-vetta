@@ -103,15 +103,19 @@ export async function composeCover(
 	);
 	if (rasters.size === 0 || signal?.aborted) return null;
 
-	const pieces: CoverPiece[] = [];
-	for (const frame of frames) {
-		if (signal?.aborted) return null;
+	const targets = frames.flatMap((frame) => {
 		const dataUrl = rasters.get(frame.id);
-		if (!dataUrl) continue;
-		const image = await loadImage(dataUrl, signal);
-		if (image) pieces.push({ image, frame });
-	}
+		return dataUrl ? [{ frame, dataUrl }] : [];
+	});
+	const loaded = await Promise.all(
+		targets.map(async ({ frame, dataUrl }) => ({
+			frame,
+			image: await loadImage(dataUrl, signal),
+		})),
+	);
 	if (signal?.aborted) return null;
+	const pieces: CoverPiece[] = loaded.filter((item): item is CoverPiece => item.image !== null);
+	if (pieces.length === 0) return null;
 	const plan = planCover(pieces.map((piece) => piece.frame));
 	if (!plan) return null;
 	const { bounds, scale } = plan;

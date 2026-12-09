@@ -56,6 +56,8 @@ export function pickDesignPaths(files: PluginFsFileRef[]): DiscoveredDesigns {
 	return { bundles: bundles.sort(), legacyFiles: [...new Set(legacyFiles)].sort() };
 }
 
+export const DISCOVER_LIST_OPTIONS = { names: [MANIFEST_FILE] } as const;
+
 /**
  * 扫出 scope 下所有设计包，顺带把遇到的 v1 遗留形态就地迁移（幂等，见
  * {@link migrateLegacyDesign}）。迁移失败的条目按「不是设计」处理——打包分享
@@ -64,7 +66,7 @@ export function pickDesignPaths(files: PluginFsFileRef[]): DiscoveredDesigns {
 export async function findVetdFiles(fs: PluginFsApi, cwd: string): Promise<string[]> {
 	let picked: DiscoveredDesigns;
 	try {
-		picked = pickDesignPaths(await fs.listFilesRecursive(cwd));
+		picked = pickDesignPaths(await fs.listFilesRecursive(cwd, DISCOVER_LIST_OPTIONS));
 	} catch {
 		return [];
 	}

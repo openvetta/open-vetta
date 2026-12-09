@@ -296,6 +296,19 @@ export function useFrameRasters({
 	const [frameReloads, setFrameReloads] = useState<ReadonlyMap<string, number>>(new Map());
 	const frameIdsRef = useRef(frameIds);
 	frameIdsRef.current = frameIds;
+	const interactingRef = useRef(interacting);
+	interactingRef.current = interacting;
+	const cacheKeyRef = useRef(cacheKey);
+	cacheKeyRef.current = cacheKey;
+	const unmountedRef = useRef(false);
+	useEffect(
+		() => () => {
+			unmountedRef.current = true;
+		},
+		[],
+	);
+	/** 交互期间（缩放/平移）完成的后台位图先暂存，手势结束后一次性解码并提交，避免打断动画帧。 */
+	const pendingCommitsRef = useRef<Map<string, { dataUrl: string; capturedSize: string | null }>>(new Map());
 
 	/**
 	 * 冷启动：先把上一次的位图顶上，再把全部 frame 标脏让队列在后台逐个刷新。
@@ -314,6 +327,7 @@ export function useFrameRasters({
 	useEffect(() => {
 		if (restoredKeyRef.current === cacheKey) return;
 		restoredKeyRef.current = cacheKey;
+		pendingCommitsRef.current.clear();
 		const ids = frameIdsRef.current;
 		let cancelled = false;
 		void loadRasters(cacheKey, ids).then((cached) => {
@@ -379,14 +393,12 @@ export function useFrameRasters({
 	);
 
 	/** 截图失败的 frame 不自动重试（免得死循环烧 CPU），靠这里手动重来。 */
-	const refreshAll = useCallback(
-		(): void => {
-			for (const frameId of frameIds) bumpSeq(frameId);
-			setFailures(new Map());
-			setDirty(new Set(frameIds));
-		},
-		[frameIds, bumpSeq],
-	);
+	const refreshAll = useCallback((): void => {
+		const ids = frameIdsRef.current;
+		for (const frameId of ids) bumpSeq(frameId);
+		setFailures(new Map());
+		setDirty(new Set(ids));
+	}, [bumpSeq]);
 
 	const reloadAll = useCallback((): void => {
 		refreshAll();
@@ -469,6 +481,37 @@ export function useFrameRasters({
 		}
 	}, [mounted]);
 
+	// 手势落定后把交互期间暂存的后台位图一次性解码并合并提交。
+	useEffect(() => {
+		if (interacting || pendingCommitsRef.current.size === 0) return;
+		const targetKey = cacheKey;
+		const entries = [...pendingCommitsRef.current.entries()];
+		pendingCommitsRef.current.clear();
+		void Promise.all(entries.map(([, entry]) => decodeRaster(entry.dataUrl))).then(() => {
+			if (unmountedRef.current || cacheKeyRef.current !== targetKey) return;
+			if (interactingRef.current) {
+				for (const [frameId, entry] of entries) {
+					if (!pendingCommitsRef.current.has(frameId)) pendingCommitsRef.current.set(frameId, entry);
+				}
+				return;
+			}
+			for (const [frameId, entry] of entries) {
+				if (entry.capturedSize === null) rasterSizesRef.current.delete(frameId);
+				else rasterSizesRef.current.set(frameId, entry.capturedSize);
+			}
+			setRasters((current) => {
+				let next = current;
+				for (const [frameId, entry] of entries) {
+					next = withBudget(next, frameId, entry.dataUrl, mountedRef.current);
+				}
+				return next;
+			});
+			for (const [frameId, entry] of entries) {
+				void saveRaster(targetKey, frameId, entry.dataUrl);
+			}
+		});
+	}, [interacting, cacheKey]);
+
 	/**
 	 * 位图队列：按视口优先级取脏 frame，最多 limit 张同时在跑。
 	 *
@@ -529,12 +572,19 @@ export function useFrameRasters({
 					timersRef.current.delete(frameId);
 					void runCapture()
 						.then(async (dataUrl) => {
+							// 正在平移/缩放时暂停后台位图的解码与状态提交，避免打断手势帧率；
+							// 仅放行「当前选中且尺寸已过期的帧」以便交互期及时用新尺寸位图顶替活体。
+							const urgentSizeUpdate = frameId === activeFrameIdRef.current && rasterSizeStale(frameId);
+							if (interactingRef.current && !urgentSizeUpdate) {
+								pendingCommitsRef.current.set(frameId, { dataUrl, capturedSize });
+								return;
+							}
 							// 解码在前、写状态在后：dirty 的清除在 finally，会等这个 await，
 							// 所以位图进入 rasters 时一定是「挂上就能画」的。
 							await decodeRaster(dataUrl);
 							if (capturedSize === null) rasterSizesRef.current.delete(frameId);
 							else rasterSizesRef.current.set(frameId, capturedSize);
-							setRasters((current) => withBudget(current, frameId, dataUrl, mounted));
+							setRasters((current) => withBudget(current, frameId, dataUrl, mountedRef.current));
 							// 落盘失败不影响这一轮（内存里已经有图），代价只是下次进画布得重截。
 							void saveRaster(cacheKey, frameId, dataUrl);
 						})

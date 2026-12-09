@@ -38,7 +38,7 @@ let dbPromise: Promise<IDBDatabase | null> | null = null;
 
 function openDb(): Promise<IDBDatabase | null> {
 	if (dbPromise) return dbPromise;
-	dbPromise = new Promise<IDBDatabase | null>((resolve) => {
+	const pending = new Promise<IDBDatabase | null>((resolve) => {
 		try {
 			const request = indexedDB.open(DB_NAME, DB_VERSION);
 			request.onupgradeneeded = () => {
@@ -53,8 +53,22 @@ function openDb(): Promise<IDBDatabase | null> {
 		} catch {
 			resolve(null);
 		}
+	}).then((db) => {
+		// 瞬时错误不永久锁死缓存：下次读写允许重试打开。
+		if (db === null && dbPromise === pending) dbPromise = null;
+		return db;
 	});
-	return dbPromise;
+	dbPromise = pending;
+	return pending;
+}
+
+function hasStore(db: IDBDatabase, storeName: string): boolean {
+	if (db.objectStoreNames.contains(storeName)) return true;
+	// 表不存在是**代码错误**（漏了建表 / 漏了升版本），不是环境问题。
+	console.error(
+		`[vetta-ui-design] IndexedDB store "${storeName}" is missing (db v${db.version}); bump DB_VERSION so the upgrade runs.`,
+	);
+	return false;
 }
 
 function runStore<T>(
@@ -65,16 +79,7 @@ function runStore<T>(
 	return openDb().then(
 		(db) =>
 			new Promise<T | null>((resolve) => {
-				if (!db) return resolve(null);
-				// 表不存在是**代码错误**（漏了建表 / 漏了升版本），不是环境问题。下面那层
-				// try/catch 会把它和「配额耗尽」一样静默咽掉——真发生过：covers 表整整一版
-				// 没被建出来，封面每次都静默丢弃，表面上只是「一直没有封面」。
-				if (!db.objectStoreNames.contains(storeName)) {
-					console.error(
-						`[vetta-ui-design] IndexedDB store "${storeName}" is missing (db v${db.version}); bump DB_VERSION so the upgrade runs.`,
-					);
-					return resolve(null);
-				}
+				if (!db || !hasStore(db, storeName)) return resolve(null);
 				try {
 					const request = run(db.transaction(storeName, mode).objectStore(storeName));
 					request.onsuccess = () => resolve(request.result);
@@ -86,18 +91,32 @@ function runStore<T>(
 	);
 }
 
-/** 读回这份设计稿已缓存的位图。缺失/失败一律当作没有缓存。 */
+/** 读回这份设计稿已缓存的位图。合并进单个 readonly 事务，避免 N 次独立事务开销。 */
 export async function loadRasters(
 	vetdPath: string,
 	frameIds: readonly string[],
 ): Promise<ReadonlyMap<string, string>> {
 	const found = new Map<string, string>();
-	await Promise.all(
-		frameIds.map(async (frameId) => {
-			const value = await runStore<unknown>("readonly", (store) => store.get(keyOf(vetdPath, frameId)));
-			if (typeof value === "string") found.set(frameId, value);
-		}),
-	);
+	if (frameIds.length === 0) return found;
+	const db = await openDb();
+	if (!db || !hasStore(db, STORE)) return found;
+	await new Promise<void>((resolve) => {
+		try {
+			const tx = db.transaction(STORE, "readonly");
+			const store = tx.objectStore(STORE);
+			for (const frameId of frameIds) {
+				const request = store.get(keyOf(vetdPath, frameId));
+				request.onsuccess = () => {
+					if (typeof request.result === "string") found.set(frameId, request.result);
+				};
+			}
+			tx.oncomplete = () => resolve();
+			tx.onerror = () => resolve();
+			tx.onabort = () => resolve();
+		} catch {
+			resolve();
+		}
+	});
 	return found;
 }
 
@@ -109,20 +128,32 @@ export async function saveRaster(vetdPath: string, frameId: string, dataUrl: str
  * 删掉这份设计稿里已经不存在的 frame 的位图。只在打开设计稿时对账一次：删 frame 的
  * 那一刻不清，反正下次打开就收掉了，而画布运行期间反复扫全库不值当。
  *
- * 整份设计稿被删除的情况不处理——没有全局索引就无从知道哪些 vetdPath 已经不在了，
- * 为几百 KB 的条目维护一张索引不划算。
+ * 使用键前缀范围查询 + 单个 readwrite 事务，不扫其他设计的条目，也不开 M 个独立事务。
  */
 export async function pruneRasters(vetdPath: string, keep: readonly string[]): Promise<void> {
+	const db = await openDb();
+	if (!db || !hasStore(db, STORE)) return;
 	const alive = new Set(keep.map((frameId) => keyOf(vetdPath, frameId)));
 	const prefix = `${vetdPath}::`;
-	const keys = await runStore<IDBValidKey[]>("readonly", (store) => store.getAllKeys());
-	if (!keys) return;
-	await Promise.all(
-		keys.map(async (key) => {
-			if (typeof key !== "string" || !key.startsWith(prefix) || alive.has(key)) return;
-			await runStore("readwrite", (store) => store.delete(key));
-		}),
-	);
+	await new Promise<void>((resolve) => {
+		try {
+			const tx = db.transaction(STORE, "readwrite");
+			const store = tx.objectStore(STORE);
+			const range = typeof IDBKeyRange !== "undefined" ? IDBKeyRange.bound(prefix, `${prefix}\uffff`) : undefined;
+			const request = range ? store.getAllKeys(range) : store.getAllKeys();
+			request.onsuccess = () => {
+				for (const key of request.result) {
+					if (typeof key !== "string" || !key.startsWith(prefix) || alive.has(key)) continue;
+					store.delete(key);
+				}
+			};
+			tx.oncomplete = () => resolve();
+			tx.onerror = () => resolve();
+			tx.onabort = () => resolve();
+		} catch {
+			resolve();
+		}
+	});
 }
 
 /** 读回这份设计稿的画廊封面（jpeg dataURL）。没有就是没有——画廊自己出占位。 */

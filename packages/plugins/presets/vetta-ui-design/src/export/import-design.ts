@@ -1,9 +1,12 @@
 import type { PluginContext } from "@vetta-org/plugin-sdk";
 import { strFromU8, unzipSync } from "fflate";
 import { HISTORY_ENTRY, unpackHistoryFromShare } from "../history/history-transfer";
+import { bytesToBase64 } from "../shared/binary";
 import { manifestPathOf } from "../vetd/manifest-types";
 import { sanitizeDesignName } from "../vetd/scaffold";
 import { repairPackagedSnapshot } from "./snapshot-repair";
+
+const WRITE_CONCURRENCY = 12;
 
 export interface PackagedVetd {
 	manifestJson: string;
@@ -33,15 +36,6 @@ export function parsePackagedVetd(bytes: Uint8Array): PackagedVetd {
 	};
 }
 
-function base64FromBytes(bytes: Uint8Array): string {
-	let binary = "";
-	const chunk = 0x8000;
-	for (let i = 0; i < bytes.length; i += chunk) {
-		binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
-	}
-	return btoa(binary);
-}
-
 /**
  * Unpack a share file into a working design bundle (`x.vetd/`) inside
  * `targetDir`. Returns the new bundle path.
@@ -59,14 +53,24 @@ export async function importPackagedVetd(
 		vetdPath = `${targetDir}/${baseName}-${suffix}.vetd`;
 		suffix += 1;
 	}
-	for (const [rel, bytes] of packaged.designFiles) {
-		await ctx.fs.writeFile(`${vetdPath}/${rel}`, base64FromBytes(bytes), "base64");
-	}
+	const entries = [...packaged.designFiles.entries()];
+	let cursor = 0;
+	const workers = Math.min(WRITE_CONCURRENCY, entries.length);
+	await Promise.all(
+		Array.from({ length: workers }, async () => {
+			while (cursor < entries.length) {
+				const index = cursor;
+				cursor += 1;
+				const [rel, bytes] = entries[index]!;
+				await ctx.fs.writeFile(`${vetdPath}/${rel}`, bytesToBase64(bytes), "base64");
+			}
+		}),
+	);
 	await ctx.fs.writeFile(manifestPathOf(vetdPath), packaged.manifestJson);
 	// 历史在源码之后还原：`.history/` 里存的就是这些文件的旧版本，先落地内容再接上历史，
 	// 之后第一次打开这份设计时不会因为「工作区与 HEAD 不一致」而多出一个空版本。
 	if (packaged.historyZip) {
-		await unpackHistoryFromShare(ctx, vetdPath, base64FromBytes(packaged.historyZip));
+		await unpackHistoryFromShare(ctx, vetdPath, bytesToBase64(packaged.historyZip));
 	}
 	return vetdPath;
 }

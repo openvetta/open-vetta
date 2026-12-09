@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { probeImageDimensionsFromDataUrl } from "../shared/binary";
 
 /**
  * 画布位图的分档显示（LOD）。
@@ -41,6 +42,8 @@ export function pickRasterLevel(sourceWidth: number, frameWidth: number, zoom: n
 const LEVEL_JPEG_QUALITY = 0.86;
 /** 最多记住多少张源图的缩小版。超出按最久未用淘汰。 */
 const CACHE_SOURCES = 48;
+/** 宽度表独立 LRU 上限：level >= 1 走源图不进 cache，不单独淘汰会把 dataUrl 长期钉死在内存里。 */
+const MAX_WIDTHS = 64;
 
 interface SourceEntry {
 	width: number;
@@ -49,8 +52,18 @@ interface SourceEntry {
 
 /** 源图 dataUrl → 尺寸与各档缩小版。Map 的迭代顺序当 LRU 用。 */
 const cache = new Map<string, SourceEntry>();
-/** 源图宽度：同步可读，供挑档用；没量过的源图先显示源图本身。 */
+/** 源图宽度：供挑档用；独立 LRU 淘汰，防止放大态下的 dataUrl 泄漏。 */
 const widths = new Map<string, Promise<number>>();
+
+function touchWidth(source: string, width: Promise<number>): void {
+	widths.delete(source);
+	widths.set(source, width);
+	while (widths.size > MAX_WIDTHS) {
+		const oldest = widths.keys().next().value;
+		if (oldest === undefined) break;
+		widths.delete(oldest);
+	}
+}
 
 function touch(source: string, entry: SourceEntry): void {
 	cache.delete(source);
@@ -65,18 +78,24 @@ function touch(source: string, entry: SourceEntry): void {
 	}
 }
 
-/** 只读尺寸：img 的 load 不需要把整张图解码出来，比 createImageBitmap 便宜得多。 */
+/** 只读尺寸：优先 O(1) 同步解析 PNG/JPEG 头，省掉 30MP 图片加载，不认识的格式再回落 new Image()。 */
 function sourceWidth(source: string): Promise<number> {
-	let width = widths.get(source);
-	if (!width) {
-		width = new Promise<number>((resolve) => {
-			const image = new Image();
-			image.onload = () => resolve(image.naturalWidth);
-			image.onerror = () => resolve(0);
-			image.src = source;
-		});
-		widths.set(source, width);
+	const existing = widths.get(source);
+	if (existing) {
+		touchWidth(source, existing);
+		return existing;
 	}
+	const probed = probeImageDimensionsFromDataUrl(source);
+	const width =
+		probed !== null
+			? Promise.resolve(probed.width)
+			: new Promise<number>((resolve) => {
+					const image = new Image();
+					image.onload = () => resolve(image.naturalWidth);
+					image.onerror = () => resolve(0);
+					image.src = source;
+				});
+	touchWidth(source, width);
 	return width;
 }
 
@@ -119,12 +138,28 @@ function shrinkWorker(): Worker | null {
 	if (typeof Worker === "undefined" || typeof OffscreenCanvas === "undefined") return worker;
 	// 内联源码而不是单独的 worker 入口：插件经模块联邦加载，worker 入口的产物路径不由
 	// 插件自己决定；Blob URL 与页面同源，任何加载方式下都起得来。
+	// Worker 内限制并发上限为 2，防止缩放落定时 20 帧同时 createImageBitmap 撑爆内存/GPU。
 	const body = `const shrink = ${shrink.toString()};
-self.onmessage = async (event) => {
-	const { id, source, level, quality } = event.data;
-	let blob = null;
-	try { blob = await shrink(source, level, quality); } catch {}
-	self.postMessage({ id, blob });
+const MAX_CONCURRENT = 2;
+let active = 0;
+const queue = [];
+const drain = () => {
+	while (active < MAX_CONCURRENT && queue.length > 0) {
+		const job = queue.shift();
+		active += 1;
+		Promise.resolve()
+			.then(() => shrink(job.source, job.level, job.quality))
+			.catch(() => null)
+			.then((blob) => {
+				active -= 1;
+				self.postMessage({ id: job.id, blob });
+				drain();
+			});
+	}
+};
+self.onmessage = (event) => {
+	queue.push(event.data);
+	drain();
 };`;
 	const url = URL.createObjectURL(new Blob([body], { type: "text/javascript" }));
 	try {

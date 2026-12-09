@@ -16,7 +16,7 @@ import { parseThemeTokens } from "../canvas/theme-tokens";
 import { fitViewport, inverseScale, useViewport, type ViewportController } from "../canvas/use-viewport";
 import { getPluginCtx, notify } from "../plugin-context";
 import { attachFrame, detachFrame, railFrames, swapFrames } from "./attach";
-import { bytesToBase64, dataUrlToBytes } from "./binary";
+import { bytesToBase64, dataUrlBase64Payload, dataUrlToBytes } from "./binary";
 import { VETTA_LOGO_DATA_URL } from "./brand-logo";
 import { FrameRail, type RailFrame } from "./FrameRail";
 import { layoutMockup } from "./layout";
@@ -26,7 +26,7 @@ import { MockupOptionsPanel } from "./MockupOptionsPanel";
 import { defaultOptions, loadOptions, saveOptions } from "./options";
 import { paginate } from "./paginate";
 import { buildImagePdf, type PdfPageImage } from "./pdf";
-import { canvasToJpegDataUrl, renderMockupToCanvas, stitchPagesVertically } from "./render";
+import { canvasToJpegDataUrl, flattenCanvasToWhite, renderMockupToCanvas, stitchPagesVertically } from "./render";
 import { FRAMES_PER_PAGE, type MockupOptions, type MockupShot } from "./types";
 import { centerViewport, stackPages } from "./workbench-view";
 
@@ -49,6 +49,24 @@ const FIT_PADDING = 24;
  * 每个 pinch tick 都重画整页位图正是预览卡顿的原因。
  */
 const RASTER_SETTLE_MS = 160;
+const SAVE_OPTIONS_DEBOUNCE_MS = 250;
+const PDF_JPEG_QUALITY = 0.94;
+
+function canvasToBlob(canvas: HTMLCanvasElement, mime: string, quality?: number): Promise<Blob | null> {
+	if (typeof canvas.toBlob !== "function") return Promise.resolve(null);
+	return new Promise((resolve) => {
+		try {
+			canvas.toBlob((blob) => resolve(blob), mime, quality);
+		} catch {
+			resolve(null);
+		}
+	});
+}
+
+function releaseCanvas(canvas: HTMLCanvasElement): void {
+	canvas.width = 0;
+	canvas.height = 0;
+}
 
 interface CaptureState {
 	image: HTMLImageElement | null;
@@ -259,7 +277,11 @@ export function ExportMockupDialog() {
 
 	useEffect(() => {
 		if (!request || !options) return;
-		saveOptions(request.session.vetdPath, options);
+		const vetdPath = request.session.vetdPath;
+		const timer = window.setTimeout(() => {
+			saveOptions(vetdPath, options);
+		}, SAVE_OPTIONS_DEBOUNCE_MS);
+		return () => window.clearTimeout(timer);
 	}, [request, options]);
 
 	useEffect(() => {
@@ -436,12 +458,46 @@ export function ExportMockupDialog() {
 	const baseName = (): string => `${requestRef.current?.session.name ?? "design"}-mockup`;
 
 	/** 单页就是一张 PNG，多页竖着拼成一张长图。 */
-	const composeImage = async (current: MockupOptions): Promise<HTMLCanvasElement> =>
-		stitchPagesVertically(await composeAllPages(current), current);
+	const composeImage = async (current: MockupOptions): Promise<HTMLCanvasElement> => {
+		const rendered = await composeAllPages(current);
+		const stitched = stitchPagesVertically(rendered, current);
+		if (rendered.length > 1) {
+			for (const page of rendered) releaseCanvas(page);
+		}
+		return stitched;
+	};
+
+	const encodePngBase64 = async (canvas: HTMLCanvasElement): Promise<string> => {
+		const blob = await canvasToBlob(canvas, "image/png");
+		if (blob) return bytesToBase64(new Uint8Array(await blob.arrayBuffer()));
+		return dataUrlBase64Payload(canvas.toDataURL("image/png"));
+	};
+
+	const encodeJpegBytes = async (canvas: HTMLCanvasElement, opaque: boolean): Promise<Uint8Array> => {
+		if (opaque) {
+			const blob = await canvasToBlob(canvas, "image/jpeg", PDF_JPEG_QUALITY);
+			if (blob) return new Uint8Array(await blob.arrayBuffer());
+			return dataUrlToBytes(canvasToJpegDataUrl(canvas, PDF_JPEG_QUALITY, true));
+		}
+		const flat = flattenCanvasToWhite(canvas);
+		try {
+			const blob = await canvasToBlob(flat, "image/jpeg", PDF_JPEG_QUALITY);
+			if (blob) return new Uint8Array(await blob.arrayBuffer());
+			return dataUrlToBytes(flat.toDataURL("image/jpeg", PDF_JPEG_QUALITY));
+		} finally {
+			releaseCanvas(flat);
+		}
+	};
 
 	const savePng = async (current: MockupOptions): Promise<string | null> => {
-		const dataUrl = (await composeImage(current)).toDataURL("image/png");
-		return getPluginCtx().fs.saveAs(`${baseName()}.png`, dataUrl.split(",")[1] ?? "", "base64", {
+		const canvas = await composeImage(current);
+		let base64: string;
+		try {
+			base64 = await encodePngBase64(canvas);
+		} finally {
+			releaseCanvas(canvas);
+		}
+		return getPluginCtx().fs.saveAs(`${baseName()}.png`, base64, "base64", {
 			title: t("mockup.save.title"),
 			filters: [{ name: "PNG", extensions: ["png"] }],
 		});
@@ -449,11 +505,18 @@ export function ExportMockupDialog() {
 
 	/** Uniform page width (the widest page); the badge rides the cover only. */
 	const savePdf = async (current: MockupOptions): Promise<string | null> => {
-		const rendered: PdfPageImage[] = (await composeAllPages(current)).map((canvas) => ({
-			jpeg: dataUrlToBytes(canvasToJpegDataUrl(canvas)),
-			width: canvas.width,
-			height: canvas.height,
-		}));
+		const rendered: PdfPageImage[] = [];
+		for (const [index, pageShots] of pages.entries()) {
+			const pageOptions = index === 0 ? current : { ...current, brand: false };
+			const canvas = await composePage(pageShots, pageOptions);
+			try {
+				const { width, height } = canvas;
+				const jpeg = await encodeJpegBytes(canvas, !pageOptions.transparent);
+				rendered.push({ jpeg, width, height });
+			} finally {
+				releaseCanvas(canvas);
+			}
+		}
 		const pageWidth = Math.max(...rendered.map((page) => page.width)) / current.scale;
 		const pdf = buildImagePdf(rendered, pageWidth);
 		return getPluginCtx().fs.saveAs(`${baseName()}.pdf`, bytesToBase64(pdf), "base64", {
@@ -480,7 +543,16 @@ export function ExportMockupDialog() {
 		setBusy("copy");
 		try {
 			const canvas = await composeImage(options);
-			await getPluginCtx().ui.copyImage(canvas.toDataURL("image/png"));
+			let dataUrl: string;
+			try {
+				const blob = await canvasToBlob(canvas, "image/png");
+				dataUrl = blob
+					? `data:image/png;base64,${bytesToBase64(new Uint8Array(await blob.arrayBuffer()))}`
+					: canvas.toDataURL("image/png");
+			} finally {
+				releaseCanvas(canvas);
+			}
+			await getPluginCtx().ui.copyImage(dataUrl);
 			notify({ message: t("mockup.copy.done"), variant: "success", durationMs: 3000 });
 		} catch (error) {
 			notify({ message: t("mockup.copy.failed"), error });

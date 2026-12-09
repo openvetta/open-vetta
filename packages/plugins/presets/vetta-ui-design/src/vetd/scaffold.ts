@@ -62,18 +62,22 @@ export async function scaffoldDesign(
 		vetdPath = `${cwd}/${name}-${suffix}.vetd`;
 		suffix += 1;
 	}
-	await fs.createDirectory(`${vetdPath}/frames`);
-	await fs.createDirectory(`${vetdPath}/components`);
-	await fs.createDirectory(`${vetdPath}/assets`);
-	await fs.writeFile(`${vetdPath}/theme.css`, DEFAULT_THEME_CSS);
-	await fs.writeFile(`${vetdPath}/${PACKAGE_FILE}`, designPackageJson(name));
+	await Promise.all([
+		fs.createDirectory(`${vetdPath}/frames`),
+		fs.createDirectory(`${vetdPath}/components`),
+		fs.createDirectory(`${vetdPath}/assets`),
+	]);
 	const manifest: VetdManifest = {
 		...emptyManifest(),
 		...(defaultFrameSize ? { defaultFrameSize } : {}),
 		...(statusBar ? { statusBar } : {}),
 		...(interactionMode ? { interactionMode } : {}),
 	};
-	await fs.writeFile(manifestPathOf(vetdPath), `${JSON.stringify(manifest, null, "\t")}\n`);
+	await Promise.all([
+		fs.writeFile(`${vetdPath}/theme.css`, DEFAULT_THEME_CSS),
+		fs.writeFile(`${vetdPath}/${PACKAGE_FILE}`, designPackageJson(name)),
+		fs.writeFile(manifestPathOf(vetdPath), `${JSON.stringify(manifest, null, "\t")}\n`),
+	]);
 	return { vetdPath, dirPath: vetdPath };
 }
 

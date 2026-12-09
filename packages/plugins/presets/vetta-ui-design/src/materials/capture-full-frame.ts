@@ -12,13 +12,14 @@
  * 出图一律 CSS 尺寸 × 宿主的设备像素比；调用方拿到 dataUrl 与像素尺寸。
  */
 import type { PluginOffscreenCaptureOptions, PluginOffscreenCaptureResult } from "@vetta-org/plugin-sdk";
-import { canvasToJpegDataUrl } from "../mockup/render";
 import {
 	FRAME_READY_EXPRESSION,
 	framePrepareScript,
 	OFFSCREEN_MAX_VIEWPORT_PX,
+	offscreenEngineUrl,
 	withReloadRearm,
 } from "../canvas/offscreen-raster";
+import { probeImageDimensionsFromDataUrl } from "../shared/binary";
 import { SCROLL_PROBE_SCRIPT, SCROLL_RESET_SCRIPT, parseScrollProbe, scrollPrepareScript, scrollReadyExpression } from "./scroll-probe";
 import { planTiles } from "./tile-plan";
 
@@ -30,8 +31,8 @@ const MAX_GROW_PASSES = 3;
  * 2 倍屏下 16384 就是 8192 CSS px 的内容——再高的图按比例缩小，宁可略糊也不要出不了图。
  */
 const MAX_CANVAS_EDGE_PX = 16_384;
-/** 出图前的静置：等图片解码、字体落地。与画布位图队列取同一个值。 */
-const SETTLE_MS = 300;
+/** 出图前的静置：FRAME_READY_EXPRESSION 已等完 FramePainted + fonts.ready + img.complete，只需短暂缓冲。 */
+const SETTLE_MS = 50;
 /**
  * 单次截图的预算，取宿主允许的上限。
  *
@@ -90,8 +91,9 @@ function sessionKeyOf(port: number): string {
 	return `design-raster:${port}:delivery`;
 }
 
-function encode(canvas: HTMLCanvasElement, format: MaterialFormat): string {
-	return format === "jpeg" ? canvasToJpegDataUrl(canvas) : canvas.toDataURL("image/png");
+/** stitchTiles 已把画布铺满白底，直接编码 JPEG 避免再分配一张 16384px 副本画布。 */
+function encode(canvas: HTMLCanvasElement, format: MaterialFormat, quality?: number): string {
+	return format === "jpeg" ? canvas.toDataURL("image/jpeg", quality ?? 0.94) : canvas.toDataURL("image/png");
 }
 
 /**
@@ -120,7 +122,7 @@ async function shootOnce(
 	extra: Partial<PluginOffscreenCaptureOptions>,
 ): Promise<PluginOffscreenCaptureResult> {
 	return deps.capture(withReloadRearm({
-		url: `http://127.0.0.1:${request.port}/`,
+		url: offscreenEngineUrl(request.port),
 		width: request.width,
 		height: viewportHeight,
 		sessionKey: sessionKeyOf(request.port),
@@ -136,6 +138,11 @@ async function shootOnce(
 }
 
 async function fromDataUrl(deps: FullFrameDeps, dataUrl: string, cssWidth: number, cssHeight: number): Promise<FullFrameImage> {
+	// 优先直接解析 PNG/JPEG 头读像素尺寸，省掉为拿宽高去解码 30MP RGBA 位图。
+	const probed = probeImageDimensionsFromDataUrl(dataUrl);
+	if (probed) {
+		return { dataUrl, cssWidth, cssHeight, pixelWidth: probed.width, pixelHeight: probed.height };
+	}
 	const image = await deps.loadImage(dataUrl);
 	return { dataUrl, cssWidth, cssHeight, pixelWidth: image.naturalWidth, pixelHeight: image.naturalHeight };
 }
@@ -232,7 +239,7 @@ async function stitchTiles(
 		);
 	}
 	return {
-		dataUrl: encode(canvas, request.format),
+		dataUrl: encode(canvas, request.format, request.quality),
 		cssWidth: request.width,
 		cssHeight: plan.height,
 		pixelWidth: canvas.width,

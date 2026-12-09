@@ -118,6 +118,18 @@ interface DragState {
  */
 const PAINT_FALLBACK_MS = 2_500;
 
+const ALL_HANDLES: readonly { edge: ResizeEdge; className: string }[] = [
+	{ edge: "nw", className: "-left-1 -top-1 cursor-nwse-resize" },
+	{ edge: "ne", className: "-right-1 -top-1 cursor-nesw-resize" },
+	{ edge: "sw", className: "-bottom-1 -left-1 cursor-nesw-resize" },
+	{ edge: "se", className: "-bottom-1 -right-1 cursor-nwse-resize" },
+	{ edge: "e", className: "-right-1 top-1/2 -translate-y-1/2 cursor-ew-resize" },
+	{ edge: "s", className: "-bottom-1 left-1/2 -translate-x-1/2 cursor-ns-resize" },
+];
+const EXPANDED_HANDLES: readonly { edge: ResizeEdge; className: string }[] = ALL_HANDLES.filter(
+	({ edge }) => edge === "e",
+);
+
 /**
  * memo 是这层的性能前提：画布上任何一次状态变化（框选矩形、活动态、截图上报、
  * 缩放…）都会重渲染 DesignCanvas，N 个 frame 只应该做 N 次浅比较而不是 N 次
@@ -269,6 +281,24 @@ export const FrameView = memo(function FrameView({
 		bridge.setRadius(frame.id, radius);
 	}, [bridge, frame.id, radius, mounted]);
 
+	const windowDragCleanupRef = useRef<(() => void) | null>(null);
+	const detachWindowDrag = useCallback((): void => {
+		windowDragCleanupRef.current?.();
+		windowDragCleanupRef.current = null;
+	}, []);
+	useEffect(() => detachWindowDrag, [detachWindowDrag]);
+
+	const finishDrag = (pointerId: number): void => {
+		const drag = dragRef.current;
+		if (!drag || pointerId !== drag.pointerId) return;
+		dragRef.current = null;
+		detachWindowDrag();
+		setDragging(false);
+		onDragEnd();
+	};
+	const finishRef = useRef(finishDrag);
+	finishRef.current = finishDrag;
+
 	const beginDrag = (event: ReactPointerEvent, edge: DragState["edge"]): void => {
 		// 只认左键：右键要留给上下文菜单，捕获指针会把后续事件都劫走。
 		if (event.button !== 0) return;
@@ -285,6 +315,16 @@ export const FrameView = memo(function FrameView({
 			startX: event.clientX,
 			startY: event.clientY,
 			edge,
+		};
+		// 只在拖拽进行期间挂 window 兜底收尾：拖拽起手的元素若中途让位给 iframe，
+		// pointerup 会绕过它，靠这里保证收尾，空闲 frame 不常驻全局监听。
+		detachWindowDrag();
+		const onWindowUp = (up: PointerEvent): void => finishRef.current(up.pointerId);
+		window.addEventListener("pointerup", onWindowUp);
+		window.addEventListener("pointercancel", onWindowUp);
+		windowDragCleanupRef.current = () => {
+			window.removeEventListener("pointerup", onWindowUp);
+			window.removeEventListener("pointercancel", onWindowUp);
 		};
 	};
 
@@ -306,33 +346,7 @@ export const FrameView = memo(function FrameView({
 		);
 	};
 
-	const finishDrag = (pointerId: number): void => {
-		const drag = dragRef.current;
-		if (!drag || pointerId !== drag.pointerId) return;
-		dragRef.current = null;
-		setDragging(false);
-		onDragEnd();
-	};
-
 	const endDrag = (event: ReactPointerEvent): void => finishDrag(event.pointerId);
-
-	/**
-	 * 兜底收尾：拖拽起手的那个元素有可能在松手之前就消失（例如按下遮罩会让 frame
-	 * 变成选中态，遮罩本身随之让位给 iframe），它的 pointerup 就永远不会来。
-	 * dragRef 于是一直留着上一次的按下点，而它是遮罩和标题栏共用的——鼠标之后只要
-	 * 飘过标题栏就会被当成还在拖，frame 跟着指针跑。这里在 window 上补一次收尾。
-	 */
-	const finishRef = useRef(finishDrag);
-	finishRef.current = finishDrag;
-	useEffect(() => {
-		const onWindowUp = (event: PointerEvent): void => finishRef.current(event.pointerId);
-		window.addEventListener("pointerup", onWindowUp);
-		window.addEventListener("pointercancel", onWindowUp);
-		return () => {
-			window.removeEventListener("pointerup", onWindowUp);
-			window.removeEventListener("pointercancel", onWindowUp);
-		};
-	}, []);
 
 	/**
 	 * 标题栏与手柄的反向缩放。取值由画布在 world 层上写成 CSS 变量，这里只是引用
@@ -342,16 +356,9 @@ export const FrameView = memo(function FrameView({
 	// ref 回调必须稳定：每次渲染换一个函数，React 就会先拿 null 再拿元素各调一遍，
 	// 画布那边的挂载点状态跟着来回翻。
 	const menuSlot = useCallback((element: HTMLElement | null) => onMenuSlot(frame.id, element), [onMenuSlot, frame.id]);
-	const allHandles: { edge: ResizeEdge; className: string }[] = [
-		{ edge: "nw", className: "-left-1 -top-1 cursor-nwse-resize" },
-		{ edge: "ne", className: "-right-1 -top-1 cursor-nesw-resize" },
-		{ edge: "sw", className: "-bottom-1 -left-1 cursor-nesw-resize" },
-		{ edge: "se", className: "-bottom-1 -right-1 cursor-nwse-resize" },
-		{ edge: "e", className: "-right-1 top-1/2 -translate-y-1/2 cursor-ew-resize" },
-		{ edge: "s", className: "-bottom-1 left-1/2 -translate-x-1/2 cursor-ns-resize" },
-	];
+	const handleRadiusCommit = useCallback((value: number) => onRadiusCommit(frame.id, value), [onRadiusCommit, frame.id]);
 	// 展开着的 frame 显示的是内容高度：只留横向手柄，要改标准高度先收缩。
-	const handles = frame.expanded === true ? allHandles.filter(({ edge }) => edge === "e") : allHandles;
+	const handles = frame.expanded === true ? EXPANDED_HANDLES : ALL_HANDLES;
 
 	return (
 		// biome-ignore lint/a11y/noStaticElementInteractions: canvas manipulation surface
@@ -360,8 +367,15 @@ export const FrameView = memo(function FrameView({
 			// will-change 让每个 frame 常驻为独立合成层：缩放时 GPU 直接拉伸已画好的纹理，
 			// 不再按每一档新比例重新栅格化、重新解码位图（12-04 trace：缩放途中提交被解码挡
 			// 90ms 的长帧由每趟四五次降到零）。必须常驻、不随缩放开关——起手加、停下撤的
-			// 话每次开关都要整层重画，实测比不加还卡。world 层本身仍不提层，见 DesignCanvas。
-			style={{ left: rect.x, top: rect.y, width: rect.width, height: rect.height, willChange: "transform" }}
+			// 话每次开关都要整层重画，实测比不加还卡。contain 隔离内部样式/布局重算。
+			style={{
+				left: rect.x,
+				top: rect.y,
+				width: rect.width,
+				height: rect.height,
+				willChange: "transform",
+				contain: "layout style",
+			}}
 			data-vetd-frame={frame.id}
 			// 标题栏、遮罩、手柄都在这层里，右键落在 frame 任意处都算命中。检查态下
 			// 事件被跨源 iframe 吃掉，那时本来就该用 iframe 自己的菜单。
@@ -376,10 +390,11 @@ export const FrameView = memo(function FrameView({
 			<div
 				className="absolute left-0 flex items-center gap-1.5 overflow-hidden whitespace-nowrap text-xs"
 				style={{
-					transform: `scale(${labelScale})`,
+					// 用纯 GPU transform translateY(-4px) 代替 marginBottom: calc(4px * lscale)，
+					// 视觉间隙完全一致且避免缩放时触发布局重算。
+					transform: `scale(${labelScale}) translateY(-4px)`,
 					transformOrigin: "left bottom",
 					bottom: "100%",
-					marginBottom: `calc(4px * ${labelScale})`,
 					// 标题栏永远不超出 frame 自身的宽度（Figma 行为）：缩小时相邻 frame 的
 					// 标题就不会横着叠到一起，超出的部分由标题的 ellipsis 收掉。
 					// 除以 labelScale 是换算到反向缩放前的坐标系——缩放后正好等于 rect.width。
@@ -541,17 +556,17 @@ export const FrameView = memo(function FrameView({
 			</div>
 
 			{/* 尺寸标签（Figma 行为）：只在选中时出现在 frame 正下方，平时不占视觉噪音。
-			    和标题栏一样反向缩放，任何缩放下都是同样大小。 */}
+			    和标题栏一样反向缩放，任何缩放下都是同样大小。静态 marginTop: 4 配合
+			    transformOrigin: "center -4px"（落在 frame 底边中点）与 calc(4px * lscale)
+			    视觉位置完全等价，且不在布局属性里引用 --vetd-lscale。 */}
 			{selected ? (
 				<div
 					className="pointer-events-none absolute left-1/2 whitespace-nowrap rounded-[4px] bg-primary px-1.5 py-0.5 text-[10px] font-medium leading-none text-primary-foreground"
 					style={{
 						top: "100%",
+						marginTop: 4,
 						transform: `translateX(-50%) scale(${labelScale})`,
-						// 缩放的定点必须是「贴着 frame 底边的那条中线」，否则缩放时标签会
-						// 从 frame 上飘走。
-						transformOrigin: "center top",
-						marginTop: `calc(4px * ${labelScale})`,
+						transformOrigin: "center -4px",
 					}}
 				>
 					{Math.round(rect.width)}×{Math.round(rect.height)}
@@ -570,7 +585,7 @@ export const FrameView = memo(function FrameView({
 					max={maxRadius}
 					getZoom={getZoom}
 					onDraft={setRadiusDraft}
-					onCommit={(value) => onRadiusCommit(frame.id, value)}
+					onCommit={handleRadiusCommit}
 				/>
 			) : null}
 
