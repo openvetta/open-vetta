@@ -1,5 +1,13 @@
 import { useTranslation } from "@vetta-org/plugin-sdk";
-import { memo, type PointerEvent as ReactPointerEvent, useCallback, useEffect, useRef, useState } from "react";
+import {
+	type CSSProperties,
+	memo,
+	type PointerEvent as ReactPointerEvent,
+	useCallback,
+	useEffect,
+	useRef,
+	useState,
+} from "react";
 import { frameUrl } from "../vetd/frame-url";
 import { frameRadius, type VetdFrameEntry } from "../vetd/manifest-types";
 import type { BridgeHub } from "./bridge-client";
@@ -9,7 +17,8 @@ import { FrameLoadingOverlay } from "./FrameLoadingOverlay";
 import { FrameMenu, type FrameMenuItem } from "./FrameMenu";
 import { FrameRadiusHandles } from "./FrameRadiusHandles";
 import { FrameTitleInput } from "./FrameTitleInput";
-import { useRasterLevel } from "./raster-lod";
+import { type RasterView, useFrameTiles } from "./raster/view";
+import type { RasterLayer, TileRect } from "./raster/types";
 
 type ResizeEdge = "nw" | "ne" | "sw" | "se" | "e" | "s";
 /** 一次拖拽在改什么：整体位置，还是某条边/某个角。 */
@@ -49,19 +58,18 @@ interface FrameViewProps {
 	onMenuSlot(frameId: string, element: HTMLElement | null): void;
 	/** false 时连 iframe 都还没挂（启动期的挂载节流），见 frame-raster.ts。 */
 	mounted: boolean;
-	/** false 时 iframe 收成 display:none，改用 `raster` 位图显示。 */
+	/** false 时 iframe 收成 display:none，改用位图显示。 */
 	live: boolean;
 	/**
 	 * 交互期临时显示位图：iframe 保持布局、只透明掉，好让从 frame 里起手的手势继续
 	 * 把滚轮转发给画布。见 frame-raster.ts 的 isParked。
 	 */
 	parked: boolean;
-	raster: string | null;
 	/**
-	 * 落定后的画布缩放（缩放途中不变）。只用来给位图挑显示档位，见 raster-lod.ts；
-	 * 反向缩放的标题与手柄走 CSS 变量，不读它。
+	 * 位图来源（见 raster/view.ts）。FrameView 自己订阅这一帧的块：块落地只重渲染它
+	 * 自己，画布不动。引用在一次打开里不变，memo 不受影响。
 	 */
-	zoom: number;
+	rasters: RasterView | null;
 	/** 变化时 iframe 的 URL 跟着变，强制它重新导航（刷新按钮走这条路）。 */
 	reloadNonce: number;
 	/**
@@ -118,6 +126,45 @@ interface DragState {
  */
 const PAINT_FALLBACK_MS = 2_500;
 
+interface TileImageView {
+	/**
+	 * 按「哪一层的哪一块的哪一张图」定，不随它此刻是底层还是覆盖层变：块从覆盖层转成底层时
+	 * img 不重新挂载、不重新解码。重截换了图就是另一个 img，旧的按下面的规则垫到新的解码完。
+	 */
+	key: string;
+	layer: "under" | "over";
+	url: string;
+	rect: TileRect;
+}
+
+/** 一层里要挂 img 的块（有 URL 的）。indices 为 null 表示整层（底层），否则只挂这几块。 */
+function tileImages(layer: RasterLayer | null, indices: readonly number[] | null): TileImageView[] {
+	if (!layer) return [];
+	const kind = indices === null ? "under" : "over";
+	const result: TileImageView[] = [];
+	for (const index of indices ?? layer.grid.map((_, position) => position)) {
+		const url = layer.tiles[index]?.url;
+		if (url) result.push({ key: `${layer.ratio}:${index}:${url}`, layer: kind, url, rect: layer.grid[index] });
+	}
+	return result;
+}
+
+function sameImages(a: readonly TileImageView[], b: readonly TileImageView[]): boolean {
+	return a.length === b.length && a.every((image, index) => image.key === b[index].key);
+}
+
+/** 块在 frame 里的位置，按截图时的 frame 尺寸折成百分比。 */
+function tilePlacement(rect: TileRect, raster: { width: number; height: number } | null): CSSProperties {
+	const width = raster?.width || rect.width;
+	const height = raster?.height || rect.height;
+	return {
+		left: `${(rect.x / width) * 100}%`,
+		top: `${(rect.y / height) * 100}%`,
+		width: `${(rect.width / width) * 100}%`,
+		height: `${(rect.height / height) * 100}%`,
+	};
+}
+
 const ALL_HANDLES: readonly { edge: ResizeEdge; className: string }[] = [
 	{ edge: "nw", className: "-left-1 -top-1 cursor-nwse-resize" },
 	{ edge: "ne", className: "-right-1 -top-1 cursor-nesw-resize" },
@@ -149,8 +196,7 @@ export const FrameView = memo(function FrameView({
 	mounted,
 	live,
 	parked,
-	raster,
-	zoom,
+	rasters,
 	reloadNonce,
 	paintTick,
 	moveDelta,
@@ -241,20 +287,46 @@ export const FrameView = memo(function FrameView({
 	}, []);
 
 	/**
-	 * 已经画得出来的那张位图。img 在解码完成前是完全透明的，这时候把 iframe 收掉
-	 * 就会露出容器白底——切回位图时的白闪正是这么来的（位图越大越明显）。
-	 * frame-raster 侧已经预解码过一轮，这里是第二道保险：真画出来了才撤活体。
+	 * 已经画得出来的位图。img 在解码完成前是完全透明的，这时候把 iframe 收掉就会露出
+	 * 容器白底——切回位图时的白闪正是这么来的。底层（under）的块全都 onLoad 过了才撤活体。
 	 */
-	const [paintedRaster, setPaintedRaster] = useState<string | null>(null);
-	/** 实际挂在 img 上的那一档（源图或它的缩小版），见 raster-lod.ts。 */
-	const shownRaster = useRasterLevel(raster, frame.width, zoom);
-	const rasterPainted = shownRaster !== null && paintedRaster === shownRaster;
+	const [loadedUrls, setLoadedUrls] = useState<ReadonlySet<string>>(() => new Set());
+	const { raster, selection } = useFrameTiles(rasters, frame.id, frame);
+	const wanted = tileImages(selection.under, null).concat(tileImages(selection.over, selection.overIndices));
+	const wantedPainted = wanted.length > 0 && wanted.every((image) => loadedUrls.has(image.url));
+	/**
+	 * 上一张完整画出来的画面。换层（跨过缩放档位、一层刚截齐）时新的 img 在 blob 解码完之前
+	 * 什么都不画，同一次提交里把旧的摘掉就会透出画布底色；所以旧画面里新画面没有的块垫在
+	 * 下面，等新画面每一块都 load 过才撤。
+	 */
+	const [painted, setPainted] = useState<readonly TileImageView[]>([]);
+	useEffect(() => {
+		if (wantedPainted) setPainted((current) => (sameImages(current, wanted) ? current : wanted));
+	});
+	const retired = wantedPainted ? [] : painted.filter((old) => !wanted.some((image) => image.key === old.key));
+	const images = retired.concat(wanted);
+	const underUrls = wanted.filter((image) => image.layer === "under").map((image) => image.url);
+	const hasPicture = images.length > 0;
+	// 旧画面还垫着的话位图就是画得出来的（旧一点而已），活体不必为它多留。
+	const rasterPainted = (underUrls.length > 0 && underUrls.every((url) => loadedUrls.has(url))) || retired.length > 0;
+	/** 此刻挂着的 URL：已解码的记录只留这些，不随看过的块数无限涨，也不会把挂着的忘掉。 */
+	const mountedUrlsRef = useRef<ReadonlySet<string>>(new Set());
+	mountedUrlsRef.current = new Set(images.map((image) => image.url));
+	const markLoaded = useCallback(
+		(url: string) =>
+			setLoadedUrls((current) => {
+				if (current.has(url)) return current;
+				const next = new Set([...current].filter((known) => mountedUrlsRef.current.has(known)));
+				return next.add(url);
+			}),
+		[],
+	);
 
 	// live / loaded 必须同步参与：revealed 在 effect 里落下，比这两者慢一个提交，
 	// 只靠它的话「活体刚被收起来」的那一帧位图已经是透明的，照样露白底。
 	const shouldShowRaster = !live || !loaded || !revealed || buildError !== null;
 	/** 活体要多留一会儿：位图还没画出来时它是唯一有内容的那一层。 */
-	const keepLiveVisible = live || (raster !== null && !rasterPainted);
+	const keepLiveVisible = live || (underUrls.length > 0 && !rasterPainted);
 
 	// mounted 必须在依赖里：iframe 是按挂载节流条件渲染的，false→true 时这个
 	// effect 要重跑才能把真正的 iframe 注册进 bridge。漏了它的话，后挂上的 frame
@@ -507,25 +579,29 @@ export const FrameView = memo(function FrameView({
 				    构建失败时也留着：iframe 里此刻只有兜底文案，上一张好图才是用户要看的。
 				    pointer-events-none 是必须的：opacity 归零的元素照样是命中目标，这张图
 				    盖在 iframe 上就会把点击全吃掉，元素选择直接失效。它只是一层画面。 */}
-				{raster ? (
+				{images.map((image) => (
 					<img
-						src={shownRaster ?? raster}
+						key={image.key}
+						src={image.url}
 						alt=""
 						aria-hidden
-						className="pointer-events-none absolute inset-0 h-full w-full object-cover transition-opacity"
+						decoding="async"
+						draggable={false}
+						className="pointer-events-none absolute transition-opacity"
 						// 两个方向必须不对称。
 						// 位图→活体：位图淡出，底下一直垫着已经画好的 iframe，200ms 过渡看不出交接。
-						// 活体→位图：iframe 在同一次提交里就被卸掉了（见 frame-raster 的 mounted），
-						// 淡入的这 200ms 底下什么都没有，露出的是容器白底——那一下闪白就是这么来的。
-						// 位图此刻已解码、内容与活体一致，硬切反而完全看不出来。
+						// 活体→位图：iframe 在同一次提交里就被收起，淡入的这 200ms 底下什么都没有，
+						// 露出的是容器白底。位图此刻已解码、内容与活体一致，硬切反而完全看不出来。
+						// 位置按百分比：改尺寸拖拽途中块跟着 frame 伸缩，不会错位。
 						style={{
+							...tilePlacement(image.rect, raster),
 							opacity: shouldShowRaster ? 1 : 0,
 							transitionDuration: shouldShowRaster ? "0ms" : "200ms",
 						}}
-						onLoad={() => setPaintedRaster(shownRaster)}
+						onLoad={() => markLoaded(image.url)}
 					/>
-				) : null}
-				{!raster && !loaded && !buildError ? <FrameLoadingOverlay frameWidth={rect.width} /> : null}
+				))}
+				{!hasPicture && !loaded && !buildError ? <FrameLoadingOverlay frameWidth={rect.width} /> : null}
 				{/* 遮罩：还没单独选中它时，画面区的点击只作用在 frame 这一层（选中/拖动）。
 				    单独选中之后遮罩让位给 iframe，里面的元素直接可选。
 				    注意是把指针事件关掉而不是把元素卸掉：起手拖动会顺带选中这个 frame，

@@ -10,6 +10,7 @@ import {
 	useMemo,
 	useRef,
 	useState,
+	useSyncExternalStore,
 } from "react";
 import { useNotesAutoDispatch, useNotesHandoff } from "../notes/handoff";
 import type { NotesStore } from "../notes/notes-store";
@@ -22,7 +23,7 @@ import { exportMaterials, type MaterialFrame } from "../materials/export-materia
 import { getPluginCtx, notify } from "../plugin-context";
 import { type DesignSession, FRAME_GAP } from "../vetd/design-session";
 import { entryKind, type UndoKind } from "../vetd/undo-history";
-import { classifySource, isGeneratedPath, normalizeRelative } from "../vetd/bundle-paths";
+import { isGeneratedPath } from "../vetd/bundle-paths";
 import type { VetdFrameEntry, VetdManifest } from "../vetd/manifest-types";
 import {
 	type ArrangeItem,
@@ -60,13 +61,12 @@ import { CanvasCornerActions } from "./CanvasCornerActions";
 import type { MaterialAction, MaterialProgress } from "./ExportMenu";
 import { byCanvasOrder } from "./frame-order";
 import { type FrameMenuAnchor, FrameContextMenu } from "./FrameContextMenu";
-import { refreshCover } from "./cover-compose";
-import { coverInputsKey } from "./cover-inputs";
-import { useFrameRasters } from "./frame-raster";
+import { type FrameRasterState, useFrameRasters } from "./frame-raster";
 import { useBridgeEvents } from "./use-bridge-events";
 import { displayFrames, hidesContent, isExpandable, useFrameExtents } from "./frame-extent";
 import { captureDeliveryShot } from "./delivery-capture";
 import { offscreenRasterSupported, setOffscreenStorageSeed } from "./offscreen-raster";
+import { adoptScan, frameStamps, scanSourceMtimes } from "./raster/stamps";
 import { type FrameDragEdge, FrameView } from "./FrameView";
 import { GapHandles } from "./GapHandles";
 import { HistoryDrawer } from "../history/HistoryDrawer";
@@ -245,7 +245,6 @@ const CREATE_MARQUEE_SNAP_EDGES: { x: readonly SnapEdge[]; y: readonly SnapEdge[
 
 const EMPTY_SET: ReadonlySet<string> = new Set();
 const FS_RESCAN_DEBOUNCE_MS = 150;
-const FS_STAT_CONCURRENCY = 12;
 
 function sameSnapDecoration(a: SnapDecoration | null, b: SnapDecoration | null): boolean {
 	if (a === b) return true;
@@ -321,8 +320,6 @@ function applyResizeSnap(
 	return { rect: next, snap: applied };
 }
 
-/** 位图变化后隔多久合成封面：等一批 frame 都落定，不为每张图各合成一次。 */
-const COVER_REFRESH_DEBOUNCE_MS = 1500;
 /** 查看模式横幅的高度，右上角的历史按钮与面板据此让位。 */
 const PEEK_BANNER_HEIGHT = 40;
 const DEFAULT_DENSITY = densityOf(1280);
@@ -530,12 +527,17 @@ export const DesignCanvas = memo(function DesignCanvas({
 
 	/**
 	 * 视口（平移/缩放）全托管给共享控制器，只读预览画布用的是同一份实现。
-	 * 这里额外挂 onPaint：平移的每一帧都要按新的可见范围核对裁剪矩形。
+	 * 这里额外挂 onPaint：平移的每一帧都要按新的可见范围核对裁剪矩形，并把视口直接
+	 * 交给位图调度器（经 ref：useFrameRasters 在下面才建好），不经过 React。
 	 */
+	const setRasterViewportRef = useRef<FrameRasterState["setViewport"] | null>(null);
 	const view = useViewport({
 		initial: { ...session.manifest.canvas },
 		onCommit: (next) => session.saveViewport(next),
-		onPaint: syncCullRect,
+		onPaint: (vp, size, moving) => {
+			syncCullRect(vp, size);
+			setRasterViewportRef.current?.(vp, size, moving);
+		},
 	});
 	const { viewport, viewportRef, containerRef, worldRef, sizeRef, toWorld } = view;
 	// 画布容器的宽度档位：底部工具栏、右上角按钮组、左上角标题据此收紧，免得窄时互相挤出视口。
@@ -598,57 +600,42 @@ export const DesignCanvas = memo(function DesignCanvas({
 	const liveFrameId = suspended ? null : activeFrameId;
 
 	/**
-	 * 空闲 frame 用位图代替活体 iframe，画布上就不再有 N 套渲染树同时合成。
-	 *
-	 * 这个顺序就是挂载与截图的排队顺序（先挂 iframe 的先渲染、先进截图队列），所以
-	 * 可见的必须排在前面：二十帧的设计稿冷启动时用户只看得见三五帧，按画布顺序排队
-	 * 的话，屏幕外那些得先一个个截完才轮到眼前这几帧——期间它们一直转圈。
-	 *
-	 * 用 cullRect 而不是精确视口：它本来就带一屏预留，且只在余量不足半屏时才重算，
-	 * 平移途中不会把队列反复打乱。
+	 * 空闲 frame 用位图代替活体 iframe，画布上就不再有 N 套渲染树同时合成。位图按视口
+	 * 排队截（见 raster/scheduler.ts），视口需求经 onPaint 直接送过去，不走 React。
 	 */
-	// 用标准尺寸排：显示尺寸要等量完内容高度才有，而量高度又以位图为版本。展开的
-	// frame 只是在优先级上按它的标准范围算，不影响谁会被截。
-	const orderedFrameIds = useMemo(() => {
-		const sorted = [...storedManifest.frames].sort(byCanvasOrder);
-		if (!cullRect) return sorted.map((frame) => frame.id);
-		const visible: string[] = [];
-		const rest: string[] = [];
-		for (const frame of sorted) (intersects(cullRect, frame) ? visible : rest).push(frame.id);
-		return [...visible, ...rest];
-	}, [storedManifest.frames, cullRect]);
 	const {
-		rasterOf,
+		rasters,
 		isMounted,
 		isLive,
 		isParked,
 		invalidate: invalidateRaster,
-		notifyRendered,
 		runLive,
 		withCaptureLock,
 		refreshAll,
 		reloadAll,
 		storageChanged,
 		reloadNonceOf,
+		syncFrames: syncRasterFrames,
+		setViewport: setRasterViewport,
+		setStamps,
+		versionOf: rasterVersionOf,
+		cachedHeightOf: rasterCachedHeightOf,
+		subscribeCoverage: subscribeRasterCoverage,
+		cachedImage,
 	} = useFrameRasters({
-		bridge,
 		cacheKey: session.vetdPath,
-		frameIds: orderedFrameIds,
 		activeFrameId: liveFrameId,
 		interacting: view.interacting,
-		offscreen: {
-			port,
-			onUnavailable: onEngineUnavailable,
-			// 显示尺寸：展开的 frame 按完整内容高度截（超过宿主上限时分块拼接）。
-			sizeOf: (frameId) => {
-				const frame = manifestRef.current.frames.find((candidate) => candidate.id === frameId);
-				return frame ? { width: frame.width, height: frame.height } : null;
-			},
-		},
+		offscreen: { port, onUnavailable: onEngineUnavailable },
 	});
+	setRasterViewportRef.current = setRasterViewport;
+	// 落定的视口（含手势收尾那一次）也交给调度器：它据此开始截按需层。
+	useEffect(() => {
+		setRasterViewport(viewport, sizeRef.current, view.interacting);
+	}, [viewport, view.interacting, setRasterViewport, sizeRef]);
 	/** 渲染图工作台读画布位图用，见 openExport。 */
-	const rasterOfRef = useRef(rasterOf);
-	rasterOfRef.current = rasterOf;
+	const cachedImageRef = useRef(cachedImage);
+	cachedImageRef.current = cachedImage;
 
 	/** 要知道内容高度的 frame：单独选中的那个（决定显不显示展开按钮），以及展开着的。 */
 	const extentWanted = useMemo(() => {
@@ -669,33 +656,42 @@ export const DesignCanvas = memo(function DesignCanvas({
 			);
 		};
 	}, [port]);
+	/**
+	 * 量内容高度以位图版本为依据：内容一变就重量。位图落地不重渲染画布，所以这里只订阅
+	 * 要量的那几帧的版本，变了才换 versionOf 的引用。
+	 */
+	const extentVersions = useSyncExternalStore(subscribeRasterCoverage, () =>
+		extentWanted.map((frameId) => `${frameId}:${rasterVersionOf(frameId) ?? "-"}`).join("|"),
+	);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: extentVersions 代表 rasterVersionOf 结果的变化
+	const extentVersionOf = useCallback((frameId: string) => rasterVersionOf(frameId), [rasterVersionOf, extentVersions]);
 	const fullHeightOf = useFrameExtents({
 		frames: storedManifest.frames,
 		wanted: extentWanted,
-		versionOf: rasterOf,
+		versionOf: extentVersionOf,
 		measure: measureExtent,
 	});
+	/**
+	 * 还没量出内容高度的展开帧：先按位图缓存记下的高度显示（内容高度不落盘），量出来
+	 * 再换。否则每次打开设计，展开帧都先缩回标准高度、再弹开一次。
+	 */
+	const unmeasured = useMemo(
+		() =>
+			new Set(storedManifest.frames.filter((frame) => frame.expanded === true && fullHeightOf(frame.id) === null).map((frame) => frame.id)),
+		[storedManifest.frames, fullHeightOf],
+	);
+	const cachedHeights = useSyncExternalStore(subscribeRasterCoverage, () =>
+		[...unmeasured].map((frameId) => `${frameId}:${rasterCachedHeightOf(frameId) ?? "-"}`).join("|"),
+	);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: cachedHeights 代表 rasterCachedHeightOf 结果的变化
 	const manifest = useMemo(() => {
-		const frames = displayFrames(storedManifest.frames, fullHeightOf);
+		const frames = displayFrames(storedManifest.frames, (frameId) =>
+			fullHeightOf(frameId) ?? (unmeasured.has(frameId) ? rasterCachedHeightOf(frameId) : null),
+		);
 		return frames === storedManifest.frames ? storedManifest : { ...storedManifest, frames: frames as VetdFrameEntry[] };
-	}, [storedManifest, fullHeightOf]);
+	}, [storedManifest, fullHeightOf, unmeasured, rasterCachedHeightOf, cachedHeights]);
 	manifestRef.current = manifest;
-
-	// 显示尺寸变了（展开、收缩、改尺寸、撤销 / 重做）：旧位图是按旧尺寸截的，
-	// 放进新尺寸里就是被 object-cover 拉伸裁剪的图——重新排队截一张。
-	// 宽和高都要看：撤销 / 重做改的是 manifest，没有调用处替它手动失效。
-	const shownHeightsRef = useRef(new Map<string, string>());
-	useEffect(() => {
-		const previous = shownHeightsRef.current;
-		const next = new Map<string, string>();
-		for (const frame of manifest.frames) {
-			const size = `${frame.width}x${frame.height}`;
-			next.set(frame.id, size);
-			const before = previous.get(frame.id);
-			if (before !== undefined && before !== size) invalidateRaster(frame.id);
-		}
-		shownHeightsRef.current = next;
-	}, [manifest.frames, invalidateRaster]);
+	useEffect(() => syncRasterFrames(manifest.frames, unmeasured), [manifest.frames, unmeasured, syncRasterFrames]);
 
 	/** 单独选中的 frame 上该出现哪个按钮：展开着的给收缩，装不下的给展开。 */
 	const expandActionOf = (frameId: string): "expand" | "collapse" | null => {
@@ -713,31 +709,6 @@ export const DesignCanvas = memo(function DesignCanvas({
 		[session],
 	);
 
-
-	/**
-	 * 位图安静下来之后合成一次画廊封面。
-	 *
-	 * 不能只在画布卸载时合成：那与画廊的挂载是竞态——用户从画布切到画廊，合成还在
-	 * 解码 jpeg，画廊已经读过一次库了，于是「明明进过画布」却看不到封面。趁画布还
-	 * 开着先把封面写好，卸载时那次就只是补最后一版。
-	 *
-	 * 依赖 rasterOf 的引用：它随位图集合变化（useCallback over rasters），所以一批
-	 * frame 连续落定只会在末尾合成一次，而不是每张图合成一次。
-	 *
-	 * 但这两个引用换得远比封面的输入勤：选中一个 frame 会让它挂活体、取消选中后按原样
-	 * 重截一张（rasterOf 换引用），选中还会去量内容高度、让展开的 frame 换一份显示尺寸
-	 * （manifest.frames 换引用）。所以先比输入键，没变就不排合成。
-	 */
-	const coverSentKeyRef = useRef<string | null>(null);
-	useEffect(() => {
-		const key = coverInputsKey(session.vetdPath, manifest.frames, rasterOf);
-		if (key === coverSentKeyRef.current) return;
-		const timer = window.setTimeout(() => {
-			coverSentKeyRef.current = key;
-			refreshCover(session.vetdPath, manifest.frames);
-		}, COVER_REFRESH_DEBOUNCE_MS);
-		return () => window.clearTimeout(timer);
-	}, [rasterOf, manifest.frames, session.vetdPath]);
 
 	/**
 	 * 备注锚定的元素查询：位图态的 frame 先经 runLive 拉回活体，再逐条问引擎 bridge。
@@ -855,14 +826,22 @@ export const DesignCanvas = memo(function DesignCanvas({
 	 *
 	 * 宿主的目录监听回调拿不到具体文件——它广播的是**被监听目录**的路径，而且所有
 	 * 监听共用同一个事件，所以既要按路径过滤，也没法直接知道是哪个 frame 变了。
-	 * 这里改成收到通知后比对各 frame 源码的 mtime，变了的才作废位图：它会重新
-	 * 挂载、加载新代码、渲染、重新截图。外部编辑器改的也一样能感知。
+	 * 这里收到通知后重新 stat 一遍源码，按 mtime 算出每帧的指纹（raster/stamps.ts）：
+	 * 指纹变了的帧位图作废重截。外部编辑器改的、画布关着时改的也一样能感知——后者靠
+	 * 位图落盘时记下的指纹，打开时对不上就重截，对得上就不截。
 	 */
-	const sourceMtimesRef = useRef<Map<string, number>>(new Map());
-	const invalidateRasterRef = useRef(invalidateRaster);
-	invalidateRasterRef.current = invalidateRaster;
-	const refreshAllRef = useRef(refreshAll);
-	refreshAllRef.current = refreshAll;
+	const sourceMtimesRef = useRef<ReadonlyMap<string, number> | null>(null);
+	const setStampsRef = useRef(setStamps);
+	setStampsRef.current = setStamps;
+	const stampFrameIdsRef = useRef<readonly string[]>([]);
+	stampFrameIdsRef.current = storedManifest.frames.map((frame) => frame.id);
+	const stampFrameKey = stampFrameIdsRef.current.join("\n");
+	// 帧增删时按最近一次的 mtime 重算：新帧要有指纹，调度器才放心截它。
+	// biome-ignore lint/correctness/useExhaustiveDependencies: stampFrameKey 代表帧 id 集合的变化
+	useEffect(() => {
+		const mtimes = sourceMtimesRef.current;
+		if (mtimes) setStampsRef.current(frameStamps(mtimes, stampFrameIdsRef.current));
+	}, [stampFrameKey]);
 	useEffect(() => {
 		const ctx = getPluginCtx();
 		const root = session.dirPath;
@@ -872,44 +851,15 @@ export const DesignCanvas = memo(function DesignCanvas({
 		let rescanRunning = false;
 		let rescanQueued = false;
 
-		const runRescan = async (seedOnly: boolean): Promise<void> => {
-			const files = await ctx.fs.listFilesRecursive(root).catch(() => []);
+		const runRescan = async (): Promise<void> => {
+			const scanned = await scanSourceMtimes(ctx.fs, root, () => disposed);
 			if (disposed) return;
-
-			const targets: Array<{ path: string; rel: string; impact: ReturnType<typeof classifySource> }> = [];
-			for (let i = 0; i < files.length; i += 1) {
-				const file = files[i];
-				const rel = normalizeRelative(file.relPath);
-				const impact = classifySource(rel);
-				if (impact.kind !== "none") targets.push({ path: file.path, rel, impact });
-			}
-
-			const changedFrames = new Set<string>();
-			let sharedChanged = false;
-			let cursor = 0;
-			const workers = Math.min(FS_STAT_CONCURRENCY, targets.length);
-			await Promise.all(
-				Array.from({ length: workers }, async () => {
-					while (!disposed) {
-						const index = cursor;
-						cursor += 1;
-						if (index >= targets.length) return;
-						const target = targets[index];
-						const stat = await ctx.fs.stat(target.path).catch(() => null);
-						if (!stat || disposed) continue;
-						const previous = sourceMtimesRef.current.get(target.rel);
-						sourceMtimesRef.current.set(target.rel, stat.modifiedAt);
-						if (seedOnly || previous === undefined || previous === stat.modifiedAt) continue;
-						// 影响面判定与活动态浮层共用（vetd/bundle-paths），两边不能有两套说法。
-						if (target.impact.kind === "frame") changedFrames.add(target.impact.frameId);
-						else sharedChanged = true;
-					}
-				}),
-			);
-
-			if (disposed) return;
-			if (sharedChanged) refreshAllRef.current();
-			else for (const frameId of changedFrames) invalidateRasterRef.current(frameId);
+			// 这一回没读到时保留上一份指纹，不让整张画布重截（见 adoptScan）。
+			const mtimes = adoptScan(sourceMtimesRef.current, scanned);
+			if (!mtimes) return;
+			sourceMtimesRef.current = mtimes;
+			// 影响面判定与活动态浮层共用（vetd/bundle-paths），两边不能有两套说法。
+			setStampsRef.current(frameStamps(mtimes, stampFrameIdsRef.current));
 		};
 
 		const triggerRescan = (): void => {
@@ -919,7 +869,7 @@ export const DesignCanvas = memo(function DesignCanvas({
 				return;
 			}
 			rescanRunning = true;
-			void runRescan(false).finally(() => {
+			void runRescan().finally(() => {
 				rescanRunning = false;
 				if (rescanQueued && !disposed) {
 					rescanQueued = false;
@@ -938,8 +888,8 @@ export const DesignCanvas = memo(function DesignCanvas({
 		};
 
 		void (async () => {
-			// 先建立基线，否则第一次通知会把所有文件都判成「变了」。
-			await runRescan(true);
+			// 打开时先扫一遍：位图调度要等到指纹才开工，缓存里指纹对得上的帧就不必重截。
+			await runRescan();
 			if (disposed) return;
 			// fs.watch 没开 recursive，只能收到目录直属文件的变动：根目录管
 			// theme.css，子目录各自管自己的（frames/、components/、assets/…）。
@@ -1023,11 +973,7 @@ export const DesignCanvas = memo(function DesignCanvas({
 				setSelection((current) => selectionAfterHmr(current, frameId, askOpenRef.current));
 			},
 			onRendered: (frameId) => {
-				// rendered 既是「可以截图了」的放行信号，也是「已截的图可能是渲染前
-				// 截的」的作废信号，两件事都在 notifyRendered 里。
-				notifyRendered(frameId);
-				// 同一条信号还负责位图→活体的交接：计数自增，FrameView 拿它判断
-				// 「这一次挂载之后画面已经出来了」。
+				// 位图→活体的交接：计数自增，FrameView 拿它判断「这一次挂载之后画面已经出来了」。
 				setPaintTicks((current) => new Map(current).set(frameId, (current.get(frameId) ?? 0) + 1));
 			},
 			onFrameError: setFrameError,
@@ -1044,7 +990,7 @@ export const DesignCanvas = memo(function DesignCanvas({
 				if (changed && byUser) storageChanged(frameId);
 			},
 		}),
-		[invalidateRaster, notifyRendered, openFrameMenu, view.applyWheel, port, storageChanged],
+		[invalidateRaster, openFrameMenu, view.applyWheel, port, storageChanged],
 	);
 	useBridgeEvents(bridge, bridgeEvents);
 
@@ -1450,8 +1396,8 @@ export const DesignCanvas = memo(function DesignCanvas({
 			resize.frameId,
 			stored?.expanded === true ? { x: resize.rect.x, width: resize.rect.width } : resize.rect,
 		);
-		// 位图是按旧尺寸截的，改完尺寸再显示就是被 object-cover 拉伸裁剪
-		// 的糊图——重新排队截一张。
+		// 新尺寸下排版会变（响应式、vh）：哪怕块的切法恰好没变，旧图也不能当新图用。
+		// 旧图在新图落地前照常显示。
 		invalidateRaster(resize.frameId);
 	}, [session, invalidateRaster, applyDragDeltaNow, updateSnapView]);
 
@@ -1716,8 +1662,8 @@ export const DesignCanvas = memo(function DesignCanvas({
 		requestMockupExport({
 			session,
 			initialFrameIds: orderedSelectionRef.current.map((frame) => frame.id),
-			// 经 ref 读：工作台开着期间位图还会更新，闭包住打开那一刻的 rasterOf 就读不到了。
-			cachedImage: (frameId) => rasterOfRef.current(frameId),
+			// 经 ref 读：引擎重启会换一套位图子系统，闭包住打开那一刻的就读不到了。
+			cachedImage: (frameId) => cachedImageRef.current(frameId),
 			capture: (frameId, pixelRatio, signal) => captureFaithfully(frameId, { pixelRatio, signal }),
 		});
 	}, [session, captureFaithfully]);
@@ -2101,8 +2047,7 @@ export const DesignCanvas = memo(function DesignCanvas({
 							mounted={isMounted(frame.id)}
 							live={isLive(frame.id)}
 							parked={isParked(frame.id)}
-							raster={rasterOf(frame.id)}
-							zoom={viewport.zoom}
+							rasters={rasters}
 							reloadNonce={reloadNonceOf(frame.id)}
 							paintTick={paintTicks.get(frame.id) ?? 0}
 							moveDelta={dragRef.current?.origins.has(frame.id) ? moveDelta : null}

@@ -6,8 +6,8 @@
  * 一致。同一个引擎 dev server 复用一个离屏窗口（SPA 客户端路由切帧），每帧只付
  * React 渲染 + 静置的成本，且完全不占画布渲染进程的主线程。
  *
- * 旧宿主没有这个能力（ctx.capture 为 undefined），调用方据 supported() 回落到
- * html-to-image 老路。
+ * 旧宿主没有这个能力（ctx.capture 为 undefined）：交付物截图据 supported() 回落到
+ * html-to-image 老路，画布位图则不截、挂活体兜底。
  */
 import type { PluginOffscreenCaptureOptions, PluginOffscreenCaptureResult } from "@vetta-org/plugin-sdk";
 import { HOME_FRAME_ID } from "../../engine/src/routes";
@@ -15,6 +15,7 @@ import { STORAGE_SEED_PARAM, type StorageEntries } from "../../engine/src/storag
 import { planTiles } from "../materials/tile-plan";
 import { loadImage } from "../mockup/load-image";
 import { getPluginCtx } from "../plugin-context";
+import type { TileRect } from "./raster/types";
 import { LAYOUT_PROBE_SCRIPT } from "../vetd/layout-probe";
 import { TELLS_PROBE_SCRIPT } from "../vetd/tells-probe";
 
@@ -436,6 +437,107 @@ async function stitchTallFrame(
 	const dataUrl =
 		request.format === "png" ? canvas.toDataURL("image/png") : canvas.toDataURL("image/jpeg", request.quality);
 	return { dataUrl, probe: probed };
+}
+
+/** 画布分块截图用的样式节点（与交付物的撑高样式分开，两条路互不清理对方的）。 */
+const TILE_STYLE_ID = "vetd-raster-tile";
+
+/**
+ * 画布位图一块的准备脚本：照常切帧，把根元素定成 frame 的尺寸、整体平移，让这一块落进
+ * 视口。就绪信号见 {@link tileReadyExpression}。
+ *
+ * 不滚动文档：滚到这一块的话，sticky 的标题和 fixed 的元素在每一块里都会画一遍（视口
+ * 每块一换，它们就跟着贴到这一块的顶上），高倍层的块又比基础层的矮，两层对不上。改成
+ * 平移根元素、滚动停在 0,0：变换过的根是 fixed 后代的包含块，它们落在 frame 坐标上；
+ * 不滚动，sticky 就停在它在文档流里的位置。
+ *
+ * 根元素用确切的宽高而不只是下限：`h-full` 一路往下按 frame 的高度解析，与活体 iframe
+ * （视口就是 frame 那么大）一致；内容比 frame 短时下面露出的也是页面背景。vh / vw 仍按
+ * 这一块的视口算，与活体不一致，这是接受了的差距：分块视口不可能同时是整个 frame。
+ *
+ * 滚动条一律隐藏：基础层按 1 倍截，2 倍屏上宿主把页面缩放到 0.5，经典滚动条占的窗口像素不变、
+ * 折成 CSS 像素宽了一倍，内容区就比活体窄一截、折行跟着变。所有元素都藏，免得内部滚动
+ * 容器在不同倍率下排出不同的版面。
+ */
+export function tilePrepareScript(frameId: string, frame: { width: number; height: number }, rect: TileRect): string {
+	const x = Math.round(rect.x);
+	const y = Math.round(rect.y);
+	const css =
+		`html{width:${Math.round(frame.width)}px !important;height:${Math.round(frame.height)}px !important;` +
+		`min-width:0 !important;min-height:0 !important;transform:translate(${-x}px,${-y}px) !important}` +
+		"*{scrollbar-width:none !important}";
+	return `(() => {
+	var AT = ${JSON.stringify(tileMarker(rect))};
+	window.__vetdTileAt = null;
+	// 先定尺寸再切帧：目标帧一次就按最终尺寸排版、画完。反过来的话超宽/超高的重页面要
+	// 整页排两遍，负载高时会拖过截图时限。
+	var style = document.getElementById("${TILE_STYLE_ID}");
+	if (!style) {
+		style = document.createElement("style");
+		style.id = "${TILE_STYLE_ID}";
+		document.head.appendChild(style);
+	}
+	style.textContent = ${JSON.stringify(css)};
+	${framePrepareScript(frameId)};
+	var TILE_TOKEN = window.__vetdPrepareToken;
+	var TILE_DEADLINE = Date.now() + 20000;
+	(function waitPaint() {
+		if (window.__vetdPrepareToken !== TILE_TOKEN) return;
+		if (!${FRAME_PAINTED_EXPRESSION}) {
+			if (Date.now() < TILE_DEADLINE) requestAnimationFrame(waitPaint);
+			return;
+		}
+		// 页面自己滚过（锚点、聚焦）的话平移就对不上了：滚动恒在原点。
+		if (window.scrollX !== 0 || window.scrollY !== 0) window.scrollTo(0, 0);
+		requestAnimationFrame(function () {
+			if (window.__vetdPrepareToken === TILE_TOKEN) window.__vetdTileAt = AT;
+		});
+	})();
+})()`;
+}
+
+function tileMarker(rect: TileRect): string {
+	return `${Math.round(rect.x)},${Math.round(rect.y)}`;
+}
+
+/** 与 {@link tilePrepareScript} 配对的就绪表达式：帧画完、图片解码完、这一块的平移已经画过一帧。 */
+export function tileReadyExpression(rect: TileRect): string {
+	return `${FRAME_READY_EXPRESSION} && window.__vetdTileAt === ${JSON.stringify(tileMarker(rect))}`;
+}
+
+export interface OffscreenTileRequest {
+	port: number;
+	frameId: string;
+	frame: { width: number; height: number };
+	rect: TileRect;
+	/** 要的倍率；按原样出图（exactPixelRatio），旧宿主忽略、按显示器缩放出图。 */
+	pixelRatio: number;
+	quality: number;
+	/** 位图队列的槽位，见 {@link OffscreenRasterRequest.slot}。 */
+	slot: number;
+}
+
+/** 截画布位图的一块：一个视口、一次截图，不拼接。实际倍率看结果的 scaleFactor。 */
+export function captureTileOffscreen(
+	request: OffscreenTileRequest,
+	capture: OffscreenRasterDeps["capture"] = hostDeps().capture,
+): Promise<PluginOffscreenCaptureResult> {
+	return capture(
+		withReloadRearm({
+			url: offscreenEngineUrl(request.port),
+			width: Math.round(request.rect.width),
+			height: Math.round(request.rect.height),
+			sessionKey: sessionKeyOf(request.port, request.slot),
+			prepareScript: tilePrepareScript(request.frameId, request.frame, request.rect),
+			readyExpression: tileReadyExpression(request.rect),
+			settleMs: 50,
+			timeoutMs: 20_000,
+			format: "jpeg",
+			quality: request.quality,
+			pixelRatio: request.pixelRatio,
+			exactPixelRatio: true,
+		}),
+	);
 }
 
 /**

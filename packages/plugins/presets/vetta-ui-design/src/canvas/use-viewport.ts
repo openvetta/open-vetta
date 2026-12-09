@@ -128,9 +128,10 @@ interface UseViewportOptions {
 	 * 用于更新按可见范围推导的东西（画布的视口裁剪），这条路不经过 state。
 	 *
 	 * 尺寸随参数下发而不是让调用方去读 `sizeRef`：那样回调就要依赖本 hook 的返回值，
-	 * 而它本身是 hook 的入参，绕不开。
+	 * 而它本身是 hook 的入参，绕不开。`interacting` 同理：手势途中 state 里那份领先
+	 * 不了 ref，按需截图要知道这一帧是不是还在手势里。
 	 */
-	onPaint?: (viewport: Viewport, size: { width: number; height: number }) => void;
+	onPaint?: (viewport: Viewport, size: { width: number; height: number }, interacting: boolean) => void;
 }
 
 export interface ViewportController {
@@ -268,7 +269,7 @@ export function useViewport({ initial, onCommit, onPaint }: UseViewportOptions):
 			const live = panLiveRef.current;
 			if (!live) return;
 			paintViewport(live);
-			paintRef.current?.(live, sizeRef.current);
+			paintRef.current?.(live, sizeRef.current, interactingRef.current);
 		});
 	}, [paintViewport]);
 
@@ -281,7 +282,7 @@ export function useViewport({ initial, onCommit, onPaint }: UseViewportOptions):
 		const observer = new ResizeObserver(() => {
 			boundsRef.current = null;
 			sizeRef.current = { width: container.clientWidth, height: container.clientHeight };
-			paintRef.current?.(panLiveRef.current ?? viewportRef.current, sizeRef.current);
+			paintRef.current?.(panLiveRef.current ?? viewportRef.current, sizeRef.current, interactingRef.current);
 		});
 		observer.observe(container);
 		window.addEventListener("resize", invalidateBounds, { passive: true });
@@ -406,7 +407,7 @@ export function useViewport({ initial, onCommit, onPaint }: UseViewportOptions):
 				rafRef.current = null;
 				if (panLiveRef.current) {
 					paintViewport(panLiveRef.current);
-					paintRef.current?.(panLiveRef.current, sizeRef.current);
+					paintRef.current?.(panLiveRef.current, sizeRef.current, interactingRef.current);
 				}
 			}
 			// 与 interacting 落回合并到同一个收尾任务，松手后只触发一次 React 提交。

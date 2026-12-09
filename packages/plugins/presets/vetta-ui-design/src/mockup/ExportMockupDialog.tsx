@@ -11,7 +11,7 @@ import {
 } from "react";
 import { type MockupExportRequest, onMockupExport, requestMockupExport } from "../canvas/design-runtime";
 import { byCanvasOrder } from "../canvas/frame-order";
-import { loadRasters } from "../canvas/raster-cache";
+import { loadFrameThumbnails } from "../canvas/raster-cache";
 import { parseThemeTokens } from "../canvas/theme-tokens";
 import { fitViewport, inverseScale, useViewport, type ViewportController } from "../canvas/use-viewport";
 import { getPluginCtx, notify } from "../plugin-context";
@@ -204,8 +204,14 @@ export function ExportMockupDialog() {
 			setCaptures((current) => new Map(current).set(frameId, { image: null, error: null }));
 			try {
 				let image: HTMLImageElement | null = null;
-				const cached = active.cachedImage?.(frameId) ?? null;
-				if (cached) image = await loadImage(cached).catch(() => null);
+				const cached = (await active.cachedImage?.(frameId).catch(() => null)) ?? null;
+				if (cached) {
+					// 解码完就撤掉 URL：HTMLImageElement 解出来的像素自己留着，不靠这个地址。
+					const url = URL.createObjectURL(cached);
+					image = await loadImage(url)
+						.catch(() => null)
+						.finally(() => URL.revokeObjectURL(url));
+				}
 				if (!image) {
 					const dataUrl = await withTimeout(
 						active.capture(frameId, PREVIEW_PIXEL_RATIO, controller.signal),
@@ -258,13 +264,29 @@ export function ExportMockupDialog() {
 			.readThemeCss()
 			.then((css) => setPalette(parseThemeTokens(css).map((token) => token.value)))
 			.catch(() => setPalette([]));
-		// 缩略图直接用画布留下的缓存位图：为了一列小图再把每帧拉活体截一遍不值当。
-		void loadRasters(
+		// 缩略图直接用画布留下的缩略层：为了一列小图再把每帧拉活体截一遍不值当。
+		// blob: URL 归这一次请求所有，换请求或关掉时撤销。
+		let cancelled = false;
+		const urls: string[] = [];
+		void loadFrameThumbnails(
 			request.session.vetdPath,
 			request.session.manifest.frames.map((frame) => frame.id),
 		)
-			.then(setThumbnails)
+			.then((blobs) => {
+				if (cancelled) return;
+				const next = new Map<string, string>();
+				for (const [frameId, blob] of blobs) {
+					const url = URL.createObjectURL(blob);
+					urls.push(url);
+					next.set(frameId, url);
+				}
+				setThumbnails(next);
+			})
 			.catch(() => setThumbnails(new Map()));
+		return () => {
+			cancelled = true;
+			for (const url of urls) URL.revokeObjectURL(url);
+		};
 	}, [request]);
 
 	// 加入渲染区就去截图；已经有结果或正在截的跳过（移除再加回来不重截）。

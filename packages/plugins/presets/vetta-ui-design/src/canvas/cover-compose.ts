@@ -1,8 +1,8 @@
 /**
  * 画廊封面的合成：把画布上各 frame 的位图按 manifest 坐标拼成一张全景图。
  *
- * 素材完全复用 frame 位图缓存——画布本来就为每个 frame 截过图并落了 IndexedDB，
- * 这里只是按坐标重排一遍，不额外起引擎、不额外截图。因此「有没有封面」等价于
+ * 素材完全复用 frame 位图缓存——画布本来就为每个 frame 截过基础层并派生了缩略层，
+ * 都落在 IndexedDB 里，这里只是按坐标把块重排一遍，不额外起引擎、不额外截图。因此「有没有封面」等价于
  * 「这台机器上有没有开过这份设计的画布」，刚 clone / 刚导入的设计没有封面是正常的，
  * 由画廊出占位。
  *
@@ -12,7 +12,8 @@
  * 锦上添花，所以没有 Worker / OffscreenCanvas 的环境直接不出封面，不退回主线程。
  */
 import type { VetdFrameEntry } from "../vetd/manifest-types";
-import { COVER_STORE, RASTER_DB_NAME, RASTER_STORE, rasterKeyOf } from "./raster-cache";
+import { COVER_STORE, RASTER_DB_NAME, RASTER_STORE, rasterKeyOf, TILE_STORE } from "./raster-cache";
+import { HALF_RATIO, THUMB_RATIO } from "./raster/types";
 
 /**
  * 长边上限。全景是原比例的（画廊卡片自己 object-cover 裁切），frame 横排时宽高比
@@ -68,7 +69,10 @@ export function planCover(
 	};
 }
 
-/** 发给 Worker 的 frame：只带位图在库里的键和画布坐标，位图本身由 Worker 自己去读。 */
+/**
+ * 发给 Worker 的 frame：只带位图在库里的键和画布坐标，位图本身由 Worker 自己去读。
+ * `key` 是 frame 索引的键，块的键是它再接上 `::${ratio}::${index}`。
+ */
 interface CoverJobFrame {
 	key: string;
 	x: number;
@@ -95,10 +99,22 @@ interface CoverReply {
 	dataUrl: string | null;
 }
 
+/** Worker 读到的块记录里用得上的几个字段（见 raster-cache.ts 的 TileRecord）。 */
+interface CoverTileValue {
+	blob?: unknown;
+	rect?: { x: number; y: number; width: number; height: number };
+	frameWidth?: number;
+	frameHeight?: number;
+}
+
 interface CoverJobEnv {
 	dbName: string;
 	rasterStore: string;
+	tileStore: string;
 	coverStore: string;
+	thumbRatio: number;
+	/** 封面最多用到半分辨率层：整块画布缩成一张图，每帧都远小于 1 倍。 */
+	halfRatio: number;
 	maxEdge: number;
 	quality: number;
 	background: string;
@@ -126,7 +142,7 @@ async function composeCoverJob(
 			// 不带版本号：跟随页面建好的版本，Worker 永远不在这里升级、不和页面抢着建表。
 			const request = indexedDB.open(env.dbName);
 			// 库还不存在时，不带版本号的 open 会新建一个空的 v1 库。中止这次「升级」库就不会
-			// 被建出来；即便留下了，页面的 openDb 升到 v3 时也会按缺什么补什么把表建齐。
+			// 被建出来；即便留下了，页面的 openDb 升级时也会按缺什么补什么把表建齐。
 			request.onupgradeneeded = () => request.transaction?.abort();
 			request.onsuccess = () => {
 				const opened = request.result;
@@ -141,13 +157,22 @@ async function composeCoverJob(
 	});
 	if (!db) return null;
 	try {
-		if (!db.objectStoreNames.contains(env.rasterStore)) return null;
-		// 先只数一遍哪些 frame 有位图（不取值），取景只按画得出来的那些算。
-		const rasters = db.transaction(env.rasterStore, "readonly").objectStore(env.rasterStore);
-		const counts = await Promise.all(job.frames.map((frame) => settle(rasters.count(frame.key))));
-		const pieces = job.frames.filter((_, index) => (counts[index] ?? 0) > 0);
-		const layout = plan(pieces, env.maxEdge);
+		if (!db.objectStoreNames.contains(env.rasterStore) || !db.objectStoreNames.contains(env.tileStore)) return null;
+		// 先只读一遍索引（基础层截齐时写的小记录），取景只按画得出来的那些算。
+		const index = db.transaction(env.rasterStore, "readonly").objectStore(env.rasterStore);
+		const records = await Promise.all(job.frames.map((frame) => settle(index.get(frame.key))));
+		const pieces: { frame: CoverJobFrame; tiles: number }[] = [];
+		job.frames.forEach((frame, position) => {
+			const record = records[position] as { v?: unknown; tiles?: unknown } | null | undefined;
+			if (record && record.v === 2 && typeof record.tiles === "number") pieces.push({ frame, tiles: record.tiles });
+		});
+		const layout = plan(
+			pieces.map((piece) => piece.frame),
+			env.maxEdge,
+		);
 		if (!layout || isCancelled()) return null;
+		// 缩略层够用就用缩略层：远景封面里一帧只有几十像素宽，解半分辨率层是白花。
+		const ratios = layout.scale <= env.thumbRatio ? [env.thumbRatio, env.halfRatio] : [env.halfRatio];
 		const canvas = new OffscreenCanvas(layout.width, layout.height);
 		const context = canvas.getContext("2d");
 		if (!context) return null;
@@ -155,38 +180,51 @@ async function composeCoverJob(
 		context.fillRect(0, 0, layout.width, layout.height);
 		let drawn = 0;
 		for (const piece of pieces) {
-			if (isCancelled()) return null;
-			// 一次只读一张、解一张、画完就释放：整份设计的位图加起来能上百 MB，同时攥着就是
-			// 内存尖峰。
-			const value = await settle(
-				db.transaction(env.rasterStore, "readonly").objectStore(env.rasterStore).get(piece.key),
-			);
-			if (typeof value !== "string") continue;
-			const width = Math.max(1, Math.round(piece.width * layout.scale));
-			const height = Math.max(1, Math.round(piece.height * layout.scale));
-			let bitmap: ImageBitmap;
-			try {
-				// 解码时直接缩到要画的尺寸：三万多像素高的长图按原尺寸解出来就是几百 MB。
-				bitmap = await createImageBitmap(await (await fetch(value)).blob(), {
-					resizeWidth: width,
-					resizeHeight: height,
-					resizeQuality: "medium",
-				});
-			} catch {
-				continue;
+			let drewPiece = false;
+			for (let tile = 0; tile < piece.tiles; tile += 1) {
+				if (isCancelled()) return null;
+				let value: CoverTileValue | null = null;
+				for (const ratio of ratios) {
+					// 一次只读一块、解一块、画完就释放：整份设计的块加起来能上百 MB，同时攥着就是内存尖峰。
+					const found = await settle(
+						db.transaction(env.tileStore, "readonly").objectStore(env.tileStore).get(`${piece.frame.key}::${ratio}::${tile}`),
+					);
+					if (found && typeof found === "object" && (found as { blob?: unknown }).blob instanceof Blob) {
+						value = found as CoverTileValue;
+						break;
+					}
+				}
+				if (!value || !value.rect || !(value.blob instanceof Blob)) continue;
+				// 块按截图那一刻的 frame 尺寸切的；之后改过尺寸的话按比例摆，封面宁可略变形也不留空。
+				const fx = piece.frame.width / (value.frameWidth || piece.frame.width);
+				const fy = piece.frame.height / (value.frameHeight || piece.frame.height);
+				const width = Math.max(1, Math.round(value.rect.width * fx * layout.scale));
+				const height = Math.max(1, Math.round(value.rect.height * fy * layout.scale));
+				let bitmap: ImageBitmap;
+				try {
+					// 解码时直接缩到要画的尺寸。
+					bitmap = await createImageBitmap(value.blob, {
+						resizeWidth: width,
+						resizeHeight: height,
+						resizeQuality: "medium",
+					});
+				} catch {
+					continue;
+				}
+				try {
+					context.drawImage(
+						bitmap,
+						(piece.frame.x + value.rect.x * fx - layout.bounds.x) * layout.scale,
+						(piece.frame.y + value.rect.y * fy - layout.bounds.y) * layout.scale,
+						width,
+						height,
+					);
+					drewPiece = true;
+				} finally {
+					bitmap.close();
+				}
 			}
-			try {
-				context.drawImage(
-					bitmap,
-					(piece.x - layout.bounds.x) * layout.scale,
-					(piece.y - layout.bounds.y) * layout.scale,
-					width,
-					height,
-				);
-				drawn += 1;
-			} finally {
-				bitmap.close();
-			}
+			if (drewPiece) drawn += 1;
 		}
 		if (drawn === 0 || isCancelled()) return null;
 		const blob = await canvas.convertToBlob({ type: "image/jpeg", quality: env.quality });
@@ -227,13 +265,16 @@ function coverWorker(): Worker | null {
 	const env: CoverJobEnv = {
 		dbName: RASTER_DB_NAME,
 		rasterStore: RASTER_STORE,
+		tileStore: TILE_STORE,
 		coverStore: COVER_STORE,
+		thumbRatio: THUMB_RATIO,
+		halfRatio: HALF_RATIO,
 		maxEdge: MAX_EDGE,
 		quality: COVER_QUALITY,
 		background: COVER_BACKGROUND,
 	};
 	// 内联源码而不是单独的 worker 入口：插件经模块联邦加载，worker 入口的产物路径不由
-	// 插件自己决定；Blob URL 与页面同源，任何加载方式下都起得来（同 raster-lod）。
+	// 插件自己决定；Blob URL 与页面同源，任何加载方式下都起得来（同 raster/ingest）。
 	// Worker 内一次只跑一个合成：被取消的从队列里摘掉，正在跑的在下一张图之前停下。
 	const body = `const planCover = ${planCover.toString()};
 const composeCoverJob = ${composeCoverJob.toString()};
