@@ -1,36 +1,46 @@
 // @vitest-environment jsdom
 
+import type { ModelsConfigData } from "@preload/api";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { getDefaultStore } from "jotai";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useModelOptions } from "../components/ModelSelect/useModelOptions";
 import { useModelCatalogSync } from "../hooks/useModelCatalogSync";
-import { remoteProvidersAtom } from "./model-catalog-atoms";
 import { localModelsConfigAtom, modelCatalog } from "./model-catalog";
 
-const LOCAL_CONFIG = { providers: {}, defaultModel: undefined };
-
-type RemoteCatalog = Record<string, { api: string; models: { id: string; name: string }[] }>;
-
-function remoteCatalog(...modelIds: string[]): RemoteCatalog {
-	return { "vetta-go": { api: "openai-completions", models: modelIds.map((id) => ({ id, name: id })) } };
+function localCatalog(...modelIds: string[]): ModelsConfigData {
+	return {
+		providers: {
+			local: {
+				api: "openai-completions",
+				baseUrl: "http://127.0.0.1:11434/v1",
+				models: modelIds.map((id) => ({ id, name: id })),
+			},
+		},
+	};
 }
 
-const models = {
-	get: vi.fn(async () => LOCAL_CONFIG),
-	fetchRemote: vi.fn(async (): Promise<{ providers: RemoteCatalog }> => ({ providers: remoteCatalog("gpt-old") })),
-};
+let currentConfig: ModelsConfigData = localCatalog("qwen-old");
+let getCount = 0;
 
 beforeEach(() => {
 	vi.useFakeTimers({ shouldAdvanceTime: true });
 	vi.setSystemTime(new Date("2026-08-20T00:00:00Z"));
-	models.get.mockClear();
-	models.fetchRemote.mockClear();
-	models.fetchRemote.mockResolvedValue({ providers: remoteCatalog("gpt-old") });
-	Object.defineProperty(window, "vetta", { configurable: true, writable: true, value: { models } });
-	const store = getDefaultStore();
-	store.set(remoteProvidersAtom, {});
-	store.set(localModelsConfigAtom, null);
+	currentConfig = localCatalog("qwen-old");
+	getCount = 0;
+	Object.defineProperty(window, "vetta", {
+		configurable: true,
+		writable: true,
+		value: {
+			models: {
+				get: async () => {
+					getCount += 1;
+					return currentConfig;
+				},
+			},
+		},
+	});
+	getDefaultStore().set(localModelsConfigAtom, null);
 	modelCatalog.reset();
 });
 
@@ -39,20 +49,19 @@ afterEach(() => {
 });
 
 describe("模型目录与选择器的同步", () => {
-	it("挂载后展示服务端下发的模型", async () => {
+	it("挂载后展示本地 models.json 中的模型", async () => {
 		const { result } = renderHook(() => useModelOptions());
-		await waitFor(() => expect(result.current.options.map((o) => o.modelId)).toEqual(["gpt-old"]));
+		await waitFor(() => expect(result.current.options.map((o) => o.modelId)).toEqual(["qwen-old"]));
 	});
 
-	it("服务端增删模型后，已挂载的选择器无需重启即可看到（focus + TTL 过期重拉）", async () => {
+	it("本地配置变更后，已挂载的选择器无需重启即可看到（focus + TTL 过期重拉）", async () => {
 		const { result } = renderHook(() => {
 			useModelCatalogSync();
 			return useModelOptions();
 		});
-		await waitFor(() => expect(result.current.options.map((o) => o.modelId)).toEqual(["gpt-old"]));
+		await waitFor(() => expect(result.current.options.map((o) => o.modelId)).toEqual(["qwen-old"]));
 
-		// 后台改了模型：删掉 gpt-old，新增 gpt-new
-		models.fetchRemote.mockResolvedValue({ providers: remoteCatalog("gpt-new") });
+		currentConfig = localCatalog("qwen-new");
 
 		vi.setSystemTime(new Date("2026-08-20T00:02:00Z"));
 		await act(async () => {
@@ -60,22 +69,22 @@ describe("模型目录与选择器的同步", () => {
 			await Promise.resolve();
 		});
 
-		await waitFor(() => expect(result.current.options.map((o) => o.modelId)).toEqual(["gpt-new"]));
+		await waitFor(() => expect(result.current.options.map((o) => o.modelId)).toEqual(["qwen-new"]));
 	});
 
-	it("TTL 内重复 focus 不会反复打接口", async () => {
+	it("TTL 内重复 focus 不会反复拉取配置", async () => {
 		renderHook(() => {
 			useModelCatalogSync();
 			return useModelOptions();
 		});
-		await waitFor(() => expect(models.fetchRemote).toHaveBeenCalledTimes(1));
+		await waitFor(() => expect(getCount).toBe(1));
 
 		await act(async () => {
 			window.dispatchEvent(new Event("focus"));
 			window.dispatchEvent(new Event("focus"));
 			await Promise.resolve();
 		});
-		expect(models.fetchRemote).toHaveBeenCalledTimes(1);
+		expect(getCount).toBe(1);
 	});
 
 	it("多个选择器同时挂载只触发一次拉取", async () => {
@@ -84,14 +93,13 @@ describe("模型目录与选择器的同步", () => {
 			useModelOptions();
 			return useModelOptions();
 		});
-		await waitFor(() => expect(models.fetchRemote).toHaveBeenCalledTimes(1));
-		expect(models.get).toHaveBeenCalledTimes(1);
+		await waitFor(() => expect(getCount).toBe(1));
 	});
 
-	it("主进程返回空目录时清掉远程模型", async () => {
-		models.fetchRemote.mockResolvedValue({ providers: {} });
+	it("配置为空时清掉可选模型", async () => {
+		currentConfig = { providers: {} };
 		const { result } = renderHook(() => useModelOptions());
-		await waitFor(() => expect(models.fetchRemote).toHaveBeenCalled());
+		await waitFor(() => expect(getCount).toBe(1));
 		expect(result.current.options).toEqual([]);
 	});
 });

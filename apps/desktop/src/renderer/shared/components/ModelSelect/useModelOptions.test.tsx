@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { localModelsConfigAtom, remoteProvidersAtom } from "@shared/store/model-catalog-atoms";
+import { localModelsConfigAtom } from "@shared/store/model-catalog-atoms";
 import type { ModelsConfigData } from "@preload/api";
 import { renderHook } from "@testing-library/react";
 import { createStore, Provider } from "jotai";
@@ -14,10 +14,9 @@ vi.mock("@shared/store/model-catalog", async (importOriginal) => ({
 	modelCatalog: { revalidate: vi.fn(async () => undefined) },
 }));
 
-function renderOptions(config: ModelsConfigData, remote: Record<string, unknown> = {}) {
+function renderOptions(config: ModelsConfigData) {
 	const store = createStore();
 	store.set(localModelsConfigAtom, config);
-	store.set(remoteProvidersAtom, remote);
 	const wrapper = ({ children }: { children: ReactNode }) => <Provider store={store}>{children}</Provider>;
 	return renderHook(() => useModelOptions(), { wrapper }).result.current;
 }

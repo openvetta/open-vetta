@@ -198,7 +198,7 @@ export function useModelsSettingsModel(): ModelsSettingsModel {
 	}, []);
 
 	useEffect(() => {
-		void modelCatalog.revalidate({ sources: ["local"] });
+		void modelCatalog.revalidate();
 		void refreshDiagnostics();
 		const unsubscribe = window.vetta?.models?.onChanged?.(() => {
 			void refreshDiagnostics();
@@ -214,7 +214,7 @@ export function useModelsSettingsModel(): ModelsSettingsModel {
 			try {
 				await window.vetta.models.set(newConfig);
 				// 刚写过盘，必须绕开 TTL 重新读回主进程规范化后的结果。
-				await modelCatalog.revalidate({ force: true, sources: ["local"] });
+				await modelCatalog.revalidate({ force: true });
 				await refreshDiagnostics();
 			} finally {
 				setSaving(false);
