@@ -55,16 +55,17 @@ function IconTile({ item }: { item: SettingsSidebarTabItem }): JSX.Element {
 	);
 }
 
-/** 下级入口没有自带底色，按 key 稳定取一个，增删插件时其余入口的颜色不跟着串位。 */
+/** 下级入口没有自带底色，按 key 稳定取一个，增删插件时其余入口的颜色不跟着串位；
+ * 降到六成不透明度，比上级图标低一档饱和度，不和上级抢视线。 */
 const CHILD_ICON_BACKGROUNDS = [
-	"bg-settings-icon-1",
-	"bg-settings-icon-2",
-	"bg-settings-icon-3",
-	"bg-settings-icon-4",
-	"bg-settings-icon-5",
-	"bg-settings-icon-6",
-	"bg-settings-icon-7",
-	"bg-settings-icon-8",
+	"bg-settings-icon-1/60",
+	"bg-settings-icon-2/60",
+	"bg-settings-icon-3/60",
+	"bg-settings-icon-4/60",
+	"bg-settings-icon-5/60",
+	"bg-settings-icon-6/60",
+	"bg-settings-icon-7/60",
+	"bg-settings-icon-8/60",
 ] as const;
 
 function childIconBackground(key: string): string {
@@ -261,7 +262,7 @@ export function SettingsSidebarView({
 														aria-current={child.key === activeChildKey ? "page" : undefined}
 														onClick={() => onSelectChild?.(child.key)}
 														className={cn(
-															"flex min-w-0 items-center gap-2.5 rounded-lg py-1 ps-2 pe-2.5 text-[13px] font-medium text-foreground outline-none transition-colors focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring",
+															"flex min-w-0 items-center gap-2.5 rounded-lg py-1 ps-2 pe-2.5 text-[12px] font-medium text-foreground outline-none transition-colors focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring",
 															child.key === activeChildKey ? "bg-accent" : "hover:bg-accent/50",
 														)}
 													>
