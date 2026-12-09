@@ -348,8 +348,11 @@ const Router = window.location.protocol === "about:" || window.location.protocol
 // reject，失败的模块照旧在渲染期由 lazy 抛给 FrameBoundary。
 // 不用顶层 await：导出快照走 vite build，构建目标未必支持。
 void Promise.all([layout?.preload(), currentFrameId ? framePreloadable(currentFrameId)?.preload() : undefined]).then(() => {
+	// 导航不包 startTransition：transition 优先级最低，上一帧若每个动画帧都 setState
+	// （rAF 驱动的图表、轨道），切帧永远轮不上，地址变了画面不变，离屏截图耗满超时
+	// （实测 orbit-long 之后切 panorama）。切帧是一次普通更新，压得住动画。
 	root.render(
-		<Router>
+		<Router useTransitions={false}>
 			<App />
 		</Router>,
 	);
