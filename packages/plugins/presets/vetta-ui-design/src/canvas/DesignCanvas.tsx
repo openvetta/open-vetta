@@ -62,6 +62,7 @@ import type { MaterialAction, MaterialProgress } from "./ExportMenu";
 import { byCanvasOrder } from "./frame-order";
 import { type FrameMenuAnchor, FrameContextMenu } from "./FrameContextMenu";
 import { type FrameRasterState, useFrameRasters } from "./frame-raster";
+import { liveFrameIdOf, type PressHold } from "./live-frame";
 import { useBridgeEvents } from "./use-bridge-events";
 import { displayFrames, hidesContent, isExpandable, useFrameExtents } from "./frame-extent";
 import { captureDeliveryShot } from "./delivery-capture";
@@ -431,6 +432,8 @@ export const DesignCanvas = memo(function DesignCanvas({
 	const copyingRef = useRef(new Set<string>());
 	/** 待确认删除的 frame id，非 null 时显示二次确认。 */
 	const [deletingId, setDeletingId] = useState<string | null>(null);
+	/** 指针按在某个 frame 上、还没松手（多半是拖动的起手）。松手前活体不换人，见 liveFrameIdOf。 */
+	const [pressHold, setPressHold] = useState<PressHold | null>(null);
 	const [moveDelta, setMoveDelta] = useState<{ dx: number; dy: number } | null>(null);
 	const moveDeltaRef = useRef(moveDelta);
 	moveDeltaRef.current = moveDelta;
@@ -593,11 +596,9 @@ export const DesignCanvas = memo(function DesignCanvas({
 	 */
 	const inspectFrameId = tool === "select" && !panActive && !suspended ? activeFrameId : null;
 
-	/**
-	 * 位图化时「必须保持活体」的那一帧。交互模式下一帧都不留：画布整个被盖住，
-	 * 唯一在看的渲染树是交互视图里那一份。
-	 */
-	const liveFrameId = suspended ? null : activeFrameId;
+	const liveFrameId = liveFrameIdOf({ suspended, activeFrameId, pressHold, frames: storedManifest.frames });
+	const liveFrameIdRef = useRef(liveFrameId);
+	liveFrameIdRef.current = liveFrameId;
 
 	/**
 	 * 空闲 frame 用位图代替活体 iframe，画布上就不再有 N 套渲染树同时合成。位图按视口
@@ -1291,6 +1292,7 @@ export const DesignCanvas = memo(function DesignCanvas({
 				primaryId: frameId,
 				targets: snapTargetsOf(new Set(origins.keys())),
 			};
+			setPressHold({ frameId, liveFrameId: liveFrameIdRef.current });
 		},
 		[selectFrame, snapTargetsOf],
 	);
@@ -1380,6 +1382,7 @@ export const DesignCanvas = memo(function DesignCanvas({
 		resizeRectRef.current = null;
 		setMoveDelta(null);
 		setResizeRect(null);
+		setPressHold(null);
 		updateSnapView(null);
 		if (!drag) return;
 		if (drag.edge === "move") {
