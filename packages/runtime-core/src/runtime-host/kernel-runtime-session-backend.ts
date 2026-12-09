@@ -933,10 +933,15 @@ class RuntimeSessionEventSink implements EventSink {
 	): SessionEvent {
 		const entries = this.projection?.readDocument().entries;
 		if (!entries) return event;
+		// Match on the message identity only: the shape of a message entry (whether a
+		// command-applied entry carries `kind`) must not decide whether the renderer
+		// receives a fork-able entryId. Older documents may also use the messageId as
+		// the entry id, hence the id fallback.
 		for (let index = entries.length - 1; index >= 0; index -= 1) {
 			const entry = entries[index];
 			if (entry?.type !== "message" || entry.turnId !== event.turnId) continue;
-			if ((entry.kind === undefined && entry.messageId === event.messageId) || entry.id === event.messageId) {
+			const messageId = "messageId" in entry ? entry.messageId : undefined;
+			if (messageId === event.messageId || entry.id === event.messageId) {
 				return { ...event, entryId: entry.id };
 			}
 		}
