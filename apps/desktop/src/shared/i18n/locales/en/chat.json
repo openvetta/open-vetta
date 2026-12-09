@@ -889,6 +889,7 @@
 			"copy": "Copy",
 			"addToInput": "Add to input"
 		},
+		"actionFailed": "Something went wrong. Please try again.",
 		"delete": {
 			"title": "Delete this message?",
 			"body": "Later messages will be kept, but their context will no longer include this message. This cannot be undone.",
@@ -899,6 +900,7 @@
 		"editButton": "Edit",
 		"forkButton": "Fork to new session",
 		"forkFailed": "Failed to fork session. Please try again.",
+		"forkOpenFailed": "The fork was created, but it could not be opened.",
 		"forkOrigin": {
 			"label": "Forked from original session",
 			"labelWithPreview": "Forked from message"

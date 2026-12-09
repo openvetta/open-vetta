@@ -319,4 +319,47 @@ describe("message extension workflows", () => {
 		);
 		expect(opened).toEqual([]);
 	});
+
+	it("keeps a created fork and reports only the failure to open it", async () => {
+		openSessionFnRef.current = async () => {
+			throw new Error("open failed");
+		};
+		render(
+			<Scope>
+				<SessionUserRow />
+			</Scope>,
+		);
+		fireEvent.click(screen.getByRole("button", { name: "分叉为新会话" }));
+
+		await waitFor(() =>
+			expect(store.get(toastsAtom)).toContainEqual(
+				expect.objectContaining({ variant: "error", message: "分叉已创建，但打开失败" }),
+			),
+		);
+		expect(store.get(toastsAtom)).not.toContainEqual(
+			expect.objectContaining({ message: "分叉会话失败，请重试" }),
+		);
+	});
+
+	it("surfaces an error toast when deleting a message fails", async () => {
+		deleteMessage.mockRejectedValueOnce(new Error("delete failed"));
+		render(
+			<Scope>
+				<SessionUserRow />
+			</Scope>,
+		);
+		fireEvent.contextMenu(screen.getByText("Original message"));
+		fireEvent.click(screen.getByRole("button", { name: "删除" }));
+		const confirmation = store.get(confirmDialogAtom);
+		expect(confirmation).not.toBeNull();
+		await act(async () => {
+			await confirmation?.onConfirm(false);
+		});
+
+		await waitFor(() =>
+			expect(store.get(toastsAtom)).toContainEqual(
+				expect.objectContaining({ variant: "error", message: "操作失败，请重试" }),
+			),
+		);
+	});
 });

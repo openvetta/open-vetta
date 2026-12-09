@@ -152,9 +152,10 @@ function useInterruptibleUserMessageAction({
 					await action(session);
 				})().catch((error) => {
 					console.error("[UserMessage] history action failed:", error);
-					if (kind === "fork") {
-						showToast({ variant: "error", message: t("messageList.forkFailed") });
-					}
+					showToast({
+						variant: "error",
+						message: t(kind === "fork" ? "messageList.forkFailed" : "messageList.actionFailed"),
+					});
 				});
 			};
 			if (!isStreaming) {
@@ -226,7 +227,10 @@ export function useUserMessageEditAction({
 		const draftKey = getDefaultStore().get(activeSessionAtom)?.sessionPath;
 		const start = (): void => {
 			if (getDefaultStore().get(activeSessionAtom)?.sessionPath !== draftKey) return;
-			void fill(target).catch((error) => console.error("[UserMessage] prepare edit failed:", error));
+			void fill(target).catch((error) => {
+				console.error("[UserMessage] prepare edit failed:", error);
+				showToast({ variant: "error", message: t("messageList.actionFailed") });
+			});
 		};
 		if (inputHasDraft() && !pending) {
 			setConfirmDialog({
@@ -255,6 +259,7 @@ export function useUserMessageHistoryActions({
 	readonly onAbortEdit?: () => void;
 	readonly forkEnabled: boolean;
 }) {
+	const { t } = useTranslation("chat");
 	const runInterruptible = useInterruptibleUserMessageAction({ isStreaming, onAbortEdit });
 	const branch = message.branch;
 	const canSwitch = Boolean(branch && branch.siblings.length > 1 && message.entryId);
@@ -285,9 +290,15 @@ export function useUserMessageHistoryActions({
 				store.set(spacesAtom, (state) => assignSpace(state, { kind: "conversation", key: path }, sourceSpaceId));
 			}
 			if (store.get(activeSessionAtom)?.runtimeId !== session.runtimeId) return;
-			await openSessionFnRef.current?.(session.cwd, path);
+			try {
+				await openSessionFnRef.current?.(session.cwd, path);
+			} catch (error) {
+				// The fork exists on disk; reporting it as a failed fork would be misleading.
+				console.error("[UserMessage] open forked session failed:", error);
+				showToast({ variant: "error", message: t("messageList.forkOpenFailed") });
+			}
 		});
-	}, [message.entryId, runInterruptible]);
+	}, [message.entryId, runInterruptible, t]);
 
 	return {
 		branchIndex: branch?.index ?? 0,
@@ -343,7 +354,10 @@ export function useUserMessageDeleteAction({
 		if (!available) return;
 		const target = getSessionRuntimeWhenReady();
 		const run = (suppress: boolean): void => {
-			void perform(suppress, target).catch((error) => console.error("[UserMessage] delete failed:", error));
+			void perform(suppress, target).catch((error) => {
+				console.error("[UserMessage] delete failed:", error);
+				showToast({ variant: "error", message: t("messageList.actionFailed") });
+			});
 		};
 		if (Date.now() < deleteConfirmationSuppressedUntil) {
 			run(false);
