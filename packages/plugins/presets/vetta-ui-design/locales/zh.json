@@ -122,6 +122,7 @@
 	"canvas.frame.menu.copyFullImage": "复制完整长图",
 	"canvas.frame.menu.exportMockup": "导出渲染图",
 	"canvas.frame.menu.delete": "删除 Frame",
+	"canvas.frame.copyImage.copying": "复制中",
 	"canvas.frame.copyImage.done": "已复制到剪贴板",
 	"canvas.frame.copyImage.failed": "复制图片失败",
 	"canvas.frame.rename.failed": "重命名失败",

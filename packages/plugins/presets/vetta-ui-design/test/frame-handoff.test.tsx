@@ -79,6 +79,7 @@ function mountFrame(scene: Scene): { host: HTMLElement; update(next: Scene): Pro
 				activity={undefined}
 				buildError={null}
 				renaming={false}
+				copying={false}
 				onSelect={() => {}}
 				onContextMenu={() => {}}
 				onRenameStart={() => {}}

@@ -81,6 +81,11 @@ interface FrameViewProps {
 	buildError: string | null;
 	/** true 时标题变成就地编辑的输入框（双击标题，或右键菜单里的重命名）。 */
 	renaming: boolean;
+	/**
+	 * 右键「复制为图片」还在出图。离屏截图加写剪贴板要零点几秒到数秒（长图更久），
+	 * 菜单一点就关，没有这个标记用户会以为没复制上、提前去粘贴或再点一次。
+	 */
+	copying: boolean;
 	onSelect(frameId: string, additive: boolean): void;
 	/** 右键：坐标是视口坐标（clientX/Y），由画布换算成容器内坐标定位菜单。 */
 	onContextMenu(frameId: string, clientX: number, clientY: number): void;
@@ -142,6 +147,7 @@ export const FrameView = memo(function FrameView({
 	activity,
 	buildError,
 	renaming,
+	copying,
 	onSelect,
 	onContextMenu,
 	onRenameStart,
@@ -431,6 +437,12 @@ export const FrameView = memo(function FrameView({
 					<span className="flex shrink-0 items-center gap-1 rounded-full bg-fuchsia-500/15 px-1.5 py-0.5 text-fuchsia-600">
 						<span className="size-1.5 animate-pulse rounded-full bg-fuchsia-500" />
 						{t("canvas.frame.creating")}
+					</span>
+				) : null}
+				{copying ? (
+					<span className="flex shrink-0 items-center gap-1 rounded-full bg-muted px-1.5 py-0.5 text-muted-foreground">
+						<span className="size-1.5 animate-pulse rounded-full bg-muted-foreground" />
+						{t("canvas.frame.copyImage.copying")}
 					</span>
 				) : null}
 				{activity === "updated" ? (

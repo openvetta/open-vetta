@@ -122,6 +122,7 @@
 	"canvas.frame.menu.copyFullImage": "Copy full page as image",
 	"canvas.frame.menu.exportMockup": "Export mockup",
 	"canvas.frame.menu.delete": "Delete frame",
+	"canvas.frame.copyImage.copying": "Copying",
 	"canvas.frame.copyImage.done": "Copied to clipboard",
 	"canvas.frame.copyImage.failed": "Failed to copy image",
 	"canvas.frame.rename.failed": "Rename failed",
