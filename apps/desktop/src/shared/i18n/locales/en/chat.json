@@ -898,6 +898,7 @@
 		},
 		"editButton": "Edit",
 		"forkButton": "Fork to new session",
+		"forkFailed": "Failed to fork session. Please try again.",
 		"forkOrigin": {
 			"label": "Forked from original session",
 			"labelWithPreview": "Forked from message"

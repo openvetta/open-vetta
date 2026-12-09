@@ -325,6 +325,7 @@ describe("conversation feed", () => {
 				turnEnded("conversation.turn.completed", "t1", 20),
 			),
 		);
+		expect(live.items[0]).toMatchObject({ id: "u1", entryId: undefined });
 		const keys = live.items.map(conversationItemRenderKey);
 		const durable = fullHistoryToChat([
 			{
@@ -350,6 +351,18 @@ describe("conversation feed", () => {
 		expect(state.items[1]?.kind === "agent" && state.items[1].blocks).toEqual(
 			live.items[1]?.kind === "agent" && live.items[1].blocks,
 		);
+	});
+
+	it("stores the durable entryId carried on conversation.message.appended", () => {
+		const live = reduce(
+			freshFeed(),
+			{ type: "user.sent", message: optimisticUser("u1", "hi") },
+			events(turnStarted("t1", 10), {
+				...userAppended("t1", "u1", "hi", 11),
+				entryId: "event-2",
+			} as SessionEvent),
+		);
+		expect(live.items[0]).toMatchObject({ id: "u1", entryId: "event-2", deliveryPhase: "completed" });
 	});
 
 	it("ignores history responses older than the snapshot it applied", () => {

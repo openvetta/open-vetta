@@ -12,6 +12,8 @@ import {
 	openSessionFnRef,
 	pendingMessageEditAtom,
 } from "@shared/store/atoms";
+import { assignSpace, MAIN_SPACE, spaceOf, spacesAtom } from "@shared/store/spaces";
+import { showToast } from "@shared/store/toast-atoms";
 import { atom, getDefaultStore, useAtomValue, useSetAtom } from "jotai";
 import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
@@ -79,6 +81,8 @@ async function abortAndWait(runtimeId: string): Promise<void> {
 	if (targetHasStopped()) return;
 	await new Promise<void>((resolve) => {
 		let settled = false;
+		let abortSettled = false;
+		let runningStopped = false;
 		let unsubscribe: () => void = () => {};
 		const finish = (): void => {
 			if (settled) return;
@@ -87,17 +91,32 @@ async function abortAndWait(runtimeId: string): Promise<void> {
 			clearTimeout(timer);
 			resolve();
 		};
+		// Wait for both the abort IPC and the running=false fact: onRunningChanged(false)
+		// can arrive before AgentSession finishes transitioning from "cancelling" to "idle",
+		// while a slow tool may outlive abort()'s bounded unwind wait.
+		const maybeFinish = (): void => {
+			if (abortSettled && (runningStopped || targetHasStopped())) finish();
+		};
 		const timer = setTimeout(finish, 8000);
 		unsubscribe = window.vetta.session.onRunningChanged((payload) => {
-			if (payload.sessionId === runtimeId && payload.running === false) finish();
+			if (payload.sessionId === runtimeId && payload.running === false) {
+				runningStopped = true;
+				maybeFinish();
+			}
 		});
 		if (targetHasStopped()) {
 			finish();
 			return;
 		}
-		void window.vetta.session.abort(runtimeId).catch((error) => {
-			console.error("[UserMessage] abort failed:", error);
-		});
+		void window.vetta.session
+			.abort(runtimeId)
+			.catch((error) => {
+				console.error("[UserMessage] abort failed:", error);
+			})
+			.finally(() => {
+				abortSettled = true;
+				maybeFinish();
+			});
 	});
 }
 
@@ -131,7 +150,12 @@ function useInterruptibleUserMessageAction({
 						await abortAndWait(session.runtimeId);
 					}
 					await action(session);
-				})().catch((error) => console.error("[UserMessage] history action failed:", error));
+				})().catch((error) => {
+					console.error("[UserMessage] history action failed:", error);
+					if (kind === "fork") {
+						showToast({ variant: "error", message: t("messageList.forkFailed") });
+					}
+				});
 			};
 			if (!isStreaming) {
 				run();
@@ -256,6 +280,10 @@ export function useUserMessageHistoryActions({
 				store.set(pendingMessageEditAtom, null);
 			}
 			const { path } = await window.vetta.session.forkSession(session.runtimeId, entryId);
+			const sourceSpaceId = spaceOf(store.get(spacesAtom), { kind: "conversation", key: session.sessionPath });
+			if (sourceSpaceId !== MAIN_SPACE) {
+				store.set(spacesAtom, (state) => assignSpace(state, { kind: "conversation", key: path }, sourceSpaceId));
+			}
 			if (store.get(activeSessionAtom)?.runtimeId !== session.runtimeId) return;
 			await openSessionFnRef.current?.(session.cwd, path);
 		});

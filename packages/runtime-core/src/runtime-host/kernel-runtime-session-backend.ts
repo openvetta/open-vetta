@@ -770,7 +770,13 @@ export class KernelRuntimeSessionBackend<TCreateOptions>
 			]);
 			const projection = new RuntimeSessionProjection(conversation, document);
 			eventSink.bindProjection(projection);
-			eventSink.bindIdentity(assembly.identity);
+			eventSink.bindIdentity({
+				...assembly.identity,
+				agentId: assembly.identity.agentId ?? document.identity.agentId,
+				cwd: assembly.identity.cwd ?? document.identity.cwd,
+				parentSessionPath: assembly.identity.parentSessionPath ?? document.identity.parentSessionPath,
+				parentEntryId: assembly.identity.parentEntryId ?? document.identity.parentEntryId,
+			});
 			eventSink.bindStateSource(assembly.stateSource);
 			eventSink.bindDocumentParticipants(assembly.documentParticipants ?? []);
 			const runtimeSession = new RuntimeSession(assembly, eventSink, projection);
@@ -845,7 +851,11 @@ class RuntimeSessionEventSink implements EventSink {
 			}
 		}
 		for (const mappedEvent of mapKernelEventToSessionEvents(event)) {
-			const mapped = this.withDynamicState(mappedEvent);
+			const enriched =
+				mappedEvent.type === "conversation.message.appended"
+					? this.withDurableMessageEntryId(mappedEvent)
+					: mappedEvent;
+			const mapped = this.withDynamicState(enriched);
 			if (this.initializing) {
 				this.initializationEvents.push(mapped);
 				continue;
@@ -916,6 +926,21 @@ class RuntimeSessionEventSink implements EventSink {
 
 	bindIdentity(identity: RuntimeSessionIdentity): void {
 		this.identity = { ...identity };
+	}
+
+	private withDurableMessageEntryId(
+		event: Extract<SessionEvent, { readonly type: "conversation.message.appended" }>,
+	): SessionEvent {
+		const entries = this.projection?.readDocument().entries;
+		if (!entries) return event;
+		for (let index = entries.length - 1; index >= 0; index -= 1) {
+			const entry = entries[index];
+			if (entry?.type !== "message" || entry.turnId !== event.turnId) continue;
+			if ((entry.kind === undefined && entry.messageId === event.messageId) || entry.id === event.messageId) {
+				return { ...event, entryId: entry.id };
+			}
+		}
+		return event;
 	}
 
 	readIdentity(): RuntimeSessionIdentity {

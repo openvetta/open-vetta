@@ -11,9 +11,11 @@ import {
 	type ConversationDocumentForkResult,
 	type ConversationDocumentStore,
 	conversationDocumentEntry,
+	conversationDocumentEntryPersistence,
 	createEmptyConversationDocument,
 	createSeededConversationDocument,
 	extractConversationEntryText,
+	nativeConversationEntryId,
 	resolveConversationUserTurnTip,
 	selectConversationDocumentEntries,
 	selectConversationDocumentModelMessages,
@@ -496,18 +498,37 @@ export class FileConversationRepository
 		const tipId = resolveConversationUserTurnTip(document, entryId);
 		const branch = selectConversationDocumentEntries(document, tipId);
 		const selectedEntryIds = new Set(branch.map((entry) => entry.id));
+		const branchIndexById = new Map(branch.map((entry, index) => [entry.id, index]));
 		const selectedTurnIds = new Set(
 			file.eventRecords.flatMap((record) => {
-				if (
-					record.schemaVersion === CONVERSATION_SCHEMA_VERSION &&
-					record.documentEntry &&
-					selectedEntryIds.has(record.documentEntry.id)
-				) {
-					return [record.event.turnId];
-				}
-				return [];
+				const recordEntryId = eventRecordDocumentEntryId(record);
+				return recordEntryId && selectedEntryIds.has(recordEntryId) ? [record.event.turnId] : [];
 			}),
 		);
+		// Implicit entries (turn.failed) derive their ID from the replayed event sequence.
+		// If skipping earlier branches/turns shifts any selected implicit entry's sequence,
+		// promote the branch prefix through the last selected implicit entry into the fork
+		// seed so every entry keeps its exact ID and parent chain without ID collisions.
+		let simulatedSequence = 0;
+		let lastSelectedImplicitIndex = -1;
+		let hasShiftedImplicit = false;
+		for (const source of file.records) {
+			if (source.recordType !== "conversation.event") continue;
+			if (!selectedTurnIds.has(source.event.turnId)) continue;
+			const recordEntryId = eventRecordDocumentEntryId(source);
+			if (source.event.type === "message.appended" && !recordEntryId) continue;
+			if (recordEntryId && !selectedEntryIds.has(recordEntryId)) continue;
+			simulatedSequence += 1;
+			if (
+				conversationDocumentEntryPersistence(source.event) === "implicit" &&
+				recordEntryId &&
+				selectedEntryIds.has(recordEntryId)
+			) {
+				const branchIndex = branchIndexById.get(recordEntryId) ?? -1;
+				if (branchIndex > lastSelectedImplicitIndex) lastSelectedImplicitIndex = branchIndex;
+				if (nativeConversationEntryId(simulatedSequence) !== recordEntryId) hasShiftedImplicit = true;
+			}
+		}
 		const newSessionId = randomUUID();
 		const newPath = this.conversationPath(newSessionId);
 		const sourceSessionPath = this.conversationPath(sessionId);
@@ -524,9 +545,24 @@ export class FileConversationRepository
 		const finalEntries = new Map(branch.map((entry) => [entry.id, entry]));
 		const sourceSeed = file.seed ?? file.continuationSeed ?? file.importSeed;
 		const sourceSeedEntryIds = new Set(sourceSeed?.entries.map((entry) => entry.id) ?? []);
-		const seedEntries = rewriteForkSeedEntries(
-			document,
-			branch.filter((entry) => sourceSeedEntryIds.has(entry.id)),
+		let lastSeededIndex = -1;
+		for (let index = 0; index < branch.length; index += 1) {
+			const candidate = branch[index];
+			if (candidate && sourceSeedEntryIds.has(candidate.id)) lastSeededIndex = index;
+		}
+		if (hasShiftedImplicit && lastSelectedImplicitIndex > lastSeededIndex) {
+			lastSeededIndex = lastSelectedImplicitIndex;
+		}
+		const seedEntries =
+			lastSeededIndex >= 0 ? rewriteForkSeedEntries(document, branch.slice(0, lastSeededIndex + 1)) : [];
+		const seededEntryIds = new Set(seedEntries.map((entry) => entry.id));
+		const replayedTurnIds = new Set(
+			file.eventRecords.flatMap((record) => {
+				const recordEntryId = eventRecordDocumentEntryId(record);
+				return recordEntryId && selectedEntryIds.has(recordEntryId) && !seededEntryIds.has(recordEntryId)
+					? [record.event.turnId]
+					: [];
+			}),
 		);
 		const seedCandidate: unknown =
 			seedEntries.length === 0
@@ -563,55 +599,55 @@ export class FileConversationRepository
 		let eventSequence = 0;
 		for (const source of file.records) {
 			if (source.recordType === "conversation.document.operation") {
-				if (source.command.type !== "custom.append" || !selectedEntryIds.has(source.command.entryId)) {
-					continue;
-				}
-				const entry = finalEntries.get(source.command.entryId);
-				if (!entry || entry.type !== "custom") continue;
-				if (targetDocument.activeLeafId !== entry.parentId) {
+				const replayed = rewriteForkDocumentOperation(
+					source.command,
+					finalEntries,
+					selectedEntryIds,
+					seededEntryIds,
+				);
+				if (!replayed) continue;
+				if (replayed.requiresActiveLeaf && targetDocument.activeLeafId !== replayed.parentId) {
 					const selected = applyConversationDocumentCommand(targetDocument, {
 						type: "active_leaf.set",
-						entryId: entry.parentId,
+						entryId: replayed.parentId,
 					});
 					if (selected.changed) {
 						records.push({
 							recordType: "conversation.document.operation",
 							schemaVersion: CONVERSATION_SCHEMA_VERSION,
 							revision: selected.document.revision,
-							command: { type: "active_leaf.set", entryId: entry.parentId },
+							command: { type: "active_leaf.set", entryId: replayed.parentId },
 						});
 						targetDocument = selected.document;
 					}
 				}
-				const command = {
-					type: "custom.append" as const,
-					entryId: entry.id,
-					customType: entry.customType,
-					data: entry.data,
-					timestamp: entry.timestamp,
-				};
-				const result = applyConversationDocumentCommand(targetDocument, command);
+				const result = applyConversationDocumentCommand(targetDocument, replayed.command);
 				records.push({
 					recordType: "conversation.document.operation",
 					schemaVersion: CONVERSATION_SCHEMA_VERSION,
 					revision: result.document.revision,
-					command,
+					command: replayed.command,
 				});
 				targetDocument = result.document;
 				continue;
 			}
-			if (!selectedTurnIds.has(source.event.turnId)) continue;
-			const sourceReference = source.schemaVersion === CONVERSATION_SCHEMA_VERSION ? source.documentEntry : null;
-			if (source.event.type === "message.appended" && !sourceReference) continue;
-			if (sourceReference && !selectedEntryIds.has(sourceReference.id)) continue;
-			const entry = sourceReference ? finalEntries.get(sourceReference.id) : undefined;
+			if (!replayedTurnIds.has(source.event.turnId)) continue;
+			const recordEntryId = eventRecordDocumentEntryId(source);
+			if (source.event.type === "message.appended" && !recordEntryId) continue;
+			if (recordEntryId && (!selectedEntryIds.has(recordEntryId) || seededEntryIds.has(recordEntryId))) continue;
+			const entry = recordEntryId ? finalEntries.get(recordEntryId) : undefined;
+			const persistence = conversationDocumentEntryPersistence(source.event);
 			eventSequence += 1;
+			const forkedEvent = rewriteForkStoredEvent(source.event, newSessionId, entry);
 			const record = {
 				recordType: "conversation.event",
 				schemaVersion: CONVERSATION_SCHEMA_VERSION,
 				sequence: eventSequence,
-				event: { ...source.event, sessionId: newSessionId },
-				documentEntry: entry ? { id: entry.id, parentId: entry.parentId, timestamp: entry.timestamp } : null,
+				event: forkedEvent,
+				documentEntry:
+					persistence === "reference" && entry
+						? { id: entry.id, parentId: entry.parentId, timestamp: entry.timestamp }
+						: null,
 			} satisfies ConversationEventRecord;
 			records.push(record);
 			targetDocument = applyStoredEventToConversationDocument(
@@ -771,6 +807,110 @@ function buildContinuationEntries(document: ConversationDocument): {
 		entries,
 		activeLeafId: entries.at(-1)?.id ?? null,
 	};
+}
+
+function eventRecordDocumentEntryId(record: ParsedConversationFile["eventRecords"][number]): string | null {
+	const persistence = conversationDocumentEntryPersistence(record.event);
+	if (persistence === "none") return null;
+	if (persistence === "implicit") return nativeConversationEntryId(record.sequence);
+	if (record.schemaVersion === CONVERSATION_SCHEMA_VERSION) {
+		return record.documentEntry?.id ?? null;
+	}
+	return nativeConversationEntryId(record.sequence);
+}
+
+function rewriteForkDocumentOperation(
+	command: ConversationDocumentOperationRecord["command"],
+	finalEntries: ReadonlyMap<string, ConversationDocumentEntry>,
+	selectedEntryIds: ReadonlySet<string>,
+	seededEntryIds: ReadonlySet<string>,
+): {
+	readonly command: ConversationDocumentOperationRecord["command"];
+	readonly parentId: string | null;
+	readonly requiresActiveLeaf: boolean;
+} | null {
+	switch (command.type) {
+		case "custom.append": {
+			if (!selectedEntryIds.has(command.entryId) || seededEntryIds.has(command.entryId)) return null;
+			const entry = finalEntries.get(command.entryId);
+			if (!entry || entry.type !== "custom") return null;
+			return {
+				command: {
+					type: "custom.append",
+					entryId: entry.id,
+					customType: entry.customType,
+					data: entry.data,
+					timestamp: entry.timestamp,
+				},
+				parentId: entry.parentId,
+				requiresActiveLeaf: true,
+			};
+		}
+		case "branch_summary.append": {
+			if (!selectedEntryIds.has(command.entryId) || seededEntryIds.has(command.entryId)) return null;
+			const entry = finalEntries.get(command.entryId);
+			if (!entry || entry.type !== "branch_summary") return null;
+			return {
+				command: {
+					type: "branch_summary.append",
+					entryId: entry.id,
+					parentId: entry.parentId,
+					summary: entry.summary,
+					...(entry.details !== undefined ? { details: entry.details } : {}),
+					...(entry.fromHook !== undefined ? { fromHook: entry.fromHook } : {}),
+					timestamp: entry.timestamp,
+				},
+				parentId: entry.parentId,
+				requiresActiveLeaf: false,
+			};
+		}
+		case "message.append": {
+			if (!selectedEntryIds.has(command.record.id) || seededEntryIds.has(command.record.id)) return null;
+			const entry = finalEntries.get(command.record.id);
+			if (!entry || entry.type !== "message") return null;
+			return {
+				command,
+				parentId: entry.parentId,
+				requiresActiveLeaf: true,
+			};
+		}
+		case "entry.label.set": {
+			if (!selectedEntryIds.has(command.entryId) || seededEntryIds.has(command.entryId)) return null;
+			const entry = finalEntries.get(command.entryId);
+			if (!entry || entry.type !== "label") return null;
+			return {
+				command: {
+					type: "entry.label.set",
+					entryId: entry.id,
+					targetId: entry.targetId,
+					...(entry.label !== undefined ? { label: entry.label } : {}),
+					timestamp: entry.timestamp,
+				},
+				parentId: entry.parentId,
+				requiresActiveLeaf: true,
+			};
+		}
+		default:
+			return null;
+	}
+}
+
+function rewriteForkStoredEvent(
+	event: StoredSessionEvent,
+	newSessionId: string,
+	entry: ConversationDocumentEntry | undefined,
+): StoredSessionEvent {
+	if (event.type === "context.compacted" && "firstKeptEntryId" in event.record && entry?.type === "compaction") {
+		return {
+			...event,
+			sessionId: newSessionId,
+			record: {
+				...event.record,
+				firstKeptEntryId: entry.firstKeptEntryId,
+			},
+		};
+	}
+	return { ...event, sessionId: newSessionId };
 }
 
 function rewriteContinuationEntry(

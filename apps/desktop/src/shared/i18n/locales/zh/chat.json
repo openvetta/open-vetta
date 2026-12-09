@@ -898,6 +898,7 @@
 		},
 		"editButton": "编辑",
 		"forkButton": "分叉为新会话",
+		"forkFailed": "分叉会话失败，请重试",
 		"forkOrigin": {
 			"label": "分叉自原会话",
 			"labelWithPreview": "分叉自消息"
