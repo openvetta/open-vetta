@@ -21,7 +21,7 @@ export const settingRowDividerClass = cn(SETTING_ROW_LINE_CLASS, "last:after:hid
 
 
 /** 设置项/分组标题右侧的说明入口：不占行高，悬停出一枚气泡。 */
-function DescriptionHint({ description }: { description: string }): JSX.Element {
+export function SettingDescriptionHint({ description }: { description: string }): JSX.Element {
 	return (
 		<Tooltip content={description}>
 			<button
@@ -55,7 +55,7 @@ export function SettingRow({
 					{title}
 				</span>
 				{/* 说明不占行高：挂到标题右侧的 info 图标上，悬停才展开。 */}
-				{description && <DescriptionHint description={description} />}
+				{description && <SettingDescriptionHint description={description} />}
 			</div>
 			<div className="max-w-[min(100%,24rem)] shrink-0">{children}</div>
 		</div>
@@ -94,7 +94,7 @@ export function SettingSection({
 						</div>
 					)}
 					{/* 分组说明同样收进图标，标题行不额外占一行。 */}
-					{description && <DescriptionHint description={description} />}
+					{description && <SettingDescriptionHint description={description} />}
 				</div>
 			)}
 			{!hasTitle && description && (

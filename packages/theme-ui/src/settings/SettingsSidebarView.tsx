@@ -1,5 +1,6 @@
 import { type JSX, useCallback, useEffect, useRef, useState } from "react";
 import { cn } from "@vetta-org/ui";
+import { settingsChildIconBackground } from "./settings-child-icon";
 
 export interface SettingsSidebarChildItem {
 	readonly key: string;
@@ -55,31 +56,12 @@ function IconTile({ item }: { item: SettingsSidebarTabItem }): JSX.Element {
 	);
 }
 
-/** 下级入口没有自带底色，按 key 稳定取一个，增删插件时其余入口的颜色不跟着串位；
- * 降到六成不透明度，比上级图标低一档饱和度，不和上级抢视线。 */
-const CHILD_ICON_BACKGROUNDS = [
-	"bg-settings-icon-1/60",
-	"bg-settings-icon-2/60",
-	"bg-settings-icon-3/60",
-	"bg-settings-icon-4/60",
-	"bg-settings-icon-5/60",
-	"bg-settings-icon-6/60",
-	"bg-settings-icon-7/60",
-	"bg-settings-icon-8/60",
-] as const;
-
-function childIconBackground(key: string): string {
-	let hash = 0;
-	for (let i = 0; i < key.length; i++) hash = (hash * 31 + key.charCodeAt(i)) | 0;
-	return CHILD_ICON_BACKGROUNDS[Math.abs(hash) % CHILD_ICON_BACKGROUNDS.length];
-}
-
 function ChildIcon({ item }: { item: SettingsSidebarChildItem }): JSX.Element {
 	return (
 		<span
 			className={cn(
 				"flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-white",
-				childIconBackground(item.key),
+				settingsChildIconBackground(item.key),
 			)}
 		>
 			{item.iconUrl ? (

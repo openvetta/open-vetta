@@ -172,7 +172,13 @@ export type {
 } from "./RemoteMcpSectionView";
 export { RemoteMcpSectionView } from "./RemoteMcpSectionView";
 export type { SettingSectionMeta } from "./SettingChrome";
-export { SettingHeading, SettingRow, SettingSection, settingRowDividerClass } from "./SettingChrome";
+export {
+	SettingDescriptionHint,
+	SettingHeading,
+	SettingRow,
+	SettingSection,
+	settingRowDividerClass,
+} from "./SettingChrome";
 export type { SettingsAiAssistButtonViewProps } from "./SettingsAiAssistButtonView";
 export { SettingsAiAssistButtonView } from "./SettingsAiAssistButtonView";
 export type {
@@ -219,6 +225,7 @@ export type {
 	StorageTabView,
 } from "./StorageSettingsView";
 export { StorageSettingsView } from "./StorageSettingsView";
+export { settingsChildIconBackground } from "./settings-child-icon";
 export type {
 	WebhookEndpointListViewLabels,
 	WebhookEndpointListViewProps,
