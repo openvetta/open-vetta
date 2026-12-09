@@ -250,7 +250,9 @@ export function SettingsSidebarView({
 											</button>
 										</div>
 										{expanded && (
-											<div className="mt-px flex flex-col gap-px">
+											// 上级行 ps-2 + 图标 w-5 + gap-2.5 = 38px 处是上级文字起点；这里 30px + 按钮 ps-2，
+											// 让下级图标正好落在上级文字的左缘。
+											<div className="mt-px flex flex-col gap-px ps-7.5">
 												{item.children?.map((child) => (
 													<button
 														key={child.key}
