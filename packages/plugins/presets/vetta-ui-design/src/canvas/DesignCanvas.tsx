@@ -1296,7 +1296,9 @@ export const DesignCanvas = memo(function DesignCanvas({
 				primaryId: frameId,
 				targets: snapTargetsOf(new Set(origins.keys())),
 			};
-			setPressHold({ frameId, liveFrameId: liveFrameIdRef.current });
+			// 选中没变，活体也就不会换人：不必记，免得拖已选中的 frame 起手和松手各多渲染一遍整个画布。
+			const reselects = ids.length !== already.length || ids.some((id, index) => id !== already[index]);
+			if (reselects) setPressHold({ frameId, liveFrameId: liveFrameIdRef.current });
 		},
 		[selectFrame, snapTargetsOf],
 	);
