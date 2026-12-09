@@ -227,6 +227,23 @@ describe("离屏截图的 pixelRatio", () => {
 		expect(win?.zoomCalls).toEqual([98 / 390]);
 	});
 
+	// 小数缩放下 1px 边框按设备像素取整，只有显示器自己的倍率排出的版面与在屏内容一致。
+	it("显示器缩放不是整数时，exactPixelRatio 按显示器自己的倍率出图，换倍率也不换窗口", async () => {
+		hooks.nativeScale = 1.5;
+		for (const pixelRatio of [1, 2]) {
+			const result = await capturePluginOffscreen("vetta-ui-design", {
+				...base,
+				sessionKey: "k",
+				pixelRatio,
+				exactPixelRatio: true,
+			});
+			expect(result.scaleFactor).toBe(1.5);
+		}
+		expect(hooks.created).toHaveLength(1);
+		expect(hooks.created[0]?.contentSize).toEqual([1080, 1440]);
+		expect(hooks.created[0]?.zoomCalls).toEqual([1]);
+	});
+
 	it("不带 exactPixelRatio（或为 false）时低倍率仍按显示器缩放出图", async () => {
 		for (const exactPixelRatio of [undefined, false]) {
 			const sessionKey = `k-${String(exactPixelRatio)}`;

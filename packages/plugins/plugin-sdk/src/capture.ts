@@ -62,6 +62,10 @@ export interface PluginOffscreenCaptureOptions {
 	 * 实际倍率不低于显示器缩放 × 0.25，上限与窗口边长约束同 `pixelRatio`。缩小后经典
 	 * 滚动条仍占同样的窗口像素，折成 CSS 像素更宽（0.25 时约 60px），要精确 CSS 宽度的
 	 * 页面请隐藏滚动条。旧宿主忽略此字段、照常不低于显示器缩放，以 `scaleFactor` 为准。
+	 *
+	 * 显示器缩放不是整数（如 Windows 的 150%）时一律按显示器自己的倍率出图：小数倍率下
+	 * 1px 边框按设备像素取整，只有同一个倍率排出的版面才与在屏内容一致，别的倍率在长页面上
+	 * 会累积出看得见的错位。此时 `scaleFactor` 就是显示器缩放，调用方按它自行缩放位图。
 	 */
 	exactPixelRatio?: boolean;
 }
