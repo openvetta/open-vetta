@@ -82,6 +82,18 @@ describe("插件管理舞台", () => {
 		expect(screen.getByText("/work")).toBeTruthy();
 	});
 
+	it("插件声明的 Iconify 图标没有样式时退回默认图标，不留空方块", async () => {
+		(window as unknown as { vetta: unknown }).vetta = {
+			plugins: { list: async () => [{ ...installed, iconUrl: "solar:widget-add-bold" }] },
+		};
+		input = { operation: "reload", id: "vetta.git" };
+		render(<PluginsReloadApproval />);
+		await screen.findByText("Git");
+		expect(document.querySelector('[class*="solar--widget-add-bold"]')).toBeNull();
+		expect(screen.queryByText("solar:widget-add-bold")).toBeNull();
+		expect(document.querySelector('[class*="solar--widget-add-linear"]')).not.toBeNull();
+	});
+
 	it("读不懂的请求不能确认", () => {
 		input = { operation: "reload" };
 		render(<PluginsReloadApproval />);

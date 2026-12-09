@@ -1,7 +1,6 @@
 import type { InstalledPlugin } from "@preload/api.js";
-import { resolvePluginIconNode } from "@shared/lib/plugin-icon";
 import type { TFunction } from "i18next";
-import { type ReactNode, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { formatApprovalWhyConfirm } from "../../approvalCopy";
 import type { PluginStageCopy, PluginStageFact } from "./PluginApprovalStage";
@@ -13,7 +12,8 @@ export interface PluginStageTarget {
 	version?: string;
 	/** The id, shown under the name only when the display name differs from it. */
 	detail?: string;
-	icon?: ReactNode;
+	/** Manifest icon as the host resolved it; the stage decides whether it can be drawn. */
+	icon?: string;
 	facts: PluginStageFact[];
 }
 
@@ -62,7 +62,7 @@ export function usePluginStageTarget(id: string | undefined): PluginStageTarget 
 		name,
 		version: plugin ? plugin.activeVersion || plugin.version : undefined,
 		detail: id && name !== id ? id : undefined,
-		icon: resolvePluginIconNode(plugin?.iconUrl, "h-6 w-6"),
+		icon: plugin?.iconUrl,
 		facts,
 	};
 }

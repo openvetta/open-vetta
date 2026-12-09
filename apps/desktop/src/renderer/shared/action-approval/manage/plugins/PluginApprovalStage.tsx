@@ -1,7 +1,8 @@
 import { StageDialogContent } from "@vetta-org/theme-ui/shared";
 import { cn } from "@vetta-org/ui/utils";
 import { Dialog } from "radix-ui";
-import { type ReactNode, useState } from "react";
+import { classifyPluginIcon } from "@shared/lib/plugin-icon";
+import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { Button } from "../../../components/ui/button";
 import { splitAddressTail } from "./plugin-install-identity";
 
@@ -37,8 +38,8 @@ export interface PluginStageCopy {
 export interface PluginApprovalStageProps {
 	/** What the request does or where the package comes from, top-right of the card. */
 	tag: { icon: string; label: string };
-	/** The plugin's own icon when it is installed; a generic plugin glyph otherwise. */
-	icon?: ReactNode;
+	/** The installed plugin's manifest icon (Iconify name or image URL); a generic glyph otherwise. */
+	icon?: string;
 	name: string;
 	version?: string;
 	detail?: string;
@@ -104,15 +105,7 @@ export function PluginApprovalStage({
 										style={{ backgroundImage: STRIPES }}
 									/>
 									<div className="relative flex items-center justify-between gap-4">
-										<span
-											aria-hidden
-											className={cn(
-												"flex h-11 w-11 items-center justify-center rounded-xl",
-												icon ? "bg-background text-foreground" : "bg-foreground text-background",
-											)}
-										>
-											{icon ?? <span className="icon-[solar--widget-add-linear] h-6 w-6" />}
-										</span>
+										<PluginStageIcon key={icon ?? ""} icon={icon} />
 										<span
 											className={cn(
 												"inline-flex items-center gap-1.5 text-[12px]",
@@ -312,5 +305,52 @@ export function PluginStageChoiceRow<T extends string | boolean>({
 				))}
 			</div>
 		</PluginStageRow>
+	);
+}
+
+/**
+ * The plugin's own icon, or the generic glyph when it cannot be drawn. An Iconify class only has CSS
+ * if the plugin's stylesheet ships it and the plugin is active, so a missing rule is detected
+ * rather than leaving an empty tile; an image that fails to load falls back the same way.
+ */
+function PluginStageIcon({ icon }: { icon?: string }): JSX.Element {
+	const classified = classifyPluginIcon(icon);
+	const [missing, setMissing] = useState(false);
+	const glyphRef = useRef<HTMLSpanElement>(null);
+	useLayoutEffect(() => {
+		const glyph = glyphRef.current;
+		if (!glyph) return;
+		const style = getComputedStyle(glyph);
+		const mask = style.getPropertyValue("mask-image") || style.getPropertyValue("-webkit-mask-image");
+		const drawn = (mask && mask !== "none") || (style.backgroundImage && style.backgroundImage !== "none");
+		if (!drawn) setMissing(true);
+	}, []);
+
+	const tile = "flex h-11 w-11 shrink-0 items-center justify-center rounded-xl";
+	if (!classified || missing) {
+		return (
+			<span aria-hidden className={cn(tile, "bg-foreground text-background")}>
+				<span className="icon-[solar--widget-add-linear] h-6 w-6" />
+			</span>
+		);
+	}
+	if (classified.kind === "class") {
+		return (
+			<span aria-hidden className={cn(tile, "bg-background text-foreground")}>
+				<span ref={glyphRef} className={cn(classified.value, "h-6 w-6")} />
+			</span>
+		);
+	}
+	// Packaged icons are often single-color black artwork; a light plate keeps them visible in dark mode.
+	return (
+		<span aria-hidden className={cn(tile, "bg-white")}>
+			<img
+				src={classified.url}
+				alt=""
+				draggable={false}
+				onError={() => setMissing(true)}
+				className="h-6 w-6 object-contain"
+			/>
+		</span>
 	);
 }
