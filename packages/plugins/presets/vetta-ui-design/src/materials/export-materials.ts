@@ -11,7 +11,7 @@
  */
 import { type Zippable, zip } from "fflate";
 import { buildImagePdf, type PdfPageImage } from "../mockup/pdf";
-import { base64ToBytes, bytesToBase64, dataUrlBase64Payload, dataUrlToBytes } from "../shared/binary";
+import { base64ToBytes, bytesToBase64, bytesToBase64Async, dataUrlBase64Payload, dataUrlToBytes } from "../shared/binary";
 import type { FullFrameImage, MaterialFormat } from "./capture-full-frame";
 
 export type MaterialKind = "images" | "pdf";
@@ -151,7 +151,7 @@ export async function saveMaterialsAs(
 	title: string,
 ): Promise<string | null> {
 	if (bundle.kind === "pdf") {
-		return saveAs(bundle.fileName, bytesToBase64(bundle.bytes), {
+		return saveAs(bundle.fileName, await bytesToBase64Async(bundle.bytes), {
 			title,
 			filters: [{ name: "PDF", extensions: ["pdf"] }],
 		});
@@ -167,7 +167,7 @@ export async function saveMaterialsAs(
 	const entries: Zippable = {};
 	for (const file of bundle.files) entries[file.fileName] = [materialFileBytes(file), { level: 0 }];
 	const zipped = await zipAsync(entries);
-	return saveAs(`${designName}-frames.zip`, bytesToBase64(zipped), {
+	return saveAs(`${designName}-frames.zip`, await bytesToBase64Async(zipped), {
 		title,
 		filters: [{ name: "ZIP", extensions: ["zip"] }],
 	});

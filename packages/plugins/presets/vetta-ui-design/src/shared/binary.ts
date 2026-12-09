@@ -70,6 +70,24 @@ export function bytesToBase64(bytes: Uint8Array): string {
 }
 
 /**
+ * 大块字节（导出的 zip、PDF，动辄几 MB）转 base64：交给浏览器原生的 FileReader 编码，不在页面
+ * 主线程上跑 JS 的分块 btoa——没有原生 toBase64 的 Electron 里，5.4MB 的 zip 走同步版是一次
+ * 78ms 的长任务，画布手势当场卡一下（12-10 实测）。没有 FileReader 的环境退回同步版。
+ */
+export function bytesToBase64Async(bytes: Uint8Array): Promise<string> {
+	if (typeof FileReader === "undefined" || typeof (bytes as NativeUint8Array).toBase64 === "function") {
+		return Promise.resolve(bytesToBase64(bytes));
+	}
+	return new Promise((resolve, reject) => {
+		const reader = new FileReader();
+		reader.onload = () =>
+			typeof reader.result === "string" ? resolve(dataUrlBase64Payload(reader.result)) : reject(new Error("base64 encode failed"));
+		reader.onerror = () => reject(reader.error ?? new Error("base64 encode failed"));
+		reader.readAsDataURL(new Blob([bytes as Uint8Array<ArrayBuffer>]));
+	});
+}
+
+/**
  * Fast PNG/JPEG pixel dimension reader from raw base64/dataUrl without decoding the full bitmap.
  * Returns null if format is unrecognized or truncated.
  */
