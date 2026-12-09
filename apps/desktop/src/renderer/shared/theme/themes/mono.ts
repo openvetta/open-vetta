@@ -35,12 +35,12 @@ export const monoTheme: ThemeDef = {
 	},
 	light: {
 		...defaultTheme.light,
-		// 画布背景色；card 压灰（原 248、245 与 bg 几乎同白），与 bg 拉开层次；
+		// 画布背景色；card 压灰（248、245 与 bg 几乎同白，240 又过灰），与 bg 拉开层次；
 		// 仍要比 accent(232) 浅，card 的 hover 才看得出来
 		background: "#faf9f9",
-		card: "rgb(240, 240, 240)",
+		card: "rgb(243, 243, 243)",
 		popover: "rgb(255, 255, 255)",
-		// 比 card(240) 深约 4，bg-muted 的控件（下拉、操作按钮）在 card 上才看得出
+		// 比 card(243) 深约 7，bg-muted 的控件（下拉、操作按钮）在 card 上才看得出
 		muted: "rgb(236, 236, 236)",
 		panel: "rgb(245, 245, 245)",
 		// secondary 略深于 muted，便于 bg-secondary 可辨
