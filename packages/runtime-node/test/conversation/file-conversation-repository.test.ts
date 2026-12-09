@@ -493,7 +493,35 @@ describe("FileConversationRepository", () => {
 		expect(
 			forkedDocument.entries.some((entry) => entry.type === "custom" && entry.customType === "turn_failed"),
 		).toBe(true);
-		expect(forkedDocument.activeLeafId).toBe("event-11");
+		expect(forkedDocument.activeLeafId).toBe(forkedDocument.entries.at(-1)?.id);
+
+		// Appending subsequent turns (including implicit turn.failed) must not collide
+		// with seeded or replayed event-* IDs whose original sequence exceeded the fork's journalVersion.
+		const nextStartVersion = forkedConversation.version;
+		const appendResult = await repository.append(fork.sessionId, nextStartVersion, [
+			started(fork.sessionId, "turn-follow-up"),
+			message(fork.sessionId, "turn-follow-up", "follow up after fork"),
+			assistant(fork.sessionId, "turn-follow-up", "follow up answer"),
+			completed(fork.sessionId, "turn-follow-up"),
+		]);
+		await repository.append(fork.sessionId, appendResult.version, [
+			started(fork.sessionId, "turn-follow-up-fail"),
+			{
+				type: "turn.failed",
+				sessionId: fork.sessionId,
+				turnId: "turn-follow-up-fail",
+				error: { code: "model_error", message: "transient", retryable: true, origin: "provider" },
+				timestamp: 30,
+			},
+		]);
+		const updatedConversation = await repository.load(fork.sessionId);
+		expect(updatedConversation.messages.map(messageText)).toEqual([
+			"kept turn 1",
+			"after failure",
+			"recovered",
+			"follow up after fork",
+			"follow up answer",
+		]);
 	});
 
 	it("forks a branch containing branch_summary.append and message.append document operations", async () => {

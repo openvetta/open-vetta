@@ -542,7 +542,6 @@ export class FileConversationRepository
 			parentSessionPath: sourceSessionPath,
 			parentEntryId: entryId,
 		};
-		const finalEntries = new Map(branch.map((entry) => [entry.id, entry]));
 		const sourceSeed = file.seed ?? file.continuationSeed ?? file.importSeed;
 		const sourceSeedEntryIds = new Set(sourceSeed?.entries.map((entry) => entry.id) ?? []);
 		let lastSeededIndex = -1;
@@ -553,9 +552,9 @@ export class FileConversationRepository
 		if (hasShiftedImplicit && lastSelectedImplicitIndex > lastSeededIndex) {
 			lastSeededIndex = lastSelectedImplicitIndex;
 		}
-		const seedEntries =
+		const rawSeedEntries =
 			lastSeededIndex >= 0 ? rewriteForkSeedEntries(document, branch.slice(0, lastSeededIndex + 1)) : [];
-		const seededEntryIds = new Set(seedEntries.map((entry) => entry.id));
+		const seededEntryIds = new Set(rawSeedEntries.map((entry) => entry.id));
 		const replayedTurnIds = new Set(
 			file.eventRecords.flatMap((record) => {
 				const recordEntryId = eventRecordDocumentEntryId(record);
@@ -564,6 +563,21 @@ export class FileConversationRepository
 					: [];
 			}),
 		);
+		let replayedEventCount = 0;
+		for (const source of file.records) {
+			if (source.recordType !== "conversation.event") continue;
+			if (!replayedTurnIds.has(source.event.turnId)) continue;
+			const recordEntryId = eventRecordDocumentEntryId(source);
+			if (source.event.type === "message.appended" && !recordEntryId) continue;
+			if (recordEntryId && (!selectedEntryIds.has(recordEntryId) || seededEntryIds.has(recordEntryId))) continue;
+			replayedEventCount += 1;
+		}
+		// Any future append allocates `event-${sequence}` for sequence > replayedEventCount
+		// (including implicit turn.failed events). Remap branch/seed `event-N` IDs above
+		// replayedEventCount so future appends in the fork can never collide with them.
+		const remappedIds = buildForkSafeEntryIdMap(branch, replayedEventCount);
+		const seedEntries = rawSeedEntries.map((entry) => remapForkEntry(entry, remappedIds));
+		const finalEntries = new Map(branch.map((entry) => [entry.id, remapForkEntry(entry, remappedIds)]));
 		const seedCandidate: unknown =
 			seedEntries.length === 0
 				? undefined
@@ -869,7 +883,10 @@ function rewriteForkDocumentOperation(
 			const entry = finalEntries.get(command.record.id);
 			if (!entry || entry.type !== "message") return null;
 			return {
-				command,
+				command:
+					entry.id === command.record.id
+						? command
+						: { type: "message.append", record: { ...command.record, id: entry.id } },
 				parentId: entry.parentId,
 				requiresActiveLeaf: true,
 			};
@@ -892,6 +909,70 @@ function rewriteForkDocumentOperation(
 		}
 		default:
 			return null;
+	}
+}
+
+function parseNativeEventEntrySequence(entryId: string): number | null {
+	const match = /^event-(\d+)$/.exec(entryId);
+	if (!match) return null;
+	const sequence = Number(match[1]);
+	return Number.isSafeInteger(sequence) && sequence >= 1 ? sequence : null;
+}
+
+function buildForkSafeEntryIdMap(
+	entries: readonly ConversationDocumentEntry[],
+	replayedEventCount: number,
+): ReadonlyMap<string, string> {
+	const remapped = new Map<string, string>();
+	const usedIds = new Set(entries.map((entry) => entry.id));
+	for (const entry of entries) {
+		const nativeSequence = parseNativeEventEntrySequence(entry.id);
+		if (nativeSequence === null || nativeSequence <= replayedEventCount) continue;
+		let candidate = `fork-${entry.id}`;
+		let suffix = 1;
+		while (usedIds.has(candidate)) {
+			candidate = `fork-${entry.id}-${suffix}`;
+			suffix += 1;
+		}
+		usedIds.add(candidate);
+		remapped.set(entry.id, candidate);
+	}
+	return remapped;
+}
+
+function remapForkEntry(
+	entry: ConversationDocumentEntry,
+	remappedIds: ReadonlyMap<string, string>,
+): ConversationDocumentEntry {
+	if (remappedIds.size === 0) return entry;
+	const id = remappedIds.get(entry.id) ?? entry.id;
+	const parentId = entry.parentId ? (remappedIds.get(entry.parentId) ?? entry.parentId) : null;
+	switch (entry.type) {
+		case "compaction":
+			return {
+				...entry,
+				id,
+				parentId,
+				firstKeptEntryId: remappedIds.get(entry.firstKeptEntryId) ?? entry.firstKeptEntryId,
+			};
+		case "branch_summary":
+			return {
+				...entry,
+				id,
+				parentId,
+				fromId: entry.fromId === "root" ? "root" : (remappedIds.get(entry.fromId) ?? entry.fromId),
+			};
+		case "label":
+			return {
+				...entry,
+				id,
+				parentId,
+				targetId: remappedIds.get(entry.targetId) ?? entry.targetId,
+			};
+		case "tool_timing":
+			return { ...entry, id, parentId, phases: [...entry.phases] };
+		default:
+			return { ...entry, id, parentId };
 	}
 }
 
