@@ -271,6 +271,16 @@ describe("离屏截图的 pixelRatio", () => {
 		expect(second?.zoomCalls).toEqual([1, 1]);
 	});
 
+	it("请求的期限耗在清空旧窗口上：按超时失败，不再新建窗口", async () => {
+		const sessionKey = "design-raster:7788:delivery";
+		await capturePluginOffscreen("vetta-ui-design", { ...base, sessionKey, pixelRatio: 4 });
+		hooks.blankGate = new Promise<void>(() => {});
+		await expect(capturePluginOffscreen("vetta-ui-design", { ...base, sessionKey, timeoutMs: 100 })).rejects.toThrow(
+			"timed out",
+		);
+		expect(hooks.created.map((win) => win.destroyed)).toEqual([true]);
+	});
+
 	it("换到第三种倍率：留着的窗口对不上，销毁它再新建", async () => {
 		const sessionKey = "design-raster:7788:delivery";
 		await capturePluginOffscreen("vetta-ui-design", { ...base, sessionKey, pixelRatio: 4 });
