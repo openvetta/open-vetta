@@ -45,6 +45,7 @@ export const TOKEN_CSS_VAR: Record<keyof TokenSet, string> = {
 	secondaryForeground: "--secondary-foreground",
 	muted: "--muted",
 	mutedForeground: "--muted-foreground",
+	panel: "--panel",
 	accent: "--accent",
 	accentForeground: "--accent-foreground",
 	destructive: "--destructive",
