@@ -23,7 +23,7 @@ export interface SettingsSidebarTabItem {
 
 export interface SettingsSidebarGroup {
 	readonly key: string;
-	/** 分组标题；缺省表示不显示标题的尾段（如「更多选项」），用一道分隔线与上方组隔开。 */
+	/** 分组标题；缺省表示不显示标题的尾段（如「更多选项」），宽态只用留白与上方组隔开。 */
 	readonly label?: string;
 	readonly items: readonly SettingsSidebarTabItem[];
 }
@@ -157,10 +157,12 @@ export function SettingsSidebarView({
 			>
 				{groups.map((group, groupIndex) => (
 					<div key={group.key} className="flex flex-col">
-						{/* 窄侧栏读不下组标题，只靠分隔线分组；没有标题的尾段（「更多选项」）在宽态也画分隔线。 */}
+						{/* 窄侧栏读不下组标题，只靠分隔线分组；宽态没有标题的尾段（「更多选项」）只靠留白与上方组隔开。 */}
 						{groupIndex > 0 &&
-							(narrow || !group.label ? (
-								<div className={cn("border-t border-border/60", narrow ? "mx-1 my-1.5" : "mx-2 mb-1 mt-2")} />
+							(narrow ? (
+								<div className="mx-1 my-1.5 border-t border-border/60" />
+							) : !group.label ? (
+								<div className="h-3" />
 							) : null)}
 						{!narrow && group.label && (
 							<p className="px-2 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground/70">
