@@ -41,16 +41,11 @@ export function resolveScreenshotSelection(
 	return { frameIds, single: typeof input.frame === "string" && frameIds.length === 1 };
 }
 
-/**
- * 小而稳定的非密码学指纹；只用于判断两次本地验证输入是否相同。
- * 短串（源码/小型输入 <= 4KB）全字符哈希；大串（如 2MB base64 截图）采样头尾各 1KB
- * 与均匀分布的 256×32 字节块再混合精确长度，把主线程耗时从 ~3ms 压到 <0.03ms。
- */
-export function verificationHash(value: string): string {
+/** 把 `value` 里给定的若干 `[start, end)` 区间混进同一个指纹，最后混入精确长度。 */
+function hashRanges(value: string, ranges: Iterable<readonly [number, number]>): string {
 	let h1 = 0x811c9dc5;
 	let h2 = 0x9e3779b1;
-	const len = value.length;
-	const mixRange = (start: number, end: number): void => {
+	for (const [start, end] of ranges) {
 		let index = start;
 		const end4 = end - 3;
 		while (index < end4) {
@@ -64,30 +59,43 @@ export function verificationHash(value: string): string {
 			h1 = Math.imul(h1 ^ value.charCodeAt(index), 0x01000193);
 			index += 1;
 		}
-	};
-
-	if (len <= 4096) {
-		mixRange(0, len);
-	} else {
-		mixRange(0, 1024);
-		const bodyStart = 1024;
-		const bodySpan = len - 2048;
-		const samples = 256;
-		const block = 32;
-		const stride = Math.max(block, Math.floor(bodySpan / samples));
-		for (let i = 0; i < samples; i += 1) {
-			const start = bodyStart + i * stride;
-			if (start >= len - 1024) break;
-			mixRange(start, Math.min(start + block, len - 1024));
-		}
-		mixRange(len - 1024, len);
 	}
 
-	h1 ^= h2 ^ len;
+	h1 ^= h2 ^ value.length;
 	h1 = Math.imul(h1 ^ (h1 >>> 16), 0x85ebca6b);
 	h1 = Math.imul(h1 ^ (h1 >>> 13), 0xc2b2ae35);
 	h1 ^= h1 >>> 16;
 	return (h1 >>> 0).toString(16).padStart(8, "0");
+}
+
+/**
+ * 小而稳定的非密码学指纹，逐字符哈希；只用于判断两次本地验证输入是否相同。
+ * 源码和 issues 必须走这里：`#fff` 改成 `#000` 这类等长改动落在哪儿都得让指纹变。
+ */
+function contentHash(value: string): string {
+	return hashRanges(value, [[0, value.length]]);
+}
+
+const IMAGE_SAMPLE_EDGE = 1024;
+const IMAGE_SAMPLE_BLOCKS = 256;
+const IMAGE_SAMPLE_BLOCK = 32;
+
+/**
+ * 截图 data URL 专用的抽样指纹：头尾各 1KB 加均匀分布的 256×32 字符块，再混入精确
+ * 长度，2MB base64 的主线程耗时从 ~3ms 压到 <0.03ms。只回答「画面是不是没变」，
+ * 压缩后的图像一处变化通常牵动长度和后续字节，抽样够用；源码不能用它。
+ */
+function sampledImageHash(dataUrl: string): string {
+	const len = dataUrl.length;
+	if (len <= IMAGE_SAMPLE_EDGE * 4) return contentHash(dataUrl);
+	const tailStart = len - IMAGE_SAMPLE_EDGE;
+	const stride = Math.max(IMAGE_SAMPLE_BLOCK, Math.floor((len - 2 * IMAGE_SAMPLE_EDGE) / IMAGE_SAMPLE_BLOCKS));
+	const ranges: [number, number][] = [[0, IMAGE_SAMPLE_EDGE]];
+	for (let start = IMAGE_SAMPLE_EDGE; start < tailStart && ranges.length <= IMAGE_SAMPLE_BLOCKS; start += stride) {
+		ranges.push([start, Math.min(start + IMAGE_SAMPLE_BLOCK, tailStart)]);
+	}
+	ranges.push([tailStart, len]);
+	return hashRanges(dataUrl, ranges);
 }
 
 /**
@@ -117,12 +125,12 @@ export async function designSourceFingerprints(
 		}
 	}
 	shared.sort((a, b) => a.path.localeCompare(b.path));
-	const sharedFingerprint = verificationHash(shared.map((source) => `${source.path}\0${source.content}`).join("\0\0"));
+	const sharedFingerprint = contentHash(shared.map((source) => `${source.path}\0${source.content}`).join("\0\0"));
 	const result = new Map<string, string>();
 	for (const frameId of frameIds) {
 		const ownPath = `frames/${frameId}.tsx`;
 		const ownContent = sourceByPath.get(ownPath) ?? "<missing>";
-		result.set(frameId, verificationHash(`${sharedFingerprint}\0\0${ownPath}\0${ownContent}`));
+		result.set(frameId, contentHash(`${sharedFingerprint}\0\0${ownPath}\0${ownContent}`));
 	}
 	return result;
 }
@@ -150,7 +158,7 @@ function captureKey(vetdPath: string, frameId: string): string {
 }
 
 function issuesFingerprint(issues: readonly SourceIssue[]): string {
-	return verificationHash(
+	return contentHash(
 		issues
 			.map((issue) => `${issue.file}:${issue.line ?? ""}:${issue.rule}:${issue.message}`)
 			.sort()
@@ -168,7 +176,7 @@ export function recordVerificationCapture(input: {
 }): CaptureObservation {
 	const key = captureKey(input.vetdPath, input.frameId);
 	const previous = captureRecords.get(key);
-	const imageFingerprint = verificationHash(input.dataUrl);
+	const imageFingerprint = sampledImageHash(input.dataUrl);
 	const issueFingerprint = issuesFingerprint(input.issues);
 	const imageUnchanged = previous?.imageFingerprint === imageFingerprint;
 	const repeatedIssueCount =
