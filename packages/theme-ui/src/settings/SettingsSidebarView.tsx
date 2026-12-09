@@ -55,9 +55,40 @@ function IconTile({ item }: { item: SettingsSidebarTabItem }): JSX.Element {
 	);
 }
 
+/** 下级入口没有自带底色，按 key 稳定取一个，增删插件时其余入口的颜色不跟着串位。 */
+const CHILD_ICON_BACKGROUNDS = [
+	"bg-settings-icon-1",
+	"bg-settings-icon-2",
+	"bg-settings-icon-3",
+	"bg-settings-icon-4",
+	"bg-settings-icon-5",
+	"bg-settings-icon-6",
+	"bg-settings-icon-7",
+	"bg-settings-icon-8",
+] as const;
+
+function childIconBackground(key: string): string {
+	let hash = 0;
+	for (let i = 0; i < key.length; i++) hash = (hash * 31 + key.charCodeAt(i)) | 0;
+	return CHILD_ICON_BACKGROUNDS[Math.abs(hash) % CHILD_ICON_BACKGROUNDS.length];
+}
+
 function ChildIcon({ item }: { item: SettingsSidebarChildItem }): JSX.Element {
-	if (item.iconUrl) return <img src={item.iconUrl} alt="" className="h-3.5 w-3.5 shrink-0 object-contain" />;
-	return <span className={cn(item.icon, "h-3.5 w-3.5 shrink-0")} />;
+	return (
+		<span
+			className={cn(
+				"flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-white",
+				childIconBackground(item.key),
+			)}
+		>
+			{item.iconUrl ? (
+				// 插件图片自带颜色，压成白色剪影才和其他白前景图标一致。
+				<img src={item.iconUrl} alt="" className="h-3.5 w-3.5 object-contain brightness-0 invert" />
+			) : (
+				<span className={cn(item.icon, "h-3.5 w-3.5")} />
+			)}
+		</span>
+	);
 }
 
 /** 渐隐高度：够看出「上/下还有内容」，又不吃掉整行。 */
@@ -219,7 +250,7 @@ export function SettingsSidebarView({
 											</button>
 										</div>
 										{expanded && (
-											<div className="mt-0.5 flex flex-col gap-0.5 ps-8">
+											<div className="mt-px flex flex-col gap-px">
 												{item.children?.map((child) => (
 													<button
 														key={child.key}
@@ -228,10 +259,8 @@ export function SettingsSidebarView({
 														aria-current={child.key === activeChildKey ? "page" : undefined}
 														onClick={() => onSelectChild?.(child.key)}
 														className={cn(
-															"flex min-w-0 items-center gap-2 rounded-lg py-1.5 ps-2.5 pe-2 text-[12px] outline-none transition-colors focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring",
-															child.key === activeChildKey
-																? "bg-accent/70 text-foreground"
-																: "text-muted-foreground hover:bg-accent/50 hover:text-foreground",
+															"flex min-w-0 items-center gap-2.5 rounded-lg py-1 ps-2 pe-2.5 text-[13px] font-medium text-foreground outline-none transition-colors focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring",
+															child.key === activeChildKey ? "bg-accent" : "hover:bg-accent/50",
 														)}
 													>
 														<ChildIcon item={child} />

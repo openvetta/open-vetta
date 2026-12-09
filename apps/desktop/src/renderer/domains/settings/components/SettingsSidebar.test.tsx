@@ -127,6 +127,20 @@ describe("SettingsSidebarView", () => {
 		expect(nav.className).toContain("pb-8");
 	});
 
+	it("下级入口也带彩色图标底，同一入口每次渲染颜色不变", () => {
+		const iconBackground = (container: HTMLElement) =>
+			[...container.querySelector('button[title="浏览器操作"] > span')!.classList].find((name) =>
+				name.startsWith("bg-settings-icon-"),
+			);
+		const first = renderSidebar({ activeTab: "extensions" });
+		const color = iconBackground(first.container);
+		first.rerender({ activeTab: "general" });
+		first.rerender({ activeTab: "extensions" });
+
+		expect(color).toBeTruthy();
+		expect(iconBackground(first.container)).toBe(color);
+	});
+
 	it("下级入口走 onSelectChild，不重复切标签", async () => {
 		const { onSelectTab, onSelectChild } = renderSidebar({ activeTab: "extensions" });
 
