@@ -5,6 +5,7 @@ import { Button } from "@vetta-org/ui";
 import type { KeyboardEvent } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { turnFileVersions } from "../git/fileVersions";
+import { basename } from "../git/paths";
 import { buildReviewPrompt, excerptFromPatch } from "../git/reviewPrompt";
 import { getConversationApi, notifyError, resizePanel } from "../git/runtime";
 import type { ReviewComment, TurnReview } from "../git/turnReview";
@@ -29,11 +30,6 @@ const DIFF_RESERVED_WIDTH = 260;
 const DIFF_STYLE_KEY = "vetta-git-diff-style";
 
 type AnnotationData = { kind: "comment"; comment: ReviewComment } | { kind: "draft"; range: CommentRange };
-
-function basename(path: string): string {
-	const i = path.lastIndexOf("/");
-	return i < 0 ? path : path.slice(i + 1);
-}
 
 function toCommentRange(range: SelectedLineRange): CommentRange {
 	return {

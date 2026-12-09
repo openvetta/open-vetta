@@ -770,7 +770,13 @@ export class KernelRuntimeSessionBackend<TCreateOptions>
 			]);
 			const projection = new RuntimeSessionProjection(conversation, document);
 			eventSink.bindProjection(projection);
-			eventSink.bindIdentity(assembly.identity);
+			eventSink.bindIdentity({
+				...assembly.identity,
+				agentId: assembly.identity.agentId ?? document.identity.agentId,
+				cwd: assembly.identity.cwd ?? document.identity.cwd,
+				parentSessionPath: assembly.identity.parentSessionPath ?? document.identity.parentSessionPath,
+				parentEntryId: assembly.identity.parentEntryId ?? document.identity.parentEntryId,
+			});
 			eventSink.bindStateSource(assembly.stateSource);
 			eventSink.bindDocumentParticipants(assembly.documentParticipants ?? []);
 			const runtimeSession = new RuntimeSession(assembly, eventSink, projection);
@@ -845,7 +851,11 @@ class RuntimeSessionEventSink implements EventSink {
 			}
 		}
 		for (const mappedEvent of mapKernelEventToSessionEvents(event)) {
-			const mapped = this.withDynamicState(mappedEvent);
+			const enriched =
+				mappedEvent.type === "conversation.message.appended"
+					? this.withDurableMessageEntryId(mappedEvent)
+					: mappedEvent;
+			const mapped = this.withDynamicState(enriched);
 			if (this.initializing) {
 				this.initializationEvents.push(mapped);
 				continue;
@@ -916,6 +926,26 @@ class RuntimeSessionEventSink implements EventSink {
 
 	bindIdentity(identity: RuntimeSessionIdentity): void {
 		this.identity = { ...identity };
+	}
+
+	private withDurableMessageEntryId(
+		event: Extract<SessionEvent, { readonly type: "conversation.message.appended" }>,
+	): SessionEvent {
+		const entries = this.projection?.readDocument().entries;
+		if (!entries) return event;
+		// Match on the message identity only: the shape of a message entry (whether a
+		// command-applied entry carries `kind`) must not decide whether the renderer
+		// receives a fork-able entryId. Older documents may also use the messageId as
+		// the entry id, hence the id fallback.
+		for (let index = entries.length - 1; index >= 0; index -= 1) {
+			const entry = entries[index];
+			if (entry?.type !== "message" || entry.turnId !== event.turnId) continue;
+			const messageId = "messageId" in entry ? entry.messageId : undefined;
+			if (messageId === event.messageId || entry.id === event.messageId) {
+				return { ...event, entryId: entry.id };
+			}
+		}
+		return event;
 	}
 
 	readIdentity(): RuntimeSessionIdentity {

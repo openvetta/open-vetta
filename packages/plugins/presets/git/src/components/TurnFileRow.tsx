@@ -1,13 +1,9 @@
 import { useTranslation } from "@vetta-org/plugin-sdk";
 import { FileIcon } from "@vetta-org/theme-ui/plugin-ui";
+import { splitPath } from "../git/paths";
 import type { TurnFileChange } from "../git/turnSnapshot";
 import { CommentIcon, RedoIcon, UndoIcon } from "./icons";
 import { StatusBadge } from "./StatusBadge";
-
-function splitPath(path: string): { dir: string; name: string } {
-	const slash = path.lastIndexOf("/");
-	return slash < 0 ? { dir: "", name: path } : { dir: path.slice(0, slash + 1), name: path.slice(slash + 1) };
-}
 
 /**
  * One file of a turn, as listed by the turn card and the review view.

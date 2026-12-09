@@ -2,17 +2,13 @@ import { useTranslation } from "@vetta-org/plugin-sdk";
 import { Button } from "@vetta-org/ui";
 import { useEffect, useMemo, useState } from "react";
 import { workingFileVersions } from "../git/fileVersions";
+import { basename } from "../git/paths";
 import { fileDiff } from "../git/run";
 import type { ChangeEntry, ChangeSection } from "../git/types";
 import { FileTypeIcon } from "./FileTypeIcon";
 import { SplitViewIcon, UnifiedViewIcon } from "./icons";
 import { PatchContent } from "./PatchContent";
 import { StatusBadge } from "./StatusBadge";
-
-function basename(path: string): string {
-	const i = path.lastIndexOf("/");
-	return i < 0 ? path : path.slice(i + 1);
-}
 
 /** Right-hand diff view for the selected change. Loads the patch and renders it. */
 /** 记住上次选择的 diff 版式，跨文件与跨会话保持一致。 */

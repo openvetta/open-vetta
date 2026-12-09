@@ -1,3 +1,4 @@
+import { basename } from "./paths";
 import { getFsApi } from "./runtime";
 import type { SnapshotRepo } from "./snapshotRepo";
 import { gitFailure, snapshotGit } from "./snapshotRepo";
@@ -18,10 +19,6 @@ export interface FileVersions {
 	name: string;
 	before: FileVersionSource | null;
 	after: FileVersionSource | null;
-}
-
-function basename(path: string): string {
-	return path.slice(path.lastIndexOf("/") + 1);
 }
 
 function fromBase64(text: string): Uint8Array {

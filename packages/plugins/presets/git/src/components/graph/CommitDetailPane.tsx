@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { commitFileVersions } from "../../git/fileVersions";
 import { commitFileDiff, commitFiles } from "../../git/log";
 import { parseNameStatus } from "../../git/parseLog";
+import { basename } from "../../git/paths";
 import type { ChangeEntry, CommitNode } from "../../git/types";
 import { GitFileTree } from "../GitFileTree";
 import { GitFlatList } from "../GitFlatList";
@@ -14,11 +15,6 @@ import { CommitMeta } from "./CommitMeta";
 
 type ViewMode = "tree" | "flat";
 const VIEW_MODE_KEY = "vetta-git-commit-view-mode";
-
-function basename(path: string): string {
-	const i = path.lastIndexOf("/");
-	return i < 0 ? path : path.slice(i + 1);
-}
 
 /** Loads and renders the diff of one file at a commit (vs its first parent). */
 function CommitFileDiff({ root, hash, entry }: { root: string; hash: string; entry: ChangeEntry }): JSX.Element {
