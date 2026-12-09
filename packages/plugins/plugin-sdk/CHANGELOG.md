@@ -4,6 +4,8 @@ All notable changes to `@vetta-org/plugin-sdk` are documented in this file.
 
 ## [Unreleased]
 
+- 离屏截图新增 `exactPixelRatio`：为 true 时按 `pixelRatio` 原样出图，低于显示器缩放也照办。此前 `pixelRatio` 只升不降，只要缩略图的画布也得拿到显示器分辨率的整张位图，宿主在浏览器 UI 线程上同步编码它（2880×1800 的 JPEG 约 27ms），截图一多就拖慢所有窗口的输入。页面缩放最低 0.25（Chromium 的下限），实际倍率看结果的 `scaleFactor`。旧宿主忽略这个字段、照常按显示器缩放出图，不需要为它提高 `pluginApiVersion` 下限。
+
 ## [0.3.23] — 2026-12-09
 
 - 0.3.22 的类型声明构建不完整：manifest 结构里的 `defaultVisibility` 与 `surfaces` 退化成了 `any`，插件清单这两项失去类型检查；运行时代码不受影响。0.3.22 已标记为废弃，0.3.23 内容与它预期一致。

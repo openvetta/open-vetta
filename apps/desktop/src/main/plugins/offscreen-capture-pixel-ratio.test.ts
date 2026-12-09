@@ -124,6 +124,91 @@ describe("离屏截图的 pixelRatio", () => {
 		expect(hooks.created[0]?.contentSize).toEqual([1080, 1440]);
 	});
 
+	it("exactPixelRatio 时低于显示器缩放也照办：窗口与页面同比缩小，CSS 视口不变", async () => {
+		const result = await capturePluginOffscreen("vetta-ui-design", {
+			...base,
+			sessionKey: "k",
+			pixelRatio: 1,
+			exactPixelRatio: true,
+		});
+		const win = hooks.created[0];
+		expect(win?.contentSize).toEqual([540, 720]);
+		expect(win?.zoomCalls).toEqual([0.5]);
+		expect(result.scaleFactor).toBe(1);
+	});
+
+	it("exactPixelRatio 的页面缩放最低 0.25，再低按 0.25 出图并如实报告倍率", async () => {
+		const result = await capturePluginOffscreen("vetta-ui-design", {
+			...base,
+			sessionKey: "k",
+			pixelRatio: 0.2,
+			exactPixelRatio: true,
+		});
+		const win = hooks.created[0];
+		expect(win?.contentSize).toEqual([270, 360]);
+		expect(win?.zoomCalls).toEqual([0.25]);
+		expect(result.scaleFactor).toBe(0.5);
+	});
+
+	it("exactPixelRatio 的窗口取整后反推缩放：CSS 宽度恰好是请求值", async () => {
+		const result = await capturePluginOffscreen("vetta-ui-design", {
+			...base,
+			width: 390,
+			height: 844,
+			sessionKey: "k",
+			pixelRatio: 0.52,
+			exactPixelRatio: true,
+		});
+		const win = hooks.created[0];
+		// 390 × 0.26 = 101.4 → 窗口 101px，缩放取 101/390，页面仍按 390 宽排版。
+		expect(win?.contentSize).toEqual([101, 219]);
+		expect(win?.zoomCalls).toEqual([101 / 390]);
+		expect(result.scaleFactor).toBeCloseTo(202 / 390, 10);
+	});
+
+	it("exactPixelRatio 在下限处取整不会让缩放跌破 0.25", async () => {
+		await capturePluginOffscreen("vetta-ui-design", {
+			...base,
+			width: 390,
+			height: 844,
+			sessionKey: "k",
+			pixelRatio: 0.5,
+			exactPixelRatio: true,
+		});
+		const win = hooks.created[0];
+		// 390 × 0.25 = 97.5 → 98px（98/390 ≥ 0.25）；若是 97 就跌破下限、被 Chromium 抬回去。
+		expect(win?.contentSize).toEqual([98, 212]);
+		expect(win?.zoomCalls).toEqual([98 / 390]);
+	});
+
+	it("不带 exactPixelRatio（或为 false）时低倍率仍按显示器缩放出图", async () => {
+		for (const exactPixelRatio of [undefined, false]) {
+			const sessionKey = `k-${String(exactPixelRatio)}`;
+			const result = await capturePluginOffscreen("vetta-ui-design", {
+				...base,
+				sessionKey,
+				pixelRatio: 0.5,
+				exactPixelRatio,
+			});
+			expect(result.scaleFactor).toBe(2);
+		}
+		expect(hooks.created).toHaveLength(2);
+		for (const win of hooks.created) {
+			expect(win.contentSize).toEqual([1080, 1440]);
+			expect(win.zoomCalls).toEqual([1]);
+		}
+	});
+
+	it("复用窗口从低倍精确出图回到默认时，页面缩放还原为 1", async () => {
+		const sessionKey = "design-raster:7788:0";
+		await capturePluginOffscreen("vetta-ui-design", { ...base, sessionKey, pixelRatio: 0.5, exactPixelRatio: true });
+		const result = await capturePluginOffscreen("vetta-ui-design", { ...base, sessionKey });
+		expect(hooks.created).toHaveLength(1);
+		expect(hooks.created[0]?.zoomCalls).toEqual([0.25, 1]);
+		expect(hooks.created[0]?.contentSize).toEqual([1080, 1440]);
+		expect(result.scaleFactor).toBe(2);
+	});
+
 	it("不同会话键落在不同的内存分区，缩放互不串扰", async () => {
 		await capturePluginOffscreen("vetta-ui-design", { ...base, sessionKey: "design-raster:7788:0" });
 		await capturePluginOffscreen("vetta-ui-design", {
