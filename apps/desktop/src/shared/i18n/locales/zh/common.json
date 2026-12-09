@@ -531,6 +531,30 @@
 					"badge": "重载",
 					"impact": "插件将重新加载。"
 				}
+			},
+			"stage": {
+				"eyebrow": "插件安装请求",
+				"sources": {
+					"url": "网络地址",
+					"archive": "本地插件包",
+					"npm": "npm"
+				},
+				"titles": {
+					"url": "从网络地址安装插件",
+					"archive": "安装本地插件包",
+					"npm": "从 npm 安装插件"
+				},
+				"facts": {
+					"host": "主机",
+					"protocol": "协议",
+					"folder": "所在文件夹",
+					"requested": "请求版本",
+					"afterInstall": "安装后",
+					"permissions": "授予权限",
+					"digest": "SHA-256"
+				},
+				"enable": "立即启用",
+				"keepDisabled": "保持停用"
 			}
 		},
 		"im": {

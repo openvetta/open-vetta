@@ -1,12 +1,14 @@
 import { useState } from "react";
-import { Input } from "../../../components/ui/input";
+import { useTranslation } from "react-i18next";
+import { formatApprovalWhyConfirm } from "../../approvalCopy";
 import { type ActiveActionApproval, useActionApproval } from "../../useActionApproval";
-import { ApprovalFormField, ApprovalImpactCard, ApprovalRawFallback } from "../ApprovalParts";
-import { useManageApprovalFrame } from "../useManageApprovalShell";
+import { ApprovalRawFallback } from "../ApprovalParts";
+import { PluginInstallApprovalStage, type PluginInstallStageFact } from "./PluginInstallApprovalStage";
 import {
 	buildInstallFromPathApprovalInput,
 	type PluginInstallFromPathApprovalInput,
 } from "./plugin-install-approval-input";
+import { identifyPluginPath, shortDigest } from "./plugin-install-identity";
 
 function parseInput(input: unknown): PluginInstallFromPathApprovalInput | null {
 	if (typeof input !== "object" || input === null || Array.isArray(input)) return null;
@@ -22,62 +24,74 @@ export function PluginsInstallFromPathApproval(): JSX.Element | null {
 }
 
 function Content({ approval }: { approval: ActiveActionApproval }): JSX.Element {
-	const { Frame, t, frameLabels } = useManageApprovalFrame();
+	const { t } = useTranslation("common");
 	const { request, responding, error, approve, reject } = approval;
 	const input = parseInput(request.input);
 	const [path, setPath] = useState(input?.path ?? "");
-	const npmDistribution =
+	const npm =
 		input?.source === "npm" &&
 		input.npm &&
 		typeof input.npm.packageName === "string" &&
 		typeof input.npm.requestedSpec === "string"
 			? input.npm
 			: undefined;
-	const operationKey = npmDistribution ? "install-from-npm" : "install-from-path";
+	const operationKey = npm ? "install-from-npm" : "install-from-path";
+	const source = npm ? "npm" : "archive";
+	const fact = (
+		key: "folder" | "requested" | "afterInstall" | "permissions" | "digest",
+		value: string,
+		wide?: boolean,
+	): PluginInstallStageFact => ({
+		key,
+		label: t(`manageApproval.plugins.stage.facts.${key}`),
+		value,
+		wide,
+	});
+
+	const identity = npm
+		? { name: npm.packageName, detail: input?.expectedId }
+		: identifyPluginPath(path);
+	const facts: PluginInstallStageFact[] = [];
+	if (input) {
+		if (npm) facts.push(fact("requested", npm.requestedSpec));
+		else if (identity.detail) facts.push(fact("folder", identity.detail, true));
+		facts.push(
+			fact(
+				"afterInstall",
+				t(`manageApproval.plugins.stage.${input.enable === false ? "keepDisabled" : "enable"}`),
+			),
+		);
+		if (input.grantedPermissions?.length)
+			facts.push(fact("permissions", input.grantedPermissions.join(", "), true));
+		if (input.expectedSha256) facts.push(fact("digest", shortDigest(input.expectedSha256), true));
+	}
+
 	return (
-		<Frame
-			presentation="drawer"
-			title={t(`manageApproval.plugins.ops.${operationKey}.title`)}
-			summary={t(`manageApproval.plugins.ops.${operationKey}.summary`)}
-			icon="icon-[mdi--folder-zip-outline]"
-			badge={t(`manageApproval.plugins.ops.${operationKey}.badge`)}
-			labels={frameLabels(request.permission, t(`manageApproval.plugins.ops.${operationKey}.confirm`))}
+		<PluginInstallApprovalStage
+			source={source}
+			name={identity.name}
+			// npm 卡片的副标题是插件 ID，本地包是所在文件夹（已在事实里整行给出，不再重复）。
+			detail={npm ? identity.detail : undefined}
+			version={npm?.resolvedVersion ?? input?.expectedVersion}
+			field={input && !npm ? { label: t("manageApproval.fields.path"), value: path, onChange: setPath } : undefined}
+			facts={facts}
+			fallback={input ? undefined : <ApprovalRawFallback input={request.input} />}
+			copy={{
+				eyebrow: t("manageApproval.plugins.stage.eyebrow"),
+				source: t(`manageApproval.plugins.stage.sources.${source}`),
+				title: t(`manageApproval.plugins.stage.titles.${source}`),
+				summary: t(`manageApproval.plugins.ops.${operationKey}.summary`),
+				whyConfirm: formatApprovalWhyConfirm(t, request.permission),
+				confirm: t(`manageApproval.plugins.ops.${operationKey}.confirm`),
+				reject: t("actionApproval.reject"),
+				responding: t("actionApproval.processing"),
+			}}
 			responding={responding}
 			countdown={approval.countdown.formatted}
 			error={error}
-			onReject={reject}
-			onApprove={() =>
-				input
-					? approve(buildInstallFromPathApprovalInput(input, path))
-					: approve()
-			}
 			canApprove={path.trim().length > 0}
-		>
-			{input ? (
-				<>
-					{npmDistribution ? (
-						<>
-							<ApprovalFormField id="plugin-package" label={t("manageApproval.fields.packageName")}>
-								<Input id="plugin-package" value={npmDistribution.packageName} readOnly />
-							</ApprovalFormField>
-							<ApprovalFormField id="plugin-package-spec" label={t("manageApproval.fields.packageSpec")}>
-								<Input id="plugin-package-spec" value={npmDistribution.requestedSpec} readOnly />
-							</ApprovalFormField>
-						</>
-					) : (
-						<ApprovalFormField id="plugin-path" label={t("manageApproval.fields.path")}>
-							<Input id="plugin-path" value={path} onChange={(e) => setPath(e.target.value)} />
-						</ApprovalFormField>
-					)}
-					<ApprovalImpactCard
-						icon="icon-[mdi--shield-key-outline]"
-						title={t("manageApproval.afterActionTitle")}
-						description={t(`manageApproval.plugins.ops.${operationKey}.impact`)}
-					/>
-				</>
-			) : (
-				<ApprovalRawFallback input={request.input} />
-			)}
-		</Frame>
+			onReject={reject}
+			onApprove={() => (input ? approve(buildInstallFromPathApprovalInput(input, path)) : approve())}
+		/>
 	);
 }

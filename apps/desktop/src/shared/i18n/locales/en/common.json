@@ -531,6 +531,30 @@
 					"badge": "Reload",
 					"impact": "The plugin will be reloaded."
 				}
+			},
+			"stage": {
+				"eyebrow": "Plugin install request",
+				"sources": {
+					"url": "URL",
+					"archive": "Local package",
+					"npm": "npm"
+				},
+				"titles": {
+					"url": "Install a plugin from a URL",
+					"archive": "Install a local plugin package",
+					"npm": "Install a plugin from npm"
+				},
+				"facts": {
+					"host": "Host",
+					"protocol": "Protocol",
+					"folder": "Folder",
+					"requested": "Requested version",
+					"afterInstall": "After install",
+					"permissions": "Permissions granted",
+					"digest": "SHA-256"
+				},
+				"enable": "Enable right away",
+				"keepDisabled": "Keep disabled"
 			}
 		},
 		"im": {
