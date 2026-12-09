@@ -14,6 +14,8 @@ interface FakeWindow {
 const hooks = vi.hoisted(() => ({
 	created: [] as FakeWindow[],
 	nativeScale: 2,
+	/** 页面里的求值永不返回：渲染进程卡死的窗口。 */
+	hang: false,
 }));
 
 vi.mock("electron", () => ({
@@ -35,7 +37,7 @@ vi.mock("electron", () => ({
 			const state = this.state;
 			this.webContents = {
 				loadURL: vi.fn(async () => undefined),
-				executeJavaScript: vi.fn(async () => true),
+				executeJavaScript: vi.fn(async () => (hooks.hang ? new Promise(() => {}) : true)),
 				capturePage: vi.fn(async () => ({
 					// 位图物理像素 = 窗口尺寸 × 显示器缩放，与真实离屏窗口一致。
 					getSize: () => ({
@@ -95,12 +97,17 @@ vi.mock("./plugin-catalog.js", () => ({
 	],
 }));
 
-import { capturePluginOffscreen, destroyAllOffscreenSessions } from "./offscreen-capture-service.js";
+import {
+	capturePluginOffscreen,
+	destroyAllOffscreenSessions,
+	releasePluginOffscreenSession,
+} from "./offscreen-capture-service.js";
 
 afterEach(() => {
 	destroyAllOffscreenSessions();
 	hooks.created.length = 0;
 	hooks.nativeScale = 2;
+	hooks.hang = false;
 });
 
 const base = { url: "http://127.0.0.1:7788/", width: 1080, height: 1440, format: "png" as const };
@@ -260,6 +267,31 @@ describe("离屏截图的 pixelRatio", () => {
 			expect(win.contentSize).toEqual([1080, 1440]);
 			expect(win.zoomCalls).toEqual([1]);
 		}
+	});
+
+	it("窗口崩溃后同一个键换了新会话：旧会话迟到的超时不会把新会话的登记带走", async () => {
+		const sessionKey = "design-raster:7788:0";
+		hooks.hang = true;
+		// 崩溃的渲染进程不会让在飞的求值失败，这次请求只能等到超时。
+		const stuck = capturePluginOffscreen("vetta-ui-design", {
+			...base,
+			sessionKey,
+			prepareScript: "void 0",
+			timeoutMs: 150,
+		});
+		void stuck.catch(() => undefined);
+		await vi.waitFor(() => expect(hooks.created[0]?.events).toContain("loaded"));
+		// 让它走到页面求值并卡在那里，再让窗口没掉。
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		const [crashed] = hooks.created;
+		if (crashed) crashed.destroyed = true;
+		hooks.hang = false;
+		await capturePluginOffscreen("vetta-ui-design", { ...base, sessionKey });
+		expect(hooks.created).toHaveLength(2);
+		await expect(stuck).rejects.toThrow("timed out");
+		// 新会话还登记着：释放它，窗口才收得回来。
+		releasePluginOffscreenSession("vetta-ui-design", sessionKey);
+		expect(hooks.created[1]?.destroyed).toBe(true);
 	});
 
 	it("不同会话键落在不同的内存分区，缩放互不串扰", async () => {
