@@ -1069,6 +1069,8 @@
 	"sessionOpenFailed": {
 		"title": "Couldn't open the conversation",
 		"noModel": "No model is available. Add a model provider in Settings, or connect Vetta in Magpie.",
+		"invalidModelConfig": "Configured model providers have invalid settings, so no model is available: {{reason}}",
+		"allProvidersDisabled": "All configured model providers are currently disabled. Enable one in Settings or add a new provider.",
 		"openModelSettings": "Set up models"
 	},
 	"session": {

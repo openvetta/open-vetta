@@ -75,6 +75,7 @@ import { getDesktopMcpSetupLoginService } from "../mcp/mcp-setup-login-service.j
 import { getDesktopMcpToolsService, listDesktopReferenceableMcpServers } from "../mcp/mcp-tools-service.js";
 import { fetchProviderModels } from "../models/fetch-models.js";
 import { lookupModelMetadata } from "../models/lookup-model-metadata.js";
+import { getDesktopModelsDiagnostics } from "../models/model-diagnostics.js";
 import { getDesktopModelSettingsService, onDesktopModelSettingsChanged } from "../models/model-settings-host.js";
 import type { ModelsConfig } from "../models/model-settings-service.js";
 import { probeModelProvider } from "../models/probe.js";
@@ -154,6 +155,7 @@ const CHANNELS = {
 	CONFIG_SET: "vetta:config:set",
 	MODELS_GET: "vetta:models:get",
 	MODELS_SET: "vetta:models:set",
+	MODELS_GET_DIAGNOSTICS: "vetta:models:get-diagnostics",
 	MODELS_COPY_API_KEY: "vetta:models:copy-api-key",
 	MODELS_PROBE: "vetta:models:probe",
 	MODELS_FETCH_PROVIDER_MODELS: "vetta:models:fetch-provider-models",
@@ -536,6 +538,8 @@ export function registerFsIpc(): () => void {
 		await models.replaceConfig(config as ModelsConfig);
 	});
 
+	ipcMain.handle(CHANNELS.MODELS_GET_DIAGNOSTICS, () => getDesktopModelsDiagnostics());
+
 	ipcMain.handle(CHANNELS.MODELS_COPY_API_KEY, async (_event, providerId: unknown): Promise<boolean> => {
 		assertNonEmptyString(providerId, "providerId");
 		const keyConfig = await models.getProviderApiKey(providerId.trim());
@@ -709,6 +713,7 @@ export function registerFsIpc(): () => void {
 		ipcMain.removeHandler(CHANNELS.CONFIG_SET);
 		ipcMain.removeHandler(CHANNELS.MODELS_GET);
 		ipcMain.removeHandler(CHANNELS.MODELS_SET);
+		ipcMain.removeHandler(CHANNELS.MODELS_GET_DIAGNOSTICS);
 		ipcMain.removeHandler(CHANNELS.MODELS_COPY_API_KEY);
 		ipcMain.removeHandler(CHANNELS.MODELS_PROBE);
 		ipcMain.removeHandler(CHANNELS.MODELS_FETCH_PROVIDER_MODELS);

@@ -16,8 +16,11 @@ import {
 	nodeConfigurationValueResolver,
 	nodeSyncTextFileSource,
 } from "@vetta/runtime-node/host";
+import { getAppLogger } from "../logger.js";
 import { getDesktopModelCredentialStore, type ModelCredentialStore } from "../models/model-credential-store.js";
 import { readModelsConfigSync } from "../models/model-settings-service.js";
+
+const modelsLog = getAppLogger("models");
 
 let sharedModelRuntime: CodingAgentModelRuntime | undefined;
 let sharedModelAuth: CodingAgentAuthRuntime | undefined;
@@ -37,7 +40,30 @@ export function getOrCreateSharedModelRuntime(): CodingAgentModelRuntime {
 		configurationValueResolver: nodeConfigurationValueResolver,
 	});
 	sharedModelRuntime = runtime;
+	logSharedModelLoadIssues(runtime);
 	return runtime;
+}
+
+export function refreshSharedModelRuntime(): void {
+	const runtime = getOrCreateSharedModelRuntime();
+	runtime.refresh();
+	logSharedModelLoadIssues(runtime);
+}
+
+function logSharedModelLoadIssues(runtime: CodingAgentModelRuntime): void {
+	const issues = runtime.getLoadIssues();
+	if (issues.length === 0) return;
+	for (const issue of issues) {
+		if (issue.scope === "file") {
+			modelsLog.warn("本地 models.json 加载失败", { filePath: issue.filePath, message: issue.message });
+		} else {
+			modelsLog.warn("本地模型服务商配置无效，已跳过", {
+				provider: issue.provider,
+				filePath: issue.filePath,
+				message: issue.message,
+			});
+		}
+	}
 }
 
 export function syncSharedModelRuntimeCredentials(

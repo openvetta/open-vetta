@@ -1069,6 +1069,8 @@
 	"sessionOpenFailed": {
 		"title": "对话没能打开",
 		"noModel": "当前没有可用模型。请在设置里添加模型服务商，或在 Magpie 里接入 Vetta。",
+		"invalidModelConfig": "已配置的模型服务商存在无效项，当前没有可用模型：{{reason}}",
+		"allProvidersDisabled": "已配置的模型服务商当前均已停用。请在设置里启用至少一个服务商，或添加新的模型服务商。",
 		"openModelSettings": "去设置模型"
 	},
 	"session": {
