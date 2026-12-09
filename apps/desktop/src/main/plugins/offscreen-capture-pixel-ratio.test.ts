@@ -20,6 +20,8 @@ const hooks = vi.hoisted(() => ({
 	nativeScale: 2,
 	/** 页面里的求值永不返回：渲染进程卡死的窗口。 */
 	hang: false,
+	/** 页面加载失败，没有提交（引擎的 dev server 正在重启）。 */
+	loadFails: false,
 	/** 清空页面（about:blank）失败：渲染进程不响应的窗口。 */
 	blankFails: false,
 	/** 清空页面「成功」了，页面却还停在原地址（它自己正在整页重载）。 */
@@ -92,6 +94,7 @@ vi.mock("electron", () => ({
 					if (!hooks.blankStays) this.state.url = url;
 				});
 			}
+			if (hooks.loadFails) return Promise.reject(new Error("ERR_CONNECTION_REFUSED"));
 			this.state.loads += 1;
 			this.state.url = url;
 			this.state.events.push("commit");
@@ -141,6 +144,7 @@ afterEach(() => {
 	hooks.created.length = 0;
 	hooks.nativeScale = 2;
 	hooks.hang = false;
+	hooks.loadFails = false;
 	hooks.blankFails = false;
 	hooks.blankStays = false;
 	hooks.blankGate = null;
@@ -249,6 +253,22 @@ describe("离屏截图的 pixelRatio", () => {
 		open();
 		await expect(pending).rejects.toThrow("Capture session destroyed");
 		expect(hooks.created.map((win) => win.destroyed)).toEqual([true]);
+	});
+
+	it("用回的窗口这次没加载成功：下一次换倍率照样换窗口，不拿它按别的缩放出图", async () => {
+		const sessionKey = "design-raster:7788:delivery";
+		await capturePluginOffscreen("vetta-ui-design", { ...base, sessionKey, pixelRatio: 4 });
+		await capturePluginOffscreen("vetta-ui-design", { ...base, sessionKey });
+		hooks.loadFails = true;
+		await expect(capturePluginOffscreen("vetta-ui-design", { ...base, sessionKey, pixelRatio: 4 })).rejects.toThrow(
+			"ERR_CONNECTION_REFUSED",
+		);
+		hooks.loadFails = false;
+		await capturePluginOffscreen("vetta-ui-design", { ...base, sessionKey });
+		const [first, second] = hooks.created;
+		expect(hooks.created).toHaveLength(2);
+		expect(first?.zoomCalls).toEqual([2]);
+		expect(second?.zoomCalls).toEqual([1, 1]);
 	});
 
 	it("换到第三种倍率：留着的窗口对不上，销毁它再新建", async () => {
