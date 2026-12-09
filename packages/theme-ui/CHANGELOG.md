@@ -4,10 +4,17 @@ All notable changes to `@vetta-org/theme-ui` are documented in this file.
 
 ## [Unreleased]
 
+## [0.3.0] — 2026-12-09
+
 - `./plugin-ui` 新增 `FileIcon`（及 `FileIconProps` 类型）：`<FileIcon name="报告.docx" />` 显示文件面板同一套文件类型图标，`name` 可带目录，`directory` 取目录图标。插件此前只能自带一套图标，列出的文件和文件面板长得不一样。图标样式由宿主提供。运行时随 Desktop 0.6.46 起提供。
 - `./chat/MessageTimelineView`：会话左侧轨道的提问目录从浮层改为舞台，浮层部件 `MessageTimelinePanelPositioner`、`MessageTimelinePanel`、`MessageTimelinePanelHeader`、`MessageTimelinePanelHeading`、`MessageTimelineTitle`、`MessageTimelineCount`、`MessageTimelineClose`、`MessageTimelineBody` 已删除；新增舞台用的 `MessageTimelineSearch`、`MessageTimelineSearchInput`、`MessageTimelineEntryNumber`、`MessageTimelineEntryText`，`Entry`、`EntryPreview`、`EntryMatch`、`Empty` 换成舞台样式。标题与说明改由 `StageDialogContent` 的说明栏承担。
 - `./plugin-ui` 新增 `FilePreview`（及 `FilePreviewProps` 类型）：`<FilePreview name="报告.docx" data={bytes} />` 用宿主文件面板同一套预览器内嵌显示一个文件，文档、表格、PDF、图片、文本走宿主已注册的预览，不支持的格式显示宿主的「无法预览」。插件此前只能 `previewFile` 打开全屏浮层，或者自己再实现一遍各格式预览。内容由插件读好交进来，宿主不替插件读盘。`./file-preview` 同时导出宿主侧的 `HostFilePreviewProvider` 与 `HostFilePreviewRenderer`。运行时随 Desktop 0.6.46 起提供；旧宿主上该导出为 `undefined`。
 - `./plugin-ui` 新增 `Markdown`（及 `MarkdownProps` 类型）：`<Markdown text={...} />` 用宿主自己的渲染器渲染，规则与聊天区一致（代码高亮、公式、Mermaid、文件徽标、链接处理），插件不必再自带 `react-markdown`。可选 `cwd`（相对文件链接的基准目录，缺省为当前会话项目）、`isStreamingTail`、`className`。`./markdown` 同时导出宿主侧的 `HostMarkdownProvider` 与 `HostMarkdownRenderer`。运行时随 Desktop 0.6.46 起提供；旧宿主上该导出为 `undefined`，插件需声明最低宿主版本。
+- `./settings` 设置页改版，以下是类型层面的不兼容，因此升到 0.3.0：子页标题与说明改由页头承担，`SettingsPageShellView` 去掉 `title` / `description` / `headerAction`，`ShortcutsSettingsView`、`SpacesSettingsView`、`AppshotSettingsView`、`EnvironmentSettingsView`、`PetSettingsView` 去掉各自的标题、副标题、右上操作与 `aiAssistSlot`；`SettingsSidebarView` 的 `tabs` / `title` 换成按用途分组的 `groups`（`SettingsSidebarGroup`），条目可带 `iconBackgroundClass`；`ArchivedProjectsSettingsView` 改为多选模式（`selecting`），批量操作移出视图；`SpacesSettingsView` 的说明改为页头教程舞台（`guideOpen` / `onGuideOpenChange`）。
+- `./settings` 新增 `NotificationSoundStage`（通知提示音挑选舞台）、`SettingDescriptionHint`（说明收进 info 图标）、`settingRowDividerClass`、`settingsChildIconBackground`。
+- `PageHeaderContent` 支持 `@vetta-org/theme-sdk` 0.3.0 的 `titleInfo`，标题旁显示 info 图标；活动面板与页签栏改用新的 `panel` 颜色变量，`styles.css` 同时登记 `--color-panel` 与 `--color-settings-icon-1`…`8`。
+- `SplashPanel` 的蒙层在窗口顶部拖拽区也能点击关闭。
+- 依赖改为 `@vetta-org/theme-sdk` `^0.3.0`、`@vetta-org/ui` `^0.1.4`。
 
 ## [0.2.2] — 2026-12-07
 

@@ -4,6 +4,8 @@ All notable changes to `@vetta-org/plugin-cli` are documented in this file.
 
 ## Unreleased
 
+## [0.1.9] — 2026-12-09
+
 ### Fixed
 
 - `add`, `reload`, `watch` and `uninstall` no longer report success when the user clicks Reject in Vetta's approval. They now exit non-zero and print that the user declined; `--json` returns `ok: false` with error code `ACTION_REJECTED`.

@@ -4,6 +4,8 @@ All notable changes to `@vetta-org/ui` are documented in this file.
 
 ## [Unreleased]
 
+## [0.1.4] — 2026-12-09
+
 ### Changed
 
 - `Tooltip` 与 `PopoverBubbleContent` 的 `glass` 外观在浅色下改为与 `flat` 相同：实色底，不加投影和背景模糊，只留一圈细边；深色不变。与 `ButtonGroup` 的 `glass` 同一个约定，props 与类型不变。插件里的运行时随 Desktop 0.6.46 起跟随。

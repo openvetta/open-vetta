@@ -4,6 +4,16 @@ All notable changes to `@vetta-org/theme-sdk` are documented in this file.
 
 ## [Unreleased]
 
+## [0.3.0] — 2026-12-09
+
+### Added
+
+- `PageHeaderModel.titleInfo`：可选，标题右侧 info 图标的悬停说明；不传则不显示图标。
+
+### Changed
+
+- `ThemeColorTokens` 新增必填的 `panel`：右侧活动面板及其选中页签的底色，与 `card` / `muted` 解耦，单独调不影响别处。内置主题的取值与原来一致（浅色同 `card`、深色同 `muted`）。自带配色的主题要补上这一项，否则类型检查不通过，因此升到 0.3.0。
+
 ## [0.2.0] — 2026-11-27
 
 ### Added
