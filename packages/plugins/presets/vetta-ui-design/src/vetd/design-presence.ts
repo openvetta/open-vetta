@@ -1,5 +1,5 @@
 import type { PluginFsApi } from "@vetta-org/plugin-sdk";
-import { DISCOVER_LIST_OPTIONS, pickDesignPaths } from "./discover";
+import { pickDesignPaths } from "./discover";
 
 /**
  * 「当前工作区里到底有没有设计稿」的单一事实源。
@@ -31,13 +31,14 @@ export function resetDesignPresence(): void {
 
 /**
  * 扫一次工作区里的设计路径，并同时刷新存在性与列表缓存。
- * 同一个 cwd 上并发调用合并为一次 `listFilesRecursive(cwd, { names: ["design.json"] })`。
+ * 同一个 cwd 上并发调用合并为一次 `listFilesRecursive(cwd)`。不按 design.json 过滤：
+ * v1 单文件设计（`x.vetd`）也要算「有设计」，而宿主的 `names` 只能精确匹配文件名。
  */
 export function refreshDesignPaths(fs: PluginFsApi, cwd: string): Promise<string[]> {
 	const existing = inFlightByCwd.get(cwd);
 	if (existing) return existing;
 	const pending = fs
-		.listFilesRecursive(cwd, DISCOVER_LIST_OPTIONS)
+		.listFilesRecursive(cwd)
 		.catch(() => [])
 		.then((files) => {
 			const { bundles, legacyFiles } = pickDesignPaths(files);
