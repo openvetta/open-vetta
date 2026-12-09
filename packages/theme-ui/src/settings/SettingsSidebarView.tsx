@@ -252,7 +252,7 @@ export function SettingsSidebarView({
 										</div>
 										{expanded && (
 											// 缩进 15px：只够看出层级，不必对齐到上级文字。
-											<div className="mt-px flex flex-col gap-px ps-[15px]">
+											<div className="mt-1 flex flex-col gap-px ps-[15px]">
 												{item.children?.map((child) => (
 													<button
 														key={child.key}
