@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createRasterStore, type RasterStore } from "../src/canvas/raster/store";
 import { planLayerGrid } from "../src/canvas/raster/tile-grid";
+import { CAPTURE_PIXEL_BUDGET } from "../src/canvas/raster/types";
 import { blob, MemoryPersistence } from "./raster-fakes";
 
 const DESIGN = "/work/a.vetd";
@@ -190,6 +191,18 @@ describe("RasterStore", () => {
 		expect(store.hasImage("home")).toBe(false);
 		const grid = planLayerGrid({ width: 1440, height: 6000 }, 1);
 		expect(baseOf(store).base?.grid).toEqual(grid);
+	});
+
+	it("keeps every captured tile within the pixel budget at the scale a 150% display captures at", async () => {
+		const store = createRasterStore({ dpr: 1.5, persistence: new MemoryPersistence(), releaseGraceMs: 1_000 });
+		await store.open(DESIGN, [{ id: "home", width: 1440, height: 38_800 }]);
+		const layers = store.snapshot("home")?.layers ?? [];
+		expect(layers.map((layer) => layer.ratio)).toEqual([0.125, 0.5, 1, 1.5]);
+		for (const layer of layers) {
+			for (const rect of layer.grid) {
+				expect(rect.width * rect.height * 1.5 * 1.5).toBeLessThanOrEqual(CAPTURE_PIXEL_BUDGET);
+			}
+		}
 	});
 
 	it("keeps the picture from before a height change until the new size's base layer is complete", async () => {

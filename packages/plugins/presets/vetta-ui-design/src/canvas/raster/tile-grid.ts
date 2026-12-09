@@ -21,6 +21,8 @@ const RATIO_SLACK = 1.02;
  * 像素预算内均分成行。均分而不是「尽量大、最后一块往回挪」：4200 高的 frame 按后者是两块
  * 4096 高、几乎完全重叠的图，编码成本翻倍；均分是两块 2100。除不尽时最后一块往回挪到
  * 正好贴住 frame 底边，与上一块重叠几像素，不裁、不拼，任何时候都不需要画布操作。
+ *
+ * `ratio` 是实际出图的倍率（见 {@link captureScale}），不一定是这一层的标称倍率。
  */
 export function planLayerGrid(size: { width: number; height: number }, ratio: number): TileRect[] {
 	const width = Math.max(1, Math.round(size.width));
@@ -42,6 +44,19 @@ export function planLayerGrid(size: { width: number; height: number }, ratio: nu
 		}
 	}
 	return grid;
+}
+
+/**
+ * 截这一档时宿主实际出图的倍率，分块的像素预算按它算。
+ *
+ * 小数缩放的显示器（Windows 125% / 150% / 250%）上，宿主不管要哪一档都按显示器自己的倍率
+ * 出图——边框粗细按设备像素取整，别的倍率排出来的版面与活体对不上——入库时再重采样到这一档。
+ * 预算还按 1 倍算的话，150% 屏上一块基础层就是 2.25 倍的像素，宿主在主线程上同步编码，
+ * 一块能卡住所有窗口的输入六七十毫秒。
+ */
+export function captureScale(ratio: number, dpr: number): number {
+	const fractionalDisplay = Math.abs(dpr - Math.round(dpr)) > 0.01;
+	return fractionalDisplay ? Math.max(ratio, dpr) : ratio;
 }
 
 /**

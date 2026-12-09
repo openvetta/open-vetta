@@ -1,5 +1,5 @@
 import type { FrameIndexRecord, TileKey, TileRecord } from "../raster-cache";
-import { captureRatios, planLayerGrid, sameRect } from "./tile-grid";
+import { captureRatios, captureScale, planLayerGrid, sameRect } from "./tile-grid";
 import { BASE_RATIO, DERIVED_RATIOS, type FrameRaster, type RasterLayer, type TileRect } from "./types";
 
 /**
@@ -130,11 +130,11 @@ function layerRatios(dpr: number): number[] {
 	return [...DERIVED_RATIOS].reverse().concat(captureRatios(dpr));
 }
 
-function planLayers(ratios: readonly number[], size: { width: number; height: number }): LayerState[] {
-	const base = planLayerGrid(size, BASE_RATIO);
+function planLayers(ratios: readonly number[], size: { width: number; height: number }, dpr: number): LayerState[] {
+	const base = planLayerGrid(size, captureScale(BASE_RATIO, dpr));
 	return ratios.map((ratio) => {
 		// 派生层由基础层的块缩出来，一一对应，所以用基础层的网格。
-		const grid = ratio <= BASE_RATIO ? base : planLayerGrid(size, ratio);
+		const grid = ratio <= BASE_RATIO ? base : planLayerGrid(size, captureScale(ratio, dpr));
 		return { ratio, grid, slots: grid.map(() => null) };
 	});
 }
@@ -194,7 +194,7 @@ export function createRasterStore(options: RasterStoreOptions): RasterStore {
 		height: size.height,
 		generation: 0,
 		stamp: null,
-		layers: planLayers(ratios, size),
+		layers: planLayers(ratios, size, options.dpr),
 		previous: null,
 		baseVersion: 0,
 		snapshot: null,
@@ -352,7 +352,7 @@ export function createRasterStore(options: RasterStoreOptions): RasterStore {
 		}
 		entry.width = size.width;
 		entry.height = size.height;
-		entry.layers = planLayers(ratios, size);
+		entry.layers = planLayers(ratios, size, options.dpr);
 		notify(frameId, entry);
 		notifyCoverage();
 	};
@@ -373,7 +373,7 @@ export function createRasterStore(options: RasterStoreOptions): RasterStore {
 			const entry = entries.get(frameId);
 			if (!entry || entry.height === record.frameHeight || hasSlots(heldLayers(entry))) continue;
 			entry.height = record.frameHeight;
-			entry.layers = planLayers(ratios, { width: entry.width, height: entry.height });
+			entry.layers = planLayers(ratios, { width: entry.width, height: entry.height }, options.dpr);
 		}
 	};
 

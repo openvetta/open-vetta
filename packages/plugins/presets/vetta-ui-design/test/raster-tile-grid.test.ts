@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { captureRatioFor, captureRatios, pickLayers, planLayerGrid } from "../src/canvas/raster/tile-grid";
+import {
+	captureRatioFor,
+	captureRatios,
+	captureScale,
+	pickLayers,
+	planLayerGrid,
+} from "../src/canvas/raster/tile-grid";
 import { selectTiles } from "../src/canvas/raster/view";
 import { CAPTURE_PIXEL_BUDGET, type FrameRaster, MAX_TILE_EDGE, type RasterLayer, type TileRect } from "../src/canvas/raster/types";
 
@@ -59,6 +65,22 @@ describe("planLayerGrid", () => {
 		const size = { width: 1440, height: 38_800 };
 		expect(planLayerGrid(size, 0.5).length).toBe(planLayerGrid(size, 1).length);
 		expect(planLayerGrid(size, 1).length).toBeLessThan(planLayerGrid(size, 2).length);
+	});
+});
+
+describe("captureScale", () => {
+	it("is the layer's own ratio on a whole-number display", () => {
+		expect(captureScale(1, 1)).toBe(1);
+		expect(captureScale(1, 2)).toBe(1);
+		expect(captureScale(2, 2)).toBe(2);
+		expect(captureScale(2, 3)).toBe(2);
+	});
+
+	it("is the display's scale on a fractional display, where the host captures every layer at that scale", () => {
+		expect(captureScale(1, 1.5)).toBe(1.5);
+		expect(captureScale(1.5, 1.5)).toBe(1.5);
+		expect(captureScale(1, 1.25)).toBe(1.25);
+		expect(captureScale(2, 2.5)).toBe(2.5);
 	});
 });
 
