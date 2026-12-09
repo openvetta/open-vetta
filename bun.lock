@@ -560,7 +560,7 @@
     },
     "packages/plugins/plugin-cli": {
       "name": "@vetta-org/plugin-cli",
-      "version": "0.1.9",
+      "version": "0.1.10",
       "bin": {
         "vetta-plugin-cli": "./dist/cli.js",
       },

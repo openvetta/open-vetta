@@ -4,7 +4,13 @@ All notable changes to `@vetta-org/plugin-cli` are documented in this file.
 
 ## Unreleased
 
-## [0.1.9] — 2026-12-09
+## [0.1.10] — 2026-12-09
+
+### Fixed
+
+- 0.1.9 was published without its build output (`dist/cli.js` and `dist/index.js` were missing), so it could not run; it is deprecated. 0.1.10 ships the changes 0.1.9 was meant to contain.
+
+## [0.1.9] — 2026-12-09 [DEPRECATED]
 
 ### Fixed
 
