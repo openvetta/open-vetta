@@ -14,8 +14,8 @@ import { OFFSCREEN_PARAM } from "../../engine/src/offscreen-mark";
 import { HOME_FRAME_ID } from "../../engine/src/routes";
 import { STORAGE_SEED_PARAM, type StorageEntries } from "../../engine/src/storage-sync";
 import { planTiles } from "../materials/tile-plan";
-import { loadImage } from "../mockup/load-image";
 import { getPluginCtx } from "../plugin-context";
+import { reducedCaptureRatio, reducedRatioOptions, startStitch } from "./delivery-stitch";
 import type { TileRect } from "./raster/types";
 import { LAYOUT_PROBE_SCRIPT } from "../vetd/layout-probe";
 import { TELLS_PROBE_SCRIPT } from "../vetd/tells-probe";
@@ -44,12 +44,6 @@ export const OFFSCREEN_RASTER_SLOTS = 3;
  * 再高就会撞上 GPU 的最大纹理边长（常见 16384），GPU 进程直接退出重启。
  */
 export const OFFSCREEN_MAX_VIEWPORT_PX = 4_096;
-
-/**
- * 分块拼接画布的物理像素上限。Chromium 的 canvas 单边最大 32767、总面积也有上限，
- * 再高的 frame 按比例缩小，宁可略糊也不要出不了图。
- */
-const MAX_STITCH_EDGE_PX = 16_384;
 
 export interface OffscreenRasterRequest {
 	port: number;
@@ -81,10 +75,9 @@ export interface OffscreenRasterResult {
 	probe: unknown;
 }
 
-/** 宿主边界：测试用假的截图函数与解码器代替离屏窗口。 */
+/** 宿主边界：测试用假的截图函数代替离屏窗口。 */
 export interface OffscreenRasterDeps {
 	capture(options: PluginOffscreenCaptureOptions): Promise<PluginOffscreenCaptureResult>;
-	loadImage(dataUrl: string): Promise<HTMLImageElement>;
 }
 
 export function offscreenRasterSupported(): boolean {
@@ -288,62 +281,8 @@ export function isOffscreenServerUnavailable(error: unknown): boolean {
 function hostDeps(): OffscreenRasterDeps {
 	const capture = getPluginCtx().capture;
 	if (!capture) throw new Error("offscreen capture unavailable");
-	return { capture: (options) => capture.offscreen(options), loadImage };
+	return { capture: (options) => capture.offscreen(options) };
 }
-
-/** 超高 frame 分块时撑高文档用的样式节点。 */
-const TALL_STYLE_ID = "vetd-raster-tall";
-
-/**
- * 超高 frame 每一块的准备脚本：照常切帧（{@link framePrepareScript}），等画完后把
- * 文档撑到 frame 高度、滚到这一块的位置。就绪信号是 `__vetdScrollAt`。
- *
- * 撑高是因为活体 iframe 的视口就是 frame 高度：内容比 frame 短时，下面那段露出的是
- * 页面背景。离屏视口只有上限那么高，不撑的话文档滚不到 frame 底部，最后一块会和
- * 上一块错位。
- */
-export function tallFramePrepareScript(frameId: string, frameHeight: number, scrollTop: number): string {
-	const top = Math.max(0, Math.round(scrollTop));
-	return `(() => {
-	var TOP = ${top};
-	window.__vetdScrollAt = null;
-	${framePrepareScript(frameId)};
-	var SCROLL_TOKEN = window.__vetdPrepareToken;
-	var SCROLL_DEADLINE = Date.now() + 20000;
-	(function waitPaint() {
-		if (window.__vetdPrepareToken !== SCROLL_TOKEN) return;
-		if (!${FRAME_PAINTED_EXPRESSION}) {
-			if (Date.now() < SCROLL_DEADLINE) requestAnimationFrame(waitPaint);
-			return;
-		}
-		var style = document.getElementById("${TALL_STYLE_ID}");
-		if (!style) {
-			style = document.createElement("style");
-			style.id = "${TALL_STYLE_ID}";
-			document.head.appendChild(style);
-		}
-		style.textContent = "html{min-height:${Math.round(frameHeight)}px !important;scrollbar-width:none !important}";
-		window.scrollTo({ top: TOP, behavior: "instant" });
-		requestAnimationFrame(function () {
-			if (window.__vetdPrepareToken === SCROLL_TOKEN) window.__vetdScrollAt = TOP;
-		});
-	})();
-})()`;
-}
-
-/** 与 {@link tallFramePrepareScript} 配对的就绪表达式。 */
-function tallFrameReadyExpression(scrollTop: number): string {
-	return `${FRAME_READY_EXPRESSION} && window.__vetdScrollAt === ${Math.max(0, Math.round(scrollTop))}`;
-}
-
-/** 最后一块出图后撤掉撑高、滚动归零：同一槽位的下一帧不该接手一个滚到底的页面。 */
-const TALL_FRAME_RESET_SCRIPT = `(() => {
-	var style = document.getElementById("${TALL_STYLE_ID}");
-	if (style) style.remove();
-	window.scrollTo({ top: 0, behavior: "instant" });
-	window.__vetdScrollAt = null;
-	return true;
-})()`;
 
 export async function captureFrameOffscreen(
 	request: OffscreenRasterRequest,
@@ -374,76 +313,71 @@ export async function captureFrameOffscreen(
 		const result = await shoot(probe);
 		return { dataUrl: result.dataUrl, probe: result.probe };
 	}
-	return stitchTallFrame(request, viewportHeight, shoot, deps, probe);
+	return stitchTallFrame(request, viewportHeight, shoot, probe);
 }
 
 /**
- * 比宿主上限还高的 frame（长落地页）：视口钉在上限，按文档滚动逐块截，再拼成一张
- * 正好是 frame 尺寸的图。
+ * 比宿主上限还高的 frame（长落地页）：视口钉在上限，逐块截，再在 Worker 里拼成一张正好是
+ * frame 尺寸的图（见 delivery-stitch）。
  *
  * 直接把高度交给宿主的话会被静默夹到上限，图比 frame 矮；画布上的位图是 object-cover
  * 铺满 frame 的，矮图会被等比放大、左右裁掉。
  *
- * 与活体的差异：离屏视口比 frame 矮，按视口高度（vh、min-h-screen）布局的元素会更短，
- * fixed 元素每块各出现一次。长落地页里这两样都少见，比整张图走样好得多。
+ * 每一块与画布位图的块同一种摆法（{@link tilePrepareScript}）：根元素定成 frame 的尺寸、
+ * 平移到这一块，滚动停在原点。sticky 与 fixed 元素因此只在它们在 frame 里的位置出现一次，
+ * 不会每块都贴一份；拼出的图也与画布上看到的位图同一套版面。与活体仍有的差异：按视口高度
+ * （vh、min-h-screen）布局的元素按这一块的视口算，比 frame 矮。
+ *
+ * 拼出的图长边不超过上限，超高的 frame 要整体缩小；截图倍率就按缩小后的需要来定（见
+ * reducedCaptureRatio），不截用不上的像素。
  */
 async function stitchTallFrame(
 	request: OffscreenRasterRequest,
 	viewportHeight: number,
 	shoot: (extra: Partial<PluginOffscreenCaptureOptions>) => Promise<PluginOffscreenCaptureResult>,
-	deps: OffscreenRasterDeps,
 	probe: { probeScript?: string },
 ): Promise<OffscreenRasterResult> {
 	const plan = planTiles({ viewportHeight, top: 0, bottom: viewportHeight, hidden: request.height - viewportHeight });
-	let canvas: HTMLCanvasElement | null = null;
-	let g: CanvasRenderingContext2D | null = null;
-	let scale = 1;
-	let draw = 1;
+	const frame = { width: request.width, height: request.height };
+	const scaled = reducedRatioOptions(reducedCaptureRatio(request.width, plan.height, request.pixelRatio));
+	const stitch = startStitch({
+		width: request.width,
+		height: plan.height,
+		format: request.format ?? "jpeg",
+		quality: request.quality,
+	});
 	let probed: unknown;
-	for (const [index, tile] of plan.tiles.entries()) {
-		const first = index === 0;
-		const last = index === plan.tiles.length - 1;
-		const shot = await shoot({
-			prepareScript: tallFramePrepareScript(request.frameId, request.height, tile.scrollTop),
-			readyExpression: tallFrameReadyExpression(tile.scrollTop),
-			// 布局探针只跑第一块：它出图后才求值，那时页面还停在顶端。
-			...(first ? probe : {}),
-			...(last ? { probeScript: TALL_FRAME_RESET_SCRIPT } : {}),
-		});
-		if (first) probed = shot.probe;
-		const image = await deps.loadImage(shot.dataUrl);
-		if (canvas === null || g === null) {
-			scale = shot.scaleFactor > 0 ? shot.scaleFactor : 1;
-			const fit = Math.min(1, MAX_STITCH_EDGE_PX / (plan.height * scale), MAX_STITCH_EDGE_PX / (request.width * scale));
-			draw = scale * fit;
-			canvas = document.createElement("canvas");
-			canvas.width = Math.max(1, Math.round(request.width * draw));
-			canvas.height = Math.max(1, Math.round(plan.height * draw));
-			g = canvas.getContext("2d");
-			if (!g) throw new Error("2D canvas context unavailable");
-			g.fillStyle = "#ffffff";
-			g.fillRect(0, 0, canvas.width, canvas.height);
+	try {
+		for (const [index, tile] of plan.tiles.entries()) {
+			const first = index === 0;
+			const last = index === plan.tiles.length - 1;
+			const rect = { x: 0, y: tile.scrollTop, width: request.width, height: viewportHeight };
+			const shot = await shoot({
+				...scaled,
+				prepareScript: tilePrepareScript(request.frameId, frame, rect),
+				readyExpression: tileReadyExpression(rect),
+				// 布局探针只跑第一块：这一块平移量为 0，探针量到的坐标就是 frame 坐标。
+				...(first ? probe : {}),
+				...(last ? { probeScript: TILE_RESET_SCRIPT } : {}),
+			});
+			if (first) probed = shot.probe;
+			stitch.add({
+				dataUrl: shot.dataUrl,
+				scaleFactor: shot.scaleFactor,
+				srcTop: tile.srcTop,
+				rows: tile.srcBottom - tile.srcTop,
+				destTop: tile.destTop,
+			});
 		}
-		const rows = tile.srcBottom - tile.srcTop;
-		g.drawImage(
-			image,
-			0,
-			tile.srcTop * scale,
-			request.width * scale,
-			rows * scale,
-			0,
-			tile.destTop * draw,
-			request.width * draw,
-			rows * draw,
-		);
+	} catch (error) {
+		stitch.cancel();
+		throw error;
 	}
-	if (canvas === null) throw new Error("tall frame produced no tiles");
-	const dataUrl =
-		request.format === "png" ? canvas.toDataURL("image/png") : canvas.toDataURL("image/jpeg", request.quality);
+	const { dataUrl } = await stitch.finish();
 	return { dataUrl, probe: probed };
 }
 
-/** 画布分块截图用的样式节点（与交付物的撑高样式分开，两条路互不清理对方的）。 */
+/** 分块截图用的样式节点：画布位图与超高交付图共用，交付那边截完最后一块会撤掉它。 */
 const TILE_STYLE_ID = "vetd-raster-tile";
 
 /**
@@ -499,6 +433,17 @@ export function tilePrepareScript(frameId: string, frame: { width: number; heigh
 	})();
 })()`;
 }
+
+/**
+ * 交付截图拼完最后一块后撤掉块的摆法：交付会话接下来还要整屏截别的帧（或按滚动截完整内容），
+ * 不能接手一个被定死尺寸、平移过的根元素。挂在最后一块的 probeScript 上，出图之后才跑。
+ */
+const TILE_RESET_SCRIPT = `(() => {
+	var style = document.getElementById("${TILE_STYLE_ID}");
+	if (style) style.remove();
+	window.__vetdTileAt = null;
+	return true;
+})()`;
 
 function tileMarker(rect: TileRect): string {
 	return `${Math.round(rect.x)},${Math.round(rect.y)}`;
