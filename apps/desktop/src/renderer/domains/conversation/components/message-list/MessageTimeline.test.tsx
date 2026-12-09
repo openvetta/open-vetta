@@ -3,7 +3,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createConversationAgentMessage, createConversationUserMessage } from "@shared/conversation";
-import { Fragment, type ReactNode } from "react";
+import { Fragment, type ReactNode, useState } from "react";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { MessageTimeline } from "./MessageTimeline";
 import type { ChatConversationItem } from "./types";
@@ -69,6 +69,21 @@ function conversation(turns: number): ChatConversationItem[] {
 	]);
 }
 
+/** 像会话页一样把跳转结果回灌给时间线，并把当前所在的消息位置显示出来供断言。 */
+function NavigableTimeline({ initialIndex = 0, turns = 8 }: { initialIndex?: number; turns?: number }) {
+	const [activeIndex, setActiveIndex] = useState(initialIndex);
+	return (
+		<>
+			<MessageTimeline activeMessageIndex={activeIndex} messages={conversation(turns)} onNavigate={setActiveIndex} />
+			<output aria-label="Active message">{activeIndex}</output>
+		</>
+	);
+}
+
+function activeMessage(): string | null {
+	return screen.getByRole("status", { name: "Active message" }).textContent;
+}
+
 describe("MessageTimeline", () => {
 	it("stays hidden below the long-conversation threshold", () => {
 		render(<MessageTimeline activeMessageIndex={0} messages={conversation(7)} onNavigate={vi.fn()} />);
@@ -96,8 +111,7 @@ describe("MessageTimeline", () => {
 	});
 
 	it("filters by full conversation text and closes the stage after jumping to the match", async () => {
-		const onNavigate = vi.fn();
-		render(<MessageTimeline activeMessageIndex={0} messages={conversation(8)} onNavigate={onNavigate} />);
+		render(<NavigableTimeline />);
 		const user = userEvent.setup();
 		await user.click(screen.getByRole("button", { name: "View questions" }));
 		await user.type(screen.getByRole("searchbox", { name: "Search questions" }), "Answer 5");
@@ -106,18 +120,17 @@ describe("MessageTimeline", () => {
 		expect(screen.queryByRole("button", { name: "Question 1" })).toBeNull();
 
 		await user.click(match);
-		expect(onNavigate).toHaveBeenCalledWith(11);
+		expect(activeMessage()).toBe("11");
 		expect(screen.queryByRole("dialog")).toBeNull();
 	});
 
 	it("jumps to the first match when Enter is pressed in the search field", async () => {
-		const onNavigate = vi.fn();
-		render(<MessageTimeline activeMessageIndex={0} messages={conversation(8)} onNavigate={onNavigate} />);
+		render(<NavigableTimeline />);
 		const user = userEvent.setup();
 		await user.click(screen.getByRole("button", { name: "View questions" }));
 		await user.type(screen.getByRole("searchbox", { name: "Search questions" }), "launch{Enter}");
 
-		expect(onNavigate).toHaveBeenCalledWith(10);
+		expect(activeMessage()).toBe("10");
 		expect(screen.queryByRole("dialog")).toBeNull();
 	});
 
@@ -147,11 +160,10 @@ describe("MessageTimeline", () => {
 	});
 
 	it("jumps from a rail tick without opening the outline list", async () => {
-		const onNavigate = vi.fn();
-		render(<MessageTimeline activeMessageIndex={0} messages={conversation(8)} onNavigate={onNavigate} />);
+		render(<NavigableTimeline initialIndex={6} />);
 
 		await userEvent.click(screen.getByRole("button", { name: "Jump to Question 0" }));
-		expect(onNavigate).toHaveBeenCalledWith(0);
+		expect(activeMessage()).toBe("0");
 		expect(screen.queryByRole("searchbox", { name: "Search questions" })).toBeNull();
 	});
 
