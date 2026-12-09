@@ -38,41 +38,33 @@ function Content({ approval }: { approval: ActiveActionApproval }): JSX.Element 
 	const operationKey = npm ? "install-from-npm" : "install-from-path";
 	const source = npm ? "npm" : "archive";
 	const fact = (
-		key: "folder" | "requested" | "afterInstall" | "permissions" | "digest",
+		key: "requested" | "afterInstall" | "permissions" | "digest",
 		value: string,
-		wide?: boolean,
-	): PluginInstallStageFact => ({
-		key,
-		label: t(`manageApproval.plugins.stage.facts.${key}`),
-		value,
-		wide,
-	});
+		extra?: Pick<PluginInstallStageFact, "mono" | "tone">,
+	): PluginInstallStageFact => ({ key, label: t(`manageApproval.plugins.stage.facts.${key}`), value, ...extra });
 
 	const identity = npm
-		? { name: npm.packageName, detail: input?.expectedId }
+		? { name: npm.packageName, version: npm.resolvedVersion ?? input?.expectedVersion, detail: input?.expectedId }
 		: identifyPluginPath(path);
 	const facts: PluginInstallStageFact[] = [];
 	if (input) {
-		if (npm) facts.push(fact("requested", npm.requestedSpec));
-		else if (identity.detail) facts.push(fact("folder", identity.detail, true));
+		if (npm) facts.push(fact("requested", npm.requestedSpec, { mono: true }));
+		const enable = input.enable !== false;
 		facts.push(
-			fact(
-				"afterInstall",
-				t(`manageApproval.plugins.stage.${input.enable === false ? "keepDisabled" : "enable"}`),
-			),
+			fact("afterInstall", t(`manageApproval.plugins.stage.${enable ? "enable" : "keepDisabled"}`), {
+				tone: enable ? "on" : undefined,
+			}),
 		);
-		if (input.grantedPermissions?.length)
-			facts.push(fact("permissions", input.grantedPermissions.join(", "), true));
-		if (input.expectedSha256) facts.push(fact("digest", shortDigest(input.expectedSha256), true));
+		if (input.grantedPermissions?.length) facts.push(fact("permissions", input.grantedPermissions.join(", ")));
+		if (input.expectedSha256) facts.push(fact("digest", shortDigest(input.expectedSha256), { mono: true }));
 	}
 
 	return (
 		<PluginInstallApprovalStage
 			source={source}
 			name={identity.name}
-			// npm 卡片的副标题是插件 ID，本地包是所在文件夹（已在事实里整行给出，不再重复）。
-			detail={npm ? identity.detail : undefined}
-			version={npm?.resolvedVersion ?? input?.expectedVersion}
+			version={identity.version ?? input?.expectedVersion}
+			detail={identity.detail}
 			field={input && !npm ? { label: t("manageApproval.fields.path"), value: path, onChange: setPath } : undefined}
 			facts={facts}
 			fallback={input ? undefined : <ApprovalRawFallback input={request.input} />}
@@ -85,6 +77,7 @@ function Content({ approval }: { approval: ActiveActionApproval }): JSX.Element 
 				confirm: t(`manageApproval.plugins.ops.${operationKey}.confirm`),
 				reject: t("actionApproval.reject"),
 				responding: t("actionApproval.processing"),
+				edit: t("manageApproval.plugins.stage.edit"),
 			}}
 			responding={responding}
 			countdown={approval.countdown.formatted}

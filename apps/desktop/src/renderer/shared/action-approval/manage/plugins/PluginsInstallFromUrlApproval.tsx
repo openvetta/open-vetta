@@ -40,13 +40,22 @@ function Content({ approval }: { approval: ActiveActionApproval }): JSX.Element 
 	const [url, setUrl] = useState(input?.url ?? "");
 	const identity = identifyPluginUrl(url);
 	const protocol = protocolOf(url);
-	const facts: PluginInstallStageFact[] = [];
-	if (identity.detail) facts.push({ key: "host", label: t("manageApproval.plugins.stage.facts.host"), value: identity.detail });
-	if (protocol) facts.push({ key: "protocol", label: t("manageApproval.plugins.stage.facts.protocol"), value: protocol });
+	const facts: PluginInstallStageFact[] = protocol
+		? [
+				{
+					key: "protocol",
+					label: t("manageApproval.plugins.stage.facts.protocol"),
+					value: protocol,
+					tone: protocol === "HTTPS" ? undefined : "warn",
+				},
+			]
+		: [];
 	return (
 		<PluginInstallApprovalStage
 			source="url"
 			name={identity.name}
+			version={identity.version}
+			detail={identity.detail}
 			field={input ? { label: t("manageApproval.fields.url"), value: url, onChange: setUrl } : undefined}
 			facts={facts}
 			fallback={input ? undefined : <ApprovalRawFallback input={request.input} />}
@@ -59,6 +68,7 @@ function Content({ approval }: { approval: ActiveActionApproval }): JSX.Element 
 				confirm: t("manageApproval.plugins.ops.install-from-url.confirm"),
 				reject: t("actionApproval.reject"),
 				responding: t("actionApproval.processing"),
+				edit: t("manageApproval.plugins.stage.edit"),
 			}}
 			responding={responding}
 			countdown={approval.countdown.formatted}

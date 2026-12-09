@@ -545,16 +545,15 @@
 					"npm": "从 npm 安装插件"
 				},
 				"facts": {
-					"host": "主机",
 					"protocol": "协议",
-					"folder": "所在文件夹",
 					"requested": "请求版本",
 					"afterInstall": "安装后",
 					"permissions": "授予权限",
 					"digest": "SHA-256"
 				},
 				"enable": "立即启用",
-				"keepDisabled": "保持停用"
+				"keepDisabled": "保持停用",
+				"edit": "修改"
 			}
 		},
 		"im": {

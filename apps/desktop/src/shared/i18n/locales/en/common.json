@@ -545,16 +545,15 @@
 					"npm": "Install a plugin from npm"
 				},
 				"facts": {
-					"host": "Host",
 					"protocol": "Protocol",
-					"folder": "Folder",
 					"requested": "Requested version",
 					"afterInstall": "After install",
 					"permissions": "Permissions granted",
 					"digest": "SHA-256"
 				},
 				"enable": "Enable right away",
-				"keepDisabled": "Keep disabled"
+				"keepDisabled": "Keep disabled",
+				"edit": "Edit"
 			}
 		},
 		"im": {

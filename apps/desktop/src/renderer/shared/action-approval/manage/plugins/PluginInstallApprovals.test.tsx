@@ -31,6 +31,10 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
+const edit = async (label: string) => {
+	await userEvent.click(screen.getByRole("button", { name: "manageApproval.plugins.stage.edit" }));
+	return screen.getByLabelText(label);
+};
 const confirm = (key: string) => screen.getByRole("button", { name: `manageApproval.plugins.ops.${key}.confirm` });
 
 describe("从 URL 安装插件的舞台", () => {
@@ -38,13 +42,15 @@ describe("从 URL 安装插件的舞台", () => {
 		input = { operation: "install-from-url", url: "https://cdn.example.com/p/demo-1.0.0.vettapkg" };
 	});
 
-	it("以文件名做标题、主机做事实，确认时提交用户改过的地址", async () => {
+	it("以文件名做标题、拆出版本、主机做副标题，点笔改地址后提交改过的地址", async () => {
 		render(<PluginsInstallFromUrlApproval />);
 		expect(screen.getByRole("dialog")).toBeTruthy();
-		expect(screen.getByText("demo-1.0.0")).toBeTruthy();
+		expect(screen.getByText("demo")).toBeTruthy();
+		expect(screen.getByText("v1.0.0")).toBeTruthy();
 		expect(screen.getByText("cdn.example.com")).toBeTruthy();
+		expect(screen.getByText("/demo-1.0.0.vettapkg")).toBeTruthy();
 
-		const field = screen.getByLabelText("manageApproval.fields.url");
+		const field = await edit("manageApproval.fields.url");
 		await userEvent.clear(field);
 		await userEvent.type(field, " https://mirror.example.org/other.vettapkg ");
 		expect(screen.getByText("other")).toBeTruthy();
@@ -56,7 +62,7 @@ describe("从 URL 安装插件的舞台", () => {
 
 	it("地址清空后不能确认；拒绝按钮带倒计时并回绝请求", async () => {
 		render(<PluginsInstallFromUrlApproval />);
-		await userEvent.clear(screen.getByLabelText("manageApproval.fields.url"));
+		await userEvent.clear(await edit("manageApproval.fields.url"));
 		expect(confirm("install-from-url")).toHaveProperty("disabled", true);
 		await userEvent.click(screen.getByRole("button", { name: /^actionApproval\.reject.*30s$/ }));
 		expect(rejected).toBe(1);
@@ -75,11 +81,11 @@ describe("从本地或 npm 安装插件的舞台", () => {
 	it("本地包：路径可改，确认时保留宿主校验字段", async () => {
 		input = { operation: "install-from-path", path: "/dist/git-0.8.0.vettapkg", expectedSha256: "f".repeat(64) };
 		render(<PluginsInstallFromPathApproval />);
-		expect(screen.getByText("git-0.8.0")).toBeTruthy();
-		expect(screen.getByText("/dist")).toBeTruthy();
+		expect(screen.getByText("git")).toBeTruthy();
+		expect(screen.getByText("v0.8.0")).toBeTruthy();
 		expect(screen.getByText("manageApproval.plugins.stage.enable")).toBeTruthy();
 
-		const field = screen.getByLabelText("manageApproval.fields.path");
+		const field = await edit("manageApproval.fields.path");
 		await userEvent.clear(field);
 		await userEvent.type(field, "/dist/git-0.8.1.vettapkg");
 		await userEvent.click(confirm("install-from-path"));
@@ -109,7 +115,7 @@ describe("从本地或 npm 安装插件的舞台", () => {
 		expect(screen.getByText("v0.8.0")).toBeTruthy();
 		expect(screen.getByText("vetta.git")).toBeTruthy();
 		expect(screen.getByText("latest")).toBeTruthy();
-		expect(screen.queryByLabelText("manageApproval.fields.path")).toBeNull();
+		expect(screen.queryByRole("button", { name: "manageApproval.plugins.stage.edit" })).toBeNull();
 		await userEvent.click(confirm("install-from-npm"));
 		expect(approved).toHaveLength(1);
 	});
