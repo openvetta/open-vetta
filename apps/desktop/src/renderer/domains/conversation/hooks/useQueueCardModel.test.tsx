@@ -15,6 +15,7 @@ import {
 	isCompactingAtom,
 	mentionedFilesAtom,
 	pendingMessageEditAtom,
+	sessionInputDraftMapAtom,
 } from "@shared/store/atoms";
 import { messageQueueBySessionAtom } from "@shared/store/message-queue-atoms";
 import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
@@ -262,7 +263,7 @@ describe("QueueCard 立即发送与撤回修改用户流程", () => {
 		expect(store.get(messageQueueBySessionAtom).get("session-1")).toBeUndefined();
 	});
 
-	it("撤回竞态（条目刚被消费返回 null）或已切走会话时，不污染当前输入框", async () => {
+	it("撤回竞态（返回 null 不污染输入框；切走会话时保留到原会话草稿而不污染新会话）", async () => {
 		const store = createStore();
 		store.set(
 			messageQueueBySessionAtom,
@@ -286,7 +287,7 @@ describe("QueueCard 立即发送与撤回修改用户流程", () => {
 		expect(store.get(inputValueAtom)).toBe("");
 		expect(store.get(focusInputRequestAtom)).toBe(0);
 
-		// 切换会话后不污染新会话输入框。
+		// 切换会话后不污染新会话输入框，但把撤回内容保存到原会话草稿桶，切回后可继续编辑。
 		let resolveRecall: ((value: RuntimeRecalledQueuedMessage | null) => void) | undefined;
 		stubVettaSession({
 			recallQueuedMessage: vi.fn(
@@ -313,5 +314,91 @@ describe("QueueCard 立即发送与撤回修改用户流程", () => {
 		});
 
 		expect(store.get(inputValueAtom)).toBe("会话二草稿");
+		expect(store.get(sessionInputDraftMapAtom)["/repo/s1.jsonl"]).toMatchObject({
+			text: "会话一消息",
+		});
+	});
+
+	it("撤回 IPC 飞行期间用户在输入框新敲了内容时，不直接覆盖而是弹确认框", async () => {
+		const store = createStore();
+		store.set(
+			messageQueueBySessionAtom,
+			new Map([["session-1", [{ id: "q-typing", behavior: "followUp", kind: "message", displayText: "旧排队消息" }]]]),
+		);
+		let resolveRecall: ((value: RuntimeRecalledQueuedMessage | null) => void) | undefined;
+		stubVettaSession({
+			recallQueuedMessage: () =>
+				new Promise<RuntimeRecalledQueuedMessage | null>((resolve) => {
+					resolveRecall = resolve;
+				}),
+		});
+
+		render(
+			<Provider store={store}>
+				<QueueCard runtimeId="session-1" onSendNow={vi.fn()} />
+			</Provider>,
+		);
+
+		fireEvent.click(screen.getByRole("button", { name: "撤回修改" }));
+		// 模拟用户在 IPC 返回前已经开始输入新内容。
+		store.set(inputValueAtom, "刚刚打的新字");
+		await act(async () => {
+			resolveRecall?.({ id: "q-typing", text: "旧排队消息" });
+		});
+
+		// 不应静默覆盖新字，而是弹出覆盖确认框。
+		expect(store.get(inputValueAtom)).toBe("刚刚打的新字");
+		const dialog = store.get(confirmDialogAtom);
+		expect(dialog).not.toBeNull();
+
+		await act(async () => {
+			dialog?.onConfirm(false);
+		});
+		expect(store.get(inputValueAtom)).toBe("旧排队消息");
+	});
+
+	it("连续点击两条不同消息的撤回修改时，单飞保护避免第二条并发覆盖第一条", async () => {
+		const store = createStore();
+		store.set(
+			messageQueueBySessionAtom,
+			new Map([
+				[
+					"session-1",
+					[
+						{ id: "q-1", behavior: "followUp", kind: "message", displayText: "第一条" },
+						{ id: "q-2", behavior: "followUp", kind: "message", displayText: "第二条" },
+					],
+				],
+			]),
+		);
+		const requestedIds: string[] = [];
+		let resolveFirst: ((value: RuntimeRecalledQueuedMessage | null) => void) | undefined;
+		stubVettaSession({
+			recallQueuedMessage: (_sessionId: string, itemId: string) => {
+				requestedIds.push(itemId);
+				return new Promise<RuntimeRecalledQueuedMessage | null>((resolve) => {
+					if (itemId === "q-1") resolveFirst = resolve;
+					else resolve({ id: itemId, text: "第二条" });
+				});
+			},
+		});
+
+		render(
+			<Provider store={store}>
+				<QueueCard runtimeId="session-1" onSendNow={vi.fn()} />
+			</Provider>,
+		);
+
+		const editButtons = screen.getAllByRole("button", { name: "撤回修改" });
+		fireEvent.click(editButtons[0]);
+		fireEvent.click(editButtons[1]);
+
+		expect(requestedIds).toEqual(["q-1"]);
+		await act(async () => {
+			resolveFirst?.({ id: "q-1", text: "第一条" });
+		});
+
+		expect(store.get(inputValueAtom)).toBe("第一条");
+		expect(store.get(messageQueueBySessionAtom).get("session-1")?.map((item) => item.id)).toEqual(["q-2"]);
 	});
 });

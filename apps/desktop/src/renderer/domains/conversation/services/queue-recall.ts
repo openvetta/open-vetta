@@ -2,6 +2,7 @@ import { type ConversationUserMessageViewModel, userAuthoredText } from "@shared
 import { deriveAttachments, type InputSegment, parseInputSegments, segmentsToText } from "@shared/lib/input-tokens";
 import { pathBasename } from "@shared/lib/utils";
 import {
+	type AppshotAttachment,
 	type AttachedImage,
 	appshotAttachmentAtom,
 	attachedImagesAtom,
@@ -14,6 +15,9 @@ import {
 	mentionedFilesAtom,
 	pendingMessageEditAtom,
 	persistCurrentSessionInputDraft,
+	persistSessionInputDraft,
+	type SessionInputDraft,
+	sessionInputDraftMapAtom,
 } from "@shared/store/atoms";
 import type { RuntimeRecalledQueuedMessage } from "@vetta/runtime-core";
 import { getDefaultStore } from "jotai";
@@ -36,6 +40,48 @@ export function composerHasDraft(store: JotaiStore = getDefaultStore()): boolean
 		store.get(appshotAttachmentAtom) !== null ||
 		store.get(browserCapturesAtom).length > 0
 	);
+}
+
+/** 当前输入框内容指纹，用于判断异步撤回 IPC 期间用户是否修改了草稿。 */
+export function composerDraftSnapshot(store: JotaiStore = getDefaultStore()): {
+	readonly text: string;
+	readonly segments: readonly InputSegment[];
+	readonly attachedImages: readonly AttachedImage[];
+	readonly mentionedFiles: readonly MentionedFile[];
+	readonly appshot: AppshotAttachment | null;
+	readonly browserCaptures: readonly BrowserCapture[];
+} {
+	return {
+		text: store.get(inputValueAtom),
+		segments: store.get(inputSegmentsAtom),
+		attachedImages: store.get(attachedImagesAtom),
+		mentionedFiles: store.get(mentionedFilesAtom),
+		appshot: store.get(appshotAttachmentAtom),
+		browserCaptures: store.get(browserCapturesAtom),
+	};
+}
+
+export function composerDraftChangedSince(
+	before: ReturnType<typeof composerDraftSnapshot>,
+	store: JotaiStore = getDefaultStore(),
+): boolean {
+	return (
+		store.get(inputValueAtom) !== before.text ||
+		store.get(inputSegmentsAtom) !== before.segments ||
+		store.get(attachedImagesAtom) !== before.attachedImages ||
+		store.get(mentionedFilesAtom) !== before.mentionedFiles ||
+		store.get(appshotAttachmentAtom) !== before.appshot ||
+		store.get(browserCapturesAtom) !== before.browserCaptures
+	);
+}
+
+export interface RecalledComposerDraft {
+	readonly text: string;
+	readonly segments: InputSegment[];
+	readonly attachedImages: AttachedImage[];
+	readonly mentionedFiles: MentionedFile[];
+	readonly appshot: AppshotAttachment | null;
+	readonly browserCaptures: BrowserCapture[];
 }
 
 function matchesSkillRef(segment: InputSegment, ref: { readonly kind: string; readonly name: string }): boolean {
@@ -128,15 +174,15 @@ function toAttachedImages(
 }
 
 /**
- * 将已从 kernel 原子撤回的排队消息还原回当前输入框并聚焦。
+ * 从 kernel 原子撤回结果构建可还原的输入框草稿，并清理对应的排队前端快照。
  * 同会话内优先复用 conversationFeed.queuedUsers 中的富快照（保留 inputSegments/appshot），
  * 跨重启或外部入队则从 kernel 返回的 RuntimeRecalledQueuedMessage 完整重建。
  */
-export function restoreRecalledQueuedMessageToComposer(
+export function buildRecalledComposerDraft(
 	runtimeId: string,
 	recalled: RuntimeRecalledQueuedMessage,
 	store: JotaiStore = getDefaultStore(),
-): void {
+): RecalledComposerDraft {
 	const feed = store.get(conversationFeedAtom);
 	const queuedSnapshot = recalled.messageId
 		? feed.queuedUsers.find((user) => user.id === recalled.messageId)
@@ -149,7 +195,7 @@ export function restoreRecalledQueuedMessageToComposer(
 	let segments: InputSegment[];
 	let attachedImages: AttachedImage[];
 	let browserCaptures: BrowserCapture[];
-	let appshot: ConversationUserMessageViewModel["appshot"] | null;
+	let appshot: AppshotAttachment | null;
 
 	if (queuedSnapshot) {
 		segments = buildSegmentsFromSnapshot(queuedSnapshot);
@@ -170,15 +216,60 @@ export function restoreRecalledQueuedMessageToComposer(
 		appshot = null;
 	}
 
+	return {
+		text: segmentsToText(segments),
+		segments,
+		attachedImages,
+		mentionedFiles: toMentionedFiles(segments),
+		appshot,
+		browserCaptures,
+	};
+}
+
+/** 将已构建好的撤回草稿写入当前活跃输入框并聚焦。 */
+export function applyRecalledDraftToComposer(
+	draft: RecalledComposerDraft,
+	store: JotaiStore = getDefaultStore(),
+): void {
 	store.set(pendingMessageEditAtom, null);
-	store.set(inputSegmentsAtom, segments);
-	store.set(inputValueAtom, segmentsToText(segments));
-	store.set(attachedImagesAtom, attachedImages);
-	store.set(mentionedFilesAtom, toMentionedFiles(segments));
-	store.set(appshotAttachmentAtom, appshot);
-	store.set(browserCapturesAtom, browserCaptures);
+	store.set(inputSegmentsAtom, draft.segments);
+	store.set(inputValueAtom, draft.text);
+	store.set(attachedImagesAtom, draft.attachedImages);
+	store.set(mentionedFilesAtom, draft.mentionedFiles);
+	store.set(appshotAttachmentAtom, draft.appshot);
+	store.set(browserCapturesAtom, draft.browserCaptures);
 	if (store === getDefaultStore()) {
 		persistCurrentSessionInputDraft();
 	}
 	store.set(focusInputRequestAtom, (previous) => previous + 1);
+}
+
+/** 撤回 IPC 返回前已切走会话时，将撤回内容保存到原会话的草稿桶，切回后仍可编辑。 */
+export function saveRecalledDraftToSession(
+	draftKey: string,
+	draft: RecalledComposerDraft,
+	store: JotaiStore = getDefaultStore(),
+): void {
+	if (!draftKey) return;
+	const sessionDraft: SessionInputDraft = {
+		text: draft.text,
+		segments: draft.segments.slice(),
+		appshot: draft.appshot,
+		captures: draft.browserCaptures,
+	};
+	if (store === getDefaultStore()) {
+		persistSessionInputDraft(draftKey, sessionDraft);
+		return;
+	}
+	const prev = store.get(sessionInputDraftMapAtom);
+	store.set(sessionInputDraftMapAtom, { ...prev, [draftKey]: sessionDraft });
+}
+
+/** 一步完成构建并写回当前输入框（适用于无竞态路径）。 */
+export function restoreRecalledQueuedMessageToComposer(
+	runtimeId: string,
+	recalled: RuntimeRecalledQueuedMessage,
+	store: JotaiStore = getDefaultStore(),
+): void {
+	applyRecalledDraftToComposer(buildRecalledComposerDraft(runtimeId, recalled, store), store);
 }

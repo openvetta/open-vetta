@@ -1,4 +1,4 @@
-import { activeSessionAtom, confirmDialogAtom, isCompactingAtom } from "@shared/store/atoms";
+import { activeInputDraftKeyAtom, activeSessionAtom, confirmDialogAtom, isCompactingAtom } from "@shared/store/atoms";
 import {
 	getQueueForSession,
 	isQueuePausedForSession,
@@ -10,7 +10,14 @@ import type { QueueCardItem, QueueCardPausedBanner, QueueCardViewLabels } from "
 import { useAtomValue, useSetAtom, useStore } from "jotai";
 import { useCallback, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { composerHasDraft, restoreRecalledQueuedMessageToComposer } from "../services/queue-recall";
+import {
+	applyRecalledDraftToComposer,
+	buildRecalledComposerDraft,
+	composerDraftChangedSince,
+	composerDraftSnapshot,
+	composerHasDraft,
+	saveRecalledDraftToSession,
+} from "../services/queue-recall";
 
 export interface QueueCardModel {
 	items: QueueCardItem[];
@@ -33,7 +40,8 @@ export function useQueueCardModel(runtimeId: string): QueueCardModel {
 	const setConfirmDialog = useSetAtom(confirmDialogAtom);
 	const fullItems = getQueueForSession(queueMap, runtimeId);
 	const isCompacting = useAtomValue(isCompactingAtom);
-	const recallingIdsRef = useRef(new Set<string>());
+	// 单飞锁：同一会话一次只允许一条撤回在途，避免连续点两条不同消息互相覆盖。
+	const recallingRef = useRef(false);
 
 	const items = useMemo<QueueCardItem[]>(() => {
 		const compactionIndex = fullItems.findIndex((item) => item.kind === "context_compaction");
@@ -69,29 +77,56 @@ export function useQueueCardModel(runtimeId: string): QueueCardModel {
 
 	const performRecall = useCallback(
 		async (id: string) => {
-			if (recallingIdsRef.current.has(id)) return;
-			const activeRuntimeId = store.get(activeSessionAtom)?.runtimeId;
-			if (activeRuntimeId && activeRuntimeId !== runtimeId) return;
-			recallingIdsRef.current.add(id);
+			if (recallingRef.current) return;
+			const originSession = store.get(activeSessionAtom);
+			if (originSession && originSession.runtimeId !== runtimeId) return;
+			const originDraftKey = originSession?.sessionPath ?? store.get(activeInputDraftKeyAtom) ?? "";
+			const beforeSnapshot = composerDraftSnapshot(store);
+			recallingRef.current = true;
 			try {
 				const recalled = await window.vetta.session.recallQueuedMessage(runtimeId, id);
 				if (!recalled) return;
 				const latestQueue = getQueueForSession(store.get(messageQueueBySessionAtom), runtimeId);
 				setQueue({ runtimeId, items: latestQueue.filter((item) => item.id !== id) });
-				const currentRuntimeId = store.get(activeSessionAtom)?.runtimeId;
-				if (currentRuntimeId && currentRuntimeId !== runtimeId) return;
-				restoreRecalledQueuedMessageToComposer(runtimeId, recalled, store);
+				const draft = buildRecalledComposerDraft(runtimeId, recalled, store);
+
+				const currentSession = store.get(activeSessionAtom);
+				if (currentSession && currentSession.runtimeId !== runtimeId) {
+					// 用户已在 IPC 飞行期间切走会话：不污染新会话输入框，但把撤回内容保存到原会话草稿桶，切回后可继续编辑。
+					saveRecalledDraftToSession(originDraftKey, draft, store);
+					return;
+				}
+				if (composerDraftChangedSince(beforeSnapshot, store) && composerHasDraft(store)) {
+					// IPC 飞行期间用户在输入框新敲了内容：不静默覆盖，弹确认框让用户决定。
+					setConfirmDialog({
+						title: t("messageList.edit.overwriteDraftTitle"),
+						message: t("inputBar.drawer.queueEditOverwriteBody"),
+						confirmLabel: t("messageList.edit.overwriteDraftConfirm"),
+						cancelLabel: t("messageList.interrupt.cancel"),
+						onConfirm: () => {
+							const active = store.get(activeSessionAtom);
+							if (active && active.runtimeId !== runtimeId) {
+								saveRecalledDraftToSession(originDraftKey, draft, store);
+								return;
+							}
+							applyRecalledDraftToComposer(draft, store);
+						},
+					});
+					return;
+				}
+				applyRecalledDraftToComposer(draft, store);
 			} catch (err) {
 				console.warn("[useQueueCardModel] recall failed", err);
 			} finally {
-				recallingIdsRef.current.delete(id);
+				recallingRef.current = false;
 			}
 		},
-		[runtimeId, setQueue, store],
+		[runtimeId, setConfirmDialog, setQueue, store, t],
 	);
 
 	const onEdit = useCallback(
 		(id: string) => {
+			if (recallingRef.current) return;
 			const start = (): void => {
 				void performRecall(id);
 			};
