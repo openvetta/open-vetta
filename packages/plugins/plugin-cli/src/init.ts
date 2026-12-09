@@ -31,6 +31,10 @@ function json(value: unknown): string {
 	return `${JSON.stringify(value, null, "\t")}\n`;
 }
 
+/** Single-color placeholder; Vetta tints or plates it to fit the theme. Replace it with your own. */
+const TEMPLATE_ICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/><path d="M17.5 3v7M14 6.5h7"/></svg>
+`;
+
 export function initPluginProject(input: InitPluginInput): InitPluginResult {
 	if (!PLUGIN_ID_PATTERN.test(input.pluginId)) {
 		throw new Error(`Invalid plugin id ${JSON.stringify(input.pluginId)}: use lowercase kebab-case starting with a letter`);
@@ -54,7 +58,9 @@ export function initPluginProject(input: InitPluginInput): InitPluginResult {
 			permissions: [],
 			description: input.displayName,
 			author: "",
-			icon: "solar:widget-add-bold",
+			// 随包文件而不是 Iconify 名：Iconify 类要插件自己的样式表带上规则、插件激活后才有，
+			// 安装确认、停用状态和设置页里会画成空白。
+			icon: "icon.svg",
 			guidingWords: [],
 		}),
 		"package.json": json({
@@ -135,6 +141,7 @@ export default definePlugin({
 		// dist/ 刻意不忽略：插件通过仓库目录分发时，宿主直接读 plugin.json 指向的 entry 与
 		// styles，它不会替你构建——目录里没有构建产物就装不上，而且那是一个只在别人机器上
 		// 复现的失败。
+		"icon.svg": TEMPLATE_ICON_SVG,
 		".gitignore": "release/\nnode_modules/\n",
 		"AGENTS.md": renderAgentsGuide({ pluginId: input.pluginId, displayName: input.displayName }),
 	};
