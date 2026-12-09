@@ -1,13 +1,18 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { formatApprovalWhyConfirm } from "../../approvalCopy";
 import { type ActiveActionApproval, useActionApproval } from "../../useActionApproval";
 import { ApprovalRawFallback } from "../ApprovalParts";
-import { PluginInstallApprovalStage, type PluginInstallStageFact } from "./PluginInstallApprovalStage";
+import {
+	PLUGIN_SOURCE_ICONS,
+	PluginApprovalStage,
+	PluginStageAddressRow,
+	type PluginStageFact,
+} from "./PluginApprovalStage";
 import {
 	buildInstallFromPathApprovalInput,
 	type PluginInstallFromPathApprovalInput,
 } from "./plugin-install-approval-input";
+import { pluginStageCommonCopy } from "./usePluginStageTarget";
 import { identifyPluginPath, shortDigest } from "./plugin-install-identity";
 
 function parseInput(input: unknown): PluginInstallFromPathApprovalInput | null {
@@ -40,13 +45,13 @@ function Content({ approval }: { approval: ActiveActionApproval }): JSX.Element 
 	const fact = (
 		key: "requested" | "afterInstall" | "permissions" | "digest",
 		value: string,
-		extra?: Pick<PluginInstallStageFact, "mono" | "tone">,
-	): PluginInstallStageFact => ({ key, label: t(`manageApproval.plugins.stage.facts.${key}`), value, ...extra });
+		extra?: Pick<PluginStageFact, "mono" | "tone">,
+	): PluginStageFact => ({ key, label: t(`manageApproval.plugins.stage.facts.${key}`), value, ...extra });
 
 	const identity = npm
 		? { name: npm.packageName, version: npm.resolvedVersion ?? input?.expectedVersion, detail: input?.expectedId }
 		: identifyPluginPath(path);
-	const facts: PluginInstallStageFact[] = [];
+	const facts: PluginStageFact[] = [];
 	if (input) {
 		if (npm) facts.push(fact("requested", npm.requestedSpec, { mono: true }));
 		const enable = input.enable !== false;
@@ -60,24 +65,28 @@ function Content({ approval }: { approval: ActiveActionApproval }): JSX.Element 
 	}
 
 	return (
-		<PluginInstallApprovalStage
-			source={source}
+		<PluginApprovalStage
+			tag={{ icon: PLUGIN_SOURCE_ICONS[source], label: t(`manageApproval.plugins.stage.sources.${source}`) }}
 			name={identity.name}
 			version={identity.version ?? input?.expectedVersion}
 			detail={identity.detail}
-			field={input && !npm ? { label: t("manageApproval.fields.path"), value: path, onChange: setPath } : undefined}
+			rows={
+				input && !npm ? (
+					<PluginStageAddressRow
+						label={t("manageApproval.fields.path")}
+						value={path}
+						onChange={setPath}
+						editLabel={t("manageApproval.plugins.stage.edit")}
+					/>
+				) : undefined
+			}
 			facts={facts}
 			fallback={input ? undefined : <ApprovalRawFallback input={request.input} />}
 			copy={{
-				eyebrow: t("manageApproval.plugins.stage.eyebrow"),
-				source: t(`manageApproval.plugins.stage.sources.${source}`),
+				...pluginStageCommonCopy(t, request.permission, "install"),
 				title: t(`manageApproval.plugins.stage.titles.${source}`),
 				summary: t(`manageApproval.plugins.ops.${operationKey}.summary`),
-				whyConfirm: formatApprovalWhyConfirm(t, request.permission),
 				confirm: t(`manageApproval.plugins.ops.${operationKey}.confirm`),
-				reject: t("actionApproval.reject"),
-				responding: t("actionApproval.processing"),
-				edit: t("manageApproval.plugins.stage.edit"),
 			}}
 			responding={responding}
 			countdown={approval.countdown.formatted}

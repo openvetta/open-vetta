@@ -1,9 +1,14 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { formatApprovalWhyConfirm } from "../../approvalCopy";
 import { type ActiveActionApproval, useActionApproval } from "../../useActionApproval";
 import { ApprovalRawFallback } from "../ApprovalParts";
-import { PluginInstallApprovalStage, type PluginInstallStageFact } from "./PluginInstallApprovalStage";
+import {
+	PLUGIN_SOURCE_ICONS,
+	PluginApprovalStage,
+	PluginStageAddressRow,
+	type PluginStageFact,
+} from "./PluginApprovalStage";
+import { pluginStageCommonCopy } from "./usePluginStageTarget";
 import { identifyPluginUrl } from "./plugin-install-identity";
 
 interface InputData {
@@ -40,7 +45,7 @@ function Content({ approval }: { approval: ActiveActionApproval }): JSX.Element 
 	const [url, setUrl] = useState(input?.url ?? "");
 	const identity = identifyPluginUrl(url);
 	const protocol = protocolOf(url);
-	const facts: PluginInstallStageFact[] = protocol
+	const facts: PluginStageFact[] = protocol
 		? [
 				{
 					key: "protocol",
@@ -51,24 +56,28 @@ function Content({ approval }: { approval: ActiveActionApproval }): JSX.Element 
 			]
 		: [];
 	return (
-		<PluginInstallApprovalStage
-			source="url"
+		<PluginApprovalStage
+			tag={{ icon: PLUGIN_SOURCE_ICONS.url, label: t("manageApproval.plugins.stage.sources.url") }}
 			name={identity.name}
 			version={identity.version}
 			detail={identity.detail}
-			field={input ? { label: t("manageApproval.fields.url"), value: url, onChange: setUrl } : undefined}
+			rows={
+				input ? (
+					<PluginStageAddressRow
+						label={t("manageApproval.fields.url")}
+						value={url}
+						onChange={setUrl}
+						editLabel={t("manageApproval.plugins.stage.edit")}
+					/>
+				) : undefined
+			}
 			facts={facts}
 			fallback={input ? undefined : <ApprovalRawFallback input={request.input} />}
 			copy={{
-				eyebrow: t("manageApproval.plugins.stage.eyebrow"),
-				source: t("manageApproval.plugins.stage.sources.url"),
+				...pluginStageCommonCopy(t, request.permission, "install"),
 				title: t("manageApproval.plugins.stage.titles.url"),
 				summary: t("manageApproval.plugins.ops.install-from-url.summary"),
-				whyConfirm: formatApprovalWhyConfirm(t, request.permission),
 				confirm: t("manageApproval.plugins.ops.install-from-url.confirm"),
-				reject: t("actionApproval.reject"),
-				responding: t("actionApproval.processing"),
-				edit: t("manageApproval.plugins.stage.edit"),
 			}}
 			responding={responding}
 			countdown={approval.countdown.formatted}
