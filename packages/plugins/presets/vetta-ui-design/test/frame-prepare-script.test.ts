@@ -312,6 +312,17 @@ describe("canvas tile", () => {
 		expect(posted).toEqual([]);
 	});
 
+	it("hands the window back unpositioned to a whole-frame capture that cuts in between two tiles", async () => {
+		window.history.replaceState(null, "", "/tall");
+		run(tilePrepareScript("tall", frame, tile));
+		await settle();
+		expect(document.getElementById("vetd-raster-tile")).not.toBeNull();
+
+		run(framePrepareScript("login"));
+		expect(document.getElementById("vetd-raster-tile")).toBeNull();
+		expect(ready()).toBe(false);
+	});
+
 	it("still switches frames for a continued tile when the window shows another frame", async () => {
 		window.history.replaceState(null, "", "/other");
 		(window as PageWindow).__vetdPainted = "other";

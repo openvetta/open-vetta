@@ -33,6 +33,25 @@ it("scripts are self-contained expressions that mark and reset the scroller", ()
 	expect(SCROLL_RESET_SCRIPT).toContain("__vetdScrollAt = null");
 });
 
+it("prepare script drops the tile placement an unfinished stitch left on the shared window", () => {
+	const page = window as Window & { __vetdBooted?: boolean; __vetdPainted?: string | null };
+	window.history.replaceState(null, "", "/detail");
+	page.__vetdBooted = true;
+	page.__vetdPainted = "detail";
+	const style = document.createElement("style");
+	style.id = "vetd-raster-tile";
+	document.head.appendChild(style);
+	try {
+		new Function(scrollPrepareScript("detail", 0))();
+		expect(document.getElementById("vetd-raster-tile")).toBeNull();
+	} finally {
+		style.remove();
+		page.__vetdBooted = undefined;
+		page.__vetdPainted = undefined;
+		window.history.replaceState(null, "", "/");
+	}
+});
+
 it("prepare script re-targets the frame before scrolling and the ready expression waits for that scroll", () => {
 	const script = scrollPrepareScript('detail"quoted', 1200.6);
 	expect(script).toContain('var ID = "detail\\"quoted"');

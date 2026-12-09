@@ -251,8 +251,18 @@ export function withReloadRearm<T extends { prepareScript?: string; readyExpress
  *   白等一整个超时。这时脚本照 FramePainted 的顺序（一帧 → 字体 → 一帧）自己写回。
  *
  * 判断看地址而不看标记：标记可能刚被上一次（超时的）截图清空，看标记会再走进死等。
+ *
+ * 开头先撤掉分块的摆法（见 {@link TILE_CLEAR_STATEMENTS}）：交付会话是共用的，长图拼到一半
+ * 时别的截图可以插进来，不撤的话这一帧会排在上一帧定死的宽高里、还带着它的平移。
  */
 export function framePrepareScript(frameId: string): string {
+	return `(() => {
+	${TILE_CLEAR_STATEMENTS}
+	${armFrameScript(frameId)};
+})()`;
+}
+
+function armFrameScript(frameId: string): string {
 	const id = JSON.stringify(frameId);
 	return `(() => {
 	var ID = ${id};
@@ -381,6 +391,14 @@ async function stitchTallFrame(
 const TILE_STYLE_ID = "vetd-raster-tile";
 
 /**
+ * 撤掉分块的摆法（页面语句）。整屏截图和按滚动分块的脚本开头都带上：它们与长图拼接共用
+ * 交付会话，可能排在两块之间，或排在一次没截完的拼接后面。
+ */
+export const TILE_CLEAR_STATEMENTS = `var tileStyle = document.getElementById("${TILE_STYLE_ID}");
+	if (tileStyle) tileStyle.remove();
+	window.__vetdTileAt = null;`;
+
+/**
  * 画布位图一块的准备脚本：照常切帧，把根元素定成 frame 的尺寸、整体平移，让这一块落进
  * 视口。就绪信号见 {@link tileReadyExpression}。
  *
@@ -430,7 +448,7 @@ export function tilePrepareScript(
 		window.__vetdPrepareToken = {};
 		window.__vetdNavFrom = "";
 	} else {
-		${framePrepareScript(frameId)};
+		${armFrameScript(frameId)};
 	}
 	var TILE_TOKEN = window.__vetdPrepareToken;
 	var TILE_DEADLINE = Date.now() + 20000;
@@ -454,9 +472,7 @@ export function tilePrepareScript(
  * 不能接手一个被定死尺寸、平移过的根元素。挂在最后一块的 probeScript 上，出图之后才跑。
  */
 const TILE_RESET_SCRIPT = `(() => {
-	var style = document.getElementById("${TILE_STYLE_ID}");
-	if (style) style.remove();
-	window.__vetdTileAt = null;
+	${TILE_CLEAR_STATEMENTS}
 	return true;
 })()`;
 
