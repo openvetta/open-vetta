@@ -299,4 +299,25 @@ describe("canvas tile", () => {
 		await settle();
 		expect(ready()).toBe(false);
 	});
+
+	it("moves on to the next tile of an already painted frame after one paint, without re-painting the frame", async () => {
+		window.history.replaceState(null, "", "/tall");
+		run(tilePrepareScript("tall", frame, { ...tile, y: 0 }));
+		await settle();
+		run(tilePrepareScript("tall", frame, tile, true));
+		expect(ready()).toBe(false);
+		await Promise.resolve();
+		flushFrames();
+		expect(ready()).toBe(true);
+		expect(posted).toEqual([]);
+	});
+
+	it("still switches frames for a continued tile when the window shows another frame", async () => {
+		window.history.replaceState(null, "", "/other");
+		(window as PageWindow).__vetdPainted = "other";
+		run(tilePrepareScript("tall", frame, tile, true));
+		await settle();
+		expect(posted).toEqual([{ vetd: true, type: "show-frame", id: "tall" }]);
+		expect(ready()).toBe(false);
+	});
 });

@@ -354,7 +354,7 @@ async function stitchTallFrame(
 			const rect = { x: 0, y: tile.scrollTop, width: request.width, height: viewportHeight };
 			const shot = await shoot({
 				...scaled,
-				prepareScript: tilePrepareScript(request.frameId, frame, rect),
+				prepareScript: tilePrepareScript(request.frameId, frame, rect, !first),
 				readyExpression: tileReadyExpression(rect),
 				// 布局探针只跑第一块：这一块平移量为 0，探针量到的坐标就是 frame 坐标。
 				...(first ? probe : {}),
@@ -396,8 +396,17 @@ const TILE_STYLE_ID = "vetd-raster-tile";
  * 滚动条一律隐藏：基础层按 1 倍截，2 倍屏上宿主把页面缩放到 0.5，经典滚动条占的窗口像素不变、
  * 折成 CSS 像素宽了一倍，内容区就比活体窄一截、折行跟着变。所有元素都藏，免得内部滚动
  * 容器在不同倍率下排出不同的版面。
+ *
+ * `continued`：同一次拼接里接着截的下一块。窗口已经显示这一帧、也画完了（上一块刚截过），
+ * 就不再清标记、等整帧重画一遍，只换平移、等一帧绘制——每块省下三四帧的等待，38,800px 的
+ * 长卷十块下来快六七百毫秒。窗口被别的请求切走了的话照常切帧。
  */
-export function tilePrepareScript(frameId: string, frame: { width: number; height: number }, rect: TileRect): string {
+export function tilePrepareScript(
+	frameId: string,
+	frame: { width: number; height: number },
+	rect: TileRect,
+	continued = false,
+): string {
 	const x = Math.round(rect.x);
 	const y = Math.round(rect.y);
 	const css =
@@ -416,7 +425,13 @@ export function tilePrepareScript(frameId: string, frame: { width: number; heigh
 		document.head.appendChild(style);
 	}
 	style.textContent = ${JSON.stringify(css)};
-	${framePrepareScript(frameId)};
+	var ID = ${JSON.stringify(frameId)};
+	if (${continued} && ${SHOWING_FRAME_EXPRESSION} && window.__vetdPainted === ID) {
+		window.__vetdPrepareToken = {};
+		window.__vetdNavFrom = "";
+	} else {
+		${framePrepareScript(frameId)};
+	}
 	var TILE_TOKEN = window.__vetdPrepareToken;
 	var TILE_DEADLINE = Date.now() + 20000;
 	(function waitPaint() {
