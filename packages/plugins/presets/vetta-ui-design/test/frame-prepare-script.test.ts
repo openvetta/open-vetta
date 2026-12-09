@@ -8,7 +8,7 @@
  *   （整份素材导出因此每帧白等 60s）。这时脚本得自己等一帧绘制后写回标记。
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { FRAME_READY_EXPRESSION, framePrepareScript } from "../src/canvas/offscreen-raster";
+import { FRAME_READY_EXPRESSION, framePrepareScript, rearmOnReload } from "../src/canvas/offscreen-raster";
 
 type PageWindow = Window & { __vetdPainted?: string | null; __vetdBooted?: boolean };
 
@@ -170,6 +170,47 @@ describe("cold capture window", () => {
 		(window as PageWindow).__vetdBooted = true;
 		vi.advanceTimersByTime(20);
 		expect(posted).toEqual([{ vetd: true, type: "show-frame", id: "Frame3" }]);
+	});
+});
+
+describe("page reloaded while waiting", () => {
+	/**
+	 * 截图等就绪的过程中页面整页重载（引擎首次加载时 Vite 预构建出新依赖会 reload），
+	 * 准备脚本留在 window 上的状态全没了，首页又重定向到第一帧并画完。就绪表达式只比对
+	 * 「地址 = 标记」，于是把第一帧当成目标帧放行——复制到的是另一张画面。
+	 */
+	function reload(path: string, painted: string): void {
+		const page = window as PageWindow & { __vetdNavFrom?: string | null; __vetdPrepareToken?: unknown };
+		page.__vetdNavFrom = undefined;
+		page.__vetdPrepareToken = undefined;
+		window.history.replaceState({ key: `k-${painted}` }, "", path);
+		page.__vetdPainted = painted;
+	}
+
+	afterEach(() => {
+		(window as Window & { __vetdPrepareToken?: unknown }).__vetdPrepareToken = undefined;
+	});
+
+	it("re-runs the switch instead of accepting the frame the reload landed on", () => {
+		const prepare = framePrepareScript("Frame3");
+		const ready = (): boolean => new Function(`return (${rearmOnReload(prepare, FRAME_READY_EXPRESSION)});`)() as boolean;
+		window.history.replaceState({ key: "k-frame1" }, "", "/Frame1");
+		(window as PageWindow).__vetdPainted = "Frame1";
+		run(prepare);
+		expect(posted).toEqual([{ vetd: true, type: "show-frame", id: "Frame3" }]);
+
+		reload("/Frame1", "Frame1");
+		expect(ready()).toBe(false);
+		// 重载后的页面重新收到切帧。
+		expect(posted).toEqual([
+			{ vetd: true, type: "show-frame", id: "Frame3" },
+			{ vetd: true, type: "show-frame", id: "Frame3" },
+		]);
+		expect(ready()).toBe(false);
+
+		window.history.pushState({ key: "k-frame3" }, "", "/Frame3");
+		(window as PageWindow).__vetdPainted = "Frame3";
+		expect(ready()).toBe(true);
 	});
 });
 

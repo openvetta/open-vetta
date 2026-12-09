@@ -214,6 +214,32 @@ export function afterEngineBoot(body: string): string {
 }
 
 /**
+ * 给就绪表达式套上「页面重载过就重新准备」。
+ *
+ * 等就绪的过程中页面可能整页重载：引擎首次加载时 Vite 预构建出新依赖会 reload。准备
+ * 脚本留在 window 上的状态（切帧出发的历史 key、滚动目标）随之清空，首页再重定向到
+ * 第一帧画完，「地址 = 绘制标记」就成立了——不套这一层，截到的是第一帧而不是目标帧。
+ * 准备脚本都经过 {@link afterEngineBoot}，会同步写下 `__vetdPrepareToken`；它不见了
+ * 就说明这是重载后的新页面，在这里重跑一遍准备脚本，本轮判为未就绪。
+ */
+export function rearmOnReload(prepareScript: string, readyExpression: string): string {
+	return `(function () {
+	if (window.__vetdPrepareToken === undefined) {
+		${prepareScript};
+		return false;
+	}
+	return (${readyExpression});
+})()`;
+}
+
+/** 截图请求里成对的准备脚本与就绪表达式，按 {@link rearmOnReload} 合成。 */
+export function withReloadRearm<T extends { prepareScript?: string; readyExpression?: string }>(options: T): T {
+	const { prepareScript, readyExpression } = options;
+	if (!prepareScript || !readyExpression) return options;
+	return { ...options, readyExpression: rearmOnReload(prepareScript, readyExpression) };
+}
+
+/**
  * 复用离屏窗口前先清掉上一帧的完成标记，再等这一帧重新画出来。
  *
  * 不清的话连续截同一个 frame 时 readyExpression 会立刻命中旧值，截图可能发生在本轮
@@ -313,7 +339,7 @@ export async function captureFrameOffscreen(
 ): Promise<OffscreenRasterResult> {
 	const viewportHeight = Math.min(request.height, OFFSCREEN_MAX_VIEWPORT_PX);
 	const shoot = (extra: Partial<PluginOffscreenCaptureOptions>): Promise<PluginOffscreenCaptureResult> =>
-		deps.capture({
+		deps.capture(withReloadRearm({
 			// 恒定加载根路径，切帧走 show-frame 消息（bridge 的既有协议）：url 不变
 			// 才能命中宿主的窗口复用，免掉每帧一次整页加载。只有存储快照变了地址才变。
 			url: offscreenEngineUrl(request.port),
@@ -330,7 +356,7 @@ export async function captureFrameOffscreen(
 			quality: request.quality,
 			...(request.pixelRatio === undefined ? {} : { pixelRatio: request.pixelRatio }),
 			...extra,
-		});
+		}));
 	const probe = request.probeLayout === true ? { probeScript: DELIVERY_PROBE_SCRIPT } : {};
 	if (request.height <= OFFSCREEN_MAX_VIEWPORT_PX) {
 		const result = await shoot(probe);
