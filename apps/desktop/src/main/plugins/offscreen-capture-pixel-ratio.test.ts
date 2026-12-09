@@ -5,6 +5,10 @@ interface FakeWindow {
 	contentSize: [number, number];
 	zoomCalls: number[];
 	loads: number;
+	/** 按先后加载过的地址。 */
+	urls: string[];
+	/** 此刻显示的地址。 */
+	url: string;
 	destroyed: boolean;
 	/** 按发生的先后：页面提交、定缩放、加载完成。 */
 	events: string[];
@@ -16,7 +20,18 @@ const hooks = vi.hoisted(() => ({
 	nativeScale: 2,
 	/** 页面里的求值永不返回：渲染进程卡死的窗口。 */
 	hang: false,
+	/** 清空页面（about:blank）失败：渲染进程不响应的窗口。 */
+	blankFails: false,
+	/** 清空页面「成功」了，页面却还停在原地址（它自己正在整页重载）。 */
+	blankStays: false,
+	/** 清空页面要等到它放行才提交。 */
+	blankGate: null as Promise<void> | null,
 }));
+
+/** 与 Chromium 一致：页面缩放按「分区 + 域名」记，同分区同域名的窗口一起变。 */
+function hostOf(url: string): string {
+	return url.startsWith("http") ? new URL(url).host : "";
+}
 
 vi.mock("electron", () => ({
 	screen: { getPrimaryDisplay: () => ({ scaleFactor: hooks.nativeScale }) },
@@ -29,6 +44,8 @@ vi.mock("electron", () => ({
 				contentSize: [options.width, options.height],
 				zoomCalls: [],
 				loads: 0,
+				urls: [],
+				url: "",
 				destroyed: false,
 				events: [],
 				onNavigate: null,
@@ -50,7 +67,14 @@ vi.mock("electron", () => ({
 				setZoomFactor: vi.fn((factor: number) => {
 					state.zoomCalls.push(factor);
 					state.events.push(`zoom ${factor}`);
+					for (const other of hooks.created) {
+						const shared = other !== state && !other.destroyed && other.partition === state.partition;
+						if (shared && hostOf(other.url) !== "" && hostOf(other.url) === hostOf(state.url)) {
+							other.zoomCalls.push(factor);
+						}
+					}
 				}),
+				getURL: () => state.url,
 				stopPainting: vi.fn(),
 				on: vi.fn(),
 				once: vi.fn((event: string, listener: () => void) => {
@@ -59,8 +83,17 @@ vi.mock("electron", () => ({
 				removeListener: vi.fn(),
 			};
 		}
-		loadURL(): Promise<void> {
+		loadURL(url: string): Promise<void> {
+			this.state.urls.push(url);
+			if (url === "about:blank") {
+				if (hooks.blankFails) return Promise.reject(new Error("unresponsive"));
+				// 导航是异步提交的：不等它，页面就还在原来的域名上。
+				return (hooks.blankGate ?? Promise.resolve()).then(() => {
+					if (!hooks.blankStays) this.state.url = url;
+				});
+			}
 			this.state.loads += 1;
+			this.state.url = url;
 			this.state.events.push("commit");
 			this.state.onNavigate?.();
 			this.state.onNavigate = null;
@@ -108,6 +141,9 @@ afterEach(() => {
 	hooks.created.length = 0;
 	hooks.nativeScale = 2;
 	hooks.hang = false;
+	hooks.blankFails = false;
+	hooks.blankStays = false;
+	hooks.blankGate = null;
 });
 
 const base = { url: "http://127.0.0.1:7788/", width: 1080, height: 1440, format: "png" as const };
@@ -152,19 +188,93 @@ describe("离屏截图的 pixelRatio", () => {
 		expect(hooks.created[0]?.events).toEqual(["commit", "zoom 2", "loaded"]);
 	});
 
-	it("同一会话换倍率时换一个新窗口：落在同一分区、重新加载", async () => {
+	it("同一会话换倍率时换一个新窗口：落在同一分区、重新加载；旧窗口清空页面后留着，不销毁", async () => {
 		const sessionKey = "design-raster:7788:delivery";
 		await capturePluginOffscreen("vetta-ui-design", { ...base, sessionKey, pixelRatio: 4 });
 		const result = await capturePluginOffscreen("vetta-ui-design", { ...base, sessionKey });
 		expect(hooks.created).toHaveLength(2);
 		const [first, second] = hooks.created;
-		expect(first?.destroyed).toBe(true);
+		expect(first?.destroyed).toBe(false);
+		expect(first?.urls).toEqual([base.url, "about:blank"]);
 		expect(first?.zoomCalls).toEqual([2]);
 		expect(second?.partition).toBe(first?.partition);
 		expect(second?.loads).toBe(1);
 		expect(second?.zoomCalls).toEqual([1]);
 		expect(second?.contentSize).toEqual([1080, 1440]);
 		expect(result.scaleFactor).toBe(2);
+	});
+
+	it("换回原来的倍率时用回留着的那个窗口：不新建、不销毁，重新加载并按它原来的缩放出图", async () => {
+		const sessionKey = "design-raster:7788:delivery";
+		await capturePluginOffscreen("vetta-ui-design", { ...base, sessionKey, pixelRatio: 4 });
+		await capturePluginOffscreen("vetta-ui-design", { ...base, sessionKey });
+		const result = await capturePluginOffscreen("vetta-ui-design", { ...base, sessionKey, pixelRatio: 4 });
+		expect(hooks.created).toHaveLength(2);
+		const [first, second] = hooks.created;
+		expect(first?.destroyed).toBe(false);
+		expect(second?.destroyed).toBe(false);
+		expect(first?.urls).toEqual([base.url, "about:blank", base.url]);
+		expect(first?.zoomCalls).toEqual([2, 2]);
+		expect(second?.urls).toEqual([base.url, "about:blank"]);
+		expect(result.scaleFactor).toBe(4);
+	});
+
+	it("留着的窗口先离开页面所在的域名，接手的窗口定缩放时不会连带改到它", async () => {
+		const sessionKey = "design-raster:7788:delivery";
+		await capturePluginOffscreen("vetta-ui-design", { ...base, sessionKey, pixelRatio: 4 });
+		await capturePluginOffscreen("vetta-ui-design", { ...base, sessionKey });
+		expect(hooks.created[0]?.zoomCalls).toEqual([2]);
+		await capturePluginOffscreen("vetta-ui-design", { ...base, sessionKey, pixelRatio: 4 });
+		expect(hooks.created[1]?.zoomCalls).toEqual([1]);
+	});
+
+	it("清空页面后它还停在原地址：不留，销毁", async () => {
+		const sessionKey = "design-raster:7788:delivery";
+		await capturePluginOffscreen("vetta-ui-design", { ...base, sessionKey, pixelRatio: 4 });
+		hooks.blankStays = true;
+		await capturePluginOffscreen("vetta-ui-design", { ...base, sessionKey });
+		expect(hooks.created.map((win) => win.destroyed)).toEqual([true, false]);
+	});
+
+	it("换窗口途中会话被释放：窗口销毁，不再新建，这次截图失败", async () => {
+		const sessionKey = "design-raster:7788:delivery";
+		await capturePluginOffscreen("vetta-ui-design", { ...base, sessionKey, pixelRatio: 4 });
+		let open = (): void => {};
+		hooks.blankGate = new Promise<void>((resolve) => {
+			open = resolve;
+		});
+		const pending = capturePluginOffscreen("vetta-ui-design", { ...base, sessionKey });
+		await vi.waitFor(() => expect(hooks.created[0]?.urls).toContain("about:blank"));
+		releasePluginOffscreenSession("vetta-ui-design", sessionKey);
+		open();
+		await expect(pending).rejects.toThrow("Capture session destroyed");
+		expect(hooks.created.map((win) => win.destroyed)).toEqual([true]);
+	});
+
+	it("换到第三种倍率：留着的窗口对不上，销毁它再新建", async () => {
+		const sessionKey = "design-raster:7788:delivery";
+		await capturePluginOffscreen("vetta-ui-design", { ...base, sessionKey, pixelRatio: 4 });
+		await capturePluginOffscreen("vetta-ui-design", { ...base, sessionKey });
+		await capturePluginOffscreen("vetta-ui-design", { ...base, sessionKey, pixelRatio: 1, exactPixelRatio: true });
+		expect(hooks.created).toHaveLength(3);
+		expect(hooks.created.map((win) => win.destroyed)).toEqual([true, false, false]);
+		expect(hooks.created[2]?.zoomCalls).toEqual([0.5]);
+	});
+
+	it("退下来的窗口清不掉页面就销毁，不留一个没响应的窗口", async () => {
+		const sessionKey = "design-raster:7788:delivery";
+		await capturePluginOffscreen("vetta-ui-design", { ...base, sessionKey, pixelRatio: 4 });
+		hooks.blankFails = true;
+		await capturePluginOffscreen("vetta-ui-design", { ...base, sessionKey });
+		expect(hooks.created.map((win) => win.destroyed)).toEqual([true, false]);
+	});
+
+	it("回收会话时留着的窗口一并销毁", async () => {
+		const sessionKey = "design-raster:7788:delivery";
+		await capturePluginOffscreen("vetta-ui-design", { ...base, sessionKey, pixelRatio: 4 });
+		await capturePluginOffscreen("vetta-ui-design", { ...base, sessionKey });
+		releasePluginOffscreenSession("vetta-ui-design", sessionKey);
+		expect(hooks.created.map((win) => win.destroyed)).toEqual([true, true]);
 	});
 
 	it("倍率没变就复用窗口、不重新加载；exact 取整带来的缩放零头不算变", async () => {
