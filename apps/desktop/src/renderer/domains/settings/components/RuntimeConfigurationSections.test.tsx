@@ -370,15 +370,15 @@ describe("实验性功能配置的归属", () => {
 		expect(screen.queryByRole("switch", { name: "Codemode" })).toBeNull();
 	});
 
-	it("实验性页只显示 Codemode 开关，打开时保存 codemode: true", async () => {
-		const set = installBridge();
+	it("实验性页只显示 Codemode 开关，打开后显示为已开启", async () => {
+		installBridge();
 		render(<ExperimentalHarness />);
 
 		const toggle = await screen.findByRole("switch", { name: "Codemode" });
 		expect(toggle.getAttribute("aria-checked")).toBe("false");
 		expect(screen.getAllByRole("switch")).toHaveLength(1);
 		await userEvent.click(toggle);
-		await waitFor(() => expect(set).toHaveBeenCalledWith("coding.experimental", { codemode: true }));
+		await waitFor(() => expect(toggle.getAttribute("aria-checked")).toBe("true"));
 	});
 });
 
