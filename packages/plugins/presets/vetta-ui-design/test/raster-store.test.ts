@@ -134,16 +134,12 @@ describe("RasterStore", () => {
 		const store = storeWith(persistence);
 		await store.open(DESIGN, [FRAME, { id: "login", width: 390, height: 844 }]);
 		store.setStamps(new Map([["home", "s1"], ["login", "s2"]]));
-		const home = vi.fn();
-		const login = vi.fn();
-		const coverage = vi.fn();
-		store.subscribe("home", home);
-		store.subscribe("login", login);
-		store.subscribeCoverage(coverage);
+		const told: string[] = [];
+		store.subscribe("home", () => void told.push("home"));
+		store.subscribe("login", () => void told.push("login"));
+		store.subscribeCoverage(() => void told.push("coverage"));
 		store.commit({ persisted: true, frameId: "home", ratio: 1, index: 0, generation: 0, stamp: "s1", rect: WHOLE, blob: blob("a") });
-		expect(home).toHaveBeenCalledTimes(1);
-		expect(login).not.toHaveBeenCalled();
-		expect(coverage).toHaveBeenCalledTimes(1);
+		expect(told.sort()).toEqual(["coverage", "home"]);
 		expect(store.snapshot("home")?.covered).toBe(true);
 		expect(persistence.index.get(`${DESIGN}::home`)).toEqual({ v: 2, width: 1440, height: 900, stamp: "s1", tiles: 1 });
 	});
@@ -227,7 +223,8 @@ describe("RasterStore", () => {
 
 	it("hands out blob URLs only while a view holds the frame, and revokes them after the grace period", async () => {
 		vi.useFakeTimers();
-		const revoke = vi.spyOn(URL, "revokeObjectURL");
+		const revoked: string[] = [];
+		const revoke = vi.spyOn(URL, "revokeObjectURL").mockImplementation((url) => void revoked.push(url));
 		const store = storeWith();
 		await store.open(DESIGN, [FRAME]);
 		store.commit({ persisted: true, frameId: "home", ratio: 1, index: 0, generation: 0, stamp: null, rect: WHOLE, blob: blob("a") });
@@ -239,7 +236,7 @@ describe("RasterStore", () => {
 		expect(baseOf(store).base?.tiles[0]?.url).toBe(url);
 		vi.advanceTimersByTime(1_000);
 		expect(baseOf(store).base?.tiles[0]?.url).toBeNull();
-		expect(revoke).toHaveBeenCalledWith(url);
+		expect(revoked).toEqual([url]);
 		revoke.mockRestore();
 	});
 

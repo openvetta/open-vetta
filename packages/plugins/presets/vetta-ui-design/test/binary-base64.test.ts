@@ -22,11 +22,22 @@ afterEach(() => {
 });
 
 describe("bytesToBase64Async", () => {
-	it("没有原生 toBase64 时交给 FileReader 编码，结果与同步版一字不差", async () => {
-		const read = vi.spyOn(FileReader.prototype, "readAsDataURL");
-		const encoded = await withoutNativeToBase64(() => bytesToBase64Async(sample));
-		expect(encoded).toBe(bytesToBase64(sample));
-		expect(read).toHaveBeenCalledTimes(1);
+	it("没有原生 toBase64 时 FileReader 编出来的结果与同步版一字不差", async () => {
+		expect(await withoutNativeToBase64(() => bytesToBase64Async(sample))).toBe(bytesToBase64(sample));
+	});
+
+	it("没有原生 toBase64 时用的是 FileReader 给的结果，不在主线程上自己算", async () => {
+		/** 只吐一个认得出来的结果：拿到它就说明编码是交出去的。 */
+		class MarkedReader {
+			result: string | null = null;
+			onload: (() => void) | null = null;
+			readAsDataURL(): void {
+				this.result = "data:application/octet-stream;base64,ZnJvbS1yZWFkZXI=";
+				queueMicrotask(() => this.onload?.());
+			}
+		}
+		vi.stubGlobal("FileReader", MarkedReader);
+		expect(await withoutNativeToBase64(() => bytesToBase64Async(sample))).toBe("ZnJvbS1yZWFkZXI=");
 	});
 
 	it("空内容得到空串", async () => {

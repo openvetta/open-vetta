@@ -312,7 +312,8 @@ describe("ExportMockupDialog", () => {
 	 */
 	it("shows the canvas's thumbnails in the rail and lets go of them when closed", async () => {
 		thumbs.map = new Map([["a", new Blob(["thumb"], { type: "image/jpeg" })]]);
-		const revoke = vi.spyOn(URL, "revokeObjectURL");
+		const revoked: string[] = [];
+		const revoke = vi.spyOn(URL, "revokeObjectURL").mockImplementation((url) => void revoked.push(url));
 		act(() => root.render(<ExportMockupDialog />));
 		act(() => requestMockupExport(makeRequest()));
 		await flush();
@@ -320,7 +321,7 @@ describe("ExportMockupDialog", () => {
 		expect(src).toMatch(/^blob:/);
 		expect(railItem("B")?.querySelector("img")).toBeNull();
 		act(() => requestMockupExport(null));
-		expect(revoke).toHaveBeenCalledWith(src);
+		expect(revoked).toContain(src);
 		revoke.mockRestore();
 	});
 

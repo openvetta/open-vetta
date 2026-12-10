@@ -155,20 +155,19 @@ it("离屏：没缓存也没截好的帧显示占位，不挂活体兜底", asyn
 
 it("离屏：预览端口失联时只上报一次，并抑制并发槽的重复错误日志", async () => {
 	const failure = new Error("ERR_CONNECTION_REFUSED (-102) loading 'http://127.0.0.1:53114/'");
-	const onUnavailable = vi.fn();
+	const reported: unknown[] = [];
 	const consoleError = vi.spyOn(console, "error").mockImplementation(() => undefined);
 	installOffscreenHost();
 	await mount({
 		frames: [frame("a"), frame("b", 500), frame("c", 1000)],
 		activeFrameId: null,
-		offscreen: { port: 53114, onUnavailable },
+		offscreen: { port: 53114, onUnavailable: (error) => void reported.push(error) },
 	});
 	await advance(0);
 	for (const call of offscreenCalls.splice(0)) call.reject(failure);
 	await advance(0);
 	// 马上通知上层重启引擎，不等重试用完。
-	expect(onUnavailable).toHaveBeenCalledTimes(1);
-	expect(onUnavailable).toHaveBeenCalledWith(failure);
+	expect(reported).toEqual([failure]);
 	expect(consoleError).not.toHaveBeenCalled();
 	// 退避重试几轮都失败才算截不出来。
 	for (let round = 0; round < 4; round += 1) {
@@ -176,7 +175,7 @@ it("离屏：预览端口失联时只上报一次，并抑制并发槽的重复�
 		for (const call of offscreenCalls.splice(0)) call.reject(failure);
 		await advance(0);
 	}
-	expect(onUnavailable).toHaveBeenCalledTimes(1);
+	expect(reported).toEqual([failure]);
 	expect(consoleError).toHaveBeenCalledTimes(1);
 	// 截不出来又没位图的帧留活体兜底（同时挂着的有上限）。
 	expect(["a", "b", "c"].filter((id) => latest.isLive(id))).toHaveLength(2);

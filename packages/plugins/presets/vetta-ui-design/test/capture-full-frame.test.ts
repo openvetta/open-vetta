@@ -31,7 +31,6 @@ interface Shot {
 
 let shots: Shot[];
 let stitch: StitchProbe;
-let mainThreadCanvas: ReturnType<typeof vi.spyOn>;
 
 /** 显示器缩放：宿主不传倍率时按它出图，传了也不低于它（exactPixelRatio 除外）。 */
 const SCALE = 2;
@@ -95,13 +94,14 @@ function depsFor(page: FakePage): FullFrameDeps {
 beforeEach(() => {
 	shots = [];
 	stitch = installStitchWorker();
-	// 画布页面的主线程不做任何像素活：拼接全在 Worker 里。
-	mainThreadCanvas = vi.spyOn(HTMLCanvasElement.prototype, "getContext");
+	// 画布页面的主线程不做任何像素活，拼接全在 Worker 里：主线程一拿画布上下文就抛，截图跟着失败。
+	vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(() => {
+		throw new Error("pixel work on the main thread");
+	});
 	vi.stubGlobal("devicePixelRatio", SCALE);
 });
 
 afterEach(() => {
-	expect(mainThreadCanvas).not.toHaveBeenCalled();
 	expect(stitch.live).toBe(0);
 	vi.restoreAllMocks();
 	vi.unstubAllGlobals();

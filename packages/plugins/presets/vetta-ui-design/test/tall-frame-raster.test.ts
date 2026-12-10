@@ -20,7 +20,6 @@ const DISPLAY_SCALE = 2;
 
 let requests: PluginOffscreenCaptureOptions[];
 let stitch: StitchProbe;
-let mainThreadCanvas: ReturnType<typeof vi.spyOn>;
 
 function translateOf(prepare: string | undefined): number | null {
 	const match = /translate\(0px,(-?\d+)px\)/.exec(prepare ?? "");
@@ -43,7 +42,10 @@ function hostAt(honoursExact: boolean): OffscreenRasterDeps {
 beforeEach(() => {
 	requests = [];
 	stitch = installStitchWorker();
-	mainThreadCanvas = vi.spyOn(HTMLCanvasElement.prototype, "getContext");
+	// 拼接全在 Worker 里：主线程一拿画布上下文就抛，截图跟着失败。
+	vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockImplementation(() => {
+		throw new Error("pixel work on the main thread");
+	});
 });
 
 afterEach(() => {
@@ -82,7 +84,6 @@ it("stitches a frame taller than the host limit into one image of exactly the fr
 		{ width: 2880, height: 12_400, drawnAt: [0, 8192], encoded: { type: "image/jpeg", quality: 0.9 } },
 	]);
 	expect(result.dataUrl).toMatch(/^data:image\/jpeg;base64,/);
-	expect(mainThreadCanvas).not.toHaveBeenCalled();
 	expect(stitch.live).toBe(0);
 });
 

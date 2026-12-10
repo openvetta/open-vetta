@@ -357,7 +357,7 @@
     "packages/plugins/presets/vetta-ui-design/test/bridge-hub-lifecycle.test.tsx": 3,
     "packages/plugins/presets/vetta-ui-design/test/create-activity-tab-target.test.ts": 3,
     "packages/plugins/presets/vetta-ui-design/test/export-tool.test.ts": 3,
-    "packages/plugins/presets/vetta-ui-design/test/frame-raster.test.ts": 3,
+    "packages/plugins/presets/vetta-ui-design/test/frame-raster.test.ts": 2,
     "packages/plugins/presets/vetta-ui-design/test/selection-ask-badge.test.tsx": 3,
     "packages/plugins/presets/vetta-ui-design/test/start-from-system.test.ts": 3,
     "packages/plugins/presets/vetta-ui-design/test/turn-history.test.ts": 3,

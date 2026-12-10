@@ -20,11 +20,17 @@ afterEach(() => {
 describe("raster cache", () => {
 	it("runs without the cache instead of waiting when another window blocks the upgrade", async () => {
 		const requests: FakeRequest[] = [];
-		const close = vi.fn();
+		const connection = {
+			closed: false,
+			close() {
+				connection.closed = true;
+			},
+			onversionchange: null,
+		};
 		vi.stubGlobal("indexedDB", {
 			open: () => {
 				const request: FakeRequest = {
-					result: { close, onversionchange: null },
+					result: connection,
 					transaction: null,
 					onupgradeneeded: null,
 					onsuccess: null,
@@ -41,6 +47,6 @@ describe("raster cache", () => {
 		await expect(loadTiles("/design.vetd")).resolves.toEqual([]);
 		// 旧窗口终于让路：迟到的连接用不上，要关掉。
 		requests[0].onsuccess?.();
-		expect(close).toHaveBeenCalledTimes(1);
+		expect(connection.closed).toBe(true);
 	});
 });
