@@ -79,7 +79,8 @@ export type SettingsTab =
 	| "knowledge"
 	| "pet"
 	| "remote"
-	| "sshHosts";
+	| "sshHosts"
+	| "experimental";
 
 // ─── Theme ───
 

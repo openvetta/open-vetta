@@ -20,7 +20,8 @@ export type SettingsTabLabelKey =
 	| "tabPet"
 	| "tabPermissions"
 	| "tabRemote"
-	| "tabSshHosts";
+	| "tabSshHosts"
+	| "tabExperimental";
 
 export interface SettingsTabRegistration {
 	key: SettingsTab;
@@ -153,6 +154,14 @@ export const SETTINGS_TABS: readonly SettingsTabRegistration[] = [
 		iconBackgroundClass: "bg-settings-icon-4",
 		group: "agent",
 		macOnly: true,
+	},
+	{
+		key: "experimental",
+		label: "实验性功能",
+		labelKey: "tabExperimental",
+		icon: "icon-[solar--test-tube-linear]",
+		iconBackgroundClass: "bg-settings-icon-7",
+		group: "agent",
 	},
 	{
 		key: "remote",
@@ -296,6 +305,12 @@ export const SETTINGS_SECTIONS = [
 	{ tab: "context", id: "agent-runtime", title: "运行时", titleKey: "section_agent-runtime" },
 	{ tab: "knowledge", id: "knowledge-processing", title: "后台加工", titleKey: "section_knowledge-processing" },
 	{ tab: "knowledge", id: "knowledge-actions", title: "手动操作", titleKey: "section_knowledge-actions" },
+	{
+		tab: "experimental",
+		id: "experimental-features",
+		title: "实验性功能",
+		titleKey: "section_experimental-features",
+	},
 	{ tab: "pet", id: "pet-display", title: "显示与窗口", titleKey: "section_pet-display" },
 	{ tab: "pet", id: "pet-behavior", title: "行为", titleKey: "section_pet-behavior" },
 	{ tab: "pet", id: "pet-actions", title: "动作", titleKey: "section_pet-actions" },

@@ -73,6 +73,16 @@ describe("设置侧栏分组", () => {
 	});
 });
 
+describe("实验性功能入口", () => {
+	it("排在 Agent 组的最后，任何平台都可见", () => {
+		const agent = SETTINGS_TABS.filter((tab) => tab.group === "agent");
+		expect(agent.at(-1)?.key).toBe("experimental");
+		expect(visibleKeys({})).toContain("experimental");
+		expect(visibleKeys({ isMac: true })).toContain("experimental");
+		expect(visibleKeys({ isWindows: true })).toContain("experimental");
+	});
+});
+
 describe("侧栏图标底色", () => {
 	it("每个标签都带图标底色 token 类", () => {
 		for (const tab of SETTINGS_TABS) {
