@@ -1186,10 +1186,13 @@
 		"unknown": "未知"
 	},
 	"toolLabel": {
+		"codemode": "运行脚本",
+		"codemodeCalls_other": "{{count}} 次调用",
 		"notLoaded": "已加载，需重新调用",
 		"alias": {
 			"ask_user_question": "询问",
 			"bash": "执行命令",
+			"codemode": "运行脚本",
 			"current_time": "当前时间",
 			"dir_tree": "目录树",
 			"dispatch_workflows": "派发工作流",
@@ -1232,6 +1235,23 @@
 	"usageBar": {
 		"durationLabel": "耗时 {{duration}}",
 		"speedLabel": "速度 {{speed}} tok/s"
+	},
+	"codemodeView": {
+		"script": "脚本",
+		"showAll": "展开全部 {{count}} 行",
+		"collapse": "收起",
+		"calls": "调用",
+		"noCalls": "脚本没有调用任何工具",
+		"output": "返回给模型的内容",
+		"noOutput": "没有输出",
+		"statusOk": "成功",
+		"statusError": "失败",
+		"errorKind": {
+			"script": "脚本出错",
+			"timeout": "脚本超时",
+			"aborted": "脚本被中止",
+			"sandbox": "沙箱出错"
+		}
 	},
 	"writeContent": {
 		"label": "写入内容"

@@ -1186,10 +1186,14 @@
 		"unknown": "Unknown"
 	},
 	"toolLabel": {
+		"codemode": "Run script",
+		"codemodeCalls_one": "{{count}} call",
+		"codemodeCalls_other": "{{count}} calls",
 		"notLoaded": "Loaded, call again",
 		"alias": {
 			"ask_user_question": "Ask",
 			"bash": "Run command",
+			"codemode": "Run script",
 			"current_time": "Current time",
 			"dir_tree": "Directory tree",
 			"dispatch_workflows": "Dispatch workflows",
@@ -1232,6 +1236,23 @@
 	"usageBar": {
 		"durationLabel": "Took {{duration}}",
 		"speedLabel": "Speed {{speed}} tok/s"
+	},
+	"codemodeView": {
+		"script": "Script",
+		"showAll": "Show all {{count}} lines",
+		"collapse": "Collapse",
+		"calls": "Calls",
+		"noCalls": "The script called no tools",
+		"output": "Returned to the model",
+		"noOutput": "No output",
+		"statusOk": "OK",
+		"statusError": "Failed",
+		"errorKind": {
+			"script": "Script error",
+			"timeout": "Script timed out",
+			"aborted": "Script aborted",
+			"sandbox": "Sandbox error"
+		}
 	},
 	"writeContent": {
 		"label": "Write content"

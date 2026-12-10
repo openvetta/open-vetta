@@ -18,6 +18,7 @@ import { MarkdownContent } from "./TextBlock";
 import { AskUserQuestionView } from "./tool-views/AskUserQuestionView";
 import { ExitPlanModeView } from "./tool-views/ExitPlanModeView";
 import { BashTerminalCard } from "./tool-views/BashTerminalCard";
+import { CodemodeToolView, hasCodemodeView } from "./tool-views/CodemodeToolView";
 import { EditDiffView } from "./tool-views/EditDiffView";
 import { KbFilterByTagsView, KbListTagsView, KbWritePageView } from "./tool-views/KnowledgeToolViews";
 import { ReadImageView } from "./tool-views/ReadImageView";
@@ -189,6 +190,7 @@ function ToolSpecificContent({
 			</>
 		);
 	}
+	if (hasCodemodeView(block)) return <CodemodeToolView block={block} />;
 	if (block.toolName === "ask_user_question") return <AskUserQuestionView block={block} />;
 	if (block.toolName === "exit_plan_mode") {
 		return (

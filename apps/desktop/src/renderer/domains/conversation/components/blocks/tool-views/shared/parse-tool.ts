@@ -1,3 +1,4 @@
+import { CODEMODE_TOOL } from "@shared/conversation/codemode-details";
 import { i18n } from "@shared/i18n";
 import { languageAtom, pluginAgentToolLabelsAtom, pluginI18nByIdAtom, type ToolCallBlock } from "@shared/store/atoms";
 import { resolvePluginText } from "@vetta-org/plugin-sdk";
@@ -154,6 +155,11 @@ export function toolLabel(block: ToolCallBlock, aliased = false): { name: string
 		const loaded = toolSearch?.kind === "loaded" ? toolSearch.activated.map((tool) => tool.name) : [];
 		const query = getStringArg(args, "query");
 		detail = loaded.length > 0 ? loaded.join(", ") : (query ?? "");
+	} else if (name === CODEMODE_TOOL) {
+		displayName = i18n.t("chat:toolLabel.codemode");
+		const calls = block.uiDetails?.codemode?.calls.length;
+		if (calls !== undefined && block.status !== "pending")
+			detail = i18n.t("chat:toolLabel.codemodeCalls", { count: calls });
 	} else if (name === "read" || name === "write" || name === "edit") {
 		const path = args.file_path ?? args.path;
 		if (typeof path === "string") detail = shortenPath(path);
