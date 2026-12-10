@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import {
 	CODING_AGENT_COMPACTION_CONFIGURATION,
 	CODING_AGENT_COMPACTION_CONFIGURATION_ID,
+	CODING_AGENT_EXPERIMENTAL_CONFIGURATION,
 	CODING_AGENT_TOOLS_CONFIGURATION,
 	type CodingAgentCompactionConfiguration,
 	type ResolvedCompactionSettings,
@@ -24,7 +25,7 @@ import type {
 
 const BUILTIN_DEFINITION_SOURCE = {
 	id: "desktop-builtins",
-	revision: "coding-context-images-ocr-and-tools-v3",
+	revision: "coding-context-images-ocr-tools-and-experimental-v4",
 } as const;
 const DESKTOP_LAYER_SOURCE_ID = "desktop.runtime-configuration";
 const DESKTOP_LAYER_ID = "desktop.persisted-settings";
@@ -113,6 +114,24 @@ export class DesktopRuntimeConfigurationService {
 		}
 	}
 
+	/** 与工具加载同一条路径：每个 Turn 开始时同步读取快照，设置页改动下一轮生效。 */
+	readCodemodeEnabled(): boolean {
+		this.synchronize();
+		const lease = this.center.acquire();
+		try {
+			return (
+				lease.snapshot.read(CODING_AGENT_EXPERIMENTAL_CONFIGURATION) ??
+				CODING_AGENT_EXPERIMENTAL_CONFIGURATION.defaultValue
+			).codemode;
+		} finally {
+			void lease
+				.release()
+				.catch((error) =>
+					this.dependencies.logger.warn("failed to release experimental configuration snapshot", error),
+				);
+		}
+	}
+
 	async set(
 		configurationId: string,
 		patch: RuntimeConfigurationJsonObject,
@@ -121,6 +140,7 @@ export class DesktopRuntimeConfigurationService {
 		if (
 			configurationId !== CODING_AGENT_COMPACTION_CONFIGURATION.id &&
 			configurationId !== CODING_AGENT_TOOLS_CONFIGURATION.id &&
+			configurationId !== CODING_AGENT_EXPERIMENTAL_CONFIGURATION.id &&
 			configurationId !== CODING_IMAGE_CONFIGURATION.id &&
 			configurationId !== VETTA_OCR_CONFIGURATION.id
 		) {
@@ -142,6 +162,7 @@ export class DesktopRuntimeConfigurationService {
 					CODING_AGENT_COMPACTION_CONFIGURATION.codec.decode(decoded),
 				);
 			} else if (configurationId === CODING_AGENT_TOOLS_CONFIGURATION.id) settings.tools = decoded;
+			else if (configurationId === CODING_AGENT_EXPERIMENTAL_CONFIGURATION.id) settings.experimental = decoded;
 			else if (configurationId === CODING_IMAGE_CONFIGURATION.id) settings.images = decoded;
 			else settings.ocr = decoded;
 		});
@@ -165,6 +186,10 @@ export class DesktopRuntimeConfigurationService {
 			});
 			this.center.definitions.upsert({
 				source: BUILTIN_DEFINITION_SOURCE,
+				definition: CODING_AGENT_EXPERIMENTAL_CONFIGURATION,
+			});
+			this.center.definitions.upsert({
+				source: BUILTIN_DEFINITION_SOURCE,
 				definition: CODING_IMAGE_CONFIGURATION,
 			});
 			this.center.definitions.upsert({
@@ -182,6 +207,8 @@ export class DesktopRuntimeConfigurationService {
 		}
 		const tools = settings.tools;
 		if (isRecord(tools)) values[CODING_AGENT_TOOLS_CONFIGURATION.id] = toJsonObject(tools);
+		const experimental = settings.experimental;
+		if (isRecord(experimental)) values[CODING_AGENT_EXPERIMENTAL_CONFIGURATION.id] = toJsonObject(experimental);
 		const images = settings.images;
 		if (isRecord(images)) values[CODING_IMAGE_CONFIGURATION.id] = toJsonObject(images);
 		const ocr = settings.ocr;
@@ -203,7 +230,9 @@ export class DesktopRuntimeConfigurationService {
 				? "images"
 				: configurationId === CODING_AGENT_TOOLS_CONFIGURATION.id
 					? "tools"
-					: "ocr";
+					: configurationId === CODING_AGENT_EXPERIMENTAL_CONFIGURATION.id
+						? "experimental"
+						: "ocr";
 		if (configurationId === CODING_AGENT_COMPACTION_CONFIGURATION.id) {
 			const compaction = this.dependencies.readAgentSettings().compaction;
 			return isRecord(compaction) ? projectPersistedCompactionSettings(compaction) : {};
@@ -279,6 +308,9 @@ function resolveConsumers(configurationId: string): DesktopRuntimeConfigurationC
 	}
 	if (configurationId === CODING_AGENT_TOOLS_CONFIGURATION.id) {
 		return [{ kind: "runtime", id: "tool-disclosure", support: "native" }];
+	}
+	if (configurationId === CODING_AGENT_EXPERIMENTAL_CONFIGURATION.id) {
+		return [{ kind: "runtime", id: "codemode", support: "native" }];
 	}
 	if (configurationId === VETTA_OCR_CONFIGURATION.id) {
 		return [

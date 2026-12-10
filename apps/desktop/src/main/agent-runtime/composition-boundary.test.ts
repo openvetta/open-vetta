@@ -59,6 +59,13 @@ describe("Desktop Runtime composition boundary", () => {
 		);
 	});
 
+	it("binds the persisted codemode switch and sandbox assets into every session composition", () => {
+		expect(productionSources.composition).toContain(
+			"resolveCodemode: () => runtimeConfiguration.readCodemodeEnabled()",
+		);
+		expect(productionSources.composition).toContain("codemodeSandboxAssets: resolveCodemodeSandboxAssets()");
+	});
+
 	it("keeps the Runtime entry limited to singleton lifecycle ownership", () => {
 		expect(productionSources.runtimeEntry).toContain("DesktopRuntimeController");
 		expect(productionSources.runtimeEntry).not.toContain("CatalogRoutedRuntimeHostSessionBackend");

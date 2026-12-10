@@ -1,6 +1,7 @@
 import {
 	CODING_AGENT_COMPACTION_CONFIGURATION,
 	CODING_AGENT_COMPACTION_CONFIGURATION_ID,
+	CODING_AGENT_EXPERIMENTAL_CONFIGURATION_ID,
 	CODING_AGENT_TOOLS_CONFIGURATION_ID,
 } from "@vetta/coding-agent/settings";
 import { CODING_IMAGE_CONFIGURATION_ID, VETTA_OCR_CONFIGURATION_ID } from "@vetta/runtime-tools";
@@ -36,6 +37,7 @@ describe("DesktopRuntimeConfigurationService", () => {
 
 		expect(catalog.entries.map(({ configurationId }) => configurationId)).toEqual([
 			CODING_AGENT_COMPACTION_CONFIGURATION_ID,
+			CODING_AGENT_EXPERIMENTAL_CONFIGURATION_ID,
 			CODING_IMAGE_CONFIGURATION_ID,
 			CODING_AGENT_TOOLS_CONFIGURATION_ID,
 			VETTA_OCR_CONFIGURATION_ID,
@@ -120,6 +122,29 @@ describe("DesktopRuntimeConfigurationService", () => {
 	it("reads a previously saved switch from agent settings", async () => {
 		const harness = createHarness({ tools: { loadOnDemand: false } });
 		expect(harness.service.readToolDisclosureMode()).toBe("full");
+		await harness.service.close();
+	});
+
+	it("keeps codemode off by default and persists the switch to settings.experimental", async () => {
+		const harness = createHarness();
+		expect(harness.service.readCodemodeEnabled()).toBe(false);
+
+		await harness.service.set(CODING_AGENT_EXPERIMENTAL_CONFIGURATION_ID, { codemode: true });
+		expect(harness.readAgentSettings().experimental).toEqual({ codemode: true });
+		expect(harness.service.readCodemodeEnabled()).toBe(true);
+
+		await harness.service.set(CODING_AGENT_EXPERIMENTAL_CONFIGURATION_ID, { codemode: false });
+		expect(harness.readAgentSettings().experimental).toEqual({ codemode: false });
+		expect(harness.service.readCodemodeEnabled()).toBe(false);
+		await expect(
+			harness.service.set(CODING_AGENT_EXPERIMENTAL_CONFIGURATION_ID, { codemode: "yes" }),
+		).rejects.toThrow("codemode");
+		await harness.service.close();
+	});
+
+	it("reads a previously saved codemode switch from agent settings", async () => {
+		const harness = createHarness({ experimental: { codemode: true } });
+		expect(harness.service.readCodemodeEnabled()).toBe(true);
 		await harness.service.close();
 	});
 
