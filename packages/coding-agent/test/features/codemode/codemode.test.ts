@@ -90,9 +90,9 @@ describe("codemode scripts", () => {
 			},
 		]);
 		const details = result.details as CodemodeToolDetails;
-		expect(details.calls.map((call) => [call.toolName, call.status, call.input, call.summary])).toEqual([
-			["read", "ok", { path: "a.txt" }, "read:a.txt"],
-			["read", "ok", { path: "b.txt" }, "read:b.txt"],
+		expect(details.calls.map((call) => [call.toolName, call.status, call.inputPreview, call.summary])).toEqual([
+			["read", "ok", '{"path":"a.txt"}', "read:a.txt"],
+			["read", "ok", '{"path":"b.txt"}', "read:b.txt"],
 		]);
 	});
 

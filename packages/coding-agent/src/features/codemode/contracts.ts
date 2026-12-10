@@ -11,7 +11,8 @@ export type CodemodeCallStatus = "ok" | "error";
 /** One nested tool call made by a script. */
 export interface CodemodeCallRecord {
 	readonly toolName: string;
-	readonly input: unknown;
+	/** The call's arguments as JSON, first 300 characters; a large write is not kept whole in the session. */
+	readonly inputPreview: string;
 	readonly status: CodemodeCallStatus;
 	readonly durationMs: number;
 	/** The result or error text, first 200 characters. */

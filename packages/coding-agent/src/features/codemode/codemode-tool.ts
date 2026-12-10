@@ -22,6 +22,7 @@ import { CODEMODE_WORKER_ADMISSION, type WorkerAdmission, type WorkerSlot } from
 const CODEMODE_TIMEOUT_MS = 300_000;
 const CODEMODE_MEMORY_LIMIT_BYTES = 256 * 1024 * 1024;
 const SUMMARY_MAX_CHARS = 200;
+const INPUT_PREVIEW_MAX_CHARS = 300;
 
 const codemodeSchema = Type.Object({
 	description: Type.Optional(
@@ -128,17 +129,18 @@ function createNestedTool(
 		async execute(args, { signal }) {
 			const index = calls.length;
 			const startedAt = Date.now();
+			const inputPreview = previewInput(args);
 			const record = (status: CodemodeCallRecord["status"], summary: string) => {
 				calls[index] = {
 					toolName: tool.name,
-					input: args,
+					inputPreview,
 					status,
 					durationMs: Date.now() - startedAt,
 					summary: summary.slice(0, SUMMARY_MAX_CHARS),
 				};
 			};
 			// Reserve the slot now so records stay in call order when calls overlap.
-			calls.push({ toolName: tool.name, input: args, status: "error", durationMs: 0, summary: "" });
+			calls.push({ toolName: tool.name, inputPreview, status: "error", durationMs: 0, summary: "" });
 			parent.reportPhase?.(`Running ${tool.name}`);
 			try {
 				const result = await tool.execute({
@@ -159,6 +161,11 @@ function createNestedTool(
 			}
 		},
 	};
+}
+
+function previewInput(args: unknown): string {
+	const json = JSON.stringify(args ?? {}) ?? "";
+	return json.length > INPUT_PREVIEW_MAX_CHARS ? `${json.slice(0, INPUT_PREVIEW_MAX_CHARS)}…` : json;
 }
 
 function validateNestedInput(tool: RuntimeToolDefinition, args: unknown): Readonly<Record<string, unknown>> {
