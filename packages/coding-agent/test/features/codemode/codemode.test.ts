@@ -90,10 +90,26 @@ describe("codemode scripts", () => {
 			},
 		]);
 		const details = result.details as CodemodeToolDetails;
-		expect(details.calls.map((call) => [call.toolName, call.status, call.inputPreview, call.summary])).toEqual([
-			["read", "ok", '{"path":"a.txt"}', "read:a.txt"],
-			["read", "ok", '{"path":"b.txt"}', "read:b.txt"],
+		expect(
+			details.calls.map((call) => [call.toolName, call.status, call.inputPreview, call.summary, call.resultChars]),
+		).toEqual([
+			["read", "ok", '{"path":"a.txt"}', "read:a.txt", 10],
+			["read", "ok", '{"path":"b.txt"}', "read:b.txt", 10],
 		]);
+	});
+
+	it("records the full result length even when the summary is cut", async () => {
+		const body = "x".repeat(950);
+		const { frame } = await compose(
+			{ readCodemodeEnabled: () => true },
+			{ lookup: async () => ({ content: [{ type: "text", text: body }] }) },
+		);
+
+		const result = await runScript(frame.tools, `await tools.${DEFERRED}({ query: "big" }); return 1;`);
+
+		const [call] = (result.details as CodemodeToolDetails).calls;
+		expect(call?.summary).toHaveLength(200);
+		expect(call?.resultChars).toBe(950);
 	});
 
 	it("passes the nested call id and parent request fields to the tool", async () => {

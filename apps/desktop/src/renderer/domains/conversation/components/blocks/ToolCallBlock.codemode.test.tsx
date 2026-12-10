@@ -34,8 +34,8 @@ function block(overrides: Partial<ToolCallBlock> = {}): ToolCallBlock {
 				kind: "codemode",
 				durationMs: 80,
 				calls: [
-					{ toolName: "read", inputPreview: '{"path":"a.ts"}', status: "ok", durationMs: 12, summary: "FILE-SUMMARY" },
-					{ toolName: "bash", inputPreview: '{"command":"nope"}', status: "error", durationMs: 1500, summary: "exit 127" },
+					{ toolName: "read", inputPreview: '{"path":"a.ts"}', status: "ok", durationMs: 12, summary: "FILE-SUMMARY", resultChars: 40 },
+					{ toolName: "bash", inputPreview: '{"command":"nope"}', status: "error", durationMs: 1500, summary: "exit 127", resultChars: 8 },
 				],
 				error: { kind: "script", message: "boom is not defined" },
 			},

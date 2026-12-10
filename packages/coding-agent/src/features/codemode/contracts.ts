@@ -17,6 +17,8 @@ export interface CodemodeCallRecord {
 	readonly durationMs: number;
 	/** The result or error text, first 200 characters. */
 	readonly summary: string;
+	/** Length of the call's full result or error text before any cut: how much output stayed out of the model's context. */
+	readonly resultChars: number;
 }
 
 export interface CodemodeToolDetails {

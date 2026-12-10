@@ -130,17 +130,18 @@ function createNestedTool(
 			const index = calls.length;
 			const startedAt = Date.now();
 			const inputPreview = previewInput(args);
-			const record = (status: CodemodeCallRecord["status"], summary: string) => {
+			const record = (status: CodemodeCallRecord["status"], text: string) => {
 				calls[index] = {
 					toolName: tool.name,
 					inputPreview,
 					status,
 					durationMs: Date.now() - startedAt,
-					summary: summary.slice(0, SUMMARY_MAX_CHARS),
+					summary: text.slice(0, SUMMARY_MAX_CHARS),
+					resultChars: text.length,
 				};
 			};
 			// Reserve the slot now so records stay in call order when calls overlap.
-			calls.push({ toolName: tool.name, inputPreview, status: "error", durationMs: 0, summary: "" });
+			calls.push({ toolName: tool.name, inputPreview, status: "error", durationMs: 0, summary: "", resultChars: 0 });
 			parent.reportPhase?.(`Running ${tool.name}`);
 			try {
 				const result = await tool.execute({

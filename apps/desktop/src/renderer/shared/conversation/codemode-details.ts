@@ -19,6 +19,9 @@ function parseCall(value: unknown): CodemodeCallRecord[] {
 			durationMs:
 				typeof record.durationMs === "number" && Number.isFinite(record.durationMs) ? record.durationMs : 0,
 			summary: typeof record.summary === "string" ? record.summary : "",
+			// Sessions saved before the field existed have no count to show.
+			resultChars:
+				typeof record.resultChars === "number" && Number.isFinite(record.resultChars) ? record.resultChars : 0,
 		},
 	];
 }
