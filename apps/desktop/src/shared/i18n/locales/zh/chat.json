@@ -1253,6 +1253,21 @@
 			"sandbox": "沙箱出错"
 		}
 	},
+	"codemodeTurn": {
+		"badge": "实验性",
+		"scripts_other": "{{count}} 个脚本",
+		"calls_other": "{{count}} 次调用",
+		"value": "工具输出 {{raw}} 字符，带回对话 {{kept}}",
+		"untitled": "未命名脚本",
+		"showRest_other": "展开其余 {{count}} 个",
+		"state": {
+			"running": "运行中",
+			"ok": "完成",
+			"failed": "失败",
+			"timeout": "超时",
+			"aborted": "已中止"
+		}
+	},
 	"writeContent": {
 		"label": "写入内容"
 	},

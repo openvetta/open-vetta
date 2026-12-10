@@ -1254,6 +1254,24 @@
 			"sandbox": "Sandbox error"
 		}
 	},
+	"codemodeTurn": {
+		"badge": "Experimental",
+		"scripts_one": "{{count}} script",
+		"scripts_other": "{{count}} scripts",
+		"calls_one": "{{count}} call",
+		"calls_other": "{{count}} calls",
+		"value": "Tool output {{raw}} chars, {{kept}} returned to the conversation",
+		"untitled": "Untitled script",
+		"showRest_one": "Show {{count}} more",
+		"showRest_other": "Show {{count}} more",
+		"state": {
+			"running": "Running",
+			"ok": "Done",
+			"failed": "Failed",
+			"timeout": "Timed out",
+			"aborted": "Aborted"
+		}
+	},
 	"writeContent": {
 		"label": "Write content"
 	},
