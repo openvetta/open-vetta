@@ -166,6 +166,7 @@ export type {
 	RuntimePromptAdapter,
 	RuntimePromptResult,
 	RuntimeQueueSidecarStore,
+	RuntimeRecalledQueuedMessage,
 	RuntimeResourceContext,
 	RuntimeResources,
 	RuntimeRetiredSessionCleanupOptions,

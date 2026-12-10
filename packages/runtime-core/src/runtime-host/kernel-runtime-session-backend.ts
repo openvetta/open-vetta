@@ -48,6 +48,7 @@ import type {
 import { SessionContextStateProjection } from "./session-context-state-projection.js";
 import { baseSessionEvent } from "./session-events.js";
 import type {
+	RuntimeRecalledQueuedMessage,
 	RuntimeSessionConfigurationController,
 	RuntimeSessionContextController,
 	RuntimeSessionContextDeliveryController,
@@ -529,6 +530,10 @@ export class RuntimeSession {
 				if (parsed) this.session.restoreQueue(parsed);
 			},
 			removeQueued: (id) => this.session.removeQueued(id),
+			recallQueued: (id) => {
+				const entry = this.session.recallQueued(id);
+				return entry ? toRecalledQueuedMessage(entry) : null;
+			},
 			reorderQueuedFollowUps: (ids) => this.session.reorderQueuedFollowUps(ids),
 			enqueueContextCompaction: (request = {}) =>
 				this.session.queueOperation({
@@ -1100,6 +1105,93 @@ function readQueuedInputText(input: QueuedSessionInput): string {
 	return input.message
 		? readQueuedMessageText(input.message)
 		: (input.request?.displayText ?? (input.operation?.type === "context.compact" ? "context.compact" : ""));
+}
+
+function readQueuedMessageImages(message: SessionInput["message"]): NonNullable<PromptRequest["images"]> | undefined {
+	if (typeof message.content === "string") return undefined;
+	const images = message.content
+		.filter(
+			(part): part is Extract<(typeof message.content)[number], { readonly type: "image" }> =>
+				part.type === "image" && typeof part.data === "string" && typeof part.mimeType === "string",
+		)
+		.map((part) => ({ type: "image" as const, data: part.data, mimeType: part.mimeType }));
+	return images.length > 0 ? images : undefined;
+}
+
+function toRecalledQueuedMessage(entry: SessionInputQueueEntry): RuntimeRecalledQueuedMessage {
+	const rawPayload = entry.input.request?.payload;
+	const payload =
+		typeof rawPayload === "object" && rawPayload !== null ? (rawPayload as Record<string, unknown>) : null;
+	const text = payload && typeof payload.text === "string" ? payload.text : readQueuedInputText(entry.input);
+	const messageId =
+		payload && typeof payload.messageId === "string" && payload.messageId.length > 0
+			? payload.messageId
+			: (entry.input.request?.messageId ?? entry.input.messageId);
+	const promptRef = readRecalledPromptRef(payload?.promptRef);
+	const attachments = readRecalledAttachments(payload?.attachments);
+	const images =
+		readRecalledImages(payload?.images) ??
+		(entry.input.message ? readQueuedMessageImages(entry.input.message) : undefined);
+	const context = readRecalledContext(payload?.context) ?? entry.input.context;
+	return {
+		id: entry.id,
+		text,
+		...(messageId ? { messageId } : {}),
+		...(promptRef ? { promptRef } : {}),
+		...(attachments ? { attachments } : {}),
+		...(images ? { images } : {}),
+		...(context && context.length > 0 ? { context } : {}),
+	};
+}
+
+function readRecalledPromptRef(value: unknown): PromptRequest["promptRef"] | undefined {
+	if (typeof value !== "object" || value === null) return undefined;
+	const candidate = value as Record<string, unknown>;
+	if (typeof candidate.kind !== "string" || typeof candidate.name !== "string") return undefined;
+	return { kind: candidate.kind, name: candidate.name };
+}
+
+function readRecalledAttachments(value: unknown): PromptRequest["attachments"] | undefined {
+	if (!Array.isArray(value)) return undefined;
+	const attachments: NonNullable<PromptRequest["attachments"]> = [];
+	for (const item of value) {
+		if (typeof item !== "object" || item === null) continue;
+		const candidate = item as Record<string, unknown>;
+		if (
+			(candidate.kind === "file" || candidate.kind === "directory" || candidate.kind === "image") &&
+			typeof candidate.path === "string" &&
+			candidate.path.length > 0
+		) {
+			attachments.push({ kind: candidate.kind, path: candidate.path });
+		}
+	}
+	return attachments.length > 0 ? attachments : undefined;
+}
+
+function readRecalledImages(value: unknown): PromptRequest["images"] | undefined {
+	if (!Array.isArray(value)) return undefined;
+	const images: NonNullable<PromptRequest["images"]> = [];
+	for (const item of value) {
+		if (typeof item !== "object" || item === null) continue;
+		const candidate = item as Record<string, unknown>;
+		if (candidate.type === "image" && typeof candidate.data === "string" && typeof candidate.mimeType === "string") {
+			images.push({ type: "image", data: candidate.data, mimeType: candidate.mimeType });
+		}
+	}
+	return images.length > 0 ? images : undefined;
+}
+
+function readRecalledContext(value: unknown): PromptRequest["context"] | undefined {
+	if (!Array.isArray(value)) return undefined;
+	const records = value.filter(
+		(item): item is NonNullable<PromptRequest["context"]>[number] =>
+			typeof item === "object" &&
+			item !== null &&
+			typeof (item as Record<string, unknown>).type === "string" &&
+			typeof (item as Record<string, unknown>).modelVisible === "boolean" &&
+			"content" in item,
+	);
+	return records.length > 0 ? records : undefined;
 }
 
 function createContextDeliveryController(session: AgentSession): RuntimeSessionContextDeliveryController {

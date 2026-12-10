@@ -46,6 +46,22 @@ describe("createSessionApi trace propagation", () => {
 		expect(invoke).toHaveBeenCalledWith("vetta:session:queue-context-compaction", "session-1");
 	});
 
+	it("exposes queue send-now, recall, and remove channels", async () => {
+		const invoke = vi.fn(async () => null);
+		const ipc = { invoke } as unknown as IpcRenderer;
+		const session = createSessionApi(ipc).session;
+
+		await session.sendQueuedMessageNow("session-1", "q-1");
+		await session.recallQueuedMessage("session-1", "q-2");
+		await session.removeQueuedMessage("session-1", "q-3");
+
+		expect(invoke.mock.calls).toEqual([
+			["vetta:session:queue-send-now", "session-1", "q-1"],
+			["vetta:session:queue-recall", "session-1", "q-2"],
+			["vetta:session:queue-remove", "session-1", "q-3"],
+		]);
+	});
+
 	it("exposes goal lifecycle channels", async () => {
 		const invoke = vi.fn(async () => undefined);
 		const ipc = { invoke } as unknown as IpcRenderer;

@@ -135,6 +135,42 @@ describe("SessionInputQueue 条目管理（ADR-0060）", () => {
 		expect(queue.takeById(after.id)).toBeUndefined();
 		expect(queue.list().entries.map((entry) => entry.id)).toContain(after.id);
 	});
+
+	it("recall 原子撤回普通消息（含暂停态与压缩屏障后），拒绝压缩操作和内部条目", () => {
+		const changes: SessionInputQueueSnapshot[] = [];
+		const queue = new SessionInputQueue({ onChange: (snapshot) => changes.push(snapshot) });
+		const compact = queue.enqueueOperationWithId({ type: "context.compact" });
+		const afterCompact = queue.enqueueRequestWithId("followUp", {
+			displayText: "修改前的消息",
+			messageId: "msg-1",
+			payload: { text: "修改前的消息", messageId: "msg-1" },
+		});
+		queue.enqueueFollowUps([userMessage("internal continuation")], { internal: true });
+		const internalId = queue.list().entries.find((entry) => entry.internal)?.id ?? "";
+		queue.pause();
+		const changeCountBeforeRecall = changes.length;
+
+		expect(queue.recall(compact.id)).toBeUndefined();
+		expect(queue.recall(internalId)).toBeUndefined();
+		expect(queue.recall("missing")).toBeUndefined();
+		expect(changes).toHaveLength(changeCountBeforeRecall);
+
+		const recalled = queue.recall(afterCompact.id);
+		expect(recalled).toEqual({
+			id: afterCompact.id,
+			behavior: "followUp",
+			input: {
+				request: {
+					displayText: "修改前的消息",
+					messageId: "msg-1",
+					payload: { text: "修改前的消息", messageId: "msg-1" },
+				},
+			},
+		});
+		expect(changes).toHaveLength(changeCountBeforeRecall + 1);
+		expect(queue.recall(afterCompact.id)).toBeUndefined();
+		expect(queue.list().entries.map((entry) => entry.id)).toEqual([compact.id, internalId]);
+	});
 });
 
 describe("AgentSession 队列生命周期（ADR-0060）", () => {

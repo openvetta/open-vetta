@@ -612,6 +612,8 @@
 			"permissionDesc": "Awaiting confirmation",
 			"permissionLabel": "Permission request",
 			"queueDelete": "Remove",
+			"queueEdit": "Recall & edit",
+			"queueEditOverwriteBody": "The input already has content. Recalling this queued message will replace your draft.",
 			"contextCompaction": "Compact context",
 			"queueDesc": "{{count}} queued",
 			"queueEmpty": "No queued messages",

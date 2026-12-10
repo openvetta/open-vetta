@@ -12,6 +12,7 @@ export interface QueueCardItem {
 export interface QueueCardViewLabels {
 	empty: string;
 	sendNow: string;
+	edit?: string;
 	delete: string;
 }
 
@@ -27,6 +28,7 @@ export interface QueueCardViewProps {
 	labels: QueueCardViewLabels;
 	onReorder: (orderedIds: readonly string[]) => void;
 	onSendNow: (id: string) => void;
+	onEdit?: (id: string) => void;
 	onRemove: (id: string) => void;
 	paused?: QueueCardPausedBanner;
 }
@@ -36,6 +38,7 @@ export function QueueCardView({
 	labels,
 	onReorder,
 	onSendNow,
+	onEdit,
 	onRemove,
 	paused,
 }: QueueCardViewProps): JSX.Element {
@@ -77,8 +80,10 @@ export function QueueCardView({
 						key={item.id}
 						item={item}
 						sendNowTitle={labels.sendNow}
+						editTitle={labels.edit}
 						deleteTitle={labels.delete}
 						onSendNow={onSendNow}
+						onEdit={onEdit}
 						onRemove={onRemove}
 					/>
 				))}
@@ -90,17 +95,24 @@ export function QueueCardView({
 function QueueItemRow({
 	item,
 	sendNowTitle,
+	editTitle,
 	deleteTitle,
 	onSendNow,
+	onEdit,
 	onRemove,
 }: {
 	item: QueueCardItem;
 	sendNowTitle: string;
+	editTitle?: string;
 	deleteTitle: string;
 	onSendNow: (id: string) => void;
+	onEdit?: (id: string) => void;
 	onRemove: (id: string) => void;
 }): JSX.Element {
 	const dragControls = useDragControls();
+	const isCompaction = item.kind === "context_compaction";
+	const canSendNow = !isCompaction && item.canSendNow !== false;
+	const canEdit = !isCompaction && Boolean(onEdit && editTitle);
 
 	return (
 		<Reorder.Item
@@ -116,36 +128,52 @@ function QueueItemRow({
 			<button
 				type="button"
 				onPointerDown={(e) => dragControls.start(e)}
-				className="flex shrink-0 cursor-grab touch-none items-center text-muted-foreground/50 transition-colors hover:text-muted-foreground active:cursor-grabbing"
+				className="flex h-6 w-5 shrink-0 cursor-grab touch-none items-center justify-center text-muted-foreground/50 transition-colors hover:text-muted-foreground active:cursor-grabbing"
 			>
-				<span className="icon-[solar--hamburger-menu-linear] text-sm" />
+				<span className="icon-[solar--hamburger-menu-linear] h-3.5 w-3.5" aria-hidden="true" />
 			</button>
-			{item.kind === "context_compaction" || item.canSendNow === false ? (
-				<div className="flex min-w-0 flex-1 items-center gap-2 text-left text-[12px] leading-snug text-foreground">
-					{item.kind === "context_compaction" ? (
-						<span className="h-3.5 w-3.5 shrink-0 rounded-full border border-primary" aria-hidden="true" />
-					) : null}
-					<span className="truncate">{item.displayText}</span>
-				</div>
-			) : (
+			<div
+				title={item.displayText}
+				className="flex min-w-0 flex-1 items-center gap-2 text-left text-[12px] leading-snug text-foreground"
+			>
+				{isCompaction ? (
+					<span className="h-3.5 w-3.5 shrink-0 rounded-full border border-primary" aria-hidden="true" />
+				) : null}
+				<span className="truncate">{item.displayText}</span>
+			</div>
+			<div className="flex shrink-0 items-center gap-0.5">
+				{canSendNow ? (
+					<button
+						type="button"
+						onClick={() => onSendNow(item.id)}
+						title={sendNowTitle}
+						aria-label={sendNowTitle}
+						className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground/60 transition-colors hover:bg-primary/10 hover:text-primary focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring group-hover:text-muted-foreground"
+					>
+						<span className="icon-[solar--arrow-up-linear] h-3.5 w-3.5" aria-hidden="true" />
+					</button>
+				) : null}
+				{canEdit && onEdit && editTitle ? (
+					<button
+						type="button"
+						onClick={() => onEdit(item.id)}
+						title={editTitle}
+						aria-label={editTitle}
+						className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground/60 transition-colors hover:bg-muted/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring group-hover:text-muted-foreground"
+					>
+						<span className="icon-[solar--pen-2-linear] h-3.5 w-3.5" aria-hidden="true" />
+					</button>
+				) : null}
 				<button
 					type="button"
-					onClick={() => onSendNow(item.id)}
-					title={sendNowTitle}
-					className="min-w-0 flex-1 truncate text-left text-[12px] leading-snug text-foreground"
+					onClick={() => onRemove(item.id)}
+					title={deleteTitle}
+					aria-label={deleteTitle}
+					className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground/60 transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring group-hover:text-muted-foreground"
 				>
-					{item.displayText}
+					<span className="icon-[solar--trash-bin-trash-linear] h-3.5 w-3.5" aria-hidden="true" />
 				</button>
-			)}
-			<button
-				type="button"
-				onClick={() => onRemove(item.id)}
-				title={deleteTitle}
-				aria-label={deleteTitle}
-				className="flex shrink-0 items-center text-muted-foreground/50 opacity-0 transition-all hover:text-destructive group-hover:opacity-100"
-			>
-				<span className="icon-[solar--trash-bin-trash-linear] text-sm" />
-			</button>
+			</div>
 		</Reorder.Item>
 	);
 }
