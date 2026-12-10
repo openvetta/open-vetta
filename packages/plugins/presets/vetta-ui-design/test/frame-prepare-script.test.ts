@@ -8,7 +8,13 @@
  *   （整份素材导出因此每帧白等 60s）。这时脚本得自己等一帧绘制后写回标记。
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { FRAME_READY_EXPRESSION, framePrepareScript, rearmOnReload } from "../src/canvas/offscreen-raster";
+import {
+	FRAME_READY_EXPRESSION,
+	framePrepareScript,
+	rearmOnReload,
+	tilePrepareScript,
+	tileReadyExpression,
+} from "../src/canvas/offscreen-raster";
 
 type PageWindow = Window & { __vetdPainted?: string | null; __vetdBooted?: boolean };
 
@@ -50,6 +56,7 @@ afterEach(() => {
 	(window as PageWindow).__vetdPainted = undefined;
 	(window as PageWindow).__vetdBooted = undefined;
 	(window as Window & { __vetdNavFrom?: string }).__vetdNavFrom = undefined;
+	document.getElementById("vetd-raster-tile")?.remove();
 });
 
 function run(script: string): void {
@@ -256,5 +263,72 @@ describe("frame ready expression", () => {
 		document.body.appendChild(image);
 		expect(ready()).toBe(false);
 		image.remove();
+	});
+});
+
+describe("canvas tile", () => {
+	const frame = { width: 1440, height: 38_800 };
+	const tile = { x: 0, y: 19_400, width: 1440, height: 3880 };
+	const ready = (): boolean => new Function(`return (${tileReadyExpression(tile)});`)() as boolean;
+
+	it("moves the tile into view by translating a root sized to the frame, never by scrolling", async () => {
+		const scrolls: unknown[] = [];
+		vi.spyOn(window, "scrollTo").mockImplementation((...args: unknown[]) => {
+			scrolls.push(args);
+		});
+		window.history.replaceState(null, "", "/tall");
+		run(tilePrepareScript("tall", frame, tile));
+		const css = document.getElementById("vetd-raster-tile")?.textContent ?? "";
+		// 确切的尺寸（h-full 按 frame 高度解析），不是只给下限。
+		expect(css).toContain("width:1440px !important");
+		expect(css).toContain("height:38800px !important");
+		expect(css).toContain("transform:translate(0px,-19400px) !important");
+		expect(css).toContain("scrollbar-width:none");
+		expect(ready()).toBe(false);
+
+		await settle();
+		expect(ready()).toBe(true);
+		// 滚动停在原点：sticky 留在文档流里，fixed 落在 frame 坐标上，每块不再各画一遍。
+		expect(scrolls).toEqual([]);
+		expect(window.scrollY).toBe(0);
+	});
+
+	it("is not ready for another tile of the same frame", async () => {
+		window.history.replaceState(null, "", "/tall");
+		run(tilePrepareScript("tall", frame, { ...tile, y: 0 }));
+		await settle();
+		expect(ready()).toBe(false);
+	});
+
+	it("moves on to the next tile of an already painted frame after one paint, without re-painting the frame", async () => {
+		window.history.replaceState(null, "", "/tall");
+		run(tilePrepareScript("tall", frame, { ...tile, y: 0 }));
+		await settle();
+		run(tilePrepareScript("tall", frame, tile, true));
+		expect(ready()).toBe(false);
+		await Promise.resolve();
+		flushFrames();
+		expect(ready()).toBe(true);
+		expect(posted).toEqual([]);
+	});
+
+	it("hands the window back unpositioned to a whole-frame capture that cuts in between two tiles", async () => {
+		window.history.replaceState(null, "", "/tall");
+		run(tilePrepareScript("tall", frame, tile));
+		await settle();
+		expect(document.getElementById("vetd-raster-tile")).not.toBeNull();
+
+		run(framePrepareScript("login"));
+		expect(document.getElementById("vetd-raster-tile")).toBeNull();
+		expect(ready()).toBe(false);
+	});
+
+	it("still switches frames for a continued tile when the window shows another frame", async () => {
+		window.history.replaceState(null, "", "/other");
+		(window as PageWindow).__vetdPainted = "other";
+		run(tilePrepareScript("tall", frame, tile, true));
+		await settle();
+		expect(posted).toEqual([{ vetd: true, type: "show-frame", id: "tall" }]);
+		expect(ready()).toBe(false);
 	});
 });

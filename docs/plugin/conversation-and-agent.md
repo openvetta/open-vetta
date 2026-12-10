@@ -526,6 +526,7 @@ interface PluginCaptureApi {
 		format?: "jpeg" | "png";
 		quality?: number; // 仅 jpeg，0–1
 		pixelRatio?: number; // 期望的设备像素比（只升不降，上限 4）；旧宿主忽略
+		exactPixelRatio?: boolean; // true 时低于显示器缩放也照办（页面缩放最低 0.25）；旧宿主忽略
 	}): Promise<{ dataUrl: string; scaleFactor: number }>;
 	releaseOffscreen(sessionKey: string): Promise<void>; // 幂等；下次同 key 重新加载
 }
@@ -533,6 +534,7 @@ interface PluginCaptureApi {
 
 - `scaleFactor` 是实际设备像素比。不传 `pixelRatio` 时跟随主显示器（Retina 为 2）。
 - `pixelRatio` 用于需要比屏幕更锐的交付图：宿主把窗口与页面缩放同时放大，页面看到的 CSS 视口不变，只有位图更密。显示器本身已够就按显示器出；放大后窗口边长超出宿主上限时自动降低，实际倍率以 `scaleFactor` 为准。缩放按 `sessionKey` 隔离，需要指定倍率时请带 `sessionKey`（一次性请求共用一个分区，倍率不同的并发请求可能互相影响）。
+- `exactPixelRatio: true` 用于只要缩略图的场景：低于显示器缩放也按 `pixelRatio` 出图，位图越小，宿主在 UI 线程上的同步编码越短（2880×1800 的 JPEG 约 27ms，会卡住所有窗口的输入）。页面缩放最低 0.25，这是 Chromium 的下限，再低它会悄悄抬回去，CSS 视口随之出错；所以实际倍率不低于显示器缩放 × 0.25。缩小后经典滚动条仍占同样的窗口像素，折成 CSS 像素更宽（0.25 时约 60px），要精确 CSS 宽度的页面请隐藏滚动条。旧宿主忽略这个字段，实际倍率仍以 `scaleFactor` 为准。
 - 会话窗口闲置约 30s 自动回收；插件禁用/卸载/重载、App 退出时统一清扫；每插件并存会话上限 4。
 - `readyExpression` 求值抛错按「未就绪」处理并继续轮询，直到超时。
 

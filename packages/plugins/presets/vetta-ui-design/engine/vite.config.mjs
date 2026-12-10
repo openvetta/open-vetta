@@ -144,10 +144,19 @@ function vetdWatchDesign() {
 	 * every settle. Nothing in there is a design source, and a dependency change
 	 * already reaches the client through package.json moving in this same set.
 	 */
+	// 非渲染文档/元数据文件不触发整页 full-reload（点开头文件如 .notes.json / .snapshots/ / .history/ 已由前缀跳过）。
+	const IGNORED_NON_RENDER_FILES = new Set(["DESIGN.md", "direction.json"]);
+	const isIgnoredPath = (relPath) =>
+		relPath
+			.replaceAll("\\", "/")
+			.split("/")
+			.some((seg) => seg.startsWith(".") || seg === "node_modules") ||
+		IGNORED_NON_RENDER_FILES.has(relPath.replaceAll("\\", "/"));
 	const listSources = (dir, prefix, out) => {
 		for (const entry of readdirSync(dir, { withFileTypes: true })) {
 			if (entry.name.startsWith(".") || entry.name === "node_modules") continue;
 			const rel = prefix ? `${prefix}/${entry.name}` : entry.name;
+			if (!prefix && IGNORED_NON_RENDER_FILES.has(entry.name)) continue;
 			if (entry.isDirectory()) listSources(`${dir}/${entry.name}`, rel, out);
 			else out.push(rel);
 		}
@@ -187,14 +196,7 @@ function vetdWatchDesign() {
 					// An npm install writes thousands of files under node_modules; on
 					// platforms whose recursive watch reports them individually, every
 					// one would schedule another full-tree walk.
-					if (
-						filename &&
-						filename
-							.replaceAll("\\", "/")
-							.split("/")
-							.some((seg) => seg.startsWith(".") || seg === "node_modules")
-					)
-						return;
+					if (filename && isIgnoredPath(filename)) return;
 					const base = (filename ?? "").replaceAll("\\", "/").split("/").pop();
 					if (base === "package.json" || base === "package-lock.json") dependenciesChanged = true;
 					// fs.watch fires several times per write; settle first, then diff.
@@ -259,9 +261,11 @@ export default defineConfig(({ command }) => ({
 		},
 		dedupe: ["react", "react-dom", "react-router"],
 	},
-	// 设计源码在引擎 root 之外，vite 的依赖扫描够不到，得点名预构建：lucide-react
-	// 是一个图标一个模块，不预构建的话第一次 import 会几百个请求逐个打过来。
-	optimizeDeps: { include: ["lucide-react"] },
+	// 设计源码在引擎 root 之外，vite 的依赖扫描够不到，得点名预构建核心依赖：
+	// 避免首次进帧时临时发现依赖触发整页 reload，且 lucide-react 按单文件请求会打几百次。
+	optimizeDeps: {
+		include: ["react", "react-dom", "react-dom/client", "react/jsx-dev-runtime", "react-router", "lucide-react"],
+	},
 	server: {
 		host: "127.0.0.1",
 		strictPort: true,

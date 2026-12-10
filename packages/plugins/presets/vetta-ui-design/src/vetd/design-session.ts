@@ -27,6 +27,33 @@ import {
 export const FRAME_GAP = 80;
 const RECONCILE_DEBOUNCE_MS = 150;
 const VIEWPORT_SAVE_DEBOUNCE_MS = 800;
+const SELF_WRITE_SUPPRESS_MS = 500;
+const RECONCILE_READ_CONCURRENCY = 12;
+
+function normalizePath(path: string): string {
+	return path.replaceAll("\\", "/").replace(/\/+$/, "");
+}
+
+async function mapWithConcurrency<T, R>(
+	items: readonly T[],
+	limit: number,
+	fn: (item: T, index: number) => Promise<R>,
+): Promise<R[]> {
+	if (items.length === 0) return [];
+	const results = new Array<R>(items.length);
+	let nextIndex = 0;
+	const workerCount = Math.min(limit, items.length);
+	const workers = Array.from({ length: workerCount }, async () => {
+		while (true) {
+			const index = nextIndex;
+			if (index >= items.length) return;
+			nextIndex += 1;
+			results[index] = await fn(items[index] as T, index);
+		}
+	});
+	await Promise.all(workers);
+	return results;
+}
 
 interface RecoveredFrameEntry {
 	readonly frame: VetdFrameEntry;
@@ -108,6 +135,7 @@ export class DesignSession {
 	private readonly watchHandles: Disposable[] = [];
 	private readonly pendingPlacements = new Map<string, { x: number; y: number }>();
 	private reconcileTimer: number | null = null;
+	private themeTimer: number | null = null;
 	/** 上一次读到的 theme.css，用来把「真的改了色板」从自触发的监听事件里分出来。 */
 	private lastThemeCss: string | null = null;
 	private viewportTimer: number | null = null;
@@ -115,6 +143,9 @@ export class DesignSession {
 	/** 只读快照（{@link loadSnapshot}）：对账照算，但从不落盘。 */
 	private readOnly = false;
 	private writing = Promise.resolve();
+	/** 自己落盘 design.json 期间与之后的短窗口：避免自写触发全量 frames/ 重扫。 */
+	private selfWriteInFlight = 0;
+	private lastSelfWriteAt = 0;
 	private manifestNeedsRepair = false;
 	/** 用户操作的撤销 / 重做栈（只在内存里，关掉设计就清空；跨重启由版本历史兜底）。 */
 	readonly undoHistory = new UndoHistory();
@@ -180,16 +211,28 @@ export class DesignSession {
 	}
 
 	async open(): Promise<void> {
-		await this.loadManifest();
+		const [, initialThemeCss] = await Promise.all([this.loadManifest(), this.readThemeCss()]);
+		this.lastThemeCss = initialThemeCss;
 		await this.reconcile();
 		// 版本历史在这里接上（ADR-0069）。放在 reconcile 之后：基础版本应该包含
 		// 已经收敛的 design.json，而不是打开瞬间的中间态。不等它——历史不可用
 		// 时设计照常打开。
 		void bootstrapHistory(this.ctx, this);
-		this.lastThemeCss = await this.readThemeCss();
-		const schedule = () => this.scheduleReconcile();
-		this.watchHandles.push(this.ctx.fs.watchDirectory(this.dirPath, schedule));
-		this.watchHandles.push(this.ctx.fs.watchDirectory(`${this.dirPath}/frames`, schedule));
+		const normalizedDir = normalizePath(this.dirPath);
+		const framesDir = `${this.dirPath}/frames`;
+		const normalizedFramesDir = normalizePath(framesDir);
+		this.watchHandles.push(
+			this.ctx.fs.watchDirectory(this.dirPath, (changedDir) => {
+				if (changedDir && normalizePath(changedDir) !== normalizedDir) return;
+				this.onRootDirChanged();
+			}),
+		);
+		this.watchHandles.push(
+			this.ctx.fs.watchDirectory(framesDir, (changedDir) => {
+				if (changedDir && normalizePath(changedDir) !== normalizedFramesDir) return;
+				this.scheduleReconcile();
+			}),
+		);
 	}
 
 	/**
@@ -209,6 +252,7 @@ export class DesignSession {
 		for (const handle of this.watchHandles) handle.dispose();
 		this.watchHandles.length = 0;
 		if (this.reconcileTimer !== null) window.clearTimeout(this.reconcileTimer);
+		if (this.themeTimer !== null) window.clearTimeout(this.themeTimer);
 		if (this.viewportTimer !== null) window.clearTimeout(this.viewportTimer);
 		this.listeners.clear();
 	}
@@ -216,12 +260,35 @@ export class DesignSession {
 	/**
 	 * 目录监听回调。manifest 就在被监听的包里（ADR-0066），所以**我们自己**的每一次
 	 * 落盘（拖动、平移视口）都会绕回这里；宿主的事件只带被监听的目录路径，认不出
-	 * 是哪个文件变的。因此对外的通知一律按「内容真的变了」再发：reconcile 只在
-	 * frame 集合/声明变化时 emit，theme 按内容比对。否则拖一下画框就会全画布重渲染
-	 * 加一次重截图。
+	 * 是哪个文件变的。在自写 design.json 窗口内只轻检 theme.css，避免整包 frames/*.tsx
+	 * 被重读一遍；frames/ 下的真实变动由独立的 framesDir 监听触发全量对账。
 	 */
+	private onRootDirChanged(): void {
+		if (this.disposed) return;
+		// 自己正在写 design.json 时触发的即时通知直接忽略：避免拖动/平移视口每次都额外读盘。
+		if (this.selfWriteInFlight > 0) return;
+		if (Date.now() - this.lastSelfWriteAt < SELF_WRITE_SUPPRESS_MS) {
+			this.scheduleThemeCheck();
+			return;
+		}
+		this.scheduleReconcile();
+	}
+
+	private scheduleThemeCheck(): void {
+		if (this.disposed || this.reconcileTimer !== null) return;
+		if (this.themeTimer !== null) window.clearTimeout(this.themeTimer);
+		this.themeTimer = window.setTimeout(() => {
+			this.themeTimer = null;
+			void this.emitThemeIfChanged();
+		}, RECONCILE_DEBOUNCE_MS);
+	}
+
 	private scheduleReconcile(): void {
 		if (this.disposed) return;
+		if (this.themeTimer !== null) {
+			window.clearTimeout(this.themeTimer);
+			this.themeTimer = null;
+		}
 		if (this.reconcileTimer !== null) window.clearTimeout(this.reconcileTimer);
 		this.reconcileTimer = window.setTimeout(() => {
 			this.reconcileTimer = null;
@@ -257,17 +324,17 @@ export class DesignSession {
 		let dirty = this.manifestNeedsRepair;
 
 		const sorted = files.sort((a, b) => a.name.localeCompare(b.name));
-		const parsedFiles: { file: { name: string; path: string }; id: string; parsed: ParsedFrameMeta }[] = [];
-		for (const file of sorted) {
-			const id = file.name.replace(/\.tsx$/, "");
-			let source = "";
-			try {
-				source = (await this.ctx.fs.readFile(file.path)).content;
-			} catch {
-				// unreadable frame: keep going with defaults
-			}
-			parsedFiles.push({ file, id, parsed: parseFrameMeta(source, id) });
-		}
+		const parsedFiles: { file: { name: string; path: string }; id: string; parsed: ParsedFrameMeta }[] =
+			await mapWithConcurrency(sorted, RECONCILE_READ_CONCURRENCY, async (file) => {
+				const id = file.name.replace(/\.tsx$/, "");
+				let source = "";
+				try {
+					source = (await this.ctx.fs.readFile(file.path)).content;
+				} catch {
+					// unreadable frame: keep going with defaults
+				}
+				return { file, id, parsed: parseFrameMeta(source, id) };
+			});
 		// 尺寸解析先于建条目：漏声明的画框拿多数派尺寸上画布，而不是掉出去。缺声明
 		// 本身照常由 checkSources 报成 `frame-size-missing`——渲染和报错是两件事。
 		// 整份设计都没有多数派时退到创建时声明的品类，而不是写死的桌面尺寸。
@@ -703,7 +770,15 @@ export class DesignSession {
 		// Serialize writes so rapid drag updates cannot interleave.
 		const snapshot = `${JSON.stringify(this.manifest, null, "\t")}\n`;
 		this.writing = this.writing
-			.then(() => this.ctx.fs.writeFile(this.manifestPath, snapshot))
+			.then(async () => {
+				this.selfWriteInFlight += 1;
+				try {
+					await this.ctx.fs.writeFile(this.manifestPath, snapshot);
+				} finally {
+					this.selfWriteInFlight -= 1;
+					this.lastSelfWriteAt = Date.now();
+				}
+			})
 			.catch((error: unknown) => {
 				console.error("vetd manifest write failed", error);
 			});

@@ -1129,6 +1129,8 @@ export interface PluginOffscreenCaptureOptions {
 	quality?: number;
 	/** 期望的设备像素比（不低于显示器缩放，上限 4）；宿主按页面缩放实现，窗口放不下时自动降低。 */
 	pixelRatio?: number;
+	/** 为 true 时低于显示器缩放也按 `pixelRatio` 出图；页面缩放最低 0.25（Chromium 的下限）。 */
+	exactPixelRatio?: boolean;
 }
 
 export interface PluginOffscreenCaptureResult {

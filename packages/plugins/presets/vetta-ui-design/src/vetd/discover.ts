@@ -60,6 +60,9 @@ export function pickDesignPaths(files: PluginFsFileRef[]): DiscoveredDesigns {
  * 扫出 scope 下所有设计包，顺带把遇到的 v1 遗留形态就地迁移（幂等，见
  * {@link migrateLegacyDesign}）。迁移失败的条目按「不是设计」处理——打包分享
  * 文件也叫 `.vetd`，它本来就不该出现在画布的设计列表里。
+ *
+ * 不传 `names` 过滤：宿主只支持按文件名精确匹配，表达不了「`*.vetd`」，一旦只要
+ * design.json，v1 单文件设计就再也看不见、也不会被迁移。
  */
 export async function findVetdFiles(fs: PluginFsApi, cwd: string): Promise<string[]> {
 	let picked: DiscoveredDesigns;

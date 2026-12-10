@@ -85,6 +85,7 @@ export default defineConfig(({ mode }) => {
 					"uiohook-worker": resolve(process.cwd(), "src/main/uiohook-worker.ts"),
 					"session-search-worker": resolve(process.cwd(), "src/main/session-search-worker.ts"),
 					"storage-scan-worker": resolve(process.cwd(), "src/main/storage-scan-worker.ts"),
+					"png-encode-worker": resolve(process.cwd(), "src/main/png-encode-worker.ts"),
 					...(speechInputBuildConfig.enabled
 						? { "speech-input-host": resolve(process.cwd(), "src/main/speech-input-host.ts") }
 						: {}),

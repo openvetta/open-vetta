@@ -1,33 +1,31 @@
-import { type CardDescriptor, definePlugin, type PluginPendingToolCall } from "@vetta-org/plugin-sdk";
+import { type CardDescriptor, definePlugin, type PluginContext, type PluginPendingToolCall } from "@vetta-org/plugin-sdk";
 import { type ComponentType, lazy, Suspense } from "react";
 import "./style.css";
 import { SCREENSHOT_CARD_TYPE, SCREENSHOT_TOOL_NAME, screenshotCardDescriptor } from "./cards/screenshot-card";
 import {
 	getCanvasController,
+	markEngineUsed,
 	notifyAgentToolArgs,
 	notifyAgentToolEnd,
 	notifyAgentToolStart,
 	notifyFrameSettled,
 	setDisplayedConversation,
 	setPendingDesignPath,
+	wasEngineUsed,
 } from "./canvas/design-runtime";
-import { refreshDesignCatalog } from "./design-systems/index";
-import { stopAllDesignServers } from "./engine/engine-manager";
 import { SHARE_EXTENSION, SHARE_PREVIEW_EXTENSIONS } from "./export/share-format";
 import { claimCanvasReveal } from "./gallery/open-project";
 import { DesignIcon, useCanvasHeaderAction } from "./header/canvas-header-action";
 import { registerTurnHistory } from "./history/turn-history";
-import { watchPickedSystem } from "./new-session/picked-system";
 import { setPluginCtx } from "./plugin-context";
 import { openCanvasTab } from "./canvas/open-canvas-tab";
 import { CANVAS_TAB_ID, GALLERY_VIEW_ID } from "./tab-ids";
 import { registerDesignTools } from "./tools";
 import { openCanvasAfterWarmup } from "./vetd/auto-open";
-import { setDesignPaths } from "./vetd/design-presence";
+import { cachedDesignPaths, refreshDesignPaths } from "./vetd/design-presence";
 import { sessionDesignOf } from "./vetd/design-target";
 import { OpenCanvasTurnCard } from "./turn-card/OpenCanvasTurnCard";
 import { registerToolGate } from "./vetd/tool-gate";
-import { pickDesignPaths } from "./vetd/discover";
 
 /**
  * 大件 UI 面组件全部懒加载：App 启动时宿主会整包求值本插件的入口 chunk，
@@ -46,7 +44,10 @@ function lazySurface<P extends object>(load: () => Promise<{ default: ComponentT
 	};
 }
 
-const loadCanvasTab = () => import("./canvas/CanvasTab");
+const loadCanvasTab = () => {
+	markEngineUsed();
+	return import("./canvas/CanvasTab");
+};
 const CanvasTab = lazySurface(async () => ({ default: (await loadCanvasTab()).CanvasTab }));
 const GalleryView = lazySurface(async () => ({ default: (await import("./gallery/GalleryView")).GalleryView }));
 const ExportMockupDialog = lazySurface(async () => ({
@@ -54,6 +55,9 @@ const ExportMockupDialog = lazySurface(async () => ({
 }));
 const VetdPreview = lazySurface(async () => ({ default: (await import("./preview/VetdPreview")).VetdPreview }));
 const ScreenshotCard = lazySurface(async () => ({ default: (await import("./cards/ScreenshotCard")).ScreenshotCard }));
+
+const CATALOG_REFRESH_DELAY_MS = 1_500;
+let catalogRefreshTimer: number | null = null;
 
 function ScreenshotIcon() {
 	return (
@@ -86,22 +90,69 @@ function pendingScreenshotCard(toolCall: PluginPendingToolCall): CardDescriptor 
 	return screenshotCardDescriptor(vetdPath, vetdPath, frameId);
 }
 
-const DesignStyleLibrary = lazy(() =>
-	import("./new-session/DesignStyleLibrary").then((module) => ({ default: module.DesignStyleLibrary })),
-);
+let pickedSystemReady: (() => void) | null = null;
+
+const DesignStyleLibrary = lazy(() => {
+	pickedSystemReady?.();
+	return import("./new-session/DesignStyleLibrary").then((module) => ({ default: module.DesignStyleLibrary }));
+});
 
 export default definePlugin({
 	activate(ctx) {
 		setPluginCtx(ctx);
-		// 设计体系清单：先用打包内置那份渲染，随后静默换成缓存/远端的最新版本。
-		// 拉不到就一直用内置的，用户不感知「源」，所以这里不等待、不报错。
-		void refreshDesignCatalog(ctx);
+		// 设计体系清单：冷启动延迟 1.5s 再动态加载拉取，避免启动瞬间解析整个清单同步模块。
+		// 拉不到就一直用内置/已有状态，用户不感知「源」，所以这里不等待、不报错。
+		if (catalogRefreshTimer !== null) window.clearTimeout(catalogRefreshTimer);
+		catalogRefreshTimer = window.setTimeout(() => {
+			catalogRefreshTimer = null;
+			void import("./design-systems/catalog-sync").then((module) => module.refreshDesignCatalog(ctx));
+		}, CATALOG_REFRESH_DELAY_MS);
 		// 品牌图由宿主从 plugin.json#icon 解析后注入；插件不拼宿主协议、不 import 包内 png。
 		const packageIcon = ctx.plugin.iconUrl ? <VetdFileIcon src={ctx.plugin.iconUrl} /> : undefined;
 
-		/** 最近一次 conversation-changed 的 cwd 与会话 id，用于丢弃过期的探测结果。 */
+		/** 最近一次 conversation-changed 的 cwd 与会话状态，用于丢弃过期的探测结果及补放。 */
 		let latestCwd: string | null = null;
 		let latestSessionId: string | null = null;
+		let latestConversation: Parameters<Parameters<PluginContext["conversation"]["on"]>[0]>[0] | null = null;
+		let pickedSystemWatched = false;
+		const ensurePickedSystemWatcher = (): void => {
+			if (pickedSystemWatched) return;
+			pickedSystemWatched = true;
+			void import("./new-session/picked-system").then(({ watchPickedSystem }) => {
+				// 若在懒加载前已经收到过 conversation-changed，补放一次最新事件，确保首轮发送能落盘。
+				const replayCtx: PluginContext = {
+					...ctx,
+					conversation: {
+						...ctx.conversation,
+						on(listener) {
+							if (latestConversation !== null) {
+								listener(latestConversation);
+							}
+							return ctx.conversation.on(listener);
+						},
+					},
+				};
+				watchPickedSystem(replayCtx);
+			});
+		};
+		pickedSystemReady = ensurePickedSystemWatcher;
+
+		const applyDiscoveredDesigns = (cwd: string, sessionId: string | null, paths: readonly string[]): void => {
+			if (latestCwd !== cwd || latestSessionId !== sessionId) return;
+			const found = paths.length;
+			ctx.ui.setActivityTabVisible(CANVAS_TAB_ID, found > 0);
+			if (found === 0) return;
+			// 从画廊点进来的这一次，用户已经说清楚要看设计了：混合项目也铺开，
+			// 且不受「同一会话只弹一次」的去重影响（那是给自动判断兜底的）。
+			const openCanvas = (): void => {
+				void openCanvasAfterWarmup(
+					loadCanvasTab,
+					() => latestCwd !== cwd || latestSessionId !== sessionId,
+					() => openCanvasTab(ctx.ui),
+				);
+			};
+			if (claimCanvasReveal(cwd)) openCanvas();
+		};
 
 		/**
 		 * cwd 里有 .vetd 才把画布 Tab 上栏。
@@ -113,32 +164,12 @@ export default definePlugin({
 		 */
 		const revealTabForCwd = (cwd: string | null, sessionId: string | null): void => {
 			if (!cwd) return;
-			void ctx.fs
-				.listFilesRecursive(cwd)
-				.catch(() => [])
-				.then((files) => {
-					if (latestCwd !== cwd || latestSessionId !== sessionId) return;
-					// 还没迁移的旧格式也算数：Tab 先亮出来，真正的迁移在画布打开时发生。
-					const { bundles, legacyFiles } = pickDesignPaths(files);
-					const found = bundles.length + legacyFiles.length;
-					// 这趟全量列举同时是设计工具闸门的判定依据，顺手喂进去，
-					// 免得闸门在每次模型调用前自己再扫一遍工作区。
-					// 同一份结论也是顶栏「打开画布」的数据源（它只读缓存、不碰磁盘），
-					// 因此列表入口一并更新存在性，不再单独设一次。
-					setDesignPaths(cwd, [...bundles, ...legacyFiles]);
-					ctx.ui.setActivityTabVisible(CANVAS_TAB_ID, found > 0);
-					if (found === 0) return;
-					// 从画廊点进来的这一次，用户已经说清楚要看设计了：混合项目也铺开，
-					// 且不受「同一会话只弹一次」的去重影响（那是给自动判断兜底的）。
-					const openCanvas = (): void => {
-						void openCanvasAfterWarmup(
-							loadCanvasTab,
-							() => latestCwd !== cwd || latestSessionId !== sessionId,
-							() => openCanvasTab(ctx.ui),
-						);
-					};
-					if (claimCanvasReveal(cwd)) openCanvas();
-				});
+			const cached = cachedDesignPaths(cwd);
+			if (cached !== undefined) {
+				applyDiscoveredDesigns(cwd, sessionId, cached);
+				return;
+			}
+			void refreshDesignPaths(ctx.fs, cwd).then((paths) => applyDiscoveredDesigns(cwd, sessionId, paths));
 		};
 
 		/**
@@ -172,7 +203,7 @@ export default definePlugin({
 		// 判断圆角/边框需要整窗口的预览面积。
 		// 新会话页的风格库：选中设计师/设计团队，或提到本插件的 skill 时由宿主唤起。
 		// 选风格是这条链路上最容易被省略、却最影响产出的一步，摆在开工前最后一屏。
-		watchPickedSystem(ctx);
+		// picked-system 仅在风格库加载时按需接入，避免冷启动把 gallery-actions / fflate / engine-manager 拖进入口包。
 		ctx.ui.registerNewSessionContext({
 			id: "design-styles",
 			label: "%tab.label%",
@@ -205,6 +236,7 @@ export default definePlugin({
 
 		ctx.conversation.on((event) => {
 			if (event.type === "conversation-changed") {
+				latestConversation = event;
 				const { cwd, id } = event.conversation;
 				// 新会话页等还没有会话（或项目）的页面：没有哪个会话在前台，工具都不该认画布。
 				setDisplayedConversation(id && cwd ? { id, cwd } : null);
@@ -265,6 +297,13 @@ export default definePlugin({
 		registerToolGate(ctx);
 	},
 	deactivate() {
-		void stopAllDesignServers();
+		pickedSystemReady = null;
+		if (catalogRefreshTimer !== null) {
+			window.clearTimeout(catalogRefreshTimer);
+			catalogRefreshTimer = null;
+		}
+		if (wasEngineUsed() || getCanvasController() !== null) {
+			void import("./engine/engine-manager").then((module) => module.stopAllDesignServers());
+		}
 	},
 });

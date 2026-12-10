@@ -256,10 +256,12 @@ export function GalleryView() {
 	 * 页头接管。首页把工具栏长在 Hero 里（见 GalleryHero 的说明），页头因此只需要
 	 * 收掉宿主标题、留作窗口拖拽区；「全部设计」列表页没有 Hero，工具栏回到页头。
 	 *
-	 * 刻意不写依赖数组——节点闭包着 keyword / loading / busy 等每次渲染都可能变的
-	 * 状态，漏一个依赖就会让页头里的搜索框停在旧值上。写入是幂等的 store.set，
-	 * 且页头不会反过来触发本组件重渲染，不存在循环。
+	 * 只在页头真正依赖的状态变化时同步，避免首页每次按键、弹窗或拖拽都重置宿主页头。
 	 */
+	const headerCount = view === "projects" ? cards.length : 0;
+	const headerKeyword = view === "projects" ? keyword : "";
+	const headerLoading = view === "projects" ? loading : false;
+	const headerBusy = view === "projects" ? busy : false;
 	useEffect(() => {
 		if (view !== "projects") {
 			// immersive：页头浮在画廊之上，Hero 从窗口第一像素开始铺，
@@ -272,23 +274,23 @@ export function GalleryView() {
 			left: (
 				<GalleryToolbarLeft
 					view={view}
-					count={cards.length}
-					keyword={keyword}
+					count={headerCount}
+					keyword={headerKeyword}
 					onKeywordChange={setKeyword}
 					onBack={() => setView("home")}
 				/>
 			),
 			right: (
 				<GalleryToolbarRight
-					loading={loading}
-					busy={busy}
+					loading={headerLoading}
+					busy={headerBusy}
 					onRefresh={() => void refresh({ forceCatalog: true })}
 					onImport={() => void onPickImport()}
 					onCreate={() => setCreating(true)}
 				/>
 			),
 		});
-	});
+	}, [view, headerCount, headerKeyword, headerLoading, headerBusy, refresh, onPickImport]);
 
 	// 离开画廊就把页头还给宿主（否则切到别的页面还挂着已卸载组件的节点）。
 	useEffect(() => () => getPluginCtx().ui.setWorkspaceViewHeader(GALLERY_VIEW_ID, null), []);

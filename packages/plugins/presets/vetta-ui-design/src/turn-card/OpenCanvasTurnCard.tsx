@@ -33,16 +33,60 @@ function parentDir(vetdPath: string): string {
  * 由这里给入口。只在这个会话做过设计、且画布此刻不在用户眼前时出现——在有设计稿的
  * 仓库里写代码不该每轮都挂一个入口（那种情况顶栏的「打开画布」仍然在）。
  *
+ * 外壳先检查画布可见性与工作区设计列表：画布已在眼前或没有设计时直接返回 null，
+ * 不挂载内层组件，从而避免在流式输出期间订阅 useConversationMessages() 造成每 token 重渲染。
+ *
  * 不做卡片：没有边框和底色、按内容宽度，只是一行安静的入口，hover 才浮出底色。
  * 项目里有多份设计时，右侧的箭头列出全部；会话还没认领过哪一份时，点主按钮直接展开列表。
  */
 export function OpenCanvasTurnCard(): JSX.Element | null {
-	const { t } = useTranslation();
 	const { id, cwd } = useActiveConversation();
-	const messages = useConversationMessages();
-	const didDesign = useMemo(() => sessionDidDesignWork(messages), [messages]);
 	const visibleCanvasCwd = useSyncExternalStore(onCanvasVisibility, getVisibleCanvasCwd);
 	const designs = useSyncExternalStore(subscribeDesignPaths, () => (cwd ? cachedDesignPaths(cwd) : undefined));
+
+	if (!cwd || visibleCanvasCwd === cwd) return null;
+	// 设计稿已经被删光了：没有画布可开。
+	if (designs && designs.length === 0) return null;
+
+	return <OpenCanvasTurnCardBody id={id} cwd={cwd} designs={designs} />;
+}
+
+interface OpenCanvasTurnCardBodyProps {
+	id: string | null;
+	cwd: string;
+	designs: string[] | undefined;
+}
+
+function OpenCanvasTurnCardBody({ id, cwd, designs }: OpenCanvasTurnCardBodyProps): JSX.Element | null {
+	const { t } = useTranslation();
+	const messages = useConversationMessages();
+	const scanRef = useRef<{
+		convId: string | null;
+		firstId: string | null;
+		checkedCount: number;
+		didDesign: boolean;
+	}>({ convId: null, firstId: null, checkedCount: 0, didDesign: false });
+
+	const didDesign = useMemo(() => {
+		const prev = scanRef.current;
+		const firstId = messages[0]?.id ?? null;
+		const sameSeries = prev.convId === id && prev.firstId === firstId && messages.length >= prev.checkedCount;
+		if (sameSeries && prev.didDesign) {
+			prev.checkedCount = messages.length;
+			return true;
+		}
+		// 增量扫描：只看上次末尾那条（流式阶段 toolNames 可能刚补上）及之后新增的消息。
+		const start = sameSeries && prev.checkedCount > 0 ? prev.checkedCount - 1 : 0;
+		const found = sessionDidDesignWork(start === 0 ? messages : messages.slice(start));
+		scanRef.current = {
+			convId: id,
+			firstId,
+			checkedCount: messages.length,
+			didDesign: found,
+		};
+		return found;
+	}, [id, messages]);
+
 	const [menuOpen, setMenuOpen] = useState(false);
 	const rootRef = useRef<HTMLDivElement | null>(null);
 	const menuId = useId();
@@ -67,9 +111,7 @@ export function OpenCanvasTurnCard(): JSX.Element | null {
 		};
 	}, [menuOpen]);
 
-	if (!cwd || !didDesign || visibleCanvasCwd === cwd) return null;
-	// 设计稿已经被删光了：没有画布可开。
-	if (designs && designs.length === 0) return null;
+	if (!didDesign) return null;
 	// 打开这个会话在做的那份；老会话没有记录时，项目里只有一份就开它，否则让用户从列表里挑。
 	const own = id ? sessionDesignOf(id) : null;
 	const target = own && (!designs || designs.includes(own)) ? own : designs?.length === 1 ? designs[0] : null;

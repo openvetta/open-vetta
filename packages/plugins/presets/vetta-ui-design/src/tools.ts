@@ -1,51 +1,23 @@
-import type { PluginContext } from "@vetta-org/plugin-sdk";
+import type {
+	PluginAgentToolHandler,
+	PluginAgentToolRegistration,
+	PluginContext,
+} from "@vetta-org/plugin-sdk";
 import type { ElementQuery, SelectedElementPayload } from "./canvas/bridge-client";
 import {
 	type CanvasController,
 	getCanvasController,
+	markEngineUsed,
 	setPendingDesignPath,
 } from "./canvas/design-runtime";
-import { CREED_CHECK, CREED_LINE } from "./creed";
-import { captureFrameOffscreen, offscreenRasterSupported } from "./canvas/offscreen-raster";
-import { screenshotCardDescriptor, SCREENSHOT_TOOL_NAME } from "./cards/screenshot-card";
-import { pruneSnapshots, snapshotPath } from "./cards/snapshots";
-import { ASSETS, PAGE_SECTORS } from "./direction/deal";
-import {
-	awaitProposalInDesign,
-	dealInputFor,
-	dealIntoDesign,
-	dealtNote,
-	DirectionError,
-	directionModeFor,
-	openDealSession,
-	styleFixedByPack,
-} from "./direction/deal-service";
-import { registerAssetsTool } from "./assets/assets-tool";
-import { INTENT_SCHEMA, statedIntentFrom } from "./direction/intent";
-import { registerDirectionTool } from "./direction/direction-tool";
-import { DIRECTION_FILE } from "./direction/record";
-import { readDirectionTells } from "./direction/direction-file";
-import { registerHistoryTools } from "./history/history-tools";
-import { registerExportTool } from "./materials/export-tool";
-import { addDesignPath, setDesignPresence } from "./vetd/design-presence";
-import { ensureDesignIgnored } from "./vetd/design-ignore";
-import { ENGINE_PROVIDED_PACKAGES } from "./engine/engine-files";
-import { engineDiagnostics, installDesignDependencies } from "./engine/engine-manager";
-import { composeNotePins } from "./notes/annotate";
-import { notesFilePath } from "./notes/notes-store";
-import { type DesignNote, type NotesFile, noteStatus, parseNotesFile, pendingNotes } from "./notes/types";
 import { openCanvasTab } from "./canvas/open-canvas-tab";
+import { SCREENSHOT_TOOL_NAME, screenshotCardDescriptor } from "./cards/screenshot-card";
+import { ENGINE_PROVIDED_PACKAGES } from "./engine/engine-constants";
+import type { DesignNote, NotesFile } from "./notes/types";
+import { dataUrlBase64Payload } from "./shared/binary";
 import { CANVAS_TAB_ID } from "./tab-ids";
-import { type SourceIssue, THEME_PLACEHOLDER_RULE } from "./vetd/check-sources";
-import { blockingSyntaxIssues, SYNTAX_RULE } from "./vetd/check-syntax";
-import { readDesignDependencies } from "./vetd/design-package";
-import { findVetdFiles } from "./vetd/discover";
-import { inspectIssues } from "./vetd/inspect";
-import { layoutIssues } from "./vetd/layout-probe";
-import { tellIssues } from "./vetd/tells-probe";
-import { frameRadius } from "./vetd/manifest-types";
-import { PRODUCT_SIZE_SUMMARY, PRODUCT_TYPES, resolveDefaultFrameSize } from "./vetd/product-size";
-import { SIZE_CATEGORIES, type SizeCategoryId, searchSizePresets } from "./vetd/size-presets";
+import type { SourceIssue } from "./vetd/check-sources";
+import { addDesignPath, setDesignPresence } from "./vetd/design-presence";
 import {
 	DESIGN_PARAMETER,
 	type DesignTarget,
@@ -60,23 +32,174 @@ import {
 	resolveVetdPathForSession,
 	withDesignPort,
 } from "./vetd/design-target";
+import { frameRadius } from "./vetd/manifest-types";
+import type { RenderVerificationSummary, ScreenshotSelectionInput } from "./vetd/render-verification";
+import type { SizeCategoryId } from "./vetd/size-presets";
 import { DESIGN_ONLY_TOOLS } from "./vetd/tool-gate";
-import {
-	composeVerificationSheet,
-	designSourceFingerprints,
-	recordVerificationCapture,
-	resolveScreenshotSelection,
-	summarizeRenderVerification,
-	type RenderVerificationSummary,
-	type ScreenshotSelectionInput,
-} from "./vetd/render-verification";
-import { INTERACTION_MODES, resolveInteractionMode } from "./vetd/interaction-mode";
-import { scaffoldDesign } from "./vetd/scaffold";
-import { resolveStatusBar, STATUS_BAR_SETTINGS, statusBarNote } from "./vetd/status-bar";
 
 const SCOPE_USE = ["project", "conversation"] as const;
 /** 与画布位图队列同一档（canvas/frame-raster.ts）：模型看的图不该比画布上的糊。 */
 const SCREENSHOT_JPEG_QUALITY = 0.92;
+
+/**
+ * 轻量的工具描述/schema 常量：与 creed.ts / direction/* 的源定义保持一致，
+ * 避免同步入口为了注册工具描述把 130+ KB 的 direction / creed / materials / assets 代码
+ * 在冷启动阶段全部求值。实际执行时动态 import 对应模块。
+ */
+const PRODUCT_TYPES_SYNC = ["mobile", "desktop", "watch", "landing", "slide", "poster"] as const;
+const PRODUCT_SIZE_SUMMARY_SYNC =
+	"mobile 390x844, desktop 1440x900, watch 208x248, landing 1440x2400, slide 1920x1080, poster 1080x1440";
+const SIZE_CATEGORY_IDS_SYNC = ["phone", "desktop", "watch", "paper", "ipad"] as const;
+const STATUS_BAR_SETTINGS_SYNC = ["island", "notch", "flat", "none"] as const;
+const INTERACTION_MODES_SYNC = ["mobile", "desktop", "other"] as const;
+
+const CREED_LINE =
+	"Core principles — they outrank the style defaults; only the user's words outrank them (if the user asks for or clearly implies the opposite, follow the user and say in one line which one you broke): 1 one thing seen first · 2 space and alignment, not lines and boxes · 3 held objects with light, grain and an edge · 4 built from what only this product has · 5 real data, pictures and words · 6 one bold move, the rest quiet · 7 type with character and a real size step · 8 colour with a source.";
+
+const PAGE_SECTORS_ENUM = [
+	"saas",
+	"dev-tool",
+	"ai-product",
+	"consumer-app",
+	"finance",
+	"agency",
+	"studio-portfolio",
+	"personal-portfolio",
+	"ecommerce",
+	"physical-product",
+	"fashion",
+	"hospitality",
+	"restaurant",
+	"real-estate",
+	"architecture",
+	"event",
+	"health",
+	"education",
+	"nonprofit",
+	"culture",
+	"music",
+	"other",
+] as const;
+
+const PAGE_TONES_ENUM = ["quiet", "bold", "warm", "technical", "playful", "luxury", "editorial"] as const;
+const ASSETS_ENUM = ["photography", "product-photo", "product-ui", "illustration"] as const;
+const BOLDNESS_ENUM = ["restrained", "expressive", "bold"] as const;
+const TYPE_CLASSES_ENUM = [
+	"grotesk-tight",
+	"grotesk-light",
+	"geometric",
+	"rounded-friendly",
+	"condensed-heavy",
+	"extended-heavy",
+	"heavy-black",
+	"serif-display",
+	"serif-light-large",
+	"serif-text",
+	"slab",
+	"mono",
+] as const;
+const SHELLS_ENUM = ["sidebar", "topbar", "bottom-tabs", "full-bleed", "split", "rail"] as const;
+const DEVICES_ENUM = ["gradient", "shadow", "glass", "texture", "mono", "third-face", "tracked-caps"] as const;
+const SEARCH_SOURCES_ENUM = ["photos", "openverse", "wikimedia", "nasa"] as const;
+
+const PREFERENCES_SCHEMA_SYNC = {
+	type: "array",
+	items: {
+		type: "object",
+		properties: {
+			question: { type: "string", description: "The question you asked, in the user's language." },
+			answer: { type: "string", description: "The user's answer, in their words." },
+		},
+		required: ["question", "answer"],
+		additionalProperties: false,
+	},
+	description:
+		"Questions you already asked the user and their answers (anything beyond the look question). Recorded in the design and treated as binding; later screens do not ask them again.",
+} as const;
+
+const INTENT_SCHEMA_SYNC = {
+	type: "object",
+	properties: {
+		mood: { type: "string", description: "The look or feel the user named, or a product/site they referenced, in their words." },
+		colour: { type: "string", description: "Colour the user named (dark, warm, a brand hex), in their words." },
+		emphasis: { type: "string", description: "What the user said should come first (posters, dense info…)." },
+		brand: { type: "string", description: "An existing brand the user named (e.g. Emby)." },
+		boldness: {
+			type: "string",
+			enum: [...BOLDNESS_ENUM],
+			description:
+				"How daring the design should be, from the user's words or their answer: restrained (quiet, professional), expressive (character, depth, colour), bold (memorable, striking). Leave out when the user said nothing about it.",
+		},
+		goAhead: { type: "boolean", description: "True when the user said to just go ahead without questions." },
+		preferences: PREFERENCES_SCHEMA_SYNC,
+	},
+	additionalProperties: false,
+	description:
+		"The user's design intent — fill only what the user actually said or answered; leave the rest out. Without a stated look, `ask` comes back with the look question.",
+} as const;
+
+const PROPOSAL_SCHEMA_SYNC = {
+	type: "array",
+	minItems: 3,
+	maxItems: 3,
+	items: {
+		type: "object",
+		properties: {
+			id: { type: "string", description: "kebab-case." },
+			name: { type: "string", description: "A short name the user can read, in their language." },
+			idea: { type: "string", description: '"On these screens, <something only this product has> becomes <the device>."' },
+			departs: { type: "string", description: "What this changes from `obvious`, and why." },
+			theme: { type: "string", enum: ["light", "dark"] },
+			colours: {
+				type: "object",
+				properties: {
+					ground: { type: "string" },
+					panel: { type: "string" },
+					text: { type: "string" },
+					muted: { type: "string" },
+					accent: { type: "string" },
+					onAccent: { type: "string" },
+					extra: { type: "object", additionalProperties: { type: "string" }, description: "Further tokens this direction needs, name → hex." },
+				},
+				description: "Hex colours. Omit when the brand keeps the palette.",
+			},
+			type: {
+				type: "object",
+				properties: {
+					display: { type: "string" },
+					text: { type: "string" },
+					class: { type: "string", enum: [...TYPE_CLASSES_ENUM] },
+				},
+				description: "Font families (installable ones) and the display face's class. Omit when the brand keeps the type.",
+			},
+			layout: {
+				type: "string",
+				description:
+					"The first screen: what is largest, where it sits, how people move between screens. On a phone, name the navigation form too (floating dock, growing active tab, words only, centre action, the bar as content…), never the stock five-icon tab bar.",
+			},
+			radius: { type: "number", description: "The one corner radius in px." },
+			shell: {
+				type: "string",
+				enum: [...SHELLS_ENUM],
+				description: "How navigation and content are put together. Required for a bold design; the three options differ.",
+			},
+			breaks: {
+				type: "string",
+				description: "The one default rule this option deliberately breaks, and why. Required for a bold design.",
+			},
+			devices: {
+				type: "array",
+				items: {
+					type: "object",
+					properties: { device: { type: "string", enum: [...DEVICES_ENUM] }, reason: { type: "string" } },
+					required: ["device", "reason"],
+				},
+			},
+		},
+		required: ["id", "name", "idea", "departs", "theme", "layout"],
+	},
+	description: "propose: your three app directions.",
+} as const;
 
 interface CreateInput {
 	name?: string;
@@ -93,6 +216,47 @@ interface CreateInput {
 }
 
 type ScreenshotInput = ScreenshotSelectionInput & { design?: string };
+
+/**
+ * 延迟加载外部工具模块的 handler：启动期只注册轻量元数据，首次被 agent 调用时
+ * 再动态 import 对应模块并捕获其真实 handler（不重复实现任何业务逻辑）。
+ */
+function lazyToolHandler<TInput>(
+	ctx: PluginContext,
+	toolName: string,
+	loadRegister: (captureCtx: PluginContext) => Promise<void>,
+): PluginAgentToolHandler<TInput> {
+	let cached: Promise<PluginAgentToolHandler<TInput>> | null = null;
+	const load = (): Promise<PluginAgentToolHandler<TInput>> => {
+		if (cached) return cached;
+		cached = (async () => {
+			let captured: PluginAgentToolHandler<TInput> | null = null;
+			const captureCtx: PluginContext = {
+				...ctx,
+				agent: {
+					...ctx.agent,
+					registerTool<T = unknown>(registration: PluginAgentToolRegistration<T>) {
+						if (registration.name === toolName) {
+							captured = registration.handler as unknown as PluginAgentToolHandler<TInput>;
+						}
+						return { dispose: () => {} };
+					},
+				},
+			};
+			await loadRegister(captureCtx);
+			if (!captured) throw new Error(`Lazy tool handler not found: ${toolName}`);
+			return captured;
+		})().catch((error: unknown) => {
+			cached = null;
+			throw error;
+		});
+		return cached;
+	};
+	return async (context) => {
+		const handler = await load();
+		return handler(context);
+	};
+}
 
 /** vetd_create 结果开头那句「先做什么」：没有方向就不许开画。 */
 function firstStep(dealt: { ask: readonly unknown[] } | null, awaitingProposal: boolean): string {
@@ -116,16 +280,18 @@ async function inspectSharedShell(
 	fs: PluginContext["fs"],
 	dirPath: string,
 ): Promise<{ layout: string | null; components: string[] }> {
-	const layout = await fs
-		.readFile(`${dirPath}/frames/_layout.tsx`)
-		.then(() => "frames/_layout.tsx")
-		.catch(() => null);
-	const components = await fs
-		.readDir(`${dirPath}/components`)
-		.then((entries) =>
-			entries.filter((entry) => !entry.isDirectory && entry.name.endsWith(".tsx")).map((entry) => entry.name),
-		)
-		.catch(() => []);
+	const [layout, components] = await Promise.all([
+		fs
+			.readFile(`${dirPath}/frames/_layout.tsx`)
+			.then(() => "frames/_layout.tsx")
+			.catch(() => null),
+		fs
+			.readDir(`${dirPath}/components`)
+			.then((entries) =>
+				entries.filter((entry) => !entry.isDirectory && entry.name.endsWith(".tsx")).map((entry) => entry.name),
+			)
+			.catch(() => []),
+	]);
 	return { layout, components };
 }
 
@@ -138,8 +304,9 @@ function statusNote(
 	issues: readonly SourceIssue[],
 	frameCount: number,
 	renderVerification: RenderVerificationSummary,
+	syntaxRule: string,
 ): string {
-	const syntaxCount = issues.filter((issue) => issue.rule === SYNTAX_RULE).length;
+	const syntaxCount = issues.filter((issue) => issue.rule === syntaxRule).length;
 	if (syntaxCount > 0) {
 		// 语法错是硬阻塞（那一帧根本没在渲染），不能和风格违规并列。
 		return `${syntaxCount} file(s) do not parse — the canvas cannot build them, so those frames are frozen on their last good rendering. Fix these first, with a targeted edit at the reported line rather than a full rewrite.`;
@@ -175,7 +342,9 @@ export function registerDesignTools(ctx: PluginContext): void {
 		// 反向触发段（Do NOT / Only for）是误调防线的第一层：这个工具会在用户工作区
 		// 里建一整棵目录，模型在「写个页面」这种指令上最容易把它当成实现路径。
 		description:
-			"Create a new Vetta UI Design document (a `<name>.vetd/` directory holding design.json + sources) in the current workspace and open it on the design canvas. Requires the product type (or an explicit frame size) — that is what the design defaults to, so decide it from the user's request BEFORE calling. Each frames/<id>.tsx is one canvas frame AND one route — invoke the vetta-ui-design skill for the rules before writing any of them (its first steps — inventory the subject, ask what the user left open — come before this call, so load it first). " + CREED_LINE + " For a landing page or app screens also pass `brief` (and `sector` for a landing page): a landing page gets three art directions dealt to choose from with vetd_direction; app screens get the brief for proposing three directions of your own there.\nDo NOT use when the user is writing or modifying code in an existing codebase — implement the page directly in that repo's own framework instead.\nOnly for standalone visual exploration decoupled from any codebase, when the user asked for a design/mockup rather than working code.",
+			"Create a new Vetta UI Design document (a `<name>.vetd/` directory holding design.json + sources) in the current workspace and open it on the design canvas. Requires the product type (or an explicit frame size) — that is what the design defaults to, so decide it from the user's request BEFORE calling. Each frames/<id>.tsx is one canvas frame AND one route — invoke the vetta-ui-design skill for the rules before writing any of them (its first steps — inventory the subject, ask what the user left open — come before this call, so load it first). " +
+			CREED_LINE +
+			" For a landing page or app screens also pass `brief` (and `sector` for a landing page): a landing page gets three art directions dealt to choose from with vetd_direction; app screens get the brief for proposing three directions of your own there.\nDo NOT use when the user is writing or modifying code in an existing codebase — implement the page directly in that repo's own framework instead.\nOnly for standalone visual exploration decoupled from any codebase, when the user asked for a design/mockup rather than working code.",
 		parameters: {
 			type: "object",
 			properties: {
@@ -185,8 +354,8 @@ export function registerDesignTools(ctx: PluginContext): void {
 				},
 				product: {
 					type: "string",
-					enum: PRODUCT_TYPES,
-					description: `What is being designed — sets this design's default frame size (${PRODUCT_SIZE_SUMMARY}). Take it from the user's request in whatever language they wrote it: a phone app is \`mobile\`, an Apple Watch app is \`watch\`, an admin console or dashboard is \`desktop\`. Anything else (infographic, A4 print, a square social post) goes through \`frameSize\` instead.`,
+					enum: [...PRODUCT_TYPES_SYNC],
+					description: `What is being designed — sets this design's default frame size (${PRODUCT_SIZE_SUMMARY_SYNC}). Take it from the user's request in whatever language they wrote it: a phone app is \`mobile\`, an Apple Watch app is \`watch\`, an admin console or dashboard is \`desktop\`. Anything else (infographic, A4 print, a square social post) goes through \`frameSize\` instead.`,
 				},
 				frameSize: {
 					type: "object",
@@ -201,18 +370,18 @@ export function registerDesignTools(ctx: PluginContext): void {
 				},
 				statusBar: {
 					type: "string",
-					enum: [...STATUS_BAR_SETTINGS],
+					enum: [...STATUS_BAR_SETTINGS_SYNC],
 					description:
 						"mobile only: the iOS status bar every screen carries. Omit it unless the user said otherwise — the default is `island` (Dynamic Island). `notch` when they ask for a notch, `flat` when they want a status bar with no notch or island, `none` when they do not want a status bar at all. Stored with the design, so later screens keep it.",
 				},
 				interaction: {
 					type: "string",
-					enum: [...INTERACTION_MODES],
+					enum: [...INTERACTION_MODES_SYNC],
 					description:
 						"Which kind of device the user will try this design on in interaction mode: `mobile` gets a phone body and touch gestures, `desktop` and `other` show the bare screen. Omit it — it follows `product` (mobile → mobile, desktop / landing → desktop, slide / poster → other) or, with a custom `frameSize`, the size. Pass it only when those would guess wrong (e.g. the user wants a mini-program at a custom size). Stored with the design; the user can change it afterwards, you cannot.",
 				},
 				brief: { type: "string", description: "landing / mobile / desktop: one line about the subject, in English." },
-				sector: { type: "string", enum: [...PAGE_SECTORS], description: "landing: the closest sector." },
+				sector: { type: "string", enum: [...PAGE_SECTORS_ENUM], description: "landing: the closest sector." },
 				screens: {
 					type: "array",
 					items: { type: "string" },
@@ -226,15 +395,39 @@ export function registerDesignTools(ctx: PluginContext): void {
 				},
 				have: {
 					type: "array",
-					items: { type: "string", enum: [...ASSETS] },
+					items: { type: "string", enum: [...ASSETS_ENUM] },
 					description: "Assets that really exist (the project's own photos or product photos, real UI screenshots).",
 				},
-				intent: INTENT_SCHEMA,
+				intent: INTENT_SCHEMA_SYNC,
 			},
 			additionalProperties: false,
 		},
 		scope_use: SCOPE_USE,
 		handler: async ({ host, session, trigger, actions }) => {
+			const [
+				{ resolveDefaultFrameSize },
+				{ resolveStatusBar, statusBarNote },
+				{ resolveInteractionMode },
+				{ scaffoldDesign },
+				{
+					awaitProposalInDesign,
+					dealInputFor,
+					dealIntoDesign,
+					dealtNote,
+					DirectionError,
+					directionModeFor,
+					openDealSession,
+					styleFixedByPack,
+				},
+				{ statedIntentFrom },
+			] = await Promise.all([
+				import("./vetd/product-size"),
+				import("./vetd/status-bar"),
+				import("./vetd/interaction-mode"),
+				import("./vetd/scaffold"),
+				import("./direction/deal-service"),
+				import("./direction/intent"),
+			]);
 			// 硬闸而不是默认值：品类是这一步唯一需要判断的东西，而它在这一刻最清楚。
 			// 从前这里没有参数，兜底就写死成桌面 1440x900，于是「用户要移动 App」在整条
 			// 链路上无处可存——五个 frame 漏声明尺寸，整份设计静默落成桌面尺寸。
@@ -242,7 +435,7 @@ export function registerDesignTools(ctx: PluginContext): void {
 			if (!defaultFrameSize) {
 				return {
 					ok: false,
-					error: `Pass \`product\` (${PRODUCT_TYPES.join(" | ")}) or an explicit \`frameSize\` in pixels. This is the size the design defaults to — decide it from what the user asked for, do not guess after the fact.`,
+					error: `Pass \`product\` (${PRODUCT_TYPES_SYNC.join(" | ")}) or an explicit \`frameSize\` in pixels. This is the size the design defaults to — decide it from what the user asked for, do not guess after the fact.`,
 				};
 			}
 			// 落地页与 App 在建目录之前先校验发牌参数：缺了就整个调用失败，而不是先建出
@@ -371,6 +564,40 @@ export function registerDesignTools(ctx: PluginContext): void {
 			} catch (error) {
 				return { ok: false, error: error instanceof Error ? error.message : String(error) };
 			}
+			const [
+				{ captureFrameOffscreen, offscreenRasterSupported },
+				{ pruneSnapshots, snapshotPath },
+				{ CREED_CHECK },
+				{ DIRECTION_FILE },
+				{ readDirectionTells },
+				{ ensureDesignIgnored },
+				{ pendingNotes },
+				{ THEME_PLACEHOLDER_RULE },
+				{ blockingSyntaxIssues },
+				{ inspectIssues },
+				{ layoutIssues },
+				{ tellIssues },
+				{
+					composeVerificationSheet,
+					designSourceFingerprints,
+					recordVerificationCapture,
+					resolveScreenshotSelection,
+				},
+			] = await Promise.all([
+				import("./canvas/offscreen-raster"),
+				import("./cards/snapshots"),
+				import("./creed"),
+				import("./direction/record"),
+				import("./direction/direction-file"),
+				import("./vetd/design-ignore"),
+				import("./notes/types"),
+				import("./vetd/check-sources"),
+				import("./vetd/check-syntax"),
+				import("./vetd/inspect"),
+				import("./vetd/layout-probe"),
+				import("./vetd/tells-probe"),
+				import("./vetd/render-verification"),
+			]);
 			// 画布没开着这份设计（后台会话、或画布在看别的设计）时只能离屏渲染。
 			if (!target.live && !offscreenRasterSupported()) {
 				return { ok: false, error: HEADLESS_CAPTURE_UNSUPPORTED };
@@ -482,7 +709,7 @@ export function registerDesignTools(ctx: PluginContext): void {
 				];
 				const capturedAt = Date.now();
 				const path = snapshotPath(dirPath, frameId, capturedAt);
-				await host.fs.writeFile(path, dataUrl.split(",")[1] ?? "", "base64");
+				await host.fs.writeFile(path, dataUrlBase64Payload(dataUrl), "base64");
 				await pruneSnapshots(host.fs, dirPath, frameId);
 				const framePendingNotes = pendingNotes(designNotes).filter(
 					(note) => note.anchor.kind !== "free" && note.anchor.frameId === frameId,
@@ -554,7 +781,7 @@ export function registerDesignTools(ctx: PluginContext): void {
 				);
 				if (sheet) {
 					overviewPath = snapshotPath(dirPath, "verification-overview", Date.now());
-					await host.fs.writeFile(overviewPath, sheet.split(",")[1] ?? "", "base64");
+					await host.fs.writeFile(overviewPath, dataUrlBase64Payload(sheet), "base64");
 					await pruneSnapshots(host.fs, dirPath, "verification-overview");
 				}
 			} else if (successful.length === 1) {
@@ -593,6 +820,23 @@ export function registerDesignTools(ctx: PluginContext): void {
 		parameters: { type: "object", properties: { design: DESIGN_PARAMETER }, additionalProperties: false },
 		scope_use: SCOPE_USE,
 		handler: async ({ host, session, trigger }) => {
+			const [
+				{ findVetdFiles },
+				{ engineDiagnostics },
+				{ inspectIssues },
+				{ designSourceFingerprints, summarizeRenderVerification },
+				{ readDesignDependencies },
+				{ pendingNotes },
+				{ SYNTAX_RULE },
+			] = await Promise.all([
+				import("./vetd/discover"),
+				import("./engine/engine-manager"),
+				import("./vetd/inspect"),
+				import("./vetd/render-verification"),
+				import("./vetd/design-package"),
+				import("./notes/types"),
+				import("./vetd/check-syntax"),
+			]);
 			const designs = await findVetdFiles(host.fs, session.cwd);
 			let target: DesignTarget | null = null;
 			let unresolved: string | null = null;
@@ -663,7 +907,7 @@ export function registerDesignTools(ctx: PluginContext): void {
 					}),
 				},
 				engine,
-				note: statusNote(shell, issues, manifest.frames.length, renderVerification),
+				note: statusNote(shell, issues, manifest.frames.length, renderVerification, SYNTAX_RULE),
 			};
 		},
 	});
@@ -690,7 +934,7 @@ export function registerDesignTools(ctx: PluginContext): void {
 				},
 				category: {
 					type: "string",
-					enum: SIZE_CATEGORIES.map((category) => category.id),
+					enum: [...SIZE_CATEGORY_IDS_SYNC],
 					description: "Narrow to one category: phone, desktop, watch, paper, ipad.",
 				},
 			},
@@ -698,6 +942,7 @@ export function registerDesignTools(ctx: PluginContext): void {
 		},
 		scope_use: SCOPE_USE,
 		handler: async ({ trigger }) => {
+			const { searchSizePresets } = await import("./vetd/size-presets");
 			const matches = searchSizePresets(trigger.input.query, trigger.input.category);
 			return {
 				ok: true,
@@ -714,7 +959,6 @@ export function registerDesignTools(ctx: PluginContext): void {
 	/** 解析这次调用的目标 .vetd，规则见 vetd/design-target 的 resolveVetdPathForSession。 */
 	const resolveVetdPath = (host: { fs: PluginContext["fs"] }, toolSession: DesignToolSession, explicit?: string) =>
 		resolveVetdPathForSession(host.fs, toolSession, explicit);
-
 
 	/**
 	 * npm 包名（可带 `@version`）。
@@ -773,6 +1017,8 @@ export function registerDesignTools(ctx: PluginContext): void {
 				return { ok: false, error: error instanceof Error ? error.message : String(error) };
 			}
 			try {
+				markEngineUsed();
+				const { installDesignDependencies } = await import("./engine/engine-manager");
 				const outputTail = await installDesignDependencies(
 					ctx,
 					designDir,
@@ -795,11 +1041,203 @@ export function registerDesignTools(ctx: PluginContext): void {
 		},
 	});
 
-	// 版本历史的两个工具在 history/history-tools.ts：历史相关的东西全归那一处。
-	registerExportTool(ctx, { scopeUse: SCOPE_USE });
-	registerDirectionTool(ctx, { scopeUse: SCOPE_USE });
-	registerAssetsTool(ctx, { scopeUse: SCOPE_USE });
-	registerHistoryTools(ctx, { resolveVetdPath, scopeUse: SCOPE_USE });
+	// 外部重工具：同步注册元数据（保持工具表与描述立即可用），实际调用时再按需加载实现模块。
+	ctx.agent.registerTool({
+		id: "vetd-export",
+		name: "vetd_export",
+		label: "%tool.vetd_export%",
+		description:
+			"Export the design this conversation is working on as deliverable files into the current working directory: `format: \"pdf\"` writes one PDF with one page per frame; `format: \"images\"` writes one full-size PNG per frame into a `<design>-frames/` folder. Every file holds the frame's FULL content, including what scrolls below the frame's viewport. Omit `frames` to export every frame in canvas order. Existing files are never overwritten.\nExport ONE format per request, the one the user named: \"export PDF\" is `pdf` only, \"export images\" is `images` only. Never produce both in the same request — each format re-renders every frame, so doubling it doubles a slow export. If the user did not say which format, ask instead of exporting both.\nDo NOT use for design verification or to look at your own work — that is vetd_screenshot; this tool performs no checks and its output is not meant to be Read back.\nOnly for when the user asks to export, download or hand off the design as PDF or images.",
+		parameters: {
+			type: "object",
+			properties: {
+				format: {
+					type: "string",
+					enum: ["pdf", "images"],
+					description: "`pdf`: one PDF, one page per frame. `images`: one PNG per frame.",
+				},
+				frames: {
+					type: "array",
+					items: { type: "string" },
+					minItems: 1,
+					description: "Frame ids to export, in this order. Omit to export every frame (canvas order).",
+				},
+				design: DESIGN_PARAMETER,
+			},
+			required: ["format"],
+			additionalProperties: false,
+		},
+		scope_use: SCOPE_USE,
+		timeoutMs: 900_000,
+		handler: lazyToolHandler(ctx, "vetd_export", async (captureCtx) => {
+			const { registerExportTool } = await import("./materials/export-tool");
+			registerExportTool(captureCtx, { scopeUse: SCOPE_USE });
+		}),
+	});
+
+	ctx.agent.registerTool({
+		id: "vetd-direction",
+		name: "vetd_direction",
+		label: "%tool.vetd_direction%",
+		description:
+			'Set the art direction for a new landing page or app screens, so the look is decided instead of defaulted. Landing pages: `deal` returns three options drawn from a researched library. App screens: `propose` three directions of your own (the tool checks they avoid generated defaults and differ from each other); `deal` with `for: "app"` reprints how and some raw ingredients. Then `choose` one by id to get its direction sheet (theme.css tokens, fonts to install, composition), saved in the design as direction.json; `show` reprints it in a later turn; `redraw` re-deals one landing slot for a stated reason.\nDo NOT use when the design follows a style pack or DESIGN.md unless `keep` is ["palette","type"], for slides or posters, or for code in the user\'s own repository.\nOnly for the .vetd design open on the canvas.',
+		parameters: {
+			type: "object",
+			properties: {
+				action: { type: "string", enum: ["deal", "propose", "choose", "show", "redraw"] },
+				for: {
+					type: "string",
+					enum: ["page", "app"],
+					description:
+						"deal: `page` for a landing or marketing page, `app` for screens people work in (dashboard, admin, settings, inbox).",
+				},
+				sector: { type: "string", enum: [...PAGE_SECTORS_ENUM], description: "deal, page: the closest sector." },
+				brief: { type: "string", description: "deal: one line about the subject, in English." },
+				tone: {
+					type: "string",
+					enum: [...PAGE_TONES_ENUM],
+					description: "deal, page: only when the user clearly asked for one.",
+				},
+				sections: {
+					type: "array",
+					items: { type: "string" },
+					description:
+						"deal, page: section roles after the hero, in the order of the page's argument (features, showcase, how-it-works, testimonial, proof, stats, pricing, faq, cta, footer, intro, about, work, gallery, list, contact).",
+				},
+				screens: {
+					type: "array",
+					items: { type: "string" },
+					description: "deal, app: the screens to design, in your words.",
+				},
+				have: {
+					type: "array",
+					items: { type: "string", enum: [...ASSETS_ENUM] },
+					description:
+						"deal: assets that really exist — the project's own photography or product photos, real product-ui screenshots, an illustration set, or an image-tool you can call. Leave out what you do not have.",
+				},
+				keep: {
+					type: "array",
+					items: { type: "string", enum: ["palette", "type"] },
+					description: "deal: slots a brand, style pack or DESIGN.md already fixes; only the rest is dealt.",
+				},
+				intent: INTENT_SCHEMA_SYNC,
+				obvious: {
+					type: "string",
+					description: "propose: the version you would make by habit for this brief — its colours, typeface and layout.",
+				},
+				options: PROPOSAL_SCHEMA_SYNC,
+				id: { type: "string", description: "choose: one of the dealt or proposed ids." },
+				answers: {
+					type: "object",
+					additionalProperties: { type: "string" },
+					description: "choose: the user's picks for the questions in `ask`, by question id (the look answer is `id`).",
+				},
+				preferences: PREFERENCES_SCHEMA_SYNC,
+				slot: {
+					type: "string",
+					description: "redraw (landing pages): direction, hero, type, palette, section:<role>.",
+				},
+				reason: {
+					type: "string",
+					description: "redraw: why the dealt slot cannot work. propose after a choice: why the chosen direction is being replaced.",
+				},
+				design: DESIGN_PARAMETER,
+			},
+			required: ["action"],
+			additionalProperties: false,
+		},
+		scope_use: SCOPE_USE,
+		handler: lazyToolHandler(ctx, "vetd_direction", async (captureCtx) => {
+			const { registerDirectionTool } = await import("./direction/direction-tool");
+			registerDirectionTool(captureCtx, { scopeUse: SCOPE_USE });
+		}),
+	});
+
+	ctx.agent.registerTool({
+		id: "vetd-assets",
+		name: "vetd_assets",
+		label: "%tool.vetd_assets%",
+		description:
+			"Find real pictures for the open design and download them into its assets/. `search` queries free, commercially usable libraries (Unsplash photos, Openverse, Wikimedia Commons, NASA) and returns one numbered contact sheet to Read once; `get` downloads a result by `ref` — or any image `url` you found with web search — cropped to the slot's display `width`×`height`, records its credit in assets/CREDITS.json and returns the import line; `credits` lists them for your report.\nDo NOT use for images in the user's own repository, or to fetch anything that is not an image.\nOnly for the .vetd design open on the canvas.",
+		parameters: {
+			type: "object",
+			properties: {
+				action: { type: "string", enum: ["search", "get", "credits"] },
+				query: { type: "string", description: 'search: what is in the picture, in English ("night sky over desert").' },
+				sources: {
+					type: "array",
+					items: { type: "string", enum: [...SEARCH_SOURCES_ENUM] },
+					description: "search: limit to these libraries (default all). photos = curated Unsplash set; nasa = space.",
+				},
+				orientation: { type: "string", enum: ["landscape", "portrait", "square"] },
+				limit: { type: "number", description: "search: results to return, at most 12 (default)." },
+				ref: { type: "string", description: "get: a result's ref from search." },
+				url: { type: "string", description: "get: any direct image URL found elsewhere (license is recorded as unverified)." },
+				page: { type: "string", description: "get with url: the page the image came from, for the credit." },
+				width: { type: "number", description: "get: the slot's display width in px." },
+				height: { type: "number", description: "get: the slot's display height in px." },
+				name: { type: "string", description: "get: a short file name, e.g. `hero-desert`." },
+				design: DESIGN_PARAMETER,
+			},
+			required: ["action"],
+			additionalProperties: false,
+		},
+		scope_use: SCOPE_USE,
+		timeoutMs: 120_000,
+		handler: lazyToolHandler(ctx, "vetd_assets", async (captureCtx) => {
+			const { registerAssetsTool } = await import("./assets/assets-tool");
+			registerAssetsTool(captureCtx, { scopeUse: SCOPE_USE });
+		}),
+	});
+
+	ctx.agent.registerTool({
+		id: "vetd-history",
+		name: "vetd_history",
+		label: "%tool.vetd_history%",
+		description:
+			"List this design's saved versions, newest first. A version is saved automatically after every turn that changed the design, titled with what the user asked for. Use it when the user wants to go back to how the design was earlier, or asks what changed recently — then pass the chosen `version` to vetd_restore. Do NOT try to reconstruct an old version by editing files: the real content is here.",
+		parameters: {
+			type: "object",
+			properties: {
+				design: {
+					type: "string",
+					description: "Path to the `x.vetd/` directory (default: the design open on the canvas).",
+				},
+				limit: { type: "number", description: "How many versions to return (default 30)." },
+			},
+			additionalProperties: false,
+		},
+		scope_use: SCOPE_USE,
+		handler: lazyToolHandler(ctx, "vetd_history", async (captureCtx) => {
+			const { registerHistoryTools } = await import("./history/history-tools");
+			registerHistoryTools(captureCtx, { resolveVetdPath, scopeUse: SCOPE_USE });
+		}),
+	});
+
+	ctx.agent.registerTool({
+		id: "vetd-restore",
+		name: "vetd_restore",
+		label: "%tool.vetd_restore%",
+		description:
+			"Restore the design to one of the versions from vetd_history. The files go back to how they were at that version, and the restore itself is saved as a new version — so nothing is lost and you can restore again if the user says you picked the wrong one. Call vetd_history first; never guess a version id.\nDo NOT use to undo changes in the user's own repository — that is the repo's own version control, reached through git in a terminal.\nOnly for rolling a .vetd design document back to one of its own saved versions.",
+		parameters: {
+			type: "object",
+			properties: {
+				version: { type: "string", description: "`version` from vetd_history." },
+				design: {
+					type: "string",
+					description: "Path to the `x.vetd/` directory (default: the design open on the canvas).",
+				},
+			},
+			required: ["version"],
+			additionalProperties: false,
+		},
+		scope_use: SCOPE_USE,
+		handler: lazyToolHandler(ctx, "vetd_restore", async (captureCtx) => {
+			const { registerHistoryTools } = await import("./history/history-tools");
+			registerHistoryTools(captureCtx, { resolveVetdPath, scopeUse: SCOPE_USE });
+		}),
+	});
 
 	interface NotesInput {
 		ids?: string[];
@@ -881,6 +1319,10 @@ export function registerDesignTools(ctx: PluginContext): void {
 			} catch (error) {
 				return { ok: false, error: error instanceof Error ? error.message : String(error) };
 			}
+			const [{ notesFilePath }, { noteStatus, parseNotesFile, pendingNotes }] = await Promise.all([
+				import("./notes/notes-store"),
+				import("./notes/types"),
+			]);
 			// 画布正开着这份设计才走活体（NotesStore 是画布那边的唯一写者，锚点也只有活体能保鲜）；
 			// 画布开着别的设计时，这份设计照「没开画布」处理，直接读写文件。
 			const canvas = getCanvasController();
@@ -890,9 +1332,11 @@ export function registerDesignTools(ctx: PluginContext): void {
 			if (resolve && resolve.length > 0) {
 				if (controller) {
 					const unknown: string[] = [];
-					for (const entry of resolve) {
-						if (!controller.notes.appendMessage(entry.id, "agent", entry.reply)) unknown.push(entry.id);
-					}
+					controller.notes.batch(() => {
+						for (const entry of resolve) {
+							if (!controller.notes.appendMessage(entry.id, "agent", entry.reply)) unknown.push(entry.id);
+						}
+					});
 					await controller.notes.flush();
 					const remaining = pendingNotes(controller.notes.notes);
 					const head = {
@@ -910,7 +1354,7 @@ export function registerDesignTools(ctx: PluginContext): void {
 					 * 它干活期间新贴上来的，除了这里没有别的入口能送到它眼前。把下一批活直接
 					 * 摆上来，顺带省掉它再查一次的那趟往返（那一趟同样要拉活体、截图）。
 					 */
-					const next = await readNotesLive(controller, host, remaining);
+					const next = await readNotesLive(controller, host, remaining, noteStatus);
 					return {
 						...head,
 						notes: next.notes,
@@ -941,7 +1385,7 @@ export function registerDesignTools(ctx: PluginContext): void {
 					pendingRemaining: remaining.length,
 					...(remaining.length > 0
 						? {
-								notes: remaining.map((note, index) => toNoteView(note, index + 1, dirPath)),
+								notes: remaining.map((note, index) => toNoteView(note, index + 1, dirPath, noteStatus)),
 								note: NOTES_KEEP_GOING_HINT,
 							}
 						: { note: NOTES_ALL_CLEAR_HINT }),
@@ -955,7 +1399,7 @@ export function registerDesignTools(ctx: PluginContext): void {
 				const targets = ids && ids.length > 0 ? file.notes.filter((note) => ids.includes(note.id)) : pendingNotes(file.notes);
 				return {
 					ok: true,
-					notes: targets.map((note, index) => toNoteView(note, index + 1, dirPath)),
+					notes: targets.map((note, index) => toNoteView(note, index + 1, dirPath, noteStatus)),
 					note: "This design is not open on the canvas, so anchors are frozen snapshots (source line numbers may have drifted) and no annotated screenshots are available. Locate elements by their text/domPath if a line looks wrong.",
 				};
 			}
@@ -966,7 +1410,7 @@ export function registerDesignTools(ctx: PluginContext): void {
 			if (targets.length === 0) {
 				return { ok: true, notes: [], ...(unknownIds.length > 0 ? { unknownIds } : {}), note: "No pending notes." };
 			}
-			const { notes: views, screenshots } = await readNotesLive(controller, host, targets);
+			const { notes: views, screenshots } = await readNotesLive(controller, host, targets, noteStatus);
 			return {
 				ok: true,
 				notes: views,
@@ -987,7 +1431,13 @@ export function registerDesignTools(ctx: PluginContext): void {
 		controller: CanvasController,
 		host: { fs: PluginContext["fs"] },
 		targets: readonly DesignNote[],
+		statusOf: (note: DesignNote) => "pending" | "resolved",
 	): Promise<{ notes: NoteView[]; screenshots: { frame: string; path: string }[] }> {
+		const [{ composeNotePins }, { pruneSnapshots, snapshotPath }, { ensureDesignIgnored }] = await Promise.all([
+			import("./notes/annotate"),
+			import("./cards/snapshots"),
+			import("./vetd/design-ignore"),
+		]);
 		const { dirPath } = controller.session;
 		const numberOf = new Map(targets.map((note, index) => [note.id, index + 1]));
 
@@ -1005,23 +1455,23 @@ export function registerDesignTools(ctx: PluginContext): void {
 
 		const staleIds = new Set<string>();
 		const screenshots: { frame: string; path: string }[] = [];
-		{
-			for (const [frameId, group] of byFrame) {
-				const frame = frames.find((candidate) => candidate.id === frameId);
-				if (!frame) continue;
-				// 保鲜：元素锚按 domPath 重查（行号跟着代码走），frame 锚按坐标补一次 hit-test。
-				const queries: ElementQuery[] = group.map((note) => {
-					const anchor = note.anchor;
-					if (anchor.kind === "element") return { domPath: anchor.element.domPath };
-					if (anchor.kind === "frame") return { x: anchor.fx, y: anchor.fy };
-					return { x: 0, y: 0 }; // free 不进分组，纯类型收口
-				});
-				let payloads: (SelectedElementPayload | null)[] = [];
-				try {
-					payloads = await controller.resolveNoteElements(frameId, queries);
-				} catch {
-					payloads = queries.map(() => null);
-				}
+		for (const [frameId, group] of byFrame) {
+			const frame = frames.find((candidate) => candidate.id === frameId);
+			if (!frame) continue;
+			// 保鲜：元素锚按 domPath 重查（行号跟着代码走），frame 锚按坐标补一次 hit-test。
+			const queries: ElementQuery[] = group.map((note) => {
+				const anchor = note.anchor;
+				if (anchor.kind === "element") return { domPath: anchor.element.domPath };
+				if (anchor.kind === "frame") return { x: anchor.fx, y: anchor.fy };
+				return { x: 0, y: 0 }; // free 不进分组，纯类型收口
+			});
+			let payloads: (SelectedElementPayload | null)[] = [];
+			try {
+				payloads = await controller.resolveNoteElements(frameId, queries);
+			} catch {
+				payloads = queries.map(() => null);
+			}
+			controller.notes.batch(() => {
 				group.forEach((note, index) => {
 					const payload = payloads[index];
 					if (payload) {
@@ -1036,33 +1486,33 @@ export function registerDesignTools(ctx: PluginContext): void {
 						staleIds.add(note.id);
 					}
 				});
-				// 标注图：干净截图 + 编号气泡二次合成（编号与返回列表严格同号）。
-				try {
-					const dataUrl = await controller.captureFrame(frameId);
-					const annotated = await composeNotePins(
-						dataUrl,
-						{ width: frame.width, height: frame.height },
-						group.map((note) => ({
-							fx: note.anchor.kind === "free" ? 0 : note.anchor.fx,
-							fy: note.anchor.kind === "free" ? 0 : note.anchor.fy,
-							label: numberOf.get(note.id) ?? 0,
-						})),
-					);
-					const path = snapshotPath(dirPath, `notes-${frameId}`, Date.now());
-					await host.fs.writeFile(path, annotated.split(",")[1] ?? "", "base64");
-					await ensureDesignIgnored(host.fs, dirPath);
-					await pruneSnapshots(host.fs, dirPath, `notes-${frameId}`);
-					screenshots.push({ frame: frameId, path });
-				} catch {
-					// 截不到图不拦整个读取：文本锚点仍然可用。
-				}
+			});
+			// 标注图：干净截图 + 编号气泡二次合成（编号与返回列表严格同号）。
+			try {
+				const dataUrl = await controller.captureFrame(frameId);
+				const annotated = await composeNotePins(
+					dataUrl,
+					{ width: frame.width, height: frame.height },
+					group.map((note) => ({
+						fx: note.anchor.kind === "free" ? 0 : note.anchor.fx,
+						fy: note.anchor.kind === "free" ? 0 : note.anchor.fy,
+						label: numberOf.get(note.id) ?? 0,
+					})),
+				);
+				const path = snapshotPath(dirPath, `notes-${frameId}`, Date.now());
+				await host.fs.writeFile(path, dataUrlBase64Payload(annotated), "base64");
+				await ensureDesignIgnored(host.fs, dirPath);
+				await pruneSnapshots(host.fs, dirPath, `notes-${frameId}`);
+				screenshots.push({ frame: frameId, path });
+			} catch {
+				// 截不到图不拦整个读取：文本锚点仍然可用。
 			}
 		}
 
 		// 保鲜写回后从 store 取最新锚点。
 		const notes = targets.map((note) => {
 			const fresh = controller.notes.noteById(note.id) ?? note;
-			const view = toNoteView(fresh, numberOf.get(note.id) ?? 0, dirPath);
+			const view = toNoteView(fresh, numberOf.get(note.id) ?? 0, dirPath, statusOf);
 			if (staleIds.has(note.id)) view.anchorStale = true;
 			return view;
 		});
@@ -1070,11 +1520,16 @@ export function registerDesignTools(ctx: PluginContext): void {
 	}
 
 	/** DesignNote → 模型视图（与画布/抽屉共享同一份状态推导）。 */
-	function toNoteView(note: DesignNote, number: number, dirPath: string): NoteView {
+	function toNoteView(
+		note: DesignNote,
+		number: number,
+		dirPath: string,
+		statusOf: (note: DesignNote) => "pending" | "resolved",
+	): NoteView {
 		const base = {
 			number,
 			id: note.id,
-			status: noteStatus(note),
+			status: statusOf(note),
 			messages: note.messages.map((message) => ({ author: message.author, text: message.text })),
 		};
 		if (note.anchor.kind === "free") {

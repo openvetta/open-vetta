@@ -15,13 +15,14 @@ import {
 	getCanvasController,
 	getDisplayedConversation,
 	getFrameError,
+	markEngineUsed,
 } from "../canvas/design-runtime";
-import { leaseDesignServer } from "../engine/engine-manager";
 import { getPluginCtx } from "../plugin-context";
-import { notesFilePath } from "../notes/notes-store";
 import { type DesignNote, parseNotesFile } from "../notes/types";
-import { DesignSession } from "./design-session";
+import { cachedDesignPaths } from "./design-presence";
+import type { DesignSession } from "./design-session";
 import { findVetdFiles } from "./discover";
+import { manifestPathOf } from "./manifest-types";
 
 /** 工具共用的 `design` 参数：同一项目里有好几份设计、或会话还没认领过设计时用来指定。 */
 export const DESIGN_PARAMETER = {
@@ -121,11 +122,33 @@ export async function resolveVetdPathForSession(
 		return vetdPath;
 	};
 	if (explicit) return pick(explicit);
-	const designs = knownDesigns ?? (await findVetdFiles(fs, toolSession.cwd));
 	const remembered = designBySession.get(toolSession.id);
-	if (remembered && designs.includes(remembered)) return remembered;
+	let designs: readonly string[] | undefined = knownDesigns;
+	if (remembered) {
+		if (designs) {
+			if (designs.includes(remembered)) return remembered;
+		} else if (getCanvasController()?.session.vetdPath === remembered) {
+			return remembered;
+		} else {
+			const cached = cachedDesignPaths(toolSession.cwd);
+			if (cached) {
+				if (cached.includes(remembered)) return remembered;
+				designs = cached;
+			} else {
+				const exists =
+					typeof fs.stat === "function" ? await fs.stat(manifestPathOf(remembered)).catch(() => null) : null;
+				if (exists !== null) return remembered;
+				designs = await findVetdFiles(fs, toolSession.cwd);
+				if (designs.includes(remembered)) return remembered;
+			}
+		}
+	}
 	const onCanvas = canvasDesignForDisplayedSession(toolSession);
 	if (onCanvas) return pick(onCanvas);
+	if (!designs) {
+		const cached = cachedDesignPaths(toolSession.cwd);
+		designs = cached && cached.length > 0 ? cached : await findVetdFiles(fs, toolSession.cwd);
+	}
 	if (designs.length === 1) return pick(designs[0]);
 	throw new Error(
 		designs.length === 0
@@ -140,6 +163,7 @@ export async function openDesignTarget(ctx: PluginContext, vetdPath: string): Pr
 	if (controller && controller.session.vetdPath === vetdPath) {
 		return { vetdPath, dirPath: controller.session.dirPath, session: controller.session, live: controller };
 	}
+	const { DesignSession } = await import("./design-session");
 	const snapshot = new DesignSession(ctx, vetdPath);
 	await snapshot.loadSnapshot();
 	return { vetdPath, dirPath: snapshot.dirPath, session: snapshot, live: null };
@@ -173,6 +197,8 @@ export async function withDesignPort<T>(
 	fn: (port: number) => Promise<T>,
 ): Promise<T> {
 	if (target.live) return fn(target.live.port);
+	markEngineUsed();
+	const { leaseDesignServer } = await import("../engine/engine-manager");
 	const lease = await leaseDesignServer(ctx, target.dirPath);
 	try {
 		return await fn(lease.port);
@@ -195,7 +221,7 @@ export function describeCaptureFailure(error: unknown): string {
 
 /** 无画布时的备注：直接读 `.notes.json`（画布开着这份设计时改用它的 NotesStore）。 */
 export async function readNotesFile(fs: PluginContext["fs"], dirPath: string): Promise<DesignNote[]> {
-	const raw = await fs.readFile(notesFilePath(dirPath)).then(
+	const raw = await fs.readFile(`${dirPath}/.notes.json`).then(
 		(result) => result.content,
 		() => "",
 	);
