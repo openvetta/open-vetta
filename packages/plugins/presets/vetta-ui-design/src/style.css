@@ -708,6 +708,21 @@
 		transform: translateY(0) scale(var(--vetd-lscale, 1));
 	}
 }
+/* 挂在已经反向缩放过的容器里的浮层（Frame Menu 按钮下面那个）：它自己不带 --vetd-lscale，
+   入场也就不能再乘一遍，否则这 180ms 里它被多放大一次——画布缩到 30% 时先是三倍大，再跳回原样。 */
+.vetd-note-enter-inline {
+	animation: vetd-note-enter-inline 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes vetd-note-enter-inline {
+	from {
+		opacity: 0;
+		transform: translateY(-4px) scale(0.97);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0) scale(1);
+	}
+}
 .vetd-note-drawer-enter {
 	animation: vetd-note-drawer-enter 220ms cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -764,6 +779,7 @@
 	.vetd-note-celebrate,
 	.vetd-note-ripple::after,
 	.vetd-note-enter,
+	.vetd-note-enter-inline,
 	.vetd-note-drawer-enter {
 		animation: none;
 	}

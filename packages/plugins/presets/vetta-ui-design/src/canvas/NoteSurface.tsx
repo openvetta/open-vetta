@@ -32,7 +32,7 @@ export function NotePanel(
 	return (
 		// biome-ignore lint/a11y/noStaticElementInteractions: swallow canvas gestures under the panel
 		<div
-			className={`vetd-note-enter vetd-note-surface pointer-events-auto ${props.inline ? "relative" : "absolute z-40"}`}
+			className={`vetd-note-surface pointer-events-auto ${props.inline ? "vetd-note-enter-inline relative" : "vetd-note-enter absolute z-40"}`}
 			style={
 				props.inline
 					? undefined

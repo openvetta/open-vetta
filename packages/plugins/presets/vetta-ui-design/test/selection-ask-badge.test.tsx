@@ -5,6 +5,8 @@
  * 备注、不自己发消息（派活统一交给 useNotesAutoDispatch），以及按钮文案不会在用户
  * 打字期间被 streaming 掀翻。
  */
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 vi.mock("@vetta-org/plugin-sdk", () => ({
@@ -170,6 +172,38 @@ it("选中整个 frame 时不画徽标，popover 挂进 Frame Menu 的挂载点"
 	expect(host.querySelector("textarea")).toBeNull();
 	expect(slot.querySelector("textarea")).not.toBeNull();
 	expect(slot.textContent).toContain("登录页");
+});
+
+/** 浮层外壳入场动画的关键帧原文：按它身上的 class 到样式表里找。 */
+function entryKeyframes(panel: Element): string {
+	const css = readFileSync(resolve(process.cwd(), "src/style.css"), "utf8");
+	const names = [...panel.classList].flatMap((name) => {
+		const rule = new RegExp(`\\.${name} \\{\\s*animation: ([\\w-]+)`).exec(css);
+		return rule ? [rule[1]] : [];
+	});
+	if (names.length !== 1) throw new Error(`expected one entry animation, found ${names.length}`);
+	const start = css.indexOf(`@keyframes ${names[0]} {`);
+	return css.slice(start, css.indexOf("\n}\n", start));
+}
+
+/**
+ * Frame Menu 整个已经按 --vetd-lscale 反向缩放过。挂在里面的浮层入场时再乘一遍，那 180ms 里它
+ * 就被多放大一次：画布缩到 30% 时先是三倍多宽（实测 886px），再跳回 274px。
+ */
+it("挂进 Frame Menu 的 popover 入场时不再乘一遍画布的反向缩放", () => {
+	const slot = document.createElement("div");
+	document.body.appendChild(slot);
+	render({ target: { kind: "frames", ids: ["login"] }, slot });
+	const inMenu = slot.querySelector(".vetd-note-surface");
+	if (!inMenu) throw new Error("popover not rendered");
+	expect(entryKeyframes(inMenu)).not.toContain("--vetd-lscale");
+	slot.remove();
+
+	// 钉在元素选框上的那个自己反向缩放，入场的每一帧都得带着它。
+	render({});
+	const onCanvas = host.querySelector(".vetd-note-surface");
+	if (!onCanvas) throw new Error("popover not rendered");
+	expect(entryKeyframes(onCanvas)).toContain("--vetd-lscale");
 });
 
 it("选中 frame 里的元素时徽标照旧钉在元素选框上", () => {
