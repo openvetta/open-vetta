@@ -1,36 +1,34 @@
 import { CODEMODE_TOOL } from "@shared/conversation/codemode-details";
 import type { ToolCallBlock } from "@shared/store/atoms";
-import type { CodemodeCallRecord } from "@vetta/coding-agent/codemode";
-import { WriteContentView as ThemeWriteContentView } from "@vetta-org/theme-ui/chat/WriteContentView";
+import { scriptStats } from "@shared/conversation/codemode-runs";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { formatDurationCompact, lineCount } from "./shared/format";
-import { getStringArg, parseMcpTool, toolIcon, toolLabel } from "./shared/parse-tool";
+import { CodemodeCallRow } from "./shared/CodemodeCallRow";
+import { getStringArg } from "./shared/parse-tool";
 
 const COLLAPSED_LINES = 8;
-
-function callName(toolName: string): string {
-	return toolLabel({ type: "tool_call", toolCallId: "", toolName, args: {}, status: "success" }).name;
-}
 
 /** The model's script: a long one starts collapsed to its first lines. */
 function ScriptPreview({ code }: { code: string }): JSX.Element {
 	const { t } = useTranslation("chat");
 	const [expanded, setExpanded] = useState(false);
-	const total = lineCount(code);
+	// The caption counts the whole script, not the slice on screen.
+	const { lines: total, chars } = scriptStats(code);
 	const collapsible = total > COLLAPSED_LINES;
 	const shown = collapsible && !expanded ? code.split("\n").slice(0, COLLAPSED_LINES).join("\n") : code;
 	return (
 		<div>
-			<ThemeWriteContentView
-				content={shown}
-				label={t("codemodeView.script")}
-				labels={{
-					characterUnit: t("textPreview.characterUnit"),
-					emptyLabel: t("textPreview.emptyLabel"),
-					lineUnit: t("textPreview.lineUnit"),
-				}}
-			/>
+			<div className="space-y-1.5">
+				<div className="flex items-center gap-2 text-[10px] text-muted-foreground/50">
+					<span className="font-medium text-muted-foreground/60">{t("codemodeView.script")}</span>
+					<span>
+						{total} {t("textPreview.lineUnit")} · {chars} {t("textPreview.characterUnit")}
+					</span>
+				</div>
+				<pre className="max-h-[420px] overflow-auto whitespace-pre-wrap break-words rounded-md bg-muted/25 p-2 text-[11px] leading-[1.5] text-foreground/70">
+					{shown.length > 0 ? shown : t("textPreview.emptyLabel")}
+				</pre>
+			</div>
 			{collapsible ? (
 				<button
 					type="button"
@@ -41,37 +39,6 @@ function ScriptPreview({ code }: { code: string }): JSX.Element {
 				</button>
 			) : null}
 		</div>
-	);
-}
-
-/** One nested call: tool, input preview and duration on the row; the summary opens on expand and is always open for a failure. */
-function CallRow({ call }: { call: CodemodeCallRecord }): JSX.Element {
-	const { t } = useTranslation("chat");
-	const failed = call.status === "error";
-	const server = parseMcpTool(call.toolName)?.server;
-	return (
-		<details className="text-[11px]" open={failed || undefined} data-status={call.status}>
-			<summary className="flex cursor-pointer list-none items-baseline gap-2 py-0.5 [&::-webkit-details-marker]:hidden">
-				<span
-					className={`${toolIcon(call.toolName)} size-3 shrink-0 translate-y-[2px] ${failed ? "text-destructive/70" : "text-emerald-400"}`}
-					role="img"
-					aria-label={failed ? t("codemodeView.statusError") : t("codemodeView.statusOk")}
-				/>
-				{server ? <span className="text-muted-foreground/50">{server}</span> : null}
-				<span className="font-medium text-foreground/70">{callName(call.toolName)}</span>
-				<span className="min-w-0 flex-1 truncate font-mono text-muted-foreground/50" title={call.inputPreview}>
-					{call.inputPreview}
-				</span>
-				<span className="shrink-0 tabular-nums text-muted-foreground/40">{formatDurationCompact(call.durationMs)}</span>
-			</summary>
-			{call.summary ? (
-				<pre
-					className={`ml-5 max-h-[200px] overflow-auto whitespace-pre-wrap break-words pb-1 text-[11px] leading-[1.5] ${failed ? "text-destructive/70" : "text-muted-foreground/60"}`}
-				>
-					{call.summary}
-				</pre>
-			) : null}
-		</details>
 	);
 }
 
@@ -90,13 +57,13 @@ export function CodemodeToolView({ block }: { block: ToolCallBlock }): JSX.Eleme
 	const code = getStringArg(block.args, "code");
 	const pending = block.status === "pending";
 	return (
-		<div className="grid gap-3">
+		<div className="grid grid-cols-[minmax(0,1fr)] gap-3">
 			{code !== null ? <ScriptPreview code={code} /> : null}
 			{details && details.calls.length > 0 ? (
-				<div className="grid gap-0.5">
+				<div className="grid grid-cols-[minmax(0,1fr)] gap-0.5">
 					<div className="text-[10px] font-medium text-muted-foreground/60">{t("codemodeView.calls")}</div>
 					{details.calls.map((call, index) => (
-						<CallRow key={`${index}-${call.toolName}`} call={call} />
+						<CodemodeCallRow key={`${index}-${call.toolName}`} call={call} />
 					))}
 				</div>
 			) : details && !pending ? (

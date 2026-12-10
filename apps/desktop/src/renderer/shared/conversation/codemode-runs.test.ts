@@ -1,0 +1,143 @@
+import { describe, expect, it } from "vitest";
+import {
+	collectLatestTurnRuns,
+	compactCallArgument,
+	formatCompactCount,
+	sameCodemodeRuns,
+	scriptStats,
+	totalCodemodeRuns,
+} from "./codemode-runs";
+import type { ToolCallBlock } from "./content-blocks";
+
+function codemodeBlock(id: string, overrides: Partial<ToolCallBlock> = {}): ToolCallBlock {
+	return {
+		type: "tool_call",
+		toolCallId: id,
+		toolName: "codemode",
+		args: { code: "\n  await tools.read({})\n" },
+		status: "success",
+		result: "ok",
+		uiDetails: {
+			codemode: {
+				kind: "codemode",
+				durationMs: 100,
+				calls: [
+					{ toolName: "read", inputPreview: "{}", status: "ok", durationMs: 5, summary: "", resultChars: 500 },
+				],
+			},
+		},
+		...overrides,
+	};
+}
+
+const user = { kind: "user" } as const;
+const agent = (...blocks: ToolCallBlock[]) => ({ kind: "agent", blocks }) as const;
+
+describe("compactCallArgument", () => {
+	it("picks the primary field of a JSON preview", () => {
+		expect(compactCallArgument('{"description":"x","command":"ls -la"}')).toBe("ls -la");
+		expect(compactCallArgument('{"file_path":"/a/b.ts","limit":3}')).toBe("/a/b.ts");
+		expect(compactCallArgument('{"path":"src"}')).toBe("src");
+		expect(compactCallArgument('{"pattern":"foo.*","path":"src"}')).toBe("src");
+		expect(compactCallArgument('{"query":"how","limit":2}')).toBe("how");
+		expect(compactCallArgument('{"url":"https://a.dev"}')).toBe("https://a.dev");
+	});
+
+	it("falls back to the first string field, then to the raw preview", () => {
+		expect(compactCallArgument('{"n":1,"name":"zed"}')).toBe("zed");
+		expect(compactCallArgument('{"n":1}')).toBe('{"n":1}');
+		expect(compactCallArgument('{"command":"echo a very long…')).toBe('{"command":"echo a very long…');
+		expect(compactCallArgument("")).toBe("");
+	});
+
+	it("keeps the result on one line", () => {
+		expect(compactCallArgument('{"command":"a\\n  b\\tc"}')).toBe("a b c");
+	});
+});
+
+describe("scriptStats", () => {
+	it("counts the whole script", () => {
+		expect(scriptStats("a\nbb\nccc")).toEqual({ lines: 3, chars: 8 });
+		expect(scriptStats("")).toEqual({ lines: 0, chars: 0 });
+	});
+});
+
+describe("formatCompactCount", () => {
+	it("shortens large counts", () => {
+		expect([950, 1100, 48_200, 120_400, 1_250_000].map(formatCompactCount)).toEqual([
+			"950",
+			"1.1k",
+			"48.2k",
+			"120k",
+			"1.3M",
+		]);
+	});
+});
+
+describe("collectLatestTurnRuns", () => {
+	it("returns nothing without codemode blocks", () => {
+		expect(collectLatestTurnRuns([user, agent({ ...codemodeBlock("a"), toolName: "read" })])).toEqual([]);
+	});
+
+	it("only reads the turn after the last user message", () => {
+		const runs = collectLatestTurnRuns([
+			user,
+			agent(codemodeBlock("old")),
+			user,
+			agent(codemodeBlock("n1"), codemodeBlock("n2")),
+		]);
+		expect(runs.map((run) => run.id)).toEqual(["n1", "n2"]);
+	});
+
+	it("titles a run by its description, else the first non-empty script line", () => {
+		const runs = collectLatestTurnRuns([
+			user,
+			agent(codemodeBlock("a", { args: { description: " count files ", code: "x" } }), codemodeBlock("b")),
+		]);
+		expect(runs.map((run) => run.title)).toEqual(["count files", "await tools.read({})"]);
+	});
+
+	it("maps block status and error kind to a run state", () => {
+		const failed = (kind: "script" | "timeout" | "aborted") =>
+			codemodeBlock(kind, {
+				status: "error",
+				isError: true,
+				uiDetails: { codemode: { kind: "codemode", calls: [], durationMs: 1, error: { kind, message: "m" } } },
+			});
+		const runs = collectLatestTurnRuns([
+			user,
+			agent(
+				codemodeBlock("run", { status: "pending", result: undefined, uiDetails: undefined }),
+				codemodeBlock("ok"),
+				failed("script"),
+				failed("timeout"),
+				failed("aborted"),
+			),
+		]);
+		expect(runs.map((run) => run.state)).toEqual(["running", "ok", "failed", "timeout", "aborted"]);
+	});
+
+	it("sums how much tool output stayed out of the context", () => {
+		const runs = collectLatestTurnRuns([
+			user,
+			agent(codemodeBlock("a", { result: "x".repeat(30) }), codemodeBlock("b")),
+		]);
+		expect(totalCodemodeRuns(runs)).toEqual({
+			scripts: 2,
+			calls: 2,
+			durationMs: 200,
+			toolOutputChars: 1000,
+			returnedChars: 32,
+		});
+	});
+});
+
+describe("sameCodemodeRuns", () => {
+	it("ignores identity but sees a changed run", () => {
+		const first = collectLatestTurnRuns([user, agent(codemodeBlock("a"))]);
+		const again = collectLatestTurnRuns([user, agent(codemodeBlock("a"))]);
+		const changed = collectLatestTurnRuns([user, agent(codemodeBlock("a", { result: "more" }))]);
+		expect(sameCodemodeRuns(first, again)).toBe(true);
+		expect(sameCodemodeRuns(first, changed)).toBe(false);
+	});
+});

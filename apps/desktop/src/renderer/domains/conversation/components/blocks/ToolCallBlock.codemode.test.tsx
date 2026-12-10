@@ -48,6 +48,8 @@ describe("codemode card", () => {
 	it("shows the collapsed script, each nested call, the model-visible result and the script error", async () => {
 		render(<EmbeddedToolCallBlockView block={block()} />, { wrapper: Wrapper });
 
+		// The caption counts the whole 12-line script even though only 8 lines show.
+		expect(screen.getByText(new RegExp(`^12 textPreview.lineUnit · ${code.length} textPreview.characterUnit$`))).toBeTruthy();
 		expect(screen.getByText(/const line0/)).toBeTruthy();
 		expect(screen.queryByText(/const line11/)).toBeNull();
 		await userEvent.click(screen.getByRole("button", { name: "codemodeView.showAll" }));
@@ -55,7 +57,10 @@ describe("codemode card", () => {
 
 		expect(screen.getByRole("img", { name: "codemodeView.statusOk" })).toBeTruthy();
 		expect(screen.getByRole("img", { name: "codemodeView.statusError" })).toBeTruthy();
-		expect(screen.getByText('{"path":"a.ts"}')).toBeTruthy();
+		// Rows show the main argument, not the raw JSON.
+		expect(screen.getByText("a.ts")).toBeTruthy();
+		expect(screen.getByText("nope")).toBeTruthy();
+		expect(screen.queryByText('{"path":"a.ts"}')).toBeNull();
 		expect(screen.getByText("1.5s")).toBeTruthy();
 		// A failed call shows its summary right away; a successful one keeps it behind the row.
 		expect(screen.getByText("exit 127")).toBeTruthy();
