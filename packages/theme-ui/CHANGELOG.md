@@ -4,6 +4,12 @@ All notable changes to `@vetta-org/theme-ui` are documented in this file.
 
 ## [Unreleased]
 
+## [0.3.1] — 2026-12-10
+
+- `MarkdownContent` 遇到超长文本（超过 40 万字符，或超过 3.2 万字符且表格超过 400 行）不再整篇解析，直接按纯文本显示，内容不丢；此前几万行的表格会把渲染主线程锁住数十秒。
+- `QueueCardView` 新增可选的 `onEdit` 与 `labels.edit`：排队中的消息可以撤回修改；不传时不显示该操作。队列行与输入框上方抽屉卡片的样式随之调整。
+- `SettingsSidebarView` 窄屏下图标与页头按钮组居中对齐，图标放大一档。
+
 ## [0.3.0] — 2026-12-09
 
 - `./plugin-ui` 新增 `FileIcon`（及 `FileIconProps` 类型）：`<FileIcon name="报告.docx" />` 显示文件面板同一套文件类型图标，`name` 可带目录，`directory` 取目录图标。插件此前只能自带一套图标，列出的文件和文件面板长得不一样。图标样式由宿主提供。运行时随 Desktop 0.6.46 起提供。
