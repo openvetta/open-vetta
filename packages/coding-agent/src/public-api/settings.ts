@@ -1,6 +1,7 @@
 export type {
 	BranchSummarySettings,
 	CodingAgentCompactionConfiguration,
+	CodingAgentExperimentalConfiguration,
 	CodingAgentToolsConfiguration,
 	CompactionSettings,
 	HostSettingsPort,
@@ -23,6 +24,8 @@ export type {
 export {
 	CODING_AGENT_COMPACTION_CONFIGURATION,
 	CODING_AGENT_COMPACTION_CONFIGURATION_ID,
+	CODING_AGENT_EXPERIMENTAL_CONFIGURATION,
+	CODING_AGENT_EXPERIMENTAL_CONFIGURATION_ID,
 	CODING_AGENT_TOOLS_CONFIGURATION,
 	CODING_AGENT_TOOLS_CONFIGURATION_ID,
 	createInMemorySettingsRuntime,

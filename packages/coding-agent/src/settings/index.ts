@@ -37,6 +37,11 @@ export {
 	type CodingAgentCompactionConfiguration,
 } from "./configuration/compaction-configuration.js";
 export {
+	CODING_AGENT_EXPERIMENTAL_CONFIGURATION,
+	CODING_AGENT_EXPERIMENTAL_CONFIGURATION_ID,
+	type CodingAgentExperimentalConfiguration,
+} from "./configuration/experimental-configuration.js";
+export {
 	CODING_AGENT_TOOLS_CONFIGURATION,
 	CODING_AGENT_TOOLS_CONFIGURATION_ID,
 	type CodingAgentToolsConfiguration,
