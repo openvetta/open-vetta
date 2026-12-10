@@ -38,6 +38,15 @@ describe("codemode worker admission", () => {
 		next.release();
 	});
 
+	it("fails a waiter that gets no slot within the wait limit and keeps the queue moving", async () => {
+		const admission = new WorkerAdmission(1, 20);
+		const held = await admission.reserve();
+		await expect(admission.reserve()).rejects.toThrow("No codemode worker became free within");
+		held.release();
+		const next = await admission.reserve();
+		next.release();
+	});
+
 	it("ignores a second release of the same slot", async () => {
 		const admission = new WorkerAdmission(1);
 		const slot = await admission.reserve();
