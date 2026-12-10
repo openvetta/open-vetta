@@ -172,6 +172,24 @@ describe("pickLayers", () => {
 		expect(selection.overIndices).toEqual([1]);
 	});
 
+	it("lays the thumbnail under whatever layer is on show, once every tile of it can be drawn", () => {
+		const view = { zoom: 1, viewport: { x: 0, y: 0, width: 100, height: 200 } };
+		const whole = raster(layer(0.125, [true, true]), layer(0.5, [true, true]), layer(1, [true, true]));
+		const selection = selectTiles(whole, view, { x: 0, y: 0 }, 1);
+		expect(selection.under?.ratio).toBe(1);
+		expect(selection.backdrop?.ratio).toBe(0.125);
+		// 缺一块的缩略层垫不住那一块，不如不垫。
+		const partial = raster(layer(0.125, [true, false]), layer(0.5, [true, true]), layer(1, [true, true]));
+		expect(selectTiles(partial, view, { x: 0, y: 0 }, 1).backdrop).toBeNull();
+	});
+
+	it("needs no backdrop when the thumbnail is itself the layer on show", () => {
+		const far = { zoom: 0.05, viewport: { x: 0, y: 0, width: 2_000, height: 4_000 } };
+		const selection = selectTiles(raster(layer(0.125, [true]), layer(0.5, [true]), layer(1, [true])), far, { x: 0, y: 0 }, 1);
+		expect(selection.under?.ratio).toBe(0.125);
+		expect(selection.backdrop).toBeNull();
+	});
+
 	it("has nothing to draw before any layer has a tile", () => {
 		expect(pickLayers(raster(layer(0.125, [false]), layer(0.5, [false])), 1)).toEqual({ under: null, over: null });
 	});

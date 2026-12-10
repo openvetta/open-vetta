@@ -132,15 +132,18 @@ interface TileImageView {
 	 * img 不重新挂载、不重新解码。重截换了图就是另一个 img，旧的按下面的规则垫到新的解码完。
 	 */
 	key: string;
-	layer: "under" | "over";
+	layer: "backdrop" | "under" | "over";
 	url: string;
 	rect: TileRect;
 }
 
-/** 一层里要挂 img 的块（有 URL 的）。indices 为 null 表示整层（底层），否则只挂这几块。 */
-function tileImages(layer: RasterLayer | null, indices: readonly number[] | null): TileImageView[] {
+/** 一层里要挂 img 的块（有 URL 的）。indices 为 null 表示整层，否则只挂这几块。 */
+function tileImages(
+	layer: RasterLayer | null,
+	kind: TileImageView["layer"],
+	indices: readonly number[] | null = null,
+): TileImageView[] {
 	if (!layer) return [];
-	const kind = indices === null ? "under" : "over";
 	const result: TileImageView[] = [];
 	for (const index of indices ?? layer.grid.map((_, position) => position)) {
 		const url = layer.tiles[index]?.url;
@@ -293,7 +296,7 @@ export const FrameView = memo(function FrameView({
 	 */
 	const [paintableUrls, setPaintableUrls] = useState<ReadonlySet<string>>(() => new Set());
 	const { raster, selection } = useFrameTiles(rasters, frame.id, frame);
-	const wanted = tileImages(selection.under, null).concat(tileImages(selection.over, selection.overIndices));
+	const wanted = tileImages(selection.under, "under").concat(tileImages(selection.over, "over", selection.overIndices));
 	const wantedPainted = wanted.length > 0 && wanted.every((image) => paintableUrls.has(image.url));
 	/**
 	 * 上一张完整画出来的画面。换层（跨过缩放档位、一层刚截齐、重截的块落地）时新的 img 在解码完
@@ -305,7 +308,11 @@ export const FrameView = memo(function FrameView({
 		if (wantedPainted) setPainted((current) => (sameImages(current, wanted) ? current : wanted));
 	});
 	const retired = wantedPainted ? [] : painted.filter((old) => !wanted.some((image) => image.key === old.key));
-	const images = retired.concat(wanted);
+	const backdrop = tileImages(selection.backdrop, "backdrop");
+	// 从最远景放大回来时，旧画面就是这张缩略层：它已经垫在最底下，不重复挂。
+	const images = backdrop
+		.concat(retired.filter((old) => !backdrop.some((image) => image.key === old.key)))
+		.concat(wanted);
 	const underUrls = wanted.filter((image) => image.layer === "under").map((image) => image.url);
 	const hasPicture = images.length > 0;
 	// 旧画面还垫着的话位图就是画得出来的（旧一点而已），活体不必为它多留。
@@ -328,10 +335,11 @@ export const FrameView = memo(function FrameView({
 	 *
 	 * 看不见的块取到就算：闪不闪没人看得到，而一张 2 倍块解出来二十多兆，催它解码只是白占
 	 * 解码缓存；它们滚进视口时合成器自己会解。还没有落定的视口时（刚打开）同样不催。
+	 * 垫底的缩略层也是取到就算：缩到最远景时它转成 under，那时不会再有一次 load。
 	 */
 	const reveal = (img: HTMLImageElement, image: TileImageView): void => {
 		const view = rasters?.settled() ?? null;
-		if (view === null || !tileInView(view, frame, image.rect)) {
+		if (image.layer === "backdrop" || view === null || !tileInView(view, frame, image.rect)) {
 			markPaintable(image.url);
 			return;
 		}
@@ -605,7 +613,8 @@ export const FrameView = memo(function FrameView({
 						src={image.url}
 						alt=""
 						aria-hidden
-						decoding="async"
+						// 缩略层一块解出来不到 400KB，随光栅同步解码：它必须在第一次画的时候就在，否则垫不住。
+						decoding={image.layer === "backdrop" ? "sync" : "async"}
 						draggable={false}
 						className="pointer-events-none absolute transition-opacity"
 						// 两个方向必须不对称。
@@ -617,7 +626,7 @@ export const FrameView = memo(function FrameView({
 							...tilePlacement(image.rect, raster),
 							opacity: shouldShowRaster ? 1 : 0,
 							transitionDuration: shouldShowRaster ? "0ms" : "200ms",
-							visibility: paintableUrls.has(image.url) ? undefined : "hidden",
+							visibility: image.layer === "backdrop" || paintableUrls.has(image.url) ? undefined : "hidden",
 						}}
 						onLoad={(event) => reveal(event.currentTarget, image)}
 					/>

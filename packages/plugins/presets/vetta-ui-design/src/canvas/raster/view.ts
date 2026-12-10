@@ -1,7 +1,7 @@
 import { useCallback, useLayoutEffect, useMemo, useSyncExternalStore } from "react";
 import type { RasterStore } from "./store";
 import { inflateRect, layerFreshness, pickLayers, rectsIntersect } from "./tile-grid";
-import { type FrameRaster, HALF_RATIO, type RasterLayer, type TileRect } from "./types";
+import { type FrameRaster, HALF_RATIO, type RasterLayer, THUMB_RATIO, type TileRect } from "./types";
 
 /**
  * FrameView 这一侧：订阅自己那一帧的位图，按落定后的视口挑要画的块。
@@ -53,6 +53,11 @@ export function createRasterView(store: RasterStore, dpr: number): RasterView & 
 }
 
 export interface TileSelection {
+	/**
+	 * 垫在最底下的缩略层。上面的图还没解码时（刚滚进视口、刚换层）合成器什么都不画，露出来的
+	 * 就是它而不是画布底色：先糊后清，不留白。under 本身就是缩略层时没有。
+	 */
+	backdrop: RasterLayer | null;
 	under: RasterLayer | null;
 	/** under 是改尺寸之前的旧画面（FrameRaster.previous）：块按旧尺寸摆，贴左上角。 */
 	underIsPrevious: boolean;
@@ -66,7 +71,15 @@ export function tileInView(view: SettledView, frame: { x: number; y: number }, r
 	return rectsIntersect(view.viewport, { x: frame.x + rect.x, y: frame.y + rect.y, width: rect.width, height: rect.height });
 }
 
-const NOTHING: TileSelection = { under: null, underIsPrevious: false, over: null, overIndices: [] };
+const NOTHING: TileSelection = { backdrop: null, under: null, underIsPrevious: false, over: null, overIndices: [] };
+
+/** 缩略层每一块都画得出来、又不是 under 自己时拿它垫底。 */
+function backdropFor(raster: FrameRaster, under: RasterLayer | null): RasterLayer | null {
+	if (under === null || under.ratio <= THUMB_RATIO) return null;
+	const thumb = raster.layers.find((layer) => layer.ratio === THUMB_RATIO);
+	if (!thumb || thumb.tiles.length === 0) return null;
+	return thumb.tiles.every((tile) => tile !== null && tile.url !== null) ? thumb : null;
+}
 
 /** 按落定后的视口挑这一帧要画的层和块。还没有视口时按半分辨率层挑（解码便宜）。 */
 export function selectTiles(
@@ -85,8 +98,9 @@ export function selectTiles(
 			: null;
 	const under = picked.under ?? previous;
 	const underIsPrevious = previous !== null;
+	const backdrop = backdropFor(raster, under);
 	const over = picked.over;
-	if (!over || !view) return { under, underIsPrevious, over: null, overIndices: [] };
+	if (!over || !view) return { backdrop, under, underIsPrevious, over: null, overIndices: [] };
 	const near = inflateRect(view.viewport, view.viewport.width, view.viewport.height);
 	// 比底层旧的清晰块不叠：底层已经是新内容，盖上去就是旧设计。它们由调度器按需重截。
 	const floor = under ? layerFreshness(under) : Number.NEGATIVE_INFINITY;
@@ -97,12 +111,12 @@ export function selectTiles(
 		const world = { x: frame.x + rect.x, y: frame.y + rect.y, width: rect.width, height: rect.height };
 		if (rectsIntersect(near, world)) overIndices.push(index);
 	});
-	return { under, underIsPrevious, over: overIndices.length > 0 ? over : null, overIndices };
+	return { backdrop, under, underIsPrevious, over: overIndices.length > 0 ? over : null, overIndices };
 }
 
 function selectionKey(selection: TileSelection): string {
 	const under = `${selection.underIsPrevious ? "previous:" : ""}${selection.under?.ratio ?? "-"}`;
-	return `${under}|${selection.over?.ratio ?? "-"}|${selection.overIndices.join(",")}`;
+	return `${selection.backdrop ? "backdrop" : "-"}|${under}|${selection.over?.ratio ?? "-"}|${selection.overIndices.join(",")}`;
 }
 
 const noSubscribe = (): (() => void) => () => undefined;

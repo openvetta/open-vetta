@@ -161,7 +161,7 @@ it("lays a tall frame's base tiles over it top to bottom, each where it was cut 
 	const { view, store } = await coveredRasters([{ id: "home", width: 390, height }]);
 	const { host, cleanup } = renderFrame(false, false, view, { height });
 	const grid = store.snapshot("home")?.layers.find((layer) => layer.ratio === 0.5)?.grid ?? [];
-	const images = [...host.querySelectorAll<HTMLImageElement>("img[aria-hidden]")];
+	const images = pictureImages(host);
 	expect(grid.length).toBeGreaterThan(1);
 	expect(images).toHaveLength(grid.length);
 	images.forEach((img, index) => {
@@ -205,13 +205,23 @@ function urlsOf(store: RasterStore, ratio: number): string[] {
 
 const srcOf = (img: HTMLImageElement): string => img.getAttribute("src") ?? "";
 
+/** 垫底的缩略层：随光栅同步解码（decoding="sync"），第一次画的时候就在。 */
+function backdropImages(host: HTMLElement): HTMLImageElement[] {
+	return [...host.querySelectorAll<HTMLImageElement>('img[aria-hidden][decoding="sync"]')];
+}
+
+/** 画面本身的图，不含垫底的缩略层。 */
+function pictureImages(host: HTMLElement): HTMLImageElement[] {
+	return [...host.querySelectorAll<HTMLImageElement>('img[aria-hidden]:not([decoding="sync"])')];
+}
+
 function shownUrls(host: HTMLElement): string[] {
-	return [...host.querySelectorAll<HTMLImageElement>("img[aria-hidden]")].map(srcOf);
+	return pictureImages(host).map(srcOf);
 }
 
 /** 此刻真的画在屏上的图：还没解码完的 img 挂着但藏着。 */
 function paintedUrls(host: HTMLElement): string[] {
-	return [...host.querySelectorAll<HTMLImageElement>("img[aria-hidden]")]
+	return pictureImages(host)
 		.filter((img) => img.style.visibility !== "hidden")
 		.map(srcOf);
 }
@@ -303,6 +313,57 @@ it("waits for the decode of the tiles in view only", async () => {
 	} finally {
 		spy.mockRestore();
 	}
+});
+
+/**
+ * 没解码完的图合成器什么都不画。刚滚进视口的 frame 没有旧画面可垫，露出来的就是画布底色，
+ * 过一会儿图才冒出来：平移幅度一大，进视口的 frame 挨个闪一下。垫一层缩略图就是先糊后清。
+ */
+it("keeps the thumbnail under the picture, so a frame whose picture has not decoded yet is not a hole", async () => {
+	const { view, store } = await coveredRasters([{ id: "home", width: 390, height: 1046 }]);
+	const decodes = holdDecodes();
+	try {
+		act(() => view.setSettled({ zoom: 1, viewport: { x: 0, y: 0, width: 1_600, height: 1_200 } }));
+		const { host, cleanup } = renderFrame(false, false, view);
+		const base = urlsOf(store, 1);
+		await decode(host, base);
+		// 基础层取到了、还在解码：它藏着，底下的缩略层照画。
+		expect(paintedUrls(host)).toEqual([]);
+		const backdrop = backdropImages(host);
+		expect(backdrop.map(srcOf)).toEqual(urlsOf(store, 0.125));
+		expect(backdrop.every((img) => img.style.visibility !== "hidden")).toBe(true);
+		// 垫在下面：DOM 里排在画面的图前头。
+		const all = [...host.querySelectorAll<HTMLImageElement>("img[aria-hidden]")];
+		expect(all.indexOf(backdrop[0])).toBeLessThan(all.indexOf(pictureImages(host)[0]));
+		await decodes.finish();
+		expect(paintedUrls(host)).toEqual(base);
+		cleanup();
+	} finally {
+		decodes.restore();
+	}
+});
+
+it("shows the thumbnail at once when zooming out makes it the layer on show", async () => {
+	const { view, store } = await coveredRasters([{ id: "home", width: 390, height: 1046 }]);
+	act(() => view.setSettled({ zoom: 0.2, viewport: { x: 0, y: 0, width: 8_000, height: 5_000 } }));
+	const { host, cleanup } = renderFrame(false, false, view);
+	const thumb = urlsOf(store, 0.125);
+	await decode(host, [...thumb, ...urlsOf(store, 0.5)]);
+	// 缩到最远景：垫底的那张 img 原地转成画面，它早就取到了，不会再有一次 load 来告诉我们。
+	act(() => view.setSettled({ zoom: 0.05, viewport: { x: 0, y: 0, width: 32_000, height: 20_000 } }));
+	await act(async () => {});
+	expect(paintedUrls(host)).toEqual(thumb);
+	expect(shownUrls(host)).toEqual(thumb);
+	cleanup();
+});
+
+it("mounts the thumbnail once when it is itself the layer on show", async () => {
+	const { view, store } = await coveredRasters([{ id: "home", width: 390, height: 1046 }]);
+	act(() => view.setSettled({ zoom: 0.05, viewport: { x: 0, y: 0, width: 32_000, height: 20_000 } }));
+	const { host, cleanup } = renderFrame(false, false, view);
+	expect(shownUrls(host)).toEqual(urlsOf(store, 0.125));
+	expect(backdropImages(host)).toEqual([]);
+	cleanup();
 });
 
 it("keeps a recaptured tile's old picture until the new one has decoded", async () => {
