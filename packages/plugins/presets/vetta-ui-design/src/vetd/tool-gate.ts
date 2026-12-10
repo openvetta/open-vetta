@@ -1,9 +1,6 @@
 import type { PluginContext, PluginDynamicSystemPromptOperation } from "@vetta-org/plugin-sdk";
-import { corePrinciplesBlock } from "../creed";
 import { getCanvasController } from "../canvas/design-runtime";
 import { SCREENSHOT_TOOL_NAME } from "../cards/screenshot-card";
-import { ASSETS_TOOL_NAME } from "../assets/assets-tool";
-import { DIRECTION_TOOL_NAME } from "../direction/direction-tool";
 import { hasDesignInWorkspace } from "./design-presence";
 
 /**
@@ -19,8 +16,8 @@ export const DESIGN_ONLY_TOOLS = [
 	"vetd_history",
 	"vetd_restore",
 	"vetd_export",
-	DIRECTION_TOOL_NAME,
-	ASSETS_TOOL_NAME,
+	"vetd_direction",
+	"vetd_assets",
 ] as const;
 
 /**
@@ -58,6 +55,7 @@ export function registerToolGate(ctx: PluginContext): void {
 		id: "vetd-core-principles",
 		handler: async ({ session }): Promise<PluginDynamicSystemPromptOperation[]> => {
 			if (!(await designToolsActive(ctx, session.cwd))) return [];
+			const { corePrinciplesBlock } = await import("../creed");
 			return [{ type: "addBlock", block: { id: "plugin.vetta-ui-design.core-principles", content: corePrinciplesBlock() } }];
 		},
 	});

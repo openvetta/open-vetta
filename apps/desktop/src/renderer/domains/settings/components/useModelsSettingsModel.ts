@@ -1,4 +1,4 @@
-import type { FetchedProviderModel, ModelsConfigData } from "@preload/api.js";
+import type { FetchedProviderModel, ModelsConfigData, ModelsDiagnosticsSnapshot } from "@preload/api.js";
 import { waitForCommittedPaint } from "@shared/lib/committed-paint";
 import { localModelsConfigAtom, modelCatalog } from "@shared/store/model-catalog";
 import { showToast } from "@shared/store/toast-atoms";
@@ -63,6 +63,10 @@ export interface FetchedModelsState {
 export interface ModelsSettingsModel {
 	config: ModelsConfigData | null;
 	providerNames: string[];
+	/** models.json 文件级加载失败（如 JSON 语法错）；null 表示文件结构正常。 */
+	fileConfigError: string | null;
+	/** 按 provider 标识索引的运行时校验失败原因。 */
+	providerErrors: Record<string, string>;
 	expandedProvider: string | null;
 	addingProvider: boolean;
 	providerForm: ProviderFormState;
@@ -181,21 +185,43 @@ export function useModelsSettingsModel(): ModelsSettingsModel {
 	const [modelForm, setModelForm] = useState<ModelFormState>({ ...emptyModel });
 	const [saving, setSaving] = useState(false);
 	const [fetchedModels, setFetchedModels] = useState<FetchedModelsState | null>(null);
+	const [diagnostics, setDiagnostics] = useState<ModelsDiagnosticsSnapshot | null>(null);
 
-	useEffect(() => {
-		void modelCatalog.revalidate({ sources: ["local"] });
-	}, []);
-
-	const saveConfig = useCallback(async (newConfig: ModelsConfigData) => {
-		setSaving(true);
+	const refreshDiagnostics = useCallback(async () => {
+		const getDiagnostics = window.vetta?.models?.getDiagnostics;
+		if (!getDiagnostics) return;
 		try {
-			await window.vetta.models.set(newConfig);
-			// 刚写过盘，必须绕开 TTL 重新读回主进程规范化后的结果。
-			await modelCatalog.revalidate({ force: true, sources: ["local"] });
-		} finally {
-			setSaving(false);
+			setDiagnostics(await getDiagnostics());
+		} catch {
+			// 诊断读取失败不影响编辑配置。
 		}
 	}, []);
+
+	useEffect(() => {
+		void modelCatalog.revalidate();
+		void refreshDiagnostics();
+		const unsubscribe = window.vetta?.models?.onChanged?.(() => {
+			void refreshDiagnostics();
+		});
+		return () => {
+			unsubscribe?.();
+		};
+	}, [refreshDiagnostics]);
+
+	const saveConfig = useCallback(
+		async (newConfig: ModelsConfigData) => {
+			setSaving(true);
+			try {
+				await window.vetta.models.set(newConfig);
+				// 刚写过盘，必须绕开 TTL 重新读回主进程规范化后的结果。
+				await modelCatalog.revalidate({ force: true });
+				await refreshDiagnostics();
+			} finally {
+				setSaving(false);
+			}
+		},
+		[refreshDiagnostics],
+	);
 
 	const providerFormToData = useCallback(() => {
 		const headers = parseHeadersString(providerForm.headers);
@@ -530,9 +556,26 @@ export function useModelsSettingsModel(): ModelsSettingsModel {
 		[config],
 	);
 
+	const fileConfigError = useMemo(
+		() => diagnostics?.issues.find((issue) => issue.scope === "file")?.message ?? null,
+		[diagnostics],
+	);
+
+	const providerErrors = useMemo(() => {
+		const map: Record<string, string> = {};
+		for (const issue of diagnostics?.issues ?? []) {
+			if (issue.scope === "provider" && issue.provider) {
+				map[issue.provider] = map[issue.provider] ? `${map[issue.provider]}; ${issue.message}` : issue.message;
+			}
+		}
+		return map;
+	}, [diagnostics]);
+
 	return {
 		config,
 		providerNames,
+		fileConfigError,
+		providerErrors,
 		expandedProvider,
 		addingProvider,
 		providerForm,
@@ -664,9 +707,17 @@ function formToModelDef(form: ModelFormState): ModelEntry {
 	if (form.api) model.api = form.api;
 	if (form.reasoning) {
 		model.reasoning = true;
-		if (form.reasoningLevels.length > 0) {
-			model.reasoningLevels = form.reasoningLevels;
-			if (form.defaultReasoningLevel) model.defaultReasoningLevel = form.defaultReasoningLevel;
+		const cleanedLevels: string[] = [];
+		for (const level of form.reasoningLevels) {
+			const trimmed = level.trim();
+			if (trimmed && !cleanedLevels.includes(trimmed)) cleanedLevels.push(trimmed);
+		}
+		if (cleanedLevels.length > 0) {
+			model.reasoningLevels = cleanedLevels;
+			const defaultLevel = form.defaultReasoningLevel.trim();
+			if (defaultLevel && cleanedLevels.includes(defaultLevel)) {
+				model.defaultReasoningLevel = defaultLevel;
+			}
 		}
 	}
 	if (form.input.length > 0) model.input = form.input;

@@ -127,6 +127,36 @@ it("only invalidates another frame when shared inputs change", async () => {
 	expect(sharedChanged.get("detail")).not.toBe(detailChanged.get("detail"));
 });
 
+it("notices a same-length edit in the middle of a source longer than 4KB", async () => {
+	const files = new Map<string, string>();
+	const fs = {
+		readDir: async (dirPath: string) =>
+			[...files.keys()]
+				.filter((path) => path.startsWith(`${dirPath}/`) && !path.slice(dirPath.length + 1).includes("/"))
+				.map((path) => ({ name: path.slice(dirPath.length + 1), path, isDirectory: false, size: 1, modifiedAt: 1 })),
+		readFile: async (path: string) => {
+			const content = files.get(path);
+			if (content === undefined) throw new Error("missing");
+			return { content, encoding: "utf8" as const };
+		},
+	} as unknown as PluginFsApi;
+	// 改动落在哪个偏移上不该影响结论：扫一段比任何抽样步长都宽的偏移。
+	for (let pad = 0; pad < 64; pad += 1) {
+		const half = `<div className="p-4">${"x".repeat(6_000 + pad)}</div>\n`;
+		files.set("/design/frames/login.tsx", `${half}const bg = "#fff";\n${half}`);
+		files.set("/design/components/Nav.tsx", `${half}const fg = "#fff";\n${half}`);
+		const before = await designSourceFingerprints(fs, "/design", ["login"]);
+
+		files.set("/design/frames/login.tsx", `${half}const bg = "#000";\n${half}`);
+		const ownChanged = await designSourceFingerprints(fs, "/design", ["login"]);
+		expect(ownChanged.get("login"), `frame edit at pad ${pad}`).not.toBe(before.get("login"));
+
+		files.set("/design/components/Nav.tsx", `${half}const fg = "#000";\n${half}`);
+		const sharedChanged = await designSourceFingerprints(fs, "/design", ["login"]);
+		expect(sharedChanged.get("login"), `shared edit at pad ${pad}`).not.toBe(ownChanged.get("login"));
+	}
+});
+
 it("plans one bounded contact sheet for multiple frame sizes", () => {
 	const plan = planVerificationSheet(
 		Array.from({ length: 9 }, (_, index) => ({ id: `mobile-${index}`, width: 390, height: 844 })),

@@ -63,27 +63,27 @@ describe("CommandPanelView built-in operation", () => {
 		expect(onSelect).toHaveBeenCalledOnce();
 	});
 
-	it("压缩队列项保留删除与拖动入口，但不提供会中立即发送", () => {
-		const onSendNow = vi.fn();
-		const onRemove = vi.fn();
+	it("压缩队列项保留删除与拖动入口，不提供立即发送和撤回修改", () => {
+		const events: string[] = [];
 		render(
 			<QueueCardView
 				items={[{ id: "compact-1", kind: "context_compaction", displayText: "压缩上下文" }]}
-				labels={{ empty: "空", sendNow: "立即发送", delete: "删除" }}
+				labels={{ empty: "空", sendNow: "立即发送", edit: "撤回修改", delete: "删除" }}
 				onReorder={vi.fn()}
-				onSendNow={onSendNow}
-				onRemove={onRemove}
+				onSendNow={(id) => events.push(`send:${id}`)}
+				onEdit={(id) => events.push(`edit:${id}`)}
+				onRemove={(id) => events.push(`remove:${id}`)}
 			/>,
 		);
 
-		expect(screen.queryByTitle("立即发送")).toBeNull();
+		expect(screen.queryByRole("button", { name: "立即发送" })).toBeNull();
+		expect(screen.queryByRole("button", { name: "撤回修改" })).toBeNull();
 		fireEvent.click(screen.getByRole("button", { name: "删除" }));
-		expect(onRemove).toHaveBeenCalledWith("compact-1");
-		expect(onSendNow).not.toHaveBeenCalled();
+		expect(events).toEqual(["remove:compact-1"]);
 	});
 
-	it("压缩屏障后的消息不提供立即发送，屏障前的消息仍可发送", () => {
-		const onSendNow = vi.fn();
+	it("普通消息展示显式立即发送、撤回修改与删除按钮，压缩屏障后仅禁用立即发送", () => {
+		const events: string[] = [];
 		render(
 			<QueueCardView
 				items={[
@@ -91,16 +91,32 @@ describe("CommandPanelView built-in operation", () => {
 					{ id: "compact", kind: "context_compaction", displayText: "压缩上下文", canSendNow: false },
 					{ id: "after", kind: "message", displayText: "屏障后", canSendNow: false },
 				]}
-				labels={{ empty: "空", sendNow: "立即发送", delete: "删除" }}
+				labels={{ empty: "空", sendNow: "立即发送", edit: "撤回修改", delete: "删除" }}
 				onReorder={vi.fn()}
-				onSendNow={onSendNow}
-				onRemove={vi.fn()}
+				onSendNow={(id) => events.push(`send:${id}`)}
+				onEdit={(id) => events.push(`edit:${id}`)}
+				onRemove={(id) => events.push(`remove:${id}`)}
 			/>,
 		);
 
+		// 正文本身不是可点击按钮，避免误触立即发送。
+		expect(screen.getByText("屏障前").closest("button")).toBeNull();
 		expect(screen.getByText("屏障后").closest("button")).toBeNull();
-		fireEvent.click(screen.getByRole("button", { name: "屏障前" }));
-		expect(onSendNow).toHaveBeenCalledWith("before");
+
+		const sendNowButtons = screen.getAllByRole("button", { name: "立即发送" });
+		expect(sendNowButtons).toHaveLength(1);
+		fireEvent.click(sendNowButtons[0]);
+
+		const editButtons = screen.getAllByRole("button", { name: "撤回修改" });
+		expect(editButtons).toHaveLength(2);
+		fireEvent.click(editButtons[0]);
+		fireEvent.click(editButtons[1]);
+
+		const deleteButtons = screen.getAllByRole("button", { name: "删除" });
+		expect(deleteButtons).toHaveLength(3);
+		fireEvent.click(deleteButtons[2]);
+
+		expect(events).toEqual(["send:before", "edit:before", "edit:after", "remove:after"]);
 	});
 });
 

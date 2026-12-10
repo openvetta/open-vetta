@@ -52,12 +52,16 @@ function fakeFs(initial: Record<string, string>, dirs: string[] = []) {
 			if (explicitDirs.delete(from)) explicitDirs.add(to);
 			return Promise.resolve();
 		},
-		listFilesRecursive: (root: string) =>
-			Promise.resolve(
+		// 与宿主一致：`names` 按文件名精确匹配，空数组等于不过滤。
+		listFilesRecursive: (root: string, options?: { names?: readonly string[] }) => {
+			const wanted = options?.names?.length ? new Set(options.names) : null;
+			return Promise.resolve(
 				[...files.keys()]
 					.filter((path) => path.startsWith(`${root}/`))
-					.map((path) => ({ name: path.split("/").pop() ?? path, path, relPath: path.slice(root.length + 1) })),
-			),
+					.map((path) => ({ name: path.split("/").pop() ?? path, path, relPath: path.slice(root.length + 1) }))
+					.filter((file) => !wanted || wanted.has(file.name)),
+			);
+		},
 	} as unknown as PluginFsApi;
 
 	return { fs, files };
@@ -137,6 +141,13 @@ describe("migrateLegacyDesign", () => {
 });
 
 describe("findVetdFiles", () => {
+	it("只有 v1 单文件 x.vetd 的目录也能被发现并迁移", async () => {
+		const { fs, files } = fakeFs({ "/proj/x.vetd": MANIFEST, "/proj/notes.md": "# hi" });
+
+		expect(await findVetdFiles(fs, "/proj")).toEqual(["/proj/x.vetd"]);
+		expect(files.get("/proj/x.vetd/design.json")).toBe(MANIFEST);
+	});
+
 	it("同时列出设计包与刚被迁移的旧设计，并排除分享文件", async () => {
 		const { fs } = fakeFs({
 			"/proj/new.vetd/design.json": MANIFEST,

@@ -1,3 +1,4 @@
+import { ButtonGroup, ButtonGroupItem } from "@vetta-org/ui/button-group";
 import { Reorder, useDragControls } from "motion/react";
 import type { JSX } from "react";
 
@@ -12,6 +13,7 @@ export interface QueueCardItem {
 export interface QueueCardViewLabels {
 	empty: string;
 	sendNow: string;
+	edit?: string;
 	delete: string;
 }
 
@@ -27,6 +29,7 @@ export interface QueueCardViewProps {
 	labels: QueueCardViewLabels;
 	onReorder: (orderedIds: readonly string[]) => void;
 	onSendNow: (id: string) => void;
+	onEdit?: (id: string) => void;
 	onRemove: (id: string) => void;
 	paused?: QueueCardPausedBanner;
 }
@@ -36,6 +39,7 @@ export function QueueCardView({
 	labels,
 	onReorder,
 	onSendNow,
+	onEdit,
 	onRemove,
 	paused,
 }: QueueCardViewProps): JSX.Element {
@@ -53,7 +57,7 @@ export function QueueCardView({
 	return (
 		<div className="flex flex-1 flex-col overflow-y-auto">
 			{paused ? (
-				<div className="flex items-center justify-between gap-2 border-b border-border/50 bg-amber-500/10 px-2.5 py-1.5">
+				<div className="mb-0.5 flex items-center justify-between gap-2 rounded-lg bg-amber-500/10 py-1 pr-1 pl-2.5">
 					<span className="min-w-0 flex-1 truncate text-[11px] leading-snug text-amber-600 dark:text-amber-400">
 						{paused.label}
 					</span>
@@ -70,15 +74,17 @@ export function QueueCardView({
 				axis="y"
 				values={reorderValues}
 				onReorder={(next) => onReorder(next.map((item) => item.id))}
-				className="flex flex-col p-1.5"
+				className="flex flex-col gap-0.5"
 			>
 				{reorderValues.map((item) => (
 					<QueueItemRow
 						key={item.id}
 						item={item}
 						sendNowTitle={labels.sendNow}
+						editTitle={labels.edit}
 						deleteTitle={labels.delete}
 						onSendNow={onSendNow}
+						onEdit={onEdit}
 						onRemove={onRemove}
 					/>
 				))}
@@ -90,17 +96,24 @@ export function QueueCardView({
 function QueueItemRow({
 	item,
 	sendNowTitle,
+	editTitle,
 	deleteTitle,
 	onSendNow,
+	onEdit,
 	onRemove,
 }: {
 	item: QueueCardItem;
 	sendNowTitle: string;
+	editTitle?: string;
 	deleteTitle: string;
 	onSendNow: (id: string) => void;
+	onEdit?: (id: string) => void;
 	onRemove: (id: string) => void;
 }): JSX.Element {
 	const dragControls = useDragControls();
+	const isCompaction = item.kind === "context_compaction";
+	const canSendNow = !isCompaction && item.canSendNow !== false;
+	const canEdit = !isCompaction && Boolean(onEdit && editTitle);
 
 	return (
 		<Reorder.Item
@@ -111,41 +124,51 @@ function QueueItemRow({
 			animate={{ opacity: 1, height: "auto" }}
 			exit={{ opacity: 0, height: 0 }}
 			transition={{ duration: 0.15 }}
-			className="group flex items-center gap-1.5 rounded-md px-1.5 py-1 transition-colors hover:bg-muted/30"
+			className="flex items-center gap-1.5 rounded-lg px-1.5 py-0.5 transition-colors hover:bg-foreground/[0.05]"
 		>
 			<button
 				type="button"
 				onPointerDown={(e) => dragControls.start(e)}
-				className="flex shrink-0 cursor-grab touch-none items-center text-muted-foreground/50 transition-colors hover:text-muted-foreground active:cursor-grabbing"
+				className="flex h-6 w-5 shrink-0 cursor-grab touch-none items-center justify-center text-muted-foreground/50 transition-colors hover:text-muted-foreground active:cursor-grabbing"
 			>
-				<span className="icon-[solar--hamburger-menu-linear] text-sm" />
+				<span className="icon-[solar--hamburger-menu-linear] h-3.5 w-3.5" aria-hidden="true" />
 			</button>
-			{item.kind === "context_compaction" || item.canSendNow === false ? (
-				<div className="flex min-w-0 flex-1 items-center gap-2 text-left text-[12px] leading-snug text-foreground">
-					{item.kind === "context_compaction" ? (
-						<span className="h-3.5 w-3.5 shrink-0 rounded-full border border-primary" aria-hidden="true" />
-					) : null}
-					<span className="truncate">{item.displayText}</span>
-				</div>
-			) : (
-				<button
-					type="button"
-					onClick={() => onSendNow(item.id)}
-					title={sendNowTitle}
-					className="min-w-0 flex-1 truncate text-left text-[12px] leading-snug text-foreground"
-				>
-					{item.displayText}
-				</button>
-			)}
-			<button
-				type="button"
-				onClick={() => onRemove(item.id)}
-				title={deleteTitle}
-				aria-label={deleteTitle}
-				className="flex shrink-0 items-center text-muted-foreground/50 opacity-0 transition-all hover:text-destructive group-hover:opacity-100"
+			<div
+				title={item.displayText}
+				className="flex min-w-0 flex-1 items-center gap-2 text-left text-[12px] leading-snug text-foreground"
 			>
-				<span className="icon-[solar--trash-bin-trash-linear] text-sm" />
-			</button>
+				{isCompaction ? (
+					<span className="h-3.5 w-3.5 shrink-0 rounded-full border border-primary" aria-hidden="true" />
+				) : null}
+				<span className="truncate">{item.displayText}</span>
+			</div>
+			<ButtonGroup blur={false} shape="square" variant="flat" className="shrink-0">
+				{canSendNow ? (
+					<ButtonGroupItem
+						title={sendNowTitle}
+						aria-label={sendNowTitle}
+						icon={<span className="icon-[solar--arrow-up-linear] size-3.5" aria-hidden="true" />}
+						className="size-6 hover:text-primary"
+						onClick={() => onSendNow(item.id)}
+					/>
+				) : null}
+				{canEdit && onEdit && editTitle ? (
+					<ButtonGroupItem
+						title={editTitle}
+						aria-label={editTitle}
+						icon={<span className="icon-[solar--pen-2-linear] size-3.5" aria-hidden="true" />}
+						className="size-6"
+						onClick={() => onEdit(item.id)}
+					/>
+				) : null}
+				<ButtonGroupItem
+					title={deleteTitle}
+					aria-label={deleteTitle}
+					icon={<span className="icon-[solar--trash-bin-trash-linear] size-3.5" aria-hidden="true" />}
+					className="size-6 hover:text-destructive"
+					onClick={() => onRemove(item.id)}
+				/>
+			</ButtonGroup>
 		</Reorder.Item>
 	);
 }

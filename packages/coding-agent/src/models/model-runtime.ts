@@ -14,7 +14,12 @@ import {
 } from "../runtime-contracts/configuration-runtime.js";
 import { loadLocalModelConfig, type ModelConfigFileSource } from "./configuration/local-model-config.js";
 import { applyProviderAndModelOverrides, mergeCompat, mergeModels } from "./configuration/model-merge.js";
-import type { CodingAgentModelRuntime, CodingAgentProviderConfig, ModelCredentialStore } from "./model-contracts.js";
+import type {
+	CodingAgentModelRuntime,
+	CodingAgentProviderConfig,
+	LocalModelConfigIssue,
+	ModelCredentialStore,
+} from "./model-contracts.js";
 import { loadRemoteModelSource, type RemoteModelSourceOptions } from "./remote/remote-model-source.js";
 
 const NO_AUTH_PLACEHOLDER = "no-auth-needed-for-local-provider";
@@ -48,6 +53,7 @@ class ModelRuntimeImplementation implements CodingAgentModelRuntime {
 	private customProviderNames = new Set<string>();
 	private registeredProviders = new Map<string, CodingAgentProviderConfig>();
 	private loadError: string | undefined;
+	private loadIssues: readonly LocalModelConfigIssue[] = [];
 	private remoteModels: readonly Model<Api>[] = [];
 	private remoteModelKeys: ReadonlySet<string> = new Set();
 	private serverUrl: string | undefined;
@@ -101,6 +107,10 @@ class ModelRuntimeImplementation implements CodingAgentModelRuntime {
 
 	getError(): string | undefined {
 		return this.loadError;
+	}
+
+	getLoadIssues(): readonly LocalModelConfigIssue[] {
+		return this.loadIssues;
 	}
 
 	getAll(): Model<Api>[] {
@@ -180,6 +190,7 @@ class ModelRuntimeImplementation implements CodingAgentModelRuntime {
 		this.customProviderApiKeys = new Map(local.apiKeys);
 		this.customProviderNames = new Set(local.providerNames);
 		this.loadError = local.error;
+		this.loadIssues = local.issues;
 
 		const builtInModels = this.builtInModels
 			? this.builtInModels.flatMap((model) =>

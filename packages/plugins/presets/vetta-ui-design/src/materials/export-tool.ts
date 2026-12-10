@@ -12,7 +12,7 @@
 import type { PluginContext, PluginFsApi } from "@vetta-org/plugin-sdk";
 import { byCanvasOrder } from "../canvas/frame-order";
 import { offscreenRasterSupported } from "../canvas/offscreen-raster";
-import { bytesToBase64 } from "../mockup/binary";
+import { bytesToBase64 } from "../shared/binary";
 import {
 	DESIGN_PARAMETER,
 	type DesignTarget,
@@ -23,7 +23,13 @@ import {
 	withDesignPort,
 } from "../vetd/design-target";
 import { captureMaterial } from "./capture-material";
-import { type MaterialBundle, type MaterialFrame, type MaterialKind, renderMaterials } from "./export-materials";
+import {
+	type MaterialBundle,
+	type MaterialFrame,
+	type MaterialKind,
+	materialFileBase64,
+	renderMaterials,
+} from "./export-materials";
 
 export const EXPORT_TOOL_NAME = "vetd_export";
 
@@ -65,12 +71,23 @@ export async function writeMaterials(
 		return { path, files: bundle.frameIds.map((frame) => ({ frame, path })) };
 	}
 	const directory = await uniquePath(fs, `${root}/${designName}-frames`, "");
-	const files: Array<{ frame: string; path: string }> = [];
-	for (const file of bundle.files) {
-		const path = `${directory}/${file.fileName}`;
-		await fs.writeFile(path, bytesToBase64(file.bytes), "base64");
-		files.push({ frame: file.frameId, path });
-	}
+	const files = bundle.files.map((file) => ({
+		frame: file.frameId,
+		path: `${directory}/${file.fileName}`,
+	}));
+	let cursor = 0;
+	const workers = Math.min(12, bundle.files.length);
+	await Promise.all(
+		Array.from({ length: workers }, async () => {
+			while (cursor < bundle.files.length) {
+				const index = cursor;
+				cursor += 1;
+				const file = bundle.files[index]!;
+				const targetPath = files[index]!.path;
+				await fs.writeFile(targetPath, materialFileBase64(file), "base64");
+			}
+		}),
+	);
 	return { path: directory, files };
 }
 

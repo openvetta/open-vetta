@@ -14,15 +14,18 @@ import { legacySidecarDirOf, manifestPathOf, sniffVetdKind } from "./manifest-ty
  */
 export async function migrateLegacyDesign(fs: PluginFsApi, vetdPath: string): Promise<boolean> {
 	const legacyDir = legacySidecarDirOf(vetdPath);
-	const hasLegacyDir = (await fs.stat(legacyDir)) !== null;
-	const exists = (await fs.stat(vetdPath)) !== null;
-	// 目录读不成文件（EISDIR），所以 readFile 被拒即说明 `x.vetd` 已经是设计包。
-	// 注意宿主对**不存在**的路径返回空串而不是抛错，所以先看 exists 再解释内容。
-	const manifestJson = await fs.readFile(vetdPath).then(
-		(result) => result.content,
-		() => null,
-	);
+	// 并行探测旁挂目录、目标路径与文件内容（目录读不成文件会拒为 EISDIR，直接短路返回 false）。
+	const [legacyStat, vetdStat, manifestJson] = await Promise.all([
+		fs.stat(legacyDir),
+		fs.stat(vetdPath),
+		fs.readFile(vetdPath).then(
+			(result) => result.content,
+			() => null,
+		),
+	]);
 	if (manifestJson === null) return false;
+	const hasLegacyDir = legacyStat !== null;
+	const exists = vetdStat !== null;
 
 	if (!exists) {
 		// 上一次迁移停在第 2 步与第 3 步之间：manifest 已经在旁挂目录里，接着改名即可。

@@ -56,15 +56,24 @@ it("reads declared dependencies, and survives a missing or broken manifest", asy
 	).toEqual([]);
 });
 
-it("installs only when something is declared but node_modules is absent", async () => {
-	const manifest = JSON.stringify({ dependencies: { react: "19.1.1" } });
+it("installs only when third-party dependencies are declared and node_modules is absent", async () => {
+	const engineOnlyManifest = JSON.stringify({
+		dependencies: { react: "19.1.1", "react-dom": "19.1.1", "react-router": "^7.0.0", "lucide-react": "^0.500.0" },
+	});
+	const thirdPartyManifest = JSON.stringify({ dependencies: { react: "19.1.1", recharts: "^3.0.0" } });
 
-	// 刚从 .vetdz 导入：声明在、依赖没装
-	expect(await needsDependencyInstall(fakeFs({ "/d.vetd/package.json": manifest }), "/d.vetd")).toBe(true);
+	// 只有引擎内置包（vite 已 alias 到引擎 node_modules）：新脚手架/零第三方依赖设计不白跑 npm install
+	expect(await needsDependencyInstall(fakeFs({ "/d.vetd/package.json": engineOnlyManifest }), "/d.vetd")).toBe(false);
+
+	// 刚从 .vetdz 导入且声明了第三方包：声明在、依赖没装
+	expect(await needsDependencyInstall(fakeFs({ "/d.vetd/package.json": thirdPartyManifest }), "/d.vetd")).toBe(true);
 
 	// 已经装过：不该每次打开都跑一次 npm
 	expect(
-		await needsDependencyInstall(fakeFs({ "/d.vetd/package.json": manifest }, ["/d.vetd/node_modules"]), "/d.vetd"),
+		await needsDependencyInstall(
+			fakeFs({ "/d.vetd/package.json": thirdPartyManifest }, ["/d.vetd/node_modules"]),
+			"/d.vetd",
+		),
 	).toBe(false);
 
 	// 老设计没有清单：没什么可装的

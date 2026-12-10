@@ -5,6 +5,7 @@ import AdmZip from "adm-zip";
 import { app } from "electron";
 import { logRingBuffer } from "./logger/log-ring-buffer.js";
 import { APP_LOG_TYPE_LIST, getAppLogBaseDir } from "./logger.js";
+import { getDesktopModelsDiagnosticsReport } from "./models/model-diagnostics.js";
 
 // 单个诊断包内日志文件的总字节预算：足够带出最近上下文，又不至于产出超大 zip。
 const MAX_LOG_BYTES = 20 * 1024 * 1024;
@@ -24,6 +25,7 @@ export async function buildDiagnosticsBundle(): Promise<DiagnosticsBundleResult>
 	addRecentLogs(zip);
 	addRingBuffer(zip);
 	addSystemInfo(zip);
+	addModelsDiagnostics(zip);
 
 	const zipPath = join(app.getPath("temp"), diagnosticsBundleFileName());
 	await zip.writeZipPromise(zipPath);
@@ -85,4 +87,14 @@ function addSystemInfo(zip: AdmZip): void {
 		exportedAt: new Date().toISOString(),
 	};
 	zip.addFile("system-info.json", Buffer.from(JSON.stringify(info, null, 2), "utf-8"));
+}
+
+function addModelsDiagnostics(zip: AdmZip): void {
+	try {
+		const report = getDesktopModelsDiagnosticsReport();
+		zip.addFile("models-diagnostics.json", Buffer.from(JSON.stringify(report, null, 2), "utf-8"));
+	} catch (error) {
+		const fallback = { error: error instanceof Error ? error.message : String(error) };
+		zip.addFile("models-diagnostics.json", Buffer.from(JSON.stringify(fallback, null, 2), "utf-8"));
+	}
 }

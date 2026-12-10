@@ -60,9 +60,23 @@ export interface CodingAgentProviderModel {
 	readonly compat?: Model<Api>["compat"];
 }
 
+export type LocalModelConfigIssue =
+	| {
+			readonly scope: "file";
+			readonly message: string;
+			readonly filePath: string;
+	  }
+	| {
+			readonly scope: "provider";
+			readonly provider: string;
+			readonly message: string;
+			readonly filePath: string;
+	  };
+
 export interface CodingAgentModelCatalogView {
 	refresh(): void;
 	getError(): string | undefined;
+	getLoadIssues(): readonly LocalModelConfigIssue[];
 	getAll(): Model<Api>[];
 	getAvailable(): Model<Api>[];
 	find(provider: string, modelId: string): Model<Api> | undefined;

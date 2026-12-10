@@ -43,30 +43,42 @@
 	background-size: var(--vetd-dot-pitch) var(--vetd-dot-pitch);
 }
 
-/* 指针附近的光晕（CanvasDotGlow）：同一张点阵再叠一层更亮的，用以指针为圆心的径向
-   渐变做遮罩。位置只靠两个 CSS 变量，没有 JS 动画；淡入淡出是 opacity 过渡。
-   点距、点的形状与底层完全一致，所以亮起来的就是底下那些点本身。 */
+/* 指针附近的光晕（CanvasDotGlow）：320×320 静态遮罩层 + 纯 GPU translate3d 位移，
+   避免全视口动态 radial-gradient mask 每帧触发全屏重绘。
+   位置只靠两个 CSS 变量，支持 CSS round() 时按点距对齐底层网格。 */
 .vetd-dot-glow {
-	--vetd-glow-x: 0px;
-	--vetd-glow-y: 0px;
+	--vetd-glow-x: -999px;
+	--vetd-glow-y: -999px;
 	--vetd-glow-on: 0;
 	position: absolute;
-	inset: 0;
+	left: 0;
+	top: 0;
+	width: 320px;
+	height: 320px;
 	pointer-events: none;
+	contain: strict;
+	will-change: transform, opacity;
 	background-image: radial-gradient(
 		circle at center,
 		color-mix(in oklab, var(--foreground, #000) 60%, transparent) 0.6px,
 		transparent 1px
 	);
 	background-size: var(--vetd-dot-pitch) var(--vetd-dot-pitch);
-	-webkit-mask-image: radial-gradient(circle 150px at var(--vetd-glow-x) var(--vetd-glow-y), #000, transparent);
-	mask-image: radial-gradient(circle 150px at var(--vetd-glow-x) var(--vetd-glow-y), #000, transparent);
+	-webkit-mask-image: radial-gradient(circle 150px at center, #000, transparent);
+	mask-image: radial-gradient(circle 150px at center, #000, transparent);
+	transform: translate3d(calc(var(--vetd-glow-x, -999px) - 160px), calc(var(--vetd-glow-y, -999px) - 160px), 0);
+	transform: translate3d(
+		round(nearest, calc(var(--vetd-glow-x, -999px) - 160px), var(--vetd-dot-pitch, 10px)),
+		round(nearest, calc(var(--vetd-glow-y, -999px) - 160px), var(--vetd-dot-pitch, 10px)),
+		0
+	);
 	opacity: var(--vetd-glow-on);
 	transition: opacity 200ms ease-out;
 }
 
-/* 缩放/平移期间收起：每帧都在重绘，少一层少一份开销。 */
-.vetd-interacting .vetd-dot-glow {
+/* 缩放/平移/拖拽/框选期间收起：减少合成与重绘开销。 */
+.vetd-interacting .vetd-dot-glow,
+.vetd-dragging .vetd-dot-glow {
 	opacity: 0;
 }
 
@@ -253,6 +265,8 @@
 .vetd-activity-ring {
 	position: absolute;
 	inset: 0;
+	contain: strict;
+	will-change: opacity;
 	box-shadow: inset 0 0 0 calc(3px * var(--vetd-lscale, 1)) var(--vetd-accent, #6366f1);
 	animation: vetd-breathe 1.6s ease-in-out infinite;
 }
@@ -568,6 +582,10 @@
 /* 缩放/平移进行中（.vetd-interacting 由 useViewport 的 interacting 驱动）把无限动画
    就地暂停，松手 220ms 后恢复：操作期间 world 的 scale 每帧都在变，少一件在动的
    东西就少一份合成。 */
+/* 交互期间把描边宽度钉死为常量，避免 --vetd-lscale 每帧变化引起 box-shadow 重绘抖动。 */
+.vetd-interacting .vetd-activity-ring {
+	box-shadow: inset 0 0 0 3px var(--vetd-accent, #6366f1);
+}
 .vetd-interacting .vetd-activity-ring,
 .vetd-interacting .vetd-bot-think .vetd-bot-head,
 .vetd-interacting .vetd-bot-bubble,
@@ -690,6 +708,21 @@
 		transform: translateY(0) scale(var(--vetd-lscale, 1));
 	}
 }
+/* 挂在已经反向缩放过的容器里的浮层（Frame Menu 按钮下面那个）：它自己不带 --vetd-lscale，
+   入场也就不能再乘一遍，否则这 180ms 里它被多放大一次——画布缩到 30% 时先是三倍大，再跳回原样。 */
+.vetd-note-enter-inline {
+	animation: vetd-note-enter-inline 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes vetd-note-enter-inline {
+	from {
+		opacity: 0;
+		transform: translateY(-4px) scale(0.97);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0) scale(1);
+	}
+}
 .vetd-note-drawer-enter {
 	animation: vetd-note-drawer-enter 220ms cubic-bezier(0.16, 1, 0.3, 1);
 }
@@ -746,6 +779,7 @@
 	.vetd-note-celebrate,
 	.vetd-note-ripple::after,
 	.vetd-note-enter,
+	.vetd-note-enter-inline,
 	.vetd-note-drawer-enter {
 		animation: none;
 	}

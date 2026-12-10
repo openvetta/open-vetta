@@ -83,11 +83,6 @@ export interface ModelCatalogMeta {
 	vision?: boolean;
 }
 
-export interface RemoteProvidersResult {
-	providers: Record<string, unknown>;
-	error?: string;
-}
-
 /** 单个[[预设服务商]]:客户端内置目录条目,不含 key。 */
 export interface PresetProviderInfo {
 	/** 预设标识(= provider key),持久化时写入 templateId。 */
@@ -135,12 +130,26 @@ export interface PresetModelsResult {
 	error?: PresetError;
 }
 
+export interface ModelConfigIssue {
+	readonly scope: "file" | "provider";
+	readonly provider?: string;
+	readonly message: string;
+}
+
+export interface ModelsDiagnosticsSnapshot {
+	readonly availableModelCount: number;
+	readonly configuredProviderCount: number;
+	readonly enabledProviderCount: number;
+	readonly issues: readonly ModelConfigIssue[];
+}
+
 export interface DesktopModelsApi {
 	get(): Promise<ModelsConfigData>;
 	set(config: ModelsConfigData): Promise<void>;
+	/** 返回运行时加载本地 models.json 后的生效计数与校验问题（脱敏，不含密钥）。 */
+	getDiagnostics(): Promise<ModelsDiagnosticsSnapshot>;
 	/** 主进程直接写入剪贴板；密钥明文不会作为 IPC 结果返回 renderer。 */
 	copyApiKey(providerId: string): Promise<boolean>;
-	fetchRemote(): Promise<RemoteProvidersResult>;
 	/** 读取客户端内置的[[预设服务商]]目录(无网络请求)。 */
 	listPresets(): Promise<PresetProvidersResult>;
 	/** 按 key 拉取某预设服务商上游 `/models` 的模型列表。只拉不写,由调用方落盘。 */

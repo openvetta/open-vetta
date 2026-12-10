@@ -15,6 +15,8 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import type { BridgeHub } from "../src/canvas/bridge-client";
 import { FrameView } from "../src/canvas/FrameView";
+import type { RasterView } from "../src/canvas/raster/view";
+import { coveredRasters } from "./raster-fakes";
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -51,7 +53,20 @@ interface Scene {
 	parked?: boolean;
 }
 
-function mountFrame(scene: Scene): { host: HTMLElement; update(next: Scene): Promise<void>; cleanup(): void } {
+async function mountFrame(scene: Scene): Promise<{ host: HTMLElement; update(next: Scene): Promise<void>; cleanup(): void }> {
+	const { view: rasters } = await coveredRasters([{ id: "home", width: 390, height: 844 }]);
+	const mounted = mountWith(rasters, scene);
+	// happy-dom 不加载 blob: 图片，替它触发 load。这里没有落定的视口，图取到就算画得出来。
+	await act(async () => {
+		for (const img of mounted.host.querySelectorAll("img")) img.dispatchEvent(new Event("load"));
+	});
+	return mounted;
+}
+
+function mountWith(
+	rasters: RasterView,
+	scene: Scene,
+): { host: HTMLElement; update(next: Scene): Promise<void>; cleanup(): void } {
 	const host = document.createElement("div");
 	document.body.appendChild(host);
 	let root: Root | null = null;
@@ -61,7 +76,6 @@ function mountFrame(scene: Scene): { host: HTMLElement; update(next: Scene): Pro
 				frame={{ id: "home", title: "Home", x: 0, y: 0, width: 390, height: 844 }}
 				port={5173}
 				getZoom={() => 1}
-				zoom={1}
 				bridge={bridge}
 				selected
 				entered={false}
@@ -70,7 +84,7 @@ function mountFrame(scene: Scene): { host: HTMLElement; update(next: Scene): Pro
 				mounted={current.mounted ?? true}
 				live={current.live}
 				parked={current.parked ?? false}
-				raster="data:image/jpeg;base64,shot"
+				rasters={rasters}
 				reloadNonce={0}
 				paintTick={current.paintTick}
 				moveDelta={null}
@@ -117,7 +131,7 @@ function rasterCovers(host: HTMLElement): boolean {
 
 it("收到画好的信号后仍多盖两帧，等跨源子帧的合成面提交上来", async () => {
 	installRaf();
-	const scene = mountFrame({ live: true, paintTick: 0 });
+	const scene = await mountFrame({ live: true, paintTick: 0 });
 	try {
 		expect(rasterCovers(scene.host)).toBe(true);
 
@@ -143,7 +157,7 @@ it("收到画好的信号后仍多盖两帧，等跨源子帧的合成面提交�
 it("iframe 从收起状态重新变活体时，位图同样要盖住这两帧", async () => {
 	installRaf();
 	// 基线是挂载那一刻的计数，所以要真的自增一次才算「这次挂载后画出来了」。
-	const scene = mountFrame({ live: true, paintTick: 0 });
+	const scene = await mountFrame({ live: true, paintTick: 0 });
 	try {
 		await scene.update({ live: true, paintTick: 1 });
 		await paintFrame();
@@ -172,7 +186,7 @@ it("iframe 从收起状态重新变活体时，位图同样要盖住这两帧", 
  */
 it("交互期临时显示位图时 iframe 保持布局，只透明掉", async () => {
 	installRaf();
-	const scene = mountFrame({ live: true, paintTick: 0 });
+	const scene = await mountFrame({ live: true, paintTick: 0 });
 	try {
 		await scene.update({ live: true, paintTick: 1 });
 		await paintFrame();

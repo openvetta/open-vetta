@@ -166,6 +166,7 @@ const CHANNELS = {
 	QUEUE_STATE: "vetta:session:queue-state",
 	QUEUE_CONTEXT_COMPACTION: "vetta:session:queue-context-compaction",
 	QUEUE_REMOVE: "vetta:session:queue-remove",
+	QUEUE_RECALL: "vetta:session:queue-recall",
 	QUEUE_REORDER: "vetta:session:queue-reorder",
 	QUEUE_SEND_NOW: "vetta:session:queue-send-now",
 	QUEUE_RESUME: "vetta:session:queue-resume",
@@ -1051,6 +1052,11 @@ export function registerSessionIpc(webContents: WebContents): () => void {
 		assertNonEmptyString(sessionId, "sessionId");
 		assertNonEmptyString(itemId, "itemId");
 		return runtime.removeQueuedMessage(sessionId, itemId);
+	});
+	ipcMain.handle(CHANNELS.QUEUE_RECALL, async (_event, sessionId: unknown, itemId: unknown) => {
+		assertNonEmptyString(sessionId, "sessionId");
+		assertNonEmptyString(itemId, "itemId");
+		return runtime.recallQueuedMessage(sessionId, itemId);
 	});
 	ipcMain.handle(CHANNELS.QUEUE_REORDER, async (_event, sessionId: unknown, itemIds: unknown) => {
 		assertNonEmptyString(sessionId, "sessionId");

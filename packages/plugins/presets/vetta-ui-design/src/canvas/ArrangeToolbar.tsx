@@ -1,5 +1,5 @@
 import { useTranslation } from "@vetta-org/plugin-sdk";
-import { useRef, useState } from "react";
+import { memo, useRef, useState } from "react";
 import { ColumnsPopover } from "./ColumnsPopover";
 import type { SnapRect } from "./snap";
 
@@ -37,7 +37,7 @@ const icons = {
  * 挂在 world 层里（跟着画布走），但按 `--vetd-lscale` 反向缩放，任何缩放下都是同样
  * 大小的一颗按钮——和 frame 标题栏用的是同一套办法。
  */
-export function ArrangeToolbar({ bounds, columns, count, onTidy, onColumns }: ArrangeToolbarProps) {
+export const ArrangeToolbar = memo(function ArrangeToolbar({ bounds, columns, count, onTidy, onColumns }: ArrangeToolbarProps) {
 	const { t } = useTranslation();
 	const [pickerOpen, setPickerOpen] = useState(false);
 	const barRef = useRef<HTMLDivElement | null>(null);
@@ -50,9 +50,8 @@ export function ArrangeToolbar({ bounds, columns, count, onTidy, onColumns }: Ar
 			style={{
 				left: bounds.x + bounds.width,
 				top: bounds.y + bounds.height,
-				transform: `scale(${scale})`,
+				transform: `scale(${scale}) translateY(8px)`,
 				transformOrigin: "right top",
-				marginTop: `calc(8px * ${scale})`,
 			}}
 			// 不拦的话按下就被画布判成「在空白处起手框选」，选中当场没了。
 			onPointerDown={(event) => event.stopPropagation()}
@@ -99,4 +98,4 @@ export function ArrangeToolbar({ bounds, columns, count, onTidy, onColumns }: Ar
 			</div>
 		</div>
 	);
-}
+});

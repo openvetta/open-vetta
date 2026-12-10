@@ -42,16 +42,18 @@ export interface SettingsSidebarViewProps {
 	readonly groups: readonly SettingsSidebarGroup[];
 }
 
-function IconTile({ item }: { item: SettingsSidebarTabItem }): JSX.Element {
-	if (!item.iconBackgroundClass) return <span className={cn(item.icon, "h-4 w-4 shrink-0")} />;
+/** 窄侧栏只剩图标，图标放大一档；比例与宽态一致（底衬 : 图标 ≈ 7 : 5）。 */
+function IconTile({ item, large }: { item: SettingsSidebarTabItem; large: boolean }): JSX.Element {
+	if (!item.iconBackgroundClass) return <span className={cn(item.icon, large ? "size-5" : "size-4", "shrink-0")} />;
 	return (
 		<span
 			className={cn(
-				"flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-white",
+				"flex shrink-0 items-center justify-center text-white",
+				large ? "size-7 rounded-lg" : "size-5 rounded-md",
 				item.iconBackgroundClass,
 			)}
 		>
-			<span className={cn(item.icon, "h-3.5 w-3.5")} />
+			<span className={cn(item.icon, large ? "size-5" : "size-3.5")} />
 		</span>
 	);
 }
@@ -156,7 +158,9 @@ export function SettingsSidebarView({
 	}, [expandedParentKey, ref]);
 
 	return (
-		<div className={cn("settings-sidebar-surface flex min-h-0 shrink-0 flex-col", narrow ? "w-14" : "w-[200px]")}>
+		// 窄态宽度 = 页头左内边距 12 + 返回/搜索按钮组 68 + 对称的 12：图标列中线正好对上按钮组中线，
+		// 每行的底色也和按钮组等宽。页头内边距或按钮组改尺寸时这里要跟着改。
+		<div className={cn("settings-sidebar-surface flex min-h-0 shrink-0 flex-col", narrow ? "w-[92px]" : "w-[200px]")}>
 			{/* 侧栏不再顶一个「设置」大标题，只留一道拖拽条，入口贴着窗口控制按钮开始。 */}
 			<div className="drag-region h-1 shrink-0" />
 			<nav
@@ -166,7 +170,7 @@ export function SettingsSidebarView({
 				// no-scrollbar：全局 overlay 滚动条规则无 layer，Tailwind 的 hidden 压不过它。
 				className={cn(
 					"no-scrollbar flex min-h-0 flex-1 flex-col overflow-y-auto pb-8",
-					narrow ? "px-2" : "px-2.5",
+					narrow ? "px-3" : "px-2.5",
 				)}
 			>
 				{groups.map((group, groupIndex) => (
@@ -212,7 +216,7 @@ export function SettingsSidebarView({
 													narrow ? "justify-center px-0 py-1.5" : "gap-2.5 py-1 ps-2 pe-2.5",
 												)}
 											>
-												<IconTile item={item} />
+												<IconTile item={item} large={narrow} />
 												{!narrow && (
 													<span className="flex-1 truncate text-left">{item.label}</span>
 												)}

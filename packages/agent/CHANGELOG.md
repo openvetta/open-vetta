@@ -4,6 +4,7 @@
 
 ### Fixed
 
+- 用户在工具调用参数流式途中中断时，挽救的部分回复不再带上供应商的流式暂存字段，避免落盘被拒导致整轮失败。
 - Agent Run 新增 `takeContextMessages` 收集器：每个工具批次全部完成后、下一次模型调用之前收集补充上下文；与 steering 不同，它不会跳过同批剩余工具，回合末尾也不收集。
 - 用户取消模型流后，Agent Loop 不再继续向 observer 转发 Provider 队列中已经积压的增量事件；已产生的部分回复仍按原有中断恢复语义保留。
 - 兼容 Agent API 的 `AgentState` 继续保留 `error` 文本字段，同时新增 `errorDetails` 保存 Provider 的结构化错误诊断；旧宿主无需迁移，新宿主不再解析错误文案。

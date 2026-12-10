@@ -612,6 +612,8 @@
 			"permissionDesc": "Awaiting confirmation",
 			"permissionLabel": "Permission request",
 			"queueDelete": "Remove",
+			"queueEdit": "Recall & edit",
+			"queueEditOverwriteBody": "The input already has content. Recalling this queued message will replace your draft.",
 			"contextCompaction": "Compact context",
 			"queueDesc": "{{count}} queued",
 			"queueEmpty": "No queued messages",
@@ -889,6 +891,7 @@
 			"copy": "Copy",
 			"addToInput": "Add to input"
 		},
+		"actionFailed": "Something went wrong. Please try again.",
 		"delete": {
 			"title": "Delete this message?",
 			"body": "Later messages will be kept, but their context will no longer include this message. This cannot be undone.",
@@ -898,6 +901,8 @@
 		},
 		"editButton": "Edit",
 		"forkButton": "Fork to new session",
+		"forkFailed": "Failed to fork session. Please try again.",
+		"forkOpenFailed": "The fork was created, but it could not be opened.",
 		"forkOrigin": {
 			"label": "Forked from original session",
 			"labelWithPreview": "Forked from message"
@@ -1066,6 +1071,8 @@
 	"sessionOpenFailed": {
 		"title": "Couldn't open the conversation",
 		"noModel": "No model is available. Add a model provider in Settings, or connect Vetta in Magpie.",
+		"invalidModelConfig": "Configured model providers have invalid settings, so no model is available: {{reason}}",
+		"allProvidersDisabled": "All configured model providers are currently disabled. Enable one in Settings or add a new provider.",
 		"openModelSettings": "Set up models"
 	},
 	"session": {

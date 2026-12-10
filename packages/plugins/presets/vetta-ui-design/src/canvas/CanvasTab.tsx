@@ -76,10 +76,13 @@ export function CanvasTab() {
 	 */
 	const [interacting, setInteracting] = useState(false);
 	const [interactionMounted, setInteractionMounted] = useState(false);
-	const enterInteraction = (): void => {
+	const enterInteraction = useCallback((): void => {
 		setInteractionMounted(true);
 		setInteracting(true);
-	};
+	}, []);
+	const exitInteraction = useCallback((): void => {
+		setInteracting(false);
+	}, []);
 	/** 同 captureRef：vetd_notes 的锚点保鲜入口，画布挂载后填入。 */
 	const resolveNoteElementsRef = useRef<
 		((frameId: string, queries: ElementQuery[]) => Promise<(SelectedElementPayload | null)[]>) | null
@@ -240,7 +243,7 @@ export function CanvasTab() {
 			// dispose 之前抄一份 frames——dispose 之后 manifest 不再更新，但读没问题；
 			// 这里先取值只是为了不依赖 dispose 的内部实现。
 			const framesSnapshot = [...nextSession.manifest.frames];
-			void refreshCover(nextSession.vetdPath, framesSnapshot);
+			refreshCover(nextSession.vetdPath, framesSnapshot);
 			nextSession.dispose();
 			nextNotes.dispose();
 			setCanvasController(null);
@@ -265,7 +268,7 @@ export function CanvasTab() {
 		}
 	};
 
-	const runExport = async (): Promise<void> => {
+	const runExport = useCallback(async (): Promise<void> => {
 		if (!session || exporting) return;
 		setExporting(true);
 		try {
@@ -278,7 +281,7 @@ export function CanvasTab() {
 		} finally {
 			setExporting(false);
 		}
-	};
+	}, [session, exporting, t]);
 
 	const progressText = useMemo(() => {
 		if (phase.kind === "restarting") {
@@ -298,6 +301,78 @@ export function CanvasTab() {
 				return t("engine.status.starting");
 		}
 	}, [phase, t]);
+
+	const isReady = phase.kind === "ready";
+
+	/** 设计 / 交互开关：两个模式下都在右上角，交互视图里没有设计稿切换，所以单独成块。 */
+	const modeToggle = useMemo(
+		() =>
+			isReady && session ? (
+				<div
+					className="flex h-8 shrink-0 items-center rounded-full border border-border bg-popover p-0.5"
+					role="radiogroup"
+					aria-label={t("interaction.toggle.label")}
+				>
+					{(["design", "interaction"] as const).map((entry) => {
+						const selected = (entry === "interaction") === interacting;
+						return (
+							// biome-ignore lint/a11y/useSemanticElements: segmented control, not a form field
+							<button
+								key={entry}
+								type="button"
+								role="radio"
+								aria-checked={selected}
+								disabled={entry === "interaction" && session.manifest.frames.length === 0}
+								onClick={entry === "interaction" ? enterInteraction : exitInteraction}
+								className={`h-7 rounded-full px-3 text-xs font-medium transition-colors disabled:opacity-40 ${
+									selected
+										? "bg-primary text-primary-foreground"
+										: "text-muted-foreground hover:text-foreground"
+								}`}
+							>
+								{t(`interaction.toggle.${entry}`)}
+							</button>
+						);
+					})}
+				</div>
+			) : null,
+		[isReady, session, interacting, enterInteraction, exitInteraction, t],
+	);
+
+	/**
+	 * 画布左上角的标题区：设计切换（就是这张画布的标题，所以不套卡片底）。
+	 * 定位交给画布（它要给查看模式的横幅让位），这里只管内容。
+	 */
+	const titleSlot = useMemo(
+		() => (
+			<>
+				<select
+					value={selectedPath ?? ""}
+					onChange={(event) => setSelectedPath(event.target.value)}
+					title={t("canvas.picker.label")}
+					aria-label={t("canvas.picker.label")}
+					className="h-7 min-w-0 max-w-52 truncate rounded-md border-none bg-transparent px-1 text-sm font-medium text-foreground outline-none transition-colors hover:bg-accent focus:outline-none"
+				>
+					{files.map((file) => (
+						<option key={file} value={file}>
+							{file.split("/").pop()}
+						</option>
+					))}
+				</select>
+				{SHOW_EXPORT_SHARE ? (
+					<button
+						type="button"
+						disabled={exporting || !isReady}
+						onClick={() => void runExport()}
+						className="flex h-7 shrink-0 items-center rounded-md px-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-50"
+					>
+						{exporting ? t("canvas.export.running") : t("canvas.export")}
+					</button>
+				) : null}
+			</>
+		),
+		[selectedPath, files, exporting, isReady, runExport, t],
+	);
 
 	if (files.length === 0) {
 		return (
@@ -326,71 +401,6 @@ export function CanvasTab() {
 			</div>
 		);
 	}
-
-	/** 设计 / 交互开关：两个模式下都在右上角，交互视图里没有设计稿切换，所以单独成块。 */
-	const modeToggle = (
-		phase.kind === "ready" && session ? (
-			<div
-				className="flex h-8 shrink-0 items-center rounded-full border border-border bg-popover p-0.5"
-				role="radiogroup"
-				aria-label={t("interaction.toggle.label")}
-			>
-				{(["design", "interaction"] as const).map((entry) => {
-					const selected = (entry === "interaction") === interacting;
-					return (
-						// biome-ignore lint/a11y/useSemanticElements: segmented control, not a form field
-						<button
-							key={entry}
-							type="button"
-							role="radio"
-							aria-checked={selected}
-							disabled={entry === "interaction" && session.manifest.frames.length === 0}
-							onClick={() => (entry === "interaction" ? enterInteraction() : setInteracting(false))}
-							className={`h-7 rounded-full px-3 text-xs font-medium transition-colors disabled:opacity-40 ${
-								selected
-									? "bg-primary text-primary-foreground"
-									: "text-muted-foreground hover:text-foreground"
-							}`}
-						>
-							{t(`interaction.toggle.${entry}`)}
-						</button>
-					);
-				})}
-			</div>
-		) : null
-	);
-
-	/**
-	 * 画布左上角的标题区：设计切换（就是这张画布的标题，所以不套卡片底）。
-	 * 定位交给画布（它要给查看模式的横幅让位），这里只管内容。
-	 */
-	const titleSlot = (
-		<>
-			<select
-				value={selectedPath ?? ""}
-				onChange={(event) => setSelectedPath(event.target.value)}
-				title={t("canvas.picker.label")}
-				aria-label={t("canvas.picker.label")}
-				className="h-7 min-w-0 max-w-52 truncate rounded-md border-none bg-transparent px-1 text-sm font-medium text-foreground outline-none transition-colors hover:bg-accent focus:outline-none"
-			>
-				{files.map((file) => (
-					<option key={file} value={file}>
-						{file.split("/").pop()}
-					</option>
-				))}
-			</select>
-			{SHOW_EXPORT_SHARE ? (
-				<button
-					type="button"
-					disabled={exporting || phase.kind !== "ready"}
-					onClick={() => void runExport()}
-					className="flex h-7 shrink-0 items-center rounded-md px-2 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-50"
-				>
-					{exporting ? t("canvas.export.running") : t("canvas.export")}
-				</button>
-			) : null}
-		</>
-	);
 
 	return (
 		<div className="relative flex h-full flex-col">
@@ -444,7 +454,7 @@ export function CanvasTab() {
 								bridge={bridgeRef.current}
 								onEngineUnavailable={onEngineUnavailable}
 								captureRef={captureRef}
-								suspended={interacting}
+								suspended={interacting || active === false}
 								resolveNoteElementsRef={resolveNoteElementsRef}
 								notesVisible={notesVisibility.visible}
 								showNotes={notesVisibility.show}

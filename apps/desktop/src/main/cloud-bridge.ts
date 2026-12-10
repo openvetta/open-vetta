@@ -6,11 +6,6 @@
  * 降级路径。宿主代码只准 import 本文件。
  */
 
-export interface RemoteProvidersResult {
-	providers: Record<string, unknown>;
-	error?: string;
-}
-
 export interface VettaGatewayRequest {
 	path: string;
 	method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
@@ -33,8 +28,6 @@ export type CloudRefreshOutcome =
 	| { status: "transient" };
 
 export interface CloudBridge {
-	/** 云端 provider 目录（远程模型）。 */
-	fetchRemoteProviders(): Promise<RemoteProvidersResult>;
 	/** 经服务端的带鉴权中转（图像生成等增值能力）。 */
 	requestGateway<T = unknown>(request: VettaGatewayRequest, signal?: AbortSignal): Promise<VettaGatewayResponse<T>>;
 	/** 主进程内部 token refresh（单飞）。 */

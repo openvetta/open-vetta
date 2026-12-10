@@ -1365,6 +1365,137 @@ describe("KernelRuntimeSessionBackend", () => {
 		expect(participantDispose).toHaveBeenCalledTimes(2);
 		expect(disposeRuntime).toHaveBeenCalledOnce();
 	});
+
+	it("hydrates parentSessionPath and parentEntryId from document identity on assemble", async () => {
+		const repository = new InMemoryConversationRepository();
+		await repository.create({ sessionId: "forked-1", createdAt: 100 });
+		const doc = await repository.readDocument("forked-1");
+		const forkedDoc: ConversationDocument = {
+			...doc,
+			identity: {
+				...doc.identity,
+				parentSessionPath: "sessions/source-1.conversation.jsonl",
+				parentEntryId: "event-2",
+			},
+		};
+		const details = runtimeAssemblyDetails("forked-1");
+		const backend = new KernelRuntimeSessionBackend<TestCreateOptions>({
+			runtimeFactory: {
+				create: async () => {
+					throw new Error("create unused");
+				},
+				resume: async (options, eventSink) => {
+					const snapshotProvider = new StaticRuntimeSnapshotProvider(snapshot(), details.modelRuntime);
+					const pipeline = new TurnPipeline({
+						repository,
+						snapshotProvider,
+						turnEngine: new CompletingTurnEngine(),
+						eventSink,
+						clock: { now: () => Date.now() },
+						conversationDocumentReader: repository,
+						idGenerator: { next: () => "turn-1" },
+					});
+					const session = await createAgentSession({ id: options.id, pipeline });
+					return {
+						session,
+						repository,
+						conversationDocumentStore: {
+							readDocument: async () => forkedDoc,
+							execute: (id, rev, cmd) => repository.execute(id, rev, cmd),
+							fork: (id, entryId) => repository.fork(id, entryId),
+						},
+						promptAdapter: new RecordingPromptAdapter(),
+						...details,
+					};
+				},
+			},
+		});
+
+		const resumed = await backend.resume({ id: "forked-1" });
+		expect(resumed.readState()).toMatchObject({
+			parentSessionPath: "sessions/source-1.conversation.jsonl",
+			parentEntryId: "event-2",
+		});
+		await resumed.dispose();
+	});
+
+	it("includes durable document entryId on live conversation.message.appended events", async () => {
+		const { backend } = createBackend(new CompletingTurnEngine());
+		const session = await backend.create({ id: "session-live-entry-id" });
+		const appended: SessionEvent[] = [];
+		session.subscribe((event) => {
+			if (event.type === "conversation.message.appended") appended.push(event);
+		});
+
+		await session.prompt({ text: "hello fork", messageId: "client-user-1" });
+
+		const userAppended = appended.find(
+			(event) => event.type === "conversation.message.appended" && event.message.role === "user",
+		);
+		expect(userAppended).toMatchObject({
+			type: "conversation.message.appended",
+			messageId: "message:turn-1:2",
+			entryId: "event-2",
+		});
+		await session.dispose();
+	});
+
+	it("recallQueued 原子撤回排队消息并完整还原正文、附件、截图上下文与图片，拒绝压缩屏障", async () => {
+		const engine = new BlockingTurnEngine();
+		const { backend } = createBackend(engine);
+		const session = await backend.create({ id: "recall-session" });
+		const assembly = session.createCoreAssembly();
+		const firstTurn = session.prompt({ text: "first" });
+		await engine.started;
+
+		const queued = await session.prompt({
+			text: "带附件的排队消息",
+			messageId: "user-queued-1",
+			promptRef: { kind: "skill", name: "review" },
+			attachments: [{ kind: "file", path: "/repo/a.ts" }],
+			images: [{ type: "image", data: "YWJj", mimeType: "image/png" }],
+			context: [
+				{
+					type: "browser_capture_context",
+					modelVisible: true,
+					display: false,
+					content: "capture",
+					metadata: { version: 1, messageId: "user-queued-1", captures: [] },
+				},
+			],
+			streamingBehavior: "followUp",
+		});
+		const compact = assembly.queueController?.enqueueContextCompaction();
+		if (queued.status !== "queued" || !queued.id) throw new Error("expected queued message");
+		if (!compact?.id) throw new Error("expected queued compaction");
+
+		expect(assembly.queueController?.recallQueued?.(compact.id)).toBeNull();
+		const recalled = assembly.queueController?.recallQueued?.(queued.id);
+		expect(recalled).toEqual({
+			id: queued.id,
+			text: "带附件的排队消息",
+			messageId: "user-queued-1",
+			promptRef: { kind: "skill", name: "review" },
+			attachments: [{ kind: "file", path: "/repo/a.ts" }],
+			images: [{ type: "image", data: "YWJj", mimeType: "image/png" }],
+			context: [
+				{
+					type: "browser_capture_context",
+					modelVisible: true,
+					display: false,
+					content: "capture",
+					metadata: { version: 1, messageId: "user-queued-1", captures: [] },
+				},
+			],
+		});
+		// 再次撤回同一条目返回 null，队列仅剩压缩项。
+		expect(assembly.queueController?.recallQueued?.(queued.id)).toBeNull();
+		expect(assembly.queueController?.readQueueState().entries.map((entry) => entry.id)).toEqual([compact.id]);
+
+		await session.abort("done");
+		await firstTurn;
+		await session.dispose();
+	});
 });
 
 function snapshot(

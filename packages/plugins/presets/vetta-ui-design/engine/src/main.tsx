@@ -3,7 +3,6 @@ import {
 	Component,
 	type ComponentType,
 	type ReactNode,
-	StrictMode,
 	Suspense,
 	useEffect,
 	useLayoutEffect,
@@ -20,6 +19,7 @@ import {
 	notifyNavigated,
 	onBuildError,
 } from "./bridge";
+import { consumeOffscreenMark } from "./offscreen-mark";
 import { type Preloadable, preloadable } from "./preloadable";
 import { HOME_FRAME_ID, LAYOUT_FILE, frameOfPath, homeFrameId, isFrameFile, pathOfFrame } from "./routes";
 import { applyStorageSeed } from "./storage-sync";
@@ -32,6 +32,8 @@ import { frameLoaders } from "virtual:vetd-frames";
  * 只在 dev server 下认这个参数：导出与部署出去的站点不该被一个查询串清空存储。
  */
 if (import.meta.env.DEV) applyStorageSeed(window);
+/** 这个页面是不是离屏截图窗口（见 offscreen-mark.ts）。只有开发服务器会被离屏窗口打开。 */
+const offscreenWindow = import.meta.env.DEV && consumeOffscreenMark(window);
 
 interface FrameModule {
 	default?: ComponentType;
@@ -349,12 +351,14 @@ const Router = window.location.protocol === "about:" || window.location.protocol
 // reject，失败的模块照旧在渲染期由 lazy 抛给 FrameBoundary。
 // 不用顶层 await：导出快照走 vite build，构建目标未必支持。
 void Promise.all([layout?.preload(), currentFrameId ? framePreloadable(currentFrameId)?.preload() : undefined]).then(() => {
+	// 离屏截图窗口里导航不包 startTransition：transition 优先级最低，上一帧若每个动画帧都
+	// setState（rAF 驱动的图表、轨道），切帧永远轮不上，地址变了画面不变，截图耗满超时
+	// （实测 orbit-long 之后切 panorama）。有人看的页面照旧走 transition：新一帧的代码没
+	// 拉下来之前留着旧画面，不闪一下空白。
 	root.render(
-		<StrictMode>
-			<Router>
-				<App />
-			</Router>
-		</StrictMode>,
+		<Router useTransitions={offscreenWindow ? false : undefined}>
+			<App />
+		</Router>,
 	);
 });
 

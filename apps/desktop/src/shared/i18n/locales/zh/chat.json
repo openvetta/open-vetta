@@ -612,6 +612,8 @@
 			"permissionDesc": "等待确认",
 			"permissionLabel": "权限请求",
 			"queueDelete": "删除",
+			"queueEdit": "撤回修改",
+			"queueEditOverwriteBody": "输入框中已有内容。撤回这条排队消息进行修改将覆盖当前草稿。",
 			"contextCompaction": "压缩上下文",
 			"queueDesc": "{{count}} 条待发",
 			"queueEmpty": "暂无排队消息",
@@ -889,6 +891,7 @@
 			"copy": "复制",
 			"addToInput": "添加到输入框"
 		},
+		"actionFailed": "操作失败，请重试",
 		"delete": {
 			"title": "删除此消息？",
 			"body": "删除后将保留后续消息，但它们的上下文将不再包含此消息。此操作无法撤销。",
@@ -898,6 +901,8 @@
 		},
 		"editButton": "编辑",
 		"forkButton": "分叉为新会话",
+		"forkFailed": "分叉会话失败，请重试",
+		"forkOpenFailed": "分叉已创建，但打开失败",
 		"forkOrigin": {
 			"label": "分叉自原会话",
 			"labelWithPreview": "分叉自消息"
@@ -1066,6 +1071,8 @@
 	"sessionOpenFailed": {
 		"title": "对话没能打开",
 		"noModel": "当前没有可用模型。请在设置里添加模型服务商，或在 Magpie 里接入 Vetta。",
+		"invalidModelConfig": "已配置的模型服务商存在无效项，当前没有可用模型：{{reason}}",
+		"allProvidersDisabled": "已配置的模型服务商当前均已停用。请在设置里启用至少一个服务商，或添加新的模型服务商。",
 		"openModelSettings": "去设置模型"
 	},
 	"session": {

@@ -102,7 +102,7 @@ beforeEach(() => {
 	Object.defineProperty(window, "vetta", {
 		configurable: true,
 		value: {
-			models: { get: async () => config, fetchRemote: async () => ({ providers: {} }) },
+			models: { get: async () => config },
 			agentTeams: {
 				listMemberModels: list,
 				setMemberModel: save,
