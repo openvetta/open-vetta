@@ -56,7 +56,7 @@ interface Scene {
 async function mountFrame(scene: Scene): Promise<{ host: HTMLElement; update(next: Scene): Promise<void>; cleanup(): void }> {
 	const { view: rasters } = await coveredRasters([{ id: "home", width: 390, height: 844 }]);
 	const mounted = mountWith(rasters, scene);
-	// happy-dom 不解码 blob: 图片；浏览器里位图块解码完会触发 load，这里替它触发。
+	// happy-dom 不加载 blob: 图片，替它触发 load。这里没有落定的视口，图取到就算画得出来。
 	await act(async () => {
 		for (const img of mounted.host.querySelectorAll("img")) img.dispatchEvent(new Event("load"));
 	});

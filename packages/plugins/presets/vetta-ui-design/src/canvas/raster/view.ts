@@ -61,6 +61,11 @@ export interface TileSelection {
 	overIndices: number[];
 }
 
+/** 这一块此刻在落定的视口里看得见。 */
+export function tileInView(view: SettledView, frame: { x: number; y: number }, rect: TileRect): boolean {
+	return rectsIntersect(view.viewport, { x: frame.x + rect.x, y: frame.y + rect.y, width: rect.width, height: rect.height });
+}
+
 const NOTHING: TileSelection = { under: null, underIsPrevious: false, over: null, overIndices: [] };
 
 /** 按落定后的视口挑这一帧要画的层和块。还没有视口时按半分辨率层挑（解码便宜）。 */

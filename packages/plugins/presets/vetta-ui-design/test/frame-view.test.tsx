@@ -203,17 +203,41 @@ function urlsOf(store: RasterStore, ratio: number): string[] {
 	return (layer?.tiles ?? []).flatMap((tile) => (tile?.url ? [tile.url] : []));
 }
 
+const srcOf = (img: HTMLImageElement): string => img.getAttribute("src") ?? "";
+
 function shownUrls(host: HTMLElement): string[] {
-	return [...host.querySelectorAll<HTMLImageElement>("img[aria-hidden]")].map((img) => img.getAttribute("src") ?? "");
+	return [...host.querySelectorAll<HTMLImageElement>("img[aria-hidden]")].map(srcOf);
 }
 
-/** 浏览器解码完一张块会触发 load；happy-dom 不解码，替它触发。 */
-function decode(host: HTMLElement, urls: readonly string[]): void {
-	act(() => {
+/** 此刻真的画在屏上的图：还没解码完的 img 挂着但藏着。 */
+function paintedUrls(host: HTMLElement): string[] {
+	return [...host.querySelectorAll<HTMLImageElement>("img[aria-hidden]")]
+		.filter((img) => img.style.visibility !== "hidden")
+		.map(srcOf);
+}
+
+/** 图取到了（load）。happy-dom 不加载 blob: 图片，替它触发；它的 decode() 当场完成。 */
+async function decode(host: HTMLElement, urls: readonly string[]): Promise<void> {
+	await act(async () => {
 		for (const img of host.querySelectorAll<HTMLImageElement>("img[aria-hidden]")) {
 			if (urls.includes(img.getAttribute("src") ?? "")) img.dispatchEvent(new Event("load"));
 		}
 	});
+}
+
+/** 解码由测试放行：浏览器里 load 之后还要过几帧到几十帧才解码完，这之前 img 什么都不画。 */
+function holdDecodes(): { finish(): Promise<void>; restore(): void } {
+	const pending: (() => void)[] = [];
+	const spy = vi
+		.spyOn(HTMLImageElement.prototype, "decode")
+		.mockImplementation(() => new Promise<void>((resolve) => pending.push(resolve)));
+	return {
+		finish: () =>
+			act(async () => {
+				for (const resolve of pending.splice(0)) resolve();
+			}),
+		restore: () => spy.mockRestore(),
+	};
 }
 
 it("keeps the layer on screen until the sharper one replacing it has decoded", async () => {
@@ -222,21 +246,70 @@ it("keeps the layer on screen until the sharper one replacing it has decoded", a
 	act(() => view.setSettled({ zoom: 0.2, viewport: { x: 0, y: 0, width: 8_000, height: 5_000 } }));
 	const half = urlsOf(store, 0.5);
 	expect(shownUrls(host)).toEqual(half);
-	decode(host, half);
+	await decode(host, half);
 	// 放大到 100%：2 倍层接手，但解码完之前 0.5 倍那张照样在底下垫着，画布底色不会透出来。
 	act(() => view.setSettled({ zoom: 1, viewport: { x: 0, y: 0, width: 1_600, height: 1_000 } }));
 	const sharp = urlsOf(store, 2);
 	expect(shownUrls(host)).toEqual(expect.arrayContaining([...half, ...sharp]));
-	decode(host, sharp);
+	await decode(host, sharp);
 	expect(shownUrls(host)).toEqual(sharp);
 	cleanup();
+});
+
+it("keeps the old layer painted until the new one has decoded, not merely loaded", async () => {
+	const { view, store } = await coveredRasters([{ id: "home", width: 390, height: 1046 }], { dpr: 2, ratios: [2] });
+	const { host, cleanup } = renderFrame(false, false, view);
+	act(() => view.setSettled({ zoom: 0.2, viewport: { x: 0, y: 0, width: 8_000, height: 5_000 } }));
+	const half = urlsOf(store, 0.5);
+	await decode(host, half);
+	const decodes = holdDecodes();
+	try {
+		act(() => view.setSettled({ zoom: 1, viewport: { x: 0, y: 0, width: 1_600, height: 1_000 } }));
+		const sharp = urlsOf(store, 2);
+		// 2 倍图取到了但还没解码完：这时撤掉旧图，整帧就空到它解码完为止（缩放停下后闪一下）。
+		await decode(host, sharp);
+		expect(paintedUrls(host)).toEqual(half);
+		await decodes.finish();
+		expect(paintedUrls(host)).toEqual(sharp);
+		expect(shownUrls(host)).toEqual(sharp);
+	} finally {
+		decodes.restore();
+		cleanup();
+	}
+});
+
+it("waits for the decode of the tiles in view only", async () => {
+	const height = 38_800;
+	const { view, store } = await coveredRasters([{ id: "home", width: 390, height }]);
+	const requested: string[] = [];
+	const spy = vi.spyOn(HTMLImageElement.prototype, "decode").mockImplementation(function (this: HTMLImageElement) {
+		requested.push(srcOf(this));
+		return Promise.resolve();
+	});
+	try {
+		// 100% 停在第一块的下半截：第二块就在视口下面不到一屏，但此刻看不见。
+		const first = store.snapshot("home")?.layers.find((layer) => layer.ratio === 1)?.grid[0];
+		if (!first) throw new Error("base layer has no grid");
+		act(() => view.setSettled({ zoom: 1, viewport: { x: 0, y: first.height - 1_000, width: 1_280, height: 800 } }));
+		const { host, cleanup } = renderFrame(false, false, view, { height });
+		const base = urlsOf(store, 1);
+		expect(base.length).toBeGreaterThan(3);
+		await decode(host, base);
+		// 一块图解出来十几二十兆：看不见的块催它解码只是白占解码缓存，闪不闪也没人看得到。
+		expect(requested).toEqual([base[0]]);
+		// 它们取到就算数：滚进视口时合成器自己会解。
+		expect(paintedUrls(host)).toEqual(base);
+		cleanup();
+	} finally {
+		spy.mockRestore();
+	}
 });
 
 it("keeps a recaptured tile's old picture until the new one has decoded", async () => {
 	const { view, store } = await coveredRasters([{ id: "home", width: 390, height: 1046 }]);
 	const { host, cleanup } = renderFrame(false, false, view);
 	const before = urlsOf(store, 0.5);
-	decode(host, before);
+	await decode(host, before);
 	const rect = store.snapshot("home")?.layers.find((layer) => layer.ratio === 0.5)?.grid[0];
 	if (!rect) throw new Error("no grid");
 	act(() => {
@@ -246,7 +319,7 @@ it("keeps a recaptured tile's old picture until the new one has decoded", async 
 	const after = urlsOf(store, 0.5);
 	expect(after).not.toEqual(before);
 	expect(shownUrls(host)).toEqual([...before, ...after]);
-	decode(host, after);
+	await decode(host, after);
 	expect(shownUrls(host)).toEqual(after);
 	cleanup();
 });
@@ -256,7 +329,7 @@ it("keeps knowing which tiles have decoded however often one of them is recaptur
 	const { host, cleanup } = renderFrame(false, false, view, { height: 8_000 });
 	const first = urlsOf(store, 0.5);
 	expect(first.length).toBeGreaterThan(1);
-	decode(host, first);
+	await decode(host, first);
 	const rect = store.snapshot("home")?.layers.find((layer) => layer.ratio === 0.5)?.grid[0];
 	if (!rect) throw new Error("no grid");
 	// agent 一直在改这一帧的上半截：第一块重截了几百次，第二块一直没变、早就解码过。
@@ -266,7 +339,7 @@ it("keeps knowing which tiles have decoded however often one of them is recaptur
 			const generation = store.snapshot("home")?.generation ?? round;
 			store.commit({ persisted: true, frameId: "home", ratio: 0.5, index: 0, generation, stamp: "s", rect, blob: new Blob([`r${round}`]) });
 		});
-		decode(host, urlsOf(store, 0.5).slice(0, 1));
+		await decode(host, urlsOf(store, 0.5).slice(0, 1));
 	}
 	// 新画面每一块都解码过：旧图全撤，不留一张重截前的垫在底下。
 	expect(shownUrls(host)).toEqual(urlsOf(store, 0.5));

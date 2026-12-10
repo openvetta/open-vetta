@@ -17,7 +17,7 @@ import { FrameLoadingOverlay } from "./FrameLoadingOverlay";
 import { FrameMenu, type FrameMenuItem } from "./FrameMenu";
 import { FrameRadiusHandles } from "./FrameRadiusHandles";
 import { FrameTitleInput } from "./FrameTitleInput";
-import { type RasterView, useFrameTiles } from "./raster/view";
+import { type RasterView, tileInView, useFrameTiles } from "./raster/view";
 import type { RasterLayer, TileRect } from "./raster/types";
 
 type ResizeEdge = "nw" | "ne" | "sw" | "se" | "e" | "s";
@@ -287,17 +287,18 @@ export const FrameView = memo(function FrameView({
 	}, []);
 
 	/**
-	 * 已经画得出来的位图。img 在解码完成前是完全透明的，这时候把 iframe 收掉就会露出
-	 * 容器白底——切回位图时的白闪正是这么来的。底层（under）的块全都 onLoad 过了才撤活体。
+	 * 已经画得出来的位图。img 在解码完成前什么都不画，这时候把 iframe 收掉、把旧图撤掉，露出的
+	 * 就是画布底色。load 不算数：它只说明图取到了，解码还要几帧到几十帧（一张 2 倍块实测能让
+	 * 整帧空 450ms）。所以认的是 decode() 完成，见 {@link reveal}。
 	 */
-	const [loadedUrls, setLoadedUrls] = useState<ReadonlySet<string>>(() => new Set());
+	const [paintableUrls, setPaintableUrls] = useState<ReadonlySet<string>>(() => new Set());
 	const { raster, selection } = useFrameTiles(rasters, frame.id, frame);
 	const wanted = tileImages(selection.under, null).concat(tileImages(selection.over, selection.overIndices));
-	const wantedPainted = wanted.length > 0 && wanted.every((image) => loadedUrls.has(image.url));
+	const wantedPainted = wanted.length > 0 && wanted.every((image) => paintableUrls.has(image.url));
 	/**
-	 * 上一张完整画出来的画面。换层（跨过缩放档位、一层刚截齐）时新的 img 在 blob 解码完之前
-	 * 什么都不画，同一次提交里把旧的摘掉就会透出画布底色；所以旧画面里新画面没有的块垫在
-	 * 下面，等新画面每一块都 load 过才撤。
+	 * 上一张完整画出来的画面。换层（跨过缩放档位、一层刚截齐、重截的块落地）时新的 img 在解码完
+	 * 之前什么都不画，同一次提交里把旧的摘掉就会透出画布底色；所以旧画面里新画面没有的块垫在
+	 * 下面，等新画面每一块都画得出来才撤。
 	 */
 	const [painted, setPainted] = useState<readonly TileImageView[]>([]);
 	useEffect(() => {
@@ -308,19 +309,38 @@ export const FrameView = memo(function FrameView({
 	const underUrls = wanted.filter((image) => image.layer === "under").map((image) => image.url);
 	const hasPicture = images.length > 0;
 	// 旧画面还垫着的话位图就是画得出来的（旧一点而已），活体不必为它多留。
-	const rasterPainted = (underUrls.length > 0 && underUrls.every((url) => loadedUrls.has(url))) || retired.length > 0;
-	/** 此刻挂着的 URL：已解码的记录只留这些，不随看过的块数无限涨，也不会把挂着的忘掉。 */
+	const rasterPainted = (underUrls.length > 0 && underUrls.every((url) => paintableUrls.has(url))) || retired.length > 0;
+	/** 此刻挂着的 URL：画得出来的记录只留这些，不随看过的块数无限涨，也不会把挂着的忘掉。 */
 	const mountedUrlsRef = useRef<ReadonlySet<string>>(new Set());
 	mountedUrlsRef.current = new Set(images.map((image) => image.url));
-	const markLoaded = useCallback(
+	const markPaintable = useCallback(
 		(url: string) =>
-			setLoadedUrls((current) => {
+			setPaintableUrls((current) => {
 				if (current.has(url)) return current;
 				const next = new Set([...current].filter((known) => mountedUrlsRef.current.has(known)));
 				return next.add(url);
 			}),
 		[],
 	);
+	/**
+	 * 图取到之后：此刻看得见的等解码完才算画得出来，在那之前它藏着（见下面的 visibility），
+	 * 合成器见不到一张没解码的图，也就不会先按空白画一遍。
+	 *
+	 * 看不见的块取到就算：闪不闪没人看得到，而一张 2 倍块解出来二十多兆，催它解码只是白占
+	 * 解码缓存；它们滚进视口时合成器自己会解。还没有落定的视口时（刚打开）同样不催。
+	 */
+	const reveal = (img: HTMLImageElement, image: TileImageView): void => {
+		const view = rasters?.settled() ?? null;
+		if (view === null || !tileInView(view, frame, image.rect)) {
+			markPaintable(image.url);
+			return;
+		}
+		// 解码被拒（图换了地址、文档不再活动）也放行：图是取到了的，最坏只是退回到撤旧图时空一下。
+		void img
+			.decode()
+			.catch(() => undefined)
+			.then(() => markPaintable(image.url));
+	};
 
 	// live / loaded 必须同步参与：revealed 在 effect 里落下，比这两者慢一个提交，
 	// 只靠它的话「活体刚被收起来」的那一帧位图已经是透明的，照样露白底。
@@ -597,8 +617,9 @@ export const FrameView = memo(function FrameView({
 							...tilePlacement(image.rect, raster),
 							opacity: shouldShowRaster ? 1 : 0,
 							transitionDuration: shouldShowRaster ? "0ms" : "200ms",
+							visibility: paintableUrls.has(image.url) ? undefined : "hidden",
 						}}
-						onLoad={() => markLoaded(image.url)}
+						onLoad={(event) => reveal(event.currentTarget, image)}
 					/>
 				))}
 				{!hasPicture && !loaded && !buildError ? <FrameLoadingOverlay frameWidth={rect.width} /> : null}
