@@ -46,8 +46,16 @@ describe("compactCallArgument", () => {
 	it("falls back to the first string field, then to the raw preview", () => {
 		expect(compactCallArgument('{"n":1,"name":"zed"}')).toBe("zed");
 		expect(compactCallArgument('{"n":1}')).toBe('{"n":1}');
-		expect(compactCallArgument('{"command":"echo a very long…')).toBe('{"command":"echo a very long…');
+		expect(compactCallArgument('{"n":"x"…')).toBe('{"n":"x"…');
 		expect(compactCallArgument("")).toBe("");
+	});
+
+	it("reads the primary field of a preview that was cut short", () => {
+		expect(compactCallArgument('{"command":"cd \\"/a b\\" && for d in */; do echo …')).toBe(
+			'cd "/a b" && for d in */; do echo …',
+		);
+		expect(compactCallArgument('{"description":"x","command":"ls \\"a\\"","timeout":12…')).toBe('ls "a"');
+		expect(compactCallArgument('{"path":"src/a.ts","content":"very long…')).toBe("src/a.ts");
 	});
 
 	it("keeps the result on one line", () => {

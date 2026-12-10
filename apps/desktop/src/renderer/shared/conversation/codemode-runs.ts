@@ -31,14 +31,18 @@ export interface CodemodeRunTotals {
 /** Keys that name what a tool call acts on, in the order they are tried. */
 const PRIMARY_ARG_KEYS = ["command", "file_path", "path", "pattern", "query", "url"] as const;
 
-/** One line that says what a nested call did: its main argument, or the raw preview when that is not JSON. */
+/** `"key":"value` at any depth of a preview cut mid-string; the value may stop without a closing quote. */
+const CUT_PRIMARY_FIELD = new RegExp(`"(${PRIMARY_ARG_KEYS.join("|")})"\\s*:\\s*"((?:[^"\\\\]|\\\\.)*)`);
+
+/** One line that says what a nested call did: its main argument, or the raw preview when nothing names it. */
 export function compactCallArgument(inputPreview: string): string {
 	const raw = inputPreview.trim();
 	let parsed: unknown;
 	try {
 		parsed = JSON.parse(raw);
 	} catch {
-		return singleLine(raw);
+		// Previews longer than the record limit are cut, so they are rarely valid JSON.
+		return singleLine(cutPrimaryField(raw) ?? raw);
 	}
 	if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return singleLine(raw);
 	const fields = parsed as Record<string, unknown>;
@@ -50,6 +54,20 @@ export function compactCallArgument(inputPreview: string): string {
 		(value): value is string => typeof value === "string" && value.trim().length > 0,
 	);
 	return singleLine(first ?? raw);
+}
+
+function cutPrimaryField(raw: string): string | undefined {
+	const match = CUT_PRIMARY_FIELD.exec(raw);
+	if (!match?.[2]) return undefined;
+	const escaped = match[2].replace(/\\$/, "");
+	const closed = raw.charAt((match.index ?? 0) + match[0].length) === '"';
+	let value = escaped;
+	try {
+		value = JSON.parse(`"${escaped}"`) as string;
+	} catch {
+		// A cut escape sequence: show the text as written.
+	}
+	return closed || value.endsWith("…") ? value : `${value}…`;
 }
 
 function singleLine(text: string): string {
