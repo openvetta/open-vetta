@@ -9,12 +9,14 @@ import type {
 } from "@vetta/runtime-core/kernel";
 import type { RuntimeToolProjectionPipeline } from "@vetta/runtime-tools";
 import { filterAgentTools } from "../agent-configuration/resource-selection.js";
+import { CODEMODE_TOOL_NAME, type CodemodeSandboxAssets, createCodemodeTool } from "../features/codemode/index.js";
 import type {
 	CodingAgentPluginMcpToolComposer,
 	CodingAgentSystemPromptOptionsResolver,
 	CodingAgentToolActivation,
 	CodingAgentToolDisclosurePort,
 } from "../runtime-contracts/index.js";
+import { TOOL_SEARCH_TOOL_NAME } from "../tool-policy/disclosure/tool-search-name.js";
 import { createCodingAgentToolProjectionPipeline } from "../tool-policy/tool-projection-policy.js";
 import type {
 	AgentPluginRuntimeConfig,
@@ -45,6 +47,9 @@ export interface CodingAgentModelCallFrameComposerOptions {
 	readonly readAgentMode?: () => string | undefined;
 	/** Decides which eligible tools are sent in full and which only appear in the deferred index. */
 	readonly toolDisclosure?: CodingAgentToolDisclosurePort;
+	/** Experimental: adds the `codemode` tool when this returns true. Read on every model call. */
+	readonly readCodemodeEnabled?: () => boolean;
+	readonly codemodeSandboxAssets?: CodemodeSandboxAssets;
 	readonly pluginRunOrchestrator?: CodingAgentModelCallPluginRunPort;
 	readonly pluginToolRuntime?: CodingAgentModelCallPluginToolPort;
 	readonly readAgentPlugins?: () => AgentPluginRuntimeConfig | undefined;
@@ -238,7 +243,9 @@ export class CodingAgentModelCallFrameComposer implements ModelCallFrameComposer
 			activation: prepared.activation,
 			eligible: selectedTools,
 		});
-		const orderedTools = orderModelTools(partition?.listed ?? selectedTools);
+		const orderedTools = orderModelTools(
+			this.withCodemode(partition?.listed ?? selectedTools, selectedTools, prepared),
+		);
 		const projectedTools =
 			this.options.toolProjectionPipeline?.projectTools(orderedTools, prepared.effectiveContext) ?? orderedTools;
 		const tools = this.options.wrapTools?.(projectedTools, prepared.effectiveContext) ?? projectedTools;
@@ -264,6 +271,28 @@ export class CodingAgentModelCallFrameComposer implements ModelCallFrameComposer
 			...(this.options.promptCacheKey ? { promptCacheKey: this.options.promptCacheKey } : {}),
 			contextCompositionSections: composeContextSections(draft, tools),
 		};
+	}
+
+	/**
+	 * Adds `codemode` to the listed tools. Scripts call every eligible tool, loaded or not, through the
+	 * turn's wrapper, so they get the same gates and hooks as a call the model makes itself. The prompt
+	 * and the deferred index are built before this and never see the tool.
+	 */
+	private withCodemode(
+		listed: ReadonlyMap<string, RuntimeToolDefinition>,
+		eligible: ReadonlyMap<string, RuntimeToolDefinition>,
+		prepared: PreparedModelCallFrame,
+	): ReadonlyMap<string, RuntimeToolDefinition> {
+		if (!this.options.readCodemodeEnabled?.()) return listed;
+		// An explicit tool list is the caller's complete tool surface.
+		if (prepared.activation.mode === "explicit" || prepared.override) return listed;
+		if (this.options.allowsTool && !this.options.allowsTool(CODEMODE_TOOL_NAME)) return listed;
+		const callable = new Map(eligible);
+		callable.delete(CODEMODE_TOOL_NAME);
+		callable.delete(TOOL_SEARCH_TOOL_NAME);
+		const wrapped = this.options.wrapTools?.(callable, prepared.effectiveContext) ?? callable;
+		const codemode = createCodemodeTool({ callable: wrapped, assets: this.options.codemodeSandboxAssets });
+		return new Map([...listed, [CODEMODE_TOOL_NAME, codemode]]);
 	}
 
 	/**

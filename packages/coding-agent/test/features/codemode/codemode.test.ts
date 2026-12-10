@@ -1,0 +1,335 @@
+import type { ModelCallFrameCompositionContext, RuntimeToolDefinition } from "@vetta/runtime-core/kernel";
+import { describe, expect, it } from "vitest";
+import { CODEMODE_TOOL_NAME, type CodemodeToolDetails } from "../../../src/features/codemode/index.js";
+import { isToolVisibleInPlanMode } from "../../../src/features/plan-mode/plan-mode-tool-policy.js";
+import { CodingAgentToolDisclosureRuntime } from "../../../src/features/tool-disclosure/index.js";
+import {
+	CodingAgentModelCallFrameComposer,
+	type CodingAgentModelCallFrameComposerOptions,
+} from "../../../src/model-context/model-call-frame-composer.js";
+import { CODING_AGENT_MODEL_TOOL_ORDER } from "../../../src/tool-policy/model-tool-order.js";
+
+const DEFERRED = "mcp__docs__lookup";
+
+describe("codemode tool in the model call frame", () => {
+	it("leaves the frame untouched while the experiment is off", async () => {
+		const baseline = await compose({});
+		const off = await compose({ readCodemodeEnabled: () => false });
+
+		expect([...off.frame.tools.keys()]).toEqual([...baseline.frame.tools.keys()]);
+		expect(off.frame.tools.has(CODEMODE_TOOL_NAME)).toBe(false);
+		expect(off.frame.instructions).toEqual(baseline.frame.instructions);
+	});
+
+	it("adds only the codemode tool when the experiment is on", async () => {
+		const baseline = await compose({});
+		const on = await compose({ readCodemodeEnabled: () => true });
+
+		expect([...on.frame.tools.keys()]).toEqual([...baseline.frame.tools.keys(), CODEMODE_TOOL_NAME]);
+		expect(on.frame.instructions).toEqual(baseline.frame.instructions);
+		expect([...(on.frame.unlistedTools?.keys() ?? [])]).toEqual([...(baseline.frame.unlistedTools?.keys() ?? [])]);
+		expect(on.frame.tools.get(CODEMODE_TOOL_NAME)?.description).toContain("tools.<identifier>");
+	});
+
+	it("does not add it to an explicit tool list or for tools the session does not allow", async () => {
+		const explicit = await compose({
+			readCodemodeEnabled: () => true,
+			resolveExtensionToolActivation: () => ({ mode: "explicit", toolNames: ["read"] }),
+		});
+		const denied = await compose({
+			readCodemodeEnabled: () => true,
+			allowsTool: (name) => name !== CODEMODE_TOOL_NAME,
+		});
+
+		expect(explicit.frame.tools.has(CODEMODE_TOOL_NAME)).toBe(false);
+		expect(denied.frame.tools.has(CODEMODE_TOOL_NAME)).toBe(false);
+	});
+
+	it("is visible in plan mode", () => {
+		expect(isToolVisibleInPlanMode(CODEMODE_TOOL_NAME)).toBe(true);
+	});
+});
+
+describe("codemode scripts", () => {
+	it("calls a deferred tool without loading it", async () => {
+		let runs = 0;
+		const lookup = async () => {
+			runs += 1;
+			return { content: [{ type: "text" as const, text: "page body" }] };
+		};
+		const { frame, disclosure } = await compose({ readCodemodeEnabled: () => true }, { lookup });
+
+		const result = await runScript(frame.tools, `return await tools.${DEFERRED}({ query: "x" });`);
+
+		expect(result.content).toEqual([{ type: "text", text: "page body" }]);
+		expect(runs).toBe(1);
+		expect(disclosure.readLedger().sequence).toEqual([]);
+		expect(frame.tools.has(DEFERRED)).toBe(false);
+	});
+
+	it("returns only the script output and records every nested call", async () => {
+		const { frame } = await compose({ readCodemodeEnabled: () => true });
+
+		const result = await runScript(
+			frame.tools,
+			`
+			const a = await tools.read({ path: "a.txt" });
+			const b = await tools.read({ path: "b.txt" });
+			console.log("read both");
+			text("total " + (a.length + b.length));
+			return { files: 2 };
+			`,
+			"call-7",
+		);
+
+		expect(result.isError).toBeFalsy();
+		expect(result.content).toEqual([
+			{
+				type: "text",
+				text: 'total 20\n<console_output>\nread both\n</console_output>\n{\n  "files": 2\n}',
+			},
+		]);
+		const details = result.details as CodemodeToolDetails;
+		expect(details.calls.map((call) => [call.toolName, call.status, call.input, call.summary])).toEqual([
+			["read", "ok", { path: "a.txt" }, "read:a.txt"],
+			["read", "ok", { path: "b.txt" }, "read:b.txt"],
+		]);
+	});
+
+	it("passes the nested call id and parent request fields to the tool", async () => {
+		const seen: string[] = [];
+		const { frame } = await compose(
+			{ readCodemodeEnabled: () => true },
+			{
+				lookup: async (request) => {
+					seen.push(`${request.sessionId}/${request.turnId}/${request.toolCallId}`);
+					return { content: [{ type: "text", text: "ok" }] };
+				},
+			},
+		);
+
+		await runScript(
+			frame.tools,
+			`await tools.${DEFERRED}({ query: "a" }); await tools.${DEFERRED}({ query: "b" });`,
+			"call-9",
+		);
+
+		expect(seen).toEqual(["session-1/turn-1/call-9#1", "session-1/turn-1/call-9#2"]);
+	});
+
+	it("rejects a nested call that an interceptor blocks, and the script can catch it", async () => {
+		let runs = 0;
+		const lookup = async () => {
+			runs += 1;
+			return { content: [{ type: "text" as const, text: "never" }] };
+		};
+		const { frame } = await compose(
+			{
+				readCodemodeEnabled: () => true,
+				wrapTools: (tools) =>
+					new Map(
+						[...tools].map(([name, tool]) => [
+							name,
+							name === DEFERRED
+								? {
+										...tool,
+										execute: async () => {
+											throw new Error("Plan mode is active, so lookup was blocked");
+										},
+									}
+								: tool,
+						]),
+					),
+			},
+			{ lookup },
+		);
+
+		const result = await runScript(
+			frame.tools,
+			`try { await tools.${DEFERRED}({ query: "x" }); return "ran"; } catch (error) { return "caught: " + error.message; }`,
+		);
+
+		expect(result.content).toEqual([{ type: "text", text: "caught: Plan mode is active, so lookup was blocked" }]);
+		expect(runs).toBe(0);
+		expect((result.details as CodemodeToolDetails).calls[0]).toMatchObject({ status: "error" });
+	});
+
+	it("rejects invalid nested input before the tool runs", async () => {
+		const { frame } = await compose({ readCodemodeEnabled: () => true });
+
+		const result = await runScript(
+			frame.tools,
+			`try { await tools.read({}); return "ran"; } catch (error) { return error.message; }`,
+		);
+
+		expect(textOf(result)).toContain("path");
+		expect(textOf(result)).not.toBe("ran");
+	});
+
+	it("turns a tool error result into a rejection with the tool's text", async () => {
+		const { frame } = await compose(
+			{ readCodemodeEnabled: () => true },
+			{
+				lookup: async () => ({ content: [{ type: "text", text: "no such page" }], isError: true }),
+			},
+		);
+
+		const result = await runScript(
+			frame.tools,
+			`try { await tools.${DEFERRED}({ query: "x" }); } catch (error) { return error.message; }`,
+		);
+
+		expect(textOf(result)).toBe("no such page");
+	});
+
+	it("hands image results to the script as content blocks", async () => {
+		const { frame } = await compose(
+			{ readCodemodeEnabled: () => true },
+			{
+				lookup: async () => ({
+					content: [
+						{
+							type: "image",
+							data: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
+							mimeType: "image/png",
+						},
+					],
+				}),
+			},
+		);
+
+		const result = await runScript(frame.tools, `image((await tools.${DEFERRED}({ query: "x" }))[0]);`);
+
+		expect(result.content).toEqual([
+			{
+				type: "image",
+				data: "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
+				mimeType: "image/png",
+			},
+		]);
+	});
+
+	it("reports a failing script with its partial output", async () => {
+		const { frame } = await compose({ readCodemodeEnabled: () => true });
+
+		const result = await runScript(frame.tools, `text("before"); throw new Error("boom");`);
+
+		expect(result.isError).toBe(true);
+		expect(textOf(result)).toMatch(/^before\nScript error: .*boom/);
+		expect((result.details as CodemodeToolDetails).error).toMatchObject({
+			kind: "script",
+			message: expect.stringContaining("boom"),
+		});
+	});
+
+	it("says so when a script produces nothing", async () => {
+		const { frame } = await compose({ readCodemodeEnabled: () => true });
+
+		const result = await runScript(frame.tools, `const unused = 1;`);
+
+		expect(textOf(result)).toContain("without output");
+	});
+
+	it("ends the script as aborted when the signal fires during a nested call", async () => {
+		const { frame } = await compose(
+			{ readCodemodeEnabled: () => true },
+			{
+				lookup: (request) =>
+					new Promise((_, reject) => {
+						request.signal.addEventListener("abort", () => reject(new Error("stopped")));
+					}),
+			},
+		);
+		const controller = new AbortController();
+		const pending = runScript(frame.tools, `await tools.${DEFERRED}({ query: "x" });`, "call-1", controller.signal);
+		setTimeout(() => controller.abort(), 150);
+
+		const result = await pending;
+
+		expect(result.isError).toBe(true);
+		expect((result.details as CodemodeToolDetails).error?.kind).toBe("aborted");
+		expect((result.details as CodemodeToolDetails).calls[0]).toMatchObject({ toolName: DEFERRED, status: "error" });
+	});
+
+	it("answers api() lookups from the callable tools", async () => {
+		const { frame } = await compose({ readCodemodeEnabled: () => true });
+
+		const result = await runScript(frame.tools, `return await api("${DEFERRED}");`);
+
+		expect(textOf(result)).toContain("lookup");
+		expect(textOf(result)).toContain("query");
+	});
+});
+
+interface Harness {
+	readonly frame: Awaited<ReturnType<CodingAgentModelCallFrameComposer["compose"]>>;
+	readonly disclosure: CodingAgentToolDisclosureRuntime;
+}
+
+async function compose(
+	options: Partial<CodingAgentModelCallFrameComposerOptions>,
+	handlers: { readonly lookup?: RuntimeToolDefinition["execute"] } = {},
+): Promise<Harness> {
+	const tools = new Map<string, RuntimeToolDefinition>([
+		[
+			"read",
+			{
+				name: "read",
+				label: "Read",
+				modelOrder: CODING_AGENT_MODEL_TOOL_ORDER.read,
+				description: "Read a file",
+				inputSchema: {
+					type: "object",
+					properties: { path: { type: "string" } },
+					required: ["path"],
+					additionalProperties: false,
+				},
+				async execute(request) {
+					return { content: [{ type: "text", text: `read:${String(request.input.path)}` }] };
+				},
+			},
+		],
+		[
+			DEFERRED,
+			{
+				name: DEFERRED,
+				label: "Lookup",
+				description: "Look up a docs page",
+				inputSchema: { type: "object", properties: { query: { type: "string" } }, required: ["query"] },
+				execute: handlers.lookup ?? (async () => ({ content: [{ type: "text", text: "ok" }] })),
+			},
+		],
+	]);
+	const disclosure = new CodingAgentToolDisclosureRuntime({
+		readMcpCatalog: () => [{ name: DEFERRED, description: "Look up a docs page", serverName: "docs" }],
+	});
+	const composer = new CodingAgentModelCallFrameComposer({
+		resolveSystemPromptOptions: () => ({ customPrompt: "test", cwd: "/workspace" }),
+		readAvailableTools: () => tools,
+		toolDisclosure: disclosure,
+		...options,
+	});
+	const context: ModelCallFrameCompositionContext = {
+		sessionId: "session-1",
+		turnId: "turn-1",
+		signal: new AbortController().signal,
+		messages: [],
+		frame: { instructions: [], tools },
+	};
+	return { frame: await composer.compose(context), disclosure };
+}
+
+function runScript(
+	tools: ReadonlyMap<string, RuntimeToolDefinition>,
+	code: string,
+	toolCallId = "call-1",
+	signal: AbortSignal = new AbortController().signal,
+) {
+	const codemode = tools.get(CODEMODE_TOOL_NAME);
+	if (!codemode) throw new Error("codemode is not in the frame");
+	return codemode.execute({ sessionId: "session-1", turnId: "turn-1", toolCallId, input: { code }, signal });
+}
+
+function textOf(result: { readonly content: readonly { readonly type: string; readonly text?: string }[] }): string {
+	return result.content.flatMap((block) => (block.type === "text" ? [block.text ?? ""] : [])).join("\n");
+}
