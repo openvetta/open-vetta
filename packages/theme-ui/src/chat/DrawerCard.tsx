@@ -141,8 +141,8 @@ export function DrawerCard({
 					>
 						<div className="min-h-0 overflow-hidden">
 							{shownTab ? (
-								<div key={shownTab.id} className="border-t border-border/70">
-									<div className={["p-3", classNames?.body].filter(Boolean).join(" ")}>{shownTab.content}</div>
+								<div key={shownTab.id} className={["px-1.5 pb-1.5", classNames?.body].filter(Boolean).join(" ")}>
+									{shownTab.content}
 								</div>
 							) : null}
 						</div>
