@@ -1,16 +1,27 @@
 // @vitest-environment jsdom
 import type { ToolCallBlock } from "@shared/store/atoms";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createStore, Provider } from "jotai";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("react-i18next", () => ({
-	useTranslation: () => ({ t: (key: string) => key }),
+	useTranslation: () => ({
+		t: (key: string, values?: Record<string, unknown>) =>
+			values ? `${key}(${Object.values(values).join(",")})` : key,
+	}),
 }));
 
-import { EmbeddedToolCallBlockView } from "./ToolCallBlock";
+import { EmbeddedToolCallBlockView, ToolCallBlockViewHost } from "./ToolCallBlock";
+
+class TestResizeObserver implements ResizeObserver {
+	disconnect(): void {}
+	observe(): void {}
+	unobserve(): void {}
+}
+
+vi.stubGlobal("ResizeObserver", TestResizeObserver);
 
 afterEach(cleanup);
 
@@ -32,7 +43,7 @@ function block(overrides: Partial<ToolCallBlock> = {}): ToolCallBlock {
 		uiDetails: {
 			codemode: {
 				kind: "codemode",
-				durationMs: 80,
+				durationMs: 1600,
 				calls: [
 					{ toolName: "read", inputPreview: '{"path":"a.ts"}', status: "ok", durationMs: 12, summary: "FILE-SUMMARY", resultChars: 40 },
 					{ toolName: "bash", inputPreview: '{"command":"nope"}', status: "error", durationMs: 1500, summary: "exit 127", resultChars: 8 },
@@ -44,34 +55,59 @@ function block(overrides: Partial<ToolCallBlock> = {}): ToolCallBlock {
 	};
 }
 
-describe("codemode card", () => {
-	it("shows the collapsed script, each nested call, the model-visible result and the script error", async () => {
-		render(<EmbeddedToolCallBlockView block={block()} />, { wrapper: Wrapper });
+describe("codemode entry card", () => {
+	it("stands as one flat button with the title, call count, duration and state instead of a tool row", () => {
+		render(<ToolCallBlockViewHost block={block()} />, { wrapper: Wrapper });
 
-		// The caption counts the whole 12-line script even though only 8 lines show.
-		expect(screen.getByText(new RegExp(`^12 textPreview.lineUnit · ${code.length} textPreview.characterUnit$`))).toBeTruthy();
-		expect(screen.getByText(/const line0/)).toBeTruthy();
-		expect(screen.queryByText(/const line11/)).toBeNull();
-		await userEvent.click(screen.getByRole("button", { name: "codemodeView.showAll" }));
-		expect(screen.getByText(/const line11/)).toBeTruthy();
-
-		expect(screen.getByRole("img", { name: "codemodeView.statusOk" })).toBeTruthy();
-		expect(screen.getByRole("img", { name: "codemodeView.statusError" })).toBeTruthy();
-		// Rows show the main argument, not the raw JSON.
-		expect(screen.getByText("a.ts")).toBeTruthy();
-		expect(screen.getByText("nope")).toBeTruthy();
-		expect(screen.queryByText('{"path":"a.ts"}')).toBeNull();
-		expect(screen.getByText("1.5s")).toBeTruthy();
-		// A failed call shows its summary right away; a successful one keeps it behind the row.
-		expect(screen.getByText("exit 127")).toBeTruthy();
-		expect(screen.getByText("FILE-SUMMARY").closest("details")?.open).toBe(false);
-
-		expect(screen.getByText("codemodeView.errorKind.script")).toBeTruthy();
-		expect(screen.getByText(": boom is not defined")).toBeTruthy();
-		expect(screen.getByText(/partial output/)).toBeTruthy();
+		const entry = screen.getByRole("button", { name: /count lines/ });
+		expect(entry.className).not.toMatch(/\bborder\b/);
+		expect(within(entry).getByText("Codemode")).toBeTruthy();
+		expect(within(entry).getByText("codemodeTurn.badge")).toBeTruthy();
+		expect(within(entry).getByText("codemodeTurn.calls(2) · 1.6s")).toBeTruthy();
+		expect(within(entry).getByText("codemodeTurn.state.failed")).toBeTruthy();
+		// The generic tool row's name and chevron are not drawn, and nothing is open yet.
+		expect(screen.queryByText("toolLabel.codemode")).toBeNull();
+		expect(screen.queryByRole("dialog")).toBeNull();
+		expect(screen.queryByText(/const line0/)).toBeNull();
 	});
 
-	it("renders a finished script that made no calls and printed nothing", () => {
+	it("opens a stage with the whole script, every call, the error and what the model got back", async () => {
+		render(<EmbeddedToolCallBlockView block={block()} />, { wrapper: Wrapper });
+		await userEvent.click(screen.getByRole("button", { name: /count lines/ }));
+
+		const stage = screen.getByRole("dialog");
+		expect(within(stage).getByText("Codemode")).toBeTruthy();
+		expect(within(stage).getByText("count lines", { selector: "p" })).toBeTruthy();
+		expect(within(stage).getByText(/const line0/)).toBeTruthy();
+		expect(within(stage).getByText(/const line11/)).toBeTruthy();
+		expect(within(stage).getByText("a.ts")).toBeTruthy();
+		expect(within(stage).getByText("nope")).toBeTruthy();
+		// A failed call shows its summary right away; a successful one keeps it behind the row.
+		expect(within(stage).getByText("exit 127")).toBeTruthy();
+		expect(within(stage).getByText("FILE-SUMMARY").closest("details")?.open).toBe(false);
+		expect(within(stage).getByText("codemodeView.errorKind.script")).toBeTruthy();
+		expect(within(stage).getByText(": boom is not defined")).toBeTruthy();
+		expect(within(stage).getByText(/partial output/)).toBeTruthy();
+		// Facts: calls, tool output vs what came back to the conversation.
+		expect(within(stage).getByText("codemodeStage.chars(48,48)")).toBeTruthy();
+
+		await userEvent.click(within(stage).getByRole("button", { name: "codemodeStage.close" }));
+		expect(screen.queryByRole("dialog")).toBeNull();
+	});
+
+	it("shows the current phase while the script is running, with no call count yet", () => {
+		render(
+			<EmbeddedToolCallBlockView
+				block={block({ status: "pending", isError: undefined, result: undefined, uiDetails: undefined, currentPhase: "Running bash" })}
+			/>,
+			{ wrapper: Wrapper },
+		);
+		const entry = screen.getByRole("button", { name: /count lines/ });
+		expect(within(entry).getByText("Running bash")).toBeTruthy();
+		expect(within(entry).queryByText(/codemodeTurn.calls/)).toBeNull();
+	});
+
+	it("renders a script that made no calls and printed nothing in its stage", async () => {
 		render(
 			<EmbeddedToolCallBlockView
 				block={block({
@@ -84,15 +120,17 @@ describe("codemode card", () => {
 			/>,
 			{ wrapper: Wrapper },
 		);
+		await userEvent.click(screen.getByRole("button", { name: /1\+1/ }));
 		expect(screen.getByText("codemodeView.noCalls")).toBeTruthy();
 		expect(screen.getByText("codemodeView.noOutput")).toBeTruthy();
 	});
 
-	it("falls back to the plain result when details and code are missing", () => {
-		render(<EmbeddedToolCallBlockView block={block({ args: {}, uiDetails: undefined, result: "plain text" })} />, {
-			wrapper: Wrapper,
-		});
-		expect(screen.getByText("plain text")).toBeTruthy();
-		expect(screen.queryByText("codemodeView.script")).toBeNull();
+	it("in an export draws script, calls and output inline with no button", () => {
+		render(<EmbeddedToolCallBlockView block={block()} exportMode />, { wrapper: Wrapper });
+		expect(screen.queryByRole("button")).toBeNull();
+		expect(screen.getByText(/const line11/)).toBeTruthy();
+		expect(screen.getByText("a.ts")).toBeTruthy();
+		expect(screen.getByText(/partial output/)).toBeTruthy();
+		expect(screen.getByText(": boom is not defined")).toBeTruthy();
 	});
 });

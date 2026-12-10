@@ -16,6 +16,14 @@ vi.mock("react-i18next", () => ({
 
 import { CodemodeTurnCard } from "./CodemodeTurnCard";
 
+class TestResizeObserver implements ResizeObserver {
+	disconnect(): void {}
+	observe(): void {}
+	unobserve(): void {}
+}
+
+vi.stubGlobal("ResizeObserver", TestResizeObserver);
+
 afterEach(cleanup);
 
 type Call = { toolName: string; inputPreview: string; status: "ok" | "error"; durationMs: number; summary: string; resultChars: number };
@@ -63,19 +71,17 @@ describe("CodemodeTurnCard", () => {
 		expect(container.textContent).toBe("");
 	});
 
-	it("shows a single run opened, with the badge, stats and the value line", () => {
-		renderCard(feed(codemode("c1", "read two files", [call("a.ts", 30000), call("b.ts", 18200)])));
+	it("draws flat: no border, no card background, no divider lines", () => {
+		const { container } = renderCard(feed(codemode("c1", "read two files", [call("a.ts", 30000), call("b.ts", 18200)])));
 
+		expect(container.innerHTML).not.toMatch(/\bborder(-|\b)|\bbg-card|\bdivide-|\bring-/);
 		expect(screen.getByText("Codemode")).toBeTruthy();
 		expect(screen.getByText("codemodeTurn.badge")).toBeTruthy();
 		expect(screen.getByText("codemodeTurn.scripts(1) · codemodeTurn.calls(2) · 800ms")).toBeTruthy();
 		expect(screen.getByText("codemodeTurn.value(48.2k,100)")).toBeTruthy();
-		expect(screen.getByRole("button", { name: /read two files/ }).getAttribute("aria-expanded")).toBe("true");
-		expect(screen.getByText("a.ts")).toBeTruthy();
-		expect(screen.getByText("b.ts")).toBeTruthy();
 	});
 
-	it("keeps successful runs folded and opens the failed one with its error", async () => {
+	it("keeps rows closed and opens the clicked run on a stage with its calls and error", async () => {
 		renderCard(
 			feed(
 				codemode("c1", "first", [call("one.ts", 10)]),
@@ -97,14 +103,18 @@ describe("CodemodeTurnCard", () => {
 
 		expect(screen.getByText("codemodeTurn.scripts(3) · codemodeTurn.calls(3) · 3.2s")).toBeTruthy();
 		const rows = screen.getAllByRole("button");
-		expect(rows.map((row) => row.getAttribute("aria-expanded"))).toEqual(["false", "true", "false"]);
 		expect(within(rows[1] as HTMLElement).getByText("codemodeTurn.state.failed")).toBeTruthy();
-		expect(screen.getByText("two.ts")).toBeTruthy();
-		expect(screen.getByText(": boom")).toBeTruthy();
-		expect(screen.queryByText("one.ts")).toBeNull();
+		expect(screen.queryByRole("dialog")).toBeNull();
+		expect(screen.queryByText("two.ts")).toBeNull();
 
-		await userEvent.click(rows[0] as HTMLElement);
-		expect(screen.getByText("one.ts")).toBeTruthy();
+		await userEvent.click(rows[1] as HTMLElement);
+		const stage = screen.getByRole("dialog");
+		expect(within(stage).getByText("two.ts")).toBeTruthy();
+		expect(within(stage).getByText(": boom")).toBeTruthy();
+		expect(within(stage).queryByText("one.ts")).toBeNull();
+
+		await userEvent.click(within(stage).getByRole("button", { name: "codemodeStage.close" }));
+		expect(screen.queryByRole("dialog")).toBeNull();
 	});
 
 	it("shows a running script as running with no call count", () => {

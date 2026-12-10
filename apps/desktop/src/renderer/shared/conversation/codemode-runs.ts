@@ -5,9 +5,15 @@ import type { ContentBlock, ToolCallBlock } from "./content-blocks";
 /** Where one script ended up, as the turn card shows it. */
 export type CodemodeRunState = "running" | "ok" | "failed" | "timeout" | "aborted";
 
-/** One codemode tool call of a turn, reduced to what the turn card needs. */
+/** One codemode tool call, reduced to what the entry card, the turn card and the detail stage need. */
 export interface CodemodeRun {
 	readonly id: string;
+	/** What the model said the script is for; empty when it gave nothing. */
+	readonly description: string;
+	/** The whole script; null when the call carried none. */
+	readonly code: string | null;
+	/** What the model got back, once the call has finished. */
+	readonly result: string | undefined;
 	/** The model's `description`, else the first non-empty script line; empty when neither exists. */
 	readonly title: string;
 	readonly state: CodemodeRunState;
@@ -96,24 +102,27 @@ function runState(block: ToolCallBlock): CodemodeRunState {
 	return "ok";
 }
 
-function runTitle(block: ToolCallBlock): string {
-	const description = typeof block.args.description === "string" ? block.args.description.trim() : "";
+function runTitle(description: string, code: string | null): string {
 	if (description) return description;
-	const code = typeof block.args.code === "string" ? block.args.code : "";
 	return (
-		code
+		(code ?? "")
 			.split("\n")
 			.find((line) => line.trim().length > 0)
 			?.trim() ?? ""
 	);
 }
 
-function toRun(block: ToolCallBlock): CodemodeRun {
+export function toCodemodeRun(block: ToolCallBlock): CodemodeRun {
 	const details = block.uiDetails?.codemode;
 	const calls = details?.calls ?? [];
+	const description = typeof block.args.description === "string" ? block.args.description.trim() : "";
+	const code = typeof block.args.code === "string" ? block.args.code : null;
 	return {
 		id: block.toolCallId,
-		title: runTitle(block),
+		description,
+		code,
+		result: block.result,
+		title: runTitle(description, code),
 		state: runState(block),
 		calls,
 		durationMs: details?.durationMs ?? block.durationMs ?? null,
@@ -142,7 +151,7 @@ export function collectLatestTurnRuns(items: readonly TurnItem[]): CodemodeRun[]
 		const item = items[index];
 		if (item?.kind !== "agent") continue;
 		for (const block of item.blocks) {
-			if (block.type === "tool_call" && block.toolName === CODEMODE_TOOL) runs.push(toRun(block));
+			if (block.type === "tool_call" && block.toolName === CODEMODE_TOOL) runs.push(toCodemodeRun(block));
 		}
 	}
 	return runs;
@@ -188,6 +197,9 @@ export function sameCodemodeRuns(a: readonly CodemodeRun[], b: readonly Codemode
 				other !== undefined &&
 				run.id === other.id &&
 				run.title === other.title &&
+				run.description === other.description &&
+				run.code === other.code &&
+				run.result === other.result &&
 				run.state === other.state &&
 				run.durationMs === other.durationMs &&
 				run.toolOutputChars === other.toolOutputChars &&

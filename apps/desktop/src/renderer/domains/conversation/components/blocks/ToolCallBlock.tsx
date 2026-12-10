@@ -1,3 +1,5 @@
+import { CODEMODE_TOOL } from "@shared/conversation/codemode-details";
+import { toCodemodeRun } from "@shared/conversation/codemode-runs";
 import type { ToolCallBlock } from "@shared/store/atoms";
 import { ToolCall } from "@vetta-org/theme-ui/chat/ToolCallBlockView";
 import { Component, type ErrorInfo, type ReactNode } from "react";
@@ -13,12 +15,12 @@ import {
 } from "../../hooks/useToolCallBlockCapabilities";
 import { isApprovedPlanBlock } from "../../services/plan-review";
 import { McpAppSurface } from "../mcp-app/McpAppSurface";
+import { CodemodeEntryCard } from "../codemode/CodemodeEntryCard";
 import { PlanEntryCard } from "../PlanEntryCard";
 import { MarkdownContent } from "./TextBlock";
 import { AskUserQuestionView } from "./tool-views/AskUserQuestionView";
 import { ExitPlanModeView } from "./tool-views/ExitPlanModeView";
 import { BashTerminalCard } from "./tool-views/BashTerminalCard";
-import { CodemodeToolView, hasCodemodeView } from "./tool-views/CodemodeToolView";
 import { EditDiffView } from "./tool-views/EditDiffView";
 import { KbFilterByTagsView, KbListTagsView, KbWritePageView } from "./tool-views/KnowledgeToolViews";
 import { ReadImageView } from "./tool-views/ReadImageView";
@@ -190,7 +192,6 @@ function ToolSpecificContent({
 			</>
 		);
 	}
-	if (hasCodemodeView(block)) return <CodemodeToolView block={block} />;
 	if (block.toolName === "ask_user_question") return <AskUserQuestionView block={block} />;
 	if (block.toolName === "exit_plan_mode") {
 		return (
@@ -222,6 +223,11 @@ function ToolErrorResult({ block }: { block: ToolCallBlock }) {
 	) : null;
 }
 
+/** A codemode call is its own entry in the list, not a row of the generic tool card. */
+function CodemodeToolCall({ block, exportMode }: { block: ToolCallBlock; exportMode: boolean }): JSX.Element {
+	return <CodemodeEntryCard run={toCodemodeRun(block)} phase={block.currentPhase} exportMode={exportMode} />;
+}
+
 export function ToolCallBlockViewHost({
 	block,
 	exportMode = false,
@@ -236,6 +242,7 @@ export function ToolCallBlockViewHost({
 	const approvedPlan = approvedPlanOf(block, exportMode);
 
 	if (approvedPlan) return <PlanEntryCard plan={approvedPlan} />;
+	if (block.toolName === CODEMODE_TOOL) return <CodemodeToolCall block={block} exportMode={exportMode} />;
 	if (pluginSlot) {
 		return <PluginToolCallContent block={block} mdIntro={projection.mdIntro} pluginSlot={pluginSlot} />;
 	}
@@ -285,6 +292,7 @@ export function EmbeddedToolCallBlockView({
 	const approvedPlan = approvedPlanOf(block, exportMode);
 
 	if (approvedPlan) return <PlanEntryCard plan={approvedPlan} />;
+	if (block.toolName === CODEMODE_TOOL) return <CodemodeToolCall block={block} exportMode={exportMode} />;
 	if (pluginSlot) {
 		return <PluginToolCallContent block={block} mdIntro={projection.mdIntro} pluginSlot={pluginSlot} />;
 	}

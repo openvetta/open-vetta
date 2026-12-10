@@ -1238,8 +1238,6 @@
 	},
 	"codemodeView": {
 		"script": "脚本",
-		"showAll": "展开全部 {{count}} 行",
-		"collapse": "收起",
 		"calls": "调用",
 		"noCalls": "脚本没有调用任何工具",
 		"output": "返回给模型的内容",
@@ -1267,6 +1265,16 @@
 			"timeout": "超时",
 			"aborted": "已中止"
 		}
+	},
+	"codemodeStage": {
+		"close": "关闭",
+		"fallbackDescription": "模型写的一段脚本，在沙箱里依次调用工具",
+		"status": "状态",
+		"calls": "调用次数",
+		"duration": "耗时",
+		"toolOutput": "工具输出",
+		"returned": "带回对话",
+		"chars_other": "{{formatted}} 字符"
 	},
 	"writeContent": {
 		"label": "写入内容"

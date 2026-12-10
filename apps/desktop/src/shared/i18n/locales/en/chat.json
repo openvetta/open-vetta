@@ -1239,8 +1239,6 @@
 	},
 	"codemodeView": {
 		"script": "Script",
-		"showAll": "Show all {{count}} lines",
-		"collapse": "Collapse",
 		"calls": "Calls",
 		"noCalls": "The script called no tools",
 		"output": "Returned to the model",
@@ -1271,6 +1269,17 @@
 			"timeout": "Timed out",
 			"aborted": "Aborted"
 		}
+	},
+	"codemodeStage": {
+		"close": "Close",
+		"fallbackDescription": "A script the model wrote, calling tools in a sandbox",
+		"status": "Status",
+		"calls": "Calls",
+		"duration": "Duration",
+		"toolOutput": "Tool output",
+		"returned": "Returned to the conversation",
+		"chars_one": "{{formatted}} char",
+		"chars_other": "{{formatted}} chars"
 	},
 	"writeContent": {
 		"label": "Write content"
