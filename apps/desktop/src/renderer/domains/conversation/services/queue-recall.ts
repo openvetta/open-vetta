@@ -19,6 +19,7 @@ import {
 	type SessionInputDraft,
 	sessionInputDraftMapAtom,
 } from "@shared/store/atoms";
+import type { RecalledComposerDraft } from "@shared/store/message-queue-atoms";
 import type { RuntimeRecalledQueuedMessage } from "@vetta/runtime-core";
 import { getDefaultStore } from "jotai";
 import {
@@ -75,14 +76,7 @@ export function composerDraftChangedSince(
 	);
 }
 
-export interface RecalledComposerDraft {
-	readonly text: string;
-	readonly segments: InputSegment[];
-	readonly attachedImages: AttachedImage[];
-	readonly mentionedFiles: MentionedFile[];
-	readonly appshot: AppshotAttachment | null;
-	readonly browserCaptures: BrowserCapture[];
-}
+export type { RecalledComposerDraft };
 
 function matchesSkillRef(segment: InputSegment, ref: { readonly kind: string; readonly name: string }): boolean {
 	return segment.kind === "skill" && ref.kind === "skill" && segment.name === ref.name;
@@ -256,6 +250,7 @@ export function saveRecalledDraftToSession(
 		segments: draft.segments.slice(),
 		appshot: draft.appshot,
 		captures: draft.browserCaptures,
+		attachedImages: draft.attachedImages.slice(),
 	};
 	if (store === getDefaultStore()) {
 		persistSessionInputDraft(draftKey, sessionDraft);

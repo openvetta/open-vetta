@@ -4,6 +4,7 @@ import { ATTACHMENT_ONLY_PROMPT_TEXT, createConversationUserMessage } from "@sha
 import { i18n, initI18n } from "@shared/i18n";
 import { QueueCard } from "@shared/components/QueueCard";
 import {
+	activeInputDraftKeyAtom,
 	activeSessionAtom,
 	appshotAttachmentAtom,
 	attachedImagesAtom,
@@ -287,7 +288,7 @@ describe("QueueCard 立即发送与撤回修改用户流程", () => {
 		expect(store.get(inputValueAtom)).toBe("");
 		expect(store.get(focusInputRequestAtom)).toBe(0);
 
-		// 切换会话后不污染新会话输入框，但把撤回内容保存到原会话草稿桶，切回后可继续编辑。
+		// 切换会话后不污染新会话输入框，但把撤回内容（含无路径 token 的内联附图）保存到原会话草稿桶。
 		let resolveRecall: ((value: RuntimeRecalledQueuedMessage | null) => void) | undefined;
 		stubVettaSession({
 			recallQueuedMessage: vi.fn(
@@ -302,31 +303,84 @@ describe("QueueCard 立即发送与撤回修改用户流程", () => {
 			cwd: "/repo",
 			sessionPath: "/repo/s1.jsonl",
 		});
+		store.set(activeInputDraftKeyAtom, "/repo/s1.jsonl");
 		fireEvent.click(screen.getByRole("button", { name: "撤回修改" }));
 		store.set(activeSessionAtom, {
 			runtimeId: "session-2",
 			cwd: "/repo",
 			sessionPath: "/repo/s2.jsonl",
 		});
+		store.set(activeInputDraftKeyAtom, "/repo/s2.jsonl");
 		store.set(inputValueAtom, "会话二草稿");
 		await act(async () => {
-			resolveRecall?.({ id: "q-gone", text: "会话一消息" });
+			resolveRecall?.({
+				id: "q-gone",
+				text: ATTACHMENT_ONLY_PROMPT_TEXT,
+				images: [{ type: "image", data: "aW5saW5l", mimeType: "image/png" }],
+			});
 		});
 
 		expect(store.get(inputValueAtom)).toBe("会话二草稿");
+		expect(store.get(attachedImagesAtom)).toEqual([]);
 		expect(store.get(sessionInputDraftMapAtom)["/repo/s1.jsonl"]).toMatchObject({
-			text: "会话一消息",
+			text: "",
+			attachedImages: [{ data: "aW5saW5l", mimeType: "image/png", name: "image-1" }],
 		});
 	});
 
-	it("撤回 IPC 飞行期间用户在输入框新敲了内容时，不直接覆盖而是弹确认框", async () => {
+	it("撤回 IPC 飞行期间切到新建会话页（activeSessionAtom 为 null）时，存入原会话草稿而不污染新会话", async () => {
+		const store = createStore();
+		store.set(activeSessionAtom, {
+			runtimeId: "session-1",
+			cwd: "/repo",
+			sessionPath: "/repo/s1.jsonl",
+		});
+		store.set(activeInputDraftKeyAtom, "/repo/s1.jsonl");
+		store.set(
+			messageQueueBySessionAtom,
+			new Map([["session-1", [{ id: "q-new-page", behavior: "followUp", kind: "message", displayText: "原会话消息" }]]]),
+		);
+		let resolveRecall: ((value: RuntimeRecalledQueuedMessage | null) => void) | undefined;
+		stubVettaSession({
+			recallQueuedMessage: () =>
+				new Promise<RuntimeRecalledQueuedMessage | null>((resolve) => {
+					resolveRecall = resolve;
+				}),
+		});
+
+		render(
+			<Provider store={store}>
+				<QueueCard runtimeId="session-1" onSendNow={vi.fn()} />
+			</Provider>,
+		);
+
+		fireEvent.click(screen.getByRole("button", { name: "撤回修改" }));
+		// 模拟进入新建会话页：activeSession 置 null，draftKey 切为 new:/repo。
+		store.set(activeSessionAtom, null);
+		store.set(activeInputDraftKeyAtom, "new:/repo");
+		await act(async () => {
+			resolveRecall?.({ id: "q-new-page", text: "原会话消息" });
+		});
+
+		expect(store.get(inputValueAtom)).toBe("");
+		expect(store.get(sessionInputDraftMapAtom)["/repo/s1.jsonl"]).toMatchObject({
+			text: "原会话消息",
+		});
+	});
+
+	it("撤回 IPC 飞行期间用户在输入框新敲了内容时，不直接覆盖；取消后保留新草稿且原消息可从抽屉继续恢复或删除", async () => {
 		const store = createStore();
 		store.set(
 			messageQueueBySessionAtom,
 			new Map([["session-1", [{ id: "q-typing", behavior: "followUp", kind: "message", displayText: "旧排队消息" }]]]),
 		);
 		let resolveRecall: ((value: RuntimeRecalledQueuedMessage | null) => void) | undefined;
+		const removedIds: string[] = [];
 		stubVettaSession({
+			removeQueuedMessage: async (_sessionId: string, itemId: string) => {
+				removedIds.push(itemId);
+				return true;
+			},
 			recallQueuedMessage: () =>
 				new Promise<RuntimeRecalledQueuedMessage | null>((resolve) => {
 					resolveRecall = resolve;
@@ -350,11 +404,117 @@ describe("QueueCard 立即发送与撤回修改用户流程", () => {
 		expect(store.get(inputValueAtom)).toBe("刚刚打的新字");
 		const dialog = store.get(confirmDialogAtom);
 		expect(dialog).not.toBeNull();
+		expect(dialog?.onCancel).toBeTypeOf("function");
 
+		// 取消/Esc：保留新输入草稿，已撤回消息暂存在抽屉中仍可恢复（无立即发送按钮），不会丢失。
+		act(() => {
+			dialog?.onCancel?.();
+			store.set(confirmDialogAtom, null);
+		});
+		expect(store.get(inputValueAtom)).toBe("刚刚打的新字");
+		expect(screen.getByText("旧排队消息")).toBeTruthy();
+		expect(screen.queryByRole("button", { name: "立即发送" })).toBeNull();
+
+		// 清空输入框后再次点击撤回修改，无需再走 IPC 即可恢复原消息。
+		act(() => {
+			store.set(inputValueAtom, "");
+		});
+		fireEvent.click(screen.getByRole("button", { name: "撤回修改" }));
+		expect(store.get(inputValueAtom)).toBe("旧排队消息");
+		expect(screen.queryByText("旧排队消息")).toBeNull();
+
+		// 再验证一次：再次取消后点击删除，只清理暂存条目而不调用 removeQueuedMessage IPC。
+		act(() => {
+			store.set(
+				messageQueueBySessionAtom,
+				new Map([
+					["session-1", [{ id: "q-typing-2", behavior: "followUp", kind: "message", displayText: "第二条旧消息" }]],
+				]),
+			);
+			store.set(inputValueAtom, "");
+		});
+		fireEvent.click(screen.getByRole("button", { name: "撤回修改" }));
+		store.set(inputValueAtom, "又打了字");
+		await act(async () => {
+			resolveRecall?.({ id: "q-typing-2", text: "第二条旧消息" });
+		});
+		act(() => {
+			store.get(confirmDialogAtom)?.onCancel?.();
+			store.set(confirmDialogAtom, null);
+		});
+		fireEvent.click(screen.getByRole("button", { name: "删除" }));
+		expect(screen.queryByText("第二条旧消息")).toBeNull();
+		expect(removedIds).toEqual([]);
+	});
+
+	it("覆写确认弹窗点击确认时恢复原消息，且在弹框期间切走会话也能保存到原会话草稿", async () => {
+		const store = createStore();
+		store.set(activeSessionAtom, {
+			runtimeId: "session-1",
+			cwd: "/repo",
+			sessionPath: "/repo/s1.jsonl",
+		});
+		store.set(activeInputDraftKeyAtom, "/repo/s1.jsonl");
+		store.set(
+			messageQueueBySessionAtom,
+			new Map([["session-1", [{ id: "q-confirm", behavior: "followUp", kind: "message", displayText: "确认覆盖消息" }]]]),
+		);
+		let resolveRecall: ((value: RuntimeRecalledQueuedMessage | null) => void) | undefined;
+		stubVettaSession({
+			recallQueuedMessage: () =>
+				new Promise<RuntimeRecalledQueuedMessage | null>((resolve) => {
+					resolveRecall = resolve;
+				}),
+		});
+
+		render(
+			<Provider store={store}>
+				<QueueCard runtimeId="session-1" onSendNow={vi.fn()} />
+			</Provider>,
+		);
+
+		fireEvent.click(screen.getByRole("button", { name: "撤回修改" }));
+		store.set(inputValueAtom, "刚刚打的新字");
+		await act(async () => {
+			resolveRecall?.({ id: "q-confirm", text: "确认覆盖消息" });
+		});
+
+		const dialog = store.get(confirmDialogAtom);
+		expect(dialog).not.toBeNull();
 		await act(async () => {
 			dialog?.onConfirm(false);
+			store.set(confirmDialogAtom, null);
 		});
-		expect(store.get(inputValueAtom)).toBe("旧排队消息");
+		expect(store.get(inputValueAtom)).toBe("确认覆盖消息");
+
+		// 若在弹框等待期间切到了新建会话页，点确认应写入原会话草稿而不污染新会话。
+		act(() => {
+			store.set(
+				messageQueueBySessionAtom,
+				new Map([
+					["session-1", [{ id: "q-confirm-nav", behavior: "followUp", kind: "message", displayText: "原会话待确认消息" }]],
+				]),
+			);
+			store.set(inputValueAtom, "");
+		});
+		fireEvent.click(screen.getByRole("button", { name: "撤回修改" }));
+		store.set(inputValueAtom, "新输入内容");
+		await act(async () => {
+			resolveRecall?.({ id: "q-confirm-nav", text: "原会话待确认消息" });
+		});
+		const navDialog = store.get(confirmDialogAtom);
+		expect(navDialog).not.toBeNull();
+		store.set(activeSessionAtom, null);
+		store.set(activeInputDraftKeyAtom, "new:/repo");
+		store.set(inputValueAtom, "");
+		await act(async () => {
+			navDialog?.onConfirm(false);
+			store.set(confirmDialogAtom, null);
+		});
+		expect(store.get(inputValueAtom)).toBe("");
+		expect(store.get(sessionInputDraftMapAtom)["/repo/s1.jsonl"]).toMatchObject({
+			text: "原会话待确认消息",
+		});
 	});
 
 	it("连续点击两条不同消息的撤回修改时，单飞保护避免第二条并发覆盖第一条", async () => {

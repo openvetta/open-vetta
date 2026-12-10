@@ -20,6 +20,7 @@ import { pathBasename } from "@shared/lib/utils";
 import { atom, getDefaultStore } from "jotai";
 import {
 	type AppshotAttachment,
+	type AttachedImage,
 	appshotAttachmentAtom,
 	attachedImagesAtom,
 	inputSegmentsAtom,
@@ -42,6 +43,7 @@ export {
 
 export interface SessionInputDraft {
 	captures?: BrowserCapture[];
+	attachedImages?: AttachedImage[];
 	text: string;
 	/** Structured editor snapshot; absent on legacy/programmatic text-only drafts. */
 	segments?: InputSegment[];
@@ -83,6 +85,7 @@ export function captureSessionInputDraft(): SessionInputDraft {
 	return {
 		text: store.get(inputValueAtom),
 		captures: store.get(browserCapturesAtom),
+		attachedImages: store.get(attachedImagesAtom),
 		segments: store.get(inputSegmentsAtom),
 		appshot: store.get(appshotAttachmentAtom),
 	};
@@ -94,8 +97,8 @@ export function applySessionInputDraft(draft: SessionInputDraft): void {
 	store.set(inputSegmentsAtom, draft.segments ?? parseInputSegments(draft.text).segments);
 	store.set(inputValueAtom, draft.text);
 	store.set(appshotAttachmentAtom, draft.appshot);
-	// 附图已并入文本 token；旧 atom 仅兜底清空，避免串会话。
-	store.set(attachedImagesAtom, []);
+	// 落盘失败等路径会保留内联图片，随草稿按作用域恢复（旧草稿无此字段时清空）。
+	store.set(attachedImagesAtom, draft.attachedImages ? draft.attachedImages.slice() : []);
 	// 无编辑器时也要从文本还原 @ 文件，避免发送链路读到上一会话残留。
 	const sourceSegments = draft.segments ?? parseInputSegments(draft.text).segments;
 	const files: MentionedFile[] = deriveAttachments(sourceSegments).map((attachment) => ({
@@ -122,6 +125,7 @@ export function persistSessionInputDraft(key: string, draft: SessionInputDraft):
 	if (
 		existing &&
 		existing.captures === draft.captures &&
+		existing.attachedImages === draft.attachedImages &&
 		existing.text === draft.text &&
 		existing.segments === draft.segments &&
 		existing.appshot === draft.appshot
