@@ -328,7 +328,7 @@ function ExperimentalHarness(): JSX.Element {
 }
 
 describe("实验性功能配置的归属", () => {
-	const experimentalEntry = (codemode: boolean): DesktopRuntimeConfigurationCatalog["entries"][number] => ({
+	const experimentalEntry = (codemode: string): DesktopRuntimeConfigurationCatalog["entries"][number] => ({
 		configurationId: "coding.experimental",
 		definitionRevisionId: "definition-experimental",
 		definitionSourceId: "desktop-builtins",
@@ -336,21 +336,21 @@ describe("实验性功能配置的归属", () => {
 		apply: "next-turn",
 		descriptor: {
 			title: "Experimental features",
-			schema: { type: "object", properties: { codemode: { type: "boolean" } } },
+			schema: { type: "object", properties: { codemode: { type: "enum", enum: ["off", "auto", "prefer"] } } },
 			presentation: { group: "experimental", order: ["codemode"] },
 		},
-		defaultValue: { codemode: false },
+		defaultValue: { codemode: "off" },
 		value: { codemode },
 		redactedPaths: [],
 		appliedLayerIds: [],
 		diagnostics: [],
 		consumers: [{ kind: "runtime", id: "codemode", support: "native" }],
 	});
-	const mixedCatalog = (codemode = false): DesktopRuntimeConfigurationCatalog => {
+	const mixedCatalog = (codemode = "off"): DesktopRuntimeConfigurationCatalog => {
 		const base = catalog();
 		return { ...base, entries: [...base.entries, experimentalEntry(codemode)] };
 	};
-	const installBridge = (set = vi.fn(async () => mixedCatalog(true))) => {
+	const installBridge = (set = vi.fn(async () => mixedCatalog("prefer"))) => {
 		(window as unknown as { vetta: unknown }).vetta = {
 			runtimeConfiguration: {
 				list: vi.fn(async () => mixedCatalog()),
@@ -362,23 +362,19 @@ describe("实验性功能配置的归属", () => {
 		return set;
 	};
 
-	it("Agent 页不出现实验性开关，原有配置照常显示", async () => {
+	it("Agent 页不出现实验性配置，原有配置照常显示", async () => {
 		installBridge();
 		render(<Harness />);
 
 		expect(await screen.findByRole("switch", { name: "自动压缩" })).toBeTruthy();
-		expect(screen.queryByRole("switch", { name: "Codemode" })).toBeNull();
+		expect(screen.queryByLabelText("Codemode")).toBeNull();
 	});
 
-	it("实验性页只显示 Codemode 开关，打开后显示为已开启", async () => {
+	it("实验性页只显示实验性配置，不显示 Agent 页的配置", async () => {
 		installBridge();
 		render(<ExperimentalHarness />);
 
-		const toggle = await screen.findByRole("switch", { name: "Codemode" });
-		expect(toggle.getAttribute("aria-checked")).toBe("false");
-		expect(screen.getAllByRole("switch")).toHaveLength(1);
-		await userEvent.click(toggle);
-		await waitFor(() => expect(toggle.getAttribute("aria-checked")).toBe("true"));
+		expect(await screen.findByLabelText("Codemode")).toBeTruthy();
+		expect(screen.queryByRole("switch", { name: "自动压缩" })).toBeNull();
 	});
 });
-

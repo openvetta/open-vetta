@@ -463,10 +463,6 @@
       }
     },
     "fields": {
-      "codemode": {
-        "title": "Codemode",
-        "description": "Let the model write a short JavaScript program that chains several tool calls and brings back only the results it needs. Suited to bulk reads, filtering and counting. Experimental: smaller models may write poor scripts. Takes effect on the next turn."
-      },
       "loadOnDemand": {
         "title": "Load tools on demand",
         "description": "Send only core tools with every request and load the rest through tool search when needed. Saves tokens in long conversations; turn it off for small models that struggle to call tool search."
@@ -2281,6 +2277,37 @@
   "feishuUnbindApp": "Unbind app",
   "feishuQrExpired": "The QR code expired — scan again",
   "pleaseBindFeishu": "Set up the Feishu bot by QR first",
+  "experimentalCodemode": {
+    "title": "Codemode",
+    "intro": "With Codemode the model can write a small JavaScript script that calls several tools inside a sandbox. Only the script's result comes back into the conversation.",
+    "benefitsTitle": "Benefits",
+    "benefits": {
+      "roundTrips": "Fewer model round trips, so tasks finish sooner",
+      "context": "Intermediate tool output stays out of the context, so long tasks use fewer tokens",
+      "parallel": "Loops and parallel calls run in a single step"
+    },
+    "costTitle": "Cost",
+    "costs": {
+      "quality": "The model must write correct JavaScript, and weaker models produce more failing scripts",
+      "experimental": "Experimental: behaviour may change between versions"
+    },
+    "levelsLabel": "Codemode level",
+    "levels": {
+      "off": {
+        "label": "Off",
+        "description": "Codemode is not offered. The model does everything by calling tools one at a time."
+      },
+      "auto": {
+        "label": "Auto",
+        "description": "Codemode is offered and the model decides when to use it, mostly still calling tools one by one. Fits most models."
+      },
+      "prefer": {
+        "label": "Prefer",
+        "description": "The model is told to script multi-step work, which saves the most context. Suits strong coding models; weaker ones fail more."
+      }
+    },
+    "footnote": "Takes effect from the next turn. Switching level rebuilds the prompt cache once, then it hits again."
+  },
   "tabExperimental": "Experimental",
   "tabSshHosts": "SSH hosts",
   "section_ssh-hosts-list": "Host list",
