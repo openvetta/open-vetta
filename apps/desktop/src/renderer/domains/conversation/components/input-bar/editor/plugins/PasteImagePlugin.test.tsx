@@ -216,11 +216,11 @@ describe("PasteImagePlugin", () => {
 
 	it("saves an oversized plain-text paste as a .txt and inserts it as a file token", async () => {
 		render(<PasteImagePlugin />);
-		const preventDefault = vi.fn();
+		let defaultPrevented = 0;
 		const json = JSON.stringify(Array.from({ length: 2000 }, (_, id) => ({ id, note: "some text" })));
 
-		expect(mocks.handler?.(textPaste(json, preventDefault))).toBe(true);
-		expect(preventDefault).toHaveBeenCalledOnce();
+		expect(mocks.handler?.(textPaste(json, () => defaultPrevented++))).toBe(true);
+		expect(defaultPrevented).toBe(1);
 		await waitFor(() =>
 			expect(mocks.insertInputParts.mock.calls).toEqual([
 				[[{ kind: "file", path: "C:/cache/draft/pasted-1.txt", isDirectory: false }]],
@@ -231,11 +231,12 @@ describe("PasteImagePlugin", () => {
 
 	it("leaves ordinary plain-text pastes to the editor", () => {
 		render(<PasteImagePlugin />);
-		const preventDefault = vi.fn();
+		let defaultPrevented = 0;
 
-		expect(mocks.handler?.(textPaste('{"a": 1}', preventDefault))).toBe(false);
-		expect(preventDefault).not.toHaveBeenCalled();
-		expect(mocks.persistPastedText).not.toHaveBeenCalled();
+		expect(mocks.handler?.(textPaste('{"a": 1}', () => defaultPrevented++))).toBe(false);
+		expect(defaultPrevented).toBe(0);
+		expect(mocks.persistPastedText.mock.calls).toEqual([]);
+		expect(mocks.insertInputParts.mock.calls).toEqual([]);
 	});
 
 	it("falls back to inserting the original text when saving it fails", async () => {

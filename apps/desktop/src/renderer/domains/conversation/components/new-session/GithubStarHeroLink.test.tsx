@@ -17,16 +17,19 @@ vi.mock("react-i18next", () => ({
 const STORAGE_KEY = "vetta-new-session-github-star";
 
 function stubShell() {
-	const openExternal = vi.fn(async () => undefined);
+	const openedUrls: string[] = [];
+	const openExternal = async (url: string) => {
+		openedUrls.push(url);
+	};
 	(window as unknown as { vetta: unknown }).vetta = { shell: { openExternal } };
-	return openExternal;
+	return openedUrls;
 }
 
 describe("GithubStarHeroLink", () => {
 	afterEach(() => localStorage.removeItem(STORAGE_KEY));
 
 	it("默认显示，点击打开 Vetta 的 GitHub 仓库", async () => {
-		const openExternal = stubShell();
+		const openedUrls = stubShell();
 		const view = render(
 			<Provider store={createStore()}>
 				<GithubStarHeroLink />
@@ -36,7 +39,7 @@ describe("GithubStarHeroLink", () => {
 		await userEvent.click(view.getByRole("button", { name: "githubStar.title" }));
 
 		expect(view.getByText("githubStar.label")).toBeTruthy();
-		expect(openExternal).toHaveBeenCalledWith(VETTA_GITHUB_URL);
+		expect(openedUrls).toEqual([VETTA_GITHUB_URL]);
 	});
 
 	it("关掉后不渲染，重新打开应用也保持关闭", () => {
