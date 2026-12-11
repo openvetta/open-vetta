@@ -1804,6 +1804,32 @@ describe("Team member concurrency", () => {
 		]);
 	});
 
+	it("does not report a failed send while a preparation failure is retried automatically", async () => {
+		const fixture = await createFixture(undefined, undefined, {
+			sharedContextCompaction: { maxCharacters: 1, keepRecentCharacters: 0 },
+		});
+		const [member] = fixture.members;
+		vi.mocked(fixture.runtime.summarizeSessionContext).mockRejectedValueOnce({
+			code: "AI_TRANSPORT_FAILED",
+			message: "Upstream request failed",
+			retryable: true,
+			origin: "provider",
+			details: { retryAfterMs: 0 },
+		});
+		const answer = fixture.turn(member, "summary-retry");
+		answer.finish.resolve();
+		const completed = fixture.workState(`work:summary-retry:${member}`, "completed");
+
+		await expect(
+			fixture.service.send(fixture.session.id, {
+				requestId: "summary-retry",
+				text: "summary-retry",
+				targetMemberIds: [member],
+			}),
+		).resolves.toBeDefined();
+		await completed;
+	});
+
 	it("drops a scheduled automatic retry when the user stops and reopens the team", async () => {
 		vi.useFakeTimers();
 		try {

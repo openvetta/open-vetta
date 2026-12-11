@@ -201,12 +201,16 @@ export class TeamMemberAttemptRunner {
 				cancelled,
 				...(failure ? { issue: classifyTeamExecutionIssue(failure) } : {}),
 			});
-			await this.options.settleAttempt(
+			const settled = await this.options.settleAttempt(
 				configuredSession,
 				collaboration.workItem,
 				{ ...collaboration.attempt, failedBeforeRuntime: true },
 				terminal,
 			);
+			// Like a failed model call, an automatic retry is still in flight: not a failure for the sender yet.
+			if (terminal.state === "waiting-retry" && settled.state === "waiting") {
+				return this.options.sessionState.get(configuredSession.id) ?? configuredSession;
+			}
 			throw error;
 		}
 		configuredSession = preparedContext.session;
