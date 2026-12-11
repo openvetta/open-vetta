@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import type { SshHostFormInput } from "@preload/api-types/ssh";
 import { confirmDialogAtom } from "@shared/store/atoms";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { createStore, Provider } from "jotai";
@@ -12,7 +13,7 @@ vi.mock("react-i18next", () => ({
 
 const ssh = {
 	listHosts: vi.fn(async () => [] as unknown[]),
-	createHost: vi.fn(async () => ({})),
+	createHost: vi.fn(async (_input: SshHostFormInput) => ({})),
 	updateHost: vi.fn(async () => ({})),
 	removeHost: vi.fn(async () => {}),
 	listConfigAliases: vi.fn(async () => [] as string[]),
@@ -35,6 +36,49 @@ describe("SSH 主机设置", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
 		ssh.listHosts.mockResolvedValue([]);
+	});
+
+	it("新增 WSL 主机：只传发行版名，不带任何 ssh 字段", async () => {
+		const created: unknown[] = [];
+		ssh.createHost.mockImplementationOnce(async (input: unknown) => {
+			created.push(input);
+			return {};
+		});
+		const { result } = renderModel();
+		await waitFor(() => expect(result.current.loading).toBe(false));
+
+		act(() => result.current.actions.startAdd());
+		act(() =>
+			result.current.actions.setForm({
+				kind: "wsl",
+				distro: "Ubuntu-22.04",
+				// 用户在 WSL 表单里残留在别的字段上的值不该被带出去。
+				host: "ignored",
+				port: "2222",
+				username: "root",
+				authMethod: "password",
+				password: "s3cret",
+			}),
+		);
+		await act(async () => {
+			await result.current.actions.submit();
+		});
+
+		expect(created).toEqual([{ kind: "wsl", target: "Ubuntu-22.04", label: "Ubuntu-22.04" }]);
+	});
+
+	it("编辑 WSL 主机时发行版名回到表单里", async () => {
+		ssh.listHosts.mockResolvedValue([
+			{ id: "w1", kind: "wsl", label: "WSL：Ubuntu", target: "Ubuntu", source: "manual", status: "disconnected" },
+		]);
+		const { result } = renderModel();
+		await waitFor(() => expect(result.current.hosts).toHaveLength(1));
+
+		act(() => result.current.actions.startEdit(result.current.hosts[0]));
+
+		expect(result.current.form.kind).toBe("wsl");
+		expect(result.current.form.distro).toBe("Ubuntu");
+		expect(result.current.form.host).toBe("");
 	});
 
 	it("新增主机：填目标即可保存，名称留空时沿用目标", async () => {

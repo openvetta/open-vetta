@@ -5,6 +5,10 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 export interface SshHostFormState {
+	/** 主机种类：SSH 主机，或本机的一个 WSL 发行版（ADR-0169）。 */
+	kind: "ssh" | "wsl";
+	/** WSL 发行版名（`kind === "wsl"` 时使用）。 */
+	distro: string;
 	label: string;
 	/** 主机地址：IP、域名，或 ~/.ssh/config 里的别名。 */
 	host: string;
@@ -41,6 +45,10 @@ export interface SshHostsSettingsLabels {
 	importDone: string;
 	fieldLabel: string;
 	fieldLabelHint: string;
+	kindSsh: string;
+	kindWsl: string;
+	fieldDistro: string;
+	fieldDistroHint: string;
 	fieldHost: string;
 	fieldHostHint: string;
 	fieldUsername: string;
@@ -92,6 +100,8 @@ export interface SshHostsSettingsModel {
 }
 
 const EMPTY_FORM: SshHostFormState = {
+	kind: "ssh",
+	distro: "",
 	label: "",
 	host: "",
 	username: "",
@@ -145,9 +155,12 @@ export function useSshHostsSettingsModel(): SshHostsSettingsModel {
 	}, []);
 
 	const startEdit = useCallback((host: SshHostSummary) => {
+		const kind = host.kind === "wsl" ? "wsl" : "ssh";
 		setFormState({
+			kind,
+			distro: kind === "wsl" ? host.target : "",
 			label: host.label,
-			...splitTarget(host.target),
+			...splitTarget(kind === "wsl" ? "" : host.target),
 			port: host.port === undefined ? "" : String(host.port),
 			identityFile: host.identityFile ?? "",
 			authMethod: host.authMethod ?? "key",
@@ -164,18 +177,27 @@ export function useSshHostsSettingsModel(): SshHostsSettingsModel {
 
 	const submit = useCallback(async () => {
 		if (editingId === null) return;
-		const port = form.port.trim();
-		const target = composeTarget(form.username, form.host);
-		const input: SshHostFormInput = {
-			label: form.label.trim() || target,
-			target,
-			...(port ? { port: Number(port) } : {}),
-			...(form.authMethod === "password"
-				? { authMethod: "password" as const, ...(form.password ? { password: form.password } : {}) }
-				: form.identityFile.trim()
-					? { identityFile: form.identityFile.trim() }
-					: {}),
-		};
+		// WSL 发行版没有端口、用户名与认证方式：target 就是发行版名，其余字段一律不带。
+		const input: SshHostFormInput =
+			form.kind === "wsl"
+				? (() => {
+						const distro = form.distro.trim();
+						return { kind: "wsl" as const, target: distro, label: form.label.trim() || distro };
+					})()
+				: (() => {
+						const port = form.port.trim();
+						const target = composeTarget(form.username, form.host);
+						return {
+							label: form.label.trim() || target,
+							target,
+							...(port ? { port: Number(port) } : {}),
+							...(form.authMethod === "password"
+								? { authMethod: "password" as const, ...(form.password ? { password: form.password } : {}) }
+								: form.identityFile.trim()
+									? { identityFile: form.identityFile.trim() }
+									: {}),
+						};
+					})();
 		setSaving(true);
 		setFormError(null);
 		try {
@@ -279,6 +301,10 @@ export function useSshHostsSettingsModel(): SshHostsSettingsModel {
 			importDone: t("sshImportDone", { count: 0 }),
 			fieldLabel: t("sshFieldLabel"),
 			fieldLabelHint: t("sshFieldLabelHint"),
+			kindSsh: t("sshKindSsh"),
+			kindWsl: t("sshKindWsl"),
+			fieldDistro: t("sshFieldDistro"),
+			fieldDistroHint: t("sshFieldDistroHint"),
 			fieldHost: t("sshFieldHost"),
 			fieldHostHint: t("sshFieldHostHint"),
 			fieldUsername: t("sshFieldUsername"),

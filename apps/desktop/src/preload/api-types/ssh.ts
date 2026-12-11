@@ -17,6 +17,8 @@ export interface SshHostSummary extends SshHost {
 }
 
 export interface SshHostFormInput {
+	/** 主机种类，缺省 `"ssh"`。`"wsl"` 时 `target` 是发行版名。 */
+	kind?: "ssh" | "wsl";
 	label: string;
 	/** `~/.ssh/config` 的别名，或 `user@host`。 */
 	target: string;

@@ -19,7 +19,9 @@ export function SshHostDialog({ model }: { model: SshHostsSettingsModel }): JSX.
 	const editedHost = editing ? model.hosts.find((host) => host.id === model.editingId) : undefined;
 	const passwordSaved = editedHost?.authMethod === "password";
 	const usingPassword = form.authMethod === "password";
-	const canSubmit = form.host.trim().length > 0 && !model.saving;
+	const isWsl = form.kind === "wsl";
+	// WSL 发行版只需要一个名字；SSH 主机才需要地址。
+	const canSubmit = (isWsl ? form.distro.trim().length > 0 : form.host.trim().length > 0) && !model.saving;
 
 	return (
 		<Dialog
@@ -41,85 +43,123 @@ export function SshHostDialog({ model }: { model: SshHostsSettingsModel }): JSX.
 						if (canSubmit) void actions.submit();
 					}}
 				>
-					<div className="flex gap-3">
-						<div className="min-w-0 flex-1">
-							<Field label={labels.fieldHost} hint={labels.fieldHostHint}>
+					{/* 种类只在新建时可选：把一台已登记的主机在 ssh 与 WSL 之间改来改去，
+					    等于让所有指向它的项目悄悄换一台机器执行。 */}
+					{!editing && (
+						<SegmentedControl
+							className="self-start"
+							items={[
+								{ key: "ssh", label: labels.kindSsh },
+								{ key: "wsl", label: labels.kindWsl },
+							]}
+							value={form.kind}
+							onChange={(kind) => actions.setForm({ kind: kind === "wsl" ? "wsl" : "ssh" })}
+						/>
+					)}
+
+					{isWsl ? (
+						<>
+							<Field label={labels.fieldDistro} hint={labels.fieldDistroHint}>
 								<InputField
-									value={form.host}
-									onChange={(value) => {
-										// 直接粘贴 user@host 时自动拆到用户名里，省得用户再手动挪。
-										const pasted = value.includes("@") && form.username === "";
-										actions.setForm(pasted ? splitTarget(value) : { host: value });
-									}}
-									placeholder="192.168.1.10"
-									aria-label={labels.fieldHost}
+									value={form.distro}
+									onChange={(value) => actions.setForm({ distro: value })}
+									placeholder="Ubuntu"
+									aria-label={labels.fieldDistro}
 									autoFocus
 								/>
 							</Field>
-						</div>
-						<div className="w-24 shrink-0">
-							<Field label={labels.fieldPort}>
+							<Field label={labels.fieldLabel} hint={labels.fieldLabelHint}>
 								<InputField
-									value={form.port}
-									onChange={(value) => actions.setForm({ port: value.replace(/\D/g, "") })}
-									placeholder="22"
-									aria-label={labels.fieldPort}
+									value={form.label}
+									onChange={(value) => actions.setForm({ label: value })}
+									placeholder={form.distro || "Ubuntu"}
+									aria-label={labels.fieldLabel}
 								/>
 							</Field>
-						</div>
-					</div>
-
-					<Field label={labels.fieldUsername} hint={labels.fieldUsernameHint}>
-						<InputField
-							value={form.username}
-							onChange={(value) => actions.setForm({ username: value })}
-							placeholder="root"
-							aria-label={labels.fieldUsername}
-						/>
-					</Field>
-
-					<SegmentedControl
-						className="self-start"
-						items={[
-							{ key: "key", label: labels.authKey },
-							{ key: "password", label: labels.authPassword },
-						]}
-						value={form.authMethod}
-						onChange={(authMethod) => actions.setForm({ authMethod })}
-					/>
-
-					{usingPassword ? (
-						<Field
-							label={labels.fieldPassword}
-							hint={`${passwordSaved ? labels.fieldPasswordSavedHint : labels.fieldPasswordHint} ${labels.passwordIgnoresConfigKey}`}
-						>
-							<InputField
-								type="password"
-								value={form.password}
-								onChange={(value) => actions.setForm({ password: value })}
-								placeholder={passwordSaved ? "••••••••" : undefined}
-								aria-label={labels.fieldPassword}
-							/>
-						</Field>
+						</>
 					) : (
-						<Field label={labels.fieldIdentityFile} hint={labels.fieldIdentityFileHint}>
-							<InputField
-								value={form.identityFile}
-								onChange={(value) => actions.setForm({ identityFile: value })}
-								placeholder="~/.ssh/id_ed25519"
-								aria-label={labels.fieldIdentityFile}
-							/>
-						</Field>
-					)}
+						<>
+							<div className="flex gap-3">
+								<div className="min-w-0 flex-1">
+									<Field label={labels.fieldHost} hint={labels.fieldHostHint}>
+										<InputField
+											value={form.host}
+											onChange={(value) => {
+												// 直接粘贴 user@host 时自动拆到用户名里，省得用户再手动挪。
+												const pasted = value.includes("@") && form.username === "";
+												actions.setForm(pasted ? splitTarget(value) : { host: value });
+											}}
+											placeholder="192.168.1.10"
+											aria-label={labels.fieldHost}
+											autoFocus
+										/>
+									</Field>
+								</div>
+								<div className="w-24 shrink-0">
+									<Field label={labels.fieldPort}>
+										<InputField
+											value={form.port}
+											onChange={(value) => actions.setForm({ port: value.replace(/\D/g, "") })}
+											placeholder="22"
+											aria-label={labels.fieldPort}
+										/>
+									</Field>
+								</div>
+							</div>
 
-					<Field label={labels.fieldLabel} hint={labels.fieldLabelHint}>
-						<InputField
-							value={form.label}
-							onChange={(value) => actions.setForm({ label: value })}
-							placeholder={composeTarget(form.username, form.host)}
-							aria-label={labels.fieldLabel}
-						/>
-					</Field>
+							<Field label={labels.fieldUsername} hint={labels.fieldUsernameHint}>
+								<InputField
+									value={form.username}
+									onChange={(value) => actions.setForm({ username: value })}
+									placeholder="root"
+									aria-label={labels.fieldUsername}
+								/>
+							</Field>
+
+							<SegmentedControl
+								className="self-start"
+								items={[
+									{ key: "key", label: labels.authKey },
+									{ key: "password", label: labels.authPassword },
+								]}
+								value={form.authMethod}
+								onChange={(authMethod) => actions.setForm({ authMethod })}
+							/>
+
+							{usingPassword ? (
+								<Field
+									label={labels.fieldPassword}
+									hint={`${passwordSaved ? labels.fieldPasswordSavedHint : labels.fieldPasswordHint} ${labels.passwordIgnoresConfigKey}`}
+								>
+									<InputField
+										type="password"
+										value={form.password}
+										onChange={(value) => actions.setForm({ password: value })}
+										placeholder={passwordSaved ? "••••••••" : undefined}
+										aria-label={labels.fieldPassword}
+									/>
+								</Field>
+							) : (
+								<Field label={labels.fieldIdentityFile} hint={labels.fieldIdentityFileHint}>
+									<InputField
+										value={form.identityFile}
+										onChange={(value) => actions.setForm({ identityFile: value })}
+										placeholder="~/.ssh/id_ed25519"
+										aria-label={labels.fieldIdentityFile}
+									/>
+								</Field>
+							)}
+
+							<Field label={labels.fieldLabel} hint={labels.fieldLabelHint}>
+								<InputField
+									value={form.label}
+									onChange={(value) => actions.setForm({ label: value })}
+									placeholder={composeTarget(form.username, form.host)}
+									aria-label={labels.fieldLabel}
+								/>
+							</Field>
+						</>
+					)}
 
 					{model.formError !== null && (
 						<p role="alert" className="text-[12px] text-destructive">

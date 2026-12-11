@@ -38,6 +38,7 @@ function asPort(value: unknown): number {
 function toHostInput(value: unknown): SshHostInput {
 	const raw = (value ?? {}) as Record<string, unknown>;
 	return {
+		kind: raw.kind === "wsl" ? "wsl" : undefined,
 		label: asString(raw.label),
 		target: asString(raw.target),
 		port: typeof raw.port === "number" ? raw.port : undefined,
