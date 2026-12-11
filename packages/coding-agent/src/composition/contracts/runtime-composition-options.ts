@@ -18,6 +18,7 @@ import type { McpRuntimeToolSource } from "@vetta/runtime-mcp";
 import type { ConversationOwnershipManager } from "@vetta/runtime-storage/conversation";
 import type { SubagentTypeRegistryLike } from "@vetta/runtime-subagents";
 import type { CodingToolResultPolicy, ImageTextRecognizer } from "@vetta/runtime-tools";
+import type { CodemodeLevel, CodemodeSandboxAssets } from "../../features/codemode/index.js";
 import type { CodingAgentKnowledgeRuntime } from "../../features/knowledge/contracts.js";
 import type { CodingAgentSessionAssistancePreferenceReader } from "../../features/session-assistance/session-assistance-contract.js";
 import type { CodingAgentTodoRuntime } from "../../features/todo/contracts.js";
@@ -223,6 +224,10 @@ export interface CodingAgentRuntimeContextOptions {
 	readonly resolveCompactionSettings?: CodingAgentCompactionRuntimeOptions["resolveSettings"];
 	/** 每个 Turn 读取「按需加载工具」设置；返回值优先于 `toolDisclosure`。显式工具列表恒为 "full"，不受它影响。 */
 	readonly resolveToolDisclosure?: () => ToolDisclosureMode;
+	/** 每个模型调用读取「实验性 codemode」档位（off / auto / prefer）；未提供视为 off。显式工具列表不受它影响。 */
+	readonly resolveCodemodeLevel?: () => CodemodeLevel;
+	/** 打包后的宿主提供沙箱 worker 与 wasm 的位置；未提供时用 pi-codemode 的默认解析。 */
+	readonly codemodeSandboxAssets?: CodemodeSandboxAssets;
 	/** 读取自动标题、输入预测的专用模型与档位；未提供或未指定时用会话模型的最低档。 */
 	readonly readSessionAssistancePreference?: CodingAgentSessionAssistancePreferenceReader;
 	/** 为每个 Session 创建 Extension 压缩事件的窄适配器。 */

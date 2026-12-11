@@ -1,6 +1,14 @@
 // @vitest-environment jsdom
 
-import { act, render, screen, waitFor } from "@testing-library/react";
+import {
+	createMemoryHistory,
+	createRootRoute,
+	createRoute,
+	createRouter,
+	Outlet,
+	RouterProvider,
+} from "@tanstack/react-router";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { OPEN_MODEL_SELECTOR_EVENT } from "@/shared/shortcuts";
 import { ModelSelector } from "./ModelSelector";
@@ -60,12 +68,24 @@ const executionMode: NonNullable<ModelSelectorFooterValue["executionMode"]> = {
 	onSelect: vi.fn(),
 };
 
-function renderWithFooter(value: ModelSelectorFooterValue | null) {
-	return render(
-		<ModelSelectorFooterProvider value={value}>
-			<ModelSelector />
-		</ModelSelectorFooterProvider>,
-	);
+/** 挂在真实的内存路由里：设置按钮跳转后，断言路由最终停在哪一页。 */
+async function renderWithFooter(value: ModelSelectorFooterValue | null) {
+	const rootRoute = createRootRoute({
+		component: () => (
+			<ModelSelectorFooterProvider value={value}>
+				<ModelSelector />
+				<Outlet />
+			</ModelSelectorFooterProvider>
+		),
+	});
+	const routeTree = rootRoute.addChildren([
+		createRoute({ getParentRoute: () => rootRoute, path: "/" }),
+		createRoute({ getParentRoute: () => rootRoute, path: "/settings/$tab" }),
+	]);
+	const router = createRouter({ routeTree, history: createMemoryHistory({ initialEntries: ["/"] }) });
+	await act(() => router.load());
+	render(<RouterProvider router={router} />);
+	return router;
 }
 
 const fireShortcut = () => act(() => void window.dispatchEvent(new Event(OPEN_MODEL_SELECTOR_EVENT)));
@@ -80,6 +100,7 @@ beforeEach(() => {
 		},
 	);
 	HTMLElement.prototype.scrollIntoView = vi.fn();
+	vi.stubGlobal("scrollTo", vi.fn());
 	catalog.revalidate.mockClear();
 });
 
@@ -89,7 +110,7 @@ afterEach(() => {
 
 describe("ModelSelector 底栏与快捷键", () => {
 	it("快捷键事件切换菜单开合，并像手动打开一样刷新模型目录", async () => {
-		renderWithFooter({ active: true });
+		await renderWithFooter({ active: true });
 		expect(screen.queryByPlaceholderText("Search models")).toBeNull();
 
 		fireShortcut();
@@ -101,7 +122,7 @@ describe("ModelSelector 底栏与快捷键", () => {
 	});
 
 	it("底栏左侧显示当前快捷键，右侧是沙箱权限选择并带着文字", async () => {
-		renderWithFooter({ active: true, executionMode });
+		await renderWithFooter({ active: true, executionMode });
 		fireShortcut();
 		await screen.findByPlaceholderText("Search models");
 
@@ -109,15 +130,29 @@ describe("ModelSelector 底栏与快捷键", () => {
 		expect(screen.getByRole("button", { name: /Sandbox/ }).textContent).toContain("Sandbox");
 	});
 
+	it("底栏最右侧的设置按钮收起菜单并进入设置页的模型", async () => {
+		const router = await renderWithFooter({ active: true, executionMode });
+		fireShortcut();
+		await screen.findByPlaceholderText("Search models");
+
+		const footerButtons = screen.getByRole("button", { name: /Sandbox/ }).parentElement?.parentElement;
+		const settings = screen.getByRole("button", { name: "modelSelect.openSettings" });
+		expect(footerButtons?.lastElementChild).toBe(settings);
+
+		fireEvent.click(settings);
+		await waitFor(() => expect(router.state.location.pathname).toBe("/settings/models"));
+		await waitFor(() => expect(screen.queryByPlaceholderText("Search models")).toBeNull());
+	});
+
 	it("输入栏不可见（active=false）时不响应快捷键", async () => {
-		renderWithFooter({ active: false, executionMode });
+		await renderWithFooter({ active: false, executionMode });
 		fireShortcut();
 		await new Promise((resolve) => setTimeout(resolve, 20));
 		expect(screen.queryByPlaceholderText("Search models")).toBeNull();
 	});
 
 	it("没有底栏上下文的模型选择器不响应快捷键、也没有底栏", async () => {
-		renderWithFooter(null);
+		await renderWithFooter(null);
 		fireShortcut();
 		await new Promise((resolve) => setTimeout(resolve, 20));
 		expect(screen.queryByPlaceholderText("Search models")).toBeNull();

@@ -12,6 +12,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { resolveTeamMemberModel } from "../../../../../shared/agent-team-member-model";
 import { ExecutionModeSelector } from "../../components/ExecutionModeSelector";
+import { ModelSettingsButton } from "../../components/ModelSettingsButton";
 import { useModelSelectorFooter } from "../../components/model-selector-footer";
 import type { TeamChatActions, TeamComposerViewModel } from "./teamChatModel";
 
@@ -200,6 +201,12 @@ export function TeamModelSelector({
 					? t("models.memberScopeHint")
 					: t("models.defaultHint", { count: followingCount });
 
+	const handleOpenChange = (next: boolean): void => {
+		setOpen(next);
+		if (!next) setTargetId(DEFAULT_TARGET);
+		picker.viewProps.onOpenChange?.(next);
+	};
+
 	return (
 		<ThemedModelSelectorView
 			{...picker.viewProps}
@@ -208,11 +215,7 @@ export function TeamModelSelector({
 				picker.viewProps.selectedOption ?? (member && model.modelKey ? (optionFor(model.modelKey) ?? null) : null)
 			}
 			open={open}
-			onOpenChange={(next) => {
-				setOpen(next);
-				if (!next) setTargetId(DEFAULT_TARGET);
-				picker.viewProps.onOpenChange?.(next);
-			}}
+			onOpenChange={handleOpenChange}
 			keepOpenOnSelect
 			targets={targets}
 			trigger={trigger}
@@ -228,24 +231,23 @@ export function TeamModelSelector({
 				)
 			}
 			footerEnd={
-				state?.error || executionMode ? (
-					<span className="flex shrink-0 items-center gap-1">
-						{state?.error ? (
-							<button
-								type="button"
-								onClick={() => void reload()}
-								className="rounded-md px-2 py-0.5 text-[11px] text-foreground transition-colors hover:bg-muted"
-							>
-								{t("models.retry")}
-							</button>
-						) : null}
-						{executionMode ? (
-							<ExecutionModeSelector
-								model={{ ...executionMode, showLabel: true, contentAlign: "end", className: "ml-0" }}
-							/>
-						) : null}
-					</span>
-				) : undefined
+				<span className="flex shrink-0 items-center gap-1">
+					{state?.error ? (
+						<button
+							type="button"
+							onClick={() => void reload()}
+							className="rounded-md px-2 py-0.5 text-[11px] text-foreground transition-colors hover:bg-muted"
+						>
+							{t("models.retry")}
+						</button>
+					) : null}
+					{executionMode ? (
+						<ExecutionModeSelector
+							model={{ ...executionMode, showLabel: true, contentAlign: "end", className: "ml-0" }}
+						/>
+					) : null}
+					<ModelSettingsButton onBeforeNavigate={() => handleOpenChange(false)} />
+				</span>
 			}
 		/>
 	);

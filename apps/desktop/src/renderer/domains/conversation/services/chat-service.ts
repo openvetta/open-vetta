@@ -23,6 +23,7 @@ import type { HistoryEntry, PromptAttachmentRef, PromptResourceRef } from "@vett
 import { readMcpAppAttachment, selectMcpMediaCandidates } from "@vetta/runtime-mcp/browser";
 import type { CardDescriptor } from "@vetta-org/plugin-sdk";
 import { BROWSER_CAPTURE_CONTEXT, parseBrowserCaptureContext } from "../../../../shared/browser-capture";
+import { parseCodemodeDetails } from "../../../shared/conversation/codemode-details";
 import { parseToolSearchDetails } from "../../../shared/conversation/tool-search-details";
 import { classifyChatError } from "./classifyChatError";
 import { conversationAssistantMessageId } from "./conversation-message-identity";
@@ -248,13 +249,15 @@ export function extractToolUiDetails(result: unknown, details: unknown): ToolCal
 	const knowledge = extractKnowledge(detailsRecord);
 	const planReview = extractPlanReview(detailsRecord);
 	const toolSearch = parseToolSearchDetails(detailsRecord);
+	const codemode = parseCodemodeDetails(detailsRecord);
 	if (
 		diff === undefined &&
 		firstChangedLine === undefined &&
 		askUserQuestion === undefined &&
 		knowledge === undefined &&
 		planReview === undefined &&
-		toolSearch === undefined
+		toolSearch === undefined &&
+		codemode === undefined
 	)
 		return undefined;
 
@@ -265,6 +268,7 @@ export function extractToolUiDetails(result: unknown, details: unknown): ToolCal
 		...(planReview !== undefined ? { planReview } : {}),
 		...(knowledge !== undefined ? { knowledge } : {}),
 		...(toolSearch !== undefined ? { toolSearch } : {}),
+		...(codemode !== undefined ? { codemode } : {}),
 	};
 }
 

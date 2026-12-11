@@ -446,6 +446,10 @@
           "title": "图片处理",
           "description": "配置图片规范化、安全限制、压缩和模型请求预算。"
         },
+        "experimental": {
+          "title": "实验性功能",
+          "description": "仍在调整中的功能，可能随版本变化或被移除。"
+        },
         "tools": {
           "title": "工具加载",
           "description": "选择非核心工具是按需加载，还是每次请求都完整携带。"
@@ -1445,6 +1449,8 @@
   "section_agent-personalization": "个性化",
   "section_agent-images": "图片",
   "section_agent-experimental": "扩展功能",
+  "section_experimental-features": "实验性功能",
+  "section_experimental-codemode": "Codemode",
   "section_agent-runtime": "运行时",
   "section_knowledge-processing": "后台加工",
   "section_knowledge-actions": "手动操作",
@@ -2272,6 +2278,40 @@
   "feishuUnbindApp": "解绑应用",
   "feishuQrExpired": "二维码已过期，请重新扫码",
   "pleaseBindFeishu": "请先扫码接入飞书机器人",
+  "experimentalCodemode": {
+    "title": "Codemode",
+    "badge": "实验功能",
+    "intro": "开启后，模型可以写一小段 JavaScript，在沙箱里一次调用多个工具，只有脚本的返回结果会回到对话里。",
+    "benefitsTitle": "好处",
+    "benefits": {
+      "roundTrips": "少几轮模型往返，任务更快完成",
+      "context": "中间的工具输出不进入上下文，长任务更省 token",
+      "parallel": "循环和并行调用在一步之内完成"
+    },
+    "costTitle": "代价",
+    "costs": {
+      "quality": "模型要写出正确的 JavaScript，较弱的模型更容易写出失败的脚本",
+      "experimental": "实验性功能，行为可能随版本调整"
+    },
+    "levelsLabel": "调用档位",
+    "levels": {
+      "off": {
+        "label": "关闭",
+        "description": "不向模型提供 Codemode，所有操作都由模型逐个调用工具完成。"
+      },
+      "auto": {
+        "label": "按需",
+        "description": "提供 Codemode，由模型自己判断何时使用，多数时候仍逐个调用工具。适合大多数模型。"
+      },
+      "prefer": {
+        "label": "优先",
+        "description": "提示模型多步骤任务优先写脚本，最省上下文。适合代码能力强的模型，较弱的模型失败会更多。"
+      }
+    },
+    "footnote": "改动从下一轮开始生效。切换档位会让提示缓存重建一次，之后恢复命中。",
+    "close": "关闭"
+  },
+  "tabExperimental": "实验性功能",
   "tabSshHosts": "SSH 主机",
   "section_ssh-hosts-list": "主机列表",
   "sshHostsDescription": "登记可跑项目的远程主机；Agent 的命令与文件读写会在该主机上进行。",

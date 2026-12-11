@@ -18,6 +18,9 @@ import { ModelSelectorFooterProvider, type ModelSelectorFooterValue } from "../.
 import { TeamModelSelector } from "./TeamModelSelector";
 import type { TeamComposerViewModel } from "./teamChatModel";
 
+const navigate = vi.hoisted(() => vi.fn());
+vi.mock("@tanstack/react-router", () => ({ useNavigate: () => navigate }));
+
 const i18n = createInstance();
 await i18n.init({
 	lng: "zh",
@@ -218,6 +221,15 @@ describe("team model selector", () => {
 		expect(screen.queryByRole("button", { name: /完全访问/ })).toBeNull();
 		await openMenu();
 		expect(screen.getByRole("button", { name: /完全访问/ })).toBeTruthy();
+	});
+
+	it("opens the models settings page from the footer and closes the menu", async () => {
+		navigate.mockClear();
+		mount();
+		const user = await openMenu();
+		await user.click(screen.getByRole("button", { name: "打开模型设置" }));
+		expect(navigate).toHaveBeenCalledWith({ to: "/settings/$tab", params: { tab: "models" }, search: {} });
+		await waitFor(() => expect(screen.queryByRole("searchbox")).toBeNull());
 	});
 
 	it("changes the conversation default without touching member preferences and keeps the menu open", async () => {

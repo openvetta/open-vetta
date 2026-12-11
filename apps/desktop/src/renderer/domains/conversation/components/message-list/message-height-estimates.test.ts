@@ -91,6 +91,27 @@ describe("message height estimates", () => {
 		expect(estimate).toBeLessThan(400);
 	});
 
+	it("estimates a codemode entry as one flat line, far shorter than a plan card", () => {
+		const message = createConversationAgentMessage({
+			id: "codemode-agent",
+			text: "",
+			blocks: [
+				{
+					type: "tool_call",
+					toolCallId: "codemode-tool",
+					toolName: "codemode",
+					args: { code: "return 1" },
+					status: "success",
+					result: "x".repeat(5000),
+				},
+			],
+		});
+
+		const [estimate] = buildMessageHeightEstimates([message], "codemode-conversation");
+
+		expect(estimate).toBeLessThan(150);
+	});
+
 	it("reuses a measured row height and ignores it after the message content revision changes", () => {
 		const scope = "measured-conversation";
 		const initial = createConversationAgentMessage({

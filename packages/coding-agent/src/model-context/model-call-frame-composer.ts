@@ -9,12 +9,19 @@ import type {
 } from "@vetta/runtime-core/kernel";
 import type { RuntimeToolProjectionPipeline } from "@vetta/runtime-tools";
 import { filterAgentTools } from "../agent-configuration/resource-selection.js";
+import {
+	CODEMODE_TOOL_NAME,
+	type CodemodeLevel,
+	type CodemodeSandboxAssets,
+	createCodemodeTool,
+} from "../features/codemode/index.js";
 import type {
 	CodingAgentPluginMcpToolComposer,
 	CodingAgentSystemPromptOptionsResolver,
 	CodingAgentToolActivation,
 	CodingAgentToolDisclosurePort,
 } from "../runtime-contracts/index.js";
+import { TOOL_SEARCH_TOOL_NAME } from "../tool-policy/disclosure/tool-search-name.js";
 import { createCodingAgentToolProjectionPipeline } from "../tool-policy/tool-projection-policy.js";
 import type {
 	AgentPluginRuntimeConfig,
@@ -45,6 +52,9 @@ export interface CodingAgentModelCallFrameComposerOptions {
 	readonly readAgentMode?: () => string | undefined;
 	/** Decides which eligible tools are sent in full and which only appear in the deferred index. */
 	readonly toolDisclosure?: CodingAgentToolDisclosurePort;
+	/** Experimental: how the `codemode` tool is offered. Read on every model call; absent means `off`. */
+	readonly readCodemodeLevel?: () => CodemodeLevel;
+	readonly codemodeSandboxAssets?: CodemodeSandboxAssets;
 	readonly pluginRunOrchestrator?: CodingAgentModelCallPluginRunPort;
 	readonly pluginToolRuntime?: CodingAgentModelCallPluginToolPort;
 	readonly readAgentPlugins?: () => AgentPluginRuntimeConfig | undefined;
@@ -238,7 +248,9 @@ export class CodingAgentModelCallFrameComposer implements ModelCallFrameComposer
 			activation: prepared.activation,
 			eligible: selectedTools,
 		});
-		const orderedTools = orderModelTools(partition?.listed ?? selectedTools);
+		const orderedTools = orderModelTools(
+			this.withCodemode(partition?.listed ?? selectedTools, selectedTools, prepared),
+		);
 		const projectedTools =
 			this.options.toolProjectionPipeline?.projectTools(orderedTools, prepared.effectiveContext) ?? orderedTools;
 		const tools = this.options.wrapTools?.(projectedTools, prepared.effectiveContext) ?? projectedTools;
@@ -264,6 +276,40 @@ export class CodingAgentModelCallFrameComposer implements ModelCallFrameComposer
 			...(this.options.promptCacheKey ? { promptCacheKey: this.options.promptCacheKey } : {}),
 			contextCompositionSections: composeContextSections(draft, tools),
 		};
+	}
+
+	/**
+	 * Adds `codemode` to the listed tools. Scripts call every eligible tool, loaded or not, through the
+	 * turn's wrapper, so they get the same gates and hooks as a call the model makes itself. The deferred
+	 * index is built before this and never sees the tool; the prompt only learns the level, for the
+	 * `prefer` guideline.
+	 */
+	private withCodemode(
+		listed: ReadonlyMap<string, RuntimeToolDefinition>,
+		eligible: ReadonlyMap<string, RuntimeToolDefinition>,
+		prepared: PreparedModelCallFrame,
+	): ReadonlyMap<string, RuntimeToolDefinition> {
+		const level = this.offeredCodemodeLevel(prepared.activation, prepared.override);
+		if (level === "off") return listed;
+		const callable = new Map(eligible);
+		callable.delete(CODEMODE_TOOL_NAME);
+		callable.delete(TOOL_SEARCH_TOOL_NAME);
+		const wrapped = this.options.wrapTools?.(callable, prepared.effectiveContext) ?? callable;
+		const codemode = createCodemodeTool({ level, callable: wrapped, assets: this.options.codemodeSandboxAssets });
+		return new Map([...listed, [CODEMODE_TOOL_NAME, codemode]]);
+	}
+
+	/** The level this call offers codemode at; the prompt and the tool list read the same answer. */
+	private offeredCodemodeLevel(
+		activation: CodingAgentToolActivation,
+		override: readonly string[] | undefined,
+	): CodemodeLevel {
+		const level = this.options.readCodemodeLevel?.() ?? "off";
+		if (level === "off") return "off";
+		// An explicit tool list is the caller's complete tool surface.
+		if (activation.mode === "explicit" || override) return "off";
+		if (this.options.allowsTool && !this.options.allowsTool(CODEMODE_TOOL_NAME)) return "off";
+		return level;
 	}
 
 	/**
@@ -337,6 +383,7 @@ export class CodingAgentModelCallFrameComposer implements ModelCallFrameComposer
 				selectedTools: orderModelToolNames(advertisedTools, availableTools),
 				toolDescriptions: Object.fromEntries([...availableTools].map(([name, tool]) => [name, tool.description])),
 				...this.describeDisclosedTools(selectedTools, availableTools, activation),
+				codemodePreferred: this.offeredCodemodeLevel(activation, override) === "prefer",
 			});
 			appendFeatureInstructions(draft, effectiveContext.frame.instructions);
 			return (
