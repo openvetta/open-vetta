@@ -1,4 +1,4 @@
-import type { SshHostFormInput, SshHostProbe, SshHostSummary } from "@preload/api-types/ssh";
+import type { SshHostFormInput, SshHostProbe, SshHostSummary, WslDistroInfo } from "@preload/api-types/ssh";
 import { confirmDialogAtom } from "@shared/store/atoms";
 import { useSetAtom } from "jotai";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -49,6 +49,15 @@ export interface SshHostsSettingsLabels {
 	kindWsl: string;
 	fieldDistro: string;
 	fieldDistroHint: string;
+	/** WSL 发行版下拉的文案。 */
+	wsl: {
+		label: string;
+		hint: string;
+		placeholder: string;
+		none: string;
+		refresh: string;
+		showInternal: string;
+	};
 	fieldHost: string;
 	fieldHostHint: string;
 	fieldUsername: string;
@@ -86,6 +95,9 @@ export interface SshHostsSettingsModel {
 	testingId: string | null;
 	rowMessage: Readonly<Record<string, SshHostRowMessage>>;
 	importing: boolean;
+	/** 本机已安装的 WSL 发行版（含内部发行版，由界面决定是否展示）。 */
+	wslDistros: readonly WslDistroInfo[];
+	wslDistrosLoading: boolean;
 	labels: SshHostsSettingsLabels;
 	actions: {
 		startAdd: () => void;
@@ -96,6 +108,7 @@ export interface SshHostsSettingsModel {
 		test: (host: SshHostSummary) => Promise<void>;
 		remove: (host: SshHostSummary) => void;
 		importFromConfig: () => Promise<void>;
+		refreshWslDistros: () => Promise<void>;
 	};
 }
 
@@ -123,9 +136,27 @@ export function useSshHostsSettingsModel(): SshHostsSettingsModel {
 	const [testingId, setTestingId] = useState<string | null>(null);
 	const [rowMessage, setRowMessage] = useState<Record<string, SshHostRowMessage>>({});
 	const [importing, setImporting] = useState(false);
+	const [wslDistros, setWslDistros] = useState<readonly WslDistroInfo[]>([]);
+	const [wslDistrosLoading, setWslDistrosLoading] = useState(true);
 
 	const refresh = useCallback(async () => {
 		setHosts(await window.vetta.ssh.listHosts());
+	}, []);
+
+	/**
+	 * 发行版列表只在需要时读：Windows 上每次 `wsl.exe -l` 都是几百毫秒的进程启动，
+	 * 打开设置页就等它没有意义。用户切到「本机 WSL」或打开编辑框时再读。
+	 */
+	const refreshWslDistros = useCallback(async () => {
+		setWslDistrosLoading(true);
+		try {
+			setWslDistros(await window.vetta.ssh.listWslDistros());
+		} catch {
+			// 读不到就退化成空列表，用户可以自己填；这里不该拦住新建主机。
+			setWslDistros([]);
+		} finally {
+			setWslDistrosLoading(false);
+		}
 	}, []);
 
 	useEffect(() => {
@@ -142,11 +173,16 @@ export function useSshHostsSettingsModel(): SshHostsSettingsModel {
 		};
 	}, [refresh]);
 
-	const setForm = useCallback((patch: Partial<SshHostFormState>) => {
-		setFormState((previous) => ({ ...previous, ...patch }));
-		// 用户一开始改动就清掉上次的报错，避免旧错误跟着新输入继续显示。
-		setFormError(null);
-	}, []);
+	const setForm = useCallback(
+		(patch: Partial<SshHostFormState>) => {
+			setFormState((previous) => ({ ...previous, ...patch }));
+			// 用户一开始改动就清掉上次的报错，避免旧错误跟着新输入继续显示。
+			setFormError(null);
+			// 切到 WSL 时补读一次发行版：用户刚点「本机 WSL」就应当看到可选列表。
+			if (patch.kind === "wsl") void refreshWslDistros();
+		},
+		[refreshWslDistros],
+	);
 
 	const startAdd = useCallback(() => {
 		setFormState(EMPTY_FORM);
@@ -304,6 +340,14 @@ export function useSshHostsSettingsModel(): SshHostsSettingsModel {
 			kindSsh: t("sshKindSsh"),
 			kindWsl: t("sshKindWsl"),
 			fieldDistro: t("sshFieldDistro"),
+			wsl: {
+				label: t("wslDistroLabel"),
+				hint: t("wslDistroHint"),
+				placeholder: t("wslDistroPlaceholder"),
+				none: t("wslDistroNone"),
+				refresh: t("wslDistroRefresh"),
+				showInternal: t("wslDistroShowInternal"),
+			},
 			fieldDistroHint: t("sshFieldDistroHint"),
 			fieldHost: t("sshFieldHost"),
 			fieldHostHint: t("sshFieldHostHint"),
@@ -342,8 +386,10 @@ export function useSshHostsSettingsModel(): SshHostsSettingsModel {
 		testingId,
 		rowMessage,
 		importing,
+		wslDistros,
+		wslDistrosLoading,
 		labels,
-		actions: { startAdd, startEdit, cancelEdit, setForm, submit, test, remove, importFromConfig },
+		actions: { startAdd, startEdit, cancelEdit, setForm, submit, test, remove, importFromConfig, refreshWslDistros },
 	};
 }
 

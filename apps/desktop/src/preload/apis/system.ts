@@ -241,6 +241,9 @@ export function createSystemApi(
 			reinstall: (type) => ipc.invoke("vetta:runtimes:reinstall", type),
 			redetect: () => ipc.invoke("vetta:runtimes:redetect"),
 			installGit: () => ipc.invoke("vetta:runtimes:install-git"),
+			listShellCandidates: () => ipc.invoke("vetta:runtimes:list-shell-candidates"),
+			getShellPath: () => ipc.invoke("vetta:runtimes:get-shell-path"),
+			setShellPath: (path) => ipc.invoke("vetta:runtimes:set-shell-path", path),
 		},
 		settings: {
 			getModelTransport: () => ipc.invoke("vetta:settings:get-model-transport"),

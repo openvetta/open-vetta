@@ -1,5 +1,6 @@
 import { Button, Dialog, DialogContent, DialogHeader, DialogTitle } from "@vetta-org/ui";
 import { SegmentedControl } from "@vetta-org/theme-ui/shared";
+import { useState } from "react";
 import { InputField } from "./SettingsFormFields";
 import { composeTarget, splitTarget, type SshHostsSettingsModel } from "./useSshHostsSettingsModel";
 
@@ -20,6 +21,9 @@ export function SshHostDialog({ model }: { model: SshHostsSettingsModel }): JSX.
 	const passwordSaved = editedHost?.authMethod === "password";
 	const usingPassword = form.authMethod === "password";
 	const isWsl = form.kind === "wsl";
+	// 容器运行时自建的发行版默认藏起来：用户要选的是写代码的那台 Linux。
+	const [showInternal, setShowInternal] = useState(false);
+	const visibleDistros = showInternal ? model.wslDistros : model.wslDistros.filter((distro) => !distro.internal);
 	// WSL 发行版只需要一个名字；SSH 主机才需要地址。
 	const canSubmit = (isWsl ? form.distro.trim().length > 0 : form.host.trim().length > 0) && !model.saving;
 
@@ -59,15 +63,52 @@ export function SshHostDialog({ model }: { model: SshHostsSettingsModel }): JSX.
 
 					{isWsl ? (
 						<>
-							<Field label={labels.fieldDistro} hint={labels.fieldDistroHint}>
-								<InputField
-									value={form.distro}
-									onChange={(value) => actions.setForm({ distro: value })}
-									placeholder="Ubuntu"
-									aria-label={labels.fieldDistro}
-									autoFocus
-								/>
+							<Field label={labels.fieldDistro} hint={labels.wsl.hint}>
+								<div className="flex items-center gap-2">
+									<select
+										className="min-w-0 flex-1 rounded-lg border border-input bg-secondary px-2.5 py-1.5 text-[13px] text-foreground"
+										value={form.distro}
+										aria-label={labels.fieldDistro}
+										onChange={(event) => actions.setForm({ distro: event.target.value })}
+									>
+										<option value="">{labels.wsl.placeholder}</option>
+										{visibleDistros.map((distro) => (
+											<option key={distro.name} value={distro.name}>
+												{distro.name}
+											</option>
+										))}
+										{/* 已保存的发行版可能已卸载：仍要显示出来，否则编辑时值会凭空消失。 */}
+										{form.distro && !visibleDistros.some((distro) => distro.name === form.distro) && (
+											<option value={form.distro}>{form.distro}</option>
+										)}
+									</select>
+									<Button
+										type="button"
+										variant="ghost"
+										size="sm"
+										disabled={model.wslDistrosLoading}
+										onClick={() => void actions.refreshWslDistros()}
+									>
+										<span
+											className={`icon-[mdi--refresh] h-3.5 w-3.5 ${model.wslDistrosLoading ? "animate-spin" : ""}`}
+										/>
+										{labels.wsl.refresh}
+									</Button>
+								</div>
 							</Field>
+							{model.wslDistros.length === 0 && !model.wslDistrosLoading && (
+								<p className="text-[11px] text-muted-foreground">{labels.wsl.none}</p>
+							)}
+							{model.wslDistros.some((distro) => distro.internal) && (
+								<label className="flex items-center gap-2 text-[11px] text-muted-foreground">
+									<input
+										type="checkbox"
+										checked={showInternal}
+										onChange={(event) => setShowInternal(event.target.checked)}
+									/>
+									{labels.wsl.showInternal}
+								</label>
+							)}
 							<Field label={labels.fieldLabel} hint={labels.fieldLabelHint}>
 								<InputField
 									value={form.label}
@@ -199,3 +240,4 @@ function Field({
 		</label>
 	);
 }
+
