@@ -1014,6 +1014,7 @@
 		},
 		"placeholder": "Select model",
 		"searchPlaceholder": "Search models or providers",
+		"openSettings": "Open model settings",
 		"refresh": "Refresh models",
 		"refreshFailed": "Failed to refresh models",
 		"clearSearch": "Clear search",

@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 import { OPEN_MODEL_SELECTOR_EVENT } from "@/shared/shortcuts";
 import { type ModelSelectorScope, useModelSelectorModel } from "../hooks/useModelSelectorModel";
 import { ExecutionModeSelector } from "./ExecutionModeSelector";
+import { ModelSettingsButton } from "./ModelSettingsButton";
 import { useModelSelectorFooter } from "./model-selector-footer";
 
 export function ModelSelector({
@@ -49,11 +50,14 @@ export function ModelSelector({
 			onOpenChange={handleOpenChange}
 			footerStart={<ModelSelectorShortcutHint />}
 			footerEnd={
-				footer.executionMode ? (
-					<ExecutionModeSelector
-						model={{ ...footer.executionMode, showLabel: true, contentAlign: "end", className: "ml-0" }}
-					/>
-				) : undefined
+				<span className="flex shrink-0 items-center gap-1">
+					{footer.executionMode ? (
+						<ExecutionModeSelector
+							model={{ ...footer.executionMode, showLabel: true, contentAlign: "end", className: "ml-0" }}
+						/>
+					) : null}
+					<ModelSettingsButton onBeforeNavigate={() => handleOpenChange(false)} />
+				</span>
 			}
 		/>
 	);

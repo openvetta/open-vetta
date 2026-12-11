@@ -1,15 +1,17 @@
 // @vitest-environment jsdom
 
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { OPEN_MODEL_SELECTOR_EVENT } from "@/shared/shortcuts";
 import { ModelSelector } from "./ModelSelector";
 import { ModelSelectorFooterProvider, type ModelSelectorFooterValue } from "./model-selector-footer";
 
 const catalog = vi.hoisted(() => ({ revalidate: vi.fn(async () => undefined) }));
+const navigate = vi.hoisted(() => vi.fn());
 const selected = { key: "p/a", provider: "p", modelId: "a", displayName: "Alpha" };
 
 vi.mock("@shared/store/model-catalog", () => ({ modelCatalog: catalog }));
+vi.mock("@tanstack/react-router", () => ({ useNavigate: () => navigate }));
 vi.mock("../hooks/useModelSelectorModel", () => ({
 	useModelSelectorModel: () => ({
 		empty: false,
@@ -81,6 +83,7 @@ beforeEach(() => {
 	);
 	HTMLElement.prototype.scrollIntoView = vi.fn();
 	catalog.revalidate.mockClear();
+	navigate.mockClear();
 });
 
 afterEach(() => {
@@ -107,6 +110,20 @@ describe("ModelSelector 底栏与快捷键", () => {
 
 		expect(screen.getByText("P")).toBeTruthy();
 		expect(screen.getByRole("button", { name: /Sandbox/ }).textContent).toContain("Sandbox");
+	});
+
+	it("底栏最右侧的设置按钮收起菜单并进入设置页的模型", async () => {
+		renderWithFooter({ active: true, executionMode });
+		fireShortcut();
+		await screen.findByPlaceholderText("Search models");
+
+		const footerButtons = screen.getByRole("button", { name: /Sandbox/ }).parentElement?.parentElement;
+		const settings = screen.getByRole("button", { name: "modelSelect.openSettings" });
+		expect(footerButtons?.lastElementChild).toBe(settings);
+
+		fireEvent.click(settings);
+		expect(navigate).toHaveBeenCalledWith({ to: "/settings/$tab", params: { tab: "models" }, search: {} });
+		await waitFor(() => expect(screen.queryByPlaceholderText("Search models")).toBeNull());
 	});
 
 	it("输入栏不可见（active=false）时不响应快捷键", async () => {
