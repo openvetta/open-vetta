@@ -18,7 +18,8 @@ function mount(platform: "mac" | "windows" | "linux", slot: "tooltip" | "popover
 	// 按钮组的半透明底，和气泡细边在深色下的 dark:hidden。
 	const baseline = `[data-slot="button-group"] { background-color: rgb(1, 2, 3); }
 		[data-slot="bubble-hairline"] { display: none; }
-		[data-slot="bubble-hairline"] > path { stroke: rgb(0, 0, 0); }`;
+		[data-slot="bubble-hairline"] > path { stroke: rgb(0, 0, 0); }
+		[data-slot="splash-panel"] { background-color: rgb(4, 5, 6); }`;
 	style.textContent = `${baseline}\n${glassPlatformRules()}`;
 	document.head.append(style);
 	document.documentElement.dataset.platform = platform;
@@ -31,6 +32,8 @@ function mount(platform: "mac" | "windows" | "linux", slot: "tooltip" | "popover
 			<svg data-slot="bubble-hairline"><clipPath><path></path></clipPath><path data-testid="hairline-stroke"></path></svg>
 		</div>
 		<div data-slot="button-group" data-variant="glass"></div>
+		<div data-slot="splash-overlay"><div data-slot="splash-panel"></div></div>
+		<div data-slot="button-group" data-variant="glass" data-splash-floating="" data-testid="splash-floating"></div>
 		<div class="sidebar-dock"><div class="sidebar-top-bar" data-testid="sidebar-top-bar"></div></div>
 		<div data-slot="button-group" data-variant="glass" data-chrome-group="true" data-testid="chrome-group"></div>`;
 	return document.body;
@@ -77,6 +80,13 @@ describe("glass is only drawn on macOS", () => {
 			expect(computed(root, "button-group").boxShadow).toBe("none");
 		});
 
+		it(`splash panel and its floating buttons on ${platform} use a solid popover fill`, () => {
+			const root = mount(platform, "tooltip");
+			expect(computed(root, "splash-panel").backgroundColor).toBe("var(--popover)");
+			const floating = root.querySelector<HTMLElement>('[data-testid="splash-floating"]');
+			expect(floating && getComputedStyle(floating).backgroundColor).toContain("var(--popover)");
+		});
+
 		it(`sidebar top bar on ${platform} sits 2px lower`, () => {
 			const root = mount(platform, "tooltip");
 			const bar = root.querySelector<HTMLElement>('[data-testid="sidebar-top-bar"]');
@@ -98,6 +108,7 @@ describe("glass is only drawn on macOS", () => {
 		expect(computed(root, "bubble-hairline").display).toBe("none");
 		const bar = root.querySelector<HTMLElement>('[data-testid="sidebar-top-bar"]');
 		expect(bar && getComputedStyle(bar).top).not.toBe("2px");
+		expect(computed(root, "splash-panel").backgroundColor).toBe("rgb(4, 5, 6)");
 		expect(hairlineStroke(root)).toBe("rgb(0, 0, 0)");
 	});
 });

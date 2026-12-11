@@ -47,6 +47,7 @@ export function SplashPanel({
 			{open && (
 				<motion.div
 					ref={overlayRef}
+					data-slot="splash-overlay"
 					initial={{ opacity: 0 }}
 					animate={{ opacity: 1 }}
 					exit={{ opacity: 0 }}
@@ -65,6 +66,7 @@ export function SplashPanel({
 				>
 					<motion.div
 						role="dialog"
+						data-slot="splash-panel"
 						aria-modal="true"
 						aria-label={label}
 						initial={{ opacity: 0, scale: 0.96, y: -8 }}
@@ -73,6 +75,7 @@ export function SplashPanel({
 						transition={{ duration: 0.16, ease: [0.25, 0.1, 0.25, 1] }}
 						style={{ width: `min(${width}, calc(100vw - 32px))` }}
 						// 玻璃面板：与 ButtonGroup 同一套半透明叠层 + 内阴影高光边（见 GLASS_PANEL_CLASS）。
+						// Windows / Linux 上由应用样式按 data-slot 改成实色面板（见 apps/desktop 的 styles.css）。
 						className={cn("command-menu-sheen relative flex flex-col rounded-2xl", GLASS_PANEL_CLASS)}
 					>
 						<ThemeSurface slot="root.commandMenu.panel" />

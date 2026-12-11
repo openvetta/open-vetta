@@ -187,7 +187,7 @@ export function CommandMenuView({
 				{onNewSession ? (
 					// 只有图标的圆形按钮：胶囊里单个纯图标项正好是一颗与右侧按钮组等高的圆。
 					// 有跑完未看的会话时同组追加「全部已读」，胶囊随之拉长，不另起一组。
-					<ButtonGroup className={COMMAND_MENU_FLOATING_GROUP_CLASS}>
+					<ButtonGroup className={COMMAND_MENU_FLOATING_GROUP_CLASS} data-splash-floating>
 						<ButtonGroupItem
 							onClick={onNewSession}
 							aria-label={labels.newSession}
@@ -205,7 +205,7 @@ export function CommandMenuView({
 				) : (
 					<span />
 				)}
-				<ButtonGroup className={COMMAND_MENU_FLOATING_GROUP_CLASS} aria-label={labels.actionsLabel}>
+				<ButtonGroup className={COMMAND_MENU_FLOATING_GROUP_CLASS} data-splash-floating aria-label={labels.actionsLabel}>
 					<ButtonGroupItem
 						disabled={!selectedId}
 						onClick={() => {

@@ -566,6 +566,44 @@ textarea:disabled,
 	stroke: rgb(255 255 255 / 0.1);
 }
 
+/* Splash 面板（⌘T 启动器、添加项目、管理会话、新会话选项目）在非 mac 上不要玻璃：实色底、不模糊，
+   去掉内高光和打开时扫过的高光线，只留外投影和一圈细边；背后的遮罩只压暗不模糊。 */
+:root:not([data-platform="mac"]) [data-slot="splash-overlay"] {
+	backdrop-filter: none;
+}
+
+:root:not([data-platform="mac"]) [data-slot="splash-panel"] {
+	background-color: var(--popover);
+	backdrop-filter: none;
+	box-shadow:
+		0 0 0 1px rgb(0 0 0 / 0.08),
+		0 10px 24px -10px rgb(0 0 0 / 0.16),
+		0 32px 72px -20px rgb(0 0 0 / 0.28);
+}
+
+:root:not([data-platform="mac"])[data-mode="dark"] [data-slot="splash-panel"] {
+	box-shadow:
+		0 0 0 1px rgb(255 255 255 / 0.1),
+		0 24px 64px rgb(0 0 0 / 0.45);
+}
+
+:root:not([data-platform="mac"]) [data-slot="splash-panel"]::after {
+	display: none;
+}
+
+/* ⌘T 里浮在列表上的按钮组：没有模糊时半透明底会透出下面的列表文字，改成实色。 */
+:root:not([data-platform="mac"]) [data-slot="button-group"][data-splash-floating] {
+	background-color: var(--popover);
+	box-shadow:
+		0 0 0 1px rgb(0 0 0 / 0.08),
+		0 6px 18px -6px rgb(0 0 0 / 0.18);
+}
+
+:root:not([data-platform="mac"])[data-mode="dark"] [data-slot="button-group"][data-splash-floating] {
+	background-color: color-mix(in srgb, #fff 8%, var(--popover));
+	box-shadow: 0 0 0 1px rgb(255 255 255 / 0.1);
+}
+
 /* 侧边栏顶栏内容与主页头对齐。h-11 自身居中：顶栏从 y=0 起算、中线 22 偏上，
    补顶部内边距把图标中线挪到与主页头一致的 28（含 relative top-[-2px]）。
    padding 记在 h-11 元素自身（border-box，总高不变），drag-region 仍覆盖整条顶栏。
