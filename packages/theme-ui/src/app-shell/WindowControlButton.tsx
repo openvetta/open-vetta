@@ -2,11 +2,12 @@ import { forwardRef, type JSX } from "react";
 import type { WindowControlButtonProps, WindowControlKind } from "@vetta-org/theme-sdk/app-shell";
 import { cn } from "@vetta-org/ui/utils";
 
+/** 与界面其余图标同为 Solar 线性；形状沿用 Windows 的约定：横线、方框、叠放的两个方框、叉。 */
 const WINDOW_CONTROL_ICONS: Record<WindowControlKind, string> = {
-	close: "icon-[mdi--close]",
-	maximize: "icon-[mdi--window-maximize]",
-	minimize: "icon-[mdi--window-minimize]",
-	restore: "icon-[mdi--window-restore]",
+	close: "icon-[solar--close-linear]",
+	maximize: "icon-[solar--stop-linear]",
+	minimize: "icon-[solar--minus-linear]",
+	restore: "icon-[solar--copy-linear]",
 };
 
 export const WindowControlButton = forwardRef<HTMLButtonElement, WindowControlButtonProps>(
