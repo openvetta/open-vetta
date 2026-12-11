@@ -48,3 +48,25 @@ it("双击把手触发 onReset，不当作一次拖动", () => {
 	act(() => root.unmount());
 	host.remove();
 });
+
+// 宿主样式靠 <html data-resizing> 在拖动期间关掉昂贵的蒙版效果，松手必须摘掉，否则效果再也回不来。
+it("拖动期间在 <html> 上挂 data-resizing，松手后摘掉", () => {
+	const host = document.createElement("div");
+	document.body.append(host);
+	const root = createRoot(host);
+	act(() => root.render(createElement(Panel)));
+	const handle = host.querySelector<HTMLElement>("[data-resize-handle]");
+
+	expect(document.documentElement.hasAttribute("data-resizing")).toBe(false);
+	act(() => {
+		handle?.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, clientX: 100 }));
+	});
+	expect(document.documentElement.hasAttribute("data-resizing")).toBe(true);
+	act(() => {
+		document.dispatchEvent(new MouseEvent("pointerup", { bubbles: true }));
+	});
+	expect(document.documentElement.hasAttribute("data-resizing")).toBe(false);
+
+	act(() => root.unmount());
+	host.remove();
+});

@@ -591,6 +591,18 @@ textarea:disabled,
 	display: none;
 }
 
+/* 拖动侧边栏 / 活动面板 / 底部面板时（ResizeHandle 在 <html> 上挂 data-resizing），宽度逐帧变化，
+   带蒙版的大图层每帧都要整张重新光栅化：Windows 虚拟机 2.7x 缩放下实测会话页消息流渐隐把拖动拖到 13fps、
+   新会话页涂鸦底纹拖到 7fps，去掉后都回到 60fps。所以非 mac 在拖动期间临时关掉这两层，松手即恢复。 */
+:root:not([data-platform="mac"])[data-resizing] .message-feed-fade {
+	mask-image: none;
+	-webkit-mask-image: none;
+}
+
+:root:not([data-platform="mac"])[data-resizing] [data-chat-doodle] {
+	visibility: hidden;
+}
+
 /* ⌘T 里浮在列表上的按钮组：没有模糊时半透明底会透出下面的列表文字，改成实色。 */
 :root:not([data-platform="mac"]) [data-slot="button-group"][data-splash-floating] {
 	background-color: var(--popover);

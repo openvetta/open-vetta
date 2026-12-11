@@ -34,6 +34,7 @@ function mount(platform: "mac" | "windows" | "linux", slot: "tooltip" | "popover
 		<div data-slot="button-group" data-variant="glass"></div>
 		<div data-slot="splash-overlay"><div data-slot="splash-panel"></div></div>
 		<div data-slot="button-group" data-variant="glass" data-splash-floating="" data-testid="splash-floating"></div>
+		<div data-chat-doodle="" data-testid="doodle"></div>
 		<div class="sidebar-dock"><div class="sidebar-top-bar" data-testid="sidebar-top-bar"></div></div>
 		<div data-slot="button-group" data-variant="glass" data-chrome-group="true" data-testid="chrome-group"></div>`;
 	return document.body;
@@ -87,6 +88,15 @@ describe("glass is only drawn on macOS", () => {
 			expect(floating && getComputedStyle(floating).backgroundColor).toContain("var(--popover)");
 		});
 
+		it(`chat doodle on ${platform} hides only while a panel is being resized`, () => {
+			const root = mount(platform, "tooltip");
+			const doodle = root.querySelector<HTMLElement>('[data-testid="doodle"]');
+			expect(doodle && getComputedStyle(doodle).visibility).toBe("visible");
+			document.documentElement.setAttribute("data-resizing", "");
+			expect(doodle && getComputedStyle(doodle).visibility).toBe("hidden");
+			document.documentElement.removeAttribute("data-resizing");
+		});
+
 		it(`sidebar top bar on ${platform} sits 2px lower`, () => {
 			const root = mount(platform, "tooltip");
 			const bar = root.querySelector<HTMLElement>('[data-testid="sidebar-top-bar"]');
@@ -109,6 +119,10 @@ describe("glass is only drawn on macOS", () => {
 		const bar = root.querySelector<HTMLElement>('[data-testid="sidebar-top-bar"]');
 		expect(bar && getComputedStyle(bar).top).not.toBe("2px");
 		expect(computed(root, "splash-panel").backgroundColor).toBe("rgb(4, 5, 6)");
+		document.documentElement.setAttribute("data-resizing", "");
+		const doodle = root.querySelector<HTMLElement>('[data-testid="doodle"]');
+		expect(doodle && getComputedStyle(doodle).visibility).toBe("visible");
+		document.documentElement.removeAttribute("data-resizing");
 		expect(hairlineStroke(root)).toBe("rgb(0, 0, 0)");
 	});
 });
