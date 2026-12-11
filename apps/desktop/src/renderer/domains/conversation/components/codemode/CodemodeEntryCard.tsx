@@ -70,7 +70,7 @@ export function CodemodeEntryCard({ run, phase, exportMode = false }: CodemodeEn
 			>
 				<CodemodeEntryHead run={run} phase={phase} />
 			</button>
-			<CodemodeRunStage run={run} open={open} onOpenChange={setOpen} />
+			<CodemodeRunStage runs={[run]} open={open} onOpenChange={setOpen} />
 		</>
 	);
 }

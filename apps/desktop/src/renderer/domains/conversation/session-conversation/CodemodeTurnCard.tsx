@@ -1,23 +1,11 @@
-import {
-	type CodemodeRun,
-	collectLatestTurnRuns,
-	formatCompactCount,
-	sameCodemodeRuns,
-	totalCodemodeRuns,
-} from "@shared/conversation/codemode-runs";
+import { type CodemodeRun, collectLatestTurnRuns, sameCodemodeRuns } from "@shared/conversation/codemode-runs";
 import { conversationFeedAtom } from "@shared/store/chat-atoms";
 import { useAtomValue } from "jotai";
 import { selectAtom } from "jotai/utils";
 import { memo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { formatDurationCompact } from "../components/blocks/tool-views/shared/format";
 import { CodemodeBadge } from "../components/codemode/CodemodeBadge";
 import { CodemodeRunStage } from "../components/codemode/CodemodeRunStage";
-import { CodemodeStateLabel } from "../components/codemode/CodemodeStateLabel";
-
-/** Past this many runs the card lists the first few and folds the rest behind one row. */
-const FOLD_ABOVE = 4;
-const FOLDED_SHOWN = 3;
 
 /** The codemode runs of the latest turn; stays the same array while unrelated text streams in. */
 const latestCodemodeRunsAtom = selectAtom(
@@ -26,85 +14,45 @@ const latestCodemodeRunsAtom = selectAtom(
 	sameCodemodeRuns,
 );
 
-function RunRow({ run, index, onOpen }: { run: CodemodeRun; index: number; onOpen: () => void }): JSX.Element {
-	const { t } = useTranslation("chat");
-	return (
-		<button
-			type="button"
-			aria-haspopup="dialog"
-			onClick={onOpen}
-			className="flex w-full min-w-0 items-center gap-2 rounded-md px-1 py-1 text-left outline-none transition-colors hover:bg-accent/40 focus-visible:bg-accent/40"
-		>
-			<span className="w-3 shrink-0 text-right font-mono text-[11px] tabular-nums text-muted-foreground/50">{index + 1}</span>
-			<span className="min-w-0 flex-1 truncate text-foreground/80" title={run.title || undefined}>
-				{run.title || t("codemodeTurn.untitled")}
-			</span>
-			{run.state !== "running" ? (
-				<span className="shrink-0 text-[11px] tabular-nums text-muted-foreground/60">
-					{t("codemodeTurn.calls", { count: run.calls.length })}
-				</span>
-			) : null}
-			{run.durationMs !== null ? (
-				<span className="shrink-0 text-[11px] tabular-nums text-muted-foreground/50">{formatDurationCompact(run.durationMs)}</span>
-			) : null}
-			<CodemodeStateLabel state={run.state} className="shrink-0 text-[11px]" />
-		</button>
-	);
-}
-
-/** Visual body of the card; takes the runs as data so it can be drawn without a conversation. Flat: whitespace is the only separator. */
+/**
+ * One short line under the latest turn, such as "完成 3 次 Codemode 任务 [实验功能]".
+ * The scripts themselves are listed on the stage it opens, not in the card.
+ */
 export function CodemodeTurnCardView({ runs }: { runs: readonly CodemodeRun[] }): JSX.Element | null {
 	const { t } = useTranslation("chat");
-	const [openId, setOpenId] = useState<string | null>(null);
-	const [showAll, setShowAll] = useState(false);
+	const [open, setOpen] = useState(false);
 	if (runs.length === 0) return null;
 
-	const totals = totalCodemodeRuns(runs);
-	const folded = runs.length > FOLD_ABOVE && !showAll;
-	const visible = folded ? runs.slice(0, FOLDED_SHOWN) : runs;
-	const openRun = runs.find((run) => run.id === openId);
-	const stats = [
-		t("codemodeTurn.scripts", { count: totals.scripts }),
-		t("codemodeTurn.calls", { count: totals.calls }),
-		...(totals.durationMs > 0 ? [formatDurationCompact(totals.durationMs)] : []),
-	].join(" · ");
-
+	const running = runs.some((run) => run.state === "running");
+	const failed = runs.filter((run) => run.state === "failed" || run.state === "timeout").length;
 	return (
-		<div className="py-1 text-[12px]">
-			<div className="flex items-center gap-2 px-1 py-0.5">
-				<span className="icon-[solar--code-linear] size-3.5 shrink-0 text-muted-foreground" aria-hidden />
-				<span className="font-mono font-medium text-foreground">Codemode</span>
-				<CodemodeBadge />
-				<span className="ml-auto shrink-0 text-[11px] tabular-nums text-muted-foreground">{stats}</span>
-			</div>
-			{totals.toolOutputChars > 0 ? (
-				<div className="px-1 pt-0.5 text-[11px] text-muted-foreground/70">
-					{t("codemodeTurn.value", {
-						raw: formatCompactCount(totals.toolOutputChars),
-						kept: formatCompactCount(totals.returnedChars),
-					})}
-				</div>
-			) : null}
-			<div className="mt-3 flex flex-col">
-				{visible.map((run, index) => (
-					<RunRow key={run.id} run={run} index={index} onOpen={() => setOpenId(run.id)} />
-				))}
-				{folded ? (
-					<button
-						type="button"
-						onClick={() => setShowAll(true)}
-						className="rounded-md px-1 py-1 text-left text-muted-foreground transition-colors hover:bg-accent/40 hover:text-foreground"
-					>
-						{t("codemodeTurn.showRest", { count: runs.length - FOLDED_SHOWN })}
-					</button>
+		<div className="py-1">
+			<button
+				type="button"
+				aria-haspopup="dialog"
+				onClick={() => setOpen(true)}
+				className="inline-flex max-w-full items-center gap-1.5 rounded-md px-2 py-1 text-[12px] text-muted-foreground outline-none transition-colors hover:bg-accent/40 hover:text-foreground focus-visible:bg-accent/40"
+			>
+				<span
+					className={`${running ? "icon-[solar--refresh-linear] animate-spin text-amber-500/90" : "icon-[solar--code-linear]"} size-3.5 shrink-0`}
+					aria-hidden
+				/>
+				<span className="shrink-0">
+					{running ? t("codemodeTurn.runningPrefix") : t("codemodeTurn.donePrefix", { count: runs.length })}
+				</span>
+				<span className="shrink-0 font-mono font-medium text-foreground">Codemode</span>
+				<span className="shrink-0">{t("codemodeTurn.suffix", { count: runs.length })}</span>
+				{failed > 0 ? (
+					<span className="shrink-0 text-destructive/80">{t("codemodeTurn.failedCount", { count: failed })}</span>
 				) : null}
-			</div>
-			{openRun ? <CodemodeRunStage run={openRun} open onOpenChange={(open) => !open && setOpenId(null)} /> : null}
+				<CodemodeBadge />
+			</button>
+			<CodemodeRunStage runs={runs} open={open} onOpenChange={setOpen} />
 		</div>
 	);
 }
 
-/** Turn card under the latest turn: every codemode script it ran, whether it is still running or already done. */
+/** Turn card under the latest turn: a summary of its codemode scripts, running or done, that opens them all. */
 export const CodemodeTurnCard = memo(function CodemodeTurnCard(): JSX.Element | null {
 	const runs = useAtomValue(latestCodemodeRunsAtom);
 	return <CodemodeTurnCardView runs={runs} />;

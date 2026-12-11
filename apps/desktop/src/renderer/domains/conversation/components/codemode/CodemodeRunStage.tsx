@@ -1,5 +1,13 @@
-import { type CodemodeRun, formatCompactCount, scriptStats } from "@shared/conversation/codemode-runs";
+import {
+	type CodemodeRun,
+	formatCompactCount,
+	scriptStats,
+	totalCodemodeRuns,
+} from "@shared/conversation/codemode-runs";
+import { SyntaxHighlightedCode } from "@shared/components/SyntaxHighlightedCode";
+import { resolvedThemeAtom } from "@shared/store/atoms";
 import { ScrollFade, StageDialogContent } from "@vetta-org/theme-ui/shared";
+import { useAtomValue } from "jotai";
 import { Dialog } from "radix-ui";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
@@ -14,6 +22,7 @@ import { CodemodeStateLabel } from "./CodemodeStateLabel";
  */
 export function CodemodeRunArtwork({ run }: { run: CodemodeRun }): JSX.Element {
 	const { t } = useTranslation("chat");
+	const theme = useAtomValue(resolvedThemeAtom);
 	const finished = run.state !== "running";
 	const script = run.code === null ? null : scriptStats(run.code);
 	return (
@@ -26,9 +35,13 @@ export function CodemodeRunArtwork({ run }: { run: CodemodeRun }): JSX.Element {
 							{script?.lines} {t("textPreview.lineUnit")} · {script?.chars} {t("textPreview.characterUnit")}
 						</span>
 					</div>
-					<pre className="max-h-[360px] overflow-auto whitespace-pre-wrap break-words rounded-md bg-muted/40 p-3 font-mono text-[12px] leading-[1.55] text-foreground/80">
-						{run.code.length > 0 ? run.code : t("textPreview.emptyLabel")}
-					</pre>
+					<div className="max-h-[360px] overflow-auto rounded-md bg-muted/40">
+						{run.code.length > 0 ? (
+							<SyntaxHighlightedCode code={run.code} lang="javascript" theme={theme} />
+						) : (
+							<div className="px-5 py-3 text-[12px] text-muted-foreground">{t("textPreview.emptyLabel")}</div>
+						)}
+					</div>
 				</section>
 			) : null}
 			{run.calls.length > 0 ? (
@@ -68,16 +81,38 @@ function Fact({ label, children }: { label: string; children: ReactNode }): JSX.
 	);
 }
 
+function RunHeading({ run, index }: { run: CodemodeRun; index: number }): JSX.Element {
+	const { t } = useTranslation("chat");
+	const stats = [
+		...(run.state !== "running" ? [t("codemodeTurn.calls", { count: run.calls.length })] : []),
+		...(run.durationMs !== null ? [formatDurationCompact(run.durationMs)] : []),
+	].join(" · ");
+	return (
+		<div className="flex min-w-0 items-baseline gap-2 text-[13px]">
+			<span className="shrink-0 font-mono tabular-nums text-muted-foreground/60">{index + 1}</span>
+			<span className="min-w-0 flex-1 truncate font-medium text-foreground" title={run.title || undefined}>
+				{run.title || t("codemodeTurn.untitled")}
+			</span>
+			{stats ? <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground/70">{stats}</span> : null}
+			<CodemodeStateLabel state={run.state} className="shrink-0 text-[11px]" />
+		</div>
+	);
+}
+
 export interface CodemodeRunStageProps {
-	readonly run: CodemodeRun;
+	/** One call from its timeline entry, or every call of the turn from the turn card. */
+	readonly runs: readonly CodemodeRun[];
 	readonly open: boolean;
 	readonly onOpenChange: (open: boolean) => void;
 }
 
-/** Full-window detail stage for one codemode call; the caller owns whether it is open. */
-export function CodemodeRunStage({ run, open, onOpenChange }: CodemodeRunStageProps): JSX.Element {
+/** Full-window detail stage for codemode calls; the caller owns whether it is open. */
+export function CodemodeRunStage({ runs, open, onOpenChange }: CodemodeRunStageProps): JSX.Element {
 	const { t } = useTranslation("chat");
 	const chars = (count: number): string => t("codemodeStage.chars", { count, formatted: formatCompactCount(count) });
+	const single = runs.length === 1 ? runs[0] : undefined;
+	const totals = totalCodemodeRuns(runs);
+	const returned = runs.some((run) => run.result !== undefined);
 	return (
 		<Dialog.Root open={open} onOpenChange={onOpenChange}>
 			{open ? (
@@ -88,10 +123,15 @@ export function CodemodeRunStage({ run, open, onOpenChange }: CodemodeRunStagePr
 						<ScrollFade
 							edges="both"
 							fadeSize={24}
-							className="max-h-[calc(100vh-112px)] w-[min(560px,calc(100vw-64px))] overflow-y-auto"
+							className="max-h-[calc(100vh-112px)] w-[min(640px,calc(100vw-64px))] overflow-y-auto"
 						>
-							<div className="p-1">
-								<CodemodeRunArtwork run={run} />
+							<div className="grid gap-12 p-1">
+								{runs.map((run, index) => (
+									<section key={run.id} className="grid min-w-0 gap-4">
+										{single ? null : <RunHeading run={run} index={index} />}
+										<CodemodeRunArtwork run={run} />
+									</section>
+								))}
 							</div>
 						</ScrollFade>
 					}
@@ -101,22 +141,26 @@ export function CodemodeRunStage({ run, open, onOpenChange }: CodemodeRunStagePr
 						<CodemodeBadge />
 					</Dialog.Title>
 					<Dialog.Description className="mt-2 text-[13px] leading-relaxed text-muted-foreground">
-						{run.description || t("codemodeStage.fallbackDescription")}
+						{single
+							? single.description || t("codemodeStage.fallbackDescription")
+							: t("codemodeStage.turnDescription", { count: runs.length })}
 					</Dialog.Description>
 					<dl className="mt-6 flex flex-col gap-2.5 text-[12px]">
-						<Fact label={t("codemodeStage.status")}>
-							<CodemodeStateLabel state={run.state} />
-						</Fact>
-						<Fact label={t("codemodeStage.calls")}>{run.calls.length}</Fact>
-						{run.durationMs !== null ? (
-							<Fact label={t("codemodeStage.duration")}>{formatDurationCompact(run.durationMs)}</Fact>
+						{single ? (
+							<Fact label={t("codemodeStage.status")}>
+								<CodemodeStateLabel state={single.state} />
+							</Fact>
+						) : (
+							<Fact label={t("codemodeStage.scripts")}>{totals.scripts}</Fact>
+						)}
+						<Fact label={t("codemodeStage.calls")}>{totals.calls}</Fact>
+						{totals.durationMs > 0 ? (
+							<Fact label={t("codemodeStage.duration")}>{formatDurationCompact(totals.durationMs)}</Fact>
 						) : null}
-						{run.toolOutputChars > 0 ? (
-							<Fact label={t("codemodeStage.toolOutput")}>{chars(run.toolOutputChars)}</Fact>
+						{totals.toolOutputChars > 0 ? (
+							<Fact label={t("codemodeStage.toolOutput")}>{chars(totals.toolOutputChars)}</Fact>
 						) : null}
-						{run.result !== undefined ? (
-							<Fact label={t("codemodeStage.returned")}>{chars(run.returnedChars)}</Fact>
-						) : null}
+						{returned ? <Fact label={t("codemodeStage.returned")}>{chars(totals.returnedChars)}</Fact> : null}
 					</dl>
 				</StageDialogContent>
 			) : null}

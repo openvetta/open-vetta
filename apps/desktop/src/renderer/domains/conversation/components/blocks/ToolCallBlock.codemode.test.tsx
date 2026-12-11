@@ -78,8 +78,9 @@ describe("codemode entry card", () => {
 		const stage = screen.getByRole("dialog");
 		expect(within(stage).getByText("Codemode")).toBeTruthy();
 		expect(within(stage).getByText("count lines", { selector: "p" })).toBeTruthy();
-		expect(within(stage).getByText(/const line0/)).toBeTruthy();
-		expect(within(stage).getByText(/const line11/)).toBeTruthy();
+		// Highlighting splits the script into token spans, so read it as text.
+		expect(stage.textContent).toContain("const line0 = 0;");
+		expect(stage.textContent).toContain("const line11 = 11;");
 		expect(within(stage).getByText("a.ts")).toBeTruthy();
 		expect(within(stage).getByText("nope")).toBeTruthy();
 		// A failed call shows its summary right away; a successful one keeps it behind the row.
@@ -128,7 +129,7 @@ describe("codemode entry card", () => {
 	it("in an export draws script, calls and output inline with no button", () => {
 		render(<EmbeddedToolCallBlockView block={block()} exportMode />, { wrapper: Wrapper });
 		expect(screen.queryByRole("button")).toBeNull();
-		expect(screen.getByText(/const line11/)).toBeTruthy();
+		expect(document.body.textContent).toContain("const line11 = 11;");
 		expect(screen.getByText("a.ts")).toBeTruthy();
 		expect(screen.getByText(/partial output/)).toBeTruthy();
 		expect(screen.getByText(": boom is not defined")).toBeTruthy();
