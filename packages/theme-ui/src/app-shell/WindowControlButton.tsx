@@ -11,7 +11,7 @@ const WINDOW_CONTROL_ICONS: Record<WindowControlKind, string> = {
 	restore: "icon-[solar--copy-linear]",
 };
 
-/** 与页头按钮组的项同一个按钮，只有关闭在悬停时换成危险色。 */
+/** 与页头按钮组的项同一个按钮，只有关闭在悬停时换成红底白色图标。 */
 export const WindowControlButton = forwardRef<HTMLButtonElement, WindowControlButtonProps>(
 	function WindowControlButton({ className, control, iconClassName, onClick, ...props }, ref): JSX.Element {
 		return (
@@ -24,7 +24,7 @@ export const WindowControlButton = forwardRef<HTMLButtonElement, WindowControlBu
 				title={control.label}
 				aria-label={control.label}
 				className={cn(
-					control.kind === "close" && "hover:bg-destructive hover:text-destructive-foreground",
+					control.kind === "close" && "hover:bg-destructive hover:text-white",
 					className,
 				)}
 				icon={<span className={cn(WINDOW_CONTROL_ICONS[control.kind], "size-3.5", iconClassName)} />}
