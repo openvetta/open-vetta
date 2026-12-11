@@ -61,7 +61,7 @@ describe("Desktop Runtime composition boundary", () => {
 
 	it("binds the persisted codemode switch and sandbox assets into every session composition", () => {
 		expect(productionSources.composition).toContain(
-			"resolveCodemode: () => runtimeConfiguration.readCodemodeEnabled()",
+			"resolveCodemodeLevel: () => runtimeConfiguration.readCodemodeLevel()",
 		);
 		expect(productionSources.composition).toContain("codemodeSandboxAssets: resolveCodemodeSandboxAssets()");
 	});

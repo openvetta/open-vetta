@@ -71,7 +71,7 @@ describe("Coding Agent session initialization profile", () => {
 			"promptResourceSource",
 			"promptSettingsSource",
 			"readSessionAssistancePreference",
-			"resolveCodemode",
+			"resolveCodemodeLevel",
 			"resolveCompactionSettings",
 			"resolveModePrompt",
 			"resolvePromptResource",

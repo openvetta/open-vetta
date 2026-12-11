@@ -199,7 +199,7 @@ export function createDesktopRuntimeComposition(): DesktopRuntimeComposition {
 				modelRegistry: modelRuntime,
 				resolveCompactionSettings: () => runtimeConfiguration.readCompactionSettings(),
 				resolveToolDisclosure: () => runtimeConfiguration.readToolDisclosureMode(),
-				resolveCodemode: () => runtimeConfiguration.readCodemodeEnabled(),
+				resolveCodemodeLevel: () => runtimeConfiguration.readCodemodeLevel(),
 				codemodeSandboxAssets: resolveCodemodeSandboxAssets(),
 				readSessionAssistancePreference: async (operation) => {
 					const { sessionAssistance } = await readDesktopConfig();

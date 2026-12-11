@@ -1,10 +1,12 @@
 import type { RuntimeConfigurationDefinition, RuntimeConfigurationJsonObject } from "@vetta/runtime-core/configuration";
+import { CODEMODE_LEVELS, type CodemodeLevel } from "../../features/codemode/contracts.js";
+
+export { CODEMODE_LEVELS, type CodemodeLevel };
 
 export const CODING_AGENT_EXPERIMENTAL_CONFIGURATION_ID = "coding.experimental";
 
 export interface CodingAgentExperimentalConfiguration extends RuntimeConfigurationJsonObject {
-	/** Adds the `codemode` tool: the model writes a script that calls tools in a sandbox. */
-	readonly codemode: boolean;
+	readonly codemode: CodemodeLevel;
 }
 
 export const CODING_AGENT_EXPERIMENTAL_CONFIGURATION = Object.freeze({
@@ -18,7 +20,7 @@ export const CODING_AGENT_EXPERIMENTAL_CONFIGURATION = Object.freeze({
 			additionalProperties: false,
 			required: ["codemode"],
 			properties: {
-				codemode: { type: "boolean" },
+				codemode: { type: "enum", enum: [...CODEMODE_LEVELS] },
 			},
 		},
 		presentation: {
@@ -27,7 +29,7 @@ export const CODING_AGENT_EXPERIMENTAL_CONFIGURATION = Object.freeze({
 		},
 	},
 	codec: { decode: decodeCodingAgentExperimentalConfiguration },
-	defaultValue: { codemode: false },
+	defaultValue: { codemode: "off" },
 	apply: "next-turn",
 } satisfies RuntimeConfigurationDefinition<CodingAgentExperimentalConfiguration>);
 
@@ -35,8 +37,15 @@ function decodeCodingAgentExperimentalConfiguration(value: unknown): CodingAgent
 	if (typeof value !== "object" || value === null || Array.isArray(value)) {
 		throw new TypeError("Invalid experimental features configuration");
 	}
-	const codemode = (value as Record<string, unknown>).codemode;
-	if (typeof codemode !== "boolean")
-		throw new TypeError("Invalid experimental features configuration field: codemode");
-	return { codemode };
+	return { codemode: decodeCodemodeLevel((value as Record<string, unknown>).codemode) };
+}
+
+/** Settings saved before the levels existed hold a boolean: on became `auto`, the neutral description. */
+function decodeCodemodeLevel(value: unknown): CodemodeLevel {
+	if (value === true) return "auto";
+	if (value === false) return "off";
+	if (typeof value === "string" && (CODEMODE_LEVELS as readonly string[]).includes(value)) {
+		return value as CodemodeLevel;
+	}
+	throw new TypeError("Invalid experimental features configuration field: codemode");
 }

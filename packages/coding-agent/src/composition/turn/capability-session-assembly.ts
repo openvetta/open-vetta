@@ -28,7 +28,7 @@ import type { CodingAgentSessionExecutionRuntime } from "../../execution/session
 import type { CodingAgentExtensionRunBridge } from "../../extensions/runtime/extension-run-bridge.js";
 import type { CodingAgentExtensionToolRuntime } from "../../extensions/runtime/extension-tool-runtime.js";
 import { CodingAgentStopHookContinuationSource } from "../../extensions/runtime/stop-hook-continuation-source.js";
-import type { CodemodeSandboxAssets } from "../../features/codemode/index.js";
+import type { CodemodeLevel, CodemodeSandboxAssets } from "../../features/codemode/index.js";
 import {
 	type CodingAgentPlanModeExtensionRuntime,
 	composePlanModeToolSelection,
@@ -128,7 +128,7 @@ export interface CodingAgentTurnCapabilitySessionAssemblyOptions {
 	readonly activation: CodingAgentTurnCapabilityActivationPort;
 	readonly prompt: CodingAgentTurnCapabilityPromptOptions;
 	readonly codemode?: {
-		readonly readEnabled?: () => boolean;
+		readonly readLevel?: () => CodemodeLevel;
 		readonly sandboxAssets?: CodemodeSandboxAssets;
 	};
 	readonly baseCapabilities: RuntimeCapabilityDefinition;
@@ -399,7 +399,7 @@ export async function createCodingAgentTurnCapabilitySessionAssembly(
 		pluginHandlerLeaseProvider: options.pluginRuntime?.handlerLeaseProvider,
 		readAgentMode: options.activation.readAgentMode,
 		toolDisclosure: options.toolDisclosure,
-		readCodemodeEnabled: options.codemode?.readEnabled,
+		readCodemodeLevel: options.codemode?.readLevel,
 		codemodeSandboxAssets: options.codemode?.sandboxAssets,
 		systemPromptAdvertisedToolNames: options.prompt.systemPromptAdvertisedToolNames,
 		wrapTools: (tools, context) => {

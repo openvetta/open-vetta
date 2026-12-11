@@ -4,6 +4,7 @@ import {
 	CODING_AGENT_COMPACTION_CONFIGURATION_ID,
 	CODING_AGENT_EXPERIMENTAL_CONFIGURATION,
 	CODING_AGENT_TOOLS_CONFIGURATION,
+	type CodemodeLevel,
 	type CodingAgentCompactionConfiguration,
 	type ResolvedCompactionSettings,
 	type ToolDisclosureMode,
@@ -115,7 +116,7 @@ export class DesktopRuntimeConfigurationService {
 	}
 
 	/** 与工具加载同一条路径：每个 Turn 开始时同步读取快照，设置页改动下一轮生效。 */
-	readCodemodeEnabled(): boolean {
+	readCodemodeLevel(): CodemodeLevel {
 		this.synchronize();
 		const lease = this.center.acquire();
 		try {

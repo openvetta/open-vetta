@@ -14,6 +14,7 @@ import { renderCodemodeResult } from "./codemode-result.js";
 import {
 	CODEMODE_TOOL_NAME,
 	type CodemodeCallRecord,
+	type CodemodeLevel,
 	type CodemodeSandboxAssets,
 	type CodemodeToolDetails,
 } from "./contracts.js";
@@ -48,7 +49,18 @@ Only \`text(value)\`, \`console.log()\` and the \`return\` value come back to yo
 
 There is no file system, network, timer, \`require\` or \`import\`; tools are the only way out. Tool calls are real. If the script fails halfway, the calls that already finished are not undone.`;
 
+/** Appended at the `prefer` level. Fixed text, so the prompt cache rebuilds once after a switch and then hits. */
+export const CODEMODE_PREFER_GUIDANCE = `Prefer this tool over stepping through tools one call at a time. Write a script when the task would take three or more tool calls, loops over files or items, runs independent calls that can go in parallel, or needs only a filtered or summarised slice of a large output. Call a tool directly for a single one-off call, and for edits and writes the user should review.`;
+
+export type CodemodeOfferedLevel = Exclude<CodemodeLevel, "off">;
+
+export function codemodeDescription(level: CodemodeOfferedLevel): string {
+	return level === "prefer" ? `${CODEMODE_DESCRIPTION}\n\n${CODEMODE_PREFER_GUIDANCE}` : CODEMODE_DESCRIPTION;
+}
+
 export interface CodemodeToolOptions {
+	/** `auto` lists the tool with the neutral description; `prefer` adds guidance to script multi-step work. */
+	readonly level: CodemodeOfferedLevel;
 	/** The tools a script may call: already wrapped by the turn's interception pipeline. */
 	readonly callable: ReadonlyMap<string, RuntimeToolDefinition>;
 	readonly assets?: CodemodeSandboxAssets;
@@ -60,7 +72,7 @@ export function createCodemodeTool(options: CodemodeToolOptions): RuntimeToolDef
 	return {
 		name: CODEMODE_TOOL_NAME,
 		label: "Code Mode",
-		description: CODEMODE_DESCRIPTION,
+		description: codemodeDescription(options.level),
 		inputSchema: codemodeSchema,
 		modelOrder: CODING_AGENT_MODEL_TOOL_ORDER.codemode,
 		execute: (request) => executeCodemode(request, options),

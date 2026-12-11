@@ -125,27 +125,29 @@ describe("DesktopRuntimeConfigurationService", () => {
 		await harness.service.close();
 	});
 
-	it("keeps codemode off by default and persists the switch to settings.experimental", async () => {
+	it("keeps codemode off by default and persists the level to settings.experimental", async () => {
 		const harness = createHarness();
-		expect(harness.service.readCodemodeEnabled()).toBe(false);
+		expect(harness.service.readCodemodeLevel()).toBe("off");
 
-		await harness.service.set(CODING_AGENT_EXPERIMENTAL_CONFIGURATION_ID, { codemode: true });
-		expect(harness.readAgentSettings().experimental).toEqual({ codemode: true });
-		expect(harness.service.readCodemodeEnabled()).toBe(true);
+		await harness.service.set(CODING_AGENT_EXPERIMENTAL_CONFIGURATION_ID, { codemode: "prefer" });
+		expect(harness.readAgentSettings().experimental).toEqual({ codemode: "prefer" });
+		expect(harness.service.readCodemodeLevel()).toBe("prefer");
 
-		await harness.service.set(CODING_AGENT_EXPERIMENTAL_CONFIGURATION_ID, { codemode: false });
-		expect(harness.readAgentSettings().experimental).toEqual({ codemode: false });
-		expect(harness.service.readCodemodeEnabled()).toBe(false);
+		await harness.service.set(CODING_AGENT_EXPERIMENTAL_CONFIGURATION_ID, { codemode: "off" });
+		expect(harness.service.readCodemodeLevel()).toBe("off");
 		await expect(
-			harness.service.set(CODING_AGENT_EXPERIMENTAL_CONFIGURATION_ID, { codemode: "yes" }),
+			harness.service.set(CODING_AGENT_EXPERIMENTAL_CONFIGURATION_ID, { codemode: "always" }),
 		).rejects.toThrow("codemode");
 		await harness.service.close();
 	});
 
-	it("reads a previously saved codemode switch from agent settings", async () => {
-		const harness = createHarness({ experimental: { codemode: true } });
-		expect(harness.service.readCodemodeEnabled()).toBe(true);
-		await harness.service.close();
+	it("reads a codemode switch saved before the levels existed", async () => {
+		const on = createHarness({ experimental: { codemode: true } });
+		expect(on.service.readCodemodeLevel()).toBe("auto");
+		await on.service.close();
+		const off = createHarness({ experimental: { codemode: false } });
+		expect(off.service.readCodemodeLevel()).toBe("off");
+		await off.service.close();
 	});
 
 	it("persists OCR configuration independently and preserves its local default", async () => {

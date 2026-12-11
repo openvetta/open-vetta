@@ -9,7 +9,12 @@ import type {
 } from "@vetta/runtime-core/kernel";
 import type { RuntimeToolProjectionPipeline } from "@vetta/runtime-tools";
 import { filterAgentTools } from "../agent-configuration/resource-selection.js";
-import { CODEMODE_TOOL_NAME, type CodemodeSandboxAssets, createCodemodeTool } from "../features/codemode/index.js";
+import {
+	CODEMODE_TOOL_NAME,
+	type CodemodeLevel,
+	type CodemodeSandboxAssets,
+	createCodemodeTool,
+} from "../features/codemode/index.js";
 import type {
 	CodingAgentPluginMcpToolComposer,
 	CodingAgentSystemPromptOptionsResolver,
@@ -47,8 +52,8 @@ export interface CodingAgentModelCallFrameComposerOptions {
 	readonly readAgentMode?: () => string | undefined;
 	/** Decides which eligible tools are sent in full and which only appear in the deferred index. */
 	readonly toolDisclosure?: CodingAgentToolDisclosurePort;
-	/** Experimental: adds the `codemode` tool when this returns true. Read on every model call. */
-	readonly readCodemodeEnabled?: () => boolean;
+	/** Experimental: how the `codemode` tool is offered. Read on every model call; absent means `off`. */
+	readonly readCodemodeLevel?: () => CodemodeLevel;
 	readonly codemodeSandboxAssets?: CodemodeSandboxAssets;
 	readonly pluginRunOrchestrator?: CodingAgentModelCallPluginRunPort;
 	readonly pluginToolRuntime?: CodingAgentModelCallPluginToolPort;
@@ -283,7 +288,8 @@ export class CodingAgentModelCallFrameComposer implements ModelCallFrameComposer
 		eligible: ReadonlyMap<string, RuntimeToolDefinition>,
 		prepared: PreparedModelCallFrame,
 	): ReadonlyMap<string, RuntimeToolDefinition> {
-		if (!this.options.readCodemodeEnabled?.()) return listed;
+		const level = this.options.readCodemodeLevel?.() ?? "off";
+		if (level === "off") return listed;
 		// An explicit tool list is the caller's complete tool surface.
 		if (prepared.activation.mode === "explicit" || prepared.override) return listed;
 		if (this.options.allowsTool && !this.options.allowsTool(CODEMODE_TOOL_NAME)) return listed;
@@ -291,7 +297,7 @@ export class CodingAgentModelCallFrameComposer implements ModelCallFrameComposer
 		callable.delete(CODEMODE_TOOL_NAME);
 		callable.delete(TOOL_SEARCH_TOOL_NAME);
 		const wrapped = this.options.wrapTools?.(callable, prepared.effectiveContext) ?? callable;
-		const codemode = createCodemodeTool({ callable: wrapped, assets: this.options.codemodeSandboxAssets });
+		const codemode = createCodemodeTool({ level, callable: wrapped, assets: this.options.codemodeSandboxAssets });
 		return new Map([...listed, [CODEMODE_TOOL_NAME, codemode]]);
 	}
 

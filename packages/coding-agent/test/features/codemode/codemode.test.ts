@@ -1,6 +1,11 @@
 import type { ModelCallFrameCompositionContext, RuntimeToolDefinition } from "@vetta/runtime-core/kernel";
 import { describe, expect, it } from "vitest";
-import { CODEMODE_TOOL_NAME, type CodemodeToolDetails } from "../../../src/features/codemode/index.js";
+import {
+	CODEMODE_DESCRIPTION,
+	CODEMODE_PREFER_GUIDANCE,
+	CODEMODE_TOOL_NAME,
+	type CodemodeToolDetails,
+} from "../../../src/features/codemode/index.js";
 import { isToolVisibleInPlanMode } from "../../../src/features/plan-mode/plan-mode-tool-policy.js";
 import { CodingAgentToolDisclosureRuntime } from "../../../src/features/tool-disclosure/index.js";
 import {
@@ -14,7 +19,7 @@ const DEFERRED = "mcp__docs__lookup";
 describe("codemode tool in the model call frame", () => {
 	it("leaves the frame untouched while the experiment is off", async () => {
 		const baseline = await compose({});
-		const off = await compose({ readCodemodeEnabled: () => false });
+		const off = await compose({ readCodemodeLevel: () => "off" });
 
 		expect([...off.frame.tools.keys()]).toEqual([...baseline.frame.tools.keys()]);
 		expect(off.frame.tools.has(CODEMODE_TOOL_NAME)).toBe(false);
@@ -23,7 +28,7 @@ describe("codemode tool in the model call frame", () => {
 
 	it("adds only the codemode tool when the experiment is on", async () => {
 		const baseline = await compose({});
-		const on = await compose({ readCodemodeEnabled: () => true });
+		const on = await compose({ readCodemodeLevel: () => "auto" });
 
 		expect([...on.frame.tools.keys()]).toEqual([...baseline.frame.tools.keys(), CODEMODE_TOOL_NAME]);
 		expect(on.frame.instructions).toEqual(baseline.frame.instructions);
@@ -31,13 +36,26 @@ describe("codemode tool in the model call frame", () => {
 		expect(on.frame.tools.get(CODEMODE_TOOL_NAME)?.description).toContain("tools.<identifier>");
 	});
 
+	it("lists the neutral description at auto and adds the scripting guidance at prefer", async () => {
+		const auto = await compose({ readCodemodeLevel: () => "auto" });
+		const prefer = await compose({ readCodemodeLevel: () => "prefer" });
+		const autoDescription = auto.frame.tools.get(CODEMODE_TOOL_NAME)?.description ?? "";
+		const preferDescription = prefer.frame.tools.get(CODEMODE_TOOL_NAME)?.description ?? "";
+
+		expect(autoDescription).toBe(CODEMODE_DESCRIPTION);
+		expect(autoDescription).not.toContain("Prefer this tool");
+		expect(preferDescription.startsWith(CODEMODE_DESCRIPTION)).toBe(true);
+		expect(preferDescription).toContain(CODEMODE_PREFER_GUIDANCE);
+		expect(prefer.frame.instructions).toEqual(auto.frame.instructions);
+	});
+
 	it("does not add it to an explicit tool list or for tools the session does not allow", async () => {
 		const explicit = await compose({
-			readCodemodeEnabled: () => true,
+			readCodemodeLevel: () => "auto",
 			resolveExtensionToolActivation: () => ({ mode: "explicit", toolNames: ["read"] }),
 		});
 		const denied = await compose({
-			readCodemodeEnabled: () => true,
+			readCodemodeLevel: () => "auto",
 			allowsTool: (name) => name !== CODEMODE_TOOL_NAME,
 		});
 
@@ -57,7 +75,7 @@ describe("codemode scripts", () => {
 			runs += 1;
 			return { content: [{ type: "text" as const, text: "page body" }] };
 		};
-		const { frame, disclosure } = await compose({ readCodemodeEnabled: () => true }, { lookup });
+		const { frame, disclosure } = await compose({ readCodemodeLevel: () => "auto" }, { lookup });
 
 		const result = await runScript(frame.tools, `return await tools.${DEFERRED}({ query: "x" });`);
 
@@ -68,7 +86,7 @@ describe("codemode scripts", () => {
 	});
 
 	it("returns only the script output and records every nested call", async () => {
-		const { frame } = await compose({ readCodemodeEnabled: () => true });
+		const { frame } = await compose({ readCodemodeLevel: () => "auto" });
 
 		const result = await runScript(
 			frame.tools,
@@ -101,7 +119,7 @@ describe("codemode scripts", () => {
 	it("records the full result length even when the summary is cut", async () => {
 		const body = "x".repeat(950);
 		const { frame } = await compose(
-			{ readCodemodeEnabled: () => true },
+			{ readCodemodeLevel: () => "auto" },
 			{ lookup: async () => ({ content: [{ type: "text", text: body }] }) },
 		);
 
@@ -115,7 +133,7 @@ describe("codemode scripts", () => {
 	it("passes the nested call id and parent request fields to the tool", async () => {
 		const seen: string[] = [];
 		const { frame } = await compose(
-			{ readCodemodeEnabled: () => true },
+			{ readCodemodeLevel: () => "auto" },
 			{
 				lookup: async (request) => {
 					seen.push(`${request.sessionId}/${request.turnId}/${request.toolCallId}`);
@@ -141,7 +159,7 @@ describe("codemode scripts", () => {
 		};
 		const { frame } = await compose(
 			{
-				readCodemodeEnabled: () => true,
+				readCodemodeLevel: () => "auto",
 				wrapTools: (tools) =>
 					new Map(
 						[...tools].map(([name, tool]) => [
@@ -171,7 +189,7 @@ describe("codemode scripts", () => {
 	});
 
 	it("rejects invalid nested input before the tool runs", async () => {
-		const { frame } = await compose({ readCodemodeEnabled: () => true });
+		const { frame } = await compose({ readCodemodeLevel: () => "auto" });
 
 		const result = await runScript(
 			frame.tools,
@@ -184,7 +202,7 @@ describe("codemode scripts", () => {
 
 	it("turns a tool error result into a rejection with the tool's text", async () => {
 		const { frame } = await compose(
-			{ readCodemodeEnabled: () => true },
+			{ readCodemodeLevel: () => "auto" },
 			{
 				lookup: async () => ({ content: [{ type: "text", text: "no such page" }], isError: true }),
 			},
@@ -200,7 +218,7 @@ describe("codemode scripts", () => {
 
 	it("hands image results to the script as content blocks", async () => {
 		const { frame } = await compose(
-			{ readCodemodeEnabled: () => true },
+			{ readCodemodeLevel: () => "auto" },
 			{
 				lookup: async () => ({
 					content: [
@@ -226,7 +244,7 @@ describe("codemode scripts", () => {
 	});
 
 	it("reports a failing script with its partial output", async () => {
-		const { frame } = await compose({ readCodemodeEnabled: () => true });
+		const { frame } = await compose({ readCodemodeLevel: () => "auto" });
 
 		const result = await runScript(frame.tools, `text("before"); throw new Error("boom");`);
 
@@ -239,7 +257,7 @@ describe("codemode scripts", () => {
 	});
 
 	it("says so when a script produces nothing", async () => {
-		const { frame } = await compose({ readCodemodeEnabled: () => true });
+		const { frame } = await compose({ readCodemodeLevel: () => "auto" });
 
 		const result = await runScript(frame.tools, `const unused = 1;`);
 
@@ -248,7 +266,7 @@ describe("codemode scripts", () => {
 
 	it("ends the script as aborted when the signal fires during a nested call", async () => {
 		const { frame } = await compose(
-			{ readCodemodeEnabled: () => true },
+			{ readCodemodeLevel: () => "auto" },
 			{
 				lookup: (request) =>
 					new Promise((_, reject) => {
@@ -268,7 +286,7 @@ describe("codemode scripts", () => {
 	});
 
 	it("answers api() lookups from the callable tools", async () => {
-		const { frame } = await compose({ readCodemodeEnabled: () => true });
+		const { frame } = await compose({ readCodemodeLevel: () => "auto" });
 
 		const result = await runScript(frame.tools, `return await api("${DEFERRED}");`);
 

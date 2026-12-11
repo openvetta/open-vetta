@@ -1,5 +1,13 @@
 export const CODEMODE_TOOL_NAME = "codemode";
 
+export const CODEMODE_LEVELS = ["off", "auto", "prefer"] as const;
+
+/**
+ * How far the host offers the `codemode` tool. `off` leaves it out, `auto` lists it with the neutral
+ * description and the model decides, `prefer` adds guidance to the description to script multi-step work.
+ */
+export type CodemodeLevel = (typeof CODEMODE_LEVELS)[number];
+
 /** Where the host keeps the sandbox worker and the QuickJS wasm when coding-agent is bundled. */
 export interface CodemodeSandboxAssets {
 	readonly workerUrl: string | URL;
