@@ -66,7 +66,7 @@ describe("codemode worker admission", () => {
 
 describe("codemode scripts under the worker limit", () => {
 	it("queues a script behind a running one and frees the slot when each finishes", async () => {
-		const tool = createCodemodeTool({ callable: new Map(), admission: new WorkerAdmission(1) });
+		const tool = createCodemodeTool({ level: "auto", callable: new Map(), admission: new WorkerAdmission(1) });
 		const run = (code: string) =>
 			tool.execute({
 				sessionId: "s",
@@ -89,7 +89,7 @@ describe("codemode scripts under the worker limit", () => {
 		const admission = new WorkerAdmission(1);
 		const held = await admission.reserve();
 		const controller = new AbortController();
-		const tool = createCodemodeTool({ callable: new Map(), admission });
+		const tool = createCodemodeTool({ level: "auto", callable: new Map(), admission });
 		const pending = tool.execute({
 			sessionId: "s",
 			turnId: "t",
