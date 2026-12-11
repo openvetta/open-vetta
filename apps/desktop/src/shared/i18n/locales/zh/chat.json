@@ -1256,7 +1256,6 @@
 		"donePrefix_other": "完成 {{count}} 次",
 		"runningPrefix": "正在运行",
 		"suffix_other": "任务",
-		"failedCount_other": "· {{count}} 次失败",
 		"calls_other": "{{count}} 次调用",
 		"untitled": "未命名脚本",
 		"state": {

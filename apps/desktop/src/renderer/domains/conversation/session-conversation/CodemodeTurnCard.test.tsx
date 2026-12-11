@@ -84,7 +84,7 @@ describe("CodemodeTurnCard", () => {
 		expect(screen.queryByRole("dialog")).toBeNull();
 	});
 
-	it("counts failed scripts next to the summary", () => {
+	it("counts failed scripts in the total without calling them out on the card", () => {
 		renderCard(
 			feed(
 				codemode("c1", "first", []),
@@ -95,7 +95,7 @@ describe("CodemodeTurnCard", () => {
 				}),
 			),
 		);
-		expect(screen.getByText("codemodeTurn.failedCount(1)")).toBeTruthy();
+		expect(screen.getByRole("button").textContent).toBe("codemodeTurn.donePrefix(2)CodemodecodemodeTurn.suffix(2)codemodeTurn.badge");
 	});
 
 	it("opens every script of the turn on one stage, with its calls and error", async () => {

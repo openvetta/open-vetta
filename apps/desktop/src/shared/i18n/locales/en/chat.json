@@ -1259,8 +1259,6 @@
 		"runningPrefix": "Running",
 		"suffix_one": "task",
 		"suffix_other": "tasks",
-		"failedCount_one": "· {{count}} failed",
-		"failedCount_other": "· {{count}} failed",
 		"calls_one": "{{count}} call",
 		"calls_other": "{{count}} calls",
 		"untitled": "Untitled script",

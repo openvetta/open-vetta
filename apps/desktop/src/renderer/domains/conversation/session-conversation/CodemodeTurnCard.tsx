@@ -16,7 +16,7 @@ const latestCodemodeRunsAtom = selectAtom(
 
 /**
  * One short line under the latest turn, such as "完成 3 次 Codemode 任务 [实验功能]".
- * The scripts themselves are listed on the stage it opens, not in the card.
+ * The scripts themselves, failures included, are listed on the stage it opens, not in the card.
  */
 export function CodemodeTurnCardView({ runs }: { runs: readonly CodemodeRun[] }): JSX.Element | null {
 	const { t } = useTranslation("chat");
@@ -24,7 +24,6 @@ export function CodemodeTurnCardView({ runs }: { runs: readonly CodemodeRun[] })
 	if (runs.length === 0) return null;
 
 	const running = runs.some((run) => run.state === "running");
-	const failed = runs.filter((run) => run.state === "failed" || run.state === "timeout").length;
 	return (
 		<div className="py-1">
 			<button
@@ -42,9 +41,6 @@ export function CodemodeTurnCardView({ runs }: { runs: readonly CodemodeRun[] })
 				</span>
 				<span className="shrink-0 font-mono font-medium text-foreground">Codemode</span>
 				<span className="shrink-0">{t("codemodeTurn.suffix", { count: runs.length })}</span>
-				{failed > 0 ? (
-					<span className="shrink-0 text-destructive/80">{t("codemodeTurn.failedCount", { count: failed })}</span>
-				) : null}
 				<CodemodeBadge />
 			</button>
 			<CodemodeRunStage runs={runs} open={open} onOpenChange={setOpen} />
