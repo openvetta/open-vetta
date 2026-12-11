@@ -1,0 +1,65 @@
+// @vitest-environment jsdom
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+
+const stylesCss = readFileSync(join(import.meta.dirname, "styles.css"), "utf8");
+
+/** 只取不在 @layer 里、按平台改玻璃外观的那几条规则：整份样式里的 Tailwind 指令 jsdom 解析不了。 */
+function glassPlatformRules(): string {
+	const rules = stylesCss.match(/:root:not\(\[data-platform="mac"\]\)[^{]*\{[^}]*\}/g) ?? [];
+	expect(rules.length, "missing platform glass rules").toBeGreaterThan(0);
+	return rules.join("\n");
+}
+
+function mount(platform: "mac" | "windows" | "linux", slot: "tooltip" | "popover-bubble"): HTMLElement {
+	const style = document.createElement("style");
+	style.textContent = glassPlatformRules();
+	document.head.append(style);
+	document.documentElement.dataset.platform = platform;
+	document.documentElement.dataset.mode = "dark";
+	document.body.innerHTML = `
+		<div data-slot="${slot}" data-variant="glass">
+			<svg data-slot="bubble-shadow"></svg>
+			<span data-slot="bubble-surface"></span>
+			<svg data-slot="bubble-sheen"></svg>
+		</div>
+		<div data-slot="button-group" data-variant="glass"></div>`;
+	return document.body;
+}
+
+function computed(root: HTMLElement, slot: string): CSSStyleDeclaration {
+	const element = root.querySelector<HTMLElement>(`[data-slot="${slot}"]`);
+	if (!element) throw new Error(`missing ${slot}`);
+	return getComputedStyle(element);
+}
+
+afterEach(() => {
+	document.head.innerHTML = "";
+	document.body.innerHTML = "";
+});
+
+describe("glass is only drawn on macOS", () => {
+	for (const platform of ["windows", "linux"] as const) {
+		for (const slot of ["tooltip", "popover-bubble"] as const) {
+			it(`${slot} on ${platform} drops shadow and sheen and uses a solid surface`, () => {
+				const root = mount(platform, slot);
+				expect(computed(root, "bubble-shadow").display).toBe("none");
+				expect(computed(root, "bubble-sheen").display).toBe("none");
+				expect(computed(root, "bubble-surface").backgroundColor).toBe("var(--popover)");
+			});
+		}
+
+		it(`button group on ${platform} drops blur and dark shadow`, () => {
+			const root = mount(platform, "tooltip");
+			expect(computed(root, "button-group").boxShadow).toBe("none");
+		});
+	}
+
+	it("macOS keeps the glass layers", () => {
+		const root = mount("mac", "tooltip");
+		expect(computed(root, "bubble-shadow").display).not.toBe("none");
+		expect(computed(root, "bubble-sheen").display).not.toBe("none");
+		expect(computed(root, "button-group").boxShadow).not.toBe("none");
+	});
+});

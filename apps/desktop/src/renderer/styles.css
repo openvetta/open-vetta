@@ -513,15 +513,29 @@ textarea:disabled,
 	border-right-width: 1px;
 }
 
-/* Windows 上玻璃按钮组按扁平画：窗口 chrome 由 DWM 平涂，没有 macOS 那层透明与阴影做过渡，
-   深色下的内高光、投影和背景模糊会显得突兀。按钮组组件本身不判断平台，这是应用层的取舍。 */
-:root[data-platform="windows"] [data-slot="button-group"][data-variant="glass"] {
+/* 玻璃只在 macOS 上画，其余平台按扁平画：Windows / Linux 的窗口底是不透明平涂，没有 macOS 毛玻璃窗口
+   那层透明与阴影做过渡，深色下的内高光、投影和背景模糊会显得突兀。组件本身不判断平台，这是应用层的取舍。 */
+:root:not([data-platform="mac"]) [data-slot="button-group"][data-variant="glass"] {
 	backdrop-filter: none;
 }
 
 /* 阴影只在深色下清：浅色玻璃本来就不加阴影，调用方自带的阴影（如启动器的浮动按钮组）要留着。 */
-:root[data-platform="windows"][data-mode="dark"] [data-slot="button-group"][data-variant="glass"] {
+:root:not([data-platform="mac"])[data-mode="dark"] [data-slot="button-group"][data-variant="glass"] {
 	box-shadow: none;
+}
+
+/* 气泡（悬停提示、点击弹出的同款浮层）同理：去掉投影和内高光，底改回实色、不模糊，与气泡的 flat 一致。 */
+:root:not([data-platform="mac"])
+	:is([data-slot="tooltip"], [data-slot="popover-bubble"])[data-variant="glass"]
+	> :is([data-slot="bubble-shadow"], [data-slot="bubble-sheen"]) {
+	display: none;
+}
+
+:root:not([data-platform="mac"])
+	:is([data-slot="tooltip"], [data-slot="popover-bubble"])[data-variant="glass"]
+	> [data-slot="bubble-surface"] {
+	background-color: var(--popover);
+	backdrop-filter: none;
 }
 
 /* 侧边栏顶栏内容与主页头对齐。h-11 自身居中：顶栏从 y=0 起算、中线 22 偏上，
