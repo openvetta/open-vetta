@@ -86,5 +86,7 @@ export interface ShellCandidate {
 	path: string;
 	kind: "powershell" | "posix" | "cmd" | "wsl-launcher" | "unknown";
 	name: string;
+	/** 同种壳的区分名，例如 `PowerShell 7` 与 `Windows PowerShell 5.1`；界面优先显示它。 */
+	qualifier?: string;
 	version?: string;
 }

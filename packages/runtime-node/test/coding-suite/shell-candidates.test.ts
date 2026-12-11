@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { detectShellCandidates } from "../../src/coding/index.js";
+import { detectShellCandidates, extractVersion } from "../../src/coding/index.js";
 
 function exists(...paths: string[]): (path: string) => boolean {
 	const set = new Set(paths.map((path) => path.toLowerCase()));
@@ -40,7 +40,7 @@ describe("shell 候选探测", () => {
 		expect(candidates.map((candidate) => candidate.path)).toEqual([PWSH, GIT_BASH, CMD]);
 		expect(candidates.map((candidate) => candidate.kind)).toEqual(["powershell", "posix", "cmd"]);
 		expect(candidates[1]?.name).toBe("Git Bash");
-		expect(candidates[0]?.version).toBe("PowerShell 7.4.0");
+		expect(candidates[0]?.version).toBe("7.4.0");
 	});
 
 	it("Git Bash 靠 where git 反推：Git 装在非默认目录时也能列出", () => {
@@ -90,7 +90,7 @@ describe("shell 候选探测", () => {
 			run: () => ({ status: 1, stdout: "" }),
 		});
 
-		expect(candidates).toEqual([{ path: CMD, kind: "cmd", name: "Command Prompt" }]);
+		expect(candidates).toEqual([{ path: CMD, kind: "cmd", name: "cmd" }]);
 	});
 
 	it("POSIX 平台列出 bash / zsh，且路径不重复", () => {
@@ -103,5 +103,94 @@ describe("shell 候选探测", () => {
 		});
 
 		expect(candidates.map((candidate) => candidate.path)).toEqual(["/bin/bash", "/bin/zsh"]);
+	});
+});
+
+/**
+ * 一台机器同时装 pwsh 7 和 Windows PowerShell 是常态。两个候选都叫 `PowerShell` 的话，
+ * 设置页下拉里就是两行一样的字，用户没法选。这里锁住「同种壳可区分」这个结果。
+ */
+describe("同种 shell 的区分名", () => {
+	const PWSH5 = "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe";
+
+	it("pwsh 7 与 Windows PowerShell 5.1 各自带上主版本，不再都叫 PowerShell", () => {
+		const candidates = detectShellCandidates({
+			platform: "win32",
+			env: {},
+			fileExists: exists(PWSH, PWSH5),
+			findExecutable: found([
+				["pwsh.exe", PWSH],
+				["powershell.exe", PWSH5],
+			]),
+			run: runVersion({ [PWSH.toLowerCase()]: "PowerShell 7.6.11", [PWSH5.toLowerCase()]: "5.1.26100.1882" }),
+		});
+
+		expect(candidates.map((candidate) => candidate.qualifier)).toEqual(["PowerShell 7", "Windows PowerShell 5.1"]);
+		// name 保持短名：别处按名字分类，不跟着版本变。
+		expect(candidates.map((candidate) => candidate.name)).toEqual(["PowerShell", "PowerShell"]);
+	});
+
+	it("Git Bash 与 cmd 不额外加版本：一台机器通常只有一份，加了反而啰嗦", () => {
+		const candidates = detectShellCandidates({
+			platform: "win32",
+			env: {},
+			fileExists: exists(GIT_BASH, CMD),
+			findExecutable: found([
+				["git.exe", GIT_EXE],
+				["cmd.exe", CMD],
+			]),
+			run: runVersion({
+				[GIT_BASH.toLowerCase()]: "GNU bash, version 5.2.37(1)-release (x86_64-pc-msys)",
+				[CMD.toLowerCase()]: "Microsoft Windows [版本 10.0.26100.4946]",
+			}),
+		});
+
+		expect(candidates.map((candidate) => candidate.qualifier)).toEqual([undefined, undefined]);
+	});
+
+	it("取不到版本时没有区分名，界面退回短名而不是显示空标签", () => {
+		const candidates = detectShellCandidates({
+			platform: "win32",
+			env: {},
+			fileExists: exists(PWSH),
+			findExecutable: found([["pwsh.exe", PWSH]]),
+			run: () => ({ status: 1, stdout: "" }),
+		});
+
+		expect(candidates).toEqual([{ path: PWSH, kind: "powershell", name: "PowerShell" }]);
+	});
+});
+
+/**
+ * 各家的 `--version` 输出长度和内容都不一样，直接透传会让设置页下拉一项比一项长。
+ * 这里锁住「只留版本号」这个结果，并覆盖本地化输出（中文 Windows 的 cmd 写「版本」）。
+ */
+describe("版本号提取", () => {
+	it("bash：去掉 release 与架构，只留版本号", () => {
+		expect(
+			extractVersion(
+				"GNU bash, version 5.2.37(1)-release (x86_64-pc-msys)\nCopyright (C) 2022 Free Software Foundation",
+			),
+		).toBe("5.2.37");
+	});
+
+	it("cmd：从方括号里取，中英文都认", () => {
+		expect(extractVersion("Microsoft Windows [版本 10.0.26100.4946]")).toBe("10.0.26100.4946");
+		expect(extractVersion("Microsoft Windows [Version 10.0.22621.2861]")).toBe("10.0.22621.2861");
+	});
+
+	it("pwsh：首行只有名字和版本号", () => {
+		expect(extractVersion("PowerShell 7.6.11")).toBe("7.6.11");
+	});
+
+	it("首行没有版本号时继续往下找", () => {
+		expect(extractVersion("Windows PowerShell\nCopyright (C) Microsoft Corporation.\n\n5.1.26100.1882")).toBe(
+			"5.1.26100.1882",
+		);
+	});
+
+	it("完全取不到版本时返回 undefined，界面不显示版本而不是显示半句废话", () => {
+		expect(extractVersion("")).toBeUndefined();
+		expect(extractVersion("unknown\n")).toBeUndefined();
 	});
 });

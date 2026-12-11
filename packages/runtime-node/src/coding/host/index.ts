@@ -72,6 +72,7 @@ export {
 export {
 	type DetectShellCandidatesOptions,
 	detectShellCandidates,
+	extractVersion,
 	type ShellCandidate,
 } from "./shell-candidates.js";
 export {
