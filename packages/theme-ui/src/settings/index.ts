@@ -1,3 +1,5 @@
+export type { AboutSettingsLink, AboutSettingsViewProps } from "./AboutSettingsView";
+export { AboutSettingsView } from "./AboutSettingsView";
 export type {
 	AppshotPermissionStatusView,
 	AppshotSettingsViewLabels,

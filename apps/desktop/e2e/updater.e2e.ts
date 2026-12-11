@@ -39,7 +39,7 @@ describe("Vetta Desktop packaged updater", () => {
 		// Exercise an existing installation with first-run setup already completed.
 		await browser.execute((setupKey) => {
 			localStorage.setItem(setupKey, "1");
-			window.location.hash = "/settings/general";
+			window.location.hash = "/settings/about";
 		}, SETUP_WIZARD_STORAGE_KEY);
 		await browser.refresh();
 		const checkButton = await $('[data-testid="updater-check"]').getElement();

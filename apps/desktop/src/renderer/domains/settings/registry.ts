@@ -21,7 +21,8 @@ export type SettingsTabLabelKey =
 	| "tabPermissions"
 	| "tabRemote"
 	| "tabSshHosts"
-	| "tabExperimental";
+	| "tabExperimental"
+	| "tabAbout";
 
 export interface SettingsTabRegistration {
 	key: SettingsTab;
@@ -229,6 +230,13 @@ export const SETTINGS_TABS: readonly SettingsTabRegistration[] = [
 		group: "data",
 	},
 	{
+		key: "about",
+		label: "关于 Vetta",
+		labelKey: "tabAbout",
+		icon: "icon-[mdi--information-outline]",
+		iconBackgroundClass: "bg-settings-icon-4",
+	},
+	{
 		key: "extensions",
 		label: "更多选项",
 		labelKey: "tabExtensions",
@@ -247,6 +255,8 @@ export const SETTINGS_SECTIONS = [
 	{ tab: "general", id: "general-network", title: "网络代理", titleKey: "section_general-network" },
 	{ tab: "general", id: "general-app", title: "应用", titleKey: "section_general-app" },
 	{ tab: "general", id: "general-developer", title: "开发者", titleKey: "section_general-developer" },
+	{ tab: "about", id: "about-version", title: "版本", titleKey: "section_about-version" },
+	{ tab: "about", id: "about-community", title: "社区与链接", titleKey: "section_about-community" },
 	{ tab: "launcher", id: "launcher-features", title: "能做什么", titleKey: "section_launcher-features" },
 	{ tab: "launcher", id: "launcher-shortcut", title: "快捷键", titleKey: "section_launcher-shortcut" },
 	{ tab: "remote", id: "remote-devices", title: "已配对的手机", titleKey: "section_remote-devices" },

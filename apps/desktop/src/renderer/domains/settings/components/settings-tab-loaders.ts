@@ -25,6 +25,7 @@ export const SETTINGS_TAB_LOADERS = {
 	spaces: async () => ({ default: (await import("./SpacesSettings")).SpacesSettings }),
 	storage: async () => ({ default: (await import("./StorageSettings")).StorageSettings }),
 	shortcuts: async () => ({ default: (await import("./ShortcutsSettings")).ShortcutsSettings }),
+	about: async () => ({ default: (await import("./AboutSettings")).AboutSettings }),
 	webhook: async () => ({ default: (await import("./WebhookSettings")).WebhookSettings }),
 } satisfies Record<Exclude<SettingsTab, "mcp">, SettingsTabLoader>;
 

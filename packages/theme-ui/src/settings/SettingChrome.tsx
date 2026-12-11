@@ -40,17 +40,21 @@ export function SettingRow({
 	description,
 	children,
 	border = true,
+	icon,
 }: {
 	title: string;
 	description?: string;
 	children: ReactNode;
 	border?: boolean;
+	/** 标题前的图标，如品牌标识。 */
+	icon?: ReactNode;
 }): JSX.Element {
 	return (
 		<div
 			className={cn("relative flex items-center justify-between gap-6 px-4 py-2.5", border && SETTING_ROW_LINE_CLASS)}
 		>
 			<div className="flex min-w-0 flex-1 basis-0 items-center gap-1.5">
+				{icon ? <span className="mr-1 flex shrink-0 items-center text-foreground">{icon}</span> : null}
 				<span className="truncate text-[13px] font-medium text-foreground" title={title}>
 					{title}
 				</span>

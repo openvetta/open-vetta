@@ -1,7 +1,4 @@
 import { NOTIFICATION_SOUND_WAVEFORMS } from "@shared/audio/notification-sound-waveforms";
-import { openVettaGithub } from "@shared/github";
-import { useUpdateCheckerModel } from "@shared/hooks/useUpdateCheckerModel";
-import { UpdateCheckerAction } from "@vetta-org/theme-ui/overlays";
 import { GeneralSettingsView as ThemeGeneralSettingsView } from "@vetta-org/theme-ui/settings";
 import { BUILTIN_NOTIFICATION_SOUND_IDS, isBuiltinNotificationSoundId } from "@/shared/notification-preferences";
 import { SETTINGS_SECTION } from "../registry";
@@ -13,9 +10,8 @@ export interface GeneralSettingsViewProps {
 	model: GeneralSettingsModel;
 }
 
-/** Thin host adapter: model + updater pieces for SettingRow (no components/ui host chrome). */
+/** Thin host adapter: model + proxy section for the theme-ui general page. */
 export function GeneralSettingsView({ model }: GeneralSettingsViewProps): JSX.Element {
-	const updates = useUpdateCheckerModel();
 	const proxy = useProxySettingsModel();
 
 	return (
@@ -30,17 +26,6 @@ export function GeneralSettingsView({ model }: GeneralSettingsViewProps): JSX.El
 			workspacePath={model.workspacePath}
 			onSelectWorkspace={() => void model.actions.selectWorkspace()}
 			onResetWorkspace={() => void model.actions.resetWorkspace()}
-			updatesDescription={updates.statusText}
-			updatesAction={
-				<UpdateCheckerAction
-					checking={updates.checking}
-					labels={updates.labels}
-					onCheck={updates.onCheck}
-					onViewCurrent={updates.onViewCurrent}
-					phase={updates.phase}
-					progress={updates.progress}
-				/>
-			}
 			executionMode={model.executionMode}
 			onExecutionModeChange={(mode) => void model.actions.changeExecutionMode(mode)}
 			sandboxUnavailableReason={model.sandboxUnavailableReason}
@@ -81,7 +66,6 @@ export function GeneralSettingsView({ model }: GeneralSettingsViewProps): JSX.El
 			onDebugChange={model.actions.toggleDebug}
 			onExportDiagnostics={model.actions.exportDiagnostics}
 			onStartAppGuide={model.actions.startAppGuide}
-			onOpenGithub={openVettaGithub}
 			networkSection={<ProxySettingsSection model={proxy} />}
 		/>
 	);
