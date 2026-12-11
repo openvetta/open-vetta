@@ -2329,6 +2329,8 @@
   "aboutWebsite": "www.openvetta.com",
   "aboutWebsiteDescription": "The official Vetta website",
   "aboutWebsiteAction": "Visit",
+  "aboutEmailDescription": "Reach the Vetta team by email",
+  "aboutEmailAction": "Send email",
   "tabExperimental": "Experimental",
   "tabSshHosts": "SSH hosts",
   "section_ssh-hosts-list": "Host list",

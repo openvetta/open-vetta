@@ -2329,6 +2329,8 @@
   "aboutWebsite": "www.openvetta.com",
   "aboutWebsiteDescription": "Vetta 官方网站",
   "aboutWebsiteAction": "访问",
+  "aboutEmailDescription": "通过邮件联系 Vetta 团队",
+  "aboutEmailAction": "发邮件",
   "tabExperimental": "实验性功能",
   "tabSshHosts": "SSH 主机",
   "section_ssh-hosts-list": "主机列表",

@@ -41,7 +41,7 @@ describe("AboutSettings", () => {
 		expect(screen.getByTestId("updater-check")).toBeTruthy();
 	});
 
-	it("链接按官网、GitHub、Discord、X 排列，各自打开对应地址", async () => {
+	it("链接按官网、GitHub、Discord、X、邮箱排列，各自打开对应地址", async () => {
 		const { openExternal } = await renderAbout();
 		const buttons = screen
 			.getAllByRole("button")
@@ -51,6 +51,7 @@ describe("AboutSettings", () => {
 					settings.githubStarAction,
 					settings.aboutDiscordAction,
 					settings.aboutXAction,
+					settings.aboutEmailAction,
 				].includes(button.textContent ?? ""),
 			);
 		for (const button of buttons) fireEvent.click(button);
@@ -59,6 +60,7 @@ describe("AboutSettings", () => {
 			"https://github.com/openvetta/open-vetta",
 			"https://discord.gg/qGqkk22Vg9",
 			"https://x.com/openvetta",
+			"mailto:stwoyu8500@gmail.com",
 		]);
 	});
 });
