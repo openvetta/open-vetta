@@ -34,7 +34,7 @@ describe("codemode tool in the model call frame", () => {
 		expect([...on.frame.tools.keys()]).toEqual([...baseline.frame.tools.keys(), CODEMODE_TOOL_NAME]);
 		expect(on.frame.instructions).toEqual(baseline.frame.instructions);
 		expect([...(on.frame.unlistedTools?.keys() ?? [])]).toEqual([...(baseline.frame.unlistedTools?.keys() ?? [])]);
-		expect(on.frame.tools.get(CODEMODE_TOOL_NAME)?.description).toContain("tools.<identifier>");
+		expect(on.frame.tools.get(CODEMODE_TOOL_NAME)?.description).toContain("tools.<name>");
 	});
 
 	it("lists the neutral description at auto and adds the scripting guidance at prefer, in the tool and the guidelines", async () => {
@@ -43,13 +43,22 @@ describe("codemode tool in the model call frame", () => {
 		const autoDescription = auto.frame.tools.get(CODEMODE_TOOL_NAME)?.description ?? "";
 		const preferDescription = prefer.frame.tools.get(CODEMODE_TOOL_NAME)?.description ?? "";
 
-		expect(autoDescription).toBe(CODEMODE_DESCRIPTION);
-		expect(autoDescription).not.toContain("Prefer this tool");
+		expect(autoDescription.startsWith(CODEMODE_DESCRIPTION)).toBe(true);
+		expect(autoDescription).not.toContain(CODEMODE_PREFER_GUIDANCE);
 		expect(preferDescription.startsWith(CODEMODE_DESCRIPTION)).toBe(true);
 		expect(preferDescription).toContain(CODEMODE_PREFER_GUIDANCE);
 		const promptText = (frame: typeof auto.frame) => frame.instructions.map((block) => block.content).join("\n");
 		expect(promptText(auto.frame)).not.toContain(CODEMODE_PREFER_GUIDELINE);
 		expect(promptText(prefer.frame)).toContain(CODEMODE_PREFER_GUIDELINE);
+	});
+
+	it("names the tools a script calls, without the prefix a provider may show, and sums MCP tools per server", async () => {
+		const { frame } = await compose({ readCodemodeLevel: () => "auto" });
+		const description = frame.tools.get(CODEMODE_TOOL_NAME)?.description ?? "";
+
+		expect(description).toContain("Tools in scripts: tools.read.");
+		expect(description).toContain('list a server with api("<server>"): mcp__docs (1).');
+		expect(description).toContain("drop that prefix");
 	});
 
 	it("keeps the prefer guideline out of the prompt when the tool is not offered", async () => {

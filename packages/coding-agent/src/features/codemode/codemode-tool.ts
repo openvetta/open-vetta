@@ -4,6 +4,7 @@ import {
 	CodemodeSandbox,
 	type CodemodeTool,
 	loadQuickJSWasm,
+	toCodemodeIdentifier,
 } from "@earendil-works/pi-codemode";
 import { DISCOVERY_GLOBALS, type DiscoveryCatalog, discover } from "@earendil-works/pi-codemode/discovery";
 import { type Static, Type } from "@sinclair/typebox";
@@ -43,21 +44,51 @@ export type CodemodeInput = Static<typeof codemodeSchema>;
 
 export const CODEMODE_DESCRIPTION = `Run JavaScript in a sandbox to chain several tool calls and send back only what you need. The input is the raw body of an async function: \`await\` and \`return\` work, and it is not JSON or a code fence.
 
-Call tools as \`await tools.<identifier>(args)\`. This reaches every tool you are offered and every tool in the "Deferred tools" list, without loading it first. The identifier is the tool name with each character that is not valid in an identifier replaced by \`_\`. Calls resolve to the tool's text, or to a content array when the tool returns images, and reject when the tool fails, so use \`Promise.allSettled\` when one failure should not stop the rest.
+Call tools as \`await tools.<name>(args)\` with the names under "Tools in scripts" below. They are Vetta's own tool names: if your tool list shows a tool with a prefix such as \`mcp__<server>__\`, drop that prefix. Deferred tools are callable without loading them first. To see a signature: \`return await api("tool_name")\`, or \`return await api({ query: "what you want to do" })\` to search.
 
-Look up a signature before the first use: \`return await api("tool_name")\` for one tool, or \`return await api({ query: "what you want to do" })\` to search.
+A call resolves to the same text a direct call returns; \`bash\` gives stdout and stderr together as one string. A failed call rejects with that text as the error message, and for \`bash\` a non-zero exit rejects with a message ending in "Command exited with code N". A tool that returns images resolves to a content array. Use \`Promise.allSettled\` when one failure should not stop the rest:
 
-Only \`text(value)\`, \`console.log()\` and the \`return\` value come back to you. Read, loop, filter, join and count inside the script instead of printing raw results. \`image(block)\` returns an image.
+  const found = await tools.grep({ pattern: "closeLabel", filesOnly: true });
+  const files = found.split("\\n").filter((line) => line.endsWith(".tsx"));
+  const texts = await Promise.allSettled(files.map((path) => tools.read({ path })));
+  const missing = files.filter((_, i) => texts[i].status === "fulfilled" && !texts[i].value.includes("closeLabel="));
+  return { checked: files.length, missing };
 
-There is no file system, network, timer, \`require\` or \`import\`; tools are the only way out. Tool calls are real. If the script fails halfway, the calls that already finished are not undone.`;
+Only \`text(value)\`, \`console.log()\` and the \`return\` value come back to you, so read, loop, filter and count inside the script. \`image(block)\` returns an image. There is no file system, network, timer, \`require\` or \`import\`; tools are the only way out.
+
+Tool calls are real and a script that fails halfway does not undo the calls that already finished. Read and compute in the script; leave edits and writes the user should review to direct calls after it returns, and do not create scratch files from a script.`;
 
 /** Appended at the `prefer` level. Fixed text, so the prompt cache rebuilds once after a switch and then hits. */
-export const CODEMODE_PREFER_GUIDANCE = `Prefer this tool over stepping through tools one call at a time. Once a search, listing or command hands you several files, matches or items to go through, write one script that loops over them and returns only what you need, instead of reading or running them one by one. Do the same for three or more independent lookups you already know you will make. Call a tool directly for a single lookup, and for edits and writes the user should review.`;
+export const CODEMODE_PREFER_GUIDANCE = `Prefer this tool when a task combines different tools, such as a search followed by reading what it found, MCP or web lookups, or when the intermediate results are large and you only need a conclusion: do the looping and filtering in the script and return the result. A pure command-line pipeline stays in \`bash\`; a script that only calls \`bash\` adds nothing.`;
 
 export type CodemodeOfferedLevel = Exclude<CodemodeLevel, "off">;
 
-export function codemodeDescription(level: CodemodeOfferedLevel): string {
-	return level === "prefer" ? `${CODEMODE_DESCRIPTION}\n\n${CODEMODE_PREFER_GUIDANCE}` : CODEMODE_DESCRIPTION;
+const MCP_NAME = /^(mcp__.+?)__.+$/;
+
+/**
+ * The names a script calls, so the model need not derive them. MCP tools are summarised per server, since a
+ * server can bring dozens; `api()` lists them. The section only changes when the callable tools change.
+ */
+export function renderCallableTools(names: readonly string[]): string {
+	const direct: string[] = [];
+	const servers = new Map<string, number>();
+	for (const name of [...names].sort()) {
+		const namespace = MCP_NAME.exec(name)?.[1];
+		if (namespace) servers.set(namespace, (servers.get(namespace) ?? 0) + 1);
+		else direct.push(`tools.${toCodemodeIdentifier(name)}`);
+	}
+	const lines = [`Tools in scripts: ${direct.join(", ") || "none"}.`];
+	if (servers.size > 0) {
+		const summary = [...servers].map(([server, count]) => `${server} (${count})`).join(", ");
+		lines.push(`MCP tools, called as tools.<server>__<tool>; list a server with api("<server>"): ${summary}.`);
+	}
+	return lines.join("\n");
+}
+
+export function codemodeDescription(level: CodemodeOfferedLevel, callableNames: readonly string[] = []): string {
+	const parts = [CODEMODE_DESCRIPTION, renderCallableTools(callableNames)];
+	if (level === "prefer") parts.push(CODEMODE_PREFER_GUIDANCE);
+	return parts.join("\n\n");
 }
 
 export interface CodemodeToolOptions {
@@ -74,7 +105,7 @@ export function createCodemodeTool(options: CodemodeToolOptions): RuntimeToolDef
 	return {
 		name: CODEMODE_TOOL_NAME,
 		label: "Code Mode",
-		description: codemodeDescription(options.level),
+		description: codemodeDescription(options.level, [...options.callable.keys()]),
 		inputSchema: codemodeSchema,
 		modelOrder: CODING_AGENT_MODEL_TOOL_ORDER.codemode,
 		execute: (request) => executeCodemode(request, options),
@@ -217,8 +248,6 @@ function estimateContentTokens(content: readonly (TextContent | ImageContent)[])
 function joinText(content: readonly (TextContent | ImageContent)[]): string {
 	return content.flatMap((block) => (block.type === "text" ? [block.text] : [])).join("\n");
 }
-
-const MCP_NAME = /^(mcp__.+?)__.+$/;
 
 function createCatalog(tools: readonly RuntimeToolDefinition[]): DiscoveryCatalog {
 	const namespaces = new Set<string>();

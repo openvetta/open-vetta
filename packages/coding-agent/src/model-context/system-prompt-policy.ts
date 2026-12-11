@@ -142,11 +142,12 @@ const URL_LINK_GUIDANCE =
 
 /**
  * Codemode at the `prefer` level. It sits with the guidelines because a model often ignores a rule
- * that only lives at the end of one tool's description. It names the moment the choice comes up,
- * when a result hands back a list, since a model rarely foresees how many calls a task will take.
+ * that only lives at the end of one tool's description. It names positive cases (several tools, large
+ * intermediate results) and where `bash` still wins, because "do not call tools one by one" reads as
+ * already met by a `bash` loop, and other prompts may tell the model to keep pipelines in the shell.
  */
 export const CODEMODE_PREFER_GUIDELINE =
-	"Codemode is preferred in this session. Once a search, listing or command hands you several files, matches or items to go through, do not read or run them one call at a time: write one `codemode` script that loops over them, calls the tools it needs, and returns only what you need. The same goes for three or more independent lookups you already know you will make. Call a tool directly for a single lookup, and for edits and writes the user should review.";
+	"Codemode is preferred in this session for work that combines tools: when a search, listing, MCP or web lookup hands you several items to read or check, or when the intermediate results are large and you only need a conclusion, write one `codemode` script that loops, filters and returns the result instead of making those calls one by one. This takes precedence over stepping through read, grep, MCP and web calls, including advice elsewhere to call them one at a time. It does not replace `bash` for a pure command-line pipeline, which stays a `bash` call. Edits and writes the user should review stay direct calls after the script returns.";
 
 export interface McpToolInfo {
 	name: string;
