@@ -23,6 +23,11 @@ export type {
 } from "./BuiltinMcpSectionView";
 export { BuiltinMcpSectionView } from "./BuiltinMcpSectionView";
 export type {
+	CodemodeSettingsSectionOption,
+	CodemodeSettingsSectionViewProps,
+} from "./CodemodeSettingsSectionView";
+export { CodemodeSettingsSectionView } from "./CodemodeSettingsSectionView";
+export type {
 	EnvironmentGitInstallGuideView,
 	EnvironmentGitRowViewProps,
 	EnvironmentGitStatusView,

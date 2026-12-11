@@ -32,6 +32,12 @@ describe("settings tab code prefetch", () => {
 	});
 });
 
+describe("experimental settings tab", () => {
+	it("has a loader that resolves to the page component", async () => {
+		expect(typeof (await SETTINGS_TAB_LOADERS.experimental()).default).toBe("function");
+	});
+});
+
 describe("settings tab idle prefetch", () => {
 	/** Stubs the tab chunks and returns the list of tabs whose code was requested. */
 	const stubLoaders = (): string[] => {

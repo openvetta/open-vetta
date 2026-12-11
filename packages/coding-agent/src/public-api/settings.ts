@@ -1,6 +1,8 @@
 export type {
 	BranchSummarySettings,
+	CodemodeLevel,
 	CodingAgentCompactionConfiguration,
+	CodingAgentExperimentalConfiguration,
 	CodingAgentToolsConfiguration,
 	CompactionSettings,
 	HostSettingsPort,
@@ -21,8 +23,11 @@ export type {
 	ToolDisclosureMode,
 } from "../settings/index.js";
 export {
+	CODEMODE_LEVELS,
 	CODING_AGENT_COMPACTION_CONFIGURATION,
 	CODING_AGENT_COMPACTION_CONFIGURATION_ID,
+	CODING_AGENT_EXPERIMENTAL_CONFIGURATION,
+	CODING_AGENT_EXPERIMENTAL_CONFIGURATION_ID,
 	CODING_AGENT_TOOLS_CONFIGURATION,
 	CODING_AGENT_TOOLS_CONFIGURATION_ID,
 	createInMemorySettingsRuntime,

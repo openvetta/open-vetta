@@ -1,4 +1,5 @@
-import { builtinModules } from "node:module";
+import { readFileSync } from "node:fs";
+import { builtinModules, createRequire } from "node:module";
 import { resolve } from "node:path";
 import { defineConfig, loadEnv, type Plugin } from "vite";
 import { resolveMainBundleExternals } from "./scripts/packaged-native-dependencies.mjs";
@@ -18,6 +19,20 @@ function toolkitSourceAlias(): Plugin {
 				return resolve(process.cwd(), `../../packages/toolkit/src/${source.slice("@vetta/toolkit/".length)}.ts`);
 			}
 			return null;
+		},
+	};
+}
+
+/**
+ * codemode 沙箱读取的 QuickJS wasm。pi-codemode 默认从自己的包目录解析它，
+ * 主进程 bundle 里没有那个目录，所以随构建输出到 dist/main，由 agent-runtime/codemode-assets.ts 传给 coding-agent。
+ */
+function codemodeWasmAsset(): Plugin {
+	return {
+		name: "codemode-wasm-asset",
+		generateBundle() {
+			const wasmPath = createRequire(resolve(process.cwd(), "package.json")).resolve("quickjs-wasi/quickjs.wasm");
+			this.emitFile({ type: "asset", fileName: "quickjs.wasm", source: readFileSync(wasmPath) });
 		},
 	};
 }
@@ -62,7 +77,7 @@ export default defineConfig(({ mode }) => {
 
 	return {
 		define,
-		plugins: [toolkitSourceAlias()],
+		plugins: [toolkitSourceAlias(), codemodeWasmAsset()],
 		resolve: {
 			alias: [
 				{
@@ -86,6 +101,7 @@ export default defineConfig(({ mode }) => {
 					"session-search-worker": resolve(process.cwd(), "src/main/session-search-worker.ts"),
 					"storage-scan-worker": resolve(process.cwd(), "src/main/storage-scan-worker.ts"),
 					"png-encode-worker": resolve(process.cwd(), "src/main/png-encode-worker.ts"),
+					"codemode-worker": resolve(process.cwd(), "src/main/codemode-worker.ts"),
 					...(speechInputBuildConfig.enabled
 						? { "speech-input-host": resolve(process.cwd(), "src/main/speech-input-host.ts") }
 						: {}),

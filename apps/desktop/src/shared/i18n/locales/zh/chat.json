@@ -1186,10 +1186,13 @@
 		"unknown": "未知"
 	},
 	"toolLabel": {
+		"codemode": "运行脚本",
+		"codemodeCalls_other": "{{count}} 次调用",
 		"notLoaded": "已加载，需重新调用",
 		"alias": {
 			"ask_user_question": "询问",
 			"bash": "执行命令",
+			"codemode": "运行脚本",
 			"current_time": "当前时间",
 			"dir_tree": "目录树",
 			"dispatch_workflows": "派发工作流",
@@ -1232,6 +1235,50 @@
 	"usageBar": {
 		"durationLabel": "耗时 {{duration}}",
 		"speedLabel": "速度 {{speed}} tok/s"
+	},
+	"codemodeView": {
+		"script": "脚本",
+		"calls": "调用",
+		"noCalls": "脚本没有调用任何工具",
+		"output": "返回给模型的内容",
+		"noOutput": "没有输出",
+		"statusOk": "成功",
+		"statusError": "失败",
+		"errorKind": {
+			"script": "脚本出错",
+			"timeout": "脚本超时",
+			"aborted": "脚本被中止",
+			"sandbox": "沙箱出错"
+		}
+	},
+	"codemodeTurn": {
+		"badge": "实验功能",
+		"donePrefix_other": "完成 {{count}} 次",
+		"runningPrefix": "正在运行",
+		"suffix_other": "任务",
+		"failedCount_other": "· {{count}} 次失败",
+		"calls_other": "{{count}} 次调用",
+		"untitled": "未命名脚本",
+		"state": {
+			"running": "运行中",
+			"ok": "完成",
+			"failed": "失败",
+			"timeout": "超时",
+			"aborted": "已中止"
+		}
+	},
+	"codemodeStage": {
+		"close": "关闭",
+		"fallbackDescription": "模型写的一段脚本，在沙箱里依次调用工具",
+		"turnDescription_other": "本轮模型写了 {{count}} 段脚本，在沙箱里调用工具",
+		"scripts": "脚本数",
+		"status": "状态",
+		"duration": "耗时",
+		"roundTrips": "往返",
+		"roundTripsValue_other": "{{count}} 次完成 {{calls}} 次调用",
+		"keptOut": "未进上下文",
+		"tokens_other": "约 {{formatted}} token",
+		"keptOutNote": "按文字估算：工具完整输出 {{toolOutput}}，脚本带回 {{returned}}，脚本本身 {{script}}，相减即未进上下文的部分。没算 codemode 工具定义每次请求带来的固定开销；这些内容本会在后续每一轮被重复读取，实际节省通常更多。"
 	},
 	"writeContent": {
 		"label": "写入内容"

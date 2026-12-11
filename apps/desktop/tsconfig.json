@@ -35,6 +35,7 @@
 			"@vetta/ecosystem-adapter/*": ["../../packages/ecosystem-adapter/src/*"],
 			"@vetta/coding-agent": ["../../packages/coding-agent/src/index.ts"],
 			"@vetta/coding-agent/bootstrap": ["../../packages/coding-agent/src/public-api/bootstrap.ts"],
+			"@vetta/coding-agent/codemode": ["../../packages/coding-agent/src/public-api/codemode.ts"],
 			"@vetta/coding-agent/composition": ["../../packages/coding-agent/src/composition/index.ts"],
 			"@vetta/coding-agent/model-context": ["../../packages/coding-agent/src/public-api/model-context.ts"],
 			"@vetta/coding-agent/session-extensions": ["../../packages/coding-agent/src/public-api/session-extensions.ts"],
