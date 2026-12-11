@@ -26,6 +26,9 @@ export interface GeneralSettingsViewLabels {
 	readonly startAppGuide: string;
 	readonly startAppGuideDescription: string;
 	readonly startAppGuideAction: string;
+	readonly githubStar: string;
+	readonly githubStarDescription: string;
+	readonly githubStarAction: string;
 	/** App updates row title, e.g. "当前版本". */
 	readonly appVersion: string;
 	readonly fullAccess: string;
@@ -60,6 +63,8 @@ export interface GeneralSettingsViewProps {
 	readonly onDebugChange: (checked: boolean) => void;
 	readonly onExportDiagnostics: () => void;
 	readonly onStartAppGuide: () => void;
+	/** 打开 Vetta 的 GitHub 仓库，引导用户点 Star。 */
+	readonly onOpenGithub: () => void;
 	/** 网络代理区块，由宿主注入（需要读 models.json 的服务商列表）。 */
 	readonly networkSection?: ReactNode;
 }
@@ -93,6 +98,7 @@ export function GeneralSettingsView({
 	onDebugChange,
 	onExportDiagnostics,
 	onStartAppGuide,
+	onOpenGithub,
 	networkSection,
 }: GeneralSettingsViewProps): JSX.Element {
 	return (
@@ -159,9 +165,15 @@ export function GeneralSettingsView({
 					{updatesAction}
 				</SettingRow>
 				{updatesDetail ? <div className="border-b border-border px-5 pb-4">{updatesDetail}</div> : null}
-				<SettingRow title={labels.startAppGuide} description={labels.startAppGuideDescription} border={false}>
+				<SettingRow title={labels.startAppGuide} description={labels.startAppGuideDescription}>
 					<Button variant="field" onClick={onStartAppGuide}>
 						{labels.startAppGuideAction}
+					</Button>
+				</SettingRow>
+				<SettingRow title={labels.githubStar} description={labels.githubStarDescription} border={false}>
+					<Button variant="field" onClick={onOpenGithub}>
+						<span aria-hidden className="icon-[mdi--github]" />
+						{labels.githubStarAction}
 					</Button>
 				</SettingRow>
 			</SettingSection>

@@ -1,6 +1,7 @@
 import type { HeaderActionBarItem } from "@vetta-org/theme-ui/chat";
 import { ChatHeaderActions } from "@vetta-org/theme-ui/chat/ChatHeaderActionsView";
 import { ConversationHeaderActions } from "@domains/header-actions/ConversationHeaderActions";
+import { GithubStarHeaderButton } from "./GithubStarHeaderButton";
 
 interface NewSessionHeaderActionsProps {
 	activityOpen: boolean;
@@ -40,11 +41,14 @@ export function NewSessionHeaderActions({
 		},
 	];
 	return (
-		<ConversationHeaderActions
-			builtins={builtins}
-			cwd={cwd}
-			surface="new-session"
-			pinned={<ChatHeaderActions.Panel title={panelTitle} open={activityOpen} onClick={onToggleActivity} />}
-		/>
+		<>
+			<GithubStarHeaderButton />
+			<ConversationHeaderActions
+				builtins={builtins}
+				cwd={cwd}
+				surface="new-session"
+				pinned={<ChatHeaderActions.Panel title={panelTitle} open={activityOpen} onClick={onToggleActivity} />}
+			/>
+		</>
 	);
 }

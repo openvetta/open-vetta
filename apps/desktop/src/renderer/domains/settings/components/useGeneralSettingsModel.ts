@@ -84,6 +84,9 @@ interface GeneralSettingsLabels {
 	startAppGuide: string;
 	startAppGuideAction: string;
 	startAppGuideDescription: string;
+	githubStar: string;
+	githubStarAction: string;
+	githubStarDescription: string;
 	systemNotifications: string;
 	systemNotificationsDescription: string;
 	notificationSound: string;
@@ -278,6 +281,9 @@ export function useGeneralSettingsModel(): GeneralSettingsModel {
 			startAppGuide: t("startAppGuide"),
 			startAppGuideAction: t("startAppGuideAction"),
 			startAppGuideDescription: t("startAppGuideDescription"),
+			githubStar: t("githubStar"),
+			githubStarAction: t("githubStarAction"),
+			githubStarDescription: t("githubStarDescription"),
 			systemNotifications: t("systemNotifications"),
 			systemNotificationsDescription: t("systemNotificationsDescription"),
 			notificationSound: t("notificationSound"),

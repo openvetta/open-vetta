@@ -1193,5 +1193,9 @@
 		"openIssue": "Report on GitHub",
 		"close": "Close",
 		"saveDialogTitle": "Save diagnostics package"
+	},
+	"githubStar": {
+		"label": "Star on GitHub",
+		"title": "Star Vetta on GitHub"
 	}
 }

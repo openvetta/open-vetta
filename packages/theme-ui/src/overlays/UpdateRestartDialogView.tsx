@@ -3,6 +3,7 @@ import { type JSX, type RefObject, useEffect, useState } from "react";
 import { cn, OVERLAY_BACKDROP_CLASS, PANEL_SHADOW_CLASS } from "@vetta-org/ui/utils";
 import { ReleaseNoteMarkdown, type ReleaseNoteImageTarget } from "./ReleaseNoteMarkdown";
 import { ThemeSurface } from "../appearance/ThemeSurface";
+import { GithubStarLink } from "../shared/GithubStarLink";
 
 /**
  * 更新对话框的底部状态条：检查中 / 下载进度 / 出错。
@@ -42,6 +43,8 @@ export interface UpdateRestartDialogViewProps {
 	/** 正文末尾的「查看全部更新记录」链接。 */
 	readonly viewAll?: UpdateRestartDialogAction;
 	readonly status?: UpdateRestartDialogStatus;
+	/** 描述行右侧的「去 GitHub 点 Star」入口。 */
+	readonly githubStar?: UpdateRestartDialogAction;
 	readonly subtitle?: string;
 	readonly title: string;
 	readonly visible: boolean;
@@ -61,6 +64,7 @@ export function UpdateRestartDialogView({
 	earlierReleaseNotes,
 	earlierTitle,
 	emptyText,
+	githubStar,
 	loading = false,
 	onClose,
 	onOpenImage,
@@ -133,7 +137,12 @@ export function UpdateRestartDialogView({
 									/>
 									<div className={cn("px-7 pt-6", primary ? "pb-32" : "pb-12")}>
 								<h3 className="text-[19px] leading-snug font-semibold tracking-tight text-foreground">{title}</h3>
-								{subtitle && <p className="mt-1.5 text-[13px] leading-relaxed text-muted-foreground">{subtitle}</p>}
+								{(subtitle || githubStar) && (
+									<div className="mt-1.5 flex items-center gap-3">
+										<p className="min-w-0 flex-1 text-[13px] leading-relaxed text-muted-foreground">{subtitle}</p>
+										{githubStar && <GithubStarLink label={githubStar.label} onClick={githubStar.onClick} />}
+									</div>
+								)}
 								{status && <StatusLine status={status} />}
 								{releaseNote && (
 									<div className="mt-5">

@@ -1,5 +1,6 @@
 import { DEFAULT_THEME_ID, resolveThemeId } from "@shared/theme/themes";
 import { atom } from "jotai";
+import { atomWithStorage } from "jotai/utils";
 import type { ReactNode } from "react";
 import {
 	type AppLanguage,
@@ -96,6 +97,15 @@ export const heroOrnamentAtom = atom<OrnamentId>(getStoredOrnamentId());
 export type { NewSessionTextureId };
 /** 新会话页背后当前铺着哪层纹理。 */
 export const newSessionTextureAtom = atom<NewSessionTextureId>(getStoredNewSessionTextureId());
+/** 新会话页右上角是否显示「给 Vetta 点 Star」；外观设置里可关。设置页、更新弹窗里的入口常驻，不受它影响。 */
+export const newSessionGithubStarVisibleAtom = atomWithStorage<boolean>(
+	"vetta-new-session-github-star",
+	true,
+	undefined,
+	{
+		getOnInit: true,
+	},
+);
 export type { ChatBackgroundId };
 /** 对话页背后当前铺着哪档聊天背景。 */
 export const chatBackgroundAtom = atom<ChatBackgroundId>(getStoredChatBackgroundId());

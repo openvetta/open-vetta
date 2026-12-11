@@ -1,4 +1,5 @@
 import { NOTIFICATION_SOUND_WAVEFORMS } from "@shared/audio/notification-sound-waveforms";
+import { openVettaGithub } from "@shared/github";
 import { useUpdateCheckerModel } from "@shared/hooks/useUpdateCheckerModel";
 import { UpdateCheckerAction } from "@vetta-org/theme-ui/overlays";
 import { GeneralSettingsView as ThemeGeneralSettingsView } from "@vetta-org/theme-ui/settings";
@@ -80,6 +81,7 @@ export function GeneralSettingsView({ model }: GeneralSettingsViewProps): JSX.El
 			onDebugChange={model.actions.toggleDebug}
 			onExportDiagnostics={model.actions.exportDiagnostics}
 			onStartAppGuide={model.actions.startAppGuide}
+			onOpenGithub={openVettaGithub}
 			networkSection={<ProxySettingsSection model={proxy} />}
 		/>
 	);

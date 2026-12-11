@@ -1,3 +1,4 @@
+import { openVettaGithub } from "@shared/github";
 import { useShortcutScope } from "@shared/shortcuts";
 import {
 	type FilePreviewItem,
@@ -77,6 +78,7 @@ export function useUpdateRestartDialogModel(): UpdateRestartDialogModel {
 	const base = {
 		bannerSrc: BANNER_SRC,
 		closeLabel: t("updateDialog.close"),
+		githubStar: { label: t("githubStar.label"), onClick: openVettaGithub },
 		onClose: close,
 		onOpenImage: (image: ReleaseNoteImageTarget) => setFilePreview(releaseNoteImagePreviewItem(image)),
 		overlayRef,

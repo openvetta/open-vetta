@@ -45,6 +45,7 @@ function model(
 				selectUiTheme: vi.fn(),
 				setOrnament: vi.fn(),
 				setTexture: vi.fn(),
+				setGithubStarVisible: vi.fn(),
 				setUiZoom: vi.fn(),
 				resetUiZoom: vi.fn(),
 			},
@@ -57,12 +58,15 @@ function model(
 			{ active: false, id: "coding", label: "编程", preview: "coding.png" },
 		],
 		chatBackgroundId: "none",
+		githubStarVisible: true,
 		chatBackgroundOptions: [
 			{ hint: "chatBackgroundNoneHint", id: "none", label: "无" },
 			{ hint: "chatBackgroundDoodleHint", id: "doodle", label: "涂鸦" },
 		],
 		labels: {
 			appIcon: { close: "关闭", description: "拖动浏览" },
+			githubStarPrompt: "显示 GitHub Star 引导",
+			githubStarPromptHint: "githubStarPromptHint",
 			newSessionDecorHint: "newSessionDecorHint",
 			newSessionDecorTitle: "新会话页装饰",
 			ornamentHint: "ornamentHint",
@@ -358,5 +362,16 @@ describe("AppearanceSettingsView 的新会话页装饰区域", () => {
 		await userEvent.click(await view.findByRole("button", { name: "125%" }));
 
 		expect(setUiZoom).toHaveBeenCalledWith(1.25);
+	});
+
+	it("关掉「显示 GitHub Star 引导」把选择交回模型", async () => {
+		const setGithubStarVisible = vi.fn();
+		const view = render(<AppearanceSettingsView model={model({ actions: { setGithubStarVisible } })} />);
+		// 设置行：标题 span → 左侧标题块 → 整行。
+		const row = view.getByText("显示 GitHub Star 引导").parentElement?.parentElement as HTMLElement;
+
+		await userEvent.click(within(row).getByRole("switch"));
+
+		expect(setGithubStarVisible).toHaveBeenCalledWith(false);
 	});
 });
