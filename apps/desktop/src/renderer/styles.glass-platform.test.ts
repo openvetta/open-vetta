@@ -36,7 +36,8 @@ function mount(platform: "mac" | "windows" | "linux", slot: "tooltip" | "popover
 		<div data-slot="button-group" data-variant="glass" data-splash-floating="" data-testid="splash-floating"></div>
 		<div data-chat-doodle="" data-testid="doodle"></div>
 		<div class="sidebar-dock"><div class="sidebar-top-bar" data-testid="sidebar-top-bar"></div></div>
-		<div data-slot="button-group" data-variant="glass" data-chrome-group="true" data-testid="chrome-group"></div>`;
+		<div data-slot="button-group" data-variant="glass" data-chrome-group="true" data-testid="chrome-group"></div>
+		<span data-settings-header-action="" class="contents"><div data-slot="button-group" data-variant="glass" data-testid="settings-action"></div></span>`;
 	return document.body;
 }
 
@@ -109,6 +110,12 @@ describe("glass is only drawn on macOS", () => {
 			const root = mount(platform, "tooltip");
 			expect(getComputedStyle(chromeGroup(root)).backgroundColor).toBe("rgba(0, 0, 0, 0)");
 		});
+
+		it(`settings page header action group on ${platform} is ghost too`, () => {
+			const root = mount(platform, "tooltip");
+			const group = root.querySelector<HTMLElement>('[data-testid="settings-action"]');
+			expect(group && getComputedStyle(group).backgroundColor).toBe("rgba(0, 0, 0, 0)");
+		});
 	}
 
 	it("macOS keeps the glass layers", () => {
@@ -117,6 +124,8 @@ describe("glass is only drawn on macOS", () => {
 		expect(computed(root, "bubble-sheen").display).not.toBe("none");
 		expect(computed(root, "button-group").boxShadow).not.toBe("none");
 		expect(getComputedStyle(chromeGroup(root)).backgroundColor).toBe("rgb(1, 2, 3)");
+		const settingsAction = root.querySelector<HTMLElement>('[data-testid="settings-action"]');
+		expect(settingsAction && getComputedStyle(settingsAction).backgroundColor).toBe("rgb(1, 2, 3)");
 		expect(computed(root, "bubble-hairline").display).toBe("none");
 		const bar = root.querySelector<HTMLElement>('[data-testid="sidebar-top-bar"]');
 		expect(bar && getComputedStyle(bar).top).not.toBe("2px");

@@ -1,6 +1,6 @@
 import { pageHeaderInfoAtom, pageHeaderRightSlotAtom, pageHeaderTitleAtom } from "@shared/store/atoms";
 import { useSetAtom } from "jotai";
-import { type ReactNode, useEffect } from "react";
+import { createElement, type ReactNode, useEffect } from "react";
 
 export interface SettingsPageHeader {
 	readonly title: string;
@@ -31,6 +31,9 @@ export function useSettingsPageHeader({ title, description, action }: SettingsPa
 	}, [description, setInfo]);
 
 	useEffect(() => {
-		setAction(action ?? null);
+		// 包一层标记：Windows / Linux 上应用样式据此把这里的按钮组画成幽灵态，与页头其余常驻按钮一致。
+		setAction(
+			action ? createElement("span", { "data-settings-header-action": "", className: "contents" }, action) : null,
+		);
 	}, [action, setAction]);
 }
