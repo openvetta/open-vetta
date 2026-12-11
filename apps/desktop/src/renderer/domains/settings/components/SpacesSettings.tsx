@@ -8,7 +8,6 @@ import type { Space } from "@shared/store/spaces";
 import { SpacesSettingsView } from "@vetta-org/theme-ui/settings";
 import { Button } from "@vetta-org/ui/button";
 import { ButtonGroup, ButtonGroupItem } from "@vetta-org/ui/button-group";
-import { chromeButtonGroupVariant } from "@vetta-org/theme-ui/shared";
 import { useSettingsPageHeader } from "./useSettingsPageHeader";
 import { useAtomValue, useSetAtom, useStore } from "jotai";
 import { useEffect, useState } from "react";
@@ -35,7 +34,7 @@ export function SpacesSettings(): JSX.Element {
 		title: t("spaces.settingsTitle"),
 		description: t("spaces.intro.subtitle"),
 		action: (
-			<ButtonGroup blur={false} variant={chromeButtonGroupVariant}>
+			<ButtonGroup blur={false}>
 				<ButtonGroupItem
 					label={t("spaces.intro.guide")}
 					icon={<span className="icon-[mdi--book-open-page-variant-outline] size-3.5" aria-hidden="true" />}

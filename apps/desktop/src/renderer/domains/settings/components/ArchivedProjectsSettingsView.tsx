@@ -1,5 +1,4 @@
 import { ArchivedProjectsSettingsView as ThemeArchivedProjectsSettingsView } from "@vetta-org/theme-ui/settings";
-import { chromeButtonGroupVariant } from "@vetta-org/theme-ui/shared";
 import { settingsOverlayAtom } from "@shared/store/atoms";
 import { ButtonGroup, ButtonGroupItem } from "@vetta-org/ui/button-group";
 import { useSetAtom } from "jotai";
@@ -35,7 +34,7 @@ export function ArchivedProjectsSettingsView({ model }: ArchivedProjectsSettings
 		const current = latest.current;
 		setOverlay(
 			<>
-				<ButtonGroup blur={false} variant={chromeButtonGroupVariant}>
+				<ButtonGroup blur={false}>
 					<ButtonGroupItem
 						label={allSelected ? current.labels.deselectAll : current.labels.selectAll}
 						icon={<span className="icon-[solar--checklist-minimalistic-linear] size-3.5" aria-hidden="true" />}
@@ -43,7 +42,7 @@ export function ArchivedProjectsSettingsView({ model }: ArchivedProjectsSettings
 						onClick={() => latest.current.actions.toggleAll()}
 					/>
 				</ButtonGroup>
-				<ButtonGroup blur={false} variant={chromeButtonGroupVariant}>
+				<ButtonGroup blur={false}>
 					<ButtonGroupItem
 						label={current.labels.unarchive}
 						icon={<span className="icon-[solar--archive-up-linear] size-3.5" aria-hidden="true" />}
@@ -58,7 +57,7 @@ export function ArchivedProjectsSettingsView({ model }: ArchivedProjectsSettings
 						onClick={() => latest.current.actions.deleteSelected()}
 					/>
 				</ButtonGroup>
-				<ButtonGroup blur={false} variant={chromeButtonGroupVariant}>
+				<ButtonGroup blur={false}>
 					<ButtonGroupItem
 						label={current.labels.selectDone}
 						icon={<span className="icon-[mdi--check] size-3.5" aria-hidden="true" />}
@@ -83,7 +82,7 @@ export function ArchivedProjectsSettingsView({ model }: ArchivedProjectsSettings
 	useSettingsPageHeader({
 		title: model.labels.title,
 		action: (
-			<ButtonGroup blur={false} variant={chromeButtonGroupVariant}>
+			<ButtonGroup blur={false}>
 				{selecting && (
 					<ButtonGroupItem
 						label={allSelected ? model.labels.deselectAll : model.labels.selectAll}

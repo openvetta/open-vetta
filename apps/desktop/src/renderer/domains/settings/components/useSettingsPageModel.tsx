@@ -11,7 +11,6 @@ import {
 	type SettingsTab,
 } from "@shared/store/atoms";
 import { ButtonGroup, ButtonGroupItem } from "@vetta-org/ui/button-group";
-import { chromeButtonGroupVariant } from "@vetta-org/theme-ui/shared";
 import { useAtomValue, useSetAtom } from "jotai";
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
@@ -53,7 +52,7 @@ export function useSettingsPageModel(): SettingsPageModel {
 		const search = t("navSearch");
 		// 页头左槽跟侧栏同高：返回与搜索合成一颗通用按钮组，别落成两个孤零零的图标。
 		setHeaderLeftSlot(
-			<ButtonGroup blur={false} variant={chromeButtonGroupVariant} className="no-drag">
+			<ButtonGroup blur={false} className="no-drag">
 				<ButtonGroupItem
 					aria-label={back}
 					title={back}

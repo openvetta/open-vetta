@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { chromeButtonGroupVariantFor } from "./platform";
+import { sidebarButtonGroupVariantFor } from "./platform";
 
-describe("chromeButtonGroupVariantFor", () => {
+describe("sidebarButtonGroupVariantFor", () => {
 	it("keeps glass only on macOS", () => {
-		expect(chromeButtonGroupVariantFor("mac")).toBe("glass");
+		expect(sidebarButtonGroupVariantFor("mac")).toBe("glass");
 	});
 
 	it("uses ghost on Windows and Linux", () => {
-		expect(chromeButtonGroupVariantFor("windows")).toBe("ghost");
-		expect(chromeButtonGroupVariantFor("linux")).toBe("ghost");
+		expect(sidebarButtonGroupVariantFor("windows")).toBe("ghost");
+		expect(sidebarButtonGroupVariantFor("linux")).toBe("ghost");
 	});
 });

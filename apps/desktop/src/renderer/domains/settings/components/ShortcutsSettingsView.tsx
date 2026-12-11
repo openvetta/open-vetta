@@ -1,6 +1,5 @@
 import { ShortcutsSettingsView as ThemeShortcutsSettingsView } from "@vetta-org/theme-ui/settings";
 import { ButtonGroup, ButtonGroupItem } from "@vetta-org/ui/button-group";
-import { chromeButtonGroupVariant } from "@vetta-org/theme-ui/shared";
 import { SETTINGS_SECTION } from "../registry";
 import { ShortcutRecorder } from "./ShortcutRecorder";
 import { useSettingsPageHeader } from "./useSettingsPageHeader";
@@ -10,7 +9,7 @@ export function ShortcutsSettingsView({ model }: { model: ShortcutsSettingsModel
 	useSettingsPageHeader({
 		title: model.title,
 		action: (
-			<ButtonGroup blur={false} variant={chromeButtonGroupVariant}>
+			<ButtonGroup blur={false}>
 				<ButtonGroupItem
 					label={model.resetAllLabel}
 					icon={<span className="icon-[mdi--restore] size-3.5" aria-hidden="true" />}

@@ -2,7 +2,6 @@ import { KnowledgeHowItWorksDialog } from "@shared/components/KnowledgeHowItWork
 import { ModelSelect } from "@shared/components/ModelSelect";
 import { Button, Switch } from "@vetta-org/ui";
 import { ButtonGroup, ButtonGroupItem } from "@vetta-org/ui/button-group";
-import { chromeButtonGroupVariant } from "@vetta-org/theme-ui/shared";
 import { cn } from "@shared/lib/utils";
 import { useMemo, useState } from "react";
 import { SETTINGS_SECTION } from "../registry";
@@ -34,7 +33,7 @@ export function KnowledgeBaseSettingsView({ model }: { model: KnowledgeBaseSetti
 	useSettingsPageHeader({
 		title: model.labels.title,
 		action: (
-			<ButtonGroup blur={false} variant={chromeButtonGroupVariant}>
+			<ButtonGroup blur={false}>
 				<ButtonGroupItem
 					label={model.labels.howItWorks}
 					icon={<span className="icon-[mdi--lightbulb-on-outline] size-3.5" aria-hidden="true" />}
