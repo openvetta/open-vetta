@@ -1,6 +1,11 @@
 import type { JSX } from "react";
-import { cn } from "@vetta-org/ui";
-import { SettingSection, type SettingSectionMeta } from "./SettingChrome";
+import { SELECT_TRIGGER_CLASS } from "@vetta-org/ui";
+import { cn } from "@vetta-org/ui/utils";
+import { Dialog } from "radix-ui";
+import { ExperimentalBadge } from "../shared/ExperimentalBadge";
+import { StageChoiceCard } from "../shared/StageChoiceCard";
+import { StageDialogContent } from "../shared/StageDialogContent";
+import { SettingRow, SettingSection, type SettingSectionMeta } from "./SettingChrome";
 
 export interface CodemodeSettingsSectionOption<T extends string> {
 	readonly value: T;
@@ -11,87 +16,116 @@ export interface CodemodeSettingsSectionOption<T extends string> {
 export interface CodemodeSettingsSectionViewProps<T extends string> {
 	section: SettingSectionMeta;
 	title: string;
+	/** Text of the experimental pill beside the stage title. */
+	badgeLabel: string;
+	levelsLabel: string;
+	/** What codemode is, in one sentence: the row's hint and the stage's lead. */
 	intro: string;
 	benefitsTitle: string;
 	benefits: readonly string[];
 	costTitle: string;
 	costs: readonly string[];
-	levelsLabel: string;
 	options: readonly CodemodeSettingsSectionOption<T>[];
 	value: T;
 	onChange: (value: T) => void;
 	footnote: string;
+	closeLabel: string;
 }
 
 function BulletList({ title, items }: { title: string; items: readonly string[] }): JSX.Element {
 	return (
-		<div className="min-w-0 flex-1 basis-0">
-			<div className="mb-1 text-[12px] font-medium text-foreground">{title}</div>
-			<ul className="space-y-1 text-[12px] leading-relaxed text-muted-foreground">
+		<div className="mt-6">
+			<div className="text-[12px] font-medium text-foreground">{title}</div>
+			<ul className="mt-1.5 space-y-1 text-[12px] leading-relaxed text-muted-foreground">
 				{items.map((item) => (
-					<li key={item} className="flex gap-1.5">
-						<span aria-hidden="true" className="select-none">
-							·
-						</span>
-						<span className="min-w-0">{item}</span>
-					</li>
+					<li key={item}>{item}</li>
 				))}
 			</ul>
 		</div>
 	);
 }
 
-/** 实验性功能页的 Codemode 分区：先讲清是什么、好处与代价，再让用户按模型能力选档位。 */
+/**
+ * Codemode on the experimental page: one row with the current level. Its button opens a stage
+ * where the levels are explained and picked; a pick applies at once and the stage stays open.
+ */
 export function CodemodeSettingsSectionView<T extends string>({
 	section,
 	title,
+	badgeLabel,
+	levelsLabel,
 	intro,
 	benefitsTitle,
 	benefits,
 	costTitle,
 	costs,
-	levelsLabel,
 	options,
 	value,
 	onChange,
 	footnote,
+	closeLabel,
 }: CodemodeSettingsSectionViewProps<T>): JSX.Element {
+	const current = options.find((option) => option.value === value);
 	return (
 		<SettingSection section={section} title={title}>
-			<div className="space-y-4 px-4 py-3.5">
-				<p className="text-[12px] leading-relaxed text-foreground">{intro}</p>
-				<div className="flex gap-6">
-					<BulletList title={benefitsTitle} items={benefits} />
-					<BulletList title={costTitle} items={costs} />
-				</div>
-				<div role="radiogroup" aria-label={levelsLabel} className="grid grid-cols-3 gap-2">
-					{options.map((option) => {
-						const selected = option.value === value;
-						return (
-							<button
-								key={option.value}
-								type="button"
-								role="radio"
-								aria-checked={selected}
-								onClick={() => {
-									if (!selected) onChange(option.value);
-								}}
-								className={cn(
-									"flex min-w-0 flex-col gap-1 rounded-lg px-3 py-2.5 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
-									selected ? "bg-secondary text-foreground" : "bg-muted-foreground/7 text-muted-foreground hover:bg-muted-foreground/12",
-								)}
+			<SettingRow title={levelsLabel} description={intro} border={false}>
+				<Dialog.Root>
+					<Dialog.Trigger asChild>
+						<button
+							type="button"
+							aria-label={`${levelsLabel}: ${current?.label ?? ""}`}
+							className={cn(
+								"flex h-8 w-fit items-center gap-1.5 rounded-lg px-2.5 text-[12px] font-medium whitespace-nowrap outline-none transition-colors",
+								SELECT_TRIGGER_CLASS,
+							)}
+						>
+							<span className="min-w-0 truncate text-left text-foreground">{current?.label}</span>
+							<span aria-hidden className="icon-[mdi--chevron-right] h-4 w-4 shrink-0 text-muted-foreground" />
+						</button>
+					</Dialog.Trigger>
+					<StageDialogContent
+						closeLabel={closeLabel}
+						onOpenAutoFocus={(event) => event.preventDefault()}
+						artwork={
+							// The selected card's blue ring sits 4px outside it, so the group keeps that margin free.
+							<div
+								role="radiogroup"
+								aria-label={levelsLabel}
+								className="flex w-[min(400px,calc(100vw-64px))] flex-col gap-2 p-1.5"
 							>
-								<span className="flex items-center gap-1.5 text-[13px] font-medium text-foreground">
-									{option.label}
-									{selected ? <span aria-hidden="true" className="icon-[mdi--check] size-3.5 text-foreground/70" /> : null}
-								</span>
-								<span className="text-[12px] leading-relaxed">{option.description}</span>
-							</button>
-						);
-					})}
-				</div>
-				<p className="text-[11px] leading-relaxed text-muted-foreground">{footnote}</p>
-			</div>
+								{options.map((option) => {
+									const selected = option.value === value;
+									return (
+										<StageChoiceCard
+											key={option.value}
+											role="radio"
+											selected={selected}
+											onClick={() => {
+												if (!selected) onChange(option.value);
+											}}
+											className="flex w-full flex-col gap-1 px-4 py-3"
+										>
+											<span className="text-[13px] font-medium text-foreground">{option.label}</span>
+											<span className="text-[12px] leading-relaxed text-muted-foreground">{option.description}</span>
+										</StageChoiceCard>
+									);
+								})}
+							</div>
+						}
+					>
+						<Dialog.Title className="flex flex-wrap items-center gap-2 text-[20px] font-semibold text-foreground">
+							{title}
+							<ExperimentalBadge label={badgeLabel} />
+						</Dialog.Title>
+						<Dialog.Description className="mt-2 text-[13px] leading-relaxed text-muted-foreground">
+							{intro}
+						</Dialog.Description>
+						<BulletList title={benefitsTitle} items={benefits} />
+						<BulletList title={costTitle} items={costs} />
+						<p className="mt-6 text-[11px] leading-relaxed text-muted-foreground">{footnote}</p>
+					</StageDialogContent>
+				</Dialog.Root>
+			</SettingRow>
 		</SettingSection>
 	);
 }

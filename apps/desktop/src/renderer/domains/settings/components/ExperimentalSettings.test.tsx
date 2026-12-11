@@ -73,34 +73,43 @@ function installBridge(initial: RuntimeConfigurationJsonObject) {
 }
 
 describe("实验性功能页的 Codemode 分区", () => {
-	it("讲清 Codemode 是什么、好处与代价，并列出三个档位，当前档位处于选中", async () => {
+	it("页面上只有一行调用档位，显示当前档位；档位与讲解都在舞台里", async () => {
 		installBridge({ codemode: "auto" });
 		render(<ExperimentalSettings />);
 
-		const group = await screen.findByRole("radiogroup", { name: "Codemode 档位" });
-		const radios = within(group).getAllByRole("radio");
+		const trigger = await screen.findByRole("button", { name: "调用档位: 按需" });
+		expect(screen.queryByRole("radiogroup")).toBeNull();
+
+		await userEvent.click(trigger);
+		const stage = screen.getByRole("dialog");
+		const radios = within(within(stage).getByRole("radiogroup", { name: "调用档位" })).getAllByRole("radio");
 		expect(radios.map((radio) => radio.textContent)).toEqual([
 			expect.stringContaining("关闭"),
 			expect.stringContaining("按需"),
 			expect.stringContaining("优先"),
 		]);
 		expect(radios.map((radio) => radio.getAttribute("aria-checked"))).toEqual(["false", "true", "false"]);
-		expect(screen.getByText(/只有脚本的返回结果会回到对话里/)).toBeTruthy();
-		expect(screen.getByText("好处")).toBeTruthy();
-		expect(screen.getByText("代价")).toBeTruthy();
-		expect(screen.getByText(/下一轮开始生效/)).toBeTruthy();
+		expect(within(stage).getByText(/只有脚本的返回结果会回到对话里/)).toBeTruthy();
+		expect(within(stage).getByText("好处")).toBeTruthy();
+		expect(within(stage).getByText("代价")).toBeTruthy();
+		expect(within(stage).getByText(/下一轮开始生效/)).toBeTruthy();
 	});
 
-	it("选择档位后保存并显示为选中，Codemode 不会再被通用分区渲染一遍", async () => {
+	it("在舞台里选择档位后保存并显示为选中，Codemode 不会再被通用分区渲染一遍", async () => {
 		const saved = installBridge({ codemode: "off" });
 		render(<ExperimentalSettings />);
 
-		await userEvent.click(await screen.findByRole("radio", { name: /优先/ }));
+		await userEvent.click(await screen.findByRole("button", { name: "调用档位: 关闭" }));
+		await userEvent.click(within(screen.getByRole("dialog")).getByRole("radio", { name: /优先/ }));
 
 		await waitFor(() => expect(saved).toEqual([["coding.experimental", { codemode: "prefer" }]]));
-		expect(screen.getByRole("radio", { name: /优先/ }).getAttribute("aria-checked")).toBe("true");
-		expect(screen.getByRole("radio", { name: /关闭/ }).getAttribute("aria-checked")).toBe("false");
+		const stage = screen.getByRole("dialog");
+		expect(within(stage).getByRole("radio", { name: /优先/ }).getAttribute("aria-checked")).toBe("true");
+		expect(within(stage).getByRole("radio", { name: /关闭/ }).getAttribute("aria-checked")).toBe("false");
 		expect(screen.queryByRole("combobox")).toBeNull();
-		expect(screen.getAllByText("Codemode")).toHaveLength(1);
+		// One Codemode group on the page; the stage title is the other heading.
+		const pageHeadings = screen.getAllByText("Codemode", { selector: "h2" }).filter((heading) => !stage.contains(heading));
+		expect(pageHeadings).toHaveLength(1);
+		expect(within(stage).getByText("实验功能")).toBeTruthy();
 	});
 });

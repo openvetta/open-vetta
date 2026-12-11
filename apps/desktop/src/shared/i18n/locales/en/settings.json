@@ -1450,6 +1450,7 @@
   "section_agent-images": "Images",
   "section_agent-experimental": "Experimental",
   "section_experimental-features": "Experimental features",
+  "section_experimental-codemode": "Codemode",
   "section_agent-runtime": "Runtime",
   "section_knowledge-processing": "Background Processing",
   "section_knowledge-actions": "Manual Actions",
@@ -2279,6 +2280,7 @@
   "pleaseBindFeishu": "Set up the Feishu bot by QR first",
   "experimentalCodemode": {
     "title": "Codemode",
+    "badge": "Experimental",
     "intro": "With Codemode the model can write a small JavaScript script that calls several tools inside a sandbox. Only the script's result comes back into the conversation.",
     "benefitsTitle": "Benefits",
     "benefits": {
@@ -2291,7 +2293,7 @@
       "quality": "The model must write correct JavaScript, and weaker models produce more failing scripts",
       "experimental": "Experimental: behaviour may change between versions"
     },
-    "levelsLabel": "Codemode level",
+    "levelsLabel": "Level",
     "levels": {
       "off": {
         "label": "Off",
@@ -2306,7 +2308,8 @@
         "description": "The model is told to script multi-step work, which saves the most context. Suits strong coding models; weaker ones fail more."
       }
     },
-    "footnote": "Takes effect from the next turn. Switching level rebuilds the prompt cache once, then it hits again."
+    "footnote": "Takes effect from the next turn. Switching level rebuilds the prompt cache once, then it hits again.",
+    "close": "Close"
   },
   "tabExperimental": "Experimental",
   "tabSshHosts": "SSH hosts",

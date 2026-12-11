@@ -1,4 +1,4 @@
-import { CodemodeSettingsSectionView } from "@vetta-org/theme-ui/settings";
+import { CodemodeSettingsSectionView, SettingsPageShellView } from "@vetta-org/theme-ui/settings";
 import { useTranslation } from "react-i18next";
 import type { CodemodeLevel } from "@vetta/coding-agent/settings";
 import { RuntimeConfigurationSections } from "./RuntimeConfigurationSections";
@@ -42,11 +42,12 @@ export function ExperimentalSettings(): JSX.Element {
 	};
 
 	return (
-		<>
+		<SettingsPageShellView>
 			{codemodeField ? (
 				<CodemodeSettingsSectionView
-					section={section}
+					section={SETTINGS_SECTION["experimental-codemode"]}
 					title={t("experimentalCodemode.title")}
+					badgeLabel={t("experimentalCodemode.badge")}
 					intro={t("experimentalCodemode.intro")}
 					benefitsTitle={t("experimentalCodemode.benefitsTitle")}
 					benefits={BENEFIT_KEYS.map((key) => t(`experimentalCodemode.benefits.${key}`))}
@@ -61,9 +62,10 @@ export function ExperimentalSettings(): JSX.Element {
 					value={level}
 					onChange={(next) => model.actions.update(EXPERIMENTAL_CONFIGURATION_ID, CODEMODE_PATH, next)}
 					footnote={t("experimentalCodemode.footnote")}
+					closeLabel={t("experimentalCodemode.close")}
 				/>
 			) : null}
 			<RuntimeConfigurationSections model={genericModel} settingsSection={section} />
-		</>
+		</SettingsPageShellView>
 	);
 }

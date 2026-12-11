@@ -311,6 +311,7 @@ export const SETTINGS_SECTIONS = [
 		title: "实验性功能",
 		titleKey: "section_experimental-features",
 	},
+	{ tab: "experimental", id: "experimental-codemode", title: "Codemode", titleKey: "section_experimental-codemode" },
 	{ tab: "pet", id: "pet-display", title: "显示与窗口", titleKey: "section_pet-display" },
 	{ tab: "pet", id: "pet-behavior", title: "行为", titleKey: "section_pet-behavior" },
 	{ tab: "pet", id: "pet-actions", title: "动作", titleKey: "section_pet-actions" },
