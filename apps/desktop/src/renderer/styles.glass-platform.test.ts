@@ -31,6 +31,7 @@ function mount(platform: "mac" | "windows" | "linux", slot: "tooltip" | "popover
 			<svg data-slot="bubble-hairline"><clipPath><path></path></clipPath><path data-testid="hairline-stroke"></path></svg>
 		</div>
 		<div data-slot="button-group" data-variant="glass"></div>
+		<div class="sidebar-dock"><div class="sidebar-top-bar" data-testid="sidebar-top-bar"></div></div>
 		<div data-slot="button-group" data-variant="glass" data-chrome-group="true" data-testid="chrome-group"></div>`;
 	return document.body;
 }
@@ -76,6 +77,12 @@ describe("glass is only drawn on macOS", () => {
 			expect(computed(root, "button-group").boxShadow).toBe("none");
 		});
 
+		it(`sidebar top bar on ${platform} sits 2px lower`, () => {
+			const root = mount(platform, "tooltip");
+			const bar = root.querySelector<HTMLElement>('[data-testid="sidebar-top-bar"]');
+			expect(bar && getComputedStyle(bar).top).toBe("2px");
+		});
+
 		it(`chrome button group on ${platform} is ghost: no container fill`, () => {
 			const root = mount(platform, "tooltip");
 			expect(getComputedStyle(chromeGroup(root)).backgroundColor).toBe("rgba(0, 0, 0, 0)");
@@ -89,6 +96,8 @@ describe("glass is only drawn on macOS", () => {
 		expect(computed(root, "button-group").boxShadow).not.toBe("none");
 		expect(getComputedStyle(chromeGroup(root)).backgroundColor).toBe("rgb(1, 2, 3)");
 		expect(computed(root, "bubble-hairline").display).toBe("none");
+		const bar = root.querySelector<HTMLElement>('[data-testid="sidebar-top-bar"]');
+		expect(bar && getComputedStyle(bar).top).not.toBe("2px");
 		expect(hairlineStroke(root)).toBe("rgb(0, 0, 0)");
 	});
 });
