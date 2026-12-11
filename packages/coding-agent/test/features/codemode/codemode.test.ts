@@ -12,6 +12,7 @@ import {
 	CodingAgentModelCallFrameComposer,
 	type CodingAgentModelCallFrameComposerOptions,
 } from "../../../src/model-context/model-call-frame-composer.js";
+import { CODEMODE_PREFER_GUIDELINE } from "../../../src/model-context/system-prompt-policy.js";
 import { CODING_AGENT_MODEL_TOOL_ORDER } from "../../../src/tool-policy/model-tool-order.js";
 
 const DEFERRED = "mcp__docs__lookup";
@@ -36,7 +37,7 @@ describe("codemode tool in the model call frame", () => {
 		expect(on.frame.tools.get(CODEMODE_TOOL_NAME)?.description).toContain("tools.<identifier>");
 	});
 
-	it("lists the neutral description at auto and adds the scripting guidance at prefer", async () => {
+	it("lists the neutral description at auto and adds the scripting guidance at prefer, in the tool and the guidelines", async () => {
 		const auto = await compose({ readCodemodeLevel: () => "auto" });
 		const prefer = await compose({ readCodemodeLevel: () => "prefer" });
 		const autoDescription = auto.frame.tools.get(CODEMODE_TOOL_NAME)?.description ?? "";
@@ -46,7 +47,19 @@ describe("codemode tool in the model call frame", () => {
 		expect(autoDescription).not.toContain("Prefer this tool");
 		expect(preferDescription.startsWith(CODEMODE_DESCRIPTION)).toBe(true);
 		expect(preferDescription).toContain(CODEMODE_PREFER_GUIDANCE);
-		expect(prefer.frame.instructions).toEqual(auto.frame.instructions);
+		const promptText = (frame: typeof auto.frame) => frame.instructions.map((block) => block.content).join("\n");
+		expect(promptText(auto.frame)).not.toContain(CODEMODE_PREFER_GUIDELINE);
+		expect(promptText(prefer.frame)).toContain(CODEMODE_PREFER_GUIDELINE);
+	});
+
+	it("keeps the prefer guideline out of the prompt when the tool is not offered", async () => {
+		const explicit = await compose({
+			readCodemodeLevel: () => "prefer",
+			resolveExtensionToolActivation: () => ({ mode: "explicit", toolNames: ["read"] }),
+		});
+		const text = explicit.frame.instructions.map((block) => block.content).join("\n");
+		expect(explicit.frame.tools.has(CODEMODE_TOOL_NAME)).toBe(false);
+		expect(text).not.toContain(CODEMODE_PREFER_GUIDELINE);
 	});
 
 	it("does not add it to an explicit tool list or for tools the session does not allow", async () => {

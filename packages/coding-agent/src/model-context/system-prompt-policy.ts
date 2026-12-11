@@ -140,6 +140,14 @@ const DELIVERABLES_GUIDANCE =
 const URL_LINK_GUIDANCE =
 	"Render web URLs in your prose as markdown links with descriptive text, e.g. [Vite docs](https://vitejs.dev), instead of bare URLs. Keep URLs as-is inside code blocks and shell examples.";
 
+/**
+ * Codemode at the `prefer` level. It sits with the guidelines because a model often ignores a rule
+ * that only lives at the end of one tool's description. It names the moment the choice comes up,
+ * when a result hands back a list, since a model rarely foresees how many calls a task will take.
+ */
+export const CODEMODE_PREFER_GUIDELINE =
+	"Codemode is preferred in this session. Once a search, listing or command hands you several files, matches or items to go through, do not read or run them one call at a time: write one `codemode` script that loops over them, calls the tools it needs, and returns only what you need. The same goes for three or more independent lookups you already know you will make. Call a tool directly for a single lookup, and for edits and writes the user should review.";
+
 export interface McpToolInfo {
 	name: string;
 	description: string;
@@ -162,6 +170,8 @@ export interface BuildSystemPromptOptions {
 	systemPromptVolatileAddon?: string;
 	/** Working directory. Runtime composition should provide it; direct helpers fall back to ".". */
 	cwd?: string;
+	/** `prefer` adds the codemode guideline; other levels add nothing. */
+	codemodePreferred?: boolean;
 	/** Command tool used only when selectedTools is omitted. Default: "bash". */
 	defaultCommandTool?: "bash" | "shell";
 	/** Pre-loaded context files. */
@@ -256,9 +266,10 @@ function buildDateTime(): string {
 	});
 }
 
-function buildGuidelines(tools: string[], scenario?: ConversationScenario): string {
+function buildGuidelines(tools: string[], scenario?: ConversationScenario, codemodePreferred = false): string {
 	const guidelinesList: string[] = [INSTRUCTION_PRECEDENCE_GUIDANCE];
 	if (tools.length > 0) guidelinesList.push(TOOL_SELECTION_GUIDANCE);
+	if (codemodePreferred) guidelinesList.push(CODEMODE_PREFER_GUIDELINE);
 	// 渲染契约（徽章/产物块/URL 链接）只对有 UI 渲染的场景有意义；cli 场景剔除。
 	// scenario 未传（SDK 直调/测试）时保守保留，行为与旧版一致。
 	const hasUiRendering = scenario !== "cli";
@@ -347,6 +358,7 @@ export function buildSystemPromptDraft(options: BuildSystemPromptOptions = {}): 
 		agentPlugins,
 		scenario,
 		toolIndex,
+		codemodePreferred,
 	} = options;
 	const resolvedCwd = cwd ?? ".";
 	const dateTime = buildDateTime();
@@ -377,7 +389,14 @@ export function buildSystemPromptDraft(options: BuildSystemPromptOptions = {}): 
 	// description 是同一份字符串，模型会读到两遍。增量信息只有下面的 guidelines。
 	blocks.push(coreBlock("core.tool-index", "tools", renderToolIndex(toolIndex ?? []), 250));
 	blocks.push(coreBlock("core.mcp", "mcp", renderMcpToolsSection(mcpTools, false), 250));
-	blocks.push(coreBlock("core.guidelines", "guidelines", `Guidelines:\n${buildGuidelines(tools, scenario)}\n`, 300));
+	blocks.push(
+		coreBlock(
+			"core.guidelines",
+			"guidelines",
+			`Guidelines:\n${buildGuidelines(tools, scenario, codemodePreferred)}\n`,
+			300,
+		),
+	);
 	blocks.push(coreBlock("core.append", "append", appendSystemPrompt ?? "", 400));
 	blocks.push(coreBlock("core.context", "context", renderContextSection(workspaceFacts, contextFiles), 500));
 	blocks.push(coreBlock("core.memory", "memory", memory ?? "", 600));

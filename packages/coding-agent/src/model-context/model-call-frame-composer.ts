@@ -280,25 +280,36 @@ export class CodingAgentModelCallFrameComposer implements ModelCallFrameComposer
 
 	/**
 	 * Adds `codemode` to the listed tools. Scripts call every eligible tool, loaded or not, through the
-	 * turn's wrapper, so they get the same gates and hooks as a call the model makes itself. The prompt
-	 * and the deferred index are built before this and never see the tool.
+	 * turn's wrapper, so they get the same gates and hooks as a call the model makes itself. The deferred
+	 * index is built before this and never sees the tool; the prompt only learns the level, for the
+	 * `prefer` guideline.
 	 */
 	private withCodemode(
 		listed: ReadonlyMap<string, RuntimeToolDefinition>,
 		eligible: ReadonlyMap<string, RuntimeToolDefinition>,
 		prepared: PreparedModelCallFrame,
 	): ReadonlyMap<string, RuntimeToolDefinition> {
-		const level = this.options.readCodemodeLevel?.() ?? "off";
+		const level = this.offeredCodemodeLevel(prepared.activation, prepared.override);
 		if (level === "off") return listed;
-		// An explicit tool list is the caller's complete tool surface.
-		if (prepared.activation.mode === "explicit" || prepared.override) return listed;
-		if (this.options.allowsTool && !this.options.allowsTool(CODEMODE_TOOL_NAME)) return listed;
 		const callable = new Map(eligible);
 		callable.delete(CODEMODE_TOOL_NAME);
 		callable.delete(TOOL_SEARCH_TOOL_NAME);
 		const wrapped = this.options.wrapTools?.(callable, prepared.effectiveContext) ?? callable;
 		const codemode = createCodemodeTool({ level, callable: wrapped, assets: this.options.codemodeSandboxAssets });
 		return new Map([...listed, [CODEMODE_TOOL_NAME, codemode]]);
+	}
+
+	/** The level this call offers codemode at; the prompt and the tool list read the same answer. */
+	private offeredCodemodeLevel(
+		activation: CodingAgentToolActivation,
+		override: readonly string[] | undefined,
+	): CodemodeLevel {
+		const level = this.options.readCodemodeLevel?.() ?? "off";
+		if (level === "off") return "off";
+		// An explicit tool list is the caller's complete tool surface.
+		if (activation.mode === "explicit" || override) return "off";
+		if (this.options.allowsTool && !this.options.allowsTool(CODEMODE_TOOL_NAME)) return "off";
+		return level;
 	}
 
 	/**
@@ -372,6 +383,7 @@ export class CodingAgentModelCallFrameComposer implements ModelCallFrameComposer
 				selectedTools: orderModelToolNames(advertisedTools, availableTools),
 				toolDescriptions: Object.fromEntries([...availableTools].map(([name, tool]) => [name, tool.description])),
 				...this.describeDisclosedTools(selectedTools, availableTools, activation),
+				codemodePreferred: this.offeredCodemodeLevel(activation, override) === "prefer",
 			});
 			appendFeatureInstructions(draft, effectiveContext.frame.instructions);
 			return (

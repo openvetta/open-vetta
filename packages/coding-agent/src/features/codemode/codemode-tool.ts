@@ -50,7 +50,7 @@ Only \`text(value)\`, \`console.log()\` and the \`return\` value come back to yo
 There is no file system, network, timer, \`require\` or \`import\`; tools are the only way out. Tool calls are real. If the script fails halfway, the calls that already finished are not undone.`;
 
 /** Appended at the `prefer` level. Fixed text, so the prompt cache rebuilds once after a switch and then hits. */
-export const CODEMODE_PREFER_GUIDANCE = `Prefer this tool over stepping through tools one call at a time. Write a script when the task would take three or more tool calls, loops over files or items, runs independent calls that can go in parallel, or needs only a filtered or summarised slice of a large output. Call a tool directly for a single one-off call, and for edits and writes the user should review.`;
+export const CODEMODE_PREFER_GUIDANCE = `Prefer this tool over stepping through tools one call at a time. Once a search, listing or command hands you several files, matches or items to go through, write one script that loops over them and returns only what you need, instead of reading or running them one by one. Do the same for three or more independent lookups you already know you will make. Call a tool directly for a single lookup, and for edits and writes the user should review.`;
 
 export type CodemodeOfferedLevel = Exclude<CodemodeLevel, "off">;
 
