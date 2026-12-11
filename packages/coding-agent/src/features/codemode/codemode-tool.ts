@@ -46,13 +46,14 @@ export const CODEMODE_DESCRIPTION = `Run JavaScript in a sandbox to chain severa
 
 Call tools as \`await tools.<name>(args)\` with the names under "Tools in scripts" below. They are Vetta's own tool names: if your tool list shows a tool with a prefix such as \`mcp__<server>__\`, drop that prefix. Deferred tools are callable without loading them first. To see a signature: \`return await api("tool_name")\`, or \`return await api({ query: "what you want to do" })\` to search.
 
-A call resolves to the same text a direct call returns; \`bash\` gives stdout and stderr together as one string. A failed call rejects with that text as the error message, and for \`bash\` a non-zero exit rejects with a message ending in "Command exited with code N". A tool that returns images resolves to a content array. Use \`Promise.allSettled\` when one failure should not stop the rest:
+A call resolves to the same text a direct call returns, and rejects with that text as the error message when the tool fails. \`bash\` (\`shell\` on Windows) is different: it resolves to \`{ output, exitCode }\`, with stdout and stderr together in \`output\`, and a non-zero exit still resolves, because commands such as \`grep\`, \`diff\` and \`test\` use it for an ordinary answer; check \`exitCode\` yourself. It rejects only when the command could not run, for example on a timeout, an abort or a denied approval. A tool that returns images resolves to a content array. Use \`Promise.allSettled\` when one failure should not stop the rest:
 
   const found = await tools.grep({ pattern: "closeLabel", filesOnly: true });
   const files = found.split("\\n").filter((line) => line.endsWith(".tsx"));
   const texts = await Promise.allSettled(files.map((path) => tools.read({ path })));
   const missing = files.filter((_, i) => texts[i].status === "fulfilled" && !texts[i].value.includes("closeLabel="));
-  return { checked: files.length, missing };
+  const { output, exitCode } = await tools.bash({ command: "git diff --quiet -- src" });
+  return { checked: files.length, missing, srcChanged: exitCode === 1, gitError: exitCode > 1 ? output : null };
 
 Only \`text(value)\`, \`console.log()\` and the \`return\` value come back to you, so read, loop, filter and count inside the script. \`image(block)\` returns an image. There is no file system, network, timer, \`require\` or \`import\`; tools are the only way out.
 
@@ -215,13 +216,31 @@ function createNestedTool(
 				const text = joinText(result.content);
 				if (result.isError) throw new Error(text);
 				record("ok", text || "(image)", result.content);
+				if (COMMAND_TOOLS.has(tool.name)) return { output: commandOutput(text), exitCode: 0 };
 				return result.content.some((block) => block.type === "image") ? result.content : text;
 			} catch (error) {
-				record("error", error instanceof Error ? error.message : String(error));
+				const message = error instanceof Error ? error.message : String(error);
+				// A non-zero exit is an answer (no match, files differ, test false), not a failure of the call.
+				const exit = COMMAND_TOOLS.has(tool.name) ? COMMAND_EXIT.exec(message) : null;
+				if (exit) {
+					record("ok", message);
+					return { output: commandOutput(message.slice(0, exit.index)), exitCode: Number(exit[1]) };
+				}
+				record("error", message);
 				throw error;
 			}
 		},
 	};
+}
+
+/** Command tools resolve to `{ output, exitCode }` inside a script. */
+const COMMAND_TOOLS = new Set(["bash", "shell"]);
+/** How the runtime's command executors end a non-zero exit (runtime-node `foreground-command-executor.ts`). */
+const COMMAND_EXIT = /\n\nCommand exited with code (-?\d+)$/;
+
+/** The executors print "(no output)" for a silent command; a script should get an empty string. */
+function commandOutput(text: string): string {
+	return text === "(no output)" ? "" : text;
 }
 
 function previewInput(args: unknown): string {

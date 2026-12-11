@@ -308,6 +308,56 @@ describe("codemode scripts", () => {
 		expect((result.details as CodemodeToolDetails).calls[0]).toMatchObject({ toolName: DEFERRED, status: "error" });
 	});
 
+	it("resolves bash to its output and exit code, so a non-zero exit does not stop the script", async () => {
+		const { frame } = await compose(
+			{ readCodemodeLevel: () => "auto" },
+			{
+				// Mirrors runtime-node's command executors: a non-zero exit throws with the code appended.
+				async bash(request) {
+					const command = String(request.input.command);
+					if (command === "grep -q zzz /etc/hosts") throw new Error("(no output)\n\nCommand exited with code 1");
+					if (command === "diff a b") throw new Error("1c1\n< a\n---\n> b\n\nCommand exited with code 1");
+					return { content: [{ type: "text", text: "(no output)" }] };
+				},
+			},
+		);
+
+		const result = await runScript(
+			frame.tools,
+			`const miss = await tools.bash({ command: "grep -q zzz /etc/hosts" });
+const differ = await tools.bash({ command: "diff a b" });
+const quiet = await tools.bash({ command: "true" });
+return JSON.stringify([miss, differ, quiet]);`,
+		);
+
+		expect(result.isError).toBeFalsy();
+		expect(JSON.parse(textOf(result))).toEqual([
+			{ output: "", exitCode: 1 },
+			{ output: "1c1\n< a\n---\n> b", exitCode: 1 },
+			{ output: "", exitCode: 0 },
+		]);
+		expect((result.details as CodemodeToolDetails).calls.map((call) => call.status)).toEqual(["ok", "ok", "ok"]);
+	});
+
+	it("still rejects bash when the command could not run", async () => {
+		const { frame } = await compose(
+			{ readCodemodeLevel: () => "auto" },
+			{
+				async bash() {
+					throw new Error("Command timed out after 120 seconds");
+				},
+			},
+		);
+
+		const result = await runScript(
+			frame.tools,
+			`try { await tools.bash({ command: "sleep 999" }); return "resolved"; } catch (error) { return "rejected: " + error.message; }`,
+		);
+
+		expect(textOf(result)).toBe("rejected: Command timed out after 120 seconds");
+		expect((result.details as CodemodeToolDetails).calls[0]?.status).toBe("error");
+	});
+
 	it("answers api() lookups from the callable tools", async () => {
 		const { frame } = await compose({ readCodemodeLevel: () => "auto" });
 
@@ -325,7 +375,10 @@ interface Harness {
 
 async function compose(
 	options: Partial<CodingAgentModelCallFrameComposerOptions>,
-	handlers: { readonly lookup?: RuntimeToolDefinition["execute"] } = {},
+	handlers: {
+		readonly lookup?: RuntimeToolDefinition["execute"];
+		readonly bash?: RuntimeToolDefinition["execute"];
+	} = {},
 ): Promise<Harness> {
 	const tools = new Map<string, RuntimeToolDefinition>([
 		[
@@ -357,6 +410,15 @@ async function compose(
 			},
 		],
 	]);
+	if (handlers.bash) {
+		tools.set("bash", {
+			name: "bash",
+			label: "Bash",
+			description: "Run a command",
+			inputSchema: { type: "object", properties: { command: { type: "string" } }, required: ["command"] },
+			execute: handlers.bash,
+		});
+	}
 	const disclosure = new CodingAgentToolDisclosureRuntime({
 		readMcpCatalog: () => [{ name: DEFERRED, description: "Look up a docs page", serverName: "docs" }],
 	});
