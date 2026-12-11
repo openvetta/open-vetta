@@ -23,13 +23,14 @@ export function GithubStarLink({ label, onClick, title, className }: GithubStarL
 			title={name}
 			aria-label={name}
 			className={cn(
-				"inline-flex shrink-0 items-center gap-1 rounded-sm bg-transparent align-baseline whitespace-nowrap",
+				// 用普通行内元素而不是 inline-flex：inline-flex 的基线取自第一个子元素（图标）的底边，接在一句话后面会整体上浮。
+				"inline rounded-sm bg-transparent whitespace-nowrap",
 				"font-medium text-primary outline-none transition-colors hover:text-primary/80",
 				"focus-visible:ring-2 focus-visible:ring-ring/50",
 				className,
 			)}
 		>
-			<span aria-hidden className="icon-[mdi--github] size-[1.1em] shrink-0 self-center" />
+			<span aria-hidden className="icon-[mdi--github] mr-1 inline-block size-[1.1em] align-[-0.2em]" />
 			<span className="underline decoration-current/50 decoration-dashed decoration-1 underline-offset-[3px]">
 				{label}
 			</span>
