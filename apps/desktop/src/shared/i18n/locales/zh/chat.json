@@ -949,9 +949,9 @@
 		"visionBadge": "支持图片输入"
 	},
 	"newSession": {
-		"greetingDefault": "今天怎么样？",
+		"greetingDefault": "今天做点什么？",
 		"greetingTitle": "你好，{{nickname}}",
-		"subtitle": "我可以帮助你处理工作，有什么我可以帮你的吗？",
+		"subtitle": "说一声，我这就开工。",
 		"defaultContext": "普通会话",
 		"teamNewWorkspaceContext": "新工作空间",
 		"projectContext": "项目 · {{name}}",

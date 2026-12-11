@@ -949,9 +949,9 @@
 		"visionBadge": "Supports image input"
 	},
 	"newSession": {
-		"greetingDefault": "How's it going today?",
+		"greetingDefault": "What's today?",
 		"greetingTitle": "Hi, {{nickname}}",
-		"subtitle": "I can help you get work done. What can I do for you?",
+		"subtitle": "Just say the word and I'm on it.",
 		"defaultContext": "General conversation",
 		"teamNewWorkspaceContext": "New workspace",
 		"projectContext": "Project · {{name}}",
