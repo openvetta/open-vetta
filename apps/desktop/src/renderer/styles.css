@@ -272,6 +272,12 @@
 		-webkit-user-select: none;
 		user-select: none;
 	}
+
+	/* 界面里的图片和链接不能被拖出半透明残影；显式 draggable 的照常可拖。 */
+	img:not([draggable="true"]),
+	a:not([draggable="true"]) {
+		-webkit-user-drag: none;
+	}
 }
 
 /* 黑白主题浅色：纯黑 primary 的 15%/10% 叠色作侧栏选中过深，压到约 7%/5%。
