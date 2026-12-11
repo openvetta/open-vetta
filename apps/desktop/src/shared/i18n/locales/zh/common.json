@@ -1193,5 +1193,9 @@
 		"openIssue": "去 GitHub 反馈问题",
 		"close": "关闭",
 		"saveDialogTitle": "保存诊断包"
+	},
+	"githubStar": {
+		"label": "给 Vetta 点 Star",
+		"title": "去 GitHub 给 Vetta 点个 Star"
 	}
 }

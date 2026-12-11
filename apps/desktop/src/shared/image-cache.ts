@@ -1,4 +1,5 @@
 export const PERSIST_IMAGE_FILES_CHANNEL = "vetta:dialog:persist-image-files";
+export const PERSIST_PASTED_TEXT_CHANNEL = "vetta:dialog:persist-pasted-text";
 
 export interface PersistImageInput {
 	/** Stable id used as the on-disk file name. */
@@ -20,4 +21,9 @@ export interface PersistedImageResult {
 	sizeBytes: number;
 	width?: number;
 	height?: number;
+}
+
+export interface PersistedTextResult {
+	path: string;
+	sizeBytes: number;
 }

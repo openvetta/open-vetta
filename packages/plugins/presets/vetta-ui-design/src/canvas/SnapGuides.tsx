@@ -17,8 +17,8 @@ const CAP = 4;
 /**
  * 吸附引导线与缝隙标注。挂在 world 层内（跟着画布平移缩放），只在拖拽期间存在。
  *
- * z-20 是必需的：FrameView 的根节点没有 z-index，同级后画虽然本来就在上层，但 frame
- * 内部的手柄是 z-10，不抬上去会被手柄压住。
+ * z-20 是必需的：选中的 FrameView 根节点是 z-10（让左侧 Frame Menu 压过相邻 frame），
+ * 拖拽时被拖的 frame 正是选中的那个，不抬上去会被它整个压住。
  */
 export const SnapGuides = memo(function SnapGuides({ guides, gaps, scale }: SnapGuidesProps) {
 	const thickness = scale;

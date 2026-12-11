@@ -412,3 +412,55 @@ describe("不复用连接时的端口转发", () => {
 		expect((error as Error).message).toMatch(/cannot listen to port/);
 	});
 });
+
+/**
+ * 一个不是 ssh 的本机 POSIX 主机：argv 完全由子类决定。
+ *
+ * 本机 WSL 发行版走的就是这条路（ADR-0169）——复用全部文件操作与命令执行，
+ * 只把「怎么起一条到 /bin/sh 的路」换掉。
+ */
+class LocalPosixHost extends SshConnection {
+	constructor(runner: SshProcessRunner) {
+		super({ id: "local-posix", label: "本机 POSIX" }, { runner });
+	}
+
+	protected override buildArgv(remoteCommand: string): string[] {
+		return ["local-posix", "--", "/bin/sh", "-c", remoteCommand];
+	}
+}
+
+describe("传输扩展点", () => {
+	it("重写 buildArgv 即可换传输，文件操作与命令执行原样复用", async () => {
+		const { runner, calls } = createRunner((command) => ok(command.startsWith("cat ") ? "远端内容" : ""));
+		const connection = new LocalPosixHost(runner);
+
+		await expect(connection.readFile("/repo/a.txt")).resolves.toEqual(encode("远端内容"));
+		await connection.exec("echo hi", { cwd: "/repo" });
+
+		// 每次调用都走子类的 argv：没有 ssh、也没有登录 shell 包装。
+		// （exec 会先探测平台，所以这里断言「全部」而不是固定条数。）
+		expect(calls.length).toBeGreaterThanOrEqual(2);
+		expect(new Set(calls.map((call) => call.argv[0]))).toEqual(new Set(["local-posix"]));
+		expect(new Set(calls.map((call) => call.argv[2]))).toEqual(new Set(["/bin/sh"]));
+	});
+
+	it("cwd 仍然由共享的远端脚本负责，不需要传输自己处理", async () => {
+		const { runner, calls } = createRunner(() => ok(""));
+		await new LocalPosixHost(runner).exec("echo hi", { cwd: "/srv/app" });
+
+		// 脚本在整条命令串里被二次引用，单引号会转义，所以只断言路径本身出现在 `cd` 之后。
+		const command = commandOf(calls.at(-1) as SshProcessInvocation);
+		expect(command).toContain("/srv/app");
+		expect(command).toMatch(/cd .*\/srv\/app/);
+	});
+
+	it("非 ssh 主机上要 ssh 专有字段的操作明确报错，而不是拼出一条假命令", async () => {
+		const { runner } = createRunner(() => ok(""));
+		const connection = new SshConnection(
+			{ id: "local-posix", label: "本机 POSIX" },
+			{ runner, controlPath: "/tmp/cp" },
+		);
+
+		await expect(connection.forwardPort(5173, 5173)).rejects.toThrow(/is not an SSH host/);
+	});
+});

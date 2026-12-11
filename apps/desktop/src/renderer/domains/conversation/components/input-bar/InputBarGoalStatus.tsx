@@ -99,11 +99,11 @@ export function InputBarGoalStatus({
 								{statusLabel}
 							</span>
 						</div>
-						<p className="mt-2 whitespace-pre-wrap text-[12px] leading-relaxed text-foreground">
+						<p className="mt-2 select-text whitespace-pre-wrap text-[12px] leading-relaxed text-foreground">
 							{state.objective}
 						</p>
 						{state.statusDetail ? (
-							<p className="mt-1.5 whitespace-pre-wrap text-[11px] leading-relaxed text-muted-foreground">
+							<p className="mt-1.5 select-text whitespace-pre-wrap text-[11px] leading-relaxed text-muted-foreground">
 								{state.statusDetail}
 							</p>
 						) : null}

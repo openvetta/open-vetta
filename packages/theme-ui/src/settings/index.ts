@@ -1,3 +1,5 @@
+export type { AboutSettingsLink, AboutSettingsViewProps } from "./AboutSettingsView";
+export { AboutSettingsView } from "./AboutSettingsView";
 export type {
 	AppshotPermissionStatusView,
 	AppshotSettingsViewLabels,
@@ -41,6 +43,12 @@ export type {
 	EnvironmentSettingsViewProps,
 } from "./EnvironmentSettingsView";
 export { EnvironmentSettingsView } from "./EnvironmentSettingsView";
+export type {
+	EnvironmentShellCandidateView,
+	EnvironmentShellLabels,
+	EnvironmentShellRowViewProps,
+} from "./EnvironmentShellRowView";
+export { EnvironmentShellRowView } from "./EnvironmentShellRowView";
 export type { GeneralSettingsViewLabels, GeneralSettingsViewProps } from "./GeneralSettingsView";
 export { GeneralSettingsView } from "./GeneralSettingsView";
 export type {

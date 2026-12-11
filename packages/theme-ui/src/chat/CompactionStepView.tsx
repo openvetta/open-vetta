@@ -74,7 +74,7 @@ export function CompactionStepView({
 			{hasSummary ? (
 				<CollapsePanel open={open} id={panelId} exportPanel={exportMode} hidden={exportMode && !expanded}>
 					<div className="ml-4 border-sky-500/25 border-l pb-1 pl-3">
-						<div className="max-h-72 overflow-y-auto whitespace-pre-wrap break-words py-1 text-[12px] leading-relaxed text-muted-foreground/80">
+						<div className="select-text max-h-72 overflow-y-auto whitespace-pre-wrap break-words py-1 text-[12px] leading-relaxed text-muted-foreground/80">
 							{summary}
 						</div>
 					</div>

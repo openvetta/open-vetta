@@ -13,6 +13,8 @@ export { CollapsePanel } from "./CollapsePanel";
 export type { ContextMenuNode, ContextMenuViewProps } from "./ContextMenuView";
 export { ContextMenuView } from "./ContextMenuView";
 export { ExperimentalBadge } from "./ExperimentalBadge";
+export type { GithubStarLinkProps } from "./GithubStarLink";
+export { GithubStarLink } from "./GithubStarLink";
 export type { VettaKbdKey, VettaKbdPlatform } from "./kbd-keys";
 export { describeKbdKeys, detectKbdPlatform, resolveKbdKey, resolveKbdKeys, splitKbdKeys } from "./kbd-keys";
 export type { MacKeyboardPreviewProps, MacKeyId } from "./MacKeyboardPreview";
@@ -29,7 +31,6 @@ export {
 export type { MultiplierTagProps } from "./MultiplierTag";
 export { fmtMultiplier, MultiplierTag } from "./MultiplierTag";
 export { readTableCells, toCsv, toMarkdown } from "./markdown-table-clipboard";
-export { chromeButtonGroupVariant } from "./platform";
 export { getProviderIcon, PROVIDER_ICONS, ProviderIcon } from "./provider-icon";
 export type { ScrollFadeProps } from "./ScrollFade";
 export { ScrollFade } from "./ScrollFade";

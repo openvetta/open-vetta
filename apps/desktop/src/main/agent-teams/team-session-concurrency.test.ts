@@ -1775,6 +1775,69 @@ describe("Team member concurrency", () => {
 		expect(fixture.runtime.retry).toHaveBeenCalledTimes(1);
 	});
 
+	it("re-sends the user's prompt when shared context preparation failed before the member received it", async () => {
+		const fixture = await createFixture(undefined, undefined, {
+			sharedContextCompaction: { maxCharacters: 1, keepRecentCharacters: 0 },
+		});
+		const [member] = fixture.members;
+		vi.mocked(fixture.runtime.summarizeSessionContext).mockRejectedValueOnce({
+			code: "AI_TRANSPORT_FAILED",
+			message: "Upstream request failed",
+			retryable: true,
+			origin: "provider",
+			details: { retryAfterMs: 0 },
+		});
+		const answer = fixture.turn(member, "summary-failure");
+		answer.finish.resolve();
+		// 成员只该收到一次这条消息。断言「交给成员的提示内容」而不是「调用了几次 prompt」：
+		// 前者是用户能看到的结果，后者只说明我们调用了它。
+		const prompts: string[] = [];
+		const originalPrompt = vi.mocked(fixture.runtime.prompt).getMockImplementation();
+		if (!originalPrompt) throw new Error("fixture runtime must provide a prompt implementation");
+		vi.mocked(fixture.runtime.prompt).mockImplementation(async (id, input) => {
+			prompts.push(input.text);
+			return originalPrompt(id, input);
+		});
+		const completed = fixture.workState(`work:summary-failure:${member}`, "completed");
+		await fixture.service
+			.send(fixture.session.id, { requestId: "summary-failure", text: "summary-failure", targetMemberIds: [member] })
+			.catch(() => undefined);
+		await completed;
+
+		expect(prompts).toEqual(["summary-failure"]);
+		const state = await fixture.service.readCollaborationState(fixture.session.id);
+		expect(state.attempts.map((attempt) => [attempt.mode, attempt.state])).toEqual([
+			["initial", "waiting-retry"],
+			["initial", "completed"],
+		]);
+	});
+
+	it("does not report a failed send while a preparation failure is retried automatically", async () => {
+		const fixture = await createFixture(undefined, undefined, {
+			sharedContextCompaction: { maxCharacters: 1, keepRecentCharacters: 0 },
+		});
+		const [member] = fixture.members;
+		vi.mocked(fixture.runtime.summarizeSessionContext).mockRejectedValueOnce({
+			code: "AI_TRANSPORT_FAILED",
+			message: "Upstream request failed",
+			retryable: true,
+			origin: "provider",
+			details: { retryAfterMs: 0 },
+		});
+		const answer = fixture.turn(member, "summary-retry");
+		answer.finish.resolve();
+		const completed = fixture.workState(`work:summary-retry:${member}`, "completed");
+
+		await expect(
+			fixture.service.send(fixture.session.id, {
+				requestId: "summary-retry",
+				text: "summary-retry",
+				targetMemberIds: [member],
+			}),
+		).resolves.toBeDefined();
+		await completed;
+	});
+
 	it("drops a scheduled automatic retry when the user stops and reopens the team", async () => {
 		vi.useFakeTimers();
 		try {
@@ -2391,6 +2454,7 @@ async function createFixture(
 		teamId: string,
 		memberId: string,
 	) => Promise<{ agentProfileId: string; modelKey: string; reasoning?: string } | undefined>,
+	options: { readonly sharedContextCompaction?: { maxCharacters: number; keepRecentCharacters: number } } = {},
 ) {
 	const document = createAgentTeamFixture();
 	const team = document.teams[0];
@@ -2501,6 +2565,7 @@ async function createFixture(
 		),
 		getFullHistory: (id: string) => history.get(id) ?? [],
 		retry: vi.fn(async (id: string) => runtime.prompt(id, { text: "retry" })),
+		summarizeSessionContext: vi.fn(async () => ({ summary: "Shared summary", tokensBefore: 1 })),
 		queuePromptIfRunning: vi.fn(async () => ({ status: "idle" as const })),
 		promptWhenAvailable: vi.fn(
 			async (
@@ -2579,6 +2644,7 @@ async function createFixture(
 		extensions,
 		readDocument: async () => document,
 		readMemberModelPreference,
+		...(options.sharedContextCompaction ? { sharedContextCompaction: options.sharedContextCompaction } : {}),
 		repository: {
 			read: async (id) => saved.get(id)!,
 		},

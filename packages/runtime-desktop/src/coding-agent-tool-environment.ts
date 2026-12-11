@@ -24,8 +24,8 @@ import {
 	createNodePathBoundaryClassifier,
 	createNodeSandboxCodingToolEnvironment,
 	createNodeShellEnvironment,
-	getNodeShellCommandPrefix,
 	resolveNodeShell,
+	resolveNodeShellCommandPrefix,
 } from "@vetta/runtime-node/coding";
 import { NodeScopedTextStorage } from "@vetta/runtime-node/host";
 import { createSshCodingToolEnvironment, createSshPathPolicies } from "@vetta/runtime-ssh";
@@ -170,7 +170,10 @@ function createDesktopNodeToolHost(cwd: string, configuredAgentDir?: string) {
 	};
 	const resolveShell = () => {
 		const shell = resolveNodeShell({ customShellPath: settings.getShellPath(), settingsPath });
-		return { ...shell, commandPrefix: getNodeShellCommandPrefix(shell.executable) };
+		return {
+			...shell,
+			commandPrefix: resolveNodeShellCommandPrefix(shell.executable, settings.getShellCommandPrefix()),
+		};
 	};
 
 	return {

@@ -6,7 +6,6 @@ import { cn } from "@shared/lib/utils";
 import { type CSSProperties, type ReactNode, useState } from "react";
 import type { DateRange } from "react-day-picker";
 import { ButtonGroup, ButtonGroupItem } from "@vetta-org/ui/button-group";
-import { chromeButtonGroupVariant } from "@vetta-org/theme-ui/shared";
 import { SETTINGS_SECTION } from "../../registry";
 import { useSettingsPageHeader } from "../useSettingsPageHeader";
 import { dayKeyFromLocalDate, localDateFromDayKey, type UsageRangePreset } from "./usage-aggregation";
@@ -333,7 +332,7 @@ export function UsageSettingsView({ model }: { model: UsageSettingsModel }): JSX
 		title: labels.title,
 		description: labels.subtitle,
 		action: (
-			<ButtonGroup blur={false} variant={chromeButtonGroupVariant}>
+			<ButtonGroup blur={false}>
 				{model.ticket && (
 					<ButtonGroupItem
 						label={labels.ticket.open}

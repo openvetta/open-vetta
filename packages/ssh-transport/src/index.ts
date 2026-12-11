@@ -28,7 +28,12 @@ export {
 	type SshHelperBinaryResolver,
 	type SshHelperTarget,
 } from "./helper-deployment.js";
-export { createNodeSshProcessRunner, type NodeSshProcessRunnerOptions } from "./node-process-runner.js";
+export {
+	createNodeCommandProcessRunner,
+	createNodeSshProcessRunner,
+	type NodeCommandProcessRunnerOptions,
+	type NodeSshProcessRunnerOptions,
+} from "./node-process-runner.js";
 export {
 	isSshTransportFailureExitCode,
 	SSH_TRANSPORT_FAILURE_EXIT_CODE,
@@ -105,9 +110,16 @@ export {
 } from "./ssh-connection.js";
 export { SshConnectionManager, type SshConnectionManagerOptions } from "./ssh-connection-manager.js";
 export {
+	isWslHost,
 	normalizeSshHostInput,
 	type SshAuthMethod,
 	type SshConnectionStatus,
 	type SshHost,
 	type SshHostInput,
 } from "./ssh-host.js";
+export { WslConnection, type WslConnectionOptions, type WslHostRef } from "./wsl-connection.js";
+export {
+	createWslProcessRunner,
+	isWslClientDiagnostic,
+	type WslProcessRunnerOptions,
+} from "./wsl-process-runner.js";

@@ -1,0 +1,66 @@
+// @vitest-environment jsdom
+import settings from "@/shared/i18n/locales/zh/settings.json";
+import { updaterStateAtom } from "@shared/store/updater-atoms";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { createInstance } from "i18next";
+import { createStore, Provider } from "jotai";
+import { I18nextProvider } from "react-i18next";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { AboutSettings } from "./AboutSettings";
+
+afterEach(() => {
+	cleanup();
+	vi.unstubAllGlobals();
+});
+
+async function renderAbout() {
+	const i18n = createInstance();
+	await i18n.init({ lng: "zh", resources: { zh: { settings } } });
+	const store = createStore();
+	store.set(updaterStateAtom, { currentVersion: "0.6.49", phase: "idle" });
+	const openExternal = vi.fn();
+	vi.stubGlobal("vetta", {
+		appIcon: { get: async () => "default", onChanged: () => () => {} },
+		shell: { openExternal },
+	});
+	render(
+		<Provider store={store}>
+			<I18nextProvider i18n={i18n}>
+				<AboutSettings />
+			</I18nextProvider>
+		</Provider>,
+	);
+	return { openExternal };
+}
+
+describe("AboutSettings", () => {
+	it("图标下方显示当前版本，版本分区里能看版本介绍和检查更新", async () => {
+		await renderAbout();
+		expect(screen.getByText("版本 0.6.49")).toBeTruthy();
+		expect(screen.getByRole("button", { name: settings.updaterViewCurrent })).toBeTruthy();
+		expect(screen.getByTestId("updater-check")).toBeTruthy();
+	});
+
+	it("链接按官网、GitHub、Discord、X、邮箱排列，各自打开对应地址", async () => {
+		const { openExternal } = await renderAbout();
+		const buttons = screen
+			.getAllByRole("button")
+			.filter((button) =>
+				[
+					settings.aboutWebsiteAction,
+					settings.githubStarAction,
+					settings.aboutDiscordAction,
+					settings.aboutXAction,
+					settings.aboutEmailAction,
+				].includes(button.textContent ?? ""),
+			);
+		for (const button of buttons) fireEvent.click(button);
+		expect(openExternal.mock.calls.map(([url]) => url)).toEqual([
+			"https://www.openvetta.com",
+			"https://github.com/openvetta/open-vetta",
+			"https://discord.gg/qGqkk22Vg9",
+			"https://x.com/openvetta",
+			"mailto:stwoyu8500@gmail.com",
+		]);
+	});
+});

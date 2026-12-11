@@ -1,6 +1,5 @@
 import { SettingsPageShellView, SettingSection } from "@vetta-org/theme-ui/settings";
 import { ButtonGroup, ButtonGroupItem } from "@vetta-org/ui/button-group";
-import { chromeButtonGroupVariant } from "@vetta-org/theme-ui/shared";
 import { SETTINGS_SECTION } from "../registry";
 import { SshHostDialog } from "./SshHostDialog";
 import { SshHostList } from "./SshHostList";
@@ -13,7 +12,7 @@ export function SshHostsSettingsView({ model }: { model: SshHostsSettingsModel }
 		title: labels.title,
 		description: model.loading ? undefined : labels.description,
 		action: model.loading ? undefined : (
-			<ButtonGroup blur={false} variant={chromeButtonGroupVariant}>
+			<ButtonGroup blur={false}>
 				<ButtonGroupItem
 					label={labels.importFromConfig}
 					icon={<span className="icon-[solar--import-linear] size-3.5" aria-hidden="true" />}

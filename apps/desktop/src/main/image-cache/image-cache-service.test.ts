@@ -5,6 +5,7 @@ import {
 	cleanupOldImageCaches,
 	persistImageCache,
 	persistImageFileCache,
+	persistPastedText,
 	readImageDimensions,
 } from "./image-cache-service";
 
@@ -99,6 +100,36 @@ describe("image cache service", () => {
 				height: 240,
 			},
 		]);
+	});
+
+	it("persists pasted text as a UTF-8 .txt beside the session's pasted images", async () => {
+		const directories: string[] = [];
+		const files = new Map<string, Buffer>();
+		const dependencies = {
+			cacheRoot: "C:/cache",
+			mkdir: async (path: string, options: { recursive: boolean }) => {
+				if (options.recursive) directories.push(path);
+			},
+			readFile: vi.fn(),
+			writeFile: async (path: string, data: Buffer) => {
+				files.set(path, data);
+			},
+			readdir: vi.fn(),
+			rm: vi.fn(),
+			stat: vi.fn(),
+		} as unknown as ImageCacheDependencies;
+		const text = '{"名字": "值"}';
+
+		const result = await persistPastedText("session/one", "pasted-1", text, dependencies);
+
+		const directory = join("C:/cache", "session_one");
+		const path = join(directory, "pasted-1.txt");
+		const bytes = Buffer.from(text, "utf8");
+		expect(directories).toEqual([directory]);
+		expect([...files]).toEqual([[path, bytes]]);
+		expect(result).toEqual({ path, sizeBytes: bytes.byteLength });
+		await expect(persistPastedText("session-1", "pasted-2", "", dependencies)).resolves.toBeNull();
+		expect([...files.keys()]).toEqual([path]);
 	});
 
 	it("keeps dot-only session ids inside the cache root", async () => {

@@ -2,8 +2,7 @@
  * @vitest-environment jsdom
  */
 import settings from "@/shared/i18n/locales/en/settings.json";
-import { DEFAULT_NOTIFICATION_PREFERENCES } from "@/shared/notification-preferences";
-import { GeneralSettings } from "@domains/settings/components/GeneralSettings";
+import { AboutSettings } from "@domains/settings/components/AboutSettings";
 import { updaterCurrentNotesDialogOpenAtom, updaterStateAtom } from "@shared/store/updater-atoms";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { createInstance } from "i18next";
@@ -44,17 +43,19 @@ describe("UpdateCheckerAction", () => {
 		const store = createStore();
 		store.set(updaterStateAtom, { currentVersion: "1.0.0", phase: "idle", externallyManaged: true });
 		vi.stubGlobal("vetta", {
-			config: { get: async () => ({ notificationPreferences: DEFAULT_NOTIFICATION_PREFERENCES }) },
-			models: { get: async () => ({ providers: {} }) },
+			appIcon: { get: async () => "default", onChanged: () => () => {} },
+			shell: { openExternal: vi.fn() },
 		});
 		render(
 			<Provider store={store}>
 				<I18nextProvider i18n={i18n}>
-					<GeneralSettings />
+					<AboutSettings />
 				</I18nextProvider>
 			</Provider>,
 		);
-		expect(screen.getByText(/same channel you installed it from/).textContent).toContain("1.0.0");
+		expect(screen.getByRole("button", { name: /same channel you installed it from/ }).getAttribute("aria-label")).toContain(
+			"1.0.0",
+		);
 		expect(screen.queryByRole("button", { name: settings.updaterCheck })).toBeNull();
 		fireEvent.click(screen.getByRole("button", { name: settings.updaterViewCurrent }));
 		expect(store.get(updaterCurrentNotesDialogOpenAtom)).toBe(true);

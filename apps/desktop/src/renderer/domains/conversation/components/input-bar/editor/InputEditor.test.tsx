@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { parseInputSegments } from "@shared/lib/input-tokens";
+import { filePreviewAtom } from "@shared/store/atoms";
 import { getDefaultStore } from "jotai";
 import { describe, expect, it, vi } from "vitest";
 import { InputEditor } from "./InputEditor";
@@ -28,6 +29,28 @@ describe("InputEditor controlled token mode", () => {
 		await waitFor(() => expect(screen.getByTitle("C:/workspace/brief.md")).toBeTruthy());
 		expect(screen.getByText("brief.md")).toBeTruthy();
 		expect(onValueChange).not.toHaveBeenCalled();
+	});
+
+	it("opens a file token in the preview when clicked, like file badges in sent messages", async () => {
+		const path = "/Users/me/.vetta/image-cache/draft/pasted-1.txt";
+		render(
+			<InputEditor
+				ariaLabel="Prompt"
+				editable
+				namespace="file-token-preview"
+				value={`See @${path}`}
+				history={[]}
+				onValueChange={vi.fn()}
+				onContextMenu={vi.fn()}
+				onEnter={() => false}
+				onFocusChange={vi.fn()}
+			/>,
+		);
+
+		const chip = await screen.findByTitle(path);
+		fireEvent.click(chip);
+
+		expect(getDefaultStore().get(filePreviewAtom)).toEqual({ name: "pasted-1.txt", path });
 	});
 
 	it("routes shared editor commands back through a connector-owned value", async () => {

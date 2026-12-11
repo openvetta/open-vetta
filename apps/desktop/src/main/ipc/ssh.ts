@@ -1,3 +1,4 @@
+import { listWslDistros } from "@vetta/runtime-node/coding";
 import type { SshHostInput } from "@vetta/ssh-transport";
 import { ipcMain } from "electron";
 import { getDesktopCredentialVault } from "../credentials/desktop-credential-vault.js";
@@ -16,6 +17,7 @@ const CHANNELS = {
 	REBIND_HOST: "vetta:ssh:rebind-host",
 	IMPORT_CONFIG: "vetta:ssh:import-config",
 	LIST_CONFIG_ALIASES: "vetta:ssh:list-config-aliases",
+	LIST_WSL_DISTROS: "vetta:ssh:list-wsl-distros",
 	TEST_HOST: "vetta:ssh:test-host",
 	HOST_STATUS: "vetta:ssh:get-host-status",
 	LIST_REMOTE_DIR: "vetta:ssh:list-remote-dir",
@@ -38,6 +40,7 @@ function asPort(value: unknown): number {
 function toHostInput(value: unknown): SshHostInput {
 	const raw = (value ?? {}) as Record<string, unknown>;
 	return {
+		kind: raw.kind === "wsl" ? "wsl" : undefined,
 		label: asString(raw.label),
 		target: asString(raw.target),
 		port: typeof raw.port === "number" ? raw.port : undefined,
@@ -111,6 +114,9 @@ export function registerSshIpc(): () => void {
 	});
 
 	ipcMain.handle(CHANNELS.LIST_CONFIG_ALIASES, () => listSshConfigAliases());
+
+	// 本机 WSL 发行版：设置页用它填下拉，用户不必自己记住 wsl -l -q 的输出。
+	ipcMain.handle(CHANNELS.LIST_WSL_DISTROS, () => listWslDistros());
 
 	ipcMain.handle(CHANNELS.IMPORT_CONFIG, (_event, aliases: unknown) =>
 		getSshHostService().importFromSshConfig(

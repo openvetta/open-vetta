@@ -1,6 +1,5 @@
 import { SettingsPageShellView, SettingSection } from "@vetta-org/theme-ui/settings";
 import { ButtonGroup, ButtonGroupItem } from "@vetta-org/ui/button-group";
-import { chromeButtonGroupVariant } from "@vetta-org/theme-ui/shared";
 import { SETTINGS_SECTION } from "../registry";
 import { WebhookEditorDialog } from "./WebhookEditorDialog";
 import { WebhookEndpointList } from "./WebhookEndpointList";
@@ -12,7 +11,7 @@ export function WebhookSettingsView({ model }: { model: WebhookSettingsModel }):
 		title: model.labels.title,
 		description: model.loading ? undefined : model.labels.description,
 		action: model.loading ? undefined : (
-			<ButtonGroup blur={false} variant={chromeButtonGroupVariant}>
+			<ButtonGroup blur={false}>
 				<ButtonGroupItem
 					label={model.labels.add}
 					icon={<span className="icon-[mdi--plus] size-3.5" aria-hidden="true" />}

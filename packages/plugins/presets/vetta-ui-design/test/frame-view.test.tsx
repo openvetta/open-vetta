@@ -490,6 +490,16 @@ it("puts the Frame Menu left of a lone-selected frame, in the given order, and r
 	cleanup();
 });
 
+it("raises a selected frame above its neighbours so its Frame Menu is not covered by the frame to its left", () => {
+	// 根节点 will-change 自成层叠上下文，菜单自己的 z-index 出不去，只能抬整个 frame。
+	const selected = renderFrame(false, true, null, { menuItems: [item("ask")] });
+	expect(selected.host.querySelector<HTMLElement>("[data-vetd-frame]")?.style.zIndex).toBe("10");
+	selected.cleanup();
+	const idle = renderFrame(false, false, null, { menuItems: [item("ask")] });
+	expect(idle.host.querySelector<HTMLElement>("[data-vetd-frame]")?.style.zIndex).toBe("");
+	idle.cleanup();
+});
+
 it("keeps only the horizontal resize handle on an expanded frame", () => {
 	const { host, cleanup } = renderFrame(false, true, null, { expanded: true, menuItems: [item("expand")] });
 	const handles = host.querySelectorAll('[class*="resize"]');

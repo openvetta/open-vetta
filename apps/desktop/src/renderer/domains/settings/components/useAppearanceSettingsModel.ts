@@ -5,51 +5,21 @@ import { useLanguage } from "@shared/hooks/useLanguage";
 import { useNewSessionTexture } from "@shared/hooks/useNewSessionTexture";
 import { useTheme } from "@shared/hooks/useTheme";
 import { useUiZoom } from "@shared/hooks/useUiZoom";
-import type { ThemeMode } from "@shared/store/atoms";
+import { newSessionGithubStarVisibleAtom, type ThemeMode } from "@shared/store/atoms";
 import { CHAT_BACKGROUND_CATALOG, type ChatBackgroundId } from "@shared/theme/chat-background";
 import { NEW_SESSION_TEXTURE_CATALOG, type NewSessionTextureId } from "@shared/theme/new-session-texture";
 import { ORNAMENT_CATALOG, type OrnamentId } from "@shared/theme/ornament";
 import { useThemeRuntime } from "@shared/theme/runtime";
 import { THEMES } from "@shared/theme/themes";
 import type { ThemeDef } from "@shared/theme/tokens";
+import { useAtom } from "jotai";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { APP_ICON_IDS, type AppIconId } from "@/shared/app-icon";
 import { isAppearanceUiThemeEnabled } from "@/shared/feature-flags";
 import type { LanguagePreference } from "@/shared/i18n/config";
 import { UI_ZOOM_DEFAULT, UI_ZOOM_STEPS, uiZoomStepIndex } from "@/shared/ui-zoom";
-import appIconArchitectPreview from "../assets/app-icons/architect.png";
-import appIconAuditorPreview from "../assets/app-icons/auditor.png";
-import appIconBinaryPreview from "../assets/app-icons/binary.png";
-import appIconBlackPreview from "../assets/app-icons/black.png";
-import appIconBlockPreview from "../assets/app-icons/block.png";
-import appIconCodingPreview from "../assets/app-icons/coding.png";
-import appIconCookPreview from "../assets/app-icons/cook.png";
-import appIconDarkPreview from "../assets/app-icons/dark.png";
-import appIconDefaultPreview from "../assets/app-icons/default.png";
-import appIconDesignPreview from "../assets/app-icons/design.png";
-import appIconDropletPreview from "../assets/app-icons/droplet.png";
-import appIconErminePreview from "../assets/app-icons/ermine.png";
-import appIconExecutorPreview from "../assets/app-icons/executor.png";
-import appIconGamePreview from "../assets/app-icons/game.png";
-import appIconLightPreview from "../assets/app-icons/light.png";
-import appIconMiniPreview from "../assets/app-icons/mini.png";
-import appIconOptimizerPreview from "../assets/app-icons/optimizer.png";
-import appIconPenguinPreview from "../assets/app-icons/penguin.png";
-import appIconPromptPreview from "../assets/app-icons/prompt.png";
-import appIconRabbitPreview from "../assets/app-icons/rabbit.png";
-import appIconReadPreview from "../assets/app-icons/read.png";
-import appIconRedPreview from "../assets/app-icons/red.png";
-import appIconResearcherPreview from "../assets/app-icons/researcher.png";
-import appIconRouterPreview from "../assets/app-icons/router.png";
-import appIconSleepPreview from "../assets/app-icons/sleep.png";
-import appIconSportPreview from "../assets/app-icons/sport.png";
-import appIconStrapPreview from "../assets/app-icons/strap.png";
-import appIconStudyPreview from "../assets/app-icons/study.png";
-import appIconSynthesizerPreview from "../assets/app-icons/synthesizer.png";
-import appIconTranslatorPreview from "../assets/app-icons/translator.png";
-import appIconTravelPreview from "../assets/app-icons/travel.png";
-import appIconWorkPreview from "../assets/app-icons/work.png";
+import { APP_ICON_PREVIEWS } from "../app-icon-previews";
 import defaultThemePreview from "../assets/default.webp";
 import { SETTINGS_SECTION } from "../registry";
 import { recordSettingsUsage } from "./recordSettingsUsage";
@@ -121,6 +91,7 @@ export interface AppearanceSettingsModel {
 		setChatBackground: (id: ChatBackgroundId) => void;
 		setOrnament: (id: OrnamentId) => void;
 		setTexture: (id: NewSessionTextureId) => void;
+		setGithubStarVisible: (visible: boolean) => void;
 		setUiZoom: (factor: number) => void;
 		resetUiZoom: () => void;
 	};
@@ -128,8 +99,12 @@ export interface AppearanceSettingsModel {
 	appIconOptions: AppearanceAppIconOption[];
 	chatBackgroundId: ChatBackgroundId;
 	chatBackgroundOptions: AppearanceChatBackgroundOption[];
+	/** 新会话页右上角是否显示「给 Vetta 点 Star」。 */
+	githubStarVisible: boolean;
 	labels: {
 		appIcon: { close: string; description: string };
+		githubStarPrompt: string;
+		githubStarPromptHint: string;
 		/** 「新会话页装饰」这块合并区域的说明，点明装饰件与纹理只影响新会话页。 */
 		newSessionDecorHint: string;
 		newSessionDecorTitle: string;
@@ -213,41 +188,6 @@ const UI_THEME_OPTIONS = [
 	},
 ] as const;
 
-const APP_ICON_PREVIEWS: Record<AppIconId, string> = {
-	default: appIconDefaultPreview,
-	penguin: appIconPenguinPreview,
-	mini: appIconMiniPreview,
-	strap: appIconStrapPreview,
-	rabbit: appIconRabbitPreview,
-	prompt: appIconPromptPreview,
-	block: appIconBlockPreview,
-	droplet: appIconDropletPreview,
-	red: appIconRedPreview,
-	black: appIconBlackPreview,
-	light: appIconLightPreview,
-	dark: appIconDarkPreview,
-	binary: appIconBinaryPreview,
-	ermine: appIconErminePreview,
-	router: appIconRouterPreview,
-	researcher: appIconResearcherPreview,
-	architect: appIconArchitectPreview,
-	executor: appIconExecutorPreview,
-	auditor: appIconAuditorPreview,
-	optimizer: appIconOptimizerPreview,
-	synthesizer: appIconSynthesizerPreview,
-	translator: appIconTranslatorPreview,
-	coding: appIconCodingPreview,
-	design: appIconDesignPreview,
-	work: appIconWorkPreview,
-	study: appIconStudyPreview,
-	read: appIconReadPreview,
-	game: appIconGamePreview,
-	sport: appIconSportPreview,
-	cook: appIconCookPreview,
-	travel: appIconTravelPreview,
-	sleep: appIconSleepPreview,
-};
-
 const COLOR_THEME_LABEL_KEYS = {
 	mono: "colorThemes.mono",
 	default: "colorThemes.default",
@@ -261,6 +201,7 @@ export function useAppearanceSettingsModel(): AppearanceSettingsModel {
 	const { factor: uiZoomFactor, setFactor: setUiZoomFactor, reset: resetUiZoom } = useUiZoom();
 	const { ornamentId, setOrnament } = useHeroOrnament();
 	const { textureId, setTexture } = useNewSessionTexture();
+	const [githubStarVisible, setGithubStarVisible] = useAtom(newSessionGithubStarVisibleAtom);
 	const { backgroundId, setBackground } = useChatBackground();
 	const { iconId: appIconId, setIcon: setAppIcon } = useAppIcon();
 	const { t } = useTranslation("settings");
@@ -367,6 +308,8 @@ export function useAppearanceSettingsModel(): AppearanceSettingsModel {
 	const labels = useMemo(
 		() => ({
 			appIcon: { close: t("appIconPicker.close"), description: t("appIconPicker.description") },
+			githubStarPrompt: t("githubStarPrompt"),
+			githubStarPromptHint: t("githubStarPromptHint"),
 			newSessionDecorHint: t("newSessionDecorHint"),
 			newSessionDecorTitle: t("newSessionDecorTitle"),
 			ornamentHint: t("ornamentHint"),
@@ -421,6 +364,15 @@ export function useAppearanceSettingsModel(): AppearanceSettingsModel {
 				setTexture(id);
 				recordSettingsUsage({ tab: "appearance", action: "changed", target: "new-session-texture", value: id });
 			},
+			setGithubStarVisible: (visible) => {
+				setGithubStarVisible(visible);
+				recordSettingsUsage({
+					tab: "appearance",
+					action: "changed",
+					target: "github-star",
+					value: String(visible),
+				});
+			},
 			setUiZoom: (factor) => {
 				setUiZoomFactor(factor);
 			},
@@ -434,6 +386,7 @@ export function useAppearanceSettingsModel(): AppearanceSettingsModel {
 			selectTheme,
 			setAppIcon,
 			setBackground,
+			setGithubStarVisible,
 			setLanguage,
 			setMode,
 			setOrnament,
@@ -449,6 +402,7 @@ export function useAppearanceSettingsModel(): AppearanceSettingsModel {
 		appIconOptions,
 		chatBackgroundId: backgroundId,
 		chatBackgroundOptions,
+		githubStarVisible,
 		labels,
 		language: languagePreference,
 		languages,

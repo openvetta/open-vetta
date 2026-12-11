@@ -61,7 +61,6 @@ export interface NotificationSoundPlayback {
 }
 
 interface GeneralSettingsLabels {
-	appVersion: string;
 	debugMode: string;
 	debugModeDescription: string;
 	export: string;
@@ -274,7 +273,6 @@ export function useGeneralSettingsModel(): GeneralSettingsModel {
 				developer: t(SETTINGS_SECTION["general-developer"].titleKey),
 				notifications: t(SETTINGS_SECTION["general-notifications"].titleKey),
 			},
-			appVersion: t("appVersion"),
 			startAppGuide: t("startAppGuide"),
 			startAppGuideAction: t("startAppGuideAction"),
 			startAppGuideDescription: t("startAppGuideDescription"),

@@ -1,5 +1,5 @@
 import type { IpcRenderer, IpcRendererEvent, WebUtils } from "electron";
-import { PERSIST_IMAGE_FILES_CHANNEL } from "../../shared/image-cache.js";
+import { PERSIST_IMAGE_FILES_CHANNEL, PERSIST_PASTED_TEXT_CHANNEL } from "../../shared/image-cache.js";
 import { PROJECTS_CHANNELS } from "../../shared/projects-ipc.js";
 import type { DesktopApi } from "../api.js";
 import type { DesktopThemeChangeRequest } from "../api-types/theme.js";
@@ -58,6 +58,7 @@ export function createSystemApi(
 				);
 				return ipc.invoke(PERSIST_IMAGE_FILES_CHANNEL, sessionId, images);
 			},
+			persistPastedText: (sessionId, id, text) => ipc.invoke(PERSIST_PASTED_TEXT_CHANNEL, sessionId, id, text),
 		},
 		theme: {
 			set: (mode) => ipc.invoke("vetta:theme:set", mode),
@@ -241,6 +242,9 @@ export function createSystemApi(
 			reinstall: (type) => ipc.invoke("vetta:runtimes:reinstall", type),
 			redetect: () => ipc.invoke("vetta:runtimes:redetect"),
 			installGit: () => ipc.invoke("vetta:runtimes:install-git"),
+			listShellCandidates: () => ipc.invoke("vetta:runtimes:list-shell-candidates"),
+			getShellPath: () => ipc.invoke("vetta:runtimes:get-shell-path"),
+			setShellPath: (path) => ipc.invoke("vetta:runtimes:set-shell-path", path),
 		},
 		settings: {
 			getModelTransport: () => ipc.invoke("vetta:settings:get-model-transport"),
