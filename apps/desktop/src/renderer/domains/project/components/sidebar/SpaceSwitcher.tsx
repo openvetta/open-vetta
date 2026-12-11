@@ -82,7 +82,7 @@ export function SpaceSwitcher(): JSX.Element {
 	}
 	return (
 		<div ref={row} className="flex min-w-0 flex-1 items-center">
-			<ButtonGroup blur={false} data-sidebar-group aria-label={t("spaces.settingsTitle")}>
+			<ButtonGroup blur={false} data-chrome-group aria-label={t("spaces.settingsTitle")}>
 				<ButtonGroupItem
 					active={state.selected === MAIN_SPACE}
 					aria-pressed={state.selected === MAIN_SPACE}

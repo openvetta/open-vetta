@@ -524,15 +524,16 @@ textarea:disabled,
 	box-shadow: none;
 }
 
-/* 侧边栏底部按钮组（工作空间切换与设置入口）在非 mac 上画成幽灵：侧边栏墙面是不透明平涂，常驻的胶囊底贴在上面像一块贴片
-   （openvetta/open-vetta#88）。组件传 glass 并打 data-sidebar-group 标记，这里去掉容器底和分隔线，只留悬停 / 选中项的底色，
-   与 ButtonGroup 的 ghost 一致。放在样式里而不是按平台传 variant，平台外观只在这一处决定。 */
-:root:not([data-platform="mac"]) [data-slot="button-group"][data-sidebar-group] {
+/* 常驻在窗口边上的按钮组（侧边栏底部的工作空间切换与设置入口、页头右上角的操作栏）在非 mac 上画成幽灵：
+   窗口墙面是不透明平涂，常驻的胶囊底贴在上面像一块贴片（openvetta/open-vetta#88）。组件传 glass 并打 data-chrome-group 标记，
+   这里去掉容器底和分隔线，只留悬停 / 选中项的底色，与 ButtonGroup 的 ghost 一致。
+   放在样式里而不是按平台传 variant，平台外观只在这一处决定。 */
+:root:not([data-platform="mac"]) [data-slot="button-group"][data-chrome-group] {
 	background-color: transparent;
 	box-shadow: none;
 }
 
-:root:not([data-platform="mac"]) [data-slot="button-group"][data-sidebar-group] > *::before {
+:root:not([data-platform="mac"]) [data-slot="button-group"][data-chrome-group] > *::before {
 	display: none;
 }
 

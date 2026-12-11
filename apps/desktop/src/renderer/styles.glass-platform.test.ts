@@ -26,7 +26,7 @@ function mount(platform: "mac" | "windows" | "linux", slot: "tooltip" | "popover
 			<svg data-slot="bubble-sheen"></svg>
 		</div>
 		<div data-slot="button-group" data-variant="glass"></div>
-		<div data-slot="button-group" data-variant="glass" data-sidebar-group="true" data-testid="sidebar-group"></div>`;
+		<div data-slot="button-group" data-variant="glass" data-chrome-group="true" data-testid="chrome-group"></div>`;
 	return document.body;
 }
 
@@ -36,9 +36,9 @@ function computed(root: HTMLElement, slot: string): CSSStyleDeclaration {
 	return getComputedStyle(element);
 }
 
-function sidebarGroup(root: HTMLElement): HTMLElement {
-	const element = root.querySelector<HTMLElement>('[data-testid="sidebar-group"]');
-	if (!element) throw new Error("missing sidebar group");
+function chromeGroup(root: HTMLElement): HTMLElement {
+	const element = root.querySelector<HTMLElement>('[data-testid="chrome-group"]');
+	if (!element) throw new Error("missing chrome group");
 	return element;
 }
 
@@ -63,9 +63,9 @@ describe("glass is only drawn on macOS", () => {
 			expect(computed(root, "button-group").boxShadow).toBe("none");
 		});
 
-		it(`sidebar button group on ${platform} is ghost: no container fill`, () => {
+		it(`chrome button group on ${platform} is ghost: no container fill`, () => {
 			const root = mount(platform, "tooltip");
-			expect(getComputedStyle(sidebarGroup(root)).backgroundColor).toBe("rgba(0, 0, 0, 0)");
+			expect(getComputedStyle(chromeGroup(root)).backgroundColor).toBe("rgba(0, 0, 0, 0)");
 		});
 	}
 
@@ -74,6 +74,6 @@ describe("glass is only drawn on macOS", () => {
 		expect(computed(root, "bubble-shadow").display).not.toBe("none");
 		expect(computed(root, "bubble-sheen").display).not.toBe("none");
 		expect(computed(root, "button-group").boxShadow).not.toBe("none");
-		expect(getComputedStyle(sidebarGroup(root)).backgroundColor).toBe("rgb(1, 2, 3)");
+		expect(getComputedStyle(chromeGroup(root)).backgroundColor).toBe("rgb(1, 2, 3)");
 	});
 });

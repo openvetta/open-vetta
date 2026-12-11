@@ -21,7 +21,7 @@ export const SettingsMenuTriggerView = forwardRef<HTMLButtonElement, SettingsMen
 		const label = clawOnline && clawTitle ? `${settingsFallbackLabel} · ${clawTitle}` : settingsFallbackLabel;
 
 		return (
-			<ButtonGroup blur={false} data-sidebar-group className="no-drag shrink-0">
+			<ButtonGroup blur={false} data-chrome-group className="no-drag shrink-0">
 				<ButtonGroupItem
 					ref={ref}
 					active={Boolean(active)}
