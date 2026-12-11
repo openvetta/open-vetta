@@ -81,7 +81,10 @@ export function CodemodeSettingsSectionView<T extends string>({
 									selected ? "bg-secondary text-foreground" : "bg-muted-foreground/7 text-muted-foreground hover:bg-muted-foreground/12",
 								)}
 							>
-								<span className="text-[13px] font-medium text-foreground">{option.label}</span>
+								<span className="flex items-center gap-1.5 text-[13px] font-medium text-foreground">
+									{option.label}
+									{selected ? <span aria-hidden="true" className="icon-[mdi--check] size-3.5 text-foreground/70" /> : null}
+								</span>
 								<span className="text-[12px] leading-relaxed">{option.description}</span>
 							</button>
 						);
