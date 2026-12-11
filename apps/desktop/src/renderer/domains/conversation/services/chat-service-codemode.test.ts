@@ -7,7 +7,7 @@ const call = {
 	status: "ok",
 	durationMs: 12,
 	summary: "file text",
-	resultChars: 9000,
+	resultTokens: 2250,
 };
 
 describe("codemode details", () => {
@@ -17,6 +17,7 @@ describe("codemode details", () => {
 				kind: "codemode",
 				calls: [call, { ...call, status: "error", summary: "ENOENT" }],
 				durationMs: 90,
+				tokens: { returned: 12, script: 40 },
 				error: { kind: "timeout", message: "took too long" },
 			}),
 		).toEqual({
@@ -24,6 +25,7 @@ describe("codemode details", () => {
 				kind: "codemode",
 				calls: [call, { ...call, status: "error", summary: "ENOENT" }],
 				durationMs: 90,
+				tokens: { returned: 12, script: 40 },
 				error: { kind: "timeout", message: "took too long" },
 			},
 		});
@@ -42,15 +44,20 @@ describe("codemode details", () => {
 		});
 		expect(parsed?.codemode).toEqual({
 			kind: "codemode",
-			calls: [{ toolName: "bash", inputPreview: "", status: "ok", durationMs: 0, summary: "", resultChars: 0 }],
+			calls: [{ toolName: "bash", inputPreview: "", status: "ok", durationMs: 0, summary: "", resultTokens: 0 }],
 			durationMs: 0,
 		});
 	});
 
-	it("reads 0 result characters from a session saved before the field existed", () => {
-		const { resultChars: _omitted, ...older } = call;
-		const parsed = extractToolUiDetails(undefined, { kind: "codemode", calls: [older], durationMs: 1 });
-		expect(parsed?.codemode?.calls.map((entry) => entry.resultChars)).toEqual([0]);
+	it("reads a session saved before token estimates: 0 per call and no run estimate", () => {
+		const { resultTokens: _omitted, ...older } = call;
+		const parsed = extractToolUiDetails(undefined, {
+			kind: "codemode",
+			calls: [{ ...older, resultChars: 9000 }],
+			durationMs: 1,
+		});
+		expect(parsed?.codemode?.calls.map((entry) => entry.resultTokens)).toEqual([0]);
+		expect(parsed?.codemode?.tokens).toBeUndefined();
 	});
 
 	it("yields nothing for another kind, a missing calls list, or no details", () => {

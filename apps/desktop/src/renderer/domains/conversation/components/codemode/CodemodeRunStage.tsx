@@ -2,6 +2,7 @@ import {
 	type CodemodeRun,
 	formatCompactCount,
 	scriptStats,
+	tokensKeptOut,
 	totalCodemodeRuns,
 } from "@shared/conversation/codemode-runs";
 import { SyntaxHighlightedCode } from "@shared/components/SyntaxHighlightedCode";
@@ -109,10 +110,10 @@ export interface CodemodeRunStageProps {
 /** Full-window detail stage for codemode calls; the caller owns whether it is open. */
 export function CodemodeRunStage({ runs, open, onOpenChange }: CodemodeRunStageProps): JSX.Element {
 	const { t } = useTranslation("chat");
-	const chars = (count: number): string => t("codemodeStage.chars", { count, formatted: formatCompactCount(count) });
+	const tokens = (count: number): string =>
+		t("codemodeStage.tokens", { count: Math.round(count), formatted: formatCompactCount(Math.round(count)) });
 	const single = runs.length === 1 ? runs[0] : undefined;
 	const totals = totalCodemodeRuns(runs);
-	const returned = runs.some((run) => run.result !== undefined);
 	return (
 		<Dialog.Root open={open} onOpenChange={onOpenChange}>
 			{open ? (
@@ -153,15 +154,25 @@ export function CodemodeRunStage({ runs, open, onOpenChange }: CodemodeRunStageP
 						) : (
 							<Fact label={t("codemodeStage.scripts")}>{totals.scripts}</Fact>
 						)}
-						<Fact label={t("codemodeStage.calls")}>{totals.calls}</Fact>
+						<Fact label={t("codemodeStage.roundTrips")}>
+							{t("codemodeStage.roundTripsValue", { count: totals.scripts, calls: totals.calls })}
+						</Fact>
 						{totals.durationMs > 0 ? (
 							<Fact label={t("codemodeStage.duration")}>{formatDurationCompact(totals.durationMs)}</Fact>
 						) : null}
-						{totals.toolOutputChars > 0 ? (
-							<Fact label={t("codemodeStage.toolOutput")}>{chars(totals.toolOutputChars)}</Fact>
+						{totals.tokens ? (
+							<Fact label={t("codemodeStage.keptOut")}>{tokens(tokensKeptOut(totals.tokens))}</Fact>
 						) : null}
-						{returned ? <Fact label={t("codemodeStage.returned")}>{chars(totals.returnedChars)}</Fact> : null}
 					</dl>
+					{totals.tokens ? (
+						<p className="mt-4 text-[11px] leading-relaxed text-muted-foreground/80">
+							{t("codemodeStage.keptOutNote", {
+								toolOutput: tokens(totals.tokens.toolOutput),
+								returned: tokens(totals.tokens.returned),
+								script: tokens(totals.tokens.script),
+							})}
+						</p>
+					) : null}
 				</StageDialogContent>
 			) : null}
 		</Dialog.Root>

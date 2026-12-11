@@ -25,14 +25,23 @@ export interface CodemodeCallRecord {
 	readonly durationMs: number;
 	/** The result or error text, first 200 characters. */
 	readonly summary: string;
-	/** Length of the call's full result or error text before any cut: how much output stayed out of the model's context. */
-	readonly resultChars: number;
+	/** Estimated tokens of the call's full result or error, before any cut: output the model would have read. */
+	readonly resultTokens: number;
+}
+
+/** Token estimates for one run, made where the full text is still at hand; the same policy compaction uses. */
+export interface CodemodeTokenEstimate {
+	/** What the model got back from the script. */
+	readonly returned: number;
+	/** The script itself: written by the model and kept in its context. */
+	readonly script: number;
 }
 
 export interface CodemodeToolDetails {
 	readonly kind: "codemode";
 	readonly calls: readonly CodemodeCallRecord[];
 	readonly durationMs: number;
+	readonly tokens: CodemodeTokenEstimate;
 	readonly error?: {
 		readonly kind: "script" | "timeout" | "aborted" | "sandbox";
 		readonly message: string;

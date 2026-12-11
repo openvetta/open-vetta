@@ -5,6 +5,7 @@ import {
 	formatCompactCount,
 	sameCodemodeRuns,
 	scriptStats,
+	tokensKeptOut,
 	totalCodemodeRuns,
 } from "./codemode-runs";
 import type { ToolCallBlock } from "./content-blocks";
@@ -22,8 +23,9 @@ function codemodeBlock(id: string, overrides: Partial<ToolCallBlock> = {}): Tool
 				kind: "codemode",
 				durationMs: 100,
 				calls: [
-					{ toolName: "read", inputPreview: "{}", status: "ok", durationMs: 5, summary: "", resultChars: 500 },
+					{ toolName: "read", inputPreview: "{}", status: "ok", durationMs: 5, summary: "", resultTokens: 500 },
 				],
+				tokens: { returned: 20, script: 30 },
 			},
 		},
 		...overrides,
@@ -125,18 +127,26 @@ describe("collectLatestTurnRuns", () => {
 		expect(runs.map((run) => run.state)).toEqual(["running", "ok", "failed", "timeout", "aborted"]);
 	});
 
-	it("sums how much tool output stayed out of the context", () => {
-		const runs = collectLatestTurnRuns([
-			user,
-			agent(codemodeBlock("a", { result: "x".repeat(30) }), codemodeBlock("b")),
-		]);
-		expect(totalCodemodeRuns(runs)).toEqual({
+	it("sums the token estimates and subtracts what came back and the script from the tool output", () => {
+		const runs = collectLatestTurnRuns([user, agent(codemodeBlock("a"), codemodeBlock("b"))]);
+		const totals = totalCodemodeRuns(runs);
+		expect(totals).toEqual({
 			scripts: 2,
 			calls: 2,
 			durationMs: 200,
-			toolOutputChars: 1000,
-			returnedChars: 32,
+			tokens: { toolOutput: 1000, returned: 40, script: 60 },
 		});
+		expect(totals.tokens && tokensKeptOut(totals.tokens)).toBe(900);
+	});
+
+	it("leaves the estimate out for runs saved before it was recorded, and never goes below zero", () => {
+		const older = codemodeBlock("old");
+		const withoutTokens = {
+			...older,
+			uiDetails: { codemode: { kind: "codemode" as const, durationMs: 100, calls: [] } },
+		};
+		expect(totalCodemodeRuns(collectLatestTurnRuns([user, agent(withoutTokens)])).tokens).toBeNull();
+		expect(tokensKeptOut({ toolOutput: 10, returned: 30, script: 5 })).toBe(0);
 	});
 });
 

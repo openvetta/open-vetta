@@ -1279,12 +1279,14 @@
 		"turnDescription_other": "The model wrote {{count}} scripts this turn, calling tools in a sandbox",
 		"scripts": "Scripts",
 		"status": "Status",
-		"calls": "Calls",
 		"duration": "Duration",
-		"toolOutput": "Tool output",
-		"returned": "Returned to the conversation",
-		"chars_one": "{{formatted}} char",
-		"chars_other": "{{formatted}} chars"
+		"roundTrips": "Round trips",
+		"roundTripsValue_one": "{{count}} for {{calls}} calls",
+		"roundTripsValue_other": "{{count}} for {{calls}} calls",
+		"keptOut": "Kept out of context",
+		"tokens_one": "~{{formatted}} token",
+		"tokens_other": "~{{formatted}} tokens",
+		"keptOutNote": "Estimated from the text: full tool output {{toolOutput}}, returned by the script {{returned}}, the script itself {{script}}; the difference stayed out of the context. The fixed cost of the codemode tool definition on every request is not counted, and that output would have been read again on every later turn, so the real saving is usually larger."
 	},
 	"writeContent": {
 		"label": "Write content"

@@ -7,8 +7,10 @@ import {
 } from "@earendil-works/pi-codemode";
 import { DISCOVERY_GLOBALS, type DiscoveryCatalog, discover } from "@earendil-works/pi-codemode/discovery";
 import { type Static, Type } from "@sinclair/typebox";
+import type { AgentMessage } from "@vetta/agent-core";
 import { type ImageContent, type TextContent, validateToolArguments } from "@vetta/ai";
 import type { RuntimeToolDefinition, RuntimeToolExecutionRequest, RuntimeToolResult } from "@vetta/runtime-core/kernel";
+import { estimateTokens } from "../../compaction/token-policy.js";
 import { CODING_AGENT_MODEL_TOOL_ORDER } from "../../tool-policy/model-tool-order.js";
 import { renderCodemodeResult } from "./codemode-result.js";
 import {
@@ -118,6 +120,10 @@ async function executeCodemode(
 		kind: "codemode",
 		calls,
 		durationMs: Date.now() - startedAt,
+		tokens: {
+			returned: estimateContentTokens(rendered.content),
+			script: estimateContentTokens([{ type: "text", text: request.input.code }]),
+		},
 		...(result.ok ? {} : { error: { kind: result.error.kind, message: result.error.message } }),
 	};
 	return { content: rendered.content, details, isError: rendered.isError };
@@ -142,18 +148,29 @@ function createNestedTool(
 			const index = calls.length;
 			const startedAt = Date.now();
 			const inputPreview = previewInput(args);
-			const record = (status: CodemodeCallRecord["status"], text: string) => {
+			const record = (
+				status: CodemodeCallRecord["status"],
+				text: string,
+				content: readonly (TextContent | ImageContent)[] = [{ type: "text", text }],
+			) => {
 				calls[index] = {
 					toolName: tool.name,
 					inputPreview,
 					status,
 					durationMs: Date.now() - startedAt,
 					summary: text.slice(0, SUMMARY_MAX_CHARS),
-					resultChars: text.length,
+					resultTokens: estimateContentTokens(content),
 				};
 			};
 			// Reserve the slot now so records stay in call order when calls overlap.
-			calls.push({ toolName: tool.name, inputPreview, status: "error", durationMs: 0, summary: "", resultChars: 0 });
+			calls.push({
+				toolName: tool.name,
+				inputPreview,
+				status: "error",
+				durationMs: 0,
+				summary: "",
+				resultTokens: 0,
+			});
 			parent.reportPhase?.(`Running ${tool.name}`);
 			try {
 				const result = await tool.execute({
@@ -166,7 +183,7 @@ function createNestedTool(
 				});
 				const text = joinText(result.content);
 				if (result.isError) throw new Error(text);
-				record("ok", text || "(image)");
+				record("ok", text || "(image)", result.content);
 				return result.content.some((block) => block.type === "image") ? result.content : text;
 			} catch (error) {
 				record("error", error instanceof Error ? error.message : String(error));
@@ -191,6 +208,10 @@ function validateNestedInput(tool: RuntimeToolDefinition, args: unknown): Readon
 		{ name: tool.name, description: tool.description, parameters: Type.Unsafe({ ...tool.inputSchema }) },
 		{ type: "toolCall", id: "codemode-validation", name: tool.name, arguments: input as Record<string, unknown> },
 	);
+}
+
+function estimateContentTokens(content: readonly (TextContent | ImageContent)[]): number {
+	return estimateTokens({ role: "toolResult", content: [...content] } as unknown as AgentMessage);
 }
 
 function joinText(content: readonly (TextContent | ImageContent)[]): string {

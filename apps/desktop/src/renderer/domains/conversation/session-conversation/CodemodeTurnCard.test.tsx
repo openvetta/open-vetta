@@ -26,10 +26,10 @@ vi.stubGlobal("ResizeObserver", TestResizeObserver);
 
 afterEach(cleanup);
 
-type Call = { toolName: string; inputPreview: string; status: "ok" | "error"; durationMs: number; summary: string; resultChars: number };
+type Call = { toolName: string; inputPreview: string; status: "ok" | "error"; durationMs: number; summary: string; resultTokens: number };
 
-function call(path: string, resultChars: number, status: Call["status"] = "ok"): Call {
-	return { toolName: "read", inputPreview: JSON.stringify({ path }), status, durationMs: 10, summary: "", resultChars };
+function call(path: string, resultTokens: number, status: Call["status"] = "ok"): Call {
+	return { toolName: "read", inputPreview: JSON.stringify({ path }), status, durationMs: 10, summary: "", resultTokens };
 }
 
 function codemode(id: string, description: string, calls: Call[], overrides: Partial<ToolCallBlock> = {}): ToolCallBlock {

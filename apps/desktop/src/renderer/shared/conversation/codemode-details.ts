@@ -1,9 +1,15 @@
-import type { CODEMODE_TOOL_NAME, CodemodeCallRecord, CodemodeToolDetails } from "@vetta/coding-agent/codemode";
+import type {
+	CODEMODE_TOOL_NAME,
+	CodemodeCallRecord,
+	CodemodeTokenEstimate,
+	CodemodeToolDetails,
+} from "@vetta/coding-agent/codemode";
 
 /** The renderer keeps the tool name as a literal; the type check pins it to the coding-agent constant. */
 export const CODEMODE_TOOL: typeof CODEMODE_TOOL_NAME = "codemode";
 
-export type CodemodeUiDetails = CodemodeToolDetails;
+/** Sessions saved before token estimates existed carry no `tokens`; the stage then leaves the savings out. */
+export type CodemodeUiDetails = Omit<CodemodeToolDetails, "tokens"> & { readonly tokens?: CodemodeTokenEstimate };
 
 const ERROR_KINDS = ["script", "timeout", "aborted", "sandbox"] as const;
 
@@ -19,11 +25,19 @@ function parseCall(value: unknown): CodemodeCallRecord[] {
 			durationMs:
 				typeof record.durationMs === "number" && Number.isFinite(record.durationMs) ? record.durationMs : 0,
 			summary: typeof record.summary === "string" ? record.summary : "",
-			// Sessions saved before the field existed have no count to show.
-			resultChars:
-				typeof record.resultChars === "number" && Number.isFinite(record.resultChars) ? record.resultChars : 0,
+			resultTokens: count(record.resultTokens),
 		},
 	];
+}
+
+function count(value: unknown): number {
+	return typeof value === "number" && Number.isFinite(value) && value >= 0 ? value : 0;
+}
+
+function parseTokens(value: unknown): CodemodeTokenEstimate | undefined {
+	if (typeof value !== "object" || value === null) return undefined;
+	const record = value as Record<string, unknown>;
+	return { returned: count(record.returned), script: count(record.script) };
 }
 
 /** Reads a codemode result `details`; anything else, including a malformed or older shape, yields undefined. */
@@ -37,6 +51,7 @@ export function parseCodemodeDetails(details: Record<string, unknown>): Codemode
 		calls: details.calls.flatMap(parseCall),
 		durationMs:
 			typeof details.durationMs === "number" && Number.isFinite(details.durationMs) ? details.durationMs : 0,
+		...(parseTokens(details.tokens) ? { tokens: parseTokens(details.tokens) } : {}),
 		...(errorKind && typeof errorRecord?.message === "string"
 			? { error: { kind: errorKind, message: errorRecord.message } }
 			: {}),

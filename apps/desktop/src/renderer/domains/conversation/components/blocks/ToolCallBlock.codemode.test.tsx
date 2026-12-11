@@ -45,9 +45,10 @@ function block(overrides: Partial<ToolCallBlock> = {}): ToolCallBlock {
 				kind: "codemode",
 				durationMs: 1600,
 				calls: [
-					{ toolName: "read", inputPreview: '{"path":"a.ts"}', status: "ok", durationMs: 12, summary: "FILE-SUMMARY", resultChars: 40 },
-					{ toolName: "bash", inputPreview: '{"command":"nope"}', status: "error", durationMs: 1500, summary: "exit 127", resultChars: 8 },
+					{ toolName: "read", inputPreview: '{"path":"a.ts"}', status: "ok", durationMs: 12, summary: "FILE-SUMMARY", resultTokens: 4000 },
+					{ toolName: "bash", inputPreview: '{"command":"nope"}', status: "error", durationMs: 1500, summary: "exit 127", resultTokens: 8 },
 				],
+				tokens: { returned: 10, script: 98 },
 				error: { kind: "script", message: "boom is not defined" },
 			},
 		},
@@ -89,8 +90,10 @@ describe("codemode entry card", () => {
 		expect(within(stage).getByText("codemodeView.errorKind.script")).toBeTruthy();
 		expect(within(stage).getByText(": boom is not defined")).toBeTruthy();
 		expect(within(stage).getByText(/partial output/)).toBeTruthy();
-		// Facts: calls, tool output vs what came back to the conversation.
-		expect(within(stage).getByText("codemodeStage.chars(48,48)")).toBeTruthy();
+		// Facts: one round trip for both calls, and the estimate net of what came back and the script.
+		expect(within(stage).getByText("codemodeStage.roundTripsValue(1,2)")).toBeTruthy();
+		expect(within(stage).getByText("codemodeStage.tokens(3900,3.9k)")).toBeTruthy();
+		expect(within(stage).getByText("codemodeStage.keptOutNote(codemodeStage.tokens(4008,4k),codemodeStage.tokens(10,10),codemodeStage.tokens(98,98))")).toBeTruthy();
 
 		await userEvent.click(within(stage).getByRole("button", { name: "codemodeStage.close" }));
 		expect(screen.queryByRole("dialog")).toBeNull();

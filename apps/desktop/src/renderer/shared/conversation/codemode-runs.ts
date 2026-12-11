@@ -20,18 +20,31 @@ export interface CodemodeRun {
 	readonly calls: readonly CodemodeCallRecord[];
 	readonly durationMs: number | null;
 	readonly error?: CodemodeToolDetails["error"];
-	/** Characters of the nested calls' full results, before the script cut them down. */
-	readonly toolOutputChars: number;
-	/** Characters of the result the model got back. */
-	readonly returnedChars: number;
+	/** Estimated tokens; null while running and for sessions saved before estimates were recorded. */
+	readonly tokens: CodemodeRunTokens | null;
+}
+
+/** Estimated tokens of one run or a sum of runs. */
+export interface CodemodeRunTokens {
+	/** The nested calls' full results: what stepping through the tools would have put in the context. */
+	readonly toolOutput: number;
+	/** What the script handed back to the model. */
+	readonly returned: number;
+	/** The script the model wrote. */
+	readonly script: number;
 }
 
 export interface CodemodeRunTotals {
 	readonly scripts: number;
 	readonly calls: number;
 	readonly durationMs: number;
-	readonly toolOutputChars: number;
-	readonly returnedChars: number;
+	/** Summed over the runs that carry estimates; null when none does. */
+	readonly tokens: CodemodeRunTokens | null;
+}
+
+/** Tokens that stayed out of the context: tool output minus what came back, minus the script itself. */
+export function tokensKeptOut(tokens: CodemodeRunTokens): number {
+	return Math.max(0, tokens.toolOutput - tokens.returned - tokens.script);
 }
 
 /** Keys that name what a tool call acts on, in the order they are tried. */
@@ -127,8 +140,13 @@ export function toCodemodeRun(block: ToolCallBlock): CodemodeRun {
 		calls,
 		durationMs: details?.durationMs ?? block.durationMs ?? null,
 		...(details?.error ? { error: details.error } : {}),
-		toolOutputChars: calls.reduce((sum, call) => sum + call.resultChars, 0),
-		returnedChars: block.result?.length ?? 0,
+		tokens: details?.tokens
+			? {
+					toolOutput: calls.reduce((sum, call) => sum + call.resultTokens, 0),
+					returned: details.tokens.returned,
+					script: details.tokens.script,
+				}
+			: null,
 	};
 }
 
@@ -162,8 +180,17 @@ export function totalCodemodeRuns(runs: readonly CodemodeRun[]): CodemodeRunTota
 		scripts: runs.length,
 		calls: runs.reduce((sum, run) => sum + run.calls.length, 0),
 		durationMs: runs.reduce((sum, run) => sum + (run.durationMs ?? 0), 0),
-		toolOutputChars: runs.reduce((sum, run) => sum + run.toolOutputChars, 0),
-		returnedChars: runs.reduce((sum, run) => sum + run.returnedChars, 0),
+		tokens: runs.reduce<CodemodeRunTokens | null>(
+			(sum, run) =>
+				run.tokens === null
+					? sum
+					: {
+							toolOutput: (sum?.toolOutput ?? 0) + run.tokens.toolOutput,
+							returned: (sum?.returned ?? 0) + run.tokens.returned,
+							script: (sum?.script ?? 0) + run.tokens.script,
+						},
+			null,
+		),
 	};
 }
 
@@ -181,7 +208,7 @@ function sameCalls(a: readonly CodemodeCallRecord[], b: readonly CodemodeCallRec
 					call.status === other.status &&
 					call.durationMs === other.durationMs &&
 					call.summary === other.summary &&
-					call.resultChars === other.resultChars)
+					call.resultTokens === other.resultTokens)
 			);
 		})
 	);
@@ -202,8 +229,9 @@ export function sameCodemodeRuns(a: readonly CodemodeRun[], b: readonly Codemode
 				run.result === other.result &&
 				run.state === other.state &&
 				run.durationMs === other.durationMs &&
-				run.toolOutputChars === other.toolOutputChars &&
-				run.returnedChars === other.returnedChars &&
+				run.tokens?.toolOutput === other.tokens?.toolOutput &&
+				run.tokens?.returned === other.tokens?.returned &&
+				run.tokens?.script === other.tokens?.script &&
 				run.error?.kind === other.error?.kind &&
 				run.error?.message === other.error?.message &&
 				sameCalls(run.calls, other.calls)

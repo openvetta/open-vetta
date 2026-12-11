@@ -122,25 +122,26 @@ describe("codemode scripts", () => {
 		]);
 		const details = result.details as CodemodeToolDetails;
 		expect(
-			details.calls.map((call) => [call.toolName, call.status, call.inputPreview, call.summary, call.resultChars]),
+			details.calls.map((call) => [call.toolName, call.status, call.inputPreview, call.summary, call.resultTokens]),
 		).toEqual([
-			["read", "ok", '{"path":"a.txt"}', "read:a.txt", 10],
-			["read", "ok", '{"path":"b.txt"}', "read:b.txt", 10],
+			["read", "ok", '{"path":"a.txt"}', "read:a.txt", 3],
+			["read", "ok", '{"path":"b.txt"}', "read:b.txt", 3],
 		]);
 	});
 
-	it("records the full result length even when the summary is cut", async () => {
-		const body = "x".repeat(950);
+	it("estimates tokens of the full result, the returned text and the script, CJK at one per character", async () => {
 		const { frame } = await compose(
 			{ readCodemodeLevel: () => "auto" },
-			{ lookup: async () => ({ content: [{ type: "text", text: body }] }) },
+			{ lookup: async () => ({ content: [{ type: "text", text: "中".repeat(300) + "x".repeat(400) }] }) },
 		);
+		const code = `await tools.${DEFERRED}({ query: "big" }); return 1;`;
 
-		const result = await runScript(frame.tools, `await tools.${DEFERRED}({ query: "big" }); return 1;`);
+		const result = await runScript(frame.tools, code);
 
-		const [call] = (result.details as CodemodeToolDetails).calls;
-		expect(call?.summary).toHaveLength(200);
-		expect(call?.resultChars).toBe(950);
+		const details = result.details as CodemodeToolDetails;
+		expect(details.calls[0]?.summary).toHaveLength(200);
+		expect(details.calls[0]?.resultTokens).toBe(400);
+		expect(details.tokens).toEqual({ returned: 1, script: Math.ceil(code.length / 4) });
 	});
 
 	it("passes the nested call id and parent request fields to the tool", async () => {

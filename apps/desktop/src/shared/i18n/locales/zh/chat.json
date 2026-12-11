@@ -1273,11 +1273,12 @@
 		"turnDescription_other": "本轮模型写了 {{count}} 段脚本，在沙箱里调用工具",
 		"scripts": "脚本数",
 		"status": "状态",
-		"calls": "调用次数",
 		"duration": "耗时",
-		"toolOutput": "工具输出",
-		"returned": "带回对话",
-		"chars_other": "{{formatted}} 字符"
+		"roundTrips": "往返",
+		"roundTripsValue_other": "{{count}} 次完成 {{calls}} 次调用",
+		"keptOut": "未进上下文",
+		"tokens_other": "约 {{formatted}} token",
+		"keptOutNote": "按文字估算：工具完整输出 {{toolOutput}}，脚本带回 {{returned}}，脚本本身 {{script}}，相减即未进上下文的部分。没算 codemode 工具定义每次请求带来的固定开销；这些内容本会在后续每一轮被重复读取，实际节省通常更多。"
 	},
 	"writeContent": {
 		"label": "写入内容"
