@@ -56,6 +56,7 @@ function Harness(): JSX.Element {
 				identity={identity}
 				mounted
 				subtitle="今天想做点什么"
+				subtitleTrailing={<span>star-link</span>}
 			/>
 		</>
 	);
@@ -95,6 +96,15 @@ describe("new session hero identity", () => {
 
 		expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Hi, Ada");
 		expect(screen.getByText("今天想做点什么")).toBeDefined();
+	});
+
+	it("appends the trailing link to the greeting, and drops it once a target is picked", async () => {
+		render(<Harness />);
+		expect(screen.getByText("star-link").closest("p")?.textContent).toBe("今天想做点什么 star-link");
+
+		await pick(agent.name);
+
+		expect(screen.queryByText("star-link")).toBeNull();
 	});
 
 	it("shows the picked agent's name, description and avatar in place of the greeting", async () => {

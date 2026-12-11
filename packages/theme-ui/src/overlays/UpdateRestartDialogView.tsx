@@ -140,7 +140,9 @@ export function UpdateRestartDialogView({
 								{(subtitle || githubStar) && (
 									<div className="mt-1.5 flex items-center gap-3">
 										<p className="min-w-0 flex-1 text-[13px] leading-relaxed text-muted-foreground">{subtitle}</p>
-										{githubStar && <GithubStarLink label={githubStar.label} onClick={githubStar.onClick} />}
+										{githubStar && (
+											<GithubStarLink className="text-[13px]" label={githubStar.label} onClick={githubStar.onClick} />
+										)}
 									</div>
 								)}
 								{status && <StatusLine status={status} />}

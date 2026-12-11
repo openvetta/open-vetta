@@ -35,7 +35,6 @@ export type {
 export type { DefaultPageHeaderProps } from "./DefaultPageHeader";
 export { DefaultPageHeader } from "./DefaultPageHeader";
 export { DefaultWindowControls } from "./DefaultWindowControls";
-export { useHeaderCrowded } from "./header-crowding";
 export type { PageHeaderActionGroupProps } from "./PageHeaderActionGroup";
 export { PageHeaderActionGroup } from "./PageHeaderActionGroup";
 export type { PageHeaderContentProps } from "./PageHeaderContent";

@@ -1343,7 +1343,7 @@
   "newSessionDecorTitle": "New session page decoration",
   "newSessionDecorHint": "New session page only: the ornament sits above the composer; the texture is the page backdrop.",
   "githubStarPrompt": "Show GitHub star prompt",
-  "githubStarPromptHint": "The “Star on GitHub” link at the top right of the new session page",
+  "githubStarPromptHint": "The “Star on GitHub” link at the end of the new session greeting",
   "section_appearance-chat-background": "Chat appearance",
   "chatAppearanceBackground": "Chat background",
   "chatAppearancePreview": "Preview",

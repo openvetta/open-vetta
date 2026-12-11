@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * 新会话页页头的「给 Vetta 点 Star」：默认显示，点了打开仓库；外观设置里关掉后不再出现，且记住选择。
+ * 新会话页问候语末尾的「给 Vetta 点 Star」：默认显示，点了打开仓库；外观设置里关掉后不再出现，且记住选择。
  */
 import { VETTA_GITHUB_URL } from "@shared/github";
 import { newSessionGithubStarVisibleAtom } from "@shared/store/atoms";
@@ -8,7 +8,7 @@ import { render } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createStore, Provider } from "jotai";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { GithubStarHeaderButton } from "./GithubStarHeaderButton";
+import { GithubStarHeroLink } from "./GithubStarHeroLink";
 
 vi.mock("react-i18next", () => ({
 	useTranslation: () => ({ t: (key: string) => key }),
@@ -22,14 +22,14 @@ function stubShell() {
 	return openExternal;
 }
 
-describe("GithubStarHeaderButton", () => {
+describe("GithubStarHeroLink", () => {
 	afterEach(() => localStorage.removeItem(STORAGE_KEY));
 
 	it("默认显示，点击打开 Vetta 的 GitHub 仓库", async () => {
 		const openExternal = stubShell();
 		const view = render(
 			<Provider store={createStore()}>
-				<GithubStarHeaderButton />
+				<GithubStarHeroLink />
 			</Provider>,
 		);
 
@@ -44,7 +44,7 @@ describe("GithubStarHeaderButton", () => {
 		store.set(newSessionGithubStarVisibleAtom, false);
 		const view = render(
 			<Provider store={store}>
-				<GithubStarHeaderButton />
+				<GithubStarHeroLink />
 			</Provider>,
 		);
 		expect(view.queryByRole("button", { name: "githubStar.title" })).toBeNull();
@@ -52,7 +52,7 @@ describe("GithubStarHeaderButton", () => {
 
 		const reopened = render(
 			<Provider store={createStore()}>
-				<GithubStarHeaderButton />
+				<GithubStarHeroLink />
 			</Provider>,
 		);
 		expect(reopened.queryByRole("button", { name: "githubStar.title" })).toBeNull();
