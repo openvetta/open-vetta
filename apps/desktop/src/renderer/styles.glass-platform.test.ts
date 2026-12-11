@@ -14,7 +14,8 @@ function glassPlatformRules(): string {
 
 function mount(platform: "mac" | "windows" | "linux", slot: "tooltip" | "popover-bubble"): HTMLElement {
 	const style = document.createElement("style");
-	style.textContent = glassPlatformRules();
+	// 按钮组自带的半透明底（Tailwind 工具类，这里没加载），用来确认平台规则真的把它盖掉了。
+	style.textContent = `[data-slot="button-group"] { background-color: rgb(1, 2, 3); }\n${glassPlatformRules()}`;
 	document.head.append(style);
 	document.documentElement.dataset.platform = platform;
 	document.documentElement.dataset.mode = "dark";
@@ -24,7 +25,8 @@ function mount(platform: "mac" | "windows" | "linux", slot: "tooltip" | "popover
 			<span data-slot="bubble-surface"></span>
 			<svg data-slot="bubble-sheen"></svg>
 		</div>
-		<div data-slot="button-group" data-variant="glass"></div>`;
+		<div data-slot="button-group" data-variant="glass"></div>
+		<div data-slot="button-group" data-variant="glass" data-sidebar-group="true" data-testid="sidebar-group"></div>`;
 	return document.body;
 }
 
@@ -32,6 +34,12 @@ function computed(root: HTMLElement, slot: string): CSSStyleDeclaration {
 	const element = root.querySelector<HTMLElement>(`[data-slot="${slot}"]`);
 	if (!element) throw new Error(`missing ${slot}`);
 	return getComputedStyle(element);
+}
+
+function sidebarGroup(root: HTMLElement): HTMLElement {
+	const element = root.querySelector<HTMLElement>('[data-testid="sidebar-group"]');
+	if (!element) throw new Error("missing sidebar group");
+	return element;
 }
 
 afterEach(() => {
@@ -54,6 +62,11 @@ describe("glass is only drawn on macOS", () => {
 			const root = mount(platform, "tooltip");
 			expect(computed(root, "button-group").boxShadow).toBe("none");
 		});
+
+		it(`sidebar button group on ${platform} is ghost: no container fill`, () => {
+			const root = mount(platform, "tooltip");
+			expect(getComputedStyle(sidebarGroup(root)).backgroundColor).toBe("rgba(0, 0, 0, 0)");
+		});
 	}
 
 	it("macOS keeps the glass layers", () => {
@@ -61,5 +74,6 @@ describe("glass is only drawn on macOS", () => {
 		expect(computed(root, "bubble-shadow").display).not.toBe("none");
 		expect(computed(root, "bubble-sheen").display).not.toBe("none");
 		expect(computed(root, "button-group").boxShadow).not.toBe("none");
+		expect(getComputedStyle(sidebarGroup(root)).backgroundColor).toBe("rgb(1, 2, 3)");
 	});
 });

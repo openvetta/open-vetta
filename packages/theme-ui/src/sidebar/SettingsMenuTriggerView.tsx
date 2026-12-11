@@ -1,6 +1,5 @@
 import { forwardRef, type ComponentPropsWithoutRef, type JSX } from "react";
 import { ButtonGroup, ButtonGroupItem } from "@vetta-org/ui/button-group";
-import { sidebarButtonGroupVariant } from "../shared/platform";
 import { cn } from "@vetta-org/ui/utils";
 
 export interface SettingsMenuTriggerViewProps extends ComponentPropsWithoutRef<"button"> {
@@ -22,7 +21,7 @@ export const SettingsMenuTriggerView = forwardRef<HTMLButtonElement, SettingsMen
 		const label = clawOnline && clawTitle ? `${settingsFallbackLabel} · ${clawTitle}` : settingsFallbackLabel;
 
 		return (
-			<ButtonGroup blur={false} variant={sidebarButtonGroupVariant} className="no-drag shrink-0">
+			<ButtonGroup blur={false} data-sidebar-group className="no-drag shrink-0">
 				<ButtonGroupItem
 					ref={ref}
 					active={Boolean(active)}
