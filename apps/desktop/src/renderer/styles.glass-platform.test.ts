@@ -81,9 +81,11 @@ describe("glass is only drawn on macOS", () => {
 			expect(computed(root, "button-group").boxShadow).toBe("none");
 		});
 
-		it(`splash panel and its floating buttons on ${platform} use a solid popover fill`, () => {
+		it(`splash panel and its floating buttons on ${platform} use a solid popover fill, the overlay stays blurred`, () => {
 			const root = mount(platform, "tooltip");
 			expect(computed(root, "splash-panel").backgroundColor).toBe("var(--popover)");
+			// 只去掉面板的玻璃，背后遮罩的模糊保留（jsdom 不解析 backdrop-filter，直接查规则）。
+			expect(glassPlatformRules()).not.toContain("splash-overlay");
 			const floating = root.querySelector<HTMLElement>('[data-testid="splash-floating"]');
 			expect(floating && getComputedStyle(floating).backgroundColor).toContain("var(--popover)");
 		});

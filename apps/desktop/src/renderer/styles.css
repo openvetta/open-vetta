@@ -581,11 +581,7 @@ textarea:disabled,
 }
 
 /* Splash 面板（⌘T 启动器、添加项目、管理会话、新会话选项目）在非 mac 上不要玻璃：实色底、不模糊，
-   去掉内高光和打开时扫过的高光线，只留外投影和一圈细边；背后的遮罩只压暗不模糊。 */
-:root:not([data-platform="mac"]) [data-slot="splash-overlay"] {
-	backdrop-filter: none;
-}
-
+   去掉内高光和打开时扫过的高光线，只留外投影和一圈细边。背后的遮罩照常模糊，与 mac 一致。 */
 :root:not([data-platform="mac"]) [data-slot="splash-panel"] {
 	background-color: var(--popover);
 	backdrop-filter: none;
