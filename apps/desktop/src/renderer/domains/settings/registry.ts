@@ -124,6 +124,14 @@ export const SETTINGS_TABS: readonly SettingsTabRegistration[] = [
 		group: "app",
 	},
 	{
+		key: "about",
+		label: "关于 Vetta",
+		labelKey: "tabAbout",
+		icon: "icon-[mdi--information-outline]",
+		iconBackgroundClass: "bg-settings-icon-4",
+		group: "app",
+	},
+	{
 		key: "context",
 		label: "Agent配置",
 		labelKey: "tabContext",
@@ -228,13 +236,6 @@ export const SETTINGS_TABS: readonly SettingsTabRegistration[] = [
 		icon: "icon-[mdi--archive-outline]",
 		iconBackgroundClass: "bg-settings-icon-3",
 		group: "data",
-	},
-	{
-		key: "about",
-		label: "关于 Vetta",
-		labelKey: "tabAbout",
-		icon: "icon-[mdi--information-outline]",
-		iconBackgroundClass: "bg-settings-icon-4",
 	},
 	{
 		key: "extensions",

@@ -59,7 +59,7 @@ describe("设置侧栏分组", () => {
 
 			expect(keys.slice().sort()).toEqual(visibleKeys(context).slice().sort());
 			expect(sections.at(-1)?.key).toBe("ungrouped");
-			expect(sections.at(-1)?.tabs.map((tab) => tab.key)).toEqual(["about", "extensions"]);
+			expect(sections.at(-1)?.tabs.map((tab) => tab.key)).toEqual(["extensions"]);
 		}
 	});
 
