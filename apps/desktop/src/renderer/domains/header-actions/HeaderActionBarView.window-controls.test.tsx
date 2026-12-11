@@ -78,8 +78,11 @@ function groupOf(name: string): Element | null {
 
 describe("页头右上角的窗口控制器", () => {
 	it("Windows / Linux 上与活动面板开关同在一个按钮组，只出现一次，且仍能点", async () => {
-		const onClose = vi.fn();
-		renderHeader(actionBar(), windowControlsModel(false, onClose));
+		// 「能点」断言用户能看到的结果：点击关闭项后，关窗动作真的被执行了一次。
+		let closes = 0;
+		renderHeader(actionBar(), windowControlsModel(false, () => {
+			closes += 1;
+		}));
 
 		const panelGroup = groupOf("活动面板");
 		expect(panelGroup).not.toBeNull();
@@ -91,7 +94,7 @@ describe("页头右上角的窗口控制器", () => {
 		expect(buttons).toEqual(["活动面板", "最小化", "最大化", "关闭"]);
 
 		await userEvent.setup().click(screen.getByRole("button", { name: "关闭" }));
-		expect(onClose).toHaveBeenCalledOnce();
+		expect(closes).toBe(1);
 	});
 
 	it("左边有操作栏时标记出要画分割线", () => {

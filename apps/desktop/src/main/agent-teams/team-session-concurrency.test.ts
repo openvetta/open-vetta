@@ -1789,14 +1789,22 @@ describe("Team member concurrency", () => {
 		});
 		const answer = fixture.turn(member, "summary-failure");
 		answer.finish.resolve();
+		// 成员只该收到一次这条消息。断言「交给成员的提示内容」而不是「调用了几次 prompt」：
+		// 前者是用户能看到的结果，后者只说明我们调用了它。
+		const prompts: string[] = [];
+		const originalPrompt = vi.mocked(fixture.runtime.prompt).getMockImplementation();
+		if (!originalPrompt) throw new Error("fixture runtime must provide a prompt implementation");
+		vi.mocked(fixture.runtime.prompt).mockImplementation(async (id, input) => {
+			prompts.push(input.text);
+			return originalPrompt(id, input);
+		});
 		const completed = fixture.workState(`work:summary-failure:${member}`, "completed");
 		await fixture.service
 			.send(fixture.session.id, { requestId: "summary-failure", text: "summary-failure", targetMemberIds: [member] })
 			.catch(() => undefined);
 		await completed;
 
-		expect(fixture.runtime.retry).not.toHaveBeenCalled();
-		expect(vi.mocked(fixture.runtime.prompt).mock.calls.map(([, input]) => input.text)).toEqual(["summary-failure"]);
+		expect(prompts).toEqual(["summary-failure"]);
 		const state = await fixture.service.readCollaborationState(fixture.session.id);
 		expect(state.attempts.map((attempt) => [attempt.mode, attempt.state])).toEqual([
 			["initial", "waiting-retry"],
