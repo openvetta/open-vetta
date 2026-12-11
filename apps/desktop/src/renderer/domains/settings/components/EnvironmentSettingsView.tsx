@@ -37,7 +37,7 @@ export function EnvironmentSettingsView({ model }: EnvironmentSettingsViewProps)
 					loading: shell.loading,
 					labels: shell.labels,
 					onChange: shell.actions.openPicker,
-					onClear: () => void shell.actions.choose(null),
+					onSelect: (path) => void shell.actions.choose(path),
 				}}
 				status={model.status}
 				toolsSection={SETTINGS_SECTION["environment-tools"]}

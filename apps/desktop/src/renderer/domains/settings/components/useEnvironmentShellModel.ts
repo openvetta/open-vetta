@@ -93,6 +93,9 @@ export function useEnvironmentShellModel(): EnvironmentShellModel {
 			save: t("shellSave"),
 			posixHint: t("shellPosixHint"),
 			refresh: t("shellRefresh"),
+			// 下拉里的哨兵值：真实路径不可能长成这样，所以不会与候选冲突。
+			autoValue: "__auto__",
+			customValue: "__custom__",
 		}),
 		[t],
 	);
