@@ -36,12 +36,16 @@ export {
 } from "./local-command-host.js";
 export * from "./managed-executables/index.js";
 export {
+	classifyNodeShell,
 	createNodeShellEnvironment,
+	findExecutableOnPath,
 	getNodeShellCommandPrefix,
 	isWindowsPowerShellShell,
+	type NodeShellKind,
 	prependCommandPrefixes,
 	type ResolveNodeShellOptions,
 	resolveNodeShell,
+	resolveNodeShellCommandPrefix,
 	WINDOWS_POWERSHELL_UTF8_COMMAND_PREFIX,
 } from "./node-shell.js";
 export {

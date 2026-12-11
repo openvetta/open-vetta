@@ -90,6 +90,8 @@ function service(overrides: TerminalServiceOptions = {}) {
 		localFactory: factoryFor(new FakeBackend()),
 		probeLocal: () => ({ available: true }),
 		newId: () => `t${++counter}`,
+		// 不读开发者本机的 settings.json：否则「没配置 shell」这件事取决于跑测试的机器。
+		readShellPath: () => undefined,
 		...overrides,
 	});
 }
@@ -207,6 +209,30 @@ describe("TerminalService", () => {
 		await target.open(1, { cwd: "/repo", cols: 0, rows: 99999 });
 
 		expect(opened[0]).toMatchObject({ cols: 2, rows: 1000 });
+	});
+
+	it("把用户配置的 shell 交给本地 backend——这个参数曾经从没人赋值", async () => {
+		const opened: unknown[] = [];
+		const target = service({
+			localFactory: factoryFor(new FakeBackend(), opened),
+			readShellPath: () => "C:\\Program Files\\Git\\bin\\bash.exe",
+		});
+
+		await target.open(1, { cwd: "/repo", cols: 80, rows: 24 });
+
+		expect(opened[0]).toMatchObject({ shellPath: "C:\\Program Files\\Git\\bin\\bash.exe" });
+	});
+
+	it("没配置 shell 时传 undefined，由 backend 走默认发现", async () => {
+		const opened: unknown[] = [];
+		const target = service({
+			localFactory: factoryFor(new FakeBackend(), opened),
+			readShellPath: () => undefined,
+		});
+
+		await target.open(1, { cwd: "/repo", cols: 80, rows: 24 });
+
+		expect(opened[0]).toMatchObject({ shellPath: undefined });
 	});
 
 	it("远端起不来时报错上抛，绝不退回本机执行", async () => {

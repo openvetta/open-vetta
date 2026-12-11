@@ -65,7 +65,7 @@ Common settings include the default model, thinking level, message queue, contex
 
 On Windows, commands run in `pwsh.exe` from `PATH` by default, then `powershell.exe`, and finally `cmd.exe` if neither is found; PowerShell automatically gets a UTF-8 output prefix. On macOS and Linux the default is `/bin/bash`, falling back to `bash` or `sh` on `PATH`.
 
-To use a POSIX shell such as Git Bash instead, configure it explicitly. The program at `shellPath` is invoked as `-c <command>`, and command execution fails immediately if the path does not exist:
+To use a POSIX shell such as Git Bash instead, configure it explicitly. `shellPath` applies to both the command tool and the built-in terminal; command execution fails immediately if the path does not exist, instead of silently falling back to another shell:
 
 ```json
 {
@@ -74,7 +74,17 @@ To use a POSIX shell such as Git Bash instead, configure it explicitly. The prog
 }
 ```
 
-Do not put an API key in `shellCommandPrefix` or in commands that may be logged. Prefer credential configuration or a controlled environment variable.
+Arguments follow the shell family: POSIX shells (bash, zsh, dash) get `-lc`, PowerShell gets `-NoProfile -NonInteractive -Command`, and `cmd` gets `/d /s /c`. The `-l` is a login shell: only it reads `~/.bash_profile` / `~/.zprofile`, so tools installed under `~/.cargo/bin`, nvm, or a Homebrew prefix end up on `PATH`. The tradeoff is that `bash -lc` does **not** read `~/.bashrc`; aliases defined only there need `shellCommandPrefix`.
+
+Git for Windows can live in any directory, and its installer only puts `<root>\cmd` on `PATH` — that directory holds `git.exe` but **not** `bash.exe`, so `where bash` only finds the WSL launcher. To find the right value: strip the trailing `\cmd\git.exe` from the output of `where git` to get the install root; bash is at `<root>\bin\bash.exe` (for example `C:\softwares\git\Git\bin\bash.exe`). `.claude` `.sh` hooks locate Git Bash with the same rule automatically.
+
+`shellCommandPrefix` is prepended to every command. Do not put an API key in it or in commands that may be logged; prefer credential configuration or a controlled environment variable.
+
+The built-in terminal starts an interactive login shell (`bash -l`, `pwsh -NoLogo`) so it inherits the PATH your profile sets up. It reads the same `shellPath`, but only from global settings, not project overrides.
+
+### WSL cannot be used as `shellPath`
+
+`wsl.exe` and `C:\Windows\System32\bash.exe` are launchers, not shells; putting either into `shellPath` fails immediately. The reason is path semantics: the file tools (read / write / edit) work on Windows paths on the host, while commands inside the distribution only see `/mnt/c/...`, so the two sides do not describe the same filesystem view. Treat WSL as another machine through a WSL project, not as a replacement shell.
 
 ## Install resource packages
 

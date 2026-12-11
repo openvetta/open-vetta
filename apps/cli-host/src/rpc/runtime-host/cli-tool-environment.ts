@@ -17,8 +17,8 @@ import {
 	createNodePathBoundaryClassifier,
 	createNodeSandboxCodingToolEnvironment,
 	createNodeShellEnvironment,
-	getNodeShellCommandPrefix,
 	resolveNodeShell,
+	resolveNodeShellCommandPrefix,
 } from "@vetta/runtime-node/coding";
 
 export interface CliCodingAgentToolEnvironmentOptions {
@@ -117,7 +117,10 @@ function createCliNodeToolHost(
 	};
 	const resolveShell = () => {
 		const shell = resolveNodeShell({ customShellPath: options.settings.getShellPath(), settingsPath });
-		return { ...shell, commandPrefix: getNodeShellCommandPrefix(shell.executable) };
+		return {
+			...shell,
+			commandPrefix: resolveNodeShellCommandPrefix(shell.executable, options.settings.getShellCommandPrefix()),
+		};
 	};
 
 	return {
