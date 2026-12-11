@@ -12,6 +12,7 @@ export type { CollapsePanelProps } from "./CollapsePanel";
 export { CollapsePanel } from "./CollapsePanel";
 export type { ContextMenuNode, ContextMenuViewProps } from "./ContextMenuView";
 export { ContextMenuView } from "./ContextMenuView";
+export { ExperimentalBadge } from "./ExperimentalBadge";
 export type { VettaKbdKey, VettaKbdPlatform } from "./kbd-keys";
 export { describeKbdKeys, detectKbdPlatform, resolveKbdKey, resolveKbdKeys, splitKbdKeys } from "./kbd-keys";
 export type { MacKeyboardPreviewProps, MacKeyId } from "./MacKeyboardPreview";
