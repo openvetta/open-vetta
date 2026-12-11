@@ -1,14 +1,8 @@
-import { useNarrowScreen } from "@shared/hooks/useNarrowScreen";
+import { activeSessionCwdAtom, useOpenFilePreview } from "@shared/hooks/useOpenFilePreview";
 import { resolveLocalFilePath } from "@shared/lib/resolve-local-file-path";
-import { isSubPath, pathBasename } from "@shared/lib/utils";
 import type { RendererMarkdownModel } from "@shared/models/renderer-markdown-model";
 import {
-	activeSessionAtom,
-	activityPanelOpenAtom,
-	activityPanelTabByProjectAtom,
-	filePreviewAtom,
 	linkOpenTargetAtom,
-	openInlineFilePreviewAtom,
 	openUrlInActivityWorkspaceAtom,
 	resolvedThemeAtom,
 	resolveLinkOpenTarget,
@@ -17,13 +11,11 @@ import { showToast } from "@shared/store/toast-atoms";
 import { isSshProjectUri } from "@vetta/ssh-transport/project-uri";
 import { getFileIcon } from "@vetta-org/theme-ui/shared/fileIcons";
 import { atom, useAtomValue, useSetAtom } from "jotai";
-import { selectAtom } from "jotai/utils";
 import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useMarkdownHost } from "./useMarkdownHost";
 import { useMarkdownLabels } from "./useMarkdownLabels";
 
-const activeCwdAtom = selectAtom(activeSessionAtom, (session) => session?.cwd ?? null);
 const noActiveCwdAtom = atom(null);
 
 /** Connects renderer state and file/url actions to the host-neutral markdown view. */
@@ -35,43 +27,14 @@ export function useRendererMarkdownModel(
 	const labels = useMarkdownLabels();
 	const { t } = useTranslation("chat");
 	const theme = useAtomValue(resolvedThemeAtom);
-	const activeCwd = useAtomValue(cwdOverride === undefined ? activeCwdAtom : noActiveCwdAtom);
-	const setFilePreview = useSetAtom(filePreviewAtom);
-	const openInlineFilePreview = useSetAtom(openInlineFilePreviewAtom);
-	const setActivityPanelOpen = useSetAtom(activityPanelOpenAtom);
-	const setActivityTabByProject = useSetAtom(activityPanelTabByProjectAtom);
+	const activeCwd = useAtomValue(cwdOverride === undefined ? activeSessionCwdAtom : noActiveCwdAtom);
 	const openUrlInWorkspace = useSetAtom(openUrlInActivityWorkspaceAtom);
 	const linkOpenTarget = useAtomValue(linkOpenTargetAtom);
-	const narrow = useNarrowScreen();
 	const cwd = cwdOverride === undefined ? activeCwd : cwdOverride;
 	const workspaceId = workspaceIdOverride ?? cwd;
 	const host = useMarkdownHost(cwd);
 
-	const onOpenFile = useCallback(
-		(path: string) => {
-			const resolved = resolveLocalFilePath(path, cwd);
-			const name = pathBasename(resolved);
-			if (preferInlinePreview && !narrow && cwd && isSubPath(resolved, cwd)) {
-				setActivityPanelOpen(true);
-				if (workspaceId) {
-					setActivityTabByProject((previous) => new Map(previous).set(workspaceId, "file"));
-				}
-				openInlineFilePreview({ name, path: resolved });
-				return;
-			}
-			setFilePreview({ name, path: resolved });
-		},
-		[
-			preferInlinePreview,
-			narrow,
-			cwd,
-			workspaceId,
-			setFilePreview,
-			openInlineFilePreview,
-			setActivityPanelOpen,
-			setActivityTabByProject,
-		],
-	);
+	const onOpenFile = useOpenFilePreview(cwd, workspaceId ?? null, preferInlinePreview);
 	const revealFile = useCallback(
 		(path: string) => {
 			const resolved = resolveLocalFilePath(path, cwd);
