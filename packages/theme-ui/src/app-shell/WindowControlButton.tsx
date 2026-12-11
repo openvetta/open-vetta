@@ -29,7 +29,7 @@ export const WindowControlButton = forwardRef<HTMLButtonElement, WindowControlBu
 				)}
 				{...props}
 			>
-				<span className={cn(WINDOW_CONTROL_ICONS[control.kind], "h-4 w-4", iconClassName)} />
+				<span className={cn(WINDOW_CONTROL_ICONS[control.kind], "size-3.5", iconClassName)} />
 			</button>
 		);
 	},
