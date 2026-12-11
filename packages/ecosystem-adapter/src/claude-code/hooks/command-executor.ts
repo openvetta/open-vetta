@@ -1,7 +1,7 @@
 import { extname, isAbsolute, resolve } from "node:path";
+import { findGitBash } from "@vetta/runtime-node/coding";
 import { NodeHookCommandExecutor } from "../../hooks/node-command-executor.js";
 import type { HookCommandExecutionRequest, HookCommandExecutor, HookCommandResult } from "../../hooks/types.js";
-import { findGitBash } from "./bash-locator.js";
 
 /**
  * Claude command executor:

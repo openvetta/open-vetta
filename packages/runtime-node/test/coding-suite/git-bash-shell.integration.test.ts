@@ -42,7 +42,8 @@ describe.skipIf(!gitBash)("Git Bash 作为命令 shell（真机）", () => {
 		expect(workingDirectory).toMatch(/^\/[a-z]\//);
 		expect(workingDirectory?.endsWith("/open-vetta")).toBe(true);
 		expect(greeting).toBe("中文");
-	});
+		// 每次 `bash -lc` 都要重新读一遍 profile；并行跑测试时机器忙，默认 5s 会偶发超时。
+	}, 30_000);
 
 	it("`-lc` 带来的 profile PATH 真的生效：git 从 sh 里找得到", async () => {
 		const shell = resolveNodeShell({ customShellPath: gitBash, fileExists: () => true });

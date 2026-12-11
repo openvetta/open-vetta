@@ -28,6 +28,11 @@ export {
 	type NodeFileInspectionOperations,
 } from "./file-inspection.js";
 export {
+	type BashLocatorOptions,
+	findGitBash,
+	isWslBashLauncher,
+} from "./git-bash-locator.js";
+export {
 	createNodeBackgroundCommandHost,
 	createNodeForegroundCommandHost,
 	type NodeBackgroundCommandHostOptions,
@@ -65,6 +70,11 @@ export {
 	type NodeHostSessionCommandEnvironmentOptions,
 } from "./session-command-environment.js";
 export {
+	type DetectShellCandidatesOptions,
+	detectShellCandidates,
+	type ShellCandidate,
+} from "./shell-candidates.js";
+export {
 	createNodeHostCodingToolEnvironment,
 	type NodeHostCodingToolEnvironmentOptions,
 } from "./tool-environment.js";
@@ -73,3 +83,10 @@ export {
 	getNodeVettaDesktopCommandPort,
 	type NodeVettaDesktopCommandPortOptions,
 } from "./vetta-desktop-command-port.js";
+export {
+	isInternalWslDistro,
+	type ListWslDistrosOptions,
+	listWslDistros,
+	parseWslDistroList,
+	type WslDistro,
+} from "./wsl-distros.js";
