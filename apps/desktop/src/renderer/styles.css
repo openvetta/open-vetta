@@ -537,6 +537,20 @@ textarea:disabled,
 	display: none;
 }
 
+/* 页头右上角：活动面板开关与窗口控制器同一组，与左边的操作栏都是幽灵态，连成一排分不出组。
+   在两组之间的 8px 空隙正中画一条与按钮组分隔线同款的竖线；用伪元素，不改变布局。 */
+:root:not([data-platform="mac"]) [data-header-action-pinned][data-header-action-divided]::before {
+	content: "";
+	position: absolute;
+	top: 50%;
+	left: -4.5px;
+	width: 1px;
+	height: 0.875rem;
+	transform: translateY(-50%);
+	background-color: color-mix(in srgb, var(--foreground) 15%, transparent);
+	pointer-events: none;
+}
+
 /* 气泡（悬停提示、点击弹出的同款浮层）同理：去掉内高光，底改回实色、不模糊。
    投影保留，深色下再补一圈细边：气泡浮在内容之上，实色底压在深色界面上没有投影和边就分不出层次。 */
 :root:not([data-platform="mac"])

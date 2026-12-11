@@ -21,6 +21,7 @@ import { ButtonGroup, ButtonGroupItem } from "@vetta-org/ui/button-group";
 import { SessionTopItem, SessionTopMenuItems, type SessionTopMenuItem } from "@vetta-org/ui/session-top-item";
 import { cn } from "@vetta-org/ui/utils";
 import { useHeaderCrowded } from "../app-shell/header-crowding";
+import { useClaimPageHeaderTrailing } from "../app-shell/page-header-trailing";
 import { partitionHeaderActionsForNarrow } from "./header-action-narrow";
 import { HeaderActionOverflowMenu } from "./HeaderActionOverflowMenu";
 
@@ -499,6 +500,8 @@ export function HeaderActionBarView({
 }: HeaderActionBarViewProps): JSX.Element {
 	const contextCrowded = useHeaderCrowded();
 	const crowded = crowdedProp ?? contextCrowded;
+	// 页头的窗口控制器（只在 Windows / Linux 上有）并进面板开关那一组，排在最右。
+	const windowControls = useClaimPageHeaderTrailing();
 	const [open, setOpen] = useState(false);
 	const [editing, setEditing] = useState(false);
 	const rootRef = useRef<HTMLDivElement>(null);
@@ -557,6 +560,7 @@ export function HeaderActionBarView({
 	const emptyBar = narrow === null && top.length === 0 && !editing;
 	const promoted = narrow !== null || editing ? [] : tray.filter((item) => item.promoteWhenActive && item.active);
 	const beside = narrow ? narrow.retained : promoted;
+	const leftVisible = narrow ? narrow.overflow.length > 0 : !emptyBar;
 
 	const canDropIn = (zone: HeaderActionZone): boolean => zone === "tray" || draggingFromTop || !topFull;
 
@@ -804,12 +808,20 @@ export function HeaderActionBarView({
 		</div>
 		{/* 活动面板开关是个独立的小组，固定在最右，不参与排序与收纳。 */}
 		{/* 活动面板开关所在的小组；被收纳却处于选中态的动作（如窗口置顶）在它左边露出来，调整状态下不露（那时所有按钮都不可点）。 */}
-		{pinned || beside.length > 0 ? (
-			<ButtonGroup blur={false} data-chrome-group>
+		{/* 左边有看得见的按钮组时打上 data-header-action-divided，非 mac 的应用样式据此在两组之间画分割线（不占布局）。 */}
+		{pinned || beside.length > 0 || windowControls ? (
+			<ButtonGroup
+				blur={false}
+				data-chrome-group
+				data-header-action-pinned
+				data-header-action-divided={leftVisible || undefined}
+				className="relative"
+			>
 				{beside.map((item) => (
 					<BarItem key={item.key} item={item} showLabel={!crowded && item.labelRole === "readout"} />
 				))}
 				{pinned}
+				{windowControls}
 			</ButtonGroup>
 		) : null}
 		</div>
