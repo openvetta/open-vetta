@@ -1,5 +1,8 @@
+import { useAppIcon } from "@shared/hooks/useAppIcon";
 import { SidebarTopBar as ThemeSidebarTopBar } from "@vetta-org/theme-ui/sidebar/SidebarTopBar";
 import { useTranslation } from "react-i18next";
+import { APP_ICON_PREVIEWS } from "@domains/settings/app-icon-previews";
+import { SquircleIcon } from "@domains/settings/components/SquircleIcon";
 import { SidebarCommandMenuTrigger } from "./SidebarCommandMenuTrigger";
 
 import { SidebarUpdateButton } from "./update/SidebarUpdateButton";
@@ -15,15 +18,21 @@ interface SidebarTopBarProps {
 	onCollapse?: () => void;
 }
 
-/** Desktop adapter: 只做 i18n 文案注入。 */
+/** Desktop adapter：注入 i18n 文案，品牌位放当前选中的应用图标（只在 Windows / Linux 显示，macOS 那里是红绿灯）。 */
 export function SidebarTopBar({ className, classNames, floating, onCollapse }: SidebarTopBarProps): JSX.Element {
 	const { t } = useTranslation("project");
+	const { iconId } = useAppIcon();
 
 	return (
 		<ThemeSidebarTopBar
 			className={className}
 			classNames={classNames}
 			actions={<><SidebarUpdateButton /><SidebarCommandMenuTrigger /></>}
+			brandIcon={
+				<span role="img" aria-label="Vetta" title="Vetta" className="flex shrink-0">
+					<SquircleIcon src={APP_ICON_PREVIEWS[iconId]} className="size-[18px]" />
+				</span>
+			}
 			floating={floating}
 			labels={{
 				hide: t("sidebar.hide"),
