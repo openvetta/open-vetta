@@ -33,6 +33,13 @@ describe("WindowControlButton", () => {
 		expect(glyphClass(kind)).toContain(icon);
 	});
 
+	it.each(["maximize", "restore"] as const)("draws the %s glyph one step smaller without shrinking the button", (kind) => {
+		const { button, glyph } = rendered(kind);
+		expect(glyph).toContain("size-3");
+		expect(glyph).not.toContain("size-3.5");
+		expect(button).toContain("w-8");
+		expect(button).toContain("h-7");
+	});
 
 	it("turns the close glyph white on its red hover background", () => {
 		const { button } = rendered("close");

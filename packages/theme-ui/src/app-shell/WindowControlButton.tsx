@@ -11,6 +11,16 @@ const WINDOW_CONTROL_ICONS: Record<WindowControlKind, string> = {
 	restore: "icon-[solar--copy-linear]",
 };
 
+/**
+ * 方框类图标（最大化、还原）几乎占满图标框，同尺寸下看着比横线和叉大一圈，视觉上缩小一档；按钮本身尺寸不变，点击区域不受影响。
+ */
+const WINDOW_CONTROL_ICON_SIZE: Record<WindowControlKind, string> = {
+	close: "size-3.5",
+	maximize: "size-3",
+	minimize: "size-3.5",
+	restore: "size-3",
+};
+
 /** 与页头按钮组的项同一个按钮，只有关闭在悬停时换成红底白色图标。 */
 export const WindowControlButton = forwardRef<HTMLButtonElement, WindowControlButtonProps>(
 	function WindowControlButton({ className, control, iconClassName, onClick, ...props }, ref): JSX.Element {
@@ -27,7 +37,7 @@ export const WindowControlButton = forwardRef<HTMLButtonElement, WindowControlBu
 					control.kind === "close" && "hover:bg-destructive hover:text-white",
 					className,
 				)}
-				icon={<span className={cn(WINDOW_CONTROL_ICONS[control.kind], "size-3.5", iconClassName)} />}
+				icon={<span className={cn(WINDOW_CONTROL_ICONS[control.kind], WINDOW_CONTROL_ICON_SIZE[control.kind], iconClassName)} />}
 				{...props}
 			/>
 		);
