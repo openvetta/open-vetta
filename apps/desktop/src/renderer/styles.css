@@ -537,10 +537,11 @@ textarea:disabled,
 	display: none;
 }
 
-/* 气泡（悬停提示、点击弹出的同款浮层）同理：去掉投影和内高光，底改回实色、不模糊，与气泡的 flat 一致。 */
+/* 气泡（悬停提示、点击弹出的同款浮层）同理：去掉内高光，底改回实色、不模糊。
+   投影保留，深色下再补一圈细边：气泡浮在内容之上，实色底压在深色界面上没有投影和边就分不出层次。 */
 :root:not([data-platform="mac"])
 	:is([data-slot="tooltip"], [data-slot="popover-bubble"])[data-variant="glass"]
-	> :is([data-slot="bubble-shadow"], [data-slot="bubble-sheen"]) {
+	> [data-slot="bubble-sheen"] {
 	display: none;
 }
 
@@ -549,6 +550,20 @@ textarea:disabled,
 	> [data-slot="bubble-surface"] {
 	background-color: var(--popover);
 	backdrop-filter: none;
+}
+
+/* 细边原本只在浅色画（黑 8%）；深色改用白 10%，才压得住深色底。 */
+:root:not([data-platform="mac"])[data-mode="dark"]
+	:is([data-slot="tooltip"], [data-slot="popover-bubble"])[data-variant="glass"]
+	> [data-slot="bubble-hairline"] {
+	display: block;
+}
+
+:root:not([data-platform="mac"])[data-mode="dark"]
+	:is([data-slot="tooltip"], [data-slot="popover-bubble"])[data-variant="glass"]
+	> [data-slot="bubble-hairline"]
+	> path {
+	stroke: rgb(255 255 255 / 0.1);
 }
 
 /* 侧边栏顶栏内容与主页头对齐。h-11 自身居中：顶栏从 y=0 起算、中线 22 偏上，

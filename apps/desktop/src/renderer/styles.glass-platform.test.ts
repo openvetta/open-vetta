@@ -14,8 +14,12 @@ function glassPlatformRules(): string {
 
 function mount(platform: "mac" | "windows" | "linux", slot: "tooltip" | "popover-bubble"): HTMLElement {
 	const style = document.createElement("style");
-	// 按钮组自带的半透明底（Tailwind 工具类，这里没加载），用来确认平台规则真的把它盖掉了。
-	style.textContent = `[data-slot="button-group"] { background-color: rgb(1, 2, 3); }\n${glassPlatformRules()}`;
+	// 组件自带的 Tailwind 工具类这里没加载，用两条基线代替，确认平台规则真的把它们盖掉了：
+	// 按钮组的半透明底，和气泡细边在深色下的 dark:hidden。
+	const baseline = `[data-slot="button-group"] { background-color: rgb(1, 2, 3); }
+		[data-slot="bubble-hairline"] { display: none; }
+		[data-slot="bubble-hairline"] > path { stroke: rgb(0, 0, 0); }`;
+	style.textContent = `${baseline}\n${glassPlatformRules()}`;
 	document.head.append(style);
 	document.documentElement.dataset.platform = platform;
 	document.documentElement.dataset.mode = "dark";
@@ -24,6 +28,7 @@ function mount(platform: "mac" | "windows" | "linux", slot: "tooltip" | "popover
 			<svg data-slot="bubble-shadow"></svg>
 			<span data-slot="bubble-surface"></span>
 			<svg data-slot="bubble-sheen"></svg>
+			<svg data-slot="bubble-hairline"><clipPath><path></path></clipPath><path data-testid="hairline-stroke"></path></svg>
 		</div>
 		<div data-slot="button-group" data-variant="glass"></div>
 		<div data-slot="button-group" data-variant="glass" data-chrome-group="true" data-testid="chrome-group"></div>`;
@@ -42,6 +47,12 @@ function chromeGroup(root: HTMLElement): HTMLElement {
 	return element;
 }
 
+function hairlineStroke(root: HTMLElement): string {
+	const path = root.querySelector<SVGPathElement>('[data-testid="hairline-stroke"]');
+	if (!path) throw new Error("missing hairline stroke");
+	return getComputedStyle(path).stroke;
+}
+
 afterEach(() => {
 	document.head.innerHTML = "";
 	document.body.innerHTML = "";
@@ -50,11 +61,13 @@ afterEach(() => {
 describe("glass is only drawn on macOS", () => {
 	for (const platform of ["windows", "linux"] as const) {
 		for (const slot of ["tooltip", "popover-bubble"] as const) {
-			it(`${slot} on ${platform} drops shadow and sheen and uses a solid surface`, () => {
+			it(`${slot} on ${platform} keeps its shadow, drops the sheen, and gets a light hairline in dark mode`, () => {
 				const root = mount(platform, slot);
-				expect(computed(root, "bubble-shadow").display).toBe("none");
+				expect(computed(root, "bubble-shadow").display).not.toBe("none");
 				expect(computed(root, "bubble-sheen").display).toBe("none");
 				expect(computed(root, "bubble-surface").backgroundColor).toBe("var(--popover)");
+				expect(computed(root, "bubble-hairline").display).toBe("block");
+				expect(hairlineStroke(root)).toBe("rgb(255 255 255 / 0.1)");
 			});
 		}
 
@@ -75,5 +88,7 @@ describe("glass is only drawn on macOS", () => {
 		expect(computed(root, "bubble-sheen").display).not.toBe("none");
 		expect(computed(root, "button-group").boxShadow).not.toBe("none");
 		expect(getComputedStyle(chromeGroup(root)).backgroundColor).toBe("rgb(1, 2, 3)");
+		expect(computed(root, "bubble-hairline").display).toBe("none");
+		expect(hairlineStroke(root)).toBe("rgb(0, 0, 0)");
 	});
 });
