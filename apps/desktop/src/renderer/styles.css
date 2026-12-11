@@ -246,6 +246,7 @@
 	/*
 	 * 像原生应用一样，界面文字（侧边栏、按钮、标题、设置项名）选不中，只有用户会复制的内容放开。
 	 * 放在 base 层，组件上的 select-text / select-none 工具类仍能逐处覆盖。
+	 * ⌘A 只全选其中一块，见 shared/lib/scoped-select-all.ts。
 	 */
 	body {
 		-webkit-user-select: none;
