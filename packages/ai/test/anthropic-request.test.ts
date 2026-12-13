@@ -33,19 +33,25 @@ describe("Anthropic request parameters", () => {
 		expect(params.max_tokens).toBe(4_096);
 	});
 
-	it("applies long cache retention only to the official endpoint", () => {
+	it("applies long cache retention to both official and compatible proxy endpoints", () => {
 		const official = buildAnthropicParams(model, context, false, { cacheRetention: "long" });
 		const proxied = buildAnthropicParams({ ...model, baseUrl: "https://proxy.example.com/v1" }, context, false, {
 			cacheRetention: "long",
 		});
+		const shortDefault = buildAnthropicParams(model, context, false);
 		const officialSystem = official.system?.[0];
 		const proxiedSystem = proxied.system?.[0];
+		const shortSystem = shortDefault.system?.[0];
 
 		expect(typeof officialSystem === "string" ? undefined : officialSystem?.cache_control).toEqual({
 			type: "ephemeral",
 			ttl: "1h",
 		});
 		expect(typeof proxiedSystem === "string" ? undefined : proxiedSystem?.cache_control).toEqual({
+			type: "ephemeral",
+			ttl: "1h",
+		});
+		expect(typeof shortSystem === "string" ? undefined : shortSystem?.cache_control).toEqual({
 			type: "ephemeral",
 		});
 	});

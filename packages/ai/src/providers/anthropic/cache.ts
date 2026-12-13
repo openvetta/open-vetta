@@ -3,13 +3,13 @@ import type { CacheRetention } from "../../types.js";
 export type AnthropicCacheControl = { type: "ephemeral"; ttl?: "1h" };
 
 export function getCacheControl(
-	baseUrl: string,
+	_baseUrl: string,
 	cacheRetention?: CacheRetention,
 ): { retention: CacheRetention; cacheControl?: AnthropicCacheControl } {
 	const retention = resolveCacheRetention(cacheRetention);
 	if (retention === "none") return { retention };
 
-	const ttl = retention === "long" && baseUrl.includes("api.anthropic.com") ? "1h" : undefined;
+	const ttl = retention === "long" ? "1h" : undefined;
 	return {
 		retention,
 		cacheControl: { type: "ephemeral", ...(ttl && { ttl }) },

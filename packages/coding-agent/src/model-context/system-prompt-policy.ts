@@ -369,8 +369,10 @@ export function buildSystemPromptDraft(options: BuildSystemPromptOptions = {}): 
 	blocks.push(coreBlock("core.subconscious", "subconscious", SUBCONSCIOUS, 100));
 	blocks.push(coreBlock("core.base", "base", customPrompt ?? "", 150));
 	blocks.push(coreBlock("core.cache-prefix-addon", "append", systemPromptCachePrefixAddon ?? "", 175));
+	// volatile-addon 会随轮次变化（如当前参与者身份），必须排在所有可缓存块之后；
+	// 否则 firstVolatileBlockIndex 归零，整个 system 前缀失去缓存。
 	blocks.push({
-		...coreBlock("core.volatile-addon", "append", systemPromptVolatileAddon ?? "", 180),
+		...coreBlock("core.volatile-addon", "append", systemPromptVolatileAddon ?? "", 940),
 		cacheability: "volatile",
 	});
 	// 不再渲染 `core.tools` 工具清单：其 `- name: description` 与 params.tools 中每个 tool 的

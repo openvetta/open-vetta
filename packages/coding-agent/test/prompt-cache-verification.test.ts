@@ -107,6 +107,27 @@ describe("prompt cache verification", () => {
 			cacheability: "volatile",
 		});
 	});
+
+	it("keeps the stable system prefix when a plugin block carries per-turn text", () => {
+		// 回归：插件块（如 broadcast-board 的播报摘要）会每轮变化。若其 priority 小于 core.mode，
+		// 就会落在稳定前缀之前，stableLength 归零，整个 system 失去缓存。
+		const perTurn = "Recent session broadcasts:\n- #1 [intent/active] (user): 继续";
+		const draft = buildSystemPromptDraft({ cwd: "C:\\workspace", selectedTools: [], scenario: "conversation" });
+		draft.blocks.push({
+			id: "plugin.probe.guide",
+			type: "append",
+			source: { kind: "plugin", pluginId: "probe" },
+			content: perTurn,
+			priority: 950,
+			enabled: true,
+		});
+		const compiled = compileSystemPromptDraft(draft);
+		const stable = compiled.content.slice(0, compiled.stableLength);
+
+		expect(compiled.stableLength).toBeGreaterThan(0);
+		expect(stable).not.toContain("Recent session broadcasts");
+		expect(compiled.content.slice(compiled.stableLength)).toContain(perTurn);
+	});
 });
 
 async function project(messages: readonly Message[], contextWindow: number): Promise<readonly Message[]> {
