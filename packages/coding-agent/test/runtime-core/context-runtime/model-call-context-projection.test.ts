@@ -179,6 +179,15 @@ describe("model call context projection", () => {
 
 		expect(messageText(hostManaged.messages[1] as Message).length).toBeLessThan(20_000);
 		expect(messageText(externallyManaged.messages[1] as Message)).toBe("x".repeat(20_000));
+
+		// A Session model the host routes through such a gateway for this call keeps the full result too.
+		const routed = await projectModelCallContext(
+			{ sessionId: "session", turnId: "turn", messages, modelBinding: { model: MODEL } },
+			undefined,
+			new AbortController().signal,
+			{ resolveModelForCall: (model) => ({ ...model, contextManagement: "external" }) },
+		);
+		expect(messageText(routed.messages[1] as Message)).toBe("x".repeat(20_000));
 	});
 });
 

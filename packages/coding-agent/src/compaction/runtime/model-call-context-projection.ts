@@ -18,6 +18,7 @@ export interface ModelCallContextProjectionOptions {
 	/** Fixed time boundary shared by every model call admitted for a Turn. */
 	readonly timeBoundary?: number;
 	readonly pinnedContext?: CodingAgentPinnedModelContext;
+	readonly resolveModelForCall?: CodingAgentContextRuntimeOptions["resolveModelForCall"];
 }
 
 export async function projectModelCallContext(
@@ -48,7 +49,8 @@ export async function projectModelCallContext(
 		now: options.timeBoundary,
 	});
 	const visibleMessages = projectedMessages.filter((message) => !consumeIdentity(invisibleIdentities, message));
-	const reducedMessages = isContextManagedExternally(input.modelBinding.model)
+	const callModel = options.resolveModelForCall?.(input.modelBinding.model) ?? input.modelBinding.model;
+	const reducedMessages = isContextManagedExternally(callModel)
 		? visibleMessages
 		: reduceContextByPressure(visibleMessages, {
 				contextWindow: input.modelBinding.model.contextWindow,

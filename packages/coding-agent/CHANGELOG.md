@@ -2,6 +2,7 @@
 
 ### Added
 
+- Composition 新增可选 `resolveModelForCall`：宿主在每次会话模型调用时决定请求实际发往哪里（例如插件的本地网关），压缩是否跳过也按它返回的模型判断。只作用于带 `sessionId` 的会话 Turn 调用与压缩判定；会话标题、下一问建议沿用配置的模型直连。会话里保存的模型快照不变，网关停掉后下一次调用即恢复直连。
 - 调用技能时自动加载它需要的延迟工具：插件自带技能加载该插件的全部工具，技能正文以完整词元提到的工具（名字含 `_` 或 `-`）一并加载；`invoke_skill` 成功后与 `/skill:`、`promptRef` 展开时都会触发，后者在本 Turn 首次模型调用前生效。`CodingAgentPromptResourceExpansion` 新增可选 `skill` 字段携带展开的技能。
 - 模型未加载就按名字调用延迟工具时，调用不会执行，而是加载该工具并返回其完整说明与输入 schema，请模型按 schema 重试（`details.kind === "tool_not_loaded"`）；替身经模型调用帧的 `unlistedTools` 执行，不进入拦截管线。被计划模式等隐藏的工具仍按未知工具处理。
 - 已加载的工具写入会话文档（`tool_activation` 自定义条目），恢复会话、切换分支与压缩后仍沿当前分支回放；Runtime Session 新增 `initialToolActivations`，新建的子代理会话从父会话已加载的工具起步。

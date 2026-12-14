@@ -1,3 +1,4 @@
+import type { Api, Model } from "@vetta/ai";
 import type { EcosystemHookAdapterFactory, HookConfigLayer } from "@vetta/ecosystem-adapter";
 import type {
 	RuntimeAgentDefinition,
@@ -85,6 +86,13 @@ export interface CodingAgentRuntimeModelOptions {
 	readonly initialModel: NonNullable<SessionConfig["model"]>;
 	readonly initialThinkingLevel: NonNullable<SessionConfig["thinkingLevel"]>;
 	readonly streamFn?: AgentCoreTurnEngineOptions["streamFn"];
+	/**
+	 * Where one Session model call actually goes, for example through a local gateway a plugin runs.
+	 * Asked on every call because a Session keeps a snapshot of its model; an endpoint stored there
+	 * would outlive the gateway. Applies to the Session's Turn calls and to compaction decisions only:
+	 * calls without a sessionId, titles and next-prompt suggestions keep the model as configured.
+	 */
+	readonly resolveModelForCall?: (model: Model<Api>) => Model<Api>;
 	/** 模型图片处理由最终平台选择；缺省时安全省略图片，不隐式选择 Node 实现。 */
 	readonly modelInputImageProcessor?: ModelInputImageProcessor;
 	/** 当前模型不收图片时，宿主用它把图片识别成文字；缺省则图片以"OCR 不可用"占位。 */

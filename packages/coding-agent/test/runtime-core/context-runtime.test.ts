@@ -858,6 +858,37 @@ describe("DefaultCodingAgentContextRuntime", () => {
 		await vi.waitFor(() => expect(summaries.requests).toHaveLength(1));
 	});
 
+	it("follows the endpoint each call is routed to: no compaction while a gateway manages context, compaction once it is gone", async () => {
+		const history = [
+			userMessage("old request".repeat(40), 1),
+			assistantMessage("old response", 95, 2),
+			userMessage("current input", 3),
+		] satisfies Message[];
+		const observations: RuntimeSessionObservationEvent[] = [];
+		const summaries = summaryModel(async (preparation) => summaryOf(preparation));
+		let routed = true;
+		const runtime = new CodingAgentContextRuntime({
+			hookRuntime: createHookRuntime(),
+			resolveApiKey: () => "key",
+			resolveSettings: compactingSettings,
+			generateCompaction: summaries.generateCompaction,
+			resolveModelForCall: (model) => (routed ? { ...model, contextManagement: "external" } : model),
+		});
+		const input: ContextPreparationInput = {
+			...preparationInput(documentFromMessages(history), history, history, observations),
+			reason: "model_call",
+		};
+
+		const whileRouted = await runtime.prepare(input, new AbortController().signal);
+		await new Promise((resolve) => setTimeout(resolve, 10));
+
+		expect(whileRouted.compaction).toBeUndefined();
+		expect(summaries.requests).toHaveLength(0);
+		routed = false;
+		await runtime.prepare(input, new AbortController().signal);
+		await vi.waitFor(() => expect(summaries.requests).toHaveLength(1));
+	});
+
 	it("still compacts a model whose context is managed externally when the model reports overflow", async () => {
 		const overflow = overflowAssistantMessage(4);
 		const messages = [

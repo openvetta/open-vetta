@@ -42,6 +42,7 @@ import { applyPinnedModelContext } from "./pinned-model-context-projection.js";
 
 export interface CodingAgentAutomaticCompactionStrategyOptions {
 	readonly resolveApiKey: CodingAgentContextRuntimeOptions["resolveApiKey"];
+	readonly resolveModelForCall: CodingAgentContextRuntimeOptions["resolveModelForCall"];
 	readonly hookRuntime: CodingAgentContextRuntimeOptions["hookRuntime"];
 	readonly memoryRollover: CodingAgentContextRuntimeOptions["memoryRollover"];
 	readonly generateCompaction: NonNullable<CodingAgentContextRuntimeOptions["generateCompaction"]>;
@@ -121,7 +122,9 @@ export class CodingAgentAutomaticCompactionStrategy {
 
 		if (reason === "assistant_error" && !overflow) return unchanged(callMessages, assembledTokens);
 		// Overflow still compacts: the session must survive when the external manager fails.
-		if (!overflow && isContextManagedExternally(model)) return unchanged(callMessages, assembledTokens);
+		if (!overflow && isContextManagedExternally(this.options.resolveModelForCall?.(model) ?? model)) {
+			return unchanged(callMessages, assembledTokens);
+		}
 		const pressure = overflow ? "overflow" : getCompactionPressure(estimate.tokens, contextWindow, settings);
 		if (pressure === "below") return unchanged(callMessages, assembledTokens);
 		const compactionReason = overflow ? "overflow" : "threshold";
