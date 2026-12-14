@@ -809,6 +809,10 @@ const builderConfig = {
 					hardenedRuntime: false,
 				}),
 		extraFiles: [{ from: macDockTileStageDir, to: "PlugIns", filter: ["**/*"] }],
+		// electron-builder 的签名器整段跳过 Contents/PlugIns（它把这当作 MAS 的插件目录），
+		// Dock 图标插件因此保留着链接器的 ad-hoc 签名，公证会以「不是有效的 Developer ID
+		// 签名、没有安全时间戳」拒收。binaries 是它提供的补充签名入口，按同一个身份签。
+		...(macSigning.enabled ? { binaries: ["Contents/PlugIns/VettaDockTile.docktileplugin"] } : {}),
 		// 用户的本地模型（Ollama / LM Studio / vLLM 等）通常监听在局域网
 		// 明文 HTTP（http://192.168.x.x:port）。macOS 14+ 的 TCC 与 ATS 默认
 		// 会静默拦截这种请求，表现为 Finder 双击启动后随机出现 "Connection
