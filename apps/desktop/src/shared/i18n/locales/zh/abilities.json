@@ -24,7 +24,10 @@
 	"group": {
 		"connectors": "连接",
 		"other": "其他",
-		"vettaBuiltin": "Vetta 内置"
+		"vettaBuiltin": "Vetta 内置",
+		"personalSkills": "我的技能",
+		"personalTools": "我的 MCP 与插件",
+		"universalSkills": "通用技能"
 	},
 	"search": {
 		"placeholder": "搜索能力"

@@ -24,7 +24,10 @@
 	"group": {
 		"connectors": "Connections",
 		"other": "Other",
-		"vettaBuiltin": "Built into Vetta"
+		"vettaBuiltin": "Built into Vetta",
+		"personalSkills": "My skills",
+		"personalTools": "My MCP servers and plugins",
+		"universalSkills": "Universal skills"
 	},
 	"search": {
 		"placeholder": "Search abilities"

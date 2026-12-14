@@ -56,6 +56,11 @@ export const ABILITY_CATEGORY_CONNECTORS = "__connectors__";
  */
 export const ABILITY_CATEGORY_VETTA_BUILTIN = "__vetta_builtin__";
 
+/** 「个人」分区的分组 key，按来路而非市场分类划分；规则见 `groupPersonalAbilities`。 */
+export const ABILITY_GROUP_PERSONAL_SKILLS = "__personal_skills__";
+export const ABILITY_GROUP_PERSONAL_TOOLS = "__personal_tools__";
+export const ABILITY_GROUP_UNIVERSAL_SKILLS = "__universal_skills__";
+
 /** 用户触发的能力操作阶段；用于让列表与详情说明当前正在发生什么。 */
 export type AbilityOperation =
 	| "checkingSource"

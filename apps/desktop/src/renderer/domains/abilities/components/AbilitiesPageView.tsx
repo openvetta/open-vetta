@@ -9,6 +9,9 @@ import {
 	ABILITY_CATEGORY_CONNECTORS,
 	ABILITY_CATEGORY_OTHER,
 	ABILITY_CATEGORY_VETTA_BUILTIN,
+	ABILITY_GROUP_PERSONAL_SKILLS,
+	ABILITY_GROUP_PERSONAL_TOOLS,
+	ABILITY_GROUP_UNIVERSAL_SKILLS,
 	EMPTY_ABILITY_FILTER,
 	type AbilitiesModel,
 	type AbilityGroup,
@@ -22,6 +25,9 @@ import { AddAbilityMenu } from "./AddAbilityMenu";
 import { MarketplaceSourcesDialog } from "./MarketplaceSourcesDialog";
 
 const easeOut = [0.22, 1, 0.36, 1] as const;
+
+/** 能力页不带项目目录列举技能，通用技能只会来自这一处。 */
+const UNIVERSAL_SKILLS_DIRECTORY = "~/.agents/skills";
 
 export function AbilitiesPageView({ model }: { model: AbilitiesModel }): JSX.Element {
 	const { t, i18n } = useTranslation("abilities");
@@ -37,8 +43,8 @@ export function AbilitiesPageView({ model }: { model: AbilitiesModel }): JSX.Ele
 	const [sourcesDialogOpen, setSourcesDialogOpen] = useState(false);
 	const isPublic = model.scope === "discover" || (model.scope as string) === "public";
 	const filtered = countActiveAbilityFilters(model.filter) > 0;
-	// 只有一组时标题不提供任何区分（「个人」分区、搜索命中很少时常见），直接列卡片。
-	const showGroupHeadings = model.groups.length > 1;
+	// 「公开」只剩一组时（搜索命中很少）标题不提供任何区分，直接列卡片；「个人」的标题说明来路，始终显示。
+	const showGroupHeadings = !isPublic || model.groups.length > 1;
 	const groupLabel = (group: AbilityGroup): string => {
 		// 客户端合成的分组没有译名块，展示名走 i18n；其余分类用目录自带的译名。
 		switch (group.category) {
@@ -48,6 +54,12 @@ export function AbilitiesPageView({ model }: { model: AbilitiesModel }): JSX.Ele
 				return t("group.other");
 			case ABILITY_CATEGORY_VETTA_BUILTIN:
 				return t("group.vettaBuiltin");
+			case ABILITY_GROUP_PERSONAL_SKILLS:
+				return t("group.personalSkills");
+			case ABILITY_GROUP_PERSONAL_TOOLS:
+				return t("group.personalTools");
+			case ABILITY_GROUP_UNIVERSAL_SKILLS:
+				return t("group.universalSkills");
 			default:
 				return resolveCategoryLabel(group.category, group.categoryI18n, i18n.language);
 		}
@@ -210,6 +222,11 @@ export function AbilitiesPageView({ model }: { model: AbilitiesModel }): JSX.Ele
 												<span className="text-[11px] tabular-nums text-muted-foreground/50">
 													{group.items.length}
 												</span>
+												{group.category === ABILITY_GROUP_UNIVERSAL_SKILLS && (
+													<span className="truncate font-mono text-[11px] text-muted-foreground/50">
+														{UNIVERSAL_SKILLS_DIRECTORY}
+													</span>
+												)}
 											</div>
 										)}
 										<div className="grid grid-cols-1 gap-x-3 gap-y-0.5 min-[800px]:grid-cols-2">
