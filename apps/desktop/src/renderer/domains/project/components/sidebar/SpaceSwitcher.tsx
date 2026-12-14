@@ -232,11 +232,11 @@ function SpaceGlyphWithStatus({ spaceId, icon }: { spaceId: string; icon: SpaceI
 /** 「更多」按钮：被收纳的空间里有人在等 / 在跑时同样点灯。 */
 function MoreDots({ hiddenStatus }: { hiddenStatus: SpaceStatus }): JSX.Element {
 	if (hiddenStatus === "idle") {
-		return <span aria-hidden="true" className="icon-[solar--menu-dots-linear] size-4" />;
+		return <span aria-hidden="true" className="icon-[solar--menu-dots-bold] size-4" />;
 	}
 	return (
 		<span className="relative flex items-center justify-center">
-			<span aria-hidden="true" className="icon-[solar--menu-dots-linear] size-4" />
+			<span aria-hidden="true" className="icon-[solar--menu-dots-bold] size-4" />
 			{hiddenStatus === "waiting" ? <WaitingPulseBadge /> : <RunningPulseDot />}
 		</span>
 	);
