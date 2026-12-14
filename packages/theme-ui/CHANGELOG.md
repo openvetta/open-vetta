@@ -4,8 +4,13 @@ All notable changes to `@vetta-org/theme-ui` are documented in this file.
 
 ## [Unreleased]
 
+## [0.4.0] — 2026-12-14
+
 - `EnvironmentShellRowView`：「更改」改为打开舞台，由组件自己管理开关。去掉 `onChange`，新增 `saving`、`error`、`onRefresh`；`labels.cancel` 换成 `labels.close`；去掉 `labels.posixHint`，改由每个候选的可选字段 `hint` 给出提示。
 - 设置页收敛说明图标，去掉对应的 props：`AboutSettingsView` 的 `updatesDescription` 与 `links[].description`；`ShortcutsSettingsView` 的 `shortcutActions[].description`；`PermissionsSettingsView` 的 `items[].description`；`GeneralSettingsView` 的 `labels.startAppGuideDescription`；`PetSettingsView` 的 `labels.showPetDescription`、`alwaysOnTopDescription`、`sizeDescription`、`autoModeDescription`、`actionsSectionDescription`。
+- 后台任务活动面板 `BackgroundTasksTabPanelView` 重构为紧凑悬浮行并移除内联输出预览，新增 `BackgroundTaskStageView` 居中舞台以支持大输出按行虚拟滚动、超长单行分段与运行中贴底跟随；`BackgroundTasksBadgeView` 与 `SandboxGrantsBadgeView` 高度统一调整为 `h-8`。
+- 外观审批收敛为单一居中舞台 `ThemeChangeApprovalView`（组合 `ActionApprovalStage`），删除重复的 `AppearanceApprovalDrawerView` 与 `AppearancePickerApprovalView`；侧边抽屉形式的 action 授权统一改为居中舞台。
+- `styles.css` 中的结构切分线统一按 `--border` 的 60% 透明度绘制。
 
 ## [0.3.1] — 2026-12-10
 
