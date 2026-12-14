@@ -46,6 +46,9 @@ export function withRuntimeHostSessionRetry(
 		return result;
 	};
 	const run = async (execute: () => Promise<RuntimePromptResult>): Promise<RuntimePromptResult | undefined> => {
+		// 上一轮还在等待重试时内核是空闲的，这次调用会直接开新一轮并取代它；旧轮的终态要赶在新一轮开始前放行。
+		// 重试的 Turn 已经开始时不取消：此时的输入只会排队。
+		if (retry.cancelScheduledRetry()) events.flushPendingError();
 		try {
 			return await runTurn(execute);
 		} catch (error) {

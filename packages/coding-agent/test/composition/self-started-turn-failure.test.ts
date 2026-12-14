@@ -89,6 +89,42 @@ describe("自启轮次失败后的终结", () => {
 		await fixture.expectIdle();
 	});
 
+	it("上一轮还在等待自动重试时直接发新消息（显式发送，同一竞态）：新一轮取代旧轮，运行标记一直保留到它结束", async () => {
+		const fixture = await createFixture(["flaky", "hang"], { retryDelayMs: 50 });
+		const first = fixture.host.prompt(SESSION_ID, { text: "A" });
+		await fixture.retryScheduled;
+
+		const second = fixture.host.prompt(SESSION_ID, { text: "C", streamingBehavior: "followUp" });
+		await vi.waitFor(() => expect(fixture.modelCalls()).toBe(2));
+		await first;
+
+		expect(fixture.host.getState(SESSION_ID).isStreaming).toBe(true);
+		expect(fixture.host.getRunningSessionPaths()).toHaveLength(1);
+		expect(fixture.eventTypes().filter((type) => type === "error")).toHaveLength(1);
+
+		fixture.completeHangingCall();
+		await second;
+		expect(fixture.modelCalls()).toBe(2);
+		await fixture.expectIdle();
+	});
+
+	it("重试的回合已经开始时发新消息：消息排队，不打断重试", async () => {
+		const fixture = await createFixture(["flaky", "hang", "ok"]);
+		const first = fixture.host.prompt(SESSION_ID, { text: "A" });
+		await vi.waitFor(() => expect(fixture.modelCalls()).toBe(2));
+
+		await expect(
+			fixture.host.prompt(SESSION_ID, { text: "C", streamingBehavior: "followUp" }),
+		).resolves.toMatchObject({ status: "queued" });
+		fixture.completeHangingCall();
+		await first;
+
+		expect(fixture.eventTypes()).toContain("retry.end");
+		expect(fixture.eventTypes()).not.toContain("error");
+		expect(fixture.modelCalls()).toBe(3);
+		await fixture.expectIdle();
+	});
+
 	it("自启轮次等待自动重试时点停止，会话空闲且压着的后台通知不会再开新一轮", async () => {
 		const fixture = await createFixture(["flaky", "ok"], { retryDelayMs: 60_000 });
 		const first = fixture.notify("第一条");
@@ -191,6 +227,8 @@ describe("自启轮次失败后的终结", () => {
 			modelCalls: () => modelCalls,
 			firstPrompt: () => firstPrompt,
 			failHangingCall: () => hanging?.push(transportError(true)),
+			completeHangingCall: () =>
+				hanging?.push({ type: "done", reason: "stop", message: assistantMessage("ok", "stop") }),
 			notify: (content: string) =>
 				host
 					.getSessionView(SESSION_ID)
