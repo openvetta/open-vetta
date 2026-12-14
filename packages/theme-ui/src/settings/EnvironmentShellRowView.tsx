@@ -13,6 +13,8 @@ export interface EnvironmentShellCandidateView {
 	/** 同种壳的区分名，例如 `PowerShell 7`；有就优先显示它，否则显示 `name`。 */
 	readonly qualifier?: string;
 	readonly version?: string;
+	/** 选了它之后要知道的一句话，例如按哪种语法执行、会读哪份配置。 */
+	readonly hint?: string;
 }
 
 export interface EnvironmentShellLabels {
@@ -29,8 +31,6 @@ export interface EnvironmentShellLabels {
 	readonly customPathPlaceholder: string;
 	readonly customPathHint: string;
 	readonly save: string;
-	/** POSIX 壳的补充说明：命令语法会跟着变。 */
-	readonly posixHint: string;
 	readonly refresh: string;
 	/** 下拉里代表「自动选择」的那一项的值。 */
 	readonly autoValue: string;
@@ -67,7 +67,6 @@ export function EnvironmentShellRowView(props: EnvironmentShellRowViewProps): JS
 	const { candidates, current, labels, loading, onSelect } = props;
 	const value = current?.path ?? labels.autoValue;
 	const detail = current ? [current.version, current.path].filter(Boolean).join(" · ") : labels.autoHint;
-	const isPosix = current?.kind === "posix";
 	// 自定义路径不在候选里：仍要作为一项列出来，否则触发器会显示成「自动选择」，用户以为配置丢了。
 	const orphan = current && !candidates.some((candidate) => candidate.path === current.path) ? current : null;
 	const options = [
@@ -101,7 +100,7 @@ export function EnvironmentShellRowView(props: EnvironmentShellRowViewProps): JS
 			{/* 与 Git 行一致：说明挂在卡片内的 px-5 缩进里，跟着行一起在卡片里成组。 */}
 			<div className="px-5 pb-4 text-[12px] leading-relaxed text-muted-foreground">
 				<p className="break-all">{detail}</p>
-				{isPosix && <p className="mt-1">{labels.posixHint}</p>}
+				{current?.hint ? <p className="mt-1">{current.hint}</p> : null}
 			</div>
 		</>
 	);

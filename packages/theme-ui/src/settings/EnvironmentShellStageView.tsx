@@ -19,11 +19,13 @@ export function shellLabelOf(candidate: EnvironmentShellCandidateView): string {
 function ShellCard({
 	children,
 	detail,
+	hint,
 	onSelect,
 	selected,
 }: {
 	children: ReactNode;
 	detail: string;
+	hint?: string;
 	onSelect: () => void;
 	selected: boolean;
 }): JSX.Element {
@@ -40,6 +42,7 @@ function ShellCard({
 				{children}
 			</span>
 			<span className="break-all text-[12px] leading-relaxed text-muted-foreground">{detail}</span>
+			{hint ? <span className="text-[12px] leading-relaxed text-muted-foreground">{hint}</span> : null}
 		</StageChoiceCard>
 	);
 }
@@ -83,6 +86,7 @@ export function EnvironmentShellStageView({
 							key={shell.path}
 							selected={current?.path === shell.path}
 							detail={shell.path}
+							hint={shell.hint}
 							onSelect={() => onSelect(shell.path)}
 						>
 							<span className="min-w-0 break-all">{shellLabelOf(shell)}</span>
@@ -103,9 +107,6 @@ export function EnvironmentShellStageView({
 			<Dialog.Description className="mt-2 text-[13px] leading-relaxed text-muted-foreground">
 				{labels.chooseDescription}
 			</Dialog.Description>
-			{shells.some((shell) => shell.kind === "posix") ? (
-				<p className="mt-2 text-[12px] leading-relaxed text-muted-foreground">{labels.posixHint}</p>
-			) : null}
 			<Button type="button" variant="field" disabled={loading} onClick={onRefresh} className="mt-4 self-start">
 				<span
 					aria-hidden

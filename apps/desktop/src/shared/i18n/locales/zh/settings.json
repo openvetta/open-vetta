@@ -2350,17 +2350,35 @@
   "shellTitle": "命令 Shell",
   "shellDescription": "Agent 执行命令和内置终端都用这个 shell。",
   "shellAuto": "自动选择",
-  "shellAutoHint": "Windows 上优先 PowerShell 7，其次 Windows PowerShell，最后 cmd。",
   "shellChange": "更改",
   "shellChooseTitle": "选择命令 Shell",
-  "shellChooseDescription": "候选来自这台机器的实际探测；选中的 shell 同时作用于命令工具和内置终端。",
   "shellEmpty": "没有探测到任何可用的 shell。",
   "shellCustomPath": "自定义路径",
-  "shellCustomPathPlaceholder": "C:\\Program Files\\Git\\bin\\bash.exe",
   "shellCustomPathHint": "路径必须真实存在，否则命令执行会直接报错，而不会悄悄换一个 shell。",
   "shellSave": "使用",
-  "shellPosixHint": "POSIX 壳：命令按 bash 语法执行，`&&`、`$VAR` 可用。",
   "shellRefresh": "重新探测",
+  "shellPlatform": {
+    "mac": {
+      "autoHint": "Agent 用系统自带的 bash，终端用你的登录 shell（通常是 zsh）。",
+      "chooseDescription": "Agent 执行命令和内置终端都用这里选的 shell。一般用「自动选择」就好；命令要用 zsh 语法，或依赖登录配置里的环境变量时，再指定一个。",
+      "customPathPlaceholder": "/opt/homebrew/bin/bash"
+    },
+    "linux": {
+      "autoHint": "Agent 用系统的 bash，终端用你的登录 shell。",
+      "chooseDescription": "Agent 执行命令和内置终端都用这里选的 shell。一般用「自动选择」就好；命令要用 zsh 语法，或依赖登录配置里的环境变量时，再指定一个。",
+      "customPathPlaceholder": "/usr/bin/zsh"
+    },
+    "windows": {
+      "autoHint": "优先 PowerShell 7，其次 Windows PowerShell，最后 cmd。",
+      "chooseDescription": "Agent 执行命令和内置终端都用这里选的 shell。一般用「自动选择」就好；想用 bash 语法，可以选 Git Bash。",
+      "customPathPlaceholder": "C:\\Program Files\\Git\\bin\\bash.exe"
+    }
+  },
+  "shellHint": {
+    "zsh": "Agent 的命令按 zsh 语法执行，会读 ~/.zprofile，不读 ~/.zshrc。",
+    "bash": "Agent 的命令按 bash 语法执行，会读登录配置（如 ~/.bash_profile），不会直接读 ~/.bashrc。",
+    "windowsPosix": "命令按 bash 语法执行，可以用 && 和 $VAR。"
+  },
   "wslDistroLabel": "发行版",
   "wslDistroPlaceholder": "Ubuntu",
   "wslDistroHint": "从本机已安装的发行版中选择。",

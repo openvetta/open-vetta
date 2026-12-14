@@ -2348,19 +2348,37 @@
   "sshFieldDistro": "Distribution",
   "sshFieldDistroHint": "The name shown by wsl -l -q, for example Ubuntu or Ubuntu-22.04.",
   "shellTitle": "Command shell",
-  "shellDescription": "Used by both the agent's command tool and the built-in terminal.",
+  "shellDescription": "Used for the agent's commands and the built-in terminal.",
   "shellAuto": "Automatic",
-  "shellAutoHint": "On Windows: PowerShell 7 first, then Windows PowerShell, then cmd.",
   "shellChange": "Change",
   "shellChooseTitle": "Choose a command shell",
-  "shellChooseDescription": "These candidates come from probing this machine. The selected shell applies to both the command tool and the built-in terminal.",
   "shellEmpty": "No usable shell was detected.",
   "shellCustomPath": "Custom path",
-  "shellCustomPathPlaceholder": "C:\\Program Files\\Git\\bin\\bash.exe",
   "shellCustomPathHint": "The path must exist; otherwise command execution fails instead of silently switching shells.",
   "shellSave": "Use",
-  "shellPosixHint": "POSIX shell: commands run with bash syntax, so `&&` and `$VAR` work.",
   "shellRefresh": "Detect again",
+  "shellPlatform": {
+    "mac": {
+      "autoHint": "The agent uses the system bash; the terminal uses your login shell (usually zsh).",
+      "chooseDescription": "Both the agent's commands and the built-in terminal use the shell you pick here. Automatic suits most people; pick one when commands need zsh syntax or environment variables from your login profile.",
+      "customPathPlaceholder": "/opt/homebrew/bin/bash"
+    },
+    "linux": {
+      "autoHint": "The agent uses the system bash; the terminal uses your login shell.",
+      "chooseDescription": "Both the agent's commands and the built-in terminal use the shell you pick here. Automatic suits most people; pick one when commands need zsh syntax or environment variables from your login profile.",
+      "customPathPlaceholder": "/usr/bin/zsh"
+    },
+    "windows": {
+      "autoHint": "PowerShell 7 first, then Windows PowerShell, then cmd.",
+      "chooseDescription": "Both the agent's commands and the built-in terminal use the shell you pick here. Automatic suits most people; pick Git Bash if you want bash syntax.",
+      "customPathPlaceholder": "C:\\Program Files\\Git\\bin\\bash.exe"
+    }
+  },
+  "shellHint": {
+    "zsh": "The agent's commands use zsh syntax and read ~/.zprofile, not ~/.zshrc.",
+    "bash": "The agent's commands use bash syntax and read your login profile (such as ~/.bash_profile), not ~/.bashrc directly.",
+    "windowsPosix": "Commands use bash syntax, so && and $VAR work."
+  },
   "wslDistroLabel": "Distribution",
   "wslDistroPlaceholder": "Ubuntu",
   "wslDistroHint": "Pick from the distributions installed on this machine.",

@@ -9,6 +9,8 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
+const platform = vi.hoisted(() => ({ isMac: true, isWindows: false }));
+vi.mock("@shared/lib/platform", () => platform);
 vi.mock("./recordSettingsUsage", () => ({ recordSettingsUsage: vi.fn() }));
 
 const { EnvironmentSettings } = await import("./EnvironmentSettings");
@@ -193,5 +195,22 @@ describe("EnvironmentSettings · 命令 Shell", () => {
 
 		expect((await within(stage).findByRole("alert")).textContent).toBe("settings file is read-only");
 		expect(selectedCard(stage)).toContain("shellAuto");
+	});
+
+	it("macOS 上的说明讲的是 macOS：自动选择用什么、zsh 读哪份配置", async () => {
+		const user = userEvent.setup();
+		mockShells(async () => undefined);
+		render(<EnvironmentSettings />);
+
+		expect(await screen.findByText("shellPlatform.mac.autoHint")).toBeTruthy();
+		await user.click(screen.getByRole("button", { name: "shellChange" }));
+		const stage = screen.getByRole("dialog");
+		expect(within(stage).getByText("shellPlatform.mac.chooseDescription")).toBeTruthy();
+		expect(within(stage).getByPlaceholderText("shellPlatform.mac.customPathPlaceholder")).toBeTruthy();
+
+		await user.click(await within(stage).findByRole("radio", { name: /shellHint\.zsh/ }));
+		await waitFor(() => expect(selectedCard(stage)).toContain("/bin/zsh"));
+		await user.click(within(stage).getByRole("button", { name: "close" }));
+		expect(screen.getByText("shellHint.zsh")).toBeTruthy();
 	});
 });

@@ -28,7 +28,7 @@ const CANDIDATES: EnvironmentShellCandidateView[] = [
 		kind: "powershell",
 		version: "7.4.0",
 	},
-	{ path: "C:\\softwares\\git\\Git\\bin\\bash.exe", name: "Git Bash", kind: "posix" },
+	{ path: "C:\\softwares\\git\\Git\\bin\\bash.exe", name: "Git Bash", kind: "posix", hint: "Uses bash syntax" },
 	{ path: "C:\\Windows\\System32\\cmd.exe", name: "cmd", kind: "cmd" },
 ];
 
@@ -46,7 +46,6 @@ const labels: EnvironmentShellRowViewProps["labels"] = {
 	customPathPlaceholder: "C:\\bash.exe",
 	customPathHint: "Must exist",
 	save: "Use",
-	posixHint: "POSIX shell",
 	refresh: "Detect again",
 	autoValue: "__auto__",
 	customValue: "__custom__",
@@ -188,16 +187,16 @@ describe("命令 Shell 行", () => {
 		expect(container.textContent).toContain(CANDIDATES[0]!.path);
 	});
 
-	it("POSIX 壳显示语法提示，PowerShell 不显示", () => {
+	it("壳带提示时显示在行下方，没有就不显示", () => {
 		const posix = render({ current: CANDIDATES[1]! });
-		expect(posix.container.textContent).toContain("POSIX shell");
+		expect(posix.container.textContent).toContain("Uses bash syntax");
 		for (const { root, container } of mounted.splice(0)) {
 			act(() => root.unmount());
 			container.remove();
 		}
 
 		const powershell = render({ current: CANDIDATES[0]! });
-		expect(powershell.container.textContent).not.toContain("POSIX shell");
+		expect(powershell.container.textContent).not.toContain("Uses bash syntax");
 	});
 
 	it("「更改」打开舞台，列出每个壳的版本与路径；当前值选中，点它不重复保存", () => {
