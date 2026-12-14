@@ -7,6 +7,7 @@ import { act, fireEvent, render, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useChatBackground } from "@shared/hooks/useChatBackground";
 import { CHAT_BACKGROUND_STORAGE_KEY } from "@shared/theme/chat-background";
+import { THEMES } from "@shared/theme/themes";
 import { applyInitialUserBubbleAppearance, USER_BUBBLE_PALETTE } from "@shared/theme/user-bubble-appearance";
 import { createStore, Provider } from "jotai";
 import { useState } from "react";
@@ -123,6 +124,25 @@ function AppearanceWithAppIcon() {
 		/>
 	);
 }
+
+function AppearanceWithTheme() {
+	const [themeName, setThemeName] = useState("default");
+	return <AppearanceSettingsView model={model({ themeName, themes: THEMES, actions: { changeThemeName: setThemeName } })} />;
+}
+
+describe("AppearanceSettingsView 的主题颜色区域", () => {
+	it("点另一款主题颜色后，选中态移到那一款，原来那款取消选中", async () => {
+		const [next] = THEMES.filter((theme) => theme.id !== "default");
+		const current = THEMES.find((theme) => theme.id === "default");
+		const view = render(<AppearanceWithTheme />);
+		expect(view.getByRole("button", { name: current?.label, pressed: true })).toBeTruthy();
+
+		await userEvent.click(view.getByRole("button", { name: next?.label, pressed: false }));
+
+		expect(view.getByRole("button", { name: next?.label, pressed: true })).toBeTruthy();
+		expect(view.getByRole("button", { name: current?.label, pressed: false })).toBeTruthy();
+	});
+});
 
 describe("AppearanceSettingsView 的聊天外观区域", () => {
 	it("预览聊天背景，独立切换气泡形状、颜色和字重并恢复气泡偏好", async () => {

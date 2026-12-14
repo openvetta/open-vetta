@@ -210,14 +210,15 @@ const ThemeCard = memo(function ThemeCard({
 	return (
 		<button
 			type="button"
+			aria-pressed={active}
 			onClick={(event) => onSelect(theme.id, { x: event.clientX, y: event.clientY })}
 			className="group flex flex-col items-stretch gap-2 text-left"
 		>
 			<div
 				className={cn(
-					// 主题色预览本身带底色，选中只改 1px border 色，不叠 ring / bg
-					"relative aspect-[16/9] w-full overflow-hidden rounded-lg border transition-all",
-					active ? "border-primary/50" : "border-border/60 group-hover:border-primary/40",
+					// 选中描边与 StageChoiceCard 一致：隔一圈底色描一道蓝边，不跟随正在挑选的主题色。
+					"relative aspect-[16/9] w-full overflow-hidden rounded-lg border border-border/60 transition-all",
+					active ? "ring-2 ring-blue-500 ring-offset-2 ring-offset-background" : "group-hover:border-primary/40",
 				)}
 				style={{ background: palette.background }}
 			>
@@ -269,7 +270,6 @@ const ThemeCard = memo(function ThemeCard({
 						</div>
 					</div>
 				</div>
-				{active && <SelectionCheckBadge />}
 			</div>
 			<span className={cn("text-[12px] transition-colors", active ? "font-medium text-foreground" : "text-muted-foreground")}>
 				{theme.label}
