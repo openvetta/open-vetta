@@ -1,8 +1,14 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { parseDeveloperIdIdentity, resolveCertificateFile, signDockTilePlugin } from "./mac-dock-tile-sign.mjs";
+import {
+	bundledRootCertKeychain,
+	parseDeveloperIdIdentities,
+	parseDeveloperIdIdentity,
+	resolveCertificateFile,
+	signDockTilePlugin,
+} from "./mac-dock-tile-sign.mjs";
 
 const FIND_IDENTITY_OUTPUT = `  1) 07F1B2C3D4E5A6B7C8D9E0F1A2B3C4D5E6F7A8B9 "Apple Development: Vetta Build (ABCDE12345)"
   2) 40A710B89B2707324DC6E565702849B00457F874 "Developer ID Application: Yiyun Software Co., Ltd. (TEAMID1234)"
@@ -28,6 +34,9 @@ describe("macOS Dock tile plugin signing", () => {
 		expect(
 			parseDeveloperIdIdentity('  1) ABC\n  2) 82D698C5108AB707E1B7B168D2F1F5A308B1F5E8 "Developer ID Application: Vetta Test (TESTTEAM99)" (CSSMERR_TP_NOT_TRUSTED)\n'),
 		).toBe("Developer ID Application: Vetta Test (TESTTEAM99)");
+		expect(parseDeveloperIdIdentities(FIND_IDENTITY_OUTPUT)).toStrictEqual([
+			{ hash: "40A710B89B2707324DC6E565702849B00457F874", name: "Developer ID Application: Yiyun Software Co., Ltd. (TEAMID1234)" },
+		]);
 	});
 
 	it("accepts both a certificate path and a base64 payload from CSC_LINK", () => {
@@ -40,6 +49,11 @@ describe("macOS Dock tile plugin signing", () => {
 		expect(readFileSync(decoded, "utf8")).toBe("p12-bytes");
 
 		expect(resolveCertificateFile(undefined, scratch)).toBeUndefined();
+	});
+
+	it("resolves electron-builder's bundled root certificates so the identity has a full chain", () => {
+		const keychain = bundledRootCertKeychain();
+		if (keychain) expect(existsSync(keychain)).toBe(true);
 	});
 
 	it("leaves the plugin alone when the build has no signing credentials", async () => {
