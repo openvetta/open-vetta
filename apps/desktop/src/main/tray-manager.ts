@@ -78,19 +78,9 @@ function buildTrayMenu(): Electron.Menu {
 	]);
 }
 
-// Windows 托盘图标要与任务栏明暗相反：深色任务栏配白色字形。
-// 任务栏颜色跟随「系统模式」(SystemUsesLightTheme)，它可以和「应用模式」不同，所以不能
-// 只看 nativeTheme.shouldUseDarkColors；个性化里的强调色 / 透明任务栏还会在应用主题不变
-// 的情况下改掉任务栏底色，所以 nativeTheme 的 updated 事件也不够，必须另起一个轮询。
+// Windows 任务栏颜色跟随「系统模式」(SystemUsesLightTheme)，
+// 它可以和「应用模式」不同，所以不能只看 nativeTheme.shouldUseDarkColors。
 let winTaskbarIsDark = true; // Windows 11 默认深色任务栏
-
-/**
- * 任务栏颜色的轮询间隔。
- *
- * 注册表没有变更通知能覆盖「个性化 → 颜色」的即时生效，而托盘图标错色只是观感问题：
- * 1.5 秒一次 `reg query` 足够及时，代价也可以忽略（只在 Windows 上跑，且进程常驻）。
- */
-const WIN_TASKBAR_POLL_MS = 1500;
 
 function readWinTaskbarIsDark(): Promise<boolean> {
 	return new Promise((resolve) => {
@@ -137,24 +127,7 @@ async function refreshWinTrayIcon(): Promise<void> {
 	if (!image.isEmpty()) tray.setImage(image);
 }
 
-let winTaskbarWatchStarted = false;
-
-/**
- * 持续跟住任务栏明暗。
- *
- * 只挂 `nativeTheme.updated` 不够：那是应用主题的变化，而任务栏颜色由「系统模式」和
- * 个性化里的强调色决定，后者变化时应用主题可以一动不动。轮询是这里唯一可靠的办法——
- * 注册表没有能覆盖这条路径的变更通知。
- */
-function watchWinTaskbarTheme(): void {
-	if (winTaskbarWatchStarted) return;
-	winTaskbarWatchStarted = true;
-	void refreshWinTrayIcon(); // 首次读取真实任务栏颜色
-	const timer = setInterval(() => void refreshWinTrayIcon(), WIN_TASKBAR_POLL_MS);
-	timer.unref?.();
-	// 应用主题切换时立刻刷一次，不必等下一轮轮询。
-	nativeTheme.on("updated", () => void refreshWinTrayIcon());
-}
+let winThemeListenerRegistered = false;
 
 export function createTray(): void {
 	if (tray) return;
@@ -168,11 +141,16 @@ export function createTray(): void {
 
 	tray = new Tray(trayIcon);
 	log.info("Created successfully");
-	// 托盘提示就是产品名，不进 i18n：它在所有语言下都写「Vetta」。
 	tray.setToolTip("Vetta");
 	tray.setContextMenu(buildTrayMenu());
 
-	if (isWindows) watchWinTaskbarTheme();
+	if (isWindows) {
+		void refreshWinTrayIcon(); // 首次读取真实任务栏主题
+		if (!winThemeListenerRegistered) {
+			winThemeListenerRegistered = true;
+			nativeTheme.on("updated", () => void refreshWinTrayIcon());
+		}
+	}
 
 	// Mac 状态栏惯例：左/右键都由 setContextMenu 默认弹菜单，不另绑 click。
 	// Win/Linux：左键切换主窗口显隐，右键走上下文菜单。

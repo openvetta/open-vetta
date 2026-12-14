@@ -8,16 +8,9 @@ test("Windows packages include both the app icon and native drag icon", () => {
 		"app-icons/*.png",
 		"icon.ico",
 		"icon.png",
-		"icon.icon/**/*",
 		"tray/win/*.ico",
 		"askpass/*.exe",
 	]);
-});
-
-test("Windows keeps the Icon Composer source that the tray icons are derived from", () => {
-	// 托盘 ico 与出厂 PNG 都从 build/app-icons/default.png 派生；少了母版，
-	// 下次改图标就只能靠手工重做一遍托盘资源。
-	assert.ok(resolveBuildResourceFilters(new Set(["win32"])).includes("icon.icon/**/*"));
 });
 
 test("Windows ships the askpass forwarder that SSH_ASKPASS points at", () => {

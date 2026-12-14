@@ -18,14 +18,7 @@ interface SidebarTopBarProps {
 	onCollapse?: () => void;
 }
 
-/**
- * Desktop adapter：注入 i18n 文案，品牌位放当前选中的应用图标（只在 Windows / Linux 显示，
- * macOS 那里是红绿灯）。
- *
- * 品牌位画的就是任务栏那一枚：两者都取 `build/app-icons/<id>` 的母版，视觉上必须是同一个
- * logo。区别只在显示尺寸——系统图标由系统按超椭圆加遮罩，这里自己用 `SquircleIcon` 裁
- * 同一个形状，所以不能用已经带边距的 `-round` 版本，那会让页头的字形明显小一圈。
- */
+/** Desktop adapter：注入 i18n 文案，品牌位放当前选中的应用图标（只在 Windows / Linux 显示，macOS 那里是红绿灯）。 */
 export function SidebarTopBar({ className, classNames, floating, onCollapse }: SidebarTopBarProps): JSX.Element {
 	const { t } = useTranslation("project");
 	const { iconId } = useAppIcon();

@@ -14,13 +14,6 @@ const SQUIRCLE_POINTS = Array.from({ length: 72 }, (_, i) => {
 const SQUIRCLE_CLIP = `polygon(${SQUIRCLE_POINTS.map(([x, y]) => `${x}% ${y}%`).join(",")})`;
 const SQUIRCLE_OUTLINE = SQUIRCLE_POINTS.map(([x, y]) => `${x},${y}`).join(" ");
 
-/**
- * 图标底板：图片本身是满铺方形，用 clip-path 裁成超椭圆（n=5），与系统应用图标的形状一致。
- *
- * 只在「用户自己选图标」的场合用（设置页表盘、页头品牌位）。**不要**把它套到系统已经画过
- * 遮罩的图上——`build/app-icons/<id>-mac|-round.png` 自带超椭圆与透明边距，再裁一次会把
- * 字形连同边距一起切掉一圈，页头与任务栏就又不一致了。
- */
 export function SquircleIcon({ className, src }: { className?: string; src: string }): JSX.Element {
 	return (
 		<img
