@@ -425,6 +425,11 @@ export interface ModelCallContributionContext {
 	readonly messages?: readonly Message[];
 	/** 当前 Turn 的不可变模型绑定。 */
 	readonly modelBinding?: RuntimeTurnModelBinding;
+	/**
+	 * 模型循环开始后并入的用户输入条数（steering 与排队消息）；首次调用为 0。
+	 * 工具续跑、策略续跑和异步上下文不推进它，依赖用户要求的内容据此判断是否需要重新求值。
+	 */
+	readonly userInputRevision?: number;
 }
 
 export interface ModelCallContribution {
@@ -477,6 +482,8 @@ export interface ModelCallFrameCompositionContext {
 	readonly input?: SessionInput;
 	readonly messages: readonly Message[];
 	readonly modelBinding?: RuntimeTurnModelBinding;
+	/** 见 `ModelCallContributionContext.userInputRevision`。 */
+	readonly userInputRevision?: number;
 	/** 已汇总静态和动态 Feature 贡献的只读候选 Frame。 */
 	readonly frame: ModelCallFrame;
 }

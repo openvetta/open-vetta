@@ -307,6 +307,7 @@ export function createPluginAgentApi({
 					handlerId,
 					activationId,
 					timeoutMs: registration.timeoutMs,
+					refresh: registration.refresh,
 					context: registration.context,
 				})
 				.catch((error: Error) => {

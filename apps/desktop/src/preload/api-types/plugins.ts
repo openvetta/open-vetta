@@ -390,6 +390,7 @@ export interface PluginSystemPromptProviderRegistration {
 	handlerId: string;
 	activationId?: string;
 	timeoutMs?: number;
+	refresh?: "turn" | "user-input";
 	context?: {
 		systemPrompt?: "none" | "blocks" | "rendered" | "full";
 		conversation?: "summary" | "messages";

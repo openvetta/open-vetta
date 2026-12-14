@@ -309,6 +309,7 @@ export function asSystemPromptProviderRegistration(value: unknown): {
 	handlerId: string;
 	activationId?: string;
 	timeoutMs?: number;
+	refresh?: "user-input";
 	context?: {
 		systemPrompt?: "none" | "blocks" | "rendered" | "full";
 		conversation?: "summary" | "messages";
@@ -324,6 +325,9 @@ export function asSystemPromptProviderRegistration(value: unknown): {
 			? contextInput.systemPrompt
 			: "none";
 	const conversation = contextInput?.conversation === "messages" ? "messages" : "summary";
+	if (input.refresh !== undefined && input.refresh !== "turn" && input.refresh !== "user-input") {
+		throw new Error("Invalid system prompt provider refresh");
+	}
 	return {
 		id: asPluginId(input.id),
 		handlerId: asPluginId(input.handlerId),
@@ -332,6 +336,7 @@ export function asSystemPromptProviderRegistration(value: unknown): {
 			typeof input.timeoutMs === "number" && Number.isFinite(input.timeoutMs) && input.timeoutMs > 0
 				? Math.min(Math.floor(input.timeoutMs), 30_000)
 				: undefined,
+		...(input.refresh === "user-input" ? { refresh: input.refresh } : {}),
 		context: contextInput ? { systemPrompt, conversation } : undefined,
 	};
 }

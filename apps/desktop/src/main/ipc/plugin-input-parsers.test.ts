@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { asAgentHookRegistration, asAgentToolRegistration, asAppActionRegistration } from "./plugin-input-parsers.js";
+import {
+	asAgentHookRegistration,
+	asAgentToolRegistration,
+	asAppActionRegistration,
+	asSystemPromptProviderRegistration,
+} from "./plugin-input-parsers.js";
 
 function registration(configuration?: unknown): Record<string, unknown> {
 	return {
@@ -39,6 +44,17 @@ describe("plugin agent hook parser", () => {
 		expect(() => asAgentHookRegistration({ ...hook, eventName: "PostToolUse", required: true })).toThrow(
 			"PreToolUse",
 		);
+	});
+});
+
+describe("plugin system prompt provider parser", () => {
+	const provider = { id: "guidance", handlerId: "handler" };
+
+	it("forwards refresh only when the provider opted in", () => {
+		expect(asSystemPromptProviderRegistration({ ...provider, refresh: "user-input" }).refresh).toBe("user-input");
+		expect(asSystemPromptProviderRegistration({ ...provider, refresh: "turn" })).not.toHaveProperty("refresh");
+		expect(asSystemPromptProviderRegistration(provider)).not.toHaveProperty("refresh");
+		expect(() => asSystemPromptProviderRegistration({ ...provider, refresh: "always" })).toThrow("refresh");
 	});
 });
 

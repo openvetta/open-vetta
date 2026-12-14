@@ -1143,6 +1143,107 @@ describe("AgentCoreTurnEngine", () => {
 		]);
 	});
 
+	it("advances the frame's user input revision only for messages the user sent", async () => {
+		const queue = new SessionInputQueue();
+		const revisions: unknown[] = [];
+		const responses = [
+			assistantMessage([{ type: "toolCall", id: "call-1", name: "noop", arguments: {} }], "toolUse"),
+			assistantMessage([{ type: "toolCall", id: "call-2", name: "noop", arguments: {} }], "toolUse"),
+			assistantMessage([{ type: "text", text: "steered" }]),
+			assistantMessage([{ type: "text", text: "followed up" }]),
+			assistantMessage([{ type: "text", text: "continued" }]),
+		];
+		let continued = false;
+		const engine = new AgentCoreTurnEngine({
+			model: model(),
+			streamFn: () => {
+				const response = responses[revisions.length - 1];
+				if (!response) throw new Error("Missing recorded response");
+				return new RecordedAssistantStream(response);
+			},
+		});
+
+		await collect(
+			engine,
+			snapshot({
+				tools: [
+					{
+						name: "noop",
+						label: "Noop",
+						description: "Noop",
+						inputSchema: { type: "object" },
+						async execute({ toolCallId }) {
+							if (toolCallId === "call-2") {
+								queue.steer({ message: userMessage("steer") });
+								queue.followUp({ message: userMessage("follow-up") });
+							}
+							return { content: [] };
+						},
+					},
+				],
+				authorize: async () => true,
+				modelCallFrameComposer: {
+					async compose(context) {
+						revisions.push(context.userInputRevision);
+						return context.frame;
+					},
+				},
+				continuationPolicy: {
+					async collect() {
+						if (continued || queue.pendingCount > 0) return [];
+						continued = true;
+						return [userMessage("continue from policy")];
+					},
+				},
+			}),
+			new AbortController().signal,
+			queue,
+		);
+
+		// 首次、工具续跑、插话、排队消息、策略续跑
+		expect(revisions).toEqual([0, 0, 1, 2, 2]);
+	});
+
+	it("rebuilds the prepared first frame when the user already added input", async () => {
+		const queue = new SessionInputQueue();
+		queue.steer({ message: userMessage("steer") });
+		const contexts: Context[] = [];
+		const engine = new AgentCoreTurnEngine({
+			model: model(),
+			streamFn: (_model, context) => {
+				contexts.push(context);
+				return new RecordedAssistantStream(assistantMessage([{ type: "text", text: "done" }]));
+			},
+		});
+		const runtimeSnapshot = snapshot({
+			modelCallFrameComposer: {
+				async compose(context) {
+					return {
+						...context.frame,
+						instructions: [{ id: "base", content: `revision ${context.userInputRevision}`, priority: 0 }],
+					};
+				},
+			},
+		});
+
+		for await (const _event of engine.execute({
+			sessionId: "session-1",
+			turnId: "turn-1",
+			snapshot: runtimeSnapshot,
+			messages: [userMessage("hello")],
+			signal: new AbortController().signal,
+			inputQueue: queue,
+			initialModelCallFrame: {
+				instructions: [{ id: "base", content: "prepared before the steer", priority: 0 }],
+				tools: new Map(),
+			},
+		})) {
+			// 只关心请求内容。
+		}
+
+		expect(contexts[0]?.systemPrompt).toBe("revision 1");
+	});
+
 	it("keeps queued visible and hidden context identity without exposing hidden context to the model", async () => {
 		const queue = new SessionInputQueue();
 		queue.steer({

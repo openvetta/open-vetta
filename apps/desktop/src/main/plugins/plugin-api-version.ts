@@ -21,7 +21,8 @@
  *   改写草稿的 `conversation.draft.write` 权限。
  * - 2.16.0：一次性读当前会话最近消息的 `conversation.getMessages`；输入栏动作提示卡的说明文字 `tooltipDescription`。
  * - 2.17.0：`command.run` 的 `stdoutEncoding: "base64"`，按原始字节取二进制输出。
- * - 2.18.0：`registerHook` 的 `required`：`PreToolUse` 检查未能完成时阻止工具执行。
+ * - 2.18.0：`registerHook` 的 `required`：`PreToolUse` 检查未能完成时阻止工具执行；
+ *   `registerSystemPromptProvider` 的 `refresh: "user-input"`：用户中途追加要求后重新求值。
  *
  * 清单校验对未知字段 fail-closed。作者把 `pluginApiVersion` 写成用到的那一档，
  * 旧宿主才能给出明确的版本错误。

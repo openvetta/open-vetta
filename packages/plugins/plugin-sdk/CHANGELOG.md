@@ -7,6 +7,7 @@ All notable changes to `@vetta-org/plugin-sdk` are documented in this file.
 ## [0.3.24]
 
 - `registerHook` 新增 `required`（仅 `PreToolUse`），需要 Plugin API `^2.18.0`：设为 true 后，检查抛错、超时、返回非法结果或联系不上时，宿主阻止这次工具调用，并在工具结果里写明是哪个检查、为什么没完成。此前 Hook 一律 fail-open，拿它做合规或安全检查的插件一旦自己出故障，工具反而照常执行。缺省仍是 fail-open。旧宿主会忽略这个字段、照常放行，依赖它的插件必须把 `pluginApiVersion` 写成 `^2.18.0`。
+- `registerSystemPromptProvider` 新增 `refresh: "user-input"`，需要 Plugin API `^2.18.0`：用户在任务运行中追加的要求被处理后，宿主重新求值并用新结果替换旧的。此前 Provider 每个 Turn 只求值一次，提示词跟着用户要求走的插件会让模型同时看到新要求和过期的提示。缺省仍是每个 Turn 一次，因为提示词一变，整段对话的提示缓存就要重建一次；没有变化时请返回完全相同的文本。
 
 ## [0.3.23] — 2026-12-10
 

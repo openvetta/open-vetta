@@ -177,6 +177,14 @@ export interface PluginSystemPromptProviderRegistration {
 	id: string;
 	timeoutMs?: number;
 	/**
+	 * When to evaluate the handler again. `"turn"` (default): once per Agent Turn.
+	 * `"user-input"`: also after the user adds input while the Turn is running; the new
+	 * result replaces the old one, and a failed evaluation leaves neither. Changed output
+	 * costs one prompt cache miss over the whole conversation, so return the same text
+	 * when nothing changed. Needs Plugin API `^2.18.0`.
+	 */
+	refresh?: "turn" | "user-input";
+	/**
 	 * Large context is opt-in. Omitted fields are not serialized across the
 	 * host/renderer boundary.
 	 */
@@ -376,7 +384,8 @@ export interface PluginAgentApi {
 	/**
 	 * Register a provider evaluated once at the beginning of each Agent Turn.
 	 * Its effects are replayed across later model calls in that Turn; changing plugin
-	 * state does not re-run the provider before the next Turn.
+	 * state does not re-run the provider before the next Turn. Set `refresh: "user-input"`
+	 * to evaluate it again when the user adds input mid-Turn.
 	 */
 	registerSystemPromptProvider(registration: PluginSystemPromptProviderRegistration): Disposable;
 	/**
