@@ -38,7 +38,6 @@ export function AboutSettings(): JSX.Element {
 			id: "website",
 			icon: <span aria-hidden className="icon-[mdi--web] size-4" />,
 			title: t("aboutWebsite"),
-			description: t("aboutWebsiteDescription"),
 			actionLabel: t("aboutWebsiteAction"),
 			onOpen: openExternal(VETTA_WEBSITE_URL),
 		},
@@ -46,7 +45,6 @@ export function AboutSettings(): JSX.Element {
 			id: "github",
 			icon: <span aria-hidden className="icon-[mdi--github] size-4" />,
 			title: t("githubStar"),
-			description: t("githubStarDescription"),
 			actionLabel: t("githubStarAction"),
 			onOpen: openVettaGithub,
 		},
@@ -54,7 +52,6 @@ export function AboutSettings(): JSX.Element {
 			id: "discord",
 			icon: <DiscordLogo />,
 			title: t("aboutDiscord"),
-			description: t("aboutDiscordDescription"),
 			actionLabel: t("aboutDiscordAction"),
 			onOpen: openExternal(VETTA_DISCORD_URL),
 		},
@@ -62,7 +59,6 @@ export function AboutSettings(): JSX.Element {
 			id: "x",
 			icon: <span aria-hidden className="icon-[tabler--brand-x] size-4" />,
 			title: t("aboutX"),
-			description: t("aboutXDescription"),
 			actionLabel: t("aboutXAction"),
 			onOpen: openExternal(VETTA_X_URL),
 		},
@@ -70,7 +66,6 @@ export function AboutSettings(): JSX.Element {
 			id: "email",
 			icon: <span aria-hidden className="icon-[mdi--email-outline] size-4" />,
 			title: VETTA_EMAIL,
-			description: t("aboutEmailDescription"),
 			actionLabel: t("aboutEmailAction"),
 			onOpen: openExternal(`mailto:${VETTA_EMAIL}`),
 		},
@@ -90,7 +85,6 @@ export function AboutSettings(): JSX.Element {
 				version: SETTINGS_SECTION["about-version"],
 				community: SETTINGS_SECTION["about-community"],
 			}}
-			updatesDescription={updates.statusText}
 			updatesAction={
 				<UpdateCheckerAction
 					checking={updates.checking}

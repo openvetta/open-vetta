@@ -12,7 +12,6 @@ import { recordSettingsUsage } from "./recordSettingsUsage";
 export interface ShortcutActionItem {
 	id: string;
 	label: string;
-	description: string;
 	effectiveShortcut: string;
 	isDefault: boolean;
 }
@@ -72,7 +71,6 @@ export function useShortcutsSettingsModel(): ShortcutsSettingsModel {
 			CUSTOMIZABLE_SHORTCUT_ACTIONS.map((action) => ({
 				id: action.id,
 				label: t(action.labelKey),
-				description: t(action.descriptionKey),
 				effectiveShortcut: getEffectiveShortcut(action.id, customShortcuts),
 				isDefault: !customShortcuts[action.id],
 			})),

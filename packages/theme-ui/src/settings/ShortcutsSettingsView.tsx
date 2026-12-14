@@ -4,7 +4,6 @@ import { SettingRow, SettingSection, type SettingSectionMeta } from "./SettingCh
 export interface ShortcutActionRowView {
 	readonly id: string;
 	readonly label: string;
-	readonly description: string;
 	readonly recorder: ReactNode;
 }
 
@@ -29,7 +28,6 @@ export function ShortcutsSettingsView({
 					<SettingRow
 						key={action.id}
 						title={action.label}
-						description={action.description}
 						border={idx < shortcutActions.length - 1}
 					>
 						{action.recorder}
