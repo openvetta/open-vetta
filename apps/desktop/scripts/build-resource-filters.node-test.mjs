@@ -23,7 +23,7 @@ test("Windows ships the askpass forwarder that SSH_ASKPASS points at", () => {
 });
 
 test("platform-specific icon filters remain isolated", () => {
-	assert.deepEqual(resolveBuildResourceFilters(new Set(["linux"])), ["pet/**/*", "app-icons/*.png", "icon.png"]);
+	assert.deepEqual(resolveBuildResourceFilters(new Set(["linux"])), ["pet/**/*", "app-icons/*.png", "icon.png", "tray/linux/*.png"]);
 	assert.deepEqual(resolveBuildResourceFilters(new Set(["darwin"])), [
 		"pet/**/*",
 		"app-icons/*.png",

@@ -8,6 +8,7 @@ export function resolveBuildResourceFilters(families) {
 	}
 	if (families.has("linux")) {
 		filters.add("icon.png");
+		filters.add("tray/linux/*.png");
 	}
 	if (families.has("win32")) {
 		filters.add("icon.ico");

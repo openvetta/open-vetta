@@ -2,7 +2,7 @@ import { execFile } from "node:child_process";
 import { app, Menu, nativeImage, nativeTheme, Tray } from "electron";
 import { mainT } from "./i18n/index.js";
 import { getAppLogger } from "./logger.js";
-import { getMainWindow, iconPath, showMainWindow, trayIconPaths } from "./window-manager.js";
+import { getMainWindow, showMainWindow, trayIconPaths } from "./window-manager.js";
 
 const log = getAppLogger("tray");
 
@@ -102,7 +102,13 @@ function readWinTaskbarIsDark(): Promise<boolean> {
 	});
 }
 
-// 不要 resize：会丢掉 @2x、.ico 多尺寸和模板标记，图标重新变糊。
+// 系统不提供面板深浅。GNOME 顶栏默认始终是深色，与应用主题无关；其他桌面只能跟随应用主题推断。
+function isLinuxPanelDark(): boolean {
+	const desktops = (process.env.XDG_CURRENT_DESKTOP ?? "").toUpperCase().split(":");
+	return desktops.includes("GNOME") || nativeTheme.shouldUseDarkColors;
+}
+
+// 不要 resize：会丢掉 @2x、.ico 多尺寸和模板标记；Linux 由面板自行缩放，44px 原图在高清屏上才清楚。
 function loadTrayIcon(): Electron.NativeImage {
 	if (isMac) {
 		const image = nativeImage.createFromPath(trayIconPaths.macTemplate);
@@ -114,20 +120,22 @@ function loadTrayIcon(): Electron.NativeImage {
 			winTaskbarIsDark ? trayIconPaths.winDarkTaskbar : trayIconPaths.winLightTaskbar,
 		);
 	}
-	const icon = nativeImage.createFromPath(iconPath[process.platform]);
-	return icon.isEmpty() ? icon : icon.resize({ width: 22, height: 22 });
+	return nativeImage.createFromPath(isLinuxPanelDark() ? trayIconPaths.linuxDarkPanel : trayIconPaths.linuxLightPanel);
 }
 
-async function refreshWinTrayIcon(): Promise<void> {
-	if (!isWindows || !tray) return;
-	const next = await readWinTaskbarIsDark();
-	if (next === winTaskbarIsDark || !tray) return;
-	winTaskbarIsDark = next;
+// macOS 模板图由系统反色，不需要刷新。
+async function refreshTrayIcon(): Promise<void> {
+	if (isMac || !tray) return;
+	if (isWindows) {
+		const next = await readWinTaskbarIsDark();
+		if (next === winTaskbarIsDark || !tray) return;
+		winTaskbarIsDark = next;
+	}
 	const image = loadTrayIcon();
 	if (!image.isEmpty()) tray.setImage(image);
 }
 
-let winThemeListenerRegistered = false;
+let themeListenerRegistered = false;
 
 export function createTray(): void {
 	if (tray) return;
@@ -144,12 +152,10 @@ export function createTray(): void {
 	tray.setToolTip("Vetta");
 	tray.setContextMenu(buildTrayMenu());
 
-	if (isWindows) {
-		void refreshWinTrayIcon(); // 首次读取真实任务栏主题
-		if (!winThemeListenerRegistered) {
-			winThemeListenerRegistered = true;
-			nativeTheme.on("updated", () => void refreshWinTrayIcon());
-		}
+	if (isWindows) void refreshTrayIcon(); // 首次读取真实任务栏主题
+	if (!isMac && !themeListenerRegistered) {
+		themeListenerRegistered = true;
+		nativeTheme.on("updated", () => void refreshTrayIcon());
 	}
 
 	// Mac 状态栏惯例：左/右键都由 setContextMenu 默认弹菜单，不另绑 click。
