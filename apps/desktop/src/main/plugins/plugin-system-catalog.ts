@@ -12,7 +12,7 @@ import type {
 	PluginLocales,
 	PluginManifest,
 } from "../../preload/api-types/plugins.js";
-import { readPluginLocales, readPluginThemes, resolvePluginIcon } from "./plugin-package.js";
+import { projectPluginDecor, readPluginLocales, readPluginThemes, resolvePluginIcon } from "./plugin-package.js";
 import type { SystemPluginPreferenceStore } from "./plugin-registry-store.js";
 
 interface SystemPluginCatalogLogger {
@@ -157,6 +157,7 @@ export class SystemPluginCatalog {
 			entryUrl: manifest.entry ? this.toResourceUrl(manifest.id, manifest.entry, manifest.version) : undefined,
 			moduleFederation: manifest.moduleFederation,
 			themes,
+			...projectPluginDecor(manifest, (path) => this.toResourceUrl(manifest.id, path, manifest.version)),
 			agent: manifest.agent,
 			cliProviders: manifest.providers?.cli ?? [],
 			serviceProviders: manifest.providers?.services ?? [],

@@ -26,12 +26,17 @@ function stringArray(value: unknown, field: string): string[] {
 	return Array.from(new Set(value.map((entry) => (entry as string).trim())));
 }
 
-function declaredThemePaths(value: unknown): string[] {
-	if (value === undefined) return [];
-	if (!Array.isArray(value)) throw new Error("Invalid open marketplace plugin themes");
-	return value.map((theme: unknown) =>
-		requireString(theme && typeof theme === "object" && "path" in theme ? theme.path : undefined, "themes.path"),
-	);
+/** 主题文件，以及背景与装饰件的图片；图片可以写成一张，也可以按明暗各写一张。 */
+function declaredAppearanceFiles(manifest: Record<string, unknown>): string[] {
+	return (["themes", "backgrounds", "ornaments"] as const).flatMap((field) => {
+		const items = manifest[field] ?? [];
+		if (!Array.isArray(items)) throw new Error(`Invalid open marketplace plugin ${field}`);
+		return items.flatMap((item: unknown) => {
+			const { path, image } = (item ?? {}) as { path?: unknown; image?: unknown };
+			const files = typeof image === "object" && image !== null ? Object.values(image) : [path ?? image];
+			return files.map((file) => requireString(file, field));
+		});
+	});
 }
 
 function resolvePackageFile(sourceDir: string, path: string, field: string): string {
@@ -71,12 +76,12 @@ export function validateOpenMarketplacePlugin(
 	}
 	requireString(manifest.name, "name");
 	const apiVersion = requireString(manifest.pluginApiVersion, "pluginApiVersion");
-	const themePaths = declaredThemePaths(manifest.themes);
-	// 只带主题的插件没有代码，可以不声明 entry。
-	if (manifest.entry !== undefined || themePaths.length === 0) {
+	const appearanceFiles = declaredAppearanceFiles(manifest);
+	// 只带外观的插件没有代码，可以不声明 entry。
+	if (manifest.entry !== undefined || appearanceFiles.length === 0) {
 		resolvePackageFile(sourceDir, requireString(manifest.entry, "entry"), "entry");
 	}
-	for (const themePath of themePaths) resolvePackageFile(sourceDir, themePath, "theme");
+	for (const file of appearanceFiles) resolvePackageFile(sourceDir, file, "appearance file");
 	for (const style of stringArray(manifest.styles, "styles")) resolvePackageFile(sourceDir, style, "style");
 	return {
 		api_version: apiVersion,

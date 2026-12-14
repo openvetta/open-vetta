@@ -15,7 +15,7 @@ import type {
 	PluginsChangedEvent,
 } from "../../preload/api-types/plugins.js";
 import { normalizePluginDevServerUrls } from "./plugin-dev-protocol.js";
-import { readPluginLocales, readPluginThemes, resolvePluginIcon } from "./plugin-package.js";
+import { projectPluginDecor, readPluginLocales, readPluginThemes, resolvePluginIcon } from "./plugin-package.js";
 import { effectivePluginCommands, effectivePluginPermissions } from "./plugin-permission-policy.js";
 
 interface PluginDevLink {
@@ -181,6 +181,7 @@ export class PluginDevLinkService {
 			entryUrl: link.entryUrl,
 			moduleFederation: manifest.moduleFederation,
 			themes: link.themes,
+			...projectPluginDecor(manifest, (path) => toDevPluginUrl(plugin.id, path, link.reloadToken)),
 			agent: manifest.agent,
 			cliProviders: manifest.providers?.cli ?? [],
 			serviceProviders: manifest.providers?.services ?? [],
@@ -238,6 +239,7 @@ export class PluginDevLinkService {
 			entryUrl: manifest.entry ? toDevPluginUrl(manifest.id, manifest.entry, now) : undefined,
 			moduleFederation: manifest.moduleFederation,
 			themes: readPluginThemes(projectDir, manifest, this.dependencies.logger),
+			...projectPluginDecor(manifest, (path) => toDevPluginUrl(manifest.id, path, now)),
 			agent: manifest.agent,
 			cliProviders: manifest.providers?.cli ?? [],
 			serviceProviders: manifest.providers?.services ?? [],

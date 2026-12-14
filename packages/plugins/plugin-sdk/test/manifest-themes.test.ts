@@ -81,3 +81,55 @@ describe("plugin theme file contract", () => {
 		expect(() => parsePluginThemeFile(file, "bad.json")).toThrow("Invalid plugin theme bad.json");
 	});
 });
+
+describe("plugin manifest backgrounds and ornaments contract", () => {
+	const decorPack = {
+		id: "fjord-decor",
+		name: "Fjord",
+		version: "1.0.0",
+		pluginApiVersion: "^2.20.0",
+		backgrounds: [
+			{ id: "fjord", label: " Fjord ", image: { light: "./images/day.webp", dark: "images/night.webp" }, fit: "cover" },
+			{ id: "snow", label: "Snow", image: "images/snow.svg", fit: "tile", tileSize: 160, surfaces: ["new-session"] },
+		],
+		ornaments: [{ id: "pine", label: "Pine", image: "images/pine.svg", width: 72 }],
+	} as const;
+	const withBackground = (overrides: Record<string, unknown>) => ({
+		...decorPack,
+		backgrounds: [{ ...decorPack.backgrounds[1], ...overrides }],
+	});
+
+	it("accepts a pack without code and packages every image it references", () => {
+		const manifest = parsePluginManifest(decorPack);
+		expect(manifest.entry).toBeUndefined();
+		expect(manifest.backgrounds?.[0]).toMatchObject({
+			label: "Fjord",
+			image: { light: "images/day.webp", dark: "images/night.webp" },
+		});
+		expect(listPluginManifestResources(manifest).map(({ field, path }) => `${field} ${path}`)).toEqual([
+			"backgrounds.image images/day.webp",
+			"backgrounds.image images/night.webp",
+			"backgrounds.image images/snow.svg",
+			"ornaments.image images/pine.svg",
+		]);
+	});
+
+	it.each([
+		["a remote image", { image: "https://example.com/a.png" }],
+		["a path that could break out of a CSS url()", { image: 'images/a").png' }],
+		["an animated or unknown format", { image: "images/a.gif" }],
+		["a path outside the package", { image: "../a.png" }],
+		["only one of the two modes", { image: { light: "images/a.png" } }],
+		["an invisible layer", { opacity: 0 }],
+		["no page to show it on", { surfaces: [] }],
+		["a tile size on a wallpaper", { fit: "cover" }],
+	])("rejects %s", (_case, overrides) => {
+		expect(() => parsePluginManifest(withBackground(overrides))).toThrow(/Invalid plugin/);
+	});
+
+	it("rejects an ornament wide enough to cover the composer", () => {
+		expect(() =>
+			parsePluginManifest({ ...decorPack, ornaments: [{ ...decorPack.ornaments[0], width: 900 }] }),
+		).toThrow("ornaments");
+	});
+});

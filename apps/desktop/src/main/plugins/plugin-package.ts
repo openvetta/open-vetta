@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { cp, mkdir, readdir, rm } from "node:fs/promises";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
-import type { PluginThemeFile } from "@vetta-org/plugin-sdk/manifest";
+import type { PluginAppearanceImage, PluginThemeFile } from "@vetta-org/plugin-sdk/manifest";
 import {
 	isPluginApiCompatible,
 	isPluginPassthroughIconRef,
@@ -14,6 +14,9 @@ import {
 import AdmZip from "adm-zip";
 import type {
 	InstalledPlugin,
+	InstalledPluginBackground,
+	InstalledPluginImage,
+	InstalledPluginOrnament,
 	InstalledPluginTheme,
 	PluginInstallOptions,
 	PluginLocaleCatalog,
@@ -106,6 +109,31 @@ export function installedPluginResourceUrl(
 	return `${toInstalledPluginUrl(pluginId, version, relativePath)}&reload=${encodeURIComponent(reloadToken)}`;
 }
 
+/** 背景与装饰件：图片路径换成可加载地址，并补齐缺省值，渲染进程不再关心清单写法。 */
+export function projectPluginDecor(
+	manifest: PluginManifest,
+	toResourceUrl: (relativePath: string) => string,
+): { backgrounds: InstalledPluginBackground[]; ornaments: InstalledPluginOrnament[] } {
+	const toImage = (image: PluginAppearanceImage): InstalledPluginImage => {
+		const { light, dark } = typeof image === "string" ? { light: image, dark: image } : image;
+		return { light: toResourceUrl(light), dark: toResourceUrl(dark) };
+	};
+	return {
+		backgrounds: (manifest.backgrounds ?? []).map((background) => ({
+			...background,
+			image: toImage(background.image),
+			opacity: background.opacity ?? 1,
+			surfaces: background.surfaces ?? ["new-session", "chat"],
+		})),
+		ornaments: (manifest.ornaments ?? []).map((ornament) => ({
+			...ornament,
+			image: toImage(ornament.image),
+			width: ornament.width ?? 128,
+			overlap: ornament.overlap ?? 0,
+		})),
+	};
+}
+
 /** manifest 决定的版本字段；用户态（启用、授权、安装时间）不在其中。 */
 export type PluginVersionProjection = Pick<
 	InstalledPlugin,
@@ -119,6 +147,8 @@ export type PluginVersionProjection = Pick<
 	| "iconUrl"
 	| "moduleFederation"
 	| "themes"
+	| "backgrounds"
+	| "ornaments"
 	| "agent"
 	| "cliProviders"
 	| "serviceProviders"
@@ -156,6 +186,7 @@ export function projectPluginVersion(input: {
 		iconUrl: resolvePluginIcon(manifest.icon, toResourceUrl),
 		moduleFederation: manifest.moduleFederation,
 		themes,
+		...projectPluginDecor(manifest, toResourceUrl),
 		agent: manifest.agent,
 		cliProviders: manifest.providers?.cli ?? [],
 		serviceProviders: manifest.providers?.services ?? [],

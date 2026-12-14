@@ -83,11 +83,15 @@ describe("open marketplace plugin package", () => {
 			version: "1.0.0",
 			pluginApiVersion: "^2.20.0",
 			themes: [{ id: "nord", label: "Nord", path: "dist/nord.json" }],
+			backgrounds: [{ id: "snow", label: "Snow", image: "dist/snow.svg", fit: "tile" }],
 		};
 		await writeFile(join(sourceDir, "plugin.json"), JSON.stringify(themePack), "utf-8");
-		expect(() => validateOpenMarketplacePlugin(sourceDir, ability)).toThrow("theme is missing");
+		expect(() => validateOpenMarketplacePlugin(sourceDir, ability)).toThrow("appearance file is missing");
 
 		await writeFile(join(sourceDir, "dist", "nord.json"), JSON.stringify({ dark: {} }), "utf-8");
+		expect(() => validateOpenMarketplacePlugin(sourceDir, ability)).toThrow("appearance file is missing");
+
+		await writeFile(join(sourceDir, "dist", "snow.svg"), "<svg/>", "utf-8");
 		expect(validateOpenMarketplacePlugin(sourceDir, ability).api_version).toBe("^2.20.0");
 	});
 });

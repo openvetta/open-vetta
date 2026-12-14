@@ -189,3 +189,38 @@ describe("plugin color themes", () => {
 		expect(installed.moduleFederation).toBeUndefined();
 	});
 });
+
+describe("plugin backgrounds and ornaments", () => {
+	it("hands the renderer loadable image URLs with every default filled in", () => {
+		const installed = createInstalledPluginFromManifest({
+			manifest: {
+				id: "decor",
+				name: "Decor",
+				version: "1.0.0",
+				pluginApiVersion: "^2.20.0",
+				backgrounds: [{ id: "snow", label: "Snow", image: "images/snow.svg", fit: "tile" }],
+				ornaments: [{ id: "pine", label: "Pine", image: { light: "images/a.png", dark: "images/b.png" } }],
+			},
+			locales: {},
+			themes: [],
+			hostApiVersion: "2.20.0",
+			rootPath: "/plugins/decor",
+			reloadToken: "r1",
+		});
+		const url = (file: string) => `vetta-plugin://decor/versions/1.0.0/images/${file}?v=1.0.0&reload=r1`;
+
+		expect(installed.backgrounds).toEqual([
+			{
+				id: "snow",
+				label: "Snow",
+				image: { light: url("snow.svg"), dark: url("snow.svg") },
+				fit: "tile",
+				opacity: 1,
+				surfaces: ["new-session", "chat"],
+			},
+		]);
+		expect(installed.ornaments).toEqual([
+			{ id: "pine", label: "Pine", image: { light: url("a.png"), dark: url("b.png") }, width: 128, overlap: 0 },
+		]);
+	});
+});
