@@ -125,17 +125,13 @@
 			"import": "./src/scheduler/index.ts"
 		},
 		"./styles.css": "./src/styles.css",
+		"./action-approval/ActionApprovalStage": {
+			"types": "./src/action-approval/ActionApprovalStage.tsx",
+			"import": "./src/action-approval/ActionApprovalStage.tsx"
+		},
 		"./action-approval/AppearanceActionPickerView": {
 			"types": "./src/action-approval/AppearanceActionPickerView.tsx",
 			"import": "./src/action-approval/AppearanceActionPickerView.tsx"
-		},
-		"./action-approval/AppearanceApprovalDrawerView": {
-			"types": "./src/action-approval/AppearanceApprovalDrawerView.tsx",
-			"import": "./src/action-approval/AppearanceApprovalDrawerView.tsx"
-		},
-		"./action-approval/AppearancePickerApprovalView": {
-			"types": "./src/action-approval/AppearancePickerApprovalView.tsx",
-			"import": "./src/action-approval/AppearancePickerApprovalView.tsx"
 		},
 		"./action-approval/ApprovalParts": {
 			"types": "./src/action-approval/ApprovalParts.tsx",
@@ -200,6 +196,10 @@
 		"./activity/ActivityPanelFrame": {
 			"types": "./src/activity/ActivityPanelFrame.tsx",
 			"import": "./src/activity/ActivityPanelFrame.tsx"
+		},
+		"./activity/BackgroundTaskStageView": {
+			"types": "./src/activity/BackgroundTaskStageView.tsx",
+			"import": "./src/activity/BackgroundTaskStageView.tsx"
 		},
 		"./activity/BackgroundTasksTabPanelView": {
 			"types": "./src/activity/BackgroundTasksTabPanelView.tsx",

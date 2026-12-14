@@ -1,12 +1,12 @@
 import type { DesktopActionApprovalRequest } from "@preload/api.js";
 import type { ThemeMode } from "@shared/store/atoms";
 import { themeModeAtom, themeNameAtom } from "@shared/store/atoms";
+import type { ThemeChangeApprovalViewProps } from "@vetta-org/theme-ui/action-approval";
 import { useAtomValue } from "jotai";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { formatApprovalWhyConfirm } from "../approvalCopy";
 import { useActionApproval } from "../useActionApproval";
-import type { AppearanceApprovalDrawerViewProps } from "./AppearanceApprovalDrawerView";
 
 function isThemeSetInput(input: DesktopActionApprovalRequest["input"]): input is {
 	type: "set";
@@ -25,12 +25,9 @@ function isThemeSetInput(input: DesktopActionApprovalRequest["input"]): input is
 
 export interface ThemeChangeApprovalModel {
 	readonly approvalId: string;
-	readonly drawer: Omit<AppearanceApprovalDrawerViewProps, "children">;
-	readonly hasInput: boolean;
+	readonly stage: Omit<ThemeChangeApprovalViewProps, "picker">;
 	readonly mode: ThemeMode;
 	readonly themeId: string;
-	readonly rawInput: unknown;
-	readonly approvalUi: string | undefined;
 	readonly onModeChange: (mode: ThemeMode) => void;
 	readonly onThemeChange: (themeId: string) => void;
 }
@@ -41,20 +38,39 @@ export function useThemeChangeApprovalModel(): ThemeChangeApprovalModel | null {
 	const currentMode = useAtomValue(themeModeAtom);
 	const currentThemeId = useAtomValue(themeNameAtom);
 	const input = approval && isThemeSetInput(approval.request.input) ? approval.request.input : null;
-	const [mode, setMode] = useState<ThemeMode>(input?.mode ?? currentMode);
-	const [themeId, setThemeId] = useState(input?.themeId ?? currentThemeId);
+	const approvalId = approval?.request.approvalId ?? null;
+	const [draft, setDraft] = useState<{ approvalId: string; mode?: ThemeMode; themeId?: string } | null>(null);
+	const activeDraft = approvalId && draft?.approvalId === approvalId ? draft : null;
+	const mode = activeDraft?.mode ?? input?.mode ?? currentMode;
+	const themeId = activeDraft?.themeId ?? input?.themeId ?? currentThemeId;
 
 	if (!approval) return null;
 
 	const { request, responding, error, approve, reject } = approval;
+	const isPicker = request.approvalPresentation === "appearance.picker";
+	const onModeChange = (nextMode: ThemeMode): void => {
+		setDraft((prev) => ({
+			approvalId: request.approvalId,
+			mode: nextMode,
+			themeId: prev?.approvalId === request.approvalId ? prev.themeId : undefined,
+		}));
+	};
+	const onThemeChange = (nextThemeId: string): void => {
+		setDraft((prev) => ({
+			approvalId: request.approvalId,
+			mode: prev?.approvalId === request.approvalId ? prev.mode : undefined,
+			themeId: nextThemeId,
+		}));
+	};
 	return {
 		approvalId: request.approvalId,
-		drawer: {
-			canConfirm: !!input,
+		stage: {
+			canConfirm: input !== null,
 			countdown: approval.countdown.formatted,
 			error,
+			hasInput: input !== null,
 			labels: {
-				confirm: t("appearanceApproval.confirmChange"),
+				confirm: isPicker ? t("appearanceApproval.apply") : t("appearanceApproval.confirmChange"),
 				permission: formatApprovalWhyConfirm(t, request.permission),
 				reject: t("actionApproval.reject"),
 				responding: t("appearanceApproval.submitting"),
@@ -64,19 +80,17 @@ export function useThemeChangeApprovalModel(): ThemeChangeApprovalModel | null {
 					type: "set",
 					mode,
 					themeId,
-					approvalUi: input?.approvalUi ?? "appearance.theme-change",
+					approvalUi: input?.approvalUi ?? (isPicker ? "appearance.picker" : "appearance.theme-change"),
 				}),
 			onReject: reject,
+			rawInput: request.input,
 			responding,
 			summary: request.summary,
-			title: t("appearanceApproval.themeChangeTitle"),
+			title: isPicker ? t("appearanceApproval.pickerTitle") : t("appearanceApproval.themeChangeTitle"),
 		},
-		hasInput: !!input,
 		mode,
 		themeId,
-		rawInput: request.input,
-		approvalUi: input?.approvalUi,
-		onModeChange: setMode,
-		onThemeChange: setThemeId,
+		onModeChange,
+		onThemeChange,
 	};
 }
