@@ -397,7 +397,7 @@ it("separates own skills, own MCP servers and universal skills in the personal t
 	view.unmount();
 });
 
-it("filters the list by type through the filter popover and clears it from the empty state", async () => {
+it("filters the list by type and source through the filter menu and clears it from the empty state", async () => {
 	const repository = "https://github.com/example/filter";
 	const source: MarketplaceSource = {
 		id: "filter-source", name: "Filter", type: "github", repository,
@@ -436,14 +436,18 @@ it("filters the list by type through the filter popover and clears it from the e
 
 	const view = render(<AbilitiesPageView model={result.current} />);
 	await user.click(screen.getByRole("button", { name: "Filter" }));
-	expect(screen.getByRole("checkbox", { name: /Plugin/ }).hasAttribute("disabled")).toBe(true);
-	await user.click(screen.getByRole("checkbox", { name: /MCP/ }));
+	expect(screen.getByRole("menuitemcheckbox", { name: /Plugin/ }).getAttribute("aria-disabled")).toBe("true");
+	await user.click(screen.getByRole("menuitemcheckbox", { name: /MCP/ }));
 	await waitFor(() => expect(result.current.items.map((item) => item.title)).toEqual(["Mcp A"]));
 	// 类型计数不随类型筛选变化，勾掉之后仍知道其它类型有多少。
 	expect(result.current.typeCounts).toMatchObject({ skill: 2, mcp: 1 });
+	// 勾选后菜单不收起，可以接着选来源。
+	view.rerender(<AbilitiesPageView model={result.current} />);
+	expect(screen.getByRole("menuitemcheckbox", { name: /MCP/ }).getAttribute("aria-checked")).toBe("true");
+	await user.click(screen.getByRole("menuitemradio", { name: "Marketplace" }));
+	expect(result.current.filter).toEqual({ types: ["mcp"], provenance: "market" });
 	await user.keyboard("{Escape}");
 
-	act(() => result.current.setFilter({ types: ["mcp"], provenance: "market" }));
 	act(() => result.current.setScope("mine"));
 	expect(result.current.filter).toEqual({ types: ["mcp"], provenance: "all" });
 

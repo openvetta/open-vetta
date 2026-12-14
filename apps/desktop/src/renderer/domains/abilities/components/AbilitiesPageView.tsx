@@ -19,7 +19,7 @@ import {
 } from "../types";
 import { AbilitiesBanner } from "./AbilitiesBanner";
 import { AbilityCard } from "./AbilityCard";
-import { AbilityFilterPopover, countActiveAbilityFilters } from "./AbilityFilterPopover";
+import { AbilityFilterMenu, countActiveAbilityFilters } from "./AbilityFilterMenu";
 import { AbilityMcpDialogs } from "./AbilityMcpDialogs";
 import { AddAbilityMenu } from "./AddAbilityMenu";
 import { MarketplaceSourcesDialog } from "./MarketplaceSourcesDialog";
@@ -151,7 +151,7 @@ export function AbilitiesPageView({ model }: { model: AbilitiesModel }): JSX.Ele
 							</div>
 						</div>
 						<div className="flex items-center gap-2">
-							<AbilityFilterPopover
+							<AbilityFilterMenu
 								filter={model.filter}
 								counts={model.typeCounts}
 								showProvenance={isPublic}
