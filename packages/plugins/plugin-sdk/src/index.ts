@@ -299,7 +299,14 @@ export type {
 	PluginServiceStatus,
 	PluginServiceDataEncoding,
 } from "./service-provider.js";
-export type { PluginModelDefinition, PluginModelProviderConfig, PluginModelsApi } from "./models.js";
+export type {
+	PluginGatewayModel,
+	PluginGatewayProvider,
+	PluginModelDefinition,
+	PluginModelProviderConfig,
+	PluginModelsApi,
+	PluginProviderGateway,
+} from "./models.js";
 export type {
 	PluginBrowserAction,
 	PluginBrowserActionResult,

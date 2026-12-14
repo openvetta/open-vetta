@@ -31,5 +31,17 @@ export function createPluginModelsApi(permissions: PluginPermissionApi, capabili
 				]),
 			);
 		},
+		listGatewayProviders: async () => {
+			permissions.require("models.gateway");
+			return window.vetta.plugins.internalCapabilities.models.listGatewayProviders(capabilitySessionId);
+		},
+		setProviderGateway: async (providerId, gateway) => {
+			permissions.require("models.gateway");
+			return window.vetta.plugins.internalCapabilities.models.setProviderGateway(
+				capabilitySessionId,
+				providerId,
+				gateway,
+			);
+		},
 	};
 }

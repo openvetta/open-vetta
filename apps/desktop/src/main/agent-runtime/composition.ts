@@ -69,6 +69,7 @@ import { getKnowledgeRoot } from "../knowledge/knowledge-layout.js";
 import { getAppLogger } from "../logger.js";
 import { getDesktopMcpAppRegistry } from "../mcp/mcp-app-runtime.js";
 import { getDesktopMcpTaskCoordinator } from "../mcp/mcp-task-runtime.js";
+import { getProviderGatewayService } from "../models/provider-gateway-host.js";
 import { createDesktopPluginHookAdapterFactory } from "../plugins/coding-agent-hook-adapter.js";
 import { pluginAgentContributionService } from "../plugins/plugin-catalog.js";
 import { getDesktopCodingAgentPluginRuntimeSource } from "../plugins/plugin-runtime-service.js";
@@ -229,6 +230,8 @@ export function createDesktopRuntimeComposition(): DesktopRuntimeComposition {
 					onIssue: (issue) => log.warn("[runtime-observation] coding agent hub issue", issue),
 				},
 				streamFn: modelStream,
+				// Read per call: a plugin's gateway service can stop while sessions stay open.
+				resolveModelForCall: (model) => getProviderGatewayService().resolveModelForCall(model),
 				createPluginMcpRuntime: ({ cwd, agentDir }) => {
 					const resolvedAgentDir = agentDir ?? getAgentDir();
 					const resultArtifacts = createDesktopResultArtifactRuntime(resolvedAgentDir);

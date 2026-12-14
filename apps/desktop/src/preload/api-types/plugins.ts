@@ -34,10 +34,12 @@ import type {
 	MediaProviderDescriptor,
 	ModelConfigSnapshot,
 	ModelDefaultResult,
+	ModelGatewayProvider,
 	ModelListResult,
 	ModelProbeResult,
 	ModelProviderConfigSnapshot,
 	ModelProviderDetail,
+	ModelProviderGateway,
 	ModelProviderUpsertData,
 	NotificationsSettingInput,
 	PersistedArtifact,
@@ -505,6 +507,8 @@ export interface DesktopPluginCapabilityAiApi {
 export interface DesktopPluginCapabilityModelsApi {
 	replaceOwnedProviders(sessionId: string, providers: Record<string, ModelProviderUpsertData>): Promise<void>;
 	listOwnedProviders(sessionId: string): Promise<Record<string, ModelProviderConfigSnapshot>>;
+	listGatewayProviders(sessionId: string): Promise<ModelGatewayProvider[]>;
+	setProviderGateway(sessionId: string, providerId: string, gateway: ModelProviderGateway | null): Promise<boolean>;
 	list(sessionId: string): Promise<ModelListResult>;
 	getConfig(sessionId: string): Promise<ModelConfigSnapshot>;
 	getProvider(sessionId: string, provider: string): Promise<ModelProviderDetail>;

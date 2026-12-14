@@ -32,6 +32,7 @@ description: 按目标查找 ctx 上的界面、对话、Agent、文件、网络
 | 保存密钥 | `ctx.secrets.*` | `secrets.read` / `secrets.write` | 宿主加密凭据库，不要把 Key 写进普通存储 |
 | 调用用户已配置模型 | `ctx.ai.listModels`、`complete`、`stream`、`chat` | `ai.models.list` / `ai.complete` | 使用用户配置的凭据，不自行保存 Key |
 | 维护自有模型服务商 | `ctx.models.replaceOwnedProviders`、`listOwnedProviders` | `models.manage` | 写入是原子快照，省略即删除；先读回对账，读到的 apiKey 是掩码 |
+| 转接用户已配置的服务商 | `ctx.models.listGatewayProviders`、`setProviderGateway` | `models.gateway` | 请求先经过插件自己的本地服务，密钥仍由宿主注入；首次开启要用户确认，服务没就绪时直连 |
 | 生成与注册媒体能力 | `ctx.media.submit`、`registerProvider` | `media.generate` / `media.provider.register` | 长任务通过 `ctx.jobs` 观察进度与取消 |
 | 保留或释放生成产物 | `ctx.artifacts.persist`、`release` | `media.generate` | 产物默认是临时的，要留下就持久化到插件存储或工作区文件 |
 | 让用户选模型 | `ModelPicker` | 无 | 选择本身无权限，拿 key 调模型仍需 `ai.complete` |
