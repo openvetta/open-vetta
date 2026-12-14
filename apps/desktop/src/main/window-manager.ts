@@ -30,7 +30,8 @@ export const iconPath: Record<string, string> = {
 // 彩色 PNG logo：用作原生拖拽图标等需要位图的场合。
 export const appIconPngPath = join(buildDir, "icon.png");
 
-// 托盘图标：单色线框水滴。
+// 托盘图标：与出厂应用图标同源的单色字形（由 scripts/build-tray-icons.mjs 从
+// build/app-icons/default.png 派生），按任务栏明暗取反色，系统不做任何着色。
 // macOS 用模板图（文件名以 Template 结尾，同目录 @2x 自动加载），系统随菜单栏深浅反色。
 // Windows 按任务栏深浅二选一；Linux 仍用 iconPath.linux。
 export const trayIconPaths = {

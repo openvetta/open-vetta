@@ -113,3 +113,6 @@ agent-tools
 .playwright-cli
 .tmp*
 .ai
+
+# 出厂图标母版：由 scripts/build-default-app-icon.mjs 从设置页预览图生成。
+apps/desktop/build/app-icons/default.png
