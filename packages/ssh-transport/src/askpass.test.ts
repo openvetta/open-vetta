@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { buildAskpassEnvironment, classifySshPrompt, isRememberableSshPrompt } from "./askpass.js";
+import {
+	buildAskpassEnvironment,
+	classifySshPrompt,
+	describeAskpassSpawnFailure,
+	isRememberableSshPrompt,
+} from "./askpass.js";
 
 describe("classifySshPrompt", () => {
 	it("OpenSSH 8.4+ 明说是确认时直接采信", () => {
@@ -66,5 +71,41 @@ describe("buildAskpassEnvironment", () => {
 		const env = buildAskpassEnvironment("C:\\Users\\me\\.vetta\\ssh\\askpass.cmd", undefined, "win32");
 		expect(env.DISPLAY).toBeUndefined();
 		expect(env.SSH_ASKPASS_REQUIRE).toBe("force");
+	});
+});
+
+/**
+ * 现场收到的报错原文：Windows 上 SSH_ASKPASS 指向了一个 shell 脚本。
+ *
+ * `CreateProcessW failed error:193` 是 Win32 的 ERROR_BAD_EXE_FORMAT，紧跟的
+ * `ssh_askpass: posix_spawnp: Unknown error` 是同一次失败的翻译，两行都没有说
+ * 「是你的密码提示程序起不来」。用户读到的只有「连接失败」。
+ */
+const WINDOWS_BAD_EXE_STDERR = [
+	"CreateProcessW failed error:193",
+	"ssh_askpass: posix_spawnp: Unknown error",
+	"admin123@192.168.50.50: Permission denied (publickey,password).",
+].join("\r\n");
+
+describe("describeAskpassSpawnFailure", () => {
+	it("把 CreateProcessW 的错误码翻成「密码提示程序起不来」", () => {
+		const hint = describeAskpassSpawnFailure(WINDOWS_BAD_EXE_STDERR, "C:\\Vetta\\.vetta\\ssh\\askpass.sh");
+		expect(hint).toContain("cannot start the password prompt helper");
+		// 193 的成因是确定的：CreateProcess 不接受脚本，必须指向真 .exe。
+		expect(hint).toContain("ERROR_BAD_EXE_FORMAT");
+		expect(hint).toContain("askpass.sh");
+	});
+
+	it("入口文件不存在时说文件不存在，而不是笼统的「起不来」", () => {
+		const hint = describeAskpassSpawnFailure(
+			"CreateProcessW failed error:2\r\nssh_askpass: posix_spawnp: No such file",
+		);
+		expect(hint).toContain("does not exist");
+	});
+
+	it("没有 ssh 自己的 askpass 行时不往 stderr 上贴猜测", () => {
+		// 「Connection refused」这类失败的归因完全不同，加上 askpass 只会误导。
+		expect(describeAskpassSpawnFailure("ssh: connect to host 10.0.0.1 port 22: Connection refused")).toBeUndefined();
+		expect(describeAskpassSpawnFailure("")).toBeUndefined();
 	});
 });

@@ -145,6 +145,32 @@ describe("失败分类（ADR-0124 执行边界）", () => {
 		expect((error as Error).message).toMatch(/^Cannot reach 构建机: Read from remote host/);
 	});
 
+	it("askpass 起不来时，报错点名是密码提示程序的问题", async () => {
+		// 现场：Windows 上 SSH_ASKPASS 指向 shell 脚本，ssh 只打 CreateProcessW 错误码，
+		// 用户看到的是「密码明明是错的/对的」两难，而真正的原因与口令无关。
+		const stderr = [
+			"CreateProcessW failed error:193",
+			"ssh_askpass: posix_spawnp: Unknown error",
+			"admin123@192.168.50.50: Permission denied (publickey,password).",
+		].join("\r\n");
+		const runner: SshProcessRunner = {
+			run: async () => ({ exitCode: 255, stdout: new Uint8Array(), stderr, aborted: false }),
+		};
+		const connection = new SshConnection(host, {
+			runner,
+			env: { SSH_ASKPASS: "C:\\Users\\me\\.vetta\\ssh\\askpass.sh" },
+		});
+
+		const error = await connection.probePlatform().catch((e: unknown) => e);
+
+		expect(error).toBeInstanceOf(SshTransportError);
+		const message = (error as Error).message;
+		expect(message).toContain("cannot start the password prompt helper");
+		expect(message).toContain("askpass.sh");
+		// 分类不受影响：仍然是 unverifiable，不能因为多了一句归因就当成远端答复。
+		expect((error as SshTransportError).verdict).toBe("unverifiable");
+	});
+
 	it("取消同样是 unverifiable：远端可能已经执行完了", async () => {
 		const { connection } = connect(() => ({
 			exitCode: null,

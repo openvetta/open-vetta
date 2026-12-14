@@ -1,6 +1,6 @@
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@vetta/action-rpc", () => ({ getVettaHomePath: () => currentHome() }));
@@ -13,6 +13,19 @@ function currentHome(): string {
 function freshHome(): string {
 	home = mkdtempSync(join(tmpdir(), "vetta askpass "));
 	return home;
+}
+
+/**
+ * 造一个「看起来已经构建好」的转发器。
+ *
+ * 转发器是构建产物，测试里只需要它存在——`ensureAskpassAssets` 关心的是「有没有」，
+ * 真正能不能被 ssh 启动由往返合同测试验证。
+ */
+function stubForwarder(root: string): string {
+	const forwarder = join(root, "build", "askpass", "vetta-askpass.exe");
+	mkdirSync(dirname(forwarder), { recursive: true });
+	writeFileSync(forwarder, "MZ");
+	return forwarder;
 }
 
 afterEach(() => {
@@ -43,7 +56,7 @@ describe("askpass 入口", () => {
 	it("Windows 的入口是转发器 .exe：ssh 用 CreateProcess 直接启动它，中间没有 shell", async () => {
 		const root = freshHome();
 		const { ensureAskpassAssets } = await import("./askpass-assets.js");
-		const forwarder = "C:\\Program Files\\Vetta\\resources\\build\\askpass\\vetta-askpass.exe";
+		const forwarder = stubForwarder(root);
 		const assets = ensureAskpassAssets("C:\\Program Files\\Vetta\\Vetta.exe", "win32", forwarder);
 		// .sh 不是可执行格式，.cmd 需要 shell 解释——两者都过不了 CreateProcess。
 		expect(assets.scriptPath).toBe(forwarder);
@@ -52,10 +65,21 @@ describe("askpass 入口", () => {
 		expect(readFileSync(assets.launcherEnv.VETTA_ASKPASS_ENTRY ?? "", "utf8")).toContain("process.stdout.write");
 	});
 
-	it("逻辑文件在两侧共用：答案走 stdout，没有通道就非零退出", async () => {
+	it("Windows 上转发器不存在时明确失败：这台机器没有可用的密码提示入口", async () => {
 		freshHome();
 		const { ensureAskpassAssets } = await import("./askpass-assets.js");
-		const windows = ensureAskpassAssets("C:\\Vetta\\Vetta.exe", "win32", "C:\\Vetta\\vetta-askpass.exe");
+		// 转发器是构建产物（需要 Go），开发机或裁剪过的安装包里可能根本没有它。
+		// 静默返回空路径的话，ssh 只会说 CreateProcessW failed，没人能看出缺了什么。
+		expect(() =>
+			ensureAskpassAssets("C:\\Vetta\\Vetta.exe", "win32", "C:\\Vetta\\build\\askpass\\vetta-askpass.exe"),
+		).toThrow(/SSH password prompt helper is missing/);
+		expect(() => ensureAskpassAssets("C:\\Vetta\\Vetta.exe", "win32", "")).toThrow(/build:askpass/);
+	});
+
+	it("逻辑文件在两侧共用：答案走 stdout，没有通道就非零退出", async () => {
+		const root = freshHome();
+		const { ensureAskpassAssets } = await import("./askpass-assets.js");
+		const windows = ensureAskpassAssets("C:\\Vetta\\Vetta.exe", "win32", stubForwarder(root));
 		const source = readFileSync(windows.launcherEnv.VETTA_ASKPASS_ENTRY ?? "", "utf8");
 		// OpenSSH 读的就是 stdout 第一行。
 		expect(source).toContain("process.stdout.write(answer");

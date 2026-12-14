@@ -1,4 +1,4 @@
-import { chmodSync, mkdirSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { getVettaHomePath } from "@vetta/action-rpc";
 
@@ -114,9 +114,43 @@ const ENTRY_FILE_NAME = "askpass-entry.cjs";
 /** Windows 转发器的文件名，与 `scripts/build-askpass-forwarder.mjs` 的产物一致。 */
 const FORWARDER_FILE_NAME = "vetta-askpass.exe";
 
+/**
+ * askpass 缺件。
+ *
+ * 单独一个类而不是普通 Error：`fail()` 要把「这台机器上没有可用的密码提示入口」
+ * 原样说给用户听，而准备失败在别处都意味着「退回没有 askpass 的状态」。两种失败混在
+ * 一起时，用户只能在「连接失败」旁边看到一行 CreateProcessW 错误码。
+ */
+export class AskpassAssetError extends Error {
+	constructor(message: string) {
+		super(message);
+		this.name = "AskpassAssetError";
+	}
+}
+
 /** 各平台的入口文件名。POSIX 是 shell 脚本；Windows 用转发器。 */
 export function askpassEntryName(platform: NodeJS.Platform = process.platform): string {
 	return platform === "win32" ? FORWARDER_FILE_NAME : "askpass.sh";
+}
+
+/**
+ * 入口是否真的存在。
+ *
+ * 只对 Windows 有意义：POSIX 的脚本就在上一步写出来，而转发器是构建产物（`build:askpass`，
+ * 需要 Go；二进制不入库）。它没被构建出来时，`ssh` 要到运行时才说「CreateProcessW failed」，
+ * 而这台机器上根本不会有任何东西把它修好。
+ */
+export function isAskpassEntryReady(scriptPath: string): boolean {
+	return scriptPath.length > 0 && existsSync(scriptPath);
+}
+
+/** 前置条件不满足时的说明。带上是哪一步产出的，用户才能自己补上。 */
+export function describeMissingAskpassEntry(scriptPath: string): string {
+	return (
+		`The SSH password prompt helper is missing: ${scriptPath || "(empty path)"}. ` +
+		"On Windows it is built by `bun run build:askpass` in apps/desktop and ships in the app's resources; " +
+		"without it every login that needs a password, key passphrase or host-key confirmation fails."
+	);
 }
 
 /**
@@ -125,6 +159,9 @@ export function askpassEntryName(platform: NodeJS.Platform = process.platform): 
  * `electronExecutablePath` 是 Electron 本体：POSIX 的脚本用它运行逻辑文件，
  * Windows 的转发器则用它（配合 `ELECTRON_RUN_AS_NODE`）运行同一个文件。
  * `forwarderPath` 是 Windows 转发器的绝对路径，由调用方按打包/开发布局给出。
+ *
+ * Windows 上转发器不存在时抛 {@link AskpassAssetError}：没有它这台机器就没有可用的
+ * 密码提示通道，静默返回会让「连接失败」看起来像是网络或口令的问题。
  */
 export function ensureAskpassAssets(
 	electronExecutablePath: string,
@@ -138,6 +175,7 @@ export function ensureAskpassAssets(
 	writeFileSync(entryPath, ASKPASS_ENTRY_SOURCE, { mode: 0o600 });
 
 	if (platform === "win32") {
+		if (!isAskpassEntryReady(forwarderPath)) throw new AskpassAssetError(describeMissingAskpassEntry(forwarderPath));
 		return {
 			// 转发器是真正的 PE 文件，CreateProcess 才能启动它。
 			scriptPath: forwarderPath,
