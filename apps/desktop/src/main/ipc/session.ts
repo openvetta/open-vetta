@@ -749,7 +749,8 @@ export function registerSessionIpc(webContents: WebContents): () => void {
 	});
 
 	setDesktopPluginHookInvoker((request, signal?: AbortSignal) => {
-		if (webContents.isDestroyed()) return Promise.resolve(undefined);
+		// 空结果等于「检查通过」，窗口已销毁时必须报错，否则必要检查会被当成放行。
+		if (webContents.isDestroyed()) return Promise.reject(new Error("Plugin hook renderer is unavailable"));
 		const rejection = pluginAgentContributionService.readHookInvocationRejection(
 			request.pluginId,
 			request.handlerId,

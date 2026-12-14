@@ -222,6 +222,7 @@ export function createPluginAgentApi({
 				timeoutMs: registration.timeoutMs,
 				scope_use: registration.scope_use,
 				toolNames: registration.toolNames,
+				required: registration.required,
 			};
 			const registrationPromise = window.vetta.plugins
 				.registerAgentHook(plugin.id, payload)

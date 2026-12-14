@@ -342,7 +342,8 @@ function startHookRequestListener(): void {
 			});
 			return;
 		}
-		void Promise.resolve(
+		// 包进 async 函数：handler 同步抛错也要回报给主进程，否则对方只能等到超时。
+		void (async () =>
 			entry.handler({
 				invocationId: request.requestId,
 				plugin: {
@@ -352,8 +353,7 @@ function startHookRequestListener(): void {
 				session: request.session as Parameters<typeof entry.handler>[0]["session"],
 				event: request.event,
 				host: entry.api,
-			}),
-		).then(
+			}))().then(
 			(value) =>
 				window.vetta.plugins.respondAgentHook(request.requestId, {
 					value,

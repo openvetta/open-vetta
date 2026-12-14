@@ -361,6 +361,12 @@ export interface PluginCodingAgentHookRegistration<
 	agent_mode?: readonly string[];
 	/** 工具事件只匹配列出的宿主工具名；缺省/空数组表示所有工具。 */
 	toolNames?: readonly string[];
+	/**
+	 * `PreToolUse` only. When true, a check that throws, times out, returns an invalid
+	 * result or cannot be reached blocks the tool instead of letting it run. Needs Plugin
+	 * API `^2.18.0`; older hosts ignore it and keep letting the tool run.
+	 */
+	required?: E extends "PreToolUse" ? boolean : never;
 	timeoutMs?: number;
 	handler: PluginCodingAgentHookHandler<E>;
 }

@@ -275,6 +275,11 @@ hook.dispose();
 - `scope_use` 必填且 fail-closed；`toolNames` 是额外过滤轴。`agent_mode` 已废弃（ADR-0071）：容忍传入但被忽略，Hook 在所有工作模式下都按 `scope_use` 与 matcher 触发。
 - 单次事件 dispatch 使用注册表快照；并发注册或注销只影响下一次 dispatch。
 - handler 默认 3 秒超时，Desktop 最多接受 30 秒。异常、超时或非法返回值会记录诊断并 fail-open；只有通过事件专属校验的显式结果会改变 Agent 行为。
+- `PreToolUse` 可加 `required: true`（Plugin API `^2.18.0`），把这个检查改成必须通过：handler 抛错、超时、返回非法结果或联系不上时，这次工具调用被阻止，模型和用户会在工具结果里看到是哪个检查、为什么没完成。缺省为 `false`。几点要注意：
+  - 用 `toolNames` 把范围收到真正需要的工具；不写就是所有工具，检查一旦出故障，Agent 什么都做不了。
+  - `required` 写在别的事件上、或不是布尔值，整条 Hook 注册失败，不会悄悄降级成可选检查。
+  - 只在插件已启用且 Hook 注册成功后生效；插件被停用或没加载起来时没有这道检查。
+  - 旧宿主会忽略这个字段、照常放行，所以依赖它的插件必须把 `pluginApiVersion` 写成 `^2.18.0`。
 - Hook 不能扩大宿主工具权限，也不能绕过 execution mode / sandbox / confirmation。
 - handler 可使用受权限约束的 `host`；返回值会在 Main 进程首次进入 Hook 领域边界时做结构校验。
 

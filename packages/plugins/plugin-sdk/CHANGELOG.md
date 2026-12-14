@@ -4,6 +4,10 @@ All notable changes to `@vetta-org/plugin-sdk` are documented in this file.
 
 ## [Unreleased]
 
+## [0.3.24]
+
+- `registerHook` 新增 `required`（仅 `PreToolUse`），需要 Plugin API `^2.18.0`：设为 true 后，检查抛错、超时、返回非法结果或联系不上时，宿主阻止这次工具调用，并在工具结果里写明是哪个检查、为什么没完成。此前 Hook 一律 fail-open，拿它做合规或安全检查的插件一旦自己出故障，工具反而照常执行。缺省仍是 fail-open。旧宿主会忽略这个字段、照常放行，依赖它的插件必须把 `pluginApiVersion` 写成 `^2.18.0`。
+
 ## [0.3.23] — 2026-12-10
 
 - 离屏截图新增 `exactPixelRatio`：为 true 时按 `pixelRatio` 原样出图，低于显示器缩放也照办。此前 `pixelRatio` 只升不降，只要缩略图的画布也得拿到显示器分辨率的整张位图，宿主在浏览器 UI 线程上同步编码它（2880×1800 的 JPEG 约 27ms），截图一多就拖慢所有窗口的输入。页面缩放最低 0.25（Chromium 的下限），实际倍率看结果的 `scaleFactor`。旧宿主忽略这个字段、照常按显示器缩放出图，不需要为它提高 `pluginApiVersion` 下限。

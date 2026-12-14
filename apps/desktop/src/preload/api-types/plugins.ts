@@ -277,6 +277,7 @@ export interface PluginAgentHookHostRegistration {
 	timeoutMs?: number;
 	scope_use: readonly string[];
 	toolNames?: readonly string[];
+	required?: boolean;
 }
 
 export type PluginAppActionEffect = "read" | "write" | "execute";
