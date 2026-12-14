@@ -125,6 +125,7 @@ ctx.permissions.require("fs.read");  // 缺则抛 Plugin permission denied: fs.r
   需搭配保留这两个字段的 Desktop 模型写入合同；旧宿主可能静默清除它们，单独升级插件不能修复宿主。
 
 - SDK 0.3.11（待发布）的模型定义可声明 `input: ["text", "image"]`；仅接受非空、不重复的 `text` / `image` 数组。省略时沿用宿主默认的文本输入。需要包含该写入合同修复的 Desktop（0.5.61 开发版）；旧宿主会清除该字段，单独升级插件不能启用图像输入。音频、视频、文件及原生搜索的上游声明不等同于宿主聊天输入或工具能力。
+- Provider 可声明 `contextManagement: "external"`（Plugin API `^2.19.0`，仅 Provider 级，不能按模型覆盖）：告诉宿主请求链路上有网关（例如本地压缩代理）自己把对话控制在上下文窗口内。宿主对这个 Provider 的模型不再按用量自动压缩，也不再临时截短旧的工具结果；模型真的报上下文溢出时仍会压缩一次让会话活下去，手动压缩不受影响。省略即由宿主管理上下文。旧宿主会清除该字段，依赖它的插件必须把 `pluginApiVersion` 写成 `^2.19.0`。
 
 ### ctx.ocr（`ai.ocr.recognize` / `ai.ocr.provider.register`）
 

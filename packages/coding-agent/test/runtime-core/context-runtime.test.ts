@@ -826,6 +826,71 @@ describe("DefaultCodingAgentContextRuntime", () => {
 		expect(observations).toMatchObject([{ type: "compaction.start", reason: "threshold" }]);
 	});
 
+	it("leaves a model whose context is managed externally alone above the threshold", async () => {
+		const history = [
+			userMessage("old request".repeat(40), 1),
+			assistantMessage("old response", 95, 2),
+			userMessage("current input", 3),
+		] satisfies Message[];
+		const observations: RuntimeSessionObservationEvent[] = [];
+		const summaries = summaryModel(async (preparation) => summaryOf(preparation));
+		const runtime = new CodingAgentContextRuntime({
+			hookRuntime: createHookRuntime(),
+			resolveApiKey: () => "key",
+			resolveSettings: compactingSettings,
+			generateCompaction: summaries.generateCompaction,
+		});
+		const input: ContextPreparationInput = {
+			...preparationInput(documentFromMessages(history), history, history, observations),
+			reason: "model_call",
+		};
+		const managed = { ...input, modelBinding: { model: { ...MODEL, contextManagement: "external" as const } } };
+
+		const prepared = await runtime.prepare(managed, new AbortController().signal);
+		await new Promise((resolve) => setTimeout(resolve, 10));
+
+		expect(prepared.messages).toEqual(history);
+		expect(prepared.compaction).toBeUndefined();
+		expect(summaries.requests).toHaveLength(0);
+		expect(observations).toEqual([]);
+		// The same conversation on a host-managed model does start a summary.
+		await runtime.prepare(input, new AbortController().signal);
+		await vi.waitFor(() => expect(summaries.requests).toHaveLength(1));
+	});
+
+	it("still compacts a model whose context is managed externally when the model reports overflow", async () => {
+		const overflow = overflowAssistantMessage(4);
+		const messages = [
+			userMessage("old request".repeat(40), 1),
+			assistantMessage("old response", 90, 2),
+			userMessage("kept request", 3),
+			overflow,
+		] satisfies Message[];
+		const summaries = summaryModel(async (preparation) => summaryOf(preparation));
+		const runtime = new CodingAgentContextRuntime({
+			hookRuntime: createHookRuntime(),
+			resolveApiKey: () => "key",
+			resolveSettings: compactingSettings,
+			generateCompaction: summaries.generateCompaction,
+			now: () => 42,
+		});
+		const baseInput = preparationInput(documentFromMessages(messages), messages, messages, []);
+
+		const prepared = await runtime.prepare(
+			{
+				...baseInput,
+				modelBinding: { model: { ...MODEL, contextManagement: "external" as const } },
+				reason: "assistant_error",
+				triggeringAssistantMessage: overflow,
+				recoveryAttempt: 0,
+			},
+			new AbortController().signal,
+		);
+
+		expect(summaries.requests).toHaveLength(1);
+		expect(prepared.compaction?.reason).toBe("overflow");
+	});
+
 	it("stops waiting for a slow summary at the hard limit once, without cancelling it", async () => {
 		const history = [
 			userMessage("old request".repeat(40), 1),

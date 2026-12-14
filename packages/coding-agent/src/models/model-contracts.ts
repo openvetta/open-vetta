@@ -40,6 +40,7 @@ export interface CodingAgentProviderConfig {
 	) => AssistantMessageEventStream;
 	readonly headers?: Readonly<Record<string, string>>;
 	readonly authHeader?: boolean;
+	readonly contextManagement?: "external";
 	readonly compat?: Model<Api>["compat"];
 	readonly oauth?: Omit<OAuthProviderInterface, "id">;
 	readonly models?: readonly CodingAgentProviderModel[];

@@ -74,6 +74,43 @@ describe("ModelSettingsService", () => {
 		expect((await restored.getRendererConfig()).providers["cli-proxy-api.responses"]?.models).toEqual(models);
 	});
 
+	it("keeps a plugin's external context management through replace and list, and drops it when omitted", async () => {
+		let config: ModelsConfig = { providers: {} };
+		const service = new ModelSettingsService({
+			readConfig: async () => config,
+			writeConfig: async (next) => {
+				config = next;
+			},
+			refreshRegistry: async () => {},
+			credentials: createCredentialStore(),
+		});
+		const replace = (providers: Record<string, unknown>) => {
+			const input = DOMAIN_MODEL_CAPABILITIES.REPLACE_OWNED_PROVIDERS.parseInput({ owner: "gateway", providers });
+			return service.replaceOwnedProviders(input.owner, input.providers);
+		};
+
+		await replace({
+			managed: { api: "openai-responses", contextManagement: "external", models: [{ id: "m" }] },
+			plain: { api: "openai-responses", models: [{ id: "p" }] },
+		});
+		const listed = DOMAIN_MODEL_CAPABILITIES.LIST_OWNED_PROVIDERS.parseOutput({
+			providers: await service.listOwnedProviders("gateway"),
+		});
+
+		expect(listed.providers.managed?.contextManagement).toBe("external");
+		expect(listed.providers.plain).not.toHaveProperty("contextManagement");
+		expect(config.providers["gateway.managed"]?.contextManagement).toBe("external");
+
+		await replace({ managed: { api: "openai-responses", models: [{ id: "m" }] } });
+		expect(config.providers["gateway.managed"]).not.toHaveProperty("contextManagement");
+		expect(() =>
+			DOMAIN_MODEL_CAPABILITIES.REPLACE_OWNED_PROVIDERS.parseInput({
+				owner: "gateway",
+				providers: { bad: { contextManagement: "host" } },
+			}),
+		).toThrow();
+	});
+
 	it("returns masked renderer config and sanitized capability data", async () => {
 		const credentials = createCredentialStore({ "openai-credential": "secret" });
 		const service = new ModelSettingsService({

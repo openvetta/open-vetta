@@ -72,6 +72,7 @@ export const ProviderModelConfigSchema = Type.Object({
 	api: Type.Optional(Type.String({ minLength: 1 })),
 	headers: Type.Optional(Type.Record(Type.String(), Type.String())),
 	authHeader: Type.Optional(Type.Boolean()),
+	contextManagement: Type.Optional(Type.Literal("external")),
 	compat: Type.Optional(OpenAICompatSchema),
 	source: Type.Optional(Type.String()),
 	templateId: Type.Optional(Type.String()),

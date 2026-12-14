@@ -4,6 +4,8 @@ All notable changes to `@vetta-org/plugin-sdk` are documented in this file.
 
 ## [Unreleased]
 
+- `PluginModelProviderConfig` 新增 `contextManagement: "external"`，需要 Plugin API `^2.19.0`：声明请求链路上的网关（例如本地压缩代理）自己把对话控制在上下文窗口内，宿主对这个 Provider 的模型不再自动压缩，也不再临时截短旧的工具结果。模型报告上下文溢出时仍会压缩，手动压缩不受影响。此前只能靠 `PreCompact` Hook 拦截，而那时宿主已经付出了一次摘要请求。缺省仍由宿主管理上下文。旧宿主会清除这个字段，依赖它的插件必须把 `pluginApiVersion` 写成 `^2.19.0`。
+
 ## [0.3.24]
 
 - `registerHook` 新增 `required`（仅 `PreToolUse`），需要 Plugin API `^2.18.0`：设为 true 后，检查抛错、超时、返回非法结果或联系不上时，宿主阻止这次工具调用，并在工具结果里写明是哪个检查、为什么没完成。此前 Hook 一律 fail-open，拿它做合规或安全检查的插件一旦自己出故障，工具反而照常执行。缺省仍是 fail-open。旧宿主会忽略这个字段、照常放行，依赖它的插件必须把 `pluginApiVersion` 写成 `^2.18.0`。

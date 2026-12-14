@@ -19,6 +19,14 @@ export interface PluginModelProviderConfig {
 	api?: string;
 	displayName?: string;
 	authHeader?: boolean;
+	/**
+	 * "external" declares that something on the request path (for example a local compression
+	 * gateway) keeps the conversation inside the context window, so Vetta skips its own
+	 * automatic compaction and tool-result truncation for this provider's models.
+	 * Omitted means Vetta manages context. Overflow recovery and manual compaction still run.
+	 * Needs Plugin API `^2.19.0`.
+	 */
+	contextManagement?: "external";
 	headers?: Record<string, string>;
 	models?: PluginModelDefinition[];
 }

@@ -8902,6 +8902,10 @@
                   "authHeader": {
                     "type": "boolean"
                   },
+                  "contextManagement": {
+                    "const": "external",
+                    "type": "string"
+                  },
                   "useProxy": {
                     "type": "boolean"
                   },
@@ -9034,6 +9038,10 @@
           },
           "authHeader": {
             "type": "boolean"
+          },
+          "contextManagement": {
+            "const": "external",
+            "type": "string"
           },
           "useProxy": {
             "type": "boolean"
@@ -9251,6 +9259,10 @@
               "authHeader": {
                 "type": "boolean"
               },
+              "contextManagement": {
+                "const": "external",
+                "type": "string"
+              },
               "useProxy": {
                 "type": "boolean"
               },
@@ -9343,6 +9355,10 @@
           },
           "authHeader": {
             "type": "boolean"
+          },
+          "contextManagement": {
+            "const": "external",
+            "type": "string"
           },
           "useProxy": {
             "type": "boolean"
@@ -9487,6 +9503,10 @@
                   "authHeader": {
                     "type": "boolean"
                   },
+                  "contextManagement": {
+                    "const": "external",
+                    "type": "string"
+                  },
                   "useProxy": {
                     "type": "boolean"
                   },
@@ -9611,6 +9631,10 @@
                   },
                   "authHeader": {
                     "type": "boolean"
+                  },
+                  "contextManagement": {
+                    "const": "external",
+                    "type": "string"
                   },
                   "useProxy": {
                     "type": "boolean"

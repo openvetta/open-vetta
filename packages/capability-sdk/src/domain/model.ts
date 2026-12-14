@@ -77,6 +77,7 @@ const modelProviderConfigFields = {
 	api: Type.Optional(Type.String()),
 	displayName: Type.Optional(Type.String()),
 	authHeader: Type.Optional(Type.Boolean()),
+	contextManagement: Type.Optional(Type.Literal("external")),
 	/** 该服务商是否经应用代理出网；缺省跟随全局代理开关。 */
 	useProxy: Type.Optional(Type.Boolean()),
 	headers: Type.Optional(modelStringMapType),
@@ -171,6 +172,7 @@ const modelProviderUpsertDataType = Type.Object(
 		api: Type.Optional(Type.String()),
 		displayName: Type.Optional(Type.String()),
 		authHeader: Type.Optional(Type.Boolean()),
+		contextManagement: Type.Optional(Type.Literal("external")),
 		useProxy: Type.Optional(Type.Boolean()),
 		headers: Type.Optional(modelStringMapType),
 		models: Type.Optional(Type.Array(modelProviderUpsertModelType)),
