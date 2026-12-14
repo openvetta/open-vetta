@@ -34,7 +34,6 @@ root.updateRestartDialogView
 root.knowledgeDropOverlayView
 root.genericActionApprovalView
 root.approval.navigationOpenView
-root.approval.appearanceDrawerView
 root.approval.schedulerEditView
 root.approval.schedulerActionView
 root.approval.batchTasksFrameView

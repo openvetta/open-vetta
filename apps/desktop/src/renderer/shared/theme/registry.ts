@@ -12,7 +12,6 @@ import type { SidebarNavItemButton } from "@domains/project/components/sidebar/S
 import type { SidebarNavigationProps } from "@domains/project/components/sidebar/SidebarNavigation";
 import type { SettingsMenuTrigger } from "@domains/project/components/sidebar/settings-menu/SettingsMenuTrigger";
 import type { SidebarRegionProps } from "@domains/project/components/sidebar/types";
-import type { AppearanceApprovalDrawerView } from "@shared/action-approval/appearance/AppearanceApprovalDrawerView";
 import type { BatchTasksApprovalFrameView } from "@shared/action-approval/batch-tasks/BatchTasksApprovalFrameView";
 import type { GenericActionApprovalView } from "@shared/action-approval/GenericActionApprovalView";
 import type { ManageActionApprovalFrameView } from "@shared/action-approval/manage/ManageActionApprovalFrameView";
@@ -60,8 +59,6 @@ declare module "@vetta-org/theme-sdk" {
 		readonly "chat.questionPanelView"?: typeof QuestionPanelView;
 		readonly "chat.commandPanelView"?: typeof CommandPanelView;
 		readonly "chat.skillPickerView"?: typeof SkillPickerPanelView;
-		readonly "root.approval.appearancePicker"?: ComponentType;
-		readonly "root.approval.appearanceDrawerView"?: typeof AppearanceApprovalDrawerView;
 		readonly "root.approval.batchTasksExecution"?: ComponentType;
 		readonly "root.approval.batchTasksFrameView"?: typeof BatchTasksApprovalFrameView;
 		readonly "root.approval.batchTasksProject"?: ComponentType;

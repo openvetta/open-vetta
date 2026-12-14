@@ -3,10 +3,10 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { ActionApprovalStage } from "./ActionApprovalStage";
-import { AppearanceApprovalDrawerView } from "./AppearanceApprovalDrawerView";
 import { BatchTasksApprovalFrameView } from "./BatchTasksApprovalFrameView";
 import { ManageActionApprovalFrameView } from "./ManageActionApprovalFrameView";
 import { SchedulerEditApprovalDrawerView } from "./SchedulerEditApprovalDrawerView";
+import { ThemeChangeApprovalView } from "./ThemeChangeApprovalView";
 
 describe("ActionApprovalStage and migrated drawer approval views", () => {
 	let root: Root;
@@ -94,17 +94,20 @@ describe("ActionApprovalStage and migrated drawer approval views", () => {
 		expect(document.body.getAttribute("data-scroll-locked")).toBeNull();
 	});
 
-	it("renders AppearanceApprovalDrawerView as a stage and cleans up on unmount", () => {
+	it("renders ThemeChangeApprovalView as a stage with picker or raw fallback and cleans up on unmount", () => {
 		const events: string[] = [];
 
 		act(() =>
 			root.render(
-				<AppearanceApprovalDrawerView
+				<ThemeChangeApprovalView
 					title="确认外观变更"
 					summary="调整主题配色"
 					canConfirm
 					countdown="30s"
 					error={null}
+					hasInput
+					picker={<div>配色选择器</div>}
+					rawInput={{ type: "set" }}
 					responding={false}
 					labels={{
 						confirm: "应用",
@@ -114,18 +117,44 @@ describe("ActionApprovalStage and migrated drawer approval views", () => {
 					}}
 					onConfirm={() => events.push("confirm")}
 					onReject={() => events.push("reject")}
-				>
-					<div>配色选择器</div>
-				</AppearanceApprovalDrawerView>,
+				/>,
 			),
 		);
 
 		expect(stage()).not.toBeNull();
 		expect(drawer()).toBeNull();
+		expect(stage()?.textContent).toContain("配色选择器");
 		expect(document.querySelector('[data-theme-surface="root.approval.appearance.panel"]')).not.toBeNull();
 
 		act(() => buttonByText("应用")?.click());
 		expect(events).toEqual(["confirm"]);
+
+		act(() =>
+			root.render(
+				<ThemeChangeApprovalView
+					title="确认外观变更"
+					summary="调整主题配色"
+					canConfirm={false}
+					countdown="29s"
+					error="参数无效"
+					hasInput={false}
+					picker={<div>配色选择器</div>}
+					rawInput={{ type: "unknown" }}
+					responding={false}
+					labels={{
+						confirm: "应用",
+						reject: "拒绝",
+						responding: "应用中",
+						permission: "需要确认",
+					}}
+					onConfirm={() => events.push("confirm")}
+					onReject={() => events.push("reject")}
+				/>,
+			),
+		);
+		expect(buttonByText("应用")?.disabled).toBe(true);
+		expect(stage()?.textContent).toContain('"unknown"');
+		expect(document.querySelector('[role="alert"]')?.textContent).toBe("参数无效");
 
 		act(() => root.render(null));
 		expect(document.body.style.pointerEvents).not.toBe("none");
