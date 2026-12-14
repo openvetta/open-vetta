@@ -492,6 +492,13 @@
         "vite": "^7.1.7",
       },
     },
+    "packages/plugins/externals/editor-color-themes": {
+      "name": "@vetta/plugin-editor-color-themes",
+      "version": "0.1.0",
+      "devDependencies": {
+        "@vetta-org/plugin-vite": "workspace:*",
+      },
+    },
     "packages/plugins/externals/global-slot-demo": {
       "name": "@vetta/plugin-global-slot-demo",
       "version": "0.1.0",
@@ -550,6 +557,13 @@
         "tailwindcss": "^4.1.12",
         "typescript": "^5.9.2",
         "vite": "^7.1.7",
+      },
+    },
+    "packages/plugins/externals/seasons-color-themes": {
+      "name": "@vetta/plugin-seasons-color-themes",
+      "version": "0.1.0",
+      "devDependencies": {
+        "@vetta-org/plugin-vite": "workspace:*",
       },
     },
     "packages/plugins/externals/security-probe": {
@@ -2749,6 +2763,8 @@
 
     "@vetta/plugin-cowart-vetta": ["@vetta/plugin-cowart-vetta@workspace:packages/plugins/externals/cowart-vetta"],
 
+    "@vetta/plugin-editor-color-themes": ["@vetta/plugin-editor-color-themes@workspace:packages/plugins/externals/editor-color-themes"],
+
     "@vetta/plugin-git": ["@vetta/plugin-git@workspace:packages/plugins/presets/git"],
 
     "@vetta/plugin-global-slot-demo": ["@vetta/plugin-global-slot-demo@workspace:packages/plugins/externals/global-slot-demo"],
@@ -2772,6 +2788,8 @@
     "@vetta/plugin-remotion-renderer": ["@vetta/plugin-remotion-renderer@workspace:packages/plugins/presets/remotion-renderer"],
 
     "@vetta/plugin-scripts": ["@vetta/plugin-scripts@workspace:packages/plugins/presets/scripts"],
+
+    "@vetta/plugin-seasons-color-themes": ["@vetta/plugin-seasons-color-themes@workspace:packages/plugins/externals/seasons-color-themes"],
 
     "@vetta/plugin-security-probe": ["@vetta/plugin-security-probe@workspace:packages/plugins/externals/security-probe"],
 

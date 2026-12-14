@@ -1,0 +1,12 @@
+{
+	"name": "@vetta/plugin-seasons-color-themes",
+	"version": "0.1.0",
+	"private": true,
+	"scripts": {
+		"check": "vetta-plugin validate",
+		"pack": "vetta-plugin pack"
+	},
+	"devDependencies": {
+		"@vetta-org/plugin-vite": "workspace:*"
+	}
+}
