@@ -144,6 +144,34 @@ describe("codemode entry card", () => {
 		expect(screen.getByText("codemodeView.omittedChars(1234,1,234)")).toBeTruthy();
 	});
 
+	it("says so when an older version kept only the beginning of a call's result", async () => {
+		render(
+			<EmbeddedToolCallBlockView
+				block={block({
+					uiDetails: {
+						codemode: {
+							kind: "codemode",
+							durationMs: 10,
+							calls: [
+								{
+									toolName: "web_fetch",
+									inputPreview: '{"url":"https://a.dev"}',
+									status: "ok",
+									durationMs: 5,
+									summary: "x".repeat(200),
+									resultTokens: 124,
+								},
+							],
+						},
+					},
+				})}
+			/>,
+			{ wrapper: Wrapper },
+		);
+		await userEvent.click(screen.getByRole("button", { name: /count lines/ }));
+		expect(screen.getAllByText("codemodeView.legacyCut")).toHaveLength(1);
+	});
+
 	it("shows the current phase while the script is running, with no call count yet", () => {
 		render(
 			<EmbeddedToolCallBlockView

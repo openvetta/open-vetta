@@ -1,5 +1,6 @@
-import { compactCallArgument, formatCallArguments } from "@shared/conversation/codemode-runs";
+import { compactCallArgument, formatCallArguments, legacyCallCuts } from "@shared/conversation/codemode-runs";
 import type { CodemodeCallRecord } from "@vetta/coding-agent/codemode";
+import { ScrollFade } from "@vetta-org/theme-ui/shared";
 import { useTranslation } from "react-i18next";
 import { formatDurationCompact } from "./format";
 import { parseMcpTool, toolIcon, toolLabel } from "./parse-tool";
@@ -13,30 +14,41 @@ function CallText({
 	label,
 	text,
 	omittedChars,
+	legacyCut,
 	failed = false,
 }: {
 	label: string;
 	text: string;
 	omittedChars: number | undefined;
+	legacyCut: boolean;
 	failed?: boolean;
 }): JSX.Element {
 	const { t } = useTranslation("chat");
+	const note = omittedChars
+		? t("codemodeView.omittedChars", { count: omittedChars, formatted: omittedChars.toLocaleString("en-US") })
+		: legacyCut
+			? t("codemodeView.legacyCut")
+			: null;
 	return (
-		<div className="grid min-w-0 gap-0.5">
+		<div className="grid min-w-0 gap-1">
 			<div className="text-[10px] text-muted-foreground/50">{label}</div>
-			<pre
-				tabIndex={0}
-				role="region"
-				aria-label={label}
-				className={`max-h-[200px] overflow-auto whitespace-pre-wrap break-words text-[11px] leading-[1.5] ${failed ? "text-destructive/70" : "text-muted-foreground/60"}`}
-			>
-				{text}
-			</pre>
-			{omittedChars ? (
-				<div className="text-[10px] text-muted-foreground/50">
-					{t("codemodeView.omittedChars", { count: omittedChars, formatted: omittedChars.toLocaleString("en-US") })}
-				</div>
-			) : null}
+			<div className="min-w-0 rounded-md bg-muted/40">
+				<ScrollFade
+					edges="both"
+					fadeSize={20}
+					tabIndex={0}
+					role="region"
+					aria-label={label}
+					className="max-h-[200px] overflow-auto px-3 py-2"
+				>
+					<pre
+						className={`whitespace-pre-wrap break-words text-[11px] leading-[1.5] ${failed ? "text-destructive/70" : "text-muted-foreground/80"}`}
+					>
+						{text}
+					</pre>
+				</ScrollFade>
+			</div>
+			{note ? <div className="text-[10px] text-muted-foreground/70">{note}</div> : null}
 		</div>
 	);
 }
@@ -50,6 +62,7 @@ export function CodemodeCallRow({ call }: { call: CodemodeCallRecord }): JSX.Ele
 	const failed = call.status === "error";
 	const server = parseMcpTool(call.toolName)?.server;
 	const argument = compactCallArgument(call.inputPreview);
+	const legacyCuts = legacyCallCuts(call);
 	const callArguments = formatCallArguments(call.inputPreview);
 	return (
 		<details className="min-w-0 text-[11px]" open={failed || undefined} data-status={call.status}>
@@ -73,6 +86,7 @@ export function CodemodeCallRow({ call }: { call: CodemodeCallRecord }): JSX.Ele
 							label={t("codemodeView.callArguments")}
 							text={callArguments}
 							omittedChars={call.inputOmittedChars}
+							legacyCut={legacyCuts.input}
 						/>
 					) : null}
 					{call.summary ? (
@@ -80,6 +94,7 @@ export function CodemodeCallRow({ call }: { call: CodemodeCallRecord }): JSX.Ele
 							label={t("codemodeView.callResult")}
 							text={call.summary}
 							omittedChars={call.summaryOmittedChars}
+							legacyCut={legacyCuts.result}
 							failed={failed}
 						/>
 					) : null}
