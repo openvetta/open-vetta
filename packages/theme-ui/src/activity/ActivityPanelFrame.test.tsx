@@ -11,7 +11,7 @@ describe("ActivityPanelFrame", () => {
 			</ActivityPanelFrame>,
 		);
 		expect(markup).toContain("rounded-tl-xl");
-		expect(markup).toContain("border-l border-t border-border");
+		expect(markup).toContain("border-l border-t border-border/60");
 		expect(markup).not.toContain("rounded-tr-");
 		expect(markup).not.toContain("rounded-bl-");
 		expect(markup).not.toContain("rounded-br-");

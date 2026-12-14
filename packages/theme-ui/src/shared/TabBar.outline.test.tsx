@@ -56,4 +56,12 @@ describe("TabBar active outline", () => {
 		renderBar(false);
 		expect(host.querySelector("[data-connected-tab-outline]")).not.toBeNull();
 	});
+
+	it("draws the outline at the same weight as the content card border it continues", () => {
+		renderBar(false);
+		// 轮廓与卡片描边必须是同一个分量，否则两者相接的地方会多出一段更亮的线。
+		expect(host.querySelector("[data-connected-tab-outline]")?.getAttribute("class")).toContain(
+			"stroke-border/60",
+		);
+	});
 });

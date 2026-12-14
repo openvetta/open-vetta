@@ -535,10 +535,14 @@ textarea:disabled,
 	margin-left: 0;
 }
 
+/* 这条是整块结构的切分线，不是控件描边：宽度已经是 1px，再按 --border 的满对比度画，在描边偏亮的
+   主题（如 GitHub 深色 #3d444d）里会被读成一条粗线。压到 60% 后各种主题的分量一致，
+   活动面板的左/上缘同样处理（见 ActivityPanelFrame）。 */
 :root .sidebar-dock .sidebar-surface {
 	border-radius: 0;
 	border-width: 0;
 	border-right-width: 1px;
+	border-right-color: color-mix(in srgb, var(--border) 60%, transparent);
 }
 
 /* 玻璃只在 macOS 上画，其余平台按扁平画：Windows / Linux 的窗口底是不透明平涂，没有 macOS 毛玻璃窗口
