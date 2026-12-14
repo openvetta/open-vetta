@@ -1,6 +1,8 @@
 import type { AbilityType } from "@shared/lib/api";
 import {
 	Button,
+	ButtonGroup,
+	ButtonGroupItem,
 	cn,
 	DropdownMenu,
 	DropdownMenuCheckboxItem,
@@ -23,7 +25,7 @@ export function countActiveAbilityFilters(filter: AbilityFilter): number {
 	return filter.types.length + (filter.provenance === "all" ? 0 : 1);
 }
 
-/** 能力列表筛选：平时只是一个图标按钮，点开后按类型（多选）与来源（仅「公开」）筛选。 */
+/** 能力列表筛选：平时只是一个图标按钮，点开后按来源（仅「公开」，单选）与类型（多选）筛选。 */
 export function AbilityFilterMenu({
 	filter,
 	counts,
@@ -66,6 +68,28 @@ export function AbilityFilterMenu({
 				</Button>
 			</DropdownMenuTrigger>
 			<DropdownMenuContent align="end" className="w-48">
+				{showProvenance && (
+					<DropdownMenuRadioGroup
+						aria-label={t("filter.provenance")}
+						value={filter.provenance}
+						onValueChange={(value) => onChange({ ...filter, provenance: value as AbilityProvenanceFilter })}
+					>
+						{/* 菜单自己已有背景模糊，按钮组不再叠一层。 */}
+						<ButtonGroup role="presentation" blur={false} className="m-1 flex">
+							{PROVENANCE_ORDER.map((provenance) => (
+								<DropdownMenuRadioItem key={provenance} asChild value={provenance} onSelect={keepOpen}>
+									{/* 选中态由单选项的 aria-checked 表达，不再重复报「按下」。 */}
+									<ButtonGroupItem
+										active={filter.provenance === provenance}
+										aria-pressed={undefined}
+										label={t(`filter.provenanceOption.${provenance}`)}
+										className="h-6 min-w-0 flex-auto px-2 text-[12px] focus-visible:ring-0 data-highlighted:bg-foreground/[0.07] data-[active]:data-highlighted:bg-foreground/[0.1]"
+									/>
+								</DropdownMenuRadioItem>
+							))}
+						</ButtonGroup>
+					</DropdownMenuRadioGroup>
+				)}
 				<DropdownMenuLabel>{t("filter.type")}</DropdownMenuLabel>
 				{TYPE_ORDER.map((type) => {
 					const checked = filter.types.includes(type);
@@ -76,28 +100,12 @@ export function AbilityFilterMenu({
 							disabled={counts[type] === 0 && !checked}
 							onCheckedChange={() => toggleType(type)}
 							onSelect={keepOpen}
+							trailing={counts[type]}
 						>
-							<span className="flex-1">{t(`type.${type}`)}</span>
-							<span className="text-[11px] tabular-nums text-muted-foreground/50">{counts[type]}</span>
+							{t(`type.${type}`)}
 						</DropdownMenuCheckboxItem>
 					);
 				})}
-				{showProvenance && (
-					<>
-						<DropdownMenuSeparator />
-						<DropdownMenuLabel>{t("filter.provenance")}</DropdownMenuLabel>
-						<DropdownMenuRadioGroup
-							value={filter.provenance}
-							onValueChange={(value) => onChange({ ...filter, provenance: value as AbilityProvenanceFilter })}
-						>
-							{PROVENANCE_ORDER.map((provenance) => (
-								<DropdownMenuRadioItem key={provenance} value={provenance} onSelect={keepOpen}>
-									{t(`filter.provenanceOption.${provenance}`)}
-								</DropdownMenuRadioItem>
-							))}
-						</DropdownMenuRadioGroup>
-					</>
-				)}
 				<DropdownMenuSeparator />
 				<DropdownMenuItem disabled={activeCount === 0} onSelect={() => onChange(EMPTY_ABILITY_FILTER)}>
 					{t("filter.reset")}
