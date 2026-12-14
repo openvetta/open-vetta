@@ -1,12 +1,28 @@
 // Windows 的快捷方式和任务栏固定项只认图标文件，不认内存里的图片。这里把选中的应用图标
 // 写成多尺寸 .ico，供 windows-taskbar-identity.ts 引用。
 
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import type { NativeImage } from "electron";
 
 // 与 build/icon.ico 相同，覆盖任务栏、桌面与资源管理器的各档缩放。
 const ICO_SIZES = [16, 32, 48, 64, 128, 256];
+
+export interface WriteIconFileOptions {
+	/** 源图标文件路径；当目标 `.ico` 已存在且不早于源文件时直接复用，跳过 6 次同步缩放与 PNG 编码。 */
+	readonly sourcePath?: string;
+}
+
+function isIconFileUpToDate(targetPath: string, sourcePath: string): boolean {
+	try {
+		const targetStat = statSync(targetPath);
+		if (!targetStat.isFile() || targetStat.size <= 0) return false;
+		const sourceStat = statSync(sourcePath);
+		return targetStat.mtimeMs >= sourceStat.mtimeMs;
+	} catch {
+		return false;
+	}
+}
 
 /** 把各尺寸 PNG 装进一个 .ico 容器。 */
 export function encodeIco(images: ReadonlyArray<{ size: number; png: Buffer }>): Buffer {
@@ -29,7 +45,10 @@ export function encodeIco(images: ReadonlyArray<{ size: number; png: Buffer }>):
 }
 
 /** 内容没变就不写，避免每次启动都让系统重新读取图标。 */
-export function writeIconFile(path: string, image: NativeImage): void {
+export function writeIconFile(path: string, image: NativeImage, options?: WriteIconFileOptions): void {
+	if (options?.sourcePath && isIconFileUpToDate(path, options.sourcePath)) {
+		return;
+	}
 	const ico = encodeIco(
 		ICO_SIZES.map((size) => ({ size, png: image.resize({ width: size, height: size, quality: "best" }).toPNG() })),
 	);

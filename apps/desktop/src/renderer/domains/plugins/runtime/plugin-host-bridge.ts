@@ -56,6 +56,7 @@ import {
 	type PluginAppActionHandlerEntry,
 } from "./plugin-host-bridge-runtime-state.js";
 import { installPluginLogSink } from "./plugin-log-sink.js";
+import { pluginSendMessageRef } from "./plugin-send-message-ref.js";
 
 const store = getDefaultStore();
 const runtimeState = getPluginHostBridgeRuntimeState();
@@ -754,8 +755,7 @@ export function registerPluginOcrProviderHandler(options: {
 
 // ─── Conversation actions ───
 
-/** Set by useSessionManager so sendPrompt reuses the full send path. */
-export const pluginSendMessageRef = runtimeState.sendMessageRef;
+export { pluginSendMessageRef };
 
 const conversation: PluginConversationApi = {
 	sendPrompt: async (text: string): Promise<SendPromptResult> => {

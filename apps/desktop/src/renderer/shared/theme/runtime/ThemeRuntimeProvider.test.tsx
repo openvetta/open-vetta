@@ -54,22 +54,33 @@ describe("theme startup", () => {
 		};
 		federation.createInstance.mockReturnValue({ registerRemotes: vi.fn(), loadRemote: federation.loadRemote });
 		federation.loadRemote.mockResolvedValue({ default: { meta: { id: "test-theme", name: "Test", version: "1" } } });
-		vi.stubGlobal("vetta", { themes: { list: vi.fn().mockResolvedValue([themePackage]) } });
+		let listThemesCalls = 0;
+		vi.stubGlobal("vetta", {
+			themes: {
+				list: async () => {
+					listThemesCalls += 1;
+					return [themePackage];
+				},
+			},
+		});
 		render(
 			<ThemeRuntimeProvider>
 				<ThemeControls />
 			</ThemeRuntimeProvider>,
 		);
-		await screen.findByText("default:ready");
+		expect(screen.getByText("default:ready")).toBeTruthy();
+		expect(listThemesCalls).toBe(0);
 		expect(federation.createInstance).not.toHaveBeenCalled();
 		await act(async () => {
 			fireEvent.click(screen.getByRole("button", { name: "Select theme" }));
 			await vi.dynamicImportSettled();
 		});
 		await screen.findByText("test-theme:ready");
+		expect(listThemesCalls).toBe(1);
 		expect(federation.loadRemote).toHaveBeenCalledWith("test_theme/theme", { from: "runtime" });
 		await act(async () => fireEvent.click(screen.getByRole("button", { name: "Use default" })));
 		await screen.findByText("default:ready");
+		expect(listThemesCalls).toBe(1);
 		expect(localStorage.getItem("vetta-ui-theme")).toBe("default");
 	}, 30_000);
 

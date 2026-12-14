@@ -1274,7 +1274,7 @@ function ModelInfoButton({
 				// Radix 会把"焦点移出浮层"也当成关闭，于是鼠标一动浮层就没了；这里忽略焦点移动。
 				onFocusOutside={(event) => event.preventDefault()}
 				// 应用默认不可选中文字；详情里的 ID、名称等常要复制，整个浮层放开选择。
-				className="w-64 cursor-text select-text gap-3 border-border/60 bg-background/70 p-3 backdrop-blur-xl backdrop-saturate-150"
+				className="frosted-surface w-64 cursor-text select-text gap-3 border-border/60 bg-background/70 p-3 backdrop-blur-xl backdrop-saturate-150"
 			>
 				<div className="flex min-w-0 flex-col gap-0.5">
 					<div className="flex items-center gap-1.5">

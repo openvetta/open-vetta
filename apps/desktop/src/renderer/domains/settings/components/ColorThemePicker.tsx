@@ -32,12 +32,12 @@ const ThemeCard = memo(function ThemeCard({
 			type="button"
 			aria-pressed={active}
 			onClick={(event) => onSelect(theme.id, { x: event.clientX, y: event.clientY })}
-			className="group flex flex-col items-stretch gap-2 text-left"
+			className="group flex flex-col items-stretch gap-2 text-left [contain:layout_style]"
 		>
 			<div
 				className={cn(
 					// 选中描边与 StageChoiceCard 一致：隔一圈底色描一道蓝边，不跟随正在挑选的主题色。
-					"relative aspect-[16/9] w-full overflow-hidden rounded-lg border border-border/60 transition-all",
+					"relative aspect-[16/9] w-full overflow-hidden rounded-lg border border-border/60 transition-colors [contain:layout_style_paint]",
 					active ? "ring-2 ring-blue-500 ring-offset-2 ring-offset-background" : "group-hover:border-primary/40",
 				)}
 				style={{ background: palette.background }}

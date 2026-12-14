@@ -27,13 +27,24 @@ export function getAppIconId(): AppIconId {
 }
 
 /** 出厂图标走打包默认，返回 undefined 表示「用默认」。 */
-function appIconImage(id: AppIconId): NativeImage | undefined {
+function appIconAssetPath(id: AppIconId): string | undefined {
 	if (id === APP_ICON_DEFAULT) return undefined;
 	// Dock、Windows 任务栏与 Linux 窗口图标都不会给 setIcon 的图片加遮罩：
 	// macOS 用自带 824 超椭圆与边距的 -mac 版本，其余平台用自带圆角的 -round 版本。
 	const suffix = process.platform === "darwin" ? "-mac" : "-round";
-	const image = nativeImage.createFromPath(join(buildDir, "app-icons", `${id}${suffix}.png`));
+	return join(buildDir, "app-icons", `${id}${suffix}.png`);
+}
+
+function appIconImage(id: AppIconId): NativeImage | undefined {
+	const assetPath = appIconAssetPath(id);
+	if (!assetPath) return undefined;
+	const image = nativeImage.createFromPath(assetPath);
 	return image.isEmpty() ? undefined : image;
+}
+
+/** 非 macOS 的窗口图标源文件路径；用于 Windows `.ico` 缓存新鲜度校验。 */
+export function getWindowIconOverridePath(): string | undefined {
+	return process.platform === "darwin" ? undefined : appIconAssetPath(getAppIconId());
 }
 
 /** 非 macOS 的窗口图标：创建窗口时用，选了非默认图标才覆盖。 */

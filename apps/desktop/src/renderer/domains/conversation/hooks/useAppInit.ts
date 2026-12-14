@@ -5,6 +5,7 @@ import {
 	defaultImConversationCwdAtom,
 	knowledgeBaseEnabledAtom,
 	knowledgeProcessingCwdAtom,
+	persistDefaultConversationCwd,
 	SELECTED_MODEL_STORAGE_KEY,
 	selectedModelAtom,
 	sessionExecutionModeAtom,
@@ -35,6 +36,7 @@ export function useAppInit(): void {
 			}
 			if (config.defaultConversationCwd) {
 				setDefaultConversationCwd(config.defaultConversationCwd);
+				persistDefaultConversationCwd(config.defaultConversationCwd);
 			}
 			if (config.defaultImConversationCwd) {
 				setDefaultImConversationCwd(config.defaultImConversationCwd);

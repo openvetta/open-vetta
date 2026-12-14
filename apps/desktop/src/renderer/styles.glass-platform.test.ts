@@ -37,6 +37,10 @@ function mount(platform: "mac" | "windows" | "linux", slot: "tooltip" | "popover
 		<div data-slot="button-group" data-variant="glass" data-splash-floating="" data-testid="splash-floating"></div>
 		<div data-slot="dropdown-menu-content" data-variant="glass"></div>
 		<div data-slot="dropdown-menu-sub-content" data-variant="glass"></div>
+		<div class="overlay-backdrop" data-testid="overlay-backdrop"></div>
+		<div data-slot="stage-dialog-overlay"></div>
+		<div class="frosted-surface" data-testid="frosted-class"></div>
+		<div data-slot="frosted-surface"></div>
 		<div data-chat-doodle="" data-testid="doodle"></div>
 		<div class="sidebar-dock"><div class="sidebar-top-bar" data-testid="sidebar-top-bar"></div></div>
 		<div data-slot="button-group" data-variant="glass" data-chrome-group="true" data-testid="chrome-group"></div>
@@ -128,6 +132,20 @@ describe("glass is only drawn on macOS", () => {
 			const group = root.querySelector<HTMLElement>('[data-testid="settings-action"]');
 			expect(group && getComputedStyle(group).backgroundColor).toBe("rgba(0, 0, 0, 0)");
 		});
+
+		it(`overlay backdrops, stage dialog overlay, and frosted surfaces on ${platform} disable backdrop-filter and use opaque fills`, () => {
+			const root = mount(platform, "tooltip");
+			const rules = glassPlatformRules();
+			expect(rules).toContain(".overlay-backdrop");
+			expect(rules).toContain('[data-slot="stage-dialog-overlay"]');
+			expect(rules).toContain(".frosted-surface");
+			expect(rules).toContain('[data-slot="frosted-surface"]');
+			const frostedByClass = root.querySelector<HTMLElement>('[data-testid="frosted-class"]');
+			expect(frostedByClass && getComputedStyle(frostedByClass).backgroundColor).toBe("var(--popover)");
+			expect(computed(root, "frosted-surface").backgroundColor).toBe("var(--popover)");
+			const overlay = root.querySelector<HTMLElement>('[data-testid="overlay-backdrop"]');
+			expect(overlay && getComputedStyle(overlay).backgroundColor).toBe("rgba(0, 0, 0, 0.48)");
+		});
 	}
 
 	it("macOS keeps the glass layers", () => {
@@ -148,5 +166,12 @@ describe("glass is only drawn on macOS", () => {
 		expect(doodle && getComputedStyle(doodle).visibility).toBe("visible");
 		document.documentElement.removeAttribute("data-resizing");
 		expect(hairlineStroke(root)).toBe("rgb(0, 0, 0)");
+	});
+
+	it("avoids universal *:hover / *:focus-within scrollbar rules in styles.css", () => {
+		expect(stylesCss).not.toMatch(/\*:hover[^{]*\{[^}]*scrollbar-color/);
+		expect(stylesCss).not.toMatch(/\*:focus-within[^{]*\{[^}]*scrollbar-color/);
+		expect(stylesCss).not.toContain("*:hover::-webkit-scrollbar-thumb");
+		expect(stylesCss).not.toContain("*:focus-within::-webkit-scrollbar-thumb");
 	});
 });

@@ -65,7 +65,7 @@ export function useProjectsPanelModel({
 		loadSessions,
 		removePinnedSessions,
 	} = useProjects();
-	const teamSidebar = useTeamSidebarConversations(projects.map((project) => project.cwd));
+	const teamSidebar = useTeamSidebarConversations();
 	const activeSessionPathValue = useAtomValue(activeSessionPathAtom);
 	const pendingSessionPath = useAtomValue(pendingSessionPathAtom);
 	const activeSessionCwd = useAtomValue(activeSessionCwdAtom);
@@ -577,6 +577,8 @@ export function useProjectsPanelModel({
 		}
 	}, [activeTeamSessionId, expandProject, expandedProjects, projectSidebarSessions]);
 
+	const defaultSessionsLoaded = Boolean(defaultSessionsCwd && sessionsMap.has(defaultSessionsCwd));
+
 	return {
 		activeSessionPath,
 		activeTeamSessionId,
@@ -587,16 +589,14 @@ export function useProjectsPanelModel({
 		defaultSessions: flatConversations?.sessions ?? defaultSessions,
 		defaultSessionsCwd: defaultSessionsCwd ?? "",
 		defaultSessionsLoading:
-			Boolean(
-				defaultSessionsCwd && sessionLoadingCwds.has(defaultSessionsCwd) && !sessionsMap.has(defaultSessionsCwd),
-			) ||
-			(defaultConversationSource === "conversation" && teamSidebar.loading),
+			Boolean(defaultSessionsCwd && sessionLoadingCwds.has(defaultSessionsCwd) && !defaultSessionsLoaded) ||
+			(defaultConversationSource === "conversation" && !defaultSessionsLoaded && teamSidebar.loading),
 		expandedBatchProjects,
 		expandedProjects,
 		userProjects: visibleUserProjects,
 		imCwd,
 		projectSessions: (cwd) => projectSidebarSessions.get(cwd) ?? [],
-		projectSessionsLoading: (cwd) => (sessionLoadingCwds.has(cwd) && !sessionsMap.has(cwd)) || teamSidebar.loading,
+		projectSessionsLoading: (cwd) => !sessionsMap.has(cwd) && (sessionLoadingCwds.has(cwd) || teamSidebar.loading),
 		projectsLoading: !projectsInitialized,
 		sessionGrouping,
 		actions: {

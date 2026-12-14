@@ -1,4 +1,4 @@
-import { ContextMenuView } from "@vetta-org/theme-ui/shared";
+import { ContextMenuView } from "@vetta-org/theme-ui/shared/ContextMenuView";
 import { SidebarSectionActionButton } from "@vetta-org/theme-ui/sidebar/SidebarSectionActionButton";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";

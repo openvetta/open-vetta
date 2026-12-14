@@ -11,6 +11,9 @@
 /* Host design-system primitives live in @vetta-org/ui; re-exports under
    desktop-app no longer contain className literals for Tailwind to see. */
 @source "../../../../packages/ui/src/**/*.{ts,tsx}";
+@source not "**/*.test.*";
+@source not "../../../../packages/theme-ui/src/**/*.test.*";
+@source not "../../../../packages/ui/src/**/*.test.*";
 
 /* 早期系统插件贡献的侧边栏图标。
  *
@@ -462,18 +465,8 @@ textarea:disabled,
 	cursor: var(--cursor-diagonal-resize-flipped);
 }
 
-/* macOS-style overlay scrollbars: hidden by default, fade in on hover.
-   Width/height stays reserved so layout doesn't shift; only thumb opacity changes. */
-* {
-	scrollbar-width: thin;
-	scrollbar-color: transparent transparent;
-}
-*:hover,
-*:focus-within {
-	scrollbar-color: color-mix(in srgb, var(--muted-foreground) 35%, transparent)
-		transparent;
-}
-
+/* Subtle static scrollbars: avoid universal *:hover / *:focus-within rules that
+   invalidate inherited styles across hovered ancestor chains on every scroll tick. */
 ::-webkit-scrollbar {
 	width: 8px;
 	height: 8px;
@@ -482,24 +475,17 @@ textarea:disabled,
 	background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-	background: transparent;
+	background: color-mix(in srgb, var(--muted-foreground) 25%, transparent);
 	border-radius: 4px;
 	border: 2px solid transparent;
 	background-clip: padding-box;
-	transition: background-color 0.2s ease;
+}
+::-webkit-scrollbar-thumb:hover {
+	background: color-mix(in srgb, var(--muted-foreground) 50%, transparent);
+	background-clip: padding-box;
 }
 ::-webkit-scrollbar-corner {
 	background: transparent;
-}
-/* Show thumb only when the scrollable container is hovered or focused. */
-*:hover::-webkit-scrollbar-thumb,
-*:focus-within::-webkit-scrollbar-thumb {
-	background: color-mix(in srgb, var(--muted-foreground) 35%, transparent);
-	background-clip: padding-box;
-}
-*:hover::-webkit-scrollbar-thumb:hover {
-	background: color-mix(in srgb, var(--muted-foreground) 60%, transparent);
-	background-clip: padding-box;
 }
 
 /* Fully hide scrollbar (still scrollable). Unlayered so it overrides the
@@ -750,6 +736,30 @@ textarea:disabled,
 
 :root[data-mode="dark"] .overlay-backdrop {
 	background-color: rgb(0 0 0 / 0.18);
+}
+
+/* Windows / Linux 上全屏或浮层 backdrop-filter 会强制软件/跨层重合成，显著拖慢弹窗与滚动；
+   非 mac 平台一律去掉背景模糊并提高实色/半透明底不透明度，保持清晰层次。 */
+:root:not([data-platform="mac"]) .overlay-backdrop {
+	backdrop-filter: none !important;
+	-webkit-backdrop-filter: none !important;
+	background-color: rgb(0 0 0 / 0.28);
+}
+
+:root:not([data-platform="mac"])[data-mode="dark"] .overlay-backdrop {
+	background-color: rgb(0 0 0 / 0.48);
+}
+
+:root:not([data-platform="mac"]) [data-slot="stage-dialog-overlay"] {
+	backdrop-filter: none !important;
+	-webkit-backdrop-filter: none !important;
+	background-color: color-mix(in srgb, var(--background) 94%, transparent);
+}
+
+:root:not([data-platform="mac"]) :is(.frosted-surface, [data-slot="frosted-surface"]) {
+	backdrop-filter: none !important;
+	-webkit-backdrop-filter: none !important;
+	background-color: var(--popover);
 }
 
 /* 明暗切换期间先遮住原生 vibrancy（它由主进程翻转，动不了也不进 View Transition 快照，
@@ -1202,11 +1212,13 @@ a {
 	}
 }
 
-[data-slot="dialog-overlay"][data-state="open"] {
+[data-slot="dialog-overlay"][data-state="open"],
+[data-slot="stage-dialog-overlay"][data-state="open"] {
 	animation: vetta-dialog-overlay-in 200ms ease-out;
 }
 
-[data-slot="dialog-overlay"][data-state="closed"] {
+[data-slot="dialog-overlay"][data-state="closed"],
+[data-slot="stage-dialog-overlay"][data-state="closed"] {
 	animation: vetta-dialog-overlay-out 150ms ease-in;
 }
 
@@ -1288,6 +1300,8 @@ a {
 @media (prefers-reduced-motion: reduce) {
 	[data-slot="dialog-overlay"][data-state="open"],
 	[data-slot="dialog-overlay"][data-state="closed"],
+	[data-slot="stage-dialog-overlay"][data-state="open"],
+	[data-slot="stage-dialog-overlay"][data-state="closed"],
 	[data-slot="dialog-content"][data-state="open"],
 	[data-slot="dialog-content"][data-state="closed"],
 	[data-slot="dialog-stage"][data-state="open"],

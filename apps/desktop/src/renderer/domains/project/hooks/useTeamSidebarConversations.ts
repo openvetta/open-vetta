@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { DesktopTeamSidebarConversation } from "../../../../shared/sidebar-conversation";
 import { teamSidebarConversationsAtom } from "../store/team-conversations-atom";
 
-export function useTeamSidebarConversations(projectPaths: readonly string[]): {
+export function useTeamSidebarConversations(_projectPaths?: readonly string[]): {
 	readonly conversations: readonly DesktopTeamSidebarConversation[];
 	readonly loading: boolean;
 } {
@@ -13,10 +13,8 @@ export function useTeamSidebarConversations(projectPaths: readonly string[]): {
 	const publishConversations = useSetAtom(teamSidebarConversationsAtom);
 	const [loading, setLoading] = useState(true);
 	const requestRevisionRef = useRef(0);
-	const projectPathsKey = [...projectPaths].sort().join("\u0000");
 
 	const load = useCallback(() => {
-		void projectPathsKey;
 		const requestRevision = ++requestRevisionRef.current;
 		// loading 只代表首次加载：Team 发起会话期间会连续派发多次变更事件，
 		// 刷新时若回到 loading，侧栏会整段换成骨架屏再换回，造成闪烁。
@@ -31,7 +29,7 @@ export function useTeamSidebarConversations(projectPaths: readonly string[]): {
 			.finally(() => {
 				if (requestRevisionRef.current === requestRevision) setLoading(false);
 			});
-	}, [projectPathsKey, publishConversations]);
+	}, [publishConversations]);
 
 	useEffect(() => {
 		load();

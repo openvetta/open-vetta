@@ -78,3 +78,10 @@
 		black 100%
 	);
 }
+
+/* 非 mac 平台（Windows / Linux）禁用三层整屏 mask-image：滚动容器带蒙版会迫使 Chromium
+   每帧分配全视口离屏合成面，在 Windows 高分屏下会显著拖低滚动帧率。 */
+:root:not([data-platform="mac"]) .message-feed-fade {
+	mask-image: none;
+	-webkit-mask-image: none;
+}

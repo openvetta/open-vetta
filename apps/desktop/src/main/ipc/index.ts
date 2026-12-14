@@ -3,6 +3,7 @@ import type { ActionApprovalBroker } from "../app-actions/approval-broker.js";
 import { getMessageAnnotationService } from "../message-annotations/host.js";
 import { registerNotificationIpc } from "../notifications/index.js";
 import type { PluginActionService } from "../plugins/plugin-action-service.js";
+import type { DesktopRemoteAccessManager } from "../remote-control/desktop-remote-access-manager.js";
 import { registerAbilitiesIpc } from "./abilities.js";
 import { registerActionApprovalIpc } from "./action-approval.js";
 import { registerAgentTeamsIpc } from "./agent-teams.js";
@@ -56,10 +57,12 @@ interface IpcTeardown {
 	teardownActionApproval: () => void;
 	teardownAppMonitor: () => void;
 	teardownSession: () => void;
+	warmSessionRuntime: () => void;
 	teardownSettings: () => void;
 	teardownUpdater: () => void;
 	teardownSkills: () => void;
 	teardownSpeechInput: () => void;
+	preloadSpeechInput: () => Promise<void>;
 	teardownThemes: () => void;
 	teardownDialog: () => void;
 	teardownClipboard: () => void;
@@ -99,9 +102,11 @@ export function registerAllIpc(
 	options: {
 		actionApprovalBroker: ActionApprovalBroker;
 		pluginActionService: PluginActionService;
-		remoteAccessManager: import("../remote-control/desktop-remote-access-manager.js").DesktopRemoteAccessManager;
+		remoteAccessManager: DesktopRemoteAccessManager;
 	},
 ): IpcTeardown {
+	const sessionIpc = registerSessionIpc(webContents);
+	const speechInputIpc = registerSpeechInputIpc(webContents);
 	return {
 		teardownBrowserCapture: registerBrowserCaptureIpc(webContents),
 		teardownMessageAnnotations: registerMessageAnnotationsIpc(webContents, getMessageAnnotationService()),
@@ -110,11 +115,13 @@ export function registerAllIpc(
 		teardownAgentTeams: registerAgentTeamsIpc(),
 		teardownActionApproval: registerActionApprovalIpc(options.actionApprovalBroker),
 		teardownAppMonitor: registerAppMonitorIpc(),
-		teardownSession: registerSessionIpc(webContents),
+		teardownSession: sessionIpc.teardown,
+		warmSessionRuntime: sessionIpc.warmRuntime,
 		teardownSettings: registerSettingsIpc(),
 		teardownUpdater: registerUpdaterIpc(),
 		teardownSkills: registerSkillsIpc(),
-		teardownSpeechInput: registerSpeechInputIpc(webContents),
+		teardownSpeechInput: speechInputIpc.teardown,
+		preloadSpeechInput: speechInputIpc.preload,
 		teardownThemes: registerThemesIpc(),
 		teardownDialog: registerDialogIpc(),
 		teardownClipboard: registerClipboardIpc(),

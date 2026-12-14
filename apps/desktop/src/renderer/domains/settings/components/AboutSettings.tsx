@@ -4,7 +4,7 @@ import { useUpdateCheckerModel } from "@shared/hooks/useUpdateCheckerModel";
 import { UpdateCheckerAction } from "@vetta-org/theme-ui/overlays";
 import { type AboutSettingsLink, AboutSettingsView } from "@vetta-org/theme-ui/settings";
 import { useTranslation } from "react-i18next";
-import { APP_ICON_PREVIEWS } from "../app-icon-previews";
+import { useAppIconPreview } from "../useAppIconPreview";
 import { SETTINGS_SECTION } from "../registry";
 import { useSettingsPageHeader } from "./useSettingsPageHeader";
 import { SquircleIcon } from "./SquircleIcon";
@@ -30,6 +30,7 @@ function openExternal(url: string): () => void {
 export function AboutSettings(): JSX.Element {
 	const { t } = useTranslation("settings");
 	const { iconId } = useAppIcon();
+	const iconPreview = useAppIconPreview(iconId);
 	const updates = useUpdateCheckerModel();
 	useSettingsPageHeader({ title: t("tabAbout") });
 
@@ -73,7 +74,7 @@ export function AboutSettings(): JSX.Element {
 
 	return (
 		<AboutSettingsView
-			appIcon={<SquircleIcon src={APP_ICON_PREVIEWS[iconId]} className="size-20" />}
+			appIcon={<SquircleIcon src={iconPreview} className="size-20" />}
 			appName="Vetta"
 			versionText={updates.currentVersion ? t("aboutVersion", { version: updates.currentVersion }) : ""}
 			labels={{

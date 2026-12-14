@@ -55,7 +55,7 @@ export function ChatAppearanceSettings({ chatBackgroundId, chatBackgroundOptions
 		<SettingSection section={section} title={t(section.titleKey)}>
 			{/* 预览从卡片边缘缩进来，自己成一块圆角图，上方补一行标题跟下面的设置行对齐。 */}
 			<div className="px-4 pt-2.5 pb-2 text-[13px] font-medium text-foreground">{t("chatAppearancePreview")}</div>
-			<div className="relative isolate mx-4 mb-3 flex min-h-36 items-center justify-end overflow-hidden rounded-xl bg-background px-5 py-6">
+			<div className="relative isolate mx-4 mb-3 flex h-36 items-center justify-end overflow-hidden rounded-xl bg-background px-5 py-6 [contain:strict] [content-visibility:auto] [contain-intrinsic-size:auto_144px]">
 				{Backdrop || pluginBackground ? (
 					<>
 						{Backdrop ? <Backdrop fade="none" /> : null}
