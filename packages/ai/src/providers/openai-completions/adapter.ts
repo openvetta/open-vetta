@@ -57,6 +57,8 @@ export function createOpenAICompatibleAdapter<TApi extends Api>(
 			structuredOutput: false,
 			parallelToolCalls: true,
 		},
+		// Every mapped model keeps its gatewayUrl and reaches createOpenAICompletionsClient.
+		honorsGatewayUrl: true,
 		async streamSimple(request: ModelCallRequest<TApi, SimpleStreamOptions>) {
 			const { model, context, options } = request;
 			const apiKey = requireProviderCredential(model, options?.apiKey || getEnvApiKey(model.provider));

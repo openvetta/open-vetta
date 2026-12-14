@@ -40,6 +40,7 @@ export const anthropicAdapter: LanguageModelAdapter<"anthropic-messages", Anthro
 		reasoning: true,
 		parallelToolCalls: true,
 	},
+	honorsGatewayUrl: true,
 	async streamSimple(request: ModelCallRequest<"anthropic-messages", SimpleStreamOptions>) {
 		const { model, context, options } = request;
 		const apiKey = requireProviderCredential(model, options?.apiKey || getEnvApiKey(model.provider));
