@@ -8,17 +8,12 @@ import {
 	MODE_STORAGE_KEY,
 	type ResolvedMode,
 	resolveThemeMode,
+	storeThemeId,
 	THEME_STORAGE_KEY,
 	type ThemeTransitionOptions,
 	withThemeTransition,
 } from "../theme/apply";
-import { DEFAULT_THEME_ID, resolveThemeId, THEMES } from "../theme/themes";
-
-const COLOR_THEME_LABEL_KEYS = {
-	mono: "colorThemes.mono",
-	default: "colorThemes.default",
-	sand: "colorThemes.sand",
-} as const;
+import { DEFAULT_THEME_ID, getTheme, listThemes, resolveThemeId, themeLabel } from "../theme/themes";
 
 function getThemeSnapshot(): DesktopThemeSnapshot {
 	const storedMode = localStorage.getItem(MODE_STORAGE_KEY);
@@ -78,13 +73,20 @@ export function useThemeActions(): ThemeActions {
 				appliedMode === "light" || appliedMode === "dark"
 					? appliedMode
 					: resolveThemeMode((localStorage.getItem(MODE_STORAGE_KEY) as ThemeMode | null) ?? "dark");
-			localStorage.setItem(THEME_STORAGE_KEY, nextName);
+			storeThemeId(nextName);
+			const onlyMode = getTheme(nextName).onlyMode;
+			if (onlyMode && onlyMode !== resolved) {
+				// 只有一种明暗的主题在另一种明暗下看不出变化，选中它就切到它能用的那一种。
+				setThemeNameAtom(nextName);
+				void setMode(onlyMode, transitionOptions, nextName);
+				return;
+			}
 			withThemeTransition(() => {
 				setThemeNameAtom(nextName);
 				applyTheme(resolved, nextName);
 			}, transitionOptions);
 		},
-		[setThemeNameAtom],
+		[setMode, setThemeNameAtom],
 	);
 
 	return useMemo(() => ({ setMode, setThemeName }), [setMode, setThemeName]);
@@ -160,7 +162,7 @@ export function useThemeController(): void {
 			if (requestedMode !== undefined) {
 				if (typeof themeId === "string") {
 					const nextThemeId = resolveThemeId(themeId);
-					localStorage.setItem(THEME_STORAGE_KEY, nextThemeId);
+					storeThemeId(nextThemeId);
 					setThemeNameAtom(nextThemeId);
 					await setMode(requestedMode, undefined, nextThemeId);
 					return getThemeSnapshot();
@@ -182,13 +184,7 @@ export function useThemeController(): void {
 	useEffect(() => {
 		return window.vetta.theme.onHelpRequested(() => ({
 			state: getThemeSnapshot(),
-			themes: THEMES.map(({ id, label }) => {
-				const labelKey = COLOR_THEME_LABEL_KEYS[id as keyof typeof COLOR_THEME_LABEL_KEYS];
-				return {
-					id,
-					label: labelKey ? i18n.t(`settings:${labelKey}`) : label,
-				};
-			}),
+			themes: listThemes().map((theme) => ({ id: theme.id, label: themeLabel(theme, i18n.t) })),
 		}));
 	}, []);
 }

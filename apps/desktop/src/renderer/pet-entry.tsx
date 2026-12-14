@@ -1,14 +1,14 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { PetApp } from "./domains/pet/components/PetApp";
-import { applyInitialTheme, applyStoredTheme, MODE_STORAGE_KEY, THEME_STORAGE_KEY } from "./shared/theme/apply";
+import { applyInitialTheme, applyStoredTheme, isThemeStorageKey, MODE_STORAGE_KEY } from "./shared/theme/apply";
 import "./styles.css";
 import "./pet-shell.css";
 
 applyInitialTheme();
 
 window.addEventListener("storage", (event) => {
-	if (event.key !== MODE_STORAGE_KEY && event.key !== THEME_STORAGE_KEY) return;
+	if (!isThemeStorageKey(event.key)) return;
 	applyStoredTheme();
 });
 

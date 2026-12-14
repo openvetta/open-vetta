@@ -107,6 +107,7 @@ import type {
 	PluginServiceRequest,
 	PluginServiceResponse,
 	PluginServiceStatus,
+	PluginThemeFile,
 } from "@vetta-org/plugin-sdk";
 
 export type {
@@ -159,17 +160,26 @@ export interface PluginNpmDistribution {
 	integrity?: string;
 }
 
+/** 插件携带的一个配色主题；颜色已在主进程校验过，`label` 可能是 `%key%` 占位符。 */
+export interface InstalledPluginTheme extends PluginThemeFile {
+	id: string;
+	label: string;
+}
+
 export interface InstalledPlugin {
 	id: string;
 	name: string;
 	version: string;
 	activeVersion: string;
 	pluginApiVersion: string;
-	entryUrl: string;
-	moduleFederation: {
+	/** 只带主题的插件没有代码，`entryUrl` 与 `moduleFederation` 同时缺省。 */
+	entryUrl?: string;
+	moduleFederation?: {
 		remoteName: string;
 		expose: string;
 	};
+	/** 旧宿主写入的注册表没有这个字段，按没有主题处理。 */
+	themes?: InstalledPluginTheme[];
 	agent?: PluginAgentManifest;
 	/** Host-managed executable dependencies declared by this plugin. */
 	cliProviders?: PluginCliProviderManifest[];

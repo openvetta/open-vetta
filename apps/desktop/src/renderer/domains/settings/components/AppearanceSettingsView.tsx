@@ -10,7 +10,7 @@ import {
 	type NewSessionTextureId,
 } from "@shared/theme/new-session-texture";
 import type { OrnamentId } from "@shared/theme/ornament";
-import type { ThemeDef } from "@shared/theme/tokens";
+import { previewPalette } from "@shared/theme/themes";
 import { memo, useEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import themeLock from "../assets/theme-lock.webp";
@@ -19,6 +19,7 @@ import { MotionSelect, SettingHeading, SettingRow, SettingSection } from "@vetta
 import { AppIconPicker } from "./AppIconPicker";
 import { ChatAppearanceSettings } from "./ChatAppearanceSettings";
 import type {
+	AppearanceColorThemeOption,
 	AppearanceOrnamentOption,
 	AppearanceLanguageOption,
 	AppearanceModeOption,
@@ -201,11 +202,11 @@ const ThemeCard = memo(function ThemeCard({
 	active,
 	onSelect,
 }: {
-	theme: ThemeDef;
+	theme: AppearanceColorThemeOption;
 	active: boolean;
 	onSelect: (id: string, point: SelectionPoint) => void;
 }): JSX.Element {
-	const palette = theme.dark;
+	const palette = previewPalette(theme);
 	const colors = [palette.primary, palette.accent, palette.ring, palette.chart1, palette.chart2];
 	return (
 		<button
@@ -273,6 +274,7 @@ const ThemeCard = memo(function ThemeCard({
 			</div>
 			<span className={cn("text-[12px] transition-colors", active ? "font-medium text-foreground" : "text-muted-foreground")}>
 				{theme.label}
+				{theme.hint && <span className="block truncate text-[11px] font-normal text-muted-foreground">{theme.hint}</span>}
 			</span>
 		</button>
 	);

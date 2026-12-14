@@ -26,6 +26,11 @@ export type {
 	PluginNetworkManifest,
 	PluginSkillPresentation,
 	PluginSkillPresentationRule,
+	PluginThemeColorToken,
+	PluginThemeFile,
+	PluginThemeManifest,
+	PluginThemeShadowToken,
+	PluginThemeTokens,
 } from "./manifest.js";
 
 // File explorer

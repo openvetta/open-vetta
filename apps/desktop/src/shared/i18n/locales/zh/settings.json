@@ -1239,6 +1239,8 @@
   "uiThemeDefault": "默认主题",
   "uiThemeDefaultHint": "使用标准桌面界面",
   "uiThemeUnavailable": "尽请期待",
+  "colorThemeDarkOnly": "仅深色",
+  "colorThemeLightOnly": "仅浅色",
   "colorThemes": {
     "mono": "默认",
     "default": "经典",

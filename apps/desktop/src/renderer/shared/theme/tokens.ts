@@ -28,6 +28,10 @@ export interface ThemeDef {
 	label: string;
 	light: TokenSet;
 	dark: TokenSet;
+	/** 只为一种明暗设计的主题：另一种明暗沿用默认主题的颜色，选中它时会切到这一种。 */
+	onlyMode?: "light" | "dark";
+	/** 携带这个主题的插件名；内置主题没有。 */
+	pluginName?: string;
 }
 
 // TokenSet 字段名 → CSS 变量名 的映射。

@@ -1,8 +1,9 @@
+import { useColorThemes } from "@shared/hooks/useColorThemes";
 import { useLanguage } from "@shared/hooks/useLanguage";
 import { useTheme } from "@shared/hooks/useTheme";
 import { cn } from "@shared/lib/utils";
 import type { ThemeMode } from "@shared/store/atoms";
-import { THEMES } from "@shared/theme/themes";
+import { previewPalette } from "@shared/theme/themes";
 import type { ThemeDef } from "@shared/theme/tokens";
 import type { LanguagePreference } from "@/shared/i18n/config";
 import { type MouseEvent, useMemo } from "react";
@@ -39,12 +40,6 @@ const MODE_OPTIONS = [
 	},
 ] as const;
 
-const COLOR_THEME_LABEL_KEYS = {
-	mono: "colorThemes.mono",
-	default: "colorThemes.default",
-	sand: "colorThemes.sand",
-} as const;
-
 function CompactThemeCard({
 	theme,
 	label,
@@ -56,7 +51,7 @@ function CompactThemeCard({
 	active: boolean;
 	onSelect: (id: string, event: MouseEvent<HTMLButtonElement>) => void;
 }): JSX.Element {
-	const palette = theme.dark;
+	const palette = previewPalette(theme);
 	const swatches = [palette.primary, palette.accent, palette.ring, palette.chart1];
 	return (
 		<button
@@ -149,17 +144,7 @@ export function LanguageAppearanceStep(): JSX.Element {
 		[t],
 	);
 
-	const themes = useMemo(
-		() =>
-			THEMES.map((theme) => {
-				const labelKey = COLOR_THEME_LABEL_KEYS[theme.id as keyof typeof COLOR_THEME_LABEL_KEYS];
-				return {
-					...theme,
-					label: labelKey ? t(`settings:${labelKey}`) : theme.label,
-				};
-			}),
-		[t],
-	);
+	const themes = useColorThemes();
 
 	return (
 		<div className="flex w-full flex-col gap-5">

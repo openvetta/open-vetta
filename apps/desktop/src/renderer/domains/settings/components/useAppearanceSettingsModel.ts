@@ -1,5 +1,6 @@
 import { useAppIcon } from "@shared/hooks/useAppIcon";
 import { useChatBackground } from "@shared/hooks/useChatBackground";
+import { useColorThemes } from "@shared/hooks/useColorThemes";
 import { useHeroOrnament } from "@shared/hooks/useHeroOrnament";
 import { useLanguage } from "@shared/hooks/useLanguage";
 import { useNewSessionTexture } from "@shared/hooks/useNewSessionTexture";
@@ -10,7 +11,6 @@ import { CHAT_BACKGROUND_CATALOG, type ChatBackgroundId } from "@shared/theme/ch
 import { NEW_SESSION_TEXTURE_CATALOG, type NewSessionTextureId } from "@shared/theme/new-session-texture";
 import { ORNAMENT_CATALOG, type OrnamentId } from "@shared/theme/ornament";
 import { useThemeRuntime } from "@shared/theme/runtime";
-import { THEMES } from "@shared/theme/themes";
 import type { ThemeDef } from "@shared/theme/tokens";
 import { useAtom } from "jotai";
 import { useMemo } from "react";
@@ -40,6 +40,11 @@ export interface AppearanceLanguageOption {
 	alt: string;
 	native: string;
 	value: LanguagePreference;
+}
+
+export interface AppearanceColorThemeOption extends ThemeDef {
+	/** 主题来自哪个插件、是否只有一种明暗；内置主题没有。 */
+	hint?: string;
 }
 
 export interface AppearanceUiThemeOption {
@@ -136,7 +141,7 @@ export interface AppearanceSettingsModel {
 	textureId: NewSessionTextureId;
 	textureOptions: AppearanceTextureOption[];
 	themeName: string;
-	themes: ThemeDef[];
+	themes: AppearanceColorThemeOption[];
 	uiThemes: AppearanceUiThemeOption[];
 	uiZoom: { default: number; factor: number; stepIndex: number; steps: readonly number[] };
 }
@@ -187,12 +192,6 @@ const UI_THEME_OPTIONS = [
 		preview: defaultThemePreview,
 	},
 ] as const;
-
-const COLOR_THEME_LABEL_KEYS = {
-	mono: "colorThemes.mono",
-	default: "colorThemes.default",
-	sand: "colorThemes.sand",
-} as const;
 
 export function useAppearanceSettingsModel(): AppearanceSettingsModel {
 	const { mode, themeName, setMode, setThemeName } = useTheme();
@@ -293,16 +292,16 @@ export function useAppearanceSettingsModel(): AppearanceSettingsModel {
 		[t, textureId],
 	);
 
-	const themes = useMemo(
+	const colorThemes = useColorThemes();
+	const themes = useMemo<AppearanceColorThemeOption[]>(
 		() =>
-			THEMES.map((theme) => {
-				const labelKey = COLOR_THEME_LABEL_KEYS[theme.id as keyof typeof COLOR_THEME_LABEL_KEYS];
-				return {
-					...theme,
-					label: labelKey ? t(labelKey) : theme.label,
-				};
+			colorThemes.map((theme) => {
+				if (!theme.pluginName) return theme;
+				const modeHint =
+					theme.onlyMode && t(theme.onlyMode === "dark" ? "colorThemeDarkOnly" : "colorThemeLightOnly");
+				return { ...theme, hint: [theme.pluginName, modeHint].filter(Boolean).join(" · ") };
 			}),
-		[t],
+		[colorThemes, t],
 	);
 
 	const labels = useMemo(

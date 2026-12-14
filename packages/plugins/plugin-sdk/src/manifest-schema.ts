@@ -408,14 +408,26 @@ export const PluginModuleFederationManifestSchema = Type.Object(
 	{ additionalProperties: true },
 );
 
+/** A color theme shipped by the plugin; the colors live in the referenced JSON file (see `theme.ts`). */
+export const PluginThemeManifestSchema = Type.Object(
+	{
+		id: PluginIdSchema,
+		label: NonWhitespaceStringSchema,
+		path: NonWhitespaceStringSchema,
+	},
+	{ additionalProperties: false },
+);
+
 export const PluginManifestSchema = Type.Object(
 	{
 		id: PluginIdSchema,
 		name: NonWhitespaceStringSchema,
 		version: PluginVersionSchema,
 		pluginApiVersion: NonWhitespaceStringSchema,
-		entry: NonWhitespaceStringSchema,
-		moduleFederation: PluginModuleFederationManifestSchema,
+		/** Omitted together with `moduleFederation` by plugins that only ship `themes`. */
+		entry: Type.Optional(NonWhitespaceStringSchema),
+		moduleFederation: Type.Optional(PluginModuleFederationManifestSchema),
+		themes: Type.Optional(Type.Array(PluginThemeManifestSchema, { maxItems: 64 })),
 		agent: Type.Optional(PluginAgentManifestSchema),
 		providers: Type.Optional(PluginProvidersManifestSchema),
 		styles: Type.Optional(Type.Array(NonWhitespaceStringSchema)),
@@ -462,5 +474,6 @@ export type PluginServiceRuntimeKind = "managed-binary" | "host-node";
 export type PluginProvidersManifest = Static<typeof PluginProvidersManifestSchema>;
 export type PluginNetworkManifest = Static<typeof PluginNetworkManifestSchema>;
 export type PluginBrowserManifest = Static<typeof PluginBrowserManifestSchema>;
+export type PluginThemeManifest = Static<typeof PluginThemeManifestSchema>;
 export type PluginManifestInput = Static<typeof PluginManifestSchema>;
 export type PluginManifest = PluginManifestInput;

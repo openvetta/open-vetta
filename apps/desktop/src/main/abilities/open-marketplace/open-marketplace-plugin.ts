@@ -26,6 +26,14 @@ function stringArray(value: unknown, field: string): string[] {
 	return Array.from(new Set(value.map((entry) => (entry as string).trim())));
 }
 
+function declaredThemePaths(value: unknown): string[] {
+	if (value === undefined) return [];
+	if (!Array.isArray(value)) throw new Error("Invalid open marketplace plugin themes");
+	return value.map((theme: unknown) =>
+		requireString(theme && typeof theme === "object" && "path" in theme ? theme.path : undefined, "themes.path"),
+	);
+}
+
 function resolvePackageFile(sourceDir: string, path: string, field: string): string {
 	const normalized = normalizeMarketplaceSourcePath(path);
 	const target = resolve(sourceDir, normalized);
@@ -63,7 +71,12 @@ export function validateOpenMarketplacePlugin(
 	}
 	requireString(manifest.name, "name");
 	const apiVersion = requireString(manifest.pluginApiVersion, "pluginApiVersion");
-	resolvePackageFile(sourceDir, requireString(manifest.entry, "entry"), "entry");
+	const themePaths = declaredThemePaths(manifest.themes);
+	// 只带主题的插件没有代码，可以不声明 entry。
+	if (manifest.entry !== undefined || themePaths.length === 0) {
+		resolvePackageFile(sourceDir, requireString(manifest.entry, "entry"), "entry");
+	}
+	for (const themePath of themePaths) resolvePackageFile(sourceDir, themePath, "theme");
 	for (const style of stringArray(manifest.styles, "styles")) resolvePackageFile(sourceDir, style, "style");
 	return {
 		api_version: apiVersion,

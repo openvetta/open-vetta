@@ -1239,6 +1239,8 @@
   "uiThemeDefault": "Default theme",
   "uiThemeDefaultHint": "Use the standard desktop interface",
   "uiThemeUnavailable": "Coming soon",
+  "colorThemeDarkOnly": "Dark only",
+  "colorThemeLightOnly": "Light only",
   "colorThemes": {
     "mono": "Default",
     "default": "Classic",

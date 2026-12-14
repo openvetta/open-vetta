@@ -1,17 +1,20 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { cp, mkdir, readdir, rm } from "node:fs/promises";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
+import type { PluginThemeFile } from "@vetta-org/plugin-sdk/manifest";
 import {
 	isPluginApiCompatible,
 	isPluginPassthroughIconRef,
 	listPluginManifestResources,
 	parsePluginManifest,
+	parsePluginThemeFile,
 	validatePluginRelativePath,
 	validatePluginVersion,
 } from "@vetta-org/plugin-sdk/manifest";
 import AdmZip from "adm-zip";
 import type {
 	InstalledPlugin,
+	InstalledPluginTheme,
 	PluginInstallOptions,
 	PluginLocaleCatalog,
 	PluginLocales,
@@ -57,6 +60,29 @@ export function readPluginLocales(dir: string, logger: PluginPackageLogger): Plu
 	return result;
 }
 
+/**
+ * 读取插件声明的配色主题。安装与打包会直接拒绝坏掉的主题文件（见 validatePluginPackageResources），
+ * 这里面对的是已经在磁盘上的插件：单个主题读不出来只跳过它，不连累插件的其他能力。
+ */
+export function readPluginThemes(
+	dir: string,
+	manifest: PluginManifest,
+	logger: PluginPackageLogger,
+): InstalledPluginTheme[] {
+	return (manifest.themes ?? []).flatMap((theme) => {
+		try {
+			return [{ id: theme.id, label: theme.label, ...readPluginThemeFile(dir, theme.path) }];
+		} catch (error) {
+			logger.warn(`themes: 跳过 ${manifest.id}/${theme.id}：`, error);
+			return [];
+		}
+	});
+}
+
+function readPluginThemeFile(dir: string, path: string): PluginThemeFile {
+	return parsePluginThemeFile(JSON.parse(readFileSync(join(dir, path), "utf-8")), path);
+}
+
 export function versionedPluginPath(version: string, relativePath: string): string {
 	validatePluginVersion(version);
 	return `versions/${encodeURIComponent(version)}/${validatePluginRelativePath(relativePath, "path")}`;
@@ -92,6 +118,7 @@ export type PluginVersionProjection = Pick<
 	| "styleUrls"
 	| "iconUrl"
 	| "moduleFederation"
+	| "themes"
 	| "agent"
 	| "cliProviders"
 	| "serviceProviders"
@@ -114,19 +141,21 @@ export type PluginVersionProjection = Pick<
 export function projectPluginVersion(input: {
 	manifest: PluginManifest;
 	locales: PluginLocales;
+	themes: InstalledPluginTheme[];
 	toResourceUrl: (relativePath: string) => string;
 }): PluginVersionProjection {
-	const { manifest, locales, toResourceUrl } = input;
+	const { manifest, locales, themes, toResourceUrl } = input;
 	return {
 		name: manifest.name,
 		version: manifest.version,
 		pluginApiVersion: manifest.pluginApiVersion,
 		description: manifest.description,
 		author: manifest.author,
-		entryUrl: toResourceUrl(manifest.entry),
+		entryUrl: manifest.entry ? toResourceUrl(manifest.entry) : undefined,
 		styleUrls: (manifest.styles ?? []).map((style) => toResourceUrl(style)),
 		iconUrl: resolvePluginIcon(manifest.icon, toResourceUrl),
 		moduleFederation: manifest.moduleFederation,
+		themes,
 		agent: manifest.agent,
 		cliProviders: manifest.providers?.cli ?? [],
 		serviceProviders: manifest.providers?.services ?? [],
@@ -151,11 +180,12 @@ export function createInstalledPluginFromManifest(input: {
 	options?: PluginInstallOptions;
 	previous?: InstalledPlugin;
 	locales: PluginLocales;
+	themes: InstalledPluginTheme[];
 	hostApiVersion: string;
 	rootPath: string;
 	reloadToken: string;
 }): InstalledPlugin {
-	const { manifest, options, previous, locales, hostApiVersion, rootPath, reloadToken } = input;
+	const { manifest, options, previous, locales, themes, hostApiVersion, rootPath, reloadToken } = input;
 	if (!isPluginApiCompatible(hostApiVersion, manifest.pluginApiVersion)) {
 		throw new Error(`Unsupported plugin API version: ${manifest.pluginApiVersion}`);
 	}
@@ -163,6 +193,7 @@ export function createInstalledPluginFromManifest(input: {
 	const projected = projectPluginVersion({
 		manifest,
 		locales,
+		themes,
 		toResourceUrl: (path) => installedPluginResourceUrl(manifest.id, manifest.version, path, reloadToken),
 	});
 	const trustLevel: InstalledPlugin["trustLevel"] =
@@ -273,6 +304,7 @@ export function validatePluginPackageResources(sourceDir: string, manifest: Plug
 			throw new Error(`Plugin resource is invalid: ${resource.field} (${resource.path})`);
 		}
 	}
+	for (const theme of manifest.themes ?? []) readPluginThemeFile(sourceDir, theme.path);
 }
 
 export async function copyPluginPackage(

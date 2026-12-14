@@ -27,6 +27,7 @@ import {
 	type PluginSkillPresentation,
 	type PluginSkillPresentationRule,
 	type PluginNetworkManifest,
+	type PluginThemeManifest,
 } from "./manifest-schema.js";
 import { PLUGIN_PERMISSIONS, type PluginPermission } from "./permissions.js";
 
@@ -56,8 +57,19 @@ export {
 	PluginNetworkManifestSchema,
 	PluginProvidersManifestSchema,
 	PluginPermissionSchema,
+	PluginThemeManifestSchema,
 	PluginVersionSchema,
 } from "./manifest-schema.js";
+export {
+	PLUGIN_THEME_COLOR_TOKENS,
+	PLUGIN_THEME_SHADOW_TOKENS,
+	PluginThemeFileSchema,
+	parsePluginThemeFile,
+	type PluginThemeColorToken,
+	type PluginThemeFile,
+	type PluginThemeShadowToken,
+	type PluginThemeTokens,
+} from "./theme.js";
 export type {
 	PluginAgentManifest,
 	PluginAgentProfileManifest,
@@ -76,6 +88,7 @@ export type {
 	PluginSkillPresentation,
 	PluginSkillPresentationRule,
 	PluginNetworkManifest,
+	PluginThemeManifest,
 } from "./manifest-schema.js";
 export { PLUGIN_PERMISSIONS } from "./permissions.js";
 export type { PluginPermission } from "./permissions.js";
@@ -172,10 +185,38 @@ function normalizeBrowserManifest(browser: PluginBrowserManifest | undefined): P
 function normalizeModuleFederation(
 	moduleFederation: PluginManifestInput["moduleFederation"],
 ): PluginManifest["moduleFederation"] {
+	if (!moduleFederation) return undefined;
 	return {
 		remoteName: trimString(moduleFederation.remoteName),
 		expose: trimString(moduleFederation.expose),
 	};
+}
+
+function normalizeThemes(themes: PluginManifestInput["themes"]): PluginThemeManifest[] | undefined {
+	if (!themes || themes.length === 0) return undefined;
+	const seen = new Set<string>();
+	return themes.map((theme) => {
+		if (seen.has(theme.id)) throw new Error(`Plugin themes contains a duplicate id '${theme.id}'`);
+		seen.add(theme.id);
+		return {
+			id: theme.id,
+			label: trimString(theme.label),
+			path: validatePluginRelativePath(trimString(theme.path), "themes.path"),
+		};
+	});
+}
+
+/** A plugin either ships code (`entry` + `moduleFederation`) or is a pure theme pack that ships neither. */
+function assertEntryContract(raw: PluginManifestInput, themes: PluginThemeManifest[] | undefined): void {
+	if (raw.entry !== undefined && raw.moduleFederation === undefined) {
+		throw new Error("Invalid plugin manifest: moduleFederation is required when entry is declared");
+	}
+	if (raw.entry === undefined && raw.moduleFederation !== undefined) {
+		throw new Error("Invalid plugin manifest: entry is required when moduleFederation is declared");
+	}
+	if (raw.entry === undefined && themes === undefined) {
+		throw new Error("Invalid plugin manifest: entry is required unless the plugin declares themes");
+	}
 }
 
 function normalizeToolPolicy(
@@ -507,6 +548,8 @@ export function parsePluginManifest(raw: unknown): PluginManifest {
 		);
 	}
 	assertSchema(PluginManifestSchema, raw, "manifest");
+	const themes = normalizeThemes(raw.themes);
+	assertEntryContract(raw, themes);
 	const commands = parsePluginCommandNames(raw.commands);
 	const icon = raw.icon === undefined ? undefined : trimString(raw.icon);
 	const permissions = normalizePermissions(raw.permissions);
@@ -533,8 +576,9 @@ export function parsePluginManifest(raw: unknown): PluginManifest {
 		name: trimString(raw.name),
 		version: raw.version,
 		pluginApiVersion: trimString(raw.pluginApiVersion),
-		entry: validatePluginRelativePath(trimString(raw.entry), "entry"),
+		entry: raw.entry === undefined ? undefined : validatePluginRelativePath(trimString(raw.entry), "entry"),
 		moduleFederation: normalizeModuleFederation(raw.moduleFederation),
+		themes,
 		agent: normalizeAgentManifest(raw.agent),
 		providers: raw.providers
 			? {
@@ -565,9 +609,11 @@ export function parsePluginManifest(raw: unknown): PluginManifest {
 export function listPluginManifestResources(
 	manifest: PluginManifest,
 ): PluginManifestResourceReference[] {
-	const resources: PluginManifestResourceReference[] = [
-		{ field: "entry", path: manifest.entry, kind: "file" },
-	];
+	const resources: PluginManifestResourceReference[] = [];
+	if (manifest.entry) resources.push({ field: "entry", path: manifest.entry, kind: "file" });
+	for (const theme of manifest.themes ?? []) {
+		resources.push({ field: "themes.path", path: theme.path, kind: "file" });
+	}
 	for (const stylePath of manifest.styles ?? []) {
 		resources.push({ field: "styles", path: stylePath, kind: "file" });
 	}
