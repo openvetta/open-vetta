@@ -73,6 +73,7 @@ const CHANNELS = {
 	SANDBOX_GRANTS_REVOKE_ALL: "vetta:session:sandbox-grants-revoke-all",
 	BACKGROUND_TASKS_CLEAR_FINISHED: "vetta:session:background-tasks-clear-finished",
 	BACKGROUND_TASKS_KILL: "vetta:session:background-tasks-kill",
+	BACKGROUND_TASKS_READ_OUTPUT: "vetta:session:background-tasks-read-output",
 	SUBAGENT_INTERRUPT: "vetta:session:subagent-interrupt",
 	SET_GLOBAL_THINKING: "vetta:session:set-global-thinking-level",
 	GET_GLOBAL_THINKING: "vetta:session:get-global-thinking-level",
@@ -176,6 +177,8 @@ export function createSessionApi(ipc: IpcRenderer): Pick<DesktopApi, "session"> 
 			revokeAllSandboxGrants: (sessionId) => ipc.invoke(CHANNELS.SANDBOX_GRANTS_REVOKE_ALL, sessionId),
 			clearFinishedBackgroundTasks: (sessionId) => ipc.invoke(CHANNELS.BACKGROUND_TASKS_CLEAR_FINISHED, sessionId),
 			killBackgroundTask: (sessionId, taskId) => ipc.invoke(CHANNELS.BACKGROUND_TASKS_KILL, sessionId, taskId),
+			readBackgroundTaskOutput: (sessionId, taskId) =>
+				ipc.invoke(CHANNELS.BACKGROUND_TASKS_READ_OUTPUT, sessionId, taskId),
 			interruptSubagent: (sessionId, target) => ipc.invoke(CHANNELS.SUBAGENT_INTERRUPT, sessionId, target),
 			getSessionPath: (sessionId) => ipc.invoke("vetta:session:get-session-path", sessionId),
 			updateSettings: (sessionId, partialSettings) =>
