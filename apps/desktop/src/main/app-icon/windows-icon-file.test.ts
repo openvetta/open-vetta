@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm, stat, utimes } from "node:fs/promises";
+import { mkdtemp, readFile, rm, stat, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { NativeImage } from "electron";
@@ -54,5 +54,39 @@ describe("Windows 图标文件", () => {
 
 		writeIconFile(path, fakeImage("v2"));
 		expect(readIco(await readFile(path)).map(({ data }) => data)).toContain("v2-256");
+	});
+
+	it("提供 sourcePath 且目标 .ico 不早于源文件时直接跳过缩放编码，源文件更新后重新生成", async () => {
+		const root = await mkdtemp(join(tmpdir(), "vetta-ico-cache-"));
+		roots.push(root);
+		const sourcePath = join(root, "mini-round.png");
+		const targetPath = join(root, "icons", "mini.ico");
+		await writeFile(sourcePath, "source-v1");
+		await utimes(sourcePath, new Date(1_000_000), new Date(1_000_000));
+
+		let resizeCount = 0;
+		const countingImage = (label: string): NativeImage =>
+			({
+				resize: ({ width }: { width: number }) => {
+					resizeCount += 1;
+					return { toPNG: () => Buffer.from(`${label}-${width}`) };
+				},
+			}) as unknown as NativeImage;
+
+		writeIconFile(targetPath, countingImage("v1"), { sourcePath });
+		expect(resizeCount).toBe(6);
+
+		// 目标 .ico 已存在且 mtime >= sourcePath：完全跳过 resize/toPNG。
+		resizeCount = 0;
+		writeIconFile(targetPath, countingImage("skip"), { sourcePath });
+		expect(resizeCount).toBe(0);
+		expect(readIco(await readFile(targetPath)).map(({ data }) => data)).toContain("v1-256");
+
+		// 源文件更新（mtime 晚于目标）：重新生成。
+		const future = new Date(Date.now() + 60_000);
+		await utimes(sourcePath, future, future);
+		writeIconFile(targetPath, countingImage("v2"), { sourcePath });
+		expect(resizeCount).toBe(6);
+		expect(readIco(await readFile(targetPath)).map(({ data }) => data)).toContain("v2-256");
 	});
 });

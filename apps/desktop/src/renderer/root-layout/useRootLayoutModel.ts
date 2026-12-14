@@ -199,7 +199,9 @@ export function useRootLayoutModel(): RootLayoutModel {
 			(state.selected !== MAIN_SPACE || state.locations[MAIN_SPACE])
 		) {
 			setSessionRestoreState("restoring");
-			void switchSpace(state.selected, true).finally(() => setSessionRestoreState("complete"));
+			void switchSpace(state.selected, { force: true, skipPaintBarrier: true }).finally(() =>
+				setSessionRestoreState("complete"),
+			);
 			return;
 		}
 		if (activeSession || pendingSessionCreation || pendingSessionOpen || !lastActiveSession) {

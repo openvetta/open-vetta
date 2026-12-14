@@ -352,3 +352,28 @@ describe("remote device and pairing persistence", () => {
 		expect((await store.readDesktopConfig()).remoteControl).toEqual(remote);
 	});
 });
+
+describe("readConfigSync mtime 缓存与一致性", () => {
+	it("连续读取隔离调用方修改，写回与外部覆盖时立即失效", async () => {
+		const store = await loadStoreWithConfig({ projects: [{ path: "/a" }], debugMode: false });
+		const first = store.readConfigSync();
+		expect(first.debugMode).toBe(false);
+		expect(first.projects).toEqual([{ path: "/a" }]);
+
+		// 调用方修改返回值不应污染缓存
+		first.projects.push({ path: "/mutated" });
+		expect(store.readConfigSync().projects).toEqual([{ path: "/a" }]);
+
+		// updateDesktopConfig 立即刷新缓存
+		await store.updateDesktopConfig((current) => ({ ...current, debugMode: true }));
+		expect(store.readConfigSync().debugMode).toBe(true);
+
+		// 外部直接覆盖磁盘文件（含 sshHosts 变更）立即反映到 readConfigSync
+		await store.overwriteDisk({ projects: [{ path: "/b" }], debugMode: false });
+		expect(store.readConfigSync()).toMatchObject({ projects: [{ path: "/b" }], debugMode: false });
+
+		const host = { id: "h-cache", label: "Build", target: "build-cache", source: "manual" as const };
+		await store.writeSshHosts([host]);
+		expect(store.readConfigSync().sshHosts).toEqual([host]);
+	});
+});

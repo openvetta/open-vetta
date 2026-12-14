@@ -72,4 +72,10 @@ describe("message feed edge fade", () => {
 		expect(overlayBody).toContain("transparent 28px");
 		expect(overlayBody).toContain("black 100px");
 	});
+
+	it("disables mask-image on non-mac platforms to avoid masked scroll surfaces", () => {
+		const nonMac = ruleBody(fadeCss, ':root:not([data-platform="mac"]) .message-feed-fade');
+		expect(nonMac).toContain("mask-image: none;");
+		expect(nonMac).toContain("-webkit-mask-image: none;");
+	});
 });

@@ -91,6 +91,21 @@ import { createSessionInitializationLogPort } from "./session-initialization-log
 
 const log = getAppLogger("runtime");
 
+let activeMcpResources: DesktopMcpResourceManager | undefined;
+let applicationMcpPrewarmRequested = false;
+
+/**
+ * 在首屏内容绘制完成后触发应用级 MCP 预热，避免在冷启动关键路径上同步执行 DPAPI 解密或拉起 MCP 进程。
+ * 若在调用前尚未创建共享 runtime，则仅登记意图，待 runtime 首次建立时再启动预热。
+ */
+export function prewarmDesktopApplicationMcp(): Promise<void> {
+	applicationMcpPrewarmRequested = true;
+	if (!activeMcpResources) return Promise.resolve();
+	return activeMcpResources.prewarmApplication(getAgentDir()).catch((error: unknown) => {
+		log.warn("[agent-runtime] application MCP prewarm failed", error);
+	});
+}
+
 export function createDesktopRuntimeComposition(): DesktopRuntimeComposition {
 	// 远程项目的工具环境要按 hostId 取 SSH 连接，而主机配置属于应用层，
 	// runtime-desktop 不能反向依赖它，所以在这里把实现注册进去。
@@ -280,9 +295,12 @@ export function createDesktopRuntimeComposition(): DesktopRuntimeComposition {
 		createSessionBackend: ({ agents, observationPublisher }) => {
 			publishCodingAgentExecutionRuntimeDefinition(agents);
 			const { mcpResources, runtimeBackendPool } = createRuntimeBackendPool(agents, observationPublisher);
-			void mcpResources.prewarmApplication(getAgentDir()).catch((error: unknown) => {
-				log.warn("[agent-runtime] application MCP prewarm failed", error);
-			});
+			activeMcpResources = mcpResources;
+			if (applicationMcpPrewarmRequested) {
+				void mcpResources.prewarmApplication(getAgentDir()).catch((error: unknown) => {
+					log.warn("[agent-runtime] application MCP prewarm failed", error);
+				});
+			}
 			const historicalSessionImportBackend = new DesktopHistoricalSessionImportBackend(runtimeBackendPool);
 			return new CatalogRoutedRuntimeHostSessionBackend({
 				defaultBackend: runtimeBackendPool,
@@ -297,6 +315,7 @@ export function createDesktopRuntimeComposition(): DesktopRuntimeComposition {
 				],
 				onRoute: logSessionRoute,
 				dispose: async () => {
+					if (activeMcpResources === mcpResources) activeMcpResources = undefined;
 					try {
 						await runtimeBackendPool.dispose();
 					} finally {

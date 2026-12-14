@@ -58,4 +58,4 @@ export const FLOATING_SURFACE_CLASS = `rounded-2xl bg-popover text-popover-foreg
  * 用在 FLOATING_SURFACE_CLASS 之后：`bg-background/40` 会盖掉其中的 `bg-popover`。
  */
 export const FROSTED_SURFACE_CLASS =
-	"bg-background/40 backdrop-blur-2xl backdrop-saturate-150 dark:bg-background/75 dark:backdrop-brightness-50";
+	"frosted-surface bg-background/40 backdrop-blur-2xl backdrop-saturate-150 dark:bg-background/75 dark:backdrop-brightness-50";

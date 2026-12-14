@@ -1,7 +1,8 @@
-import { detectShellCandidatePaths, probeShellPaths, type ShellCandidate } from "@vetta/runtime-node/coding";
+import { probeShellPaths, type ShellCandidate } from "@vetta/runtime-node/coding";
 import { ipcMain } from "electron";
 import { readAgentSettingsDocument, updateAgentSettingsDocument } from "../agent-settings/settings-document-store.js";
 import { getRuntimeManager } from "../runtimes/manager.js";
+import { detectShellCandidatePathsAsync } from "../runtimes/shell-candidates.js";
 import type { RuntimeType } from "../runtimes/types.js";
 
 export const RUNTIMES_CHANNELS = {
@@ -36,7 +37,7 @@ function writeShellPath(path: string | null): void {
 }
 
 export function registerRuntimesIpc(): () => void {
-	ipcMain.handle(RUNTIMES_CHANNELS.GET_STATUS, () => {
+	ipcMain.handle(RUNTIMES_CHANNELS.GET_STATUS, async () => {
 		return getRuntimeManager().getStatus();
 	});
 
@@ -47,19 +48,18 @@ export function registerRuntimesIpc(): () => void {
 		return getRuntimeManager().reinstall(type as RuntimeType);
 	});
 
-	ipcMain.handle(RUNTIMES_CHANNELS.REDETECT, () => {
+	ipcMain.handle(RUNTIMES_CHANNELS.REDETECT, async () => {
 		return getRuntimeManager().redetect();
 	});
 
-	ipcMain.handle(RUNTIMES_CHANNELS.INSTALL_GIT, () => {
+	ipcMain.handle(RUNTIMES_CHANNELS.INSTALL_GIT, async () => {
 		return getRuntimeManager().installGit();
 	});
 
-	// 两段式：这里同步返回候选（只有几次 `where`，约半百毫秒），版本号走
-	// PROBE_SHELL_VERSIONS 异步补。合成一次调用时设置页要等 1.2 秒，期间主进程阻塞，
-	// 用户看到的是「整个应用卡住」。
-	ipcMain.handle(RUNTIMES_CHANNELS.LIST_SHELL_CANDIDATES, (): ShellCandidate[] => {
-		return detectShellCandidatePaths();
+	// 两段式：这里异步并发返回候选（并发异步 `where`/`which`，不阻塞主进程），
+	// 版本号走 PROBE_SHELL_VERSIONS 异步补。
+	ipcMain.handle(RUNTIMES_CHANNELS.LIST_SHELL_CANDIDATES, async (): Promise<ShellCandidate[]> => {
+		return detectShellCandidatePathsAsync();
 	});
 
 	ipcMain.handle(RUNTIMES_CHANNELS.PROBE_SHELL_VERSIONS, async (_event, paths: unknown) => {

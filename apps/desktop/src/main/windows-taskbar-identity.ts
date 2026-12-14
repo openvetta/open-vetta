@@ -7,7 +7,7 @@ import { existsSync } from "node:fs";
 import { readdir } from "node:fs/promises";
 import { win32 } from "node:path";
 import { app, BrowserWindow, type ShortcutDetails, shell } from "electron";
-import { getAppIconId, getWindowIconOverride } from "./app-icon/app-icon-service.js";
+import { getAppIconId, getWindowIconOverride, getWindowIconOverridePath } from "./app-icon/app-icon-service.js";
 import { writeIconFile } from "./app-icon/windows-icon-file.js";
 import { getAppLogger } from "./logger.js";
 
@@ -161,7 +161,8 @@ export function initWindowsTaskbarIdentity(): { sync(): Promise<void> } | undefi
 		const path = win32.join(iconDirectory, `${getAppIconId()}.ico`);
 		if (written === path) return path;
 		try {
-			writeIconFile(path, image);
+			const sourcePath = getWindowIconOverridePath();
+			writeIconFile(path, image, sourcePath ? { sourcePath } : undefined);
 		} catch (error) {
 			getAppLogger("windows-taskbar").warn("write icon file failed", { path, error });
 			return undefined;

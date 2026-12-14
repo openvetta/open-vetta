@@ -138,7 +138,7 @@ const LanguageSelect = memo(function LanguageSelect({
 
 function SelectionCheckBadge(): JSX.Element {
 	return (
-		<span className="absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full bg-background/85 shadow-sm backdrop-blur-sm">
+		<span className="absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full bg-background shadow-sm">
 			<span className="icon-[mdi--check] h-3.5 w-3.5 text-primary" />
 		</span>
 	);
@@ -213,12 +213,12 @@ const ThemeCard = memo(function ThemeCard({
 			type="button"
 			aria-pressed={active}
 			onClick={(event) => onSelect(theme.id, { x: event.clientX, y: event.clientY })}
-			className="group flex flex-col items-stretch gap-2 text-left"
+			className="group flex flex-col items-stretch gap-2 text-left [contain:layout_style]"
 		>
 			<div
 				className={cn(
 					// 选中描边与 StageChoiceCard 一致：隔一圈底色描一道蓝边，不跟随正在挑选的主题色。
-					"relative aspect-[16/9] w-full overflow-hidden rounded-lg border border-border/60 transition-all",
+					"relative aspect-[16/9] w-full overflow-hidden rounded-lg border border-border/60 transition-colors [contain:layout_style_paint]",
 					active ? "ring-2 ring-blue-500 ring-offset-2 ring-offset-background" : "group-hover:border-primary/40",
 				)}
 				style={{ background: palette.background }}
@@ -298,7 +298,7 @@ const UiThemeCard = memo(function UiThemeCard({
 			disabled={disabled}
 			onClick={() => onSelect(id)}
 			className={cn(
-				"group relative rounded-xl border bg-card text-left transition-all",
+				"group relative rounded-xl border bg-card text-left transition-colors [contain:layout_style_paint]",
 				active ? SELECTION_ACTIVE : SELECTION_IDLE,
 				disabled && "cursor-not-allowed",
 			)}
@@ -382,7 +382,7 @@ function DecorCard({
 		>
 			<div
 				className={cn(
-					"relative aspect-square w-full overflow-hidden rounded-lg border bg-card transition-all",
+					"relative aspect-square w-full overflow-hidden rounded-lg border bg-card transition-colors",
 					active ? SELECTION_ACTIVE : SELECTION_IDLE,
 				)}
 			>

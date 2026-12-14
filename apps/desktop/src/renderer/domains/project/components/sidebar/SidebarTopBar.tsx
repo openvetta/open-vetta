@@ -1,7 +1,7 @@
 import { useAppIcon } from "@shared/hooks/useAppIcon";
 import { SidebarTopBar as ThemeSidebarTopBar } from "@vetta-org/theme-ui/sidebar/SidebarTopBar";
 import { useTranslation } from "react-i18next";
-import { APP_ICON_PREVIEWS } from "@domains/settings/app-icon-previews";
+import { useAppIconPreview } from "@domains/settings/useAppIconPreview";
 import { SquircleIcon } from "@domains/settings/components/SquircleIcon";
 import { SidebarCommandMenuTrigger } from "./SidebarCommandMenuTrigger";
 
@@ -22,6 +22,7 @@ interface SidebarTopBarProps {
 export function SidebarTopBar({ className, classNames, floating, onCollapse }: SidebarTopBarProps): JSX.Element {
 	const { t } = useTranslation("project");
 	const { iconId } = useAppIcon();
+	const iconPreview = useAppIconPreview(iconId);
 
 	return (
 		<ThemeSidebarTopBar
@@ -30,7 +31,7 @@ export function SidebarTopBar({ className, classNames, floating, onCollapse }: S
 			actions={<><SidebarUpdateButton /><SidebarCommandMenuTrigger /></>}
 			brandIcon={
 				<span role="img" aria-label="Vetta" title="Vetta" className="flex shrink-0">
-					<SquircleIcon src={APP_ICON_PREVIEWS[iconId]} className="size-[18px]" />
+					<SquircleIcon src={iconPreview} className="size-[18px]" />
 				</span>
 			}
 			floating={floating}
