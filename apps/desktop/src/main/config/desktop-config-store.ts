@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, statSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
@@ -289,16 +289,68 @@ export function normalizeImageGeneration(value: unknown): ImageGenerationConfig 
 	};
 }
 
+interface FileStatSignature {
+	readonly exists: boolean;
+	readonly mtimeNs: bigint;
+	readonly ctimeNs: bigint;
+	readonly size: bigint;
+	readonly ino: bigint;
+}
+
+interface ConfigSyncCacheEntry {
+	readonly configSig: FileStatSignature;
+	readonly sshHostsSig: FileStatSignature;
+	readonly value: DesktopConfig;
+}
+
+let readConfigSyncCache: ConfigSyncCacheEntry | null = null;
+
+function readFileStatSignature(path: string): FileStatSignature {
+	try {
+		const info = statSync(path, { bigint: true });
+		return {
+			exists: true,
+			mtimeNs: info.mtimeNs,
+			ctimeNs: info.ctimeNs,
+			size: info.size,
+			ino: info.ino,
+		};
+	} catch {
+		return {
+			exists: false,
+			mtimeNs: 0n,
+			ctimeNs: 0n,
+			size: 0n,
+			ino: 0n,
+		};
+	}
+}
+
+function sameFileStatSignature(left: FileStatSignature, right: FileStatSignature): boolean {
+	return (
+		left.exists === right.exists &&
+		left.mtimeNs === right.mtimeNs &&
+		left.ctimeNs === right.ctimeNs &&
+		left.size === right.size &&
+		left.ino === right.ino
+	);
+}
+
+function invalidateConfigSyncCache(): void {
+	readConfigSyncCache = null;
+}
+
 export function readDesktopConfig(): Promise<DesktopConfig> {
 	return enqueueDesktopConfigOperation(async () => {
 		try {
 			const raw: unknown = JSON.parse(await readFile(CONFIG_PATH, "utf8"));
 			const result = migrateDesktopConfig(raw);
-			readSshHostsSync(result.config.sshHosts);
+			const sshHosts = readSshHostsSync(result.config.sshHosts);
 			if (result.migrated) {
 				await atomicWriteJSONAsync(CONFIG_PATH, { ...result.config, sshHosts: undefined });
+				invalidateConfigSyncCache();
 			}
-			return parseDesktopConfig(result.config);
+			return parseDesktopConfig(result.config, sshHosts);
 		} catch {
 			return { ...DEFAULT_CONFIG };
 		}
@@ -306,9 +358,27 @@ export function readDesktopConfig(): Promise<DesktopConfig> {
 }
 
 export function readConfigSync(): DesktopConfig {
+	const configSig = readFileStatSignature(CONFIG_PATH);
+	const sshHostsSig = readFileStatSignature(SSH_HOSTS_PATH);
+	if (
+		readConfigSyncCache &&
+		sameFileStatSignature(readConfigSyncCache.configSig, configSig) &&
+		sameFileStatSignature(readConfigSyncCache.sshHostsSig, sshHostsSig)
+	) {
+		return structuredClone(readConfigSyncCache.value);
+	}
+	if (!configSig.exists) {
+		const fallback = { ...DEFAULT_CONFIG };
+		readConfigSyncCache = { configSig, sshHostsSig, value: structuredClone(fallback) };
+		return fallback;
+	}
 	try {
 		const raw = readFileSync(CONFIG_PATH, "utf8");
-		return migrateAndParseDesktopConfig(JSON.parse(raw));
+		const parsed = migrateAndParseDesktopConfig(JSON.parse(raw));
+		// 若读路径触发了 legacy sshHosts 迁出写盘，刷新 sshHosts 签名避免下次误判失配。
+		const nextSshHostsSig = readFileStatSignature(SSH_HOSTS_PATH);
+		readConfigSyncCache = { configSig, sshHostsSig: nextSshHostsSig, value: structuredClone(parsed) };
+		return parsed;
 	} catch {
 		return { ...DEFAULT_CONFIG };
 	}
@@ -316,11 +386,11 @@ export function readConfigSync(): DesktopConfig {
 
 function migrateAndParseDesktopConfig(value: unknown): DesktopConfig {
 	const result = migrateDesktopConfig(value);
-	readSshHostsSync(result.config.sshHosts);
-	return parseDesktopConfig(result.config);
+	const sshHosts = readSshHostsSync(result.config.sshHosts);
+	return parseDesktopConfig(result.config, sshHosts);
 }
 
-function parseDesktopConfig(parsed: Record<string, unknown>): DesktopConfig {
+function parseDesktopConfig(parsed: Record<string, unknown>, sshHosts: SshHost[] | undefined): DesktopConfig {
 	return {
 		schemaVersion:
 			typeof parsed.schemaVersion === "number" && Number.isInteger(parsed.schemaVersion)
@@ -353,7 +423,7 @@ function parseDesktopConfig(parsed: Record<string, unknown>): DesktopConfig {
 		shortcuts: normalizeShortcuts(parsed.shortcuts),
 		appshot: normalizeAppshot(parsed.appshot),
 		remoteControl: normalizeRemoteControl(parsed.remoteControl),
-		sshHosts: readSshHostsSync(parsed.sshHosts),
+		sshHosts,
 	};
 }
 
@@ -376,6 +446,7 @@ function readSshHostsSync(legacy: unknown): SshHost[] | undefined {
 
 function writeSshHostsSync(hosts: readonly SshHost[]): void {
 	atomicWriteJSON(SSH_HOSTS_PATH, { version: 1, hosts });
+	invalidateConfigSyncCache();
 }
 
 /** SSH 主机列表的唯一写入口；调用方应是 SshHostService。 */
@@ -479,15 +550,24 @@ function normalizeSshHosts(value: unknown): SshHost[] | undefined {
 		const target = typeof input.target === "string" ? input.target.trim() : "";
 		if (id.length === 0 || target.length === 0) continue;
 		const port = typeof input.port === "number" && Number.isInteger(input.port) ? input.port : undefined;
+		const label = typeof input.label === "string" && input.label.trim().length > 0 ? input.label.trim() : target;
+		const source = input.source === "ssh-config" ? ("ssh-config" as const) : ("manual" as const);
+		// `kind` 决定这条记录怎么连：`wsl` 走 `wsl.exe`，缺省的 `ssh` 走系统 ssh。丢了它，
+		// 本机发行版会变成「用 ssh 连一台名叫 Ubuntu 的主机」，报的是主机名解析失败。
+		// 与 normalizeSshHostInput 同义：wsl 条目上的 ssh 专有字段没有意义，不保留。
+		if (input.kind === "wsl") {
+			hosts.push({ kind: "wsl", id, label, target, source });
+			continue;
+		}
 		hosts.push({
 			id,
-			label: typeof input.label === "string" && input.label.trim().length > 0 ? input.label.trim() : target,
+			label,
 			target,
 			...(port !== undefined && port > 0 && port <= 65535 ? { port } : {}),
 			...(typeof input.identityFile === "string" && input.identityFile.trim().length > 0
 				? { identityFile: input.identityFile.trim() }
 				: {}),
-			source: input.source === "ssh-config" ? "ssh-config" : "manual",
+			source,
 			...(input.authMethod === "password" ? { authMethod: "password" as const } : {}),
 			...(typeof input.credentialRef === "string" && input.credentialRef.length > 0
 				? { credentialRef: input.credentialRef }
@@ -525,8 +605,8 @@ export function updateDesktopConfig(update: DesktopConfigUpdater): Promise<Deskt
 		const raw = readRawConfigSync();
 		const migrated = migrateDesktopConfig(raw).config;
 		// 迁移没来得及发生时（文件由外部写入、本进程还没读过）先把旧字段迁出，再从这里删掉。
-		readSshHostsSync(migrated.sshHosts);
-		const current = parseDesktopConfig(migrated);
+		const sshHosts = readSshHostsSync(migrated.sshHosts);
+		const current = parseDesktopConfig(migrated, sshHosts);
 		const next = await update(current);
 		if (next === current) return current;
 		// sshHosts 由 writeSshHosts 独占：调用方手里的 DesktopConfig 只是只读投影，不能写回。
@@ -537,6 +617,7 @@ export function updateDesktopConfig(update: DesktopConfigUpdater): Promise<Deskt
 			notificationPreferences,
 			sshHosts: undefined,
 		});
+		invalidateConfigSyncCache();
 		return next;
 	});
 }

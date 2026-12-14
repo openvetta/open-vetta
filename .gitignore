@@ -113,3 +113,7 @@ agent-tools
 .playwright-cli
 .tmp*
 .ai
+
+# Windows askpass 转发器：由 scripts/build-askpass-forwarder.mjs 编译，源码在
+# apps/desktop/src/main/ssh/askpass-forwarder/。二进制不入库。
+apps/desktop/build/askpass/

@@ -1,4 +1,4 @@
-import { type JSX, useCallback, useEffect, useRef, useState } from "react";
+import { type JSX, useCallback, useEffect, useRef } from "react";
 import { cn } from "@vetta-org/ui";
 import { settingsChildIconBackground } from "./settings-child-icon";
 
@@ -76,29 +76,32 @@ function ChildIcon({ item }: { item: SettingsSidebarChildItem }): JSX.Element {
 	);
 }
 
-/** 渐隐高度：够看出「上/下还有内容」，又不吃掉整行。 */
-const FADE_SIZE = 24;
-
-type FadeEdges = { top: boolean; bottom: boolean };
-
 /**
- * 隐藏滚动条的纵向滚动容器，用顶部/底部渐隐提示还能往哪边滚。
- * 用 mask 而不是叠色块，换主题后不会露出色差；只在该方向真有内容时才淡出，避免无端吃掉首尾行。
+ * 隐藏滚动条的纵向滚动容器，用顶部/底部渐变叠层提示还能往哪边滚。
+ * 不在滚动容器自身挂 mask-image，避免 Chromium 每帧分配离屏蒙版合成面；
+ * 仅在边缘状态变化时直接写 DOM data 属性，滚动过程零 React 重渲染。
  */
 function useFadeEdges(): {
 	ref: React.RefObject<HTMLElement | null>;
+	topFadeRef: React.RefObject<HTMLDivElement | null>;
+	bottomFadeRef: React.RefObject<HTMLDivElement | null>;
 	sync: () => void;
-	maskImage: string | undefined;
 } {
 	const ref = useRef<HTMLElement | null>(null);
-	const [edges, setEdges] = useState<FadeEdges>({ top: false, bottom: false });
+	const topFadeRef = useRef<HTMLDivElement | null>(null);
+	const bottomFadeRef = useRef<HTMLDivElement | null>(null);
 
 	const sync = useCallback(() => {
 		const el = ref.current;
 		if (!el) return;
-		const top = el.scrollTop > 4;
-		const bottom = el.scrollHeight - el.scrollTop - el.clientHeight > 4;
-		setEdges((prev) => (prev.top === top && prev.bottom === bottom ? prev : { top, bottom }));
+		const top = el.scrollTop > 4 ? "true" : "false";
+		const bottom = el.scrollHeight - el.scrollTop - el.clientHeight > 4 ? "true" : "false";
+		if (topFadeRef.current && topFadeRef.current.dataset.visible !== top) {
+			topFadeRef.current.dataset.visible = top;
+		}
+		if (bottomFadeRef.current && bottomFadeRef.current.dataset.visible !== bottom) {
+			bottomFadeRef.current.dataset.visible = bottom;
+		}
 	}, []);
 
 	// 展开/收起下级入口会改变内容高度，光靠 onScroll 追不上，连内容一起观察。
@@ -113,13 +116,7 @@ function useFadeEdges(): {
 		return () => observer.disconnect();
 	}, [sync]);
 
-	let maskImage: string | undefined;
-	if (edges.top || edges.bottom) {
-		const start = edges.top ? `transparent, black ${FADE_SIZE}px` : "black, black";
-		const end = edges.bottom ? `black calc(100% - ${FADE_SIZE}px), transparent` : "black, black";
-		maskImage = `linear-gradient(to bottom, ${start}, ${end})`;
-	}
-	return { ref, sync, maskImage };
+	return { ref, topFadeRef, bottomFadeRef, sync };
 }
 
 export function SettingsSidebarView({
@@ -139,7 +136,7 @@ export function SettingsSidebarView({
 		? (allItems.find((item) => item.children?.some((child) => child.key === activeChildKey))?.key ?? null)
 		: null;
 
-	const { ref, sync, maskImage } = useFadeEdges();
+	const { ref, topFadeRef, bottomFadeRef, sync } = useFadeEdges();
 	// 就地展开的下级入口永远在这一列的最末（「更多选项」）：窗口不高时展开完还在可视区
 	// 之外，看着像没展开。展开那一刻把导航滚到底，把刚展开的清单顶出来。
 	const expandableParent = allItems.find(
@@ -152,7 +149,7 @@ export function SettingsSidebarView({
 		const el = ref.current;
 		if (!el) return;
 		const frame = requestAnimationFrame(() => {
-			el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
+			el.scrollTo?.({ top: el.scrollHeight, behavior: "smooth" });
 		});
 		return () => cancelAnimationFrame(frame);
 	}, [expandedParentKey, ref]);
@@ -163,16 +160,16 @@ export function SettingsSidebarView({
 		<div className={cn("settings-sidebar-surface flex min-h-0 shrink-0 flex-col", narrow ? "w-[92px]" : "w-[200px]")}>
 			{/* 侧栏不再顶一个「设置」大标题，只留一道拖拽条，入口贴着窗口控制按钮开始。 */}
 			<div className="drag-region h-1 shrink-0" />
-			<nav
-				ref={ref}
-				onScroll={sync}
-				style={maskImage ? { maskImage, WebkitMaskImage: maskImage } : undefined}
-				// no-scrollbar：全局 overlay 滚动条规则无 layer，Tailwind 的 hidden 压不过它。
-				className={cn(
-					"no-scrollbar flex min-h-0 flex-1 flex-col overflow-y-auto pb-8",
-					narrow ? "px-3" : "px-2.5",
-				)}
-			>
+			<div className="relative flex min-h-0 flex-1 flex-col">
+				<nav
+					ref={ref}
+					onScroll={sync}
+					// no-scrollbar：全局 overlay 滚动条规则无 layer，Tailwind 的 hidden 压不过它。
+					className={cn(
+						"no-scrollbar flex min-h-0 flex-1 flex-col overflow-y-auto pb-8",
+						narrow ? "px-3" : "px-2.5",
+					)}
+				>
 				{groups.map((group, groupIndex) => (
 					<div key={group.key} className="flex flex-col">
 						{/* 窄侧栏读不下组标题，只靠分隔线分组；宽态没有标题的尾段（「更多选项」）只靠留白与上方组隔开。 */}
@@ -263,7 +260,22 @@ export function SettingsSidebarView({
 						</div>
 					</div>
 				))}
-			</nav>
+				</nav>
+				<div
+					ref={topFadeRef}
+					aria-hidden="true"
+					data-fade-edge="top"
+					data-visible="false"
+					className="pointer-events-none absolute inset-x-0 top-0 z-10 h-6 bg-gradient-to-b from-background to-transparent opacity-0 transition-opacity duration-150 data-[visible=true]:opacity-100"
+				/>
+				<div
+					ref={bottomFadeRef}
+					aria-hidden="true"
+					data-fade-edge="bottom"
+					data-visible="false"
+					className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-6 bg-gradient-to-t from-background to-transparent opacity-0 transition-opacity duration-150 data-[visible=true]:opacity-100"
+				/>
+			</div>
 		</div>
 	);
 }

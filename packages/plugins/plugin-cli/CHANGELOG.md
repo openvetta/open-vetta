@@ -4,6 +4,12 @@ All notable changes to `@vetta-org/plugin-cli` are documented in this file.
 
 ## Unreleased
 
+## [0.1.11]
+
+### Added
+
+- `sync` accepts appearance packs that ship no code, and reports theme files and background or ornament images that `plugin.json` declares but the published directory lacks.
+
 ## [0.1.10] — 2026-12-09
 
 ### Fixed

@@ -89,6 +89,8 @@ export interface CodingAgentContextRuntimeOptions {
 	readonly hookRuntime: ContextHookRuntime;
 	readonly resolveApiKey: (model: Model<Api>) => Promise<string | undefined> | string | undefined;
 	readonly resolveSettings?: () => CompactionSettings;
+	/** The model a call is actually sent to; compaction decisions follow it rather than the Session's snapshot. */
+	readonly resolveModelForCall?: (model: Model<Api>) => Model<Api>;
 	readonly generateCompaction?: CodingAgentCompactionGenerator;
 	readonly extensionRuntime?: CodingAgentCompactionExtensionRuntime;
 	readonly memoryRollover?: CodingAgentMemoryCompactionPolicy;

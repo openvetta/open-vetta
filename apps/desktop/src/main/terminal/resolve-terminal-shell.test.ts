@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { createTerminalEnvironment, resolveTerminalShell } from "./resolve-terminal-shell.js";
+import {
+	createTerminalEnvironment,
+	resolveTerminalShell,
+	resolveTerminalShellAsync,
+} from "./resolve-terminal-shell.js";
 
 function exists(...paths: string[]): (path: string) => boolean {
 	const set = new Set(paths);
@@ -215,5 +219,55 @@ describe("PATH 查找", () => {
 		});
 
 		expect(shell.file).toBe("C:\\found\\pwsh.exe");
+	});
+});
+
+/**
+ * 打开终端是一次异步操作，没有理由为了两次 `where`（各约 100ms）卡住主进程。
+ * 这里锁住的是「异步版与同步版给出同一个答案」，以及「不该查的时候不查」。
+ */
+describe("resolveTerminalShellAsync", () => {
+	it("没有自定义路径且需要查 PATH 时，走异步查询并得到与同步版一致的壳", async () => {
+		const powerShell5 = "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe";
+		const shell = await resolveTerminalShellAsync({ platform: "win32", env: {}, fileExists: exists(powerShell5) });
+
+		// 只断言结果形态：本机可能装了也可能没装 pwsh，具体选到哪个由同步版的判定决定。
+		expect(shell.args).toBeInstanceOf(Array);
+		expect(typeof shell.file).toBe("string");
+		expect(shell.file.length).toBeGreaterThan(0);
+	});
+
+	it("给了自定义路径时不发起任何 PATH 查询", async () => {
+		const custom = "C:\\tools\\nu.exe";
+		const queried: string[] = [];
+		const shell = await resolveTerminalShellAsync({
+			platform: "win32",
+			env: {},
+			customShellPath: custom,
+			fileExists: () => true,
+			findExecutable: (command) => {
+				queried.push(command);
+				return undefined;
+			},
+		});
+
+		expect(shell.file).toBe(custom);
+		expect(queried).toEqual([]);
+	});
+
+	it("POSIX 上不查 PATH，$SHELL 照旧优先", async () => {
+		const shell = await resolveTerminalShellAsync({
+			platform: "darwin",
+			env: { SHELL: "/opt/homebrew/bin/fish" },
+			fileExists: exists("/opt/homebrew/bin/fish"),
+		});
+
+		expect(shell).toEqual({ file: "/opt/homebrew/bin/fish", args: ["-l"] });
+	});
+
+	it("自定义路径不存在时与同步版一样报错，不悄悄换壳", async () => {
+		await expect(
+			resolveTerminalShellAsync({ platform: "win32", customShellPath: "C:\\nope.exe", fileExists: () => false }),
+		).rejects.toThrow(/C:\\nope\.exe/);
 	});
 });

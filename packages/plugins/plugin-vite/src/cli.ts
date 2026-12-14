@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { parsePluginManifest } from "@vetta-org/plugin-sdk/manifest";
 import { startVettaPluginDevServer } from "./dev-server.js";
-import { createVettaPluginPackage } from "./pack.js";
+import { assertPluginThemeFiles, createVettaPluginPackage } from "./pack.js";
 
 type CliCommand = "dev" | "pack" | "validate";
 
@@ -52,6 +52,7 @@ async function validateManifest(rootDir: string): Promise<void> {
 	const manifestPath = resolve(rootDir, "plugin.json");
 	const raw: unknown = JSON.parse(await readFile(manifestPath, "utf8"));
 	const manifest = parsePluginManifest(raw);
+	await assertPluginThemeFiles(rootDir, manifest);
 	process.stdout.write(
 		`${JSON.stringify({
 			ok: true,

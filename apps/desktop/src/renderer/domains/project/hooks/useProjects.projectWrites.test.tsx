@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { PROJECTS_CACHE_STORAGE_KEY } from "@shared/store/atoms";
 import { useProjectActions } from "./useProjects";
 
 /**
@@ -46,6 +47,11 @@ vi.stubGlobal(
 describe("侧边栏的项目写入", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
+		localStorage.removeItem(PROJECTS_CACHE_STORAGE_KEY);
+	});
+
+	afterEach(() => {
+		localStorage.removeItem(PROJECTS_CACHE_STORAGE_KEY);
 	});
 
 	it("新建、打开、归档、取消归档、移除都走 ProjectService，且从不直写配置", async () => {

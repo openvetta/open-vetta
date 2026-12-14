@@ -4,6 +4,16 @@ All notable changes to `@vetta-org/ui` are documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- 新增 `DropdownMenuCheckboxItem`：下拉菜单里的多选项，选中标记与 `DropdownMenuRadioItem` 一致；`trailing` 放贴右的附加信息（如数量），选中标记会让到它左边。默认选中后菜单会关闭，要连续勾选时在 `onSelect` 里 `preventDefault()`。插件里的运行时随 Desktop 0.6.50 起提供。
+- `DropdownMenuContent` / `DropdownMenuSubContent` 新增 `variant`（类型 `DropdownMenuVariant`）：`glass`（默认，深色是带背景模糊的玻璃，浅色与 `flat` 相同）或 `flat`（实色底加细边）。子菜单默认跟随父菜单。Desktop 在 Windows / Linux 上把 `glass` 按 `flat` 画。插件里的运行时随 Desktop 0.6.50 起提供。
+- `DropdownMenuRadioItem` 支持 `asChild`：只提供单选行为与键盘导航，外观由子元素决定，例如把一组单选画成菜单里横排的 `ButtonGroup`。插件里的运行时随 Desktop 0.6.50 起提供。
+
+### Changed
+
+- `DropdownMenu` 换了外观：行更矮（28px）、圆角和内边距收小，高亮项用前景色叠加（不再用 `accent`，部分主题下它比菜单底色还暗），分隔线改淡，两端与文字对齐、不再通栏；子菜单紧贴触发项展开。放不下时在菜单内滚动，不再被窗口边缘裁掉。默认外观是 `glass`。原有 props 不变；自己给菜单项写过 `px-*` / `py-*` 的地方建议去掉，跟随默认值。插件里的运行时随 Desktop 0.6.50 起跟随。
+
 ## [0.1.4] — 2026-12-09
 
 ### Changed

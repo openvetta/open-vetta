@@ -4,13 +4,9 @@ import { SELECT_TRIGGER_CLASS } from "@vetta-org/ui";
 import { StepSlider } from "@shared/components/ui/step-slider";
 import { Switch } from "@shared/components/ui/switch";
 import { PixelMarioBlocks } from "@shared/components/mario/PixelMarioBlocks";
+import { PluginBackgroundLayer } from "@shared/components/plugin-decor/PluginBackgroundLayer";
 import { cn } from "@shared/lib/utils";
-import {
-	NEW_SESSION_TEXTURE_COMPONENTS,
-	type NewSessionTextureId,
-} from "@shared/theme/new-session-texture";
-import type { OrnamentId } from "@shared/theme/ornament";
-import type { ThemeDef } from "@shared/theme/tokens";
+import { isNewSessionTextureId, NEW_SESSION_TEXTURE_COMPONENTS } from "@shared/theme/new-session-texture";
 import { memo, useEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import themeLock from "../assets/theme-lock.webp";
@@ -18,6 +14,7 @@ import { SETTINGS_SECTION } from "../registry";
 import { MotionSelect, SettingHeading, SettingRow, SettingSection } from "@vetta-org/theme-ui/settings";
 import { AppIconPicker } from "./AppIconPicker";
 import { ChatAppearanceSettings } from "./ChatAppearanceSettings";
+import { ColorThemePicker } from "./ColorThemePicker";
 import type {
 	AppearanceOrnamentOption,
 	AppearanceLanguageOption,
@@ -137,7 +134,7 @@ const LanguageSelect = memo(function LanguageSelect({
 
 function SelectionCheckBadge(): JSX.Element {
 	return (
-		<span className="absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full bg-background/85 shadow-sm backdrop-blur-sm">
+		<span className="absolute right-2 top-2 flex h-5 w-5 items-center justify-center rounded-full bg-background shadow-sm">
 			<span className="icon-[mdi--check] h-3.5 w-3.5 text-primary" />
 		</span>
 	);
@@ -188,96 +185,6 @@ function ModeSelect({
 	);
 }
 
-const BLOB_LAYOUT: { left: string; top: string; w: string; h: string; rotate: number }[] = [
-	{ left: "-15%", top: "-20%", w: "75%", h: "75%", rotate: -8 },
-	{ left: "55%", top: "-15%", w: "70%", h: "70%", rotate: 12 },
-	{ left: "-10%", top: "55%", w: "70%", h: "75%", rotate: 18 },
-	{ left: "45%", top: "50%", w: "75%", h: "70%", rotate: -14 },
-	{ left: "25%", top: "20%", w: "55%", h: "60%", rotate: 6 },
-];
-
-const ThemeCard = memo(function ThemeCard({
-	theme,
-	active,
-	onSelect,
-}: {
-	theme: ThemeDef;
-	active: boolean;
-	onSelect: (id: string, point: SelectionPoint) => void;
-}): JSX.Element {
-	const palette = theme.dark;
-	const colors = [palette.primary, palette.accent, palette.ring, palette.chart1, palette.chart2];
-	return (
-		<button
-			type="button"
-			onClick={(event) => onSelect(theme.id, { x: event.clientX, y: event.clientY })}
-			className="group flex flex-col items-stretch gap-2 text-left"
-		>
-			<div
-				className={cn(
-					// 主题色预览本身带底色，选中只改 1px border 色，不叠 ring / bg
-					"relative aspect-[16/9] w-full overflow-hidden rounded-lg border transition-all",
-					active ? "border-primary/50" : "border-border/60 group-hover:border-primary/40",
-				)}
-				style={{ background: palette.background }}
-			>
-				<div className="absolute inset-0 flex items-center justify-center">
-					{/* 色斑的柔边用径向渐变画，不用 filter: blur——大半径模糊要整块离屏栅格化，
-					    冷启动后首次进外观页会叠在首帧上明显卡一下。 */}
-					<div className="relative aspect-square w-[180%]">
-						{BLOB_LAYOUT.map((b, i) => (
-							<div
-								key={`${theme.id}-${i}`}
-								className="absolute"
-								style={{
-									left: b.left,
-									top: b.top,
-									width: b.w,
-									height: b.h,
-									transform: `rotate(${b.rotate}deg)`,
-								}}
-							>
-								<div
-									className="h-full w-full"
-									style={{ background: `radial-gradient(closest-side, ${colors[i]} 45%, transparent)` }}
-								/>
-							</div>
-						))}
-					</div>
-				</div>
-				<div
-					className="absolute left-1/2 top-1/2 w-[72%] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-md"
-					style={{
-						background: palette.card,
-						border: `1px solid ${palette.border}`,
-						boxShadow: "0 4px 12px rgba(0,0,0,0.25)",
-					}}
-				>
-					<div className="flex items-center gap-1 px-1.5 py-1" style={{ borderBottom: `1px solid ${palette.border}` }}>
-						<span className="h-1 w-1 rounded-full" style={{ background: palette.destructive }} />
-						<span className="h-1 w-1 rounded-full" style={{ background: palette.chart1 }} />
-						<span className="h-1 w-1 rounded-full" style={{ background: palette.primary }} />
-					</div>
-					<div className="space-y-[5px] px-2 py-2.5">
-						<div className="h-[3px] w-[80%] rounded-full" style={{ background: palette.foreground, opacity: 0.75 }} />
-						<div className="h-[3px] w-[60%] rounded-full" style={{ background: palette.mutedForeground }} />
-						<div className="h-[3px] w-[70%] rounded-full" style={{ background: palette.mutedForeground, opacity: 0.7 }} />
-						<div className="h-[3px] w-[45%] rounded-full" style={{ background: palette.mutedForeground, opacity: 0.7 }} />
-						<div className="flex items-center gap-1 pt-1.5">
-							<span className="h-2.5 w-6 rounded-sm" style={{ background: palette.primary }} />
-							<span className="h-2.5 w-4 rounded-sm" style={{ background: palette.accent }} />
-						</div>
-					</div>
-				</div>
-				{active && <SelectionCheckBadge />}
-			</div>
-			<span className={cn("text-[12px] transition-colors", active ? "font-medium text-foreground" : "text-muted-foreground")}>
-				{theme.label}
-			</span>
-		</button>
-	);
-});
-
 const UiThemeCard = memo(function UiThemeCard({
 	active,
 	disabled,
@@ -296,7 +203,7 @@ const UiThemeCard = memo(function UiThemeCard({
 			disabled={disabled}
 			onClick={() => onSelect(id)}
 			className={cn(
-				"group relative rounded-xl border bg-card text-left transition-all",
+				"group relative rounded-xl border bg-card text-left transition-colors [contain:layout_style_paint]",
 				active ? SELECTION_ACTIVE : SELECTION_IDLE,
 				disabled && "cursor-not-allowed",
 			)}
@@ -327,13 +234,13 @@ const UiThemeCard = memo(function UiThemeCard({
  * 但四张卡并排时骨架线比装饰件本身还抢眼，反而看不清挑的是什么。位置信息交给
  * 上方那句说明，方格只管把东西呈清楚。
  */
-function OrnamentPreview({ id, preview }: { id: OrnamentId; preview?: string }): JSX.Element {
+function OrnamentPreview({ id, preview }: Pick<AppearanceOrnamentOption, "id" | "preview">): JSX.Element {
 	return (
 		<div className="flex h-full w-full items-center justify-center">
 			{preview ? (
 				<img
 					alt=""
-					className="pointer-events-none h-auto w-24 select-none object-contain"
+					className="pointer-events-none h-auto max-h-[80%] w-24 select-none object-contain"
 					draggable={false}
 					src={preview}
 				/>
@@ -380,7 +287,7 @@ function DecorCard({
 		>
 			<div
 				className={cn(
-					"relative aspect-square w-full overflow-hidden rounded-lg border bg-card transition-all",
+					"relative aspect-square w-full overflow-hidden rounded-lg border bg-card transition-colors",
 					active ? SELECTION_ACTIVE : SELECTION_IDLE,
 				)}
 			>
@@ -416,8 +323,9 @@ const AURORA_PREVIEW_VARS = {
 	"--ns-aurora-dot": "1.4px",
 } as CSSProperties;
 
-function TexturePreview({ id }: { id: NewSessionTextureId }): JSX.Element {
-	const Texture = NEW_SESSION_TEXTURE_COMPONENTS[id];
+function TexturePreview({ id, pluginBackground }: Pick<AppearanceTextureOption, "id" | "pluginBackground">): JSX.Element {
+	if (pluginBackground) return <PluginBackgroundLayer background={pluginBackground} fade="none" />;
+	const Texture = isNewSessionTextureId(id) ? NEW_SESSION_TEXTURE_COMPONENTS[id] : null;
 	return (
 		<div className="relative h-full w-full" style={id === "aurora" ? AURORA_PREVIEW_VARS : undefined}>
 			{Texture ? (
@@ -442,7 +350,7 @@ const OrnamentCard = memo(function OrnamentCard({
 	onSelect,
 	preview,
 }: AppearanceOrnamentOption & {
-	onSelect: (id: OrnamentId) => void;
+	onSelect: (id: AppearanceOrnamentOption["id"]) => void;
 }): JSX.Element {
 	return (
 		<DecorCard active={active} hint={hint} label={label} onSelect={() => onSelect(id)}>
@@ -457,12 +365,13 @@ const TextureCard = memo(function TextureCard({
 	id,
 	label,
 	onSelect,
+	pluginBackground,
 }: AppearanceTextureOption & {
-	onSelect: (id: NewSessionTextureId) => void;
+	onSelect: (id: AppearanceTextureOption["id"]) => void;
 }): JSX.Element {
 	return (
 		<DecorCard active={active} hint={hint} label={label} onSelect={() => onSelect(id)}>
-			<TexturePreview id={id} />
+			<TexturePreview id={id} pluginBackground={pluginBackground} />
 		</DecorCard>
 	);
 });
@@ -493,7 +402,7 @@ function DecorPicker({
 					<span className="icon-[mdi--chevron-down] ml-auto h-4 w-4 shrink-0 text-muted-foreground" />
 				</button>
 			</PopoverTrigger>
-			<PopoverContent align="end" className="w-[440px] p-3">
+			<PopoverContent align="end" className="max-h-[min(60vh,480px)] w-[440px] overflow-y-auto p-3">
 				{/* 选项卡的 onSelect 保持稳定（卡片是 memo 的）；选中后靠点击冒泡到这里收起 popover。 */}
 				<div className="grid grid-cols-4 gap-3" onClick={() => setOpen(false)}>
 					{children}
@@ -548,16 +457,12 @@ export function AppearanceSettingsView({ model }: { model: AppearanceSettingsMod
 			{model.activeUiThemeId === "default" && (
 				<div className="mb-10">
 					<SettingHeading title={model.labels.sections.theme} section={SETTINGS_SECTION["appearance-theme"]} className="mb-4" />
-					<div className="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-4">
-						{model.themes.map((theme) => (
-							<ThemeCard
-								key={theme.id}
-								theme={theme}
-								active={model.themeName === theme.id}
-								onSelect={model.actions.changeThemeName}
-							/>
-						))}
-					</div>
+					<ColorThemePicker
+						themes={model.themes}
+						activeId={model.themeName}
+						labels={{ title: model.labels.sections.theme, ...model.labels.colorThemes }}
+						onSelect={model.actions.changeThemeName}
+					/>
 				</div>
 			)}
 

@@ -157,6 +157,11 @@ export async function startVettaPluginDevServer(
 	setVettaPluginDevEventListener(onEvent);
 
 	let manifest = await readManifest(rootDir);
+	if (!manifest.entry) {
+		throw new Error(
+			`Plugin ${manifest.id} has no entry to hot reload; run "vetta-plugin pack" and install the package to try its appearance.`,
+		);
+	}
 	let watchedResourceRoots = await collectWatchedResourceRoots(rootDir, manifest);
 	const port = await findAvailablePort();
 	const server = await createServer({

@@ -107,7 +107,7 @@ export function SettingSection({
 			<div
 				id={hasTitle ? undefined : section.id}
 				// 无边框卡片：靠 bg-card 与页面底拉开层次，深浅主题下都不贴一道描边。
-				className="overflow-hidden rounded-xl bg-card"
+				className="overflow-hidden rounded-xl bg-card [contain:layout_style]"
 				data-setting-section-id={section.id}
 			>
 				{children}

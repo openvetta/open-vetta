@@ -7,7 +7,6 @@ export interface AboutSettingsLink {
 	/** 标题前的品牌图标，按 16px 绘制。 */
 	readonly icon: ReactNode;
 	readonly title: string;
-	readonly description?: string;
 	readonly actionLabel: string;
 	readonly onOpen: () => void;
 }
@@ -27,7 +26,6 @@ export interface AboutSettingsViewProps {
 		readonly version: SettingSectionMeta;
 		readonly community: SettingSectionMeta;
 	};
-	readonly updatesDescription: string;
 	/** 「版本介绍」与「检查更新」按钮，宿主注入（连着主进程的更新器）。 */
 	readonly updatesAction: ReactNode;
 	readonly links: readonly AboutSettingsLink[];
@@ -39,7 +37,6 @@ export function AboutSettingsView({
 	versionText,
 	labels,
 	sections,
-	updatesDescription,
 	updatesAction,
 	links,
 }: AboutSettingsViewProps): JSX.Element {
@@ -52,7 +49,7 @@ export function AboutSettingsView({
 			</div>
 
 			<SettingSection title={labels.version} section={sections.version}>
-				<SettingRow title={labels.currentVersion} description={updatesDescription || undefined} border={false}>
+				<SettingRow title={labels.currentVersion} border={false}>
 					{updatesAction}
 				</SettingRow>
 			</SettingSection>
@@ -62,7 +59,6 @@ export function AboutSettingsView({
 					<SettingRow
 						key={link.id}
 						title={link.title}
-						description={link.description}
 						icon={link.icon}
 						border={index < links.length - 1}
 					>

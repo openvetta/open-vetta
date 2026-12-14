@@ -347,6 +347,16 @@ if (process.platform === "darwin") {
 	);
 }
 
+// macOS Dock 插件：应用没运行时由它画用户选的图标，经 mac.extraFiles 进 Contents/PlugIns/。
+const macDockTileStageDir = "dock-tile";
+if (process.platform === "darwin") {
+	execFileSync(
+		"node",
+		[join(import.meta.dirname, "build-dock-tile-plugin.js"), "--out", join(buildStageDir, macDockTileStageDir)],
+		{ stdio: "inherit" },
+	);
+}
+
 for (const { dep, dir } of externalDepInfos) {
 	stageDepTree(dep, dir, join(buildStageDir, "node_modules", dep));
 }
@@ -766,7 +776,7 @@ const builderConfig = {
 	npmRebuild: false,
 	...(updatePublishConfig ? { publish: [updatePublishConfig] } : {}),
 	...(releaseInfo ? { releaseInfo } : {}),
-	files: ["**/*", ...extraResources.map(({ from }) => `!${from}/**/*`)],
+	files: ["**/*", ...extraResources.map(({ from }) => `!${from}/**/*`), `!${macDockTileStageDir}/**/*`],
 	protocols: {
 		name: "Vetta",
 		schemes: ["vetta"],
@@ -798,6 +808,7 @@ const builderConfig = {
 					notarize: false,
 					hardenedRuntime: false,
 				}),
+		extraFiles: [{ from: macDockTileStageDir, to: "PlugIns", filter: ["**/*"] }],
 		// 用户的本地模型（Ollama / LM Studio / vLLM 等）通常监听在局域网
 		// 明文 HTTP（http://192.168.x.x:port）。macOS 14+ 的 TCC 与 ATS 默认
 		// 会静默拦截这种请求，表现为 Finder 双击启动后随机出现 "Connection
@@ -807,6 +818,8 @@ const builderConfig = {
 		//   - NSLocalNetworkUsageDescription：macOS 14+ 触发本地网络权限弹窗
 		//   - NSBonjourServices：协助 TCC 识别 app 需要本地网络访问
 		extendInfo: {
+			// 应用没运行时 Dock 加载的图标插件，见 native/dock-tile。
+			NSDockTilePlugIn: "VettaDockTile.docktileplugin",
 			NSAppTransportSecurity: {
 				NSAllowsLocalNetworking: true,
 			},

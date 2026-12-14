@@ -101,6 +101,7 @@ export class DefaultCodingAgentContextRuntime
 		};
 		this.automaticCompaction = new CodingAgentAutomaticCompactionStrategy({
 			resolveApiKey: options.resolveApiKey,
+			resolveModelForCall: options.resolveModelForCall,
 			hookRuntime: options.hookRuntime,
 			memoryRollover: options.memoryRollover,
 			generateCompaction,
@@ -303,6 +304,7 @@ export class DefaultCodingAgentContextRuntime
 		const projected = await projectModelCallContext(input, transformAgentContext, signal, {
 			timeBoundary,
 			pinnedContext,
+			resolveModelForCall: this.options.resolveModelForCall,
 		});
 		this.usage.recordEstimatedTokens(projected.estimatedTokens);
 		return projected.messages;

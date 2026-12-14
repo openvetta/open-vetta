@@ -469,3 +469,24 @@ describe("ProjectsPanel session view settings", () => {
 		expect(JSON.parse(localStorage.getItem(VIEW_STORAGE_KEY) as string)).toMatchObject({ sort: "created" });
 	});
 });
+
+it("renders loaded regular sessions immediately while team sidebar conversations are still pending", async () => {
+	const subscribe = () => () => {};
+	vi.stubGlobal("vetta", {
+		agentTeams: { listSidebarConversations: () => new Promise<never>(() => {}) },
+		batchTasks: { onTaskEvent: subscribe },
+		config: {
+			onProjectsChanged: subscribe,
+			onShortcutsChanged: subscribe,
+			get: async () => ({ projects: [{ path: "/test/normal-project" }] }),
+		},
+		conversationTags: { list: async () => ({ tags: [], assignments: {} }), onChanged: subscribe },
+		im: { onSessionChanged: subscribe },
+		session: { onSessionsChanged: subscribe, listSessions },
+	});
+
+	renderPanel();
+
+	// Regular default conversation must appear immediately without waiting for teamSidebar.loading to settle.
+	expect(screen.getByRole("button", { name: "Existing conversation" })).toBeDefined();
+});

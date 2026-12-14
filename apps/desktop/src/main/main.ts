@@ -5,6 +5,7 @@ import { getVettaHomePath, VETTA_HOME_ENV } from "@vetta/action-rpc";
 import { app, type BrowserWindow, dialog, ipcMain, nativeTheme, protocol, session, shell } from "electron";
 import { APP_RUNTIME_NAME } from "../shared/app-identity.js";
 import { stopAllOpenMarketplaceMcpRuntimes } from "./abilities/open-marketplace/open-marketplace-mcp-runtime-host.js";
+import { prewarmDesktopApplicationMcp } from "./agent-runtime/composition.js";
 import { ActionApprovalBroker } from "./app-actions/approval-broker.js";
 import { createAppActionSystem } from "./app-actions/index.js";
 import { createActionRpcRuntime } from "./app-actions/rpc.js";
@@ -24,6 +25,7 @@ import { parseAgentRpcCommand, runAgentRpcCommand } from "./cli/agent-rpc-comman
 import { parseHelpCliCommand, runHelpCliCommand } from "./cli/help-command.js";
 import { parseOcrCliCommand, runOcrCliCommand } from "./cli/ocr-command.js";
 import { parsePdfCliCommand, runPdfCliCommand } from "./cli/pdf-command.js";
+import { readDesktopConfig } from "./config/desktop-config-store.js";
 import { ensureDevCliShim, ensureDevVettaCliShim, ensureVettaCommandShim } from "./dev-cli-shim.js";
 import {
 	getDiagnosticsLogPath,
@@ -32,9 +34,10 @@ import {
 	registerLocalNetworkAccess,
 } from "./diagnostics.js";
 import { FILE_PROTOCOL_PRIVILEGE, registerFileProtocolHandler } from "./file-protocol.js";
-import { fixPath } from "./fix-path.js";
+import { fixPathAsync } from "./fix-path.js";
 import { initAppLanguage } from "./i18n/index.js";
 import { getImHost } from "./im-host/index.js";
+import { cleanupOldImageCaches } from "./image-cache/image-cache-service.js";
 import { registerAppIconIpc } from "./ipc/app-icon.js";
 import { syncAppshotGesture } from "./ipc/appshot.js";
 import { persistVettaCliPaths } from "./ipc/fs.js";
@@ -54,6 +57,7 @@ import { getLocalRpcServerEndpointFilePath } from "./local-rpc/endpoint-file.js"
 import { type DesktopLocalRpcServerHandle, startDesktopLocalRpcServer } from "./local-rpc/server.js";
 import { getAppLogger } from "./logger.js";
 import { MEDIA_PROTOCOL_PRIVILEGE, registerMediaProtocolHandler } from "./media-protocol.js";
+import { startPresetModelsAutoSync } from "./models/presets/sync.js";
 import { openExternalUrl } from "./open-external.js";
 import { startPetIdleGuard } from "./pet/pet-idle-guard.js";
 import { initializePetWindow } from "./pet-window.js";
@@ -106,9 +110,9 @@ import { initWindowsTaskbarIdentity } from "./windows-taskbar-identity.js";
 
 configureRemoteVideoEncoding(app.commandLine, process.platform, process.versions.chrome ?? "");
 
-// 启动早期修复 GUI 进程的 PATH(补回 homebrew 等登录 shell 路径),必须先于
-// RuntimeManager.applyEnv() 与 coding-agent 的 bash 执行。详见 fix-path.ts。
-fixPath();
+// 启动早期异步修复 GUI 进程的 PATH(补回 homebrew 等登录 shell 路径),不阻塞
+// app.whenReady() 和首屏窗口创建。详见 fix-path.ts。
+void fixPathAsync();
 
 const PROTOCOL = "vetta";
 // registerSchemesAsPrivileged 整个进程只能调用一次且须在 ready 前：
@@ -246,6 +250,7 @@ app.name = APP_RUNTIME_NAME;
 let ipcTeardown: IpcTeardown | undefined;
 let teardownSchedulerIpc: (() => void) | undefined;
 let teardownBatchTasksIpc: (() => void) | undefined;
+let stopPresetAutoSync: (() => void) | undefined;
 let localRpcServer: DesktopLocalRpcServerHandle | undefined;
 let appMonitorInitializationPromise: Promise<void> | undefined;
 
@@ -295,21 +300,36 @@ function attachMainWindowLifecycle(mainWindow: BrowserWindow): void {
 			teardownBatchTasksIpc();
 			teardownBatchTasksIpc = undefined;
 		}
+		if (stopPresetAutoSync) {
+			stopPresetAutoSync();
+			stopPresetAutoSync = undefined;
+		}
 	});
 }
 
-// Register the vetta:// protocol for pairing invites and other deep links
-// Windows dev mode: must pass electron.exe path and app entry as args,
-// otherwise the URL gets interpreted as a module path.
-if (!isCliMode) {
+// Register the vetta:// protocol for pairing invites and other deep links.
+// Deferred until after renderer content paint (with isDefaultProtocolClient guard)
+// so Windows cold start avoids synchronous HKCU registry writes before app.whenReady().
+function registerProtocolClient(): void {
+	if (isCliMode) return;
 	if (!app.isPackaged && process.platform === "win32") {
-		app.setAsDefaultProtocolClient(PROTOCOL, process.execPath, [devMainEntryPath]);
-	} else {
+		if (!app.isDefaultProtocolClient(PROTOCOL, process.execPath, [devMainEntryPath])) {
+			app.setAsDefaultProtocolClient(PROTOCOL, process.execPath, [devMainEntryPath]);
+		}
+		return;
+	}
+	if (!app.isDefaultProtocolClient(PROTOCOL)) {
 		app.setAsDefaultProtocolClient(PROTOCOL);
 	}
 }
 
 const windowsTaskbarIdentity = isCliMode ? undefined : initWindowsTaskbarIdentity();
+
+function syncWindowsTaskbarIdentity(): void {
+	windowsTaskbarIdentity?.sync().catch((err) => {
+		mainLog.warn("failed to sync Windows shortcuts", err);
+	});
+}
 
 /**
  * 深链入口（`vetta://pair/...` 等）：不解析具体路由，只负责把应用窗口叫回前台。
@@ -419,7 +439,7 @@ if (!gotSingleLock) {
 		// i18n IPC 与具体窗口无关（广播给全部窗口），故脱离 registerAllIpc 独立早注册、app 级常驻。
 		registerI18nIpc();
 		registerUiZoomIpc();
-		registerAppIconIpc();
+		registerAppIconIpc(syncWindowsTaskbarIdentity);
 		const appLifecycle = registerAppLifecycleIpc();
 
 		// 必须放在 whenReady 之后：早于 ready 调用时主进程 bundle identity
@@ -494,6 +514,10 @@ if (!gotSingleLock) {
 		void migrateLegacyPluginSettings(mainLog);
 
 		const initializeSandbox = async (): Promise<void> => {
+			// 默认执行模式是 full-access，assertSandboxAvailableForMode() 在首次请求 sandbox
+			// 会话时仍会按需探测；只有用户将默认模式配置为 sandbox 时才在启动后主动预热探测。
+			const { defaultExecutionMode } = await readDesktopConfig();
+			if (defaultExecutionMode !== "sandbox") return;
 			const sandboxProbeStartedAt = Date.now();
 			const capability = await initializeSandboxCapability();
 			mainLog.info("sandbox startup probe", capability, { durationMs: Date.now() - sandboxProbeStartedAt });
@@ -623,10 +647,6 @@ if (!gotSingleLock) {
 
 		ipcMain.handle("vetta:tray:set-tooltip", (_event, tooltip: string) => {
 			getTray()?.setToolTip(tooltip);
-		});
-
-		windowsTaskbarIdentity?.repairShortcuts().catch((err) => {
-			mainLog.warn("failed to repair Windows shortcuts", err);
 		});
 
 		// Dock 图标按用户在「设置 → 外观 → 应用图标」里的选择套用（开发态默认图标用 icon-dock.png）。
@@ -810,9 +830,6 @@ if (!gotSingleLock) {
 			}
 		});
 
-		// 托盘属于桌面应用生命周期入口，需要及时可用，但创建不再位于 ready 之前。
-		createTray();
-
 		void rendererContentPaintPromise
 			.then((contentPaintResult) => {
 				if (mainWindow.isDestroyed()) return;
@@ -820,6 +837,30 @@ if (!gotSingleLock) {
 					durationMs: Date.now() - rendererBootStartedAt,
 					result: contentPaintResult,
 				});
+
+				// 协议注册、任务栏快捷方式同步、系统托盘与图片缓存清理均放到首屏内容绘制后，
+				// 避免在 cold start 关键路径上产生注册表/文件系统 I/O 与原生 UI 创建开销。
+				registerProtocolClient();
+				syncWindowsTaskbarIdentity();
+				createTray();
+				void cleanupOldImageCaches();
+
+				// 共享 runtime 懒初始化 + 应用级 MCP 预热放在首屏内容绘制后，避免阻塞 markReady()。
+				ipcTeardown?.warmSessionRuntime();
+				void prewarmDesktopApplicationMcp();
+
+				// 预设服务商模型列表每 12 小时自动同步一次，延后到首屏内容绘制后启动。
+				if (!stopPresetAutoSync) {
+					stopPresetAutoSync = startPresetModelsAutoSync();
+				}
+
+				// 语音识别宿主（Windows 上加载 sherpa-onnx DLL + Zipformer 权重）延迟到冷启动安静期再预热；
+				// 若用户在此之前主动点击语音输入，start() 会按需立即初始化。
+				const speechPreloadTimer = setTimeout(() => {
+					if (mainWindow.isDestroyed()) return;
+					void ipcTeardown?.preloadSpeechInput();
+				}, 8_000);
+				speechPreloadTimer.unref?.();
 
 				// App Monitor 是纯旁路能力：迁移和历史统计读取不得阻塞 renderer 或业务 IPC。
 				void ensureAppMonitorInitialized().catch((error: unknown) => {
@@ -890,6 +931,10 @@ setQuitCleanup(async () => {
 	if (teardownBatchTasksIpc) {
 		teardownBatchTasksIpc();
 		teardownBatchTasksIpc = undefined;
+	}
+	if (stopPresetAutoSync) {
+		stopPresetAutoSync();
+		stopPresetAutoSync = undefined;
 	}
 
 	// 退出前注销全部全局键盘监听消费者（appshot 双键同按）。

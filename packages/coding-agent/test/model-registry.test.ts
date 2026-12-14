@@ -944,6 +944,47 @@ describe("CodingAgentModelRuntime", () => {
 		});
 	});
 
+	describe("contextManagement", () => {
+		test("carries a provider's external declaration onto every model it defines", () => {
+			writeRawModelsJson({
+				gateway: {
+					...providerConfig("https://gateway.example.com", [{ id: "a" }, { id: "b" }]),
+					contextManagement: "external",
+				},
+				plain: providerConfig("https://plain.example.com", [{ id: "c" }]),
+			});
+			const runtime = createCodingAgentModelRuntime(authStorage, { modelsJsonPath });
+
+			expect(getModelsForProvider(runtime, "gateway").map((m) => m.contextManagement)).toEqual([
+				"external",
+				"external",
+			]);
+			expect(getModelsForProvider(runtime, "plain")[0]).not.toHaveProperty("contextManagement");
+		});
+
+		test("applies to a built-in provider that is only redirected through the gateway", () => {
+			writeRawModelsJson({ anthropic: { baseUrl: "https://proxy.example.com", contextManagement: "external" } });
+			const runtime = createCodingAgentModelRuntime(authStorage, { modelsJsonPath });
+
+			expect(getModelsForProvider(runtime, "anthropic").map((m) => m.contextManagement)).toEqual([
+				"external",
+				"external",
+			]);
+		});
+
+		test("rejects any other value and reports it for that provider only", () => {
+			writeRawModelsJson({
+				bad: { ...providerConfig("https://bad.example.com", [{ id: "x" }]), contextManagement: "host" },
+				healthy: providerConfig("https://healthy.example.com", [{ id: "y" }]),
+			});
+			const runtime = createCodingAgentModelRuntime(authStorage, { modelsJsonPath });
+
+			expect(runtime.find("bad", "x")).toBeUndefined();
+			expect(runtime.find("healthy", "y")).toBeDefined();
+			expect(runtime.getLoadIssues()).toEqual([expect.objectContaining({ scope: "provider", provider: "bad" })]);
+		});
+	});
+
 	describe("per-provider validation isolation and structured issues", () => {
 		test("keeps valid providers available when another provider fails schema validation", () => {
 			writeRawModelsJson({

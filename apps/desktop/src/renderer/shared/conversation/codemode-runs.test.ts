@@ -3,6 +3,7 @@ import {
 	collectLatestTurnRuns,
 	compactCallArgument,
 	formatCompactCount,
+	legacyCallCuts,
 	sameCodemodeRuns,
 	scriptStats,
 	tokensKeptOut,
@@ -35,6 +36,30 @@ function codemodeBlock(id: string, overrides: Partial<ToolCallBlock> = {}): Tool
 const user = { kind: "user" } as const;
 const agent = (...blocks: ToolCallBlock[]) => ({ kind: "agent", blocks }) as const;
 
+describe("legacyCallCuts", () => {
+	const call = { toolName: "web_fetch", status: "ok", durationMs: 1 } as const;
+	const cuts = (inputPreview: string, summary: string, resultTokens: number, extra = {}) =>
+		legacyCallCuts({ ...call, inputPreview, summary, resultTokens, ...extra });
+
+	it("recognises texts an older version cut without saying so", () => {
+		expect(cuts("{}", "x".repeat(200), 124)).toEqual({ input: false, result: true });
+		expect(cuts("{}", "中".repeat(200), 900)).toEqual({ input: false, result: true });
+		// Saved before token estimates existed: nothing but an older version writes 0 tokens for 200 characters.
+		expect(cuts("{}", "x".repeat(200), 0)).toEqual({ input: false, result: true });
+		expect(cuts(`{"content":"${"a".repeat(288)}…`, "ok", 1)).toEqual({ input: true, result: false });
+	});
+
+	it("leaves complete texts alone, also when they happen to be as long as the old limit", () => {
+		expect(cuts('{"url":"https://a.dev"}', "short", 2)).toEqual({ input: false, result: false });
+		expect(cuts("{}", "x".repeat(200), 50)).toEqual({ input: false, result: false });
+		expect(cuts("{}", "中".repeat(200), 200)).toEqual({ input: false, result: false });
+	});
+
+	it("leaves texts alone whose missing characters are already counted", () => {
+		expect(cuts("{}", "x".repeat(200), 900, { summaryOmittedChars: 3400 })).toEqual({ input: false, result: false });
+	});
+});
+
 describe("compactCallArgument", () => {
 	it("picks the primary field of a JSON preview", () => {
 		expect(compactCallArgument('{"description":"x","command":"ls -la"}')).toBe("ls -la");
@@ -58,6 +83,12 @@ describe("compactCallArgument", () => {
 		);
 		expect(compactCallArgument('{"description":"x","command":"ls \\"a\\"","timeout":12…')).toBe('ls "a"');
 		expect(compactCallArgument('{"path":"src/a.ts","content":"very long…')).toBe("src/a.ts");
+	});
+
+	it("keeps a huge argument short enough for one row", () => {
+		const line = compactCallArgument(JSON.stringify({ command: "echo ".repeat(10_000) }));
+		expect(line.length).toBeLessThanOrEqual(301);
+		expect(line.endsWith("…")).toBe(true);
 	});
 
 	it("keeps the result on one line", () => {

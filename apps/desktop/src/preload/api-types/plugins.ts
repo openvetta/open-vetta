@@ -34,10 +34,12 @@ import type {
 	MediaProviderDescriptor,
 	ModelConfigSnapshot,
 	ModelDefaultResult,
+	ModelGatewayProvider,
 	ModelListResult,
 	ModelProbeResult,
 	ModelProviderConfigSnapshot,
 	ModelProviderDetail,
+	ModelProviderGateway,
 	ModelProviderUpsertData,
 	NotificationsSettingInput,
 	PersistedArtifact,
@@ -78,6 +80,7 @@ import type {
 	PluginAgentManifest,
 	PluginAppActionUsage,
 	PluginArtifactDestination,
+	PluginBackgroundSurface,
 	PluginBrowserAction,
 	PluginBrowserActionResult,
 	PluginBrowserPageState,
@@ -107,6 +110,7 @@ import type {
 	PluginServiceRequest,
 	PluginServiceResponse,
 	PluginServiceStatus,
+	PluginThemeFile,
 } from "@vetta-org/plugin-sdk";
 
 export type {
@@ -159,17 +163,54 @@ export interface PluginNpmDistribution {
 	integrity?: string;
 }
 
+/** 插件携带的一个配色主题；颜色已在主进程校验过，`label` 可能是 `%key%` 占位符。 */
+export interface InstalledPluginTheme extends PluginThemeFile {
+	id: string;
+	label: string;
+}
+
+/** 同一张图的明暗两版地址；插件只给一张时两版相同。 */
+export interface InstalledPluginImage {
+	light: string;
+	dark: string;
+}
+
+/** 插件携带的页面背景：铺满的背景图或平铺的纹理。缺省值已在主进程补齐。 */
+export interface InstalledPluginBackground {
+	id: string;
+	label: string;
+	image: InstalledPluginImage;
+	fit: "cover" | "tile";
+	tileSize?: number;
+	opacity: number;
+	surfaces: PluginBackgroundSurface[];
+}
+
+/** 插件携带的装饰件：趴在新会话页输入框顶边上的静态图。 */
+export interface InstalledPluginOrnament {
+	id: string;
+	label: string;
+	image: InstalledPluginImage;
+	width: number;
+	overlap: number;
+}
+
 export interface InstalledPlugin {
 	id: string;
 	name: string;
 	version: string;
 	activeVersion: string;
 	pluginApiVersion: string;
-	entryUrl: string;
-	moduleFederation: {
+	/** 只带外观的插件没有代码，`entryUrl` 与 `moduleFederation` 同时缺省。 */
+	entryUrl?: string;
+	moduleFederation?: {
 		remoteName: string;
 		expose: string;
 	};
+	/** 旧宿主写入的注册表没有这三个字段，按没有处理。 */
+	themes?: InstalledPluginTheme[];
+	backgrounds?: InstalledPluginBackground[];
+	ornaments?: InstalledPluginOrnament[];
 	agent?: PluginAgentManifest;
 	/** Host-managed executable dependencies declared by this plugin. */
 	cliProviders?: PluginCliProviderManifest[];
@@ -277,6 +318,7 @@ export interface PluginAgentHookHostRegistration {
 	timeoutMs?: number;
 	scope_use: readonly string[];
 	toolNames?: readonly string[];
+	required?: boolean;
 }
 
 export type PluginAppActionEffect = "read" | "write" | "execute";
@@ -389,6 +431,7 @@ export interface PluginSystemPromptProviderRegistration {
 	handlerId: string;
 	activationId?: string;
 	timeoutMs?: number;
+	refresh?: "turn" | "user-input";
 	context?: {
 		systemPrompt?: "none" | "blocks" | "rendered" | "full";
 		conversation?: "summary" | "messages";
@@ -493,6 +536,8 @@ export interface DesktopPluginCapabilityAiApi {
 export interface DesktopPluginCapabilityModelsApi {
 	replaceOwnedProviders(sessionId: string, providers: Record<string, ModelProviderUpsertData>): Promise<void>;
 	listOwnedProviders(sessionId: string): Promise<Record<string, ModelProviderConfigSnapshot>>;
+	listGatewayProviders(sessionId: string): Promise<ModelGatewayProvider[]>;
+	setProviderGateway(sessionId: string, providerId: string, gateway: ModelProviderGateway | null): Promise<boolean>;
 	list(sessionId: string): Promise<ModelListResult>;
 	getConfig(sessionId: string): Promise<ModelConfigSnapshot>;
 	getProvider(sessionId: string, provider: string): Promise<ModelProviderDetail>;

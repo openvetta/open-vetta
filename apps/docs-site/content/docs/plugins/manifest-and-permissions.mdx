@@ -51,9 +51,8 @@ description: 声明插件身份、加载入口、样式、权限、命令、网�
       required: true,
     },
     entry: {
-      description: "Module Federation 清单路径，通常为 dist/mf-manifest.json。",
+      description: "Module Federation 清单路径，通常为 dist/mf-manifest.json。带代码的插件必填；只带外观的插件可与 moduleFederation 一起省略。",
       type: "string",
-      required: true,
     },
     "moduleFederation.remoteName": {
       description: "Module Federation 远程名称，须与 Vite 配置中的 name 一致。",
@@ -64,6 +63,18 @@ description: 声明插件身份、加载入口、样式、权限、命令、网�
       description: "暴露入口，须与 Vite 配置中的 expose 一致，默认 ./plugin。",
       type: "string",
       required: true,
+    },
+    backgrounds: {
+      description: "新会话页与对话页可选的背景图、纹理，每项为 { id, label, image, fit, … }。需要 Plugin API ^2.20.0。",
+      type: "object[]",
+    },
+    ornaments: {
+      description: "新会话页输入框上的静态装饰件，每项为 { id, label, image, … }。需要 Plugin API ^2.20.0。",
+      type: "object[]",
+    },
+    themes: {
+      description: "插件携带的配色主题，每项为 { id, label, path }。需要 Plugin API ^2.20.0。",
+      type: "object[]",
     },
     styles: {
       description: "需要注入的样式文件列表，相对插件根目录。",
@@ -118,7 +129,7 @@ description: 声明插件身份、加载入口、样式、权限、命令、网�
 
 ## Plugin API 版本
 
-当前桌面宿主实现的 Plugin API 是 `2.16.0`。`pluginApiVersion` 应写成插件实际用到的那一档：清单校验对未知字段 fail-closed，旧宿主会整份拒掉用到新字段的清单；声明了版本，旧宿主给出的就是指向明确的「版本不支持」错误，而不是少了一项贡献。只用基础能力的插件写 `^2.0.0` 即可。
+当前桌面宿主实现的 Plugin API 是 `2.20.0`。`pluginApiVersion` 应写成插件实际用到的那一档：清单校验对未知字段 fail-closed，旧宿主会整份拒掉用到新字段的清单；声明了版本，旧宿主给出的就是指向明确的「版本不支持」错误，而不是少了一项贡献。只用基础能力的插件写 `^2.0.0` 即可。
 
 | 版本 | 新增 |
 | --- | --- |
@@ -137,6 +148,10 @@ description: 声明插件身份、加载入口、样式、权限、命令、网�
 | `2.14.0` | `openActivityTab` / `setActivityPanelWidth` 的 `sessionId`；`ui.isSessionInView`；对话消息的 `toolNames`；`registerActivityTab` 的 `defaultWidth` |
 | `2.15.0` | 输入框按钮（`registerComposerAction`、`ui.slot.composer-action`）与改写草稿的 `conversation.draft.write` |
 | `2.16.0` | 一次性读当前会话最近消息的 `conversation.getMessages` |
+| `2.17.0` | `command.run` 按原始字节取二进制输出（`stdoutEncoding: "base64"`） |
+| `2.18.0` | 必须通过的执行前检查（`registerHook` 的 `required`）；中途追加要求后刷新系统提示词（`refresh: "user-input"`） |
+| `2.19.0` | 模型服务商声明上下文由外部管理（`contextManagement: "external"`） |
+| `2.20.0` | 清单 `themes`、`backgrounds`、`ornaments`：携带配色主题、背景与装饰件；只带外观的插件可省略 `entry` |
 
 ## Skill 展示策略
 

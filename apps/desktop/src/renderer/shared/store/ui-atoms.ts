@@ -13,6 +13,7 @@ import {
 import { type ChatBackgroundId, getStoredChatBackgroundId } from "../theme/chat-background";
 import { getStoredNewSessionTextureId, type NewSessionTextureId } from "../theme/new-session-texture";
 import { getStoredOrnamentId, type OrnamentId } from "../theme/ornament";
+import type { PluginDecor, PluginDecorId } from "../theme/plugin-decor";
 
 // ─── i18n ───
 // 初值取主进程同步暴露的语言状态（preference + 解析后 language）。
@@ -94,10 +95,10 @@ export const themeNameAtom = atom<string>(
 );
 export type { OrnamentId };
 /** 新会话页装饰件位当前挂着谁。 */
-export const heroOrnamentAtom = atom<OrnamentId>(getStoredOrnamentId());
+export const heroOrnamentAtom = atom<OrnamentId | PluginDecorId>(getStoredOrnamentId());
 export type { NewSessionTextureId };
 /** 新会话页背后当前铺着哪层纹理。 */
-export const newSessionTextureAtom = atom<NewSessionTextureId>(getStoredNewSessionTextureId());
+export const newSessionTextureAtom = atom<NewSessionTextureId | PluginDecorId>(getStoredNewSessionTextureId());
 /** 新会话页问候语末尾是否显示「给 Vetta 点 Star」；外观设置里可关。设置页、更新弹窗里的入口常驻，不受它影响。 */
 export const newSessionGithubStarVisibleAtom = atomWithStorage<boolean>(
 	"vetta-new-session-github-star",
@@ -109,7 +110,9 @@ export const newSessionGithubStarVisibleAtom = atomWithStorage<boolean>(
 );
 export type { ChatBackgroundId };
 /** 对话页背后当前铺着哪档聊天背景。 */
-export const chatBackgroundAtom = atom<ChatBackgroundId>(getStoredChatBackgroundId());
+export const chatBackgroundAtom = atom<ChatBackgroundId | PluginDecorId>(getStoredChatBackgroundId());
+/** 已启用插件携带的背景与装饰件；插件列表还没加载时为 null。 */
+export const pluginDecorAtom = atom<PluginDecor | null>(null);
 
 // ─── Confirm dialog ───
 

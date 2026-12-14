@@ -106,6 +106,9 @@ Manifest contributions in `plugin.json`:
 | Plugin-owned MCP servers | `agent.mcpServers` | `agent.mcp.control` |
 | Contributed agents and teams | `agent.agents`, `agent.teams` | none |
 | New-session guiding words | `guidingWords` | none |
+| Color themes (several per plugin, picked in Appearance) | `themes` | none |
+| Wallpapers and textures (new-session page, chat page) | `backgrounds` | none |
+| Ornaments on the new-session composer | `ornaments` | none |
 
 Use structured schemas for tool input and map external I/O failures to stable results. When a capability needs host files, network access, or a model, declare the smallest required permission in the manifest first.
 
@@ -114,6 +117,18 @@ Use structured schemas for tool input and map external I/O failures to stable re
 The MCP tool surface of a session merges three sources side by side rather than overriding: the user's global `mcp.json`, the project configuration, and plugin manifest contributions. The plugin source never writes back to the user's file, so disabling or uninstalling a plugin only withdraws its own servers. A plugin server is named `plugin-<plugin id>-<local key>` at runtime, so it cannot collide with the other two sources.
 
 The MCP editor in settings reads and writes the user file only; it neither lists nor edits plugin-owned servers.
+
+### Color themes
+
+A plugin can carry several color themes under `themes` in its manifest. This needs Plugin API `^2.20.0`. Each theme is a JSON file with colors, radius, and shadows for light, dark, or both; anything left out keeps the default theme's value. Themes need neither code nor permissions, so a plugin that only ships themes can omit `entry`.
+
+Disabling the plugin returns its users to the default theme, and re-enabling restores their choice. Fonts, terminal colors, and code highlighting are outside a theme's scope.
+
+### Backgrounds and ornaments
+
+`backgrounds` carries backdrops for the new-session and chat pages: `fit: "cover"` is a wallpaper that fills the page, `fit: "tile"` is a repeating texture. `ornaments` carries small images that stand on the top edge of the new-session composer. Both need Plugin API `^2.20.0`.
+
+They are still images from the package (WebP, PNG, JPEG, or SVG), optionally one per color mode, and need neither code nor permissions. Users pick each one separately in Appearance. Disabling the plugin falls back to the default, and re-enabling restores the choice. Animated images are not supported, and plugins cannot replace the welcome page or the composer itself.
 
 ### Agents and teams
 

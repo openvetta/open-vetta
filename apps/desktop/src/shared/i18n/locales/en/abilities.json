@@ -23,8 +23,11 @@
 	},
 	"group": {
 		"connectors": "Connections",
+		"other": "Other",
 		"vettaBuiltin": "Built into Vetta",
-		"uncategorized": "Uncategorized"
+		"personalSkills": "My skills",
+		"personalTools": "My MCP servers and plugins",
+		"universalSkills": "Universal skills"
 	},
 	"search": {
 		"placeholder": "Search abilities"
@@ -41,6 +44,7 @@
 		"reset": "Clear filters"
 	},
 	"status": {
+		"installed": "Installed",
 		"setupRequired": "Setup required",
 		"disabled": "Disabled",
 		"updateAvailable": "Update available",
@@ -49,7 +53,6 @@
 		"builtin": "Built-in"
 	},
 	"card": {
-		"downloads": "Downloads: {{value}}",
 		"noDescription": "No description"
 	},
 	"operation": {
@@ -431,6 +434,7 @@
 			"aiModelsList": "Views the AI models you configured and made available to plugins.",
 			"aiComplete": "Sends plugin-composed input to a configured AI model and receives generated output.",
 			"modelsManage": "Creates, updates, or removes the model provider owned by this plugin's namespace.",
+			"modelsGateway": "Sends conversations and the API key for a provider you configured through a service the plugin runs on this computer before they reach the provider. Vetta asks you separately the first time for each provider.",
 			"fsRead": "Reads the contents of files selected by the plugin through the host file API.",
 			"fsWrite": "Creates, overwrites, moves, or deletes files selected by the plugin through the host file API.",
 			"networkFetch": "Sends requests to network addresses selected by the plugin, possibly including data the plugin accessed.",
@@ -498,6 +502,7 @@
 		"aiModelsList": "List available AI models",
 		"aiComplete": "Complete text with AI models",
 		"modelsManage": "Manage plugin model provider",
+		"modelsGateway": "Route model requests",
 		"fsRead": "Read files",
 		"fsWrite": "Write files",
 		"networkFetch": "Access network",

@@ -1,7 +1,7 @@
-import { mkdir, mkdtemp, realpath, rm, symlink, writeFile } from "node:fs/promises";
+import { access, mkdir, mkdtemp, realpath, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import type { RuntimeToolDefinition } from "@vetta/runtime-core/kernel";
+import { type RuntimeToolDefinition, ToolCallSupersededError } from "@vetta/runtime-core/kernel";
 import type {
 	SandboxPermissionDecision,
 	SandboxPermissionRequest,
@@ -119,6 +119,39 @@ describe("Coding Agent sandbox tool registrations", () => {
 			await expect(
 				readTool.execute(createRequest("sandbox-deny-session", { path: join(outsideRoot, "missing.txt") })),
 			).rejects.toThrow('is outside workspace root for tool "read"');
+		} finally {
+			await rm(cwd, { recursive: true, force: true });
+			await rm(outsideRoot, { recursive: true, force: true });
+		}
+	});
+
+	it("does not write after approval when the user changed their mind while the prompt was open", async () => {
+		const cwd = await mkdtemp(join(tmpdir(), "vetta-sandbox-superseded-workspace-"));
+		const outsideRoot = await mkdtemp(join(tmpdir(), "vetta-sandbox-superseded-outside-"));
+		const outsidePath = join(outsideRoot, "result.txt");
+		const prompts: RecordedAuthorizationRequest[] = [];
+		try {
+			const writeTool = requireTool(
+				createRegistrations({
+					cwd,
+					platform: "linux",
+					decision: "allow_once",
+					sessionId: "sandbox-deny-session",
+					prompts,
+				}),
+				"write",
+			);
+
+			await expect(
+				writeTool.execute({
+					...createRequest("sandbox-deny-session", { path: outsidePath, content: "late" }),
+					throwIfSuperseded: () => {
+						if (prompts.length > 0) throw new ToolCallSupersededError();
+					},
+				}),
+			).rejects.toBeInstanceOf(ToolCallSupersededError);
+			expect(prompts).toHaveLength(1);
+			await expect(access(outsidePath)).rejects.toMatchObject({ code: "ENOENT" });
 		} finally {
 			await rm(cwd, { recursive: true, force: true });
 			await rm(outsideRoot, { recursive: true, force: true });

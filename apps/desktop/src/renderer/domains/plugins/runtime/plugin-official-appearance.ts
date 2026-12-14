@@ -2,8 +2,14 @@ import { i18n } from "@shared/i18n";
 import type { PluginOfficialApi } from "@vetta-org/plugin-sdk";
 import { getDefaultStore } from "jotai";
 import { resolvedThemeAtom, themeModeAtom, themeNameAtom } from "../../../shared/store/ui-atoms";
-import { applyTheme, MODE_STORAGE_KEY, type ResolvedMode, THEME_STORAGE_KEY } from "../../../shared/theme/apply";
-import { DEFAULT_THEME_ID, resolveThemeId, THEME_MAP, THEMES } from "../../../shared/theme/themes";
+import {
+	applyTheme,
+	MODE_STORAGE_KEY,
+	type ResolvedMode,
+	storeThemeId,
+	THEME_STORAGE_KEY,
+} from "../../../shared/theme/apply";
+import { DEFAULT_THEME_ID, findTheme, listThemes, resolveThemeId, themeLabel } from "../../../shared/theme/themes";
 import { pluginRendererCapabilityHost } from "./plugin-renderer-capability-host";
 
 function currentLanguage(): "zh" | "en" {
@@ -11,7 +17,7 @@ function currentLanguage(): "zh" | "en" {
 }
 
 export function listOfficialThemeIds(): string[] {
-	return Object.keys(THEME_MAP);
+	return listThemes().map((theme) => theme.id);
 }
 
 function getThemeSnapshot() {
@@ -47,7 +53,7 @@ export async function getOfficialAppearanceHelp(): Promise<unknown> {
 		description:
 			"appearance.query 只读：type=help 返回本说明与主题目录，type=get 返回当前外观。变更请用 appearance.theme（type=set / set-language）。",
 		state,
-		themes: THEMES.map(({ id, label }) => ({ id, label })),
+		themes: listThemes().map((theme) => ({ id: theme.id, label: themeLabel(theme, i18n.t) })),
 		language: currentLanguage(),
 		native,
 		guidance:
@@ -74,7 +80,8 @@ export async function setOfficialAppearance(input: {
 	if (input.mode === undefined && input.themeId === undefined) {
 		throw new Error("Appearance set requires mode or themeId after approval.");
 	}
-	if (input.themeId !== undefined && !THEME_MAP[input.themeId]) {
+	const requestedTheme = input.themeId === undefined ? undefined : findTheme(input.themeId);
+	if (input.themeId !== undefined && !requestedTheme) {
 		throw new Error(`Unknown color theme: ${input.themeId}`);
 	}
 
@@ -84,19 +91,22 @@ export async function setOfficialAppearance(input: {
 			? resolveThemeId(input.themeId)
 			: resolveThemeId(localStorage.getItem(THEME_STORAGE_KEY) ?? DEFAULT_THEME_ID);
 	if (input.themeId !== undefined) {
-		localStorage.setItem(THEME_STORAGE_KEY, nextThemeId);
+		storeThemeId(nextThemeId);
 		store.set(themeNameAtom, nextThemeId);
 	}
 
-	if (input.mode !== undefined) {
-		localStorage.setItem(MODE_STORAGE_KEY, input.mode);
-		if (input.mode === "auto") {
+	// 与设置页一致：没指定明暗时，只有一种明暗的主题会切到它能用的那一种。
+	const onlyMode = requestedTheme?.onlyMode;
+	const nextMode = input.mode ?? (onlyMode && onlyMode !== store.get(resolvedThemeAtom) ? onlyMode : undefined);
+	if (nextMode !== undefined) {
+		localStorage.setItem(MODE_STORAGE_KEY, nextMode);
+		if (nextMode === "auto") {
 			await window.vetta.theme.set("system").catch(() => {});
 		} else {
-			await window.vetta.theme.set(input.mode).catch(() => {});
+			await window.vetta.theme.set(nextMode).catch(() => {});
 		}
-		const resolved = await resolveMode(input.mode);
-		store.set(themeModeAtom, input.mode);
+		const resolved = await resolveMode(nextMode);
+		store.set(themeModeAtom, nextMode);
 		store.set(resolvedThemeAtom, resolved);
 		applyTheme(resolved, nextThemeId);
 	} else if (input.themeId !== undefined) {

@@ -54,13 +54,18 @@ function ability(overrides: Partial<SkillAbility> = {}): SkillAbility {
 afterEach(cleanup);
 
 describe("AbilityCard operation feedback", () => {
-	it("shows a download count only when one is known", () => {
-		const view = render(<AbilityCard item={ability()} model={model} />);
-		expect(screen.queryByText("card.downloads")).toBeNull();
+	it("marks only user-installed public abilities as installed", () => {
+		const view = render(<AbilityCard item={ability({ fromMarket: true })} model={model} />);
+		expect(screen.queryByText("status.installed")).toBeNull();
 
-		view.rerender(<AbilityCard item={ability({ downloadCount: 103 })} model={model} />);
-		expect(screen.getByText("103")).toBeTruthy();
-		expect(screen.getByText("card.downloads")).toBeTruthy();
+		view.rerender(<AbilityCard item={ability({ fromMarket: true, installed: true, enabled: true })} model={model} />);
+		expect(screen.getByText("status.installed")).toBeTruthy();
+
+		view.rerender(<AbilityCard item={ability({ isBuiltin: true, installed: true, enabled: true })} model={model} />);
+		expect(screen.queryByText("status.installed")).toBeNull();
+
+		view.rerender(<AbilityCard item={ability({ isCustom: true, installed: true, enabled: true })} model={model} />);
+		expect(screen.queryByText("status.installed")).toBeNull();
 	});
 
 	it("replaces the description with installation progress without putting text inside the add button", () => {

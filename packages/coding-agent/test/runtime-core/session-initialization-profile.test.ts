@@ -74,6 +74,7 @@ describe("Coding Agent session initialization profile", () => {
 			"resolveCodemodeLevel",
 			"resolveCompactionSettings",
 			"resolveModePrompt",
+			"resolveModelForCall",
 			"resolvePromptResource",
 			"resolveSystemPromptOptions",
 			"resolveToolDisclosure",

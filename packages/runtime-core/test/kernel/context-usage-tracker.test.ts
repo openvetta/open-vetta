@@ -48,6 +48,22 @@ describe("RuntimeContextUsageTracker", () => {
 		expect(tracker.readUsage(100)).toEqual({ tokens: 42, contextWindow: 100, percent: 42, composition: report });
 	});
 
+	it.each([0, 563])("keeps the known usage when a call reports no prompt tokens and %i output", async (output) => {
+		const tracker = new RuntimeContextUsageTracker({ estimateDocumentTokens: () => 0 });
+		tracker.recordEstimatedTokens(80);
+		const message = assistantMessage(0);
+
+		await tracker.observe({
+			type: "message.appended",
+			sessionId: "session-1",
+			turnId: "turn-1",
+			message: { ...message, usage: { ...message.usage, output, totalTokens: output } },
+			timestamp: 1,
+		});
+
+		expect(tracker.readUsage(100).tokens).toBe(80);
+	});
+
 	it("drops the composition report once a compaction lands in the document", () => {
 		const tracker = new RuntimeContextUsageTracker({ estimateDocumentTokens: () => 0 });
 		let document = createEmptyConversationDocument({ sessionId: "session-1", createdAt: 0 });

@@ -4,6 +4,16 @@ All notable changes to `@vetta-org/plugin-sdk` are documented in this file.
 
 ## [Unreleased]
 
+- 清单新增 `themes`，需要 Plugin API `^2.20.0`：一个插件可以携带多个配色主题，用户在外观设置里挑选。此前插件只能切换宿主内置的主题，带不进新的颜色。主题是 JSON 数据，宿主不运行插件代码就能读取，所以只带主题的插件可以省略 `entry` 与 `moduleFederation`（两者必须同时写或同时省略）。`@vetta-org/plugin-sdk/manifest` 同时导出 `parsePluginThemeFile`、`PluginThemeFileSchema` 与可用字段清单。类型上 `PluginManifest` 的 `entry`、`moduleFederation` 变为可选，直接读取它们的构建脚本需要先判断。
+- 清单新增 `backgrounds` 与 `ornaments`，同样需要 Plugin API `^2.20.0`：插件可以随包携带背景图、平铺纹理和新会话页的装饰件，用户在外观设置里为新会话页、对话页分别挑选。都是包内静态图片，可按明暗各给一张，不需要代码和权限；只带外观的插件同样可以省略 `entry`。
+- `PluginModelProviderConfig` 新增 `contextManagement: "external"`，需要 Plugin API `^2.19.0`：声明请求链路上的网关（例如本地压缩代理）自己把对话控制在上下文窗口内，宿主对这个 Provider 的模型不再自动压缩，也不再临时截短旧的工具结果。模型报告上下文溢出时仍会压缩，手动压缩不受影响。此前只能靠 `PreCompact` Hook 拦截，而那时宿主已经付出了一次摘要请求。缺省仍由宿主管理上下文。旧宿主会清除这个字段，依赖它的插件必须把 `pluginApiVersion` 写成 `^2.19.0`。
+- 新增 `ctx.models.listGatewayProviders()` 与 `ctx.models.setProviderGateway()`，需要 Plugin API `^2.19.0` 与新权限 `models.gateway`：插件可以把自己声明的本地服务（`providers.services`）挂到用户已在 Vetta 配好的服务商前面，例如本地压缩代理。此前插件只能另建自己名下的服务商，用户得换模型才能用上，而且拿不到原服务商的密钥。密钥仍由宿主注入请求，插件读不到；首次开启时宿主弹窗请用户确认。只有服务就绪时请求才经过网关，服务没起来就直连，`contextManagement` 也只在经过网关时生效。只支持用 API Key 的服务商，OAuth 与登录 Vetta 账号得到的模型不在其列。
+
+## [0.3.24]
+
+- `registerHook` 新增 `required`（仅 `PreToolUse`），需要 Plugin API `^2.18.0`：设为 true 后，检查抛错、超时、返回非法结果或联系不上时，宿主阻止这次工具调用，并在工具结果里写明是哪个检查、为什么没完成。此前 Hook 一律 fail-open，拿它做合规或安全检查的插件一旦自己出故障，工具反而照常执行。缺省仍是 fail-open。旧宿主会忽略这个字段、照常放行，依赖它的插件必须把 `pluginApiVersion` 写成 `^2.18.0`。
+- `registerSystemPromptProvider` 新增 `refresh: "user-input"`，需要 Plugin API `^2.18.0`：用户在任务运行中追加的要求被处理后，宿主重新求值并用新结果替换旧的。此前 Provider 每个 Turn 只求值一次，提示词跟着用户要求走的插件会让模型同时看到新要求和过期的提示。缺省仍是每个 Turn 一次，因为提示词一变，整段对话的提示缓存就要重建一次；没有变化时请返回完全相同的文本。
+
 ## [0.3.23] — 2026-12-10
 
 - 离屏截图新增 `exactPixelRatio`：为 true 时按 `pixelRatio` 原样出图，低于显示器缩放也照办。此前 `pixelRatio` 只升不降，只要缩略图的画布也得拿到显示器分辨率的整张位图，宿主在浏览器 UI 线程上同步编码它（2880×1800 的 JPEG 约 27ms），截图一多就拖慢所有窗口的输入。页面缩放最低 0.25（Chromium 的下限），实际倍率看结果的 `scaleFactor`。旧宿主忽略这个字段、照常按显示器缩放出图，不需要为它提高 `pluginApiVersion` 下限。

@@ -1,4 +1,8 @@
-import type { ModelCallFrameCompositionContext, RuntimeToolDefinition } from "@vetta/runtime-core/kernel";
+import {
+	type ModelCallFrameCompositionContext,
+	type RuntimeToolDefinition,
+	ToolCallSupersededError,
+} from "@vetta/runtime-core/kernel";
 import { describe, expect, it } from "vitest";
 import {
 	CODEMODE_DESCRIPTION,
@@ -8,6 +12,9 @@ import {
 } from "../../../src/features/codemode/index.js";
 import { isToolVisibleInPlanMode } from "../../../src/features/plan-mode/plan-mode-tool-policy.js";
 import { CodingAgentToolDisclosureRuntime } from "../../../src/features/tool-disclosure/index.js";
+import { DynamicContributionCatalog } from "../../../src/interception/contribution-catalog.js";
+import type { CodingAgentToolInterceptor } from "../../../src/interception/tool/contracts.js";
+import { wrapRuntimeToolsWithInterceptionPipeline } from "../../../src/interception/tool/pipeline.js";
 import {
 	CodingAgentModelCallFrameComposer,
 	type CodingAgentModelCallFrameComposerOptions,
@@ -138,6 +145,42 @@ describe("codemode scripts", () => {
 		]);
 	});
 
+	it("stops starting tools once the user spoke up, and keeps what already finished", async () => {
+		let superseded = false;
+		const started: string[] = [];
+		const { frame } = await compose({
+			readCodemodeLevel: () => "auto",
+			wrapTools: (tools) =>
+				wrapRuntimeToolsWithInterceptionPipeline(
+					tools,
+					new DynamicContributionCatalog<CodingAgentToolInterceptor>(),
+				),
+		});
+		const codemode = frame.tools.get(CODEMODE_TOOL_NAME);
+		const result = await codemode?.execute({
+			sessionId: "session-1",
+			turnId: "turn-1",
+			toolCallId: "call-1",
+			input: {
+				code: `const a = await tools.read({ path: "a.txt" }); console.log(a); await tools.read({ path: "b.txt" });`,
+			},
+			signal: new AbortController().signal,
+			reportPhase: (label) => started.push(label),
+			throwIfSuperseded: () => {
+				if (superseded) throw new ToolCallSupersededError();
+				if (started.length === 1) superseded = true;
+			},
+		});
+
+		expect(result?.isError).toBe(true);
+		const details = result?.details as CodemodeToolDetails;
+		expect(details.calls.map((call) => [call.inputPreview, call.status])).toEqual([
+			['{"path":"a.txt"}', "ok"],
+			['{"path":"b.txt"}', "error"],
+		]);
+		expect(textOf(result!)).toContain("read:a.txt");
+	});
+
 	it("estimates tokens of the full result, the returned text and the script, CJK at one per character", async () => {
 		const { frame } = await compose(
 			{ readCodemodeLevel: () => "auto" },
@@ -148,9 +191,62 @@ describe("codemode scripts", () => {
 		const result = await runScript(frame.tools, code);
 
 		const details = result.details as CodemodeToolDetails;
-		expect(details.calls[0]?.summary).toHaveLength(200);
 		expect(details.calls[0]?.resultTokens).toBe(400);
 		expect(details.tokens).toEqual({ returned: 1, script: Math.ceil(code.length / 4) });
+	});
+
+	it("keeps a nested call's arguments and result whole", async () => {
+		const page = JSON.stringify({ url: "https://a.dev", reader: "line\n".repeat(2_000) }, null, 2);
+		const { frame } = await compose(
+			{ readCodemodeLevel: () => "auto" },
+			{ lookup: async () => ({ content: [{ type: "text", text: page }] }) },
+		);
+
+		const result = await runScript(frame.tools, `await tools.${DEFERRED}({ query: "q".repeat(5000) });`);
+
+		const [call] = (result.details as CodemodeToolDetails).calls;
+		expect(call?.summary).toBe(page);
+		expect(call?.inputPreview).toBe(JSON.stringify({ query: "q".repeat(5000) }));
+		expect(call).not.toHaveProperty("summaryOmittedChars");
+		expect(call).not.toHaveProperty("inputOmittedChars");
+	});
+
+	it("cuts an oversized result and says how many characters are missing, without splitting an emoji", async () => {
+		const { frame } = await compose(
+			{ readCodemodeLevel: () => "auto" },
+			{ lookup: async () => ({ content: [{ type: "text", text: `${"x".repeat(49_999)}😀tail` }] }) },
+		);
+
+		const result = await runScript(frame.tools, `return (await tools.${DEFERRED}({ query: "big" })).length;`);
+
+		const [call] = (result.details as CodemodeToolDetails).calls;
+		expect(call?.summary).toBe("x".repeat(49_999));
+		expect(call?.summaryOmittedChars).toBe(6);
+		// The script itself still gets the full text.
+		expect(textOf(result)).toBe("50005");
+	});
+
+	it("bounds what one script stores in the session, however many large results it reads", async () => {
+		const { frame } = await compose(
+			{ readCodemodeLevel: () => "auto" },
+			{ lookup: async () => ({ content: [{ type: "text", text: "x".repeat(50_000) }] }) },
+		);
+
+		const result = await runScript(
+			frame.tools,
+			`for (let i = 0; i < 20; i++) await tools.${DEFERRED}({ query: "big" });`,
+		);
+
+		const { calls } = result.details as CodemodeToolDetails;
+		expect(calls).toHaveLength(20);
+		expect(calls[0]?.summary).toHaveLength(50_000);
+		// Past the run's budget a call still keeps its opening lines and its arguments.
+		expect(calls[19]).toMatchObject({
+			inputPreview: '{"query":"big"}',
+			summary: "x".repeat(300),
+			summaryOmittedChars: 49_700,
+		});
+		expect(JSON.stringify(calls).length).toBeLessThan(320_000);
 	});
 
 	it("passes the nested call id and parent request fields to the tool", async () => {

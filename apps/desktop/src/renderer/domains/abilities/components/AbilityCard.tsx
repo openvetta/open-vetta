@@ -11,8 +11,8 @@ import { useNavigate } from "@tanstack/react-router";
 import { memo } from "react";
 import { useTranslation } from "react-i18next";
 import { useAbilityText } from "../hooks/useAbilityText";
+import { isAbilityListedInDiscover } from "../lib/ability-catalog-query";
 import type { AbilitiesModel, AbilityItem, McpAbility } from "../types";
-import { AbilityDownloadCount } from "./AbilityDownloadCount";
 import { AbilityIcon } from "./AbilityIcon";
 import { AbilityStatusBadges } from "./AbilityBadges";
 import { AbilityOperationStatus } from "./AbilityOperationStatus";
@@ -133,6 +133,9 @@ export const AbilityCard = memo(function AbilityCard({
 	const navigate = useNavigate();
 	const { title, description } = useAbilityText()(item);
 
+	// 只标「公开」里用户自己装的：内置能力已有「内建」，「个人」分区全是已安装的。
+	const showInstalled = item.installed && !item.isBuiltin && isAbilityListedInDiscover(item);
+
 	const openDetail = (): void => {
 		void navigate({ to: "/abilities", search: { detail: item.id } });
 	};
@@ -151,6 +154,11 @@ export const AbilityCard = memo(function AbilityCard({
 			<div className="min-w-0 flex-1">
 				<div className="flex min-w-0 flex-wrap items-center gap-1.5">
 					<h3 className="truncate text-[13px] font-semibold text-foreground">{title}</h3>
+					{showInstalled && (
+						<span className="inline-flex shrink-0 items-center rounded-full bg-emerald-500/15 px-1.5 py-0.5 text-[10px] font-medium text-emerald-400">
+							{t("status.installed")}
+						</span>
+					)}
 					<AbilityStatusBadges item={item} />
 				</div>
 				{item.busy ? (
@@ -167,7 +175,6 @@ export const AbilityCard = memo(function AbilityCard({
 					</p>
 				)}
 			</div>
-			{!item.busy && <AbilityDownloadCount count={item.downloadCount} />}
 			{!item.busy && (
 				<div className="shrink-0" onClick={(event) => event.stopPropagation()}>
 					{item.installed ? (

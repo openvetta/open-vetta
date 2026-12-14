@@ -51,6 +51,7 @@ export const PLUGIN_PERMISSIONS = [
 	"ai.models.list",
 	"ai.complete",
 	"models.manage",
+	"models.gateway",
 	"fs.read",
 	"fs.write",
 	"network.fetch",

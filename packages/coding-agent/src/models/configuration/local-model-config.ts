@@ -93,11 +93,12 @@ export function loadLocalModelConfig(
 		const modelOverrides = new Map<string, ReadonlyMap<string, ModelOverride>>();
 		const apiKeys = new Map<string, string>();
 		for (const [providerName, provider] of Object.entries(validConfig.providers)) {
-			if (provider.baseUrl || provider.headers || provider.apiKey) {
+			if (provider.baseUrl || provider.headers || provider.apiKey || provider.contextManagement) {
 				overrides.set(providerName, {
 					baseUrl: provider.baseUrl,
 					headers: provider.headers,
 					apiKey: provider.apiKey,
+					contextManagement: provider.contextManagement,
 				});
 			}
 			if (provider.apiKey) apiKeys.set(providerName, provider.apiKey);
@@ -169,6 +170,7 @@ function parseModels(
 				contextWindow: definition.contextWindow ?? 128_000,
 				...(definition.maxTokens === undefined ? {} : { maxTokens: definition.maxTokens }),
 				headers,
+				...(provider.contextManagement === undefined ? {} : { contextManagement: provider.contextManagement }),
 				compat: mergeCompat(provider.compat, definition.compat),
 			});
 		}

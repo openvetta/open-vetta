@@ -141,6 +141,7 @@ export function createCodingAgentSessionContextAssembly(
 		hookRuntime,
 		resolveApiKey: (model) => modelRuntime.resolveApiKey(model),
 		resolveSettings: profile.resolveCompactionSettings,
+		resolveModelForCall: profile.resolveModelForCall,
 		generateCompaction: profile.generateCompaction,
 		extensionRuntime: profile.createCompactionExtensionRuntime?.(sessionOptions),
 		memoryRollover: peripherals.memoryRuntime,

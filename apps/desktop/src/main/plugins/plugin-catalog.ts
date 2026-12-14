@@ -34,6 +34,7 @@ import {
 	installedPluginResourceUrl,
 	projectPluginVersion,
 	readPluginLocales,
+	readPluginThemes,
 	VETTA_PLUGIN_PACKAGE_EXTENSION,
 	validatePluginPackageResources,
 } from "./plugin-package.js";
@@ -237,6 +238,7 @@ export async function installPluginFromArchive(
 			options,
 			previous,
 			locales: readPluginLocales(sourceDir, pluginLog),
+			themes: readPluginThemes(sourceDir, manifest, pluginLog),
 			hostApiVersion: PLUGIN_API_VERSION,
 			rootPath: computePluginRootPath(manifest.id, options?.source ?? "archive", manifest.version),
 			reloadToken: Date.now().toString(),
@@ -465,6 +467,7 @@ export function reloadPlugin(id: string): InstalledPlugin {
 		projectPluginVersion({
 			manifest,
 			locales: readPluginLocales(versionDir, pluginLog),
+			themes: readPluginThemes(versionDir, manifest, pluginLog),
 			toResourceUrl: (path) => installedPluginResourceUrl(plugin.id, plugin.activeVersion, path, reloadToken),
 		}),
 	);

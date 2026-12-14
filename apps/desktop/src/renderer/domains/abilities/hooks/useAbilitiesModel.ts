@@ -21,7 +21,7 @@ import {
 	type LocalAbilityState,
 } from "../lib/build-ability-items";
 import { decorateAbilityConflicts } from "../lib/decorate-ability-conflicts";
-import { groupAbilities } from "../lib/group-abilities";
+import { groupAbilities, groupPersonalAbilities } from "../lib/group-abilities";
 import { withLocalAbilityPresentation } from "../lib/local-ability-presentation";
 import {
 	type AbilitiesModel,
@@ -162,7 +162,10 @@ export function useAbilitiesModel(options: UseAbilitiesModelOptions = {}): Abili
 	);
 	const items = catalogPage.items;
 
-	const groups = useMemo<AbilityGroup[]>(() => groupAbilities(items), [items]);
+	const groups = useMemo<AbilityGroup[]>(
+		() => (scope === "mine" || scope === "personal" ? groupPersonalAbilities(items) : groupAbilities(items)),
+		[items, scope],
+	);
 
 	const bannerIcons = useMemo<AbilityBannerIcon[]>(
 		() =>

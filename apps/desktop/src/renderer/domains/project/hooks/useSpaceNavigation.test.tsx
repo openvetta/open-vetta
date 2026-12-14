@@ -2,8 +2,9 @@
 import { render } from "@testing-library/react";
 import { act } from "react";
 import { createStore, Provider } from "jotai";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+	activeSessionAtom,
 	defaultConversationCwdAtom,
 	openSessionFnRef,
 	projectsAtom,
@@ -12,7 +13,7 @@ import {
 	sessionsMapAtom,
 } from "@shared/store/atoms";
 import { INITIAL_SPACES, spacesAtom } from "@shared/store/spaces";
-import { useSpaceNavigation } from "./useSpaceNavigation";
+import { type SwitchSpaceOptions, useSpaceNavigation } from "./useSpaceNavigation";
 
 const DEFAULT_CWD = "/test/default-conversations";
 const PROJECT_CWD = "/test/work-project";
@@ -105,6 +106,10 @@ describe("useSpaceNavigation", () => {
 		});
 	});
 
+	afterEach(() => {
+		vi.unstubAllGlobals();
+	});
+
 	it("restores the saved project without re-reading the project config", async () => {
 		await switchToWork({ kind: "project", cwd: PROJECT_CWD });
 
@@ -128,5 +133,96 @@ describe("useSpaceNavigation", () => {
 		);
 
 		expect(routed.path).toBe(`/new-session/${encodeURIComponent(DEFAULT_CWD)}`);
+	});
+
+	it("cold-start restore skips the paint barrier and opens a saved conversation directly without listSessions", async () => {
+		let rafCalls = 0;
+		vi.stubGlobal("requestAnimationFrame", () => {
+			rafCalls += 1;
+			return rafCalls;
+		});
+
+		const store = createStore();
+		const savedPath = `${DEFAULT_CWD}/chat.jsonl`;
+		store.set(spacesAtom, {
+			...INITIAL_SPACES,
+			locations: { main: { kind: "conversation", path: savedPath, cwd: DEFAULT_CWD } },
+		});
+		store.set(defaultConversationCwdAtom, DEFAULT_CWD);
+		const opened: string[] = [];
+		openSessionFnRef.current = async (cwd, path) => {
+			opened.push(`${cwd}|${path}`);
+			store.set(activeSessionAtom, { cwd, sessionPath: path ?? "", runtimeId: "rt-1" });
+		};
+
+		let switchSpace: ((id: string, options?: boolean | SwitchSpaceOptions) => Promise<void>) | undefined;
+		function Harness(): null {
+			switchSpace = useSpaceNavigation();
+			return null;
+		}
+		render(
+			<Provider store={store}>
+				<Harness />
+			</Provider>,
+		);
+
+		await act(async () => {
+			await switchSpace?.("main", { force: true, skipPaintBarrier: true });
+		});
+
+		expect(rafCalls).toBe(0);
+		expect(opened).toEqual([`${DEFAULT_CWD}|${savedPath}`]);
+		expect(routed.path).toBe("/");
+	});
+
+	it("falls back to listSessions viewer route when direct openSession fails on a read-only session", async () => {
+		const savedPath = `${DEFAULT_CWD}/readonly.jsonl`;
+		const listedCwds: string[] = [];
+		vi.stubGlobal("vetta", {
+			config: { get: async () => ({ projects: [] }) },
+			session: {
+				listSessions: async (cwd: string) => {
+					listedCwds.push(cwd);
+					return [
+						{
+							id: "ro",
+							path: savedPath,
+							cwd: DEFAULT_CWD,
+							firstMessage: "Read-only",
+							modifiedAt: 1,
+							access: { resume: false, readHistory: true, rename: false, delete: false },
+						},
+					];
+				},
+			},
+		});
+
+		const store = createStore();
+		store.set(spacesAtom, {
+			...INITIAL_SPACES,
+			locations: { main: { kind: "conversation", path: savedPath, cwd: DEFAULT_CWD } },
+		});
+		store.set(defaultConversationCwdAtom, DEFAULT_CWD);
+		openSessionFnRef.current = async () => {
+			// Simulates session.create failing for a read-only session (leaves activeSessionAtom null).
+		};
+
+		let switchSpace: ((id: string, options?: boolean | SwitchSpaceOptions) => Promise<void>) | undefined;
+		function Harness(): null {
+			switchSpace = useSpaceNavigation();
+			return null;
+		}
+		render(
+			<Provider store={store}>
+				<Harness />
+			</Provider>,
+		);
+
+		await act(async () => {
+			await switchSpace?.("main", { force: true, skipPaintBarrier: true });
+		});
+
+		expect(listedCwds).toEqual([DEFAULT_CWD]);
+		expect(routed.path).toBe(`/viewer/${encodeURIComponent(savedPath)}`);
 	});
 });

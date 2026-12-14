@@ -1,7 +1,15 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import AdmZip from "adm-zip";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import type { InstalledPlugin, PluginManifest } from "../../preload/api-types/plugins.js";
-import { createInstalledPluginFromManifest, readPluginManifestFromArchive } from "./plugin-package.js";
+import {
+	createInstalledPluginFromManifest,
+	readPluginManifestFromArchive,
+	readPluginThemes,
+	validatePluginPackageResources,
+} from "./plugin-package.js";
 
 const manifest: PluginManifest = {
 	id: "demo",
@@ -48,6 +56,7 @@ describe("createInstalledPluginFromManifest", () => {
 			manifest,
 			options: { source: "remote", grantedPermissions: ["agent.skills.control", "agent.command.run"] },
 			locales: {},
+			themes: [],
 			hostApiVersion: "2.0.0",
 			rootPath: "C:/plugins/demo/versions/2.0.0",
 			reloadToken: "1",
@@ -66,6 +75,7 @@ describe("createInstalledPluginFromManifest", () => {
 			manifest,
 			previous: previousPlugin(),
 			locales: {},
+			themes: [],
 			hostApiVersion: "2.0.0",
 			rootPath: "C:/plugins/demo/versions/2.0.0",
 			reloadToken: "42",
@@ -88,6 +98,7 @@ describe("createInstalledPluginFromManifest", () => {
 			previous: previousPlugin(),
 			options: { source: "remote" },
 			locales: {},
+			themes: [],
 			hostApiVersion: "2.0.0",
 			rootPath: "C:/plugins/demo/versions/2.0.0",
 			reloadToken: "1",
@@ -119,5 +130,97 @@ describe("readPluginManifestFromArchive", () => {
 		archive.addFile("other/readme.md", Buffer.from("unexpected second root"));
 
 		expect(() => readPluginManifestFromArchive(archive.toBuffer())).toThrow("plugin.json not found");
+	});
+});
+
+describe("plugin color themes", () => {
+	const created: string[] = [];
+	const themePack: PluginManifest = {
+		id: "theme-pack",
+		name: "Theme pack",
+		version: "1.0.0",
+		pluginApiVersion: "^2.20.0",
+		themes: [
+			{ id: "nord", label: "Nord", path: "themes/nord.json" },
+			{ id: "broken", label: "Broken", path: "themes/broken.json" },
+		],
+	};
+
+	function writeThemePack(files: Record<string, unknown>): string {
+		const dir = mkdtempSync(join(tmpdir(), "vetta-theme-pack-"));
+		created.push(dir);
+		mkdirSync(join(dir, "themes"));
+		for (const [name, content] of Object.entries(files)) {
+			writeFileSync(join(dir, "themes", name), JSON.stringify(content));
+		}
+		return dir;
+	}
+
+	afterEach(() => {
+		for (const dir of created.splice(0)) rmSync(dir, { recursive: true, force: true });
+	});
+
+	it("refuses to install a package whose theme file is invalid", () => {
+		const dir = writeThemePack({
+			"nord.json": { dark: { background: "#2e3440" } },
+			"broken.json": { dark: { background: "url(https://example.com/a.png)" } },
+		});
+		expect(() => validatePluginPackageResources(dir, themePack)).toThrow("Invalid plugin theme themes/broken.json");
+	});
+
+	it("keeps the readable themes of an installed plugin when one file went bad on disk", () => {
+		const dir = writeThemePack({ "nord.json": { dark: { background: "#2e3440" } } });
+		const warnings: string[] = [];
+		const themes = readPluginThemes(dir, themePack, { warn: (message) => warnings.push(String(message)) });
+
+		expect(themes).toEqual([{ id: "nord", label: "Nord", dark: { background: "#2e3440" } }]);
+		expect(warnings).toEqual([expect.stringContaining("theme-pack/broken")]);
+
+		const installed = createInstalledPluginFromManifest({
+			manifest: themePack,
+			locales: {},
+			themes,
+			hostApiVersion: "2.20.0",
+			rootPath: dir,
+			reloadToken: "1",
+		});
+		expect(installed.themes).toEqual(themes);
+		expect(installed.entryUrl).toBeUndefined();
+		expect(installed.moduleFederation).toBeUndefined();
+	});
+});
+
+describe("plugin backgrounds and ornaments", () => {
+	it("hands the renderer loadable image URLs with every default filled in", () => {
+		const installed = createInstalledPluginFromManifest({
+			manifest: {
+				id: "decor",
+				name: "Decor",
+				version: "1.0.0",
+				pluginApiVersion: "^2.20.0",
+				backgrounds: [{ id: "snow", label: "Snow", image: "images/snow.svg", fit: "tile" }],
+				ornaments: [{ id: "pine", label: "Pine", image: { light: "images/a.png", dark: "images/b.png" } }],
+			},
+			locales: {},
+			themes: [],
+			hostApiVersion: "2.20.0",
+			rootPath: "/plugins/decor",
+			reloadToken: "r1",
+		});
+		const url = (file: string) => `vetta-plugin://decor/versions/1.0.0/images/${file}?v=1.0.0&reload=r1`;
+
+		expect(installed.backgrounds).toEqual([
+			{
+				id: "snow",
+				label: "Snow",
+				image: { light: url("snow.svg"), dark: url("snow.svg") },
+				fit: "tile",
+				opacity: 1,
+				surfaces: ["new-session", "chat"],
+			},
+		]);
+		expect(installed.ornaments).toEqual([
+			{ id: "pine", label: "Pine", image: { light: url("a.png"), dark: url("b.png") }, width: 128, overlap: 0 },
+		]);
 	});
 });

@@ -7,32 +7,29 @@ import { CapabilitiesTour } from "@shared/tour";
 import { resolveCategoryLabel } from "../lib/ability-presentation";
 import {
 	ABILITY_CATEGORY_CONNECTORS,
-	ABILITY_CATEGORY_UNCATEGORIZED,
+	ABILITY_CATEGORY_OTHER,
 	ABILITY_CATEGORY_VETTA_BUILTIN,
+	ABILITY_GROUP_PERSONAL_SKILLS,
+	ABILITY_GROUP_PERSONAL_TOOLS,
+	ABILITY_GROUP_UNIVERSAL_SKILLS,
 	EMPTY_ABILITY_FILTER,
-	ENABLE_ABILITY_CATEGORIES,
 	type AbilitiesModel,
+	type AbilityGroup,
 	type AbilityScope,
 } from "../types";
 import { AbilitiesBanner } from "./AbilitiesBanner";
 import { AbilityCard } from "./AbilityCard";
-import { AbilityFilterPopover, countActiveAbilityFilters } from "./AbilityFilterPopover";
+import { AbilityFilterMenu, countActiveAbilityFilters } from "./AbilityFilterMenu";
 import { AbilityMcpDialogs } from "./AbilityMcpDialogs";
 import { AddAbilityMenu } from "./AddAbilityMenu";
 import { MarketplaceSourcesDialog } from "./MarketplaceSourcesDialog";
 
 const easeOut = [0.22, 1, 0.36, 1] as const;
 
-export interface AbilitiesPageViewProps {
-	model: AbilitiesModel;
-	/** 是否按分类展示；缺省由代码级常量 ENABLE_ABILITY_CATEGORIES 控制。 */
-	categorized?: boolean;
-}
+/** 能力页不带项目目录列举技能，通用技能只会来自这一处。 */
+const UNIVERSAL_SKILLS_DIRECTORY = "~/.agents/skills";
 
-export function AbilitiesPageView({
-	model,
-	categorized = ENABLE_ABILITY_CATEGORIES,
-}: AbilitiesPageViewProps): JSX.Element {
+export function AbilitiesPageView({ model }: { model: AbilitiesModel }): JSX.Element {
 	const { t, i18n } = useTranslation("abilities");
 	// 卡片 memo 只看 item；model 每次渲染都是新对象，这里给卡片一个稳定代理，调用时转给最新 model。
 	const modelRef = useRef(model);
@@ -46,6 +43,27 @@ export function AbilitiesPageView({
 	const [sourcesDialogOpen, setSourcesDialogOpen] = useState(false);
 	const isPublic = model.scope === "discover" || (model.scope as string) === "public";
 	const filtered = countActiveAbilityFilters(model.filter) > 0;
+	// 「公开」只剩一组时（搜索命中很少）标题不提供任何区分，直接列卡片；「个人」的标题说明来路，始终显示。
+	const showGroupHeadings = !isPublic || model.groups.length > 1;
+	const groupLabel = (group: AbilityGroup): string => {
+		// 客户端合成的分组没有译名块，展示名走 i18n；其余分类用目录自带的译名。
+		switch (group.category) {
+			case ABILITY_CATEGORY_CONNECTORS:
+				return t("group.connectors");
+			case ABILITY_CATEGORY_OTHER:
+				return t("group.other");
+			case ABILITY_CATEGORY_VETTA_BUILTIN:
+				return t("group.vettaBuiltin");
+			case ABILITY_GROUP_PERSONAL_SKILLS:
+				return t("group.personalSkills");
+			case ABILITY_GROUP_PERSONAL_TOOLS:
+				return t("group.personalTools");
+			case ABILITY_GROUP_UNIVERSAL_SKILLS:
+				return t("group.universalSkills");
+			default:
+				return resolveCategoryLabel(group.category, group.categoryI18n, i18n.language);
+		}
+	};
 
 	return (
 		<div className="relative flex h-full w-full flex-1 flex-col overflow-hidden">
@@ -133,7 +151,7 @@ export function AbilitiesPageView({
 							</div>
 						</div>
 						<div className="flex items-center gap-2">
-							<AbilityFilterPopover
+							<AbilityFilterMenu
 								filter={model.filter}
 								counts={model.typeCounts}
 								showProvenance={isPublic}
@@ -195,38 +213,29 @@ export function AbilitiesPageView({
 								)}
 							</div>
 						) : (
-							<div className="flex flex-col gap-6">
-								{categorized ? (
-									model.groups.map((group) => (
-										<section key={group.category} className="flex flex-col gap-2">
-											<div className="flex items-baseline gap-2">
-												<h2 className="text-[13px] font-semibold text-foreground/90">
-													{group.category === ABILITY_CATEGORY_UNCATEGORIZED
-														? t("group.uncategorized")
-														: group.category === ABILITY_CATEGORY_CONNECTORS
-															? t("group.connectors")
-															: group.category === ABILITY_CATEGORY_VETTA_BUILTIN
-																? t("group.vettaBuiltin")
-																: resolveCategoryLabel(group.category, group.categoryI18n, i18n.language)}
-												</h2>
+							<div className="flex flex-col gap-8">
+								{model.groups.map((group) => (
+									<section key={group.category} className="flex flex-col gap-2">
+										{showGroupHeadings && (
+											<div className="flex items-baseline gap-2 px-3">
+												<h2 className="text-[13px] font-semibold text-foreground/90">{groupLabel(group)}</h2>
 												<span className="text-[11px] tabular-nums text-muted-foreground/50">
 													{group.items.length}
 												</span>
+												{group.category === ABILITY_GROUP_UNIVERSAL_SKILLS && (
+													<span className="truncate font-mono text-[11px] text-muted-foreground/50">
+														{UNIVERSAL_SKILLS_DIRECTORY}
+													</span>
+												)}
 											</div>
-											<div className="grid grid-cols-1 gap-x-3 gap-y-0.5 min-[800px]:grid-cols-2">
-												{group.items.map((item) => (
-													<AbilityCard key={item.id} item={item} model={cardModel} />
-												))}
-											</div>
-										</section>
-									))
-								) : (
-									<div className="grid grid-cols-1 gap-x-3 gap-y-0.5 min-[800px]:grid-cols-2">
-										{model.items.map((item) => (
-											<AbilityCard key={item.id} item={item} model={cardModel} />
-										))}
-									</div>
-								)}
+										)}
+										<div className="grid grid-cols-1 gap-x-3 gap-y-0.5 min-[800px]:grid-cols-2">
+											{group.items.map((item) => (
+												<AbilityCard key={item.id} item={item} model={cardModel} />
+											))}
+										</div>
+									</section>
+								))}
 								{model.hasMore && (
 									<div className="flex justify-center pt-2">
 										<Button variant="secondary" size="sm" onClick={model.loadMore}>

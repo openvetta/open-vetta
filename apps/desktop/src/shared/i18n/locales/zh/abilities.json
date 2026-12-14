@@ -23,8 +23,11 @@
 	},
 	"group": {
 		"connectors": "连接",
+		"other": "其他",
 		"vettaBuiltin": "Vetta 内置",
-		"uncategorized": "未分类"
+		"personalSkills": "我的技能",
+		"personalTools": "我的 MCP 与插件",
+		"universalSkills": "通用技能"
 	},
 	"search": {
 		"placeholder": "搜索能力"
@@ -41,6 +44,7 @@
 		"reset": "清除筛选"
 	},
 	"status": {
+		"installed": "已安装",
 		"setupRequired": "需要配置",
 		"disabled": "已禁用",
 		"updateAvailable": "可更新",
@@ -49,7 +53,6 @@
 		"builtin": "内建"
 	},
 	"card": {
-		"downloads": "下载 {{value}} 次",
 		"noDescription": "暂无能力说明"
 	},
 	"operation": {
@@ -431,6 +434,7 @@
 			"aiModelsList": "查看你已配置并可供插件使用的 AI 模型列表。",
 			"aiComplete": "向已配置的 AI 模型发送插件组织的输入并获取生成结果。",
 			"modelsManage": "创建、更新或移除该插件自己命名空间下的模型服务商配置。",
+			"modelsGateway": "让发往你已配置服务商的对话和 API Key 先经过插件在本机运行的服务，再到达服务商。每个服务商第一次开启时会单独询问你。",
 			"fsRead": "读取插件通过宿主文件接口指定的文件内容。",
 			"fsWrite": "创建、覆盖、移动或删除插件通过宿主文件接口指定的文件。",
 			"networkFetch": "向插件指定的网络地址发送请求，请求中可能包含插件已访问的数据。",
@@ -498,6 +502,7 @@
 		"aiModelsList": "查看可用 AI 模型",
 		"aiComplete": "调用 AI 模型完成文本",
 		"modelsManage": "管理插件模型服务商",
+		"modelsGateway": "转接模型请求",
 		"fsRead": "读取文件",
 		"fsWrite": "写入文件",
 		"networkFetch": "访问网络",

@@ -103,4 +103,18 @@ describe("loadPluginDefinition", () => {
 
 		expect(mocks.remotes).toEqual([{ name: "reload_once", entry: next.entryUrl }]);
 	});
+
+	it("activates a theme pack that ships no code without fetching anything", async () => {
+		vi.stubGlobal("fetch", () => Promise.reject(new Error("a theme pack has nothing to fetch")));
+		const themePack = {
+			...installedPlugin("theme-pack", "theme_pack", ""),
+			entryUrl: undefined,
+			moduleFederation: undefined,
+		};
+
+		const definition = await loadPluginDefinition(themePack);
+
+		expect(definition.activate).toBeTypeOf("function");
+		expect(mocks.remotes).toEqual([]);
+	});
 });

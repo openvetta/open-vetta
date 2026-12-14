@@ -1245,6 +1245,10 @@
 		"noOutput": "No output",
 		"statusOk": "OK",
 		"statusError": "Failed",
+		"callArguments": "Arguments",
+		"callResult": "Result",
+		"omittedChars": "{{formatted}} more characters were not saved",
+		"legacyCut": "Recorded by an older version, which saved only the beginning",
 		"errorKind": {
 			"script": "Script error",
 			"timeout": "Script timed out",

@@ -88,6 +88,7 @@ Filename: "{app}\Vetta.exe"; Description: "{cm:LaunchProgram,Vetta}"; Flags: now
 Type: filesandordirs; Name: "{localappdata}\Vetta\versions"
 Type: filesandordirs; Name: "{localappdata}\Vetta\installer"
 Type: filesandordirs; Name: "{localappdata}\Vetta\staging"
+Type: filesandordirs; Name: "{localappdata}\Vetta\icons"
 Type: files; Name: "{localappdata}\Vetta\current.json"
 
 [Code]

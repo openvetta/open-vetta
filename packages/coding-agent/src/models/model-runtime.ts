@@ -262,6 +262,7 @@ class ModelRuntimeImplementation implements CodingAgentModelRuntime {
 					provider: providerName,
 					baseUrl: config.baseUrl,
 					headers,
+					...(config.contextManagement === undefined ? {} : { contextManagement: config.contextManagement }),
 					compat: mergeCompat(config.compat, definition.compat),
 				});
 			}
@@ -277,6 +278,7 @@ class ModelRuntimeImplementation implements CodingAgentModelRuntime {
 							...model,
 							baseUrl: config.baseUrl ?? model.baseUrl,
 							headers: headers ? { ...model.headers, ...headers } : model.headers,
+							...(config.contextManagement === undefined ? {} : { contextManagement: config.contextManagement }),
 						}
 					: model,
 			);

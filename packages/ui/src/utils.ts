@@ -40,9 +40,10 @@ export const GLASS_PANEL_CLASS = [
 ].join(" ");
 
 /**
- * 所有下拉 / 弹出面板（Popover、DropdownMenu、Select 的内容面）的统一外观：
- * 无外边框、大圆角、共用柔和投影。三个基础组件都从这里取，调用方不要再自己写
+ * 弹出面板（Popover、Select 的内容面）的统一外观：
+ * 无外边框、大圆角、共用柔和投影。两个基础组件都从这里取，调用方不要再自己写
  * `border` / `rounded-*` / `shadow-*`，否则会和全局风格分叉。
+ * DropdownMenu 更紧凑，有自己的菜单面，见 `dropdown-menu.tsx`。
  */
 // 深色模式下投影几乎看不见，面板底色又与页面背景只差十几档灰阶，没有边框就会糊在一起，
 // 所以深色补一圈极淡的 1px 描边（浅色模式仍然无线）。
@@ -57,4 +58,4 @@ export const FLOATING_SURFACE_CLASS = `rounded-2xl bg-popover text-popover-foreg
  * 用在 FLOATING_SURFACE_CLASS 之后：`bg-background/40` 会盖掉其中的 `bg-popover`。
  */
 export const FROSTED_SURFACE_CLASS =
-	"bg-background/40 backdrop-blur-2xl backdrop-saturate-150 dark:bg-background/75 dark:backdrop-brightness-50";
+	"frosted-surface bg-background/40 backdrop-blur-2xl backdrop-saturate-150 dark:bg-background/75 dark:backdrop-brightness-50";

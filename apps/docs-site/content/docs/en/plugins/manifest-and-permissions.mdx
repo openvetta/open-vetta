@@ -51,9 +51,8 @@ The manifest structure has exactly one implementation: the TypeBox schema export
       required: true,
     },
     entry: {
-      description: "Module Federation manifest path, usually dist/mf-manifest.json.",
+      description: "Module Federation manifest path, usually dist/mf-manifest.json. Required for plugins with code; an appearance-only plugin omits it together with moduleFederation.",
       type: "string",
-      required: true,
     },
     "moduleFederation.remoteName": {
       description: "Module Federation remote name; must match the name in the Vite config.",
@@ -64,6 +63,18 @@ The manifest structure has exactly one implementation: the TypeBox schema export
       description: "Exposed entry; must match the expose in the Vite config. Defaults to ./plugin.",
       type: "string",
       required: true,
+    },
+    backgrounds: {
+      description: "Wallpapers and textures for the new-session and chat pages, each { id, label, image, fit, … }. Needs Plugin API ^2.20.0.",
+      type: "object[]",
+    },
+    ornaments: {
+      description: "Still images on the new-session composer, each { id, label, image, … }. Needs Plugin API ^2.20.0.",
+      type: "object[]",
+    },
+    themes: {
+      description: "Color themes the plugin carries, each { id, label, path }. Needs Plugin API ^2.20.0.",
+      type: "object[]",
     },
     styles: {
       description: "Stylesheets to inject, relative to the plugin root.",
@@ -118,7 +129,7 @@ The manifest structure has exactly one implementation: the TypeBox schema export
 
 ## Plugin API versions
 
-The desktop host currently implements Plugin API `2.16.0`. Set `pluginApiVersion` to the tier your plugin actually uses: manifest validation fails closed on unknown fields, so an older host rejects a whole manifest that uses newer fields. With the version declared, the older host reports a clear "version not supported" error instead of silently dropping a contribution. Plugins that only use the basics can declare `^2.0.0`.
+The desktop host currently implements Plugin API `2.20.0`. Set `pluginApiVersion` to the tier your plugin actually uses: manifest validation fails closed on unknown fields, so an older host rejects a whole manifest that uses newer fields. With the version declared, the older host reports a clear "version not supported" error instead of silently dropping a contribution. Plugins that only use the basics can declare `^2.0.0`.
 
 | Version | Adds |
 | --- | --- |
@@ -137,6 +148,10 @@ The desktop host currently implements Plugin API `2.16.0`. Set `pluginApiVersion
 | `2.14.0` | `sessionId` on `openActivityTab` / `setActivityPanelWidth`; `ui.isSessionInView`; `toolNames` on conversation messages; `defaultWidth` on `registerActivityTab` |
 | `2.15.0` | Input box buttons (`registerComposerAction`, `ui.slot.composer-action`) and `conversation.draft.write` for rewriting the draft |
 | `2.16.0` | `conversation.getMessages` for a one-off read of the active conversation's recent messages |
+| `2.17.0` | Binary output from `command.run` as raw bytes (`stdoutEncoding: "base64"`) |
+| `2.18.0` | Checks that must pass before a tool runs (`required` on `registerHook`); refreshing the system prompt after mid-turn input (`refresh: "user-input"`) |
+| `2.19.0` | Model providers that manage context externally (`contextManagement: "external"`) |
+| `2.20.0` | `themes`, `backgrounds`, and `ornaments` in the manifest: bundled color themes, backdrops, and ornaments; appearance-only plugins may omit `entry` |
 
 ## Skill presentation
 

@@ -5,6 +5,7 @@ import type { ModelCallContextTransformationInput } from "@vetta/runtime-core/ke
 import { convertToLlm, createCustomMessage } from "../../model-context/index.js";
 import type { CodingAgentContextRuntimeOptions, CodingAgentPinnedModelContext } from "../../runtime-contracts/index.js";
 import { estimateContextTokens, microcompact, reduceContextByPressure } from "../index.js";
+import { isContextManagedExternally } from "./external-context-management.js";
 import { projectPinnedMessageEnvelopes } from "./pinned-conversation-projection.js";
 import { applyPinnedModelContext } from "./pinned-model-context-projection.js";
 
@@ -17,6 +18,7 @@ export interface ModelCallContextProjectionOptions {
 	/** Fixed time boundary shared by every model call admitted for a Turn. */
 	readonly timeBoundary?: number;
 	readonly pinnedContext?: CodingAgentPinnedModelContext;
+	readonly resolveModelForCall?: CodingAgentContextRuntimeOptions["resolveModelForCall"];
 }
 
 export async function projectModelCallContext(
@@ -47,16 +49,15 @@ export async function projectModelCallContext(
 		now: options.timeBoundary,
 	});
 	const visibleMessages = projectedMessages.filter((message) => !consumeIdentity(invisibleIdentities, message));
-	const messages = applyPinnedModelContext(
-		convertToLlm(
-			reduceContextByPressure(visibleMessages, {
+	const callModel = options.resolveModelForCall?.(input.modelBinding.model) ?? input.modelBinding.model;
+	const reducedMessages = isContextManagedExternally(callModel)
+		? visibleMessages
+		: reduceContextByPressure(visibleMessages, {
 				contextWindow: input.modelBinding.model.contextWindow,
 				estimatedTokens: estimateContextTokens(visibleMessages).tokens,
 				isRealUserTurn: (message) => message.role === "user" && !continuationMessages.has(message),
-			}),
-		),
-		options.pinnedContext,
-	);
+			});
+	const messages = applyPinnedModelContext(convertToLlm(reducedMessages), options.pinnedContext);
 	return { messages, estimatedTokens: estimateContextTokens(messages).tokens };
 }
 

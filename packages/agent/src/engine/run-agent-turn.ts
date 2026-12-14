@@ -208,6 +208,7 @@ async function executeRun(
 					policy: request.toolPolicy,
 					emit,
 					takeSteeringMessages: request.takeSteeringMessages,
+					hasPendingSteering: request.hasPendingSteering,
 				}),
 				signal,
 			);

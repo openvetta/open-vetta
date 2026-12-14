@@ -173,7 +173,7 @@ describe("SettingsSidebarView", () => {
 		expect(onSelectTab).toHaveBeenCalledWith("general");
 		expect(screen.getByText("通用设置").closest("button")?.getAttribute("aria-expanded")).toBeNull();
 	});
-	it("标签超出视口时导航区可滚动、隐藏滚动条，并只在有内容的一侧渐隐", () => {
+	it("标签超出视口时导航区可滚动、隐藏滚动条，并通过渐变叠层只在有内容的一侧渐隐", () => {
 		const { container } = render(
 			<SettingsSidebarView
 				activeTab="general"
@@ -184,10 +184,16 @@ describe("SettingsSidebarView", () => {
 			/>
 		);
 		const nav = container.querySelector("nav") as HTMLElement;
+		const topFade = container.querySelector<HTMLElement>('[data-fade-edge="top"]');
+		const bottomFade = container.querySelector<HTMLElement>('[data-fade-edge="bottom"]');
 		expect(nav.className).toContain("no-scrollbar");
 		expect(nav.className).toContain("overflow-y-auto");
-		// 内容未超出时不挂 mask，避免无端淡掉首尾行
+		expect(topFade).not.toBeNull();
+		expect(bottomFade).not.toBeNull();
+		// 不在滚动容器上挂 mask-image，避免离屏合成层开销
 		expect(nav.style.maskImage).toBeFalsy();
+		expect(topFade?.dataset.visible).toBe("false");
+		expect(bottomFade?.dataset.visible).toBe("false");
 
 		const metrics = { scrollHeight: 600, clientHeight: 200, scrollTop: 0 };
 		for (const [key, value] of Object.entries(metrics)) {
@@ -195,17 +201,21 @@ describe("SettingsSidebarView", () => {
 		}
 		fireEvent.scroll(nav);
 		// 在顶部：只有底部渐隐
-		expect(nav.style.maskImage).toContain("black, black");
-		expect(nav.style.maskImage).toContain("transparent)");
+		expect(nav.style.maskImage).toBeFalsy();
+		expect(topFade?.dataset.visible).toBe("false");
+		expect(bottomFade?.dataset.visible).toBe("true");
 
 		(nav as unknown as { scrollTop: number }).scrollTop = 100;
 		fireEvent.scroll(nav);
-		expect(nav.style.maskImage).toMatch(/^linear-gradient\(to bottom, transparent, black/);
-		expect(nav.style.maskImage).toContain("calc(100% - 24px), transparent)");
+		expect(nav.style.maskImage).toBeFalsy();
+		expect(topFade?.dataset.visible).toBe("true");
+		expect(bottomFade?.dataset.visible).toBe("true");
 
 		(nav as unknown as { scrollTop: number }).scrollTop = 400;
 		fireEvent.scroll(nav);
 		// 到底：只有顶部渐隐
-		expect(nav.style.maskImage).toMatch(/black, black\)$/);
+		expect(nav.style.maskImage).toBeFalsy();
+		expect(topFade?.dataset.visible).toBe("true");
+		expect(bottomFade?.dataset.visible).toBe("false");
 	});
 });

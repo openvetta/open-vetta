@@ -1244,6 +1244,10 @@
 		"noOutput": "没有输出",
 		"statusOk": "成功",
 		"statusError": "失败",
+		"callArguments": "参数",
+		"callResult": "结果",
+		"omittedChars": "还有 {{formatted}} 个字符没有保存",
+		"legacyCut": "这次调用由旧版本记录，只保存了开头部分",
 		"errorKind": {
 			"script": "脚本出错",
 			"timeout": "脚本超时",

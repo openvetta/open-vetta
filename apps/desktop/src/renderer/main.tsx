@@ -46,7 +46,7 @@ const bootPaintedPromise = new Promise<void>((resolve) => {
 	});
 });
 const renderAppPromise = import("./renderApp");
-if (import.meta.env.DEV) void preloadStartupPage(window.location.hash);
+void preloadStartupPage(window.location.hash);
 
 void Promise.all([appReadyPromise, bootPaintedPromise, renderAppPromise])
 	.then(([, , { renderApp }]) => {

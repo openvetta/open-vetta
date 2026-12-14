@@ -57,6 +57,7 @@ export const PLUGIN_PERMISSION_LABEL_KEYS = {
 	"ai.models.list": "permission.aiModelsList",
 	"ai.complete": "permission.aiComplete",
 	"models.manage": "permission.modelsManage",
+	"models.gateway": "permission.modelsGateway",
 	"fs.read": "permission.fsRead",
 	"fs.write": "permission.fsWrite",
 	"network.fetch": "permission.networkFetch",
@@ -488,6 +489,12 @@ export const PLUGIN_PERMISSION_PRESENTATIONS = {
 	},
 	"models.manage": {
 		descriptionKey: "permission.description.modelsManage",
+		group: "intelligence",
+		risk: "high",
+		visual: "intelligence",
+	},
+	"models.gateway": {
+		descriptionKey: "permission.description.modelsGateway",
 		group: "intelligence",
 		risk: "high",
 		visual: "intelligence",

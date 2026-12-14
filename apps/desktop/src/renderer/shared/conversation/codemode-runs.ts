@@ -89,8 +89,49 @@ function cutPrimaryField(raw: string): string | undefined {
 	return closed || value.endsWith("…") ? value : `${value}…`;
 }
 
+/** More than any row can show; the full arguments are in the expanded call. */
+const ROW_MAX_CHARS = 300;
+
 function singleLine(text: string): string {
-	return text.replace(/\s+/g, " ").trim();
+	const line = text.replace(/\s+/g, " ").trim();
+	return line.length > ROW_MAX_CHARS ? `${line.slice(0, ROW_MAX_CHARS)}…` : line;
+}
+
+const LEGACY_INPUT_CHARS = 300;
+const LEGACY_RESULT_CHARS = 200;
+
+/**
+ * Which texts of a call an older version cut without recording it: arguments at 300 characters plus "…", results at
+ * 200. A complete result can be that long too, so its token estimate has to be larger than the kept text explains.
+ */
+export function legacyCallCuts(call: CodemodeCallRecord): { readonly input: boolean; readonly result: boolean } {
+	return {
+		input:
+			call.inputOmittedChars === undefined &&
+			call.inputPreview.length === LEGACY_INPUT_CHARS + 1 &&
+			call.inputPreview.endsWith("…"),
+		result:
+			call.summaryOmittedChars === undefined &&
+			call.summary.length === LEGACY_RESULT_CHARS &&
+			(call.resultTokens === 0 || call.resultTokens > mostTokensIn(call.summary)),
+	};
+}
+
+/** Upper bound of the token policy behind `resultTokens`: four ASCII characters or one other character per token. */
+function mostTokensIn(text: string): number {
+	const ascii = text.replace(/[^\0-\x7f]/g, "").length;
+	return Math.ceil(ascii / 4 + (text.length - ascii));
+}
+
+/** Arguments laid out for reading: indented JSON, or the text as stored when it was cut; empty for a call without any. */
+export function formatCallArguments(inputPreview: string): string {
+	const raw = inputPreview.trim();
+	if (raw === "{}") return "";
+	try {
+		return JSON.stringify(JSON.parse(raw), null, 2);
+	} catch {
+		return raw;
+	}
 }
 
 /** Line and character count of the whole script, whatever part of it is on screen. */
