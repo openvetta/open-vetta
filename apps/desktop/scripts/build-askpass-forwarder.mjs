@@ -6,8 +6,12 @@
  * 直接拿 Electron 本体当入口会把提示文本当成脚本路径。所以只能是一个真正的 `.exe`。
  * 详见 `src/main/ssh/askpass-forwarder/main.go`。
  *
- * 输出 `build/askpass/vetta-askpass.exe`，进版本库（与 tray 图标同样处理），打包时随
- * Windows 资源带进去。运行 `bun run build:askpass` 重新生成。
+ * 输出 `build/askpass/vetta-askpass.exe`（不入库，见 .gitignore），打包时随 Windows 资源
+ * 带进 `resources/build/askpass`。运行 `bun run build:askpass` 重新生成。
+ *
+ * `--dev`：开发态前置构建用。只有 Windows 需要这个产物，而开发机不一定装了 Go，
+ * 所以那边的两种「不需要 / 装不上」都只留一句警告，不挡住 `bun dev`；真正打包时
+ * 仍然硬失败，免得发出去的安装包里没有它。
  */
 import { execFile } from "node:child_process";
 import { mkdirSync, rmSync } from "node:fs";
@@ -16,12 +20,18 @@ import { promisify } from "node:util";
 
 const run = promisify(execFile);
 
+const devMode = process.argv.includes("--dev");
 const projectRoot = join(import.meta.dirname, "..");
 const sourceDir = join(projectRoot, "src", "main", "ssh", "askpass-forwarder");
 const outputDir = join(projectRoot, "build", "askpass");
 const outputPath = join(outputDir, "vetta-askpass.exe");
 
 async function main() {
+	if (devMode && process.platform !== "win32") {
+		// 转发器只被 Windows 的 ssh.exe 用到，其它平台走 askpass.sh。
+		console.log("[build-askpass] skipped: only Windows SSH_ASKPASS needs the forwarder");
+		return;
+	}
 	mkdirSync(outputDir, { recursive: true });
 	await run("go", ["build", "-trimpath", "-ldflags", "-s -w", "-o", outputPath, "."], {
 		cwd: sourceDir,
@@ -38,8 +48,13 @@ try {
 } catch (error) {
 	// 清掉可能写了一半的产物，免得后续打包把坏文件带进去。
 	rmSync(outputPath, { force: true });
-	throw new Error(
+	const message =
 		`[build-askpass] go build failed: ${error instanceof Error ? error.message : String(error)}. ` +
-			"Go 1.25+ 需要在本机 PATH 上。",
-	);
+		"Go 1.25+ 需要在本机 PATH 上。";
+	if (devMode) {
+		// 装不上 Go 不该挡住开发：除了「用密码登录的 SSH 主机」，其余功能都正常。
+		console.warn(`${message}\n[build-askpass] 继续启动，但 Windows 上需要口令的 SSH 连接会失败。`);
+	} else {
+		throw new Error(message);
+	}
 }
