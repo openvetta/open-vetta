@@ -311,6 +311,12 @@ if (!isCliMode) {
 
 const windowsTaskbarIdentity = isCliMode ? undefined : initWindowsTaskbarIdentity();
 
+function syncWindowsTaskbarIdentity(): void {
+	windowsTaskbarIdentity?.sync().catch((err) => {
+		mainLog.warn("failed to sync Windows shortcuts", err);
+	});
+}
+
 /**
  * 深链入口（`vetta://pair/...` 等）：不解析具体路由，只负责把应用窗口叫回前台。
  * OAuth 回调曾经也走这里，随云服务下线一并移除（ADR-0156）。
@@ -419,7 +425,7 @@ if (!gotSingleLock) {
 		// i18n IPC 与具体窗口无关（广播给全部窗口），故脱离 registerAllIpc 独立早注册、app 级常驻。
 		registerI18nIpc();
 		registerUiZoomIpc();
-		registerAppIconIpc();
+		registerAppIconIpc(syncWindowsTaskbarIdentity);
 		const appLifecycle = registerAppLifecycleIpc();
 
 		// 必须放在 whenReady 之后：早于 ready 调用时主进程 bundle identity
@@ -625,9 +631,7 @@ if (!gotSingleLock) {
 			getTray()?.setToolTip(tooltip);
 		});
 
-		windowsTaskbarIdentity?.repairShortcuts().catch((err) => {
-			mainLog.warn("failed to repair Windows shortcuts", err);
-		});
+		syncWindowsTaskbarIdentity();
 
 		// Dock 图标按用户在「设置 → 外观 → 应用图标」里的选择套用（开发态默认图标用 icon-dock.png）。
 		if (process.platform === "darwin") applyAppIcon();
