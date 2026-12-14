@@ -32,6 +32,17 @@ function shellHintKey(shell: EnvironmentShellCandidateView) {
 }
 
 /**
+ * 把补探测回来的版本并进已渲染的候选表。
+ *
+ * 只按路径对齐、保持原有顺序：候选顺序是「推荐顺序」，补版本不能让它重排。
+ * 探测失败的候选在 `probed` 里可能仍是同一个对象（没有版本），合并结果与原来一致。
+ */
+function mergeProbed(previous: readonly ShellCandidate[], probed: readonly ShellCandidate[]): ShellCandidate[] {
+	const byPath = new Map(probed.map((candidate) => [candidate.path.toLowerCase(), candidate]));
+	return previous.map((candidate) => byPath.get(candidate.path.toLowerCase()) ?? candidate);
+}
+
+/**
  * 命令 Shell 的设置模型。
  *
  * 「当前值」不是从候选列表里挑的：用户可能填了一个不在 PATH 上的绝对路径，那时它仍要
@@ -55,9 +66,17 @@ export function useEnvironmentShellModel(): EnvironmentShellModel {
 			]);
 			setDetected(nextCandidates);
 			setShellPath(nextPath);
+			// 候选此刻已经能选了（名字与路径都齐），先把这一屏交出去，别让版本号压住它。
+			setLoading(false);
+			if (nextCandidates.length === 0) return;
+			try {
+				const probed = await window.vetta.runtimes.probeShellVersions(nextCandidates.map((entry) => entry.path));
+				setDetected((prev) => mergeProbed(prev, probed));
+			} catch {
+				// 补版本失败不影响选择：下拉里的名字与路径已经够用。
+			}
 		} catch (cause) {
 			setError(cause instanceof Error ? cause.message : String(cause));
-		} finally {
 			setLoading(false);
 		}
 	}, []);

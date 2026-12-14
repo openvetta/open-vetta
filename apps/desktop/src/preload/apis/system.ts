@@ -243,6 +243,7 @@ export function createSystemApi(
 			redetect: () => ipc.invoke("vetta:runtimes:redetect"),
 			installGit: () => ipc.invoke("vetta:runtimes:install-git"),
 			listShellCandidates: () => ipc.invoke("vetta:runtimes:list-shell-candidates"),
+			probeShellVersions: (paths) => ipc.invoke("vetta:runtimes:probe-shell-versions", paths),
 			getShellPath: () => ipc.invoke("vetta:runtimes:get-shell-path"),
 			setShellPath: (path) => ipc.invoke("vetta:runtimes:set-shell-path", path),
 		},

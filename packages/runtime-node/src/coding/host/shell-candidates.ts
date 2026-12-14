@@ -1,4 +1,4 @@
-import { spawnSync } from "node:child_process";
+import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { basename } from "node:path";
 import { findGitBash } from "./git-bash-locator.js";
@@ -30,7 +30,17 @@ export interface DetectShellCandidatesOptions {
 	readonly env?: NodeJS.ProcessEnv;
 	readonly fileExists?: (path: string) => boolean;
 	readonly findExecutable?: (command: string, platform: NodeJS.Platform) => string | undefined;
-	readonly run?: (file: string, args: readonly string[]) => { status: number | null; stdout: string };
+}
+
+/** 一次 `--version` 探测的结果。取不到版本时 `stdout` 可能有内容但 `status` 非零。 */
+export interface ShellVersionProbeResult {
+	readonly status: number | null;
+	readonly stdout: string;
+}
+
+export interface ProbeShellVersionsOptions {
+	/** 替换真正的进程探测；测试用它避免启动 pwsh。 */
+	readonly run?: (file: string, args: readonly string[]) => Promise<ShellVersionProbeResult>;
 }
 
 /**
@@ -71,29 +81,15 @@ function displayQualifier(name: string, version: string | undefined): string | u
 }
 
 /**
- * 问一次版本号。取不到不算失败：候选仍然可用，只是界面上少一行版本。
+ * 从 `--version` 输出里抠出可读的版本号；抠不出就返回 undefined，界面不显示版本。
  *
- * `--version` 在四个家族里都成立（bash、pwsh、powershell、cmd 都支持），所以不必按种类
- * 分派。但它吐出来的是一整行营销式输出，长度和内容各家都不一样：
+ * 输出格式各家都不一样，原样透传会让设置页下拉一项比一项长：
  *
  * - bash：`GNU bash, version 5.2.37(1)-release (x86_64-pc-msys)` + 版权行
  * - cmd：`Microsoft Windows [版本 10.0.26100.4946]`（本地化，中文系统上是「版本」）
- * - pwsh / powershell：`PowerShell 7.6.11` 或一整个表格
- *
- * 所以这里只留版本号本身。原样透传会让设置页下拉每项长度差一倍、cmd 那行还夹着中文
- * 方括号，既读不出重点也排不齐。
+ * - pwsh：`PowerShell 7.6.11`
+ * - Windows PowerShell：见 {@link versionProbeArgs}
  */
-function probeVersion(run: NonNullable<DetectShellCandidatesOptions["run"]>, path: string): string | undefined {
-	try {
-		const result = run(path, ["--version"]);
-		if (result.status !== 0) return undefined;
-		return extractVersion(result.stdout);
-	} catch {
-		return undefined;
-	}
-}
-
-/** 从各家 `--version` 输出里抠出可读的版本号；抠不出就返回 undefined，界面不显示版本。 */
 export function extractVersion(output: string): string | undefined {
 	for (const rawLine of output.split(/\r?\n/)) {
 		const line = rawLine.trim();
@@ -104,38 +100,88 @@ export function extractVersion(output: string): string | undefined {
 		// bash 的 `version 5.2.37(1)-release`：取到补丁号为止，后面的 release 架构是噪音。
 		const labelled = /\bversion\s+(\d+(?:\.\d+)*)/i.exec(line);
 		if (labelled?.[1]) return labelled[1];
-		// pwsh / powershell 的 `PowerShell 7.6.11`：首行只有版本号。
+		// pwsh 的 `PowerShell 7.6.11` 或纯版本号行。
 		const bare = /\b(\d+(?:\.\d+)+)\b/.exec(line);
 		if (bare?.[1]) return bare[1];
-		// 首行完全没有版本号（例如版权声明），继续看下一行。
+		// 这一行没有版本号（例如版权声明），继续看下一行。
 	}
 	return undefined;
 }
 
-function defaultRun(file: string, args: readonly string[]): { status: number | null; stdout: string } {
-	try {
-		const result = spawnSync(file, [...args], { encoding: "utf8", timeout: 5_000, windowsHide: true });
-		return { status: result.status, stdout: result.stdout ?? "" };
-	} catch {
-		return { status: null, stdout: "" };
-	}
+/**
+ * 问版本号该用什么参数。**不能统一用 `--version`**：
+ *
+ * Windows PowerShell 5.1 会把 `--version` 当成 PowerShell 语法（`--` 是一元运算符），
+ * 直接报 ParserError 退出 1，于是它永远拿不到版本——两个 PowerShell 在下拉里又变回同名。
+ * 它对 `-Command` 支持良好，所以改用 `$PSVersionTable`。
+ *
+ * cmd 用 `/d /s /c ver`：`cmd --version` 虽然也能打出版本，但会连带打出交互式横幅和当前
+ * 目录的提示符，那行末尾是用户的项目路径，既没意义又长。
+ */
+function versionProbeArgs(kind: NodeShellKind): readonly string[] {
+	if (kind === "powershell")
+		return ["-NoProfile", "-NonInteractive", "-Command", "$PSVersionTable.PSVersion.ToString()"];
+	if (kind === "cmd") return ["/d", "/s", "/c", "ver"];
+	return ["--version"];
+}
+
+function probeArgsFor(path: string): readonly string[] {
+	return versionProbeArgs(classifyNodeShell(path));
+}
+
+/** 默认探测：起一个子进程，异步拿输出。超时或起不来都当作「取不到版本」。 */
+function defaultProbe(file: string, args: readonly string[]): Promise<ShellVersionProbeResult> {
+	return new Promise((resolve) => {
+		let settled = false;
+		const settle = (result: ShellVersionProbeResult): void => {
+			if (settled) return;
+			settled = true;
+			resolve(result);
+		};
+		try {
+			const child = spawn(file, [...args], { windowsHide: true });
+			let stdout = "";
+			child.stdout?.setEncoding("utf8");
+			child.stdout?.on("data", (chunk: string) => {
+				stdout += chunk;
+			});
+			// 探测失败不该让调用方挂住：超时就当取不到版本。
+			const timer = setTimeout(() => {
+				child.kill();
+				settle({ status: null, stdout });
+			}, 5_000);
+			child.on("error", () => {
+				clearTimeout(timer);
+				settle({ status: null, stdout: "" });
+			});
+			child.on("close", (code) => {
+				clearTimeout(timer);
+				settle({ status: code, stdout });
+			});
+		} catch {
+			settle({ status: null, stdout: "" });
+		}
+	});
 }
 
 /**
- * 枚举这台机器上可用的命令 shell。
+ * 枚举这台机器上可用的命令 shell，**不探测版本**。
  *
  * 顺序就是推荐顺序。Windows：pwsh 7 → Windows PowerShell → Git Bash → cmd。Git Bash 排在
  * cmd 前面是因为一旦用户装了它，通常就是想要 POSIX 语法；而 cmd 是最后的兜底，几乎永远存在。
  * macOS：zsh 在前，它是系统默认的登录 shell；其他系统 bash 在前。
  *
  * 同一路径只出现一次（例如 `VETTA_BASH` 与 `where git` 反推可能指向同一个 bash.exe）。
+ *
+ * 为什么把版本拆出去：发现候选只要一次 `where`（Windows 实测约 100ms/个），问版本要再起
+ * 一个解释器（pwsh 约 360ms、Git Bash 约 90ms）。版本号纯属展示，界面没有它也能先渲染出
+ * 可选的壳。串在一起时设置页要一次等 1.2 秒同步阻塞。
  */
-export function detectShellCandidates(options: DetectShellCandidatesOptions = {}): ShellCandidate[] {
+export function detectShellCandidatePaths(options: DetectShellCandidatesOptions = {}): ShellCandidate[] {
 	const platform = options.platform ?? process.platform;
 	const env = options.env ?? process.env;
 	const fileExists = options.fileExists ?? existsSync;
 	const findExecutable = options.findExecutable ?? findExecutableOnPath;
-	const run = options.run ?? defaultRun;
 
 	const paths: string[] = [];
 	const push = (path: string | undefined): void => {
@@ -164,13 +210,42 @@ export function detectShellCandidates(options: DetectShellCandidatesOptions = {}
 		push(findExecutable("zsh", platform));
 	}
 
-	return paths.map((path) => {
-		const kind = classifyNodeShell(path);
-		const version = probeVersion(run, path);
-		const name = displayName(path, kind, platform);
-		const qualifier = displayQualifier(name, version);
-		return { path, kind, name, ...(qualifier ? { qualifier } : {}), ...(version ? { version } : {}) };
-	});
+	return paths.map((path) => describeCandidate(path, platform, undefined));
+}
+
+/**
+ * 给**已知路径**补上版本号与区分名，不重新发现。**并行**探测：串行要 670ms，并行只等最慢的那个。
+ *
+ * 名字与种类都是纯函数算出来的，不需要再查 PATH，所以这一步完全不碰 `where`。
+ * 取不到版本的候选原样返回，不编造、也不让整批失败。
+ */
+export async function probeShellPaths(
+	paths: readonly string[],
+	options: ProbeShellVersionsOptions = {},
+): Promise<ShellCandidate[]> {
+	const probe = options.run ?? defaultProbe;
+	const platform = process.platform;
+	return Promise.all(paths.map(async (path) => describeCandidate(path, platform, await probeVersion(probe, path))));
+}
+
+async function probeVersion(
+	probe: (file: string, args: readonly string[]) => Promise<ShellVersionProbeResult>,
+	path: string,
+): Promise<string | undefined> {
+	try {
+		const result = await probe(path, probeArgsFor(path));
+		// 有些壳打了版本却以非零退出（例如参数不被完全接受），能解析出就照样用。
+		return extractVersion(result.stdout);
+	} catch {
+		return undefined;
+	}
+}
+
+function describeCandidate(path: string, platform: NodeJS.Platform, version: string | undefined): ShellCandidate {
+	const kind = classifyNodeShell(path);
+	const name = displayName(path, kind, platform);
+	const qualifier = displayQualifier(name, version);
+	return { path, kind, name, ...(qualifier ? { qualifier } : {}), ...(version ? { version } : {}) };
 }
 
 /** 把 `where`/`which` 的单次查找包装成定位器要的「全部命中」。 */

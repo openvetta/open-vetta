@@ -1,4 +1,4 @@
-import { detectShellCandidates, type ShellCandidate } from "@vetta/runtime-node/coding";
+import { detectShellCandidatePaths, probeShellPaths, type ShellCandidate } from "@vetta/runtime-node/coding";
 import { ipcMain } from "electron";
 import { readAgentSettingsDocument, updateAgentSettingsDocument } from "../agent-settings/settings-document-store.js";
 import { getRuntimeManager } from "../runtimes/manager.js";
@@ -10,6 +10,7 @@ export const RUNTIMES_CHANNELS = {
 	REDETECT: "vetta:runtimes:redetect",
 	INSTALL_GIT: "vetta:runtimes:install-git",
 	LIST_SHELL_CANDIDATES: "vetta:runtimes:list-shell-candidates",
+	PROBE_SHELL_VERSIONS: "vetta:runtimes:probe-shell-versions",
 	GET_SHELL_PATH: "vetta:runtimes:get-shell-path",
 	SET_SHELL_PATH: "vetta:runtimes:set-shell-path",
 } as const;
@@ -54,8 +55,18 @@ export function registerRuntimesIpc(): () => void {
 		return getRuntimeManager().installGit();
 	});
 
+	// 两段式：这里同步返回候选（只有几次 `where`，约半百毫秒），版本号走
+	// PROBE_SHELL_VERSIONS 异步补。合成一次调用时设置页要等 1.2 秒，期间主进程阻塞，
+	// 用户看到的是「整个应用卡住」。
 	ipcMain.handle(RUNTIMES_CHANNELS.LIST_SHELL_CANDIDATES, (): ShellCandidate[] => {
-		return detectShellCandidates();
+		return detectShellCandidatePaths();
+	});
+
+	ipcMain.handle(RUNTIMES_CHANNELS.PROBE_SHELL_VERSIONS, async (_event, paths: unknown) => {
+		if (!Array.isArray(paths) || paths.some((path) => typeof path !== "string")) {
+			throw new Error("invalid shell paths");
+		}
+		return probeShellPaths(paths as string[]);
 	});
 
 	ipcMain.handle(RUNTIMES_CHANNELS.GET_SHELL_PATH, () => readShellPath());

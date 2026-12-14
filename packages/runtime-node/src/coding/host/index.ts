@@ -71,9 +71,12 @@ export {
 } from "./session-command-environment.js";
 export {
 	type DetectShellCandidatesOptions,
-	detectShellCandidates,
+	detectShellCandidatePaths,
 	extractVersion,
+	type ProbeShellVersionsOptions,
+	probeShellPaths,
 	type ShellCandidate,
+	type ShellVersionProbeResult,
 } from "./shell-candidates.js";
 export {
 	createNodeHostCodingToolEnvironment,
