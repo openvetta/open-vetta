@@ -164,6 +164,8 @@ it("follows the application language broadcast for cached GitHub names, descript
 		enabled: true, builtin: true, autoUpdate: false, priority: 100,
 		createdAt: "2026-08-30T00:00:00.000Z", updatedAt: "2026-08-30T00:00:00.000Z",
 	};
+	const origin = { kind: "github-marketplace" as const, sourceId: source.id, marketplace: "example-marketplace", marketplaceVersion: "2026.08.30", repository };
+	const filler = { type: "skill" as const, description: "", version: "1.0.0", configVersion: 1, license: "", author: "", icon: "", tags: [], config: {}, detail: {}, origin };
 	const snapshot: OpenMarketplaceSourceSnapshot = {
 		source, sourceId: source.id, marketplaceVersion: "2026.08.30", repository, stale: false,
 		syncedAt: source.updatedAt,
@@ -172,11 +174,15 @@ it("follows the application language broadcast for cached GitHub names, descript
 			version: "1.0.0", configVersion: 1, license: "", author: "", icon: "", category: "Social", tags: [],
 			categoryI18n: { "zh-CN": "社交", en: "Social" },
 			config: { mcp: { type: "http", url: "https://example.com/mcp" } },
-			origin: { kind: "github-marketplace", sourceId: source.id, marketplace: "example-marketplace", marketplaceVersion: "2026.08.30", repository },
+			origin,
 			detail: {
 				blocks: [{ type: "hero", title: "English detail" }],
 				i18n: { zh: { name: "小红书 MCP", description: "搜索小红书内容", blocks: [{ type: "hero", title: "中文详情" }] } },
 			},
+		}, {
+			...filler, slug: "forum", name: "Forum", category: "Social", categoryI18n: { "zh-CN": "社交", en: "Social" },
+		}, {
+			...filler, slug: "loose", name: "Loose", category: "",
 		}],
 	};
 	const listOpenMarketplaces = async (): Promise<OpenMarketplaceCatalog> => {
@@ -207,7 +213,7 @@ it("follows the application language broadcast for cached GitHub names, descript
 	const itemId = "github:official:mcp:xiaohongshu-mcp";
 	expect(result.current.findById(itemId)).toMatchObject({ title: "Xiaohongshu MCP", description: "Search social content" });
 	const categoryIds = result.current.groups.map((group) => group.category);
-	render(<AbilitiesPageView model={result.current} categorized={true} />);
+	render(<AbilitiesPageView model={result.current} />);
 	expect(screen.getByRole("heading", { name: "Social" })).toBeTruthy();
 	act(() => result.current.setSearchQuery("小红书"));
 	expect(result.current.items).toHaveLength(0);
@@ -295,19 +301,24 @@ it("seeds the search keyword from an external deep link and lets the page take o
 	expect(mine.result.current.scope).toBe("mine");
 });
 
-it("renders abilities in a flat grid by default when ENABLE_ABILITY_CATEGORIES is false", async () => {
-	const repository = "https://github.com/example/flat";
+it("groups the catalog under category headings and drops them once a search leaves a single group", async () => {
+	const repository = "https://github.com/example/grouped";
 	const source: MarketplaceSource = {
-		id: "flat-source", name: "Flat", type: "github", repository,
+		id: "grouped-source", name: "Grouped", type: "github", repository,
 		archiveUrl: `${repository}/archive/main.zip`, ref: "main",
 		enabled: true, builtin: false, autoUpdate: false, priority: 100,
 		createdAt: "2026-08-30T00:00:00.000Z", updatedAt: "2026-08-30T00:00:00.000Z",
 	};
+	const base = {
+		type: "skill" as const, description: "", icon: "", version: "1.0.0", configVersion: 1, author: "", license: "", tags: [], config: {}, detail: {},
+		origin: { kind: "github-marketplace" as const, sourceId: source.id, marketplace: "grouped", marketplaceVersion: "1", repository },
+	};
 	const snapshot: OpenMarketplaceSourceSnapshot = {
 		source, sourceId: source.id, marketplaceVersion: "1", repository, syncedAt: source.updatedAt, stale: false,
 		abilities: [
-			{ type: "skill", slug: "skill-a", name: "Skill A", description: "", icon: "", version: "1.0.0", configVersion: 1, author: "", license: "", category: "CategoryA", tags: [], config: {}, detail: {}, origin: { kind: "github-marketplace", sourceId: source.id, marketplace: "flat", marketplaceVersion: "1", repository } },
-			{ type: "skill", slug: "skill-b", name: "Skill B", description: "", icon: "", version: "1.0.0", configVersion: 1, author: "", license: "", category: "CategoryB", tags: [], config: {}, detail: {}, origin: { kind: "github-marketplace", sourceId: source.id, marketplace: "flat", marketplaceVersion: "1", repository } },
+			{ ...base, slug: "skill-a", name: "Skill A", category: "Documents", categoryI18n: { zh: "文档", en: "Documents" } },
+			{ ...base, slug: "skill-b", name: "Skill B", category: "Documents", categoryI18n: { zh: "文档", en: "Documents" } },
+			{ ...base, slug: "skill-c", name: "Skill C", category: "Browser", categoryI18n: { zh: "浏览器", en: "Browser" } },
 		],
 	};
 	const catalog: OpenMarketplaceCatalog = { sources: [source], snapshots: [snapshot], abilities: snapshot.abilities, failedSourceIds: [] };
@@ -322,13 +333,23 @@ it("renders abilities in a flat grid by default when ENABLE_ABILITY_CATEGORIES i
 		mcp: { get: async () => ({ mcpServers: {} }) },
 	} });
 	initI18n();
-	const { result } = renderHook(() => useAbilitiesModel());
-	await waitFor(() => expect(result.current.refreshing).toBe(false));
-	const view = render(<AbilitiesPageView model={result.current} />);
-	expect(screen.queryByRole("heading", { name: "CategoryA" })).toBeNull();
-	expect(screen.queryByRole("heading", { name: "CategoryB" })).toBeNull();
-	expect(screen.getAllByText("Skill A").length).toBeGreaterThan(0);
-	expect(screen.getAllByText("Skill B").length).toBeGreaterThan(0);
+	await i18n.changeLanguage("en");
+	const user = userEvent.setup();
+	const Page = (): JSX.Element => <AbilitiesPageView model={useAbilitiesModel()} />;
+	const view = render(<Page />);
+	const headings = () => screen.queryAllByRole("heading", { level: 2 }).map((heading) => heading.textContent);
+	await waitFor(() => expect(headings()).toEqual(expect.arrayContaining(["Documents", "Other"])));
+	expect(headings()).not.toContain("Browser");
+	expect(headings().indexOf("Documents")).toBeLessThan(headings().indexOf("Other"));
+	const section = screen.getByRole("heading", { level: 2, name: "Documents" }).closest("section");
+	expect(section?.textContent).toContain("Skill A");
+	expect(section?.textContent).not.toContain("Skill C");
+
+	await user.type(screen.getByPlaceholderText("Search abilities"), "Skill A");
+	await waitFor(() => expect(screen.queryByRole("heading", { level: 3, name: "Skill B" })).toBeNull());
+	expect(screen.getByRole("heading", { level: 3, name: "Skill A" })).toBeTruthy();
+	expect(headings()).not.toContain("Documents");
+	expect(headings()).not.toContain("Other");
 	view.unmount();
 });
 

@@ -23,8 +23,8 @@
 	},
 	"group": {
 		"connectors": "Connections",
-		"vettaBuiltin": "Built into Vetta",
-		"uncategorized": "Uncategorized"
+		"other": "Other",
+		"vettaBuiltin": "Built into Vetta"
 	},
 	"search": {
 		"placeholder": "Search abilities"
