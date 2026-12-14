@@ -458,7 +458,7 @@
     },
     "packages/plugins/externals/classic-color-themes": {
       "name": "@vetta/plugin-classic-color-themes",
-      "version": "0.1.0",
+      "version": "0.2.0",
       "devDependencies": {
         "@vetta-org/plugin-vite": "workspace:*",
       },

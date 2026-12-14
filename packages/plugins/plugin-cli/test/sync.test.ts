@@ -223,14 +223,24 @@ describe("reconciling the index", () => {
 		writePlugin(
 			root,
 			"abilities/plugins/demo",
-			{ ...withoutCode, themes: [{ id: "nord", label: "Nord", path: "themes/nord.json" }] },
+			{
+				...withoutCode,
+				themes: [{ id: "nord", label: "Nord", path: "themes/nord.json" }],
+				ornaments: [{ id: "pine", label: "Pine", image: { light: "themes/day.png", dark: "themes/night.png" } }],
+			},
 			{ built: false },
 		);
 		const sync = () => syncMarketplaceIndex({ hubRoot: root, manifestPath, apply: false });
-		expect(sync().problems.map((problem) => problem.message)).toEqual([expect.stringContaining("themes/nord.json")]);
+		expect(sync().problems.map((problem) => problem.message)).toEqual([
+			expect.stringContaining("themes/nord.json"),
+			expect.stringContaining("themes/day.png"),
+			expect.stringContaining("themes/night.png"),
+		]);
 
 		mkdirSync(join(root, "abilities/plugins/demo/themes"));
-		writeFileSync(join(root, "abilities/plugins/demo/themes/nord.json"), "{}");
+		for (const file of ["nord.json", "day.png", "night.png"]) {
+			writeFileSync(join(root, "abilities/plugins/demo/themes", file), "{}");
+		}
 		expect(sync().problems).toEqual([]);
 	});
 

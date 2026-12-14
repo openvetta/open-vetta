@@ -9,7 +9,8 @@ All notable changes to `@vetta-org/plugin-vite` are documented in this file.
 ### Added
 
 - `validate` and `pack` check every color theme a plugin declares under `themes` and include the files in the package. A misspelled token or an unsupported color now fails on the author's machine instead of the user's. Requires `@vetta-org/plugin-sdk >=0.3.24`.
-- `pack` accepts plugins without `entry`, so a pure theme pack needs no build step. `dev` reports that such a plugin has nothing to hot reload.
+- `validate` and `pack` include the images declared under `backgrounds` and `ornaments` and fail when one is missing.
+- `pack` accepts plugins without `entry`, so a pure appearance pack needs no build step. `dev` reports that such a plugin has nothing to hot reload.
 
 - Package installable plugins as `.vettapkg` files while retaining the ZIP container and manifest layout. The dedicated extension lets Desktop register double-click installation without claiming ordinary ZIP files.
 
