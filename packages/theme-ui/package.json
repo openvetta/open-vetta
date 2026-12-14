@@ -125,6 +125,10 @@
 			"import": "./src/scheduler/index.ts"
 		},
 		"./styles.css": "./src/styles.css",
+		"./action-approval/ActionApprovalStage": {
+			"types": "./src/action-approval/ActionApprovalStage.tsx",
+			"import": "./src/action-approval/ActionApprovalStage.tsx"
+		},
 		"./action-approval/AppearanceActionPickerView": {
 			"types": "./src/action-approval/AppearanceActionPickerView.tsx",
 			"import": "./src/action-approval/AppearanceActionPickerView.tsx"

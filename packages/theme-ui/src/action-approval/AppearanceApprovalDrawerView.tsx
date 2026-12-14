@@ -1,7 +1,5 @@
 import type { JSX, ReactNode } from "react";
-import { Button } from "@vetta-org/ui/button";
-import { Drawer, DrawerContent, DrawerDescription, DrawerFooter, DrawerHeader, DrawerTitle } from "@vetta-org/ui/drawer";
-import { ThemeSurface } from "../appearance/ThemeSurface";
+import { ActionApprovalStage } from "./ActionApprovalStage";
 
 export interface AppearanceApprovalDrawerViewLabels {
 	readonly confirm: string;
@@ -36,27 +34,20 @@ export function AppearanceApprovalDrawerView({
 	title,
 }: AppearanceApprovalDrawerViewProps): JSX.Element {
 	return (
-		<Drawer open direction="right" dismissible={false}>
-			<DrawerContent className="w-[min(520px,calc(100vw-2rem))] overflow-visible sm:max-w-[520px]">
-				<ThemeSurface slot="root.approval.appearance.panel" />
-				<DrawerHeader className="relative z-10 border-b border-border/60">
-					<DrawerTitle>{title}</DrawerTitle>
-					<DrawerDescription>{summary}</DrawerDescription>
-				</DrawerHeader>
-				<div className="relative z-10 min-h-0 flex-1 overflow-y-auto p-4">
-					{children}
-					<div className="mt-4 text-[11px] text-muted-foreground">{labels.permission}</div>
-					{error && <div className="mt-2 text-[11px] text-destructive">{error}</div>}
-				</div>
-				<DrawerFooter className="relative z-10 border-t border-border/60">
-					<Button variant="outline" size="sm" disabled={responding} onClick={onReject}>
-						{labels.reject}（{countdown}）
-					</Button>
-					<Button size="sm" disabled={responding || !canConfirm} onClick={onConfirm}>
-						{responding ? labels.responding : labels.confirm}
-					</Button>
-				</DrawerFooter>
-			</DrawerContent>
-		</Drawer>
+		<ActionApprovalStage
+			title={title}
+			summary={summary}
+			icon="icon-[solar--palette-linear]"
+			surfaceSlot="root.approval.appearance.panel"
+			labels={labels}
+			responding={responding}
+			countdown={countdown}
+			canConfirm={canConfirm}
+			error={error}
+			onReject={onReject}
+			onConfirm={onConfirm}
+		>
+			{children}
+		</ActionApprovalStage>
 	);
 }

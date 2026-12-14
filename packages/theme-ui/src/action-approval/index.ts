@@ -1,4 +1,9 @@
 export type {
+	ActionApprovalStageLabels,
+	ActionApprovalStageProps,
+} from "./ActionApprovalStage";
+export { ActionApprovalStage } from "./ActionApprovalStage";
+export type {
 	AppearanceActionPickerViewLabels,
 	AppearanceActionPickerViewProps,
 	AppearanceModeOption,

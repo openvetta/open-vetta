@@ -40,12 +40,29 @@ export function useAppearancePickerApprovalModel(): AppearancePickerApprovalMode
 	const currentMode = useAtomValue(themeModeAtom);
 	const currentThemeId = useAtomValue(themeNameAtom);
 	const input = approval && isThemeSetInput(approval.request.input) ? approval.request.input : null;
-	const [mode, setMode] = useState<ThemeMode>(input?.mode ?? currentMode);
-	const [themeId, setThemeId] = useState(input?.themeId ?? currentThemeId);
+	const approvalId = approval?.request.approvalId ?? null;
+	const [draft, setDraft] = useState<{ approvalId: string; mode?: ThemeMode; themeId?: string } | null>(null);
+	const activeDraft = approvalId && draft?.approvalId === approvalId ? draft : null;
+	const mode = activeDraft?.mode ?? input?.mode ?? currentMode;
+	const themeId = activeDraft?.themeId ?? input?.themeId ?? currentThemeId;
 
 	if (!approval) return null;
 
 	const { request, responding, error, approve, reject } = approval;
+	const onModeChange = (nextMode: ThemeMode): void => {
+		setDraft((prev) => ({
+			approvalId: request.approvalId,
+			mode: nextMode,
+			themeId: prev?.approvalId === request.approvalId ? prev.themeId : undefined,
+		}));
+	};
+	const onThemeChange = (nextThemeId: string): void => {
+		setDraft((prev) => ({
+			approvalId: request.approvalId,
+			mode: prev?.approvalId === request.approvalId ? prev.mode : undefined,
+			themeId: nextThemeId,
+		}));
+	};
 	return {
 		approvalId: request.approvalId,
 		drawer: {
@@ -74,7 +91,7 @@ export function useAppearancePickerApprovalModel(): AppearancePickerApprovalMode
 		mode,
 		themeId,
 		rawInput: request.input,
-		onModeChange: setMode,
-		onThemeChange: setThemeId,
+		onModeChange,
+		onThemeChange,
 	};
 }
