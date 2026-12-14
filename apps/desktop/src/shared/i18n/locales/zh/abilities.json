@@ -41,6 +41,7 @@
 		"reset": "清除筛选"
 	},
 	"status": {
+		"installed": "已安装",
 		"setupRequired": "需要配置",
 		"disabled": "已禁用",
 		"updateAvailable": "可更新",

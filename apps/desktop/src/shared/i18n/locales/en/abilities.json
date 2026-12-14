@@ -41,6 +41,7 @@
 		"reset": "Clear filters"
 	},
 	"status": {
+		"installed": "Installed",
 		"setupRequired": "Setup required",
 		"disabled": "Disabled",
 		"updateAvailable": "Update available",
