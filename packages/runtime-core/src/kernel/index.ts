@@ -1,3 +1,4 @@
+export { ToolCallSupersededError } from "@vetta/agent-core";
 export type {
 	RuntimeExecutionObservationEvent,
 	RuntimeMessageEnvelope,

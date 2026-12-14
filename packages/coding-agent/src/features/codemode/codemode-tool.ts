@@ -224,6 +224,7 @@ function createNestedTool(
 					input: validateNestedInput(tool, args),
 					messages: parent.messages,
 					signal,
+					throwIfSuperseded: parent.throwIfSuperseded,
 				});
 				const text = joinText(result.content);
 				if (result.isError) throw new Error(text);

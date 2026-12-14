@@ -90,6 +90,7 @@ export class AgentSession {
 			takeSteering: () => queue.takeSteering(),
 			takeFollowUps: () => queue.takeFollowUps(),
 			takeSteeringInputs: () => queue.takeSteeringInputs(),
+			hasPendingSteering: () => queue.hasPendingSteering(),
 			takeFollowUpInputs: () => queue.takeFollowUpInputs(),
 			enqueueFollowUps: (messages, options) => queue.enqueueFollowUps(messages, options),
 			takeAsyncContext: () => this.takeContinuationContextIntoActiveTurn(),

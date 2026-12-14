@@ -1091,6 +1091,58 @@ describe("AgentCoreTurnEngine", () => {
 		expect(queue.pendingCount).toBe(0);
 	});
 
+	it("cancels a tool when a queued message is sent now while its approval is pending", async () => {
+		const queue = new SessionInputQueue();
+		const executions: string[] = [];
+		const contexts: Context[] = [];
+		const { id } = queue.enqueueWithId("followUp", { message: userMessage("do not delete it") });
+		const responses = [
+			assistantMessage([{ type: "toolCall", id: "call-1", name: "remove", arguments: {} }], "toolUse"),
+			assistantMessage([{ type: "text", text: "kept" }]),
+		];
+		const engine = new AgentCoreTurnEngine({
+			model: model(),
+			streamFn: (_model, context) => {
+				contexts.push({ ...context, messages: [...context.messages] });
+				const response = responses[contexts.length - 1];
+				if (!response) throw new Error("Missing recorded response");
+				return new RecordedAssistantStream(response);
+			},
+		});
+
+		await collect(
+			engine,
+			snapshot({
+				tools: [
+					{
+						name: "remove",
+						label: "Remove",
+						description: "Remove a file",
+						inputSchema: { type: "object" },
+						async execute(request) {
+							queue.promoteToSteering(id);
+							request.throwIfSuperseded?.();
+							executions.push("removed");
+							return { content: [{ type: "text", text: "removed" }] };
+						},
+					},
+				],
+				authorize: async () => true,
+			}),
+			new AbortController().signal,
+			queue,
+		);
+
+		expect(executions).toEqual([]);
+		expect(contexts[1]?.systemPrompt).toBe(contexts[0]?.systemPrompt);
+		expect(contexts[1]?.messages.map(messageText)).toEqual([
+			"hello",
+			"",
+			"Skipped due to queued user message.",
+			"do not delete it",
+		]);
+	});
+
 	it("keeps queued visible and hidden context identity without exposing hidden context to the model", async () => {
 		const queue = new SessionInputQueue();
 		queue.steer({

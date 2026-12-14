@@ -99,6 +99,8 @@ export interface TurnInputQueue {
 	takeSteering(): readonly UserMessage[];
 	takeFollowUps(): readonly UserMessage[];
 	takeSteeringInputs?(): readonly QueuedSessionInput[];
+	/** 只探测不消费：此刻 takeSteeringInputs() 是否会取到内容。 */
+	hasPendingSteering?(): boolean;
 	takeFollowUpInputs?(): readonly QueuedSessionInput[];
 	enqueueFollowUps(messages: readonly UserMessage[], options?: { readonly internal?: boolean }): void;
 	/**
@@ -162,6 +164,11 @@ export interface RuntimeToolExecutionRequest<TInput extends object = Readonly<Re
 	readonly signal: AbortSignal;
 	readonly onUpdate?: (result: RuntimeToolResult) => void;
 	readonly reportPhase?: (label: string) => void;
+	/**
+	 * 异步检查或审批结束后、真正产生副作用之前调用；用户已插话时抛出 `ToolCallSupersededError`。
+	 * 包装层转发请求时必须带上它，并让该错误原样传出。
+	 */
+	readonly throwIfSuperseded?: () => void;
 }
 
 export interface RuntimeToolResult {
