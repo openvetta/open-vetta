@@ -4,6 +4,8 @@ All notable changes to `@vetta-org/theme-ui` are documented in this file.
 
 ## [Unreleased]
 
+- `EnvironmentShellRowView`：「更改」改为打开舞台，由组件自己管理开关。去掉 `onChange`，新增 `saving`、`error`、`onRefresh`；`labels.cancel` 换成 `labels.close`。
+
 ## [0.3.1] — 2026-12-10
 
 - `MarkdownContent` 遇到超长文本（超过 40 万字符，或超过 3.2 万字符且表格超过 400 行）不再整篇解析，直接按纯文本显示，内容不丢；此前几万行的表格会把渲染主线程锁住数十秒。

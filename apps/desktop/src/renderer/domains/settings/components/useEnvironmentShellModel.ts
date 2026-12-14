@@ -10,10 +10,7 @@ export interface EnvironmentShellModel {
 	readonly loading: boolean;
 	readonly saving: boolean;
 	readonly error: string | null;
-	readonly pickerOpen: boolean;
 	readonly actions: {
-		readonly openPicker: () => void;
-		readonly closePicker: () => void;
 		readonly refresh: () => void;
 		readonly choose: (path: string | null) => Promise<void>;
 	};
@@ -32,7 +29,6 @@ export function useEnvironmentShellModel(): EnvironmentShellModel {
 	const [loading, setLoading] = useState(true);
 	const [saving, setSaving] = useState(false);
 	const [error, setError] = useState<string | null>(null);
-	const [pickerOpen, setPickerOpen] = useState(false);
 
 	const load = useCallback(async () => {
 		setLoading(true);
@@ -61,7 +57,6 @@ export function useEnvironmentShellModel(): EnvironmentShellModel {
 		try {
 			await window.vetta.runtimes.setShellPath(path);
 			setShellPath(path);
-			setPickerOpen(false);
 		} catch (cause) {
 			setError(cause instanceof Error ? cause.message : String(cause));
 		} finally {
@@ -85,7 +80,7 @@ export function useEnvironmentShellModel(): EnvironmentShellModel {
 			change: t("shellChange"),
 			chooseTitle: t("shellChooseTitle"),
 			chooseDescription: t("shellChooseDescription"),
-			cancel: t("cancel"),
+			close: t("close"),
 			empty: t("shellEmpty"),
 			customPath: t("shellCustomPath"),
 			customPathPlaceholder: t("shellCustomPathPlaceholder"),
@@ -107,10 +102,7 @@ export function useEnvironmentShellModel(): EnvironmentShellModel {
 		loading,
 		saving,
 		error,
-		pickerOpen,
 		actions: {
-			openPicker: () => setPickerOpen(true),
-			closePicker: () => setPickerOpen(false),
 			refresh: () => void load(),
 			choose,
 		},

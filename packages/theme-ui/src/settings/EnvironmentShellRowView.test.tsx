@@ -40,7 +40,7 @@ const labels: EnvironmentShellRowViewProps["labels"] = {
 	change: "Change",
 	chooseTitle: "Choose",
 	chooseDescription: "Pick one",
-	cancel: "Cancel",
+	close: "Close",
 	empty: "None",
 	customPath: "Custom path",
 	customPathPlaceholder: "C:\\bash.exe",
@@ -54,22 +54,24 @@ const labels: EnvironmentShellRowViewProps["labels"] = {
 
 function render(overrides: Partial<EnvironmentShellRowViewProps> = {}): {
 	container: HTMLDivElement;
-	/** 用户操作产生的可观察结果：选中了哪个壳，或打开了自定义路径对话框。 */
+	/** 用户操作产生的可观察结果：选中了哪个壳，或要求重新探测。 */
 	events: string[];
 } {
 	const events: string[] = [];
 	const onSelect = (path: string | null): void => {
 		events.push(`select:${path ?? "auto"}`);
 	};
-	const onChange = (): void => {
-		events.push("change");
+	const onRefresh = (): void => {
+		events.push("refresh");
 	};
 	const props: EnvironmentShellRowViewProps = {
 		candidates: CANDIDATES,
 		current: null,
 		loading: false,
+		saving: false,
+		error: null,
 		labels,
-		onChange,
+		onRefresh,
 		onSelect,
 		...overrides,
 	};
@@ -105,6 +107,15 @@ function pickOption(container: HTMLElement, label: string): void {
 		(button) => button !== trigger && (button.textContent?.replace(/\s+/g, " ").trim() ?? "") === label,
 	);
 	act(() => item?.click());
+}
+
+/** 点「更改」打开舞台，返回里面的全部选项卡。 */
+function openStage(container: HTMLElement): HTMLButtonElement[] {
+	const button = Array.from(container.querySelectorAll("button")).find(
+		(element) => element.textContent === labels.change,
+	);
+	act(() => button?.click());
+	return Array.from(document.body.querySelectorAll<HTMLButtonElement>('[role="dialog"] [role="radio"]'));
 }
 
 describe("命令 Shell 行", () => {
@@ -189,17 +200,26 @@ describe("命令 Shell 行", () => {
 		expect(powershell.container.textContent).not.toContain("POSIX shell");
 	});
 
-	it("「更改」按钮仍然打开对话框，用于填自定义路径", () => {
-		const { container, events } = render();
-		const button = Array.from(container.querySelectorAll("button")).find(
-			(element) => element.textContent === labels.change,
-		);
+	it("「更改」打开舞台，列出每个壳的版本与路径；当前值选中，点它不重复保存", () => {
+		const { container, events } = render({ current: CANDIDATES[0]! });
 
-		act(() => button?.click());
+		const radios = openStage(container);
 
-		expect(events).toEqual(["change"]);
+		expect(radios.map((radio) => radio.getAttribute("aria-checked"))).toEqual(["false", "true", "false", "false"]);
+		expect(radios[1]!.textContent).toContain("7.4.0");
+		expect(radios[1]!.textContent).toContain(CANDIDATES[0]!.path);
+		act(() => radios[1]!.click());
+		act(() => radios[2]!.click());
+		expect(events).toEqual([`select:${CANDIDATES[1]!.path}`]);
+	});
+
+	it("自定义路径不在候选里时，舞台里也有一张选中的卡", () => {
+		const custom = { path: "D:\\tools\\nu.exe", name: "D:\\tools\\nu.exe", kind: "unknown" as const };
+		const { container } = render({ current: custom });
+
+		const selected = openStage(container).filter((radio) => radio.getAttribute("aria-checked") === "true");
+
+		expect(selected).toHaveLength(1);
+		expect(selected[0]!.textContent).toContain(custom.path);
 	});
 });
-
-
-

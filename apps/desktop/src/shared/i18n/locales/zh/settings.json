@@ -2353,7 +2353,7 @@
   "shellAutoHint": "Windows 上优先 PowerShell 7，其次 Windows PowerShell，最后 cmd。",
   "shellChange": "更改",
   "shellChooseTitle": "选择命令 Shell",
-  "shellChooseDescription": "下列候选来自这台机器的实际探测；选中的 shell 同时作用于命令工具和内置终端。",
+  "shellChooseDescription": "候选来自这台机器的实际探测；选中的 shell 同时作用于命令工具和内置终端。",
   "shellEmpty": "没有探测到任何可用的 shell。",
   "shellCustomPath": "自定义路径",
   "shellCustomPathPlaceholder": "C:\\Program Files\\Git\\bin\\bash.exe",

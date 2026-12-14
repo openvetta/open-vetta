@@ -1,4 +1,7 @@
+import { Button } from "@vetta-org/ui";
+import { Dialog } from "radix-ui";
 import type { JSX } from "react";
+import { EnvironmentShellStageView, shellLabelOf } from "./EnvironmentShellStageView";
 import { MotionSelect } from "./MotionSelect";
 import { SettingRow } from "./SettingChrome";
 
@@ -20,7 +23,7 @@ export interface EnvironmentShellLabels {
 	readonly change: string;
 	readonly chooseTitle: string;
 	readonly chooseDescription: string;
-	readonly cancel: string;
+	readonly close: string;
 	readonly empty: string;
 	readonly customPath: string;
 	readonly customPathPlaceholder: string;
@@ -39,31 +42,19 @@ export interface EnvironmentShellRowViewProps {
 	readonly current: EnvironmentShellCandidateView | null;
 	readonly candidates: readonly EnvironmentShellCandidateView[];
 	readonly loading: boolean;
+	readonly saving: boolean;
+	readonly error: string | null;
 	readonly labels: EnvironmentShellLabels;
-	/** 下拉直接选一个路径，或选「自动选择」。切换不需要再进对话框。 */
+	/** 选一个路径，`null` 表示「自动选择」。下拉与舞台共用，选了就生效。 */
 	readonly onSelect: (path: string | null) => void;
-	/** 打开对话框，用于填自定义路径。 */
-	readonly onChange: () => void;
+	/** 重新探测这台机器上的壳。 */
+	readonly onRefresh: () => void;
 }
 
 const TRIGGER_CLASS = "min-w-0 max-w-[200px]";
 
-/** 触发器旁边按钮的皮，与 Git 行、运行时行的按钮同源。 */
-const BUTTON_CLASS =
-	"flex shrink-0 items-center gap-1.5 rounded-lg border border-input bg-secondary px-3 py-1.5 text-[12px] text-foreground transition-colors hover:bg-accent";
-
 /**
- * 下拉项与触发器上显示的名字。
- *
- * 一台机器同时装 pwsh 7 和 Windows PowerShell 是常态，两个都写 `PowerShell` 就没法选；
- * 有区分名就优先用它。版本号本身不进来——它属于下方那行说明。
- */
-function labelOf(candidate: EnvironmentShellCandidateView): string {
-	return candidate.qualifier ?? candidate.name;
-}
-
-/**
- * 命令 Shell 行：下拉直接切换，自定义路径走旁边的「更改」。
+ * 命令 Shell 行：下拉直接切换，「更改」打开舞台，看每个壳的版本与路径，或填自定义路径。
  *
  * 之前只有一个「更改」按钮，当前是「自动选择」时界面上完全看不到还有哪些壳可选——
  * 用户得先点进去才知道能换。下拉把可选范围直接摆出来，切换是一次点击。
@@ -72,14 +63,8 @@ function labelOf(candidate: EnvironmentShellCandidateView): string {
  * （bash 一行能到 70 字符，cmd 的版本号里还夹着本地化方括号），塞进选项里会把面板撑到
  * 溢出屏幕。当前值的版本与路径改在行下方那一行显示，那里可以换行。
  */
-export function EnvironmentShellRowView({
-	candidates,
-	current,
-	labels,
-	loading,
-	onChange,
-	onSelect,
-}: EnvironmentShellRowViewProps): JSX.Element {
+export function EnvironmentShellRowView(props: EnvironmentShellRowViewProps): JSX.Element {
+	const { candidates, current, labels, loading, onSelect } = props;
 	const value = current?.path ?? labels.autoValue;
 	const detail = current ? [current.version, current.path].filter(Boolean).join(" · ") : labels.autoHint;
 	const isPosix = current?.kind === "posix";
@@ -87,8 +72,8 @@ export function EnvironmentShellRowView({
 	const orphan = current && !candidates.some((candidate) => candidate.path === current.path) ? current : null;
 	const options = [
 		{ value: labels.autoValue, label: labels.auto },
-		...candidates.map((candidate) => ({ value: candidate.path, label: labelOf(candidate) })),
-		...(orphan ? [{ value: orphan.path, label: labelOf(orphan) }] : []),
+		...candidates.map((candidate) => ({ value: candidate.path, label: shellLabelOf(candidate) })),
+		...(orphan ? [{ value: orphan.path, label: shellLabelOf(orphan) }] : []),
 	];
 
 	return (
@@ -103,10 +88,14 @@ export function EnvironmentShellRowView({
 						triggerClassName={TRIGGER_CLASS}
 						onValueChange={(next) => onSelect(next === labels.autoValue ? null : next)}
 					/>
-					<button type="button" className={BUTTON_CLASS} onClick={onChange}>
-						<span className="icon-[mdi--pencil-outline] h-3.5 w-3.5 text-muted-foreground" />
-						{labels.change}
-					</button>
+					<Dialog.Root>
+						<Dialog.Trigger asChild>
+							<Button type="button" variant="field">
+								{labels.change}
+							</Button>
+						</Dialog.Trigger>
+						<EnvironmentShellStageView {...props} />
+					</Dialog.Root>
 				</div>
 			</SettingRow>
 			{/* 与 Git 行一致：说明挂在卡片内的 px-5 缩进里，跟着行一起在卡片里成组。 */}
