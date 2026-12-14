@@ -46,6 +46,35 @@ function DropdownMenuRadioGroup(props: React.ComponentProps<typeof DropdownMenuP
 	return <DropdownMenuPrimitive.RadioGroup data-slot="dropdown-menu-radio-group" {...props} />;
 }
 
+/** 选中标记：勾选项与单选项共用同一个位置和图标。 */
+function MenuItemIndicator() {
+	return (
+		<span className="pointer-events-none absolute right-2 flex size-3.5 items-center justify-center text-primary">
+			<DropdownMenuPrimitive.ItemIndicator>
+				<CheckIcon className="size-3.5" />
+			</DropdownMenuPrimitive.ItemIndicator>
+		</span>
+	);
+}
+
+/** 多选项。选中后菜单默认会关闭；要连续勾选时在 `onSelect` 里 `preventDefault()`。 */
+function DropdownMenuCheckboxItem({
+	className,
+	children,
+	...props
+}: React.ComponentProps<typeof DropdownMenuPrimitive.CheckboxItem>) {
+	return (
+		<DropdownMenuPrimitive.CheckboxItem
+			data-slot="dropdown-menu-checkbox-item"
+			className={cn(ITEM_CLASS, "pr-8", className)}
+			{...props}
+		>
+			<MenuItemIndicator />
+			{children}
+		</DropdownMenuPrimitive.CheckboxItem>
+	);
+}
+
 function DropdownMenuRadioItem({
 	className,
 	children,
@@ -57,11 +86,7 @@ function DropdownMenuRadioItem({
 			className={cn(ITEM_CLASS, "pr-8", className)}
 			{...props}
 		>
-			<span className="pointer-events-none absolute right-2 flex size-3.5 items-center justify-center text-primary">
-				<DropdownMenuPrimitive.ItemIndicator>
-					<CheckIcon className="size-3.5" />
-				</DropdownMenuPrimitive.ItemIndicator>
-			</span>
+			<MenuItemIndicator />
 			{children}
 		</DropdownMenuPrimitive.RadioItem>
 	);
@@ -130,6 +155,7 @@ function DropdownMenuSubContent({
 
 export {
 	DropdownMenu,
+	DropdownMenuCheckboxItem,
 	DropdownMenuContent,
 	DropdownMenuItem,
 	DropdownMenuLabel,

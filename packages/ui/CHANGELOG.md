@@ -4,6 +4,10 @@ All notable changes to `@vetta-org/ui` are documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- 新增 `DropdownMenuCheckboxItem`：下拉菜单里的多选项，选中标记与 `DropdownMenuRadioItem` 一致。默认选中后菜单会关闭，要连续勾选时在 `onSelect` 里 `preventDefault()`。插件里的运行时随 Desktop 0.6.50 起提供。
+
 ## [0.1.4] — 2026-12-09
 
 ### Changed
