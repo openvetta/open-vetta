@@ -13,7 +13,11 @@ export function resolveBuildResourceFilters(families) {
 		filters.add("icon.ico");
 		// file-transfer.ts 使用 PNG 作为可缩放的原生拖拽图标。
 		filters.add("icon.png");
+		// app-icon-service.ts 出厂图标回退时读它；托盘图标也是从 app-icons 的母版派生的。
+		filters.add("icon.icon/**/*");
 		filters.add("tray/win/*.ico");
+		// Windows 的 SSH_ASKPASS 必须是真 .exe，见 src/main/ssh/askpass-forwarder。
+		filters.add("askpass/*.exe");
 	}
 	return [...filters];
 }

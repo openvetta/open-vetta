@@ -1,8 +1,9 @@
+import { join } from "node:path";
 import { buildAskpassEnvironment } from "@vetta/ssh-transport";
 import { app } from "electron";
 import { getDesktopCredentialVault } from "../credentials/desktop-credential-vault.js";
 import { getAppLogger } from "../logger.js";
-import { ensureAskpassAssets } from "./askpass-assets.js";
+import { type AskpassAssets, ensureAskpassAssets } from "./askpass-assets.js";
 import { createSshAskpassChannel, type SshAskpassChannel } from "./askpass-server.js";
 import { askSshPromptInRenderer } from "./ssh-prompt-broker.js";
 import { SshPromptService } from "./ssh-prompt-service.js";
@@ -10,7 +11,24 @@ import { SshPromptService } from "./ssh-prompt-service.js";
 const log = getAppLogger("ssh-askpass");
 
 let channel: SshAskpassChannel | undefined;
+let assets: AskpassAssets | undefined;
 let promptService: SshPromptService | undefined;
+
+/**
+ * Windows askpass 转发器的路径。
+ *
+ * 打包后随 `build/` 进 `resources/build/askpass`；开发态在仓库的 `build/askpass`。
+ * 与 `window-manager.ts` 的 `buildDir` 同一套约定。
+ */
+function askpassForwarderPath(): string {
+	const buildDir = app.isPackaged ? join(process.resourcesPath, "build") : join(process.cwd(), "build");
+	return join(buildDir, "askpass", "vetta-askpass.exe");
+}
+
+function ensureAssets(): AskpassAssets {
+	assets ??= ensureAskpassAssets(app.getPath("exe"), process.platform, askpassForwarderPath());
+	return assets;
+}
 
 function getPromptService(resolveHostLabel: (hostId: string) => string): SshPromptService {
 	promptService ??= new SshPromptService({
@@ -59,9 +77,10 @@ export function resolveAskpassEnvironment(
 	try {
 		const service = getPromptService(resolveHostLabel);
 		channel ??= createSshAskpassChannel(service.resolve);
-		const { scriptPath } = ensureAskpassAssets(app.getPath("exe"));
+		const current = ensureAssets();
 		return {
-			...buildAskpassEnvironment(scriptPath, process.env.DISPLAY),
+			...buildAskpassEnvironment(current.scriptPath, process.env.DISPLAY),
+			...current.launcherEnv,
 			VETTA_ASKPASS_SOCKET: channel.socketPath,
 			VETTA_ASKPASS_TOKEN: channel.token,
 			VETTA_ASKPASS_HOST: hostId,
@@ -70,6 +89,28 @@ export function resolveAskpassEnvironment(
 		// 准备失败就退回「没有 askpass」的状态：免密主机照常能连，需要交互的会失败并
 		// 带着 ssh 自己的报错，好过让整个连接入口崩掉。
 		log.warn("failed to prepare ssh askpass", error);
+		return undefined;
+	}
+}
+
+let roundSequence = 0;
+
+/**
+ * 为「即将启动的这一条 ssh 命令」发放轮次标识。
+ *
+ * 每条命令一份：OpenSSH 密码错了会在同一个进程里连问三次，换成下一次连接必然是另一条
+ * 命令，所以「一条命令」就是一轮认证。
+ *
+ * 两个平台都显式给出：Windows 上 askpass 由转发器拉起，`process.ppid` 指向的是转发器
+ * 而不是 ssh；让宿主发放能让「一轮」的定义与命令一一对应，而不依赖进程链的形状。
+ */
+export function resolveAskpassRound(hostId: string): Record<string, string> | undefined {
+	try {
+		ensureAssets();
+		roundSequence += 1;
+		return { VETTA_ASKPASS_ROUND: String(roundSequence), VETTA_ASKPASS_HOST: hostId };
+	} catch (error) {
+		log.warn("failed to prepare ssh askpass round", error);
 		return undefined;
 	}
 }

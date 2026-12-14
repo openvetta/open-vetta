@@ -71,11 +71,20 @@ export interface SshAskpassEnvironment {
  *
  * `SSH_ASKPASS_REQUIRE=force` 让 OpenSSH 8.4+ 无论有没有 tty、有没有 DISPLAY 都走
  * askpass；老版本不认这个变量，只在 `DISPLAY` 非空时才用 askpass，所以在缺省时补一个。
+ *
+ * Windows 上不补 `DISPLAY`：Windows 版 OpenSSH 不认它，而且它会被原样透传给远端命令的
+ * 环境（ADR-0124 要求本机环境变量不透传远端）。Windows 的 askpass 入口换成 `.cmd`，
+ * 见 desktop 的 `askpass-assets`。
  */
-export function buildAskpassEnvironment(scriptPath: string, currentDisplay?: string): SshAskpassEnvironment {
+export function buildAskpassEnvironment(
+	scriptPath: string,
+	currentDisplay?: string,
+	platform: NodeJS.Platform = process.platform,
+): SshAskpassEnvironment {
+	const needsDisplay = platform !== "win32" && currentDisplay === undefined;
 	return {
 		SSH_ASKPASS: scriptPath,
 		SSH_ASKPASS_REQUIRE: "force",
-		...(currentDisplay ? {} : { DISPLAY: ":0" }),
+		...(needsDisplay ? { DISPLAY: ":0" } : {}),
 	};
 }

@@ -12,7 +12,7 @@ import {
 } from "@vetta/ssh-transport";
 import { readConfigSync } from "../config/desktop-config-store.js";
 import { getAppLogger } from "../logger.js";
-import { resolveAskpassEnvironment } from "./askpass-runtime.js";
+import { resolveAskpassEnvironment, resolveAskpassRound } from "./askpass-runtime.js";
 import { resolveSshHelperBinary } from "./helper-assets.js";
 import { broadcastSshHostStatus } from "./ssh-events.js";
 
@@ -69,6 +69,9 @@ export function getSshConnectionManager(): SshConnectionManager {
 				hostId,
 				(id) => readConfigSync().sshHosts?.find((host) => host.id === id)?.label ?? id,
 			),
+		// 每条命令都要换一份轮次标识：askpass 靠它判断「同一轮认证里又被问了一次」。
+		// Windows 上 askpass 入口中间隔着 cmd.exe，拿不到 ssh 的进程号，只能由这里发放。
+		resolveNextEnv: (hostId) => resolveAskpassRound(hostId),
 		helper: {
 			resolveBinary: resolveSshHelperBinary,
 			// helper 起不来不影响使用，但要能查：否则「后台任务断线就没了」无从解释。

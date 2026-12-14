@@ -50,14 +50,21 @@ describe("isRememberableSshPrompt", () => {
 
 describe("buildAskpassEnvironment", () => {
 	it("强制走 askpass，不依赖 tty", () => {
-		expect(buildAskpassEnvironment("/tmp/askpass.sh").SSH_ASKPASS_REQUIRE).toBe("force");
+		expect(buildAskpassEnvironment("/tmp/askpass.sh", undefined, "linux").SSH_ASKPASS_REQUIRE).toBe("force");
 	});
 
 	it("没有 DISPLAY 时补一个，照顾不认 SSH_ASKPASS_REQUIRE 的老版本", () => {
-		expect(buildAskpassEnvironment("/tmp/askpass.sh").DISPLAY).toBe(":0");
+		expect(buildAskpassEnvironment("/tmp/askpass.sh", undefined, "linux").DISPLAY).toBe(":0");
 	});
 
 	it("已有 DISPLAY 时不覆盖用户的值", () => {
-		expect(buildAskpassEnvironment("/tmp/askpass.sh", ":1").DISPLAY).toBeUndefined();
+		expect(buildAskpassEnvironment("/tmp/askpass.sh", ":1", "linux").DISPLAY).toBeUndefined();
+	});
+
+	it("Windows 上不补 DISPLAY：那边不认它，而且会被透传给远端命令的环境", () => {
+		// ADR-0124 要求本机环境变量不透传远端；Windows 版 OpenSSH 也从不读 DISPLAY。
+		const env = buildAskpassEnvironment("C:\\Users\\me\\.vetta\\ssh\\askpass.cmd", undefined, "win32");
+		expect(env.DISPLAY).toBeUndefined();
+		expect(env.SSH_ASKPASS_REQUIRE).toBe("force");
 	});
 });

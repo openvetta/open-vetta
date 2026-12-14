@@ -30,23 +30,39 @@ export interface SshAskpassRequest {
 export type SshPromptResolver = (request: SshAskpassRequest) => Promise<SshPromptAnswer>;
 
 export interface SshAskpassChannel {
+	/** 交给 askpass 入口的连接地址。POSIX 是 socket 文件路径，Windows 是命名管道。 */
 	readonly socketPath: string;
 	readonly token: string;
 	close(): void;
 }
 
 /**
+ * 回传通道的监听地址。
+ *
+ * POSIX 用 Unix domain socket：文件放在只有本用户可进的目录里，天然不对外暴露；TCP 端口
+ * 同机任何进程都能连。Windows 没有路径形态的 Unix socket（`net.Server.listen` 传路径会
+ * 直接抛），改用命名管道——它在 `\\.\pipe\` 下，同样只有本用户（默认 ACL 只给创建者）
+ * 能连，语义上与 socket 文件对应。
+ */
+function listenTarget(platform: NodeJS.Platform): string {
+	if (platform === "win32") return `\\\\.\\pipe\\vetta-askpass-${randomBytes(8).toString("hex")}`;
+	// 路径要短：Unix socket 的 sun_path 在 macOS 上只有 104 字节。
+	return join(tmpdir(), `vetta-askpass-${randomBytes(8).toString("hex")}.sock`);
+}
+
+/**
  * 接收 askpass 程序回传的提示，交给上层去问用户。
  *
- * 用 Unix domain socket 而不是本地 TCP：socket 文件放在只有本用户可进的目录里，
- * 天然不对外暴露；TCP 端口同机任何进程都能连。token 是第二道闸——socket 路径可能
- * 出现在进程列表或日志里，光靠路径保密不够。
+ * token 是第二道闸——socket 路径与管道名都会出现在进程列表和日志里，光靠地址保密不够。
  */
-export function createSshAskpassChannel(resolve: SshPromptResolver): SshAskpassChannel {
+export function createSshAskpassChannel(
+	resolve: SshPromptResolver,
+	platform: NodeJS.Platform = process.platform,
+): SshAskpassChannel {
 	const token = randomBytes(32).toString("hex");
-	// 路径要短：Unix socket 的 sun_path 在 macOS 上只有 104 字节。
-	const socketPath = join(tmpdir(), `vetta-askpass-${randomBytes(8).toString("hex")}.sock`);
-	rmSync(socketPath, { force: true });
+	const socketPath = listenTarget(platform);
+	// 命名管道没有文件残留，清理只对 socket 文件有意义。
+	if (platform !== "win32") rmSync(socketPath, { force: true });
 
 	const server: Server = createServer((socket) => handleConnection(socket, token, resolve));
 	server.listen(socketPath);
@@ -59,7 +75,7 @@ export function createSshAskpassChannel(resolve: SshPromptResolver): SshAskpassC
 		token,
 		close: () => {
 			server.close();
-			rmSync(socketPath, { force: true });
+			if (platform !== "win32") rmSync(socketPath, { force: true });
 		},
 	};
 }

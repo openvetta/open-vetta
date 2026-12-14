@@ -464,3 +464,39 @@ describe("传输扩展点", () => {
 		await expect(connection.forwardPort(5173, 5173)).rejects.toThrow(/is not an SSH host/);
 	});
 });
+
+describe("askpass 轮次", () => {
+	it("每条命令各自取一份增量环境变量，静态 env 保持不变", async () => {
+		// askpass 靠轮次区分「同一轮认证的第二次追问」与「下一次连接」。轮次必须在 spawn
+		// 之前算好——子进程环境一旦创建就不再受父进程影响。
+		const { runner, calls } = createRunner(() => ok("Linux\nx86_64\n"));
+		let round = 0;
+		const connection = new SshConnection(host, {
+			runner,
+			controlPath: "/tmp/cp",
+			env: { VETTA_ASKPASS_HOST: "build-01" },
+			nextEnv: () => ({ VETTA_ASKPASS_ROUND: String(++round) }),
+		});
+
+		await connection.probePlatform();
+		await connection.exec("echo hi");
+
+		const rounds = calls.map((call) => call.env?.VETTA_ASKPASS_ROUND);
+		expect(rounds).toEqual(["1", "2"]);
+		// 静态 env 每条命令都在，不被轮次覆盖掉。
+		expect(calls.every((call) => call.env?.VETTA_ASKPASS_HOST === "build-01")).toBe(true);
+	});
+
+	it("不给 nextEnv 时行为不变，沿用静态 env", async () => {
+		const { runner, calls } = createRunner(() => ok("Linux\nx86_64\n"));
+		const connection = new SshConnection(host, {
+			runner,
+			controlPath: "/tmp/cp",
+			env: { VETTA_ASKPASS_HOST: "build-01" },
+		});
+
+		await connection.probePlatform();
+
+		expect(calls[0]?.env).toEqual({ VETTA_ASKPASS_HOST: "build-01" });
+	});
+});

@@ -41,7 +41,23 @@ Vetta 当前没有终端、没有 Git 面板、没有 LSP、没有端口转发�
 
 交互式提示（口令、私钥密码、2FA、主机指纹确认）通过自制 askpass 程序接回 Vetta UI：
 系统 `ssh` 的这些提示不读 stdin，只执行 `SSH_ASKPASS` 指向的程序。该程序在运行时生成，
-经一个带 token 的 Unix domain socket 把提示交给主进程，再由全局浮层问用户。
+经一个带 token 的回传通道把提示交给主进程，再由全局浮层问用户。
+
+**入口形态与回传通道必须分平台**，因为两个平台启动 askpass 的方式根本不同：
+
+- POSIX：`SSH_ASKPASS` 交给 shell 解释，入口是一个 `/bin/sh` 脚本，`exec` 换成 Electron
+  （`ELECTRON_RUN_AS_NODE=1`），进程号不变；回传走 Unix domain socket 文件。
+- Windows：`ssh.exe` 用 `CreateProcess` **直接**启动 `SSH_ASKPASS`，中间没有 shell。因此
+  入口必须是一个真正的 `.exe`：`.sh` 不是可执行格式，`.cmd` 需要 shell 解释（CreateProcess
+  拒绝），`VAR=1 cmd` 不是合法命令，OpenSSH 也不支持带参数的命令串，而直接指向 Electron
+  本体同样不行——`ELECTRON_RUN_AS_NODE` 下 Node 把 `argv[1]` 当脚本路径，而 ssh 传进来的是
+  提示文本。实现是 `apps/desktop/src/main/ssh/askpass-forwarder`：一个只用 Go 标准库、
+  只做转发的极小 exe，把参数、stdout、stderr 与退出码原样交给真正的逻辑文件。回传通道
+  在 Windows 上改用命名管道（`net.Server.listen` 不接受路径形态的 Unix socket）。
+
+「一轮认证」的标识由宿主发放而不是取 `process.ppid`：Windows 上 askpass 由转发器拉起，
+ppid 指向转发器而非 ssh。轮次在每条 ssh 命令 spawn **之前**写入环境变量——子进程环境一旦
+创建就不再受父进程影响。
 
 拿不到回传通道时 askpass 必须以非零退出。若此时静默成功，确认类提示会退化为「默认同意」，
 中间人可以静默通过。
