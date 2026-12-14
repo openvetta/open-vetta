@@ -1244,6 +1244,9 @@
 		"noOutput": "没有输出",
 		"statusOk": "成功",
 		"statusError": "失败",
+		"callArguments": "参数",
+		"callResult": "结果",
+		"omittedChars": "还有 {{formatted}} 个字符没有保存",
 		"errorKind": {
 			"script": "脚本出错",
 			"timeout": "脚本超时",

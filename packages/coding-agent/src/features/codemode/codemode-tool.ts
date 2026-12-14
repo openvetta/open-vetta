@@ -25,8 +25,12 @@ import { CODEMODE_WORKER_ADMISSION, type WorkerAdmission, type WorkerSlot } from
 
 const CODEMODE_TIMEOUT_MS = 300_000;
 const CODEMODE_MEMORY_LIMIT_BYTES = 256 * 1024 * 1024;
-const SUMMARY_MAX_CHARS = 200;
-const INPUT_PREVIEW_MAX_CHARS = 300;
+/** Stored per argument or result text: what a direct tool call keeps inline (`result-policy.ts`). */
+const CALL_TEXT_MAX_CHARS = 50_000;
+/** Stored per run over all calls, since one script can read a whole directory into the session file. */
+const RUN_TEXT_MAX_CHARS = 300_000;
+/** A call made after the run's budget is spent still keeps this much of each text. */
+const CALL_TEXT_MIN_CHARS = 300;
 
 const codemodeSchema = Type.Object({
 	description: Type.Optional(
@@ -119,6 +123,7 @@ async function executeCodemode(
 ): Promise<RuntimeToolResult> {
 	const startedAt = Date.now();
 	const calls: CodemodeCallRecord[] = [];
+	const keepText = createTextKeeper();
 	let slot: WorkerSlot | undefined;
 	let workerStarted = false;
 	let sandbox: CodemodeSandbox | undefined;
@@ -128,7 +133,7 @@ async function executeCodemode(
 		const reserved = slot;
 		const callable = [...options.callable.values()];
 		sandbox = new CodemodeSandbox({
-			tools: callable.map((tool) => createNestedTool(tool, request, calls)),
+			tools: callable.map((tool) => createNestedTool(tool, request, calls, keepText)),
 			globals: createDiscoveryGlobals(createCatalog(callable)),
 			timeoutMs: CODEMODE_TIMEOUT_MS,
 			memoryLimitBytes: CODEMODE_MEMORY_LIMIT_BYTES,
@@ -171,6 +176,7 @@ function createNestedTool(
 	tool: RuntimeToolDefinition,
 	parent: RuntimeToolExecutionRequest<CodemodeInput>,
 	calls: CodemodeCallRecord[],
+	keepText: TextKeeper,
 ): CodemodeTool {
 	return {
 		name: tool.name,
@@ -179,25 +185,31 @@ function createNestedTool(
 		async execute(args, { signal }) {
 			const index = calls.length;
 			const startedAt = Date.now();
-			const inputPreview = previewInput(args);
+			const input = keepText(JSON.stringify(args ?? {}) ?? "");
+			const inputFields = {
+				inputPreview: input.text,
+				...(input.omittedChars > 0 ? { inputOmittedChars: input.omittedChars } : {}),
+			};
 			const record = (
 				status: CodemodeCallRecord["status"],
 				text: string,
 				content: readonly (TextContent | ImageContent)[] = [{ type: "text", text }],
 			) => {
+				const kept = keepText(text);
 				calls[index] = {
 					toolName: tool.name,
-					inputPreview,
+					...inputFields,
 					status,
 					durationMs: Date.now() - startedAt,
-					summary: text.slice(0, SUMMARY_MAX_CHARS),
+					summary: kept.text,
+					...(kept.omittedChars > 0 ? { summaryOmittedChars: kept.omittedChars } : {}),
 					resultTokens: estimateContentTokens(content),
 				};
 			};
 			// Reserve the slot now so records stay in call order when calls overlap.
 			calls.push({
 				toolName: tool.name,
-				inputPreview,
+				...inputFields,
 				status: "error",
 				durationMs: 0,
 				summary: "",
@@ -243,9 +255,18 @@ function commandOutput(text: string): string {
 	return text === "(no output)" ? "" : text;
 }
 
-function previewInput(args: unknown): string {
-	const json = JSON.stringify(args ?? {}) ?? "";
-	return json.length > INPUT_PREVIEW_MAX_CHARS ? `${json.slice(0, INPUT_PREVIEW_MAX_CHARS)}…` : json;
+type TextKeeper = (text: string) => { readonly text: string; readonly omittedChars: number };
+
+/** Cuts the texts of one run to what its session record may hold, first come first served. */
+function createTextKeeper(): TextKeeper {
+	let remaining = RUN_TEXT_MAX_CHARS;
+	return (text) => {
+		let end = Math.min(text.length, CALL_TEXT_MAX_CHARS, Math.max(remaining, CALL_TEXT_MIN_CHARS));
+		// Do not leave half of a surrogate pair at the cut.
+		if (end < text.length && /[\uD800-\uDBFF]/.test(text.charAt(end - 1))) end -= 1;
+		remaining -= end;
+		return { text: text.slice(0, end), omittedChars: text.length - end };
+	};
 }
 
 function validateNestedInput(tool: RuntimeToolDefinition, args: unknown): Readonly<Record<string, unknown>> {

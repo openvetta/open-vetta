@@ -60,6 +60,12 @@ describe("compactCallArgument", () => {
 		expect(compactCallArgument('{"path":"src/a.ts","content":"very long…')).toBe("src/a.ts");
 	});
 
+	it("keeps a huge argument short enough for one row", () => {
+		const line = compactCallArgument(JSON.stringify({ command: "echo ".repeat(10_000) }));
+		expect(line.length).toBeLessThanOrEqual(301);
+		expect(line.endsWith("…")).toBe(true);
+	});
+
 	it("keeps the result on one line", () => {
 		expect(compactCallArgument('{"command":"a\\n  b\\tc"}')).toBe("a b c");
 	});

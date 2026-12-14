@@ -16,15 +16,20 @@ export interface CodemodeSandboxAssets {
 
 export type CodemodeCallStatus = "ok" | "error";
 
-/** One nested tool call made by a script. */
+/**
+ * One nested tool call made by a script. The texts are kept for the user to read and never reach the model; they are
+ * stored whole up to a size limit, and the omitted counts are present only when a text was cut.
+ */
 export interface CodemodeCallRecord {
 	readonly toolName: string;
-	/** The call's arguments as JSON, first 300 characters; a large write is not kept whole in the session. */
+	/** The call's arguments as JSON. */
 	readonly inputPreview: string;
+	readonly inputOmittedChars?: number;
 	readonly status: CodemodeCallStatus;
 	readonly durationMs: number;
-	/** The result or error text, first 200 characters. */
+	/** The result or error text. */
 	readonly summary: string;
+	readonly summaryOmittedChars?: number;
 	/** Estimated tokens of the call's full result or error, before any cut: output the model would have read. */
 	readonly resultTokens: number;
 }

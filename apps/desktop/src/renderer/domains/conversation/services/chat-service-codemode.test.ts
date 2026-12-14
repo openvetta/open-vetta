@@ -36,6 +36,12 @@ describe("codemode details", () => {
 		expect(parsed?.codemode).toEqual({ kind: "codemode", calls: [], durationMs: 5 });
 	});
 
+	it("carries how much of a call's texts was not stored", () => {
+		const cut = { ...call, inputOmittedChars: 10, summaryOmittedChars: 20 };
+		const parsed = extractToolUiDetails(undefined, { kind: "codemode", calls: [cut], durationMs: 1 });
+		expect(parsed?.codemode?.calls).toEqual([cut]);
+	});
+
 	it("drops malformed calls and error shapes instead of throwing", () => {
 		const parsed = extractToolUiDetails(undefined, {
 			kind: "codemode",

@@ -89,8 +89,23 @@ function cutPrimaryField(raw: string): string | undefined {
 	return closed || value.endsWith("…") ? value : `${value}…`;
 }
 
+/** More than any row can show; the full arguments are in the expanded call. */
+const ROW_MAX_CHARS = 300;
+
 function singleLine(text: string): string {
-	return text.replace(/\s+/g, " ").trim();
+	const line = text.replace(/\s+/g, " ").trim();
+	return line.length > ROW_MAX_CHARS ? `${line.slice(0, ROW_MAX_CHARS)}…` : line;
+}
+
+/** Arguments laid out for reading: indented JSON, or the text as stored when it was cut; empty for a call without any. */
+export function formatCallArguments(inputPreview: string): string {
+	const raw = inputPreview.trim();
+	if (raw === "{}") return "";
+	try {
+		return JSON.stringify(JSON.parse(raw), null, 2);
+	} catch {
+		return raw;
+	}
 }
 
 /** Line and character count of the whole script, whatever part of it is on screen. */

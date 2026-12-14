@@ -99,6 +99,51 @@ describe("codemode entry card", () => {
 		expect(screen.queryByRole("dialog")).toBeNull();
 	});
 
+	it("shows a call's full arguments and result in their own scrolling boxes, and says what was not kept", async () => {
+		const longResult = `${"row\n".repeat(400)}LAST-ROW`;
+		const base = block();
+		render(
+			<EmbeddedToolCallBlockView
+				block={{
+					...base,
+					uiDetails: {
+						codemode: {
+							kind: "codemode",
+							durationMs: 10,
+							calls: [
+								{
+									toolName: "web_fetch",
+									inputPreview: '{"url":"https://a.dev","maxChars":9000}',
+									status: "ok",
+									durationMs: 5,
+									summary: longResult,
+									summaryOmittedChars: 1234,
+									resultTokens: 500,
+								},
+							],
+						},
+					},
+				}}
+			/>,
+			{ wrapper: Wrapper },
+		);
+		await userEvent.click(screen.getByRole("button", { name: /count lines/ }));
+		await userEvent.click(screen.getByText("https://a.dev"));
+
+		const args = screen.getByRole("region", { name: "codemodeView.callArguments" });
+		expect(args.textContent).toBe('{\n  "url": "https://a.dev",\n  "maxChars": 9000\n}');
+		const result = screen.getByRole("region", { name: "codemodeView.callResult" });
+		expect(result.textContent).toBe(longResult);
+		for (const box of [args, result]) {
+			expect(box.className).toMatch(/max-h-/);
+			expect(box.className).toContain("overflow-auto");
+			// Reachable by keyboard, so the rest can be scrolled to without a pointer.
+			expect(box.tabIndex).toBe(0);
+		}
+		expect(screen.getAllByText(/codemodeView.omittedChars/)).toHaveLength(1);
+		expect(screen.getByText("codemodeView.omittedChars(1234,1,234)")).toBeTruthy();
+	});
+
 	it("shows the current phase while the script is running, with no call count yet", () => {
 		render(
 			<EmbeddedToolCallBlockView

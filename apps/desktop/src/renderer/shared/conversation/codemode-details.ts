@@ -21,10 +21,12 @@ function parseCall(value: unknown): CodemodeCallRecord[] {
 		{
 			toolName: record.toolName,
 			inputPreview: typeof record.inputPreview === "string" ? record.inputPreview : "",
+			...(count(record.inputOmittedChars) > 0 ? { inputOmittedChars: count(record.inputOmittedChars) } : {}),
 			status: record.status === "error" ? "error" : "ok",
 			durationMs:
 				typeof record.durationMs === "number" && Number.isFinite(record.durationMs) ? record.durationMs : 0,
 			summary: typeof record.summary === "string" ? record.summary : "",
+			...(count(record.summaryOmittedChars) > 0 ? { summaryOmittedChars: count(record.summaryOmittedChars) } : {}),
 			resultTokens: count(record.resultTokens),
 		},
 	];
