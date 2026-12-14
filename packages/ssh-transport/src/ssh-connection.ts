@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { connect as connectTcp } from "node:net";
+import { describeAskpassSpawnFailure } from "./askpass.js";
 import { parseRemoteDirectoryListing, type RemoteDirectoryEntry } from "./directory-listing.js";
 import { SshOperationAbortedError, SshRemoteCommandError, SshTransportError } from "./errors.js";
 import { type SshHelperClient, SshHelperClosedError, SshHelperError } from "./helper-client.js";
@@ -922,8 +923,11 @@ export class SshConnection {
 		// 完全区分；宁可报成「问不到」——把连接故障误判成「命令失败」会让上层以为拿到了
 		// 远端的答复，而反过来只是多一次重试。
 		if (isSshTransportFailureExitCode(result.exitCode)) {
+			// ssh 只会说「CreateProcessW failed error:193」这类原话，不点出是我们的 askpass
+			// 起不来。少了这句归因，现场只剩「密码明明对却连不上」。
+			const askpassHint = describeAskpassSpawnFailure(result.stderr, this.options.env?.SSH_ASKPASS);
 			throw new SshTransportError(
-				`Cannot reach ${this.host.label}: ${result.stderr.trim()}`,
+				`Cannot reach ${this.host.label}: ${result.stderr.trim()}${askpassHint ? ` — ${askpassHint}` : ""}`,
 				this.host.id,
 				result.stderr,
 			);

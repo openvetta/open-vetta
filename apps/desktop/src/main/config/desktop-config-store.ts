@@ -550,15 +550,24 @@ function normalizeSshHosts(value: unknown): SshHost[] | undefined {
 		const target = typeof input.target === "string" ? input.target.trim() : "";
 		if (id.length === 0 || target.length === 0) continue;
 		const port = typeof input.port === "number" && Number.isInteger(input.port) ? input.port : undefined;
+		const label = typeof input.label === "string" && input.label.trim().length > 0 ? input.label.trim() : target;
+		const source = input.source === "ssh-config" ? ("ssh-config" as const) : ("manual" as const);
+		// `kind` 决定这条记录怎么连：`wsl` 走 `wsl.exe`，缺省的 `ssh` 走系统 ssh。丢了它，
+		// 本机发行版会变成「用 ssh 连一台名叫 Ubuntu 的主机」，报的是主机名解析失败。
+		// 与 normalizeSshHostInput 同义：wsl 条目上的 ssh 专有字段没有意义，不保留。
+		if (input.kind === "wsl") {
+			hosts.push({ kind: "wsl", id, label, target, source });
+			continue;
+		}
 		hosts.push({
 			id,
-			label: typeof input.label === "string" && input.label.trim().length > 0 ? input.label.trim() : target,
+			label,
 			target,
 			...(port !== undefined && port > 0 && port <= 65535 ? { port } : {}),
 			...(typeof input.identityFile === "string" && input.identityFile.trim().length > 0
 				? { identityFile: input.identityFile.trim() }
 				: {}),
-			source: input.source === "ssh-config" ? "ssh-config" : "manual",
+			source,
 			...(input.authMethod === "password" ? { authMethod: "password" as const } : {}),
 			...(typeof input.credentialRef === "string" && input.credentialRef.length > 0
 				? { credentialRef: input.credentialRef }

@@ -308,6 +308,46 @@ describe("SSH 主机单独存放，旧版本整份覆盖 desktop-config 也抹�
 		await store.updateDesktopConfig((current) => ({ ...current, debugMode: true }));
 		expect((await store.readDesktopConfig()).sshHosts).toEqual([moved]);
 	});
+
+	it("WSL 条目读回来还是 WSL，不会变成一台叫 Ubuntu 的 ssh 主机", async () => {
+		// kind 丢失的后果不是「少个字段」：连接层会改走系统 ssh，于是本机发行版报
+		// `Could not resolve hostname ubuntu`，而用户填的发行版名其实完全正确。
+		const store = await loadStoreWithConfig({ projects: [] });
+		const wsl = { kind: "wsl" as const, id: "w1", label: "Ubuntu", target: "Ubuntu", source: "manual" as const };
+		await store.writeSshHosts([wsl]);
+
+		expect(store.readConfigSync().sshHosts).toEqual([wsl]);
+		expect((await store.readDesktopConfig()).sshHosts).toEqual([wsl]);
+	});
+
+	it("手工编辑出来的 WSL 条目不会连 ssh 专有字段一起读回来", async () => {
+		const store = await loadStoreWithConfig({ projects: [] });
+		// 配置文件可能被手工改过；wsl 条目上的端口与私钥没有意义，留着只会让
+		// 「这台主机怎么连」出现两个互相矛盾的答案。
+		await writeFile(
+			join(process.env[VETTA_HOME_ENV] ?? "", "ssh-hosts.json"),
+			JSON.stringify({
+				version: 1,
+				hosts: [
+					{
+						kind: "wsl",
+						id: "w1",
+						label: "Ubuntu",
+						target: "Ubuntu",
+						source: "manual",
+						port: 2222,
+						identityFile: "~/.ssh/id_ed25519",
+						authMethod: "password",
+					},
+				],
+			}),
+			"utf8",
+		);
+
+		expect(store.readConfigSync().sshHosts).toEqual([
+			{ kind: "wsl", id: "w1", label: "Ubuntu", target: "Ubuntu", source: "manual" },
+		]);
+	});
 });
 
 describe("remote device and pairing persistence", () => {

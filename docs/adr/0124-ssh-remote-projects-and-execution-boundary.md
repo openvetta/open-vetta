@@ -62,6 +62,13 @@ ppid 指向转发器而非 ssh。轮次在每条 ssh 命令 spawn **之前**写�
 拿不到回传通道时 askpass 必须以非零退出。若此时静默成功，确认类提示会退化为「默认同意」，
 中间人可以静默通过。
 
+入口本身是构建产物（Windows 上是转发器 `.exe`，不入库，由 `bun run build:askpass` 产出），
+所以用它之前要先确认它存在。缺件时按主机的认证方式分两种处置：密码主机没有它就完全连不上，
+直接以连接故障失败并说清缺了什么；私钥主机往往免密，退化成「没有 askpass」即可，不该被一个
+与它无关的缺件挡住。`ssh` 自己的报错也不能原样端给用户——Windows 上它只说
+`CreateProcessW failed error:193` 与 `ssh_askpass: posix_spawnp: Unknown error`，两行都不提
+「密码提示程序起不来」，必须在传输层的错误里补上这句归因。
+
 ### 远端交付
 
 第一阶段远端零安装，全部操作由 `ssh exec` 完成。第二阶段引入远端 helper（`apps/ssh-helper`）：Go 写的静态单文件二进制（`CGO_ENABLED=0`，只用标准库），由本地经 SSH 上传并校验 sha256，不要求远端具备 Node 或任何运行时。四个远端平台（linux/darwin × amd64/arm64）的构建随每个安装包分发——helper 的目标平台与桌面平台无关。

@@ -16,8 +16,15 @@ import {
 const run = promisify(execFile);
 
 const isWindows = process.platform === "win32";
-/** 仓库里已构建好的 Windows 转发器；没有它（例如没跑过 build:askpass）就跳过 Windows 往返。 */
-const FORWARDER = join(process.cwd(), "build", "askpass", "vetta-askpass.exe");
+/**
+ * 仓库里已构建好的 Windows 转发器。
+ *
+ * 路径基准是 desktop 包根，而不是 `process.cwd()`：`run-vitest.mjs` 从仓库根启动，
+ * cwd 指错时这里会拿到空路径，Windows 分支随后按「转发器不存在」失败——那等于让整条
+ * 往返合同在缺件时静默变成一条错误的断言。转发器没构建出来（没跑过 build:askpass）
+ * 才跳过 Windows 往返。
+ */
+const FORWARDER = join(import.meta.dirname, "..", "..", "..", "build", "askpass", "vetta-askpass.exe");
 
 /**
  * 端到端验证 OpenSSH 与 Vetta 之间的 askpass 合同。
