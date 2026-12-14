@@ -4,7 +4,7 @@ All notable changes to `@vetta-org/plugin-vite` are documented in this file.
 
 ## [Unreleased]
 
-## [0.2.5]
+## [0.2.5] — 2026-12-14
 
 ### Added
 

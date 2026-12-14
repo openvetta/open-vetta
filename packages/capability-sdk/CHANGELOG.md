@@ -4,6 +4,13 @@ All notable changes to `@vetta-org/capability-sdk` are documented in this file.
 
 ## [Unreleased]
 
+## [0.2.1] — 2026-12-14
+
+### Added
+
+- Model domain capabilities add `model.gateway.list-providers` and `model.gateway.set` (`DOMAIN_MODEL_CAPABILITIES`, `ModelGatewayProvider`, `ModelProviderGateway`), allowing plugins with `models.gateway` permission to route configured API-key model providers through a local plugin service.
+- `ModelProviderConfig` adds optional `contextManagement: "external"` so providers managed by an external compression gateway can opt out of automatic host-side compaction.
+
 ## [0.2.0] — 2026-12-07
 
 > 升到 0.2.0：下面「Removed」里的能力与导出已删除，桌面端已不再提供快捷面板。

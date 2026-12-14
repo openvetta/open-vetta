@@ -4,7 +4,7 @@ All notable changes to `@vetta-org/plugin-cli` are documented in this file.
 
 ## Unreleased
 
-## [0.1.11]
+## [0.1.11] — 2026-12-14
 
 ### Added
 
