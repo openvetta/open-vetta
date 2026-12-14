@@ -44,6 +44,7 @@
 
 ### Fixed
 
+- 传输中断类失败现在标记为可重试（openvetta/open-vetta#145）：Electron `net.fetch` 抛出的连接级 `net::ERR_*`（连接关闭/重置、空响应、HTTP/2 等，不含证书与取消）、undici 流中断（`UND_ERR_SOCKET` 等）、无状态码但文本明确为瞬时故障的流内错误（“please retry later”、“Upstream … stream failed”、过载、并发上限），以及流已开始却未收到终止事件的截断（新增 `TruncatedProviderStreamError`，覆盖 Responses、Anthropic、Bedrock、Gemini）。流内 `error` 事件与 `response.failed` 一样按瞬时 provider code 标记可重试。
 - 流式输出在工具调用参数尚未收齐时中断，终态错误消息不再残留适配器的 `partialArgs` / `partialJson` 等暂存字段；此前宿主落盘会因 Schema 不符而整轮失败，掩盖真实的网络或供应商错误。新增 `toProtocolAssistantMessage()` 供宿主把实时 partial 收敛回协议字段。
 - Anthropic Messages 流式校验接受 `content_block_start` 中省略 `signature` 的 thinking 块，兼容部分 Anthropic 兼容网关；签名仍由后续 `signature_delta` 累积。
 - 请求会按模型声明的 `input` 类型投影图片内容：仅文本模型不再收到用户消息或工具结果中的图片，视觉模型继续保留图片；切换模型时不会改写原始会话历史。
