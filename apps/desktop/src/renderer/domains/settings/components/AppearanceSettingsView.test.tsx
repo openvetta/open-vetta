@@ -107,8 +107,8 @@ function model(
 }
 
 function AppearanceWithChatBackground() {
-	const { backgroundId, setBackground } = useChatBackground();
-	return <AppearanceSettingsView model={model({ chatBackgroundId: backgroundId, actions: { setChatBackground: setBackground } })} />;
+	const { background, setBackground } = useChatBackground();
+	return <AppearanceSettingsView model={model({ chatBackgroundId: background.id, actions: { setChatBackground: setBackground } })} />;
 }
 
 function AppearanceWithAppIcon() {

@@ -43,7 +43,7 @@ async function launch(): Promise<{ beforePluginsLoad: string; close: () => void 
 	vi.resetModules();
 	document.documentElement.removeAttribute("style");
 	const { applyInitialTheme } = await import("./apply.js");
-	const { PluginThemeBridge } = await import("./PluginThemeBridge.js");
+	const { PluginAppearanceBridge } = await import("./PluginAppearanceBridge.js");
 	const { useTheme } = await import("../hooks/useTheme.js");
 	const { useColorThemes } = await import("../hooks/useColorThemes.js");
 	applyInitialTheme();
@@ -66,7 +66,7 @@ async function launch(): Promise<{ beforePluginsLoad: string; close: () => void 
 
 	const view = render(
 		<Provider store={createStore()}>
-			<PluginThemeBridge />
+			<PluginAppearanceBridge />
 			<Picker />
 		</Provider>,
 	);

@@ -4,12 +4,9 @@ import { SELECT_TRIGGER_CLASS } from "@vetta-org/ui";
 import { StepSlider } from "@shared/components/ui/step-slider";
 import { Switch } from "@shared/components/ui/switch";
 import { PixelMarioBlocks } from "@shared/components/mario/PixelMarioBlocks";
+import { PluginBackgroundLayer } from "@shared/components/plugin-decor/PluginBackgroundLayer";
 import { cn } from "@shared/lib/utils";
-import {
-	NEW_SESSION_TEXTURE_COMPONENTS,
-	type NewSessionTextureId,
-} from "@shared/theme/new-session-texture";
-import type { OrnamentId } from "@shared/theme/ornament";
+import { isNewSessionTextureId, NEW_SESSION_TEXTURE_COMPONENTS } from "@shared/theme/new-session-texture";
 import { previewPalette } from "@shared/theme/themes";
 import { memo, useEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
@@ -329,13 +326,13 @@ const UiThemeCard = memo(function UiThemeCard({
  * 但四张卡并排时骨架线比装饰件本身还抢眼，反而看不清挑的是什么。位置信息交给
  * 上方那句说明，方格只管把东西呈清楚。
  */
-function OrnamentPreview({ id, preview }: { id: OrnamentId; preview?: string }): JSX.Element {
+function OrnamentPreview({ id, preview }: Pick<AppearanceOrnamentOption, "id" | "preview">): JSX.Element {
 	return (
 		<div className="flex h-full w-full items-center justify-center">
 			{preview ? (
 				<img
 					alt=""
-					className="pointer-events-none h-auto w-24 select-none object-contain"
+					className="pointer-events-none h-auto max-h-[80%] w-24 select-none object-contain"
 					draggable={false}
 					src={preview}
 				/>
@@ -418,8 +415,9 @@ const AURORA_PREVIEW_VARS = {
 	"--ns-aurora-dot": "1.4px",
 } as CSSProperties;
 
-function TexturePreview({ id }: { id: NewSessionTextureId }): JSX.Element {
-	const Texture = NEW_SESSION_TEXTURE_COMPONENTS[id];
+function TexturePreview({ id, pluginBackground }: Pick<AppearanceTextureOption, "id" | "pluginBackground">): JSX.Element {
+	if (pluginBackground) return <PluginBackgroundLayer background={pluginBackground} fade="none" />;
+	const Texture = isNewSessionTextureId(id) ? NEW_SESSION_TEXTURE_COMPONENTS[id] : null;
 	return (
 		<div className="relative h-full w-full" style={id === "aurora" ? AURORA_PREVIEW_VARS : undefined}>
 			{Texture ? (
@@ -444,7 +442,7 @@ const OrnamentCard = memo(function OrnamentCard({
 	onSelect,
 	preview,
 }: AppearanceOrnamentOption & {
-	onSelect: (id: OrnamentId) => void;
+	onSelect: (id: AppearanceOrnamentOption["id"]) => void;
 }): JSX.Element {
 	return (
 		<DecorCard active={active} hint={hint} label={label} onSelect={() => onSelect(id)}>
@@ -459,12 +457,13 @@ const TextureCard = memo(function TextureCard({
 	id,
 	label,
 	onSelect,
+	pluginBackground,
 }: AppearanceTextureOption & {
-	onSelect: (id: NewSessionTextureId) => void;
+	onSelect: (id: AppearanceTextureOption["id"]) => void;
 }): JSX.Element {
 	return (
 		<DecorCard active={active} hint={hint} label={label} onSelect={() => onSelect(id)}>
-			<TexturePreview id={id} />
+			<TexturePreview id={id} pluginBackground={pluginBackground} />
 		</DecorCard>
 	);
 });
@@ -495,7 +494,7 @@ function DecorPicker({
 					<span className="icon-[mdi--chevron-down] ml-auto h-4 w-4 shrink-0 text-muted-foreground" />
 				</button>
 			</PopoverTrigger>
-			<PopoverContent align="end" className="w-[440px] p-3">
+			<PopoverContent align="end" className="max-h-[min(60vh,480px)] w-[440px] overflow-y-auto p-3">
 				{/* 选项卡的 onSelect 保持稳定（卡片是 memo 的）；选中后靠点击冒泡到这里收起 popover。 */}
 				<div className="grid grid-cols-4 gap-3" onClick={() => setOpen(false)}>
 					{children}

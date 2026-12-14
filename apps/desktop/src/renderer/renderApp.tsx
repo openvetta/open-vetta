@@ -9,7 +9,7 @@ import { router } from "./router";
 import { i18n, initI18n } from "./shared/i18n";
 import { initializeHostedRoutes } from "./initialize-hosted-routes";
 import { desktopThemeHost } from "./shared/theme/desktopThemeHost";
-import { PluginThemeBridge } from "./shared/theme/PluginThemeBridge";
+import { PluginAppearanceBridge } from "./shared/theme/PluginAppearanceBridge";
 import { ThemeRuntimeProvider } from "./shared/theme/runtime";
 import { ThemeColorOverrideBridge } from "./shared/theme/ThemeColorOverrideBridge";
 import { ThemeController } from "./shared/theme/ThemeController";
@@ -24,7 +24,7 @@ export function renderApp(root: Root): void {
 				<ThemeHostProvider host={desktopThemeHost}>
 					<ThemeRuntimeProvider>
 						<ThemeController />
-						<PluginThemeBridge />
+						<PluginAppearanceBridge />
 						<ThemeColorOverrideBridge />
 						<PluginMarkdownProvider>
 							<PluginFilePreviewProvider>

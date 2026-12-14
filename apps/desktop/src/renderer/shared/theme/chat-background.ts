@@ -1,5 +1,6 @@
 import { ChatDoodleBackdrop, type ChatDoodleBackdropProps } from "@shared/components/chat-doodle/ChatDoodleBackdrop";
 import type { ComponentType } from "react";
+import { isPluginDecorId, type PluginDecorId } from "./plugin-decor";
 
 /**
  * 聊天背景：对话页整页背后铺的那层底衬。
@@ -48,11 +49,11 @@ export function isChatBackgroundId(value: string | null | undefined): value is C
 	return CHAT_BACKGROUND_CATALOG.some((entry) => entry.id === value);
 }
 
-export function getStoredChatBackgroundId(): ChatBackgroundId {
+export function getStoredChatBackgroundId(): ChatBackgroundId | PluginDecorId {
 	const stored = localStorage.getItem(CHAT_BACKGROUND_STORAGE_KEY);
-	return isChatBackgroundId(stored) ? stored : DEFAULT_CHAT_BACKGROUND_ID;
+	return isChatBackgroundId(stored) || isPluginDecorId(stored) ? stored : DEFAULT_CHAT_BACKGROUND_ID;
 }
 
-export function setStoredChatBackgroundId(id: ChatBackgroundId): void {
+export function setStoredChatBackgroundId(id: ChatBackgroundId | PluginDecorId): void {
 	localStorage.setItem(CHAT_BACKGROUND_STORAGE_KEY, id);
 }
