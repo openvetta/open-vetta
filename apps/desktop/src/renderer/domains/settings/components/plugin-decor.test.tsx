@@ -8,7 +8,7 @@ import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createStore, Provider } from "jotai";
 import { createElement } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("react-i18next", () => ({
 	useTranslation: () => ({ t: (key: string) => key, i18n: { exists: () => true } }),
@@ -103,6 +103,12 @@ async function changePlugins(plugins: InstalledPlugin[]): Promise<void> {
 	listPlugins = async () => plugins;
 	await act(async () => notifyPluginsChanged());
 }
+
+// 首次编译设置页与对话页要几秒，先编译好，别算进第一个用例的时限里。
+beforeAll(async () => {
+	await import("./AppearanceSettingsView");
+	await import("@domains/conversation/components/chat-view/DefaultChatView");
+}, 60_000);
 
 beforeEach(() => {
 	localStorage.clear();
