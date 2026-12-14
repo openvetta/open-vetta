@@ -25,7 +25,7 @@ import defaultThemePreview from "../assets/default.webp";
 import { SETTINGS_SECTION } from "../registry";
 import { recordSettingsUsage } from "./recordSettingsUsage";
 
-interface AppearancePoint {
+export interface AppearancePoint {
 	x: number;
 	y: number;
 }
@@ -113,6 +113,7 @@ export interface AppearanceSettingsModel {
 	githubStarVisible: boolean;
 	labels: {
 		appIcon: { close: string; description: string };
+		colorThemes: { close: string; description: string; viewMore: string };
 		githubStarPrompt: string;
 		githubStarPromptHint: string;
 		/** 「新会话页装饰」这块合并区域的说明，点明装饰件与纹理只影响新会话页。 */
@@ -336,6 +337,11 @@ export function useAppearanceSettingsModel(): AppearanceSettingsModel {
 	const labels = useMemo(
 		() => ({
 			appIcon: { close: t("appIconPicker.close"), description: t("appIconPicker.description") },
+			colorThemes: {
+				close: t("colorThemePicker.close"),
+				description: t("colorThemePicker.description"),
+				viewMore: t("colorThemePicker.viewMore"),
+			},
 			githubStarPrompt: t("githubStarPrompt"),
 			githubStarPromptHint: t("githubStarPromptHint"),
 			newSessionDecorHint: t("newSessionDecorHint"),

@@ -66,6 +66,7 @@ function model(
 		],
 		labels: {
 			appIcon: { close: "关闭", description: "拖动浏览" },
+			colorThemes: { close: "关闭主题", description: "点一下即可换上", viewMore: "查看更多" },
 			githubStarPrompt: "显示 GitHub Star 引导",
 			githubStarPromptHint: "githubStarPromptHint",
 			newSessionDecorHint: "newSessionDecorHint",
@@ -125,15 +126,21 @@ function AppearanceWithAppIcon() {
 	);
 }
 
-function AppearanceWithTheme() {
-	const [themeName, setThemeName] = useState("default");
-	return <AppearanceSettingsView model={model({ themeName, themes: THEMES, actions: { changeThemeName: setThemeName } })} />;
+function AppearanceWithTheme({ themes = THEMES }: { themes?: AppearanceSettingsModel["themes"] }) {
+	const [themeName, setThemeName] = useState(themes[0]?.id ?? "default");
+	return <AppearanceSettingsView model={model({ themeName, themes, actions: { changeThemeName: setThemeName } })} />;
+}
+
+/** 名字取「配色 1」起，按顺序排。 */
+function manyThemes(count: number): AppearanceSettingsModel["themes"] {
+	const [base] = THEMES;
+	if (!base) throw new Error("no built-in theme");
+	return Array.from({ length: count }, (_, index) => ({ ...base, id: `t${index + 1}`, label: `配色 ${index + 1}` }));
 }
 
 describe("AppearanceSettingsView 的主题颜色区域", () => {
 	it("点另一款主题颜色后，选中态移到那一款，原来那款取消选中", async () => {
-		const [next] = THEMES.filter((theme) => theme.id !== "default");
-		const current = THEMES.find((theme) => theme.id === "default");
+		const [current, next] = THEMES;
 		const view = render(<AppearanceWithTheme />);
 		expect(view.getByRole("button", { name: current?.label, pressed: true })).toBeTruthy();
 
@@ -141,6 +148,37 @@ describe("AppearanceSettingsView 的主题颜色区域", () => {
 
 		expect(view.getByRole("button", { name: next?.label, pressed: true })).toBeTruthy();
 		expect(view.getByRole("button", { name: current?.label, pressed: false })).toBeTruthy();
+	});
+
+	const themeNames = (root: HTMLElement) =>
+		within(root)
+			.getAllByRole("button", { name: /^配色/ })
+			.map((button) => button.textContent);
+
+	it("九款以内全部平铺，没有「查看更多」", () => {
+		const view = render(<AppearanceWithTheme themes={manyThemes(9)} />);
+
+		expect(themeNames(view.container)).toHaveLength(9);
+		expect(view.queryByRole("button", { name: "查看更多" })).toBeNull();
+	});
+
+	it("满十款时第九格变成「查看更多」，在舞台里选中的主题回到设置页仍看得见", async () => {
+		const user = userEvent.setup();
+		const view = render(<AppearanceWithTheme themes={manyThemes(10)} />);
+		expect(themeNames(view.container)).toEqual([1, 2, 3, 4, 5, 6, 7, 8].map((n) => `配色 ${n}`));
+
+		await user.click(view.getByRole("button", { name: "查看更多" }));
+		const stage = view.getByRole("dialog");
+		expect(themeNames(stage)).toHaveLength(10);
+
+		await user.click(within(stage).getByRole("button", { name: "配色 10" }));
+		// 选完不关，可以接着换。
+		expect(within(stage).getByRole("button", { name: "配色 10", pressed: true })).toBeTruthy();
+
+		await user.click(within(stage).getByRole("button", { name: "关闭主题" }));
+		expect(view.queryByRole("dialog")).toBeNull();
+		expect(themeNames(view.container)).toEqual([1, 2, 3, 4, 5, 6, 7, 10].map((n) => `配色 ${n}`));
+		expect(view.getByRole("button", { name: "配色 10", pressed: true })).toBeTruthy();
 	});
 });
 

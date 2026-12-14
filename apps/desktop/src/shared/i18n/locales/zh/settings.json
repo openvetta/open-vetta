@@ -1379,6 +1379,11 @@
   "chatBackgroundDoodleTitle": "涂鸦",
   "chatBackgroundDoodleHint": "铺满极细线的小图标，整体透一层五颜六色的渐变。",
   "section_appearance-app-icon": "应用图标",
+  "colorThemePicker": {
+    "description": "点一下即可换上。",
+    "viewMore": "查看更多",
+    "close": "关闭"
+  },
   "appIconPicker": {
     "close": "关闭",
     "description": "拖动浏览，点一下就换上。"
