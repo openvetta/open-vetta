@@ -497,6 +497,37 @@ describe("DesktopRemoteMirror", () => {
 		mirror.stop();
 	});
 
+	it("keeps an upload usable when the prompt is refused as busy, and gives it to only one prompt after that", async () => {
+		const { mirror, request, prompts, runtime } = harness();
+		await mirror.start();
+		await request("session.list");
+		const key = keyForPath(CONVERSATION_PATH);
+		const { uploadId } = (await request(
+			"session.upload",
+			{ kind: "file", name: "notes.txt", mimeType: "text/plain", data: Buffer.from("hello").toString("base64") },
+			key,
+		)) as { uploadId: string };
+		const send = () => request("session.prompt", { text: "看看这个", attachments: [uploadId] }, key);
+
+		runtime.streaming.add("rt-chat");
+		await expect(send()).rejects.toMatchObject({ code: "busy" });
+		await expect(send()).rejects.toMatchObject({ code: "busy" });
+		expect(prompts).toEqual([]);
+
+		runtime.streaming.delete("rt-chat");
+		const [first, second] = await Promise.allSettled([send(), send()]);
+		expect(first).toMatchObject({ status: "fulfilled", value: { accepted: true } });
+		expect(second).toMatchObject({ status: "rejected", reason: { code: "not_found" } });
+		expect(prompts).toEqual([
+			{
+				sessionId: "rt-chat",
+				text: "看看这个",
+				attachments: [{ kind: "file", path: "/uploads/1/notes.txt" }],
+			},
+		]);
+		mirror.stop();
+	});
+
 	it("refuses uploads that are empty, oversized, or used from another session", async () => {
 		const { mirror, request } = harness();
 		await mirror.start();
