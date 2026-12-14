@@ -93,16 +93,41 @@ describe("shell 候选探测", () => {
 		expect(candidates).toEqual([{ path: CMD, kind: "cmd", name: "cmd" }]);
 	});
 
-	it("POSIX 平台列出 bash / zsh，且路径不重复", () => {
+	it("macOS 先列 zsh 再列 bash，各叫各的名字", () => {
 		const candidates = detectShellCandidates({
 			platform: "darwin",
 			env: {},
 			fileExists: exists("/bin/bash", "/bin/zsh"),
-			findExecutable: (command) => (command === "bash" ? "/bin/bash" : command === "zsh" ? "/bin/zsh" : undefined),
+			findExecutable: found([
+				["bash", "/bin/bash"],
+				["zsh", "/bin/zsh"],
+			]),
+			run: runVersion({
+				"/bin/zsh": "zsh 5.9 (arm64-apple-darwin27.0)",
+				"/bin/bash": "GNU bash, version 3.2.57(1)-release (arm64-apple-darwin27)",
+			}),
+		});
+
+		expect(candidates).toEqual([
+			{ path: "/bin/zsh", kind: "posix", name: "zsh", version: "5.9" },
+			{ path: "/bin/bash", kind: "posix", name: "Bash", qualifier: "Bash 3", version: "3.2.57" },
+		]);
+	});
+
+	it("Linux 先列 bash；路径里带 git 字样也不会被叫成 Git Bash", () => {
+		const bash = "/home/me/git/tools/bash";
+		const candidates = detectShellCandidates({
+			platform: "linux",
+			env: {},
+			fileExists: exists(bash, "/usr/bin/zsh"),
+			findExecutable: found([
+				["bash", bash],
+				["zsh", "/usr/bin/zsh"],
+			]),
 			run: runVersion({}),
 		});
 
-		expect(candidates.map((candidate) => candidate.path)).toEqual(["/bin/bash", "/bin/zsh"]);
+		expect(candidates.map((candidate) => candidate.name)).toEqual(["Bash", "zsh"]);
 	});
 });
 

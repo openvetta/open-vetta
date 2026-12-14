@@ -1,5 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
+import { basename } from "node:path";
 import { findGitBash } from "./git-bash-locator.js";
 import { classifyNodeShell, findExecutableOnPath, type NodeShellKind } from "./node-shell.js";
 
@@ -33,20 +34,20 @@ export interface DetectShellCandidatesOptions {
 }
 
 /**
- * 各家族的显示名。分类器不认识的名字落回文件名，界面不编造。
+ * 各家族的显示名。分类器不认识的名字落回路径，界面不编造。
  *
  * 一律用「用户怎么称呼它」而不是官方全名：`cmd` 比 `Command Prompt` 更广为人知，
  * 尤其对中文用户；同理没人说 GNU Bourne-Again Shell，都说 Git Bash。
+ *
+ * POSIX 家族按文件名取名：`posix` 只说明参数怎么传，zsh 和 bash 不能都叫 Bash。
  */
-const DISPLAY_NAMES: Partial<Record<NodeShellKind, string>> = {
-	powershell: "PowerShell",
-	posix: "Bash",
-	cmd: "cmd",
-};
-
-function displayName(path: string, kind: NodeShellKind): string {
-	if (kind === "posix" && /git/i.test(path)) return "Git Bash";
-	return DISPLAY_NAMES[kind] ?? path;
+function displayName(path: string, kind: NodeShellKind, platform: NodeJS.Platform): string {
+	if (kind === "powershell") return "PowerShell";
+	if (kind === "cmd") return "cmd";
+	if (kind !== "posix") return path;
+	const name = basename(path.replace(/\\/g, "/")).replace(/\.exe$/i, "");
+	if (name.toLowerCase() !== "bash") return name;
+	return platform === "win32" && /git/i.test(path) ? "Git Bash" : "Bash";
 }
 
 /**
@@ -123,8 +124,9 @@ function defaultRun(file: string, args: readonly string[]): { status: number | n
 /**
  * 枚举这台机器上可用的命令 shell。
  *
- * 顺序就是推荐顺序：pwsh 7 → Windows PowerShell → Git Bash → cmd。Git Bash 排在 cmd 前面
- * 是因为一旦用户装了它，通常就是想要 POSIX 语法；而 cmd 是最后的兜底，几乎永远存在。
+ * 顺序就是推荐顺序。Windows：pwsh 7 → Windows PowerShell → Git Bash → cmd。Git Bash 排在
+ * cmd 前面是因为一旦用户装了它，通常就是想要 POSIX 语法；而 cmd 是最后的兜底，几乎永远存在。
+ * macOS：zsh 在前，它是系统默认的登录 shell；其他系统 bash 在前。
  *
  * 同一路径只出现一次（例如 `VETTA_BASH` 与 `where git` 反推可能指向同一个 bash.exe）。
  */
@@ -156,6 +158,7 @@ export function detectShellCandidates(options: DetectShellCandidatesOptions = {}
 		push(findExecutable("cmd.exe", platform));
 	} else {
 		// POSIX 上用户 shell 已经由 $SHELL 决定，这里只列出常见候选供显式覆盖。
+		if (platform === "darwin") push(findExecutable("zsh", platform));
 		push(findGitBash({ platform, env, fileExists }));
 		push(findExecutable("bash", platform));
 		push(findExecutable("zsh", platform));
@@ -164,7 +167,7 @@ export function detectShellCandidates(options: DetectShellCandidatesOptions = {}
 	return paths.map((path) => {
 		const kind = classifyNodeShell(path);
 		const version = probeVersion(run, path);
-		const name = displayName(path, kind);
+		const name = displayName(path, kind, platform);
 		const qualifier = displayQualifier(name, version);
 		return { path, kind, name, ...(qualifier ? { qualifier } : {}), ...(version ? { version } : {}) };
 	});
