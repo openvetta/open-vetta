@@ -53,6 +53,7 @@ export {
 	DropdownMenuSubContent,
 	DropdownMenuSubTrigger,
 	DropdownMenuTrigger,
+	type DropdownMenuVariant,
 } from "./dropdown-menu";
 export { INPUT_FILL_CLASS, Input, TEXTAREA_FILL_CLASS } from "./input";
 export {

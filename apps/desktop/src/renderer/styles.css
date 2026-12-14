@@ -619,6 +619,18 @@ textarea:disabled,
 	stroke: rgb(255 255 255 / 0.1);
 }
 
+/* 下拉菜单同理：与组件的 flat 外观一致——实色底、一圈细边加投影，高亮项也不带上沿亮线。
+   浅色的 glass 本来就画成 flat，只需要改深色。 */
+:root:not([data-platform="mac"])[data-mode="dark"]
+	:is([data-slot="dropdown-menu-content"], [data-slot="dropdown-menu-sub-content"])[data-variant="glass"] {
+	--menu-item-sheen: none;
+	background-color: var(--popover);
+	backdrop-filter: none;
+	box-shadow:
+		0 0 0 1px rgb(255 255 255 / 0.1),
+		0 6px 20px rgb(0 0 0 / 0.4);
+}
+
 /* Splash 面板（⌘T 启动器、添加项目、管理会话、新会话选项目）在非 mac 上不要玻璃：实色底、不模糊，
    去掉内高光和打开时扫过的高光线，只留外投影和一圈细边。背后的遮罩照常模糊，与 mac 一致。 */
 :root:not([data-platform="mac"]) [data-slot="splash-panel"] {
