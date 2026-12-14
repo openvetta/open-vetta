@@ -1,0 +1,26 @@
+{
+	"id": "classic-color-themes",
+	"name": "%name%",
+	"description": "%description%",
+	"version": "0.1.0",
+	"author": "Vetta",
+	"pluginApiVersion": "^2.20.0",
+	"defaultLocale": "en",
+	"themes": [
+		{
+			"id": "nord",
+			"label": "Nord",
+			"path": "themes/nord.json"
+		},
+		{
+			"id": "solarized",
+			"label": "Solarized",
+			"path": "themes/solarized.json"
+		},
+		{
+			"id": "rose-pine",
+			"label": "%rosePine%",
+			"path": "themes/rose-pine.json"
+		}
+	]
+}

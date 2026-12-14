@@ -456,6 +456,13 @@
         "vitest": "^3.2.4",
       },
     },
+    "packages/plugins/externals/classic-color-themes": {
+      "name": "@vetta/plugin-classic-color-themes",
+      "version": "0.1.0",
+      "devDependencies": {
+        "@vetta-org/plugin-vite": "workspace:*",
+      },
+    },
     "packages/plugins/externals/cowart-vetta": {
       "name": "@vetta/plugin-cowart-vetta",
       "version": "0.1.8",
@@ -564,7 +571,7 @@
     },
     "packages/plugins/plugin-cli": {
       "name": "@vetta-org/plugin-cli",
-      "version": "0.1.10",
+      "version": "0.1.11",
       "bin": {
         "vetta-plugin-cli": "./dist/cli.js",
       },
@@ -599,7 +606,7 @@
     },
     "packages/plugins/plugin-vite": {
       "name": "@vetta-org/plugin-vite",
-      "version": "0.2.4",
+      "version": "0.2.5",
       "bin": {
         "vetta-plugin": "./dist/cli.js",
       },
@@ -617,7 +624,7 @@
         "vitest": "^3.2.4",
       },
       "peerDependencies": {
-        "@vetta-org/plugin-sdk": ">=0.3.7 <0.4.0",
+        "@vetta-org/plugin-sdk": ">=0.3.24 <0.4.0",
         "vite": "^7.0.0",
       },
     },
@@ -2733,6 +2740,8 @@
     "@vetta/plugin-browser": ["@vetta/plugin-browser@workspace:packages/plugins/presets/browser"],
 
     "@vetta/plugin-chinese-chess": ["@vetta/plugin-chinese-chess@workspace:packages/plugins/externals/chinese-chess"],
+
+    "@vetta/plugin-classic-color-themes": ["@vetta/plugin-classic-color-themes@workspace:packages/plugins/externals/classic-color-themes"],
 
     "@vetta/plugin-comfyui-media-provider": ["@vetta/plugin-comfyui-media-provider@workspace:packages/plugins/presets/comfyui-media-provider"],
 
