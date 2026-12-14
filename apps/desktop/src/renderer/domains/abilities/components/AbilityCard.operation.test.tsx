@@ -54,32 +54,17 @@ function ability(overrides: Partial<SkillAbility> = {}): SkillAbility {
 afterEach(cleanup);
 
 describe("AbilityCard operation feedback", () => {
-	it("lists author, downloads and installed state on public abilities, leaving out what is unknown", () => {
+	it("marks only user-installed public abilities as installed", () => {
 		const view = render(<AbilityCard item={ability({ fromMarket: true })} model={model} />);
-		expect(screen.queryByText("detail.meta.author")).toBeNull();
-		expect(screen.queryByText("card.downloads")).toBeNull();
-		expect(screen.queryByText("status.installed")).toBeNull();
-
-		view.rerender(
-			<AbilityCard item={ability({ fromMarket: true, author: "Vetta", downloadCount: 103 })} model={model} />,
-		);
-		expect(screen.getByText("Vetta")).toBeTruthy();
-		expect(screen.getByText("103")).toBeTruthy();
 		expect(screen.queryByText("status.installed")).toBeNull();
 
 		view.rerender(<AbilityCard item={ability({ fromMarket: true, installed: true, enabled: true })} model={model} />);
 		expect(screen.getByText("status.installed")).toBeTruthy();
-	});
 
-	it("does not repeat the installed state on builtin or personal abilities", () => {
-		const view = render(
-			<AbilityCard item={ability({ isBuiltin: true, installed: true, author: "Vetta" })} model={model} />,
-		);
-		expect(screen.getByText("Vetta")).toBeTruthy();
+		view.rerender(<AbilityCard item={ability({ isBuiltin: true, installed: true, enabled: true })} model={model} />);
 		expect(screen.queryByText("status.installed")).toBeNull();
 
-		view.rerender(<AbilityCard item={ability({ isCustom: true, installed: true, author: "Me" })} model={model} />);
-		expect(screen.queryByText("Me")).toBeNull();
+		view.rerender(<AbilityCard item={ability({ isCustom: true, installed: true, enabled: true })} model={model} />);
 		expect(screen.queryByText("status.installed")).toBeNull();
 	});
 

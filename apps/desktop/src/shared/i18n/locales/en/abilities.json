@@ -50,7 +50,6 @@
 		"builtin": "Built-in"
 	},
 	"card": {
-		"downloads": "Downloads: {{value}}",
 		"noDescription": "No description"
 	},
 	"operation": {
