@@ -15,6 +15,12 @@
 @source not "../../../../packages/theme-ui/src/**/*.test.*";
 @source not "../../../../packages/ui/src/**/*.test.*";
 
+/* 工作模式的图标在 renderer 源码里没有字面量：id/label/icon 由主进程注册表经 IPC 下发，
+ * 唯一的字符串落在 src/main/agent-modes/modes-data.ts（由 modes/*.md 生成）。
+ * Tailwind 的自动扫描以 vite root（src/renderer）为界，扫不到 src/main，于是非默认模式的
+ * 图标类不会进 CSS——切换后那一格只剩空槽。显式扫这份生成文件，新增模式无需再改这里。 */
+@source "../main/agent-modes/modes-data.ts";
+
 /* 早期系统插件贡献的侧边栏图标。
  *
  * 工作区视图的 icon 是插件声明的 iconify class 字符串，宿主只是把它原样挂到导航
