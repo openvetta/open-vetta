@@ -13,6 +13,7 @@ export {
 	type CreateAgentSessionOptions,
 	createAgentSession,
 	resumeAgentSession,
+	type SelfStartedTurnRunner,
 } from "./agent-session.js";
 export {
 	ConsecutiveFailureCircuitBreaker,
