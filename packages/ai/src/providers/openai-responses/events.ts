@@ -73,10 +73,8 @@ export async function processResponsesStream<TApi extends Api>(
 ): Promise<void> {
 	const itemTracker = new ResponsesItemTracker(model);
 	let receivedProviderEvent = false;
-	let receivedTerminalEvent = false;
 
 	for await (const value of openaiStream) {
-		if (receivedTerminalEvent) throw protocolError(model, "Provider emitted an event after its terminal response");
 		receivedProviderEvent = true;
 		const event = validateResponsesStreamEvent(value, model.provider);
 
@@ -165,7 +163,8 @@ export async function processResponsesStream<TApi extends Api>(
 				});
 			}
 			applyCompletedResponse(event.response, output, model, options);
-			receivedTerminalEvent = true;
+			// 回复到此完整。不等连接关闭：有的中转会继续挂着连接，或随后异常断开，把已完成的回复变成失败。
+			return;
 		} else if (event.type === "error") {
 			throw Object.assign(new Error(event.message), {
 				...(event.code ? { code: event.code } : {}),
@@ -183,12 +182,10 @@ export async function processResponsesStream<TApi extends Api>(
 	}
 
 	if (!receivedProviderEvent) throw new EmptyProviderStreamError();
-	if (!receivedTerminalEvent) {
-		throw new TruncatedProviderStreamError("Stream ended without a terminal response event", {
-			provider: model.provider,
-			modelId: model.id,
-		});
-	}
+	throw new TruncatedProviderStreamError("Stream ended without a terminal response event", {
+		provider: model.provider,
+		modelId: model.id,
+	});
 }
 
 function finalizeOutputItem<TApi extends Api>(
