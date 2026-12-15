@@ -114,6 +114,7 @@ async function produceOpenAICompletions(
 			options?.headers,
 			options?.fetch,
 			options?.maxRetries,
+			options?.sessionId,
 		);
 		const params = buildOpenAICompletionsParams(model, context, options);
 		options?.onPayload?.(params);

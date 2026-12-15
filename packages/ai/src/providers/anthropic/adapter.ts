@@ -21,6 +21,7 @@ import {
 import { createModelCallMetadata, type ModelWarning } from "../../runtime/model-call-result.js";
 import type { Model, SimpleStreamOptions } from "../../types.js";
 import { buildCopilotDynamicHeaders, hasCopilotVisionInput } from "../github-copilot-headers.js";
+import { buildOpenCodeHeaders } from "../opencode-headers.js";
 import { normalizeAnthropicSdkError } from "../sdk-connection-errors.js";
 import { adjustMaxTokensForThinking, buildBaseOptions } from "../simple-options.js";
 import { createAnthropicClient } from "./client.js";
@@ -130,7 +131,7 @@ async function produceAnthropicStream(
 						messages: context.messages,
 						hasImages: model.input.includes("image") && hasCopilotVisionInput(context.messages),
 					})
-				: undefined;
+				: buildOpenCodeHeaders(model, options?.sessionId, options?.headers);
 		const { client, isOAuthToken } = createAnthropicClient(
 			model,
 			apiKey,
