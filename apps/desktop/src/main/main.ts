@@ -37,6 +37,7 @@ import { parseHelpCliCommand, runHelpCliCommand } from "./cli/help-command.js";
 import { parseOcrCliCommand, runOcrCliCommand } from "./cli/ocr-command.js";
 import { parsePdfCliCommand, runPdfCliCommand } from "./cli/pdf-command.js";
 import { readDesktopConfig } from "./config/desktop-config-store.js";
+import { startLocalCrashReporter } from "./crash-dumps.js";
 import { ensureDevCliShim, ensureDevVettaCliShim, ensureVettaCommandShim } from "./dev-cli-shim.js";
 import {
 	getDiagnosticsLogPath,
@@ -171,6 +172,8 @@ const isCliMode =
 // 再上调；CLI 模式跑短任务，沿用默认值即可。
 if (!isCliMode) {
 	app.commandLine.appendSwitch("js-flags", "--max-old-space-size=4096");
+	// 尽早启动，覆盖 ready 之前就可能发生的原生崩溃（例如拉起 GPU / 渲染进程时 Chromium 自己 CHECK 失败）。
+	startLocalCrashReporter();
 }
 
 // agent-rpc mode talks to its parent over stdout via the coding-agent
