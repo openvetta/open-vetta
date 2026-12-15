@@ -2329,6 +2329,8 @@
   "aboutXAction": "关注",
   "aboutWebsite": "www.openvetta.com",
   "aboutWebsiteAction": "访问",
+  "aboutContributors": "Vetta 的贡献者",
+  "aboutContributorsAction": "查看",
   "aboutEmailAction": "发邮件",
   "tabExperimental": "实验性功能",
   "tabSshHosts": "SSH 主机",

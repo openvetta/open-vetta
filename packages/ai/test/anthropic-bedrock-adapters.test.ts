@@ -26,6 +26,14 @@ const bedrockModel: Model<"bedrock-converse-stream"> = {
 	reasoning: true,
 };
 
+type AnthropicSimpleRequest = Parameters<NonNullable<typeof anthropicAdapter.streamSimple>>[0];
+
+function streamAnthropicSimple(request: AnthropicSimpleRequest): Promise<ModelStreamResponse> {
+	const streamSimple = anthropicAdapter.streamSimple;
+	if (!streamSimple) throw new Error("anthropic adapter must implement streamSimple");
+	return streamSimple.call(anthropicAdapter, request);
+}
+
 describe("Anthropic native adapter", () => {
 	it("streams thinking, text, tools, signatures, cache usage, and a native terminal result", async () => {
 		const transport = createProviderTestTransport([anthropicSse(anthropicSuccessfulRecords())]);
@@ -102,6 +110,45 @@ describe("Anthropic native adapter", () => {
 			AI_ERROR_CODES.RATE_LIMITED,
 			{ message: "slow down", providerCode: "rate_limit_error" },
 		);
+	});
+
+	it("drops thinking and remembers the model when it rejects disabled thinking", async () => {
+		const model = { ...anthropicModel, id: "claude-opus-5-5-rejects-disabled", reasoning: true };
+		const rejection = errorResponse(400, {
+			type: "error",
+			error: {
+				type: "invalid_request_error",
+				message: `${model.id} requires adaptive thinking; omit thinking or use thinking.type=adaptive and output_config.effort`,
+			},
+		});
+		const transport = createProviderTestTransport([
+			rejection,
+			anthropicSse(anthropicSuccessfulRecords()),
+			anthropicSse(anthropicSuccessfulRecords()),
+		]);
+		const call = () => streamAnthropicSimple({ model, context, options: { apiKey: "test", fetch: transport.fetch } });
+
+		const first = await collectNative(await call());
+		const second = await collectNative(await call());
+
+		expect(first.result.stopReason).toBe("toolUse");
+		expect(second.result.stopReason).toBe("toolUse");
+		const thinking = transport.requests.map((request) => JSON.parse(request.body ?? "{}").thinking);
+		expect(thinking).toEqual([{ type: "disabled" }, undefined, undefined]);
+	});
+
+	it("does not retry other invalid requests without thinking", async () => {
+		const model = { ...anthropicModel, id: "claude-opus-5-5-other-400", reasoning: true };
+		const transport = createProviderTestTransport([
+			errorResponse(400, { type: "error", error: { type: "invalid_request_error", message: "bad request" } }),
+		]);
+
+		await expectNativeFailure(
+			streamAnthropicSimple({ model, context, options: { apiKey: "test", fetch: transport.fetch } }),
+			AI_ERROR_CODES.INVALID_REQUEST,
+			{ message: "bad request" },
+		);
+		expect(transport.requests).toHaveLength(1);
 	});
 
 	// A stream cut off before its terminal event is a dropped connection and worth retrying; a stream

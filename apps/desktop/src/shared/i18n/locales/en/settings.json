@@ -2329,6 +2329,8 @@
   "aboutXAction": "Follow",
   "aboutWebsite": "www.openvetta.com",
   "aboutWebsiteAction": "Visit",
+  "aboutContributors": "Vetta contributors",
+  "aboutContributorsAction": "View",
   "aboutEmailAction": "Send email",
   "tabExperimental": "Experimental",
   "tabSshHosts": "SSH hosts",

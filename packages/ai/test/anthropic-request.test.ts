@@ -78,6 +78,29 @@ describe("Anthropic request parameters", () => {
 		expect(params.output_config).toEqual({ effort: "high" });
 	});
 
+	it("uses adaptive thinking for a proxied Claude 4.6+ model not marked as reasoning", () => {
+		const params = buildAnthropicParams(
+			{ ...model, id: "claude-opus-5-5", reasoning: false, baseUrl: "https://proxy.example.com/v1" },
+			context,
+			false,
+			{ thinkingEnabled: true, effort: "high" },
+		);
+
+		expect(params.thinking).toEqual({ type: "adaptive" });
+		expect(params.output_config).toEqual({ effort: "high" });
+	});
+
+	it("keeps a token budget for a proxied older model not marked as reasoning", () => {
+		const params = buildAnthropicParams(
+			{ ...model, id: "claude-sonnet-4-5", reasoning: false, baseUrl: "https://proxy.example.com/v1" },
+			context,
+			false,
+			{ thinkingEnabled: true, thinkingBudgetTokens: 2048 },
+		);
+
+		expect(params.thinking).toEqual({ type: "enabled", budget_tokens: 2048 });
+	});
+
 	it("uses a token budget for older reasoning models", () => {
 		const params = buildAnthropicParams({ ...model, id: "claude-sonnet-4-5" }, context, false, {
 			thinkingEnabled: true,

@@ -6,6 +6,7 @@ import { convertMessages } from "./messages.js";
 import type { AnthropicOptions } from "./options.js";
 import { supportsAdaptiveThinking } from "./options.js";
 import { resolveAnthropicOutputTokenLimit } from "./output-token-limit.js";
+import { canDisableThinking } from "./thinking-disable.js";
 import { convertTools } from "./tools.js";
 
 export function buildAnthropicParams(
@@ -88,17 +89,15 @@ function applyThinkingOptions(
 ): void {
 	const isOfficialAnthropic = (model.gatewayUrl || model.baseUrl).includes("api.anthropic.com");
 	if (options?.thinkingEnabled) {
-		if (model.reasoning) {
-			if (supportsAdaptiveThinking(model.id)) {
-				params.thinking = { type: "adaptive" };
-				if (options.effort) params.output_config = { effort: options.effort };
-			} else {
-				params.thinking = { type: "enabled", budget_tokens: options.thinkingBudgetTokens || 1024 };
-			}
-		} else if (!isOfficialAnthropic) {
+		// The model ID decides adaptive thinking, not the user's "reasoning" checkbox: a custom
+		// Claude 4.6+ entry left unchecked would otherwise send `type: "enabled"`, which it rejects.
+		if (supportsAdaptiveThinking(model.id)) {
+			params.thinking = { type: "adaptive" };
+			if (options.effort) params.output_config = { effort: options.effort };
+		} else if (model.reasoning || !isOfficialAnthropic) {
 			params.thinking = { type: "enabled", budget_tokens: options.thinkingBudgetTokens || 1024 };
 		}
-	} else if (supportsAdaptiveThinking(model.id) || !isOfficialAnthropic) {
+	} else if ((supportsAdaptiveThinking(model.id) || !isOfficialAnthropic) && canDisableThinking(model.id)) {
 		params.thinking = { type: "disabled" };
 	}
 }
