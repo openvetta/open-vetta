@@ -3,6 +3,16 @@
   "byNo": {
     "1": [
       {
+        "hash": "ab0f50e33b9a3814e36b9601a848aa531f417b6b",
+        "date": "2026-12-15",
+        "subject": "chore(release): 合并 dev 发布 v0.6.54"
+      },
+      {
+        "hash": "9db3983837e9e188914c0741d4bdc9eff6a47137",
+        "date": "2026-12-15",
+        "subject": "fix(im-gateway): 子进程握手期间崩溃时稳定报为进程退出"
+      },
+      {
         "hash": "3b73ad6f7686a2132d7ec9815adcf5de03e5bdea",
         "date": "2026-12-15",
         "subject": "chore(release): 合并 dev 发布 v0.6.54"
@@ -491,16 +501,6 @@
         "hash": "58941ff8580ce6fc27c3efd0816444a73e14d7da",
         "date": "2026-12-14",
         "subject": "feat(appearance): 插件随包的背景图、纹理与装饰件可以在外观设置里挑选"
-      },
-      {
-        "hash": "f3ee73ae09d696e580e1bcae8f8a64a4909a7b9d",
-        "date": "2026-12-14",
-        "subject": "feat(plugin-sdk): 清单可以声明随包的背景与装饰件"
-      },
-      {
-        "hash": "bdf1e0785028a937baecaacd63f7e3a5fc7fdfbf",
-        "date": "2026-12-14",
-        "subject": "feat(plugins): 插件可以把本机服务接到已配置的模型服务商前面"
       }
     ],
     "2": [
