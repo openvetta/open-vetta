@@ -20,7 +20,10 @@ public struct ChannelManagerOptions {
 	public var lanProbeIntervalMs: Double = 20_000
 	/// How long to wait before opening a new standby behind P2P after the last one dropped.
 	public var standbyRetryMs: Double = 5_000
-	public var keepaliveIntervalMs: Double = 25_000
+	/// The relay and the desktop answer each ping, so a link that hears nothing for
+	/// `silenceTimeoutMs` is dead even though its socket still looks open.
+	public var keepaliveIntervalMs: Double = 10_000
+	public var silenceTimeoutMs: Double = 20_000
 	public var requestTimeoutMs: Double = 30_000
 	public var maxBackoffMs: Double = 30_000
 	/// In the foreground, how often the round trip is measured: often enough that the figure
@@ -486,7 +489,8 @@ public final class ChannelManager {
 	private func buildConnection(_ channel: LinkChannel, url: String) -> Candidate {
 		buildConnection(channel, transport: options.createTransport(url, TransportOptions(
 			pairingSecret: options.desktop.mobileSecret,
-			keepaliveIntervalMs: options.keepaliveIntervalMs
+			keepaliveIntervalMs: options.keepaliveIntervalMs,
+			silenceTimeoutMs: options.silenceTimeoutMs
 		)))
 	}
 
