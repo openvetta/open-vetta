@@ -11,6 +11,7 @@ import {
 	serializeInputSegments,
 } from "@shared/lib/input-tokens";
 import { persistBase64Images } from "@shared/lib/persist-input-images";
+import { prepareLocalAttachments } from "@shared/lib/remote-attachments";
 import { pathBasename } from "@shared/lib/utils";
 import {
 	clearCurrentSessionInputDraft,
@@ -69,6 +70,7 @@ export function useNewSessionTeamDraft({
 	const reasoningByModel = useAtomValue(reasoningByModelAtom);
 	const store = useStore();
 	const teamId = parseTeamTargetKey(targetKey);
+	const selectedProjectCwd = projectSelection?.kind === "project" ? projectSelection.cwd : null;
 	const [loadedDocument, setDocument] = useState<AgentTeamDocument>();
 	const document = useLocalizedAgentTeamDocument(loadedDocument);
 	const memberMentionsByTeamRef = useRef<Readonly<Record<string, TeamDraftMemberMentions>>>({});
@@ -320,7 +322,12 @@ export function useNewSessionTeamDraft({
 		return {
 			setDraft: setDraftAndAttachments,
 			selectFiles: async () =>
-				addAttachments((await window.vetta.dialog.selectFiles()).map((path) => toAttachment(path, "file"))),
+				addAttachments(
+					await prepareLocalAttachments(
+						(await window.vetta.dialog.selectFiles()).map((path) => toAttachment(path, "file")),
+						{ cwd: selectedProjectCwd, sessionId: null },
+					),
+				),
 			selectImages: async () =>
 				addAttachments(
 					(await persistBase64Images(await window.vetta.dialog.selectImages(), null, "image-dialog")).map((path) =>
@@ -343,7 +350,16 @@ export function useNewSessionTeamDraft({
 				setExecutionMode(next);
 			},
 		};
-	}, [addAttachments, modelKey, reasoningByModel, removeAttachment, send, setDraftAndAttachments, teamId]);
+	}, [
+		addAttachments,
+		modelKey,
+		reasoningByModel,
+		removeAttachment,
+		selectedProjectCwd,
+		send,
+		setDraftAndAttachments,
+		teamId,
+	]);
 
 	const model = useMemo<TeamChatViewModel | null>(() => {
 		if (!teamId) return null;
@@ -367,6 +383,7 @@ export function useNewSessionTeamDraft({
 			editorEnabled: true,
 			canSend: Boolean(draft.trim() || attachments.length),
 			workspace: null,
+			projectCwd: selectedProjectCwd,
 			// 会话尚未创建，工作空间由新会话页的活动面板适配器负责；场景与 Team Runtime 一致。
 			pluginScenario: "project",
 			activeSessionId: null,
@@ -394,6 +411,7 @@ export function useNewSessionTeamDraft({
 		members,
 		modelKey,
 		reasoning,
+		selectedProjectCwd,
 		t,
 		team,
 		teamId,

@@ -1,6 +1,7 @@
 import { InputBarToolbar } from "../../components/input-bar/InputBarToolbarActions";
 import { TeamModelSelector } from "./TeamModelSelector";
 import { type InputSegment, isImagePath, parseInputSegments } from "@shared/lib/input-tokens";
+import { prepareLocalAttachments } from "@shared/lib/remote-attachments";
 import { pathBasename, toVettaFileUrl } from "@shared/lib/utils";
 import { filePreviewAtom } from "@shared/store/file-preview-atoms";
 import { pluginConversationOverrideAtom, promptAttachmentAtom } from "@shared/store/atoms";
@@ -329,8 +330,11 @@ export function TeamComposerConnector({
 			.map((file) => window.vetta.fs.pathForFile(file))
 			.filter((path): path is string => Boolean(path))
 			.map(attachmentFromPath);
-		if (additions.length > 0) actions.addAttachments(additions);
-	}, [actions, detectDragKind, model.editorEnabled]);
+		if (additions.length === 0) return;
+		void prepareLocalAttachments(additions, { cwd: model.projectCwd, sessionId: model.activeSessionId }).then(
+			actions.addAttachments,
+		);
+	}, [actions, detectDragKind, model.activeSessionId, model.editorEnabled, model.projectCwd]);
 
 	const routing = useMemo<InputBarModel["routing"]>(() => {
 		const defaultRole = model.labels.memberRoleFallback;
@@ -431,6 +435,7 @@ export function TeamComposerConnector({
 			history: model.history,
 			onValueChange: actions.setDraft,
 			persistenceId: model.activeSessionId,
+			cwd: model.projectCwd,
 		},
 		commands: {
 			slashOpen: trigger.slashOpen,

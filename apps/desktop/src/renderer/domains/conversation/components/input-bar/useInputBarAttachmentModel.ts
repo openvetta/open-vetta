@@ -1,5 +1,6 @@
 import { recordInputFilesAdded } from "@shared/lib/app-monitor-events";
 import { isImagePath } from "@shared/lib/input-tokens";
+import { prepareLocalAttachments } from "@shared/lib/remote-attachments";
 import { pathBasename } from "@shared/lib/utils";
 import type { MentionedFile } from "@shared/store/atoms";
 import { browserCapturesAtom } from "@shared/store/atoms";
@@ -48,9 +49,13 @@ export function useInputBarAttachmentModel({
 
 	const handleSelectFiles = useCallback(async () => {
 		if (!hasSession) return;
-		const paths = await window.vetta.dialog.selectFiles(effectiveCwd || undefined);
+		const selected = await window.vetta.dialog.selectFiles(effectiveCwd || undefined);
+		const prepared = await prepareLocalAttachments(
+			selected.map((path) => ({ path })),
+			{ cwd: effectiveCwd, sessionId: activeRuntimeId },
+		);
 		const additions: Array<{ path: string; name: string; isDirectory: false; sizeBytes?: number }> = [];
-		for (const path of paths) {
+		for (const { path } of prepared) {
 			if (isImagePath(path)) insertImageToken(path);
 			else insertFileToken(path, false);
 			const sizeBytes = await readFileSize(path);
@@ -63,7 +68,7 @@ export function useInputBarAttachmentModel({
 		}
 		if (additions.length > 0) recordInputFilesAdded("file-dialog", additions);
 		focusInputEditor();
-	}, [effectiveCwd, hasSession]);
+	}, [activeRuntimeId, effectiveCwd, hasSession]);
 
 	const openImagePreview = useCallback(
 		(index: number) => setFilePreview({ items: [...imageAttachments], index }),

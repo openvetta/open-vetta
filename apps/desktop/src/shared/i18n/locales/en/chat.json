@@ -624,6 +624,11 @@
 		}
 	},
 	"inputBar": {
+		"remoteAttachment": {
+			"directory": "Local folders can't be attached in a remote project: {{names}}",
+			"tooLarge": "Files over 100 MB can't be attached in a remote project: {{names}}",
+			"unreadable": "Couldn't read, not attached: {{names}}"
+		},
 		"capsule": {
 			"appshotThumbnailAlt": "Screenshot",
 			"appshotPreview": "Preview screenshot",

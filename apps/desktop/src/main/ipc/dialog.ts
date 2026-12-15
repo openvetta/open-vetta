@@ -6,7 +6,9 @@ import {
 	PERSIST_PASTED_TEXT_CHANNEL,
 	type PersistImageFileInput,
 	type PersistImageInput,
+	STAGE_LOCAL_ATTACHMENTS_CHANNEL,
 } from "../../shared/image-cache.js";
+import { stageLocalAttachments } from "../image-cache/attachment-staging.js";
 import { persistImageCache, persistImageFileCache, persistPastedText } from "../image-cache/image-cache-service.js";
 import { getAppLogger } from "../logger.js";
 import { allowProjectRoot, assertPathReadableForPreview } from "./fs.js";
@@ -35,6 +37,14 @@ export function registerDialogIpc(): () => void {
 	);
 	ipcMain.handle(PERSIST_PASTED_TEXT_CHANNEL, async (_event, sessionId: string, id: string, text: string) =>
 		persistPastedText(sessionId, id, text),
+	);
+	ipcMain.handle(STAGE_LOCAL_ATTACHMENTS_CHANNEL, async (_event, sessionId: unknown, paths: unknown) =>
+		typeof sessionId === "string" && sessionId && Array.isArray(paths)
+			? stageLocalAttachments(
+					sessionId,
+					paths.filter((path): path is string => typeof path === "string" && path.length > 0),
+				)
+			: [],
 	);
 
 	ipcMain.handle("vetta:dialog:select-images", async () => {
@@ -282,6 +292,7 @@ export function registerDialogIpc(): () => void {
 		ipcMain.removeHandler("vetta:dialog:persist-images");
 		ipcMain.removeHandler(PERSIST_IMAGE_FILES_CHANNEL);
 		ipcMain.removeHandler(PERSIST_PASTED_TEXT_CHANNEL);
+		ipcMain.removeHandler(STAGE_LOCAL_ATTACHMENTS_CHANNEL);
 		ipcMain.removeHandler("vetta:dialog:select-images");
 		ipcMain.removeHandler("vetta:dialog:select-folder");
 		ipcMain.removeHandler("vetta:dialog:select-files");

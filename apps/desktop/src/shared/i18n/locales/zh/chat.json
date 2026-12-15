@@ -623,6 +623,11 @@
 		}
 	},
 	"inputBar": {
+		"remoteAttachment": {
+			"directory": "远程项目不能附加本机文件夹：{{names}}",
+			"tooLarge": "远程项目不能附加超过 100 MB 的文件：{{names}}",
+			"unreadable": "无法读取，未附加：{{names}}"
+		},
 		"capsule": {
 			"appshotThumbnailAlt": "截图",
 			"appshotPreview": "预览截图",

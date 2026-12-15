@@ -71,6 +71,7 @@ const baseModel: TeamComposerViewModel = {
 	canSend: false,
 	editorEnabled: true,
 	workspace: null,
+	projectCwd: null,
 	status: "ready",
 	modelKey: "provider/a",
 	reasoning: "low",
