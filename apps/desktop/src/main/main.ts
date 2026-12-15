@@ -2,6 +2,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { getVettaHomePath, VETTA_HOME_ENV } from "@vetta/action-rpc";
+import { setClientVersion } from "@vetta/ai";
 import { app, type BrowserWindow, dialog, ipcMain, nativeTheme, protocol, session, shell } from "electron";
 import { APP_RUNTIME_NAME } from "../shared/app-identity.js";
 import { stopAllOpenMarketplaceMcpRuntimes } from "./abilities/open-marketplace/open-marketplace-mcp-runtime-host.js";
@@ -345,6 +346,9 @@ function receiveProtocolUrl(rawUrl: string): void {
 		mainWindow.focus();
 	}
 }
+
+// 模型请求自报版本（OpenCode 的 User-Agent），版本号随发版自动跟上。
+setClientVersion(getAppVersion());
 
 // macOS: app may already be running when protocol URL is opened
 app.on("open-url", (event, url) => {

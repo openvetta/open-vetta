@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { setClientVersion } from "../src/client-identity.js";
 import { getEnvApiKey } from "../src/env-api-keys.js";
 import { resolveOpenAIResponsesHeaders } from "../src/providers/openai-responses/request.js";
 import { streamSimple } from "../src/stream.js";
@@ -119,7 +120,12 @@ function createCapturingFetch(responseFactory: () => Response): {
 	return { fetch, capturedHeaders };
 }
 
+const HOST_USER_AGENT = "Vetta/0.6.54";
+
 describe("OpenCode Go session and User-Agent headers", () => {
+	beforeEach(() => setClientVersion("0.6.54"));
+	afterEach(() => setClientVersion(undefined));
+
 	it("sends x-opencode-session and Vetta User-Agent on openai-completions-deepseek requests", async () => {
 		const { fetch, capturedHeaders } = createCapturingFetch(openAICompletionsSse);
 		const model = makeModel("openai-completions-deepseek", {
@@ -137,7 +143,7 @@ describe("OpenCode Go session and User-Agent headers", () => {
 		expect(result.stopReason).toBe("stop");
 		expect(capturedHeaders).toHaveLength(1);
 		expect(capturedHeaders[0]?.get("x-opencode-session")).toBe("ses_conv_123");
-		expect(capturedHeaders[0]?.get("user-agent")).toBe("Vetta/1.0");
+		expect(capturedHeaders[0]?.get("user-agent")).toBe(HOST_USER_AGENT);
 	});
 
 	it("generates an ephemeral x-opencode-session fallback when sessionId is omitted", async () => {
@@ -155,7 +161,7 @@ describe("OpenCode Go session and User-Agent headers", () => {
 		const sessionHeader = capturedHeaders[0]?.get("x-opencode-session");
 		expect(sessionHeader).toBeTruthy();
 		expect(sessionHeader).toMatch(/^ses_/);
-		expect(capturedHeaders[0]?.get("user-agent")).toBe("Vetta/1.0");
+		expect(capturedHeaders[0]?.get("user-agent")).toBe(HOST_USER_AGENT);
 	});
 
 	it("sends x-opencode-session and Vetta User-Agent on anthropic-messages requests", async () => {
@@ -175,7 +181,7 @@ describe("OpenCode Go session and User-Agent headers", () => {
 		expect(result.stopReason).toBe("stop");
 		expect(capturedHeaders).toHaveLength(1);
 		expect(capturedHeaders[0]?.get("x-opencode-session")).toBe("ses_anthropic_42");
-		expect(capturedHeaders[0]?.get("user-agent")).toBe("Vetta/1.0");
+		expect(capturedHeaders[0]?.get("user-agent")).toBe(HOST_USER_AGENT);
 	});
 
 	it("includes x-opencode-session and Vetta User-Agent on openai-responses headers", () => {
@@ -189,7 +195,7 @@ describe("OpenCode Go session and User-Agent headers", () => {
 		});
 
 		expect(headers["x-opencode-session"]).toBe("ses_resp_99");
-		expect(headers["User-Agent"]).toBe("Vetta/1.0");
+		expect(headers["User-Agent"]).toBe(HOST_USER_AGENT);
 	});
 
 	it("sends x-opencode-session and Vetta User-Agent on google-generative-ai HTTP requests", async () => {
@@ -210,7 +216,7 @@ describe("OpenCode Go session and User-Agent headers", () => {
 			expect(result.stopReason).toBe("stop");
 			expect(capturedHeaders).toHaveLength(1);
 			expect(capturedHeaders[0]?.get("x-opencode-session")).toBe("ses_google_7");
-			expect(capturedHeaders[0]?.get("user-agent")).toBe("Vetta/1.0");
+			expect(capturedHeaders[0]?.get("user-agent")).toBe(HOST_USER_AGENT);
 		} finally {
 			vi.unstubAllGlobals();
 		}
@@ -225,6 +231,16 @@ describe("OpenCode Go session and User-Agent headers", () => {
 			if (previous === undefined) delete process.env.OPENCODE_API_KEY;
 			else process.env.OPENCODE_API_KEY = previous;
 		}
+	});
+
+	it("reports only the product name when the host has not registered a version", async () => {
+		setClientVersion(undefined);
+		const { fetch, capturedHeaders } = createCapturingFetch(openAICompletionsSse);
+		const model = makeModel("openai-completions", { provider: "opencode-go" });
+
+		await streamSimple(model, sampleContext, { apiKey: "oc_sk_test", sessionId: "ses_cli", fetch }).result();
+
+		expect(capturedHeaders[0]?.get("user-agent")).toBe("Vetta");
 	});
 
 	it("preserves explicit caller headers case-insensitively without duplicates", async () => {
@@ -258,6 +274,6 @@ describe("OpenCode Go session and User-Agent headers", () => {
 		}).result();
 
 		expect(capturedHeaders[0]?.get("x-opencode-session")).toBeNull();
-		expect(capturedHeaders[0]?.get("user-agent")).not.toBe("Vetta/1.0");
+		expect(capturedHeaders[0]?.get("user-agent")).not.toBe(HOST_USER_AGENT);
 	});
 });

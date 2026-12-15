@@ -1,7 +1,7 @@
+import { getClientUserAgent } from "../client-identity.js";
 import type { Api, Model } from "../types.js";
 
 export const OPENCODE_SESSION_HEADER = "x-opencode-session";
-export const OPENCODE_USER_AGENT = "Vetta/1.0";
 
 type OpenCodeModelLike = Pick<Model<Api>, "provider" | "baseUrl" | "gatewayUrl" | "headers">;
 
@@ -29,7 +29,7 @@ export function buildOpenCodeHeaders(
 		headers[OPENCODE_SESSION_HEADER] = trimmed && trimmed.length > 0 ? trimmed : createEphemeralSessionId();
 	}
 	if (!hasHeader(model.headers, "user-agent") && !hasHeader(optionsHeaders, "user-agent")) {
-		headers["User-Agent"] = OPENCODE_USER_AGENT;
+		headers["User-Agent"] = getClientUserAgent();
 	}
 	return headers;
 }
