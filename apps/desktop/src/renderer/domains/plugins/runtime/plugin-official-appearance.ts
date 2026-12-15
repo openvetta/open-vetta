@@ -51,13 +51,13 @@ export async function getOfficialAppearanceHelp(): Promise<unknown> {
 	return {
 		type: "help",
 		description:
-			"appearance.query 只读：type=help 返回本说明与主题目录，type=get 返回当前外观。变更请用 appearance.theme（type=set / set-language）。",
+			"appearance.query is read-only: type=help returns this description and the theme catalog, type=get returns the current appearance. To change it, use appearance.theme (type=set / set-language).",
 		state,
 		themes: listThemes().map((theme) => ({ id: theme.id, label: themeLabel(theme, i18n.t) })),
 		language: currentLanguage(),
 		native,
 		guidance:
-			"只读：appearance.query help|get。写操作：appearance.theme type=set（mode/themeId）或 type=set-language。",
+			"Read-only: appearance.query help|get. Writes: appearance.theme type=set (mode/themeId) or type=set-language.",
 	};
 }
 
