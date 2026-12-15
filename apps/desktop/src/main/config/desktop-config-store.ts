@@ -116,6 +116,8 @@ export interface RemoteControlDeviceRecord {
 	mobileIdentityKey?: string;
 	createdAt: number;
 	lastSeenAt?: number;
+	/** 最近一次通过设备状态告诉这部手机的中继地址；手机会跟着改，之后不必再到旧中继等它。 */
+	relayAnnounced?: string;
 }
 
 export interface RemoteControlPendingPairing {
@@ -481,6 +483,7 @@ export function normalizeRemoteControl(value: unknown): DesktopConfig["remoteCon
 							typeof record.mobileIdentityKey === "string" ? record.mobileIdentityKey : undefined,
 						createdAt: typeof record.createdAt === "number" ? record.createdAt : 0,
 						lastSeenAt: typeof record.lastSeenAt === "number" ? record.lastSeenAt : undefined,
+						...(typeof record.relayAnnounced === "string" ? { relayAnnounced: record.relayAnnounced } : {}),
 					},
 				];
 			})

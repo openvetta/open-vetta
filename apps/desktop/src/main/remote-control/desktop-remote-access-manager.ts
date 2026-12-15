@@ -158,6 +158,11 @@ export interface DesktopRemoteAccessManagerOptions {
 	readonly createRelayLink?: (
 		options: ConstructorParameters<typeof DesktopRemoteRelayLink>[0],
 	) => Pick<DesktopRemoteRelayLink, "start" | "stop" | "reconnectNow">;
+	/**
+	 * Relays this build used by default before. Phones paired then are also waited for
+	 * there until they have learned the current one; empty once that move is long past.
+	 */
+	readonly legacyRelayBaseUrls?: readonly string[];
 	/** Test seam: replaces watching this machine's addresses; returns the unsubscribe. */
 	readonly watchNetwork?: (onChange: () => void) => () => void;
 	readonly hubGraceMs?: number;
@@ -191,6 +196,7 @@ export class DesktopRemoteAccessManager {
 	private currentConfig: RemoteControlConfig = { cloudEnabled: true, devices: [] };
 	private identityCache: RemoteIdentityKeyPair | undefined;
 	private lanServer: Pick<DesktopRemoteLanServer, "start" | "stop" | "listeningPort"> | undefined;
+	/** Keyed by `relayLinkKey`: a pairing has a link on the current relay, and maybe old ones. */
 	private readonly relayLinks = new Map<string, Pick<DesktopRemoteRelayLink, "start" | "stop" | "reconnectNow">>();
 	private relayConflictTimer: ReturnType<typeof setTimeout> | undefined;
 	private stopNetworkWatch: (() => void) | undefined;
@@ -563,8 +569,7 @@ export class DesktopRemoteAccessManager {
 			.catch(() => undefined);
 		this.desktopHosts.delete(pairingId);
 		this.desktopHostStarts.delete(pairingId);
-		await this.relayLinks.get(pairingId)?.stop();
-		this.relayLinks.delete(pairingId);
+		await this.stopRelayLinks(pairingId);
 		this.lanLinks.delete(pairingId);
 		await this.cleanupRetiredPairings();
 	}
@@ -734,36 +739,77 @@ export class DesktopRemoteAccessManager {
 				log.warn("remote LAN server failed to start", { error: describe(error) });
 			}
 		}
-		const wantRelay = this.config.cloudEnabled && Boolean(this.config.relayBaseUrl);
-		const activeIds = new Set(pairings.map((device) => device.id));
-		for (const [id, link] of [...this.relayLinks]) {
-			if (!wantRelay || !activeIds.has(id)) {
-				await link.stop();
-				this.relayLinks.delete(id);
+		const wanted = new Map<string, { readonly pairing: LanDeviceCredential; readonly relayBaseUrl: string }>();
+		const current = this.config.cloudEnabled ? this.config.relayBaseUrl : undefined;
+		if (current) {
+			for (const pairing of pairings) {
+				for (const relayBaseUrl of [current, ...this.legacyRelaysFor(pairing.id)])
+					wanted.set(relayLinkKey(pairing.id, relayBaseUrl), { pairing, relayBaseUrl });
 			}
 		}
-		if (!wantRelay || !this.config.relayBaseUrl) return;
-		for (const device of pairings) {
-			if (this.relayLinks.has(device.id)) continue;
-			const desktopSecret = this.options.store.relaySecret(device.id);
+		for (const [key, link] of [...this.relayLinks]) {
+			if (wanted.has(key)) continue;
+			await link.stop();
+			this.relayLinks.delete(key);
+		}
+		for (const [key, { pairing, relayBaseUrl }] of wanted) {
+			if (this.relayLinks.has(key)) continue;
+			const desktopSecret = this.options.store.relaySecret(pairing.id);
 			if (!desktopSecret) continue;
 			const link = (this.options.createRelayLink ?? ((opts) => new DesktopRemoteRelayLink(opts)))({
-				relayBaseUrl: this.config.relayBaseUrl,
-				pairingId: device.id,
+				relayBaseUrl,
+				pairingId: pairing.id,
 				desktopSecret,
-				mobileSecretHash: device.mobileSecretHash,
+				mobileSecretHash: pairing.mobileSecretHash,
 				identity: this.identity(),
 				deviceId: this.options.deviceId,
 				deviceName: this.options.deviceName,
-				mobileIdentityKey: device.mobileIdentityKey,
-				journal: this.journalForPairing(device.id),
+				mobileIdentityKey: pairing.mobileIdentityKey,
+				journal: this.journalForPairing(pairing.id),
 				onConnection: (connection) => {
-					this.attachConnection(device.id, { channel: "relay", connection });
+					this.attachConnection(pairing.id, { channel: "relay", connection });
 				},
 				onReplaced: () => this.relayReplaced(),
 			});
-			this.relayLinks.set(device.id, link);
+			this.relayLinks.set(key, link);
 			link.start();
+		}
+	}
+
+	/**
+	 * A phone paired before the default relay moved still looks for this desktop on the old
+	 * one. Until the phone has been told the current address (`device.status` carries it and
+	 * the phone follows), the desktop waits for it there as well.
+	 */
+	private legacyRelaysFor(pairingId: string): string[] {
+		const current = this.config.relayBaseUrl;
+		const device = this.deviceForPairing(pairingId);
+		if (!device || device.relayAnnounced === current || current !== this.options.store.defaultRelayBaseUrl())
+			return [];
+		return (this.options.legacyRelayBaseUrls ?? []).filter((url) => url !== current);
+	}
+
+	private async stopRelayLinks(pairingId: string): Promise<void> {
+		for (const [key, link] of [...this.relayLinks]) {
+			if (!key.startsWith(relayLinkKey(pairingId, ""))) continue;
+			await link.stop();
+			this.relayLinks.delete(key);
+		}
+	}
+
+	/** The phone now knows the current relay; its link on an old one closes with the next reconcile. */
+	private async rememberRelayAnnounced(pairingId: string): Promise<void> {
+		const relay = this.config.cloudEnabled ? this.config.relayBaseUrl : undefined;
+		const device = this.deviceForPairing(pairingId);
+		if (!relay || !device || device.relayAnnounced === relay) return;
+		try {
+			await this.options.store.patchDevice(device.id, { relayAnnounced: relay }, pairingId);
+			this.config = await this.options.store.read();
+		} catch (error) {
+			log.warn("remote relay announcement save failed", {
+				pairingId: pairingId.slice(0, 6),
+				error: describe(error),
+			});
 		}
 	}
 
@@ -898,8 +944,7 @@ export class DesktopRemoteAccessManager {
 			}
 			// Replacement retires the old connection without telling the same phone to erase its new pairing.
 			for (const retired of result.retired) await this.disposePairing(retired);
-			await this.relayLinks.get(pairingId)?.stop();
-			this.relayLinks.delete(pairingId);
+			await this.stopRelayLinks(pairingId);
 			await this.reconcile();
 			await this.cleanupRetiredPairings();
 		}).finally(() => {
@@ -1049,7 +1094,11 @@ export class DesktopRemoteAccessManager {
 			await connection.close();
 			return;
 		}
-		await this.hub.emitToLink(deviceId, link, "device.status", this.deviceStatus(deviceId)).catch(() => undefined);
+		const told = await this.hub.emitToLink(deviceId, link, "device.status", this.deviceStatus(deviceId)).then(
+			() => true,
+			() => false,
+		);
+		if (told) await this.rememberRelayAnnounced(deviceId);
 		log.info("remote link online", { pairingId: deviceId.slice(0, 6), channel });
 		// The screen may have gone while this link was reconnecting; the phone never counted as
 		// offline (the grace period covers a brief absence), so nothing else would bring it back.
@@ -1300,4 +1349,8 @@ export class DesktopRemoteAccessManager {
 
 function describe(error: unknown): string {
 	return error instanceof Error ? error.message : String(error);
+}
+
+function relayLinkKey(pairingId: string, relayBaseUrl: string): string {
+	return `${pairingId} ${relayBaseUrl}`;
 }

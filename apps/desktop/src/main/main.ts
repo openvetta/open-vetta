@@ -208,8 +208,10 @@ if (agentRpcArgs) {
 	installMainDiagnostics();
 }
 const mainLog = getAppLogger("main");
-/** 项目自建的 Cloudflare 中继；用户可在配置里改成自己的部署。 */
-const DEFAULT_REMOTE_RELAY_BASE_URL = "wss://relay.flowerwine.dpdns.org";
+/** 项目自建的 Cloudflare 中继；用户可在配置里改成自己的部署。换托管时改这个域名的指向，不改地址。 */
+const DEFAULT_REMOTE_RELAY_BASE_URL = "wss://relay.openvetta.com";
+/** 以前的默认中继：之前配对的手机还记着它，电脑在那里也等着，直到告诉过手机新地址。 */
+const LEGACY_REMOTE_RELAY_BASE_URLS = ["wss://relay.flowerwine.dpdns.org"];
 const rendererCdp = configureRendererCdp({
 	isCliMode,
 	isPackaged: app.isPackaged,
@@ -764,6 +766,7 @@ if (!gotSingleLock) {
 				get: (actionId) => actionSystem.catalog.get(actionId),
 				run: (actionId, input, context) => actionSystem.runtime.run(actionId, input, context),
 			},
+			process.env.VETTA_REMOTE_RELAY_BASE_URL ? [] : LEGACY_REMOTE_RELAY_BASE_URLS,
 		);
 
 		// Register IPC handlers
