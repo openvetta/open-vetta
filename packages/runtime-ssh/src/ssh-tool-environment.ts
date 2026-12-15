@@ -16,6 +16,7 @@ import {
 	getNodeVettaDesktopCommandPort,
 	type ReadToolOptions,
 	remotePosixToolPathHost,
+	type ToolPathHost,
 	type WritePathPolicy,
 } from "@vetta/runtime-node/coding";
 import type { BackgroundCommandService, CodingToolRegistration } from "@vetta/runtime-tools";
@@ -23,6 +24,7 @@ import type { SshConnection } from "@vetta/ssh-transport";
 import { createSshBackgroundCommandHost } from "./ssh-background-command-host.js";
 import { createSshForegroundCommandOperations } from "./ssh-command-operations.js";
 import {
+	createLocalReadRootMatcher,
 	createSshEditOperations,
 	createSshLsOperations,
 	createSshReadOperations,
@@ -47,6 +49,8 @@ export interface SshCodingToolEnvironmentOptions {
 	readonly blockUntilSec?: number;
 	/** 见 {@link SshReadOperationsOptions.localReadRoots}。 */
 	readonly localReadRoots?: readonly string[];
+	/** 见 {@link SshReadOperationsOptions.localPath}。 */
+	readonly localPath?: SshReadOperationsOptions["localPath"];
 }
 
 export interface SshCodingToolEnvironment {
@@ -68,6 +72,13 @@ export function createSshCodingToolEnvironment(options: SshCodingToolEnvironment
 	const { connection, remoteCwd } = options;
 	// 路径一律按远端解析：不探本机磁盘、不按本机家目录展开 `~`、固定 POSIX 语义。
 	const pathHost = remotePosixToolPathHost;
+	const localRead: SshReadOperationsOptions = { localReadRoots: options.localReadRoots, localPath: options.localPath };
+	// 本机读取根下的路径原样交给读端口：本机是 Windows 时它们带盘符，按 POSIX 解析会被拼到远端工作目录后面。
+	const isLocalRead = createLocalReadRootMatcher(localRead);
+	const readPathHost: ToolPathHost = {
+		...pathHost,
+		path: { ...pathHost.path, isAbsolute: (path) => pathHost.path.isAbsolute(path) || isLocalRead(path) },
+	};
 	const lsOperations = createSshLsOperations(connection);
 	const isDirectory = async (absolutePath: string): Promise<boolean> =>
 		(await lsOperations.stat(absolutePath)).isDirectory();
@@ -96,10 +107,10 @@ export function createSshCodingToolEnvironment(options: SshCodingToolEnvironment
 		registrations: [
 			createReadToolRegistration(remoteCwd, {
 				...options.readOptions,
-				pathHost,
+				pathHost: readPathHost,
 				// 远端 PDF 的字节经 SSH 取回后，交给本机 Vetta Desktop 解析与渲染。
 				desktop: getNodeVettaDesktopCommandPort(),
-				operations: createSshReadOperations(connection, { localReadRoots: options.localReadRoots }),
+				operations: createSshReadOperations(connection, localRead),
 			}),
 			createEditToolRegistration(remoteCwd, {
 				pathPolicy: options.editPathPolicy,
