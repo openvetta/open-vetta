@@ -112,10 +112,20 @@ export class SshConnectionManager {
 		this.setStatus(hostId, status);
 	}
 
-	/** 主机配置变更或被删除时调用，丢弃缓存的连接与平台信息。 */
+	/** 主机配置变更或被删除时调用，销毁并丢弃缓存的连接与平台信息。 */
 	invalidate(hostId: string): void {
+		const existing = this.connections.get(hostId);
 		this.connections.delete(hostId);
+		existing?.dispose();
 		this.setStatus(hostId, "disconnected");
+	}
+
+	/** 应用退出时回收全部连接：立刻中止在途命令并杀掉常驻 helper / 端口转发进程。 */
+	disposeAll(): void {
+		const existing = [...this.connections.values()];
+		this.connections.clear();
+		this.statuses.clear();
+		for (const connection of existing) connection.dispose();
 	}
 
 	private setStatus(hostId: string, status: SshConnectionStatus): void {

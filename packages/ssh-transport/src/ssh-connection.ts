@@ -176,6 +176,10 @@ export class SshConnection {
 	private readyHelper: SshHelperClient | undefined;
 	/** 不复用连接时承载各条端口转发的 `ssh -N` 进程，键为 `本机端口:远端端口`。 */
 	private readonly forwardProcesses = new Map<string, SshProcessChannel>();
+	/** 正在运行中的长驻通道（helper / 交互终端等），连接销毁时一并强杀。 */
+	private readonly openChannels = new Set<SshProcessChannel>();
+	/** 退出或配置失效时的统一中止信号：立刻中断所有在途命令，不拖到数分钟超时。 */
+	private readonly disposal = new AbortController();
 
 	constructor(
 		readonly host: RemoteHostRef,
@@ -210,16 +214,37 @@ export class SshConnection {
 		);
 	}
 
+	/**
+	 * 立即中止这条连接上的全部在途操作并杀掉所有本地子进程（helper、端口转发、交互通道）。
+	 *
+	 * 用于应用退出与主机配置失效：远端进程可能因网络断开或口令等待挂上数分钟，必须同步
+	 * 回收本地 `ssh` 进程，解除正在等待 SSH I/O 的上层清理任务。远端已脱离会话的后台任务
+	 * 不受影响。
+	 */
+	dispose(): void {
+		if (!this.disposal.signal.aborted) {
+			this.disposal.abort();
+		}
+		const helper = this.readyHelper;
+		this.readyHelper = undefined;
+		this.helperAttempt = undefined;
+		helper?.close({ kill: true });
+		for (const channel of this.openChannels) channel.kill();
+		this.openChannels.clear();
+		for (const forward of this.forwardProcesses.values()) forward.kill();
+		this.forwardProcesses.clear();
+	}
+
 	/** 探测远端平台，结果缓存且并发合并——冷启动多个操作同时进入时只发起一次握手。 */
 	async probePlatform(signal?: AbortSignal): Promise<RemotePlatform> {
-		if (this.platform) return this.platform;
-		if (signal?.aborted) {
+		if (this.disposal.signal.aborted || signal?.aborted) {
 			throw new SshOperationAbortedError(
 				`Remote operation on ${this.host.label} was cancelled.`,
 				this.host.id,
 				"aborted",
 			);
 		}
+		if (this.platform) return this.platform;
 		if (!this.platformPromise) {
 			const pending = this.runChecked("uname -s && uname -m", { timeoutMs: FIRST_COMMAND_TIMEOUT_MS })
 				.then((result) => {
@@ -251,14 +276,14 @@ export class SshConnection {
 	 * 要好——后者会让「传进去的路径」和「实际操作的路径」对不上。
 	 */
 	async resolveHomeDirectory(signal?: AbortSignal): Promise<string> {
-		if (this.homeDirectory !== undefined) return this.homeDirectory;
-		if (signal?.aborted) {
+		if (this.disposal.signal.aborted || signal?.aborted) {
 			throw new SshOperationAbortedError(
 				`Remote operation on ${this.host.label} was cancelled.`,
 				this.host.id,
 				"aborted",
 			);
 		}
+		if (this.homeDirectory !== undefined) return this.homeDirectory;
 		if (!this.homeDirectoryPromise) {
 			// 模板串里写 `\${`：普通字符串里的 `${` 会被 lint 当成写漏的模板插值。
 			const pending = this.runChecked(`printf %s "\${HOME:?no home}"`, {})
@@ -816,7 +841,15 @@ export class SshConnection {
 			},
 			wrapForLoginShell(remoteCommand),
 		);
-		return this.options.runner.open({ argv, onStdout, env: this.commandEnvironment() });
+		const channel = this.options.runner.open({ argv, onStdout, env: this.commandEnvironment() });
+		this.openChannels.add(channel);
+		void channel.exited.then(() => {
+			this.openChannels.delete(channel);
+		});
+		if (this.disposal.signal.aborted) {
+			channel.kill();
+		}
+		return channel;
 	}
 
 	/**
@@ -1006,15 +1039,21 @@ export class SshConnection {
 		},
 	): Promise<SshProcessResult> {
 		const argv = this.buildArgv(remoteCommand);
-		const result = await this.options.runner.run({
-			argv,
-			stdin: options.stdin,
-			onStdout: options.onStdout,
-			onStderr: options.onStderr,
-			signal: options.signal,
-			timeoutMs: options.timeoutMs,
-			env: this.commandEnvironment(),
-		});
+		const combined = combineAbortSignals(options.signal, this.disposal.signal);
+		let result: SshProcessResult;
+		try {
+			result = await this.options.runner.run({
+				argv,
+				stdin: options.stdin,
+				onStdout: options.onStdout,
+				onStderr: options.onStderr,
+				signal: combined.signal,
+				timeoutMs: options.timeoutMs,
+				env: this.commandEnvironment(),
+			});
+		} finally {
+			combined.cleanup();
+		}
 		if (result.aborted) {
 			throw new SshOperationAbortedError(
 				result.timedOut
@@ -1043,6 +1082,29 @@ export class SshConnection {
 		}
 		return result;
 	}
+}
+
+function combineAbortSignals(
+	first: AbortSignal | undefined,
+	second: AbortSignal,
+): { readonly signal: AbortSignal; cleanup: () => void } {
+	if (!first) return { signal: second, cleanup: () => {} };
+	if (first.aborted || second.aborted) {
+		const aborted = new AbortController();
+		aborted.abort();
+		return { signal: aborted.signal, cleanup: () => {} };
+	}
+	const controller = new AbortController();
+	const onAbort = (): void => controller.abort();
+	first.addEventListener("abort", onAbort, { once: true });
+	second.addEventListener("abort", onAbort, { once: true });
+	return {
+		signal: controller.signal,
+		cleanup: () => {
+			first.removeEventListener("abort", onAbort);
+			second.removeEventListener("abort", onAbort);
+		},
+	};
 }
 
 function raceWithAbort<Value>(

@@ -765,3 +765,122 @@ describe("冷启动自动初始化与并发合并（#157）", () => {
 		expect(fake.runCommands.some((cmd) => cmd.includes("vetta-tmp-"))).toBe(true);
 	});
 });
+
+describe("退出清理与连接销毁（#158）", () => {
+	it("dispose 会立刻中止在途命令并杀掉已打开的 helper 与端口转发进程", async () => {
+		let runAborted = false;
+		let forwardKilled = false;
+		let helperKilled = false;
+		let helperFinish: (exit: { exitCode: number | null; stderr: string }) => void = () => {};
+		let forwardFinish: (exit: { exitCode: number | null; stderr: string }) => void = () => {};
+		let server: Server | undefined;
+
+		const localPort = await new Promise<number>((resolve) => {
+			const probe = createServer();
+			probe.listen(0, "127.0.0.1", () => {
+				const port = (probe.address() as AddressInfo).port;
+				probe.close(() => resolve(port));
+			});
+		});
+
+		const { createHash } = await import("node:crypto");
+		const { mkdtempSync, writeFileSync } = await import("node:fs");
+		const { tmpdir } = await import("node:os");
+		const { join } = await import("node:path");
+		const binaryPath = join(mkdtempSync(join(tmpdir(), "vetta-dispose-helper-")), "vetta-ssh-helper");
+		const payload = Buffer.from("dispose-helper");
+		writeFileSync(binaryPath, payload);
+		const digest = createHash("sha256").update(payload).digest("hex");
+
+		let holdCommand = false;
+		const runner: SshProcessRunner = {
+			run: (invocation) => {
+				const remoteCommand = commandOf(invocation);
+				const reply = (result: SshProcessResult): SshProcessResult => {
+					if (invocation.onStdout && result.stdout.byteLength > 0) invocation.onStdout(result.stdout);
+					return result;
+				};
+				if (holdCommand && remoteCommand.includes("sleep 999")) {
+					return new Promise<SshProcessResult>((resolve) => {
+						invocation.signal?.addEventListener(
+							"abort",
+							() => {
+								runAborted = true;
+								resolve({ exitCode: null, stdout: new Uint8Array(), stderr: "", aborted: true });
+							},
+							{ once: true },
+						);
+					});
+				}
+				if (remoteCommand.includes("uname -s")) return Promise.resolve(reply(ok("Linux\nx86_64\n")));
+				if (remoteCommand.includes("HOME:?no home")) return Promise.resolve(reply(ok("/home/dev")));
+				if (remoteCommand.includes("sha256sum")) {
+					return Promise.resolve(reply(ok(`${digest}  /home/dev/.cache/vetta/helper/1.1.0/vetta-ssh-helper\n`)));
+				}
+				return Promise.resolve(reply(ok("")));
+			},
+			open: (invocation) => {
+				if (invocation.argv.includes("-N")) {
+					server = createServer((socket) => socket.destroy()).listen(localPort, "127.0.0.1");
+					return {
+						write: () => {},
+						end: () => {},
+						kill: () => {
+							forwardKilled = true;
+							server?.close();
+							forwardFinish({ exitCode: null, stderr: "" });
+						},
+						exited: new Promise((resolve) => {
+							forwardFinish = resolve;
+						}),
+					};
+				}
+				let buffer = "";
+				return {
+					write: (chunk) => {
+						buffer += new TextDecoder().decode(chunk);
+						const newline = buffer.indexOf("\n");
+						if (newline === -1) return;
+						const req = JSON.parse(buffer.slice(0, newline)) as { id: number; method: string };
+						buffer = buffer.slice(newline + 1);
+						if (req.method === "hello") {
+							invocation.onStdout(
+								encode(
+									`${JSON.stringify({ id: req.id, result: { protocolVersion: "1.1.0", os: "linux", arch: "amd64", home: "/home/dev" } })}\n`,
+								),
+							);
+						}
+					},
+					end: () => {},
+					kill: () => {
+						helperKilled = true;
+						helperFinish({ exitCode: null, stderr: "" });
+					},
+					exited: new Promise((resolve) => {
+						helperFinish = resolve;
+					}),
+				};
+			},
+		};
+
+		const connection = new SshConnection(host, {
+			runner,
+			helper: { resolveBinary: () => binaryPath },
+		});
+
+		await connection.helper();
+		await connection.forwardPort(localPort, 3000);
+		holdCommand = true;
+		const inFlight = connection.exec("sleep 999");
+
+		// 等 inFlight 进入 runner.run 之后触发销毁。
+		await new Promise((resolve) => setTimeout(resolve, 10));
+		connection.dispose();
+
+		await expect(inFlight).rejects.toBeInstanceOf(SshOperationAbortedError);
+		expect(runAborted).toBe(true);
+		expect(helperKilled).toBe(true);
+		expect(forwardKilled).toBe(true);
+		server?.close();
+	});
+});

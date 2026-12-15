@@ -53,4 +53,33 @@ describe("SshConnectionManager 自动更新连接状态（#157）", () => {
 		expect(manager.getStatus(host.id)).toBe("unverifiable");
 		expect(transitions).toEqual([{ hostId: host.id, status: "unverifiable" }]);
 	});
+
+	it("disposeAll 销毁所有已建连接并重置状态（#158）", async () => {
+		let aborted = false;
+		const runner: SshProcessRunner = {
+			run: (invocation) =>
+				new Promise<SshProcessResult>((resolve) => {
+					invocation.signal?.addEventListener(
+						"abort",
+						() => {
+							aborted = true;
+							resolve({ exitCode: null, stdout: new Uint8Array(), stderr: "", aborted: true });
+						},
+						{ once: true },
+					);
+				}),
+		};
+		const manager = new SshConnectionManager({
+			runner,
+			resolveHost: (id) => (id === host.id ? host : undefined),
+		});
+
+		const pending = manager.connection(host.id).probePlatform();
+		await new Promise((resolve) => setTimeout(resolve, 10));
+		manager.disposeAll();
+
+		await expect(pending).rejects.toThrow(/cancelled/i);
+		expect(aborted).toBe(true);
+		expect(manager.getStatus(host.id)).toBe("disconnected");
+	});
 });
