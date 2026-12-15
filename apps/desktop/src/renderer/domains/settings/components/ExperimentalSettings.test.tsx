@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import type { DesktopRuntimeConfigurationCatalog } from "@preload/api";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { RuntimeConfigurationJsonObject } from "@vetta/runtime-core/configuration";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -26,16 +26,19 @@ vi.mock("./useSettingsPageHeader", () => ({ useSettingsPageHeader: vi.fn() }));
 
 afterEach(cleanup);
 
-function installBridge(entries: DesktopRuntimeConfigurationCatalog["entries"]) {
+function installBridge(entries: DesktopRuntimeConfigurationCatalog["entries"], { manualList = false } = {}) {
 	const saved: Array<[string, RuntimeConfigurationJsonObject]> = [];
 	const makeCatalog = (nextEntries: DesktopRuntimeConfigurationCatalog["entries"]): DesktopRuntimeConfigurationCatalog => ({
 		snapshotId: "snapshot-experimental",
 		definitionVersion: 1,
 		entries: nextEntries,
 	});
+	let resolveList: ((catalog: DesktopRuntimeConfigurationCatalog) => void) | undefined;
 	(window as unknown as { vetta: unknown }).vetta = {
 		runtimeConfiguration: {
-			list: vi.fn(async () => makeCatalog(entries)),
+			list: manualList
+				? vi.fn(() => new Promise<DesktopRuntimeConfigurationCatalog>((resolve) => (resolveList = resolve)))
+				: vi.fn(async () => makeCatalog(entries)),
 			set: async (id: string, patch: RuntimeConfigurationJsonObject) => {
 				saved.push([id, patch]);
 				return makeCatalog(entries.map((entry) => (entry.configurationId === id ? { ...entry, value: patch } : entry)));
@@ -44,12 +47,15 @@ function installBridge(entries: DesktopRuntimeConfigurationCatalog["entries"]) {
 		},
 		plugins: { onOcrProvidersChanged: vi.fn(() => () => undefined) },
 	};
-	return saved;
+	return {
+		saved,
+		resolveList: () => resolveList?.(makeCatalog(entries)),
+	};
 }
 
 describe("实验性功能页", () => {
 	it("没有实验性运行时配置时为空，不渲染 Codemode 分区", async () => {
-		installBridge([
+		const bridge = installBridge([
 			{
 				configurationId: "coding.experimental",
 				definitionRevisionId: "definition-codemode",
@@ -71,16 +77,19 @@ describe("实验性功能页", () => {
 				diagnostics: [],
 				consumers: [{ kind: "runtime", id: "codemode", support: "native" }],
 			},
-		]);
+		], { manualList: true });
 
 		render(<ExperimentalSettings />);
-		await waitFor(() => expect(window.vetta.runtimeConfiguration.list).toHaveBeenCalled());
+		await act(async () => {
+			bridge.resolveList();
+			await Promise.resolve();
+		});
 		expect(screen.queryByText("Codemode")).toBeNull();
 		expect(screen.queryByRole("button")).toBeNull();
 	});
 
 	it("存在 presentation.group === experimental 的配置时按通用分区渲染并保存", async () => {
-		const saved = installBridge([
+		const { saved } = installBridge([
 			{
 				configurationId: "coding.futureExperiment",
 				definitionRevisionId: "definition-future",
