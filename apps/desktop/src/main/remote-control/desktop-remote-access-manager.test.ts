@@ -66,10 +66,12 @@ function harness(
 		defaultRelayBaseUrl: "wss://relay.example",
 	});
 	const lanServers: Array<{ options: DesktopRemoteLanServerOptions; started: boolean; stopped: boolean }> = [];
+	const network: { watching: boolean; change?: () => void } = { watching: false };
 	const relayLinks: Array<{
 		options: DesktopRemoteRelayLinkOptions;
 		started: boolean;
 		stopped: boolean;
+		reconnects: number;
 	}> = [];
 	const notifications: string[] = [];
 	const mirrors: Array<{ started: boolean; stopped: boolean }> = [];
@@ -163,7 +165,7 @@ function harness(
 			};
 		},
 		createRelayLink: (options) => {
-			const entry = { options, started: false, stopped: false };
+			const entry = { options, started: false, stopped: false, reconnects: 0 };
 			relayLinks.push(entry);
 			return {
 				start: () => {
@@ -171,6 +173,9 @@ function harness(
 				},
 				stop: async () => {
 					entry.stopped = true;
+				},
+				reconnectNow: () => {
+					entry.reconnects += 1;
 				},
 			};
 		},
@@ -187,9 +192,17 @@ function harness(
 		inviteTtlMs: 60_000,
 		hubGraceMs: options.hubGraceMs ?? 5,
 		probeRelay: options.probeRelay,
+		watchNetwork: (onChange) => {
+			network.watching = true;
+			network.change = onChange;
+			return () => {
+				network.watching = false;
+			};
+		},
 	});
 	return {
 		manager,
+		network,
 		store,
 		vault,
 		lanServers,
@@ -634,7 +647,7 @@ describe("DesktopRemoteAccessManager", () => {
 		expect(relayLinks).toHaveLength(2);
 	});
 
-	it("says another Vetta is taking the relay", async () => {
+	it("says another Vetta is taking the relay, and reopens relay links on request", async () => {
 		const { manager, relayLinks } = harness();
 		await manager.createInvite();
 		expect(manager.getState().relayConflict).toBeUndefined();
@@ -642,8 +655,24 @@ describe("DesktopRemoteAccessManager", () => {
 		relayLinks[0]?.options.onReplaced?.();
 		expect(manager.getState().relayConflict).toBe(true);
 
+		manager.reconnectRelays();
+		expect(relayLinks[0]?.reconnects).toBe(1);
 		await manager.shutdown();
 		expect(manager.getState().relayConflict).toBeUndefined();
+	});
+
+	it("watches the network only while a phone is paired, and reopens relay links when it changes", async () => {
+		const { manager, network, relayLinks } = harness({ cloudEnabled: true, devices: [] });
+		await manager.restore();
+		expect(network.watching).toBe(false);
+
+		await manager.createInvite();
+		expect(network.watching).toBe(true);
+		network.change?.();
+		expect(relayLinks[0]?.reconnects).toBe(1);
+
+		await manager.shutdown();
+		expect(network.watching).toBe(false);
 	});
 
 	it("surfaces manual pairing requests with their code and resolves them from the settings page", async () => {

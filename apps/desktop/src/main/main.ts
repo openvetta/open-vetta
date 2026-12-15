@@ -3,7 +3,17 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { getVettaHomePath, VETTA_HOME_ENV } from "@vetta/action-rpc";
 import { setClientVersion } from "@vetta/ai";
-import { app, type BrowserWindow, dialog, ipcMain, nativeTheme, protocol, session, shell } from "electron";
+import {
+	app,
+	type BrowserWindow,
+	dialog,
+	ipcMain,
+	nativeTheme,
+	powerMonitor,
+	protocol,
+	session,
+	shell,
+} from "electron";
 import { APP_RUNTIME_NAME } from "../shared/app-identity.js";
 import { stopAllOpenMarketplaceMcpRuntimes } from "./abilities/open-marketplace/open-marketplace-mcp-runtime-host.js";
 import { prewarmDesktopApplicationMcp } from "./agent-runtime/composition.js";
@@ -771,6 +781,8 @@ if (!gotSingleLock) {
 		void remoteAccessManager.restore().catch((error: unknown) => {
 			mainLog.error("remote access restore failed", error);
 		});
+		// 睡眠醒来时，之前的中继连接多半已经断了却不自知；立即重连，不等静默超时。
+		powerMonitor.on("resume", () => remoteAccessManager.reconnectRelays());
 		if (!app.isPackaged) {
 			void startConfiguredPluginDevWatches(appRoot)
 				.then(({ ready, failures }) => {
