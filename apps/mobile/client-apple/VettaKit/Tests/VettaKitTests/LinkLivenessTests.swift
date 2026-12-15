@@ -68,6 +68,32 @@ import Testing
 		manager.stop()
 	}
 
+	@Test func movingToANewRelaySocketDoesNotGoOfflineWhenTheRelayClosesTheOldOne() async throws {
+		let link = makeLink()
+		let desktop = FakeDesktop()
+		desktop.mobileIdentityKey = link.identity.publicKey
+		desktop.unreachable.insert("ws://192.168.1.20:43117")
+		try await desktop.connectRelay("pair-1234567890abcdef")
+		var options = ChannelManagerOptions(desktop: desktopRecord(desktop), link: link, createTransport: desktop.createTransport)
+		options.lanBudgetMs = 100
+		options.rttSampleIntervalMs = 60_000
+		let manager = ChannelManager(options: options)
+		var seen: [LinkStatus] = []
+		manager.subscribe { seen.append($0.status) }
+		manager.start()
+		#expect(await eventually { manager.snapshot.channel == .relay && manager.snapshot.isUsable })
+		let relaySockets = desktop.opened.filter { $0.contains("/v2/relay/") }.count
+		seen.removeAll()
+
+		manager.networkChanged()
+		#expect(await eventually { desktop.opened.filter { $0.contains("/v2/relay/") }.count == relaySockets + 1 })
+		await sleep(ms: 300)
+		#expect(manager.snapshot.channel == .relay && manager.snapshot.isUsable)
+		#expect(seen.allSatisfy { $0 == .online }, "\(seen)")
+		#expect(desktop.opened.filter { $0.contains("/v2/relay/") }.count == relaySockets + 1, "no reconnect after the switch")
+		manager.stop()
+	}
+
 	private func makeManager(rttSampleIntervalMs: Double = 60_000) -> (FakeDesktop, ChannelManager) {
 		let link = makeLink()
 		let desktop = FakeDesktop()

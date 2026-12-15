@@ -63,6 +63,9 @@ public final class ChannelManager {
 		/// A latency probe is waiting on this connection; its answer no longer matters once
 		/// the candidate is replaced.
 		var probing = false
+		/// A new link is being opened to take over from this one; the relay closes this one
+		/// as soon as the new relay socket arrives, and that close must not drop the link.
+		var replacing = false
 		init(channel: LinkChannel, connection: RemoteConnection) {
 			self.channel = channel
 			self.connection = connection
@@ -177,16 +180,21 @@ public final class ChannelManager {
 
 	private func switchOver(from previous: Candidate) async {
 		let current = generation
+		previous.replacing = true
+		defer { previous.replacing = false }
 		var found = await raceLan(current)
 		if found == nil, current == generation { found = await connectRelay(current) }
-		guard let found else { return }
 		guard current == generation, running, active === previous else {
-			found.dispose()
-			found.connection.close()
+			found?.dispose()
+			found?.connection.close()
 			return
 		}
-		adopt(found)
-		if found.channel == .relay { scheduleProbe() }
+		if let found {
+			adopt(found)
+			if found.channel == .relay { scheduleProbe() }
+		} else if previous.connection.state != .online {
+			dropActive(previous, reason: previous.connection.snapshot.lastErrorCode?.rawValue ?? previous.connection.state.rawValue)
+		}
 	}
 
 	/// In the background the P2P link closes at once, so the desktop stops its capture and
@@ -294,6 +302,8 @@ public final class ChannelManager {
 				self.publish(next)
 			case let .state(state):
 				if state == .reconnecting || state == .failed || state == .closed {
+					// `switchOver` settles a link it is replacing once the new one is up.
+					if candidate.replacing { return }
 					self.dropActive(candidate, reason: candidate.connection.snapshot.lastErrorCode?.rawValue ?? state.rawValue)
 				} else if state == .online, self.snapshot.status != .online {
 					var next = self.snapshot
