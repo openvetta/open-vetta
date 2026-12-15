@@ -1,8 +1,9 @@
 import { apiHonorsGatewayUrl } from "@vetta/ai";
 import { dialog, type MessageBoxOptions } from "electron";
 import { getOrCreateSharedModelRuntime } from "../agent-runtime/host-services.js";
-import { mainT } from "../i18n/index.js";
+import { getAppLanguage, mainT } from "../i18n/index.js";
 import { listPlugins } from "../plugins/plugin-catalog.js";
+import { pluginDisplayName } from "../plugins/plugin-display-name.js";
 import { pluginServiceProviderService } from "../plugins/plugin-service-provider-service.js";
 import { getMainWindow } from "../window-manager.js";
 import { getDesktopModelSettingsService } from "./model-settings-host.js";
@@ -14,7 +15,9 @@ let providerGatewayService: ProviderGatewayService | undefined;
 export function getProviderGatewayService(): ProviderGatewayService {
 	providerGatewayService ??= new ProviderGatewayService({
 		store: createFileProviderGatewayStore(),
-		listPlugins,
+		// 插件名只用于授权弹窗，这里按界面语言解析好，服务本身不碰语言。
+		listPlugins: () =>
+			listPlugins().map((plugin) => ({ ...plugin, name: pluginDisplayName(plugin, getAppLanguage()) })),
 		readyServiceBaseUrl: (pluginId, serviceId) => pluginServiceProviderService.readyBaseUrl(pluginId, serviceId),
 		models: getOrCreateSharedModelRuntime(),
 		readProviderSettings: async () => (await getDesktopModelSettingsService().getConfig()).providers,
