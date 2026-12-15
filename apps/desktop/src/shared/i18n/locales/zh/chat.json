@@ -764,6 +764,16 @@
 			"preparing": "正在准备请求",
 			"creatingSession": "正在创建会话"
 		},
+		"wake": {
+			"generic": "被唤醒，继续工作",
+			"taskCompleted": "后台任务完成",
+			"taskFailed": "后台任务失败",
+			"taskStopped": "你停止了后台任务",
+			"taskKilled": "后台任务被终止",
+			"tasksEnded": "{{count}} 个后台任务结束",
+			"exitCode": "退出码 {{code}}",
+			"after": "{{duration}}后"
+		},
 		"duration": {
 			"lessThanSecond": "少于1秒",
 			"seconds": "{{seconds}}秒",

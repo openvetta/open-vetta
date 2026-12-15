@@ -3,6 +3,7 @@ import type { Usage } from "@vetta/ai";
 import type { PromptAttachmentRef, PromptResourceRef } from "@vetta/runtime-core";
 import type { BrowserCapture } from "../../../shared/browser-capture";
 import type { ContentBlock } from "./content-blocks";
+import type { ConversationWakeReason } from "./wake";
 
 export interface ConversationMessageViewModelBase {
 	id: string;
@@ -54,6 +55,8 @@ export interface ConversationAgentMessageViewModel extends ConversationMessageVi
 	modelRequestStartedAt?: number;
 	endedAt?: number;
 	durationSeconds?: number;
+	/** What woke the agent, when this reply's Turn started without a user message. */
+	wakeReasons?: readonly ConversationWakeReason[];
 }
 
 export type ConversationMessageViewModel = ConversationUserMessageViewModel | ConversationAgentMessageViewModel;

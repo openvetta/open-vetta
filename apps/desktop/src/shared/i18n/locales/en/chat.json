@@ -765,6 +765,16 @@
 			"preparing": "Preparing request",
 			"creatingSession": "Creating conversation"
 		},
+		"wake": {
+			"generic": "Woke up to continue",
+			"taskCompleted": "Background task finished",
+			"taskFailed": "Background task failed",
+			"taskStopped": "You stopped a background task",
+			"taskKilled": "Background task was killed",
+			"tasksEnded": "{{count}} background tasks ended",
+			"exitCode": "exit code {{code}}",
+			"after": "{{duration}} later"
+		},
 		"duration": {
 			"lessThanSecond": "<1s",
 			"seconds": "{{seconds}}s",
