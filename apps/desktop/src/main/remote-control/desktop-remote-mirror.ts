@@ -882,9 +882,18 @@ export class DesktopRemoteMirror {
 			tracked.observedText += delta;
 		} else tracked.thinkingBuffer += delta;
 		if (tracked.flushTimer) return;
+		// The first delta after a quiet spell goes out at once so the phone shows the reply
+		// starting without delay; the rest of the window is batched.
+		this.flush(tracked);
+		this.holdFlushWindow(tracked);
+	}
+
+	private holdFlushWindow(tracked: TrackedSession): void {
 		tracked.flushTimer = setTimeout(() => {
 			tracked.flushTimer = undefined;
+			if (!tracked.assistantBuffer && !tracked.thinkingBuffer) return;
 			this.flush(tracked);
+			this.holdFlushWindow(tracked);
 		}, this.coalesceMs);
 	}
 
