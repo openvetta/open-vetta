@@ -6,6 +6,7 @@ import { convertMessages } from "./messages.js";
 import type { AnthropicOptions } from "./options.js";
 import { supportsAdaptiveThinking } from "./options.js";
 import { resolveAnthropicOutputTokenLimit } from "./output-token-limit.js";
+import { canDisableThinking } from "./thinking-disable.js";
 import { convertTools } from "./tools.js";
 
 export function buildAnthropicParams(
@@ -96,7 +97,7 @@ function applyThinkingOptions(
 		} else if (model.reasoning || !isOfficialAnthropic) {
 			params.thinking = { type: "enabled", budget_tokens: options.thinkingBudgetTokens || 1024 };
 		}
-	} else if (supportsAdaptiveThinking(model.id) || !isOfficialAnthropic) {
+	} else if ((supportsAdaptiveThinking(model.id) || !isOfficialAnthropic) && canDisableThinking(model.id)) {
 		params.thinking = { type: "disabled" };
 	}
 }
