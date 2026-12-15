@@ -235,3 +235,48 @@ describe("Magpie 本机代理预设", () => {
 		expect(byId.get("plain-chat")?.reasoningLevels).toBeUndefined();
 	});
 });
+
+describe("OpenCode Go 预设", () => {
+	it("过滤掉 decision 与 embedding 模型，并保留聊天模型的上下文、模态与思考档位", async () => {
+		const opencodeGo = def("opencode-go");
+		const calls: string[] = [];
+		const result = await fetchPresetModels(
+			opencodeGo,
+			"oc_sk_test",
+			async (url) => {
+				calls.push(url);
+				return jsonResponse({
+					data: [
+						{
+							id: "deepseek-v4.1-flash",
+							name: "DeepSeek V4.1 Flash 1214",
+							type: "chat",
+							modalities: { input: ["text", "image/jpeg", "image/png"], output: ["text"] },
+							capabilities: { reasoning: { supported: true, effort: ["low", "high", "max"] } },
+							limit: { context: 1000000, output: 384000 },
+						},
+						{ id: "jev-1.14", type: "decision" },
+						{ id: "gemini-decision-1", type: "decision" },
+						{ id: "gpt-6-luna-decision", type: "decision" },
+						{ id: "text-embedding-3-small", type: "embedding" },
+					],
+				});
+			},
+			new AbortController().signal,
+			1000,
+		);
+
+		expect(calls).toEqual(["https://opencode.ai/inference/go/openai/v1/models"]);
+		expect(result.models).toEqual([
+			{
+				id: "deepseek-v4.1-flash",
+				name: "DeepSeek V4.1 Flash 1214",
+				reasoning: true,
+				reasoningLevels: ["low", "high", "max"],
+				input: ["text", "image"],
+				contextWindow: 1000000,
+				maxTokens: 384000,
+			},
+		]);
+	});
+});

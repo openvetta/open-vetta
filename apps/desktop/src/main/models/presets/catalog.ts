@@ -117,6 +117,16 @@ export const PRESET_PROVIDERS: readonly PresetProviderDef[] = [
 		isChatModel: (id) => !NON_CHAT.test(id),
 	},
 	{
+		id: "opencode-go",
+		displayName: "OpenCode Go",
+		icon: "opencode",
+		api: "openai-completions",
+		baseUrl: "https://opencode.ai/inference/go/openai/v1",
+		fetcher: "openai-compatible",
+		// OpenCode Go 的 /models 会混入 decision（jev-* / *-decision*）和 embedding 模型，不能当普通对话模型调用。
+		isChatModel: (id) => !NON_CHAT.test(id) && !/(?:^|-)decision(?:-|$)|^jev-/i.test(id),
+	},
+	{
 		// Magpie 是用户本机的代理,由 Magpie 在其 Agents 页接入 Vetta 并写入模型清单,是唯一事实源。
 		id: "magpie",
 		displayName: "Magpie",

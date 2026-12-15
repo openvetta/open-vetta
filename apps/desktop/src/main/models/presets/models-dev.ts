@@ -31,7 +31,7 @@ const CATALOG_PATH = join(getVettaHomePath(), "agent", "models-dev-cache.json");
  * 新加的预设服务商就会一直显示 0 个模型(最长 12 小时)。+1 让老缓存整份作废,
  * 先退到随包快照(已含新家)再后台重拉。
  */
-const CATALOG_VERSION = 8;
+const CATALOG_VERSION = 9;
 
 /** 目录只读缓存：内存 → 磁盘 → 随包快照。进程内只读一次盘。 */
 let catalogMemo: ModelsDevCatalog | null = null;
@@ -88,6 +88,7 @@ const PROVIDER_KEYS: Record<string, string> = {
 	grok: "xai",
 	// 千问走国际站 endpoint,目录也取国际站那份(国内站是 alibaba-cn,模型清单不同)。
 	qwen: "alibaba",
+	"opencode-go": "opencode-go",
 };
 
 /**
