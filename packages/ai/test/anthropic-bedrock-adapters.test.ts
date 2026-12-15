@@ -26,6 +26,14 @@ const bedrockModel: Model<"bedrock-converse-stream"> = {
 	reasoning: true,
 };
 
+type AnthropicSimpleRequest = Parameters<NonNullable<typeof anthropicAdapter.streamSimple>>[0];
+
+function streamAnthropicSimple(request: AnthropicSimpleRequest): Promise<ModelStreamResponse> {
+	const streamSimple = anthropicAdapter.streamSimple;
+	if (!streamSimple) throw new Error("anthropic adapter must implement streamSimple");
+	return streamSimple.call(anthropicAdapter, request);
+}
+
 describe("Anthropic native adapter", () => {
 	it("streams thinking, text, tools, signatures, cache usage, and a native terminal result", async () => {
 		const transport = createProviderTestTransport([anthropicSse(anthropicSuccessfulRecords())]);
@@ -118,8 +126,7 @@ describe("Anthropic native adapter", () => {
 			anthropicSse(anthropicSuccessfulRecords()),
 			anthropicSse(anthropicSuccessfulRecords()),
 		]);
-		const call = () =>
-			anthropicAdapter.streamSimple({ model, context, options: { apiKey: "test", fetch: transport.fetch } });
+		const call = () => streamAnthropicSimple({ model, context, options: { apiKey: "test", fetch: transport.fetch } });
 
 		const first = await collectNative(await call());
 		const second = await collectNative(await call());
@@ -137,7 +144,7 @@ describe("Anthropic native adapter", () => {
 		]);
 
 		await expectNativeFailure(
-			anthropicAdapter.streamSimple({ model, context, options: { apiKey: "test", fetch: transport.fetch } }),
+			streamAnthropicSimple({ model, context, options: { apiKey: "test", fetch: transport.fetch } }),
 			AI_ERROR_CODES.INVALID_REQUEST,
 			{ message: "bad request" },
 		);
