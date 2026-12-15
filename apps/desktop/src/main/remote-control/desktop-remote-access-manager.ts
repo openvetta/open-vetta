@@ -99,6 +99,8 @@ export interface RemoteAccessState {
 	readonly defaultRelayBaseUrl?: string;
 	readonly vaultAvailable: boolean;
 	readonly error?: string;
+	/** Another Vetta on this machine holds the same pairings and keeps taking the relay from this one. */
+	readonly relayConflict?: boolean;
 }
 
 export interface RemoteAccessNotifications {
@@ -168,6 +170,8 @@ interface PendingApproval {
 
 const log = getAppLogger("remote-access");
 const DEFAULT_INVITE_TTL_MS = 10 * 60_000;
+/** How long the settings page keeps saying another Vetta took the relay after the last time it did. */
+const RELAY_CONFLICT_NOTICE_MS = 10 * 60_000;
 const MANUAL_LINK_LINGER_MS = 3_000;
 
 /**
@@ -185,6 +189,7 @@ export class DesktopRemoteAccessManager {
 	private identityCache: RemoteIdentityKeyPair | undefined;
 	private lanServer: Pick<DesktopRemoteLanServer, "start" | "stop" | "listeningPort"> | undefined;
 	private readonly relayLinks = new Map<string, Pick<DesktopRemoteRelayLink, "start" | "stop">>();
+	private relayConflictTimer: ReturnType<typeof setTimeout> | undefined;
 	private readonly desktopHosts = new Map<string, DesktopRemoteDesktopHostHandle>();
 	private readonly desktopHostStarts = new Set<string>();
 	private readonly desktopHostStops = new Map<string, Promise<void>>();
@@ -344,7 +349,18 @@ export class DesktopRemoteAccessManager {
 			defaultRelayBaseUrl: this.options.store.defaultRelayBaseUrl(),
 			vaultAvailable: this.options.store.vaultAvailable(),
 			error: this.lastError,
+			...(this.relayConflictTimer ? { relayConflict: true } : {}),
 		};
+	}
+
+	private relayReplaced(): void {
+		if (this.relayConflictTimer) clearTimeout(this.relayConflictTimer);
+		this.relayConflictTimer = setTimeout(() => {
+			this.relayConflictTimer = undefined;
+			this.stateChanged();
+		}, RELAY_CONFLICT_NOTICE_MS);
+		this.relayConflictTimer.unref?.();
+		this.stateChanged();
 	}
 
 	/** Loads persisted devices and brings up transports only if any exist. */
@@ -373,6 +389,8 @@ export class DesktopRemoteAccessManager {
 		this.mirror = undefined;
 		for (const link of this.relayLinks.values()) await link.stop();
 		this.relayLinks.clear();
+		if (this.relayConflictTimer) clearTimeout(this.relayConflictTimer);
+		this.relayConflictTimer = undefined;
 		for (const host of this.desktopHosts.values()) await host.stop().catch(() => undefined);
 		this.desktopHosts.clear();
 		this.desktopHostStarts.clear();
@@ -713,6 +731,7 @@ export class DesktopRemoteAccessManager {
 				onConnection: (connection) => {
 					this.attachConnection(device.id, { channel: "relay", connection });
 				},
+				onReplaced: () => this.relayReplaced(),
 			});
 			this.relayLinks.set(device.id, link);
 			link.start();

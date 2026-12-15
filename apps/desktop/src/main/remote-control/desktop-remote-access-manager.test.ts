@@ -66,7 +66,11 @@ function harness(
 		defaultRelayBaseUrl: "wss://relay.example",
 	});
 	const lanServers: Array<{ options: DesktopRemoteLanServerOptions; started: boolean; stopped: boolean }> = [];
-	const relayLinks: Array<{ options: DesktopRemoteRelayLinkOptions; started: boolean; stopped: boolean }> = [];
+	const relayLinks: Array<{
+		options: DesktopRemoteRelayLinkOptions;
+		started: boolean;
+		stopped: boolean;
+	}> = [];
 	const notifications: string[] = [];
 	const mirrors: Array<{ started: boolean; stopped: boolean }> = [];
 	const desktopHosts: Array<{
@@ -628,6 +632,18 @@ describe("DesktopRemoteAccessManager", () => {
 		expect(parsePairingUri(state.invite?.inviteUri ?? "").relayBaseUrl).toBeUndefined();
 		await manager.setCloudEnabled(true);
 		expect(relayLinks).toHaveLength(2);
+	});
+
+	it("says another Vetta is taking the relay", async () => {
+		const { manager, relayLinks } = harness();
+		await manager.createInvite();
+		expect(manager.getState().relayConflict).toBeUndefined();
+
+		relayLinks[0]?.options.onReplaced?.();
+		expect(manager.getState().relayConflict).toBe(true);
+
+		await manager.shutdown();
+		expect(manager.getState().relayConflict).toBeUndefined();
 	});
 
 	it("surfaces manual pairing requests with their code and resolves them from the settings page", async () => {
