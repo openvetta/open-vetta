@@ -411,7 +411,10 @@
     "installed": "已安装",
     "enabled": "已启用",
     "disabled": "已禁用",
-    "pluginCount": "已安装 {{count}} 个插件"
+    "pluginCount": "已安装 {{count}} 个插件",
+    "commandDisabledTitle": "命令已禁用",
+    "commandDisabledMessage": "「{{plugin}}」尝试执行 {{file}}，但你已在插件设置里关闭它。",
+    "openSettings": "前往设置"
   },
   "extensions": {
     "title": "更多选项",
