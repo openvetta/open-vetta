@@ -3,6 +3,61 @@
   "byNo": {
     "1": [
       {
+        "hash": "35b5053f042a147753a81ddd69450b7b2f1b9346",
+        "date": "2026-12-15",
+        "subject": "chore(release): 合并 dev 发布 v0.6.55"
+      },
+      {
+        "hash": "81c454afd68301493ea42ae089c284361c06ebba",
+        "date": "2026-12-15",
+        "subject": "docs(release): 定稿 v0.6.55 的双语发布说明"
+      },
+      {
+        "hash": "369afa6e328d8fda3e4565e8768bdb3c3e64e0ba",
+        "date": "2026-12-15",
+        "subject": "test(desktop): 实验性功能页测试改断言可观察结果"
+      },
+      {
+        "hash": "4b451c476c774b65a4baa4c6b47ac54cf1b92f16",
+        "date": "2026-12-15",
+        "subject": "fix(desktop): 退出时立即隐藏窗口并同步中止远程 SSH 资源，修复托盘退出后窗口久留"
+      },
+      {
+        "hash": "d1e7c7956d4674e6e81a70b04af57a76efff68e6",
+        "date": "2026-12-15",
+        "subject": "fix(ssh): 远程项目冷启动自动初始化 helper 与连接状态，无需先点测试连接"
+      },
+      {
+        "hash": "4d46914769c6688675547d5d868827245d650997",
+        "date": "2026-12-15",
+        "subject": "feat(coding-agent): 将 Codemode 默认档位设为优先"
+      },
+      {
+        "hash": "6fed16c53d3e9a832d37301158e6f77bbaabe220",
+        "date": "2026-12-15",
+        "subject": "feat(abilities): 权限配置与启用弹窗改用舞台"
+      },
+      {
+        "hash": "abddef3c601e69ab8db04038406c005349e9ad8b",
+        "date": "2026-12-15",
+        "subject": "feat(desktop): 将 Codemode 转为稳定功能并重构 Agent 功能增强设置"
+      },
+      {
+        "hash": "9f1405067c585aff0325d5e227bdeca0f199abb2",
+        "date": "2026-12-15",
+        "subject": "fix(shortcuts): 输入法选词回车不再被全局快捷键拦截"
+      },
+      {
+        "hash": "3194dd18f93a526b359c2715ddc40ea37596f8a8",
+        "date": "2026-12-15",
+        "subject": "chore(release): 桌面端版本推进到 0.6.55"
+      },
+      {
+        "hash": "4fa278cdb786daab40bcee28bc7a963cb858b206",
+        "date": "2026-12-15",
+        "subject": "docs(release): v0.6.54 标记为已发布"
+      },
+      {
         "hash": "8ba895ab775ae3ffab043e26d09293288205185b",
         "date": "2026-12-15",
         "subject": "chore(release): 合并 dev 发布 v0.6.54"
@@ -446,61 +501,6 @@
         "hash": "9b92ce531c311cf99e20e721005387c36589ce17",
         "date": "2026-12-14",
         "subject": "chore(release): 合并 dev 发布 v0.6.50"
-      },
-      {
-        "hash": "fe1a96beba2efd9f032e417c4d73d11639c8a34f",
-        "date": "2026-12-14",
-        "subject": "fix(desktop): Dock 图标插件不再漏签，macOS 公证可通过"
-      },
-      {
-        "hash": "3a274c570b4329c22e12e476c742eb19b40901e5",
-        "date": "2026-12-14",
-        "subject": "chore(release): 合并 dev 发布 v0.6.50"
-      },
-      {
-        "hash": "5cfed8ad2e8661aff5ae0479529d3b0815567f1c",
-        "date": "2026-12-14",
-        "subject": "docs(release): 定稿 v0.6.50 的双语发布说明"
-      },
-      {
-        "hash": "5f968903f6df6a15e060d9bc03d645a7996b1733",
-        "date": "2026-12-14",
-        "subject": "fix(ai): 完成事件测试改为断言真实结果并修好类型"
-      },
-      {
-        "hash": "a7b41de689058215d02012698df2194f75ed18a5",
-        "date": "2026-12-14",
-        "subject": "fix(runtime): 模型没报输入用量时，上下文圆环不再跳回接近 0%"
-      },
-      {
-        "hash": "b084eba2deb5779f387e167ab653633161c1e670",
-        "date": "2026-12-14",
-        "subject": "Merge remote-tracking branch 'origin/dev' into dev"
-      },
-      {
-        "hash": "c086f839ab9f4e5ee45af6d6ba9399a91a4909fb",
-        "date": "2026-12-14",
-        "subject": "Merge branch 'perf/windows-cold-start' into dev"
-      },
-      {
-        "hash": "feb32a83ddf6e65e961b64096b12d2f3339edabf",
-        "date": "2026-12-14",
-        "subject": "perf(desktop): 优化 Windows 冷启动、首屏骨架耗时与设置页滚动性能"
-      },
-      {
-        "hash": "4c225ce047c1b70232df923be5a872e39b57f560",
-        "date": "2026-12-14",
-        "subject": "feat(plugins): 新增编辑器经典与四季两个配色主题包"
-      },
-      {
-        "hash": "dc5c98c8cbf135f3367ba6d1db57fdf6fb0d207e",
-        "date": "2026-12-14",
-        "subject": "feat(appearance): 主题颜色满十款时收起，点「查看更多」在舞台里挑选"
-      },
-      {
-        "hash": "26258408380b929ea7990eab9cd385e049d07ebf",
-        "date": "2026-12-14",
-        "subject": "test(appearance): 插件外观流程测试不再把首次编译算进用例时限"
       }
     ],
     "2": [
