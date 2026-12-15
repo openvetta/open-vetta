@@ -5,7 +5,7 @@ import { Switch } from "@vetta-org/ui/switch";
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import type { AutomationNotifyWhen, AutomationRunTargetMode } from "../../../../shared/automation";
-import { NEW_SESSION_OPTION, type SchedulerTaskFieldsModel } from "../hooks/useSchedulerTaskFieldsModel";
+import { NEW_SESSION_OPTION, NO_AGENT_OPTION, type SchedulerTaskFieldsModel } from "../hooks/useSchedulerTaskFieldsModel";
 import { AutomationPromptField } from "./AutomationPromptField";
 import { FieldGroup, FieldRow, RowSelect } from "./AutomationFieldRows";
 import { ScheduleEditorView } from "./schedule-picker/ScheduleEditorView";
@@ -13,6 +13,7 @@ import { ScheduleEditorView } from "./schedule-picker/ScheduleEditorView";
 export interface SchedulerTaskFieldsViewProps extends SchedulerTaskFieldsModel {
 	readonly promptMinHeight: number;
 	readonly showClaw: boolean;
+	readonly showAgent: boolean;
 }
 
 const RUN_MODES: readonly AutomationRunTargetMode[] = ["new-session", "same-session"];
@@ -28,12 +29,14 @@ export function SchedulerTaskFieldsView({
 	projectOptions,
 	sessionOptions,
 	sessionsLoading,
+	agentOptions,
 	scheduleKinds,
 	scheduleSummary,
 	webhooks,
 	templateVariables,
 	showEnabled,
 	showClaw,
+	showAgent,
 	onChange,
 	onPromptChange,
 	onScheduleKindChange,
@@ -100,6 +103,18 @@ export function SchedulerTaskFieldsView({
 							disabled={sessionsLoading}
 							onChange={(sessionPath) =>
 								onChange({ sessionPath: sessionPath === NEW_SESSION_OPTION ? null : sessionPath })
+							}
+						/>
+					</FieldRow>
+				)}
+				{showAgent && (draft.runMode === "new-session" || draft.sessionPath === null) && (
+					<FieldRow label={t("form.agent")} hint={t("form.agentHint")}>
+						<RowSelect
+							ariaLabel={t("form.agent")}
+							options={agentOptions}
+							value={draft.agentProfileId ?? NO_AGENT_OPTION}
+							onChange={(agentProfileId) =>
+								onChange({ agentProfileId: agentProfileId === NO_AGENT_OPTION ? null : agentProfileId })
 							}
 						/>
 					</FieldRow>

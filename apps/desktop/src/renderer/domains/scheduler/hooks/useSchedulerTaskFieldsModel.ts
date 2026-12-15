@@ -1,10 +1,12 @@
 import { defaultConversationCwdAtom, projectsAtom, type SelectedSkill } from "@shared/store/atoms";
 import { useNavigate } from "@tanstack/react-router";
+import { listLibraryAgentProfiles } from "@vetta/agent-team";
 import { useAtomValue } from "jotai";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { AutomationScheduleKind, AutomationTemplateVariable } from "../../../../shared/automation";
 import { AUTOMATION_TEMPLATE_VARIABLES } from "../../../../shared/automation";
+import { useAgentTeamDirectoryDocument } from "../../conversation/components/new-session/agent-team-directory";
 import { type AutomationDraft, joinLeadingSkillToken, splitLeadingSkillToken } from "../automation-draft";
 import { defaultScheduleFor, SCHEDULE_KINDS } from "../components/schedule-picker/automation-schedule";
 import { describeSchedule } from "../components/schedule-picker/describe-schedule";
@@ -29,6 +31,8 @@ export interface SchedulerTaskFieldsModel {
 	/** 「同一个会话」可选的会话；首项固定是「开启一个新会话」。 */
 	readonly sessionOptions: readonly AutomationOption[];
 	readonly sessionsLoading: boolean;
+	/** 可指定的智能体；首项固定是「不指定」。 */
+	readonly agentOptions: readonly AutomationOption[];
 	readonly scheduleKinds: readonly { readonly kind: AutomationScheduleKind; readonly label: string }[];
 	readonly scheduleSummary: string;
 	readonly webhooks: readonly AutomationWebhookOption[];
@@ -42,6 +46,8 @@ export interface SchedulerTaskFieldsModel {
 
 /** 「开启一个新会话」在下拉里的取值；真实会话路径不会是空串。 */
 export const NEW_SESSION_OPTION = "";
+/** 「不指定智能体」在下拉里的取值；真实 Agent id 不会是空串。 */
+export const NO_AGENT_OPTION = "";
 
 interface UseSchedulerTaskFieldsModelOptions {
 	readonly value: AutomationDraft;
@@ -63,6 +69,7 @@ export function useSchedulerTaskFieldsModel({
 	const [sessions, setSessions] = useState<readonly AutomationOption[]>([]);
 	const [sessionsLoading, setSessionsLoading] = useState(false);
 	const [webhooks, setWebhooks] = useState<readonly AutomationWebhookOption[]>([]);
+	const agentDocument = useAgentTeamDirectoryDocument();
 
 	const sameSession = value.runMode === "same-session";
 	const { projectCwd } = value;
@@ -129,6 +136,19 @@ export function useSchedulerTaskFieldsModel({
 			sessionOptions.push({ value: value.sessionPath, label: t("form.sessionMissing") });
 		}
 
+		const agentOptions: AutomationOption[] = [{ value: NO_AGENT_OPTION, label: t("form.agentNone") }];
+		for (const agent of agentDocument ? listLibraryAgentProfiles(agentDocument) : []) {
+			agentOptions.push({ value: agent.id, label: agent.name });
+		}
+		// 已选的智能体被删除后仍显示出来，让用户看清并改选。
+		if (
+			value.agentProfileId &&
+			agentDocument &&
+			!agentOptions.some((option) => option.value === value.agentProfileId)
+		) {
+			agentOptions.push({ value: value.agentProfileId, label: t("form.agentMissing") });
+		}
+
 		return {
 			draft: value,
 			namePlaceholder: namePlaceholder ?? t("form.namePlaceholder"),
@@ -137,6 +157,7 @@ export function useSchedulerTaskFieldsModel({
 			projectOptions,
 			sessionOptions,
 			sessionsLoading,
+			agentOptions,
 			scheduleKinds: SCHEDULE_KINDS.map((kind) => ({ kind, label: t(`scheduleMode.${kind}`) })),
 			scheduleSummary: describeSchedule(value.schedule, t),
 			webhooks,
@@ -162,6 +183,7 @@ export function useSchedulerTaskFieldsModel({
 			},
 		};
 	}, [
+		agentDocument,
 		conversationCwd,
 		namePlaceholder,
 		navigate,

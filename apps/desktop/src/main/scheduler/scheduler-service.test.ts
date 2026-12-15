@@ -54,6 +54,24 @@ describe("SchedulerService", () => {
 		});
 	});
 
+	it("stores the chosen agent, rejects a blank one, and clears it with null", async () => {
+		const input = {
+			name: "Daily",
+			prompt: "Summarize",
+			schedule: { kind: "daily", hour: 9, minute: 0 } as const,
+			runTarget: { mode: "new-session", projectCwd: "C:/repo" } as const,
+			enabled: true,
+		};
+		const svc = service();
+		const created = await svc.createTask({ ...input, agentProfileId: "agent-7" });
+		expect(created.agentProfileId).toBe("agent-7");
+
+		await expect(svc.updateTask("task-1", { agentProfileId: "  " })).rejects.toThrow("Invalid agent selection.");
+
+		const cleared = await svc.updateTask("task-1", { agentProfileId: null });
+		expect(cleared).not.toHaveProperty("agentProfileId");
+	});
+
 	it("clears a suspension once the target changes and keeps explicit projects as given", async () => {
 		stored.tasks = [
 			{

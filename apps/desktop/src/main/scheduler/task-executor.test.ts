@@ -240,6 +240,25 @@ describe("automation task executor", () => {
 		expect(runtime.prompt).not.toHaveBeenCalled();
 	});
 
+	it("creates the session as the chosen agent when the task names one", async () => {
+		const { runtime } = fakeRuntime();
+		await executeTask(task({ agentProfileId: "agent-7" }), runtime, { trigger: "schedule" });
+
+		expect(mocks.createSession.mock.calls).toEqual([
+			[
+				{
+					cwd: PROJECT_CWD,
+					executionMode: "full-access",
+					agentMode: "work",
+					agentProfileId: "agent-7",
+					scenario: "automation",
+				},
+				"other",
+				"automation",
+			],
+		]);
+	});
+
 	it("creates the same-session conversation once and binds it after it lands on disk", async () => {
 		mocks.existing.add("C:/sessions/new.jsonl");
 		const { runtime } = fakeRuntime();
