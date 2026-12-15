@@ -35,7 +35,10 @@ import {
 } from "../../runtime-contracts/index.js";
 import { declareCodingAgentPlatformTools } from "../../tool-policy/platform-tool-declarations.js";
 import { CODING_AGENT_BACKGROUND_TASKS_OBSERVATION } from "../background/background-work-session-extension-contract.js";
-import { buildCodingAgentBackgroundCommandNotification } from "../background/notification.js";
+import {
+	buildCodingAgentBackgroundCommandNotification,
+	CODING_AGENT_BACKGROUND_TASK_NOTIFICATION,
+} from "../background/notification.js";
 import type { CodingAgentSandboxAuthorizationPort } from "../sandbox/authorization-contract.js";
 import { type CodingAgentSandboxTools, createCodingAgentSandboxTools } from "../sandbox/tool-registrations.js";
 
@@ -151,7 +154,7 @@ export class CodingAgentSessionExecutionRuntime {
 			void this.options.resourceContext
 				.deliverAsyncContext([
 					{
-						type: "task-notification",
+						type: CODING_AGENT_BACKGROUND_TASK_NOTIFICATION,
 						content: [{ type: "text", text: buildCodingAgentBackgroundCommandNotification(task) }],
 						modelVisible: true,
 						display: true,

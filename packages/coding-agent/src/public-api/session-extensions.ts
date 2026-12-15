@@ -35,6 +35,12 @@ export {
 	readCodingAgentBackgroundTasksObservation,
 } from "../execution/background/background-work-session-extension-contract.js";
 export {
+	CODING_AGENT_BACKGROUND_TASK_NOTIFICATION,
+	type CodingAgentBackgroundTaskNotification,
+	type CodingAgentBackgroundTaskOutcome,
+	readCodingAgentBackgroundTaskNotification,
+} from "../execution/background/notification.js";
+export {
 	CODING_AGENT_GOAL_CLEAR,
 	CODING_AGENT_GOAL_CREATE,
 	CODING_AGENT_GOAL_EXTENSION_ID,
