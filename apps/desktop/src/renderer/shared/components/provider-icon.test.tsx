@@ -21,6 +21,7 @@ const PROVIDER_SYMBOLS = [
 	"zhipu",
 	"opencode",
 	"magpie",
+	"cline",
 ] as const;
 
 describe("ProviderIcon", () => {

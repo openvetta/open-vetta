@@ -220,6 +220,7 @@ describe("随包内置快照", () => {
 	it("每家都有模型,且条目字段齐全", () => {
 		expect(Object.keys(MODELS_DEV_SNAPSHOT.providers).sort()).toEqual([
 			"claude",
+			"cline-pass",
 			"deepseek",
 			"gemini",
 			"grok",

@@ -280,3 +280,26 @@ describe("OpenCode Go 预设", () => {
 		]);
 	});
 });
+
+describe("ClinePass 预设", () => {
+	it("模型列表取自 Cline 的订阅阵容，而不是只列上游厂商 id 的 /models", async () => {
+		const calls: string[] = [];
+		const result = await fetchPresetModels(
+			def("cline-pass"),
+			"ck_test",
+			async (url) => {
+				calls.push(url);
+				return jsonResponse({
+					recommended: [{ id: "anthropic/claude-sonnet-5.5" }],
+					free: [{ id: "cline-free/nemotron-3.5-super-vl" }],
+					clinePass: [{ id: "cline-pass/glm-5.3" }, { id: "cline-pass/deepseek-v4-pro" }, { name: "no-id" }],
+				});
+			},
+			new AbortController().signal,
+			1000,
+		);
+
+		expect(calls).toEqual(["https://api.cline.bot/api/v1/ai/cline/recommended-models"]);
+		expect(result.models).toEqual([{ id: "cline-pass/deepseek-v4-pro" }, { id: "cline-pass/glm-5.3" }]);
+	});
+});
