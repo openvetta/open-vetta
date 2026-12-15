@@ -45,16 +45,16 @@ const manageSchema: PluginJsonSchema = {
 };
 
 const queryExamples: PluginAppActionExample<ShortcutsQueryInput>[] = [
-	{ description: "查看快捷键域说明与可用 id", input: { operation: "help" } },
-	{ description: "读取全局快捷键绑定", input: { operation: "get" } },
+	{ description: "View the shortcuts domain guide and available ids", input: { operation: "help" } },
+	{ description: "Read global shortcut bindings", input: { operation: "get" } },
 ];
 const manageExamples: PluginAppActionExample<ShortcutsManageInput>[] = [
 	{
-		description: "把新建会话改为 mod+shift+n",
+		description: "Change New Session to mod+shift+n",
 		input: { operation: "set-binding", id: "new-session", shortcut: "mod+shift+n" },
 	},
-	{ description: "恢复打开项目默认键", input: { operation: "reset-binding", id: "open-project" } },
-	{ description: "全部恢复默认全局绑定", input: { operation: "reset-all-bindings" } },
+	{ description: "Restore the default key for Open Project", input: { operation: "reset-binding", id: "open-project" } },
+	{ description: "Restore all global bindings to defaults", input: { operation: "reset-all-bindings" } },
 ];
 
 export function registerShortcutsActions(ctx: PluginContext): void {
@@ -62,10 +62,10 @@ export function registerShortcutsActions(ctx: PluginContext): void {
 	register<ShortcutsQueryInput>({
 		id: "shortcuts.query",
 		publicId: "shortcuts.query",
-		title: "查询快捷键设置",
-		summary: "读取设置 → 快捷键：全局应用快捷键绑定。",
+		title: "%action.shortcuts.query.title%",
+		summary: "%action.shortcuts.query.summary%",
 		description:
-			'对象参数；operation 为 "help" 或 "get"。对应设置 → 快捷键整页：全局应用快捷键。',
+			'Object argument; operation is "help" or "get". Matches the whole Settings → Shortcuts page: global app shortcuts.',
 		keywords: [
 			"快捷键",
 			"shortcut",
@@ -85,7 +85,7 @@ export function registerShortcutsActions(ctx: PluginContext): void {
 			if (input.operation === "help") {
 				return {
 					guidance:
-						"shortcuts 对应设置 → 快捷键整页。bindings：new-session / open-project / open-settings 等全局应用快捷键。",
+						"shortcuts covers the whole Settings → Shortcuts page. bindings: global app shortcuts such as new-session / open-project / open-settings.",
 					availableActions: ctx.official.shortcuts.listAvailableActions(),
 					actions: [
 						{ id: "shortcuts.query", inputSchema: querySchema, examples: queryExamples },
@@ -99,21 +99,21 @@ export function registerShortcutsActions(ctx: PluginContext): void {
 	register<ShortcutsManageInput>({
 		id: "shortcuts.manage",
 		publicId: "shortcuts.manage",
-		title: "修改快捷键设置",
-		summary: "修改设置 → 快捷键：全局应用快捷键绑定。",
+		title: "%action.shortcuts.manage.title%",
+		summary: "%action.shortcuts.manage.summary%",
 		description:
-			'对象参数；operation 为 "set-binding" | "reset-binding" | "reset-all-bindings"。',
+			'Object argument; operation is "set-binding" | "reset-binding" | "reset-all-bindings".',
 		keywords: ["快捷键", "shortcut", "重置快捷键", "keybinding"],
 		effect: "write",
 		approval: {
 			defaultPresentation: "shortcuts.set-binding",
 			presentations: [
-				{ id: "shortcuts.set-binding", title: "修改快捷键绑定确认", description: "展示并可编辑目标动作与组合键。" },
-				{ id: "shortcuts.reset-binding", title: "恢复单项快捷键确认", description: "确认将单个动作恢复默认键。" },
+				{ id: "shortcuts.set-binding", title: "Confirm shortcut binding change", description: "Show the target action and key combination and allow editing them." },
+				{ id: "shortcuts.reset-binding", title: "Confirm restoring one shortcut", description: "Confirm restoring a single action to its default key." },
 				{
 					id: "shortcuts.reset-all-bindings",
-					title: "恢复全部全局快捷键确认",
-					description: "确认将全部全局应用快捷键恢复默认。",
+					title: "Confirm restoring all global shortcuts",
+					description: "Confirm restoring all global app shortcuts to their defaults.",
 				},
 			],
 			presentationByOperation: {
