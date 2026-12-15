@@ -4,13 +4,13 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const electron = vi.hoisted(() => ({
-	setPath: vi.fn(),
-	start: vi.fn(),
+	paths: new Map<string, string>(),
+	reporterOptions: [] as unknown[],
 }));
 
 vi.mock("electron", () => ({
-	app: { setPath: electron.setPath },
-	crashReporter: { start: electron.start },
+	app: { setPath: (name: string, path: string) => electron.paths.set(name, path) },
+	crashReporter: { start: (options: unknown) => electron.reporterOptions.push(options) },
 }));
 
 import { CRASH_DUMP_DIR, listRecentCrashDumps, startLocalCrashReporter } from "./crash-dumps.js";
@@ -37,8 +37,8 @@ describe("startLocalCrashReporter", () => {
 	it("keeps dumps on this machine and never uploads them", () => {
 		startLocalCrashReporter();
 
-		expect(electron.setPath).toHaveBeenCalledWith("crashDumps", CRASH_DUMP_DIR);
-		expect(electron.start).toHaveBeenCalledWith({ uploadToServer: false });
+		expect(electron.paths.get("crashDumps")).toBe(CRASH_DUMP_DIR);
+		expect(electron.reporterOptions).toEqual([{ uploadToServer: false }]);
 	});
 });
 
