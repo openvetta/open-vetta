@@ -60,7 +60,7 @@ describe("AboutSettings", () => {
 			"https://github.com/openvetta/open-vetta",
 			"https://discord.gg/qGqkk22Vg9",
 			"https://x.com/openvetta",
-			"mailto:stwoyu8500@gmail.com",
+			"mailto:support@openvetta.com",
 		]);
 	});
 });

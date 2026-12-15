@@ -12,7 +12,7 @@ import { SquircleIcon } from "./SquircleIcon";
 const VETTA_DISCORD_URL = "https://discord.gg/qGqkk22Vg9";
 const VETTA_X_URL = "https://x.com/openvetta";
 const VETTA_WEBSITE_URL = "https://www.openvetta.com";
-const VETTA_EMAIL = "stwoyu8500@gmail.com";
+const VETTA_EMAIL = "support@openvetta.com";
 
 /** carbon:logo-discord；图标集未安装，单个图标直接内联。 */
 function DiscordLogo(): JSX.Element {
