@@ -31,7 +31,7 @@ describe("AgentSettingsService", () => {
 		});
 	});
 
-	it("atomically merges a partial update without dropping adjacent config", async () => {
+	it("atomically merges a partial update without dropping adjacent config and keeps vettaCli always enabled", async () => {
 		const updateConfig = vi.fn(async (update: (current: DesktopConfig) => DesktopConfig | Promise<DesktopConfig>) =>
 			update(createConfig()),
 		);
@@ -40,14 +40,14 @@ describe("AgentSettingsService", () => {
 			updateConfig,
 		});
 
-		await expect(service.setExperimental({ promptPrediction: true })).resolves.toEqual({
-			vettaCli: false,
+		await expect(service.setExperimental({ promptPrediction: true, vettaCli: false })).resolves.toEqual({
+			vettaCli: true,
 			promptPrediction: true,
 			agentSkills: true,
 		});
 		expect(await updateConfig.mock.results[0]?.value).toEqual({
 			...createConfig(),
-			experimental: { vettaCli: false, promptPrediction: true, agentSkills: true },
+			experimental: { vettaCli: true, promptPrediction: true, agentSkills: true },
 		});
 	});
 

@@ -4,7 +4,9 @@ All notable changes to `@vetta-org/theme-ui` are documented in this file.
 
 ## [Unreleased]
 
-## [0.4.0] — 2026-12-14
+- `DetailDrawer` 的嵌套浮层保护覆盖舞台浮层：详情抽屉上打开舞台时，按 Esc 或点击舞台不会再连带关闭背后的抽屉。
+
+## [0.4.0]
 
 - `EnvironmentShellRowView`：「更改」改为打开舞台，由组件自己管理开关。去掉 `onChange`，新增 `saving`、`error`、`onRefresh`；`labels.cancel` 换成 `labels.close`；去掉 `labels.posixHint`，改由每个候选的可选字段 `hint` 给出提示。
 - 设置页收敛说明图标，去掉对应的 props：`AboutSettingsView` 的 `updatesDescription` 与 `links[].description`；`ShortcutsSettingsView` 的 `shortcutActions[].description`；`PermissionsSettingsView` 的 `items[].description`；`GeneralSettingsView` 的 `labels.startAppGuideDescription`；`PetSettingsView` 的 `labels.showPetDescription`、`alwaysOnTopDescription`、`sizeDescription`、`autoModeDescription`、`actionsSectionDescription`。

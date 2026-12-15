@@ -262,7 +262,8 @@ export function normalizeExperimental(value: unknown): ExperimentalConfig {
 	}
 	const input = value as Record<string, unknown>;
 	return {
-		vettaCli: typeof input.vettaCli === "boolean" ? input.vettaCli : true,
+		// Vetta 应用操作默认开启且不可关闭，忽略旧配置里保存过的 false。
+		vettaCli: true,
 		promptPrediction: typeof input.promptPrediction === "boolean" ? input.promptPrediction : false,
 		agentSkills: typeof input.agentSkills === "boolean" ? input.agentSkills : true,
 	};

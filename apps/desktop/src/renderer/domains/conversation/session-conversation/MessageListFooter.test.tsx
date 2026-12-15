@@ -61,6 +61,7 @@ import {
 	modelImageInputNoticeBySessionAtom,
 	retryProgressAtom,
 } from "@shared/store/atoms";
+import { chatMessagesAtom, type ChatConversationItem } from "@shared/store/chat-atoms";
 import { MessageListFooter } from "./MessageListFooter";
 
 describe("MessageListFooter retry progress", () => {
@@ -148,5 +149,32 @@ describe("MessageListFooter model image input notice", () => {
 		renderFooter();
 
 		expect(screen.queryByText("small-vl 实际不支持图片输入")).toBeNull();
+	});
+
+	it("does not render a Codemode turn card even when the latest turn ran codemode", () => {
+		store.set(chatMessagesAtom, [
+			{ kind: "user", id: "u1", role: "user", deliveryPhase: "completed", text: "go" },
+			{
+				kind: "agent",
+				id: "a1",
+				role: "assistant",
+				phase: "completed",
+				blocks: [
+					{
+						type: "tool_call",
+						toolCallId: "cm-1",
+						toolName: "codemode",
+						args: { description: "read files", code: "return 1" },
+						status: "success",
+						result: "ok",
+						uiDetails: { codemode: { kind: "codemode", calls: [], durationMs: 20 } },
+					},
+				],
+			},
+		] as ChatConversationItem[]);
+
+		renderFooter();
+
+		expect(screen.queryByText(/Codemode/)).toBeNull();
 	});
 });

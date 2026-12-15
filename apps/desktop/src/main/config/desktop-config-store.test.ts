@@ -98,6 +98,19 @@ describe("输入框引用 MCP", () => {
 	});
 });
 
+describe("Vetta 应用操作始终开启", () => {
+	it("旧配置里写过 vettaCli: false 时读出仍为 true", async () => {
+		const store = await loadStoreWithConfig({
+			experimental: { vettaCli: false, promptPrediction: true, agentSkills: false },
+		});
+		expect((await store.readDesktopConfig()).experimental).toEqual({
+			vettaCli: true,
+			promptPrediction: true,
+			agentSkills: false,
+		});
+	});
+});
+
 it("persists and clears each session assistance preference independently", async () => {
 	const { mergeSessionAssistancePreferences } = await import("./session-assistance-preferences.js");
 	const store = await loadStoreWithConfig({ schemaVersion: 2 });

@@ -310,9 +310,9 @@ export const SETTINGS_SECTIONS = [
 	{ tab: "appshot", id: "appshot-permissions", title: "权限", titleKey: "section_appshot-permissions" },
 	{ tab: "spaces", id: "workspaces", title: "工作空间", titleKey: "section_workspaces" },
 	{ tab: "archive", id: "archived-list", title: "归档列表", titleKey: "section_archived-list" },
+	{ tab: "context", id: "agent-enhancements", title: "功能增强", titleKey: "section_agent-enhancements" },
 	{ tab: "context", id: "agent-personalization", title: "个性化", titleKey: "section_agent-personalization" },
 	{ tab: "context", id: "agent-images", title: "图片", titleKey: "section_agent-images" },
-	{ tab: "context", id: "agent-experimental", title: "扩展功能", titleKey: "section_agent-experimental" },
 	{ tab: "context", id: "agent-runtime", title: "运行时", titleKey: "section_agent-runtime" },
 	{ tab: "knowledge", id: "knowledge-processing", title: "后台加工", titleKey: "section_knowledge-processing" },
 	{ tab: "knowledge", id: "knowledge-actions", title: "手动操作", titleKey: "section_knowledge-actions" },
@@ -322,7 +322,6 @@ export const SETTINGS_SECTIONS = [
 		title: "实验性功能",
 		titleKey: "section_experimental-features",
 	},
-	{ tab: "experimental", id: "experimental-codemode", title: "Codemode", titleKey: "section_experimental-codemode" },
 	{ tab: "pet", id: "pet-display", title: "显示与窗口", titleKey: "section_pet-display" },
 	{ tab: "pet", id: "pet-behavior", title: "行为", titleKey: "section_pet-behavior" },
 	{ tab: "pet", id: "pet-actions", title: "动作", titleKey: "section_pet-actions" },
@@ -352,14 +351,21 @@ export function findSettingsSection(id: string): SettingsSectionRegistration | u
 export interface SettingsTabVisibilityContext {
 	isMac: boolean;
 	isWindows: boolean;
+	/** 仅当存在实验性功能配置项时展示「实验性功能」入口；缺省隐藏。 */
+	hasExperimentalFeatures?: boolean;
 }
 
-/** 标签可见性：平台维度的过滤规则集中在此，便于测试与复用。 */
+/** 标签可见性：平台与功能维度的过滤规则集中在此，便于测试与复用。 */
 export function filterVisibleSettingsTabs(
 	tabs: readonly SettingsTabRegistration[],
-	{ isMac, isWindows }: SettingsTabVisibilityContext,
+	{ isMac, isWindows, hasExperimentalFeatures = false }: SettingsTabVisibilityContext,
 ): readonly SettingsTabRegistration[] {
-	return tabs.filter((tab) => (!tab.macOnly || isMac) && (!tab.windowsOnly || isWindows));
+	return tabs.filter(
+		(tab) =>
+			(!tab.macOnly || isMac) &&
+			(!tab.windowsOnly || isWindows) &&
+			(tab.key !== "experimental" || hasExperimentalFeatures),
+	);
 }
 
 export type SettingsTabGroupSectionKey = SettingsTabGroupKey | "ungrouped";

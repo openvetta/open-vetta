@@ -3,17 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { getVettaHomePath, VETTA_HOME_ENV } from "@vetta/action-rpc";
 import { setClientVersion } from "@vetta/ai";
-import {
-	app,
-	type BrowserWindow,
-	dialog,
-	ipcMain,
-	nativeTheme,
-	powerMonitor,
-	protocol,
-	session,
-	shell,
-} from "electron";
+import { app, BrowserWindow, dialog, ipcMain, nativeTheme, powerMonitor, protocol, session, shell } from "electron";
 import { APP_RUNTIME_NAME } from "../shared/app-identity.js";
 import { stopAllOpenMarketplaceMcpRuntimes } from "./abilities/open-marketplace/open-marketplace-mcp-runtime-host.js";
 import { prewarmDesktopApplicationMcp } from "./agent-runtime/composition.js";
@@ -52,7 +42,7 @@ import { getImHost } from "./im-host/index.js";
 import { cleanupOldImageCaches } from "./image-cache/image-cache-service.js";
 import { registerAppIconIpc } from "./ipc/app-icon.js";
 import { syncAppshotGesture } from "./ipc/appshot.js";
-import { persistVettaCliPaths } from "./ipc/fs.js";
+import { disposeAllRemoteDirectoryWatchers, persistVettaCliPaths } from "./ipc/fs.js";
 import { registerI18nIpc } from "./ipc/i18n.js";
 import {
 	type IpcTeardown,
@@ -82,7 +72,7 @@ import { migrateLegacyPluginSettings } from "./plugins/plugin-legacy-settings-mi
 import { createDesktopPluginPackageOpenService } from "./plugins/plugin-package-open.js";
 import { PLUGIN_PROTOCOL_PRIVILEGES, registerPluginProtocols } from "./plugins/plugin-protocol.js";
 import { refreshDesktopProxy } from "./proxy/proxy-host.js";
-import { isQuitCleanupStarted, runQuitCleanup, setQuitCleanup } from "./quit-cleanup.js";
+import { executeBeforeQuit, setQuitCleanup } from "./quit-cleanup.js";
 import {
 	getDesktopRemoteAccessManager,
 	shutdownDesktopRemoteAccess,
@@ -99,6 +89,8 @@ import { initializeSandboxCapability } from "./sandbox/capability.js";
 import { createDesktopSchedulerDependencies } from "./scheduler/desktop-scheduler-wiring.js";
 import { initScheduler, shutdownScheduler } from "./scheduler/scheduler.js";
 import { initializeDesktopSchedulerService } from "./scheduler/scheduler-service.js";
+import { disposeSshPortForwardService } from "./ssh/port-forward-service.js";
+import { disposeSshRuntime } from "./ssh/ssh-runtime.js";
 import { registerThemeProtocol, THEME_PROTOCOL_PRIVILEGE } from "./themes/theme-protocol.js";
 import {
 	createTray,
@@ -942,6 +934,11 @@ app.on("window-all-closed", () => {
 // 之前先调用它——原因见该模块的注释。
 setQuitCleanup(async () => {
 	mainLog.info("quit cleanup started");
+	// 远程 SSH 监听、端口转发巡检与连接最先同步中止：既不让本地 ssh / helper / 转发子进程
+	// 残留，也立刻解除可能卡在 SSH I/O 或口令等待上的远程访问、会话创建与 disposeSharedRuntime。
+	disposeAllRemoteDirectoryWatchers();
+	disposeSshPortForwardService();
+	disposeSshRuntime();
 	await shutdownDesktopRemoteAccess();
 	await stopDesktopRemoteDesktopHost();
 	beginSharedRuntimeShutdown();
@@ -1026,9 +1023,19 @@ setQuitCleanup(async () => {
 // 硬 exit 会抢在 Squirrel.Mac 拉起 ShipIt 之前打死进程（见 quit-cleanup.ts）。
 app.on("before-quit", async (event) => {
 	if (isCliMode) return;
-	if (isQuitCleanupStarted()) return;
-	(app as typeof app & { isQuitting?: boolean }).isQuitting = true;
-	event.preventDefault();
-	await runQuitCleanup();
-	app.exit(0);
+	await executeBeforeQuit({
+		preventDefault: () => event.preventDefault(),
+		markQuitting: () => {
+			(app as typeof app & { isQuitting?: boolean }).isQuitting = true;
+		},
+		hideWindows: () => {
+			for (const win of BrowserWindow.getAllWindows()) {
+				if (!win.isDestroyed()) win.hide();
+			}
+		},
+		onTimeout: (timeoutMs) => {
+			mainLog.warn("quit cleanup timed out; forcing exit", { timeoutMs });
+		},
+		exit: (code) => app.exit(code),
+	});
 });
