@@ -3,6 +3,131 @@
   "byNo": {
     "1": [
       {
+        "hash": "4322ed5ea0f34bc97ed3c34af13eb14ad29ea65f",
+        "date": "2026-12-15",
+        "subject": "chore: 合并 dev 到 main"
+      },
+      {
+        "hash": "8542d4e35393595770407dfc0ddbafb44445231e",
+        "date": "2026-12-15",
+        "subject": "chore(remote-relay): 官方中继部署到项目账号，绑定 relay.openvetta.com"
+      },
+      {
+        "hash": "a29ac3063515f350e00e94a7eb1f3fdeb52ddbce",
+        "date": "2026-12-15",
+        "subject": "feat(contributor-cards): 合入 main 后自动生成并签发贡献者卡"
+      },
+      {
+        "hash": "42a968444301d303c08b6b6e2b621b338997ac11",
+        "date": "2026-12-15",
+        "subject": "feat(android): 默认中继改为 relay.openvetta.com，连接码查不到时再到旧中继查"
+      },
+      {
+        "hash": "eba43e1a4b61df4555597fdfcd276686c2d2fd4c",
+        "date": "2026-12-15",
+        "subject": "feat(ios): 默认中继改为 relay.openvetta.com，连接码查不到时再到旧中继查"
+      },
+      {
+        "hash": "7a0420c913dfa5fe1bb77bdf7aeaa240433f3da0",
+        "date": "2026-12-15",
+        "subject": "feat(desktop): 默认中继改为项目自有的 relay.openvetta.com，旧中继上的手机自动迁过来"
+      },
+      {
+        "hash": "43a80ac8dfcbe78ba97918d5ad5cd801b76dbdf3",
+        "date": "2026-12-15",
+        "subject": "fix(ios): 切换网络时改开新的中继连接不再先掉线"
+      },
+      {
+        "hash": "e14e84e3c5db96ea4ba675224f6b3f69fa9d7312",
+        "date": "2026-12-15",
+        "subject": "fix(ios): 回到前台立即验证连接，探测连续无应答即重连"
+      },
+      {
+        "hash": "545b340088794efbe28a86be0a2c9e35fb941bf4",
+        "date": "2026-12-15",
+        "subject": "fix(ios): 连接按入站静默判定断线并自动重连"
+      },
+      {
+        "hash": "96051e75f592b20687e7fb365fc34284d7746c9f",
+        "date": "2026-12-15",
+        "subject": "perf(desktop): 手机上的回复第一个字立即送出，不再等合并窗口"
+      },
+      {
+        "hash": "f2a9adae03037afa2620f3a07088fc7d06a7bcb7",
+        "date": "2026-12-15",
+        "subject": "fix(desktop): 消息发往手机最近在用的线路，而不是固定局域网优先"
+      },
+      {
+        "hash": "ef26b3993c22014f8119abc1ffa62c7442401fd3",
+        "date": "2026-12-15",
+        "subject": "fix(android): 回到前台立即验证连接，探测连续无应答即重连"
+      },
+      {
+        "hash": "fd00ebe762830add0e9d9f56d26ea790ca070565",
+        "date": "2026-12-15",
+        "subject": "fix(desktop): 手机离开局域网后，电脑不再继续往失效的连接里发消息"
+      },
+      {
+        "hash": "daded96c1b15bea5f7acf02a4a1ab800e54a1d3c",
+        "date": "2026-12-15",
+        "subject": "fix(desktop): 电脑睡眠唤醒或切换网络后立即重连中继"
+      },
+      {
+        "hash": "ae7a24bf5fe03ef58f80c17dedec2f5cf888b865",
+        "date": "2026-12-15",
+        "subject": "feat(desktop): 另一个 Vetta 抢占同一份配对时在远程连接设置页提示"
+      },
+      {
+        "hash": "512bcec9aefe32a093d6611e47bb5552ed3304da",
+        "date": "2026-12-15",
+        "subject": "fix(android): 连接按入站静默判定断线并自动重连"
+      },
+      {
+        "hash": "9b8ace4d6f0c113c88349a9b501ece20216bb1c8",
+        "date": "2026-12-15",
+        "subject": "fix(desktop): 中继链路静默即重连，被另一个实例顶替时退让 60 秒"
+      },
+      {
+        "hash": "0f9c8d3c72a9c0bafce8c935c380622434f48390",
+        "date": "2026-12-15",
+        "subject": "feat(remote-control): 传输层按入站静默判定断线，并透传关闭码"
+      },
+      {
+        "hash": "60c3d58d7e397b825f986c5c12cc1879527cf582",
+        "date": "2026-12-15",
+        "subject": "feat(desktop): 新增 ClinePass 内置模型服务商预设"
+      },
+      {
+        "hash": "49ace260da6330fe4f818abb199e6020214db30b",
+        "date": "2026-12-15",
+        "subject": "test(desktop): 供应商图标测试补上 Magpie"
+      },
+      {
+        "hash": "d2086a0b1d76fec874ad4909d10ccb9a986c50af",
+        "date": "2026-12-15",
+        "subject": "fix(desktop): OpenCode Go 预设按模型分协议，GPT 走 Responses，暂不支持的 Claude/Gemini 不再列出"
+      },
+      {
+        "hash": "23ddf5f767ba8e6fd21d8efefafccae33bf60354",
+        "date": "2026-12-15",
+        "subject": "fix(ai): OpenCode 请求的 User-Agent 报桌面端真实版本号"
+      },
+      {
+        "hash": "86e14741229786e8a45d29335dbf4177482117fe",
+        "date": "2026-12-15",
+        "subject": "Merge pull request #152 from SherkeyXD/opencode_missing_session_id"
+      },
+      {
+        "hash": "b2c17c78be0d8f2d2979fc215bf962ca4b4b485a",
+        "date": "2026-12-15",
+        "subject": "chore(release): 桌面端版本推进到 0.6.54"
+      },
+      {
+        "hash": "7ca8328103ee6c2d5ceb5df019d06a81e088298f",
+        "date": "2026-12-15",
+        "subject": "docs(release): v0.6.53 标记为已发布"
+      },
+      {
         "hash": "0262ce008df3312750ac2a471fab3bb43742988c",
         "date": "2026-12-15",
         "subject": "chore(release): 合并 dev 发布 v0.6.53"
@@ -376,131 +501,6 @@
         "hash": "2af80ee47a214f90dd307a93bd179dc649626ba4",
         "date": "2026-12-14",
         "subject": "feat(abilities): 筛选菜单的来源改为顶部按钮组，数量贴右对齐"
-      },
-      {
-        "hash": "c90fc97bc8f80cccba1afcb89e3748d893e78963",
-        "date": "2026-12-14",
-        "subject": "feat(ui): 下拉菜单改为紧凑的玻璃外观，并提供 glass / flat 两种变体"
-      },
-      {
-        "hash": "0dd7a89fa0f66814cf47e5fd181bbb78642bbf37",
-        "date": "2026-12-14",
-        "subject": "refactor(abilities): 能力页面的筛选改用通用下拉菜单"
-      },
-      {
-        "hash": "a1a02ce226a566a03b6549e1ebcf73554b4bb66b",
-        "date": "2026-12-14",
-        "subject": "feat(ui): 下拉菜单新增多选项 DropdownMenuCheckboxItem"
-      },
-      {
-        "hash": "213981275cab29fa5951248e125e435628730ba8",
-        "date": "2026-12-14",
-        "subject": "docs(adr): 记录模型端点可声明上下文由外部管理（ADR-0170）"
-      },
-      {
-        "hash": "23462d1ca76bc4316f9fc2a472f738f6dd4c28fb",
-        "date": "2026-12-14",
-        "subject": "feat(models): 模型服务商可声明上下文由外部管理，Vetta 不再对它自动压缩"
-      },
-      {
-        "hash": "6735a68934c41da9fe58653347bb47bbd4c76767",
-        "date": "2026-12-14",
-        "subject": "feat(abilities): 「个人」页把我的技能与通用技能分开"
-      },
-      {
-        "hash": "22fe99b6265a332c549d32844d1f635048fe2ebd",
-        "date": "2026-12-14",
-        "subject": "style(abilities): 顶部轮播的指示点移到插图右下角"
-      },
-      {
-        "hash": "78b0fed371b142b44320b497596f0e16c96b74db",
-        "date": "2026-12-14",
-        "subject": "feat(abilities): 能力条目只在标题旁标「已安装」，去掉信息行"
-      },
-      {
-        "hash": "1b62f77c60142076aa1066c85d97bb4b2ede10e4",
-        "date": "2026-12-14",
-        "subject": "feat(abilities): 能力市场条目显示作者、下载次数与已安装"
-      },
-      {
-        "hash": "6c2f148ba949586da67edf6a6718c271e27c41d6",
-        "date": "2026-12-14",
-        "subject": "feat(abilities): 能力页面按分类分组展示"
-      },
-      {
-        "hash": "a572879ea3de840b16aaf2639b219819132b9a53",
-        "date": "2026-12-14",
-        "subject": "revert(desktop): 撤销由脚本派生的 Windows 托盘图标"
-      },
-      {
-        "hash": "c2c7c75787e5af4cd44289fe126943c8323ed944",
-        "date": "2026-12-14",
-        "subject": "feat(settings): 命令 Shell 的说明按所用系统来写"
-      },
-      {
-        "hash": "3623b0d6a8224879bd61014ae179f4b812dae693",
-        "date": "2026-12-14",
-        "subject": "fix(settings): macOS 上 zsh 不再显示成「Bash 5」"
-      },
-      {
-        "hash": "d4e453a1323d4b47677ebf6eeb415826ed43b85b",
-        "date": "2026-12-14",
-        "subject": "fix(runtime-node): 查找 Git Bash 时固定按 Windows 路径规则拼接"
-      },
-      {
-        "hash": "89738e02bbaf1960c0c094d9c9a6ceacc53dd09f",
-        "date": "2026-12-14",
-        "subject": "feat(settings): 命令 Shell 的「更改」改为在舞台里选择"
-      },
-      {
-        "hash": "14d05432910cf4d06d9efe0b9bb0ea210eeebd6f",
-        "date": "2026-12-14",
-        "subject": "fix(codemode): 调用详情标明可滚动，并注明旧记录只有开头"
-      },
-      {
-        "hash": "af8ba4f860181d687a80f759ee4b25719adfff87",
-        "date": "2026-12-14",
-        "subject": "feat(plugins): 任务中途改要求后，插件的提示可跟着更新"
-      },
-      {
-        "hash": "8955a2060028e4967185bbab8c4192285ff6c554",
-        "date": "2026-12-14",
-        "subject": "feat(plugins): 执行前检查可设为必须通过，检查出故障时不放行工具"
-      },
-      {
-        "hash": "2f824f740d0eeffab216e0807f1e0876322fc0d9",
-        "date": "2026-12-14",
-        "subject": "fix(ai): 回复已完成但连接未关闭时，不再一直等待或误报失败"
-      },
-      {
-        "hash": "c0229ebe03536cb00f3d3205446b75967398671d",
-        "date": "2026-12-14",
-        "subject": "fix(agent): 用户喊停后，还没启动的工具不再执行"
-      },
-      {
-        "hash": "47875d07980f30b10e73690e72c4e258249f6d7b",
-        "date": "2026-12-14",
-        "subject": "fix(remote-control): 远程消息因会话忙被拒后，已上传的附件可直接重发"
-      },
-      {
-        "hash": "93bde95612b569f4b6d7cc51f5b1b3f379a3201e",
-        "date": "2026-12-14",
-        "subject": "fix(codemode): 调用详情完整显示参数和结果"
-      },
-      {
-        "hash": "16e110d7ebd27e8486b851b091389af6b4b1d395",
-        "date": "2026-12-14",
-        "subject": "fix(runtime-core): 重连等待期间发新消息，会话不再误显示为空闲"
-      },
-      {
-        "hash": "aca0de659dc3d6c59f93d768a44227836c86651a",
-        "date": "2026-12-14",
-        "subject": "fix(ai): 连接中断、流被截断类失败进入自动重试"
-      },
-      {
-        "hash": "e3fde682c1b17eaa9f73c5f72482e4a16056a6ad",
-        "date": "2026-12-14",
-        "subject": "fix(runtime-core): 立即发送的消息断流后不再一直显示停止按钮"
       }
     ],
     "2": [
@@ -1270,6 +1270,21 @@
       }
     ],
     "10": [
+      {
+        "hash": "912b9055dbab45212bb7c040c52aa95913451b77",
+        "date": "2026-12-15",
+        "subject": "test(ai,coding-agent): 补齐 opencode-go 环境变量、默认模型选择与 Google 请求边界测试"
+      },
+      {
+        "hash": "8015b8635e65b7a6315c69e40eaa41ab086ea94c",
+        "date": "2026-12-15",
+        "subject": "feat(desktop): 新增 OpenCode Go 内置模型服务商预设与目录快照"
+      },
+      {
+        "hash": "cba943190b3e576b88ef1b257cba4e9b7e0946fd",
+        "date": "2026-12-15",
+        "subject": "fix(ai): 为 OpenCode 请求补充 x-opencode-session 与 User-Agent 请求头"
+      },
       {
         "hash": "50a2b8621c23461721e00ef2a25b74b5dbb0ddf8",
         "date": "2026-12-10",

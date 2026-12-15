@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "generatedAt": "2026-12-15T07:59:09Z",
-  "head": "0262ce008df3312750ac2a471fab3bb43742988c",
+  "generatedAt": "2026-12-15T08:10:08Z",
+  "head": "4322ed5ea0f34bc97ed3c34af13eb14ad29ea65f",
   "cards": [
     {
       "no": 1,
@@ -10,7 +10,7 @@
       "tier": "core",
       "joined": "2026-02-26",
       "since": "v0.5.48",
-      "commits": 4472,
+      "commits": 4497,
       "firstCommit": "init: based by pi mono",
       "firstHash": "eaf7e9340a161297f19869341da44c00e499dc02",
       "seal": "4db397c74c5d1ee5cc38fe6b7f61569b189986e60841db309e854aa8f951f46810812dbea7e3c08310d4dca70594dbbcd0dfb715900e87631621e2d937e9ac03"
@@ -118,7 +118,7 @@
       "tier": "contributor",
       "joined": "2026-12-08",
       "since": "v0.6.46",
-      "commits": 8,
+      "commits": 11,
       "firstCommit": "fix(runtime-core): 队列上下文落盘前等待前置事件交付完成",
       "firstHash": "79735a3929912217872726facadb8d3ce84832c4",
       "seal": "7619f37ae3e469cf4978f2b39b21646d1687f031343afd78170546ac41d03d49da18ac6e5cbf432d5a89b390a69c8e93cbfc57287ca3f9b2657b97cb2a7dcf02"
