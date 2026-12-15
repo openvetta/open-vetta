@@ -54,6 +54,32 @@ describe("SchedulerService", () => {
 		});
 	});
 
+	it("keeps the stored agent when a patch does not mention it, and leaves it alone after a rejected update", async () => {
+		const svc = service();
+		const created = await svc.createTask({
+			name: "Daily",
+			prompt: "Summarize",
+			schedule: { kind: "daily", hour: 9, minute: 0 },
+			runTarget: { mode: "new-session", projectCwd: "C:/repo" },
+			agentProfileId: "agent-7",
+			enabled: true,
+		});
+		expect(stored.tasks.map((task) => task.agentProfileId)).toEqual(["agent-7"]);
+
+		await svc.updateTask(created.id, { name: "Renamed" });
+		expect(stored.tasks[0]).toMatchObject({ name: "Renamed", agentProfileId: "agent-7" });
+
+		for (const bad of ["", "  ", " agent-7 ", 7]) {
+			await expect(svc.updateTask(created.id, { agentProfileId: bad as never })).rejects.toThrow(
+				"Invalid agent selection.",
+			);
+		}
+		expect(stored.tasks[0]).toMatchObject({ name: "Renamed", agentProfileId: "agent-7" });
+
+		await svc.updateTask(created.id, { agentProfileId: null });
+		expect(stored.tasks[0]).not.toHaveProperty("agentProfileId");
+	});
+
 	it("stores the chosen agent, rejects a blank one, and clears it with null", async () => {
 		const input = {
 			name: "Daily",

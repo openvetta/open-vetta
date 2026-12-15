@@ -48,6 +48,7 @@
 		"sessionMissing": "绑定的会话已不存在",
 		"agent": "智能体",
 		"agentNone": "不指定（普通会话）",
+		"agentLoading": "正在加载智能体…",
 		"agentMissing": "所选智能体已不存在",
 		"agentHint": "每次新建的会话以该智能体的身份运行，使用它的人格与能力。",
 		"model": "模型",

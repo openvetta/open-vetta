@@ -1,3 +1,4 @@
+import { useAgentTeamDirectoryDocument } from "@domains/conversation/components/new-session/agent-team-directory";
 import { defaultConversationCwdAtom, projectsAtom, type SelectedSkill } from "@shared/store/atoms";
 import { useNavigate } from "@tanstack/react-router";
 import { listLibraryAgentProfiles } from "@vetta/agent-team";
@@ -6,7 +7,6 @@ import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { AutomationScheduleKind, AutomationTemplateVariable } from "../../../../shared/automation";
 import { AUTOMATION_TEMPLATE_VARIABLES } from "../../../../shared/automation";
-import { useAgentTeamDirectoryDocument } from "../../conversation/components/new-session/agent-team-directory";
 import { type AutomationDraft, joinLeadingSkillToken, splitLeadingSkillToken } from "../automation-draft";
 import { defaultScheduleFor, SCHEDULE_KINDS } from "../components/schedule-picker/automation-schedule";
 import { describeSchedule } from "../components/schedule-picker/describe-schedule";
@@ -140,13 +140,12 @@ export function useSchedulerTaskFieldsModel({
 		for (const agent of agentDocument ? listLibraryAgentProfiles(agentDocument) : []) {
 			agentOptions.push({ value: agent.id, label: agent.name });
 		}
-		// 已选的智能体被删除后仍显示出来，让用户看清并改选。
-		if (
-			value.agentProfileId &&
-			agentDocument &&
-			!agentOptions.some((option) => option.value === value.agentProfileId)
-		) {
-			agentOptions.push({ value: value.agentProfileId, label: t("form.agentMissing") });
+		// 名录还没加载完时先占位，避免已选的智能体显示成空白；加载后查不到才是「已不存在」。
+		if (value.agentProfileId && !agentOptions.some((option) => option.value === value.agentProfileId)) {
+			agentOptions.push({
+				value: value.agentProfileId,
+				label: agentDocument ? t("form.agentMissing") : t("form.agentLoading"),
+			});
 		}
 
 		return {

@@ -259,6 +259,28 @@ describe("automation task executor", () => {
 		]);
 	});
 
+	it("passes the agent when a same-session task creates its conversation, but not when it reopens a bound one", async () => {
+		const { runtime } = fakeRuntime();
+		const unbound = task({
+			agentProfileId: "agent-7",
+			runTarget: { mode: "same-session", projectCwd: CONVERSATION_CWD, sessionPath: null },
+		});
+		await executeTask(unbound, runtime, { trigger: "schedule" });
+		expect(mocks.createSession.mock.calls.map(([config]) => config)).toEqual([
+			{ cwd: CONVERSATION_CWD, executionMode: "full-access", agentMode: "work", agentProfileId: "agent-7" },
+		]);
+
+		mocks.createSession.mockClear();
+		mocks.existing.add("C:/sessions/bound.jsonl");
+		const bound = task({
+			agentProfileId: "agent-7",
+			runTarget: { mode: "same-session", projectCwd: CONVERSATION_CWD, sessionPath: "C:/sessions/bound.jsonl" },
+		});
+		await executeTask(bound, runtime, { trigger: "schedule" });
+		expect(mocks.createSession.mock.calls).toEqual([]);
+		expect(mocks.openSession.mock.calls.map(([path]) => path)).toEqual(["C:/sessions/bound.jsonl"]);
+	});
+
 	it("creates the same-session conversation once and binds it after it lands on disk", async () => {
 		mocks.existing.add("C:/sessions/new.jsonl");
 		const { runtime } = fakeRuntime();

@@ -48,6 +48,7 @@
 		"sessionMissing": "The bound session no longer exists",
 		"agent": "Agent",
 		"agentNone": "No agent (plain session)",
+		"agentLoading": "Loading agent…",
 		"agentMissing": "The selected agent no longer exists",
 		"agentHint": "Runs each new session as this agent, with its persona and abilities.",
 		"model": "Model",

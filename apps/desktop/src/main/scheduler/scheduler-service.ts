@@ -84,7 +84,11 @@ function assertFieldShapes(input: Record<string, unknown>): void {
 	if (input.notifyClaw !== undefined && typeof input.notifyClaw !== "boolean") {
 		throw invalid("notifyClaw must be a boolean.");
 	}
-	if (input.agentProfileId !== undefined && input.agentProfileId !== null && !isNonBlankString(input.agentProfileId)) {
+	if (
+		input.agentProfileId !== undefined &&
+		input.agentProfileId !== null &&
+		(!isNonBlankString(input.agentProfileId) || input.agentProfileId !== input.agentProfileId.trim())
+	) {
 		throw invalid("Invalid agent selection.");
 	}
 	if (input.schedule !== undefined) {
