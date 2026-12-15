@@ -13,8 +13,8 @@ export const CODING_AGENT_EXPERIMENTAL_CONFIGURATION = Object.freeze({
 	id: CODING_AGENT_EXPERIMENTAL_CONFIGURATION_ID,
 	schemaVersion: 1,
 	descriptor: {
-		title: "Experimental features",
-		description: "Features that are still being tuned and may change or be removed.",
+		title: "Codemode",
+		description: "Allow the model to script multiple tool calls in a sandbox.",
 		schema: {
 			type: "object",
 			additionalProperties: false,
@@ -24,7 +24,7 @@ export const CODING_AGENT_EXPERIMENTAL_CONFIGURATION = Object.freeze({
 			},
 		},
 		presentation: {
-			group: "experimental",
+			group: "enhancements",
 			order: ["codemode"],
 		},
 	},

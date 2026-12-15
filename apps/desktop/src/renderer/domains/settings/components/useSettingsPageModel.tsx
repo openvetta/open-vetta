@@ -18,6 +18,7 @@ import { parseWorkspaceViewRef, workspaceViewNavKey } from "../../plugins/runtim
 import { filterVisibleSettingsTabs, findSettingsSection, groupVisibleSettingsTabs, SETTINGS_TABS } from "../registry";
 import type { SettingsNavigationGroup, SettingsNavigationItem, SettingsPageModel } from "./types";
 import { useExtensionsSettingsModel } from "./useExtensionsSettingsModel";
+import { useRuntimeConfigurationModel } from "./useRuntimeConfigurationModel";
 
 export function useSettingsPageModel(): SettingsPageModel {
 	const { t } = useTranslation("settings");
@@ -70,10 +71,11 @@ export function useSettingsPageModel(): SettingsPageModel {
 		return () => setHeaderLeftSlot(null);
 	}, [setCommandMenuOpen, setHeaderLeftSlot, router, t, tCommon]);
 
+	const experimentalRuntimeConfiguration = useRuntimeConfigurationModel("experimental");
+	const hasExperimentalFeatures = experimentalRuntimeConfiguration.sections.length > 0;
 	const visibleTabRegistrations = useMemo(
-		() =>
-			filterVisibleSettingsTabs(SETTINGS_TABS, { isMac, isWindows }),
-		[],
+		() => filterVisibleSettingsTabs(SETTINGS_TABS, { isMac, isWindows, hasExperimentalFeatures }),
+		[hasExperimentalFeatures],
 	);
 	const validTabKeys = useMemo(
 		() => new Set(visibleTabRegistrations.map((tab) => tab.key)),
@@ -163,7 +165,7 @@ export function useSettingsPageModel(): SettingsPageModel {
 	);
 	const groups = useMemo<readonly SettingsNavigationGroup[]>(
 		() =>
-			groupVisibleSettingsTabs(SETTINGS_TABS, { isMac, isWindows }).map((section) => ({
+			groupVisibleSettingsTabs(SETTINGS_TABS, { isMac, isWindows, hasExperimentalFeatures }).map((section) => ({
 				key: section.key,
 				...(section.labelKey ? { label: t(section.labelKey) } : {}),
 				items: section.tabs.map((tab) => {
@@ -181,7 +183,7 @@ export function useSettingsPageModel(): SettingsPageModel {
 					};
 				}),
 			})),
-		[extensionEntries, toNavigationItem, t],
+		[extensionEntries, hasExperimentalFeatures, toNavigationItem, t],
 	);
 
 	return {

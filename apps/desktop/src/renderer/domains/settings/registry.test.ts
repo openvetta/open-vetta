@@ -74,12 +74,15 @@ describe("设置侧栏分组", () => {
 });
 
 describe("实验性功能入口", () => {
-	it("排在 Agent 组的最后，任何平台都可见", () => {
+	it("没有实验性功能时隐藏，有实验性功能时排在 Agent 组最后", () => {
 		const agent = SETTINGS_TABS.filter((tab) => tab.group === "agent");
 		expect(agent.at(-1)?.key).toBe("experimental");
-		expect(visibleKeys({})).toContain("experimental");
-		expect(visibleKeys({ isMac: true })).toContain("experimental");
-		expect(visibleKeys({ isWindows: true })).toContain("experimental");
+		expect(visibleKeys({})).not.toContain("experimental");
+		expect(visibleKeys({ isMac: true })).not.toContain("experimental");
+		expect(visibleKeys({ isWindows: true })).not.toContain("experimental");
+		expect(visibleKeys({ hasExperimentalFeatures: true })).toContain("experimental");
+		expect(visibleKeys({ isMac: true, hasExperimentalFeatures: true })).toContain("experimental");
+		expect(visibleKeys({ isWindows: true, hasExperimentalFeatures: true })).toContain("experimental");
 	});
 });
 

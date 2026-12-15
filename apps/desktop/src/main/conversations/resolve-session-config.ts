@@ -86,12 +86,11 @@ export async function resolveDesktopSessionConfig(
 	const desktopConfig = await readDesktopConfig();
 	const enableBackgroundTasks = source === "interactive" && scenario !== "batch";
 	const includeAgentSkills = config?.includeAgentSkills ?? desktopConfig.experimental?.agentSkills !== false;
-	const appendSystemPrompt =
-		isConversation && desktopConfig.experimental?.vettaCli === true
-			? config?.appendSystemPrompt
-				? `${config.appendSystemPrompt}\n\n${VETTA_CLI_GUIDANCE}`
-				: VETTA_CLI_GUIDANCE
-			: config?.appendSystemPrompt;
+	const appendSystemPrompt = isConversation
+		? config?.appendSystemPrompt
+			? `${config.appendSystemPrompt}\n\n${VETTA_CLI_GUIDANCE}`
+			: VETTA_CLI_GUIDANCE
+		: config?.appendSystemPrompt;
 	const agentMode = await resolveSessionAgentMode(
 		config?.sessionPath,
 		config?.agentMode ?? desktopConfig.defaultAgentMode ?? DEFAULT_AGENT_MODE,
