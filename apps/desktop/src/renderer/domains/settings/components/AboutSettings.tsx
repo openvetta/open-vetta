@@ -12,6 +12,7 @@ import { SquircleIcon } from "./SquircleIcon";
 const VETTA_DISCORD_URL = "https://discord.gg/qGqkk22Vg9";
 const VETTA_X_URL = "https://x.com/openvetta";
 const VETTA_WEBSITE_URL = "https://www.openvetta.com";
+const VETTA_CONTRIBUTORS_URL = "https://www.openvetta.com/contributors";
 const VETTA_EMAIL = "support@openvetta.com";
 
 /** carbon:logo-discord；图标集未安装，单个图标直接内联。 */
@@ -48,6 +49,13 @@ export function AboutSettings(): JSX.Element {
 			title: t("githubStar"),
 			actionLabel: t("githubStarAction"),
 			onOpen: openVettaGithub,
+		},
+		{
+			id: "contributors",
+			icon: <span aria-hidden className="icon-[mdi--account-group-outline] size-4" />,
+			title: t("aboutContributors"),
+			actionLabel: t("aboutContributorsAction"),
+			onOpen: openExternal(VETTA_CONTRIBUTORS_URL),
 		},
 		{
 			id: "discord",

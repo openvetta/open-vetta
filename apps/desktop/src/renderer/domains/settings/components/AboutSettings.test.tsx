@@ -41,7 +41,7 @@ describe("AboutSettings", () => {
 		expect(screen.getByTestId("updater-check")).toBeTruthy();
 	});
 
-	it("链接按官网、GitHub、Discord、X、邮箱排列，各自打开对应地址", async () => {
+	it("链接按官网、GitHub、贡献者、Discord、X、邮箱排列，各自打开对应地址", async () => {
 		const { openExternal } = await renderAbout();
 		const buttons = screen
 			.getAllByRole("button")
@@ -49,6 +49,7 @@ describe("AboutSettings", () => {
 				[
 					settings.aboutWebsiteAction,
 					settings.githubStarAction,
+					settings.aboutContributorsAction,
 					settings.aboutDiscordAction,
 					settings.aboutXAction,
 					settings.aboutEmailAction,
@@ -58,6 +59,7 @@ describe("AboutSettings", () => {
 		expect(openExternal.mock.calls.map(([url]) => url)).toEqual([
 			"https://www.openvetta.com",
 			"https://github.com/openvetta/open-vetta",
+			"https://www.openvetta.com/contributors",
 			"https://discord.gg/qGqkk22Vg9",
 			"https://x.com/openvetta",
 			"mailto:support@openvetta.com",
