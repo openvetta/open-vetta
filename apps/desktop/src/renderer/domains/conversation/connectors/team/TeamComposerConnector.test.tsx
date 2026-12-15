@@ -108,6 +108,7 @@ function model(overrides: Partial<TeamChatViewModel> = {}): TeamChatViewModel {
 		editorEnabled: true,
 		canSend: true,
 		workspace: { id: "team:1", cwd: "C:/workspace", runtimeIds: [] },
+		projectCwd: "C:/workspace",
 		pluginScenario: "conversation",
 		activeSessionId: "session-1",
 		sessions: [{ id: "session-1", label: "Conversation 1" }],
@@ -196,6 +197,55 @@ describe("TeamComposerConnector", () => {
 			"@research",
 		);
 		expect(viewActions.removeAttachment).toHaveBeenCalledWith("C:/workspace/brief.md");
+	});
+
+	it("远程项目里拖入本机文件，先复制进会话缓存再作为附件加入", async () => {
+		const stageLocalAttachments = vi.fn(async (_sessionId: string, sourcePaths: readonly string[]) =>
+			sourcePaths.map((sourcePath) => ({
+				sourcePath,
+				status: "staged" as const,
+				path: `/Users/me/.vetta/image-cache/session-1/attachments/ab12/${sourcePath.split("/").pop()}`,
+				sizeBytes: 1,
+			})),
+		);
+		const diagram = new File([new Uint8Array([1])], "diagram.png", { type: "image/png" });
+		Object.defineProperty(window, "vetta", {
+			configurable: true,
+			value: {
+				config: { get: vi.fn(async () => ({})) },
+				dialog: { stageLocalAttachments },
+				fs: { pathForFile: () => "/Users/me/Desktop/diagram.png" },
+			},
+		});
+		const viewActions = actions();
+		render(
+			<TeamComposerConnector
+				model={model({ projectCwd: "ssh://build-01/srv/app" })}
+				actions={viewActions}
+				workSurface={null}
+			/>,
+		);
+
+		await act(async () => {
+			captured.model?.dropZone.onDrop({
+				dataTransfer: { types: ["Files"], files: [diagram] },
+				preventDefault: vi.fn(),
+				stopPropagation: vi.fn(),
+			} as unknown as Parameters<InputBarModel["dropZone"]["onDrop"]>[0]);
+		});
+
+		expect(stageLocalAttachments.mock.calls).toEqual([["session-1", ["/Users/me/Desktop/diagram.png"]]]);
+		expect(vi.mocked(viewActions.addAttachments).mock.calls).toEqual([
+			[
+				[
+					{
+						path: "/Users/me/.vetta/image-cache/session-1/attachments/ab12/diagram.png",
+						name: "diagram.png",
+						kind: "image",
+					},
+				],
+			],
+		]);
 	});
 
 	it("maps Ctrl+Enter to steer while keeping Enter as followUp", () => {

@@ -62,7 +62,7 @@
     },
     "apps/desktop": {
       "name": "@vetta/desktop",
-      "version": "0.6.52",
+      "version": "0.6.53",
       "dependencies": {
         "@dagrejs/dagre": "^3.0.0",
         "@fontsource-variable/geist": "^5.2.8",
@@ -1166,7 +1166,7 @@
     },
     "packages/theme-ui": {
       "name": "@vetta-org/theme-ui",
-      "version": "0.3.1",
+      "version": "0.4.0",
       "dependencies": {
         "@codemirror/lang-css": "^6.3.1",
         "@codemirror/lang-html": "^6.4.11",

@@ -11,7 +11,7 @@ vi.mock("../config/desktop-config-store.js", () => ({
 	readConfigSync: () => ({ language: "zh" }),
 }));
 
-import { applyLanguagePreference, initAppLanguage, mainT } from "./index.js";
+import { applyLanguagePreference, initAppLanguage, mainT, onAppLanguageChanged } from "./index.js";
 
 describe("main i18n minimal resource bundle", () => {
 	it("resolves all namespaces used by main process synchronously in zh and en", () => {
@@ -27,5 +27,21 @@ describe("main i18n minimal resource bundle", () => {
 		expect(mainT("tray.showWindow")).toBe("Show Window");
 		expect(mainT("common:manageApproval.webhook.botSuffix")).not.toBe("manageApproval.webhook.botSuffix");
 		expect(mainT("settings:whTestTitle")).not.toBe("whTestTitle");
+	});
+
+	it("notifies language listeners only when the resolved language actually changes", () => {
+		initAppLanguage();
+		const notified: string[] = [];
+		const unsubscribe = onAppLanguageChanged((language) => notified.push(language));
+		try {
+			applyLanguagePreference("zh");
+			expect(notified).toEqual([]);
+			applyLanguagePreference("en");
+			expect(notified).toEqual(["en"]);
+			applyLanguagePreference("en");
+			expect(notified).toEqual(["en"]);
+		} finally {
+			unsubscribe();
+		}
 	});
 });

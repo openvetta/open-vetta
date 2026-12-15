@@ -135,10 +135,30 @@ export function getLanguageState(): LanguageState {
  * 持久化与广播由 ipc/i18n.ts 负责。
  */
 export function applyLanguagePreference(preference: LanguagePreference): LanguageState {
+	const previousLanguage = currentLanguage;
 	currentPreference = preference;
 	currentLanguage = resolveAppLanguage(preference, readSystemLocale());
 	void mainI18n.changeLanguage(currentLanguage);
+	if (currentLanguage !== previousLanguage) notifyAppLanguageChanged(currentLanguage);
 	return getLanguageState();
+}
+
+const languageListeners = new Set<(language: AppLanguage) => void>();
+
+/** 界面语言（解析后的 AppLanguage）变化时回调。主进程里按语言落盘的派生数据据此重算。 */
+export function onAppLanguageChanged(listener: (language: AppLanguage) => void): () => void {
+	languageListeners.add(listener);
+	return () => languageListeners.delete(listener);
+}
+
+function notifyAppLanguageChanged(language: AppLanguage): void {
+	for (const listener of [...languageListeners]) {
+		try {
+			listener(language);
+		} catch {
+			// 一个订阅者出错不该拦住切语言本身和其余订阅者。
+		}
+	}
 }
 
 /**

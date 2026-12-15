@@ -3,6 +3,7 @@ import {
 	type ConversationUserMessageViewModel,
 	createConversationAgentMessage,
 	createConversationUserMessage,
+	readConversationWakeReason,
 	reduceConversationMessageEvent,
 } from "@shared/conversation";
 import type {
@@ -218,6 +219,8 @@ function applyRuntimeEvent(state: ConversationFeedState, event: SessionEvent): C
 		}
 		case "conversation.message.appended":
 			return event.message.role === "user" ? commitUserMessage(state, event) : state;
+		case "conversation.context.appended":
+			return recordWakeReason(state, event);
 		case "model.request.started": {
 			const resolved = resolveTurnAssistant(state, event.turnId, event.timestamp);
 			const item = resolved.items[resolved.index] as AgentItem;
@@ -566,6 +569,21 @@ function resolveTurnAssistant(
 		startedAt: timestamp,
 	});
 	return { state, items: [...items, created], index: items.length };
+}
+
+/**
+ * Context committed before a reply produced anything is what started its Turn. Context the
+ * running reply takes in between tool calls changes nothing on screen.
+ */
+function recordWakeReason(
+	state: ConversationFeedState,
+	event: Extract<SessionEvent, { readonly type: "conversation.context.appended" }>,
+): ConversationFeedState {
+	const resolved = resolveTurnAssistant(state, event.turnId, event.timestamp);
+	const item = resolved.items[resolved.index] as AgentItem;
+	if (item.blocks.length > 0 || item.text) return state;
+	const wakeReasons = [...(item.wakeReasons ?? []), readConversationWakeReason(event.contextType, event.text)];
+	return withItems(resolved.state, replaceAt(resolved.items, resolved.index, { ...item, wakeReasons }));
 }
 
 /** Segment numbering matches history projection: one segment per user message in the Turn. */

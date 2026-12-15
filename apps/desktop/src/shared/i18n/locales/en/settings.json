@@ -411,7 +411,10 @@
     "installed": "Installed",
     "enabled": "Enabled",
     "disabled": "Disabled",
-    "pluginCount": "{{count}} plugin(s) installed"
+    "pluginCount": "{{count}} plugin(s) installed",
+    "commandDisabledTitle": "Command disabled",
+    "commandDisabledMessage": "\"{{plugin}}\" tried to run {{file}}, but you turned it off in the plugin settings.",
+    "openSettings": "Open Settings"
   },
   "extensions": {
     "title": "More options",

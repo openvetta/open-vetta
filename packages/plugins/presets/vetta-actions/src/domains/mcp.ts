@@ -120,13 +120,13 @@ const manageSchema: PluginJsonSchema = {
 };
 
 const queryExamples: PluginAppActionExample<McpQueryInput>[] = [
-	{ description: "列出全局 MCP", input: { operation: "list" } },
-	{ description: "列出全局加指定项目里的 MCP（标明来源）", input: { operation: "list", cwd: "/abs/project" } },
-	{ description: "查看指定 server", input: { operation: "get", name: "filesystem" } },
+	{ description: "List global MCP servers", input: { operation: "list" } },
+	{ description: "List global MCP servers plus those in a given project (with their source)", input: { operation: "list", cwd: "/abs/project" } },
+	{ description: "View a specific server", input: { operation: "get", name: "filesystem" } },
 ];
 const manageExamples: PluginAppActionExample<McpManageInput>[] = [
 	{
-		description: "添加 stdio MCP",
+		description: "Add a stdio MCP server",
 		input: {
 			operation: "upsert",
 			name: "filesystem",
@@ -134,7 +134,7 @@ const manageExamples: PluginAppActionExample<McpManageInput>[] = [
 		},
 	},
 	{
-		description: "只给这个项目添加 MCP（写入 <cwd>/.vetta/mcp.json，可随仓库提交；密钥用 ${VAR} 引用）",
+		description: "Add an MCP server for this project only (written to <cwd>/.vetta/mcp.json, which can be committed with the repository; reference secrets as ${VAR})",
 		input: {
 			operation: "upsert",
 			name: "docs",
@@ -143,7 +143,7 @@ const manageExamples: PluginAppActionExample<McpManageInput>[] = [
 			data: { command: "npx", args: ["-y", "docs-mcp"], env: { DOCS_TOKEN: "${DOCS_TOKEN}" } },
 		},
 	},
-	{ description: "禁用 MCP", input: { operation: "set-enabled", name: "filesystem", enabled: false } },
+	{ description: "Disable an MCP server", input: { operation: "set-enabled", name: "filesystem", enabled: false } },
 ];
 
 export function registerMcpActions(ctx: PluginContext): void {
@@ -151,10 +151,10 @@ export function registerMcpActions(ctx: PluginContext): void {
 	register<McpQueryInput>({
 		id: "mcp.query",
 		publicId: "mcp.query",
-		title: "查询 MCP 服务器",
-		summary: "列出或查看本地 MCP server 配置。",
+		title: "%action.mcp.query.title%",
+		summary: "%action.mcp.query.summary%",
 		description:
-			'对象参数；operation 为 "help"、"list" 或 "get"。headers/env 中的密钥字段会脱敏。不传 scope/cwd 只看全局；传 cwd（项目根）则把该项目的 MCP 一并列出并标明 scope，来自项目根 .mcp.json 的条目带 readOnly:true。',
+			'Object argument; operation is "help", "list", or "get". Secret fields in headers/env are redacted. Without scope/cwd only global servers are shown; with cwd (the project root) the project\'s MCP servers are listed too, each marked with its scope, and entries from the project root .mcp.json carry readOnly:true.',
 		keywords: ["mcp", "MCP", "服务器", "tools", "stdio", "http"],
 		effect: "read",
 		inputSchema: querySchema,
@@ -163,7 +163,7 @@ export function registerMcpActions(ctx: PluginContext): void {
 			if (input.operation === "help") {
 				return {
 					guidance:
-						"写操作使用 mcp.manage。会话会在下次 prompt 时按需 reload MCP。upsert 时 env/headers 中的密钥请省略，审批弹窗可让用户手填。scope 缺省为全局（~/.vetta/agent/mcp.json）；scope:\"project\" 必须同时传项目根 cwd，写入 <cwd>/.vetta/mcp.json，该文件会随仓库提交，所以密钥只能写成 ${VAR} 引用。项目根 .mcp.json 里的 server 只读（list/get 里 readOnly:true），不能经 mcp.manage 修改。",
+						"Use mcp.manage for writes. Sessions reload MCP as needed on the next prompt. For upsert, omit secrets in env/headers; the approval dialog lets the user enter them by hand. scope defaults to global (~/.vetta/agent/mcp.json); scope:\"project\" also requires the project root cwd and writes to <cwd>/.vetta/mcp.json, which is committed with the repository, so secrets can only be written as ${VAR} references. Servers in the project root .mcp.json are read-only (readOnly:true in list/get) and cannot be changed through mcp.manage.",
 					actions: [
 						{ id: "mcp.query", inputSchema: querySchema, examples: queryExamples },
 						{ id: "mcp.manage", inputSchema: manageSchema, examples: manageExamples },
@@ -177,18 +177,18 @@ export function registerMcpActions(ctx: PluginContext): void {
 	register<McpManageInput>({
 		id: "mcp.manage",
 		publicId: "mcp.manage",
-		title: "管理 MCP 服务器",
-		summary: "创建、更新、启用/禁用或删除 MCP server。",
+		title: "%action.mcp.manage.title%",
+		summary: "%action.mcp.manage.summary%",
 		description:
-			'对象参数；operation 为 "upsert"、"set-enabled" 或 "remove"。stdio 需 command；远程需 type:"http"（Streamable HTTP，首选）或 type:"sse"（旧式 HTTP+SSE，仅用于只提供 SSE 端点的服务器）与 url。env/headers 密钥勿写入参数，审批弹窗可手填。scope 缺省为全局；scope:"project" 必须传项目根 cwd，写入该项目的 .vetta/mcp.json（可随仓库提交，密钥须用 ${VAR} 引用）。set-enabled/remove 只给 cwd 不给 scope 时按名字自动定位，全局与项目同名则必须指明 scope。',
+			'Object argument; operation is "upsert", "set-enabled", or "remove". stdio needs command; remote needs type:"http" (Streamable HTTP, preferred) or type:"sse" (legacy HTTP+SSE, only for servers that offer just an SSE endpoint) plus url. Never put env/headers secrets in the arguments; the user can enter them in the approval dialog. scope defaults to global; scope:"project" requires the project root cwd and writes to that project\'s .vetta/mcp.json (can be committed with the repository, so secrets must be ${VAR} references). When set-enabled/remove get cwd but no scope, the server is located by name; if a global and a project server share the name, scope must be given.',
 		keywords: ["mcp", "MCP", "添加", "删除", "启用", "禁用", "command", "密钥", "env"],
 		effect: "write",
 		approval: {
 			defaultPresentation: "mcp.upsert",
 			presentations: [
-				{ id: "mcp.upsert", title: "创建或更新 MCP 服务确认", description: "展示 MCP 服务配置，允许用户编辑后确认。" },
-				{ id: "mcp.set-enabled", title: "启用/停用 MCP 服务确认", description: "展示 MCP 服务启用状态变更。" },
-				{ id: "mcp.remove", title: "删除 MCP 服务确认", description: "展示待删除的 MCP 服务。" },
+				{ id: "mcp.upsert", title: "Confirm creating or updating an MCP server", description: "Show the MCP server configuration and let the user edit it before confirming." },
+				{ id: "mcp.set-enabled", title: "Confirm enabling/disabling an MCP server", description: "Show the change to the MCP server's enabled state." },
+				{ id: "mcp.remove", title: "Confirm MCP server deletion", description: "Show the MCP server to delete." },
 			],
 			presentationByOperation: {
 				upsert: "mcp.upsert",

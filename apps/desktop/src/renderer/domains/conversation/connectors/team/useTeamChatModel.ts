@@ -19,6 +19,7 @@ import {
 	serializeInputSegments,
 } from "@shared/lib/input-tokens";
 import { persistBase64Images } from "@shared/lib/persist-input-images";
+import { prepareLocalAttachments } from "@shared/lib/remote-attachments";
 import { pathBasename } from "@shared/lib/utils";
 import { type ChatConversationItem, reasoningByModelAtom, selectedModelAtom } from "@shared/store/atoms";
 import { createActivityWorkspace } from "@shared/workspace/activity-workspace";
@@ -630,7 +631,9 @@ export function useTeamChatModel(
 	const selectFiles = useCallback(async () => {
 		if (!session && !createNewSession && !preferredSessionId) return;
 		const paths = await window.vetta.dialog.selectFiles(session?.cwd || undefined);
-		addAttachments(paths.map(toFileAttachment));
+		addAttachments(
+			await prepareLocalAttachments(paths.map(toFileAttachment), { cwd: session?.cwd, sessionId: session?.id }),
+		);
 	}, [addAttachments, createNewSession, preferredSessionId, session]);
 	const selectImages = useCallback(async () => {
 		if (!session && !createNewSession && !preferredSessionId) return;
@@ -1012,6 +1015,7 @@ export function useTeamChatModel(
 					!visiblePending,
 			),
 			workspace,
+			projectCwd: session?.cwd ?? null,
 			pluginScenario,
 			activeSessionId: session?.id ?? (routeHandoff || pending ? (preferredSessionId ?? null) : null),
 			runtimeSessionIds,
