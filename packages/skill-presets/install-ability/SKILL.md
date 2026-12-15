@@ -1,6 +1,6 @@
 ---
 name: install-ability
-description: 在本机 Vetta 中安装能力——插件（plugin）、Skill 与 MCP 服务器。用户说「装一个插件 / install plugin / 从能力市场安装 / 加一个 MCP server / 配置 MCP / 装个 skill」，或插件装完没生效、需要 reload、pending 版本没应用时使用。不用于安装 npm 依赖、IDE 插件、浏览器扩展，也不用于开发插件（那是 plugin-dev）或创作 Skill（那是 create-skill）。
+description: Install plugins, Skills, and MCP servers into this Vetta app. Use when the user asks to install a plugin, install from the capability market, add or configure an MCP server, or add a skill (e.g. "install plugin", "装一个插件", "加一个 MCP server", "装个 skill"), or when an installed plugin has not taken effect, needs a reload, or has a pending version that was not applied. Not for npm dependencies, IDE plugins, or browser extensions; not for developing a plugin (use plugin-dev) or authoring a Skill (use create-skill).
 metadata:
   version: 1.0.0
   author: Vetta

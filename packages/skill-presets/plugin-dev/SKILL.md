@@ -1,6 +1,6 @@
 ---
 name: plugin-dev
-description: 创建、修改或调试 Vetta 桌面插件。用户说「做个插件 / 写个 Vetta 插件 / 改一下我的插件 / plugin.json / 插件装上没效果、调试插件」，或要在空目录里从零起一个插件工程时使用。不用于安装别人已发布的插件（那是 install-ability）或创作 Skill（那是 create-skill）。
+description: Create, modify, or debug a Vetta desktop plugin. Use when the user wants to build a plugin, write a Vetta plugin, change their own plugin, edit plugin.json, or debug a plugin that does not take effect after install (e.g. "make a plugin", "做个插件", "改一下我的插件"), or wants to scaffold a plugin project from an empty directory. Not for installing a published plugin (use install-ability) or authoring a Skill (use create-skill).
 metadata:
   version: 1.0.0
   author: Vetta
