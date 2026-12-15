@@ -3,6 +3,66 @@
   "byNo": {
     "1": [
       {
+        "hash": "3b73ad6f7686a2132d7ec9815adcf5de03e5bdea",
+        "date": "2026-12-15",
+        "subject": "chore(release): 合并 dev 发布 v0.6.54"
+      },
+      {
+        "hash": "7854506d42d7d87e17e765c52a79451729372ae8",
+        "date": "2026-12-15",
+        "subject": "docs(release): 定稿 v0.6.54 的双语发布说明"
+      },
+      {
+        "hash": "5f332e5a00f2ae2e34e2358afbf59d7709c2578c",
+        "date": "2026-12-15",
+        "subject": "test(desktop): 崩溃转储测试改为断言 Electron 记下的状态"
+      },
+      {
+        "hash": "73f01961f14b30c25c1a06c41a0d64389b005bae",
+        "date": "2026-12-15",
+        "subject": "test(ai): 经可选方法守卫调用 anthropicAdapter.streamSimple，修复类型检查"
+      },
+      {
+        "hash": "38ac9176b74ff80eb1f9e4affc48b0ed2ef1d999",
+        "date": "2026-12-15",
+        "subject": "feat(windows): 启动失败时弹窗说明原因并指向日志目录"
+      },
+      {
+        "hash": "ac82d6185cfb79bcb368fb48d2c9feea37ffb086",
+        "date": "2026-12-15",
+        "subject": "feat(diagnostics): 原生崩溃在本地留存转储并随诊断包导出"
+      },
+      {
+        "hash": "fbf45cad96c1dc29c89c6a441295d4b4731617a4",
+        "date": "2026-12-15",
+        "subject": "feat(android): 应用图标换成故障 V"
+      },
+      {
+        "hash": "9463f39b45483a8c8426c66d49a72a82457aaa32",
+        "date": "2026-12-15",
+        "subject": "feat(ios): 应用图标换成故障 V"
+      },
+      {
+        "hash": "333ff0bb3c1f168dd6fc47dea898a292b7f335b1",
+        "date": "2026-12-15",
+        "subject": "fix(ai): 模型拒绝关闭思考时改为省略 thinking 重发"
+      },
+      {
+        "hash": "7e58314701da874580567c775098c5921c646cb5",
+        "date": "2026-12-15",
+        "subject": "feat(settings): 关于页加「Vetta 的贡献者」入口"
+      },
+      {
+        "hash": "d24e4cb66a7a46a0da510f95f525643ecf402b0f",
+        "date": "2026-12-15",
+        "subject": "chore(settings): 关于页官方邮箱改为 support@openvetta.com"
+      },
+      {
+        "hash": "b7c374dab8f8d377ab9119f4b8d957fe10a54652",
+        "date": "2026-12-15",
+        "subject": "fix(ai): 自定义 Claude 4.6+ 模型未勾选推理时也走自适应思考"
+      },
+      {
         "hash": "4322ed5ea0f34bc97ed3c34af13eb14ad29ea65f",
         "date": "2026-12-15",
         "subject": "chore: 合并 dev 到 main"
@@ -441,66 +501,6 @@
         "hash": "bdf1e0785028a937baecaacd63f7e3a5fc7fdfbf",
         "date": "2026-12-14",
         "subject": "feat(plugins): 插件可以把本机服务接到已配置的模型服务商前面"
-      },
-      {
-        "hash": "986ce1699b646bd46dd9f94af54b5e6aff4a25e8",
-        "date": "2026-12-14",
-        "subject": "feat(coding-agent): 每次模型调用前可由宿主决定请求去向"
-      },
-      {
-        "hash": "47103141ffae9ffe09ad647812ef7446b9587958",
-        "date": "2026-12-14",
-        "subject": "feat(ai): 适配器标明请求是否发往网关地址"
-      },
-      {
-        "hash": "e9c64364f1e45eaec05bd1c6539bfda8c3b70edc",
-        "date": "2026-12-14",
-        "subject": "docs(plugins): 补充配色主题手册，并更新文档站的 Plugin API 版本表"
-      },
-      {
-        "hash": "95a00f97824dcfddda7c8fe797d618496afd265f",
-        "date": "2026-12-14",
-        "subject": "feat(plugin-tools): 只带主题的插件可以校验、打包和上架"
-      },
-      {
-        "hash": "8e5f7bc6193865f1454e054a40b5caf080703c95",
-        "date": "2026-12-14",
-        "subject": "feat(plugins): 插件可以携带配色主题，在外观设置里挑选"
-      },
-      {
-        "hash": "660d564b1e17b4849408fa9c712232d5c313e46b",
-        "date": "2026-12-14",
-        "subject": "feat(desktop): Windows 任务栏固定项与快捷方式跟随应用图标"
-      },
-      {
-        "hash": "af285cbe4f3fafa90f20eea90eafa67e8ff89e85",
-        "date": "2026-12-14",
-        "subject": "fix(desktop): macOS 退出后 Dock 保留用户选的应用图标"
-      },
-      {
-        "hash": "94002408f77a31cc4b5bc1958f2c3316fd6c4797",
-        "date": "2026-12-14",
-        "subject": "feat(settings): 主题颜色的选中态改为蓝色描边"
-      },
-      {
-        "hash": "7d349b5592e02601f0215226d6d3d90e1fba1c8c",
-        "date": "2026-12-14",
-        "subject": "feat(settings): 精简设置页的说明图标"
-      },
-      {
-        "hash": "42f2fc2c9bc25929144216d4252dff9c69edd4ba",
-        "date": "2026-12-14",
-        "subject": "feat(desktop): 托盘图标换成「故障 V」"
-      },
-      {
-        "hash": "bd2248bb867cc40034922ebe3c8d356ae4d8248c",
-        "date": "2026-12-14",
-        "subject": "feat(abilities): 「能力来源」改用舞台展示"
-      },
-      {
-        "hash": "2af80ee47a214f90dd307a93bd179dc649626ba4",
-        "date": "2026-12-14",
-        "subject": "feat(abilities): 筛选菜单的来源改为顶部按钮组，数量贴右对齐"
       }
     ],
     "2": [
