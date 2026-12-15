@@ -54,7 +54,7 @@ function buildCatalog(overrides?: {
 					},
 					presentation: { group: "enhancements", order: ["codemode"] },
 				},
-				defaultValue: { codemode: "off" },
+				defaultValue: { codemode: "prefer" },
 				value: { codemode: overrides?.codemode ?? "auto" },
 				redactedPaths: [],
 				appliedLayerIds: [],

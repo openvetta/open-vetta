@@ -29,7 +29,7 @@ export const CODING_AGENT_EXPERIMENTAL_CONFIGURATION = Object.freeze({
 		},
 	},
 	codec: { decode: decodeCodingAgentExperimentalConfiguration },
-	defaultValue: { codemode: "off" },
+	defaultValue: { codemode: "prefer" },
 	apply: "next-turn",
 } satisfies RuntimeConfigurationDefinition<CodingAgentExperimentalConfiguration>);
 

@@ -99,7 +99,7 @@ export function AgentSettingsView({
 	const codemodeField = runtimeConfiguration.sections
 		.find((section) => section.configurationId === CODEMODE_CONFIGURATION_ID)
 		?.fields.find((field) => field.path.join(".") === CODEMODE_PATH.join("."));
-	const codemodeLevel: CodemodeLevel = isCodemodeLevel(codemodeField?.value) ? codemodeField.value : "off";
+	const codemodeLevel: CodemodeLevel = isCodemodeLevel(codemodeField?.value) ? codemodeField.value : "prefer";
 
 	const loadOnDemandField = runtimeConfiguration.sections
 		.find((section) => section.configurationId === TOOLS_CONFIGURATION_ID)
