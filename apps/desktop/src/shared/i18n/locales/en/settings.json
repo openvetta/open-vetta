@@ -137,6 +137,7 @@
     "actionFailed": "That action failed. Try again.",
     "loadFailed": "Remote access status is temporarily unavailable. Try again shortly.",
     "connectionFailed": "Phone connections are temporarily unavailable. Try again shortly.",
+    "relayConflict": "Another Vetta on this computer, such as a development build, uses the same pairings, so phones keep switching between the two. Keep only one of them running.",
     "approvals": {
       "title": "Phones waiting for approval",
       "description": "Allow it only if the phone shows the same code.",

@@ -1,0 +1,68 @@
+# Recounts contributors from main's git history, signs each card with Ed25519 and
+# publishes JSON to the orphan branch `contributor-cards`. See scripts/contributor-cards/README.md.
+# The workflow never writes to main.
+
+name: contributor-cards
+
+on:
+  push:
+    branches:
+      - main
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+# Runs queue instead of cancelling, so a half-finished publish is never abandoned.
+concurrency:
+  group: contributor-cards
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    name: generate + publish
+    runs-on: ubuntu-latest
+    env:
+      DATA_DIR: ${{ github.workspace }}/cards-data
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0 # full history and tags
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check out the data branch
+        run: |
+          if git rev-parse --verify -q refs/remotes/origin/contributor-cards >/dev/null; then
+            git worktree add -B contributor-cards "$DATA_DIR" origin/contributor-cards
+          else
+            git worktree add --orphan -b contributor-cards "$DATA_DIR"
+          fi
+
+      - name: Generate
+        env:
+          CARD_SIGNING_KEY: ${{ secrets.CARD_SIGNING_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node scripts/contributor-cards/generate.mjs --data-dir "$DATA_DIR" --ref origin/main --repo "$GITHUB_REPOSITORY"
+
+      - name: Verify seals
+        run: node scripts/contributor-cards/generate.mjs --verify "$DATA_DIR"
+
+      - name: Publish
+        working-directory: ${{ env.DATA_DIR }}
+        run: |
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No changes to publish."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore: update contributor cards"
+          git push origin contributor-cards

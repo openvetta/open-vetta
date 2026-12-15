@@ -161,7 +161,7 @@ remote desktop host negotiation already pending
 
 ```powershell
 Invoke-WebRequest -UseBasicParsing `
-  "https://relay.flowerwine.dpdns.org/health" |
+  "https://relay.openvetta.com/health" |
   Select-Object -ExpandProperty Content
 ```
 

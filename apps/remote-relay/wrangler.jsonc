@@ -1,12 +1,12 @@
 {
 	"$schema": "./node_modules/wrangler/config-schema.json",
 	"name": "vetta-remote-relay",
-	"account_id": "0357cf29270289865e31d10d38ffecec",
+	"account_id": "44ea80b9cebc58ee22570b7d71830811",
 	"main": "src/index.ts",
 	"compatibility_date": "2026-03-10",
 	"workers_dev": true,
 	"routes": [
-		{ "pattern": "relay.flowerwine.dpdns.org", "custom_domain": true }
+		{ "pattern": "relay.openvetta.com", "custom_domain": true }
 	],
 	"observability": {
 		"enabled": true,

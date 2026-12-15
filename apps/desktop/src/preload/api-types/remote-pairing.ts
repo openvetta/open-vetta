@@ -46,6 +46,8 @@ export interface RemotePairingState {
 	defaultRelayBaseUrl?: string;
 	vaultAvailable: boolean;
 	error?: string;
+	/** Another Vetta on this machine holds the same pairings and keeps taking the relay. */
+	relayConflict?: boolean;
 }
 
 /** A relay that works, one too old for connection codes, one on another protocol, or none that answered. */
