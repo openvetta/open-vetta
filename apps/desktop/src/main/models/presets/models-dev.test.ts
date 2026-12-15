@@ -188,6 +188,7 @@ describe("随包内置快照", () => {
 			"grok",
 			"kimi",
 			"openai",
+			"opencode-go",
 			"qwen",
 			"zai",
 		]);

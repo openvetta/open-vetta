@@ -180,9 +180,10 @@ export function parseOpenAICompatibleModel(raw: OpenAICompatibleModel | string):
 	const contextWindow = raw.context_length ?? raw.max_context_length ?? rich?.contextWindow;
 	const reasoning = raw.supports_reasoning ?? rich?.reasoning;
 	const vision = raw.supports_image_in ?? (rich?.vision ? true : undefined);
+	const name = raw.display_name ?? rich?.name;
 	return {
 		id: raw.id,
-		...(raw.display_name ? { name: raw.display_name } : {}),
+		...(name ? { name } : {}),
 		...(reasoning === undefined ? {} : { reasoning }),
 		...(rich?.reasoningLevels?.length ? { reasoningLevels: rich.reasoningLevels } : {}),
 		...(vision === undefined ? {} : { input: vision ? ["text", "image"] : ["text"] }),
