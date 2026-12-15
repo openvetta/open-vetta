@@ -3,6 +3,21 @@
   "byNo": {
     "1": [
       {
+        "hash": "8ba895ab775ae3ffab043e26d09293288205185b",
+        "date": "2026-12-15",
+        "subject": "chore(release): 合并 dev 发布 v0.6.54"
+      },
+      {
+        "hash": "a6b79a0624b320064539f5bface3ee658242f5a7",
+        "date": "2026-12-15",
+        "subject": "docs(release): v0.6.54 说明补上多账号中转缓存修复"
+      },
+      {
+        "hash": "96ea6c1f740abc978e70c34d6041d45dfe65bbb8",
+        "date": "2026-12-15",
+        "subject": "fix(ai): Anthropic 请求按会话带 metadata.user_id，让中转号池固定账号"
+      },
+      {
         "hash": "ab0f50e33b9a3814e36b9601a848aa531f417b6b",
         "date": "2026-12-15",
         "subject": "chore(release): 合并 dev 发布 v0.6.54"
@@ -486,21 +501,6 @@
         "hash": "26258408380b929ea7990eab9cd385e049d07ebf",
         "date": "2026-12-14",
         "subject": "test(appearance): 插件外观流程测试不再把首次编译算进用例时限"
-      },
-      {
-        "hash": "c6bc1d6116caf9da73a402962d4c06a61dac5960",
-        "date": "2026-12-14",
-        "subject": "docs(plugins): 手册补充随包背景与装饰件的写法"
-      },
-      {
-        "hash": "5c2e52ba916ace5db7959f869dda27157501cea8",
-        "date": "2026-12-14",
-        "subject": "feat(plugin-tools): 上架检查覆盖背景与装饰件图片，示例插件带上三种外观"
-      },
-      {
-        "hash": "58941ff8580ce6fc27c3efd0816444a73e14d7da",
-        "date": "2026-12-14",
-        "subject": "feat(appearance): 插件随包的背景图、纹理与装饰件可以在外观设置里挑选"
       }
     ],
     "2": [
