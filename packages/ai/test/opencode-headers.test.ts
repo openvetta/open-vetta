@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { createGoogleClient } from "../src/providers/google/client.js";
+import { describe, expect, it, vi } from "vitest";
+import { getEnvApiKey } from "../src/env-api-keys.js";
 import { resolveOpenAIResponsesHeaders } from "../src/providers/openai-responses/request.js";
 import { streamSimple } from "../src/stream.js";
 import type { Api, Context, FetchFunction, Model } from "../src/types.js";
@@ -93,6 +93,20 @@ function anthropicSse(): Response {
 	]);
 }
 
+function googleSse(): Response {
+	return createSseResponse([
+		`data: ${JSON.stringify({
+			candidates: [
+				{
+					content: { role: "model", parts: [{ text: "hi" }] },
+					finishReason: "STOP",
+				},
+			],
+			usageMetadata: { promptTokenCount: 1, candidatesTokenCount: 1, totalTokenCount: 2 },
+		})}\n\n`,
+	]);
+}
+
 function createCapturingFetch(responseFactory: () => Response): {
 	fetch: FetchFunction;
 	capturedHeaders: Headers[];
@@ -178,24 +192,39 @@ describe("OpenCode Go session and User-Agent headers", () => {
 		expect(headers["User-Agent"]).toBe("Vetta/1.0");
 	});
 
-	it("includes x-opencode-session and Vetta User-Agent on google-generative-ai client headers", () => {
+	it("sends x-opencode-session and Vetta User-Agent on google-generative-ai HTTP requests", async () => {
+		const { fetch, capturedHeaders } = createCapturingFetch(googleSse);
 		const model = makeModel("google-generative-ai", {
-			provider: "opencode",
+			provider: "opencode-go",
 			id: "gemini-4-argon",
 			baseUrl: "https://opencode.ai/inference/go/google/v1beta",
 		});
 
-		const client = createGoogleClient({
-			model,
-			context: sampleContext,
-			options: { apiKey: "oc_sk_test", sessionId: "ses_google_7" },
-		});
-		const httpOptions = (
-			client as unknown as { apiClient: { clientOptions: { httpOptions?: { headers?: Record<string, string> } } } }
-		).apiClient.clientOptions.httpOptions;
+		vi.stubGlobal("fetch", fetch);
+		try {
+			const result = await streamSimple(model, sampleContext, {
+				apiKey: "oc_sk_test",
+				sessionId: "ses_google_7",
+			}).result();
 
-		expect(httpOptions?.headers?.["x-opencode-session"]).toBe("ses_google_7");
-		expect(httpOptions?.headers?.["User-Agent"]).toBe("Vetta/1.0");
+			expect(result.stopReason).toBe("stop");
+			expect(capturedHeaders).toHaveLength(1);
+			expect(capturedHeaders[0]?.get("x-opencode-session")).toBe("ses_google_7");
+			expect(capturedHeaders[0]?.get("user-agent")).toBe("Vetta/1.0");
+		} finally {
+			vi.unstubAllGlobals();
+		}
+	});
+
+	it("resolves OPENCODE_API_KEY for opencode-go via getEnvApiKey", () => {
+		const previous = process.env.OPENCODE_API_KEY;
+		process.env.OPENCODE_API_KEY = "oc_sk_env_test";
+		try {
+			expect(getEnvApiKey("opencode-go")).toBe("oc_sk_env_test");
+		} finally {
+			if (previous === undefined) delete process.env.OPENCODE_API_KEY;
+			else process.env.OPENCODE_API_KEY = previous;
+		}
 	});
 
 	it("preserves explicit caller headers case-insensitively without duplicates", async () => {
