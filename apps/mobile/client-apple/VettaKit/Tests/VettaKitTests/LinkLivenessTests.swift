@@ -21,4 +21,60 @@ import Testing
 		let slightlyLate = [11_900, 23_800].map { onTime.tick(at: Double($0)) }
 		#expect(slightlyLate == [false, true], "under two seconds late is still on time")
 	}
+
+	@Test func backInTheForegroundAnUnansweredProbeReplacesTheLink() async throws {
+		let (desktop, manager) = makeManager()
+		var answering = true
+		desktop.onRequest = { connection, request in
+			if answering { try? connection.respond(requestId: request.requestId, success: true, payload: [:]) }
+		}
+		manager.start()
+		#expect(await eventually { manager.snapshot.isUsable })
+
+		manager.setForeground(false)
+		manager.setForeground(true)
+		manager.refresh()
+		await sleep(ms: 300)
+		#expect(desktop.acceptors.count == 1, "a link that answers is kept")
+
+		answering = false
+		manager.setForeground(false)
+		manager.setForeground(true)
+		manager.refresh()
+		#expect(await eventually { desktop.acceptors.count == 2 })
+		answering = true
+		#expect(await eventually { manager.snapshot.isUsable })
+		manager.stop()
+	}
+
+	@Test func twoSamplesInARowWithoutAnAnswerReplaceTheLinkButOneDoesNot() async throws {
+		let (desktop, manager) = makeManager(rttSampleIntervalMs: 20)
+		var requests = 0
+		var answerEveryOther = true
+		desktop.onRequest = { connection, request in
+			requests += 1
+			if answerEveryOther, requests % 2 == 0 { return }
+			if !answerEveryOther { return }
+			try? connection.respond(requestId: request.requestId, success: true, payload: [:])
+		}
+		manager.start()
+		#expect(await eventually { manager.snapshot.isUsable })
+		await sleep(ms: 800)
+		#expect(requests >= 4)
+		#expect(desktop.acceptors.count == 1, "every other sample answered")
+
+		answerEveryOther = false
+		#expect(await eventually { desktop.acceptors.count == 2 })
+		manager.stop()
+	}
+
+	private func makeManager(rttSampleIntervalMs: Double = 60_000) -> (FakeDesktop, ChannelManager) {
+		let link = makeLink()
+		let desktop = FakeDesktop()
+		desktop.mobileIdentityKey = link.identity.publicKey
+		var options = ChannelManagerOptions(desktop: desktopRecord(desktop, relay: nil), link: link, createTransport: desktop.createTransport)
+		options.probeTimeoutMs = 100
+		options.rttSampleIntervalMs = rttSampleIntervalMs
+		return (desktop, ChannelManager(options: options))
+	}
 }
