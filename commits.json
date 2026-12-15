@@ -1,0 +1,1315 @@
+{
+  "schema": 1,
+  "byNo": {
+    "1": [
+      {
+        "hash": "0262ce008df3312750ac2a471fab3bb43742988c",
+        "date": "2026-12-15",
+        "subject": "chore(release): 合并 dev 发布 v0.6.53"
+      },
+      {
+        "hash": "647b78eb5f8ede34f78f626ee34bfff0c055a3bc",
+        "date": "2026-12-15",
+        "subject": "docs(release): 定稿 v0.6.53 的双语发布说明"
+      },
+      {
+        "hash": "0212ae101ee8cbed66a102ffa686cba8146cbbac",
+        "date": "2026-12-15",
+        "subject": "test(desktop): 语言切换通知改为断言收到的语言序列"
+      },
+      {
+        "hash": "eb4829eab7e850f7947d526da1106d5c3abe5355",
+        "date": "2026-12-15",
+        "subject": "test(runtime-core): 登记 conversation.context.appended 的生产者"
+      },
+      {
+        "hash": "b9fc59e7eeeff5d1000d014734bdf8aa7fd81a8c",
+        "date": "2026-12-15",
+        "subject": "chore: 同步 bun.lock 中 theme-ui 版本号至 0.4.0"
+      },
+      {
+        "hash": "01105cb449cba8e3bb0cd31eb938f3c3437e162e",
+        "date": "2026-12-15",
+        "subject": "fix(desktop): 远程项目里附加的本机文件先复制进会话缓存，AI 才读得到"
+      },
+      {
+        "hash": "9d769243de965f205e3b10836aa40defb8732073",
+        "date": "2026-12-15",
+        "subject": "refactor(desktop): 会话缓存目录的路径计算收成一个函数"
+      },
+      {
+        "hash": "38d66222d2eaefd22e980a46b562fd2d1a12c6ab",
+        "date": "2026-12-15",
+        "subject": "fix(runtime-ssh): Windows 本机连远程项目时能读到粘贴的图片"
+      },
+      {
+        "hash": "859fc6de70ae818076ad637d7c05c509b008797f",
+        "date": "2026-12-15",
+        "subject": "fix(skill-presets): install-ability 与 plugin-dev 的正文改为英文"
+      },
+      {
+        "hash": "fa3e2c3ab0f22e4d858c163aa3533828be4a5f8b",
+        "date": "2026-12-15",
+        "subject": "feat(desktop): 后台任务唤醒 agent 后的续跑回复与上一条合并显示"
+      },
+      {
+        "hash": "6d4545c9df9887ab8fbb6d0f92da843683979cb3",
+        "date": "2026-12-15",
+        "subject": "feat(coding-agent): 后台任务通知可读回命令与结束方式"
+      },
+      {
+        "hash": "2e9b4859be68e344c69769fc0c1bd7e13a8f0cd6",
+        "date": "2026-12-15",
+        "subject": "feat(runtime-core): 展示给用户的上下文随回合发给宿主，历史保留其文本"
+      },
+      {
+        "hash": "f5b7ee5824e45c8e39e87327cc5867cb36e74f94",
+        "date": "2026-12-15",
+        "subject": "chore(vetta-actions): 版本升到 0.1.4"
+      },
+      {
+        "hash": "94717dfe4cf8550dd3681f862b0124018721d6da",
+        "date": "2026-12-15",
+        "subject": "fix(vetta-actions): 动作元数据给模型的部分改为英文，授权弹窗文案跟随界面语言"
+      },
+      {
+        "hash": "6ed1f1c7259474bf781947f74eff2929f75649a6",
+        "date": "2026-12-15",
+        "subject": "fix(app-actions): 宿主返回给模型的帮助与授权回执改为英文"
+      },
+      {
+        "hash": "8eb3fd4d4a6496d3be4b2b5916544581bd70df4b",
+        "date": "2026-12-15",
+        "subject": "fix(plugins): 插件命令被禁用时的提示跟随界面语言"
+      },
+      {
+        "hash": "743a79e20c4c24614d5a03e3da715921cfa56bb7",
+        "date": "2026-12-15",
+        "subject": "feat(plugins): 插件 Action 的 title/summary 支持 %key%，按界面语言解析"
+      },
+      {
+        "hash": "e9980a1ae5773454c4141b26cd88559b6aa12ccd",
+        "date": "2026-12-15",
+        "subject": "fix(agent-teams): 插件预设智能体与团队的名字、描述按界面语言落盘"
+      },
+      {
+        "hash": "2cb7f1bde322b57cb32172ce9a499eb1b451cf27",
+        "date": "2026-12-15",
+        "subject": "fix(vetta-ui-design): 分享包不含版本历史的提示跟随界面语言"
+      },
+      {
+        "hash": "c6ad1a36e9d51096eb0b568a68d0e52e9b23ef62",
+        "date": "2026-12-15",
+        "subject": "fix(skill-presets): install-ability 与 plugin-dev 的技能描述改为英文"
+      },
+      {
+        "hash": "afa1500af203e5e9fadeaa2cf31dbeccc5907130",
+        "date": "2026-12-15",
+        "subject": "fix(plugins): 插件名不再以 %plugin.name% 占位符外露"
+      },
+      {
+        "hash": "8369b2ce4077c1d89a7b0119b942f6132b4d8959",
+        "date": "2026-12-14",
+        "subject": "chore(release): 桌面端版本推进到 0.6.53"
+      },
+      {
+        "hash": "321a99792e0cba43c55b47383c37153d9437bb8e",
+        "date": "2026-12-14",
+        "subject": "docs(release): v0.6.52 标记为已发布"
+      },
+      {
+        "hash": "c13d94e101fcafa0447b1727fd376ce416cfffb4",
+        "date": "2026-12-14",
+        "subject": "chore(release): 合并 main 的 v0.6.52 发版提交回 dev"
+      },
+      {
+        "hash": "e569b1dc8312ade83fd2334555aefecbb7a5b988",
+        "date": "2026-12-14",
+        "subject": "chore(release): 定版并发布 theme-ui 0.4.0"
+      },
+      {
+        "hash": "3a8af188c20f1a925386b689ae741db319c6b97e",
+        "date": "2026-12-14",
+        "subject": "chore(release): 合并 dev 发布 v0.6.52"
+      },
+      {
+        "hash": "4ec704632fd9fca4d77f0c594a5699f7c7951cdd",
+        "date": "2026-12-14",
+        "subject": "docs(release): 定稿 v0.6.52 的双语发布说明"
+      },
+      {
+        "hash": "f0aa1ec15927e926b51e1241e760ad294088470d",
+        "date": "2026-12-14",
+        "subject": "chore: 同步 bun.lock 中 capability-sdk 版本号至 0.2.1"
+      },
+      {
+        "hash": "48dcecaed85d03df2a95811690db2efe957ad6ca",
+        "date": "2026-12-14",
+        "subject": "feat(desktop): 重构后台任务活动面板为紧凑列表与详情舞台，并统一顶部状态胶囊高度"
+      },
+      {
+        "hash": "d788873a386980221f800ba19e6cfc1866587dee",
+        "date": "2026-12-14",
+        "subject": "fix(desktop): 调度任务正文预览卡改为左文右钮首行对齐"
+      },
+      {
+        "hash": "8bc1884786e8890f23919a7b11f1270242cd5715",
+        "date": "2026-12-14",
+        "subject": "refactor(desktop): 外观审批收敛为单一居中舞台并移除重复实现"
+      },
+      {
+        "hash": "9b075b6499b3cd7f680e5a36b6b5d6ce8dadd066",
+        "date": "2026-12-14",
+        "subject": "fix(desktop): 将侧边抽屉形式的 action 授权统一改为居中舞台"
+      },
+      {
+        "hash": "d51e56e7ad48a300519b9ef78283bffb69a7c887",
+        "date": "2026-12-14",
+        "subject": "fix(theme-ui): 结构切分线统一按 --border 的 60% 画"
+      },
+      {
+        "hash": "fa8a6fa2fa825f3ce88ea8ae2cfd08226ea04e64",
+        "date": "2026-12-14",
+        "subject": "chore(release): 桌面端版本推进到 0.6.52"
+      },
+      {
+        "hash": "dee6386cc8f9c2366cac22429ecd49bfd8186a27",
+        "date": "2026-12-14",
+        "subject": "docs(release): v0.6.51 标记为已发布"
+      },
+      {
+        "hash": "19ce4e3f2d7cabbaf19b3497a4f2796deec2c434",
+        "date": "2026-12-14",
+        "subject": "chore(release): 合并 dev 发布 v0.6.51"
+      },
+      {
+        "hash": "b0852c2f6f1d3ff4e8527bcaeab93d1505909159",
+        "date": "2026-12-14",
+        "subject": "docs(release): 定稿 v0.6.51 的双语发布说明"
+      },
+      {
+        "hash": "9e9d0c4b6d9299eb69263ed4b7979c2a7189eca5",
+        "date": "2026-12-14",
+        "subject": "style(desktop): 侧边栏「更多」工作空间按钮改用加粗三点"
+      },
+      {
+        "hash": "91178398f691dd42780a9d8af1d6710659bec735",
+        "date": "2026-12-14",
+        "subject": "fix(desktop): 工作模式图标不再因 Tailwind 扫描范围而消失"
+      },
+      {
+        "hash": "a33ef53107d7c241ae8bcf8c371ba207cd256006",
+        "date": "2026-12-14",
+        "subject": "chore(release): 桌面端版本推进到 0.6.51"
+      },
+      {
+        "hash": "e13c2d84a647d13d6942072eda77aa7eda930c25",
+        "date": "2026-12-14",
+        "subject": "docs(release): v0.6.50 标记为已发布"
+      },
+      {
+        "hash": "f41e13ed03b1002e40dffe506d57048a54e70cea",
+        "date": "2026-12-14",
+        "subject": "chore(release): 合并 dev 发布 v0.6.50"
+      },
+      {
+        "hash": "2041b11adbaa558424975c94873f1344b4e9a544",
+        "date": "2026-12-14",
+        "subject": "fix(desktop): 补签前先把 Apple 证书链挂进钥匙串搜索列表"
+      },
+      {
+        "hash": "310f2cfba58cb49aad4f550b4ef3b45ff7682847",
+        "date": "2026-12-14",
+        "subject": "chore(release): 合并 dev 发布 v0.6.50"
+      },
+      {
+        "hash": "0575d59af4b28a0b1f2fcf737297c853db178dcf",
+        "date": "2026-12-14",
+        "subject": "fix(desktop): 打包时给 Dock 图标插件补 Developer ID 签名"
+      },
+      {
+        "hash": "f8bd9a133cb5e84d7bd403eb5d4abf5772693849",
+        "date": "2026-12-14",
+        "subject": "chore(release): 定版并发布 capability-sdk 0.2.1、plugin-sdk 0.3.24、plugin-vite 0.2.5 与 plugin-cli 0.1.11"
+      },
+      {
+        "hash": "9b92ce531c311cf99e20e721005387c36589ce17",
+        "date": "2026-12-14",
+        "subject": "chore(release): 合并 dev 发布 v0.6.50"
+      },
+      {
+        "hash": "fe1a96beba2efd9f032e417c4d73d11639c8a34f",
+        "date": "2026-12-14",
+        "subject": "fix(desktop): Dock 图标插件不再漏签，macOS 公证可通过"
+      },
+      {
+        "hash": "3a274c570b4329c22e12e476c742eb19b40901e5",
+        "date": "2026-12-14",
+        "subject": "chore(release): 合并 dev 发布 v0.6.50"
+      },
+      {
+        "hash": "5cfed8ad2e8661aff5ae0479529d3b0815567f1c",
+        "date": "2026-12-14",
+        "subject": "docs(release): 定稿 v0.6.50 的双语发布说明"
+      },
+      {
+        "hash": "5f968903f6df6a15e060d9bc03d645a7996b1733",
+        "date": "2026-12-14",
+        "subject": "fix(ai): 完成事件测试改为断言真实结果并修好类型"
+      },
+      {
+        "hash": "a7b41de689058215d02012698df2194f75ed18a5",
+        "date": "2026-12-14",
+        "subject": "fix(runtime): 模型没报输入用量时，上下文圆环不再跳回接近 0%"
+      },
+      {
+        "hash": "b084eba2deb5779f387e167ab653633161c1e670",
+        "date": "2026-12-14",
+        "subject": "Merge remote-tracking branch 'origin/dev' into dev"
+      },
+      {
+        "hash": "c086f839ab9f4e5ee45af6d6ba9399a91a4909fb",
+        "date": "2026-12-14",
+        "subject": "Merge branch 'perf/windows-cold-start' into dev"
+      },
+      {
+        "hash": "feb32a83ddf6e65e961b64096b12d2f3339edabf",
+        "date": "2026-12-14",
+        "subject": "perf(desktop): 优化 Windows 冷启动、首屏骨架耗时与设置页滚动性能"
+      },
+      {
+        "hash": "4c225ce047c1b70232df923be5a872e39b57f560",
+        "date": "2026-12-14",
+        "subject": "feat(plugins): 新增编辑器经典与四季两个配色主题包"
+      },
+      {
+        "hash": "dc5c98c8cbf135f3367ba6d1db57fdf6fb0d207e",
+        "date": "2026-12-14",
+        "subject": "feat(appearance): 主题颜色满十款时收起，点「查看更多」在舞台里挑选"
+      },
+      {
+        "hash": "26258408380b929ea7990eab9cd385e049d07ebf",
+        "date": "2026-12-14",
+        "subject": "test(appearance): 插件外观流程测试不再把首次编译算进用例时限"
+      },
+      {
+        "hash": "c6bc1d6116caf9da73a402962d4c06a61dac5960",
+        "date": "2026-12-14",
+        "subject": "docs(plugins): 手册补充随包背景与装饰件的写法"
+      },
+      {
+        "hash": "5c2e52ba916ace5db7959f869dda27157501cea8",
+        "date": "2026-12-14",
+        "subject": "feat(plugin-tools): 上架检查覆盖背景与装饰件图片，示例插件带上三种外观"
+      },
+      {
+        "hash": "58941ff8580ce6fc27c3efd0816444a73e14d7da",
+        "date": "2026-12-14",
+        "subject": "feat(appearance): 插件随包的背景图、纹理与装饰件可以在外观设置里挑选"
+      },
+      {
+        "hash": "f3ee73ae09d696e580e1bcae8f8a64a4909a7b9d",
+        "date": "2026-12-14",
+        "subject": "feat(plugin-sdk): 清单可以声明随包的背景与装饰件"
+      },
+      {
+        "hash": "bdf1e0785028a937baecaacd63f7e3a5fc7fdfbf",
+        "date": "2026-12-14",
+        "subject": "feat(plugins): 插件可以把本机服务接到已配置的模型服务商前面"
+      },
+      {
+        "hash": "986ce1699b646bd46dd9f94af54b5e6aff4a25e8",
+        "date": "2026-12-14",
+        "subject": "feat(coding-agent): 每次模型调用前可由宿主决定请求去向"
+      },
+      {
+        "hash": "47103141ffae9ffe09ad647812ef7446b9587958",
+        "date": "2026-12-14",
+        "subject": "feat(ai): 适配器标明请求是否发往网关地址"
+      },
+      {
+        "hash": "e9c64364f1e45eaec05bd1c6539bfda8c3b70edc",
+        "date": "2026-12-14",
+        "subject": "docs(plugins): 补充配色主题手册，并更新文档站的 Plugin API 版本表"
+      },
+      {
+        "hash": "95a00f97824dcfddda7c8fe797d618496afd265f",
+        "date": "2026-12-14",
+        "subject": "feat(plugin-tools): 只带主题的插件可以校验、打包和上架"
+      },
+      {
+        "hash": "8e5f7bc6193865f1454e054a40b5caf080703c95",
+        "date": "2026-12-14",
+        "subject": "feat(plugins): 插件可以携带配色主题，在外观设置里挑选"
+      },
+      {
+        "hash": "660d564b1e17b4849408fa9c712232d5c313e46b",
+        "date": "2026-12-14",
+        "subject": "feat(desktop): Windows 任务栏固定项与快捷方式跟随应用图标"
+      },
+      {
+        "hash": "af285cbe4f3fafa90f20eea90eafa67e8ff89e85",
+        "date": "2026-12-14",
+        "subject": "fix(desktop): macOS 退出后 Dock 保留用户选的应用图标"
+      },
+      {
+        "hash": "94002408f77a31cc4b5bc1958f2c3316fd6c4797",
+        "date": "2026-12-14",
+        "subject": "feat(settings): 主题颜色的选中态改为蓝色描边"
+      },
+      {
+        "hash": "7d349b5592e02601f0215226d6d3d90e1fba1c8c",
+        "date": "2026-12-14",
+        "subject": "feat(settings): 精简设置页的说明图标"
+      },
+      {
+        "hash": "42f2fc2c9bc25929144216d4252dff9c69edd4ba",
+        "date": "2026-12-14",
+        "subject": "feat(desktop): 托盘图标换成「故障 V」"
+      },
+      {
+        "hash": "bd2248bb867cc40034922ebe3c8d356ae4d8248c",
+        "date": "2026-12-14",
+        "subject": "feat(abilities): 「能力来源」改用舞台展示"
+      },
+      {
+        "hash": "2af80ee47a214f90dd307a93bd179dc649626ba4",
+        "date": "2026-12-14",
+        "subject": "feat(abilities): 筛选菜单的来源改为顶部按钮组，数量贴右对齐"
+      },
+      {
+        "hash": "c90fc97bc8f80cccba1afcb89e3748d893e78963",
+        "date": "2026-12-14",
+        "subject": "feat(ui): 下拉菜单改为紧凑的玻璃外观，并提供 glass / flat 两种变体"
+      },
+      {
+        "hash": "0dd7a89fa0f66814cf47e5fd181bbb78642bbf37",
+        "date": "2026-12-14",
+        "subject": "refactor(abilities): 能力页面的筛选改用通用下拉菜单"
+      },
+      {
+        "hash": "a1a02ce226a566a03b6549e1ebcf73554b4bb66b",
+        "date": "2026-12-14",
+        "subject": "feat(ui): 下拉菜单新增多选项 DropdownMenuCheckboxItem"
+      },
+      {
+        "hash": "213981275cab29fa5951248e125e435628730ba8",
+        "date": "2026-12-14",
+        "subject": "docs(adr): 记录模型端点可声明上下文由外部管理（ADR-0170）"
+      },
+      {
+        "hash": "23462d1ca76bc4316f9fc2a472f738f6dd4c28fb",
+        "date": "2026-12-14",
+        "subject": "feat(models): 模型服务商可声明上下文由外部管理，Vetta 不再对它自动压缩"
+      },
+      {
+        "hash": "6735a68934c41da9fe58653347bb47bbd4c76767",
+        "date": "2026-12-14",
+        "subject": "feat(abilities): 「个人」页把我的技能与通用技能分开"
+      },
+      {
+        "hash": "22fe99b6265a332c549d32844d1f635048fe2ebd",
+        "date": "2026-12-14",
+        "subject": "style(abilities): 顶部轮播的指示点移到插图右下角"
+      },
+      {
+        "hash": "78b0fed371b142b44320b497596f0e16c96b74db",
+        "date": "2026-12-14",
+        "subject": "feat(abilities): 能力条目只在标题旁标「已安装」，去掉信息行"
+      },
+      {
+        "hash": "1b62f77c60142076aa1066c85d97bb4b2ede10e4",
+        "date": "2026-12-14",
+        "subject": "feat(abilities): 能力市场条目显示作者、下载次数与已安装"
+      },
+      {
+        "hash": "6c2f148ba949586da67edf6a6718c271e27c41d6",
+        "date": "2026-12-14",
+        "subject": "feat(abilities): 能力页面按分类分组展示"
+      },
+      {
+        "hash": "a572879ea3de840b16aaf2639b219819132b9a53",
+        "date": "2026-12-14",
+        "subject": "revert(desktop): 撤销由脚本派生的 Windows 托盘图标"
+      },
+      {
+        "hash": "c2c7c75787e5af4cd44289fe126943c8323ed944",
+        "date": "2026-12-14",
+        "subject": "feat(settings): 命令 Shell 的说明按所用系统来写"
+      },
+      {
+        "hash": "3623b0d6a8224879bd61014ae179f4b812dae693",
+        "date": "2026-12-14",
+        "subject": "fix(settings): macOS 上 zsh 不再显示成「Bash 5」"
+      },
+      {
+        "hash": "d4e453a1323d4b47677ebf6eeb415826ed43b85b",
+        "date": "2026-12-14",
+        "subject": "fix(runtime-node): 查找 Git Bash 时固定按 Windows 路径规则拼接"
+      },
+      {
+        "hash": "89738e02bbaf1960c0c094d9c9a6ceacc53dd09f",
+        "date": "2026-12-14",
+        "subject": "feat(settings): 命令 Shell 的「更改」改为在舞台里选择"
+      },
+      {
+        "hash": "14d05432910cf4d06d9efe0b9bb0ea210eeebd6f",
+        "date": "2026-12-14",
+        "subject": "fix(codemode): 调用详情标明可滚动，并注明旧记录只有开头"
+      },
+      {
+        "hash": "af8ba4f860181d687a80f759ee4b25719adfff87",
+        "date": "2026-12-14",
+        "subject": "feat(plugins): 任务中途改要求后，插件的提示可跟着更新"
+      },
+      {
+        "hash": "8955a2060028e4967185bbab8c4192285ff6c554",
+        "date": "2026-12-14",
+        "subject": "feat(plugins): 执行前检查可设为必须通过，检查出故障时不放行工具"
+      },
+      {
+        "hash": "2f824f740d0eeffab216e0807f1e0876322fc0d9",
+        "date": "2026-12-14",
+        "subject": "fix(ai): 回复已完成但连接未关闭时，不再一直等待或误报失败"
+      },
+      {
+        "hash": "c0229ebe03536cb00f3d3205446b75967398671d",
+        "date": "2026-12-14",
+        "subject": "fix(agent): 用户喊停后，还没启动的工具不再执行"
+      },
+      {
+        "hash": "47875d07980f30b10e73690e72c4e258249f6d7b",
+        "date": "2026-12-14",
+        "subject": "fix(remote-control): 远程消息因会话忙被拒后，已上传的附件可直接重发"
+      },
+      {
+        "hash": "93bde95612b569f4b6d7cc51f5b1b3f379a3201e",
+        "date": "2026-12-14",
+        "subject": "fix(codemode): 调用详情完整显示参数和结果"
+      },
+      {
+        "hash": "16e110d7ebd27e8486b851b091389af6b4b1d395",
+        "date": "2026-12-14",
+        "subject": "fix(runtime-core): 重连等待期间发新消息，会话不再误显示为空闲"
+      },
+      {
+        "hash": "aca0de659dc3d6c59f93d768a44227836c86651a",
+        "date": "2026-12-14",
+        "subject": "fix(ai): 连接中断、流被截断类失败进入自动重试"
+      },
+      {
+        "hash": "e3fde682c1b17eaa9f73c5f72482e4a16056a6ad",
+        "date": "2026-12-14",
+        "subject": "fix(runtime-core): 立即发送的消息断流后不再一直显示停止按钮"
+      }
+    ],
+    "2": [
+      {
+        "hash": "e6a1cebcfb5a219b5812236bec4d7745958f3269",
+        "date": "2026-12-14",
+        "subject": "build(desktop): 开发启动时顺手构建 askpass 转发器"
+      },
+      {
+        "hash": "306815c2d0923b17932829647e907e459e2166e0",
+        "date": "2026-12-14",
+        "subject": "fix(desktop): 密码提示程序起不来时不再只报 CreateProcessW 错误码"
+      },
+      {
+        "hash": "3a410f07abda533781e4a5c95068d6e6d041b376",
+        "date": "2026-12-14",
+        "subject": "fix(ssh-transport): Windows 上本地化的 ssh 报错不再显示成八进制转义"
+      },
+      {
+        "hash": "de39c9300b369be8c5ed0d8449bb493440f09820",
+        "date": "2026-12-14",
+        "subject": "fix(desktop): 本机 WSL 主机读回来不再变成一台 ssh 主机"
+      },
+      {
+        "hash": "3d7fb27c8f95ad0a9bccf46b68d0a6e227cebdc8",
+        "date": "2026-12-14",
+        "subject": "perf(terminal): 新建终端不再同步查两次 PATH"
+      },
+      {
+        "hash": "7e0641e24f81f3648572622d7e110306954ecc75",
+        "date": "2026-12-14",
+        "subject": "perf(settings): 命令 Shell 探测不再卡住主进程"
+      },
+      {
+        "hash": "066236230f633027a83807a9a7a2af5577ed9e47",
+        "date": "2026-12-14",
+        "subject": "fix(coding-agent): 改了 shell 设置后命令工具立刻跟着换壳"
+      },
+      {
+        "hash": "7cb2fcb92d7505bbaaf1e37ef72e48c4433d28d8",
+        "date": "2026-12-14",
+        "subject": "fix(desktop): Windows 上密码方式登录 SSH 主机不再必然失败"
+      },
+      {
+        "hash": "f47ae68612043ea2a1dab763da0eb3fe3637348c",
+        "date": "2026-12-14",
+        "subject": "fix(desktop): 托盘图标与任务栏、页头显示同一个 logo"
+      },
+      {
+        "hash": "991a0a0e69c8f6b22f250c6878111561fb6f14fe",
+        "date": "2026-12-11",
+        "subject": "feat(settings): shell 候选带上可区分的显示名"
+      },
+      {
+        "hash": "65f1ff0db12d0fb70ad6b49d00dea55c84416516",
+        "date": "2026-12-11",
+        "subject": "refactor(settings): 命令 Shell 下拉改用 MotionSelect"
+      },
+      {
+        "hash": "7b70e6038ffafc3f2efe60263b82d22e28763caf",
+        "date": "2026-12-11",
+        "subject": "feat(settings): 命令 Shell 改为行内下拉切换"
+      },
+      {
+        "hash": "7cc95047a1f76c175f075dcbf9d69c36b44d37cd",
+        "date": "2026-12-11",
+        "subject": "feat(settings): 命令 Shell 在设置页里选，WSL 发行版从下拉里挑"
+      },
+      {
+        "hash": "1a22fd956e520afc2d777f9478bb799b7d1483f2",
+        "date": "2026-12-11",
+        "subject": "feat(runtime-node): 集中 shell 与 WSL 探测，供设置页与 hooks 共用"
+      },
+      {
+        "hash": "693d3e3545936c2fd1dd9ca4241f0255e5a1026d",
+        "date": "2026-12-11",
+        "subject": "test(desktop): 两处调用类断言改为断言可观察结果"
+      },
+      {
+        "hash": "f5df56a295059e54577bc2a0893b7691bee6f904",
+        "date": "2026-12-11",
+        "subject": "fix(hooks): 从 where git 反推 Git Bash，而不是只认 Program Files"
+      },
+      {
+        "hash": "2ecd5b44fa34a5404865f16a8146febd31a70bae",
+        "date": "2026-12-11",
+        "subject": "feat(desktop): WSL 项目的终端与主机创建入口"
+      },
+      {
+        "hash": "ca54d97ecbb1bd10d625c0dc4cffb193dcac433d",
+        "date": "2026-12-11",
+        "subject": "feat(wsl): 把本机 WSL 发行版作为远端 POSIX 主机接入"
+      },
+      {
+        "hash": "3d27beb7009a5145fd0898f4d815596f354d340b",
+        "date": "2026-12-11",
+        "subject": "feat(shell): Windows 上按 shell 种类分派参数，终端与命令共用 shellPath"
+      },
+      {
+        "hash": "e81cfe5b4e44fc20070bdd63c3ed35607cc79e2c",
+        "date": "2026-12-11",
+        "subject": "refactor(ssh-transport): 把 ssh 传输抽成可替换的 argv 构造点"
+      },
+      {
+        "hash": "1e65a19379b12567f9370ae18e9a6bec913bedee",
+        "date": "2026-12-04",
+        "subject": "fix(docs-site): 关闭文档侧栏自动预取"
+      },
+      {
+        "hash": "4b72025280fbd60a9e0819a276f3b1c8facbfc0f",
+        "date": "2026-10-13",
+        "subject": "feat(release): 桌面发版同步发布 arm64 APK"
+      },
+      {
+        "hash": "141befdc9da568b75911284cd0f71cfe812c2f62",
+        "date": "2026-10-09",
+        "subject": "feat(android): 设置页的电脑改成居中线稿"
+      },
+      {
+        "hash": "bf91cf916bbdb005b59f18e66fe45d2fe24a47a5",
+        "date": "2026-10-09",
+        "subject": "merge(dev): 合并远端更新并保留配对修复"
+      },
+      {
+        "hash": "7cf877ba21c39db801e07a04ad489c65f1b868df",
+        "date": "2026-10-09",
+        "subject": "fix(remote): 保持手机设备身份并轮换配对凭据"
+      },
+      {
+        "hash": "950f919f18af54d8d4f6108bbe4e347f6d12c087",
+        "date": "2026-10-09",
+        "subject": "feat(android): 设置页的电脑改成居中状态环"
+      },
+      {
+        "hash": "c651360c9dd3f15638140cccbf6804369145e60a",
+        "date": "2026-10-09",
+        "subject": "merge(dev): 合并远端远程画面优化"
+      },
+      {
+        "hash": "41887ef323cd926aa7816d45bd38a0ee931c7d5b",
+        "date": "2026-10-09",
+        "subject": "fix(remote): 修正手机远程桌面的显示与网络诊断"
+      },
+      {
+        "hash": "2702ebbc4e9f7bc04b439e6effe3ef71805d4f7f",
+        "date": "2026-10-08",
+        "subject": "fix(remote-desktop): 稳定远程画面帧率并避免硬件编码回退"
+      },
+      {
+        "hash": "d4937b0b8f9ede8b8501202462aaad3e6b1c999c",
+        "date": "2026-10-08",
+        "subject": "fix(android): 让远程画面的零播放延迟设置真正生效"
+      },
+      {
+        "hash": "71452302dfe141442bd199ee506eb85254a402d7",
+        "date": "2026-10-08",
+        "subject": "feat(ios): 远程画面向电脑报告显示尺寸"
+      },
+      {
+        "hash": "59d8965a64e4165e859bbc8e704a6f5197d3526c",
+        "date": "2026-10-08",
+        "subject": "feat(android): 远程画面向电脑报告显示尺寸"
+      },
+      {
+        "hash": "53bba959a8188f45d3bf8bfe40bcd93a0b08eb9c",
+        "date": "2026-10-08",
+        "subject": "feat(remote-desktop): 电脑按手机显示大小缩小远程画面"
+      },
+      {
+        "hash": "b148861e8abfcedb4652ece30c7278f5e42127eb",
+        "date": "2026-10-08",
+        "subject": "feat(remote-desktop): 硬件编码掉到软件编码时缩小远程画面"
+      },
+      {
+        "hash": "c97d4155aa1a8e60067bc1e7f6fe6850d774f14a",
+        "date": "2026-10-08",
+        "subject": "feat(remote-desktop): 远程桌面从 4 Mbps 起步估算带宽"
+      },
+      {
+        "hash": "ed59a09a948a68efffb40e1430a8f80d75922105",
+        "date": "2026-10-08",
+        "subject": "merge(dev): 合并远端 dev 更新"
+      },
+      {
+        "hash": "0d70e483eacdc927fb8ab482e9aebfd1792cbcf8",
+        "date": "2026-10-08",
+        "subject": "fix(android): 解除配对后设置页不再显示正在连接"
+      },
+      {
+        "hash": "174ec51d9f44df5dbf2cd6f28b60f6e4af4ae99c",
+        "date": "2026-10-08",
+        "subject": "feat(android): 连接电脑的取景框直接打开摄像头"
+      },
+      {
+        "hash": "76f3ef0213c40bdb13145fbb894e2a2658022c79",
+        "date": "2026-10-08",
+        "subject": "merge(dev): 合并远端 dev 更新"
+      },
+      {
+        "hash": "933159c6247eeaf95e4e094dded811253818af0b",
+        "date": "2026-10-08",
+        "subject": "fix(remote): 修复 iPhone 远程画面黑屏与重连恢复"
+      },
+      {
+        "hash": "4fc7afe4f4ed5d41319ccb6a4b6b7adc118ce10a",
+        "date": "2026-10-08",
+        "subject": "feat(ios): 前台延迟统一每 2 秒测一次"
+      },
+      {
+        "hash": "98037a3f29e8f57c2f670d7554a99f91de85ab38",
+        "date": "2026-10-08",
+        "subject": "feat(android): 前台延迟统一每 2 秒测一次"
+      },
+      {
+        "hash": "4169590715fa1bb4ccac0758ebe860bf81893eff",
+        "date": "2026-10-08",
+        "subject": "feat(ios): 延迟在显示时每 2 秒刷新，取最近 5 次中位数"
+      },
+      {
+        "hash": "fad04b1472067a613468a66bf7b8d473e46ab877",
+        "date": "2026-10-08",
+        "subject": "feat(android): 延迟在显示时每 2 秒刷新，取最近 5 次中位数"
+      },
+      {
+        "hash": "edf5c919af02dd8585d5386eeedb4fd2f5e6bbc4",
+        "date": "2026-10-08",
+        "subject": "fix(ios): STUN 只用国内可直连的服务器"
+      },
+      {
+        "hash": "447eaa89c2e033368eb1446ce217378eb9607ea6",
+        "date": "2026-10-08",
+        "subject": "merge(dev): 合并远端 dev 更新"
+      },
+      {
+        "hash": "494abe1b7afcacca90a11fec8673de6b74fdd7ab",
+        "date": "2026-10-08",
+        "subject": "fix(remote): STUN 只用国内可直连的服务器，避免 P2P 随机绕道代理"
+      },
+      {
+        "hash": "f1d1fcefe3f8efa35e360dbd1eb4ed08e339961d",
+        "date": "2026-10-08",
+        "subject": "feat(ios): 补齐远程连接与桌面操作能力"
+      },
+      {
+        "hash": "86199a789741314df6b4e4c0b1cb2b6a7d2c320b",
+        "date": "2026-10-08",
+        "subject": "fix(remote): 修复手机断开后桌面在线状态未更新"
+      },
+      {
+        "hash": "d447795b14116eb93e7e3119fdd3eb3c25ad8ef9",
+        "date": "2026-10-08",
+        "subject": "merge(dev): 合并远端 dev 更新"
+      },
+      {
+        "hash": "35405608c0ad446852a3b036aab7f7a6e9f933cb",
+        "date": "2026-10-08",
+        "subject": "fix(android): 远程桌面会话停止后不再重复关闭控制通道"
+      },
+      {
+        "hash": "8ce073148c556bd5b6621885087b9c4517a876e1",
+        "date": "2026-10-08",
+        "subject": "fix(remote): 国内可直连的 STUN 优先，桌面端也查询公网地址"
+      },
+      {
+        "hash": "81c30266725cdc40d422f473e1584b4f29a5b8ce",
+        "date": "2026-10-08",
+        "subject": "merge(dev): 合并远端更新并保留本地修复"
+      },
+      {
+        "hash": "d351f28c0080149a12145a7afef405a61d67c856",
+        "date": "2026-10-08",
+        "subject": "perf(android): 远程桌面画面解码后立即显示"
+      },
+      {
+        "hash": "c8fa6fbe2c944e59925f56b21d079a63b0adac9b",
+        "date": "2026-10-08",
+        "subject": "fix(models): 保留插件模型的图像输入能力"
+      },
+      {
+        "hash": "107d85bbc470bf51fd6e2f47f7a401d26bf4a801",
+        "date": "2026-10-08",
+        "subject": "perf(desktop): 缩短开发环境首屏加载等待"
+      },
+      {
+        "hash": "57c4fd32bb26aea67d83e806dce96697abfaa735",
+        "date": "2026-10-08",
+        "subject": "fix(android): 会话页右上角保留文件图标"
+      },
+      {
+        "hash": "a0cb4618955fb411becf997880cec67b39ce4f94",
+        "date": "2026-10-04",
+        "subject": "feat(ci): 全部平台构建成功后自动上线更新清单"
+      },
+      {
+        "hash": "26048167cdf59b332678d693463bceb7bad5232c",
+        "date": "2026-10-02",
+        "subject": "merge(dev): 合并远端 dev 更新"
+      },
+      {
+        "hash": "f6c55809fa4cf27629e96e824557eedfde3e664f",
+        "date": "2026-10-02",
+        "subject": "fix(theme-ui): 撤回虚拟列表的序号锚定"
+      },
+      {
+        "hash": "f08a4b02e46ac73fb2c5c4dddf7a9f53aa226cc9",
+        "date": "2026-10-02",
+        "subject": "fix(desktop): 打开会话时一次呈现完整历史"
+      },
+      {
+        "hash": "84cfe8dc697a0e3bc73b2c518ec7cd7d893fd7e4",
+        "date": "2026-10-02",
+        "subject": "fix(desktop): 上方补入历史时消息列表保持原位"
+      },
+      {
+        "hash": "49d8978f7cbad49e04398a53349488ef4f164407",
+        "date": "2026-10-02",
+        "subject": "docs(adr): 记录消息列表组合树稳定与滚动记忆约束"
+      },
+      {
+        "hash": "15317178d2d89a189c6b722d8336cb396ff7be66",
+        "date": "2026-10-02",
+        "subject": "fix(desktop): 只记住读者主动停留的滚动位置"
+      },
+      {
+        "hash": "c362aacc45106675eb2eda6689409b963a0d3f7e",
+        "date": "2026-10-02",
+        "subject": "fix(desktop): 会话就绪时不再重建消息列表"
+      },
+      {
+        "hash": "25fe01d0aed3cbb3f8c36d06e8dad44b1bf1ed21",
+        "date": "2026-10-02",
+        "subject": "docs(adr): 记录 ADR-0147 实施结果与消息列表用法"
+      },
+      {
+        "hash": "b71cd87aa083bd0a1c116adcc9e4353ddcc1a635",
+        "date": "2026-10-02",
+        "subject": "refactor(desktop): 查看器、工作流面板与 Team 显式组合消息列表"
+      },
+      {
+        "hash": "b6dcb5bdde8cc9884668648dd947008dbb2f0424",
+        "date": "2026-10-02",
+        "subject": "refactor(desktop): 消息列表默认模板取代渲染上下文"
+      },
+      {
+        "hash": "e20ed55780d621253bacfa1186d2a4b023b1ecd0",
+        "date": "2026-10-02",
+        "subject": "refactor(theme-ui): 消息列表纯展示部件移入 theme-ui"
+      },
+      {
+        "hash": "5ec2511114291769ab1a5502d2fdebf57fd3db5b",
+        "date": "2026-10-02",
+        "subject": "refactor(desktop): 会话专属部件移出共享消息渲染"
+      },
+      {
+        "hash": "e4f5e3389added5f99c9adce92f2767dd9754295",
+        "date": "2026-10-02",
+        "subject": "refactor(desktop): 子 agent 卡片改为注册式扩展"
+      },
+      {
+        "hash": "5671634a8b48f3cf81964286040f5841cb74c7d7",
+        "date": "2026-10-02",
+        "subject": "refactor(desktop): 时间线事件拆为可组合的 EventMessage 部件"
+      },
+      {
+        "hash": "253c89dcf8767de68e1efec048df2515b5249376",
+        "date": "2026-10-02",
+        "subject": "style(desktop): 对齐消息行用量上下文的缩进"
+      },
+      {
+        "hash": "30864bfe9848578c9b00259d91b37088c0b22145",
+        "date": "2026-10-02",
+        "subject": "refactor(desktop): 回复拆为可组合的 AgentMessage 部件"
+      },
+      {
+        "hash": "b56cbbd8fd01acc7cf10f2d5028e2ba7e4cca6fd",
+        "date": "2026-10-02",
+        "subject": "refactor(desktop): 普通会话改用 Conversation 部件显式组合"
+      },
+      {
+        "hash": "08c40d27d34bc7bab05aba53215f898ca0b8854e",
+        "date": "2026-10-02",
+        "subject": "refactor(desktop): 消息列表拆为可组合的 Conversation 部件"
+      },
+      {
+        "hash": "0b00d284f97d9a131cbf4035d1d5d0b39adcb4d0",
+        "date": "2026-10-02",
+        "subject": "docs(adr): 新增 ADR-0147 可组合的消息列表视图"
+      },
+      {
+        "hash": "5da5286b84f5fe3ab8e7ca9176b940f2c9d804d8",
+        "date": "2026-10-02",
+        "subject": "fix(desktop): 防止迟到回执覆盖目标完成状态"
+      },
+      {
+        "hash": "16042ab46a02177361700cfc6dce7e48d9274640",
+        "date": "2026-10-02",
+        "subject": "perf(quality): 将日常测试与 lint 限定在影响范围"
+      },
+      {
+        "hash": "bc1b7812df06b78c0e673d19af1877f056b0776a",
+        "date": "2026-10-02",
+        "subject": "fix(goal): 修复 Gemini 目标启动与恢复失败"
+      },
+      {
+        "hash": "59f227b25cf6e0c1c6dfbad826105ab707a261ea",
+        "date": "2026-09-30",
+        "subject": "docs(adr): 记录 ADR-0146 第二批实施与事件合同治理机制"
+      },
+      {
+        "hash": "00ebe0b88978bc3b5ed24461d44e8a986e19bfdf",
+        "date": "2026-09-30",
+        "subject": "fix(desktop): 流式输出时不再让所有可见回复重渲染"
+      },
+      {
+        "hash": "4c04cb7f578d978070bec8c0e1be8812d024d813",
+        "date": "2026-09-30",
+        "subject": "refactor(desktop): 拆分会话事件控制器并以穷尽路由表分发事件"
+      },
+      {
+        "hash": "cae8cfd65c20050957b00eef65f4465986d2735f",
+        "date": "2026-09-30",
+        "subject": "refactor(runtime-core): 删除会话状态中不再使用的当前回合字段"
+      },
+      {
+        "hash": "1203755a73fd111acfda4b6f456b3cccdbb9fa85",
+        "date": "2026-09-30",
+        "subject": "refactor(desktop): 打开会话改用 attach 快照并由重放重建运行中回合"
+      },
+      {
+        "hash": "c28c4d4d1b8da6f18d9b8a99b22dc1a046216fb6",
+        "date": "2026-09-30",
+        "subject": "feat(desktop): 会话 IPC 提供带历史快照的 attach 订阅"
+      },
+      {
+        "hash": "9e18d7f845ba8301fe8dfc26fcaa5a490d4fd0da",
+        "date": "2026-09-30",
+        "subject": "feat(runtime-core): 新增一次取得历史与整轮重放的会话接入"
+      },
+      {
+        "hash": "f4dfc2690e976943728cac1ac680fe2d73c48942",
+        "date": "2026-09-30",
+        "subject": "fix(desktop): 模型调用转去执行工具时不再结束回复"
+      },
+      {
+        "hash": "e0c24f4ab0aff11e25796fd9be66a455ccf07164",
+        "date": "2026-09-30",
+        "subject": "feat(quality): 会话事件合同的发送方登记与已删除类型墓碑守卫"
+      },
+      {
+        "hash": "4067e4e7bc085c88b8d2ebffcc631f341bcbc99e",
+        "date": "2026-09-30",
+        "subject": "refactor(runtime-core): 删除没有发送方的旧会话事件类型"
+      },
+      {
+        "hash": "94d7e1381d372aa97a197b92fef3f484bae235b7",
+        "date": "2026-09-30",
+        "subject": "fix(runtime-core): 回合内恢复成功后不再残留出错的结束原因"
+      },
+      {
+        "hash": "071ed323cda92cd7c1c37122b9ad68b3d642cfc5",
+        "date": "2026-09-30",
+        "subject": "feat(android): 输入栏把加号和语音放进输入框"
+      },
+      {
+        "hash": "f89e397567815aeafe39fa35a1bfc1aa3a25e217",
+        "date": "2026-09-30",
+        "subject": "feat(android): 会话列表接管置顶、重命名和删除"
+      },
+      {
+        "hash": "46a5861f4fb7cca19fc366b65e49f1b27e61d845",
+        "date": "2026-09-30",
+        "subject": "docs(adr): 接受 ADR-0146 并记录第一批实施与偏差"
+      },
+      {
+        "hash": "bc850b92f648442b7f16264fb1c9b8ef8330b0d1",
+        "date": "2026-09-30",
+        "subject": "refactor(desktop): 消息列表的所有写入改经会话消息流 reducer"
+      },
+      {
+        "hash": "49b0cd6c1a2c789b88c999f4f4dc306a5786b6b6",
+        "date": "2026-09-30",
+        "subject": "feat(desktop): 新增按身份归约的会话消息流 reducer"
+      },
+      {
+        "hash": "6e5245dfb2edc5d4994e679e960c017144257610",
+        "date": "2026-09-30",
+        "subject": "refactor(desktop): 历史块使用确定性标识并抽出单消息工具块更新"
+      },
+      {
+        "hash": "422983be7523880c2f806914283acbe0511ccd36",
+        "date": "2026-09-30",
+        "subject": "feat(runtime-core): 暴露运行中回合身份并重放本轮工具事件"
+      },
+      {
+        "hash": "8ddc6265214e355a6ef8b6c5851cd4efa2b1a1c6",
+        "date": "2026-09-30",
+        "subject": "docs(adr): 提议 ADR-0146 收敛桌面端会话消息流的事实源"
+      },
+      {
+        "hash": "42c8a4c82afba61a59d2bdeb1e310851eff63d89",
+        "date": "2026-09-30",
+        "subject": "feat(goal): 收敛目标模式输入与状态交互"
+      }
+    ],
+    "3": [
+      {
+        "hash": "f37735bf950281a9f605427bcd6b71fb4aba87b7",
+        "date": "2026-09-18",
+        "subject": "perf(desktop): 文件树按行虚拟化并合并目录刷新"
+      },
+      {
+        "hash": "43f26fe980be95fa9334c9165e328532d00ae7cf",
+        "date": "2026-09-18",
+        "subject": "perf(theme-ui): 流式 Markdown 只重跑尾块"
+      },
+      {
+        "hash": "7b466b79af35b6d759940b25253da47b7b526a24",
+        "date": "2026-09-18",
+        "subject": "perf(desktop): 流式回复 IPC 只带增量，结束时补落盘 id"
+      },
+      {
+        "hash": "4980b551dac21be43cdbde89e6c38796eace7efc",
+        "date": "2026-09-18",
+        "subject": "perf(desktop): 桌宠改为内容尺寸的置顶透明小窗"
+      },
+      {
+        "hash": "7f0cafc9ddf34b3ad7f240dc44cf4d3574969847",
+        "date": "2026-09-18",
+        "subject": "merge(dev): 同步桌面端安装包格式"
+      },
+      {
+        "hash": "64ca25205a54253d99e57510f50de7c694eace71",
+        "date": "2026-09-18",
+        "subject": "perf(desktop): 切过的页面保活，切回不再整页卸树"
+      },
+      {
+        "hash": "f82b23c922222df361d5d6533faf548579899831",
+        "date": "2026-09-17",
+        "subject": "test(desktop): 用打开多会话流程覆盖空闲驻留回收"
+      },
+      {
+        "hash": "69149f3a01263c80d14aae2d75cb4f8e09568b1b",
+        "date": "2026-09-17",
+        "subject": "perf(desktop): 限制空闲交互会话在主进程的驻留数量"
+      },
+      {
+        "hash": "21fcfbd0d101a2961c284fe65594742f3d150ae8",
+        "date": "2026-09-17",
+        "subject": "perf(runtime-desktop): 会话释放后回收 composition 与 MCP"
+      },
+      {
+        "hash": "1009a242e3e0531c48dd25d6917b50434058a1e3",
+        "date": "2026-09-17",
+        "subject": "refactor(desktop): 会话管理只在 RootLayout 挂载"
+      }
+    ],
+    "4": [
+      {
+        "hash": "3bcacee3319738b274f05a9c650c92b78fba8700",
+        "date": "2026-11-25",
+        "subject": "docs(automation): 说明如何在 Claw 接收定时任务结果"
+      },
+      {
+        "hash": "e0c7b6989928799afe7728d4996f71ce15ca5378",
+        "date": "2026-11-25",
+        "subject": "feat(automation): 定时任务支持通过 Claw 发送结果"
+      },
+      {
+        "hash": "3d9980de9127ee83dccfcfb122eb191cbaec0d55",
+        "date": "2026-11-25",
+        "subject": "feat(im-host): 接入 Claw 网关的自动化投递回执"
+      },
+      {
+        "hash": "3de267efb54f75a69e6958690f4696d025203438",
+        "date": "2026-11-25",
+        "subject": "feat(im-gateway): 支持把自动化结果投递到当前 Claw 对话"
+      }
+    ],
+    "5": [
+      {
+        "hash": "5428d5f187f22142a1f4cd03510aa993d1c2b79e",
+        "date": "2026-11-26",
+        "subject": "fix(desktop): 侧栏视图设置的键盘可达性与切换排序后的选中可见"
+      },
+      {
+        "hash": "6ca4b947993ec60a2a4d77c565b9bda6a4b830ac",
+        "date": "2026-11-26",
+        "subject": "feat(desktop): 侧栏会话支持平铺展示与按创建或回复时间排序"
+      },
+      {
+        "hash": "99f06b428b21c69d482e27e48108fc34ac90a99c",
+        "date": "2026-11-26",
+        "subject": "feat(runtime): 会话历史摘要带上创建时间"
+      }
+    ],
+    "6": [
+      {
+        "hash": "c3a600bc2c0c710f1b274f2d08a2c486ccc38a43",
+        "date": "2026-11-27",
+        "subject": "fix(desktop): 兼容 Electron 34 的渲染进程开发语法"
+      },
+      {
+        "hash": "0f615e1934df6c938b3dd31177acc29b698dfc21",
+        "date": "2026-11-27",
+        "subject": "fix(browser): 完善截图预览和发送失败恢复"
+      },
+      {
+        "hash": "e25e3f067907d2faa903e5de9856118cc8c5baaf",
+        "date": "2026-11-27",
+        "subject": "fix(browser): 修复截图发送与草稿恢复"
+      },
+      {
+        "hash": "c6f5b336fda9c7b1a62b5ac92d385e92d49fea0a",
+        "date": "2026-11-27",
+        "subject": "feat(browser): 新增内置浏览器截图上下文"
+      }
+    ],
+    "7": [
+      {
+        "hash": "0259594438569adca555ee3e5c9e1ca85bdc82b5",
+        "date": "2026-12-08",
+        "subject": "fix(skills): 修复技能刷新漏检"
+      },
+      {
+        "hash": "3dd46bca9d7cc0858cad2cf0945995af41b37d17",
+        "date": "2026-12-08",
+        "subject": "fix(skills): 修复通用 Agent Skill 的发现与列出"
+      },
+      {
+        "hash": "b6cb6959437e84a213f9d9de161daf6946321f9f",
+        "date": "2026-12-02",
+        "subject": "test(desktop): 验证 Linux 安装包的桌面集成文件"
+      },
+      {
+        "hash": "698aa1233f80d86807d5c92a529fcf9ac25b231c",
+        "date": "2026-12-02",
+        "subject": "docs(nix): 按 Nix 版本说明 profile 安装命令"
+      },
+      {
+        "hash": "a63d9518e2aab803b153866b916798720c09fc7f",
+        "date": "2026-12-02",
+        "subject": "refactor(nix): 复用 FHS 启动钩子"
+      },
+      {
+        "hash": "69b09312f4ffa0ed2bfb19f9181c40c5b6d391b6",
+        "date": "2026-12-02",
+        "subject": "refactor(desktop): 复用更新器的 IPC 状态类型"
+      },
+      {
+        "hash": "615b6bb3a3dcb5ec00b055d9165b3f0d8839b69b",
+        "date": "2026-12-02",
+        "subject": "test(desktop): 精简 Linux 安装与更新回归测试"
+      },
+      {
+        "hash": "1167bbd6ea49422305fcb7579d4692f1cd51c319",
+        "date": "2026-12-02",
+        "subject": "chore(sync): 同步上游 0.6.39 开发基线"
+      },
+      {
+        "hash": "45489068df89388af84334e84314e9ac9eedd17a",
+        "date": "2026-12-02",
+        "subject": "fix(desktop): 统一 Linux 桌面入口并移除名称回退"
+      },
+      {
+        "hash": "264cda135d0bd287cbeb9ff5c3860f06a86cb491",
+        "date": "2026-12-02",
+        "subject": "fix(runtime): 按 PATH 解析沙箱命令名"
+      },
+      {
+        "hash": "e6701de9f8ed8affbf8af308829c070d686e9521",
+        "date": "2026-12-02",
+        "subject": "test(desktop): 通过设置页验证打包后的更新流程"
+      },
+      {
+        "hash": "cfdf93934d0aafc8ffcdd288e3e10c079dc2d2a7",
+        "date": "2026-12-02",
+        "subject": "build(nix): 跟进 Vetta 0.6.38 正式安装包"
+      },
+      {
+        "hash": "616e12767a13cb3f13fd1fe1e519b1017bb0fe52",
+        "date": "2026-12-02",
+        "subject": "test(desktop): 使用更新对话框的实际按钮元素"
+      },
+      {
+        "hash": "54d2d91d446fb740fc2931eb8680cf73762e0a03",
+        "date": "2026-12-02",
+        "subject": "fix(runtime): 统一 Linux 沙箱可执行文件的选择"
+      },
+      {
+        "hash": "b5b6dd86c70217fc8a5fc29d5b85174f7a9754cb",
+        "date": "2026-12-02",
+        "subject": "chore(sync): 合并上游应用图标更新"
+      },
+      {
+        "hash": "7c977ce724e248f6917ff2294f32e8ba89ab8d99",
+        "date": "2026-12-02",
+        "subject": "fix(desktop): 为外部管理的安装显示正确的更新渠道"
+      },
+      {
+        "hash": "08adddbbc3563a9a8c9e85b66428884209c9104f",
+        "date": "2026-12-02",
+        "subject": "fix(nix): 保留用户工具在 profile 中的相对链接"
+      },
+      {
+        "hash": "226c5390b050314296ccec3d10836c984720eeb4",
+        "date": "2026-12-02",
+        "subject": "chore(sync): 合并上游桌面开发分支"
+      },
+      {
+        "hash": "11d660805ad97fe65a512cfeab4a35a8c24b2f9b",
+        "date": "2026-12-02",
+        "subject": "fix(desktop): 让 Linux 会话与沙箱探测选用同一程序"
+      },
+      {
+        "hash": "f40d9b6ec75050d7f5ea00ddea700b9dce64664a",
+        "date": "2026-12-02",
+        "subject": "fix(nix): 复用发布包资源并补齐沙箱工具依赖"
+      },
+      {
+        "hash": "8c104282ad915974ac4eb57a5dfa38451a734060",
+        "date": "2026-12-02",
+        "subject": "fix(desktop): 对齐 Linux 窗口与桌面入口的标识"
+      },
+      {
+        "hash": "60d785a50c9c6039321c11a64851a82a1f2c8c50",
+        "date": "2026-12-02",
+        "subject": "chore(sync): 合并上游开发分支"
+      },
+      {
+        "hash": "31e9e164248ddd1226c2c43937f2ce838fa898fe",
+        "date": "2026-12-01",
+        "subject": "fix(desktop): 修复 NixOS 沙箱中的用户 profile 工具"
+      },
+      {
+        "hash": "8b956d14edb268717545ce0535f5bbd180752d93",
+        "date": "2026-12-01",
+        "subject": "refactor(desktop): 用挂载表替代 NixOS 沙箱的 Python 启动器"
+      },
+      {
+        "hash": "b548726d2ea4fa9f19141b132271ca825588b131",
+        "date": "2026-11-30",
+        "subject": "fix(desktop): 修复 NixOS 沙箱中的系统配置与大型工具集"
+      },
+      {
+        "hash": "0de735dae44b3060e7a6460468eaedbda353152a",
+        "date": "2026-11-30",
+        "subject": "fix(desktop): 修复 NixOS 下的 Agent 沙箱"
+      },
+      {
+        "hash": "e87d8d2dd42ad4f8c9693e0aa3ecc9b2addf840b",
+        "date": "2026-11-30",
+        "subject": "feat(desktop): 添加 NixOS 安装支持"
+      }
+    ],
+    "8": [
+      {
+        "hash": "0d9461faeddc97b445bd252a65f508a813c39435",
+        "date": "2026-12-03",
+        "subject": "fix(agent-teams): 改善团队设置文字可读性"
+      }
+    ],
+    "9": [
+      {
+        "hash": "3f424ecfe29a7afb247363ed9f74621210f82f45",
+        "date": "2026-12-04",
+        "subject": "feat(desktop): 支持配置自动标题和输入预测模型"
+      }
+    ],
+    "10": [
+      {
+        "hash": "50a2b8621c23461721e00ef2a25b74b5dbb0ddf8",
+        "date": "2026-12-10",
+        "subject": "fix(chat): 保留草稿内联附图、取消覆盖暂存及新建页作用域识别"
+      },
+      {
+        "hash": "6de48289425ff1dd731bfba0eb5f250a18328679",
+        "date": "2026-12-09",
+        "subject": "fix(chat): 撤回排队消息切会话时保留原草稿并防并发覆盖"
+      },
+      {
+        "hash": "c95933df5c9a3afc6e7bd3007681d2dc73195469",
+        "date": "2026-12-09",
+        "subject": "feat(chat): 为消息排队补充显式立即发送与撤回修改功能"
+      },
+      {
+        "hash": "b3c7c0f94b0e98c13b1008169a1f9e8f91bd30dd",
+        "date": "2026-12-09",
+        "subject": "fix(runtime-node): 避免分叉会话重放与后续追加事件发生节点 ID 冲突"
+      },
+      {
+        "hash": "ccae1e072409a1e791eb967fb53433a708466587",
+        "date": "2026-12-09",
+        "subject": "fix(chat): 修复对话分叉失败、血缘丢失及点击无反馈问题"
+      },
+      {
+        "hash": "a57e1ae21973217764939a34f62215b248ab74fe",
+        "date": "2026-12-08",
+        "subject": "fix(desktop): 结合错误来源分类对话错误，避免本地错误误判为服务端故障"
+      },
+      {
+        "hash": "3e1906af2c11d3f1ff6309eed2e195477bea133f",
+        "date": "2026-12-08",
+        "subject": "fix(runtime-core): 先等待前置事件落盘再取走异步续跑上下文"
+      },
+      {
+        "hash": "79735a3929912217872726facadb8d3ce84832c4",
+        "date": "2026-12-08",
+        "subject": "fix(runtime-core): 队列上下文落盘前等待前置事件交付完成"
+      }
+    ]
+  }
+}

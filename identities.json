@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "emails": {
+    "2258445421@qq.com": {
+      "id": 195272202,
+      "login": "octtco"
+    },
+    "2914518090@qq.com": {
+      "id": 98141596,
+      "login": "flower0wine"
+    },
+    "3453177021@qq.com": {
+      "id": 142188721,
+      "login": "wshiqyuan"
+    },
+    "admin@yfme.me": {
+      "id": 19361764,
+      "login": "yfmeii"
+    },
+    "bent2685@outlook.com": {
+      "id": 94226447,
+      "login": "bent2685"
+    },
+    "deqiying@gmail.com": {
+      "id": 143953590,
+      "login": "deqiying"
+    },
+    "jiaeboy@gmail.com": {
+      "id": 202078005,
+      "login": "ElonJask"
+    },
+    "tumicc996@outlook.com": {
+      "id": 61504786,
+      "login": "Tumicc"
+    }
+  }
+}

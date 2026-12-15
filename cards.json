@@ -1,0 +1,127 @@
+{
+  "schema": 1,
+  "generatedAt": "2026-12-15T07:59:09Z",
+  "head": "0262ce008df3312750ac2a471fab3bb43742988c",
+  "cards": [
+    {
+      "no": 1,
+      "handle": "bent2685",
+      "userId": 94226447,
+      "tier": "core",
+      "joined": "2026-02-26",
+      "since": "v0.5.48",
+      "commits": 4472,
+      "firstCommit": "init: based by pi mono",
+      "firstHash": "eaf7e9340a161297f19869341da44c00e499dc02",
+      "seal": "4db397c74c5d1ee5cc38fe6b7f61569b189986e60841db309e854aa8f951f46810812dbea7e3c08310d4dca70594dbbcd0dfb715900e87631621e2d937e9ac03"
+    },
+    {
+      "no": 2,
+      "handle": "flower0wine",
+      "userId": 98141596,
+      "tier": "core",
+      "joined": "2026-03-23",
+      "since": "v0.5.48",
+      "commits": 2015,
+      "firstCommit": "feat(ai): 更新模型列表添加新模型并清理过时模型",
+      "firstHash": "7070d157b881f0949eaab7eb519ca33a2cfb6e75",
+      "seal": "73d91e51a607ff45a338dbd92588270da633dc021f8fb64cdc200dc368431a6016c332fbe3f127def25bfc7bc183b214567417155b8d9f19eae5d149d26a4501"
+    },
+    {
+      "no": 3,
+      "handle": "ElonJask",
+      "userId": 202078005,
+      "tier": "contributor",
+      "joined": "2026-09-17",
+      "since": "v0.5.58",
+      "commits": 10,
+      "firstCommit": "refactor(desktop): 会话管理只在 RootLayout 挂载",
+      "firstHash": "1009a242e3e0531c48dd25d6917b50434058a1e3",
+      "seal": "6695e58ce1addc0df6e957325df36c0575e8ee2ed62cb38de394ba6645526621cf2f3e6cd237332858fbf56f2beffeb5203a05ab28148d91a7cede68ac55df0b"
+    },
+    {
+      "no": 4,
+      "handle": "yfmeii",
+      "userId": 19361764,
+      "tier": "contributor",
+      "joined": "2026-11-25",
+      "since": "v0.6.22",
+      "commits": 4,
+      "firstCommit": "feat(im-gateway): 支持把自动化结果投递到当前 Claw 对话",
+      "firstHash": "3de267efb54f75a69e6958690f4696d025203438",
+      "seal": "a060dd851dde8cd5138c7dc929fd0fb165b97e2c122cc705f2a9bf4d7be0b97e4ddbe6a5313678aea43b680aac2962d0c9d100855f9210caa4964d87aacc7206"
+    },
+    {
+      "no": 5,
+      "handle": "Tumicc",
+      "userId": 61504786,
+      "tier": "contributor",
+      "joined": "2026-11-26",
+      "since": "v0.6.28",
+      "commits": 3,
+      "firstCommit": "feat(runtime): 会话历史摘要带上创建时间",
+      "firstHash": "99f06b428b21c69d482e27e48108fc34ac90a99c",
+      "seal": "22116ce281819b9af7d78b2c502f214431a412d324626a1ce9870a41573ce8e52bcd4029b9afe577ead0c03b2cabf4b23e9b790bafd32715c7401f6da6728702"
+    },
+    {
+      "no": 6,
+      "handle": "wshiqyuan",
+      "userId": 142188721,
+      "tier": "contributor",
+      "joined": "2026-11-27",
+      "since": "v0.6.33",
+      "commits": 4,
+      "firstCommit": "feat(browser): 新增内置浏览器截图上下文",
+      "firstHash": "c6f5b336fda9c7b1a62b5ac92d385e92d49fea0a",
+      "seal": "506b9b6295ece7e79ce61a337a9ca8cb1c61402c34244ce26969b2d674a79070e9d988e67b0f6ffe2f7549bffc71f5246f84e0afeb9040cecff268cbfcc21800"
+    },
+    {
+      "no": 7,
+      "handle": "noctiro",
+      "userId": 49872497,
+      "tier": "contributor",
+      "joined": "2026-11-30",
+      "since": "v0.6.40",
+      "commits": 27,
+      "firstCommit": "feat(desktop): 添加 NixOS 安装支持",
+      "firstHash": "e87d8d2dd42ad4f8c9693e0aa3ecc9b2addf840b",
+      "seal": "d5559822c61b55a5ba01d2ec19d3a2996a0db989192a9cc924312a5e74173a83f9706900ff8e54e3e90823b4d0357154f090341b213067c65d3f67ba93500102"
+    },
+    {
+      "no": 8,
+      "handle": "octtco",
+      "userId": 195272202,
+      "tier": "contributor",
+      "joined": "2026-12-03",
+      "since": "v0.6.40",
+      "commits": 1,
+      "firstCommit": "fix(agent-teams): 改善团队设置文字可读性",
+      "firstHash": "0d9461faeddc97b445bd252a65f508a813c39435",
+      "seal": "8fca2231f95d88b21b69a49ff3318ce74f97f43ba8d06f75c4853a29cd0e3c13521896bb48e6a039801ef129495b2c71e4895eea006d3a07c935c76227136807"
+    },
+    {
+      "no": 9,
+      "handle": "deqiying",
+      "userId": 143953590,
+      "tier": "contributor",
+      "joined": "2026-12-04",
+      "since": "v0.6.41",
+      "commits": 1,
+      "firstCommit": "feat(desktop): 支持配置自动标题和输入预测模型",
+      "firstHash": "3f424ecfe29a7afb247363ed9f74621210f82f45",
+      "seal": "4f93b035fcb09f337fe8456446c367bdc0c6e3e6964552416d8675517c96474a7f957959296649488291e2e4a8504a3d2d93b4466b1f036a480d445540abb60f"
+    },
+    {
+      "no": 10,
+      "handle": "SherkeyXD",
+      "userId": 57581480,
+      "tier": "contributor",
+      "joined": "2026-12-08",
+      "since": "v0.6.46",
+      "commits": 8,
+      "firstCommit": "fix(runtime-core): 队列上下文落盘前等待前置事件交付完成",
+      "firstHash": "79735a3929912217872726facadb8d3ce84832c4",
+      "seal": "7619f37ae3e469cf4978f2b39b21646d1687f031343afd78170546ac41d03d49da18ac6e5cbf432d5a89b390a69c8e93cbfc57287ca3f9b2657b97cb2a7dcf02"
+    }
+  ]
+}

@@ -1,0 +1,75 @@
+{
+  "schema": 1,
+  "entries": [
+    {
+      "no": 1,
+      "userId": 94226447,
+      "firstHash": "eaf7e9340a161297f19869341da44c00e499dc02",
+      "firstSubject": "init: based by pi mono",
+      "joined": "2026-02-26"
+    },
+    {
+      "no": 2,
+      "userId": 98141596,
+      "firstHash": "7070d157b881f0949eaab7eb519ca33a2cfb6e75",
+      "firstSubject": "feat(ai): 更新模型列表添加新模型并清理过时模型",
+      "joined": "2026-03-23"
+    },
+    {
+      "no": 3,
+      "userId": 202078005,
+      "firstHash": "1009a242e3e0531c48dd25d6917b50434058a1e3",
+      "firstSubject": "refactor(desktop): 会话管理只在 RootLayout 挂载",
+      "joined": "2026-09-17"
+    },
+    {
+      "no": 4,
+      "userId": 19361764,
+      "firstHash": "3de267efb54f75a69e6958690f4696d025203438",
+      "firstSubject": "feat(im-gateway): 支持把自动化结果投递到当前 Claw 对话",
+      "joined": "2026-11-25"
+    },
+    {
+      "no": 5,
+      "userId": 61504786,
+      "firstHash": "99f06b428b21c69d482e27e48108fc34ac90a99c",
+      "firstSubject": "feat(runtime): 会话历史摘要带上创建时间",
+      "joined": "2026-11-26"
+    },
+    {
+      "no": 6,
+      "userId": 142188721,
+      "firstHash": "c6f5b336fda9c7b1a62b5ac92d385e92d49fea0a",
+      "firstSubject": "feat(browser): 新增内置浏览器截图上下文",
+      "joined": "2026-11-27"
+    },
+    {
+      "no": 7,
+      "userId": 49872497,
+      "firstHash": "e87d8d2dd42ad4f8c9693e0aa3ecc9b2addf840b",
+      "firstSubject": "feat(desktop): 添加 NixOS 安装支持",
+      "joined": "2026-11-30"
+    },
+    {
+      "no": 8,
+      "userId": 195272202,
+      "firstHash": "0d9461faeddc97b445bd252a65f508a813c39435",
+      "firstSubject": "fix(agent-teams): 改善团队设置文字可读性",
+      "joined": "2026-12-03"
+    },
+    {
+      "no": 9,
+      "userId": 143953590,
+      "firstHash": "3f424ecfe29a7afb247363ed9f74621210f82f45",
+      "firstSubject": "feat(desktop): 支持配置自动标题和输入预测模型",
+      "joined": "2026-12-04"
+    },
+    {
+      "no": 10,
+      "userId": 57581480,
+      "firstHash": "79735a3929912217872726facadb8d3ce84832c4",
+      "firstSubject": "fix(runtime-core): 队列上下文落盘前等待前置事件交付完成",
+      "joined": "2026-12-08"
+    }
+  ]
+}
