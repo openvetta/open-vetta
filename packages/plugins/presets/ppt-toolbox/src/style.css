@@ -1,0 +1,21 @@
+/* 只导入 theme 层 + utilities 层（不带 preflight，避免 reset 污染宿主）。
+   只导 utilities 会漏掉依赖 theme 变量的工具类（spacing / radius / 颜色）。 */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+@plugin "@iconify/tailwind4";
+
+/* 面板内的滚动条与宿主一致：窄、悬停才显形。 */
+.ppt-toolbox ::-webkit-scrollbar {
+	width: 8px;
+	height: 8px;
+}
+
+.ppt-toolbox ::-webkit-scrollbar-thumb {
+	background: color-mix(in srgb, var(--foreground) 18%, transparent);
+	border-radius: 999px;
+}
+
+.ppt-toolbox ::-webkit-scrollbar-track {
+	background: transparent;
+}

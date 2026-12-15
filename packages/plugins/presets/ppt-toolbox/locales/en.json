@@ -1,0 +1,16 @@
+{
+	"plugin.name": "PPT Toolbox",
+	"plugin.description": "Build .pptx decks from an outline, read existing presentations, and preview them in the app",
+	"tab.label": "PPT Toolbox",
+	"tool.create_presentation": "Create presentation",
+	"tool.read_presentation": "Read presentation",
+	"panel.title": "PPT Toolbox",
+	"panel.refresh": "Refresh list",
+	"panel.loading": "Scanning the working directory…",
+	"panel.empty": "No .pptx file in this folder yet. Ask the agent to build one from an outline, or drop an existing deck here.",
+	"panel.noSession": "Open a conversation first; the toolbox lists presentations from that session's working directory.",
+	"panel.error": "Could not read the working directory",
+	"panel.open": "Preview {{name}}",
+	"panel.attach.label": "Generate a deck with AI",
+	"panel.attach.cancel": "Cancel generation intent"
+}

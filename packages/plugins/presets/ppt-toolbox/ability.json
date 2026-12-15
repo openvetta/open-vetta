@@ -1,0 +1,86 @@
+{
+	"schemaVersion": 1,
+	"type": "plugin",
+	"slug": "ppt-toolbox",
+	"version": "0.1.0",
+	"detail": {
+		"blocks": [
+			{
+				"type": "showcase",
+				"showcase": {
+					"template": "chat-over-canvas",
+					"canvas": "docs",
+					"user_prompt": "把这个季度的复盘做成一份 12 页的汇报 PPT。",
+					"assistant_reply": "已按大纲生成 `Q4-复盘.pptx`：封面 + 11 页正文，含讲者备注。在右侧「PPT 工具箱」里可以直接预览。"
+				}
+			},
+			{
+				"type": "feature-grid",
+				"title": "从大纲到成稿",
+				"items": [
+					{
+						"title": "大纲直出",
+						"description": "给标题、要点和备注，直接生成 .pptx，不经过手工排版。",
+						"icon": "solar:presentation-linear"
+					},
+					{
+						"title": "读回已有稿",
+						"description": "读取现有演示文稿的文字与备注，作为改写或续写的起点。",
+						"icon": "solar:document-text-linear"
+					},
+					{
+						"title": "应用内预览",
+						"description": "点击文件即在 Vetta 中预览幻灯片，不必切换外部应用。",
+						"icon": "solar:eye-linear"
+					},
+					{
+						"title": "落在工作区",
+						"description": "产物写进当前会话目录，随项目一起提交、分享和版本管理。",
+						"icon": "solar:folder-with-files-linear"
+					}
+				]
+			}
+		],
+		"i18n": {
+			"en": {
+				"blocks": [
+					{
+						"type": "showcase",
+						"showcase": {
+							"template": "chat-over-canvas",
+							"canvas": "docs",
+							"user_prompt": "Turn this quarter's retro into a 12-slide deck.",
+							"assistant_reply": "Created `Q4-retro.pptx`: a cover plus 11 content slides with speaker notes. Preview it in the PPT Toolbox panel on the right."
+						}
+					},
+					{
+						"type": "feature-grid",
+						"title": "From outline to deck",
+						"items": [
+							{
+								"title": "Outline in, deck out",
+								"description": "Give titles, bullets and notes; get a .pptx without manual layout.",
+								"icon": "solar:presentation-linear"
+							},
+							{
+								"title": "Read existing decks",
+								"description": "Extract text and speaker notes to rewrite or extend a presentation.",
+								"icon": "solar:document-text-linear"
+							},
+							{
+								"title": "Preview in place",
+								"description": "Click a file to preview its slides inside Vetta.",
+								"icon": "solar:eye-linear"
+							},
+							{
+								"title": "Lives in the workspace",
+								"description": "Files land in the session folder, ready to commit and share.",
+								"icon": "solar:folder-with-files-linear"
+							}
+						]
+					}
+				]
+			}
+		}
+	}
+}

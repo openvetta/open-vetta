@@ -1,0 +1,16 @@
+{
+	"plugin.name": "PPT 工具箱",
+	"plugin.description": "用大纲生成 .pptx，读出已有演示文稿，并在应用内预览",
+	"tab.label": "PPT 工具箱",
+	"tool.create_presentation": "生成演示文稿",
+	"tool.read_presentation": "读取演示文稿",
+	"panel.title": "PPT 工具箱",
+	"panel.refresh": "刷新列表",
+	"panel.loading": "正在扫描工作目录…",
+	"panel.empty": "当前目录还没有 .pptx 文件。让 Agent 按大纲生成一份，或把已有的演示文稿放进这个目录。",
+	"panel.noSession": "先打开一个会话，工具箱会列出该会话工作目录里的演示文稿。",
+	"panel.error": "读取工作目录失败",
+	"panel.open": "预览 {{name}}",
+	"panel.attach.label": "用 AI 生成 PPT",
+	"panel.attach.cancel": "取消生成意图"
+}

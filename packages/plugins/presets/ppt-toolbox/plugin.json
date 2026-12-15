@@ -1,0 +1,23 @@
+{
+	"id": "ppt-toolbox",
+	"name": "%plugin.name%",
+	"icon": "icon.png",
+	"version": "0.1.0",
+	"pluginApiVersion": "^2.0.0",
+	"entry": "dist/mf-manifest.json",
+	"moduleFederation": {
+		"remoteName": "ppt_toolbox",
+		"expose": "./plugin"
+	},
+	"styles": ["dist/style.css"],
+	"permissions": [
+		"ui.slot.activity-tab",
+		"ui.slot.input-action",
+		"agent.tools.register",
+		"agent.toolHandler.execute",
+		"fs.read",
+		"fs.write"
+	],
+	"description": "%plugin.description%",
+	"author": "Vetta"
+}
