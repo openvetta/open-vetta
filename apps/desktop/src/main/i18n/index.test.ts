@@ -31,15 +31,15 @@ describe("main i18n minimal resource bundle", () => {
 
 	it("notifies language listeners only when the resolved language actually changes", () => {
 		initAppLanguage();
-		const listener = vi.fn();
-		const unsubscribe = onAppLanguageChanged(listener);
+		const notified: string[] = [];
+		const unsubscribe = onAppLanguageChanged((language) => notified.push(language));
 		try {
 			applyLanguagePreference("zh");
-			expect(listener).not.toHaveBeenCalled();
+			expect(notified).toEqual([]);
 			applyLanguagePreference("en");
-			expect(listener).toHaveBeenCalledExactlyOnceWith("en");
+			expect(notified).toEqual(["en"]);
 			applyLanguagePreference("en");
-			expect(listener).toHaveBeenCalledTimes(1);
+			expect(notified).toEqual(["en"]);
 		} finally {
 			unsubscribe();
 		}
