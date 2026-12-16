@@ -317,6 +317,8 @@ export interface DesktopSessionApi {
 			running: boolean;
 			sessionId?: string;
 			reason?: "agent_end" | "aborted" | "error";
+			/** Working directory of an interactive session; absent for sessions this window did not open. */
+			cwd?: string;
 		}) => void,
 	): () => void;
 	/**
