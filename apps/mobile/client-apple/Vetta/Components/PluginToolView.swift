@@ -41,6 +41,8 @@ struct PluginViewCard: View {
 	@State private var phase: Phase = .loading
 	@State private var height: Double?
 	@State private var attempt = 0
+	/// The build the page failed for; a different host or plugin revision loads it again.
+	@State private var failedStamp: PluginViewStamp?
 
 	init(tool: ToolCard, sessionId: String) {
 		self.tool = tool
@@ -62,6 +64,10 @@ struct PluginViewCard: View {
 		var attempt: Int
 	}
 
+	private func stamp(_ view: RemotePluginView) -> PluginViewStamp {
+		PluginViewStamp(hostVersion: model.pluginViews.hostVersion, pluginId: view.plugin.id, revision: view.plugin.revision)
+	}
+
 	private var finished: Bool { tool.status == .done || tool.status == .failed }
 
 	var body: some View {
@@ -76,11 +82,14 @@ struct PluginViewCard: View {
 					case let .ready(call):
 						webView(view, call)
 					case let .failed(call):
-						PluginViewFailedCard(tool: tool, call: call, retry: call == nil ? { attempt += 1 } : nil)
+						PluginViewFailedCard(tool: tool, call: call, retry: { attempt += 1 })
 					}
 				}
 			}
 			.padding(.bottom, 8)
+			.onChange(of: stamp(view)) { _, now in
+				if case .failed = phase, PluginViewStamp.shouldRetry(failedFor: failedStamp, now: now) { attempt += 1 }
+			}
 			.task(id: FetchKey(toolCallId: tool.toolCallId, finished: finished, online: model.canShowPluginViews, attempt: attempt)) {
 				await fetch()
 			}
@@ -109,6 +118,7 @@ struct PluginViewCard: View {
 			onSize: { height = PluginViewRuntime.heights.remember($0, for: tool.toolCallId) },
 			onFailure: { message in
 				log.error("view \(tool.toolName, privacy: .public) failed: \(message, privacy: .public)")
+				failedStamp = stamp(view)
 				phase = .failed(call)
 			}
 		)
@@ -170,7 +180,7 @@ private struct PluginViewPlaceholder: View {
 private struct PluginViewFailedCard: View {
 	let tool: ToolCard
 	let call: RemoteToolCall?
-	var retry: (() -> Void)?
+	let retry: () -> Void
 	@State private var open = false
 
 	var body: some View {
@@ -204,15 +214,16 @@ private struct PluginViewFailedCard: View {
 			}
 			.buttonStyle(.plain)
 			.accessibilityLabel(open ? L10n.Chat.pluginViewUnavailable : L10n.Chat.pluginViewShowRaw)
+			Button(L10n.Chat.pluginViewRetry, systemImage: "arrow.clockwise", action: retry)
+				.font(.system(size: 13))
+				.padding(.horizontal, 14)
+				.padding(.bottom, 12)
+				.accessibilityIdentifier("pluginView.retry")
 			if open {
 				Rectangle().fill(Theme.line).frame(height: 1)
 				VStack(alignment: .leading, spacing: 10) {
 					raw(L10n.Chat.pluginViewArguments, args)
 					raw(L10n.Chat.pluginViewResult, result)
-					if let retry {
-						Button(L10n.Common.retry, systemImage: "arrow.clockwise", action: retry)
-							.font(.system(size: 13))
-					}
 				}
 				.padding(.horizontal, 14)
 				.padding(.vertical, 12)

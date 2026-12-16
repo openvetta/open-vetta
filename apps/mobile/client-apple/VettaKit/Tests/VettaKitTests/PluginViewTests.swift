@@ -597,3 +597,19 @@ private actor AsyncGate {
 		#expect(methods(script).count { $0 == .pluginCall } == before, "only the three storage methods leave the phone")
 	}
 }
+
+@Suite struct PluginViewRetryTests {
+	private func stamp(host: String = "h1", id: String = "p", revision: String = "1") -> PluginViewStamp {
+		PluginViewStamp(hostVersion: host, pluginId: id, revision: revision)
+	}
+
+	@Test func retriesWhenTheRevisionOrHostChanges() {
+		#expect(PluginViewStamp.shouldRetry(failedFor: stamp(), now: stamp(revision: "2")))
+		#expect(PluginViewStamp.shouldRetry(failedFor: stamp(), now: stamp(host: "h2")))
+	}
+
+	@Test func staysFailedForTheSameBuildOrWhenNothingFailed() {
+		#expect(!PluginViewStamp.shouldRetry(failedFor: stamp(), now: stamp()))
+		#expect(!PluginViewStamp.shouldRetry(failedFor: nil, now: stamp(revision: "2")))
+	}
+}

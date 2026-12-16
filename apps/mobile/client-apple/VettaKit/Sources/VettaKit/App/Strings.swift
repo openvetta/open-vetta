@@ -202,6 +202,7 @@ public enum L10n {
 		public static var pluginViewLoading: String { tr("chat.pluginView.loading") }
 		public static var pluginViewUnavailable: String { tr("chat.pluginView.unavailable") }
 		public static var pluginViewShowRaw: String { tr("chat.pluginView.showRaw") }
+		public static var pluginViewRetry: String { tr("chat.pluginView.retry") }
 		public static var pluginViewArguments: String { tr("chat.pluginView.arguments") }
 		public static var pluginViewResult: String { tr("chat.pluginView.result") }
 

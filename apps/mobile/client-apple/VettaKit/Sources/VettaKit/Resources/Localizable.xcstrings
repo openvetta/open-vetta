@@ -501,6 +501,23 @@
         }
       }
     },
+    "chat.pluginView.retry": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try again"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新加载"
+          }
+        }
+      }
+    },
     "chat.pluginView.showRaw": {
       "extractionState": "manual",
       "localizations": {
