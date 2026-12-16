@@ -129,5 +129,39 @@
 	"dialog": {
 		"selectFiles": "Select Files",
 		"selectFile": "Select File"
+	},
+	"imBridge": {
+		"switchFailed": "Failed to switch to {{channel}}",
+		"signalCliMissing": "signal-cli was not found. Install it first: {{hint}}",
+		"chooseModelFirst": "Select a model for the IM bridge in \"Chat Model\" first",
+		"modelProbeFailed": "Model connectivity check failed: {{detail}}",
+		"unknownError": "Unknown error",
+		"legacyCredentialsMissing": "App ID / App Secret not found in the old config",
+		"testConnectionPassed": "Field format check passed. The bridge process will verify the real connection after you save.",
+		"validation": {
+			"appIdRequired": "App ID is required",
+			"appSecretRequired": "App Secret is required",
+			"appIdFormat": "App ID format is invalid (it should start with cli_)",
+			"botTokenRequired": "Bot Token is required",
+			"telegramTokenFormat": "Bot Token format is invalid (expected <number>:<secret>)",
+			"slackBotTokenFormat": "Bot Token format is invalid (it should start with xoxb-)",
+			"appTokenRequired": "App Token is required",
+			"slackAppTokenFormat": "App Token format is invalid (it should start with xapp-)",
+			"signalEndpointFormat": "signal-cli service address is invalid (it should start with http:// or https://)",
+			"signalAccountRequired": "Account is required when a service address is set",
+			"signalAccountFormat": "Account format is invalid (expected E.164, for example +8613800000000)"
+		}
+	},
+	"modelProvider": {
+		"notInModelsJson": "provider \"{{provider}}\" is not in the local models.json",
+		"missingBaseUrl": "provider \"{{provider}}\" has no baseUrl",
+		"invalidProviderBaseUrl": "Could not parse the baseUrl of provider \"{{provider}}\": {{baseUrl}}",
+		"invalidBaseUrl": "Could not parse baseUrl: {{baseUrl}}",
+		"reachable": "provider is reachable (local)",
+		"unreachable": "provider is unreachable: {{detail}}",
+		"redactedTarget": "target address",
+		"httpError": "The API returned {{status}} {{statusText}}",
+		"noModels": "The API did not return a recognizable model list",
+		"fetchFailed": "Fetch failed: {{detail}}"
 	}
 }

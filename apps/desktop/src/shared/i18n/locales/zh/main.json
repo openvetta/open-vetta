@@ -129,5 +129,39 @@
 	"dialog": {
 		"selectFiles": "选择文件",
 		"selectFile": "选择文件"
+	},
+	"imBridge": {
+		"switchFailed": "切换到{{channel}}失败",
+		"signalCliMissing": "未检测到 signal-cli，请先安装：{{hint}}",
+		"chooseModelFirst": "请先在「对话模型」里选择 IM 桥接使用的模型",
+		"modelProbeFailed": "模型连通性检查失败：{{detail}}",
+		"unknownError": "未知错误",
+		"legacyCredentialsMissing": "旧配置中未找到 App ID / App Secret",
+		"testConnectionPassed": "字段格式校验通过；保存后将由桥接进程进行真实连接验证。",
+		"validation": {
+			"appIdRequired": "App ID 不能为空",
+			"appSecretRequired": "App Secret 不能为空",
+			"appIdFormat": "App ID 格式不正确（应以 cli_ 开头）",
+			"botTokenRequired": "Bot Token 不能为空",
+			"telegramTokenFormat": "Bot Token 格式不正确（应为 <数字>:<密钥> 形式）",
+			"slackBotTokenFormat": "Bot Token 格式不正确（应以 xoxb- 开头）",
+			"appTokenRequired": "App Token 不能为空",
+			"slackAppTokenFormat": "App Token 格式不正确（应以 xapp- 开头）",
+			"signalEndpointFormat": "signal-cli 服务地址格式不正确（应以 http:// 或 https:// 开头）",
+			"signalAccountRequired": "填写了服务地址时，账号不能为空",
+			"signalAccountFormat": "账号格式不正确（应为 E.164 格式，如 +8613800000000）"
+		}
+	},
+	"modelProvider": {
+		"notInModelsJson": "provider \"{{provider}}\" 不在本地 models.json",
+		"missingBaseUrl": "provider \"{{provider}}\" 缺 baseUrl",
+		"invalidProviderBaseUrl": "provider \"{{provider}}\" 的 baseUrl 解析失败：{{baseUrl}}",
+		"invalidBaseUrl": "baseUrl 解析失败：{{baseUrl}}",
+		"reachable": "provider 可达（本地）",
+		"unreachable": "provider 不可达：{{detail}}",
+		"redactedTarget": "目标地址",
+		"httpError": "接口返回 {{status}} {{statusText}}",
+		"noModels": "接口未返回可识别的模型列表",
+		"fetchFailed": "拉取失败：{{detail}}"
 	}
 }
