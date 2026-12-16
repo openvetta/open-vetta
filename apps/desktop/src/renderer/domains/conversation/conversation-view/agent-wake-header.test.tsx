@@ -5,12 +5,15 @@ import type { ChatConversationItem } from "@shared/store/chat-atoms";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { createInstance } from "i18next";
 import { atom } from "jotai";
+import { MessageLayout } from "@vetta-org/theme-ui/chat/MessageLayoutView";
+import { Message } from "@vetta-org/theme-ui/chat/MessageView";
 import { I18nextProvider } from "react-i18next";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import enChat from "@/shared/i18n/locales/en/chat.json";
 import zhChat from "@/shared/i18n/locales/zh/chat.json";
 import { collectReplySegments } from "../components/message-list/replySegments";
 import { SessionAgentMessage } from "../session-conversation/SessionAgentMessage";
+import { AgentMessageWakeHeader } from "./agent-wake-header";
 import { ConversationFeedContext, createConversationFeed } from "./feed";
 import { ConversationMessageScope } from "./message-scope";
 
@@ -124,6 +127,33 @@ describe("a reply the agent resumed after a background task ended", () => {
 		await renderConversation([started, woken(undefined)]);
 
 		expect(within(screen.getByTestId("a2")).getByText("被唤醒，继续工作")).toBeTruthy();
+	});
+
+	it("keeps the running status on one line and lets a long command truncate instead", async () => {
+		const i18n = createInstance();
+		await i18n.init({ resources: { zh: { chat: zhChat } }, lng: "zh", ns: ["chat"], defaultNS: "chat", initAsync: false });
+		const command = "cd /Volumes/attach1/dev/opensource/vetta-proj/openvetta && RUN=49762643951; gh run watch $RUN";
+		render(
+			<I18nextProvider i18n={i18n}>
+				<Message.Root>
+				<MessageLayout.Incoming>
+					<AgentMessageWakeHeader
+						message={woken([{ kind: "background-task", command, outcome: "completed", exitCode: 0 }])}
+						previousEndedAt={MINUTE}
+						durationAvailable={false}
+						status="处理中…"
+					/>
+				</MessageLayout.Incoming>
+				</Message.Root>
+			</I18nextProvider>,
+		);
+
+		const status = screen.getByText("处理中…").closest("[data-wake-status]");
+		expect(status?.className).toMatch(/\bshrink-0\b/);
+		expect(status?.className).toMatch(/\bwhitespace-nowrap\b/);
+		const commandText = screen.getByText(command);
+		expect(commandText.className).toMatch(/\btruncate\b/);
+		expect(commandText.getAttribute("title")).toBe(command);
 	});
 
 	it("leaves a reply to a user message as it was", async () => {
