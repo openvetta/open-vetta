@@ -53,6 +53,27 @@ const tasks = [
 		outputDir: join(desktopRoot, "dist", "preload"),
 	},
 	{
+		// 手机端插件视图宿主页面：桌面主进程从 dist/plugin-view-host 读它，dev 下没有 Vite 服务代劳。
+		// 页面直接 import 渲染进程的共享模块表与主题 token，所以这些源码也算输入。
+		name: "plugin-view-host",
+		command: ["run", "build:plugin-view-host"],
+		env: process.env,
+		inputs: [
+			...commonInputs,
+			join(desktopRoot, "vite.plugin-view-host.config.ts"),
+			join(desktopRoot, "src", "plugin-view-host"),
+			join(desktopRoot, "src", "renderer", "domains", "plugins", "runtime", "plugin-shared-modules.ts"),
+			join(desktopRoot, "src", "renderer", "domains", "plugins", "runtime", "plugin-host-shim.ts"),
+			join(desktopRoot, "src", "renderer", "domains", "plugins", "runtime", "plugin-module-contract.ts"),
+			join(desktopRoot, "src", "renderer", "shared", "theme"),
+			join(repoRoot, "packages", "ui", "src"),
+			join(repoRoot, "packages", "theme-ui", "src"),
+			join(repoRoot, "packages", "plugins", "plugin-sdk", "package.json"),
+			join(repoRoot, "packages", "plugins", "plugin-sdk", "dist"),
+		],
+		outputDir: join(desktopRoot, "dist", "plugin-view-host"),
+	},
+	{
 		name: "ocr-preload",
 		command: ["run", "build:ocr-preload"],
 		env: process.env,
