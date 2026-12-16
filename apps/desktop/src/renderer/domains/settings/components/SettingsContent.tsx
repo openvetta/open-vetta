@@ -72,7 +72,7 @@ export function SettingsContent({
 				ref={scrollRef}
 				className={cn(
 					"no-scrollbar relative flex min-h-0 min-w-0 flex-1 flex-col bg-background",
-					fill ? "overflow-hidden" : "overflow-y-auto overscroll-contain [contain:layout_paint_style]",
+					fill ? "overflow-hidden" : "overflow-y-auto overscroll-contain",
 					// 沉浸式页头下，内容自己让出页头高度；插件整页视图自己管滚动，不参与。
 					!fill && "settings-scroll-surface",
 					rootClassName,

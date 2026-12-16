@@ -194,7 +194,7 @@ export const ActivityPanelSurface = forwardRef<HTMLDivElement, ActivityPanelSurf
 				aria-hidden={!isOpen}
 				inert={!isOpen}
 				className={cn(
-					"absolute inset-y-0 left-0 flex min-h-0 flex-col [contain:layout_style]",
+					"absolute inset-y-0 left-0 flex min-h-0 flex-col",
 					isResizing
 						? "transition-none"
 						: "transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.22,0.61,0.36,1)] motion-reduce:transition-none",
