@@ -11,6 +11,8 @@ interface SchedulerTaskFieldsProps {
 	showEnabled?: boolean;
 	/** 插件与 Agent 的接口不含 Claw 发送，审批表单关掉这一项。 */
 	showClaw?: boolean;
+	/** 插件与 Agent 的接口不含智能体选择，审批表单关掉这一项。 */
+	showAgent?: boolean;
 	promptMinHeight?: number;
 }
 
@@ -20,6 +22,7 @@ export function SchedulerTaskFields({
 	namePlaceholder,
 	showEnabled = false,
 	showClaw = true,
+	showAgent = true,
 	promptMinHeight = 120,
 }: SchedulerTaskFieldsProps): JSX.Element {
 	return (
@@ -27,6 +30,7 @@ export function SchedulerTaskFields({
 			{...useSchedulerTaskFieldsModel({ namePlaceholder, onChange, value, showEnabled })}
 			promptMinHeight={promptMinHeight}
 			showClaw={showClaw}
+			showAgent={showAgent}
 		/>
 	);
 }
