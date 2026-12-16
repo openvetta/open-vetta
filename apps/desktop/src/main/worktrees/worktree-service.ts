@@ -1,0 +1,491 @@
+import { execFile, spawn } from "node:child_process";
+import { createHash } from "node:crypto";
+import { existsSync, realpathSync } from "node:fs";
+import { chmod, copyFile, cp, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import {
+	branchDirName,
+	decideApply,
+	isInside,
+	looksBinary,
+	parseRawDiff,
+	parseSetupConfig,
+	parseWorktreeList,
+	repoDirName,
+	sessionCwdInWorktree,
+	setupConfigHash,
+	suggestBranchName,
+	VETTA_BRANCH_PREFIX,
+	type WorktreeEntry,
+} from "./worktree-model.js";
+import {
+	approvedSetupHash,
+	approveSetup,
+	createdWorktree,
+	forgetWorktree,
+	rememberCreatedWorktree,
+	rememberWorktreeSession,
+	worktreesRoot,
+} from "./worktree-state.js";
+
+/**
+ * Git worktree sessions (ADR-0172): list a project's worktrees, create one
+ * under `~/.vetta/worktrees/`, bind a session to it, set it up, carry its
+ * changes back into the project directory, and remove it again.
+ */
+
+const GIT_TIMEOUT_MS = 60_000;
+const SETUP_TIMEOUT_MS = 15 * 60_000;
+const OUTPUT_TAIL_CHARS = 20_000;
+const SETUP_FILE = join(".vetta", "worktrees.json");
+
+interface GitResult<T extends string | Buffer = string> {
+	code: number;
+	stdout: T;
+	stderr: string;
+}
+
+function git(cwd: string, args: readonly string[], env?: NodeJS.ProcessEnv): Promise<GitResult>;
+function git(
+	cwd: string,
+	args: readonly string[],
+	env: NodeJS.ProcessEnv | undefined,
+	raw: true,
+): Promise<GitResult<Buffer>>;
+function git(
+	cwd: string,
+	args: readonly string[],
+	env?: NodeJS.ProcessEnv,
+	raw?: true,
+): Promise<GitResult<string | Buffer>> {
+	return new Promise((done) => {
+		execFile(
+			"git",
+			[...args],
+			{
+				cwd,
+				env: { ...process.env, ...env, GIT_TERMINAL_PROMPT: "0" },
+				encoding: raw ? "buffer" : "utf8",
+				maxBuffer: 512 * 1024 * 1024,
+				timeout: GIT_TIMEOUT_MS,
+				windowsHide: true,
+			},
+			(error, stdout, stderr) => {
+				const failure = error as (NodeJS.ErrnoException & { code?: number | string }) | null;
+				done({
+					code: failure ? (typeof failure.code === "number" ? failure.code : 1) : 0,
+					stdout: stdout as string | Buffer,
+					stderr: String(stderr ?? ""),
+				});
+			},
+		);
+	});
+}
+
+/** Git reports real paths; `~/.vetta` or a temp directory may sit behind a symlink. */
+function real(path: string): string {
+	try {
+		return realpathSync(path);
+	} catch {
+		return resolve(path);
+	}
+}
+
+function managedRoot(): string {
+	return real(worktreesRoot());
+}
+
+async function gitOk(cwd: string, args: readonly string[], env?: NodeJS.ProcessEnv): Promise<string> {
+	const result = await git(cwd, args, env);
+	if (result.code !== 0) throw new Error(result.stderr.trim() || `git ${args[0]} failed`);
+	return result.stdout;
+}
+
+/** A worktree other than the project directory that a session can run in. */
+export interface WorktreeOption {
+	path: string;
+	branch: string | null;
+	/** Created by Vetta under `~/.vetta/worktrees/`; only those are removed with their session. */
+	managed: boolean;
+	/** Where a session of this project runs in it. */
+	sessionCwd: string;
+}
+
+export interface ProjectWorktrees {
+	/** The checkout the project directory is in. */
+	toplevel: string;
+	/** Branch the project directory has checked out; null when detached. */
+	currentBranch: string | null;
+	/** Local branches, most recently committed first. */
+	branches: string[];
+	worktrees: WorktreeOption[];
+	suggestedBranch: string;
+}
+
+interface Checkout {
+	realProject: string;
+	toplevel: string;
+	/** The repository's main worktree: the first `git worktree list` entry. */
+	main: string;
+	entries: WorktreeEntry[];
+}
+
+async function locate(projectCwd: string): Promise<Checkout | null> {
+	let realProject: string;
+	try {
+		realProject = await realpath(projectCwd);
+	} catch {
+		return null;
+	}
+	const top = await git(realProject, ["rev-parse", "--show-toplevel"]);
+	if (top.code !== 0) return null;
+	const toplevel = resolve(top.stdout.trim());
+	await git(toplevel, ["worktree", "prune"]);
+	const list = await git(toplevel, ["worktree", "list", "--porcelain"]);
+	if (list.code !== 0) return null;
+	const entries = parseWorktreeList(list.stdout)
+		.filter((entry) => !entry.bare && !entry.prunable)
+		.map((entry) => ({ ...entry, path: real(entry.path) }));
+	const main = entries[0]?.path;
+	if (!main) return null;
+	return { realProject, toplevel: real(toplevel), main, entries };
+}
+
+function optionsOf(checkout: Checkout): WorktreeOption[] {
+	const root = managedRoot();
+	return checkout.entries
+		.filter((entry) => entry.path !== checkout.toplevel)
+		.map((entry) => ({
+			path: entry.path,
+			branch: entry.branch,
+			managed: isInside(root, entry.path),
+			sessionCwd: sessionCwdInWorktree(checkout.toplevel, checkout.realProject, entry.path),
+		}));
+}
+
+/** The project's worktrees and branches; null when it is not in a Git repository (or git is missing). */
+export async function describeProjectWorktrees(projectCwd: string): Promise<ProjectWorktrees | null> {
+	const checkout = await locate(projectCwd);
+	if (!checkout) return null;
+	const head = await git(checkout.toplevel, ["symbolic-ref", "--quiet", "--short", "HEAD"]);
+	const refs = await git(checkout.toplevel, [
+		"for-each-ref",
+		"--sort=-committerdate",
+		"--count=200",
+		"--format=%(refname:short)",
+		"refs/heads",
+	]);
+	return {
+		toplevel: checkout.toplevel,
+		currentBranch: head.code === 0 ? head.stdout.trim() || null : null,
+		branches: refs.code === 0 ? refs.stdout.split("\n").filter(Boolean) : [],
+		worktrees: optionsOf(checkout),
+		suggestedBranch: suggestBranchName(),
+	};
+}
+
+export interface CreatedWorktreeResult {
+	worktreePath: string;
+	sessionCwd: string;
+	branch: string;
+}
+
+function uniqueDir(base: string): string {
+	if (!existsSync(base)) return base;
+	for (let n = 2; ; n++) {
+		const candidate = `${base}-${n}`;
+		if (!existsSync(candidate)) return candidate;
+	}
+}
+
+/**
+ * Create a worktree for `projectCwd` on `branch`. An existing local branch is
+ * checked out; otherwise the branch is created from `startPoint`.
+ */
+export async function createProjectWorktree(input: {
+	projectCwd: string;
+	branch: string;
+	startPoint?: string;
+}): Promise<CreatedWorktreeResult> {
+	const checkout = await locate(input.projectCwd);
+	if (!checkout) throw new Error("Not a Git repository");
+	const branch = input.branch.trim();
+	if ((await git(checkout.main, ["check-ref-format", "--branch", branch])).code !== 0) {
+		throw new Error(`Invalid branch name: ${branch}`);
+	}
+	const exists = (await git(checkout.main, ["show-ref", "--verify", "--quiet", `refs/heads/${branch}`])).code === 0;
+	const target = uniqueDir(join(managedRoot(), repoDirName(checkout.main), branchDirName(branch)));
+	await mkdir(dirname(target), { recursive: true });
+	const args = exists
+		? ["worktree", "add", target, branch]
+		: ["worktree", "add", "-b", branch, target, input.startPoint?.trim() || "HEAD"];
+	await gitOk(checkout.main, args);
+	const path = real(target);
+	const startCommit = (await gitOk(path, ["rev-parse", "HEAD"])).trim();
+	rememberCreatedWorktree(path, { repo: checkout.main, branch, startCommit, createdBranch: !exists });
+	return {
+		worktreePath: path,
+		sessionCwd: sessionCwdInWorktree(checkout.toplevel, checkout.realProject, path),
+		branch,
+	};
+}
+
+/**
+ * Where a new session of `projectCwd` runs when bound to `worktreePath`. Only a
+ * worktree of the project's own repository is accepted: the renderer must not
+ * be able to point a session (and its file access) anywhere it likes.
+ */
+export async function resolveWorktreeSessionCwd(projectCwd: string, worktreePath: string): Promise<string> {
+	const checkout = await locate(projectCwd);
+	const option = checkout ? optionsOf(checkout).find((item) => item.path === real(worktreePath)) : undefined;
+	if (!option) throw new Error(`Not a worktree of this project: ${worktreePath}`);
+	rememberWorktreeSession(option.sessionCwd, projectCwd);
+	return option.sessionCwd;
+}
+
+/** A session's worktree, as its badge and the delete dialog show it. */
+export interface SessionWorktree {
+	worktreePath: string;
+	branch: string | null;
+	managed: boolean;
+	/** Has changes not committed. */
+	dirty: boolean;
+}
+
+/** The worktree a session runs in; null when it runs in a repository's main checkout or outside Git. */
+export async function describeSessionWorktree(sessionCwd: string): Promise<SessionWorktree | null> {
+	const checkout = await locate(sessionCwd);
+	if (!checkout || checkout.toplevel === checkout.main) return null;
+	const entry = checkout.entries.find((item) => item.path === checkout.toplevel);
+	const status = await git(checkout.toplevel, ["status", "--porcelain"]);
+	return {
+		worktreePath: checkout.toplevel,
+		branch: entry?.branch ?? null,
+		managed: isInside(managedRoot(), checkout.toplevel),
+		dirty: status.code !== 0 || status.stdout.trim() !== "",
+	};
+}
+
+/**
+ * Remove a worktree Vetta created. Its branch goes too when Vetta made it and
+ * nothing was committed on it; anything else is left for the user.
+ */
+export async function removeManagedWorktree(worktreePath: string, force: boolean): Promise<{ branchDeleted: boolean }> {
+	const path = real(worktreePath);
+	if (!isInside(managedRoot(), path) || path === managedRoot()) {
+		throw new Error("Only worktrees Vetta created can be removed here");
+	}
+	const checkout = await locate(path);
+	if (!checkout || checkout.toplevel === checkout.main) throw new Error(`Not a worktree: ${path}`);
+	await gitOk(checkout.main, ["worktree", "remove", ...(force ? ["--force"] : []), path]);
+	let branchDeleted = false;
+	const created = createdWorktree(path);
+	if (created?.createdBranch && created.branch.startsWith(VETTA_BRANCH_PREFIX)) {
+		const ahead = await git(checkout.main, [
+			"rev-list",
+			"--count",
+			`${created.startCommit}..refs/heads/${created.branch}`,
+		]);
+		if (ahead.code === 0 && ahead.stdout.trim() === "0") {
+			branchDeleted = (await git(checkout.main, ["branch", "-D", created.branch])).code === 0;
+		}
+	}
+	forgetWorktree(path);
+	return { branchDeleted };
+}
+
+/** The setup `.vetta/worktrees.json` asks for, and whether the user allowed this version to run. */
+export interface WorktreeSetupPlan {
+	copy: string[];
+	setup: string[];
+	hash: string;
+	approved: boolean;
+}
+
+async function setupOf(worktreePath: string): Promise<{ main: string; plan: WorktreeSetupPlan } | null> {
+	const checkout = await locate(worktreePath);
+	if (!checkout) return null;
+	let raw: string;
+	try {
+		raw = await readFile(join(checkout.main, SETUP_FILE), "utf8");
+	} catch {
+		return null;
+	}
+	const config = parseSetupConfig(raw);
+	if (!config) return null;
+	const hash = setupConfigHash(config);
+	return { main: checkout.main, plan: { ...config, hash, approved: approvedSetupHash(checkout.main) === hash } };
+}
+
+export async function readWorktreeSetup(worktreePath: string): Promise<WorktreeSetupPlan | null> {
+	return (await setupOf(worktreePath))?.plan ?? null;
+}
+
+/** Allow the commands of the setup version `hash` to run for this repository. */
+export async function approveWorktreeSetup(worktreePath: string, hash: string): Promise<void> {
+	const found = await setupOf(worktreePath);
+	if (!found || found.plan.hash !== hash) throw new Error("The worktree setup changed; review it again");
+	approveSetup(found.main, hash);
+}
+
+/** Copy the files the setup lists from the project directory; missing ones are skipped. */
+export async function copyWorktreeSetupFiles(worktreePath: string): Promise<string[]> {
+	const found = await setupOf(worktreePath);
+	if (!found) return [];
+	const copied: string[] = [];
+	for (const path of found.plan.copy) {
+		const from = join(found.main, path);
+		if (!existsSync(from)) continue;
+		await cp(from, join(worktreePath, path), { recursive: true, force: true });
+		copied.push(path);
+	}
+	return copied;
+}
+
+export interface SetupCommandResult {
+	exitCode: number;
+	/** The end of what the command printed. */
+	output: string;
+}
+
+/** Run setup command `index` in the worktree. Refuses a version the user has not approved. */
+export async function runWorktreeSetupCommand(worktreePath: string, index: number): Promise<SetupCommandResult> {
+	const found = await setupOf(worktreePath);
+	const command = found?.plan.setup[index];
+	if (!found || command === undefined) throw new Error("No such setup command");
+	if (!found.plan.approved) throw new Error("The worktree setup has not been approved");
+	return runShell(command, resolve(worktreePath));
+}
+
+function runShell(command: string, cwd: string): Promise<SetupCommandResult> {
+	const [file, args] =
+		process.platform === "win32"
+			? [process.env.ComSpec || "cmd.exe", ["/d", "/s", "/c", command]]
+			: [process.env.SHELL || "/bin/sh", ["-lc", command]];
+	return new Promise((done) => {
+		let output = "";
+		const append = (chunk: Buffer): void => {
+			output = (output + chunk.toString("utf8")).slice(-OUTPUT_TAIL_CHARS);
+		};
+		const child = spawn(file, args, { cwd, env: process.env, windowsHide: true, windowsVerbatimArguments: true });
+		const timer = setTimeout(() => child.kill(), SETUP_TIMEOUT_MS);
+		child.stdout.on("data", append);
+		child.stderr.on("data", append);
+		child.on("error", (error) => {
+			clearTimeout(timer);
+			done({ exitCode: -1, output: `${output}\n${error.message}`.trim() });
+		});
+		child.on("close", (code) => {
+			clearTimeout(timer);
+			done({ exitCode: code ?? -1, output });
+		});
+	});
+}
+
+export interface ApplyToProjectResult {
+	/** Files now in the project directory as the worktree has them (or merged cleanly). */
+	applied: string[];
+	/** Files both sides changed: merged with conflict markers, or left as they were when they could not be. */
+	conflicts: string[];
+	/** Symlinks and submodules, which are not carried over. */
+	skipped: string[];
+}
+
+function contentId(content: Buffer | null): string | null {
+	return content ? createHash("sha1").update(content).digest("hex") : null;
+}
+
+async function readIfExists(path: string): Promise<Buffer | null> {
+	try {
+		return await readFile(path);
+	} catch {
+		return null;
+	}
+}
+
+/**
+ * Carry everything the worktree changed since it forked from the project
+ * directory's branch — committed or not — into the project directory, file by
+ * file with a three-way merge. Only working-tree files are written: the project
+ * directory's branch and index stay as they are.
+ */
+export async function applyWorktreeToProject(worktreePath: string): Promise<ApplyToProjectResult> {
+	const checkout = await locate(worktreePath);
+	if (!checkout || checkout.toplevel === checkout.main) throw new Error(`Not a worktree: ${worktreePath}`);
+	const worktree = checkout.toplevel;
+	const project = checkout.main;
+	const base = (
+		await gitOk(worktree, ["merge-base", "HEAD", (await gitOk(project, ["rev-parse", "HEAD"])).trim()])
+	).trim();
+	const temp = await mkdtemp(join(tmpdir(), "vetta-worktree-apply-"));
+	const result: ApplyToProjectResult = { applied: [], conflicts: [], skipped: [] };
+	try {
+		// The worktree as it is now, uncommitted and untracked files included, as a tree;
+		// a copy of its index keeps git's stat cache, so this is not a full rehash.
+		const index = join(temp, "index");
+		const realIndex = resolve(worktree, (await gitOk(worktree, ["rev-parse", "--git-path", "index"])).trim());
+		if (existsSync(realIndex)) await copyFile(realIndex, index);
+		const env = { GIT_INDEX_FILE: index };
+		await gitOk(worktree, ["add", "-A"], env);
+		const tree = (await gitOk(worktree, ["write-tree"], env)).trim();
+		const changes = parseRawDiff(
+			await gitOk(worktree, ["diff-tree", "-r", "-z", "--raw", "--no-renames", base, tree]),
+		);
+		for (const change of changes) {
+			if (change.mode === "120000" || change.mode === "160000") {
+				result.skipped.push(change.path);
+				continue;
+			}
+			const target = join(project, change.path);
+			const baseContent = change.before
+				? (await git(project, ["cat-file", "--filters", `--path=${change.path}`, change.before], undefined, true))
+						.stdout
+				: null;
+			const ours = await readIfExists(target);
+			const theirs = change.after ? await readIfExists(join(worktree, change.path)) : null;
+			const decision = decideApply({
+				base: contentId(baseContent),
+				project: contentId(ours),
+				worktree: contentId(theirs),
+				binary: [baseContent, ours, theirs].some((content) => content !== null && looksBinary(content)),
+			});
+			if (decision === "unchanged") continue;
+			if (decision === "conflict") {
+				result.conflicts.push(change.path);
+				continue;
+			}
+			if (decision === "take-worktree") {
+				if (theirs === null) {
+					await rm(target, { force: true });
+				} else {
+					await mkdir(dirname(target), { recursive: true });
+					await writeFile(target, theirs);
+					if (change.mode === "100755") await chmod(target, 0o755);
+				}
+				result.applied.push(change.path);
+				continue;
+			}
+			const [oursFile, baseFile, theirsFile] = ["ours", "base", "theirs"].map((name) => join(temp, name));
+			await writeFile(oursFile, ours ?? Buffer.alloc(0));
+			await writeFile(baseFile, baseContent ?? Buffer.alloc(0));
+			await writeFile(theirsFile, theirs ?? Buffer.alloc(0));
+			const merged = await git(
+				project,
+				["merge-file", "-p", "-L", "project", "-L", "fork point", "-L", "worktree", oursFile, baseFile, theirsFile],
+				undefined,
+				true,
+			);
+			// Exit status is the number of conflicts; a negative one (255 here) is a failure.
+			if (merged.code < 0 || merged.code >= 128) {
+				result.conflicts.push(change.path);
+				continue;
+			}
+			await writeFile(target, merged.stdout);
+			(merged.code === 0 ? result.applied : result.conflicts).push(change.path);
+		}
+	} finally {
+		await rm(temp, { recursive: true, force: true });
+	}
+	return result;
+}

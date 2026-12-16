@@ -1,0 +1,247 @@
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { VETTA_HOME_ENV } from "@vetta/action-rpc";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import {
+	applyWorktreeToProject,
+	approveWorktreeSetup,
+	copyWorktreeSetupFiles,
+	createProjectWorktree,
+	describeProjectWorktrees,
+	describeSessionWorktree,
+	readWorktreeSetup,
+	removeManagedWorktree,
+	resolveWorktreeSessionCwd,
+	runWorktreeSetupCommand,
+} from "./worktree-service.js";
+import { projectCwdForWorktreeSession, resetWorktreeStateCache } from "./worktree-state.js";
+
+let scratch: string;
+let repo: string;
+let previousHome: string | undefined;
+
+const git = (cwd: string, ...args: string[]): string =>
+	execFileSync("git", args, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
+const write = (path: string, content: string): void => {
+	mkdirSync(join(path, ".."), { recursive: true });
+	writeFileSync(path, content);
+};
+const read = (path: string): string => readFileSync(path, "utf8");
+
+beforeEach(() => {
+	scratch = realpathSync(mkdtempSync(join(tmpdir(), "vetta-worktrees-")));
+	previousHome = process.env[VETTA_HOME_ENV];
+	process.env[VETTA_HOME_ENV] = join(scratch, "home");
+	resetWorktreeStateCache();
+	repo = join(scratch, "project");
+	mkdirSync(repo);
+	git(repo, "init", "-b", "main");
+	git(repo, "config", "user.name", "Fixture");
+	git(repo, "config", "user.email", "fixture@example.com");
+	git(repo, "config", "commit.gpgsign", "false");
+	git(repo, "config", "core.hooksPath", join(repo, "no-hooks"));
+	write(join(repo, "app.ts"), "one\ntwo\nthree\nfour\nfive\n");
+	write(join(repo, "apps", "web", "index.ts"), "web\n");
+	write(join(repo, ".gitignore"), ".env\n");
+	git(repo, "add", "-A");
+	git(repo, "commit", "-m", "initial");
+});
+
+afterEach(() => {
+	if (previousHome === undefined) delete process.env[VETTA_HOME_ENV];
+	else process.env[VETTA_HOME_ENV] = previousHome;
+	resetWorktreeStateCache();
+	rmSync(scratch, { recursive: true, force: true });
+});
+
+describe("worktrees of a project", () => {
+	it("creates a worktree under ~/.vetta/worktrees and lists it for the project", async () => {
+		expect(await describeProjectWorktrees(join(scratch, "not-a-repo"))).toBeNull();
+
+		const created = await createProjectWorktree({ projectCwd: repo, branch: "vetta/abc123", startPoint: "main" });
+
+		expect(created.worktreePath.startsWith(join(scratch, "home", "worktrees"))).toBe(true);
+		expect(created.worktreePath.endsWith("vetta-abc123")).toBe(true);
+		expect(read(join(created.worktreePath, "app.ts"))).toBe("one\ntwo\nthree\nfour\nfive\n");
+		const info = await describeProjectWorktrees(repo);
+		expect(info?.currentBranch).toBe("main");
+		expect(info?.branches).toEqual(expect.arrayContaining(["main", "vetta/abc123"]));
+		expect(info?.worktrees).toEqual([
+			{ path: created.worktreePath, branch: "vetta/abc123", managed: true, sessionCwd: created.worktreePath },
+		]);
+	});
+
+	it("runs a session of a subdirectory project in the same subdirectory of the worktree", async () => {
+		const project = join(repo, "apps", "web");
+		const created = await createProjectWorktree({ projectCwd: project, branch: "feature" });
+
+		expect(created.sessionCwd).toBe(join(created.worktreePath, "apps", "web"));
+		expect(await resolveWorktreeSessionCwd(project, created.worktreePath)).toBe(created.sessionCwd);
+		expect(projectCwdForWorktreeSession(created.sessionCwd)).toBe(project);
+	});
+
+	it("refuses to bind a session to a directory that is not a worktree of the project", async () => {
+		const elsewhere = join(scratch, "elsewhere");
+		mkdirSync(elsewhere);
+		await expect(resolveWorktreeSessionCwd(repo, elsewhere)).rejects.toThrow(/Not a worktree/);
+		await expect(resolveWorktreeSessionCwd(repo, repo)).rejects.toThrow(/Not a worktree/);
+	});
+
+	it("checks out an existing branch instead of creating it", async () => {
+		git(repo, "branch", "existing");
+		const created = await createProjectWorktree({ projectCwd: repo, branch: "existing" });
+		expect(git(created.worktreePath, "rev-parse", "--abbrev-ref", "HEAD")).toBe("existing");
+
+		await removeManagedWorktree(created.worktreePath, false);
+		// Not Vetta's branch: kept even though nothing was committed on it.
+		expect(git(repo, "branch", "--list", "existing")).toContain("existing");
+	});
+
+	it("describes the worktree a session runs in, and nothing for the project directory", async () => {
+		const created = await createProjectWorktree({ projectCwd: repo, branch: "vetta/dirty1" });
+		expect(await describeSessionWorktree(repo)).toBeNull();
+		expect(await describeSessionWorktree(created.worktreePath)).toEqual({
+			worktreePath: created.worktreePath,
+			branch: "vetta/dirty1",
+			managed: true,
+			dirty: false,
+		});
+		write(join(created.worktreePath, "app.ts"), "changed\n");
+		expect((await describeSessionWorktree(created.worktreePath))?.dirty).toBe(true);
+	});
+});
+
+describe("removing a worktree", () => {
+	it("deletes a branch Vetta made when nothing was committed on it", async () => {
+		const created = await createProjectWorktree({ projectCwd: repo, branch: "vetta/empty1" });
+		await resolveWorktreeSessionCwd(repo, created.worktreePath);
+
+		expect(await removeManagedWorktree(created.worktreePath, false)).toEqual({ branchDeleted: true });
+		expect(existsSync(created.worktreePath)).toBe(false);
+		expect(git(repo, "branch", "--list", "vetta/empty1")).toBe("");
+		expect(projectCwdForWorktreeSession(created.worktreePath)).toBeUndefined();
+	});
+
+	it("keeps a branch with commits, and refuses uncommitted changes unless forced", async () => {
+		const created = await createProjectWorktree({ projectCwd: repo, branch: "vetta/work1" });
+		write(join(created.worktreePath, "app.ts"), "committed\n");
+		git(created.worktreePath, "commit", "-am", "work");
+		write(join(created.worktreePath, "app.ts"), "uncommitted\n");
+
+		await expect(removeManagedWorktree(created.worktreePath, false)).rejects.toThrow();
+		expect(await removeManagedWorktree(created.worktreePath, true)).toEqual({ branchDeleted: false });
+		expect(git(repo, "branch", "--list", "vetta/work1")).toContain("vetta/work1");
+	});
+
+	it("never removes a worktree the user made elsewhere", async () => {
+		const own = join(scratch, "own-worktree");
+		git(repo, "worktree", "add", "-b", "mine", own);
+		await expect(removeManagedWorktree(own, true)).rejects.toThrow(/Only worktrees Vetta created/);
+		expect(existsSync(own)).toBe(true);
+	});
+});
+
+describe("setting a new worktree up", () => {
+	it("copies the listed files and runs commands only once the user approved them", async () => {
+		write(join(repo, ".env"), "SECRET=1\n");
+		write(
+			join(repo, ".vetta", "worktrees.json"),
+			JSON.stringify({ copy: [".env", "../outside", "missing.txt"], setup: ["echo ready > setup-ran.txt"] }),
+		);
+		const created = await createProjectWorktree({ projectCwd: repo, branch: "vetta/setup1" });
+
+		const plan = await readWorktreeSetup(created.worktreePath);
+		expect(plan).toEqual(
+			expect.objectContaining({
+				copy: [".env", "missing.txt"],
+				setup: ["echo ready > setup-ran.txt"],
+				approved: false,
+			}),
+		);
+		expect(await copyWorktreeSetupFiles(created.worktreePath)).toEqual([".env"]);
+		expect(read(join(created.worktreePath, ".env"))).toBe("SECRET=1\n");
+
+		await expect(runWorktreeSetupCommand(created.worktreePath, 0)).rejects.toThrow(/not been approved/);
+		await approveWorktreeSetup(created.worktreePath, plan!.hash);
+		expect((await runWorktreeSetupCommand(created.worktreePath, 0)).exitCode).toBe(0);
+		expect(read(join(created.worktreePath, "setup-ran.txt")).trim()).toBe("ready");
+
+		// A changed setup needs approving again.
+		write(join(repo, ".vetta", "worktrees.json"), JSON.stringify({ setup: ["echo other"] }));
+		expect((await readWorktreeSetup(created.worktreePath))?.approved).toBe(false);
+		await expect(runWorktreeSetupCommand(created.worktreePath, 0)).rejects.toThrow(/not been approved/);
+	});
+
+	it("reports a failing command with its output", async () => {
+		write(join(repo, ".vetta", "worktrees.json"), JSON.stringify({ setup: ["echo broken && exit 3"] }));
+		const created = await createProjectWorktree({ projectCwd: repo, branch: "vetta/setup2" });
+		await approveWorktreeSetup(created.worktreePath, (await readWorktreeSetup(created.worktreePath))!.hash);
+
+		const result = await runWorktreeSetupCommand(created.worktreePath, 0);
+		expect(result.exitCode).toBe(3);
+		expect(result.output).toContain("broken");
+	});
+});
+
+describe("applying a worktree to the project directory", () => {
+	it("carries committed, uncommitted, new and deleted files over without touching the index", async () => {
+		write(join(repo, "gone.ts"), "bye\n");
+		git(repo, "add", "-A");
+		git(repo, "commit", "-m", "add gone");
+		const created = await createProjectWorktree({ projectCwd: repo, branch: "vetta/apply1" });
+		const wt = created.worktreePath;
+		write(join(wt, "app.ts"), "one\ntwo\nthree\nfour\nFIVE\n");
+		git(wt, "commit", "-am", "committed change");
+		write(join(wt, "fresh.ts"), "new file\n");
+		rmSync(join(wt, "gone.ts"));
+		write(join(repo, "staged.ts"), "staged by the user\n");
+		git(repo, "add", "staged.ts");
+		const indexBefore = git(repo, "diff", "--cached", "--name-status");
+
+		const result = await applyWorktreeToProject(wt);
+
+		expect(result.applied.sort()).toEqual(["app.ts", "fresh.ts", "gone.ts"]);
+		expect(result.conflicts).toEqual([]);
+		expect(read(join(repo, "app.ts"))).toBe("one\ntwo\nthree\nfour\nFIVE\n");
+		expect(read(join(repo, "fresh.ts"))).toBe("new file\n");
+		expect(existsSync(join(repo, "gone.ts"))).toBe(false);
+		expect(git(repo, "rev-parse", "--abbrev-ref", "HEAD")).toBe("main");
+		expect(git(repo, "diff", "--cached", "--name-status")).toBe(indexBefore);
+	});
+
+	it("merges a file both sides changed in different places, and marks a clash", async () => {
+		const created = await createProjectWorktree({ projectCwd: repo, branch: "vetta/apply2" });
+		const wt = created.worktreePath;
+		write(join(wt, "app.ts"), "one\ntwo\nthree\nfour\nFIVE\n");
+		write(join(wt, "apps", "web", "index.ts"), "web from worktree\n");
+		// Meanwhile the user edits the project directory.
+		write(join(repo, "app.ts"), "ONE\ntwo\nthree\nfour\nfive\n");
+		write(join(repo, "apps", "web", "index.ts"), "web from project\n");
+
+		const result = await applyWorktreeToProject(wt);
+
+		expect(result.applied).toEqual(["app.ts"]);
+		expect(read(join(repo, "app.ts"))).toBe("ONE\ntwo\nthree\nfour\nFIVE\n");
+		expect(result.conflicts).toEqual(["apps/web/index.ts"]);
+		const clash = read(join(repo, "apps", "web", "index.ts"));
+		expect(clash).toContain("<<<<<<< project");
+		expect(clash).toContain("web from project");
+		expect(clash).toContain("web from worktree");
+	});
+
+	it("leaves a binary file both sides changed as the project has it", async () => {
+		write(join(repo, "logo.bin"), "\0base");
+		git(repo, "add", "-A");
+		git(repo, "commit", "-m", "binary");
+		const created = await createProjectWorktree({ projectCwd: repo, branch: "vetta/apply3" });
+		write(join(created.worktreePath, "logo.bin"), "\0worktree");
+		write(join(repo, "logo.bin"), "\0project");
+
+		const result = await applyWorktreeToProject(created.worktreePath);
+
+		expect(result.conflicts).toEqual(["logo.bin"]);
+		expect(read(join(repo, "logo.bin"))).toBe("\0project");
+	});
+});

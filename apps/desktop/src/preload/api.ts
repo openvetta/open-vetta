@@ -49,6 +49,7 @@ import type { DesktopThemesApi } from "./api-types/themes.js";
 import type { DesktopUiZoomApi } from "./api-types/ui-zoom.js";
 import type { DesktopUpdaterApi } from "./api-types/updater.js";
 import type { DesktopWebhookApi } from "./api-types/webhook.js";
+import type { DesktopWorktreesApi } from "./api-types/worktrees.js";
 import type { DesktopFsApi } from "./fs-types.js";
 
 export type * from "./api-types/abilities.js";
@@ -145,6 +146,7 @@ export interface DesktopApi {
 	sessionPins: DesktopSessionPinsApi;
 	runtimeConfiguration: DesktopRuntimeConfigurationApi;
 	appshot: DesktopAppshotApi;
+	worktrees: DesktopWorktreesApi;
 }
 
 declare global {

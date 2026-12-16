@@ -1,0 +1,27 @@
+import type {
+	ApplyToProjectResult,
+	CreatedWorktree,
+	ProjectWorktrees,
+	SessionWorktree,
+	SetupCommandResult,
+	WorktreeSetupPlan,
+} from "../../shared/worktrees-ipc.js";
+
+/** Git worktree 会话（ADR-0172）。 */
+export interface DesktopWorktreesApi {
+	/** 项目所在仓库的分支与 worktree；不是 Git 仓库（或没有 git）时为 null。 */
+	describeProject(projectCwd: string): Promise<ProjectWorktrees | null>;
+	/** 在 `~/.vetta/worktrees/` 下建 worktree；已有的本地分支直接检出，否则从 `startPoint` 新建。 */
+	create(input: { projectCwd: string; branch: string; startPoint?: string }): Promise<CreatedWorktree>;
+	/** 会话运行目录所在的 worktree；在项目目录或 Git 之外运行时为 null。 */
+	describeSession(sessionCwd: string): Promise<SessionWorktree | null>;
+	/** 删除 Vetta 建的 worktree；`force` 时连未提交的改动一起丢弃。 */
+	remove(worktreePath: string, options?: { force?: boolean }): Promise<{ branchDeleted: boolean }>;
+	readSetup(worktreePath: string): Promise<WorktreeSetupPlan | null>;
+	/** 允许执行 `hash` 这一版初始化命令；内容变了要重新确认。 */
+	approveSetup(worktreePath: string, hash: string): Promise<void>;
+	copySetupFiles(worktreePath: string): Promise<string[]>;
+	runSetupCommand(worktreePath: string, index: number): Promise<SetupCommandResult>;
+	/** 把 worktree 自分叉以来的全部改动逐个文件合进项目目录，不动分支与暂存区。 */
+	applyToProject(worktreePath: string): Promise<ApplyToProjectResult>;
+}

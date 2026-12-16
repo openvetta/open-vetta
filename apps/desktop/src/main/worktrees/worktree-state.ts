@@ -1,0 +1,152 @@
+import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { getVettaHomePath } from "@vetta/action-rpc";
+import { isInside } from "./worktree-model.js";
+
+/**
+ * What the main process remembers about worktree sessions (ADR-0172), in
+ * `~/.vetta/worktrees/state.json`:
+ *
+ * - `sessions`: run directory → project directory. Several places find a
+ *   session's project from its cwd (`resolveSessionListCwd`) and must do so
+ *   synchronously, so the mapping is kept here instead of asking git.
+ * - `created`: worktrees Vetta created, with the branch it made and the commit
+ *   it started from, so removing one can tell whether the branch is still empty.
+ * - `approvedSetup`: per repository, the hash of the `.vetta/worktrees.json`
+ *   the user allowed to run.
+ */
+
+interface CreatedWorktree {
+	repo: string;
+	branch: string;
+	startCommit: string;
+	createdBranch: boolean;
+}
+
+interface WorktreeStateFile {
+	version: 1;
+	sessions: Record<string, string>;
+	created: Record<string, CreatedWorktree>;
+	approvedSetup: Record<string, string>;
+}
+
+export function worktreesRoot(): string {
+	return join(getVettaHomePath(), "worktrees");
+}
+
+function statePath(): string {
+	return join(worktreesRoot(), "state.json");
+}
+
+let cache: { path: string; state: WorktreeStateFile } | null = null;
+
+function empty(): WorktreeStateFile {
+	return { version: 1, sessions: {}, created: {}, approvedSetup: {} };
+}
+
+function record(value: unknown): Record<string, unknown> {
+	return typeof value === "object" && value !== null && !Array.isArray(value)
+		? (value as Record<string, unknown>)
+		: {};
+}
+
+function load(): WorktreeStateFile {
+	const path = statePath();
+	if (cache?.path === path) return cache.state;
+	let state = empty();
+	try {
+		const raw = record(JSON.parse(readFileSync(path, "utf8")));
+		state = {
+			version: 1,
+			sessions: Object.fromEntries(
+				Object.entries(record(raw.sessions)).filter(
+					(entry): entry is [string, string] => typeof entry[1] === "string",
+				),
+			),
+			created: Object.fromEntries(
+				Object.entries(record(raw.created)).flatMap(([key, value]) => {
+					const item = record(value);
+					return typeof item.repo === "string" &&
+						typeof item.branch === "string" &&
+						typeof item.startCommit === "string"
+						? [
+								[
+									key,
+									{
+										repo: item.repo,
+										branch: item.branch,
+										startCommit: item.startCommit,
+										createdBranch: item.createdBranch === true,
+									},
+								],
+							]
+						: [];
+				}),
+			),
+			approvedSetup: Object.fromEntries(
+				Object.entries(record(raw.approvedSetup)).filter(
+					(entry): entry is [string, string] => typeof entry[1] === "string",
+				),
+			),
+		};
+	} catch {
+		// Missing or unreadable: start over. Losing it costs the session → project
+		// mapping of worktree sessions, which only affects list refreshes.
+	}
+	cache = { path, state };
+	return state;
+}
+
+function save(state: WorktreeStateFile): void {
+	const path = statePath();
+	mkdirSync(dirname(path), { recursive: true });
+	const temp = `${path}.${process.pid}.tmp`;
+	writeFileSync(temp, `${JSON.stringify(state, null, "\t")}\n`);
+	renameSync(temp, path);
+	cache = { path, state };
+}
+
+/** Remember that sessions of `projectCwd` run in `sessionCwd`. */
+export function rememberWorktreeSession(sessionCwd: string, projectCwd: string): void {
+	const state = load();
+	if (state.sessions[resolve(sessionCwd)] === projectCwd) return;
+	save({ ...state, sessions: { ...state.sessions, [resolve(sessionCwd)]: projectCwd } });
+}
+
+/** The project a worktree session belongs to; undefined for any other cwd. */
+export function projectCwdForWorktreeSession(sessionCwd: string): string | undefined {
+	return load().sessions[resolve(sessionCwd)];
+}
+
+export function rememberCreatedWorktree(worktreePath: string, created: CreatedWorktree): void {
+	const state = load();
+	save({ ...state, created: { ...state.created, [resolve(worktreePath)]: created } });
+}
+
+export function createdWorktree(worktreePath: string): CreatedWorktree | undefined {
+	return load().created[resolve(worktreePath)];
+}
+
+/** Drop everything remembered about a removed worktree. */
+export function forgetWorktree(worktreePath: string): void {
+	const state = load();
+	const sessions = Object.fromEntries(
+		Object.entries(state.sessions).filter(([sessionCwd]) => !isInside(worktreePath, sessionCwd)),
+	);
+	const { [resolve(worktreePath)]: _dropped, ...created } = state.created;
+	save({ ...state, sessions, created });
+}
+
+export function approvedSetupHash(repo: string): string | undefined {
+	return load().approvedSetup[resolve(repo)];
+}
+
+export function approveSetup(repo: string, hash: string): void {
+	const state = load();
+	save({ ...state, approvedSetup: { ...state.approvedSetup, [resolve(repo)]: hash } });
+}
+
+/** Test hook: read the file again on next access. */
+export function resetWorktreeStateCache(): void {
+	cache = null;
+}

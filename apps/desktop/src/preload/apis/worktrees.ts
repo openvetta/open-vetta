@@ -1,0 +1,21 @@
+import type { IpcRenderer } from "electron";
+import { WORKTREES_CHANNELS } from "../../shared/worktrees-ipc.js";
+import type { DesktopApi } from "../api.js";
+
+export function createWorktreesApi(ipc: IpcRenderer): Pick<DesktopApi, "worktrees"> {
+	return {
+		worktrees: {
+			describeProject: (projectCwd) => ipc.invoke(WORKTREES_CHANNELS.DESCRIBE_PROJECT, projectCwd),
+			create: (input) => ipc.invoke(WORKTREES_CHANNELS.CREATE, input),
+			describeSession: (sessionCwd) => ipc.invoke(WORKTREES_CHANNELS.DESCRIBE_SESSION, sessionCwd),
+			remove: (worktreePath, options) =>
+				ipc.invoke(WORKTREES_CHANNELS.REMOVE, worktreePath, options?.force === true),
+			readSetup: (worktreePath) => ipc.invoke(WORKTREES_CHANNELS.READ_SETUP, worktreePath),
+			approveSetup: (worktreePath, hash) => ipc.invoke(WORKTREES_CHANNELS.APPROVE_SETUP, worktreePath, hash),
+			copySetupFiles: (worktreePath) => ipc.invoke(WORKTREES_CHANNELS.COPY_SETUP_FILES, worktreePath),
+			runSetupCommand: (worktreePath, index) =>
+				ipc.invoke(WORKTREES_CHANNELS.RUN_SETUP_COMMAND, worktreePath, index),
+			applyToProject: (worktreePath) => ipc.invoke(WORKTREES_CHANNELS.APPLY_TO_PROJECT, worktreePath),
+		},
+	};
+}

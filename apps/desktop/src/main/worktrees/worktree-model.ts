@@ -1,0 +1,190 @@
+import { createHash } from "node:crypto";
+import { basename, isAbsolute, join, relative, resolve, sep } from "node:path";
+
+/**
+ * Pure helpers for Git worktree sessions (ADR-0172): parsing what git prints,
+ * naming the directories Vetta creates, and deciding how a worktree's change to
+ * one file lands in the project directory.
+ */
+
+/** One entry of `git worktree list --porcelain`. */
+export interface WorktreeEntry {
+	path: string;
+	/** Commit checked out; null for a bare repository. */
+	head: string | null;
+	/** Short branch name; null when detached or bare. */
+	branch: string | null;
+	bare: boolean;
+	/** Its directory is gone; `git worktree prune` would drop it. */
+	prunable: boolean;
+}
+
+/** Parse `git worktree list --porcelain`. The first entry is the main worktree. */
+export function parseWorktreeList(raw: string): WorktreeEntry[] {
+	const entries: WorktreeEntry[] = [];
+	let current: WorktreeEntry | null = null;
+	for (const line of raw.split("\n")) {
+		if (line.startsWith("worktree ")) {
+			current = { path: line.slice("worktree ".length), head: null, branch: null, bare: false, prunable: false };
+			entries.push(current);
+			continue;
+		}
+		if (!current) continue;
+		if (line.startsWith("HEAD ")) {
+			current.head = line.slice("HEAD ".length);
+		} else if (line.startsWith("branch ")) {
+			current.branch = line.slice("branch ".length).replace(/^refs\/heads\//, "");
+		} else if (line === "bare") {
+			current.bare = true;
+		} else if (line === "prunable" || line.startsWith("prunable ")) {
+			current.prunable = true;
+		}
+	}
+	return entries;
+}
+
+/** Prefix of the branches Vetta names on its own; only those may be deleted with their worktree. */
+export const VETTA_BRANCH_PREFIX = "vetta/";
+
+/** A fresh branch name for a new worktree, such as `vetta/k3f9a2`. */
+export function suggestBranchName(random: () => number = Math.random): string {
+	const alphabet = "abcdefghijklmnopqrstuvwxyz0123456789";
+	let id = "";
+	for (let i = 0; i < 6; i++) id += alphabet[Math.floor(random() * alphabet.length)];
+	return `${VETTA_BRANCH_PREFIX}${id}`;
+}
+
+/** Directory name for one repository: readable, and distinct for two repositories of the same name. */
+export function repoDirName(toplevel: string): string {
+	const hash = createHash("sha256").update(resolve(toplevel)).digest("hex").slice(0, 8);
+	return `${sanitize(basename(resolve(toplevel))) || "repo"}-${hash}`;
+}
+
+/** Directory name for a branch: `feature/login` becomes `feature-login`. */
+export function branchDirName(branch: string): string {
+	return sanitize(branch.replace(/[/\\]+/g, "-")) || "worktree";
+}
+
+function sanitize(name: string): string {
+	return name
+		.replace(/[<>:"|?*\s]+/g, "-")
+		.replace(/-+/g, "-")
+		.replace(/^[-.]+|[-.]+$/g, "");
+}
+
+export function isInside(parent: string, child: string): boolean {
+	const rel = relative(resolve(parent), resolve(child));
+	return rel === "" || (!rel.startsWith(`..${sep}`) && rel !== ".." && !isAbsolute(rel));
+}
+
+/**
+ * Where a session of `projectCwd` runs in a worktree: a project that is a
+ * subdirectory of its repository runs in the same subdirectory of the worktree.
+ * `projectCwd` and `toplevel` must be spelled the same way (both real paths).
+ */
+export function sessionCwdInWorktree(toplevel: string, projectCwd: string, worktreePath: string): string {
+	const rel = relative(resolve(toplevel), resolve(projectCwd));
+	if (rel.startsWith("..") || isAbsolute(rel)) throw new Error(`${projectCwd} is not inside ${toplevel}`);
+	return rel ? join(worktreePath, rel) : worktreePath;
+}
+
+/** A relative path from `.vetta/worktrees.json` that stays inside the repository. */
+export function isSafeRelativePath(path: string): boolean {
+	if (!path || isAbsolute(path) || /^[a-zA-Z]:/.test(path)) return false;
+	return !path.split(/[/\\]/).includes("..");
+}
+
+/** What `.vetta/worktrees.json` asks for when a worktree is created. */
+export interface WorktreeSetupConfig {
+	/** Files copied from the project directory, typically ignored ones such as `.env`. */
+	copy: string[];
+	/** Commands run in the new worktree, one after another. */
+	setup: string[];
+}
+
+/** Read `.vetta/worktrees.json`; null when it says nothing usable. Unsafe paths are dropped. */
+export function parseSetupConfig(raw: string): WorktreeSetupConfig | null {
+	let value: unknown;
+	try {
+		value = JSON.parse(raw);
+	} catch {
+		return null;
+	}
+	if (typeof value !== "object" || value === null) return null;
+	const record = value as Record<string, unknown>;
+	const strings = (field: unknown): string[] =>
+		Array.isArray(field)
+			? field.filter((item): item is string => typeof item === "string" && item.trim() !== "")
+			: [];
+	const copy = strings(record.copy).filter(isSafeRelativePath);
+	const setup = strings(record.setup);
+	return copy.length === 0 && setup.length === 0 ? null : { copy, setup };
+}
+
+/** Identifies one version of a setup config: approval is given to exactly that version. */
+export function setupConfigHash(config: WorktreeSetupConfig): string {
+	return createHash("sha256")
+		.update(JSON.stringify({ copy: config.copy, setup: config.setup }))
+		.digest("hex");
+}
+
+/**
+ * How one file the worktree changed since the fork point lands in the project
+ * directory. Blob ids compare content; null means the file is absent.
+ */
+export type ApplyDecision =
+	/** The project already has the worktree's version. */
+	| "unchanged"
+	/** Only the worktree changed it: copy the worktree's version over (or delete). */
+	| "take-worktree"
+	/** Both changed a text file: three-way merge, conflicts become markers. */
+	| "merge"
+	/** Both changed it and it cannot be merged line by line: leave the project's version. */
+	| "conflict";
+
+export function decideApply(input: {
+	base: string | null;
+	project: string | null;
+	worktree: string | null;
+	binary: boolean;
+}): ApplyDecision {
+	const { base, project, worktree, binary } = input;
+	if (project === worktree) return "unchanged";
+	if (project === base) return "take-worktree";
+	if (project !== null && worktree !== null && !binary) return "merge";
+	return "conflict";
+}
+
+/** Git's own test: a NUL byte in the first 8000 bytes. */
+export function looksBinary(content: Buffer): boolean {
+	return content.subarray(0, 8000).includes(0);
+}
+
+/** One row of `git diff-tree -r -z --raw --no-renames`. */
+export interface TreeChange {
+	path: string;
+	/** Blob ids; null where the file is absent on that side. */
+	before: string | null;
+	after: string | null;
+	/** Mode on the side that has the file, e.g. `100644`, `100755`, `120000`. */
+	mode: string;
+}
+
+export function parseRawDiff(raw: string): TreeChange[] {
+	const out: TreeChange[] = [];
+	const fields = raw.split("\0");
+	for (let i = 0; i + 1 < fields.length; i += 2) {
+		const meta = fields[i];
+		const path = fields[i + 1];
+		if (!meta?.startsWith(":") || !path) continue;
+		const [oldMode = "", newMode = "", oldOid = "", newOid = ""] = meta.slice(1).split(" ");
+		const absent = (oid: string): boolean => /^0+$/.test(oid);
+		out.push({
+			path,
+			before: absent(oldOid) ? null : oldOid,
+			after: absent(newOid) ? null : newOid,
+			mode: newMode === "000000" ? oldMode : newMode,
+		});
+	}
+	return out;
+}
