@@ -94,17 +94,24 @@ export function NewWorktreeForm({
 			{existingBranch ? null : (
 				<label className="flex flex-col gap-1.5">
 					<span className="text-[12px] text-muted-foreground">{t("newSession.worktree.startLabel")}</span>
-					<select
-						value={startPoint}
-						onChange={(event) => setStartPoint(event.target.value)}
-						className="h-10 rounded-full bg-muted px-4 text-[13px] text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring dark:bg-card"
-					>
-						{startOptions.map((option) => (
-							<option key={option} value={option}>
-								{option}
-							</option>
-						))}
-					</select>
+					{/* 自己画下拉箭头：系统自带的贴着胶囊的圆边，和左边文字的留白对不上。 */}
+					<span className="relative flex">
+						<select
+							value={startPoint}
+							onChange={(event) => setStartPoint(event.target.value)}
+							className="h-10 w-full appearance-none rounded-full bg-muted pr-10 pl-4 text-[13px] text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring dark:bg-card"
+						>
+							{startOptions.map((option) => (
+								<option key={option} value={option}>
+									{option}
+								</option>
+							))}
+						</select>
+						<span
+							aria-hidden
+							className="icon-[solar--alt-arrow-down-linear] pointer-events-none absolute top-1/2 right-4 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+						/>
+					</span>
 				</label>
 			)}
 			<div className="flex items-center justify-between">
