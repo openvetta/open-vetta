@@ -9,12 +9,18 @@ import {
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
 } from "@vetta-org/ui";
-import { useSetAtom } from "jotai";
+import { useAtomValue, useSetAtom } from "jotai";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { SessionWorktree } from "@/shared/worktrees-ipc";
 import { useApplyWorktree } from "./worktree-apply";
-import { appliedStatus, canRemoveWorktree, isFullyApplied, useRemoveWorktree } from "./worktree-cleanup";
+import {
+	appliedStatus,
+	canRemoveWorktree,
+	isFullyApplied,
+	removingWorktreesAtom,
+	useRemoveWorktree,
+} from "./worktree-cleanup";
 
 /** 会话运行目录所在的 worktree；不在 worktree 里时为 null。新建、删除、AI 改名后自动刷新。 */
 export function useSessionWorktree(cwd: string | null): {
@@ -72,6 +78,7 @@ export function WorktreeBadge({
 	const setConfirm = useSetAtom(confirmDialogAtom);
 	const applyWorktree = useApplyWorktree();
 	const removeWorktree = useRemoveWorktree();
+	const removing = useAtomValue(removingWorktreesAtom).has(worktree.worktreePath);
 	const [applying, setApplying] = useState(false);
 
 	const apply = useCallback(async () => {
@@ -96,12 +103,20 @@ export function WorktreeBadge({
 			<DropdownMenuTrigger asChild>
 				<button
 					type="button"
-					title={t("worktreeBadge.title", { branch })}
+					disabled={removing}
+					title={removing ? t("worktreeCleanup.removing") : t("worktreeBadge.title", { branch })}
 					aria-label={t("worktreeBadge.title", { branch })}
+					aria-busy={removing || undefined}
 					className="no-drag flex min-w-0 max-w-[11rem] shrink items-center gap-1 text-[13px] text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:text-foreground data-[state=open]:text-foreground"
 				>
-					<span className="icon-[mdi--source-branch] h-3.5 w-3.5 shrink-0" aria-hidden />
-					{compact ? null : <span className="min-w-0 truncate">{branch}</span>}
+					<span
+						className={cn(
+							"h-3.5 w-3.5 shrink-0",
+							removing ? "icon-[mdi--loading] animate-spin" : "icon-[mdi--source-branch]",
+						)}
+						aria-hidden
+					/>
+					{compact ? null : <span className="min-w-0 truncate">{removing ? t("worktreeCleanup.removing") : branch}</span>}
 				</button>
 			</DropdownMenuTrigger>
 			<DropdownMenuContent align="start" className="w-72">

@@ -52,7 +52,7 @@ const INFO: ProjectWorktrees = {
 	suggestedBranch: "vetta/a1b2c3",
 };
 
-function mockApi(info: ProjectWorktrees | null) {
+function mockApi(info: ProjectWorktrees | null, removal?: Promise<void>) {
 	const done: string[] = [];
 	const listeners = new Set<() => void>();
 	let details = info ? [MANAGED, EXTERNAL] : [];
@@ -91,6 +91,7 @@ function mockApi(info: ProjectWorktrees | null) {
 				},
 				remove: async (path: string, options?: { force?: boolean }) => {
 					done.push(`remove ${path} force=${options?.force === true}`);
+					await removal;
 					details = details.filter((item) => item.path !== path);
 					for (const listener of listeners) listener();
 					return { branchDeleted: false };
@@ -202,6 +203,34 @@ describe("the worktrees on a project's page", () => {
 
 		await vi.waitFor(() => expect(done).toEqual([`remove ${EXTERNAL.path} force=true`]));
 		expect(store.get(confirmDialogAtom)).toBeNull();
+	});
+
+	it("shows the worktree being removed without holding up the rest of the page", async () => {
+		let finish = (): void => {};
+		mockApi(
+			INFO,
+			new Promise<void>((resolve) => {
+				finish = resolve;
+			}),
+		);
+		renderSection();
+		const menus = await screen.findAllByRole("button", { name: "detail.worktrees.more" });
+
+		await userEvent.click(menus[1]);
+		await userEvent.click(await screen.findByText("worktreeCleanup.remove"));
+
+		const removing = await screen.findByText("worktreeCleanup.removing");
+		expect(removing.closest("li")?.getAttribute("aria-busy")).toBe("true");
+		expect((screen.getByRole("button", { name: "detail.worktrees.newSession: hotfix" }) as HTMLButtonElement).disabled).toBe(true);
+		// 其余的 worktree 照常能点。
+		expect(
+			(screen.getByRole("button", { name: "detail.worktrees.newSession: feature/login" }) as HTMLButtonElement).disabled,
+		).toBe(false);
+
+		finish();
+		await vi.waitFor(() =>
+			expect(screen.queryByRole("button", { name: "detail.worktrees.newSession: hotfix" })).toBeNull(),
+		);
 	});
 
 	it("creates a worktree right away, on the suggested branch when none is typed", async () => {

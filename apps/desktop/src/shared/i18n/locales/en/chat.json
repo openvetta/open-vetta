@@ -1468,7 +1468,8 @@
 		"failed": "Couldn't remove the worktree",
 		"ahead": "Branch {{branch}} has {{count}} commits the project directory's branch doesn't have. They stay on that branch after the worktree is removed.",
 		"aheadDetached": "It has {{count}} commits that aren't on any branch. They can't be recovered once the worktree is removed.",
-		"messageExternal": "This deletes {{path}}. Vetta didn't create this worktree, so its branch stays as it is."
+		"messageExternal": "This deletes {{path}}. Vetta didn't create this worktree, so its branch stays as it is.",
+		"removing": "Removing…"
 	},
 	"worktreeWrapUp": {
 		"eyebrow": "Wrap up",

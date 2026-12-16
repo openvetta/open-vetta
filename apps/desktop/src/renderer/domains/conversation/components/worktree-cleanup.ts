@@ -3,10 +3,17 @@ import { activeSessionAtom, confirmDialogAtom, type SessionInfo, sessionsMapAtom
 import { showToast } from "@shared/store/toast-atoms";
 import { useNavigate } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
-import { useStore } from "jotai";
+import { atom, useStore } from "jotai";
 import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import type { SessionWorktree, WorktreeApplied } from "@/shared/worktrees-ipc";
+
+/**
+ * 正在删除的 worktree 路径。删除不挡操作：菜单和确认框随即关掉，列表项与顶栏徽标靠它显示「正在删除」。
+ * 删完先留一会儿再撤掉标记，等列表刷新、这一项消失，免得它闪回原样。
+ */
+export const removingWorktreesAtom = atom<ReadonlySet<string>>(new Set<string>());
+const KEEP_MARK_AFTER_REMOVAL_MS = 3000;
 
 export interface CleanupTarget {
 	readonly worktreePath: string;
@@ -109,13 +116,19 @@ export function useWorktreeRemoval(): {
 
 	const remove = useCallback(
 		async ({ worktree, projectCwd, sessions }: RemovalPlan): Promise<boolean> => {
+			const path = worktree.worktreePath;
+			const unmark = (): void => {
+				const next = new Set(store.get(removingWorktreesAtom));
+				next.delete(path);
+				store.set(removingWorktreesAtom, next);
+			};
+			store.set(removingWorktreesAtom, new Set(store.get(removingWorktreesAtom)).add(path));
 			let branchDeleted: boolean;
 			try {
-				({ branchDeleted } = await window.vetta.worktrees.remove(worktree.worktreePath, {
-					force: true,
-					projectCwd,
-				}));
+				({ branchDeleted } = await window.vetta.worktrees.remove(path, { force: true, projectCwd }));
+				setTimeout(unmark, KEEP_MARK_AFTER_REMOVAL_MS);
 			} catch (error) {
+				unmark();
 				showToast({
 					variant: "error",
 					title: t("worktreeCleanup.failed"),

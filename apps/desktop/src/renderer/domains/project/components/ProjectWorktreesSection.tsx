@@ -3,6 +3,7 @@ import {
 	appliedStatus,
 	canRemoveWorktree,
 	isFullyApplied,
+	removingWorktreesAtom,
 	useRemoveWorktree,
 } from "@domains/conversation/components/worktree-cleanup";
 import { NewWorktreeForm } from "@domains/conversation/components/new-session/worktree/NewWorktreeForm";
@@ -38,6 +39,7 @@ export function ProjectWorktreesSection({ projectCwd }: { readonly projectCwd: s
 	const { t: tc } = useTranslation("chat");
 	const applyWorktree = useApplyWorktree();
 	const removeWorktree = useRemoveWorktree();
+	const removing = useAtomValue(removingWorktreesAtom);
 	const navigate = useNavigate();
 	const setConfirm = useSetAtom(confirmDialogAtom);
 	const setPreset = useSetAtom(newSessionWorktreePresetAtom);
@@ -132,6 +134,8 @@ export function ProjectWorktreesSection({ projectCwd }: { readonly projectCwd: s
 						{details.map((worktree) => {
 							const sessionCount = sessionCounts.get(worktree.sessionCwd) ?? 0;
 							const fullyApplied = isFullyApplied(worktree.applied);
+							// 正在删除：不挡别的操作，只把这一项淡下去、转圈，点不了也开不了菜单。
+							const busy = removing.has(worktree.path);
 							const facts = [
 								appliedStatus(tc, worktree.applied),
 								worktree.changedFiles > 0
@@ -142,16 +146,27 @@ export function ProjectWorktreesSection({ projectCwd }: { readonly projectCwd: s
 								worktree.managed ? null : t("detail.worktrees.external"),
 							].filter(Boolean);
 							return (
-								<li key={worktree.path} className="group flex items-center gap-2 pr-2 transition-colors hover:bg-accent/50">
+								<li
+									key={worktree.path}
+									aria-busy={busy || undefined}
+									className={cn(
+										"group flex items-center gap-2 pr-2 transition-[background-color,opacity]",
+										busy ? "opacity-60" : "hover:bg-accent/50",
+									)}
+								>
 									<button
 										type="button"
+										disabled={busy}
 										onClick={() => startSession(worktree)}
 										title={worktree.path}
 										aria-label={`${t("detail.worktrees.newSession")}: ${worktree.branch ?? worktree.path}`}
 										className="flex min-w-0 flex-1 items-center gap-2.5 px-3.5 py-2.5 text-left focus-visible:outline-1 focus-visible:outline-ring"
 									>
 										<span
-											className="icon-[mdi--source-fork] h-3.5 w-3.5 shrink-0 text-muted-foreground/50 transition-colors group-hover:text-foreground/70"
+											className={cn(
+												"h-3.5 w-3.5 shrink-0 text-muted-foreground/50 transition-colors",
+												busy ? "icon-[mdi--loading] animate-spin" : "icon-[mdi--source-fork] group-hover:text-foreground/70",
+											)}
 											aria-hidden
 										/>
 										<span className="min-w-0 truncate font-mono text-[13px] text-foreground/90">
@@ -160,23 +175,28 @@ export function ProjectWorktreesSection({ projectCwd }: { readonly projectCwd: s
 										<span
 											className={cn(
 												"min-w-0 truncate text-[11px]",
-												fullyApplied
+												busy
+													? "text-muted-foreground/70"
+													: fullyApplied
 													? "text-emerald-600/80 dark:text-emerald-400/80"
 													: worktree.changedFiles > 0
 														? "text-amber-600/80 dark:text-amber-400/80"
 														: "text-muted-foreground/50",
 											)}
 										>
-											{facts.join(" · ")}
+											{busy ? tc("worktreeCleanup.removing") : facts.join(" · ")}
 										</span>
 									</button>
-									<span className="shrink-0 text-[11px] text-muted-foreground/0 transition-colors group-hover:text-muted-foreground/70">
-										{t("detail.worktrees.newSession")}
-									</span>
+									{busy ? null : (
+										<span className="shrink-0 text-[11px] text-muted-foreground/0 transition-colors group-hover:text-muted-foreground/70">
+											{t("detail.worktrees.newSession")}
+										</span>
+									)}
 									<DropdownMenu>
 										<DropdownMenuTrigger asChild>
 											<button
 												type="button"
+												disabled={busy}
 												aria-label={t("detail.worktrees.more")}
 												title={t("detail.worktrees.more")}
 												className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground/60 transition-colors hover:bg-accent hover:text-foreground data-[state=open]:bg-accent"

@@ -1460,7 +1460,8 @@
 		"failed": "删除 worktree 失败",
 		"ahead": "分支 {{branch}} 上有 {{count}} 个提交还不在项目目录的分支里。删掉 worktree 后它们仍留在这个分支上。",
 		"aheadDetached": "它有 {{count}} 个提交不在任何分支上，删掉 worktree 后就找不回来了。",
-		"messageExternal": "会删除目录 {{path}}。这个 worktree 不是 Vetta 建的，它的分支保留不动。"
+		"messageExternal": "会删除目录 {{path}}。这个 worktree 不是 Vetta 建的，它的分支保留不动。",
+		"removing": "正在删除…"
 	},
 	"worktreeWrapUp": {
 		"eyebrow": "收尾",
