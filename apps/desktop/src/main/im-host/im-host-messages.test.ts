@@ -117,5 +117,12 @@ describe("ImHost errors follow the app language", () => {
 			ok: false,
 			error: "旧配置中未找到 App ID / App Secret",
 		});
+		expect(await host.startSignalBind()).toEqual({
+			ok: false,
+			error: "未检测到 signal-cli，请先安装：brew install signal-cli",
+		});
+		// 三个绑定入口都把 setConfig 的同一条错误原样转发出来
+		const forwarded = [await host.startWechatBind(), await host.startWhatsappBind(), await host.startFeishuBind()];
+		expect(forwarded).toEqual(Array(3).fill({ ok: false, error: "请先在「对话模型」里选择 IM 桥接使用的模型" }));
 	});
 });
