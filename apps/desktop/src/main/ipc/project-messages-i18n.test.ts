@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { VETTA_HOME_ENV } from "@vetta/action-rpc";
 import AdmZip from "adm-zip";
-import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 // 桌面配置（含语言偏好和工作区路径）走真实的 desktop-config-store，落在临时 VETTA_HOME 里；
 // 只替换 Electron 这个进程外边界（原生文件对话框与 IPC）。
@@ -92,6 +92,14 @@ async function call(channel: string, ...args: unknown[]): Promise<Result> {
 	if (!handler) throw new Error(`no handler for ${channel}`);
 	return (await handler({}, ...args)) as Result;
 }
+
+// 首次 import 要转译整个主进程模块图（本机约 3 秒，CI 更慢）。每个用例都要 resetModules 重新读取配置路径，
+// 所以先在这里热身一次，让用例里的重新加载复用已转译的代码，不占用例自己的超时预算。
+beforeAll(async () => {
+	await import("../i18n/index.js");
+	await import("./project-export.js");
+	await import("../config/desktop-config-store.js");
+}, 60_000);
 
 beforeEach(() => {
 	state.openPaths = [];
