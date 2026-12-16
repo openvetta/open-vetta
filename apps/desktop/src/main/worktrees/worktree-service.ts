@@ -1,25 +1,22 @@
 import { execFile, spawn } from "node:child_process";
-import { createHash } from "node:crypto";
-import { existsSync, realpathSync } from "node:fs";
-import {
-	chmod,
-	copyFile,
-	cp,
-	mkdir,
-	mkdtemp,
-	readdir,
-	readFile,
-	realpath,
-	rename,
-	rm,
-	stat,
-	utimes,
-	writeFile,
-} from "node:fs/promises";
+import { existsSync } from "node:fs";
+import { chmod, cp, mkdir, mkdtemp, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { getAppLogger } from "../logger.js";
 import { WORKTREE_TRASH_MARK } from "../storage/storage-rules.js";
+import {
+	type Checkout,
+	contentId,
+	git,
+	gitOk,
+	locate,
+	managedRoot,
+	notifyChanged,
+	readIfExists,
+	real,
+	snapshotTree,
+} from "./worktree-git.js";
 import {
 	branchDirName,
 	decideApply,
@@ -41,7 +38,6 @@ import {
 	suggestBranchName,
 	uniqueBranchName,
 	VETTA_BRANCH_PREFIX,
-	type WorktreeEntry,
 } from "./worktree-model.js";
 import {
 	appliedRecordOf,
@@ -60,8 +56,9 @@ import {
 	rememberWorktreeSession,
 	settleMerge,
 	updateCreatedWorktree,
-	worktreesRoot,
 } from "./worktree-state.js";
+
+export { onWorktreesChanged } from "./worktree-git.js";
 
 /**
  * Git worktree sessions (ADR-0172): list a project's worktrees, create one
@@ -69,93 +66,9 @@ import {
  * changes back into the project directory, and remove it again.
  */
 
-const GIT_TIMEOUT_MS = 60_000;
 const SETUP_TIMEOUT_MS = 15 * 60_000;
 const OUTPUT_TAIL_CHARS = 20_000;
 const SETUP_FILE = join(".vetta", "worktrees.json");
-
-type WorktreesChangedListener = () => void;
-const changeListeners = new Set<WorktreesChangedListener>();
-
-/** A worktree was created, removed or had its branch renamed; open views list them again. */
-export function onWorktreesChanged(listener: WorktreesChangedListener): () => void {
-	changeListeners.add(listener);
-	return () => {
-		changeListeners.delete(listener);
-	};
-}
-
-function notifyChanged(): void {
-	for (const listener of changeListeners) {
-		try {
-			listener();
-		} catch {
-			// A view failing to refresh must not fail the git operation that already happened.
-		}
-	}
-}
-
-interface GitResult<T extends string | Buffer = string> {
-	code: number;
-	stdout: T;
-	stderr: string;
-}
-
-function git(cwd: string, args: readonly string[], env?: NodeJS.ProcessEnv): Promise<GitResult>;
-function git(
-	cwd: string,
-	args: readonly string[],
-	env: NodeJS.ProcessEnv | undefined,
-	raw: true,
-): Promise<GitResult<Buffer>>;
-function git(
-	cwd: string,
-	args: readonly string[],
-	env?: NodeJS.ProcessEnv,
-	raw?: true,
-): Promise<GitResult<string | Buffer>> {
-	return new Promise((done) => {
-		execFile(
-			"git",
-			[...args],
-			{
-				cwd,
-				env: { ...process.env, ...env, GIT_TERMINAL_PROMPT: "0" },
-				encoding: raw ? "buffer" : "utf8",
-				maxBuffer: 512 * 1024 * 1024,
-				timeout: GIT_TIMEOUT_MS,
-				windowsHide: true,
-			},
-			(error, stdout, stderr) => {
-				const failure = error as (NodeJS.ErrnoException & { code?: number | string }) | null;
-				done({
-					code: failure ? (typeof failure.code === "number" ? failure.code : 1) : 0,
-					stdout: stdout as string | Buffer,
-					stderr: String(stderr ?? ""),
-				});
-			},
-		);
-	});
-}
-
-/** Git reports real paths; `~/.vetta` or a temp directory may sit behind a symlink. */
-function real(path: string): string {
-	try {
-		return realpathSync(path);
-	} catch {
-		return resolve(path);
-	}
-}
-
-function managedRoot(): string {
-	return real(worktreesRoot());
-}
-
-async function gitOk(cwd: string, args: readonly string[], env?: NodeJS.ProcessEnv): Promise<string> {
-	const result = await git(cwd, args, env);
-	if (result.code !== 0) throw new Error(result.stderr.trim() || `git ${args[0]} failed`);
-	return result.stdout;
-}
 
 /** A worktree other than the project directory that a session can run in. */
 export interface WorktreeOption {
@@ -176,35 +89,6 @@ export interface ProjectWorktrees {
 	branches: string[];
 	worktrees: WorktreeOption[];
 	suggestedBranch: string;
-}
-
-interface Checkout {
-	realProject: string;
-	toplevel: string;
-	/** The repository's main worktree: the first `git worktree list` entry. */
-	main: string;
-	entries: WorktreeEntry[];
-}
-
-async function locate(projectCwd: string): Promise<Checkout | null> {
-	let realProject: string;
-	try {
-		realProject = await realpath(projectCwd);
-	} catch {
-		return null;
-	}
-	const top = await git(realProject, ["rev-parse", "--show-toplevel"]);
-	if (top.code !== 0) return null;
-	const toplevel = resolve(top.stdout.trim());
-	await git(toplevel, ["worktree", "prune"]);
-	const list = await git(toplevel, ["worktree", "list", "--porcelain"]);
-	if (list.code !== 0) return null;
-	const entries = parseWorktreeList(list.stdout)
-		.filter((entry) => !entry.bare && !entry.prunable)
-		.map((entry) => ({ ...entry, path: real(entry.path) }));
-	const main = entries[0]?.path;
-	if (!main) return null;
-	return { realProject, toplevel: real(toplevel), main, entries };
 }
 
 function optionsOf(checkout: Checkout): WorktreeOption[] {
@@ -656,38 +540,6 @@ export interface ApplyToProjectResult {
 	unmerged: string[];
 	/** Symlinks and submodules, which are not carried over. */
 	skipped: string[];
-}
-
-function contentId(content: Buffer | null): string | null {
-	return content ? createHash("sha1").update(content).digest("hex") : null;
-}
-
-async function readIfExists(path: string): Promise<Buffer | null> {
-	try {
-		return await readFile(path);
-	} catch {
-		return null;
-	}
-}
-
-/**
- * The worktree as it is now, uncommitted and untracked files included, as a tree.
- * A copy of its index keeps git's stat cache, so this is not a full rehash.
- */
-async function snapshotTree(worktree: string, temp: string): Promise<string> {
-	const index = join(temp, "index");
-	const realIndex = resolve(worktree, (await gitOk(worktree, ["rev-parse", "--git-path", "index"])).trim());
-	if (existsSync(realIndex)) {
-		await copyFile(realIndex, index);
-		// Keep the index's own mtime. Git trusts cached stat data only for files older
-		// than the index; a copy stamped "now" hides a same-size edit made in the same
-		// second as the checkout.
-		const { atime, mtime } = await stat(realIndex);
-		await utimes(index, atime, mtime);
-	}
-	const env = { GIT_INDEX_FILE: index };
-	await gitOk(worktree, ["add", "-A"], env);
-	return (await gitOk(worktree, ["write-tree"], env)).trim();
 }
 
 /**
