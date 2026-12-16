@@ -39,7 +39,8 @@ export function useNewSessionWorktree(projectCwd: string | null): NewSessionWork
 			const result = await prepareWorktreeForSend(window.vetta.worktrees, cwd, choice, ui);
 			if (!result) return result;
 			// worktree 已经建好：再次发送时直接用它，而不是再建一个。
-			if (choice.kind === "new") setChoice({ kind: "existing", path: result.path, branch: result.branch });
+			if (choice.kind === "new" || choice.kind === "pr")
+				setChoice({ kind: "existing", path: result.path, branch: result.branch });
 			return result.path;
 		},
 		[choice, projectCwd, setChoice, ui],

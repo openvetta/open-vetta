@@ -5,12 +5,16 @@ import { prepareWorktreeForSend, type WorktreeLaunchUi } from "./worktree-launch
 
 const WORKTREE = "/home/.vetta/worktrees/repo/vetta-abc";
 
-function fakeApi(plan: WorktreeSetupPlan | null, exitCodes: number[] = []) {
+function fakeApi(plan: WorktreeSetupPlan | null, exitCodes: number[] = [], options: { reused?: boolean } = {}) {
 	const calls: string[] = [];
 	const api = {
 		create: vi.fn(async (input: { branch?: string }) => {
 			calls.push(`create:${input.branch ?? "(ai)"}`);
 			return { worktreePath: WORKTREE, sessionCwd: WORKTREE, branch: input.branch ?? "vetta/abc" };
+		}),
+		createFromPullRequest: vi.fn(async (_cwd: string, number: number) => {
+			calls.push(`pr:${number}`);
+			return { worktreePath: WORKTREE, sessionCwd: WORKTREE, branch: "feature-x", reused: options.reused === true };
 		}),
 		readSetup: vi.fn(async () => plan),
 		copySetupFiles: vi.fn(async () => {
@@ -142,6 +146,27 @@ describe("preparing a worktree before the first message", () => {
 
 		expect(calls).toEqual(["create:(ai)"]);
 		expect(result).toEqual({ path: WORKTREE, branch: "vetta/abc" });
+	});
+
+	it("checks a pull request out and sets it up, but reuses one checked out before as it is", async () => {
+		const fresh = fakeApi(plan(true, ["bun install"]));
+		const result = await prepareWorktreeForSend(
+			fresh.api,
+			"/repo",
+			{ kind: "pr", number: 7, title: "Add X", branch: "feature-x" },
+			fakeUi().ui,
+		);
+		expect(result).toEqual({ path: WORKTREE, branch: "feature-x" });
+		expect(fresh.calls).toEqual(["pr:7", "copy", "run:0"]);
+
+		const again = fakeApi(plan(true, ["bun install"]), [], { reused: true });
+		await prepareWorktreeForSend(
+			again.api,
+			"/repo",
+			{ kind: "pr", number: 7, title: null, branch: null },
+			fakeUi().ui,
+		);
+		expect(again.calls).toEqual(["pr:7"]);
 	});
 
 	it("reports a git error and gives up the send", async () => {

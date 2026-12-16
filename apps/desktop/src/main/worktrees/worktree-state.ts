@@ -24,6 +24,8 @@ interface CreatedWorktree {
 	createdBranch: boolean;
 	/** Created on a placeholder branch that the first message renames. Cleared once renamed or tried. */
 	autoName?: boolean;
+	/** Checked out from this pull request. */
+	pullRequest?: number;
 }
 
 interface WorktreeStateFile {
@@ -81,6 +83,7 @@ function load(): WorktreeStateFile {
 										startCommit: item.startCommit,
 										createdBranch: item.createdBranch === true,
 										...(item.autoName === true ? { autoName: true } : {}),
+										...(typeof item.pullRequest === "number" ? { pullRequest: item.pullRequest } : {}),
 									},
 								],
 							]

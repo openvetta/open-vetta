@@ -17,6 +17,9 @@ export function createWorktreesApi(ipc: IpcRenderer): Pick<DesktopApi, "worktree
 				ipc.invoke(WORKTREES_CHANNELS.RUN_SETUP_COMMAND, worktreePath, index),
 			applyToProject: (worktreePath) => ipc.invoke(WORKTREES_CHANNELS.APPLY_TO_PROJECT, worktreePath),
 			describeDetails: (projectCwd) => ipc.invoke(WORKTREES_CHANNELS.DESCRIBE_DETAILS, projectCwd),
+			listPullRequests: (projectCwd) => ipc.invoke(WORKTREES_CHANNELS.LIST_PULL_REQUESTS, projectCwd),
+			createFromPullRequest: (projectCwd, number) =>
+				ipc.invoke(WORKTREES_CHANNELS.CREATE_FROM_PULL_REQUEST, projectCwd, number),
 			onChanged: (listener) => {
 				const handler = (): void => listener();
 				ipc.on(WORKTREES_CHANNELS.CHANGED, handler);

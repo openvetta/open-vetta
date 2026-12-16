@@ -2,6 +2,8 @@ import type {
 	ApplyToProjectResult,
 	CreatedWorktree,
 	ProjectWorktrees,
+	PullRequestListing,
+	PullRequestWorktree,
 	SessionWorktree,
 	SetupCommandResult,
 	WorktreeDetail,
@@ -19,6 +21,10 @@ export interface DesktopWorktreesApi {
 	create(input: { projectCwd: string; branch?: string; startPoint?: string }): Promise<CreatedWorktree>;
 	/** 项目所在仓库除项目目录外的全部 worktree，带未提交改动数与领先提交数。 */
 	describeDetails(projectCwd: string): Promise<WorktreeDetail[] | null>;
+	/** 仓库的开放 PR；不是 Git 仓库时为 null。 */
+	listPullRequests(projectCwd: string): Promise<PullRequestListing | null>;
+	/** 把 PR 检出到 worktree；已经检出过的直接返回那个。 */
+	createFromPullRequest(projectCwd: string, number: number): Promise<PullRequestWorktree>;
 	/** worktree 新建、删除或分支改名后触发。 */
 	onChanged(listener: () => void): () => void;
 	/** 会话运行目录所在的 worktree；在项目目录或 Git 之外运行时为 null。 */

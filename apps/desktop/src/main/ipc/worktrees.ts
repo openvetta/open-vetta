@@ -5,9 +5,11 @@ import {
 	approveWorktreeSetup,
 	copyWorktreeSetupFiles,
 	createProjectWorktree,
+	createPullRequestWorktree,
 	describeProjectWorktrees,
 	describeSessionWorktree,
 	describeWorktreeDetails,
+	listPullRequests,
 	onWorktreesChanged,
 	readWorktreeSetup,
 	removeManagedWorktree,
@@ -37,6 +39,11 @@ export function registerWorktreesIpc(webContents: WebContents): () => void {
 			});
 		},
 		[WORKTREES_CHANNELS.DESCRIBE_DETAILS]: (cwd) => describeWorktreeDetails(path(cwd, "projectCwd")),
+		[WORKTREES_CHANNELS.LIST_PULL_REQUESTS]: (cwd) => listPullRequests(path(cwd, "projectCwd")),
+		[WORKTREES_CHANNELS.CREATE_FROM_PULL_REQUEST]: (cwd, number) => {
+			if (typeof number !== "number" || !Number.isInteger(number) || number <= 0) throw new Error("Invalid number");
+			return createPullRequestWorktree({ projectCwd: path(cwd, "projectCwd"), number });
+		},
 		[WORKTREES_CHANNELS.DESCRIBE_SESSION]: (cwd) => describeSessionWorktree(path(cwd, "sessionCwd")),
 		[WORKTREES_CHANNELS.REMOVE]: (worktree, force) =>
 			removeManagedWorktree(path(worktree, "worktreePath"), force === true),

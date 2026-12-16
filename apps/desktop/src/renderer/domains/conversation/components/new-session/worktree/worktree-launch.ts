@@ -5,7 +5,9 @@ export type WorktreeChoice =
 	| { readonly kind: "project" }
 	| { readonly kind: "existing"; readonly path: string; readonly branch: string | null }
 	/** `branch` 为 null：先建在占位分支上，第一条消息到了由 AI 起名。 */
-	| { readonly kind: "new"; readonly branch: string | null; readonly startPoint: string };
+	| { readonly kind: "new"; readonly branch: string | null; readonly startPoint: string }
+	/** `branch` 是检出后的本地分支名，只用来显示；只填了编号时为 null。 */
+	| { readonly kind: "pr"; readonly number: number; readonly title: string | null; readonly branch: string | null };
 
 export const PROJECT_DIRECTORY: WorktreeChoice = { kind: "project" };
 
@@ -28,7 +30,7 @@ export type WorktreeLaunchProgress =
  * 发送前把选择落成一个可运行的目录：
  * - 项目目录：undefined，照旧在项目里运行；
  * - 已有 worktree：直接用；
- * - 新建：建 worktree、拷文件、按允许跑初始化命令。
+ * - 新建或从 PR 检出：建 worktree、拷文件、按允许跑初始化命令；PR 之前检出过的直接沿用。
  * 返回 null 表示放弃这次发送（创建失败或用户取消），输入内容留在原地。
  */
 export async function prepareWorktreeForSend(
@@ -42,11 +44,15 @@ export async function prepareWorktreeForSend(
 	ui.progress({ step: "create" });
 	let worktreePath: string | undefined;
 	try {
-		const created = await api.create({
-			projectCwd,
-			...(choice.branch ? { branch: choice.branch } : {}),
-			startPoint: choice.startPoint,
-		});
+		const created =
+			choice.kind === "pr"
+				? await api.createFromPullRequest(projectCwd, choice.number)
+				: await api.create({
+						projectCwd,
+						...(choice.branch ? { branch: choice.branch } : {}),
+						startPoint: choice.startPoint,
+					});
+		if ("reused" in created && created.reused) return { path: created.worktreePath, branch: created.branch };
 		worktreePath = created.worktreePath;
 		const ready = await setUp(api, worktreePath, ui);
 		if (ready) return { path: worktreePath, branch: created.branch };

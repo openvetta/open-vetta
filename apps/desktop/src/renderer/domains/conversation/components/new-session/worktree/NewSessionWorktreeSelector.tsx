@@ -8,6 +8,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ProjectWorktrees } from "@/shared/worktrees-ipc";
 import { NewWorktreeForm } from "./NewWorktreeForm";
+import { PullRequestPicker } from "./PullRequestPicker";
 import { PROJECT_DIRECTORY, type WorktreeChoice } from "./worktree-launch";
 
 interface NewSessionWorktreeSelectorProps {
@@ -21,6 +22,7 @@ interface NewSessionWorktreeSelectorProps {
 
 const PROJECT_KEY = "project";
 const NEW_KEY = "new";
+const PR_KEY = "pr";
 const EXISTING_PREFIX = "worktree:";
 const SEARCH_THRESHOLD = 6;
 
@@ -38,7 +40,7 @@ export function NewSessionWorktreeSelector({
 	const { t } = useTranslation("chat");
 	const [info, setInfo] = useState<ProjectWorktrees | null>(null);
 	const [open, setOpen] = useState(false);
-	const [mode, setMode] = useState<"list" | "new">("list");
+	const [mode, setMode] = useState<"list" | "new" | "pr">("list");
 	const [query, setQuery] = useState("");
 	const sessions = useAtomValue(sessionsMapAtom).get(projectCwd);
 
@@ -88,8 +90,15 @@ export function NewSessionWorktreeSelector({
 			? currentBranch
 			: choice.kind === "new"
 				? (choice.branch ?? t("newSession.worktree.autoBranch"))
-				: (choice.branch ?? basename(choice.path));
-	const triggerIcon = choice.kind === "project" ? "icon-[mdi--source-branch]" : "icon-[mdi--source-fork]";
+				: choice.kind === "pr"
+					? `#${choice.number}`
+					: (choice.branch ?? basename(choice.path));
+	const triggerIcon =
+		choice.kind === "project"
+			? "icon-[mdi--source-branch]"
+			: choice.kind === "pr"
+				? "icon-[mdi--source-pull]"
+				: "icon-[mdi--source-fork]";
 
 	const normalizedQuery = query.trim().toLowerCase();
 	const existing = info.worktrees
@@ -121,6 +130,10 @@ export function NewSessionWorktreeSelector({
 		}
 		if (key === NEW_KEY) {
 			setMode("new");
+			return;
+		}
+		if (key === PR_KEY) {
+			setMode("pr");
 			return;
 		}
 		const path = key.slice(EXISTING_PREFIX.length);
@@ -195,6 +208,16 @@ export function NewSessionWorktreeSelector({
 												icon: "icon-[mdi--plus]",
 												selected: choice.kind === "new",
 											},
+											{
+												key: PR_KEY,
+												title: t("newSession.worktree.fromPullRequest"),
+												subtitle:
+													choice.kind === "pr"
+														? [`#${choice.number}`, choice.title].filter(Boolean).join(" ")
+														: t("newSession.worktree.fromPullRequestHint"),
+												icon: "icon-[mdi--source-pull]",
+												selected: choice.kind === "pr",
+											},
 										],
 									},
 								]}
@@ -209,7 +232,7 @@ export function NewSessionWorktreeSelector({
 								onQueryChange={setQuery}
 								onSelect={handleSelect}
 							/>
-						) : (
+						) : mode === "new" ? (
 							<NewWorktreeForm
 								info={info}
 								autoName
@@ -217,6 +240,15 @@ export function NewSessionWorktreeSelector({
 								onBack={() => setMode("list")}
 								onConfirm={(next) => {
 									onChange({ kind: "new", ...next });
+									handleOpenChange(false);
+								}}
+							/>
+						) : (
+							<PullRequestPicker
+								projectCwd={projectCwd}
+								onBack={() => setMode("list")}
+								onPick={(pr) => {
+									onChange({ kind: "pr", ...pr });
 									handleOpenChange(false);
 								}}
 							/>

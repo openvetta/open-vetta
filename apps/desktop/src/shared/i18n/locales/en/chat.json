@@ -1067,7 +1067,19 @@
 			"createFailedTitle": "Couldn't create the worktree",
 			"autoBranch": "AI-named",
 			"branchAutoPlaceholder": "Leave empty to let AI name it from your first message",
-			"branchAutoHint": "After your first message, AI names the branch, like vetta/fix-login-timeout."
+			"branchAutoHint": "After your first message, AI names the branch, like vetta/fix-login-timeout.",
+			"fromPullRequest": "Start from a pull request",
+			"fromPullRequestHint": "Check out an open pull request in a new worktree",
+			"prTitle": "Start from a pull request",
+			"prSearch": "Search number, title or branch",
+			"prNone": "No open pull requests",
+			"prLoading": "Loading pull requests…",
+			"prNoGitHub": "This repository has no GitHub remote.",
+			"prUnavailable": "Couldn't list pull requests for {{repo}}. For a private repository, install the GitHub CLI and sign in with gh auth login. You can also enter a number.",
+			"prNumberPlaceholder": "Pull request number, e.g. 128",
+			"prOpenNumber": "Use",
+			"prRetry": "Retry",
+			"prDraft": "Draft"
 		}
 	},
 	"planMode": {

@@ -1066,7 +1066,19 @@
 			"createFailedTitle": "无法创建 worktree",
 			"autoBranch": "AI 命名",
 			"branchAutoPlaceholder": "留空，由 AI 按第一条消息命名",
-			"branchAutoHint": "发出第一条消息后，AI 会给分支起名，例如 vetta/fix-login-timeout。"
+			"branchAutoHint": "发出第一条消息后，AI 会给分支起名，例如 vetta/fix-login-timeout。",
+			"fromPullRequest": "从 PR 开始",
+			"fromPullRequestHint": "把一个开放的 PR 检出到新的 worktree",
+			"prTitle": "从 PR 开始",
+			"prSearch": "搜索编号、标题或分支",
+			"prNone": "没有开放的 PR",
+			"prLoading": "正在读取 PR…",
+			"prNoGitHub": "这个仓库没有指向 GitHub 的远端。",
+			"prUnavailable": "读不到 {{repo}} 的 PR 列表。私有仓库要先装好 GitHub CLI 并登录（gh auth login）。也可以直接填 PR 编号。",
+			"prNumberPlaceholder": "PR 编号，例如 128",
+			"prOpenNumber": "确定",
+			"prRetry": "重试",
+			"prDraft": "草稿"
 		}
 	},
 	"planMode": {

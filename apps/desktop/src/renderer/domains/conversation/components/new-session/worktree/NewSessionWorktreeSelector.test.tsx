@@ -5,7 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { Provider } from "jotai";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { ProjectWorktrees } from "@/shared/worktrees-ipc";
+import type { ProjectWorktrees, PullRequestListing } from "@/shared/worktrees-ipc";
 import { NewSessionWorktreeSelector } from "./NewSessionWorktreeSelector";
 import { PROJECT_DIRECTORY, type WorktreeChoice } from "./worktree-launch";
 
@@ -33,7 +33,13 @@ const REPO: ProjectWorktrees = {
 
 const asked: string[] = [];
 
-function mockWorktrees(info: ProjectWorktrees | null): void {
+const PULLS: PullRequestListing = {
+	status: "ok",
+	repo: "acme/widgets",
+	pulls: [{ number: 7, title: "Add X", author: "dev", headRef: "feature-x", crossRepository: false, draft: false }],
+};
+
+function mockWorktrees(info: ProjectWorktrees | null, pulls: PullRequestListing = PULLS): void {
 	asked.length = 0;
 	Object.defineProperty(window, "vetta", {
 		configurable: true,
@@ -43,6 +49,7 @@ function mockWorktrees(info: ProjectWorktrees | null): void {
 					asked.push(cwd);
 					return info;
 				},
+				listPullRequests: async () => pulls,
 			},
 		},
 	});
@@ -144,5 +151,32 @@ describe("the branch chip on the new session page", () => {
 
 		expect(choices).toEqual([{ kind: "new", branch: null, startPoint: "main" }]);
 		expect(trigger.textContent).toContain("newSession.worktree.autoBranch");
+	});
+
+	it("starts from a pull request picked from the list", async () => {
+		mockWorktrees(REPO);
+		const choices: WorktreeChoice[] = [];
+		render(<Harness onChange={(choice) => choices.push(choice)} />);
+		const trigger = await screen.findByRole("button", { name: "newSession.worktree.triggerTitle" });
+		await userEvent.click(trigger);
+		await userEvent.click(await screen.findByText("newSession.worktree.fromPullRequest"));
+		await userEvent.click(await screen.findByText("#7 Add X"));
+
+		expect(choices).toEqual([{ kind: "pr", number: 7, title: "Add X", branch: "feature-x" }]);
+		expect(trigger.textContent).toContain("#7");
+	});
+
+	it("takes a pull request number when the list cannot be read", async () => {
+		mockWorktrees(REPO, { status: "unavailable", repo: "acme/private" });
+		const choices: WorktreeChoice[] = [];
+		render(<Harness onChange={(choice) => choices.push(choice)} />);
+		await userEvent.click(await screen.findByRole("button", { name: "newSession.worktree.triggerTitle" }));
+		await userEvent.click(await screen.findByText("newSession.worktree.fromPullRequest"));
+
+		expect(await screen.findByText("newSession.worktree.prUnavailable acme/private")).toBeDefined();
+		await userEvent.type(screen.getByRole("textbox", { name: "newSession.worktree.prNumberPlaceholder" }), "#12");
+		await userEvent.click(screen.getByRole("button", { name: "newSession.worktree.prOpenNumber" }));
+
+		expect(choices).toEqual([{ kind: "pr", number: 12, title: null, branch: null }]);
 	});
 });

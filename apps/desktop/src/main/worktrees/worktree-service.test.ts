@@ -18,10 +18,13 @@ import {
 	approveWorktreeSetup,
 	copyWorktreeSetupFiles,
 	createProjectWorktree,
+	createPullRequestWorktree,
 	describeProjectWorktrees,
 	describeSessionWorktree,
 	describeWorktreeDetails,
+	listPullRequests,
 	nameWorktreeBranchFromPrompt,
+	type PullRequestSources,
 	readWorktreeSetup,
 	removeManagedWorktree,
 	resolveWorktreeSessionCwd,
@@ -336,5 +339,98 @@ describe("managing a project's worktrees", () => {
 		expect(details).toEqual([
 			expect.objectContaining({ path: created.worktreePath, branch: "feature", changedFiles: 1, aheadCommits: 1 }),
 		]);
+	});
+});
+
+describe("pull requests", () => {
+	let remote: string;
+	const noGh: PullRequestSources["gh"] = async () => undefined;
+
+	beforeEach(() => {
+		remote = join(scratch, "remote.git");
+		git(scratch, "init", "--bare", "-b", "main", remote);
+		git(repo, "remote", "add", "origin", "https://github.com/acme/widgets.git");
+		git(repo, "config", `url.${remote}.insteadOf`, "https://github.com/acme/widgets.git");
+		git(repo, "push", "origin", "main");
+		// A branch of the repository itself, and a fork's change that only exists as refs/pull/9/head.
+		git(repo, "switch", "-c", "feature-x");
+		write(join(repo, "app.ts"), "from feature-x\n");
+		git(repo, "commit", "-am", "feature-x");
+		git(repo, "push", "origin", "feature-x");
+		git(repo, "switch", "-c", "fork-work", "main");
+		write(join(repo, "app.ts"), "from a fork\n");
+		git(repo, "commit", "-am", "fork");
+		git(repo, "push", "origin", "fork-work:refs/pull/9/head");
+		git(repo, "switch", "main");
+		git(repo, "branch", "-D", "feature-x", "fork-work");
+	});
+
+	const api =
+		(pulls: Record<number, unknown>): PullRequestSources["api"] =>
+		async (path) => {
+			if (path.startsWith("/repos/acme/widgets/pulls?")) return Object.values(pulls);
+			const number = Number(/\/pulls\/(\d+)$/.exec(path)?.[1]);
+			return pulls[number];
+		};
+	const pulls = {
+		7: {
+			number: 7,
+			title: "Add X",
+			user: { login: "dev" },
+			head: { ref: "feature-x", repo: { full_name: "acme/widgets" } },
+		},
+		9: {
+			number: 9,
+			title: "Fork fix",
+			user: { login: "guest" },
+			head: { ref: "main", repo: { full_name: "guest/widgets" } },
+		},
+	};
+
+	it("lists open pull requests through the public API when gh is unavailable", async () => {
+		const listing = await listPullRequests(repo, { gh: noGh, api: api(pulls) });
+
+		expect(listing).toEqual({
+			status: "ok",
+			repo: "acme/widgets",
+			pulls: [
+				{ number: 7, title: "Add X", author: "dev", headRef: "feature-x", crossRepository: false, draft: false },
+				{ number: 9, title: "Fork fix", author: "guest", headRef: "main", crossRepository: true, draft: false },
+			],
+		});
+		expect(await listPullRequests(repo, { gh: noGh, api: async () => undefined })).toEqual({
+			status: "unavailable",
+			repo: "acme/widgets",
+		});
+		git(repo, "remote", "remove", "origin");
+		expect(await listPullRequests(repo, { gh: noGh, api: api(pulls) })).toEqual({ status: "no-github" });
+	});
+
+	it("checks a branch of the repository out under its own name, tracking the remote, once", async () => {
+		const sources = { gh: noGh, api: api(pulls) };
+		const created = await createPullRequestWorktree({ projectCwd: repo, number: 7 }, sources);
+
+		expect(created).toMatchObject({ branch: "feature-x", reused: false });
+		expect(read(join(created.worktreePath, "app.ts"))).toBe("from feature-x\n");
+		expect(git(created.worktreePath, "rev-parse", "--abbrev-ref", "@{upstream}")).toBe("origin/feature-x");
+		const again = await createPullRequestWorktree({ projectCwd: repo, number: 7 }, sources);
+		expect(again).toMatchObject({ worktreePath: created.worktreePath, reused: true });
+
+		await removeManagedWorktree(created.worktreePath, false);
+		expect(git(repo, "branch", "--list", "feature-x")).toBe("");
+	});
+
+	it("checks a fork's pull request out on pr/<n>, also without any details about it", async () => {
+		const fork = await createPullRequestWorktree({ projectCwd: repo, number: 9 }, { gh: noGh, api: api(pulls) });
+		expect(fork.branch).toBe("pr/9");
+		expect(read(join(fork.worktreePath, "app.ts"))).toBe("from a fork\n");
+		await removeManagedWorktree(fork.worktreePath, false);
+
+		const blind = await createPullRequestWorktree(
+			{ projectCwd: repo, number: 9 },
+			{ gh: noGh, api: async () => undefined },
+		);
+		expect(blind.branch).toBe("pr/9");
+		expect(read(join(blind.worktreePath, "app.ts"))).toBe("from a fork\n");
 	});
 });

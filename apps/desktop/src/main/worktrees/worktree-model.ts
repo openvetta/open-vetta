@@ -189,6 +189,106 @@ export function parseRawDiff(raw: string): TreeChange[] {
 	return out;
 }
 
+/** A GitHub repository a remote points at. */
+export interface GitHubRepo {
+	remote: string;
+	owner: string;
+	repo: string;
+}
+
+/** `owner/repo` from a github.com remote URL (https, scp-style or ssh); null for any other host. */
+export function parseGitHubRemoteUrl(url: string): { owner: string; repo: string } | null {
+	const match =
+		/^(?:https?:\/\/(?:[^@/]+@)?github\.com\/|(?:ssh:\/\/)?git@github\.com[:/])([^/\s]+)\/([^/\s]+?)(?:\.git)?\/?$/i.exec(
+			url.trim(),
+		);
+	return match ? { owner: match[1], repo: match[2] } : null;
+}
+
+/**
+ * The remote pull requests are opened against: `upstream` in a fork, else
+ * `origin`, else the first remote on GitHub. Input is the output of
+ * `git config --get-regexp ^remote\..*\.url$`: the URLs as configured, before
+ * any `insteadOf` rewrite.
+ */
+export function pickGitHubRemote(remoteUrls: string): GitHubRepo | null {
+	const found = new Map<string, { owner: string; repo: string }>();
+	for (const line of remoteUrls.split("\n")) {
+		const match = /^remote\.(.+)\.url\s+(\S+)\s*$/.exec(line);
+		if (!match) continue;
+		const repo = parseGitHubRemoteUrl(match[2]);
+		if (repo && !found.has(match[1])) found.set(match[1], repo);
+	}
+	for (const name of ["upstream", "origin", ...found.keys()]) {
+		const repo = found.get(name);
+		if (repo) return { remote: name, ...repo };
+	}
+	return null;
+}
+
+/** An open pull request, as the new-session picker lists it. */
+export interface PullRequestSummary {
+	number: number;
+	title: string;
+	author: string | null;
+	/** Branch name in the repository it comes from. */
+	headRef: string;
+	/** From a fork: its branch is fetched as `pull/<n>/head`, not from the remote. */
+	crossRepository: boolean;
+	draft: boolean;
+}
+
+function text(value: unknown): string | null {
+	return typeof value === "string" && value !== "" ? value : null;
+}
+
+function fields(value: unknown): Record<string, unknown> {
+	return typeof value === "object" && value !== null ? (value as Record<string, unknown>) : {};
+}
+
+/** One item of `gh pr list --json …`. */
+export function pullRequestFromGh(value: unknown): PullRequestSummary | null {
+	const item = fields(value);
+	const number = item.number;
+	const headRef = text(item.headRefName);
+	if (typeof number !== "number" || !headRef) return null;
+	return {
+		number,
+		title: text(item.title) ?? "",
+		author: text(fields(item.author).login),
+		headRef,
+		crossRepository: item.isCrossRepository === true,
+		draft: item.isDraft === true,
+	};
+}
+
+/** One item of the REST API's `GET /repos/{owner}/{repo}/pulls`. */
+export function pullRequestFromApi(value: unknown, base: { owner: string; repo: string }): PullRequestSummary | null {
+	const item = fields(value);
+	const head = fields(item.head);
+	const number = item.number;
+	const headRef = text(head.ref);
+	if (typeof number !== "number" || !headRef) return null;
+	const headRepo = text(fields(head.repo).full_name);
+	return {
+		number,
+		title: text(item.title) ?? "",
+		author: text(fields(item.user).login),
+		headRef,
+		crossRepository: headRepo?.toLowerCase() !== `${base.owner}/${base.repo}`.toLowerCase(),
+		draft: item.draft === true,
+	};
+}
+
+/**
+ * The local branch a pull request is checked out on. A branch of the same
+ * repository keeps its name, so pushing updates the pull request; a fork's
+ * branch name may clash with a local one, so it becomes `pr/<n>`.
+ */
+export function pullRequestBranch(pr: Pick<PullRequestSummary, "number" | "headRef" | "crossRepository">): string {
+	return pr.crossRepository ? `pr/${pr.number}` : pr.headRef;
+}
+
 /** `vetta/<slug>`, or `vetta/<slug>-2` and so on when the name is taken. */
 export function uniqueBranchName(slug: string, taken: ReadonlySet<string>): string {
 	const base = `${VETTA_BRANCH_PREFIX}${slug}`;

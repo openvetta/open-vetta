@@ -14,6 +14,8 @@ export const WORKTREES_CHANNELS = {
 	RUN_SETUP_COMMAND: "vetta:worktrees:run-setup-command",
 	APPLY_TO_PROJECT: "vetta:worktrees:apply-to-project",
 	DESCRIBE_DETAILS: "vetta:worktrees:describe-details",
+	LIST_PULL_REQUESTS: "vetta:worktrees:list-pull-requests",
+	CREATE_FROM_PULL_REQUEST: "vetta:worktrees:create-from-pull-request",
 	/** 主进程推送：有 worktree 新建、删除或分支改了名。 */
 	CHANGED: "vetta:worktrees:changed",
 } as const;
@@ -45,6 +47,11 @@ export interface CreatedWorktree {
 	readonly branch: string;
 }
 
+/** 从 PR 检出的 worktree；`reused` 表示这个 PR 之前已检出过，直接沿用、不再初始化。 */
+export interface PullRequestWorktree extends CreatedWorktree {
+	readonly reused: boolean;
+}
+
 /** 项目详情页 worktree 管理区的一行。 */
 export interface WorktreeDetail extends WorktreeOption {
 	/** 未提交改动的文件数。 */
@@ -52,6 +59,23 @@ export interface WorktreeDetail extends WorktreeOption {
 	/** 它的分支上、项目目录当前分支没有的提交数；算不出时为 null。 */
 	readonly aheadCommits: number | null;
 }
+
+export interface PullRequestSummary {
+	readonly number: number;
+	readonly title: string;
+	readonly author: string | null;
+	readonly headRef: string;
+	/** 来自 fork，检出到 `pr/<编号>`。 */
+	readonly crossRepository: boolean;
+	readonly draft: boolean;
+}
+
+export type PullRequestListing =
+	| { readonly status: "ok"; readonly repo: string; readonly pulls: readonly PullRequestSummary[] }
+	/** 没有指向 github.com 的远端。 */
+	| { readonly status: "no-github" }
+	/** `gh` 与公开接口都没拿到：私有仓库又没装 `gh`、离线或被限流。仍可手填 PR 编号。 */
+	| { readonly status: "unavailable"; readonly repo: string };
 
 /** 会话所在的 worktree，供顶栏徽标与删除确认使用。 */
 export interface SessionWorktree {
