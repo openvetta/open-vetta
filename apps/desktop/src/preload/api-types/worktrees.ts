@@ -6,6 +6,8 @@ import type {
 	PullRequestWorktree,
 	RemovedWorktreeResult,
 	RestoredWorktree,
+	SessionHandoffResult,
+	SessionHandoffTarget,
 	SessionWorktree,
 	SettledMerge,
 	SetupCommandResult,
@@ -60,6 +62,11 @@ export interface DesktopWorktreesApi {
 	 * 有文件在应用之后又被改过就什么都不动，返回这些文件，问过用户再带 `force` 调一次。
 	 */
 	undoApply(worktreePath: string, options?: { force?: boolean }): Promise<UndoApplyResult>;
+	/**
+	 * 把没在运行的会话搬到 worktree 或搬回项目目录，改动随行：搬进 worktree 时复制项目目录里未提交的改动，
+	 * 搬回时先把 worktree 应用到项目目录。会话文件不动，路径不变。
+	 */
+	handoff(sessionPath: string, target: SessionHandoffTarget): Promise<SessionHandoffResult>;
 	/** 应用时留待合并的文件全都处理完了的一个 worktree；每个只报一次，一次一个，没有时为 null。 */
 	takeSettledMerge(): Promise<SettledMerge | null>;
 }

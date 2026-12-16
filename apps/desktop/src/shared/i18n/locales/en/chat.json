@@ -1510,5 +1510,22 @@
 		"remove": "Remove worktree",
 		"keep": "Keep it for now",
 		"close": "Close"
+	},
+	"worktreeHandoff": {
+		"running": "The session is running. Move it once it stops.",
+		"failed": "Couldn't move the session",
+		"toWorktreeTitle": "Move the session to a new worktree?",
+		"toWorktreeMessage": "A new worktree is created from the project directory's current commit (set up from the repository's .vetta/worktrees.json), the project directory's uncommitted changes are copied into it, and the session runs there from now on. Files in the project directory stay as they are.",
+		"toWorktreeConfirm": "Move to new worktree",
+		"preparing": "Preparing the worktree…",
+		"movedToWorktree": "Session moved to worktree {{branch}}",
+		"carried": "Copied {{count}} uncommitted files",
+		"toProjectTitle": "Move the session back to the project directory?",
+		"toProjectMessage": "The worktree's changes are applied to the project directory first (as with Apply to project directory; files changed on both sides get conflict markers), and the session runs in the project directory from now on. The worktree stays.",
+		"toProjectConfirm": "Move back to project directory",
+		"toProjectHint": "Apply the changes here to the project directory, then run the session there",
+		"movedToProject": "Session moved back to the project directory",
+		"applied": "Applied {{count}} files",
+		"leftToMerge": "{{count}} files were changed on both sides and are left to merge in the project directory; this session can merge them."
 	}
 }

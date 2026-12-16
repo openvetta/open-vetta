@@ -1,6 +1,7 @@
 import { ipcMain, type WebContents } from "electron";
 import { WORKTREES_CHANNELS } from "../../shared/worktrees-ipc.js";
 import { undoWorktreeApply } from "../worktrees/worktree-apply-undo.js";
+import { handoffDesktopSession } from "../worktrees/worktree-handoff-host.js";
 import {
 	applyWorktreeToProject,
 	approveWorktreeSetup,
@@ -72,6 +73,15 @@ export function registerWorktreesIpc(webContents: WebContents): () => void {
 		},
 		[WORKTREES_CHANNELS.APPLY_TO_PROJECT]: (worktree) => applyWorktreeToProject(path(worktree, "worktreePath")),
 		[WORKTREES_CHANNELS.TAKE_SETTLED_MERGE]: () => takeSettledMerge(),
+		[WORKTREES_CHANNELS.HANDOFF]: (sessionPath, target) => {
+			const fields = record(target);
+			return handoffDesktopSession(
+				path(sessionPath, "sessionPath"),
+				fields.kind === "project"
+					? { kind: "project" }
+					: { kind: "worktree", worktreePath: path(fields.worktreePath, "worktreePath") },
+			);
+		},
 		[WORKTREES_CHANNELS.UNDO_APPLY]: (worktree, force) =>
 			undoWorktreeApply(path(worktree, "worktreePath"), force === true),
 	};

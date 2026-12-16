@@ -14,6 +14,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { SessionWorktree } from "@/shared/worktrees-ipc";
 import { useApplyWorktree, useUndoApply } from "./worktree-apply";
+import { type HandoffSession, useSessionHandoff } from "./worktree-handoff";
 import {
 	appliedStatus,
 	canRemoveWorktree,
@@ -65,10 +66,13 @@ export function useSessionWorktree(cwd: string | null): {
  */
 export function WorktreeBadge({
 	worktree,
+	session,
 	onOpen,
 	compact = false,
 }: {
 	readonly worktree: SessionWorktree;
+	/** 顶栏里正看着的会话：菜单里可以把它搬回项目目录。 */
+	readonly session?: HandoffSession;
 	/** 菜单打开时调用，好拿到最新的分支与改动状态。 */
 	readonly onOpen?: () => void;
 	/** 窄屏：只留分支图标，分支名进悬停提示和菜单。 */
@@ -78,6 +82,7 @@ export function WorktreeBadge({
 	const setConfirm = useSetAtom(confirmDialogAtom);
 	const applyWorktree = useApplyWorktree();
 	const undoApply = useUndoApply();
+	const handoff = useSessionHandoff();
 	const removeWorktree = useRemoveWorktree();
 	const removing = useAtomValue(removingWorktreesAtom).has(worktree.worktreePath);
 	const [applying, setApplying] = useState(false);
@@ -171,6 +176,18 @@ export function WorktreeBadge({
 						<span className="block text-[12px] text-muted-foreground">{t("worktreeBadge.applyHint")}</span>
 					</span>
 				</DropdownMenuItem>
+				{session ? (
+					<DropdownMenuItem
+						onSelect={() => void handoff.toProject(session, worktree.projectCwd)}
+						className="items-start gap-2.5 py-1.5"
+					>
+						<span className="icon-[solar--folder-with-files-linear] mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+						<span className="min-w-0">
+							<span className="block text-[13px] font-medium">{t("worktreeHandoff.toProjectConfirm")}</span>
+							<span className="block text-[12px] text-muted-foreground">{t("worktreeHandoff.toProjectHint")}</span>
+						</span>
+					</DropdownMenuItem>
+				) : null}
 				{worktree.applied?.undoable ? (
 					<DropdownMenuItem onSelect={() => undoApply(worktree.worktreePath)} className="items-start gap-2.5 py-1.5">
 						<span className="icon-[solar--undo-left-linear] mt-0.5 h-4 w-4 shrink-0" aria-hidden />

@@ -30,6 +30,7 @@ export const WORKTREES_CHANNELS = {
 	RESTORE_SNAPSHOT: "vetta:worktrees:restore-snapshot",
 	DISCARD_SNAPSHOT: "vetta:worktrees:discard-snapshot",
 	UNDO_APPLY: "vetta:worktrees:undo-apply",
+	HANDOFF: "vetta:worktrees:handoff",
 	/** 主进程推送：有 worktree 新建、删除或分支改了名。 */
 	CHANGED: "vetta:worktrees:changed",
 } as const;
@@ -200,4 +201,20 @@ export function normalizeWorktreeCleanup(value: unknown): WorktreeCleanupSetting
 	const positive = (field: unknown): number | null =>
 		typeof field === "number" && Number.isInteger(field) && field > 0 ? field : null;
 	return { maxKept: positive(fields.maxKept), idleDays: positive(fields.idleDays) };
+}
+
+/** 把会话搬到哪里：一个 worktree（与项目目录在同一提交上，新建的就是），或搬回项目目录。 */
+export type SessionHandoffTarget =
+	| { readonly kind: "worktree"; readonly worktreePath: string }
+	| { readonly kind: "project" };
+
+export interface SessionHandoffResult {
+	/** 会话现在的运行目录。 */
+	readonly cwd: string;
+	/** 会话列在哪个项目下，搬前搬后都一样。 */
+	readonly projectCwd: string;
+	/** 搬进 worktree 时，从项目目录复制过去的未提交改动。 */
+	readonly carried: readonly string[];
+	/** 搬回项目目录时，先把 worktree 应用到项目目录的结果。 */
+	readonly apply: ApplyToProjectResult | null;
 }

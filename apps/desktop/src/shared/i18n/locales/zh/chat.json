@@ -1502,5 +1502,22 @@
 		"remove": "删除 worktree",
 		"keep": "先留着",
 		"close": "关闭"
+	},
+	"worktreeHandoff": {
+		"running": "会话正在运行，等它停下再搬。",
+		"failed": "没能搬动会话",
+		"toWorktreeTitle": "把会话搬到新 worktree？",
+		"toWorktreeMessage": "会从项目目录当前的提交新建一个 worktree（按仓库的 .vetta/worktrees.json 初始化），把项目目录里还没提交的改动复制过去，之后这个会话在 worktree 里运行。项目目录里的文件不动。",
+		"toWorktreeConfirm": "搬到新 worktree",
+		"preparing": "正在准备 worktree…",
+		"movedToWorktree": "会话已搬到 worktree {{branch}}",
+		"carried": "复制了 {{count}} 个未提交的文件",
+		"toProjectTitle": "把会话搬回项目目录？",
+		"toProjectMessage": "会先把这个 worktree 的改动应用到项目目录（同「应用到项目目录」，两边都改过的文件会留下冲突标记），之后这个会话在项目目录里运行。worktree 保留。",
+		"toProjectConfirm": "搬回项目目录",
+		"toProjectHint": "先把这里的改动应用到项目目录，会话之后在项目目录里运行",
+		"movedToProject": "会话已搬回项目目录",
+		"applied": "应用了 {{count}} 个文件",
+		"leftToMerge": "{{count}} 个文件两边都改过，留在项目目录里待合并，可以让这个会话接着合并。"
 	}
 }
