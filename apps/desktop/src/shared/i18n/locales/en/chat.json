@@ -1454,7 +1454,7 @@
 		"changedSinceApplied": "Changed since it was applied",
 		"remove": "Remove worktree…",
 		"title": "Remove the worktree {{branch}}?",
-		"message": "This deletes {{path}}. A branch Vetta created goes too if it has no new commits; branches with commits stay.",
+		"message": "This deletes {{path}}. A branch Vetta created goes too when it has no new commits, or when everything was applied to the project directory and it was never pushed; other branches stay.",
 		"sessions": "The {{count}} sessions that run in it are deleted too: they can't open once the worktree is gone.",
 		"safe": "Its changes are all in the project directory, so nothing is lost.",
 		"unresolved": "The last apply left {{count}} files to merge, and their worktree versions go with it. Remove it once the merge is done.",

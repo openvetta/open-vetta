@@ -161,6 +161,62 @@ describe("removing a worktree", () => {
 	});
 });
 
+describe("cleaning up the branch of a worktree", () => {
+	it("deletes a vetta/ branch with commits once everything was applied, unless it was pushed", async () => {
+		const done = await createProjectWorktree({ projectCwd: repo, branch: "vetta/applied-commit" });
+		write(join(done.worktreePath, "aaa.txt"), "aaa\n");
+		git(done.worktreePath, "add", "-A");
+		git(done.worktreePath, "commit", "-m", "add aaa");
+		await applyWorktreeToProject(done.worktreePath);
+		expect((await removeManagedWorktree(done.worktreePath, true)).branchDeleted).toBe(true);
+		expect(git(repo, "branch", "--list", "vetta/applied-commit")).toBe("");
+
+		const pushed = await createProjectWorktree({ projectCwd: repo, branch: "vetta/pushed" });
+		write(join(pushed.worktreePath, "bbb.txt"), "bbb\n");
+		git(pushed.worktreePath, "add", "-A");
+		git(pushed.worktreePath, "commit", "-m", "add bbb");
+		git(pushed.worktreePath, "branch", "--set-upstream-to=main");
+		await applyWorktreeToProject(pushed.worktreePath);
+		expect((await removeManagedWorktree(pushed.worktreePath, true)).branchDeleted).toBe(false);
+		expect(git(repo, "branch", "--list", "vetta/pushed")).toContain("vetta/pushed");
+	});
+
+	it("keeps a branch with commits that changed after the apply", async () => {
+		const created = await createProjectWorktree({ projectCwd: repo, branch: "vetta/moved-on" });
+		write(join(created.worktreePath, "ccc.txt"), "ccc\n");
+		await applyWorktreeToProject(created.worktreePath);
+		git(created.worktreePath, "add", "-A");
+		git(created.worktreePath, "commit", "-m", "add ccc");
+		write(join(created.worktreePath, "ddd.txt"), "later\n");
+		git(created.worktreePath, "add", "-A");
+		git(created.worktreePath, "commit", "-m", "add ddd after the apply");
+
+		expect((await removeManagedWorktree(created.worktreePath, true)).branchDeleted).toBe(false);
+		expect(git(repo, "branch", "--list", "vetta/moved-on")).toContain("vetta/moved-on");
+	});
+
+	it("cleans up after a worktree removed outside Vetta the next time the project is listed", async () => {
+		const empty = await createProjectWorktree({ projectCwd: repo, branch: "vetta/gone-empty" });
+		const worked = await createProjectWorktree({ projectCwd: repo, branch: "vetta/gone-worked" });
+		write(join(worked.worktreePath, "eee.txt"), "eee\n");
+		git(worked.worktreePath, "add", "-A");
+		git(worked.worktreePath, "commit", "-m", "add eee");
+		rmSync(empty.worktreePath, { recursive: true, force: true });
+		rmSync(worked.worktreePath, { recursive: true, force: true });
+
+		const branches = (await describeProjectWorktrees(repo))?.branches ?? [];
+
+		expect(branches).not.toContain("vetta/gone-empty");
+		// Its commits exist nowhere else: kept for the user.
+		expect(branches).toContain("vetta/gone-worked");
+		resetWorktreeStateCache();
+		const state = JSON.parse(read(join(scratch, "home", "worktrees", "state.json"))) as {
+			created: Record<string, unknown>;
+		};
+		expect(Object.keys(state.created)).toEqual([]);
+	});
+});
+
 describe("setting a new worktree up", () => {
 	it("copies the listed files and runs commands only once the user approved them", async () => {
 		write(join(repo, ".env"), "SECRET=1\n");

@@ -33,7 +33,9 @@ import {
 	approveSetup,
 	autoNamedWorktreeOf,
 	awaitingMerges,
+	type CreatedWorktree,
 	createdWorktree,
+	createdWorktrees,
 	forgetWorktree,
 	projectCwdForWorktreeSession,
 	projectOfWorktree,
@@ -205,6 +207,7 @@ function optionsOf(checkout: Checkout): WorktreeOption[] {
 export async function describeProjectWorktrees(projectCwd: string): Promise<ProjectWorktrees | null> {
 	const checkout = await locate(projectCwd);
 	if (!checkout) return null;
+	await forgetRemovedElsewhere(checkout);
 	const head = await git(checkout.toplevel, ["symbolic-ref", "--quiet", "--short", "HEAD"]);
 	const refs = await git(checkout.toplevel, [
 		"for-each-ref",
@@ -411,6 +414,45 @@ async function appliedStateOf(worktree: string): Promise<WorktreeApplied | null>
 	}
 }
 
+/**
+ * Delete the branch Vetta made for a worktree that is gone, when nothing on it would
+ * be lost: a `vetta/` branch or a pull request's branch (the remote still has it) with
+ * no commits since its start; or a `vetta/` branch never pushed whose worktree was
+ * applied to the project directory in full, so its commits' content is there.
+ * Branches the user made or that existed before are never touched.
+ */
+async function dropVettaBranch(main: string, created: CreatedWorktree, fullyApplied: boolean): Promise<boolean> {
+	const ours = created.branch.startsWith(VETTA_BRANCH_PREFIX);
+	if (!created.createdBranch || (!ours && created.pullRequest === undefined)) return false;
+	const ref = `refs/heads/${created.branch}`;
+	const ahead = await git(main, ["rev-list", "--count", `${created.startCommit}..${ref}`]);
+	if (ahead.code !== 0) return false;
+	const empty = ahead.stdout.trim() === "0";
+	if (!empty) {
+		if (!fullyApplied || !ours || created.pullRequest !== undefined) return false;
+		const upstream = await git(main, ["rev-parse", "--abbrev-ref", `${created.branch}@{upstream}`]);
+		if (upstream.code === 0) return false;
+	}
+	return (await git(main, ["branch", "-D", created.branch])).code === 0;
+}
+
+/**
+ * Worktrees Vetta created that were removed some other way (a file manager, `git
+ * worktree remove`): clean up their branch the same way and forget them. Run while
+ * listing, so leftovers do not pile up in the branch list.
+ */
+async function forgetRemovedElsewhere(checkout: Checkout): Promise<void> {
+	let changed = false;
+	for (const [path, created] of createdWorktrees()) {
+		if (real(created.repo) !== checkout.main) continue;
+		if (existsSync(path) || checkout.entries.some((entry) => entry.path === real(path))) continue;
+		await dropVettaBranch(checkout.main, created, false);
+		forgetWorktree(path);
+		changed = true;
+	}
+	if (changed) notifyChanged();
+}
+
 /** The worktree a session runs in; null when it runs in a repository's main checkout or outside Git. */
 export async function describeSessionWorktree(sessionCwd: string): Promise<SessionWorktree | null> {
 	const checkout = await locate(sessionCwd);
@@ -438,24 +480,13 @@ export async function removeManagedWorktree(worktreePath: string, force: boolean
 	}
 	const checkout = await locate(path);
 	if (!checkout || checkout.toplevel === checkout.main) throw new Error(`Not a worktree: ${path}`);
+	// Asked before the worktree goes: the check snapshots it.
+	const applied = await appliedStateOf(path);
 	await gitOk(checkout.main, ["worktree", "remove", ...(force ? ["--force"] : []), path]);
-	let branchDeleted = false;
 	const created = createdWorktree(path);
-	// Only a branch Vetta made itself and that holds nothing new: a placeholder or
-	// named `vetta/` branch, or a pull request's branch, which the remote still has.
-	if (
-		created?.createdBranch &&
-		(created.branch.startsWith(VETTA_BRANCH_PREFIX) || created.pullRequest !== undefined)
-	) {
-		const ahead = await git(checkout.main, [
-			"rev-list",
-			"--count",
-			`${created.startCommit}..refs/heads/${created.branch}`,
-		]);
-		if (ahead.code === 0 && ahead.stdout.trim() === "0") {
-			branchDeleted = (await git(checkout.main, ["branch", "-D", created.branch])).code === 0;
-		}
-	}
+	const branchDeleted = created
+		? await dropVettaBranch(checkout.main, created, applied?.current === true && applied.unresolved === 0)
+		: false;
 	forgetWorktree(path);
 	notifyChanged();
 	return { branchDeleted };

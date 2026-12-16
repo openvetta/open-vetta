@@ -19,7 +19,7 @@ import { isInside, type PendingFile } from "./worktree-model.js";
  *   applied, so a later look can tell whether the worktree changed since.
  */
 
-interface CreatedWorktree {
+export interface CreatedWorktree {
 	repo: string;
 	branch: string;
 	startCommit: string;
@@ -182,6 +182,11 @@ export function projectOfWorktree(worktreePath: string): string | undefined {
 export function rememberCreatedWorktree(worktreePath: string, created: CreatedWorktree): void {
 	const state = load();
 	save({ ...state, created: { ...state.created, [resolve(worktreePath)]: created } });
+}
+
+/** Every worktree Vetta created and has not seen removed. */
+export function createdWorktrees(): Array<[worktreePath: string, created: CreatedWorktree]> {
+	return Object.entries(load().created);
 }
 
 export function createdWorktree(worktreePath: string): CreatedWorktree | undefined {
