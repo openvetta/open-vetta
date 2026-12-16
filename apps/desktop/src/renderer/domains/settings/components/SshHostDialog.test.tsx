@@ -63,7 +63,7 @@ describe("SSH 主机对话框的私钥字段", () => {
 		ssh.inspectIdentityFile.mockImplementation(async (path: string) => ({ ok: true, resolvedPath: path }));
 	});
 
-	it("输入后失焦就地检查，保存提交的是与检查一致的去引号路径", async () => {
+	it("输入后失焦就地检查，入库保留原文而连接层展开到同一文件", async () => {
 		const inspected: string[] = [];
 		ssh.inspectIdentityFile.mockImplementationOnce(async (path: string) => {
 			inspected.push(path);
@@ -101,8 +101,11 @@ describe("SSH 主机对话框的私钥字段", () => {
 			await result.current.actions.submit();
 		});
 
-		expect(inspected).toEqual(["/keys/id_ed25519"]);
-		expect(created).toEqual([{ label: "build-01", target: "build-01", identityFile: "/keys/id_ed25519" }]);
+		// 渲染层只 trim；引号与家目录由主进程检查与连接层共享的那份规则剥掉。
+		expect(inspected).toEqual(["'/keys/id_ed25519'"]);
+		expect(created).toEqual([
+			{ label: "build-01", target: "build-01", identityFile: "'/keys/id_ed25519'" },
+		]);
 	});
 
 	it("选择文件回填输入框并在状态区播报，不覆盖其他字段", async () => {

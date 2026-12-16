@@ -23,6 +23,8 @@ export function SshHostDialog({ model }: { model: SshHostsSettingsModel }): JSX.
 	const identityFileFeedback = model.identityFileFeedback;
 	// aria-describedby 必须指向真实存在的元素；用 useId 避免同页多个表单撞 id。
 	const identityFileFeedbackId = useId();
+	// 标签与输入框显式绑定：点「私钥文件」也要聚焦到输入框，和原来的 <label> 一致。
+	const identityFileInputId = useId();
 	const usingPassword = form.authMethod === "password";
 	const isWsl = form.kind === "wsl";
 	// 容器运行时自建的发行版默认藏起来：用户要选的是写代码的那台 Linux。
@@ -183,10 +185,13 @@ export function SshHostDialog({ model }: { model: SshHostsSettingsModel }): JSX.
 								</Field>
 							) : (
 								<div className="flex flex-col gap-1.5">
-									<span className="text-[12px] font-medium text-foreground">{labels.fieldIdentityFile}</span>
+									<label htmlFor={identityFileInputId} className="text-[12px] font-medium text-foreground">
+										{labels.fieldIdentityFile}
+									</label>
 									<div className="flex items-center gap-2">
 										<div className="min-w-0 flex-1">
 											<InputField
+												id={identityFileInputId}
 												value={form.identityFile}
 												onChange={(value) => actions.setForm({ identityFile: value })}
 												onBlur={() => void actions.inspectIdentityFile()}

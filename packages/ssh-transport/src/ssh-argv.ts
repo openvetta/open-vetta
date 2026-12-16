@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { expandIdentityPath } from "./identity-path.js";
 import type { SshHost } from "./ssh-host.js";
 
 /**
@@ -60,7 +61,9 @@ function buildConnectionOptions(host: SshHost, options: SshArgvOptions): string[
 	}
 	argv.push("-o", `ConnectTimeout=${options.connectTimeoutSeconds ?? 15}`);
 	if (host.port !== undefined) argv.push("-p", String(host.port));
-	if (host.identityFile) argv.push("-i", host.identityFile);
+	// 存量配置可能保存着 `~`、`%USERPROFILE%` 或带引号的写法，OpenSSH 只认 `~`。
+	// 在这里统一展开，检查、保存与连接才指向同一个文件。
+	if (host.identityFile) argv.push("-i", expandIdentityPath(host.identityFile));
 	// 密码登录：不让 ssh 先拿本机所有私钥逐个试错（会耗尽服务端 MaxAuthTries），直接走口令。
 	if (host.authMethod === "password") {
 		argv.push("-o", "PreferredAuthentications=password,keyboard-interactive", "-o", "PubkeyAuthentication=no");

@@ -235,14 +235,19 @@ export function useSshHostsSettingsModel(): SshHostsSettingsModel {
 		[refreshWslDistros],
 	);
 
-	const startAdd = useCallback(() => {
+	/** 切换或结束编辑会话：作废待定检查，并让还在路上的选择框结果失效。 */
+	const beginEditSession = useCallback(() => {
 		inspectSeqRef.current += 1;
 		formSessionRef.current += 1;
+	}, []);
+
+	const startAdd = useCallback(() => {
+		beginEditSession();
 		setFormState(EMPTY_FORM);
 		setFormError(null);
 		setIdentityFileStatus({ kind: "idle" });
 		setEditingId("new");
-	}, []);
+	}, [beginEditSession]);
 
 	/**
 	 * 异步检查私钥路径：只在主进程做 stat/access，不读内容；空串直接回到未检查状态。
@@ -273,7 +278,7 @@ export function useSshHostsSettingsModel(): SshHostsSettingsModel {
 	const startEdit = useCallback(
 		(host: SshHostSummary) => {
 			const kind = host.kind === "wsl" ? "wsl" : "ssh";
-			inspectSeqRef.current += 1;
+			beginEditSession();
 			setFormState({
 				kind,
 				distro: kind === "wsl" ? host.target : "",
@@ -289,16 +294,15 @@ export function useSshHostsSettingsModel(): SshHostsSettingsModel {
 			if (host.identityFile?.trim()) void inspectIdentityPath(host.identityFile);
 			else setIdentityFileStatus({ kind: "idle" });
 		},
-		[inspectIdentityPath],
+		[beginEditSession, inspectIdentityPath],
 	);
 
 	const cancelEdit = useCallback(() => {
-		inspectSeqRef.current += 1;
-		formSessionRef.current += 1;
+		beginEditSession();
 		setEditingId(null);
 		setFormError(null);
 		setIdentityFileStatus({ kind: "idle" });
-	}, []);
+	}, [beginEditSession]);
 
 	/** 打开原生单选文件对话框选私钥；取消时保留原输入与已有提示。 */
 	const pickIdentityFile = useCallback(async () => {
@@ -359,6 +363,8 @@ export function useSshHostsSettingsModel(): SshHostsSettingsModel {
 		try {
 			if (editingId === "new") await window.vetta.ssh.createHost(input);
 			else await window.vetta.ssh.updateHost({ ...input, id: editingId });
+			// 保存成功即结束这次编辑会话：仍开着的选择框不该把结果写回之后打开的表单。
+			beginEditSession();
 			setEditingId(null);
 			await refresh();
 		} catch (error) {
@@ -367,7 +373,7 @@ export function useSshHostsSettingsModel(): SshHostsSettingsModel {
 		} finally {
 			setSaving(false);
 		}
-	}, [editingId, form, refresh]);
+	}, [beginEditSession, editingId, form, refresh]);
 
 	const test = useCallback(
 		async (host: SshHostSummary) => {

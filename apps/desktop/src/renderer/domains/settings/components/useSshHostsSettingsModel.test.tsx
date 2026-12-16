@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 import type { IdentityFileInspection, SshHostFormInput } from "@preload/api-types/ssh";
+import { buildSshArgv } from "@vetta/ssh-transport";
+import { inspectIdentityFile } from "../../../../main/ssh/identity-file";
 import { confirmDialogAtom } from "@shared/store/atoms";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { createStore, Provider } from "jotai";
@@ -433,31 +435,69 @@ describe("SSH 主机设置", () => {
 			expect(result.current.formError).toBeNull();
 		});
 
-		it("检查与保存共用同一份归一化：带引号的路径两处都去引号", async () => {
-			const inspected: string[] = [];
-			ssh.inspectIdentityFile.mockImplementationOnce(async (path: string) => {
-				inspected.push(path);
-				return { ok: true, resolvedPath: path };
+		it("选择框开着时保存成功再编辑另一台主机，旧结果不落进新表单", async () => {
+			let resolvePick: ((value: string | null) => void) | undefined;
+			dialog.selectFile.mockImplementationOnce(() => new Promise<string | null>((resolve) => (resolvePick = resolve)));
+			ssh.listHosts.mockResolvedValue([
+				{ id: "h1", label: "A", target: "a", source: "manual", status: "disconnected" },
+				{ id: "h2", label: "B", target: "b", source: "manual", status: "disconnected" },
+			]);
+			const { result } = renderModel();
+			await waitFor(() => expect(result.current.hosts).toHaveLength(2));
+
+			act(() => result.current.actions.startEdit(result.current.hosts[0]));
+			act(() => result.current.actions.setForm({ identityFile: "~/a-key" }));
+			let picking: Promise<void>;
+			act(() => {
+				picking = result.current.actions.pickIdentityFile();
 			});
+			await waitFor(() => expect(result.current.identityFilePicking).toBe(true));
+
+			// 选择框还开着，A 先保存成功（表单关闭），再打开 B。
+			await act(async () => {
+				await result.current.actions.submit();
+			});
+			expect(result.current.editingId).toBeNull();
+			act(() => result.current.actions.startEdit(result.current.hosts[1]));
+
+			await act(async () => {
+				resolvePick?.("/keys/a-only");
+				await picking;
+			});
+
+			expect(result.current.editingId).toBe("h2");
+			expect(result.current.form.identityFile).toBe("");
+		});
+
+		it("检查、保存与 ssh -i 指向同一个文件：引号与家目录只有一份规则", async () => {
+			const raw = `  "%USERPROFILE%\\keys\\id_ed25519"  `;
+			// 真实检查用于取得「展开后」的路径；文件本身不存在不影响 resolvedPath。
+			const resolved = await inspectIdentityFile(raw);
+			const inspection = { ok: true, resolvedPath: resolved.resolvedPath };
 			const created: SshHostFormInput[] = [];
 			ssh.createHost.mockImplementationOnce(async (input: SshHostFormInput) => {
 				created.push(input);
 				return {};
 			});
+			ssh.inspectIdentityFile.mockResolvedValueOnce(inspection);
 			const { result } = renderModel();
 			await waitFor(() => expect(result.current.loading).toBe(false));
 
 			act(() => result.current.actions.startAdd());
-			act(() => result.current.actions.setForm({ host: "build-01", identityFile: `  "/keys/id_ed25519"  ` }));
+			act(() => result.current.actions.setForm({ host: "build-01", identityFile: raw }));
 			await act(async () => {
 				await result.current.actions.inspectIdentityFile();
 			});
+			expect(result.current.identityFileFeedback?.text).toBe("sshIdentityFileOk");
+
 			await act(async () => {
 				await result.current.actions.submit();
 			});
 
-			expect(inspected).toEqual(["/keys/id_ed25519"]);
-			expect(created).toEqual([expect.objectContaining({ identityFile: "/keys/id_ed25519" })]);
+			// 入库保留用户原文（只 trim），旧配置里的写法由连接层统一展开。
+			expect(created).toEqual([expect.objectContaining({ identityFile: raw.trim() })]);
+			const argv = buildSshArgv({ ...created[0], id: "h1", source: "manual" }, { requestTty: false });
+			expect(argv[argv.indexOf("-i") + 1]).toBe(inspection.resolvedPath);
 		});
 
 		it("选择框打开期间重复点击不再弹框", async () => {

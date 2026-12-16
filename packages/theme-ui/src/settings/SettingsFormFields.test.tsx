@@ -43,6 +43,11 @@ describe("InputField aria contract", () => {
 		expect(input.getAttribute("aria-errormessage")).toBe("identity-file-feedback");
 	});
 
+	it("id 交给 input，让外部 label 的 htmlFor 能聚焦它", () => {
+		const input = renderInputField({ value: "", onChange: () => {}, id: "identity-file-input", "aria-label": "Private key" });
+		expect(input.id).toBe("identity-file-input");
+	});
+
 	it("不带校验状态时不凭空造出 aria 属性", () => {
 		const input = renderInputField({ value: "", onChange: () => {}, "aria-label": "Private key" });
 

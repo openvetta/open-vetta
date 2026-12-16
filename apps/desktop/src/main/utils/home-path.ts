@@ -1,42 +1,11 @@
-import { homedir } from "node:os";
-import { posix, win32 } from "node:path";
-import { stripMatchingQuotes } from "../../shared/ssh-identity-file.js";
+import { type IdentityPathOptions, resolveIdentityPath } from "@vetta/ssh-transport";
 
-export interface HomePathOptions {
-	/** 测试注入；默认当前平台。 */
-	platform?: NodeJS.Platform;
-	/** 测试注入；默认 os.homedir()。 */
-	homeDir?: string;
-}
+export interface HomePathOptions extends IdentityPathOptions {}
 
 /**
- * 展开用户填写的家目录写法（`~`、`~/`、`~\`、`%USERPROFILE%`，大小写不敏感）。
- *
- * 只处理开头，其余字符原样保留——空格、引号、Unicode 与 shell 元字符都不做转义或
- * 展开：这个值最终作为 `ssh -i` 的单个 argv 参数，不经过 shell 解释。
- * 成对包裹的引号（粘贴路径时常见）会先剥掉，避免把引号当作文件名的一部分。
+ * 展开家目录写法后解析为绝对路径。实现只有一份（`@vetta/ssh-transport`）：检查、
+ * 保存与 `ssh -i` 必须指向同一个文件，规则分散就会漂移。
  */
-export function expandHomePath(raw: string, options: HomePathOptions = {}): string {
-	const platform = options.platform ?? process.platform;
-	const home = options.homeDir ?? homedir();
-	const pathApi = platform === "win32" ? win32 : posix;
-	const value = stripMatchingQuotes(raw.trim());
-	if (value === "~") return home;
-	if (value.startsWith("~/") || value.startsWith("~\\")) {
-		const rest = value.slice(2);
-		return rest.length === 0 ? home : pathApi.join(home, rest);
-	}
-	if (/^%USERPROFILE%(?:[\\/]|$)/i.test(value)) {
-		const rest = value.slice("%USERPROFILE%".length).replace(/^[\\/]/, "");
-		return rest.length === 0 ? home : pathApi.join(home, rest);
-	}
-	return value;
-}
-
-/** 展开家目录写法后解析为当前平台的绝对路径；空串返回空串。 */
 export function resolveHomePath(raw: string, options: HomePathOptions = {}): string {
-	const platform = options.platform ?? process.platform;
-	const pathApi = platform === "win32" ? win32 : posix;
-	const expanded = expandHomePath(raw, options);
-	return expanded.length === 0 ? "" : pathApi.resolve(expanded);
+	return resolveIdentityPath(raw, options);
 }

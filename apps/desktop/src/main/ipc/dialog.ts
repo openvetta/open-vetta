@@ -1,5 +1,6 @@
 import { copyFile, readFile, stat, writeFile } from "node:fs/promises";
 import { basename, extname } from "node:path";
+import { expandIdentityPath } from "@vetta/ssh-transport";
 import { dialog, ipcMain } from "electron";
 import {
 	PERSIST_IMAGE_FILES_CHANNEL,
@@ -12,7 +13,6 @@ import { mainT } from "../i18n/index.js";
 import { stageLocalAttachments } from "../image-cache/attachment-staging.js";
 import { persistImageCache, persistImageFileCache, persistPastedText } from "../image-cache/image-cache-service.js";
 import { getAppLogger } from "../logger.js";
-import { expandHomePath } from "../utils/home-path.js";
 import { allowProjectRoot, assertPathReadableForPreview } from "./fs.js";
 
 const log = getAppLogger("dialog");
@@ -112,7 +112,7 @@ export function registerDialogIpc(): () => void {
 				})
 			: [];
 		const rawDefaultPath = typeof input.defaultPath === "string" ? input.defaultPath.trim() : "";
-		const defaultPath = rawDefaultPath ? expandHomePath(rawDefaultPath) : "";
+		const defaultPath = rawDefaultPath ? expandIdentityPath(rawDefaultPath) : "";
 		const result = await dialog.showOpenDialog({
 			properties: ["openFile"],
 			title: typeof input.title === "string" && input.title.trim() ? input.title : mainT("dialog.selectFile"),
