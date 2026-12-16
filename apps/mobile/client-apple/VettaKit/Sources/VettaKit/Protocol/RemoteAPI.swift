@@ -14,18 +14,58 @@ public enum RemoteSessionStatus: String, Codable, Sendable, CaseIterable {
 	public var isActive: Bool { self == .running || self == .thinking || self == .waitingInput }
 }
 
+/// A custom workspace of the desktop. The main workspace is never one of these.
+public struct RemoteSpace: Equatable, Codable, Sendable, Identifiable {
+	public var id: String
+	public var name: String
+	public var icon: RemoteSpaceIcon
+
+	public init(id: String, name: String, icon: RemoteSpaceIcon) {
+		self.id = id
+		self.name = name
+		self.icon = icon
+	}
+
+	/// What a project or session with no `spaceId` belongs to.
+	public static let mainId = "main"
+}
+
+/// `solar` names a desktop icon (see `SpaceIcons`); `emoji` carries the emoji itself.
+public struct RemoteSpaceIcon: Equatable, Codable, Sendable {
+	public var kind: String
+	public var value: String
+
+	public init(kind: String, value: String) {
+		self.kind = kind
+		self.value = value
+	}
+}
+
 public struct RemoteProjectSummary: Equatable, Codable, Sendable {
 	public var cwd: String
 	public var name: String
 	/// "conversation" for the desktop's project-less chats, otherwise "project".
 	public var kind: String
 	public var sessionCount: Double
+	/// The workspace the project belongs to; `RemoteSpace.mainId` when the desktop sends none.
+	public var spaceId: String
 
-	public init(cwd: String, name: String, kind: String, sessionCount: Double) {
+	public init(cwd: String, name: String, kind: String, sessionCount: Double, spaceId: String = RemoteSpace.mainId) {
 		self.cwd = cwd
 		self.name = name
 		self.kind = kind
 		self.sessionCount = sessionCount
+		self.spaceId = spaceId
+	}
+
+	/// Lists kept before workspaces existed have no `spaceId`.
+	public init(from decoder: Decoder) throws {
+		let values = try decoder.container(keyedBy: CodingKeys.self)
+		cwd = try values.decode(String.self, forKey: .cwd)
+		name = try values.decode(String.self, forKey: .name)
+		kind = try values.decode(String.self, forKey: .kind)
+		sessionCount = try values.decode(Double.self, forKey: .sessionCount)
+		spaceId = try values.decodeIfPresent(String.self, forKey: .spaceId) ?? RemoteSpace.mainId
 	}
 
 	public var isConversation: Bool { kind == "conversation" }
@@ -43,10 +83,13 @@ public struct RemoteSessionSummary: Equatable, Codable, Sendable, Identifiable {
 	public var live: Bool
 	/// Set while pinned, shared with the desktop sidebar; newer pins sort first.
 	public var pinnedAt: Double?
+	/// The workspace it belongs to (a project session takes its project's);
+	/// `RemoteSpace.mainId` when the desktop sends none.
+	public var spaceId: String
 
 	public var pinned: Bool { pinnedAt != nil }
 
-	public init(id: String, projectCwd: String, projectName: String, title: String, preview: String? = nil, updatedAt: Double, status: RemoteSessionStatus, live: Bool, pinnedAt: Double? = nil) {
+	public init(id: String, projectCwd: String, projectName: String, title: String, preview: String? = nil, updatedAt: Double, status: RemoteSessionStatus, live: Bool, pinnedAt: Double? = nil, spaceId: String = RemoteSpace.mainId) {
 		self.id = id
 		self.projectCwd = projectCwd
 		self.projectName = projectName
@@ -56,6 +99,22 @@ public struct RemoteSessionSummary: Equatable, Codable, Sendable, Identifiable {
 		self.status = status
 		self.live = live
 		self.pinnedAt = pinnedAt
+		self.spaceId = spaceId
+	}
+
+	/// Sessions kept before workspaces existed have no `spaceId`.
+	public init(from decoder: Decoder) throws {
+		let values = try decoder.container(keyedBy: CodingKeys.self)
+		id = try values.decode(String.self, forKey: .id)
+		projectCwd = try values.decode(String.self, forKey: .projectCwd)
+		projectName = try values.decode(String.self, forKey: .projectName)
+		title = try values.decode(String.self, forKey: .title)
+		preview = try values.decodeIfPresent(String.self, forKey: .preview)
+		updatedAt = try values.decode(Double.self, forKey: .updatedAt)
+		status = try values.decode(RemoteSessionStatus.self, forKey: .status)
+		live = try values.decode(Bool.self, forKey: .live)
+		pinnedAt = try values.decodeIfPresent(Double.self, forKey: .pinnedAt)
+		spaceId = try values.decodeIfPresent(String.self, forKey: .spaceId) ?? RemoteSpace.mainId
 	}
 }
 
@@ -334,7 +393,8 @@ public enum RemoteAPI {
 			updatedAt: value["updatedAt"]?.numberValue ?? 0,
 			status: readSessionStatus(value["status"]),
 			live: value["live"]?.boolValue == true,
-			pinnedAt: value["pinnedAt"]?.numberValue
+			pinnedAt: value["pinnedAt"]?.numberValue,
+			spaceId: nonEmpty(value["spaceId"]?.stringValue) ?? RemoteSpace.mainId
 		)
 	}
 
@@ -513,7 +573,23 @@ public enum RemoteAPI {
 				cwd: cwd,
 				name: entry["name"]?.stringValue ?? cwd,
 				kind: entry["kind"]?.stringValue == "conversation" ? "conversation" : "project",
-				sessionCount: entry["sessionCount"]?.numberValue ?? 0
+				sessionCount: entry["sessionCount"]?.numberValue ?? 0,
+				spaceId: nonEmpty(entry["spaceId"]?.stringValue) ?? RemoteSpace.mainId
+			)
+		}
+	}
+
+	/// The desktop's custom workspaces in its order; none from a desktop that predates them.
+	/// The main workspace is never listed, and a repeated id keeps its first entry.
+	public static func readSpaces(_ value: JSONValue?) -> [RemoteSpace] {
+		var seen: Set<String> = [RemoteSpace.mainId]
+		return (value?["spaces"]?.arrayValue ?? []).compactMap { entry -> RemoteSpace? in
+			guard entry.isObject, let id = nonEmpty(entry["id"]?.stringValue), seen.insert(id).inserted else { return nil }
+			let icon = entry["icon"]
+			return RemoteSpace(
+				id: id,
+				name: nonEmpty(entry["name"]?.stringValue) ?? id,
+				icon: RemoteSpaceIcon(kind: icon?["kind"]?.stringValue ?? "solar", value: icon?["value"]?.stringValue ?? "")
 			)
 		}
 	}

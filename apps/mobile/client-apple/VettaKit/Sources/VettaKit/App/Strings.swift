@@ -85,6 +85,19 @@ public enum L10n {
 		}
 	}
 
+	/// The desktop's workspaces in the project picker.
+	public enum Space {
+		public static var main: String { tr("space.main") }
+		public static var title: String { tr("space.title") }
+		public static var allInSpace: String { tr("space.allInSpace") }
+
+		/// A workspace's name; the main one has none of its own.
+		public static func name(_ workspace: Workspace) -> String { workspace.name ?? main }
+
+		/// "Work · Conversation": a workspace's conversations, named once there is more than one workspace.
+		public static func conversations(in workspace: Workspace) -> String { "\(name(workspace)) · \(Home.conversation)" }
+	}
+
 	/// The task board and its summary on New Session.
 	public enum Board {
 		public static var empty: String { tr("board.empty") }

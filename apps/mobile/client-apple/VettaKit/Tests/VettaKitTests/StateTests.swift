@@ -250,7 +250,7 @@ import Testing
 /// End-to-end over the fake desktop: pairing, session list, prompting with
 /// streamed replies, answering a question and unpairing.
 @Suite(.serialized) struct AppModelTests {
-	func scriptedDesktop(recording requests: RequestLog? = nil, moreSessions: [JSONValue] = []) -> FakeDesktop {
+	func scriptedDesktop(recording requests: RequestLog? = nil, moreSessions: [JSONValue] = [], spaces: [JSONValue]? = nil) -> FakeDesktop {
 		let desktop = FakeDesktop()
 		desktop.onHello = { _ in .approve }
 		var sessions: [JSONValue] = [
@@ -301,13 +301,19 @@ import Testing
 				sessions.removeAll { $0["id"]?.stringValue == request.sessionId }
 				try? connection.respond(requestId: request.requestId, success: true, payload: ["deleted": true])
 			case .projectList:
-				try? connection.respond(requestId: request.requestId, success: true, payload: ["projects": [
-					["cwd": "/conv", "name": "对话", "kind": "conversation", "sessionCount": 1],
-					["cwd": "/code/vetta", "name": "vetta", "kind": "project", "sessionCount": 0],
-				]])
+				var project: [String: JSONValue] = ["cwd": "/code/vetta", "name": "vetta", "kind": "project", "sessionCount": 0]
+				var payload: [String: JSONValue] = [:]
+				if let spaces {
+					project["spaceId"] = "work"
+					payload["spaces"] = .array(spaces)
+				}
+				payload["projects"] = [["cwd": "/conv", "name": "对话", "kind": "conversation", "sessionCount": 1], .object(project)]
+				try? connection.respond(requestId: request.requestId, success: true, payload: .object(payload))
 			case .sessionCreate:
 				let cwd = request.payload?["projectCwd"]?.stringValue ?? "/conv"
-				let created: JSONValue = ["id": "s2", "projectCwd": .string(cwd), "projectName": cwd == "/conv" ? "对话" : "vetta", "title": "", "updatedAt": 2_000, "status": "idle", "live": true]
+				var fields: [String: JSONValue] = ["id": "s2", "projectCwd": .string(cwd), "projectName": cwd == "/conv" ? "对话" : "vetta", "title": "", "updatedAt": 2_000, "status": "idle", "live": true]
+				fields["spaceId"] = request.payload?["spaceId"]
+				let created = JSONValue.object(fields)
 				sessions.insert(created, at: 0)
 				try? connection.respond(requestId: request.requestId, success: true, payload: ["session": created])
 			case .sessionOpen:
@@ -404,11 +410,11 @@ import Testing
 		#expect(await eventually { model.projects.map(\.cwd) == ["/conv", "/code/vetta"] })
 		#expect(model.conversationCwd == "/conv")
 
-		let sessionId = await model.sendPrompt(nil, "跑一下测试", projectCwd: "/code/vetta")
+		let sessionId = await model.sendPrompt(nil, "跑一下测试", target: .project("/code/vetta"))
 		#expect(sessionId == "s2")
 		#expect(model.session("s2")?.projectCwd == "/code/vetta")
 		#expect(await eventually { model.count(.waiting) == 1 })
-		let visible = SessionFilter(kind: .project).apply(model.sessions, conversationCwd: model.conversationCwd)
+		let visible = SessionFilter(scope: .project("/code/vetta")).apply(model.sessions, conversationCwd: model.conversationCwd)
 		#expect(visible.map(\.id) == ["s2"])
 
 		model.unpairKeepingData()
@@ -418,6 +424,28 @@ import Testing
 		relaunched.unpair()
 		#expect(relaunched.projects.isEmpty)
 		#expect(platform.settings.get(AppModel.projectsKeyPrefix + desktop.identityKey) == nil)
+	}
+
+	@Test func keepsTheDesktopsWorkspacesAndStartsConversationsInTheChosenOne() async throws {
+		let desktop = scriptedDesktop(spaces: [["id": "work", "name": "工作", "icon": ["kind": "solar", "value": "code"]]])
+		let platform = AppPlatform.memory(createTransport: desktop.createTransport)
+		let model = AppModel(platform: platform)
+		model.start()
+		let invite = PairingURI.build(RemotePairingInvite(pairingId: "pair-1234567890abcdef", mobileSecret: "secret-1234567890abcdef", desktopIdentityKey: desktop.identityKey, desktopName: "MacBook Pro", lanEndpoints: ["192.168.1.20:43117"]))
+		#expect(await model.pairWithCode(invite))
+		#expect(await eventually { model.spaces.map(\.id) == ["work"] })
+		#expect(model.projects.last?.spaceId == "work")
+
+		#expect(await model.sendPrompt(nil, "你好", target: .conversation(spaceId: "work")) == "s2")
+		#expect(model.session("s2")?.spaceId == "work", "the conversation lands in the chosen workspace")
+
+		model.unpairKeepingData()
+		let relaunched = AppModel(platform: platform)
+		relaunched.start()
+		#expect(relaunched.workspaces.custom.map(\.name) == ["工作"], "the workspaces survive a relaunch before the link is up")
+		relaunched.unpair()
+		#expect(relaunched.spaces.isEmpty)
+		#expect(platform.settings.get(AppModel.spacesKeyPrefix + desktop.identityKey) == nil)
 	}
 
 	@Test func uploadsAttachmentsOneByOneBeforeThePromptAndKeepsThemOnTheBubble() async throws {
@@ -513,7 +541,7 @@ import Testing
 		#expect(model.transcript("s2").sessionState.modelKey == "zai/glm-5")
 		#expect(model.transcript("s2").sessionState.thinkingLevel == "max")
 
-		#expect(await model.sendPrompt(nil, "再来", projectCwd: "/code/vetta") != nil)
+		#expect(await model.sendPrompt(nil, "再来", target: .project("/code/vetta")) != nil)
 		#expect(log.entries.count { $0.method == .sessionConfigure } == 1, "no choice leaves the desktop's defaults untouched")
 	}
 
