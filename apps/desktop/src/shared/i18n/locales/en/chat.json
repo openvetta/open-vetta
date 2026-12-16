@@ -1431,5 +1431,8 @@
 			"unmerged": "These files can't be merged line by line (binary, or deleted on one side) and are unchanged in the project directory; the worktree version is at the same relative path under {{worktree}}.\n{{files}}",
 			"outro": "First work out what each side meant to do, keep both sides' changes in one version, and remove the conflict markers. Ask me where you're unsure. Only edit the files above, and don't commit."
 		}
+	},
+	"sessionCrumb": {
+		"openProject": "Open project \"{{name}}\""
 	}
 }

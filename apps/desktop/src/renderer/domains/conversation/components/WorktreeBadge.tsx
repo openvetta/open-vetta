@@ -1,4 +1,5 @@
 import { isMac, isWindows } from "@shared/lib/platform";
+import { pathBasename } from "@shared/lib/utils";
 import { confirmDialogAtom } from "@shared/store/atoms";
 import {
 	DropdownMenu,
@@ -58,10 +59,13 @@ export function useSessionWorktree(cwd: string | null): {
 export function WorktreeBadge({
 	worktree,
 	onOpen,
+	compact = false,
 }: {
 	readonly worktree: SessionWorktree;
 	/** 菜单打开时调用，好拿到最新的分支与改动状态。 */
 	readonly onOpen?: () => void;
+	/** 窄屏：只留分支图标，分支名进悬停提示和菜单。 */
+	readonly compact?: boolean;
 }): JSX.Element {
 	const { t } = useTranslation("chat");
 	const setConfirm = useSetAtom(confirmDialogAtom);
@@ -93,12 +97,19 @@ export function WorktreeBadge({
 					className="no-drag flex min-w-0 max-w-[11rem] shrink items-center gap-1 text-[13px] text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:text-foreground data-[state=open]:text-foreground"
 				>
 					<span className="icon-[mdi--source-branch] h-3.5 w-3.5 shrink-0" aria-hidden />
-					<span className="min-w-0 truncate">{branch}</span>
+					{compact ? null : <span className="min-w-0 truncate">{branch}</span>}
 				</button>
 			</DropdownMenuTrigger>
 			<DropdownMenuContent align="start" className="w-72">
-				<DropdownMenuLabel className="truncate font-mono text-[11px] font-normal text-muted-foreground">
-					{worktree.worktreePath}
+				<DropdownMenuLabel className="flex min-w-0 flex-col gap-0.5 font-normal">
+					<span className="truncate text-[13px] font-medium text-foreground">{pathBasename(worktree.worktreePath)}</span>
+					<span className="flex min-w-0 items-center gap-1 text-[12px] text-muted-foreground">
+						<span className="icon-[mdi--source-branch] h-3 w-3 shrink-0" aria-hidden />
+						<span className="truncate">{branch}</span>
+					</span>
+					<span className="truncate font-mono text-[11px] text-muted-foreground/70" title={worktree.worktreePath}>
+						{worktree.worktreePath}
+					</span>
 				</DropdownMenuLabel>
 				<DropdownMenuSeparator />
 				<DropdownMenuItem

@@ -2,7 +2,7 @@
 
 import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { confirmDialogAtom, projectsAtom } from "@shared/store/atoms";
+import { activeSessionAtom, confirmDialogAtom, projectsAtom } from "@shared/store/atoms";
 import { loadSessionInputDraft, newSessionInputDraftKey } from "@shared/store/session-input-draft";
 import { toastsAtom } from "@shared/store/toast-atoms";
 import { createStore, getDefaultStore, Provider } from "jotai";
@@ -84,10 +84,11 @@ beforeEach(() => {
 });
 
 describe("the project and worktree crumb before the session title", () => {
-	it("names only the project for a session in the project directory", async () => {
+	it("names the project for a session in the project directory, and opens the project from it", async () => {
 		const { described } = mockApi();
 		const store = createStore();
 		store.set(projectsAtom, [{ cwd: "/repo", name: "Widgets", sessionCount: 1, type: "normal" }]);
+		store.set(activeSessionAtom, { runtimeId: "r1", sessionPath: "/s/a.jsonl", cwd: "/repo" } as never);
 		const { container } = render(
 			<Provider store={store}>
 				<Header cwd="/repo" />
@@ -96,7 +97,48 @@ describe("the project and worktree crumb before the session title", () => {
 		await vi.waitFor(() => expect(described).toEqual(["/repo"]));
 		await act(async () => {});
 		expect(container.textContent).toBe("Widgets/");
-		expect(screen.queryByRole("button")).toBeNull();
+
+		await userEvent.click(screen.getByRole("button", { name: "Widgets" }));
+
+		expect(navigations).toEqual([{ to: "/project/$cwd", params: { cwd: encodeURIComponent("/repo") } }]);
+		await vi.waitFor(() => expect(store.get(activeSessionAtom)).toBeNull());
+	});
+
+	it("leaves the project out on a narrow window, and keeps only the branch icon", async () => {
+		mockApi();
+		const width = window.innerWidth;
+		Object.defineProperty(window, "innerWidth", { configurable: true, value: 500 });
+		try {
+			const { container } = render(<Header cwd={WORKTREE} />);
+			const trigger = await screen.findByRole("button", { name: "worktreeBadge.title vetta/abc" });
+			expect(container.textContent).toBe("/");
+			expect(trigger.textContent).toBe("");
+		} finally {
+			Object.defineProperty(window, "innerWidth", { configurable: true, value: width });
+		}
+	});
+
+	it("shows nothing on a narrow window for a session in the project directory", async () => {
+		const { described } = mockApi();
+		const width = window.innerWidth;
+		Object.defineProperty(window, "innerWidth", { configurable: true, value: 500 });
+		try {
+			const { container } = render(<Header cwd="/repo" />);
+			await vi.waitFor(() => expect(described).toEqual(["/repo"]));
+			await act(async () => {});
+			expect(container.textContent).toBe("");
+		} finally {
+			Object.defineProperty(window, "innerWidth", { configurable: true, value: width });
+		}
+	});
+
+	it("names the worktree in the branch menu", async () => {
+		mockApi();
+		render(<Header cwd={WORKTREE} />);
+		await userEvent.click(await screen.findByRole("button", { name: "worktreeBadge.title vetta/abc" }));
+
+		expect(await screen.findByText("vetta-abc")).toBeDefined();
+		expect(screen.getByTitle(WORKTREE).textContent).toBe(WORKTREE);
 	});
 
 	it("puts the branch between the project and the title for a worktree session", async () => {
