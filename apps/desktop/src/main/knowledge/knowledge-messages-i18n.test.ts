@@ -63,7 +63,12 @@ function newController(round: Controller, root: string) {
 
 // 首次 import 要转译整个知识库模块图；每个用例又要 resetModules 重新读取随 VETTA_HOME 变化的路径，
 // 所以先热身一次，让用例里的重新加载复用已转译的代码，不占用例自己的超时预算。
+// raws-fs 在加载时就会初始化日志（logger.ts 在模块加载时算出日志目录，并迁移旧日志、安排清理），
+// 因此热身之前必须先把 VETTA_HOME 指到临时目录，否则这些副作用会落在用户真实的应用目录里。
 beforeAll(async () => {
+	const warmupHome = mkdtempSync(join(tmpdir(), "vetta-kb-i18n-warmup-"));
+	roots.push(warmupHome);
+	process.env[VETTA_HOME_ENV] = warmupHome;
 	await import("../i18n/index.js");
 	await import("./raws-fs.js");
 	await import("./knowledge-round-controller.js");
