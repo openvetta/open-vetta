@@ -151,12 +151,13 @@ struct ProjectSheet: View {
 				}
 				Spacer(minLength: 0)
 				if chosen {
-					Image(systemName: "checkmark").font(.body.weight(.semibold))
+					Image(systemName: "checkmark").font(.body.weight(.semibold)).foregroundStyle(Theme.ink)
 				}
 			}
 			.contentShape(.rect)
 		}
-		.buttonStyle(.plain)
+		// The default style, so the list makes the whole cell the button: `.plain` leaves only
+		// the label tappable and a tap on the cell's top or bottom margin does nothing.
 		.accessibilityAddTraits(chosen ? .isSelected : [])
 		.accessibilityIdentifier(Self.identifier(scope))
 	}
