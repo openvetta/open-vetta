@@ -1,14 +1,18 @@
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import AdmZip from "adm-zip";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-const state = vi.hoisted(() => ({
-	handlers: new Map<string, (...args: unknown[]) => unknown>(),
-	home: "",
-	manifest: {} as Record<string, unknown>,
-}));
+// 技能清单与技能目录走真实的 skill-service，落在临时目录里；只替换它跨出进程的边界。
+const state = await vi.hoisted(async () => {
+	const { mkdtempSync } = await import("node:fs");
+	const { tmpdir } = await import("node:os");
+	const { join: joinPath } = await import("node:path");
+	return {
+		handlers: new Map<string, (...args: unknown[]) => unknown>(),
+		home: mkdtempSync(joinPath(tmpdir(), "vetta-skill-import-")),
+	};
+});
 
 vi.mock("electron", () => ({
 	app: { getSystemLocale: () => "en-US", getLocale: () => "en-US" },
@@ -19,19 +23,23 @@ vi.mock("electron", () => ({
 }));
 vi.mock("../config/desktop-config-store.js", () => ({ readConfigSync: () => ({ language: "en" }) }));
 vi.mock("@vetta/action-rpc", () => ({ getVettaHomePath: () => state.home }));
-vi.mock("../abilities/ability-ledger.js", () => ({ recordAbilityInstall: vi.fn() }));
-vi.mock("../builtin-skills.js", () => ({ getBuiltinSkillPaths: () => [] }));
-vi.mock("../plugins/plugin-catalog.js", () => ({ pluginAgentContributionService: {} }));
-vi.mock("./fs.js", () => ({ allowProjectRoot: vi.fn() }));
-vi.mock("../skills/skill-service.js", () => ({
-	getDesktopSkillService: () => ({}),
-	getSkillBaseDir: () => join(state.home, "skills"),
-	readSkillsManifest: () => state.manifest,
-	writeSkillsManifest: (next: Record<string, unknown>) => {
-		state.manifest = next;
-	},
-	recordSkillResourceEvent: vi.fn(),
+vi.mock("../abilities/ability-ledger.js", () => ({
+	recordAbilityInstall: vi.fn(),
+	removeAbilityLedgerEntry: vi.fn(),
 }));
+vi.mock("../app-monitor/app-monitor-service.js", () => ({ recordAppMonitorEvent: vi.fn() }));
+vi.mock("../plugins/plugin-catalog.js", () => ({
+	listPlugins: vi.fn(async () => []),
+	pluginAgentContributionService: {},
+}));
+vi.mock("../builtin-skills.js", () => ({
+	builtinSkillText: vi.fn(),
+	getBuiltinSkillPaths: () => [],
+	isBuiltinSkillFile: () => false,
+	readBuiltinSkillsManifest: () => ({}),
+}));
+vi.mock("../agent-runtime/resource-runtime.js", () => ({ createDesktopSkillResourceRuntime: vi.fn() }));
+vi.mock("./fs.js", () => ({ allowProjectRoot: vi.fn() }));
 
 import { applyLanguagePreference, initAppLanguage } from "../i18n/index.js";
 import { registerSkillsIpc } from "./skills.js";
@@ -55,18 +63,18 @@ async function importCustom(buffer: Buffer): Promise<unknown> {
 describe("skill import errors follow the app language", () => {
 	let dispose: () => void;
 
-	beforeAll(async () => {
-		state.home = await mkdtemp(join(tmpdir(), "vetta-skill-import-"));
+	beforeAll(() => {
 		dispose = registerSkillsIpc();
 	});
 
-	afterAll(async () => {
+	afterAll(() => {
 		dispose();
-		await rm(state.home, { recursive: true, force: true });
+		rmSync(state.home, { recursive: true, force: true });
 	});
 
 	beforeEach(() => {
-		state.manifest = {};
+		rmSync(join(state.home, "skills"), { recursive: true, force: true });
+		rmSync(join(state.home, "skills-manifest.json"), { force: true });
 		initAppLanguage();
 		applyLanguagePreference("en");
 	});
@@ -106,7 +114,12 @@ describe("skill import errors follow the app language", () => {
 		const archive = zipWith({ "SKILL.md": skillMd("name: demo-skill\ndescription: A demo") });
 
 		await expect(importCustom(archive)).resolves.toEqual({ name: "demo-skill", type: "skill" });
-		expect(Object.keys(state.manifest)).toEqual(["demo-skill"]);
+		const stored = JSON.parse(readFileSync(join(state.home, "skills-manifest.json"), "utf8")) as Record<
+			string,
+			unknown
+		>;
+		expect(Object.keys(stored)).toEqual(["demo-skill"]);
+		expect(existsSync(join(state.home, "skills", "demo-skill", "SKILL.md"))).toBe(true);
 
 		await expect(importCustom(archive)).rejects.toThrow("A skill named demo-skill already exists");
 	});
