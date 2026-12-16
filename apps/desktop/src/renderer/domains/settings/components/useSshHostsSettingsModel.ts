@@ -309,8 +309,9 @@ export function useSshHostsSettingsModel(): SshHostsSettingsModel {
 		if (editingId === null || identityFilePicking) return;
 		setIdentityFilePicking(true);
 		const session = formSessionRef.current;
+		let selected: string | null = null;
 		try {
-			const selected = await window.vetta.dialog.selectFile({
+			selected = await window.vetta.dialog.selectFile({
 				title: t("sshIdentityFileDialogTitle"),
 				defaultPath: normalizeIdentityFilePath(form.identityFile) || undefined,
 				filters: [
@@ -318,17 +319,19 @@ export function useSshHostsSettingsModel(): SshHostsSettingsModel {
 					{ name: t("sshIdentityFileFilterAll"), extensions: ["*"] },
 				],
 			});
-			if (selected === null) return;
-			// 用户可能在选择框还开着时就取消了编辑、打开了另一台主机：旧会话的结果不能落进新表单。
-			if (session !== formSessionRef.current) return;
-			setForm({ identityFile: selected });
-			await inspectIdentityPath(selected);
 		} catch (error) {
 			if (session !== formSessionRef.current) return;
 			setFormError(toMessage(error));
+			return;
 		} finally {
+			// 对话框关闭即释放按钮锁，不等后续异步路径检查；慢文件系统不该一直禁用「选择文件」。
 			setIdentityFilePicking(false);
 		}
+		if (selected === null) return;
+		// 用户可能在选择框还开着时就取消了编辑、打开了另一台主机：旧会话的结果不能落进新表单。
+		if (session !== formSessionRef.current) return;
+		setForm({ identityFile: selected });
+		await inspectIdentityPath(selected);
 	}, [editingId, form.identityFile, identityFilePicking, inspectIdentityPath, setForm, t]);
 
 	const inspectIdentityFile = useCallback(async () => {

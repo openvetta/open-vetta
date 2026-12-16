@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import type { IdentityFileInspection, SshHostFormInput } from "@preload/api-types/ssh";
-import { buildSshArgv } from "@vetta/ssh-transport";
-import { inspectIdentityFile } from "../../../../main/ssh/identity-file";
+import { buildSshArgv, resolveIdentityPath } from "@vetta/ssh-transport";
 import { confirmDialogAtom } from "@shared/store/atoms";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { createStore, Provider } from "jotai";
@@ -471,9 +470,8 @@ describe("SSH 主机设置", () => {
 
 		it("检查、保存与 ssh -i 指向同一个文件：引号与家目录只有一份规则", async () => {
 			const raw = `  "%USERPROFILE%\\keys\\id_ed25519"  `;
-			// 真实检查用于取得「展开后」的路径；文件本身不存在不影响 resolvedPath。
-			const resolved = await inspectIdentityFile(raw);
-			const inspection = { ok: true, resolvedPath: resolved.resolvedPath };
+			const resolvedPath = resolveIdentityPath(raw);
+			const inspection = { ok: true, resolvedPath };
 			const created: SshHostFormInput[] = [];
 			ssh.createHost.mockImplementationOnce(async (input: SshHostFormInput) => {
 				created.push(input);
@@ -530,6 +528,31 @@ describe("SSH 主机设置", () => {
 			});
 			expect(result.current.form.identityFile).toBe("/keys/chosen");
 			expect(result.current.identityFilePicking).toBe(false);
+		});
+
+		it("选择框关闭后立即释放按钮禁用态，不等待异步路径检查返回", async () => {
+			dialog.selectFile.mockResolvedValueOnce("/keys/slow-fs");
+			let resolveInspect: ((value: IdentityFileInspection) => void) | undefined;
+			ssh.inspectIdentityFile.mockImplementationOnce(
+				() => new Promise<IdentityFileInspection>((resolve) => (resolveInspect = resolve)),
+			);
+			const { result } = renderModel();
+			await waitFor(() => expect(result.current.loading).toBe(false));
+
+			act(() => result.current.actions.startAdd());
+			let picking: Promise<void> | undefined;
+			act(() => {
+				picking = result.current.actions.pickIdentityFile();
+			});
+			await waitFor(() => expect(result.current.form.identityFile).toBe("/keys/slow-fs"));
+			expect(result.current.identityFilePicking).toBe(false);
+			expect(result.current.identityFileFeedback).toEqual({ tone: "muted", text: "sshIdentityFileChecking" });
+
+			await act(async () => {
+				resolveInspect?.({ ok: true, resolvedPath: "/keys/slow-fs" });
+				await picking;
+			});
+			expect(result.current.identityFileFeedback).toEqual({ tone: "muted", text: "sshIdentityFileOk" });
 		});
 	});
 

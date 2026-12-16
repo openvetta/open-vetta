@@ -1,4 +1,4 @@
-import { chmod, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -96,5 +96,24 @@ describe("inspectIdentityFile", () => {
 		const result = await inspectIdentityFile(key);
 		expect(result.ok).toBe(true);
 		expect(result.resolvedPath).toBe(key);
+	});
+
+	posixOnly("含符号链接与 .. 的路径不提前折叠，与操作系统实际解析保持一致", async () => {
+		const realParent = join(dir, "real-root");
+		const realTarget = join(realParent, "nested");
+		const sshDir = join(dir, ".ssh");
+		await mkdir(realTarget, { recursive: true });
+		await mkdir(sshDir, { recursive: true });
+		// 只在真实目标的父目录下放私钥；若提前词法折叠会落到 `.ssh/key`（不存在）。
+		await writeFile(join(realParent, "key"), "PRIVATE KEY");
+		await chmod(join(realParent, "key"), 0o600);
+		await symlink(realTarget, join(sshDir, "link"));
+
+		const viaTilde = await inspectIdentityFile("~/.ssh/link/../key", { homeDir: dir });
+		expect(viaTilde).toEqual({ ok: true, resolvedPath: `${dir}/.ssh/link/../key` });
+
+		const absWithDotDot = `${dir}/.ssh/link/../key`;
+		const viaAbsolute = await inspectIdentityFile(absWithDotDot, { homeDir: dir });
+		expect(viaAbsolute).toEqual({ ok: true, resolvedPath: absWithDotDot });
 	});
 });

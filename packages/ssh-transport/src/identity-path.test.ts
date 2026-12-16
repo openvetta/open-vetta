@@ -44,12 +44,27 @@ describe("expandIdentityPath", () => {
 			"/home/me/.ssh/id_rsa",
 		);
 	});
+
+	it("展开家目录时保留 .. 段，不提前折叠符号链接路径", () => {
+		expect(expandIdentityPath("~/.ssh/link/../key", { platform: "linux", homeDir: "/home/me" })).toBe(
+			"/home/me/.ssh/link/../key",
+		);
+		expect(
+			expandIdentityPath("%USERPROFILE%\\.ssh\\link\\..\\key", { platform: "win32", homeDir: "C:\\Users\\me" }),
+		).toBe("C:\\Users\\me\\.ssh\\link\\..\\key");
+	});
 });
 
 describe("resolveIdentityPath", () => {
-	it("展开后解析为当前平台的绝对路径", () => {
+	it("展开后解析为当前平台的绝对路径，且绝对路径不折叠 ..", () => {
 		expect(resolveIdentityPath("~/.ssh/id_ed25519", { platform: "linux", homeDir: "/home/me" })).toBe(
 			"/home/me/.ssh/id_ed25519",
+		);
+		expect(resolveIdentityPath("~/.ssh/link/../key", { platform: "linux", homeDir: "/home/me" })).toBe(
+			"/home/me/.ssh/link/../key",
+		);
+		expect(resolveIdentityPath("/A/.ssh/link/../key", { platform: "linux", homeDir: "/home/me" })).toBe(
+			"/A/.ssh/link/../key",
 		);
 		expect(resolveIdentityPath("   ", { platform: "linux", homeDir: "/home/me" })).toBe("");
 	});
