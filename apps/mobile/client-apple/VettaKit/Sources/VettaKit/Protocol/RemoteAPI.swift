@@ -318,6 +318,9 @@ public struct RemoteDeviceStatus: Equatable, Sendable {
 	public var screen: Bool = false
 	/// The relay currently announced by the desktop; absent on older versions.
 	public var relayBaseUrl: String? = nil
+	/// Whether the desktop answers `plugin.views`, `plugin.asset`, `tool.call` and `plugin.call`
+	/// (ADR-0173). Older desktops drop the link on those methods, so nothing sends them unless it is set.
+	public var pluginViews: Bool = false
 }
 
 /// Why frames or taps might not reach the phone (ADR-0140).
@@ -548,7 +551,8 @@ public enum RemoteAPI {
 			fileRead: value["fileRead"]?.boolValue == true,
 			desktopControl: value["desktopControl"]?.boolValue,
 			screen: value["screen"]?.boolValue == true,
-			relayBaseUrl: PairingURI.normalizeRelayBaseUrl(value["relayBaseUrl"]?.stringValue)
+			relayBaseUrl: PairingURI.normalizeRelayBaseUrl(value["relayBaseUrl"]?.stringValue),
+			pluginViews: value["pluginViews"]?.boolValue == true
 		)
 	}
 
