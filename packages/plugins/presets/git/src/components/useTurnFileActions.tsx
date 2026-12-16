@@ -1,7 +1,7 @@
 import { useTranslation } from "@vetta-org/plugin-sdk";
 import { useCallback, useState } from "react";
 import { notifyError } from "../git/runtime";
-import { applyTurnFiles, getTurnReview } from "../git/turnReview";
+import { applyTurnFiles, getTurnReviewByKey } from "../git/turnReview";
 import { ConfirmDialog } from "./ConfirmDialog";
 
 /** Files listed by name in the overwrite confirmation before it says "and N more". */
@@ -35,7 +35,7 @@ function FileList({ paths }: { paths: readonly string[] }): JSX.Element {
  * file edited after the turn ended, and reverting a file something else also
  * changed during the turn.
  */
-export function useTurnFileActions(cwd: string | null | undefined): {
+export function useTurnFileActions(reviewKey: string | null | undefined): {
 	busy: boolean;
 	apply: (paths: readonly string[], direction: "revert" | "restore") => void;
 	dialog: JSX.Element;
@@ -47,10 +47,10 @@ export function useTurnFileActions(cwd: string | null | undefined): {
 
 	const run = useCallback(
 		async (paths: readonly string[], direction: "revert" | "restore", force: boolean): Promise<void> => {
-			if (!cwd) return;
+			if (!reviewKey) return;
 			setBusy(true);
 			try {
-				const result = await applyTurnFiles(cwd, paths, direction, force);
+				const result = await applyTurnFiles(reviewKey, paths, direction, force);
 				if (result.status === "conflict") setConflict({ paths: [...paths], direction, edited: result.paths });
 			} catch (error) {
 				notifyError(t(direction === "revert" ? "review.revertFailed" : "review.restoreFailed"), error);
@@ -58,19 +58,19 @@ export function useTurnFileActions(cwd: string | null | undefined): {
 				setBusy(false);
 			}
 		},
-		[cwd, t],
+		[reviewKey, t],
 	);
 
 	const apply = useCallback(
 		(paths: readonly string[], direction: "revert" | "restore") => {
 			if (busy) return;
-			const review = direction === "revert" ? getTurnReview(cwd) : null;
+			const review = direction === "revert" ? getTurnReviewByKey(reviewKey) : null;
 			const wanted = new Set(paths);
 			const shared = review?.files.filter((file) => file.source === "mixed" && wanted.has(file.path)).map((file) => file.path) ?? [];
 			if (shared.length > 0) setMixed({ paths: [...paths], shared });
 			else void run(paths, direction, false);
 		},
-		[busy, cwd, run],
+		[busy, reviewKey, run],
 	);
 
 	const dialog = (

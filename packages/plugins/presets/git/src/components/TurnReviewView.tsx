@@ -56,7 +56,7 @@ export function TurnReviewView({
 	onFocusPath: (path: string) => void;
 }): JSX.Element {
 	const { t } = useTranslation();
-	const files = useTurnFileActions(review.cwd);
+	const files = useTurnFileActions(review.key);
 	const [containerWidth, setContainerWidth] = useState(0);
 	const [listWidth, setListWidth] = useState(LIST_DEFAULT_WIDTH);
 	const [sending, setSending] = useState(false);
@@ -119,7 +119,7 @@ export function TurnReviewView({
 		try {
 			const result = await getConversationApi().sendPrompt(prompt);
 			if (result.status === "failed") throw new Error(result.error?.message ?? "sendPrompt failed");
-			clearReviewFeedback(review.cwd);
+			clearReviewFeedback(review.key);
 		} catch (error) {
 			notifyError(t("review.sendFailed"), error);
 		} finally {
@@ -203,7 +203,7 @@ export function TurnReviewView({
 							</div>
 							<textarea
 								value={review.note}
-								onChange={(event) => setReviewNote(review.cwd, event.target.value)}
+								onChange={(event) => setReviewNote(review.key, event.target.value)}
 								onKeyDown={onNoteKeyDown}
 								rows={3}
 								aria-label={t("review.feedbackTitle")}
@@ -310,14 +310,14 @@ function ReviewDiffPane({
 		(annotation: DiffLineAnnotation<AnnotationData>) => {
 			const data = annotation.metadata;
 			if (data.kind === "comment") {
-				return <ReviewCommentCard comment={data.comment} onRemove={() => removeReviewComment(review.cwd, data.comment.id)} />;
+				return <ReviewCommentCard comment={data.comment} onRemove={() => removeReviewComment(review.key, data.comment.id)} />;
 			}
 			return (
 				<ReviewCommentComposer
 					range={data.range}
 					onCancel={() => setDraft(null)}
 					onSubmit={(body) => {
-						addReviewComment(review.cwd, {
+						addReviewComment(review.key, {
 							path: file.path,
 							side: data.range.side,
 							start: data.range.start,
@@ -330,7 +330,7 @@ function ReviewDiffPane({
 				/>
 			);
 		},
-		[review.cwd, file.path, patch],
+		[review.key, file.path, patch],
 	);
 
 	return (

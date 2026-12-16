@@ -127,7 +127,7 @@ describe("previewing documents git cannot diff as text", () => {
 		unlinkSync(join(root, "旧表格.docx"));
 		await handleConversationEvent({ type: "turn-end", stopReason: "stop" });
 
-		requestReview(root, "验收报告.docx");
+		requestReview("s1", "验收报告.docx");
 		renderWithHost(<GitPanel />);
 
 		expect(await shown()).toBe(`验收报告.docx:${bytesOf(FINAL)}`);

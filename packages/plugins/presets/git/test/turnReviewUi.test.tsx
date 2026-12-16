@@ -12,9 +12,20 @@ import { GitTurnCard } from "../src/components/GitTurnCard";
 import { ReviewCommentComposer } from "../src/components/ReviewAnnotations";
 import { setConversationApi, setGitCommand, setPanelOpener, setPanelResizer } from "../src/git/runtime";
 import { registerTurnLedger } from "../src/git/turnLedger";
-import { addReviewComment, getTurnReview, handleConversationEvent, requestReview, resetTurnReviews } from "../src/git/turnReview";
+import {
+	addReviewComment,
+	getTurnReview,
+	handleConversationEvent,
+	handleSessionRunning,
+	requestReview,
+	resetTurnReviews,
+} from "../src/git/turnReview";
 
 let root = "";
+/** The conversation on screen; tests switch it to show another conversation's card. */
+let activeId = "s1";
+/** The review the conversation `id` sees in the fixture directory. */
+const reviewOf = (id = "s1") => getTurnReview({ id, cwd: root });
 
 vi.mock("@vetta-org/plugin-sdk", async (importOriginal) => {
 	const actual = await importOriginal<typeof import("@vetta-org/plugin-sdk")>();
@@ -25,7 +36,7 @@ vi.mock("@vetta-org/plugin-sdk", async (importOriginal) => {
 				params ? `${key}(${Object.entries(params).map(([k, v]) => `${k}=${v}`).join(",")})` : key,
 			locale: "en",
 		}),
-		useActiveConversation: () => ({ id: "s1", cwd: root, sessionPath: null, model: null, isStreaming: false }),
+		useActiveConversation: () => ({ id: activeId, cwd: root, sessionPath: null, model: null, isStreaming: false }),
 		useActivityTab: () => ({ cwd: root, active: true }),
 	};
 });
@@ -88,6 +99,7 @@ beforeEach(async () => {
 	git("commit", "-m", "initial");
 	setGitCommand(fixtureCommand());
 	resetTurnReviews();
+	activeId = "s1";
 
 	// One agent turn that edits two files.
 	await handleConversationEvent({
@@ -141,7 +153,7 @@ describe("reviewing a turn from the card and the panel", () => {
 
 		// A line comment (added through the diff gutter in the app) plus an overall note.
 		act(() =>
-			addReviewComment(root, { path: "notes.md", side: "additions", start: 1, end: 1, body: "Keep it a draft", excerpt: ["final"] }),
+			addReviewComment("s1", { path: "notes.md", side: "additions", start: 1, end: 1, body: "Keep it a draft", excerpt: ["final"] }),
 		);
 		expect(await screen.findByText("review.commentCount(count=1)")).toBeTruthy();
 		fireEvent.change(screen.getByLabelText("review.feedbackTitle"), { target: { value: "Close, but not yet." } });
@@ -154,7 +166,7 @@ describe("reviewing a turn from the card and the panel", () => {
 		expect(prompt).toContain("Keep it a draft");
 		expect(prompt).toContain("review.prompt.reverted(files=`app.ts`)");
 		// Sent feedback is cleared; the review itself stays.
-		await waitFor(() => expect(getTurnReview(root)?.comments).toEqual([]));
+		await waitFor(() => expect(reviewOf()?.comments).toEqual([]));
 		expect((screen.getByLabelText("review.feedbackTitle") as HTMLTextAreaElement).value).toBe("");
 		expect(screen.getByText("review.title(count=2)")).toBeTruthy();
 	});
@@ -172,12 +184,32 @@ describe("reviewing a turn from the card and the panel", () => {
 		setConversationApi({
 			sendPrompt: async () => ({ status: "failed" as const, error: { message: "no session" } }),
 		} as unknown as PluginConversationApi);
-		requestReview(root);
+		requestReview("s1");
 		render(<GitPanel />);
 		fireEvent.change(await screen.findByLabelText("review.feedbackTitle"), { target: { value: "Please redo" } });
 		fireEvent.click(screen.getByRole("button", { name: /review\.send/ }));
 		await waitFor(() => expect((screen.getByRole("button", { name: /review\.send/ }) as HTMLButtonElement).disabled).toBe(false));
-		expect(getTurnReview(root)?.note).toBe("Please redo");
+		expect(reviewOf()?.note).toBe("Please redo");
+	});
+});
+
+describe("two conversations working in one directory", () => {
+	it("shows each conversation the card of its own last turn", async () => {
+		// s2 runs in the background while s1 stays on screen.
+		await handleSessionRunning({ sessionId: "s2", sessionPath: "/sessions/s2.jsonl", running: true, cwd: root });
+		write("fresh.ts", "from s2\n");
+		await handleSessionRunning({ sessionId: "s2", sessionPath: "/sessions/s2.jsonl", running: false, cwd: root });
+
+		const { rerender } = render(<GitTurnCard />);
+		expect(screen.getByText("turnCard.summary(count=2)")).toBeTruthy();
+		expect(screen.getByTitle("app.ts")).toBeTruthy();
+		expect(screen.queryByTitle("fresh.ts")).toBeNull();
+
+		activeId = "s2";
+		rerender(<GitTurnCard />);
+		expect(screen.getByText("turnCard.summary(count=1)")).toBeTruthy();
+		expect(screen.getByTitle("fresh.ts")).toBeTruthy();
+		expect(screen.queryByTitle("app.ts")).toBeNull();
 	});
 });
 
@@ -227,7 +259,7 @@ describe("a turn that ran while something else wrote to the same directory", () 
 	});
 
 	it("lists the other file in the panel without a way to put it back", async () => {
-		requestReview(root, "notes.md");
+		requestReview("s1", "notes.md");
 		render(<GitPanel />);
 		expect(await screen.findByText("review.title(count=1)")).toBeTruthy();
 		expect(screen.getByText("review.otherSection(count=1)")).toBeTruthy();

@@ -22,7 +22,7 @@ import {
 } from "./git/runtime";
 import { CHANGES_TAB_ID } from "./git/tab-visibility";
 import { registerTurnLedger } from "./git/turnLedger";
-import { handleConversationEvent, hydrateTurnReviews } from "./git/turnReview";
+import { handleConversationEvent, handleSessionRunning, hydrateTurnReviews } from "./git/turnReview";
 
 export default definePlugin({
 	activate(ctx) {
@@ -67,6 +67,17 @@ export default definePlugin({
 				emitRefreshSignal();
 			}
 		});
+		// 会话事件只有屏幕上那一个会话的。后台跑完、或跑到一半被切走的会话，靠宿主对所有
+		// 会话的运行态广播收尾，切回去才看得到它自己的本轮审阅。旧宿主的广播不带目录，
+		// handleSessionRunning 会跳过，退回只审阅当前会话。订阅不上（宿主拒绝）同样退回，不拖垮激活。
+		let stopRunningFeed = (): void => {};
+		try {
+			stopRunningFeed = ctx.official.sessions.onRunningChanged((event) => {
+				void handleSessionRunning(event);
+			});
+		} catch (error) {
+			console.warn("[git] background turn reviews unavailable", error);
+		}
 
 		// 顶栏状态：分支名 + 未提交文件数，点开就能切分支 / 提交 / 拉推。
 		// 声明 `pin: "prefer"`：用户没调整过布局时它优先上顶栏——「我在哪个分支」
@@ -114,5 +125,8 @@ export default definePlugin({
 			component: GitTurnCard,
 			scope_use: ["project"],
 		});
+
+		// 运行态广播是宿主的原始订阅，不随 ctx 一起回收，由本次激活的清理函数退订。
+		return stopRunningFeed;
 	},
 });

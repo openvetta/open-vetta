@@ -29,10 +29,12 @@ const FOOTER_BUTTON =
  * turn 进行中隐藏，切会话再切回来仍能复显。
  */
 export function GitTurnCard(): JSX.Element | null {
-	const { cwd } = useActiveConversation();
+	const conversation = useActiveConversation();
+	const { cwd } = conversation;
 	const { t } = useTranslation();
-	const review = useTurnReview(cwd);
-	const files = useTurnFileActions(cwd);
+	// 同一目录的每个会话各有一份审阅：卡片只显示当前会话自己的。
+	const review = useTurnReview(conversation);
+	const files = useTurnFileActions(review?.key);
 	const [committing, setCommitting] = useState(false);
 	// 暂存区里已经有别的文件，等用户裁决是「一并提交」还是「只提交本轮」。
 	const [askMixed, setAskMixed] = useState<{ root: string; paths: string[] } | null>(null);
@@ -93,7 +95,7 @@ export function GitTurnCard(): JSX.Element | null {
 	const allReverted = kept.length === 0;
 	const showReview = (path: string | null = null): void => {
 		openPanel();
-		requestReview(cwd, path);
+		requestReview(review.key, path);
 	};
 
 	return (

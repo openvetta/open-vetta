@@ -10,6 +10,7 @@ vi.mock("@vetta-org/plugin-sdk", async (importOriginal) => {
 		...actual,
 		useTranslation: () => ({ t: (key: string) => key, locale: "en" }),
 		useActivityTab: () => ({ cwd: "/repo" }),
+		useActiveConversation: () => ({ id: "s1", cwd: "/repo", sessionPath: null, model: null, isStreaming: false }),
 	};
 });
 
