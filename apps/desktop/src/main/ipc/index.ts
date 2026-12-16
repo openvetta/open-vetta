@@ -33,6 +33,7 @@ import { registerProjectCloneIpc } from "./project-clone.js";
 import { registerProjectExportIpc } from "./project-export.js";
 import { registerProjectsIpc } from "./projects.js";
 import { registerRemotePairingIpc } from "./remote-pairing.js";
+import type { RemotePluginViewsIpcDependencies } from "./remote-plugin-views.js";
 import { registerRuntimeConfigurationIpc } from "./runtime-configuration.js";
 import { registerRuntimesIpc } from "./runtimes.js";
 import { registerSessionIpc } from "./session.js";
@@ -107,6 +108,7 @@ export function registerAllIpc(
 		actionApprovalBroker: ActionApprovalBroker;
 		pluginActionService: PluginActionService;
 		remoteAccessManager: DesktopRemoteAccessManager;
+		remotePluginViews: RemotePluginViewsIpcDependencies;
 	},
 ): IpcTeardown {
 	const sessionIpc = registerSessionIpc(webContents);
@@ -145,7 +147,7 @@ export function registerAllIpc(
 		teardownRuntimes: registerRuntimesIpc(),
 		teardownRuntimeConfiguration: registerRuntimeConfigurationIpc(webContents),
 		teardownPermissions: registerPermissionsIpc(),
-		teardownPlugins: registerPluginsIpc(options.pluginActionService),
+		teardownPlugins: registerPluginsIpc(options.pluginActionService, options.remotePluginViews),
 		teardownPluginCapabilities: registerPluginCapabilitiesIpc(),
 		teardownPluginMediaProviders: registerPluginMediaProvidersIpc(),
 		teardownPluginOcrProviders: registerPluginOcrProvidersIpc(),

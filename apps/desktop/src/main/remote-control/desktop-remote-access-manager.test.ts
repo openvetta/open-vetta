@@ -977,7 +977,7 @@ describe("DesktopRemoteAccessManager", () => {
 		relayLinks[0]?.options.onConnection(connection);
 		await vi.waitFor(() => expect(desktopHosts).toHaveLength(1));
 		// The phone learns here, not from the handshake, that it may ask for files (ADR-0139).
-		expect(statuses[0]).toMatchObject({ desktopControl: true, fileRead: true });
+		expect(statuses[0]).toMatchObject({ desktopControl: true, fileRead: true, pluginViews: true });
 		expect(manager.getState().devices[0]?.desktopControl).toBe(true);
 
 		await manager.setDesktopControl(pairingId, false);

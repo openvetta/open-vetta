@@ -31,6 +31,7 @@ import type { RemoteActionHost } from "./remote-actions.js";
 import { RemoteDeviceStore } from "./remote-device-store.js";
 import { RemoteFiles } from "./remote-files.js";
 import { scaleImageForPhone } from "./remote-image-scale.js";
+import type { RemotePluginViewsHost } from "./remote-plugin-views.js";
 import { desktopScreenPermissions } from "./remote-screen-permissions.js";
 import { toRemoteSkillOptions } from "./remote-skills.js";
 import { saveRemoteUpload } from "./remote-upload-store.js";
@@ -47,6 +48,7 @@ export function getDesktopRemoteAccessManager(
 	remoteDesktop?: DesktopRemoteDesktopController,
 	actions?: RemoteActionHost,
 	legacyRelayBaseUrls?: readonly string[],
+	pluginViews?: RemotePluginViewsHost,
 ): DesktopRemoteAccessManager {
 	manager ??= new DesktopRemoteAccessManager({
 		store: new RemoteDeviceStore({
@@ -130,6 +132,7 @@ export function getDesktopRemoteAccessManager(
 				worktrees: { label: sessionWorktreeLabel, onChanged: onWorktreesChanged },
 				hardware: desktopHardware,
 				actions,
+				pluginViews,
 			}),
 	});
 	return manager;

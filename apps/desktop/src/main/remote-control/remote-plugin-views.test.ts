@@ -1,0 +1,332 @@
+import { createHash } from "node:crypto";
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { REMOTE_FILE_CHUNK_BYTES } from "@vetta/remote-control";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { InstalledPlugin } from "../../preload/api-types/plugins.js";
+import { RemotePluginViewsHost } from "./remote-plugin-views.js";
+
+vi.mock("../logger.js", () => ({
+	getAppLogger: () => ({ debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() }),
+}));
+
+let workdir: string;
+let hostRoot: string;
+let pluginRoot: string;
+let plugins: InstalledPlugin[];
+let devTokens: Map<string, string>;
+let changeListeners: Set<() => void>;
+
+function writePlugin(root: string, overrides: Record<string, unknown> = {}): void {
+	mkdirSync(join(root, "dist"), { recursive: true });
+	mkdirSync(join(root, "locales"), { recursive: true });
+	writeFileSync(
+		join(root, "plugin.json"),
+		JSON.stringify({
+			id: "vetta-generative-ui",
+			name: "Generative UI",
+			version: "1.2.0",
+			pluginApiVersion: "1.0.0",
+			entry: "dist/mf-manifest.json",
+			moduleFederation: { remoteName: "vetta_generative_ui", expose: "./plugin" },
+			styles: ["dist/style.css", "dist/missing.css"],
+			permissions: ["storage.read", "storage.write"],
+			...overrides,
+		}),
+	);
+	writeFileSync(join(root, "dist/mf-manifest.json"), "{}");
+	writeFileSync(join(root, "dist/style.css"), "body{}");
+	writeFileSync(join(root, "locales/en.json"), "{}");
+	writeFileSync(join(root, "locales/zh.json"), "{}");
+	writeFileSync(join(root, "locales/notes.txt"), "x");
+}
+
+function installed(overrides: Partial<InstalledPlugin> = {}): InstalledPlugin {
+	return {
+		id: "vetta-generative-ui",
+		name: "Generative UI",
+		version: "1.2.0",
+		activeVersion: "1.2.0",
+		enabled: true,
+		rootPath: pluginRoot,
+		defaultLocale: "en",
+		permissions: ["storage.read", "storage.write"],
+		grantedPermissions: ["storage.read"],
+		...overrides,
+	} as InstalledPlugin;
+}
+
+function host(calls = { call: vi.fn(async () => ({ result: null })) }, debounceMs = 5) {
+	const instance = new RemotePluginViewsHost({
+		listPlugins: () => plugins,
+		devReloadToken: (id) => devTokens.get(id),
+		hostRoot,
+		onPluginsChanged: (listener) => {
+			changeListeners.add(listener);
+			return () => changeListeners.delete(listener);
+		},
+		calls,
+		debounceMs,
+	});
+	return { instance, calls };
+}
+
+const slot = { toolName: "render_ui", pluginId: "vetta-generative-ui" };
+const settle = () => new Promise((resolve) => setTimeout(resolve, 40));
+
+beforeEach(() => {
+	workdir = mkdtempSync(join(tmpdir(), "vetta-plugin-views-"));
+	hostRoot = join(workdir, "host");
+	pluginRoot = join(workdir, "plugin");
+	mkdirSync(hostRoot, { recursive: true });
+	writeFileSync(join(hostRoot, "index.html"), "<html>host</html>");
+	writePlugin(pluginRoot);
+	plugins = [installed()];
+	devTokens = new Map();
+	changeListeners = new Set();
+});
+
+afterEach(() => rmSync(workdir, { recursive: true, force: true }));
+
+describe("plugin.views", () => {
+	it("joins the renderer's slots with the installed manifest and fingerprints the host page", async () => {
+		const { instance } = host();
+		instance.setSlots([slot]);
+		const snapshot = await instance.snapshot();
+		expect(snapshot.hostVersion).toBe(createHash("sha256").update("<html>host</html>").digest("hex").slice(0, 16));
+		expect(snapshot.views).toEqual([
+			{
+				toolName: "render_ui",
+				plugin: {
+					id: "vetta-generative-ui",
+					version: "1.2.0",
+					revision: "1.2.0",
+					remoteName: "vetta_generative_ui",
+					expose: "./plugin",
+					entry: "dist/mf-manifest.json",
+					styles: ["dist/style.css"],
+					locales: { en: "locales/en.json", zh: "locales/zh.json" },
+					defaultLocale: "en",
+					permissions: ["storage.read"],
+				},
+			},
+		]);
+	});
+
+	it("keys a dev-linked plugin's revision by its reload token so a rebuild refetches the files", async () => {
+		devTokens.set("vetta-generative-ui", "1700");
+		const { instance } = host();
+		instance.setSlots([slot]);
+		expect((await instance.snapshot()).views[0]?.plugin.revision).toBe("1.2.0-dev.1700");
+	});
+
+	it("leaves out slots whose plugin is gone, disabled or ships no loadable entry, and keeps the first of a repeated tool", async () => {
+		const other = join(workdir, "other");
+		writePlugin(other, { id: "other-plugin" });
+		plugins = [
+			installed({ enabled: false }),
+			installed({ id: "other-plugin", rootPath: other }),
+			installed({ id: "no-code", rootPath: join(workdir, "missing") }),
+		];
+		const { instance } = host();
+		instance.setSlots([
+			slot,
+			{ toolName: "other_tool", pluginId: "other-plugin" },
+			{ toolName: "other_tool", pluginId: "vetta-generative-ui" },
+			{ toolName: "ghost", pluginId: "no-code" },
+			{ toolName: "gone", pluginId: "uninstalled" },
+		]);
+		expect((await instance.snapshot()).views.map((view) => view.toolName)).toEqual(["other_tool"]);
+	});
+
+	it("still answers when the host page was never built, with a fingerprint no file matches", async () => {
+		rmSync(hostRoot, { recursive: true });
+		const { instance } = host();
+		instance.setSlots([slot]);
+		const snapshot = await instance.snapshot();
+		expect(snapshot.hostVersion).toBe("unavailable");
+		expect(snapshot.views).toHaveLength(1);
+		await expect(instance.asset({ revision: "unavailable", path: "index.html" })).rejects.toMatchObject({
+			code: "not_found",
+		});
+	});
+
+	it("changes the fingerprint when the host page changes", async () => {
+		const { instance } = host();
+		const before = (await instance.snapshot()).hostVersion;
+		writeFileSync(join(hostRoot, "index.html"), "<html>host v2 with more bytes</html>");
+		expect((await instance.snapshot()).hostVersion).not.toBe(before);
+	});
+});
+
+describe("plugin.views change events", () => {
+	it("watches the catalog only while someone listens", () => {
+		const { instance } = host();
+		expect(changeListeners.size).toBe(0);
+		const stop = instance.onChanged(() => undefined);
+		expect(changeListeners.size).toBe(1);
+		stop();
+		expect(changeListeners.size).toBe(0);
+	});
+
+	it("tells listeners once when the slot list changes, not when it is pushed again unchanged", async () => {
+		const { instance } = host();
+		const changed = vi.fn();
+		instance.onChanged(changed);
+		instance.setSlots([slot]);
+		instance.setSlots([slot]);
+		await settle();
+		expect(changed).toHaveBeenCalledTimes(1);
+		instance.setSlots([slot]);
+		await settle();
+		expect(changed).toHaveBeenCalledTimes(1);
+	});
+
+	it("tells listeners when an upgrade or hot reload changes a view's revision under an unchanged slot list", async () => {
+		const { instance } = host();
+		instance.setSlots([slot]);
+		const changed = vi.fn();
+		instance.onChanged(changed);
+
+		for (const listener of changeListeners) listener();
+		await settle();
+		expect(changed).not.toHaveBeenCalled();
+
+		devTokens.set("vetta-generative-ui", "1701");
+		for (const listener of changeListeners) listener();
+		await settle();
+		expect(changed).toHaveBeenCalledTimes(1);
+	});
+
+	it("does nothing for slot changes while nobody listens", async () => {
+		const { instance } = host();
+		instance.setSlots([slot]);
+		await settle();
+		const changed = vi.fn();
+		instance.onChanged(changed);
+		await settle();
+		expect(changed).not.toHaveBeenCalled();
+	});
+});
+
+describe("plugin.asset", () => {
+	async function hostVersion(instance: RemotePluginViewsHost): Promise<string> {
+		return (await instance.snapshot()).hostVersion;
+	}
+
+	it("reads host page files at the host fingerprint and plugin files at the bundle revision", async () => {
+		const { instance } = host();
+		instance.setSlots([slot]);
+		const revision = await hostVersion(instance);
+		const page = await instance.asset({ revision, path: "index.html" });
+		expect(Buffer.from(page.data, "base64").toString()).toBe("<html>host</html>");
+		expect(page).toMatchObject({ offset: 0, size: 17, mimeType: "text/html" });
+
+		const entry = await instance.asset({
+			pluginId: "vetta-generative-ui",
+			revision: "1.2.0",
+			path: "dist/style.css",
+		});
+		expect(entry).toMatchObject({ size: 6, mimeType: "text/css" });
+		writeFileSync(join(pluginRoot, "dist/app.js"), "export {}");
+		expect(
+			await instance.asset({ pluginId: "vetta-generative-ui", revision: "1.2.0", path: "dist/app.js" }),
+		).toMatchObject({ mimeType: "text/javascript" });
+	});
+
+	it("serves a large file in chunks that add up to the file", async () => {
+		const bytes = Buffer.alloc(REMOTE_FILE_CHUNK_BYTES * 2 + 123, 7);
+		writeFileSync(join(pluginRoot, "dist/big.bin"), bytes);
+		const { instance } = host();
+		instance.setSlots([slot]);
+		const parts: Buffer[] = [];
+		let offset = 0;
+		for (;;) {
+			const chunk = await instance.asset({
+				pluginId: "vetta-generative-ui",
+				revision: "1.2.0",
+				path: "dist/big.bin",
+				offset,
+			});
+			expect(chunk.size).toBe(bytes.byteLength);
+			const part = Buffer.from(chunk.data, "base64");
+			expect(part.byteLength).toBeLessThanOrEqual(REMOTE_FILE_CHUNK_BYTES);
+			parts.push(part);
+			offset += part.byteLength;
+			if (offset >= chunk.size) break;
+		}
+		expect(Buffer.concat(parts).equals(bytes)).toBe(true);
+		await expect(
+			instance.asset({
+				pluginId: "vetta-generative-ui",
+				revision: "1.2.0",
+				path: "dist/big.bin",
+				offset: bytes.byteLength + 1,
+			}),
+		).rejects.toMatchObject({ code: "invalid_frame" });
+	});
+
+	it("answers file_changed for a stale revision so the phone asks for the views again", async () => {
+		const { instance } = host();
+		instance.setSlots([slot]);
+		await expect(
+			instance.asset({ pluginId: "vetta-generative-ui", revision: "1.1.0", path: "dist/style.css" }),
+		).rejects.toMatchObject({ code: "file_changed", retryable: true });
+		await expect(instance.asset({ revision: "old-host", path: "index.html" })).rejects.toMatchObject({
+			code: "file_changed",
+		});
+	});
+
+	it("answers not_found for paths that leave the root, however they are spelled", async () => {
+		writeFileSync(join(workdir, "secret.txt"), "secret");
+		symlinkSync(join(workdir, "secret.txt"), join(pluginRoot, "dist/link.txt"));
+		symlinkSync(workdir, join(pluginRoot, "dist/up"));
+		const { instance } = host();
+		instance.setSlots([slot]);
+		const read = (path: string) => instance.asset({ pluginId: "vetta-generative-ui", revision: "1.2.0", path });
+		for (const path of [
+			"../secret.txt",
+			"dist/../../secret.txt",
+			"..\\secret.txt",
+			join(workdir, "secret.txt"),
+			"C:\\secret.txt",
+			"dist/link.txt",
+			"dist/up/secret.txt",
+			"dist",
+			"dist/nothing.js",
+			"dist/\0.js",
+		]) {
+			await expect(read(path)).rejects.toMatchObject({ code: "not_found" });
+		}
+		const revision = await hostVersion(instance);
+		await expect(instance.asset({ revision, path: "../plugin/plugin.json" })).rejects.toMatchObject({
+			code: "not_found",
+		});
+	});
+
+	it("only serves plugins that currently have a view, and rejects malformed requests", async () => {
+		const { instance } = host();
+		await expect(
+			instance.asset({ pluginId: "vetta-generative-ui", revision: "1.2.0", path: "plugin.json" }),
+		).rejects.toMatchObject({ code: "not_found" });
+		for (const payload of [
+			undefined,
+			{},
+			{ revision: "x" },
+			{ revision: "x", path: "a", offset: -1 },
+			{ revision: "x", path: "a", pluginId: 3 },
+		]) {
+			await expect(instance.asset(payload)).rejects.toMatchObject({ code: "invalid_frame" });
+		}
+	});
+});
+
+describe("plugin.call", () => {
+	it("passes the phone's payload to the call bridge", async () => {
+		const { instance, calls } = host();
+		const payload = { pluginId: "vetta-generative-ui", method: "storage.list", args: [] };
+		await instance.call(payload);
+		expect(calls.call).toHaveBeenCalledWith(payload);
+	});
+});
