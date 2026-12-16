@@ -3,6 +3,31 @@
   "byNo": {
     "1": [
       {
+        "hash": "18ee554670243d618bd5e48a6c60e23da9766dad",
+        "date": "2026-12-16",
+        "subject": "chore: 合并 dev 到 main"
+      },
+      {
+        "hash": "5b1e43ad6ac0cc7a621353e00f8bbbf8439ceb41",
+        "date": "2026-12-16",
+        "subject": "fix(desktop): 完善自动化智能体选择的失败恢复与校验"
+      },
+      {
+        "hash": "d853c1c1c764d966021490a3c3e35f86a965d621",
+        "date": "2026-12-16",
+        "subject": "Merge pull request #160 from jeanpfs/feat/automation-agent-selection"
+      },
+      {
+        "hash": "2ed22cb6cd1d6cca82b1d3f4d42553f7f2669440",
+        "date": "2026-12-15",
+        "subject": "chore(release): 桌面端版本推进到 0.6.56"
+      },
+      {
+        "hash": "f7a1affc2f64c05a29e8e78c5d60ffad78ebcd88",
+        "date": "2026-12-15",
+        "subject": "docs(release): v0.6.55 标记为已发布"
+      },
+      {
         "hash": "35b5053f042a147753a81ddd69450b7b2f1b9346",
         "date": "2026-12-15",
         "subject": "chore(release): 合并 dev 发布 v0.6.55"
@@ -474,31 +499,6 @@
       },
       {
         "hash": "f41e13ed03b1002e40dffe506d57048a54e70cea",
-        "date": "2026-12-14",
-        "subject": "chore(release): 合并 dev 发布 v0.6.50"
-      },
-      {
-        "hash": "2041b11adbaa558424975c94873f1344b4e9a544",
-        "date": "2026-12-14",
-        "subject": "fix(desktop): 补签前先把 Apple 证书链挂进钥匙串搜索列表"
-      },
-      {
-        "hash": "310f2cfba58cb49aad4f550b4ef3b45ff7682847",
-        "date": "2026-12-14",
-        "subject": "chore(release): 合并 dev 发布 v0.6.50"
-      },
-      {
-        "hash": "0575d59af4b28a0b1f2fcf737297c853db178dcf",
-        "date": "2026-12-14",
-        "subject": "fix(desktop): 打包时给 Dock 图标插件补 Developer ID 签名"
-      },
-      {
-        "hash": "f8bd9a133cb5e84d7bd403eb5d4abf5772693849",
-        "date": "2026-12-14",
-        "subject": "chore(release): 定版并发布 capability-sdk 0.2.1、plugin-sdk 0.3.24、plugin-vite 0.2.5 与 plugin-cli 0.1.11"
-      },
-      {
-        "hash": "9b92ce531c311cf99e20e721005387c36589ce17",
         "date": "2026-12-14",
         "subject": "chore(release): 合并 dev 发布 v0.6.50"
       }
@@ -1324,6 +1324,18 @@
         "hash": "79735a3929912217872726facadb8d3ce84832c4",
         "date": "2026-12-08",
         "subject": "fix(runtime-core): 队列上下文落盘前等待前置事件交付完成"
+      }
+    ],
+    "11": [
+      {
+        "hash": "523c330764fd1433d3fd8e7a435f9c7da874a06d",
+        "date": "2026-12-15",
+        "subject": "fix(desktop): 自动化智能体选择的评审问题"
+      },
+      {
+        "hash": "29c5f88019979754ea7eafa52090a811956e6954",
+        "date": "2026-12-15",
+        "subject": "feat(desktop): 自动化支持指定智能体执行"
       }
     ]
   }

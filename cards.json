@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "generatedAt": "2026-12-15T14:13:21Z",
-  "head": "35b5053f042a147753a81ddd69450b7b2f1b9346",
+  "generatedAt": "2026-12-16T02:28:19Z",
+  "head": "18ee554670243d618bd5e48a6c60e23da9766dad",
   "cards": [
     {
       "no": 1,
@@ -10,7 +10,7 @@
       "tier": "core",
       "joined": "2026-02-26",
       "since": "v0.5.48",
-      "commits": 4525,
+      "commits": 4530,
       "firstCommit": "init: based by pi mono",
       "firstHash": "eaf7e9340a161297f19869341da44c00e499dc02",
       "seal": "4db397c74c5d1ee5cc38fe6b7f61569b189986e60841db309e854aa8f951f46810812dbea7e3c08310d4dca70594dbbcd0dfb715900e87631621e2d937e9ac03"
@@ -122,6 +122,18 @@
       "firstCommit": "fix(runtime-core): 队列上下文落盘前等待前置事件交付完成",
       "firstHash": "79735a3929912217872726facadb8d3ce84832c4",
       "seal": "7619f37ae3e469cf4978f2b39b21646d1687f031343afd78170546ac41d03d49da18ac6e5cbf432d5a89b390a69c8e93cbfc57287ca3f9b2657b97cb2a7dcf02"
+    },
+    {
+      "no": 11,
+      "handle": "jeanpfs",
+      "userId": 8262794,
+      "tier": "contributor",
+      "joined": "2026-12-15",
+      "since": null,
+      "commits": 2,
+      "firstCommit": "feat(desktop): 自动化支持指定智能体执行",
+      "firstHash": "29c5f88019979754ea7eafa52090a811956e6954",
+      "seal": "978eda9e8d688f89a2eabe88d2e06d5d4670784d6ad34c0a0b4f43a74bea51efa1de2b7f23beea16ab13bd08d53254bdac3f1390bc2f3cc815525b2fdcc5f00c"
     }
   ]
 }

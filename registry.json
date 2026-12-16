@@ -70,6 +70,13 @@
       "firstHash": "79735a3929912217872726facadb8d3ce84832c4",
       "firstSubject": "fix(runtime-core): 队列上下文落盘前等待前置事件交付完成",
       "joined": "2026-12-08"
+    },
+    {
+      "no": 11,
+      "userId": 8262794,
+      "firstHash": "29c5f88019979754ea7eafa52090a811956e6954",
+      "firstSubject": "feat(desktop): 自动化支持指定智能体执行",
+      "joined": "2026-12-15"
     }
   ]
 }
