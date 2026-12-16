@@ -1,4 +1,5 @@
 import { motion } from "motion/react";
+import { VIVI_FOOTPRINT } from "../ornament-layout";
 import type { OrnamentProps } from "../ornament-registry";
 import { useOrnamentSlot } from "../useOrnamentSlot";
 
@@ -28,11 +29,12 @@ export function ViviOrnament({ mounted }: OrnamentProps): JSX.Element {
 					alt=""
 					// 图宽 128px 时高约 72px，身体底缘在顶下约 42px：图底往下 11px 时身体底缘正好算在
 					// 输入框顶边（容器底之上 19px），但毛边的半透明让它看着悬空，再多压 4px → 15px。
-					// 离右缘只留 4px：尾巴垂在输入框右侧内边距里，不压住正文末尾的字。
-					className="pointer-events-none absolute right-1 -bottom-[15px] h-auto w-32"
+					// 尺寸与右缩进取自 VIVI_FOOTPRINT：选项行要靠同一组数字预留避让宽度。
+					className="pointer-events-none absolute -bottom-[15px] h-auto"
 					data-testid="vivi-ornament"
 					draggable={false}
 					src={VIVI_IMAGE_URL}
+					style={{ right: VIVI_FOOTPRINT.rightOffset, width: VIVI_FOOTPRINT.width }}
 				/>
 			) : null}
 		</motion.div>

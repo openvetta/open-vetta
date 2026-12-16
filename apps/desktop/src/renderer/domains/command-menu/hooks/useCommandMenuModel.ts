@@ -577,7 +577,12 @@ export function useCommandMenuModel({ onOpenSession }: UseCommandMenuModelArgs):
 				{ key: "arrowup", run: () => move(-1) },
 				{ key: "enter", run: () => selectedIdRef.current && activate(selectedIdRef.current) },
 				{ key: "escape", run: () => close() },
-				{ key: toggleKey, run: () => close() },
+				{
+					key: toggleKey,
+					run: (event?: KeyboardEvent) => {
+						if (!event?.repeat) close();
+					},
+				},
 				...(newSessionKey ? [{ key: newSessionKey, run: () => newSession() }] : []),
 			],
 			[move, activate, close, toggleKey, newSessionKey, newSession],

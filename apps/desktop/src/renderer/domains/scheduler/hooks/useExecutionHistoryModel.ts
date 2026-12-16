@@ -1,5 +1,6 @@
 import type { TaskExecutionRecord } from "@shared/store/atoms";
 import { openSessionFnRef, scheduledRecordsVersionAtom } from "@shared/store/atoms";
+import type { ExecutionRecordDetailView } from "@vetta-org/theme-ui/scheduler";
 import type { TFunction } from "i18next";
 import { useAtomValue } from "jotai";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -9,6 +10,7 @@ export interface ExecutionHistoryRecordModel {
 	readonly durationLabel: string | null;
 	readonly error: string | undefined;
 	readonly id: string;
+	readonly hasDetails: boolean;
 	readonly hasSession: boolean;
 	readonly preview: string;
 	readonly startedAtLabel: string;
@@ -20,7 +22,9 @@ export interface ExecutionHistoryRecordModel {
 export interface ExecutionHistoryModel {
 	readonly isLoading: boolean;
 	readonly records: readonly ExecutionHistoryRecordModel[];
+	readonly selectedRecord: ExecutionRecordDetailView | null;
 	readonly onOpenRecord: (record: TaskExecutionRecord) => void;
+	readonly onCloseRecordDetail: () => void;
 	readonly onRefresh: () => void;
 }
 
@@ -29,6 +33,7 @@ export function useExecutionHistoryModel(taskId: string): ExecutionHistoryModel 
 	const locale = i18n.language === "en" ? "en-US" : "zh-CN";
 	const [records, setRecords] = useState<TaskExecutionRecord[]>([]);
 	const [isLoading, setIsLoading] = useState(true);
+	const [selectedRecordKey, setSelectedRecordKey] = useState<{ taskId: string; id: string } | null>(null);
 	const recordsVersion = useAtomValue(scheduledRecordsVersionAtom);
 
 	const loadRecords = useCallback(async (): Promise<void> => {
@@ -54,31 +59,70 @@ export function useExecutionHistoryModel(taskId: string): ExecutionHistoryModel 
 		});
 	}, [loadRecords, taskId]);
 
+	const selectedRecord = useMemo<ExecutionRecordDetailView | null>(() => {
+		if (!selectedRecordKey || selectedRecordKey.taskId !== taskId) return null;
+		const record = records.find((item) => item.id === selectedRecordKey.id);
+		if (!record) return null;
+		const reasonLabel = record.reason ? t(`history.reason.${record.reason}`) : null;
+		const missedSummary =
+			(record.missedCount ?? 1) > 1 && record.missedUntil
+				? t("history.missedMany", {
+						times: record.missedCount,
+						until: formatTime(record.missedUntil, locale),
+						reason: reasonLabel ?? "",
+					})
+				: null;
+		return {
+			id: record.id,
+			status: record.status,
+			statusLabel: t(`history.status.${record.status}`),
+			reasonLabel,
+			startedAtLabel: formatTime(record.startedAt, locale),
+			durationLabel: record.durationMs != null && record.durationMs > 0 ? formatDuration(record.durationMs) : null,
+			missedSummary,
+			error: record.error,
+			notifyError: record.notifyError,
+			precheckOutput: record.precheckOutput,
+		};
+	}, [locale, records, selectedRecordKey, t, taskId]);
+
 	return useMemo(
 		() => ({
 			isLoading,
-			records: records.map((record) => ({
-				durationLabel:
-					record.durationMs != null && record.durationMs > 0 ? formatDuration(record.durationMs) : null,
-				error: record.error,
-				hasSession: Boolean(record.sessionPath),
-				id: record.id,
-				preview: recordPreview(record, t, locale),
-				record,
-				startedAtLabel: formatTime(record.startedAt, locale),
-				status: record.status,
-				statusLabel: t(`history.status.${record.status}`),
-			})),
+			records: records.map((record) => {
+				const hasSession = Boolean(record.sessionPath && record.cwd);
+				return {
+					durationLabel:
+						record.durationMs != null && record.durationMs > 0 ? formatDuration(record.durationMs) : null,
+					error: record.error,
+					hasDetails: !hasSession,
+					hasSession,
+					id: record.id,
+					preview: recordPreview(record, t, locale),
+					record,
+					startedAtLabel: formatTime(record.startedAt, locale),
+					status: record.status,
+					statusLabel: t(`history.status.${record.status}`),
+				};
+			}),
+			selectedRecord,
 			onOpenRecord: (record: TaskExecutionRecord): void => {
-				if (record.sessionPath && record.cwd && openSessionFnRef.current) {
-					void openSessionFnRef.current(record.cwd, record.sessionPath);
+				if (record.sessionPath && record.cwd) {
+					if (openSessionFnRef.current) {
+						void openSessionFnRef.current(record.cwd, record.sessionPath);
+					}
+					return;
 				}
+				setSelectedRecordKey({ taskId, id: record.id });
+			},
+			onCloseRecordDetail: (): void => {
+				setSelectedRecordKey(null);
 			},
 			onRefresh: (): void => {
 				void loadRecords();
 			},
 		}),
-		[isLoading, loadRecords, locale, records, t],
+		[isLoading, loadRecords, locale, records, selectedRecord, t, taskId],
 	);
 }
 

@@ -256,6 +256,13 @@ export function isAutomationSchedule(value: unknown): value is AutomationSchedul
 				isInteger(schedule.hour, 0, 23) &&
 				isInteger(schedule.minute, 0, 59)
 			);
+		case "interval":
+			return (
+				hasOnly("everyMinutes", "startAt") &&
+				isInteger(schedule.everyMinutes, 1, AUTOMATION_INTERVAL_MAX_MINUTES) &&
+				typeof schedule.startAt === "number" &&
+				Number.isFinite(schedule.startAt)
+			);
 		case "custom":
 			return hasOnly("cron") && typeof schedule.cron === "string" && schedule.cron.trim().split(/\s+/).length === 5;
 		default:

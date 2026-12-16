@@ -438,27 +438,38 @@ export function useMessageFeedScrollModel<T>({
 		snapAnimationFrameRef.current = requestAnimationFrame(snapToBottom);
 	}, [snapToBottom]);
 
+	const isResizing = useCallback(
+		() =>
+			layoutResizingRef.current ||
+			(typeof document !== "undefined" && document.documentElement.hasAttribute("data-resizing")),
+		[],
+	);
+
 	// 流式期间内容按行增长：直接跳到底会让整屏文字一格一格往上蹦，改为滑过去（超过一屏仍直接贴底，见 tickLerp）。
 	const onTotalListHeightChange = useCallback(
 		(_height: number) => {
+			if (isResizing()) return;
 			updateScrollToBottomVisibility();
 			// 此刻 scrollHeight 可能还没更新：距离留到下一帧的滑动里再量。
-			if (activeRef.current && shouldFollowBottomRef.current && !layoutResizingRef.current) {
+			if (activeRef.current && shouldFollowBottomRef.current) {
 				startFollowingBottom();
 				return;
 			}
 			scheduleSnapToBottom();
 		},
-		[scheduleSnapToBottom, startFollowingBottom, updateScrollToBottomVisibility],
+		[isResizing, scheduleSnapToBottom, startFollowingBottom, updateScrollToBottomVisibility],
 	);
 
 	useEffect(() => {
 		const wasResizing = previousLayoutResizingRef.current;
 		previousLayoutResizingRef.current = layoutResizing;
 		if (!wasResizing || layoutResizing) return;
-		const animationFrame = requestAnimationFrame(snapToBottom);
+		const animationFrame = requestAnimationFrame(() => {
+			snapToBottom();
+			updateScrollToBottomVisibility();
+		});
 		return () => cancelAnimationFrame(animationFrame);
-	}, [layoutResizing, snapToBottom]);
+	}, [layoutResizing, snapToBottom, updateScrollToBottomVisibility]);
 
 	useEffect(() => {
 		const element = scrollerElement;
@@ -472,6 +483,7 @@ export function useMessageFeedScrollModel<T>({
 		element.addEventListener("scroll", onScroll, { passive: true });
 		element.addEventListener("scrollend", settleScroll, { passive: true });
 		const resizeObserver = new ResizeObserver(() => {
+			if (isResizing()) return;
 			updateScrollToBottomVisibility();
 			scheduleSnapToBottom();
 		});
@@ -498,6 +510,7 @@ export function useMessageFeedScrollModel<T>({
 		};
 	}, [
 		captureState,
+		isResizing,
 		onPointerDown,
 		onPointerEnd,
 		onScroll,

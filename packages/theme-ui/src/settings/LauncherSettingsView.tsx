@@ -175,7 +175,12 @@ function LauncherPreview({
 			<LayoutGroup id="launcher-settings-preview">
 				<div
 					data-slot="splash-panel"
-					className={cn("relative w-full max-w-[460px] overflow-hidden rounded-2xl", GLASS_PANEL_CLASS)}
+					style={{ backdropFilter: "none", WebkitBackdropFilter: "none" }}
+					className={cn(
+						"relative w-full max-w-[460px] overflow-hidden rounded-2xl",
+						GLASS_PANEL_CLASS,
+						"bg-popover/90 dark:bg-popover/90",
+					)}
 				>
 					<SplashInputHeader
 						icon="icon-[solar--magnifer-linear]"
@@ -214,14 +219,14 @@ function LauncherPreview({
 							</div>
 						))}
 						<div className="absolute inset-x-2.5 bottom-2.5 flex items-center justify-between gap-2">
-							<ButtonGroup className={COMMAND_MENU_FLOATING_GROUP_CLASS}>
+							<ButtonGroup blur={false} className={COMMAND_MENU_FLOATING_GROUP_CLASS}>
 								<ButtonGroupItem
 									tabIndex={-1}
 									aria-label={labels.previewNewSession}
 									icon={<span aria-hidden="true" className="icon-[solar--pen-new-square-linear] size-4" />}
 								/>
 							</ButtonGroup>
-							<ButtonGroup className={COMMAND_MENU_FLOATING_GROUP_CLASS}>
+							<ButtonGroup blur={false} className={COMMAND_MENU_FLOATING_GROUP_CLASS}>
 								<ButtonGroupItem
 									tabIndex={-1}
 									label={

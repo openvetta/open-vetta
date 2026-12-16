@@ -120,7 +120,14 @@ export function TeamMemberRoster({
 				return { natural, compact: minimum.getBoundingClientRect().width };
 			});
 			const widths = allocateTeamMemberRosterWidths(measurements, availableLabelWidth);
-			setLabelWidths(Object.fromEntries(members.map((member, index) => [member.id, widths[index] ?? 0])));
+			const next = Object.fromEntries(members.map((member, index) => [member.id, widths[index] ?? 0]));
+			setLabelWidths((prev) => {
+				const prevKeys = Object.keys(prev);
+				if (prevKeys.length === members.length && members.every((member) => prev[member.id] === next[member.id])) {
+					return prev;
+				}
+				return next;
+			});
 		};
 
 		const scheduleLabelWidths = () => {

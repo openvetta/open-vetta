@@ -97,6 +97,7 @@ describe("ActivityPanelView resize shell", () => {
 		expect(aside?.style.transition).toBe("");
 		expect(surface?.style.width).toBe("410px");
 		expect(surface?.style.transform).toBe("none");
+		expect(surface?.className).not.toMatch(/contain:(layout|paint|strict)/);
 		expect(contentRenders).toBe(1);
 
 		act(() => document.dispatchEvent(pointerEvent("pointerup", 450)));

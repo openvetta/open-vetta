@@ -1,4 +1,4 @@
-import { lazy, Suspense } from "react";
+import { lazy, memo, Suspense } from "react";
 import { ActionApprovalCenter } from "../shared/action-approval/ActionApprovalCenter";
 import { UiZoomHud } from "../shared/components/UiZoomHud";
 import { SshPromptDialog } from "../shared/components/SshPromptDialog";
@@ -9,7 +9,7 @@ const RootOverlayViews = lazy(() =>
 	import("./RootOverlayViews").then((module) => ({ default: module.RootOverlayViews })),
 );
 
-export function RootGlobalOverlays(): JSX.Element {
+export const RootGlobalOverlays = memo(function RootGlobalOverlays(): JSX.Element {
 	const routePainted = useAtomValue(initialRoutePaintedAtom);
 	return (
 		<>
@@ -24,4 +24,4 @@ export function RootGlobalOverlays(): JSX.Element {
 			)}
 		</>
 	);
-}
+});

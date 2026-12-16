@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { defaultConversationCwdAtom, type ScheduledTask } from "@shared/store/atoms";
+import { confirmDialogAtom, defaultConversationCwdAtom, type ScheduledTask } from "@shared/store/atoms";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { createStore, Provider } from "jotai";
 import type { ReactNode } from "react";
@@ -100,6 +100,70 @@ describe("useAutomationDetailModel", () => {
 				enabled: true,
 			}),
 		);
+	});
+
+	it("asks for confirmation before running now and keeps running state until a scheduler event or failure", async () => {
+		const listeners: Array<(event: { type: string; taskId: string }) => void> = [];
+		Object.defineProperty(window, "vetta", {
+			configurable: true,
+			value: {
+				scheduler: {
+					onTaskEvent: (listener: (event: { type: string; taskId: string }) => void) => {
+						listeners.push(listener);
+						return () => {
+							const idx = listeners.indexOf(listener);
+							if (idx >= 0) listeners.splice(idx, 1);
+						};
+					},
+				},
+			},
+		});
+
+		const runCalls: string[] = [];
+		schedulerMocks.runNow.mockImplementation(async (taskId: string) => {
+			runCalls.push(taskId);
+		});
+
+		const enabledTask: ScheduledTask = { ...existing, id: "enabled-task", name: "Daily Brief", enabled: true };
+		const store = createStore();
+		store.set(defaultConversationCwdAtom, "C:/default");
+		const { result } = renderHook(
+			() => useAutomationDetailModel({ pane: { kind: "task", task: enabledTask }, onClose: vi.fn(), onCreated: vi.fn() }),
+			{ wrapper: wrapperFor(store) },
+		);
+
+		expect(result.current.running).toBe(false);
+		act(() => result.current.onRunNow());
+
+		// Not triggered until confirmed
+		expect(runCalls).toEqual([]);
+		const dialog = store.get(confirmDialogAtom);
+		expect(dialog).not.toBeNull();
+		expect(dialog?.variant).toBe("default");
+
+		act(() => {
+			dialog?.onConfirm(false);
+		});
+		expect(runCalls).toEqual(["enabled-task"]);
+		expect(result.current.running).toBe(true);
+
+		act(() => {
+			for (const listener of listeners) {
+				listener({ type: "record.updated", taskId: "enabled-task" });
+			}
+		});
+		expect(result.current.running).toBe(false);
+
+		// Surface failure and reset running state when runNow rejects
+		schedulerMocks.runNow.mockRejectedValueOnce(
+			new Error("Error invoking remote method 'vetta:scheduler:run-now': SchedulerServiceError: 定时任务已在运行。"),
+		);
+		act(() => result.current.onRunNow());
+		act(() => {
+			store.get(confirmDialogAtom)?.onConfirm(false);
+		});
+		await waitFor(() => expect(result.current.error).toBe("定时任务已在运行。"));
+		expect(result.current.running).toBe(false);
 	});
 });
 

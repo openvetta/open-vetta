@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 
 import type { TaskExecutionRecord } from "@shared/store/atoms";
-import { renderHook, waitFor } from "@testing-library/react";
+import { openSessionFnRef } from "@shared/store/atoms";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import { createStore, Provider } from "jotai";
 import { createInstance } from "i18next";
 import type { ReactNode } from "react";
@@ -58,11 +59,27 @@ beforeEach(() => {
 						error: "运行条件命令超时（30 秒）",
 						precheckOutput: "partial output",
 					}),
+					record({
+						id: "missed",
+						status: "missed",
+						reason: "system-sleep",
+						missedCount: 3,
+						missedUntil: 1000,
+					}),
+					record({
+						id: "success",
+						status: "success",
+						sessionPath: "/sessions/s1.jsonl",
+						cwd: "/repo",
+						responsePreview: "All done",
+						durationMs: 2500,
+					}),
 				]),
 				onTaskEvent: vi.fn(() => () => {}),
 			},
 		},
 	});
+	openSessionFnRef.current = null;
 });
 
 describe("useExecutionHistoryModel precheck preview", () => {
@@ -87,5 +104,56 @@ describe("useExecutionHistoryModel precheck preview", () => {
 			error: "运行条件命令超时（30 秒）",
 			preview: "运行条件命令超时（30 秒） · partial output",
 		});
+	});
+
+	it("opens detail state for skipped and missed records and opens session for normal records", async () => {
+		const openedSessions: Array<{ cwd: string; sessionPath: string | undefined }> = [];
+		openSessionFnRef.current = async (cwd, sessionPath) => {
+			openedSessions.push({ cwd, sessionPath });
+		};
+
+		const { result } = renderHook(() => useExecutionHistoryModel("task-1"), {
+			wrapper: wrapperFor(createStore()),
+		});
+
+		await waitFor(() => expect(result.current.isLoading).toBe(false));
+		expect(result.current.selectedRecord).toBeNull();
+
+		const skipItem = result.current.records.find((item) => item.id === "skip");
+		expect(skipItem).toBeDefined();
+		act(() => {
+			if (skipItem) result.current.onOpenRecord(skipItem.record);
+		});
+		expect(openedSessions).toEqual([]);
+		expect(result.current.selectedRecord).toMatchObject({
+			id: "skip",
+			status: "skipped",
+			statusLabel: "已跳过",
+			reasonLabel: "未满足运行条件",
+			precheckOutput: "  no open issues\nline 2  ",
+		});
+
+		const missedItem = result.current.records.find((item) => item.id === "missed");
+		act(() => {
+			if (missedItem) result.current.onOpenRecord(missedItem.record);
+		});
+		expect(result.current.selectedRecord).toMatchObject({
+			id: "missed",
+			status: "missed",
+			reasonLabel: "系统休眠",
+		});
+		expect(result.current.selectedRecord?.missedSummary).toContain("错过 3 次");
+
+		act(() => {
+			result.current.onCloseRecordDetail();
+		});
+		expect(result.current.selectedRecord).toBeNull();
+
+		const successItem = result.current.records.find((item) => item.id === "success");
+		act(() => {
+			if (successItem) result.current.onOpenRecord(successItem.record);
+		});
+		expect(openedSessions).toEqual([{ cwd: "/repo", sessionPath: "/sessions/s1.jsonl" }]);
+		expect(result.current.selectedRecord).toBeNull();
 	});
 });

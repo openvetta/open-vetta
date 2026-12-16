@@ -187,4 +187,47 @@ describe("InputBar leading toolbar divider", () => {
 		expect(screen.getByTestId("execution-mode")).toBeTruthy();
 		expect(container.querySelector("[data-input-bar-divider]")).not.toBeNull();
 	});
+
+	it("renders host leading actions in the toolbar, before other right-side content, and hides them while the command panel is open", () => {
+		const leading = <span data-testid="host-leading">Branch</span>;
+		const { container, rerender } = render(
+			<InputBarLeadingActions
+				model={leadingModel({
+					executionModeInModelMenu: true,
+					leadingTools: EXECUTION_MODE_TOOL,
+					activeActions: [{ id: "plan-mode", label: "Plan mode", onToggle: vi.fn() }],
+				})}
+				leading={leading}
+			/>,
+		);
+
+		const slot = container.querySelector("[data-input-bar-leading-slot]");
+		const divider = container.querySelector("[data-input-bar-divider]");
+		expect(screen.getByTestId("host-leading").textContent).toBe("Branch");
+		if (!slot || !divider) throw new Error("leading slot or divider missing");
+		expect(Boolean(slot.compareDocumentPosition(divider) & Node.DOCUMENT_POSITION_FOLLOWING)).toBe(true);
+
+		rerender(
+			<InputBarLeadingActions
+				model={leadingModel({ slashOpen: true, executionModeInModelMenu: true, leadingTools: EXECUTION_MODE_TOOL })}
+				leading={leading}
+			/>,
+		);
+		expect(screen.queryByTestId("host-leading")).toBeNull();
+	});
+
+	it("draws no divider for a host slot whose component rendered nothing", () => {
+		function EmptyHostAction(): null {
+			return null;
+		}
+		const { container } = render(
+			<InputBarLeadingActions
+				model={leadingModel({ executionModeInModelMenu: true, leadingTools: EXECUTION_MODE_TOOL })}
+				leading={<EmptyHostAction />}
+			/>,
+		);
+
+		expect(container.querySelector("[data-input-bar-leading-slot]")?.childNodes.length).toBe(0);
+		expect(container.querySelector("[data-input-bar-divider]")).toBeNull();
+	});
 });

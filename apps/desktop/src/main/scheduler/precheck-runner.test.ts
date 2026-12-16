@@ -49,14 +49,42 @@ describe("runAutomationPrecheck", () => {
 		}
 		expect(options).toMatchObject({
 			cwd: "C:/repo",
-			env: process.env,
 			windowsHide: true,
 			stdio: ["ignore", "pipe", "pipe"],
 		});
+		expect(options.env).toBeDefined();
 
 		child.stdout.emit("data", Buffer.from("checking"));
 		child.emit("close", 0);
 		await expect(promise).resolves.toEqual({ kind: "passed" });
+	});
+
+	it("strips npm_config_prefix from the child environment while preserving other variables", async () => {
+		const originalLower = process.env.npm_config_prefix;
+		const originalUpper = process.env.NPM_CONFIG_PREFIX;
+		const originalKeep = process.env.VETTA_PRECHECK_TEST_KEEP;
+		process.env.npm_config_prefix = "/opt/homebrew";
+		process.env.NPM_CONFIG_PREFIX = "/opt/homebrew";
+		process.env.VETTA_PRECHECK_TEST_KEEP = "preserved";
+		try {
+			const child = installChild();
+			const promise = runAutomationPrecheck({ command: "true" }, "C:/repo");
+			const [, , options] = mocks.spawn.mock.calls[0] as [string, string[], { env?: NodeJS.ProcessEnv }];
+			expect(options.env).toBeDefined();
+			expect(options.env?.npm_config_prefix).toBeUndefined();
+			expect(options.env?.NPM_CONFIG_PREFIX).toBeUndefined();
+			expect(options.env?.VETTA_PRECHECK_TEST_KEEP).toBe("preserved");
+
+			child.emit("close", 0);
+			await expect(promise).resolves.toEqual({ kind: "passed" });
+		} finally {
+			if (originalLower === undefined) delete process.env.npm_config_prefix;
+			else process.env.npm_config_prefix = originalLower;
+			if (originalUpper === undefined) delete process.env.NPM_CONFIG_PREFIX;
+			else process.env.NPM_CONFIG_PREFIX = originalUpper;
+			if (originalKeep === undefined) delete process.env.VETTA_PRECHECK_TEST_KEEP;
+			else process.env.VETTA_PRECHECK_TEST_KEEP = originalKeep;
+		}
 	});
 
 	it("skips a non-zero exit with the combined output summary", async () => {

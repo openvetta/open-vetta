@@ -73,12 +73,12 @@ export function SidebarDock({
 		>
 			<div
 				className={cn(
-					"absolute inset-y-0 left-0 transition-[transform,opacity] ease-[cubic-bezier(0.22,0.61,0.36,1)] motion-reduce:transition-none",
-					visible ? "opacity-100" : "opacity-0",
+					"absolute inset-y-0 left-0 transition-[transform,opacity,visibility] ease-[cubic-bezier(0.22,0.61,0.36,1)] motion-reduce:transition-none",
+					visible ? "visible opacity-100" : "invisible opacity-0",
 				)}
 				style={{
 					width,
-					transform: visible ? "translateX(0)" : `translateX(-${width}px)`,
+					transform: visible ? "translateX(0)" : `translateX(-${width + 8}px)`,
 					transitionDuration: `${SIDEBAR_DOCK_ANIMATION_MS}ms`,
 				}}
 			>

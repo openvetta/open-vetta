@@ -1120,10 +1120,23 @@
 	"goalMode": {
 		"actions": {
 			"clear": "Clear goal",
+			"close": "Close goal details",
+			"copiedPrompt": "Copied",
+			"copyPrompt": "Copy prompt",
 			"pause": "Pause goal",
 			"resume": "Resume goal"
 		},
 		"operationFailed": "Goal operation failed",
+		"stage": {
+			"continuations": "Continuations",
+			"continuationsValue": "{{count}}",
+			"description": "The agent keeps working autonomously toward this goal until it is complete, blocked, or paused.",
+			"duration": "Duration",
+			"durationValue": "{{seconds}} sec",
+			"promptLabel": "Goal prompt",
+			"status": "Status",
+			"tokens": "Tokens"
+		},
 		"summary": {
 			"groupLabel": "Current goal",
 			"usage": "{{tokens}} tokens · {{seconds}} sec · {{count}} continuations"

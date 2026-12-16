@@ -25,6 +25,17 @@ function shellCommand(command: string): [string, string[]] {
 		: [process.env.SHELL || "/bin/sh", ["-lc", command]];
 }
 
+/** 清理会触发 nvm 登录 shell 警告的 npm_config_prefix，避免污染前置检查输出。 */
+function precheckEnv(): NodeJS.ProcessEnv {
+	const env: NodeJS.ProcessEnv = { ...process.env };
+	for (const key of Object.keys(env)) {
+		if (key.toLowerCase() === "npm_config_prefix") {
+			delete env[key];
+		}
+	}
+	return env;
+}
+
 function errorMessage(error: unknown): string {
 	return error instanceof Error ? error.message : String(error);
 }
@@ -76,7 +87,7 @@ export function runAutomationPrecheck(
 		try {
 			child = spawn(file, args, {
 				cwd,
-				env: process.env,
+				env: precheckEnv(),
 				windowsHide: true,
 				windowsVerbatimArguments: true,
 				stdio: ["ignore", "pipe", "pipe"],

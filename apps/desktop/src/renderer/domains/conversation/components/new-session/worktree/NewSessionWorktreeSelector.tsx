@@ -7,6 +7,7 @@ import { Dialog as DialogPrimitive } from "radix-ui";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ProjectWorktrees } from "@/shared/worktrees-ipc";
+import { InputBarToolbarDivider } from "../../input-bar/InputBarToolbar";
 import { NewWorktreeForm } from "./NewWorktreeForm";
 import { PullRequestPicker } from "./PullRequestPicker";
 import { PROJECT_DIRECTORY, type WorktreeChoice } from "./worktree-launch";
@@ -145,14 +146,18 @@ export function NewSessionWorktreeSelector({
 	const label = t("newSession.worktree.triggerTitle");
 
 	return (
-		<DialogPrimitive.Root open={open} onOpenChange={handleOpenChange}>
+		<>
+			{/* 分隔线跟分支 chip 同生共死：非 Git 仓库时整块返回 null，command 按钮旁不会留下空线。 */}
+			<InputBarToolbarDivider />
+			<DialogPrimitive.Root open={open} onOpenChange={handleOpenChange}>
 			<DialogPrimitive.Trigger asChild disabled={disabled}>
 				<button
 					type="button"
 					aria-label={label}
 					title={label}
 					className={cn(
-						"no-drag flex h-7 max-w-[14rem] min-w-0 shrink items-center gap-1.5 rounded-lg bg-muted px-2.5 text-[12px] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-60 data-[state=open]:bg-accent data-[state=open]:text-foreground dark:bg-card dark:data-[state=open]:bg-accent",
+						// 分支名同样可能很长，封顶到 10rem，避免把同行的智能体 chip 挤到只剩一个字。
+						"no-drag flex h-7 max-w-[10rem] min-w-0 shrink items-center gap-1.5 rounded-lg bg-muted px-2.5 text-[12px] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-60 data-[state=open]:bg-accent data-[state=open]:text-foreground dark:bg-card dark:data-[state=open]:bg-accent",
 						className,
 					)}
 				>
@@ -256,7 +261,8 @@ export function NewSessionWorktreeSelector({
 					</>
 				}
 			/>
-		</DialogPrimitive.Root>
+			</DialogPrimitive.Root>
+		</>
 	);
 }
 

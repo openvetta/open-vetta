@@ -183,6 +183,9 @@
 		"deleteTitle": "确认删除任务「{{name}}」",
 		"deleteMsg": "删除后无法撤回，请确认是否继续。",
 		"delete": "删除",
+		"runNowTitle": "确认立即运行「{{name}}」",
+		"runNowMsg": "将立即执行一次该自动化任务。",
+		"runNow": "立即运行",
 		"cancel": "取消"
 	},
 	"history": {
@@ -204,7 +207,23 @@
 			"system-sleep": "系统休眠"
 		},
 		"missedMany": "错过 {{times}} 次，至 {{until}} · {{reason}}",
-		"notifyFailed": "通知发送失败：{{error}}"
+		"notifyFailed": "通知发送失败：{{error}}",
+		"detail": {
+			"title": "执行记录详情",
+			"close": "关闭",
+			"status": "状态",
+			"reason": "原因",
+			"startedAt": "执行时间",
+			"duration": "耗时",
+			"noDuration": "—",
+			"missed": "错过情况",
+			"error": "错误信息",
+			"notifyError": "通知失败",
+			"precheckOutput": "前置检查输出",
+			"noPrecheckOutput": "无前置检查输出",
+			"copyOutput": "复制输出",
+			"copied": "已复制"
+		}
 	},
 	"precheck": {
 		"timeout": "运行条件命令超时（{{seconds}} 秒）",
@@ -244,6 +263,7 @@
 		},
 		"close": "关闭",
 		"runNow": "立即运行",
+		"runningNow": "正在运行",
 		"pause": "暂停",
 		"enable": "启用",
 		"more": "更多",

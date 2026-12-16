@@ -87,10 +87,12 @@ beforeEach(() => {
 describe("the branch chip on the new session page", () => {
 	it("does not appear for a project that is not a Git repository", async () => {
 		mockWorktrees(null);
-		render(<Harness onChange={vi.fn()} />);
+		const { container } = render(<Harness onChange={vi.fn()} />);
 		await vi.waitFor(() => expect(asked).toEqual(["/repo"]));
 		await act(async () => {});
 		expect(screen.queryByRole("button", { name: "newSession.worktree.triggerTitle" })).toBeNull();
+		// 分隔线也不能留下：它只应该跟分支 chip 同生共死。
+		expect(container.querySelector("[data-input-bar-divider]")).toBeNull();
 	});
 
 	it("shows the project's branch and picks an existing worktree", async () => {
@@ -99,6 +101,7 @@ describe("the branch chip on the new session page", () => {
 		render(<Harness onChange={onChange} />);
 		const trigger = await screen.findByRole("button", { name: "newSession.worktree.triggerTitle" });
 		expect(trigger.textContent).toContain("main");
+		expect(document.querySelector("[data-input-bar-divider]")).not.toBeNull();
 
 		await userEvent.click(trigger);
 		await userEvent.click(await screen.findByText("feature/login"));

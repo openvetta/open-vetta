@@ -30,6 +30,21 @@ const REGISTRY: ReadonlyArray<readonly [selector: string, spec: LiveAnimationSpe
 	[".tool-call-shimmer-text", { keyframes: [{ opacity: 1 }, { opacity: 0.55 }, { opacity: 1 }] }],
 	// 运行中的小圆点：1 ↔ 0.4 呼吸。
 	[".vetta-live-dot", { keyframes: [{ opacity: 1 }, { opacity: 0.4 }, { opacity: 1 }] }],
+	// 侧栏与启动器运行中转圈：16 步一圈。
+	[".vetta-live-spin", { keyframes: [{ transform: "rotate(0deg)" }, { transform: "rotate(360deg)" }] }],
+	// 等待输入与角标呼吸：1 ↔ 0.45。
+	[".vetta-live-pulse", { keyframes: [{ opacity: 1 }, { opacity: 0.45 }, { opacity: 1 }] }],
+	// 侧栏项目运行中脉冲圈：前 70% 扩散淡出、后 30% 静置。
+	[
+		".vetta-live-ping",
+		{
+			keyframes: [
+				{ transform: "scale(1)", opacity: 0.6, offset: 0 },
+				{ transform: "scale(2)", opacity: 0, offset: 0.7 },
+				{ transform: "scale(2)", opacity: 0, offset: 1 },
+			],
+		},
+	],
 	// 进行中待办标签：1 ↔ 0.6 呼吸。
 	[".todo-label-sheen", { keyframes: [{ opacity: 1 }, { opacity: 0.6 }, { opacity: 1 }] }],
 	// 进行中待办的转弧：16 步一圈。
@@ -69,6 +84,12 @@ const REGISTRY: ReadonlyArray<readonly [selector: string, spec: LiveAnimationSpe
 ];
 
 const ANY_SELECTOR = REGISTRY.map(([selector]) => selector).join(", ");
+const SPEC_BY_CLASS = new Map<string, LiveAnimationSpec>(
+	REGISTRY.filter(([selector]) => selector.startsWith(".") && !selector.slice(1).includes(".")).map(
+		([selector, spec]) => [selector.slice(1), spec],
+	),
+);
+const COMPLEX_REGISTRY = REGISTRY.filter(([selector]) => !selector.startsWith(".") || selector.slice(1).includes("."));
 
 export const LIVE_ANIMATION_SELECTORS: readonly string[] = REGISTRY.map(([selector]) => selector);
 
@@ -77,7 +98,11 @@ function prefersReducedMotion(): boolean {
 }
 
 function specFor(element: Element): LiveAnimationSpec | undefined {
-	for (const [selector, spec] of REGISTRY) if (element.matches(selector)) return spec;
+	for (const className of element.classList) {
+		const spec = SPEC_BY_CLASS.get(className);
+		if (spec) return spec;
+	}
+	for (const [selector, spec] of COMPLEX_REGISTRY) if (element.matches(selector)) return spec;
 	return undefined;
 }
 
@@ -109,12 +134,14 @@ export function installLiveAnimations(root: ParentNode = document): () => void {
 	const scan = (node: Node): void => {
 		if (!(node instanceof Element)) return;
 		attach(node);
+		if (!node.firstElementChild) return;
 		for (const element of node.querySelectorAll(ANY_SELECTOR)) attach(element);
 	};
 
 	const sweep = (node: Node): void => {
-		if (!(node instanceof Element)) return;
+		if (!(node instanceof Element) || animations.size === 0) return;
 		detach(node);
+		if (!node.firstElementChild || animations.size === 0) return;
 		for (const element of node.querySelectorAll(ANY_SELECTOR)) detach(element);
 	};
 

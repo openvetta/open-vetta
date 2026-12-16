@@ -16,6 +16,7 @@ import {
 } from "../../shared/automation.js";
 import { recordAutomationTaskCreated } from "../app-monitor/app-monitor-service.js";
 import { isValidSchedule } from "./cron.js";
+import { SchedulerServiceError } from "./scheduler-error.js";
 import { AutomationAlreadyRunningError, abortTask, executeTask, isTaskRunning } from "./task-executor.js";
 import {
 	deleteRecordsBySessionPaths,
@@ -46,16 +47,7 @@ export interface SchedulerServiceDependencies {
 	conversationCwd: string;
 }
 
-export class SchedulerServiceError extends Error {
-	constructor(
-		readonly code: string,
-		message: string,
-		readonly details?: Record<string, string | string[]>,
-	) {
-		super(message);
-		this.name = "SchedulerServiceError";
-	}
-}
+export { SchedulerServiceError } from "./scheduler-error.js";
 
 const INPUT_KEYS = new Set([
 	"name",

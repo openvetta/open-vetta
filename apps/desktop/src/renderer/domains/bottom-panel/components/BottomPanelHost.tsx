@@ -4,7 +4,7 @@ import { cn } from "@shared/lib/utils";
 import { activityPanelOpenAtom, collectBottomPanelLeaves } from "@shared/store/atoms";
 import { BottomPanelEmptyPicker, BottomPanelEmptyState, BottomPanelFrame } from "@vetta-org/theme-ui/bottom-panel";
 import { useAtomValue } from "jotai";
-import { type JSX, useCallback, useRef } from "react";
+import { type JSX, memo, useCallback, useRef } from "react";
 import type { WorkSurfaceScope } from "@shared/workspace/work-surface";
 import { useTranslation } from "react-i18next";
 import { useBottomPanelModel } from "../hooks/useBottomPanelModel";
@@ -19,7 +19,7 @@ import { BottomPanelSplitView } from "./BottomPanelSplitView";
  * 并列的独立一列，被底部面板截断会让两者看起来是同一块区域。
  * 折叠或没有任何 tab 时整块不渲染——此时 tab 以 pill 的形式出现在输入框下方。
  */
-export function BottomPanelHost({ scope }: { readonly scope: WorkSurfaceScope | null }): JSX.Element | null {
+export const BottomPanelHost = memo(function BottomPanelHost({ scope }: { readonly scope: WorkSurfaceScope | null }): JSX.Element | null {
 	const { t } = useTranslation("chat");
 	const model = useBottomPanelModel(scope ?? { key: "bottom-panel:unbound", cwd: null }, Boolean(scope));
 	const activityPanelOpen = useAtomValue(activityPanelOpenAtom);
@@ -137,4 +137,4 @@ export function BottomPanelHost({ scope }: { readonly scope: WorkSurfaceScope | 
 			</BottomPanelFrame>
 		</div>
 	);
-}
+});

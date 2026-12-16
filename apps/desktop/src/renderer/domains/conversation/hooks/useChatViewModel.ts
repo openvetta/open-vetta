@@ -40,6 +40,7 @@ import type { ChatViewModelResult } from "../components/chat-view/types";
  * 一起重跑，低配机上发送时的级联提交主要来自这里。
  */
 const activeSessionPathAtom = selectAtom(activeSessionAtom, (session) => session?.sessionPath ?? null);
+const hasChatMessagesAtom = selectAtom(chatMessagesAtom, (messages) => messages.length > 0);
 
 export function useChatViewModel(): ChatViewModelResult {
 	const { t } = useTranslation("chat");
@@ -49,7 +50,7 @@ export function useChatViewModel(): ChatViewModelResult {
 	const pendingSessionOpen = useAtomValue(pendingSessionOpenAtom);
 	const pendingSessionCreation = useAtomValue(pendingSessionCreationAtom);
 	const scenario = useAtomValue(currentScenarioAtom) ?? undefined;
-	const messages = useAtomValue(chatMessagesAtom);
+	const hasMessages = useAtomValue(hasChatMessagesAtom);
 	const isStreaming = useAtomValue(isConversationBusyAtom);
 	const [panelOpen, setPanelOpen] = useAtom(activityPanelOpenAtom);
 	const setHeaderTitle = useSetAtom(pageHeaderTitleAtom);
@@ -188,7 +189,6 @@ export function useChatViewModel(): ChatViewModelResult {
 		[finishExport, openExport, togglePanel],
 	);
 
-	const hasMessages = messages.length > 0;
 	const header = useMemo(
 		() => ({
 			exportDisabled: !hasMessages || isStreaming || exporting,
@@ -213,7 +213,6 @@ export function useChatViewModel(): ChatViewModelResult {
 			exportTitle: sessionTitle ?? t("chatView.defaultSessionTitle"),
 			header,
 			isStreaming,
-			messages,
 			pendingLabel: pendingSessionCreation ? t("messageList.assistantMessage.creatingSession") : undefined,
 			rootClassName: surface?.rootClassName,
 			// pending path is the visual identity. It avoids old -> null -> target
