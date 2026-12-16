@@ -4,6 +4,13 @@ All notable changes to `@vetta-org/theme-ui` are documented in this file.
 
 ## [Unreleased]
 
+## [0.5.1] — 2026-12-16
+
+- 新增 `ExecutionRecordStageView`（与 `ExecutionRecordDetailView`、`ExecutionRecordStageViewLabels`、`ExecutionRecordStageViewProps` 一同从 `scheduler` 导出）：居中舞台查看一条执行记录的状态、跳过原因、耗时、错误与运行条件输出，输出可以复制。
+- `ExecutionHistoryRecordView` 新增可选的 `hasDetails`：没有会话的记录（例如被跳过的执行）也显示打开入口。
+- 渲染性能：活动面板拖动宽度时不再逐帧重渲染整个面板，页头拥挤检测合并到每帧一次，流式输出的淡入缩短，思考中的提示文字不再逐字入场；设置页侧栏与启动器设置随之调整。props 不变。
+- 去掉命令面板样式里会让内部 `fixed` 定位失效的 CSS `contain`。
+
 ## [0.5.0] — 2026-12-16
 
 - 通用设置去掉「默认沙盒状态」「链接打开方式」「系统通知」「提示音」的说明图标：`GeneralSettingsView` 去掉 `labels.sandboxDescription`、`labels.linkOpenTargetDescription`，`NotificationSettingsView` 去掉 `labels.systemNotificationsDescription`、`labels.soundNotificationsDescription`。
