@@ -25,4 +25,11 @@ describe("Toaster", () => {
 		expect(container.contains(message)).toBe(false);
 		expect(document.body.contains(message)).toBe(true);
 	});
+
+	it("默认是玻璃外观，并带上非 mac 降级样式所认的标记", () => {
+		render(<Toaster />);
+
+		const toast = screen.getByText("Invalid API key").closest("[data-slot='toast']");
+		expect(toast?.getAttribute("data-variant")).toBe("glass");
+	});
 });
