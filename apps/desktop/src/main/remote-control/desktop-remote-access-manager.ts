@@ -22,6 +22,7 @@ import {
 	toBase64Url,
 } from "@vetta/remote-control";
 import type { RemoteControlConfig, RemoteControlDeviceRecord } from "../config/desktop-config-store.js";
+import { mainT } from "../i18n/index.js";
 import { getAppLogger } from "../logger.js";
 import { DESKTOP_REMOTE_CAPABILITIES } from "./desktop-capabilities.js";
 import type { DesktopRemoteDesktopHostHandle } from "./desktop-remote-desktop-host.js";
@@ -735,7 +736,7 @@ export class DesktopRemoteAccessManager {
 				this.lastError = undefined;
 			} catch (error) {
 				this.lanServer = undefined;
-				this.lastError = `局域网端口无法监听：${describe(error)}`;
+				this.lastError = mainT("remote.lanPortUnavailable", { detail: describe(error) });
 				log.warn("remote LAN server failed to start", { error: describe(error) });
 			}
 		}

@@ -66,10 +66,18 @@
 		"remoteScreenPermissionBoth": "{{device}} opened the remote desktop, but Vetta does not have Screen Recording or Accessibility permission yet. Click to grant them, then restart Vetta."
 	},
 	"remote": {
-		"conversationProject": "Conversations"
+		"conversationProject": "Conversations",
+		"lanPortUnavailable": "Could not listen on the LAN port: {{detail}}"
 	},
 	"pet": {
-		"openDevTools": "Open Pet DevTools"
+		"openDevTools": "Open Pet DevTools",
+		"menuActions": "Actions",
+		"menuRandomAction": "Random action",
+		"menuAutoSwitch": "Switch automatically",
+		"menuHide": "Hide pet",
+		"menuAlwaysOnTop": "Keep on top",
+		"menuCancelAlwaysOnTop": "Stop keeping on top",
+		"menuClose": "Close pet"
 	},
 	"pluginPackage": {
 		"confirmTitle": "Install Vetta Plugin",

@@ -22,6 +22,7 @@ import {
 } from "../../shared/i18n/locales/en/automation.json";
 import { manageApproval as enCommonManageApproval } from "../../shared/i18n/locales/en/common.json";
 import enMain from "../../shared/i18n/locales/en/main.json";
+import { settings as enPetSettings } from "../../shared/i18n/locales/en/pet.json";
 import { whTestText as enWhTestText, whTestTitle as enWhTestTitle } from "../../shared/i18n/locales/en/settings.json";
 import enSkills from "../../shared/i18n/locales/en/skills.json";
 import {
@@ -31,11 +32,12 @@ import {
 } from "../../shared/i18n/locales/zh/automation.json";
 import { manageApproval as zhCommonManageApproval } from "../../shared/i18n/locales/zh/common.json";
 import zhMain from "../../shared/i18n/locales/zh/main.json";
+import { settings as zhPetSettings } from "../../shared/i18n/locales/zh/pet.json";
 import { whTestText as zhWhTestText, whTestTitle as zhWhTestTitle } from "../../shared/i18n/locales/zh/settings.json";
 import zhSkills from "../../shared/i18n/locales/zh/skills.json";
 import { readConfigSync } from "../config/desktop-config-store.js";
 
-const MAIN_NAMESPACES = ["main", "automation", "skills", "common", "settings"] as const;
+const MAIN_NAMESPACES = ["main", "automation", "skills", "common", "settings", "pet"] as const;
 
 const mainResources = {
 	zh: {
@@ -55,6 +57,8 @@ const mainResources = {
 			whTestTitle: zhWhTestTitle,
 			whTestText: zhWhTestText,
 		},
+		// 桌宠右键菜单是原生菜单，在主进程里渲染；动作名与设置页共用同一份 pet.json，不另存一份译文。
+		pet: { settings: { actions: { items: zhPetSettings.actions.items } } },
 	},
 	en: {
 		main: enMain,
@@ -73,6 +77,7 @@ const mainResources = {
 			whTestTitle: enWhTestTitle,
 			whTestText: enWhTestText,
 		},
+		pet: { settings: { actions: { items: enPetSettings.actions.items } } },
 	},
 } as const;
 
