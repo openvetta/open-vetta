@@ -47,6 +47,7 @@ import { DesktopSessionCreationTrace } from "./session-creation-trace.js";
 import {
 	isConversationCwd,
 	readDesktopSessionHeader,
+	readSessionCwdFromHeader,
 	resolveSessionDirForCwd,
 	resolveSessionListCwd,
 } from "./session-paths.js";
@@ -437,6 +438,18 @@ export class DesktopConversationService {
 			merged.push(session);
 		}
 		return merged.sort((a, b) => b.modifiedAt - a.modifiedAt);
+	}
+
+	async forkSession(sessionId: string, entryId: string, cwd?: string): Promise<{ path: string; text: string }> {
+		const result = await this.runtime.forkSession(sessionId, entryId);
+		const resolvedCwd = cwd ?? (await readSessionCwdFromHeader(result.path));
+		if (resolvedCwd) {
+			emitConversationListChanged({
+				cwd: resolveSessionListCwd(resolvedCwd),
+				sessionPath: result.path,
+			});
+		}
+		return result;
 	}
 
 	async promptInteractiveSession(
