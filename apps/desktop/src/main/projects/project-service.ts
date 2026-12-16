@@ -1,4 +1,4 @@
-import { parseProjectLocation } from "@vetta/ssh-transport";
+import { formatProjectLocation, parseProjectLocation } from "@vetta/ssh-transport";
 import type { DesktopConfig, DesktopConfigUpdater, ProjectEntry } from "../config/desktop-config-store.js";
 import { sameProjectPath } from "./project-path.js";
 
@@ -130,19 +130,20 @@ export class ProjectService {
 		// 项目必须是目录。放进来一个文件不会当场报错，而是等到有人去 readdir 它时才炸
 		// （ENOTDIR），且从此每次扫描都炸一次——现场就出现过一个 v1 时代的 `x.vetd`
 		// **文件**被登记成项目，之后每轮项目扫描都刷一条主进程 error。
-		if (await this.dependencies.isExistingNonDirectory(path)) {
+		const normalizedPath = location.kind === "ssh" ? formatProjectLocation(location) : path;
+		if (await this.dependencies.isExistingNonDirectory(normalizedPath)) {
 			throw new Error("Project path must be a directory.");
 		}
-		const entry = { path, name: name?.trim() || pathBasename(path) };
+		const entry = { path: normalizedPath, name: name?.trim() || pathBasename(normalizedPath) };
 		await this.commit((current) => {
 			const projects = current.projects.map((item) => ({ ...item }));
 			const archivedProjects = current.archivedProjects
-				.filter((item) => !sameProjectPath(item.path, path))
+				.filter((item) => !sameProjectPath(item.path, normalizedPath))
 				.map((item) => ({ ...item }));
-			if (!findProject(projects, path)) projects.push(entry);
+			if (!findProject(projects, normalizedPath)) projects.push(entry);
 			return { ...current, projects, archivedProjects };
 		});
-		this.dependencies.allowProjectRoot(path);
+		this.dependencies.allowProjectRoot(normalizedPath);
 		return entry;
 	}
 

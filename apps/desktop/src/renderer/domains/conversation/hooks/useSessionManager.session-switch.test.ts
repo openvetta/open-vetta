@@ -12,7 +12,7 @@ import { withSessionAttach } from "./session-attach.fixture";
 const mocks = vi.hoisted(() => ({
 	applyLocalRename: vi.fn(),
 	ensureLocalSession: vi.fn(),
-	loadSessions: vi.fn(async () => undefined),
+	loadSessions: vi.fn(async (_cwd?: string) => undefined),
 	navigate: vi.fn(async (_target?: unknown) => undefined),
 	perfSessionSwitchBegin: vi.fn(() => "00000000-0000-4000-8000-000000000001"),
 	perfSessionSwitchComplete: vi.fn(),
@@ -946,3 +946,139 @@ it("新会话首发在建会话途中被切走时不留下全局忙碌态", { ti
 	expect(dispatchedPrompts).toEqual([]);
 	expect(store.get(inputValueAtom)).toBe("");
 });
+
+it(
+	"打开尚未出现在列表里的远端分叉会话时，在 session.create 阻塞期间就会先刷新侧边栏列表",
+	{ timeout: 10_000 },
+	async () => {
+		const { activeSessionAtom, pendingSessionOpenAtom, sessionsMapAtom } = await import("@shared/store/atoms");
+		const { useSessionManager } = await import("./useSessionManager");
+		const store = getDefaultStore();
+		const remoteCwd = "ssh://host-1/srv/app";
+		const sourcePath = "C:\\sessions\\--ssh---host-1-srv-app--\\source.conversation.jsonl";
+		const forkedPath = "C:\\sessions\\--ssh---host-1-srv-app--\\forked.conversation.jsonl";
+		const frames: FrameRequestCallback[] = [];
+		vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => {
+			frames.push(callback);
+			return frames.length;
+		});
+		const createDeferred = deferred<{ cwd: string; sessionId: string; sessionPath: string }>();
+		const createdRequests: Array<{ cwd?: string; sessionPath?: string }> = [];
+		const reloadedCwds: string[] = [];
+		mocks.loadSessions.mockImplementationOnce(async (targetCwd?: string) => {
+			if (!targetCwd) return;
+			reloadedCwds.push(targetCwd);
+			if (targetCwd === remoteCwd) {
+				store.set(sessionsMapAtom, (prev) => {
+					const next = new Map(prev);
+					next.set(remoteCwd, [
+						{
+							id: "forked",
+							path: forkedPath,
+							cwd: remoteCwd,
+							firstMessage: "forked message",
+							modifiedAt: 2,
+							parentSessionPath: sourcePath,
+							parentEntryId: "entry-1",
+						},
+						...(prev.get(remoteCwd) ?? []),
+					]);
+					return next;
+				});
+			}
+		});
+		const sessionApi = {
+			autoTitle: vi.fn(),
+			create: vi.fn((config: { cwd?: string; sessionPath?: string }) => {
+				createdRequests.push(config);
+				return createDeferred.promise;
+			}),
+			getFullHistory: vi.fn(async () => userHistory("forked message", "entry-1")),
+			getQueueState: vi.fn(async () => ({ paused: false, entries: [] })),
+			getSessionPath: vi.fn(async () => forkedPath),
+			openViewer: vi.fn(async () => ({ history: userHistory("forked message", "entry-1") })),
+			getState: vi.fn(async () => ({
+				activeToolNames: [],
+				contextPercent: null,
+				contextWindow: 128_000,
+				executionMode: "full-access" as const,
+				isStreaming: false,
+				messageCount: 1,
+				model: null,
+				scenario: "project" as const,
+				parentSessionPath: sourcePath,
+				parentEntryId: "entry-1",
+			})),
+			prompt: vi.fn(),
+			subscribe: vi.fn(async () => vi.fn()),
+			updateSettings: vi.fn(async () => undefined),
+		};
+		Object.defineProperty(window, "vetta", {
+			configurable: true,
+			value: {
+				batchTasks: { resumeTaskWithText: vi.fn() },
+				config: { get: vi.fn() },
+				dialog: { persistImages: vi.fn() },
+				session: withSessionAttach(sessionApi),
+			},
+		});
+		store.set(activeSessionAtom, { cwd: remoteCwd, runtimeId: "runtime-source", sessionPath: sourcePath });
+		store.set(
+			sessionsMapAtom,
+			new Map([
+				[
+					remoteCwd,
+					[
+						{
+							id: "source",
+							path: sourcePath,
+							cwd: remoteCwd,
+							firstMessage: "source",
+							modifiedAt: 1,
+						},
+					],
+				],
+			]),
+		);
+
+		function Probe() {
+			manager = useSessionManager();
+			return null;
+		}
+
+		await act(async () => {
+			root = createRoot(container as HTMLDivElement);
+			root.render(createElement(Probe));
+		});
+
+		let opening: Promise<void> | undefined;
+		await act(async () => {
+			opening = manager?.openSession(remoteCwd, forkedPath, undefined, { interactionId: "open-remote-fork" });
+			await Promise.resolve();
+			await Promise.resolve();
+		});
+		await act(async () => {
+			frames.shift()?.(0);
+			frames.shift()?.(16);
+			await Promise.resolve();
+		});
+
+		// 远端 session.create 仍在途，但侧边栏已先刷出新分叉条目且 pending 选择态已指向它。
+		expect(createdRequests).toHaveLength(1);
+		expect(store.get(activeSessionAtom)).toBeNull();
+		expect(store.get(pendingSessionOpenAtom)?.sessionPath).toBe(forkedPath);
+		expect(reloadedCwds).toEqual([remoteCwd]);
+		expect(
+			store
+				.get(sessionsMapAtom)
+				.get(remoteCwd)
+				?.map((item) => item.path),
+		).toEqual([forkedPath, sourcePath]);
+
+		await act(async () => {
+			createDeferred.resolve({ cwd: remoteCwd, sessionId: "runtime-forked", sessionPath: forkedPath });
+			await opening;
+		});
+		expect(store.get(activeSessionAtom)?.sessionPath).toBe(forkedPath);
+	},
+);
