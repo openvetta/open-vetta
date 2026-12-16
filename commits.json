@@ -3,6 +3,151 @@
   "byNo": {
     "1": [
       {
+        "hash": "bd5025159eeae8ad7e14394177da7f69fbbaa7ea",
+        "date": "2026-12-16",
+        "subject": "fix(ssh): 消除远程会话初始化重复扫描与 helper 失败雪崩 (#173)"
+      },
+      {
+        "hash": "a7000519b4d78149c6ba73dc3863e890f23aa0d7",
+        "date": "2026-12-16",
+        "subject": "chore(release): 合并 dev 发布 v0.6.58"
+      },
+      {
+        "hash": "adda15f2cab109f4eb5038077729c8a828ef2944",
+        "date": "2026-12-16",
+        "subject": "docs(release): 定稿 v0.6.58 的双语发布说明"
+      },
+      {
+        "hash": "2c1c2518cc0f5c8f9fe5dd28aee80c4e60a61072",
+        "date": "2026-12-16",
+        "subject": "chore(release): 定版并发布 theme-ui 0.5.1"
+      },
+      {
+        "hash": "890f4e559176ec1ea3f749b5b8721352a6e2979c",
+        "date": "2026-12-16",
+        "subject": "Merge branch 'dev' of https://github.com/openvetta/open-vetta into dev"
+      },
+      {
+        "hash": "d60a365c58776f326e321f9d8e6a79055917123f",
+        "date": "2026-12-16",
+        "subject": "chore(deps): 同步 capability-sdk 与 plugin-sdk 版本至 bun.lock"
+      },
+      {
+        "hash": "94129cdbad4d65f5327b368f4f81aa229dfbbb46",
+        "date": "2026-12-16",
+        "subject": "fix(desktop): 修复新会话 Goal 发送残留草稿并将目标详情改为舞台弹窗"
+      },
+      {
+        "hash": "9a41e513608a13f5bac44a0d69dba7b7399a32ef",
+        "date": "2026-12-16",
+        "subject": "perf(goal): Goal 收尾同 Turn 保留系统提示块以避免前缀缓存骤降"
+      },
+      {
+        "hash": "e543893b8c848fd56c6c58501d0102ef23912a50",
+        "date": "2026-12-16",
+        "subject": "fix(desktop): 自动化立即运行增加二次确认与加载态并修复更新审批弹窗闪烁"
+      },
+      {
+        "hash": "8c103325e0198def8f7d03381ba9049917f068a6",
+        "date": "2026-12-16",
+        "subject": "fix(desktop): 移除破坏 fixed 定位的 CSS contain 规则"
+      },
+      {
+        "hash": "f13e372eabe31174e17c38e943080600a1c65373",
+        "date": "2026-12-16",
+        "subject": "fix(desktop): 修复间隔定时任务校验并支持查看跳过执行记录详情"
+      },
+      {
+        "hash": "672e1a39f94609172a7c4d004372878e40e88f04",
+        "date": "2026-12-16",
+        "subject": "perf(desktop): 优化高负载与流式输出下的渲染性能并修复 Cmd+T 闪烁"
+      },
+      {
+        "hash": "0978630784dd3073b5fe200a4fb0efb0c47e73cb",
+        "date": "2026-12-16",
+        "subject": "fix(desktop): 新会话页选项行避让装饰件并调整分支与智能体位置"
+      },
+      {
+        "hash": "3b2078613cc43be891fd9f622d831146f8f1aee4",
+        "date": "2026-12-16",
+        "subject": "docs(theme-ui): 0.5.0 补记存储页自动清理与执行记录悬停全文"
+      },
+      {
+        "hash": "4fd6c84aa04893f73427ee58e240fa4d6681ba89",
+        "date": "2026-12-16",
+        "subject": "feat(desktop): 自动化支持运行条件前置检查"
+      },
+      {
+        "hash": "753f0b3ce17f9b244f0396e02b1a2f4bbcbb8894",
+        "date": "2026-12-16",
+        "subject": "Merge remote-tracking branch 'origin/dev' into dev"
+      },
+      {
+        "hash": "642959febb73efb9c9a442b7be019ec314cc764e",
+        "date": "2026-12-16",
+        "subject": "docs(adr): 0172 记下 worktree 的快照恢复、自动清理、撤销应用与搬会话"
+      },
+      {
+        "hash": "f7b460587db701c6414d60c19c3b96c173ceec34",
+        "date": "2026-12-16",
+        "subject": "feat(worktrees): 会话可以在项目目录和 worktree 之间搬"
+      },
+      {
+        "hash": "5b5812460c89345b496a105651059ecdca7d8472",
+        "date": "2026-12-16",
+        "subject": "feat(runtime-core,runtime-node): 会话可以原地改运行目录"
+      },
+      {
+        "hash": "3a296665df5b3352198bd300ebcdfd37fdf0b1f2",
+        "date": "2026-12-16",
+        "subject": "feat(worktrees): 按设置自动清理 Vetta 建的 worktree"
+      },
+      {
+        "hash": "7cd374ef79e1070b5bb306eceafd6d7a880c9ac0",
+        "date": "2026-12-16",
+        "subject": "feat(worktrees): 「应用到项目目录」之后可以撤销一次"
+      },
+      {
+        "hash": "3bc6f8db0f9a56aa5907cb831e361dcb2a1d5b05",
+        "date": "2026-12-16",
+        "subject": "feat(worktrees): 删除 worktree 前留快照，会话可以把它恢复回来"
+      },
+      {
+        "hash": "13e0437a93761c9157c6855be329e08c1338d2f1",
+        "date": "2026-12-16",
+        "subject": "perf(goal): Goal 活跃时预加载 get_goal 与 update_goal"
+      },
+      {
+        "hash": "aa9abff8f5dd21fe8dc53fe0b095e6a13200d43c",
+        "date": "2026-12-16",
+        "subject": "refactor(worktrees): 拆出 worktree 的 git 公共层"
+      },
+      {
+        "hash": "fbb72e2085c2a63a450f5103c3a3691d83bde96d",
+        "date": "2026-12-16",
+        "subject": "fix(conversation): 唤醒消息头部的「处理中…」不再被长命令挤成两行"
+      },
+      {
+        "hash": "17d87577489f9f5c3c45f4d27b3be8b077989f5e",
+        "date": "2026-12-16",
+        "subject": "fix(desktop,runtime-desktop): 远程会话分叉后立即刷新列表并规范化 SSH 项目路径"
+      },
+      {
+        "hash": "7858217f97e4053d86cbadf2c1781a7ec039ee8c",
+        "date": "2026-12-16",
+        "subject": "chore(release): 桌面端版本推进到 0.6.58"
+      },
+      {
+        "hash": "600d36afa9041864abcd835547aa97f9326fd3ad",
+        "date": "2026-12-16",
+        "subject": "docs(release): v0.6.57 标记为已发布"
+      },
+      {
+        "hash": "5d93f3b01cb81541b5066f03cf805b5a37e0b6e2",
+        "date": "2026-12-16",
+        "subject": "chore(release): 定版并发布 ui 0.1.5、theme-ui 0.5.0 与 plugin-sdk 0.3.25"
+      },
+      {
         "hash": "d462dfe40eb4a9d11abf776f2f4860cf0c71e7c6",
         "date": "2026-12-16",
         "subject": "chore(release): 合并 dev 发布 v0.6.57"
@@ -356,151 +501,6 @@
         "hash": "c47ba2854bdbc171bc105cab078837527aa8b623",
         "date": "2026-12-16",
         "subject": "fix(plugin-git): ability.json 版本同步到 0.9.0"
-      },
-      {
-        "hash": "66b765a18f73749ae59074f3cf4b0f36cd029642",
-        "date": "2026-12-16",
-        "subject": "chore(plugin-git): 版本升到 0.9.0"
-      },
-      {
-        "hash": "cc6a89ef1e635b000616a3b178d39162db95bae3",
-        "date": "2026-12-16",
-        "subject": "feat(git): 本轮审阅只认领本会话工具改的文件"
-      },
-      {
-        "hash": "9445b4e6a052f6edb300e437e286de462782f8b3",
-        "date": "2026-12-16",
-        "subject": "feat(settings): 通用设置去掉四个说明图标"
-      },
-      {
-        "hash": "8133f0d1d2fd2979c579810d2b4993601a3be508",
-        "date": "2026-12-16",
-        "subject": "feat(settings): 调整设置页 info 图标的样式"
-      },
-      {
-        "hash": "bdac22b837626a90044a9e2ed47441c4de67c672",
-        "date": "2026-12-16",
-        "subject": "fix(goal): 固定目标模式系统提示块以保持前缀缓存命中"
-      },
-      {
-        "hash": "154d0bda2ce6d309e30018d0483272d2368d2ebf",
-        "date": "2026-12-16",
-        "subject": "chore(release): 桌面端版本推进到 0.6.57"
-      },
-      {
-        "hash": "20da03532d5c2c43c0db798161e5b92516288817",
-        "date": "2026-12-16",
-        "subject": "docs(release): v0.6.56 标记为已发布"
-      },
-      {
-        "hash": "e1506ea35f003adfaeb1bb58e75e107c5a8f2d60",
-        "date": "2026-12-16",
-        "subject": "chore(release): 合并 dev 发布 v0.6.56"
-      },
-      {
-        "hash": "7083dc1a0a062e7bef1370f3bc8b01e326593b05",
-        "date": "2026-12-16",
-        "subject": "docs(release): 定稿 v0.6.56 的双语发布说明"
-      },
-      {
-        "hash": "5e4e3aa282e14eabcf14c228ef3ed1733e889f1d",
-        "date": "2026-12-16",
-        "subject": "fix(runtime-node): 补齐命令节流用例缺失的类型导入"
-      },
-      {
-        "hash": "5fe2c1612d7adb14abda85fcd100d5811fe713b4",
-        "date": "2026-12-16",
-        "subject": "perf(runtime-node,desktop): 节流运行中命令输出并消除主进程同步扫盘与重复序列化"
-      },
-      {
-        "hash": "49ea2325d2209f730cceff289b717bbc639e7d8b",
-        "date": "2026-12-16",
-        "subject": "fix(runtime-node,desktop): 消除 Windows 主进程同步子进程与日志轮转清理阻塞"
-      },
-      {
-        "hash": "4904000b8ceec32c3ca62139397db8603e06e83a",
-        "date": "2026-12-16",
-        "subject": "fix(remote-control): 关闭重载后的僵尸控制通道并合并高频工具事件"
-      },
-      {
-        "hash": "3002d9fa381c05966645f367ca6cf344977ddf27",
-        "date": "2026-12-16",
-        "subject": "fix(desktop): codemode 调用归入 progress 阶段组折叠"
-      },
-      {
-        "hash": "18ee554670243d618bd5e48a6c60e23da9766dad",
-        "date": "2026-12-16",
-        "subject": "chore: 合并 dev 到 main"
-      },
-      {
-        "hash": "5b1e43ad6ac0cc7a621353e00f8bbbf8439ceb41",
-        "date": "2026-12-16",
-        "subject": "fix(desktop): 完善自动化智能体选择的失败恢复与校验"
-      },
-      {
-        "hash": "d853c1c1c764d966021490a3c3e35f86a965d621",
-        "date": "2026-12-16",
-        "subject": "Merge pull request #160 from jeanpfs/feat/automation-agent-selection"
-      },
-      {
-        "hash": "2ed22cb6cd1d6cca82b1d3f4d42553f7f2669440",
-        "date": "2026-12-15",
-        "subject": "chore(release): 桌面端版本推进到 0.6.56"
-      },
-      {
-        "hash": "f7a1affc2f64c05a29e8e78c5d60ffad78ebcd88",
-        "date": "2026-12-15",
-        "subject": "docs(release): v0.6.55 标记为已发布"
-      },
-      {
-        "hash": "35b5053f042a147753a81ddd69450b7b2f1b9346",
-        "date": "2026-12-15",
-        "subject": "chore(release): 合并 dev 发布 v0.6.55"
-      },
-      {
-        "hash": "81c454afd68301493ea42ae089c284361c06ebba",
-        "date": "2026-12-15",
-        "subject": "docs(release): 定稿 v0.6.55 的双语发布说明"
-      },
-      {
-        "hash": "369afa6e328d8fda3e4565e8768bdb3c3e64e0ba",
-        "date": "2026-12-15",
-        "subject": "test(desktop): 实验性功能页测试改断言可观察结果"
-      },
-      {
-        "hash": "4b451c476c774b65a4baa4c6b47ac54cf1b92f16",
-        "date": "2026-12-15",
-        "subject": "fix(desktop): 退出时立即隐藏窗口并同步中止远程 SSH 资源，修复托盘退出后窗口久留"
-      },
-      {
-        "hash": "d1e7c7956d4674e6e81a70b04af57a76efff68e6",
-        "date": "2026-12-15",
-        "subject": "fix(ssh): 远程项目冷启动自动初始化 helper 与连接状态，无需先点测试连接"
-      },
-      {
-        "hash": "4d46914769c6688675547d5d868827245d650997",
-        "date": "2026-12-15",
-        "subject": "feat(coding-agent): 将 Codemode 默认档位设为优先"
-      },
-      {
-        "hash": "6fed16c53d3e9a832d37301158e6f77bbaabe220",
-        "date": "2026-12-15",
-        "subject": "feat(abilities): 权限配置与启用弹窗改用舞台"
-      },
-      {
-        "hash": "abddef3c601e69ab8db04038406c005349e9ad8b",
-        "date": "2026-12-15",
-        "subject": "feat(desktop): 将 Codemode 转为稳定功能并重构 Agent 功能增强设置"
-      },
-      {
-        "hash": "9f1405067c585aff0325d5e227bdeca0f199abb2",
-        "date": "2026-12-15",
-        "subject": "fix(shortcuts): 输入法选词回车不再被全局快捷键拦截"
-      },
-      {
-        "hash": "3194dd18f93a526b359c2715ddc40ea37596f8a8",
-        "date": "2026-12-15",
-        "subject": "chore(release): 桌面端版本推进到 0.6.55"
       }
     ],
     "2": [
