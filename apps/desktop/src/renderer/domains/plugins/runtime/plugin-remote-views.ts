@@ -10,8 +10,9 @@ export async function runRemotePluginCall(request: PluginRemoteCallRequest): Pro
 	try {
 		switch (request.method) {
 			case "storage.list":
-				if (first !== undefined && typeof first !== "string") return invalidArguments();
-				return { ok: true, value: await ctx.storage.list(first) };
+				// A phone sends JSON, where an omitted prefix may arrive as null.
+				if (first !== undefined && first !== null && typeof first !== "string") return invalidArguments();
+				return { ok: true, value: await ctx.storage.list(first ?? undefined) };
 			case "storage.readFile":
 				if (typeof first !== "string" || !isEncoding(second)) return invalidArguments();
 				return { ok: true, value: await ctx.storage.readFile(first, second) };

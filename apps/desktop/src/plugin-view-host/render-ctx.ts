@@ -107,6 +107,13 @@ export interface RenderOnlyContext {
 	toolCallSlots: readonly PluginToolCallSlotContribution[];
 }
 
+/** JSON turns `[undefined]` into `[null]`, which the desktop would reject as a bad argument. */
+function withoutTrailingUndefined(args: readonly unknown[]): unknown[] {
+	let end = args.length;
+	while (end > 0 && args[end - 1] === undefined) end -= 1;
+	return args.slice(0, end);
+}
+
 export function createRenderOnlyContext({
 	bundle,
 	bridge,
@@ -134,9 +141,9 @@ export function createRenderOnlyContext({
 	});
 
 	const storage = lenient("ctx.storage", {
-		list: (...args: unknown[]) => bridge.call(bundle.id, "storage.list", args),
-		readFile: (...args: unknown[]) => bridge.call(bundle.id, "storage.readFile", args),
-		writeFile: (...args: unknown[]) => bridge.call(bundle.id, "storage.writeFile", args),
+		list: (...args: unknown[]) => bridge.call(bundle.id, "storage.list", withoutTrailingUndefined(args)),
+		readFile: (...args: unknown[]) => bridge.call(bundle.id, "storage.readFile", withoutTrailingUndefined(args)),
+		writeFile: (...args: unknown[]) => bridge.call(bundle.id, "storage.writeFile", withoutTrailingUndefined(args)),
 	});
 
 	const ctx = lenient("ctx", {

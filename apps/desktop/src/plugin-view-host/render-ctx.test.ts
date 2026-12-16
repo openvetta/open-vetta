@@ -137,6 +137,15 @@ describe("render-only plugin context: what native receives", () => {
 		]);
 	});
 
+	it("drops trailing undefined arguments, which JSON would turn into null", async () => {
+		const { ctx, bridge } = setup();
+
+		await ctx.storage.list(undefined);
+
+		expect(bridge.call.mock.calls).toEqual([["demo-plugin", "storage.list", []]]);
+		expect(JSON.parse(JSON.stringify(bridge.call.mock.calls[0]?.[2]))).toEqual([]);
+	});
+
 	it("surfaces the permission error the desktop plugin context threw", async () => {
 		const { ctx, bridge } = setup();
 		bridge.call.mockRejectedValueOnce(new Error("Plugin permission denied: storage.write"));

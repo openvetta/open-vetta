@@ -42,7 +42,9 @@ describe("runRemotePluginCall", () => {
 			ok: true,
 			value: { revision: "2", changedPaths: ["a.json"] },
 		});
-		expect(storage.list.mock.calls).toEqual([["drafts/"], [undefined]]);
+		// A phone's `list(undefined)` crosses JSON as `[null]`; that is the same as no prefix.
+		expect(await call("storage.list", [null])).toEqual({ ok: true, value: ["drafts/a.json"] });
+		expect(storage.list.mock.calls).toEqual([["drafts/"], [undefined], [undefined]]);
 		expect(storage.readFile).toHaveBeenCalledWith("a.json", "utf8");
 		expect(storage.writeFile).toHaveBeenCalledWith("a.json", "{}", "utf8");
 	});
