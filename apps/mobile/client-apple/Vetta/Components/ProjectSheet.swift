@@ -115,10 +115,23 @@ struct ProjectSheet: View {
 					.accessibilityIdentifier("projectSheet.workspace.\(workspace.id)")
 				}
 			}
-			.padding(.horizontal, 20)
+			.padding(.horizontal, Self.switcherInset)
+		}
+		// The row is clipped by the list cell's rounded corners; fading both edges over the
+		// padding hides that cut while scrolling and leaves the chips at rest untouched.
+		.mask {
+			HStack(spacing: 0) {
+				LinearGradient(colors: [.clear, .black], startPoint: .leading, endPoint: .trailing)
+					.frame(width: Self.switcherInset)
+				Rectangle()
+				LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing)
+					.frame(width: Self.switcherInset)
+			}
 		}
 		.accessibilityLabel(L10n.Space.title)
 	}
+
+	private static let switcherInset: CGFloat = 20
 
 	private func row(_ scope: ProjectScope, symbol: String, title: String, detail: String) -> some View {
 		let chosen = scope == model.workspaces.normalized(selection)
