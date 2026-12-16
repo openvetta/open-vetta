@@ -120,6 +120,14 @@ export function rememberWorktreeSession(sessionCwd: string, projectCwd: string):
 	save({ ...state, sessions: { ...state.sessions, [resolve(sessionCwd)]: projectCwd } });
 }
 
+/** Where the sessions of `projectCwd` that run in a worktree run. */
+export function worktreeSessionCwdsOf(projectCwd: string): string[] {
+	const project = resolve(projectCwd);
+	return Object.entries(load().sessions)
+		.filter(([, owner]) => resolve(owner) === project)
+		.map(([sessionCwd]) => sessionCwd);
+}
+
 /** The project a worktree session belongs to; undefined for any other cwd. */
 export function projectCwdForWorktreeSession(sessionCwd: string): string | undefined {
 	return load().sessions[resolve(sessionCwd)];

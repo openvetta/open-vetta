@@ -27,6 +27,7 @@ import { getAppLogger } from "../logger.js";
 import { getSharedRuntime } from "../runtime.js";
 import { assertSandboxAvailableForMode } from "../sandbox/capability.js";
 import { nameWorktreeBranchFromPrompt } from "../worktrees/worktree-service.js";
+import { worktreeSessionCwdsOf } from "../worktrees/worktree-state.js";
 import { emitConversationListChanged } from "./conversation-list-events.js";
 import {
 	type ConversationOwnershipCatalogPort,
@@ -401,7 +402,7 @@ export class DesktopConversationService {
 		const absoluteCwd = normalizeProjectCwd(cwd, resolve);
 		allowProjectRoot(absoluteCwd);
 		await this.ensureOwnershipReady?.();
-		const catalogSessions = await this.runtime.listSessions(absoluteCwd, resolveSessionDirForCwd(absoluteCwd));
+		const catalogSessions = await this.listProjectSessions(absoluteCwd);
 		const sessions = this.ownershipCatalog
 			? await this.ownershipCatalog.filterUserSessions(catalogSessions)
 			: catalogSessions;
@@ -411,6 +412,27 @@ export class DesktopConversationService {
 				access: (await this.runtime.resolveSessionAccess(session.path)) ?? UNAVAILABLE_RUNTIME_SESSION_ACCESS,
 			})),
 		);
+	}
+
+	/**
+	 * 会话记录按运行目录分片存放；worktree 会话（ADR-0172）跑在 worktree 里，记录也就在 worktree 那一片，
+	 * 而它在侧边栏归项目，所以项目的会话列表要把它名下各个 worktree 的那几片一起读进来。
+	 */
+	private async listProjectSessions(cwd: string) {
+		const own = await this.runtime.listSessions(cwd, resolveSessionDirForCwd(cwd));
+		const worktreeCwds = isSshProjectUri(cwd) ? [] : worktreeSessionCwdsOf(cwd);
+		if (worktreeCwds.length === 0) return own;
+		const inWorktrees = await Promise.all(
+			worktreeCwds.map((worktreeCwd) => this.runtime.listSessions(worktreeCwd, undefined).catch(() => [])),
+		);
+		const seen = new Set(own.map((session) => session.path));
+		const merged = [...own];
+		for (const session of inWorktrees.flat()) {
+			if (seen.has(session.path)) continue;
+			seen.add(session.path);
+			merged.push(session);
+		}
+		return merged.sort((a, b) => b.modifiedAt - a.modifiedAt);
 	}
 
 	async promptInteractiveSession(

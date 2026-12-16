@@ -45,7 +45,7 @@ Codex、Cursor 这类工具都是让 AI 给任务分支起名，用户不必先�
 
 ### 会话怎么绑定 worktree
 
-沿用 ADR-0007 的做法：会话记录仍存在项目目录的分片里，侧栏里它照旧列在这个项目下；运行目录是 worktree，写进会话文件头的 `cwd`，重开时从文件头读回。
+会话在侧栏里照旧列在这个项目下；运行目录是 worktree，写进会话文件头的 `cwd`，重开时从文件头读回。会话记录按运行目录分片，所以存在 worktree 那一片里：列项目的会话时，主进程按 `~/.vetta/worktrees/state.json` 找出项目名下的 worktree 运行目录，把那几片一起读进来。
 
 - `DesktopCodingAgentSessionConfig` 加一个可选字段 `worktreePath`；`resolveDesktopSessionConfig` 在 `cwdFromExistingHeader` 之后、`ensureConversationSubCwd` 之前取它。主进程先确认它是这个项目所在仓库登记过的 worktree，再放行。
 - 项目是仓库的子目录时（`/repo/apps/web`），会话在 worktree 的同一子目录里运行（`<worktree>/apps/web`）。
