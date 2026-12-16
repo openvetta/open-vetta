@@ -51,6 +51,10 @@ describe("remote protocol v2", () => {
 			"screen.subscribe",
 			"tool.result",
 			"action.run",
+			"plugin.views",
+			"plugin.asset",
+			"tool.call",
+			"plugin.call",
 		]) {
 			expect(decodeRemoteFrame({ type: "request", requestId: "r1", method, sessionId: "s1" })).toMatchObject({
 				method,
@@ -99,6 +103,9 @@ describe("remote protocol v2", () => {
 		});
 		expect(decodeRemoteFrame({ type: "event", eventId: "e2", sequence: 2, name: "screen.cursor" })).toMatchObject({
 			name: "screen.cursor",
+		});
+		expect(decodeRemoteFrame({ type: "event", eventId: "e3", sequence: 3, name: "plugin.views" })).toMatchObject({
+			name: "plugin.views",
 		});
 		expect(() => decodeRemoteFrame({ type: "event", eventId: "e1", sequence: 1, name: "screen.frame" })).toThrow(
 			RemoteProtocolError,
