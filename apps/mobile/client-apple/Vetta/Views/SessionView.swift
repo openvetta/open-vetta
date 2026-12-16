@@ -53,7 +53,7 @@ struct SessionView: View {
 
 	var body: some View {
 		let active = transcript.sessionState.status.isActive
-		let (rows, latest) = ChatLines.build(transcript.items, waiting: active)
+		let (rows, latest) = ChatLines.build(transcript.items, waiting: active, viewTools: model.pluginViews.toolNames)
 		let latestUser = latest < rows.endIndex ? rows[latest].id : nil
 		// Only an exchange sent from here is laid out as one piece; any other stays lazy row by row.
 		let split = pinned && latestUser != pinnedAfter ? latest : rows.endIndex
@@ -310,8 +310,9 @@ struct SessionView: View {
 	private func insertOlder(_ page: OlderPage) {
 		if let top = topRow {
 			let active = transcript.sessionState.status.isActive
-			let before = ChatLines.build(transcript.items, waiting: active).lines.map(\.id)
-			let after = Set(ChatLines.build(TranscriptReducer.reduce(transcript, .older(entries: page.entries, hasOlder: page.hasOlder)).items, waiting: active).lines.map(\.id))
+			let viewTools = model.pluginViews.toolNames
+			let before = ChatLines.build(transcript.items, waiting: active, viewTools: viewTools).lines.map(\.id)
+			let after = Set(ChatLines.build(TranscriptReducer.reduce(transcript, .older(entries: page.entries, hasOlder: page.hasOlder)).items, waiting: active, viewTools: viewTools).lines.map(\.id))
 			if !after.contains(top), let index = before.firstIndex(of: top) {
 				topRow = before[index...].first(where: after.contains)
 			}
@@ -343,7 +344,7 @@ struct SessionView: View {
 				.padding(.bottom, ends ? 20 : 10)
 				.frame(maxWidth: .infinity, alignment: .leading)
 		case let .piece(segment, live, ends, activity):
-			TurnPieceView(segment: segment, live: live, activity: activity)
+			TurnPieceView(segment: segment, live: live, activity: activity, sessionId: id)
 				.padding(.bottom, ends ? 20 : 10)
 				.frame(maxWidth: .infinity, alignment: .leading)
 		case let .foot(id, conclusion):

@@ -97,6 +97,8 @@ struct VettaApp: App {
 			options.createP2pTransport = { RemoteDesktopSessions.shared.transport(for: $0) }
 		}
 		platform.signals = signals
+		// Plugin view files are re-fetchable from the desktop, so the system may clear them.
+		platform.pluginAssetsDirectory = URL.cachesDirectory.appending(path: "PluginViews", directoryHint: .isDirectory)
 		return AppModel(platform: platform)
 	}
 }

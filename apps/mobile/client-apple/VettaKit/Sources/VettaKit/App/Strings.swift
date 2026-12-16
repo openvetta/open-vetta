@@ -198,6 +198,12 @@ public enum L10n {
 		public static var waitingModel: String { tr("chat.waitingModel") }
 		public static func retrying(_ attempt: Int, _ total: Int) -> String { tr("chat.retrying \(attempt) \(total)") }
 		public static var compacting: String { tr("chat.compacting") }
+		public static var pluginViewGenerating: String { tr("chat.pluginView.generating") }
+		public static var pluginViewLoading: String { tr("chat.pluginView.loading") }
+		public static var pluginViewUnavailable: String { tr("chat.pluginView.unavailable") }
+		public static var pluginViewShowRaw: String { tr("chat.pluginView.showRaw") }
+		public static var pluginViewArguments: String { tr("chat.pluginView.arguments") }
+		public static var pluginViewResult: String { tr("chat.pluginView.result") }
 
 		/// The desktop's `session.state.detail` ("retry 1/3", "compacting") in the phone's language.
 		public static func activity(_ detail: String?) -> String? {
