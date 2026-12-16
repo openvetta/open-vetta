@@ -1,10 +1,10 @@
 import { useProjectActions } from "@domains/project/hooks/useProjects";
-import { activeSessionAtom, confirmDialogAtom, sessionsMapAtom } from "@shared/store/atoms";
+import { activeSessionAtom, confirmDialogAtom, type SessionInfo, sessionsMapAtom } from "@shared/store/atoms";
 import { showToast } from "@shared/store/toast-atoms";
 import { useNavigate } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
 import { useStore } from "jotai";
-import { useCallback } from "react";
+import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import type { SessionWorktree, WorktreeApplied } from "@/shared/worktrees-ipc";
 
@@ -33,24 +33,44 @@ function insideWorktree(worktreePath: string, cwd: string): boolean {
 	return cwd === root || cwd.startsWith(`${root}/`) || cwd.startsWith(`${root}\\`);
 }
 
+/** 删一个 worktree 之前要知道的：它现在的样子、在里面运行的会话、有没有正在运行的。 */
+export interface RemovalPlan {
+	readonly worktree: SessionWorktree;
+	readonly projectCwd: string;
+	readonly sessions: readonly SessionInfo[];
+	readonly running: boolean;
+}
+
+/** 删掉它会丢什么；改动已全部应用时说明不会丢。 */
+export function lossNote(
+	t: TFunction<"chat">,
+	worktree: SessionWorktree,
+): { tone: "safe" | "warn"; text: string } | null {
+	if (isFullyApplied(worktree.applied)) return { tone: "safe", text: t("worktreeCleanup.safe") };
+	if (worktree.applied?.current && worktree.applied.unresolved > 0) {
+		return { tone: "warn", text: t("worktreeCleanup.unresolved", { count: worktree.applied.unresolved }) };
+	}
+	return worktree.dirty ? { tone: "warn", text: t("worktreeCleanup.dirty") } : null;
+}
+
 /**
- * 收尾一个 worktree（ADR-0172）：删掉它，连同在里面运行的会话。worktree 一删，这些会话就再也打不开，
- * 所以一并删除，不留打不开的会话。确认框写清会丢什么：改动已全部应用到项目目录时说明不会丢；
- * 还有留待合并的文件、或没应用的改动时提醒。只处理 Vetta 建的 worktree。
+ * 删 worktree 的两步（ADR-0172），确认框与收尾舞台共用：先看清现状，再连同在里面运行的会话一起删。
+ * worktree 一删，这些会话就再也打不开，所以一并删除，不留打不开的会话。只处理 Vetta 建的 worktree。
  */
-export function useRemoveWorktree(): (target: CleanupTarget) => Promise<void> {
+export function useWorktreeRemoval(): {
+	readonly inspect: (target: CleanupTarget) => Promise<RemovalPlan | null>;
+	/** 删除成功返回 true；失败已经提示过。 */
+	readonly remove: (plan: RemovalPlan) => Promise<boolean>;
+} {
 	const { t } = useTranslation("chat");
 	const store = useStore();
 	const navigate = useNavigate();
 	const { deleteSession } = useProjectActions();
 
-	return useCallback(
-		async ({ worktreePath, projectCwd }: CleanupTarget) => {
-			const worktree: SessionWorktree | null = await window.vetta.worktrees
-				.describeSession(worktreePath)
-				.catch(() => null);
-			if (!worktree?.managed) return;
-			const removing = worktree.worktreePath;
+	const inspect = useCallback(
+		async ({ worktreePath, projectCwd }: CleanupTarget): Promise<RemovalPlan | null> => {
+			const worktree = await window.vetta.worktrees.describeSession(worktreePath).catch(() => null);
+			if (!worktree?.managed) return null;
 			const sessions = [
 				...new Map(
 					[...store.get(sessionsMapAtom).values()]
@@ -60,59 +80,76 @@ export function useRemoveWorktree(): (target: CleanupTarget) => Promise<void> {
 				).values(),
 			];
 			const running = new Set(await window.vetta.session.listRunning().catch(() => [] as string[]));
-			if (sessions.some((session) => running.has(session.path))) {
+			return { worktree, projectCwd, sessions, running: sessions.some((session) => running.has(session.path)) };
+		},
+		[store],
+	);
+
+	const remove = useCallback(
+		async ({ worktree, projectCwd, sessions }: RemovalPlan): Promise<boolean> => {
+			let branchDeleted: boolean;
+			try {
+				({ branchDeleted } = await window.vetta.worktrees.remove(worktree.worktreePath, { force: true }));
+			} catch (error) {
+				showToast({
+					variant: "error",
+					title: t("worktreeCleanup.failed"),
+					message: error instanceof Error ? error.message : String(error),
+				});
+				return false;
+			}
+			const paths = sessions.map((session) => session.path);
+			const activePath = store.get(activeSessionAtom)?.sessionPath;
+			if (paths.length > 0) void window.vetta.conversationTags.forgetConversations(paths);
+			await Promise.all(paths.map((path) => deleteSession(projectCwd, path).catch(() => undefined)));
+			if (activePath && paths.includes(activePath)) {
+				store.set(activeSessionAtom, null);
+				void navigate({ to: "/new-session/$cwd", params: { cwd: encodeURIComponent(projectCwd) } });
+			}
+			showToast({
+				variant: "success",
+				title: branchDeleted
+					? t("worktreeCleanup.removedWithBranch", { branch: worktree.branch ?? "" })
+					: t("worktreeCleanup.removed"),
+				message: paths.length > 0 ? t("worktreeCleanup.removedSessions", { count: paths.length }) : "",
+			});
+			return true;
+		},
+		[deleteSession, navigate, store, t],
+	);
+
+	return useMemo(() => ({ inspect, remove }), [inspect, remove]);
+}
+
+/** 从菜单里删一个 worktree：确认框写清会删哪些会话、会不会丢改动。 */
+export function useRemoveWorktree(): (target: CleanupTarget) => Promise<void> {
+	const { t } = useTranslation("chat");
+	const store = useStore();
+	const { inspect, remove } = useWorktreeRemoval();
+
+	return useCallback(
+		async (target: CleanupTarget) => {
+			const plan = await inspect(target);
+			if (!plan) return;
+			if (plan.running) {
 				showToast({ variant: "info", message: t("worktreeCleanup.running") });
 				return;
 			}
-			const branch = worktree.branch ?? t("newSession.worktree.detached");
-			const loss = isFullyApplied(worktree.applied)
-				? t("worktreeCleanup.safe")
-				: worktree.applied?.current && worktree.applied.unresolved > 0
-					? t("worktreeCleanup.unresolved", { count: worktree.applied.unresolved })
-					: worktree.dirty
-						? t("worktreeCleanup.dirty")
-						: null;
+			const { worktree, sessions } = plan;
 			store.set(confirmDialogAtom, {
-				title: t("worktreeCleanup.title", { branch }),
+				title: t("worktreeCleanup.title", { branch: worktree.branch ?? t("newSession.worktree.detached") }),
 				message: [
 					t("worktreeCleanup.message", { path: worktree.worktreePath }),
 					sessions.length > 0 ? t("worktreeCleanup.sessions", { count: sessions.length }) : null,
-					loss,
+					lossNote(t, worktree)?.text,
 				]
 					.filter(Boolean)
 					.join("\n\n"),
 				confirmLabel: t(sessions.length > 0 ? "worktreeCleanup.confirmWithSessions" : "worktreeCleanup.confirm"),
 				variant: "danger",
-				onConfirm: () => void remove(),
+				onConfirm: () => void remove(plan),
 			});
-
-			async function remove(): Promise<void> {
-				let branchDeleted: boolean;
-				try {
-					({ branchDeleted } = await window.vetta.worktrees.remove(removing, { force: true }));
-				} catch (error) {
-					showToast({
-						variant: "error",
-						title: t("worktreeCleanup.failed"),
-						message: error instanceof Error ? error.message : String(error),
-					});
-					return;
-				}
-				const paths = sessions.map((session) => session.path);
-				const activePath = store.get(activeSessionAtom)?.sessionPath;
-				if (paths.length > 0) void window.vetta.conversationTags.forgetConversations(paths);
-				await Promise.all(paths.map((path) => deleteSession(projectCwd, path).catch(() => undefined)));
-				if (activePath && paths.includes(activePath)) {
-					store.set(activeSessionAtom, null);
-					void navigate({ to: "/new-session/$cwd", params: { cwd: encodeURIComponent(projectCwd) } });
-				}
-				showToast({
-					variant: "success",
-					title: branchDeleted ? t("worktreeCleanup.removedWithBranch", { branch }) : t("worktreeCleanup.removed"),
-					message: paths.length > 0 ? t("worktreeCleanup.removedSessions", { count: paths.length }) : "",
-				});
-			}
 		},
-		[deleteSession, navigate, store, t],
+		[inspect, remove, store, t],
 	);
 }
