@@ -69,6 +69,7 @@ interface RemotePluginAssetRequest {
 	readonly revision: string;
 	readonly path: string;
 	readonly offset?: number;
+	readonly length?: number; // 同 file.read：默认且至多 REMOTE_FILE_CHUNK_BYTES，手机在 P2P 上传更小的值
 }
 interface RemotePluginAssetChunk {
 	readonly data: string; // base64，至多 REMOTE_FILE_CHUNK_BYTES
