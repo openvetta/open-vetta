@@ -3,7 +3,9 @@ import VettaKit
 
 /// The one place a project is chosen, rising from the bottom: the desktop's conversations and
 /// every project, most recently active first, with a search once there are many. New Session
-/// picks where to start; Home's filter adds a first row for every session.
+/// picks where to start; Home's filter adds a first row for every session. With custom
+/// workspaces on the desktop, a switcher above the rows picks whose conversations and
+/// projects they list; without any the sheet is just the rows.
 struct ProjectSheet: View {
 	var selection: ProjectScope
 	/// Adds "All Sessions" above the conversations (Home's filter).
@@ -12,26 +14,47 @@ struct ProjectSheet: View {
 	@Environment(AppModel.self) private var model
 	@Environment(\.dismiss) private var dismiss
 	@State private var query = ""
+	/// The workspace the rows show once the user taps a chip; until then the selection's own.
+	@State private var browsing: String?
 
 	private var searching: Bool { !query.trimmingCharacters(in: .whitespaces).isEmpty }
 
 	var body: some View {
-		let projects = ProjectDigest.all(model.sessions, projects: model.projects, conversationCwd: model.conversationCwd)
-			.filter { !searching || HomeSearch.matches($0, query) }
+		let workspaces = model.workspaces
+		let digests = ProjectDigest.all(model.sessions, projects: model.projects, conversationCwd: model.conversationCwd)
+		let current = browsing.map(workspaces.resolve) ?? workspaces.selected(selection, projects: digests)
+		// Searching looks through every workspace; otherwise only the current one's projects.
+		let projects = searching
+			? digests.filter { HomeSearch.matches($0, query) }
+			: workspaces.projects(digests, in: current)
 		NavigationStack {
 			List {
 				if !searching {
+					if workspaces.hasCustom {
+						switcher(workspaces, current: current)
+							.listRowSeparator(.hidden)
+							.listRowBackground(Color.clear)
+							.listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
+					}
 					Section {
 						if offersAll {
 							row(.all, symbol: "tray.full", title: L10n.Home.allSessions, detail: L10n.Home.sessionCount(model.sessions.count))
+							if workspaces.hasCustom {
+								row(.space(current), symbol: "square.stack", title: L10n.Space.allInSpace, detail: L10n.Home.sessionCount(count(.space(current))))
+							}
 						}
-						row(.conversations, symbol: "bubble.left", title: L10n.Home.conversation, detail: L10n.Home.sessionCount(conversationCount))
+						row(.conversations(current), symbol: "bubble.left", title: L10n.Home.conversation, detail: L10n.Home.sessionCount(count(.conversations(current))))
 					}
 				}
 				if !projects.isEmpty {
 					Section(L10n.Home.kindProject) {
 						ForEach(projects) { project in
-							row(.project(project.cwd), symbol: projectSymbol, title: project.name, detail: ProjectRow.detail(project))
+							row(
+								.project(project.cwd),
+								symbol: projectSymbol,
+								title: project.name,
+								detail: ProjectRow.detail(project, workspace: searching && workspaces.hasCustom ? L10n.Space.name(workspaces.workspace(project.spaceId)) : nil)
+							)
 						}
 					}
 				}
@@ -59,17 +82,46 @@ struct ProjectSheet: View {
 	private static func identifier(_ scope: ProjectScope) -> String {
 		switch scope {
 		case .all: "projectSheet.all"
-		case .conversations: "projectSheet.conversations"
+		case let .space(id): "projectSheet.space.\(id)"
+		case let .conversations(id): "projectSheet.conversations.\(id)"
 		case let .project(cwd): "projectSheet.\(cwd)"
 		}
 	}
 
-	private var conversationCount: Int {
-		model.sessions.count { $0.projectCwd == model.conversationCwd }
+	private func count(_ scope: ProjectScope) -> Int {
+		SessionFilter(scope: scope).apply(model.sessions, conversationCwd: model.conversationCwd).count
+	}
+
+	/// One chip per workspace, the main one first. Tapping only changes the rows below.
+	private func switcher(_ workspaces: Workspaces, current: String) -> some View {
+		ScrollView(.horizontal, showsIndicators: false) {
+			HStack(spacing: 8) {
+				ForEach(workspaces.all) { workspace in
+					let chosen = workspace.id == current
+					Button { browsing = workspace.id } label: {
+						HStack(spacing: 6) {
+							SpaceGlyphView(glyph: workspace.glyph)
+							Text(L10n.Space.name(workspace)).lineLimit(1)
+						}
+						.font(.subheadline.weight(.medium))
+						.foregroundStyle(chosen ? Theme.pillInk : Theme.ink2)
+						.padding(.horizontal, 12)
+						.padding(.vertical, 8)
+						.background(chosen ? Theme.pill : Theme.card2, in: .rect(cornerRadius: 10, style: .continuous))
+						.contentShape(.rect)
+					}
+					.buttonStyle(.plain)
+					.accessibilityAddTraits(chosen ? .isSelected : [])
+					.accessibilityIdentifier("projectSheet.workspace.\(workspace.id)")
+				}
+			}
+			.padding(.horizontal, 20)
+		}
+		.accessibilityLabel(L10n.Space.title)
 	}
 
 	private func row(_ scope: ProjectScope, symbol: String, title: String, detail: String) -> some View {
-		let chosen = scope == selection
+		let chosen = scope == model.workspaces.normalized(selection)
 		return Button {
 			onPick(scope)
 			dismiss()
@@ -94,5 +146,17 @@ struct ProjectSheet: View {
 		.buttonStyle(.plain)
 		.accessibilityAddTraits(chosen ? .isSelected : [])
 		.accessibilityIdentifier(Self.identifier(scope))
+	}
+}
+
+/// A workspace's icon: an SF Symbol, or its emoji as text.
+struct SpaceGlyphView: View {
+	var glyph: SpaceGlyph
+
+	var body: some View {
+		switch glyph {
+		case let .symbol(name): Image(systemName: name)
+		case let .text(emoji): Text(emoji)
+		}
 	}
 }

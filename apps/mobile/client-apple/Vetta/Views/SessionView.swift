@@ -44,10 +44,11 @@ struct SessionView: View {
 	/// The first prompt of a new session is still on its way to the desktop.
 	private var starting: Bool { model.isStarting(sessionId) }
 	private var transcript: TranscriptState { model.transcript(id) }
-	/// New Session from here starts in this chat's project; `nil` is the conversations.
-	private var newSessionCwd: String? {
-		guard let cwd = model.session(id)?.projectCwd, cwd != model.conversationCwd else { return nil }
-		return cwd
+	/// New Session from here starts in this chat's project, or in its workspace's conversations.
+	private var newSessionTarget: SessionTarget {
+		guard let session = model.session(id) else { return .mainConversation }
+		if session.projectCwd != model.conversationCwd { return .project(session.projectCwd) }
+		return .conversation(spaceId: session.spaceId)
 	}
 
 	var body: some View {
@@ -222,7 +223,7 @@ struct SessionView: View {
 			}
 			.sharedBackgroundVisibility(.hidden)
 			ToolbarItemGroup(placement: .topBarTrailing) {
-				Button { router.startNewSession(in: newSessionCwd) } label: {
+				Button { router.startNewSession(in: newSessionTarget) } label: {
 					Image(systemName: "square.and.pencil")
 				}
 				.accessibilityLabel(L10n.NewSession.title)

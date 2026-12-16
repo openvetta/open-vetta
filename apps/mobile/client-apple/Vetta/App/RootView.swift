@@ -3,8 +3,8 @@ import VettaKit
 
 /// What the root shows: one session at a time, New Session when there is none.
 enum Slot: Hashable {
-	/// `projectCwd` is chosen up front; `nil` starts in the desktop's conversations.
-	case newSession(projectCwd: String? = nil)
+	/// The target is chosen up front; by default the desktop's main conversations.
+	case newSession(SessionTarget)
 	case session(String)
 }
 
@@ -18,7 +18,7 @@ enum Route: Hashable {
 /// Home as a drawer over it with its own stack.
 @Observable
 final class Router {
-	var slot: Slot = .newSession()
+	var slot: Slot = .newSession(.mainConversation)
 	/// Home's pages, kept while the drawer is closed so it reopens where it was left.
 	var path: [Route] = []
 	var drawerOpen = false
@@ -59,9 +59,9 @@ final class Router {
 		openDrawer()
 	}
 
-	/// A blank New Session in the slot, starting in `projectCwd`.
-	func startNewSession(in projectCwd: String? = nil) {
-		fill(.newSession(projectCwd: projectCwd))
+	/// A blank New Session in the slot, starting at `target`.
+	func startNewSession(in target: SessionTarget = .mainConversation) {
+		fill(.newSession(target))
 	}
 
 	/// Puts `sessionId`'s chat in the slot.
@@ -73,13 +73,13 @@ final class Router {
 	func returnToNewSession(_ start: NewSessionStart, from sessionId: String) {
 		guard slot == .session(sessionId) else { return }
 		failedStart = start
-		withoutAnimation { slot = .newSession(projectCwd: start.projectCwd) }
+		withoutAnimation { slot = .newSession(start.target) }
 	}
 
 	/// Unpaired: nothing of the old desktop stays on screen.
 	func reset() {
 		withoutAnimation {
-			slot = .newSession()
+			slot = .newSession(.mainConversation)
 			path.removeAll()
 			drawerOpen = false
 			showBoard = false
@@ -110,8 +110,8 @@ struct RootView: View {
 		HomeDrawer(enabled: model.paired) {
 			NavigationStack {
 				switch router.slot {
-				case let .newSession(projectCwd):
-					NewSessionView(projectCwd: projectCwd).id(router.slot)
+				case let .newSession(target):
+					NewSessionView(target: target).id(router.slot)
 				case let .session(id):
 					SessionView(sessionId: id).id(id)
 				}
@@ -175,7 +175,7 @@ struct RootView: View {
 		// `-VettaOpenSession new` keeps New Session.
 		.task(id: model.sessionsLoaded) {
 			let arguments = ProcessInfo.processInfo.arguments
-			guard model.sessionsLoaded, router.slot == .newSession(),
+			guard model.sessionsLoaded, router.slot == .newSession(.mainConversation),
 			      let index = arguments.firstIndex(of: "-VettaOpenSession"), index + 1 < arguments.count
 			else { return }
 			let target = arguments[index + 1]

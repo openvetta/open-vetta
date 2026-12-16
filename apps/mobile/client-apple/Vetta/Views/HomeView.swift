@@ -60,6 +60,10 @@ struct HomeView: View {
 			}
 		}
 		.safeAreaBar(edge: .bottom) { bottomBar }
+		// A workspace the desktop has since dropped falls back to the main one.
+		.onChange(of: model.spaces) {
+			filter.scope = model.workspaces.normalized(filter.scope)
+		}
 	}
 
 	private var topBar: some View {
@@ -107,16 +111,26 @@ struct HomeView: View {
 		}
 	}
 
+	/// Where New Session starts, when the filter has chosen a place.
+	private var newSessionDetail: String? {
+		switch (filter.scope, SessionTarget(filter.scope)) {
+		case (.all, _): nil
+		case let (_, .project(cwd)): projectName(cwd)
+		case let (_, .conversation(spaceId)):
+			model.workspaces.hasCustom ? L10n.Space.conversations(in: model.workspaces.workspace(spaceId)) : nil
+		}
+	}
+
 	/// Ways in, as plain icon-and-label rows. One list row, so they sit closer than list rows can.
 	private var entries: some View {
 		VStack(spacing: 0) {
 			EntryRow(
 				symbol: "square.and.pencil",
 				title: L10n.NewSession.title,
-				detail: filter.projectCwd.map(projectName),
+				detail: newSessionDetail,
 				identifier: "home.newSession"
 			) {
-				router.startNewSession(in: filter.projectCwd)
+				router.startNewSession(in: SessionTarget(filter.scope))
 			}
 			EntryRow(symbol: "square.stack.3d.up", title: L10n.Home.taskBoard, identifier: "home.taskBoard") {
 				router.openBoard()
@@ -144,7 +158,7 @@ struct HomeView: View {
 				.bareRow(top: 12, bottom: 4)
 			ForEach(projects) { project in
 				Button { router.path.append(.project(project.cwd)) } label: {
-					ProjectRow(project: project)
+					ProjectRow(project: project, workspace: model.workspaces.hasCustom ? L10n.Space.name(model.workspaces.workspace(project.spaceId)) : nil)
 						.frame(maxWidth: .infinity, alignment: .leading)
 						.contentShape(.rect)
 				}
