@@ -15,6 +15,7 @@ import { selectAtom } from "jotai/utils";
 import type { BrowserCapture } from "../../../shared/browser-capture";
 import type { LastActiveSession } from "./last-active-session-storage";
 import { LAST_ACTIVE_SESSION_STORAGE_KEY, readLastActiveSession } from "./last-active-session-storage";
+import type { RegisteredPromptAttachment } from "./plugin-atoms";
 import { runningSessionPathsAtom } from "./running-sessions-atoms";
 
 export type TeamMemberSummaryEventViewModel = {
@@ -553,6 +554,8 @@ export interface StagedSendInput {
 	attachedImages: AttachedImage[];
 	mentionedFiles: MentionedFile[];
 	appshot: AppshotAttachment | null;
+	/** Plugin prompt attachment snapshot captured when the user submitted the message. */
+	promptAttachment?: RegisteredPromptAttachment | null;
 	selectedModel: string | null;
 	/** Image support of `selectedModel`, captured with it so a later model switch cannot change the payload. */
 	modelSupportsImages?: boolean;
