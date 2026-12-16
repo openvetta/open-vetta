@@ -8,10 +8,16 @@ import type { CodingAgentGoalRuntime } from "./goal-runtime.js";
 import { createGoalTools } from "./tools.js";
 
 const GOAL_INSTRUCTION_PRIORITY = 950;
+/**
+ * The tools an active goal is told to call. Loading them when the goal starts costs one append to the
+ * tool array while the context is short, instead of a tool_search near the end of a long goal.
+ */
+const ACTIVE_GOAL_TOOL_NAMES = ["get_goal", "update_goal"] as const;
 
 export function createCodingAgentGoalFeature(
 	runtime: CodingAgentGoalRuntime,
 	now: () => number,
+	loadTools?: (toolNames: readonly string[], goalId: string) => void,
 ): AgentFeatureDefinition {
 	const tools = createGoalTools(runtime);
 	const startupContext: ContextProvider = {
@@ -35,6 +41,8 @@ export function createCodingAgentGoalFeature(
 		async contribute(context) {
 			context.signal.throwIfAborted();
 			const goal = runtime.readState();
+			// Loading is append-only and idempotent, so the tools stay listed after the goal ends.
+			if (goal?.status === "active") loadTools?.(ACTIVE_GOAL_TOOL_NAMES, goal.goalId);
 			return {
 				tools,
 				...(goal?.status === "active"
