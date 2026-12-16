@@ -129,5 +129,14 @@
 	"dialog": {
 		"selectFiles": "Select Files",
 		"selectFile": "Select File"
+	},
+	"knowledgeBase": {
+		"invalidName": "Invalid name: {{name}}",
+		"invalidPath": "Invalid path: {{path}}",
+		"entryExists": "An item with this name already exists: {{name}}",
+		"baseExists": "A knowledge base with this name already exists: {{name}}",
+		"defaultNotDeletable": "The default knowledge base cannot be deleted",
+		"defaultNotRenamable": "The default knowledge base cannot be renamed",
+		"busy": "The knowledge base is being organized. Try again in a moment"
 	}
 }
