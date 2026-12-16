@@ -2,11 +2,13 @@
 
 import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { confirmDialogAtom } from "@shared/store/atoms";
+import { confirmDialogAtom, projectsAtom, rememberWorktreeSessionProject } from "@shared/store/atoms";
 import { toastsAtom } from "@shared/store/toast-atoms";
 import { createStore, getDefaultStore, Provider } from "jotai";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { WorktreeBadge } from "./WorktreeBadge";
+import { SessionHeaderCrumb } from "./SessionHeaderCrumb";
+
+
 
 vi.mock("react-i18next", () => ({
 	useTranslation: () => ({
@@ -16,8 +18,15 @@ vi.mock("react-i18next", () => ({
 }));
 
 const WORKTREE = "/home/.vetta/worktrees/repo/vetta-abc";
+const PROJECT = "/repo/apps/web";
 
-function mockApi(): { described: string[]; applied: string[]; rename: (branch: string) => void } {
+function Header({ cwd }: { readonly cwd: string }): JSX.Element | null {
+	return <SessionHeaderCrumb cwd={cwd} />;
+}
+
+function mockApi(
+	result = { applied: ["a.ts"], conflicts: ["b.ts"], skipped: [] },
+): { described: string[]; applied: string[]; rename: (branch: string) => void } {
 	const described: string[] = [];
 	const applied: string[] = [];
 	const listeners = new Set<() => void>();
@@ -28,7 +37,9 @@ function mockApi(): { described: string[]; applied: string[]; rename: (branch: s
 			worktrees: {
 				describeSession: async (cwd: string) => {
 					described.push(cwd);
-					return cwd === WORKTREE ? { worktreePath: WORKTREE, branch, managed: true, dirty: true } : null;
+					return cwd === WORKTREE
+						? { worktreePath: WORKTREE, branch, managed: true, dirty: true }
+						: null;
 				},
 				onChanged: (listener: () => void) => {
 					listeners.add(listener);
@@ -36,7 +47,7 @@ function mockApi(): { described: string[]; applied: string[]; rename: (branch: s
 				},
 				applyToProject: async (path: string) => {
 					applied.push(path);
-					return { applied: ["a.ts"], conflicts: ["b.ts"], skipped: [] };
+					return result;
 				},
 			},
 			shell: { showItemInFolder: async () => undefined },
@@ -52,7 +63,9 @@ function mockApi(): { described: string[]; applied: string[]; rename: (branch: s
 	};
 }
 
-afterEach(cleanup);
+afterEach(() => {
+	cleanup();
+});
 beforeEach(() => {
 	vi.stubGlobal(
 		"ResizeObserver",
@@ -64,13 +77,28 @@ beforeEach(() => {
 	);
 });
 
-describe("the worktree badge in the session header", () => {
-	it("stays hidden for a session in the project directory", async () => {
+describe("the project and worktree crumb before the session title", () => {
+	it("names only the project for a session in the project directory", async () => {
 		const { described } = mockApi();
-		render(<WorktreeBadge cwd="/repo" />);
+		const store = createStore();
+		store.set(projectsAtom, [{ cwd: "/repo", name: "Widgets", sessionCount: 1, type: "normal" }]);
+		const { container } = render(
+			<Provider store={store}>
+				<Header cwd="/repo" />
+			</Provider>,
+		);
 		await vi.waitFor(() => expect(described).toEqual(["/repo"]));
 		await act(async () => {});
+		expect(container.textContent).toBe("Widgets/");
 		expect(screen.queryByRole("button")).toBeNull();
+	});
+
+	it("puts the branch between the project and the title for a worktree session", async () => {
+		mockApi();
+		rememberWorktreeSessionProject(WORKTREE, PROJECT);
+		const { container } = render(<Header cwd={WORKTREE} />);
+		await screen.findByRole("button", { name: "worktreeBadge.title vetta/abc" });
+		expect(container.textContent).toBe("web/vetta/abc/");
 	});
 
 	it("applies the worktree to the project directory after confirming, and names the conflicts", async () => {
@@ -78,11 +106,10 @@ describe("the worktree badge in the session header", () => {
 		const store = createStore();
 		render(
 			<Provider store={store}>
-				<WorktreeBadge cwd={WORKTREE} />
+				<Header cwd={WORKTREE} />
 			</Provider>,
 		);
-		const trigger = await screen.findByRole("button", { name: "worktreeBadge.title vetta/abc" });
-		await userEvent.click(trigger);
+		await userEvent.click(await screen.findByRole("button", { name: "worktreeBadge.title vetta/abc" }));
 		await userEvent.click(await screen.findByText("worktreeBadge.apply"));
 
 		const dialog = store.get(confirmDialogAtom);
@@ -98,7 +125,7 @@ describe("the worktree badge in the session header", () => {
 
 	it("shows the name AI gave the branch once the first message renamed it", async () => {
 		const { rename } = mockApi();
-		render(<WorktreeBadge cwd={WORKTREE} />);
+		render(<Header cwd={WORKTREE} />);
 		await screen.findByRole("button", { name: "worktreeBadge.title vetta/abc" });
 
 		await act(async () => rename("vetta/fix-login-timeout"));

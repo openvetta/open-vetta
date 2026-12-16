@@ -14,21 +14,18 @@ import { useTranslation } from "react-i18next";
 import type { SessionWorktree } from "@/shared/worktrees-ipc";
 import { applyWorktreeWithReport } from "./worktree-apply";
 
-/**
- * 会话页顶栏的分支徽标（ADR-0172）：只在会话的运行目录是 worktree 时出现。
- * 菜单里把 worktree 的改动应用到项目目录，或在 Finder 里打开它。
- */
-export function WorktreeBadge({ cwd }: { readonly cwd: string | null }): JSX.Element | null {
-	const { t } = useTranslation("chat");
-	const setConfirm = useSetAtom(confirmDialogAtom);
+/** 会话运行目录所在的 worktree；不在 worktree 里时为 null。新建、删除、AI 改名后自动刷新。 */
+export function useSessionWorktree(cwd: string | null): {
+	readonly worktree: SessionWorktree | null;
+	readonly refresh: () => void;
+} {
 	const [worktree, setWorktree] = useState<SessionWorktree | null>(null);
-	const [applying, setApplying] = useState(false);
-
-	const refresh = useCallback(async () => {
-		if (!cwd) return null;
-		const next = await window.vetta.worktrees.describeSession(cwd).catch(() => null);
-		setWorktree(next);
-		return next;
+	const refresh = useCallback(() => {
+		if (!cwd) return;
+		void window.vetta.worktrees
+			.describeSession(cwd)
+			.catch(() => null)
+			.then(setWorktree);
 	}, [cwd]);
 
 	useEffect(() => {
@@ -51,35 +48,50 @@ export function WorktreeBadge({ cwd }: { readonly cwd: string | null }): JSX.Ele
 		};
 	}, [cwd]);
 
-	const apply = useCallback(
-		async (path: string) => {
-			setApplying(true);
-			try {
-				await applyWorktreeWithReport(t, path);
-			} finally {
-				setApplying(false);
-			}
-		},
-		[t],
-	);
+	return { worktree, refresh };
+}
 
-	if (!worktree) return null;
+/**
+ * 会话页顶栏面包屑里的分支一段（ADR-0172）：只在会话的运行目录是 worktree 时出现。
+ * 不带底色，与项目名、标题之间用斜杠隔开；菜单里把改动应用到项目目录，或在 Finder 里打开它。
+ */
+export function WorktreeBadge({
+	worktree,
+	onOpen,
+}: {
+	readonly worktree: SessionWorktree;
+	/** 菜单打开时调用，好拿到最新的分支与改动状态。 */
+	readonly onOpen?: () => void;
+}): JSX.Element {
+	const { t } = useTranslation("chat");
+	const setConfirm = useSetAtom(confirmDialogAtom);
+	const [applying, setApplying] = useState(false);
+
+	const apply = useCallback(async () => {
+		setApplying(true);
+		try {
+			await applyWorktreeWithReport(t, worktree.worktreePath);
+		} finally {
+			setApplying(false);
+		}
+	}, [t, worktree.worktreePath]);
+
 	const branch = worktree.branch ?? t("newSession.worktree.detached");
 
 	return (
-		<DropdownMenu onOpenChange={(open) => void (open && refresh())}>
+		<DropdownMenu onOpenChange={(open) => open && onOpen?.()}>
 			<DropdownMenuTrigger asChild>
 				<button
 					type="button"
 					title={t("worktreeBadge.title", { branch })}
 					aria-label={t("worktreeBadge.title", { branch })}
-					className="no-drag flex h-7 max-w-[12rem] min-w-0 items-center gap-1.5 rounded-lg px-2 text-[12px] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground data-[state=open]:bg-accent data-[state=open]:text-foreground"
+					className="no-drag flex min-w-0 max-w-[11rem] shrink items-center gap-1 text-[13px] text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:text-foreground data-[state=open]:text-foreground"
 				>
-					<span className="icon-[mdi--source-fork] h-3.5 w-3.5 shrink-0" aria-hidden />
+					<span className="icon-[mdi--source-branch] h-3.5 w-3.5 shrink-0" aria-hidden />
 					<span className="min-w-0 truncate">{branch}</span>
 				</button>
 			</DropdownMenuTrigger>
-			<DropdownMenuContent align="end" className="w-72">
+			<DropdownMenuContent align="start" className="w-72">
 				<DropdownMenuLabel className="truncate font-mono text-[11px] font-normal text-muted-foreground">
 					{worktree.worktreePath}
 				</DropdownMenuLabel>
@@ -91,7 +103,7 @@ export function WorktreeBadge({ cwd }: { readonly cwd: string | null }): JSX.Ele
 							title: t("worktreeBadge.applyConfirmTitle"),
 							message: t("worktreeBadge.applyConfirmMessage", { branch }),
 							confirmLabel: t("worktreeBadge.apply"),
-							onConfirm: () => void apply(worktree.worktreePath),
+							onConfirm: () => void apply(),
 						})
 					}
 					className="items-start gap-2.5 py-1.5"

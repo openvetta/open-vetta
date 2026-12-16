@@ -1,7 +1,12 @@
 import { useSetAtom } from "jotai";
 import { memo, useCallback, useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { pageHeaderImmersiveAtom, pageHeaderLeftActionsAtom, pageHeaderRightSlotAtom } from "@shared/store/atoms";
+import {
+	pageHeaderImmersiveAtom,
+	pageHeaderLeftActionsAtom,
+	pageHeaderLeftSlotAtom,
+	pageHeaderRightSlotAtom,
+} from "@shared/store/atoms";
 import { useActiveSessionRuntimeIds } from "@shared/workspace/active-session-runtime";
 import { createActivityWorkspace } from "@shared/workspace/activity-workspace";
 import type { WorkSurfaceScope } from "@shared/workspace/work-surface";
@@ -15,7 +20,7 @@ import { ConversationHeaderActions } from "@domains/header-actions/ConversationH
 import type { HeaderActionBarItem } from "@vetta-org/theme-ui/chat";
 import { BackgroundTasksBadge } from "./BackgroundTasksBadge";
 import { SandboxGrantsBadge } from "./SandboxGrantsBadge";
-import { WorktreeBadge } from "./WorktreeBadge";
+import { SessionHeaderCrumb } from "./SessionHeaderCrumb";
 import { ChatHeaderNewSessionButton } from "./chat-view/ChatHeaderNewSessionButton";
 import { DefaultChatView, ChatComposer } from "./chat-view/DefaultChatView";
 import { SessionConversation } from "../session-conversation/SessionConversation";
@@ -56,6 +61,7 @@ export function ChatView(props: ChatViewProps): JSX.Element {
 	const setHeaderRightSlot = useSetAtom(pageHeaderRightSlotAtom);
 	const setHeaderLeftActions = useSetAtom(pageHeaderLeftActionsAtom);
 	const setHeaderImmersive = useSetAtom(pageHeaderImmersiveAtom);
+	const setHeaderLeftSlot = useSetAtom(pageHeaderLeftSlotAtom);
 	const workspace = useMemo(
 		() =>
 			createActivityWorkspace(
@@ -121,7 +127,6 @@ export function ChatView(props: ChatViewProps): JSX.Element {
 			<>
 				<BackgroundTasksBadge runtimeIds={runtimeIds} activityWorkspaceId={workspace.id} />
 				<SandboxGrantsBadge runtimeIds={runtimeIds} />
-				<WorktreeBadge cwd={model.cwd ?? null} />
 				<ConversationHeaderActions
 					builtins={builtinHeaderActions}
 					cwd={model.cwd ?? null}
@@ -151,6 +156,13 @@ export function ChatView(props: ChatViewProps): JSX.Element {
 		setHeaderImmersive(true);
 		return () => setHeaderImmersive(false);
 	}, [setHeaderImmersive]);
+
+	// 标题前挂「项目 / 分支 /」：顶栏右侧已经挤满按钮，会话在哪个项目、哪个 worktree 跟标题放一起读。
+	const crumbCwd = model.cwd ?? null;
+	useEffect(() => {
+		setHeaderLeftSlot(<SessionHeaderCrumb cwd={crumbCwd} />);
+		return () => setHeaderLeftSlot(null);
+	}, [crumbCwd, setHeaderLeftSlot]);
 
 	useEffect(() => {
 		setHeaderLeftActions(<ChatHeaderNewSessionButton />);
