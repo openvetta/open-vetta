@@ -32,7 +32,8 @@ export type ToolActivationSource =
 	| { readonly kind: "search"; readonly query: string }
 	| { readonly kind: "call" }
 	| { readonly kind: "skill"; readonly skill: string }
-	| { readonly kind: "inherited"; readonly parentSessionId: string };
+	| { readonly kind: "inherited"; readonly parentSessionId: string }
+	| { readonly kind: "goal"; readonly goalId: string };
 
 export interface ToolDisclosurePartition {
 	/** Tools sent to the provider, with the projected `modelOrder` that fixes their send order. */

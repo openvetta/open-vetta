@@ -1,6 +1,6 @@
 {
 	"name": "@vetta-org/plugin-sdk",
-	"version": "0.3.25",
+	"version": "0.3.26",
 	"type": "module",
 	"main": "./dist/index.js",
 	"types": "./dist/index.d.ts",
@@ -32,7 +32,8 @@
 		"clean": "rm -rf dist docs",
 		"bundle-docs": "node scripts/bundle-docs.mjs",
 		"build": "tsgo -p tsconfig.build.json && node scripts/bundle-docs.mjs",
-		"prepack": "node scripts/bundle-docs.mjs"
+		"prepack": "node scripts/bundle-docs.mjs",
+		"test": "bun ../../../scripts/quality/run-vitest.mjs --run"
 	},
 	"dependencies": {
 		"@vetta-org/capability-sdk": "^0.2.0",

@@ -46,7 +46,7 @@ export function PageHeaderContent({
 							// 左簇被宿主压成 gap-1，按钮组与标题之间再让出 8px。
 							className="mr-2 shrink-0"
 						>
-							<ButtonGroup>
+							<ButtonGroup blur={false} data-chrome-group="true">
 								<ButtonGroupItem
 									title={model.sidebarTriggerTitle}
 									aria-label={model.sidebarTriggerTitle}

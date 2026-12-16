@@ -36,4 +36,19 @@ describe("scheduler approval payload", () => {
 			expect(payload).not.toHaveProperty("agentProfileId");
 		},
 	);
+
+	it("keeps precheck in create payloads and clears it with null in update payloads", () => {
+		const withPrecheck = draftWith({
+			precheckCommand: "git diff --quiet",
+			precheckTimeoutSeconds: 20,
+		});
+		expect(toSchedulerApprovalJsonData(withPrecheck, "create")).toMatchObject({
+			precheck: { command: "git diff --quiet", timeoutSeconds: 20 },
+		});
+		expect(toSchedulerApprovalJsonData(withPrecheck, "update")).toMatchObject({
+			precheck: { command: "git diff --quiet", timeoutSeconds: 20 },
+		});
+		expect(toSchedulerApprovalJsonData(draftWith({}), "update")).toMatchObject({ precheck: null });
+		expect(toSchedulerApprovalJsonData(draftWith({}), "create")).not.toHaveProperty("precheck");
+	});
 });

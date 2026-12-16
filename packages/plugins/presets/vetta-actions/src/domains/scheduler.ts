@@ -143,6 +143,17 @@ const modelSchema = {
 	required: ["key"],
 	additionalProperties: false,
 } as const;
+const precheckSchema = {
+	description:
+		"Optional run condition. Before each trigger the shell command runs in runTarget.projectCwd with the user's environment and full access. Exit code 0 runs the task; any other exit code skips this run (recorded as skipped, reason precheck-failed) without creating a session or calling the model. timeoutSeconds counts a timeout as a failed run; omit for 30 seconds (1-3600).",
+	type: "object",
+	properties: {
+		command: nonBlankStringSchema,
+		timeoutSeconds: { type: "integer", minimum: 1, maximum: 3600 },
+	},
+	required: ["command"],
+	additionalProperties: false,
+} as const;
 const notificationSchema = {
 	description: "Webhook notification. template supports {{name}} {{status}} {{startedAt}} {{duration}} {{reply}} {{error}}.",
 	type: "object",
@@ -162,6 +173,7 @@ const createTaskDataSchema = {
 		schedule: scheduleSchema,
 		runTarget: runTargetSchema,
 		model: modelSchema,
+		precheck: precheckSchema,
 		notification: notificationSchema,
 		enabled: { type: "boolean" },
 	},
@@ -176,6 +188,7 @@ const updateTaskDataSchema = {
 		schedule: scheduleSchema,
 		runTarget: runTargetSchema,
 		model: { anyOf: [modelSchema, { type: "null" }] },
+		precheck: { anyOf: [precheckSchema, { type: "null" }] },
 		notification: { anyOf: [notificationSchema, { type: "null" }] },
 		enabled: { type: "boolean" },
 	},
@@ -303,6 +316,20 @@ const taskExamples: PluginAppActionExample<TaskInput>[] = [
 		},
 	},
 	{
+		description:
+			"Every 5 minutes, check whether the repository has uncommitted changes before starting the model; skip silently when there are none",
+		input: {
+			operation: "create",
+			data: {
+				name: "Review pending changes",
+				prompt: "Review the uncommitted diff and summarize risky changes",
+				schedule: { kind: "interval", everyMinutes: 5, startAt: 1790064000000 },
+				runTarget: { mode: "same-session", projectCwd: "/Users/me/code/app", sessionPath: null },
+				precheck: { command: "git diff --quiet", timeoutSeconds: 30 },
+			},
+		},
+	},
+	{
 		description: "Change only the repeat time and leave other fields alone",
 		input: { operation: "update", taskId: "...", data: { schedule: { kind: "daily", hour: 8, minute: 0 } } },
 	},
@@ -332,7 +359,8 @@ export function registerSchedulerActions(ctx: PluginContext): void {
 						"schedule uses the local time zone: once.at and interval.startAt are millisecond timestamps (interval usually takes the current time); in weekly.weekdays 0 is Sunday; monthly.days accepts \"last\"; custom.cron is a 5-field cron, and do not use custom when one of the other kinds works.",
 						"Omit model to follow the default model on every run; to pin one, use a provider/modelId from models.query list. notification.webhookIds takes ids from webhook.query list, and template can use {{name}} {{status}} {{startedAt}} {{duration}} {{reply}} {{error}}.",
 						"Automations run unattended: always full access and never asking the user questions, so write the prompt as an instruction that can be completed without follow-up questions. Reference a skill as @skill:name at the start of the body.",
-						"When updating a task, submit only the fields the user asked to change; pass null for model / notification to clear them. The system picks the confirmation UI that matches the operation.",
+						"Optional precheck runs a shell command in runTarget.projectCwd before starting the model: exit code 0 runs the task; any other exit code skips this run without creating a session or calling the model, and timeoutSeconds counts a timeout as a failed run (omit for 30 seconds). Use it for cheap polling such as an interval task that only runs when there is work.",
+						"When updating a task, submit only the fields the user asked to change; pass null for model / precheck / notification to clear them. The system picks the confirmation UI that matches the operation.",
 					].join("\n"),
 					actions: [
 						{ id: "scheduler.query", inputSchema: querySchema, examples: queryExamples },

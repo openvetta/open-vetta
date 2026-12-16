@@ -114,6 +114,16 @@ export function NewSessionPageView({
 	// 与装饰件相反——这一枚是功能入口，宁可多测一帧位置也不能有一帧点不到。
 	const optionsSlot = useSlotWidth();
 	const stackProjectSelector = shouldStackProjectSelector(optionsSlot.width);
+	// 分支 chip 住进输入框工具栏左侧（command 按钮右边）：不再与项目/智能体挤在同一行，
+	// 上面那一行只留模式、项目与智能体三枚，装饰件避让后智能体仍然读得清。
+	const worktreeSelector = worktree?.projectCwd ? (
+		<NewSessionWorktreeSelector
+			projectCwd={worktree.projectCwd}
+			choice={worktree.choice}
+			onChange={worktree.onChange}
+			disabled={worktree.progressLabel !== null}
+		/>
+	) : undefined;
 	// hero 仍比位移收得更快：吉祥物层级高于输入栏，淡得慢会在面板前面停留一下。
 	const heroTransition = reduceMotion
 		? { duration: 0 }
@@ -172,7 +182,6 @@ export function NewSessionPageView({
 							targetKey={targetKey}
 							onSelectTarget={onSelectTarget}
 							showProjectSelector={!stackProjectSelector}
-							worktree={stackProjectSelector ? undefined : worktree}
 						/>
 					</motion.div>
 				}
@@ -205,6 +214,7 @@ export function NewSessionPageView({
 								onSend={onSend}
 								onAbort={onAbort}
 								startNewSessionGoal={onStartGoal}
+								toolbarLeading={worktreeSelector}
 								cwdOverride={cwd}
 								onExpandedChange={onCommandPanelExpandedChange}
 								sendPending={
@@ -229,15 +239,6 @@ export function NewSessionPageView({
 										onSelectProject={onSelectProject}
 										onSelectPendingProject={onSelectPendingProject}
 									/>
-									{worktree?.projectCwd ? (
-										<NewSessionWorktreeSelector
-											className="ml-2"
-											projectCwd={worktree.projectCwd}
-											choice={worktree.choice}
-											onChange={worktree.onChange}
-											disabled={worktree.progressLabel !== null}
-										/>
-									) : null}
 								</div>
 							</div>
 						)}

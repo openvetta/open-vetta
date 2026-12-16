@@ -462,6 +462,73 @@ describe("Coding Agent continuation orchestration", () => {
 		expect(continuationTexts[1]).toContain("Automatic continuation #2");
 		await session.dispose();
 	});
+
+	it("keeps the goal system prompt stable during the closing response after update_goal and removes it on the next turn", async () => {
+		const conversationDir = await mkdtemp(join(tmpdir(), "goal-closing-cache-"));
+		temporaryDirectories.push(conversationDir);
+		const calls: Context[] = [];
+		let goalId = "";
+		let responseIndex = 0;
+		const composition = await createCodingAgentRuntimeComposition({
+			conversationDir,
+			modelRegistry: modelRegistry(),
+			initialModel: MODEL,
+			initialThinkingLevel: "off",
+			activation: { mode: "explicit", toolNames: [] },
+			streamFn: (_model, context) => {
+				calls.push(structuredClone(context));
+				const response = [
+					assistantMessage("seed"),
+					toolCallAssistantMessage("call-update-goal", "update_goal", {
+						goal_id: goalId,
+						status: "complete",
+						detail: "Verified all requirements",
+					}),
+					assistantMessage("Goal completed. Summary of changes."),
+					assistantMessage("Normal follow-up response."),
+				][responseIndex++];
+				if (!response) throw new Error("Unexpected extra model call");
+				return new RecordedAssistantStream(response);
+			},
+		});
+		compositions.push(composition);
+		const session = await composition.createSession({
+			sessionId: "goal-closing-cache-session",
+			cwd: conversationDir,
+		});
+		await session.prompt({ text: "seed the persisted session" });
+		const goal = session.invokeExtensionSync?.(CODING_AGENT_GOAL_CREATE, {
+			objective: "Preserve prompt cache on closing summary",
+		});
+		if (!goal) throw new Error("Expected goal extension endpoint");
+		goalId = goal.goalId;
+
+		await session.continue();
+
+		// Call 1 starts the goal and calls update_goal(complete); Call 2 is the closing summary in the same turn.
+		expect(calls).toHaveLength(3);
+		expect(calls[1]?.systemPrompt).toContain("# Goal mode is active");
+		expect(calls[2]?.systemPrompt).toBe(calls[1]?.systemPrompt);
+
+		const afterGoalMessages = await session.readMessages();
+		const goalAssistants = afterGoalMessages.filter(
+			(message): message is AssistantMessage => message.role === "assistant",
+		);
+		expect(goalAssistants).toHaveLength(3);
+		const closingCache = goalAssistants[2]?.usage.promptCache;
+		expect(closingCache?.prefixStatus).toBe("extended");
+		expect(closingCache?.changedSegments).toEqual([]);
+		expect(closingCache?.changedSystemPromptBlocks).toEqual([]);
+		expect(closingCache?.volatileSystemPromptHash).toBe(
+			goalAssistants[1]?.usage.promptCache?.volatileSystemPromptHash,
+		);
+
+		// A new user turn after completion should no longer include active goal instructions.
+		await session.prompt({ text: "follow up question" });
+		expect(calls).toHaveLength(4);
+		expect(calls[3]?.systemPrompt).not.toContain("# Goal mode is active");
+		await session.dispose();
+	});
 });
 
 async function stopHookOutcome(

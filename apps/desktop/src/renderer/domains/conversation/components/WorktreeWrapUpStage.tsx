@@ -65,6 +65,12 @@ export function WorktreeWrapUpStage(): JSX.Element {
 	const sessionCount = plan?.sessions.length ?? 0;
 	const loss = plan ? lossNote(t, plan.worktree) : null;
 	const merged = wrapUp?.reason === "merged";
+	// 收尾只针对 Vetta 建的：删除前留快照，在里面运行的会话保留，之后可以恢复（#165）。
+	const description = merged
+		? "worktreeWrapUp.descriptionMerged"
+		: (wrapUp?.files ?? 0) > 0
+			? "worktreeWrapUp.descriptionApplied"
+			: "worktreeWrapUp.descriptionNothing";
 
 	const removeNow = async (): Promise<void> => {
 		if (!plan) return;
@@ -112,11 +118,7 @@ export function WorktreeWrapUpStage(): JSX.Element {
 					{t(merged ? "worktreeWrapUp.titleMerged" : "worktreeWrapUp.titleApplied")}
 				</DialogPrimitive.Title>
 				<DialogPrimitive.Description className="mt-2 text-[13px] leading-relaxed text-muted-foreground">
-					{merged
-						? t("worktreeWrapUp.descriptionMerged", { count: wrapUp?.files ?? 0 })
-						: (wrapUp?.files ?? 0) > 0
-							? t("worktreeWrapUp.descriptionApplied", { count: wrapUp?.files ?? 0 })
-							: t("worktreeWrapUp.descriptionNothing")}
+					{t(description, { count: wrapUp?.files ?? 0 })}
 				</DialogPrimitive.Description>
 				{loss ? (
 					<p
@@ -152,9 +154,7 @@ export function WorktreeWrapUpStage(): JSX.Element {
 					disabled={busy || !plan || plan.running}
 					onClick={() => void removeNow()}
 				>
-					{t(sessionCount > 0 ? "worktreeWrapUp.removeWithSessions" : "worktreeWrapUp.remove", {
-						count: sessionCount,
-					})}
+					{t("worktreeWrapUp.remove")}
 				</Button>
 				<DialogPrimitive.Close asChild>
 					<Button variant="ghost" size="sm" className="mt-2 w-full" disabled={busy}>

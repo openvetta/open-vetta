@@ -83,6 +83,8 @@ export function NewSessionProjectSelector({
 		<>
 			<ProjectSelectorView
 				className={className}
+				// 项目名任意长，封顶到 12rem 并省略号：给同一行的分支与智能体 chip 留出可读宽度。
+				classNames={{ trigger: "max-w-[12rem]" }}
 				open={open}
 				options={visibleOptions.map((option) => ({
 					cwd: option.cwd,

@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { cleanup, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { InputBarGoalStatus } from "./InputBarGoalStatus";
 
 vi.mock("react-i18next", () => ({
@@ -12,11 +12,30 @@ vi.mock("react-i18next", () => ({
 	}),
 }));
 
+beforeAll(() => {
+	if (typeof globalThis.ResizeObserver === "undefined") {
+		globalThis.ResizeObserver = class ResizeObserver {
+			observe() {}
+			unobserve() {}
+			disconnect() {}
+		};
+	}
+});
+
 afterEach(cleanup);
 
 describe("InputBarGoalStatus", () => {
-	it("keeps the footer summary compact and reveals details and pause on click", async () => {
+	it("opens a StageDialogContent with full prompt, stats, copy action, and pause on click", async () => {
 		const user = userEvent.setup();
+		let copiedText = "";
+		Object.defineProperty(navigator, "clipboard", {
+			configurable: true,
+			value: {
+				writeText: async (text: string) => {
+					copiedText = text;
+				},
+			},
+		});
 		const onPause = vi.fn(async () => true);
 		render(
 			<InputBarGoalStatus
@@ -31,19 +50,27 @@ describe("InputBarGoalStatus", () => {
 		);
 
 		expect(screen.getByText("Ship goal mode")).toBeTruthy();
+		expect(screen.queryByRole("dialog")).toBeNull();
 		expect(screen.queryByText("Checking the remaining tests")).toBeNull();
-		expect(screen.queryByText("goalMode.summary.usage:1000:12:2")).toBeNull();
 
 		await user.click(screen.getByRole("button", { name: "goalMode.summary.groupLabel" }));
+
+		const dialog = screen.getByRole("dialog");
+		expect(dialog.getAttribute("data-slot")).toBe("dialog-stage");
 		expect(screen.getByText("Checking the remaining tests")).toBeTruthy();
-		expect(screen.getByText("goalMode.summary.usage:1000:12:2")).toBeTruthy();
+		expect(screen.getByText("goalMode.stage.durationValue:12")).toBeTruthy();
+		expect(screen.getByText("goalMode.stage.continuationsValue:2")).toBeTruthy();
+
+		await user.click(screen.getByRole("button", { name: "goalMode.actions.copyPrompt" }));
+		expect(copiedText).toBe("Ship goal mode");
+		expect(screen.getByRole("button", { name: "goalMode.actions.copiedPrompt" })).toBeTruthy();
 
 		await user.click(screen.getByRole("button", { name: "goalMode.actions.pause" }));
 		expect(onPause).toHaveBeenCalledOnce();
 		expect(screen.queryByRole("button", { name: "goalMode.actions.resume" })).toBeNull();
 	});
 
-	it("offers resume and clear only after a blocked goal is expanded", async () => {
+	it("offers resume and clear in the stage dialog for a blocked goal and closes after clear", async () => {
 		const user = userEvent.setup();
 		const onResume = vi.fn(async () => true);
 		const onClear = vi.fn(async () => true);
@@ -62,9 +89,11 @@ describe("InputBarGoalStatus", () => {
 		expect(screen.queryByRole("button", { name: "goalMode.actions.resume" })).toBeNull();
 		await user.click(screen.getByRole("button", { name: "goalMode.summary.groupLabel" }));
 		await user.click(screen.getByRole("button", { name: "goalMode.actions.resume" }));
-		await user.click(screen.getByRole("button", { name: "goalMode.actions.clear" }));
 		expect(onResume).toHaveBeenCalledOnce();
+
+		await user.click(screen.getByRole("button", { name: "goalMode.actions.clear" }));
 		expect(onClear).toHaveBeenCalledOnce();
+		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 	});
 });
 

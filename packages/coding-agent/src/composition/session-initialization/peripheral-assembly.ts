@@ -170,6 +170,11 @@ export async function createCodingAgentSessionPeripheralAssembly(
 						...sessionExtensionObservation(CODING_AGENT_GOAL_OBSERVATION, state),
 						source: "extension",
 					}),
+				loadTools: (toolNames, goalId) => {
+					sessionExtensions.services
+						.require(CODING_AGENT_TOOL_DISCLOSURE_RUNTIME)
+						.activate(toolNames, { kind: "goal", goalId });
+				},
 			}),
 			createCodingAgentPlanModeSessionExtension({
 				scenario: options.scenario,

@@ -113,6 +113,46 @@ describe("SchedulerService", () => {
 		expect(stored.tasks).toEqual([]);
 	});
 
+	it("stores, preserves, and clears a precheck, and rejects invalid precheck settings", async () => {
+		const svc = service();
+		const base = {
+			name: "Daily",
+			prompt: "Summarize",
+			schedule: { kind: "daily", hour: 9, minute: 0 } as const,
+			runTarget: { mode: "new-session", projectCwd: "C:/repo" } as const,
+			enabled: true,
+		};
+		const created = await svc.createTask({ ...base, precheck: { command: "git diff --quiet" } });
+		expect(created.precheck).toEqual({ command: "git diff --quiet" });
+
+		await svc.updateTask(created.id, { name: "Renamed" });
+		expect(stored.tasks[0]).toMatchObject({
+			name: "Renamed",
+			precheck: { command: "git diff --quiet" },
+		});
+
+		const updated = await svc.updateTask(created.id, {
+			precheck: { command: "test -f ready", timeoutSeconds: 60 },
+		});
+		expect(updated.precheck).toEqual({ command: "test -f ready", timeoutSeconds: 60 });
+
+		for (const bad of [
+			{ command: "  " },
+			{ command: "ok", timeoutSeconds: 0 },
+			{ command: "ok", timeoutSeconds: 3601 },
+			{ command: "ok", extra: true },
+		]) {
+			await expect(svc.updateTask(created.id, { precheck: bad as never })).rejects.toThrow(
+				"Invalid pre-check settings.",
+			);
+		}
+		await expect(svc.createTask({ ...base, precheck: null as never })).rejects.toThrow("Invalid pre-check settings.");
+		expect(stored.tasks[0]?.precheck).toEqual({ command: "test -f ready", timeoutSeconds: 60 });
+
+		const cleared = await svc.updateTask(created.id, { precheck: null });
+		expect(cleared).not.toHaveProperty("precheck");
+	});
+
 	it("clears a suspension once the target changes and keeps explicit projects as given", async () => {
 		stored.tasks = [
 			{
@@ -134,5 +174,28 @@ describe("SchedulerService", () => {
 
 		expect(task.runTarget).toEqual({ mode: "new-session", projectCwd: "C:/repo" });
 		expect(task.suspendedReason).toBeUndefined();
+	});
+
+	it("creates and updates interval schedules, and rejects invalid interval schedules", async () => {
+		const svc = service();
+		const created = await svc.createTask({
+			name: "Heartbeat",
+			prompt: "Check status",
+			schedule: { kind: "interval", everyMinutes: 15, startAt: 1_700_000_000_000 },
+			runTarget: { mode: "new-session", projectCwd: "C:/repo" },
+			enabled: true,
+		});
+		expect(created.schedule).toEqual({ kind: "interval", everyMinutes: 15, startAt: 1_700_000_000_000 });
+
+		const updated = await svc.updateTask(created.id, {
+			schedule: { kind: "interval", everyMinutes: 60, startAt: 1_700_000_060_000 },
+		});
+		expect(updated.schedule).toEqual({ kind: "interval", everyMinutes: 60, startAt: 1_700_000_060_000 });
+
+		await expect(
+			svc.updateTask(created.id, {
+				schedule: { kind: "interval", everyMinutes: 0, startAt: 1_700_000_060_000 },
+			}),
+		).rejects.toThrow("Invalid automation schedule.");
 	});
 });

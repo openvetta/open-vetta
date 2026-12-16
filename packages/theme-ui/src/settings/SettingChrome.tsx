@@ -27,15 +27,15 @@ export function SettingDescriptionHint({ description }: { description: string })
 			<button
 				type="button"
 				aria-label={description}
-				className="group flex shrink-0 items-center justify-center rounded-full text-muted-foreground/40 outline-none transition-colors hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring"
+				className="group relative flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded-full text-muted-foreground/40 outline-none transition-colors hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring"
 			>
 				<span
 					aria-hidden="true"
-					className="icon-[solar--info-circle-linear] h-3.5 w-3.5 group-hover:hidden"
+					className="icon-[solar--info-circle-linear] h-3.5 w-3.5 opacity-100 transition-opacity group-hover:opacity-0"
 				/>
 				<span
 					aria-hidden="true"
-					className="icon-[solar--info-circle-bold] hidden h-3.5 w-3.5 group-hover:block"
+					className="icon-[solar--info-circle-bold] absolute inset-0 h-3.5 w-3.5 opacity-0 transition-opacity group-hover:opacity-100"
 				/>
 			</button>
 		</Tooltip>
@@ -114,7 +114,7 @@ export function SettingSection({
 			<div
 				id={hasTitle ? undefined : section.id}
 				// 无边框卡片：靠 bg-card 与页面底拉开层次，深浅主题下都不贴一道描边。
-				className="overflow-hidden rounded-xl bg-card [contain:layout_style]"
+				className="overflow-hidden rounded-xl bg-card [contain:layout_style_paint]"
 				data-setting-section-id={section.id}
 			>
 				{children}

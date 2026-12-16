@@ -26,6 +26,11 @@ export const WORKTREES_CHANNELS = {
 	DESCRIBE_DETAILS: "vetta:worktrees:describe-details",
 	LIST_PULL_REQUESTS: "vetta:worktrees:list-pull-requests",
 	CREATE_FROM_PULL_REQUEST: "vetta:worktrees:create-from-pull-request",
+	DESCRIBE_SNAPSHOT: "vetta:worktrees:describe-snapshot",
+	RESTORE_SNAPSHOT: "vetta:worktrees:restore-snapshot",
+	DISCARD_SNAPSHOT: "vetta:worktrees:discard-snapshot",
+	UNDO_APPLY: "vetta:worktrees:undo-apply",
+	HANDOFF: "vetta:worktrees:handoff",
 	/** 主进程推送：有 worktree 新建、删除或分支改了名。 */
 	CHANGED: "vetta:worktrees:changed",
 } as const;
@@ -78,6 +83,8 @@ export interface WorktreeApplied {
 	readonly current: boolean;
 	/** 那次应用留给人或 Agent 去合并、现在还没处理的文件数。 */
 	readonly unresolved: number;
+	/** 那次应用改过项目目录里的文件，还能撤销（只能撤销一次）。 */
+	readonly undoable: boolean;
 }
 
 /** 项目详情页 worktree 管理区的一行。 */
@@ -145,4 +152,69 @@ export interface ApplyToProjectResult {
 	/** 两边都改了、却没法逐行合并的（二进制、一边删了）：项目目录里保持原样。 */
 	readonly unmerged: readonly string[];
 	readonly skipped: readonly string[];
+}
+
+/** 删除前留下快照、会话可以把它恢复回来的 worktree。 */
+export interface WorktreeSnapshotInfo {
+	/** worktree 原来的路径；恢复时建回这里，会话照旧在里面运行。 */
+	readonly worktreePath: string;
+	readonly branch: string | null;
+	/** 快照的时间。 */
+	readonly at: number;
+}
+
+/** 从快照恢复出来的 worktree。 */
+export interface RestoredWorktree {
+	readonly worktreePath: string;
+	/** 恢复后所在的分支；原分支已被挪走或在别处检出时是新开的 `<分支>-restored`。 */
+	readonly branch: string | null;
+}
+
+export interface RemovedWorktreeResult {
+	readonly branchDeleted: boolean;
+	/** 删除前留了快照：里面运行过的会话打开时可以恢复它。 */
+	readonly snapshot: boolean;
+}
+
+export type UndoApplyResult =
+	/** 没有可撤销的：没应用过、已经撤销过，或那次应用没改任何文件。 */
+	| { readonly status: "unavailable" }
+	/** 这些文件在应用之后又被改过，撤销会覆盖这些改动；什么都没动。 */
+	| { readonly status: "changed"; readonly files: readonly string[] }
+	| { readonly status: "undone"; readonly projectRoot: string; readonly restored: readonly string[] };
+
+/** 自动清理 Vetta 建的 worktree（设置 → 存储）。两项都为 null 时不清理。 */
+export interface WorktreeCleanupSettings {
+	/** 每个仓库最多保留几个；超出的按最近使用从旧到新清理。 */
+	readonly maxKept: number | null;
+	/** 闲置超过这么多天就清理。 */
+	readonly idleDays: number | null;
+}
+
+export const WORKTREE_CLEANUP_OFF: WorktreeCleanupSettings = { maxKept: null, idleDays: null };
+export const WORKTREE_CLEANUP_MAX_KEPT_CHOICES = [3, 5, 10, 20] as const;
+export const WORKTREE_CLEANUP_IDLE_DAYS_CHOICES = [3, 7, 14, 30] as const;
+
+/** 配置里读回的清理设置：只认正整数，其余当作不限。 */
+export function normalizeWorktreeCleanup(value: unknown): WorktreeCleanupSettings {
+	const fields = typeof value === "object" && value !== null ? (value as Record<string, unknown>) : {};
+	const positive = (field: unknown): number | null =>
+		typeof field === "number" && Number.isInteger(field) && field > 0 ? field : null;
+	return { maxKept: positive(fields.maxKept), idleDays: positive(fields.idleDays) };
+}
+
+/** 把会话搬到哪里：一个 worktree（与项目目录在同一提交上，新建的就是），或搬回项目目录。 */
+export type SessionHandoffTarget =
+	| { readonly kind: "worktree"; readonly worktreePath: string }
+	| { readonly kind: "project" };
+
+export interface SessionHandoffResult {
+	/** 会话现在的运行目录。 */
+	readonly cwd: string;
+	/** 会话列在哪个项目下，搬前搬后都一样。 */
+	readonly projectCwd: string;
+	/** 搬进 worktree 时，从项目目录复制过去的未提交改动。 */
+	readonly carried: readonly string[];
+	/** 搬回项目目录时，先把 worktree 应用到项目目录的结果。 */
+	readonly apply: ApplyToProjectResult | null;
 }

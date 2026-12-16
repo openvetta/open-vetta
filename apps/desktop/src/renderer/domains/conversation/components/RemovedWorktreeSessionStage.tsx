@@ -1,14 +1,17 @@
 import { useProjectActions } from "@domains/project/hooks/useProjects";
+import { discardSnapshotIfUnused } from "@domains/project/services/worktree-session-delete";
 import { Button } from "@shared/components/ui/button";
 import { pathBasename } from "@shared/lib/utils";
-import { projectsAtom, sessionDisplayLabel, sessionsMapAtom } from "@shared/store/atoms";
+import { openSessionFnRef, projectsAtom, sessionDisplayLabel, sessionsMapAtom } from "@shared/store/atoms";
 import { showToast } from "@shared/store/toast-atoms";
 import { StageDialogContent } from "@vetta-org/theme-ui/shared";
-import { atom, useAtom, useAtomValue } from "jotai";
+import { atom, useAtom, useAtomValue, useStore } from "jotai";
 import { Dialog as DialogPrimitive } from "radix-ui";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import type { WorktreeSnapshotInfo } from "@/shared/worktrees-ipc";
 import { WorktreePath, WorktreeStageCard, WorktreeStageRow } from "./WorktreeStageCard";
+import { restoreRemovedWorktree } from "./worktree-restore";
 
 /** 打开时发现运行目录（worktree）已被删除的会话。 */
 export interface RemovedWorktreeSession {
@@ -23,7 +26,8 @@ export const removedWorktreeSessionAtom = atom<RemovedWorktreeSession | null>(nu
 
 /**
  * 会话所在的 worktree 已删除（ADR-0172）：打开它时先回到项目的新会话页，再用一个舞台说明原因。
- * 左边一张卡片写清是哪个会话、哪个 worktree，右边一键删除；也可以先留着。
+ * 左边一张卡片写清是哪个会话、哪个 worktree。删除前留了快照的（#165），右边首选「恢复 worktree 并继续」：
+ * 在原路径建回 worktree 与未提交的改动，再打开会话；也可以删除会话（没有别的会话用这个快照时一并丢掉），或先留着。
  */
 export function RemovedWorktreeSessionStage(): JSX.Element {
 	const { t } = useTranslation("chat");
@@ -31,7 +35,25 @@ export function RemovedWorktreeSessionStage(): JSX.Element {
 	const sessionsMap = useAtomValue(sessionsMapAtom);
 	const projects = useAtomValue(projectsAtom);
 	const { deleteSession } = useProjectActions();
+	const store = useStore();
 	const [busy, setBusy] = useState(false);
+	const [snapshot, setSnapshot] = useState<WorktreeSnapshotInfo | null>(null);
+	const [progress, setProgress] = useState<string | null>(null);
+
+	useEffect(() => {
+		setSnapshot(null);
+		if (!removed) return;
+		let cancelled = false;
+		void window.vetta.worktrees
+			.describeSnapshot(removed.worktreeCwd)
+			.catch(() => null)
+			.then((found) => {
+				if (!cancelled) setSnapshot(found);
+			});
+		return () => {
+			cancelled = true;
+		};
+	}, [removed]);
 
 	const label = useMemo(() => {
 		if (!removed) return "";
@@ -47,7 +69,10 @@ export function RemovedWorktreeSessionStage(): JSX.Element {
 		return projects.find((project) => project.cwd === removed.projectCwd)?.name ?? pathBasename(removed.projectCwd);
 	}, [projects, removed]);
 
-	const run = async (action: (target: RemovedWorktreeSession) => Promise<void>): Promise<void> => {
+	const run = async (
+		action: (target: RemovedWorktreeSession) => Promise<void>,
+		failure: "removedWorktree.failed" | "removedWorktree.restoreFailed",
+	): Promise<void> => {
 		if (!removed) return;
 		setBusy(true);
 		try {
@@ -56,12 +81,48 @@ export function RemovedWorktreeSessionStage(): JSX.Element {
 		} catch (error) {
 			showToast({
 				variant: "error",
-				title: t("removedWorktree.failed"),
+				title: t(failure),
 				message: error instanceof Error ? error.message : String(error),
 			});
 		} finally {
 			setBusy(false);
+			setProgress(null);
 		}
+	};
+
+	const deleteIt = async (target: RemovedWorktreeSession): Promise<void> => {
+		await deleteSession(target.projectCwd, target.sessionPath);
+		const remaining = [...store.get(sessionsMapAtom).values()]
+			.flat()
+			.filter((session) => session.path !== target.sessionPath);
+		await discardSnapshotIfUnused(window.vetta.worktrees, target.worktreeCwd, remaining);
+	};
+
+	const restoreIt = async (target: RemovedWorktreeSession): Promise<void> => {
+		if (!snapshot) return;
+		setProgress(t("removedWorktree.restoring"));
+		const outcome = await restoreRemovedWorktree(window.vetta.worktrees, snapshot.worktreePath, (command) =>
+			setProgress(t("removedWorktree.runningSetup", { command })),
+		);
+		await openSessionFnRef.current?.(target.projectCwd, target.sessionPath);
+		showToast(
+			outcome.failedCommand
+				? {
+						variant: "warning",
+						title: t("removedWorktree.restored"),
+						message: t("removedWorktree.setupFailed", { command: outcome.failedCommand }),
+					}
+				: outcome.setupSkipped
+					? { variant: "info", title: t("removedWorktree.restored"), message: t("removedWorktree.setupSkipped") }
+					: {
+							variant: "success",
+							title: t("removedWorktree.restored"),
+							message:
+								outcome.restored.branch && outcome.restored.branch !== snapshot.branch
+									? t("removedWorktree.restoredOnBranch", { branch: outcome.restored.branch })
+									: "",
+						},
+		);
 	};
 
 	return (
@@ -93,14 +154,30 @@ export function RemovedWorktreeSessionStage(): JSX.Element {
 					{t("removedWorktree.title")}
 				</DialogPrimitive.Title>
 				<DialogPrimitive.Description className="mt-2 text-[13px] leading-relaxed text-muted-foreground">
-					{t("removedWorktree.description")}
+					{t(snapshot ? "removedWorktree.descriptionSnapshot" : "removedWorktree.description")}
 				</DialogPrimitive.Description>
+				{progress ? (
+					<p role="status" className="mt-3 truncate text-[12px] leading-relaxed text-muted-foreground">
+						{progress}
+					</p>
+				) : null}
 
+				{snapshot ? (
+					<Button
+						variant="primary"
+						className="mt-7 w-full"
+						disabled={busy}
+						onClick={() => void run(restoreIt, "removedWorktree.restoreFailed")}
+					>
+						{t("removedWorktree.restore")}
+					</Button>
+				) : null}
 				<Button
-					variant="destructive"
-					className="mt-7 w-full"
+					variant={snapshot ? "ghost" : "destructive"}
+					size={snapshot ? "sm" : undefined}
+					className={snapshot ? "mt-2 w-full text-destructive hover:text-destructive" : "mt-7 w-full"}
 					disabled={busy}
-					onClick={() => void run((target) => deleteSession(target.projectCwd, target.sessionPath))}
+					onClick={() => void run(deleteIt, "removedWorktree.failed")}
 				>
 					{t("removedWorktree.delete")}
 				</Button>

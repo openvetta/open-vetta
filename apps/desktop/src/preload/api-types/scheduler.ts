@@ -12,6 +12,7 @@ export type {
 	AutomationMonthDay,
 	AutomationNotification,
 	AutomationNotifyWhen,
+	AutomationPrecheck,
 	AutomationRecordStatus,
 	AutomationRunTarget,
 	AutomationRunTargetMode,

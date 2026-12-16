@@ -1,6 +1,6 @@
 {
 	"name": "@vetta-org/theme-ui",
-	"version": "0.4.0",
+	"version": "0.5.1",
 	"type": "module",
 	"sideEffects": [
 		"**/*.css"
@@ -891,7 +891,7 @@
 		"@lobehub/icons-static-svg": "1.95.0",
 		"@tanstack/react-virtual": "^3.14.26",
 		"@vetta-org/theme-sdk": "^0.3.0",
-		"@vetta-org/ui": "^0.1.4",
+		"@vetta-org/ui": "^0.1.5",
 		"codemirror": "^6.0.2",
 		"katex": "^0.18.7",
 		"mdast-util-from-markdown": "^2.0.3",

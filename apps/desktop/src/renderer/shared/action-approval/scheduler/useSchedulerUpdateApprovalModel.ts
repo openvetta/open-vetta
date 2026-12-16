@@ -1,9 +1,9 @@
-import { automationDraftFrom } from "@domains/scheduler/automation-draft";
+import { type AutomationDraftDefaults, automationDraftFrom } from "@domains/scheduler/automation-draft";
 import { useAutomationDraftDefaults } from "@domains/scheduler/hooks/useAutomationDraftDefaults";
 import type { AutomationTaskPatch } from "@preload/api";
 import { type ScheduledTask, scheduledTasksAtom } from "@shared/store/atoms";
 import { useAtomValue } from "jotai";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useActionApproval } from "../useActionApproval";
 import { type SchedulerEditableData, toSchedulerApprovalJsonData } from "./SchedulerApprovalFields";
@@ -24,114 +24,183 @@ export interface SchedulerUpdateApprovalModel {
 	readonly drawer: SchedulerEditApprovalDrawerViewProps;
 }
 
+interface ApprovalSessionState {
+	readonly approvalId: string | null;
+	readonly task: ScheduledTask | undefined;
+	readonly data: SchedulerEditableData | null;
+	readonly loading: boolean;
+	readonly loadError: string | null;
+}
+
+const EMPTY_SESSION: ApprovalSessionState = {
+	approvalId: null,
+	task: undefined,
+	data: null,
+	loading: false,
+	loadError: null,
+};
+
+/** 当前任务叠加 agent 提交的补丁；补丁里的 null 表示清除该可选项。 */
+function mergeTaskWithPatch(
+	task: ScheduledTask,
+	patch: AutomationTaskPatch,
+	defaults: AutomationDraftDefaults,
+): SchedulerEditableData {
+	// agentProfileId 不在 action 的数据结构里：这里始终沿用任务原有的设置。
+	const { model, notification, precheck, agentProfileId: _agentProfileId, ...rest } = patch;
+	return automationDraftFrom(
+		{
+			...task,
+			...rest,
+			model: model === null ? undefined : (model ?? task.model),
+			precheck: precheck === null ? undefined : (precheck ?? task.precheck),
+			notification: notification === null ? undefined : (notification ?? task.notification),
+		},
+		defaults,
+	);
+}
+
 export function useSchedulerUpdateApprovalModel(): SchedulerUpdateApprovalModel | null {
 	const approval = useActionApproval("scheduler.update");
 	const tasks = useAtomValue(scheduledTasksAtom);
 	const { t } = useTranslation("common");
 	const defaults = useAutomationDraftDefaults();
+
+	const approvalId = approval?.request.approvalId ?? null;
 	const input = (approval?.request.input as unknown as UpdateTaskInput | undefined) ?? null;
-	const cachedTask = input ? tasks.find((candidate) => candidate.id === input.taskId) : undefined;
-	const [task, setTask] = useState<ScheduledTask | undefined>(cachedTask);
-	const [loading, setLoading] = useState(!cachedTask && !!approval);
-	const [loadError, setLoadError] = useState<string | null>(null);
 
-	// 当前任务叠加 agent 提交的补丁；补丁里的 null 表示清除该可选项。
-	const initialData = useMemo<SchedulerEditableData | null>(() => {
-		if (!task || !input) return null;
-		// agentProfileId 不在 action 的数据结构里：这里始终沿用任务原有的设置。
-		const { model, notification, agentProfileId: _agentProfileId, ...rest } = input.data;
-		return automationDraftFrom(
-			{
-				...task,
-				...rest,
-				model: model === null ? undefined : (model ?? task.model),
-				notification: notification === null ? undefined : (notification ?? task.notification),
-			},
-			defaults,
-		);
-	}, [defaults, input, task]);
+	const inputRef = useRef(input);
+	inputRef.current = input;
+	const tasksRef = useRef(tasks);
+	tasksRef.current = tasks;
+	const defaultsRef = useRef(defaults);
+	defaultsRef.current = defaults;
+	const tRef = useRef(t);
+	tRef.current = t;
 
-	const [data, setData] = useState<SchedulerEditableData | null>(null);
+	const [session, setSession] = useState<ApprovalSessionState>(EMPTY_SESSION);
 
+	// 严格按 approvalId 初始化一次表单状态，避免倒计时/atom/defaults 引用刷新触发重置或循环渲染。
 	useEffect(() => {
-		setTask(cachedTask);
-		setLoading(!cachedTask && !!approval);
-		setLoadError(null);
-		setData(null);
-	}, [approval?.request.approvalId, cachedTask, approval]);
+		const currentInput = inputRef.current;
+		if (!approvalId || !currentInput) {
+			setSession(EMPTY_SESSION);
+			return;
+		}
 
-	useEffect(() => {
-		if (!approval || !input) return;
+		const cachedTask = tasksRef.current.find((candidate) => candidate.id === currentInput.taskId);
 		console.info(
 			`[action-approval:scheduler.update] request ${JSON.stringify({
-				approvalId: approval.request.approvalId,
-				input,
+				approvalId,
+				input: currentInput,
 				cachedTaskCount: cachedTask ? 1 : 0,
 				cachedTask,
 			})}`,
 		);
-	}, [approval, cachedTask, input]);
 
-	useEffect(() => {
-		if (!approval || !input) return;
 		if (cachedTask) {
+			const mergedData = mergeTaskWithPatch(cachedTask, currentInput.data, defaultsRef.current);
 			console.info(
 				`[action-approval:scheduler.update] source ${JSON.stringify({
-					approvalId: approval.request.approvalId,
+					approvalId,
 					source: "atom",
 					task: cachedTask,
 				})}`,
 			);
+			console.info(
+				`[action-approval:scheduler.update] merged ${JSON.stringify({
+					approvalId,
+					currentTask: cachedTask,
+					agentPatch: currentInput.data,
+					mergedData,
+				})}`,
+			);
+			setSession({
+				approvalId,
+				task: cachedTask,
+				data: mergedData,
+				loading: false,
+				loadError: null,
+			});
 			return;
 		}
+
 		let cancelled = false;
+		setSession({
+			approvalId,
+			task: undefined,
+			data: null,
+			loading: true,
+			loadError: null,
+		});
+
 		void window.vetta.scheduler
 			.getTasks()
 			.then((listed) => {
 				if (cancelled) return;
-				const currentTask = listed.find((candidate) => candidate.id === input.taskId);
+				const currentTask = listed.find((candidate) => candidate.id === currentInput.taskId);
 				console.info(
 					`[action-approval:scheduler.update] query ${JSON.stringify({
-						approvalId: approval.request.approvalId,
-						requestedTaskId: input.taskId,
+						approvalId,
+						requestedTaskId: currentInput.taskId,
 						returnedTaskIds: listed.map((candidate) => candidate.id),
 						matchedTask: currentTask,
 					})}`,
 				);
-				setTask(currentTask);
-				if (!currentTask) setLoadError(t("schedulerApproval.updateNotFound"));
+				if (!currentTask) {
+					setSession({
+						approvalId,
+						task: undefined,
+						data: null,
+						loading: false,
+						loadError: tRef.current("schedulerApproval.updateNotFound"),
+					});
+					return;
+				}
+				const mergedData = mergeTaskWithPatch(currentTask, currentInput.data, defaultsRef.current);
+				console.info(
+					`[action-approval:scheduler.update] merged ${JSON.stringify({
+						approvalId,
+						currentTask,
+						agentPatch: currentInput.data,
+						mergedData,
+					})}`,
+				);
+				setSession({
+					approvalId,
+					task: currentTask,
+					data: mergedData,
+					loading: false,
+					loadError: null,
+				});
 			})
 			.catch((error: unknown) => {
 				console.error(
 					`[action-approval:scheduler.update] query-failed ${JSON.stringify({
-						approvalId: approval.request.approvalId,
-						requestedTaskId: input.taskId,
+						approvalId,
+						requestedTaskId: currentInput.taskId,
 						error,
 					})}`,
 				);
-				if (!cancelled) setLoadError(t("schedulerApproval.updateLoadFailed"));
-			})
-			.finally(() => {
-				if (!cancelled) setLoading(false);
+				if (!cancelled) {
+					setSession({
+						approvalId,
+						task: undefined,
+						data: null,
+						loading: false,
+						loadError: tRef.current("schedulerApproval.updateLoadFailed"),
+					});
+				}
 			});
+
 		return () => {
 			cancelled = true;
 		};
-	}, [approval, cachedTask, input, t]);
+	}, [approvalId]);
 
-	useEffect(() => {
-		if (!initialData) return;
-		setData(initialData);
-		if (!approval) return;
-		console.info(
-			`[action-approval:scheduler.update] merged ${JSON.stringify({
-				approvalId: approval.request.approvalId,
-				currentTask: task,
-				agentPatch: input?.data,
-				mergedData: initialData,
-			})}`,
-		);
-	}, [approval, initialData, input?.data, task]);
+	const handleChange = useCallback((nextData: SchedulerEditableData) => {
+		setSession((prev) => (prev.approvalId ? { ...prev, data: nextData } : prev));
+	}, []);
 
 	if (!approval || !input) return null;
 
@@ -144,7 +213,8 @@ export function useSchedulerUpdateApprovalModel(): SchedulerUpdateApprovalModel 
 		permission: t("actionApproval.permission", { permission: request.permission }),
 	};
 
-	if (loading) {
+	const isSessionCurrent = session.approvalId === request.approvalId;
+	if (!isSessionCurrent || session.loading) {
 		return {
 			approvalId: request.approvalId,
 			phase: "loading",
@@ -160,14 +230,14 @@ export function useSchedulerUpdateApprovalModel(): SchedulerUpdateApprovalModel 
 		};
 	}
 
-	if (!task || !initialData || !data) {
+	if (!session.task || !session.data) {
 		return {
 			approvalId: request.approvalId,
 			phase: "not_found",
 			drawer: {
 				title: t("schedulerApproval.updateTitle"),
 				description: request.summary,
-				loadError,
+				loadError: session.loadError,
 				responding,
 				countdown: approval.countdown.formatted,
 				labels: baseLabels,
@@ -176,25 +246,26 @@ export function useSchedulerUpdateApprovalModel(): SchedulerUpdateApprovalModel 
 		};
 	}
 
+	const currentData = session.data;
 	return {
 		approvalId: request.approvalId,
 		phase: "ready",
 		drawer: {
 			title: t("schedulerApproval.updateTitle"),
 			description: request.summary,
-			value: data,
+			value: currentData,
 			taskId: input.taskId,
 			error,
 			responding,
 			countdown: approval.countdown.formatted,
 			labels: baseLabels,
-			onChange: setData,
+			onChange: handleChange,
 			onReject: reject,
 			onSubmit: () => {
 				const approvedInput = {
 					operation: "update" as const,
 					taskId: input.taskId,
-					data: toSchedulerApprovalJsonData(data, "update"),
+					data: toSchedulerApprovalJsonData(currentData, "update"),
 					approvalUi: input.approvalUi ?? "scheduler.update",
 				};
 				console.info(

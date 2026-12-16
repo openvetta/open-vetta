@@ -17,6 +17,7 @@ import {
 } from "../../shared/i18n/config.js";
 import {
 	notify as enAutomationNotify,
+	precheck as enAutomationPrecheck,
 	suspended as enAutomationSuspended,
 } from "../../shared/i18n/locales/en/automation.json";
 import { manageApproval as enCommonManageApproval } from "../../shared/i18n/locales/en/common.json";
@@ -25,6 +26,7 @@ import { whTestText as enWhTestText, whTestTitle as enWhTestTitle } from "../../
 import enSkills from "../../shared/i18n/locales/en/skills.json";
 import {
 	notify as zhAutomationNotify,
+	precheck as zhAutomationPrecheck,
 	suspended as zhAutomationSuspended,
 } from "../../shared/i18n/locales/zh/automation.json";
 import { manageApproval as zhCommonManageApproval } from "../../shared/i18n/locales/zh/common.json";
@@ -40,6 +42,7 @@ const mainResources = {
 		main: zhMain,
 		automation: {
 			notify: zhAutomationNotify,
+			precheck: zhAutomationPrecheck,
 			suspended: zhAutomationSuspended,
 		},
 		skills: zhSkills,
@@ -57,6 +60,7 @@ const mainResources = {
 		main: enMain,
 		automation: {
 			notify: enAutomationNotify,
+			precheck: enAutomationPrecheck,
 			suspended: enAutomationSuspended,
 		},
 		skills: enSkills,

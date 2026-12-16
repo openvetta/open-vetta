@@ -23,7 +23,7 @@ export function SessionStatusIcon({
 			<span
 				data-session-leading-icon="true"
 				data-session-waiting="true"
-				className="icon-[solar--question-circle-bold] h-3.5 w-3.5 shrink-0 text-amber-500 motion-safe:animate-pulse"
+				className="vetta-live-pulse icon-[solar--question-circle-bold] h-3.5 w-3.5 shrink-0 text-amber-500"
 			/>
 		);
 	}
@@ -32,7 +32,7 @@ export function SessionStatusIcon({
 			<span
 				data-session-leading-icon="true"
 				className={cn(
-					"project-running-icon icon-[solar--refresh-linear] h-3.5 w-3.5 shrink-0 animate-spin",
+					"project-running-icon vetta-live-spin icon-[solar--refresh-linear] h-3.5 w-3.5 shrink-0",
 					active ? "text-primary" : "text-muted-foreground",
 				)}
 			/>

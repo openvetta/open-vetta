@@ -530,6 +530,41 @@ describe("DesktopConversationService remote projects", () => {
 
 		expect(createSession).toHaveBeenCalledWith(expect.objectContaining({ executionMode: "full-access" }));
 	});
+
+	it("notifies session list listeners immediately after forking a remote session", async () => {
+		const root = await createTemporaryRoot();
+		const forkedPath = join(root, "forked-session.conversation.jsonl");
+		await writeFile(
+			forkedPath,
+			`${JSON.stringify({ recordType: "conversation.header", schemaVersion: 2, sessionId: "fork-1", createdAt: 1, cwd: "ssh://host-1/srv/app" })}\n`,
+			"utf8",
+		);
+		const forkCalls: Array<{ sessionId: string; entryId: string }> = [];
+		const runtime = {
+			forkSession: async (sessionId: string, entryId: string) => {
+				forkCalls.push({ sessionId, entryId });
+				return { path: forkedPath, text: "hello" };
+			},
+		} as unknown as RuntimeHost;
+		const service = new DesktopConversationService(runtime);
+		const events: Array<{ cwd: string; sessionPath: string }> = [];
+		const unsubscribe = onConversationListChanged((event) => {
+			events.push({ cwd: event.cwd, sessionPath: event.sessionPath });
+		});
+
+		try {
+			const result = await service.forkSession("session-1", "entry-1", "ssh://host-1/srv/app");
+			expect(result).toEqual({ path: forkedPath, text: "hello" });
+			expect(forkCalls).toEqual([{ sessionId: "session-1", entryId: "entry-1" }]);
+			expect(events).toEqual([{ cwd: "ssh://host-1/srv/app", sessionPath: forkedPath }]);
+
+			events.length = 0;
+			await service.forkSession("session-1", "entry-1");
+			expect(events).toEqual([{ cwd: "ssh://host-1/srv/app", sessionPath: forkedPath }]);
+		} finally {
+			unsubscribe();
+		}
+	});
 });
 
 async function createTemporaryRoot(): Promise<string> {

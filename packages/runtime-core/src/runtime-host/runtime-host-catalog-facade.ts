@@ -49,6 +49,21 @@ export class RuntimeHostCatalogFacade {
 		await this.requireCatalog().deleteSessionArtifacts(sessionPath);
 	}
 
+	/**
+	 * 改会话的运行目录。活动中的会话先放下，下次打开时按新目录重建；
+	 * 与改名同属改写会话元数据，沿用 rename 能力判定。
+	 */
+	async relocateSession(sessionPath: string, cwd: string): Promise<void> {
+		await this.assertCapability(sessionPath, "rename");
+		const catalog = this.requireCatalog();
+		if (!catalog.relocateSession) {
+			throw runtimeError("INVALID_REQUEST", `Session does not support relocation: ${sessionPath}`, false, "runtime");
+		}
+		const existing = this.options.sessionLifecycle.findBySessionPath(sessionPath);
+		if (existing) await this.options.sessionLifecycle.disposeSession(existing.sessionId);
+		await catalog.relocateSession(sessionPath, cwd);
+	}
+
 	async renameSession(sessionPath: string, name: string): Promise<void> {
 		await this.assertCapability(sessionPath, "rename");
 		const existing = this.options.sessionLifecycle.findBySessionPath(sessionPath);

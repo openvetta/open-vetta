@@ -9,7 +9,16 @@ export function createWorktreesApi(ipc: IpcRenderer): Pick<DesktopApi, "worktree
 			create: (input) => ipc.invoke(WORKTREES_CHANNELS.CREATE, input),
 			describeSession: (sessionCwd) => ipc.invoke(WORKTREES_CHANNELS.DESCRIBE_SESSION, sessionCwd),
 			remove: (worktreePath, options) =>
-				ipc.invoke(WORKTREES_CHANNELS.REMOVE, worktreePath, options?.force === true, options?.projectCwd),
+				ipc.invoke(
+					WORKTREES_CHANNELS.REMOVE,
+					worktreePath,
+					options?.force === true,
+					options?.projectCwd,
+					options?.snapshot === true,
+				),
+			describeSnapshot: (sessionCwd) => ipc.invoke(WORKTREES_CHANNELS.DESCRIBE_SNAPSHOT, sessionCwd),
+			restoreSnapshot: (worktreePath) => ipc.invoke(WORKTREES_CHANNELS.RESTORE_SNAPSHOT, worktreePath),
+			discardSnapshot: (worktreePath) => ipc.invoke(WORKTREES_CHANNELS.DISCARD_SNAPSHOT, worktreePath),
 			readSetup: (worktreePath) => ipc.invoke(WORKTREES_CHANNELS.READ_SETUP, worktreePath),
 			approveSetup: (worktreePath, hash) => ipc.invoke(WORKTREES_CHANNELS.APPROVE_SETUP, worktreePath, hash),
 			copySetupFiles: (worktreePath) => ipc.invoke(WORKTREES_CHANNELS.COPY_SETUP_FILES, worktreePath),
@@ -17,6 +26,9 @@ export function createWorktreesApi(ipc: IpcRenderer): Pick<DesktopApi, "worktree
 				ipc.invoke(WORKTREES_CHANNELS.RUN_SETUP_COMMAND, worktreePath, index),
 			applyToProject: (worktreePath) => ipc.invoke(WORKTREES_CHANNELS.APPLY_TO_PROJECT, worktreePath),
 			takeSettledMerge: () => ipc.invoke(WORKTREES_CHANNELS.TAKE_SETTLED_MERGE),
+			handoff: (sessionPath, target) => ipc.invoke(WORKTREES_CHANNELS.HANDOFF, sessionPath, target),
+			undoApply: (worktreePath, options) =>
+				ipc.invoke(WORKTREES_CHANNELS.UNDO_APPLY, worktreePath, options?.force === true),
 			describeDetails: (projectCwd) => ipc.invoke(WORKTREES_CHANNELS.DESCRIBE_DETAILS, projectCwd),
 			listPullRequests: (projectCwd) => ipc.invoke(WORKTREES_CHANNELS.LIST_PULL_REQUESTS, projectCwd),
 			createFromPullRequest: (projectCwd, number) =>

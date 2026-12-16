@@ -67,10 +67,15 @@ describe("useChatViewModel 引用稳定性", () => {
 		expect(result.current.model.isStreaming).toBe(true);
 	});
 
-	it("追加消息（非空→非空）不改变 actions / header 引用", () => {
-		const { result, rerender } = renderHook(() => useChatViewModel());
+	it("追加消息（非空→非空）不触发 useChatViewModel 重渲染且不改变 actions / header 引用", () => {
+		let renders = 0;
+		const { result } = renderHook(() => {
+			renders += 1;
+			return useChatViewModel();
+		});
 		const firstActions = result.current.actions;
 		const firstHeader = result.current.model.header;
+		const rendersBeforeAppend = renders;
 
 		act(() => {
 			const store = getDefaultStore();
@@ -80,12 +85,10 @@ describe("useChatViewModel 引用稳定性", () => {
 				{ id: "m2", role: "user", blocks: [{ type: "text", text: "again" }] },
 			] as never);
 		});
-		rerender();
 
+		expect(renders).toBe(rendersBeforeAppend);
 		expect(result.current.actions).toBe(firstActions);
 		expect(result.current.model.header).toBe(firstHeader);
-		// 消息本身照常透传。
-		expect(result.current.model.messages).toHaveLength(2);
 	});
 
 	it("activeSession 无关字段变动不改变 header 引用与 sessionId", () => {

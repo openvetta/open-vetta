@@ -1,25 +1,23 @@
 import { execFile, spawn } from "node:child_process";
-import { createHash } from "node:crypto";
-import { existsSync, realpathSync } from "node:fs";
-import {
-	chmod,
-	copyFile,
-	cp,
-	mkdir,
-	mkdtemp,
-	readdir,
-	readFile,
-	realpath,
-	rename,
-	rm,
-	stat,
-	utimes,
-	writeFile,
-} from "node:fs/promises";
+import { existsSync } from "node:fs";
+import { chmod, cp, mkdir, mkdtemp, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { getAppLogger } from "../logger.js";
 import { WORKTREE_TRASH_MARK } from "../storage/storage-rules.js";
+import { rememberBeforeApply } from "./worktree-apply-undo.js";
+import {
+	type Checkout,
+	contentId,
+	git,
+	gitOk,
+	locate,
+	managedRoot,
+	notifyChanged,
+	readIfExists,
+	real,
+	snapshotTree,
+} from "./worktree-git.js";
 import {
 	branchDirName,
 	decideApply,
@@ -41,9 +39,10 @@ import {
 	suggestBranchName,
 	uniqueBranchName,
 	VETTA_BRANCH_PREFIX,
-	type WorktreeEntry,
 } from "./worktree-model.js";
+import { snapshotWorktree } from "./worktree-snapshots.js";
 import {
+	type ApplyUndoFile,
 	appliedRecordOf,
 	approvedSetupHash,
 	approveSetup,
@@ -60,8 +59,9 @@ import {
 	rememberWorktreeSession,
 	settleMerge,
 	updateCreatedWorktree,
-	worktreesRoot,
 } from "./worktree-state.js";
+
+export { onWorktreesChanged } from "./worktree-git.js";
 
 /**
  * Git worktree sessions (ADR-0172): list a project's worktrees, create one
@@ -69,93 +69,9 @@ import {
  * changes back into the project directory, and remove it again.
  */
 
-const GIT_TIMEOUT_MS = 60_000;
 const SETUP_TIMEOUT_MS = 15 * 60_000;
 const OUTPUT_TAIL_CHARS = 20_000;
 const SETUP_FILE = join(".vetta", "worktrees.json");
-
-type WorktreesChangedListener = () => void;
-const changeListeners = new Set<WorktreesChangedListener>();
-
-/** A worktree was created, removed or had its branch renamed; open views list them again. */
-export function onWorktreesChanged(listener: WorktreesChangedListener): () => void {
-	changeListeners.add(listener);
-	return () => {
-		changeListeners.delete(listener);
-	};
-}
-
-function notifyChanged(): void {
-	for (const listener of changeListeners) {
-		try {
-			listener();
-		} catch {
-			// A view failing to refresh must not fail the git operation that already happened.
-		}
-	}
-}
-
-interface GitResult<T extends string | Buffer = string> {
-	code: number;
-	stdout: T;
-	stderr: string;
-}
-
-function git(cwd: string, args: readonly string[], env?: NodeJS.ProcessEnv): Promise<GitResult>;
-function git(
-	cwd: string,
-	args: readonly string[],
-	env: NodeJS.ProcessEnv | undefined,
-	raw: true,
-): Promise<GitResult<Buffer>>;
-function git(
-	cwd: string,
-	args: readonly string[],
-	env?: NodeJS.ProcessEnv,
-	raw?: true,
-): Promise<GitResult<string | Buffer>> {
-	return new Promise((done) => {
-		execFile(
-			"git",
-			[...args],
-			{
-				cwd,
-				env: { ...process.env, ...env, GIT_TERMINAL_PROMPT: "0" },
-				encoding: raw ? "buffer" : "utf8",
-				maxBuffer: 512 * 1024 * 1024,
-				timeout: GIT_TIMEOUT_MS,
-				windowsHide: true,
-			},
-			(error, stdout, stderr) => {
-				const failure = error as (NodeJS.ErrnoException & { code?: number | string }) | null;
-				done({
-					code: failure ? (typeof failure.code === "number" ? failure.code : 1) : 0,
-					stdout: stdout as string | Buffer,
-					stderr: String(stderr ?? ""),
-				});
-			},
-		);
-	});
-}
-
-/** Git reports real paths; `~/.vetta` or a temp directory may sit behind a symlink. */
-function real(path: string): string {
-	try {
-		return realpathSync(path);
-	} catch {
-		return resolve(path);
-	}
-}
-
-function managedRoot(): string {
-	return real(worktreesRoot());
-}
-
-async function gitOk(cwd: string, args: readonly string[], env?: NodeJS.ProcessEnv): Promise<string> {
-	const result = await git(cwd, args, env);
-	if (result.code !== 0) throw new Error(result.stderr.trim() || `git ${args[0]} failed`);
-	return result.stdout;
-}
 
 /** A worktree other than the project directory that a session can run in. */
 export interface WorktreeOption {
@@ -176,35 +92,6 @@ export interface ProjectWorktrees {
 	branches: string[];
 	worktrees: WorktreeOption[];
 	suggestedBranch: string;
-}
-
-interface Checkout {
-	realProject: string;
-	toplevel: string;
-	/** The repository's main worktree: the first `git worktree list` entry. */
-	main: string;
-	entries: WorktreeEntry[];
-}
-
-async function locate(projectCwd: string): Promise<Checkout | null> {
-	let realProject: string;
-	try {
-		realProject = await realpath(projectCwd);
-	} catch {
-		return null;
-	}
-	const top = await git(realProject, ["rev-parse", "--show-toplevel"]);
-	if (top.code !== 0) return null;
-	const toplevel = resolve(top.stdout.trim());
-	await git(toplevel, ["worktree", "prune"]);
-	const list = await git(toplevel, ["worktree", "list", "--porcelain"]);
-	if (list.code !== 0) return null;
-	const entries = parseWorktreeList(list.stdout)
-		.filter((entry) => !entry.bare && !entry.prunable)
-		.map((entry) => ({ ...entry, path: real(entry.path) }));
-	const main = entries[0]?.path;
-	if (!main) return null;
-	return { realProject, toplevel: real(toplevel), main, entries };
 }
 
 function optionsOf(checkout: Checkout): WorktreeOption[] {
@@ -379,6 +266,8 @@ export interface WorktreeApplied {
 	current: boolean;
 	/** Files that apply left to merge by hand or by an agent. */
 	unresolved: number;
+	/** The apply changed project files and can still be undone, once. */
+	undoable: boolean;
 }
 
 async function unresolvedCount(pending: readonly PendingFile[]): Promise<number> {
@@ -426,7 +315,12 @@ async function appliedStateOf(worktree: string): Promise<WorktreeApplied | null>
 	const temp = await mkdtemp(join(tmpdir(), "vetta-worktree-state-"));
 	try {
 		const tree = await snapshotTree(worktree, temp).catch(() => null);
-		return { at: applied.at, current: tree === applied.tree, unresolved: await unresolvedCount(applied.pending) };
+		return {
+			at: applied.at,
+			current: tree === applied.tree,
+			unresolved: await unresolvedCount(applied.pending),
+			undoable: (applied.undo?.length ?? 0) > 0,
+		};
 	} finally {
 		await rm(temp, { recursive: true, force: true });
 	}
@@ -493,13 +387,16 @@ export async function describeSessionWorktree(sessionCwd: string): Promise<Sessi
  * Remove a linked worktree, Vetta's or one made elsewhere; never a repository's main
  * checkout, nor the worktree a project directory sits in (`projectCwd`). Its branch
  * goes too only when Vetta made it and nothing would be lost (`dropVettaBranch`);
- * the branch of a worktree made elsewhere always stays.
+ * the branch of a worktree made elsewhere always stays. With `snapshot`, a worktree
+ * Vetta made is kept as a snapshot first, so its sessions can bring it back; when
+ * that fails nothing is removed.
  */
 export async function removeWorktree(
 	worktreePath: string,
 	force: boolean,
 	projectCwd?: string,
-): Promise<{ branchDeleted: boolean }> {
+	snapshot = false,
+): Promise<{ branchDeleted: boolean; snapshot: boolean }> {
 	const path = real(worktreePath);
 	const checkout = await locate(path);
 	if (!checkout || checkout.toplevel !== path || checkout.toplevel === checkout.main) {
@@ -510,15 +407,17 @@ export async function removeWorktree(
 	}
 	// Asked before the worktree goes: the check snapshots it.
 	const applied = await appliedStateOf(path);
+	const created = createdWorktree(path);
+	const kept = snapshot && isInside(managedRoot(), path);
+	if (kept) await snapshotWorktree(path, created);
 	if (force) await discardWorktree(checkout.main, path);
 	else await gitOk(checkout.main, ["worktree", "remove", path]);
-	const created = createdWorktree(path);
 	const branchDeleted = created
 		? await dropVettaBranch(checkout.main, created, applied?.current === true && applied.unresolved === 0)
 		: false;
 	forgetWorktree(path);
 	notifyChanged();
-	return { branchDeleted };
+	return { branchDeleted, snapshot: kept };
 }
 
 const log = getAppLogger("worktrees");
@@ -658,38 +557,6 @@ export interface ApplyToProjectResult {
 	skipped: string[];
 }
 
-function contentId(content: Buffer | null): string | null {
-	return content ? createHash("sha1").update(content).digest("hex") : null;
-}
-
-async function readIfExists(path: string): Promise<Buffer | null> {
-	try {
-		return await readFile(path);
-	} catch {
-		return null;
-	}
-}
-
-/**
- * The worktree as it is now, uncommitted and untracked files included, as a tree.
- * A copy of its index keeps git's stat cache, so this is not a full rehash.
- */
-async function snapshotTree(worktree: string, temp: string): Promise<string> {
-	const index = join(temp, "index");
-	const realIndex = resolve(worktree, (await gitOk(worktree, ["rev-parse", "--git-path", "index"])).trim());
-	if (existsSync(realIndex)) {
-		await copyFile(realIndex, index);
-		// Keep the index's own mtime. Git trusts cached stat data only for files older
-		// than the index; a copy stamped "now" hides a same-size edit made in the same
-		// second as the checkout.
-		const { atime, mtime } = await stat(realIndex);
-		await utimes(index, atime, mtime);
-	}
-	const env = { GIT_INDEX_FILE: index };
-	await gitOk(worktree, ["add", "-A"], env);
-	return (await gitOk(worktree, ["write-tree"], env)).trim();
-}
-
 /**
  * Carry everything the worktree changed since it forked from the project
  * directory's branch — committed or not — into the project directory, file by
@@ -706,6 +573,7 @@ export async function applyWorktreeToProject(worktreePath: string): Promise<Appl
 	).trim();
 	const temp = await mkdtemp(join(tmpdir(), "vetta-worktree-apply-"));
 	const result: ApplyToProjectResult = { projectRoot: project, applied: [], conflicts: [], unmerged: [], skipped: [] };
+	const undo: ApplyUndoFile[] = [];
 	try {
 		const tree = await snapshotTree(worktree, temp);
 		const changes = parseRawDiff(
@@ -735,6 +603,11 @@ export async function applyWorktreeToProject(worktreePath: string): Promise<Appl
 				continue;
 			}
 			if (decision === "take-worktree") {
+				undo.push({
+					path: change.path,
+					...(await rememberBeforeApply(project, change.path, ours)),
+					after: contentId(theirs),
+				});
 				if (theirs === null) {
 					await rm(target, { force: true });
 				} else {
@@ -760,6 +633,11 @@ export async function applyWorktreeToProject(worktreePath: string): Promise<Appl
 				result.unmerged.push(change.path);
 				continue;
 			}
+			undo.push({
+				path: change.path,
+				...(await rememberBeforeApply(project, change.path, ours)),
+				after: contentId(merged.stdout),
+			});
 			await writeFile(target, merged.stdout);
 			(merged.code === 0 ? result.applied : result.conflicts).push(change.path);
 		}
@@ -773,7 +651,14 @@ export async function applyWorktreeToProject(worktreePath: string): Promise<Appl
 				})),
 			)),
 		];
-		rememberApplied(worktree, { tree, at: Date.now(), projectRoot: project, pending, awaiting: pending.length > 0 });
+		rememberApplied(worktree, {
+			tree,
+			at: Date.now(),
+			projectRoot: project,
+			pending,
+			awaiting: pending.length > 0,
+			undo,
+		});
 	} finally {
 		await rm(temp, { recursive: true, force: true });
 	}

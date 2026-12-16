@@ -83,7 +83,7 @@ export function createWindow(): BrowserWindow {
 		// 这里只给首帧的初始值，不再写死页头相关的数字。
 		trafficLightPosition: isMac ? getInitialTrafficLightPosition() : undefined,
 		vibrancy: isMac ? "sidebar" : undefined,
-		visualEffectState: isMac ? "active" : undefined,
+		visualEffectState: isMac ? "followWindow" : undefined,
 		backgroundColor: isMac ? "#00000000" : nativeTheme.shouldUseDarkColors ? "#161616" : "#f5f5f7",
 		webPreferences: {
 			contextIsolation: true,

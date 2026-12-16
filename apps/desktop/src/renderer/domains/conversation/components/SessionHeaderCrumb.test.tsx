@@ -52,7 +52,7 @@ function mockApi(
 								managed: true,
 								dirty: true,
 								projectCwd: PROJECT,
-								applied: { at: 1, current: true, unresolved: 0 },
+								applied: { at: 1, current: true, unresolved: 0, undoable: false },
 							}
 						: null;
 				},

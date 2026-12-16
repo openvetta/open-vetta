@@ -1119,10 +1119,23 @@
 	"goalMode": {
 		"actions": {
 			"clear": "清除目标",
+			"close": "关闭目标详情",
+			"copiedPrompt": "已复制",
+			"copyPrompt": "复制提示词",
 			"pause": "暂停目标",
 			"resume": "继续目标"
 		},
 		"operationFailed": "目标操作失败",
+		"stage": {
+			"continuations": "自动续跑",
+			"continuationsValue": "{{count}} 次",
+			"description": "目标会驱动 Agent 自主持续推进，直到完成、受阻或你手动暂停。",
+			"duration": "耗时",
+			"durationValue": "{{seconds}} 秒",
+			"promptLabel": "目标提示词",
+			"status": "状态",
+			"tokens": "用量"
+		},
 		"summary": {
 			"groupLabel": "当前目标",
 			"usage": "{{tokens}} Token · {{seconds}} 秒 · 续跑 {{count}} 次"
@@ -1422,7 +1435,17 @@
 			"conflicts": "这些文件里留下了冲突标记：<<<<<<< project 与 ======= 之间是项目目录的版本，======= 与 >>>>>>> worktree 之间是 worktree 的版本。\n{{files}}",
 			"unmerged": "这些文件没法逐行合并（二进制，或者一边删了），项目目录里还是原样；worktree 的版本在 {{worktree}} 下的同一相对路径。\n{{files}}",
 			"outro": "先弄清两边各自想做什么，把两边的改动都保留下来合成一份，删掉冲突标记；拿不准的地方先问我。只改上面这些文件，不要提交。"
-		}
+		},
+		"undoApply": "撤销上次应用",
+		"undoApplyHint": "把项目目录里上次应用改过的文件还原，只能撤销一次",
+		"undoConfirmTitle": "撤销上次应用？",
+		"undoConfirmMessage": "项目目录里上次应用改过、新增或删掉的文件会还原成应用之前的样子，worktree 里的改动不动。只能撤销一次。",
+		"undoChangedTitle": "{{count}} 个文件在应用之后又改过",
+		"undoChangedMessage": "这些文件在应用之后又被改过，撤销会覆盖这些后来的改动：\n\n{{files}}\n\n还没有动任何文件。",
+		"undoAnyway": "仍然撤销",
+		"undone": "已撤销应用，还原了 {{count}} 个文件",
+		"undoFailed": "没能撤销应用",
+		"nothingToUndo": "没有可以撤销的应用"
 	},
 	"sessionCrumb": {
 		"openProject": "打开项目「{{name}}」"
@@ -1438,7 +1461,16 @@
 		"delete": "删除这个会话",
 		"keep": "先留着",
 		"close": "关闭",
-		"failed": "没能删除会话"
+		"failed": "没能删除会话",
+		"descriptionSnapshot": "这个会话运行的 worktree 已经删除，删除前留了快照。恢复会在原来的位置建回 worktree 和当时未提交的改动，然后接着聊。",
+		"restore": "恢复 worktree 并继续",
+		"restoring": "正在恢复 worktree…",
+		"runningSetup": "正在运行初始化命令：{{command}}",
+		"restored": "已恢复 worktree",
+		"restoredOnBranch": "原分支已经变了，恢复在新分支 {{branch}} 上",
+		"setupFailed": "初始化命令失败：{{command}}。依赖等被忽略的文件可能不全。",
+		"setupSkipped": "仓库的初始化命令还没被允许过，这次没有运行。依赖等被忽略的文件可能不全。",
+		"restoreFailed": "没能恢复 worktree"
 	},
 	"worktreeCleanup": {
 		"applied": "已应用到项目目录",
@@ -1461,7 +1493,10 @@
 		"ahead": "分支 {{branch}} 上有 {{count}} 个提交还不在项目目录的分支里。删掉 worktree 后它们仍留在这个分支上。",
 		"aheadDetached": "它有 {{count}} 个提交不在任何分支上，删掉 worktree 后就找不回来了。",
 		"messageExternal": "会删除目录 {{path}}。这个 worktree 不是 Vetta 建的，它的分支保留不动。",
-		"removing": "正在删除…"
+		"removing": "正在删除…",
+		"dirtySnapshot": "里面有还没应用到项目目录的未提交改动。删除前会存成快照，打开在里面运行过的会话时可以恢复（被忽略的文件不在快照里）。",
+		"sessionsKept": "在里面运行的 {{count}} 个会话会保留：打开它们时可以从快照恢复 worktree，接着聊。",
+		"removedKeptSessions": "{{count}} 个会话保留，打开时可以恢复 worktree"
 	},
 	"worktreeWrapUp": {
 		"eyebrow": "收尾",
@@ -1469,17 +1504,33 @@
 		"tagMerged": "合并完成",
 		"titleApplied": "改动已经在项目目录了",
 		"titleMerged": "冲突都处理好了",
-		"descriptionApplied": "{{count}} 个文件已经应用到项目目录。worktree 用不着的话，可以连同在里面运行的会话一起删掉。",
-		"descriptionNothing": "项目目录已经和这个 worktree 一样，没有需要应用的改动。用不着的话，可以连同在里面运行的会话一起删掉。",
-		"descriptionMerged": "上次应用留下的 {{count}} 个文件都处理好了，worktree 里的改动都在项目目录里了。用不着的话，可以连同在里面运行的会话一起删掉。",
+		"descriptionApplied": "{{count}} 个文件已经应用到项目目录。worktree 用不着的话可以删掉；在里面运行的会话会保留，需要时可以从快照恢复。",
+		"descriptionNothing": "项目目录已经和这个 worktree 一样，没有需要应用的改动。用不着的话可以删掉；在里面运行的会话会保留，需要时可以从快照恢复。",
+		"descriptionMerged": "上次应用留下的 {{count}} 个文件都处理好了，worktree 里的改动都在项目目录里了。用不着的话可以删掉；在里面运行的会话会保留，需要时可以从快照恢复。",
 		"project": "项目",
 		"worktree": "Worktree",
 		"sessions": "会话",
-		"sessionCount": "{{count}} 个，会一起删除",
+		"sessionCount": "{{count}} 个，会保留",
 		"noSessions": "没有",
 		"remove": "删除 worktree",
-		"removeWithSessions": "删除 worktree 和 {{count}} 个会话",
 		"keep": "先留着",
 		"close": "关闭"
+	},
+	"worktreeHandoff": {
+		"running": "会话正在运行，等它停下再搬。",
+		"failed": "没能搬动会话",
+		"toWorktreeTitle": "把会话搬到新 worktree？",
+		"toWorktreeMessage": "会从项目目录当前的提交新建一个 worktree（按仓库的 .vetta/worktrees.json 初始化），把项目目录里还没提交的改动复制过去，之后这个会话在 worktree 里运行。项目目录里的文件不动。",
+		"toWorktreeConfirm": "搬到新 worktree",
+		"preparing": "正在准备 worktree…",
+		"movedToWorktree": "会话已搬到 worktree {{branch}}",
+		"carried": "复制了 {{count}} 个未提交的文件",
+		"toProjectTitle": "把会话搬回项目目录？",
+		"toProjectMessage": "会先把这个 worktree 的改动应用到项目目录（同「应用到项目目录」，两边都改过的文件会留下冲突标记），之后这个会话在项目目录里运行。worktree 保留。",
+		"toProjectConfirm": "搬回项目目录",
+		"toProjectHint": "先把这里的改动应用到项目目录，会话之后在项目目录里运行",
+		"movedToProject": "会话已搬回项目目录",
+		"applied": "应用了 {{count}} 个文件",
+		"leftToMerge": "{{count}} 个文件两边都改过，留在项目目录里待合并，可以让这个会话接着合并。"
 	}
 }

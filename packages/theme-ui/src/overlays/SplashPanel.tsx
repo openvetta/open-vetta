@@ -40,14 +40,14 @@ export function SplashPanel({
 	footer,
 	width = "640px",
 }: SplashPanelProps): JSX.Element {
+	const containerRef = useRef<HTMLDivElement | null>(null);
 	const overlayRef = useRef<HTMLDivElement | null>(null);
 
 	return createPortal(
 		<AnimatePresence>
 			{open && (
 				<motion.div
-					ref={overlayRef}
-					data-slot="splash-overlay"
+					ref={containerRef}
 					initial={{ opacity: 0 }}
 					animate={{ opacity: 1 }}
 					exit={{ opacity: 0 }}
@@ -55,28 +55,30 @@ export function SplashPanel({
 					// 与 ConfirmDialogView 同因：portal 到 body 后需显式恢复指针事件。
 					// no-drag：窗口顶部是 -webkit-app-region: drag，系统会抢走那里的鼠标事件，
 					// 蒙层盖在上面也点不掉——只有把这一层标成 no-drag，空白处点击才归页面。
-					// 蒙层与其他弹出层统一（OVERLAY_BACKDROP_CLASS：压暗 + 模糊背景）。
-					className={cn(
-						"no-drag pointer-events-auto fixed inset-0 z-[100] flex items-start justify-center pt-[12vh]",
-						OVERLAY_BACKDROP_CLASS,
-					)}
+					// 遮罩与面板保持兄弟关系：避免 backdrop-filter 嵌套触发 Chromium/macOS 合成闪烁。
+					className="no-drag pointer-events-auto fixed inset-0 z-[100] flex items-start justify-center pt-[12vh]"
 					onMouseDown={(event) => {
-						if (event.target === overlayRef.current) onClose();
+						if (event.target === containerRef.current || event.target === overlayRef.current) onClose();
 					}}
 				>
+					<div
+						ref={overlayRef}
+						data-slot="splash-overlay"
+						className={cn("absolute inset-0 isolate", OVERLAY_BACKDROP_CLASS)}
+					/>
 					<motion.div
 						role="dialog"
 						data-slot="splash-panel"
 						aria-modal="true"
 						aria-label={label}
-						initial={{ opacity: 0, scale: 0.96, y: -8 }}
-						animate={{ opacity: 1, scale: 1, y: 0 }}
-						exit={{ opacity: 0, scale: 0.96, y: -8 }}
+						initial={{ scale: 0.96, y: -8 }}
+						animate={{ scale: 1, y: 0 }}
+						exit={{ scale: 0.96, y: -8 }}
 						transition={{ duration: 0.16, ease: [0.25, 0.1, 0.25, 1] }}
 						style={{ width: `min(${width}, calc(100vw - 32px))` }}
 						// 玻璃面板：与 ButtonGroup 同一套半透明叠层 + 内阴影高光边（见 GLASS_PANEL_CLASS）。
 						// Windows / Linux 上由应用样式按 data-slot 改成实色面板（见 apps/desktop 的 styles.css）。
-						className={cn("command-menu-sheen relative flex flex-col rounded-2xl", GLASS_PANEL_CLASS)}
+						className={cn("command-menu-sheen relative z-10 flex flex-col rounded-2xl", GLASS_PANEL_CLASS)}
 					>
 						<ThemeSurface slot="root.commandMenu.panel" />
 						<div className="relative z-10 flex min-h-0 flex-col">

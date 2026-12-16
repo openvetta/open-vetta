@@ -117,7 +117,7 @@ export function ScrollFade({
 	};
 
 	return (
-		<div ref={setRef} className={className} style={mergedStyle} {...rest}>
+		<div ref={setRef} data-scroll-fade="" className={className} style={mergedStyle} {...rest}>
 			{children}
 		</div>
 	);

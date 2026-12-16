@@ -27,7 +27,6 @@
 	);
 	transform: translateX(-100%);
 	animation: command-menu-sheen-sweep 620ms cubic-bezier(0.25, 0.1, 0.25, 1) 1 both;
-	will-change: transform;
 }
 
 @keyframes command-menu-sheen-sweep {

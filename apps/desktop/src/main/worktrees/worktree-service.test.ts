@@ -138,7 +138,7 @@ describe("removing a worktree", () => {
 		const created = await createProjectWorktree({ projectCwd: repo, branch: "vetta/empty1" });
 		await resolveWorktreeSessionCwd(repo, created.worktreePath);
 
-		expect(await removeWorktree(created.worktreePath, false)).toEqual({ branchDeleted: true });
+		expect(await removeWorktree(created.worktreePath, false)).toEqual({ branchDeleted: true, snapshot: false });
 		expect(existsSync(created.worktreePath)).toBe(false);
 		expect(git(repo, "branch", "--list", "vetta/empty1")).toBe("");
 		// 它的会话仍归这个项目：列表里还在，打开时说明 worktree 已删除，可以一键删掉。
@@ -152,7 +152,7 @@ describe("removing a worktree", () => {
 		write(join(created.worktreePath, "app.ts"), "uncommitted\n");
 
 		await expect(removeWorktree(created.worktreePath, false)).rejects.toThrow();
-		expect(await removeWorktree(created.worktreePath, true)).toEqual({ branchDeleted: false });
+		expect(await removeWorktree(created.worktreePath, true)).toEqual({ branchDeleted: false, snapshot: false });
 		expect(git(repo, "branch", "--list", "vetta/work1")).toContain("vetta/work1");
 	});
 
@@ -160,7 +160,7 @@ describe("removing a worktree", () => {
 		const own = join(scratch, "own-worktree");
 		git(repo, "worktree", "add", "-b", "mine", own);
 
-		expect(await removeWorktree(own, true, repo)).toEqual({ branchDeleted: false });
+		expect(await removeWorktree(own, true, repo)).toEqual({ branchDeleted: false, snapshot: false });
 		expect(existsSync(own)).toBe(false);
 		expect(git(repo, "branch", "--list", "mine")).toContain("mine");
 	});

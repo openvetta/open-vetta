@@ -116,33 +116,37 @@ export function NewSessionAgentSelector({
 
 	return (
 		<DialogPrimitive.Root open={open} onOpenChange={handleOpenChange}>
-			{/* BotAvatar 自身是 <button>，套在 button 触发器里会被 HTML 解析器提前闭合，
-			    因此这里用 asChild + div 手写键盘行为。 */}
-			<DialogPrimitive.Trigger asChild>
-				<div
-					role="button"
-					tabIndex={0}
-					aria-label={triggerLabel}
-					title={selectedOption?.title ?? triggerLabel}
-					className={cn(
-						"no-drag flex h-7 max-w-[16rem] min-w-0 cursor-pointer items-center gap-1.5 rounded-lg bg-muted px-2.5 text-[12px] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground data-[state=open]:bg-accent data-[state=open]:text-foreground dark:bg-card dark:data-[state=open]:bg-accent",
-						className,
-					)}
-					onKeyDown={(event) => {
-						if (event.key !== "Enter" && event.key !== " ") return;
-						event.preventDefault();
-						handleOpenChange(true);
-					}}
-				>
-					{selectedOption?.avatarUrls?.length ? (
-						<AvatarStackView avatarUrls={selectedOption.avatarUrls} />
-					) : (
-						<BotAvatar size="sm" className="pointer-events-none -ml-1" />
-					)}
-					<span className="min-w-0 truncate">{selectedOption?.title ?? t("newSession.agentSelector.pick")}</span>
-					<span className="icon-[solar--arrow-right-up-linear] h-3 w-3 shrink-0 opacity-70" aria-hidden />
-				</div>
-			</DialogPrimitive.Trigger>
+			{/* 触发器外的 flex-1 容器吃掉选项行里项目选择器剩下的全部宽度；触发器自身仍按内容宽，
+			    名字变长时能持续舒展，只有真的超出剩余宽度才省略。 */}
+			<div className="flex min-w-32 flex-1 items-center">
+				{/* BotAvatar 自身是 <button>，套在 button 触发器里会被 HTML 解析器提前闭合，
+				    因此这里用 asChild + div 手写键盘行为。 */}
+				<DialogPrimitive.Trigger asChild>
+					<div
+						role="button"
+						tabIndex={0}
+						aria-label={triggerLabel}
+						title={selectedOption?.title ?? triggerLabel}
+						className={cn(
+							"no-drag flex h-7 max-w-full min-w-0 cursor-pointer items-center gap-1.5 rounded-lg bg-muted px-2.5 text-[12px] font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-foreground data-[state=open]:bg-accent data-[state=open]:text-foreground dark:bg-card dark:data-[state=open]:bg-accent",
+							className,
+						)}
+						onKeyDown={(event) => {
+							if (event.key !== "Enter" && event.key !== " ") return;
+							event.preventDefault();
+							handleOpenChange(true);
+						}}
+					>
+						{selectedOption?.avatarUrls?.length ? (
+							<AvatarStackView avatarUrls={selectedOption.avatarUrls} />
+						) : (
+							<BotAvatar size="sm" className="pointer-events-none -ml-1" />
+						)}
+						<span className="min-w-0 truncate">{selectedOption?.title ?? t("newSession.agentSelector.pick")}</span>
+						<span className="icon-[solar--arrow-right-up-linear] h-3 w-3 shrink-0 opacity-70" aria-hidden />
+					</div>
+				</DialogPrimitive.Trigger>
+			</div>
 			<StageDialogContent
 				closeLabel={t("newSession.agentSelector.close")}
 				onOpenAutoFocus={(event) => {

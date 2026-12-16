@@ -4,8 +4,8 @@ import { activeSessionAtom, confirmDialogAtom, sessionsMapAtom } from "@shared/s
 import { toastsAtom } from "@shared/store/toast-atoms";
 import { getDefaultStore } from "jotai";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { ApplyToProjectResult, SessionWorktree } from "@/shared/worktrees-ipc";
-import { useApplyWorktree } from "./worktree-apply";
+import type { ApplyToProjectResult, SessionWorktree, UndoApplyResult } from "@/shared/worktrees-ipc";
+import { useApplyWorktree, useUndoApply } from "./worktree-apply";
 import { useRemoveWorktree } from "./worktree-cleanup";
 import { worktreeWrapUpAtom } from "./WorktreeWrapUpStage";
 
@@ -44,7 +44,10 @@ const worktree = (patch: Partial<SessionWorktree> = {}): SessionWorktree => ({
 	...patch,
 });
 
-function mockApi(state: SessionWorktree, options: { running?: string[]; apply?: ApplyToProjectResult } = {}) {
+function mockApi(
+	state: SessionWorktree,
+	options: { running?: string[]; apply?: ApplyToProjectResult; undo?: UndoApplyResult[] } = {},
+) {
 	const done: string[] = [];
 	Object.defineProperty(window, "vetta", {
 		configurable: true,
@@ -62,11 +65,17 @@ function mockApi(state: SessionWorktree, options: { running?: string[]; apply?: 
 			},
 			worktrees: {
 				describeSession: async () => state,
-				remove: async (path: string, flags?: { force?: boolean }) => {
-					done.push(`remove ${path} force=${flags?.force === true}`);
-					return { branchDeleted: true };
+				// 与主进程一致：只有 Vetta 建的 worktree 会按要求留快照。
+				remove: async (path: string, flags?: { force?: boolean; snapshot?: boolean }) => {
+					const snapshot = flags?.snapshot === true && state.managed;
+					done.push(`remove ${path} force=${flags?.force === true}${snapshot ? " snapshot" : ""}`);
+					return { branchDeleted: true, snapshot };
 				},
 				applyToProject: async () => options.apply,
+				undoApply: async (path: string, flags?: { force?: boolean }) => {
+					done.push(`undo ${path} force=${flags?.force === true}`);
+					return options.undo?.shift() ?? { status: "unavailable" };
+				},
 			},
 		},
 	});
@@ -104,16 +113,35 @@ async function askToRemove(projectCwd = PROJECT): Promise<void> {
 }
 
 describe("removing a worktree when done with it", () => {
-	it("says nothing is lost once everything was applied, and takes its sessions with it", async () => {
-		const { done } = mockApi(worktree({ dirty: true, applied: { at: 1, current: true, unresolved: 0 } }));
+	it("says nothing is lost once everything was applied, keeps a snapshot and keeps its sessions", async () => {
+		const { done } = mockApi(worktree({ dirty: true, applied: { at: 1, current: true, unresolved: 0, undoable: false } }));
 		await askToRemove();
 
 		const dialog = store.get(confirmDialogAtom);
-		expect(dialog?.message).toContain("worktreeCleanup.sessions 2");
+		expect(dialog?.message).toContain("worktreeCleanup.sessionsKept 2");
 		expect(dialog?.message).toContain("worktreeCleanup.safe");
 		expect(dialog?.message).not.toContain("worktreeCleanup.dirty");
-		expect(dialog?.confirmLabel).toBe("worktreeCleanup.confirmWithSessions");
+		expect(dialog?.confirmLabel).toBe("worktreeCleanup.confirm");
 		expect(done).toEqual([]);
+
+		await act(async () => dialog?.onConfirm(false));
+
+		await vi.waitFor(() => expect(done).toEqual([`remove ${WORKTREE} force=true snapshot`]));
+		// 会话留在项目下，打开时可以从快照恢复 worktree。
+		expect(store.get(sessionsMapAtom).get(PROJECT)?.map((session) => session.path)).toEqual([
+			IN_WORKTREE,
+			IN_SUBDIR,
+			IN_PROJECT,
+		]);
+		expect(store.get(toastsAtom).at(-1)?.message).toBe("worktreeCleanup.removedKeptSessions 2");
+	});
+
+	it("takes the sessions of a worktree made elsewhere with it: there is no snapshot to restore", async () => {
+		const { done } = mockApi(worktree({ managed: false, dirty: true }));
+		await askToRemove();
+		const dialog = store.get(confirmDialogAtom);
+		expect(dialog?.message).toContain("worktreeCleanup.sessions 2");
+		expect(dialog?.confirmLabel).toBe("worktreeCleanup.confirmWithSessions");
 
 		await act(async () => dialog?.onConfirm(false));
 
@@ -127,13 +155,15 @@ describe("removing a worktree when done with it", () => {
 	it("warns about changes not yet applied, and about files an apply left to merge", async () => {
 		mockApi(worktree({ dirty: true }));
 		await askToRemove();
-		expect(store.get(confirmDialogAtom)?.message).toContain("worktreeCleanup.dirty");
+		// Vetta 建的会先存快照，改动能从会话恢复。
+		expect(store.get(confirmDialogAtom)?.message).toContain("worktreeCleanup.dirtySnapshot");
 
-		mockApi(worktree({ dirty: true, applied: { at: 1, current: false, unresolved: 0 } }));
+		mockApi(worktree({ dirty: true, managed: false, applied: { at: 1, current: false, unresolved: 0, undoable: false } }));
 		await askToRemove();
 		expect(store.get(confirmDialogAtom)?.message).toContain("worktreeCleanup.dirty");
+		expect(store.get(confirmDialogAtom)?.message).not.toContain("worktreeCleanup.dirtySnapshot");
 
-		mockApi(worktree({ applied: { at: 1, current: true, unresolved: 3 } }));
+		mockApi(worktree({ applied: { at: 1, current: true, unresolved: 3, undoable: false } }));
 		await askToRemove();
 		expect(store.get(confirmDialogAtom)?.message).toContain("worktreeCleanup.unresolved 3");
 	});
@@ -143,9 +173,7 @@ describe("removing a worktree when done with it", () => {
 		await askToRemove();
 
 		expect(store.get(confirmDialogAtom)).toBeNull();
-		await vi.waitFor(() =>
-			expect(done).toEqual([`remove ${WORKTREE} force=true`, `delete ${IN_WORKTREE}`, `delete ${IN_SUBDIR}`]),
-		);
+		await vi.waitFor(() => expect(done).toEqual([`remove ${WORKTREE} force=true snapshot`]));
 	});
 
 	it("asks first when its branch has commits the project directory lacks, and says where they stay", async () => {
@@ -205,7 +233,7 @@ describe("removing a worktree when done with it", () => {
 	});
 
 	it("opens the wrap-up stage right after a clean apply instead of a passing notice", async () => {
-		mockApi(worktree({ applied: { at: 1, current: true, unresolved: 0 } }), {
+		mockApi(worktree({ applied: { at: 1, current: true, unresolved: 0, undoable: false } }), {
 			apply: { projectRoot: PROJECT, applied: ["app.ts"], conflicts: [], unmerged: [], skipped: [] },
 		});
 		const { result } = renderHook(() => useApplyWorktree());
@@ -250,5 +278,29 @@ describe("removing a worktree when done with it", () => {
 
 		expect(store.get(confirmDialogAtom)?.confirmLabel).toBe("worktreeBadge.resolveWithAgent");
 		expect(store.get(worktreeWrapUpAtom)).toBeNull();
+	});
+
+	it("undoes the last apply after asking, and asks again before overwriting files changed since", async () => {
+		const { done } = mockApi(worktree(), {
+			undo: [
+				{ status: "changed", files: ["web.ts"] },
+				{ status: "undone", projectRoot: PROJECT, restored: ["app.ts", "web.ts"] },
+			],
+		});
+		const { result } = renderHook(() => useUndoApply());
+
+		act(() => result.current(WORKTREE));
+		expect(store.get(confirmDialogAtom)?.title).toBe("worktreeBadge.undoConfirmTitle");
+		expect(done).toEqual([]);
+
+		await act(async () => store.get(confirmDialogAtom)?.onConfirm(false));
+		await vi.waitFor(() => expect(store.get(confirmDialogAtom)?.confirmLabel).toBe("worktreeBadge.undoAnyway"));
+		expect(store.get(confirmDialogAtom)?.message).toContain("web.ts");
+		expect(done).toEqual([`undo ${WORKTREE} force=false`]);
+
+		await act(async () => store.get(confirmDialogAtom)?.onConfirm(false));
+
+		await vi.waitFor(() => expect(store.get(toastsAtom).at(-1)?.title).toBe("worktreeBadge.undone 2"));
+		expect(done).toEqual([`undo ${WORKTREE} force=false`, `undo ${WORKTREE} force=true`]);
 	});
 });

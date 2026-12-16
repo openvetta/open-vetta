@@ -4,10 +4,28 @@ All notable changes to `@vetta-org/theme-ui` are documented in this file.
 
 ## [Unreleased]
 
-- 通用设置去掉「默认沙盒状态」「链接打开方式」「系统通知」「提示音」的说明图标：`GeneralSettingsView` 去掉 `labels.sandboxDescription`、`labels.linkOpenTargetDescription`，`NotificationSettingsView` 去掉 `labels.systemNotificationsDescription`、`labels.soundNotificationsDescription`。
-- `DetailDrawer` 的嵌套浮层保护覆盖舞台浮层：详情抽屉上打开舞台时，按 Esc 或点击舞台不会再连带关闭背后的抽屉。
+## [0.5.1] — 2026-12-16
 
-## [0.4.0]
+- 新增 `ExecutionRecordStageView`（与 `ExecutionRecordDetailView`、`ExecutionRecordStageViewLabels`、`ExecutionRecordStageViewProps` 一同从 `scheduler` 导出）：居中舞台查看一条执行记录的状态、跳过原因、耗时、错误与运行条件输出，输出可以复制。
+- `ExecutionHistoryRecordView` 新增可选的 `hasDetails`：没有会话的记录（例如被跳过的执行）也显示打开入口。
+- 渲染性能：活动面板拖动宽度时不再逐帧重渲染整个面板，页头拥挤检测合并到每帧一次，流式输出的淡入缩短，思考中的提示文字不再逐字入场；设置页侧栏与启动器设置随之调整。props 不变。
+- 去掉命令面板样式里会让内部 `fixed` 定位失效的 CSS `contain`。
+
+## [0.5.0] — 2026-12-16
+
+- 通用设置去掉「默认沙盒状态」「链接打开方式」「系统通知」「提示音」的说明图标：`GeneralSettingsView` 去掉 `labels.sandboxDescription`、`labels.linkOpenTargetDescription`，`NotificationSettingsView` 去掉 `labels.systemNotificationsDescription`、`labels.soundNotificationsDescription`。
+- 设置项与页头的说明图标改为细线版本、颜色更淡，悬停时换成实心。
+- `DetailDrawer` 的嵌套浮层保护覆盖舞台浮层：详情抽屉上打开舞台时，按 Esc 或点击舞台不会再连带关闭背后的抽屉。
+- `ToasterView` 新增 `look`（类型 `ToasterLook`）：`glass`（默认，深色是带背景模糊的玻璃，浅色与 `flat` 相同）或 `flat`，与提示、下拉菜单同一套外观；不同级别不再用彩色描边区分，只看图标颜色。通知正文可以选中复制。
+- `CodemodeSettingsSectionView` 拆出单行组件 `CodemodeSettingRowView`（与 `CodemodeSettingRowViewProps` 一同导出），可以把 Codemode 选项单独放进别的设置分组；`badgeLabel` 改为可选，新增 `rowTitle`、`border`。
+- `ProjectDetailPageView` 新增 `worktreeSection`：放在最近会话之后、项目说明之前，供 Git 项目放 worktree 管理区。
+- `StorageSettingsView` 的占用分类认得 `worktrees`，有自己的颜色。
+- `StorageSettingsView` 新增可选的 `autoCleanup`（类型 `StorageAutoCleanupView`，每项为 `StorageSettingSelectView`）：在概览页末尾放一组自动清理下拉设置，例如自动清理 worktree；不传时不显示。
+- `ExecutionHistoryView` 的执行记录摘要被截断时，悬停可以看到全文。
+- `InputField` 新增 `id`、`aria-invalid`、`aria-describedby`、`aria-errormessage`：可以绑定外部 `<label htmlFor>`，校验失败时就地标出错误。
+- 服务商图标新增 `cline`。
+
+## [0.4.0] — 2026-12-14
 
 - `EnvironmentShellRowView`：「更改」改为打开舞台，由组件自己管理开关。去掉 `onChange`，新增 `saving`、`error`、`onRefresh`；`labels.cancel` 换成 `labels.close`；去掉 `labels.posixHint`，改由每个候选的可选字段 `hint` 给出提示。
 - 设置页收敛说明图标，去掉对应的 props：`AboutSettingsView` 的 `updatesDescription` 与 `links[].description`；`ShortcutsSettingsView` 的 `shortcutActions[].description`；`PermissionsSettingsView` 的 `items[].description`；`GeneralSettingsView` 的 `labels.startAppGuideDescription`；`PetSettingsView` 的 `labels.showPetDescription`、`alwaysOnTopDescription`、`sizeDescription`、`autoModeDescription`、`actionsSectionDescription`。

@@ -5,6 +5,7 @@ import {
 	type FileConversationRuntimeSessionCatalogOptions,
 	type RuntimeConversationSessionRoot,
 } from "@vetta/runtime-node/conversation";
+import { isSshProjectUri, normalizeProjectCwd } from "@vetta/ssh-transport";
 
 export interface DesktopRuntimeSessionCatalogOptions
 	extends Pick<FileConversationRuntimeSessionCatalogOptions, "artifactCleaner" | "ownershipManager"> {
@@ -55,6 +56,10 @@ export class DesktopRuntimeSessionCatalog implements RuntimeSessionCatalog {
 		return this.catalog.deleteSessionArtifacts(sessionPath);
 	}
 
+	relocateSession(sessionPath: string, cwd: string): Promise<void> {
+		return this.catalog.relocateSession(sessionPath, cwd);
+	}
+
 	private catalogForCurrentRoots(): FileConversationRuntimeSessionCatalog {
 		return new FileConversationRuntimeSessionCatalog({
 			roots: deduplicateRoots(this.options.resolveRoots()),
@@ -90,6 +95,11 @@ export class PathFilteredRuntimeSessionCatalog implements RuntimeSessionCatalog 
 	deleteSessionArtifacts(sessionPath: string): Promise<void> {
 		return this.catalog.deleteSessionArtifacts(sessionPath);
 	}
+
+	async relocateSession(sessionPath: string, cwd: string): Promise<void> {
+		if (!this.catalog.relocateSession) throw new Error(`Session does not support relocation: ${sessionPath}`);
+		await this.catalog.relocateSession(sessionPath, cwd);
+	}
 }
 
 export function isSessionPathInDirectory(sessionPath: string, sessionDir: string): boolean {
@@ -99,10 +109,9 @@ export function isSessionPathInDirectory(sessionPath: string, sessionDir: string
 function deduplicateRoots(roots: readonly RuntimeConversationSessionRoot[]): RuntimeConversationSessionRoot[] {
 	const unique = new Map<string, RuntimeConversationSessionRoot>();
 	for (const root of roots) {
-		const cwd = resolve(root.cwd);
+		const cwd = normalizeProjectCwd(root.cwd, resolve);
 		const sessionDir = resolve(root.sessionDir);
-		const relativeSessionDir = relative(cwd, sessionDir);
-		const key = `${cwd}\0${relativeSessionDir}`;
+		const key = isSshProjectUri(cwd) ? `${cwd}\0${sessionDir}` : `${cwd}\0${relative(cwd, sessionDir)}`;
 		unique.set(key, { cwd, sessionDir });
 	}
 	return [...unique.values()];

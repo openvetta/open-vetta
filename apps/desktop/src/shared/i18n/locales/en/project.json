@@ -280,7 +280,9 @@
 			"new": "New tag…",
 			"manage": "Manage tags…"
 		},
-		"createAutomation": "Create automation from this session"
+		"createAutomation": "Create automation from this session",
+		"moveToWorktree": "Move to new worktree",
+		"moveToProject": "Move back to project directory"
 	},
 	"tagEditor": {
 		"createTitle": "New tag",

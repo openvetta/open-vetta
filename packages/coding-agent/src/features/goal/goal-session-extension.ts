@@ -27,6 +27,8 @@ export const CODING_AGENT_GOAL_RUNTIME = defineSessionExtensionService<CodingAge
 export interface CodingAgentGoalSessionExtensionOptions {
 	readonly scenario: ConversationScenario;
 	readonly reportUpdate?: (state: CodingAgentGoalSnapshot) => void | Promise<void>;
+	/** Loads deferred tools into the Session's tool surface; absent when the host has no progressive disclosure. */
+	readonly loadTools?: (toolNames: readonly string[], goalId: string) => void;
 }
 
 export function createCodingAgentGoalSessionExtension(
@@ -83,7 +85,7 @@ export function createCodingAgentGoalSessionExtension(
 						? [
 								{
 									kind: "agent-feature" as const,
-									feature: createCodingAgentGoalFeature(runtime, () => context.clock.now()),
+									feature: createCodingAgentGoalFeature(runtime, () => context.clock.now(), options.loadTools),
 								},
 								{
 									kind: "continuation-source" as const,

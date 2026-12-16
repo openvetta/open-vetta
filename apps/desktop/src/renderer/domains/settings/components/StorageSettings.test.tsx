@@ -113,6 +113,7 @@ beforeEach(() => {
 		session: { listSessions: async () => [{ path: "/s/x.jsonl", name: "行业调研", firstMessage: "" }] },
 		conversationTags: { forgetConversations: async () => undefined },
 		shell: { showItemInFolder: async () => undefined },
+		config: { get: async () => ({}), set: async () => undefined },
 	};
 });
 

@@ -24,6 +24,7 @@ export function SessionHeaderCrumb({ cwd }: { readonly cwd: string | null }): JS
 	const narrow = useNarrowScreen();
 	const navigate = useNavigate();
 	const setActiveSession = useSetAtom(activeSessionAtom);
+	const activeSession = useAtomValue(activeSessionAtom);
 	const setInlineFilePreview = useSetAtom(inlineFilePreviewAtom);
 	if (!cwd) return null;
 	// worktree 会话列在原项目下；「对话」项目的会话跑在它的子目录里：名字都取项目本身的。
@@ -70,7 +71,12 @@ export function SessionHeaderCrumb({ cwd }: { readonly cwd: string | null }): JS
 			) : null}
 			{worktree ? (
 				<>
-					<WorktreeBadge worktree={worktree} onOpen={refresh} compact={narrow} />
+					<WorktreeBadge
+						worktree={worktree}
+						session={activeSession ? { path: activeSession.sessionPath, cwd: activeSession.cwd } : undefined}
+						onOpen={refresh}
+						compact={narrow}
+					/>
 					<Slash />
 				</>
 			) : null}

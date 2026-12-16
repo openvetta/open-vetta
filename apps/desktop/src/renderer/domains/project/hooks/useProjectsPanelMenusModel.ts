@@ -16,7 +16,7 @@ import { useAtom, useAtomValue, useSetAtom, useStore } from "jotai";
 import { useTranslation } from "react-i18next";
 import type { SessionWorktree } from "@/shared/worktrees-ipc";
 import type { ProjectsPanelModel } from "../components/sidebar/projects/panel/types";
-import { deletableWorktree } from "../services/worktree-session-delete";
+import { deletableWorktree, discardSnapshotIfUnused } from "../services/worktree-session-delete";
 
 export function useProjectsPanelMenusModel(model: ProjectsPanelModel) {
 	const [contextMenu, setContextMenu] = useAtom(sessionContextMenuAtom);
@@ -61,6 +61,13 @@ export function useProjectsPanelMenusModel(model: ProjectsPanelModel) {
 					// 会话没了，它留下的标注就是孤儿；与置顶的清理时机保持一致。
 					void window.vetta.conversationTags.forgetConversations([session.path]);
 					model.actions.deleteSession(session);
+					if (!worktree && !isAgentTeamSession(session)) {
+						// 会话运行过的 worktree 已删除、留着快照（#165）：最后一个会话删了，快照也就没人用了。
+						const remaining = [...store.get(sessionsMapAtom).values()]
+							.flat()
+							.filter((item) => item.path !== session.path);
+						void discardSnapshotIfUnused(window.vetta.worktrees, session.cwd, remaining);
+					}
 					if (!worktree || !removeWorktree) return;
 					void window.vetta.worktrees.remove(worktree.worktreePath, { force: true }).catch((error: unknown) =>
 						showToast({

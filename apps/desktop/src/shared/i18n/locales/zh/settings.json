@@ -1445,6 +1445,7 @@
   "section_environment-mirrors": "镜像源",
   "section_storage-overview": "占用概览",
   "section_storage-clean": "清理",
+  "section_storage-worktree-cleanup": "自动清理 worktree",
   "section_storage-largest": "占用最大的对话和项目",
   "section_permissions-system": "系统权限",
   "section_imbridge-basics": "基础",
@@ -1661,7 +1662,19 @@
     "assistAction": "开始对话",
     "assistNoModel": "需要先配置模型，Vetta 才能帮你清理。",
     "assistSetupModel": "配置模型",
-    "assistMessage": "@skill:vetta-storage-cleanup 帮我看看 Vetta 占用了多少空间，列出可以清理的内容"
+    "assistMessage": "@skill:vetta-storage-cleanup 帮我看看 Vetta 占用了多少空间，列出可以清理的内容",
+    "worktreeCleanup": {
+      "description": "Vetta 建的 worktree 多了会占磁盘。删除前会存成快照，在里面运行过的会话保留，打开时可以恢复。有会话正在运行或已置顶的 worktree 不清理。",
+      "maxKept": "每个仓库最多保留",
+      "maxKeptDescription": "超出的按最近使用时间，从最久没用的开始清理。",
+      "idleDays": "闲置多久后清理",
+      "idleDaysDescription": "按 worktree 里会话最后一条消息或最近一次 git 操作计算。",
+      "unlimited": "不限",
+      "never": "不清理",
+      "count": "{{count}} 个",
+      "days": "{{count}} 天",
+      "saveFailed": "没能保存自动清理设置"
+    }
   },
   "aiAssist": {
     "cta": "让Vetta帮您配置",

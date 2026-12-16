@@ -98,6 +98,8 @@ const EXPLICIT_SOURCE_TESTS = new Map([
 		"apps/desktop/src/main/plugins/plugin-protocol.ts",
 		desktopTests("src/main/plugins/plugin-protocol-contract.test.ts"),
 	],
+	// official.ts 只导出官方插件 API 的类型，Vitest 依赖图看不到类型断言；由公共 API 测试覆盖。
+	["packages/plugins/plugin-sdk/src/official.ts", { workspaceKey: "plugin-sdk", tests: ["test/public-api.test.ts"] }],
 	// `edit` 的锚点模式由内容定位取代（ADR-0157）：这两个源文件与其测试已删除，行为由新测试覆盖。
 	...[
 		"packages/runtime-node/src/coding/shared/anchors.ts",

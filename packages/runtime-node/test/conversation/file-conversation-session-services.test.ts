@@ -245,6 +245,45 @@ describe("Greenfield runtime session services", () => {
 		expect(existsSync(sessionPath)).toBe(true);
 	});
 
+	it("moves a session to another working directory in place, keeping its path, records and name", async () => {
+		const rootDir = await createTemporaryRoot();
+		const cwd = join(rootDir, "project");
+		const worktree = join(rootDir, "worktrees", "feature");
+		const repository = new FileConversationRepository({ rootDir });
+		const sessionId = "moving-session";
+		await repository.create({ sessionId, createdAt: 100, cwd });
+		await repository.append(sessionId, 0, [
+			started(sessionId),
+			userMessage(sessionId, "hello"),
+			assistantMessage(sessionId, "world"),
+			completed(sessionId),
+		]);
+		const sessionPath = repository.resolveConversationPath(sessionId);
+		await repository.close();
+		const catalog = new FileConversationRuntimeSessionCatalog({ roots: [{ cwd, sessionDir: rootDir }] });
+		await catalog.renameSession(sessionPath, "named");
+		const before = (await readFile(sessionPath, "utf8")).split("\n").slice(1).join("\n");
+
+		await catalog.relocateSession(sessionPath, worktree);
+
+		expect(await catalog.listSessions(cwd, rootDir)).toEqual([
+			expect.objectContaining({
+				id: sessionId,
+				path: sessionPath,
+				cwd: worktree,
+				name: "named",
+				firstMessage: "hello",
+			}),
+		]);
+		// Only the header changed: every record after it is byte for byte the same.
+		expect((await readFile(sessionPath, "utf8")).split("\n").slice(1).join("\n")).toBe(before);
+		const reopened = new FileConversationRepository({ rootDir });
+		expect((await reopened.load(sessionId)).messages).toHaveLength(2);
+		await reopened.append(sessionId, (await reopened.load(sessionId)).version, [started(sessionId, 5)]);
+		await reopened.close();
+		expect(existsSync(`${sessionPath}.lock`)).toBe(false);
+	});
+
 	it("rejects lifecycle writes while another process-lifetime owner holds the conversation", async () => {
 		const rootDir = await createTemporaryRoot();
 		const repository = new FileConversationRepository({ rootDir });
@@ -261,6 +300,9 @@ describe("Greenfield runtime session services", () => {
 				ConversationOwnershipConflictError,
 			);
 			await expect(catalog.deleteSessionArtifacts(sessionPath)).rejects.toBeInstanceOf(
+				ConversationOwnershipConflictError,
+			);
+			await expect(catalog.relocateSession(sessionPath, "/elsewhere")).rejects.toBeInstanceOf(
 				ConversationOwnershipConflictError,
 			);
 			expect(existsSync(sessionPath)).toBe(true);

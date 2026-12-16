@@ -126,11 +126,22 @@ export function useHeaderCrowding(): {
 
 		measure();
 		if (typeof ResizeObserver === "undefined") return;
-		const observer = new ResizeObserver(measure);
+		let frameId: number | null = null;
+		const schedule = (): void => {
+			if (frameId !== null) return;
+			frameId = requestAnimationFrame(() => {
+				frameId = null;
+				measure();
+			});
+		};
+		const observer = new ResizeObserver(schedule);
 		observer.observe(left);
 		observer.observe(right);
 		if (left.parentElement) observer.observe(left.parentElement);
-		return () => observer.disconnect();
+		return () => {
+			observer.disconnect();
+			if (frameId !== null) cancelAnimationFrame(frameId);
+		};
 	}, []);
 
 	return { crowded, leftRef, rightRef };

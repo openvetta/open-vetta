@@ -126,18 +126,19 @@ export function ConversationMessages({ children }: { readonly children?: ReactNo
 	const diagnosticsEnabled = perfMessageScrollEnabled();
 	const virtualizerKey = useMessageVirtualizerKey(feedKey, messages);
 	const heightEstimates = useMemo(() => buildMessageHeightEstimates(messages, feedKey), [messages, feedKey]);
+	const latestSizeInputRef = useRef({ messages, heightEstimates });
+	latestSizeInputRef.current = { messages, heightEstimates };
 	const itemSize = useMemo<SizeFunction>(() => {
-		const measure = createMessageItemSizeRecorder(messages, feedKey);
-		if (!diagnosticsEnabled) return measure;
 		return (element, field) => {
-			const measured = measure(element, field);
-			if (field !== "offsetHeight") return measured;
+			const { messages: currentMessages, heightEstimates: currentEstimates } = latestSizeInputRef.current;
+			const measured = createMessageItemSizeRecorder(currentMessages, feedKey)(element, field);
+			if (!diagnosticsEnabled || field !== "offsetHeight") return measured;
 			const index = Number.parseInt(element.dataset.index ?? "", 10);
-			const estimated = Number.isInteger(index) ? heightEstimates[index] : undefined;
+			const estimated = Number.isInteger(index) ? currentEstimates[index] : undefined;
 			if (estimated !== undefined) perfMessageScrollRecordItemSize(index, estimated, measured);
 			return measured;
 		};
-	}, [diagnosticsEnabled, heightEstimates, messages, feedKey]);
+	}, [diagnosticsEnabled, feedKey]);
 	const handleRangeChanged = useCallback(
 		(range: ListRange) => {
 			if (diagnosticsEnabled) perfMessageScrollRecordRange(range);

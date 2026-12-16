@@ -7,6 +7,7 @@ export interface ExecutionHistoryRecordView {
 	readonly durationLabel: string | null;
 	readonly error: string | undefined;
 	readonly id: string;
+	readonly hasDetails?: boolean;
 	readonly hasSession: boolean;
 	readonly preview: string;
 	readonly startedAtLabel: string;
@@ -70,6 +71,7 @@ export function ExecutionHistoryView({
 								</div>
 								{record.preview && (
 									<p
+										title={record.preview}
 										className={`mt-0.5 truncate text-xs ${record.error ? "text-destructive" : "text-muted-foreground/50"}`}
 									>
 										{record.preview}
@@ -77,7 +79,7 @@ export function ExecutionHistoryView({
 								)}
 							</div>
 
-							{record.hasSession && (
+							{(record.hasSession || record.hasDetails) && (
 								<span className="icon-[mdi--chevron-right] text-[16px] text-muted-foreground/50 opacity-0 transition-opacity duration-150 group-hover:opacity-100" />
 							)}
 						</div>

@@ -171,6 +171,29 @@ describe("scheduler task fields agent", () => {
 		expect(select).toHaveProperty("value", "");
 	});
 
+	it("edits the precheck command and timeout", async () => {
+		installApi(async () => createAgentTeamFixture());
+		const user = userEvent.setup();
+
+		render(<FieldsHarness initial={draftWith()} showAgent={false} />);
+		expect(
+			screen.getByText(
+				"到点后先在项目目录以你的身份和权限运行，无需另行确认；退出码 0 才继续执行，其他退出码跳过本次，不创建会话也不调用模型。",
+			),
+		).toBeTruthy();
+
+		const command = screen.getByRole("textbox", { name: "前置检查" });
+		await user.type(command, "git diff --quiet");
+		expect(command).toHaveProperty("value", "git diff --quiet");
+
+		const timeout = screen.getByRole("spinbutton", { name: "超时（秒）" });
+		await user.type(timeout, "45");
+		expect(timeout).toHaveProperty("value", "45");
+
+		await user.clear(timeout);
+		expect(timeout).toHaveProperty("value", "");
+	});
+
 	it("does not request the agent directory when the agent row is hidden", async () => {
 		let loaded = false;
 		const list = vi.fn(async () => {

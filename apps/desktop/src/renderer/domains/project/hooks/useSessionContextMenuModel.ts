@@ -1,3 +1,4 @@
+import { useSessionHandoff } from "@domains/conversation/components/worktree-handoff";
 import type { SessionContextMenuSession } from "@shared/store/atoms";
 import {
 	automationCreateRequestAtom,
@@ -6,8 +7,10 @@ import {
 	conversationTagsAtom,
 	defaultConversationCwdAtom,
 	pinnedSessionPathsAtom,
+	projectsAtom,
 	renamingSessionPathAtom,
 	sessionDisplayLabel,
+	sessionsMapAtom,
 	setSessionPinnedAtom,
 } from "@shared/store/atoms";
 import { useNavigate } from "@tanstack/react-router";
@@ -37,6 +40,9 @@ export function useSessionContextMenuModel(
 	const requestAutomation = useSetAtom(automationCreateRequestAtom);
 	const defaultCwd = useAtomValue(defaultConversationCwdAtom);
 	const navigate = useNavigate();
+	const sessionsMap = useAtomValue(sessionsMapAtom);
+	const projects = useAtomValue(projectsAtom);
+	const handoff = useSessionHandoff();
 	const pinned = pinnedSessionPaths.has(session.path);
 	// 只有能续写的普通会话才能作为自动化的绑定会话；团队会话由团队编排，不接受外部投递。
 	const canCreateAutomation = allowMutations && session.access?.resume !== false;
@@ -138,10 +144,47 @@ export function useSessionContextMenuModel(
 		];
 	}, [canTag, onClose, openTagEditor, session.path, t, tags]);
 
+	// 本机项目下的普通会话可以在项目目录与 worktree 之间搬（#165）：运行目录就是项目目录的，搬到新 worktree；
+	// 列在项目下、却在别处运行的（worktree 里），搬回项目目录。
+	const handoffItem = useMemo<ContextMenuNode | undefined>(() => {
+		if (!allowMutations || ("kind" in session && session.kind === "agent-team")) return undefined;
+		const projectCwd = [...sessionsMap].find(([, sessions]) =>
+			sessions.some((item) => item.path === session.path),
+		)?.[0];
+		const project = projects.find((item) => item.cwd === projectCwd);
+		if (!projectCwd || !project || project.isDefault || isSshProjectUri(projectCwd)) return undefined;
+		const target = { path: session.path, cwd: session.cwd };
+		return session.cwd === projectCwd
+			? {
+					kind: "item",
+					id: "handoff-worktree",
+					label: t("contextMenu.moveToWorktree"),
+					iconClassName: "icon-[mdi--source-branch-plus]",
+					onSelect: () => {
+						onClose();
+						void handoff.toNewWorktree(target, projectCwd);
+					},
+				}
+			: {
+					kind: "item",
+					id: "handoff-project",
+					label: t("contextMenu.moveToProject"),
+					iconClassName: "icon-[solar--folder-with-files-linear]",
+					onSelect: () => {
+						onClose();
+						void handoff.toProject(target, projectCwd);
+					},
+				};
+	}, [allowMutations, handoff, onClose, projects, session, sessionsMap, t]);
+
 	const extraItems = useMemo<readonly ContextMenuNode[] | undefined>(() => {
-		const items = [...(tagItems ?? []), ...(automationItem ? [automationItem] : [])];
+		const items = [
+			...(tagItems ?? []),
+			...(automationItem ? [automationItem] : []),
+			...(handoffItem ? [handoffItem] : []),
+		];
 		return items.length > 0 ? items : undefined;
-	}, [automationItem, tagItems]);
+	}, [automationItem, handoffItem, tagItems]);
 
 	return {
 		canDelete: allowMutations && session.access?.delete !== false,

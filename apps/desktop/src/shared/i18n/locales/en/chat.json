@@ -1120,10 +1120,23 @@
 	"goalMode": {
 		"actions": {
 			"clear": "Clear goal",
+			"close": "Close goal details",
+			"copiedPrompt": "Copied",
+			"copyPrompt": "Copy prompt",
 			"pause": "Pause goal",
 			"resume": "Resume goal"
 		},
 		"operationFailed": "Goal operation failed",
+		"stage": {
+			"continuations": "Continuations",
+			"continuationsValue": "{{count}}",
+			"description": "The agent keeps working autonomously toward this goal until it is complete, blocked, or paused.",
+			"duration": "Duration",
+			"durationValue": "{{seconds}} sec",
+			"promptLabel": "Goal prompt",
+			"status": "Status",
+			"tokens": "Tokens"
+		},
 		"summary": {
 			"groupLabel": "Current goal",
 			"usage": "{{tokens}} tokens · {{seconds}} sec · {{count}} continuations"
@@ -1430,7 +1443,17 @@
 			"conflicts": "These files have conflict markers: between <<<<<<< project and ======= is the project directory version, between ======= and >>>>>>> worktree is the worktree version.\n{{files}}",
 			"unmerged": "These files can't be merged line by line (binary, or deleted on one side) and are unchanged in the project directory; the worktree version is at the same relative path under {{worktree}}.\n{{files}}",
 			"outro": "First work out what each side meant to do, keep both sides' changes in one version, and remove the conflict markers. Ask me where you're unsure. Only edit the files above, and don't commit."
-		}
+		},
+		"undoApply": "Undo last apply",
+		"undoApplyHint": "Put back the project files the last apply changed; works once",
+		"undoConfirmTitle": "Undo the last apply?",
+		"undoConfirmMessage": "Files in the project directory that the last apply changed, added or deleted go back to how they were before it. The worktree keeps its changes. This works only once.",
+		"undoChangedTitle": "{{count}} files changed after the apply",
+		"undoChangedMessage": "These files were changed again after the apply, and undoing overwrites those later edits:\n\n{{files}}\n\nNothing has been touched yet.",
+		"undoAnyway": "Undo anyway",
+		"undone": "Apply undone; {{count}} files restored",
+		"undoFailed": "Couldn't undo the apply",
+		"nothingToUndo": "There's no apply to undo"
 	},
 	"sessionCrumb": {
 		"openProject": "Open project \"{{name}}\""
@@ -1446,7 +1469,16 @@
 		"delete": "Delete this conversation",
 		"keep": "Keep it for now",
 		"close": "Close",
-		"failed": "Couldn't delete the conversation"
+		"failed": "Couldn't delete the conversation",
+		"descriptionSnapshot": "The worktree this conversation ran in was removed, and a snapshot was kept. Restoring puts the worktree and its uncommitted changes back where they were, so the conversation can continue.",
+		"restore": "Restore worktree and continue",
+		"restoring": "Restoring the worktree…",
+		"runningSetup": "Running setup: {{command}}",
+		"restored": "Worktree restored",
+		"restoredOnBranch": "The original branch has moved on, so it was restored on a new branch, {{branch}}",
+		"setupFailed": "A setup command failed: {{command}}. Ignored files such as dependencies may be incomplete.",
+		"setupSkipped": "The repository's setup commands haven't been allowed yet, so they didn't run. Ignored files such as dependencies may be incomplete.",
+		"restoreFailed": "Couldn't restore the worktree"
 	},
 	"worktreeCleanup": {
 		"applied": "Applied to the project directory",
@@ -1469,7 +1501,10 @@
 		"ahead": "Branch {{branch}} has {{count}} commits the project directory's branch doesn't have. They stay on that branch after the worktree is removed.",
 		"aheadDetached": "It has {{count}} commits that aren't on any branch. They can't be recovered once the worktree is removed.",
 		"messageExternal": "This deletes {{path}}. Vetta didn't create this worktree, so its branch stays as it is.",
-		"removing": "Removing…"
+		"removing": "Removing…",
+		"dirtySnapshot": "It has uncommitted changes that weren't applied to the project directory. They are saved as a snapshot first, and opening a session that ran in it brings them back (ignored files aren't kept).",
+		"sessionsKept": "The {{count}} sessions that run in it are kept: opening one brings the worktree back from a snapshot so you can carry on.",
+		"removedKeptSessions": "{{count}} sessions kept; opening one brings the worktree back"
 	},
 	"worktreeWrapUp": {
 		"eyebrow": "Wrap up",
@@ -1477,17 +1512,33 @@
 		"tagMerged": "Merged",
 		"titleApplied": "The changes are in the project directory",
 		"titleMerged": "The conflicts are all resolved",
-		"descriptionApplied": "{{count}} files were applied to the project directory. If you no longer need the worktree, remove it together with the sessions that run in it.",
-		"descriptionNothing": "The project directory already matches this worktree; there was nothing to apply. If you no longer need it, remove it together with the sessions that run in it.",
-		"descriptionMerged": "The {{count}} files the last apply left to merge are all dealt with, so everything in the worktree is in the project directory. If you no longer need it, remove it together with the sessions that run in it.",
+		"descriptionApplied": "{{count}} files were applied to the project directory. If you no longer need the worktree, remove it; the sessions that run in it are kept and can bring it back from a snapshot.",
+		"descriptionNothing": "The project directory already matches this worktree; there was nothing to apply. If you no longer need it, remove it; the sessions that run in it are kept and can bring it back from a snapshot.",
+		"descriptionMerged": "The {{count}} files the last apply left to merge are all dealt with, so everything in the worktree is in the project directory. If you no longer need it, remove it; the sessions that run in it are kept and can bring it back from a snapshot.",
 		"project": "Project",
 		"worktree": "Worktree",
 		"sessions": "Sessions",
-		"sessionCount": "{{count}}, removed with it",
+		"sessionCount": "{{count}}, kept",
 		"noSessions": "None",
 		"remove": "Remove worktree",
-		"removeWithSessions": "Remove worktree and {{count}} sessions",
 		"keep": "Keep it for now",
 		"close": "Close"
+	},
+	"worktreeHandoff": {
+		"running": "The session is running. Move it once it stops.",
+		"failed": "Couldn't move the session",
+		"toWorktreeTitle": "Move the session to a new worktree?",
+		"toWorktreeMessage": "A new worktree is created from the project directory's current commit (set up from the repository's .vetta/worktrees.json), the project directory's uncommitted changes are copied into it, and the session runs there from now on. Files in the project directory stay as they are.",
+		"toWorktreeConfirm": "Move to new worktree",
+		"preparing": "Preparing the worktree…",
+		"movedToWorktree": "Session moved to worktree {{branch}}",
+		"carried": "Copied {{count}} uncommitted files",
+		"toProjectTitle": "Move the session back to the project directory?",
+		"toProjectMessage": "The worktree's changes are applied to the project directory first (as with Apply to project directory; files changed on both sides get conflict markers), and the session runs in the project directory from now on. The worktree stays.",
+		"toProjectConfirm": "Move back to project directory",
+		"toProjectHint": "Apply the changes here to the project directory, then run the session there",
+		"movedToProject": "Session moved back to the project directory",
+		"applied": "Applied {{count}} files",
+		"leftToMerge": "{{count}} files were changed on both sides and are left to merge in the project directory; this session can merge them."
 	}
 }

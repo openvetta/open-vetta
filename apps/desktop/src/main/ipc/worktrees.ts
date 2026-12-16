@@ -1,5 +1,7 @@
 import { ipcMain, type WebContents } from "electron";
 import { WORKTREES_CHANNELS } from "../../shared/worktrees-ipc.js";
+import { undoWorktreeApply } from "../worktrees/worktree-apply-undo.js";
+import { handoffDesktopSession } from "../worktrees/worktree-handoff-host.js";
 import {
 	applyWorktreeToProject,
 	approveWorktreeSetup,
@@ -16,6 +18,11 @@ import {
 	runWorktreeSetupCommand,
 	takeSettledMerge,
 } from "../worktrees/worktree-service.js";
+import {
+	describeWorktreeSnapshot,
+	discardWorktreeSnapshot,
+	restoreWorktreeSnapshot,
+} from "../worktrees/worktree-snapshots.js";
 
 function path(value: unknown, name: string): string {
 	if (typeof value !== "string" || !value.trim()) throw new Error(`Invalid ${name}`);
@@ -46,12 +53,16 @@ export function registerWorktreesIpc(webContents: WebContents): () => void {
 			return createPullRequestWorktree({ projectCwd: path(cwd, "projectCwd"), number });
 		},
 		[WORKTREES_CHANNELS.DESCRIBE_SESSION]: (cwd) => describeSessionWorktree(path(cwd, "sessionCwd")),
-		[WORKTREES_CHANNELS.REMOVE]: (worktree, force, projectCwd) =>
+		[WORKTREES_CHANNELS.REMOVE]: (worktree, force, projectCwd, snapshot) =>
 			removeWorktree(
 				path(worktree, "worktreePath"),
 				force === true,
-				projectCwd === undefined ? undefined : path(projectCwd, "projectCwd"),
+				projectCwd === undefined || projectCwd === null ? undefined : path(projectCwd, "projectCwd"),
+				snapshot === true,
 			),
+		[WORKTREES_CHANNELS.DESCRIBE_SNAPSHOT]: (cwd) => describeWorktreeSnapshot(path(cwd, "sessionCwd")),
+		[WORKTREES_CHANNELS.RESTORE_SNAPSHOT]: (worktree) => restoreWorktreeSnapshot(path(worktree, "worktreePath")),
+		[WORKTREES_CHANNELS.DISCARD_SNAPSHOT]: (worktree) => discardWorktreeSnapshot(path(worktree, "worktreePath")),
 		[WORKTREES_CHANNELS.READ_SETUP]: (worktree) => readWorktreeSetup(path(worktree, "worktreePath")),
 		[WORKTREES_CHANNELS.APPROVE_SETUP]: (worktree, hash) =>
 			approveWorktreeSetup(path(worktree, "worktreePath"), path(hash, "hash")),
@@ -62,6 +73,17 @@ export function registerWorktreesIpc(webContents: WebContents): () => void {
 		},
 		[WORKTREES_CHANNELS.APPLY_TO_PROJECT]: (worktree) => applyWorktreeToProject(path(worktree, "worktreePath")),
 		[WORKTREES_CHANNELS.TAKE_SETTLED_MERGE]: () => takeSettledMerge(),
+		[WORKTREES_CHANNELS.HANDOFF]: (sessionPath, target) => {
+			const fields = record(target);
+			return handoffDesktopSession(
+				path(sessionPath, "sessionPath"),
+				fields.kind === "project"
+					? { kind: "project" }
+					: { kind: "worktree", worktreePath: path(fields.worktreePath, "worktreePath") },
+			);
+		},
+		[WORKTREES_CHANNELS.UNDO_APPLY]: (worktree, force) =>
+			undoWorktreeApply(path(worktree, "worktreePath"), force === true),
 	};
 	for (const [channel, handler] of Object.entries(handlers)) {
 		ipcMain.handle(channel, (_event, ...args: unknown[]) => handler(...args));
