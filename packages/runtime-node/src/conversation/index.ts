@@ -67,6 +67,8 @@ export {
 } from "./legacy-session-migration.js";
 export {
 	currentProcessStartedAtMs,
+	inspectLocalProcessAsync,
 	isLocalProcessAlive,
+	type LocalProcessInspection,
 	readLocalProcessStartedAtMs,
 } from "./process-identity.js";
