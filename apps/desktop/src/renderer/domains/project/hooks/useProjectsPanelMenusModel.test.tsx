@@ -16,7 +16,7 @@ const forgetConversations = vi.fn();
 const WORKTREE = "/home/.vetta/worktrees/repo/vetta-abc";
 // 运行在 Vetta 建的 worktree 里的会话，删除时可以顺带删 worktree（ADR-0172）。
 const removedWorktrees: string[] = [];
-let worktreeState: { dirty: boolean; applied: { at: number; current: boolean; unresolved: number } | null } = {
+let worktreeState: { dirty: boolean; applied: { at: number; current: boolean; unresolved: number; undoable: boolean } | null } = {
 	dirty: false,
 	applied: null,
 };
@@ -122,11 +122,11 @@ describe("useProjectsPanelMenusModel", () => {
 			return store.get(confirmDialogAtom)?.checkbox;
 		};
 
-		expect(await checkboxFor({ dirty: true, applied: { at: 1, current: true, unresolved: 0 } })).toEqual({
+		expect(await checkboxFor({ dirty: true, applied: { at: 1, current: true, unresolved: 0, undoable: false } })).toEqual({
 			label: "sidebar.dialogs.deleteWorktree",
 			checked: true,
 		});
-		expect(await checkboxFor({ dirty: true, applied: { at: 1, current: false, unresolved: 0 } })).toEqual({
+		expect(await checkboxFor({ dirty: true, applied: { at: 1, current: false, unresolved: 0, undoable: false } })).toEqual({
 			label: "sidebar.dialogs.deleteWorktreeDirty",
 			checked: false,
 		});

@@ -4,8 +4,8 @@ import { activeSessionAtom, confirmDialogAtom, sessionsMapAtom } from "@shared/s
 import { toastsAtom } from "@shared/store/toast-atoms";
 import { getDefaultStore } from "jotai";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { ApplyToProjectResult, SessionWorktree } from "@/shared/worktrees-ipc";
-import { useApplyWorktree } from "./worktree-apply";
+import type { ApplyToProjectResult, SessionWorktree, UndoApplyResult } from "@/shared/worktrees-ipc";
+import { useApplyWorktree, useUndoApply } from "./worktree-apply";
 import { useRemoveWorktree } from "./worktree-cleanup";
 import { worktreeWrapUpAtom } from "./WorktreeWrapUpStage";
 
@@ -44,7 +44,10 @@ const worktree = (patch: Partial<SessionWorktree> = {}): SessionWorktree => ({
 	...patch,
 });
 
-function mockApi(state: SessionWorktree, options: { running?: string[]; apply?: ApplyToProjectResult } = {}) {
+function mockApi(
+	state: SessionWorktree,
+	options: { running?: string[]; apply?: ApplyToProjectResult; undo?: UndoApplyResult[] } = {},
+) {
 	const done: string[] = [];
 	Object.defineProperty(window, "vetta", {
 		configurable: true,
@@ -69,6 +72,10 @@ function mockApi(state: SessionWorktree, options: { running?: string[]; apply?: 
 					return { branchDeleted: true, snapshot };
 				},
 				applyToProject: async () => options.apply,
+				undoApply: async (path: string, flags?: { force?: boolean }) => {
+					done.push(`undo ${path} force=${flags?.force === true}`);
+					return options.undo?.shift() ?? { status: "unavailable" };
+				},
 			},
 		},
 	});
@@ -107,7 +114,7 @@ async function askToRemove(projectCwd = PROJECT): Promise<void> {
 
 describe("removing a worktree when done with it", () => {
 	it("says nothing is lost once everything was applied, keeps a snapshot and keeps its sessions", async () => {
-		const { done } = mockApi(worktree({ dirty: true, applied: { at: 1, current: true, unresolved: 0 } }));
+		const { done } = mockApi(worktree({ dirty: true, applied: { at: 1, current: true, unresolved: 0, undoable: false } }));
 		await askToRemove();
 
 		const dialog = store.get(confirmDialogAtom);
@@ -151,12 +158,12 @@ describe("removing a worktree when done with it", () => {
 		// Vetta 建的会先存快照，改动能从会话恢复。
 		expect(store.get(confirmDialogAtom)?.message).toContain("worktreeCleanup.dirtySnapshot");
 
-		mockApi(worktree({ dirty: true, managed: false, applied: { at: 1, current: false, unresolved: 0 } }));
+		mockApi(worktree({ dirty: true, managed: false, applied: { at: 1, current: false, unresolved: 0, undoable: false } }));
 		await askToRemove();
 		expect(store.get(confirmDialogAtom)?.message).toContain("worktreeCleanup.dirty");
 		expect(store.get(confirmDialogAtom)?.message).not.toContain("worktreeCleanup.dirtySnapshot");
 
-		mockApi(worktree({ applied: { at: 1, current: true, unresolved: 3 } }));
+		mockApi(worktree({ applied: { at: 1, current: true, unresolved: 3, undoable: false } }));
 		await askToRemove();
 		expect(store.get(confirmDialogAtom)?.message).toContain("worktreeCleanup.unresolved 3");
 	});
@@ -226,7 +233,7 @@ describe("removing a worktree when done with it", () => {
 	});
 
 	it("opens the wrap-up stage right after a clean apply instead of a passing notice", async () => {
-		mockApi(worktree({ applied: { at: 1, current: true, unresolved: 0 } }), {
+		mockApi(worktree({ applied: { at: 1, current: true, unresolved: 0, undoable: false } }), {
 			apply: { projectRoot: PROJECT, applied: ["app.ts"], conflicts: [], unmerged: [], skipped: [] },
 		});
 		const { result } = renderHook(() => useApplyWorktree());
@@ -271,5 +278,29 @@ describe("removing a worktree when done with it", () => {
 
 		expect(store.get(confirmDialogAtom)?.confirmLabel).toBe("worktreeBadge.resolveWithAgent");
 		expect(store.get(worktreeWrapUpAtom)).toBeNull();
+	});
+
+	it("undoes the last apply after asking, and asks again before overwriting files changed since", async () => {
+		const { done } = mockApi(worktree(), {
+			undo: [
+				{ status: "changed", files: ["web.ts"] },
+				{ status: "undone", projectRoot: PROJECT, restored: ["app.ts", "web.ts"] },
+			],
+		});
+		const { result } = renderHook(() => useUndoApply());
+
+		act(() => result.current(WORKTREE));
+		expect(store.get(confirmDialogAtom)?.title).toBe("worktreeBadge.undoConfirmTitle");
+		expect(done).toEqual([]);
+
+		await act(async () => store.get(confirmDialogAtom)?.onConfirm(false));
+		await vi.waitFor(() => expect(store.get(confirmDialogAtom)?.confirmLabel).toBe("worktreeBadge.undoAnyway"));
+		expect(store.get(confirmDialogAtom)?.message).toContain("web.ts");
+		expect(done).toEqual([`undo ${WORKTREE} force=false`]);
+
+		await act(async () => store.get(confirmDialogAtom)?.onConfirm(false));
+
+		await vi.waitFor(() => expect(store.get(toastsAtom).at(-1)?.title).toBe("worktreeBadge.undone 2"));
+		expect(done).toEqual([`undo ${WORKTREE} force=false`, `undo ${WORKTREE} force=true`]);
 	});
 });

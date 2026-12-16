@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { getAppLogger } from "../logger.js";
 import { WORKTREE_TRASH_MARK } from "../storage/storage-rules.js";
+import { rememberBeforeApply } from "./worktree-apply-undo.js";
 import {
 	type Checkout,
 	contentId,
@@ -41,6 +42,7 @@ import {
 } from "./worktree-model.js";
 import { snapshotWorktree } from "./worktree-snapshots.js";
 import {
+	type ApplyUndoFile,
 	appliedRecordOf,
 	approvedSetupHash,
 	approveSetup,
@@ -264,6 +266,8 @@ export interface WorktreeApplied {
 	current: boolean;
 	/** Files that apply left to merge by hand or by an agent. */
 	unresolved: number;
+	/** The apply changed project files and can still be undone, once. */
+	undoable: boolean;
 }
 
 async function unresolvedCount(pending: readonly PendingFile[]): Promise<number> {
@@ -311,7 +315,12 @@ async function appliedStateOf(worktree: string): Promise<WorktreeApplied | null>
 	const temp = await mkdtemp(join(tmpdir(), "vetta-worktree-state-"));
 	try {
 		const tree = await snapshotTree(worktree, temp).catch(() => null);
-		return { at: applied.at, current: tree === applied.tree, unresolved: await unresolvedCount(applied.pending) };
+		return {
+			at: applied.at,
+			current: tree === applied.tree,
+			unresolved: await unresolvedCount(applied.pending),
+			undoable: (applied.undo?.length ?? 0) > 0,
+		};
 	} finally {
 		await rm(temp, { recursive: true, force: true });
 	}
@@ -564,6 +573,7 @@ export async function applyWorktreeToProject(worktreePath: string): Promise<Appl
 	).trim();
 	const temp = await mkdtemp(join(tmpdir(), "vetta-worktree-apply-"));
 	const result: ApplyToProjectResult = { projectRoot: project, applied: [], conflicts: [], unmerged: [], skipped: [] };
+	const undo: ApplyUndoFile[] = [];
 	try {
 		const tree = await snapshotTree(worktree, temp);
 		const changes = parseRawDiff(
@@ -593,6 +603,11 @@ export async function applyWorktreeToProject(worktreePath: string): Promise<Appl
 				continue;
 			}
 			if (decision === "take-worktree") {
+				undo.push({
+					path: change.path,
+					...(await rememberBeforeApply(project, change.path, ours)),
+					after: contentId(theirs),
+				});
 				if (theirs === null) {
 					await rm(target, { force: true });
 				} else {
@@ -618,6 +633,11 @@ export async function applyWorktreeToProject(worktreePath: string): Promise<Appl
 				result.unmerged.push(change.path);
 				continue;
 			}
+			undo.push({
+				path: change.path,
+				...(await rememberBeforeApply(project, change.path, ours)),
+				after: contentId(merged.stdout),
+			});
 			await writeFile(target, merged.stdout);
 			(merged.code === 0 ? result.applied : result.conflicts).push(change.path);
 		}
@@ -631,7 +651,14 @@ export async function applyWorktreeToProject(worktreePath: string): Promise<Appl
 				})),
 			)),
 		];
-		rememberApplied(worktree, { tree, at: Date.now(), projectRoot: project, pending, awaiting: pending.length > 0 });
+		rememberApplied(worktree, {
+			tree,
+			at: Date.now(),
+			projectRoot: project,
+			pending,
+			awaiting: pending.length > 0,
+			undo,
+		});
 	} finally {
 		await rm(temp, { recursive: true, force: true });
 	}

@@ -29,6 +29,7 @@ export const WORKTREES_CHANNELS = {
 	DESCRIBE_SNAPSHOT: "vetta:worktrees:describe-snapshot",
 	RESTORE_SNAPSHOT: "vetta:worktrees:restore-snapshot",
 	DISCARD_SNAPSHOT: "vetta:worktrees:discard-snapshot",
+	UNDO_APPLY: "vetta:worktrees:undo-apply",
 	/** 主进程推送：有 worktree 新建、删除或分支改了名。 */
 	CHANGED: "vetta:worktrees:changed",
 } as const;
@@ -81,6 +82,8 @@ export interface WorktreeApplied {
 	readonly current: boolean;
 	/** 那次应用留给人或 Agent 去合并、现在还没处理的文件数。 */
 	readonly unresolved: number;
+	/** 那次应用改过项目目录里的文件，还能撤销（只能撤销一次）。 */
+	readonly undoable: boolean;
 }
 
 /** 项目详情页 worktree 管理区的一行。 */
@@ -171,3 +174,10 @@ export interface RemovedWorktreeResult {
 	/** 删除前留了快照：里面运行过的会话打开时可以恢复它。 */
 	readonly snapshot: boolean;
 }
+
+export type UndoApplyResult =
+	/** 没有可撤销的：没应用过、已经撤销过，或那次应用没改任何文件。 */
+	| { readonly status: "unavailable" }
+	/** 这些文件在应用之后又被改过，撤销会覆盖这些改动；什么都没动。 */
+	| { readonly status: "changed"; readonly files: readonly string[] }
+	| { readonly status: "undone"; readonly projectRoot: string; readonly restored: readonly string[] };

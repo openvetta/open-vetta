@@ -13,7 +13,7 @@ import { useAtomValue, useSetAtom } from "jotai";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { SessionWorktree } from "@/shared/worktrees-ipc";
-import { useApplyWorktree } from "./worktree-apply";
+import { useApplyWorktree, useUndoApply } from "./worktree-apply";
 import {
 	appliedStatus,
 	canRemoveWorktree,
@@ -77,6 +77,7 @@ export function WorktreeBadge({
 	const { t } = useTranslation("chat");
 	const setConfirm = useSetAtom(confirmDialogAtom);
 	const applyWorktree = useApplyWorktree();
+	const undoApply = useUndoApply();
 	const removeWorktree = useRemoveWorktree();
 	const removing = useAtomValue(removingWorktreesAtom).has(worktree.worktreePath);
 	const [applying, setApplying] = useState(false);
@@ -170,6 +171,15 @@ export function WorktreeBadge({
 						<span className="block text-[12px] text-muted-foreground">{t("worktreeBadge.applyHint")}</span>
 					</span>
 				</DropdownMenuItem>
+				{worktree.applied?.undoable ? (
+					<DropdownMenuItem onSelect={() => undoApply(worktree.worktreePath)} className="items-start gap-2.5 py-1.5">
+						<span className="icon-[solar--undo-left-linear] mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+						<span className="min-w-0">
+							<span className="block text-[13px] font-medium">{t("worktreeBadge.undoApply")}</span>
+							<span className="block text-[12px] text-muted-foreground">{t("worktreeBadge.undoApplyHint")}</span>
+						</span>
+					</DropdownMenuItem>
+				) : null}
 				<DropdownMenuItem
 					onSelect={() => void window.vetta.shell.showItemInFolder(worktree.worktreePath)}
 					className="gap-2.5"

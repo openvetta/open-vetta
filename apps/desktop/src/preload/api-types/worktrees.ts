@@ -9,6 +9,7 @@ import type {
 	SessionWorktree,
 	SettledMerge,
 	SetupCommandResult,
+	UndoApplyResult,
 	WorktreeDetail,
 	WorktreeSetupPlan,
 	WorktreeSnapshotInfo,
@@ -54,6 +55,11 @@ export interface DesktopWorktreesApi {
 	runSetupCommand(worktreePath: string, index: number): Promise<SetupCommandResult>;
 	/** 把 worktree 自分叉以来的全部改动逐个文件合进项目目录，不动分支与暂存区。 */
 	applyToProject(worktreePath: string): Promise<ApplyToProjectResult>;
+	/**
+	 * 撤销 worktree 上一次应用到项目目录：把那次改过的文件还原，只能撤销一次。不给 `force` 时，
+	 * 有文件在应用之后又被改过就什么都不动，返回这些文件，问过用户再带 `force` 调一次。
+	 */
+	undoApply(worktreePath: string, options?: { force?: boolean }): Promise<UndoApplyResult>;
 	/** 应用时留待合并的文件全都处理完了的一个 worktree；每个只报一次，一次一个，没有时为 null。 */
 	takeSettledMerge(): Promise<SettledMerge | null>;
 }

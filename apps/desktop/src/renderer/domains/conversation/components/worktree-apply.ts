@@ -6,7 +6,7 @@ import type { TFunction } from "i18next";
 import { useSetAtom } from "jotai";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import type { ApplyToProjectResult } from "@/shared/worktrees-ipc";
+import type { ApplyToProjectResult, UndoApplyResult } from "@/shared/worktrees-ipc";
 import { newSessionWorktreePresetAtom } from "./new-session/worktree/worktree-choice-atom";
 import { PROJECT_DIRECTORY } from "./new-session/worktree/worktree-launch";
 import { worktreeWrapUpAtom } from "./WorktreeWrapUpStage";
@@ -125,4 +125,57 @@ function reportApplied(t: TFunction<"chat">, result: ApplyToProjectResult): void
 		title: t("worktreeBadge.applied", { count: result.applied.length }),
 		message: result.skipped.length > 0 ? t("worktreeBadge.skipped", { files: list(t, result.skipped) }) : "",
 	});
+}
+
+/**
+ * 撤销 worktree 上一次应用到项目目录（#165）：先确认，再把那次改过的文件还原。应用之后又被改过的文件，
+ * 主进程不动并列出来，再问一次「仍然撤销」才覆盖这些改动。只能撤销一次。
+ */
+export function useUndoApply(): (worktreePath: string) => void {
+	const { t } = useTranslation("chat");
+	const setConfirm = useSetAtom(confirmDialogAtom);
+
+	return useCallback(
+		(worktreePath: string) => {
+			const undo = async (force: boolean): Promise<void> => {
+				let result: UndoApplyResult;
+				try {
+					result = await window.vetta.worktrees.undoApply(worktreePath, { force });
+				} catch (error) {
+					showToast({
+						variant: "error",
+						title: t("worktreeBadge.undoFailed"),
+						message: error instanceof Error ? error.message : String(error),
+					});
+					return;
+				}
+				if (result.status === "unavailable") {
+					showToast({ variant: "info", message: t("worktreeBadge.nothingToUndo") });
+					return;
+				}
+				if (result.status === "changed") {
+					setConfirm({
+						title: t("worktreeBadge.undoChangedTitle", { count: result.files.length }),
+						message: t("worktreeBadge.undoChangedMessage", { files: list(t, result.files) }),
+						confirmLabel: t("worktreeBadge.undoAnyway"),
+						variant: "danger",
+						onConfirm: () => void undo(true),
+					});
+					return;
+				}
+				showToast({
+					variant: "success",
+					title: t("worktreeBadge.undone", { count: result.restored.length }),
+					message: "",
+				});
+			};
+			setConfirm({
+				title: t("worktreeBadge.undoConfirmTitle"),
+				message: t("worktreeBadge.undoConfirmMessage"),
+				confirmLabel: t("worktreeBadge.undoApply"),
+				onConfirm: () => void undo(false),
+			});
+		},
+		[setConfirm, t],
+	);
 }

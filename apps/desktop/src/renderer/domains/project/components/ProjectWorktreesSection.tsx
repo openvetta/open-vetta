@@ -1,4 +1,4 @@
-import { useApplyWorktree } from "@domains/conversation/components/worktree-apply";
+import { useApplyWorktree, useUndoApply } from "@domains/conversation/components/worktree-apply";
 import {
 	appliedStatus,
 	canRemoveWorktree,
@@ -38,6 +38,7 @@ export function ProjectWorktreesSection({ projectCwd }: { readonly projectCwd: s
 	const { t } = useTranslation("project");
 	const { t: tc } = useTranslation("chat");
 	const applyWorktree = useApplyWorktree();
+	const undoApply = useUndoApply();
 	const removeWorktree = useRemoveWorktree();
 	const removing = useAtomValue(removingWorktreesAtom);
 	const navigate = useNavigate();
@@ -231,6 +232,12 @@ export function ProjectWorktreesSection({ projectCwd }: { readonly projectCwd: s
 												<span className="icon-[solar--import-linear] h-4 w-4 shrink-0" aria-hidden />
 												<span className="text-[13px]">{tc("worktreeBadge.apply")}</span>
 											</DropdownMenuItem>
+											{worktree.applied?.undoable ? (
+												<DropdownMenuItem onSelect={() => undoApply(worktree.path)} className="gap-2.5">
+													<span className="icon-[solar--undo-left-linear] h-4 w-4 shrink-0" aria-hidden />
+													<span className="text-[13px]">{tc("worktreeBadge.undoApply")}</span>
+												</DropdownMenuItem>
+											) : null}
 											<DropdownMenuItem
 												onSelect={() => void window.vetta.shell.showItemInFolder(worktree.path)}
 												className="gap-2.5"

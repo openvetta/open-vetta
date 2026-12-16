@@ -42,6 +42,20 @@ export interface AppliedRecord {
 	pending: PendingFile[];
 	/** Pending files remain and nobody was told yet that they were all dealt with. */
 	awaiting: boolean;
+	/** What the apply overwrote in the project directory, to undo it once; absent once undone. */
+	undo?: ApplyUndoFile[];
+}
+
+/** One project-directory file an apply wrote or deleted. */
+export interface ApplyUndoFile {
+	/** Relative to the repository's main checkout. */
+	path: string;
+	/** Blob of the file before the apply (kept in the repository); null when it did not exist. */
+	before: string | null;
+	/** The file was executable before. */
+	executable: boolean;
+	/** Content id of what the apply left there; null when it deleted the file. */
+	after: string | null;
 }
 
 /** A removed worktree's files, kept as a commit under a ref of its repository. */
@@ -94,6 +108,14 @@ function pendingFile(value: unknown): PendingFile[] {
 	const item = record(value);
 	return typeof item.path === "string" && (item.kind === "conflict" || item.kind === "unmerged")
 		? [{ path: item.path, kind: item.kind, contentId: typeof item.contentId === "string" ? item.contentId : null }]
+		: [];
+}
+
+function undoFile(value: unknown): ApplyUndoFile[] {
+	const item = record(value);
+	const nullableString = (field: unknown): field is string | null => field === null || typeof field === "string";
+	return typeof item.path === "string" && nullableString(item.before) && nullableString(item.after)
+		? [{ path: item.path, before: item.before, executable: item.executable === true, after: item.after }]
 		: [];
 }
 
@@ -172,6 +194,7 @@ function load(): WorktreeStateFile {
 										projectRoot: typeof item.projectRoot === "string" ? item.projectRoot : "",
 										pending: Array.isArray(item.pending) ? item.pending.flatMap(pendingFile) : [],
 										awaiting: item.awaiting === true,
+										...(Array.isArray(item.undo) ? { undo: item.undo.flatMap(undoFile) } : {}),
 									},
 								],
 							]
@@ -289,6 +312,14 @@ export function settleMerge(worktreePath: string): void {
 	const current = state.applied[resolve(worktreePath)];
 	if (!current?.awaiting) return;
 	save({ ...state, applied: { ...state.applied, [resolve(worktreePath)]: { ...current, awaiting: false } } });
+}
+
+/** Forget the last apply after it was undone: the project directory no longer has the worktree's changes. */
+export function forgetApplied(worktreePath: string): void {
+	const state = load();
+	if (!state.applied[resolve(worktreePath)]) return;
+	const { [resolve(worktreePath)]: _dropped, ...applied } = state.applied;
+	save({ ...state, applied });
 }
 
 export function approvedSetupHash(repo: string): string | undefined {

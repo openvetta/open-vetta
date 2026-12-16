@@ -25,7 +25,7 @@ const fullyApplied: SessionWorktree = {
 	dirty: true,
 	aheadCommits: 0,
 	projectCwd: PROJECT,
-	applied: { at: 1, current: true, unresolved: 0 },
+	applied: { at: 1, current: true, unresolved: 0, undoable: false },
 };
 
 function mockApi(options: { running?: string[]; settled?: Array<SettledMerge | null> } = {}) {

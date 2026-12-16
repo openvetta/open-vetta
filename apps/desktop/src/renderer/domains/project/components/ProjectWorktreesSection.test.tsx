@@ -33,7 +33,7 @@ const MANAGED: WorktreeDetail = {
 	sessionCwd: "/home/.vetta/worktrees/repo/feature-login",
 	changedFiles: 2,
 	aheadCommits: 3,
-	applied: { at: 1, current: true, unresolved: 0 },
+	applied: { at: 1, current: true, unresolved: 0, undoable: false },
 };
 const EXTERNAL: WorktreeDetail = {
 	path: "/elsewhere/hotfix",

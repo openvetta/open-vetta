@@ -1430,7 +1430,17 @@
 			"conflicts": "These files have conflict markers: between <<<<<<< project and ======= is the project directory version, between ======= and >>>>>>> worktree is the worktree version.\n{{files}}",
 			"unmerged": "These files can't be merged line by line (binary, or deleted on one side) and are unchanged in the project directory; the worktree version is at the same relative path under {{worktree}}.\n{{files}}",
 			"outro": "First work out what each side meant to do, keep both sides' changes in one version, and remove the conflict markers. Ask me where you're unsure. Only edit the files above, and don't commit."
-		}
+		},
+		"undoApply": "Undo last apply",
+		"undoApplyHint": "Put back the project files the last apply changed; works once",
+		"undoConfirmTitle": "Undo the last apply?",
+		"undoConfirmMessage": "Files in the project directory that the last apply changed, added or deleted go back to how they were before it. The worktree keeps its changes. This works only once.",
+		"undoChangedTitle": "{{count}} files changed after the apply",
+		"undoChangedMessage": "These files were changed again after the apply, and undoing overwrites those later edits:\n\n{{files}}\n\nNothing has been touched yet.",
+		"undoAnyway": "Undo anyway",
+		"undone": "Apply undone; {{count}} files restored",
+		"undoFailed": "Couldn't undo the apply",
+		"nothingToUndo": "There's no apply to undo"
 	},
 	"sessionCrumb": {
 		"openProject": "Open project \"{{name}}\""
