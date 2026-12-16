@@ -71,7 +71,7 @@ export function getDesktopRemoteAccessManager(
 			screenPermissionMissing: ({ deviceName, screen, input }) =>
 				void notify({ type: "remote-screen-permission", deviceName, screen, input }),
 		},
-		createMirror: (emit, deviceStatus) =>
+		createMirror: (emit, deviceStatus, emitTo) =>
 			new DesktopRemoteMirror({
 				runtime: getSharedRuntime(),
 				conversations: getDesktopConversationService(),
@@ -92,6 +92,7 @@ export function getDesktopRemoteAccessManager(
 				conversationLabel: mainT("remote.conversationProject"),
 				isConversationCwd,
 				emit,
+				emitTo,
 				deviceStatus,
 				saveUpload: saveRemoteUpload,
 				files: new RemoteFiles({

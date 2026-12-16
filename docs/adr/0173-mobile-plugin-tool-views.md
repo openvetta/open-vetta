@@ -58,7 +58,7 @@ interface RemotePluginBundle {
 }
 ```
 
-桌面端视图清单变化时（插件启用、停用、升级），对在线的手机推 `plugin.views` 事件，载荷同上。
+桌面端视图清单变化时（插件启用、停用、升级），只对问过 `plugin.views` 的手机推同名事件，载荷同上。已发布的手机 App 不认识这个事件名，收到会判协议违规并断链；它们从不发 `plugin.views` 请求，所以不会收到，事件日志里也不会有它，重连重放同样安全。手机下线后要重新问一次才会再收到推送。
 
 ```ts
 // plugin.asset → RemotePluginAssetChunk

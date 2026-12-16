@@ -144,6 +144,7 @@ function harness(
 	const runtime = new FakeRuntime();
 	const broker = new DesktopUserQuestionBroker();
 	const emitted: Emitted[] = [];
+	const emittedTo: Array<Emitted & { deviceId: string }> = [];
 	const prompts: Array<{
 		sessionId: string;
 		text: string;
@@ -235,6 +236,9 @@ function harness(
 		emit: async (name, payload, sessionId) => {
 			emitted.push({ name, payload, sessionId });
 		},
+		emitTo: async (deviceId, name, payload, sessionId) => {
+			emittedTo.push({ deviceId, name, payload, sessionId });
+		},
 		deviceStatus: () => ({ deviceName: "MacBook", lanEndpoints: [], relayEnabled: true, runningSessionCount: 0 }),
 		saveUpload: async (sessionKey, upload) => {
 			uploads.push({ sessionKey, kind: upload.kind, name: upload.name, bytes: upload.bytes.byteLength });
@@ -313,8 +317,8 @@ function harness(
 		coalesceMs: 5,
 		listRefreshMs: 5,
 	});
-	const request = (method: RemoteRequest["method"], payload?: unknown, sessionId?: string) =>
-		mirror.handleRequest({ type: "request", requestId: "r", method, payload, sessionId });
+	const request = (method: RemoteRequest["method"], payload?: unknown, sessionId?: string, deviceId?: string) =>
+		mirror.handleRequest({ type: "request", requestId: "r", method, payload, sessionId }, deviceId);
 	const changeCatalog = () => {
 		for (const listener of catalogListeners) listener();
 	};
@@ -322,6 +326,7 @@ function harness(
 		runtime,
 		broker,
 		emitted,
+		emittedTo,
 		prompts,
 		uploads,
 		mirror,
@@ -924,7 +929,7 @@ describe("DesktopRemoteMirror", () => {
 
 		it("answers the plugin requests from the views host and pushes the list when it changes", async () => {
 			const { host, listeners, calls } = stub();
-			const { mirror, request, emitted } = harness(undefined, { pluginViews: host });
+			const { mirror, request } = harness(undefined, { pluginViews: host });
 			expect(listeners.size).toBe(0);
 			await mirror.start();
 			expect(listeners.size).toBe(1);
@@ -939,10 +944,38 @@ describe("DesktopRemoteMirror", () => {
 
 			for (const listener of listeners) listener();
 			await flush();
-			expect(emitted).toContainEqual({ name: "plugin.views", payload: views, sessionId: undefined });
-
 			mirror.stop();
 			expect(listeners.size).toBe(0);
+		});
+
+		it("pushes a changed list only to phones that asked for the plugin views", async () => {
+			const { host, listeners } = stub();
+			const { mirror, request, emitted, emittedTo } = harness(undefined, { pluginViews: host });
+			await mirror.start();
+			const change = async () => {
+				for (const listener of listeners) listener();
+				await flush();
+			};
+
+			// Nobody asked: a released phone app does not know the event and would drop the link.
+			await change();
+			expect(emittedTo).toEqual([]);
+
+			await request("plugin.views", undefined, undefined, "new-phone");
+			await request("session.list", undefined, undefined, "old-phone");
+			await change();
+			expect(emittedTo).toEqual([
+				{ deviceId: "new-phone", name: "plugin.views", payload: views, sessionId: undefined },
+			]);
+			// Never a broadcast, which the hub journals and replays for every online device.
+			expect(emitted.filter((event) => event.name === "plugin.views")).toEqual([]);
+
+			// A phone that went offline asks again when it comes back.
+			emittedTo.length = 0;
+			mirror.forgetDevice("new-phone");
+			await change();
+			expect(emittedTo).toEqual([]);
+			mirror.stop();
 		});
 
 		it("answers not_found where the plugin runtime is not wired in", async () => {

@@ -136,7 +136,7 @@ export type RemoteEventName =
 	| "screen.status"
 	/** Sent only to a phone that subscribed with `cursor: true` and draws the pointer itself. */
 	| "screen.cursor"
-	/** The plugin view list changed; sent to a phone when the desktop declares `pluginViews` (ADR-0173). */
+	/** The plugin view list changed; sent only to a phone that has asked for `plugin.views`, so released apps never see it (ADR-0173). */
 	| "plugin.views";
 
 export interface RemoteEvent {

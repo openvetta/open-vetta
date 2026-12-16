@@ -117,6 +117,13 @@ export interface DesktopRemoteMirrorOptions {
 	readonly conversationLabel: string;
 	readonly isConversationCwd: (cwd: string) => boolean;
 	readonly emit: (name: RemoteEventName, payload?: unknown, sessionId?: string) => Promise<void>;
+	/** Sends one event to one phone; its journal records it for that phone only. */
+	readonly emitTo: (
+		deviceId: string,
+		name: RemoteEventName,
+		payload?: unknown,
+		sessionId?: string,
+	) => Promise<unknown>;
 	readonly deviceStatus: () => RemoteDeviceStatus;
 	readonly saveUpload: RemoteUploadWriter;
 	/** Lists and reads files for the phone, relative to a session's working directory (ADR-0139). */
@@ -219,6 +226,8 @@ export class DesktopRemoteMirror {
 	private readonly tracked = new Map<string, TrackedSession>();
 	private readonly uploads = new Map<string, PendingUpload>();
 	private readonly unsubscribes: Array<() => void> = [];
+	/** Phones that asked for `plugin.views`; released apps never do and do not know the event. */
+	private readonly pluginViewDevices = new Set<string>();
 	private listTimer: ReturnType<typeof setTimeout> | undefined;
 	private summariesCache: { at: number; sessions: RemoteSessionSummary[] } | undefined;
 	private readonly coalesceMs: number;
@@ -272,9 +281,15 @@ export class DesktopRemoteMirror {
 		if (this.listTimer) clearTimeout(this.listTimer);
 		this.listTimer = undefined;
 		this.summariesCache = undefined;
+		this.pluginViewDevices.clear();
 	}
 
-	async handleRequest(request: RemoteRequest): Promise<unknown> {
+	/** A phone went offline; it asks for the plugin views again when it comes back. */
+	forgetDevice(deviceId: string): void {
+		this.pluginViewDevices.delete(deviceId);
+	}
+
+	async handleRequest(request: RemoteRequest, deviceId?: string): Promise<unknown> {
 		switch (request.method) {
 			case "project.list":
 				return await this.listProjects();
@@ -390,8 +405,11 @@ export class DesktopRemoteMirror {
 			case "action.run":
 				if (!this.options.actions) throw new RemoteOperationError("not_found", "Action is not offered to phones");
 				return runRemoteAction(this.options.actions, request.payload);
-			case "plugin.views":
-				return await this.requirePluginViews().snapshot();
+			case "plugin.views": {
+				const snapshot = await this.requirePluginViews().snapshot();
+				if (deviceId) this.pluginViewDevices.add(deviceId);
+				return snapshot;
+			}
 			case "plugin.asset":
 				return await this.requirePluginViews().asset(request.payload);
 			case "plugin.call":
@@ -413,8 +431,12 @@ export class DesktopRemoteMirror {
 	}
 
 	private async emitPluginViews(): Promise<void> {
+		if (this.pluginViewDevices.size === 0) return;
 		try {
-			await this.options.emit("plugin.views", await this.requirePluginViews().snapshot());
+			const snapshot = await this.requirePluginViews().snapshot();
+			for (const deviceId of [...this.pluginViewDevices]) {
+				await this.options.emitTo(deviceId, "plugin.views", snapshot);
+			}
 		} catch (error) {
 			log.debug("remote plugin views push failed", { error: describe(error) });
 		}

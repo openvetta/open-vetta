@@ -1,6 +1,7 @@
 import type {
 	RemoteDevicePaired,
 	RemoteInviteEnvelope,
+	RemoteRequest,
 	RemoteSealed,
 	RemoteTransportHandlers,
 } from "@vetta/remote-control";
@@ -79,6 +80,12 @@ function harness(
 	}> = [];
 	const notifications: string[] = [];
 	const mirrors: Array<{ started: boolean; stopped: boolean }> = [];
+	/** What the manager asked of the mirror, apart from the lifecycle in `mirrors`. */
+	const mirrorCalls = {
+		requests: [] as Array<{ method: string; deviceId: string | undefined }>,
+		forgotten: [] as string[],
+		emitTo: undefined as undefined | ((deviceId: string, name: string, payload?: unknown) => Promise<unknown>),
+	};
 	const desktopHosts: Array<{
 		options: { relayBaseUrl: string; pairingId: string; desktopSecret: string; screenOnDemand: boolean };
 		stopped: boolean;
@@ -108,7 +115,8 @@ function harness(
 		},
 		screenPermissions: { screenAllowed: () => permissions.screen, inputAllowed: () => permissions.input },
 		screenPermissionPollMs: 10,
-		createMirror: () => {
+		createMirror: (_emit, _deviceStatus, emitTo) => {
+			mirrorCalls.emitTo = emitTo;
 			const entry = { started: false, stopped: false };
 			mirrors.push(entry);
 			return {
@@ -118,7 +126,13 @@ function harness(
 				stop: () => {
 					entry.stopped = true;
 				},
-				handleRequest: async () => ({}),
+				handleRequest: async (request: RemoteRequest, deviceId?: string) => {
+					mirrorCalls.requests.push({ method: request.method, deviceId });
+					return {};
+				},
+				forgetDevice: (deviceId: string) => {
+					mirrorCalls.forgotten.push(deviceId);
+				},
 			} as unknown as DesktopRemoteMirror;
 		},
 		remoteDesktop: {
@@ -214,6 +228,7 @@ function harness(
 		relayLinks,
 		notifications,
 		mirrors,
+		mirrorCalls,
 		desktopHosts,
 		permissions,
 		mailbox,
@@ -1144,8 +1159,30 @@ describe("DesktopRemoteAccessManager", () => {
 				await vi.waitFor(() => expect(responses.some((entry) => entry.requestId === requestId)).toBe(true));
 				return responses.find((entry) => entry.requestId === requestId)?.response;
 			};
-			return { connection, events, subscribe };
+			const request = async (method: string) => {
+				const requestId = `r${++requests}`;
+				listener?.({ type: "remote-request", request: { type: "request", requestId, method } });
+				await vi.waitFor(() => expect(responses.some((entry) => entry.requestId === requestId)).toBe(true));
+			};
+			return { connection, events, subscribe, request };
 		}
+
+		it("tells the mirror which phone asked, so plugin views reach only phones that know them", async () => {
+			const { manager, relayLinks, store, mirrorCalls } = harness(structuredClone(paired));
+			store.putRelaySecret(pairingId, "relay-secret");
+			await manager.restore();
+			const phone = phoneLink({ chat: true, sessionRead: true });
+			relayLinks[0]?.options.onConnection(phone.connection);
+			await vi.waitFor(() => expect(mirrorCalls.emitTo).toBeDefined());
+
+			await phone.request("plugin.views");
+			expect(mirrorCalls.requests).toEqual([{ method: "plugin.views", deviceId: pairingId }]);
+
+			// The per-device channel is the hub's journal for that phone, not a broadcast.
+			await mirrorCalls.emitTo?.(pairingId, "plugin.views", { hostVersion: "v", views: [] });
+			expect(phone.events.filter((event) => event.name === "plugin.views")).toHaveLength(1);
+			await manager.shutdown();
+		});
 
 		it("captures for a phone that declared screen only while it subscribes, and says it can", async () => {
 			const { manager, relayLinks, store, desktopHosts } = harness(structuredClone(paired));
