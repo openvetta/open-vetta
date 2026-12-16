@@ -9,11 +9,26 @@
 
 export type RemoteSessionStatus = "idle" | "running" | "thinking" | "waiting_input" | "completed" | "error" | "aborted";
 
+/** Only these two icon kinds cross the wire; the desktop drops anything else. */
+export interface RemoteSpaceIcon {
+	readonly kind: "solar" | "emoji";
+	readonly value: string;
+}
+
+/** A custom desktop workspace. The main workspace (id `"main"`) is never listed. */
+export interface RemoteSpace {
+	readonly id: string;
+	readonly name: string;
+	readonly icon: RemoteSpaceIcon;
+}
+
 export interface RemoteProjectSummary {
 	readonly cwd: string;
 	readonly name: string;
 	readonly kind: "conversation" | "project";
 	readonly sessionCount: number;
+	/** Workspace of a project row. Missing means the main workspace, or a desktop without workspaces. */
+	readonly spaceId?: string;
 }
 
 export interface RemoteSessionSummary {
@@ -28,6 +43,11 @@ export interface RemoteSessionSummary {
 	readonly live: boolean;
 	/** Set while the session is pinned (the desktop sidebar's pin); newer pins sort first. */
 	readonly pinnedAt?: number;
+	/**
+	 * Workspace the session belongs to: a conversation's own membership, or its project's.
+	 * Missing means the main workspace, or a desktop without workspaces.
+	 */
+	readonly spaceId?: string;
 }
 
 export interface RemoteSessionState {
@@ -299,7 +319,13 @@ export interface RemoteDiagnosticsSnapshot extends RemoteDeviceStatus {
 export interface RemoteRequestPayloads {
 	readonly "project.list": undefined;
 	readonly "session.list": { readonly projectCwd?: string; readonly limit?: number } | undefined;
-	readonly "session.create": { readonly projectCwd?: string } | undefined;
+	readonly "session.create":
+		| {
+				readonly projectCwd?: string;
+				/** Workspace for a new conversation; ignored for projects, `"main"` and unknown ids. */
+				readonly spaceId?: string;
+		  }
+		| undefined;
 	readonly "session.open": undefined;
 	/**
 	 * Without `limit`, the newest 240 entries, as phones before paging expect. With it, a page
@@ -359,7 +385,11 @@ export interface RemoteRequestPayloads {
 }
 
 export interface RemoteResponsePayloads {
-	readonly "project.list": { readonly projects: readonly RemoteProjectSummary[] };
+	readonly "project.list": {
+		readonly projects: readonly RemoteProjectSummary[];
+		/** Custom workspaces in desktop order, main excluded. Missing on an older desktop. */
+		readonly spaces?: readonly RemoteSpace[];
+	};
 	readonly "session.list": { readonly sessions: readonly RemoteSessionSummary[] };
 	readonly "session.create": { readonly session: RemoteSessionSummary };
 	readonly "session.open": { readonly session: RemoteSessionSummary; readonly state: RemoteSessionState };
@@ -453,6 +483,7 @@ export function readSessionSummary(value: unknown): RemoteSessionSummary | undef
 		status: readSessionStatus(value.status),
 		live: value.live === true,
 		pinnedAt: num(value.pinnedAt),
+		spaceId: str(value.spaceId),
 	};
 }
 
@@ -627,8 +658,23 @@ export function readProjectSummaries(value: unknown): RemoteProjectSummary[] {
 				name: str(entry.name) ?? cwd,
 				kind: entry.kind === "conversation" ? "conversation" : "project",
 				sessionCount: num(entry.sessionCount) ?? 0,
+				spaceId: str(entry.spaceId),
 			},
 		];
+	});
+}
+
+/** Custom workspaces from a `project.list` result; absent or malformed means none. */
+export function readSpaces(value: unknown): RemoteSpace[] {
+	const list = isRecord(value) && Array.isArray(value.spaces) ? value.spaces : [];
+	return list.flatMap((entry): RemoteSpace[] => {
+		if (!isRecord(entry) || !isRecord(entry.icon)) return [];
+		const id = str(entry.id);
+		const name = str(entry.name);
+		const iconValue = str(entry.icon.value);
+		if (!id || !name || !iconValue) return [];
+		if (entry.icon.kind !== "solar" && entry.icon.kind !== "emoji") return [];
+		return [{ id, name, icon: { kind: entry.icon.kind, value: iconValue } }];
 	});
 }
 

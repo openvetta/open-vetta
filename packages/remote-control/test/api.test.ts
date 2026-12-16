@@ -7,11 +7,13 @@ import {
 	readFileInfo,
 	readMessageEvent,
 	readModelOptions,
+	readProjectSummaries,
 	readQuestionRequest,
 	readScreenCursor,
 	readScreenStatus,
 	readSessionState,
 	readSessionSummaries,
+	readSpaces,
 	readToolEvent,
 	readTranscriptEntries,
 } from "../src/index.js";
@@ -40,6 +42,30 @@ describe("remote api payload readers", () => {
 			},
 		]);
 		expect(readSessionSummaries(undefined)).toEqual([]);
+	});
+
+	it("reads workspaces and per-row workspace ids, treating their absence as the main workspace", () => {
+		expect(
+			readSpaces({
+				spaces: [
+					{ id: "work", name: "Work", icon: { kind: "solar", value: "code" } },
+					{ id: "fun", name: "Fun", icon: { kind: "emoji", value: "🎮" } },
+					{ id: "bad-kind", name: "X", icon: { kind: "url", value: "x" } },
+					{ id: "no-icon", name: "Y" },
+				],
+			}),
+		).toEqual([
+			{ id: "work", name: "Work", icon: { kind: "solar", value: "code" } },
+			{ id: "fun", name: "Fun", icon: { kind: "emoji", value: "🎮" } },
+		]);
+		expect(readSpaces({ projects: [] })).toEqual([]);
+		const [project] = readProjectSummaries({
+			projects: [{ cwd: "/p", name: "P", sessionCount: 1, spaceId: "work" }],
+		});
+		expect(project?.spaceId).toBe("work");
+		const [session] = readSessionSummaries({ sessions: [{ id: "a", projectCwd: "/p", spaceId: "work" }] });
+		expect(session?.spaceId).toBe("work");
+		expect(readSessionSummaries({ sessions: [{ id: "a", projectCwd: "/p" }] })[0]?.spaceId).toBeUndefined();
 	});
 
 	it("reads the pin time only when it is a number", () => {

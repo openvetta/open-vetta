@@ -51,6 +51,7 @@ export {
 	readSessionStatus,
 	readSessionSummaries,
 	readSessionSummary,
+	readSpaces,
 	readToolEvent,
 	readTranscriptEntries,
 } from "./api.js";
