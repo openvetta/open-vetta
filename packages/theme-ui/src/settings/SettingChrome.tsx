@@ -27,9 +27,16 @@ export function SettingDescriptionHint({ description }: { description: string })
 			<button
 				type="button"
 				aria-label={description}
-				className="flex shrink-0 items-center justify-center rounded-full text-muted-foreground/60 outline-none transition-colors hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring"
+				className="group flex shrink-0 items-center justify-center rounded-full text-muted-foreground/40 outline-none transition-colors hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring"
 			>
-				<span aria-hidden="true" className="icon-[solar--info-circle-bold] h-3.5 w-3.5" />
+				<span
+					aria-hidden="true"
+					className="icon-[solar--info-circle-linear] h-3.5 w-3.5 group-hover:hidden"
+				/>
+				<span
+					aria-hidden="true"
+					className="icon-[solar--info-circle-bold] hidden h-3.5 w-3.5 group-hover:block"
+				/>
 			</button>
 		</Tooltip>
 	);
