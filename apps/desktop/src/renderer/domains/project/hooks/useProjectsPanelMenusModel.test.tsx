@@ -13,7 +13,33 @@ vi.mock("react-i18next", () => ({
 
 // 删除确认后还要摘掉该会话的标签标注，走 preload 的 conversationTags 通道。
 const forgetConversations = vi.fn();
-vi.stubGlobal("window", Object.assign(globalThis.window, { vetta: { conversationTags: { forgetConversations } } }));
+const WORKTREE = "/home/.vetta/worktrees/repo/vetta-abc";
+// 运行在 Vetta 建的 worktree 里的会话，删除时可以顺带删 worktree（ADR-0172）。
+const removedWorktrees: string[] = [];
+vi.stubGlobal(
+	"window",
+	Object.assign(globalThis.window, {
+		vetta: {
+			conversationTags: { forgetConversations },
+			worktrees: {
+				describeSession: async (cwd: string) =>
+					cwd === WORKTREE ? { worktreePath: WORKTREE, branch: "vetta/abc", managed: true, dirty: false } : null,
+				remove: async (path: string) => {
+					removedWorktrees.push(path);
+					return { branchDeleted: true };
+				},
+			},
+		},
+	}),
+);
+
+const worktreeSession = {
+	id: "worktree-session",
+	path: "/sessions/worktree.jsonl",
+	cwd: WORKTREE,
+	firstMessage: "Try a redesign",
+	modifiedAt: 1,
+};
 
 const teamSession = {
 	kind: "agent-team" as const,
@@ -58,5 +84,25 @@ describe("useProjectsPanelMenusModel", () => {
 
 		act(() => confirmation?.onConfirm(false));
 		expect(deleteSession).toHaveBeenCalledWith(teamSession);
+	});
+
+	it("offers to remove the worktree a session ran in, ticked when it has nothing uncommitted", async () => {
+		const store = createStore();
+		const deleted: unknown[] = [];
+		const deleteSession = vi.fn((session: unknown) => deleted.push(session));
+		const wrapper = ({ children }: PropsWithChildren): JSX.Element => <Provider store={store}>{children}</Provider>;
+		const { result } = renderHook(() => useProjectsPanelMenusModel(model(deleteSession)), { wrapper });
+
+		act(() => result.current.actions.deleteSession(worktreeSession));
+		await vi.waitFor(() =>
+			expect(store.get(confirmDialogAtom)?.checkbox).toEqual({
+				label: "sidebar.dialogs.deleteWorktree",
+				checked: true,
+			}),
+		);
+
+		await act(async () => store.get(confirmDialogAtom)?.onConfirm(true));
+		expect(deleted).toEqual([worktreeSession]);
+		await vi.waitFor(() => expect(removedWorktrees).toEqual([WORKTREE]));
 	});
 });

@@ -1030,6 +1030,40 @@
 			"pickTitle": "指定一个团队或单个智能体来完成这次任务",
 			"switchTitle": "更换本次会话的团队或智能体",
 			"close": "关闭"
+		},
+		"worktree": {
+			"triggerTitle": "这次会话在哪个分支、哪个目录里运行",
+			"description": "留在项目目录，或者让会话在一个独立的 worktree 里改，互不干扰。",
+			"close": "关闭",
+			"detached": "分离的 HEAD",
+			"projectDirectory": "项目目录",
+			"groupExisting": "已有 worktree",
+			"newWorktree": "新建 worktree",
+			"newHint": "开一个新分支，改动不碰项目目录",
+			"newFrom": "{{branch}}，从 {{start}} 开始",
+			"newBadge": "新建",
+			"inUse": "{{count}} 个会话在用 · {{path}}",
+			"searchPlaceholder": "搜索分支或路径",
+			"empty": "没有匹配的 worktree",
+			"newDescription": "发送第一条消息时才会创建，放在 ~/.vetta/worktrees 下。",
+			"branchLabel": "分支名",
+			"startLabel": "从哪里开始",
+			"branchExists": "已有这个分支，会直接检出它",
+			"branchCheckedOut": "这个分支已经在别的目录检出",
+			"branchInvalid": "分支名不合法",
+			"back": "返回",
+			"confirmNew": "确定",
+			"creating": "正在创建 worktree…",
+			"settingUp": "正在初始化 worktree（{{index}}/{{total}}）…",
+			"setupApproveTitle": "运行初始化命令？",
+			"setupApproveMessage": "这个仓库的 .vetta/worktrees.json 要在新 worktree 里运行：\n\n{{commands}}\n\n允许后不再询问；命令变了会重新询问。",
+			"setupApproveConfirm": "运行",
+			"setupApproveCancel": "跳过",
+			"setupFailedTitle": "初始化命令失败",
+			"setupFailedMessage": "{{command}} 退出码 {{code}}。\n\n{{output}}",
+			"setupFailedConfirm": "仍然开始",
+			"setupFailedCancel": "取消并删除 worktree",
+			"createFailedTitle": "无法创建 worktree"
 		}
 	},
 	"planMode": {
@@ -1352,5 +1386,18 @@
 		"budget": "截图总体积过大，请移除部分截图后重试。",
 		"hint": "悬停高亮元素，单击选中，按住左键拖动框选区域，按 Esc 取消。",
 		"changed": "页面已变化，请重新选择目标。"
+	},
+	"worktreeBadge": {
+		"title": "在 worktree 里运行：{{branch}}",
+		"apply": "应用到项目目录",
+		"applyHint": "把这里的全部改动合进项目目录，不切分支、不动暂存区",
+		"applyConfirmTitle": "应用到项目目录？",
+		"applyConfirmMessage": "把 {{branch}} 自分叉以来的全部改动（含未提交的）逐个文件合进项目目录。两边都改过同一处的文件会留下冲突标记，需要你手动处理。",
+		"applyFailed": "没能应用到项目目录",
+		"applied": "已应用 {{count}} 个文件",
+		"appliedWithConflicts": "已应用 {{applied}} 个文件，{{count}} 个有冲突",
+		"andMore": "等另外 {{count}} 个",
+		"nothingToApply": "worktree 里没有需要应用的改动",
+		"skipped": "跳过了符号链接或子模块：\n{{files}}"
 	}
 }

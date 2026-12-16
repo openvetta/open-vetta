@@ -191,7 +191,10 @@
 			"clearClawTitle": "清空 Claw 记录",
 			"clearClawMessage": "将删除 {{count}} 条 Claw 会话记录（保留产物），此操作不可恢复。",
 			"clearConfirm": "清空",
-			"deleteBoundSessionHint": "自动化「{{task}}」绑定在这个会话上，删除后它会暂停，需要重新选择会话才能继续运行。"
+			"deleteBoundSessionHint": "自动化「{{task}}」绑定在这个会话上，删除后它会暂停，需要重新选择会话才能继续运行。",
+			"deleteWorktree": "同时删除 worktree（{{branch}}）",
+			"deleteWorktreeDirty": "同时删除 worktree（{{branch}}），里面未提交的改动会丢失",
+			"deleteWorktreeFailed": "worktree 没能删除"
 		},
 		"time": {
 			"justNow": "刚刚",

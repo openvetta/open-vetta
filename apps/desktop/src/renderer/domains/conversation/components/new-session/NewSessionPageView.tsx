@@ -16,6 +16,8 @@ import { NewSessionHero } from "./NewSessionHero";
 import { NewSessionContextBlock } from "./NewSessionContextBlock";
 import type { NewSessionContextBlockModel } from "./useNewSessionContextBlock";
 import { NewSessionOptionsRow } from "./NewSessionOptionsRow";
+import type { NewSessionWorktreeModel } from "./worktree/useNewSessionWorktree";
+import { NewSessionWorktreeSelector } from "./worktree/NewSessionWorktreeSelector";
 import { NewSessionProjectSelector } from "./project-selector/NewSessionProjectSelector";
 import type { ProjectOption, ProjectSelection } from "./project-selector/project-selection";
 import { shouldStackProjectSelector } from "./options-row-layout";
@@ -62,6 +64,8 @@ interface NewSessionPageViewProps {
 	teamComposer: { readonly model: TeamChatViewModel | null; readonly actions: TeamChatActions | null };
 	/** 插件上下文区：由选中的目标或输入框里提到的能力唤起。 */
 	contextBlock: NewSessionContextBlockModel;
+	/** 分支 chip（ADR-0172）；不传时不出现，例如组件测试。 */
+	worktree?: NewSessionWorktreeModel;
 	subtitle: string;
 }
 
@@ -91,6 +95,7 @@ export function NewSessionPageView({
 	onSelectTarget,
 	contextBlock,
 	teamComposer,
+	worktree,
 	subtitle,
 }: NewSessionPageViewProps): JSX.Element {
 	const activeRuntimeIds = useActiveSessionRuntimeIds();
@@ -167,6 +172,7 @@ export function NewSessionPageView({
 							targetKey={targetKey}
 							onSelectTarget={onSelectTarget}
 							showProjectSelector={!stackProjectSelector}
+							worktree={stackProjectSelector ? undefined : worktree}
 						/>
 					</motion.div>
 				}
@@ -201,7 +207,13 @@ export function NewSessionPageView({
 								startNewSessionGoal={onStartGoal}
 								cwdOverride={cwd}
 								onExpandedChange={onCommandPanelExpandedChange}
-								sendPending={preparingProject ? { label: preparingLabel } : undefined}
+								sendPending={
+									worktree?.progressLabel
+										? { label: worktree.progressLabel }
+										: preparingProject
+											? { label: preparingLabel }
+											: undefined
+								}
 							/>
 						)}
 						{/* 窄插槽下的项目选择器：跟着输入栏一起位移，横向留白与输入框卡片对齐
@@ -217,6 +229,15 @@ export function NewSessionPageView({
 										onSelectProject={onSelectProject}
 										onSelectPendingProject={onSelectPendingProject}
 									/>
+									{worktree?.projectCwd ? (
+										<NewSessionWorktreeSelector
+											className="ml-2"
+											projectCwd={worktree.projectCwd}
+											choice={worktree.choice}
+											onChange={worktree.onChange}
+											disabled={worktree.progressLabel !== null}
+										/>
+									) : null}
 								</div>
 							</div>
 						)}

@@ -362,6 +362,7 @@ export function useSessionOpener(): SessionOpenerController {
 						executionMode,
 						scenario,
 						...(options?.agentProfileId ? { agentProfileId: options.agentProfileId } : {}),
+						...(options?.worktreePath ? { worktreePath: options.worktreePath } : {}),
 					},
 					sessionKind,
 					interactionId ? { interactionId } : undefined,

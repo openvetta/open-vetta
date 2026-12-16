@@ -1,0 +1,135 @@
+// @vitest-environment jsdom
+
+import { act, cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { Provider } from "jotai";
+import { useState } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { ProjectWorktrees } from "@/shared/worktrees-ipc";
+import { NewSessionWorktreeSelector } from "./NewSessionWorktreeSelector";
+import { PROJECT_DIRECTORY, type WorktreeChoice } from "./worktree-launch";
+
+vi.mock("react-i18next", () => ({
+	useTranslation: () => ({
+		t: (key: string, values?: Record<string, unknown>) =>
+			values ? `${key} ${Object.values(values).join(" ")}` : key,
+	}),
+}));
+
+const REPO: ProjectWorktrees = {
+	toplevel: "/repo",
+	currentBranch: "main",
+	branches: ["main", "feature/login"],
+	worktrees: [
+		{
+			path: "/home/.vetta/worktrees/repo/feature-login",
+			branch: "feature/login",
+			managed: true,
+			sessionCwd: "/home/.vetta/worktrees/repo/feature-login",
+		},
+	],
+	suggestedBranch: "vetta/a1b2c3",
+};
+
+const asked: string[] = [];
+
+function mockWorktrees(info: ProjectWorktrees | null): void {
+	asked.length = 0;
+	Object.defineProperty(window, "vetta", {
+		configurable: true,
+		value: {
+			worktrees: {
+				describeProject: async (cwd: string) => {
+					asked.push(cwd);
+					return info;
+				},
+			},
+		},
+	});
+}
+
+function Harness({ onChange }: { onChange: (choice: WorktreeChoice) => void }): JSX.Element {
+	const [choice, setChoice] = useState<WorktreeChoice>(PROJECT_DIRECTORY);
+	return (
+		<Provider>
+			<NewSessionWorktreeSelector
+				projectCwd="/repo"
+				choice={choice}
+				onChange={(next) => {
+					setChoice(next);
+					onChange(next);
+				}}
+			/>
+		</Provider>
+	);
+}
+
+afterEach(cleanup);
+
+beforeEach(() => {
+	vi.stubGlobal(
+		"ResizeObserver",
+		class {
+			observe(): void {}
+			unobserve(): void {}
+			disconnect(): void {}
+		},
+	);
+});
+
+describe("the branch chip on the new session page", () => {
+	it("does not appear for a project that is not a Git repository", async () => {
+		mockWorktrees(null);
+		render(<Harness onChange={vi.fn()} />);
+		await vi.waitFor(() => expect(asked).toEqual(["/repo"]));
+		await act(async () => {});
+		expect(screen.queryByRole("button", { name: "newSession.worktree.triggerTitle" })).toBeNull();
+	});
+
+	it("shows the project's branch and picks an existing worktree", async () => {
+		mockWorktrees(REPO);
+		const onChange = vi.fn();
+		render(<Harness onChange={onChange} />);
+		const trigger = await screen.findByRole("button", { name: "newSession.worktree.triggerTitle" });
+		expect(trigger.textContent).toContain("main");
+
+		await userEvent.click(trigger);
+		await userEvent.click(await screen.findByText("feature/login"));
+
+		expect(onChange).toHaveBeenLastCalledWith({
+			kind: "existing",
+			path: "/home/.vetta/worktrees/repo/feature-login",
+			branch: "feature/login",
+		});
+		expect(trigger.textContent).toContain("feature/login");
+	});
+
+	it("records a new worktree with the suggested branch and the current branch as its start", async () => {
+		mockWorktrees(REPO);
+		const onChange = vi.fn();
+		render(<Harness onChange={onChange} />);
+		await userEvent.click(await screen.findByRole("button", { name: "newSession.worktree.triggerTitle" }));
+		await userEvent.click(await screen.findByText("newSession.worktree.newWorktree"));
+
+		const name = await screen.findByDisplayValue("vetta/a1b2c3");
+		await userEvent.clear(name);
+		await userEvent.type(name, "vetta/try-redesign");
+		await userEvent.click(screen.getByRole("button", { name: "newSession.worktree.confirmNew" }));
+
+		expect(onChange).toHaveBeenLastCalledWith({ kind: "new", branch: "vetta/try-redesign", startPoint: "main" });
+	});
+
+	it("will not take a branch already checked out in another directory", async () => {
+		mockWorktrees(REPO);
+		render(<Harness onChange={vi.fn()} />);
+		await userEvent.click(await screen.findByRole("button", { name: "newSession.worktree.triggerTitle" }));
+		await userEvent.click(await screen.findByText("newSession.worktree.newWorktree"));
+
+		const name = await screen.findByDisplayValue("vetta/a1b2c3");
+		await userEvent.clear(name);
+		await userEvent.type(name, "feature/login");
+
+		expect(screen.getByText("newSession.worktree.branchCheckedOut")).toBeDefined();
+		expect(screen.getByRole("button", { name: "newSession.worktree.confirmNew" })).toHaveProperty("disabled", true);
+	});
+});

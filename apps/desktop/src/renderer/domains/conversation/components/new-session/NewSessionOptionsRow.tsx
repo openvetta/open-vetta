@@ -3,6 +3,8 @@ import { NewSessionProjectSelector } from "./project-selector/NewSessionProjectS
 import type { ProjectOption, ProjectSelection } from "./project-selector/project-selection";
 import { NewSessionAgentSelector } from "./NewSessionAgentSelector";
 import type { NewSessionTargetKey } from "./target";
+import { NewSessionWorktreeSelector } from "./worktree/NewSessionWorktreeSelector";
+import type { NewSessionWorktreeModel } from "./worktree/useNewSessionWorktree";
 
 interface NewSessionOptionsRowProps {
 	readonly selection: ProjectSelection;
@@ -15,6 +17,8 @@ interface NewSessionOptionsRowProps {
 	readonly onSelectTarget?: (targetKey: NewSessionTargetKey | null) => void;
 	/** 窄插槽下项目选择器改挂到输入框下方，这一行只留模式与智能体两枚 chip。 */
 	readonly showProjectSelector?: boolean;
+	/** 分支 chip，紧跟项目选择器（ADR-0172）；本机 Git 项目才有 `projectCwd`。 */
+	readonly worktree?: NewSessionWorktreeModel;
 }
 
 /**
@@ -36,6 +40,7 @@ export function NewSessionOptionsRow({
 	targetKey = null,
 	onSelectTarget = () => undefined,
 	showProjectSelector = true,
+	worktree,
 }: NewSessionOptionsRowProps): JSX.Element {
 	return (
 		// 与 hero 标题、输入框卡片共用 max-w-2xl 且不加横向 padding：两枚 chip 都有可见容器，
@@ -52,6 +57,14 @@ export function NewSessionOptionsRow({
 					onSelectPendingProject={onSelectPendingProject}
 				/>
 			)}
+			{showProjectSelector && worktree?.projectCwd ? (
+				<NewSessionWorktreeSelector
+					projectCwd={worktree.projectCwd}
+					choice={worktree.choice}
+					onChange={worktree.onChange}
+					disabled={worktree.progressLabel !== null}
+				/>
+			) : null}
 			<NewSessionAgentSelector selectedKey={targetKey} onSelect={onSelectTarget} />
 		</div>
 	);

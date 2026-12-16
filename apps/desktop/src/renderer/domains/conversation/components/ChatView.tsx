@@ -15,6 +15,7 @@ import { ConversationHeaderActions } from "@domains/header-actions/ConversationH
 import type { HeaderActionBarItem } from "@vetta-org/theme-ui/chat";
 import { BackgroundTasksBadge } from "./BackgroundTasksBadge";
 import { SandboxGrantsBadge } from "./SandboxGrantsBadge";
+import { WorktreeBadge } from "./WorktreeBadge";
 import { ChatHeaderNewSessionButton } from "./chat-view/ChatHeaderNewSessionButton";
 import { DefaultChatView, ChatComposer } from "./chat-view/DefaultChatView";
 import { SessionConversation } from "../session-conversation/SessionConversation";
@@ -120,6 +121,7 @@ export function ChatView(props: ChatViewProps): JSX.Element {
 			<>
 				<BackgroundTasksBadge runtimeIds={runtimeIds} activityWorkspaceId={workspace.id} />
 				<SandboxGrantsBadge runtimeIds={runtimeIds} />
+				<WorktreeBadge cwd={model.cwd ?? null} />
 				<ConversationHeaderActions
 					builtins={builtinHeaderActions}
 					cwd={model.cwd ?? null}

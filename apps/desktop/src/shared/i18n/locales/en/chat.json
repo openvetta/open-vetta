@@ -1031,6 +1031,40 @@
 			"pickTitle": "Pick a team or a single agent for this task",
 			"switchTitle": "Switch the team or agent for this session",
 			"close": "Close"
+		},
+		"worktree": {
+			"triggerTitle": "Choose the branch and directory this session runs in",
+			"description": "Stay in the project directory, or let the session work in its own worktree so changes don't collide.",
+			"close": "Close",
+			"detached": "Detached HEAD",
+			"projectDirectory": "Project directory",
+			"groupExisting": "Existing worktrees",
+			"newWorktree": "New worktree",
+			"newHint": "A new branch; changes stay out of the project directory",
+			"newFrom": "{{branch}}, from {{start}}",
+			"newBadge": "new",
+			"inUse": "{{count}} sessions here · {{path}}",
+			"searchPlaceholder": "Search branches or paths",
+			"empty": "No matching worktrees",
+			"newDescription": "Created when you send the first message, under ~/.vetta/worktrees.",
+			"branchLabel": "Branch name",
+			"startLabel": "Start from",
+			"branchExists": "This branch exists and will be checked out",
+			"branchCheckedOut": "This branch is already checked out elsewhere",
+			"branchInvalid": "Not a valid branch name",
+			"back": "Back",
+			"confirmNew": "Done",
+			"creating": "Creating worktree…",
+			"settingUp": "Setting up worktree ({{index}}/{{total}})…",
+			"setupApproveTitle": "Run setup commands?",
+			"setupApproveMessage": "This repository's .vetta/worktrees.json runs these in the new worktree:\n\n{{commands}}\n\nYou won't be asked again unless the commands change.",
+			"setupApproveConfirm": "Run",
+			"setupApproveCancel": "Skip",
+			"setupFailedTitle": "Setup command failed",
+			"setupFailedMessage": "{{command}} exited with code {{code}}.\n\n{{output}}",
+			"setupFailedConfirm": "Start anyway",
+			"setupFailedCancel": "Cancel and remove worktree",
+			"createFailedTitle": "Couldn't create the worktree"
 		}
 	},
 	"planMode": {
@@ -1360,5 +1394,18 @@
 		"budget": "These screenshots are too large to send together. Remove some and try again.",
 		"hint": "Hover to highlight, click to select, or drag with the left mouse button to draw a region. Escape cancels.",
 		"changed": "The page changed. Select the target again."
+	},
+	"worktreeBadge": {
+		"title": "Running in a worktree: {{branch}}",
+		"apply": "Apply to project directory",
+		"applyHint": "Merge every change here into the project directory without switching branches or touching the index",
+		"applyConfirmTitle": "Apply to project directory?",
+		"applyConfirmMessage": "Every change on {{branch}} since it forked, uncommitted ones included, is merged into the project directory file by file. Files both sides changed in the same place keep conflict markers for you to resolve.",
+		"applyFailed": "Couldn't apply to the project directory",
+		"applied": "Applied {{count}} files",
+		"appliedWithConflicts": "Applied {{applied}} files, {{count}} with conflicts",
+		"andMore": "and {{count}} more",
+		"nothingToApply": "Nothing in the worktree to apply",
+		"skipped": "Skipped symlinks or submodules:\n{{files}}"
 	}
 }

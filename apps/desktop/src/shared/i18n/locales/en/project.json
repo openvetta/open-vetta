@@ -191,7 +191,10 @@
 			"clearClawTitle": "Clear Claw records",
 			"clearClawMessage": "This will delete {{count}} Claw record(s) while keeping artifacts. This cannot be undone.",
 			"clearConfirm": "Clear",
-			"deleteBoundSessionHint": "The automation \"{{task}}\" runs in this session. Deleting it pauses that automation until you pick another session."
+			"deleteBoundSessionHint": "The automation \"{{task}}\" runs in this session. Deleting it pauses that automation until you pick another session.",
+			"deleteWorktree": "Also remove the worktree ({{branch}})",
+			"deleteWorktreeDirty": "Also remove the worktree ({{branch}}); its uncommitted changes will be lost",
+			"deleteWorktreeFailed": "Couldn't remove the worktree"
 		},
 		"time": {
 			"justNow": "now",
