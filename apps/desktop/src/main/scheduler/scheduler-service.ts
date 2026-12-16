@@ -115,6 +115,9 @@ function assertCreateInput(value: unknown): asserts value is AutomationTaskInput
 	}
 	const input = value as Record<string, unknown>;
 	assertFieldShapes(input);
+	if (input.agentProfileId === null) {
+		throw invalid("Invalid agent selection.");
+	}
 	if (
 		input.name === undefined ||
 		input.prompt === undefined ||

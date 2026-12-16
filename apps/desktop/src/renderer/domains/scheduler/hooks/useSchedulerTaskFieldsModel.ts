@@ -1,4 +1,4 @@
-import { useAgentTeamDirectoryDocument } from "@domains/conversation/components/new-session/agent-team-directory";
+import { useAgentTeamDirectory } from "@shared/agent-teams/agent-team-directory";
 import { defaultConversationCwdAtom, projectsAtom, type SelectedSkill } from "@shared/store/atoms";
 import { useNavigate } from "@tanstack/react-router";
 import { listLibraryAgentProfiles } from "@vetta/agent-team";
@@ -33,6 +33,9 @@ export interface SchedulerTaskFieldsModel {
 	readonly sessionsLoading: boolean;
 	/** 可指定的智能体；首项固定是「不指定」。 */
 	readonly agentOptions: readonly AutomationOption[];
+	readonly agentLoading: boolean;
+	readonly agentLoadFailed: boolean;
+	readonly onRetryAgents: () => void;
 	readonly scheduleKinds: readonly { readonly kind: AutomationScheduleKind; readonly label: string }[];
 	readonly scheduleSummary: string;
 	readonly webhooks: readonly AutomationWebhookOption[];
@@ -54,6 +57,7 @@ interface UseSchedulerTaskFieldsModelOptions {
 	readonly onChange: (value: AutomationDraft) => void;
 	readonly namePlaceholder: string | undefined;
 	readonly showEnabled: boolean;
+	readonly showAgent: boolean;
 }
 
 export function useSchedulerTaskFieldsModel({
@@ -61,6 +65,7 @@ export function useSchedulerTaskFieldsModel({
 	onChange,
 	namePlaceholder,
 	showEnabled,
+	showAgent,
 }: UseSchedulerTaskFieldsModelOptions): SchedulerTaskFieldsModel {
 	const { t } = useTranslation("automation");
 	const navigate = useNavigate();
@@ -69,7 +74,10 @@ export function useSchedulerTaskFieldsModel({
 	const [sessions, setSessions] = useState<readonly AutomationOption[]>([]);
 	const [sessionsLoading, setSessionsLoading] = useState(false);
 	const [webhooks, setWebhooks] = useState<readonly AutomationWebhookOption[]>([]);
-	const agentDocument = useAgentTeamDirectoryDocument();
+	const agentDirectory = useAgentTeamDirectory({ enabled: showAgent });
+	const agentDocument = agentDirectory.document;
+	const agentLoading = agentDirectory.loading && !agentDocument;
+	const agentLoadFailed = Boolean(agentDirectory.error) && !agentDocument;
 
 	const sameSession = value.runMode === "same-session";
 	const { projectCwd } = value;
@@ -144,7 +152,11 @@ export function useSchedulerTaskFieldsModel({
 		if (value.agentProfileId && !agentOptions.some((option) => option.value === value.agentProfileId)) {
 			agentOptions.push({
 				value: value.agentProfileId,
-				label: agentDocument ? t("form.agentMissing") : t("form.agentLoading"),
+				label: agentDocument
+					? t("form.agentMissing")
+					: agentLoadFailed
+						? t("form.agentLoadFailed")
+						: t("form.agentLoading"),
 			});
 		}
 
@@ -157,6 +169,9 @@ export function useSchedulerTaskFieldsModel({
 			sessionOptions,
 			sessionsLoading,
 			agentOptions,
+			agentLoading,
+			agentLoadFailed,
+			onRetryAgents: agentDirectory.retry,
 			scheduleKinds: SCHEDULE_KINDS.map((kind) => ({ kind, label: t(`scheduleMode.${kind}`) })),
 			scheduleSummary: describeSchedule(value.schedule, t),
 			webhooks,
@@ -183,6 +198,9 @@ export function useSchedulerTaskFieldsModel({
 		};
 	}, [
 		agentDocument,
+		agentDirectory.retry,
+		agentLoadFailed,
+		agentLoading,
 		conversationCwd,
 		namePlaceholder,
 		navigate,

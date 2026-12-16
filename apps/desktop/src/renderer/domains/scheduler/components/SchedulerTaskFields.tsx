@@ -27,7 +27,7 @@ export function SchedulerTaskFields({
 }: SchedulerTaskFieldsProps): JSX.Element {
 	return (
 		<SchedulerTaskFieldsView
-			{...useSchedulerTaskFieldsModel({ namePlaceholder, onChange, value, showEnabled })}
+			{...useSchedulerTaskFieldsModel({ namePlaceholder, onChange, value, showEnabled, showAgent })}
 			promptMinHeight={promptMinHeight}
 			showClaw={showClaw}
 			showAgent={showAgent}

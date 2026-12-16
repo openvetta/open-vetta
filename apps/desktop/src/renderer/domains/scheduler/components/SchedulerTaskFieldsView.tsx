@@ -1,4 +1,5 @@
 import { ModelSelect } from "@shared/components/ModelSelect";
+import { Button } from "@shared/components/ui/button";
 import { TEXTAREA_FILL_CLASS } from "@vetta-org/ui";
 import { cn } from "@vetta-org/ui/utils";
 import { Switch } from "@vetta-org/ui/switch";
@@ -30,6 +31,9 @@ export function SchedulerTaskFieldsView({
 	sessionOptions,
 	sessionsLoading,
 	agentOptions,
+	agentLoading,
+	agentLoadFailed,
+	onRetryAgents,
 	scheduleKinds,
 	scheduleSummary,
 	webhooks,
@@ -109,14 +113,29 @@ export function SchedulerTaskFieldsView({
 				)}
 				{showAgent && (draft.runMode === "new-session" || draft.sessionPath === null) && (
 					<FieldRow label={t("form.agent")} hint={t("form.agentHint")}>
-						<RowSelect
-							ariaLabel={t("form.agent")}
-							options={agentOptions}
-							value={draft.agentProfileId ?? NO_AGENT_OPTION}
-							onChange={(agentProfileId) =>
-								onChange({ agentProfileId: agentProfileId === NO_AGENT_OPTION ? null : agentProfileId })
-							}
-						/>
+						{agentLoadFailed ? (
+							<div className="flex items-center gap-2">
+								<span role="status" className="text-[12px] text-destructive">
+									{t("form.agentLoadFailed")}
+								</span>
+								<Button type="button" variant="outline" size="sm" onClick={onRetryAgents}>
+									{t("form.agentRetry")}
+								</Button>
+							</div>
+						) : agentLoading ? (
+							<span role="status" className="text-[12px] text-muted-foreground">
+								{t("form.agentLoading")}
+							</span>
+						) : (
+							<RowSelect
+								ariaLabel={t("form.agent")}
+								options={agentOptions}
+								value={draft.agentProfileId ?? NO_AGENT_OPTION}
+								onChange={(agentProfileId) =>
+									onChange({ agentProfileId: agentProfileId === NO_AGENT_OPTION ? null : agentProfileId })
+								}
+							/>
+						)}
 					</FieldRow>
 				)}
 				<FieldRow label={t("form.model")}>

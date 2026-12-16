@@ -98,6 +98,21 @@ describe("SchedulerService", () => {
 		expect(cleared).not.toHaveProperty("agentProfileId");
 	});
 
+	it("rejects null when creating a task instead of persisting an empty agent field", async () => {
+		const svc = service();
+		await expect(
+			svc.createTask({
+				name: "Daily",
+				prompt: "Summarize",
+				schedule: { kind: "daily", hour: 9, minute: 0 },
+				runTarget: { mode: "new-session", projectCwd: "C:/repo" },
+				agentProfileId: null as never,
+				enabled: true,
+			}),
+		).rejects.toThrow("Invalid agent selection.");
+		expect(stored.tasks).toEqual([]);
+	});
+
 	it("clears a suspension once the target changes and keeps explicit projects as given", async () => {
 		stored.tasks = [
 			{
