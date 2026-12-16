@@ -28,6 +28,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import org.vetta.android.data.remote.SessionCache
+import org.vetta.android.domain.remote.MAIN_SPACE_ID
 import org.vetta.android.domain.remote.RemoteApi
 import org.vetta.android.domain.remote.RemoteFileEntry
 import org.vetta.android.domain.remote.RemoteFileInfo
@@ -40,6 +41,7 @@ import org.vetta.android.domain.remote.RemoteScreenStatus
 import org.vetta.android.domain.remote.RemoteSessionState
 import org.vetta.android.domain.remote.RemoteSessionStatus
 import org.vetta.android.domain.remote.RemoteSessionSummary
+import org.vetta.android.domain.remote.RemoteSpace
 import org.vetta.android.domain.remote.TranscriptAction
 import org.vetta.android.domain.remote.TranscriptReducer
 import org.vetta.android.domain.remote.TranscriptState
@@ -108,6 +110,8 @@ data class MirrorState(
     val sessionsLoaded: Boolean = false,
     /** The desktop's project list, the conversation bucket first; kept across launches. */
     val projects: List<RemoteProjectSummary> = emptyList(),
+    /** The desktop's custom workspaces in its order, the main one not included; kept across launches. */
+    val spaces: List<RemoteSpace> = emptyList(),
     /** Models each opened session may switch to, fetched on demand. */
     val models: Map<String, List<RemoteModelOption>> = emptyMap(),
     /** Models a new session may start with, kept across launches; see [DesktopMirror.loadNewSessionModels]. */
@@ -144,6 +148,21 @@ data class MirrorState(
 
     val conversationCwd: String?
         get() = projects.firstOrNull { it.isConversation }?.cwd
+
+    /** The workspaces to list; with no custom workspace nothing about workspaces shows. */
+    val workspaces: Workspaces
+        get() = if (spaces.isEmpty()) Workspaces.None else Workspaces(spaces)
+
+    /**
+     * Where New Session starts from a chat: in its project, or for a conversation in its own
+     * workspace (the main one when the desktop no longer has that workspace).
+     */
+    fun newSessionTarget(session: RemoteSessionSummary?): ProjectScope.Target =
+        when {
+            session == null -> ProjectScope.Conversations()
+            session.projectCwd == conversationCwd -> ProjectScope.Conversations(workspaces.resolve(session.spaceId))
+            else -> ProjectScope.Project(session.projectCwd)
+        }
 
     /** The skill list for a prompt in `cwd`: a project's, or the global one. */
     fun skillCatalog(cwd: String?): SkillCatalog = skillCatalogs[skillScope(cwd)] ?: SkillCatalog()
@@ -368,6 +387,7 @@ class DesktopMirror(
                 sessions = cached,
                 sessionsLoaded = cached.isNotEmpty(),
                 projects = loadList(PROJECTS_KEY_PREFIX + key, RemoteProjectSummary.serializer()),
+                spaces = loadList(SPACES_KEY_PREFIX + key, RemoteSpace.serializer()),
             )
         }
     }
@@ -411,6 +431,7 @@ class DesktopMirror(
                 sessions = cached,
                 sessionsLoaded = cached.isNotEmpty(),
                 projects = loadList(PROJECTS_KEY_PREFIX + key, RemoteProjectSummary.serializer()),
+                spaces = loadList(SPACES_KEY_PREFIX + key, RemoteSpace.serializer()),
                 models = emptyMap(),
                 newSessionModels = loadList(MODELS_KEY_PREFIX + key, RemoteModelOption.serializer()),
                 lastModelChoice =
@@ -691,10 +712,15 @@ class DesktopMirror(
 
     suspend fun refreshProjects() {
         try {
-            val list = RemoteApi.readProjectSummaries(requireLink().request(RemoteRequestMethod.ProjectList))
+            val result = requireLink().request(RemoteRequestMethod.ProjectList)
+            val list = RemoteApi.readProjectSummaries(result)
             if (list.isEmpty()) return
-            mutate { it.copy(projects = list) }
-            desktopKey?.let { saveList(PROJECTS_KEY_PREFIX + it, RemoteProjectSummary.serializer(), list) }
+            val spaces = RemoteApi.readSpaces(result)
+            mutate { it.copy(projects = list, spaces = spaces) }
+            desktopKey?.let {
+                saveList(PROJECTS_KEY_PREFIX + it, RemoteProjectSummary.serializer(), list)
+                saveList(SPACES_KEY_PREFIX + it, RemoteSpace.serializer(), spaces)
+            }
         } catch (_: LinkOfflineException) {
             // Offline: what was loaded or cached stays on screen.
         } catch (error: Throwable) {
@@ -873,14 +899,14 @@ class DesktopMirror(
     }
 
     /**
-     * Sends a prompt; with no session a new one is created first, in `projectCwd`
-     * or, without one, in the desktop's conversations. Attachments are uploaded one
+     * Sends a prompt; with no session a new one is created first, at `place`:
+     * a project, or a workspace's conversations. Attachments are uploaded one
      * per request first. Returns the session that received it, or null when nothing was sent.
      */
     suspend fun sendPrompt(
         sessionId: String?,
         text: String,
-        projectCwd: String? = null,
+        place: ProjectScope.Target = ProjectScope.Conversations(),
         modelKey: String? = null,
         thinkingLevel: String? = null,
         attachments: List<PromptAttachment> = emptyList(),
@@ -890,7 +916,7 @@ class DesktopMirror(
         return try {
             if (sessionId == null) rememberModel(ModelChoice(modelKey, thinkingLevel))
             val target =
-                sessionId ?: createSession(projectCwd).also { created ->
+                sessionId ?: createSession(place).also { created ->
                     // A failed switch is reported; the prompt still goes out on the default model.
                     configure(created, modelKey, thinkingLevel)
                 }
@@ -912,7 +938,7 @@ class DesktopMirror(
      */
     fun startSession(
         text: String,
-        projectCwd: String? = null,
+        place: ProjectScope.Target = ProjectScope.Conversations(),
         modelKey: String? = null,
         thinkingLevel: String? = null,
         attachments: List<PromptAttachment> = emptyList(),
@@ -928,7 +954,7 @@ class DesktopMirror(
         rememberModel(ModelChoice(modelKey, thinkingLevel))
         scope.launch {
             try {
-                val target = createSession(projectCwd)
+                val target = createSession(place)
                 // Hand the chat over before anything is sent, so the desktop's events land in it.
                 mutate { state ->
                     val moved = state.transcripts[localId]
@@ -952,8 +978,13 @@ class DesktopMirror(
         return localId
     }
 
-    private suspend fun createSession(projectCwd: String?): String {
-        val payload = projectCwd?.let { buildJsonObject { put("projectCwd", it) } }
+    private suspend fun createSession(place: ProjectScope.Target): String {
+        val payload =
+            when (place) {
+                is ProjectScope.Project -> buildJsonObject { put("projectCwd", place.cwd) }
+                // The main workspace is what the desktop starts in without being told.
+                is ProjectScope.Conversations -> place.spaceId.takeIf { it != MAIN_SPACE_ID }?.let { buildJsonObject { put("spaceId", it) } }
+            }
         val created = requireLink().request(RemoteRequestMethod.SessionCreate, payload)
         val session =
             RemoteApi.readSessionSummary((created as? JsonObject)?.get("session"))
@@ -1125,6 +1156,7 @@ class DesktopMirror(
         /** The computer the last unpairing left, whose sessions stay readable. */
         const val UNLINKED_KEY = "vetta.unlinkedDesktop"
         const val PROJECTS_KEY_PREFIX = "vetta.projects."
+        const val SPACES_KEY_PREFIX = "vetta.spaces."
         const val MODELS_KEY_PREFIX = "vetta.models."
 
         /** Per desktop: each session's `updatedAt` when its chat was last synced to the phone. */

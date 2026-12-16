@@ -45,6 +45,8 @@
     <string name="files_updated">文件已更新，点按重新载入</string>
     <string name="chat_attach_skills">技能</string>
     <string name="chat_attach_skills_hint">引用电脑上的技能或场景</string>
+    <string name="space_all_sessions">此工作空间的全部会话</string>
+    <string name="space_main">主工作空间</string>
     <string name="skills_title">技能</string>
     <string name="skills_search">搜索技能</string>
     <string name="skills_loading">正在读取技能…</string>

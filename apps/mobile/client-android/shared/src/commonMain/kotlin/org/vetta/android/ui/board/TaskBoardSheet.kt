@@ -106,13 +106,13 @@ fun TaskBoardSheet(
     state: MirrorState,
     actions: WorkActions,
     onOpenSession: (String) -> Unit,
-    onNewSession: (projectCwd: String?) -> Unit,
+    onNewSession: () -> Unit,
     onShowAllSessions: () -> Unit,
     onRefresh: suspend () -> Unit,
     onDismiss: () -> Unit,
 ) {
     VettaSheet(onDismiss = onDismiss, title = stringResource(Res.string.home_task_board), expanded = true) {
-        TaskBoardView(state, actions, onOpenSession, { onNewSession(null) }, onShowAllSessions, onRefresh)
+        TaskBoardView(state, actions, onOpenSession, onNewSession, onShowAllSessions, onRefresh)
     }
 }
 

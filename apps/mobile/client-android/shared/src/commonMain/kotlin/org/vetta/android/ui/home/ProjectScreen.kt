@@ -41,8 +41,8 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 import org.vetta.android.domain.remote.RemoteSessionSummary
 import org.vetta.android.domain.work.MirrorState
+import org.vetta.android.domain.work.ProjectScope
 import org.vetta.android.domain.work.SessionFilter
-import org.vetta.android.domain.work.SessionKind
 import org.vetta.android.domain.work.SessionStatusGroup
 import org.vetta.android.resources.Res
 import org.vetta.android.resources.back
@@ -72,7 +72,7 @@ fun ProjectScreen(
     edgeToEdge: Boolean = true,
 ) {
     var status by rememberSaveable { mutableStateOf<SessionStatusGroup?>(null) }
-    val filter = SessionFilter(status, SessionKind.Project, cwd)
+    val filter = SessionFilter(status, ProjectScope.Project(cwd))
     val rows = remember(state.sessions, status, state.conversationCwd) { filter.apply(state.sessions, state.conversationCwd) }
     val name =
         state.sessions.firstOrNull { it.projectCwd == cwd }?.projectName

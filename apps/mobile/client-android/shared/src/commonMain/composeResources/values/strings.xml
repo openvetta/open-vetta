@@ -46,6 +46,8 @@
     <string name="files_updated">This file has changed. Tap to reload.</string>
     <string name="chat_attach_skills">Skills</string>
     <string name="chat_attach_skills_hint">Use a skill or scene from your computer</string>
+    <string name="space_all_sessions">All in this workspace</string>
+    <string name="space_main">Main workspace</string>
     <string name="skills_title">Skills</string>
     <string name="skills_search">Search skills</string>
     <string name="skills_loading">Loading skills…</string>
