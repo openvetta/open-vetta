@@ -1119,10 +1119,23 @@
 	"goalMode": {
 		"actions": {
 			"clear": "清除目标",
+			"close": "关闭目标详情",
+			"copiedPrompt": "已复制",
+			"copyPrompt": "复制提示词",
 			"pause": "暂停目标",
 			"resume": "继续目标"
 		},
 		"operationFailed": "目标操作失败",
+		"stage": {
+			"continuations": "自动续跑",
+			"continuationsValue": "{{count}} 次",
+			"description": "目标会驱动 Agent 自主持续推进，直到完成、受阻或你手动暂停。",
+			"duration": "耗时",
+			"durationValue": "{{seconds}} 秒",
+			"promptLabel": "目标提示词",
+			"status": "状态",
+			"tokens": "用量"
+		},
 		"summary": {
 			"groupLabel": "当前目标",
 			"usage": "{{tokens}} Token · {{seconds}} 秒 · 续跑 {{count}} 次"

@@ -4,6 +4,7 @@ import {
 	type ActiveSession,
 	activeInputDraftKeyAtom,
 	activeSessionAtom,
+	claimNewSessionInputDraft,
 	goalStateBySessionAtom,
 	inputValueAtom,
 } from "@shared/store/atoms";
@@ -207,6 +208,40 @@ describe("useGoalModeModel composer flow", () => {
 
 		expect(store.get(inputValueAtom)).toBe("Follow-up typed while opening");
 		expect(store.get(goalStateBySessionAtom)["runtime-new"]?.status).toBe("active");
+	});
+
+	it("clears the new-session draft before claiming it into the opened conversation", async () => {
+		store.set(activeSessionAtom, null);
+		store.set(activeInputDraftKeyAtom, "new:/workspace");
+		store.set(inputValueAtom, "Run full migration autonomously");
+		const startReply = deferred<ReturnType<typeof goal>>();
+		let startedObjective = "";
+		const startNewSessionGoal = async (objective: string) => {
+			startedObjective = objective;
+			// Mirrors useSessionOpener claiming the new-session draft as soon as the session opens,
+			// while startGoal stays pending until the autonomous turn settles.
+			claimNewSessionInputDraft("/workspace/session-1.jsonl", "new:/workspace");
+			return { sessionId: "runtime-new", state: await startReply.promise };
+		};
+		const { result } = renderHook(() => useGoalModeModel(startNewSessionGoal));
+
+		act(() => result.current.onToggleCompose());
+		let submission: Promise<boolean> | undefined;
+		act(() => {
+			submission = result.current.submitDraft();
+		});
+		await waitFor(() => expect(startedObjective).toBe("Run full migration autonomously"));
+
+		// While the goal turn is still running in the opened conversation, the composer must already be empty.
+		expect(store.get(activeInputDraftKeyAtom)).toBe("/workspace/session-1.jsonl");
+		expect(store.get(inputValueAtom)).toBe("");
+		expect(result.current.composing).toBe(false);
+
+		await act(async () => {
+			startReply.resolve(goal("active"));
+			expect(await submission).toBe(true);
+		});
+		expect(store.get(inputValueAtom)).toBe("");
 	});
 });
 

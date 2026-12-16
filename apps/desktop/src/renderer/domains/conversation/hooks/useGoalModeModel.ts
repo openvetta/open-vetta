@@ -1,10 +1,14 @@
 import {
 	activeInputDraftKeyAtom,
 	activeSessionAtom,
+	applySessionInputDraft,
+	captureSessionInputDraft,
+	clearCurrentSessionInputDraft,
 	goalStateBySessionAtom,
 	inputValueAtom,
+	isSessionInputDraftEmpty,
+	persistSessionInputDraft,
 	pushSessionInputHistory,
-	recordSentInputAndClearDraft,
 } from "@shared/store/atoms";
 import { showToast } from "@shared/store/toast-atoms";
 import type { CodingAgentGoalState } from "@vetta/coding-agent/session-extensions";
@@ -102,18 +106,35 @@ export function useGoalModeModel(startNewSessionGoal?: StartNewSessionGoal): Goa
 	const submitDraft = useCallback(
 		async (overrideText?: string): Promise<boolean> => {
 			if (!composing || busyRef.current) return false;
-			const store = getDefaultStore();
-			const rawDraft = store.get(inputValueAtom);
+			const defaultStore = getDefaultStore();
+			const rawDraft = defaultStore.get(inputValueAtom);
 			const hasOverride = typeof overrideText === "string" && overrideText.trim().length > 0;
 			const objective = (hasOverride ? overrideText : rawDraft).trim();
 			if (!objective) return false;
 
-			const started = await start(objective);
-			if (!started) return false;
+			// Clear before opening/starting so navigating from the welcome page claims an empty draft
+			// instead of carrying the submitted prompt into the new conversation's composer.
+			const capturedDraft = hasOverride ? null : captureSessionInputDraft();
+			const draftKey = defaultStore.get(activeInputDraftKeyAtom);
+			if (!hasOverride) clearCurrentSessionInputDraft();
 			setComposeDraft(false);
+
+			const started = await start(objective);
+			if (!started) {
+				setComposeDraft(true);
+				if (capturedDraft) {
+					const activeKey = defaultStore.get(activeInputDraftKeyAtom);
+					if (isSessionInputDraftEmpty(captureSessionInputDraft())) {
+						applySessionInputDraft(capturedDraft);
+						if (activeKey) persistSessionInputDraft(activeKey, capturedDraft);
+					} else if (draftKey && draftKey !== activeKey) {
+						persistSessionInputDraft(draftKey, capturedDraft);
+					}
+				}
+				return false;
+			}
 			if (!hasOverride) {
-				if (store.get(inputValueAtom) === rawDraft) recordSentInputAndClearDraft(rawDraft);
-				else pushSessionInputHistory(store.get(activeInputDraftKeyAtom), rawDraft);
+				pushSessionInputHistory(defaultStore.get(activeInputDraftKeyAtom) ?? draftKey, rawDraft);
 			}
 			return true;
 		},
