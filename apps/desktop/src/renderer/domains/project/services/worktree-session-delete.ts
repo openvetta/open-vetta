@@ -1,3 +1,4 @@
+import type { DesktopWorktreesApi } from "@preload/api-types/worktrees";
 import type { SessionWorktree } from "@/shared/worktrees-ipc";
 
 interface DeletableSession {
@@ -16,4 +17,24 @@ export async function deletableWorktree(
 	if (siblings.some((other) => other.path !== session.path && other.cwd === session.cwd)) return null;
 	const worktree = await window.vetta.worktrees.describeSession(session.cwd).catch(() => null);
 	return worktree?.managed ? worktree : null;
+}
+
+function inside(root: string, cwd: string): boolean {
+	const base = root.replace(/[\\/]+$/, "");
+	return cwd === base || cwd.startsWith(`${base}/`) || cwd.startsWith(`${base}\\`);
+}
+
+/**
+ * 删掉一个已删除 worktree 里的会话之后，里面再没有别的会话，快照就没人会用了，一并丢掉。
+ * `remaining` 是删除之后还在的会话。
+ */
+export async function discardSnapshotIfUnused(
+	api: DesktopWorktreesApi,
+	sessionCwd: string,
+	remaining: readonly { readonly cwd: string }[],
+): Promise<void> {
+	const snapshot = await api.describeSnapshot(sessionCwd).catch(() => null);
+	if (!snapshot) return;
+	if (remaining.some((session) => inside(snapshot.worktreePath, session.cwd))) return;
+	await api.discardSnapshot(snapshot.worktreePath).catch(() => undefined);
 }

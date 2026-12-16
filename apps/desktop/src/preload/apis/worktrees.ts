@@ -9,7 +9,16 @@ export function createWorktreesApi(ipc: IpcRenderer): Pick<DesktopApi, "worktree
 			create: (input) => ipc.invoke(WORKTREES_CHANNELS.CREATE, input),
 			describeSession: (sessionCwd) => ipc.invoke(WORKTREES_CHANNELS.DESCRIBE_SESSION, sessionCwd),
 			remove: (worktreePath, options) =>
-				ipc.invoke(WORKTREES_CHANNELS.REMOVE, worktreePath, options?.force === true, options?.projectCwd),
+				ipc.invoke(
+					WORKTREES_CHANNELS.REMOVE,
+					worktreePath,
+					options?.force === true,
+					options?.projectCwd,
+					options?.snapshot === true,
+				),
+			describeSnapshot: (sessionCwd) => ipc.invoke(WORKTREES_CHANNELS.DESCRIBE_SNAPSHOT, sessionCwd),
+			restoreSnapshot: (worktreePath) => ipc.invoke(WORKTREES_CHANNELS.RESTORE_SNAPSHOT, worktreePath),
+			discardSnapshot: (worktreePath) => ipc.invoke(WORKTREES_CHANNELS.DISCARD_SNAPSHOT, worktreePath),
 			readSetup: (worktreePath) => ipc.invoke(WORKTREES_CHANNELS.READ_SETUP, worktreePath),
 			approveSetup: (worktreePath, hash) => ipc.invoke(WORKTREES_CHANNELS.APPROVE_SETUP, worktreePath, hash),
 			copySetupFiles: (worktreePath) => ipc.invoke(WORKTREES_CHANNELS.COPY_SETUP_FILES, worktreePath),

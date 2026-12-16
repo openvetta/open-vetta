@@ -1446,7 +1446,16 @@
 		"delete": "Delete this conversation",
 		"keep": "Keep it for now",
 		"close": "Close",
-		"failed": "Couldn't delete the conversation"
+		"failed": "Couldn't delete the conversation",
+		"descriptionSnapshot": "The worktree this conversation ran in was removed, and a snapshot was kept. Restoring puts the worktree and its uncommitted changes back where they were, so the conversation can continue.",
+		"restore": "Restore worktree and continue",
+		"restoring": "Restoring the worktree…",
+		"runningSetup": "Running setup: {{command}}",
+		"restored": "Worktree restored",
+		"restoredOnBranch": "The original branch has moved on, so it was restored on a new branch, {{branch}}",
+		"setupFailed": "A setup command failed: {{command}}. Ignored files such as dependencies may be incomplete.",
+		"setupSkipped": "The repository's setup commands haven't been allowed yet, so they didn't run. Ignored files such as dependencies may be incomplete.",
+		"restoreFailed": "Couldn't restore the worktree"
 	},
 	"worktreeCleanup": {
 		"applied": "Applied to the project directory",
@@ -1469,7 +1478,10 @@
 		"ahead": "Branch {{branch}} has {{count}} commits the project directory's branch doesn't have. They stay on that branch after the worktree is removed.",
 		"aheadDetached": "It has {{count}} commits that aren't on any branch. They can't be recovered once the worktree is removed.",
 		"messageExternal": "This deletes {{path}}. Vetta didn't create this worktree, so its branch stays as it is.",
-		"removing": "Removing…"
+		"removing": "Removing…",
+		"dirtySnapshot": "It has uncommitted changes that weren't applied to the project directory. They are saved as a snapshot first, and opening a session that ran in it brings them back (ignored files aren't kept).",
+		"sessionsKept": "The {{count}} sessions that run in it are kept: opening one brings the worktree back from a snapshot so you can carry on.",
+		"removedKeptSessions": "{{count}} sessions kept; opening one brings the worktree back"
 	},
 	"worktreeWrapUp": {
 		"eyebrow": "Wrap up",
@@ -1477,16 +1489,15 @@
 		"tagMerged": "Merged",
 		"titleApplied": "The changes are in the project directory",
 		"titleMerged": "The conflicts are all resolved",
-		"descriptionApplied": "{{count}} files were applied to the project directory. If you no longer need the worktree, remove it together with the sessions that run in it.",
-		"descriptionNothing": "The project directory already matches this worktree; there was nothing to apply. If you no longer need it, remove it together with the sessions that run in it.",
-		"descriptionMerged": "The {{count}} files the last apply left to merge are all dealt with, so everything in the worktree is in the project directory. If you no longer need it, remove it together with the sessions that run in it.",
+		"descriptionApplied": "{{count}} files were applied to the project directory. If you no longer need the worktree, remove it; the sessions that run in it are kept and can bring it back from a snapshot.",
+		"descriptionNothing": "The project directory already matches this worktree; there was nothing to apply. If you no longer need it, remove it; the sessions that run in it are kept and can bring it back from a snapshot.",
+		"descriptionMerged": "The {{count}} files the last apply left to merge are all dealt with, so everything in the worktree is in the project directory. If you no longer need it, remove it; the sessions that run in it are kept and can bring it back from a snapshot.",
 		"project": "Project",
 		"worktree": "Worktree",
 		"sessions": "Sessions",
-		"sessionCount": "{{count}}, removed with it",
+		"sessionCount": "{{count}}, kept",
 		"noSessions": "None",
 		"remove": "Remove worktree",
-		"removeWithSessions": "Remove worktree and {{count}} sessions",
 		"keep": "Keep it for now",
 		"close": "Close"
 	}

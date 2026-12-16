@@ -89,12 +89,12 @@ function mockApi(info: ProjectWorktrees | null, removal?: Promise<void>) {
 					listeners.add(listener);
 					return () => listeners.delete(listener);
 				},
-				remove: async (path: string, options?: { force?: boolean }) => {
-					done.push(`remove ${path} force=${options?.force === true}`);
+				remove: async (path: string, options?: { force?: boolean; snapshot?: boolean }) => {
+					done.push(`remove ${path} force=${options?.force === true}${options?.snapshot ? " snapshot" : ""}`);
 					await removal;
 					details = details.filter((item) => item.path !== path);
 					for (const listener of listeners) listener();
-					return { branchDeleted: false };
+					return { branchDeleted: false, snapshot: options?.snapshot === true };
 				},
 				create: async (input: { branch?: string; startPoint?: string }) => {
 					done.push(`create ${input.branch} from ${input.startPoint}`);
@@ -172,7 +172,7 @@ describe("the worktrees on a project's page", () => {
 		expect(navigations).toEqual([{ to: "/new-session/$cwd", params: { cwd: encodeURIComponent(PROJECT) } }]);
 	});
 
-	it("removes a worktree Vetta made together with its sessions, saying its changes are safe once applied", async () => {
+	it("removes a worktree Vetta made, keeping a snapshot and its sessions, saying its changes are safe once applied", async () => {
 		const { done } = mockApi(INFO);
 		const store = renderSection();
 		const menus = await screen.findAllByRole("button", { name: "detail.worktrees.more" });
@@ -182,12 +182,12 @@ describe("the worktrees on a project's page", () => {
 		await vi.waitFor(() => expect(store.get(confirmDialogAtom)).not.toBeNull());
 		const dialog = store.get(confirmDialogAtom);
 		expect(dialog?.message).toContain("worktreeCleanup.safe");
-		expect(dialog?.message).toContain("worktreeCleanup.sessions 1");
+		expect(dialog?.message).toContain("worktreeCleanup.sessionsKept 1");
 		expect(done).toEqual([]);
 
 		await act(async () => dialog?.onConfirm(false));
 
-		await vi.waitFor(() => expect(done).toEqual([`remove ${MANAGED.path} force=true`, "delete /s/in-worktree.jsonl"]));
+		await vi.waitFor(() => expect(done).toEqual([`remove ${MANAGED.path} force=true snapshot`]));
 		await vi.waitFor(() =>
 			expect(screen.queryByRole("button", { name: "detail.worktrees.newSession: feature/login" })).toBeNull(),
 		);

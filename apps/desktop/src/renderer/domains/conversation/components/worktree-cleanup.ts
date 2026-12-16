@@ -70,7 +70,9 @@ export function lossNote(
 	if (worktree.applied?.current && worktree.applied.unresolved > 0) {
 		return { tone: "warn", text: t("worktreeCleanup.unresolved", { count: worktree.applied.unresolved }) };
 	}
-	return worktree.dirty ? { tone: "warn", text: t("worktreeCleanup.dirty") } : null;
+	if (!worktree.dirty) return null;
+	// Vetta 建的删除前留快照（#165），未提交的改动之后还能从会话恢复。
+	return { tone: "warn", text: t(worktree.managed ? "worktreeCleanup.dirtySnapshot" : "worktreeCleanup.dirty") };
 }
 
 /** 分支上还有项目目录没有的提交：删 worktree 不删这些提交，除非它们不在任何分支上。 */
@@ -82,8 +84,9 @@ function aheadNote(t: TFunction<"chat">, worktree: SessionWorktree): string | nu
 }
 
 /**
- * 删 worktree 的两步（ADR-0172），会话顶栏、项目详情页与收尾舞台共用：先看清现状，再连同在里面运行的会话一起删。
- * worktree 一删，这些会话就再也打不开，所以一并删除，不留打不开的会话。在 Vetta 之外建的也能删，分支一律保留。
+ * 删 worktree 的两步（ADR-0172），会话顶栏、项目详情页与收尾舞台共用：先看清现状，再删。
+ * Vetta 建的删除前留快照，在里面运行的会话保留，打开时可以从快照恢复 worktree 接着聊（#165）。
+ * 在 Vetta 之外建的没有快照，worktree 一删这些会话就再也打不开，所以一并删除；它的分支一律保留。
  */
 export function useWorktreeRemoval(): {
 	readonly inspect: (target: CleanupTarget) => Promise<RemovalPlan | null>;
@@ -128,8 +131,13 @@ export function useWorktreeRemoval(): {
 			};
 			store.set(removingWorktreesAtom, new Set(store.get(removingWorktreesAtom)).add(path));
 			let branchDeleted: boolean;
+			let snapshot: boolean;
 			try {
-				({ branchDeleted } = await window.vetta.worktrees.remove(path, { force: true, projectCwd }));
+				({ branchDeleted, snapshot } = await window.vetta.worktrees.remove(path, {
+					force: true,
+					projectCwd,
+					snapshot: worktree.managed,
+				}));
 				setTimeout(unmark, KEEP_MARK_AFTER_REMOVAL_MS);
 			} catch (error) {
 				unmark();
@@ -148,15 +156,22 @@ export function useWorktreeRemoval(): {
 				await navigate({ to: "/new-session/$cwd", params: { cwd: encodeURIComponent(projectCwd) } });
 				store.set(activeSessionAtom, null);
 			}
-			if (paths.length > 0) void window.vetta.conversationTags.forgetConversations(paths);
-			await Promise.all(paths.map((path) => deleteSession(projectCwd, path).catch(() => undefined)));
+			if (!snapshot) {
+				if (paths.length > 0) void window.vetta.conversationTags.forgetConversations(paths);
+				await Promise.all(paths.map((path) => deleteSession(projectCwd, path).catch(() => undefined)));
+			}
 			if (options?.quiet) return true;
 			showToast({
 				variant: "success",
 				title: branchDeleted
 					? t("worktreeCleanup.removedWithBranch", { branch: worktree.branch ?? "" })
 					: t("worktreeCleanup.removed"),
-				message: paths.length > 0 ? t("worktreeCleanup.removedSessions", { count: paths.length }) : "",
+				message:
+					paths.length === 0
+						? ""
+						: t(snapshot ? "worktreeCleanup.removedKeptSessions" : "worktreeCleanup.removedSessions", {
+								count: paths.length,
+							}),
 			});
 			return true;
 		},
@@ -194,13 +209,21 @@ export function useRemoveWorktree(): (target: CleanupTarget) => Promise<void> {
 					t(worktree.managed ? "worktreeCleanup.message" : "worktreeCleanup.messageExternal", {
 						path: worktree.worktreePath,
 					}),
-					sessions.length > 0 ? t("worktreeCleanup.sessions", { count: sessions.length }) : null,
+					sessions.length > 0
+						? t(worktree.managed ? "worktreeCleanup.sessionsKept" : "worktreeCleanup.sessions", {
+								count: sessions.length,
+							})
+						: null,
 					lossNote(t, worktree)?.text,
 					aheadNote(t, worktree),
 				]
 					.filter(Boolean)
 					.join("\n\n"),
-				confirmLabel: t(sessions.length > 0 ? "worktreeCleanup.confirmWithSessions" : "worktreeCleanup.confirm"),
+				confirmLabel: t(
+					sessions.length > 0 && !worktree.managed
+						? "worktreeCleanup.confirmWithSessions"
+						: "worktreeCleanup.confirm",
+				),
 				variant: "danger",
 				onConfirm: () => void remove(plan),
 			});

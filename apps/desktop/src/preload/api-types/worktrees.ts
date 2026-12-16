@@ -4,11 +4,14 @@ import type {
 	ProjectWorktrees,
 	PullRequestListing,
 	PullRequestWorktree,
+	RemovedWorktreeResult,
+	RestoredWorktree,
 	SessionWorktree,
 	SettledMerge,
 	SetupCommandResult,
 	WorktreeDetail,
 	WorktreeSetupPlan,
+	WorktreeSnapshotInfo,
 } from "../../shared/worktrees-ipc.js";
 
 /** Git worktree 会话（ADR-0172）。 */
@@ -30,12 +33,20 @@ export interface DesktopWorktreesApi {
 	onChanged(listener: () => void): () => void;
 	/** 会话运行目录所在的 worktree；在项目目录或 Git 之外运行时为 null。 */
 	describeSession(sessionCwd: string): Promise<SessionWorktree | null>;
-	/** 删除 Vetta 建的 worktree；`force` 时连未提交的改动一起丢弃。 */
-	/** 删一个 worktree（Vetta 建的或在外面建的）；给了 projectCwd 时，项目目录在它里面就拒绝。 */
+	/**
+	 * 删一个 worktree（Vetta 建的或在外面建的）；`force` 时连未提交的改动一起丢弃；给了 projectCwd 时，
+	 * 项目目录在它里面就拒绝。`snapshot` 时 Vetta 建的先留快照，里面运行过的会话之后可以恢复它。
+	 */
 	remove(
 		worktreePath: string,
-		options?: { force?: boolean; projectCwd?: string },
-	): Promise<{ branchDeleted: boolean }>;
+		options?: { force?: boolean; projectCwd?: string; snapshot?: boolean },
+	): Promise<RemovedWorktreeResult>;
+	/** 会话运行过、已删除且留了快照的 worktree；没有时为 null。 */
+	describeSnapshot(sessionCwd: string): Promise<WorktreeSnapshotInfo | null>;
+	/** 在原路径把 worktree 从快照恢复回来，未提交的改动照旧。 */
+	restoreSnapshot(worktreePath: string): Promise<RestoredWorktree>;
+	/** 不再需要恢复（会话都删了）：丢掉快照。 */
+	discardSnapshot(worktreePath: string): Promise<void>;
 	readSetup(worktreePath: string): Promise<WorktreeSetupPlan | null>;
 	/** 允许执行 `hash` 这一版初始化命令；内容变了要重新确认。 */
 	approveSetup(worktreePath: string, hash: string): Promise<void>;

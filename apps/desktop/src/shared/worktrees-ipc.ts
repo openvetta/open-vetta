@@ -26,6 +26,9 @@ export const WORKTREES_CHANNELS = {
 	DESCRIBE_DETAILS: "vetta:worktrees:describe-details",
 	LIST_PULL_REQUESTS: "vetta:worktrees:list-pull-requests",
 	CREATE_FROM_PULL_REQUEST: "vetta:worktrees:create-from-pull-request",
+	DESCRIBE_SNAPSHOT: "vetta:worktrees:describe-snapshot",
+	RESTORE_SNAPSHOT: "vetta:worktrees:restore-snapshot",
+	DISCARD_SNAPSHOT: "vetta:worktrees:discard-snapshot",
 	/** 主进程推送：有 worktree 新建、删除或分支改了名。 */
 	CHANGED: "vetta:worktrees:changed",
 } as const;
@@ -145,4 +148,26 @@ export interface ApplyToProjectResult {
 	/** 两边都改了、却没法逐行合并的（二进制、一边删了）：项目目录里保持原样。 */
 	readonly unmerged: readonly string[];
 	readonly skipped: readonly string[];
+}
+
+/** 删除前留下快照、会话可以把它恢复回来的 worktree。 */
+export interface WorktreeSnapshotInfo {
+	/** worktree 原来的路径；恢复时建回这里，会话照旧在里面运行。 */
+	readonly worktreePath: string;
+	readonly branch: string | null;
+	/** 快照的时间。 */
+	readonly at: number;
+}
+
+/** 从快照恢复出来的 worktree。 */
+export interface RestoredWorktree {
+	readonly worktreePath: string;
+	/** 恢复后所在的分支；原分支已被挪走或在别处检出时是新开的 `<分支>-restored`。 */
+	readonly branch: string | null;
+}
+
+export interface RemovedWorktreeResult {
+	readonly branchDeleted: boolean;
+	/** 删除前留了快照：里面运行过的会话打开时可以恢复它。 */
+	readonly snapshot: boolean;
 }

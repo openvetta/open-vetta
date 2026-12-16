@@ -29,6 +29,7 @@ const fullyApplied: SessionWorktree = {
 };
 
 function mockApi(options: { running?: string[]; settled?: Array<SettledMerge | null> } = {}) {
+	const state = fullyApplied;
 	const done: string[] = [];
 	const settled = [...(options.settled ?? [])];
 	const runningListeners = new Set<(payload: { sessionPath: string; running: boolean }) => void>();
@@ -51,10 +52,10 @@ function mockApi(options: { running?: string[]; settled?: Array<SettledMerge | n
 				},
 			},
 			worktrees: {
-				describeSession: async () => fullyApplied,
-				remove: async (path: string) => {
-					done.push(`remove ${path}`);
-					return { branchDeleted: true };
+				describeSession: async () => state,
+				remove: async (path: string, flags?: { snapshot?: boolean }) => {
+					done.push(`remove ${path}${flags?.snapshot ? " snapshot" : ""}`);
+					return { branchDeleted: true, snapshot: flags?.snapshot === true && state.managed };
 				},
 				takeSettledMerge: async () => settled.shift() ?? null,
 				onChanged: () => () => {},
@@ -105,7 +106,7 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("wrapping up a worktree", () => {
-	it("after a clean apply, removes the worktree and the sessions in it in one click", async () => {
+	it("after a clean apply, removes the worktree in one click and keeps its sessions to restore it", async () => {
 		const { done } = mockApi();
 		const store = renderStage();
 
@@ -118,11 +119,15 @@ describe("wrapping up a worktree", () => {
 		expect(screen.getByText("worktreeWrapUp.sessionCount 2")).toBeDefined();
 		expect(screen.getByText("worktreeCleanup.safe")).toBeDefined();
 
-		await userEvent.click(screen.getByRole("button", { name: "worktreeWrapUp.removeWithSessions 2" }));
+		await userEvent.click(screen.getByRole("button", { name: "worktreeWrapUp.remove" }));
 
-		await vi.waitFor(() => expect(done).toEqual([`remove ${WORKTREE}`, "delete /s/login.jsonl", "delete /s/api.jsonl"]));
+		await vi.waitFor(() => expect(done).toEqual([`remove ${WORKTREE} snapshot`]));
 		expect(store.get(worktreeWrapUpAtom)).toBeNull();
-		expect(store.get(sessionsMapAtom).get(PROJECT)?.map((session) => session.path)).toEqual(["/s/main.jsonl"]);
+		expect(store.get(sessionsMapAtom).get(PROJECT)?.map((session) => session.path)).toEqual([
+			"/s/login.jsonl",
+			"/s/api.jsonl",
+			"/s/main.jsonl",
+		]);
 	});
 
 	it("waits while a session in the worktree is still running", async () => {
@@ -133,7 +138,7 @@ describe("wrapping up a worktree", () => {
 			store.set(worktreeWrapUpAtom, { worktreePath: WORKTREE, projectCwd: PROJECT, reason: "applied", files: 1 }),
 		);
 
-		const button = await screen.findByRole("button", { name: "worktreeWrapUp.removeWithSessions 2" });
+		const button = await screen.findByRole("button", { name: "worktreeWrapUp.remove" });
 		expect(button.hasAttribute("disabled")).toBe(true);
 		expect(screen.getByRole("status").textContent).toBe("worktreeCleanup.running");
 		expect(done).toEqual([]);

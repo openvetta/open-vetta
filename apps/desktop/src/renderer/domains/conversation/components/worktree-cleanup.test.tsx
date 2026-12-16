@@ -62,9 +62,11 @@ function mockApi(state: SessionWorktree, options: { running?: string[]; apply?: 
 			},
 			worktrees: {
 				describeSession: async () => state,
-				remove: async (path: string, flags?: { force?: boolean }) => {
-					done.push(`remove ${path} force=${flags?.force === true}`);
-					return { branchDeleted: true };
+				// 与主进程一致：只有 Vetta 建的 worktree 会按要求留快照。
+				remove: async (path: string, flags?: { force?: boolean; snapshot?: boolean }) => {
+					const snapshot = flags?.snapshot === true && state.managed;
+					done.push(`remove ${path} force=${flags?.force === true}${snapshot ? " snapshot" : ""}`);
+					return { branchDeleted: true, snapshot };
 				},
 				applyToProject: async () => options.apply,
 			},
@@ -104,16 +106,35 @@ async function askToRemove(projectCwd = PROJECT): Promise<void> {
 }
 
 describe("removing a worktree when done with it", () => {
-	it("says nothing is lost once everything was applied, and takes its sessions with it", async () => {
+	it("says nothing is lost once everything was applied, keeps a snapshot and keeps its sessions", async () => {
 		const { done } = mockApi(worktree({ dirty: true, applied: { at: 1, current: true, unresolved: 0 } }));
 		await askToRemove();
 
 		const dialog = store.get(confirmDialogAtom);
-		expect(dialog?.message).toContain("worktreeCleanup.sessions 2");
+		expect(dialog?.message).toContain("worktreeCleanup.sessionsKept 2");
 		expect(dialog?.message).toContain("worktreeCleanup.safe");
 		expect(dialog?.message).not.toContain("worktreeCleanup.dirty");
-		expect(dialog?.confirmLabel).toBe("worktreeCleanup.confirmWithSessions");
+		expect(dialog?.confirmLabel).toBe("worktreeCleanup.confirm");
 		expect(done).toEqual([]);
+
+		await act(async () => dialog?.onConfirm(false));
+
+		await vi.waitFor(() => expect(done).toEqual([`remove ${WORKTREE} force=true snapshot`]));
+		// 会话留在项目下，打开时可以从快照恢复 worktree。
+		expect(store.get(sessionsMapAtom).get(PROJECT)?.map((session) => session.path)).toEqual([
+			IN_WORKTREE,
+			IN_SUBDIR,
+			IN_PROJECT,
+		]);
+		expect(store.get(toastsAtom).at(-1)?.message).toBe("worktreeCleanup.removedKeptSessions 2");
+	});
+
+	it("takes the sessions of a worktree made elsewhere with it: there is no snapshot to restore", async () => {
+		const { done } = mockApi(worktree({ managed: false, dirty: true }));
+		await askToRemove();
+		const dialog = store.get(confirmDialogAtom);
+		expect(dialog?.message).toContain("worktreeCleanup.sessions 2");
+		expect(dialog?.confirmLabel).toBe("worktreeCleanup.confirmWithSessions");
 
 		await act(async () => dialog?.onConfirm(false));
 
@@ -127,11 +148,13 @@ describe("removing a worktree when done with it", () => {
 	it("warns about changes not yet applied, and about files an apply left to merge", async () => {
 		mockApi(worktree({ dirty: true }));
 		await askToRemove();
-		expect(store.get(confirmDialogAtom)?.message).toContain("worktreeCleanup.dirty");
+		// Vetta 建的会先存快照，改动能从会话恢复。
+		expect(store.get(confirmDialogAtom)?.message).toContain("worktreeCleanup.dirtySnapshot");
 
-		mockApi(worktree({ dirty: true, applied: { at: 1, current: false, unresolved: 0 } }));
+		mockApi(worktree({ dirty: true, managed: false, applied: { at: 1, current: false, unresolved: 0 } }));
 		await askToRemove();
 		expect(store.get(confirmDialogAtom)?.message).toContain("worktreeCleanup.dirty");
+		expect(store.get(confirmDialogAtom)?.message).not.toContain("worktreeCleanup.dirtySnapshot");
 
 		mockApi(worktree({ applied: { at: 1, current: true, unresolved: 3 } }));
 		await askToRemove();
@@ -143,9 +166,7 @@ describe("removing a worktree when done with it", () => {
 		await askToRemove();
 
 		expect(store.get(confirmDialogAtom)).toBeNull();
-		await vi.waitFor(() =>
-			expect(done).toEqual([`remove ${WORKTREE} force=true`, `delete ${IN_WORKTREE}`, `delete ${IN_SUBDIR}`]),
-		);
+		await vi.waitFor(() => expect(done).toEqual([`remove ${WORKTREE} force=true snapshot`]));
 	});
 
 	it("asks first when its branch has commits the project directory lacks, and says where they stay", async () => {

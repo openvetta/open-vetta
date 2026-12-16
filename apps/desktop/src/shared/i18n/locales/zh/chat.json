@@ -1438,7 +1438,16 @@
 		"delete": "删除这个会话",
 		"keep": "先留着",
 		"close": "关闭",
-		"failed": "没能删除会话"
+		"failed": "没能删除会话",
+		"descriptionSnapshot": "这个会话运行的 worktree 已经删除，删除前留了快照。恢复会在原来的位置建回 worktree 和当时未提交的改动，然后接着聊。",
+		"restore": "恢复 worktree 并继续",
+		"restoring": "正在恢复 worktree…",
+		"runningSetup": "正在运行初始化命令：{{command}}",
+		"restored": "已恢复 worktree",
+		"restoredOnBranch": "原分支已经变了，恢复在新分支 {{branch}} 上",
+		"setupFailed": "初始化命令失败：{{command}}。依赖等被忽略的文件可能不全。",
+		"setupSkipped": "仓库的初始化命令还没被允许过，这次没有运行。依赖等被忽略的文件可能不全。",
+		"restoreFailed": "没能恢复 worktree"
 	},
 	"worktreeCleanup": {
 		"applied": "已应用到项目目录",
@@ -1461,7 +1470,10 @@
 		"ahead": "分支 {{branch}} 上有 {{count}} 个提交还不在项目目录的分支里。删掉 worktree 后它们仍留在这个分支上。",
 		"aheadDetached": "它有 {{count}} 个提交不在任何分支上，删掉 worktree 后就找不回来了。",
 		"messageExternal": "会删除目录 {{path}}。这个 worktree 不是 Vetta 建的，它的分支保留不动。",
-		"removing": "正在删除…"
+		"removing": "正在删除…",
+		"dirtySnapshot": "里面有还没应用到项目目录的未提交改动。删除前会存成快照，打开在里面运行过的会话时可以恢复（被忽略的文件不在快照里）。",
+		"sessionsKept": "在里面运行的 {{count}} 个会话会保留：打开它们时可以从快照恢复 worktree，接着聊。",
+		"removedKeptSessions": "{{count}} 个会话保留，打开时可以恢复 worktree"
 	},
 	"worktreeWrapUp": {
 		"eyebrow": "收尾",
@@ -1469,16 +1481,15 @@
 		"tagMerged": "合并完成",
 		"titleApplied": "改动已经在项目目录了",
 		"titleMerged": "冲突都处理好了",
-		"descriptionApplied": "{{count}} 个文件已经应用到项目目录。worktree 用不着的话，可以连同在里面运行的会话一起删掉。",
-		"descriptionNothing": "项目目录已经和这个 worktree 一样，没有需要应用的改动。用不着的话，可以连同在里面运行的会话一起删掉。",
-		"descriptionMerged": "上次应用留下的 {{count}} 个文件都处理好了，worktree 里的改动都在项目目录里了。用不着的话，可以连同在里面运行的会话一起删掉。",
+		"descriptionApplied": "{{count}} 个文件已经应用到项目目录。worktree 用不着的话可以删掉；在里面运行的会话会保留，需要时可以从快照恢复。",
+		"descriptionNothing": "项目目录已经和这个 worktree 一样，没有需要应用的改动。用不着的话可以删掉；在里面运行的会话会保留，需要时可以从快照恢复。",
+		"descriptionMerged": "上次应用留下的 {{count}} 个文件都处理好了，worktree 里的改动都在项目目录里了。用不着的话可以删掉；在里面运行的会话会保留，需要时可以从快照恢复。",
 		"project": "项目",
 		"worktree": "Worktree",
 		"sessions": "会话",
-		"sessionCount": "{{count}} 个，会一起删除",
+		"sessionCount": "{{count}} 个，会保留",
 		"noSessions": "没有",
 		"remove": "删除 worktree",
-		"removeWithSessions": "删除 worktree 和 {{count}} 个会话",
 		"keep": "先留着",
 		"close": "关闭"
 	}

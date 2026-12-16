@@ -17,6 +17,8 @@ import { isInside, type PendingFile } from "./worktree-model.js";
  *   the user allowed to run.
  * - `applied`: per worktree, its last apply to the project directory: the tree it
  *   applied, so a later look can tell whether the worktree changed since.
+ * - `snapshots`: per removed worktree, what it held when Vetta removed it, so a
+ *   session that ran in it can bring it back.
  */
 
 export interface CreatedWorktree {
@@ -42,12 +44,30 @@ export interface AppliedRecord {
 	awaiting: boolean;
 }
 
+/** A removed worktree's files, kept as a commit under a ref of its repository. */
+export interface WorktreeSnapshot {
+	/** The repository's main checkout; the ref lives there. */
+	repo: string;
+	/** `refs/vetta/snapshots/…`: keeps the commit (and the HEAD it sits on) from garbage collection. */
+	ref: string;
+	/** Commit of the worktree's files, uncommitted and untracked ones included; its parent is `head`. */
+	commit: string;
+	/** The commit the worktree had checked out. */
+	head: string;
+	/** The branch it had checked out; null when detached. */
+	branch: string | null;
+	at: number;
+	/** What Vetta remembered about creating it, restored with it. */
+	created?: CreatedWorktree;
+}
+
 interface WorktreeStateFile {
 	version: 1;
 	sessions: Record<string, string>;
 	created: Record<string, CreatedWorktree>;
 	approvedSetup: Record<string, string>;
 	applied: Record<string, AppliedRecord>;
+	snapshots: Record<string, WorktreeSnapshot>;
 }
 
 export function worktreesRoot(): string {
@@ -61,7 +81,7 @@ function statePath(): string {
 let cache: { path: string; state: WorktreeStateFile } | null = null;
 
 function empty(): WorktreeStateFile {
-	return { version: 1, sessions: {}, created: {}, approvedSetup: {}, applied: {} };
+	return { version: 1, sessions: {}, created: {}, approvedSetup: {}, applied: {}, snapshots: {} };
 }
 
 function record(value: unknown): Record<string, unknown> {
@@ -75,6 +95,44 @@ function pendingFile(value: unknown): PendingFile[] {
 	return typeof item.path === "string" && (item.kind === "conflict" || item.kind === "unmerged")
 		? [{ path: item.path, kind: item.kind, contentId: typeof item.contentId === "string" ? item.contentId : null }]
 		: [];
+}
+
+function createdWorktreeOf(value: unknown): CreatedWorktree | null {
+	const item = record(value);
+	if (typeof item.repo !== "string" || typeof item.branch !== "string" || typeof item.startCommit !== "string") {
+		return null;
+	}
+	return {
+		repo: item.repo,
+		branch: item.branch,
+		startCommit: item.startCommit,
+		createdBranch: item.createdBranch === true,
+		...(item.autoName === true ? { autoName: true } : {}),
+		...(typeof item.pullRequest === "number" ? { pullRequest: item.pullRequest } : {}),
+	};
+}
+
+function snapshotOf(value: unknown): WorktreeSnapshot | null {
+	const item = record(value);
+	if (
+		typeof item.repo !== "string" ||
+		typeof item.ref !== "string" ||
+		typeof item.commit !== "string" ||
+		typeof item.head !== "string" ||
+		typeof item.at !== "number"
+	) {
+		return null;
+	}
+	const created = createdWorktreeOf(item.created);
+	return {
+		repo: item.repo,
+		ref: item.ref,
+		commit: item.commit,
+		head: item.head,
+		branch: typeof item.branch === "string" ? item.branch : null,
+		at: item.at,
+		...(created ? { created } : {}),
+	};
 }
 
 function load(): WorktreeStateFile {
@@ -92,24 +150,8 @@ function load(): WorktreeStateFile {
 			),
 			created: Object.fromEntries(
 				Object.entries(record(raw.created)).flatMap(([key, value]) => {
-					const item = record(value);
-					return typeof item.repo === "string" &&
-						typeof item.branch === "string" &&
-						typeof item.startCommit === "string"
-						? [
-								[
-									key,
-									{
-										repo: item.repo,
-										branch: item.branch,
-										startCommit: item.startCommit,
-										createdBranch: item.createdBranch === true,
-										...(item.autoName === true ? { autoName: true } : {}),
-										...(typeof item.pullRequest === "number" ? { pullRequest: item.pullRequest } : {}),
-									},
-								],
-							]
-						: [];
+					const created = createdWorktreeOf(value);
+					return created ? [[key, created]] : [];
 				}),
 			),
 			approvedSetup: Object.fromEntries(
@@ -134,6 +176,12 @@ function load(): WorktreeStateFile {
 								],
 							]
 						: [];
+				}),
+			),
+			snapshots: Object.fromEntries(
+				Object.entries(record(raw.snapshots)).flatMap(([key, value]) => {
+					const snapshot = snapshotOf(value);
+					return snapshot ? [[key, snapshot]] : [];
 				}),
 			),
 		};
@@ -250,6 +298,33 @@ export function approvedSetupHash(repo: string): string | undefined {
 export function approveSetup(repo: string, hash: string): void {
 	const state = load();
 	save({ ...state, approvedSetup: { ...state.approvedSetup, [resolve(repo)]: hash } });
+}
+
+export function rememberSnapshot(worktreePath: string, snapshot: WorktreeSnapshot): void {
+	const state = load();
+	save({ ...state, snapshots: { ...state.snapshots, [resolve(worktreePath)]: snapshot } });
+}
+
+/** What a removed worktree held; undefined when Vetta kept nothing of it. */
+export function worktreeSnapshotOf(worktreePath: string): WorktreeSnapshot | undefined {
+	return load().snapshots[resolve(worktreePath)];
+}
+
+/** The snapshot of the removed worktree `sessionCwd` ran in, with that worktree's path. */
+export function snapshotForSessionCwd(
+	sessionCwd: string,
+): { worktreePath: string; snapshot: WorktreeSnapshot } | undefined {
+	for (const [worktreePath, snapshot] of Object.entries(load().snapshots)) {
+		if (isInside(worktreePath, sessionCwd)) return { worktreePath, snapshot };
+	}
+	return undefined;
+}
+
+export function forgetSnapshot(worktreePath: string): void {
+	const state = load();
+	if (!state.snapshots[resolve(worktreePath)]) return;
+	const { [resolve(worktreePath)]: _dropped, ...snapshots } = state.snapshots;
+	save({ ...state, snapshots });
 }
 
 /** Test hook: read the file again on next access. */
