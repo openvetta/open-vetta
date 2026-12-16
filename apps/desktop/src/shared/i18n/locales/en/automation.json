@@ -204,7 +204,23 @@
 			"system-sleep": "The computer was asleep"
 		},
 		"missedMany": "Missed {{times}} times, until {{until}} · {{reason}}",
-		"notifyFailed": "Notification failed: {{error}}"
+		"notifyFailed": "Notification failed: {{error}}",
+		"detail": {
+			"title": "Run details",
+			"close": "Close",
+			"status": "Status",
+			"reason": "Reason",
+			"startedAt": "Time",
+			"duration": "Duration",
+			"noDuration": "—",
+			"missed": "Missed",
+			"error": "Error",
+			"notifyError": "Notification error",
+			"precheckOutput": "Pre-check output",
+			"noPrecheckOutput": "No pre-check output",
+			"copyOutput": "Copy output",
+			"copied": "Copied"
+		}
 	},
 	"precheck": {
 		"timeout": "Pre-check command timed out after {{seconds}}s",

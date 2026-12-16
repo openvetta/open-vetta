@@ -175,4 +175,27 @@ describe("SchedulerService", () => {
 		expect(task.runTarget).toEqual({ mode: "new-session", projectCwd: "C:/repo" });
 		expect(task.suspendedReason).toBeUndefined();
 	});
+
+	it("creates and updates interval schedules, and rejects invalid interval schedules", async () => {
+		const svc = service();
+		const created = await svc.createTask({
+			name: "Heartbeat",
+			prompt: "Check status",
+			schedule: { kind: "interval", everyMinutes: 15, startAt: 1_700_000_000_000 },
+			runTarget: { mode: "new-session", projectCwd: "C:/repo" },
+			enabled: true,
+		});
+		expect(created.schedule).toEqual({ kind: "interval", everyMinutes: 15, startAt: 1_700_000_000_000 });
+
+		const updated = await svc.updateTask(created.id, {
+			schedule: { kind: "interval", everyMinutes: 60, startAt: 1_700_000_060_000 },
+		});
+		expect(updated.schedule).toEqual({ kind: "interval", everyMinutes: 60, startAt: 1_700_000_060_000 });
+
+		await expect(
+			svc.updateTask(created.id, {
+				schedule: { kind: "interval", everyMinutes: 0, startAt: 1_700_000_060_000 },
+			}),
+		).rejects.toThrow("Invalid automation schedule.");
+	});
 });
