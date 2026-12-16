@@ -24,6 +24,18 @@ interface PluginViewSource {
     fun notify(message: String, variant: String?)
 }
 
+/** The height a plugin view may take, whatever the page reports (the same limits as the iPhone's). */
+object PluginViewHeights {
+    const val MINIMUM = 24.0
+    const val MAXIMUM = 3_000.0
+
+    /**
+     * A page that reports nothing sensible keeps its box small, and one that grows without end
+     * (`min-height: 100vh` feeds the box back into the page's own viewport) stops at the maximum.
+     */
+    fun clamp(height: Double): Double = if (height.isFinite()) height.coerceIn(MINIMUM, MAXIMUM) else MINIMUM
+}
+
 /**
  * The native end of one view host page's message channel (ADR-0173): decodes what the page
  * posts and answers it. Everything runs on [scope], the app's main-thread scope, because the
@@ -65,7 +77,7 @@ class PluginViewBridge(
                 ready = true
                 render?.let { post(PluginViewMessages.encode(it)) }
             }
-            is PageToNative.Size -> onSize(message.height)
+            is PageToNative.Size -> onSize(PluginViewHeights.clamp(message.height))
             is PageToNative.Call -> reply(message.id) { call(message) }
             is PageToNative.SendPrompt ->
                 reply(message.id) {

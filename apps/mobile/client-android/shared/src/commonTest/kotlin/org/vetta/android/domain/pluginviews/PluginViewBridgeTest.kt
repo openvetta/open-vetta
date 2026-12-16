@@ -184,7 +184,18 @@ class PluginViewBridgeTest {
             assertEquals(emptyList(), source.calls)
             assertEquals(listOf("false", "false"), page.posted.map { it.str("ok") })
             bridge.onPageMessage("""{"type":"size","height":10}""")
-            assertEquals(listOf(10.0), page.sizes)
+            assertEquals(listOf(PluginViewHeights.MINIMUM), page.sizes)
+        }
+
+    @Test
+    fun aReportedHeightStaysWithinTheLimits() =
+        runTest {
+            val page = Page()
+            val bridge = bridge(FakeSource(), page)
+            for (height in listOf("1", "240", "100000", "1e9")) bridge.onPageMessage("{\"type\":\"size\",\"height\":$height}")
+            assertEquals(listOf(24.0, 240.0, 3_000.0, 3_000.0), page.sizes)
+            assertEquals(PluginViewHeights.MINIMUM, PluginViewHeights.clamp(Double.NaN))
+            assertEquals(PluginViewHeights.MINIMUM, PluginViewHeights.clamp(Double.POSITIVE_INFINITY))
         }
 
     @Test
