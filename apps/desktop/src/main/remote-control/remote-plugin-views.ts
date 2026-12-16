@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { open, readFile, realpath, stat } from "node:fs/promises";
-import { extname, isAbsolute, join, relative, resolve } from "node:path";
+import { extname, isAbsolute, join, posix, relative, resolve, sep } from "node:path";
 import type {
 	RemotePluginAssetChunk,
 	RemotePluginBundle,
@@ -21,6 +21,7 @@ const log = getAppLogger("remote-plugin-views");
 /** The renderer reloads a plugin a moment after the catalog changes; wait so one upgrade is one event. */
 const CHANGE_DEBOUNCE_MS = 200;
 const HOST_VERSION_UNAVAILABLE = "unavailable";
+const HOST_INDEX = "index.html";
 
 export interface RemotePluginViewsOptions {
 	readonly listPlugins: () => readonly InstalledPlugin[];
@@ -89,17 +90,25 @@ export class RemotePluginViewsHost {
 
 	async asset(payload: unknown): Promise<RemotePluginAssetChunk> {
 		const request = readAssetRequest(payload);
-		const root = request.pluginId
-			? this.pluginRoot(request.pluginId, request.revision)
-			: await this.hostRootFor(request.revision);
-		return await readChunk(root, request.path, request.offset, request.length);
+		const source = request.pluginId
+			? this.pluginSource(request.pluginId, request.revision)
+			: { root: await this.hostRootFor(request.revision), allows: undefined };
+		return await readChunk(source.root, request.path, request.offset, request.length, source.allows);
 	}
 
 	async call(payload: unknown): Promise<{ result: unknown }> {
+		const pluginId =
+			typeof payload === "object" && payload !== null ? (payload as { pluginId?: unknown }).pluginId : undefined;
+		// A phone may only reach plugins whose view it was offered; a malformed payload is the bridge's to reject.
+		if (typeof pluginId === "string" && !this.servedBundle(pluginId)) {
+			throw new RemoteOperationError("not_found", "Plugin has no view for phones");
+		}
 		return await this.options.calls.call(payload);
 	}
 
 	private views(): RemotePluginView[] {
+		// Without the host page a phone cannot render anything; it should show the plain tool card, not wait.
+		if (!this.hostPageExists()) return [];
 		const plugins = new Map(this.options.listPlugins().map((plugin) => [plugin.id, plugin]));
 		const bundles = new Map<string, RemotePluginBundle | undefined>();
 		const seen = new Set<string>();
@@ -145,20 +154,36 @@ export class RemotePluginViewsHost {
 		}
 	}
 
-	private pluginRoot(pluginId: string, revision: string): string {
+	/** The plugin and bundle of a plugin that owns a view slot, as `views()` offers it; undefined for any other. */
+	private servedBundle(pluginId: string): { plugin: InstalledPlugin; bundle: RemotePluginBundle } | undefined {
+		if (!this.hostPageExists()) return undefined;
 		const plugin = this.options.listPlugins().find((candidate) => candidate.id === pluginId);
-		// Only a plugin that owns a view slot is served, as in `views()`; read just its own manifest.
-		const served =
-			plugin?.enabled &&
-			this.slots.some(
-				(slot, index) =>
-					slot.pluginId === pluginId &&
-					this.slots.findIndex((other) => other.toolName === slot.toolName) === index,
-			);
-		const bundle = served ? this.bundleOf(plugin) : undefined;
-		if (!bundle || !plugin) throw new RemoteOperationError("not_found", "File was not found");
-		if (bundle.revision !== revision) throw staleRevision();
-		return plugin.rootPath;
+		const owns = this.slots.some(
+			(slot, index) =>
+				slot.pluginId === pluginId && this.slots.findIndex((other) => other.toolName === slot.toolName) === index,
+		);
+		if (!plugin?.enabled || !owns) return undefined;
+		const bundle = this.bundleOf(plugin);
+		return bundle && { plugin, bundle };
+	}
+
+	/**
+	 * The plugin root and which files below it a phone may read. A dev-linked plugin's root is
+	 * the developer's project, so only what the view needs is served: the directory holding the
+	 * entry and everything below it, the manifest's styles and the locale files.
+	 */
+	private pluginSource(
+		pluginId: string,
+		revision: string,
+	): { root: string; allows: (relativePath: string) => boolean } {
+		const served = this.servedBundle(pluginId);
+		if (!served) throw new RemoteOperationError("not_found", "File was not found");
+		if (served.bundle.revision !== revision) throw staleRevision();
+		return { root: served.plugin.rootPath, allows: bundleFileFilter(served.bundle) };
+	}
+
+	private hostPageExists(): boolean {
+		return existsSync(join(this.options.hostRoot, HOST_INDEX));
 	}
 
 	private async hostRootFor(revision: string): Promise<string> {
@@ -168,7 +193,7 @@ export class RemotePluginViewsHost {
 
 	/** A short hash of the host page's `index.html`, recomputed only when that file changes. */
 	private async hostVersion(): Promise<string> {
-		const index = join(this.options.hostRoot, "index.html");
+		const index = join(this.options.hostRoot, HOST_INDEX);
 		try {
 			const stats = await stat(index);
 			const stamp = `${stats.mtimeMs}:${stats.size}`;
@@ -212,6 +237,22 @@ export class RemotePluginViewsHost {
 
 function staleRevision(): RemoteOperationError {
 	return new RemoteOperationError("file_changed", "The plugin files changed; ask for the plugin views again", true);
+}
+
+/** Whether a file, as a path below the plugin root, is one the plugin's view loads. */
+function bundleFileFilter(bundle: RemotePluginBundle): (relativePath: string) => boolean {
+	const files = new Set([bundle.entry, ...bundle.styles, ...Object.values(bundle.locales)].map(toPosix));
+	// An entry at the root has no directory of its own to serve; listing it alone beats exposing the project.
+	const entryDir = posix.dirname(toPosix(bundle.entry));
+	const directory = entryDir === "." ? undefined : `${entryDir}/`;
+	return (relativePath) => {
+		const path = toPosix(relativePath);
+		return files.has(path) || (directory !== undefined && path.startsWith(directory));
+	};
+}
+
+function toPosix(path: string): string {
+	return posix.normalize(path.split(sep).join("/"));
 }
 
 function localeFiles(root: string): Record<string, string> {
@@ -259,14 +300,15 @@ function readAssetRequest(payload: unknown): AssetRequest {
 }
 
 /**
- * One chunk of a file below `root`. A path that climbs out, is absolute, or leads out through
- * a symlink answers `not_found`, the same as a file that does not exist.
+ * One chunk of a file below `root`. A path that climbs out, is absolute, leads out through
+ * a symlink, or that `allows` refuses answers `not_found`, the same as a file that does not exist.
  */
 async function readChunk(
 	root: string,
 	path: string,
 	offset: number,
 	chunkBytes: number,
+	allows?: (relativePath: string) => boolean,
 ): Promise<RemotePluginAssetChunk> {
 	const notFound = () => new RemoteOperationError("not_found", "File was not found");
 	if (path.includes("\0") || isAbsolute(path) || /^[a-zA-Z]:/.test(path) || path.split(/[\\/]/).includes("..")) {
@@ -277,6 +319,8 @@ async function readChunk(
 		const [realRoot, realTarget] = await Promise.all([realpath(root), realpath(resolve(root, path))]);
 		const inside = relative(realRoot, realTarget);
 		if (!inside || inside.startsWith("..") || isAbsolute(inside)) throw notFound();
+		// Judged on where the file really is, so a symlink inside an allowed directory cannot lead out of it.
+		if (allows && !allows(inside)) throw notFound();
 		real = realTarget;
 	} catch {
 		throw notFound();

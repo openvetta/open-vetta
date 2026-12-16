@@ -140,13 +140,13 @@ describe("plugin.views", () => {
 		expect((await instance.snapshot()).views.map((view) => view.toolName)).toEqual(["other_tool"]);
 	});
 
-	it("still answers when the host page was never built, with a fingerprint no file matches", async () => {
+	it("lists no views when the host page was never built, so phones show the plain tool card", async () => {
 		rmSync(hostRoot, { recursive: true });
 		const { instance } = host();
 		instance.setSlots([slot]);
 		const snapshot = await instance.snapshot();
 		expect(snapshot.hostVersion).toBe("unavailable");
-		expect(snapshot.views).toHaveLength(1);
+		expect(snapshot.views).toEqual([]);
 		await expect(instance.asset({ revision: "unavailable", path: "index.html" })).rejects.toMatchObject({
 			code: "not_found",
 		});
@@ -318,6 +318,59 @@ describe("plugin.asset", () => {
 		});
 	});
 
+	it("serves only what the view loads, not the rest of a dev-linked project", async () => {
+		mkdirSync(join(pluginRoot, "src"));
+		mkdirSync(join(pluginRoot, ".git"));
+		mkdirSync(join(pluginRoot, "dist/nested"));
+		mkdirSync(join(pluginRoot, "theme"));
+		writeFileSync(join(pluginRoot, ".env"), "TOKEN=1");
+		writeFileSync(join(pluginRoot, ".git/config"), "[core]");
+		writeFileSync(join(pluginRoot, "src/index.ts"), "export {}");
+		writeFileSync(join(pluginRoot, "dist/nested/chunk.js"), "export {}");
+		writeFileSync(join(pluginRoot, "theme/extra.css"), "a{}");
+		symlinkSync(join(pluginRoot, ".env"), join(pluginRoot, "dist/env-link"));
+		writePlugin(pluginRoot, { styles: ["dist/style.css", "theme/extra.css"] });
+		const { instance } = host();
+		instance.setSlots([slot]);
+		const read = (path: string) => instance.asset({ pluginId: "vetta-generative-ui", revision: "1.2.0", path });
+
+		for (const path of [
+			"dist/mf-manifest.json",
+			"dist/nested/chunk.js",
+			"./dist/style.css",
+			"theme/extra.css",
+			"locales/en.json",
+			"locales/zh.json",
+		]) {
+			await expect(read(path)).resolves.toMatchObject({ offset: 0 });
+		}
+		for (const path of [
+			".env",
+			".git/config",
+			"plugin.json",
+			"src/index.ts",
+			"locales/notes.txt",
+			"dist/env-link",
+			"dist/../.env",
+			"theme/other.css",
+		]) {
+			await expect(read(path)).rejects.toMatchObject({ code: "not_found" });
+		}
+	});
+
+	it("serves a plugin whose entry sits in the root only its declared files", async () => {
+		writePlugin(pluginRoot, { entry: "mf-manifest.json" });
+		writeFileSync(join(pluginRoot, "mf-manifest.json"), "{}");
+		writeFileSync(join(pluginRoot, ".env"), "TOKEN=1");
+		const { instance } = host();
+		instance.setSlots([slot]);
+		const read = (path: string) => instance.asset({ pluginId: "vetta-generative-ui", revision: "1.2.0", path });
+		await expect(read("mf-manifest.json")).resolves.toMatchObject({ offset: 0 });
+		await expect(read("dist/style.css")).resolves.toMatchObject({ offset: 0 });
+		await expect(read(".env")).rejects.toMatchObject({ code: "not_found" });
+		await expect(read("dist/mf-manifest.json")).rejects.toMatchObject({ code: "not_found" });
+	});
+
 	it("only serves plugins that currently have a view, and rejects malformed requests", async () => {
 		const { instance } = host();
 		await expect(
@@ -342,8 +395,32 @@ describe("plugin.asset", () => {
 describe("plugin.call", () => {
 	it("passes the phone's payload to the call bridge", async () => {
 		const { instance, calls } = host();
+		instance.setSlots([slot]);
 		const payload = { pluginId: "vetta-generative-ui", method: "storage.list", args: [] };
 		await instance.call(payload);
 		expect(calls.call).toHaveBeenCalledWith(payload);
+	});
+
+	it("refuses a plugin that has no view in the current list, without bothering the renderer", async () => {
+		const { instance, calls } = host();
+		const call = (pluginId: string) => instance.call({ pluginId, method: "storage.list", args: [] });
+		// No slot yet, then a slot for another plugin, then a disabled owner.
+		await expect(call("vetta-generative-ui")).rejects.toMatchObject({ code: "not_found" });
+		instance.setSlots([{ toolName: "other_tool", pluginId: "other-plugin" }]);
+		await expect(call("vetta-generative-ui")).rejects.toMatchObject({ code: "not_found" });
+		instance.setSlots([slot]);
+		plugins = [installed({ enabled: false })];
+		await expect(call("vetta-generative-ui")).rejects.toMatchObject({ code: "not_found" });
+		expect(calls.call).not.toHaveBeenCalled();
+
+		plugins = [installed()];
+		await expect(call("vetta-generative-ui")).resolves.toEqual({ result: null });
+		expect(calls.call).toHaveBeenCalledTimes(1);
+	});
+
+	it("leaves a payload without a plugin id to the bridge's own validation", async () => {
+		const { instance, calls } = host();
+		await instance.call({ method: "storage.list", args: [] });
+		expect(calls.call).toHaveBeenCalledTimes(1);
 	});
 });

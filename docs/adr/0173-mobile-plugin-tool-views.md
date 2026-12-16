@@ -58,7 +58,7 @@ interface RemotePluginBundle {
 }
 ```
 
-桌面端视图清单变化时（插件启用、停用、升级），只对问过 `plugin.views` 的手机推同名事件，载荷同上。已发布的手机 App 不认识这个事件名，收到会判协议违规并断链；它们从不发 `plugin.views` 请求，所以不会收到，事件日志里也不会有它，重连重放同样安全。手机下线后要重新问一次才会再收到推送。
+桌面端视图清单变化时（插件启用、停用、升级），只对问过 `plugin.views` 的手机推同名事件，载荷同上。已发布的手机 App 不认识这个事件名，收到会判协议违规并断链；它们从不发 `plugin.views` 请求，所以不会收到，事件日志里也不会有它，重连重放同样安全。手机下线后要重新问一次才会再收到推送。宿主页面没构建出来时（`hostVersion` 为 `"unavailable"`），`views` 为空，手机直接显示普通工具卡片，不会等到超时。
 
 ```ts
 // plugin.asset → RemotePluginAssetChunk
@@ -79,7 +79,7 @@ interface RemotePluginAssetChunk {
 }
 ```
 
-路径只能落在宿主目录或该插件的版本目录内，`..`、绝对路径、符号链接出界都答 `not_found`。
+路径只能落在宿主目录或该插件目录内，`..`、绝对路径、符号链接出界都答 `not_found`。读插件文件还要再收窄：开发链接的插件目录就是开发者的项目（含 `.env`、`.git`），所以只放行入口文件所在目录及其下的文件、清单里 `styles` 列的文件、`locales/*.json`，其余答 `not_found`。入口在插件根目录时，不放行整个根目录，只放行上述列出的文件。宿主目录是我们自己的构建产物，不受此限。
 
 ```ts
 // tool.call（会话内请求，带 sessionId）→ RemoteToolCall
@@ -104,7 +104,7 @@ interface RemotePluginCallRequest {
 }
 ```
 
-只开放这三个。插件没在桌面端激活答 `busy`（可重试），方法不在清单里答 `invalid_frame`，插件真实 `ctx` 抛出的权限错误原样带回。
+只开放这三个。`pluginId` 必须是当前视图清单里有视图的插件，否则答 `not_found`。插件没在桌面端激活答 `busy`（可重试），方法不在清单里答 `invalid_frame`，插件真实 `ctx` 抛出的权限错误原样带回。
 
 发消息不走 `plugin.call`。`conversation.sendPrompt` 由手机按用户自己发消息的路径发到当前会话：手机上点了表单提交，就是手机用户发了这条消息，不能发到桌面此刻打开的别的会话里。
 
