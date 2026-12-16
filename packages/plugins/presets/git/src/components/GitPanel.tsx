@@ -6,7 +6,7 @@ import { countChanges, parseStatus } from "../git/parseStatus";
 import { initRepo, resolveRepoRoot, statusPorcelain } from "../git/run";
 import { getGitCommand, invalidateGitTabProbe, onRefreshSignal } from "../git/runtime";
 import { isGitAvailable } from "../git/tab-visibility";
-import { onReviewRequest, takeReviewRequest } from "../git/turnReview";
+import { onReviewRequest, takeReviewRequest, turnFileGroups } from "../git/turnReview";
 import type { StatusGroups } from "../git/types";
 import { DiffStat } from "./DiffStat";
 import { GitChanges } from "./GitChanges";
@@ -118,7 +118,7 @@ export function GitPanel(): JSX.Element {
 	// 「本轮」只在上一轮确实改了文件时出现，排在最前：它是刚发生的事。
 	const viewItems = useMemo(
 		() => [
-			...(review ? [{ key: "review" as ViewTab, label: t("view.tabReview"), count: review.files.length }] : []),
+			...(review ? [{ key: "review" as ViewTab, label: t("view.tabReview"), count: turnFileGroups(review).listed.length }] : []),
 			{ key: "changes" as ViewTab, label: t("view.tabChanges"), count: count ?? undefined },
 			{ key: "graph" as ViewTab, label: t("view.tabGraph") },
 		],

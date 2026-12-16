@@ -2,10 +2,11 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { PluginCommandApi } from "@vetta-org/plugin-sdk";
+import type { PluginAgentApi, PluginCommandApi } from "@vetta-org/plugin-sdk";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { setGitCommand, setStorageApi } from "../src/git/runtime";
 import { DEFAULT_SETTINGS, saveSettings } from "../src/git/settings";
+import { registerTurnLedger } from "../src/git/turnLedger";
 import {
 	addReviewComment,
 	applyTurnFiles,
@@ -15,6 +16,7 @@ import {
 	hydrateTurnReviews,
 	resetTurnReviews,
 	setReviewNote,
+	turnFileGroups,
 } from "../src/git/turnReview";
 import { parseNumstatZ, snapshotFileDiff } from "../src/git/turnSnapshot";
 
@@ -279,6 +281,128 @@ describe("turn review across an app restart", () => {
 		resetTurnReviews();
 		await hydrateTurnReviews();
 		expect(getTurnReview(root)).toBeNull();
+	});
+});
+
+describe("turn review alongside other writers in the same directory", () => {
+	type Handler = (context: unknown) => Promise<unknown>;
+	let hooks: Map<string, Handler>;
+
+	beforeEach(() => {
+		hooks = new Map();
+		// Stands in for the host: it calls these around each tool call of every session.
+		const agent = {
+			registerHook: (registration: { eventName: string; handler: Handler }) => {
+				hooks.set(registration.eventName, registration.handler);
+				return { dispose() {} };
+			},
+		} as unknown as PluginAgentApi;
+		registerTurnLedger(agent);
+	});
+
+	/** One tool call as the host runs it: pre hook, the tool's writes, post hook. */
+	async function tool(id: string, run: () => void | Promise<void>, { session = "s1", name = "edit", seen = true } = {}): Promise<void> {
+		// The conversation reports its own calls; another session's never reach it.
+		if (seen) await handleConversationEvent({ type: "tool-call-start", toolCallId: id, toolName: name });
+		const context = (eventName: string) => ({
+			session: { id: session, cwd: root, scenario: "project" },
+			event: { eventName, sessionId: session, cwd: root, toolUseId: id, tool: { hostName: name, kind: "file-edit" } },
+		});
+		await hooks.get("PreToolUse")?.(context("PreToolUse"));
+		await run();
+		await hooks.get("PostToolUse")?.(context("PostToolUse"));
+	}
+
+	const sources = () =>
+		Object.fromEntries((getTurnReview(root)?.files ?? []).map((file) => [file.path, file.source ?? "turn"]));
+
+	it("lists another agent's files apart and never puts them back", async () => {
+		await startTurn();
+		await tool("t1", () => write("app.ts", "one\ntwo\nthree\nfour (agent)\n"));
+		// An agent in a terminal writes in the same directory while the model is thinking.
+		write("other-agent.ts", "theirs\n");
+		write("gone.ts", "rewritten by them\n");
+		await endTurn();
+
+		expect(sources()).toEqual({ "app.ts": "turn", "other-agent.ts": "other", "gone.ts": "other" });
+		const review = getTurnReview(root)!;
+		expect(review.additions).toBe(1);
+		expect(turnFileGroups(review).revertable.map((file) => file.path)).toEqual(["app.ts"]);
+
+		// "Revert all" on everything the card shows only touches the turn's own file.
+		await applyTurnFiles(root, review.files.map((file) => file.path), "revert");
+		expect(read("app.ts")).toBe("one\ntwo\nthree\n");
+		expect(read("other-agent.ts")).toBe("theirs\n");
+		expect(read("gone.ts")).toBe("rewritten by them\n");
+	});
+
+	it("marks a file both the turn and something else changed as mixed", async () => {
+		await startTurn();
+		write("app.ts", "one\ntwo (them)\nthree\n");
+		await tool("t1", () => write("app.ts", "one\ntwo (them)\nthree\nfour (agent)\n"));
+		await endTurn();
+		expect(sources()).toEqual({ "app.ts": "mixed" });
+		expect(turnFileGroups(getTurnReview(root)!).revertable).toEqual([]);
+	});
+
+	it("credits a shell command with every file it wrote", async () => {
+		await startTurn();
+		await tool("b1", () => {
+			write("generated.ts", "codegen\n");
+			write("app.ts", "formatted\n");
+		}, { name: "bash" });
+		await endTurn();
+		expect(sources()).toEqual({ "generated.ts": "turn", "app.ts": "turn" });
+	});
+
+	it("shows no card when only something else changed files", async () => {
+		await startTurn();
+		await tool("r1", () => {}, { name: "read" });
+		write("app.ts", "edited in the user's editor\n");
+		await endTurn();
+		expect(getTurnReview(root)).toBeNull();
+	});
+
+	it("does not credit a tool call of another session working in the same directory", async () => {
+		await startTurn();
+		await tool("t1", () => write("app.ts", "mine\n"));
+		await tool("x1", () => write("gone.ts", "another session\n"), { session: "s2", seen: false });
+		await endTurn();
+		expect(sources()).toEqual({ "app.ts": "turn", "gone.ts": "other" });
+	});
+
+	it("credits codemode sub-calls and a session id the hook reports differently", async () => {
+		await startTurn();
+		await tool(
+			"cm",
+			() => tool("cm#1", () => write("fresh.ts", "from a script\n"), { session: "continued", name: "write", seen: false }),
+			{ session: "continued", name: "codemode" },
+		);
+		await endTurn();
+		expect(sources()).toEqual({ "fresh.ts": "turn" });
+		expect(getTurnReview(root)?.unverified).toBe(false);
+	});
+
+	it("falls back to listing everything as the turn's when a call left no record", async () => {
+		await startTurn();
+		// The conversation saw an edit the hooks never reported.
+		await handleConversationEvent({ type: "tool-call-start", toolCallId: "lost", toolName: "edit" });
+		write("app.ts", "edited by the lost call\n");
+		await endTurn();
+		const review = getTurnReview(root)!;
+		expect(sources()).toEqual({ "app.ts": "turn" });
+		expect(review.unverified).toBe(true);
+	});
+
+	it("keeps who changed what across an app restart", async () => {
+		await startTurn();
+		await tool("t1", () => write("app.ts", "mine\n"));
+		write("other-agent.ts", "theirs\n");
+		await endTurn();
+		await flushTurnReviewSaves();
+		resetTurnReviews();
+		await hydrateTurnReviews();
+		expect(sources()).toEqual({ "app.ts": "turn", "other-agent.ts": "other" });
 	});
 });
 

@@ -1,7 +1,7 @@
 import { useTranslation } from "@vetta-org/plugin-sdk";
 import { useCallback, useState } from "react";
 import { notifyError } from "../git/runtime";
-import { applyTurnFiles } from "../git/turnReview";
+import { applyTurnFiles, getTurnReview } from "../git/turnReview";
 import { ConfirmDialog } from "./ConfirmDialog";
 
 /** Files listed by name in the overwrite confirmation before it says "and N more". */
@@ -13,12 +13,27 @@ interface PendingConflict {
 	edited: string[];
 }
 
+function FileList({ paths }: { paths: readonly string[] }): JSX.Element {
+	const { t } = useTranslation();
+	return (
+		<ul className="max-h-32 overflow-y-auto rounded border border-border bg-muted/40 px-2 py-1 text-[11px] text-muted-foreground">
+			{paths.slice(0, CONFLICT_PREVIEW).map((path) => (
+				<li key={path} className="git-mono truncate">
+					{path}
+				</li>
+			))}
+			{paths.length > CONFLICT_PREVIEW && <li className="italic">{t("discard.more", { count: paths.length - CONFLICT_PREVIEW })}</li>}
+		</ul>
+	);
+}
+
 /**
  * Revert / restore turn files, shared by the turn card and the review view.
  *
- * Neither direction asks first: both are undoable from the same row. The one
- * case that does ask is a file edited after the turn ended, because putting it
- * back would silently drop those later edits.
+ * Neither direction asks first: both are undoable from the same row. Two cases
+ * do ask, because putting a file back would silently drop someone's edits: a
+ * file edited after the turn ended, and reverting a file something else also
+ * changed during the turn.
  */
 export function useTurnFileActions(cwd: string | null | undefined): {
 	busy: boolean;
@@ -28,6 +43,7 @@ export function useTurnFileActions(cwd: string | null | undefined): {
 	const { t } = useTranslation();
 	const [busy, setBusy] = useState(false);
 	const [conflict, setConflict] = useState<PendingConflict | null>(null);
+	const [mixed, setMixed] = useState<{ paths: string[]; shared: string[] } | null>(null);
 
 	const run = useCallback(
 		async (paths: readonly string[], direction: "revert" | "restore", force: boolean): Promise<void> => {
@@ -47,39 +63,47 @@ export function useTurnFileActions(cwd: string | null | undefined): {
 
 	const apply = useCallback(
 		(paths: readonly string[], direction: "revert" | "restore") => {
-			if (!busy) void run(paths, direction, false);
+			if (busy) return;
+			const review = direction === "revert" ? getTurnReview(cwd) : null;
+			const wanted = new Set(paths);
+			const shared = review?.files.filter((file) => file.source === "mixed" && wanted.has(file.path)).map((file) => file.path) ?? [];
+			if (shared.length > 0) setMixed({ paths: [...paths], shared });
+			else void run(paths, direction, false);
 		},
-		[busy, run],
+		[busy, cwd, run],
 	);
 
 	const dialog = (
-		<ConfirmDialog
-			open={conflict !== null}
-			destructive
-			title={t("review.conflictTitle", { count: conflict?.edited.length ?? 0 })}
-			description={t(conflict?.direction === "restore" ? "review.conflictRestoreDescription" : "review.conflictRevertDescription")}
-			detail={
-				conflict && (
-					<ul className="max-h-32 overflow-y-auto rounded border border-border bg-muted/40 px-2 py-1 text-[11px] text-muted-foreground">
-						{conflict.edited.slice(0, CONFLICT_PREVIEW).map((path) => (
-							<li key={path} className="git-mono truncate">
-								{path}
-							</li>
-						))}
-						{conflict.edited.length > CONFLICT_PREVIEW && (
-							<li className="italic">{t("discard.more", { count: conflict.edited.length - CONFLICT_PREVIEW })}</li>
-						)}
-					</ul>
-				)
-			}
-			confirmLabel={t(conflict?.direction === "restore" ? "review.conflictRestoreConfirm" : "review.conflictRevertConfirm")}
-			onConfirm={() => {
-				const target = conflict;
-				setConflict(null);
-				if (target) void run(target.paths, target.direction, true);
-			}}
-			onCancel={() => setConflict(null)}
-		/>
+		<>
+			<ConfirmDialog
+				open={mixed !== null}
+				destructive
+				title={t("review.mixedRevertTitle", { count: mixed?.shared.length ?? 0 })}
+				description={t("review.mixedRevertDescription")}
+				detail={mixed && <FileList paths={mixed.shared} />}
+				confirmLabel={t("review.mixedRevertConfirm")}
+				onConfirm={() => {
+					const target = mixed;
+					setMixed(null);
+					if (target) void run(target.paths, "revert", false);
+				}}
+				onCancel={() => setMixed(null)}
+			/>
+			<ConfirmDialog
+				open={conflict !== null}
+				destructive
+				title={t("review.conflictTitle", { count: conflict?.edited.length ?? 0 })}
+				description={t(conflict?.direction === "restore" ? "review.conflictRestoreDescription" : "review.conflictRevertDescription")}
+				detail={conflict && <FileList paths={conflict.edited} />}
+				confirmLabel={t(conflict?.direction === "restore" ? "review.conflictRestoreConfirm" : "review.conflictRevertConfirm")}
+				onConfirm={() => {
+					const target = conflict;
+					setConflict(null);
+					if (target) void run(target.paths, target.direction, true);
+				}}
+				onCancel={() => setConflict(null)}
+			/>
+		</>
 	);
 
 	return { busy, apply, dialog };

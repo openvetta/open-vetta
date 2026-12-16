@@ -69,6 +69,8 @@ function fromSaved(saved: SavedReview): TurnReview | null {
 		reverted: new Set(Array.isArray(saved.reverted) ? saved.reverted : []),
 		comments,
 		note: typeof saved.note === "string" ? saved.note : "",
+		// Saved before attribution existed: every file was taken as the turn's own.
+		unverified: saved.unverified === true,
 	};
 }
 

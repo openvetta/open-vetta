@@ -21,6 +21,7 @@ import {
 	setUiApi,
 } from "./git/runtime";
 import { CHANGES_TAB_ID } from "./git/tab-visibility";
+import { registerTurnLedger } from "./git/turnLedger";
 import { handleConversationEvent, hydrateTurnReviews } from "./git/turnReview";
 
 export default definePlugin({
@@ -43,6 +44,8 @@ export default definePlugin({
 		setConversationApi(ctx.conversation);
 		// 本轮审阅落在插件存储里：重启后 turn 卡与面板「本轮」视图照旧可用。
 		void hydrateTurnReviews();
+		// 本轮审阅只认领本会话工具改的文件：同目录里别的 Agent、编辑器写的改动只读展示。
+		registerTurnLedger(ctx.agent);
 
 		// Let panels resize their host activity panel (narrow click → max, close → narrow).
 		// 面板内部改宽度走 setActivityPanelWidth：openActivityTab 语义是「打开某个标签卡」，

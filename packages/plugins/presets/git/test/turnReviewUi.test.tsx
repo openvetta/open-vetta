@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { PluginCommandApi, PluginConversationApi } from "@vetta-org/plugin-sdk";
+import type { PluginAgentApi, PluginCommandApi, PluginConversationApi } from "@vetta-org/plugin-sdk";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { getFileIcon } from "@vetta-org/theme-ui/shared/fileIcons";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -11,6 +11,7 @@ import { GitPanel } from "../src/components/GitPanel";
 import { GitTurnCard } from "../src/components/GitTurnCard";
 import { ReviewCommentComposer } from "../src/components/ReviewAnnotations";
 import { setConversationApi, setGitCommand, setPanelOpener, setPanelResizer } from "../src/git/runtime";
+import { registerTurnLedger } from "../src/git/turnLedger";
 import { addReviewComment, getTurnReview, handleConversationEvent, requestReview, resetTurnReviews } from "../src/git/turnReview";
 
 let root = "";
@@ -177,6 +178,65 @@ describe("reviewing a turn from the card and the panel", () => {
 		fireEvent.click(screen.getByRole("button", { name: /review\.send/ }));
 		await waitFor(() => expect((screen.getByRole("button", { name: /review\.send/ }) as HTMLButtonElement).disabled).toBe(false));
 		expect(getTurnReview(root)?.note).toBe("Please redo");
+	});
+});
+
+describe("a turn that ran while something else wrote to the same directory", () => {
+	type Handler = (context: unknown) => Promise<unknown>;
+
+	beforeEach(async () => {
+		const hooks = new Map<string, Handler>();
+		registerTurnLedger({
+			registerHook: (registration: { eventName: string; handler: Handler }) => {
+				hooks.set(registration.eventName, registration.handler);
+				return { dispose() {} };
+			},
+		} as unknown as PluginAgentApi);
+		const context = (eventName: string) => ({
+			session: { id: "s1", cwd: root, scenario: "project" },
+			event: { eventName, sessionId: "s1", cwd: root, toolUseId: "t1", tool: { hostName: "edit", kind: "file-edit" } },
+		});
+
+		await handleConversationEvent({ type: "turn-start" });
+		// Another agent edits app.ts and notes.md; this turn's edit tool then appends to app.ts.
+		write("app.ts", "one\ntwo (them)\n");
+		write("notes.md", "theirs\n");
+		await handleConversationEvent({ type: "tool-call-start", toolCallId: "t1", toolName: "edit" });
+		await hooks.get("PreToolUse")?.(context("PreToolUse"));
+		write("app.ts", "one\ntwo (them)\nthree (agent)\n");
+		await hooks.get("PostToolUse")?.(context("PostToolUse"));
+		await handleConversationEvent({ type: "turn-end", stopReason: "stop" });
+	});
+
+	it("counts only the turn's file, folds the other one away and asks before reverting the mixed one", async () => {
+		render(<GitTurnCard />);
+		expect(screen.getByText("turnCard.summary(count=1)")).toBeTruthy();
+		expect(screen.getByText("turnCard.otherSources(count=1)")).toBeTruthy();
+		expect(screen.queryByTitle("notes.md")).toBeNull();
+		expect(screen.getByText("review.mixedTag")).toBeTruthy();
+		// Nothing of this turn's is wholly its own, so there is no "revert all".
+		expect(screen.queryByRole("button", { name: /turnCard\.revertAll/ })).toBeNull();
+
+		const appRow = screen.getByTitle("app.ts").parentElement as HTMLElement;
+		fireEvent.click(appRow.querySelector('[aria-label="review.revertFile"]') as HTMLElement);
+		expect(await screen.findByText("review.mixedRevertTitle(count=1)")).toBeTruthy();
+		fireEvent.click(screen.getByRole("button", { name: "review.mixedRevertConfirm" }));
+		// Back to how the turn found it (after the previous turn), the other agent's line included.
+		await waitFor(() => expect(read("app.ts")).toBe("one\ntwo\nthree\n"));
+		expect(read("notes.md")).toBe("theirs\n");
+	});
+
+	it("lists the other file in the panel without a way to put it back", async () => {
+		requestReview(root, "notes.md");
+		render(<GitPanel />);
+		expect(await screen.findByText("review.title(count=1)")).toBeTruthy();
+		expect(screen.getByText("review.otherSection(count=1)")).toBeTruthy();
+		expect(await screen.findByText("review.otherBanner")).toBeTruthy();
+		// The list row comes first; the diff pane repeats the path in its header.
+		const notesRow = screen.getAllByTitle("notes.md")[0]?.parentElement as HTMLElement;
+		expect(notesRow.querySelector('[aria-label="review.revertFile"]')).toBeNull();
+		// Nor in the diff pane, whose button spells the action out.
+		expect(screen.queryByText("review.revertFile")).toBeNull();
 	});
 });
 

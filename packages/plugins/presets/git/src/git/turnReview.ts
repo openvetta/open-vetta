@@ -3,10 +3,18 @@ import { emitRefreshSignal, turnReviewSlot } from "./runtime";
 import type { TurnReviewScope } from "./settings";
 import { loadSettings, onSettingsChanged } from "./settings";
 import { forgetShadowRepo, ShadowRepoDisabled, resolveSnapshotRepo, type SnapshotRepo } from "./snapshotRepo";
+import {
+	classifyTurnPaths,
+	selectTurnRecords,
+	sourceOfChange,
+	type ToolCallRecord,
+	writesFiles,
+} from "./turnAttribution";
 import type { TurnFileChange } from "./turnSnapshot";
 import {
 	applyTreeToPaths,
 	diffSnapshots,
+	pathChanges,
 	pathsChangedSince,
 	releaseSnapshots,
 	snapshotWorktree,
@@ -27,6 +35,17 @@ import { loadSavedReviews, saveReviews } from "./turnReviewStore";
 
 /** Batch saves: typing a note or toggling several files writes the file once. */
 const SAVE_DEBOUNCE_MS = 300;
+
+/**
+ * How long the tool hooks may hold a tool call for its snapshot (see
+ * `turnLedger`). A snapshot that took longer may have let the tool start
+ * before it was taken, so the call's changes are recorded as unknown.
+ */
+export const TOOL_SNAPSHOT_BUDGET_MS = 9_000;
+
+/** Tool calls remembered at most, and for how long: only a running turn reads them. */
+const LEDGER_MAX = 1_000;
+const LEDGER_TTL_MS = 60 * 60 * 1000;
 
 /** Which side of a diff a comment points at: the new text, or text the turn removed. */
 export type ReviewSide = "additions" | "deletions";
@@ -60,6 +79,11 @@ export interface TurnReview {
 	comments: readonly ReviewComment[];
 	/** Free-form remark sent along with the line comments. */
 	note: string;
+	/**
+	 * Some of the turn's tool calls left no record of what they changed, so files
+	 * no tool claimed are listed as the turn's own instead of someone else's.
+	 */
+	unverified: boolean;
 }
 
 interface Snapshot {
@@ -70,13 +94,33 @@ interface Snapshot {
 interface PendingTurn {
 	cwd: string;
 	before: Promise<Snapshot | null>;
+	startedAt: number;
+	/** Session id of the conversation the turn runs in. */
+	session: string | null;
+	/** File-writing tool calls the conversation reported during the turn. */
+	calls: Set<string>;
+}
+
+/** One tool call bracketed by snapshots; `before` is null when it could not be taken in time. */
+interface LedgerEntry {
+	record: ToolCallRecord;
+	cwd: string;
+	before: Snapshot | null;
 }
 
 interface ReviewState {
 	reviews: Map<string, TurnReview>;
 	listeners: Set<() => void>;
 	activeCwd: string | null;
+	activeSession: string | null;
 	pending: PendingTurn | null;
+	/**
+	 * Tool calls of every session, keyed by session and call id. Only consulted
+	 * once tool hooks are registered (`ledgerActive`); without them every file a
+	 * turn changed counts as the turn's own, as before attribution existed.
+	 */
+	ledger: Map<string, LedgerEntry>;
+	ledgerActive: boolean;
 	/** Latest snapshot known per cwd: the fallback baseline when turn-start was missed. */
 	lastKnown: Map<string, Promise<Snapshot | null>>;
 	reviewRequests: Set<() => void>;
@@ -100,7 +144,10 @@ function state(): ReviewState {
 		reviews: new Map(),
 		listeners: new Set(),
 		activeCwd: null,
+		activeSession: null,
 		pending: null,
+		ledger: new Map(),
+		ledgerActive: false,
 		lastKnown: new Map(),
 		reviewRequests: new Set(),
 		pendingRequest: null,
@@ -201,6 +248,27 @@ function update(cwd: string, change: (review: TurnReview) => TurnReview): void {
 	if (current) publish(cwd, change(current));
 }
 
+/**
+ * A review's files as the card and the review view show them, sorted by path:
+ * `listed` are this conversation's (wholly or mixed), `others` were changed only
+ * by something else, and `revertable` are what "revert all" and "commit this
+ * turn" act on. Mixed files are left to one-by-one handling, since putting one
+ * back also undoes what the other writer did to it.
+ */
+export function turnFileGroups(review: TurnReview): {
+	listed: TurnFileChange[];
+	others: TurnFileChange[];
+	revertable: TurnFileChange[];
+} {
+	const sorted = [...review.files].sort((a, b) => a.path.localeCompare(b.path));
+	const listed = sorted.filter((file) => file.source !== "other");
+	return {
+		listed,
+		others: sorted.filter((file) => file.source === "other"),
+		revertable: listed.filter((file) => !file.source && !file.skipped && !review.reverted.has(file.path)),
+	};
+}
+
 export function getTurnReview(cwd: string | null | undefined): TurnReview | null {
 	return cwd ? (state().reviews.get(cwd) ?? null) : null;
 }
@@ -228,7 +296,58 @@ async function takeSnapshot(cwd: string): Promise<Snapshot | null> {
 	}
 }
 
-async function finishTurn(cwd: string, beforePromise: Promise<Snapshot | null>): Promise<void> {
+/** Take the turn's tool records out of the ledger; null when attribution is off. */
+function takeTurnRecords(turn: PendingTurn | null): ReturnType<typeof selectTurnRecords> | null {
+	const s = state();
+	if (!s.ledgerActive || !turn) return null;
+	const entries = [...s.ledger.values()];
+	const selected = selectTurnRecords(
+		entries.map((entry) => entry.record),
+		{ session: turn.session, since: turn.startedAt, calls: turn.calls },
+	);
+	const taken = new Set(selected.records);
+	for (const [key, entry] of s.ledger) if (taken.has(entry.record)) s.ledger.delete(key);
+	return selected;
+}
+
+/** Mark each file with who changed it; files no tool of the turn touched stay listed only for reference. */
+async function attributeFiles(
+	repo: SnapshotRepo,
+	before: string,
+	after: string,
+	files: TurnFileChange[],
+	selected: ReturnType<typeof selectTurnRecords> | null,
+): Promise<{ files: TurnFileChange[]; unverified: boolean }> {
+	if (!selected) return { files, unverified: false };
+	let sources: Map<string, "turn" | "mixed" | "other">;
+	try {
+		sources = classifyTurnPaths(await pathChanges(repo, before, after), selected.records);
+	} catch {
+		return { files, unverified: true };
+	}
+	const unverified = !selected.complete;
+	return {
+		unverified,
+		files: files.map((file) => {
+			const source = sourceOfChange(sources, file.path, file.origPath);
+			// A tool call left no record: what no record claims may still be the turn's.
+			if (source === "turn" || (source === "other" && unverified)) return file;
+			return { ...file, source };
+		}),
+	};
+}
+
+/** Trees of tool calls still running; a shadow store must not prune them under the call. */
+function runningTrees(repo: SnapshotRepo): string[] {
+	const trees: string[] = [];
+	for (const entry of state().ledger.values()) {
+		if (entry.before && entry.record.changes === null && sameRepo(entry.before.repo, repo)) trees.push(entry.before.tree);
+	}
+	return trees;
+}
+
+async function finishTurn(cwd: string, beforePromise: Promise<Snapshot | null>, turn: PendingTurn | null): Promise<void> {
+	const records = takeTurnRecords(turn);
 	const afterPromise = takeSnapshot(cwd);
 	state().lastKnown.set(cwd, afterPromise);
 	const [before, after] = await Promise.all([beforePromise, afterPromise]);
@@ -238,19 +357,22 @@ async function finishTurn(cwd: string, beforePromise: Promise<Snapshot | null>):
 		publish(cwd, null);
 		return;
 	}
-	let files: TurnFileChange[];
+	let changed: TurnFileChange[];
 	try {
-		files = await diffSnapshots(after.repo, before.tree, after.tree);
+		changed = await diffSnapshots(after.repo, before.tree, after.tree);
 	} catch {
-		files = [];
+		changed = [];
 	}
+	const { files, unverified } = await attributeFiles(after.repo, before.tree, after.tree, changed, records);
 	if (state().pending?.cwd === cwd) return;
 	// Prune before publishing: past the size cap the store is switched off and these
 	// very trees are dropped, and a card that cannot show or revert anything must not appear.
 	// A shadow store serves one directory, whose only review is the one being replaced.
-	const kept = await releaseSnapshots(after.repo, [before.tree, after.tree]).catch(() => true);
+	const kept = await releaseSnapshots(after.repo, [before.tree, after.tree, ...runningTrees(after.repo)]).catch(() => true);
 	if (state().pending?.cwd === cwd) return;
-	if (files.length === 0 || !kept) {
+	// Only what this conversation changed makes a card; others' changes ride along for reference.
+	const claimed = files.filter((file) => file.source !== "other");
+	if (claimed.length === 0 || !kept) {
 		publish(cwd, null);
 	} else {
 		publish(cwd, {
@@ -259,12 +381,77 @@ async function finishTurn(cwd: string, beforePromise: Promise<Snapshot | null>):
 			before: before.tree,
 			after: after.tree,
 			files,
-			additions: files.reduce((sum, f) => sum + f.additions, 0),
-			deletions: files.reduce((sum, f) => sum + f.deletions, 0),
+			additions: claimed.reduce((sum, f) => sum + f.additions, 0),
+			deletions: claimed.reduce((sum, f) => sum + f.deletions, 0),
 			reverted: new Set(),
 			comments: [],
 			note: "",
+			unverified,
 		});
+	}
+}
+
+function ledgerKey(session: string, id: string): string {
+	return `${session}\0${id}`;
+}
+
+function trimLedger(now: number): void {
+	const ledger = state().ledger;
+	for (const [key, entry] of ledger) {
+		if (now - entry.record.startedAt > LEDGER_TTL_MS) ledger.delete(key);
+	}
+	// Map order is insertion order: the oldest calls go first.
+	for (const key of ledger.keys()) {
+		if (ledger.size <= LEDGER_MAX) break;
+		ledger.delete(key);
+	}
+}
+
+/**
+ * From now on, judge each turn's files by the tool calls recorded through
+ * {@link beginToolCall} / {@link endToolCall}. Called once the hooks that feed
+ * them are registered; until then a turn's files are all its own.
+ */
+export function activateToolLedger(): void {
+	state().ledgerActive = true;
+}
+
+export interface ToolCallInfo {
+	id: string;
+	session: string;
+	cwd: string;
+	tool: string;
+}
+
+/**
+ * A tool call is about to run: snapshot the working tree first, so whatever it
+ * changes can later be told apart from what changed around it. Held by the
+ * host's `PreToolUse` hook, so the tool waits for the snapshot.
+ */
+export async function beginToolCall(call: ToolCallInfo): Promise<void> {
+	const s = state();
+	if (!s.ledgerActive || !writesFiles(call.tool)) return;
+	const startedAt = Date.now();
+	trimLedger(startedAt);
+	const entry: LedgerEntry = { record: { id: call.id, session: call.session, startedAt, changes: null }, cwd: call.cwd, before: null };
+	s.ledger.set(ledgerKey(call.session, call.id), entry);
+	const before = await takeSnapshot(call.cwd);
+	// Past the hook's budget the tool may have started without waiting for this snapshot.
+	if (Date.now() - startedAt <= TOOL_SNAPSHOT_BUDGET_MS) entry.before = before;
+}
+
+/** The tool call finished (or failed): record what it changed. */
+export async function endToolCall(call: Pick<ToolCallInfo, "id" | "session">): Promise<void> {
+	const entry = state().ledger.get(ledgerKey(call.session, call.id));
+	const before = entry?.before;
+	if (!entry || !before) return;
+	const after = await takeSnapshot(entry.cwd);
+	if (!after || !sameRepo(before.repo, after.repo)) return;
+	try {
+		const changes = await pathChanges(after.repo, before.tree, after.tree);
+		entry.record = { ...entry.record, changes };
+	} catch {
+		// Left without changes: the turn is reported as not fully verified.
 	}
 }
 
@@ -282,6 +469,7 @@ export function handleConversationEvent(event: ConversationEvent): Promise<void>
 	if (event.type === "conversation-changed") {
 		const cwd = event.conversation.cwd;
 		s.activeCwd = cwd;
+		s.activeSession = event.conversation.id;
 		// Prime the private index for this directory so the turn-start snapshot is
 		// a stat sweep rather than a full hash of the repository.
 		if (cwd && !s.lastKnown.has(cwd)) {
@@ -297,8 +485,12 @@ export function handleConversationEvent(event: ConversationEvent): Promise<void>
 		// The card belongs under the turn that made the changes; a new turn hides it.
 		publish(cwd, null);
 		const before = takeSnapshot(cwd);
-		s.pending = { cwd, before };
+		s.pending = { cwd, before, startedAt: Date.now(), session: s.activeSession, calls: new Set() };
 		return before.then(() => undefined);
+	}
+	if (event.type === "tool-call-start") {
+		if (s.pending && writesFiles(event.toolName)) s.pending.calls.add(event.toolCallId);
+		return Promise.resolve();
 	}
 	if (event.type === "turn-end") {
 		const pending = s.pending;
@@ -311,7 +503,8 @@ export function handleConversationEvent(event: ConversationEvent): Promise<void>
 			s.lastKnown.set(cwd, takeSnapshot(cwd));
 			return Promise.resolve();
 		}
-		return finishTurn(cwd, before);
+		// A turn whose start was missed has no time window to attribute changes in: all its files count as its own.
+		return finishTurn(cwd, before, pending);
 	}
 	return Promise.resolve();
 }
@@ -336,8 +529,13 @@ export async function applyTurnFiles(
 	if (!review) return { status: "done" };
 	const wanted = new Set(paths);
 	// A large file the shadow snapshot left out has no recorded content to go back or forward to.
+	// Changes made by someone else are only shown, never put back from here.
 	const changes = review.files.filter(
-		(file) => wanted.has(file.path) && !file.skipped && review.reverted.has(file.path) === (direction === "restore"),
+		(file) =>
+			wanted.has(file.path) &&
+			!file.skipped &&
+			file.source !== "other" &&
+			review.reverted.has(file.path) === (direction === "restore"),
 	);
 	if (changes.length === 0) return { status: "done" };
 	const touched = touchedPaths(changes);
@@ -419,6 +617,9 @@ export function resetTurnReviews(): void {
 	s.pending = null;
 	s.pendingRequest = null;
 	s.activeCwd = null;
+	s.activeSession = null;
+	s.ledger.clear();
+	s.ledgerActive = false;
 	s.changedAt.clear();
 	s.hydration = null;
 	s.scope = "all";

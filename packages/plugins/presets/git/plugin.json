@@ -19,6 +19,8 @@
 		"agent.session.read",
 		"agent.session.write",
 		"agent.command.run",
+		"agent.hooks.register",
+		"agent.hookHandler.execute",
 		"fs.read",
 		"ai.complete",
 		"storage.read",
