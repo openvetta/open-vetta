@@ -1,8 +1,8 @@
 import { useAgentAvatarResolver } from "@shared/agent-teams/agent-avatar";
+import { useAgentTeamDirectoryDocument } from "@shared/agent-teams/agent-team-directory";
 import type { NewSessionHeroIdentity } from "@vetta-org/theme-ui";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { useAgentTeamDirectoryDocument } from "./agent-team-directory";
 import { resolveNewSessionTargetIdentity } from "./new-session-target-identity";
 import type { NewSessionTargetKey } from "./target";
 
