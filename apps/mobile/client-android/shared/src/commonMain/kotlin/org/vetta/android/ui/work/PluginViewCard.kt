@@ -16,6 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -43,11 +44,14 @@ import org.vetta.android.ui.theme.vettaExtra
 
 /**
  * What one chat remembers about its plugin views, so that a card the list scrolled away and
- * built again does not jump in height or try a page that already failed once.
+ * built again does not jump in height or try a page that already failed once. A failure
+ * belongs to the build of the host page and plugin that failed: a new build gets its own try.
  */
 class PluginViewMemory {
     private val heights = mutableStateMapOf<String, Float>()
-    private val failures = mutableStateMapOf<String, String>()
+    private val failures = mutableStateMapOf<String, Failure>()
+
+    private data class Failure(val message: String, val build: String)
 
     fun height(toolCallId: String): Float? = heights[toolCallId]
 
@@ -55,10 +59,15 @@ class PluginViewMemory {
         heights[toolCallId] = height
     }
 
-    fun failure(toolCallId: String): String? = failures[toolCallId]
+    /** Why the call's page failed in [build] (host version and plugin revision), or null when it has not. */
+    fun failure(toolCallId: String, build: String): String? = failures[toolCallId]?.takeIf { it.build == build }?.message
 
-    fun fail(toolCallId: String, message: String) {
-        failures[toolCallId] = message
+    fun fail(toolCallId: String, build: String, message: String) {
+        failures[toolCallId] = Failure(message, build)
+    }
+
+    companion object {
+        fun build(hostVersion: String, revision: String): String = "$hostVersion/$revision"
     }
 }
 
@@ -78,7 +87,10 @@ class PluginViewContext(
  */
 @Composable
 fun PluginViewCard(tool: ToolCard, view: PluginView, context: PluginViewContext) {
-    val failure = context.memory.failure(tool.toolCallId)
+    val build = PluginViewMemory.build(context.views.hostVersion, view.plugin.revision)
+    val failure = context.memory.failure(tool.toolCallId, build)
+    // Bumped by the retry of a card that could not fetch its call.
+    var attempt by remember(tool.toolCallId) { mutableIntStateOf(0) }
     if (PluginToolCalls.isPending(tool)) {
         PluginViewPlaceholder(stringResource(Res.string.plugin_view_generating))
         return
@@ -88,7 +100,8 @@ fun PluginViewCard(tool: ToolCard, view: PluginView, context: PluginViewContext)
         return
     }
     // The full call: events and history carry only a preview of the arguments.
-    val loaded by produceState<LoadedCall>(LoadedCall.Loading, tool.toolCallId, tool.status, context.source) {
+    val loaded by produceState<LoadedCall>(LoadedCall.Loading, tool.toolCallId, tool.status, context.source, attempt) {
+        if (value == LoadedCall.Unavailable) value = LoadedCall.Loading
         value =
             try {
                 LoadedCall.Ready(PluginToolCalls.load(context.source, tool))
@@ -100,8 +113,8 @@ fun PluginViewCard(tool: ToolCard, view: PluginView, context: PluginViewContext)
     }
     when (val call = loaded) {
         LoadedCall.Loading -> PluginViewPlaceholder(stringResource(Res.string.plugin_view_loading))
-        LoadedCall.Unavailable -> ToolCardView(tool, note = stringResource(Res.string.plugin_view_unavailable))
-        is LoadedCall.Ready -> MountedPluginView(call.call, view, context)
+        LoadedCall.Unavailable -> ToolCardView(tool, note = stringResource(Res.string.plugin_view_unavailable), onRetry = { attempt++ })
+        is LoadedCall.Ready -> MountedPluginView(call.call, view, build, context)
     }
 }
 
@@ -114,7 +127,7 @@ private sealed interface LoadedCall {
 }
 
 @Composable
-private fun MountedPluginView(call: PluginToolCall, view: PluginView, context: PluginViewContext) {
+private fun MountedPluginView(call: PluginToolCall, view: PluginView, build: String, context: PluginViewContext) {
     val memory = context.memory
     var height by remember(call.toolCallId) { mutableStateOf(memory.height(call.toolCallId)) }
     // Until the page reports a size the card keeps its last height, or a small one with a spinner.
@@ -122,7 +135,7 @@ private fun MountedPluginView(call: PluginToolCall, view: PluginView, context: P
     LaunchedEffect(call.toolCallId, height != null) {
         if (height == null) {
             delay(PAGE_TIMEOUT_MS)
-            memory.fail(call.toolCallId, "timeout")
+            memory.fail(call.toolCallId, build, "timeout")
         }
     }
     Box(
@@ -146,7 +159,7 @@ private fun MountedPluginView(call: PluginToolCall, view: PluginView, context: P
                         memory.setHeight(call.toolCallId, next)
                     }
                 },
-                onFailed = { memory.fail(call.toolCallId, it) },
+                onFailed = { memory.fail(call.toolCallId, build, it) },
                 modifier = Modifier.fillMaxWidth().height(shownHeight.dp),
             )
         }

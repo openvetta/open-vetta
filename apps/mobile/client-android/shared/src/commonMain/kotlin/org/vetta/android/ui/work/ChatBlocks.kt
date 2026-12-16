@@ -92,6 +92,7 @@ import org.vetta.android.resources.chat_waiting_model
 import org.vetta.android.resources.chat_working
 import org.vetta.android.resources.copied
 import org.vetta.android.resources.copy
+import org.vetta.android.resources.plugin_view_retry
 import org.vetta.android.ui.i18n.relativeTimeLabel
 import org.vetta.android.ui.theme.vettaExtra
 
@@ -375,7 +376,7 @@ fun ThinkingBlock(text: String, live: Boolean) {
 }
 
 @Composable
-fun ToolCardView(tool: ToolCard, note: String? = null) {
+fun ToolCardView(tool: ToolCard, note: String? = null, onRetry: (() -> Unit)? = null) {
     var open by rememberSaveable(tool.toolCallId) { mutableStateOf(false) }
     val colors = MaterialTheme.workColors
     val summary = summarizeArgs(tool.args)
@@ -433,7 +434,15 @@ fun ToolCardView(tool: ToolCard, note: String? = null) {
                 note,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.vettaExtra.secondaryText,
-                modifier = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 12.dp).testTag("tool.note"),
+                modifier = Modifier.padding(start = 14.dp, end = 14.dp, bottom = if (onRetry == null) 12.dp else 4.dp).testTag("tool.note"),
+            )
+        }
+        if (onRetry != null) {
+            Text(
+                stringResource(Res.string.plugin_view_retry),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onRetry).padding(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 12.dp).testTag("tool.retry"),
             )
         }
         if (open && !detail.isNullOrEmpty()) {
