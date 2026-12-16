@@ -359,6 +359,107 @@ describe("SSH 主机设置", () => {
 			expect(result.current.identityFilePicking).toBe(false);
 		});
 
+		it("输入变更会作废旧检查结果，慢到的旧响应不再贴在错误的值旁边", async () => {
+			const pending: Array<(value: IdentityFileInspection) => void> = [];
+			ssh.inspectIdentityFile.mockImplementation(
+				() => new Promise<IdentityFileInspection>((resolve) => pending.push(resolve)),
+			);
+			const { result } = renderModel();
+			await waitFor(() => expect(result.current.loading).toBe(false));
+
+			act(() => result.current.actions.startAdd());
+			act(() => result.current.actions.setForm({ host: "build-01", identityFile: "/keys/old" }));
+			let pendingCheck: Promise<void>;
+			act(() => {
+				pendingCheck = result.current.actions.inspectIdentityFile();
+			});
+			await waitFor(() => expect(pending).toHaveLength(1));
+
+			// 用户继续输入，没有触发新的检查。
+			act(() => result.current.actions.setForm({ identityFile: "/keys/new" }));
+			expect(result.current.identityFileFeedback).toBeNull();
+
+			await act(async () => {
+				pending[0]({ ok: false, resolvedPath: "/keys/old", error: "not-found" });
+				await pendingCheck;
+			});
+			expect(result.current.identityFileFeedback).toBeNull();
+		});
+
+		it("已完成的结果在被清空或改写后也立刻消失", async () => {
+			const { result } = renderModel();
+			await waitFor(() => expect(result.current.loading).toBe(false));
+
+			act(() => result.current.actions.startAdd());
+			act(() => result.current.actions.setForm({ host: "build-01", identityFile: "/keys/ok" }));
+			await act(async () => {
+				await result.current.actions.inspectIdentityFile();
+			});
+			expect(result.current.identityFileFeedback?.tone).toBe("muted");
+
+			act(() => result.current.actions.setForm({ identityFile: "" }));
+			expect(result.current.identityFileFeedback).toBeNull();
+		});
+
+		it("选择框开着时取消编辑并切到另一台主机，旧结果不落进新表单", async () => {
+			let resolvePick: ((value: string | null) => void) | undefined;
+			dialog.selectFile.mockImplementationOnce(() => new Promise<string | null>((resolve) => (resolvePick = resolve)));
+			ssh.listHosts.mockResolvedValue([
+				{ id: "h1", label: "A", target: "a", source: "manual", status: "disconnected" },
+				{ id: "h2", label: "B", target: "b", source: "manual", status: "disconnected" },
+			]);
+			const { result } = renderModel();
+			await waitFor(() => expect(result.current.hosts).toHaveLength(2));
+
+			act(() => result.current.actions.startEdit(result.current.hosts[0]));
+			act(() => result.current.actions.setForm({ identityFile: "~/a-key" }));
+			let picking: Promise<void>;
+			act(() => {
+				picking = result.current.actions.pickIdentityFile();
+			});
+			await waitFor(() => expect(result.current.identityFilePicking).toBe(true));
+
+			// 选择框还开着，用户取消 A 的编辑并打开 B。
+			act(() => result.current.actions.cancelEdit());
+			act(() => result.current.actions.startEdit(result.current.hosts[1]));
+
+			await act(async () => {
+				resolvePick?.("/keys/a-only");
+				await picking;
+			});
+
+			expect(result.current.editingId).toBe("h2");
+			expect(result.current.form.identityFile).toBe("");
+			expect(result.current.formError).toBeNull();
+		});
+
+		it("检查与保存共用同一份归一化：带引号的路径两处都去引号", async () => {
+			const inspected: string[] = [];
+			ssh.inspectIdentityFile.mockImplementationOnce(async (path: string) => {
+				inspected.push(path);
+				return { ok: true, resolvedPath: path };
+			});
+			const created: SshHostFormInput[] = [];
+			ssh.createHost.mockImplementationOnce(async (input: SshHostFormInput) => {
+				created.push(input);
+				return {};
+			});
+			const { result } = renderModel();
+			await waitFor(() => expect(result.current.loading).toBe(false));
+
+			act(() => result.current.actions.startAdd());
+			act(() => result.current.actions.setForm({ host: "build-01", identityFile: `  "/keys/id_ed25519"  ` }));
+			await act(async () => {
+				await result.current.actions.inspectIdentityFile();
+			});
+			await act(async () => {
+				await result.current.actions.submit();
+			});
+
+			expect(inspected).toEqual(["/keys/id_ed25519"]);
+			expect(created).toEqual([expect.objectContaining({ identityFile: "/keys/id_ed25519" })]);
+		});
+
 		it("选择框打开期间重复点击不再弹框", async () => {
 			let selectCount = 0;
 			let resolvePick: ((value: string | null) => void) | undefined;

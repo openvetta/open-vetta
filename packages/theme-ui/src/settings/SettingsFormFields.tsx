@@ -40,6 +40,9 @@ export function InputField({
 	onKeyDown,
 	autoFocus,
 	"aria-label": ariaLabel,
+	"aria-invalid": ariaInvalid,
+	"aria-describedby": ariaDescribedby,
+	"aria-errormessage": ariaErrormessage,
 	className,
 }: {
 	value: string;
@@ -51,6 +54,11 @@ export function InputField({
 	onKeyDown?: (event: KeyboardEvent<HTMLInputElement>) => void;
 	autoFocus?: boolean;
 	"aria-label"?: string;
+	/** 校验失败时标记无效；样式与语义都由 `<Input>` 的 aria-invalid 规则接住。 */
+	"aria-invalid"?: boolean;
+	/** 关联就地错误/说明元素的 id。 */
+	"aria-describedby"?: string;
+	"aria-errormessage"?: string;
 	className?: string;
 }): JSX.Element {
 	return (
@@ -64,6 +72,9 @@ export function InputField({
 			placeholder={placeholder}
 			autoFocus={autoFocus}
 			aria-label={ariaLabel}
+			aria-invalid={ariaInvalid}
+			aria-describedby={ariaDescribedby}
+			aria-errormessage={ariaErrormessage}
 			className={cn(INPUT_FILL_CLASS, className)}
 		/>
 	);

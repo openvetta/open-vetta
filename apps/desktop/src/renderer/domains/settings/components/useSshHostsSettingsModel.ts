@@ -10,7 +10,7 @@ import { confirmDialogAtom } from "@shared/store/atoms";
 import { useSetAtom } from "jotai";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { IDENTITY_FILE_EXTENSIONS } from "@/shared/ssh-identity-file";
+import { IDENTITY_FILE_EXTENSIONS, normalizeIdentityFilePath } from "@/shared/ssh-identity-file";
 
 export interface SshHostFormState {
 	/** 主机种类：SSH 主机，或本机的一个 WSL 发行版（ADR-0169）。 */
@@ -176,6 +176,8 @@ export function useSshHostsSettingsModel(): SshHostsSettingsModel {
 	const [identityFileStatus, setIdentityFileStatus] = useState<IdentityFileStatus>({ kind: "idle" });
 	// 连续输入/失焦会并发多次检查，只采纳最后一次发起的结果。
 	const inspectSeqRef = useRef(0);
+	// 选择框结果与错误只属于发起它的编辑会话；期间切了主机就丢弃，否则会写进别人的表单。
+	const formSessionRef = useRef(0);
 	const [testingId, setTestingId] = useState<string | null>(null);
 	const [rowMessage, setRowMessage] = useState<Record<string, SshHostRowMessage>>({});
 	const [importing, setImporting] = useState(false);
@@ -221,6 +223,12 @@ export function useSshHostsSettingsModel(): SshHostsSettingsModel {
 			setFormState((previous) => ({ ...previous, ...patch }));
 			// 用户一开始改动就清掉上次的报错，避免旧错误跟着新输入继续显示。
 			setFormError(null);
+			// 路径一改，旧路径的检查结论就不再属于当前输入：作废待定结果并清掉旧提示。
+			// 失焦后的下一次检查会重建它；不这样做，慢到的旧响应会贴在错误的值旁边。
+			if (patch.identityFile !== undefined) {
+				inspectSeqRef.current += 1;
+				setIdentityFileStatus({ kind: "idle" });
+			}
 			// 切到 WSL 时补读一次发行版：用户刚点「本机 WSL」就应当看到可选列表。
 			if (patch.kind === "wsl") void refreshWslDistros();
 		},
@@ -229,6 +237,7 @@ export function useSshHostsSettingsModel(): SshHostsSettingsModel {
 
 	const startAdd = useCallback(() => {
 		inspectSeqRef.current += 1;
+		formSessionRef.current += 1;
 		setFormState(EMPTY_FORM);
 		setFormError(null);
 		setIdentityFileStatus({ kind: "idle" });
@@ -241,7 +250,7 @@ export function useSshHostsSettingsModel(): SshHostsSettingsModel {
 	 */
 	const inspectIdentityPath = useCallback(async (raw: string) => {
 		const seq = ++inspectSeqRef.current;
-		const value = raw.trim();
+		const value = normalizeIdentityFilePath(raw);
 		if (value.length === 0) {
 			setIdentityFileStatus({ kind: "idle" });
 			return;
@@ -285,6 +294,7 @@ export function useSshHostsSettingsModel(): SshHostsSettingsModel {
 
 	const cancelEdit = useCallback(() => {
 		inspectSeqRef.current += 1;
+		formSessionRef.current += 1;
 		setEditingId(null);
 		setFormError(null);
 		setIdentityFileStatus({ kind: "idle" });
@@ -294,19 +304,23 @@ export function useSshHostsSettingsModel(): SshHostsSettingsModel {
 	const pickIdentityFile = useCallback(async () => {
 		if (editingId === null || identityFilePicking) return;
 		setIdentityFilePicking(true);
+		const session = formSessionRef.current;
 		try {
 			const selected = await window.vetta.dialog.selectFile({
 				title: t("sshIdentityFileDialogTitle"),
-				defaultPath: form.identityFile.trim() || undefined,
+				defaultPath: normalizeIdentityFilePath(form.identityFile) || undefined,
 				filters: [
 					{ name: t("sshIdentityFileFilterPrivateKey"), extensions: [...IDENTITY_FILE_EXTENSIONS] },
 					{ name: t("sshIdentityFileFilterAll"), extensions: ["*"] },
 				],
 			});
 			if (selected === null) return;
+			// 用户可能在选择框还开着时就取消了编辑、打开了另一台主机：旧会话的结果不能落进新表单。
+			if (session !== formSessionRef.current) return;
 			setForm({ identityFile: selected });
 			await inspectIdentityPath(selected);
 		} catch (error) {
+			if (session !== formSessionRef.current) return;
 			setFormError(toMessage(error));
 		} finally {
 			setIdentityFilePicking(false);
@@ -335,8 +349,8 @@ export function useSshHostsSettingsModel(): SshHostsSettingsModel {
 							...(port ? { port: Number(port) } : {}),
 							...(form.authMethod === "password"
 								? { authMethod: "password" as const, ...(form.password ? { password: form.password } : {}) }
-								: form.identityFile.trim()
-									? { identityFile: form.identityFile.trim() }
+								: normalizeIdentityFilePath(form.identityFile)
+									? { identityFile: normalizeIdentityFilePath(form.identityFile) }
 									: {}),
 						};
 					})();

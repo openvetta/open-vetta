@@ -1,7 +1,7 @@
 import { MotionSelect } from "@vetta-org/theme-ui/settings";
 import { Button, Dialog, DialogContent, DialogHeader, DialogTitle } from "@vetta-org/ui";
 import { SegmentedControl } from "@vetta-org/theme-ui/shared";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { InputField } from "./SettingsFormFields";
 import { composeTarget, splitTarget, type SshHostsSettingsModel } from "./useSshHostsSettingsModel";
 
@@ -20,6 +20,9 @@ export function SshHostDialog({ model }: { model: SshHostsSettingsModel }): JSX.
 	const editing = model.editingId !== null && model.editingId !== "new";
 	const editedHost = editing ? model.hosts.find((host) => host.id === model.editingId) : undefined;
 	const passwordSaved = editedHost?.authMethod === "password";
+	const identityFileFeedback = model.identityFileFeedback;
+	// aria-describedby 必须指向真实存在的元素；用 useId 避免同页多个表单撞 id。
+	const identityFileFeedbackId = useId();
 	const usingPassword = form.authMethod === "password";
 	const isWsl = form.kind === "wsl";
 	// 容器运行时自建的发行版默认藏起来：用户要选的是写代码的那台 Linux。
@@ -189,6 +192,9 @@ export function SshHostDialog({ model }: { model: SshHostsSettingsModel }): JSX.
 												onBlur={() => void actions.inspectIdentityFile()}
 												placeholder="~/.ssh/id_ed25519"
 												aria-label={labels.fieldIdentityFile}
+												aria-invalid={identityFileFeedback?.tone === "error" ? true : undefined}
+												aria-describedby={identityFileFeedback ? identityFileFeedbackId : undefined}
+												aria-errormessage={identityFileFeedback?.tone === "error" ? identityFileFeedbackId : undefined}
 											/>
 										</div>
 										<Button
@@ -203,18 +209,25 @@ export function SshHostDialog({ model }: { model: SshHostsSettingsModel }): JSX.
 										</Button>
 									</div>
 									<span className="text-[11px] text-muted-foreground">{labels.fieldIdentityFileHint}</span>
-									{model.identityFileFeedback && (
+									{/*
+									 * 例行检查结果（检查中、权限警告、成功）放进常驻的 polite live region：
+									 * 屏幕阅读器在异步检查结束时才会读到变化，错误则用 alert 立即打断。
+									 */}
+									{identityFileFeedback?.tone === "error" ? (
+										<span id={identityFileFeedbackId} role="alert" className="text-[11px] text-destructive">
+											{identityFileFeedback.text}
+										</span>
+									) : (
 										<span
-											role={model.identityFileFeedback.tone === "error" ? "alert" : undefined}
+											id={identityFileFeedbackId}
+											role="status"
 											className={
-												model.identityFileFeedback.tone === "error"
-													? "text-[11px] text-destructive"
-													: model.identityFileFeedback.tone === "warning"
-														? "text-[11px] text-amber-400"
-														: "text-[11px] text-muted-foreground"
+												identityFileFeedback?.tone === "warning"
+													? "text-[11px] text-amber-400"
+													: "text-[11px] text-muted-foreground"
 											}
 										>
-											{model.identityFileFeedback.text}
+											{identityFileFeedback?.text}
 										</span>
 									)}
 								</div>

@@ -1,3 +1,4 @@
+import { join } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
@@ -86,10 +87,11 @@ describe("dialog select-file IPC", () => {
 			},
 		);
 
+		// 主进程按当前平台拼接家目录：Windows 上会得到 `\\home\\me\\...`，断言必须跟着平台走。
 		expect(seen).toEqual({
 			properties: ["openFile"],
 			title: "dialog.selectFile",
-			defaultPath: "/home/me/.ssh/id_ed25519",
+			defaultPath: join("/home/me", ".ssh/id_ed25519"),
 			filters: [{ name: "Private Key Files", extensions: ["pem", "key"] }],
 		});
 	});

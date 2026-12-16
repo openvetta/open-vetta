@@ -1,5 +1,6 @@
 import { homedir } from "node:os";
 import { posix, win32 } from "node:path";
+import { stripMatchingQuotes } from "../../shared/ssh-identity-file.js";
 
 export interface HomePathOptions {
 	/** 测试注入；默认当前平台。 */
@@ -38,13 +39,4 @@ export function resolveHomePath(raw: string, options: HomePathOptions = {}): str
 	const pathApi = platform === "win32" ? win32 : posix;
 	const expanded = expandHomePath(raw, options);
 	return expanded.length === 0 ? "" : pathApi.resolve(expanded);
-}
-
-function stripMatchingQuotes(value: string): string {
-	if (value.length < 2) return value;
-	const first = value[0];
-	if ((first === '"' || first === "'") && value[value.length - 1] === first) {
-		return value.slice(1, -1);
-	}
-	return value;
 }
