@@ -86,10 +86,20 @@ data class RemoteSessionSummary(
     val pinnedAt: Long? = null,
     /** The workspace of a conversation, or of the session's project; [MAIN_SPACE_ID] from a desktop that reports none. */
     val spaceId: String = MAIN_SPACE_ID,
+    /** Set when the session runs in a Git worktree of its project; a desktop without worktrees sends none. */
+    val worktree: RemoteSessionWorktree? = null,
 ) {
     val pinned: Boolean
         get() = pinnedAt != null
 }
+
+@Serializable
+data class RemoteSessionWorktree(
+    /** The branch checked out there; null when HEAD is detached or the worktree is gone. */
+    val branch: String? = null,
+    /** The worktree directory was deleted: the desktop can no longer open the session, only delete it. */
+    val removed: Boolean = false,
+)
 
 @Serializable
 data class RemoteQuestionOption(val label: String, val description: String)
@@ -374,6 +384,7 @@ object RemoteApi {
             live = obj.bool("live") == true,
             pinnedAt = obj.long("pinnedAt"),
             spaceId = obj.text("spaceId") ?: MAIN_SPACE_ID,
+            worktree = (obj["worktree"] as? JsonObject)?.let { RemoteSessionWorktree(it.text("branch"), it.bool("removed") == true) },
         )
     }
 

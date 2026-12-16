@@ -266,6 +266,8 @@
     <string name="session_rename">Rename</string>
     <string name="session_rename_title">Rename Session</string>
     <string name="session_unpin">Unpin</string>
+    <string name="session_worktree_removed">Worktree deleted</string>
+    <string name="session_worktree_removed_message">The worktree this conversation ran in was deleted, so it can no longer be opened. Deleting the conversation removes it from your computer too.</string>
     <string name="settings_background_link">Stay connected in the background</string>
     <string name="settings_background_link_denied">Allow notifications for Vetta in the system settings to use this.</string>
     <string name="settings_background_link_hint">Still notifies you after you close the app. One notification stays up, and battery use rises a little.</string>

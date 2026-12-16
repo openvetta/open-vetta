@@ -137,6 +137,26 @@ class RemoteApiTest {
     }
 
     @Test
+    fun readsTheWorktreeASessionRunsIn() {
+        val sessions =
+            RemoteApi.readSessionSummaries(
+                json(
+                    """{"sessions":[
+                        {"id":"branch","projectCwd":"/a","worktree":{"branch":"feat/login"}},
+                        {"id":"gone","projectCwd":"/a","worktree":{"removed":true}},
+                        {"id":"detached","projectCwd":"/a","worktree":{"branch":"","removed":"yes"}},
+                        {"id":"malformed","projectCwd":"/a","worktree":"feat/login"},
+                        {"id":"plain","projectCwd":"/a"}]}""",
+                ),
+            ).associateBy { it.id }
+        assertEquals(RemoteSessionWorktree(branch = "feat/login", removed = false), sessions.getValue("branch").worktree)
+        assertEquals(RemoteSessionWorktree(branch = null, removed = true), sessions.getValue("gone").worktree)
+        assertEquals(RemoteSessionWorktree(branch = null, removed = false), sessions.getValue("detached").worktree, "detached HEAD, and only a true boolean means removed")
+        assertNull(sessions.getValue("malformed").worktree, "a worktree that is not an object is ignored")
+        assertNull(sessions.getValue("plain").worktree, "older desktops send none")
+    }
+
+    @Test
     fun cachedSessionsAndProjectsFromBeforeWorkspacesStillDecode() {
         val old = Json { ignoreUnknownKeys = true }
         val session = old.decodeFromString(RemoteSessionSummary.serializer(), """{"id":"s","projectCwd":"/a","projectName":"a","title":"t","updatedAt":1,"status":"idle","live":false}""")

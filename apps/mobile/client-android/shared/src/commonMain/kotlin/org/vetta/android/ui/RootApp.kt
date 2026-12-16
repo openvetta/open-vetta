@@ -80,6 +80,7 @@ import org.vetta.android.ui.shell.LocalHomeBeside
 import org.vetta.android.ui.theme.VettaTheme
 import org.vetta.android.ui.theme.vettaExtra
 import org.vetta.android.ui.work.NewSessionScreen
+import org.vetta.android.ui.work.RemovedWorktreeScreen
 import org.vetta.android.ui.work.SessionScreen
 import org.vetta.android.ui.work.WorkViewModel
 
@@ -317,24 +318,29 @@ private fun SlotContent(slot: Slot, workState: MirrorState, vm: AppViewModel, wo
                         onLoadSkills = work::loadSkills,
                     )
                 }
+            // Every way into a chat comes through here; one whose worktree was deleted cannot open.
             is Slot.Session ->
-                SessionScreen(
-                    sessionId = slot.sessionId,
-                    state = workState,
-                    draft = drafts[slot.sessionId] ?: PromptDraft(),
-                    actions = work,
-                    onOpenHome = vm::openDrawer,
-                    onPair = vm::openPairing,
-                    headerActions = {
-                        // New Session in the chat's own project.
-                        val id = workState.resolve(slot.sessionId)
-                        IconButton(
-                            onClick = { vm.startNewSession(workState.newSessionTarget(workState.session(id))) },
-                            enabled = !workState.isStarting(slot.sessionId),
-                            modifier = Modifier.testTag("chat.newSession"),
-                        ) { Icon(Icons.Outlined.EditNote, contentDescription = stringResource(Res.string.new_session_title)) }
-                    },
-                )
+                if (workState.worktreeRemoved(slot.sessionId)) {
+                    RemovedWorktreeScreen(slot.sessionId, workState, work, onOpenHome = vm::openDrawer)
+                } else {
+                    SessionScreen(
+                        sessionId = slot.sessionId,
+                        state = workState,
+                        draft = drafts[slot.sessionId] ?: PromptDraft(),
+                        actions = work,
+                        onOpenHome = vm::openDrawer,
+                        onPair = vm::openPairing,
+                        headerActions = {
+                            // New Session in the chat's own project.
+                            val id = workState.resolve(slot.sessionId)
+                            IconButton(
+                                onClick = { vm.startNewSession(workState.newSessionTarget(workState.session(id))) },
+                                enabled = !workState.isStarting(slot.sessionId),
+                                modifier = Modifier.testTag("chat.newSession"),
+                            ) { Icon(Icons.Outlined.EditNote, contentDescription = stringResource(Res.string.new_session_title)) }
+                        },
+                    )
+                }
         }
     }
 }

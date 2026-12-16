@@ -186,6 +186,9 @@ data class MirrorState(
 
     fun session(sessionId: String): RemoteSessionSummary? = sessions.firstOrNull { it.id == sessionId }
 
+    /** The session's worktree was deleted: the desktop cannot open it any more, so its chat is not shown or fetched. */
+    fun worktreeRemoved(sessionId: String): Boolean = session(resolve(sessionId))?.worktree?.removed == true
+
     /** The desktop's id for a session started with [DesktopMirror.startSession], or `sessionId` itself. */
     fun resolve(sessionId: String): String = startedSessions[sessionId] ?: sessionId
 
