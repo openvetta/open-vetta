@@ -3,6 +3,16 @@
   "byNo": {
     "1": [
       {
+        "hash": "d4e70c6be9eb747cd050f5f5384ee91a880b3fe9",
+        "date": "2026-12-16",
+        "subject": "chore(release): 合并 dev 发布 v0.6.58"
+      },
+      {
+        "hash": "001b6c55ba85071ef39f1aff6893f08fafb4b959",
+        "date": "2026-12-16",
+        "subject": "docs(release): 补充 v0.6.58 发布说明中的远程会话修复"
+      },
+      {
         "hash": "bd5025159eeae8ad7e14394177da7f69fbbaa7ea",
         "date": "2026-12-16",
         "subject": "fix(ssh): 消除远程会话初始化重复扫描与 helper 失败雪崩 (#173)"
@@ -491,16 +501,6 @@
         "hash": "7bdc0bbbd6b114a959d6eb3b6adb3a314a1e7cee",
         "date": "2026-12-16",
         "subject": "docs(docs-site): 远程控制页按两端分别写语音输入的操作"
-      },
-      {
-        "hash": "d6a1be6db73bb20e33ee21b7cb86e45d29781db0",
-        "date": "2026-12-16",
-        "subject": "feat(ios): 语音输入改为点麦克风开始、再点一下结束"
-      },
-      {
-        "hash": "c47ba2854bdbc171bc105cab078837527aa8b623",
-        "date": "2026-12-16",
-        "subject": "fix(plugin-git): ability.json 版本同步到 0.9.0"
       }
     ],
     "2": [
