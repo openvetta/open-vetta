@@ -506,6 +506,26 @@ async function readIfExists(path: string): Promise<Buffer | null> {
 }
 
 /**
+ * The worktree as it is now, uncommitted and untracked files included, as a tree.
+ * A copy of its index keeps git's stat cache, so this is not a full rehash.
+ */
+async function snapshotTree(worktree: string, temp: string): Promise<string> {
+	const index = join(temp, "index");
+	const realIndex = resolve(worktree, (await gitOk(worktree, ["rev-parse", "--git-path", "index"])).trim());
+	if (existsSync(realIndex)) {
+		await copyFile(realIndex, index);
+		// Keep the index's own mtime. Git trusts cached stat data only for files older
+		// than the index; a copy stamped "now" hides a same-size edit made in the same
+		// second as the checkout.
+		const { atime, mtime } = await stat(realIndex);
+		await utimes(index, atime, mtime);
+	}
+	const env = { GIT_INDEX_FILE: index };
+	await gitOk(worktree, ["add", "-A"], env);
+	return (await gitOk(worktree, ["write-tree"], env)).trim();
+}
+
+/**
  * Carry everything the worktree changed since it forked from the project
  * directory's branch — committed or not — into the project directory, file by
  * file with a three-way merge. Only working-tree files are written: the project
@@ -522,21 +542,7 @@ export async function applyWorktreeToProject(worktreePath: string): Promise<Appl
 	const temp = await mkdtemp(join(tmpdir(), "vetta-worktree-apply-"));
 	const result: ApplyToProjectResult = { projectRoot: project, applied: [], conflicts: [], unmerged: [], skipped: [] };
 	try {
-		// The worktree as it is now, uncommitted and untracked files included, as a tree;
-		// a copy of its index keeps git's stat cache, so this is not a full rehash.
-		const index = join(temp, "index");
-		const realIndex = resolve(worktree, (await gitOk(worktree, ["rev-parse", "--git-path", "index"])).trim());
-		if (existsSync(realIndex)) {
-			await copyFile(realIndex, index);
-			// Keep the index's own mtime. Git trusts cached stat data only for files older
-			// than the index; a copy stamped "now" hides a same-size edit made in the same
-			// second as the checkout.
-			const { atime, mtime } = await stat(realIndex);
-			await utimes(index, atime, mtime);
-		}
-		const env = { GIT_INDEX_FILE: index };
-		await gitOk(worktree, ["add", "-A"], env);
-		const tree = (await gitOk(worktree, ["write-tree"], env)).trim();
+		const tree = await snapshotTree(worktree, temp);
 		const changes = parseRawDiff(
 			await gitOk(worktree, ["diff-tree", "-r", "-z", "--raw", "--no-renames", base, tree]),
 		);
