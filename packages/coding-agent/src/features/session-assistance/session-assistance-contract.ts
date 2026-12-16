@@ -2,7 +2,7 @@ import { defineSessionExtensionEndpoint } from "@vetta/runtime-core/session-exte
 
 export const CODING_AGENT_SESSION_ASSISTANCE_EXTENSION_ID = "coding-agent.session-assistance";
 
-export type CodingAgentSessionAssistanceOperation = "title.generate" | "next-prompts.generate";
+export type CodingAgentSessionAssistanceOperation = "title.generate" | "next-prompts.generate" | "branch-name.generate";
 
 export interface CodingAgentSessionAssistancePreference {
 	readonly modelKey: string;
@@ -27,3 +27,9 @@ export const CODING_AGENT_NEXT_PROMPT_SUGGESTIONS = defineSessionExtensionEndpoi
 	{ readonly conversation: string },
 	readonly string[]
 >(CODING_AGENT_SESSION_ASSISTANCE_EXTENSION_ID, "next-prompts.generate");
+
+/** 由第一条消息给 worktree 的分支起名：返回 `fix-login-timeout` 这样的英文短横线串，起不出时为 null。 */
+export const CODING_AGENT_BRANCH_NAME_GENERATE = defineSessionExtensionEndpoint<
+	{ readonly userText: string },
+	string | null
+>(CODING_AGENT_SESSION_ASSISTANCE_EXTENSION_ID, "branch-name.generate");
