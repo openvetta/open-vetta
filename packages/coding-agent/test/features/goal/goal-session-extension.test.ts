@@ -85,6 +85,52 @@ describe("Coding Agent goal session extension", () => {
 		expect(await session.composition.continuationSources[0]?.collect({ signal } as never)).toEqual([]);
 	});
 
+	it("keeps goal instructions unchanged as usage and continuations grow while reporting continuation counts in ephemeral messages", async () => {
+		const session = await createSession();
+		const goal = session.composition.invokeSync(CODING_AGENT_GOAL_CREATE, {
+			objective: "Keep the system prompt stable",
+		});
+		const initialInstructions = (await session.contribute?.())?.instructions?.[0]?.content;
+		expect(initialInstructions).toContain("<goal_objective>\nKeep the system prompt stable\n</goal_objective>");
+		expect(initialInstructions).toContain("get_goal");
+		expect(initialInstructions).not.toContain("tokens used");
+
+		const participant = session.composition.documentParticipants[0];
+		if (!participant?.onSessionEvent) throw new Error("Expected goal document participant");
+		await participant.onSessionEvent({ type: "turn.started", turnId: "t1" } as never);
+		await participant.onSessionEvent({
+			type: "message.appended",
+			turnId: "t1",
+			message: {
+				role: "assistant",
+				content: [{ type: "text", text: "step 1" }],
+				usage: { totalTokens: 1234, input: 1000, output: 234, cacheRead: 0, cacheWrite: 0 },
+			},
+		} as never);
+		const firstContinuation = await session.composition.continuationSources[0]?.collect({ signal } as never);
+		const secondContinuation = await session.composition.continuationSources[0]?.collect({ signal } as never);
+
+		const laterInstructions = (await session.contribute?.())?.instructions?.[0]?.content;
+		expect(laterInstructions).toBe(initialInstructions);
+		expect(firstContinuation).toEqual([
+			expect.objectContaining({
+				role: "user",
+				content: [expect.objectContaining({ text: expect.stringContaining("Automatic continuation #1") })],
+			}),
+		]);
+		expect(secondContinuation).toEqual([
+			expect.objectContaining({
+				role: "user",
+				content: [expect.objectContaining({ text: expect.stringContaining("Automatic continuation #2") })],
+			}),
+		]);
+		expect(session.composition.invokeSync(CODING_AGENT_GOAL_STATE_READ, undefined)).toMatchObject({
+			goalId: goal.goalId,
+			tokensUsed: 1234,
+			continuationCount: 2,
+		});
+	});
+
 	it("rejects replacement and stale updates while allowing user pause and resume", async () => {
 		const { composition } = await createSession();
 		const goal = composition.invokeSync(CODING_AGENT_GOAL_CREATE, { objective: "A" });

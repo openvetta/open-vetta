@@ -391,6 +391,77 @@ describe("Coding Agent continuation orchestration", () => {
 		expect(goalMessages).toHaveLength(1);
 		await session.dispose();
 	});
+
+	it("keeps the goal system prompt block byte-stable across tool loops and automatic continuations", async () => {
+		const conversationDir = await mkdtemp(join(tmpdir(), "goal-prompt-cache-"));
+		temporaryDirectories.push(conversationDir);
+		const calls: Context[] = [];
+		let goalId = "";
+		let session: RuntimeHostSession | undefined;
+		let responseIndex = 0;
+		const responses: AssistantMessage[] = [
+			assistantMessage("seed"),
+			toolCallAssistantMessage("call-get-goal", "get_goal", {}),
+			assistantMessage("step one complete"),
+			assistantMessage("step two complete"),
+			assistantMessage("goal finished"),
+		];
+		const composition = await createCodingAgentRuntimeComposition({
+			conversationDir,
+			modelRegistry: modelRegistry(),
+			initialModel: MODEL,
+			initialThinkingLevel: "off",
+			activation: { mode: "explicit", toolNames: [] },
+			streamFn: (_model, context) => {
+				calls.push(structuredClone(context));
+				if (responseIndex === 4) {
+					session?.invokeExtensionSync?.(CODING_AGENT_GOAL_UPDATE, { goalId, status: "complete" });
+				}
+				const response = responses[responseIndex++];
+				if (!response) throw new Error("Unexpected extra goal model call");
+				return new RecordedAssistantStream(response);
+			},
+		});
+		compositions.push(composition);
+		session = await composition.createSession({ sessionId: "goal-cache-session", cwd: conversationDir });
+		await session.prompt({ text: "seed the persisted session" });
+		const goal = session.invokeExtensionSync?.(CODING_AGENT_GOAL_CREATE, {
+			objective: "Preserve prompt cache while working autonomously",
+		});
+		if (!goal) throw new Error("Expected goal extension endpoint");
+		goalId = goal.goalId;
+
+		await session.continue();
+
+		expect(calls).toHaveLength(5);
+		const goalSystemPrompt = calls[1]?.systemPrompt;
+		expect(goalSystemPrompt).toContain("# Goal mode is active");
+		expect(goalSystemPrompt).toContain("Preserve prompt cache while working autonomously");
+		expect(calls[2]?.systemPrompt).toBe(goalSystemPrompt);
+		expect(calls[3]?.systemPrompt).toBe(goalSystemPrompt);
+		expect(calls[4]?.systemPrompt).toBe(goalSystemPrompt);
+
+		const messages = await session.readMessages();
+		const assistantMessages = messages.filter((message): message is AssistantMessage => message.role === "assistant");
+		expect(assistantMessages).toHaveLength(5);
+		const firstGoalCache = assistantMessages[1]?.usage.promptCache;
+		expect(firstGoalCache).toBeDefined();
+		for (const subsequent of assistantMessages.slice(2)) {
+			expect(subsequent.usage.promptCache?.prefixStatus).toBe("extended");
+			expect(subsequent.usage.promptCache?.changedSegments).toEqual([]);
+			expect(subsequent.usage.promptCache?.changedSystemPromptBlocks).toEqual([]);
+			expect(subsequent.usage.promptCache?.volatileSystemPromptHash).toBe(firstGoalCache?.volatileSystemPromptHash);
+		}
+
+		const continuationTexts = messages
+			.filter((message): message is Extract<Message, { role: "user" }> => message.role === "user")
+			.map(messageText)
+			.filter((text) => text.includes("[ephemeral:goal]"));
+		expect(continuationTexts).toHaveLength(2);
+		expect(continuationTexts[0]).toContain("Automatic continuation #1");
+		expect(continuationTexts[1]).toContain("Automatic continuation #2");
+		await session.dispose();
+	});
 });
 
 async function stopHookOutcome(
@@ -449,6 +520,26 @@ function assistantMessage(text: string, stopReason: AssistantMessage["stopReason
 			cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
 		},
 		stopReason,
+		timestamp: 2,
+	};
+}
+
+function toolCallAssistantMessage(id: string, name: string, args: Record<string, unknown>): AssistantMessage {
+	return {
+		role: "assistant",
+		content: [{ type: "toolCall", id, name, arguments: args }],
+		api: MODEL.api,
+		provider: MODEL.provider,
+		model: MODEL.id,
+		usage: {
+			input: 10,
+			output: 5,
+			cacheRead: 0,
+			cacheWrite: 0,
+			totalTokens: 15,
+			cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
+		},
+		stopReason: "toolUse",
 		timestamp: 2,
 	};
 }
