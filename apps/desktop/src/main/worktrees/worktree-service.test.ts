@@ -23,6 +23,7 @@ import {
 	describeProjectWorktrees,
 	describeSessionWorktree,
 	describeWorktreeDetails,
+	judgeWorktreeForStorage,
 	listPullRequests,
 	nameWorktreeBranchFromPrompt,
 	type PullRequestSources,
@@ -197,6 +198,37 @@ describe("removing a worktree", () => {
 		git(created.worktreePath, "commit", "-am", "ahead");
 
 		expect((await describeSessionWorktree(created.worktreePath))?.aheadCommits).toBe(1);
+	});
+});
+
+describe("judging a worktree for the storage settings", () => {
+	it("finds the ones removing would lose nothing in, keeps the rest, and spots folders Git does not know", async () => {
+		const clean = await createProjectWorktree({ projectCwd: repo, branch: "vetta/judge-clean" });
+		const busy = await createProjectWorktree({ projectCwd: repo, branch: "vetta/judge-busy" });
+		write(join(busy.worktreePath, "app.ts"), "committed\n");
+		git(busy.worktreePath, "commit", "-am", "work");
+		write(join(busy.worktreePath, "notes.md"), "draft\n");
+		const applied = await createProjectWorktree({ projectCwd: repo, branch: "vetta/judge-applied" });
+		write(join(applied.worktreePath, "app.ts"), "applied\n");
+		await applyWorktreeToProject(applied.worktreePath);
+		const stray = join(scratch, "home", "worktrees", "repo-gone", "vetta-stray");
+		mkdirSync(stray, { recursive: true });
+
+		expect((await judgeWorktreeForStorage(clean.worktreePath)).state).toBe("finished");
+		expect(await judgeWorktreeForStorage(busy.worktreePath)).toEqual({
+			state: "unfinished",
+			evidence: [
+				`project: ${repo}`,
+				"branch: vetta/judge-busy",
+				"1 files with uncommitted changes",
+				"1 commits the project directory's branch does not have",
+			],
+		});
+		expect(await judgeWorktreeForStorage(applied.worktreePath)).toMatchObject({
+			state: "finished",
+			evidence: expect.arrayContaining(["everything in it was applied to the project directory"]),
+		});
+		expect((await judgeWorktreeForStorage(stray)).state).toBe("orphan");
 	});
 });
 

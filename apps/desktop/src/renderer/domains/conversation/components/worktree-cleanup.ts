@@ -17,8 +17,8 @@ const KEEP_MARK_AFTER_REMOVAL_MS = 3000;
 
 export interface CleanupTarget {
 	readonly worktreePath: string;
-	/** 删完回到这个项目；worktree 里正开着的会话被删时跳到它的新会话页。 */
-	readonly projectCwd: string;
+	/** 删完回到这个项目；worktree 里正开着的会话被删时跳到它的新会话页。不知道时用 worktree 记下的项目。 */
+	readonly projectCwd?: string;
 }
 
 /** worktree 上次应用到项目目录之后的状态；从没应用过时为 null。 */
@@ -88,18 +88,22 @@ function aheadNote(t: TFunction<"chat">, worktree: SessionWorktree): string | nu
 export function useWorktreeRemoval(): {
 	readonly inspect: (target: CleanupTarget) => Promise<RemovalPlan | null>;
 	/** 删除成功返回 true；失败已经提示过。 */
-	readonly remove: (plan: RemovalPlan) => Promise<boolean>;
+	readonly remove: (plan: RemovalPlan, options?: { readonly quiet?: boolean }) => Promise<boolean>;
 } {
 	const { t } = useTranslation("chat");
 	const store = useStore();
 	const navigate = useNavigate();
-	const { deleteSession } = useProjectActions();
+	const { deleteSession, loadSessions } = useProjectActions();
 
 	const inspect = useCallback(
-		async ({ worktreePath, projectCwd }: CleanupTarget): Promise<RemovalPlan | null> => {
-			if (!canRemoveWorktree(worktreePath, projectCwd)) return null;
-			const worktree = await window.vetta.worktrees.describeSession(worktreePath).catch(() => null);
+		async (target: CleanupTarget): Promise<RemovalPlan | null> => {
+			if (target.projectCwd && !canRemoveWorktree(target.worktreePath, target.projectCwd)) return null;
+			const worktree = await window.vetta.worktrees.describeSession(target.worktreePath).catch(() => null);
 			if (!worktree) return null;
+			const projectCwd = target.projectCwd ?? worktree.projectCwd;
+			if (!canRemoveWorktree(worktree.worktreePath, projectCwd)) return null;
+			// 从设置页清理时，这个项目的会话可能还没读进来；没读过就先读，免得漏删留下打不开的会话。
+			if (!store.get(sessionsMapAtom).has(projectCwd)) await loadSessions(projectCwd).catch(() => undefined);
 			const sessions = [
 				...new Map(
 					[...store.get(sessionsMapAtom).values()]
@@ -111,11 +115,11 @@ export function useWorktreeRemoval(): {
 			const running = new Set(await window.vetta.session.listRunning().catch(() => [] as string[]));
 			return { worktree, projectCwd, sessions, running: sessions.some((session) => running.has(session.path)) };
 		},
-		[store],
+		[loadSessions, store],
 	);
 
 	const remove = useCallback(
-		async ({ worktree, projectCwd, sessions }: RemovalPlan): Promise<boolean> => {
+		async ({ worktree, projectCwd, sessions }: RemovalPlan, options?: { readonly quiet?: boolean }) => {
 			const path = worktree.worktreePath;
 			const unmark = (): void => {
 				const next = new Set(store.get(removingWorktreesAtom));
@@ -146,6 +150,7 @@ export function useWorktreeRemoval(): {
 			}
 			if (paths.length > 0) void window.vetta.conversationTags.forgetConversations(paths);
 			await Promise.all(paths.map((path) => deleteSession(projectCwd, path).catch(() => undefined)));
+			if (options?.quiet) return true;
 			showToast({
 				variant: "success",
 				title: branchDeleted

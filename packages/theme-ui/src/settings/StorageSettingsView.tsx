@@ -91,6 +91,7 @@ const CONTENT_COLORS: Record<string, string> = {
 	conversations: "var(--context-segment-1)",
 	projects: "var(--context-segment-2)",
 	knowledge: "var(--context-segment-3)",
+	worktrees: "var(--context-segment-4)",
 };
 const CLEANABLE_COLOR = "var(--context-segment-5)";
 

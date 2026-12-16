@@ -5,6 +5,8 @@ export const STORAGE_GROUP_IDS = [
 	"conversations",
 	"projects",
 	"knowledge",
+	/** Vetta 建在 `worktrees/` 下的 Git worktree（ADR-0172）。 */
+	"worktrees",
 	"history",
 	"plugins",
 	"runtimes",
@@ -22,7 +24,14 @@ export type StorageCandidateKind =
 	| "python-venv"
 	| "build-output"
 	/** Git 插件为非 Git 项目存的本轮审阅快照（影子仓库），下一轮会重新建立。 */
-	| "turn-snapshot";
+	| "turn-snapshot"
+	/**
+	 * Vetta 建的 worktree。收尾了（干净且没有项目目录缺的提交，或已全部应用到项目目录）才能直接清，
+	 * 否则要用户判断。连同里面的会话一起删，由界面走 worktree 删除流程，清理器不直接删它。
+	 */
+	| "worktree"
+	/** `worktrees/` 下 Git 已经不认的目录：仓库没了、登记丢了，或上次删除中途退出留下的。 */
+	| "worktree-leftover";
 
 /** manual：规则就能判定，设置页可直接清；review：要结合上下文判断，只经 Vetta 提议、用户审批后清理。 */
 export type StorageCandidateTier = "manual" | "review";

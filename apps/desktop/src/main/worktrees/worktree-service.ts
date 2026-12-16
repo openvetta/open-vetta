@@ -19,6 +19,7 @@ import {
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { getAppLogger } from "../logger.js";
+import { WORKTREE_TRASH_MARK } from "../storage/storage-rules.js";
 import {
 	branchDirName,
 	decideApply,
@@ -522,8 +523,6 @@ export async function removeWorktree(
 
 const log = getAppLogger("worktrees");
 
-const TRASH_MARK = ".vetta-removing-";
-
 /**
  * Throw a worktree away without waiting for its files: renaming it aside is instant
  * on the same filesystem (a sibling always is), then Git forgets it and the files go
@@ -534,7 +533,7 @@ const TRASH_MARK = ".vetta-removing-";
 async function discardWorktree(main: string, path: string): Promise<void> {
 	const parent = dirname(path);
 	void sweepTrash(parent);
-	const trash = join(parent, `.${basename(path)}${TRASH_MARK}${Date.now().toString(36)}`);
+	const trash = join(parent, `.${basename(path)}${WORKTREE_TRASH_MARK}${Date.now().toString(36)}`);
 	// A locked worktree survives `prune`; it is being removed on purpose.
 	await git(main, ["worktree", "unlock", path]);
 	try {
@@ -553,7 +552,7 @@ async function sweepTrash(parent: string): Promise<void> {
 	const names = await readdir(parent).catch(() => [] as string[]);
 	await Promise.all(
 		names
-			.filter((name) => name.startsWith(".") && name.includes(TRASH_MARK))
+			.filter((name) => name.startsWith(".") && name.includes(WORKTREE_TRASH_MARK))
 			.map((name) => rm(join(parent, name), { recursive: true, force: true }).catch(() => undefined)),
 	);
 }
@@ -789,6 +788,48 @@ export interface WorktreeDetail extends WorktreeOption {
 	/** Commits on its branch that the project directory's branch does not have; null when unknown. */
 	aheadCommits: number | null;
 	applied: WorktreeApplied | null;
+}
+
+/**
+ * What the storage settings make of a directory under the worktrees root:
+ * `orphan` when Git no longer knows it, `finished` when removing it loses nothing
+ * (clean with nothing the project directory lacks, or applied in full), otherwise
+ * `unfinished`. `evidence` says why, for the user and for Vetta.
+ */
+export interface StorageWorktreeVerdict {
+	state: "orphan" | "finished" | "unfinished";
+	evidence: string[];
+}
+
+export async function judgeWorktreeForStorage(worktreePath: string): Promise<StorageWorktreeVerdict> {
+	const path = real(worktreePath);
+	const checkout = await locate(path);
+	if (!checkout || checkout.toplevel !== path || checkout.toplevel === checkout.main) {
+		return {
+			state: "orphan",
+			evidence: ["Git no longer knows this worktree: its repository is gone or it was unregistered"],
+		};
+	}
+	const entry = checkout.entries.find((item) => item.path === path);
+	const project = projectOfWorktree(path) ?? checkout.main;
+	const evidence = [`project: ${project}`, ...(entry?.branch ? [`branch: ${entry.branch}`] : [])];
+	const applied = await appliedStateOf(path);
+	if (applied?.current && applied.unresolved === 0) {
+		return { state: "finished", evidence: [...evidence, "everything in it was applied to the project directory"] };
+	}
+	const status = await git(path, ["status", "--porcelain"]);
+	const changed = status.code === 0 ? status.stdout.split("\n").filter(Boolean).length : null;
+	const ahead = await aheadOfProject(project, path, entry?.head);
+	const open = [
+		changed === null ? "its changes could not be read" : null,
+		changed ? `${changed} files with uncommitted changes` : null,
+		ahead === null ? "whether it has commits the project directory lacks is unknown" : null,
+		ahead ? `${ahead} commits the project directory's branch does not have` : null,
+		applied?.unresolved ? `${applied.unresolved} files from an apply still to merge` : null,
+	].filter((fact): fact is string => fact !== null);
+	return open.length === 0
+		? { state: "finished", evidence: [...evidence, "clean, with nothing the project directory lacks"] }
+		: { state: "unfinished", evidence: [...evidence, ...open] };
 }
 
 /** Commits at a worktree's `head` that the project directory's HEAD does not have; null when unknown. */

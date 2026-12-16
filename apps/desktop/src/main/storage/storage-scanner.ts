@@ -16,6 +16,7 @@ import {
 	DEPENDENCY_LOCKFILES,
 	hasSensitiveName,
 	STORAGE_STAGING_DIR,
+	WORKTREE_TRASH_MARK,
 } from "./storage-rules.js";
 
 /**
@@ -57,6 +58,7 @@ const TOP_LEVEL_GROUPS: Record<string, StorageGroupId> = {
 	cache: "app",
 	"image-cache": "app",
 	"turn-snapshots": "plugins",
+	worktrees: "worktrees",
 };
 
 interface OwnerWalk {
@@ -292,6 +294,34 @@ export function scanStorage(input: StorageScanInput): StorageScan {
 		}
 	}
 
+	/**
+	 * `worktrees/<仓库>/<worktree>` 每个一项。这里只看文件系统；是否已经收尾、Git 还认不认，
+	 * 由主进程按 Git 核对后再定（`StorageService`），所以先一律记为 review。
+	 */
+	function scanWorktrees(): void {
+		const root = "worktrees";
+		for (const repo of entriesOf(abs(root))) {
+			if (!repo.isDirectory()) continue;
+			for (const entry of entriesOf(abs(`${root}/${repo.name}`))) {
+				if (!entry.isDirectory()) continue;
+				const path = `${root}/${repo.name}/${entry.name}`;
+				const leftover = entry.name.startsWith(".") && entry.name.includes(WORKTREE_TRASH_MARK);
+				addCandidate(candidates, {
+					kind: leftover ? "worktree-leftover" : "worktree",
+					group: "worktrees",
+					path,
+					...(leftover ? {} : { owner: path }),
+					bytes: measure(path),
+					lastActiveAt: statOf(abs(path))?.mtimeMs ?? null,
+					tier: leftover ? "manual" : "review",
+					disposal: "delete",
+					restoreCommand: null,
+					evidence: leftover ? ["left behind by a removal that did not finish"] : [],
+				});
+			}
+		}
+	}
+
 	function scanNpxPackages(): void {
 		const root = "runtimes/.npm-cache/_npx";
 		for (const entry of entriesOf(abs(root))) {
@@ -350,6 +380,7 @@ export function scanStorage(input: StorageScanInput): StorageScan {
 	}
 	scanNpxPackages();
 	scanTurnSnapshots();
+	scanWorktrees();
 
 	for (const candidate of candidates) {
 		if (candidate.tier !== "manual") continue;

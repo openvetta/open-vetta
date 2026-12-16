@@ -1622,7 +1622,8 @@
     "groups": {
       "conversations": "Chats",
       "projects": "Projects",
-      "knowledge": "Knowledge bases"
+      "knowledge": "Knowledge bases",
+      "worktrees": "Worktrees"
     },
     "owner": {
       "conversations": "Chat",
@@ -1648,6 +1649,11 @@
         "title": "Turn review snapshots",
         "description": "Snapshots kept for non-Git projects (such as SVN) so each turn can be reviewed and reverted. After cleaning, the last turn can no longer be reverted; the next turn records again.",
         "confirm": "This deletes turn review snapshots for {{count}} projects, {{size}} in total. The last turn in those projects can no longer be reverted. Project files are not affected."
+      },
+      "worktrees": {
+        "title": "Unneeded worktrees",
+        "description": "Worktrees whose changes are all in the project directory, or that have none, plus leftover folders Git no longer knows. Worktrees that still hold changes are kept for you to decide.",
+        "confirm": "This deletes {{count}} unneeded worktrees, {{size}} in total, along with the chats run in them. Their changes are all in the project directory, or they had none; branches are kept or deleted by the usual rules."
       }
     },
     "assistTitle": "Clean up with Vetta",

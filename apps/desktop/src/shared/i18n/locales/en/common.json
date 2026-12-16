@@ -704,7 +704,9 @@
 				"npx-package": "Tool installed by npx",
 				"python-venv": "Python virtual environment",
 				"build-output": "Build output",
-				"turn-snapshot": "Turn review snapshots"
+				"turn-snapshot": "Turn review snapshots",
+				"worktree": "Worktree",
+				"worktree-leftover": "Leftover worktree folder"
 			},
 			"restore": {
 				"command": "To restore: {{command}}",

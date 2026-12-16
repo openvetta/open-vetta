@@ -1,3 +1,4 @@
+import { useWorktreeRemoval } from "@domains/conversation/components/worktree-cleanup";
 import { useProjectActions } from "@domains/project/hooks/useProjects";
 import type { StorageCandidate, StorageScan } from "@preload/api";
 import { useModelOptions } from "@shared/components/ModelSelect";
@@ -23,10 +24,11 @@ const CLEAN_ACTIONS = [
 	{ id: "interface", kinds: ["app-cache"] },
 	{ id: "dependencies", kinds: ["dependencies"] },
 	{ id: "snapshots", kinds: ["turn-snapshot"] },
+	{ id: "worktrees", kinds: ["worktree", "worktree-leftover"] },
 ] as const satisfies readonly { id: string; kinds: readonly StorageCandidate["kind"][] }[];
 type CleanActionId = (typeof CLEAN_ACTIONS)[number]["id"];
 
-const YOURS = ["conversations", "projects", "knowledge"] as const;
+const YOURS = ["conversations", "projects", "knowledge", "worktrees"] as const;
 
 const relativeTimeFormatters = new Map<string, Intl.RelativeTimeFormat>();
 
@@ -78,6 +80,7 @@ export function useStorageSettingsModel(): StorageSettingsViewProps {
 		if (targetSection) setTab(targetSection === SETTINGS_SECTION["storage-largest"].id ? "content" : "overview");
 	}
 	const setConfirm = useSetAtom(confirmDialogAtom);
+	const worktreeRemoval = useWorktreeRemoval();
 	const conversationCwd = useAtomValue(defaultConversationCwdAtom);
 	const runningSessions = useAtomValue(runningSessionPathsAtom);
 	const automationLinks = useAtomValue(automationSessionLinksAtom);
@@ -130,12 +133,39 @@ export function useStorageSettingsModel(): StorageSettingsViewProps {
 		};
 	}, [conversationCwd]);
 
+	/**
+	 * 收尾了的 worktree 走 worktree 删除流程，连同在里面运行的会话一起删（ADR-0172）；
+	 * 存储清理器不直接删它们。返回删掉的那些。
+	 */
+	const removeWorktrees = async (candidates: readonly StorageCandidate[]) => {
+		const removed: StorageCandidate[] = [];
+		for (const candidate of candidates) {
+			const plan = await worktreeRemoval.inspect({ worktreePath: `${scan?.home}/${candidate.path}` });
+			if (plan && !plan.running && (await worktreeRemoval.remove(plan, { quiet: true }))) removed.push(candidate);
+		}
+		return removed;
+	};
+
 	const clean = async (ids: string[]) => {
 		setCleaning(true);
 		setError(null);
 		setCleanResult(null);
 		try {
-			const result = await window.vetta.storage.clean(ids);
+			const byId = new Map(scan?.candidates.map((item) => [item.id, item]));
+			const worktrees = ids.flatMap((id) => {
+				const item = byId.get(id);
+				return item?.kind === "worktree" ? [item] : [];
+			});
+			const others = ids.filter((id) => byId.get(id)?.kind !== "worktree");
+			const removedWorktrees = await removeWorktrees(worktrees);
+			const cleaned = others.length > 0 ? await window.vetta.storage.clean(others) : null;
+			const result = {
+				freedBytes: (cleaned?.freedBytes ?? 0) + sumBytes(removedWorktrees),
+				items: [
+					...(cleaned?.items ?? []),
+					...worktrees.map((item) => ({ id: item.id, ok: removedWorktrees.includes(item) })),
+				],
+			};
 			const done = result.items.filter((item) => item.ok);
 			const freed = formatSize(result.freedBytes);
 			const skipped = result.items.length - done.length;
@@ -244,6 +274,10 @@ export function useStorageSettingsModel(): StorageSettingsViewProps {
 			label: t(`storage.groups.${id}`),
 			bytes: bytesOf(id),
 			...(id === "knowledge" ? { onOpen: () => void navigate({ to: "/knowledge" }) } : {}),
+			// 「内容」页只逐层列对话与项目；worktree 直接在文件管理器里看。
+			...(id === "worktrees"
+				? { onOpen: () => void window.vetta.shell.showItemInFolder(`${scan.home}/worktrees`) }
+				: {}),
 		}));
 		return {
 			totalBytes: contentBytes(scan),
