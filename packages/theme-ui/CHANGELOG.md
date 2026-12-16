@@ -13,6 +13,8 @@ All notable changes to `@vetta-org/theme-ui` are documented in this file.
 - `CodemodeSettingsSectionView` 拆出单行组件 `CodemodeSettingRowView`（与 `CodemodeSettingRowViewProps` 一同导出），可以把 Codemode 选项单独放进别的设置分组；`badgeLabel` 改为可选，新增 `rowTitle`、`border`。
 - `ProjectDetailPageView` 新增 `worktreeSection`：放在最近会话之后、项目说明之前，供 Git 项目放 worktree 管理区。
 - `StorageSettingsView` 的占用分类认得 `worktrees`，有自己的颜色。
+- `StorageSettingsView` 新增可选的 `autoCleanup`（类型 `StorageAutoCleanupView`，每项为 `StorageSettingSelectView`）：在概览页末尾放一组自动清理下拉设置，例如自动清理 worktree；不传时不显示。
+- `ExecutionHistoryView` 的执行记录摘要被截断时，悬停可以看到全文。
 - `InputField` 新增 `id`、`aria-invalid`、`aria-describedby`、`aria-errormessage`：可以绑定外部 `<label htmlFor>`，校验失败时就地标出错误。
 - 服务商图标新增 `cline`。
 
