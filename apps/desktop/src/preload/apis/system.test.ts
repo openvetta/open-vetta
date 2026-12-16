@@ -92,3 +92,25 @@ it("returns the MCP tool discovery result through the preload boundary", async (
 	await expect(api.mcp.listTools("remote", "/workspace/demo")).resolves.toEqual(tools);
 	expect(invoke).toHaveBeenCalledWith("vetta:mcp:list-tools", "remote", "/workspace/demo");
 });
+
+describe("createSystemApi dialog single-file picker contract", () => {
+	it("forwards select-file options through the select-file channel", async () => {
+		const invocations: unknown[][] = [];
+		const invoke = async (...args: unknown[]) => {
+			invocations.push(args);
+			return "C:\\Users\\me\\.ssh\\id_ed25519";
+		};
+		const api = createSystemApi({ invoke } as unknown as IpcRenderer, {} as WebUtils);
+		const options = {
+			title: "Choose Private Key",
+			defaultPath: "~/.ssh/id_ed25519",
+			filters: [
+				{ name: "Private Key Files", extensions: ["pem", "key", "ppk"] },
+				{ name: "All Files", extensions: ["*"] },
+			],
+		};
+
+		await expect(api.dialog.selectFile(options)).resolves.toBe("C:\\Users\\me\\.ssh\\id_ed25519");
+		expect(invocations).toEqual([["vetta:dialog:select-file", options]]);
+	});
+});
