@@ -66,6 +66,11 @@ class PluginViewMemory {
         failures[toolCallId] = Failure(message, build)
     }
 
+    /** Forgets the call's failure so its page is tried again (the card's retry action). */
+    fun clearFailure(toolCallId: String) {
+        failures.remove(toolCallId)
+    }
+
     companion object {
         fun build(hostVersion: String, revision: String): String = "$hostVersion/$revision"
     }
@@ -89,14 +94,21 @@ class PluginViewContext(
 fun PluginViewCard(tool: ToolCard, view: PluginView, context: PluginViewContext) {
     val build = PluginViewMemory.build(context.views.hostVersion, view.plugin.revision)
     val failure = context.memory.failure(tool.toolCallId, build)
-    // Bumped by the retry of a card that could not fetch its call.
+    // Bumped by the retry of a failed card, so the call is fetched again.
     var attempt by remember(tool.toolCallId) { mutableIntStateOf(0) }
     if (PluginToolCalls.isPending(tool)) {
         PluginViewPlaceholder(stringResource(Res.string.plugin_view_generating))
         return
     }
     if (failure != null) {
-        ToolCardView(tool, note = stringResource(Res.string.plugin_view_unavailable))
+        ToolCardView(
+            tool,
+            note = stringResource(Res.string.plugin_view_unavailable),
+            onRetry = {
+                context.memory.clearFailure(tool.toolCallId)
+                attempt++
+            },
+        )
         return
     }
     // The full call: events and history carry only a preview of the arguments.

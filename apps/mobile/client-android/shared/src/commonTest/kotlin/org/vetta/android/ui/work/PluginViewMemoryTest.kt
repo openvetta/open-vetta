@@ -27,6 +27,16 @@ class PluginViewMemoryTest {
     }
 
     @Test
+    fun clearingAFailureLetsThePageTryAgain() {
+        val memory = PluginViewMemory()
+        memory.fail("t1", build, "timeout")
+        memory.fail("t2", build, "timeout")
+        memory.clearFailure("t1")
+        assertNull(memory.failure("t1", build))
+        assertEquals("timeout", memory.failure("t2", build), "another call keeps its failure")
+    }
+
+    @Test
     fun remembersTheHeightPerCall() {
         val memory = PluginViewMemory()
         memory.setHeight("t1", 240f)

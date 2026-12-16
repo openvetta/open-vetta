@@ -216,7 +216,7 @@
     <string name="plugin_view_generating">正在生成视图…</string>
     <string name="plugin_view_loading">正在加载视图…</string>
     <string name="plugin_view_unavailable">这个视图暂时无法在手机上显示</string>
-    <string name="plugin_view_retry">重试</string>
+    <string name="plugin_view_retry">重新加载</string>
     <string name="pair_manual">手动输入地址</string>
     <string name="pair_manual_hint">输入电脑端显示的 IP 和端口，例如 192.168.1.20:43117</string>
     <string name="pair_manual_invalid">请输入形如 192.168.1.20:43117 的地址</string>
