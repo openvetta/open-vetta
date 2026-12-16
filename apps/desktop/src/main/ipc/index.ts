@@ -47,6 +47,7 @@ import { registerTerminalIpc } from "./terminal.js";
 import { registerThemesIpc } from "./themes.js";
 import { registerUpdaterIpc } from "./updater.js";
 import { registerWebhookIpc } from "./webhook.js";
+import { registerWorktreesIpc } from "./worktrees.js";
 
 interface IpcTeardown {
 	teardownBrowserCapture: () => void;
@@ -95,6 +96,7 @@ interface IpcTeardown {
 	teardownDiagnostics: () => void;
 	teardownOnboarding: () => void;
 	teardownRemotePairing: () => void;
+	teardownWorktrees: () => void;
 }
 
 export function registerAllIpc(
@@ -154,6 +156,7 @@ export function registerAllIpc(
 		teardownDiagnostics: registerDiagnosticsIpc(),
 		teardownOnboarding: registerOnboardingIpc(),
 		teardownRemotePairing: registerRemotePairingIpc(options.remoteAccessManager),
+		teardownWorktrees: registerWorktreesIpc(webContents),
 	};
 }
 
@@ -202,6 +205,7 @@ export function teardownAllIpc(teardown: IpcTeardown): void {
 	teardown.teardownDiagnostics();
 	teardown.teardownOnboarding();
 	teardown.teardownRemotePairing();
+	teardown.teardownWorktrees();
 }
 
 export { registerBatchTasksIpc } from "./batch-tasks.js";

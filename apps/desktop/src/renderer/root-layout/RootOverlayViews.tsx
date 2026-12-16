@@ -1,3 +1,5 @@
+import { RemovedWorktreeSessionStage } from "../domains/conversation/components/RemovedWorktreeSessionStage";
+import { WorktreeWrapUpStage } from "../domains/conversation/components/WorktreeWrapUpStage";
 import { FilePreviewDialog } from "../domains/file-preview/components/FilePreviewDialog";
 import { KnowledgeDropOverlay } from "../domains/knowledge-base/components/KnowledgeDropOverlay";
 import { PluginGlobalSlotHost } from "../domains/plugins/components/PluginGlobalSlotHost";
@@ -70,6 +72,8 @@ export function RootOverlayViews(): JSX.Element {
 			<ThemedSchedulerExecutionApproval />
 			<PluginGlobalSlotHost />
 			<SpaceEditorDialog />
+			<RemovedWorktreeSessionStage />
+			<WorktreeWrapUpStage />
 			<ThemedKnowledgeDropOverlay />
 			<ThemedToaster />
 			{/* 首次启动引导：盖在其它 overlay 之上；完成后写 localStorage 并通知 SidebarTour */}

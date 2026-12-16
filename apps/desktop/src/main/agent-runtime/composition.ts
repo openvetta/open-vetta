@@ -219,7 +219,10 @@ export function createDesktopRuntimeComposition(): DesktopRuntimeComposition {
 				codemodeSandboxAssets: resolveCodemodeSandboxAssets(),
 				readSessionAssistancePreference: async (operation) => {
 					const { sessionAssistance } = await readDesktopConfig();
-					return operation === "title.generate" ? sessionAssistance?.title : sessionAssistance?.promptPrediction;
+					// 分支命名和标题一样是一次性的短输出，跟随标题的模型设置。
+					return operation === "next-prompts.generate"
+						? sessionAssistance?.promptPrediction
+						: sessionAssistance?.title;
 				},
 				createPromptRuntimeSources: createDesktopPromptRuntimeSources,
 				createPluginRuntime: () => getDesktopCodingAgentPluginRuntimeSource(),

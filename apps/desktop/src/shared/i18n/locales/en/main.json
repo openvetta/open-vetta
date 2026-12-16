@@ -125,5 +125,9 @@
 	},
 	"runtime": {
 		"noAvailableModel": "No model is available, so this conversation can't continue yet. Add a model provider in Settings, or connect Vetta in Magpie, then try again."
+	},
+	"dialog": {
+		"selectFiles": "Select Files",
+		"selectFile": "Select File"
 	}
 }

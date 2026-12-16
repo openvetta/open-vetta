@@ -1,6 +1,7 @@
 # 发布说明（Release Notes）
 
-每个桌面端版本一个文件，命名为 `v<major>.<minor>.<patch>.md`，例如 `v0.6.14.md`。
+每个桌面端版本一个文件，命名为 `v<major>.<minor>.<patch>.md`，例如 `v0.6.14.md`；
+版本号以 `apps/desktop/package.json` 的 `version` 为准。
 `desktop-release` 工作流发布 GitHub Release 时直接把对应文件作为 Release 正文，
 同时它会被打进安装包，用户在应用内「本版本功能」里读到的也是同一份内容。
 
@@ -13,6 +14,16 @@
 开发期的记录留在该留的地方：commit 标题与正文（为什么改）、PR 模板里的
 「What users will see」、ADR。发版前按这些原料一次性写出整版说明，才能合并同类、
 按用户看到的区域归组、把内部术语换成用户语言；逐条追写只会得到流水账。
+
+开发期要做的（开发者与 Agent 都适用）：
+
+- commit 标题概括单一变更，正文写清「为什么」。
+- PR 按模板填写「What users will see」与 Surface area。新增、修正、改动用户可感知的行为，
+  以及合并 PR、关闭 issue，都要能在 commit 正文或 PR 里读到一句用户语言，不能只留
+  `fix: 修一下` 这类标题。
+- 破坏性变更、需要用户动手的迁移（重新登录、配置迁移、旧项目要重开）在 PR 里显式标注，
+  发版时进「升级注意」。
+- 动说明文件前先用 `--status` 看状态标记，只有 `unreleased` 能写（见下文「发布状态标记」）。
 
 开新版本时 `release-version.mjs --start-next` 会建好带结构与 Footer 的空骨架，
 定稿门禁会拦住没写条目的版本，所以「先空着」不会漏。

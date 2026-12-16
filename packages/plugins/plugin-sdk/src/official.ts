@@ -466,6 +466,13 @@ export interface PluginOfficialSessionRunningEvent {
 	sessionPath: string;
 	running: boolean;
 	sessionId?: string;
+	/**
+	 * 会话的工作目录，与这个会话成为当前会话时 `ConversationState.cwd` 相同。只有用户在桌面端
+	 * 打开过的交互会话才有；旧宿主不提供。
+	 */
+	cwd?: string;
+	/** `running: false` 时这一轮怎么结束的：正常结束、被用户中断或出错。旧宿主不提供。 */
+	reason?: "agent_end" | "aborted" | "error";
 }
 
 /**

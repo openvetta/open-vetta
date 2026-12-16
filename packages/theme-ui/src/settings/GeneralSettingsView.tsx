@@ -14,9 +14,7 @@ export interface GeneralSettingsViewLabels {
 	readonly workspaceTitle: string;
 	readonly workspaceDescription: string;
 	readonly sandboxTitle: string;
-	readonly sandboxDescription: string;
 	readonly linkOpenTarget: string;
-	readonly linkOpenTargetDescription: string;
 	readonly linkOpenTargetBuiltin: string;
 	readonly linkOpenTargetSystem: string;
 	readonly debugMode: string;
@@ -107,7 +105,7 @@ export function GeneralSettingsView({
 						</button>
 					</div>
 				</SettingRow>
-				<SettingRow title={labels.sandboxTitle} description={labels.sandboxDescription}>
+				<SettingRow title={labels.sandboxTitle}>
 					<MotionSelect
 						value={executionMode}
 						onValueChange={onExecutionModeChange}
@@ -122,7 +120,7 @@ export function GeneralSettingsView({
 						]}
 					/>
 				</SettingRow>
-				<SettingRow title={labels.linkOpenTarget} description={labels.linkOpenTargetDescription} border={false}>
+				<SettingRow title={labels.linkOpenTarget} border={false}>
 					<MotionSelect
 						value={linkOpenTarget}
 						onValueChange={(value) => onLinkOpenTargetChange(value === "system" ? "system" : "builtin")}

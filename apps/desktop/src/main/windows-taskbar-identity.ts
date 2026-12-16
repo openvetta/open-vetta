@@ -16,6 +16,11 @@ export const WINDOWS_APP_USER_MODEL_ID = "com.vetta.desktop";
 
 const EXECUTABLE_NAME = "Vetta.exe";
 
+// shell.readShortcutLink 遇到属性类型不规范的快捷方式会触发 Chromium 的 NOTREACHED，主进程当场崩溃、
+// try/catch 拦不住（openvetta/open-vetta#140）。只能按文件名筛出可能属于 Vetta 的快捷方式再读，
+// 别的程序的一律不碰。旧版本从任务栏固定出来的可能叫 Electron.lnk。
+const PINNED_SHORTCUT_NAME = /^(?:vetta|electron).*\.lnk$/i;
+
 export interface WindowsInstallPaths {
 	execPath: string;
 	localAppData: string;
@@ -192,8 +197,7 @@ export function initWindowsTaskbarIdentity(): { sync(): Promise<void> } | undefi
 			"User Pinned",
 			"TaskBar",
 		);
-		// 旧版本固定出来的快捷方式可能叫 Electron.lnk，任务栏目录不能按名字筛。
-		await repairShortcutsIn(pinnedDir, /\.lnk$/i, launcher, icon);
+		await repairShortcutsIn(pinnedDir, PINNED_SHORTCUT_NAME, launcher, icon);
 		await repairShortcutsIn(startMenuDir, /\.lnk$/i, launcher, icon);
 		await repairShortcutsIn(app.getPath("desktop"), /vetta.*\.lnk$/i, launcher, icon);
 	};

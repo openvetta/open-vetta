@@ -86,6 +86,40 @@ export class CodingAgentSessionAssistanceRuntime {
 		});
 	}
 
+	async generateBranchName(userText: string): Promise<string | null> {
+		const trimmed = userText.trim().slice(0, 800);
+		if (!trimmed) return null;
+		const promptText =
+			`Name a git branch for the task below.\n` +
+			`Rules:\n` +
+			`- 2 to 5 lowercase English words joined by hyphens, such as fix-login-timeout or add-dark-mode. Translate the task into English if it is written in another language.\n` +
+			`- Say what the change does. No prefix such as feature/, no ticket numbers, no dates.\n` +
+			`- Output the name itself only.\n\n` +
+			`<task>\n${trimmed}\n</task>`;
+
+		return this.runWithFailover("branch-name.generate", async ({ model, apiKey, reasoning }) => {
+			const stream = await (this.options.streamFn ?? streamSimple)(
+				model,
+				{
+					systemPrompt: "You name git branches. Output exactly one kebab-case branch name and nothing else.",
+					messages: [
+						{
+							role: "user" as const,
+							content: [{ type: "text" as const, text: promptText }],
+							timestamp: this.now(),
+						},
+					],
+				},
+				{ apiKey, maxTokens: 128, reasoning, sessionId: this.options.readSessionId() },
+			);
+			const response = await stream.result();
+			if (response.stopReason === "error") {
+				throw toModelFailure(normalizeAssistantMessageError(response, model));
+			}
+			return sanitizeBranchSlug(readText(response.content) || readThinking(response.content)) || null;
+		});
+	}
+
 	async generateNextPrompts(conversation: string): Promise<readonly string[]> {
 		const trimmed = conversation.trim().slice(0, 4000);
 		if (!trimmed) return [];
@@ -286,6 +320,26 @@ export function sanitizeAutoTitle(raw: string): string {
 	}
 	const trimTail = (text: string) => text.replace(/[^\p{L}\p{N}]+$/u, "");
 	return trimTail(chars.slice(0, keep).join("")) || trimTail(chars.slice(0, end).join(""));
+}
+
+const BRANCH_SLUG_MAX = 48;
+
+/** 模型给的分支名收成 `a-b-c`：取最后一行，只留小写字母、数字与短横线，过长时按词截断。 */
+export function sanitizeBranchSlug(raw: string): string {
+	const lines = raw.split(/\r?\n/).filter((line) => line.trim().length > 0);
+	const last = lines[lines.length - 1] ?? "";
+	const name = last.trim().replace(/^.*\//, "");
+	const words = name
+		.toLowerCase()
+		.split(/[^a-z0-9]+/)
+		.filter(Boolean);
+	let slug = "";
+	for (const word of words) {
+		const next = slug ? `${slug}-${word}` : word;
+		if (next.length > BRANCH_SLUG_MAX) break;
+		slug = next;
+	}
+	return /[a-z]/.test(slug) ? slug : "";
 }
 
 /** 侧边栏标题的视觉宽度预算：中日韩/全角字符记 2，其余记 1，约等于 20 个汉字或 40 个英文字符。 */

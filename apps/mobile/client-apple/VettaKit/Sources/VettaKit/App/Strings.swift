@@ -85,6 +85,19 @@ public enum L10n {
 		}
 	}
 
+	/// The desktop's workspaces in the project picker.
+	public enum Space {
+		public static var main: String { tr("space.main") }
+		public static var title: String { tr("space.title") }
+		public static var allInSpace: String { tr("space.allInSpace") }
+
+		/// A workspace's name; the main one has none of its own.
+		public static func name(_ workspace: Workspace) -> String { workspace.name ?? main }
+
+		/// "Work · Conversation": a workspace's conversations, named once there is more than one workspace.
+		public static func conversations(in workspace: Workspace) -> String { "\(name(workspace)) · \(Home.conversation)" }
+	}
+
 	/// The task board and its summary on New Session.
 	public enum Board {
 		public static var empty: String { tr("board.empty") }
@@ -122,6 +135,9 @@ public enum L10n {
 		public static var delete: String { tr("session.delete") }
 		public static var deleteTitle: String { tr("session.deleteTitle") }
 		public static var deleteMessage: String { tr("session.deleteMessage") }
+		public static func worktree(_ branch: String) -> String { tr("session.worktree \(branch)") }
+		public static var worktreeRemoved: String { tr("session.worktreeRemoved") }
+		public static var worktreeRemovedMessage: String { tr("session.worktreeRemovedMessage") }
 	}
 
 	public enum Skills {
@@ -210,8 +226,8 @@ public enum L10n {
 		public static var attachSkillsHint: String { tr("chat.attachSkillsHint") }
 		public static var attachRecent: String { tr("chat.attachRecent") }
 		public static var cameraUnavailable: String { tr("chat.cameraUnavailable") }
-		public static var dictationHint: String { tr("chat.dictationHint") }
-		public static var dictationCancel: String { tr("chat.dictationCancel") }
+		public static var dictate: String { tr("chat.dictate") }
+		public static var dictationDone: String { tr("chat.dictationDone") }
 		public static var dictationListening: String { tr("chat.dictationListening") }
 		public static var dictationDenied: String { tr("chat.dictationDenied") }
 		public static var dictationUnavailable: String { tr("chat.dictationUnavailable") }

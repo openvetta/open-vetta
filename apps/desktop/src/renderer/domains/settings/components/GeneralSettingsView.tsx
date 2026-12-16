@@ -35,9 +35,7 @@ export function GeneralSettingsView({ model }: GeneralSettingsViewProps): JSX.El
 				sectionTitle: model.labels.sections.notifications,
 				labels: {
 					systemNotifications: model.labels.systemNotifications,
-					systemNotificationsDescription: model.labels.systemNotificationsDescription,
 					soundNotifications: model.labels.notificationSound,
-					soundNotificationsDescription: model.labels.notificationSoundDescription,
 					soundTiming: model.labels.notificationSoundTiming,
 					soundPicker: model.labels.notificationSoundPicker,
 					soundPickerDescription: model.labels.notificationSoundPickerDescription,

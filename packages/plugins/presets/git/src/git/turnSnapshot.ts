@@ -15,6 +15,7 @@ import {
 	type SnapshotRepo,
 	snapshotGit,
 } from "./snapshotRepo";
+import { type FileSource, type PathChange, parseRawTreeDiff } from "./turnAttribution";
 import type { ChangeEntry } from "./types";
 
 /**
@@ -50,6 +51,13 @@ export interface TurnFileChange extends ChangeEntry {
 	binary: boolean;
 	/** A large file the shadow snapshot left out: its content is unknown, so it cannot be put back. */
 	skipped?: boolean;
+	/**
+	 * Who made the change, when it was not (only) this conversation's tools:
+	 * `mixed` files were also changed by something else during the turn, `other`
+	 * files only by something else. Absent means the turn's own, which is also
+	 * how reviews saved before attribution existed read back.
+	 */
+	source?: Exclude<FileSource, "turn">;
 }
 
 async function snapshotIndexFile(root: string): Promise<string> {
@@ -205,6 +213,14 @@ export async function diffSnapshots(repo: SnapshotRepo, before: string, after: s
 		const change: TurnFileChange = { ...entry, additions: c?.additions ?? 0, deletions: c?.deletions ?? 0, binary: c?.binary ?? false };
 		return skipped.has(entry.path) ? { ...change, binary: true, skipped: true } : change;
 	});
+}
+
+/** Every path that differs between two snapshots, with its blob on each side (renames split). */
+export async function pathChanges(repo: SnapshotRepo, before: string, after: string): Promise<PathChange[]> {
+	if (before === after) return [];
+	const res = await snapshotGit(repo, ["-c", "core.quotePath=false", "diff-tree", "-r", "-z", "--raw", "--no-renames", before, after]);
+	if (res.exitCode !== 0) throw failure(res, "diff-tree");
+	return parseRawTreeDiff(res.stdout);
 }
 
 /**

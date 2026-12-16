@@ -53,6 +53,7 @@ public final class AppModel {
 	static let preferencesKey = "vetta.preferences"
 	static let deviceIdKey = "vetta.device.id"
 	static let projectsKeyPrefix = "vetta.projects."
+	static let spacesKeyPrefix = "vetta.spaces."
 	static let modelsKeyPrefix = "vetta.models."
 	static let lastModelKeyPrefix = "vetta.lastModel."
 
@@ -70,6 +71,8 @@ public final class AppModel {
 	/// The desktop's project list, the conversation bucket first. Kept across
 	/// launches so filtering by kind works before the link comes up.
 	public private(set) var projects: [RemoteProjectSummary] = []
+	/// The desktop's custom workspaces, kept with `projects`; empty from a desktop without any.
+	public private(set) var spaces: [RemoteSpace] = []
 	/// Models each opened session may switch to, fetched on demand.
 	public private(set) var models: [String: [RemoteModelOption]] = [:]
 	/// Models a new session may start with, kept across launches; see `loadNewSessionModels`.
@@ -122,6 +125,8 @@ public final class AppModel {
 	}
 
 	public var online: Bool { link.isUsable }
+
+	public var workspaces: Workspaces { Workspaces(spaces) }
 
 	public var conversationCwd: String? { projects.first(where: \.isConversation)?.cwd }
 
@@ -247,6 +252,7 @@ public final class AppModel {
 			pairingStore.revoke(key)
 			platform.cache.clearDesktop(key)
 			platform.settings.remove(Self.projectsKeyPrefix + key)
+			platform.settings.remove(Self.spacesKeyPrefix + key)
 			platform.settings.remove(Self.modelsKeyPrefix + key)
 			platform.settings.remove(Self.lastModelKeyPrefix + key)
 		}
@@ -256,6 +262,7 @@ public final class AppModel {
 		sessions = []
 		sessionsLoaded = false
 		projects = []
+		spaces = []
 		models = [:]
 		newSessionModels = []
 		skillCatalogs = [:]
@@ -305,6 +312,7 @@ public final class AppModel {
 		sessions = cached
 		sessionsLoaded = !cached.isEmpty
 		projects = loadProjects(key)
+		spaces = loadSpaces(key)
 		models = [:]
 		newSessionModels = cachedNewSessionModels(key)
 		skillCatalogs = [:]
@@ -545,8 +553,12 @@ public final class AppModel {
 			let list = RemoteAPI.readProjectSummaries(result)
 			guard !list.isEmpty else { return }
 			projects = list
+			spaces = RemoteAPI.readSpaces(result)
 			if let key = desktopKey, let data = try? JSONEncoder().encode(list), let text = String(data: data, encoding: .utf8) {
 				platform.settings.set(Self.projectsKeyPrefix + key, text)
+				if let data = try? JSONEncoder().encode(spaces), let text = String(data: data, encoding: .utf8) {
+					platform.settings.set(Self.spacesKeyPrefix + key, text)
+				}
 			}
 		} catch {
 			if !(error is LinkOfflineError) { reportError(error) }
@@ -556,6 +568,11 @@ public final class AppModel {
 	private func loadProjects(_ desktopKey: String) -> [RemoteProjectSummary] {
 		guard let text = platform.settings.get(Self.projectsKeyPrefix + desktopKey) else { return [] }
 		return (try? JSONDecoder().decode([RemoteProjectSummary].self, from: Data(text.utf8))) ?? []
+	}
+
+	private func loadSpaces(_ desktopKey: String) -> [RemoteSpace] {
+		guard let text = platform.settings.get(Self.spacesKeyPrefix + desktopKey) else { return [] }
+		return (try? JSONDecoder().decode([RemoteSpace].self, from: Data(text.utf8))) ?? []
 	}
 
 	/// Fetches the session's history, except right after `startSession`: the desktop
@@ -732,19 +749,18 @@ public final class AppModel {
 		}
 	}
 
-	/// Sends a prompt; with no session a new one is created first, in `projectCwd`
-	/// or, without one, in the desktop's conversations. Attachments are uploaded one
+	/// Sends a prompt; with no session a new one is created first, at `target`. Attachments are uploaded one
 	/// per request first. `modelKey` and `thinkingLevel` configure a newly created session before the prompt.
 	/// Returns the session that received it, or nil when nothing was sent.
 	@discardableResult
-	public func sendPrompt(_ sessionId: String?, _ text: String, projectCwd: String? = nil, modelKey: String? = nil, thinkingLevel: String? = nil, attachments: [PromptAttachment] = []) async -> String? {
+	public func sendPrompt(_ sessionId: String?, _ text: String, target newSessionTarget: SessionTarget = .mainConversation, modelKey: String? = nil, thinkingLevel: String? = nil, attachments: [PromptAttachment] = []) async -> String? {
 		let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
 		guard !trimmed.isEmpty else { return nil }
 		do {
 			var target = sessionId
 			if target == nil {
 				rememberModel(ModelChoice(modelKey: modelKey, thinkingLevel: thinkingLevel))
-				let created = try await createSession(projectCwd: projectCwd)
+				let created = try await createSession(newSessionTarget.normalized(workspaces))
 				// A failed switch is reported; the prompt still goes out on the default model.
 				await configure(created, modelKey: modelKey, thinkingLevel: thinkingLevel)
 				target = created
@@ -765,7 +781,7 @@ public final class AppModel {
 	/// `onFailure` runs when the prompt did not go out. Nil when there is no text.
 	public func startSession(
 		_ text: String,
-		projectCwd: String? = nil,
+		target: SessionTarget = .mainConversation,
 		modelKey: String? = nil,
 		thinkingLevel: String? = nil,
 		attachments: [PromptAttachment] = [],
@@ -787,7 +803,7 @@ public final class AppModel {
 		Task {
 			defer { startingSessions.remove(localId) }
 			do {
-				let target = try await createSession(projectCwd: projectCwd)
+				let target = try await createSession(target.normalized(workspaces))
 				// Hand the chat over before anything is sent, so the desktop's events land in it.
 				transcripts[target] = transcripts.removeValue(forKey: localId)
 				startedSessions[localId] = target
@@ -809,8 +825,11 @@ public final class AppModel {
 	/// Whether the first prompt of a session started with `startSession` is still on its way.
 	public func isStarting(_ sessionId: String) -> Bool { startingSessions.contains(sessionId) }
 
-	private func createSession(projectCwd: String?) async throws -> String {
-		let payload: JSONValue? = projectCwd.map { ["projectCwd": .string($0)] }
+	private func createSession(_ target: SessionTarget) async throws -> String {
+		let payload: JSONValue? = switch target {
+		case let .project(cwd): ["projectCwd": .string(cwd)]
+		case .conversation: target.createSpaceId.map { ["spaceId": .string($0)] }
+		}
 		let created = try await requireManager().request(.sessionCreate, payload: payload)
 		guard let session = RemoteAPI.readSessionSummary(created?["session"]) else {
 			throw RemoteRequestError("session.create returned no session")

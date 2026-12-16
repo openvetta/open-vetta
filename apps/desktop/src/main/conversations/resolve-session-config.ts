@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { VETTA_CLI_GUIDANCE } from "@vetta/coding-agent/cli-guidance";
 import { createCodingAgentRuntimeSessionSelection } from "@vetta/coding-agent/composition";
 import type { AgentConfigurationSelection, ConversationScenario } from "@vetta/coding-agent/profile";
@@ -6,8 +7,11 @@ import type {
 	CodingAgentRuntimeToolRegistration,
 } from "@vetta/coding-agent/runtime";
 import type { SessionConfig } from "@vetta/runtime-core";
+import { WORKTREE_REMOVED_ERROR } from "../../shared/worktrees-ipc.js";
 import { DEFAULT_AGENT_MODE } from "../agent-modes/index.js";
 import { allowProjectRoot, readDesktopConfig } from "../ipc/fs.js";
+import { resolveWorktreeSessionCwd } from "../worktrees/worktree-service.js";
+import { projectCwdForWorktreeSession } from "../worktrees/worktree-state.js";
 import { type DesktopAgentMode, LEGACY_SESSION_AGENT_MODE, readSessionAgentMode } from "./session-agent-mode-store.js";
 import {
 	ensureConversationSubCwd,
@@ -30,6 +34,12 @@ export interface DesktopCodingAgentSessionConfig extends SessionConfig {
 	 * 与 systemPromptVolatileAddon 后再进来，渲染层无从自述能力。
 	 */
 	readonly agentProfileId?: string;
+	/**
+	 * 新会话在这个 worktree 里运行（ADR-0172）。会话记录仍按 `cwd`（项目目录）存，运行目录是
+	 * worktree 里与项目对应的那个目录；主进程先确认它是项目所在仓库的 worktree。恢复会话时忽略，
+	 * 运行目录从会话文件头读回。
+	 */
+	readonly worktreePath?: string;
 	readonly appendSystemPrompt?: string;
 	readonly systemPromptCachePrefixAddon?: string;
 	readonly systemPromptVolatileAddon?: string;
@@ -75,7 +85,21 @@ export async function resolveDesktopSessionConfig(
 	allowProjectRoot(requestedCwd);
 	const injectedSessionDir = config?.sessionDir ?? resolveSessionDirForCwd(requestedCwd);
 	const cwdFromExistingHeader = config?.sessionPath ? await readSessionCwdFromHeader(config.sessionPath) : undefined;
-	const effectiveCwd = cwdFromExistingHeader ?? (await ensureConversationSubCwd(requestedCwd)) ?? requestedCwd;
+	// 运行目录是一个已删除的 worktree：不能像别的目录那样 mkdir 出一个空目录接着跑。报错由界面认出来，
+	// 回到项目并说明原因。
+	if (
+		cwdFromExistingHeader &&
+		!existsSync(cwdFromExistingHeader) &&
+		projectCwdForWorktreeSession(cwdFromExistingHeader)
+	) {
+		throw new Error(`${WORKTREE_REMOVED_ERROR}${cwdFromExistingHeader}`);
+	}
+	const worktreeCwd =
+		!cwdFromExistingHeader && config?.worktreePath
+			? await resolveWorktreeSessionCwd(requestedCwd, config.worktreePath)
+			: undefined;
+	const effectiveCwd =
+		cwdFromExistingHeader ?? worktreeCwd ?? (await ensureConversationSubCwd(requestedCwd)) ?? requestedCwd;
 	await ensureSessionWorkingCwd(effectiveCwd);
 	if (effectiveCwd !== requestedCwd) {
 		allowProjectRoot(effectiveCwd);
@@ -99,6 +123,7 @@ export async function resolveDesktopSessionConfig(
 		scenario: _scenario,
 		agentMode: _agentMode,
 		agentProfileId: _agentProfileId,
+		worktreePath: _worktreePath,
 		appendSystemPrompt: _appendSystemPrompt,
 		systemPromptCachePrefixAddon: _systemPromptCachePrefixAddon,
 		systemPromptVolatileAddon: _systemPromptVolatileAddon,

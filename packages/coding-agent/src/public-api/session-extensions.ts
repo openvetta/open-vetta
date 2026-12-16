@@ -68,6 +68,7 @@ export {
 	readCodingAgentPlanModeObservation,
 } from "../features/plan-mode/plan-mode-session-extension-contract.js";
 export {
+	CODING_AGENT_BRANCH_NAME_GENERATE,
 	CODING_AGENT_NEXT_PROMPT_SUGGESTIONS,
 	CODING_AGENT_SESSION_TITLE_GENERATE,
 	type CodingAgentSessionTitleRequest,

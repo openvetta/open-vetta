@@ -191,7 +191,10 @@
 			"clearClawTitle": "Clear Claw records",
 			"clearClawMessage": "This will delete {{count}} Claw record(s) while keeping artifacts. This cannot be undone.",
 			"clearConfirm": "Clear",
-			"deleteBoundSessionHint": "The automation \"{{task}}\" runs in this session. Deleting it pauses that automation until you pick another session."
+			"deleteBoundSessionHint": "The automation \"{{task}}\" runs in this session. Deleting it pauses that automation until you pick another session.",
+			"deleteWorktree": "Also remove the worktree ({{branch}})",
+			"deleteWorktreeDirty": "Also remove the worktree ({{branch}}); its uncommitted changes will be lost",
+			"deleteWorktreeFailed": "Couldn't remove the worktree"
 		},
 		"time": {
 			"justNow": "now",
@@ -350,7 +353,21 @@
 		"emptyFileTitle": "No {{file}} yet",
 		"emptyFileHint": "Switch to edit mode to create and save instructions.",
 		"startEditing": "Start writing",
-		"quickSave": "Quick save"
+		"quickSave": "Quick save",
+		"worktrees": {
+			"title": "Worktrees",
+			"create": "New worktree",
+			"createDescription": "Created now, under ~/.vetta/worktrees.",
+			"empty": "No worktrees yet. Create one so a session can work in its own directory, apart from the project directory.",
+			"changed": "{{count}} uncommitted files",
+			"clean": "No uncommitted changes",
+			"ahead": "{{count}} commits ahead",
+			"sessions": "{{count}} sessions",
+			"external": "Created outside Vetta",
+			"newSession": "New session here",
+			"more": "More actions",
+			"created": "Created worktree {{branch}}"
+		}
 	},
 	"exportDialog": {
 		"title": "Export project",

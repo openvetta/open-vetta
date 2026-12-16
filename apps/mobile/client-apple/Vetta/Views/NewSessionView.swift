@@ -6,8 +6,8 @@ import VettaKit
 struct NewSessionView: View {
 	@Environment(AppModel.self) private var model
 	@Environment(Router.self) private var router
-	/// `nil` starts in the desktop's conversations.
-	@State private var projectCwd: String?
+	/// Where the session starts: a project, or a workspace's conversations.
+	@State private var target: SessionTarget
 	/// Empty keeps the desktop's default model and thinking level.
 	@State private var modelChoice = ModelChoice()
 	@State private var pickingModel = false
@@ -16,8 +16,8 @@ struct NewSessionView: View {
 	@State private var pageWidth: CGFloat = 0
 	@State private var keyboardUp = false
 
-	init(projectCwd: String? = nil) {
-		_projectCwd = State(initialValue: projectCwd)
+	init(target: SessionTarget = .mainConversation) {
+		_target = State(initialValue: target)
 	}
 
 	private var offline: Bool { LinkIndicator(model.link) == .offline }
@@ -50,10 +50,14 @@ struct NewSessionView: View {
 			}
 			router.failedStart = nil
 			draft = start.draft
-			projectCwd = start.projectCwd
+			target = start.target
 			modelChoice = start.modelChoice
 		}
 		// A remembered model the desktop has since dropped falls back to its default.
+		// A workspace the desktop has since dropped falls back to the main one.
+		.onChange(of: model.spaces) {
+			target = target.normalized(model.workspaces)
+		}
 		.onChange(of: model.newSessionModels) { _, options in
 			modelChoice = modelChoice.available(in: options)
 		}
@@ -100,7 +104,7 @@ struct NewSessionView: View {
 		.safeAreaInset(edge: .bottom, spacing: 0) {
 			Group {
 				if model.online {
-					ChatInputBar(draft: $draft, placeholder: L10n.Chat.composerPlaceholder, skillScope: projectCwd) { sent in
+					ChatInputBar(draft: $draft, placeholder: L10n.Chat.composerPlaceholder, skillScope: target.projectCwd) { sent in
 						send(sent)
 					}
 				} else {
@@ -148,18 +152,27 @@ struct NewSessionView: View {
 	}
 
 	private var locationMenu: some View {
-		let name = projectCwd.map(projectName) ?? L10n.Home.conversation
+		let name = targetName
 		return Button { pickingProject = true } label: {
-			MenuChip(symbol: projectCwd == nil ? "bubble.left" : "folder", text: name)
+			MenuChip(symbol: target.projectCwd == nil ? "bubble.left" : "folder", text: name)
 		}
 		.buttonStyle(.glass)
 		.accessibilityLabel(L10n.NewSession.location)
 		.accessibilityValue(name)
 		.accessibilityIdentifier("newSession.location")
 		.sheet(isPresented: $pickingProject) {
-			ProjectSheet(selection: projectCwd.map(ProjectScope.project) ?? .conversations) { scope in
-				if case let .project(cwd) = scope { projectCwd = cwd } else { projectCwd = nil }
+			ProjectSheet(selection: target.scope) { scope in
+				target = SessionTarget(scope)
 			}
+		}
+	}
+
+	/// A project's name, or the conversations, with their workspace once there are several.
+	private var targetName: String {
+		switch target {
+		case let .project(cwd): projectName(cwd)
+		case let .conversation(spaceId):
+			model.workspaces.hasCustom ? L10n.Space.conversations(in: model.workspaces.workspace(spaceId)) : L10n.Home.conversation
 		}
 	}
 
@@ -171,11 +184,11 @@ struct NewSessionView: View {
 
 	/// Opens the chat at once; the desktop creates the session behind it.
 	private func send(_ sent: PromptDraft) {
-		let start = NewSessionStart(draft: sent, projectCwd: projectCwd, modelChoice: modelChoice)
+		let start = NewSessionStart(draft: sent, target: target, modelChoice: modelChoice)
 		var localId = ""
 		guard let id = model.startSession(
 			sent.promptText,
-			projectCwd: projectCwd,
+			target: target,
 			modelKey: modelChoice.modelKey,
 			thinkingLevel: modelChoice.thinkingLevel,
 			attachments: sent.attachments,
@@ -189,7 +202,7 @@ struct NewSessionView: View {
 /// New Session's choices, kept to put back if starting the session fails.
 struct NewSessionStart {
 	var draft: PromptDraft
-	var projectCwd: String?
+	var target: SessionTarget
 	var modelChoice: ModelChoice
 }
 

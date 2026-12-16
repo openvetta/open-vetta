@@ -25,6 +25,8 @@ import { snapshotFileDiff } from "../src/git/turnSnapshot";
 
 /** A project directory under no version control git knows about (an SVN checkout, say). */
 let root: string;
+/** The review the conversation `id` sees in the fixture directory. */
+const reviewOf = (id = "s1") => getTurnReview({ id, cwd: root });
 /** Stands in for the user's home: shadow repositories go to `<home>/.vetta/turn-snapshots`. */
 let home: string;
 const storageFiles = new Map<string, string>();
@@ -112,19 +114,19 @@ describe("turn review in a directory that is not a Git repository", () => {
 		rmSync(join(root, "gone.ts"));
 		await endTurn();
 
-		const review = getTurnReview(root);
+		const review = reviewOf();
 		expect(review?.repo.kind).toBe("shadow");
 		expect(review?.files.map((file) => `${file.code} ${file.path}`).sort()).toEqual(["A fresh.ts", "D gone.ts", "M app.ts"]);
 		const app = review!.files.find((file) => file.path === "app.ts")!;
 		expect(await snapshotFileDiff(review!.repo, review!.before, review!.after, app)).toContain("+changed");
 
 		const all = review!.files.map((file) => file.path);
-		expect(await applyTurnFiles(root, all, "revert")).toEqual({ status: "done" });
+		expect(await applyTurnFiles("s1", all, "revert")).toEqual({ status: "done" });
 		expect(read("app.ts")).toBe("one\ntwo\nthree\n");
 		expect(read("gone.ts")).toBe("bye\n");
 		expect(existsSync(join(root, "fresh.ts"))).toBe(false);
 
-		expect(await applyTurnFiles(root, all, "restore")).toEqual({ status: "done" });
+		expect(await applyTurnFiles("s1", all, "restore")).toEqual({ status: "done" });
 		expect(read("app.ts")).toBe("one\nchanged\nthree\n");
 		expect(read("fresh.ts")).toBe("brand new\n");
 		expect(existsSync(join(root, "gone.ts"))).toBe(false);
@@ -141,7 +143,7 @@ describe("turn review in a directory that is not a Git repository", () => {
 		write("src/feature.ts", "export {};\n");
 		await endTurn();
 
-		expect(getTurnReview(root)?.files.map((file) => file.path)).toEqual(["src/feature.ts"]);
+		expect(reviewOf()?.files.map((file) => file.path)).toEqual(["src/feature.ts"]);
 	});
 
 	it("lists a new large file but never stores it, so it cannot be put back", async () => {
@@ -150,12 +152,12 @@ describe("turn review in a directory that is not a Git repository", () => {
 		write("app.ts", "edited\n");
 		await endTurn();
 
-		const review = getTurnReview(root)!;
+		const review = reviewOf()!;
 		const video = review.files.find((file) => file.path === "assets/video.bin");
 		expect(video).toMatchObject({ code: "A", skipped: true });
-		expect(await applyTurnFiles(root, ["assets/video.bin"], "revert")).toEqual({ status: "done" });
+		expect(await applyTurnFiles("s1", ["assets/video.bin"], "revert")).toEqual({ status: "done" });
 		expect(existsSync(join(root, "assets/video.bin"))).toBe(true);
-		expect(getTurnReview(root)?.reverted.has("assets/video.bin")).toBe(false);
+		expect(reviewOf()?.reverted.has("assets/video.bin")).toBe(false);
 		// Its bytes never stay in the store.
 		expect(Number(/size: (\d+)/.exec(shadowGit("count-objects", "-v"))?.[1]) * 1024).toBeLessThan(SHADOW_LARGE_FILE_BYTES);
 
@@ -164,14 +166,14 @@ describe("turn review in a directory that is not a Git repository", () => {
 		write("assets/video.bin", Buffer.alloc(SHADOW_LARGE_FILE_BYTES + 1, 8));
 		write("app.ts", "edited again\n");
 		await endTurn();
-		expect(getTurnReview(root)?.files.map((file) => file.path)).toEqual(["app.ts"]);
+		expect(reviewOf()?.files.map((file) => file.path)).toEqual(["app.ts"]);
 	});
 
 	it("keeps only what the latest review needs", async () => {
 		await startTurn();
 		write("app.ts", "first turn\n");
 		await endTurn();
-		const first = getTurnReview(root)!;
+		const first = reviewOf()!;
 
 		await startTurn();
 		write("app.ts", "second turn\n");
@@ -180,10 +182,32 @@ describe("turn review in a directory that is not a Git repository", () => {
 		write("app.ts", "third turn\n");
 		await endTurn();
 
-		const latest = getTurnReview(root)!;
+		const latest = reviewOf()!;
 		expect(() => shadowGit("cat-file", "-e", `${first.before}^{tree}`)).toThrow();
 		expect(shadowGit("cat-file", "-t", latest.before)).toBe("tree");
 		expect(shadowGit("cat-file", "-t", latest.after)).toBe("tree");
+	});
+
+	it("keeps what another conversation's review needs while this one runs turns", async () => {
+		await startTurn();
+		write("app.ts", "from s1\n");
+		await endTurn();
+		const kept = reviewOf()!;
+
+		await handleConversationEvent({
+			type: "conversation-changed",
+			conversation: { id: "s2", cwd: root, sessionPath: null, model: null, isStreaming: false },
+		});
+		for (const n of [1, 2, 3, 4]) {
+			await startTurn();
+			write(`s2-${n}.txt`, "from s2\n");
+			await endTurn();
+		}
+
+		expect(shadowGit("cat-file", "-t", kept.before)).toBe("tree");
+		expect(shadowGit("cat-file", "-t", kept.after)).toBe("tree");
+		expect(await applyTurnFiles("s1", ["app.ts"], "revert")).toEqual({ status: "done" });
+		expect(readFileSync(join(root, "app.ts"), "utf8")).toBe("one\ntwo\nthree\n");
 	});
 
 	it("comes back after a restart", async () => {
@@ -194,9 +218,9 @@ describe("turn review in a directory that is not a Git repository", () => {
 		resetTurnReviews();
 		await hydrateTurnReviews();
 
-		const review = getTurnReview(root);
+		const review = reviewOf();
 		expect(review?.repo).toEqual({ kind: "shadow", root, gitDir: shadowDir() });
-		expect(await applyTurnFiles(root, ["app.ts"], "revert")).toEqual({ status: "done" });
+		expect(await applyTurnFiles("s1", ["app.ts"], "revert")).toEqual({ status: "done" });
 		expect(read("app.ts")).toBe("one\ntwo\nthree\n");
 	});
 
@@ -208,26 +232,26 @@ describe("turn review in a directory that is not a Git repository", () => {
 		write("app.ts", "edited\n");
 		await endTurn();
 
-		expect(getTurnReview(root)?.files.map((file) => file.path)).toEqual(["app.ts"]);
+		expect(reviewOf()?.files.map((file) => file.path)).toEqual(["app.ts"]);
 	});
 
 	it("takes the review down when the directory is switched off under it", async () => {
 		await startTurn();
 		write("app.ts", "edited\n");
 		await endTurn();
-		expect(getTurnReview(root)).not.toBeNull();
+		expect(reviewOf()).not.toBeNull();
 
 		// The user drops a huge folder in; the next snapshot (the revert's conflict check) gives up.
 		for (let i = 0; i <= SHADOW_MAX_NEW_FILES; i++) write(`many/${i}.txt`, "");
-		await expect(applyTurnFiles(root, ["app.ts"], "revert")).rejects.toThrow();
+		await expect(applyTurnFiles("s1", ["app.ts"], "revert")).rejects.toThrow();
 
-		expect(getTurnReview(root)).toBeNull();
+		expect(reviewOf()).toBeNull();
 		expect(read("app.ts")).toBe("edited\n");
 		// Switched off for good: later turns take no snapshots at all.
 		await startTurn();
 		write("app.ts", "edited again\n");
 		await endTurn();
-		expect(getTurnReview(root)).toBeNull();
+		expect(reviewOf()).toBeNull();
 		expect(shadowGit("for-each-ref", "refs/vetta/")).toBe("");
 	}, 60_000);
 
@@ -245,7 +269,7 @@ describe("turn review in a directory that is not a Git repository", () => {
 		write("app.ts", "edited a third time\n");
 		await endTurn();
 
-		expect(getTurnReview(root)?.files.map((file) => file.path)).toEqual(["app.ts"]);
+		expect(reviewOf()?.files.map((file) => file.path)).toEqual(["app.ts"]);
 		expect(existsSync(join(shadowDir(), "HEAD"))).toBe(true);
 	});
 
@@ -260,7 +284,7 @@ describe("turn review in a directory that is not a Git repository", () => {
 		write("notes.md", "written by the agent\n");
 		await endTurn();
 
-		expect(getTurnReview(root)).toBeNull();
+		expect(reviewOf("s2")).toBeNull();
 		expect(existsSync(shadowDir())).toBe(false);
 	});
 
@@ -278,7 +302,7 @@ describe("turn review in a directory that is not a Git repository", () => {
 		write("report.docx", "final");
 		await endTurn();
 
-		expect(getTurnReview(root)).toBeNull();
+		expect(reviewOf("s2")).toBeNull();
 		expect(existsSync(shadowDir())).toBe(false);
 	});
 
@@ -287,11 +311,11 @@ describe("turn review in a directory that is not a Git repository", () => {
 		await startTurn();
 		write("app.ts", "changed\n");
 		await endTurn();
-		expect(getTurnReview(root)).not.toBeNull();
+		expect(reviewOf()).not.toBeNull();
 
 		await saveSettings({ ...DEFAULT_SETTINGS, turnReview: "git" });
 
-		expect(getTurnReview(root)).toBeNull();
+		expect(reviewOf()).toBeNull();
 	});
 
 	it("reviews projects in Vetta's default workspace folder, which lives under ~/.vetta", async () => {
@@ -306,7 +330,7 @@ describe("turn review in a directory that is not a Git repository", () => {
 		write("notes.txt", "旧备注\n新备注\n");
 		await endTurn();
 
-		expect(getTurnReview(root)?.files.map((file) => file.path)).toEqual(["notes.txt"]);
+		expect(reviewOf("s2")?.files.map((file) => file.path)).toEqual(["notes.txt"]);
 		expect(existsSync(shadowDir())).toBe(true);
 	});
 
@@ -316,7 +340,7 @@ describe("turn review in a directory that is not a Git repository", () => {
 		write("app.ts", "edited\n");
 		await endTurn();
 
-		expect(getTurnReview(root)).toBeNull();
+		expect(reviewOf()).toBeNull();
 		expect(shadowGit("config", "--get", "vetta.disabled")).toBe("true");
 	}, 60_000);
 });

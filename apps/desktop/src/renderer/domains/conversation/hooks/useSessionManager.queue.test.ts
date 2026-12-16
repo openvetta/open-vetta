@@ -12,7 +12,11 @@ const mocks = vi.hoisted(() => ({
 	ensureLocalSession: vi.fn(),
 	loadSessions: vi.fn(async () => undefined),
 	navigate: vi.fn(async () => undefined),
-	prompt: vi.fn(async (): Promise<unknown> => ({ status: "completed" })),
+	prompt: vi.fn(
+		async (_runtimeId?: string, _req?: Record<string, unknown>): Promise<unknown> => ({
+			status: "completed",
+		}),
+	),
 }));
 
 vi.mock("@tanstack/react-router", () => ({
@@ -1213,4 +1217,72 @@ it("排队消息已开始一轮、这一轮失败时，不把消息还原回输�
 	expect(store.get(inputValueAtom)).toBe("");
 	expect(store.get(browserCapturesAtom)).toEqual([]);
 	expect(JSON.stringify(store.get(conversationFeedAtom))).toContain("模型调用失败");
+});
+
+it("欢迎页选中画布元素发送首条消息时，即便切页卸载清掉了 promptAttachmentAtom，发送给 Agent 的请求仍携带选中元素上下文", async () => {
+	const sentRequests: Array<Record<string, unknown>> = [];
+	mocks.prompt.mockImplementation(async (_runtimeId, req) => {
+		if (req) sentRequests.push(req);
+		return { status: "completed" };
+	});
+	const store = await mount("把这个按钮改成红色", false);
+	const { activeInputDraftKeyAtom, inputSegmentsAtom, inputValueAtom, newSessionInputDraftKey, promptAttachmentAtom } =
+		await import("@shared/store/atoms");
+	const { stageNewSessionSend } = await import("../services/staged-new-session-send");
+
+	const canvasAttachment = {
+		id: "vetta-ui-design:canvas-selection",
+		label: "button · 登录页",
+		labels: ["button · 登录页"],
+		lifecycle: "sticky" as const,
+		ownerPluginId: "vetta-ui-design",
+		instructions: ["Start from selection.element.source."],
+		context: {
+			schema: "vetta.ui-design.canvas-selection",
+			version: 1,
+			payload: {
+				format: "vetta.ui-design.canvas-selection",
+				schemaVersion: 1,
+				selection: {
+					frameIds: ["login"],
+					element: { frameId: "login", tag: "button", source: "frames/login.tsx:42" },
+				},
+			},
+		},
+	};
+
+	store.set(activeInputDraftKeyAtom, newSessionInputDraftKey(cwd));
+	store.set(inputValueAtom, "把这个按钮改成红色");
+	store.set(inputSegmentsAtom, [{ kind: "text", text: "把这个按钮改成红色" }]);
+	store.set(promptAttachmentAtom, canvasAttachment);
+
+	// 1) 在欢迎页按下回车：冻结输入快照
+	const stagedInput = stageNewSessionSend(undefined, "new-session-canvas-send");
+	if (!stagedInput) throw new Error("expected staged input");
+
+	// 2) 模拟 navigateBeforeCreate 立刻卸载 NewSessionPage 上的 DesignCanvas，清掉全局 promptAttachmentAtom
+	store.set(promptAttachmentAtom, null);
+
+	// 3) 会话创建就绪后，onPromptReady 派发首条消息
+	await act(async () => {
+		await manager?.sendMessage(undefined, { stagedInput, stagedInputOrigin: "new-session" });
+	});
+
+	expect(sentRequests).toHaveLength(1);
+	expect(sentRequests[0]?.metadata).toMatchObject({
+		pluginInstructions: ["Start from selection.element.source."],
+		pluginPromptContexts: [
+			{
+				pluginId: "vetta-ui-design",
+				schema: "vetta.ui-design.canvas-selection",
+				version: 1,
+				payload: {
+					selection: {
+						frameIds: ["login"],
+						element: { frameId: "login", tag: "button", source: "frames/login.tsx:42" },
+					},
+				},
+			},
+		],
+	});
 });

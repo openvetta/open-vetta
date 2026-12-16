@@ -8,6 +8,8 @@ const windows = vi.hoisted(() => ({
 	appIcon: "default",
 	/** 完整路径 → 快捷方式内容。 */
 	shortcuts: new Map<string, ShortcutDetails>(),
+	/** readShortcutLink 读过的路径，按调用顺序。 */
+	reads: [] as string[],
 	iconFiles: [] as string[],
 	onWindowCreated: undefined as ((event: unknown, window: unknown) => void) | undefined,
 	open: [] as Array<{ isDestroyed(): boolean; setAppDetails(details: { appIconPath?: string }): void }>,
@@ -25,6 +27,7 @@ vi.mock("electron", () => ({
 	BrowserWindow: { getAllWindows: () => windows.open },
 	shell: {
 		readShortcutLink: (path: string) => {
+			windows.reads.push(path);
 			const shortcut = windows.shortcuts.get(path);
 			if (!shortcut) throw new Error("not found");
 			return shortcut;
@@ -173,6 +176,7 @@ describe("快捷方式跟随应用图标", () => {
 		windows.open.length = 0;
 		windows.iconFiles.length = 0;
 		windows.shortcuts.clear();
+		windows.reads.length = 0;
 		for (const path of [pinned, desktop]) {
 			windows.shortcuts.set(path, {
 				target: "E:\\Vetta\\Vetta.exe",
@@ -220,6 +224,25 @@ describe("快捷方式跟随应用图标", () => {
 		windows.appIcon = "rabbit";
 		await Promise.all([first, identity.sync()]);
 		expect(icons()).toEqual([`${iconDirectory}\\rabbit.ico`, `${iconDirectory}\\rabbit.ico`]);
+	});
+
+	it("任务栏上固定了别的程序时，只修正 Vetta 的固定项，不读取别人的快捷方式", async () => {
+		// 其它程序的快捷方式属性类型不规范时，读取它会触发 Chromium 断言让主进程当场崩溃，
+		// try/catch 拦不住（openvetta/open-vetta#140），所以根本不能去读。
+		const pinnedDir = win32.dirname(pinned);
+		const oldElectronPin = `${pinnedDir}\\Electron.lnk`;
+		const foreignPins = [`${pinnedDir}\\WeChat.lnk`, `${pinnedDir}\\Microsoft Edge.lnk`];
+		windows.shortcuts.set(oldElectronPin, { target: "E:\\Vetta\\versions\\0.6.30\\Vetta.exe" });
+		for (const path of foreignPins) windows.shortcuts.set(path, { target: "C:\\Other\\app.exe" });
+
+		await start().sync();
+
+		expect(windows.reads.filter((path) => foreignPins.includes(path))).toEqual([]);
+		expect(windows.reads).toContain(pinned);
+		expect(windows.shortcuts.get(oldElectronPin)).toMatchObject({
+			target: "E:\\Vetta\\Vetta.exe",
+			appUserModelId: WINDOWS_APP_USER_MODEL_ID,
+		});
 	});
 
 	it("用默认图标时，不覆盖用户自己在快捷方式属性里换的图标", async () => {

@@ -1,5 +1,6 @@
 import { defineSessionExtensionService, type SessionExtensionDefinition } from "@vetta/runtime-core/session-extensions";
 import {
+	CODING_AGENT_BRANCH_NAME_GENERATE,
 	CODING_AGENT_NEXT_PROMPT_SUGGESTIONS,
 	CODING_AGENT_SESSION_ASSISTANCE_EXTENSION_ID,
 	CODING_AGENT_SESSION_TITLE_GENERATE,
@@ -42,6 +43,11 @@ export function createCodingAgentSessionAssistanceExtension(): SessionExtensionD
 						kind: "endpoint",
 						token: CODING_AGENT_NEXT_PROMPT_SUGGESTIONS,
 						handle: ({ conversation }) => requireRuntime(runtime).generateNextPrompts(conversation),
+					},
+					{
+						kind: "endpoint",
+						token: CODING_AGENT_BRANCH_NAME_GENERATE,
+						handle: ({ userText }) => requireRuntime(runtime).generateBranchName(userText),
 					},
 				],
 				dispose() {

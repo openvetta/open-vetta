@@ -2,7 +2,8 @@ import { readdir, realpath, stat } from "node:fs/promises";
 import { dirname, isAbsolute, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Worker } from "node:worker_threads";
-import type { StorageCleanFailure, StorageCleanResult, StorageScan } from "../../shared/storage.js";
+import type { StorageCandidate, StorageCleanFailure, StorageCleanResult, StorageScan } from "../../shared/storage.js";
+import type { StorageWorktreeVerdict } from "../worktrees/worktree-service.js";
 import type { ProcessUsage } from "./process-usage.js";
 import {
 	cleanStorage,
@@ -36,6 +37,8 @@ export interface StorageServiceDependencies {
 	trash(path: string): Promise<void>;
 	onError(path: string, error: unknown): void;
 	runScan?(input: StorageScanInput): Promise<StorageScan>;
+	/** 按 Git 核对 `worktrees/` 下的一个目录（绝对路径）；没有时 worktree 一律留给用户判断。 */
+	judgeWorktree?(path: string): Promise<StorageWorktreeVerdict>;
 	now?(): number;
 }
 
@@ -122,16 +125,48 @@ export class StorageService {
 			sessions: await this.readSessions(),
 			appDataDir: insideHome ? appDataDir.replaceAll("\\", "/") : undefined,
 		});
+		const judged = await this.judgeWorktrees(scan);
 		const usage = await this.readUsage();
 		const homes = [...new Set([this.deps.home, await realpath(this.deps.home)])];
 		this.lastScan = {
-			...scan,
-			candidates: scan.candidates.map((candidate) => {
+			...judged,
+			candidates: judged.candidates.map((candidate) => {
 				const blocked = findBlockReason(candidate, homes, usage);
 				return blocked ? { ...candidate, blocked } : candidate;
 			}),
 		};
 		return this.lastScan;
+	}
+
+	/**
+	 * 扫描只看文件系统，worktree 一律记为 review；这里按 Git 核对：Git 不认的改记为残留，
+	 * 收尾了的改为可直接清理（体积随之从「Worktree」分组移到可清理），其余留给用户判断。
+	 */
+	private async judgeWorktrees(scan: StorageScan): Promise<StorageScan> {
+		const judge = this.deps.judgeWorktree;
+		if (!judge) return scan;
+		let cleanable = 0;
+		const candidates = await Promise.all(
+			scan.candidates.map(async (candidate): Promise<StorageCandidate> => {
+				if (candidate.kind !== "worktree") return candidate;
+				const verdict = await judge(join(this.deps.home, candidate.path)).catch((error: unknown) => {
+					this.deps.onError(candidate.path, error);
+					return null;
+				});
+				if (!verdict) return candidate;
+				if (verdict.state === "unfinished") return { ...candidate, evidence: verdict.evidence };
+				cleanable += candidate.bytes;
+				const kind = verdict.state === "orphan" ? "worktree-leftover" : "worktree";
+				return { ...candidate, id: `${kind}:${candidate.path}`, kind, tier: "manual", evidence: verdict.evidence };
+			}),
+		);
+		return {
+			...scan,
+			candidates,
+			groups: scan.groups.map((group) =>
+				group.id === "worktrees" ? { ...group, bytes: Math.max(0, group.bytes - cleanable) } : group,
+			),
+		};
 	}
 
 	private async readUsage(): Promise<StorageUsageSnapshot> {

@@ -4,6 +4,10 @@ All notable changes to `@vetta-org/plugin-sdk` are documented in this file.
 
 ## [Unreleased]
 
+## [0.3.25] — 2026-12-16
+
+- 官方插件 `official.sessions.onRunningChanged` 的事件新增 `cwd` 与 `reason`：会话的工作目录，以及这一轮是正常结束、被中断还是出错。此前事件只有会话路径和 id，插件要处理后台会话的回合（例如给每个会话各自留一份本轮改动审阅），还得另外反查这个会话在哪个目录，而路径反推不出目录。只对用户在桌面端打开过的交互会话提供 `cwd`；旧宿主两者都不提供，仅官方插件可用，`pluginApiVersion` 不变。
+
 ## [0.3.24] — 2026-12-14
 
 - 清单新增 `themes`，需要 Plugin API `^2.20.0`：一个插件可以携带多个配色主题，用户在外观设置里挑选。此前插件只能切换宿主内置的主题，带不进新的颜色。主题是 JSON 数据，宿主不运行插件代码就能读取，所以只带主题的插件可以省略 `entry` 与 `moduleFederation`（两者必须同时写或同时省略）。`@vetta-org/plugin-sdk/manifest` 同时导出 `parsePluginThemeFile`、`PluginThemeFileSchema` 与可用字段清单。类型上 `PluginManifest` 的 `entry`、`moduleFederation` 变为可选，直接读取它们的构建脚本需要先判断。

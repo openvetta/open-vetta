@@ -7,7 +7,9 @@ import { useActiveSessionRuntimeIds } from "@shared/workspace/active-session-run
 import { createActivityWorkspace } from "@shared/workspace/activity-workspace";
 import { useParams } from "@tanstack/react-router";
 import { useOpenProjectSession } from "@shared/app-shell/session-open-context";
+import { isSshProjectUri } from "@vetta/ssh-transport/project-uri";
 import { OrphanRemoteProjectGuard } from "./orphan-remote/OrphanRemoteProjectGuard";
+import { ProjectWorktreesSection } from "./ProjectWorktreesSection";
 
 const easeOut = [0.22, 1, 0.36, 1] as const;
 
@@ -47,6 +49,11 @@ function ProjectDetailPageContent(): JSX.Element {
 				/>
 			}
 			batchSection={batchSection}
+			worktreeSection={
+				model.isBatch || isSshProjectUri(model.decodedCwd) ? null : (
+					<ProjectWorktreesSection key={model.decodedCwd} projectCwd={model.decodedCwd} />
+				)
+			}
 			content={model.content}
 			createdAtLabel={model.createdAtLabel}
 			cwd={model.cwd}

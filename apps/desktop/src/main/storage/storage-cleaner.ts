@@ -188,6 +188,8 @@ async function refuse(
 	deps: StorageCleanerDependencies,
 ): Promise<StorageCleanFailure | undefined> {
 	if (origin === "settings" && candidate.tier !== "manual") return "not-allowed";
+	// 一个 worktree 要连同里面的会话一起删、分支按规则收拾，只走 worktree 删除流程。
+	if (candidate.kind === "worktree") return "not-allowed";
 	const blocked = findBlockReason(candidate, homes, usage);
 	if (blocked) return blocked;
 	if (origin === "settings" && candidate.owner) {

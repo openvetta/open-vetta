@@ -191,7 +191,10 @@
 			"clearClawTitle": "清空 Claw 记录",
 			"clearClawMessage": "将删除 {{count}} 条 Claw 会话记录（保留产物），此操作不可恢复。",
 			"clearConfirm": "清空",
-			"deleteBoundSessionHint": "自动化「{{task}}」绑定在这个会话上，删除后它会暂停，需要重新选择会话才能继续运行。"
+			"deleteBoundSessionHint": "自动化「{{task}}」绑定在这个会话上，删除后它会暂停，需要重新选择会话才能继续运行。",
+			"deleteWorktree": "同时删除 worktree（{{branch}}）",
+			"deleteWorktreeDirty": "同时删除 worktree（{{branch}}），里面未提交的改动会丢失",
+			"deleteWorktreeFailed": "worktree 没能删除"
 		},
 		"time": {
 			"justNow": "刚刚",
@@ -374,6 +377,20 @@
 			"manage": "管理自动化",
 			"emptyTitle": "暂未绑定定时与自动化任务",
 			"emptyHint": "可为此项目配置定时巡检、构建检查或周期性 AI 任务。"
+		},
+		"worktrees": {
+			"title": "Worktree",
+			"create": "新建 worktree",
+			"createDescription": "现在就创建，放在 ~/.vetta/worktrees 下。",
+			"empty": "还没有 worktree。新建一个，会话就能在独立的目录里改动，和项目目录互不干扰。",
+			"changed": "{{count}} 个文件未提交",
+			"clean": "无未提交改动",
+			"ahead": "领先 {{count}} 个提交",
+			"sessions": "{{count}} 个会话",
+			"external": "Vetta 之外创建",
+			"newSession": "在这里开新会话",
+			"more": "更多操作",
+			"created": "已创建 worktree {{branch}}"
 		}
 	},
 	"exportDialog": {

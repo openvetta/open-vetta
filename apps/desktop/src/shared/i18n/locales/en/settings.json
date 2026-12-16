@@ -247,10 +247,8 @@
   "fullAccess": "Full access",
   "useSandbox": "Use sandbox",
   "systemNotifications": "System notifications",
-  "systemNotificationsDescription": "Controls system banners for agent events; security alerts such as phone connections keep their existing behavior",
   "notificationSystemTiming": "System notification timing",
   "notificationSound": "Notification sound",
-  "notificationSoundDescription": "Play a sound when tasks complete, fail, or require action",
   "notificationSoundTiming": "Sound timing",
   "notificationSoundVolume": "Sound volume",
   "notificationEvents": "Events",
@@ -1179,9 +1177,7 @@
   "webTerminal": "Web Terminal",
   "themeTitle": "Theme",
   "settings": "Settings",
-  "sandboxDescription": "New session tool access scope; does not affect open sessions",
   "linkOpenTarget": "Open links in",
-  "linkOpenTargetDescription": "Where links in conversations open. Right-click a link or ⌘/Ctrl-click it to use the other option",
   "linkOpenTargetBuiltin": "Vetta browser",
   "linkOpenTargetSystem": "System browser",
   "sandboxTitle": "Default sandbox mode",
@@ -1626,7 +1622,8 @@
     "groups": {
       "conversations": "Chats",
       "projects": "Projects",
-      "knowledge": "Knowledge bases"
+      "knowledge": "Knowledge bases",
+      "worktrees": "Worktrees"
     },
     "owner": {
       "conversations": "Chat",
@@ -1652,6 +1649,11 @@
         "title": "Turn review snapshots",
         "description": "Snapshots kept for non-Git projects (such as SVN) so each turn can be reviewed and reverted. After cleaning, the last turn can no longer be reverted; the next turn records again.",
         "confirm": "This deletes turn review snapshots for {{count}} projects, {{size}} in total. The last turn in those projects can no longer be reverted. Project files are not affected."
+      },
+      "worktrees": {
+        "title": "Unneeded worktrees",
+        "description": "Worktrees whose changes are all in the project directory, or that have none, plus leftover folders Git no longer knows. Worktrees that still hold changes are kept for you to decide.",
+        "confirm": "This deletes {{count}} unneeded worktrees, {{size}} in total, along with the chats run in them. Their changes are all in the project directory, or they had none; branches are kept or deleted by the usual rules."
       }
     },
     "assistTitle": "Clean up with Vetta",
@@ -2395,6 +2397,18 @@
   "sshFieldPort": "Port",
   "sshFieldIdentityFile": "Private key",
   "sshFieldIdentityFileHint": "Leave empty to use ssh-agent and OpenSSH's default identities.",
+  "sshIdentityFileDialogTitle": "Choose Private Key",
+  "sshIdentityFilePick": "Choose File",
+  "sshIdentityFileFilterPrivateKey": "Private Key Files",
+  "sshIdentityFileFilterAll": "All Files",
+  "sshIdentityFileChecking": "Checking private key…",
+  "sshIdentityFileOk": "Using {{path}}",
+  "sshIdentityFileWarningPermissions": "This key's permissions are too open — other users can read it; OpenSSH may refuse it. Run chmod 600.",
+  "sshIdentityFileErrorEmpty": "Enter a private key path, or leave it empty to use the default identities.",
+  "sshIdentityFileErrorInvalid": "This private key path is invalid.",
+  "sshIdentityFileErrorNotFound": "Private key file not found.",
+  "sshIdentityFileErrorNotAFile": "That path is not a file.",
+  "sshIdentityFileErrorUnreadable": "Cannot read this private key file.",
   "sshAuthKey": "Private key",
   "sshAuthPassword": "Password",
   "sshFieldPassword": "Login password",

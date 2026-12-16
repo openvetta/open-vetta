@@ -7,19 +7,27 @@ import type { ReviewComment, TurnReview } from "./turnReview";
  * Turn reviews on disk, so the turn card and the panel's review view survive an
  * app restart instead of vanishing with the renderer's memory.
  *
- * Plugin storage is global rather than per-project, so entries are keyed by the
- * conversation cwd, like the reviews in memory. Only the most recent few are
- * kept: a review belongs to "the last turn" of a directory, nothing older.
+ * Plugin storage is global rather than per-project, so entries are keyed like the
+ * reviews in memory: by conversation, or by cwd. Only the most recent few are
+ * kept: a review belongs to "the last turn" of a conversation, nothing older.
+ *
+ * Version 1 kept one review per directory, keyed by cwd. Its entries are read
+ * back under their cwd, the key a review gets when no conversation is named, so
+ * every conversation in that directory sees the old card until one of them runs
+ * a turn there; they are rewritten as version 2 on the next save.
  */
 
 const REVIEWS_PATH = "turn-reviews.json";
 
-/** Directories remembered at most; the oldest saves fall off first. */
-const MAX_SAVED = 30;
+/** Conversations remembered at most; the oldest saves fall off first. */
+const MAX_SAVED = 50;
 
-const FILE_VERSION = 1;
+const FILE_VERSION = 2;
 
-interface SavedReview extends Omit<TurnReview, "reverted" | "repo"> {
+interface SavedReview extends Omit<TurnReview, "reverted" | "repo" | "key" | "sessionPath"> {
+	/** Missing in version 1, which kept reviews by cwd. */
+	key?: string;
+	sessionPath?: string | null;
 	reverted: string[];
 	savedAt: number;
 	repo?: SnapshotRepo;
@@ -36,6 +44,17 @@ function toSaved(review: TurnReview, savedAt: number): SavedReview {
 	return { ...review, reverted: [...review.reverted], savedAt };
 }
 
+function savedKey(saved: SavedReview): string | null {
+	if (typeof saved?.key === "string" && saved.key) return saved.key;
+	return typeof saved?.cwd === "string" ? saved.cwd : null;
+}
+
+/** The file's entries, version 1 included; nothing for a file this version cannot read. */
+function savedEntries(file: SavedFile | null): SavedReview[] {
+	if (!file || (file.version !== 1 && file.version !== FILE_VERSION) || !Array.isArray(file.reviews)) return [];
+	return file.reviews;
+}
+
 function savedRepo(saved: SavedReview): SnapshotRepo | null {
 	const repo = saved.repo;
 	if (repo?.kind === "repo" && typeof repo.root === "string") return { kind: "repo", root: repo.root };
@@ -47,7 +66,9 @@ function savedRepo(saved: SavedReview): SnapshotRepo | null {
 
 function fromSaved(saved: SavedReview): TurnReview | null {
 	const repo = saved ? savedRepo(saved) : null;
+	const key = savedKey(saved);
 	if (
+		!key ||
 		typeof saved?.cwd !== "string" ||
 		!repo ||
 		typeof saved.before !== "string" ||
@@ -59,6 +80,8 @@ function fromSaved(saved: SavedReview): TurnReview | null {
 	}
 	const comments: ReviewComment[] = Array.isArray(saved.comments) ? saved.comments : [];
 	return {
+		key,
+		sessionPath: typeof saved.sessionPath === "string" ? saved.sessionPath : null,
 		cwd: saved.cwd,
 		repo,
 		before: saved.before,
@@ -69,6 +92,8 @@ function fromSaved(saved: SavedReview): TurnReview | null {
 		reverted: new Set(Array.isArray(saved.reverted) ? saved.reverted : []),
 		comments,
 		note: typeof saved.note === "string" ? saved.note : "",
+		// Saved before attribution existed: every file was taken as the turn's own.
+		unverified: saved.unverified === true,
 	};
 }
 
@@ -90,7 +115,7 @@ async function treesExist(review: TurnReview): Promise<boolean> {
 	}
 }
 
-/** Saved reviews that can still be shown, keyed by cwd. Never throws. */
+/** Saved reviews that can still be shown, by {@link TurnReview.key}. Never throws. */
 export async function loadSavedReviews(): Promise<Map<string, TurnReview>> {
 	const result = new Map<string, TurnReview>();
 	let file: SavedFile | null;
@@ -99,19 +124,20 @@ export async function loadSavedReviews(): Promise<Map<string, TurnReview>> {
 	} catch {
 		return result;
 	}
-	if (!file || file.version !== FILE_VERSION || !Array.isArray(file.reviews)) return result;
-	const candidates = file.reviews.map(fromSaved).filter((review): review is TurnReview => review !== null);
+	const candidates = savedEntries(file)
+		.map(fromSaved)
+		.filter((review): review is TurnReview => review !== null);
 	const alive = await Promise.all(candidates.map(treesExist));
 	candidates.forEach((review, i) => {
-		if (alive[i]) result.set(review.cwd, review);
+		if (alive[i]) result.set(review.key, review);
 	});
 	return result;
 }
 
 /**
- * Write the current reviews. `changedAt` holds every cwd this process changed
- * (set or cleared) and when; entries for other cwds are carried over from the
- * file as they were, so one directory's turn does not erase what another saved.
+ * Write the current reviews. `changedAt` holds every key this process changed
+ * (set or cleared) and when; entries for other keys are carried over from the
+ * file as they were, so one conversation's turn does not erase what another saved.
  * Never throws: losing the review is a nuisance, failing the user's action over
  * it is worse.
  */
@@ -123,14 +149,13 @@ export async function saveReviews(
 		const storage = getStorageApi();
 		const previous = await readJsonFile<SavedFile>(storage, REVIEWS_PATH).catch(() => null);
 		const merged = new Map<string, SavedReview>();
-		if (previous?.version === FILE_VERSION && Array.isArray(previous.reviews)) {
-			for (const entry of previous.reviews) {
-				if (typeof entry?.cwd === "string" && !changedAt.has(entry.cwd)) merged.set(entry.cwd, entry);
-			}
+		for (const entry of savedEntries(previous)) {
+			const key = savedKey(entry);
+			if (key && !changedAt.has(key)) merged.set(key, { ...entry, key });
 		}
-		for (const [cwd, at] of changedAt) {
-			const review = reviews.get(cwd);
-			if (review) merged.set(cwd, toSaved(review, at));
+		for (const [key, at] of changedAt) {
+			const review = reviews.get(key);
+			if (review) merged.set(key, toSaved(review, at));
 		}
 		const kept = [...merged.values()].sort((a, b) => (b.savedAt ?? 0) - (a.savedAt ?? 0)).slice(0, MAX_SAVED);
 		await writeJsonFile(storage, REVIEWS_PATH, { version: FILE_VERSION, reviews: kept } satisfies SavedFile);

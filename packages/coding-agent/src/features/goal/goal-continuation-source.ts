@@ -14,13 +14,14 @@ export class CodingAgentGoalContinuationSource implements CodingAgentContinuatio
 		const goal = this.runtime.readState();
 		if (!goal || goal.status !== "active") return [];
 		this.runtime.recordContinuation();
+		const continuationCount = this.runtime.readState()?.continuationCount ?? goal.continuationCount + 1;
 		return [
 			{
 				role: "user",
 				content: [
 					{
 						type: "text",
-						text: `[ephemeral:goal] Continue working toward the active goal. Audit what remains, take the next concrete action, and only stop after updating the goal to complete, blocked, or paused when that status is accurate.\n\n<goal_objective>\n${goal.objective}\n</goal_objective>`,
+						text: `[ephemeral:goal] Automatic continuation #${continuationCount}. Continue working toward the active goal. Audit what remains, take the next concrete action, and only stop after updating the goal to complete, blocked, or paused when that status is accurate.\n\n<goal_objective>\n${goal.objective}\n</goal_objective>`,
 					},
 				],
 				timestamp: this.now(),

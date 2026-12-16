@@ -70,14 +70,30 @@ export function getProjectDisplayName(cwd: string, defaultCwd: string): string {
 	return pathBasename(cwd);
 }
 
+/** worktree 会话（ADR-0172）的运行目录 → 它列在其下的项目目录。 */
+const worktreeSessionProjects = new Map<string, string>();
+
+/**
+ * 记下一个会话运行在项目目录之外（worktree 里），侧边栏仍把它归到 `projectCwd`。
+ * 新建 worktree 会话、以及列出项目会话时看到运行目录不在项目里的，都要记。
+ */
+export function rememberWorktreeSessionProject(runCwd: string, projectCwd: string): void {
+	if (runCwd && projectCwd && runCwd !== projectCwd && !isSubPath(runCwd, projectCwd)) {
+		worktreeSessionProjects.set(runCwd, projectCwd);
+	}
+}
+
 /**
  * ADR-0007：默认「对话」session 的运行 cwd 是项目根（`defaultCwd`）下的 per-session 子目录，
  * 但侧边栏 sessionsMap / 默认会话列表都以项目根为 bucket key。任何要落到侧边栏 bucket 的
  * 操作（ensureLocalSession / applyLocalRename / loadSessions / 顶部新会话目标 cwd）都必须先把
  * 子目录 cwd 归一回项目根，否则会出现「乐观行进错桶、改名落空、列表要刷新才更新」等问题。
- * 非默认项目的 cwd 原样返回（它们没有 per-session 子目录）。
+ * worktree 会话（ADR-0172）同理，运行目录在 worktree 里，bucket 是它所属的项目。
+ * 其余项目的 cwd 原样返回。
  */
 export function conversationBucketCwd(cwd: string, defaultCwd: string): string {
+	const worktreeProject = worktreeSessionProjects.get(cwd);
+	if (worktreeProject) return worktreeProject;
 	if (defaultCwd && cwd !== defaultCwd && isSubPath(cwd, defaultCwd)) return defaultCwd;
 	return cwd;
 }

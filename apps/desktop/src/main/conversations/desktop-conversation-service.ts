@@ -1,7 +1,11 @@
 import { stat } from "node:fs/promises";
 import { extname, isAbsolute, resolve } from "node:path";
 import type { AgentTeamDocument } from "@vetta/agent-team";
-import { CODING_AGENT_SESSION_TITLE_GENERATE } from "@vetta/coding-agent/session-extensions";
+import { codingAgentSessionShardPath } from "@vetta/coding-agent/bootstrap";
+import {
+	CODING_AGENT_BRANCH_NAME_GENERATE,
+	CODING_AGENT_SESSION_TITLE_GENERATE,
+} from "@vetta/coding-agent/session-extensions";
 import {
 	isSessionError,
 	type PromptRequest,
@@ -23,6 +27,8 @@ import { allowProjectRoot, readDesktopConfig } from "../ipc/fs.js";
 import { getAppLogger } from "../logger.js";
 import { getSharedRuntime } from "../runtime.js";
 import { assertSandboxAvailableForMode } from "../sandbox/capability.js";
+import { nameWorktreeBranchFromPrompt } from "../worktrees/worktree-service.js";
+import { worktreeSessionCwdsOf } from "../worktrees/worktree-state.js";
 import { emitConversationListChanged } from "./conversation-list-events.js";
 import {
 	type ConversationOwnershipCatalogPort,
@@ -397,7 +403,7 @@ export class DesktopConversationService {
 		const absoluteCwd = normalizeProjectCwd(cwd, resolve);
 		allowProjectRoot(absoluteCwd);
 		await this.ensureOwnershipReady?.();
-		const catalogSessions = await this.runtime.listSessions(absoluteCwd, resolveSessionDirForCwd(absoluteCwd));
+		const catalogSessions = await this.listProjectSessions(absoluteCwd);
 		const sessions = this.ownershipCatalog
 			? await this.ownershipCatalog.filterUserSessions(catalogSessions)
 			: catalogSessions;
@@ -409,6 +415,30 @@ export class DesktopConversationService {
 		);
 	}
 
+	/**
+	 * 会话记录按运行目录分片存放；worktree 会话（ADR-0172）跑在 worktree 里，记录也就在 worktree 那一片，
+	 * 而它在侧边栏归项目，所以项目的会话列表要把它名下各个 worktree 的那几片一起读进来。会话目录表只登记了
+	 * 项目，worktree 的分片要显式给出，不给就什么也列不出来。
+	 */
+	private async listProjectSessions(cwd: string) {
+		const own = await this.runtime.listSessions(cwd, resolveSessionDirForCwd(cwd));
+		const worktreeCwds = isSshProjectUri(cwd) ? [] : worktreeSessionCwdsOf(cwd);
+		if (worktreeCwds.length === 0) return own;
+		const inWorktrees = await Promise.all(
+			worktreeCwds.map((worktreeCwd) =>
+				this.runtime.listSessions(worktreeCwd, codingAgentSessionShardPath(worktreeCwd)).catch(() => []),
+			),
+		);
+		const seen = new Set(own.map((session) => session.path));
+		const merged = [...own];
+		for (const session of inWorktrees.flat()) {
+			if (seen.has(session.path)) continue;
+			seen.add(session.path);
+			merged.push(session);
+		}
+		return merged.sort((a, b) => b.modifiedAt - a.modifiedAt);
+	}
+
 	async promptInteractiveSession(
 		sessionId: string,
 		prompt: PromptRequest,
@@ -418,6 +448,7 @@ export class DesktopConversationService {
 			{
 				sessionId,
 				sessionPath: this.runtime.getSessionPath(sessionId),
+				cwd,
 				listCwd: cwd ? resolveSessionListCwd(cwd) : undefined,
 			},
 			prompt,
@@ -425,7 +456,7 @@ export class DesktopConversationService {
 	}
 
 	private async promptWithAutoTitle(
-		session: { sessionId: string; sessionPath?: string; listCwd?: string },
+		session: { sessionId: string; sessionPath?: string; cwd?: string; listCwd?: string },
 		prompt: PromptRequest,
 	): Promise<RuntimeTurnPromptOutcome> {
 		const shouldSchedule =
@@ -456,6 +487,14 @@ export class DesktopConversationService {
 						});
 					})
 					.catch((error) => log.warn("conversation auto-title failed", error));
+				// 在 worktree 里开始、分支名留给 AI 的会话：第一条消息到了，给占位分支改个名字（ADR-0172）。
+				if (session.cwd) {
+					void nameWorktreeBranchFromPrompt(session.cwd, () =>
+						this.runtime.invokeSessionExtension(session.sessionId, CODING_AGENT_BRANCH_NAME_GENERATE, {
+							userText: prompt.text,
+						}),
+					).catch((error) => log.warn("worktree branch naming failed", error));
+				}
 			});
 		}
 

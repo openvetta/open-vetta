@@ -1,0 +1,48 @@
+import type {
+	ApplyToProjectResult,
+	CreatedWorktree,
+	ProjectWorktrees,
+	PullRequestListing,
+	PullRequestWorktree,
+	SessionWorktree,
+	SettledMerge,
+	SetupCommandResult,
+	WorktreeDetail,
+	WorktreeSetupPlan,
+} from "../../shared/worktrees-ipc.js";
+
+/** Git worktree 会话（ADR-0172）。 */
+export interface DesktopWorktreesApi {
+	/** 项目所在仓库的分支与 worktree；不是 Git 仓库（或没有 git）时为 null。 */
+	describeProject(projectCwd: string): Promise<ProjectWorktrees | null>;
+	/**
+	 * 在 `~/.vetta/worktrees/` 下建 worktree；已有的本地分支直接检出，否则从 `startPoint` 新建。
+	 * 不给 `branch` 时建在占位分支上，会话的第一条消息到了由 AI 改名。
+	 */
+	create(input: { projectCwd: string; branch?: string; startPoint?: string }): Promise<CreatedWorktree>;
+	/** 项目所在仓库除项目目录外的全部 worktree，带未提交改动数与领先提交数。 */
+	describeDetails(projectCwd: string): Promise<WorktreeDetail[] | null>;
+	/** 仓库的开放 PR；不是 Git 仓库时为 null。 */
+	listPullRequests(projectCwd: string): Promise<PullRequestListing | null>;
+	/** 把 PR 检出到 worktree；已经检出过的直接返回那个。 */
+	createFromPullRequest(projectCwd: string, number: number): Promise<PullRequestWorktree>;
+	/** worktree 新建、删除或分支改名后触发。 */
+	onChanged(listener: () => void): () => void;
+	/** 会话运行目录所在的 worktree；在项目目录或 Git 之外运行时为 null。 */
+	describeSession(sessionCwd: string): Promise<SessionWorktree | null>;
+	/** 删除 Vetta 建的 worktree；`force` 时连未提交的改动一起丢弃。 */
+	/** 删一个 worktree（Vetta 建的或在外面建的）；给了 projectCwd 时，项目目录在它里面就拒绝。 */
+	remove(
+		worktreePath: string,
+		options?: { force?: boolean; projectCwd?: string },
+	): Promise<{ branchDeleted: boolean }>;
+	readSetup(worktreePath: string): Promise<WorktreeSetupPlan | null>;
+	/** 允许执行 `hash` 这一版初始化命令；内容变了要重新确认。 */
+	approveSetup(worktreePath: string, hash: string): Promise<void>;
+	copySetupFiles(worktreePath: string): Promise<string[]>;
+	runSetupCommand(worktreePath: string, index: number): Promise<SetupCommandResult>;
+	/** 把 worktree 自分叉以来的全部改动逐个文件合进项目目录，不动分支与暂存区。 */
+	applyToProject(worktreePath: string): Promise<ApplyToProjectResult>;
+	/** 应用时留待合并的文件全都处理完了的一个 worktree；每个只报一次，一次一个，没有时为 null。 */
+	takeSettledMerge(): Promise<SettledMerge | null>;
+}

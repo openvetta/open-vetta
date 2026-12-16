@@ -681,7 +681,14 @@ export function useSessionMessageSender({ bumpSuggestionToken }: SessionMessageS
 			// input boundary. Legacy metadata/instructions remain supported.
 			// 插件 sendPrompt 不消费：promptAttachment 是用户为下一条手动消息挂的，
 			// 被插件静默发送吃掉会既丢附件又让用户困惑（ADR-0060）。
-			const promptAttachment = options?.source === "plugin" ? null : pluginStore.get(promptAttachmentAtom);
+			// 若走 stagedInput（新会话首条或恢复期延迟派发），必须以提交那一刻冻结的快照为准，
+			// 不能在切页/卸载后再回读可能已被清掉的全局 atom。
+			const promptAttachment =
+				options?.source === "plugin"
+					? null
+					: stagedInput !== undefined
+						? (stagedInput.promptAttachment ?? null)
+						: pluginStore.get(promptAttachmentAtom);
 			if (promptAttachment) {
 				if (promptAttachment.metadata) {
 					promptReq.metadata = { ...promptReq.metadata, ...promptAttachment.metadata };
@@ -697,7 +704,7 @@ export function useSessionMessageSender({ bumpSuggestionToken }: SessionMessageS
 						...structuredClone(promptAttachment.context),
 					});
 				}
-				if (promptAttachment.lifecycle !== "sticky") {
+				if (stagedInput === undefined && promptAttachment.lifecycle !== "sticky") {
 					pluginStore.set(promptAttachmentAtom, null);
 				}
 			}

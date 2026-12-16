@@ -232,24 +232,9 @@ Desktop 主进程部分目录还有更细规则；修改对应目录时必须继
 
 ## 发布说明与新增包
 
-发布说明写在 `.github/release-notes/v<版本号>.md`，一个版本一个文件，版本号以 `apps/desktop/package.json` 的 `version` 为准。**该文件就是 GitHub Release 的正文**，也是应用内「本版本功能」的内容，读者是用户而不是维护者。格式、内容规则、门禁命令只在 [`.github/release-notes/README.md`](.github/release-notes/README.md) 维护一份，这里不复述。
+### 发布说明
 
-### 开发期：留下可追溯的记录，而不是写发布说明
-
-发布说明**在发版当天一次成稿**（走 `vetta-release` skill），不在开发过程中逐条追加：逐条追写得到的是一份流水账，无法按用户视角合并与取舍。
-
-开发期的义务是把原料写清楚，让发版那天能还原：
-
-- commit 标题概括单一变更，正文写清「为什么」，按本文件「Git 与并行工作区」的多行格式。
-- PR 按模板填写「What users will see」与 Surface area；用户可见的行为变化必须能在 PR 里读到一句用户语言。
-- 破坏性变更、需要用户动手的迁移（重新登录、配置迁移、旧项目要重开）在 PR 里显式标注，发版时会进「升级注意」。
-
-### 发版期：一次写成双语定稿
-
-- 两段（`## English`、`## 中文`）+ 每段最多 6 条 + 单条长度上限 + 文末 Full Changelog，由 `node scripts/release/release-notes.mjs --check` 机械校验；流水线 quality 阶段跑的就是它，不合规会直接失败。
-- 内部改动（重构、测试、依赖升级、开发文档）不进用户正文；确实整版没有可见变化时，两段各写一句说明。
-- 已发布版本的说明不得修改；发现写错另起一条修订说明。
-- `apps/desktop/CHANGELOG.md` 自 0.5.58 起冻结，只保留历史记录，不再追加。
+发布说明（`.github/release-notes/v<版本号>.md`）是 GitHub Release 正文，也是应用内「本版本功能」，在发版当天由 `vetta-release` skill 一次成稿，开发期不往里追加。开发期要留下什么、怎么写、门禁命令，都只在 [`.github/release-notes/README.md`](.github/release-notes/README.md) 维护。
 
 ### 新增包
 
@@ -275,7 +260,7 @@ Desktop 主进程部分目录还有更细规则；修改对应目录时必须继
 - 修改了哪些主要文件
 - 实际运行了哪些测试和检查及其结果
 - 哪些验证未运行以及原因
-- 本次条目已写入 `.github/release-notes/v<版本号>.md`（改动、修正、新增、合并 PR、关闭 issue 均需写入）
+- 用户可见的变化已写进 commit 正文或 PR 的「What users will see」（发布说明在发版当天成稿，开发期不写）
 - 已知风险、兼容性影响或仍需用户决定的事项
 
 不得声称未实际执行的测试、构建或人工验证已经通过。

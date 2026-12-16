@@ -1,3 +1,4 @@
+import { isFullyApplied } from "@domains/conversation/components/worktree-cleanup";
 import type { Project, SessionContextMenuSession } from "@shared/store/atoms";
 import {
 	automationSessionLinksAtom,
@@ -9,9 +10,13 @@ import {
 	sessionContextMenuAtom,
 	sessionDisplayLabel,
 } from "@shared/store/atoms";
-import { useAtom, useAtomValue, useSetAtom } from "jotai";
+import { sessionsMapAtom } from "@shared/store/project-atoms";
+import { showToast } from "@shared/store/toast-atoms";
+import { useAtom, useAtomValue, useSetAtom, useStore } from "jotai";
 import { useTranslation } from "react-i18next";
+import type { SessionWorktree } from "@/shared/worktrees-ipc";
 import type { ProjectsPanelModel } from "../components/sidebar/projects/panel/types";
+import { deletableWorktree } from "../services/worktree-session-delete";
 
 export function useProjectsPanelMenusModel(model: ProjectsPanelModel) {
 	const [contextMenu, setContextMenu] = useAtom(sessionContextMenuAtom);
@@ -21,6 +26,7 @@ export function useProjectsPanelMenusModel(model: ProjectsPanelModel) {
 	const setManageSessionsProject = useSetAtom(manageSessionsProjectAtom);
 	const automationLinks = useAtomValue(automationSessionLinksAtom);
 	const { t } = useTranslation("project");
+	const store = useStore();
 
 	const clearConversationDisabled =
 		projectMenu?.project.isDefault === true &&
@@ -48,6 +54,22 @@ export function useProjectsPanelMenusModel(model: ProjectsPanelModel) {
 				// 删掉「同一个会话」自动化绑定的会话会让该自动化暂停，删之前说清楚。
 				const boundAutomation = automationLinks.get(session.path);
 				const message = t("sidebar.dialogs.deleteSessionMessage", { name });
+				// worktree 里运行的会话：查到之后给确认框补一个「同时删除 worktree」（ADR-0172）。
+				// 确认框先照常弹出，不等这次查询；有未提交的改动时默认不勾，免得一并丢掉。
+				let worktree: SessionWorktree | null = null;
+				const onConfirm = (removeWorktree: boolean): void => {
+					// 会话没了，它留下的标注就是孤儿；与置顶的清理时机保持一致。
+					void window.vetta.conversationTags.forgetConversations([session.path]);
+					model.actions.deleteSession(session);
+					if (!worktree || !removeWorktree) return;
+					void window.vetta.worktrees.remove(worktree.worktreePath, { force: true }).catch((error: unknown) =>
+						showToast({
+							variant: "error",
+							title: t("sidebar.dialogs.deleteWorktreeFailed"),
+							message: error instanceof Error ? error.message : String(error),
+						}),
+					);
+				};
 				setConfirm({
 					title: t("sidebar.dialogs.deleteSessionTitle"),
 					message:
@@ -56,12 +78,24 @@ export function useProjectsPanelMenusModel(model: ProjectsPanelModel) {
 							: message,
 					confirmLabel: t("sidebar.dialogs.deleteConfirm"),
 					variant: "danger",
-					onConfirm: () => {
-						// 会话没了，它留下的标注就是孤儿；与置顶的清理时机保持一致。
-						void window.vetta.conversationTags.forgetConversations([session.path]);
-						model.actions.deleteSession(session);
-					},
+					onConfirm,
 				});
+				if (isAgentTeamSession(session)) return;
+				const siblings = [...store.get(sessionsMapAtom).values()].flat();
+				void deletableWorktree(session, siblings)
+					.catch(() => null)
+					.then((found) => {
+						if (!found) return;
+						worktree = found;
+						// 改动已全部应用到项目目录的 worktree，有未提交的文件也不会丢，照常默认勾上。
+						const loses = found.dirty && !isFullyApplied(found.applied);
+						const label = t(loses ? "sidebar.dialogs.deleteWorktreeDirty" : "sidebar.dialogs.deleteWorktree", {
+							branch: found.branch ?? found.worktreePath,
+						});
+						setConfirm((current) =>
+							current?.onConfirm === onConfirm ? { ...current, checkbox: { label, checked: !loses } } : current,
+						);
+					});
 			},
 			archiveProject: (cwd: string) => {
 				setProjectMenu(null);

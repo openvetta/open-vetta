@@ -221,6 +221,26 @@ describe("SpaceStore.sync (upgrade handshake)", () => {
 	});
 });
 
+describe("SpaceStore.update", () => {
+	it("applies concurrent read-modify-write changes without losing either", async () => {
+		const { store, changes } = createStore(fileWith(PRODUCT, ["prod"]));
+		const assign = (path: string) =>
+			store.update((data) => ({ ...data, conversations: { ...data.conversations, [path]: "product" } }));
+		await Promise.all([assign("/c/a.jsonl"), assign("/c/b.jsonl")]);
+		const { data } = await store.read();
+		expect(Object.keys(data.conversations).sort()).toEqual(["/c/a.jsonl", "/c/b.jsonl", "/c/s1.jsonl"]);
+		expect(changes).toHaveLength(2);
+	});
+
+	it("does not touch a store written by a newer version", async () => {
+		const { store, writes } = createStore(
+			JSON.stringify({ schemaVersion: SPACE_STORE_SCHEMA_VERSION + 1, revision: 1, data: PRODUCT }),
+		);
+		expect((await store.update((data) => data)).readOnly).toBe(true);
+		expect(writes).toHaveLength(0);
+	});
+});
+
 describe("SpaceStore.save", () => {
 	it("persists, bumps the revision and broadcasts real changes only", async () => {
 		const { store, changes, writes } = createStore(fileWith(PRODUCT, ["prod"]));

@@ -91,9 +91,16 @@ export function PageHeaderContent({
 						<button
 							type="button"
 							aria-label={typeof model.titleInfo === "string" ? model.titleInfo : undefined}
-							className="no-drag flex size-4 shrink-0 items-center justify-center rounded-full text-muted-foreground/60 outline-none transition-colors hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring"
+							className="group no-drag flex size-4 shrink-0 items-center justify-center rounded-full text-muted-foreground/40 outline-none transition-colors hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring"
 						>
-							<span aria-hidden="true" className="icon-[solar--info-circle-bold] size-3.5" />
+							<span
+								aria-hidden="true"
+								className="icon-[solar--info-circle-linear] size-3.5 group-hover:hidden"
+							/>
+							<span
+								aria-hidden="true"
+								className="icon-[solar--info-circle-bold] hidden size-3.5 group-hover:block"
+							/>
 						</button>
 					</Tooltip>
 				)}

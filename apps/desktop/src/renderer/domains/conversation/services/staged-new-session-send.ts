@@ -14,6 +14,7 @@ import {
 	modelSupportsImagesAtom,
 	persistCurrentSessionInputDraft,
 	persistSessionInputDraft,
+	promptAttachmentAtom,
 	type StagedSendInput,
 	selectedModelAtom,
 } from "@shared/store/atoms";
@@ -59,6 +60,8 @@ function stageSessionSend(
 	const mentionedFiles = store.get(mentionedFilesAtom).slice();
 	const appshot = store.get(appshotAttachmentAtom);
 	const browserCaptures = store.get(browserCapturesAtom).slice();
+	const rawPromptAttachment = store.get(promptAttachmentAtom);
+	const promptAttachment = rawPromptAttachment ? structuredClone(rawPromptAttachment) : null;
 	const selectedModel = store.get(selectedModelAtom);
 	const modelSupportsImages = store.get(modelSupportsImagesAtom);
 	const override = typeof overrideText === "string" ? overrideText.trim() : "";
@@ -123,6 +126,9 @@ function stageSessionSend(
 		clearCurrentSessionInputDraft();
 		store.set(attachedImagesAtom, []);
 		store.set(mentionedFilesAtom, []);
+		if (promptAttachment && promptAttachment.lifecycle !== "sticky") {
+			store.set(promptAttachmentAtom, null);
+		}
 	}
 	if (messagePlacement === "replace") resetConversationFeed(store);
 	dispatchConversationFeed({ type: "user.sent", message: optimisticMessage }, store);
@@ -137,6 +143,7 @@ function stageSessionSend(
 		mentionedFiles,
 		appshot,
 		browserCaptures,
+		promptAttachment,
 		selectedModel,
 		modelSupportsImages,
 		optimisticMessage,
@@ -187,6 +194,13 @@ function applyStagedDraft(staged: StagedSendInput): void {
 	store.set(mentionedFilesAtom, staged.mentionedFiles.slice());
 	store.set(appshotAttachmentAtom, staged.appshot);
 	store.set(browserCapturesAtom, staged.browserCaptures ?? []);
+	if (
+		staged.promptAttachment &&
+		staged.promptAttachment.lifecycle !== "sticky" &&
+		store.get(promptAttachmentAtom) === null
+	) {
+		store.set(promptAttachmentAtom, structuredClone(staged.promptAttachment));
+	}
 	persistCurrentSessionInputDraft();
 }
 

@@ -1,7 +1,7 @@
 import { defineRuntimeObservation, type RuntimeObservationFailure } from "@vetta/runtime-core/observation";
 
 export interface CodingAgentSessionAssistanceObservation {
-	readonly operation: "title.generate" | "next-prompts.generate";
+	readonly operation: "title.generate" | "next-prompts.generate" | "branch-name.generate";
 	readonly phase: "started" | "candidate-empty" | "candidate-failed" | "completed" | "exhausted";
 	readonly modelProvider?: string;
 	readonly modelId?: string;

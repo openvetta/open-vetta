@@ -46,6 +46,8 @@
     <string name="files_updated">This file has changed. Tap to reload.</string>
     <string name="chat_attach_skills">Skills</string>
     <string name="chat_attach_skills_hint">Use a skill or scene from your computer</string>
+    <string name="space_all_sessions">All in this workspace</string>
+    <string name="space_main">Main workspace</string>
     <string name="skills_title">Skills</string>
     <string name="skills_search">Search skills</string>
     <string name="skills_loading">Loading skills…</string>
@@ -264,6 +266,8 @@
     <string name="session_rename">Rename</string>
     <string name="session_rename_title">Rename Session</string>
     <string name="session_unpin">Unpin</string>
+    <string name="session_worktree_removed">Worktree deleted</string>
+    <string name="session_worktree_removed_message">The worktree this conversation ran in was deleted, so it can no longer be opened. Deleting the conversation removes it from your computer too.</string>
     <string name="settings_background_link">Stay connected in the background</string>
     <string name="settings_background_link_denied">Allow notifications for Vetta in the system settings to use this.</string>
     <string name="settings_background_link_hint">Still notifies you after you close the app. One notification stays up, and battery use rises a little.</string>

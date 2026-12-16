@@ -65,6 +65,8 @@ const sub = ctx.conversation.on((event) => {
 // 之后：sub.dispose();
 ```
 
+这些事件只来自当前活动会话：用户切到别的会话后，原会话后面的 `turn-end` 不会再送到。需要跟踪所有会话回合起止的官方插件，订阅 `ctx.official.sessions.onRunningChanged`：每个会话开始运行时推一次 `running: true`，停下时推一次 `running: false`，带 `sessionId` 与 `sessionPath`。SDK 0.3.25 起还带 `cwd`（会话的工作目录，只有用户在桌面端打开过的会话才有）和 `reason`（`agent_end` / `aborted` / `error`）；旧宿主不带这两项，拿不到 `cwd` 时应退回只处理活动会话。活动会话的回合会同时出现在两条通道里，按 `sessionId` 去重。
+
 ## 生成指标
 
 做 tok/s 读数、首字延迟、本轮用量这类插件时，**不要自己从 `message-updated` 数字符、打时间戳**：那样量到的是事件跨进程、批量派发的节奏，数字会抖，字符换算 token 中英文能差好几倍，而且 `message-updated` 只有正文，思考与工具参数的生成期间什么都收不到。宿主把这些算好了，插件只管展示。

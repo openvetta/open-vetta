@@ -13,6 +13,7 @@ import {
 	cleanSuggestionList,
 	resolveSessionAssistanceCandidates,
 	sanitizeAutoTitle,
+	sanitizeBranchSlug,
 	sanitizeSuggestions,
 } from "../src/features/session-assistance/session-assistance-runtime.js";
 
@@ -170,6 +171,35 @@ describe("CodingAgentSessionAssistanceRuntime", () => {
 		);
 		// 单个超长 token 退回硬切，不清空。
 		expect(sanitizeAutoTitle("a".repeat(41))).toBe("a".repeat(40));
+	});
+
+	it("names a worktree branch from the first message as a kebab-case slug", async () => {
+		const model = createModel("session-assistance-branch", "current");
+		const view = createView(model, [model], async () => "test-key");
+		const replies = ["`feature/Fix Login Timeout`", "修复登录超时"];
+		const runtime = new CodingAgentSessionAssistanceRuntime({
+			models: view,
+			readSessionId: () => "conversation",
+			streamFn: () =>
+				completedStream({
+					...createAssistantMessage({ api: model.api, provider: model.provider, model: model.id }),
+					content: [{ type: "text", text: replies.shift() ?? "" }],
+				}),
+		});
+
+		await expect(runtime.generateBranchName("登录老是超时，帮我修一下")).resolves.toBe("fix-login-timeout");
+		// 模型没给出英文名时不硬凑：调用方保留原来的占位分支名。
+		await expect(runtime.generateBranchName("再来一个")).resolves.toBeNull();
+		await expect(runtime.generateBranchName("   ")).resolves.toBeNull();
+	});
+
+	it("keeps branch slugs short, lowercase and free of prose", () => {
+		expect(sanitizeBranchSlug("Sure.\nadd-dark-mode")).toBe("add-dark-mode");
+		expect(sanitizeBranchSlug("refactor__session  store!!")).toBe("refactor-session-store");
+		expect(sanitizeBranchSlug("2024-01-02")).toBe("");
+		const long = sanitizeBranchSlug(Array.from({ length: 12 }, () => "segment").join("-"));
+		expect(long.length).toBeLessThanOrEqual(48);
+		expect(long.endsWith("-")).toBe(false);
 	});
 });
 

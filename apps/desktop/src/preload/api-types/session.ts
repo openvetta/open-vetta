@@ -89,6 +89,11 @@ export interface DesktopCodingAgentSessionConfig extends SessionConfig {
 	 * 恢复既有会话不必传，主进程从会话目录旁挂的绑定记录读回。
 	 */
 	readonly agentProfileId?: string;
+	/**
+	 * 新会话在这个 worktree 里运行（ADR-0172）。会话仍归 `cwd` 这个项目，运行目录是 worktree
+	 * 里与项目对应的目录。恢复既有会话不必传，运行目录从会话文件头读回。
+	 */
+	readonly worktreePath?: string;
 	readonly appendSystemPrompt?: string;
 	readonly enableBackgroundTasks?: boolean;
 	readonly includeAgentSkills?: boolean;
@@ -317,6 +322,8 @@ export interface DesktopSessionApi {
 			running: boolean;
 			sessionId?: string;
 			reason?: "agent_end" | "aborted" | "error";
+			/** Working directory of an interactive session; absent for sessions this window did not open. */
+			cwd?: string;
 		}) => void,
 	): () => void;
 	/**

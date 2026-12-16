@@ -247,10 +247,8 @@
   "fullAccess": "完全访问",
   "useSandbox": "使用沙盒",
   "systemNotifications": "系统通知",
-  "systemNotificationsDescription": "控制 Agent 事件的系统横幅；手机连接等安全通知仍保持原有行为",
   "notificationSystemTiming": "系统通知时机",
   "notificationSound": "提示音",
-  "notificationSoundDescription": "任务完成、失败或等待审批时播放提示音",
   "notificationSoundTiming": "提示音时机",
   "notificationSoundVolume": "提示音音量",
   "notificationEvents": "事件",
@@ -1179,9 +1177,7 @@
   "webTerminal": "Web 终端",
   "themeTitle": "主题",
   "settings": "设置",
-  "sandboxDescription": "新建会话未单独设置时使用的工具访问范围；不会改变已打开会话",
   "linkOpenTarget": "链接打开方式",
-  "linkOpenTargetDescription": "对话里的链接默认在哪打开；右键链接或按住 ⌘/Ctrl 点击可改用另一种",
   "linkOpenTargetBuiltin": "Vetta 内置浏览器",
   "linkOpenTargetSystem": "系统默认浏览器",
   "sandboxTitle": "默认沙盒状态",
@@ -1626,7 +1622,8 @@
     "groups": {
       "conversations": "对话",
       "projects": "项目",
-      "knowledge": "知识库"
+      "knowledge": "知识库",
+      "worktrees": "Worktree"
     },
     "owner": {
       "conversations": "对话",
@@ -1652,6 +1649,11 @@
         "title": "本轮审阅快照",
         "description": "非 Git 项目（如 SVN）为审阅和撤回每轮改动存的快照。清理后上一轮改动不能再撤回，下一轮会重新记录。",
         "confirm": "将删除 {{count}} 个项目的本轮审阅快照，共 {{size}}。这些项目上一轮的改动将不能再撤回，项目文件本身不受影响。"
+      },
+      "worktrees": {
+        "title": "用不着的 worktree",
+        "description": "改动都已在项目目录里、或本来就没有改动的 worktree，以及 Git 已经不认的残留目录。还有改动的会保留，留给你判断。",
+        "confirm": "将删除 {{count}} 个用不着的 worktree，共 {{size}}，在里面运行的会话一起删除。它们的改动都已在项目目录里，或本来就没有改动；分支按规则保留或删除。"
       }
     },
     "assistTitle": "让 Vetta 清理",
@@ -2395,6 +2397,18 @@
   "sshFieldPort": "端口",
   "sshFieldIdentityFile": "私钥文件",
   "sshFieldIdentityFileHint": "留空则交给 ssh-agent 与 OpenSSH 的默认身份。",
+  "sshIdentityFileDialogTitle": "选择私钥文件",
+  "sshIdentityFilePick": "选择文件",
+  "sshIdentityFileFilterPrivateKey": "私钥文件",
+  "sshIdentityFileFilterAll": "所有文件",
+  "sshIdentityFileChecking": "正在检查私钥…",
+  "sshIdentityFileOk": "将使用 {{path}}",
+  "sshIdentityFileWarningPermissions": "私钥权限过宽，其他用户也可以读取；OpenSSH 可能拒绝使用，建议执行 chmod 600。",
+  "sshIdentityFileErrorEmpty": "请填写私钥路径，或留空使用默认身份。",
+  "sshIdentityFileErrorInvalid": "私钥路径无效。",
+  "sshIdentityFileErrorNotFound": "找不到该私钥文件。",
+  "sshIdentityFileErrorNotAFile": "该路径不是文件。",
+  "sshIdentityFileErrorUnreadable": "无法读取该私钥文件。",
   "sshAuthKey": "私钥",
   "sshAuthPassword": "密码",
   "sshFieldPassword": "登录密码",

@@ -22,7 +22,10 @@ export type {
 	RemoteSessionState,
 	RemoteSessionStatus,
 	RemoteSessionSummary,
+	RemoteSessionWorktree,
 	RemoteSkillOption,
+	RemoteSpace,
+	RemoteSpaceIcon,
 	RemoteToolCallSummary,
 	RemoteToolEvent,
 	RemoteToolPhase,
@@ -51,6 +54,7 @@ export {
 	readSessionStatus,
 	readSessionSummaries,
 	readSessionSummary,
+	readSpaces,
 	readToolEvent,
 	readTranscriptEntries,
 } from "./api.js";
