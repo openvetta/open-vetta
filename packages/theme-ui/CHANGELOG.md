@@ -4,10 +4,19 @@ All notable changes to `@vetta-org/theme-ui` are documented in this file.
 
 ## [Unreleased]
 
-- 通用设置去掉「默认沙盒状态」「链接打开方式」「系统通知」「提示音」的说明图标：`GeneralSettingsView` 去掉 `labels.sandboxDescription`、`labels.linkOpenTargetDescription`，`NotificationSettingsView` 去掉 `labels.systemNotificationsDescription`、`labels.soundNotificationsDescription`。
-- `DetailDrawer` 的嵌套浮层保护覆盖舞台浮层：详情抽屉上打开舞台时，按 Esc 或点击舞台不会再连带关闭背后的抽屉。
+## [0.5.0] — 2026-12-16
 
-## [0.4.0]
+- 通用设置去掉「默认沙盒状态」「链接打开方式」「系统通知」「提示音」的说明图标：`GeneralSettingsView` 去掉 `labels.sandboxDescription`、`labels.linkOpenTargetDescription`，`NotificationSettingsView` 去掉 `labels.systemNotificationsDescription`、`labels.soundNotificationsDescription`。
+- 设置项与页头的说明图标改为细线版本、颜色更淡，悬停时换成实心。
+- `DetailDrawer` 的嵌套浮层保护覆盖舞台浮层：详情抽屉上打开舞台时，按 Esc 或点击舞台不会再连带关闭背后的抽屉。
+- `ToasterView` 新增 `look`（类型 `ToasterLook`）：`glass`（默认，深色是带背景模糊的玻璃，浅色与 `flat` 相同）或 `flat`，与提示、下拉菜单同一套外观；不同级别不再用彩色描边区分，只看图标颜色。通知正文可以选中复制。
+- `CodemodeSettingsSectionView` 拆出单行组件 `CodemodeSettingRowView`（与 `CodemodeSettingRowViewProps` 一同导出），可以把 Codemode 选项单独放进别的设置分组；`badgeLabel` 改为可选，新增 `rowTitle`、`border`。
+- `ProjectDetailPageView` 新增 `worktreeSection`：放在最近会话之后、项目说明之前，供 Git 项目放 worktree 管理区。
+- `StorageSettingsView` 的占用分类认得 `worktrees`，有自己的颜色。
+- `InputField` 新增 `id`、`aria-invalid`、`aria-describedby`、`aria-errormessage`：可以绑定外部 `<label htmlFor>`，校验失败时就地标出错误。
+- 服务商图标新增 `cline`。
+
+## [0.4.0] — 2026-12-14
 
 - `EnvironmentShellRowView`：「更改」改为打开舞台，由组件自己管理开关。去掉 `onChange`，新增 `saving`、`error`、`onRefresh`；`labels.cancel` 换成 `labels.close`；去掉 `labels.posixHint`，改由每个候选的可选字段 `hint` 给出提示。
 - 设置页收敛说明图标，去掉对应的 props：`AboutSettingsView` 的 `updatesDescription` 与 `links[].description`；`ShortcutsSettingsView` 的 `shortcutActions[].description`；`PermissionsSettingsView` 的 `items[].description`；`GeneralSettingsView` 的 `labels.startAppGuideDescription`；`PetSettingsView` 的 `labels.showPetDescription`、`alwaysOnTopDescription`、`sizeDescription`、`autoModeDescription`、`actionsSectionDescription`。

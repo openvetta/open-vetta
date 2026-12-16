@@ -4,6 +4,8 @@ All notable changes to `@vetta-org/ui` are documented in this file.
 
 ## [Unreleased]
 
+## [0.1.5] — 2026-12-16
+
 ### Added
 
 - 新增 `DropdownMenuCheckboxItem`：下拉菜单里的多选项，选中标记与 `DropdownMenuRadioItem` 一致；`trailing` 放贴右的附加信息（如数量），选中标记会让到它左边。默认选中后菜单会关闭，要连续勾选时在 `onSelect` 里 `preventDefault()`。插件里的运行时随 Desktop 0.6.50 起提供。
@@ -13,6 +15,8 @@ All notable changes to `@vetta-org/ui` are documented in this file.
 ### Changed
 
 - `DropdownMenu` 换了外观：行更矮（28px）、圆角和内边距收小，高亮项用前景色叠加（不再用 `accent`，部分主题下它比菜单底色还暗），分隔线改淡，两端与文字对齐、不再通栏；子菜单紧贴触发项展开。放不下时在菜单内滚动，不再被窗口边缘裁掉。默认外观是 `glass`。原有 props 不变；自己给菜单项写过 `px-*` / `py-*` 的地方建议去掉，跟随默认值。插件里的运行时随 Desktop 0.6.50 起跟随。
+- 包声明 `sideEffects: ["**/*.css"]`：除样式表外都可以被打包工具摇树，只用到几个组件时不再把整个包打进去。
+- `Button` 与 `Switch` 的过渡只作用于颜色、边框、透明度（`Button` 另含位移），不再是 `transition-all`，尺寸与布局变化不再跟着做动画。
 
 ## [0.1.4] — 2026-12-09
 

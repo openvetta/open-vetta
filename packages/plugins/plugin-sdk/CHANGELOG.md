@@ -7,6 +7,7 @@ All notable changes to `@vetta-org/plugin-sdk` are documented in this file.
 ## [0.3.25] — 2026-12-16
 
 - 官方插件 `official.sessions.onRunningChanged` 的事件新增 `cwd` 与 `reason`：会话的工作目录，以及这一轮是正常结束、被中断还是出错。此前事件只有会话路径和 id，插件要处理后台会话的回合（例如给每个会话各自留一份本轮改动审阅），还得另外反查这个会话在哪个目录，而路径反推不出目录。只对用户在桌面端打开过的交互会话提供 `cwd`；旧宿主两者都不提供，仅官方插件可用，`pluginApiVersion` 不变。
+- `PluginAppActionRegistration` 的 `title` 与 `summary` 可以写成 `%key%`，宿主按当前界面语言查插件的语言包，切换语言不用重新注册。这两项会出现在授权弹窗和搜索结果里，此前只能写死一种语言。需要宿主 0.6.53 及以上，更早的宿主原样显示 `%key%`；字面量写法不受影响。
 
 ## [0.3.24] — 2026-12-14
 
