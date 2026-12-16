@@ -3,6 +3,7 @@ import type {
 	ContextProvider,
 	ModelCallContributionProvider,
 } from "@vetta/runtime-core/kernel";
+import type { CodingAgentGoalSnapshot, CodingAgentGoalState } from "./contracts.js";
 import { GOAL_INSTRUCTION_ID, renderGoalInstructions } from "./goal-instructions.js";
 import type { CodingAgentGoalRuntime } from "./goal-runtime.js";
 import { createGoalTools } from "./tools.js";
@@ -13,6 +14,12 @@ const GOAL_INSTRUCTION_PRIORITY = 950;
  * tool array while the context is short, instead of a tool_search near the end of a long goal.
  */
 const ACTIVE_GOAL_TOOL_NAMES = ["get_goal", "update_goal"] as const;
+
+type RetainedGoalInstruction = Pick<CodingAgentGoalState, "goalId" | "objective">;
+
+function readActiveGoalInstruction(goal: CodingAgentGoalSnapshot): RetainedGoalInstruction | undefined {
+	return goal?.status === "active" ? { goalId: goal.goalId, objective: goal.objective } : undefined;
+}
 
 export function createCodingAgentGoalFeature(
 	runtime: CodingAgentGoalRuntime,
@@ -35,30 +42,42 @@ export function createCodingAgentGoalFeature(
 			];
 		},
 	};
-	const provider = (): ModelCallContributionProvider => ({
-		id: "coding-agent.goal",
-		bindForTurn: () => provider(),
-		async contribute(context) {
-			context.signal.throwIfAborted();
-			const goal = runtime.readState();
-			// Loading is append-only and idempotent, so the tools stay listed after the goal ends.
-			if (goal?.status === "active") loadTools?.(ACTIVE_GOAL_TOOL_NAMES, goal.goalId);
-			return {
-				tools,
-				...(goal?.status === "active"
-					? {
-							instructions: [
-								{
-									id: GOAL_INSTRUCTION_ID,
-									content: renderGoalInstructions(goal),
-									priority: GOAL_INSTRUCTION_PRIORITY,
-								},
-							],
-						}
-					: {}),
-			};
-		},
-	});
+	const createProvider = (boundForTurn: boolean): ModelCallContributionProvider => {
+		// Retain the active goal block for the rest of the same turn after update_goal transitions it to
+		// complete/blocked/paused, so the closing summary request does not bust the entire prompt cache.
+		let retainedGoal = boundForTurn ? readActiveGoalInstruction(runtime.readState()) : undefined;
+		return {
+			id: "coding-agent.goal",
+			bindForTurn: () => createProvider(true),
+			async contribute(context) {
+				context.signal.throwIfAborted();
+				const goal = runtime.readState();
+				const activeGoal = readActiveGoalInstruction(goal);
+				// Loading is append-only and idempotent, so the tools stay listed after the goal ends.
+				if (activeGoal) {
+					loadTools?.(ACTIVE_GOAL_TOOL_NAMES, activeGoal.goalId);
+					if (boundForTurn) retainedGoal = activeGoal;
+				}
+				const instructionGoal =
+					activeGoal ??
+					(boundForTurn && retainedGoal && goal?.goalId === retainedGoal.goalId ? retainedGoal : undefined);
+				return {
+					tools,
+					...(instructionGoal
+						? {
+								instructions: [
+									{
+										id: GOAL_INSTRUCTION_ID,
+										content: renderGoalInstructions(instructionGoal),
+										priority: GOAL_INSTRUCTION_PRIORITY,
+									},
+								],
+							}
+						: {}),
+				};
+			},
+		};
+	};
 	return {
 		id: "coding-agent.goal",
 		async prepare(context) {
@@ -66,7 +85,7 @@ export function createCodingAgentGoalFeature(
 			return {
 				async contribute(contributionContext) {
 					contributionContext.signal.throwIfAborted();
-					return { modelCallProviders: [provider()], contextProviders: [startupContext] };
+					return { modelCallProviders: [createProvider(false)], contextProviders: [startupContext] };
 				},
 				async dispose() {},
 			};
