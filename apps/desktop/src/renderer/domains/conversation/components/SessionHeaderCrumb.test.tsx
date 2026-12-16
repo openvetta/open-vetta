@@ -2,13 +2,18 @@
 
 import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { confirmDialogAtom, projectsAtom, rememberWorktreeSessionProject } from "@shared/store/atoms";
+import { confirmDialogAtom, projectsAtom } from "@shared/store/atoms";
+import { loadSessionInputDraft, newSessionInputDraftKey } from "@shared/store/session-input-draft";
 import { toastsAtom } from "@shared/store/toast-atoms";
 import { createStore, getDefaultStore, Provider } from "jotai";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { newSessionWorktreePresetAtom } from "./new-session/worktree/worktree-choice-atom";
 import { SessionHeaderCrumb } from "./SessionHeaderCrumb";
 
-
+const navigations: unknown[] = [];
+vi.mock("@tanstack/react-router", () => ({
+	useNavigate: () => (target: unknown) => navigations.push(target),
+}));
 
 vi.mock("react-i18next", () => ({
 	useTranslation: () => ({
@@ -25,7 +30,7 @@ function Header({ cwd }: { readonly cwd: string }): JSX.Element | null {
 }
 
 function mockApi(
-	result = { applied: ["a.ts"], conflicts: ["b.ts"], skipped: [] },
+	result = { projectRoot: "/repo", applied: ["a.ts"], conflicts: ["b.ts"], unmerged: ["logo.png"], skipped: [] },
 ): { described: string[]; applied: string[]; rename: (branch: string) => void } {
 	const described: string[] = [];
 	const applied: string[] = [];
@@ -38,7 +43,7 @@ function mockApi(
 				describeSession: async (cwd: string) => {
 					described.push(cwd);
 					return cwd === WORKTREE
-						? { worktreePath: WORKTREE, branch, managed: true, dirty: true }
+						? { worktreePath: WORKTREE, branch, managed: true, dirty: true, projectCwd: PROJECT }
 						: null;
 				},
 				onChanged: (listener: () => void) => {
@@ -65,6 +70,7 @@ function mockApi(
 
 afterEach(() => {
 	cleanup();
+	navigations.length = 0;
 });
 beforeEach(() => {
 	vi.stubGlobal(
@@ -95,13 +101,35 @@ describe("the project and worktree crumb before the session title", () => {
 
 	it("puts the branch between the project and the title for a worktree session", async () => {
 		mockApi();
-		rememberWorktreeSessionProject(WORKTREE, PROJECT);
 		const { container } = render(<Header cwd={WORKTREE} />);
 		await screen.findByRole("button", { name: "worktreeBadge.title vetta/abc" });
 		expect(container.textContent).toBe("web/vetta/abc/");
 	});
 
-	it("applies the worktree to the project directory after confirming, and names the conflicts", async () => {
+	it("reports a clean apply without asking anything more", async () => {
+		const { applied } = mockApi({ projectRoot: "/repo", applied: ["a.ts"], conflicts: [], unmerged: [], skipped: [] });
+		const store = createStore();
+		render(
+			<Provider store={store}>
+				<Header cwd={WORKTREE} />
+			</Provider>,
+		);
+		await userEvent.click(await screen.findByRole("button", { name: "worktreeBadge.title vetta/abc" }));
+		await userEvent.click(await screen.findByText("worktreeBadge.apply"));
+		await act(async () => store.get(confirmDialogAtom)?.onConfirm(false));
+
+		expect(applied).toEqual([WORKTREE]);
+		await vi.waitFor(() =>
+			expect(getDefaultStore().get(toastsAtom).at(-1)).toMatchObject({
+				variant: "success",
+				title: "worktreeBadge.applied 1",
+			}),
+		);
+		// 没有冲突就不再弹第二个对话框。
+		expect(store.get(confirmDialogAtom)?.title).toBe("worktreeBadge.applyConfirmTitle");
+	});
+
+	it("offers to hand the files both sides changed to an agent in the project directory", async () => {
 		const { applied } = mockApi();
 		const store = createStore();
 		render(
@@ -111,16 +139,31 @@ describe("the project and worktree crumb before the session title", () => {
 		);
 		await userEvent.click(await screen.findByRole("button", { name: "worktreeBadge.title vetta/abc" }));
 		await userEvent.click(await screen.findByText("worktreeBadge.apply"));
-
-		const dialog = store.get(confirmDialogAtom);
-		expect(dialog?.title).toBe("worktreeBadge.applyConfirmTitle");
+		const apply = store.get(confirmDialogAtom);
+		expect(apply?.title).toBe("worktreeBadge.applyConfirmTitle");
 		expect(applied).toEqual([]);
-		await act(async () => dialog?.onConfirm(false));
-
+		await act(async () => apply?.onConfirm(false));
 		expect(applied).toEqual([WORKTREE]);
-		await vi.waitFor(() =>
-			expect(getDefaultStore().get(toastsAtom).at(-1)).toMatchObject({ variant: "warning", message: "b.ts" }),
-		);
+
+		const conflicts = await vi.waitFor(() => {
+			const dialog = store.get(confirmDialogAtom);
+			expect(dialog?.title).toBe("worktreeBadge.conflictsTitle 2");
+			return dialog;
+		});
+		expect(conflicts?.message).toContain("b.ts\nlogo.png");
+		expect(conflicts?.confirmLabel).toBe("worktreeBadge.resolveWithAgent");
+		expect(navigations).toEqual([]);
+
+		await act(async () => conflicts?.onConfirm(false));
+
+		expect(navigations).toEqual([{ to: "/new-session/$cwd", params: { cwd: encodeURIComponent(PROJECT) } }]);
+		expect(store.get(newSessionWorktreePresetAtom)).toEqual({
+			projectCwd: PROJECT,
+			choice: { kind: "project" },
+		});
+		const draft = loadSessionInputDraft(newSessionInputDraftKey(PROJECT)).text;
+		expect(draft).toContain("worktreeBadge.agentPrompt.conflicts - /repo/b.ts");
+		expect(draft).toContain(`worktreeBadge.agentPrompt.unmerged ${WORKTREE} - /repo/logo.png`);
 	});
 
 	it("shows the name AI gave the branch once the first message renamed it", async () => {

@@ -13,7 +13,7 @@ export function SessionHeaderCrumb({ cwd }: { readonly cwd: string | null }): JS
 	const defaultCwd = useAtomValue(defaultConversationCwdAtom);
 	if (!cwd) return null;
 	// worktree 会话列在原项目下；「对话」项目的会话跑在它的子目录里：名字都取项目本身的。
-	const projectCwd = conversationBucketCwd(cwd, defaultCwd);
+	const projectCwd = worktree?.projectCwd ?? conversationBucketCwd(cwd, defaultCwd);
 	const projectName = projects.find((project) => project.cwd === projectCwd)?.name ?? pathBasename(projectCwd);
 
 	return (

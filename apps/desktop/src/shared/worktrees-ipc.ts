@@ -84,6 +84,8 @@ export interface SessionWorktree {
 	readonly managed: boolean;
 	/** 有未提交的改动。 */
 	readonly dirty: boolean;
+	/** 会话列在哪个 Vetta 项目下；不知道时是仓库的主检出目录。 */
+	readonly projectCwd: string;
 }
 
 /** `.vetta/worktrees.json` 要求的初始化，以及这一版是否已被用户允许执行。 */
@@ -101,7 +103,12 @@ export interface SetupCommandResult {
 }
 
 export interface ApplyToProjectResult {
+	/** 仓库主检出目录；下面的路径都相对于它。 */
+	readonly projectRoot: string;
 	readonly applied: readonly string[];
+	/** 两边改了同一处的文本文件：写进了冲突标记。 */
 	readonly conflicts: readonly string[];
+	/** 两边都改了、却没法逐行合并的（二进制、一边删了）：项目目录里保持原样。 */
+	readonly unmerged: readonly string[];
 	readonly skipped: readonly string[];
 }

@@ -1415,12 +1415,21 @@
 		"apply": "Apply to project directory",
 		"applyHint": "Merge every change here into the project directory without switching branches or touching the index",
 		"applyConfirmTitle": "Apply to project directory?",
-		"applyConfirmMessage": "Every change on {{branch}} since it forked, uncommitted ones included, is merged into the project directory file by file. Files both sides changed in the same place keep conflict markers for you to resolve.",
+		"applyConfirmMessage": "Every change on {{branch}} since it forked, uncommitted ones included, is merged into the project directory file by file. Files both sides changed in the same place are listed, and you can hand them to an agent.",
 		"applyFailed": "Couldn't apply to the project directory",
 		"applied": "Applied {{count}} files",
-		"appliedWithConflicts": "Applied {{applied}} files, {{count}} with conflicts",
 		"andMore": "and {{count}} more",
 		"nothingToApply": "Nothing in the worktree to apply",
-		"skipped": "Skipped symlinks or submodules:\n{{files}}"
+		"skipped": "Skipped symlinks or submodules:\n{{files}}",
+		"conflictsTitle": "{{count}} files need merging",
+		"conflictsMessage": "Applied {{applied}} files. These were changed on both sides and couldn't be merged automatically:\n\n{{files}}\n\nAn agent can merge them in the project directory: a new session opens with the task written out, for you to review and send.",
+		"resolveWithAgent": "Merge with an agent",
+		"resolveMyself": "I'll do it",
+		"agentPrompt": {
+			"intro": "I applied the changes of worktree branch {{branch}} ({{worktree}}) to the project directory {{root}}. These files were changed on both sides; please merge them.",
+			"conflicts": "These files have conflict markers: between <<<<<<< project and ======= is the project directory version, between ======= and >>>>>>> worktree is the worktree version.\n{{files}}",
+			"unmerged": "These files can't be merged line by line (binary, or deleted on one side) and are unchanged in the project directory; the worktree version is at the same relative path under {{worktree}}.\n{{files}}",
+			"outro": "First work out what each side meant to do, keep both sides' changes in one version, and remove the conflict markers. Ask me where you're unsure. Only edit the files above, and don't commit."
+		}
 	}
 }

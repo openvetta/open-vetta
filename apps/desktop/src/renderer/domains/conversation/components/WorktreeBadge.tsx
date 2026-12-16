@@ -12,7 +12,7 @@ import { useSetAtom } from "jotai";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { SessionWorktree } from "@/shared/worktrees-ipc";
-import { applyWorktreeWithReport } from "./worktree-apply";
+import { useApplyWorktree } from "./worktree-apply";
 
 /** 会话运行目录所在的 worktree；不在 worktree 里时为 null。新建、删除、AI 改名后自动刷新。 */
 export function useSessionWorktree(cwd: string | null): {
@@ -65,16 +65,21 @@ export function WorktreeBadge({
 }): JSX.Element {
 	const { t } = useTranslation("chat");
 	const setConfirm = useSetAtom(confirmDialogAtom);
+	const applyWorktree = useApplyWorktree();
 	const [applying, setApplying] = useState(false);
 
 	const apply = useCallback(async () => {
 		setApplying(true);
 		try {
-			await applyWorktreeWithReport(t, worktree.worktreePath);
+			await applyWorktree({
+				worktreePath: worktree.worktreePath,
+				branch: worktree.branch,
+				projectCwd: worktree.projectCwd,
+			});
 		} finally {
 			setApplying(false);
 		}
-	}, [t, worktree.worktreePath]);
+	}, [applyWorktree, worktree]);
 
 	const branch = worktree.branch ?? t("newSession.worktree.detached");
 

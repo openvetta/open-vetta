@@ -1,4 +1,4 @@
-import { applyWorktreeWithReport } from "@domains/conversation/components/worktree-apply";
+import { useApplyWorktree } from "@domains/conversation/components/worktree-apply";
 import { NewWorktreeForm } from "@domains/conversation/components/new-session/worktree/NewWorktreeForm";
 import { useWorktreeLaunchUi } from "@domains/conversation/components/new-session/worktree/useWorktreeLaunchUi";
 import { newSessionWorktreePresetAtom } from "@domains/conversation/components/new-session/worktree/worktree-choice-atom";
@@ -30,6 +30,7 @@ import type { ProjectWorktrees, WorktreeDetail } from "@/shared/worktrees-ipc";
 export function ProjectWorktreesSection({ projectCwd }: { readonly projectCwd: string }): JSX.Element | null {
 	const { t } = useTranslation("project");
 	const { t: tc } = useTranslation("chat");
+	const applyWorktree = useApplyWorktree();
 	const navigate = useNavigate();
 	const setConfirm = useSetAtom(confirmDialogAtom);
 	const setPreset = useSetAtom(newSessionWorktreePresetAtom);
@@ -219,7 +220,12 @@ export function ProjectWorktreesSection({ projectCwd }: { readonly projectCwd: s
 															branch: worktree.branch ?? tc("newSession.worktree.detached"),
 														}),
 														confirmLabel: tc("worktreeBadge.apply"),
-														onConfirm: () => void applyWorktreeWithReport(tc, worktree.path),
+														onConfirm: () =>
+															void applyWorktree({
+																worktreePath: worktree.path,
+																branch: worktree.branch,
+																projectCwd,
+															}),
 													})
 												}
 												className="gap-2.5"

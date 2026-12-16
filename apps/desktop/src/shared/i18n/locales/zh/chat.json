@@ -1407,12 +1407,21 @@
 		"apply": "应用到项目目录",
 		"applyHint": "把这里的全部改动合进项目目录，不切分支、不动暂存区",
 		"applyConfirmTitle": "应用到项目目录？",
-		"applyConfirmMessage": "把 {{branch}} 自分叉以来的全部改动（含未提交的）逐个文件合进项目目录。两边都改过同一处的文件会留下冲突标记，需要你手动处理。",
+		"applyConfirmMessage": "把 {{branch}} 自分叉以来的全部改动（含未提交的）逐个文件合进项目目录。两边改过同一处的文件会列出来，可以交给 Agent 合并。",
 		"applyFailed": "没能应用到项目目录",
 		"applied": "已应用 {{count}} 个文件",
-		"appliedWithConflicts": "已应用 {{applied}} 个文件，{{count}} 个有冲突",
 		"andMore": "等另外 {{count}} 个",
 		"nothingToApply": "worktree 里没有需要应用的改动",
-		"skipped": "跳过了符号链接或子模块：\n{{files}}"
+		"skipped": "跳过了符号链接或子模块：\n{{files}}",
+		"conflictsTitle": "{{count}} 个文件需要合并",
+		"conflictsMessage": "已应用 {{applied}} 个文件。下面这些两边都改过，没能自动合并：\n\n{{files}}\n\n可以交给 Agent 在项目目录里合并：会开一个新会话，写好要做的事，你看过再发。",
+		"resolveWithAgent": "交给 Agent 合并",
+		"resolveMyself": "我自己处理",
+		"agentPrompt": {
+			"intro": "我把 worktree 分支 {{branch}}（{{worktree}}）的改动应用到了项目目录 {{root}}，下面这些文件两边都改过，请帮我合并。",
+			"conflicts": "这些文件里留下了冲突标记：<<<<<<< project 与 ======= 之间是项目目录的版本，======= 与 >>>>>>> worktree 之间是 worktree 的版本。\n{{files}}",
+			"unmerged": "这些文件没法逐行合并（二进制，或者一边删了），项目目录里还是原样；worktree 的版本在 {{worktree}} 下的同一相对路径。\n{{files}}",
+			"outro": "先弄清两边各自想做什么，把两边的改动都保留下来合成一份，删掉冲突标记；拿不准的地方先问我。只改上面这些文件，不要提交。"
+		}
 	}
 }

@@ -121,6 +121,7 @@ describe("worktrees of a project", () => {
 			branch: "vetta/dirty1",
 			managed: true,
 			dirty: false,
+			projectCwd: repo,
 		});
 		write(join(created.worktreePath, "app.ts"), "changed\n");
 		expect((await describeSessionWorktree(created.worktreePath))?.dirty).toBe(true);
@@ -259,6 +260,8 @@ describe("applying a worktree to the project directory", () => {
 		expect(result.applied).toEqual(["app.ts"]);
 		expect(read(join(repo, "app.ts"))).toBe("ONE\ntwo\nthree\nfour\nFIVE\n");
 		expect(result.conflicts).toEqual(["apps/web/index.ts"]);
+		expect(result.unmerged).toEqual([]);
+		expect(result.projectRoot).toBe(repo);
 		const clash = read(join(repo, "apps", "web", "index.ts"));
 		expect(clash).toContain("<<<<<<< project");
 		expect(clash).toContain("web from project");
@@ -275,7 +278,8 @@ describe("applying a worktree to the project directory", () => {
 
 		const result = await applyWorktreeToProject(created.worktreePath);
 
-		expect(result.conflicts).toEqual(["logo.bin"]);
+		expect(result.conflicts).toEqual([]);
+		expect(result.unmerged).toEqual(["logo.bin"]);
 		expect(read(join(repo, "logo.bin"))).toBe("\0project");
 	});
 });

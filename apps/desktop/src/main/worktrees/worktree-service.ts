@@ -31,6 +31,7 @@ import {
 	autoNamedWorktreeOf,
 	createdWorktree,
 	forgetWorktree,
+	projectCwdForWorktreeSession,
 	rememberCreatedWorktree,
 	rememberWorktreeSession,
 	updateCreatedWorktree,
@@ -338,6 +339,8 @@ export interface SessionWorktree {
 	managed: boolean;
 	/** Has changes not committed. */
 	dirty: boolean;
+	/** The Vetta project the session is listed under; the repository's main checkout when not known. */
+	projectCwd: string;
 }
 
 /** The worktree a session runs in; null when it runs in a repository's main checkout or outside Git. */
@@ -351,6 +354,7 @@ export async function describeSessionWorktree(sessionCwd: string): Promise<Sessi
 		branch: entry?.branch ?? null,
 		managed: isInside(managedRoot(), checkout.toplevel),
 		dirty: status.code !== 0 || status.stdout.trim() !== "",
+		projectCwd: projectCwdForWorktreeSession(sessionCwd) ?? checkout.main,
 	};
 }
 
@@ -477,10 +481,14 @@ function runShell(command: string, cwd: string): Promise<SetupCommandResult> {
 }
 
 export interface ApplyToProjectResult {
+	/** The repository's main checkout the paths below are relative to. */
+	projectRoot: string;
 	/** Files now in the project directory as the worktree has them (or merged cleanly). */
 	applied: string[];
-	/** Files both sides changed: merged with conflict markers, or left as they were when they could not be. */
+	/** Text files both sides changed in the same place: written with conflict markers. */
 	conflicts: string[];
+	/** Files both sides changed that cannot be merged line by line (binary, or deleted on one side): left as the project directory has them. */
+	unmerged: string[];
 	/** Symlinks and submodules, which are not carried over. */
 	skipped: string[];
 }
@@ -512,7 +520,7 @@ export async function applyWorktreeToProject(worktreePath: string): Promise<Appl
 		await gitOk(worktree, ["merge-base", "HEAD", (await gitOk(project, ["rev-parse", "HEAD"])).trim()])
 	).trim();
 	const temp = await mkdtemp(join(tmpdir(), "vetta-worktree-apply-"));
-	const result: ApplyToProjectResult = { applied: [], conflicts: [], skipped: [] };
+	const result: ApplyToProjectResult = { projectRoot: project, applied: [], conflicts: [], unmerged: [], skipped: [] };
 	try {
 		// The worktree as it is now, uncommitted and untracked files included, as a tree;
 		// a copy of its index keeps git's stat cache, so this is not a full rehash.
@@ -552,7 +560,7 @@ export async function applyWorktreeToProject(worktreePath: string): Promise<Appl
 			});
 			if (decision === "unchanged") continue;
 			if (decision === "conflict") {
-				result.conflicts.push(change.path);
+				result.unmerged.push(change.path);
 				continue;
 			}
 			if (decision === "take-worktree") {
@@ -578,7 +586,7 @@ export async function applyWorktreeToProject(worktreePath: string): Promise<Appl
 			);
 			// Exit status is the number of conflicts; a negative one (255 here) is a failure.
 			if (merged.code < 0 || merged.code >= 128) {
-				result.conflicts.push(change.path);
+				result.unmerged.push(change.path);
 				continue;
 			}
 			await writeFile(target, merged.stdout);
