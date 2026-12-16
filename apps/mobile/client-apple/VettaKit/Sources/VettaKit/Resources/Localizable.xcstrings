@@ -473,13 +473,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tell Vetta what to do, or hold to talk…"
+            "value": "Tell Vetta what to do…"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "指示 Vetta 或按住说话…"
+            "value": "指示 Vetta…"
           }
         }
       }
@@ -518,19 +518,19 @@
         }
       }
     },
-    "chat.dictationCancel": {
+    "chat.dictate": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Release to cancel"
+            "value": "Dictate"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "松手取消"
+            "value": "听写"
           }
         }
       }
@@ -552,19 +552,19 @@
         }
       }
     },
-    "chat.dictationHint": {
+    "chat.dictationDone": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Release to insert, slide up to cancel"
+            "value": "Finish dictation"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "松手填入，上移取消"
+            "value": "结束听写"
           }
         }
       }

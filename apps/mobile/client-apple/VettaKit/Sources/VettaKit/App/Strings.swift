@@ -210,8 +210,8 @@ public enum L10n {
 		public static var attachSkillsHint: String { tr("chat.attachSkillsHint") }
 		public static var attachRecent: String { tr("chat.attachRecent") }
 		public static var cameraUnavailable: String { tr("chat.cameraUnavailable") }
-		public static var dictationHint: String { tr("chat.dictationHint") }
-		public static var dictationCancel: String { tr("chat.dictationCancel") }
+		public static var dictate: String { tr("chat.dictate") }
+		public static var dictationDone: String { tr("chat.dictationDone") }
 		public static var dictationListening: String { tr("chat.dictationListening") }
 		public static var dictationDenied: String { tr("chat.dictationDenied") }
 		public static var dictationUnavailable: String { tr("chat.dictationUnavailable") }
