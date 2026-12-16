@@ -178,22 +178,45 @@ export function createNodeShellEnvironment(
 	};
 }
 
+const EXECUTABLE_LOOKUP_CACHE_LIMIT = 256;
+const executableLookupCache = new Map<string, string | undefined>();
+
+function currentPathEnv(env: NodeJS.ProcessEnv = process.env): string {
+	const key = Object.keys(env).find((name) => name.toLowerCase() === "path") ?? "PATH";
+	return env[key] ?? "";
+}
+
 /**
  * 在 PATH 上找一条命令的绝对路径。
  *
  * Windows 用 `where`、其余用 `which`：两条命令的搜索顺序与 `PATH` 语义都是系统自己的，
  * 我们复刻一份必然与之漂移。交互式终端也用它——终端与命令工具必须对「pwsh 在哪」
  * 给出一致答案，否则用户装了 PowerShell 7 却拿到 5.1。
+ *
+ * 按 `(platform, command, PATH)` 缓存结果并设置 `windowsHide: true`，避免每次执行命令
+ * 都在 Windows 主进程同步拉起 `where`。
  */
 export function findExecutableOnPath(
 	command: string,
 	platform: NodeJS.Platform = process.platform,
 ): string | undefined {
+	const cacheKey = `${platform}\0${command}\0${currentPathEnv()}`;
+	if (executableLookupCache.has(cacheKey)) {
+		const cached = executableLookupCache.get(cacheKey);
+		if (cached === undefined || existsSync(cached)) return cached;
+		executableLookupCache.delete(cacheKey);
+	}
 	try {
 		const lookup = platform === "win32" ? "where" : "which";
-		const result = spawnSync(lookup, [command], { encoding: "utf-8", timeout: 5_000 });
+		const result = spawnSync(lookup, [command], { encoding: "utf-8", timeout: 5_000, windowsHide: true });
 		const firstMatch = result.status === 0 && result.stdout ? result.stdout.trim().split(/\r?\n/)[0] : undefined;
-		return firstMatch && existsSync(firstMatch) ? firstMatch : undefined;
+		const resolved = firstMatch && existsSync(firstMatch) ? firstMatch : undefined;
+		if (executableLookupCache.size >= EXECUTABLE_LOOKUP_CACHE_LIMIT) {
+			const oldest = executableLookupCache.keys().next().value;
+			if (oldest !== undefined) executableLookupCache.delete(oldest);
+		}
+		executableLookupCache.set(cacheKey, resolved);
+		return resolved;
 	} catch {
 		return undefined;
 	}
