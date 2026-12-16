@@ -77,6 +77,13 @@
       "firstHash": "29c5f88019979754ea7eafa52090a811956e6954",
       "firstSubject": "feat(desktop): 自动化支持指定智能体执行",
       "joined": "2026-12-15"
+    },
+    {
+      "no": 12,
+      "userId": 99941405,
+      "firstHash": "cde5d3c1e07f540ad447d6f6096e034153933118",
+      "firstSubject": "feat(desktop): SSH 私钥字段支持选择文件与路径检查",
+      "joined": "2026-12-16"
     }
   ]
 }
