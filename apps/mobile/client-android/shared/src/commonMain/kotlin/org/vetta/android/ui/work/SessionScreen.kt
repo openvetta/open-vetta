@@ -104,6 +104,14 @@ fun SessionScreen(
     val blocks = remember(transcript.items, active) { ChatTurns.build(transcript.items, waiting = active) }
     val listState = rememberLazyListState()
     val files = remember(sessionId) { actions.files(sessionId) }
+    // Tools that plugins draw themselves, once the desktop says it serves them (ADR-0173).
+    val pluginSource = remember(sessionId) { actions.pluginViewSource(sessionId) }
+    val pluginMemory = remember(sessionId) { PluginViewMemory() }
+    val shownPluginViews = state.shownPluginViews
+    val pluginViews =
+        remember(pluginSource, shownPluginViews) {
+            if (pluginSource != null && shownPluginViews != null) PluginViewContext(shownPluginViews, pluginSource, pluginMemory) else null
+        }
     var filesOpen by remember { mutableStateOf(false) }
     // A desktop file being previewed, as the link or listing named it.
     var previewing by rememberSaveable { mutableStateOf<String?>(null) }
@@ -203,7 +211,11 @@ fun SessionScreen(
                             is ChatBlock.User -> UserBubble(block.text, block.attachments, skillName = state::skillName)
                             is ChatBlock.Marker -> MarkerRow(block.text.ifEmpty { stringResource(Res.string.chat_compacted) })
                             is ChatBlock.Turn ->
-                                AgentTurnView(block.turn, note = if (block.turn.streaming) activityLabel(transcript.sessionState.detail) else null)
+                                AgentTurnView(
+                                    block.turn,
+                                    note = if (block.turn.streaming) activityLabel(transcript.sessionState.detail) else null,
+                                    pluginViews = pluginViews,
+                                )
                         }
                     }
                     if (blocks.isEmpty()) {

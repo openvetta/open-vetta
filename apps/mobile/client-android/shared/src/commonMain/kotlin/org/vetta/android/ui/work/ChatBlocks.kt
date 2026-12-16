@@ -163,7 +163,7 @@ fun MarkerRow(text: String) {
  * content does not show, e.g. a retry.
  */
 @Composable
-fun AgentTurnView(turn: AgentTurn, note: String?) {
+fun AgentTurnView(turn: AgentTurn, note: String?, pluginViews: PluginViewContext? = null) {
     Column(
         Modifier.fillMaxWidth().padding(bottom = 20.dp).testTag("turn.${turn.id}"),
         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -186,8 +186,15 @@ fun AgentTurnView(turn: AgentTurn, note: String?) {
         }
         turn.segments.forEachIndexed { index, segment ->
             when (segment) {
-                is TurnSegment.Work ->
-                    WorkGroupView(segment.steps, live = turn.streaming && index == turn.segments.lastIndex, activity = turn.activity)
+                is TurnSegment.Work -> {
+                    // A tool a plugin draws is shown in the chat itself, not folded away with the other steps.
+                    val (drawn, folded) = segment.steps.partition { pluginViews?.isDrawn(it) == true }
+                    val live = turn.streaming && index == turn.segments.lastIndex
+                    if (folded.isNotEmpty() || drawn.isEmpty()) {
+                        WorkGroupView(folded, live = live, activity = turn.activity.takeIf { it?.id in folded.map(WorkStep::id) })
+                    }
+                    if (pluginViews != null) drawn.forEach { step -> PluginStep(step, pluginViews) }
+                }
                 is TurnSegment.Text ->
                     // The segment still growing plays out at an even pace; the rest is shown whole.
                     if (index == turn.segments.lastIndex) {
@@ -200,6 +207,15 @@ fun AgentTurnView(turn: AgentTurn, note: String?) {
         }
         if (!turn.streaming && turn.conclusion.isNotEmpty()) CopyButton(turn.conclusion)
     }
+}
+
+private fun PluginViewContext.isDrawn(step: WorkStep): Boolean = step is WorkStep.Tool && viewFor(step.card.toolName) != null
+
+@Composable
+private fun PluginStep(step: WorkStep, pluginViews: PluginViewContext) {
+    val card = (step as? WorkStep.Tool)?.card ?: return
+    val view = pluginViews.viewFor(card.toolName) ?: return
+    PluginViewCard(card, view, pluginViews)
 }
 
 @Composable
@@ -359,7 +375,7 @@ fun ThinkingBlock(text: String, live: Boolean) {
 }
 
 @Composable
-fun ToolCardView(tool: ToolCard) {
+fun ToolCardView(tool: ToolCard, note: String? = null) {
     var open by rememberSaveable(tool.toolCallId) { mutableStateOf(false) }
     val colors = MaterialTheme.workColors
     val summary = summarizeArgs(tool.args)
@@ -411,6 +427,14 @@ fun ToolCardView(tool: ToolCard) {
                         .padding(horizontal = 10.dp, vertical = 4.dp),
             )
             Icon(if (open) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, contentDescription = null, modifier = Modifier.size(14.dp), tint = colors.faint)
+        }
+        if (note != null) {
+            Text(
+                note,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.vettaExtra.secondaryText,
+                modifier = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 12.dp).testTag("tool.note"),
+            )
         }
         if (open && !detail.isNullOrEmpty()) {
             HorizontalDivider(color = MaterialTheme.vettaExtra.border)
