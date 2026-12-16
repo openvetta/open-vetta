@@ -659,10 +659,17 @@ textarea:disabled,
 
 /* 拖动侧边栏 / 活动面板 / 底部面板时（ResizeHandle 在 <html> 上挂 data-resizing），宽度逐帧变化，
    带蒙版的大图层每帧都要整张重新光栅化：Windows 虚拟机 2.7x 缩放下实测会话页消息流渐隐把拖动拖到 13fps、
-   新会话页涂鸦底纹拖到 7fps，去掉后都回到 60fps。所以非 mac 在拖动期间临时关掉这两层，松手即恢复。 */
+   新会话页涂鸦底纹拖到 7fps，去掉后都回到 60fps。所以非 mac 在拖动期间临时关掉这些层，松手即恢复；
+   macOS 上涂鸦背景已锁定静态画布、面板拖拽零 React 提交，保留全部渐隐与纹理观感。 */
 :root:not([data-platform="mac"])[data-resizing] .message-feed-fade {
 	mask-image: none;
 	-webkit-mask-image: none;
+}
+
+:root:not([data-platform="mac"])[data-resizing] [data-chat-column-scrim],
+:root:not([data-platform="mac"])[data-resizing] [data-scroll-fade] {
+	mask-image: none !important;
+	-webkit-mask-image: none !important;
 }
 
 :root:not([data-platform="mac"])[data-resizing] [data-chat-doodle] {
@@ -736,8 +743,12 @@ textarea:disabled,
    侧边栏半透明是为了透出原生毛玻璃，但 backdrop-filter 模糊出的结果同样半透明，
    盖不住底下仍然清晰的文字，会出现「主内容糊了、侧边栏字还是清楚的」。换成实色后蒙层
    才能把整块都模糊掉。进入时不过渡（蒙层自己在淡入）；退出时按上面的 240ms 淡回半透明。 */
+:root[data-platform="mac"]:has(.overlay-backdrop) .app-frame {
+	background-color: var(--background);
+}
+
 :root[data-platform="mac"]:has(.overlay-backdrop)
-	.sidebar-dock
+	.sidebar-dock:not([inert])
 	.sidebar-surface {
 	background-color: var(--background);
 	transition: none;
@@ -862,7 +873,6 @@ textarea:disabled,
 .project-running-icon,
 .project-running-ping {
 	contain: layout paint style;
-	will-change: transform;
 }
 
 /* Selection highlight */
@@ -1156,8 +1166,7 @@ a {
 
 .message-bell-swing {
 	transform-origin: top center;
-	animation: message-bell-swing 3.6s cubic-bezier(0.36, 0.07, 0.19, 0.97) infinite;
-	will-change: transform;
+	animation: message-bell-swing 3.6s steps(24, end) infinite;
 }
 
 @keyframes bash-cursor-blink {
@@ -1354,8 +1363,7 @@ a {
 		transparent 100%
 	);
 	/* 不挂 filter: blur——渐变两端本就淡到全透，模糊只是让无限动画每帧多跑一遍滤镜。 */
-	animation: team-pill-sweep 2.6s ease-in-out infinite;
-	will-change: transform;
+	animation: team-pill-sweep 2.6s steps(16, end) infinite;
 }
 
 @keyframes team-pill-live-halo {
@@ -1377,7 +1385,7 @@ a {
 	border-radius: 9999px;
 	background: currentColor;
 	color: var(--color-emerald-500, #10b981);
-	animation: team-pill-live-halo 1.8s ease-out infinite;
+	animation: team-pill-live-halo 1.8s steps(16, end) infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1402,7 +1410,7 @@ a {
 /* 底色呼吸走独立图层的 opacity：直接在 background-color 上插值 color-mix()
    会被浏览器按离散值切换，看起来就是“跳一下”。 */
 .update-entry-glow {
-	animation: update-entry-glow 3.6s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+	animation: update-entry-glow 3.6s steps(16, end) infinite;
 }
 
 @keyframes update-entry-ripple {
@@ -1427,7 +1435,7 @@ a {
 	pointer-events: none;
 	border: 1px solid color-mix(in srgb, var(--primary) 30%, transparent);
 	border-radius: 9999px;
-	animation: update-entry-ripple 3.6s cubic-bezier(0.3, 0, 0.4, 1) infinite;
+	animation: update-entry-ripple 3.6s steps(16, end) infinite;
 }
 
 /* 第二道涟漪延后半拍；幅度压在 1.28 倍以内，不会被行高截断。 */

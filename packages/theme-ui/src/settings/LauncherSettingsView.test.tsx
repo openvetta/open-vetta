@@ -95,7 +95,12 @@ describe("LauncherSettingsView", () => {
 
 	it("marks the preview panel as a splash-panel and avoids filter blur classes on the backdrop", () => {
 		const container = render();
-		expect(container.querySelector('[data-slot="splash-panel"]')).not.toBeNull();
+		const panel = container.querySelector<HTMLElement>('[data-slot="splash-panel"]');
+		expect(panel).not.toBeNull();
+		expect(panel?.style.backdropFilter).toBe("none");
+		for (const group of container.querySelectorAll<HTMLElement>('[data-slot="button-group"]')) {
+			expect(group.className).not.toContain("backdrop-blur");
+		}
 		const backdrop = container.querySelector('section [aria-hidden="true"]');
 		expect(backdrop).not.toBeNull();
 		expect(backdrop?.innerHTML).not.toMatch(/(?<!backdrop-)blur-(2xl|3xl)/);

@@ -86,15 +86,18 @@ export function UsageHeatmap({ heatmap, labels, onSelectDay }: UsageHeatmapProps
 		[heatmap],
 	);
 
+	const hoverDayRef = useRef<string | null>(null);
+	hoverDayRef.current = hover?.cell.day ?? null;
+
 	const onMouseMove = useCallback(
 		(event: MouseEvent<SVGSVGElement>) => {
 			const hit = cellFromEvent(event.target);
 			const container = containerRef.current;
 			if (!hit || !container) {
-				setHover(null);
+				if (hoverDayRef.current !== null) setHover(null);
 				return;
 			}
-			if (hover?.cell.day === hit.cell.day) return;
+			if (hoverDayRef.current === hit.cell.day) return;
 			const cellRect = hit.element.getBoundingClientRect();
 			const hostRect = container.getBoundingClientRect();
 			setHover({
@@ -103,7 +106,7 @@ export function UsageHeatmap({ heatmap, labels, onSelectDay }: UsageHeatmapProps
 				top: cellRect.top - hostRect.top,
 			});
 		},
-		[cellFromEvent, hover],
+		[cellFromEvent],
 	);
 
 	const onClick = useCallback(

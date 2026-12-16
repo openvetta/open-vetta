@@ -1,5 +1,5 @@
 import { NEW_SESSION_TEXTURE_MASK } from "@vetta-org/theme-ui/chat/NewSessionBackground";
-import { type JSX, type RefObject, useId, useLayoutEffect, useRef, useState } from "react";
+import { memo, type JSX, type RefObject, useId, useLayoutEffect, useRef, useState } from "react";
 
 /**
  * 对话页的「涂鸦墙纸」底衬。是否为对话页铺这一层由外观设置里的「聊天背景」决定
@@ -250,6 +250,13 @@ interface LayerSize {
  * （例如活动面板打开 → 拖宽 → 关掉）遮罩仍停在旧宽度，多出来的那一截就是空白。
  * 写成具体像素后，尺寸一变属性就变，遮罩随之失效重画。
  */
+const DOODLE_SIZE_QUANTUM = 256;
+
+function quantizeDimension(value: number): number {
+	if (value <= 0) return 0;
+	return Math.ceil((value + DOODLE_SIZE_QUANTUM) / DOODLE_SIZE_QUANTUM) * DOODLE_SIZE_QUANTUM;
+}
+
 function useLayerSize(): readonly [RefObject<HTMLDivElement | null>, LayerSize | null] {
 	const ref = useRef<HTMLDivElement | null>(null);
 	const [size, setSize] = useState<LayerSize | null>(null);
@@ -257,25 +264,61 @@ function useLayerSize(): readonly [RefObject<HTMLDivElement | null>, LayerSize |
 	useLayoutEffect(() => {
 		const node = ref.current;
 		if (!node) return;
+		let deferredUntilResizeEnd = false;
 		const update = (width: number, height: number): void => {
-			const next = { width: Math.ceil(width), height: Math.ceil(height) };
-			setSize((prev) => (prev && prev.width === next.width && prev.height === next.height ? prev : next));
+			const nextWidth = quantizeDimension(width);
+			const nextHeight = quantizeDimension(height);
+			if (nextWidth === 0 || nextHeight === 0) return;
+			setSize((prev) => {
+				if (prev && prev.width >= nextWidth && prev.height >= nextHeight) return prev;
+				return {
+					width: Math.max(prev?.width ?? 0, nextWidth),
+					height: Math.max(prev?.height ?? 0, nextHeight),
+				};
+			});
 		};
-		const rect = node.getBoundingClientRect();
-		update(rect.width, rect.height);
+		const syncNow = (): void => {
+			const rect = node.getBoundingClientRect();
+			update(rect.width, rect.height);
+		};
+		const onPointerUp = (): void => {
+			if (!deferredUntilResizeEnd) return;
+			deferredUntilResizeEnd = false;
+			syncNow();
+		};
+		syncNow();
 		if (typeof ResizeObserver === "undefined") return;
 		const observer = new ResizeObserver((entries) => {
 			const box = entries[0]?.contentRect;
-			if (box) update(box.width, box.height);
+			if (!box) return;
+			if (document.documentElement.hasAttribute("data-resizing")) {
+				// 拖拽拉宽超出已预留画布时立即补齐，避免右侧露白；其余缩小或桶内拖动延迟到松手。
+				setSize((prev) => {
+					if (prev && prev.width >= box.width && prev.height >= box.height) {
+						deferredUntilResizeEnd = true;
+						return prev;
+					}
+					return {
+						width: Math.max(prev?.width ?? 0, quantizeDimension(box.width)),
+						height: Math.max(prev?.height ?? 0, quantizeDimension(box.height)),
+					};
+				});
+				return;
+			}
+			update(box.width, box.height);
 		});
 		observer.observe(node);
-		return () => observer.disconnect();
+		document.addEventListener("pointerup", onPointerUp, { passive: true });
+		return () => {
+			observer.disconnect();
+			document.removeEventListener("pointerup", onPointerUp);
+		};
 	}, []);
 
 	return [ref, size];
 }
 
-export function ChatDoodleBackdrop({ fade = "chat" }: ChatDoodleBackdropProps): JSX.Element {
+export const ChatDoodleBackdrop = memo(function ChatDoodleBackdrop({ fade = "chat" }: ChatDoodleBackdropProps): JSX.Element {
 	const [containerRef, size] = useLayerSize();
 	// 量到之前（首帧、jsdom）退回百分比，不影响首屏。
 	const width = size && size.width > 0 ? size.width : "100%";
@@ -296,10 +339,15 @@ export function ChatDoodleBackdrop({ fade = "chat" }: ChatDoodleBackdropProps): 
 			ref={containerRef}
 			aria-hidden
 			data-chat-doodle=""
-			className="pointer-events-none absolute inset-0 overflow-hidden"
+			className="pointer-events-none absolute inset-0 overflow-hidden [contain:strict]"
 			style={mask ? { maskImage: mask, WebkitMaskImage: mask } : undefined}
 		>
-			<svg className="h-full w-full" fill="none">
+			<svg
+				className={size ? "block shrink-0" : "h-full w-full"}
+				width={width}
+				height={height}
+				fill="none"
+			>
 				<defs>
 					{layers.map((layer) => (
 						<pattern
@@ -383,4 +431,4 @@ export function ChatDoodleBackdrop({ fade = "chat" }: ChatDoodleBackdropProps): 
 			</svg>
 		</div>
 	);
-}
+});

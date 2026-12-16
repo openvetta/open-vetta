@@ -1,12 +1,24 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { SettingsContent } from "./SettingsContent";
 
-afterEach(cleanup);
+afterEach(() => {
+	cleanup();
+	vi.useRealTimers();
+	vi.unstubAllGlobals();
+});
 
 describe("SettingsContent", () => {
-	it("uses a top gradient overlay instead of mask-image on the scroll container and avoids re-rendering children on scroll", () => {
+	it("coalesces top gradient sync into rAF, suppresses hover while scrolling, and avoids re-rendering children", () => {
+		vi.useFakeTimers();
+		const frames: FrameRequestCallback[] = [];
+		vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => {
+			frames.push(cb);
+			return frames.length;
+		});
+		vi.stubGlobal("cancelAnimationFrame", vi.fn());
+
 		let childRenders = 0;
 		function SpyChild() {
 			childRenders += 1;
@@ -29,14 +41,23 @@ describe("SettingsContent", () => {
 
 		Object.defineProperty(scroller, "scrollTop", { configurable: true, writable: true, value: 120 });
 		fireEvent.scroll(scroller as HTMLElement);
+		fireEvent.scroll(scroller as HTMLElement);
+
+		expect(frames).toHaveLength(1);
+		expect(scroller?.dataset.scrolling).toBe("true");
+		frames.shift()?.(0);
 
 		expect(topFade?.dataset.scrolled).toBe("true");
 		expect(scroller?.style.maskImage).toBeFalsy();
 		expect(scroller?.style.getPropertyValue("-webkit-mask-image")).toBeFalsy();
 		expect(childRenders).toBe(1);
 
+		vi.advanceTimersByTime(150);
+		expect(scroller?.dataset.scrolling).toBeUndefined();
+
 		(scroller as unknown as { scrollTop: number }).scrollTop = 0;
 		fireEvent.scroll(scroller as HTMLElement);
+		frames.shift()?.(16);
 		expect(topFade?.dataset.scrolled).toBe("false");
 		expect(childRenders).toBe(1);
 	});

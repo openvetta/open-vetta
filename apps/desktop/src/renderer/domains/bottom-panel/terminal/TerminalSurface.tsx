@@ -218,16 +218,34 @@ export function TerminalSurface(): JSX.Element {
 			}
 		})();
 
+		let lastCols = 0;
+		let lastRows = 0;
+		let fitFrame: number | null = null;
 		const applyFit = (): void => {
 			const size = fitIfMeasurable();
-			if (size && terminalId) void window.vetta.terminal.resize(terminalId, size.cols, size.rows);
+			if (!size || !terminalId) return;
+			if (size.cols === lastCols && size.rows === lastRows) return;
+			lastCols = size.cols;
+			lastRows = size.rows;
+			void window.vetta.terminal.resize(terminalId, size.cols, size.rows);
+		};
+		const scheduleFit = (): void => {
+			if (fitFrame !== null) return;
+			fitFrame = requestAnimationFrame(() => {
+				fitFrame = null;
+				applyFit();
+			});
 		};
 		refitRef.current = applyFit;
 		cleanups.push(() => {
+			if (fitFrame !== null) {
+				cancelAnimationFrame(fitFrame);
+				fitFrame = null;
+			}
 			if (refitRef.current === applyFit) refitRef.current = null;
 		});
 
-		const observer = new ResizeObserver(applyFit);
+		const observer = new ResizeObserver(scheduleFit);
 		observer.observe(container);
 		cleanups.push(() => observer.disconnect());
 

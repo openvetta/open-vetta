@@ -1,4 +1,4 @@
-import { type JSX, useCallback, useEffect, useRef } from "react";
+import { type JSX, useEffect, useRef } from "react";
 import { cn } from "@vetta-org/ui";
 import { settingsChildIconBackground } from "./settings-child-icon";
 
@@ -85,38 +85,44 @@ function useFadeEdges(): {
 	ref: React.RefObject<HTMLElement | null>;
 	topFadeRef: React.RefObject<HTMLDivElement | null>;
 	bottomFadeRef: React.RefObject<HTMLDivElement | null>;
-	sync: () => void;
 } {
 	const ref = useRef<HTMLElement | null>(null);
 	const topFadeRef = useRef<HTMLDivElement | null>(null);
 	const bottomFadeRef = useRef<HTMLDivElement | null>(null);
 
-	const sync = useCallback(() => {
-		const el = ref.current;
-		if (!el) return;
-		const top = el.scrollTop > 4 ? "true" : "false";
-		const bottom = el.scrollHeight - el.scrollTop - el.clientHeight > 4 ? "true" : "false";
-		if (topFadeRef.current && topFadeRef.current.dataset.visible !== top) {
-			topFadeRef.current.dataset.visible = top;
-		}
-		if (bottomFadeRef.current && bottomFadeRef.current.dataset.visible !== bottom) {
-			bottomFadeRef.current.dataset.visible = bottom;
-		}
-	}, []);
-
-	// 展开/收起下级入口会改变内容高度，光靠 onScroll 追不上，连内容一起观察。
 	useEffect(() => {
 		const el = ref.current;
 		if (!el) return;
+		let frameId: number | null = null;
+		const sync = (): void => {
+			frameId = null;
+			const top = el.scrollTop > 4 ? "true" : "false";
+			const bottom = el.scrollHeight - el.scrollTop - el.clientHeight > 4 ? "true" : "false";
+			if (topFadeRef.current && topFadeRef.current.dataset.visible !== top) {
+				topFadeRef.current.dataset.visible = top;
+			}
+			if (bottomFadeRef.current && bottomFadeRef.current.dataset.visible !== bottom) {
+				bottomFadeRef.current.dataset.visible = bottom;
+			}
+		};
+		const schedule = (): void => {
+			if (frameId === null) frameId = requestAnimationFrame(sync);
+		};
 		sync();
-		if (typeof ResizeObserver === "undefined") return;
-		const observer = new ResizeObserver(sync);
-		observer.observe(el);
-		for (const child of Array.from(el.children)) observer.observe(child);
-		return () => observer.disconnect();
-	}, [sync]);
+		el.addEventListener("scroll", schedule, { passive: true });
+		const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(schedule);
+		if (observer) {
+			observer.observe(el);
+			for (const child of Array.from(el.children)) observer.observe(child);
+		}
+		return () => {
+			el.removeEventListener("scroll", schedule);
+			observer?.disconnect();
+			if (frameId !== null) cancelAnimationFrame(frameId);
+		};
+	}, []);
 
-	return { ref, topFadeRef, bottomFadeRef, sync };
+	return { ref, topFadeRef, bottomFadeRef };
 }
 
 export function SettingsSidebarView({
@@ -136,7 +142,28 @@ export function SettingsSidebarView({
 		? (allItems.find((item) => item.children?.some((child) => child.key === activeChildKey))?.key ?? null)
 		: null;
 
-	const { ref, topFadeRef, bottomFadeRef, sync } = useFadeEdges();
+	const { ref, topFadeRef, bottomFadeRef } = useFadeEdges();
+	const hoverIntentTimerRef = useRef<number | null>(null);
+	useEffect(
+		() => () => {
+			if (hoverIntentTimerRef.current !== null) window.clearTimeout(hoverIntentTimerRef.current);
+		},
+		[],
+	);
+	const scheduleTabIntent = (key: string): void => {
+		if (!onTabIntent) return;
+		if (hoverIntentTimerRef.current !== null) window.clearTimeout(hoverIntentTimerRef.current);
+		hoverIntentTimerRef.current = window.setTimeout(() => {
+			hoverIntentTimerRef.current = null;
+			onTabIntent(key);
+		}, 80);
+	};
+	const cancelTabIntent = (): void => {
+		if (hoverIntentTimerRef.current !== null) {
+			window.clearTimeout(hoverIntentTimerRef.current);
+			hoverIntentTimerRef.current = null;
+		}
+	};
 	// 就地展开的下级入口永远在这一列的最末（「更多选项」）：窗口不高时展开完还在可视区
 	// 之外，看着像没展开。展开那一刻把导航滚到底，把刚展开的清单顶出来。
 	const expandableParent = allItems.find(
@@ -163,10 +190,9 @@ export function SettingsSidebarView({
 			<div className="relative flex min-h-0 flex-1 flex-col">
 				<nav
 					ref={ref}
-					onScroll={sync}
 					// no-scrollbar：全局 overlay 滚动条规则无 layer，Tailwind 的 hidden 压不过它。
 					className={cn(
-						"no-scrollbar flex min-h-0 flex-1 flex-col overflow-y-auto pb-8",
+						"no-scrollbar flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain pb-8 [contain:layout_paint_style]",
 						narrow ? "px-3" : "px-2.5",
 					)}
 				>
@@ -207,7 +233,8 @@ export function SettingsSidebarView({
 												// 进页面与展开清单合成一个动作：点行即导航，清单跟着选中态展开。
 												onClick={() => onSelectTab(item.key)}
 												onFocus={() => onTabIntent?.(item.key)}
-												onMouseEnter={() => onTabIntent?.(item.key)}
+												onMouseEnter={() => scheduleTabIntent(item.key)}
+												onMouseLeave={cancelTabIntent}
 												className={cn(
 													"flex min-w-0 flex-1 items-center rounded-lg outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-ring",
 													narrow ? "justify-center px-0 py-1.5" : "gap-2.5 py-1 ps-2 pe-2.5",

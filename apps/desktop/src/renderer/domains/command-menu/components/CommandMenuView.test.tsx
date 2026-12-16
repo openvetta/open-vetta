@@ -330,4 +330,22 @@ describe("CommandMenuView", () => {
 			HTMLElement.prototype.scrollIntoView = original;
 		}
 	});
+
+	it("renders splash-panel as a sibling of splash-overlay and avoids backdrop-blur on floating action groups", () => {
+		const groups = [group({ items: [item({ id: "a", title: "alpha" })] })];
+		render(<CommandMenuView {...props({ groups, selectedId: "a", onNewSession: vi.fn() })} />);
+
+		const overlay = document.querySelector<HTMLElement>('[data-slot="splash-overlay"]');
+		const panel = document.querySelector<HTMLElement>('[data-slot="splash-panel"]');
+		expect(overlay).not.toBeNull();
+		expect(panel).not.toBeNull();
+		expect(overlay?.contains(panel)).toBe(false);
+		expect(overlay?.parentElement).toBe(panel?.parentElement);
+
+		const floatingGroups = document.querySelectorAll<HTMLElement>("[data-splash-floating]");
+		expect(floatingGroups.length).toBeGreaterThan(0);
+		for (const floating of floatingGroups) {
+			expect(floating.className).not.toContain("backdrop-blur");
+		}
+	});
 });

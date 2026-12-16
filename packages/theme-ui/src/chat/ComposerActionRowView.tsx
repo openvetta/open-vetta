@@ -300,26 +300,31 @@ function Tray({ items, label }: { readonly items: readonly ComposerActionItem[];
 
 export function ComposerActionRowView({ items, labels }: ComposerActionRowViewProps): JSX.Element | null {
 	const rowRef = useRef<HTMLDivElement>(null);
-	const [available, setAvailable] = useState<number | null>(null);
+	const itemCount = items.length;
+	const [shown, setShown] = useState<number>(() => itemCount);
+	const itemCountRef = useRef(itemCount);
+	itemCountRef.current = itemCount;
 
-	const hasItems = items.length > 0;
+	const hasItems = itemCount > 0;
 	useLayoutEffect(() => {
+		setShown((prev) => Math.min(prev, itemCount));
 		if (!hasItems) return;
 		const row = rowRef.current;
 		if (!row || typeof ResizeObserver === "undefined") return;
 		const observer = new ResizeObserver(([entry]) => {
 			const width = entry?.contentRect.width ?? 0;
 			// 0 说明还没参与布局（隐藏中），当作没量到，别把所有按钮都收进去。
-			setAvailable(width > 0 ? width : null);
+			const nextShown = fitComposerActions(itemCountRef.current, width > 0 ? width : null);
+			setShown((prev) => (prev === nextShown ? prev : nextShown));
 		});
 		observer.observe(row);
 		return () => observer.disconnect();
-	}, [hasItems]);
+	}, [hasItems, itemCount]);
 
 	if (!hasItems) return null;
-	const shown = fitComposerActions(items.length, available);
-	const inline = items.slice(0, shown);
-	const stowed = items.slice(shown);
+	const clampedShown = Math.min(shown, itemCount);
+	const inline = items.slice(0, clampedShown);
+	const stowed = items.slice(clampedShown);
 	return (
 		<div
 			ref={rowRef}
