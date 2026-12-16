@@ -22,6 +22,21 @@ describe("PathFilteredRuntimeSessionCatalog", () => {
 		await expect(imCatalog.ownsSession(projectSession)).resolves.toBe(false);
 		await expect(desktopCatalog.ownsSession(projectSession)).resolves.toBe(true);
 	});
+
+	it("passes a directory change through to the catalog, and refuses when that catalog cannot do it", async () => {
+		const moved: Array<[string, string]> = [];
+		const relocateSession = async (path: string, cwd: string) => {
+			moved.push([path, cwd]);
+		};
+		const filtered = new PathFilteredRuntimeSessionCatalog({ ...alwaysOwnedCatalog(), relocateSession }, () => true);
+		await filtered.relocateSession("/s/a.conversation.jsonl", "/worktrees/feature");
+		expect(moved).toEqual([["/s/a.conversation.jsonl", "/worktrees/feature"]]);
+
+		const unsupported = new PathFilteredRuntimeSessionCatalog(alwaysOwnedCatalog(), () => true);
+		await expect(unsupported.relocateSession("/s/old.jsonl", "/elsewhere")).rejects.toThrow(
+			"does not support relocation",
+		);
+	});
 });
 
 function alwaysOwnedCatalog(): RuntimeSessionCatalog {

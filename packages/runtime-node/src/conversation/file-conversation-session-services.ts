@@ -1,5 +1,6 @@
+import { randomUUID } from "node:crypto";
 import { closeSync, type Dirent, openSync, readFileSync, readSync, type Stats, statSync } from "node:fs";
-import { type FileHandle, open, readdir, readFile, rm, stat } from "node:fs/promises";
+import { type FileHandle, open, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import type {
 	HistoryEntry,
@@ -147,6 +148,38 @@ export class FileConversationRuntimeSessionCatalog implements RuntimeSessionCata
 			await repository.execute(header.sessionId, null, { type: "session.name.set", name });
 		} finally {
 			await repository.close();
+			await lease.release();
+		}
+	}
+
+	/**
+	 * 改写会话的运行目录：只换文件头里的 `cwd`，会话文件留在原处、路径不变，记录与引用它的标注、置顶都不受影响。
+	 * 与改名、删除一样持有所有权租约与文件锁；活动中的会话由调用方先放下（RuntimeHost.relocateSession）。
+	 */
+	async relocateSession(sessionPath: string, cwd: string): Promise<void> {
+		const path = resolve(sessionPath);
+		await requireConversationHeader(path);
+		const lease = await this.ownershipManager.acquire(path);
+		let releaseFileLock: (() => Promise<void>) | undefined;
+		try {
+			const header = await requireConversationHeader(path);
+			releaseFileLock = await acquireConversationFileLock(`${path}.lock`, header.sessionId);
+			const text = await readFile(path, "utf8");
+			const newline = text.indexOf("\n");
+			const record: unknown = JSON.parse(newline === -1 ? text : text.slice(0, newline));
+			if (!isConversationFileHeader(record)) throw new Error(`Unsupported native conversation file: ${path}`);
+			const next = `${JSON.stringify({ ...record, cwd })}${newline === -1 ? "" : text.slice(newline)}`;
+			// 换文件头要重写整个文件：先写临时文件再改名，中途失败不会留下半个会话。
+			const temporary = `${path}.${randomUUID()}.tmp`;
+			try {
+				await writeFile(temporary, next, { encoding: "utf8", flag: "wx" });
+				await rename(temporary, path);
+			} catch (error) {
+				await rm(temporary, { force: true });
+				throw error;
+			}
+		} finally {
+			await releaseFileLock?.();
 			await lease.release();
 		}
 	}

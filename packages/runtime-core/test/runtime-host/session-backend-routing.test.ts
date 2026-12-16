@@ -127,6 +127,64 @@ describe("CatalogRoutedRuntimeHostSessionBackend", () => {
 		});
 	});
 
+	it("moves a persisted session to another directory after putting its open Session down", async () => {
+		const sessionPath = "C:/sessions/moving.conversation.jsonl";
+		const disposed: string[] = [];
+		const opened: string[] = [];
+		const createAssembly = async (request: RuntimeSessionCreateRequest) => {
+			opened.push(request.sessionPath ?? "");
+			const created = assembly("session-moving");
+			return {
+				...created,
+				lifecycle: {
+					...created.lifecycle,
+					sessionPath: request.sessionPath,
+					dispose: async () => {
+						disposed.push("session-moving");
+					},
+				},
+			};
+		};
+		const relocated: Array<[string, string]> = [];
+		const sessionCatalog: RuntimeSessionCatalog = {
+			...catalog(() => true),
+			relocateSession: async (path, cwd) => {
+				// The open Session is gone before its file changes.
+				expect(disposed).toEqual(["session-moving"]);
+				relocated.push([path, cwd]);
+			},
+		};
+		const runtime = new RuntimeHost({ sessionBackend: { createAssembly }, sessionCatalog });
+		await runtime.createSession({ sessionPath });
+
+		await runtime.relocateSession(sessionPath, "C:/worktrees/feature");
+
+		expect(relocated).toEqual([[sessionPath, "C:/worktrees/feature"]]);
+		// Opening it again builds a fresh Session, which reads the new directory.
+		await runtime.createSession({ sessionPath });
+		expect(opened).toEqual([sessionPath, sessionPath]);
+		await runtime.close();
+	});
+
+	it("refuses to move a session whose storage cannot change its directory, leaving it open", async () => {
+		const sessionPath = "C:/sessions/legacy.jsonl";
+		const disposed: string[] = [];
+		const dispose = async () => {
+			disposed.push("session-legacy");
+		};
+		const createAssembly = async (request: RuntimeSessionCreateRequest) => {
+			const created = assembly("session-legacy");
+			return { ...created, lifecycle: { ...created.lifecycle, sessionPath: request.sessionPath, dispose } };
+		};
+		const runtime = new RuntimeHost({ sessionBackend: { createAssembly }, sessionCatalog: catalog(() => true) });
+		await runtime.createSession({ sessionPath });
+
+		await expect(runtime.relocateSession(sessionPath, "C:/elsewhere")).rejects.toThrow("does not support relocation");
+		expect(disposed).toEqual([]);
+		expect(runtime.getSessionPath("session-legacy")).toBe(sessionPath);
+		await runtime.close();
+	});
+
 	it("exposes a session-scoped view without creating a second lifecycle owner", async () => {
 		const dispose = vi.fn(async () => {});
 		const retry = vi.fn(async () => {});
