@@ -46,6 +46,9 @@ data class PluginViews(val hostVersion: String, val views: List<PluginView>) {
     private val byTool = views.associateBy { it.toolName }
 
     fun viewFor(toolName: String): PluginView? = byTool[toolName]
+
+    /** Every tool name that has a view, for the chat to lay those calls out as cards. */
+    val toolNames: Set<String> = byTool.keys
 }
 
 /** One chunk of a host page or plugin file. */

@@ -188,14 +188,10 @@ fun AgentTurnView(turn: AgentTurn, note: String?, pluginViews: PluginViewContext
         turn.segments.forEachIndexed { index, segment ->
             when (segment) {
                 is TurnSegment.Work -> {
-                    // A tool a plugin draws is shown in the chat itself, not folded away with the other steps.
-                    val (drawn, folded) = segment.steps.partition { pluginViews?.isDrawn(it) == true }
                     val live = turn.streaming && index == turn.segments.lastIndex
-                    if (folded.isNotEmpty() || drawn.isEmpty()) {
-                        WorkGroupView(folded, live = live, activity = turn.activity.takeIf { it?.id in folded.map(WorkStep::id) })
-                    }
-                    if (pluginViews != null) drawn.forEach { step -> PluginStep(step, pluginViews) }
+                    WorkGroupView(segment.steps, live = live, activity = turn.activity.takeIf { it?.id in segment.steps.map(WorkStep::id) })
                 }
+                is TurnSegment.View -> PluginStep(segment.card, pluginViews)
                 is TurnSegment.Text ->
                     // The segment still growing plays out at an even pace; the rest is shown whole.
                     if (index == turn.segments.lastIndex) {
@@ -210,13 +206,10 @@ fun AgentTurnView(turn: AgentTurn, note: String?, pluginViews: PluginViewContext
     }
 }
 
-private fun PluginViewContext.isDrawn(step: WorkStep): Boolean = step is WorkStep.Tool && viewFor(step.card.toolName) != null
-
 @Composable
-private fun PluginStep(step: WorkStep, pluginViews: PluginViewContext) {
-    val card = (step as? WorkStep.Tool)?.card ?: return
-    val view = pluginViews.viewFor(card.toolName) ?: return
-    PluginViewCard(card, view, pluginViews)
+private fun PluginStep(card: ToolCard, pluginViews: PluginViewContext?) {
+    val view = pluginViews?.viewFor(card.toolName)
+    if (pluginViews != null && view != null) PluginViewCard(card, view, pluginViews) else ToolCardView(card)
 }
 
 @Composable

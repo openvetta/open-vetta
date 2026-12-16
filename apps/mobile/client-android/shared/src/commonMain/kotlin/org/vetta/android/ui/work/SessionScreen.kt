@@ -101,7 +101,6 @@ fun SessionScreen(
     val starting = state.isStarting(sessionId)
     val transcript = state.transcript(id)
     val active = transcript.sessionState.status.isActive
-    val blocks = remember(transcript.items, active) { ChatTurns.build(transcript.items, waiting = active) }
     val listState = rememberLazyListState()
     val files = remember(sessionId) { actions.files(sessionId) }
     // Tools that plugins draw themselves, once the desktop says it serves them (ADR-0173).
@@ -112,6 +111,8 @@ fun SessionScreen(
         remember(pluginSource, shownPluginViews) {
             if (pluginSource != null && shownPluginViews != null) PluginViewContext(shownPluginViews, pluginSource, pluginMemory) else null
         }
+    val viewTools = pluginViews?.views?.toolNames.orEmpty()
+    val blocks = remember(transcript.items, active, viewTools) { ChatTurns.build(transcript.items, waiting = active, viewTools = viewTools) }
     var filesOpen by remember { mutableStateOf(false) }
     // A desktop file being previewed, as the link or listing named it.
     var previewing by rememberSaveable { mutableStateOf<String?>(null) }
