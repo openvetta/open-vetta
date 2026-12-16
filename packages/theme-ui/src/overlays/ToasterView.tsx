@@ -68,7 +68,8 @@ export function ToasterView({ closeTitle, onAction, onDismiss, toasts, look = "g
 						className={cn(SURFACE_CLASS, LOOK_CLASS[look])}
 					>
 						<span className={cn(STATUS_ICON[toast.variant], "mt-0.5 h-4 w-4 shrink-0")} />
-						<div className="min-w-0 flex-1">
+						{/* 界面文字默认不可选；报错原文常要复制去查，这里放开。按钮在 styles.css 里另设不可选。 */}
+						<div data-slot="toast-content" className="min-w-0 flex-1 select-text">
 							{toast.title && (
 								<div className="text-[13px] font-medium text-foreground">{toast.title}</div>
 							)}
