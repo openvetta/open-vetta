@@ -160,7 +160,7 @@ public enum RemoteFileReader {
 	/// Bytes one chunk may carry on a channel, nil for the desktop's own size. A WebRTC
 	/// data channel drops any message over 256 KiB, and base64 twice over (the chunk,
 	/// then the sealed frame) makes a chunk 16/9 of its size on the wire.
-	public static func chunkBytes(on channel: LinkChannel?) -> Int? {
+	nonisolated public static func chunkBytes(on channel: LinkChannel?) -> Int? {
 		channel == .p2p ? 128 * 1024 : nil
 	}
 

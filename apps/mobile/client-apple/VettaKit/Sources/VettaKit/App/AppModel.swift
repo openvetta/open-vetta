@@ -1064,6 +1064,9 @@ public final class AppModel {
 			},
 			onStale: { [weak self] in
 				Task { @MainActor in await self?.refreshPluginViews() }
+			},
+			chunkBytes: { [weak self] in
+				await self?.pluginAssetChunkBytes()
 			}
 		)
 	}
@@ -1072,6 +1075,10 @@ public final class AppModel {
 		let root = platform.pluginAssetsDirectory ?? FileManager.default.temporaryDirectory.appending(path: "VettaPluginViews", directoryHint: .isDirectory)
 		// Each desktop has its own plugins, and a revision means nothing across two of them.
 		return root.appending(path: PluginAssetCache.component(String((desktopKey ?? "none").prefix(32))), directoryHint: .isDirectory)
+	}
+
+	private func pluginAssetChunkBytes() -> Int? {
+		RemoteFileReader.chunkBytes(on: link.channel)
 	}
 
 	private func fetchPluginAsset(_ request: RemotePluginAssetRequest) async throws -> RemotePluginAssetChunk {

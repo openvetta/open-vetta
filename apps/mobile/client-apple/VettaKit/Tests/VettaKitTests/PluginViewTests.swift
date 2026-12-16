@@ -112,6 +112,16 @@ private nonisolated final class FakeAssetServer: @unchecked Sendable {
 	}
 }
 
+private nonisolated final class ChannelBox: @unchecked Sendable {
+	private let lock = NSLock()
+	private var channel: LinkChannel?
+	init(_ channel: LinkChannel?) { self.channel = channel }
+	var value: LinkChannel? {
+		get { lock.withLock { channel } }
+		set { lock.withLock { channel = newValue } }
+	}
+}
+
 private actor Counter {
 	var value = 0
 	func bump() { value += 1 }
@@ -164,6 +174,28 @@ private nonisolated final class Tally: @unchecked Sendable {
 		let asset = try await cache.asset(manifest)
 		#expect(asset.mimeType == "application/json", "the type follows the extension, the one thing a module load is strict about")
 		#expect(server.requests == [RemotePluginAssetRequest(pluginId: "p", revision: "1", path: "dist/mf-manifest.json", offset: 0)])
+	}
+
+	@Test func asksForSmallChunksOnP2PAndLeavesLengthOutOtherwise() async throws {
+		let server = FakeAssetServer()
+		server.chunkBytes = 4
+		server.files["host/h1/index.html"] = Data("0123456789".utf8)
+		let channel = ChannelBox(.p2p)
+		let directory = tempDirectory()
+		defer { try? FileManager.default.removeItem(at: directory) }
+		let cache = PluginAssetCache(directory: directory, fetch: server.serve, chunkBytes: { RemoteFileReader.chunkBytes(on: channel.value) })
+		_ = try await cache.asset(page)
+		#expect(server.requests.map(\.length) == [128 * 1024, 128 * 1024, 128 * 1024])
+
+		let other = FakeAssetServer()
+		other.chunkBytes = 4
+		other.files["host/h1/index.html"] = Data("0123456789".utf8)
+		channel.value = .relay
+		let relayed = PluginAssetCache(directory: directory.appending(path: "relay"), fetch: other.serve, chunkBytes: { RemoteFileReader.chunkBytes(on: channel.value) })
+		_ = try await relayed.asset(page)
+		#expect(other.requests.allSatisfy { $0.length == nil })
+		#expect(RemotePluginAssetRequest(revision: "1", path: "a", length: 5).json["length"]?.numberValue == 5)
+		#expect(RemotePluginAssetRequest(revision: "1", path: "a").json["length"] == nil)
 	}
 
 	@Test func sharesOneFetchBetweenConcurrentRequestsForTheSameFile() async throws {

@@ -90,17 +90,21 @@ nonisolated public struct RemotePluginAssetRequest: Equatable, Sendable {
 	public var revision: String
 	public var path: String
 	public var offset: Int
+	/// Bytes one chunk may carry; nil leaves the size to the desktop.
+	public var length: Int?
 
-	public init(pluginId: String? = nil, revision: String, path: String, offset: Int = 0) {
+	public init(pluginId: String? = nil, revision: String, path: String, offset: Int = 0, length: Int? = nil) {
 		self.pluginId = pluginId
 		self.revision = revision
 		self.path = path
 		self.offset = offset
+		self.length = length
 	}
 
 	var json: JSONValue {
 		var fields: [String: JSONValue] = ["revision": .string(revision), "path": .string(path), "offset": .number(Double(offset))]
 		if let pluginId { fields["pluginId"] = .string(pluginId) }
+		if let length { fields["length"] = .number(Double(length)) }
 		return .object(fields)
 	}
 }

@@ -108,7 +108,8 @@ nonisolated public struct PluginAsset: Equatable, Sendable {
 ///
 /// A file already on disk is returned as it is. Otherwise it is fetched chunk by chunk with
 /// `plugin.asset`, written atomically so a half-fetched file never counts, and several
-/// requests for the same file share one fetch. The desktop answering `file_changed` means the
+/// requests for the same file share one fetch. `chunkBytes` caps a chunk on a channel that
+/// cannot carry the desktop's default size (see `RemoteFileReader.chunkBytes(on:)`). The desktop answering `file_changed` means the
 /// version the phone holds is out of date: `onStale` asks for the view list again.
 public actor PluginAssetCache {
 	public typealias Fetch = @Sendable (RemotePluginAssetRequest) async throws -> RemotePluginAssetChunk
@@ -119,12 +120,14 @@ public actor PluginAssetCache {
 	private let directory: URL
 	private let fetch: Fetch
 	private let onStale: @Sendable () -> Void
+	private let chunkBytes: @Sendable () async -> Int?
 	private var inflight: [PluginAssetRef: Task<PluginAsset, Error>] = [:]
 
-	public init(directory: URL, fetch: @escaping Fetch, onStale: @escaping @Sendable () -> Void = {}) {
+	public init(directory: URL, fetch: @escaping Fetch, onStale: @escaping @Sendable () -> Void = {}, chunkBytes: @escaping @Sendable () async -> Int? = { nil }) {
 		self.directory = directory
 		self.fetch = fetch
 		self.onStale = onStale
+		self.chunkBytes = chunkBytes
 	}
 
 	public func asset(_ ref: PluginAssetRef) async throws -> PluginAsset {
@@ -175,6 +178,8 @@ public actor PluginAssetCache {
 			do {
 				var request = ref.request
 				request.offset = data.count
+				// Asked before every chunk, since the link can change channel mid-file.
+				request.length = await chunkBytes()
 				chunk = try await fetch(request)
 			} catch {
 				let failure = PluginViewError.from(error)
