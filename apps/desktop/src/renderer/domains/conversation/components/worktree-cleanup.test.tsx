@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ApplyToProjectResult, SessionWorktree } from "@/shared/worktrees-ipc";
 import { useApplyWorktree } from "./worktree-apply";
 import { useRemoveWorktree } from "./worktree-cleanup";
+import { worktreeWrapUpAtom } from "./WorktreeWrapUpStage";
 
 vi.mock("react-i18next", () => ({
 	useTranslation: () => ({
@@ -75,6 +76,7 @@ beforeEach(() => {
 	store.set(confirmDialogAtom, null);
 	store.set(toastsAtom, []);
 	store.set(activeSessionAtom, null);
+	store.set(worktreeWrapUpAtom, null);
 	store.set(
 		sessionsMapAtom,
 		new Map([
@@ -153,33 +155,51 @@ describe("removing a worktree when done with it", () => {
 		expect(store.get(activeSessionAtom)).toBeNull();
 	});
 
-	it("offers to remove the worktree right after a clean apply", async () => {
+	it("opens the wrap-up stage right after a clean apply instead of a passing notice", async () => {
 		mockApi(worktree({ applied: { at: 1, current: true, unresolved: 0 } }), {
 			apply: { projectRoot: PROJECT, applied: ["app.ts"], conflicts: [], unmerged: [], skipped: [] },
 		});
 		const { result } = renderHook(() => useApplyWorktree());
 
-		await act(() => result.current({ worktreePath: WORKTREE, branch: "vetta/login", projectCwd: PROJECT, managed: true }));
+		await act(() =>
+			result.current({ worktreePath: WORKTREE, branch: "vetta/login", projectCwd: PROJECT, managed: true }),
+		);
 
-		const toast = store.get(toastsAtom).at(-1);
-		expect(toast?.title).toBe("worktreeBadge.applied 1");
-		expect(toast?.action?.label).toBe("worktreeCleanup.removeAction");
-		expect(store.get(confirmDialogAtom)).toBeNull();
-
-		await act(async () => toast?.action?.onClick());
-
-		await vi.waitFor(() => expect(store.get(confirmDialogAtom)?.message).toContain("worktreeCleanup.safe"));
+		expect(store.get(worktreeWrapUpAtom)).toEqual({
+			worktreePath: WORKTREE,
+			projectCwd: PROJECT,
+			reason: "applied",
+			files: 1,
+			skipped: [],
+		});
+		expect(store.get(toastsAtom)).toEqual([]);
 	});
 
-	it("does not offer removal while conflicts are being handed to an agent", async () => {
+	it("keeps a worktree made elsewhere to a notice, since Vetta does not remove it", async () => {
+		mockApi(worktree({ managed: false }), {
+			apply: { projectRoot: PROJECT, applied: ["app.ts"], conflicts: [], unmerged: [], skipped: [] },
+		});
+		const { result } = renderHook(() => useApplyWorktree());
+
+		await act(() =>
+			result.current({ worktreePath: WORKTREE, branch: "vetta/login", projectCwd: PROJECT, managed: false }),
+		);
+
+		expect(store.get(worktreeWrapUpAtom)).toBeNull();
+		expect(store.get(toastsAtom).at(-1)?.title).toBe("worktreeBadge.applied 1");
+	});
+
+	it("does not wrap up while conflicts are still to be merged", async () => {
 		mockApi(worktree(), {
 			apply: { projectRoot: PROJECT, applied: ["app.ts"], conflicts: ["web.ts"], unmerged: [], skipped: [] },
 		});
 		const { result } = renderHook(() => useApplyWorktree());
 
-		await act(() => result.current({ worktreePath: WORKTREE, branch: "vetta/login", projectCwd: PROJECT, managed: true }));
+		await act(() =>
+			result.current({ worktreePath: WORKTREE, branch: "vetta/login", projectCwd: PROJECT, managed: true }),
+		);
 
 		expect(store.get(confirmDialogAtom)?.confirmLabel).toBe("worktreeBadge.resolveWithAgent");
-		expect(store.get(toastsAtom).some((toast) => toast.action)).toBe(false);
+		expect(store.get(worktreeWrapUpAtom)).toBeNull();
 	});
 });

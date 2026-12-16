@@ -22,6 +22,7 @@ export const WORKTREES_CHANNELS = {
 	COPY_SETUP_FILES: "vetta:worktrees:copy-setup-files",
 	RUN_SETUP_COMMAND: "vetta:worktrees:run-setup-command",
 	APPLY_TO_PROJECT: "vetta:worktrees:apply-to-project",
+	TAKE_SETTLED_MERGE: "vetta:worktrees:take-settled-merge",
 	DESCRIBE_DETAILS: "vetta:worktrees:describe-details",
 	LIST_PULL_REQUESTS: "vetta:worktrees:list-pull-requests",
 	CREATE_FROM_PULL_REQUEST: "vetta:worktrees:create-from-pull-request",
@@ -61,12 +62,21 @@ export interface PullRequestWorktree extends CreatedWorktree {
 	readonly reused: boolean;
 }
 
+/** 应用时留待合并的文件全都处理完了的 worktree。 */
+export interface SettledMerge {
+	readonly worktreePath: string;
+	/** 它的会话列在哪个 Vetta 项目下；没有会话时是仓库的主检出目录。 */
+	readonly projectCwd: string;
+	/** 当时留待合并的文件数。 */
+	readonly files: number;
+}
+
 /** 上一次把 worktree 应用到项目目录。 */
 export interface WorktreeApplied {
 	readonly at: number;
 	/** 应用之后 worktree 没再改过：它的改动全都在项目目录里了。 */
 	readonly current: boolean;
-	/** 那次应用留给人或 Agent 去合并的文件数。 */
+	/** 那次应用留给人或 Agent 去合并、现在还没处理的文件数。 */
 	readonly unresolved: number;
 }
 

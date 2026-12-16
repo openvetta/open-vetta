@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { getVettaHomePath } from "@vetta/action-rpc";
-import { isInside } from "./worktree-model.js";
+import { isInside, type PendingFile } from "./worktree-model.js";
 
 /**
  * What the main process remembers about worktree sessions (ADR-0172), in
@@ -34,8 +34,12 @@ export interface AppliedRecord {
 	/** The worktree as a tree when it was applied. */
 	tree: string;
 	at: number;
+	/** The repository's main checkout it was applied to. */
+	projectRoot: string;
 	/** Files the apply left for the user or an agent to merge. */
-	unresolved: number;
+	pending: PendingFile[];
+	/** Pending files remain and nobody was told yet that they were all dealt with. */
+	awaiting: boolean;
 }
 
 interface WorktreeStateFile {
@@ -64,6 +68,13 @@ function record(value: unknown): Record<string, unknown> {
 	return typeof value === "object" && value !== null && !Array.isArray(value)
 		? (value as Record<string, unknown>)
 		: {};
+}
+
+function pendingFile(value: unknown): PendingFile[] {
+	const item = record(value);
+	return typeof item.path === "string" && (item.kind === "conflict" || item.kind === "unmerged")
+		? [{ path: item.path, kind: item.kind, contentId: typeof item.contentId === "string" ? item.contentId : null }]
+		: [];
 }
 
 function load(): WorktreeStateFile {
@@ -116,7 +127,9 @@ function load(): WorktreeStateFile {
 									{
 										tree: item.tree,
 										at: item.at,
-										unresolved: typeof item.unresolved === "number" ? item.unresolved : 0,
+										projectRoot: typeof item.projectRoot === "string" ? item.projectRoot : "",
+										pending: Array.isArray(item.pending) ? item.pending.flatMap(pendingFile) : [],
+										awaiting: item.awaiting === true,
 									},
 								],
 							]
@@ -159,6 +172,11 @@ export function worktreeSessionCwdsOf(projectCwd: string): string[] {
 /** The project a worktree session belongs to; undefined for any other cwd. */
 export function projectCwdForWorktreeSession(sessionCwd: string): string | undefined {
 	return load().sessions[resolve(sessionCwd)];
+}
+
+/** The project whose sessions run in this worktree; undefined when none ever did. */
+export function projectOfWorktree(worktreePath: string): string | undefined {
+	return Object.entries(load().sessions).find(([sessionCwd]) => isInside(worktreePath, sessionCwd))?.[1];
 }
 
 export function rememberCreatedWorktree(worktreePath: string, created: CreatedWorktree): void {
@@ -206,6 +224,18 @@ export function rememberApplied(worktreePath: string, applied: AppliedRecord): v
 
 export function appliedRecordOf(worktreePath: string): AppliedRecord | undefined {
 	return load().applied[resolve(worktreePath)];
+}
+
+/** Worktrees whose last apply left files to merge and nobody was told they are done. */
+export function awaitingMerges(): Array<[worktreePath: string, applied: AppliedRecord]> {
+	return Object.entries(load().applied).filter(([, applied]) => applied.awaiting);
+}
+
+export function settleMerge(worktreePath: string): void {
+	const state = load();
+	const current = state.applied[resolve(worktreePath)];
+	if (!current?.awaiting) return;
+	save({ ...state, applied: { ...state.applied, [resolve(worktreePath)]: { ...current, awaiting: false } } });
 }
 
 export function approvedSetupHash(repo: string): string | undefined {

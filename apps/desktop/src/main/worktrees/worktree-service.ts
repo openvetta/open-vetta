@@ -9,10 +9,12 @@ import {
 	decideApply,
 	isInside,
 	looksBinary,
+	type PendingFile,
 	type PullRequestSummary,
 	parseRawDiff,
 	parseSetupConfig,
 	parseWorktreeList,
+	pendingResolved,
 	pickGitHubRemote,
 	pullRequestBranch,
 	pullRequestFromApi,
@@ -30,12 +32,15 @@ import {
 	approvedSetupHash,
 	approveSetup,
 	autoNamedWorktreeOf,
+	awaitingMerges,
 	createdWorktree,
 	forgetWorktree,
 	projectCwdForWorktreeSession,
+	projectOfWorktree,
 	rememberApplied,
 	rememberCreatedWorktree,
 	rememberWorktreeSession,
+	settleMerge,
 	updateCreatedWorktree,
 	worktreesRoot,
 } from "./worktree-state.js";
@@ -355,6 +360,44 @@ export interface WorktreeApplied {
 	unresolved: number;
 }
 
+async function unresolvedCount(pending: readonly PendingFile[]): Promise<number> {
+	const resolved = await Promise.all(
+		pending.map(async (file) => pendingResolved(file, await readIfExists(file.path), contentId)),
+	);
+	return resolved.filter((done) => !done).length;
+}
+
+/** A worktree whose apply left files to merge, now that every one of them was dealt with. */
+export interface SettledMerge {
+	worktreePath: string;
+	/** The Vetta project its sessions are listed under; the repository's main checkout when none. */
+	projectCwd: string;
+	/** How many files were left to merge. */
+	files: number;
+}
+
+/**
+ * A worktree whose pending files were all dealt with, by an agent or by hand; null
+ * when none. Each is reported once, and one at a time: the window tells the user
+ * about one, and asks for the next once that is closed.
+ */
+export async function takeSettledMerge(): Promise<SettledMerge | null> {
+	for (const [worktreePath, applied] of awaitingMerges()) {
+		if (!existsSync(worktreePath)) {
+			settleMerge(worktreePath);
+			continue;
+		}
+		if ((await unresolvedCount(applied.pending)) > 0) continue;
+		settleMerge(worktreePath);
+		return {
+			worktreePath,
+			projectCwd: projectOfWorktree(worktreePath) ?? applied.projectRoot,
+			files: applied.pending.length,
+		};
+	}
+	return null;
+}
+
 /** Null when the worktree was never applied. */
 async function appliedStateOf(worktree: string): Promise<WorktreeApplied | null> {
 	const applied = appliedRecordOf(worktree);
@@ -362,7 +405,7 @@ async function appliedStateOf(worktree: string): Promise<WorktreeApplied | null>
 	const temp = await mkdtemp(join(tmpdir(), "vetta-worktree-state-"));
 	try {
 		const tree = await snapshotTree(worktree, temp).catch(() => null);
-		return { at: applied.at, current: tree === applied.tree, unresolved: applied.unresolved };
+		return { at: applied.at, current: tree === applied.tree, unresolved: await unresolvedCount(applied.pending) };
 	} finally {
 		await rm(temp, { recursive: true, force: true });
 	}
@@ -624,11 +667,17 @@ export async function applyWorktreeToProject(worktreePath: string): Promise<Appl
 			await writeFile(target, merged.stdout);
 			(merged.code === 0 ? result.applied : result.conflicts).push(change.path);
 		}
-		rememberApplied(worktree, {
-			tree,
-			at: Date.now(),
-			unresolved: result.conflicts.length + result.unmerged.length,
-		});
+		const pending: PendingFile[] = [
+			...result.conflicts.map((path) => ({ path: join(project, path), kind: "conflict" as const, contentId: null })),
+			...(await Promise.all(
+				result.unmerged.map(async (path) => ({
+					path: join(project, path),
+					kind: "unmerged" as const,
+					contentId: contentId(await readIfExists(join(project, path))),
+				})),
+			)),
+		];
+		rememberApplied(worktree, { tree, at: Date.now(), projectRoot: project, pending, awaiting: pending.length > 0 });
 	} finally {
 		await rm(temp, { recursive: true, force: true });
 	}

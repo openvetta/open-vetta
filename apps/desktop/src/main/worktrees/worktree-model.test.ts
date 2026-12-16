@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { parseGitHubRemoteUrl, pickGitHubRemote, pullRequestBranch, uniqueBranchName } from "./worktree-model.js";
+import {
+	parseGitHubRemoteUrl,
+	pendingResolved,
+	pickGitHubRemote,
+	pullRequestBranch,
+	uniqueBranchName,
+} from "./worktree-model.js";
 
 describe("GitHub remotes", () => {
 	it("reads owner and repository from the URL forms git accepts", () => {
@@ -37,5 +43,27 @@ describe("branch names", () => {
 	it("numbers a generated name that is taken", () => {
 		expect(uniqueBranchName("fix", new Set())).toBe("vetta/fix");
 		expect(uniqueBranchName("fix", new Set(["vetta/fix", "vetta/fix-2"]))).toBe("vetta/fix-3");
+	});
+});
+
+describe("files an apply left to merge", () => {
+	const id = (content: Buffer | null) => content?.toString("utf8") ?? null;
+	const conflict = { path: "/repo/app.ts", kind: "conflict" as const, contentId: null };
+	const unmerged = { path: "/repo/logo.bin", kind: "unmerged" as const, contentId: "as left" };
+
+	it("counts a conflict resolved once no marker line is left, or the file is gone", () => {
+		const marked = "<<<<<<< project\nmine\n=======\ntheirs\n>>>>>>> worktree\n";
+		expect(pendingResolved(conflict, Buffer.from(marked), id)).toBe(false);
+		expect(pendingResolved(conflict, Buffer.from(">>>>>>> worktree\n"), id)).toBe(false);
+		expect(pendingResolved(conflict, Buffer.from("mine and theirs\n"), id)).toBe(true);
+		// A marker quoted inside a line is not one.
+		expect(pendingResolved(conflict, Buffer.from('const s = "<<<<<<< project";\n'), id)).toBe(true);
+		expect(pendingResolved(conflict, null, id)).toBe(true);
+	});
+
+	it("counts a file that could not be merged line by line handled once it is no longer as the apply left it", () => {
+		expect(pendingResolved(unmerged, Buffer.from("as left"), id)).toBe(false);
+		expect(pendingResolved(unmerged, Buffer.from("picked a side"), id)).toBe(true);
+		expect(pendingResolved(unmerged, null, id)).toBe(true);
 	});
 });

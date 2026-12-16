@@ -156,6 +156,33 @@ export function decideApply(input: {
 }
 
 /** Git's own test: a NUL byte in the first 8000 bytes. */
+/** A file an apply could not finish: left with conflict markers, or not mergeable line by line. */
+export interface PendingFile {
+	/** Absolute path in the project directory. */
+	path: string;
+	kind: "conflict" | "unmerged";
+	/** For `unmerged`: the project file's content id when the apply left it; null when it was missing. */
+	contentId: string | null;
+}
+
+/** The conflict markers `applyWorktreeToProject` writes, at the start of a line. */
+const CONFLICT_MARKER = /^(?:<<<<<<< project|>>>>>>> worktree)$/m;
+
+/**
+ * Whether someone dealt with a pending file. A conflict is resolved once its markers
+ * are gone (or the file is); a file that could not be merged line by line is handled
+ * once it is no longer what the apply left. The second only says it was touched, not
+ * that the merge is right.
+ */
+export function pendingResolved(
+	file: PendingFile,
+	content: Buffer | null,
+	contentIdOf: (content: Buffer | null) => string | null,
+): boolean {
+	if (file.kind === "conflict") return content === null || !CONFLICT_MARKER.test(content.toString("utf8"));
+	return contentIdOf(content) !== file.contentId;
+}
+
 export function looksBinary(content: Buffer): boolean {
 	return content.subarray(0, 8000).includes(0);
 }

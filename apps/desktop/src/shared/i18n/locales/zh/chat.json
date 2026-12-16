@@ -1414,7 +1414,7 @@
 		"nothingToApply": "worktree 里没有需要应用的改动",
 		"skipped": "跳过了符号链接或子模块：\n{{files}}",
 		"conflictsTitle": "{{count}} 个文件需要合并",
-		"conflictsMessage": "已应用 {{applied}} 个文件。下面这些两边都改过，没能自动合并：\n\n{{files}}\n\n可以交给 Agent 在项目目录里合并：会开一个新会话，写好要做的事，你看过再发。",
+		"conflictsMessage": "已应用 {{applied}} 个文件。下面这些两边都改过，没能自动合并：\n\n{{files}}\n\n可以交给 Agent 在项目目录里合并：会开一个新会话，写好要做的事，你看过再发。合并完后 Vetta 会提醒你收尾这个 worktree。",
 		"resolveWithAgent": "交给 Agent 合并",
 		"resolveMyself": "我自己处理",
 		"agentPrompt": {
@@ -1445,8 +1445,6 @@
 		"appliedUnresolved": "已应用，{{count}} 个文件待合并",
 		"changedSinceApplied": "应用后又有改动",
 		"remove": "删除 worktree…",
-		"removeAction": "删除 worktree",
-		"afterApply": "worktree 里的改动都在项目目录里了，用不着的话可以把它删掉。",
 		"title": "删除 worktree「{{branch}}」？",
 		"message": "会删除目录 {{path}}。Vetta 建的分支如果没有新提交会一起删除，有提交的保留。",
 		"sessions": "在里面运行的 {{count}} 个会话也会一起删除：worktree 删了，它们就再也打不开了。",
@@ -1460,5 +1458,24 @@
 		"removedWithBranch": "已删除 worktree 和分支 {{branch}}",
 		"removedSessions": "一起删除了 {{count}} 个会话",
 		"failed": "删除 worktree 失败"
+	},
+	"worktreeWrapUp": {
+		"eyebrow": "收尾",
+		"tagApplied": "已应用",
+		"tagMerged": "合并完成",
+		"titleApplied": "改动已经在项目目录了",
+		"titleMerged": "冲突都处理好了",
+		"descriptionApplied": "{{count}} 个文件已经应用到项目目录。worktree 用不着的话，可以连同在里面运行的会话一起删掉。",
+		"descriptionNothing": "项目目录已经和这个 worktree 一样，没有需要应用的改动。用不着的话，可以连同在里面运行的会话一起删掉。",
+		"descriptionMerged": "上次应用留下的 {{count}} 个文件都处理好了，worktree 里的改动都在项目目录里了。用不着的话，可以连同在里面运行的会话一起删掉。",
+		"project": "项目",
+		"worktree": "Worktree",
+		"sessions": "会话",
+		"sessionCount": "{{count}} 个，会一起删除",
+		"noSessions": "没有",
+		"remove": "删除 worktree",
+		"removeWithSessions": "删除 worktree 和 {{count}} 个会话",
+		"keep": "先留着",
+		"close": "关闭"
 	}
 }

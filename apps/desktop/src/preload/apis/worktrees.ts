@@ -16,6 +16,7 @@ export function createWorktreesApi(ipc: IpcRenderer): Pick<DesktopApi, "worktree
 			runSetupCommand: (worktreePath, index) =>
 				ipc.invoke(WORKTREES_CHANNELS.RUN_SETUP_COMMAND, worktreePath, index),
 			applyToProject: (worktreePath) => ipc.invoke(WORKTREES_CHANNELS.APPLY_TO_PROJECT, worktreePath),
+			takeSettledMerge: () => ipc.invoke(WORKTREES_CHANNELS.TAKE_SETTLED_MERGE),
 			describeDetails: (projectCwd) => ipc.invoke(WORKTREES_CHANNELS.DESCRIBE_DETAILS, projectCwd),
 			listPullRequests: (projectCwd) => ipc.invoke(WORKTREES_CHANNELS.LIST_PULL_REQUESTS, projectCwd),
 			createFromPullRequest: (projectCwd, number) =>

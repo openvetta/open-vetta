@@ -5,6 +5,7 @@ import type {
 	PullRequestListing,
 	PullRequestWorktree,
 	SessionWorktree,
+	SettledMerge,
 	SetupCommandResult,
 	WorktreeDetail,
 	WorktreeSetupPlan,
@@ -38,4 +39,6 @@ export interface DesktopWorktreesApi {
 	runSetupCommand(worktreePath: string, index: number): Promise<SetupCommandResult>;
 	/** 把 worktree 自分叉以来的全部改动逐个文件合进项目目录，不动分支与暂存区。 */
 	applyToProject(worktreePath: string): Promise<ApplyToProjectResult>;
+	/** 应用时留待合并的文件全都处理完了的一个 worktree；每个只报一次，一次一个，没有时为 null。 */
+	takeSettledMerge(): Promise<SettledMerge | null>;
 }

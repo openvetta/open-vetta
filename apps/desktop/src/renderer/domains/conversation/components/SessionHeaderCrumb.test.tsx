@@ -4,11 +4,11 @@ import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { activeSessionAtom, confirmDialogAtom, projectsAtom } from "@shared/store/atoms";
 import { loadSessionInputDraft, newSessionInputDraftKey } from "@shared/store/session-input-draft";
-import { toastsAtom } from "@shared/store/toast-atoms";
-import { createStore, getDefaultStore, Provider } from "jotai";
+import { createStore, Provider } from "jotai";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { newSessionWorktreePresetAtom } from "./new-session/worktree/worktree-choice-atom";
 import { SessionHeaderCrumb } from "./SessionHeaderCrumb";
+import { worktreeWrapUpAtom } from "./WorktreeWrapUpStage";
 
 const navigations: unknown[] = [];
 vi.mock("@tanstack/react-router", () => ({
@@ -175,7 +175,7 @@ describe("the project and worktree crumb before the session title", () => {
 		expect(container.textContent).toBe("web/vetta/abc/");
 	});
 
-	it("reports a clean apply without asking anything more", async () => {
+	it("wraps up after a clean apply without asking anything more", async () => {
 		const { applied } = mockApi({ projectRoot: "/repo", applied: ["a.ts"], conflicts: [], unmerged: [], skipped: [] });
 		const store = createStore();
 		render(
@@ -189,10 +189,7 @@ describe("the project and worktree crumb before the session title", () => {
 
 		expect(applied).toEqual([WORKTREE]);
 		await vi.waitFor(() =>
-			expect(getDefaultStore().get(toastsAtom).at(-1)).toMatchObject({
-				variant: "success",
-				title: "worktreeBadge.applied 1",
-			}),
+			expect(store.get(worktreeWrapUpAtom)).toMatchObject({ worktreePath: WORKTREE, reason: "applied", files: 1 }),
 		);
 		// 没有冲突就不再弹第二个对话框。
 		expect(store.get(confirmDialogAtom)?.title).toBe("worktreeBadge.applyConfirmTitle");

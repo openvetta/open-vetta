@@ -14,6 +14,7 @@ import {
 	readWorktreeSetup,
 	removeManagedWorktree,
 	runWorktreeSetupCommand,
+	takeSettledMerge,
 } from "../worktrees/worktree-service.js";
 
 function path(value: unknown, name: string): string {
@@ -56,6 +57,7 @@ export function registerWorktreesIpc(webContents: WebContents): () => void {
 			return runWorktreeSetupCommand(path(worktree, "worktreePath"), index);
 		},
 		[WORKTREES_CHANNELS.APPLY_TO_PROJECT]: (worktree) => applyWorktreeToProject(path(worktree, "worktreePath")),
+		[WORKTREES_CHANNELS.TAKE_SETTLED_MERGE]: () => takeSettledMerge(),
 	};
 	for (const [channel, handler] of Object.entries(handlers)) {
 		ipcMain.handle(channel, (_event, ...args: unknown[]) => handler(...args));

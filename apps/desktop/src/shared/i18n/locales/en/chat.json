@@ -1422,7 +1422,7 @@
 		"nothingToApply": "Nothing in the worktree to apply",
 		"skipped": "Skipped symlinks or submodules:\n{{files}}",
 		"conflictsTitle": "{{count}} files need merging",
-		"conflictsMessage": "Applied {{applied}} files. These were changed on both sides and couldn't be merged automatically:\n\n{{files}}\n\nAn agent can merge them in the project directory: a new session opens with the task written out, for you to review and send.",
+		"conflictsMessage": "Applied {{applied}} files. These were changed on both sides and couldn't be merged automatically:\n\n{{files}}\n\nAn agent can merge them in the project directory: a new session opens with the task written out, for you to review and send. Once they're merged, Vetta reminds you to wrap up the worktree.",
 		"resolveWithAgent": "Merge with an agent",
 		"resolveMyself": "I'll do it",
 		"agentPrompt": {
@@ -1453,8 +1453,6 @@
 		"appliedUnresolved": "Applied, {{count}} files left to merge",
 		"changedSinceApplied": "Changed since it was applied",
 		"remove": "Remove worktree…",
-		"removeAction": "Remove worktree",
-		"afterApply": "Everything in the worktree is in the project directory now. Remove it if you no longer need it.",
 		"title": "Remove the worktree {{branch}}?",
 		"message": "This deletes {{path}}. A branch Vetta created goes too if it has no new commits; branches with commits stay.",
 		"sessions": "The {{count}} sessions that run in it are deleted too: they can't open once the worktree is gone.",
@@ -1468,5 +1466,24 @@
 		"removedWithBranch": "Removed the worktree and branch {{branch}}",
 		"removedSessions": "Deleted {{count}} sessions with it",
 		"failed": "Couldn't remove the worktree"
+	},
+	"worktreeWrapUp": {
+		"eyebrow": "Wrap up",
+		"tagApplied": "Applied",
+		"tagMerged": "Merged",
+		"titleApplied": "The changes are in the project directory",
+		"titleMerged": "The conflicts are all resolved",
+		"descriptionApplied": "{{count}} files were applied to the project directory. If you no longer need the worktree, remove it together with the sessions that run in it.",
+		"descriptionNothing": "The project directory already matches this worktree; there was nothing to apply. If you no longer need it, remove it together with the sessions that run in it.",
+		"descriptionMerged": "The {{count}} files the last apply left to merge are all dealt with, so everything in the worktree is in the project directory. If you no longer need it, remove it together with the sessions that run in it.",
+		"project": "Project",
+		"worktree": "Worktree",
+		"sessions": "Sessions",
+		"sessionCount": "{{count}}, removed with it",
+		"noSessions": "None",
+		"remove": "Remove worktree",
+		"removeWithSessions": "Remove worktree and {{count}} sessions",
+		"keep": "Keep it for now",
+		"close": "Close"
 	}
 }

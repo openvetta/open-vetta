@@ -29,6 +29,7 @@ import {
 	removeManagedWorktree,
 	resolveWorktreeSessionCwd,
 	runWorktreeSetupCommand,
+	takeSettledMerge,
 } from "./worktree-service.js";
 import { projectCwdForWorktreeSession, resetWorktreeStateCache } from "./worktree-state.js";
 
@@ -307,18 +308,45 @@ describe("remembering a worktree was applied", () => {
 		expect((await describeSessionWorktree(created.sessionCwd))?.applied).toMatchObject({ current: false });
 	});
 
-	it("counts the files an apply left to merge, and forgets it all with the worktree", async () => {
+	it("notices once the files an apply left to merge were all dealt with, and says so only once", async () => {
+		write(join(repo, "logo.bin"), "\0base");
+		git(repo, "add", "-A");
+		git(repo, "commit", "-m", "binary");
 		const created = await createProjectWorktree({ projectCwd: repo, branch: "vetta/applied2" });
 		write(join(created.worktreePath, "app.ts"), "from the worktree\n");
 		write(join(repo, "app.ts"), "from the project\n");
+		write(join(created.worktreePath, "logo.bin"), "\0worktree");
+		write(join(repo, "logo.bin"), "\0project");
 
 		await applyWorktreeToProject(created.worktreePath);
 
 		expect((await describeSessionWorktree(created.sessionCwd))?.applied).toMatchObject({
 			current: true,
-			unresolved: 1,
+			unresolved: 2,
 		});
+		expect(await takeSettledMerge()).toBeNull();
+
+		// An agent settles the text conflict: no markers left.
+		write(join(repo, "app.ts"), "from both\n");
+		expect((await describeSessionWorktree(created.sessionCwd))?.applied?.unresolved).toBe(1);
+		expect(await takeSettledMerge()).toBeNull();
+
+		// And picks a side for the binary file.
+		write(join(repo, "logo.bin"), "\0worktree");
+		expect((await describeSessionWorktree(created.sessionCwd))?.applied?.unresolved).toBe(0);
+		expect(await takeSettledMerge()).toEqual({ worktreePath: created.worktreePath, projectCwd: repo, files: 2 });
+		expect(await takeSettledMerge()).toBeNull();
+	});
+
+	it("forgets an apply together with the worktree", async () => {
+		const created = await createProjectWorktree({ projectCwd: repo, branch: "vetta/applied3" });
+		write(join(created.worktreePath, "app.ts"), "from the worktree\n");
+		write(join(repo, "app.ts"), "from the project\n");
+		await applyWorktreeToProject(created.worktreePath);
+
 		await removeManagedWorktree(created.worktreePath, true);
+
+		expect(await takeSettledMerge()).toBeNull();
 		resetWorktreeStateCache();
 		const state = JSON.parse(read(join(scratch, "home", "worktrees", "state.json"))) as {
 			applied: Record<string, unknown>;
