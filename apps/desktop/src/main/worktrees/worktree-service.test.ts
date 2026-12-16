@@ -3,6 +3,7 @@ import {
 	existsSync,
 	mkdirSync,
 	mkdtempSync,
+	readdirSync,
 	readFileSync,
 	realpathSync,
 	rmSync,
@@ -12,7 +13,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { VETTA_HOME_ENV } from "@vetta/action-rpc";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
 	applyWorktreeToProject,
 	approveWorktreeSetup,
@@ -161,6 +162,23 @@ describe("removing a worktree", () => {
 		expect(await removeWorktree(own, true, repo)).toEqual({ branchDeleted: false });
 		expect(existsSync(own)).toBe(false);
 		expect(git(repo, "branch", "--list", "mine")).toContain("mine");
+	});
+
+	it("lets a worktree go at once, then deletes its files and an interrupted removal's leftovers", async () => {
+		const created = await createProjectWorktree({ projectCwd: repo, branch: "vetta/fast1" });
+		const parent = join(created.worktreePath, "..");
+		const leftover = join(parent, ".vetta-old.vetta-removing-abc");
+		mkdirSync(join(leftover, "node_modules"), { recursive: true });
+		git(created.worktreePath, "worktree", "lock", created.worktreePath);
+
+		await removeWorktree(created.worktreePath, true);
+
+		expect(existsSync(created.worktreePath)).toBe(false);
+		expect(git(repo, "worktree", "list")).not.toContain(created.worktreePath);
+		expect(git(repo, "branch", "--list", "vetta/fast1")).toBe("");
+		await vi.waitFor(() =>
+			expect(readdirSync(parent).filter((name) => name.includes(".vetta-removing-"))).toEqual([]),
+		);
 	});
 
 	it("refuses the main checkout and the worktree a project directory sits in", async () => {

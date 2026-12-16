@@ -1,9 +1,24 @@
 import { execFile, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, realpathSync } from "node:fs";
-import { chmod, copyFile, cp, mkdir, mkdtemp, readFile, realpath, rm, stat, utimes, writeFile } from "node:fs/promises";
+import {
+	chmod,
+	copyFile,
+	cp,
+	mkdir,
+	mkdtemp,
+	readdir,
+	readFile,
+	realpath,
+	rename,
+	rm,
+	stat,
+	utimes,
+	writeFile,
+} from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
+import { getAppLogger } from "../logger.js";
 import {
 	branchDirName,
 	decideApply,
@@ -494,7 +509,8 @@ export async function removeWorktree(
 	}
 	// Asked before the worktree goes: the check snapshots it.
 	const applied = await appliedStateOf(path);
-	await gitOk(checkout.main, ["worktree", "remove", ...(force ? ["--force"] : []), path]);
+	if (force) await discardWorktree(checkout.main, path);
+	else await gitOk(checkout.main, ["worktree", "remove", path]);
 	const created = createdWorktree(path);
 	const branchDeleted = created
 		? await dropVettaBranch(checkout.main, created, applied?.current === true && applied.unresolved === 0)
@@ -502,6 +518,44 @@ export async function removeWorktree(
 	forgetWorktree(path);
 	notifyChanged();
 	return { branchDeleted };
+}
+
+const log = getAppLogger("worktrees");
+
+const TRASH_MARK = ".vetta-removing-";
+
+/**
+ * Throw a worktree away without waiting for its files: renaming it aside is instant
+ * on the same filesystem (a sibling always is), then Git forgets it and the files go
+ * in the background. `git worktree remove --force` deletes them first, which takes
+ * seconds once dependencies are installed. Leftovers of a deletion the app quit
+ * during are swept the next time a worktree in the same directory is removed.
+ */
+async function discardWorktree(main: string, path: string): Promise<void> {
+	const parent = dirname(path);
+	void sweepTrash(parent);
+	const trash = join(parent, `.${basename(path)}${TRASH_MARK}${Date.now().toString(36)}`);
+	// A locked worktree survives `prune`; it is being removed on purpose.
+	await git(main, ["worktree", "unlock", path]);
+	try {
+		await rename(path, trash);
+	} catch {
+		await gitOk(main, ["worktree", "remove", "--force", "--force", path]);
+		return;
+	}
+	await gitOk(main, ["worktree", "prune"]);
+	void rm(trash, { recursive: true, force: true }).catch((error: unknown) =>
+		log.warn("could not delete a removed worktree's files", { trash, error }),
+	);
+}
+
+async function sweepTrash(parent: string): Promise<void> {
+	const names = await readdir(parent).catch(() => [] as string[]);
+	await Promise.all(
+		names
+			.filter((name) => name.startsWith(".") && name.includes(TRASH_MARK))
+			.map((name) => rm(join(parent, name), { recursive: true, force: true }).catch(() => undefined)),
+	);
 }
 
 /** The setup `.vetta/worktrees.json` asks for, and whether the user allowed this version to run. */
