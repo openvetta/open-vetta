@@ -2,6 +2,7 @@ import { chmodSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync
 import { rm } from "node:fs/promises";
 import { dirname, isAbsolute, join, relative, sep } from "node:path";
 import { getVettaHomePath } from "@vetta/action-rpc";
+import { isSshProjectUri } from "@vetta/ssh-transport";
 import { resolvePluginText } from "@vetta-org/plugin-sdk";
 import type { AppMonitorResourceOperation } from "../../preload/api-types/app-monitor.js";
 import type { SkillPresentation, SkillProvenance } from "../../preload/api-types/skills.js";
@@ -173,18 +174,22 @@ export class SkillService {
 		);
 		const pluginSources = buildPluginSkillSources(skillPathContributions, pluginIconById);
 		const language = getAppLanguage();
+		const isRemoteProject = cwd !== undefined && isSshProjectUri(cwd);
 		const listed = skills
 			.map((skill) => {
-				const isBuiltin = isBuiltinSkillFile(skill.filePath);
+				const isRemoteSkill = isRemoteProject && (skill.source === "project" || skill.source === "agents-project");
+				const isBuiltin = !isRemoteSkill && isBuiltinSkillFile(skill.filePath);
 				const builtinEntry = isBuiltin ? builtinManifest[skill.name] : undefined;
-				const entry = !isBuiltin && isManagedSkillFile(skill.filePath) ? manifest[skill.name] : undefined;
-				return { skill, isBuiltin, builtinEntry, entry };
+				const entry =
+					!isRemoteSkill && !isBuiltin && isManagedSkillFile(skill.filePath) ? manifest[skill.name] : undefined;
+				return { skill, isRemoteSkill, isBuiltin, builtinEntry, entry };
 			})
 			.filter(({ skill, isBuiltin, builtinEntry, entry }) =>
 				isBuiltin ? builtinEntry?.enabled : shouldListSkill(skill, entry),
 			)
-			.map(({ skill, isBuiltin, builtinEntry, entry }): ListedSkill => {
-				const pluginSource = isBuiltin ? undefined : findPluginSkillSource(skill.filePath, pluginSources);
+			.map(({ skill, isRemoteSkill, isBuiltin, builtinEntry, entry }): ListedSkill => {
+				const pluginSource =
+					isRemoteSkill || isBuiltin ? undefined : findPluginSkillSource(skill.filePath, pluginSources);
 				const sourcePlugin = pluginSource ? pluginById.get(pluginSource.pluginId) : undefined;
 				const presentation =
 					pluginSource && sourcePlugin
@@ -200,16 +205,18 @@ export class SkillService {
 							})
 						: undefined;
 				let declaredIcon: string | undefined;
-				try {
-					declaredIcon = loadSkillPackagePresentationIcon({
-						filePath: skill.filePath,
-						baseDir: skill.baseDir,
-						...(sourcePlugin
-							? { assetUrlResolver: (absolutePath) => installedPluginAssetUrl(sourcePlugin, absolutePath) }
-							: {}),
-					});
-				} catch (error) {
-					skillsLog.warn(`skill ${skill.name} presentation ignored`, error);
+				if (!isRemoteSkill) {
+					try {
+						declaredIcon = loadSkillPackagePresentationIcon({
+							filePath: skill.filePath,
+							baseDir: skill.baseDir,
+							...(sourcePlugin
+								? { assetUrlResolver: (absolutePath) => installedPluginAssetUrl(sourcePlugin, absolutePath) }
+								: {}),
+						});
+					} catch (error) {
+						skillsLog.warn(`skill ${skill.name} presentation ignored`, error);
+					}
 				}
 				const icon = resolveProvidedSkillPresentationIcon({
 					skillIcon: declaredIcon,

@@ -161,6 +161,8 @@ it("creates a conversation, sends with installed skills and observes edits on th
 						executionMode: "full-access",
 					});
 					const createMs = performance.now() - start;
+					// `createSession` 的 `prompt-runtime` 已执行全量 reload，首次 preview 不应立刻重复扫描资源。
+					expect(refreshes).toBe(0);
 					let teamLeaderReadyMs: number | undefined;
 					let teamAllReadyMs: number | undefined;
 					let promptSessionId = created.sessionId;
@@ -241,8 +243,8 @@ it("creates a conversation, sends with installed skills and observes edits on th
 						refreshMs,
 						mcpPrewarmMs,
 					});
-					expect(refreshes, "each created session validates resources once").toBeLessThanOrEqual(
-						benchmarkTeam ? 6 : 2,
+					expect(refreshes, "each created session validates resources once on turn admission").toBeLessThanOrEqual(
+						benchmarkTeam ? 2 : 1,
 					);
 					await writeFile(
 						join(root, ".agents", "skills", "fixture-0", "SKILL.md"),

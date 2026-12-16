@@ -24,18 +24,20 @@ async function loadContextFilesFromDir(
 	dir: string,
 	signal?: AbortSignal,
 ): Promise<Array<{ path: string; content: string }>> {
-	const files: Array<{ path: string; content: string }> = [];
-	for (const filename of ["CLAUDE.md", "AGENTS.md"]) {
-		const filePath = access.paths.join(dir, filename);
-		if (!(await access.files.stat(filePath, { signal }))) continue;
-		try {
-			files.push({ path: filePath, content: await access.files.readText(filePath, { signal }) });
-		} catch (error) {
-			signal?.throwIfAborted();
-			console.error(chalk.yellow(`Warning: Could not read ${filePath}: ${error}`));
-		}
-	}
-	return files;
+	const results = await Promise.all(
+		(["CLAUDE.md", "AGENTS.md"] as const).map(async (filename) => {
+			const filePath = access.paths.join(dir, filename);
+			if (!(await access.files.stat(filePath, { signal }))) return undefined;
+			try {
+				return { path: filePath, content: await access.files.readText(filePath, { signal }) };
+			} catch (error) {
+				signal?.throwIfAborted();
+				console.error(chalk.yellow(`Warning: Could not read ${filePath}: ${error}`));
+				return undefined;
+			}
+		}),
+	);
+	return results.filter((file): file is { path: string; content: string } => file !== undefined);
 }
 
 export async function loadProjectContextFiles(
@@ -44,20 +46,28 @@ export async function loadProjectContextFiles(
 	agentDir: string,
 	signal?: AbortSignal,
 ): Promise<Array<{ path: string; content: string }>> {
-	const files = await loadContextFilesFromDir(access, agentDir, signal);
-	if (cwd === undefined) return files;
-	const seen = new Set(files.map((file) => file.path));
-	const ancestors: Array<Array<{ path: string; content: string }>> = [];
+	if (cwd === undefined) return loadContextFilesFromDir(access, agentDir, signal);
+	const ancestorDirs: string[] = [];
 	let currentDir = access.paths.resolve(cwd);
 	while (true) {
-		const contexts = await loadContextFilesFromDir(access, currentDir, signal);
-		ancestors.unshift(contexts.filter((context) => !seen.has(context.path)));
-		for (const context of contexts) seen.add(context.path);
+		ancestorDirs.unshift(currentDir);
 		const parentDir = access.paths.dirname(currentDir);
 		if (parentDir === currentDir) break;
 		currentDir = parentDir;
 	}
-	files.push(...ancestors.flat());
+	const [globalFiles, ...ancestorResults] = await Promise.all([
+		loadContextFilesFromDir(access, agentDir, signal),
+		...ancestorDirs.map((dir) => loadContextFilesFromDir(access, dir, signal)),
+	]);
+	const files = [...globalFiles];
+	const seen = new Set(files.map((file) => file.path));
+	for (const contexts of ancestorResults) {
+		for (const context of contexts) {
+			if (seen.has(context.path)) continue;
+			seen.add(context.path);
+			files.push(context);
+		}
+	}
 	return files;
 }
 

@@ -15,6 +15,22 @@ import { collectSkillFiles } from "./skill-files.js";
 
 const MAX_NAME_LENGTH = 64;
 const MAX_DESCRIPTION_LENGTH = 1024;
+const SKILL_IO_CONCURRENCY = 8;
+
+async function mapWithConcurrency<Input, Output>(
+	items: readonly Input[],
+	concurrency: number,
+	mapper: (item: Input) => Promise<Output>,
+	signal?: AbortSignal,
+): Promise<Output[]> {
+	const results: Output[] = [];
+	for (let offset = 0; offset < items.length; offset += concurrency) {
+		signal?.throwIfAborted();
+		const batch = items.slice(offset, offset + concurrency);
+		results.push(...(await Promise.all(batch.map(mapper))));
+	}
+	return results;
+}
 
 function provenanceForSource(source: string): SkillProvenance {
 	if (source === "builtin") return { kind: "builtin", providerId: "vetta" };
@@ -95,8 +111,13 @@ async function loadSkillsFromDirInternal(
 	const skills: Skill[] = [];
 	const diagnostics: ResourceDiagnostic[] = [];
 	const files = await collectSkillFiles({ resourceAccess: access, dir, includeRootMarkdown, signal });
-	for (const path of files) {
-		const result = await loadSkillFromFile(access, path, source, signal);
+	const loaded = await mapWithConcurrency(
+		files,
+		SKILL_IO_CONCURRENCY,
+		(path) => loadSkillFromFile(access, path, source, signal),
+		signal,
+	);
+	for (const result of loaded) {
 		if (result.skill) skills.push(result.skill);
 		diagnostics.push(...result.diagnostics);
 	}
@@ -133,14 +154,22 @@ export async function loadSkills(options: LoadSkillsOptions): Promise<LoadSkills
 	const collisions: ResourceDiagnostic[] = [];
 	const addSkills = async (result: LoadSkillsResult): Promise<void> => {
 		diagnostics.push(...result.diagnostics);
-		for (const skill of result.skills) {
-			if (options.isSkillEnabled && !options.isSkillEnabled(skill)) continue;
-			let realPath = skill.filePath;
-			try {
-				realPath = await access.files.realPath(skill.filePath, { signal: options.signal });
-			} catch {
-				options.signal?.throwIfAborted();
-			}
+		const enabled = result.skills.filter((skill) => !options.isSkillEnabled || options.isSkillEnabled(skill));
+		const resolvedRealPaths = await mapWithConcurrency(
+			enabled,
+			SKILL_IO_CONCURRENCY,
+			async (skill) => {
+				try {
+					return await access.files.realPath(skill.filePath, { signal: options.signal });
+				} catch {
+					options.signal?.throwIfAborted();
+					return skill.filePath;
+				}
+			},
+			options.signal,
+		);
+		for (const [index, skill] of enabled.entries()) {
+			const realPath = resolvedRealPaths[index];
 			if (realPaths.has(realPath)) continue;
 			const existing = skillMap.get(skill.name);
 			if (existing) {

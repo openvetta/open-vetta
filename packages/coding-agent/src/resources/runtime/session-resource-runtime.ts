@@ -234,27 +234,29 @@ class DefaultSessionResourceRuntime implements SessionResourceRuntime {
 		const skillPaths = this.options.noSkills
 			? this.merge(additionalSkills, this.additionalSkillPaths)
 			: this.merge([...enabledSkills, ...additionalSkills], this.additionalSkillPaths);
-		await this.enqueueSkillOperation(async () => {
-			this.nonRuntimeSkillPaths = skillPaths;
-			this.lastSkillPaths = this.merge(this.nonRuntimeSkillPaths, this.runtimeSkillPaths);
-			await this.reloadSkillsNow();
-		});
 		const promptPaths = this.options.noPromptTemplates
 			? this.merge(additionalPrompts, this.options.additionalPromptTemplatePaths ?? [])
 			: this.merge([...enabledPrompts, ...additionalPrompts], this.options.additionalPromptTemplatePaths ?? []);
-		await this.enqueuePromptOperation(async () => {
-			await this.updatePrompts(promptPaths);
-			this.lastPromptPaths = promptPaths;
-		});
 		const themePaths = this.options.noThemes
 			? this.merge(additionalThemes, this.options.additionalThemePaths ?? [])
 			: this.merge([...enabledThemes, ...additionalThemes], this.options.additionalThemePaths ?? []);
-		await this.enqueueThemeOperation(async () => {
-			await this.updateThemes(themePaths);
-			this.lastThemePaths = themePaths;
-		});
+		await Promise.all([
+			this.enqueueSkillOperation(async () => {
+				this.nonRuntimeSkillPaths = skillPaths;
+				this.lastSkillPaths = this.merge(this.nonRuntimeSkillPaths, this.runtimeSkillPaths);
+				await this.reloadSkillsNow();
+			}),
+			this.enqueuePromptOperation(async () => {
+				await this.updatePrompts(promptPaths);
+				this.lastPromptPaths = promptPaths;
+			}),
+			this.enqueueThemeOperation(async () => {
+				await this.updateThemes(themePaths);
+				this.lastThemePaths = themePaths;
+			}),
+			this.updateContextResources(),
+		]);
 		for (const extension of this.extensionsResult.extensions) this.metadata.addDefault(extension.path);
-		await this.updateContextResources();
 	}
 
 	refreshSkillsIfChanged(signal?: AbortSignal): Promise<boolean> {
@@ -398,21 +400,31 @@ class DefaultSessionResourceRuntime implements SessionResourceRuntime {
 
 	private async readContextResources(signal?: AbortSignal): Promise<ContextResourcesSnapshot> {
 		const access = this.options.resourceAccess;
-		const agentsFiles = await loadProjectContextFiles(access, this.projectCwd, this.options.agentDir, signal);
-		const systemPrompt = await resolvePromptInput(
-			access,
-			this.options.systemPrompt ??
-				(await discoverPromptFile(access, this.projectCwd, this.options.agentDir, "SYSTEM.md", signal)),
-			"system prompt",
-			signal,
-		);
-		const append = await resolvePromptInput(
-			access,
-			this.options.appendSystemPrompt ??
-				(await discoverPromptFile(access, this.projectCwd, this.options.agentDir, "APPEND_SYSTEM.md", signal)),
-			"append system prompt",
-			signal,
-		);
+		const [agentsFiles, systemPrompt, append] = await Promise.all([
+			loadProjectContextFiles(access, this.projectCwd, this.options.agentDir, signal),
+			(async () =>
+				resolvePromptInput(
+					access,
+					this.options.systemPrompt ??
+						(await discoverPromptFile(access, this.projectCwd, this.options.agentDir, "SYSTEM.md", signal)),
+					"system prompt",
+					signal,
+				))(),
+			(async () =>
+				resolvePromptInput(
+					access,
+					this.options.appendSystemPrompt ??
+						(await discoverPromptFile(
+							access,
+							this.projectCwd,
+							this.options.agentDir,
+							"APPEND_SYSTEM.md",
+							signal,
+						)),
+					"append system prompt",
+					signal,
+				))(),
+		]);
 		return { agentsFiles, systemPrompt, appendSystemPrompt: append ? [append] : [] };
 	}
 

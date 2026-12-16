@@ -24,6 +24,8 @@ export interface ConnectSshHelperOptions {
 	/** 每一步降级的原因。helper 是可选加速，失败不该打断用户，但得留下可查的痕迹。 */
 	readonly onDiagnostic?: (message: string) => void;
 	readonly handshakeTimeoutMs?: number;
+	/** helper 瞬时失败后跳过重试引导的冷却时长（毫秒）。 */
+	readonly retryCooldownMs?: number;
 }
 
 /**

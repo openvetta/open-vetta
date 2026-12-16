@@ -714,7 +714,7 @@ describe("冷启动自动初始化与并发合并（#157）", () => {
 		expect(fake.runCommands).toHaveLength(1);
 	});
 
-	it("helper 瞬时握手失败后不永久锁死，后续操作可重新建立 helper", async () => {
+	it("helper 瞬时握手失败后进入冷却避免反复超时，冷却期过后可重新建立 helper", async () => {
 		const { createHash } = await import("node:crypto");
 		const { mkdtempSync, writeFileSync } = await import("node:fs");
 		const { tmpdir } = await import("node:os");
@@ -724,22 +724,69 @@ describe("冷启动自动初始化与并发合并（#157）", () => {
 		writeFileSync(binaryPath, payload);
 		const digest = createHash("sha256").update(payload).digest("hex");
 
-		const fake = createFakeHelperRunner({
-			helperBinaryPath: binaryPath,
-			digest,
-			failHelperHandshakeCount: 1,
-		});
-		const connection = new SshConnection(host, {
-			runner: fake.runner,
-			helper: { resolveBinary: () => binaryPath },
-		});
+		let now = 1_000;
+		const nowSpy = vi.spyOn(Date, "now").mockImplementation(() => now);
+		try {
+			const fake = createFakeHelperRunner({
+				helperBinaryPath: binaryPath,
+				digest,
+				failHelperHandshakeCount: 1,
+			});
+			const connection = new SshConnection(host, {
+				runner: fake.runner,
+				helper: { resolveBinary: () => binaryPath, retryCooldownMs: 30_000 },
+			});
 
-		// 第一次握手失败时自动降级到 ssh exec 仍能读出目录。
-		await expect(connection.listDirectory("/srv/app")).resolves.toHaveLength(1);
-		// 下一次操作应能重新连上 helper，而不是永远停在 ssh exec。
-		await expect(connection.stat("/srv/app/README.md")).resolves.toMatchObject({ name: "README.md" });
-		expect(fake.getOpenCount()).toBe(2);
-		expect(fake.helperMethods).toContain("fs.stat");
+			// 第一次握手失败时自动降级到 ssh exec 仍能读出目录。
+			await expect(connection.listDirectory("/srv/app")).resolves.toHaveLength(1);
+			expect(fake.getOpenCount()).toBe(1);
+			// 冷却期内直接走 ssh exec，不再反复触发 helper 引导与握手超时。
+			await expect(connection.stat("/srv/app/AGENTS.md")).resolves.toMatchObject({ name: "AGENTS.md" });
+			expect(fake.getOpenCount()).toBe(1);
+
+			// 冷却期过后应能重新连上 helper，而不是永远停在 ssh exec。
+			now += 30_001;
+			await expect(connection.stat("/srv/app/README.md")).resolves.toMatchObject({ name: "README.md" });
+			expect(fake.getOpenCount()).toBe(2);
+			expect(fake.helperMethods).toContain("fs.stat");
+		} finally {
+			nowSpy.mockRestore();
+		}
+	});
+
+	it("主机传输层不可达时进入短冷却，连续扫描不会反复触发连接超时雪崩", async () => {
+		const { mkdtempSync, writeFileSync } = await import("node:fs");
+		const { tmpdir } = await import("node:os");
+		const { join } = await import("node:path");
+		const binaryPath = join(mkdtempSync(join(tmpdir(), "vetta-fake-helper-")), "vetta-ssh-helper");
+		writeFileSync(binaryPath, "fake-helper");
+
+		let now = 10_000;
+		const nowSpy = vi.spyOn(Date, "now").mockImplementation(() => now);
+		try {
+			const fake = createFakeHelperRunner({
+				helperBinaryPath: binaryPath,
+				digest: "0".repeat(64),
+				failConnectCount: 5,
+			});
+			const connection = new SshConnection(host, {
+				runner: fake.runner,
+				helper: { resolveBinary: () => binaryPath },
+			});
+
+			await expect(connection.stat("/srv/app/a")).rejects.toBeInstanceOf(SshTransportError);
+			await expect(connection.stat("/srv/app/b")).rejects.toBeInstanceOf(SshTransportError);
+			await expect(connection.stat("/srv/app/c")).rejects.toBeInstanceOf(SshTransportError);
+			// 连续扫描在短冷却期内只真正尝试建连一次，不会打 3 次完整连接超时。
+			expect(fake.runCommands).toHaveLength(1);
+
+			// 短冷却（5s）过后允许重新尝试建连。
+			now += 5_001;
+			await expect(connection.stat("/srv/app/d")).rejects.toBeInstanceOf(SshTransportError);
+			expect(fake.runCommands).toHaveLength(2);
+		} finally {
+			nowSpy.mockRestore();
+		}
 	});
 
 	it("远端尚未安装 helper 时，引导期上传直接走 ssh exec，不会与 viaHelper 互等死锁", async () => {

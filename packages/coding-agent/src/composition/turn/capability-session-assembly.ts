@@ -166,7 +166,10 @@ export interface CodingAgentTurnCapabilitySessionAssembly {
 	readonly capabilityDefinition: RuntimeCapabilityDefinition;
 	readonly promptAdapter: CodingAgentPromptRequestAdapter;
 	readAvailableTools(): ReadonlyMap<string, RuntimeToolDefinition>;
-	refreshConfigurationResources(signal?: AbortSignal): Promise<void>;
+	refreshConfigurationResources(
+		signal?: AbortSignal,
+		options?: { readonly skipPromptResourceRefresh?: boolean },
+	): Promise<void>;
 	readPluginActiveToolNames(): readonly string[] | undefined;
 	reconfigureAgentPluginSkills(agentPlugins: AgentPluginRuntimeConfig | undefined): Promise<void>;
 	rebindSession(sessionId: string): void;
@@ -499,8 +502,10 @@ export async function createCodingAgentTurnCapabilitySessionAssembly(
 	};
 	return {
 		capabilityDefinition,
-		async refreshConfigurationResources(signal) {
-			await promptSources.admittedResources?.refresh(signal);
+		async refreshConfigurationResources(signal, refreshOptions) {
+			if (!refreshOptions?.skipPromptResourceRefresh) {
+				await promptSources.admittedResources?.refresh(signal);
+			}
 			options.modelRuntime.refreshAvailableModels();
 		},
 		promptAdapter,

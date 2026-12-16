@@ -71,6 +71,12 @@ const FIRST_COMMAND_TIMEOUT_MS = 4 * 60 * 1000;
 /** 终止远端进程组的那条命令自己的超时：TERM 后最多等 2 秒再 KILL，留足余量。 */
 const REMOTE_KILL_TIMEOUT_MS = 15_000;
 
+/** helper 握手或校验瞬时失败后的重试冷却：避免回退 `ssh exec` 期间每次文件操作都重新卡一次握手超时。 */
+const DEFAULT_HELPER_RETRY_COOLDOWN_MS = 30_000;
+
+/** 传输层不可达（如连接超时）时的短冷却：防止同一次扫描循环里连续几十次 stat 反复触发超时雪崩。 */
+const TRANSPORT_FAILURE_COOLDOWN_MS = 5_000;
+
 export interface RemotePlatform {
 	/** `uname -s`，例如 `Linux`、`Darwin`。 */
 	readonly os: string;
@@ -172,6 +178,8 @@ export class SshConnection {
 	private homeDirectoryPromise: Promise<string> | undefined;
 	private helperAttempt: Promise<ConnectSshHelperOutcome> | undefined;
 	private helperUnsupported = false;
+	private helperRetryAfterMs = 0;
+	private helperTransientError: Error | undefined;
 	/** 已经握手成功、可以直接用的 helper。部署过程中为空。 */
 	private readyHelper: SshHelperClient | undefined;
 	/** 不复用连接时承载各条端口转发的 `ssh -N` 进程，键为 `本机端口:远端端口`。 */
@@ -228,6 +236,8 @@ export class SshConnection {
 		const helper = this.readyHelper;
 		this.readyHelper = undefined;
 		this.helperAttempt = undefined;
+		this.helperRetryAfterMs = 0;
+		this.helperTransientError = undefined;
 		helper?.close({ kill: true });
 		for (const channel of this.openChannels) channel.kill();
 		this.openChannels.clear();
@@ -585,6 +595,12 @@ export class SshConnection {
 		if (this.readyHelper && !this.readyHelper.isClosed) {
 			return Promise.resolve({ kind: "connected", client: this.readyHelper });
 		}
+		if (this.helperRetryAfterMs > 0 && Date.now() < this.helperRetryAfterMs) {
+			return Promise.resolve({
+				kind: "transient",
+				...(this.helperTransientError ? { error: this.helperTransientError } : {}),
+			});
+		}
 		if (!this.helperAttempt) {
 			const bootstrap = {
 				host: this.host,
@@ -604,6 +620,8 @@ export class SshConnection {
 				if (outcome.kind === "connected") {
 					const { client } = outcome;
 					this.readyHelper = client;
+					this.helperRetryAfterMs = 0;
+					this.helperTransientError = undefined;
 					this.options.onReachabilityChanged?.("connected");
 					client.onClose(() => {
 						if (this.readyHelper === client) this.readyHelper = undefined;
@@ -611,9 +629,22 @@ export class SshConnection {
 					});
 				} else if (outcome.kind === "unsupported") {
 					this.helperUnsupported = true;
+					this.helperRetryAfterMs = 0;
+					this.helperTransientError = undefined;
 					if (this.helperAttempt === attempt) this.helperAttempt = undefined;
 				} else {
-					// 瞬时失败不永久锁死：允许下一次操作重试建立 helper。
+					// 瞬时失败不永久锁死，但进入短暂冷却，避免连续几十次文件操作反复重跑引导/超时。
+					const baseCooldownMs = Math.max(0, options.retryCooldownMs ?? DEFAULT_HELPER_RETRY_COOLDOWN_MS);
+					const cooldownMs = outcome.error
+						? Math.min(baseCooldownMs, TRANSPORT_FAILURE_COOLDOWN_MS)
+						: baseCooldownMs;
+					if (cooldownMs > 0) {
+						this.helperRetryAfterMs = Date.now() + cooldownMs;
+						this.helperTransientError = outcome.error;
+					} else {
+						this.helperRetryAfterMs = 0;
+						this.helperTransientError = undefined;
+					}
 					if (this.helperAttempt === attempt) this.helperAttempt = undefined;
 				}
 				return outcome;
@@ -1078,6 +1109,10 @@ export class SshConnection {
 			);
 		}
 		if (result.exitCode !== null) {
+			if (this.helperTransientError) {
+				this.helperRetryAfterMs = 0;
+				this.helperTransientError = undefined;
+			}
 			this.options.onReachabilityChanged?.("connected");
 		}
 		return result;

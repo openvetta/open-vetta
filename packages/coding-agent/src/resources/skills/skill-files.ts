@@ -36,22 +36,30 @@ export async function collectSkillFiles(options: {
 	const visitedDirectories = new Set<string>();
 	const skillFiles: string[] = [];
 
-	const addIgnoreRules = async (dir: string): Promise<void> => {
+	const addIgnoreRules = async (dir: string, presentNames: ReadonlySet<string>): Promise<void> => {
 		const relativeDir = relative(dir);
 		const prefix = relativeDir ? `${relativeDir}/` : "";
-		for (const filename of SKILL_IGNORE_FILES) {
-			const path = paths.join(dir, filename);
-			try {
-				if ((await files.stat(path, { signal }))?.kind !== "file") continue;
-				const content = await files.readText(path, { signal });
-				const patterns = content
-					.split(/\r?\n/)
-					.map((line) => prefixIgnorePattern(line, prefix))
-					.filter((line): line is string => line !== null);
-				if (patterns.length > 0) matcher.add(patterns);
-			} catch {
-				signal?.throwIfAborted();
-			}
+		const ignoreFiles = [...SKILL_IGNORE_FILES].filter((filename) => presentNames.has(filename));
+		if (ignoreFiles.length === 0) return;
+		const contents = await Promise.all(
+			ignoreFiles.map(async (filename) => {
+				const path = paths.join(dir, filename);
+				try {
+					if ((await files.stat(path, { signal }))?.kind !== "file") return undefined;
+					return await files.readText(path, { signal });
+				} catch {
+					signal?.throwIfAborted();
+					return undefined;
+				}
+			}),
+		);
+		for (const content of contents) {
+			if (content === undefined) continue;
+			const patterns = content
+				.split(/\r?\n/)
+				.map((line) => prefixIgnorePattern(line, prefix))
+				.filter((line): line is string => line !== null);
+			if (patterns.length > 0) matcher.add(patterns);
 		}
 	};
 
@@ -70,7 +78,6 @@ export async function collectSkillFiles(options: {
 			signal?.throwIfAborted();
 			return;
 		}
-		await addIgnoreRules(dir);
 		let entries: Awaited<ReturnType<typeof files.readDirectory>>;
 		try {
 			entries = await files.readDirectory(dir, { signal });
@@ -78,19 +85,24 @@ export async function collectSkillFiles(options: {
 			signal?.throwIfAborted();
 			return;
 		}
-		for (const entry of entries) {
-			signal?.throwIfAborted();
-			if (entry.name.startsWith(".") || entry.name === "node_modules") continue;
-			const path = paths.join(dir, entry.name);
-			let kind = entry.kind;
-			if (entry.symbolicLink) {
+		await addIgnoreRules(dir, new Set(entries.map((entry) => entry.name)));
+		const visibleEntries = entries.filter((entry) => !entry.name.startsWith(".") && entry.name !== "node_modules");
+		const resolvedKinds = await Promise.all(
+			visibleEntries.map(async (entry) => {
+				const path = paths.join(dir, entry.name);
+				if (!entry.symbolicLink) return { entry, path, kind: entry.kind };
 				try {
-					kind = (await files.stat(path, { signal }))?.kind ?? "other";
+					const kind = (await files.stat(path, { signal }))?.kind ?? "other";
+					return { entry, path, kind };
 				} catch {
 					signal?.throwIfAborted();
-					continue;
+					return { entry, path, kind: undefined };
 				}
-			}
+			}),
+		);
+		for (const { entry, path, kind } of resolvedKinds) {
+			signal?.throwIfAborted();
+			if (!kind) continue;
 			const relativePath = relative(path);
 			if (kind === "directory") {
 				if (!matcher.ignores(`${relativePath}/`)) await walk(path);

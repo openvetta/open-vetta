@@ -405,7 +405,16 @@ async function initializeSession<TOwnershipBinding>(
 					if (selection !== appliedPluginSelection) pluginConfigurationRuntime.refreshSelection();
 					await pluginConfigurationRuntime.synchronize("turn-apply");
 					await options.mcpCoordinator.refreshSession(activeSessionId, context?.reason === "turn");
-					await turnCapabilityAssembly.refreshConfigurationResources(context?.signal);
+					// `prompt-runtime` 刚刚通过 createPromptRuntimeSources 完成全量 reload，
+					// 首次 preview admission 直接复用该新鲜快照，避免在远程 SSH 上立刻把上下文与技能目录再扫一遍。
+					const skipPromptResourceRefresh =
+						context?.reason === "preview" &&
+						appliedPluginSelection === undefined &&
+						Boolean(createPromptRuntimeSources) &&
+						!profile.promptResourceSource;
+					await turnCapabilityAssembly.refreshConfigurationResources(context?.signal, {
+						skipPromptResourceRefresh,
+					});
 					validateAgentResourceSelection(configuration, agentConfiguration.readCatalog());
 					appliedPluginSelection = selection;
 				}),
