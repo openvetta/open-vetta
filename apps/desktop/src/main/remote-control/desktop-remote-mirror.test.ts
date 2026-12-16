@@ -10,6 +10,7 @@ import type {
 } from "@vetta/runtime-core";
 import { describe, expect, it } from "vitest";
 import type { DesktopSessionHistoryInfo } from "../../shared/session-access.js";
+import type { SharedSpaceData } from "../../shared/spaces-ipc.js";
 import type { DesktopConversationSession } from "../conversations/desktop-conversation-service.js";
 import { DesktopUserQuestionBroker } from "../conversations/user-question-broker.js";
 import { DesktopRemoteMirror, type RemoteMirrorRuntime } from "./desktop-remote-mirror.js";
@@ -119,7 +120,10 @@ class FakeRuntime implements RemoteMirrorRuntime {
 	}
 }
 
-function harness() {
+function harness(initialSpaces?: SharedSpaceData, options: { failAssign?: boolean } = {}) {
+	let spaceData = initialSpaces;
+	const spaceListeners = new Set<() => void>();
+	const assigned: Array<{ path: string; spaceId: string }> = [];
 	const runtime = new FakeRuntime();
 	const broker = new DesktopUserQuestionBroker();
 	const emitted: Emitted[] = [];
@@ -251,6 +255,23 @@ function harness() {
 			catalogListeners.add(listener);
 			return () => catalogListeners.delete(listener);
 		},
+		...(initialSpaces
+			? {
+					spaces: {
+						read: async () => spaceData ?? initialSpaces,
+						assignConversation: async (path: string, spaceId: string) => {
+							if (options.failAssign) throw new Error("disk full");
+							assigned.push({ path, spaceId });
+							const current = spaceData ?? initialSpaces;
+							spaceData = { ...current, conversations: { ...current.conversations, [path]: spaceId } };
+						},
+						onChanged: (listener: () => void) => {
+							spaceListeners.add(listener);
+							return () => spaceListeners.delete(listener);
+						},
+					},
+				}
+			: {}),
 		coalesceMs: 5,
 		listRefreshMs: 5,
 	});
@@ -271,6 +292,11 @@ function harness() {
 		deleted,
 		pins,
 		changeCatalog,
+		assigned,
+		changeSpaces: (next: SharedSpaceData) => {
+			spaceData = next;
+			for (const listener of spaceListeners) listener();
+		},
 		skillScopes,
 		fileCalls,
 	};
@@ -738,6 +764,119 @@ describe("DesktopRemoteMirror", () => {
 		expect(created.session.projectName).toBe("对话");
 		expect(created.session.id).toMatch(/^[0-9a-f]{24}$/);
 		mirror.stop();
+	});
+
+	describe("workspaces", () => {
+		const WORK = { id: "work", name: "Work", icon: { kind: "solar", value: "code" } };
+		const SPACES: SharedSpaceData = {
+			spaces: [
+				WORK,
+				{ id: "fun", name: "Fun", icon: { kind: "emoji", value: "🎮" } },
+				{ id: "odd", name: "Odd", icon: { kind: "image", value: "x.png" } },
+			],
+			projects: { [PROJECT_CWD]: "fun" },
+			conversations: { [CONVERSATION_PATH]: "work" },
+		};
+		type Listed = { projects: Array<Record<string, unknown>>; spaces?: unknown };
+
+		it("sends custom workspaces and per-project spaceId, dropping icon kinds phones cannot draw", async () => {
+			const { mirror, request } = harness(SPACES);
+			await mirror.start();
+			const listed = (await request("project.list")) as Listed;
+			expect(listed.spaces).toEqual([WORK, { id: "fun", name: "Fun", icon: { kind: "emoji", value: "🎮" } }]);
+			expect(listed.projects.map((project) => [project.kind, project.spaceId])).toEqual([
+				["conversation", undefined],
+				["project", "fun"],
+			]);
+			mirror.stop();
+		});
+
+		it("puts spaceId on conversation sessions by their own path and on project sessions by their project", async () => {
+			const { mirror, request } = harness(SPACES);
+			await mirror.start();
+			const { sessions } = (await request("session.list")) as { sessions: Array<Record<string, unknown>> };
+			expect(sessions.map((session) => [session.id, session.spaceId])).toEqual([
+				[keyForPath(CONVERSATION_PATH), "work"],
+				[keyForPath(PROJECT_PATH), "fun"],
+			]);
+			mirror.stop();
+		});
+
+		it("omits spaceId for main-workspace rows and for memberships to workspaces that are gone", async () => {
+			const { mirror, request } = harness({
+				...SPACES,
+				projects: { [PROJECT_CWD]: "deleted" },
+				conversations: {},
+			});
+			await mirror.start();
+			const { sessions } = (await request("session.list")) as { sessions: Array<Record<string, unknown>> };
+			expect(sessions.every((session) => !("spaceId" in session))).toBe(true);
+			const listed = (await request("project.list")) as Listed;
+			expect(listed.projects.every((project) => !("spaceId" in project))).toBe(true);
+			mirror.stop();
+		});
+
+		it("files a new conversation under the chosen workspace and reports it in the summary", async () => {
+			const { mirror, request, assigned } = harness(SPACES);
+			await mirror.start();
+			const created = (await request("session.create", { spaceId: "work" })) as {
+				session: { projectName: string; spaceId?: string };
+			};
+			expect(assigned).toEqual([{ path: `${CONVERSATION_CWD}/.vetta/sessions/new.jsonl`, spaceId: "work" }]);
+			expect(created.session).toMatchObject({ projectName: "对话", spaceId: "work" });
+			mirror.stop();
+		});
+
+		it("ignores main, unknown ids, and projects when creating a session", async () => {
+			const { mirror, request, assigned } = harness(SPACES);
+			await mirror.start();
+			await request("session.create", { spaceId: "main" });
+			await request("session.create", { spaceId: "nope" });
+			await request("session.create", { spaceId: 7 });
+			await request("session.create", { projectCwd: PROJECT_CWD, spaceId: "work" });
+			await request("session.create");
+			expect(assigned).toEqual([]);
+			mirror.stop();
+		});
+
+		it("still creates the session when filing it fails", async () => {
+			const { mirror, request } = harness(SPACES);
+			await mirror.start();
+			(
+				mirror as unknown as { options: { spaces: { assignConversation: () => Promise<void> } } }
+			).options.spaces.assignConversation = async () => {
+				throw new Error("disk full");
+			};
+			const created = (await request("session.create", { spaceId: "work" })) as { session: { id: string } };
+			expect(created.session.id).toMatch(/^[0-9a-f]{24}$/);
+			mirror.stop();
+		});
+
+		it("refreshes the phone's list when workspaces change on the desktop", async () => {
+			const { mirror, emitted, changeSpaces } = harness(SPACES);
+			await mirror.start();
+			changeSpaces({ ...SPACES, conversations: { [CONVERSATION_PATH]: "fun" } });
+			await flush();
+			const refresh = emitted.find((event) => event.name === "session.list");
+			const sessions = (refresh?.payload as { sessions: Array<Record<string, unknown>> }).sessions;
+			expect(sessions.find((session) => session.id === keyForPath(CONVERSATION_PATH))?.spaceId).toBe("fun");
+			mirror.stop();
+		});
+
+		it("behaves exactly as before when the desktop has no custom workspaces", async () => {
+			for (const spaces of [undefined, { spaces: [], projects: {}, conversations: {} }]) {
+				const { mirror, request, assigned } = harness(spaces);
+				await mirror.start();
+				const listed = (await request("project.list")) as Listed;
+				expect("spaces" in listed).toBe(false);
+				expect(listed.projects.every((project) => !("spaceId" in project))).toBe(true);
+				const { sessions } = (await request("session.list")) as { sessions: Array<Record<string, unknown>> };
+				expect(sessions.every((session) => !("spaceId" in session))).toBe(true);
+				await request("session.create", { spaceId: "work" });
+				expect(assigned).toEqual([]);
+				mirror.stop();
+			}
+		});
 	});
 
 	it("coalesces rapid toolcall_delta and tool.update events and preserves final toolcall_end / tool.end", async () => {

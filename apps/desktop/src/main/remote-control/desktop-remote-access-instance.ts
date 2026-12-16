@@ -18,6 +18,7 @@ import { getDesktopProjectService } from "../projects/project-service-instance.j
 import { getSharedRuntime } from "../runtime.js";
 import { notifyAutomationSessionsDeleted } from "../scheduler/session-deletion.js";
 import { getDesktopSkillService } from "../skills/skill-service.js";
+import { getSpaceStore, onSpaceStoreChanged } from "../spaces/space-store-instance.js";
 import { desktopDeviceId, desktopDisplayName, desktopHardware, formatOsLabel } from "./desktop-host-info.js";
 import type { DesktopRemoteDesktopController } from "./desktop-remote-access-manager.js";
 import { DesktopRemoteAccessManager } from "./desktop-remote-access-manager.js";
@@ -109,6 +110,16 @@ export function getDesktopRemoteAccessManager(
 					onChanged: (listener) => onSessionPinsChanged(() => listener()),
 				},
 				onCatalogChanged: (listener) => onConversationListChanged(() => listener()),
+				spaces: {
+					read: async () => (await getSpaceStore().read()).data,
+					assignConversation: async (sessionPath, spaceId) => {
+						await getSpaceStore().update((data) => ({
+							...data,
+							conversations: { ...data.conversations, [sessionPath]: spaceId },
+						}));
+					},
+					onChanged: onSpaceStoreChanged,
+				},
 				hardware: desktopHardware,
 				actions,
 			}),

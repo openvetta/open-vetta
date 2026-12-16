@@ -12,6 +12,7 @@ import type {
 	RemoteSessionState,
 	RemoteSessionSummary,
 	RemoteSkillOption,
+	RemoteSpace,
 	RemoteToolEvent,
 	RemoteTranscriptEntry,
 	RemoteUploadKind,
@@ -27,6 +28,7 @@ import type {
 } from "@vetta/runtime-core";
 import { prepareInputPrompt } from "../../renderer/shared/lib/input-tokens/prepare.js";
 import type { DesktopSessionHistoryInfo } from "../../shared/session-access.js";
+import type { SharedSpaceData } from "../../shared/spaces-ipc.js";
 import type {
 	DesktopConversationService,
 	DesktopConversationSession,
@@ -115,6 +117,8 @@ export interface DesktopRemoteMirrorOptions {
 	readonly pins: RemoteMirrorPins;
 	/** Sessions were created, renamed or deleted on the desktop. */
 	readonly onCatalogChanged?: (listener: () => void) => () => void;
+	/** Desktop workspaces (ADR-0155); absent where the phone should see none. */
+	readonly spaces?: RemoteMirrorSpaces;
 	readonly hardware?: () => { cpu?: string; ram?: string };
 	/** Plugin actions offered to phones (`action.run`); absent where the App Action system is not up. */
 	readonly actions?: RemoteActionHost;
@@ -123,6 +127,22 @@ export interface DesktopRemoteMirrorOptions {
 	readonly listRefreshMs?: number;
 	readonly now?: () => number;
 }
+
+export interface RemoteMirrorSpaces {
+	readonly read: () => Promise<SharedSpaceData>;
+	/** Files a new conversation session under a custom workspace, as the desktop sidebar does. */
+	readonly assignConversation: (sessionPath: string, spaceId: string) => Promise<void>;
+	readonly onChanged?: (listener: () => void) => () => void;
+}
+
+/** Custom workspaces as phones see them, with memberships keyed the way the desktop stores them. */
+interface SpaceCatalog {
+	readonly spaces: readonly RemoteSpace[];
+	readonly projects: Readonly<Record<string, string>>;
+	readonly conversations: Readonly<Record<string, string>>;
+}
+
+const NO_SPACES: SpaceCatalog = { spaces: [], projects: {}, conversations: {} };
 
 interface SessionHandle {
 	readonly key: string;
@@ -158,6 +178,7 @@ interface PendingUpload {
 
 const log = getAppLogger("remote-mirror");
 const MAX_LIST = 80;
+const MAIN_SPACE = "main";
 /** An upload the phone never referenced in a prompt is forgotten after this long. */
 const UPLOAD_TTL_MS = 30 * 60 * 1000;
 const MAX_PENDING_UPLOADS = 32;
@@ -203,6 +224,7 @@ export class DesktopRemoteMirror {
 			// Pins, renames and deletes made on the desktop reach the phone's list too.
 			this.options.pins.onChanged(() => this.scheduleListRefresh()),
 			this.options.onCatalogChanged?.(() => this.scheduleListRefresh()) ?? (() => undefined),
+			this.options.spaces?.onChanged?.(() => this.scheduleListRefresh()) ?? (() => undefined),
 		);
 		// Turns already in flight when the first phone arrives must be visible
 		// too: open them (the runtime dedupes by path) and subscribe.
@@ -230,7 +252,7 @@ export class DesktopRemoteMirror {
 	async handleRequest(request: RemoteRequest): Promise<unknown> {
 		switch (request.method) {
 			case "project.list":
-				return { projects: await this.listProjects() };
+				return await this.listProjects();
 			case "session.list": {
 				const payload = asRecord(request.payload);
 				const projectCwd = typeof payload.projectCwd === "string" ? payload.projectCwd : undefined;
@@ -242,7 +264,8 @@ export class DesktopRemoteMirror {
 				const payload = asRecord(request.payload);
 				const projectCwd =
 					typeof payload.projectCwd === "string" && payload.projectCwd ? payload.projectCwd : undefined;
-				return { session: await this.createSession(projectCwd) };
+				const spaceId = typeof payload.spaceId === "string" ? payload.spaceId : undefined;
+				return { session: await this.createSession(projectCwd, spaceId) };
 			}
 			case "session.open": {
 				const handle = this.requireHandle(request.sessionId);
@@ -367,24 +390,65 @@ export class DesktopRemoteMirror {
 		return projects.some((project) => project.cwd === cwd) ? cwd : undefined;
 	}
 
-	private async listProjects(): Promise<RemoteProjectSummary[]> {
+	/** Never throws: a broken workspace file must not take the project list down with it. */
+	private async loadSpaces(): Promise<SpaceCatalog> {
+		if (!this.options.spaces) return NO_SPACES;
+		try {
+			const data = await this.options.spaces.read();
+			const spaces = data.spaces.flatMap((space): RemoteSpace[] =>
+				(space.icon.kind === "solar" || space.icon.kind === "emoji") && space.id !== MAIN_SPACE
+					? [{ id: space.id, name: space.name, icon: { kind: space.icon.kind, value: space.icon.value } }]
+					: [],
+			);
+			return spaces.length === 0
+				? NO_SPACES
+				: { spaces, projects: data.projects, conversations: data.conversations };
+		} catch (error) {
+			log.debug("remote mirror could not read workspaces", { error: describe(error) });
+			return NO_SPACES;
+		}
+	}
+
+	/** The custom workspace a membership names, or undefined for main and for ids that no longer exist. */
+	private spaceIdOf(catalog: SpaceCatalog, membership: string | undefined): string | undefined {
+		return membership !== undefined && catalog.spaces.some((space) => space.id === membership)
+			? membership
+			: undefined;
+	}
+
+	/** A conversation's own membership, or its project's. */
+	private spaceIdFor(catalog: SpaceCatalog, handle: SessionHandle): string | undefined {
+		const membership =
+			handle.projectCwd === this.options.conversationCwd
+				? catalog.conversations[handle.path]
+				: catalog.projects[handle.projectCwd];
+		return this.spaceIdOf(catalog, membership);
+	}
+
+	private async listProjects(): Promise<{ projects: RemoteProjectSummary[]; spaces?: RemoteSpace[] }> {
 		const projects = await this.options.listProjects();
 		const sessions = await this.listSessions();
+		const catalog = await this.loadSpaces();
 		const count = (cwd: string): number => sessions.filter((session) => session.projectCwd === cwd).length;
-		return [
+		const rows: RemoteProjectSummary[] = [
 			{
 				cwd: this.options.conversationCwd,
 				name: this.options.conversationLabel,
 				kind: "conversation",
 				sessionCount: count(this.options.conversationCwd),
 			},
-			...projects.map((project) => ({
-				cwd: project.cwd,
-				name: project.name,
-				kind: "project" as const,
-				sessionCount: count(project.cwd),
-			})),
+			...projects.map((project) => {
+				const spaceId = this.spaceIdOf(catalog, catalog.projects[project.cwd]);
+				return {
+					cwd: project.cwd,
+					name: project.name,
+					kind: "project" as const,
+					sessionCount: count(project.cwd),
+					...(spaceId ? { spaceId } : {}),
+				};
+			}),
 		];
+		return catalog.spaces.length > 0 ? { projects: rows, spaces: [...catalog.spaces] } : { projects: rows };
 	}
 
 	private async listSessions(): Promise<RemoteSessionSummary[]> {
@@ -398,6 +462,7 @@ export class DesktopRemoteMirror {
 		const running = new Set(this.options.runtime.getRunningSessionPaths());
 		const waiting = this.pendingQuestionPaths();
 		const pins = this.options.pins.list();
+		const catalog = await this.loadSpaces();
 		const summaries: RemoteSessionSummary[] = [];
 		for (const root of roots) {
 			let entries: DesktopSessionHistoryInfo[];
@@ -410,7 +475,9 @@ export class DesktopRemoteMirror {
 			for (const entry of entries) {
 				if (!entry.access.readHistory) continue;
 				const handle = this.registerHandle(entry.path, entry.cwd, root);
-				summaries.push(this.summarize(handle, entry, running, waiting, pins.get(entry.path)));
+				summaries.push(
+					this.summarize(handle, entry, running, waiting, pins.get(entry.path), this.spaceIdFor(catalog, handle)),
+				);
 			}
 		}
 		summaries.sort((a, b) => b.updatedAt - a.updatedAt);
@@ -426,6 +493,7 @@ export class DesktopRemoteMirror {
 		running: Set<string>,
 		waiting: Set<string>,
 		pinnedAt: number | undefined,
+		spaceId: string | undefined,
 	): RemoteSessionSummary {
 		const tracked = handle.sessionId ? this.tracked.get(handle.sessionId) : undefined;
 		return {
@@ -438,6 +506,7 @@ export class DesktopRemoteMirror {
 			status: waiting.has(handle.path) ? "waiting_input" : running.has(handle.path) ? "running" : "idle",
 			live: tracked !== undefined || running.has(handle.path),
 			...(pinnedAt === undefined ? {} : { pinnedAt }),
+			...(spaceId ? { spaceId } : {}),
 		};
 	}
 
@@ -447,6 +516,7 @@ export class DesktopRemoteMirror {
 		const found = sessions.find((session) => session.id === handle.key);
 		if (found) return found;
 		const state = this.stateFor(handle);
+		const spaceId = this.spaceIdFor(await this.loadSpaces(), handle);
 		return {
 			id: handle.key,
 			projectCwd: handle.projectCwd,
@@ -455,6 +525,7 @@ export class DesktopRemoteMirror {
 			updatedAt: this.now(),
 			status: state.status,
 			live: handle.sessionId !== undefined,
+			...(spaceId ? { spaceId } : {}),
 		};
 	}
 
@@ -509,7 +580,10 @@ export class DesktopRemoteMirror {
 
 	// ---- live sessions ----
 
-	private async createSession(projectCwd: string | undefined): Promise<RemoteSessionSummary> {
+	private async createSession(
+		projectCwd: string | undefined,
+		spaceId: string | undefined,
+	): Promise<RemoteSessionSummary> {
 		const cwd = projectCwd ?? this.options.conversationCwd;
 		const projects = await this.options.listProjects();
 		const root =
@@ -522,10 +596,23 @@ export class DesktopRemoteMirror {
 			root.cwd === this.options.conversationCwd ? "conversation" : "other",
 			"interactive",
 		);
+		if (root.cwd === this.options.conversationCwd) await this.assignToSpace(session.sessionPath, spaceId);
 		const handle = this.registerHandle(session.sessionPath, session.cwd, root);
 		this.adopt(handle, session, true);
 		this.scheduleListRefresh();
 		return await this.summaryFor(handle);
+	}
+
+	/** Files a phone-created conversation under the workspace the phone chose; unknown ids and main are ignored. */
+	private async assignToSpace(sessionPath: string, spaceId: string | undefined): Promise<void> {
+		if (!spaceId || spaceId === MAIN_SPACE || !this.options.spaces) return;
+		const catalog = await this.loadSpaces();
+		if (!this.spaceIdOf(catalog, spaceId)) return;
+		try {
+			await this.options.spaces.assignConversation(sessionPath, spaceId);
+		} catch (error) {
+			log.warn("remote mirror could not file a new conversation under its workspace", { error: describe(error) });
+		}
 	}
 
 	private async ensureOpen(handle: SessionHandle, pinned: boolean): Promise<TrackedSession> {
