@@ -267,6 +267,19 @@ describe("plugin.asset", () => {
 		).rejects.toMatchObject({ code: "invalid_frame" });
 	});
 
+	it("honours the phone's chunk length and caps it at the default", async () => {
+		const bytes = Buffer.alloc(REMOTE_FILE_CHUNK_BYTES * 2, 9);
+		writeFileSync(join(pluginRoot, "dist/big.bin"), bytes);
+		const { instance } = host();
+		instance.setSlots([slot]);
+		const base = { pluginId: "vetta-generative-ui", revision: "1.2.0", path: "dist/big.bin" };
+		const small = await instance.asset({ ...base, offset: 10, length: 128 * 1024 });
+		expect(Buffer.from(small.data, "base64").byteLength).toBe(128 * 1024);
+		expect(small.offset).toBe(10);
+		const capped = await instance.asset({ ...base, length: REMOTE_FILE_CHUNK_BYTES * 10 });
+		expect(Buffer.from(capped.data, "base64").byteLength).toBe(REMOTE_FILE_CHUNK_BYTES);
+	});
+
 	it("answers file_changed for a stale revision so the phone asks for the views again", async () => {
 		const { instance } = host();
 		instance.setSlots([slot]);
@@ -315,6 +328,10 @@ describe("plugin.asset", () => {
 			{},
 			{ revision: "x" },
 			{ revision: "x", path: "a", offset: -1 },
+			{ revision: "x", path: "a", length: 0 },
+			{ revision: "x", path: "a", length: -5 },
+			{ revision: "x", path: "a", length: 1.5 },
+			{ revision: "x", path: "a", length: "4" },
 			{ revision: "x", path: "a", pluginId: 3 },
 		]) {
 			await expect(instance.asset(payload)).rejects.toMatchObject({ code: "invalid_frame" });

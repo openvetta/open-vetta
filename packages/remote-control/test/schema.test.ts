@@ -72,6 +72,13 @@ describe("remote control JSON Schema", () => {
 		}
 	});
 
+	it("carries the chunk length of a plugin.asset request through the schema", () => {
+		const payload = { pluginId: "p", revision: "1", path: "dist/app.js", offset: 0, length: 131072 };
+		expect(validate({ type: "request", requestId: "r1", method: "plugin.asset", sessionId: "s1", payload })).toBe(
+			true,
+		);
+	});
+
 	it("accepts the screen capability and the screen status event", () => {
 		expect(
 			validate({

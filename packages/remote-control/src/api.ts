@@ -195,6 +195,8 @@ export interface RemotePluginAssetRequest {
 	readonly revision: string;
 	readonly path: string;
 	readonly offset?: number;
+	/** Defaults to and is capped at `REMOTE_FILE_CHUNK_BYTES`; phones pass a smaller one over P2P. */
+	readonly length?: number;
 }
 
 export interface RemotePluginAssetChunk {

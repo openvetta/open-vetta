@@ -92,7 +92,7 @@ export class RemotePluginViewsHost {
 		const root = request.pluginId
 			? this.pluginRoot(request.pluginId, request.revision)
 			: await this.hostRootFor(request.revision);
-		return await readChunk(root, request.path, request.offset);
+		return await readChunk(root, request.path, request.offset, request.length);
 	}
 
 	async call(payload: unknown): Promise<{ result: unknown }> {
@@ -146,8 +146,16 @@ export class RemotePluginViewsHost {
 	}
 
 	private pluginRoot(pluginId: string, revision: string): string {
-		const bundle = this.views().find((view) => view.plugin.id === pluginId)?.plugin;
 		const plugin = this.options.listPlugins().find((candidate) => candidate.id === pluginId);
+		// Only a plugin that owns a view slot is served, as in `views()`; read just its own manifest.
+		const served =
+			plugin?.enabled &&
+			this.slots.some(
+				(slot, index) =>
+					slot.pluginId === pluginId &&
+					this.slots.findIndex((other) => other.toolName === slot.toolName) === index,
+			);
+		const bundle = served ? this.bundleOf(plugin) : undefined;
 		if (!bundle || !plugin) throw new RemoteOperationError("not_found", "File was not found");
 		if (bundle.revision !== revision) throw staleRevision();
 		return plugin.rootPath;
@@ -223,11 +231,12 @@ interface AssetRequest {
 	readonly revision: string;
 	readonly path: string;
 	readonly offset: number;
+	readonly length: number;
 }
 
 function readAssetRequest(payload: unknown): AssetRequest {
 	const record = (typeof payload === "object" && payload !== null ? payload : {}) as Record<string, unknown>;
-	const { pluginId, revision, path, offset } = record;
+	const { pluginId, revision, path, offset, length } = record;
 	if (typeof revision !== "string" || !revision)
 		throw new RemoteOperationError("invalid_frame", "revision is required");
 	if (typeof path !== "string" || !path) throw new RemoteOperationError("invalid_frame", "path is required");
@@ -237,14 +246,28 @@ function readAssetRequest(payload: unknown): AssetRequest {
 	if (offset !== undefined && (typeof offset !== "number" || !Number.isSafeInteger(offset) || offset < 0)) {
 		throw new RemoteOperationError("invalid_frame", "offset must be a non-negative integer");
 	}
-	return { pluginId, revision, path, offset: offset ?? 0 };
+	if (length !== undefined && (typeof length !== "number" || !Number.isSafeInteger(length) || length <= 0)) {
+		throw new RemoteOperationError("invalid_frame", "length must be a positive integer");
+	}
+	return {
+		pluginId,
+		revision,
+		path,
+		offset: offset ?? 0,
+		length: Math.min(length ?? REMOTE_FILE_CHUNK_BYTES, REMOTE_FILE_CHUNK_BYTES),
+	};
 }
 
 /**
  * One chunk of a file below `root`. A path that climbs out, is absolute, or leads out through
  * a symlink answers `not_found`, the same as a file that does not exist.
  */
-async function readChunk(root: string, path: string, offset: number): Promise<RemotePluginAssetChunk> {
+async function readChunk(
+	root: string,
+	path: string,
+	offset: number,
+	chunkBytes: number,
+): Promise<RemotePluginAssetChunk> {
 	const notFound = () => new RemoteOperationError("not_found", "File was not found");
 	if (path.includes("\0") || isAbsolute(path) || /^[a-zA-Z]:/.test(path) || path.split(/[\\/]/).includes("..")) {
 		throw notFound();
@@ -261,7 +284,7 @@ async function readChunk(root: string, path: string, offset: number): Promise<Re
 	const stats = await stat(real).catch(() => undefined);
 	if (!stats?.isFile()) throw notFound();
 	if (offset > stats.size) throw new RemoteOperationError("invalid_frame", "offset is past the end");
-	const length = Math.min(REMOTE_FILE_CHUNK_BYTES, stats.size - offset);
+	const length = Math.min(chunkBytes, stats.size - offset);
 	const handle = await open(real, "r");
 	try {
 		const buffer = Buffer.alloc(length);
