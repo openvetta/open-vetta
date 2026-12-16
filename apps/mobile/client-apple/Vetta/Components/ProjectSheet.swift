@@ -62,7 +62,9 @@ struct ProjectSheet: View {
 			.overlay {
 				if searching, projects.isEmpty { ContentUnavailableView.search(text: query) }
 			}
-			.searchable(text: $query)
+			// Under the title, as the skill sheet has it: iOS 26 otherwise floats the field at the
+			// bottom, over the last rows of the half-height sheet, and taps on them land on it.
+			.searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always))
 			.navigationTitle(L10n.Home.pickProject)
 			.navigationBarTitleDisplayMode(.inline)
 			.toolbar {
