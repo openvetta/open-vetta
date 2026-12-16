@@ -26,7 +26,7 @@ import {
 	nameWorktreeBranchFromPrompt,
 	type PullRequestSources,
 	readWorktreeSetup,
-	removeManagedWorktree,
+	removeWorktree,
 	resolveWorktreeSessionCwd,
 	runWorktreeSetupCommand,
 	takeSettledMerge,
@@ -109,7 +109,7 @@ describe("worktrees of a project", () => {
 		const created = await createProjectWorktree({ projectCwd: repo, branch: "existing" });
 		expect(git(created.worktreePath, "rev-parse", "--abbrev-ref", "HEAD")).toBe("existing");
 
-		await removeManagedWorktree(created.worktreePath, false);
+		await removeWorktree(created.worktreePath, false);
 		// Not Vetta's branch: kept even though nothing was committed on it.
 		expect(git(repo, "branch", "--list", "existing")).toContain("existing");
 	});
@@ -122,6 +122,7 @@ describe("worktrees of a project", () => {
 			branch: "vetta/dirty1",
 			managed: true,
 			dirty: false,
+			aheadCommits: 0,
 			projectCwd: repo,
 			applied: null,
 		});
@@ -135,7 +136,7 @@ describe("removing a worktree", () => {
 		const created = await createProjectWorktree({ projectCwd: repo, branch: "vetta/empty1" });
 		await resolveWorktreeSessionCwd(repo, created.worktreePath);
 
-		expect(await removeManagedWorktree(created.worktreePath, false)).toEqual({ branchDeleted: true });
+		expect(await removeWorktree(created.worktreePath, false)).toEqual({ branchDeleted: true });
 		expect(existsSync(created.worktreePath)).toBe(false);
 		expect(git(repo, "branch", "--list", "vetta/empty1")).toBe("");
 		// 它的会话仍归这个项目：列表里还在，打开时说明 worktree 已删除，可以一键删掉。
@@ -148,16 +149,36 @@ describe("removing a worktree", () => {
 		git(created.worktreePath, "commit", "-am", "work");
 		write(join(created.worktreePath, "app.ts"), "uncommitted\n");
 
-		await expect(removeManagedWorktree(created.worktreePath, false)).rejects.toThrow();
-		expect(await removeManagedWorktree(created.worktreePath, true)).toEqual({ branchDeleted: false });
+		await expect(removeWorktree(created.worktreePath, false)).rejects.toThrow();
+		expect(await removeWorktree(created.worktreePath, true)).toEqual({ branchDeleted: false });
 		expect(git(repo, "branch", "--list", "vetta/work1")).toContain("vetta/work1");
 	});
 
-	it("never removes a worktree the user made elsewhere", async () => {
+	it("removes a worktree the user made elsewhere but always keeps its branch", async () => {
 		const own = join(scratch, "own-worktree");
 		git(repo, "worktree", "add", "-b", "mine", own);
-		await expect(removeManagedWorktree(own, true)).rejects.toThrow(/Only worktrees Vetta created/);
+
+		expect(await removeWorktree(own, true, repo)).toEqual({ branchDeleted: false });
+		expect(existsSync(own)).toBe(false);
+		expect(git(repo, "branch", "--list", "mine")).toContain("mine");
+	});
+
+	it("refuses the main checkout and the worktree a project directory sits in", async () => {
+		const own = join(scratch, "project-worktree");
+		git(repo, "worktree", "add", "-b", "project-branch", own);
+		mkdirSync(join(own, "pkg"), { recursive: true });
+
+		await expect(removeWorktree(repo, true)).rejects.toThrow(/Not a linked worktree/);
+		await expect(removeWorktree(own, true, join(own, "pkg"))).rejects.toThrow(/project directory is inside/);
 		expect(existsSync(own)).toBe(true);
+	});
+
+	it("counts the commits a worktree has that the project directory does not", async () => {
+		const created = await createProjectWorktree({ projectCwd: repo, branch: "vetta/ahead1" });
+		write(join(created.worktreePath, "app.ts"), "ahead\n");
+		git(created.worktreePath, "commit", "-am", "ahead");
+
+		expect((await describeSessionWorktree(created.worktreePath))?.aheadCommits).toBe(1);
 	});
 });
 
@@ -168,7 +189,7 @@ describe("cleaning up the branch of a worktree", () => {
 		git(done.worktreePath, "add", "-A");
 		git(done.worktreePath, "commit", "-m", "add aaa");
 		await applyWorktreeToProject(done.worktreePath);
-		expect((await removeManagedWorktree(done.worktreePath, true)).branchDeleted).toBe(true);
+		expect((await removeWorktree(done.worktreePath, true)).branchDeleted).toBe(true);
 		expect(git(repo, "branch", "--list", "vetta/applied-commit")).toBe("");
 
 		const pushed = await createProjectWorktree({ projectCwd: repo, branch: "vetta/pushed" });
@@ -177,7 +198,7 @@ describe("cleaning up the branch of a worktree", () => {
 		git(pushed.worktreePath, "commit", "-m", "add bbb");
 		git(pushed.worktreePath, "branch", "--set-upstream-to=main");
 		await applyWorktreeToProject(pushed.worktreePath);
-		expect((await removeManagedWorktree(pushed.worktreePath, true)).branchDeleted).toBe(false);
+		expect((await removeWorktree(pushed.worktreePath, true)).branchDeleted).toBe(false);
 		expect(git(repo, "branch", "--list", "vetta/pushed")).toContain("vetta/pushed");
 	});
 
@@ -191,7 +212,7 @@ describe("cleaning up the branch of a worktree", () => {
 		git(created.worktreePath, "add", "-A");
 		git(created.worktreePath, "commit", "-m", "add ddd after the apply");
 
-		expect((await removeManagedWorktree(created.worktreePath, true)).branchDeleted).toBe(false);
+		expect((await removeWorktree(created.worktreePath, true)).branchDeleted).toBe(false);
 		expect(git(repo, "branch", "--list", "vetta/moved-on")).toContain("vetta/moved-on");
 	});
 
@@ -400,7 +421,7 @@ describe("remembering a worktree was applied", () => {
 		write(join(repo, "app.ts"), "from the project\n");
 		await applyWorktreeToProject(created.worktreePath);
 
-		await removeManagedWorktree(created.worktreePath, true);
+		await removeWorktree(created.worktreePath, true);
 
 		expect(await takeSettledMerge()).toBeNull();
 		resetWorktreeStateCache();
@@ -427,7 +448,7 @@ describe("naming a worktree branch from the first message", () => {
 		expect(await nameWorktreeBranchFromPrompt(created.sessionCwd, generate)).toBeNull();
 		expect(asked).toEqual(["asked"]);
 
-		await removeManagedWorktree(created.worktreePath, false);
+		await removeWorktree(created.worktreePath, false);
 		expect(git(repo, "branch", "--list", "vetta/*")).toBe("");
 	});
 
@@ -547,7 +568,7 @@ describe("pull requests", () => {
 		const again = await createPullRequestWorktree({ projectCwd: repo, number: 7 }, sources);
 		expect(again).toMatchObject({ worktreePath: created.worktreePath, reused: true });
 
-		await removeManagedWorktree(created.worktreePath, false);
+		await removeWorktree(created.worktreePath, false);
 		expect(git(repo, "branch", "--list", "feature-x")).toBe("");
 	});
 
@@ -555,7 +576,7 @@ describe("pull requests", () => {
 		const fork = await createPullRequestWorktree({ projectCwd: repo, number: 9 }, { gh: noGh, api: api(pulls) });
 		expect(fork.branch).toBe("pr/9");
 		expect(read(join(fork.worktreePath, "app.ts"))).toBe("from a fork\n");
-		await removeManagedWorktree(fork.worktreePath, false);
+		await removeWorktree(fork.worktreePath, false);
 
 		const blind = await createPullRequestWorktree(
 			{ projectCwd: repo, number: 9 },

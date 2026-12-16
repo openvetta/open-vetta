@@ -114,6 +114,8 @@ export interface SessionWorktree {
 	readonly managed: boolean;
 	/** 有未提交的改动。 */
 	readonly dirty: boolean;
+	/** 它的 HEAD 上、项目目录当前 HEAD 没有的提交数；算不出时为 null。 */
+	readonly aheadCommits: number | null;
 	/** 会话列在哪个 Vetta 项目下；不知道时是仓库的主检出目录。 */
 	readonly projectCwd: string;
 	/** 从没应用过时为 null。 */

@@ -349,6 +349,8 @@ export interface SessionWorktree {
 	managed: boolean;
 	/** Has changes not committed. */
 	dirty: boolean;
+	/** Commits at its HEAD the project directory's HEAD does not have; null when unknown. */
+	aheadCommits: number | null;
 	/** The Vetta project the session is listed under; the repository's main checkout when not known. */
 	projectCwd: string;
 	applied: WorktreeApplied | null;
@@ -459,27 +461,37 @@ export async function describeSessionWorktree(sessionCwd: string): Promise<Sessi
 	if (!checkout || checkout.toplevel === checkout.main) return null;
 	const entry = checkout.entries.find((item) => item.path === checkout.toplevel);
 	const status = await git(checkout.toplevel, ["status", "--porcelain"]);
+	const projectCwd = projectCwdForWorktreeSession(sessionCwd) ?? checkout.main;
 	return {
 		worktreePath: checkout.toplevel,
 		branch: entry?.branch ?? null,
 		managed: isInside(managedRoot(), checkout.toplevel),
 		dirty: status.code !== 0 || status.stdout.trim() !== "",
-		projectCwd: projectCwdForWorktreeSession(sessionCwd) ?? checkout.main,
+		aheadCommits: await aheadOfProject(projectCwd, checkout.toplevel, entry?.head),
+		projectCwd,
 		applied: await appliedStateOf(checkout.toplevel),
 	};
 }
 
 /**
- * Remove a worktree Vetta created. Its branch goes too when Vetta made it and
- * nothing was committed on it; anything else is left for the user.
+ * Remove a linked worktree, Vetta's or one made elsewhere; never a repository's main
+ * checkout, nor the worktree a project directory sits in (`projectCwd`). Its branch
+ * goes too only when Vetta made it and nothing would be lost (`dropVettaBranch`);
+ * the branch of a worktree made elsewhere always stays.
  */
-export async function removeManagedWorktree(worktreePath: string, force: boolean): Promise<{ branchDeleted: boolean }> {
+export async function removeWorktree(
+	worktreePath: string,
+	force: boolean,
+	projectCwd?: string,
+): Promise<{ branchDeleted: boolean }> {
 	const path = real(worktreePath);
-	if (!isInside(managedRoot(), path) || path === managedRoot()) {
-		throw new Error("Only worktrees Vetta created can be removed here");
-	}
 	const checkout = await locate(path);
-	if (!checkout || checkout.toplevel === checkout.main) throw new Error(`Not a worktree: ${path}`);
+	if (!checkout || checkout.toplevel !== path || checkout.toplevel === checkout.main) {
+		throw new Error(`Not a linked worktree: ${path}`);
+	}
+	if (projectCwd && isInside(path, real(projectCwd))) {
+		throw new Error(`The project directory is inside this worktree: ${path}`);
+	}
 	// Asked before the worktree goes: the check snapshots it.
 	const applied = await appliedStateOf(path);
 	await gitOk(checkout.main, ["worktree", "remove", ...(force ? ["--force"] : []), path]);
@@ -725,21 +737,31 @@ export interface WorktreeDetail extends WorktreeOption {
 	applied: WorktreeApplied | null;
 }
 
+/** Commits at a worktree's `head` that the project directory's HEAD does not have; null when unknown. */
+async function aheadOfProject(
+	projectCwd: string,
+	worktreePath: string,
+	head: string | null | undefined,
+): Promise<number | null> {
+	if (!head) return null;
+	const projectHead = await git(projectCwd, ["rev-parse", "HEAD"]);
+	if (projectHead.code !== 0) return null;
+	const ahead = await git(worktreePath, ["rev-list", "--count", `${projectHead.stdout.trim()}..${head}`]);
+	return ahead.code === 0 ? Number.parseInt(ahead.stdout.trim(), 10) : null;
+}
+
 /** Every worktree of the project's repository besides the project directory, with its state. */
 export async function describeWorktreeDetails(projectCwd: string): Promise<WorktreeDetail[] | null> {
 	const checkout = await locate(projectCwd);
 	if (!checkout) return null;
-	const projectHead = (await git(checkout.toplevel, ["rev-parse", "HEAD"])).stdout.trim();
 	return Promise.all(
 		optionsOf(checkout).map(async (option) => {
 			const status = await git(option.path, ["status", "--porcelain"]);
 			const head = checkout.entries.find((entry) => entry.path === option.path)?.head;
-			const ahead =
-				head && projectHead ? await git(option.path, ["rev-list", "--count", `${projectHead}..${head}`]) : null;
 			return {
 				...option,
 				changedFiles: status.code === 0 ? status.stdout.split("\n").filter(Boolean).length : 0,
-				aheadCommits: ahead?.code === 0 ? Number.parseInt(ahead.stdout.trim(), 10) : null,
+				aheadCommits: await aheadOfProject(checkout.toplevel, option.path, head),
 				applied: await appliedStateOf(option.path),
 			};
 		}),

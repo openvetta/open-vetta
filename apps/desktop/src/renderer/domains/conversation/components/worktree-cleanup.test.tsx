@@ -38,6 +38,7 @@ const worktree = (patch: Partial<SessionWorktree> = {}): SessionWorktree => ({
 	branch: "vetta/login",
 	managed: true,
 	dirty: false,
+	aheadCommits: 0,
 	projectCwd: PROJECT,
 	applied: null,
 	...patch,
@@ -97,9 +98,9 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-async function askToRemove(): Promise<void> {
+async function askToRemove(projectCwd = PROJECT): Promise<void> {
 	const { result } = renderHook(() => useRemoveWorktree());
-	await act(() => result.current({ worktreePath: WORKTREE, projectCwd: PROJECT }));
+	await act(() => result.current({ worktreePath: WORKTREE, projectCwd }));
 }
 
 describe("removing a worktree when done with it", () => {
@@ -137,6 +138,49 @@ describe("removing a worktree when done with it", () => {
 		expect(store.get(confirmDialogAtom)?.message).toContain("worktreeCleanup.unresolved 3");
 	});
 
+	it("removes a clean worktree with nothing the project lacks right away, without asking", async () => {
+		const { done } = mockApi(worktree());
+		await askToRemove();
+
+		expect(store.get(confirmDialogAtom)).toBeNull();
+		await vi.waitFor(() =>
+			expect(done).toEqual([`remove ${WORKTREE} force=true`, `delete ${IN_WORKTREE}`, `delete ${IN_SUBDIR}`]),
+		);
+	});
+
+	it("asks first when its branch has commits the project directory lacks, and says where they stay", async () => {
+		const { done } = mockApi(worktree({ aheadCommits: 2 }));
+		await askToRemove();
+		expect(store.get(confirmDialogAtom)?.message).toContain("worktreeCleanup.ahead 2 vetta/login");
+		expect(done).toEqual([]);
+
+		mockApi(worktree({ branch: null, aheadCommits: 1 }));
+		await askToRemove();
+		expect(store.get(confirmDialogAtom)?.message).toContain("worktreeCleanup.aheadDetached 1");
+
+		// 算不出领先多少时也先问。
+		store.set(confirmDialogAtom, null);
+		mockApi(worktree({ aheadCommits: null }));
+		await askToRemove();
+		expect(store.get(confirmDialogAtom)).not.toBeNull();
+	});
+
+	it("removes a worktree made elsewhere too, saying its branch stays", async () => {
+		mockApi(worktree({ managed: false, dirty: true }));
+		await askToRemove();
+		const message = store.get(confirmDialogAtom)?.message;
+		expect(message).toContain("worktreeCleanup.messageExternal");
+		expect(message).not.toContain("worktreeCleanup.message ");
+	});
+
+	it("never removes the worktree the project directory itself sits in", async () => {
+		const { done } = mockApi(worktree({ dirty: true }));
+		await askToRemove(`${WORKTREE}/packages/app`);
+
+		expect(store.get(confirmDialogAtom)).toBeNull();
+		expect(done).toEqual([]);
+	});
+
 	it("leaves a worktree alone while one of its sessions is running", async () => {
 		const { done } = mockApi(worktree(), { running: [IN_SUBDIR] });
 		await askToRemove();
@@ -147,7 +191,7 @@ describe("removing a worktree when done with it", () => {
 	});
 
 	it("goes back to the project when the conversation on screen was in it", async () => {
-		mockApi(worktree());
+		mockApi(worktree({ dirty: true }));
 		store.set(activeSessionAtom, { cwd: WORKTREE, runtimeId: "runtime-1", sessionPath: IN_WORKTREE });
 		await askToRemove();
 

@@ -12,7 +12,7 @@ import {
 	listPullRequests,
 	onWorktreesChanged,
 	readWorktreeSetup,
-	removeManagedWorktree,
+	removeWorktree,
 	runWorktreeSetupCommand,
 	takeSettledMerge,
 } from "../worktrees/worktree-service.js";
@@ -46,8 +46,12 @@ export function registerWorktreesIpc(webContents: WebContents): () => void {
 			return createPullRequestWorktree({ projectCwd: path(cwd, "projectCwd"), number });
 		},
 		[WORKTREES_CHANNELS.DESCRIBE_SESSION]: (cwd) => describeSessionWorktree(path(cwd, "sessionCwd")),
-		[WORKTREES_CHANNELS.REMOVE]: (worktree, force) =>
-			removeManagedWorktree(path(worktree, "worktreePath"), force === true),
+		[WORKTREES_CHANNELS.REMOVE]: (worktree, force, projectCwd) =>
+			removeWorktree(
+				path(worktree, "worktreePath"),
+				force === true,
+				projectCwd === undefined ? undefined : path(projectCwd, "projectCwd"),
+			),
 		[WORKTREES_CHANNELS.READ_SETUP]: (worktree) => readWorktreeSetup(path(worktree, "worktreePath")),
 		[WORKTREES_CHANNELS.APPROVE_SETUP]: (worktree, hash) =>
 			approveWorktreeSetup(path(worktree, "worktreePath"), path(hash, "hash")),

@@ -14,7 +14,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { SessionWorktree } from "@/shared/worktrees-ipc";
 import { useApplyWorktree } from "./worktree-apply";
-import { appliedStatus, isFullyApplied, useRemoveWorktree } from "./worktree-cleanup";
+import { appliedStatus, canRemoveWorktree, isFullyApplied, useRemoveWorktree } from "./worktree-cleanup";
 
 /** 会话运行目录所在的 worktree；不在 worktree 里时为 null。新建、删除、AI 改名后自动刷新。 */
 export function useSessionWorktree(cwd: string | null): {
@@ -170,7 +170,7 @@ export function WorktreeBadge({
 						)}
 					</span>
 				</DropdownMenuItem>
-				{worktree.managed ? (
+				{canRemoveWorktree(worktree.worktreePath, worktree.projectCwd) ? (
 					<>
 						<DropdownMenuSeparator />
 						<DropdownMenuItem

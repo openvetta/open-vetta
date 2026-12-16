@@ -390,7 +390,6 @@
 			"external": "Vetta 之外创建",
 			"newSession": "在这里开新会话",
 			"more": "更多操作",
-			"remove": "删除 worktree",
 			"created": "已创建 worktree {{branch}}"
 		}
 	},

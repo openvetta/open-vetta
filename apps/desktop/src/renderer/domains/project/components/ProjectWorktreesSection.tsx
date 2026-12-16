@@ -1,5 +1,10 @@
 import { useApplyWorktree } from "@domains/conversation/components/worktree-apply";
-import { appliedStatus, isFullyApplied, useRemoveWorktree } from "@domains/conversation/components/worktree-cleanup";
+import {
+	appliedStatus,
+	canRemoveWorktree,
+	isFullyApplied,
+	useRemoveWorktree,
+} from "@domains/conversation/components/worktree-cleanup";
 import { NewWorktreeForm } from "@domains/conversation/components/new-session/worktree/NewWorktreeForm";
 import { useWorktreeLaunchUi } from "@domains/conversation/components/new-session/worktree/useWorktreeLaunchUi";
 import { newSessionWorktreePresetAtom } from "@domains/conversation/components/new-session/worktree/worktree-choice-atom";
@@ -213,7 +218,7 @@ export function ProjectWorktreesSection({ projectCwd }: { readonly projectCwd: s
 												<span className="icon-[solar--folder-open-linear] h-4 w-4 shrink-0" aria-hidden />
 												<span className="text-[13px]">{revealLabel}</span>
 											</DropdownMenuItem>
-											{worktree.managed ? (
+											{canRemoveWorktree(worktree.path, projectCwd) ? (
 												<>
 													<DropdownMenuSeparator />
 													<DropdownMenuItem
@@ -221,7 +226,7 @@ export function ProjectWorktreesSection({ projectCwd }: { readonly projectCwd: s
 														className="gap-2.5 text-destructive focus:text-destructive"
 													>
 														<span className="icon-[solar--trash-bin-minimalistic-linear] h-4 w-4 shrink-0" aria-hidden />
-														<span className="text-[13px]">{t("detail.worktrees.remove")}</span>
+														<span className="text-[13px]">{tc("worktreeCleanup.remove")}</span>
 													</DropdownMenuItem>
 												</>
 											) : null}

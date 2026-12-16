@@ -33,6 +33,19 @@ function insideWorktree(worktreePath: string, cwd: string): boolean {
 	return cwd === root || cwd.startsWith(`${root}/`) || cwd.startsWith(`${root}\\`);
 }
 
+/** 项目目录本身就在这个 worktree 里时不能删，删了项目也没了。 */
+export function canRemoveWorktree(worktreePath: string, projectCwd: string): boolean {
+	return !insideWorktree(worktreePath, projectCwd);
+}
+
+/**
+ * 删之前要再问一次：有没提交的改动、有项目目录没有的提交（算不出也算），
+ * 或上次应用留下的文件还没合并完（合并要用 worktree 里那一份）。
+ */
+function needsConfirm(worktree: SessionWorktree): boolean {
+	return worktree.dirty || worktree.aheadCommits !== 0 || (worktree.applied?.unresolved ?? 0) > 0;
+}
+
 /** 删一个 worktree 之前要知道的：它现在的样子、在里面运行的会话、有没有正在运行的。 */
 export interface RemovalPlan {
 	readonly worktree: SessionWorktree;
@@ -53,9 +66,17 @@ export function lossNote(
 	return worktree.dirty ? { tone: "warn", text: t("worktreeCleanup.dirty") } : null;
 }
 
+/** 分支上还有项目目录没有的提交：删 worktree 不删这些提交，除非它们不在任何分支上。 */
+function aheadNote(t: TFunction<"chat">, worktree: SessionWorktree): string | null {
+	if (!worktree.aheadCommits || isFullyApplied(worktree.applied)) return null;
+	return worktree.branch
+		? t("worktreeCleanup.ahead", { count: worktree.aheadCommits, branch: worktree.branch })
+		: t("worktreeCleanup.aheadDetached", { count: worktree.aheadCommits });
+}
+
 /**
- * 删 worktree 的两步（ADR-0172），确认框与收尾舞台共用：先看清现状，再连同在里面运行的会话一起删。
- * worktree 一删，这些会话就再也打不开，所以一并删除，不留打不开的会话。只处理 Vetta 建的 worktree。
+ * 删 worktree 的两步（ADR-0172），会话顶栏、项目详情页与收尾舞台共用：先看清现状，再连同在里面运行的会话一起删。
+ * worktree 一删，这些会话就再也打不开，所以一并删除，不留打不开的会话。在 Vetta 之外建的也能删，分支一律保留。
  */
 export function useWorktreeRemoval(): {
 	readonly inspect: (target: CleanupTarget) => Promise<RemovalPlan | null>;
@@ -69,8 +90,9 @@ export function useWorktreeRemoval(): {
 
 	const inspect = useCallback(
 		async ({ worktreePath, projectCwd }: CleanupTarget): Promise<RemovalPlan | null> => {
+			if (!canRemoveWorktree(worktreePath, projectCwd)) return null;
 			const worktree = await window.vetta.worktrees.describeSession(worktreePath).catch(() => null);
-			if (!worktree?.managed) return null;
+			if (!worktree) return null;
 			const sessions = [
 				...new Map(
 					[...store.get(sessionsMapAtom).values()]
@@ -89,7 +111,10 @@ export function useWorktreeRemoval(): {
 		async ({ worktree, projectCwd, sessions }: RemovalPlan): Promise<boolean> => {
 			let branchDeleted: boolean;
 			try {
-				({ branchDeleted } = await window.vetta.worktrees.remove(worktree.worktreePath, { force: true }));
+				({ branchDeleted } = await window.vetta.worktrees.remove(worktree.worktreePath, {
+					force: true,
+					projectCwd,
+				}));
 			} catch (error) {
 				showToast({
 					variant: "error",
@@ -123,7 +148,10 @@ export function useWorktreeRemoval(): {
 	return useMemo(() => ({ inspect, remove }), [inspect, remove]);
 }
 
-/** 从菜单里删一个 worktree：确认框写清会删哪些会话、会不会丢改动。 */
+/**
+ * 从菜单里删一个 worktree（会话顶栏与项目详情页同一入口）。干净、也没有项目目录没有的提交时直接删；
+ * 否则确认框写清会删哪些会话、会不会丢改动。
+ */
 export function useRemoveWorktree(): (target: CleanupTarget) => Promise<void> {
 	const { t } = useTranslation("chat");
 	const store = useStore();
@@ -138,12 +166,19 @@ export function useRemoveWorktree(): (target: CleanupTarget) => Promise<void> {
 				return;
 			}
 			const { worktree, sessions } = plan;
+			if (!needsConfirm(worktree)) {
+				await remove(plan);
+				return;
+			}
 			store.set(confirmDialogAtom, {
 				title: t("worktreeCleanup.title", { branch: worktree.branch ?? t("newSession.worktree.detached") }),
 				message: [
-					t("worktreeCleanup.message", { path: worktree.worktreePath }),
+					t(worktree.managed ? "worktreeCleanup.message" : "worktreeCleanup.messageExternal", {
+						path: worktree.worktreePath,
+					}),
 					sessions.length > 0 ? t("worktreeCleanup.sessions", { count: sessions.length }) : null,
 					lossNote(t, worktree)?.text,
+					aheadNote(t, worktree),
 				]
 					.filter(Boolean)
 					.join("\n\n"),

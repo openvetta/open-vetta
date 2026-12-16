@@ -1444,7 +1444,7 @@
 		"applied": "已应用到项目目录",
 		"appliedUnresolved": "已应用，{{count}} 个文件待合并",
 		"changedSinceApplied": "应用后又有改动",
-		"remove": "删除 worktree…",
+		"remove": "删除 worktree",
 		"title": "删除 worktree「{{branch}}」？",
 		"message": "会删除目录 {{path}}。Vetta 建的分支，没有新提交、或改动已全部应用到项目目录且从没推送过的，会一起删除；其余保留。",
 		"sessions": "在里面运行的 {{count}} 个会话也会一起删除：worktree 删了，它们就再也打不开了。",
@@ -1457,7 +1457,10 @@
 		"removed": "已删除 worktree",
 		"removedWithBranch": "已删除 worktree 和分支 {{branch}}",
 		"removedSessions": "一起删除了 {{count}} 个会话",
-		"failed": "删除 worktree 失败"
+		"failed": "删除 worktree 失败",
+		"ahead": "分支 {{branch}} 上有 {{count}} 个提交还不在项目目录的分支里。删掉 worktree 后它们仍留在这个分支上。",
+		"aheadDetached": "它有 {{count}} 个提交不在任何分支上，删掉 worktree 后就找不回来了。",
+		"messageExternal": "会删除目录 {{path}}。这个 worktree 不是 Vetta 建的，它的分支保留不动。"
 	},
 	"worktreeWrapUp": {
 		"eyebrow": "收尾",

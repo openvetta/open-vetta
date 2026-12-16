@@ -1452,7 +1452,7 @@
 		"applied": "Applied to the project directory",
 		"appliedUnresolved": "Applied, {{count}} files left to merge",
 		"changedSinceApplied": "Changed since it was applied",
-		"remove": "Remove worktree…",
+		"remove": "Remove worktree",
 		"title": "Remove the worktree {{branch}}?",
 		"message": "This deletes {{path}}. A branch Vetta created goes too when it has no new commits, or when everything was applied to the project directory and it was never pushed; other branches stay.",
 		"sessions": "The {{count}} sessions that run in it are deleted too: they can't open once the worktree is gone.",
@@ -1465,7 +1465,10 @@
 		"removed": "Worktree removed",
 		"removedWithBranch": "Removed the worktree and branch {{branch}}",
 		"removedSessions": "Deleted {{count}} sessions with it",
-		"failed": "Couldn't remove the worktree"
+		"failed": "Couldn't remove the worktree",
+		"ahead": "Branch {{branch}} has {{count}} commits the project directory's branch doesn't have. They stay on that branch after the worktree is removed.",
+		"aheadDetached": "It has {{count}} commits that aren't on any branch. They can't be recovered once the worktree is removed.",
+		"messageExternal": "This deletes {{path}}. Vetta didn't create this worktree, so its branch stays as it is."
 	},
 	"worktreeWrapUp": {
 		"eyebrow": "Wrap up",

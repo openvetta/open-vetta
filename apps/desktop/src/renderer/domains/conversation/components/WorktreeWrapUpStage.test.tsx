@@ -23,6 +23,7 @@ const fullyApplied: SessionWorktree = {
 	branch: "vetta/login",
 	managed: true,
 	dirty: true,
+	aheadCommits: 0,
 	projectCwd: PROJECT,
 	applied: { at: 1, current: true, unresolved: 0 },
 };

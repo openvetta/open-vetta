@@ -72,14 +72,18 @@ function mockApi(info: ProjectWorktrees | null) {
 			},
 			worktrees: {
 				describeProject: async () => info,
-				describeSession: async (path: string) => ({
-					worktreePath: path,
-					branch: MANAGED.branch,
-					managed: true,
-					dirty: true,
-					projectCwd: PROJECT,
-					applied: MANAGED.applied,
-				}),
+				describeSession: async (path: string) => {
+					const detail = path === EXTERNAL.path ? EXTERNAL : MANAGED;
+					return {
+						worktreePath: path,
+						branch: detail.branch,
+						managed: detail.managed,
+						dirty: detail.changedFiles > 0,
+						aheadCommits: detail.aheadCommits,
+						projectCwd: PROJECT,
+						applied: detail.applied,
+					};
+				},
 				describeDetails: async () => (info ? details : null),
 				onChanged: (listener: () => void) => {
 					listeners.add(listener);
@@ -172,12 +176,8 @@ describe("the worktrees on a project's page", () => {
 		const store = renderSection();
 		const menus = await screen.findAllByRole("button", { name: "detail.worktrees.more" });
 
-		await userEvent.click(menus[1]);
-		expect(screen.queryByText("detail.worktrees.remove")).toBeNull();
-		await userEvent.keyboard("{Escape}");
-
 		await userEvent.click(menus[0]);
-		await userEvent.click(await screen.findByText("detail.worktrees.remove"));
+		await userEvent.click(await screen.findByText("worktreeCleanup.remove"));
 		await vi.waitFor(() => expect(store.get(confirmDialogAtom)).not.toBeNull());
 		const dialog = store.get(confirmDialogAtom);
 		expect(dialog?.message).toContain("worktreeCleanup.safe");
@@ -190,6 +190,18 @@ describe("the worktrees on a project's page", () => {
 		await vi.waitFor(() =>
 			expect(screen.queryByRole("button", { name: "detail.worktrees.newSession: feature/login" })).toBeNull(),
 		);
+	});
+
+	it("removes a clean worktree made elsewhere right away, without asking", async () => {
+		const { done } = mockApi(INFO);
+		const store = renderSection();
+		const menus = await screen.findAllByRole("button", { name: "detail.worktrees.more" });
+
+		await userEvent.click(menus[1]);
+		await userEvent.click(await screen.findByText("worktreeCleanup.remove"));
+
+		await vi.waitFor(() => expect(done).toEqual([`remove ${EXTERNAL.path} force=true`]));
+		expect(store.get(confirmDialogAtom)).toBeNull();
 	});
 
 	it("creates a worktree right away, on the suggested branch when none is typed", async () => {

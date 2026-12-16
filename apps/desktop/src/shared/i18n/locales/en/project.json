@@ -366,7 +366,6 @@
 			"external": "Created outside Vetta",
 			"newSession": "New session here",
 			"more": "More actions",
-			"remove": "Remove worktree",
 			"created": "Created worktree {{branch}}"
 		}
 	},

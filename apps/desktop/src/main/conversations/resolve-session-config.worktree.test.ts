@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { VETTA_HOME_ENV } from "@vetta/action-rpc";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createProjectWorktree, removeManagedWorktree } from "../worktrees/worktree-service.js";
+import { createProjectWorktree, removeWorktree } from "../worktrees/worktree-service.js";
 import { resetWorktreeStateCache } from "../worktrees/worktree-state.js";
 import { resolveDesktopSessionConfig } from "./resolve-session-config.js";
 import { resolveSessionListCwd } from "./session-paths.js";
@@ -88,7 +88,7 @@ describe("a session that runs in a worktree", () => {
 		const sessionPath = join(scratch, "session4.jsonl");
 		writeFileSync(sessionPath, `${JSON.stringify({ type: "session", cwd: created.sessionCwd })}\n`);
 
-		await removeManagedWorktree(created.worktreePath, true);
+		await removeWorktree(created.worktreePath, true);
 
 		expect(resolveSessionListCwd(created.sessionCwd)).toBe(repo);
 		await expect(resolveDesktopSessionConfig({ cwd: repo, sessionPath }, "other", "interactive")).rejects.toThrow(

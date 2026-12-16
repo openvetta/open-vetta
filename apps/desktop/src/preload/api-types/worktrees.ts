@@ -31,7 +31,11 @@ export interface DesktopWorktreesApi {
 	/** 会话运行目录所在的 worktree；在项目目录或 Git 之外运行时为 null。 */
 	describeSession(sessionCwd: string): Promise<SessionWorktree | null>;
 	/** 删除 Vetta 建的 worktree；`force` 时连未提交的改动一起丢弃。 */
-	remove(worktreePath: string, options?: { force?: boolean }): Promise<{ branchDeleted: boolean }>;
+	/** 删一个 worktree（Vetta 建的或在外面建的）；给了 projectCwd 时，项目目录在它里面就拒绝。 */
+	remove(
+		worktreePath: string,
+		options?: { force?: boolean; projectCwd?: string },
+	): Promise<{ branchDeleted: boolean }>;
 	readSetup(worktreePath: string): Promise<WorktreeSetupPlan | null>;
 	/** 允许执行 `hash` 这一版初始化命令；内容变了要重新确认。 */
 	approveSetup(worktreePath: string, hash: string): Promise<void>;

@@ -50,7 +50,7 @@ export function WorktreeWrapUpStage(): JSX.Element {
 		void inspect(wrapUp).then((next) => {
 			if (cancelled) return;
 			// 不是 Vetta 建的、或已经不在了：没什么可收尾的。
-			if (next) setPlan(next);
+			if (next?.worktree.managed) setPlan(next);
 			else setWrapUp(null);
 		});
 		return () => {
