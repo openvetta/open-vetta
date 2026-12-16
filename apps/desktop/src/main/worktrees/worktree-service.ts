@@ -1,7 +1,7 @@
 import { execFile, spawn } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, realpathSync } from "node:fs";
-import { chmod, copyFile, cp, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
+import { chmod, copyFile, cp, mkdir, mkdtemp, readFile, realpath, rm, stat, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import {
@@ -425,7 +425,14 @@ export async function applyWorktreeToProject(worktreePath: string): Promise<Appl
 		// a copy of its index keeps git's stat cache, so this is not a full rehash.
 		const index = join(temp, "index");
 		const realIndex = resolve(worktree, (await gitOk(worktree, ["rev-parse", "--git-path", "index"])).trim());
-		if (existsSync(realIndex)) await copyFile(realIndex, index);
+		if (existsSync(realIndex)) {
+			await copyFile(realIndex, index);
+			// Keep the index's own mtime. Git trusts cached stat data only for files older
+			// than the index; a copy stamped "now" hides a same-size edit made in the same
+			// second as the checkout.
+			const { atime, mtime } = await stat(realIndex);
+			await utimes(index, atime, mtime);
+		}
 		const env = { GIT_INDEX_FILE: index };
 		await gitOk(worktree, ["add", "-A"], env);
 		const tree = (await gitOk(worktree, ["write-tree"], env)).trim();

@@ -1,5 +1,14 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import {
+	existsSync,
+	mkdirSync,
+	mkdtempSync,
+	readFileSync,
+	realpathSync,
+	rmSync,
+	utimesSync,
+	writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { VETTA_HOME_ENV } from "@vetta/action-rpc";
@@ -209,6 +218,26 @@ describe("applying a worktree to the project directory", () => {
 		expect(existsSync(join(repo, "gone.ts"))).toBe(false);
 		expect(git(repo, "rev-parse", "--abbrev-ref", "HEAD")).toBe("main");
 		expect(git(repo, "diff", "--cached", "--name-status")).toBe(indexBefore);
+	});
+
+	it("sees a same-size edit made in the same second as the worktree's index", async () => {
+		const created = await createProjectWorktree({ projectCwd: repo, branch: "vetta/racy" });
+		const wt = created.worktreePath;
+		const file = join(wt, "app.ts");
+		const index = git(wt, "rev-parse", "--path-format=absolute", "--git-path", "index");
+		const second = new Date(Math.floor(Date.now() / 1000) * 1000 - 60_000);
+		git(wt, "config", "core.trustctime", "false");
+		utimesSync(file, second, second);
+		git(wt, "update-index", "--refresh");
+		// Same size, same mtime, and the index written that same second: only git's racy check catches it.
+		writeFileSync(file, "ONE\ntwo\nthree\nfour\nfive\n");
+		utimesSync(file, second, second);
+		utimesSync(index, second, second);
+
+		const result = await applyWorktreeToProject(wt);
+
+		expect(result.applied).toEqual(["app.ts"]);
+		expect(read(join(repo, "app.ts"))).toBe("ONE\ntwo\nthree\nfour\nfive\n");
 	});
 
 	it("merges a file both sides changed in different places, and marks a clash", async () => {
