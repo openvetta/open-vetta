@@ -3,6 +3,41 @@
   "byNo": {
     "1": [
       {
+        "hash": "e1506ea35f003adfaeb1bb58e75e107c5a8f2d60",
+        "date": "2026-12-16",
+        "subject": "chore(release): 合并 dev 发布 v0.6.56"
+      },
+      {
+        "hash": "7083dc1a0a062e7bef1370f3bc8b01e326593b05",
+        "date": "2026-12-16",
+        "subject": "docs(release): 定稿 v0.6.56 的双语发布说明"
+      },
+      {
+        "hash": "5e4e3aa282e14eabcf14c228ef3ed1733e889f1d",
+        "date": "2026-12-16",
+        "subject": "fix(runtime-node): 补齐命令节流用例缺失的类型导入"
+      },
+      {
+        "hash": "5fe2c1612d7adb14abda85fcd100d5811fe713b4",
+        "date": "2026-12-16",
+        "subject": "perf(runtime-node,desktop): 节流运行中命令输出并消除主进程同步扫盘与重复序列化"
+      },
+      {
+        "hash": "49ea2325d2209f730cceff289b717bbc639e7d8b",
+        "date": "2026-12-16",
+        "subject": "fix(runtime-node,desktop): 消除 Windows 主进程同步子进程与日志轮转清理阻塞"
+      },
+      {
+        "hash": "4904000b8ceec32c3ca62139397db8603e06e83a",
+        "date": "2026-12-16",
+        "subject": "fix(remote-control): 关闭重载后的僵尸控制通道并合并高频工具事件"
+      },
+      {
+        "hash": "3002d9fa381c05966645f367ca6cf344977ddf27",
+        "date": "2026-12-16",
+        "subject": "fix(desktop): codemode 调用归入 progress 阶段组折叠"
+      },
+      {
         "hash": "18ee554670243d618bd5e48a6c60e23da9766dad",
         "date": "2026-12-16",
         "subject": "chore: 合并 dev 到 main"
@@ -466,41 +501,6 @@
         "hash": "dee6386cc8f9c2366cac22429ecd49bfd8186a27",
         "date": "2026-12-14",
         "subject": "docs(release): v0.6.51 标记为已发布"
-      },
-      {
-        "hash": "19ce4e3f2d7cabbaf19b3497a4f2796deec2c434",
-        "date": "2026-12-14",
-        "subject": "chore(release): 合并 dev 发布 v0.6.51"
-      },
-      {
-        "hash": "b0852c2f6f1d3ff4e8527bcaeab93d1505909159",
-        "date": "2026-12-14",
-        "subject": "docs(release): 定稿 v0.6.51 的双语发布说明"
-      },
-      {
-        "hash": "9e9d0c4b6d9299eb69263ed4b7979c2a7189eca5",
-        "date": "2026-12-14",
-        "subject": "style(desktop): 侧边栏「更多」工作空间按钮改用加粗三点"
-      },
-      {
-        "hash": "91178398f691dd42780a9d8af1d6710659bec735",
-        "date": "2026-12-14",
-        "subject": "fix(desktop): 工作模式图标不再因 Tailwind 扫描范围而消失"
-      },
-      {
-        "hash": "a33ef53107d7c241ae8bcf8c371ba207cd256006",
-        "date": "2026-12-14",
-        "subject": "chore(release): 桌面端版本推进到 0.6.51"
-      },
-      {
-        "hash": "e13c2d84a647d13d6942072eda77aa7eda930c25",
-        "date": "2026-12-14",
-        "subject": "docs(release): v0.6.50 标记为已发布"
-      },
-      {
-        "hash": "f41e13ed03b1002e40dffe506d57048a54e70cea",
-        "date": "2026-12-14",
-        "subject": "chore(release): 合并 dev 发布 v0.6.50"
       }
     ],
     "2": [
