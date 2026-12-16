@@ -256,7 +256,7 @@ export const DefaultInputBarConnector = memo(function DefaultInputBarConnector(p
 
 	return (
 		<InputBar model={model}>
-			<InputBarToolbar model={model}>
+			<InputBarToolbar model={model} leading={props.toolbarLeading}>
 				<PluginComposerActions
 					surface={session.activeSession ? "conversation" : "new-session"}
 					cwd={session.effectiveCwd || null}

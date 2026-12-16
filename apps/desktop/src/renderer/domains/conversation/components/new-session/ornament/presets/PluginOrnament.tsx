@@ -2,6 +2,7 @@ import { resolvedThemeAtom } from "@shared/store/atoms";
 import type { PluginOrnament as PluginOrnamentItem } from "@shared/theme/plugin-decor";
 import { useAtomValue } from "jotai";
 import { motion } from "motion/react";
+import { PLUGIN_ORNAMENT_RIGHT_OFFSET } from "../ornament-layout";
 import { useOrnamentSlot } from "../useOrnamentSlot";
 
 /** 输入框顶边在插槽容器底边之上的距离，与 ViviOrnament 的定位同源。 */
@@ -34,11 +35,15 @@ export function PluginOrnament({
 			{slot.visible ? (
 				<img
 					alt=""
-					className="pointer-events-none absolute right-1 max-h-40 object-contain object-bottom"
+					className="pointer-events-none absolute max-h-40 object-contain object-bottom"
 					data-testid="plugin-ornament"
 					draggable={false}
 					src={ornament.image[mode]}
-					style={{ width: ornament.width, bottom: COMPOSER_EDGE_OFFSET - ornament.overlap }}
+					style={{
+						right: PLUGIN_ORNAMENT_RIGHT_OFFSET,
+						width: ornament.width,
+						bottom: COMPOSER_EDGE_OFFSET - ornament.overlap,
+					}}
 				/>
 			) : null}
 		</motion.div>

@@ -3,13 +3,12 @@ import { SPRITE_SIZE } from "@shared/components/mario/mario-sprites";
 import { motion, useReducedMotion } from "motion/react";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { MARIO_FOOTPRINT } from "../ornament-layout";
 import { useOrnamentSlot } from "../useOrnamentSlot";
 
-/** 每个像素格 2.5px：一块砖 40px、整排 120px，比 Vivi 的 144 窄一点。 */
+/** 每个像素格 2.5px：一块砖 40px、整排 120px，比 Vivi 的 128 窄一点。 */
 const MARIO_UNIT = 2.5;
 const MARIO_BLOCK = SPRITE_SIZE * MARIO_UNIT;
-/** 整排 120px，比 Vivi（144/480）窄一档，门槛也按宽度相应收一档。 */
-const MARIO_MIN_SLOT_WIDTH = 420;
 /** 顶没顶过记在本地：换台机器重新顶一次无所谓，不值得占一条设置项。 */
 const MARIO_POPPED_STORAGE_KEY = "vetta-new-session-mario-popped";
 
@@ -31,7 +30,7 @@ export function MarioOrnament({ autoplay, mounted }: MarioOrnamentProps): JSX.El
 	const { t } = useTranslation("chat");
 	const reduceMotion = useReducedMotion();
 	const [popped, setPopped] = useState(readMarioPopped);
-	const slot = useOrnamentSlot(MARIO_MIN_SLOT_WIDTH);
+	const slot = useOrnamentSlot(MARIO_FOOTPRINT.minSlotWidth);
 
 	const handleHit = useCallback(() => {
 		setPopped((current) => {
@@ -53,7 +52,10 @@ export function MarioOrnament({ autoplay, mounted }: MarioOrnamentProps): JSX.El
 			ref={slot.ref}
 		>
 			{slot.visible ? (
-				<div className="absolute right-2 bottom-[15px] flex">
+				<div
+					className="absolute bottom-[15px] flex"
+					style={{ right: MARIO_FOOTPRINT.rightOffset }}
+				>
 					<PixelMarioBlocks animate={springy} popped={popped} unit={MARIO_UNIT} />
 					{/* 透明命中区盖在问号砖块上：砖块本身是 SVG，直接当按钮会把焦点框描成方框外一圈。 */}
 					<button
