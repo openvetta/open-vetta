@@ -23,6 +23,8 @@ export type {
 	RemoteSessionStatus,
 	RemoteSessionSummary,
 	RemoteSkillOption,
+	RemoteSpace,
+	RemoteSpaceIcon,
 	RemoteToolCallSummary,
 	RemoteToolEvent,
 	RemoteToolPhase,
