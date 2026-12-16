@@ -13,6 +13,7 @@ export const WORKTREES_CHANNELS = {
 	COPY_SETUP_FILES: "vetta:worktrees:copy-setup-files",
 	RUN_SETUP_COMMAND: "vetta:worktrees:run-setup-command",
 	APPLY_TO_PROJECT: "vetta:worktrees:apply-to-project",
+	DESCRIBE_DETAILS: "vetta:worktrees:describe-details",
 	/** 主进程推送：有 worktree 新建、删除或分支改了名。 */
 	CHANGED: "vetta:worktrees:changed",
 } as const;
@@ -42,6 +43,14 @@ export interface CreatedWorktree {
 	readonly worktreePath: string;
 	readonly sessionCwd: string;
 	readonly branch: string;
+}
+
+/** 项目详情页 worktree 管理区的一行。 */
+export interface WorktreeDetail extends WorktreeOption {
+	/** 未提交改动的文件数。 */
+	readonly changedFiles: number;
+	/** 它的分支上、项目目录当前分支没有的提交数；算不出时为 null。 */
+	readonly aheadCommits: number | null;
 }
 
 /** 会话所在的 worktree，供顶栏徽标与删除确认使用。 */

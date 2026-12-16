@@ -377,6 +377,29 @@
 			"manage": "管理自动化",
 			"emptyTitle": "暂未绑定定时与自动化任务",
 			"emptyHint": "可为此项目配置定时巡检、构建检查或周期性 AI 任务。"
+		},
+		"worktrees": {
+			"title": "Worktree",
+			"create": "新建 worktree",
+			"createDescription": "现在就创建，放在 ~/.vetta/worktrees 下。",
+			"empty": "还没有 worktree。新建一个，会话就能在独立的目录里改动，和项目目录互不干扰。",
+			"changed": "{{count}} 个文件未提交",
+			"clean": "无未提交改动",
+			"ahead": "领先 {{count}} 个提交",
+			"sessions": "{{count}} 个会话",
+			"external": "Vetta 之外创建",
+			"newSession": "在这里开新会话",
+			"more": "更多操作",
+			"remove": "删除 worktree",
+			"removeTitle": "删除 {{branch}} 的 worktree？",
+			"removeMessage": "会删除目录 {{path}}。Vetta 建的分支如果没有新提交会一起删除，有提交的保留。",
+			"removeDirty": "其中 {{count}} 个文件的改动还没提交，会一起丢失。",
+			"removeSessions": "有 {{count}} 个会话在这个 worktree 里运行，删除后这些会话打不开。",
+			"removeConfirm": "删除",
+			"removeFailed": "删除 worktree 失败",
+			"removed": "已删除 worktree",
+			"removedWithBranch": "已删除 worktree 和分支 {{branch}}",
+			"created": "已创建 worktree {{branch}}"
 		}
 	},
 	"exportDialog": {

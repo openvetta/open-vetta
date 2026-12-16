@@ -63,6 +63,8 @@ export interface ProjectDetailPageViewProps {
 	activityPanel: ReactNode;
 	/** Host BatchQueueStatus section body (already wrapped or raw). */
 	batchSection: ReactNode | null;
+	/** 最近会话之后、项目说明之前的一块；Git 项目放 worktree 管理区。 */
+	worktreeSection?: ReactNode;
 	content: string;
 	activeDocument: "AGENTS.md" | "CLAUDE.md";
 	mode?: "edit" | "preview";
@@ -106,6 +108,7 @@ export function ProjectDetailPageView({
 	theme = "dark",
 	activityPanel,
 	batchSection,
+	worktreeSection,
 	activeDocument,
 	recentSessions,
 	automations,
@@ -386,6 +389,8 @@ export function ProjectDetailPageView({
 								</section>
 							</div>
 						)}
+
+						{worktreeSection}
 
 						{/* ── Project Instructions ─────────────────────────────── */}
 						<section className="flex w-full flex-col px-4 pb-12 @md:px-8">

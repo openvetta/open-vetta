@@ -353,7 +353,30 @@
 		"emptyFileTitle": "No {{file}} yet",
 		"emptyFileHint": "Switch to edit mode to create and save instructions.",
 		"startEditing": "Start writing",
-		"quickSave": "Quick save"
+		"quickSave": "Quick save",
+		"worktrees": {
+			"title": "Worktrees",
+			"create": "New worktree",
+			"createDescription": "Created now, under ~/.vetta/worktrees.",
+			"empty": "No worktrees yet. Create one so a session can work in its own directory, apart from the project directory.",
+			"changed": "{{count}} uncommitted files",
+			"clean": "No uncommitted changes",
+			"ahead": "{{count}} commits ahead",
+			"sessions": "{{count}} sessions",
+			"external": "Created outside Vetta",
+			"newSession": "New session here",
+			"more": "More actions",
+			"remove": "Remove worktree",
+			"removeTitle": "Remove the worktree for {{branch}}?",
+			"removeMessage": "This deletes {{path}}. A branch Vetta created goes too if it has no new commits; branches with commits stay.",
+			"removeDirty": "{{count}} files have uncommitted changes, which will be lost.",
+			"removeSessions": "{{count}} sessions run in this worktree and won't open after it is removed.",
+			"removeConfirm": "Remove",
+			"removeFailed": "Couldn't remove the worktree",
+			"removed": "Worktree removed",
+			"removedWithBranch": "Removed the worktree and branch {{branch}}",
+			"created": "Created worktree {{branch}}"
+		}
 	},
 	"exportDialog": {
 		"title": "Export project",

@@ -579,3 +579,31 @@ export async function applyWorktreeToProject(worktreePath: string): Promise<Appl
 	}
 	return result;
 }
+
+/** A worktree as the project page's management list shows it. */
+export interface WorktreeDetail extends WorktreeOption {
+	/** Files with uncommitted changes. */
+	changedFiles: number;
+	/** Commits on its branch that the project directory's branch does not have; null when unknown. */
+	aheadCommits: number | null;
+}
+
+/** Every worktree of the project's repository besides the project directory, with its state. */
+export async function describeWorktreeDetails(projectCwd: string): Promise<WorktreeDetail[] | null> {
+	const checkout = await locate(projectCwd);
+	if (!checkout) return null;
+	const projectHead = (await git(checkout.toplevel, ["rev-parse", "HEAD"])).stdout.trim();
+	return Promise.all(
+		optionsOf(checkout).map(async (option) => {
+			const status = await git(option.path, ["status", "--porcelain"]);
+			const head = checkout.entries.find((entry) => entry.path === option.path)?.head;
+			const ahead =
+				head && projectHead ? await git(option.path, ["rev-list", "--count", `${projectHead}..${head}`]) : null;
+			return {
+				...option,
+				changedFiles: status.code === 0 ? status.stdout.split("\n").filter(Boolean).length : 0,
+				aheadCommits: ahead?.code === 0 ? Number.parseInt(ahead.stdout.trim(), 10) : null,
+			};
+		}),
+	);
+}

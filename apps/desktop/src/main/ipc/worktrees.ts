@@ -7,6 +7,7 @@ import {
 	createProjectWorktree,
 	describeProjectWorktrees,
 	describeSessionWorktree,
+	describeWorktreeDetails,
 	onWorktreesChanged,
 	readWorktreeSetup,
 	removeManagedWorktree,
@@ -35,6 +36,7 @@ export function registerWorktreesIpc(webContents: WebContents): () => void {
 				...(typeof fields.startPoint === "string" ? { startPoint: fields.startPoint } : {}),
 			});
 		},
+		[WORKTREES_CHANNELS.DESCRIBE_DETAILS]: (cwd) => describeWorktreeDetails(path(cwd, "projectCwd")),
 		[WORKTREES_CHANNELS.DESCRIBE_SESSION]: (cwd) => describeSessionWorktree(path(cwd, "sessionCwd")),
 		[WORKTREES_CHANNELS.REMOVE]: (worktree, force) =>
 			removeManagedWorktree(path(worktree, "worktreePath"), force === true),

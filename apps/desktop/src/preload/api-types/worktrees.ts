@@ -4,6 +4,7 @@ import type {
 	ProjectWorktrees,
 	SessionWorktree,
 	SetupCommandResult,
+	WorktreeDetail,
 	WorktreeSetupPlan,
 } from "../../shared/worktrees-ipc.js";
 
@@ -16,6 +17,8 @@ export interface DesktopWorktreesApi {
 	 * 不给 `branch` 时建在占位分支上，会话的第一条消息到了由 AI 改名。
 	 */
 	create(input: { projectCwd: string; branch?: string; startPoint?: string }): Promise<CreatedWorktree>;
+	/** 项目所在仓库除项目目录外的全部 worktree，带未提交改动数与领先提交数。 */
+	describeDetails(projectCwd: string): Promise<WorktreeDetail[] | null>;
 	/** worktree 新建、删除或分支改名后触发。 */
 	onChanged(listener: () => void): () => void;
 	/** 会话运行目录所在的 worktree；在项目目录或 Git 之外运行时为 null。 */

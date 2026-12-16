@@ -1,16 +1,8 @@
-import { confirmDialogAtom } from "@shared/store/atoms";
-import { useSetAtom } from "jotai";
-import { useCallback, useState } from "react";
-import { useTranslation } from "react-i18next";
-import {
-	PROJECT_DIRECTORY,
-	prepareWorktreeForSend,
-	type WorktreeChoice,
-	type WorktreeLaunchProgress,
-} from "./worktree-launch";
-
-/** 失败输出可能很长，确认框里只放最后这些。 */
-const OUTPUT_TAIL = 1_500;
+import { useAtom } from "jotai";
+import { useCallback, useEffect, useState } from "react";
+import { useWorktreeLaunchUi } from "./useWorktreeLaunchUi";
+import { newSessionWorktreePresetAtom } from "./worktree-choice-atom";
+import { PROJECT_DIRECTORY, prepareWorktreeForSend, type WorktreeChoice } from "./worktree-launch";
 
 export interface NewSessionWorktreeModel {
 	/** 可以选 worktree 的项目目录；null 时不显示分支 chip。 */
@@ -25,8 +17,6 @@ export interface NewSessionWorktreeModel {
 
 /** 新会话页的 worktree 选择与发送前准备（ADR-0172）。 */
 export function useNewSessionWorktree(projectCwd: string | null): NewSessionWorktreeModel {
-	const { t } = useTranslation("chat");
-	const setConfirm = useSetAtom(confirmDialogAtom);
 	// 选择记在它所属的项目名下：换了项目，上一个项目的 worktree 选择就不作数了。
 	const [picked, setPicked] = useState<{ projectCwd: string | null; choice: WorktreeChoice }>({
 		projectCwd,
@@ -34,70 +24,26 @@ export function useNewSessionWorktree(projectCwd: string | null): NewSessionWork
 	});
 	const choice = picked.projectCwd === projectCwd ? picked.choice : PROJECT_DIRECTORY;
 	const setChoice = useCallback((next: WorktreeChoice) => setPicked({ projectCwd, choice: next }), [projectCwd]);
-	const [progress, setProgress] = useState<WorktreeLaunchProgress | null>(null);
-
-	const ask = useCallback(
-		(dialog: { title: string; message: string; confirmLabel: string; cancelLabel: string; danger?: boolean }) =>
-			new Promise<boolean>((resolve) => {
-				setConfirm({
-					title: dialog.title,
-					message: dialog.message,
-					confirmLabel: dialog.confirmLabel,
-					cancelLabel: dialog.cancelLabel,
-					variant: dialog.danger ? "danger" : "default",
-					onConfirm: () => resolve(true),
-					onCancel: () => resolve(false),
-				});
-			}),
-		[setConfirm],
-	);
+	// 项目详情页「在这里开新会话」先选好的 worktree，打开这个项目时取走。
+	const [preset, setPreset] = useAtom(newSessionWorktreePresetAtom);
+	useEffect(() => {
+		if (preset === null || preset.projectCwd !== projectCwd) return;
+		setPicked(preset);
+		setPreset(null);
+	}, [preset, projectCwd, setPreset]);
+	const { ui, progressLabel } = useWorktreeLaunchUi();
 
 	const prepare = useCallback(
 		async (cwd: string): Promise<string | null | undefined> => {
 			if (projectCwd === null || cwd !== projectCwd) return undefined;
-			const result = await prepareWorktreeForSend(window.vetta.worktrees, cwd, choice, {
-				progress: setProgress,
-				approveSetup: (commands) =>
-					ask({
-						title: t("newSession.worktree.setupApproveTitle"),
-						message: t("newSession.worktree.setupApproveMessage", { commands: commands.join("\n") }),
-						confirmLabel: t("newSession.worktree.setupApproveConfirm"),
-						cancelLabel: t("newSession.worktree.setupApproveCancel"),
-					}),
-				continueAfterFailure: (failure) =>
-					ask({
-						title: t("newSession.worktree.setupFailedTitle"),
-						message: t("newSession.worktree.setupFailedMessage", {
-							command: failure.command,
-							code: failure.exitCode,
-							output: failure.output.slice(-OUTPUT_TAIL).trim(),
-						}),
-						confirmLabel: t("newSession.worktree.setupFailedConfirm"),
-						cancelLabel: t("newSession.worktree.setupFailedCancel"),
-					}),
-				reportError: (error) =>
-					setConfirm({
-						title: t("newSession.worktree.createFailedTitle"),
-						message: error instanceof Error ? error.message : String(error),
-						confirmLabel: t("newSession.worktree.close"),
-						variant: "danger",
-						onConfirm: () => {},
-					}),
-			});
+			const result = await prepareWorktreeForSend(window.vetta.worktrees, cwd, choice, ui);
 			if (!result) return result;
 			// worktree 已经建好：再次发送时直接用它，而不是再建一个。
 			if (choice.kind === "new") setChoice({ kind: "existing", path: result.path, branch: result.branch });
 			return result.path;
 		},
-		[ask, choice, projectCwd, setChoice, setConfirm, t],
+		[choice, projectCwd, setChoice, ui],
 	);
-
-	const progressLabel =
-		progress === null
-			? null
-			: progress.step === "create"
-				? t("newSession.worktree.creating")
-				: t("newSession.worktree.settingUp", { index: progress.index + 1, total: progress.total });
 
 	return { projectCwd, choice, onChange: setChoice, progressLabel, prepare };
 }

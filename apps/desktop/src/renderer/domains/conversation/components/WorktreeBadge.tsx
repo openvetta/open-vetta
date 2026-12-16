@@ -1,6 +1,5 @@
 import { isMac, isWindows } from "@shared/lib/platform";
 import { confirmDialogAtom } from "@shared/store/atoms";
-import { showToast } from "@shared/store/toast-atoms";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
@@ -9,14 +8,11 @@ import {
 	DropdownMenuSeparator,
 	DropdownMenuTrigger,
 } from "@vetta-org/ui";
-import type { TFunction } from "i18next";
 import { useSetAtom } from "jotai";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { ApplyToProjectResult, SessionWorktree } from "@/shared/worktrees-ipc";
-
-/** 冲突文件超过这么多就只列前几个，其余写成「等 N 个」。 */
-const LISTED_FILES = 8;
+import type { SessionWorktree } from "@/shared/worktrees-ipc";
+import { applyWorktreeWithReport } from "./worktree-apply";
 
 /**
  * 会话页顶栏的分支徽标（ADR-0172）：只在会话的运行目录是 worktree 时出现。
@@ -59,13 +55,7 @@ export function WorktreeBadge({ cwd }: { readonly cwd: string | null }): JSX.Ele
 		async (path: string) => {
 			setApplying(true);
 			try {
-				reportApplied(t, await window.vetta.worktrees.applyToProject(path));
-			} catch (error) {
-				showToast({
-					variant: "error",
-					title: t("worktreeBadge.applyFailed"),
-					message: error instanceof Error ? error.message : String(error),
-				});
+				await applyWorktreeWithReport(t, path);
 			} finally {
 				setApplying(false);
 			}
@@ -130,32 +120,4 @@ export function WorktreeBadge({ cwd }: { readonly cwd: string | null }): JSX.Ele
 			</DropdownMenuContent>
 		</DropdownMenu>
 	);
-}
-
-function reportApplied(t: TFunction<"chat">, result: ApplyToProjectResult): void {
-	const list = (files: readonly string[]) =>
-		files.length > LISTED_FILES
-			? `${files.slice(0, LISTED_FILES).join("\n")}\n${t("worktreeBadge.andMore", { count: files.length - LISTED_FILES })}`
-			: files.join("\n");
-	if (result.conflicts.length > 0) {
-		showToast({
-			variant: "warning",
-			title: t("worktreeBadge.appliedWithConflicts", {
-				applied: result.applied.length,
-				count: result.conflicts.length,
-			}),
-			message: list(result.conflicts),
-			durationMs: 12_000,
-		});
-		return;
-	}
-	if (result.applied.length === 0) {
-		showToast({ variant: "info", message: t("worktreeBadge.nothingToApply") });
-		return;
-	}
-	showToast({
-		variant: "success",
-		title: t("worktreeBadge.applied", { count: result.applied.length }),
-		message: result.skipped.length > 0 ? t("worktreeBadge.skipped", { files: list(result.skipped) }) : "",
-	});
 }

@@ -20,6 +20,7 @@ import {
 	createProjectWorktree,
 	describeProjectWorktrees,
 	describeSessionWorktree,
+	describeWorktreeDetails,
 	nameWorktreeBranchFromPrompt,
 	readWorktreeSetup,
 	removeManagedWorktree,
@@ -319,5 +320,21 @@ describe("naming a worktree branch from the first message", () => {
 			}),
 		).toBeNull();
 		expect(asked).toEqual([]);
+	});
+});
+
+describe("managing a project's worktrees", () => {
+	it("reports uncommitted files and commits ahead of the project directory", async () => {
+		const created = await createProjectWorktree({ projectCwd: repo, branch: "feature" });
+		write(join(created.worktreePath, "app.ts"), "changed\n");
+		write(join(created.worktreePath, "notes.md"), "new\n");
+		git(created.worktreePath, "add", "notes.md");
+		git(created.worktreePath, "commit", "-m", "notes");
+
+		const details = await describeWorktreeDetails(repo);
+
+		expect(details).toEqual([
+			expect.objectContaining({ path: created.worktreePath, branch: "feature", changedFiles: 1, aheadCommits: 1 }),
+		]);
 	});
 });

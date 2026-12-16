@@ -1,0 +1,174 @@
+// @vitest-environment jsdom
+
+import { newSessionWorktreePresetAtom } from "@domains/conversation/components/new-session/worktree/worktree-choice-atom";
+import { act, cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { confirmDialogAtom } from "@shared/store/atoms";
+import { type SessionInfo, sessionsMapAtom } from "@shared/store/project-atoms";
+import { createStore, Provider } from "jotai";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { ProjectWorktrees, WorktreeDetail } from "@/shared/worktrees-ipc";
+import { ProjectWorktreesSection } from "./ProjectWorktreesSection";
+
+vi.mock("react-i18next", () => ({
+	useTranslation: () => ({
+		t: (key: string, values?: Record<string, unknown>) =>
+			values ? `${key} ${Object.values(values).join(" ")}` : key,
+	}),
+}));
+
+const navigations: unknown[] = [];
+vi.mock("@tanstack/react-router", () => ({
+	useNavigate: () => (options: unknown) => {
+		navigations.push(options);
+		return Promise.resolve();
+	},
+}));
+
+const PROJECT = "/repo";
+const MANAGED: WorktreeDetail = {
+	path: "/home/.vetta/worktrees/repo/feature-login",
+	branch: "feature/login",
+	managed: true,
+	sessionCwd: "/home/.vetta/worktrees/repo/feature-login",
+	changedFiles: 2,
+	aheadCommits: 3,
+};
+const EXTERNAL: WorktreeDetail = {
+	path: "/elsewhere/hotfix",
+	branch: "hotfix",
+	managed: false,
+	sessionCwd: "/elsewhere/hotfix",
+	changedFiles: 0,
+	aheadCommits: 0,
+};
+const INFO: ProjectWorktrees = {
+	toplevel: PROJECT,
+	currentBranch: "main",
+	branches: ["main", "feature/login", "hotfix"],
+	worktrees: [MANAGED, EXTERNAL],
+	suggestedBranch: "vetta/a1b2c3",
+};
+
+function mockApi(info: ProjectWorktrees | null) {
+	const done: string[] = [];
+	const listeners = new Set<() => void>();
+	let details = info ? [MANAGED, EXTERNAL] : [];
+	Object.defineProperty(window, "vetta", {
+		configurable: true,
+		value: {
+			worktrees: {
+				describeProject: async () => info,
+				describeDetails: async () => (info ? details : null),
+				onChanged: (listener: () => void) => {
+					listeners.add(listener);
+					return () => listeners.delete(listener);
+				},
+				remove: async (path: string, options?: { force?: boolean }) => {
+					done.push(`remove ${path} force=${options?.force === true}`);
+					details = details.filter((item) => item.path !== path);
+					for (const listener of listeners) listener();
+					return { branchDeleted: false };
+				},
+				create: async (input: { branch?: string; startPoint?: string }) => {
+					done.push(`create ${input.branch} from ${input.startPoint}`);
+					return { worktreePath: "/home/.vetta/worktrees/repo/new", sessionCwd: "/x", branch: input.branch ?? "" };
+				},
+				readSetup: async () => null,
+			},
+			shell: { showItemInFolder: async () => undefined },
+		},
+	});
+	return { done };
+}
+
+function renderSection(store = createStore()) {
+	store.set(
+		sessionsMapAtom,
+		new Map([[PROJECT, [{ cwd: MANAGED.sessionCwd } as SessionInfo, { cwd: PROJECT } as SessionInfo]]]),
+	);
+	render(
+		<Provider store={store}>
+			<ProjectWorktreesSection projectCwd={PROJECT} />
+		</Provider>,
+	);
+	return store;
+}
+
+afterEach(cleanup);
+beforeEach(() => {
+	navigations.length = 0;
+	vi.stubGlobal(
+		"ResizeObserver",
+		class {
+			observe(): void {}
+			unobserve(): void {}
+			disconnect(): void {}
+		},
+	);
+});
+
+describe("the worktrees on a project's page", () => {
+	it("does not appear for a project outside Git", async () => {
+		mockApi(null);
+		renderSection();
+		await act(async () => {});
+		expect(screen.queryByText("detail.worktrees.title")).toBeNull();
+	});
+
+	it("lists each worktree with its state and starts a new session in the one clicked", async () => {
+		mockApi(INFO);
+		const store = renderSection();
+
+		const row = await screen.findByRole("button", { name: "detail.worktrees.newSession: feature/login" });
+		expect(row.textContent).toContain("detail.worktrees.changed 2");
+		expect(row.textContent).toContain("detail.worktrees.ahead 3");
+		expect(row.textContent).toContain("detail.worktrees.sessions 1");
+		expect(screen.getByRole("button", { name: "detail.worktrees.newSession: hotfix" }).textContent).toContain(
+			"detail.worktrees.external",
+		);
+
+		await userEvent.click(row);
+
+		expect(store.get(newSessionWorktreePresetAtom)).toEqual({
+			projectCwd: PROJECT,
+			choice: { kind: "existing", path: MANAGED.path, branch: "feature/login" },
+		});
+		expect(navigations).toEqual([{ to: "/new-session/$cwd", params: { cwd: encodeURIComponent(PROJECT) } }]);
+	});
+
+	it("removes a worktree Vetta made after warning about its changes and sessions", async () => {
+		const { done } = mockApi(INFO);
+		const store = renderSection();
+		const menus = await screen.findAllByRole("button", { name: "detail.worktrees.more" });
+
+		await userEvent.click(menus[1]);
+		expect(screen.queryByText("detail.worktrees.remove")).toBeNull();
+		await userEvent.keyboard("{Escape}");
+
+		await userEvent.click(menus[0]);
+		await userEvent.click(await screen.findByText("detail.worktrees.remove"));
+		const dialog = store.get(confirmDialogAtom);
+		expect(dialog?.message).toContain("detail.worktrees.removeDirty 2");
+		expect(dialog?.message).toContain("detail.worktrees.removeSessions 1");
+		expect(done).toEqual([]);
+
+		await act(async () => dialog?.onConfirm(false));
+
+		expect(done).toEqual([`remove ${MANAGED.path} force=true`]);
+		await vi.waitFor(() =>
+			expect(screen.queryByRole("button", { name: "detail.worktrees.newSession: feature/login" })).toBeNull(),
+		);
+	});
+
+	it("creates a worktree right away, on the suggested branch when none is typed", async () => {
+		const { done } = mockApi(INFO);
+		renderSection();
+
+		await userEvent.click(await screen.findByRole("button", { name: "detail.worktrees.create" }));
+		expect(await screen.findByPlaceholderText("vetta/a1b2c3")).toBeDefined();
+		await userEvent.click(screen.getByRole("button", { name: "newSession.worktree.confirmNew" }));
+
+		await vi.waitFor(() => expect(done).toEqual(["create vetta/a1b2c3 from main"]));
+	});
+});

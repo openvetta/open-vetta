@@ -17,6 +17,8 @@ interface NewWorktreeFormProps {
 	 * 关掉时留空就用预填的随机名（项目页直接建，没有消息可依据）。
 	 */
 	readonly autoName: boolean;
+	/** 标题下的说明；默认讲新会话页的「发送时才创建」。 */
+	readonly description?: string;
 	readonly busy?: boolean;
 	readonly onBack: () => void;
 	readonly onConfirm: (input: NewWorktreeInput) => void;
@@ -29,6 +31,7 @@ export function NewWorktreeForm({
 	info,
 	initial,
 	autoName,
+	description,
 	busy = false,
 	onBack,
 	onConfirm,
@@ -63,7 +66,9 @@ export function NewWorktreeForm({
 		<div className="flex w-[min(28rem,calc(100vw-4rem))] flex-col gap-5">
 			<div className="flex flex-col gap-1">
 				<h2 className="text-[20px] font-semibold text-foreground">{t("newSession.worktree.newWorktree")}</h2>
-				<p className="text-[13px] text-muted-foreground">{t("newSession.worktree.newDescription")}</p>
+				<p className="text-[13px] text-muted-foreground">
+					{description ?? t("newSession.worktree.newDescription")}
+				</p>
 			</div>
 			<label className="flex flex-col gap-1.5">
 				<span className="text-[12px] text-muted-foreground">{t("newSession.worktree.branchLabel")}</span>
