@@ -1,6 +1,6 @@
 import { confirmDialogAtom } from "@shared/store/atoms";
 import { prefillNewSessionInputDraft } from "@shared/store/session-input-draft";
-import { showToast } from "@shared/store/toast-atoms";
+import { showToast, type ToastAction } from "@shared/store/toast-atoms";
 import { useNavigate } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
 import { useSetAtom } from "jotai";
@@ -9,6 +9,7 @@ import { useTranslation } from "react-i18next";
 import type { ApplyToProjectResult } from "@/shared/worktrees-ipc";
 import { newSessionWorktreePresetAtom } from "./new-session/worktree/worktree-choice-atom";
 import { PROJECT_DIRECTORY } from "./new-session/worktree/worktree-launch";
+import { useRemoveWorktree } from "./worktree-cleanup";
 
 /** 文件超过这么多就只列前几个，其余写成「等 N 个」。 */
 const LISTED_FILES = 8;
@@ -18,18 +19,24 @@ export interface ApplyTarget {
 	readonly branch: string | null;
 	/** 冲突交给 Agent 时，在这个项目的项目目录里开新会话。 */
 	readonly projectCwd: string;
+	/** Vetta 建的：顺利应用后，提示里给一个删除它的入口。 */
+	readonly managed: boolean;
 }
 
 /**
  * 把 worktree 的改动应用到项目目录（ADR-0172）。不冲突的文件由三方合并直接落地；
  * 两边改了同一处的，问用户要不要交给 Agent：在项目目录开一个新会话，输入框里写好
  * 哪些文件、冲突标记怎么读、合并的要求，用户看过再发。
+ *
+ * 顺利应用后 worktree 多半没用了，提示里带一个「删除 worktree」，不点就什么也不发生（有人还会接着改再应用）。
+ * 交给 Agent 合并时不提示删除：合并还没完，那段话里还指着 worktree 里的文件。
  */
 export function useApplyWorktree(): (target: ApplyTarget) => Promise<void> {
 	const { t } = useTranslation("chat");
 	const setConfirm = useSetAtom(confirmDialogAtom);
 	const setPreset = useSetAtom(newSessionWorktreePresetAtom);
 	const navigate = useNavigate();
+	const removeWorktree = useRemoveWorktree();
 
 	return useCallback(
 		async (target: ApplyTarget) => {
@@ -46,7 +53,17 @@ export function useApplyWorktree(): (target: ApplyTarget) => Promise<void> {
 			}
 			const clashes = [...result.conflicts, ...result.unmerged];
 			if (clashes.length === 0) {
-				reportApplied(t, result);
+				reportApplied(
+					t,
+					result,
+					target.managed
+						? {
+								label: t("worktreeCleanup.removeAction"),
+								onClick: () =>
+									void removeWorktree({ worktreePath: target.worktreePath, projectCwd: target.projectCwd }),
+							}
+						: undefined,
+				);
 				return;
 			}
 			setConfirm({
@@ -65,7 +82,7 @@ export function useApplyWorktree(): (target: ApplyTarget) => Promise<void> {
 				},
 			});
 		},
-		[navigate, setConfirm, setPreset, t],
+		[navigate, removeWorktree, setConfirm, setPreset, t],
 	);
 }
 
@@ -96,14 +113,30 @@ function list(t: TFunction<"chat">, files: readonly string[]): string {
 		: files.join("\n");
 }
 
-function reportApplied(t: TFunction<"chat">, result: ApplyToProjectResult): void {
+/** 留够时间去点「删除 worktree」。 */
+const CLEANUP_TOAST_MS = 12_000;
+
+function reportApplied(t: TFunction<"chat">, result: ApplyToProjectResult, cleanup?: ToastAction): void {
+	const extra = cleanup ? { action: cleanup, durationMs: CLEANUP_TOAST_MS } : {};
 	if (result.applied.length === 0) {
-		showToast({ variant: "info", message: t("worktreeBadge.nothingToApply") });
+		showToast({
+			variant: "info",
+			message: [t("worktreeBadge.nothingToApply"), cleanup ? t("worktreeCleanup.afterApply") : null]
+				.filter(Boolean)
+				.join("\n"),
+			...extra,
+		});
 		return;
 	}
 	showToast({
 		variant: "success",
 		title: t("worktreeBadge.applied", { count: result.applied.length }),
-		message: result.skipped.length > 0 ? t("worktreeBadge.skipped", { files: list(t, result.skipped) }) : "",
+		message: [
+			cleanup ? t("worktreeCleanup.afterApply") : null,
+			result.skipped.length > 0 ? t("worktreeBadge.skipped", { files: list(t, result.skipped) }) : null,
+		]
+			.filter(Boolean)
+			.join("\n\n"),
+		...extra,
 	});
 }

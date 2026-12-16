@@ -1,4 +1,5 @@
 import { useApplyWorktree } from "@domains/conversation/components/worktree-apply";
+import { appliedStatus, isFullyApplied, useRemoveWorktree } from "@domains/conversation/components/worktree-cleanup";
 import { NewWorktreeForm } from "@domains/conversation/components/new-session/worktree/NewWorktreeForm";
 import { useWorktreeLaunchUi } from "@domains/conversation/components/new-session/worktree/useWorktreeLaunchUi";
 import { newSessionWorktreePresetAtom } from "@domains/conversation/components/new-session/worktree/worktree-choice-atom";
@@ -31,6 +32,7 @@ export function ProjectWorktreesSection({ projectCwd }: { readonly projectCwd: s
 	const { t } = useTranslation("project");
 	const { t: tc } = useTranslation("chat");
 	const applyWorktree = useApplyWorktree();
+	const removeWorktree = useRemoveWorktree();
 	const navigate = useNavigate();
 	const setConfirm = useSetAtom(confirmDialogAtom);
 	const setPreset = useSetAtom(newSessionWorktreePresetAtom);
@@ -76,42 +78,6 @@ export function ProjectWorktreesSection({ projectCwd }: { readonly projectCwd: s
 	const startSession = (worktree: WorktreeDetail) => {
 		setPreset({ projectCwd, choice: { kind: "existing", path: worktree.path, branch: worktree.branch } });
 		void navigate({ to: "/new-session/$cwd", params: { cwd: encodeURIComponent(projectCwd) } });
-	};
-
-	const remove = (worktree: WorktreeDetail) => {
-		const branch = worktree.branch ?? tc("newSession.worktree.detached");
-		const sessionCount = sessionCounts.get(worktree.sessionCwd) ?? 0;
-		const message = [
-			t("detail.worktrees.removeMessage", { path: worktree.path }),
-			worktree.changedFiles > 0 ? t("detail.worktrees.removeDirty", { count: worktree.changedFiles }) : null,
-			sessionCount > 0 ? t("detail.worktrees.removeSessions", { count: sessionCount }) : null,
-		]
-			.filter(Boolean)
-			.join("\n\n");
-		setConfirm({
-			title: t("detail.worktrees.removeTitle", { branch }),
-			message,
-			confirmLabel: t("detail.worktrees.removeConfirm"),
-			variant: "danger",
-			onConfirm: () =>
-				void window.vetta.worktrees
-					.remove(worktree.path, { force: true })
-					.then(({ branchDeleted }) =>
-						showToast({
-							variant: "success",
-							message: branchDeleted
-								? t("detail.worktrees.removedWithBranch", { branch })
-								: t("detail.worktrees.removed"),
-						}),
-					)
-					.catch((error: unknown) =>
-						showToast({
-							variant: "error",
-							title: t("detail.worktrees.removeFailed"),
-							message: error instanceof Error ? error.message : String(error),
-						}),
-					),
-		});
 	};
 
 	const create = async (input: { branch: string | null; startPoint: string }) => {
@@ -160,7 +126,9 @@ export function ProjectWorktreesSection({ projectCwd }: { readonly projectCwd: s
 					<ul className="flex flex-col divide-y divide-border/40 overflow-hidden rounded-xl bg-accent/30">
 						{details.map((worktree) => {
 							const sessionCount = sessionCounts.get(worktree.sessionCwd) ?? 0;
+							const fullyApplied = isFullyApplied(worktree.applied);
 							const facts = [
+								appliedStatus(tc, worktree.applied),
 								worktree.changedFiles > 0
 									? t("detail.worktrees.changed", { count: worktree.changedFiles })
 									: t("detail.worktrees.clean"),
@@ -187,7 +155,11 @@ export function ProjectWorktreesSection({ projectCwd }: { readonly projectCwd: s
 										<span
 											className={cn(
 												"min-w-0 truncate text-[11px]",
-												worktree.changedFiles > 0 ? "text-amber-600/80 dark:text-amber-400/80" : "text-muted-foreground/50",
+												fullyApplied
+													? "text-emerald-600/80 dark:text-emerald-400/80"
+													: worktree.changedFiles > 0
+														? "text-amber-600/80 dark:text-amber-400/80"
+														: "text-muted-foreground/50",
 											)}
 										>
 											{facts.join(" · ")}
@@ -225,6 +197,7 @@ export function ProjectWorktreesSection({ projectCwd }: { readonly projectCwd: s
 																worktreePath: worktree.path,
 																branch: worktree.branch,
 																projectCwd,
+																managed: worktree.managed,
 															}),
 													})
 												}
@@ -244,7 +217,7 @@ export function ProjectWorktreesSection({ projectCwd }: { readonly projectCwd: s
 												<>
 													<DropdownMenuSeparator />
 													<DropdownMenuItem
-														onSelect={() => remove(worktree)}
+														onSelect={() => void removeWorktree({ worktreePath: worktree.path, projectCwd })}
 														className="gap-2.5 text-destructive focus:text-destructive"
 													>
 														<span className="icon-[solar--trash-bin-minimalistic-linear] h-4 w-4 shrink-0" aria-hidden />

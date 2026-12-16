@@ -367,14 +367,6 @@
 			"newSession": "New session here",
 			"more": "More actions",
 			"remove": "Remove worktree",
-			"removeTitle": "Remove the worktree for {{branch}}?",
-			"removeMessage": "This deletes {{path}}. A branch Vetta created goes too if it has no new commits; branches with commits stay.",
-			"removeDirty": "{{count}} files have uncommitted changes, which will be lost.",
-			"removeSessions": "{{count}} sessions run in this worktree and won't open after it is removed.",
-			"removeConfirm": "Remove",
-			"removeFailed": "Couldn't remove the worktree",
-			"removed": "Worktree removed",
-			"removedWithBranch": "Removed the worktree and branch {{branch}}",
 			"created": "Created worktree {{branch}}"
 		}
 	},

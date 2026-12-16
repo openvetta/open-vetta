@@ -1,5 +1,5 @@
 import { isMac, isWindows } from "@shared/lib/platform";
-import { pathBasename } from "@shared/lib/utils";
+import { cn, pathBasename } from "@shared/lib/utils";
 import { confirmDialogAtom } from "@shared/store/atoms";
 import {
 	DropdownMenu,
@@ -14,6 +14,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { SessionWorktree } from "@/shared/worktrees-ipc";
 import { useApplyWorktree } from "./worktree-apply";
+import { appliedStatus, isFullyApplied, useRemoveWorktree } from "./worktree-cleanup";
 
 /** 会话运行目录所在的 worktree；不在 worktree 里时为 null。新建、删除、AI 改名后自动刷新。 */
 export function useSessionWorktree(cwd: string | null): {
@@ -70,6 +71,7 @@ export function WorktreeBadge({
 	const { t } = useTranslation("chat");
 	const setConfirm = useSetAtom(confirmDialogAtom);
 	const applyWorktree = useApplyWorktree();
+	const removeWorktree = useRemoveWorktree();
 	const [applying, setApplying] = useState(false);
 
 	const apply = useCallback(async () => {
@@ -79,6 +81,7 @@ export function WorktreeBadge({
 				worktreePath: worktree.worktreePath,
 				branch: worktree.branch,
 				projectCwd: worktree.projectCwd,
+				managed: worktree.managed,
 			});
 		} finally {
 			setApplying(false);
@@ -86,6 +89,7 @@ export function WorktreeBadge({
 	}, [applyWorktree, worktree]);
 
 	const branch = worktree.branch ?? t("newSession.worktree.detached");
+	const status = appliedStatus(t, worktree.applied);
 
 	return (
 		<DropdownMenu onOpenChange={(open) => open && onOpen?.()}>
@@ -110,6 +114,27 @@ export function WorktreeBadge({
 					<span className="truncate font-mono text-[11px] text-muted-foreground/70" title={worktree.worktreePath}>
 						{worktree.worktreePath}
 					</span>
+					{status ? (
+						<span
+							className={cn(
+								"mt-1 flex items-center gap-1 text-[12px]",
+								isFullyApplied(worktree.applied)
+									? "text-emerald-600 dark:text-emerald-400"
+									: "text-amber-600 dark:text-amber-400",
+							)}
+						>
+							<span
+								className={cn(
+									"h-3 w-3 shrink-0",
+									isFullyApplied(worktree.applied)
+										? "icon-[solar--check-circle-linear]"
+										: "icon-[solar--info-circle-linear]",
+								)}
+								aria-hidden
+							/>
+							{status}
+						</span>
+					) : null}
 				</DropdownMenuLabel>
 				<DropdownMenuSeparator />
 				<DropdownMenuItem
@@ -145,6 +170,20 @@ export function WorktreeBadge({
 						)}
 					</span>
 				</DropdownMenuItem>
+				{worktree.managed ? (
+					<>
+						<DropdownMenuSeparator />
+						<DropdownMenuItem
+							onSelect={() =>
+								void removeWorktree({ worktreePath: worktree.worktreePath, projectCwd: worktree.projectCwd })
+							}
+							className="gap-2.5 text-destructive focus:text-destructive"
+						>
+							<span className="icon-[solar--trash-bin-minimalistic-linear] h-4 w-4 shrink-0" aria-hidden />
+							<span className="text-[13px]">{t("worktreeCleanup.remove")}</span>
+						</DropdownMenuItem>
+					</>
+				) : null}
 			</DropdownMenuContent>
 		</DropdownMenu>
 	);

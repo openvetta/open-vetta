@@ -61,12 +61,23 @@ export interface PullRequestWorktree extends CreatedWorktree {
 	readonly reused: boolean;
 }
 
+/** 上一次把 worktree 应用到项目目录。 */
+export interface WorktreeApplied {
+	readonly at: number;
+	/** 应用之后 worktree 没再改过：它的改动全都在项目目录里了。 */
+	readonly current: boolean;
+	/** 那次应用留给人或 Agent 去合并的文件数。 */
+	readonly unresolved: number;
+}
+
 /** 项目详情页 worktree 管理区的一行。 */
 export interface WorktreeDetail extends WorktreeOption {
 	/** 未提交改动的文件数。 */
 	readonly changedFiles: number;
 	/** 它的分支上、项目目录当前分支没有的提交数；算不出时为 null。 */
 	readonly aheadCommits: number | null;
+	/** 从没应用过时为 null。 */
+	readonly applied: WorktreeApplied | null;
 }
 
 export interface PullRequestSummary {
@@ -95,6 +106,8 @@ export interface SessionWorktree {
 	readonly dirty: boolean;
 	/** 会话列在哪个 Vetta 项目下；不知道时是仓库的主检出目录。 */
 	readonly projectCwd: string;
+	/** 从没应用过时为 null。 */
+	readonly applied: WorktreeApplied | null;
 }
 
 /** `.vetta/worktrees.json` 要求的初始化，以及这一版是否已被用户允许执行。 */

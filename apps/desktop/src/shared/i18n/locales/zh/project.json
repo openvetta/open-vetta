@@ -391,14 +391,6 @@
 			"newSession": "在这里开新会话",
 			"more": "更多操作",
 			"remove": "删除 worktree",
-			"removeTitle": "删除 {{branch}} 的 worktree？",
-			"removeMessage": "会删除目录 {{path}}。Vetta 建的分支如果没有新提交会一起删除，有提交的保留。",
-			"removeDirty": "其中 {{count}} 个文件的改动还没提交，会一起丢失。",
-			"removeSessions": "有 {{count}} 个会话在这个 worktree 里运行，删除后这些会话打不开。",
-			"removeConfirm": "删除",
-			"removeFailed": "删除 worktree 失败",
-			"removed": "已删除 worktree",
-			"removedWithBranch": "已删除 worktree 和分支 {{branch}}",
 			"created": "已创建 worktree {{branch}}"
 		}
 	},

@@ -15,6 +15,8 @@ import { isInside } from "./worktree-model.js";
  *   and whether the branch still waits for a name from the first message.
  * - `approvedSetup`: per repository, the hash of the `.vetta/worktrees.json`
  *   the user allowed to run.
+ * - `applied`: per worktree, its last apply to the project directory: the tree it
+ *   applied, so a later look can tell whether the worktree changed since.
  */
 
 interface CreatedWorktree {
@@ -28,11 +30,20 @@ interface CreatedWorktree {
 	pullRequest?: number;
 }
 
+export interface AppliedRecord {
+	/** The worktree as a tree when it was applied. */
+	tree: string;
+	at: number;
+	/** Files the apply left for the user or an agent to merge. */
+	unresolved: number;
+}
+
 interface WorktreeStateFile {
 	version: 1;
 	sessions: Record<string, string>;
 	created: Record<string, CreatedWorktree>;
 	approvedSetup: Record<string, string>;
+	applied: Record<string, AppliedRecord>;
 }
 
 export function worktreesRoot(): string {
@@ -46,7 +57,7 @@ function statePath(): string {
 let cache: { path: string; state: WorktreeStateFile } | null = null;
 
 function empty(): WorktreeStateFile {
-	return { version: 1, sessions: {}, created: {}, approvedSetup: {} };
+	return { version: 1, sessions: {}, created: {}, approvedSetup: {}, applied: {} };
 }
 
 function record(value: unknown): Record<string, unknown> {
@@ -94,6 +105,23 @@ function load(): WorktreeStateFile {
 				Object.entries(record(raw.approvedSetup)).filter(
 					(entry): entry is [string, string] => typeof entry[1] === "string",
 				),
+			),
+			applied: Object.fromEntries(
+				Object.entries(record(raw.applied)).flatMap(([key, value]) => {
+					const item = record(value);
+					return typeof item.tree === "string" && typeof item.at === "number"
+						? [
+								[
+									key,
+									{
+										tree: item.tree,
+										at: item.at,
+										unresolved: typeof item.unresolved === "number" ? item.unresolved : 0,
+									},
+								],
+							]
+						: [];
+				}),
 			),
 		};
 	} catch {
@@ -167,7 +195,17 @@ export function autoNamedWorktreeOf(sessionCwd: string): string | undefined {
 export function forgetWorktree(worktreePath: string): void {
 	const state = load();
 	const { [resolve(worktreePath)]: _dropped, ...created } = state.created;
-	save({ ...state, created });
+	const { [resolve(worktreePath)]: _applied, ...applied } = state.applied;
+	save({ ...state, created, applied });
+}
+
+export function rememberApplied(worktreePath: string, applied: AppliedRecord): void {
+	const state = load();
+	save({ ...state, applied: { ...state.applied, [resolve(worktreePath)]: applied } });
+}
+
+export function appliedRecordOf(worktreePath: string): AppliedRecord | undefined {
+	return load().applied[resolve(worktreePath)];
 }
 
 export function approvedSetupHash(repo: string): string | undefined {

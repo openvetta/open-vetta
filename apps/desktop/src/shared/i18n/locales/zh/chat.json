@@ -1439,5 +1439,26 @@
 		"keep": "先留着",
 		"close": "关闭",
 		"failed": "没能删除会话"
+	},
+	"worktreeCleanup": {
+		"applied": "已应用到项目目录",
+		"appliedUnresolved": "已应用，{{count}} 个文件待合并",
+		"changedSinceApplied": "应用后又有改动",
+		"remove": "删除 worktree…",
+		"removeAction": "删除 worktree",
+		"afterApply": "worktree 里的改动都在项目目录里了，用不着的话可以把它删掉。",
+		"title": "删除 worktree「{{branch}}」？",
+		"message": "会删除目录 {{path}}。Vetta 建的分支如果没有新提交会一起删除，有提交的保留。",
+		"sessions": "在里面运行的 {{count}} 个会话也会一起删除：worktree 删了，它们就再也打不开了。",
+		"safe": "它的改动已经全部应用到项目目录，删掉不会丢。",
+		"unresolved": "上次应用有 {{count}} 个文件留待合并，它们在 worktree 里的版本会一起删掉。确认合并完了再删。",
+		"dirty": "里面有还没应用到项目目录的未提交改动，会一起丢掉。",
+		"confirm": "删除",
+		"confirmWithSessions": "删除 worktree 和会话",
+		"running": "worktree 里有会话正在运行，先停下再删除。",
+		"removed": "已删除 worktree",
+		"removedWithBranch": "已删除 worktree 和分支 {{branch}}",
+		"removedSessions": "一起删除了 {{count}} 个会话",
+		"failed": "删除 worktree 失败"
 	}
 }

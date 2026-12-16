@@ -16,6 +16,10 @@ const forgetConversations = vi.fn();
 const WORKTREE = "/home/.vetta/worktrees/repo/vetta-abc";
 // 运行在 Vetta 建的 worktree 里的会话，删除时可以顺带删 worktree（ADR-0172）。
 const removedWorktrees: string[] = [];
+let worktreeState: { dirty: boolean; applied: { at: number; current: boolean; unresolved: number } | null } = {
+	dirty: false,
+	applied: null,
+};
 vi.stubGlobal(
 	"window",
 	Object.assign(globalThis.window, {
@@ -23,7 +27,7 @@ vi.stubGlobal(
 			conversationTags: { forgetConversations },
 			worktrees: {
 				describeSession: async (cwd: string) =>
-					cwd === WORKTREE ? { worktreePath: WORKTREE, branch: "vetta/abc", managed: true, dirty: false } : null,
+					cwd === WORKTREE ? { worktreePath: WORKTREE, branch: "vetta/abc", managed: true, ...worktreeState } : null,
 				remove: async (path: string) => {
 					removedWorktrees.push(path);
 					return { branchDeleted: true };
@@ -104,5 +108,28 @@ describe("useProjectsPanelMenusModel", () => {
 		await act(async () => store.get(confirmDialogAtom)?.onConfirm(true));
 		expect(deleted).toEqual([worktreeSession]);
 		await vi.waitFor(() => expect(removedWorktrees).toEqual([WORKTREE]));
+	});
+
+	it("ticks removing the worktree when its uncommitted changes were all applied, and not before", async () => {
+		const checkboxFor = async (state: typeof worktreeState) => {
+			worktreeState = state;
+			const store = createStore();
+			const wrapper = ({ children }: PropsWithChildren): JSX.Element => <Provider store={store}>{children}</Provider>;
+			const { result, unmount } = renderHook(() => useProjectsPanelMenusModel(model(vi.fn())), { wrapper });
+			act(() => result.current.actions.deleteSession(worktreeSession));
+			await vi.waitFor(() => expect(store.get(confirmDialogAtom)?.checkbox).toBeDefined());
+			unmount();
+			return store.get(confirmDialogAtom)?.checkbox;
+		};
+
+		expect(await checkboxFor({ dirty: true, applied: { at: 1, current: true, unresolved: 0 } })).toEqual({
+			label: "sidebar.dialogs.deleteWorktree",
+			checked: true,
+		});
+		expect(await checkboxFor({ dirty: true, applied: { at: 1, current: false, unresolved: 0 } })).toEqual({
+			label: "sidebar.dialogs.deleteWorktreeDirty",
+			checked: false,
+		});
+		worktreeState = { dirty: false, applied: null };
 	});
 });

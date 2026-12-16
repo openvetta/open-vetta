@@ -1447,5 +1447,26 @@
 		"keep": "Keep it for now",
 		"close": "Close",
 		"failed": "Couldn't delete the conversation"
+	},
+	"worktreeCleanup": {
+		"applied": "Applied to the project directory",
+		"appliedUnresolved": "Applied, {{count}} files left to merge",
+		"changedSinceApplied": "Changed since it was applied",
+		"remove": "Remove worktree…",
+		"removeAction": "Remove worktree",
+		"afterApply": "Everything in the worktree is in the project directory now. Remove it if you no longer need it.",
+		"title": "Remove the worktree {{branch}}?",
+		"message": "This deletes {{path}}. A branch Vetta created goes too if it has no new commits; branches with commits stay.",
+		"sessions": "The {{count}} sessions that run in it are deleted too: they can't open once the worktree is gone.",
+		"safe": "Its changes are all in the project directory, so nothing is lost.",
+		"unresolved": "The last apply left {{count}} files to merge, and their worktree versions go with it. Remove it once the merge is done.",
+		"dirty": "It has uncommitted changes that weren't applied to the project directory. They will be lost.",
+		"confirm": "Remove",
+		"confirmWithSessions": "Remove worktree and sessions",
+		"running": "A session in this worktree is running. Stop it before removing the worktree.",
+		"removed": "Worktree removed",
+		"removedWithBranch": "Removed the worktree and branch {{branch}}",
+		"removedSessions": "Deleted {{count}} sessions with it",
+		"failed": "Couldn't remove the worktree"
 	}
 }

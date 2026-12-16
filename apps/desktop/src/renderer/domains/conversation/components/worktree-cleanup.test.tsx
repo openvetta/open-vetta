@@ -1,0 +1,185 @@
+// @vitest-environment jsdom
+import { act, cleanup, renderHook } from "@testing-library/react";
+import { activeSessionAtom, confirmDialogAtom, sessionsMapAtom } from "@shared/store/atoms";
+import { toastsAtom } from "@shared/store/toast-atoms";
+import { getDefaultStore } from "jotai";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { ApplyToProjectResult, SessionWorktree } from "@/shared/worktrees-ipc";
+import { useApplyWorktree } from "./worktree-apply";
+import { useRemoveWorktree } from "./worktree-cleanup";
+
+vi.mock("react-i18next", () => ({
+	useTranslation: () => ({
+		t: (key: string, values?: Record<string, unknown>) =>
+			values ? `${key} ${Object.values(values).join(" ")}` : key,
+	}),
+}));
+
+const navigations: unknown[] = [];
+vi.mock("@tanstack/react-router", () => ({
+	useNavigate: () => (options: unknown) => {
+		navigations.push(options);
+		return Promise.resolve();
+	},
+}));
+
+const PROJECT = "/work/widgets";
+const WORKTREE = "/home/.vetta/worktrees/widgets-1/vetta-login";
+const IN_WORKTREE = "/s/login.jsonl";
+const IN_SUBDIR = "/s/login-api.jsonl";
+const IN_PROJECT = "/s/main.jsonl";
+
+const worktree = (patch: Partial<SessionWorktree> = {}): SessionWorktree => ({
+	worktreePath: WORKTREE,
+	branch: "vetta/login",
+	managed: true,
+	dirty: false,
+	projectCwd: PROJECT,
+	applied: null,
+	...patch,
+});
+
+function mockApi(state: SessionWorktree, options: { running?: string[]; apply?: ApplyToProjectResult } = {}) {
+	const done: string[] = [];
+	Object.defineProperty(window, "vetta", {
+		configurable: true,
+		value: {
+			config: { get: async () => ({ projects: [], archivedProjects: [] }), onProjectsChanged: () => () => {} },
+			conversationTags: { forgetConversations: async () => undefined },
+			im: { onSessionChanged: () => () => {} },
+			session: {
+				delete: async (path: string) => {
+					done.push(`delete ${path}`);
+				},
+				listRunning: async () => options.running ?? [],
+				listSessions: async () => [],
+				onSessionsChanged: () => () => {},
+			},
+			worktrees: {
+				describeSession: async () => state,
+				remove: async (path: string, flags?: { force?: boolean }) => {
+					done.push(`remove ${path} force=${flags?.force === true}`);
+					return { branchDeleted: true };
+				},
+				applyToProject: async () => options.apply,
+			},
+		},
+	});
+	return { done };
+}
+
+const store = getDefaultStore();
+
+beforeEach(() => {
+	navigations.length = 0;
+	store.set(confirmDialogAtom, null);
+	store.set(toastsAtom, []);
+	store.set(activeSessionAtom, null);
+	store.set(
+		sessionsMapAtom,
+		new Map([
+			[
+				PROJECT,
+				[
+					{ id: "a", path: IN_WORKTREE, cwd: WORKTREE, firstMessage: "login", modifiedAt: 1 },
+					{ id: "b", path: IN_SUBDIR, cwd: `${WORKTREE}/api`, firstMessage: "api", modifiedAt: 2 },
+					{ id: "c", path: IN_PROJECT, cwd: PROJECT, firstMessage: "main", modifiedAt: 3 },
+				],
+			],
+		]),
+	);
+});
+afterEach(cleanup);
+
+async function askToRemove(): Promise<void> {
+	const { result } = renderHook(() => useRemoveWorktree());
+	await act(() => result.current({ worktreePath: WORKTREE, projectCwd: PROJECT }));
+}
+
+describe("removing a worktree when done with it", () => {
+	it("says nothing is lost once everything was applied, and takes its sessions with it", async () => {
+		const { done } = mockApi(worktree({ dirty: true, applied: { at: 1, current: true, unresolved: 0 } }));
+		await askToRemove();
+
+		const dialog = store.get(confirmDialogAtom);
+		expect(dialog?.message).toContain("worktreeCleanup.sessions 2");
+		expect(dialog?.message).toContain("worktreeCleanup.safe");
+		expect(dialog?.message).not.toContain("worktreeCleanup.dirty");
+		expect(dialog?.confirmLabel).toBe("worktreeCleanup.confirmWithSessions");
+		expect(done).toEqual([]);
+
+		await act(async () => dialog?.onConfirm(false));
+
+		await vi.waitFor(() =>
+			expect(done).toEqual([`remove ${WORKTREE} force=true`, `delete ${IN_WORKTREE}`, `delete ${IN_SUBDIR}`]),
+		);
+		expect(store.get(sessionsMapAtom).get(PROJECT)?.map((session) => session.path)).toEqual([IN_PROJECT]);
+		expect(store.get(toastsAtom).at(-1)?.message).toBe("worktreeCleanup.removedSessions 2");
+	});
+
+	it("warns about changes not yet applied, and about files an apply left to merge", async () => {
+		mockApi(worktree({ dirty: true }));
+		await askToRemove();
+		expect(store.get(confirmDialogAtom)?.message).toContain("worktreeCleanup.dirty");
+
+		mockApi(worktree({ dirty: true, applied: { at: 1, current: false, unresolved: 0 } }));
+		await askToRemove();
+		expect(store.get(confirmDialogAtom)?.message).toContain("worktreeCleanup.dirty");
+
+		mockApi(worktree({ applied: { at: 1, current: true, unresolved: 3 } }));
+		await askToRemove();
+		expect(store.get(confirmDialogAtom)?.message).toContain("worktreeCleanup.unresolved 3");
+	});
+
+	it("leaves a worktree alone while one of its sessions is running", async () => {
+		const { done } = mockApi(worktree(), { running: [IN_SUBDIR] });
+		await askToRemove();
+
+		expect(store.get(confirmDialogAtom)).toBeNull();
+		expect(store.get(toastsAtom).at(-1)?.message).toBe("worktreeCleanup.running");
+		expect(done).toEqual([]);
+	});
+
+	it("goes back to the project when the conversation on screen was in it", async () => {
+		mockApi(worktree());
+		store.set(activeSessionAtom, { cwd: WORKTREE, runtimeId: "runtime-1", sessionPath: IN_WORKTREE });
+		await askToRemove();
+
+		await act(async () => store.get(confirmDialogAtom)?.onConfirm(false));
+
+		await vi.waitFor(() =>
+			expect(navigations).toEqual([{ to: "/new-session/$cwd", params: { cwd: encodeURIComponent(PROJECT) } }]),
+		);
+		expect(store.get(activeSessionAtom)).toBeNull();
+	});
+
+	it("offers to remove the worktree right after a clean apply", async () => {
+		mockApi(worktree({ applied: { at: 1, current: true, unresolved: 0 } }), {
+			apply: { projectRoot: PROJECT, applied: ["app.ts"], conflicts: [], unmerged: [], skipped: [] },
+		});
+		const { result } = renderHook(() => useApplyWorktree());
+
+		await act(() => result.current({ worktreePath: WORKTREE, branch: "vetta/login", projectCwd: PROJECT, managed: true }));
+
+		const toast = store.get(toastsAtom).at(-1);
+		expect(toast?.title).toBe("worktreeBadge.applied 1");
+		expect(toast?.action?.label).toBe("worktreeCleanup.removeAction");
+		expect(store.get(confirmDialogAtom)).toBeNull();
+
+		await act(async () => toast?.action?.onClick());
+
+		await vi.waitFor(() => expect(store.get(confirmDialogAtom)?.message).toContain("worktreeCleanup.safe"));
+	});
+
+	it("does not offer removal while conflicts are being handed to an agent", async () => {
+		mockApi(worktree(), {
+			apply: { projectRoot: PROJECT, applied: ["app.ts"], conflicts: ["web.ts"], unmerged: [], skipped: [] },
+		});
+		const { result } = renderHook(() => useApplyWorktree());
+
+		await act(() => result.current({ worktreePath: WORKTREE, branch: "vetta/login", projectCwd: PROJECT, managed: true }));
+
+		expect(store.get(confirmDialogAtom)?.confirmLabel).toBe("worktreeBadge.resolveWithAgent");
+		expect(store.get(toastsAtom).some((toast) => toast.action)).toBe(false);
+	});
+});

@@ -26,12 +26,14 @@ import {
 	type WorktreeEntry,
 } from "./worktree-model.js";
 import {
+	appliedRecordOf,
 	approvedSetupHash,
 	approveSetup,
 	autoNamedWorktreeOf,
 	createdWorktree,
 	forgetWorktree,
 	projectCwdForWorktreeSession,
+	rememberApplied,
 	rememberCreatedWorktree,
 	rememberWorktreeSession,
 	updateCreatedWorktree,
@@ -341,6 +343,29 @@ export interface SessionWorktree {
 	dirty: boolean;
 	/** The Vetta project the session is listed under; the repository's main checkout when not known. */
 	projectCwd: string;
+	applied: WorktreeApplied | null;
+}
+
+/** The last time a worktree was applied to the project directory. */
+export interface WorktreeApplied {
+	at: number;
+	/** Nothing in the worktree changed since: everything it holds is in the project directory. */
+	current: boolean;
+	/** Files that apply left to merge by hand or by an agent. */
+	unresolved: number;
+}
+
+/** Null when the worktree was never applied. */
+async function appliedStateOf(worktree: string): Promise<WorktreeApplied | null> {
+	const applied = appliedRecordOf(worktree);
+	if (!applied) return null;
+	const temp = await mkdtemp(join(tmpdir(), "vetta-worktree-state-"));
+	try {
+		const tree = await snapshotTree(worktree, temp).catch(() => null);
+		return { at: applied.at, current: tree === applied.tree, unresolved: applied.unresolved };
+	} finally {
+		await rm(temp, { recursive: true, force: true });
+	}
 }
 
 /** The worktree a session runs in; null when it runs in a repository's main checkout or outside Git. */
@@ -355,6 +380,7 @@ export async function describeSessionWorktree(sessionCwd: string): Promise<Sessi
 		managed: isInside(managedRoot(), checkout.toplevel),
 		dirty: status.code !== 0 || status.stdout.trim() !== "",
 		projectCwd: projectCwdForWorktreeSession(sessionCwd) ?? checkout.main,
+		applied: await appliedStateOf(checkout.toplevel),
 	};
 }
 
@@ -598,9 +624,15 @@ export async function applyWorktreeToProject(worktreePath: string): Promise<Appl
 			await writeFile(target, merged.stdout);
 			(merged.code === 0 ? result.applied : result.conflicts).push(change.path);
 		}
+		rememberApplied(worktree, {
+			tree,
+			at: Date.now(),
+			unresolved: result.conflicts.length + result.unmerged.length,
+		});
 	} finally {
 		await rm(temp, { recursive: true, force: true });
 	}
+	notifyChanged();
 	return result;
 }
 
@@ -610,6 +642,7 @@ export interface WorktreeDetail extends WorktreeOption {
 	changedFiles: number;
 	/** Commits on its branch that the project directory's branch does not have; null when unknown. */
 	aheadCommits: number | null;
+	applied: WorktreeApplied | null;
 }
 
 /** Every worktree of the project's repository besides the project directory, with its state. */
@@ -627,6 +660,7 @@ export async function describeWorktreeDetails(projectCwd: string): Promise<Workt
 				...option,
 				changedFiles: status.code === 0 ? status.stdout.split("\n").filter(Boolean).length : 0,
 				aheadCommits: ahead?.code === 0 ? Number.parseInt(ahead.stdout.trim(), 10) : null,
+				applied: await appliedStateOf(option.path),
 			};
 		}),
 	);

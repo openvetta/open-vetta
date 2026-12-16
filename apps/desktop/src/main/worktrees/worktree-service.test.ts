@@ -122,6 +122,7 @@ describe("worktrees of a project", () => {
 			managed: true,
 			dirty: false,
 			projectCwd: repo,
+			applied: null,
 		});
 		write(join(created.worktreePath, "app.ts"), "changed\n");
 		expect((await describeSessionWorktree(created.worktreePath))?.dirty).toBe(true);
@@ -282,6 +283,47 @@ describe("applying a worktree to the project directory", () => {
 		expect(result.conflicts).toEqual([]);
 		expect(result.unmerged).toEqual(["logo.bin"]);
 		expect(read(join(repo, "logo.bin"))).toBe("\0project");
+	});
+});
+
+describe("remembering a worktree was applied", () => {
+	it("knows a worktree is all in the project directory until it changes again", async () => {
+		const created = await createProjectWorktree({ projectCwd: repo, branch: "vetta/applied1" });
+		const wt = created.worktreePath;
+		expect((await describeSessionWorktree(created.sessionCwd))?.applied).toBeNull();
+		write(join(wt, "app.ts"), "one\ntwo\nthree\nfour\nFIVE\n");
+
+		await applyWorktreeToProject(wt);
+
+		expect((await describeSessionWorktree(created.sessionCwd))?.applied).toMatchObject({
+			current: true,
+			unresolved: 0,
+		});
+		// Committing what was applied changes nothing it holds.
+		git(wt, "commit", "-am", "same content");
+		expect((await describeWorktreeDetails(repo))?.find((item) => item.path === wt)?.applied?.current).toBe(true);
+
+		write(join(wt, "later.ts"), "after the apply\n");
+		expect((await describeSessionWorktree(created.sessionCwd))?.applied).toMatchObject({ current: false });
+	});
+
+	it("counts the files an apply left to merge, and forgets it all with the worktree", async () => {
+		const created = await createProjectWorktree({ projectCwd: repo, branch: "vetta/applied2" });
+		write(join(created.worktreePath, "app.ts"), "from the worktree\n");
+		write(join(repo, "app.ts"), "from the project\n");
+
+		await applyWorktreeToProject(created.worktreePath);
+
+		expect((await describeSessionWorktree(created.sessionCwd))?.applied).toMatchObject({
+			current: true,
+			unresolved: 1,
+		});
+		await removeManagedWorktree(created.worktreePath, true);
+		resetWorktreeStateCache();
+		const state = JSON.parse(read(join(scratch, "home", "worktrees", "state.json"))) as {
+			applied: Record<string, unknown>;
+		};
+		expect(Object.keys(state.applied)).toEqual([]);
 	});
 });
 

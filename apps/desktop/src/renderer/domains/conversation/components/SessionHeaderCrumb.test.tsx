@@ -39,11 +39,21 @@ function mockApi(
 	Object.defineProperty(window, "vetta", {
 		configurable: true,
 		value: {
+			config: { get: async () => ({ projects: [], archivedProjects: [] }), onProjectsChanged: () => () => {} },
+			im: { onSessionChanged: () => () => {} },
+			session: { listRunning: async () => [], listSessions: async () => [], onSessionsChanged: () => () => {} },
 			worktrees: {
 				describeSession: async (cwd: string) => {
 					described.push(cwd);
 					return cwd === WORKTREE
-						? { worktreePath: WORKTREE, branch, managed: true, dirty: true, projectCwd: PROJECT }
+						? {
+								worktreePath: WORKTREE,
+								branch,
+								managed: true,
+								dirty: true,
+								projectCwd: PROJECT,
+								applied: { at: 1, current: true, unresolved: 0 },
+							}
 						: null;
 				},
 				onChanged: (listener: () => void) => {
@@ -139,6 +149,23 @@ describe("the project and worktree crumb before the session title", () => {
 
 		expect(await screen.findByText("vetta-abc")).toBeDefined();
 		expect(screen.getByTitle(WORKTREE).textContent).toBe(WORKTREE);
+	});
+
+	it("tells in the branch menu that the worktree is all applied, and removes it from there", async () => {
+		mockApi();
+		const store = createStore();
+		render(
+			<Provider store={store}>
+				<Header cwd={WORKTREE} />
+			</Provider>,
+		);
+		await userEvent.click(await screen.findByRole("button", { name: "worktreeBadge.title vetta/abc" }));
+
+		expect(await screen.findByText("worktreeCleanup.applied")).toBeDefined();
+		await userEvent.click(screen.getByText("worktreeCleanup.remove"));
+
+		await vi.waitFor(() => expect(store.get(confirmDialogAtom)?.title).toBe("worktreeCleanup.title vetta/abc"));
+		expect(store.get(confirmDialogAtom)?.message).toContain("worktreeCleanup.safe");
 	});
 
 	it("puts the branch between the project and the title for a worktree session", async () => {

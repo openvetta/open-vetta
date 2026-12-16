@@ -33,6 +33,7 @@ const MANAGED: WorktreeDetail = {
 	sessionCwd: "/home/.vetta/worktrees/repo/feature-login",
 	changedFiles: 2,
 	aheadCommits: 3,
+	applied: { at: 1, current: true, unresolved: 0 },
 };
 const EXTERNAL: WorktreeDetail = {
 	path: "/elsewhere/hotfix",
@@ -41,6 +42,7 @@ const EXTERNAL: WorktreeDetail = {
 	sessionCwd: "/elsewhere/hotfix",
 	changedFiles: 0,
 	aheadCommits: 0,
+	applied: null,
 };
 const INFO: ProjectWorktrees = {
 	toplevel: PROJECT,
@@ -57,8 +59,27 @@ function mockApi(info: ProjectWorktrees | null) {
 	Object.defineProperty(window, "vetta", {
 		configurable: true,
 		value: {
+			config: { get: async () => ({ projects: [], archivedProjects: [] }), onProjectsChanged: () => () => {} },
+			conversationTags: { forgetConversations: async () => undefined },
+			im: { onSessionChanged: () => () => {} },
+			session: {
+				delete: async (path: string) => {
+					done.push(`delete ${path}`);
+				},
+				listRunning: async () => [],
+				listSessions: async () => [],
+				onSessionsChanged: () => () => {},
+			},
 			worktrees: {
 				describeProject: async () => info,
+				describeSession: async (path: string) => ({
+					worktreePath: path,
+					branch: MANAGED.branch,
+					managed: true,
+					dirty: true,
+					projectCwd: PROJECT,
+					applied: MANAGED.applied,
+				}),
 				describeDetails: async () => (info ? details : null),
 				onChanged: (listener: () => void) => {
 					listeners.add(listener);
@@ -85,7 +106,15 @@ function mockApi(info: ProjectWorktrees | null) {
 function renderSection(store = createStore()) {
 	store.set(
 		sessionsMapAtom,
-		new Map([[PROJECT, [{ cwd: MANAGED.sessionCwd } as SessionInfo, { cwd: PROJECT } as SessionInfo]]]),
+		new Map([
+			[
+				PROJECT,
+				[
+					{ path: "/s/in-worktree.jsonl", cwd: MANAGED.sessionCwd } as SessionInfo,
+					{ path: "/s/in-project.jsonl", cwd: PROJECT } as SessionInfo,
+				],
+			],
+		]),
 	);
 	render(
 		<Provider store={store}>
@@ -121,6 +150,7 @@ describe("the worktrees on a project's page", () => {
 		const store = renderSection();
 
 		const row = await screen.findByRole("button", { name: "detail.worktrees.newSession: feature/login" });
+		expect(row.textContent).toContain("worktreeCleanup.applied");
 		expect(row.textContent).toContain("detail.worktrees.changed 2");
 		expect(row.textContent).toContain("detail.worktrees.ahead 3");
 		expect(row.textContent).toContain("detail.worktrees.sessions 1");
@@ -137,7 +167,7 @@ describe("the worktrees on a project's page", () => {
 		expect(navigations).toEqual([{ to: "/new-session/$cwd", params: { cwd: encodeURIComponent(PROJECT) } }]);
 	});
 
-	it("removes a worktree Vetta made after warning about its changes and sessions", async () => {
+	it("removes a worktree Vetta made together with its sessions, saying its changes are safe once applied", async () => {
 		const { done } = mockApi(INFO);
 		const store = renderSection();
 		const menus = await screen.findAllByRole("button", { name: "detail.worktrees.more" });
@@ -148,14 +178,15 @@ describe("the worktrees on a project's page", () => {
 
 		await userEvent.click(menus[0]);
 		await userEvent.click(await screen.findByText("detail.worktrees.remove"));
+		await vi.waitFor(() => expect(store.get(confirmDialogAtom)).not.toBeNull());
 		const dialog = store.get(confirmDialogAtom);
-		expect(dialog?.message).toContain("detail.worktrees.removeDirty 2");
-		expect(dialog?.message).toContain("detail.worktrees.removeSessions 1");
+		expect(dialog?.message).toContain("worktreeCleanup.safe");
+		expect(dialog?.message).toContain("worktreeCleanup.sessions 1");
 		expect(done).toEqual([]);
 
 		await act(async () => dialog?.onConfirm(false));
 
-		expect(done).toEqual([`remove ${MANAGED.path} force=true`]);
+		await vi.waitFor(() => expect(done).toEqual([`remove ${MANAGED.path} force=true`, "delete /s/in-worktree.jsonl"]));
 		await vi.waitFor(() =>
 			expect(screen.queryByRole("button", { name: "detail.worktrees.newSession: feature/login" })).toBeNull(),
 		);

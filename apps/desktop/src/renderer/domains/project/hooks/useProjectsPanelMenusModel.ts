@@ -1,3 +1,4 @@
+import { isFullyApplied } from "@domains/conversation/components/worktree-cleanup";
 import type { Project, SessionContextMenuSession } from "@shared/store/atoms";
 import {
 	automationSessionLinksAtom,
@@ -86,16 +87,13 @@ export function useProjectsPanelMenusModel(model: ProjectsPanelModel) {
 					.then((found) => {
 						if (!found) return;
 						worktree = found;
-						const label = t(
-							found.dirty ? "sidebar.dialogs.deleteWorktreeDirty" : "sidebar.dialogs.deleteWorktree",
-							{
-								branch: found.branch ?? found.worktreePath,
-							},
-						);
+						// 改动已全部应用到项目目录的 worktree，有未提交的文件也不会丢，照常默认勾上。
+						const loses = found.dirty && !isFullyApplied(found.applied);
+						const label = t(loses ? "sidebar.dialogs.deleteWorktreeDirty" : "sidebar.dialogs.deleteWorktree", {
+							branch: found.branch ?? found.worktreePath,
+						});
 						setConfirm((current) =>
-							current?.onConfirm === onConfirm
-								? { ...current, checkbox: { label, checked: !found.dirty } }
-								: current,
+							current?.onConfirm === onConfirm ? { ...current, checkbox: { label, checked: !loses } } : current,
 						);
 					});
 			},
