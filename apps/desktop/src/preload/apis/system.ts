@@ -41,6 +41,7 @@ export function createSystemApi(
 			selectFolders: () => ipc.invoke("vetta:dialog:select-folders"),
 			selectImages: () => ipc.invoke("vetta:dialog:select-images"),
 			selectFiles: (defaultPath) => ipc.invoke("vetta:dialog:select-files", defaultPath),
+			selectFile: (options) => ipc.invoke("vetta:dialog:select-file", options),
 			openFileContents: (options) => ipc.invoke("vetta:dialog:open-file-contents", options),
 			saveHtml: (defaultFileName, content) => ipc.invoke("vetta:dialog:save-html", defaultFileName, content),
 			saveData: (defaultFileName, content, encoding, options) =>

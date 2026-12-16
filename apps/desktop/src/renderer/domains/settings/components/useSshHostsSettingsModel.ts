@@ -1,8 +1,16 @@
-import type { SshHostFormInput, SshHostProbe, SshHostSummary, WslDistroInfo } from "@preload/api-types/ssh";
+import type {
+	IdentityFileError,
+	IdentityFileInspection,
+	SshHostFormInput,
+	SshHostProbe,
+	SshHostSummary,
+	WslDistroInfo,
+} from "@preload/api-types/ssh";
 import { confirmDialogAtom } from "@shared/store/atoms";
 import { useSetAtom } from "jotai";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { IDENTITY_FILE_EXTENSIONS } from "@/shared/ssh-identity-file";
 
 export interface SshHostFormState {
 	/** 主机种类：SSH 主机，或本机的一个 WSL 发行版（ADR-0169）。 */
@@ -27,6 +35,25 @@ export interface SshHostRowMessage {
 	/** 原始 stderr。默认折叠——它对定位问题有用，但不该当作首行文案。 */
 	details?: string;
 }
+
+/** 私钥路径检查后给用户看的单行反馈。 */
+export interface SshIdentityFileFeedback {
+	tone: "muted" | "warning" | "error";
+	text: string;
+}
+
+type IdentityFileStatus =
+	| { kind: "idle" }
+	| { kind: "checking" }
+	| { kind: "done"; inspection: IdentityFileInspection };
+
+const IDENTITY_FILE_ERROR_KEY = {
+	empty: "sshIdentityFileErrorEmpty",
+	invalid: "sshIdentityFileErrorInvalid",
+	"not-found": "sshIdentityFileErrorNotFound",
+	"not-a-file": "sshIdentityFileErrorNotAFile",
+	unreadable: "sshIdentityFileErrorUnreadable",
+} as const satisfies Record<IdentityFileError, string>;
 
 export interface SshHostsSettingsLabels {
 	title: string;
@@ -66,6 +93,10 @@ export interface SshHostsSettingsLabels {
 	fieldPort: string;
 	fieldIdentityFile: string;
 	fieldIdentityFileHint: string;
+	identityFilePick: string;
+	identityFileDialogTitle: string;
+	identityFileFilterPrivateKey: string;
+	identityFileFilterAll: string;
 	authKey: string;
 	authPassword: string;
 	fieldPassword: string;
@@ -91,6 +122,10 @@ export interface SshHostsSettingsModel {
 	form: SshHostFormState;
 	saving: boolean;
 	formError: string | null;
+	/** 私钥路径检查结果的就地提示；只作提示，不阻止保存。 */
+	identityFileFeedback: SshIdentityFileFeedback | null;
+	/** 原生文件选择框打开期间为 true，按钮据此禁用，避免重复弹框。 */
+	identityFilePicking: boolean;
 	/** 正在测试的主机 id。按行记录而不是全局布尔，多台主机可各自独立测试。 */
 	testingId: string | null;
 	rowMessage: Readonly<Record<string, SshHostRowMessage>>;
@@ -105,6 +140,10 @@ export interface SshHostsSettingsModel {
 		cancelEdit: () => void;
 		setForm: (patch: Partial<SshHostFormState>) => void;
 		submit: () => Promise<void>;
+		/** 打开原生单选文件框挑私钥；取消保留原值，选中后立刻检查可用性与权限。 */
+		pickIdentityFile: () => Promise<void>;
+		/** 按当前输入重新检查私钥路径（手动输入框失焦时调用）。 */
+		inspectIdentityFile: () => Promise<void>;
 		test: (host: SshHostSummary) => Promise<void>;
 		remove: (host: SshHostSummary) => void;
 		importFromConfig: () => Promise<void>;
@@ -133,6 +172,10 @@ export function useSshHostsSettingsModel(): SshHostsSettingsModel {
 	const [form, setFormState] = useState<SshHostFormState>(EMPTY_FORM);
 	const [saving, setSaving] = useState(false);
 	const [formError, setFormError] = useState<string | null>(null);
+	const [identityFilePicking, setIdentityFilePicking] = useState(false);
+	const [identityFileStatus, setIdentityFileStatus] = useState<IdentityFileStatus>({ kind: "idle" });
+	// 连续输入/失焦会并发多次检查，只采纳最后一次发起的结果。
+	const inspectSeqRef = useRef(0);
 	const [testingId, setTestingId] = useState<string | null>(null);
 	const [rowMessage, setRowMessage] = useState<Record<string, SshHostRowMessage>>({});
 	const [importing, setImporting] = useState(false);
@@ -185,31 +228,94 @@ export function useSshHostsSettingsModel(): SshHostsSettingsModel {
 	);
 
 	const startAdd = useCallback(() => {
+		inspectSeqRef.current += 1;
 		setFormState(EMPTY_FORM);
 		setFormError(null);
+		setIdentityFileStatus({ kind: "idle" });
 		setEditingId("new");
 	}, []);
 
-	const startEdit = useCallback((host: SshHostSummary) => {
-		const kind = host.kind === "wsl" ? "wsl" : "ssh";
-		setFormState({
-			kind,
-			distro: kind === "wsl" ? host.target : "",
-			label: host.label,
-			...splitTarget(kind === "wsl" ? "" : host.target),
-			port: host.port === undefined ? "" : String(host.port),
-			identityFile: host.identityFile ?? "",
-			authMethod: host.authMethod ?? "key",
-			password: "",
-		});
-		setFormError(null);
-		setEditingId(host.id);
+	/**
+	 * 异步检查私钥路径：只在主进程做 stat/access，不读内容；空串直接回到未检查状态。
+	 * 无权限、不存在、不是普通文件、POSIX 权限过宽都由检查结果区分，界面只负责展示。
+	 */
+	const inspectIdentityPath = useCallback(async (raw: string) => {
+		const seq = ++inspectSeqRef.current;
+		const value = raw.trim();
+		if (value.length === 0) {
+			setIdentityFileStatus({ kind: "idle" });
+			return;
+		}
+		setIdentityFileStatus({ kind: "checking" });
+		try {
+			const inspection = await window.vetta.ssh.inspectIdentityFile(value);
+			if (seq !== inspectSeqRef.current) return;
+			setIdentityFileStatus({ kind: "done", inspection });
+		} catch {
+			if (seq !== inspectSeqRef.current) return;
+			// 检查通道自身失败（如 IPC 中断）：按不可读提示，不动用户输入。
+			setIdentityFileStatus({
+				kind: "done",
+				inspection: { ok: false, resolvedPath: value, error: "unreadable" },
+			});
+		}
 	}, []);
 
+	const startEdit = useCallback(
+		(host: SshHostSummary) => {
+			const kind = host.kind === "wsl" ? "wsl" : "ssh";
+			inspectSeqRef.current += 1;
+			setFormState({
+				kind,
+				distro: kind === "wsl" ? host.target : "",
+				label: host.label,
+				...splitTarget(kind === "wsl" ? "" : host.target),
+				port: host.port === undefined ? "" : String(host.port),
+				identityFile: host.identityFile ?? "",
+				authMethod: host.authMethod ?? "key",
+				password: "",
+			});
+			setFormError(null);
+			setEditingId(host.id);
+			if (host.identityFile?.trim()) void inspectIdentityPath(host.identityFile);
+			else setIdentityFileStatus({ kind: "idle" });
+		},
+		[inspectIdentityPath],
+	);
+
 	const cancelEdit = useCallback(() => {
+		inspectSeqRef.current += 1;
 		setEditingId(null);
 		setFormError(null);
+		setIdentityFileStatus({ kind: "idle" });
 	}, []);
+
+	/** 打开原生单选文件对话框选私钥；取消时保留原输入与已有提示。 */
+	const pickIdentityFile = useCallback(async () => {
+		if (editingId === null || identityFilePicking) return;
+		setIdentityFilePicking(true);
+		try {
+			const selected = await window.vetta.dialog.selectFile({
+				title: t("sshIdentityFileDialogTitle"),
+				defaultPath: form.identityFile.trim() || undefined,
+				filters: [
+					{ name: t("sshIdentityFileFilterPrivateKey"), extensions: [...IDENTITY_FILE_EXTENSIONS] },
+					{ name: t("sshIdentityFileFilterAll"), extensions: ["*"] },
+				],
+			});
+			if (selected === null) return;
+			setForm({ identityFile: selected });
+			await inspectIdentityPath(selected);
+		} catch (error) {
+			setFormError(toMessage(error));
+		} finally {
+			setIdentityFilePicking(false);
+		}
+	}, [editingId, form.identityFile, identityFilePicking, inspectIdentityPath, setForm, t]);
+
+	const inspectIdentityFile = useCallback(async () => {
+		await inspectIdentityPath(form.identityFile);
+	}, [form.identityFile, inspectIdentityPath]);
 
 	const submit = useCallback(async () => {
 		if (editingId === null) return;
@@ -357,6 +463,10 @@ export function useSshHostsSettingsModel(): SshHostsSettingsModel {
 			fieldPort: t("sshFieldPort"),
 			fieldIdentityFile: t("sshFieldIdentityFile"),
 			fieldIdentityFileHint: t("sshFieldIdentityFileHint"),
+			identityFilePick: t("sshIdentityFilePick"),
+			identityFileDialogTitle: t("sshIdentityFileDialogTitle"),
+			identityFileFilterPrivateKey: t("sshIdentityFileFilterPrivateKey"),
+			identityFileFilterAll: t("sshIdentityFileFilterAll"),
 			authKey: t("sshAuthKey"),
 			authPassword: t("sshAuthPassword"),
 			fieldPassword: t("sshFieldPassword"),
@@ -376,6 +486,19 @@ export function useSshHostsSettingsModel(): SshHostsSettingsModel {
 		[t],
 	);
 
+	const identityFileFeedback = useMemo<SshIdentityFileFeedback | null>(() => {
+		if (identityFileStatus.kind === "idle") return null;
+		if (identityFileStatus.kind === "checking") return { tone: "muted", text: t("sshIdentityFileChecking") };
+		const { inspection } = identityFileStatus;
+		if (!inspection.ok) {
+			return { tone: "error", text: t(IDENTITY_FILE_ERROR_KEY[inspection.error ?? "unreadable"]) };
+		}
+		if (inspection.warning === "permissions-too-open") {
+			return { tone: "warning", text: t("sshIdentityFileWarningPermissions") };
+		}
+		return { tone: "muted", text: t("sshIdentityFileOk", { path: inspection.resolvedPath }) };
+	}, [identityFileStatus, t]);
+
 	return {
 		loading,
 		hosts,
@@ -383,13 +506,27 @@ export function useSshHostsSettingsModel(): SshHostsSettingsModel {
 		form,
 		saving,
 		formError,
+		identityFileFeedback,
+		identityFilePicking,
 		testingId,
 		rowMessage,
 		importing,
 		wslDistros,
 		wslDistrosLoading,
 		labels,
-		actions: { startAdd, startEdit, cancelEdit, setForm, submit, test, remove, importFromConfig, refreshWslDistros },
+		actions: {
+			startAdd,
+			startEdit,
+			cancelEdit,
+			setForm,
+			submit,
+			pickIdentityFile,
+			inspectIdentityFile,
+			test,
+			remove,
+			importFromConfig,
+			refreshWslDistros,
+		},
 	};
 }
 
