@@ -15,9 +15,7 @@ function props(overrides: Partial<NotificationSettingsViewProps> = {}): Notifica
 		sectionTitle: "通知",
 		labels: {
 			systemNotifications: "系统通知",
-			systemNotificationsDescription: "说明",
 			soundNotifications: "提示音",
-			soundNotificationsDescription: "任务完成时播放提示音",
 			soundTiming: "提示音时机",
 			soundPicker: "选择提示音",
 			soundPickerDescription: "点一下即可试听并换上。",

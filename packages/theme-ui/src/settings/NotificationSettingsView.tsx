@@ -15,9 +15,7 @@ export type NotificationScopeView = "background-only" | "away-from-session" | "a
 
 export interface NotificationSettingsViewLabels {
 	systemNotifications: string;
-	systemNotificationsDescription: string;
 	soundNotifications: string;
-	soundNotificationsDescription: string;
 	soundTiming: string;
 	/** Row title and the picker's accessible name, e.g. "Choose sound". */
 	soundPicker: string;
@@ -66,14 +64,10 @@ export function NotificationSettingsView({
 
 	return (
 		<SettingSection title={sectionTitle} section={section}>
-			<SettingRow title={labels.systemNotifications} description={labels.systemNotificationsDescription}>
+			<SettingRow title={labels.systemNotifications}>
 				<Switch checked={notificationsEnabled} onCheckedChange={onNotificationsEnabledChange} />
 			</SettingRow>
-			<SettingRow
-				title={labels.soundNotifications}
-				description={labels.soundNotificationsDescription}
-				border={soundEnabled}
-			>
+			<SettingRow title={labels.soundNotifications} border={soundEnabled}>
 				<Switch checked={soundEnabled} onCheckedChange={onSoundEnabledChange} />
 			</SettingRow>
 			{soundEnabled ? (
