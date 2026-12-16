@@ -52,3 +52,37 @@ describe("automation draft agent", () => {
 		).toBe("agent-7");
 	});
 });
+
+describe("automation draft precheck", () => {
+	it("adds a trimmed precheck to new tasks only when a command is set, and clears it when editing", () => {
+		expect(automationDraftToInput(draftWith({ prompt: "Summarize" }))).not.toHaveProperty("precheck");
+		expect(
+			automationDraftToInput(
+				draftWith({
+					prompt: "Summarize",
+					precheckCommand: "  git diff --quiet  ",
+					precheckTimeoutSeconds: 45,
+				}),
+			).precheck,
+		).toEqual({ command: "git diff --quiet", timeoutSeconds: 45 });
+		expect(
+			automationDraftToInput(draftWith({ prompt: "Summarize", precheckCommand: "git status" })).precheck,
+		).toEqual({ command: "git status" });
+		expect(automationDraftToPatch(draftWith({ prompt: "Summarize" })).precheck).toBeNull();
+		expect(
+			automationDraftFrom(
+				{ precheck: { command: "test -f ready", timeoutSeconds: 12 } },
+				{ conversationCwd: "C:/default", template: "t", now: 0 },
+			),
+		).toMatchObject({ precheckCommand: "test -f ready", precheckTimeoutSeconds: 12 });
+	});
+
+	it("rejects an out-of-range timeout while a precheck command is present", () => {
+		const draft = draftWith({ prompt: "Summarize", precheckCommand: "check", precheckTimeoutSeconds: 0 });
+		expect(canSubmitAutomationDraft(draft)).toBe(false);
+		expect(canSubmitAutomationDraft({ ...draft, precheckTimeoutSeconds: 3601 })).toBe(false);
+		expect(canSubmitAutomationDraft({ ...draft, precheckTimeoutSeconds: null })).toBe(true);
+		// 没有命令时忽略残留的超时值。
+		expect(canSubmitAutomationDraft({ ...draft, precheckCommand: " ", precheckTimeoutSeconds: 0 })).toBe(true);
+	});
+});

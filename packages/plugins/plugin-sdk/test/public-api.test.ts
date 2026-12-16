@@ -7,6 +7,9 @@ import type {
 	PluginCodingAgentHookRegistration,
 	PluginCodingAgentHookResult,
 	PluginContext,
+	PluginOfficialSchedulerPrecheck,
+	PluginOfficialSchedulerTaskCreateData,
+	PluginOfficialSchedulerTaskUpdateData,
 } from "../src/index.js";
 import { PLUGIN_CODING_AGENT_HOOK_EVENT_NAMES, PLUGIN_PERMISSIONS } from "../src/index.js";
 
@@ -18,6 +21,15 @@ describe("plugin-sdk public API", () => {
 		expect(PLUGIN_PERMISSIONS).toContain("browser.interact");
 		expect(PLUGIN_PERMISSIONS).toContain("shell.openExternal");
 		expect(PLUGIN_PERMISSIONS).toContain("terminal.run");
+	});
+
+	it("exposes an optional scheduler precheck in official plugin task data", () => {
+		expectTypeOf<PluginOfficialSchedulerTaskCreateData["precheck"]>().toEqualTypeOf<
+			PluginOfficialSchedulerPrecheck | undefined
+		>();
+		expectTypeOf<PluginOfficialSchedulerTaskUpdateData["precheck"]>().toEqualTypeOf<
+			PluginOfficialSchedulerPrecheck | null | undefined
+		>();
 	});
 
 	it("lets bottom panels open a host terminal and reveal instances", () => {

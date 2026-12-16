@@ -71,6 +71,14 @@
 			"month": "Month",
 			"weekday": "Weekday"
 		},
+		"sectionPrecheck": "Run condition",
+		"precheckCommand": "Pre-check",
+		"precheckCommandPlaceholder": "Optional, e.g. git diff --quiet",
+		"precheckHint": "Before each run, runs in the project folder as you with your permissions (no extra confirmation). Exit code 0 continues; any other exit code skips this run without creating a session or calling the model.",
+		"precheckTimeout": "Timeout (s)",
+		"precheckTimeoutHint": "Empty uses 30s; timing out counts as a failed run",
+		"precheckTimeoutPlaceholder": "30",
+		"precheckTimeoutUnit": "s",
 		"notify": "Webhook notification",
 		"notifyClaw": "Send via Claw",
 		"notifyClawHint": "After each run, the result goes to Claw's result chat. You can see which chat in Claw settings.",
@@ -191,11 +199,16 @@
 		},
 		"reason": {
 			"previous-running": "The previous run was still going",
+			"precheck-failed": "Pre-check failed",
 			"app-not-running": "The app wasn't running",
 			"system-sleep": "The computer was asleep"
 		},
 		"missedMany": "Missed {{times}} times, until {{until}} · {{reason}}",
 		"notifyFailed": "Notification failed: {{error}}"
+	},
+	"precheck": {
+		"timeout": "Pre-check command timed out after {{seconds}}s",
+		"launchFailed": "Couldn't start the pre-check command: {{detail}}"
 	},
 	"suspended": {
 		"session-deleted": "The bound session was deleted. Pick a session again, then enable it.",

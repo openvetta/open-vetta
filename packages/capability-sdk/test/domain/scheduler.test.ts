@@ -100,6 +100,36 @@ describe("scheduler domain capabilities", () => {
 		}
 	});
 
+	it("validates optional precheck settings and allows clearing them on update", () => {
+		const base = {
+			name: "Daily",
+			prompt: "Run",
+			schedule: { kind: "daily", hour: 9, minute: 0 },
+			runTarget: { mode: SCHEDULER_RUN_TARGET_MODES.NEW_SESSION, projectCwd: "C:/workspace" },
+			enabled: true,
+		};
+		const parsed = DOMAIN_SCHEDULER_CAPABILITIES.CREATE_TASK.parseInput({
+			data: { ...base, precheck: { command: "git diff --quiet", timeoutSeconds: 60 } },
+		});
+		expect(parsed.data).toEqual({
+			...base,
+			precheck: { command: "git diff --quiet", timeoutSeconds: 60 },
+		});
+		expect(
+			DOMAIN_SCHEDULER_CAPABILITIES.UPDATE_TASK.parseInput({ taskId: "task", data: { precheck: null } }).data,
+		).toEqual({ precheck: null });
+		for (const precheck of [
+			{ command: "   " },
+			{ command: "ok", timeoutSeconds: 0 },
+			{ command: "ok", timeoutSeconds: 3601 },
+			{ command: "ok", extra: true },
+		]) {
+			expect(() =>
+				DOMAIN_SCHEDULER_CAPABILITIES.CREATE_TASK.parseInput({ data: { ...base, precheck } }),
+			).toThrowError(expect.objectContaining({ code: CAPABILITY_ERROR_CODES.INVALID_INPUT }));
+		}
+	});
+
 	it("cleans task and history outputs while validating nested statuses", () => {
 		const task = {
 			id: "task",
@@ -107,6 +137,7 @@ describe("scheduler domain capabilities", () => {
 			prompt: "Run",
 			schedule: { kind: "monthly", days: [1, "last"], hour: 9, minute: 0 },
 			runTarget: { mode: SCHEDULER_RUN_TARGET_MODES.NEW_SESSION, projectCwd: "C:/workspace" },
+			precheck: { command: "git diff --quiet" },
 			enabled: false,
 			suspendedReason: "project-removed",
 			createdAt: 1,
@@ -118,6 +149,7 @@ describe("scheduler domain capabilities", () => {
 		const parsedTask = DOMAIN_SCHEDULER_CAPABILITIES.GET_TASK.parseOutput(task);
 		expect(parsedTask).not.toHaveProperty("ignored");
 		expect(parsedTask.schedule).toEqual({ kind: "monthly", days: [1, "last"], hour: 9, minute: 0 });
+		expect(parsedTask.precheck).toEqual({ command: "git diff --quiet" });
 
 		expect(
 			DOMAIN_SCHEDULER_CAPABILITIES.LIST_HISTORY.parseOutput([
@@ -145,6 +177,33 @@ describe("scheduler domain capabilities", () => {
 				reason: SCHEDULER_NOT_RUN_REASONS.APP_NOT_RUNNING,
 				missedCount: 3,
 				missedUntil: 3,
+				prompt: "Run",
+				responsePreview: "",
+			},
+		]);
+		expect(
+			DOMAIN_SCHEDULER_CAPABILITIES.LIST_HISTORY.parseOutput([
+				{
+					id: "record-skip",
+					taskId: "task",
+					startedAt: 1,
+					completedAt: 2,
+					status: SCHEDULER_RECORD_STATUSES.SKIPPED,
+					reason: SCHEDULER_NOT_RUN_REASONS.PRECHECK_FAILED,
+					precheckOutput: "still running",
+					prompt: "Run",
+					responsePreview: "",
+				},
+			]),
+		).toEqual([
+			{
+				id: "record-skip",
+				taskId: "task",
+				startedAt: 1,
+				completedAt: 2,
+				status: SCHEDULER_RECORD_STATUSES.SKIPPED,
+				reason: SCHEDULER_NOT_RUN_REASONS.PRECHECK_FAILED,
+				precheckOutput: "still running",
 				prompt: "Run",
 				responsePreview: "",
 			},

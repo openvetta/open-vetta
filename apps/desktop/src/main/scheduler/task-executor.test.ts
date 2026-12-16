@@ -10,12 +10,19 @@ const mocks = vi.hoisted(() => ({
 	openSession: vi.fn(),
 	emitTaskEvent: vi.fn(),
 	existing: new Set<string>(),
-	notify: vi.fn(async () => undefined as string | undefined),
+	notify: vi.fn(
+		async (_task: ScheduledTask, _record: TaskExecutionRecord, _reply: string) => undefined as string | undefined,
+	),
+	notified: [] as TaskExecutionRecord[],
+	events: [] as unknown[],
+	runPrecheck: vi.fn(),
+	precheckCalls: [] as Array<{ precheck: unknown; cwd: string }>,
 	attention: [] as Array<[string, string]>,
 	projects: [] as Array<{ path: string }>,
 	records: [] as TaskExecutionRecord[],
 	updateTask: vi.fn(),
-	updateTaskLastRun: vi.fn(async () => {}),
+	updateTaskLastRun: vi.fn(async (_taskId: string, _status: string) => {}),
+	lastRunUpdates: [] as Array<[string, string]>,
 }));
 
 vi.mock("node:fs", () => ({ existsSync: (path: string) => mocks.existing.has(path) }));
@@ -40,6 +47,7 @@ vi.mock("../notifications/index.js", () => ({
 }));
 vi.mock("../projects/project-path.js", () => ({ sameProjectPath: (a: string, b: string) => a === b }));
 vi.mock("./automation-notifier.js", () => ({ notifyAutomationFinished: mocks.notify }));
+vi.mock("./precheck-runner.js", () => ({ runAutomationPrecheck: mocks.runPrecheck }));
 vi.mock("./task-storage.js", () => ({
 	generateId: () => `record-${mocks.records.length + 1}`,
 	updateTask: mocks.updateTask,
@@ -119,9 +127,27 @@ describe("automation task executor", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
 		mocks.records.length = 0;
+		mocks.notified.length = 0;
+		mocks.events.length = 0;
+		mocks.precheckCalls.length = 0;
+		mocks.lastRunUpdates.length = 0;
 		mocks.attention.length = 0;
 		mocks.existing.clear();
 		mocks.projects = [{ path: PROJECT_CWD }];
+		mocks.emitTaskEvent.mockImplementation((event: unknown) => {
+			mocks.events.push(event);
+		});
+		mocks.notify.mockImplementation(async (_task: ScheduledTask, record: TaskExecutionRecord) => {
+			mocks.notified.push(record);
+			return undefined;
+		});
+		mocks.updateTaskLastRun.mockImplementation(async (taskId: string, status: string) => {
+			mocks.lastRunUpdates.push([taskId, status]);
+		});
+		mocks.runPrecheck.mockImplementation(async (precheck: unknown, cwd: string) => {
+			mocks.precheckCalls.push({ precheck, cwd });
+			return { kind: "passed" };
+		});
 		mocks.createSession.mockResolvedValue(session());
 		mocks.openSession.mockResolvedValue(session("C:/sessions/bound.jsonl"));
 		mocks.updateTask.mockImplementation(async (_id: string, update: (current: ScheduledTask) => ScheduledTask) =>
@@ -211,6 +237,140 @@ describe("automation task executor", () => {
 			expect.objectContaining({ reason: "previous-running", completedAt: expect.any(Number) }),
 		]);
 		expect(runtime.prompt).toHaveBeenCalledOnce();
+	});
+
+	it("passes precheck and then runs the task normally", async () => {
+		const { runtime } = fakeRuntime();
+		await executeTask(task({ precheck: { command: "check" } }), runtime, { trigger: "schedule" });
+
+		expect(mocks.precheckCalls).toEqual([{ precheck: { command: "check" }, cwd: PROJECT_CWD }]);
+		expect(mocks.records.at(-1)).toMatchObject({
+			status: "success",
+			responsePreview: "all done",
+			sessionPath: "C:/sessions/new.jsonl",
+		});
+		expect(mocks.lastRunUpdates).toEqual([["task-1", "success"]]);
+	});
+
+	it("skips without creating or opening a session when the precheck exits non-zero", async () => {
+		mocks.existing.add("C:/sessions/bound.jsonl");
+		mocks.runPrecheck.mockImplementation(async (precheck: unknown, cwd: string) => {
+			mocks.precheckCalls.push({ precheck, cwd });
+			return { kind: "skip", exitCode: 1, output: "no open issues" };
+		});
+		const { runtime } = fakeRuntime();
+		const changed: ScheduledTask[] = [];
+		await executeTask(
+			task({
+				precheck: { command: "check", timeoutSeconds: 10 },
+				runTarget: { mode: "same-session", projectCwd: PROJECT_CWD, sessionPath: "C:/sessions/bound.jsonl" },
+			}),
+			runtime,
+			{ trigger: "manual", onTaskChanged: (updated) => changed.push(updated) },
+		);
+
+		expect(mocks.precheckCalls).toEqual([{ precheck: { command: "check", timeoutSeconds: 10 }, cwd: PROJECT_CWD }]);
+		expect(mocks.records).toEqual([
+			expect.objectContaining({
+				status: "skipped",
+				reason: "precheck-failed",
+				precheckOutput: "no open issues",
+				mode: "same-session",
+			}),
+		]);
+		expect(mocks.records[0]).not.toHaveProperty("sessionId");
+		expect(mocks.records[0]).not.toHaveProperty("sessionPath");
+		expect(mocks.notified).toEqual([]);
+		expect(changed).toEqual([]);
+		expect(mocks.lastRunUpdates).toEqual([["task-1", "skipped"]]);
+		expect(mocks.events).toContainEqual({ type: "record.updated", taskId: "task-1" });
+		expect(mocks.events).toContainEqual({ type: "tasks.changed" });
+		expect(isTaskRunning("task-1")).toBe(false);
+	});
+
+	it("disables a scheduled once task after its precheck skips", async () => {
+		mocks.runPrecheck.mockResolvedValue({ kind: "skip", exitCode: 1, output: "" });
+		let current = task({
+			schedule: { kind: "once", at: Date.now() + 60_000 },
+			precheck: { command: "check" },
+		});
+		mocks.updateTask.mockImplementation(async (_id: string, update: (task: ScheduledTask) => ScheduledTask) => {
+			current = update(current);
+			return current;
+		});
+		const { runtime } = fakeRuntime();
+		const changed: ScheduledTask[] = [];
+		await executeTask(current, runtime, {
+			trigger: "schedule",
+			onTaskChanged: (updated) => changed.push(updated),
+		});
+
+		expect(current.enabled).toBe(false);
+		expect(changed).toEqual([expect.objectContaining({ enabled: false })]);
+		expect(mocks.records.at(-1)).toMatchObject({ status: "skipped", reason: "precheck-failed" });
+		expect(mocks.records.at(-1)).not.toHaveProperty("precheckOutput");
+		expect(mocks.lastRunUpdates).toEqual([["task-1", "skipped"]]);
+	});
+
+	it.each([
+		[
+			{ kind: "timeout" as const, timeoutSeconds: 30, output: "partial output" },
+			"automation:precheck.timeout",
+			"partial output",
+		],
+		[
+			{ kind: "launch-failed" as const, error: "spawn ENOENT", output: "" },
+			"automation:precheck.launchFailed",
+			undefined,
+		],
+	])("records a failed precheck as failed without starting the task (%#)", async (result, error, output) => {
+		mocks.runPrecheck.mockImplementation(async (precheck: unknown, cwd: string) => {
+			mocks.precheckCalls.push({ precheck, cwd });
+			return result;
+		});
+		const { runtime } = fakeRuntime();
+		await executeTask(task({ precheck: { command: "check" } }), runtime, { trigger: "schedule" });
+
+		expect(mocks.records.at(-1)).toMatchObject({
+			status: "failed",
+			error,
+			...(output ? { precheckOutput: output } : {}),
+		});
+		expect(mocks.records.at(-1)).not.toHaveProperty("sessionId");
+		expect(mocks.lastRunUpdates).toEqual([["task-1", "failed"]]);
+		expect(mocks.precheckCalls).toHaveLength(1);
+	});
+
+	it("counts a trigger during the precheck as skipped while marking a manual run as already running", async () => {
+		let startPrecheck!: () => void;
+		let finishPrecheck!: (result: { kind: "passed" }) => void;
+		const started = new Promise<void>((resolve) => {
+			startPrecheck = resolve;
+		});
+		mocks.runPrecheck.mockImplementation(
+			() =>
+				new Promise((resolve) => {
+					finishPrecheck = resolve;
+					startPrecheck();
+				}),
+		);
+		const { runtime } = fakeRuntime();
+		const first = executeTask(task({ precheck: { command: "check" } }), runtime, { trigger: "schedule" });
+		await started;
+
+		await executeTask(task({ precheck: { command: "check" } }), runtime, { trigger: "schedule" });
+		await expect(
+			executeTask(task({ precheck: { command: "check" } }), runtime, { trigger: "manual" }),
+		).rejects.toThrow("already running");
+
+		finishPrecheck({ kind: "passed" });
+		await first;
+
+		expect(mocks.records.filter((record) => record.status === "skipped")).toEqual([
+			expect.objectContaining({ reason: "previous-running" }),
+		]);
+		expect(mocks.records.at(-1)).toMatchObject({ status: "success" });
+		expect(mocks.lastRunUpdates).toEqual([["task-1", "success"]]);
 	});
 
 	it("suspends instead of silently replacing a deleted bound session", async () => {

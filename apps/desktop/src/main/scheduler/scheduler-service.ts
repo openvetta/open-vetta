@@ -8,6 +8,7 @@ import {
 	type AutomationTaskUpdateRequest,
 	isAutomationModel,
 	isAutomationNotification,
+	isAutomationPrecheck,
 	isAutomationRunTarget,
 	isAutomationSchedule,
 	type ScheduledTask,
@@ -63,6 +64,7 @@ const INPUT_KEYS = new Set([
 	"runTarget",
 	"model",
 	"agentProfileId",
+	"precheck",
 	"notification",
 	"notifyClaw",
 	"enabled",
@@ -100,6 +102,9 @@ function assertFieldShapes(input: Record<string, unknown>): void {
 	if (input.model !== undefined && input.model !== null && !isAutomationModel(input.model)) {
 		throw invalid("Invalid model selection.");
 	}
+	if (input.precheck !== undefined && input.precheck !== null && !isAutomationPrecheck(input.precheck)) {
+		throw invalid("Invalid pre-check settings.");
+	}
 	if (
 		input.notification !== undefined &&
 		input.notification !== null &&
@@ -117,6 +122,9 @@ function assertCreateInput(value: unknown): asserts value is AutomationTaskInput
 	assertFieldShapes(input);
 	if (input.agentProfileId === null) {
 		throw invalid("Invalid agent selection.");
+	}
+	if (input.precheck === null) {
+		throw invalid("Invalid pre-check settings.");
 	}
 	if (
 		input.name === undefined ||
@@ -138,7 +146,7 @@ function assertPatchInput(value: unknown): asserts value is AutomationTaskPatch 
 
 /** 应用补丁：null 清除可选字段；目标（运行会话 / 项目）变化后清掉因目标失效产生的暂停原因。 */
 function applyPatch(task: ScheduledTask, patch: AutomationTaskPatch, now: number): ScheduledTask {
-	const { model, agentProfileId, notification, ...rest } = patch;
+	const { model, agentProfileId, precheck, notification, ...rest } = patch;
 	const next: ScheduledTask = { ...task, ...rest, updatedAt: now };
 	const withOptional: ScheduledTask = {
 		...next,
@@ -148,6 +156,7 @@ function applyPatch(task: ScheduledTask, patch: AutomationTaskPatch, now: number
 			: agentProfileId !== undefined
 				? { agentProfileId }
 				: {}),
+		...(precheck === null ? { precheck: undefined } : precheck !== undefined ? { precheck } : {}),
 		...(notification === null ? { notification: undefined } : notification !== undefined ? { notification } : {}),
 	};
 	const cleaned = JSON.parse(JSON.stringify(withOptional)) as ScheduledTask;

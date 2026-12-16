@@ -241,6 +241,7 @@ export {
 	type SchedulerNotification,
 	type SchedulerNotifyWhen,
 	type SchedulerNotRunReason,
+	type SchedulerPrecheck,
 	type SchedulerRecordStatus,
 	type SchedulerRunTarget,
 	type SchedulerRunTargetInput,

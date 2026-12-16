@@ -70,6 +70,7 @@ export function ExecutionHistoryView({
 								</div>
 								{record.preview && (
 									<p
+										title={record.preview}
 										className={`mt-0.5 truncate text-xs ${record.error ? "text-destructive" : "text-muted-foreground/50"}`}
 									>
 										{record.preview}

@@ -300,6 +300,12 @@ export interface PluginOfficialSchedulerModel {
 	reasoning?: string;
 }
 
+/** 运行条件：命令在 runTarget.projectCwd 执行，退出码 0 才继续；timeoutSeconds 缺省 30。 */
+export interface PluginOfficialSchedulerPrecheck {
+	command: string;
+	timeoutSeconds?: number;
+}
+
 export interface PluginOfficialSchedulerNotification {
 	webhookIds: string[];
 	when: "always" | "success" | "failure";
@@ -313,6 +319,7 @@ export interface PluginOfficialSchedulerTaskCreateData {
 	schedule: PluginOfficialSchedulerSchedule;
 	runTarget: PluginOfficialSchedulerRunTarget;
 	model?: PluginOfficialSchedulerModel;
+	precheck?: PluginOfficialSchedulerPrecheck;
 	notification?: PluginOfficialSchedulerNotification;
 	enabled?: boolean;
 }
@@ -323,6 +330,7 @@ export interface PluginOfficialSchedulerTaskUpdateData {
 	schedule?: PluginOfficialSchedulerSchedule;
 	runTarget?: PluginOfficialSchedulerRunTarget;
 	model?: PluginOfficialSchedulerModel | null;
+	precheck?: PluginOfficialSchedulerPrecheck | null;
 	notification?: PluginOfficialSchedulerNotification | null;
 	enabled?: boolean;
 }

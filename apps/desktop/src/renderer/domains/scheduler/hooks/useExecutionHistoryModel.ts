@@ -97,10 +97,22 @@ function formatDuration(ms: number): string {
 	return `${Math.floor(ms / 60000)}m${Math.round((ms % 60000) / 1000)}s`;
 }
 
-/** 未执行的记录说明原因；执行过的优先展示错误，其次回复摘要，并附上通知失败。 */
+const PRECHECK_PREVIEW_CHARS = 400;
+
+function precheckOutputSummary(output: string | undefined): string {
+	const collapsed = output?.replace(/\s+/g, " ").trim() ?? "";
+	if (collapsed.length <= PRECHECK_PREVIEW_CHARS) return collapsed;
+	return `${collapsed.slice(0, PRECHECK_PREVIEW_CHARS)}…`;
+}
+
+/** 未执行的记录说明原因；执行过的优先展示错误，其次回复摘要，并附上前置检查输出与通知失败。 */
 function recordPreview(record: TaskExecutionRecord, t: TFunction<"automation">, locale: string): string {
 	if (record.status === "skipped" || record.status === "missed") {
 		const reason = record.reason ? t(`history.reason.${record.reason}`) : "";
+		if (record.reason === "precheck-failed") {
+			const output = precheckOutputSummary(record.precheckOutput);
+			return output ? `${reason} · ${output}` : reason;
+		}
 		if ((record.missedCount ?? 1) > 1 && record.missedUntil) {
 			return t("history.missedMany", {
 				times: record.missedCount,
@@ -110,7 +122,8 @@ function recordPreview(record: TaskExecutionRecord, t: TFunction<"automation">, 
 		}
 		return reason;
 	}
-	const body = record.error || record.responsePreview;
+	const output = precheckOutputSummary(record.precheckOutput);
+	const body = [record.error || record.responsePreview, output].filter(Boolean).join(" · ");
 	return record.notifyError
 		? `${body}${body ? " · " : ""}${t("history.notifyFailed", { error: record.notifyError })}`
 		: body;
