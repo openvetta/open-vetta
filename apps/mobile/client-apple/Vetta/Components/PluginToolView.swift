@@ -298,6 +298,9 @@ struct PluginWebView: UIViewRepresentable {
 		}
 
 		func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+			// The handler is visible in every frame, and render_html runs model-written HTML in a
+			// sandboxed one; only the host page may send prompts or reach plugin storage.
+			guard message.frameInfo.isMainFrame else { return }
 			target?.receive(message.body)
 		}
 	}
