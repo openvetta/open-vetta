@@ -2,10 +2,13 @@ package org.vetta.android.domain.work
 
 import com.russhwolf.settings.Settings
 import com.russhwolf.settings.set
+import java.io.File
 import kotlin.random.Random
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
@@ -42,10 +45,22 @@ import org.vetta.android.domain.remote.RemoteSessionState
 import org.vetta.android.domain.remote.RemoteSessionStatus
 import org.vetta.android.domain.remote.RemoteSessionSummary
 import org.vetta.android.domain.remote.RemoteSpace
+import org.vetta.android.domain.pluginviews.PluginAssetCache
+import org.vetta.android.domain.pluginviews.PluginAssetChunk
+import org.vetta.android.domain.pluginviews.PluginAssetKey
+import org.vetta.android.domain.pluginviews.PluginAssetException
+import org.vetta.android.domain.pluginviews.PluginAssetSource
+import org.vetta.android.domain.pluginviews.PluginCallMethod
+import org.vetta.android.domain.pluginviews.PluginView
+import org.vetta.android.domain.pluginviews.PluginViewApi
+import org.vetta.android.domain.pluginviews.PluginViewSource
+import org.vetta.android.domain.pluginviews.PluginViews
+import org.vetta.android.domain.pluginviews.RemoteToolCall
 import org.vetta.android.domain.remote.TranscriptAction
 import org.vetta.android.domain.remote.TranscriptReducer
 import org.vetta.android.domain.remote.TranscriptState
 import org.vetta.android.domain.remote.connection.NoopRemoteLogger
+import org.vetta.android.domain.remote.connection.RemoteRequestException
 import org.vetta.android.domain.remote.connection.RemoteLogger
 import org.vetta.android.domain.remote.desktopViewerUrl
 import org.vetta.android.domain.remote.link.DesktopLink
@@ -62,6 +77,7 @@ import org.vetta.android.domain.remote.pairing.PairingStore
 import org.vetta.android.domain.remote.pairing.SecretStore
 import org.vetta.android.domain.remote.pairing.StoredDesktop
 import org.vetta.android.domain.remote.protocol.RemoteCrypto
+import org.vetta.android.domain.remote.protocol.RemoteErrorCode
 import org.vetta.android.domain.remote.protocol.RemoteEvent
 import org.vetta.android.domain.remote.protocol.RemoteEventName
 import org.vetta.android.domain.remote.protocol.RemoteRequestMethod
@@ -142,9 +158,18 @@ data class MirrorState(
     val skillCatalogs: Map<String, SkillCatalog> = emptyMap(),
     /** The desktop's pointer shape while the screen is open; null draws a plain arrow. */
     val screenCursor: RemoteScreenCursor? = null,
+    /** The tools whose call row a plugin draws itself, from the desktop that declares it (ADR-0173). In memory only. */
+    val pluginViews: PluginViews? = null,
 ) {
     val online: Boolean
         get() = link.isUsable
+
+    /** The plugin view for `toolName`, only while the desktop says it serves plugin views. */
+    fun pluginViewFor(toolName: String): PluginView? = if (link.desktop?.pluginViews == true) pluginViews?.viewFor(toolName) else null
+
+    /** The plugin views to draw, or null where the desktop does not serve them. */
+    val shownPluginViews: PluginViews?
+        get() = pluginViews?.takeIf { link.desktop?.pluginViews == true }
 
     val conversationCwd: String?
         get() = projects.firstOrNull { it.isConversation }?.cwd
@@ -211,6 +236,10 @@ class MirrorPlatform(
     val configurePairing: (PairingFlowOptions) -> PairingFlowOptions = { it },
     val logger: RemoteLogger = NoopRemoteLogger,
     val createP2pTransport: P2pRemoteTransportFactory? = null,
+    /** Where the desktop's plugin view files are kept (ADR-0173); null shows plugin tool calls as plain cards. */
+    val pluginViewsDir: File? = null,
+    /** What the plugin view files are written on; tests run it on their own scheduler. */
+    val pluginViewsDispatcher: CoroutineDispatcher = Dispatchers.Default,
 )
 
 /**
@@ -237,6 +266,22 @@ class DesktopMirror(
     private var desktopKey: String? = null
 
     private val fileCache = FileContentCache()
+
+    /** The view host page's and plugins' files, fetched from the desktop on first use (ADR-0173). */
+    private val pluginAssets: PluginAssetCache? =
+        platform.pluginViewsDir?.let { dir ->
+            PluginAssetCache(
+                root = dir,
+                dispatcher = platform.pluginViewsDispatcher,
+                source = PluginAssetSource { key, offset, length -> fetchPluginAsset(key, offset, length) },
+                // A WebRTC data channel drops a message over 256 KiB, as for `file.read`.
+                chunkBytes = { RemoteFileReader.chunkBytes(_state.value.link.channel) },
+                // A file the desktop no longer has under that revision: its views changed.
+                onStale = { scope.launch { refreshPluginViews() } },
+                log = { platform.logger.info(it, emptyMap()) },
+            )
+        }
+    private var pluginViewsLoad: Job? = null
 
     /** Sessions [startSession] just sent their first prompt to; see [openSession]. */
     private val freshSessions = mutableSetOf<String>()
@@ -369,6 +414,7 @@ class DesktopMirror(
                 paired = false,
                 unlinked = reason,
                 models = emptyMap(),
+                pluginViews = null,
                 link = LinkSnapshot.Offline,
             )
         }
@@ -443,9 +489,11 @@ class DesktopMirror(
                         ?: ModelChoice(),
                 transcripts = emptyMap(),
                 skillCatalogs = emptyMap(),
+                pluginViews = null,
                 link = LinkSnapshot.Offline,
             )
         }
+        keepPluginFilesOf(key)
         startLink(record)
     }
 
@@ -582,6 +630,8 @@ class DesktopMirror(
                 val status = RemoteApi.readDeviceStatus(event.payload)
                 followRelay(status?.relayBaseUrl)
                 desktopScreen = status?.screen == true
+                // Sent on every connection, so the views are asked for again after a reconnect.
+                if (status?.pluginViews == true) refreshPluginViews() else if (status != null) applyPluginViews(null)
                 // Sent on every connection: a desktop that lost the phone for a moment forgot it was watching.
                 if (screenOpen && active) syncScreen()
             }
@@ -589,6 +639,7 @@ class DesktopMirror(
                 if (screenOpen && active) mutate { it.copy(screen = RemoteApi.readScreenStatus(event.payload) ?: it.screen) }
             RemoteEventName.ScreenCursor ->
                 if (screenOpen && active) RemoteApi.readScreenCursor(event.payload)?.let { cursor -> mutate { it.copy(screenCursor = cursor) } }
+            RemoteEventName.PluginViews -> if (_state.value.link.desktop?.pluginViews == true) applyPluginViews(PluginViewApi.readViews(event.payload))
             RemoteEventName.SessionList -> keepSessions(RemoteApi.readSessionSummaries(event.payload))
             RemoteEventName.SessionState -> {
                 if (sessionId == null) return
@@ -809,6 +860,97 @@ class DesktopMirror(
         } catch (error: Throwable) {
             throw error as? FileViewException ?: FileViewException(FileViewError.from(error))
         }
+
+    // Plugin views (ADR-0173)
+
+    /** Asks the desktop which tools plugins draw, unless that is already being asked. */
+    private fun refreshPluginViews() {
+        if (pluginAssets == null || pluginViewsLoad?.isActive == true) return
+        val current = link ?: return
+        pluginViewsLoad =
+            scope.launch {
+                try {
+                    applyPluginViews(PluginViewApi.readViews(current.request(RemoteRequestMethod.PluginViews)), fromLoad = true)
+                } catch (error: Throwable) {
+                    if (error is CancellationException) throw error
+                    platform.logger.info("plugin.views failed", mapOf("error" to error::class.simpleName))
+                }
+            }
+    }
+
+    /** What the desktop lists now; files of builds and revisions it no longer lists are deleted. */
+    private fun applyPluginViews(views: PluginViews?, fromLoad: Boolean = false) {
+        if (!fromLoad) pluginViewsLoad?.cancel()
+        if (pluginAssets == null || _state.value.pluginViews == views) return
+        mutate { it.copy(pluginViews = views) }
+        if (views != null) {
+            scope.launch { pluginAssets.retain(views.hostVersion, views.views.map { it.plugin.id to it.plugin.revision }.toSet()) }
+        }
+    }
+
+    /** Files cached from another computer say nothing about this one's plugins. */
+    private fun keepPluginFilesOf(desktopKey: String) {
+        if (pluginAssets == null || platform.settings.getStringOrNull(PLUGIN_FILES_OWNER_KEY) == desktopKey) return
+        platform.settings[PLUGIN_FILES_OWNER_KEY] = desktopKey
+        scope.launch { pluginAssets.clear() }
+    }
+
+    private suspend fun fetchPluginAsset(key: PluginAssetKey, offset: Long, length: Int?): PluginAssetChunk {
+        // The link is used from [scope] only; the cache calls from its own threads. The failure is
+        // carried out as a value so that it ends this request, not the scope it runs in.
+        val outcome =
+            scope.async {
+                try {
+                    Result.success(
+                        PluginViewApi.readAssetChunk(
+                            requireLink().request(RemoteRequestMethod.PluginAsset, PluginViewApi.assetPayload(key, offset, length)),
+                        ) ?: throw PluginAssetException(PluginAssetException.Kind.Failed, "unreadable chunk"),
+                    )
+                } catch (error: CancellationException) {
+                    throw error
+                } catch (error: RemoteRequestException) {
+                    Result.failure(
+                        PluginAssetException(
+                            when (error.remoteError.code) {
+                                RemoteErrorCode.FileChanged -> PluginAssetException.Kind.Stale
+                                RemoteErrorCode.NotFound, RemoteErrorCode.Forbidden, RemoteErrorCode.InvalidFrame -> PluginAssetException.Kind.NotFound
+                                else -> PluginAssetException.Kind.Failed
+                            },
+                            error.message,
+                            error,
+                        ),
+                    )
+                } catch (error: LinkOfflineException) {
+                    Result.failure(PluginAssetException(PluginAssetException.Kind.Failed, "offline", error))
+                } catch (error: PluginAssetException) {
+                    Result.failure(error)
+                }
+            }.await()
+        return outcome.getOrThrow()
+    }
+
+    /** What the plugin view cards of `sessionId` need; null where the phone keeps no plugin files. */
+    fun pluginViewSource(sessionId: String): PluginViewSource? {
+        val assets = pluginAssets ?: return null
+        return object : PluginViewSource {
+            override val assets: PluginAssetCache = assets
+
+            override suspend fun toolCall(toolCallId: String): RemoteToolCall =
+                PluginViewApi.readToolCall(
+                    requireLink().request(RemoteRequestMethod.ToolCall, PluginViewApi.toolCallPayload(toolCallId), _state.value.resolve(sessionId)),
+                ) ?: throw IllegalStateException("tool.call returned no call")
+
+            override suspend fun call(pluginId: String, method: PluginCallMethod, args: List<JsonElement>): JsonElement =
+                PluginViewApi.readCallResult(requireLink().request(RemoteRequestMethod.PluginCall, PluginViewApi.callPayload(pluginId, method, args)))
+
+            // The message goes out as the phone user's own, to the session the card is in.
+            override suspend fun sendPrompt(text: String): Boolean = this@DesktopMirror.sendPrompt(_state.value.resolve(sessionId), text) != null
+
+            override fun notify(message: String, variant: String?) {
+                platform.logger.info("plugin view notice", mapOf("variant" to (variant ?: "info")))
+            }
+        }
+    }
 
     /**
      * Fetches the skills a prompt in `cwd` may reference; the last list stays on screen
@@ -1158,6 +1300,9 @@ class DesktopMirror(
 
         /** The computer the last unpairing left, whose sessions stay readable. */
         const val UNLINKED_KEY = "vetta.unlinkedDesktop"
+
+        /** The computer whose plugin files are on this phone. */
+        private const val PLUGIN_FILES_OWNER_KEY = "vetta.pluginFilesOwner"
         const val PROJECTS_KEY_PREFIX = "vetta.projects."
         const val SPACES_KEY_PREFIX = "vetta.spaces."
         const val MODELS_KEY_PREFIX = "vetta.models."
