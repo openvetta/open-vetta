@@ -93,9 +93,14 @@ async function call(channel: string, ...args: unknown[]): Promise<Result> {
 	return (await handler({}, ...args)) as Result;
 }
 
-// 首次 import 要转译整个主进程模块图（本机约 3 秒，CI 更慢）。每个用例都要 resetModules 重新读取配置路径，
-// 所以先在这里热身一次，让用例里的重新加载复用已转译的代码，不占用例自己的超时预算。
+// 首次 import 要转译整个主进程模块图（本机约 3 秒，CI 更慢）。每个用例都要 resetModules 重新读取
+// 随 VETTA_HOME 变化的配置路径，所以先在这里热身一次，让用例里的重新加载复用已转译的代码。
+// project-export 在加载时就会初始化日志（logger.ts 在模块加载时算出日志目录，并迁移旧日志、安排清理），
+// 因此热身之前必须先把 VETTA_HOME 指到临时目录，否则这些副作用会落在用户真实的应用目录里。
 beforeAll(async () => {
+	const warmupHome = mkdtempSync(join(tmpdir(), "vetta-project-i18n-warmup-"));
+	roots.push(warmupHome);
+	process.env[VETTA_HOME_ENV] = warmupHome;
 	await import("../i18n/index.js");
 	await import("./project-export.js");
 	await import("../config/desktop-config-store.js");
