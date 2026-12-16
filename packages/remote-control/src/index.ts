@@ -22,6 +22,7 @@ export type {
 	RemoteSessionState,
 	RemoteSessionStatus,
 	RemoteSessionSummary,
+	RemoteSessionWorktree,
 	RemoteSkillOption,
 	RemoteSpace,
 	RemoteSpaceIcon,

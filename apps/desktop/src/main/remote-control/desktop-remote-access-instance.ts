@@ -19,6 +19,8 @@ import { getSharedRuntime } from "../runtime.js";
 import { notifyAutomationSessionsDeleted } from "../scheduler/session-deletion.js";
 import { getDesktopSkillService } from "../skills/skill-service.js";
 import { getSpaceStore, onSpaceStoreChanged } from "../spaces/space-store-instance.js";
+import { sessionWorktreeLabel } from "../worktrees/session-worktree-label.js";
+import { onWorktreesChanged } from "../worktrees/worktree-service.js";
 import { desktopDeviceId, desktopDisplayName, desktopHardware, formatOsLabel } from "./desktop-host-info.js";
 import type { DesktopRemoteDesktopController } from "./desktop-remote-access-manager.js";
 import { DesktopRemoteAccessManager } from "./desktop-remote-access-manager.js";
@@ -120,6 +122,7 @@ export function getDesktopRemoteAccessManager(
 					},
 					onChanged: onSpaceStoreChanged,
 				},
+				worktrees: { label: sessionWorktreeLabel, onChanged: onWorktreesChanged },
 				hardware: desktopHardware,
 				actions,
 			}),

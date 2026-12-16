@@ -48,6 +48,15 @@ export interface RemoteSessionSummary {
 	 * Missing means the main workspace, or a desktop without workspaces.
 	 */
 	readonly spaceId?: string;
+	/** Set when the session runs in a Git worktree of its project instead of the project directory (ADR-0172). */
+	readonly worktree?: RemoteSessionWorktree;
+}
+
+export interface RemoteSessionWorktree {
+	/** Branch checked out there; missing when HEAD is detached or the worktree is gone. */
+	readonly branch?: string;
+	/** The worktree directory was deleted, so the session can no longer be opened; only deleting it is left. */
+	readonly removed?: boolean;
 }
 
 export interface RemoteSessionState {
@@ -484,6 +493,9 @@ export function readSessionSummary(value: unknown): RemoteSessionSummary | undef
 		live: value.live === true,
 		pinnedAt: num(value.pinnedAt),
 		spaceId: str(value.spaceId),
+		worktree: isRecord(value.worktree)
+			? { branch: str(value.worktree.branch), removed: value.worktree.removed === true }
+			: undefined,
 	};
 }
 

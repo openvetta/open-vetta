@@ -1,5 +1,10 @@
 import type { Message } from "@vetta/ai";
-import type { RemoteEventName, RemoteRequest } from "@vetta/remote-control";
+import type {
+	RemoteEventName,
+	RemoteRequest,
+	RemoteSessionSummary,
+	RemoteSessionWorktree,
+} from "@vetta/remote-control";
 import type {
 	HistoryEntry,
 	PromptAttachmentRef,
@@ -120,7 +125,11 @@ class FakeRuntime implements RemoteMirrorRuntime {
 	}
 }
 
-function harness(initialSpaces?: SharedSpaceData, options: { failAssign?: boolean } = {}) {
+function harness(
+	initialSpaces?: SharedSpaceData,
+	options: { failAssign?: boolean; worktreeLabel?: (cwd: string) => RemoteSessionWorktree | undefined } = {},
+) {
+	const worktreeListeners = new Set<() => void>();
 	let spaceData = initialSpaces;
 	const spaceListeners = new Set<() => void>();
 	const assigned: Array<{ path: string; spaceId: string }> = [];
@@ -272,6 +281,17 @@ function harness(initialSpaces?: SharedSpaceData, options: { failAssign?: boolea
 					},
 				}
 			: {}),
+		...(options.worktreeLabel
+			? {
+					worktrees: {
+						label: (cwd: string) => options.worktreeLabel?.(cwd),
+						onChanged: (listener: () => void) => {
+							worktreeListeners.add(listener);
+							return () => worktreeListeners.delete(listener);
+						},
+					},
+				}
+			: {}),
 		coalesceMs: 5,
 		listRefreshMs: 5,
 	});
@@ -292,6 +312,9 @@ function harness(initialSpaces?: SharedSpaceData, options: { failAssign?: boolea
 		deleted,
 		pins,
 		changeCatalog,
+		changeWorktrees: () => {
+			for (const listener of worktreeListeners) listener();
+		},
 		assigned,
 		changeSpaces: (next: SharedSpaceData) => {
 			spaceData = next;
@@ -322,6 +345,31 @@ describe("DesktopRemoteMirror", () => {
 			["对话", "conversation", 1],
 			["project", "project", 1],
 		]);
+		mirror.stop();
+	});
+
+	it("tells the phone which sessions run in a worktree, and when that worktree is gone", async () => {
+		let label: RemoteSessionWorktree = { branch: "vetta/fix-login" };
+		const { mirror, request, emitted, changeWorktrees } = harness(undefined, {
+			worktreeLabel: (cwd) => (cwd === PROJECT_CWD ? label : undefined),
+		});
+		await mirror.start();
+		const listed = (await request("session.list")) as { sessions: RemoteSessionSummary[] };
+		expect(listed.sessions.map((session) => [session.projectName, session.worktree])).toEqual([
+			["对话", undefined],
+			["project", { branch: "vetta/fix-login" }],
+		]);
+
+		label = { removed: true };
+		emitted.length = 0;
+		changeWorktrees();
+		await flush();
+		const pushed = emitted.find((event) => event.name === "session.list")?.payload as {
+			sessions: RemoteSessionSummary[];
+		};
+		expect(pushed.sessions.find((session) => session.projectName === "project")?.worktree).toEqual({
+			removed: true,
+		});
 		mirror.stop();
 	});
 

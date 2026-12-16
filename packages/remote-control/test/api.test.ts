@@ -68,6 +68,19 @@ describe("remote api payload readers", () => {
 		expect(readSessionSummaries({ sessions: [{ id: "a", projectCwd: "/p" }] })[0]?.spaceId).toBeUndefined();
 	});
 
+	it("reads which worktree a session runs in, and whether that worktree is gone", () => {
+		const [branch, removed, plain] = readSessionSummaries({
+			sessions: [
+				{ id: "a", projectCwd: "/p", worktree: { branch: "vetta/fix-login" } },
+				{ id: "b", projectCwd: "/p", worktree: { removed: true } },
+				{ id: "c", projectCwd: "/p", worktree: "vetta/fix-login" },
+			],
+		});
+		expect(branch?.worktree).toEqual({ branch: "vetta/fix-login", removed: false });
+		expect(removed?.worktree).toEqual({ branch: undefined, removed: true });
+		expect(plain?.worktree).toBeUndefined();
+	});
+
 	it("reads the pin time only when it is a number", () => {
 		const [pinned, unpinned] = readSessionSummaries({
 			sessions: [
