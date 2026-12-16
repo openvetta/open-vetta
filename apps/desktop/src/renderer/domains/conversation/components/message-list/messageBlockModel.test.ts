@@ -150,8 +150,8 @@ describe("上下文压缩步骤", () => {
 	});
 });
 
-describe("codemode 调用在列表里自成一张卡片", () => {
-	it("不并入前后的工具组，但仍属于过程块、答案出现后随折叠收起", () => {
+describe("codemode 调用归入工具组", () => {
+	it("与相邻工具合组，仍属于过程块、答案出现后随折叠收起", () => {
 		const read = tool("read");
 		const grep = tool("grep");
 		const codemode = tool("codemode", { code: "return 1" });
@@ -160,8 +160,8 @@ describe("codemode 调用在列表里自成一张卡片", () => {
 		const blocks: ContentBlock[] = [read, grep, codemode, edit, write, text("结论")];
 
 		const segments = groupBlocks(blocks, new Set(), standaloneToolCallIdsOf(blocks, new Set()));
-		expect(segments.map((segment) => segment.type)).toEqual(["tool_group", "single", "tool_group", "single"]);
-		expect(segments[1]).toEqual({ type: "single", block: codemode });
+		expect(segments.map((segment) => segment.type)).toEqual(["tool_group", "single"]);
+		expect(segments[0]).toEqual({ type: "tool_group", blocks: [read, grep, codemode, edit, write] });
 
 		const fold = getAssistantFoldData(blocks, new Set());
 		expect(fold?.processBlocks).toContain(codemode);
