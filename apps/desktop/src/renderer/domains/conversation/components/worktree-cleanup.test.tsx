@@ -20,9 +20,12 @@ const navigations: unknown[] = [];
 vi.mock("@tanstack/react-router", () => ({
 	useNavigate: () => (options: unknown) => {
 		navigations.push(options);
+		// 跳转那一刻页面上还是哪个会话：根路由守卫只在「/」上没有会话时才会把人带去「对话」。
+		onScreenWhenNavigating.push(getDefaultStore().get(activeSessionAtom)?.sessionPath ?? null);
 		return Promise.resolve();
 	},
 }));
+const onScreenWhenNavigating: Array<string | null> = [];
 
 const PROJECT = "/work/widgets";
 const WORKTREE = "/home/.vetta/worktrees/widgets-1/vetta-login";
@@ -73,6 +76,7 @@ const store = getDefaultStore();
 
 beforeEach(() => {
 	navigations.length = 0;
+	onScreenWhenNavigating.length = 0;
 	store.set(confirmDialogAtom, null);
 	store.set(toastsAtom, []);
 	store.set(activeSessionAtom, null);
@@ -152,7 +156,8 @@ describe("removing a worktree when done with it", () => {
 		await vi.waitFor(() =>
 			expect(navigations).toEqual([{ to: "/new-session/$cwd", params: { cwd: encodeURIComponent(PROJECT) } }]),
 		);
-		expect(store.get(activeSessionAtom)).toBeNull();
+		expect(onScreenWhenNavigating).toEqual([IN_WORKTREE]);
+		await vi.waitFor(() => expect(store.get(activeSessionAtom)).toBeNull());
 	});
 
 	it("opens the wrap-up stage right after a clean apply instead of a passing notice", async () => {

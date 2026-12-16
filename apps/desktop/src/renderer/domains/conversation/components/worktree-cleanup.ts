@@ -100,12 +100,14 @@ export function useWorktreeRemoval(): {
 			}
 			const paths = sessions.map((session) => session.path);
 			const activePath = store.get(activeSessionAtom)?.sessionPath;
+			if (activePath && paths.includes(activePath)) {
+				// 先落到项目的新会话页，再放下当前会话：反过来的话，会话页「/」上一时没有会话，
+				// 根路由守卫会抢先把人带到「对话」的新会话页。
+				await navigate({ to: "/new-session/$cwd", params: { cwd: encodeURIComponent(projectCwd) } });
+				store.set(activeSessionAtom, null);
+			}
 			if (paths.length > 0) void window.vetta.conversationTags.forgetConversations(paths);
 			await Promise.all(paths.map((path) => deleteSession(projectCwd, path).catch(() => undefined)));
-			if (activePath && paths.includes(activePath)) {
-				store.set(activeSessionAtom, null);
-				void navigate({ to: "/new-session/$cwd", params: { cwd: encodeURIComponent(projectCwd) } });
-			}
 			showToast({
 				variant: "success",
 				title: branchDeleted
