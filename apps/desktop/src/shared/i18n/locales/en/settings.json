@@ -1445,6 +1445,7 @@
   "section_environment-mirrors": "Mirrors",
   "section_storage-overview": "Overview",
   "section_storage-clean": "Clean up",
+  "section_storage-worktree-cleanup": "Clean up worktrees automatically",
   "section_storage-largest": "Largest chats and projects",
   "section_permissions-system": "System Permissions",
   "section_imbridge-basics": "Basics",
@@ -1661,7 +1662,19 @@
     "assistAction": "Start chat",
     "assistNoModel": "Set up a model first so Vetta can help you clean up.",
     "assistSetupModel": "Set up a model",
-    "assistMessage": "@skill:vetta-storage-cleanup Check how much space Vetta is using and list what can be cleaned up"
+    "assistMessage": "@skill:vetta-storage-cleanup Check how much space Vetta is using and list what can be cleaned up",
+    "worktreeCleanup": {
+      "description": "Worktrees Vetta creates add up on disk. Each is saved as a snapshot before removal, and the sessions that ran in it are kept, so opening one brings it back. Worktrees with a running or pinned session are never cleaned up.",
+      "maxKept": "Keep at most, per repository",
+      "maxKeptDescription": "Beyond that, the least recently used are removed first.",
+      "idleDays": "Remove after being idle for",
+      "idleDaysDescription": "Measured from the last message of a session in it, or the last git activity.",
+      "unlimited": "No limit",
+      "never": "Never",
+      "count": "{{count}}",
+      "days": "{{count}} days",
+      "saveFailed": "Couldn't save the cleanup settings"
+    }
   },
   "aiAssist": {
     "cta": "Let Vetta configure for you",

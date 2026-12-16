@@ -23,6 +23,7 @@ import type {
 import { FS_READ_TEXT_PREVIEW_CHANNEL } from "../../preload/fs-types.js";
 import { isRemoteMcpServer } from "../../shared/mcp-server-kind.js";
 import { normalizeNotificationPreferences } from "../../shared/notification-preferences.js";
+import { normalizeWorktreeCleanup } from "../../shared/worktrees-ipc.js";
 import {
 	type AppshotConfig,
 	type AppshotGesture,
@@ -529,6 +530,10 @@ export function registerFsIpc(): () => void {
 						: current.appshot,
 				// 补丁省略 password 即沿用已存口令，渲染层不必回传明文。
 				proxy: patch.proxy !== undefined ? mergeProxyConfigPatch(current.proxy, patch.proxy) : current.proxy,
+				worktreeCleanup:
+					patch.worktreeCleanup !== undefined
+						? normalizeWorktreeCleanup({ ...current.worktreeCleanup, ...patch.worktreeCleanup })
+						: current.worktreeCleanup,
 			}),
 		);
 		// Allow all known roots for file operations

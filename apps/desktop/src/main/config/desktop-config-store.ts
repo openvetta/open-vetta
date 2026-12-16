@@ -15,6 +15,7 @@ import {
 import type { DesktopSessionAssistancePreferences } from "../../shared/session-assistance-preferences.js";
 import { normalizeShortcutsConfig, type ShortcutsConfig } from "../../shared/shortcuts.js";
 import { normalizeUiZoomFactor } from "../../shared/ui-zoom.js";
+import { normalizeWorktreeCleanup, type WorktreeCleanupSettings } from "../../shared/worktrees-ipc.js";
 import { DEFAULT_AGENT_MODE, isAgentMode } from "../agent-modes/index.js";
 import { DEFAULT_PROXY_CONFIG, type DesktopProxyConfig, normalizeProxyConfig } from "../proxy/proxy-settings.js";
 import { DESKTOP_CONFIG_SCHEMA_VERSION, migrateDesktopConfig } from "./desktop/migrate-config.js";
@@ -91,6 +92,8 @@ export interface DesktopConfig {
 	 * {@link updateDesktopConfig} 会忽略这个字段。
 	 */
 	sshHosts?: SshHost[];
+	/** 自动清理 Vetta 建的 worktree（设置 → 存储，#165）。缺省不清理。 */
+	worktreeCleanup?: WorktreeCleanupSettings;
 }
 
 export interface RemoteControlDeviceRecord {
@@ -427,6 +430,7 @@ function parseDesktopConfig(parsed: Record<string, unknown>, sshHosts: SshHost[]
 		appshot: normalizeAppshot(parsed.appshot),
 		remoteControl: normalizeRemoteControl(parsed.remoteControl),
 		sshHosts,
+		worktreeCleanup: normalizeWorktreeCleanup(parsed.worktreeCleanup),
 	};
 }
 

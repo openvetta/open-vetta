@@ -124,6 +124,38 @@ describe("StorageSettingsView", () => {
 		expect(button(render({ scanning: true }), "Clear 1.00 KB")?.disabled).toBe(true);
 	});
 
+	it("宿主提供自动清理设置时在概览末尾列出，选项改动交回宿主；不提供时不显示", () => {
+		expect(render().textContent).not.toContain("Clean up worktrees");
+		const changes: string[] = [];
+		const container = render({
+			autoCleanup: {
+				section: { id: "storage-worktree-cleanup" },
+				title: "Clean up worktrees",
+				description: "Snapshots first",
+				settings: [
+					{
+						id: "maxKept",
+						title: "Keep at most",
+						value: "off",
+						options: [
+							{ value: "off", label: "No limit" },
+							{ value: "5", label: "5" },
+						],
+						onChange: (value) => changes.push(value),
+					},
+				],
+			},
+		});
+		expect(container.querySelector('[data-setting-section-id="storage-worktree-cleanup"]')).not.toBeNull();
+		expect(container.textContent).toContain("Keep at most");
+		const trigger = button(container, "No limit") ?? [...container.querySelectorAll("button")].find((item) => item.textContent?.includes("No limit"));
+		expect(trigger).toBeDefined();
+		act(() => trigger?.click());
+		const option = [...document.querySelectorAll('[role="option"], button')].find((item) => item.textContent === "5");
+		act(() => (option as HTMLElement | undefined)?.click());
+		expect(changes).toEqual(["5"]);
+	});
+
 	it("没有可清理内容时只留一句说明，不显示清理按钮", () => {
 		const container = render({ cleanActions: [] });
 		expect(container.textContent).toContain("Nothing to clear");

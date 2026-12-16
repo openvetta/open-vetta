@@ -181,3 +181,23 @@ export type UndoApplyResult =
 	/** 这些文件在应用之后又被改过，撤销会覆盖这些改动；什么都没动。 */
 	| { readonly status: "changed"; readonly files: readonly string[] }
 	| { readonly status: "undone"; readonly projectRoot: string; readonly restored: readonly string[] };
+
+/** 自动清理 Vetta 建的 worktree（设置 → 存储）。两项都为 null 时不清理。 */
+export interface WorktreeCleanupSettings {
+	/** 每个仓库最多保留几个；超出的按最近使用从旧到新清理。 */
+	readonly maxKept: number | null;
+	/** 闲置超过这么多天就清理。 */
+	readonly idleDays: number | null;
+}
+
+export const WORKTREE_CLEANUP_OFF: WorktreeCleanupSettings = { maxKept: null, idleDays: null };
+export const WORKTREE_CLEANUP_MAX_KEPT_CHOICES = [3, 5, 10, 20] as const;
+export const WORKTREE_CLEANUP_IDLE_DAYS_CHOICES = [3, 7, 14, 30] as const;
+
+/** 配置里读回的清理设置：只认正整数，其余当作不限。 */
+export function normalizeWorktreeCleanup(value: unknown): WorktreeCleanupSettings {
+	const fields = typeof value === "object" && value !== null ? (value as Record<string, unknown>) : {};
+	const positive = (field: unknown): number | null =>
+		typeof field === "number" && Number.isInteger(field) && field > 0 ? field : null;
+	return { maxKept: positive(fields.maxKept), idleDays: positive(fields.idleDays) };
+}
