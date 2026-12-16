@@ -183,6 +183,9 @@
 		"deleteTitle": "确认删除任务「{{name}}」",
 		"deleteMsg": "删除后无法撤回，请确认是否继续。",
 		"delete": "删除",
+		"runNowTitle": "确认立即运行「{{name}}」",
+		"runNowMsg": "将立即执行一次该自动化任务。",
+		"runNow": "立即运行",
 		"cancel": "取消"
 	},
 	"history": {
@@ -260,6 +263,7 @@
 		},
 		"close": "关闭",
 		"runNow": "立即运行",
+		"runningNow": "正在运行",
 		"pause": "暂停",
 		"enable": "启用",
 		"more": "更多",

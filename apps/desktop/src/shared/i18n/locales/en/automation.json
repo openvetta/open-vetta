@@ -183,6 +183,9 @@
 		"deleteTitle": "Delete task \"{{name}}\"?",
 		"deleteMsg": "This cannot be undone. Please confirm to continue.",
 		"delete": "Delete",
+		"runNowTitle": "Run \"{{name}}\" now?",
+		"runNowMsg": "This will trigger one immediate run of this automation.",
+		"runNow": "Run now",
 		"cancel": "Cancel"
 	},
 	"history": {
@@ -260,6 +263,7 @@
 		},
 		"close": "Close",
 		"runNow": "Run now",
+		"runningNow": "Running",
 		"pause": "Pause",
 		"enable": "Enable",
 		"more": "More",
