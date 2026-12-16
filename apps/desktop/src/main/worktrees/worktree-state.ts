@@ -11,7 +11,8 @@ import { isInside } from "./worktree-model.js";
  *   session's project from its cwd (`resolveSessionListCwd`) and must do so
  *   synchronously, so the mapping is kept here instead of asking git.
  * - `created`: worktrees Vetta created, with the branch it made and the commit
- *   it started from, so removing one can tell whether the branch is still empty.
+ *   it started from, so removing one can tell whether the branch is still empty;
+ *   and whether the branch still waits for a name from the first message.
  * - `approvedSetup`: per repository, the hash of the `.vetta/worktrees.json`
  *   the user allowed to run.
  */
@@ -21,6 +22,8 @@ interface CreatedWorktree {
 	branch: string;
 	startCommit: string;
 	createdBranch: boolean;
+	/** Created on a placeholder branch that the first message renames. Cleared once renamed or tried. */
+	autoName?: boolean;
 }
 
 interface WorktreeStateFile {
@@ -77,6 +80,7 @@ function load(): WorktreeStateFile {
 										branch: item.branch,
 										startCommit: item.startCommit,
 										createdBranch: item.createdBranch === true,
+										...(item.autoName === true ? { autoName: true } : {}),
 									},
 								],
 							]
@@ -125,6 +129,23 @@ export function rememberCreatedWorktree(worktreePath: string, created: CreatedWo
 
 export function createdWorktree(worktreePath: string): CreatedWorktree | undefined {
 	return load().created[resolve(worktreePath)];
+}
+
+export function updateCreatedWorktree(worktreePath: string, patch: Partial<CreatedWorktree>): void {
+	const state = load();
+	const current = state.created[resolve(worktreePath)];
+	if (!current) return;
+	const next = { ...current, ...patch };
+	if (!next.autoName) delete next.autoName;
+	save({ ...state, created: { ...state.created, [resolve(worktreePath)]: next } });
+}
+
+/** The worktree `sessionCwd` runs in when its branch still waits for a name; synchronous, for the prompt path. */
+export function autoNamedWorktreeOf(sessionCwd: string): string | undefined {
+	for (const [path, created] of Object.entries(load().created)) {
+		if (created.autoName && isInside(path, sessionCwd)) return path;
+	}
+	return undefined;
 }
 
 /** Drop everything remembered about a removed worktree. */

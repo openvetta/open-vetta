@@ -156,7 +156,7 @@ export function registerAllIpc(
 		teardownDiagnostics: registerDiagnosticsIpc(),
 		teardownOnboarding: registerOnboardingIpc(),
 		teardownRemotePairing: registerRemotePairingIpc(options.remoteAccessManager),
-		teardownWorktrees: registerWorktreesIpc(),
+		teardownWorktrees: registerWorktreesIpc(webContents),
 	};
 }
 

@@ -1,7 +1,10 @@
 import { stat } from "node:fs/promises";
 import { extname, isAbsolute, resolve } from "node:path";
 import type { AgentTeamDocument } from "@vetta/agent-team";
-import { CODING_AGENT_SESSION_TITLE_GENERATE } from "@vetta/coding-agent/session-extensions";
+import {
+	CODING_AGENT_BRANCH_NAME_GENERATE,
+	CODING_AGENT_SESSION_TITLE_GENERATE,
+} from "@vetta/coding-agent/session-extensions";
 import {
 	isSessionError,
 	type PromptRequest,
@@ -23,6 +26,7 @@ import { allowProjectRoot, readDesktopConfig } from "../ipc/fs.js";
 import { getAppLogger } from "../logger.js";
 import { getSharedRuntime } from "../runtime.js";
 import { assertSandboxAvailableForMode } from "../sandbox/capability.js";
+import { nameWorktreeBranchFromPrompt } from "../worktrees/worktree-service.js";
 import { emitConversationListChanged } from "./conversation-list-events.js";
 import {
 	type ConversationOwnershipCatalogPort,
@@ -418,6 +422,7 @@ export class DesktopConversationService {
 			{
 				sessionId,
 				sessionPath: this.runtime.getSessionPath(sessionId),
+				cwd,
 				listCwd: cwd ? resolveSessionListCwd(cwd) : undefined,
 			},
 			prompt,
@@ -425,7 +430,7 @@ export class DesktopConversationService {
 	}
 
 	private async promptWithAutoTitle(
-		session: { sessionId: string; sessionPath?: string; listCwd?: string },
+		session: { sessionId: string; sessionPath?: string; cwd?: string; listCwd?: string },
 		prompt: PromptRequest,
 	): Promise<RuntimeTurnPromptOutcome> {
 		const shouldSchedule =
@@ -456,6 +461,14 @@ export class DesktopConversationService {
 						});
 					})
 					.catch((error) => log.warn("conversation auto-title failed", error));
+				// 在 worktree 里开始、分支名留给 AI 的会话：第一条消息到了，给占位分支改个名字（ADR-0172）。
+				if (session.cwd) {
+					void nameWorktreeBranchFromPrompt(session.cwd, () =>
+						this.runtime.invokeSessionExtension(session.sessionId, CODING_AGENT_BRANCH_NAME_GENERATE, {
+							userText: prompt.text,
+						}),
+					).catch((error) => log.warn("worktree branch naming failed", error));
+				}
 			});
 		}
 

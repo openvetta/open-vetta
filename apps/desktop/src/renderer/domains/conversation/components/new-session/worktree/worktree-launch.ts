@@ -4,7 +4,8 @@ import type { DesktopWorktreesApi } from "@preload/api-types/worktrees";
 export type WorktreeChoice =
 	| { readonly kind: "project" }
 	| { readonly kind: "existing"; readonly path: string; readonly branch: string | null }
-	| { readonly kind: "new"; readonly branch: string; readonly startPoint: string };
+	/** `branch` 为 null：先建在占位分支上，第一条消息到了由 AI 起名。 */
+	| { readonly kind: "new"; readonly branch: string | null; readonly startPoint: string };
 
 export const PROJECT_DIRECTORY: WorktreeChoice = { kind: "project" };
 
@@ -35,16 +36,20 @@ export async function prepareWorktreeForSend(
 	projectCwd: string,
 	choice: WorktreeChoice,
 	ui: WorktreeLaunchUi,
-): Promise<string | null | undefined> {
+): Promise<PreparedWorktree | null | undefined> {
 	if (choice.kind === "project") return undefined;
-	if (choice.kind === "existing") return choice.path;
+	if (choice.kind === "existing") return { path: choice.path, branch: choice.branch };
 	ui.progress({ step: "create" });
 	let worktreePath: string | undefined;
 	try {
-		const created = await api.create({ projectCwd, branch: choice.branch, startPoint: choice.startPoint });
+		const created = await api.create({
+			projectCwd,
+			...(choice.branch ? { branch: choice.branch } : {}),
+			startPoint: choice.startPoint,
+		});
 		worktreePath = created.worktreePath;
 		const ready = await setUp(api, worktreePath, ui);
-		if (ready) return worktreePath;
+		if (ready) return { path: worktreePath, branch: created.branch };
 		await api.remove(worktreePath, { force: true }).catch(() => undefined);
 		return null;
 	} catch (error) {
@@ -54,6 +59,12 @@ export async function prepareWorktreeForSend(
 	} finally {
 		ui.progress(null);
 	}
+}
+
+/** 准备好的 worktree：会话在这里运行。 */
+export interface PreparedWorktree {
+	readonly path: string;
+	readonly branch: string | null;
 }
 
 async function setUp(api: DesktopWorktreesApi, worktreePath: string, ui: WorktreeLaunchUi): Promise<boolean> {

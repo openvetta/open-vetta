@@ -17,16 +17,22 @@ vi.mock("react-i18next", () => ({
 
 const WORKTREE = "/home/.vetta/worktrees/repo/vetta-abc";
 
-function mockApi(): { described: string[]; applied: string[] } {
+function mockApi(): { described: string[]; applied: string[]; rename: (branch: string) => void } {
 	const described: string[] = [];
 	const applied: string[] = [];
+	const listeners = new Set<() => void>();
+	let branch = "vetta/abc";
 	Object.defineProperty(window, "vetta", {
 		configurable: true,
 		value: {
 			worktrees: {
 				describeSession: async (cwd: string) => {
 					described.push(cwd);
-					return cwd === WORKTREE ? { worktreePath: WORKTREE, branch: "vetta/abc", managed: true, dirty: true } : null;
+					return cwd === WORKTREE ? { worktreePath: WORKTREE, branch, managed: true, dirty: true } : null;
+				},
+				onChanged: (listener: () => void) => {
+					listeners.add(listener);
+					return () => listeners.delete(listener);
 				},
 				applyToProject: async (path: string) => {
 					applied.push(path);
@@ -36,7 +42,14 @@ function mockApi(): { described: string[]; applied: string[] } {
 			shell: { showItemInFolder: async () => undefined },
 		},
 	});
-	return { described, applied };
+	return {
+		described,
+		applied,
+		rename: (next) => {
+			branch = next;
+			for (const listener of listeners) listener();
+		},
+	};
 }
 
 afterEach(cleanup);
@@ -81,5 +94,15 @@ describe("the worktree badge in the session header", () => {
 		await vi.waitFor(() =>
 			expect(getDefaultStore().get(toastsAtom).at(-1)).toMatchObject({ variant: "warning", message: "b.ts" }),
 		);
+	});
+
+	it("shows the name AI gave the branch once the first message renamed it", async () => {
+		const { rename } = mockApi();
+		render(<WorktreeBadge cwd={WORKTREE} />);
+		await screen.findByRole("button", { name: "worktreeBadge.title vetta/abc" });
+
+		await act(async () => rename("vetta/fix-login-timeout"));
+
+		expect(await screen.findByRole("button", { name: "worktreeBadge.title vetta/fix-login-timeout" })).toBeDefined();
 	});
 });

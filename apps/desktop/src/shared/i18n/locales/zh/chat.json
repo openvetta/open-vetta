@@ -1063,7 +1063,10 @@
 			"setupFailedMessage": "{{command}} 退出码 {{code}}。\n\n{{output}}",
 			"setupFailedConfirm": "仍然开始",
 			"setupFailedCancel": "取消并删除 worktree",
-			"createFailedTitle": "无法创建 worktree"
+			"createFailedTitle": "无法创建 worktree",
+			"autoBranch": "AI 命名",
+			"branchAutoPlaceholder": "留空，由 AI 按第一条消息命名",
+			"branchAutoHint": "发出第一条消息后，AI 会给分支起名，例如 vetta/fix-login-timeout。"
 		}
 	},
 	"planMode": {

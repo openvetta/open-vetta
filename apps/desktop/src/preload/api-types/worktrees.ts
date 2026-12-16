@@ -11,8 +11,13 @@ import type {
 export interface DesktopWorktreesApi {
 	/** 项目所在仓库的分支与 worktree；不是 Git 仓库（或没有 git）时为 null。 */
 	describeProject(projectCwd: string): Promise<ProjectWorktrees | null>;
-	/** 在 `~/.vetta/worktrees/` 下建 worktree；已有的本地分支直接检出，否则从 `startPoint` 新建。 */
-	create(input: { projectCwd: string; branch: string; startPoint?: string }): Promise<CreatedWorktree>;
+	/**
+	 * 在 `~/.vetta/worktrees/` 下建 worktree；已有的本地分支直接检出，否则从 `startPoint` 新建。
+	 * 不给 `branch` 时建在占位分支上，会话的第一条消息到了由 AI 改名。
+	 */
+	create(input: { projectCwd: string; branch?: string; startPoint?: string }): Promise<CreatedWorktree>;
+	/** worktree 新建、删除或分支改名后触发。 */
+	onChanged(listener: () => void): () => void;
 	/** 会话运行目录所在的 worktree；在项目目录或 Git 之外运行时为 null。 */
 	describeSession(sessionCwd: string): Promise<SessionWorktree | null>;
 	/** 删除 Vetta 建的 worktree；`force` 时连未提交的改动一起丢弃。 */

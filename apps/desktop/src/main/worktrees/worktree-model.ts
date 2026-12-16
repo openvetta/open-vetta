@@ -188,3 +188,13 @@ export function parseRawDiff(raw: string): TreeChange[] {
 	}
 	return out;
 }
+
+/** `vetta/<slug>`, or `vetta/<slug>-2` and so on when the name is taken. */
+export function uniqueBranchName(slug: string, taken: ReadonlySet<string>): string {
+	const base = `${VETTA_BRANCH_PREFIX}${slug}`;
+	if (!taken.has(base)) return base;
+	for (let n = 2; ; n++) {
+		const candidate = `${base}-${n}`;
+		if (!taken.has(candidate)) return candidate;
+	}
+}

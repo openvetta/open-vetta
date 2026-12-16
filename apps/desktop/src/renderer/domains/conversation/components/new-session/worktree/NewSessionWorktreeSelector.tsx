@@ -7,6 +7,7 @@ import { Dialog as DialogPrimitive } from "radix-ui";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { ProjectWorktrees } from "@/shared/worktrees-ipc";
+import { NewWorktreeForm } from "./NewWorktreeForm";
 import { PROJECT_DIRECTORY, type WorktreeChoice } from "./worktree-launch";
 
 interface NewSessionWorktreeSelectorProps {
@@ -83,7 +84,11 @@ export function NewSessionWorktreeSelector({
 
 	const currentBranch = info.currentBranch ?? t("newSession.worktree.detached");
 	const triggerText =
-		choice.kind === "project" ? currentBranch : choice.kind === "new" ? choice.branch : (choice.branch ?? basename(choice.path));
+		choice.kind === "project"
+			? currentBranch
+			: choice.kind === "new"
+				? (choice.branch ?? t("newSession.worktree.autoBranch"))
+				: (choice.branch ?? basename(choice.path));
 	const triggerIcon = choice.kind === "project" ? "icon-[mdi--source-branch]" : "icon-[mdi--source-fork]";
 
 	const normalizedQuery = query.trim().toLowerCase();
@@ -182,7 +187,10 @@ export function NewSessionWorktreeSelector({
 												title: t("newSession.worktree.newWorktree"),
 												subtitle:
 													choice.kind === "new"
-														? t("newSession.worktree.newFrom", { branch: choice.branch, start: choice.startPoint })
+														? t("newSession.worktree.newFrom", {
+																branch: choice.branch ?? t("newSession.worktree.autoBranch"),
+																start: choice.startPoint,
+															})
 														: t("newSession.worktree.newHint"),
 												icon: "icon-[mdi--plus]",
 												selected: choice.kind === "new",
@@ -204,10 +212,11 @@ export function NewSessionWorktreeSelector({
 						) : (
 							<NewWorktreeForm
 								info={info}
+								autoName
 								initial={choice.kind === "new" ? choice : undefined}
 								onBack={() => setMode("list")}
 								onConfirm={(next) => {
-									onChange(next);
+									onChange({ kind: "new", ...next });
 									handleOpenChange(false);
 								}}
 							/>
@@ -216,101 +225,6 @@ export function NewSessionWorktreeSelector({
 				}
 			/>
 		</DialogPrimitive.Root>
-	);
-}
-
-/** 新建 worktree：只填分支名和起点，单行胶囊，按回车确定。 */
-function NewWorktreeForm({
-	info,
-	initial,
-	onBack,
-	onConfirm,
-}: {
-	readonly info: ProjectWorktrees;
-	readonly initial?: { branch: string; startPoint: string };
-	readonly onBack: () => void;
-	readonly onConfirm: (choice: WorktreeChoice) => void;
-}): JSX.Element {
-	const { t } = useTranslation("chat");
-	const [branch, setBranch] = useState(initial?.branch ?? info.suggestedBranch);
-	const [startPoint, setStartPoint] = useState(initial?.startPoint ?? info.currentBranch ?? "HEAD");
-	const name = branch.trim();
-	const checkedOut = new Set([info.currentBranch, ...info.worktrees.map((worktree) => worktree.branch)]);
-	const error = !name
-		? null
-		: checkedOut.has(name)
-			? t("newSession.worktree.branchCheckedOut")
-			: /\s|\.\.|[~^:?*[\\]|^[-/.]|[/.]$|\.lock$/.test(name)
-				? t("newSession.worktree.branchInvalid")
-				: null;
-	const existingBranch = info.branches.includes(name);
-	const canConfirm = name.length > 0 && error === null;
-	const startOptions = info.currentBranch ? info.branches : ["HEAD", ...info.branches];
-
-	const confirm = () => {
-		if (canConfirm) onConfirm({ kind: "new", branch: name, startPoint });
-	};
-
-	return (
-		<div className="flex w-[min(28rem,calc(100vw-4rem))] flex-col gap-5">
-			<div className="flex flex-col gap-1">
-				<h2 className="text-[20px] font-semibold text-foreground">{t("newSession.worktree.newWorktree")}</h2>
-				<p className="text-[13px] text-muted-foreground">{t("newSession.worktree.newDescription")}</p>
-			</div>
-			<label className="flex flex-col gap-1.5">
-				<span className="text-[12px] text-muted-foreground">{t("newSession.worktree.branchLabel")}</span>
-				<input
-					// biome-ignore lint/a11y/noAutofocus: 这一步只有这一个输入
-					autoFocus
-					value={branch}
-					spellCheck={false}
-					onChange={(event) => setBranch(event.target.value)}
-					onKeyDown={(event) => {
-						if (event.key === "Enter") {
-							event.preventDefault();
-							confirm();
-						}
-					}}
-					className="h-10 rounded-full bg-muted px-4 font-mono text-[13px] text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring dark:bg-card"
-				/>
-				<span className={cn("min-h-4 text-[12px]", error ? "text-destructive" : "text-muted-foreground")}>
-					{error ?? (existingBranch ? t("newSession.worktree.branchExists") : "")}
-				</span>
-			</label>
-			{existingBranch ? null : (
-				<label className="flex flex-col gap-1.5">
-					<span className="text-[12px] text-muted-foreground">{t("newSession.worktree.startLabel")}</span>
-					<select
-						value={startPoint}
-						onChange={(event) => setStartPoint(event.target.value)}
-						className="h-10 rounded-full bg-muted px-4 text-[13px] text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring dark:bg-card"
-					>
-						{startOptions.map((option) => (
-							<option key={option} value={option}>
-								{option}
-							</option>
-						))}
-					</select>
-				</label>
-			)}
-			<div className="flex items-center justify-between">
-				<button
-					type="button"
-					onClick={onBack}
-					className="text-[13px] text-muted-foreground transition-colors hover:text-foreground"
-				>
-					{t("newSession.worktree.back")}
-				</button>
-				<button
-					type="button"
-					disabled={!canConfirm}
-					onClick={confirm}
-					className="h-9 rounded-full bg-foreground px-5 text-[13px] font-medium text-background transition-opacity disabled:opacity-40"
-				>
-					{t("newSession.worktree.confirmNew")}
-				</button>
-			</div>
-		</div>
 	);
 }
 

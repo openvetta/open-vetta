@@ -84,10 +84,10 @@ export function useNewSessionWorktree(projectCwd: string | null): NewSessionWork
 						onConfirm: () => {},
 					}),
 			});
-			// 新建的 worktree 已经存在：再次发送时应当直接用它，而不是再建一个同名分支。
-			if (typeof result === "string" && choice.kind === "new")
-				setChoice({ kind: "existing", path: result, branch: choice.branch });
-			return result;
+			if (!result) return result;
+			// worktree 已经建好：再次发送时直接用它，而不是再建一个。
+			if (choice.kind === "new") setChoice({ kind: "existing", path: result.path, branch: result.branch });
+			return result.path;
 		},
 		[ask, choice, projectCwd, setChoice, setConfirm, t],
 	);

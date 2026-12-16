@@ -1064,7 +1064,10 @@
 			"setupFailedMessage": "{{command}} exited with code {{code}}.\n\n{{output}}",
 			"setupFailedConfirm": "Start anyway",
 			"setupFailedCancel": "Cancel and remove worktree",
-			"createFailedTitle": "Couldn't create the worktree"
+			"createFailedTitle": "Couldn't create the worktree",
+			"autoBranch": "AI-named",
+			"branchAutoPlaceholder": "Leave empty to let AI name it from your first message",
+			"branchAutoHint": "After your first message, AI names the branch, like vetta/fix-login-timeout."
 		}
 	},
 	"planMode": {

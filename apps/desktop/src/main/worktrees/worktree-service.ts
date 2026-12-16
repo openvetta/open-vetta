@@ -16,16 +16,19 @@ import {
 	sessionCwdInWorktree,
 	setupConfigHash,
 	suggestBranchName,
+	uniqueBranchName,
 	VETTA_BRANCH_PREFIX,
 	type WorktreeEntry,
 } from "./worktree-model.js";
 import {
 	approvedSetupHash,
 	approveSetup,
+	autoNamedWorktreeOf,
 	createdWorktree,
 	forgetWorktree,
 	rememberCreatedWorktree,
 	rememberWorktreeSession,
+	updateCreatedWorktree,
 	worktreesRoot,
 } from "./worktree-state.js";
 
@@ -39,6 +42,27 @@ const GIT_TIMEOUT_MS = 60_000;
 const SETUP_TIMEOUT_MS = 15 * 60_000;
 const OUTPUT_TAIL_CHARS = 20_000;
 const SETUP_FILE = join(".vetta", "worktrees.json");
+
+type WorktreesChangedListener = () => void;
+const changeListeners = new Set<WorktreesChangedListener>();
+
+/** A worktree was created, removed or had its branch renamed; open views list them again. */
+export function onWorktreesChanged(listener: WorktreesChangedListener): () => void {
+	changeListeners.add(listener);
+	return () => {
+		changeListeners.delete(listener);
+	};
+}
+
+function notifyChanged(): void {
+	for (const listener of changeListeners) {
+		try {
+			listener();
+		} catch {
+			// A view failing to refresh must not fail the git operation that already happened.
+		}
+	}
+}
 
 interface GitResult<T extends string | Buffer = string> {
 	code: number;
@@ -201,34 +225,92 @@ function uniqueDir(base: string): string {
 
 /**
  * Create a worktree for `projectCwd` on `branch`. An existing local branch is
- * checked out; otherwise the branch is created from `startPoint`.
+ * checked out; otherwise the branch is created from `startPoint`. Without a
+ * branch it goes on a placeholder `vetta/<id>` that the session's first message
+ * renames (`nameWorktreeBranchFromPrompt`).
  */
 export async function createProjectWorktree(input: {
 	projectCwd: string;
-	branch: string;
+	branch?: string;
 	startPoint?: string;
 }): Promise<CreatedWorktreeResult> {
 	const checkout = await locate(input.projectCwd);
 	if (!checkout) throw new Error("Not a Git repository");
-	const branch = input.branch.trim();
+	const autoName = !input.branch?.trim();
+	const branch = input.branch?.trim() || suggestBranchName();
 	if ((await git(checkout.main, ["check-ref-format", "--branch", branch])).code !== 0) {
 		throw new Error(`Invalid branch name: ${branch}`);
 	}
-	const exists = (await git(checkout.main, ["show-ref", "--verify", "--quiet", `refs/heads/${branch}`])).code === 0;
+	const exists = await branchExists(checkout.main, branch);
+	const target = await addWorktree(
+		checkout,
+		branch,
+		exists
+			? ["worktree", "add", "{path}", branch]
+			: ["worktree", "add", "-b", branch, "{path}", input.startPoint?.trim() || "HEAD"],
+	);
+	rememberCreatedWorktree(target.worktreePath, {
+		repo: checkout.main,
+		branch,
+		startCommit: target.startCommit,
+		createdBranch: !exists,
+		...(autoName ? { autoName: true } : {}),
+	});
+	notifyChanged();
+	return { worktreePath: target.worktreePath, sessionCwd: target.sessionCwd, branch };
+}
+
+async function branchExists(repo: string, branch: string): Promise<boolean> {
+	return (await git(repo, ["show-ref", "--verify", "--quiet", `refs/heads/${branch}`])).code === 0;
+}
+
+/** Run `git worktree add` with `{path}` standing for a fresh directory under `~/.vetta/worktrees/`. */
+async function addWorktree(
+	checkout: Checkout,
+	branch: string,
+	args: readonly string[],
+): Promise<{ worktreePath: string; sessionCwd: string; startCommit: string }> {
 	const target = uniqueDir(join(managedRoot(), repoDirName(checkout.main), branchDirName(branch)));
 	await mkdir(dirname(target), { recursive: true });
-	const args = exists
-		? ["worktree", "add", target, branch]
-		: ["worktree", "add", "-b", branch, target, input.startPoint?.trim() || "HEAD"];
-	await gitOk(checkout.main, args);
+	await gitOk(
+		checkout.main,
+		args.map((arg) => (arg === "{path}" ? target : arg)),
+	);
 	const path = real(target);
-	const startCommit = (await gitOk(path, ["rev-parse", "HEAD"])).trim();
-	rememberCreatedWorktree(path, { repo: checkout.main, branch, startCommit, createdBranch: !exists });
 	return {
 		worktreePath: path,
 		sessionCwd: sessionCwdInWorktree(checkout.toplevel, checkout.realProject, path),
-		branch,
+		startCommit: (await gitOk(path, ["rev-parse", "HEAD"])).trim(),
 	};
+}
+
+/**
+ * Rename the placeholder branch of the worktree `sessionCwd` runs in, using a
+ * name `generate` derives from the first message. Runs at most once per
+ * worktree: the mark is cleared before asking, so a failed or empty answer
+ * leaves the placeholder for good. Returns the new branch, or null.
+ */
+export async function nameWorktreeBranchFromPrompt(
+	sessionCwd: string,
+	generate: () => Promise<string | null>,
+): Promise<string | null> {
+	const worktreePath = autoNamedWorktreeOf(sessionCwd);
+	const created = worktreePath ? createdWorktree(worktreePath) : undefined;
+	if (!worktreePath || !created) return null;
+	updateCreatedWorktree(worktreePath, { autoName: false });
+	const slug = await generate().catch(() => null);
+	if (!slug) return null;
+	const entries = parseWorktreeList(await gitOk(created.repo, ["worktree", "list", "--porcelain"]));
+	// The user may have switched or renamed it by hand in the meantime; then their choice stands.
+	if (entries.find((entry) => real(entry.path) === worktreePath)?.branch !== created.branch) return null;
+	const taken = new Set(
+		(await gitOk(created.repo, ["for-each-ref", "--format=%(refname:short)", "refs/heads"])).split("\n"),
+	);
+	const next = uniqueBranchName(slug, taken);
+	if ((await git(created.repo, ["branch", "-m", created.branch, next])).code !== 0) return null;
+	updateCreatedWorktree(worktreePath, { branch: next });
+	notifyChanged();
+	return next;
 }
 
 /**
@@ -292,6 +374,7 @@ export async function removeManagedWorktree(worktreePath: string, force: boolean
 		}
 	}
 	forgetWorktree(path);
+	notifyChanged();
 	return { branchDeleted };
 }
 

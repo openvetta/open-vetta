@@ -104,15 +104,14 @@ describe("the branch chip on the new session page", () => {
 		expect(trigger.textContent).toContain("feature/login");
 	});
 
-	it("records a new worktree with the suggested branch and the current branch as its start", async () => {
+	it("records a new worktree with the branch the user typed and the current branch as its start", async () => {
 		mockWorktrees(REPO);
 		const onChange = vi.fn();
 		render(<Harness onChange={onChange} />);
 		await userEvent.click(await screen.findByRole("button", { name: "newSession.worktree.triggerTitle" }));
 		await userEvent.click(await screen.findByText("newSession.worktree.newWorktree"));
 
-		const name = await screen.findByDisplayValue("vetta/a1b2c3");
-		await userEvent.clear(name);
+		const name = await screen.findByPlaceholderText("newSession.worktree.branchAutoPlaceholder");
 		await userEvent.type(name, "vetta/try-redesign");
 		await userEvent.click(screen.getByRole("button", { name: "newSession.worktree.confirmNew" }));
 
@@ -125,11 +124,25 @@ describe("the branch chip on the new session page", () => {
 		await userEvent.click(await screen.findByRole("button", { name: "newSession.worktree.triggerTitle" }));
 		await userEvent.click(await screen.findByText("newSession.worktree.newWorktree"));
 
-		const name = await screen.findByDisplayValue("vetta/a1b2c3");
-		await userEvent.clear(name);
+		const name = await screen.findByPlaceholderText("newSession.worktree.branchAutoPlaceholder");
 		await userEvent.type(name, "feature/login");
 
 		expect(screen.getByText("newSession.worktree.branchCheckedOut")).toBeDefined();
 		expect(screen.getByRole("button", { name: "newSession.worktree.confirmNew" })).toHaveProperty("disabled", true);
+	});
+
+	it("leaves the branch name to AI when it is left empty", async () => {
+		mockWorktrees(REPO);
+		const choices: WorktreeChoice[] = [];
+		render(<Harness onChange={(choice) => choices.push(choice)} />);
+		const trigger = await screen.findByRole("button", { name: "newSession.worktree.triggerTitle" });
+		await userEvent.click(trigger);
+		await userEvent.click(await screen.findByText("newSession.worktree.newWorktree"));
+
+		expect(await screen.findByText("newSession.worktree.branchAutoHint")).toBeDefined();
+		await userEvent.click(screen.getByRole("button", { name: "newSession.worktree.confirmNew" }));
+
+		expect(choices).toEqual([{ kind: "new", branch: null, startPoint: "main" }]);
+		expect(trigger.textContent).toContain("newSession.worktree.autoBranch");
 	});
 });

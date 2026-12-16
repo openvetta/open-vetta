@@ -8,9 +8,9 @@ const WORKTREE = "/home/.vetta/worktrees/repo/vetta-abc";
 function fakeApi(plan: WorktreeSetupPlan | null, exitCodes: number[] = []) {
 	const calls: string[] = [];
 	const api = {
-		create: vi.fn(async () => {
-			calls.push("create");
-			return { worktreePath: WORKTREE, sessionCwd: WORKTREE, branch: "vetta/abc" };
+		create: vi.fn(async (input: { branch?: string }) => {
+			calls.push(`create:${input.branch ?? "(ai)"}`);
+			return { worktreePath: WORKTREE, sessionCwd: WORKTREE, branch: input.branch ?? "vetta/abc" };
 		}),
 		readSetup: vi.fn(async () => plan),
 		copySetupFiles: vi.fn(async () => {
@@ -68,7 +68,7 @@ describe("preparing a worktree before the first message", () => {
 		expect(await prepareWorktreeForSend(api, "/repo", { kind: "project" }, ui)).toBeUndefined();
 		expect(
 			await prepareWorktreeForSend(api, "/repo", { kind: "existing", path: "/elsewhere", branch: "x" }, ui),
-		).toBe("/elsewhere");
+		).toEqual({ path: "/elsewhere", branch: "x" });
 		expect(calls).toEqual([]);
 	});
 
@@ -83,8 +83,8 @@ describe("preparing a worktree before the first message", () => {
 			ui,
 		);
 
-		expect(result).toBe(WORKTREE);
-		expect(calls).toEqual(["create", "copy", "run:0", "run:1"]);
+		expect(result).toEqual({ path: WORKTREE, branch: "vetta/abc" });
+		expect(calls).toEqual(["create:vetta/abc", "copy", "run:0", "run:1"]);
 		expect(asked.approve).toEqual([]);
 		expect(progress).toEqual([
 			{ step: "create" },
@@ -99,7 +99,7 @@ describe("preparing a worktree before the first message", () => {
 		const yes = fakeUi({ approve: true });
 		await prepareWorktreeForSend(approved.api, "/repo", { kind: "new", branch: "b", startPoint: "main" }, yes.ui);
 		expect(yes.asked.approve).toEqual([["bun install", "bun run build"]]);
-		expect(approved.calls).toEqual(["create", "copy", "approve", "run:0", "run:1"]);
+		expect(approved.calls).toEqual(["create:b", "copy", "approve", "run:0", "run:1"]);
 
 		const declined = fakeApi(plan(false));
 		const no = fakeUi({ approve: false });
@@ -109,8 +109,8 @@ describe("preparing a worktree before the first message", () => {
 			{ kind: "new", branch: "b", startPoint: "main" },
 			no.ui,
 		);
-		expect(result).toBe(WORKTREE);
-		expect(declined.calls).toEqual(["create", "copy"]);
+		expect(result).toEqual({ path: WORKTREE, branch: "b" });
+		expect(declined.calls).toEqual(["create:b", "copy"]);
 	});
 
 	it("stops at a failing command, and removes the worktree when the user cancels", async () => {
@@ -121,7 +121,7 @@ describe("preparing a worktree before the first message", () => {
 
 		expect(result).toBeNull();
 		expect(asked.failures).toEqual([{ command: "bun run build", exitCode: 2, output: "output 1" }]);
-		expect(calls).toEqual(["create", "copy", "run:0", "run:1", "remove"]);
+		expect(calls).toEqual(["create:b", "copy", "run:0", "run:1", "remove"]);
 	});
 
 	it("starts anyway after a failing command when the user says so", async () => {
@@ -130,8 +130,18 @@ describe("preparing a worktree before the first message", () => {
 
 		const result = await prepareWorktreeForSend(api, "/repo", { kind: "new", branch: "b", startPoint: "main" }, ui);
 
-		expect(result).toBe(WORKTREE);
-		expect(calls).toEqual(["create", "copy", "run:0"]);
+		expect(result).toEqual({ path: WORKTREE, branch: "b" });
+		expect(calls).toEqual(["create:b", "copy", "run:0"]);
+	});
+
+	it("leaves the branch name to AI when none was given", async () => {
+		const { api, calls } = fakeApi(null);
+		const { ui } = fakeUi();
+
+		const result = await prepareWorktreeForSend(api, "/repo", { kind: "new", branch: null, startPoint: "main" }, ui);
+
+		expect(calls).toEqual(["create:(ai)"]);
+		expect(result).toEqual({ path: WORKTREE, branch: "vetta/abc" });
 	});
 
 	it("reports a git error and gives up the send", async () => {

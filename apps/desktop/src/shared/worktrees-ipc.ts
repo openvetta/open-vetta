@@ -13,6 +13,8 @@ export const WORKTREES_CHANNELS = {
 	COPY_SETUP_FILES: "vetta:worktrees:copy-setup-files",
 	RUN_SETUP_COMMAND: "vetta:worktrees:run-setup-command",
 	APPLY_TO_PROJECT: "vetta:worktrees:apply-to-project",
+	/** 主进程推送：有 worktree 新建、删除或分支改了名。 */
+	CHANGED: "vetta:worktrees:changed",
 } as const;
 
 /** 项目目录以外、会话可以在里面运行的一个 worktree。 */

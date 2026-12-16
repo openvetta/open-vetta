@@ -20,6 +20,7 @@ import {
 	createProjectWorktree,
 	describeProjectWorktrees,
 	describeSessionWorktree,
+	nameWorktreeBranchFromPrompt,
 	readWorktreeSetup,
 	removeManagedWorktree,
 	resolveWorktreeSessionCwd,
@@ -272,5 +273,51 @@ describe("applying a worktree to the project directory", () => {
 
 		expect(result.conflicts).toEqual(["logo.bin"]);
 		expect(read(join(repo, "logo.bin"))).toBe("\0project");
+	});
+});
+
+describe("naming a worktree branch from the first message", () => {
+	it("renames the placeholder branch once, and the branch still goes with its worktree", async () => {
+		const created = await createProjectWorktree({ projectCwd: repo });
+		expect(created.branch).toMatch(/^vetta\/[a-z0-9]{6}$/);
+		const asked: string[] = [];
+		const generate = async () => {
+			asked.push("asked");
+			return "fix-login-timeout";
+		};
+
+		expect(await nameWorktreeBranchFromPrompt(created.sessionCwd, generate)).toBe("vetta/fix-login-timeout");
+		expect((await describeSessionWorktree(created.sessionCwd))?.branch).toBe("vetta/fix-login-timeout");
+		// A later first-prompt on another session in the same worktree does not rename it again.
+		expect(await nameWorktreeBranchFromPrompt(created.sessionCwd, generate)).toBeNull();
+		expect(asked).toEqual(["asked"]);
+
+		await removeManagedWorktree(created.worktreePath, false);
+		expect(git(repo, "branch", "--list", "vetta/*")).toBe("");
+	});
+
+	it("picks a free name, and keeps the placeholder when no name comes back", async () => {
+		git(repo, "branch", "vetta/add-dark-mode");
+		const first = await createProjectWorktree({ projectCwd: repo });
+		const second = await createProjectWorktree({ projectCwd: repo });
+
+		expect(await nameWorktreeBranchFromPrompt(first.sessionCwd, async () => "add-dark-mode")).toBe(
+			"vetta/add-dark-mode-2",
+		);
+		expect(await nameWorktreeBranchFromPrompt(second.sessionCwd, async () => null)).toBeNull();
+		expect((await describeSessionWorktree(second.sessionCwd))?.branch).toBe(second.branch);
+	});
+
+	it("leaves a branch the user named alone", async () => {
+		const created = await createProjectWorktree({ projectCwd: repo, branch: "feature" });
+		const asked: string[] = [];
+
+		expect(
+			await nameWorktreeBranchFromPrompt(created.sessionCwd, async () => {
+				asked.push("asked");
+				return "something-else";
+			}),
+		).toBeNull();
+		expect(asked).toEqual([]);
 	});
 });

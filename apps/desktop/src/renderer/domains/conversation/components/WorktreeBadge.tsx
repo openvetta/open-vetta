@@ -39,14 +39,19 @@ export function WorktreeBadge({ cwd }: { readonly cwd: string | null }): JSX.Ele
 		let cancelled = false;
 		setWorktree(null);
 		if (!cwd) return;
-		void window.vetta.worktrees
-			.describeSession(cwd)
-			.catch(() => null)
-			.then((next) => {
-				if (!cancelled) setWorktree(next);
-			});
+		const load = () =>
+			void window.vetta.worktrees
+				.describeSession(cwd)
+				.catch(() => null)
+				.then((next) => {
+					if (!cancelled) setWorktree(next);
+				});
+		load();
+		// 分支留给 AI 起名的会话，第一条消息之后分支会改名；删除、新建也一并刷新。
+		const unsubscribe = window.vetta.worktrees.onChanged(load);
 		return () => {
 			cancelled = true;
+			unsubscribe();
 		};
 	}, [cwd]);
 

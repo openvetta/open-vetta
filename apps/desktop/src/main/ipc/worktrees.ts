@@ -1,4 +1,4 @@
-import { ipcMain } from "electron";
+import { ipcMain, type WebContents } from "electron";
 import { WORKTREES_CHANNELS } from "../../shared/worktrees-ipc.js";
 import {
 	applyWorktreeToProject,
@@ -7,6 +7,7 @@ import {
 	createProjectWorktree,
 	describeProjectWorktrees,
 	describeSessionWorktree,
+	onWorktreesChanged,
 	readWorktreeSetup,
 	removeManagedWorktree,
 	runWorktreeSetupCommand,
@@ -22,14 +23,15 @@ function record(value: unknown): Record<string, unknown> {
 }
 
 /** Git worktree 会话的 Renderer 入口（ADR-0172）。 */
-export function registerWorktreesIpc(): () => void {
+export function registerWorktreesIpc(webContents: WebContents): () => void {
 	const handlers: Record<string, (...args: unknown[]) => unknown> = {
 		[WORKTREES_CHANNELS.DESCRIBE_PROJECT]: (cwd) => describeProjectWorktrees(path(cwd, "projectCwd")),
 		[WORKTREES_CHANNELS.CREATE]: (input) => {
 			const fields = record(input);
 			return createProjectWorktree({
 				projectCwd: path(fields.projectCwd, "projectCwd"),
-				branch: path(fields.branch, "branch"),
+				// 不给分支名：建在占位分支上，等第一条消息由 AI 起名。
+				...(typeof fields.branch === "string" && fields.branch.trim() ? { branch: fields.branch } : {}),
 				...(typeof fields.startPoint === "string" ? { startPoint: fields.startPoint } : {}),
 			});
 		},
@@ -49,7 +51,11 @@ export function registerWorktreesIpc(): () => void {
 	for (const [channel, handler] of Object.entries(handlers)) {
 		ipcMain.handle(channel, (_event, ...args: unknown[]) => handler(...args));
 	}
+	const unsubscribe = onWorktreesChanged(() => {
+		if (!webContents.isDestroyed()) webContents.send(WORKTREES_CHANNELS.CHANGED);
+	});
 	return () => {
+		unsubscribe();
 		for (const channel of Object.keys(handlers)) ipcMain.removeHandler(channel);
 	};
 }
