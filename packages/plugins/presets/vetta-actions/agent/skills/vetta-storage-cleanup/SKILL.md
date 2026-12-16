@@ -37,6 +37,8 @@ Read `evidence`, `lastActiveAt`, `owner` and `restoreCommand`. You may read file
 | `build-output` | The project has a build script that recreates it | It may be the only copy of a deliverable the user wants to keep |
 | `python-venv` | The project looks finished | Packages were installed by hand and nothing records them |
 | `turn-snapshot` | `lastActiveAt` is old; the next turn in that folder records a new one | The user may still want to revert the last turn in that folder (the folder name starts the path's last part) |
+| `worktree-leftover` | Always; Git no longer knows the folder, or a removal stopped halfway | Never leave it out unless `blocked` |
+| `worktree` | Never submit it: the app refuses, because a worktree goes together with the chats run in it. Settings → Storage removes the finished ones | Always. For one in `tier: "review"`, tell the user what its `evidence` says is still in it (uncommitted files, commits the project lacks, files to merge) and that they can apply it to the project directory or remove it from the project page |
 
 `disposal: "trash"` means the item may not be possible to recreate. It goes to the system Trash and is unchecked by default. Say so, and only include it when you have a real reason.
 
