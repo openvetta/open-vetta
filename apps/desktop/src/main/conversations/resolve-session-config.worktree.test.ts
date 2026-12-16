@@ -82,12 +82,17 @@ describe("a session that runs in a worktree", () => {
 		);
 	});
 
-	it("forgets the project of a worktree Vetta removed", async () => {
-		const created = await createProjectWorktree({ projectCwd: repo, branch: "vetta/session3" });
+	it("keeps a session of a worktree Vetta removed under its project, and still refuses to run it", async () => {
+		const created = await createProjectWorktree({ projectCwd: repo, branch: "vetta/session4" });
 		await resolveDesktopSessionConfig({ cwd: repo, worktreePath: created.worktreePath }, "other", "interactive");
+		const sessionPath = join(scratch, "session4.jsonl");
+		writeFileSync(sessionPath, `${JSON.stringify({ type: "session", cwd: created.sessionCwd })}\n`);
 
 		await removeManagedWorktree(created.worktreePath, true);
 
-		expect(resolveSessionListCwd(created.sessionCwd)).toBe(created.sessionCwd);
+		expect(resolveSessionListCwd(created.sessionCwd)).toBe(repo);
+		await expect(resolveDesktopSessionConfig({ cwd: repo, sessionPath }, "other", "interactive")).rejects.toThrow(
+			/has been removed/,
+		);
 	});
 });

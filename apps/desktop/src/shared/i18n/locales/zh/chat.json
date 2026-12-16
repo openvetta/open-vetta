@@ -1426,5 +1426,18 @@
 	},
 	"sessionCrumb": {
 		"openProject": "打开项目「{{name}}」"
+	},
+	"removedWorktree": {
+		"eyebrow": "会话打不开",
+		"title": "worktree 已删除",
+		"description": "这个会话运行的 worktree 已经不在了，没法再接着聊。留着它也打不开，建议删掉。",
+		"tag": "已删除",
+		"untitled": "未命名会话",
+		"project": "项目",
+		"worktree": "Worktree",
+		"delete": "删除这个会话",
+		"keep": "先留着",
+		"close": "关闭",
+		"failed": "没能删除会话"
 	}
 }

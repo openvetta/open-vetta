@@ -3,6 +3,15 @@
  * `main/worktrees/worktree-service.ts`。
  */
 
+/** 重开一个 worktree 已被删掉的会话时，主进程报错的开头；后面跟着那个运行目录。 */
+export const WORKTREE_REMOVED_ERROR = "The worktree this conversation ran in has been removed: ";
+
+/** 从打开会话的报错里取出已删除 worktree 的运行目录；不是这种报错时为 null。 */
+export function removedWorktreeOf(message: string): string | null {
+	const at = message.indexOf(WORKTREE_REMOVED_ERROR);
+	return at < 0 ? null : message.slice(at + WORKTREE_REMOVED_ERROR.length).trim() || null;
+}
+
 export const WORKTREES_CHANNELS = {
 	DESCRIBE_PROJECT: "vetta:worktrees:describe-project",
 	CREATE: "vetta:worktrees:create",

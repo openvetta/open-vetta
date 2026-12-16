@@ -46,6 +46,8 @@ import { showToast } from "@shared/store/toast-atoms";
 import { useNavigate } from "@tanstack/react-router";
 import { getDefaultStore, useAtomValue, useSetAtom } from "jotai";
 import { type MutableRefObject, startTransition, useCallback, useRef } from "react";
+import { removedWorktreeOf } from "@/shared/worktrees-ipc";
+import { removedWorktreeSessionAtom } from "../components/RemovedWorktreeSessionStage";
 import {
 	bumpOpenSessionToken,
 	currentUnsubscribe,
@@ -381,6 +383,7 @@ export function useSessionOpener(): SessionOpenerController {
 				activeSessionRef.current = null;
 				setChatStreamOwner(null);
 				clearOwnPendingTransition();
+				const removedWorktree = removedWorktreeOf(message);
 				const diagnostics = isNoAvailableModelError(message)
 					? await window.vetta?.models?.getDiagnostics?.().catch(() => null)
 					: null;
@@ -410,6 +413,17 @@ export function useSessionOpener(): SessionOpenerController {
 					// 带回这个项目的新会话页，那里会换成「重新绑定主机」的卡片。
 					if (isUnknownSshHostError(message)) {
 						void navigate({ to: "/new-session", search: { cwd: encodeURIComponent(cwd) } });
+					} else if (removedWorktree && sessionPath) {
+						// worktree 已删除（ADR-0172）：回到它所属项目的新会话页，不去「对话」的欢迎页；
+						// 跳转完成后用舞台说明原因，不弹提示条。
+						const projectCwd = conversationBucketCwd(cwd, defaultConversationCwdRef.current);
+						void navigate({ to: "/new-session/$cwd", params: { cwd: encodeURIComponent(projectCwd) } }).then(() =>
+							getDefaultStore().set(removedWorktreeSessionAtom, {
+								sessionPath,
+								worktreeCwd: removedWorktree,
+								projectCwd,
+							}),
+						);
 					} else {
 						// 会话流里那条错误会随退回欢迎页清掉,只留它用户会以为「点了没反应」。
 						notifyOpenFailure();

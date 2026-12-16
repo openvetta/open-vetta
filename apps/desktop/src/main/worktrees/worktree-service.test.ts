@@ -136,7 +136,8 @@ describe("removing a worktree", () => {
 		expect(await removeManagedWorktree(created.worktreePath, false)).toEqual({ branchDeleted: true });
 		expect(existsSync(created.worktreePath)).toBe(false);
 		expect(git(repo, "branch", "--list", "vetta/empty1")).toBe("");
-		expect(projectCwdForWorktreeSession(created.worktreePath)).toBeUndefined();
+		// 它的会话仍归这个项目：列表里还在，打开时说明 worktree 已删除，可以一键删掉。
+		expect(projectCwdForWorktreeSession(created.worktreePath)).toBe(repo);
 	});
 
 	it("keeps a branch with commits, and refuses uncommitted changes unless forced", async () => {

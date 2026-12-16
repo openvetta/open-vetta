@@ -95,7 +95,7 @@ worktree 会话的 Git 面板照常可以提交、推送；分支怎么合并、
 
 - **删除会话**：如果它的运行目录是 `~/.vetta/worktrees/` 下的 worktree，确认框多一个勾选「同时删除 worktree」。worktree 干净时默认勾选；有未提交的改动时默认不勾，并写明会丢失。同一 worktree 里还有别的会话时不提供这个勾选。用户自己在别处建的 worktree 不删。
 - **分支**：Vetta 建的分支在 worktree 删除时，如果相对起点没有任何新提交，一并删掉；有提交的保留，用户可能还要合并或已经推送。「Vetta 建的」指 `vetta/` 开头的分支，以及从 PR 检出时新建的本地分支（远端仍有它）。用户自己的分支、检出时已经存在的分支一律不动。
-- **worktree 被手动删掉**：`ensureSessionWorkingCwd` 现在会 `mkdir` 出一个空目录，必须改掉。会话的运行目录是 worktree 而目录不在了，打开会话时报错，说明 worktree 已删除。之后 `git worktree list` 会把它标成 prunable，列菜单时顺手 `git worktree prune`。
+- **worktree 被手动删掉**：`ensureSessionWorkingCwd` 现在会 `mkdir` 出一个空目录，必须改掉。会话的运行目录是 worktree 而目录不在了，打开会话时回到它所属项目的新会话页，用一个舞台说明 worktree 已删除，一键删除这个会话。Vetta 自己删 worktree 时也保留「会话属于哪个项目」，这些会话仍列在项目下，点开走同一条路。之后 `git worktree list` 会把它标成 prunable，列菜单时顺手 `git worktree prune`。
 - 留在 Git 插件存储里的本轮审阅会在下次读回时因为快照树不在而自动丢弃。
 
 ### 受影响的宿主代码

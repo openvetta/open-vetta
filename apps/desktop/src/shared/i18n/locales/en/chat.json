@@ -1434,5 +1434,18 @@
 	},
 	"sessionCrumb": {
 		"openProject": "Open project \"{{name}}\""
+	},
+	"removedWorktree": {
+		"eyebrow": "Can't open",
+		"title": "Worktree removed",
+		"description": "The worktree this conversation ran in no longer exists, so it can't continue. It won't open again; deleting it is the cleanest option.",
+		"tag": "Removed",
+		"untitled": "Untitled conversation",
+		"project": "Project",
+		"worktree": "Worktree",
+		"delete": "Delete this conversation",
+		"keep": "Keep it for now",
+		"close": "Close",
+		"failed": "Couldn't delete the conversation"
 	}
 }

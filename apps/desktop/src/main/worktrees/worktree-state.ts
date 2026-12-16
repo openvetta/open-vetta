@@ -159,14 +159,15 @@ export function autoNamedWorktreeOf(sessionCwd: string): string | undefined {
 	return undefined;
 }
 
-/** Drop everything remembered about a removed worktree. */
+/**
+ * Drop what Vetta remembered about creating a removed worktree. Which project its
+ * sessions belong to stays: they keep their place in the project's list, where
+ * opening one explains the worktree is gone and offers to delete it.
+ */
 export function forgetWorktree(worktreePath: string): void {
 	const state = load();
-	const sessions = Object.fromEntries(
-		Object.entries(state.sessions).filter(([sessionCwd]) => !isInside(worktreePath, sessionCwd)),
-	);
 	const { [resolve(worktreePath)]: _dropped, ...created } = state.created;
-	save({ ...state, sessions, created });
+	save({ ...state, created });
 }
 
 export function approvedSetupHash(repo: string): string | undefined {
