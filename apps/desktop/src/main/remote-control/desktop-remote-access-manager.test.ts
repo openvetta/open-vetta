@@ -1,5 +1,6 @@
 import type {
 	RemoteDevicePaired,
+	RemoteEventName,
 	RemoteInviteEnvelope,
 	RemoteRequest,
 	RemoteSealed,
@@ -84,7 +85,9 @@ function harness(
 	const mirrorCalls = {
 		requests: [] as Array<{ method: string; deviceId: string | undefined }>,
 		forgotten: [] as string[],
-		emitTo: undefined as undefined | ((deviceId: string, name: string, payload?: unknown) => Promise<unknown>),
+		emitTo: undefined as
+			| undefined
+			| ((deviceId: string, name: RemoteEventName, payload?: unknown) => Promise<unknown>),
 	};
 	const desktopHosts: Array<{
 		options: { relayBaseUrl: string; pairingId: string; desktopSecret: string; screenOnDemand: boolean };
