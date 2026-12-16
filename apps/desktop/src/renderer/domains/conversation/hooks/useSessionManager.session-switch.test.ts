@@ -13,7 +13,7 @@ const mocks = vi.hoisted(() => ({
 	applyLocalRename: vi.fn(),
 	ensureLocalSession: vi.fn(),
 	loadSessions: vi.fn(async () => undefined),
-	navigate: vi.fn(async () => undefined),
+	navigate: vi.fn(async (_target?: unknown) => undefined),
 	perfSessionSwitchBegin: vi.fn(() => "00000000-0000-4000-8000-000000000001"),
 	perfSessionSwitchComplete: vi.fn(),
 	perfSessionSwitchMark: vi.fn(),
@@ -623,6 +623,76 @@ it("已有会话创建失败时退出加载态并保留可诊断错误", { timeo
 	});
 	expect(mocks.perfSessionSwitchComplete).toHaveBeenCalledWith("failed", "open-failed");
 });
+
+it(
+	"worktree 已删除的会话：跳到项目新会话页落地前一直算「正在打开」，落地后才弹说明舞台",
+	{ timeout: 10_000 },
+	async () => {
+		const { activeSessionAtom, chatMessagesAtom, pendingSessionOpenAtom } = await import("@shared/store/atoms");
+		const { removedWorktreeSessionAtom } = await import("../components/RemovedWorktreeSessionStage");
+		const { useSessionManager } = await import("./useSessionManager");
+		const store = getDefaultStore();
+		const worktree = "C:\\vetta\\worktrees\\widgets-1\\vetta-gone";
+		const failure = new Error(
+			`Error invoking remote method 'vetta:session:create': Error: The worktree this conversation ran in has been removed: ${worktree}`,
+		);
+		Object.defineProperty(window, "vetta", {
+			configurable: true,
+			value: {
+				batchTasks: { resumeTaskWithText: vi.fn() },
+				config: { get: vi.fn() },
+				dialog: { persistImages: vi.fn() },
+				session: {
+					autoTitle: vi.fn(),
+					create: vi.fn(async () => Promise.reject(failure)),
+					openViewer: vi.fn(async () => ({ history: [] })),
+					prompt: vi.fn(),
+				},
+			},
+		});
+		store.set(activeSessionAtom, { cwd, runtimeId: "runtime-current", sessionPath: firstSessionPath });
+		store.set(chatMessagesAtom, []);
+		store.set(removedWorktreeSessionAtom, null);
+		const landing = deferred<undefined>();
+		const targets: unknown[] = [];
+		mocks.navigate.mockImplementation(async (target: unknown) => {
+			targets.push(target);
+			if ((target as { to?: string }).to === "/new-session/$cwd") await landing.promise;
+			return undefined;
+		});
+
+		function Probe() {
+			manager = useSessionManager();
+			return null;
+		}
+
+		await act(async () => {
+			root = createRoot(container as HTMLDivElement);
+			root.render(createElement(Probe));
+		});
+		await act(async () => {
+			await manager?.openSession(cwd, secondSessionPath, undefined, { interactionId: "open-removed-worktree" });
+		});
+
+		expect(targets.at(-1)).toEqual({ to: "/new-session/$cwd", params: { cwd: encodeURIComponent(cwd) } });
+		// 根路由守卫只在没有「正在打开」时才把「/」带去「对话」；跳转落地前必须还挂着。
+		expect(store.get(pendingSessionOpenAtom)?.sessionPath).toBe(secondSessionPath);
+		expect(store.get(removedWorktreeSessionAtom)).toBeNull();
+
+		await act(async () => {
+			landing.resolve(undefined);
+			await landing.promise;
+		});
+
+		expect(store.get(pendingSessionOpenAtom)).toBeNull();
+		expect(store.get(removedWorktreeSessionAtom)).toEqual({
+			sessionPath: secondSessionPath,
+			worktreeCwd: worktree,
+			projectCwd: cwd,
+		});
+		mocks.navigate.mockImplementation(async () => undefined);
+	},
+);
 
 it("只读历史预览失败时回退到 Runtime 历史水合", { timeout: 10_000 }, async () => {
 	const { activeSessionAtom, chatMessagesAtom, pendingSessionOpenAtom } = await import("@shared/store/atoms");

@@ -382,7 +382,6 @@ export function useSessionOpener(): SessionOpenerController {
 				setActiveSession(null);
 				activeSessionRef.current = null;
 				setChatStreamOwner(null);
-				clearOwnPendingTransition();
 				const removedWorktree = removedWorktreeOf(message);
 				const diagnostics = isNoAvailableModelError(message)
 					? await window.vetta?.models?.getDiagnostics?.().catch(() => null)
@@ -398,6 +397,7 @@ export function useSessionOpener(): SessionOpenerController {
 						}),
 					);
 				if (navigateBeforeCreate) {
+					clearOwnPendingTransition();
 					if (isNoAvailableModelError(message)) notifyOpenFailure();
 					try {
 						options?.onCreateError?.(error);
@@ -409,15 +409,22 @@ export function useSessionOpener(): SessionOpenerController {
 						params: { cwd: encodeURIComponent(cwd) },
 					});
 				} else if (shouldNavigate) {
+					// 「正在打开」留到跳转落地再清：先清的话，根路由守卫看到「/」上什么都没有，
+					// 会抢在这次跳转之前把人带到「对话」的新会话页。
+					const leaveTo = (navigation: Promise<void>, afterwards?: () => void): void =>
+						void navigation.finally(() => {
+							clearOwnPendingTransition();
+							afterwards?.();
+						});
 					// 主机已不在列表里的远程项目，退回欢迎页等于把人扔在一个看不出原因的地方；
 					// 带回这个项目的新会话页，那里会换成「重新绑定主机」的卡片。
 					if (isUnknownSshHostError(message)) {
-						void navigate({ to: "/new-session", search: { cwd: encodeURIComponent(cwd) } });
+						leaveTo(navigate({ to: "/new-session", search: { cwd: encodeURIComponent(cwd) } }));
 					} else if (removedWorktree && sessionPath) {
 						// worktree 已删除（ADR-0172）：回到它所属项目的新会话页，不去「对话」的欢迎页；
 						// 跳转完成后用舞台说明原因，不弹提示条。
 						const projectCwd = conversationBucketCwd(cwd, defaultConversationCwdRef.current);
-						void navigate({ to: "/new-session/$cwd", params: { cwd: encodeURIComponent(projectCwd) } }).then(() =>
+						leaveTo(navigate({ to: "/new-session/$cwd", params: { cwd: encodeURIComponent(projectCwd) } }), () =>
 							getDefaultStore().set(removedWorktreeSessionAtom, {
 								sessionPath,
 								worktreeCwd: removedWorktree,
@@ -427,8 +434,10 @@ export function useSessionOpener(): SessionOpenerController {
 					} else {
 						// 会话流里那条错误会随退回欢迎页清掉,只留它用户会以为「点了没反应」。
 						notifyOpenFailure();
-						void navigate({ to: "/" });
+						leaveTo(navigate({ to: "/" }));
 					}
+				} else {
+					clearOwnPendingTransition();
 				}
 				return;
 			}
