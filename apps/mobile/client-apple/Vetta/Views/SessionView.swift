@@ -499,3 +499,36 @@ private struct ModelMenu: View {
 		return "\(name) · \(L10n.Chat.level(level))"
 	}
 }
+
+/// In place of a chat whose worktree was deleted on the desktop: the desktop can no longer
+/// open it, so the page says why and offers to delete it. Once it is gone the root moves on.
+struct RemovedWorktreeView: View {
+	let sessionId: String
+	@Environment(AppModel.self) private var model
+	@State private var deleting = false
+
+	var body: some View {
+		ContentUnavailableView {
+			Label(L10n.Session.worktreeRemoved, systemImage: "arrow.triangle.branch")
+		} description: {
+			Text(L10n.Session.worktreeRemovedMessage)
+		} actions: {
+			Button(L10n.Session.delete, role: .destructive) {
+				deleting = true
+				Task {
+					await model.deleteSession(sessionId)
+					deleting = false
+				}
+			}
+			.buttonStyle(.glass)
+			.disabled(deleting || !model.online)
+			.accessibilityIdentifier("chat.deleteRemovedWorktree")
+		}
+		.background(Theme.page)
+		.navigationTitle(model.session(sessionId)?.title ?? "")
+		.navigationBarTitleDisplayMode(.inline)
+		.toolbar {
+			ToolbarItem(placement: .topBarLeading) { DrawerButton() }
+		}
+	}
+}

@@ -135,6 +135,9 @@ public enum L10n {
 		public static var delete: String { tr("session.delete") }
 		public static var deleteTitle: String { tr("session.deleteTitle") }
 		public static var deleteMessage: String { tr("session.deleteMessage") }
+		public static func worktree(_ branch: String) -> String { tr("session.worktree \(branch)") }
+		public static var worktreeRemoved: String { tr("session.worktreeRemoved") }
+		public static var worktreeRemovedMessage: String { tr("session.worktreeRemovedMessage") }
 	}
 
 	public enum Skills {

@@ -86,10 +86,12 @@ public struct RemoteSessionSummary: Equatable, Codable, Sendable, Identifiable {
 	/// The workspace it belongs to (a project session takes its project's);
 	/// `RemoteSpace.mainId` when the desktop sends none.
 	public var spaceId: String
+	/// Set when it runs in a Git worktree of its project instead of the project directory.
+	public var worktree: RemoteSessionWorktree?
 
 	public var pinned: Bool { pinnedAt != nil }
 
-	public init(id: String, projectCwd: String, projectName: String, title: String, preview: String? = nil, updatedAt: Double, status: RemoteSessionStatus, live: Bool, pinnedAt: Double? = nil, spaceId: String = RemoteSpace.mainId) {
+	public init(id: String, projectCwd: String, projectName: String, title: String, preview: String? = nil, updatedAt: Double, status: RemoteSessionStatus, live: Bool, pinnedAt: Double? = nil, spaceId: String = RemoteSpace.mainId, worktree: RemoteSessionWorktree? = nil) {
 		self.id = id
 		self.projectCwd = projectCwd
 		self.projectName = projectName
@@ -100,6 +102,7 @@ public struct RemoteSessionSummary: Equatable, Codable, Sendable, Identifiable {
 		self.live = live
 		self.pinnedAt = pinnedAt
 		self.spaceId = spaceId
+		self.worktree = worktree
 	}
 
 	/// Sessions kept before workspaces existed have no `spaceId`.
@@ -115,6 +118,20 @@ public struct RemoteSessionSummary: Equatable, Codable, Sendable, Identifiable {
 		live = try values.decode(Bool.self, forKey: .live)
 		pinnedAt = try values.decodeIfPresent(Double.self, forKey: .pinnedAt)
 		spaceId = try values.decodeIfPresent(String.self, forKey: .spaceId) ?? RemoteSpace.mainId
+		worktree = try values.decodeIfPresent(RemoteSessionWorktree.self, forKey: .worktree)
+	}
+}
+
+/// The worktree a session runs in, as its list row shows it.
+public struct RemoteSessionWorktree: Equatable, Codable, Sendable {
+	/// Missing when HEAD is detached, or the worktree is gone.
+	public var branch: String?
+	/// The worktree was deleted: the desktop can no longer open the session, only delete it.
+	public var removed: Bool
+
+	public init(branch: String? = nil, removed: Bool = false) {
+		self.branch = branch
+		self.removed = removed
 	}
 }
 
@@ -394,8 +411,15 @@ public enum RemoteAPI {
 			status: readSessionStatus(value["status"]),
 			live: value["live"]?.boolValue == true,
 			pinnedAt: value["pinnedAt"]?.numberValue,
-			spaceId: nonEmpty(value["spaceId"]?.stringValue) ?? RemoteSpace.mainId
+			spaceId: nonEmpty(value["spaceId"]?.stringValue) ?? RemoteSpace.mainId,
+			worktree: readSessionWorktree(value["worktree"])
 		)
+	}
+
+	/// Older desktops send none; anything but an object reads as none too.
+	static func readSessionWorktree(_ value: JSONValue?) -> RemoteSessionWorktree? {
+		guard let value, value.isObject else { return nil }
+		return RemoteSessionWorktree(branch: nonEmpty(value["branch"]?.stringValue), removed: value["removed"]?.boolValue == true)
 	}
 
 	public static func readSessionSummaries(_ value: JSONValue?) -> [RemoteSessionSummary] {

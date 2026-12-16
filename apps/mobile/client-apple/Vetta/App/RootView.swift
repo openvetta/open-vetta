@@ -112,6 +112,9 @@ struct RootView: View {
 				switch router.slot {
 				case let .newSession(target):
 					NewSessionView(target: target).id(router.slot)
+				// Its worktree was deleted on the desktop, which can no longer open it.
+				case let .session(id) where model.session(model.resolve(id))?.worktree?.removed == true:
+					RemovedWorktreeView(sessionId: model.resolve(id)).id(id)
 				case let .session(id):
 					SessionView(sessionId: id).id(id)
 				}
