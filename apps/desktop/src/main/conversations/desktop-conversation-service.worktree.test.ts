@@ -2,6 +2,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { VETTA_HOME_ENV } from "@vetta/action-rpc";
+import { codingAgentSessionShardPath } from "@vetta/coding-agent/bootstrap";
 import type { RuntimeHost } from "@vetta/runtime-core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { rememberWorktreeSession, resetWorktreeStateCache } from "../worktrees/worktree-state.js";
@@ -88,8 +89,16 @@ describe("listing a project's sessions", () => {
 			[worktree]: [{ id: "wt", path: "/s/wt", cwd: worktree, firstMessage: "fix login", modifiedAt: 2 }],
 			[elsewhere]: [{ id: "other", path: "/s/other", cwd: elsewhere, firstMessage: "other", modifiedAt: 3 }],
 		};
+		// 和真的会话目录表一样：只认得启动时登记的项目；别的目录要显式给出分片才列得出来。
 		const runtime = {
-			listSessions: async (cwd: string) => shards[cwd] ?? [],
+			listSessions: async (cwd: string, sessionDir?: string) =>
+				sessionDir === undefined
+					? cwd === project
+						? shards[project]
+						: []
+					: sessionDir === codingAgentSessionShardPath(cwd)
+						? (shards[cwd] ?? [])
+						: [],
 			resolveSessionAccess: async () => ({ readHistory: true, resume: true, rename: true, delete: true }),
 		} as unknown as RuntimeHost;
 

@@ -1,6 +1,7 @@
 import { stat } from "node:fs/promises";
 import { extname, isAbsolute, resolve } from "node:path";
 import type { AgentTeamDocument } from "@vetta/agent-team";
+import { codingAgentSessionShardPath } from "@vetta/coding-agent/bootstrap";
 import {
 	CODING_AGENT_BRANCH_NAME_GENERATE,
 	CODING_AGENT_SESSION_TITLE_GENERATE,
@@ -416,14 +417,17 @@ export class DesktopConversationService {
 
 	/**
 	 * 会话记录按运行目录分片存放；worktree 会话（ADR-0172）跑在 worktree 里，记录也就在 worktree 那一片，
-	 * 而它在侧边栏归项目，所以项目的会话列表要把它名下各个 worktree 的那几片一起读进来。
+	 * 而它在侧边栏归项目，所以项目的会话列表要把它名下各个 worktree 的那几片一起读进来。会话目录表只登记了
+	 * 项目，worktree 的分片要显式给出，不给就什么也列不出来。
 	 */
 	private async listProjectSessions(cwd: string) {
 		const own = await this.runtime.listSessions(cwd, resolveSessionDirForCwd(cwd));
 		const worktreeCwds = isSshProjectUri(cwd) ? [] : worktreeSessionCwdsOf(cwd);
 		if (worktreeCwds.length === 0) return own;
 		const inWorktrees = await Promise.all(
-			worktreeCwds.map((worktreeCwd) => this.runtime.listSessions(worktreeCwd, undefined).catch(() => [])),
+			worktreeCwds.map((worktreeCwd) =>
+				this.runtime.listSessions(worktreeCwd, codingAgentSessionShardPath(worktreeCwd)).catch(() => []),
+			),
 		);
 		const seen = new Set(own.map((session) => session.path));
 		const merged = [...own];
