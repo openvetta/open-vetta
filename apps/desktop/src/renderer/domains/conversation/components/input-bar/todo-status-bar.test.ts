@@ -84,8 +84,10 @@ describe("TodoStatusBarView", () => {
 		const bubble = document.querySelector<HTMLElement>('[data-slot="popover-bubble"]');
 		expect(bubble).not.toBeNull();
 		expect(bubble?.dataset.side).toBe("top");
-		// 实色底：深色下半透明的 glass 会让底下的消息透出来。
-		expect(bubble?.dataset.variant).toBe("flat");
+		// 玻璃外观（flat 在深色下分不清边界），但底色接近不透明，底下的消息不透出来。
+		expect(bubble?.dataset.variant).toBe("glass");
+		const surface = bubble?.querySelector<HTMLElement>('[data-slot="bubble-surface"]');
+		expect(surface?.style.getPropertyValue("--bubble-surface-mix")).toBe("95%");
 		expect(document.querySelector('[data-slot="popover-content"]')).toBeNull();
 		view.cleanup();
 	});
