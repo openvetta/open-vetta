@@ -10,6 +10,7 @@ import {
 } from "@vetta/agent-team";
 import { createAssistantMessage } from "@vetta/ai";
 import type { ConversationMessageRecord } from "@vetta/runtime-core/conversation";
+import { deliveryIntentFor, type WorkInProgress } from "@vetta/runtime-swarm";
 import type { TeamCollaborationStore } from "./team-collaboration-store.js";
 import { TeamNotificationJournal } from "./team-notification-journal.js";
 
@@ -87,7 +88,7 @@ export class TeamMessageControlService {
 			throw new Error("Source session is not a persistent member of this Agent Team");
 		}
 		const state = this.store.read(session);
-		const responseOnlyRecipients = this.responseOnlyRecipients(session, state, sourceMemberId, input.sourceTurnId);
+		const work = this.workInProgress(session, state, sourceMemberId, input.sourceTurnId);
 		const recipients = input.recipientHandles.map((handle) => {
 			const participantId = this.host.resolveTarget(session, handle);
 			if (!participantId || !isActiveMember(session, participantId))
@@ -160,9 +161,7 @@ export class TeamMessageControlService {
 		const pending = recipients.map((toParticipantId): TeamMessageDelivery => {
 			const id = stableTeamEventId(["delivery", messageId, toParticipantId]);
 			const existing = state.deliveries.find((delivery) => delivery.id === id);
-			const intent =
-				existing?.intent ??
-				(input.intent === "question" && responseOnlyRecipients.has(toParticipantId) ? "inform" : input.intent);
+			const intent = existing?.intent ?? deliveryIntentFor(input.intent, toParticipantId, work);
 			const requestId = `question:${id}`;
 			return {
 				id,
@@ -204,19 +203,13 @@ export class TeamMessageControlService {
 		return { messageId, deliveryIds: deliveries.map((delivery) => delivery.id) };
 	}
 
-	/**
-	 * A question result and a completion continuation are already delivered back
-	 * to the member that triggered the turn. Starting that same member again from
-	 * inside the response creates an asynchronous ping-pong that the scheduler's
-	 * live wait graph cannot see. Keep the public message, but make those specific
-	 * deliveries informational so no reciprocal model turn is admitted.
-	 */
-	private responseOnlyRecipients(
+	/** The work item the sending turn is handling, as seen by the echo cutoff (ADR-0141). */
+	private workInProgress(
 		session: TeamSessionDocument,
 		state: ReturnType<TeamCollaborationStore["read"]>,
 		sourceMemberId: string,
 		sourceTurnId: string,
-	): ReadonlySet<string> {
+	): WorkInProgress | undefined {
 		const attempt = [...state.attempts].reverse().find((candidate) => candidate.sourceTurnId === sourceTurnId);
 		const item = attempt
 			? state.workItems.find(
@@ -224,23 +217,23 @@ export class TeamMessageControlService {
 						candidate.id === attempt.workItemId && candidate.assignedToParticipantId === sourceMemberId,
 				)
 			: undefined;
-		if (!item) return new Set();
-		const recipients = new Set<string>();
-		if (item.kind === "question" && item.createdByParticipantId !== "local-user") {
-			recipients.add(item.createdByParticipantId);
-		}
-		for (const record of this.notificationJournal.contexts(session, item.notificationIds ?? [])) {
-			const metadata = record.metadata;
-			if (
+		if (!item) return undefined;
+		const integratingRepliesFrom = this.notificationJournal
+			.contexts(session, item.notificationIds ?? [])
+			.flatMap(({ metadata }) =>
 				typeof metadata === "object" &&
 				metadata !== null &&
 				"assignedToParticipantId" in metadata &&
 				typeof metadata.assignedToParticipantId === "string"
-			) {
-				recipients.add(metadata.assignedToParticipantId);
-			}
-		}
-		return recipients;
+					? [metadata.assignedToParticipantId]
+					: [],
+			);
+		return {
+			...(item.kind === "question" && item.createdByParticipantId !== "local-user"
+				? { askedBy: item.createdByParticipantId }
+				: {}),
+			integratingRepliesFrom,
+		};
 	}
 
 	private async ensureQuestionWorkItem(
