@@ -12,7 +12,7 @@ import {
 } from "@vetta/coding-agent/session-extensions";
 import type { RuntimeHost } from "@vetta/runtime-core";
 import {
-	type SessionExtensionFunctionToken,
+	type SessionExtensionEndpointToken,
 	type SessionExtensionObservation,
 	sessionExtensionObservation,
 } from "@vetta/runtime-core/session-extensions";
@@ -121,7 +121,7 @@ export function registerSessionSwarmIpc(getRuntime: () => SwarmRuntime): () => v
 	/** Sessions without a swarm extension answer with `fallback` instead of throwing. */
 	const invoke = <Input, Output, Fallback>(
 		sessionId: string,
-		token: SessionExtensionFunctionToken<Input, Output>,
+		token: SessionExtensionEndpointToken<Input, Output>,
 		input: Input,
 		fallback: Fallback,
 	): Promise<Output> | Fallback => {
