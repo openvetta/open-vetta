@@ -1045,7 +1045,7 @@
 			"inUse": "{{count}} 个会话在用 · {{path}}",
 			"searchPlaceholder": "搜索分支或路径",
 			"empty": "没有匹配的 worktree",
-			"newDescription": "发送第一条消息时才会创建，放在 ~/.vetta/worktrees 下。",
+			"newDescription": "发送第一条消息时才会创建，放在仓库的 .vetta/worktrees 下。",
 			"branchLabel": "分支名",
 			"startLabel": "从哪里开始",
 			"branchExists": "已有这个分支，会直接检出它",

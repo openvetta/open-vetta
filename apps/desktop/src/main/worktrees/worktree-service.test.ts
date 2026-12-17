@@ -74,13 +74,12 @@ afterEach(() => {
 });
 
 describe("worktrees of a project", () => {
-	it("creates a worktree under ~/.vetta/worktrees and lists it for the project", async () => {
+	it("creates a worktree in the repository's .vetta/worktrees and lists it for the project", async () => {
 		expect(await describeProjectWorktrees(join(scratch, "not-a-repo"))).toBeNull();
 
 		const created = await createProjectWorktree({ projectCwd: repo, branch: "vetta/abc123", startPoint: "main" });
 
-		expect(created.worktreePath.startsWith(join(scratch, "home", "worktrees"))).toBe(true);
-		expect(created.worktreePath.endsWith("vetta-abc123")).toBe(true);
+		expect(created.worktreePath).toBe(join(repo, ".vetta", "worktrees", "vetta-abc123"));
 		expect(read(join(created.worktreePath, "app.ts"))).toBe("one\ntwo\nthree\nfour\nfive\n");
 		const info = await describeProjectWorktrees(repo);
 		expect(info?.currentBranch).toBe("main");
@@ -88,6 +87,44 @@ describe("worktrees of a project", () => {
 		expect(info?.worktrees).toEqual([
 			{ path: created.worktreePath, branch: "vetta/abc123", managed: true, sessionCwd: created.worktreePath },
 		]);
+	});
+
+	it("keeps the repository's worktrees out of its git status without touching .gitignore", async () => {
+		write(join(repo, ".git", "info", "exclude"), "# local\n*.log");
+		await createProjectWorktree({ projectCwd: repo, branch: "one" });
+		await createProjectWorktree({ projectCwd: repo, branch: "two" });
+
+		expect(git(repo, "status", "--porcelain")).toBe("");
+		expect(read(join(repo, ".gitignore"))).toBe(".env\n");
+		expect(read(join(repo, ".git", "info", "exclude"))).toBe("# local\n*.log\n/.vetta/worktrees/\n");
+	});
+
+	it("puts a bare repository's worktrees in ~/.vetta/worktrees, not inside one of the user's worktrees", async () => {
+		const bare = join(scratch, "bare.git");
+		const own = join(scratch, "own");
+		execFileSync("git", ["clone", "-q", "--bare", repo, bare]);
+		git(bare, "worktree", "add", own, "main");
+
+		const created = await createProjectWorktree({ projectCwd: own, branch: "feature" });
+
+		expect(created.worktreePath.startsWith(join(scratch, "home", "worktrees"))).toBe(true);
+		expect(existsSync(join(own, ".vetta"))).toBe(false);
+		expect((await describeProjectWorktrees(own))?.worktrees).toEqual([
+			expect.objectContaining({ path: created.worktreePath, managed: true }),
+		]);
+	});
+
+	it("counts worktrees in the repository's .vetta/worktrees as Vetta's, others not", async () => {
+		const nested = join(repo, ".vetta", "worktrees", "nested");
+		const sibling = join(scratch, "sibling");
+		git(repo, "worktree", "add", "-b", "nested", nested);
+		git(repo, "worktree", "add", "-b", "sibling", sibling);
+
+		const managed = Object.fromEntries(
+			((await describeProjectWorktrees(repo))?.worktrees ?? []).map((item) => [item.path, item.managed]),
+		);
+		expect(managed).toEqual({ [nested]: true, [sibling]: false });
+		expect((await describeSessionWorktree(nested))?.managed).toBe(true);
 	});
 
 	it("runs a session of a subdirectory project in the same subdirectory of the worktree", async () => {

@@ -1,9 +1,10 @@
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, realpathSync } from "node:fs";
-import { copyFile, readFile, realpath, stat, utimes } from "node:fs/promises";
-import { join, resolve } from "node:path";
-import { parseWorktreeList, type WorktreeEntry } from "./worktree-model.js";
+import { appendFile, copyFile, mkdir, readFile, realpath, stat, utimes } from "node:fs/promises";
+import { dirname, join, resolve } from "node:path";
+import { NESTED_WORKTREES_DIR } from "../../shared/worktrees-ipc.js";
+import { isInside, parseWorktreeList, repoDirName, type WorktreeEntry } from "./worktree-model.js";
 import { worktreesRoot } from "./worktree-state.js";
 
 /**
@@ -86,8 +87,38 @@ export function real(path: string): string {
 	}
 }
 
-export function managedRoot(): string {
-	return real(worktreesRoot());
+/** The worktrees folder inside the repository whose main checkout is `main`. */
+export function nestedWorktreesDir(main: string): string {
+	return join(main, ...NESTED_WORKTREES_DIR.split("/"));
+}
+
+/**
+ * Where Vetta creates this repository's worktrees: inside its main checkout. A bare
+ * repository has none (`main` is then just one of the user's worktrees, which may go
+ * away and take nested ones with it), so its worktrees go to the shared folder.
+ */
+export function newWorktreesDir(checkout: Checkout): string {
+	return checkout.bareRepo
+		? join(real(worktreesRoot()), repoDirName(checkout.bareRepo))
+		: nestedWorktreesDir(checkout.main);
+}
+
+/**
+ * Keep the repository's worktrees folder out of its own `git status` and `git add`,
+ * through `info/exclude` rather than `.gitignore`: nothing for the user to commit.
+ */
+export async function excludeNestedWorktrees(main: string): Promise<void> {
+	const file = resolve(main, (await gitOk(main, ["rev-parse", "--git-path", "info/exclude"])).trim());
+	const pattern = `/${NESTED_WORKTREES_DIR}/`;
+	const current = (await readIfExists(file))?.toString("utf8") ?? "";
+	if (current.split(/\r?\n/).some((line) => line.trim() === pattern)) return;
+	await mkdir(dirname(file), { recursive: true });
+	await appendFile(file, `${current === "" || current.endsWith("\n") ? "" : "\n"}${pattern}\n`);
+}
+
+/** Created by Vetta: in the repository's worktrees folder, or the shared one earlier versions used. */
+export function isManagedWorktree(path: string, main: string): boolean {
+	return isInside(nestedWorktreesDir(main), path) || isInside(real(worktreesRoot()), path);
 }
 
 export async function gitOk(cwd: string, args: readonly string[], env?: NodeJS.ProcessEnv): Promise<string> {
@@ -102,6 +133,8 @@ export interface Checkout {
 	/** The repository's main worktree: the first `git worktree list` entry. */
 	main: string;
 	entries: WorktreeEntry[];
+	/** The bare repository the worktrees belong to; null when it has a main checkout. */
+	bareRepo: string | null;
 }
 
 export async function locate(projectCwd: string): Promise<Checkout | null> {
@@ -117,12 +150,14 @@ export async function locate(projectCwd: string): Promise<Checkout | null> {
 	await git(toplevel, ["worktree", "prune"]);
 	const list = await git(toplevel, ["worktree", "list", "--porcelain"]);
 	if (list.code !== 0) return null;
-	const entries = parseWorktreeList(list.stdout)
+	const listed = parseWorktreeList(list.stdout);
+	const bare = listed.find((entry) => entry.bare);
+	const entries = listed
 		.filter((entry) => !entry.bare && !entry.prunable)
 		.map((entry) => ({ ...entry, path: real(entry.path) }));
 	const main = entries[0]?.path;
 	if (!main) return null;
-	return { realProject, toplevel: real(toplevel), main, entries };
+	return { realProject, toplevel: real(toplevel), main, entries, bareRepo: bare ? real(bare.path) : null };
 }
 
 export function contentId(content: Buffer | null): string | null {

@@ -1046,7 +1046,7 @@
 			"inUse": "{{count}} sessions here · {{path}}",
 			"searchPlaceholder": "Search branches or paths",
 			"empty": "No matching worktrees",
-			"newDescription": "Created when you send the first message, under ~/.vetta/worktrees.",
+			"newDescription": "Created when you send the first message, in the repository's .vetta/worktrees.",
 			"branchLabel": "Branch name",
 			"startLabel": "Start from",
 			"branchExists": "This branch exists and will be checked out",

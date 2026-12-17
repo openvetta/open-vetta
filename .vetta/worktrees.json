@@ -1,0 +1,9 @@
+{
+	"copy": [
+		".claude/settings.local.json",
+		"apps/desktop/.env.development",
+		"apps/desktop/.env.production",
+		"apps/desktop/.env.test"
+	],
+	"setup": ["bun install", "bun run build", "bunx turbo run build --filter=@vetta/cli-host"]
+}

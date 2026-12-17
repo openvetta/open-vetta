@@ -3,14 +3,14 @@ import { readFile, stat } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import type { WorktreeCleanupSettings } from "../../shared/worktrees-ipc.js";
 import { getAppLogger } from "../logger.js";
-import { managedRoot, real } from "./worktree-git.js";
+import { isManagedWorktree, real } from "./worktree-git.js";
 import { isInside } from "./worktree-model.js";
 import { removeWorktree } from "./worktree-service.js";
 import { createdWorktrees, projectOfWorktree } from "./worktree-state.js";
 
 /**
  * Automatic cleanup of the worktrees Vetta made (ADR-0172, openvetta/open-vetta#165),
- * so `~/.vetta/worktrees` does not keep growing. The user picks how many to keep per
+ * so worktrees do not keep piling up. The user picks how many to keep per
  * repository and how long one may sit idle. A worktree with a running or pinned
  * session is never touched; every removal keeps a snapshot first, and its sessions
  * stay, so opening one brings the worktree back.
@@ -88,14 +88,13 @@ async function mtimeOf(path: string): Promise<number> {
 }
 
 async function candidatesOf(deps: WorktreeCleanupDeps): Promise<CleanupCandidate[]> {
-	const root = managedRoot();
 	const running = new Set(deps.runningSessionPaths());
 	const pinned = deps.pinnedSessionPaths();
 	const sessionsByProject = new Map<string, readonly CleanupSession[]>();
 	const candidates: CleanupCandidate[] = [];
 	for (const [rawPath, created] of createdWorktrees()) {
 		const path = real(rawPath);
-		if (!isInside(root, path) || !existsSync(path)) continue;
+		if (!isManagedWorktree(path, real(created.repo)) || !existsSync(path)) continue;
 		const project = projectOfWorktree(path);
 		let sessions: readonly CleanupSession[] = [];
 		if (project) {
