@@ -110,5 +110,22 @@
 			"end": "结束蜂群",
 			"close": "关闭"
 		}
+	},
+	"tab": "蜂群",
+	"browserProfile": "浏览器配置 {{profileId}}",
+	"errors": {
+		"actionFailed": "蜂群操作没有完成",
+		"unavailable": "这个对话没有在运行蜂群"
+	},
+	"landingLog": {
+		"title_other": "落地记录 {{count}}",
+		"files_other": "{{count}} 个文件",
+		"verified": "已核实",
+		"unverified": "未核实",
+		"discarded": "改动已丢弃",
+		"undo": "撤销",
+		"restore": "恢复",
+		"undone": "已撤销",
+		"restored": "已恢复"
 	}
 }

@@ -121,5 +121,24 @@
 			"end": "End swarm",
 			"close": "Close"
 		}
+	},
+	"tab": "Swarm",
+	"browserProfile": "browser profile {{profileId}}",
+	"errors": {
+		"actionFailed": "The swarm action didn't finish",
+		"unavailable": "This conversation isn't running a swarm"
+	},
+	"landingLog": {
+		"title_one": "Landing log ({{count}})",
+		"title_other": "Landing log ({{count}})",
+		"files_one": "{{count}} file",
+		"files_other": "{{count}} files",
+		"verified": "Verified",
+		"unverified": "Not verified",
+		"discarded": "Changes discarded",
+		"undo": "Undo",
+		"restore": "Restore",
+		"undone": "Undone",
+		"restored": "Restored"
 	}
 }
