@@ -99,6 +99,8 @@ export interface AppMonitorData {
 		interactive: number;
 		batch: number;
 		automation: number;
+		/** Swarm workers whose usage is counted toward their coordinator's session. */
+		swarmWorkers: number;
 		turns: number;
 		messages: number;
 	};
@@ -563,6 +565,7 @@ export function createDefaultAppMonitorData(now = Date.now()): AppMonitorData {
 			interactive: 0,
 			batch: 0,
 			automation: 0,
+			swarmWorkers: 0,
 			turns: 0,
 			messages: 0,
 		},
@@ -763,6 +766,7 @@ export function normalizeAppMonitorData(value: unknown): AppMonitorData {
 			interactive: normalizeCount(sessions.interactive),
 			batch: normalizeCount(sessions.batch),
 			automation: normalizeCount(sessions.automation),
+			swarmWorkers: normalizeCount(sessions.swarmWorkers),
 			turns: normalizeCount(sessions.turns),
 			messages: normalizeCount(sessions.messages),
 		},

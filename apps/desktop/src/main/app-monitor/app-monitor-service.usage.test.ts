@@ -108,3 +108,96 @@ describe("用量报表：会话产生用量后在设置页读到", () => {
 		expect(report.days[0]?.day).toBe("2025-03-14");
 	});
 });
+
+function createWorkerSource(coordinatorSessionId: string, workerSessionId: string) {
+	const listeners = new Set<(event: SessionEvent) => void>();
+	return {
+		source: {
+			coordinatorSessionId,
+			workerSessionId,
+			subscribe: (listener: (event: SessionEvent) => void) => {
+				listeners.add(listener);
+				return () => listeners.delete(listener);
+			},
+		},
+		emit: (event: SessionEvent) => {
+			for (const listener of listeners) listener(event);
+		},
+		listenerCount: () => listeners.size,
+	};
+}
+
+function turnStart(sessionId: string): SessionEvent {
+	return {
+		schemaVersion: 1,
+		sessionId,
+		eventId: `${sessionId}-turn-${Math.random()}`,
+		timestamp: Date.now(),
+		source: "agent",
+		type: "session.lifecycle",
+		phase: "turn_start",
+	} as SessionEvent;
+}
+
+describe("蜂群工蜂的用量计入协调者会话", () => {
+	it("工蜂的用量进用量页、计在协调者会话名下；工蜂的回合不算用户对话", async () => {
+		const service = await import("./app-monitor-service.js");
+		await service.initializeAppMonitor();
+		const coordinator = createFakeRuntime();
+		service.monitorRuntimeSession(coordinator.runtime, "coordinator", "interactive");
+		const worker = createWorkerSource("coordinator", "worker-1");
+		service.monitorSwarmWorkerSession(worker.source);
+
+		coordinator.emit(usageEvent("coordinator", { provider: "anthropic", id: "claude-opus" }, 100, 10));
+		worker.emit({
+			...usageEvent("worker-1", { provider: "anthropic", id: "claude-sonnet" }, 40, 4),
+			costTotal: 0.5,
+		} as SessionEvent);
+		worker.emit(turnStart("worker-1"));
+
+		expect(service.readMonitoredSessionUsage("coordinator")).toMatchObject({
+			inputTokens: 140,
+			outputTokens: 14,
+			costTotal: 0.5,
+			requests: 2,
+		});
+		expect(service.readMonitoredSessionUsage("worker-1").requests).toBe(0);
+		const snapshot = service.getAppMonitorSnapshot();
+		expect(snapshot.sessions.swarmWorkers).toBe(1);
+		expect(snapshot.sessions.turns).toBe(0);
+
+		const report = await service.getAppMonitorUsageReport();
+		const today = report.days.find((day) => day.day === report.today);
+		expect(today?.totals).toMatchObject({ inputTokens: 140, outputTokens: 14, requests: 2 });
+		expect(today?.bySeries["anthropic/claude-sonnet"]).toMatchObject({ inputTokens: 40, requests: 1 });
+		await service.shutdownAppMonitor();
+	});
+
+	it("同一工蜂重开句柄只算一个工蜂、不重复计用量；释放或协调者关闭后不再计入", async () => {
+		const service = await import("./app-monitor-service.js");
+		await service.initializeAppMonitor();
+		const coordinator = createFakeRuntime();
+		service.monitorRuntimeSession(coordinator.runtime, "coordinator", "interactive");
+
+		const first = createWorkerSource("coordinator", "worker-1");
+		service.monitorSwarmWorkerSession(first.source);
+		const reopened = createWorkerSource("coordinator", "worker-1");
+		const release = service.monitorSwarmWorkerSession(reopened.source);
+		expect(first.listenerCount()).toBe(0);
+		reopened.emit(usageEvent("worker-1", { provider: "openai", id: "gpt-5" }, 10, 1));
+		expect(service.getAppMonitorSnapshot().sessions.swarmWorkers).toBe(1);
+		expect(service.readMonitoredSessionUsage("coordinator").requests).toBe(1);
+
+		release();
+		reopened.emit(usageEvent("worker-1", { provider: "openai", id: "gpt-5" }, 10, 1));
+		expect(service.readMonitoredSessionUsage("coordinator").requests).toBe(1);
+
+		const second = createWorkerSource("coordinator", "worker-2");
+		service.monitorSwarmWorkerSession(second.source);
+		service.stopMonitoringRuntimeSession("coordinator");
+		expect(second.listenerCount()).toBe(0);
+		expect(service.readMonitoredSessionUsage("coordinator").requests).toBe(0);
+		expect(service.getAppMonitorSnapshot().sessions.swarmWorkers).toBe(2);
+		await service.shutdownAppMonitor();
+	});
+});
