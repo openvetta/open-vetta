@@ -35,7 +35,8 @@ describe("worktree sessions in a project's sidebar group", () => {
 					onSelectSession: noop,
 					project: { cwd: PROJECT, name: "Widgets", sessionCount: 3, type: "normal" },
 					sessions: [
-						session("worktree", "/home/.vetta/worktrees/widgets-1/vetta-fix-login", 3),
+						session("worktree", "/home/.vetta/worktrees/widgets-1/vetta-fix-login", 4),
+						session("in-repo worktree", `${PROJECT}/.vetta/worktrees/vetta-fix-signup`, 3),
 						session("project", PROJECT, 2),
 						session("subdir", `${PROJECT}/apps/web`, 1),
 					],
@@ -44,6 +45,11 @@ describe("worktree sessions in a project's sidebar group", () => {
 		);
 
 		const icons = Object.fromEntries(result.current.sessionViews.map((view) => [view.label, view.iconClassName]));
-		expect(icons).toEqual({ worktree: WORKTREE_SESSION_ICON, project: undefined, subdir: undefined });
+		expect(icons).toEqual({
+			worktree: WORKTREE_SESSION_ICON,
+			"in-repo worktree": WORKTREE_SESSION_ICON,
+			project: undefined,
+			subdir: undefined,
+		});
 	});
 });

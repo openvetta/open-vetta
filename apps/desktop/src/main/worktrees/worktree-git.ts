@@ -3,7 +3,8 @@ import { createHash } from "node:crypto";
 import { existsSync, realpathSync } from "node:fs";
 import { copyFile, readFile, realpath, stat, utimes } from "node:fs/promises";
 import { join, resolve } from "node:path";
-import { parseWorktreeList, type WorktreeEntry } from "./worktree-model.js";
+import { NESTED_WORKTREES_DIR } from "../../shared/worktrees-ipc.js";
+import { isInside, parseWorktreeList, type WorktreeEntry } from "./worktree-model.js";
 import { worktreesRoot } from "./worktree-state.js";
 
 /**
@@ -86,8 +87,14 @@ export function real(path: string): string {
 	}
 }
 
-export function managedRoot(): string {
-	return real(worktreesRoot());
+/** Where Vetta creates the worktrees of the repository whose main checkout is `main`. */
+export function nestedWorktreesDir(main: string): string {
+	return join(main, ...NESTED_WORKTREES_DIR.split("/"));
+}
+
+/** Created by Vetta: in the repository's worktrees folder, or the shared one earlier versions used. */
+export function isManagedWorktree(path: string, main: string): boolean {
+	return isInside(nestedWorktreesDir(main), path) || isInside(real(worktreesRoot()), path);
 }
 
 export async function gitOk(cwd: string, args: readonly string[], env?: NodeJS.ProcessEnv): Promise<string> {

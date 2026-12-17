@@ -1,4 +1,4 @@
-import { isSubPath, pathBasename } from "@shared/lib/utils";
+import { isSubPath, pathBasename, pathJoin } from "@shared/lib/utils";
 import type { RuntimeSessionAccess } from "@vetta/runtime-core";
 import { atom } from "jotai";
 import { atomWithStorage, createJSONStorage } from "jotai/utils";
@@ -16,6 +16,7 @@ import {
 	sessionPinsFromSnapshot,
 	setSessionPinned,
 } from "../../../shared/session-pins";
+import { NESTED_WORKTREES_DIR } from "../../../shared/worktrees-ipc";
 
 export type ProjectType = "normal" | "batch";
 
@@ -80,11 +81,20 @@ export function getProjectDisplayName(cwd: string, defaultCwd: string): string {
 const worktreeSessionProjects = new Map<string, string>();
 
 /**
- * 记下一个会话运行在项目目录之外（worktree 里），侧边栏仍把它归到 `projectCwd`。
- * 新建 worktree 会话、以及列出项目会话时看到运行目录不在项目里的，都要记。
+ * 会话运行在 worktree 里，不在项目目录本身：worktree 在项目目录之外，或在项目的
+ * `.vetta/worktrees/` 下（Vetta 把 worktree 建在仓库里）。「对话」项目的会话子目录不算。
+ */
+export function isWorktreeRunCwd(runCwd: string, projectCwd: string): boolean {
+	if (!runCwd || !projectCwd || runCwd === projectCwd) return false;
+	return !isSubPath(runCwd, projectCwd) || isSubPath(runCwd, pathJoin(projectCwd, NESTED_WORKTREES_DIR));
+}
+
+/**
+ * 记下一个会话运行在 worktree 里，侧边栏仍把它归到 `projectCwd`。
+ * 新建 worktree 会话、以及列出项目会话时看到运行目录是 worktree 的，都要记。
  */
 export function rememberWorktreeSessionProject(runCwd: string, projectCwd: string): void {
-	if (runCwd && projectCwd && runCwd !== projectCwd && !isSubPath(runCwd, projectCwd)) {
+	if (isWorktreeRunCwd(runCwd, projectCwd)) {
 		worktreeSessionProjects.set(runCwd, projectCwd);
 	}
 }

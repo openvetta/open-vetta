@@ -90,6 +90,19 @@ describe("worktrees of a project", () => {
 		]);
 	});
 
+	it("counts worktrees in the repository's .vetta/worktrees as Vetta's, others not", async () => {
+		const nested = join(repo, ".vetta", "worktrees", "nested");
+		const sibling = join(scratch, "sibling");
+		git(repo, "worktree", "add", "-b", "nested", nested);
+		git(repo, "worktree", "add", "-b", "sibling", sibling);
+
+		const managed = Object.fromEntries(
+			((await describeProjectWorktrees(repo))?.worktrees ?? []).map((item) => [item.path, item.managed]),
+		);
+		expect(managed).toEqual({ [nested]: true, [sibling]: false });
+		expect((await describeSessionWorktree(nested))?.managed).toBe(true);
+	});
+
 	it("runs a session of a subdirectory project in the same subdirectory of the worktree", async () => {
 		const project = join(repo, "apps", "web");
 		const created = await createProjectWorktree({ projectCwd: project, branch: "feature" });

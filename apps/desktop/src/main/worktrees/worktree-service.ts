@@ -11,8 +11,8 @@ import {
 	contentId,
 	git,
 	gitOk,
+	isManagedWorktree,
 	locate,
-	managedRoot,
 	notifyChanged,
 	readIfExists,
 	real,
@@ -59,6 +59,7 @@ import {
 	rememberWorktreeSession,
 	settleMerge,
 	updateCreatedWorktree,
+	worktreesRoot,
 } from "./worktree-state.js";
 
 export { onWorktreesChanged } from "./worktree-git.js";
@@ -77,7 +78,7 @@ const SETUP_FILE = join(".vetta", "worktrees.json");
 export interface WorktreeOption {
 	path: string;
 	branch: string | null;
-	/** Created by Vetta under `~/.vetta/worktrees/`; only those are removed with their session. */
+	/** Created by Vetta (`isManagedWorktree`); only those are removed with their session. */
 	managed: boolean;
 	/** Where a session of this project runs in it. */
 	sessionCwd: string;
@@ -95,13 +96,12 @@ export interface ProjectWorktrees {
 }
 
 function optionsOf(checkout: Checkout): WorktreeOption[] {
-	const root = managedRoot();
 	return checkout.entries
 		.filter((entry) => entry.path !== checkout.toplevel)
 		.map((entry) => ({
 			path: entry.path,
 			branch: entry.branch,
-			managed: isInside(root, entry.path),
+			managed: isManagedWorktree(entry.path, checkout.main),
 			sessionCwd: sessionCwdInWorktree(checkout.toplevel, checkout.realProject, entry.path),
 		}));
 }
@@ -189,7 +189,7 @@ async function addWorktree(
 	branch: string,
 	args: readonly string[],
 ): Promise<{ worktreePath: string; sessionCwd: string; startCommit: string }> {
-	const target = uniqueDir(join(managedRoot(), repoDirName(checkout.main), branchDirName(branch)));
+	const target = uniqueDir(join(real(worktreesRoot()), repoDirName(checkout.main), branchDirName(branch)));
 	await mkdir(dirname(target), { recursive: true });
 	await gitOk(
 		checkout.main,
@@ -375,7 +375,7 @@ export async function describeSessionWorktree(sessionCwd: string): Promise<Sessi
 	return {
 		worktreePath: checkout.toplevel,
 		branch: entry?.branch ?? null,
-		managed: isInside(managedRoot(), checkout.toplevel),
+		managed: isManagedWorktree(checkout.toplevel, checkout.main),
 		dirty: status.code !== 0 || status.stdout.trim() !== "",
 		aheadCommits: await aheadOfProject(projectCwd, checkout.toplevel, entry?.head),
 		projectCwd,
@@ -408,7 +408,7 @@ export async function removeWorktree(
 	// Asked before the worktree goes: the check snapshots it.
 	const applied = await appliedStateOf(path);
 	const created = createdWorktree(path);
-	const kept = snapshot && isInside(managedRoot(), path);
+	const kept = snapshot && isManagedWorktree(path, checkout.main);
 	if (kept) await snapshotWorktree(path, created);
 	if (force) await discardWorktree(checkout.main, path);
 	else await gitOk(checkout.main, ["worktree", "remove", path]);
