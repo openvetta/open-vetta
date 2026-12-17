@@ -1,10 +1,17 @@
-import { isValidTaskName, type SubagentRecoveryState, type SubagentSnapshot, taskPath } from "./contracts.js";
+import {
+	isValidTaskName,
+	type SubagentRecoveryPolicy,
+	type SubagentRecoveryState,
+	type SubagentSnapshot,
+	taskPath,
+} from "./contracts.js";
 import { cloneSnapshot, isTerminalStatus } from "./snapshot.js";
 
 export function normalizeSubagentRecoveryState(
 	state: SubagentRecoveryState,
 	parentSessionId: string,
 	now: number,
+	policy: SubagentRecoveryPolicy = "terminal",
 ): readonly SubagentSnapshot[] {
 	const ids = new Set<string>();
 	const taskNames = new Set<string>();
@@ -25,6 +32,15 @@ export function normalizeSubagentRecoveryState(
 		taskNames.add(source.taskName);
 		const snapshot = cloneSnapshot(source);
 		if (isTerminalStatus(snapshot.status)) return snapshot;
+		if (policy === "standby") {
+			// A restart pauses the child instead of retiring it; it resumes only when woken.
+			const { standbyReason: _wait, ...rest } = snapshot;
+			return {
+				...rest,
+				status: "standby",
+				...(snapshot.unfinishedTurn || snapshot.status !== "standby" ? { unfinishedTurn: true } : {}),
+			};
+		}
 		return {
 			...snapshot,
 			status: snapshot.sessionFile ? "interrupted" : "failed",

@@ -281,7 +281,11 @@ function createCoordinatorFixture() {
 	return fixture;
 }
 
-function snapshot(taskName: string, agentType: string, status: SubagentSnapshot["status"]): SubagentSnapshot {
+function snapshot(
+	taskName: string,
+	agentType: string,
+	status: CodingAgentSubagentSnapshot["status"],
+): CodingAgentSubagentSnapshot {
 	return {
 		id: "child-1",
 		taskName,

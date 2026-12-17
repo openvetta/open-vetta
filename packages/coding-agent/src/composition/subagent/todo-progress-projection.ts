@@ -59,9 +59,14 @@ export class CodingAgentSubagentTodoProjection {
 	}
 
 	project(snapshot: SubagentSnapshot): CodingAgentSubagentSnapshot {
+		const { status } = snapshot;
+		if (status === "standby") {
+			throw new Error(`Subagent "${snapshot.taskName}" is on standby, which ordinary subagents never enter`);
+		}
 		const todoProgress = this.progressByTaskName.get(snapshot.taskName);
 		return {
 			...snapshot,
+			status,
 			usage: { ...snapshot.usage },
 			...(todoProgress ? { todoProgress: { ...todoProgress } } : {}),
 		};

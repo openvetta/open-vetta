@@ -47,6 +47,9 @@ describe("SubagentCoordinator scheduling", () => {
 		const resumed = await fixture.coordinator.followUp("resumable", "continue");
 
 		expect(resumed).toMatchObject({ status: "running", task: "continue" });
+		// Product schemas for ordinary subagents are closed; standby fields must stay absent.
+		expect(Object.keys(resumed)).not.toEqual(expect.arrayContaining(["standbyReason"]));
+		expect(Object.keys(resumed)).not.toEqual(expect.arrayContaining(["unfinishedTurn"]));
 		expect(fixture.children).toHaveLength(1);
 		expect(fixture.children[0]?.prompts.at(-1)).toBe("continue");
 	});
