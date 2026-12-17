@@ -1,0 +1,136 @@
+import type { Api, Message, Model } from "@vetta/ai";
+import type { RuntimeSession } from "@vetta/runtime-core";
+import type { McpRuntimeToolView } from "@vetta/runtime-mcp";
+import { describe, expect, it, vi } from "vitest";
+import {
+	type CodingAgentChildSessionParent,
+	type CodingAgentSubagentChildCompositionRequest,
+	type CodingAgentSubagentChildSessionOptions,
+	openCodingAgentChildSession,
+} from "../../src/composition/subagent/child-session.js";
+
+describe("openCodingAgentChildSession", () => {
+	it("runs the child in a caller-owned directory that disposing the handle never releases", async () => {
+		const fixture = parentFixture();
+
+		const handle = await openCodingAgentChildSession(fixture.parent, {
+			operation: "create",
+			sessionId: "worker-a",
+			profile: { systemPromptAddon: "You are a worker." },
+			cwd: "C:\\worktrees\\worker-a",
+			todo: { onItemsChanged() {} },
+		});
+		await handle.dispose();
+
+		expect(fixture.compositionRequests[0]).toMatchObject({
+			cwd: "C:\\worktrees\\worker-a",
+			conversationDir: "C:\\conversations\\.subagents\\parent",
+		});
+		expect(fixture.sessionOptions[0]).toMatchObject({
+			sessionId: "worker-a",
+			cwd: "C:\\worktrees\\worker-a",
+			executionMode: "sandbox",
+			systemPromptAddon: "You are a worker.",
+		});
+		expect(fixture.compositionDisposals).toBe(1);
+	});
+
+	it("resumes a child in the directory of its transcript and releases a caller lease after disposal", async () => {
+		const fixture = parentFixture();
+		const order: string[] = [];
+		fixture.onDispose(() => order.push("composition"));
+
+		const handle = await openCodingAgentChildSession(fixture.parent, {
+			operation: "resume",
+			sessionId: "worker-b",
+			sessionFile: "C:\\elsewhere\\worker-b.conversation.jsonl",
+			profile: { systemPromptAddon: "You are a worker." },
+			cwd: "C:\\workspace",
+			todo: { onItemsChanged() {} },
+			releaseWorkspace: () => {
+				order.push("workspace");
+			},
+		});
+		expect(order).toEqual([]);
+		await handle.dispose();
+
+		expect(fixture.compositionRequests[0]?.conversationDir).toBe("C:\\elsewhere");
+		expect(fixture.resumed).toEqual(["worker-b"]);
+		expect(order).toEqual(["composition", "workspace"]);
+	});
+});
+
+function parentFixture() {
+	const compositionRequests: CodingAgentSubagentChildCompositionRequest[] = [];
+	const sessionOptions: CodingAgentSubagentChildSessionOptions[] = [];
+	const resumed: string[] = [];
+	let compositionDisposals = 0;
+	let disposeListener = () => {};
+	const parent: CodingAgentChildSessionParent = {
+		scenario: "cli",
+		readParentSessionId: () => "parent",
+		readParentSessionPath: () => "C:\\conversations\\parent.conversation.jsonl",
+		readModel: () => MODEL,
+		readThinkingLevel: () => "off",
+		readInheritedMcpView: async () => ({ tools: [] }) as McpRuntimeToolView,
+		readParentToolActivation: () => ({ mode: "scope", scope: "cli" }),
+		readExecutionPolicy: () => ({ executionMode: "sandbox" }),
+		createChildComposition: async (request) => {
+			compositionRequests.push(request);
+			return {
+				createSession: async (options) => {
+					sessionOptions.push(options);
+					return childSession(options.sessionId);
+				},
+				resumeSession: async (options) => {
+					resumed.push(options.sessionId);
+					return childSession(options.sessionId);
+				},
+				appendSessionContext() {},
+				async deliverSessionContext() {},
+				dispose: vi.fn(async () => {
+					compositionDisposals += 1;
+					disposeListener();
+				}),
+			};
+		},
+	};
+	return {
+		parent,
+		compositionRequests,
+		sessionOptions,
+		resumed,
+		get compositionDisposals() {
+			return compositionDisposals;
+		},
+		onDispose(listener: () => void) {
+			disposeListener = listener;
+		},
+	};
+}
+
+function childSession(sessionId: string): RuntimeSession {
+	return {
+		sessionId,
+		sessionPath: `C:\\conversations\\.subagents\\parent\\${sessionId}.conversation.jsonl`,
+		prompt: async () => {},
+		abort: async () => {},
+		readState: () => ({ isStreaming: false }),
+		readMessages: (): readonly Message[] => [],
+		dispose: async () => {},
+		subscribe: () => () => {},
+	} as unknown as RuntimeSession;
+}
+
+const MODEL: Model<Api> = {
+	id: "child-model",
+	name: "Child Model",
+	api: "openai-responses",
+	provider: "test",
+	baseUrl: "https://example.test",
+	reasoning: true,
+	input: ["text"],
+	cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+	contextWindow: 8_000,
+	maxTokens: 1_000,
+};
