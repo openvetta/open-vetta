@@ -156,6 +156,35 @@ describe("SubagentDispatcher standby children", () => {
 		expect(fixture.childOf("worker")).toBe(child);
 	});
 
+	it("suspends a standby child that waits on background work by ending its processes", async () => {
+		const fixture = createStandbyFixture();
+		await fixture.dispatcher.spawn(request("worker"));
+		await waitUntil(() => fixture.dispatcher.get("worker")?.status === "running");
+		const child = fixture.childOf("worker");
+		child.wait = { kind: "background-command", label: "long build", since: 1 };
+		child.complete("started the build");
+		await waitUntil(() => fixture.dispatcher.get("worker")?.standbyReason !== undefined);
+
+		const suspended = await fixture.dispatcher.suspend("worker");
+
+		expect(child.stopProcessesCalls).toBe(1);
+		expect(suspended).toMatchObject({ status: "standby", unfinishedTurn: true });
+		expect(suspended.standbyReason).toBeUndefined();
+		expect(child.disposeCalls).toBe(0);
+		expect(child.prompts).toHaveLength(1);
+	});
+
+	it("suspends an idle standby child without touching its processes", async () => {
+		const fixture = createStandbyFixture();
+		await fixture.dispatcher.spawn(request("worker"));
+		await finishTurn(fixture, "worker", "done");
+
+		const suspended = await fixture.dispatcher.suspend("worker");
+
+		expect(fixture.childOf("worker").stopProcessesCalls).toBe(0);
+		expect(suspended.unfinishedTurn).toBeUndefined();
+	});
+
 	it("keeps a suspended child that never started from starting until it is woken", async () => {
 		const fixture = createStandbyFixture({ maxConcurrent: 1 });
 		fixture.dispatcher.spawnMany([request("first"), request("waiting")]);

@@ -190,6 +190,7 @@ export class SubagentRun<TProfile> {
 	 */
 	suspend(): Promise<void> {
 		const status = this.snapshot.status;
+		if (status === "standby" && this.snapshot.standbyReason) return this.stopStandbyProcesses();
 		if (isTerminalStatus(status) || status === "standby") return this.waitForSettled();
 		const epoch = this.executionEpoch;
 		this.executionEpoch += 1;
@@ -207,6 +208,22 @@ export class SubagentRun<TProfile> {
 			return this.waitForSettled();
 		}
 		void this.settleSuspendedExecution(epoch, handle);
+		return this.waitForSettled();
+	}
+
+	/**
+	 * A standby child that still waits on background work: its turn ended, but the processes it
+	 * started run on. Suspending ends them, and the work they were doing counts as unfinished.
+	 */
+	private async stopStandbyProcesses(): Promise<void> {
+		delete this.snapshot.standbyReason;
+		this.snapshot.unfinishedTurn = true;
+		this.options.hooks.onChanged();
+		try {
+			await this.handle?.stopProcesses?.();
+		} catch (error) {
+			this.options.hooks.onError(error, "stop standby subagent processes");
+		}
 		return this.waitForSettled();
 	}
 
