@@ -1,0 +1,142 @@
+// @vitest-environment jsdom
+
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { SwarmPanelView } from "./SwarmPanelView";
+import { SwarmTimelineCardView } from "./SwarmTimelineCardView";
+import { SwarmWorkerReplyCardView } from "./SwarmWorkerReplyCardView";
+import { TEST_SWARM_LABELS as labels, prototypeSwarm, worker } from "./swarm-fixtures.test-support";
+
+let host: HTMLDivElement;
+let root: Root;
+
+beforeEach(() => {
+	(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+	vi.stubGlobal(
+		"ResizeObserver",
+		class {
+			observe() {}
+			unobserve() {}
+			disconnect() {}
+		},
+	);
+	host = document.createElement("div");
+	document.body.append(host);
+	root = createRoot(host);
+});
+
+afterEach(() => {
+	act(() => root.unmount());
+	host.remove();
+	vi.unstubAllGlobals();
+});
+
+describe("SwarmTimelineCardView", () => {
+	it("shows bees in roster order and a summary of what needs attention", () => {
+		let opened = 0;
+		act(() =>
+			root.render(<SwarmTimelineCardView model={prototypeSwarm()} labels={labels} onOpen={() => opened++} />),
+		);
+		const names = [...host.querySelectorAll("[role=img]")].map((bee) => bee.getAttribute("aria-label")?.split(",")[0]);
+		expect(names).toEqual(["@frontend", "@docs", "@api", "@migrate", "@verifier", "@parser", "@scout"]);
+		expect(host.querySelector("[data-card-summary]")?.textContent).toBe("3 busy · 1 blocked · 1 not landed · $1.27");
+		act(() => host.querySelector("button")!.click());
+		expect(opened).toBe(1);
+	});
+
+	it("shows at most eight bees and counts the rest", () => {
+		const workers = Array.from({ length: 11 }, (_, i) => worker(`w${i}`, i, { kind: "working" }));
+		act(() => root.render(<SwarmTimelineCardView model={prototypeSwarm({ workers })} labels={labels} onOpen={vi.fn()} />));
+		expect(host.querySelectorAll(".pixel-bee")).toHaveLength(8);
+		expect(host.querySelector("[data-more]")?.textContent).toBe("+3");
+	});
+
+	it("says the swarm is paused and notes spend it cannot see", () => {
+		act(() =>
+			root.render(
+				<SwarmTimelineCardView
+					model={prototypeSwarm({ paused: true, excludesExternalCost: true })}
+					labels={labels}
+					onOpen={vi.fn()}
+				/>,
+			),
+		);
+		expect(host.querySelector("[data-card-summary]")?.textContent).toBe("Paused · 1 not landed · $1.27");
+		expect(host.textContent).toContain("excludes external agents");
+	});
+});
+
+describe("SwarmWorkerReplyCardView", () => {
+	it("speaks in the worker's name and opens its record", () => {
+		const opened: string[] = [];
+		act(() =>
+			root.render(
+				<SwarmWorkerReplyCardView
+					worker={{ id: "api", name: "api", dispatchIndex: 1 }}
+					instruction="keep the old field too"
+					labels={{ title: (name) => `${name} replied`, instruction: "You asked:", openRecord: "Open record" }}
+					onOpenWorker={(id) => opened.push(id)}
+				>
+					<p>Kept both fields.</p>
+				</SwarmWorkerReplyCardView>,
+			),
+		);
+		expect(host.textContent).toContain("@api replied");
+		expect(host.textContent).toContain("You asked: keep the old field too");
+		expect(host.textContent).toContain("Kept both fields.");
+		act(() => [...host.querySelectorAll("button")].find((b) => b.textContent === "Open record")!.click());
+		expect(opened).toEqual(["api"]);
+	});
+});
+
+describe("SwarmPanelView", () => {
+	function renderPanel(props: Partial<Parameters<typeof SwarmPanelView>[0]> = {}) {
+		const modes: string[] = [];
+		act(() =>
+			root.render(
+				<SwarmPanelView
+					model={prototypeSwarm()}
+					labels={labels}
+					mode="board"
+					onModeChange={(mode) => modes.push(mode)}
+					selectedId={null}
+					onSelectMember={vi.fn()}
+					onOpenMember={vi.fn()}
+					{...props}
+				/>,
+			),
+		);
+		return modes;
+	}
+
+	it("shares one summary line between both views and switches between them", () => {
+		const modes = renderPanel();
+		expect(host.querySelector("[data-swarm-summary]")?.textContent).toBe("6 workers · 3 busy · $1.27");
+		expect(host.querySelector("[data-worker]")).not.toBeNull();
+		act(() => [...host.querySelectorAll("button")].find((b) => b.textContent === "Hive")!.click());
+		expect(modes).toEqual(["hive"]);
+		renderPanel({ mode: "hive" });
+		expect(host.querySelector("[data-member=coordinator]")).not.toBeNull();
+		expect(host.querySelector("[data-swarm-summary]")?.textContent).toBe("6 workers · 3 busy · $1.27");
+	});
+
+	it("reads paused, with changes kept, while the swarm is paused", () => {
+		renderPanel({ model: prototypeSwarm({ paused: true }) });
+		expect(host.querySelector("[data-swarm-summary]")?.textContent).toBe("Paused · 6 workers · all changes kept");
+	});
+
+	it("freezes motion with the pause class when asked", () => {
+		renderPanel({ motionPaused: true });
+		expect(host.querySelector(".swarm-motion-paused")).not.toBeNull();
+	});
+
+	it("offers ending the swarm only when the host can", () => {
+		renderPanel();
+		expect([...host.querySelectorAll("button")].some((b) => b.textContent === "End swarm")).toBe(false);
+		let ended = 0;
+		renderPanel({ onEndSwarm: () => ended++ });
+		act(() => [...host.querySelectorAll("button")].find((b) => b.textContent === "End swarm")!.click());
+		expect(ended).toBe(1);
+	});
+});

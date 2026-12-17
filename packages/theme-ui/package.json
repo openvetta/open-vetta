@@ -120,6 +120,10 @@
 			"types": "./src/skills/index.ts",
 			"import": "./src/skills/index.ts"
 		},
+		"./swarm": {
+			"types": "./src/swarm/index.ts",
+			"import": "./src/swarm/index.ts"
+		},
 		"./scheduler": {
 			"types": "./src/scheduler/index.ts",
 			"import": "./src/scheduler/index.ts"

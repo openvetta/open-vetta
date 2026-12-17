@@ -1,0 +1,101 @@
+/* Swarm board and hive (docs/swarm/ui.md「视图」). Same rules as pixel-bee.css: steps() on the shared
+ * 110ms beat for anything that loops, only opacity and transform, frozen by `.swarm-motion-paused`. */
+
+.swarm-surface {
+	/* The surface the views sit on; hosts on another surface override it. */
+	--swarm-surface: var(--background);
+	--swarm-cell-fill: color-mix(in srgb, var(--foreground) 7%, var(--swarm-surface));
+	--swarm-grid-line: color-mix(in srgb, var(--foreground) 6%, transparent);
+}
+
+.swarm-hive-cell {
+	transition: transform 0.2s ease-out;
+}
+.swarm-hive-cell:hover {
+	transform: scale(1.06);
+}
+.swarm-hive-cell .pixel-bee {
+	--pixel-bee-badge-bg: var(--swarm-cell-fill);
+}
+
+/* A called-out cell flashes a ring in the asker's colour until it starts on the question. */
+.swarm-hive-callout-ring--live {
+	animation: swarm-blink 0.88s steps(1, end) infinite;
+}
+
+/* The dot that runs along a call-out curve: ten stops, one per tick. The wrapper is rotated onto the
+ * line, so the stops are the curve in its own frame: x = t·L, y = 0.56·t(1−t)·L (see hive-geometry). */
+.swarm-hive-link-dot {
+	animation: swarm-link-dot 1.1s steps(1, end) infinite;
+}
+@keyframes swarm-link-dot {
+	0% {
+		transform: translate(0, 0);
+	}
+	10% {
+		transform: translate(calc(var(--swarm-link-length) * 0.1), calc(var(--swarm-link-length) * 0.0504));
+	}
+	20% {
+		transform: translate(calc(var(--swarm-link-length) * 0.2), calc(var(--swarm-link-length) * 0.0896));
+	}
+	30% {
+		transform: translate(calc(var(--swarm-link-length) * 0.3), calc(var(--swarm-link-length) * 0.1176));
+	}
+	40% {
+		transform: translate(calc(var(--swarm-link-length) * 0.4), calc(var(--swarm-link-length) * 0.1344));
+	}
+	50% {
+		transform: translate(calc(var(--swarm-link-length) * 0.5), calc(var(--swarm-link-length) * 0.14));
+	}
+	60% {
+		transform: translate(calc(var(--swarm-link-length) * 0.6), calc(var(--swarm-link-length) * 0.1344));
+	}
+	70% {
+		transform: translate(calc(var(--swarm-link-length) * 0.7), calc(var(--swarm-link-length) * 0.1176));
+	}
+	80% {
+		transform: translate(calc(var(--swarm-link-length) * 0.8), calc(var(--swarm-link-length) * 0.0896));
+	}
+	90%,
+	100% {
+		transform: translate(calc(var(--swarm-link-length) * 0.9), calc(var(--swarm-link-length) * 0.0504));
+	}
+}
+
+/* One bubble at a time over the poster's cell; it pops in, then fades after six seconds. */
+.swarm-hive-bubble {
+	transform: translate(-50%, -100%);
+	transition: opacity 0.3s ease-out;
+	animation: swarm-bubble-in 0.25s ease-out;
+}
+.swarm-hive-bubble[data-leaving] {
+	opacity: 0;
+}
+@keyframes swarm-bubble-in {
+	from {
+		opacity: 0;
+		transform: translate(-50%, -80%);
+	}
+}
+
+@keyframes swarm-blink {
+	50% {
+		opacity: 0.25;
+	}
+}
+
+.swarm-motion-paused .swarm-hive-callout-ring--live,
+.swarm-motion-paused .swarm-hive-link-dot {
+	animation-play-state: paused !important;
+}
+@media (prefers-reduced-motion: reduce) {
+	.swarm-hive-callout-ring--live,
+	.swarm-hive-link-dot,
+	.swarm-hive-bubble {
+		animation: none !important;
+		transition: none !important;
+	}
+	.swarm-hive-cell:hover {
+		transform: none;
+	}
+}
