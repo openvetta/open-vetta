@@ -153,6 +153,8 @@ export interface OpenAICompletionsCompat {
 	vercelGatewayRouting?: VercelGatewayRouting;
 	/** Whether the provider supports the `strict` field in tool definitions. Default: true. */
 	supportsStrictMode?: boolean;
+	/** Whether the provider accepts `prompt_cache_key`, which keeps one session's requests on the same cache. Default: auto-detected from URL. */
+	supportsPromptCacheKey?: boolean;
 }
 
 /** Compatibility settings for OpenAI Responses APIs. */
