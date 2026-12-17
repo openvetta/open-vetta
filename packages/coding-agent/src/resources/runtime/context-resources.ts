@@ -1,5 +1,5 @@
 import chalk from "chalk";
-import { CONFIG_DIR_NAME } from "../../identity.js";
+import { CONFIG_DIR_NAME, NESTED_WORKTREES_DIR_NAME } from "../../identity.js";
 import type { ResourceAccessPort } from "../contracts/resource-access.js";
 
 export async function resolvePromptInput(
@@ -40,6 +40,24 @@ async function loadContextFilesFromDir(
 	return results.filter((file): file is { path: string; content: string } => file !== undefined);
 }
 
+/**
+ * A worktree kept inside its repository (`<repo>/.vetta/worktrees/<name>`) is a checkout
+ * of its own: the enclosing checkout's instruction files, possibly from another branch,
+ * do not apply to it. Folders above the repository still do. `dirs` runs from the root
+ * down to the working directory.
+ */
+function withoutEnclosingCheckout(access: ResourceAccessPort, dirs: string[]): string[] {
+	for (let index = dirs.length - 2; index >= 2; index--) {
+		if (
+			access.paths.basename(dirs[index]!) === NESTED_WORKTREES_DIR_NAME &&
+			access.paths.basename(dirs[index - 1]!) === CONFIG_DIR_NAME
+		) {
+			return [...dirs.slice(0, index - 2), ...dirs.slice(index + 1)];
+		}
+	}
+	return dirs;
+}
+
 export async function loadProjectContextFiles(
 	access: ResourceAccessPort,
 	cwd: string | undefined,
@@ -57,7 +75,7 @@ export async function loadProjectContextFiles(
 	}
 	const [globalFiles, ...ancestorResults] = await Promise.all([
 		loadContextFilesFromDir(access, agentDir, signal),
-		...ancestorDirs.map((dir) => loadContextFilesFromDir(access, dir, signal)),
+		...withoutEnclosingCheckout(access, ancestorDirs).map((dir) => loadContextFilesFromDir(access, dir, signal)),
 	]);
 	const files = [...globalFiles];
 	const seen = new Set(files.map((file) => file.path));

@@ -67,6 +67,29 @@ describe("context resources host port", () => {
 		]);
 	});
 
+	it("skips the enclosing checkout's instruction files for a worktree kept inside its repository", async () => {
+		const access = createMemoryResourceAccess({
+			"/workspace/AGENTS.md": "workspace agents",
+			"/workspace/repo/AGENTS.md": "main checkout agents",
+			"/workspace/repo/CLAUDE.md": "main checkout claude",
+			"/workspace/repo/.vetta/worktrees/feature/AGENTS.md": "worktree agents",
+			"/workspace/repo/.vetta/worktrees/feature/app/CLAUDE.md": "worktree app claude",
+		});
+
+		await expect(
+			loadProjectContextFiles(access, "/workspace/repo/.vetta/worktrees/feature/app", "/agent"),
+		).resolves.toEqual([
+			{ path: "/workspace/AGENTS.md", content: "workspace agents" },
+			{ path: "/workspace/repo/.vetta/worktrees/feature/AGENTS.md", content: "worktree agents" },
+			{ path: "/workspace/repo/.vetta/worktrees/feature/app/CLAUDE.md", content: "worktree app claude" },
+		]);
+		await expect(loadProjectContextFiles(access, "/workspace/repo", "/agent")).resolves.toEqual([
+			{ path: "/workspace/AGENTS.md", content: "workspace agents" },
+			{ path: "/workspace/repo/CLAUDE.md", content: "main checkout claude" },
+			{ path: "/workspace/repo/AGENTS.md", content: "main checkout agents" },
+		]);
+	});
+
 	it("loads CLAUDE.md alone and continues after an unreadable instruction file", async () => {
 		const agentsPath = "/workspace/AGENTS.md";
 		const access = createMemoryResourceAccess(
