@@ -271,6 +271,7 @@ export class SwarmCrew {
 								.map((claim) => resolve(coordinatorCwd, claim.path)),
 					}
 				: {}),
+			...(settings.sandboxReadOnlyPaths?.length ? { readOnlyPaths: settings.sandboxReadOnlyPaths } : {}),
 		};
 		return await openCodingAgentChildSession(parent, {
 			operation,
@@ -293,7 +294,7 @@ export class SwarmCrew {
 				dangerousCommandFlags: settings.dangerousCommandFlags,
 				...(claims ? { claims } : {}),
 			}),
-			...(sandboxScope.writableRoots ? { sandboxScope } : {}),
+			...(sandboxScope.writableRoots || sandboxScope.readOnlyPaths ? { sandboxScope } : {}),
 			onSessionOpened: (session) => this.watchWorker(name, session),
 		});
 	}

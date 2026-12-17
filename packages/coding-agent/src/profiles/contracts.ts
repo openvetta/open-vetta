@@ -37,6 +37,11 @@ export interface SwarmSessionSettings {
 	readonly costPauseLimit: number | null;
 	/** Flags that mark an external CLI call as dangerous; only applies in full-access mode. */
 	readonly dangerousCommandFlags: readonly string[];
+	/**
+	 * Paths workers' sandboxed commands may read but not write, such as a tool's login directory;
+	 * those under the home also show under the sandbox's home. Empty or absent: none.
+	 */
+	readonly sandboxReadOnlyPaths?: readonly string[];
 }
 
 /**

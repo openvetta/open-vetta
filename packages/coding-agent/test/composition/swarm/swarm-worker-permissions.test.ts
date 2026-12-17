@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { mkdir, readFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
@@ -97,6 +97,7 @@ async function runSteps(
 		readonly withoutHost?: boolean;
 		readonly executionMode?: "sandbox" | "full-access";
 		readonly dangerousCommandFlags?: readonly string[];
+		readonly sandboxReadOnlyPaths?: readonly string[];
 		readonly coordinatorStep?: ToolStep;
 		readonly beforePrompt?: (harness: SwarmHarness) => Promise<void>;
 	} = {},
@@ -104,7 +105,11 @@ async function runSteps(
 	const results = new Map<string, string[]>();
 	const harness = await createSwarmHarness({
 		script: stepScript(workers, results, options.coordinatorStep),
-		swarm: { ...SWARM, dangerousCommandFlags: options.dangerousCommandFlags ?? [] },
+		swarm: {
+			...SWARM,
+			dangerousCommandFlags: options.dangerousCommandFlags ?? [],
+			...(options.sandboxReadOnlyPaths ? { sandboxReadOnlyPaths: options.sandboxReadOnlyPaths } : {}),
+		},
 		...(options.withoutHost ? { withoutHost: true } : {}),
 		...(options.executionMode ? { executionMode: options.executionMode } : {}),
 	});
@@ -248,5 +253,34 @@ describe("dangerous command flags", () => {
 		);
 
 		expect(results.get("alpha")?.[0]).toContain("ran --skip-checks");
+	});
+});
+
+describe.skipIf(!canRunSeatbelt)("paths the user lets sandboxed commands read", () => {
+	it("show under the sandbox's home for a worker's commands, and stay read-only", { timeout: 60_000 }, async () => {
+		const { harness, results } = await runSteps(
+			[
+				{
+					name: "alpha",
+					kind: "general",
+					steps: [bash('cat "$HOME/.tool-login/token"'), bash('echo changed > "$HOME/.tool-login/token"')],
+				},
+			],
+			{
+				executionMode: "sandbox",
+				sandboxReadOnlyPaths: ["~/.tool-login"],
+				beforePrompt: async ({ root }) => {
+					const home = join(root, "home");
+					await mkdir(join(home, ".tool-login"), { recursive: true });
+					await writeFile(join(home, ".tool-login", "token"), "logged-in");
+					vi.stubEnv("HOME", home);
+				},
+			},
+		);
+
+		const [read, written] = results.get("alpha") ?? [];
+		expect(read).toContain("logged-in");
+		expect(written).toContain("Operation not permitted");
+		expect(await readFile(join(harness.root, "home", ".tool-login", "token"), "utf8")).toBe("logged-in");
 	});
 });

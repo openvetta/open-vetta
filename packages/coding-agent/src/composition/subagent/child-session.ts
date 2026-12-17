@@ -93,7 +93,7 @@ export interface CodingAgentChildSessionOpenRequest {
 	readonly deniedToolNames?: readonly string[];
 	/** The caller's own check on every tool call of the child, run with its permission gates. */
 	readonly toolInterceptor?: CodingAgentToolInterceptor;
-	/** Narrows the child's OS sandbox in sandbox mode; it never widens what the parent's mode allows to write. */
+	/** Adjusts the child's OS sandbox in sandbox mode: narrows where it writes, adds paths it may only read. */
 	readonly sandboxScope?: CodingAgentSandboxScope;
 	/**
 	 * Called once the child session is open; the returned function runs when the handle is disposed.
