@@ -125,29 +125,37 @@ export function transformMessages<TApi extends Api>(
 	let pendingToolCalls: ToolCall[] = [];
 	let pendingToolCallsById = new Map<string, ToolCall>();
 	let existingToolResultIds = new Set<string>();
+	// Assistant messages skipped below must not leave their persisted tool results behind
+	// as unmatched tool messages; synthetic results answer calls whose result never came.
+	const skippedToolCallIds = new Set<string>();
+	const synthesizedToolCallIds = new Set<string>();
+
+	const flushPendingToolCalls = (): void => {
+		if (pendingToolCalls.length > 0) {
+			for (const tc of pendingToolCalls) {
+				if (existingToolResultIds.has(tc.id)) continue;
+				synthesizedToolCallIds.add(tc.id);
+				result.push({
+					role: "toolResult",
+					toolCallId: tc.id,
+					toolName: tc.name,
+					content: [{ type: "text", text: "No result provided" }],
+					isError: true,
+					timestamp: Date.now(),
+				} as ToolResultMessage);
+			}
+			pendingToolCalls = [];
+			pendingToolCallsById = new Map();
+			existingToolResultIds = new Set();
+		}
+	};
 
 	for (let i = 0; i < transformed.length; i++) {
 		const msg = transformed[i];
 
 		if (msg.role === "assistant") {
 			// If we have pending orphaned tool calls from a previous assistant, insert synthetic results now
-			if (pendingToolCalls.length > 0) {
-				for (const tc of pendingToolCalls) {
-					if (!existingToolResultIds.has(tc.id)) {
-						result.push({
-							role: "toolResult",
-							toolCallId: tc.id,
-							toolName: tc.name,
-							content: [{ type: "text", text: "No result provided" }],
-							isError: true,
-							timestamp: Date.now(),
-						} as ToolResultMessage);
-					}
-				}
-				pendingToolCalls = [];
-				pendingToolCallsById = new Map();
-				existingToolResultIds = new Set();
-			}
+			flushPendingToolCalls();
 
 			// Skip errored/aborted assistant messages entirely.
 			// These are incomplete turns that shouldn't be replayed:
@@ -156,6 +164,9 @@ export function transformMessages<TApi extends Api>(
 			// - The model should retry from the last valid state
 			const assistantMsg = msg as AssistantMessage;
 			if (assistantMsg.stopReason === "error" || assistantMsg.stopReason === "aborted") {
+				for (const block of assistantMsg.content) {
+					if (block.type === "toolCall") skippedToolCallIds.add(block.id);
+				}
 				continue;
 			}
 
@@ -170,6 +181,13 @@ export function transformMessages<TApi extends Api>(
 			result.push(msg);
 		} else if (msg.role === "toolResult") {
 			const matchingToolCall = pendingToolCallsById.get(msg.toolCallId);
+			if (
+				skippedToolCallIds.has(msg.toolCallId) ||
+				synthesizedToolCallIds.has(msg.toolCallId) ||
+				existingToolResultIds.has(msg.toolCallId)
+			) {
+				continue;
+			}
 			// Gemini requires functionResponse.name to match the preceding
 			// functionCall.name. Older Team histories can contain a stale or
 			// incorrect toolName; the call ID is the authoritative relationship.
@@ -181,28 +199,16 @@ export function transformMessages<TApi extends Api>(
 			result.push(normalizedToolResult);
 		} else if (msg.role === "user") {
 			// User message interrupts tool flow - insert synthetic results for orphaned calls
-			if (pendingToolCalls.length > 0) {
-				for (const tc of pendingToolCalls) {
-					if (!existingToolResultIds.has(tc.id)) {
-						result.push({
-							role: "toolResult",
-							toolCallId: tc.id,
-							toolName: tc.name,
-							content: [{ type: "text", text: "No result provided" }],
-							isError: true,
-							timestamp: Date.now(),
-						} as ToolResultMessage);
-					}
-				}
-				pendingToolCalls = [];
-				pendingToolCallsById = new Map();
-				existingToolResultIds = new Set();
-			}
+			flushPendingToolCalls();
 			result.push(msg);
 		} else {
 			result.push(msg);
 		}
 	}
+
+	// A history that ends on a tool-calling assistant (e.g. a side request or a
+	// truncated transcript) still needs one result per call.
+	flushPendingToolCalls();
 
 	return result;
 }
