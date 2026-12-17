@@ -18,12 +18,14 @@ describe("agent settings domain capabilities", () => {
 				vettaCli: true,
 				promptPrediction: false,
 				agentSkills: true,
+				swarm: false,
 				ignored: true,
 			}),
-		).toEqual({ vettaCli: true, promptPrediction: false, agentSkills: true });
+		).toEqual({ vettaCli: true, promptPrediction: false, agentSkills: true, swarm: false });
 		expect(DOMAIN_AGENT_SETTINGS_CAPABILITIES.SET_EXPERIMENTAL.parseInput({ promptPrediction: true })).toEqual({
 			promptPrediction: true,
 		});
+		expect(DOMAIN_AGENT_SETTINGS_CAPABILITIES.SET_EXPERIMENTAL.parseInput({ swarm: true })).toEqual({ swarm: true });
 		expect(() => DOMAIN_AGENT_SETTINGS_CAPABILITIES.SET_EXPERIMENTAL.parseInput({})).toThrowError(
 			expect.objectContaining({ code: CAPABILITY_ERROR_CODES.INVALID_INPUT }),
 		);
@@ -66,7 +68,7 @@ describe("agent settings domain capabilities", () => {
 		expect(DOMAIN_AGENT_SETTINGS_CAPABILITY_CATALOG[0]?.outputSchema).toMatchObject({
 			type: "object",
 			additionalProperties: false,
-			required: ["vettaCli", "promptPrediction", "agentSkills"],
+			required: ["vettaCli", "promptPrediction", "agentSkills", "swarm"],
 		});
 		expect(DOMAIN_AGENT_SETTINGS_CAPABILITY_CATALOG[1]?.inputSchema).toMatchObject({
 			type: "object",

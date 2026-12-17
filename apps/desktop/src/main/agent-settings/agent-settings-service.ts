@@ -24,6 +24,7 @@ function normalizeAgentExperimentalSettings(value: unknown): AgentExperimentalSe
 		vettaCli: settings.vettaCli ?? true,
 		promptPrediction: settings.promptPrediction ?? false,
 		agentSkills: settings.agentSkills ?? true,
+		swarm: settings.swarm ?? false,
 	};
 }
 

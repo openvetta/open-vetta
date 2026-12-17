@@ -107,7 +107,48 @@ describe("Vetta 应用操作始终开启", () => {
 			vettaCli: true,
 			promptPrediction: true,
 			agentSkills: false,
+			swarm: false,
 		});
+	});
+});
+
+describe("Swarm 开关与设置", () => {
+	it("缺省关闭，设置项取合同里的默认值", async () => {
+		const config = await (await loadStoreWithConfig({})).readDesktopConfig();
+		expect(config.experimental?.swarm).toBe(false);
+		expect(config.swarm).toEqual({
+			maxActiveWorkers: 5,
+			maxWorkersPerSwarm: 16,
+			costPauseLimit: null,
+			dangerousCommandFlags: ["--dangerously-skip-permissions", "--yolo"],
+		});
+	});
+
+	it("打开后写回磁盘仍在；越界的上限收进范围，内置危险参数删不掉", async () => {
+		const store = await loadStoreWithConfig({
+			experimental: { swarm: true },
+			swarm: {
+				maxActiveWorkers: 12,
+				maxWorkersPerSwarm: 0,
+				costPauseLimit: 20,
+				dangerousCommandFlags: ["--force", "--yolo", "has space", ""],
+			},
+		});
+		const config = await store.readDesktopConfig();
+		expect(config.experimental?.swarm).toBe(true);
+		expect(config.swarm).toEqual({
+			maxActiveWorkers: 8,
+			maxWorkersPerSwarm: 1,
+			costPauseLimit: 20,
+			dangerousCommandFlags: ["--dangerously-skip-permissions", "--yolo", "--force"],
+		});
+
+		await store.updateDesktopConfig((current) => ({
+			...current,
+			experimental: { ...current.experimental, swarm: false },
+		}));
+		expect((await store.readDisk()).experimental).toMatchObject({ swarm: false });
+		expect((await store.readDesktopConfig()).swarm?.maxActiveWorkers).toBe(8);
 	});
 });
 

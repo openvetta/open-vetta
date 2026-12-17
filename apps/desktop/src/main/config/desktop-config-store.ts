@@ -14,6 +14,7 @@ import {
 } from "../../shared/notification-preferences.js";
 import type { DesktopSessionAssistancePreferences } from "../../shared/session-assistance-preferences.js";
 import { normalizeShortcutsConfig, type ShortcutsConfig } from "../../shared/shortcuts.js";
+import { normalizeSwarmSettings, type SwarmSettings } from "../../shared/swarm-settings.js";
 import { normalizeUiZoomFactor } from "../../shared/ui-zoom.js";
 import { normalizeWorktreeCleanup, type WorktreeCleanupSettings } from "../../shared/worktrees-ipc.js";
 import { DEFAULT_AGENT_MODE, isAgentMode } from "../agent-modes/index.js";
@@ -34,6 +35,8 @@ export interface ExperimentalConfig {
 	promptPrediction?: boolean;
 	/** 适配通用 Agent Skill。缺省开。 */
 	agentSkills?: boolean;
+	/** Vetta Swarm（docs/swarm）。缺省关；只对之后新建的会话生效。 */
+	swarm?: boolean;
 }
 
 /** Agent 图片生成 Provider 偏好；未设置时沿用内置 Provider 优先策略。 */
@@ -94,6 +97,8 @@ export interface DesktopConfig {
 	sshHosts?: SshHost[];
 	/** 自动清理 Vetta 建的 worktree（设置 → 存储，#165）。缺省不清理。 */
 	worktreeCleanup?: WorktreeCleanupSettings;
+	/** 蜂群的上限、花费暂停线与危险参数（设置 → Agent配置）；开关在 experimental.swarm。 */
+	swarm?: SwarmSettings;
 }
 
 export interface RemoteControlDeviceRecord {
@@ -261,6 +266,7 @@ export function normalizeExperimental(value: unknown): ExperimentalConfig {
 			vettaCli: true,
 			promptPrediction: false,
 			agentSkills: true,
+			swarm: false,
 		};
 	}
 	const input = value as Record<string, unknown>;
@@ -269,6 +275,7 @@ export function normalizeExperimental(value: unknown): ExperimentalConfig {
 		vettaCli: true,
 		promptPrediction: typeof input.promptPrediction === "boolean" ? input.promptPrediction : false,
 		agentSkills: typeof input.agentSkills === "boolean" ? input.agentSkills : true,
+		swarm: input.swarm === true,
 	};
 }
 
@@ -431,6 +438,7 @@ function parseDesktopConfig(parsed: Record<string, unknown>, sshHosts: SshHost[]
 		remoteControl: normalizeRemoteControl(parsed.remoteControl),
 		sshHosts,
 		worktreeCleanup: normalizeWorktreeCleanup(parsed.worktreeCleanup),
+		swarm: normalizeSwarmSettings(parsed.swarm),
 	};
 }
 

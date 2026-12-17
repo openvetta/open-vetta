@@ -2814,7 +2814,8 @@
         "required": [
           "vettaCli",
           "promptPrediction",
-          "agentSkills"
+          "agentSkills",
+          "swarm"
         ],
         "properties": {
           "vettaCli": {
@@ -2824,6 +2825,9 @@
             "type": "boolean"
           },
           "agentSkills": {
+            "type": "boolean"
+          },
+          "swarm": {
             "type": "boolean"
           }
         }
@@ -2845,6 +2849,9 @@
           },
           "agentSkills": {
             "type": "boolean"
+          },
+          "swarm": {
+            "type": "boolean"
           }
         }
       },
@@ -2856,7 +2863,8 @@
         "required": [
           "vettaCli",
           "promptPrediction",
-          "agentSkills"
+          "agentSkills",
+          "swarm"
         ],
         "properties": {
           "vettaCli": {
@@ -2866,6 +2874,9 @@
             "type": "boolean"
           },
           "agentSkills": {
+            "type": "boolean"
+          },
+          "swarm": {
             "type": "boolean"
           }
         }
