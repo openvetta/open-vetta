@@ -19,6 +19,22 @@ export interface CodingAgentSwarmHostPort {
 	acquireBrowserProfileLease(request: CodingAgentSwarmBrowserProfileLeaseRequest): Promise<CodingAgentSwarmLease>;
 	/** Who is waiting for which browser profile, so a waiting worker can show what it waits on. */
 	listBrowserProfileWaits(): readonly CodingAgentSwarmBrowserProfileWait[];
+	/**
+	 * The agent profile `swarm_spawn` names, resolved the way the host resolves it for any session;
+	 * undefined when no usable profile has this id. Read again each time the worker's session opens.
+	 */
+	resolveAgentProfile(agentProfileId: string): Promise<CodingAgentSwarmAgentProfile | undefined>;
+}
+
+/** What a worker takes from an agent profile: its persona prompt and the abilities it may use. */
+export interface CodingAgentSwarmAgentProfile {
+	readonly name: string;
+	/** Added to the worker's prompt, before the swarm's own section. */
+	readonly systemPrompt: string;
+	/** Skill names the worker may use; null follows the coordinator's. */
+	readonly skills: readonly string[] | null;
+	/** MCP server names the worker may use; null follows the coordinator's. */
+	readonly mcpServers: readonly string[] | null;
 }
 
 export interface CodingAgentSwarmWorkerSession {

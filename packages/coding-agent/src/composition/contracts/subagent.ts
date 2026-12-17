@@ -43,6 +43,8 @@ export type CodingAgentSubagentToolPolicy =
 
 export type CodingAgentSubagentMcpPolicy =
 	| { readonly mode: "inherit"; readonly denyNamePrefixes?: readonly string[] }
+	/** Only tools from these servers; tools without a known server are left out. */
+	| { readonly mode: "allow"; readonly serverNames: readonly string[] }
 	| { readonly mode: "none" };
 
 export type CodingAgentSubagentSkillPolicy =

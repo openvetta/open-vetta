@@ -2,9 +2,11 @@ import { execFileSync } from "node:child_process";
 import { mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type { AgentProfile } from "@vetta/agent-team";
 import type { SessionEvent } from "@vetta/runtime-core";
 import { WorkingCopyService } from "@vetta/runtime-node/working-copy";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { ResolvedAgentProfile } from "../agent-profiles/agent-profile-resolution.js";
 import { BrowserSessionRegistry } from "../browser-automation/browser-session-registry.js";
 import { createDesktopSwarmHostPort } from "./desktop-swarm-host-port.js";
 
@@ -27,13 +29,29 @@ function git(cwd: string, ...args: string[]): string {
 	return execFileSync("git", args, { cwd, env: { ...process.env, ...IDENTITY }, encoding: "utf8" });
 }
 
-async function createHost() {
+async function createHost(profiles: Readonly<Record<string, ResolvedAgentProfile>> = {}) {
 	const workingCopies = new WorkingCopyService({ root: await tempDir("copies"), resolveGit: async () => "git" });
 	const registry = new BrowserSessionRegistry();
 	const reportWorkerSession = vi.fn(() => () => undefined);
 	return {
-		host: createDesktopSwarmHostPort({ workingCopies, reportWorkerSession, browserProfileLeases: () => registry }),
+		host: createDesktopSwarmHostPort({
+			workingCopies,
+			reportWorkerSession,
+			browserProfileLeases: () => registry,
+			resolveAgentProfile: async (id) => profiles[id],
+		}),
 		reportWorkerSession,
+	};
+}
+
+function resolvedProfile(
+	id: string,
+	overrides: ResolvedAgentProfile["agentConfiguration"]["overrides"],
+): ResolvedAgentProfile {
+	return {
+		profile: { id, name: `Profile ${id}` } as AgentProfile,
+		systemPrompt: `You are ${id}.`,
+		agentConfiguration: { template: null, overrides },
 	};
 }
 
@@ -42,6 +60,22 @@ afterEach(async () => {
 });
 
 describe("desktop swarm host port", () => {
+	it("hands a worker the profile's persona and its skill and MCP choices, or nothing for an unknown id", async () => {
+		const { host } = await createHost({
+			picked: resolvedProfile("picked", { skills: ["review"], mcpServers: ["docs"], plugins: ["ui-kit"] }),
+			everything: resolvedProfile("everything", {}),
+		});
+
+		expect(await host.resolveAgentProfile("picked")).toEqual({
+			name: "Profile picked",
+			systemPrompt: "You are picked.",
+			skills: ["review"],
+			mcpServers: ["docs"],
+		});
+		expect(await host.resolveAgentProfile("everything")).toMatchObject({ skills: null, mcpServers: null });
+		expect(await host.resolveAgentProfile("ghost")).toBeUndefined();
+	});
+
 	it("gives a worker its own copy of a repository and lands its change in the coordinator's directory", async () => {
 		const repo = await tempDir("repo");
 		git(repo, "init", "-q", "-b", "main");

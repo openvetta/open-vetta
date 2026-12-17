@@ -15,13 +15,22 @@ import {
 	type WorkerKind,
 } from "@vetta/runtime-swarm";
 import type { SwarmSessionSettings } from "../../profiles/index.js";
-import type { CodingAgentSandboxScope, CodingAgentSwarmHostPort } from "../contracts/index.js";
+import type {
+	CodingAgentSandboxScope,
+	CodingAgentSwarmAgentProfile,
+	CodingAgentSwarmHostPort,
+} from "../contracts/index.js";
 import { readCodingAgentSessionUsage } from "../subagent/child-handle.js";
 import { type CodingAgentChildSessionParent, openCodingAgentChildSession } from "../subagent/child-session.js";
 import type { SwarmKernelAccess } from "./swarm-kernel-access.js";
 import { NO_REPLY_TEXT, RETRY_TEXT } from "./swarm-tool-text.js";
 import { createSwarmWorkerToolRegistrations, type SwarmWorkerToolPort } from "./swarm-tools.js";
-import { SWARM_WORKER_DENIED_TOOL_NAMES, type SwarmWorkerWorkspace, swarmWorkerProfile } from "./worker-profiles.js";
+import {
+	describeMissingAgentProfile,
+	SWARM_WORKER_DENIED_TOOL_NAMES,
+	type SwarmWorkerWorkspace,
+	swarmWorkerProfile,
+} from "./worker-profiles.js";
 import { createSwarmWorkerToolGate } from "./worker-tool-gate.js";
 
 export interface SwarmCrewOptions {
@@ -253,6 +262,7 @@ export class SwarmCrew {
 		const parent: CodingAgentChildSessionParent = model
 			? { ...this.options.parent, readModel: () => model }
 			: this.options.parent;
+		const agentProfile = member.agentProfile ? await this.readAgentProfile(member.agentProfile) : undefined;
 		const todos = this.pendingTodos.get(name);
 		this.pendingTodos.delete(name);
 		const { coordinatorCwd, settings, readClaims } = this.options;
@@ -277,7 +287,7 @@ export class SwarmCrew {
 			operation,
 			sessionId: operation === "create" ? this.options.createId() : (snapshot?.id ?? this.options.createId()),
 			...(snapshot?.sessionFile ? { sessionFile: snapshot.sessionFile } : {}),
-			profile: swarmWorkerProfile({ name, kind: member.kind, workspace }),
+			profile: swarmWorkerProfile({ name, kind: member.kind, workspace }, agentProfile),
 			cwd: workspace.cwd,
 			todo: {
 				...(todos ? { initialItems: todos } : {}),
@@ -297,6 +307,13 @@ export class SwarmCrew {
 			...(sandboxScope.writableRoots || sandboxScope.readOnlyPaths ? { sandboxScope } : {}),
 			onSessionOpened: (session) => this.watchWorker(name, session),
 		});
+	}
+
+	/** Read on every open, so edits to the profile reach the worker's next session. */
+	private async readAgentProfile(agentProfileId: string): Promise<CodingAgentSwarmAgentProfile> {
+		const profile = await this.options.host?.resolveAgentProfile(agentProfileId);
+		if (!profile) throw new Error(describeMissingAgentProfile(agentProfileId));
+		return profile;
 	}
 
 	/** Records the worker's session and counts its usage toward the coordinator. */

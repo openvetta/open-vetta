@@ -1,6 +1,10 @@
 import type { WorkerKind } from "@vetta/runtime-swarm";
 import { CODING_AGENT_ASK_USER_QUESTION_TOOL_NAME } from "../../features/ask-user-question/index.js";
-import type { CodingAgentSubagentProfile } from "../contracts/index.js";
+import type {
+	CodingAgentSubagentProfile,
+	CodingAgentSubagentSkillPolicy,
+	CodingAgentSwarmAgentProfile,
+} from "../contracts/index.js";
 
 /**
  * Worker types are built in (core-model.md「工蜂」). Every worker starts from a clean context that
@@ -55,16 +59,34 @@ export interface SwarmWorkerIdentity {
 	readonly workspace: SwarmWorkerWorkspace;
 }
 
-export function swarmWorkerProfile(identity: SwarmWorkerIdentity): CodingAgentSubagentProfile {
+/**
+ * An agent profile adds its persona and narrows skills and MCP servers to its own; the worker's
+ * type still decides the tools, so a read-only worker stays read-only whatever the profile allows.
+ */
+export function swarmWorkerProfile(
+	identity: SwarmWorkerIdentity,
+	agentProfile?: CodingAgentSwarmAgentProfile,
+): CodingAgentSubagentProfile {
+	const skillPolicy: CodingAgentSubagentSkillPolicy = agentProfile?.skills
+		? { mode: "allow", names: agentProfile.skills }
+		: { mode: "inherit" };
 	const base = {
-		skillPolicy: { mode: "inherit" },
+		skillPolicy,
 		contextPolicy: { mode: "fresh" },
 		todoPolicy: { mode: "enabled" },
 		workspacePolicy: { mode: "shared" },
-		systemPromptAddon: swarmWorkerPrompt(identity),
+		systemPromptAddon: agentProfile
+			? `${agentProfile.systemPrompt}\n\n${swarmWorkerPrompt(identity)}`
+			: swarmWorkerPrompt(identity),
 	} as const;
 	if (identity.kind === "general") {
-		return { ...base, toolPolicy: { mode: "inherit" }, mcpPolicy: { mode: "inherit" } };
+		return {
+			...base,
+			toolPolicy: { mode: "inherit" },
+			mcpPolicy: agentProfile?.mcpServers
+				? { mode: "allow", serverNames: agentProfile.mcpServers }
+				: { mode: "inherit" },
+		};
 	}
 	return {
 		...base,
@@ -74,6 +96,10 @@ export function swarmWorkerProfile(identity: SwarmWorkerIdentity): CodingAgentSu
 		},
 		mcpPolicy: { mode: "none" },
 	};
+}
+
+export function describeMissingAgentProfile(agentProfileId: string): string {
+	return `No agent profile has the id "${agentProfileId}". Check the id, or spawn the worker without agentProfile.`;
 }
 
 /** contracts.md「工蜂（系统提示附加段）」. */

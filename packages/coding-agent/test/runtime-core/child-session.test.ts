@@ -60,9 +60,32 @@ describe("openCodingAgentChildSession", () => {
 		expect(fixture.resumed).toEqual(["worker-b"]);
 		expect(order).toEqual(["composition", "workspace"]);
 	});
+
+	it("gives a child under an MCP allow list only the tools of those servers", async () => {
+		const tool = (name: string, serverName?: string) => ({
+			tool: { name } as McpRuntimeToolView["tools"][number]["tool"],
+			fingerprint: name,
+			...(serverName ? { serverName } : {}),
+		});
+		const fixture = parentFixture({
+			tools: [tool("mcp_docs_search", "docs"), tool("mcp_tracker_file", "tracker"), tool("mcp_legacy")],
+		});
+
+		await openCodingAgentChildSession(fixture.parent, {
+			operation: "create",
+			sessionId: "worker-c",
+			profile: { systemPromptAddon: "You are a worker.", mcpPolicy: { mode: "allow", serverNames: ["docs"] } },
+			cwd: "C:workspace",
+			todo: { onItemsChanged() {} },
+		});
+
+		expect(fixture.compositionRequests[0]?.inheritedMcpView.tools.map(({ tool }) => tool.name)).toEqual([
+			"mcp_docs_search",
+		]);
+	});
 });
 
-function parentFixture() {
+function parentFixture(mcpView: McpRuntimeToolView = { tools: [] }) {
 	const compositionRequests: CodingAgentSubagentChildCompositionRequest[] = [];
 	const sessionOptions: CodingAgentSubagentChildSessionOptions[] = [];
 	const resumed: string[] = [];
@@ -74,7 +97,7 @@ function parentFixture() {
 		readParentSessionPath: () => "C:\\conversations\\parent.conversation.jsonl",
 		readModel: () => MODEL,
 		readThinkingLevel: () => "off",
-		readInheritedMcpView: async () => ({ tools: [] }) as McpRuntimeToolView,
+		readInheritedMcpView: async () => mcpView,
 		readParentToolActivation: () => ({ mode: "scope", scope: "cli" }),
 		readExecutionPolicy: () => ({ executionMode: "sandbox" }),
 		createChildComposition: async (request) => {

@@ -76,6 +76,7 @@ import {
 	type SwarmToolOutcome,
 } from "./swarm-tools.js";
 import { projectSwarmView, SwarmViewPublisher } from "./swarm-view.js";
+import { describeMissingAgentProfile } from "./worker-profiles.js";
 
 export interface CodingAgentSwarmRuntimeOptions {
 	readonly coordinatorCwd: string;
@@ -345,10 +346,21 @@ export class CodingAgentSwarmRuntime implements RuntimeDocumentParticipant {
 	// -------------------------------------------------------------------------
 	// Coordinator tools
 
+	/** A named profile must exist when the worker starts; it is read again whenever the worker opens. */
+	private async checkAgentProfiles(workers: SwarmSpawnToolInput["workers"]): Promise<void> {
+		for (const { agentProfile } of workers) {
+			if (!agentProfile) continue;
+			if (!(await this.options.host?.resolveAgentProfile(agentProfile))) {
+				throw new Error(describeMissingAgentProfile(agentProfile));
+			}
+		}
+	}
+
 	private async spawn(input: SwarmSpawnToolInput, _toolCallId: string): Promise<SwarmToolOutcome> {
 		const candidates = input.workers.map(({ name, kind }) => ({ name, kind }));
 		const checked = checkSpawn(this.state, "coordinator", candidates, this.ctx());
 		if (!checked.ok) throw new Error(describeError(checked.error));
+		await this.checkAgentProfiles(input.workers);
 		const current = this.state.swarm;
 		const swarmId = current && current.phase.kind !== "ended" ? current.id : toSwarmId(this.options.createId());
 		const workers: SpawnWorkerInput[] = [];

@@ -7,7 +7,10 @@ import { createPacedAssistantStream, type PacedAssistantTurn } from "@vetta/ai/t
 import type { RuntimeHostSession, SessionEvent } from "@vetta/runtime-core";
 import { WorkingCopyService } from "@vetta/runtime-node/working-copy";
 import type { Post } from "@vetta/runtime-swarm";
-import type { CodingAgentSwarmHostPort } from "../../../src/composition/contracts/index.js";
+import type {
+	CodingAgentSwarmAgentProfile,
+	CodingAgentSwarmHostPort,
+} from "../../../src/composition/contracts/index.js";
 import {
 	type CodingAgentSwarmView,
 	readCodingAgentSwarmPostsObservation,
@@ -85,6 +88,8 @@ export interface SwarmHarnessOptions {
 	readonly withoutHost?: boolean;
 	readonly toolNames?: readonly string[];
 	readonly executionMode?: "sandbox" | "full-access";
+	/** Agent profiles the host knows, by id. */
+	readonly agentProfiles?: Readonly<Record<string, CodingAgentSwarmAgentProfile>>;
 }
 
 export async function createSwarmHarness(options: SwarmHarnessOptions): Promise<SwarmHarness> {
@@ -121,6 +126,7 @@ export async function createSwarmHarness(options: SwarmHarnessOptions): Promise<
 		reportWorkerSession: () => () => {},
 		acquireBrowserProfileLease: async () => ({ release() {} }),
 		listBrowserProfileWaits: () => [],
+		resolveAgentProfile: async (id) => options.agentProfiles?.[id],
 	};
 
 	const calls: ModelCall[] = [];
