@@ -4,6 +4,19 @@ import { describe, expect, it } from "vitest";
 import { BEE_GEOMETRY, PIXEL_BEE_DATA, SWARM_PALETTE, swarmWorkerColor } from "./pixel-bee-data";
 
 const REFERENCE = fileURLToPath(new URL("../../../../docs/swarm/design/PixelBee.tsx", import.meta.url));
+const SOURCE = fileURLToPath(new URL("./pixel-bee-sprites.json", import.meta.url));
+const MOBILE_COPIES = {
+	ios: "../../../../apps/mobile/client-apple/VettaKit/Sources/VettaKit/App/PixelBeeSprites.swift",
+	android:
+		"../../../../apps/mobile/client-android/shared/src/commonMain/kotlin/org/vetta/android/domain/swarm/PixelBeeSprites.kt",
+} as const;
+
+/** The JSON a generated Swift or Kotlin file embeds in its raw string literal. */
+function embeddedJson(platform: keyof typeof MOBILE_COPIES): string {
+	const code = readFileSync(fileURLToPath(new URL(MOBILE_COPIES[platform], import.meta.url)), "utf8");
+	const body = code.slice(code.indexOf('"""') + 3, code.lastIndexOf('"""')).trim();
+	return platform === "android" ? body.replaceAll(`\${'$'}`, () => "$") : body;
+}
 
 /** Evaluates one object literal from the reference implementation. */
 function referenceObject(source: string, declaration: string): unknown {
@@ -47,6 +60,13 @@ describe("pixel bee data", () => {
 			expect(geometry.rimUp.length).toBeGreaterThan(0);
 			for (const [x, y] of geometry.rimUp) expect(body.has(`${x},${y}`)).toBe(false);
 		}
+	});
+
+	it("draws the phones from the same file, byte for byte", () => {
+		// Rerun packages/theme-ui/scripts/generate-mobile-pixel-bee.mjs when this fails.
+		const source = readFileSync(SOURCE, "utf8").trimEnd();
+		expect(embeddedJson("ios")).toBe(source);
+		expect(embeddedJson("android")).toBe(source);
 	});
 
 	it("gives workers palette colours in dispatch order and never reuses one within sixteen", () => {
