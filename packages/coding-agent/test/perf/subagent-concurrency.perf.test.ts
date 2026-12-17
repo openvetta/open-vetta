@@ -8,7 +8,9 @@ import { join } from "node:path";
 import { monitorEventLoopDelay } from "node:perf_hooks";
 import type { Api, Context, Model } from "@vetta/ai";
 import { createPacedAssistantStream, type PacedAssistantTurn, type PacedStreamTiming } from "@vetta/ai/testing";
+import type { HistoryEntry } from "@vetta/runtime-core";
 import { RuntimeHost } from "@vetta/runtime-core";
+import { diffHistory } from "@vetta/runtime-core/conversation";
 import { FileConversationRuntimeSessionFileHistoryReader } from "@vetta/runtime-node/conversation";
 import { describe, expect, it } from "vitest";
 import type { CodingAgentRuntimeModelSource } from "../../src/adapters/runtime-core/model-runtime-adapter.js";
@@ -23,7 +25,10 @@ const CHILD_TURNS = Number(process.env.VETTA_PERF_TURNS ?? 6);
 const REPEATS = Number(process.env.VETTA_PERF_REPEATS ?? 1);
 /** 父会话已有的历史大小（字符）。general 子代理会带上整份父会话历史。 */
 const PARENT_CHARS = Number(process.env.VETTA_PERF_PARENT_CHARS ?? 0);
-/** 模拟桌面端打开子代理记录：每 80ms 检查子会话文件，有变化就整份重读、投影并序列化（与 ipc/session.ts 的 viewer 相同）。 */
+/**
+ * 模拟桌面端打开全部子代理记录：每 80ms 检查子会话文件，有变化就增量读取，只序列化变化的部分
+ * （与 apps/desktop/src/main/conversations/session-history-viewer.ts 相同：首次整份，之后只发变化）。
+ */
 const VIEWERS = process.env.VETTA_PERF_VIEWERS === "1";
 /** 设置后只在计时区间内录 CPU profile，写到这个目录。录 profile 的那轮数字不要拿来报告。 */
 const PROFILE_DIR = process.env.VETTA_PERF_PROFILE_DIR;
@@ -71,6 +76,8 @@ interface RunResult {
 	readonly heapUsedMb: number;
 	readonly viewerEmits: number;
 	readonly viewerBytes: number;
+	/** 首次整份推送之后，单次推送的最大字节数；不随记录长度增长。 */
+	readonly viewerMaxUpdateBytes: number;
 	readonly modelCalls: number;
 	readonly childrenFinished: number;
 	readonly toolErrors: number;
@@ -230,6 +237,7 @@ async function runLoad(count: number, round: number): Promise<RunResult> {
 		heapUsedMb: Math.round(heapUsedMb),
 		viewerEmits: viewer?.emits ?? 0,
 		viewerBytes: viewer?.bytes ?? 0,
+		viewerMaxUpdateBytes: viewer?.maxUpdateBytes ?? 0,
 		modelCalls,
 		childrenFinished: childFinals,
 		toolErrors,
@@ -240,17 +248,23 @@ async function runLoad(count: number, round: number): Promise<RunResult> {
 function startViewers(conversationDir: string) {
 	const reader = new FileConversationRuntimeSessionFileHistoryReader();
 	const sizes = new Map<string, number>();
-	const state = { emits: 0, bytes: 0, stop: () => clearInterval(timer) };
+	const known = new Map<string, readonly HistoryEntry[]>();
+	const state = { emits: 0, bytes: 0, maxUpdateBytes: 0, stop: () => clearInterval(timer) };
 	const timer = setInterval(async () => {
 		for (const file of await listJsonl(join(conversationDir, ".subagents"))) {
 			const size = (await stat(file)).size;
 			if (sizes.get(file) === size) continue;
 			sizes.set(file, size);
 			try {
-				const snapshot = reader.read(file);
-				// webContents.send 会对整份快照做结构化克隆，这里用序列化近似。
-				state.bytes += JSON.stringify(snapshot).length;
+				const { history } = await reader.read(file);
+				const patch = diffHistory(known.get(file) ?? [], history);
+				if (!patch) continue;
+				known.set(file, history);
+				// webContents.send 会对推送的内容做结构化克隆，这里用序列化近似。
+				const bytes = JSON.stringify(patch).length;
+				state.bytes += bytes;
 				state.emits++;
+				if (patch.start > 0) state.maxUpdateBytes = Math.max(state.maxUpdateBytes, bytes);
 			} catch {
 				// 文件还没写出完整头部。
 			}
