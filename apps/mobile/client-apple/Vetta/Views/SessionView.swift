@@ -30,6 +30,8 @@ struct SessionView: View {
 	@State private var scrolling = false
 	/// An older page that came while the chat was scrolling.
 	@State private var heldPage: OlderPage?
+	/// Prevents overlapping older-history fetches while scrolling up rapidly.
+	@State private var loadingOlder = false
 	/// The panel the More menu opened.
 	@State private var panel: SessionPanel?
 	/// A desktop file a reply linked to, being previewed, and the link action that opens it.
@@ -39,7 +41,12 @@ struct SessionView: View {
 	/// How much of the latest reply has gone to the reader.
 	@State private var speechFeed = SpeechFeed()
 
-	/// The desktop's id; a chat opened by New Session starts on a local one.
+	/// Keeps the reading column centered on wide iPad panes via padding rather than
+	/// wrapping `LazyVStack` in `.frame(...)`, which breaks `.scrollPosition(id:)` virtualization.
+	private var horizontalInset: CGFloat {
+		guard pageWidth > 0 else { return 20 }
+		return max(20, ((pageWidth - CGFloat(AdaptiveLayout.contentMaxWidth)) / 2).rounded())
+	}
 	private var id: String { model.resolve(sessionId) }
 	/// The first prompt of a new session is still on its way to the desktop.
 	private var starting: Bool { model.isStarting(sessionId) }
@@ -99,11 +106,9 @@ struct SessionView: View {
 					Color.clear.frame(height: 1).id("bottom")
 				}
 				.scrollTargetLayout()
-				.padding(.horizontal, 20)
+				.padding(.horizontal, horizontalInset)
 				.padding(.top, 8)
 				.padding(.bottom, 16)
-				.frame(maxWidth: CGFloat(AdaptiveLayout.contentMaxWidth))
-				.frame(maxWidth: .infinity)
 				// A live turn's new pieces and, once it ends, its copy button ease in instead of popping.
 				.animation(.easeOut(duration: 0.3), value: Self.liveShape(rows))
 				// A reply streaming in holds its fade-in still while the chat scrolls.
@@ -304,8 +309,10 @@ struct SessionView: View {
 	/// Fetches the page above the oldest row. It goes in at once unless the chat is
 	/// scrolling: the scroll view keeps the rows on screen in place only while still.
 	private func loadOlder() {
-		guard heldPage == nil else { return }
+		guard heldPage == nil, !loadingOlder else { return }
+		loadingOlder = true
 		Task {
+			defer { loadingOlder = false }
 			guard let page = await model.fetchOlder(id) else { return }
 			if scrolling { heldPage = page } else { insertOlder(page) }
 		}
