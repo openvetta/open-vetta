@@ -222,6 +222,33 @@ describe("CodingAgentSessionExecutionRuntime", () => {
 		}
 	});
 
+	it("ends running background commands on request and keeps accepting new ones", async () => {
+		const fixture = createRuntimeFixture("suspended-child");
+		const longCommand = process.platform === "win32" ? "Start-Sleep -Seconds 30" : "sleep 30";
+		const quickCommand = process.platform === "win32" ? "Write-Output done" : "true";
+
+		try {
+			const task = fixture.runtime.backgroundService.spawn({
+				command: longCommand,
+				cwd: process.cwd(),
+				env: { ...process.env },
+			});
+
+			await fixture.runtime.stopBackgroundCommands();
+
+			expect(fixture.runtime.backgroundService.get(task.id)).toMatchObject({ status: "killed", endedBy: "caller" });
+			const next = fixture.runtime.backgroundService.spawn({
+				command: quickCommand,
+				cwd: process.cwd(),
+				env: { ...process.env },
+			});
+			const result = await fixture.runtime.backgroundService.wait(next.id, { maxMs: 5_000 });
+			expect(result.snapshot.status).toBe("completed");
+		} finally {
+			await fixture.runtime.dispose();
+		}
+	});
+
 	it("accepts only continue or append as a session's background notification setting", () => {
 		expect(parseCodingAgentRuntimeSessionConfiguration({ backgroundNotifications: "append" })).toMatchObject({
 			backgroundNotifications: "append",

@@ -90,6 +90,10 @@ function parentFixture() {
 				},
 				appendSessionContext() {},
 				async deliverSessionContext() {},
+				async steerSession() {
+					return false;
+				},
+				async stopSessionProcesses() {},
 				dispose: vi.fn(async () => {
 					compositionDisposals += 1;
 					disposeListener();

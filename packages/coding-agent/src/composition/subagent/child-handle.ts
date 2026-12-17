@@ -1,7 +1,16 @@
 import type { AssistantMessage, Message } from "@vetta/ai";
 import type { RuntimeActiveSession } from "@vetta/runtime-core";
 import type { SessionContextRecord } from "@vetta/runtime-core/kernel";
-import type { SubagentChildHandle, SubagentUsageSnapshot } from "@vetta/runtime-subagents";
+import type {
+	SubagentChildHandle,
+	SubagentContextRecord,
+	SubagentStandbyReason,
+	SubagentUsageSnapshot,
+} from "@vetta/runtime-subagents";
+import {
+	CODING_AGENT_BACKGROUND_TASKS_READ,
+	readCodingAgentBackgroundTaskSettledObservation,
+} from "../../execution/background/background-work-session-extension-contract.js";
 import {
 	CODING_AGENT_TODO_READ,
 	readCodingAgentTodoObservation,
@@ -12,6 +21,9 @@ export interface CodingAgentSubagentChildHandleOptions {
 	readonly sessionFile?: string;
 	appendContext(records: readonly SessionContextRecord[]): void;
 	deliverContext(records: readonly SessionContextRecord[]): Promise<void>;
+	/** Queues text into the running turn; resolves false when the session is idle. */
+	steer(text: string): Promise<boolean>;
+	stopProcesses(): Promise<void>;
 	disposeComposition(): Promise<void>;
 	onTodoItemsChanged?(items: readonly { readonly status: string }[]): void;
 }
@@ -35,9 +47,17 @@ export function createCodingAgentSubagentChildHandle(
 	return {
 		sessionId: options.session.sessionId,
 		sessionFile: options.sessionFile,
-		prompt: async (text) => {
-			await options.session.prompt({ text });
+		prompt: async (text, context) => {
+			await options.session.prompt({
+				text,
+				...(context && context.length > 0 ? { context: context.map(toSessionContextRecord) } : {}),
+			});
 		},
+		steer: async (text) => {
+			if (!(await options.steer(text))) throw new Error("Subagent has no running turn to steer");
+		},
+		stopProcesses: () => options.stopProcesses(),
+		readWait: () => readBackgroundWait(options.session),
 		sendMessage: async (text) => {
 			options.appendContext([contextRecord("subagent-message", text)]);
 		},
@@ -63,6 +83,10 @@ export function createCodingAgentSubagentChildHandle(
 		},
 		subscribe: (listener) =>
 			options.session.subscribe((event) => {
+				if (readCodingAgentBackgroundTaskSettledObservation(event)) {
+					listener({ type: "background_settled" });
+					return;
+				}
 				if (event.type !== "session.lifecycle") return;
 				if (event.phase === "agent_start") listener({ type: "agent_start" });
 				if (event.phase === "agent_end" || event.phase === "aborted") {
@@ -70,6 +94,20 @@ export function createCodingAgentSubagentChildHandle(
 				}
 			}),
 	};
+}
+
+function toSessionContextRecord(record: SubagentContextRecord): SessionContextRecord {
+	return contextRecord(record.type, record.text);
+}
+
+/** The oldest background command still running is what a standby child waits for. */
+function readBackgroundWait(session: RuntimeActiveSession): SubagentStandbyReason | undefined {
+	if (session.hasExtension?.(CODING_AGENT_BACKGROUND_TASKS_READ) !== true) return undefined;
+	const tasks = session.invokeExtensionSync?.(CODING_AGENT_BACKGROUND_TASKS_READ, undefined) ?? [];
+	const oldest = tasks
+		.filter((task) => task.status === "running")
+		.sort((left, right) => left.startedAt - right.startedAt)[0];
+	return oldest ? { kind: "background-command", label: oldest.command, since: oldest.startedAt } : undefined;
 }
 
 function contextRecord(type: string, text: string): SessionContextRecord {

@@ -59,6 +59,10 @@ export function createCodingAgentChildCompositionFactory(
 			resumeSession: (childOptions) => createSession(childOptions, true),
 			appendSessionContext: (sessionId, records) => childComposition.appendSessionContext(sessionId, records),
 			deliverSessionContext: (sessionId, records) => childComposition.deliverSessionContext(sessionId, records),
+			steerSession: async (sessionId, text) =>
+				(await runtimeHost.queuePromptIfRunning(sessionId, { text, streamingBehavior: "steer" })).status ===
+				"queued",
+			stopSessionProcesses: (sessionId) => childComposition.stopSessionBackgroundCommands(sessionId),
 			dispose: () => disposeChildComposition(runtimeHost, childComposition),
 		};
 	};

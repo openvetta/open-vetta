@@ -150,6 +150,20 @@ export class CodingAgentSessionExecutionRuntime {
 		}
 	}
 
+	/**
+	 * Ends every background command this session started, including process groups left running
+	 * after their shell exited, and waits for them. Unlike quiesce, the service stays usable.
+	 */
+	async stopBackgroundCommands(): Promise<void> {
+		const running = this.backgroundService.list().filter((task) => task.status === "running");
+		await Promise.all(
+			running.map(async (task) => {
+				if (!this.backgroundService.stop(task.id, "caller")) return;
+				await this.backgroundService.wait(task.id, { maxMs: STOP_BACKGROUND_COMMAND_WAIT_MS });
+			}),
+		);
+	}
+
 	private bindBackgroundTaskObservers(): void {
 		this.disposeTaskEvents = this.backgroundService.subscribe(() => {
 			void this.options.resourceContext
@@ -310,6 +324,7 @@ export class CodingAgentSessionExecutionRuntime {
 	}
 }
 
+const STOP_BACKGROUND_COMMAND_WAIT_MS = 10_000;
 const SESSION_EXECUTION_TOOL_NAMES = ["bash", "shell", "read", "write", "edit", "task_output", "task_stop"] as const;
 const BACKGROUND_TASK_TOOL_NAMES = new Set<string>(["task_output", "task_stop"]);
 

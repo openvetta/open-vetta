@@ -172,9 +172,13 @@ describe("Coding Agent Child Composition policy", () => {
 
 		await child.createSession(sessionOptions("sandboxed-child", "sandbox"));
 		await child.resumeSession(sessionOptions("resumed-child", "sandbox"));
+		await child.stopSessionProcesses("sandboxed-child");
+		const steeredIdleChild = await child.steerSession("sandboxed-child", "also check the tests");
 
 		expect(fixture.createAssembly).toHaveBeenNthCalledWith(1, expect.objectContaining({ executionMode: "sandbox" }));
 		expect(fixture.createAssembly).toHaveBeenNthCalledWith(2, expect.objectContaining({ executionMode: "sandbox" }));
+		expect(fixture.stopSessionBackgroundCommands).toHaveBeenCalledWith("sandboxed-child");
+		expect(steeredIdleChild).toBe(false);
 		await child.dispose();
 	});
 
@@ -237,10 +241,12 @@ function compositionFixture() {
 	const appendSessionContext = vi.fn((_sessionId: string, _records: readonly SessionContextRecord[]) => {});
 	const deliverSessionContext = vi.fn(async (_sessionId: string, _records: readonly SessionContextRecord[]) => {});
 	const dispose = vi.fn(async () => {});
+	const stopSessionBackgroundCommands = vi.fn(async (_sessionId: string) => {});
 	return {
 		createAssembly,
 		appendSessionContext,
 		deliverSessionContext,
+		stopSessionBackgroundCommands,
 		dispose,
 		composition: {
 			runtimeHostBackend: { createAssembly },
@@ -252,6 +258,7 @@ function compositionFixture() {
 			scenario: "project",
 			appendSessionContext,
 			deliverSessionContext,
+			stopSessionBackgroundCommands,
 			dispose,
 		} as unknown as CodingAgentRuntimeComposition,
 	};

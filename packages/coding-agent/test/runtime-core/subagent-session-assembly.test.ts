@@ -88,6 +88,10 @@ describe("Coding Agent Subagent session assembly", () => {
 					resumeSession: async (options) => childSession(options.sessionId, promptInputs),
 					appendSessionContext() {},
 					async deliverSessionContext() {},
+					async steerSession() {
+						return false;
+					},
+					async stopSessionProcesses() {},
 					async dispose() {
 						childCompositionDisposals += 1;
 					},
@@ -169,6 +173,10 @@ describe("Coding Agent Subagent session assembly", () => {
 				},
 				appendSessionContext() {},
 				async deliverSessionContext() {},
+				async steerSession() {
+					return false;
+				},
+				async stopSessionProcesses() {},
 				dispose,
 			}),
 		});
@@ -278,6 +286,10 @@ describe("Coding Agent Subagent session assembly", () => {
 				resumeSession: async (options) => childSession(options.sessionId, []),
 				appendSessionContext() {},
 				async deliverSessionContext() {},
+				async steerSession() {
+					return false;
+				},
+				async stopSessionProcesses() {},
 				async dispose() {},
 			}),
 		});
@@ -337,6 +349,10 @@ describe("Coding Agent Subagent session assembly", () => {
 					resumeSession: async (options) => childSession(options.sessionId, []),
 					appendSessionContext() {},
 					async deliverSessionContext() {},
+					async steerSession() {
+						return false;
+					},
+					async stopSessionProcesses() {},
 					async dispose() {},
 				};
 			},
@@ -467,6 +483,10 @@ describe("Coding Agent Subagent session assembly", () => {
 					resumeSession: async (options) => childSession(options.sessionId, []),
 					appendSessionContext() {},
 					async deliverSessionContext() {},
+					async steerSession() {
+						return false;
+					},
+					async stopSessionProcesses() {},
 					async dispose() {},
 				};
 			},
@@ -518,6 +538,10 @@ describe("Coding Agent Subagent session assembly", () => {
 				resumeSession: async (options) => childSession(options.sessionId, []),
 				appendSessionContext() {},
 				async deliverSessionContext() {},
+				async steerSession() {
+					return false;
+				},
+				async stopSessionProcesses() {},
 				async dispose() {},
 			}),
 		});
@@ -570,6 +594,10 @@ describe("Coding Agent Subagent session assembly", () => {
 					resumeSession: async (options) => childSession(options.sessionId, []),
 					appendSessionContext() {},
 					async deliverSessionContext() {},
+					async steerSession() {
+						return false;
+					},
+					async stopSessionProcesses() {},
 					async dispose() {},
 				};
 			},

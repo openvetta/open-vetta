@@ -41,6 +41,9 @@ export interface CodingAgentSubagentChildComposition {
 	resumeSession(options: CodingAgentSubagentChildSessionOptions): Promise<RuntimeActiveSession>;
 	appendSessionContext(sessionId: string, records: readonly SessionContextRecord[]): void;
 	deliverSessionContext(sessionId: string, records: readonly SessionContextRecord[]): Promise<void>;
+	/** Queues text into the running turn; false when the session is idle and nothing was queued. */
+	steerSession(sessionId: string, text: string): Promise<boolean>;
+	stopSessionProcesses(sessionId: string): Promise<void>;
 	dispose(): Promise<void>;
 }
 
@@ -165,6 +168,8 @@ export async function openCodingAgentChildSession(
 			sessionFile: childSessionFile,
 			appendContext: (records) => childComposition.appendSessionContext(childSession.sessionId, records),
 			deliverContext: (records) => childComposition.deliverSessionContext(childSession.sessionId, records),
+			steer: (text) => childComposition.steerSession(childSession.sessionId, text),
+			stopProcesses: () => childComposition.stopSessionProcesses(childSession.sessionId),
 			onTodoItemsChanged:
 				resolvedProfile.todoPolicy.mode === "enabled" ? (items) => todo.onItemsChanged(items) : undefined,
 			disposeComposition: async () => {
