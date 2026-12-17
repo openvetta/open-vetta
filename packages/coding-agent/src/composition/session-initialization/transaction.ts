@@ -287,6 +287,7 @@ async function initializeSession<TOwnershipBinding>(
 					systemPromptCachePrefixAddon: sessionOptions.systemPromptCachePrefixAddon,
 					systemPromptVolatileAddon: sessionOptions.systemPromptVolatileAddon,
 					promptCacheKey: sessionOptions.promptCacheKey,
+					deniedToolNames: sessionOptions.deniedToolNames,
 				},
 				activation: {
 					resolve: (context) =>

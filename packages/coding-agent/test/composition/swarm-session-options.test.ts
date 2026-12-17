@@ -51,7 +51,11 @@ describe("dispatch_workflows under the swarm experiment", () => {
 		for (const cleanup of cleanups.splice(0).reverse()) await cleanup();
 	});
 
-	async function modelToolNames(scenario: ConversationScenario, swarm: SwarmSessionSettings | undefined) {
+	async function modelToolNames(
+		scenario: ConversationScenario,
+		swarm: SwarmSessionSettings | undefined,
+		deniedToolNames?: readonly string[],
+	) {
 		const directory = await mkdtemp(join(tmpdir(), "swarm-session-options-"));
 		await writeFile(join(directory, ".git"), "");
 		const runtime = new RuntimeAgentRuntime();
@@ -83,7 +87,7 @@ describe("dispatch_workflows under the swarm experiment", () => {
 			await runtime.close();
 			await rm(directory, { recursive: true, force: true });
 		});
-		await composition.createSession({ sessionId: "session", includeAgentSkills: false, swarm });
+		await composition.createSession({ sessionId: "session", includeAgentSkills: false, swarm, deniedToolNames });
 		const lease = await runtime
 			.requireSession("session")
 			.acquire({ sessionId: "session", operationId: "turn", reason: "turn", signal: new AbortController().signal });
@@ -110,6 +114,13 @@ describe("dispatch_workflows under the swarm experiment", () => {
 
 	it("leaves the CLI unchanged even when settings reach it", async () => {
 		expect(await modelToolNames("cli", SWARM)).toContain("dispatch_workflows");
+	});
+
+	it("never offers a denied tool, whatever the activation enables", async () => {
+		const names = await modelToolNames("project", undefined, ["wait_agent"]);
+		expect(names).toContain("spawn_agent");
+		expect(names).not.toContain("wait_agent");
+		expect(() => parseCodingAgentRuntimeSessionConfiguration({ deniedToolNames: [1] })).toThrow(/deniedToolNames/);
 	});
 });
 

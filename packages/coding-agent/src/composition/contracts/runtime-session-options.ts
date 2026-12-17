@@ -78,6 +78,8 @@ export interface CodingAgentRuntimeSessionOptions {
 	readonly initialTodoLockSource?: CodingAgentInitialTodoLockSource;
 	/** 产品会话自己的 Knowledge Writer；普通会话继续使用 Composition 默认实现。 */
 	readonly knowledgePageWriter?: CodingAgentKnowledgeWriteOperations;
+	/** Tools this session never offers the model, whatever its activation inherits (swarm workers). */
+	readonly deniedToolNames?: readonly string[];
 	/** 由产品宿主校验并适配的 Session 私有工具；同名定义覆盖进程级 Extension 工具。 */
 	readonly sessionTools?: readonly CodingAgentSessionToolRegistration[];
 	/** 仅由产品宿主为单个 Session 注入的中立 Runtime Tool 注册。 */
@@ -155,6 +157,12 @@ export function parseCodingAgentRuntimeSessionConfiguration(value: unknown): Cod
 		"knowledgePageWriter",
 	]);
 	if (value.swarm !== undefined) assertSwarmSessionSettings(value.swarm);
+	if (
+		value.deniedToolNames !== undefined &&
+		(!Array.isArray(value.deniedToolNames) || value.deniedToolNames.some((name) => typeof name !== "string"))
+	) {
+		throw new Error("Coding Agent Runtime Session field deniedToolNames must be an array of tool names");
+	}
 	if (value.initialToolActivations !== undefined) {
 		const initial = value.initialToolActivations;
 		if (

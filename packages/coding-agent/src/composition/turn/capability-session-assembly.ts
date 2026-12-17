@@ -91,6 +91,8 @@ export interface CodingAgentTurnCapabilitySessionIdentity {
 	readonly systemPromptCachePrefixAddon?: string;
 	readonly systemPromptVolatileAddon?: string;
 	readonly promptCacheKey?: string;
+	/** Never offered to the model, whatever the activation and agent configuration allow. */
+	readonly deniedToolNames?: readonly string[];
 }
 
 export interface CodingAgentTurnCapabilityActivationPort {
@@ -383,11 +385,13 @@ export async function createCodingAgentTurnCapabilitySessionAssembly(
 			.readAvailableModels()
 			.map((model) => ({ key: `${model.provider}/${model.id}`, name: model.name })),
 	}));
-	const bindToolSelection = () =>
-		composePlanModeToolSelection(
-			options.planModeRuntime.bindForTurn().isPlanActive,
-			createAgentToolSelection(options.agentConfiguration.readAdmitted(), options.mcpCatalog()),
+	const deniedToolNames = new Set(options.session.deniedToolNames ?? []);
+	const bindToolSelection = () => {
+		const configured = createAgentToolSelection(options.agentConfiguration.readAdmitted(), options.mcpCatalog());
+		return composePlanModeToolSelection(options.planModeRuntime.bindForTurn().isPlanActive, (toolName) =>
+			deniedToolNames.has(toolName) ? false : configured(toolName),
 		);
+	};
 	const modelCallFrameComposer = new CodingAgentModelCallFrameComposer({
 		promptCacheKey: options.session.promptCacheKey,
 		allowsTool: (name) => bindToolSelection()(name),
