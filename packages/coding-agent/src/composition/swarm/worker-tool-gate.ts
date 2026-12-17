@@ -1,0 +1,40 @@
+import { isAbsolute, relative, resolve } from "node:path";
+import type { CodingAgentToolInterceptor, ToolInterceptionBeforeResult } from "../../interception/tool/contracts.js";
+
+/** The file tools that write; both name their target as `path`. */
+const WRITE_TOOL_NAMES: ReadonlySet<string> = new Set(["write", "edit"]);
+
+export interface SwarmWorkerToolGateOptions {
+	/** Set for a general worker sharing the coordinator's directory under write claims. */
+	readonly claims?: {
+		readonly cwd: string;
+		/** Whether this worker claimed `path`, relative to `cwd`. */
+		readonly allows: (path: string) => boolean;
+	};
+}
+
+/**
+ * The checks the swarm runs on each tool call of one worker, before the call does anything:
+ * - a worker under write claims writes files only inside its own claims.
+ */
+export function createSwarmWorkerToolGate(options: SwarmWorkerToolGateOptions): CodingAgentToolInterceptor {
+	return {
+		async before(context): Promise<ToolInterceptionBeforeResult | undefined> {
+			const { tool, input } = context;
+			if (options.claims && WRITE_TOOL_NAMES.has(tool.name)) {
+				const target = typeof input.path === "string" ? input.path : "";
+				const path = relative(options.claims.cwd, resolve(options.claims.cwd, target));
+				if (!path || path.startsWith("..") || isAbsolute(path) || !options.claims.allows(path)) {
+					return {
+						block: {
+							reason:
+								`${target || "This path"} is not inside your write claims, so ${tool.name} was blocked. ` +
+								"Claim it with swarm_claim first; if another worker holds it, ask that worker on the board.",
+						},
+					};
+				}
+			}
+			return undefined;
+		},
+	};
+}

@@ -94,6 +94,8 @@ export interface CodingAgentTurnCapabilitySessionIdentity {
 	readonly promptCacheKey?: string;
 	/** Never offered to the model, whatever the activation and agent configuration allow. */
 	readonly deniedToolNames?: readonly string[];
+	/** The session opener's own check on every tool call, run with the permission gates. */
+	readonly toolInterceptor?: CodingAgentToolInterceptor;
 }
 
 export interface CodingAgentTurnCapabilityActivationPort {
@@ -333,6 +335,22 @@ export async function createCodingAgentTurnCapabilitySessionAssembly(
 	const swarmRuntime = options.swarmRuntime;
 	// A coordinator with live workers is read-only from the very next tool call: the gate reads live state.
 	const isSwarmCoordinatorActive = () => swarmRuntime?.isCoordinatorActive() === true;
+	// Gates that read live state, so the session catalog and each turn's catalog share them.
+	const liveGates: {
+		readonly localId: string;
+		readonly sourceId: string;
+		readonly value: CodingAgentToolInterceptor;
+	}[] = [
+		...(options.session.toolInterceptor
+			? [{ sourceId: "session", localId: "opener-gate", value: options.session.toolInterceptor }]
+			: []),
+	];
+	const registerLiveGates = (catalog: DynamicContributionCatalog<CodingAgentToolInterceptor>, revision: string) => {
+		for (const gate of liveGates) {
+			catalog.register({ ...gate, revision, order: CODING_AGENT_TOOL_INTERCEPTION_ORDER.planMode });
+		}
+	};
+	registerLiveGates(toolInterceptionCatalog, "session");
 	if (swarmRuntime) {
 		toolInterceptionCatalog.register({
 			sourceId: "swarm",
@@ -449,6 +467,7 @@ export async function createCodingAgentTurnCapabilitySessionAssembly(
 					value: createReadOnlyToolInterceptor("swarm-coordinator", isSwarmCoordinatorActive),
 				});
 			}
+			registerLiveGates(catalog, "turn");
 			catalog.register({
 				sourceId: "ecosystem",
 				localId: "tool-hooks",

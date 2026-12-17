@@ -84,6 +84,7 @@ export interface SwarmHarnessOptions {
 	/** Omit the host port: general workers then work under write claims. */
 	readonly withoutHost?: boolean;
 	readonly toolNames?: readonly string[];
+	readonly executionMode?: "sandbox" | "full-access";
 }
 
 export async function createSwarmHarness(options: SwarmHarnessOptions): Promise<SwarmHarness> {
@@ -170,7 +171,12 @@ export async function createSwarmHarness(options: SwarmHarnessOptions): Promise<
 	const events: SessionEvent[] = [];
 	const waiters = new Set<() => void>();
 	const swarm = "swarm" in options ? options.swarm : SWARM;
-	const sessionOptions = { sessionId: "coordinator", includeAgentSkills: false, ...(swarm ? { swarm } : {}) };
+	const sessionOptions = {
+		sessionId: "coordinator",
+		includeAgentSkills: false,
+		...(swarm ? { swarm } : {}),
+		...(options.executionMode ? { executionMode: options.executionMode } : {}),
+	};
 	let unsubscribe = () => {};
 	const watch = (session: RuntimeHostSession) => {
 		unsubscribe = session.subscribe((event) => {

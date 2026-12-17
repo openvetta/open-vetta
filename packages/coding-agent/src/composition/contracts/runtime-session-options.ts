@@ -6,6 +6,7 @@ import {
 	parseAgentConfigurationSelection,
 } from "../../agent-configuration/configuration-schema.js";
 import type { CodingAgentKnowledgeWriteOperations } from "../../features/knowledge/contracts.js";
+import type { CodingAgentToolInterceptor } from "../../interception/tool/contracts.js";
 import type {
 	AgentPluginContinuationInvoker,
 	AgentPluginRuntimeConfig,
@@ -19,6 +20,7 @@ import type {
 	CodingAgentRuntimeToolRegistration,
 	CodingAgentSessionToolRegistration,
 } from "../../runtime-contracts/index.js";
+import type { CodingAgentSandboxScope } from "./session-execution-environment.js";
 
 export type CodingAgentInitialTodoLockSource = "scene";
 
@@ -80,6 +82,10 @@ export interface CodingAgentRuntimeSessionOptions {
 	readonly knowledgePageWriter?: CodingAgentKnowledgeWriteOperations;
 	/** Tools this session never offers the model, whatever its activation inherits (swarm workers). */
 	readonly deniedToolNames?: readonly string[];
+	/** The opener's own check on every tool call, run with the permission gates before any hook (swarm workers). */
+	readonly toolInterceptor?: CodingAgentToolInterceptor;
+	/** Narrows this session's OS sandbox; only acts in sandbox mode (swarm workers). */
+	readonly sandboxScope?: CodingAgentSandboxScope;
 	/** 由产品宿主校验并适配的 Session 私有工具；同名定义覆盖进程级 Extension 工具。 */
 	readonly sessionTools?: readonly CodingAgentSessionToolRegistration[];
 	/** 仅由产品宿主为单个 Session 注入的中立 Runtime Tool 注册。 */
@@ -155,6 +161,8 @@ export function parseCodingAgentRuntimeSessionConfiguration(value: unknown): Cod
 		"pluginTurnHandlerLeaseProvider",
 		"sessionExtensionFunctions",
 		"knowledgePageWriter",
+		"toolInterceptor",
+		"sandboxScope",
 	]);
 	if (value.swarm !== undefined) assertSwarmSessionSettings(value.swarm);
 	if (

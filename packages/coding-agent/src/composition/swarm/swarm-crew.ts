@@ -1,5 +1,7 @@
+import { resolve } from "node:path";
 import type { Message } from "@vetta/ai";
 import type { RuntimeActiveSession } from "@vetta/runtime-core";
+import type { WriteClaims } from "@vetta/runtime-node/working-copy";
 import { SubagentDispatcher, type SubagentSnapshot, SubagentTypeRegistry, taskPath } from "@vetta/runtime-subagents";
 import {
 	completeTurn,
@@ -12,17 +14,22 @@ import {
 	type SwarmUsage,
 	type WorkerKind,
 } from "@vetta/runtime-swarm";
-import type { CodingAgentSwarmHostPort } from "../contracts/index.js";
+import type { SwarmSessionSettings } from "../../profiles/index.js";
+import type { CodingAgentSandboxScope, CodingAgentSwarmHostPort } from "../contracts/index.js";
 import { readCodingAgentSessionUsage } from "../subagent/child-handle.js";
 import { type CodingAgentChildSessionParent, openCodingAgentChildSession } from "../subagent/child-session.js";
 import type { SwarmKernelAccess } from "./swarm-kernel-access.js";
 import { NO_REPLY_TEXT, RETRY_TEXT } from "./swarm-tool-text.js";
 import { createSwarmWorkerToolRegistrations, type SwarmWorkerToolPort } from "./swarm-tools.js";
 import { SWARM_WORKER_DENIED_TOOL_NAMES, type SwarmWorkerWorkspace, swarmWorkerProfile } from "./worker-profiles.js";
+import { createSwarmWorkerToolGate } from "./worker-tool-gate.js";
 
 export interface SwarmCrewOptions {
 	readonly kernel: SwarmKernelAccess;
 	readonly coordinatorCwd: string;
+	readonly settings: SwarmSessionSettings;
+	/** The write claims of workers sharing the coordinator's directory, as they stand now. */
+	readonly readClaims: () => WriteClaims;
 	readonly host?: CodingAgentSwarmHostPort;
 	readonly parent: CodingAgentChildSessionParent;
 	readonly resolveModel?: (key: string) => ReturnType<CodingAgentChildSessionParent["readModel"]> | undefined;
@@ -248,6 +255,23 @@ export class SwarmCrew {
 			: this.options.parent;
 		const todos = this.pendingTodos.get(name);
 		this.pendingTodos.delete(name);
+		const { coordinatorCwd, readClaims } = this.options;
+		const claims =
+			workspace.kind === "claims"
+				? { cwd: coordinatorCwd, allows: (path: string) => readClaims().allows(name, path) }
+				: undefined;
+		const sandboxScope: CodingAgentSandboxScope = {
+			// Under claims the OS lets the worker's commands write only what it claimed, from the next command on.
+			...(claims
+				? {
+						writableRoots: () =>
+							readClaims()
+								.list()
+								.filter((claim) => claim.owner === name)
+								.map((claim) => resolve(coordinatorCwd, claim.path)),
+					}
+				: {}),
+		};
 		return await openCodingAgentChildSession(parent, {
 			operation,
 			sessionId: operation === "create" ? this.options.createId() : (snapshot?.id ?? this.options.createId()),
@@ -263,6 +287,10 @@ export class SwarmCrew {
 			}),
 			backgroundNotifications: "append",
 			deniedToolNames: SWARM_WORKER_DENIED_TOOL_NAMES,
+			toolInterceptor: createSwarmWorkerToolGate({
+				...(claims ? { claims } : {}),
+			}),
+			...(sandboxScope.writableRoots ? { sandboxScope } : {}),
 			onSessionOpened: (session) => this.watchWorker(name, session),
 		});
 	}

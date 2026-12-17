@@ -135,6 +135,8 @@ export class CodingAgentSwarmRuntime implements RuntimeDocumentParticipant {
 		this.crew = new SwarmCrew({
 			kernel,
 			coordinatorCwd: options.coordinatorCwd,
+			settings: options.settings,
+			readClaims: () => this.claims,
 			...(options.host ? { host: options.host } : {}),
 			parent: options.parent,
 			...(options.resolveModel ? { resolveModel: options.resolveModel } : {}),

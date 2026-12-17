@@ -296,6 +296,7 @@ async function initializeSession<TOwnershipBinding>(
 					systemPromptVolatileAddon: sessionOptions.systemPromptVolatileAddon,
 					promptCacheKey: sessionOptions.promptCacheKey,
 					deniedToolNames: sessionOptions.deniedToolNames,
+					toolInterceptor: sessionOptions.toolInterceptor,
 				},
 				activation: {
 					resolve: (context) =>

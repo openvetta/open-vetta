@@ -38,6 +38,21 @@ export interface CodingAgentSandboxHostOptions {
 	readonly windowsSandboxHostPath?: string;
 	readonly linuxBubblewrapPath?: string;
 	readonly macosSandboxExecPath?: string;
+	readonly scope?: CodingAgentSandboxScope;
+}
+
+/**
+ * How one session's OS sandbox differs from the default of "write the working directory, read
+ * everything but the sensitive list". Applies on macOS and Linux.
+ */
+export interface CodingAgentSandboxScope {
+	/**
+	 * When set, commands may write only inside these absolute paths (and temp directories), not the
+	 * working directory. Read before each command.
+	 */
+	readonly writableRoots?: () => readonly string[];
+	/** Absolute or `~/` paths commands may read but not write; those under the home also show under the sandbox's home. */
+	readonly readOnlyPaths?: readonly string[];
 }
 
 export interface CodingAgentSandboxToolSet {

@@ -23,7 +23,10 @@ import {
 	guardCodingToolRegistration,
 	InMemoryCodingToolRegistry,
 } from "@vetta/runtime-tools";
-import type { CodingAgentSessionExecutionEnvironment } from "../../composition/contracts/session-execution-environment.js";
+import type {
+	CodingAgentSandboxScope,
+	CodingAgentSessionExecutionEnvironment,
+} from "../../composition/contracts/session-execution-environment.js";
 import {
 	createTaskOutputToolRegistration,
 	createTaskStopToolRegistration,
@@ -64,6 +67,7 @@ export interface CodingAgentSessionExecutionRuntimeOptions {
 	readonly sandboxHostPath?: string;
 	readonly linuxBubblewrapPath?: string;
 	readonly macosSandboxExecPath?: string;
+	readonly sandboxScope?: CodingAgentSandboxScope;
 	readonly readSessionId: () => string;
 	readonly resolveToolEntry?: (toolName: string) => CodingToolCatalogEntry | undefined;
 	readonly resourceContext: RuntimeResourceContext;
@@ -301,6 +305,7 @@ export class CodingAgentSessionExecutionRuntime {
 			windowsSandboxHostPath: update.sandboxHostPath,
 			linuxBubblewrapPath: update.linuxBubblewrapPath,
 			macosSandboxExecPath: update.macosSandboxExecPath,
+			...(this.options.sandboxScope ? { scope: this.options.sandboxScope } : {}),
 			getSessionId: this.options.readSessionId,
 		});
 		return {

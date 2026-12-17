@@ -49,6 +49,7 @@ export type {
 	CodingAgentSandboxEnvironment,
 	CodingAgentSandboxHostOptions,
 	CodingAgentSandboxHostServices,
+	CodingAgentSandboxScope,
 	CodingAgentSandboxToolSet,
 	CodingAgentSandboxWorkspacePathAccess,
 	CodingAgentSessionExecutionEnvironment,
