@@ -911,6 +911,10 @@
       "addFlagPlaceholder": "追加参数，如 --force",
       "addFlag": "添加",
       "removeFlag": "删除 {{flag}}",
+      "sandboxReadOnlyPaths": "沙箱内可读",
+      "sandboxReadOnlyPathsDesc": "沙箱模式下工蜂的命令使用临时主目录，外部工具会找不到自己的登录信息。在这里列出允许读取（不能写入）的目录或文件，比如某个工具的登录目录。填绝对路径，或以 ~/ 开头。",
+      "addPathPlaceholder": "~/.config/某个工具",
+      "removePath": "删除 {{path}}",
       "increase": "增加",
       "decrease": "减少"
     }

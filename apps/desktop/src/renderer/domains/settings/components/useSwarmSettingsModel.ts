@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
 	DEFAULT_SWARM_SETTINGS,
+	isSandboxReadOnlyPath,
 	normalizeSwarmSettings,
 	SWARM_BUILTIN_DANGEROUS_COMMAND_FLAGS,
 	type SwarmSettings,
@@ -22,6 +23,10 @@ export interface SwarmSettingsLabels {
 	readonly addFlagPlaceholder: string;
 	readonly addFlag: string;
 	readonly removeFlag: (flag: string) => string;
+	readonly sandboxReadOnlyPaths: string;
+	readonly sandboxReadOnlyPathsDescription: string;
+	readonly addPathPlaceholder: string;
+	readonly removePath: (path: string) => string;
 	readonly increase: string;
 	readonly decrease: string;
 }
@@ -40,6 +45,9 @@ export interface SwarmSettingsModel {
 		setCostPauseLimit(value: number | null): void;
 		addFlag(flag: string): void;
 		removeFlag(flag: string): void;
+		/** False when the path is neither absolute nor under `~/`, so nothing was added. */
+		addReadOnlyPath(path: string): boolean;
+		removeReadOnlyPath(path: string): void;
 	};
 }
 
@@ -76,6 +84,20 @@ export function useSwarmSettingsModel(): SwarmSettingsModel {
 		[settings.dangerousCommandFlags, update],
 	);
 
+	const addReadOnlyPath = useCallback(
+		(path: string) => {
+			if (!isSandboxReadOnlyPath(path.trim())) return false;
+			update({ sandboxReadOnlyPaths: [...settings.sandboxReadOnlyPaths, path.trim()] });
+			return true;
+		},
+		[settings.sandboxReadOnlyPaths, update],
+	);
+	const removeReadOnlyPath = useCallback(
+		(path: string) =>
+			update({ sandboxReadOnlyPaths: settings.sandboxReadOnlyPaths.filter((existing) => existing !== path) }),
+		[settings.sandboxReadOnlyPaths, update],
+	);
+
 	const labels = useMemo<SwarmSettingsLabels>(
 		() => ({
 			enabled: t("agentSettings.swarm.enabled"),
@@ -91,6 +113,10 @@ export function useSwarmSettingsModel(): SwarmSettingsModel {
 			addFlagPlaceholder: t("agentSettings.swarm.addFlagPlaceholder"),
 			addFlag: t("agentSettings.swarm.addFlag"),
 			removeFlag: (flag) => t("agentSettings.swarm.removeFlag", { flag }),
+			sandboxReadOnlyPaths: t("agentSettings.swarm.sandboxReadOnlyPaths"),
+			sandboxReadOnlyPathsDescription: t("agentSettings.swarm.sandboxReadOnlyPathsDesc"),
+			addPathPlaceholder: t("agentSettings.swarm.addPathPlaceholder"),
+			removePath: (path) => t("agentSettings.swarm.removePath", { path }),
 			increase: t("agentSettings.swarm.increase"),
 			decrease: t("agentSettings.swarm.decrease"),
 		}),
@@ -112,6 +138,8 @@ export function useSwarmSettingsModel(): SwarmSettingsModel {
 			setCostPauseLimit: (value) => update({ costPauseLimit: value }),
 			addFlag,
 			removeFlag,
+			addReadOnlyPath,
+			removeReadOnlyPath,
 		},
 	};
 }

@@ -14,6 +14,11 @@ export interface SwarmSettings {
 	 * The built-in flags always come first and cannot be removed; the user only appends.
 	 */
 	readonly dangerousCommandFlags: readonly string[];
+	/**
+	 * Paths workers' sandboxed commands may read but not write, such as an external tool's login
+	 * directory. Absolute or starting with `~/`; empty by default.
+	 */
+	readonly sandboxReadOnlyPaths: readonly string[];
 }
 
 export const SWARM_MAX_ACTIVE_WORKERS = { min: 1, max: 8, default: 5 } as const;
@@ -21,12 +26,15 @@ export const SWARM_MAX_WORKERS_PER_SWARM = { min: 1, max: 64, default: 16 } as c
 export const SWARM_BUILTIN_DANGEROUS_COMMAND_FLAGS: readonly string[] = ["--dangerously-skip-permissions", "--yolo"];
 const MAX_FLAG_LENGTH = 128;
 const MAX_FLAGS = 64;
+const MAX_PATH_LENGTH = 1024;
+const MAX_PATHS = 32;
 
 export const DEFAULT_SWARM_SETTINGS: SwarmSettings = {
 	maxActiveWorkers: SWARM_MAX_ACTIVE_WORKERS.default,
 	maxWorkersPerSwarm: SWARM_MAX_WORKERS_PER_SWARM.default,
 	costPauseLimit: null,
 	dangerousCommandFlags: SWARM_BUILTIN_DANGEROUS_COMMAND_FLAGS,
+	sandboxReadOnlyPaths: [],
 };
 
 /** Reads stored settings: out-of-range counts are clamped, anything unreadable falls back to the default. */
@@ -42,6 +50,7 @@ export function normalizeSwarmSettings(value: unknown): SwarmSettings {
 				? fields.costPauseLimit
 				: null,
 		dangerousCommandFlags: normalizeFlags(fields.dangerousCommandFlags),
+		sandboxReadOnlyPaths: normalizeSandboxReadOnlyPaths(fields.sandboxReadOnlyPaths),
 	};
 }
 
@@ -61,4 +70,23 @@ function normalizeFlags(value: unknown): readonly string[] {
 		flags.push(flag);
 	}
 	return flags;
+}
+
+/** Whether `path` can be granted: absolute (POSIX or Windows) or under the home with `~/`. */
+export function isSandboxReadOnlyPath(path: string): boolean {
+	return path === "~" || path.startsWith("~/") || path.startsWith("/") || /^[A-Za-z]:[\\/]/.test(path);
+}
+
+function normalizeSandboxReadOnlyPaths(value: unknown): readonly string[] {
+	if (!Array.isArray(value)) return [];
+	const paths: string[] = [];
+	for (const item of value) {
+		if (typeof item !== "string") continue;
+		const path = item.trim();
+		if (path.length === 0 || path.length > MAX_PATH_LENGTH || !isSandboxReadOnlyPath(path) || paths.includes(path))
+			continue;
+		if (paths.length >= MAX_PATHS) break;
+		paths.push(path);
+	}
+	return paths;
 }

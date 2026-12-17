@@ -911,6 +911,10 @@
       "addFlagPlaceholder": "Add a flag, e.g. --force",
       "addFlag": "Add",
       "removeFlag": "Remove {{flag}}",
+      "sandboxReadOnlyPaths": "Readable in the sandbox",
+      "sandboxReadOnlyPathsDesc": "In sandbox mode, workers' commands get a temporary home folder, so external tools miss their logins. List folders or files they may read (never write), such as a tool's login folder. Absolute, or starting with ~/.",
+      "addPathPlaceholder": "~/.config/some-tool",
+      "removePath": "Remove {{path}}",
       "increase": "Increase",
       "decrease": "Decrease"
     }

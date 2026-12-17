@@ -121,6 +121,7 @@ describe("Swarm 开关与设置", () => {
 			maxWorkersPerSwarm: 16,
 			costPauseLimit: null,
 			dangerousCommandFlags: ["--dangerously-skip-permissions", "--yolo"],
+			sandboxReadOnlyPaths: [],
 		});
 	});
 
@@ -132,6 +133,7 @@ describe("Swarm 开关与设置", () => {
 				maxWorkersPerSwarm: 0,
 				costPauseLimit: 20,
 				dangerousCommandFlags: ["--force", "--yolo", "has space", ""],
+				sandboxReadOnlyPaths: ["~/.tool-login", "relative/dir", "/opt/tool/auth", "~/.tool-login", 3],
 			},
 		});
 		const config = await store.readDesktopConfig();
@@ -141,6 +143,7 @@ describe("Swarm 开关与设置", () => {
 			maxWorkersPerSwarm: 1,
 			costPauseLimit: 20,
 			dangerousCommandFlags: ["--dangerously-skip-permissions", "--yolo", "--force"],
+			sandboxReadOnlyPaths: ["~/.tool-login", "/opt/tool/auth"],
 		});
 
 		await store.updateDesktopConfig((current) => ({

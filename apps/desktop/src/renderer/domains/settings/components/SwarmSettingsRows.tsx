@@ -42,12 +42,15 @@ export function SwarmSettingsRows({ model, border = true }: { model: SwarmSettin
 							ariaLabel={labels.costPauseLimit}
 						/>
 					</SettingRow>
+					<SettingRow title={labels.dangerousCommandFlags} description={labels.dangerousCommandFlagsDescription}>
+						<DangerousFlagsEditor model={model} />
+					</SettingRow>
 					<SettingRow
-						title={labels.dangerousCommandFlags}
-						description={labels.dangerousCommandFlagsDescription}
+						title={labels.sandboxReadOnlyPaths}
+						description={labels.sandboxReadOnlyPathsDescription}
 						border={border}
 					>
-						<DangerousFlagsEditor model={model} />
+						<ReadOnlyPathsEditor model={model} />
 					</SettingRow>
 				</>
 			) : null}
@@ -130,6 +133,49 @@ function DangerousFlagsEditor({ model }: { model: SwarmSettingsModel }) {
 					aria-label={model.labels.addFlagPlaceholder}
 					placeholder={model.labels.addFlagPlaceholder}
 					className={cn(INPUT_FILL_CLASS, "w-44 font-mono text-[12px]")}
+					value={draft}
+					onChange={(event) => setDraft(event.target.value)}
+					onKeyDown={(event) => {
+						if (event.key === "Enter") add();
+					}}
+				/>
+				<Button variant="field" onClick={add} disabled={draft.trim().length === 0}>
+					{model.labels.addFlag}
+				</Button>
+			</div>
+		</div>
+	);
+}
+
+function ReadOnlyPathsEditor({ model }: { model: SwarmSettingsModel }) {
+	const [draft, setDraft] = useState("");
+	const add = () => {
+		if (model.actions.addReadOnlyPath(draft)) setDraft("");
+	};
+	return (
+		<div className="flex max-w-[24rem] flex-col items-end gap-1.5">
+			{model.settings.sandboxReadOnlyPaths.length > 0 ? (
+				<div className="flex flex-col items-end gap-1">
+					{model.settings.sandboxReadOnlyPaths.map((path) => (
+						<span key={path} className="flex items-center gap-0.5 rounded-sm bg-muted py-0.5 pr-0.5 pl-1.5">
+							<code className="break-all text-[12px]">{path}</code>
+							<button
+								type="button"
+								className="flex h-4 w-4 shrink-0 items-center justify-center rounded-sm text-muted-foreground hover:text-foreground"
+								aria-label={model.labels.removePath(path)}
+								onClick={() => model.actions.removeReadOnlyPath(path)}
+							>
+								<span className="icon-[mdi--close] h-3 w-3" />
+							</button>
+						</span>
+					))}
+				</div>
+			) : null}
+			<div className="flex items-center gap-1.5">
+				<Input
+					aria-label={model.labels.sandboxReadOnlyPaths}
+					placeholder={model.labels.addPathPlaceholder}
+					className={cn(INPUT_FILL_CLASS, "w-56 font-mono text-[12px]")}
 					value={draft}
 					onChange={(event) => setDraft(event.target.value)}
 					onKeyDown={(event) => {
