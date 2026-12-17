@@ -2,8 +2,8 @@ import SwiftUI
 import VettaKit
 
 /// Model and thinking level, picked from a sheet that rises from the bottom.
-/// Follows the desktop's provider-group + favorites layout: two-pane rail on iPad,
-/// horizontal category bar on iPhone, plus cross-provider search and one-tap starring.
+/// Follows the desktop's provider-group + favorites layout on a single unified surface:
+/// floating rail + plain list on iPad, horizontal category bar + plain list on iPhone.
 struct ModelSheet: View {
 	var options: [RemoteModelOption]
 	/// Adds a first row for the desktop's default model (New Session).
@@ -41,16 +41,16 @@ struct ModelSheet: View {
 				if options.isEmpty {
 					HStack(spacing: 10) {
 						ProgressView()
-						Text(L10n.Chat.modelsLoading).foregroundStyle(.secondary)
+						Text(L10n.Chat.modelsLoading).foregroundStyle(Theme.dim)
 					}
 					.frame(maxWidth: .infinity, maxHeight: .infinity)
-					.background(Theme.page)
 				} else if isRegular && !searching {
 					twoPaneLayout(groups: groups, favorites: favorites, levels: levels)
 				} else {
 					compactLayout(groups: groups, favorites: favorites, levels: levels)
 				}
 			}
+			.background(Theme.page.ignoresSafeArea())
 			.searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: L10n.Chat.modelSearch)
 			.navigationTitle(L10n.Chat.model)
 			.navigationBarTitleDisplayMode(.inline)
@@ -64,12 +64,8 @@ struct ModelSheet: View {
 		.presentationDetents(UIDevice.current.userInterfaceIdiom == .pad ? [.large] : [.medium, .large])
 		.presentationDragIndicator(.visible)
 		.presentationSizing(.page)
-		.onAppear {
-			initializeTabIfNeeded()
-		}
-		.onChange(of: options.count) {
-			initializeTabIfNeeded()
-		}
+		.onAppear { initializeTabIfNeeded() }
+		.onChange(of: options.count) { initializeTabIfNeeded() }
 	}
 
 	private func initializeTabIfNeeded() {
@@ -78,14 +74,14 @@ struct ModelSheet: View {
 		tab = ModelChoice.initialTab(selectedKey: choice.modelKey, options: options, favorites: model.favoriteModelKeys)
 	}
 
-	// MARK: - iPad Two-Pane Layout (Left Provider Rail + Right Model List)
+	// MARK: - iPad Two-Pane Layout (Unified Surface, Borderless Rail + Plain Model List)
 
 	private func twoPaneLayout(
 		groups: [(provider: String, models: [RemoteModelOption])],
 		favorites: [RemoteModelOption],
 		levels: [String]
 	) -> some View {
-		HStack(spacing: 0) {
+		HStack(alignment: .top, spacing: 0) {
 			ScrollView {
 				VStack(alignment: .leading, spacing: 4) {
 					railItem(
@@ -96,7 +92,7 @@ struct ModelSheet: View {
 						count: favorites.count
 					)
 					if !groups.isEmpty {
-						Spacer().frame(height: 8)
+						Spacer().frame(height: 10)
 						ForEach(groups, id: \.provider) { group in
 							railItem(
 								tab: .provider(group.provider),
@@ -108,30 +104,31 @@ struct ModelSheet: View {
 						}
 					}
 				}
-				.padding(.horizontal, 12)
-				.padding(.vertical, 12)
+				.padding(.leading, 16)
+				.padding(.trailing, 8)
+				.padding(.vertical, 8)
 			}
-			.frame(width: 204)
-			.background(Theme.sidebar)
+			.frame(width: 196)
 
-			List {
+			VStack(spacing: 0) {
 				if !levels.isEmpty {
-					Section(L10n.Chat.thinkingLevel) {
-						LevelPicker(levels: levels, selected: choice.thinkingLevel ?? current?.defaultThinkingLevel) { level in
-							update { $0.thinkingLevel = level }
-						}
-						.listRowInsets(EdgeInsets())
-					}
+					thinkingBar(levels: levels)
+						.padding(.horizontal, 12)
+						.padding(.top, 4)
+						.padding(.bottom, 6)
 				}
-				if offersDefault {
-					Section {
+				List {
+					if offersDefault {
 						defaultRow
+							.plainModelRow()
 					}
+					activeTabRows(groups: groups, favorites: favorites)
 				}
-				activeTabSection(groups: groups, favorites: favorites)
+				.listStyle(.plain)
+				.scrollContentBackground(.hidden)
+				.animation(.snappy, value: choice.modelKey)
+				.animation(.snappy, value: tab)
 			}
-			.animation(.snappy, value: choice.modelKey)
-			.animation(.snappy, value: tab)
 		}
 	}
 
@@ -149,18 +146,18 @@ struct ModelSheet: View {
 				}
 				Text(title)
 					.font(.subheadline.weight(active ? .semibold : .regular))
-					.foregroundStyle(active ? Theme.ink : Theme.ink2)
+					.foregroundStyle(active ? Theme.ink : Theme.dim)
 					.lineLimit(1)
 				Spacer(minLength: 4)
 				if count > 0 {
 					Text("\(count)")
 						.font(.caption2.monospacedDigit())
-						.foregroundStyle(Theme.dim)
+						.foregroundStyle(active ? Theme.ink2 : Theme.faint)
 				}
 			}
 			.padding(.horizontal, 12)
 			.padding(.vertical, 9)
-			.background(active ? Theme.ink.opacity(0.10) : Color.clear, in: .rect(cornerRadius: 10, style: .continuous))
+			.background(active ? Theme.card2 : Color.clear, in: .rect(cornerRadius: 10, style: .continuous))
 			.contentShape(.rect)
 		}
 		.buttonStyle(.plain)
@@ -173,36 +170,33 @@ struct ModelSheet: View {
 		favorites: [RemoteModelOption],
 		levels: [String]
 	) -> some View {
-		List {
+		VStack(spacing: 0) {
 			if !searching {
-				Section {
-					categoryStrip(groups: groups, favoritesCount: favorites.count)
-						.listRowInsets(EdgeInsets(top: 6, leading: 0, bottom: 6, trailing: 0))
-						.listRowBackground(Color.clear)
-						.listRowSeparator(.hidden)
-				}
+				categoryStrip(groups: groups, favoritesCount: favorites.count)
+					.padding(.top, 4)
+					.padding(.bottom, 8)
 			}
 			if !levels.isEmpty {
-				Section(L10n.Chat.thinkingLevel) {
-					LevelPicker(levels: levels, selected: choice.thinkingLevel ?? current?.defaultThinkingLevel) { level in
-						update { $0.thinkingLevel = level }
-					}
-					.listRowInsets(EdgeInsets())
-				}
+				thinkingBar(levels: levels)
+					.padding(.horizontal, 12)
+					.padding(.bottom, 8)
 			}
-			if offersDefault && !searching {
-				Section {
+			List {
+				if offersDefault && !searching {
 					defaultRow
+						.plainModelRow()
+				}
+				if searching {
+					searchResults(groups: groups)
+				} else {
+					activeTabRows(groups: groups, favorites: favorites)
 				}
 			}
-			if searching {
-				searchResults(groups: groups)
-			} else {
-				activeTabSection(groups: groups, favorites: favorites)
-			}
+			.listStyle(.plain)
+			.scrollContentBackground(.hidden)
+			.animation(.snappy, value: choice.modelKey)
+			.animation(.snappy, value: tab)
 		}
-		.animation(.snappy, value: choice.modelKey)
-		.animation(.snappy, value: tab)
 	}
 
 	private func categoryStrip(groups: [(provider: String, models: [RemoteModelOption])], favoritesCount: Int) -> some View {
@@ -247,37 +241,48 @@ struct ModelSheet: View {
 		.accessibilityAddTraits(active ? .isSelected : [])
 	}
 
-	// MARK: - Sections & Rows
+	// MARK: - Thinking Level Bar
+
+	private func thinkingBar(levels: [String]) -> some View {
+		HStack(spacing: 10) {
+			Text(L10n.Chat.thinkingLevel)
+				.font(.caption.weight(.medium))
+				.foregroundStyle(Theme.dim)
+				.padding(.leading, 8)
+			LevelPicker(levels: levels, selected: choice.thinkingLevel ?? current?.defaultThinkingLevel) { level in
+				update { $0.thinkingLevel = level }
+			}
+		}
+	}
+
+	// MARK: - Rows
 
 	@ViewBuilder
-	private func activeTabSection(
+	private func activeTabRows(
 		groups: [(provider: String, models: [RemoteModelOption])],
 		favorites: [RemoteModelOption]
 	) -> some View {
 		switch tab {
 		case .favorites:
 			if favorites.isEmpty {
-				Section {
-					ContentUnavailableView {
-						Label(L10n.Chat.modelFavorites, systemImage: "star")
-					} description: {
-						Text(L10n.Chat.modelFavoritesEmpty)
-					}
-					.listRowBackground(Color.clear)
+				ContentUnavailableView {
+					Label(L10n.Chat.modelFavorites, systemImage: "star")
+				} description: {
+					Text(L10n.Chat.modelFavoritesEmpty)
 				}
+				.padding(.top, 40)
+				.plainModelRow()
 			} else {
-				Section(L10n.Chat.modelFavorites) {
-					ForEach(favorites) { option in
-						modelRow(option, showProvider: true)
-					}
+				ForEach(favorites) { option in
+					modelRow(option, showProvider: true)
+						.plainModelRow()
 				}
 			}
 		case let .provider(provider):
 			if let group = groups.first(where: { $0.provider == provider }) {
-				Section(group.provider) {
-					ForEach(group.models) { option in
-						modelRow(option, showProvider: false)
-					}
+				ForEach(group.models) { option in
+					modelRow(option, showProvider: false)
+						.plainModelRow()
 				}
 			}
 		}
@@ -290,61 +295,87 @@ struct ModelSheet: View {
 			return filtered.isEmpty ? nil : (group.provider, filtered)
 		}
 		if matched.isEmpty {
-			Section {
-				ContentUnavailableView.search(text: query)
-					.listRowBackground(Color.clear)
-			}
+			ContentUnavailableView.search(text: query)
+				.padding(.top, 40)
+				.plainModelRow()
 		} else {
 			ForEach(matched, id: \.provider) { group in
-				Section(group.provider) {
-					ForEach(group.models) { option in
-						modelRow(option, showProvider: false)
-					}
+				Text(group.provider)
+					.font(.caption.weight(.semibold))
+					.foregroundStyle(Theme.dim)
+					.padding(.horizontal, 20)
+					.padding(.top, 14)
+					.padding(.bottom, 4)
+					.plainModelRow()
+				ForEach(group.models) { option in
+					modelRow(option, showProvider: false)
+						.plainModelRow()
 				}
 			}
 		}
 	}
 
 	private var defaultRow: some View {
-		Button {
+		let selected = choice.modelKey == nil
+		return Button {
 			update { $0.pick(nil, in: options) }
 		} label: {
 			HStack(spacing: 12) {
 				VStack(alignment: .leading, spacing: 2) {
-					Text(L10n.NewSession.defaultModel).foregroundStyle(.primary)
-					Text(L10n.NewSession.defaultModelHint).font(.caption).foregroundStyle(.secondary)
+					Text(L10n.NewSession.defaultModel)
+						.font(.body.weight(selected ? .semibold : .regular))
+						.foregroundStyle(Theme.ink)
+					Text(L10n.NewSession.defaultModelHint)
+						.font(.caption)
+						.foregroundStyle(Theme.dim)
 				}
 				Spacer(minLength: 0)
-				if choice.modelKey == nil {
-					Image(systemName: "checkmark").font(.body.weight(.semibold))
+				if selected {
+					Image(systemName: "checkmark")
+						.font(.subheadline.weight(.semibold))
+						.foregroundStyle(Theme.ink)
 				}
 			}
-			.contentShape(Rectangle())
+			.padding(.horizontal, 14)
+			.padding(.vertical, 10)
+			.background(selected ? Theme.card2 : Color.clear, in: .rect(cornerRadius: 12, style: .continuous))
+			.contentShape(.rect)
 		}
-		.accessibilityAddTraits(choice.modelKey == nil ? .isSelected : [])
+		.buttonStyle(.plain)
+		.padding(.horizontal, 12)
+		.padding(.vertical, 2)
+		.accessibilityAddTraits(selected ? .isSelected : [])
 		.accessibilityIdentifier("modelSheet.model.default")
 	}
 
 	private func modelRow(_ option: RemoteModelOption, showProvider: Bool) -> some View {
 		let selected = choice.modelKey == option.key
 		let favorited = model.favoriteModelKeys.contains(option.key)
-		return HStack(spacing: 12) {
+		return HStack(spacing: 8) {
 			Button {
 				update { $0.pick(option.key, in: options) }
 			} label: {
 				HStack(spacing: 10) {
 					VStack(alignment: .leading, spacing: 2) {
-						Text(option.name).foregroundStyle(.primary)
+						Text(option.name)
+							.font(.body.weight(selected ? .semibold : .regular))
+							.foregroundStyle(Theme.ink)
+							.lineLimit(1)
 						if showProvider {
-							Text(option.provider).font(.caption).foregroundStyle(.secondary)
+							Text(option.provider)
+								.font(.caption)
+								.foregroundStyle(Theme.dim)
+								.lineLimit(1)
 						}
 					}
 					Spacer(minLength: 0)
 					if selected {
-						Image(systemName: "checkmark").font(.body.weight(.semibold))
+						Image(systemName: "checkmark")
+							.font(.subheadline.weight(.semibold))
+							.foregroundStyle(Theme.ink)
 					}
 				}
-				.contentShape(Rectangle())
+				.contentShape(.rect)
 			}
 			.buttonStyle(.plain)
 			.accessibilityAddTraits(selected ? .isSelected : [])
@@ -357,13 +388,19 @@ struct ModelSheet: View {
 				Image(systemName: favorited ? "star.fill" : "star")
 					.font(.subheadline)
 					.foregroundStyle(favorited ? Theme.yellow : Theme.faint)
-					.frame(width: 32, height: 32)
-					.contentShape(Rectangle())
+					.frame(width: 30, height: 30)
+					.contentShape(.rect)
 			}
 			.buttonStyle(.plain)
 			.accessibilityLabel(favorited ? L10n.Chat.modelFavoriteRemove : L10n.Chat.modelFavoriteAdd)
 			.accessibilityIdentifier("modelSheet.favorite.\(option.key)")
 		}
+		.padding(.leading, 14)
+		.padding(.trailing, 8)
+		.padding(.vertical, 8)
+		.background(selected ? Theme.card2 : Color.clear, in: .rect(cornerRadius: 12, style: .continuous))
+		.padding(.horizontal, 12)
+		.padding(.vertical, 1)
 	}
 
 	private func update(_ change: (inout ModelChoice) -> Void) {
@@ -375,6 +412,14 @@ struct ModelSheet: View {
 	}
 }
 
+private extension View {
+	func plainModelRow() -> some View {
+		listRowInsets(EdgeInsets())
+			.listRowSeparator(.hidden)
+			.listRowBackground(Color.clear)
+	}
+}
+
 /// The chosen model's thinking levels as a row of capsules.
 private struct LevelPicker: View {
 	var levels: [String]
@@ -383,15 +428,15 @@ private struct LevelPicker: View {
 
 	var body: some View {
 		ScrollView(.horizontal) {
-			HStack(spacing: 8) {
+			HStack(spacing: 6) {
 				ForEach(levels, id: \.self) { level in
 					let on = level == selected
 					Button { onSelect(level) } label: {
 						Text(L10n.Chat.level(level))
-							.font(.subheadline.weight(.medium))
-							.foregroundStyle(on ? Theme.pillInk : Theme.ink)
-							.padding(.horizontal, 14)
-							.frame(height: 34)
+							.font(.caption.weight(.medium))
+							.foregroundStyle(on ? Theme.pillInk : Theme.ink2)
+							.padding(.horizontal, 12)
+							.frame(height: 28)
 							.background(on ? Theme.pill : Theme.card2, in: .capsule)
 					}
 					.buttonStyle(.plain)
@@ -399,8 +444,7 @@ private struct LevelPicker: View {
 					.accessibilityIdentifier("modelSheet.level.\(level)")
 				}
 			}
-			.padding(.horizontal, 16)
-			.padding(.vertical, 10)
+			.padding(.vertical, 4)
 		}
 		.scrollIndicators(.hidden)
 		.animation(.snappy, value: selected)
