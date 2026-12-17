@@ -121,7 +121,8 @@ export function ProjectSelectorView({
 							// 与同一行的模式切换、智能体选择共用实色底：半透明底会透出背景纹理，
 							// 浅色下 card 又与页面背景几乎同亮，所以浅色用深一档的 muted。
 							"no-drag flex h-7 max-w-[16rem] min-w-0 items-center gap-1.5 rounded-lg bg-muted px-2.5 dark:bg-card text-[12px] font-medium transition-colors disabled:pointer-events-none disabled:opacity-60",
-							open ? "bg-accent text-foreground dark:bg-accent" : "text-foreground hover:bg-accent",
+							// 深色的 dark:bg-card 会压过不带 dark 前缀的 hover，所以 hover 也要写一份 dark 版。
+							open ? "bg-accent text-foreground dark:bg-accent" : "text-foreground hover:bg-accent dark:hover:bg-accent",
 							!selectedName && !creating && "text-muted-foreground/80 hover:text-foreground",
 							classNames?.trigger,
 						)}
