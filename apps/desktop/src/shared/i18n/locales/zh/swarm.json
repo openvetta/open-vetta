@@ -39,7 +39,7 @@
 		"requestFailed": "请求失败"
 	},
 	"todo": "待办 {{done}}/{{total}}",
-	"unlanded_other": "{{count}} 个文件未落地",
+	"unlanded": "有改动未落地",
 	"system": {
 		"landedVerified_other": "协调者落地了 @{{worker}} 的改动 · {{count}} 个文件 · 已核实",
 		"landedUnverified_other": "协调者落地了 @{{worker}} 的改动 · {{count}} 个文件 · 未核实",
@@ -81,7 +81,7 @@
 			"tag": "改动都还在",
 			"title_other": "{{count}} 个工蜂还有改动没落地",
 			"description": "落地会把改动写进你的工作目录，成为未提交的改动。丢弃前会先存快照，之后可以在落地记录里恢复。",
-			"files_other": "{{count}} 个文件",
+			"changes": "改动未落地",
 			"landAll": "全部落地",
 			"reviewEach": "逐个看",
 			"discardAll": "全部丢弃",

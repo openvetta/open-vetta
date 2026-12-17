@@ -63,7 +63,8 @@ describe("swarm labels", () => {
 		expect(labels.system({ kind: "directive", worker: "api", excerpt: "keep the old column" })).toBe(
 			"You messaged @api directly: keep the old column",
 		);
-		expect(end.files(1)).toBe("1 file");
+		expect(end.files(3)).toBe("Not landed yet");
+		expect(labels.unlanded(1)).toBe("Changes not landed");
 		expect(spend.acknowledge).toBe("Got it");
 	});
 
