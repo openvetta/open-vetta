@@ -207,5 +207,8 @@
 		"defaultNotDeletable": "The default knowledge base cannot be deleted",
 		"defaultNotRenamable": "The default knowledge base cannot be renamed",
 		"busy": "The knowledge base is being organized. Try again in a moment"
+	},
+	"webhook": {
+		"defaultTitle": "Notification"
 	}
 }
