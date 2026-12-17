@@ -56,6 +56,7 @@ import type {
 	CodingAgentSubagentProfile,
 	CodingAgentSubagentWorkspacePort,
 } from "./subagent.js";
+import type { CodingAgentSwarmHostPort } from "./swarm-host.js";
 import type { CodingAgentToolEnvironmentFactory } from "./tool-environment.js";
 
 export type {
@@ -136,6 +137,8 @@ export interface CodingAgentRuntimeSubagentOptions {
 	};
 	/** Host-owned workspace lease provider for definitions that request isolation. */
 	readonly subagentWorkspacePort?: CodingAgentSubagentWorkspacePort;
+	/** Host resources for swarm workers; only sessions with the swarm enabled use it. */
+	readonly swarmHost?: CodingAgentSwarmHostPort;
 	/** 子代理 Child 创建的产品边界；未提供时使用 Coding Agent Child Composition。 */
 	readonly createSubagentChildFactory?: (
 		context: CodingAgentSubagentChildFactoryContext,

@@ -72,6 +72,19 @@ export type {
 	CodingAgentSubagentWorkspacePort,
 } from "./subagent.js";
 export type {
+	CodingAgentSwarmBrowserProfileLeaseRequest,
+	CodingAgentSwarmBrowserProfileWait,
+	CodingAgentSwarmHostPort,
+	CodingAgentSwarmLandResult,
+	CodingAgentSwarmLease,
+	CodingAgentSwarmSyncConflict,
+	CodingAgentSwarmSyncResult,
+	CodingAgentSwarmUndoResult,
+	CodingAgentSwarmWorkerSession,
+	CodingAgentSwarmWorkingCopyPort,
+	CodingAgentSwarmWorkspace,
+} from "./swarm-host.js";
+export type {
 	CodingAgentToolEnvironment,
 	CodingAgentToolEnvironmentContext,
 	CodingAgentToolEnvironmentFactory,

@@ -45,6 +45,7 @@ export type CodingAgentSessionInitializationProfile = Pick<
 	| "subagentTypeRegistry"
 	| "subagentPathPort"
 	| "subagentWorkspacePort"
+	| "swarmHost"
 	| "systemPromptAdvertisedToolNames"
 	| "toolDisclosure"
 	| "streamFn"
@@ -102,6 +103,7 @@ export function createCodingAgentSessionInitializationProfile(
 		subagentTypeRegistry: options.subagentTypeRegistry,
 		subagentPathPort: options.subagentPathPort,
 		subagentWorkspacePort: options.subagentWorkspacePort,
+		swarmHost: options.swarmHost,
 		systemPromptAdvertisedToolNames: options.systemPromptAdvertisedToolNames,
 		toolDisclosure: options.toolDisclosure,
 		streamFn: options.streamFn,
