@@ -6,6 +6,7 @@ import VettaKit
 struct NewSessionView: View {
 	@Environment(AppModel.self) private var model
 	@Environment(Router.self) private var router
+	@Environment(\.horizontalSizeClass) private var horizontalSizeClass
 	/// Where the session starts: a project, or a workspace's conversations.
 	@State private var target: SessionTarget
 	/// Empty keeps the desktop's default model and thinking level.
@@ -21,6 +22,7 @@ struct NewSessionView: View {
 	}
 
 	private var offline: Bool { LinkIndicator(model.link) == .offline }
+	private var isRegular: Bool { horizontalSizeClass == .regular }
 
 	var body: some View {
 		Group {
@@ -78,15 +80,19 @@ struct NewSessionView: View {
 	private var welcome: some View {
 		let cards = TaskBoard.cards(model.sessions, conversationCwd: model.conversationCwd)
 		return VStack(alignment: .leading, spacing: 0) {
-			// With nothing on the board the avatar has no header to sit in; it greets from the top.
-			if cards.isEmpty {
-				// Asleep only once the link has failed, not while the first connect is under way.
-				BotAvatar(size: 40, asleep: offline, blinksOnAppear: 3)
-					.padding(.bottom, 18)
+			if isRegular { Spacer(minLength: 16) }
+			VStack(alignment: isRegular ? .center : .leading, spacing: 0) {
+				// With nothing on the board the avatar has no header to sit in; it greets from the top.
+				if cards.isEmpty {
+					// Asleep only once the link has failed, not while the first connect is under way.
+					BotAvatar(size: isRegular ? 48 : 40, asleep: offline, blinksOnAppear: 3)
+						.padding(.bottom, 18)
+				}
+				greeting
+				locationMenu
+					.padding(.top, isRegular ? 22 : 18)
 			}
-			greeting
-			locationMenu
-				.padding(.top, 18)
+			.frame(maxWidth: .infinity, alignment: isRegular ? .center : .leading)
 			Spacer(minLength: 16)
 			// Typing is about the new session; the board steps aside for the keyboard.
 			if !keyboardUp {
@@ -99,8 +105,7 @@ struct NewSessionView: View {
 		.padding(.horizontal, 24)
 		.padding(.top, 12)
 		.padding(.bottom, 12)
-		.frame(maxWidth: CGFloat(AdaptiveLayout.contentMaxWidth), alignment: .leading)
-		.frame(maxWidth: .infinity)
+		.frame(maxWidth: .infinity, alignment: .leading)
 		.contentShape(Rectangle())
 		.onTapGesture { dismissKeyboard() }
 		.animation(.snappy, value: keyboardUp)
@@ -120,22 +125,20 @@ struct NewSessionView: View {
 						.padding(.bottom, 8)
 				}
 			}
-			.frame(maxWidth: CGFloat(AdaptiveLayout.contentMaxWidth))
-			.frame(maxWidth: .infinity)
 			.animation(.snappy, value: model.online)
 		}
 	}
 
-	/// Two large lines at the top left, the second lit in the backdrop's colours.
+	/// Two large lines, centered and enlarged on regular iPad widths, top-left on compact widths.
 	private var greeting: some View {
-		VStack(alignment: .leading, spacing: 2) {
+		VStack(alignment: isRegular ? .center : .leading, spacing: isRegular ? 6 : 2) {
 			Text(L10n.NewSession.greeting)
 				.foregroundStyle(Theme.ink)
 			Text(L10n.NewSession.subtitle)
 				.foregroundStyle(LinearGradient(colors: [Theme.greetingStart, Theme.greetingEnd], startPoint: .leading, endPoint: .trailing))
 		}
-		.font(.system(size: 34, weight: .semibold))
-		.multilineTextAlignment(.leading)
+		.font(.system(size: isRegular ? 46 : 34, weight: .semibold))
+		.multilineTextAlignment(isRegular ? .center : .leading)
 		.accessibilityElement(children: .combine)
 		.accessibilityAddTraits(.isHeader)
 	}
