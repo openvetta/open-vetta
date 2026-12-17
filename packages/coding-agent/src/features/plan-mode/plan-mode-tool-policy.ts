@@ -42,23 +42,56 @@ const COMMAND_TOOL_NAMES: ReadonlySet<string> = new Set(["bash", "shell"]);
 const SPAWN_AGENT_TOOL_NAME = "spawn_agent";
 const READ_ONLY_SUBAGENT_TYPE = "explorer";
 
-/** 工具面（schema）闸门：Plan 模式下该工具是否出现在模型的工具数组里。 */
-export function isToolVisibleInPlanMode(toolName: string): boolean {
-	return READ_ONLY_TOOL_NAMES.has(toolName) || COMMAND_TOOL_NAMES.has(toolName) || toolName === SPAWN_AGENT_TOOL_NAME;
+/**
+ * 只读闸门的使用者。「只读」只维护上面这一份清单与命令白名单，各 profile 只声明与之不同的部分。
+ */
+export type ReadOnlyToolProfile = "plan";
+
+interface ReadOnlyProfileRules {
+	readonly readOnlyTools: ReadonlySet<string>;
+	/** Read-only `spawn_agent` (explorer only) stays available. */
+	readonly allowsExplorerSpawn: boolean;
+	/** Visible even when the agent configuration filters it out: the only way out of the profile. */
+	readonly exitTool?: string;
+	readonly denyReason: (toolName: string, reason: string) => string;
+}
+
+const READ_ONLY_PROFILES: Readonly<Record<ReadOnlyToolProfile, ReadOnlyProfileRules>> = {
+	plan: {
+		readOnlyTools: READ_ONLY_TOOL_NAMES,
+		allowsExplorerSpawn: true,
+		exitTool: CODING_AGENT_EXIT_PLAN_MODE_TOOL_NAME,
+		denyReason: (toolName, reason) =>
+			`Plan mode is active, so ${toolName} was blocked: ${reason}. ` +
+			`Keep researching with read-only tools, then call ${CODING_AGENT_EXIT_PLAN_MODE_TOOL_NAME} ` +
+			"to submit your plan for the user's approval. Do not try to work around this restriction.",
+	},
+};
+
+/** 工具面（schema）闸门：只读 profile 生效时该工具是否出现在模型的工具数组里。 */
+export function isToolVisibleInPlanMode(toolName: string, profile: ReadOnlyToolProfile = "plan"): boolean {
+	const rules = READ_ONLY_PROFILES[profile];
+	return (
+		rules.readOnlyTools.has(toolName) ||
+		COMMAND_TOOL_NAMES.has(toolName) ||
+		(rules.allowsExplorerSpawn && toolName === SPAWN_AGENT_TOOL_NAME)
+	);
 }
 
 /**
- * 把 Plan 闸门叠加到既有的工具选择之上。`exit_plan_mode` 不受 Agent 配置的工具白名单约束：
+ * 把只读闸门叠加到既有的工具选择之上。Plan 的 `exit_plan_mode` 不受 Agent 配置的工具白名单约束：
  * 它是离开只读态的唯一出口，被配置筛掉会让会话卡死在 Plan 模式。
  */
 export function composePlanModeToolSelection(
 	isPlanActive: () => boolean,
 	base: (toolName: string) => boolean,
+	profile: ReadOnlyToolProfile = "plan",
 ): (toolName: string) => boolean {
+	const rules = READ_ONLY_PROFILES[profile];
 	return (toolName) => {
 		if (!isPlanActive()) return base(toolName);
-		if (toolName === CODING_AGENT_EXIT_PLAN_MODE_TOOL_NAME) return true;
-		return isToolVisibleInPlanMode(toolName) && base(toolName);
+		if (toolName === rules.exitTool) return true;
+		return isToolVisibleInPlanMode(toolName, profile) && base(toolName);
 	};
 }
 
@@ -69,27 +102,23 @@ export function composePlanModeToolSelection(
 export function evaluatePlanModeToolCall(
 	toolName: string,
 	input: Readonly<Record<string, unknown>>,
+	profile: ReadOnlyToolProfile = "plan",
 ): PlanModeToolVerdict {
-	if (READ_ONLY_TOOL_NAMES.has(toolName)) return ALLOWED;
+	const rules = READ_ONLY_PROFILES[profile];
+	const deny = (reason: string): PlanModeToolVerdict => ({
+		allowed: false,
+		reason: rules.denyReason(toolName, reason),
+	});
+	if (rules.readOnlyTools.has(toolName)) return ALLOWED;
 	if (COMMAND_TOOL_NAMES.has(toolName)) {
-		if (input.run_in_background === true) return deny(toolName, "background commands are not allowed");
+		if (input.run_in_background === true) return deny("background commands are not allowed");
 		const verdict = classifyPlanModeCommand(typeof input.command === "string" ? input.command : "");
-		return verdict.allowed ? ALLOWED : deny(toolName, verdict.reason);
+		return verdict.allowed ? ALLOWED : deny(verdict.reason);
 	}
-	if (toolName === SPAWN_AGENT_TOOL_NAME) {
+	if (rules.allowsExplorerSpawn && toolName === SPAWN_AGENT_TOOL_NAME) {
 		return input.agent_type === READ_ONLY_SUBAGENT_TYPE
 			? ALLOWED
-			: deny(toolName, `only the read-only "${READ_ONLY_SUBAGENT_TYPE}" subagent type is allowed`);
+			: deny(`only the read-only "${READ_ONLY_SUBAGENT_TYPE}" subagent type is allowed`);
 	}
-	return deny(toolName, "it can change files or external state");
-}
-
-function deny(toolName: string, reason: string): PlanModeToolVerdict {
-	return {
-		allowed: false,
-		reason:
-			`Plan mode is active, so ${toolName} was blocked: ${reason}. ` +
-			`Keep researching with read-only tools, then call ${CODING_AGENT_EXIT_PLAN_MODE_TOOL_NAME} ` +
-			"to submit your plan for the user's approval. Do not try to work around this restriction.",
-	};
+	return deny("it can change files or external state");
 }

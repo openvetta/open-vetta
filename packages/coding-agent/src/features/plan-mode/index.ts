@@ -24,11 +24,12 @@ export {
 	CODING_AGENT_PLAN_MODE_STATE_READ,
 	readCodingAgentPlanModeObservation,
 } from "./plan-mode-session-extension-contract.js";
-export { createPlanModeToolInterceptor } from "./plan-mode-tool-interceptor.js";
+export { createReadOnlyToolInterceptor } from "./plan-mode-tool-interceptor.js";
 export {
 	CODING_AGENT_EXIT_PLAN_MODE_TOOL_NAME,
 	composePlanModeToolSelection,
 	evaluatePlanModeToolCall,
 	isToolVisibleInPlanMode,
 	type PlanModeToolVerdict,
+	type ReadOnlyToolProfile,
 } from "./plan-mode-tool-policy.js";
