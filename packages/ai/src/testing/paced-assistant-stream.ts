@@ -4,6 +4,8 @@ import { AssistantMessageEventStream } from "../utils/event-stream.js";
 export interface PacedAssistantTurn {
 	readonly text?: string;
 	readonly toolCalls?: readonly Omit<ToolCall, "type">[];
+	/** 这一轮回复的花费（美元），默认 0。 */
+	readonly costTotal?: number;
 }
 
 export interface PacedStreamTiming {
@@ -39,7 +41,7 @@ export function createPacedAssistantStream(
 			cacheRead: 0,
 			cacheWrite: 0,
 			totalTokens: 0,
-			cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
+			cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: turn.costTotal ?? 0 },
 		},
 		stopReason: toolCalls.length > 0 ? "toolUse" : "stop",
 		timestamp: Date.now(),
