@@ -23,6 +23,11 @@ export interface PluginAgentToolRegistration<TInput = unknown> {
 	parameters: PluginJsonSchema;
 	timeoutMs?: number;
 	/**
+	 * 该工具会向用户展示界面（例如结果里带 `cards` 由插件注册的 card renderer 渲染）。
+	 * 带 tool-call slot 的工具由宿主自动识别，无需声明；声明后宿主不会把它放进 codemode 脚本的可调用集合。
+	 */
+	presentsUi?: boolean;
+	/**
 	 * 允许该工具出现的对话场景 slug 列表。**fail-closed**：未声明/空数组 = 所有场景都不激活。
 	 * 插件须显式声明。
 	 */

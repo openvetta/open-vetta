@@ -43,6 +43,7 @@ export function createExitPlanModeTool(options: ExitPlanModeToolOptions): Runtim
 		name: CODING_AGENT_EXIT_PLAN_MODE_TOOL_NAME,
 		label: "Submit Plan",
 		description: EXIT_PLAN_MODE_TOOL_DESCRIPTION,
+		presentsUi: true,
 		inputSchema: ExitPlanModeToolInputSchema,
 		modelOrder: options.modelOrder,
 		async execute({ input, sessionId, signal }) {

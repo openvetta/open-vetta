@@ -554,6 +554,7 @@ export function registerDesignTools(ctx: PluginContext): void {
 			additionalProperties: false,
 		},
 		scope_use: SCOPE_USE,
+		presentsUi: true,
 		// 交付截图必须复用宿主保留的第 4 个离屏会话（另 3 个属于画布位图队列），
 		// 所以批量串行；上限 12 帧，外层留足内层极端超时与总览合成时间。
 		timeoutMs: 270_000,

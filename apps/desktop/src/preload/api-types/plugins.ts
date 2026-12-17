@@ -308,6 +308,8 @@ export interface PluginAgentToolRegistration {
 	 * 插件无需声明；宿主据此为它注入可选的 md_intro 参数。见 ADR-0047。
 	 */
 	rendersCard?: boolean;
+	/** 该工具会向用户展示界面（如结果里的 `cards`）；脚本里看不到，所以不放进 codemode 可调用集合。 */
+	presentsUi?: boolean;
 }
 
 export interface PluginAgentHookHostRegistration {
