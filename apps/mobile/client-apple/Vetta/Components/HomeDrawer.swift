@@ -16,7 +16,6 @@ struct HomeDrawer<Content: View, Drawer: View>: View {
 	@ViewBuilder var content: Content
 	@ViewBuilder var drawer: Drawer
 	@Environment(Router.self) private var router
-	@Environment(\.displayScale) private var displayScale
 	@Environment(\.horizontalSizeClass) private var horizontalSizeClass
 	/// The finger's travel while dragging the drawer open or shut.
 	@State private var drag: CGFloat = 0
@@ -52,14 +51,6 @@ struct HomeDrawer<Content: View, Drawer: View>: View {
 				if enabled {
 					drawer
 						.frame(width: canPin ? sidebar : width)
-						.overlay(alignment: .trailing) {
-							if pinned {
-								Rectangle()
-									.fill(Theme.line)
-									.frame(width: 1 / max(displayScale, 1))
-									.ignoresSafeArea()
-							}
-						}
 						.offset(x: canPin ? (router.sidebarVisible ? 0 : -sidebar) : (progress - 1) * width)
 						.allowsHitTesting(pinned || open)
 						.accessibilityHidden(!pinned && !open)

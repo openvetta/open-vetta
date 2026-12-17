@@ -80,11 +80,15 @@ struct NewSessionView: View {
 	private var welcome: some View {
 		let cards = TaskBoard.cards(model.sessions, conversationCwd: model.conversationCwd)
 		return VStack(alignment: .leading, spacing: 0) {
-			if isRegular { Spacer(minLength: 24) }
+			if isRegular { Spacer(minLength: 28) }
 			VStack(alignment: isRegular ? .center : .leading, spacing: 0) {
 				if isRegular {
-					brandBadge
-						.padding(.bottom, 22)
+					Image("VettaMark")
+						.resizable()
+						.scaledToFit()
+						.frame(width: 44, height: 44)
+						.padding(.bottom, 20)
+						.accessibilityHidden(true)
 				} else if cards.isEmpty {
 					// With nothing on the board the avatar has no header to sit in; it greets from the top.
 					// Asleep only once the link has failed, not while the first connect is under way.
@@ -93,17 +97,17 @@ struct NewSessionView: View {
 				}
 				greeting
 				locationMenu
-					.padding(.top, isRegular ? 20 : 18)
+					.padding(.top, isRegular ? 14 : 18)
 			}
 			.frame(maxWidth: .infinity, alignment: isRegular ? .center : .leading)
 			.background {
 				if isRegular {
 					PixelDissolveAura()
-						.frame(width: 520, height: 300)
+						.frame(width: 680, height: 360)
 						.allowsHitTesting(false)
 				}
 			}
-			Spacer(minLength: 24)
+			Spacer(minLength: 28)
 			// Typing is about the new session; the board steps aside for the keyboard.
 			if !keyboardUp {
 				BoardSummary(cards: cards, avatarAsleep: offline)
@@ -140,26 +144,19 @@ struct NewSessionView: View {
 		}
 	}
 
-	/// Refined editorial greeting: on iPad regular widths, a quiet tracked eyebrow over a
-	/// crisp luminous display headline; on compact widths, the original two-line stack.
+	/// Quiet, borderless editorial greeting on regular iPad widths; two-line gradient stack on compact widths.
 	@ViewBuilder
 	private var greeting: some View {
 		if isRegular {
 			VStack(alignment: .center, spacing: 8) {
 				Text(L10n.NewSession.greeting)
-					.font(.system(size: 18, weight: .medium))
-					.tracking(0.6)
+					.font(.system(size: 16, weight: .regular))
+					.tracking(1.2)
 					.foregroundStyle(Theme.dim)
 				Text(L10n.NewSession.subtitle)
-					.font(.system(size: 38, weight: .semibold))
-					.tracking(-0.8)
-					.foregroundStyle(
-						LinearGradient(
-							colors: [Theme.ink, Theme.greetingEnd],
-							startPoint: .leading,
-							endPoint: .trailing
-						)
-					)
+					.font(.system(size: 36, weight: .medium))
+					.tracking(-0.6)
+					.foregroundStyle(Theme.ink)
 			}
 			.multilineTextAlignment(.center)
 			.accessibilityElement(children: .combine)
@@ -176,32 +173,6 @@ struct NewSessionView: View {
 			.accessibilityElement(children: .combine)
 			.accessibilityAddTraits(.isHeader)
 		}
-	}
-
-	/// Vetta glitch-V mark seated on a subtle top-lit rounded-square pedestal.
-	private var brandBadge: some View {
-		ZStack {
-			RoundedRectangle(cornerRadius: 18, style: .continuous)
-				.fill(Theme.card.opacity(0.92))
-				.overlay {
-					RoundedRectangle(cornerRadius: 18, style: .continuous)
-						.strokeBorder(
-							LinearGradient(
-								colors: [Color.white.opacity(0.18), Color(red: 47 / 255, green: 116 / 255, blue: 255 / 255).opacity(0.28), Theme.line.opacity(0.4)],
-								startPoint: .topLeading,
-								endPoint: .bottomTrailing
-							),
-							lineWidth: 1
-						)
-				}
-				.shadow(color: Color(red: 47 / 255, green: 116 / 255, blue: 255 / 255).opacity(0.18), radius: 22, y: 6)
-			Image("VettaMark")
-				.resizable()
-				.scaledToFit()
-				.frame(width: 38, height: 38)
-		}
-		.frame(width: 62, height: 62)
-		.accessibilityHidden(true)
 	}
 
 	private var modelMenu: some View {
@@ -226,10 +197,23 @@ struct NewSessionView: View {
 
 	private var locationMenu: some View {
 		let name = targetName
-		return Button { pickingProject = true } label: {
-			MenuChip(symbol: target.projectCwd == nil ? "bubble.left" : "folder", text: name)
+		return Group {
+			if isRegular {
+				Button { pickingProject = true } label: {
+					MenuChip(symbol: target.projectCwd == nil ? "bubble.left" : "folder", text: name)
+						.foregroundStyle(Theme.dim)
+						.padding(.horizontal, 12)
+						.padding(.vertical, 6)
+						.contentShape(.rect)
+				}
+				.buttonStyle(.plain)
+			} else {
+				Button { pickingProject = true } label: {
+					MenuChip(symbol: target.projectCwd == nil ? "bubble.left" : "folder", text: name)
+				}
+				.buttonStyle(.glass)
+			}
 		}
-		.buttonStyle(.glass)
 		.accessibilityLabel(L10n.NewSession.location)
 		.accessibilityValue(name)
 		.accessibilityIdentifier("newSession.location")
@@ -295,9 +279,8 @@ private struct MenuChip: View {
 	}
 }
 
-/// Compact, restrained pixel-dissolve aura anchored directly behind the iPad greeting hero.
-/// Uses a 4x4 ordered Bayer dither matrix on a fine micro-grid so the blue glow dissolves
-/// cleanly into structured pixels without visual noise or spilling across the canvas.
+/// Whisper-quiet, seamless pixel-dissolve mist behind the iPad greeting hero.
+/// Fades completely into `Theme.page` with no visible halo boundary.
 private struct PixelDissolveAura: View {
 	@Environment(\.colorScheme) private var colorScheme
 	@Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -315,24 +298,24 @@ private struct PixelDissolveAura: View {
 		ZStack {
 			RadialGradient(
 				stops: [
-					.init(color: Color(red: 47 / 255, green: 116 / 255, blue: 255 / 255).opacity(dark ? 0.14 : 0.08), location: 0),
-					.init(color: Theme.welcomeViolet.opacity(dark ? 0.06 : 0.04), location: 0.45),
+					.init(color: Color(red: 47 / 255, green: 116 / 255, blue: 255 / 255).opacity(dark ? 0.08 : 0.05), location: 0),
+					.init(color: Color(red: 47 / 255, green: 116 / 255, blue: 255 / 255).opacity(dark ? 0.03 : 0.02), location: 0.45),
 					.init(color: .clear, location: 1),
 				],
-				center: UnitPoint(x: 0.5, y: 0.44),
+				center: UnitPoint(x: 0.5, y: 0.45),
 				startRadius: 0,
-				endRadius: 210
+				endRadius: 160
 			)
 			Canvas { context, size in
-				let step: CGFloat = 8
-				let pixel: CGFloat = 3.5
+				let step: CGFloat = 10
+				let pixel: CGFloat = 2.5
 				let cx = size.width * 0.5
-				let cy = size.height * 0.44
-				let rx = size.width * 0.46
-				let ry = size.height * 0.44
+				let cy = size.height * 0.42
+				let rx = size.width * 0.42
+				let ry = size.height * 0.42
 				let cols = Int(ceil(size.width / step))
 				let rows = Int(ceil(size.height / step))
-				let opacityScale: Double = dark ? 1.0 : 0.65
+				let opacityScale: Double = dark ? 1.0 : 0.6
 
 				for row in 0 ..< rows {
 					let y = CGFloat(row) * step + step * 0.5
@@ -342,21 +325,15 @@ private struct PixelDissolveAura: View {
 						let x = CGFloat(col) * step + step * 0.5
 						let dx = (x - cx) / rx
 						let dist = hypot(dx, dy)
-						guard dist < 0.92 else { continue }
+						guard dist < 0.85 else { continue }
 
-						// Soft radial falloff quantized through the 4x4 Bayer matrix for ordered pixel dissolve.
-						let strength = pow(max(0, 1.0 - dist / 0.92), 2.1)
+						let strength = pow(max(0, 1.0 - dist / 0.85), 2.4)
 						let threshold = (bayerRow[col & 3] + 0.5) / 16.0
-						guard strength > threshold * 0.72 else { continue }
+						guard strength > threshold * 0.65 else { continue }
 
-						let alpha = min(0.18, (0.04 + 0.16 * strength)) * opacityScale
-						let violet = min(1, max(0, dist * 0.7))
-						let r = (47.0 + (123.0 - 47.0) * violet) / 255.0
-						let g = (116.0 + (77.0 - 116.0) * violet) / 255.0
-						let b = (255.0 + (219.0 - 255.0) * violet) / 255.0
-
+						let alpha = (0.02 + 0.11 * strength) * opacityScale
 						let rect = CGRect(x: x - pixel * 0.5, y: y - pixel * 0.5, width: pixel, height: pixel)
-						context.fill(Path(rect), with: .color(Color(red: r, green: g, blue: b).opacity(alpha)))
+						context.fill(Path(rect), with: .color(Color(red: 47 / 255, green: 116 / 255, blue: 255 / 255).opacity(alpha)))
 					}
 				}
 			}
