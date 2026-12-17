@@ -5,7 +5,6 @@ struct SessionView: View {
 	let sessionId: String
 	@Environment(AppModel.self) private var model
 	@Environment(Router.self) private var router
-	@Environment(\.homeBeside) private var homeBeside
 	@State private var draft = PromptDraft()
 	@State private var pageWidth: CGFloat = 0
 	@State private var renaming = false
@@ -223,12 +222,10 @@ struct SessionView: View {
 		.navigationBarTitleDisplayMode(.inline)
 		// The composer takes the bottom edge; a tab bar under it would stack two glass bars.
 		.toolbar {
-			if !homeBeside {
-				ToolbarItem(placement: .topBarLeading) { DrawerButton() }
-			}
+			ToolbarItem(placement: .topBarLeading) { DrawerButton() }
 			// Beside the drawer button rather than centred, so a long title gets the width the buttons leave.
 			ToolbarItem(placement: .topBarLeading) {
-				ModelMenu(sessionId: id, busy: active || starting, pageWidth: pageWidth, hasDrawerButton: !homeBeside)
+				ModelMenu(sessionId: id, busy: active || starting, pageWidth: pageWidth, hasDrawerButton: true)
 			}
 			.sharedBackgroundVisibility(.hidden)
 			ToolbarItemGroup(placement: .topBarTrailing) {
@@ -517,7 +514,6 @@ private struct ModelMenu: View {
 struct RemovedWorktreeView: View {
 	let sessionId: String
 	@Environment(AppModel.self) private var model
-	@Environment(\.homeBeside) private var homeBeside
 	@State private var deleting = false
 
 	var body: some View {
@@ -541,9 +537,7 @@ struct RemovedWorktreeView: View {
 		.navigationTitle(model.session(sessionId)?.title ?? "")
 		.navigationBarTitleDisplayMode(.inline)
 		.toolbar {
-			if !homeBeside {
-				ToolbarItem(placement: .topBarLeading) { DrawerButton() }
-			}
+			ToolbarItem(placement: .topBarLeading) { DrawerButton() }
 		}
 	}
 }

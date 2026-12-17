@@ -6,7 +6,6 @@ import VettaKit
 struct NewSessionView: View {
 	@Environment(AppModel.self) private var model
 	@Environment(Router.self) private var router
-	@Environment(\.homeBeside) private var homeBeside
 	/// Where the session starts: a project, or a workspace's conversations.
 	@State private var target: SessionTarget
 	/// Empty keeps the desktop's default model and thinking level.
@@ -44,9 +43,7 @@ struct NewSessionView: View {
 		.toolbarBackground(.hidden, for: .navigationBar)
 		.toolbar {
 			if model.paired {
-				if !homeBeside {
-					ToolbarItem(placement: .topBarLeading) { DrawerButton() }
-				}
+				ToolbarItem(placement: .topBarLeading) { DrawerButton() }
 				// Where the chat keeps its model, so both pages switch it in the same place.
 				ToolbarItem(placement: .topBarLeading) { modelMenu }
 					.sharedBackgroundVisibility(.hidden)
@@ -150,7 +147,7 @@ struct NewSessionView: View {
 		return Button { pickingModel = true } label: {
 			ModelTitle(title: L10n.NewSession.title, detail: text, online: model.online, picks: !options.isEmpty)
 				// A toolbar item only gets its ideal width; claim what the leading buttons leave.
-				.frame(width: CGFloat(AdaptiveLayout.toolbarTitleWidth(pageWidth: pageWidth, hasDrawerButton: !homeBeside, trailingSlots: 0)), alignment: .leading)
+				.frame(width: CGFloat(AdaptiveLayout.toolbarTitleWidth(pageWidth: pageWidth, hasDrawerButton: true, trailingSlots: 0)), alignment: .leading)
 		}
 		.buttonStyle(.plain)
 		// A kept list can still be browsed offline; the sheet waits for one that is on its way.

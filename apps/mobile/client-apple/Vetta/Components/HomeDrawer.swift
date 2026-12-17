@@ -23,56 +23,57 @@ struct HomeDrawer<Content: View, Drawer: View>: View {
 	var body: some View {
 		GeometryReader { proxy in
 			let width = proxy.size.width
-			let beside = AdaptiveLayout.showsSidebarBeside(windowWidth: width, paired: enabled)
+			let canPin = AdaptiveLayout.showsSidebarBeside(windowWidth: width, paired: enabled)
+			let pinned = canPin && router.sidebarVisible
 			let sidebar = CGFloat(AdaptiveLayout.sidebarWidth(for: width))
 			let base: CGFloat = router.drawerOpen ? 1 : 0
-			let progress: CGFloat = beside ? 0 : (width > 0 ? min(max(base + drag / width, 0), 1) : base)
-			let open = !beside && router.drawerOpen
+			let progress: CGFloat = canPin ? 0 : (width > 0 ? min(max(base + drag / width, 0), 1) : base)
+			let open = !canPin && router.drawerOpen
 			ZStack(alignment: .leading) {
 				content
-					.frame(width: beside ? max(0, width - sidebar) : width)
+					.frame(width: pinned ? max(0, width - sidebar) : width)
 					.overlay {
-						if !beside {
+						if !canPin {
 							Color.black.opacity(0.3 * progress)
 								.ignoresSafeArea()
 								.allowsHitTesting(false)
 						}
 					}
-					.offset(x: beside ? sidebar : progress * width * 0.25)
-					.allowsHitTesting(beside || !open)
+					.offset(x: pinned ? sidebar : (canPin ? 0 : progress * width * 0.25))
+					.allowsHitTesting(canPin || !open)
 					.accessibilityHidden(open)
 					.gesture(DrawerPan(
 						opens: true,
-						canBegin: { !beside && enabled && !router.drawerOpen },
+						canBegin: { !canPin && enabled && !router.drawerOpen },
 						onChange: { drag = max(0, $0) },
-						onEnd: { settle(translation: $0, velocity: $1, width: width, beside: beside) }
+						onEnd: { settle(translation: $0, velocity: $1, width: width, beside: canPin) }
 					))
 				if enabled {
 					drawer
-						.frame(width: beside ? sidebar : width)
+						.frame(width: canPin ? sidebar : width)
 						.overlay(alignment: .trailing) {
-							if beside {
+							if pinned {
 								Rectangle()
 									.fill(Theme.line)
 									.frame(width: 1 / max(displayScale, 1))
 									.ignoresSafeArea()
 							}
 						}
-						.offset(x: beside ? 0 : (progress - 1) * width)
-						.allowsHitTesting(beside || open)
-						.accessibilityHidden(!beside && !open)
-						.accessibilityAction(.escape) { if !beside { router.closeDrawer() } }
+						.offset(x: canPin ? (router.sidebarVisible ? 0 : -sidebar) : (progress - 1) * width)
+						.allowsHitTesting(pinned || open)
+						.accessibilityHidden(!pinned && !open)
+						.accessibilityAction(.escape) { if !canPin { router.closeDrawer() } }
 						.gesture(DrawerPan(
 							opens: false,
-							canBegin: { !beside && router.drawerOpen && router.path.isEmpty },
+							canBegin: { !canPin && router.drawerOpen && router.path.isEmpty },
 							onChange: { drag = min(0, $0) },
-							onEnd: { settle(translation: $0, velocity: $1, width: width, beside: beside) }
+							onEnd: { settle(translation: $0, velocity: $1, width: width, beside: canPin) }
 						))
 				}
 			}
 			.frame(width: width, height: proxy.size.height, alignment: .leading)
-			.environment(\.homeBeside, beside)
-			.onChange(of: beside, initial: true) { _, isBeside in
+			.environment(\.homeBeside, canPin)
+			.onChange(of: canPin, initial: true) { _, isBeside in
 				router.homeBeside = isBeside
 				if isBeside {
 					drag = 0
@@ -94,18 +95,21 @@ struct HomeDrawer<Content: View, Drawer: View>: View {
 	}
 }
 
-/// Opens Home from the slot's top-left corner.
+/// Opens Home from the slot's top-left corner, or toggles the pinned sidebar on wide iPad windows.
 struct DrawerButton: View {
 	@Environment(Router.self) private var router
+	@Environment(\.homeBeside) private var homeBeside
 
 	var body: some View {
-		Button {
+		Button(L10n.Home.title, systemImage: homeBeside ? "sidebar.left" : "line.3.horizontal") {
 			tapHaptic()
-			router.openDrawer()
-		} label: {
-			Image(systemName: "line.3.horizontal")
+			if homeBeside {
+				router.toggleSidebar()
+			} else {
+				router.openDrawer()
+			}
 		}
-		.accessibilityLabel(L10n.Home.title)
+		.id(homeBeside)
 		.accessibilityIdentifier("drawer.open")
 	}
 }

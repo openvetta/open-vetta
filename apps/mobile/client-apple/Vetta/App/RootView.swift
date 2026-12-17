@@ -24,6 +24,8 @@ final class Router {
 	var drawerOpen = false
 	/// Updated by `HomeDrawer` when the window is wide enough to pin Home beside the slot.
 	var homeBeside = false
+	/// Whether the pinned sidebar is currently visible on wide windows; defaults to pinned.
+	var sidebarVisible = true
 	/// The pairing screen, opened on purpose from an empty state or Settings.
 	var showPairing = false
 	/// The task board, a sheet over whatever is showing.
@@ -35,9 +37,17 @@ final class Router {
 	var failedStart: NewSessionStart?
 
 	func openDrawer() {
-		guard !homeBeside else { return }
+		if homeBeside {
+			withAnimation(.snappy) { sidebarVisible = true }
+			return
+		}
 		dismissKeyboard()
 		withAnimation(.snappy) { drawerOpen = true }
+	}
+
+	func toggleSidebar() {
+		guard homeBeside else { return }
+		withAnimation(.snappy) { sidebarVisible.toggle() }
 	}
 
 	func closeDrawer() {
@@ -149,6 +159,8 @@ struct RootView: View {
 						.keyboardShortcut("n", modifiers: .command)
 					Button("") { router.openSettings() }
 						.keyboardShortcut(",", modifiers: .command)
+					Button("") { router.toggleSidebar() }
+						.keyboardShortcut("s", modifiers: [.command, .control])
 				}
 				.opacity(0)
 				.allowsHitTesting(false)
