@@ -286,8 +286,9 @@ export function NewSessionWorktreeSelector({
 						type="button"
 						aria-label={branchTriggerLabel}
 						title={branchTriggerLabel}
+						// 不加 min-w-0：最窄只收到「图标 + 箭头」，再窄也不会让内容溢出底色、压到旁边的胶囊。
 						className={cn(
-							"no-drag flex h-7 max-w-[11rem] min-w-0 shrink items-center gap-1.5 rounded-lg px-2.5 text-[12px] font-medium transition-colors disabled:pointer-events-none disabled:opacity-60",
+							"no-drag flex h-7 max-w-[11rem] shrink items-center gap-1.5 rounded-lg px-2.5 text-[12px] font-medium transition-colors disabled:pointer-events-none disabled:opacity-60",
 							worktreeEnabled
 								? "bg-primary/10 text-primary hover:bg-primary/15 data-[state=open]:bg-primary/15"
 								: "bg-muted text-muted-foreground hover:bg-accent hover:text-foreground data-[state=open]:bg-accent data-[state=open]:text-foreground dark:bg-card dark:data-[state=open]:bg-accent",
@@ -295,8 +296,13 @@ export function NewSessionWorktreeSelector({
 						)}
 					>
 						<span className={cn(TRIGGER_ICON_CLASS[trigger.icon], "h-3.5 w-3.5 shrink-0")} aria-hidden />
-						<span className="min-w-0 truncate">{trigger.text}</span>
-						{triggerBadge ? <span className="shrink-0 text-[11px] opacity-75">{triggerBadge}</span> : null}
+						{/* minmax(0,auto) 让文字不计入按钮的最小宽度；分支名与徽标同属一段截断，挤压时徽标先被截掉。 */}
+						<span className="grid grid-cols-[minmax(0,auto)]">
+							<span className="truncate">
+								{trigger.text}
+								{triggerBadge ? <span className="ml-1.5 text-[11px] opacity-75">{triggerBadge}</span> : null}
+							</span>
+						</span>
 						<span className="icon-[solar--alt-arrow-down-linear] h-3 w-3 shrink-0 opacity-60" aria-hidden />
 					</button>
 				</DropdownMenuTrigger>

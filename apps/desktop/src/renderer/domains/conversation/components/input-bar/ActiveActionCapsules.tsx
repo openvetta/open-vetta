@@ -20,6 +20,9 @@ export interface ActiveActionCapsulesProps {
 /** 图标最多摞 4 格；超出时最后一格换成 `+n`，因此实际露脸的图标只有 3 个。 */
 const MAX_STACK = 4;
 
+/** minmax(0,auto) 让名称不计入胶囊的最小宽度：工具栏挤压时先截断名称，图标始终完整。 */
+const LABEL_FIT_CLASS = "hidden grid-cols-[minmax(0,auto)] @[22rem]:grid";
+
 const SOFT = { duration: 0.16, ease: [0.22, 0.61, 0.36, 1] as const };
 const POP = { type: "spring" as const, stiffness: 520, damping: 34, mass: 0.7 };
 
@@ -27,9 +30,10 @@ const POP = { type: "spring" as const, stiffness: 520, damping: 34, mass: 0.7 };
  * 与执行模式（权限/沙箱）对齐的尺寸：h-7 / rounded-lg / 正文色。
  * 但底色常驻（不是 hover 才上）——它表示的是「已激活」这个持续状态，
  * 全透明时和旁边的普通工具栏按钮分不出来。
+ * 不加 min-w-0：最窄收到只剩图标，名称由 LABEL_FIT_CLASS 先截断，不会被压到图标也看不全。
  */
 const CAPSULE_CLASS =
-	"group flex h-7 min-w-0 shrink items-center gap-1 rounded-lg bg-accent/60 px-1.5 text-[12px] font-medium text-foreground transition-colors hover:bg-accent @[22rem]:gap-1.5 @[22rem]:px-2";
+	"group flex h-7 shrink items-center gap-1 rounded-lg bg-accent/60 px-1.5 text-[12px] font-medium text-foreground transition-colors hover:bg-accent @[22rem]:gap-1.5 @[22rem]:px-2";
 
 /**
  * 已激活的 input action（知识检索、插件开关）在工具栏里的常驻提示，
@@ -49,7 +53,7 @@ export function ActiveActionCapsules({
 }: ActiveActionCapsulesProps): JSX.Element | null {
 	if (items.length === 0) return null;
 	return (
-		<div className="flex min-w-0 shrink items-center gap-0.5 overflow-hidden">
+		<div className="flex shrink items-center gap-0.5">
 			{items.length === 1 && items[0] ? (
 				<SingleCapsule item={items[0]} removeHint={removeHint} />
 			) : (
@@ -85,7 +89,9 @@ function SingleCapsule({
 				<span className="icon-[solar--close-circle-linear] absolute inset-0 h-3.5 w-3.5 opacity-0 transition-opacity group-hover:opacity-100" />
 			</button>
 			{/* 与执行模式一致：窄容器只留图标，名称仍可由 title 悬停查看 */}
-			<span className="hidden min-w-0 max-w-[6rem] truncate @[22rem]:inline">{item.label}</span>
+			<span className={LABEL_FIT_CLASS}>
+				<span className="max-w-[6rem] truncate">{item.label}</span>
+			</span>
 		</motion.div>
 	);
 }
@@ -147,7 +153,9 @@ function GroupedCapsule({
 							</motion.span>
 						)}
 					</span>
-					<span className="hidden min-w-0 truncate @[22rem]:inline">{groupLabel(items.length)}</span>
+					<span className={LABEL_FIT_CLASS}>
+						<span className="truncate">{groupLabel(items.length)}</span>
+					</span>
 				</motion.button>
 			</PopoverTrigger>
 			<AnimatePresence>

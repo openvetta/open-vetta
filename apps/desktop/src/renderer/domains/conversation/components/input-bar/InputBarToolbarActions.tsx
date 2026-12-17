@@ -54,8 +54,10 @@ export function InputBarLeadingActions({
 				<InputBarMention model={model.routing} disabled={!model.hasSession} visible={!slashOpen} />
 			) : null}
 			{leadingVisible ? (
+				// 不加 min-w-0：槽里的控件自己声明最窄形态（如分支 chip 只剩图标），
+				// 槽再往下压只会让它们溢出、盖到右侧的胶囊上。
 				<div
-					className="flex min-w-0 shrink items-center gap-0.5 empty:hidden"
+					className="flex shrink items-center gap-0.5 empty:hidden"
 					data-input-bar-leading-slot="true"
 				>
 					{leading}
