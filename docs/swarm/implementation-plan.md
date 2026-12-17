@@ -58,6 +58,7 @@
 | 子会话记录每次全量刷新 | 主进程 `apps/desktop/src/main/ipc/session.ts` 的 `VIEWER_SUBSCRIBE`；读取端 `packages/runtime-node/src/conversation/file-conversation-session-services.ts` 的 `FileConversationRuntimeSessionFileHistoryReader`（每次追加后重新投影整份历史）；渲染端 `apps/desktop/src/renderer/domains/activity-panel/hooks/useWorkflowTabPanelModel.ts`（每次 `fullHistoryToChat` 整份转换） | 只推送新增的记录，渲染端只转换新增部分；发送字节数不随记录长度增长 |
 | 主进程同步文件读写 | 同上读取端的 `statSync` / `readFileSync` / `readSync` | 热路径改为异步 |
 | 渲染进程全局大 Map | `apps/desktop/src/renderer/shared/store/subagents-atoms.ts` 的 `subagentsBySessionAtom` | 按会话拆分订阅，一个会话的更新不让其他会话的组件重渲染；更新按帧合并 |
+| 每次模型调用都对整份上下文估算 token、做缓存诊断（0a profile 中最大的两项，见 [perf-baseline.md](perf-baseline.md#瓶颈在哪)） | `packages/coding-agent/src/compaction/token-policy.ts`、`packages/runtime-core/src/context-composition/`、`packages/ai/src/protocol/prompt-cache-diagnostics.ts` | 第 2 阶段压测仍显著时改为按消息缓存的增量计算；工蜂只拿简报后先复测再决定 |
 | 子代理复制整份父会话历史 | `packages/coding-agent/src/composition/subagent/runtime.ts` 的 `shouldForkParentContext` 与工作流类型 `contextPolicy: { mode: "full" }` | 不在本阶段改工作流行为；第 2 阶段的工蜂一律只拿简报 |
 
 **验收**：
