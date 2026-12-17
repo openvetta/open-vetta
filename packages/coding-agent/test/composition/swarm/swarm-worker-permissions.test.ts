@@ -207,3 +207,46 @@ describe("read-only workers and verifiers", () => {
 		expect(existsSync(join(harness.workspace, "README.md"))).toBe(true);
 	});
 });
+
+describe("dangerous command flags", () => {
+	const flags = ["--skip-checks"];
+
+	it(
+		"are refused in full-access mode, matched as whole arguments, for workers and the coordinator",
+		{
+			timeout: 60_000,
+		},
+		async () => {
+			const { results } = await runSteps(
+				[
+					{
+						name: "alpha",
+						kind: "general",
+						steps: [
+							bash("echo kept --skip-checks-later"),
+							bash('echo "--skip-checks"'),
+							bash("echo x --skip-checks=1"),
+						],
+					},
+				],
+				{ executionMode: "full-access", dangerousCommandFlags: flags, coordinatorStep: bash("ls --skip-checks") },
+			);
+
+			const [similar, quoted, valued] = results.get("alpha") ?? [];
+			expect(similar).toContain("kept --skip-checks-later");
+			expect(quoted).toContain("sandbox mode");
+			expect(valued).toContain("sandbox mode");
+			expect(results.get("coordinator")?.[0]).toContain("--skip-checks");
+			expect(results.get("coordinator")?.[0]).toContain("sandbox mode");
+		},
+	);
+
+	it.skipIf(!canRunSeatbelt)("are left to the OS sandbox in sandbox mode", { timeout: 60_000 }, async () => {
+		const { results } = await runSteps(
+			[{ name: "alpha", kind: "general", steps: [bash("echo ran --skip-checks")] }],
+			{ executionMode: "sandbox", dangerousCommandFlags: flags },
+		);
+
+		expect(results.get("alpha")?.[0]).toContain("ran --skip-checks");
+	});
+});

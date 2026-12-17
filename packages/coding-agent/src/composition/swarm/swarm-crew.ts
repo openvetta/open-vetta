@@ -255,7 +255,7 @@ export class SwarmCrew {
 			: this.options.parent;
 		const todos = this.pendingTodos.get(name);
 		this.pendingTodos.delete(name);
-		const { coordinatorCwd, readClaims } = this.options;
+		const { coordinatorCwd, settings, readClaims } = this.options;
 		const claims =
 			workspace.kind === "claims"
 				? { cwd: coordinatorCwd, allows: (path: string) => readClaims().allows(name, path) }
@@ -289,6 +289,8 @@ export class SwarmCrew {
 			deniedToolNames: SWARM_WORKER_DENIED_TOOL_NAMES,
 			toolInterceptor: createSwarmWorkerToolGate({
 				kind: member.kind,
+				executionMode: parent.readExecutionPolicy().executionMode,
+				dangerousCommandFlags: settings.dangerousCommandFlags,
 				...(claims ? { claims } : {}),
 			}),
 			...(sandboxScope.writableRoots ? { sandboxScope } : {}),

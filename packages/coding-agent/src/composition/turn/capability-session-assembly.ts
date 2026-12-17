@@ -344,6 +344,15 @@ export async function createCodingAgentTurnCapabilitySessionAssembly(
 		...(options.session.toolInterceptor
 			? [{ sourceId: "session", localId: "opener-gate", value: options.session.toolInterceptor }]
 			: []),
+		...(swarmRuntime
+			? [
+					{
+						sourceId: "swarm",
+						localId: "dangerous-command-flags",
+						value: swarmRuntime.createCoordinatorCommandGate(() => options.executionRuntime.readMode()),
+					},
+				]
+			: []),
 	];
 	const registerLiveGates = (catalog: DynamicContributionCatalog<CodingAgentToolInterceptor>, revision: string) => {
 		for (const gate of liveGates) {

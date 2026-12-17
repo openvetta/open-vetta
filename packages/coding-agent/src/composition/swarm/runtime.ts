@@ -3,6 +3,7 @@ import type {
 	ConversationDocument,
 	RuntimeDocumentParticipant,
 	RuntimeDocumentParticipantContext,
+	SessionExecutionMode,
 } from "@vetta/runtime-core";
 import type { RuntimeToolDefinition, StoredSessionEvent } from "@vetta/runtime-core/kernel";
 import { WriteClaims } from "@vetta/runtime-node/working-copy";
@@ -42,9 +43,11 @@ import {
 	swarmId as toSwarmId,
 	unlandedMembers,
 } from "@vetta/runtime-swarm";
+import type { CodingAgentToolInterceptor } from "../../interception/tool/contracts.js";
 import type { SwarmSessionSettings } from "../../profiles/index.js";
 import type { CodingAgentSwarmHostPort } from "../contracts/index.js";
 import type { CodingAgentChildSessionParent } from "../subagent/child-session.js";
+import { createDangerousCommandFlagInterceptor } from "./dangerous-command-flags.js";
 import { SwarmCrew } from "./swarm-crew.js";
 import type { SwarmKernelAccess } from "./swarm-kernel-access.js";
 import { SwarmLandings } from "./swarm-landings.js";
@@ -181,6 +184,17 @@ export class CodingAgentSwarmRuntime implements RuntimeDocumentParticipant {
 	/** Workers that have not retired make this session a read-only coordinator. */
 	isCoordinatorActive(): boolean {
 		return isCoordinatorReadOnly(this.state);
+	}
+
+	/**
+	 * The coordinator's own check while its swarm runs: in full-access mode no command may pass a
+	 * flag from the user's dangerous-flag list, the same rule its workers follow.
+	 */
+	createCoordinatorCommandGate(readExecutionMode: () => SessionExecutionMode): CodingAgentToolInterceptor {
+		return createDangerousCommandFlagInterceptor({
+			flags: this.options.settings.dangerousCommandFlags,
+			readExecutionMode: () => (this.isCoordinatorActive() ? readExecutionMode() : undefined),
+		});
 	}
 
 	/** `swarm_spawn` is always offered; the other coordinator tools only while a swarm is on. */
