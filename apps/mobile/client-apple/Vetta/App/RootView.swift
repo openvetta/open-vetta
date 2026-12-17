@@ -30,8 +30,12 @@ final class Router {
 	var showPairing = false
 	/// The task board, a sheet over whatever is showing.
 	var showBoard = false
+	/// Settings as a sheet on wide iPad windows, matching the task board.
+	var showSettings = false
 	/// The computer's screen, full screen over everything.
 	var showRemote = false
+	/// Deferred presentation triggered from inside the Settings sheet once it finishes dismissing.
+	private var afterSettings: (() -> Void)?
 
 	/// What New Session had when its start failed, put back when it reopens.
 	var failedStart: NewSessionStart?
@@ -56,20 +60,47 @@ final class Router {
 	}
 
 	func openSettings() {
+		dismissKeyboard()
 		showBoard = false
-		if path.last != .settings { path.append(.settings) }
-		openDrawer()
+		if homeBeside {
+			showSettings = true
+		} else {
+			if path.last != .settings { path.append(.settings) }
+			openDrawer()
+		}
+	}
+
+	func openPairing() {
+		dismissKeyboard()
+		if showSettings {
+			afterSettings = { [weak self] in self?.showPairing = true }
+			showSettings = false
+		} else {
+			showPairing = true
+		}
+	}
+
+	func settingsDismissed() {
+		let next = afterSettings
+		afterSettings = nil
+		next?()
 	}
 
 	func openBoard() {
 		dismissKeyboard()
+		showSettings = false
 		showBoard = true
 	}
 
 	func openRemote() {
 		dismissKeyboard()
 		showBoard = false
-		showRemote = true
+		if showSettings {
+			afterSettings = { [weak self] in self?.showRemote = true }
+			showSettings = false
+		} else {
+			showRemote = true
+		}
 	}
 
 	/// From the board to Home's whole list.
@@ -103,7 +134,9 @@ final class Router {
 			path.removeAll()
 			drawerOpen = false
 			showBoard = false
+			showSettings = false
 			showRemote = false
+			afterSettings = nil
 		}
 	}
 
@@ -111,6 +144,7 @@ final class Router {
 	private func fill(_ next: Slot) {
 		withoutAnimation { slot = next }
 		showBoard = false
+		showSettings = false
 		closeDrawer()
 	}
 
@@ -173,6 +207,10 @@ struct RootView: View {
 		}
 		.sheet(isPresented: $router.showBoard) {
 			TaskBoardSheet()
+				.environment(router)
+		}
+		.sheet(isPresented: $router.showSettings, onDismiss: { router.settingsDismissed() }) {
+			SettingsSheet()
 				.environment(router)
 		}
 		.fullScreenCover(isPresented: $router.showRemote) {

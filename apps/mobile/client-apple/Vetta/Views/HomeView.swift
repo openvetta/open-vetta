@@ -104,7 +104,7 @@ struct HomeView: View {
 					// Nothing to search until there is a session.
 					.disabled(model.sessions.isEmpty)
 					GlassCircleButton(symbol: "gearshape", size: 56, label: L10n.Settings.title, identifier: "home.settings") {
-						router.path.append(.settings)
+						router.openSettings()
 					}
 				}
 			}
