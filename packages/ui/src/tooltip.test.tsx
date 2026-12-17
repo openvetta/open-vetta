@@ -88,6 +88,18 @@ describe("Tooltip", () => {
 		expect(tip()?.querySelector("[data-slot=bubble-hairline]")?.getAttribute("class")).toContain("dark:hidden");
 	});
 
+	test("surfaceOpacity only overrides how much of the dark glass surface shows through", async () => {
+		const trigger = await mount(
+			<Tooltip content="hint" surfaceOpacity={0.95}>
+				<button type="button">t</button>
+			</Tooltip>,
+		);
+		await hover(trigger);
+		expect(tip()?.dataset.variant).toBe("glass");
+		expect(surface()?.style.getPropertyValue("--bubble-surface-mix")).toBe("95%");
+		expect(surface()?.className).toContain("var(--bubble-surface-mix,82%)");
+	});
+
 	test("blur on adds the backdrop blur; flat has no shadow; ghost draws no surface at all", async () => {
 		const glass = await mount(
 			<Tooltip content="hint" blur shape="pill">

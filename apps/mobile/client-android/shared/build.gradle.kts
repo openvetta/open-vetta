@@ -64,6 +64,7 @@ kotlin {
             implementation(libs.androidx.activity.compose)
             implementation(libs.androidx.core.ktx)
             implementation(libs.androidx.sqlite.framework)
+            implementation(libs.androidx.webkit)
             implementation(libs.webrtc.android)
             implementation(libs.androidx.camera.camera2)
             implementation(libs.androidx.camera.lifecycle)

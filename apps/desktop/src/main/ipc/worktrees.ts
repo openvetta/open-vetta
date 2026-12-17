@@ -5,6 +5,7 @@ import { handoffDesktopSession } from "../worktrees/worktree-handoff-host.js";
 import {
 	applyWorktreeToProject,
 	approveWorktreeSetup,
+	checkoutProjectBranch,
 	copyWorktreeSetupFiles,
 	createProjectWorktree,
 	createPullRequestWorktree,
@@ -37,6 +38,17 @@ function record(value: unknown): Record<string, unknown> {
 export function registerWorktreesIpc(webContents: WebContents): () => void {
 	const handlers: Record<string, (...args: unknown[]) => unknown> = {
 		[WORKTREES_CHANNELS.DESCRIBE_PROJECT]: (cwd) => describeProjectWorktrees(path(cwd, "projectCwd")),
+		[WORKTREES_CHANNELS.CHECKOUT_BRANCH]: (input) => {
+			const fields = record(input);
+			return checkoutProjectBranch({
+				projectCwd: path(fields.projectCwd, "projectCwd"),
+				branch: path(fields.branch, "branch"),
+				...(fields.create === true ? { create: true } : {}),
+				...(typeof fields.startPoint === "string" && fields.startPoint.trim()
+					? { startPoint: fields.startPoint }
+					: {}),
+			});
+		},
 		[WORKTREES_CHANNELS.CREATE]: (input) => {
 			const fields = record(input);
 			return createProjectWorktree({

@@ -71,6 +71,16 @@ export class RuntimeHostCatalogFacade {
 			await this.options.sessionOperations.renameSessionById(existing.sessionId, name);
 			return;
 		}
+		// 会话正在恢复（已持有 owner.lock、尚未注册进目录）时，直接走 catalog 会因
+		// 重复获取所有权锁而失败；等这次创建完成后再按活动 Session 改名。
+		const pending = this.options.sessionLifecycle.pendingCreationByPath(sessionPath);
+		if (pending) {
+			const created = await pending.catch(() => undefined);
+			if (created) {
+				await this.options.sessionOperations.renameSessionById(created.sessionId, name);
+				return;
+			}
+		}
 		await this.requireCatalog().renameSession(sessionPath, name);
 	}
 

@@ -173,6 +173,9 @@
 			"new": "New team",
 			"empty": "No teams yet; click to create one"
 		},
+		"archived": {
+			"title": "Archived"
+		},
 		"session": {
 			"forkedTooltip": "Forked from another session",
 			"untitledTeam": "New team conversation"
@@ -273,6 +276,8 @@
 		"rename": "Rename",
 		"pin": "Pin conversation",
 		"unpin": "Unpin",
+		"archive": "Archive",
+		"unarchive": "Unarchive",
 		"openArtifactDir": "Open artifact folder",
 		"delete": "Delete",
 		"tags": {
@@ -359,7 +364,7 @@
 		"worktrees": {
 			"title": "Worktrees",
 			"create": "New worktree",
-			"createDescription": "Created now, under ~/.vetta/worktrees.",
+			"createDescription": "Created now, in the repository's .vetta/worktrees.",
 			"empty": "No worktrees yet. Create one so a session can work in its own directory, apart from the project directory.",
 			"changed": "{{count}} uncommitted files",
 			"clean": "No uncommitted changes",

@@ -9,10 +9,12 @@ import { rememberBeforeApply } from "./worktree-apply-undo.js";
 import {
 	type Checkout,
 	contentId,
+	excludeNestedWorktrees,
 	git,
 	gitOk,
+	isManagedWorktree,
 	locate,
-	managedRoot,
+	newWorktreesDir,
 	notifyChanged,
 	readIfExists,
 	real,
@@ -33,7 +35,6 @@ import {
 	pullRequestBranch,
 	pullRequestFromApi,
 	pullRequestFromGh,
-	repoDirName,
 	sessionCwdInWorktree,
 	setupConfigHash,
 	suggestBranchName,
@@ -65,7 +66,7 @@ export { onWorktreesChanged } from "./worktree-git.js";
 
 /**
  * Git worktree sessions (ADR-0172): list a project's worktrees, create one
- * under `~/.vetta/worktrees/`, bind a session to it, set it up, carry its
+ * in the repository's `.vetta/worktrees/`, bind a session to it, set it up, carry its
  * changes back into the project directory, and remove it again.
  */
 
@@ -77,7 +78,7 @@ const SETUP_FILE = join(".vetta", "worktrees.json");
 export interface WorktreeOption {
 	path: string;
 	branch: string | null;
-	/** Created by Vetta under `~/.vetta/worktrees/`; only those are removed with their session. */
+	/** Created by Vetta (`isManagedWorktree`); only those are removed with their session. */
 	managed: boolean;
 	/** Where a session of this project runs in it. */
 	sessionCwd: string;
@@ -95,13 +96,12 @@ export interface ProjectWorktrees {
 }
 
 function optionsOf(checkout: Checkout): WorktreeOption[] {
-	const root = managedRoot();
 	return checkout.entries
 		.filter((entry) => entry.path !== checkout.toplevel)
 		.map((entry) => ({
 			path: entry.path,
 			branch: entry.branch,
-			managed: isInside(root, entry.path),
+			managed: isManagedWorktree(entry.path, checkout.main),
 			sessionCwd: sessionCwdInWorktree(checkout.toplevel, checkout.realProject, entry.path),
 		}));
 }
@@ -126,6 +126,36 @@ export async function describeProjectWorktrees(projectCwd: string): Promise<Proj
 		worktrees: optionsOf(checkout),
 		suggestedBranch: suggestBranchName(),
 	};
+}
+
+/**
+ * Switch the project directory to an existing local branch, or create and check
+ * out a new branch from `startPoint`. Refuses branches already checked out in
+ * another worktree so Git's single-checkout invariant stays clear.
+ */
+export async function checkoutProjectBranch(input: {
+	projectCwd: string;
+	branch: string;
+	create?: boolean;
+	startPoint?: string;
+}): Promise<{ branch: string }> {
+	const checkout = await locate(input.projectCwd);
+	if (!checkout) throw new Error("Not a Git repository");
+	const branch = input.branch.trim();
+	if (!branch || (await git(checkout.toplevel, ["check-ref-format", "--branch", branch])).code !== 0) {
+		throw new Error(`Invalid branch name: ${branch}`);
+	}
+	const elsewhere = checkout.entries.find((entry) => entry.path !== checkout.toplevel && entry.branch === branch);
+	if (elsewhere) {
+		throw new Error(`Branch '${branch}' is already checked out in another worktree: ${elsewhere.path}`);
+	}
+	if (input.create) {
+		await gitOk(checkout.toplevel, ["checkout", "-b", branch, input.startPoint?.trim() || "HEAD"]);
+	} else {
+		await gitOk(checkout.toplevel, ["checkout", branch]);
+	}
+	notifyChanged();
+	return { branch };
 }
 
 export interface CreatedWorktreeResult {
@@ -183,13 +213,14 @@ async function branchExists(repo: string, branch: string): Promise<boolean> {
 	return (await git(repo, ["show-ref", "--verify", "--quiet", `refs/heads/${branch}`])).code === 0;
 }
 
-/** Run `git worktree add` with `{path}` standing for a fresh directory under `~/.vetta/worktrees/`. */
+/** Run `git worktree add` with `{path}` standing for a fresh directory in `newWorktreesDir`. */
 async function addWorktree(
 	checkout: Checkout,
 	branch: string,
 	args: readonly string[],
 ): Promise<{ worktreePath: string; sessionCwd: string; startCommit: string }> {
-	const target = uniqueDir(join(managedRoot(), repoDirName(checkout.main), branchDirName(branch)));
+	const target = uniqueDir(join(newWorktreesDir(checkout), branchDirName(branch)));
+	if (!checkout.bareRepo) await excludeNestedWorktrees(checkout.main);
 	await mkdir(dirname(target), { recursive: true });
 	await gitOk(
 		checkout.main,
@@ -375,7 +406,7 @@ export async function describeSessionWorktree(sessionCwd: string): Promise<Sessi
 	return {
 		worktreePath: checkout.toplevel,
 		branch: entry?.branch ?? null,
-		managed: isInside(managedRoot(), checkout.toplevel),
+		managed: isManagedWorktree(checkout.toplevel, checkout.main),
 		dirty: status.code !== 0 || status.stdout.trim() !== "",
 		aheadCommits: await aheadOfProject(projectCwd, checkout.toplevel, entry?.head),
 		projectCwd,
@@ -408,7 +439,7 @@ export async function removeWorktree(
 	// Asked before the worktree goes: the check snapshots it.
 	const applied = await appliedStateOf(path);
 	const created = createdWorktree(path);
-	const kept = snapshot && isInside(managedRoot(), path);
+	const kept = snapshot && isManagedWorktree(path, checkout.main);
 	if (kept) await snapshotWorktree(path, created);
 	if (force) await discardWorktree(checkout.main, path);
 	else await gitOk(checkout.main, ["worktree", "remove", path]);

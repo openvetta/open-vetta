@@ -12,8 +12,15 @@ export function removedWorktreeOf(message: string): string | null {
 	return at < 0 ? null : message.slice(at + WORKTREE_REMOVED_ERROR.length).trim() || null;
 }
 
+/**
+ * Vetta 把仓库的 worktree 建在主检出的这个目录下（相对主检出），和仓库在同一块盘上，
+ * 依赖才能写时复制。更早的版本建在 `~/.vetta/worktrees/`，那里的照旧认。
+ */
+export const NESTED_WORKTREES_DIR = ".vetta/worktrees";
+
 export const WORKTREES_CHANNELS = {
 	DESCRIBE_PROJECT: "vetta:worktrees:describe-project",
+	CHECKOUT_BRANCH: "vetta:worktrees:checkout-branch",
 	CREATE: "vetta:worktrees:create",
 	DESCRIBE_SESSION: "vetta:worktrees:describe-session",
 	REMOVE: "vetta:worktrees:remove",
@@ -39,7 +46,7 @@ export const WORKTREES_CHANNELS = {
 export interface WorktreeOption {
 	readonly path: string;
 	readonly branch: string | null;
-	/** Vetta 在 `~/.vetta/worktrees/` 下建的；只有这些会随会话一起删除。 */
+	/** Vetta 建的（仓库的 `.vetta/worktrees/` 或旧版的 `~/.vetta/worktrees/` 下）；只有这些会随会话一起删除。 */
 	readonly managed: boolean;
 	/** 这个项目的会话在它里面的运行目录。 */
 	readonly sessionCwd: string;
@@ -59,6 +66,19 @@ export interface ProjectWorktrees {
 export interface CreatedWorktree {
 	readonly worktreePath: string;
 	readonly sessionCwd: string;
+	readonly branch: string;
+}
+
+/** 在项目目录里切换或新建并检出一个本地分支。 */
+export interface CheckoutBranchInput {
+	readonly projectCwd: string;
+	readonly branch: string;
+	/** true 时从 `startPoint` 新建该分支并检出。 */
+	readonly create?: boolean;
+	readonly startPoint?: string;
+}
+
+export interface CheckedOutBranch {
 	readonly branch: string;
 }
 

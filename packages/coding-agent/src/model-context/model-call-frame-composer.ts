@@ -291,7 +291,7 @@ export class CodingAgentModelCallFrameComposer implements ModelCallFrameComposer
 	): ReadonlyMap<string, RuntimeToolDefinition> {
 		const level = this.offeredCodemodeLevel(prepared.activation, prepared.override);
 		if (level === "off") return listed;
-		const callable = new Map(eligible);
+		const callable = new Map([...eligible].filter(([, tool]) => tool.presentsUi !== true));
 		callable.delete(CODEMODE_TOOL_NAME);
 		callable.delete(TOOL_SEARCH_TOOL_NAME);
 		const wrapped = this.options.wrapTools?.(callable, prepared.effectiveContext) ?? callable;

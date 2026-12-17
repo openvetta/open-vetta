@@ -45,12 +45,14 @@ describe("远程项目会话的资源发现", () => {
 		const agentDir = mkdtempSync(join(tmpdir(), "vetta-agent-dir-"));
 		const remotePath = toLoopbackRemotePath(remoteRoot);
 
-		const { resourceSource } = await createDesktopPromptRuntimeSources({
+		const sources = await createDesktopPromptRuntimeSources({
 			cwd: formatLoopbackProjectUri("build-01", remoteRoot),
 			agentDir,
 			sessionOptions: { includeAgentSkills: true },
 			runtimeSkillPaths: [],
 		} as never);
+		expect(sources.deferredResourceRefresh).toBe(true);
+		const { resourceSource } = sources;
 
 		const agentsFiles = resourceSource.getAgentsFiles().agentsFiles;
 		expect(agentsFiles.map((file) => file.content)).toContain("REMOTE-PROJECT-RULES\n");

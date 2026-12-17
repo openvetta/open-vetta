@@ -8,7 +8,7 @@ import { describe, expect, it, vi } from "vitest";
  * 结构等价的轻量实现（见 content-creation/test/canvas-project-menu.dom.test.tsx），
  * 这里沿用同一策略：菜单树的渲染与回调路由是被测对象，定位行为交给 radix。
  */
-vi.mock("@vetta-org/ui", () => ({
+const mockDropdown = vi.hoisted(() => () => ({
 	cn: (...classes: unknown[]) => classes.filter(Boolean).join(" "),
 	DropdownMenu: ({ children }: { children: ReactNode }) => <div>{children}</div>,
 	DropdownMenuTrigger: () => null,
@@ -27,6 +27,8 @@ vi.mock("@vetta-org/ui", () => ({
 	),
 	DropdownMenuSubContent: ({ children }: { children: ReactNode }) => <div role="menu">{children}</div>,
 }));
+vi.mock("@vetta-org/ui", mockDropdown);
+vi.mock("@vetta-org/ui/dropdown-menu", mockDropdown);
 
 const { SessionContextMenuView } = await import("@vetta-org/theme-ui/project");
 
@@ -141,5 +143,59 @@ describe("SessionContextMenuView", () => {
 		expect(screen.queryByRole("menuitem", { name: "Open folder" })).toBeNull();
 		expect(screen.queryByRole("menuitem", { name: "Rename" })).not.toBeNull();
 		expect(screen.queryByRole("menuitem", { name: "Pin" })).not.toBeNull();
+	});
+
+	it("renders archive action on active sessions and only unarchive/delete on archived sessions", () => {
+		const actions: string[] = [];
+		const onToggleArchive = () => actions.push("toggle-archive");
+		const onDelete = () => actions.push("delete");
+		const { rerender } = render(
+			<SessionContextMenuView
+				canDelete
+				canRename
+				labels={{ pin: "Pin", rename: "Rename", openInFolder: "Open folder", archive: "Archive", delete: "Delete" }}
+				onClose={vi.fn()}
+				onDelete={onDelete}
+				onOpenInFolder={vi.fn()}
+				onRename={vi.fn()}
+				onToggleArchive={onToggleArchive}
+				onTogglePin={vi.fn()}
+				x={10}
+				y={10}
+			/>,
+		);
+
+		fireEvent.click(screen.getByRole("menuitem", { name: "Archive" }));
+		expect(actions).toEqual(["toggle-archive"]);
+
+		rerender(
+			<SessionContextMenuView
+				archived
+				canDelete
+				canRename
+				labels={{
+					pin: "Pin",
+					rename: "Rename",
+					openInFolder: "Open folder",
+					archive: "Unarchive",
+					delete: "Delete",
+				}}
+				onClose={vi.fn()}
+				onDelete={onDelete}
+				onOpenInFolder={vi.fn()}
+				onRename={vi.fn()}
+				onToggleArchive={onToggleArchive}
+				onTogglePin={vi.fn()}
+				x={10}
+				y={10}
+			/>,
+		);
+
+		expect(screen.queryByRole("menuitem", { name: "Pin" })).toBeNull();
+		expect(screen.queryByRole("menuitem", { name: "Rename" })).toBeNull();
+		expect(screen.queryByRole("menuitem", { name: "Open folder" })).toBeNull();
+		fireEvent.click(screen.getByRole("menuitem", { name: "Unarchive" }));
+		fireEvent.click(screen.getByRole("menuitem", { name: "Delete" }));
+		expect(actions).toEqual(["toggle-archive", "toggle-archive", "delete"]);
 	});
 });

@@ -41,7 +41,8 @@ export function InputBarSkillsAction({
 }
 
 export function InputBarToolbarDivider(): JSX.Element {
-	return <div data-input-bar-divider="true" className="ml-1 h-4 w-px shrink-0 bg-border/70" />;
+	// 左右等距：右侧常是带底色的 chip/胶囊，只留左边距时竖线会贴着它的底色。
+	return <div data-input-bar-divider="true" className="mx-1 h-4 w-px shrink-0 bg-border/70" />;
 }
 
 export interface InputBarAttachmentActionsProps {

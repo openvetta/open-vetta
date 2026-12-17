@@ -55,9 +55,9 @@ export function suggestBranchName(random: () => number = Math.random): string {
 }
 
 /** Directory name for one repository: readable, and distinct for two repositories of the same name. */
-export function repoDirName(toplevel: string): string {
-	const hash = createHash("sha256").update(resolve(toplevel)).digest("hex").slice(0, 8);
-	return `${sanitize(basename(resolve(toplevel))) || "repo"}-${hash}`;
+export function repoDirName(repo: string): string {
+	const hash = createHash("sha256").update(resolve(repo)).digest("hex").slice(0, 8);
+	return `${sanitize(basename(resolve(repo))) || "repo"}-${hash}`;
 }
 
 /** Directory name for a branch: `feature/login` becomes `feature-login`. */

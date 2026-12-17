@@ -7,7 +7,7 @@ interface DeletableSession {
 }
 
 /**
- * 删除会话时能不能顺带删掉它的 worktree（ADR-0172）：只有 Vetta 在 `~/.vetta/worktrees/` 下建的，
+ * 删除会话时能不能顺带删掉它的 worktree（ADR-0172）：只有 Vetta 建的（`managed`），
  * 而且没有别的会话还在里面运行。用户自己建的 worktree 一律不提供。
  */
 export async function deletableWorktree(

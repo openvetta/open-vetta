@@ -57,6 +57,7 @@ function Tooltip({
 	shape = "square",
 	variant = "glass",
 	blur = false,
+	surfaceOpacity,
 	delay = 400,
 	disabled = false,
 	side = "top",
@@ -122,7 +123,7 @@ function Tooltip({
 				>
 					{drawn ? (
 						<>
-							<BubbleBackdrop host={host} shape={shape} variant={variant} blur={blur} fadeOut={!pressed} />
+							<BubbleBackdrop host={host} shape={shape} variant={variant} blur={blur} surfaceOpacity={surfaceOpacity} fadeOut={!pressed} />
 							<BubbleArrowAnchor arrow={HoverCardPrimitive.Arrow} />
 						</>
 					) : null}

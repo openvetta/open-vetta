@@ -1,3 +1,4 @@
+import { mainT } from "../i18n/index.js";
 import { DEFAULT_IM_CONVERSATION_CWD } from "../ipc/fs.js";
 import { getAppLogger } from "../logger.js";
 import { probeModelProvider } from "../models/probe.js";
@@ -560,7 +561,7 @@ export class ImHost {
 				transport: "wechat",
 			});
 			if (!flip.ok) {
-				return { ok: false, error: flip.error ?? "切换到微信失败" };
+				return { ok: false, error: flip.error ?? mainT("imBridge.switchFailedWechat") };
 			}
 		}
 		// Wait briefly for the sidecar to actually be running. The
@@ -635,7 +636,7 @@ export class ImHost {
 				transport: "whatsapp",
 			});
 			if (!flip.ok) {
-				return { ok: false, error: flip.error ?? "切换到 WhatsApp 失败" };
+				return { ok: false, error: flip.error ?? mainT("imBridge.switchFailedWhatsapp") };
 			}
 		}
 		const deadline = Date.now() + 5000;
@@ -707,7 +708,7 @@ export class ImHost {
 		if (this.config.transport !== "feishu" || !this.config.enabled) {
 			const flip = await this.setConfig({ enabled: true, transport: "feishu" });
 			if (!flip.ok) {
-				return { ok: false, error: flip.error ?? "切换到飞书失败" };
+				return { ok: false, error: flip.error ?? mainT("imBridge.switchFailedFeishu") };
 			}
 		}
 		const deadline = Date.now() + 5000;
@@ -754,12 +755,12 @@ export class ImHost {
 	async startSignalBind(): Promise<{ ok: boolean; error?: string }> {
 		const detected = detectSignalCli(this.config.signal.cliPath);
 		if (!detected.path) {
-			return { ok: false, error: `未检测到 signal-cli，请先安装：${detected.installHint}` };
+			return { ok: false, error: mainT("imBridge.signalCliMissing", { hint: detected.installHint }) };
 		}
 		if (this.config.transport !== "signal" || !this.config.enabled) {
 			const flip = await this.setConfig({ enabled: true, transport: "signal" });
 			if (!flip.ok) {
-				return { ok: false, error: flip.error ?? "切换到 Signal 失败" };
+				return { ok: false, error: flip.error ?? mainT("imBridge.switchFailedSignal") };
 			}
 		}
 		const deadline = Date.now() + 5000;
@@ -1018,11 +1019,14 @@ export class ImHost {
 		const prevEnabled = this.config.enabled;
 		if (nextConfig.enabled && !prevEnabled) {
 			if (!nextConfig.agentModel) {
-				return { ok: false, error: "请先在「对话模型」里选择 IM 桥接使用的模型" };
+				return { ok: false, error: mainT("imBridge.chooseModelFirst") };
 			}
 			const probe = await this.probeAgentModel(nextConfig.agentModel);
 			if (!probe.ok) {
-				return { ok: false, error: `模型连通性检查失败：${probe.error ?? "未知错误"}` };
+				return {
+					ok: false,
+					error: mainT("imBridge.modelProbeFailed", { detail: probe.error ?? mainT("imBridge.unknownError") }),
+				};
 			}
 		}
 
@@ -1187,7 +1191,7 @@ export class ImHost {
 	 */
 	async importLegacy(detection: LegacyDetection): Promise<{ ok: boolean; error?: string }> {
 		if (!detection.parsed?.feishu?.appId || !detection.parsed.feishu.appSecret) {
-			return { ok: false, error: "旧配置中未找到 App ID / App Secret" };
+			return { ok: false, error: mainT("imBridge.legacyCredentialsMissing") };
 		}
 		const result = await this.setConfig({
 			enabled: false,

@@ -11,6 +11,7 @@ import { useProjectActions } from "./useProjects";
 
 const PROJECT = "/work/widgets";
 const WORKTREE = "/home/.vetta/worktrees/widgets/vetta-fix-login";
+const IN_REPO_WORKTREE = `${PROJECT}/.vetta/worktrees/vetta-fix-signup`;
 
 vi.stubGlobal(
 	"window",
@@ -26,6 +27,13 @@ vi.stubGlobal(
 						? [
 								{ id: "a", path: `${PROJECT}/.s/a.jsonl`, cwd: WORKTREE, firstMessage: "fix login", modifiedAt: 1 },
 								{ id: "b", path: `${PROJECT}/.s/b.jsonl`, cwd: `${PROJECT}/apps/web`, firstMessage: "web", modifiedAt: 2 },
+								{
+									id: "c",
+									path: `${PROJECT}/.s/c.jsonl`,
+									cwd: IN_REPO_WORKTREE,
+									firstMessage: "fix signup",
+									modifiedAt: 3,
+								},
 							]
 						: [],
 				onSessionsChanged: () => () => {},
@@ -45,6 +53,8 @@ describe("worktree sessions in the sidebar", () => {
 		});
 
 		expect(conversationBucketCwd(WORKTREE, "")).toBe(PROJECT);
+		// Vetta 建在仓库 `.vetta/worktrees/` 里的 worktree 也在项目目录下面，同样归到项目。
+		expect(conversationBucketCwd(IN_REPO_WORKTREE, "")).toBe(PROJECT);
 		// 项目里的子目录不是 worktree，照旧原样。
 		expect(conversationBucketCwd(`${PROJECT}/apps/web`, "")).toBe(`${PROJECT}/apps/web`);
 	});

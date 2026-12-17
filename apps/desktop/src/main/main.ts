@@ -65,7 +65,12 @@ import { startPetIdleGuard } from "./pet/pet-idle-guard.js";
 import { initializePetWindow } from "./pet-window.js";
 import { stopAllPluginSpawns } from "./plugins/command-spawner.js";
 import { PluginActionService } from "./plugins/plugin-action-service.js";
-import { discoverSystemPlugins } from "./plugins/plugin-catalog.js";
+import {
+	discoverSystemPlugins,
+	listPlugins,
+	onPluginsChanged,
+	pluginDevLinkService,
+} from "./plugins/plugin-catalog.js";
 import { startConfiguredPluginDevWatches } from "./plugins/plugin-dev-bootstrap.js";
 import { stopAllPluginDevWatches } from "./plugins/plugin-dev-watch.js";
 import { migrateLegacyPluginSettings } from "./plugins/plugin-legacy-settings-migration.js";
@@ -81,6 +86,8 @@ import {
 	startDesktopRemoteDesktopHost,
 	stopDesktopRemoteDesktopHost,
 } from "./remote-control/desktop-remote-desktop-host.js";
+import { RemotePluginCallBridge } from "./remote-control/remote-plugin-call.js";
+import { RemotePluginViewsHost } from "./remote-control/remote-plugin-views.js";
 import { configureRemoteVideoEncoding } from "./remote-control/remote-video-encoding.js";
 import { startRendererAfterSessionPreparation } from "./renderer-startup.js";
 import { beginSharedRuntimeShutdown, disposeSharedRuntime, getSharedRuntime } from "./runtime.js";
@@ -743,6 +750,18 @@ if (!gotSingleLock) {
 		const schedulerService = initializeDesktopSchedulerService(createDesktopSchedulerDependencies(getSharedRuntime));
 		const actionSystem = createAppActionSystem(actionApprovalBroker);
 		const pluginActionService = new PluginActionService(mainWindow.webContents, actionSystem.catalog);
+		// 手机渲染插件的工具调用视图（ADR-0173）：槽位清单由渲染进程推来，这里只缓存；
+		// 没有手机在线时不订阅任何东西。
+		const remotePluginCalls = new RemotePluginCallBridge({
+			send: (channel, request) => mainWindow.webContents.send(channel, request),
+		});
+		const remotePluginViews = new RemotePluginViewsHost({
+			listPlugins,
+			devReloadToken: (pluginId) => pluginDevLinkService.getReloadToken(pluginId),
+			hostRoot: join(appRoot, app.isPackaged ? "" : "dist", "plugin-view-host"),
+			onPluginsChanged,
+			calls: remotePluginCalls,
+		});
 		// 手机接入：这里只构造，不开端口、不连中继。restore() 读到已配对设备才会
 		// 真正启动，没有手机时桌面端零负担。
 		const remoteAccessManager = getDesktopRemoteAccessManager(
@@ -766,6 +785,7 @@ if (!gotSingleLock) {
 				run: (actionId, input, context) => actionSystem.runtime.run(actionId, input, context),
 			},
 			process.env.VETTA_REMOTE_RELAY_BASE_URL ? [] : LEGACY_REMOTE_RELAY_BASE_URLS,
+			remotePluginViews,
 		);
 
 		// Register IPC handlers
@@ -773,6 +793,7 @@ if (!gotSingleLock) {
 			actionApprovalBroker,
 			pluginActionService,
 			remoteAccessManager,
+			remotePluginViews: { views: remotePluginViews, calls: remotePluginCalls },
 		});
 		teardownBatchTasksIpc = registerBatchTasksIpc(mainWindow.webContents, batchTaskService, batchTaskReadyPromise);
 		// 知识库手动操作 IPC 只做桥接，先注册以保证 renderer 不会遇到缺失 handler；

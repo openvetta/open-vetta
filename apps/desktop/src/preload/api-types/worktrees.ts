@@ -1,5 +1,7 @@
 import type {
 	ApplyToProjectResult,
+	CheckedOutBranch,
+	CheckoutBranchInput,
 	CreatedWorktree,
 	ProjectWorktrees,
 	PullRequestListing,
@@ -21,6 +23,8 @@ import type {
 export interface DesktopWorktreesApi {
 	/** 项目所在仓库的分支与 worktree；不是 Git 仓库（或没有 git）时为 null。 */
 	describeProject(projectCwd: string): Promise<ProjectWorktrees | null>;
+	/** 在项目目录里切换本地分支，或从起点新建并检出分支。 */
+	checkoutBranch(input: CheckoutBranchInput): Promise<CheckedOutBranch>;
 	/**
 	 * 在 `~/.vetta/worktrees/` 下建 worktree；已有的本地分支直接检出，否则从 `startPoint` 新建。
 	 * 不给 `branch` 时建在占位分支上，会话的第一条消息到了由 AI 改名。

@@ -142,6 +142,11 @@ export interface RuntimeToolDefinition<TInput extends object = Readonly<Record<s
 	/** 模型工具数组中的可选稳定顺序；未声明时保持贡献顺序并排在已声明工具之后。 */
 	readonly modelOrder?: number;
 	/**
+	 * 该工具从自己这一行工具调用里向用户展示界面（卡片、渲染视图、交互提问、阶段进度等）。
+	 * 这些界面依赖顶层工具调用记录，codemode 脚本里无法呈现，因此脚本的可调用集合不包含这类工具。
+	 */
+	readonly presentsUi?: boolean;
+	/**
 	 * 在 Turn admission 获取实现身份及其 owner lease；普通 reload 只退休旧实体。
 	 * Lease 不保证进程、连接或远端服务健康，物理失败仍由 execute() 传播。
 	 */

@@ -247,6 +247,8 @@ data class RemoteDeviceStatus(
     val screen: Boolean = false,
     /** Whether the desktop answers `file.list`, `file.stat` and `file.read` (ADR-0139). */
     val fileRead: Boolean = false,
+    /** Whether the desktop answers `plugin.views`, `plugin.asset`, `tool.call` and `plugin.call` (ADR-0173). */
+    val pluginViews: Boolean = false,
 )
 
 /**
@@ -500,6 +502,7 @@ object RemoteApi {
             relayBaseUrl = normalizeRelayBaseUrl(obj.string("relayBaseUrl")),
             screen = obj.bool("screen") == true,
             fileRead = obj.bool("fileRead") == true,
+            pluginViews = obj.bool("pluginViews") == true,
         )
     }
 

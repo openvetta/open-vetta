@@ -1,8 +1,14 @@
-import { isSubPath, pathBasename } from "@shared/lib/utils";
+import { isSubPath, pathBasename, pathJoin } from "@shared/lib/utils";
 import type { RuntimeSessionAccess } from "@vetta/runtime-core";
 import { atom } from "jotai";
 import { atomWithStorage, createJSONStorage } from "jotai/utils";
 import { SCHEDULE_SESSION_MARKER } from "../../../shared/scheduled-session";
+import {
+	removeSessionArchives,
+	type SessionArchives,
+	sessionArchivesFromSnapshot,
+	setSessionArchived,
+} from "../../../shared/session-archives";
 import {
 	parseSessionPins,
 	removeSessionPins,
@@ -10,6 +16,7 @@ import {
 	sessionPinsFromSnapshot,
 	setSessionPinned,
 } from "../../../shared/session-pins";
+import { NESTED_WORKTREES_DIR } from "../../../shared/worktrees-ipc";
 
 export type ProjectType = "normal" | "batch";
 
@@ -74,11 +81,20 @@ export function getProjectDisplayName(cwd: string, defaultCwd: string): string {
 const worktreeSessionProjects = new Map<string, string>();
 
 /**
- * 记下一个会话运行在项目目录之外（worktree 里），侧边栏仍把它归到 `projectCwd`。
- * 新建 worktree 会话、以及列出项目会话时看到运行目录不在项目里的，都要记。
+ * 会话运行在 worktree 里，不在项目目录本身：worktree 在项目目录之外，或在项目的
+ * `.vetta/worktrees/` 下（Vetta 把 worktree 建在仓库里）。「对话」项目的会话子目录不算。
+ */
+export function isWorktreeRunCwd(runCwd: string, projectCwd: string): boolean {
+	if (!runCwd || !projectCwd || runCwd === projectCwd) return false;
+	return !isSubPath(runCwd, projectCwd) || isSubPath(runCwd, pathJoin(projectCwd, NESTED_WORKTREES_DIR));
+}
+
+/**
+ * 记下一个会话运行在 worktree 里，侧边栏仍把它归到 `projectCwd`。
+ * 新建 worktree 会话、以及列出项目会话时看到运行目录是 worktree 的，都要记。
  */
 export function rememberWorktreeSessionProject(runCwd: string, projectCwd: string): void {
-	if (runCwd && projectCwd && runCwd !== projectCwd && !isSubPath(runCwd, projectCwd)) {
+	if (isWorktreeRunCwd(runCwd, projectCwd)) {
 		worktreeSessionProjects.set(runCwd, projectCwd);
 	}
 }
@@ -236,6 +252,46 @@ export const removePinnedSessionsAtom = atom(null, (get, set, paths: Iterable<st
 			// 同上：失败时保留乐观值。
 		});
 });
+
+export type ArchivedSessionPaths = SessionArchives;
+
+/**
+ * 会话归档是主进程 `session-archives.json` 的镜像（配对的手机也读取同一份），由
+ * useSessionArchivesSync 首屏拉取并跟随广播刷新。本地改动先乐观生效，再以主进程
+ * 返回的快照为准。归档时同时乐观取消置顶，与主进程保持一致。
+ */
+export const archivedSessionPathsAtom = atom<Map<string, number>>(new Map());
+export const setSessionArchivedAtom = atom(null, (get, set, input: { path: string; archived: boolean }) => {
+	set(archivedSessionPathsAtom, setSessionArchived(get(archivedSessionPathsAtom), input));
+	if (input.archived) {
+		const currentPins = get(pinnedSessionPathsAtom);
+		if (currentPins.has(input.path)) {
+			set(pinnedSessionPathsAtom, setSessionPinned(currentPins, { path: input.path, pinned: false }));
+		}
+	}
+	void window.vetta?.sessionArchives
+		?.set(input)
+		.then((snapshot) => set(archivedSessionPathsAtom, sessionArchivesFromSnapshot(snapshot)))
+		.catch(() => {
+			// 主进程写入失败时保留乐观值；下一次广播会把它校正回来。
+		});
+});
+export const removeArchivedSessionsAtom = atom(null, (get, set, paths: Iterable<string>) => {
+	const list = [...paths];
+	const current = get(archivedSessionPathsAtom);
+	const next = removeSessionArchives(current, list);
+	if (next === current) return;
+	set(archivedSessionPathsAtom, new Map(next));
+	void window.vetta?.sessionArchives
+		?.forget(list)
+		.then((snapshot) => set(archivedSessionPathsAtom, sessionArchivesFromSnapshot(snapshot)))
+		.catch(() => {
+			// 同上：失败时保留乐观值。
+		});
+});
+
+/** 侧栏「已归档」区段展开状态：每次启动默认收起，避免占空间。 */
+export const sidebarArchivedOpenAtom = atom<boolean>(false);
 
 /** 旧版本把置顶存在 localStorage；首次同步时交给主进程，之后删掉。 */
 const LEGACY_SIDEBAR_SESSION_PINS_STORAGE_KEY = "vetta-sidebar-session-pins";

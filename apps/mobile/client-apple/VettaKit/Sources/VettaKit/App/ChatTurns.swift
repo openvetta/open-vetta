@@ -22,6 +22,8 @@ public enum WorkStep: Equatable, Identifiable, Sendable {
 /// the agent writes text, which closes the group (as the desktop's work stages do).
 public enum TurnSegment: Equatable, Identifiable, Sendable {
 	case work(id: String, steps: [WorkStep])
+	/// A tool call a plugin draws with its own view (ADR-0173): a card of its own, not a step of a folded group.
+	case view(ToolCard)
 	case text(id: String, text: String)
 	/// `count` > 1 when the same failure repeated, e.g. over automatic retries.
 	case error(id: String, message: String, count: Int)
@@ -29,6 +31,7 @@ public enum TurnSegment: Equatable, Identifiable, Sendable {
 	public var id: String {
 		switch self {
 		case let .work(id, _), let .text(id, _), let .error(id, _, _): id
+		case let .view(card): card.id
 		}
 	}
 }
@@ -47,7 +50,7 @@ public struct AgentTurn: Equatable, Identifiable, Sendable {
 			switch segment {
 			case let .text(_, text): texts.insert(text, at: 0)
 			case .error: continue
-			case .work: return texts.joined(separator: "\n\n")
+			case .work, .view: return texts.joined(separator: "\n\n")
 			}
 		}
 		return texts.joined(separator: "\n\n")
@@ -81,7 +84,9 @@ public enum ChatTurns {
 	/// marker (e.g. compaction) ends the turn; errors stay inside it. `waiting`
 	/// means the session is working: a turn with nothing to show yet still
 	/// appears, so a sent message never sits there without feedback.
-	public static func build(_ items: [TranscriptItem], waiting: Bool = false) -> [ChatBlock] {
+	/// `viewTools` names the tools whose calls a plugin draws as a card of their own; each ends the
+	/// work group before it, and the tools after it start another.
+	public static func build(_ items: [TranscriptItem], waiting: Bool = false, viewTools: Set<String> = []) -> [ChatBlock] {
 		var blocks: [ChatBlock] = []
 		for item in items {
 			switch item {
@@ -97,7 +102,7 @@ public enum ChatTurns {
 				} else {
 					turn = AgentTurn(id: reply.id, segments: [], streaming: false, startedAt: reply.at)
 				}
-				append(reply, to: &turn)
+				append(reply, to: &turn, viewTools: viewTools)
 				turn.streaming = reply.streaming
 				blocks.append(.turn(turn))
 			}
@@ -119,7 +124,7 @@ public enum ChatTurns {
 		blocks.lastIndex { if case .user = $0 { true } else { false } }
 	}
 
-	private static func append(_ reply: AssistantTurn, to turn: inout AgentTurn) {
+	private static func append(_ reply: AssistantTurn, to turn: inout AgentTurn, viewTools: Set<String>) {
 		var steps: [WorkStep] = []
 		if !reply.thinking.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
 			steps.append(.thinking(id: "\(reply.id)-thinking", text: reply.thinking))
@@ -131,11 +136,14 @@ public enum ChatTurns {
 			// successfully; like the desktop, those failures are dropped.
 			while case .error = turn.segments.last { turn.segments.removeLast() }
 		}
-		if !steps.isEmpty {
-			if case let .work(id, previous) = turn.segments.last {
-				turn.segments[turn.segments.count - 1] = .work(id: id, steps: previous + steps)
+		for (index, step) in steps.enumerated() {
+			if case let .tool(card) = step, viewTools.contains(card.toolName) {
+				turn.segments.append(.view(card))
+			} else if case let .work(id, previous) = turn.segments.last {
+				turn.segments[turn.segments.count - 1] = .work(id: id, steps: previous + [step])
 			} else {
-				turn.segments.append(.work(id: "\(reply.id)-work", steps: steps))
+				// The first group of a reply keeps its plain id; later ones, split off by a view, are told apart by where they start.
+				turn.segments.append(.work(id: index == 0 ? "\(reply.id)-work" : "\(reply.id)-work-\(index)", steps: [step]))
 			}
 		}
 		if !text.isEmpty {
@@ -179,11 +187,11 @@ public enum ChatLine: Equatable, Identifiable, Sendable {
 public enum ChatLines {
 	/// The chat's rows, and where the latest exchange starts among them (past
 	/// the end before anything was sent).
-	public static func build(_ items: [TranscriptItem], waiting: Bool = false) -> (lines: [ChatLine], latest: Int) {
+	public static func build(_ items: [TranscriptItem], waiting: Bool = false, viewTools: Set<String> = []) -> (lines: [ChatLine], latest: Int) {
 		var lines: [ChatLine] = []
 		if let first = items.first?.at { lines.append(.timestamp(first)) }
 		var latest: Int?
-		for block in ChatTurns.build(items, waiting: waiting) {
+		for block in ChatTurns.build(items, waiting: waiting, viewTools: viewTools) {
 			switch block {
 			case let .user(id, text, _, attachments):
 				latest = lines.count

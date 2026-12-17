@@ -41,6 +41,11 @@ export interface BubbleLookProps {
 	variant?: BubbleVariant;
 	/** 是否加背景模糊，默认关（省一层 GPU 合成），只对深色的 `glass` 生效；开了底色更透。 */
 	blur?: boolean;
+	/**
+	 * 深色 `glass` 底色的不透明度（0–1），默认无模糊 0.82、有模糊 0.3。压在大段文字上、内容又多的气泡可以调高，
+	 * 保留玻璃的投影和内阴影，只让底下的内容透得少一些。浅色与 `flat` 本来就是实色，不受影响。
+	 */
+	surfaceOpacity?: number;
 }
 
 const SQUARE_RADIUS = 14;
@@ -135,12 +140,14 @@ export function BubbleBackdrop({
 	shape,
 	variant,
 	blur,
+	surfaceOpacity,
 	fadeOut,
 }: {
 	host: HTMLElement | null;
 	shape: BubbleShape;
 	variant: Exclude<BubbleVariant, "ghost">;
 	blur: boolean;
+	surfaceOpacity?: number;
 	fadeOut: boolean;
 }) {
 	const id = React.useId().replace(/[^a-zA-Z0-9_-]/g, "");
@@ -171,10 +178,16 @@ export function BubbleBackdrop({
 					"bg-popover",
 					glass &&
 						(blur
-							? "dark:bg-[color-mix(in_srgb,var(--popover)_30%,transparent)] dark:backdrop-blur-sm dark:backdrop-saturate-150"
-							: "dark:bg-[color-mix(in_srgb,var(--popover)_82%,transparent)]"),
+							? "dark:bg-[color-mix(in_srgb,var(--popover)_var(--bubble-surface-mix,30%),transparent)] dark:backdrop-blur-sm dark:backdrop-saturate-150"
+							: "dark:bg-[color-mix(in_srgb,var(--popover)_var(--bubble-surface-mix,82%),transparent)]"),
 				)}
-				style={{ ...box, clipPath: `path('${path}')` }}
+				style={{
+					...box,
+					clipPath: `path('${path}')`,
+					...(surfaceOpacity === undefined
+						? null
+						: { "--bubble-surface-mix": `${Math.round(Math.min(1, Math.max(0, surfaceOpacity)) * 100)}%` }),
+				}}
 			/>
 			{glass ? (
 				// 与 ButtonGroup 深色玻璃同一组内阴影（上沿亮线、下沿淡线、一圈内辉光），但从整条轮廓算出来：

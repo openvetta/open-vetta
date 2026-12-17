@@ -266,11 +266,15 @@ struct TurnPieceView: View {
 	var segment: TurnSegment
 	var live: Bool
 	var activity: WorkStep?
+	/// The desktop's id of the chat, which a plugin's view sends its messages to.
+	var sessionId: String
 
 	var body: some View {
 		switch segment {
 		case let .work(_, steps):
 			WorkGroupView(steps: steps, live: live, activity: activity)
+		case let .view(card):
+			PluginViewCard(tool: card, sessionId: sessionId)
 		case let .text(_, text):
 			StreamingMarkdown(text: text, live: live)
 		case let .error(_, message, count):

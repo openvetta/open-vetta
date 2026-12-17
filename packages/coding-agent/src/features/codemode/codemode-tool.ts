@@ -61,7 +61,7 @@ A call resolves to the same text a direct call returns, and rejects with that te
 
 Only \`text(value)\`, \`console.log()\` and the \`return\` value come back to you, so read, loop, filter and count inside the script. \`image(block)\` returns an image. There is no file system, network, timer, \`require\` or \`import\`; tools are the only way out.
 
-Tool calls are real and a script that fails halfway does not undo the calls that already finished. Read and compute in the script; leave edits and writes the user should review to direct calls after it returns, and do not create scratch files from a script.`;
+Tool calls are real and a script that fails halfway does not undo the calls that already finished. Read and compute in the script; leave edits and writes the user should review to direct calls after it returns, and do not create scratch files from a script. Tools that show something to the user (rendered views, cards, images, questions, progress) are not available inside a script; call them directly.`;
 
 /** Appended at the `prefer` level. Fixed text, so the prompt cache rebuilds once after a switch and then hits. */
 export const CODEMODE_PREFER_GUIDANCE = `Prefer this tool when a task combines different tools, such as a search followed by reading what it found, MCP or web lookups, or when the intermediate results are large and you only need a conclusion: do the looping and filtering in the script and return the result. A pure command-line pipeline stays in \`bash\`; a script that only calls \`bash\` adds nothing.`;

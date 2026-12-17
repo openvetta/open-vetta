@@ -77,6 +77,8 @@ Desktop 主进程部分目录还有更细规则；修改对应目录时必须继
 | --- | --- |
 | 选择质量门禁与测试范围 | [`docs/dev/quality-gates.md`](docs/dev/quality-gates.md) |
 | 设计、编写或审查测试 | [`.agents/skills/vetta-testing/SKILL.md`](.agents/skills/vetta-testing/SKILL.md) |
+| 提交、推送、开或更新 PR | [`.agents/skills/vetta-ship/SKILL.md`](.agents/skills/vetta-ship/SKILL.md) |
+| 独立评审 PR | [`.agents/skills/vetta-review/SKILL.md`](.agents/skills/vetta-review/SKILL.md) |
 | Desktop 启动、调试与 UI 验证（仅在用户明确要求时） | [`docs/dev/README.md`](docs/dev/README.md) |
 | 新增 workspace 包 | [`docs/monorepo-new-package.md`](docs/monorepo-new-package.md) |
 | Plugin SDK、Preset 或外置插件 | [`packages/plugins/README.md`](packages/plugins/README.md) |
@@ -245,12 +247,19 @@ Desktop 主进程部分目录还有更细规则；修改对应目录时必须继
 
 - 工作区可能同时包含用户或其他 Agent 的改动。不要覆盖、回退、移动或删除不是本次任务产生的变更。
 - 禁止使用 `git reset --hard`、`git checkout .`、`git clean -fd`、`git stash`、`git add .`、`git add -A` 和 `git commit --no-verify`。
-- 只有用户明确要求提交时才提交。暂存时逐个列出本次修改的具体路径，并在提交前用 `git status` 核对 staged 内容。
+- 只有用户明确要求提交时才提交（用户要求走 PR 流水线时视为已授权提交、推送和开 PR）。暂存时逐个列出本次修改的具体路径，并在提交前用 `git status` 核对 staged 内容。
 - Commit message 必须使用中文多行格式，至少包含标题、空行和正文，不得只写单行标题。
 - 标题应简短概括单一逻辑变更，并遵循仓库现有的语义化前缀风格（如 `feat(auth): ...`）；标题与正文之间保留一个空行。
 - 正文用 1–3 句说明改动动机、背景和影响，重点解释“为什么”，避免逐项复述 diff；长段落按约 72 个字符换行，使用Markdown列表来分别列出做了什么。
 - 不添加 `Co-Authored-By`、`Signed-off-by` 等作者信息。存在关联工单时，在正文后空一行添加独立尾注 `fixes #N` 或 `closes #N`。
 - 不 force push。Rebase 冲突若落在本次未修改的文件中，立即中止并请求用户处理。
+
+## PR 流水线
+
+- 默认在基于 `origin/dev` 的独立 worktree 和短分支里开发，不在 `dev` 的 checkout 里直接提交；文档、错字、版本号、revert 这类不改行为的小事可走例外通道直接推 `dev`。
+- 收尾调用 `vetta-ship`：按影响面定档验证、小步提交、推分支、按 PR 模板开 PR 到 `dev`；它不合并。
+- PR 开出后由全新上下文的评审 Agent 调用 `vetta-review`，只看 PR 编号并自己重跑检查：`FAIL` 时在同一个分支修复后重审（最多 2 轮），`ESCALATE` 或两轮仍失败时停下汇报，`PASS` 且不涉及公共合同、默认行为变化、依赖升级或跨多包时，才可用 `gh pr merge <N> -R openvetta/open-vetta --merge --delete-branch --auto` 开启自动合并。
+- 不自动推 `main`、不打 tag、不发版；发版走 `vetta-release`，由用户触发。
 
 ## 交付要求
 

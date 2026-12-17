@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { net } from "electron";
+import { mainT } from "../i18n/index.js";
 import { getModelsConfigPath } from "./model-settings-service.js";
 
 /**
@@ -33,10 +34,10 @@ export async function probeModelProvider(ref: {
 	}
 
 	if (!provider) {
-		return { ok: false, error: `provider "${ref.provider}" 不在本地 models.json` };
+		return { ok: false, error: mainT("modelProvider.notInModelsJson", { provider: ref.provider }) };
 	}
 	if (!provider.baseUrl) {
-		return { ok: false, error: `provider "${ref.provider}" 缺 baseUrl` };
+		return { ok: false, error: mainT("modelProvider.missingBaseUrl", { provider: ref.provider }) };
 	}
 
 	// Reachability check only — hit the bare origin and treat any HTTP
@@ -46,7 +47,10 @@ export async function probeModelProvider(ref: {
 		const u = new URL(provider.baseUrl);
 		origin = `${u.protocol}//${u.host}`;
 	} catch {
-		return { ok: false, error: `provider "${ref.provider}" 的 baseUrl 解析失败：${provider.baseUrl}` };
+		return {
+			ok: false,
+			error: mainT("modelProvider.invalidProviderBaseUrl", { provider: ref.provider, baseUrl: provider.baseUrl }),
+		};
 	}
 	const controller = new AbortController();
 	const timer = setTimeout(() => controller.abort(), 5_000);
@@ -54,14 +58,15 @@ export async function probeModelProvider(ref: {
 		await net.fetch(origin, { method: "GET", signal: controller.signal });
 		return {
 			ok: true,
-			message: "provider 可达（本地）",
+			message: mainT("modelProvider.reachable"),
 		};
 	} catch (err) {
 		const msg = err instanceof Error ? err.message : String(err);
+		const redacted = mainT("modelProvider.redactedTarget");
 		const sanitized = msg
-			.replace(/https?:\/\/[^\s]+/gi, "目标地址")
-			.replace(/\b\d{1,3}(?:\.\d{1,3}){3}(?::\d+)?\b/g, "目标地址");
-		return { ok: false, error: `provider 不可达：${sanitized}` };
+			.replace(/https?:\/\/[^\s]+/gi, redacted)
+			.replace(/\b\d{1,3}(?:\.\d{1,3}){3}(?::\d+)?\b/g, redacted);
+		return { ok: false, error: mainT("modelProvider.unreachable", { detail: sanitized }) };
 	} finally {
 		clearTimeout(timer);
 	}

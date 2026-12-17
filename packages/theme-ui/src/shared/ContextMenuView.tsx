@@ -73,7 +73,7 @@ function renderNodes(nodes: readonly ContextMenuNode[]): JSX.Element[] {
 						<NodeIcon iconClassName={node.iconClassName} />
 						<span className={LABEL_CLASS}>{node.label}</span>
 					</DropdownMenuSubTrigger>
-					<DropdownMenuSubContent className="max-h-[60vh] w-[180px] overflow-y-auto">
+					<DropdownMenuSubContent className="max-h-[60vh] w-max min-w-[180px] max-w-[min(320px,calc(100vw-16px))] overflow-y-auto">
 						{renderNodes(node.items)}
 					</DropdownMenuSubContent>
 				</DropdownMenuSub>
@@ -117,7 +117,7 @@ export function ContextMenuView({ items, onClose, x, y, className }: ContextMenu
 				align="start"
 				side="bottom"
 				sideOffset={0}
-				className={cn("w-[170px]", className)}
+				className={cn("w-max min-w-[170px] max-w-[min(320px,calc(100vw-16px))]", className)}
 				onCloseAutoFocus={(event) => event.preventDefault()}
 			>
 				{renderNodes(items)}

@@ -67,6 +67,44 @@ describe("context resources host port", () => {
 		]);
 	});
 
+	it("skips the enclosing checkout's instruction files for a worktree kept inside its repository", async () => {
+		const access = createMemoryResourceAccess({
+			"/workspace/AGENTS.md": "workspace agents",
+			"/workspace/repo/.git/HEAD": "ref: refs/heads/main",
+			"/workspace/repo/AGENTS.md": "main checkout agents",
+			"/workspace/repo/CLAUDE.md": "main checkout claude",
+			"/workspace/repo/.vetta/worktrees/feature/AGENTS.md": "worktree agents",
+			"/workspace/repo/.vetta/worktrees/feature/app/CLAUDE.md": "worktree app claude",
+		});
+
+		await expect(
+			loadProjectContextFiles(access, "/workspace/repo/.vetta/worktrees/feature/app", "/agent"),
+		).resolves.toEqual([
+			{ path: "/workspace/AGENTS.md", content: "workspace agents" },
+			{ path: "/workspace/repo/.vetta/worktrees/feature/AGENTS.md", content: "worktree agents" },
+			{ path: "/workspace/repo/.vetta/worktrees/feature/app/CLAUDE.md", content: "worktree app claude" },
+		]);
+		await expect(loadProjectContextFiles(access, "/workspace/repo", "/agent")).resolves.toEqual([
+			{ path: "/workspace/AGENTS.md", content: "workspace agents" },
+			{ path: "/workspace/repo/CLAUDE.md", content: "main checkout claude" },
+			{ path: "/workspace/repo/AGENTS.md", content: "main checkout agents" },
+		]);
+	});
+
+	it("keeps the home folder's instruction files for a worktree in ~/.vetta/worktrees", async () => {
+		const access = createMemoryResourceAccess({
+			"/home/test/AGENTS.md": "home agents",
+			"/home/test/.vetta/worktrees/repo-1a2b/feature/AGENTS.md": "worktree agents",
+		});
+
+		await expect(
+			loadProjectContextFiles(access, "/home/test/.vetta/worktrees/repo-1a2b/feature", "/agent"),
+		).resolves.toEqual([
+			{ path: "/home/test/AGENTS.md", content: "home agents" },
+			{ path: "/home/test/.vetta/worktrees/repo-1a2b/feature/AGENTS.md", content: "worktree agents" },
+		]);
+	});
+
 	it("loads CLAUDE.md alone and continues after an unreadable instruction file", async () => {
 		const agentsPath = "/workspace/AGENTS.md";
 		const access = createMemoryResourceAccess(

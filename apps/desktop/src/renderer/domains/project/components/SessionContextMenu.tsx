@@ -27,6 +27,11 @@ export function SessionContextMenu({
 	onDelete,
 }: SessionContextMenuProps): JSX.Element {
 	const model = useSessionContextMenuModel(session, allowMutations, canTag, onClose, onDelete);
-	const move = useMoveSpaceMenu(independent ? { kind: "conversation", key: "teamSessionId" in session ? session.teamSessionId : session.path } : undefined, onClose);
+	const move = useMoveSpaceMenu(
+		independent && !model.archived
+			? { kind: "conversation", key: "teamSessionId" in session ? session.teamSessionId : session.path }
+			: undefined,
+		onClose,
+	);
 	return createPortal(<SessionContextMenuView {...model} extraItems={move ? [...(model.extraItems ?? []), move] : model.extraItems} x={x} y={y} />, document.body);
 }
