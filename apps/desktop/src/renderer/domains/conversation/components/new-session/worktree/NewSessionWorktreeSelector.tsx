@@ -51,19 +51,19 @@ interface NewSessionWorktreeSelectorProps {
 /**
  * 底色跟着各自位置上的邻居走，并排时读成同一类控件。
  * - `toolbar`：同 ActiveActionCapsules 的胶囊；半透明也无妨，底下是不透明的输入框卡片。
- * - `row`：同项目选择器的触发 chip（ProjectSelectorView），压在页面背景图案上，必须和它一样不透明；
- *   开启工作树时把主题色做成渐变叠在不透明底色上，而不是直接换成半透明的 primary/10。
+ * - `row`：与项目选择器的触发 chip（ProjectSelectorView）同一套实色底与 hover，压在页面背景图案上不透底；
+ *   开启工作树只把图标和文字换成主题色，底色不变，两枚并排时完全一致。
  */
+const ROW_SURFACE =
+	"bg-muted hover:bg-accent data-[state=open]:bg-accent dark:bg-card dark:hover:bg-accent dark:data-[state=open]:bg-accent";
 const SURFACE_CLASS = {
 	toolbar: {
 		neutral: "bg-accent/60 text-foreground hover:bg-accent data-[state=open]:bg-accent",
 		worktree: "bg-primary/10 text-primary hover:bg-primary/15 data-[state=open]:bg-primary/15",
 	},
 	row: {
-		neutral:
-			"bg-muted text-foreground hover:bg-accent data-[state=open]:bg-accent dark:bg-card dark:hover:bg-accent dark:data-[state=open]:bg-accent",
-		worktree:
-			"bg-muted bg-gradient-to-r from-primary/10 to-primary/10 text-primary hover:from-primary/15 hover:to-primary/15 data-[state=open]:from-primary/15 data-[state=open]:to-primary/15 dark:bg-card",
+		neutral: `${ROW_SURFACE} text-foreground`,
+		worktree: `${ROW_SURFACE} text-primary`,
 	},
 } as const;
 
