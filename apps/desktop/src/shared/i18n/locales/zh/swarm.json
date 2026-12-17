@@ -45,7 +45,8 @@
 		"landedUnverified_other": "协调者落地了 @{{worker}} 的改动 · {{count}} 个文件 · 未核实",
 		"discarded": "@{{worker}} 的改动已丢弃，可在落地记录中恢复",
 		"retired": "@{{worker}} 已退役",
-		"conflict_other": "@{{worker}} 同步冲突 · {{count}} 个文件"
+		"conflict_other": "@{{worker}} 同步冲突 · {{count}} 个文件",
+		"directive": "你私下给 @{{worker}} 下了指示：{{excerpt}}"
 	},
 	"board": {
 		"newPosts_other": "{{count}} 条新消息",

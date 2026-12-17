@@ -54,6 +54,8 @@ export function createSwarmLabels(t: SwarmT): SwarmLabels {
 					return t("system.retired", { worker: event.worker });
 				case "conflict":
 					return t("system.conflict", { worker: event.worker, count: event.files });
+				case "directive":
+					return t("system.directive", { worker: event.worker, excerpt: event.excerpt });
 			}
 		},
 		newPosts: (count) => t("board.newPosts", { count }),

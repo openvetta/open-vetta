@@ -60,6 +60,9 @@ describe("swarm labels", () => {
 		expect(labels.system({ kind: "landed", worker: "parser", files: 3, verified: false })).toBe(
 			"Coordinator landed @parser's changes · 3 files · not verified",
 		);
+		expect(labels.system({ kind: "directive", worker: "api", excerpt: "keep the old column" })).toBe(
+			"You messaged @api directly: keep the old column",
+		);
 		expect(end.files(1)).toBe("1 file");
 		expect(spend.acknowledge).toBe("Got it");
 	});

@@ -51,7 +51,8 @@
 		"discarded": "@{{worker}}'s changes were discarded; restore them from the landing log",
 		"retired": "@{{worker}} retired",
 		"conflict_one": "@{{worker}} hit a sync conflict · {{count}} file",
-		"conflict_other": "@{{worker}} hit a sync conflict · {{count}} files"
+		"conflict_other": "@{{worker}} hit a sync conflict · {{count}} files",
+		"directive": "You messaged @{{worker}} directly: {{excerpt}}"
 	},
 	"board": {
 		"newPosts_one": "{{count}} new post",

@@ -66,7 +66,12 @@ export type SwarmSystemEvent =
 	| { readonly kind: "landed"; readonly worker: string; readonly files: number; readonly verified: boolean }
 	| { readonly kind: "discarded"; readonly worker: string }
 	| { readonly kind: "retired"; readonly worker: string }
-	| { readonly kind: "conflict"; readonly worker: string; readonly files: number };
+	| { readonly kind: "conflict"; readonly worker: string; readonly files: number }
+	/**
+	 * The user messaged a worker directly. Only the notice the coordinator gets is on the board; the
+	 * message itself went to the worker alone, so the board shows it as a fact, not as a user's post.
+	 */
+	| { readonly kind: "directive"; readonly worker: string; readonly excerpt: string };
 
 export type SwarmPostView =
 	| {

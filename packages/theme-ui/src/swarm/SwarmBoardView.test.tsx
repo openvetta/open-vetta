@@ -92,6 +92,10 @@ describe("SwarmBoardView posts", () => {
 		expect(system.hasAttribute("data-system")).toBe(true);
 		expect(system.querySelector(".pixel-bee")).toBeNull();
 		expect(system.textContent).toBe("#43 · @scout retired");
+		// The user's direct message to a worker shows as a fact on the board, never as the user's own post.
+		const directive = host.querySelector('[data-post="45"]')!;
+		expect(directive.hasAttribute("data-system")).toBe(true);
+		expect(directive.textContent).toBe("#45 · You told @migrate: keep the old column");
 	});
 
 	it("folds posts longer than six lines until clicked, always keeping the full text", () => {

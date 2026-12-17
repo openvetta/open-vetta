@@ -37,6 +37,8 @@ export const TEST_SWARM_LABELS: SwarmLabels = {
 				return `@${event.worker} retired`;
 			case "conflict":
 				return `@${event.worker} hit a sync conflict · ${event.files} files`;
+			case "directive":
+				return `You told @${event.worker}: ${event.excerpt}`;
 		}
 	},
 	newPosts: (count) => `${count} new`,
@@ -125,6 +127,7 @@ export function prototypeSwarm(overrides: Partial<SwarmViewModel> = {}): SwarmVi
 				intent: "inform",
 				text: "schema.ts conflicted on sync, looking at it",
 			},
+			{ kind: "system", seq: 45, event: { kind: "directive", worker: "migrate", excerpt: "keep the old column" } },
 		],
 		callouts: [],
 		...overrides,
