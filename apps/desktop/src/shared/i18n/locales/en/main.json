@@ -163,5 +163,14 @@
 		"httpError": "The API returned {{status}} {{statusText}}",
 		"noModels": "The API did not return a recognizable model list",
 		"fetchFailed": "Fetch failed: {{detail}}"
+	},
+	"skillImport": {
+		"emptyArchive": "The archive is empty or not a valid archive",
+		"unsupportedFormat": "Only .zip and .tar.gz / .tgz archives are supported",
+		"skillMdNotFound": "SKILL.md was not found in the archive",
+		"missingName": "The SKILL.md frontmatter is missing the name field",
+		"missingDescription": "The SKILL.md frontmatter is missing the description field",
+		"invalidName": "name can only contain lowercase letters, numbers and hyphens (1–64 characters)",
+		"alreadyExists": "A skill named {{name}} already exists"
 	}
 }
