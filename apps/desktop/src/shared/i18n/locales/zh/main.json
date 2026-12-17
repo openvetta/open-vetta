@@ -66,10 +66,18 @@
 		"remoteScreenPermissionBoth": "{{device}} 打开了远程桌面，但 Vetta 还没有「屏幕录制」和「辅助功能」权限。点击前往授权，授权后重启 Vetta。"
 	},
 	"remote": {
-		"conversationProject": "对话"
+		"conversationProject": "对话",
+		"lanPortUnavailable": "局域网端口无法监听：{{detail}}"
 	},
 	"pet": {
-		"openDevTools": "打开桌宠开发者工具"
+		"openDevTools": "打开桌宠开发者工具",
+		"menuActions": "动作",
+		"menuRandomAction": "随机动作",
+		"menuAutoSwitch": "自动切换",
+		"menuHide": "隐藏桌宠",
+		"menuAlwaysOnTop": "保持置顶",
+		"menuCancelAlwaysOnTop": "取消置顶",
+		"menuClose": "关闭桌宠"
 	},
 	"pluginPackage": {
 		"confirmTitle": "安装 Vetta 插件",
