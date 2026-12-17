@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { aggregatePromptCacheUsage, calculatePromptCacheMetrics } from "../src/protocol/usage.js";
+import {
+	aggregatePromptCacheUsage,
+	calculatePromptCacheMetrics,
+	measuresPromptContext,
+} from "../src/protocol/usage.js";
 
 describe("calculatePromptCacheMetrics", () => {
 	it("uses the disjoint input, cache-read, and cache-write prompt denominator", () => {
@@ -60,5 +64,27 @@ describe("calculatePromptCacheMetrics", () => {
 			writeRate: 0.1,
 			writeCallCoverage: 1 / 3,
 		});
+	});
+});
+
+describe("measuresPromptContext", () => {
+	const toolCall = [{ type: "toolCall" }];
+	const usage = (input: number, output: number, cacheRead = 0) => ({ input, output, cacheRead, cacheWrite: 0 });
+
+	it("accepts a call that reports its prompt and output", () => {
+		expect(measuresPromptContext({ usage: usage(4_749, 2_504, 207_549), content: toolCall })).toBe(true);
+	});
+
+	it.each([
+		["no tokens at all", usage(0, 0)],
+		["output without prompt tokens", usage(0, 563)],
+		// Antigravity 网关给同一轮的后续工具调用回 1 个缓存命中、0 输出的占位用量。
+		["a one-token placeholder prompt with no output", usage(0, 0, 1)],
+	])("rejects placeholder usage with %s", (_label, placeholder) => {
+		expect(measuresPromptContext({ usage: placeholder, content: toolCall })).toBe(false);
+	});
+
+	it("accepts a prompt-only measurement when the call returned no content", () => {
+		expect(measuresPromptContext({ usage: usage(120, 0), content: [] })).toBe(true);
 	});
 });

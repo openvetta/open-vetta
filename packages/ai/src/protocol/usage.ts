@@ -147,6 +147,23 @@ export function calculatePromptCacheMetrics(usage: PromptCacheUsageLike): Prompt
 	};
 }
 
+export interface MeteredCallLike {
+	readonly usage: PromptCacheUsageLike & { readonly output: number };
+	readonly content: readonly unknown[];
+}
+
+/**
+ * Whether a completed call's usage actually measured the prompt it was sent.
+ * Some gateways attach placeholder usage to follow-up calls of one turn: zero
+ * prompt tokens, or zero output although the call returned content (one gateway
+ * reports a single cached prompt token there). Such usage says nothing about the
+ * context size; callers fall back to their estimate.
+ */
+export function measuresPromptContext(call: MeteredCallLike): boolean {
+	if (calculatePromptCacheMetrics(call.usage).promptTokens <= 0) return false;
+	return call.usage.output > 0 || call.content.length === 0;
+}
+
 /** Aggregates completed calls without treating unavailable cache detail as misses. */
 export function aggregatePromptCacheUsage(usages: Iterable<PromptCacheUsageLike>): PromptCacheUsageSummary {
 	let calls = 0;
