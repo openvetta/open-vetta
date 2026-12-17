@@ -17,6 +17,7 @@ import { useAppInit } from "../domains/conversation/hooks/useAppInit";
 import { useSessionManager } from "../domains/conversation/hooks/useSessionManager";
 import { useProjectActions } from "../domains/project/hooks/useProjects";
 import { playNotificationSound } from "../shared/audio/notification-sound-player";
+import { useAgentTeamRetirementNotice } from "../shared/hooks/useAgentTeamRetirementNotice";
 import { useAttentionSessionsSync } from "../shared/hooks/useAttentionSessionsSync";
 import { useModelCatalogSync } from "../shared/hooks/useModelCatalogSync";
 import { useNarrowScreen } from "../shared/hooks/useNarrowScreen";
@@ -126,6 +127,7 @@ export function useRootLayoutModel(): RootLayoutModel {
 	// 会话置顶与归档以主进程为准（手机也会同步），同理挂在根部。
 	useSessionPinsSync();
 	useSessionArchivesSync();
+	useAgentTeamRetirementNotice();
 	// 队列的出队/续发已收归主进程 kernel（ADR-0060）：followUp 在 turn 自然停止点
 	// 接力消费，renderer 不再需要全局出队调度器。
 	// 会话打开/发送的唯一挂载点。ChatPage 与新会话页走模块级 ref，避免再挂一份。

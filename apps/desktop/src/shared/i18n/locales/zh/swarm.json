@@ -163,5 +163,10 @@
 	"direct": {
 		"empty": "写点要对 @{{worker}} 说的话再发送",
 		"emptyTitle": "消息是空的"
+	},
+	"teamRetirement": {
+		"title": "Agent Team 已并入蜂群",
+		"message": "{{teams}} 个团队已转为技能，{{conversations}} 个团队会话已转为普通会话。原团队数据与成员执行记录已移入归档。",
+		"showArchive": "打开归档"
 	}
 }

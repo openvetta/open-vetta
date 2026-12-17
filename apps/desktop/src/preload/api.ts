@@ -3,6 +3,7 @@ import type { DesktopMarkdownApi } from "../shared/markdown-ipc.js";
 import type { MessageAnnotationsApi } from "../shared/message-annotations.js";
 import type { DesktopAbilitiesApi } from "./api-types/abilities.js";
 import type { DesktopActionApprovalApi } from "./api-types/action-approval.js";
+import type { DesktopAgentTeamRetirementApi } from "./api-types/agent-team-retirement.js";
 import type { DesktopAgentTeamsApi } from "./api-types/agent-teams.js";
 import type { DesktopAppIconApi } from "./api-types/app-icon.js";
 import type { DesktopAppLifecycleApi } from "./api-types/app-lifecycle.js";
@@ -102,6 +103,7 @@ export interface DesktopApi {
 	hostAccess: DesktopHostAccessApi;
 	abilities: DesktopAbilitiesApi;
 	agentTeams: DesktopAgentTeamsApi;
+	agentTeamRetirement: DesktopAgentTeamRetirementApi;
 	actionApproval: DesktopActionApprovalApi;
 	appLifecycle: DesktopAppLifecycleApi;
 	appMonitor: DesktopAppMonitorApi;
