@@ -37,6 +37,7 @@ import type {
 import type { DesktopMcpTask, DesktopMcpTasksChangedEvent } from "../../shared/mcp-task.js";
 import type { DesktopSessionHistoryInfo } from "../../shared/session-access.js";
 import type { DesktopSessionSearchEvent, DesktopSessionSearchRequest } from "../../shared/session-search.js";
+import type { DesktopSwarmApi } from "../../shared/swarm-ipc.js";
 
 export type {
 	DesktopMcpAppAttachment,
@@ -267,6 +268,8 @@ export interface DesktopSessionApi {
 	readBackgroundTaskOutput(sessionId: string, taskId: string): Promise<string>;
 	/** 中断运行中的子代理（explorer 等）。 */
 	interruptSubagent(sessionId: string, target: string): Promise<boolean>;
+	/** Vetta Swarm 的用户动作；视图与帖子增量走会话事件。 */
+	swarm: DesktopSwarmApi;
 	getSessionPath(sessionId: string): Promise<string | undefined>;
 	updateSettings(sessionId: string, partialSettings: SettingsPatch): Promise<void>;
 	setExecutionMode(sessionId: string, mode: SessionExecutionMode): Promise<void>;

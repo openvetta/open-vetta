@@ -1,5 +1,6 @@
 import type { IpcRenderer } from "electron";
 import { decodeSessionEvent } from "../../shared/session-event-codec.js";
+import { SWARM_IPC_CHANNELS } from "../../shared/swarm-ipc.js";
 import type { DesktopApi } from "../api.js";
 import { attachById, onIpcEvent, subscribeById } from "./helper.js";
 import { subscribeSessionSearch } from "./session-search.js";
@@ -180,6 +181,17 @@ export function createSessionApi(ipc: IpcRenderer): Pick<DesktopApi, "session"> 
 			readBackgroundTaskOutput: (sessionId, taskId) =>
 				ipc.invoke(CHANNELS.BACKGROUND_TASKS_READ_OUTPUT, sessionId, taskId),
 			interruptSubagent: (sessionId, target) => ipc.invoke(CHANNELS.SUBAGENT_INTERRUPT, sessionId, target),
+			swarm: {
+				readBoardPage: (sessionId, query) => ipc.invoke(SWARM_IPC_CHANNELS.BOARD_PAGE, sessionId, query),
+				directMessage: (sessionId, worker, text) =>
+					ipc.invoke(SWARM_IPC_CHANNELS.DIRECT_MESSAGE, sessionId, worker, text),
+				end: (sessionId, choice) => ipc.invoke(SWARM_IPC_CHANNELS.END, sessionId, choice),
+				resumeAfterRestart: (sessionId, decision) =>
+					ipc.invoke(SWARM_IPC_CHANNELS.RESUME_AFTER_RESTART, sessionId, decision),
+				undoLanding: (sessionId, landingId) => ipc.invoke(SWARM_IPC_CHANNELS.UNDO_LANDING, sessionId, landingId),
+				restoreDiscard: (sessionId, landingId) =>
+					ipc.invoke(SWARM_IPC_CHANNELS.RESTORE_DISCARD, sessionId, landingId),
+			},
 			getSessionPath: (sessionId) => ipc.invoke("vetta:session:get-session-path", sessionId),
 			updateSettings: (sessionId, partialSettings) =>
 				ipc.invoke(CHANNELS.UPDATE_SETTINGS, sessionId, partialSettings),

@@ -104,6 +104,7 @@ import {
 	readDesktopConfig,
 	updateDesktopConfig,
 } from "./fs.js";
+import { readSwarmViewReplay, registerSessionSwarmIpc } from "./session-swarm.js";
 import { parseSessionTraceContext } from "./session-trace-context.js";
 import { readSettings, updateSettings } from "./settings.js";
 
@@ -1646,6 +1647,8 @@ export function registerSessionIpc(webContents: WebContents): SessionIpcHandle {
 		return getRuntime().invokeSessionExtension(sessionId, CODING_AGENT_BACKGROUND_TASK_OUTPUT_READ, { taskId });
 	});
 
+	const teardownSwarmIpc = registerSessionSwarmIpc(getRuntime);
+
 	ipcMain.handle(CHANNELS.SUBAGENT_INTERRUPT, async (_event, sessionId: unknown, target: unknown) => {
 		assertNonEmptyString(sessionId, "sessionId");
 		assertNonEmptyString(target, "target");
@@ -1762,6 +1765,19 @@ export function registerSessionIpc(webContents: WebContents): SessionIpcHandle {
 				timestamp: Date.now(),
 				source: "extension",
 				...sessionExtensionObservation(CODING_AGENT_SUBAGENTS_OBSERVATION, subagents),
+			});
+		}
+
+		const swarmView = await readSwarmViewReplay(runtime, sessionId);
+		if (swarmView && !webContents.isDestroyed()) {
+			webContents.send(CHANNELS.EVENT, subscriptionId, {
+				schemaVersion: 1,
+				channel: "runtime",
+				sessionId,
+				eventId: randomUUID(),
+				timestamp: Date.now(),
+				source: "extension",
+				...swarmView,
 			});
 		}
 	};
@@ -1922,6 +1938,7 @@ export function registerSessionIpc(webContents: WebContents): SessionIpcHandle {
 		},
 		teardown: () => {
 			disposed = true;
+			teardownSwarmIpc();
 			unsubscribeConversationListChanged();
 			webContents.removeListener("did-start-navigation", onDidStartNavigation);
 			webContents.removeListener("render-process-gone", onRenderGone);
