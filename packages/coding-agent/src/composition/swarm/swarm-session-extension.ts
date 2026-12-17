@@ -13,6 +13,7 @@ import {
 	CODING_AGENT_SWARM_DIRECT_MESSAGE,
 	CODING_AGENT_SWARM_END,
 	CODING_AGENT_SWARM_EXTENSION_ID,
+	CODING_AGENT_SWARM_HOLD_BROWSER_PROFILE,
 	CODING_AGENT_SWARM_READ_VIEW,
 	CODING_AGENT_SWARM_RESTORE_DISCARD,
 	CODING_AGENT_SWARM_RESUME_AFTER_RESTART,
@@ -86,6 +87,9 @@ export function createCodingAgentSwarmSessionExtension(): SessionExtensionDefini
 					),
 					endpoint(CODING_AGENT_SWARM_RESTORE_DISCARD, ({ landingId }) =>
 						requireRuntime(runtime).restoreDiscard(landingId),
+					),
+					endpoint(CODING_AGENT_SWARM_HOLD_BROWSER_PROFILE, (input) =>
+						requireRuntime(runtime).holdBrowserProfile(input),
 					),
 				],
 				async dispose() {

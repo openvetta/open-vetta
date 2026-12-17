@@ -2,10 +2,12 @@ import {
 	hasUnlandedChanges,
 	isVerified,
 	type Member,
+	type MemberName,
 	type Post,
 	type SwarmState,
 	swarmUsage,
 	userVisibleState,
+	type WaitReason,
 } from "@vetta/runtime-swarm";
 import type {
 	CodingAgentSwarmMemberCopy,
@@ -13,30 +15,43 @@ import type {
 	CodingAgentSwarmView,
 } from "./swarm-session-extension-contract.js";
 
+/** Workers waiting mid-turn for a browser profile; the kernel still counts them as working. */
+export type SwarmBrowserProfileWaits = ReadonlyMap<MemberName, Extract<WaitReason, { kind: "browser-profile" }>>;
+
+const NO_WAITS: SwarmBrowserProfileWaits = new Map();
+
 /** The UI's whole view of a swarm; null when there is none or it ended. */
-export function projectSwarmView(state: SwarmState): CodingAgentSwarmView | null {
+export function projectSwarmView(
+	state: SwarmState,
+	browserWaits: SwarmBrowserProfileWaits = NO_WAITS,
+): CodingAgentSwarmView | null {
 	const swarm = state.swarm;
 	if (!swarm || swarm.phase.kind === "ended") return null;
 	return {
 		swarmId: swarm.id,
 		phase: swarm.phase,
 		coordinator: swarm.coordinator,
-		members: [...state.members.values()].map((member) => projectMember(state, member)),
+		members: [...state.members.values()].map((member) => projectMember(state, member, browserWaits)),
 		costTotal: swarmUsage(state).costTotal,
 		lastPostSeq: state.posts.at(-1)?.seq ?? 0,
 		landings: [...state.landings.values()],
 	};
 }
 
-function projectMember(state: SwarmState, member: Member): CodingAgentSwarmMemberView {
+function projectMember(
+	state: SwarmState,
+	member: Member,
+	browserWaits: SwarmBrowserProfileWaits,
+): CodingAgentSwarmMemberView {
 	const phase = state.swarm?.phase ?? { kind: "running" };
+	const browserWait = member.activity.kind === "working" ? browserWaits.get(member.name) : undefined;
 	return {
 		name: member.name,
 		kind: member.kind,
 		title: member.title,
 		colorIndex: member.colorIndex,
 		hiveSlot: member.hiveSlot,
-		state: userVisibleState(member, phase),
+		state: browserWait ? { kind: "waiting", wait: browserWait } : userVisibleState(member, phase),
 		unlandedChanges: hasUnlandedChanges(member),
 		verified: isVerified(state, member),
 		todoProgress: member.todoProgress,
@@ -59,6 +74,7 @@ export interface SwarmViewPublisherOptions {
 	readonly publishPosts: (posts: readonly Post[]) => void;
 	/** How long changes gather before one push; about a frame. */
 	readonly delayMs?: number;
+	readonly readBrowserWaits?: () => SwarmBrowserProfileWaits;
 }
 
 /**
@@ -78,7 +94,7 @@ export class SwarmViewPublisher {
 	reset(state: SwarmState): void {
 		this.swarmId = state.swarm?.id;
 		this.lastSeq = state.posts.at(-1)?.seq ?? 0;
-		this.lastView = JSON.stringify(projectSwarmView(state));
+		this.lastView = JSON.stringify(projectSwarmView(state, this.options.readBrowserWaits?.()));
 	}
 
 	changed(state: SwarmState): void {
@@ -96,7 +112,7 @@ export class SwarmViewPublisher {
 			this.swarmId = state.swarm?.id;
 			this.lastSeq = 0;
 		}
-		const view = projectSwarmView(state);
+		const view = projectSwarmView(state, this.options.readBrowserWaits?.());
 		const serialized = JSON.stringify(view);
 		if (serialized !== this.lastView) {
 			this.lastView = serialized;

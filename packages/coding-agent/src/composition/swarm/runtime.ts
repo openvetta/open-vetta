@@ -48,6 +48,7 @@ import type { SwarmSessionSettings } from "../../profiles/index.js";
 import type { CodingAgentSwarmHostPort } from "../contracts/index.js";
 import type { CodingAgentChildSessionParent } from "../subagent/child-session.js";
 import { createDangerousCommandFlagInterceptor } from "./dangerous-command-flags.js";
+import { SwarmBrowserProfiles } from "./swarm-browser-profiles.js";
 import { SwarmCrew } from "./swarm-crew.js";
 import type { SwarmKernelAccess } from "./swarm-kernel-access.js";
 import { SwarmLandings } from "./swarm-landings.js";
@@ -113,6 +114,7 @@ export class CodingAgentSwarmRuntime implements RuntimeDocumentParticipant {
 	private readonly tools: readonly RuntimeToolDefinition[];
 	private readonly crew: SwarmCrew;
 	private readonly landings: SwarmLandings;
+	private readonly browserProfiles: SwarmBrowserProfiles;
 	private claims = new WriteClaims();
 	private coordinatorReply = "";
 	private supervisor: ReturnType<typeof setInterval> | undefined;
@@ -125,10 +127,16 @@ export class CodingAgentSwarmRuntime implements RuntimeDocumentParticipant {
 			onIssue: (message) => this.report(new Error(message), "read swarm records"),
 			onWriteError: (error) => this.report(error, "write swarm records"),
 		});
+		this.browserProfiles = new SwarmBrowserProfiles({
+			...(options.host ? { host: options.host } : {}),
+			now: () => this.ctx().now,
+			changed: () => this.publisher.changed(this.state),
+		});
 		this.publisher = new SwarmViewPublisher({
 			publishView: options.publishView,
 			publishPosts: options.publishPosts,
 			delayMs: options.viewDelayMs,
+			readBrowserWaits: () => this.browserProfiles.waits(),
 		});
 		const kernel: SwarmKernelAccess = {
 			state: () => this.state,
@@ -175,7 +183,7 @@ export class CodingAgentSwarmRuntime implements RuntimeDocumentParticipant {
 	}
 
 	readView(): CodingAgentSwarmView | null {
-		return projectSwarmView(this.state);
+		return projectSwarmView(this.state, this.browserProfiles.waits());
 	}
 
 	readBoard(query: BoardQuery): { readonly posts: readonly Post[]; readonly hasMore: boolean } {
@@ -281,6 +289,8 @@ export class CodingAgentSwarmRuntime implements RuntimeDocumentParticipant {
 			return Promise.resolve();
 		}
 		if (decision.events.length > 0) {
+			// A turn that ended, paused or retired lets go of its browser profiles.
+			this.browserProfiles.releaseUnless((name) => this.state.members.get(name)?.activity.kind === "working");
 			this.publisher.changed(this.state);
 			this.crew.stateChanged();
 			this.superviseWhileRunning();
@@ -601,11 +611,35 @@ export class CodingAgentSwarmRuntime implements RuntimeDocumentParticipant {
 		return this.landings.restoreDiscard(landingId);
 	}
 
+	/**
+	 * The host calls this before a worker's session first uses a persistent browser profile in a
+	 * turn. It resolves once the worker holds the profile until its turn ends; meanwhile the worker
+	 * shows as waiting. Sessions that are not this swarm's working workers pass straight through.
+	 */
+	async holdBrowserProfile(input: {
+		readonly workerSessionId: string;
+		readonly namespace: string;
+		readonly profileId: string;
+	}): Promise<CodingAgentSwarmActionResult> {
+		const member = [...this.state.members.values()].find(({ session }) => session?.id === input.workerSessionId);
+		if (!member || member.activity.kind === "retired") return { ok: true };
+		if (member.activity.kind !== "working") {
+			return { ok: false, error: `@${member.name} is not running a turn, so it cannot use a browser profile.` };
+		}
+		try {
+			await this.browserProfiles.hold(member.name, input.workerSessionId, input);
+			return { ok: true };
+		} catch (error) {
+			return { ok: false, error: error instanceof Error ? error.message : String(error) };
+		}
+	}
+
 	async dispose(): Promise<void> {
 		if (this.disposed) return;
 		this.publisher.flush();
 		this.disposed = true;
 		if (this.supervisor) clearInterval(this.supervisor);
+		this.browserProfiles.releaseAll();
 		await this.crew.dispose();
 		await this.log.close();
 	}

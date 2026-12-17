@@ -111,6 +111,15 @@ export const CODING_AGENT_SWARM_UNDO_LANDING = defineSessionExtensionEndpoint<
 	CodingAgentSwarmActionResult
 >(CODING_AGENT_SWARM_EXTENSION_ID, "undo-landing");
 
+/**
+ * The host asks before a worker's session first uses a persistent browser profile in a turn; the
+ * answer comes once the worker holds it for the rest of the turn (core-model.md「共享资源」).
+ */
+export const CODING_AGENT_SWARM_HOLD_BROWSER_PROFILE = defineSessionExtensionEndpoint<
+	{ readonly workerSessionId: string; readonly namespace: string; readonly profileId: string },
+	CodingAgentSwarmActionResult
+>(CODING_AGENT_SWARM_EXTENSION_ID, "hold-browser-profile");
+
 export const CODING_AGENT_SWARM_RESTORE_DISCARD = defineSessionExtensionEndpoint<
 	{ readonly landingId: string },
 	CodingAgentSwarmActionResult

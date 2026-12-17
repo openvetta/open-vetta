@@ -88,6 +88,11 @@ export interface SwarmHarnessOptions {
 	readonly withoutHost?: boolean;
 	readonly toolNames?: readonly string[];
 	readonly executionMode?: "sandbox" | "full-access";
+	/** Stands in for the host's browser profile leases; by default every lease is granted at once. */
+	readonly browserProfileLeases?: Pick<
+		CodingAgentSwarmHostPort,
+		"acquireBrowserProfileLease" | "listBrowserProfileWaits"
+	>;
 	/** Agent profiles the host knows, by id. */
 	readonly agentProfiles?: Readonly<Record<string, CodingAgentSwarmAgentProfile>>;
 }
@@ -126,6 +131,7 @@ export async function createSwarmHarness(options: SwarmHarnessOptions): Promise<
 		reportWorkerSession: () => () => {},
 		acquireBrowserProfileLease: async () => ({ release() {} }),
 		listBrowserProfileWaits: () => [],
+		...options.browserProfileLeases,
 		resolveAgentProfile: async (id) => options.agentProfiles?.[id],
 	};
 
