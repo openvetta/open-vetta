@@ -65,9 +65,14 @@ describe("Swarm 开关进会话选项", () => {
 		expect(sessionSwarm(resolved)).toBeUndefined();
 	});
 
-	it("开关打开后，新会话带上当前的上限、花费暂停线与危险参数", async () => {
+	it("开关打开后，新会话带上当前的上限、花费暂停线、危险参数与沙箱内只读路径", async () => {
 		desktopConfig.experimental = { swarm: true };
-		desktopConfig.swarm = { maxActiveWorkers: 3, maxWorkersPerSwarm: 99, costPauseLimit: 10 };
+		desktopConfig.swarm = {
+			maxActiveWorkers: 3,
+			maxWorkersPerSwarm: 99,
+			costPauseLimit: 10,
+			sandboxReadOnlyPaths: ["~/.tool-login"],
+		};
 		const resolved = await resolveDesktopSessionConfig(
 			{ cwd: await createRoot(), offerSwarm: true },
 			"other",
@@ -78,6 +83,7 @@ describe("Swarm 开关进会话选项", () => {
 			maxWorkersPerSwarm: 64,
 			costPauseLimit: 10,
 			dangerousCommandFlags: ["--dangerously-skip-permissions", "--yolo"],
+			sandboxReadOnlyPaths: ["~/.tool-login"],
 		};
 		expect(resolved.swarm).toEqual(expected);
 		expect(sessionSwarm(resolved)).toEqual(expected);
