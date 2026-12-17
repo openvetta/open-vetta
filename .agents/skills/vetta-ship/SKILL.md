@@ -40,7 +40,7 @@ description: 把 OpenVetta 的改动收尾成可评审的 PR：按影响面分�
 1. 分支落后于 `origin/dev` 时，先把 `origin/dev` 合入（或变基到）当前分支，解决冲突后重跑对应档位的检查。
 2. `git push -u origin HEAD`。
 3. PR 正文写到临时文件（如 `/tmp/pr-body.md`），用 `--body-file` 传入，按模板填全：
-   - `Fixes #N`（或说明不关联 issue 的原因）
+   - `Fixes #N`：关键功能、会改默认行为或公共合同的改动、他人报告的 Bug 必须关联 issue；小改进、顺手修的 Bug、文档文案、内部重构可以不关联，删掉这一行并在正文说明原因即可
    - **Why**：为什么改
    - **What users will see**：用户能看到的变化；纯内部改动勾选 None
    - **Surface area**：如实勾选 UI / 快捷键 / i18n / 插件等 / 公共合同 / 默认行为变化 / None
