@@ -528,27 +528,31 @@ export function useSessionOpener(): SessionOpenerController {
 				const attach = (): void => {
 					const store = getDefaultStore();
 					const shown = store.get(conversationFeedAtom).items;
-					const items = fullHistoryToChat(snapshot.history);
-					markSessionSwitch("session-history-mapped");
-					startTransition(() => {
-						dispatchConversationFeed(
-							{
-								type: "feed.attached",
-								runtimeId: sessionId,
-								items,
-								revision,
-								...(snapshot.runningTurnId ? { runningTurnId: snapshot.runningTurnId } : {}),
-							},
-							store,
+					try {
+						const items = fullHistoryToChat(snapshot.history);
+						markSessionSwitch("session-history-mapped");
+						startTransition(() => {
+							dispatchConversationFeed(
+								{
+									type: "feed.attached",
+									runtimeId: sessionId,
+									items,
+									revision,
+									...(snapshot.runningTurnId ? { runningTurnId: snapshot.runningTurnId } : {}),
+								},
+								store,
+							);
+						});
+						// The feed keeps its items when the canonical history equals the preview.
+						markSessionSwitch(
+							store.get(conversationFeedAtom).items === shown
+								? "session-history-commit-skipped-equivalent"
+								: "session-history-committed",
 						);
-					});
-					// The feed keeps its items when the canonical history equals the preview.
-					markSessionSwitch(
-						store.get(conversationFeedAtom).items === shown
-							? "session-history-commit-skipped-equivalent"
-							: "session-history-committed",
-					);
-					releaseFeedWrites(sessionId);
+					} finally {
+						// 历史映射失败也不能让后续实时事件永远停留在暂扣队列里。
+						releaseFeedWrites(sessionId);
+					}
 				};
 				// A new session has nothing to map, and a running Turn streams onto this
 				// snapshot, so neither waits.
