@@ -101,6 +101,24 @@ export class WorkingCopyService implements WorkingCopyPort {
 		return this.serial(() => this.undoNow(id, landingId, options?.force === true));
 	}
 
+	contentHash(id: string): Promise<string> {
+		return this.serial(async () => {
+			const state = await this.openState(id);
+			const backend = await this.backend(state);
+			const copy = await backend.freezeCopy();
+			try {
+				const hash = createHash("sha1");
+				for (const path of (await backend.changed(state.base, copy)).sort()) {
+					const version = await backend.read(copy, path);
+					hash.update(`${path}\0${version ? `${version.executable ? "x" : "-"}${contentId(version)}` : "-"}\0`);
+				}
+				return hash.digest("hex");
+			} finally {
+				await backend.release(copy);
+			}
+		});
+	}
+
 	discard(id: string): Promise<WorkingCopy> {
 		return this.serial(async () => {
 			const state = await this.openState(id);
