@@ -33,6 +33,10 @@
 		"./sandbox": {
 			"types": "./dist/sandbox/index.d.ts",
 			"import": "./dist/sandbox/index.js"
+		},
+		"./working-copy": {
+			"types": "./dist/working-copy/index.d.ts",
+			"import": "./dist/working-copy/index.js"
 		}
 	},
 	"files": [
