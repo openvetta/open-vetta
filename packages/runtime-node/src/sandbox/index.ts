@@ -8,6 +8,7 @@ export type {
 export type {
 	NodeSandboxEnvironment,
 	NodeSandboxPlatform,
+	NodeSandboxScope,
 	NodeSandboxShell,
 } from "./commands/contracts.js";
 export {

@@ -4,6 +4,7 @@ import { createServer, type Server } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { NodeSandboxScope } from "./contracts.js";
 import { createMacosSeatbeltCommandOperations } from "./macos-seatbelt.js";
 
 const canRunSeatbelt = process.platform === "darwin" && existsSync("/usr/bin/sandbox-exec");
@@ -37,9 +38,13 @@ describe.skipIf(!canRunSeatbelt)("macOS seatbelt command sandbox", () => {
 		await rm(home, { recursive: true, force: true });
 	});
 
-	async function run(command: string): Promise<{ readonly output: string; readonly exitCode: number | null }> {
+	async function run(
+		command: string,
+		scope?: NodeSandboxScope,
+	): Promise<{ readonly output: string; readonly exitCode: number | null }> {
 		const operations = createMacosSeatbeltCommandOperations({
 			resolveShell: () => ({ executable: "/bin/sh", args: ["-c"] }),
+			...(scope ? { scope } : {}),
 		});
 		let output = "";
 		const { exitCode } = await operations.exec(command, cwd, {
@@ -79,5 +84,42 @@ describe.skipIf(!canRunSeatbelt)("macOS seatbelt command sandbox", () => {
 		const result = await run('test ! -e "$HOME/.gitconfig" && git config --global user.email');
 
 		expect(result).toMatchObject({ exitCode: 0, output: expect.stringContaining("sandbox@example.com") });
+	});
+
+	it("writes only inside the narrowed roots, read on every command, and never in the rest of the working directory", async () => {
+		// The test directory lives under the system temp directory, which stays writable; move it aside.
+		await mkdir(join(home, "systmp"));
+		vi.stubEnv("TMPDIR", join(home, "systmp"));
+		await mkdir(join(cwd, "claimed"));
+		let roots = [join(cwd, "claimed"), join(cwd, "new.txt")];
+		const scope: NodeSandboxScope = { writableRoots: () => roots };
+
+		const inside = await run('echo a > claimed/a.txt && echo b > new.txt && echo t > "$TMPDIR/t"', scope);
+		const outside = await run("echo c > other.txt", scope);
+		roots = [];
+		const released = await run("echo d > claimed/d.txt", scope);
+
+		expect(inside.exitCode).toBe(0);
+		expect(existsSync(join(cwd, "claimed", "a.txt")) && existsSync(join(cwd, "new.txt"))).toBe(true);
+		expect(outside).toMatchObject({ exitCode: 1, output: expect.stringContaining("Operation not permitted") });
+		expect(existsSync(join(cwd, "other.txt"))).toBe(false);
+		expect(released.exitCode).not.toBe(0);
+		expect(existsSync(join(cwd, "claimed", "d.txt"))).toBe(false);
+	});
+
+	it("shows read-only paths at their place under the sandbox home, even sensitive ones, and refuses writes to them", async () => {
+		await mkdir(join(home, ".tool-login"));
+		await writeFile(join(home, ".tool-login", "token"), "logged-in");
+		await mkdir(join(home, ".ssh"));
+		await writeFile(join(home, ".ssh", "config"), "Host x");
+		const scope: NodeSandboxScope = { readOnlyPaths: ["~/.tool-login", join(home, ".ssh", "config")] };
+
+		const read = await run('cat "$HOME/.tool-login/token" && cat "$HOME/.ssh/config"', scope);
+		const write = await run(`echo x > "${join(home, ".tool-login", "token")}"`, scope);
+		const ungranted = await run('cat "$HOME/.tool-login/token"');
+
+		expect(read).toEqual({ exitCode: 0, output: "logged-inHost x" });
+		expect(write).toMatchObject({ exitCode: 1, output: expect.stringContaining("Operation not permitted") });
+		expect(ungranted.exitCode).not.toBe(0);
 	});
 });

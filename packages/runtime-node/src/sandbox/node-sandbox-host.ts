@@ -4,7 +4,7 @@ import type {
 	SandboxShellGrant,
 } from "@vetta/runtime-core/sandbox";
 import type { ForegroundCommandOperations } from "@vetta/runtime-tools";
-import type { NodeSandboxPlatform, NodeSandboxShell } from "./commands/contracts.js";
+import type { NodeSandboxPlatform, NodeSandboxScope, NodeSandboxShell } from "./commands/contracts.js";
 import { createLinuxBubblewrapCommandOperations } from "./commands/linux-bubblewrap.js";
 import { createMacosSeatbeltCommandOperations } from "./commands/macos-seatbelt.js";
 import { createWindowsSandboxCommandOperations } from "./commands/windows-host.js";
@@ -27,6 +27,8 @@ export interface NodeSandboxHostOptions {
 	readonly macosSandboxExecPath?: string;
 	readonly resolveShell?: () => NodeSandboxShell;
 	readonly commandOperations?: ForegroundCommandOperations;
+	/** Narrows what this session's commands may write and adds what they may read (macOS and Linux). */
+	readonly scope?: NodeSandboxScope;
 }
 
 export interface NodeSandboxHost {
@@ -82,10 +84,12 @@ function createPlatformCommandOperations(
 		return createLinuxBubblewrapCommandOperations({
 			bubblewrapPath: options.linuxBubblewrapPath,
 			resolveShell,
+			...(options.scope ? { scope: options.scope } : {}),
 		});
 	}
 	return createMacosSeatbeltCommandOperations({
 		sandboxExecPath: options.macosSandboxExecPath,
 		resolveShell,
+		...(options.scope ? { scope: options.scope } : {}),
 	});
 }
