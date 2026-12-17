@@ -8,6 +8,7 @@ export default defineConfig({
 				new URL("./src/public-api/resources.ts", import.meta.url),
 			),
 			"@vetta/agent-core": fileURLToPath(new URL("../agent/src/index.ts", import.meta.url)),
+			"@vetta/ai/testing": fileURLToPath(new URL("../ai/src/testing/index.ts", import.meta.url)),
 			"@vetta/ai": fileURLToPath(new URL("../ai/src/index.ts", import.meta.url)),
 			"@vetta/ecosystem-adapter/hooks": fileURLToPath(
 				new URL("../ecosystem-adapter/src/hooks/index.ts", import.meta.url),
