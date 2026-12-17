@@ -1,5 +1,6 @@
 import type { PromptAttachmentRef, RuntimeFailure } from "@vetta/runtime-core";
 import type { ConversationMessageRecord } from "@vetta/runtime-core/conversation";
+import { isRetryBudget, type RetryBudget } from "@vetta/runtime-swarm";
 import type {
 	AgentProfile,
 	AgentTeamDocument,
@@ -8,7 +9,9 @@ import type {
 	TeamUserMessageMention,
 } from "./contracts.js";
 import { resolveMemberProfile, resolveMemberResponsibility } from "./domain.js";
-import { isTeamTaskRecovery, type TeamTaskRecovery } from "./task-recovery.js";
+
+/** Issue code of a task whose automatic recovery budget is spent; it waits for the user. */
+export const TEAM_RECOVERY_EXHAUSTED = "TEAM_RECOVERY_EXHAUSTED";
 
 export type TeamCapabilityKind = "skill" | "mcp" | "plugin" | "tool" | (string & {});
 
@@ -143,7 +146,7 @@ export interface TeamExternalConditionChange {
 }
 
 export interface TeamWorkItem {
-	readonly recovery?: TeamTaskRecovery;
+	readonly recovery?: RetryBudget;
 	/** Durable notification handoff; recovered attempts can reconstruct their context. */
 	readonly notificationIds?: readonly string[];
 	readonly id: string;
@@ -480,7 +483,7 @@ export function isTeamWorkItem(value: unknown): value is TeamWorkItem {
 		(value.kind === undefined || value.kind === "task" || value.kind === "question") &&
 		Array.isArray(value.contextEntryIds) &&
 		isTeamWorkItemState(value.state) &&
-		(value.recovery === undefined || isTeamTaskRecovery(value.recovery)) &&
+		(value.recovery === undefined || isRetryBudget(value.recovery)) &&
 		(value.notificationIds === undefined ||
 			(Array.isArray(value.notificationIds) &&
 				value.notificationIds.every((id: unknown) => typeof id === "string"))) &&

@@ -168,6 +168,7 @@
 		"@vetta/runtime-mcp": "workspace:*",
 		"@vetta/runtime-node": "workspace:*",
 		"@vetta/runtime-storage": "workspace:*",
+		"@vetta/runtime-swarm": "workspace:*",
 		"@vetta/runtime-telemetry": "workspace:*",
 		"@vetta/runtime-tools": "workspace:*",
 		"@vetta/ssh-transport": "workspace:*",

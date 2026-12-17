@@ -11,8 +11,9 @@ import type {
 	TeamWaitTasksResult,
 	TeamWorkItem,
 } from "@vetta/agent-team";
-import { canAutomaticallyRecoverTeamTask, matchesTeamExternalConditionChange } from "@vetta/agent-team";
+import { matchesTeamExternalConditionChange } from "@vetta/agent-team";
 import type { ConversationDocument } from "@vetta/runtime-core";
+import { canRetryAutomatically } from "@vetta/runtime-swarm";
 import { getAppLogger } from "../logger.js";
 import type { TeamCollaborationStore } from "./team-collaboration-store.js";
 import type { TeamMemberScheduler } from "./team-member-scheduler.js";
@@ -369,7 +370,7 @@ export class TeamTaskControlService {
 		const attempt = this.store.read(session).attempts.find((candidate) => candidate.id === item.currentAttemptId);
 		if (
 			attempt?.state !== "waiting-retry" ||
-			!canAutomaticallyRecoverTeamTask(item) ||
+			!canRetryAutomatically(item.recovery) ||
 			attempt.nextRetryAt === undefined
 		) {
 			return;

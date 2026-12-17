@@ -33,6 +33,7 @@ const LIB_PREFIXES = [
 	"packages/runtime-mcp/",
 	"packages/runtime-telemetry/",
 	"packages/runtime-desktop/",
+	"packages/runtime-swarm/",
 	"packages/action-rpc/",
 	"packages/toolkit/",
 	"packages/theme-sdk/",

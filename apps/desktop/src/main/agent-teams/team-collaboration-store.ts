@@ -1,7 +1,5 @@
 import {
-	canAutomaticallyRecoverTeamTask,
 	type classifyTeamAttemptTerminal,
-	DEFAULT_TEAM_AUTOMATIC_RETRIES,
 	isTeamContextProjectionReceipt,
 	isTeamMemberTurnAttempt,
 	isTeamMessageDelivery,
@@ -19,12 +17,17 @@ import {
 	type TeamSharedContextCheckpoint,
 	type TeamSharedContextGeneration,
 	type TeamWorkItem,
-	teamAutomaticRetryDelay,
-	teamTaskRecovery,
 	transitionTeamMessageDelivery,
 	transitionTeamWorkItem,
 } from "@vetta/agent-team";
 import type { ConversationDocument, PromptAttachmentRef } from "@vetta/runtime-core";
+import {
+	automaticRetryDelay,
+	canRetryAutomatically,
+	claimRetry,
+	DEFAULT_AUTOMATIC_RETRIES,
+	retryBudget,
+} from "@vetta/runtime-swarm";
 import { TeamOperationQueue } from "./team-operation-queue.js";
 
 export interface TeamCollaborationConversationPort {
@@ -192,7 +195,7 @@ export class TeamCollaborationStore {
 				...(input.attachments?.length ? { artifactRefs: [...input.attachments] } : {}),
 				state: "queued",
 				recovery: {
-					maxAutomaticRetries: (await this.readRetryLimit?.(input.session)) ?? DEFAULT_TEAM_AUTOMATIC_RETRIES,
+					maxAutomaticRetries: (await this.readRetryLimit?.(input.session)) ?? DEFAULT_AUTOMATIC_RETRIES,
 					automaticRetries: 0,
 				},
 				...(input.notificationIds?.length ? { notificationIds: input.notificationIds } : {}),
@@ -356,7 +359,7 @@ export class TeamCollaborationStore {
 			}
 			const exhausted =
 				(terminal.state === "waiting-retry" || terminal.state === "interrupted") &&
-				!canAutomaticallyRecoverTeamTask(current);
+				!canRetryAutomatically(current.recovery);
 			const nextAttempt: TeamMemberTurnAttempt = {
 				...attempt,
 				...terminal,
@@ -375,7 +378,7 @@ export class TeamCollaborationStore {
 					? {
 							nextRetryAt:
 								Date.now() +
-								teamAutomaticRetryDelay(teamTaskRecovery(current).automaticRetries, terminal.issue?.retryAfter),
+								automaticRetryDelay(retryBudget(current.recovery).automaticRetries, terminal.issue?.retryAfter),
 						}
 					: {}),
 				lastProgressAt: Date.now(),
@@ -461,7 +464,7 @@ export class TeamCollaborationStore {
 				await this.append(session, "agent-team.work-item.v1", next);
 				return next;
 			}
-			const exhausted = !canAutomaticallyRecoverTeamTask(item);
+			const exhausted = !canRetryAutomatically(item.recovery);
 			const issue = {
 				category: "host-interrupted" as const,
 				retryability: exhausted ? ("manual" as const) : ("automatic" as const),
@@ -533,22 +536,18 @@ export class TeamCollaborationStore {
 		return this.mutations.run(session.id, async () => {
 			const item = this.read(session).workItems.find((candidate) => candidate.id === workItemId);
 			if (!item) throw new Error(`Team work item not found: ${workItemId}`);
-			if (item.revision !== expectedRevision) return { workItem: item, requeued: false };
+			const claim = claimRetry(
+				{ revision: item.revision, budget: item.recovery },
+				expectedRevision,
+				recoveryTrigger,
+			);
+			if (claim.kind === "stale") return { workItem: item, requeued: false };
 			if (item.state !== "waiting" && item.state !== "attention-required")
 				throw new Error(`Team task cannot resume from state: ${item.state}`);
-			if (recoveryTrigger === "automatic" && !canAutomaticallyRecoverTeamTask(item))
-				return { workItem: item, requeued: false };
-			const recovery = teamTaskRecovery(item);
+			if (claim.kind === "exhausted") return { workItem: item, requeued: false };
 			const next = {
 				...transitionTeamWorkItem(item, { state: "queued", updatedAt: Date.now() }),
-				...(recoveryTrigger
-					? {
-							recovery: {
-								...recovery,
-								automaticRetries: recoveryTrigger === "automatic" ? recovery.automaticRetries + 1 : 0,
-							},
-						}
-					: {}),
+				...(claim.budget ? { recovery: claim.budget } : {}),
 				...(notificationIds?.length
 					? { notificationIds: [...new Set([...(item.notificationIds ?? []), ...notificationIds])] }
 					: {}),

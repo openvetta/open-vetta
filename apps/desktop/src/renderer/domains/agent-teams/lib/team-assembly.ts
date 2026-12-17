@@ -7,7 +7,7 @@ import type {
 	UpdateTeamInput,
 	UpdateTeamMemberInput,
 } from "@vetta/agent-team";
-import { DEFAULT_TEAM_AUTOMATIC_RETRIES, isTeamRetryLimit } from "@vetta/agent-team";
+import { DEFAULT_AUTOMATIC_RETRIES, isRetryLimit } from "@vetta/runtime-swarm";
 
 /**
  * 「拉拢」编队时的草稿。它只按 Agent 身份记录阵容，成员绑定与 leader 归属
@@ -42,7 +42,7 @@ export function assemblyDraftFromTeam(team: TeamDefinition): TeamAssemblyDraft {
 		teamId: team.id,
 		name: team.name,
 		description: team.description,
-		maxAutomaticRetries: team.maxAutomaticRetries ?? DEFAULT_TEAM_AUTOMATIC_RETRIES,
+		maxAutomaticRetries: team.maxAutomaticRetries ?? DEFAULT_AUTOMATIC_RETRIES,
 		memberIds,
 		leaderId: leader?.binding.agentProfileId ?? memberIds[0],
 		assignments,
@@ -97,7 +97,7 @@ export function canSubmitAssembly(draft: TeamAssemblyDraft): boolean {
 	return (
 		draft.name.trim().length > 0 &&
 		draft.memberIds.length > 0 &&
-		(draft.maxAutomaticRetries === undefined || isTeamRetryLimit(draft.maxAutomaticRetries))
+		(draft.maxAutomaticRetries === undefined || isRetryLimit(draft.maxAutomaticRetries))
 	);
 }
 

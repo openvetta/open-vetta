@@ -1,5 +1,6 @@
 import { type Static, Type } from "@sinclair/typebox";
 import type { RuntimeToolDefinition, RuntimeToolResult } from "@vetta/runtime-core/kernel";
+import type { RetryBudget } from "@vetta/runtime-swarm";
 import type { TeamExecutionIssue, TeamMemberTurnAttempt, TeamWorkItem, TeamWorkItemState } from "./collaboration.js";
 import type {
 	TeamMessageControlPort,
@@ -7,7 +8,6 @@ import type {
 	TeamTaskSnapshot,
 	TeamWaitTasksResult,
 } from "./task-control.js";
-import type { TeamTaskRecovery } from "./task-recovery.js";
 
 /**
  * What the model reads back about a Team task. The full snapshot stays in `details`;
@@ -26,7 +26,7 @@ export interface TeamTaskView {
 		readonly issue?: TeamExecutionIssue;
 	};
 	readonly lastIssue?: TeamExecutionIssue;
-	readonly recovery?: TeamTaskRecovery;
+	readonly recovery?: RetryBudget;
 	readonly result?: string;
 }
 

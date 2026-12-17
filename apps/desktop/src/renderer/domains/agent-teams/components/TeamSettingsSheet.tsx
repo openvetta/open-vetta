@@ -2,7 +2,7 @@ import { useAgentAvatarResolver } from "@shared/agent-teams/agent-avatar";
 import { useModelOptions } from "@shared/components/ModelSelect/useModelOptions";
 import { useTeamMemberModels } from "@shared/agent-teams/useTeamMemberModels";
 import { resolveReasoning } from "@shared/components/ModelSelect/resolveReasoning";
-import { DEFAULT_TEAM_AUTOMATIC_RETRIES } from "@vetta/agent-team";
+import { DEFAULT_AUTOMATIC_RETRIES } from "@vetta/runtime-swarm";
 import type { AgentProfile, TeamDefinition, TeamMemberAssignment } from "@vetta/agent-team";
 import { AgentAvatarView } from "@vetta-org/theme-ui/chat";
 import { DetailDrawer, DetailDrawerEnter } from "@vetta-org/theme-ui/overlays";
@@ -257,7 +257,7 @@ export function TeamSettingsSheet({
 										<span className="text-[12px] font-medium text-foreground">{t("settings.automaticRetries")}</span>
 										<Input
 											type="number" min={0} max={10} step={1}
-											value={Number.isNaN(draft.maxAutomaticRetries) ? "" : draft.maxAutomaticRetries ?? DEFAULT_TEAM_AUTOMATIC_RETRIES}
+											value={Number.isNaN(draft.maxAutomaticRetries) ? "" : draft.maxAutomaticRetries ?? DEFAULT_AUTOMATIC_RETRIES}
 											onChange={(event) => setDraft((current) => ({ ...current, maxAutomaticRetries: event.target.valueAsNumber }))}
 											aria-label={t("settings.automaticRetries")}
 											aria-describedby="team-automatic-retries-help"
