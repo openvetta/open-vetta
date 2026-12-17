@@ -20,6 +20,7 @@ export const NESTED_WORKTREES_DIR = ".vetta/worktrees";
 
 export const WORKTREES_CHANNELS = {
 	DESCRIBE_PROJECT: "vetta:worktrees:describe-project",
+	CHECKOUT_BRANCH: "vetta:worktrees:checkout-branch",
 	CREATE: "vetta:worktrees:create",
 	DESCRIBE_SESSION: "vetta:worktrees:describe-session",
 	REMOVE: "vetta:worktrees:remove",
@@ -65,6 +66,19 @@ export interface ProjectWorktrees {
 export interface CreatedWorktree {
 	readonly worktreePath: string;
 	readonly sessionCwd: string;
+	readonly branch: string;
+}
+
+/** 在项目目录里切换或新建并检出一个本地分支。 */
+export interface CheckoutBranchInput {
+	readonly projectCwd: string;
+	readonly branch: string;
+	/** true 时从 `startPoint` 新建该分支并检出。 */
+	readonly create?: boolean;
+	readonly startPoint?: string;
+}
+
+export interface CheckedOutBranch {
 	readonly branch: string;
 }
 

@@ -128,6 +128,36 @@ export async function describeProjectWorktrees(projectCwd: string): Promise<Proj
 	};
 }
 
+/**
+ * Switch the project directory to an existing local branch, or create and check
+ * out a new branch from `startPoint`. Refuses branches already checked out in
+ * another worktree so Git's single-checkout invariant stays clear.
+ */
+export async function checkoutProjectBranch(input: {
+	projectCwd: string;
+	branch: string;
+	create?: boolean;
+	startPoint?: string;
+}): Promise<{ branch: string }> {
+	const checkout = await locate(input.projectCwd);
+	if (!checkout) throw new Error("Not a Git repository");
+	const branch = input.branch.trim();
+	if (!branch || (await git(checkout.toplevel, ["check-ref-format", "--branch", branch])).code !== 0) {
+		throw new Error(`Invalid branch name: ${branch}`);
+	}
+	const elsewhere = checkout.entries.find((entry) => entry.path !== checkout.toplevel && entry.branch === branch);
+	if (elsewhere) {
+		throw new Error(`Branch '${branch}' is already checked out in another worktree: ${elsewhere.path}`);
+	}
+	if (input.create) {
+		await gitOk(checkout.toplevel, ["checkout", "-b", branch, input.startPoint?.trim() || "HEAD"]);
+	} else {
+		await gitOk(checkout.toplevel, ["checkout", branch]);
+	}
+	notifyChanged();
+	return { branch };
+}
+
 export interface CreatedWorktreeResult {
 	worktreePath: string;
 	sessionCwd: string;

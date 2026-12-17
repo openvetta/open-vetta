@@ -1,37 +1,40 @@
 // @vitest-environment jsdom
 
+import { confirmDialogAtom, runningSessionPathsAtom } from "@shared/store/atoms";
+import { type SessionInfo, sessionsMapAtom } from "@shared/store/project-atoms";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { Provider } from "jotai";
+import { createStore, Provider } from "jotai";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { ProjectWorktrees, PullRequestListing } from "@/shared/worktrees-ipc";
+import type { CheckoutBranchInput, ProjectWorktrees, PullRequestListing } from "@/shared/worktrees-ipc";
 import { NewSessionWorktreeSelector } from "./NewSessionWorktreeSelector";
 import { PROJECT_DIRECTORY, type WorktreeChoice } from "./worktree-launch";
+import { readProjectWorktreePreference } from "./worktree-preference";
 
 vi.mock("react-i18next", () => ({
 	useTranslation: () => ({
-		t: (key: string, values?: Record<string, unknown>) =>
-			values ? `${key} ${Object.values(values).join(" ")}` : key,
+		t: (key: string, values?: Record<string, unknown>) => {
+			const bare = key.replace(/^(?:chat|common):/, "");
+			return values ? `${bare} ${Object.values(values).join(" ")}` : bare;
+		},
 	}),
 }));
 
-const REPO: ProjectWorktrees = {
+const BASE_REPO: ProjectWorktrees = {
 	toplevel: "/repo",
 	currentBranch: "main",
-	branches: ["main", "feature/login"],
+	branches: ["main", "feature/idle", "feature/login"],
 	worktrees: [
 		{
-			path: "/home/.vetta/worktrees/repo/feature-login",
+			path: "/repo/.vetta/worktrees/feature-login",
 			branch: "feature/login",
 			managed: true,
-			sessionCwd: "/home/.vetta/worktrees/repo/feature-login",
+			sessionCwd: "/repo/.vetta/worktrees/feature-login",
 		},
 	],
 	suggestedBranch: "vetta/a1b2c3",
 };
-
-const asked: string[] = [];
 
 const PULLS: PullRequestListing = {
 	status: "ok",
@@ -39,26 +42,61 @@ const PULLS: PullRequestListing = {
 	pulls: [{ number: 7, title: "Add X", author: "dev", headRef: "feature-x", crossRepository: false, draft: false }],
 };
 
-function mockWorktrees(info: ProjectWorktrees | null, pulls: PullRequestListing = PULLS): void {
+const asked: string[] = [];
+let checkoutCalls: CheckoutBranchInput[] = [];
+let currentInfo: ProjectWorktrees | null = BASE_REPO;
+
+function mockWorktrees(
+	info: ProjectWorktrees | null,
+	options: {
+		pulls?: PullRequestListing;
+		onCheckout?: (input: CheckoutBranchInput) => Promise<{ branch: string }>;
+	} = {},
+): void {
 	asked.length = 0;
+	checkoutCalls = [];
+	currentInfo = info;
 	Object.defineProperty(window, "vetta", {
 		configurable: true,
 		value: {
 			worktrees: {
 				describeProject: async (cwd: string) => {
 					asked.push(cwd);
-					return info;
+					return currentInfo;
 				},
-				listPullRequests: async () => pulls,
+				checkoutBranch: async (input: CheckoutBranchInput) => {
+					checkoutCalls.push(input);
+					if (options.onCheckout) return await options.onCheckout(input);
+					if (currentInfo) {
+						currentInfo = {
+							...currentInfo,
+							currentBranch: input.branch,
+							branches: currentInfo.branches.includes(input.branch)
+								? currentInfo.branches
+								: [input.branch, ...currentInfo.branches],
+						};
+					}
+					return { branch: input.branch };
+				},
+				listPullRequests: async () => options.pulls ?? PULLS,
+				onChanged: () => () => {},
 			},
 		},
 	});
 }
 
-function Harness({ onChange }: { onChange: (choice: WorktreeChoice) => void }): JSX.Element {
-	const [choice, setChoice] = useState<WorktreeChoice>(PROJECT_DIRECTORY);
+function Harness({
+	onChange,
+	initialChoice = PROJECT_DIRECTORY,
+	store = createStore(),
+}: {
+	readonly onChange: (choice: WorktreeChoice) => void;
+	readonly initialChoice?: WorktreeChoice;
+	readonly store?: ReturnType<typeof createStore>;
+}): JSX.Element {
+	const [choice, setChoice] = useState<WorktreeChoice>(initialChoice);
 	return (
-		<Provider>
+		<Provider store={store}>
 			<NewSessionWorktreeSelector
 				projectCwd="/repo"
 				choice={choice}
@@ -71,7 +109,18 @@ function Harness({ onChange }: { onChange: (choice: WorktreeChoice) => void }): 
 	);
 }
 
-afterEach(cleanup);
+async function openBranchSubmenu(): Promise<void> {
+	const trigger = await screen.findByRole("button", { name: "newSession.worktree.branchTriggerTitle" });
+	await userEvent.click(trigger);
+	const branchItem = await screen.findByRole("menuitem", { name: /newSession\.worktree\.branchMenuLabel/ });
+	await userEvent.click(branchItem);
+	await screen.findByRole("searchbox", { name: "newSession.worktree.branchSearchPlaceholder" });
+}
+
+afterEach(() => {
+	cleanup();
+	localStorage.clear();
+});
 
 beforeEach(() => {
 	vi.stubGlobal(
@@ -84,102 +133,240 @@ beforeEach(() => {
 	);
 });
 
-describe("the branch chip on the new session page", () => {
+describe("the unified worktree and branch dropdown on the new session page", () => {
 	it("does not appear for a project that is not a Git repository", async () => {
 		mockWorktrees(null);
 		const { container } = render(<Harness onChange={vi.fn()} />);
 		await vi.waitFor(() => expect(asked).toEqual(["/repo"]));
 		await act(async () => {});
-		expect(screen.queryByRole("button", { name: "newSession.worktree.triggerTitle" })).toBeNull();
-		// 分隔线也不能留下：它只应该跟分支 chip 同生共死。
+		expect(screen.queryByRole("button", { name: "newSession.worktree.branchTriggerTitle" })).toBeNull();
 		expect(container.querySelector("[data-input-bar-divider]")).toBeNull();
 	});
 
-	it("shows the project's branch and picks an existing worktree", async () => {
-		mockWorktrees(REPO);
+	it("toggles the worktree switch inside the dropdown without closing it and persists the preference", async () => {
+		mockWorktrees(BASE_REPO);
 		const onChange = vi.fn();
 		render(<Harness onChange={onChange} />);
-		const trigger = await screen.findByRole("button", { name: "newSession.worktree.triggerTitle" });
-		expect(trigger.textContent).toContain("main");
+
+		const trigger = await screen.findByRole("button", { name: "newSession.worktree.branchTriggerTitle" });
 		expect(document.querySelector("[data-input-bar-divider]")).not.toBeNull();
+		expect(trigger.textContent).toContain("main");
 
 		await userEvent.click(trigger);
-		await userEvent.click(await screen.findByText("feature/login"));
+		const toggle = await screen.findByRole("switch", { name: "newSession.worktree.switchLabel" });
+		expect(toggle.getAttribute("aria-checked")).toBe("false");
 
+		await userEvent.click(toggle);
+		expect(onChange).toHaveBeenLastCalledWith({ kind: "new", branch: null, startPoint: "main" });
+		expect(toggle.getAttribute("aria-checked")).toBe("true");
+		expect(readProjectWorktreePreference("/repo")).toBe(true);
+		// Menu remains open so the user can also pick a branch right away.
+		expect(screen.getByRole("switch", { name: "newSession.worktree.switchLabel" })).toBeDefined();
+
+		await userEvent.click(toggle);
+		expect(onChange).toHaveBeenLastCalledWith(PROJECT_DIRECTORY);
+		expect(toggle.getAttribute("aria-checked")).toBe("false");
+		expect(readProjectWorktreePreference("/repo")).toBe(false);
+	});
+
+	it("lists local branches in a searchable submenu, marks worktree branches, and reuses an existing worktree", async () => {
+		mockWorktrees(BASE_REPO);
+		const onChange = vi.fn();
+		render(<Harness onChange={onChange} />);
+
+		const trigger = await screen.findByRole("button", { name: "newSession.worktree.branchTriggerTitle" });
+		await openBranchSubmenu();
+
+		const mainItem = screen.getByRole("menuitem", { name: /^main$/ });
+		expect(mainItem.getAttribute("aria-checked")).toBe("true");
+		const wtItem = screen.getByRole("menuitem", { name: /feature\/login/ });
+		expect(wtItem.textContent).toContain("newSession.worktree.inWorktreeBadge");
+
+		const search = screen.getByRole("searchbox", { name: "newSession.worktree.branchSearchPlaceholder" });
+		await userEvent.type(search, "login");
+		expect(screen.queryByRole("menuitem", { name: /feature\/idle/ })).toBeNull();
+
+		await userEvent.click(screen.getByRole("menuitem", { name: /feature\/login/ }));
 		expect(onChange).toHaveBeenLastCalledWith({
 			kind: "existing",
-			path: "/home/.vetta/worktrees/repo/feature-login",
+			path: "/repo/.vetta/worktrees/feature-login",
 			branch: "feature/login",
 		});
 		expect(trigger.textContent).toContain("feature/login");
 	});
 
-	it("records a new worktree with the branch the user typed and the current branch as its start", async () => {
-		mockWorktrees(REPO);
+	it("creates a new worktree for an existing branch when the switch is on", async () => {
+		mockWorktrees(BASE_REPO);
 		const onChange = vi.fn();
 		render(<Harness onChange={onChange} />);
-		await userEvent.click(await screen.findByRole("button", { name: "newSession.worktree.triggerTitle" }));
-		await userEvent.click(await screen.findByText("newSession.worktree.newWorktree"));
 
-		const name = await screen.findByPlaceholderText("newSession.worktree.branchAutoPlaceholder");
-		await userEvent.type(name, "vetta/try-redesign");
-		await userEvent.click(screen.getByRole("button", { name: "newSession.worktree.confirmNew" }));
+		await userEvent.click(await screen.findByRole("button", { name: "newSession.worktree.branchTriggerTitle" }));
+		await userEvent.click(await screen.findByRole("switch", { name: "newSession.worktree.switchLabel" }));
+		await userEvent.click(screen.getByRole("menuitem", { name: /newSession\.worktree\.branchMenuLabel/ }));
+		await userEvent.click(await screen.findByRole("menuitem", { name: /feature\/idle/ }));
 
-		expect(onChange).toHaveBeenLastCalledWith({ kind: "new", branch: "vetta/try-redesign", startPoint: "main" });
+		expect(onChange).toHaveBeenLastCalledWith({
+			kind: "new",
+			branch: "feature/idle",
+			startPoint: "feature/idle",
+		});
+		expect(checkoutCalls).toEqual([]);
 	});
 
-	it("will not take a branch already checked out in another directory", async () => {
-		mockWorktrees(REPO);
-		render(<Harness onChange={vi.fn()} />);
-		await userEvent.click(await screen.findByRole("button", { name: "newSession.worktree.triggerTitle" }));
-		await userEvent.click(await screen.findByText("newSession.worktree.newWorktree"));
+	it("confirms and switches the main directory branch when the switch is off and no session runs there", async () => {
+		mockWorktrees(BASE_REPO);
+		const store = createStore();
+		const wtSession: SessionInfo = {
+			id: "s-wt",
+			path: "/sessions/wt.jsonl",
+			cwd: "/repo/.vetta/worktrees/feature-login",
+			firstMessage: "hi",
+			modifiedAt: 1,
+		};
+		store.set(sessionsMapAtom, new Map([["/repo", [wtSession]]]));
+		store.set(runningSessionPathsAtom, new Set([wtSession.path]));
 
-		const name = await screen.findByPlaceholderText("newSession.worktree.branchAutoPlaceholder");
-		await userEvent.type(name, "feature/login");
+		const onChange = vi.fn();
+		render(<Harness onChange={onChange} store={store} />);
 
+		const trigger = await screen.findByRole("button", { name: "newSession.worktree.branchTriggerTitle" });
+		await openBranchSubmenu();
+		await userEvent.click(screen.getByRole("menuitem", { name: /feature\/idle/ }));
+
+		const confirm = store.get(confirmDialogAtom);
+		expect(confirm?.title).toBe("newSession.worktree.checkoutConfirmTitle feature/idle");
+		expect(checkoutCalls).toEqual([]);
+
+		await act(async () => {
+			confirm?.onConfirm(false);
+		});
+
+		await vi.waitFor(() => {
+			expect(checkoutCalls).toEqual([{ projectCwd: "/repo", branch: "feature/idle" }]);
+			expect(trigger.textContent).toContain("feature/idle");
+		});
+		expect(onChange).toHaveBeenLastCalledWith(PROJECT_DIRECTORY);
+	});
+
+	it("blocks main directory branch switch when another session runs in the project directory and offers worktree", async () => {
+		mockWorktrees(BASE_REPO);
+		const store = createStore();
+		const runningInMain: SessionInfo = {
+			id: "s-main",
+			path: "/sessions/main.jsonl",
+			cwd: "/repo",
+			firstMessage: "working",
+			modifiedAt: 1,
+		};
+		store.set(sessionsMapAtom, new Map([["/repo", [runningInMain]]]));
+		store.set(runningSessionPathsAtom, new Set([runningInMain.path]));
+
+		const onChange = vi.fn();
+		render(<Harness onChange={onChange} store={store} />);
+
+		await openBranchSubmenu();
+		await userEvent.click(screen.getByRole("menuitem", { name: /feature\/idle/ }));
+
+		const confirm = store.get(confirmDialogAtom);
+		expect(confirm?.title).toBe("newSession.worktree.checkoutBlockedTitle");
+		expect(checkoutCalls).toEqual([]);
+
+		await act(async () => {
+			confirm?.onConfirm(false);
+		});
+
+		expect(checkoutCalls).toEqual([]);
+		expect(onChange).toHaveBeenLastCalledWith({
+			kind: "new",
+			branch: "feature/idle",
+			startPoint: "feature/idle",
+		});
+		expect(readProjectWorktreePreference("/repo")).toBe(true);
+	});
+
+	it("creates a new branch via the submenu footer: custom name, AI-named when empty, and rejects checked-out names", async () => {
+		mockWorktrees(BASE_REPO);
+		const onChange = vi.fn();
+		render(<Harness onChange={onChange} initialChoice={{ kind: "new", branch: null, startPoint: "main" }} />);
+
+		const trigger = await screen.findByRole("button", { name: "newSession.worktree.branchTriggerTitle" });
+		await openBranchSubmenu();
+		await userEvent.click(screen.getByRole("menuitem", { name: /newSession\.worktree\.createAndCheckoutBranch/ }));
+
+		const nameInput = await screen.findByPlaceholderText("newSession.worktree.branchAutoPlaceholder");
+		await userEvent.type(nameInput, "feature/login");
 		expect(screen.getByText("newSession.worktree.branchCheckedOut")).toBeDefined();
 		expect(screen.getByRole("button", { name: "newSession.worktree.confirmNew" })).toHaveProperty("disabled", true);
-	});
 
-	it("leaves the branch name to AI when it is left empty", async () => {
-		mockWorktrees(REPO);
-		const choices: WorktreeChoice[] = [];
-		render(<Harness onChange={(choice) => choices.push(choice)} />);
-		const trigger = await screen.findByRole("button", { name: "newSession.worktree.triggerTitle" });
-		await userEvent.click(trigger);
-		await userEvent.click(await screen.findByText("newSession.worktree.newWorktree"));
-
-		expect(await screen.findByText("newSession.worktree.branchAutoHint")).toBeDefined();
+		await userEvent.clear(nameInput);
+		await userEvent.type(nameInput, "vetta/try-redesign");
 		await userEvent.click(screen.getByRole("button", { name: "newSession.worktree.confirmNew" }));
+		expect(onChange).toHaveBeenLastCalledWith({ kind: "new", branch: "vetta/try-redesign", startPoint: "main" });
+		expect(trigger.textContent).toContain("vetta/try-redesign");
 
-		expect(choices).toEqual([{ kind: "new", branch: null, startPoint: "main" }]);
+		await openBranchSubmenu();
+		await userEvent.click(screen.getByRole("menuitem", { name: /newSession\.worktree\.createAndCheckoutBranch/ }));
+		const nextInput = await screen.findByPlaceholderText("newSession.worktree.branchAutoPlaceholder");
+		await userEvent.clear(nextInput);
+		await userEvent.click(screen.getByRole("button", { name: "newSession.worktree.confirmNew" }));
+		expect(onChange).toHaveBeenLastCalledWith({ kind: "new", branch: null, startPoint: "main" });
 		expect(trigger.textContent).toContain("newSession.worktree.autoBranch");
 	});
 
-	it("starts from a pull request picked from the list", async () => {
-		mockWorktrees(REPO);
+	it("only creates and checks out a branch in the project directory when the worktree switch is off", async () => {
+		mockWorktrees(BASE_REPO);
+		const onChange = vi.fn();
+		render(<Harness onChange={onChange} />);
+
+		const trigger = await screen.findByRole("button", { name: "newSession.worktree.branchTriggerTitle" });
+		await openBranchSubmenu();
+		await userEvent.click(screen.getByRole("menuitem", { name: /newSession\.worktree\.createAndCheckoutBranch/ }));
+
+		// With switch off, a branch name is required (never silently creates an AI-named worktree).
+		const confirmBtn = screen.getByRole("button", { name: "newSession.worktree.confirmNew" });
+		expect(confirmBtn).toHaveProperty("disabled", true);
+
+		const nameInput = screen.getByPlaceholderText("newSession.worktree.branchNamePlaceholder");
+		await userEvent.type(nameInput, "feat/local-only");
+		expect(confirmBtn).toHaveProperty("disabled", false);
+		await userEvent.click(confirmBtn);
+
+		await vi.waitFor(() => {
+			expect(checkoutCalls).toEqual([
+				{ projectCwd: "/repo", branch: "feat/local-only", create: true, startPoint: "main" },
+			]);
+			expect(trigger.textContent).toContain("feat/local-only");
+		});
+		expect(onChange).toHaveBeenLastCalledWith(PROJECT_DIRECTORY);
+		expect(readProjectWorktreePreference("/repo")).toBe(false);
+	});
+
+	it("checks out a pull request from the dropdown footer, or by manual PR number when listing is unavailable", async () => {
+		mockWorktrees(BASE_REPO);
 		const choices: WorktreeChoice[] = [];
 		render(<Harness onChange={(choice) => choices.push(choice)} />);
-		const trigger = await screen.findByRole("button", { name: "newSession.worktree.triggerTitle" });
+
+		const trigger = await screen.findByRole("button", { name: "newSession.worktree.branchTriggerTitle" });
 		await userEvent.click(trigger);
-		await userEvent.click(await screen.findByText("newSession.worktree.fromPullRequest"));
+		await userEvent.click(
+			await screen.findByRole("menuitem", { name: /newSession\.worktree\.checkoutFromPullRequest/ }),
+		);
 		await userEvent.click(await screen.findByText("#7 Add X"));
 
 		expect(choices).toEqual([{ kind: "pr", number: 7, title: "Add X", branch: "feature-x" }]);
 		expect(trigger.textContent).toContain("#7");
-	});
 
-	it("takes a pull request number when the list cannot be read", async () => {
-		mockWorktrees(REPO, { status: "unavailable", repo: "acme/private" });
-		const choices: WorktreeChoice[] = [];
-		render(<Harness onChange={(choice) => choices.push(choice)} />);
-		await userEvent.click(await screen.findByRole("button", { name: "newSession.worktree.triggerTitle" }));
-		await userEvent.click(await screen.findByText("newSession.worktree.fromPullRequest"));
-
+		cleanup();
+		mockWorktrees(BASE_REPO, { pulls: { status: "unavailable", repo: "acme/private" } });
+		const manualChoices: WorktreeChoice[] = [];
+		render(<Harness onChange={(choice) => manualChoices.push(choice)} />);
+		await userEvent.click(await screen.findByRole("button", { name: "newSession.worktree.branchTriggerTitle" }));
+		await userEvent.click(
+			await screen.findByRole("menuitem", { name: /newSession\.worktree\.checkoutFromPullRequest/ }),
+		);
 		expect(await screen.findByText("newSession.worktree.prUnavailable acme/private")).toBeDefined();
 		await userEvent.type(screen.getByRole("textbox", { name: "newSession.worktree.prNumberPlaceholder" }), "#12");
 		await userEvent.click(screen.getByRole("button", { name: "newSession.worktree.prOpenNumber" }));
-
-		expect(choices).toEqual([{ kind: "pr", number: 12, title: null, branch: null }]);
+		expect(manualChoices).toEqual([{ kind: "pr", number: 12, title: null, branch: null }]);
 	});
 });

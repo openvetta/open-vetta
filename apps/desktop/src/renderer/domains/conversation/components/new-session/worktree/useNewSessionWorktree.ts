@@ -3,9 +3,10 @@ import { useCallback, useEffect, useState } from "react";
 import { useWorktreeLaunchUi } from "./useWorktreeLaunchUi";
 import { newSessionWorktreePresetAtom } from "./worktree-choice-atom";
 import { PROJECT_DIRECTORY, prepareWorktreeForSend, type WorktreeChoice } from "./worktree-launch";
+import { readProjectWorktreePreference } from "./worktree-preference";
 
 export interface NewSessionWorktreeModel {
-	/** 可以选 worktree 的项目目录；null 时不显示分支 chip。 */
+	/** 可以选 worktree 的项目目录；null 时不显示分支控件。 */
 	readonly projectCwd: string | null;
 	readonly choice: WorktreeChoice;
 	readonly onChange: (choice: WorktreeChoice) => void;
@@ -15,21 +16,33 @@ export interface NewSessionWorktreeModel {
 	readonly prepare: (cwd: string) => Promise<string | null | undefined>;
 }
 
+/** 首次进入项目默认关闭工作树开关；之后沿用该项目上次的开关选择。 */
+function defaultChoiceFor(projectCwd: string | null): WorktreeChoice {
+	return projectCwd && readProjectWorktreePreference(projectCwd)
+		? { kind: "new", branch: null, startPoint: "HEAD" }
+		: PROJECT_DIRECTORY;
+}
+
 /** 新会话页的 worktree 选择与发送前准备（ADR-0172）。 */
 export function useNewSessionWorktree(projectCwd: string | null): NewSessionWorktreeModel {
-	// 选择记在它所属的项目名下：换了项目，上一个项目的 worktree 选择就不作数了。
-	const [picked, setPicked] = useState<{ projectCwd: string | null; choice: WorktreeChoice }>({
-		projectCwd,
-		choice: PROJECT_DIRECTORY,
-	});
-	const choice = picked.projectCwd === projectCwd ? picked.choice : PROJECT_DIRECTORY;
-	const setChoice = useCallback((next: WorktreeChoice) => setPicked({ projectCwd, choice: next }), [projectCwd]);
-	// 项目详情页「在这里开新会话」先选好的 worktree，打开这个项目时取走。
+	// 项目详情页「在这里开新会话」或应用冲突「交给 Agent 合并」先写入的一次性预设，优先于持久化开关。
 	const [preset, setPreset] = useAtom(newSessionWorktreePresetAtom);
+	const [picked, setPicked] = useState<{ projectCwd: string | null; choice: WorktreeChoice }>(() => ({
+		projectCwd,
+		choice: preset !== null && preset.projectCwd === projectCwd ? preset.choice : defaultChoiceFor(projectCwd),
+	}));
+	const choice = picked.projectCwd === projectCwd ? picked.choice : defaultChoiceFor(projectCwd);
+	const setChoice = useCallback((next: WorktreeChoice) => setPicked({ projectCwd, choice: next }), [projectCwd]);
+
 	useEffect(() => {
-		if (preset === null || preset.projectCwd !== projectCwd) return;
-		setPicked(preset);
-		setPreset(null);
+		if (preset !== null && preset.projectCwd === projectCwd) {
+			setPicked(preset);
+			setPreset(null);
+			return;
+		}
+		setPicked((current) =>
+			current.projectCwd === projectCwd ? current : { projectCwd, choice: defaultChoiceFor(projectCwd) },
+		);
 	}, [preset, projectCwd, setPreset]);
 	const { ui, progressLabel } = useWorktreeLaunchUi();
 

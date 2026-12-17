@@ -6,6 +6,7 @@ export function createWorktreesApi(ipc: IpcRenderer): Pick<DesktopApi, "worktree
 	return {
 		worktrees: {
 			describeProject: (projectCwd) => ipc.invoke(WORKTREES_CHANNELS.DESCRIBE_PROJECT, projectCwd),
+			checkoutBranch: (input) => ipc.invoke(WORKTREES_CHANNELS.CHECKOUT_BRANCH, input),
 			create: (input) => ipc.invoke(WORKTREES_CHANNELS.CREATE, input),
 			describeSession: (sessionCwd) => ipc.invoke(WORKTREES_CHANNELS.DESCRIBE_SESSION, sessionCwd),
 			remove: (worktreePath, options) =>

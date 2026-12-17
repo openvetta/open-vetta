@@ -17,6 +17,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
 	applyWorktreeToProject,
 	approveWorktreeSetup,
+	checkoutProjectBranch,
 	copyWorktreeSetupFiles,
 	createProjectWorktree,
 	createPullRequestWorktree,
@@ -671,5 +672,37 @@ describe("pull requests", () => {
 		);
 		expect(blind.branch).toBe("pr/9");
 		expect(read(join(blind.worktreePath, "app.ts"))).toBe("from a fork\n");
+	});
+});
+
+describe("switching branches in the project directory", () => {
+	it("switches to an existing local branch and creates a new branch from a start point", async () => {
+		git(repo, "branch", "feature/a");
+
+		const switched = await checkoutProjectBranch({ projectCwd: repo, branch: "feature/a" });
+		expect(switched).toEqual({ branch: "feature/a" });
+		expect(git(repo, "symbolic-ref", "--short", "HEAD")).toBe("feature/a");
+
+		const created = await checkoutProjectBranch({
+			projectCwd: repo,
+			branch: "feature/b",
+			create: true,
+			startPoint: "main",
+		});
+		expect(created).toEqual({ branch: "feature/b" });
+		expect(git(repo, "symbolic-ref", "--short", "HEAD")).toBe("feature/b");
+		expect(git(repo, "rev-parse", "feature/b")).toBe(git(repo, "rev-parse", "main"));
+	});
+
+	it("refuses a branch already checked out in another worktree or with an invalid name", async () => {
+		await createProjectWorktree({ projectCwd: repo, branch: "in-worktree", startPoint: "main" });
+
+		await expect(checkoutProjectBranch({ projectCwd: repo, branch: "in-worktree" })).rejects.toThrow(
+			/already checked out in another worktree/,
+		);
+		await expect(checkoutProjectBranch({ projectCwd: repo, branch: "bad..name" })).rejects.toThrow(
+			/Invalid branch name/,
+		);
+		expect(git(repo, "symbolic-ref", "--short", "HEAD")).toBe("main");
 	});
 });

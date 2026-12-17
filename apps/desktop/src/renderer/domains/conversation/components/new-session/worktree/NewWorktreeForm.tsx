@@ -13,12 +13,18 @@ interface NewWorktreeFormProps {
 	readonly info: ProjectWorktrees;
 	readonly initial?: NewWorktreeInput;
 	/**
-	 * 分支名可以留空交给 AI（新会话页：第一条消息到了再起名）。
-	 * 关掉时留空就用预填的随机名（项目页直接建，没有消息可依据）。
+	 * 分支名可以留空交给 AI（新会话页开启工作树时：第一条消息到了再起名）。
+	 * 关掉时：若 `requireBranchName` 为 true 则要求用户输入分支名；否则留空用预填的随机名（项目页直接建）。
 	 */
 	readonly autoName: boolean;
+	/** true 时必须填写分支名（如关闭工作树开关、仅在项目目录新建分支时），留空禁用确定。 */
+	readonly requireBranchName?: boolean;
+	/** 标题；默认「新建 worktree」。 */
+	readonly title?: string;
 	/** 标题下的说明；默认讲新会话页的「发送时才创建」。 */
 	readonly description?: string;
+	/** 输入框占位文案覆盖。 */
+	readonly branchPlaceholder?: string;
 	readonly busy?: boolean;
 	readonly onBack: () => void;
 	readonly onConfirm: (input: NewWorktreeInput) => void;
@@ -31,7 +37,10 @@ export function NewWorktreeForm({
 	info,
 	initial,
 	autoName,
+	requireBranchName = false,
+	title,
 	description,
+	branchPlaceholder,
 	busy = false,
 	onBack,
 	onConfirm,
@@ -49,7 +58,7 @@ export function NewWorktreeForm({
 				? t("newSession.worktree.branchInvalid")
 				: null;
 	const existingBranch = info.branches.includes(name);
-	const canConfirm = error === null && !busy;
+	const canConfirm = error === null && !busy && (!requireBranchName || name.length > 0);
 	const startOptions = info.currentBranch ? info.branches : ["HEAD", ...info.branches];
 	const hint = existingBranch
 		? t("newSession.worktree.branchExists")
@@ -65,7 +74,7 @@ export function NewWorktreeForm({
 	return (
 		<div className="flex w-[min(28rem,calc(100vw-4rem))] flex-col gap-5">
 			<div className="flex flex-col gap-1">
-				<h2 className="text-[20px] font-semibold text-foreground">{t("newSession.worktree.newWorktree")}</h2>
+				<h2 className="text-[20px] font-semibold text-foreground">{title ?? t("newSession.worktree.newWorktree")}</h2>
 				<p className="text-[13px] text-muted-foreground">
 					{description ?? t("newSession.worktree.newDescription")}
 				</p>
@@ -77,7 +86,9 @@ export function NewWorktreeForm({
 					autoFocus
 					value={branch}
 					spellCheck={false}
-					placeholder={autoName ? t("newSession.worktree.branchAutoPlaceholder") : info.suggestedBranch}
+					placeholder={
+						branchPlaceholder ?? (autoName ? t("newSession.worktree.branchAutoPlaceholder") : info.suggestedBranch)
+					}
 					onChange={(event) => setBranch(event.target.value)}
 					onKeyDown={(event) => {
 						if (event.key === "Enter") {
@@ -85,7 +96,7 @@ export function NewWorktreeForm({
 							confirm();
 						}
 					}}
-					className="h-10 rounded-full bg-muted px-4 font-mono text-[13px] text-foreground outline-none placeholder:font-sans placeholder:text-muted-foreground/70 focus-visible:ring-2 focus-visible:ring-ring dark:bg-card"
+					className="h-10 rounded-full bg-muted px-4 font-mono text-[13px] text-foreground outline-none placeholder:font-sans placeholder:text-muted-foreground/70 focus-visible:ring-1 focus-visible:ring-ring dark:bg-card"
 				/>
 				<span className={cn("min-h-4 text-[12px]", error ? "text-destructive" : "text-muted-foreground")}>
 					{error ?? hint}
@@ -99,7 +110,7 @@ export function NewWorktreeForm({
 						<select
 							value={startPoint}
 							onChange={(event) => setStartPoint(event.target.value)}
-							className="h-10 w-full appearance-none rounded-full bg-muted pr-10 pl-4 text-[13px] text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring dark:bg-card"
+							className="h-10 w-full appearance-none rounded-full bg-muted pr-10 pl-4 text-[13px] text-foreground outline-none focus-visible:ring-1 focus-visible:ring-ring dark:bg-card"
 						>
 							{startOptions.map((option) => (
 								<option key={option} value={option}>
