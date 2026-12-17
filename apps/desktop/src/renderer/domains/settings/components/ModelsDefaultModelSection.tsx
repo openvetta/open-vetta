@@ -23,9 +23,11 @@ export function ModelsDefaultModelSection({ model }: { model: ModelsSettingsMode
 		? effective.key
 			? t("defaultModelSection.fallback", { unavailable: effective.unavailable, model: effective.key })
 			: t("defaultModelSection.noFallback", { unavailable: effective.unavailable })
-		: !defaultModel && effective?.key
-			? t("defaultModelSection.followingModel", { model: effective.key })
-			: t("defaultModelSection.rowDescription");
+		: effective && !effective.key
+			? t("defaultModelSection.noModels")
+			: !defaultModel && effective?.key
+				? t("defaultModelSection.followingModel", { model: effective.key })
+				: t("defaultModelSection.rowDescription");
 	const reasoning = useMemo(
 		() => ({
 			value: defaultModel ? reasoningByModel[defaultModel] : undefined,

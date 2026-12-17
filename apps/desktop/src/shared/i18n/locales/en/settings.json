@@ -1429,6 +1429,7 @@
     "rowTitle": "Default model",
     "rowDescription": "Set a model for new chats or follow the current chat. You can still pick a different model in the composer.",
     "unset": "Not set",
+    "noModels": "Add or enable a model to choose a default.",
     "followSession": "Follow current chat",
     "followingModel": "Following the chat model ({{model}})",
     "fallback": "{{unavailable}} is no longer available. New chats will use {{model}}.",

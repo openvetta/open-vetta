@@ -221,6 +221,29 @@ describe("ModelSettingsService", () => {
 		},
 	);
 
+	it("does not clear a default owned by an overlapping provider id", async () => {
+		let config: ModelsConfig = {
+			defaultModel: "a/b/c",
+			providers: {
+				a: { models: [{ id: "b/c" }] },
+				"a/b": { models: [{ id: "c" }] },
+			},
+		};
+		const service = new ModelSettingsService({
+			readConfig: async () => config,
+			writeConfig: async (next) => {
+				config = next;
+			},
+			refreshRegistry: async () => {},
+			credentials: createCredentialStore(),
+		});
+
+		await service.upsertProvider("a/b", { models: [{ id: "d" }] });
+
+		expect(config.defaultModel).toBe("a/b/c");
+		expect(config.providers["a/b"]?.models).toEqual([{ id: "d" }]);
+	});
+
 	it("atomically replaces only one plugin namespace and clears its default", async () => {
 		let config: ModelsConfig = {
 			defaultModel: "cli-proxy-api.google/gemini-test",

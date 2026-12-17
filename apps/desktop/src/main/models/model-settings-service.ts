@@ -375,9 +375,10 @@ export class ModelSettingsService {
 			if (data.models !== undefined) {
 				next.models = data.models.map((model) => ({ ...model }));
 				const defaultKey = updated.defaultModel;
-				const prefix = `${providerId}/`;
-				if (defaultKey?.startsWith(prefix)) {
-					const defaultId = defaultKey.slice(prefix.length);
+				const slash = defaultKey?.indexOf("/") ?? -1;
+				// 与服务商/模型解析一致：在第一个 `/` 处拆分，避免 `a` 与 `a/b` 前缀重叠误删。
+				if (defaultKey && slash > 0 && defaultKey.slice(0, slash) === providerId) {
+					const defaultId = defaultKey.slice(slash + 1);
 					// 空列表也可能表示不枚举模型。只有确实从旧目录移除的默认模型才清除。
 					if (
 						existing.models?.some((model) => model.id === defaultId) &&
@@ -400,7 +401,9 @@ export class ModelSettingsService {
 			const providers = { ...config.providers };
 			delete providers[providerId];
 			const next = { ...config, providers };
-			if (next.defaultModel?.startsWith(`${providerId}/`)) delete next.defaultModel;
+			const slash = next.defaultModel?.indexOf("/") ?? -1;
+			if (next.defaultModel && slash > 0 && next.defaultModel.slice(0, slash) === providerId)
+				delete next.defaultModel;
 			await this.persist(next, config, "resolved");
 		});
 	}

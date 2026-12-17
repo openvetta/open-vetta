@@ -227,6 +227,61 @@ it("目标模型设置尚未完成时，水合不会发起重复设置", { timeo
 	expect(goalModel).toBe("test/chosen");
 });
 
+it("打开已有会话时把后端模型记为最近使用", { timeout: 30_000 }, async () => {
+	const sessionApi = (window as unknown as { vetta: { session: Record<string, unknown> } }).vetta.session;
+	sessionApi.create = vi.fn(async () => ({ cwd, sessionId: runtimeId, sessionPath }));
+	sessionApi.getSessionPath = vi.fn(async () => sessionPath);
+	sessionApi.getState = vi.fn(async () => ({
+		activeToolNames: [],
+		contextPercent: null,
+		contextWindow: 128_000,
+		executionMode: "sandbox",
+		isStreaming: false,
+		messageCount: 0,
+		model: { provider: "backend", id: "model-a" },
+		scenario: "project",
+	}));
+	const store = await mount("", false);
+	const { activeSessionAtom, SELECTED_MODEL_STORAGE_KEY } = await import("@shared/store/atoms");
+	localStorage.setItem(SELECTED_MODEL_STORAGE_KEY, "stored/model-b");
+
+	await act(async () => {
+		await manager?.openSession(cwd, sessionPath);
+	});
+
+	expect(store.get(activeSessionAtom)?.runtimeId).toBe(runtimeId);
+	expect(localStorage.getItem(SELECTED_MODEL_STORAGE_KEY)).toBe("backend/model-a");
+});
+
+it("新建会话时把输入栏所选模型记为最近使用", { timeout: 30_000 }, async () => {
+	const sessionApi = (window as unknown as { vetta: { session: Record<string, unknown> } }).vetta.session;
+	sessionApi.create = vi.fn(async () => ({ cwd, sessionId: runtimeId, sessionPath }));
+	sessionApi.getSessionPath = vi.fn(async () => sessionPath);
+	sessionApi.getState = vi.fn(async () => ({
+		activeToolNames: [],
+		contextPercent: null,
+		contextWindow: 128_000,
+		executionMode: "sandbox",
+		isStreaming: false,
+		messageCount: 0,
+		model: { provider: "backend", id: "model-a" },
+		scenario: "project",
+	}));
+	sessionApi.updateSettings = vi.fn(async () => undefined);
+	const store = await mount("", false);
+	const { SELECTED_MODEL_STORAGE_KEY, selectedModelAtom } = await import("@shared/store/atoms");
+	localStorage.setItem(SELECTED_MODEL_STORAGE_KEY, "stored/model-b");
+	await act(async () => {
+		store.set(selectedModelAtom, "composer/model-c");
+	});
+
+	await act(async () => {
+		await manager?.openSession(cwd, undefined, "sandbox");
+	});
+
+	expect(localStorage.getItem(SELECTED_MODEL_STORAGE_KEY)).toBe("composer/model-c");
+});
+
 it("新会话在订阅建立后立即发送，不等待空历史与状态水合", { timeout: 30_000 }, async () => {
 	const state = deferred<{
 		activeToolNames: never[];
