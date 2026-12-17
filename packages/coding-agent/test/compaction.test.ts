@@ -213,6 +213,8 @@ describe("Token calculation", () => {
 	it.each([
 		["no usage at all", createMockUsage(0, 0)],
 		["only output tokens", createMockUsage(0, 563)],
+		// Antigravity 网关给 Gemini 后续工具调用回 1 个缓存命中、0 输出的占位用量。
+		["a one-token placeholder prompt", createMockUsage(0, 0, 1)],
 	])("keeps the last measured context when a later call reports %s", (_label, usage) => {
 		// Magpie 把一条消息里的多个工具调用拆成多次响应，只有第一次带输入用量，其余为 0。
 		const unmeasured = createAssistantMessage("second tool call", usage);
