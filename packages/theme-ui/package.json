@@ -253,10 +253,6 @@
 			"types": "./src/activity/ToolCallsSubTabView.tsx",
 			"import": "./src/activity/ToolCallsSubTabView.tsx"
 		},
-		"./activity/WorkflowTabPanelView": {
-			"types": "./src/activity/WorkflowTabPanelView.tsx",
-			"import": "./src/activity/WorkflowTabPanelView.tsx"
-		},
 		"./app-shell/DefaultPageHeader": {
 			"types": "./src/app-shell/DefaultPageHeader.tsx",
 			"import": "./src/app-shell/DefaultPageHeader.tsx"

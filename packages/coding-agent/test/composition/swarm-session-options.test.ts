@@ -45,7 +45,7 @@ describe("swarm session option", () => {
 	});
 });
 
-describe("dispatch_workflows under the swarm experiment", () => {
+describe("the subagent tool surface", () => {
 	const cleanups: (() => Promise<void>)[] = [];
 	afterEach(async () => {
 		for (const cleanup of cleanups.splice(0).reverse()) await cleanup();
@@ -101,19 +101,17 @@ describe("dispatch_workflows under the swarm experiment", () => {
 		return [...frame.tools.keys()];
 	}
 
-	it("hides dispatch_workflows from a conversation opened with the experiment on and keeps spawn_agent", async () => {
-		const names = await modelToolNames("conversation", SWARM);
-		expect(names).toContain("spawn_agent");
-		expect(names).toContain("wait_agent");
-		expect(names).not.toContain("dispatch_workflows");
-	});
-
-	it("keeps dispatch_workflows when the experiment is off", async () => {
-		expect(await modelToolNames("project", undefined)).toContain("dispatch_workflows");
-	});
-
-	it("leaves the CLI unchanged even when settings reach it", async () => {
-		expect(await modelToolNames("cli", SWARM)).toContain("dispatch_workflows");
+	it("never offers dispatch_workflows, with the experiment on or off, and keeps spawn_agent", async () => {
+		for (const [scenario, swarm] of [
+			["conversation", SWARM],
+			["project", undefined],
+			["cli", SWARM],
+		] as const) {
+			const names = await modelToolNames(scenario, swarm);
+			expect(names).toContain("spawn_agent");
+			expect(names).toContain("wait_agent");
+			expect(names).not.toContain("dispatch_workflows");
+		}
 	});
 
 	it("never offers a denied tool, whatever the activation enables", async () => {

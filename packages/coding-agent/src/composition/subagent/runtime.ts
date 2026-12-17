@@ -22,13 +22,9 @@ import {
 	taskPath,
 } from "@vetta/runtime-subagents";
 import type { CodingAgentSubagentWorkRuntime } from "../../execution/background/work-controller.js";
-import type {
-	CodingAgentSubagentSnapshot,
-	CodingAgentWorkflowDispatcherPort,
-	CodingAgentWorkflowDispatchRequest,
-} from "../../runtime-contracts/index.js";
+import type { CodingAgentSubagentSnapshot } from "../../runtime-contracts/index.js";
 import type { CodingAgentSubagentProfile } from "../contracts/index.js";
-import { CODING_AGENT_SUBAGENT_TYPE_WORKFLOW, createDefaultCodingAgentSubagentTypeRegistry } from "./profiles.js";
+import { createDefaultCodingAgentSubagentTypeRegistry } from "./profiles.js";
 import { CodingAgentSubagentStatePersistence } from "./state-persistence.js";
 import { CodingAgentSubagentTodoProjection, toSubagentSnapshot } from "./todo-progress-projection.js";
 import { createCodingAgentSubagentRuntimeToolRegistrations } from "./tool-registrations.js";
@@ -37,7 +33,6 @@ export type { CodingAgentSubagentProfile } from "../contracts/index.js";
 export {
 	CODING_AGENT_SUBAGENT_TYPE_EXPLORER,
 	CODING_AGENT_SUBAGENT_TYPE_GENERAL,
-	CODING_AGENT_SUBAGENT_TYPE_WORKFLOW,
 	createDefaultCodingAgentSubagentTypeRegistry,
 } from "./profiles.js";
 
@@ -47,8 +42,6 @@ export interface CodingAgentSubagentRuntimeOptions {
 	readonly createEntryId?: () => string;
 	readonly lifecycle?: SubagentLifecycle;
 	readonly typeRegistry?: SubagentTypeRegistryLike<CodingAgentSubagentProfile>;
-	/** False hides dispatch_workflows; the swarm experiment takes over workflow fan-out. */
-	readonly workflowDispatch?: boolean;
 	readonly readParentMessages: () => Promise<readonly Message[]>;
 	readonly createChild: (
 		request: SubagentSpawnRequest,
@@ -73,7 +66,6 @@ export interface CodingAgentSubagentRuntimeOptions {
 }
 
 export interface CodingAgentSubagentChildTodoBinding {
-	readonly initialItems?: readonly string[];
 	onItemsChanged(items: readonly { readonly status: string }[]): void;
 }
 
@@ -83,9 +75,7 @@ export interface CodingAgentSubagentChildTodoBinding {
  * 调度器只认识 Child Handle；具体 Session、模型、工具、存储和 MCP 继承由
  * Composition Root 注入的 Child Factory 决定。
  */
-export class CodingAgentSubagentRuntime
-	implements CodingAgentSubagentWorkRuntime, CodingAgentWorkflowDispatcherPort, RuntimeDocumentParticipant
-{
+export class CodingAgentSubagentRuntime implements CodingAgentSubagentWorkRuntime, RuntimeDocumentParticipant {
 	readonly feature: AgentFeatureDefinition;
 	private readonly coordinator: SubagentCoordinator<CodingAgentSubagentProfile>;
 	private readonly persistence: CodingAgentSubagentStatePersistence;
@@ -114,7 +104,7 @@ export class CodingAgentSubagentRuntime
 						request,
 						type,
 						shouldForkParentContext(type.profile) ? [...(await options.readParentMessages())] : undefined,
-						this.createTodoBinding(request.taskName, options.onUpdate, true),
+						this.createTodoBinding(request.taskName, options.onUpdate),
 						signal,
 					),
 				reopen: reopenChild
@@ -123,7 +113,7 @@ export class CodingAgentSubagentRuntime
 								snapshot,
 								type,
 								undefined,
-								this.createTodoBinding(snapshot.taskName, options.onUpdate, false),
+								this.createTodoBinding(snapshot.taskName, options.onUpdate),
 								signal,
 							)
 					: undefined,
@@ -146,12 +136,7 @@ export class CodingAgentSubagentRuntime
 			onRecoveryIssue: options.onRecoveryIssue,
 			createEntryId: options.createEntryId,
 		});
-		this.tools = createCodingAgentSubagentRuntimeToolRegistrations(
-			() => this.coordinator,
-			() => this,
-			CODING_AGENT_SUBAGENT_TYPE_WORKFLOW,
-			{ workflowDispatch: options.workflowDispatch },
-		).map(({ tool }) => tool);
+		this.tools = createCodingAgentSubagentRuntimeToolRegistrations(() => this.coordinator).map(({ tool }) => tool);
 		this.feature = {
 			id: "coding-agent-subagents",
 			prepare: async (): Promise<AgentFeature> => ({
@@ -182,17 +167,6 @@ export class CodingAgentSubagentRuntime
 
 	interruptAll(): readonly CodingAgentSubagentSnapshot[] {
 		return this.todoProjection.projectAll(this.coordinator.interruptAll());
-	}
-
-	dispatchWorkflows(requests: readonly CodingAgentWorkflowDispatchRequest[]): readonly CodingAgentSubagentSnapshot[] {
-		const seed = this.todoProjection.seed(requests);
-		try {
-			const snapshots = this.coordinator.spawnMany(requests.map(({ todos: _todos, ...request }) => request));
-			return this.todoProjection.projectAll(snapshots);
-		} catch (error) {
-			this.todoProjection.rollback(seed);
-			throw error;
-		}
 	}
 
 	initialize(document: ConversationDocument, context: RuntimeDocumentParticipantContext): Promise<void> {
@@ -226,10 +200,8 @@ export class CodingAgentSubagentRuntime
 	private createTodoBinding(
 		taskName: string,
 		onUpdate: CodingAgentSubagentRuntimeOptions["onUpdate"],
-		includeInitialItems: boolean,
 	): CodingAgentSubagentChildTodoBinding {
 		return {
-			...(includeInitialItems ? { initialItems: this.todoProjection.readInitialItems(taskName) } : {}),
 			onItemsChanged: (items) => {
 				if (this.todoProjection.update(taskName, items)) {
 					this.publishSnapshots(this.coordinator.list(), onUpdate);

@@ -20,7 +20,6 @@ export const SWARM_WORKER_DENIED_TOOL_NAMES: readonly string[] = [
 	"memory",
 	"kb_write_page",
 	"spawn_agent",
-	"dispatch_workflows",
 	"wait_agent",
 	"list_agents",
 	"interrupt_agent",

@@ -20,7 +20,7 @@ export const ALWAYS_LOADED_TOOLS = Object.freeze({
 	task_stop: "Contract of run_in_background, which the bash description names.",
 	current_time: "Tiny schema; time questions should go to it rather than the shell.",
 	progress: "High-frequency status update.",
-	todo: "High-frequency planning; workflow children rely on it.",
+	todo: "High-frequency planning; subagent children rely on it.",
 	invoke_skill: "Entry point for skills.",
 	ask_user_question: "High-frequency clarification.",
 	exit_plan_mode: "The only way out of plan mode.",

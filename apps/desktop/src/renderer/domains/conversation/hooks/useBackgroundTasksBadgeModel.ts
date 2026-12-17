@@ -6,7 +6,6 @@ import {
 	getBackgroundTasksForSession,
 	getSubagentsForSession,
 	isSubagentActive,
-	isWorkflowTask,
 	useSubagentsBySession,
 } from "@shared/store/atoms";
 import { useAtomValue, useSetAtom } from "jotai";
@@ -34,12 +33,8 @@ export function useBackgroundTasksBadgeModel(
 		() => runtimeIds.flatMap((runtimeId) => getBackgroundTasksForSession(tasksMap, runtimeId)),
 		[tasksMap, runtimeIds],
 	);
-	// Workflows surface via footer items + workflow tab, not this badge.
 	const subagents = useMemo(
-		() =>
-			runtimeIds.flatMap((runtimeId) =>
-				getSubagentsForSession(subagentsMap, runtimeId).filter((agent) => !isWorkflowTask(agent)),
-			),
+		() => runtimeIds.flatMap((runtimeId) => getSubagentsForSession(subagentsMap, runtimeId)),
 		[subagentsMap, runtimeIds],
 	);
 	const running = useMemo(() => {

@@ -17,7 +17,7 @@ export interface SubagentTask {
 	finalText?: string;
 	errorMessage?: string;
 	generation: number;
-	/** Workflow children mirror their todo progress (display only). */
+	/** Children with a todo list mirror its progress (display only). */
 	todoProgress?: { done: number; total: number };
 	/** Human-readable one-line summary for UI display. */
 	title?: string;
@@ -31,18 +31,10 @@ export interface SubagentTask {
 	};
 }
 
-/** Display name for a workflow: human-readable title, falling back to the id. */
-export function workflowDisplayName(task: SubagentTask): string {
+/** Display name for a subagent: human-readable title, falling back to the id. */
+export function subagentDisplayName(task: SubagentTask): string {
 	return task.title?.trim() || task.taskName;
 }
-
-/** Workflow children (dispatch_workflows) shown in the footer items + workflow tab. */
-export function isWorkflowTask(task: SubagentTask): boolean {
-	return task.agentType === "workflow";
-}
-
-/** Workflow selected in the activity panel's workflow tab (footer click targets it). */
-export const selectedWorkflowIdAtom = atom<string | null>(null);
 
 const NO_SUBAGENTS: SubagentTask[] = [];
 const subagentAtoms = new Map<string, PrimitiveAtom<SubagentTask[]>>();

@@ -41,7 +41,7 @@ export const ToolCallPresentation = memo(function ToolCallPresentation({
 					))}
 				</div>
 			) : null}
-			{!exportMode && (block.toolName === "spawn_agent" || block.toolName === "dispatch_workflows") ? (
+			{!exportMode && (block.toolName === "spawn_agent") ? (
 				<SubagentReplyCards toolCallId={block.toolCallId} />
 			) : null}
 			{!exportMode && block.toolName === SWARM_SPAWN_TOOL ? <SwarmSpawnCard block={block} /> : null}

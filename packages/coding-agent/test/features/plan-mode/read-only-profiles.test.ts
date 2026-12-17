@@ -21,7 +21,6 @@ describe("swarm coordinator read-only profile", () => {
 			"list_agents",
 			"wait_agent",
 			"interrupt_agent",
-			"dispatch_workflows",
 			"write",
 			"edit",
 			"mcp__github__push",

@@ -111,9 +111,9 @@ describe("progressive tool disclosure", () => {
 		const tools = [
 			tool("mcp_zeta_ping", { description: "Ping." }),
 			tool("vetd_status", { description: "Report canvas status." }),
-			tool("dispatch_workflows", {
+			tool("run_batch", {
 				description:
-					"Dispatch N costly parallel workflow subagents only when a very complex request contains multiple\nunrelated, independently complex workflows. Each runs alone.\n\nSecond paragraph.",
+					"Dispatch N costly parallel jobs only when a very complex request contains multiple\nunrelated, independently complex jobs. Each runs alone.\n\nSecond paragraph.",
 				inputSchema: {
 					type: "object",
 					properties: { note: {}, workflows: {}, a: {}, b: {}, c: {}, d: {} },
@@ -146,7 +146,7 @@ describe("progressive tool disclosure", () => {
 		expect(block.split("\n").slice(4)).toEqual([
 			"## Built-in",
 			"- create_goal(objective): Create a goal.",
-			"- dispatch_workflows(workflows, a, b, c, …): Dispatch N costly parallel workflow subagents only when a very complex request contains multiple unrelated,…",
+			"- run_batch(workflows, a, b, c, …): Dispatch N costly parallel jobs only when a very complex request contains multiple unrelated, independently complex…",
 			"## Extension",
 			"- lint_fix: Fix lint.",
 			"## Plugin vetta-ui-design",

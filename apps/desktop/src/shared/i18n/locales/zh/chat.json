@@ -64,7 +64,6 @@
 			"backgroundTasks": "后台任务",
 			"debug": "调试",
 			"knowledgeHistory": "知识库加工历史",
-			"workflow": "工作流",
 			"plan": "计划",
 			"ports": "端口映射"
 		},
@@ -231,19 +230,6 @@
 		},
 		"htmlPreview": {
 			"title": "HTML 预览"
-		},
-		"workflow": {
-			"empty": "暂无工作流",
-			"noTranscript": "工作流尚未产生消息",
-			"stop": "停止",
-			"statusQueued": "排队中",
-			"statusPending": "启动中",
-			"statusRunning": "运行中",
-			"statusCompleted": "已完成",
-			"statusFailed": "失败",
-			"statusInterrupted": "已中断",
-			"processingTitle": "有 {{count}} 个工作流正在处理",
-			"doneTitle": "工作流已全部结束"
 		},
 		"plan": {
 			"headline": "当前计划"
@@ -1322,7 +1308,6 @@
 			"codemode": "运行脚本",
 			"current_time": "当前时间",
 			"dir_tree": "目录树",
-			"dispatch_workflows": "派发工作流",
 			"easy_use_vettaApp": "使用应用",
 			"edit": "修改",
 			"find": "查找文件",

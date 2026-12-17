@@ -225,7 +225,6 @@ export function createCodingAgentSessionContextAssembly(
 		readParentMessages: () => options.readConversationModelMessages(options.readSessionId()),
 		workspacePort: profile.subagentWorkspacePort,
 		typeRegistry: profile.subagentTypeRegistry,
-		workflowDispatch: !swarmEnabled,
 		createChildFactory: profile.createSubagentChildFactory,
 		assessChildSessionPath: options.assessChildSessionPath,
 		hookRuntime,

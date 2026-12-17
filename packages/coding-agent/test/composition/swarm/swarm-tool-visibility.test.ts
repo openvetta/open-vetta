@@ -36,11 +36,12 @@ describe("swarm tool visibility", () => {
 		expect(tools.filter((name) => SWARM_TOOLS.includes(name))).toEqual(["swarm_spawn"]);
 	});
 
-	it("offers no swarm tool with the experiment off, keeps dispatch_workflows and publishes no swarm", async () => {
+	it("offers no swarm tool with the experiment off, keeps spawn_agent without dispatch_workflows and publishes no swarm", async () => {
 		const harness = await firstTurn("project", undefined);
 		const tools = harness.calls[0]?.toolNames ?? [];
 		expect(tools.filter((name) => SWARM_TOOLS.includes(name))).toEqual([]);
-		expect(tools).toContain("dispatch_workflows");
+		expect(tools).toContain("spawn_agent");
+		expect(tools).not.toContain("dispatch_workflows");
 		expect(harness.views).toEqual([]);
 		expect(
 			harness.events.some(

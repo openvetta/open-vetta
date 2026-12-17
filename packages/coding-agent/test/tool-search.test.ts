@@ -19,9 +19,4 @@ describe("system prompt tool sections", () => {
 		expect(prompt).toContain("**MCP tool usage**");
 		expect(prompt).not.toContain("tool_search");
 	});
-
-	test("the dispatch_workflows restraint lives in its description, not the guidelines", () => {
-		const prompt = buildSystemPrompt({ selectedTools: ["read", "dispatch_workflows"], contextFiles: [], skills: [] });
-		expect(prompt).not.toContain("PARALLEL WORKFLOWS ARE EXPENSIVE");
-	});
 });

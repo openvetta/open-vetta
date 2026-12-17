@@ -64,7 +64,6 @@
 			"backgroundTasks": "Background tasks",
 			"debug": "Debug",
 			"knowledgeHistory": "Processing history",
-			"workflow": "Workflows",
 			"plan": "Plan",
 			"ports": "Port forwarding"
 		},
@@ -232,19 +231,6 @@
 		},
 		"htmlPreview": {
 			"title": "HTML preview"
-		},
-		"workflow": {
-			"empty": "No workflows",
-			"noTranscript": "No messages from this workflow yet",
-			"stop": "Stop",
-			"statusQueued": "Queued",
-			"statusPending": "Starting",
-			"statusRunning": "Running",
-			"statusCompleted": "Completed",
-			"statusFailed": "Failed",
-			"statusInterrupted": "Interrupted",
-			"processingTitle": "{{count}} workflow(s) in progress",
-			"doneTitle": "All workflows finished"
 		},
 		"plan": {
 			"headline": "Current plan"
@@ -1324,7 +1310,6 @@
 			"codemode": "Run script",
 			"current_time": "Current time",
 			"dir_tree": "Directory tree",
-			"dispatch_workflows": "Dispatch workflows",
 			"easy_use_vettaApp": "Use app",
 			"edit": "Edit",
 			"find": "Find files",

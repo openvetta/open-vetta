@@ -70,9 +70,9 @@ export interface CodingAgentRuntimeSessionOptions {
 	readonly bindPinnedModelContext?: CodingAgentPinnedModelContextBinder;
 	/** Provider cache partition independent from this isolated Session identity. */
 	readonly promptCacheKey?: string;
-	/** Workflow 子 Session 的父分支只读快照。 */
+	/** 子 Session 的父分支只读快照。 */
 	readonly forkContextMessages?: readonly Message[];
-	/** Workflow 子 Session 的初始 Todo。 */
+	/** 新 Session 的初始 Todo。 */
 	readonly initialTodos?: readonly string[];
 	/** 新建子 Session 时继承的父 Session 已加载工具；恢复时只回放子 Session 自己的记录。 */
 	readonly initialToolActivations?: CodingAgentInitialToolActivations;

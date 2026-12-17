@@ -1,12 +1,12 @@
 import type { SubagentTask } from "@shared/store/subagents-atoms";
-import { isSubagentActive, workflowDisplayName } from "@shared/store/subagents-atoms";
+import { isSubagentActive, subagentDisplayName } from "@shared/store/subagents-atoms";
 import { useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 
 export function SubagentReplyCard({ task }: { task: SubagentTask }): JSX.Element {
 	const { t } = useTranslation("chat");
 	const navigate = useNavigate();
-	const name = workflowDisplayName(task);
+	const name = subagentDisplayName(task);
 	const canOpen = Boolean(task.sessionFile);
 	return (
 		<div data-testid="subagent-reply-card" className="flex min-w-0 items-center gap-2 rounded-xl border border-border/40 bg-secondary px-3 py-2.5 dark:bg-input-bar-bg">

@@ -53,7 +53,6 @@ vi.mock("@vetta-org/theme-ui/chat", async (importOriginal) => ({
 }));
 vi.mock("../../plugins/components/PluginTurnCardHost", () => ({ PluginTurnCardHost: () => null }));
 vi.mock("../components/message-list/AssistantMessage", () => ({ StreamingIndicator: () => null }));
-vi.mock("./WorkflowFooterItems", () => ({ WorkflowFooterItems: () => null }));
 
 import {
 	activeSessionAtom,

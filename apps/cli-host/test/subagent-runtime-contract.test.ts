@@ -29,7 +29,7 @@ describe("Subagent Runtime composition contract", () => {
 		}
 	});
 
-	it("keeps the seven control tools compatible and closes the child notification loop", async () => {
+	it("keeps the six control tools compatible and closes the child notification loop", async () => {
 		const conversationDir = await temporaryDirectory("runtime-subagents-conversations-");
 		const workspace = await temporaryDirectory("runtime-subagents-workspace-");
 		const rootToolSurfaces: string[][] = [];
@@ -108,7 +108,6 @@ describe("Subagent Runtime composition contract", () => {
 		expect(rootToolSurfaces[0]).toEqual(
 			expect.arrayContaining([
 				"spawn_agent",
-				"dispatch_workflows",
 				"wait_agent",
 				"list_agents",
 				"interrupt_agent",
@@ -117,9 +116,7 @@ describe("Subagent Runtime composition contract", () => {
 			]),
 		);
 		expect(childToolSurfaces[0]).toEqual(expect.arrayContaining(["read", "grep", "glob", "find", "ls", "dir_tree"]));
-		expect(childToolSurfaces[0]).not.toEqual(
-			expect.arrayContaining(["spawn_agent", "dispatch_workflows", "bash", "write", "edit"]),
-		);
+		expect(childToolSurfaces[0]).not.toEqual(expect.arrayContaining(["spawn_agent", "bash", "write", "edit"]));
 		expect(rootInputs.at(-1)?.join("\n")).toContain("<subagent_notification>");
 
 		const rootEntries = await readdir(conversationDir);
@@ -128,9 +125,9 @@ describe("Subagent Runtime composition contract", () => {
 		await session.dispose();
 	}, 30_000);
 
-	it("forks parent context and coding tools into workflow children without recursive delegation", async () => {
-		const conversationDir = await temporaryDirectory("runtime-workflow-conversations-");
-		const workspace = await temporaryDirectory("runtime-workflow-workspace-");
+	it("forks parent context and coding tools into general children without recursive delegation", async () => {
+		const conversationDir = await temporaryDirectory("runtime-general-conversations-");
+		const workspace = await temporaryDirectory("runtime-general-workspace-");
 		const childInputs: string[][] = [];
 		const childToolSurfaces: string[][] = [];
 		let rootCall = 0;
@@ -142,13 +139,13 @@ describe("Subagent Runtime composition contract", () => {
 			initialModel: MODEL,
 			initialThinkingLevel: "off",
 			streamFn: (_model, context, options) => {
-				if (options?.sessionId !== "workflow-root") {
+				if (options?.sessionId !== "general-root") {
 					childInputs.push(context.messages.map(messageText));
 					childToolSurfaces.push((context.tools ?? []).map(({ name }) => name));
-					return new RecordedAssistantStream(assistantMessage([{ type: "text", text: "workflow completed" }]));
+					return new RecordedAssistantStream(assistantMessage([{ type: "text", text: "general completed" }]));
 				}
 				rootCall += 1;
-				// dispatch_workflows loads on demand, so the root loads it before dispatching.
+				// spawn_agent loads on demand, so the root loads it before spawning.
 				if (rootCall === 1) {
 					return new RecordedAssistantStream(
 						assistantMessage(
@@ -157,7 +154,7 @@ describe("Subagent Runtime composition contract", () => {
 									type: "toolCall",
 									id: "load-1",
 									name: "tool_search",
-									arguments: { query: "select:dispatch_workflows" },
+									arguments: { query: "select:spawn_agent" },
 								},
 							],
 							"toolUse",
@@ -170,17 +167,13 @@ describe("Subagent Runtime composition contract", () => {
 							[
 								{
 									type: "toolCall",
-									id: "dispatch-1",
-									name: "dispatch_workflows",
+									id: "spawn-1",
+									name: "spawn_agent",
 									arguments: {
-										workflows: [
-											{
-												task_name: "implement_scope",
-												title: "Implement isolated scope",
-												message: "Change the assigned files.",
-												todos: ["Inspect files", "Implement change"],
-											},
-										],
+										description: "Implement isolated scope",
+										task_name: "implement_scope",
+										message: "Change the assigned files.",
+										agent_type: "general",
 									},
 								},
 							],
@@ -189,12 +182,12 @@ describe("Subagent Runtime composition contract", () => {
 					);
 				}
 				return new RecordedAssistantStream(
-					assistantMessage([{ type: "text", text: rootCall === 3 ? "dispatched" : "handled" }]),
+					assistantMessage([{ type: "text", text: rootCall === 3 ? "spawned" : "handled" }]),
 				);
 			},
 		});
 		compositions.push(composition);
-		const session = await composition.createSession({ sessionId: "workflow-root" });
+		const session = await composition.createSession({ sessionId: "general-root" });
 
 		await session.prompt({ text: "Implement this feature in parallel." });
 		await waitUntil(
@@ -212,14 +205,11 @@ describe("Subagent Runtime composition contract", () => {
 		expect(childInputs[0]?.join("\n")).toContain("Change the assigned files.");
 		const commandToolName = process.platform === "win32" ? "shell" : "bash";
 		expect(childToolSurfaces[0]).toEqual(expect.arrayContaining([commandToolName, "read", "edit", "write", "todo"]));
-		expect(childToolSurfaces[0]).not.toEqual(
-			expect.arrayContaining(["spawn_agent", "dispatch_workflows", "wait_agent"]),
-		);
+		expect(childToolSurfaces[0]).not.toEqual(expect.arrayContaining(["spawn_agent", "wait_agent"]));
 		expect(readSubagents(session)[0]).toMatchObject({
 			taskName: "implement_scope",
-			agentType: "workflow",
+			agentType: "general",
 			status: "completed",
-			todoProgress: { done: 0, total: 2 },
 		});
 		await session.dispose();
 	}, 30_000);

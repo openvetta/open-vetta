@@ -38,10 +38,10 @@ describe("ToolCallPresentation", () => {
 	it("shows queued children before their transcript exists", () => {
 		const store = createStore();
 		store.set(subagentsForSessionAtom("parent"), [{
-			id: "pending", taskName: "review", path: "/root/review", agentType: "workflow", status: "queued",
-			task: "review", parentSessionId: "parent", originToolCallId: "dispatch-call", startedAt: 1, generation: 0,
+			id: "pending", taskName: "review", path: "/root/review", agentType: "general", status: "queued",
+			task: "review", parentSessionId: "parent", originToolCallId: "spawn-call", startedAt: 1, generation: 0,
 		}]);
-		render(<Provider store={store}><SubagentCardsScope sessionId="parent"><ToolCallPresentation block={{ type: "tool_call", toolCallId: "dispatch-call", toolName: "dispatch_workflows", args: {}, status: "success" }} /></SubagentCardsScope></Provider>);
+		render(<Provider store={store}><SubagentCardsScope sessionId="parent"><ToolCallPresentation block={{ type: "tool_call", toolCallId: "spawn-call", toolName: "spawn_agent", args: {}, status: "success" }} /></SubagentCardsScope></Provider>);
 		expect(screen.getByTestId("subagent-reply-card").querySelector("button")?.disabled).toBe(true);
 	});
 	it("renders member activity as a sibling of tool details", () => {

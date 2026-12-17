@@ -23,7 +23,6 @@ export interface CodingAgentSubagentChildSessionOptions extends CodingAgentChild
 	readonly parentSessionPath: string;
 	readonly systemPromptAddon: string;
 	readonly forkContextMessages?: readonly Message[];
-	readonly initialTodos?: readonly string[];
 	readonly initialToolActivations?: CodingAgentInitialToolActivations;
 	readonly sessionRuntimeTools?: readonly CodingAgentRuntimeToolRegistration[];
 	readonly backgroundNotifications?: "continue" | "append";
@@ -163,8 +162,6 @@ export async function openCodingAgentChildSession(
 			parentSessionPath: parent.readParentSessionPath(),
 			systemPromptAddon: profile.systemPromptAddon,
 			forkContextMessages: operation === "create" ? request.forkContext : undefined,
-			initialTodos:
-				operation === "create" && resolvedProfile.todoPolicy.mode === "enabled" ? todo.initialItems : undefined,
 			initialToolActivations:
 				operation === "create"
 					? { parentSessionId, toolNames: [...(parent.readParentLoadedToolNames?.() ?? [])] }

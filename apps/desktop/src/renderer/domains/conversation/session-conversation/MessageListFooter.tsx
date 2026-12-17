@@ -7,7 +7,6 @@ import { PluginTurnCardHost } from "../../plugins/components/PluginTurnCardHost"
 import { classifyChatError } from "../services/classifyChatError";
 import { StreamingIndicator } from "../components/message-list/AssistantMessage";
 import { SwarmReplyCards } from "@domains/swarm/components/SwarmReplyCards";
-import { WorkflowFooterItems } from "./WorkflowFooterItems";
 
 export const MessageListFooter = memo(function MessageListFooter({
 	isCompacting,
@@ -19,7 +18,7 @@ export const MessageListFooter = memo(function MessageListFooter({
 	pendingLabel?: string;
 	/** Runtime state; true while the live reply has not produced visible content. */
 	waiting: boolean;
-	/** Workflows only exist for an established live session. */
+	/** Swarm replies only exist for an established live session. */
 	sessionId?: string;
 }) {
 	const { t } = useTranslation("chat");
@@ -80,7 +79,6 @@ export const MessageListFooter = memo(function MessageListFooter({
 					<StreamingIndicator />
 				</MessageListFooterPrimitive.Waiting>
 			) : null}
-			{sessionId ? <WorkflowFooterItems /> : null}
 			{sessionId ? <SwarmReplyCards /> : null}
 			<PluginTurnCardHost />
 		</MessageListFooterPrimitive.Root>
