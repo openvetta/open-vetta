@@ -111,7 +111,7 @@ function workflowType(): SubagentTypeDefinition<CodingAgentSubagentProfile> {
 			systemPromptAddon: WORKFLOW_SYSTEM_PROMPT,
 			contextPolicy: { mode: "full" },
 			todoPolicy: { mode: "enabled" },
-			workspacePolicy: { mode: "isolated", fallback: "shared" },
+			workspacePolicy: { mode: "shared" },
 		},
 	};
 }

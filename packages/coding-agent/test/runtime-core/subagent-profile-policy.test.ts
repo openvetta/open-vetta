@@ -30,6 +30,15 @@ describe("Coding Agent Subagent profile policy", () => {
 		);
 	});
 
+	it("runs every built-in type in the parent's working directory", () => {
+		const registry = createDefaultCodingAgentSubagentTypeRegistry();
+
+		// Workflows coordinate in one shared directory and nothing lands an isolated copy back.
+		for (const type of registry.list()) {
+			expect(resolveCodingAgentSubagentProfile(type.profile, "cli").workspacePolicy).toEqual({ mode: "shared" });
+		}
+	});
+
 	it("inherits the exact parent activation and keeps explorer MCP fail-closed", () => {
 		const registry = createDefaultCodingAgentSubagentTypeRegistry();
 		const parentActivation = { mode: "explicit", toolNames: ["read", "write", "custom_parent_tool"] } as const;
