@@ -45,10 +45,12 @@ const READ_ONLY_SUBAGENT_TYPE = "explorer";
 /**
  * 只读闸门的使用者。「只读」只维护上面这一份清单与命令白名单，各 profile 只声明与之不同的部分。
  */
-export type ReadOnlyToolProfile = "plan";
+export type ReadOnlyToolProfile = "plan" | "swarm-coordinator";
 
 interface ReadOnlyProfileRules {
 	readonly readOnlyTools: ReadonlySet<string>;
+	/** Tools the profile itself introduces; always visible and allowed while it is active. */
+	readonly ownsTool?: (toolName: string) => boolean;
 	/** Read-only `spawn_agent` (explorer only) stays available. */
 	readonly allowsExplorerSpawn: boolean;
 	/** Visible even when the agent configuration filters it out: the only way out of the profile. */
@@ -66,13 +68,33 @@ const READ_ONLY_PROFILES: Readonly<Record<ReadOnlyToolProfile, ReadOnlyProfileRu
 			`Keep researching with read-only tools, then call ${CODING_AGENT_EXIT_PLAN_MODE_TOOL_NAME} ` +
 			"to submit your plan for the user's approval. Do not try to work around this restriction.",
 	},
+	// 协调者只委派给蜂群：子代理与 Plan 的出口都不属于它，蜂群工具则始终可用。
+	"swarm-coordinator": {
+		readOnlyTools: withoutTools(READ_ONLY_TOOL_NAMES, [
+			CODING_AGENT_EXIT_PLAN_MODE_TOOL_NAME,
+			"list_agents",
+			"wait_agent",
+			"interrupt_agent",
+		]),
+		ownsTool: (toolName) => toolName.startsWith("swarm_") || toolName.startsWith("board_"),
+		allowsExplorerSpawn: false,
+		denyReason: (toolName, reason) =>
+			`A swarm is running and you are its coordinator, so ${toolName} was blocked: ${reason}. ` +
+			"Read and plan yourself; hand file changes, commands with side effects and MCP tools to a worker " +
+			"through the swarm tools. Do not try to work around this restriction.",
+	},
 };
+
+function withoutTools(tools: ReadonlySet<string>, removed: readonly string[]): ReadonlySet<string> {
+	return new Set([...tools].filter((toolName) => !removed.includes(toolName)));
+}
 
 /** 工具面（schema）闸门：只读 profile 生效时该工具是否出现在模型的工具数组里。 */
 export function isToolVisibleInPlanMode(toolName: string, profile: ReadOnlyToolProfile = "plan"): boolean {
 	const rules = READ_ONLY_PROFILES[profile];
 	return (
 		rules.readOnlyTools.has(toolName) ||
+		rules.ownsTool?.(toolName) === true ||
 		COMMAND_TOOL_NAMES.has(toolName) ||
 		(rules.allowsExplorerSpawn && toolName === SPAWN_AGENT_TOOL_NAME)
 	);
@@ -109,7 +131,7 @@ export function evaluatePlanModeToolCall(
 		allowed: false,
 		reason: rules.denyReason(toolName, reason),
 	});
-	if (rules.readOnlyTools.has(toolName)) return ALLOWED;
+	if (rules.readOnlyTools.has(toolName) || rules.ownsTool?.(toolName) === true) return ALLOWED;
 	if (COMMAND_TOOL_NAMES.has(toolName)) {
 		if (input.run_in_background === true) return deny("background commands are not allowed");
 		const verdict = classifyPlanModeCommand(typeof input.command === "string" ? input.command : "");
