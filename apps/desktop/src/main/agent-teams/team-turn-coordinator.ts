@@ -171,7 +171,7 @@ export class TeamTurnCoordinator {
 		await this.messageControl.recoverSession(session);
 		await this.taskControl.recoverSession(session);
 		for (const notice of this.notificationJournal.pending(session))
-			this.scheduleNotification(session.id, notice.workItem.createdByParticipantId);
+			this.scheduleNotification(session.id, notice.subject.createdByParticipantId);
 	}
 
 	hasPending(sessionId: string): boolean {

@@ -219,15 +219,8 @@ export class TeamMessageControlService {
 			: undefined;
 		if (!item) return undefined;
 		const integratingRepliesFrom = this.notificationJournal
-			.contexts(session, item.notificationIds ?? [])
-			.flatMap(({ metadata }) =>
-				typeof metadata === "object" &&
-				metadata !== null &&
-				"assignedToParticipantId" in metadata &&
-				typeof metadata.assignedToParticipantId === "string"
-					? [metadata.assignedToParticipantId]
-					: [],
-			);
+			.notices(session, item.notificationIds ?? [])
+			.map((notice) => notice.subject.assignedToParticipantId);
 		return {
 			...(item.kind === "question" && item.createdByParticipantId !== "local-user"
 				? { askedBy: item.createdByParticipantId }

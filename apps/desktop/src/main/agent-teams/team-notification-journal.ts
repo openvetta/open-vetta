@@ -1,49 +1,139 @@
 import { isTeamWorkItem, type TeamSessionDocument, type TeamWorkItem } from "@vetta/agent-team";
 import type { ConversationDocument } from "@vetta/runtime-core";
 import type { SessionContextRecord } from "@vetta/runtime-core/kernel";
+import { type DurableNotice, type NoticeLogPort, NotificationJournal } from "@vetta/runtime-swarm";
 import type { TeamCollaborationStore } from "./team-collaboration-store.js";
 import { createTeamTaskCompletionNotification } from "./team-task-notification.js";
 
 const NOTIFICATION_TYPE = "agent-team.task-notification.v1";
 const STOP_TYPE = "agent-team.recovery-stop.v1";
 
-interface TaskNotification {
-	readonly id: string;
-	readonly workItem: TeamWorkItem;
-	readonly cancelled: boolean;
+/** Team's notices and stop flag live as custom entries of the coordination conversation. */
+function teamNoticeLog(store: TeamCollaborationStore): NoticeLogPort<TeamSessionDocument, TeamWorkItem> {
+	return {
+		*read(session) {
+			for (const entry of store.readDocument(session).entries) {
+				if (entry.type !== "custom") continue;
+				if (entry.customType === STOP_TYPE && typeof entry.data === "boolean") {
+					yield { kind: "stop", stopped: entry.data };
+					continue;
+				}
+				if (entry.customType !== NOTIFICATION_TYPE) continue;
+				const data = entry.data;
+				if (
+					typeof data !== "object" ||
+					data === null ||
+					!("id" in data) ||
+					typeof data.id !== "string" ||
+					!("workItem" in data) ||
+					!isTeamWorkItem(data.workItem) ||
+					!("cancelled" in data) ||
+					typeof data.cancelled !== "boolean"
+				)
+					continue;
+				yield { kind: "notice", notice: { id: data.id, subject: data.workItem, cancelled: data.cancelled } };
+			}
+		},
+		append: (session, entry) =>
+			entry.kind === "stop"
+				? store.append(session, STOP_TYPE, entry.stopped)
+				: store.append(session, NOTIFICATION_TYPE, {
+						id: entry.notice.id,
+						workItem: entry.notice.subject,
+						cancelled: entry.notice.cancelled,
+					}),
+	};
 }
 
 /** The receiving work item's notificationIds are the durable admission receipt. */
 export class TeamNotificationJournal {
-	constructor(private readonly store: TeamCollaborationStore) {}
+	private readonly journal: NotificationJournal<TeamSessionDocument, TeamWorkItem>;
+
+	constructor(private readonly store: TeamCollaborationStore) {
+		this.journal = new NotificationJournal({
+			log: teamNoticeLog(store),
+			recipientOf: (item) => item.createdByParticipantId,
+			receipts: (session) => {
+				const { workItems } = store.read(session);
+				return {
+					received: new Set(workItems.flatMap((item) => item.notificationIds ?? [])),
+					isCurrent: (notified) =>
+						workItems.find((item) => item.id === notified.id)?.revision === notified.revision,
+				};
+			},
+		});
+	}
 
 	isStopped(session: TeamSessionDocument): boolean {
-		let stopped = false;
-		for (const entry of this.store.readDocument(session).entries) {
-			if (entry.type === "custom" && entry.customType === STOP_TYPE && typeof entry.data === "boolean")
-				stopped = entry.data;
-		}
-		return stopped;
+		return this.journal.isStopped(session);
 	}
 
-	async stop(session: TeamSessionDocument): Promise<void> {
-		await this.store.append(session, STOP_TYPE, true);
+	stop(session: TeamSessionDocument): Promise<void> {
+		return this.journal.stop(session);
 	}
 
-	async resume(session: TeamSessionDocument, signal?: AbortSignal): Promise<void> {
-		signal?.throwIfAborted();
-		if (!this.isStopped(session)) return;
-		// A new user turn must not resurrect notices from before the stop, including
-		// a task that settled just before its pending record could be persisted.
-		for (const item of this.store.read(session).workItems) await this.record(session, item, true);
-		for (const notice of this.read(session)) {
-			if (!notice.cancelled) await this.store.append(session, NOTIFICATION_TYPE, { ...notice, cancelled: true });
-		}
-		signal?.throwIfAborted();
-		await this.store.append(session, STOP_TYPE, false);
+	/**
+	 * A new user turn must not resurrect notices from before the stop, including
+	 * a task that settled just before its pending record could be persisted.
+	 */
+	resume(session: TeamSessionDocument, signal?: AbortSignal): Promise<void> {
+		return this.journal.resume(
+			session,
+			() => this.store.read(session).workItems.flatMap((item) => this.notice(session, item) ?? []),
+			signal,
+		);
 	}
 
 	async record(session: TeamSessionDocument, item: TeamWorkItem, cancelled = false): Promise<void> {
+		const notice = this.notice(session, item);
+		if (notice) await this.journal.record(session, notice.id, notice.subject, cancelled);
+	}
+
+	pending(session: TeamSessionDocument, memberId?: string): readonly DurableNotice<TeamWorkItem>[] {
+		return this.journal.pending(session, memberId);
+	}
+
+	notices(session: TeamSessionDocument, ids: readonly string[]): readonly DurableNotice<TeamWorkItem>[] {
+		return this.journal.notices(session, ids);
+	}
+
+	contexts(session: TeamSessionDocument, ids: readonly string[]): readonly SessionContextRecord[] {
+		return this.notices(session, ids).map((notice) => {
+			const item = notice.subject;
+			const result = this.store.readDocument(session).entries.find((entry) => entry.id === item.resultMessageId);
+			const resultText =
+				result?.type === "message" && result.kind === "agent"
+					? result.message.content
+							.filter((block) => block.type === "text")
+							.map((block) => block.text)
+							.join("\n")
+					: "";
+			const record =
+				item.state === "completed" && item.resultMessageId
+					? createTeamTaskCompletionNotification({
+							teamTaskId: item.id,
+							assignedToParticipantId: item.assignedToParticipantId,
+							requestTurnId: item.requestTurnId,
+							resultMessageId: item.resultMessageId,
+							resultText,
+							timestamp: item.updatedAt,
+						})
+					: statusContext(item);
+			return {
+				...record,
+				metadata: {
+					...(typeof record.metadata === "object" && record.metadata !== null ? record.metadata : {}),
+					notificationId: notice.id,
+				},
+			};
+		});
+	}
+
+	/** Which outcomes owe the initiator a notice, under what id; undefined when none is owed. */
+	private notice(
+		session: TeamSessionDocument,
+		item: TeamWorkItem,
+	): { readonly id: string; readonly subject: TeamWorkItem } | undefined {
 		if (
 			!item.recovery ||
 			!session.memberRuntime[item.createdByParticipantId] ||
@@ -55,80 +145,7 @@ export class TeamNotificationJournal {
 			const attempt = this.store.read(session).attempts.find((candidate) => candidate.id === item.currentAttemptId);
 			if (attempt?.state === "waiting-retry" && attempt.nextRetryAt !== undefined) return;
 		}
-		const id = JSON.stringify([item.id, item.revision, item.createdByParticipantId]);
-		if (this.read(session).some((notice) => notice.id === id)) return;
-		await this.store.append(session, NOTIFICATION_TYPE, { id, workItem: item, cancelled });
-	}
-
-	pending(session: TeamSessionDocument, memberId?: string): readonly TaskNotification[] {
-		if (this.isStopped(session)) return [];
-		const state = this.store.read(session);
-		const accepted = new Set(state.workItems.flatMap((item) => item.notificationIds ?? []));
-		return this.read(session).filter((notice) => {
-			const current = state.workItems.find((item) => item.id === notice.workItem.id);
-			return (
-				!notice.cancelled &&
-				!accepted.has(notice.id) &&
-				current?.revision === notice.workItem.revision &&
-				(memberId === undefined || notice.workItem.createdByParticipantId === memberId)
-			);
-		});
-	}
-
-	contexts(session: TeamSessionDocument, ids: readonly string[]): readonly SessionContextRecord[] {
-		const wanted = new Set(ids);
-		return this.read(session)
-			.filter((notice) => wanted.has(notice.id))
-			.map((notice) => {
-				const item = notice.workItem;
-				const result = this.store.readDocument(session).entries.find((entry) => entry.id === item.resultMessageId);
-				const resultText =
-					result?.type === "message" && result.kind === "agent"
-						? result.message.content
-								.filter((block) => block.type === "text")
-								.map((block) => block.text)
-								.join("\n")
-						: "";
-				const record =
-					item.state === "completed" && item.resultMessageId
-						? createTeamTaskCompletionNotification({
-								teamTaskId: item.id,
-								assignedToParticipantId: item.assignedToParticipantId,
-								requestTurnId: item.requestTurnId,
-								resultMessageId: item.resultMessageId,
-								resultText,
-								timestamp: item.updatedAt,
-							})
-						: statusContext(item);
-				return {
-					...record,
-					metadata: {
-						...(typeof record.metadata === "object" && record.metadata !== null ? record.metadata : {}),
-						notificationId: notice.id,
-					},
-				};
-			});
-	}
-
-	private read(session: TeamSessionDocument): readonly TaskNotification[] {
-		const records = new Map<string, TaskNotification>();
-		for (const entry of this.store.readDocument(session).entries) {
-			if (entry.type !== "custom" || entry.customType !== NOTIFICATION_TYPE) continue;
-			const data = entry.data;
-			if (
-				typeof data !== "object" ||
-				data === null ||
-				!("id" in data) ||
-				typeof data.id !== "string" ||
-				!("workItem" in data) ||
-				!isTeamWorkItem(data.workItem) ||
-				!("cancelled" in data) ||
-				typeof data.cancelled !== "boolean"
-			)
-				continue;
-			records.set(data.id, { id: data.id, workItem: data.workItem, cancelled: data.cancelled });
-		}
-		return [...records.values()];
+		return { id: JSON.stringify([item.id, item.revision, item.createdByParticipantId]), subject: item };
 	}
 }
 
