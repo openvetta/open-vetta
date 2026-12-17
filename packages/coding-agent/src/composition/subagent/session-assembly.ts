@@ -59,6 +59,8 @@ export interface CodingAgentSubagentSessionAssemblyOptions extends CodingAgentCh
 	readonly readParentMessages: () => Promise<readonly Message[]>;
 	readonly workspacePort?: CodingAgentSubagentWorkspacePort;
 	readonly typeRegistry?: SubagentTypeRegistryLike<CodingAgentSubagentProfile>;
+	/** False hides dispatch_workflows; the swarm experiment takes over workflow fan-out. */
+	readonly workflowDispatch?: boolean;
 	readonly createChildFactory?: (context: CodingAgentSubagentChildFactoryContext) => CodingAgentSubagentChildFactory;
 	readonly assessChildSessionPath: (
 		conversationDir: string,
@@ -100,6 +102,7 @@ export function createCodingAgentSubagentSessionAssembly(
 		lifecycle,
 		formatInitialMessage: formatCodingAgentSubagentTaskMessage,
 		typeRegistry: options.typeRegistry,
+		workflowDispatch: options.workflowDispatch,
 		readParentMessages: options.readParentMessages,
 		createChild: childFactory
 			? (request, type, forkContext, todo, signal) =>

@@ -20,7 +20,9 @@ export {
 	isConversationScenario,
 	PERSONAS,
 	type Persona,
+	type SwarmSessionSettings,
 	shouldEnableCodingAgentSubagents,
+	shouldEnableCodingAgentSwarm,
 	type ToolCapability,
 	type ToolCategory,
 } from "../profiles/index.js";

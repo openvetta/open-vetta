@@ -47,6 +47,8 @@ export interface CodingAgentSubagentRuntimeOptions {
 	readonly createEntryId?: () => string;
 	readonly lifecycle?: SubagentLifecycle;
 	readonly typeRegistry?: SubagentTypeRegistryLike<CodingAgentSubagentProfile>;
+	/** False hides dispatch_workflows; the swarm experiment takes over workflow fan-out. */
+	readonly workflowDispatch?: boolean;
 	readonly readParentMessages: () => Promise<readonly Message[]>;
 	readonly createChild: (
 		request: SubagentSpawnRequest,
@@ -148,6 +150,7 @@ export class CodingAgentSubagentRuntime
 			() => this.coordinator,
 			() => this,
 			CODING_AGENT_SUBAGENT_TYPE_WORKFLOW,
+			{ workflowDispatch: options.workflowDispatch },
 		).map(({ tool }) => tool);
 		this.feature = {
 			id: "coding-agent-subagents",

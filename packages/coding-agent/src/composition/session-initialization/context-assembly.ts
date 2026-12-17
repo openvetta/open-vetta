@@ -19,7 +19,7 @@ import {
 	type CodingAgentImageTextProjection,
 	createCodingAgentImageTextProjection,
 } from "../../model-context/model-call-message-finalizer.js";
-import type { ConversationScenario } from "../../profiles/index.js";
+import { type ConversationScenario, shouldEnableCodingAgentSwarm } from "../../profiles/index.js";
 import type { CodingAgentContextRuntime } from "../../runtime-contracts/index.js";
 import { getCodingAgentOcrExecutionGate } from "../../tool-policy/ocr-execution-gate.js";
 import type { CodingAgentConversationSessionPathAssessment } from "../contracts/conversation-persistence.js";
@@ -206,6 +206,7 @@ export function createCodingAgentSessionContextAssembly(
 		readParentLoadedToolNames: () => peripherals.toolDisclosure.readLedger().sequence,
 		workspacePort: profile.subagentWorkspacePort,
 		typeRegistry: profile.subagentTypeRegistry,
+		workflowDispatch: !shouldEnableCodingAgentSwarm(options.scenario, sessionOptions.swarm),
 		createChildFactory: profile.createSubagentChildFactory,
 		createChildComposition: options.createChildComposition,
 		assessChildSessionPath: options.assessChildSessionPath,

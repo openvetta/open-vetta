@@ -19,16 +19,20 @@ export function createCodingAgentSubagentRuntimeToolRegistrations(
 	getCoordinator: () => SubagentCoordinatorPort | undefined,
 	getWorkflowDispatcher: () => CodingAgentWorkflowDispatcherPort | undefined,
 	workflowTypeId = "workflow",
+	options: { readonly workflowDispatch?: boolean } = {},
 ) {
 	const order = (index: number) =>
 		CODING_AGENT_MODEL_TOOL_ORDER.subagentStart + index * CODING_AGENT_SUBAGENT_MODEL_TOOL_ORDER_STEP;
 	return [
 		createSpawnAgentToolRegistration({ getCoordinator, modelOrder: order(0) }),
-		createDispatchWorkflowsToolRegistration({ getWorkflowDispatcher, workflowTypeId, modelOrder: order(1) }),
+		// The swarm experiment replaces workflow fan-out, so the tool is not offered at all while it is on.
+		...(options.workflowDispatch === false
+			? []
+			: [createDispatchWorkflowsToolRegistration({ getWorkflowDispatcher, workflowTypeId, modelOrder: order(1) })]),
 		createWaitAgentToolRegistration({ getCoordinator, workflowTypeId, modelOrder: order(2) }),
 		createListAgentsToolRegistration({ getCoordinator, modelOrder: order(3) }),
 		createInterruptAgentToolRegistration({ getCoordinator, modelOrder: order(4) }),
 		createSendMessageToolRegistration({ getCoordinator, modelOrder: order(5) }),
 		createFollowupTaskToolRegistration({ getCoordinator, modelOrder: order(6) }),
-	] as const;
+	];
 }
