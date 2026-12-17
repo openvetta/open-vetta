@@ -1,0 +1,79 @@
+import type { ConversationDocument } from "@vetta/runtime-core";
+import {
+	DEFAULT_SWARM_LIMITS,
+	EMPTY_SWARM_STATE,
+	foldSwarmEvents,
+	routePost,
+	type SwarmEvent,
+	spawnWorkers,
+	swarmId,
+} from "@vetta/runtime-swarm";
+import { describe, expect, it } from "vitest";
+import { parseSwarmRecord, SwarmRecordLog } from "../../../src/composition/swarm/swarm-records.js";
+
+const ctx = { now: 1_000, limits: DEFAULT_SWARM_LIMITS };
+
+function kernelEvents(): SwarmEvent[] {
+	const spawned = spawnWorkers(
+		EMPTY_SWARM_STATE,
+		{
+			requestedBy: "coordinator",
+			swarmId: swarmId("s1"),
+			workers: [
+				{
+					name: "alpha",
+					kind: "general",
+					brief: "Do it.",
+					workingCopy: { kind: "claims", reason: "no-cheap-clone" },
+				},
+				{ name: "beta", kind: "verifier", brief: "Check it." },
+			],
+		},
+		ctx,
+	);
+	if (!spawned.ok) throw new Error("spawn failed");
+	const posted = routePost(spawned.state, { author: "coordinator", to: ["all"], intent: "inform", text: "hi" }, ctx);
+	if (!posted.ok) throw new Error("post failed");
+	return [...spawned.events, ...posted.events];
+}
+
+function documentOf(entries: readonly { customType: string; data: unknown }[]): ConversationDocument {
+	return {
+		entries: entries.map(({ customType, data }, index) => ({
+			type: "custom",
+			id: `e${index}`,
+			parentId: null,
+			timestamp: new Date(0).toISOString(),
+			customType,
+			data,
+		})),
+	} as unknown as ConversationDocument;
+}
+
+describe("swarm records", () => {
+	it("reads back every record the kernel writes, rebuilding the same state", () => {
+		const events = kernelEvents();
+		const issues: string[] = [];
+		const log = new SwarmRecordLog({ createEntryId: () => "x", onIssue: (message) => issues.push(message) });
+		const read = log.read(documentOf(events.map((event) => ({ customType: event.type, data: event }))));
+		expect(issues).toEqual([]);
+		expect(foldSwarmEvents(read)).toEqual(foldSwarmEvents(events));
+	});
+
+	it("skips and reports a malformed record instead of folding it", () => {
+		const [first, ...rest] = kernelEvents();
+		const broken = { ...first, swarm: { phase: "running" } };
+		const issues: string[] = [];
+		const log = new SwarmRecordLog({ createEntryId: () => "x", onIssue: (message) => issues.push(message) });
+		const read = log.read(
+			documentOf([
+				{ customType: "swarm_state_v1", data: broken },
+				{ customType: "swarm_member_v1", data: rest[0] && { ...rest[0], type: "swarm_post_v1" } },
+				{ customType: "other_extension_v1", data: { anything: true } },
+			]),
+		);
+		expect(read).toEqual([]);
+		expect(issues).toHaveLength(2);
+		expect(parseSwarmRecord("swarm_state_v1", null).ok).toBe(false);
+	});
+});
