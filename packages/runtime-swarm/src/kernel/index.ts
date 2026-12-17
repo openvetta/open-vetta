@@ -33,6 +33,7 @@ export {
 export * from "./model.js";
 export * from "./names.js";
 export { checkCostLimit, type MemberProgress, recordMemberProgress } from "./progress.js";
+export * from "./read-models.js";
 export {
 	checkSpawn,
 	type OpenedWorkingCopy,
