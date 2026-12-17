@@ -7,12 +7,8 @@ import type { RuntimeHost } from "@vetta/runtime-core";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
 // 桌面配置（含语言偏好）、任务状态落盘、产物校验都走真实实现，数据在临时 VETTA_HOME 里；
-// 只替换 Electron 与会话监控这两个进程外边界。
+// 只替换 Electron 这个进程外边界（会话监控用真实实现，RuntimeHost 是带 subscribe 的桩）。
 vi.mock("electron", () => ({ app: { getSystemLocale: () => "en-US", getLocale: () => "en-US" } }));
-vi.mock("../app-monitor/app-monitor-service.js", () => ({
-	monitorRuntimeSession: () => {},
-	recordBatchRunStarted: () => {},
-}));
 
 const HAN = /[\u4e00-\u9fff]/;
 const roots: string[] = [];
@@ -130,6 +126,7 @@ async function runToFailure(
 		getSessionPath: () => join(dir, ".vetta", "sessions", "s1.jsonl"),
 		getMessages: () => [assistant(options.stopReason)],
 		renameSessionById: async () => {},
+		subscribe: () => () => {},
 		abort: async () => finishPrompt(),
 		prompt: () =>
 			options.timeoutMinutes === undefined
