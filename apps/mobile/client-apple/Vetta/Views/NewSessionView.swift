@@ -35,7 +35,7 @@ struct NewSessionView: View {
 		}
 		.background {
 			if UIDevice.current.userInterfaceIdiom == .pad {
-				Color(uiColor: .systemBackground).ignoresSafeArea()
+				Theme.page.ignoresSafeArea()
 			} else {
 				WelcomeBackdrop().ignoresSafeArea()
 			}
@@ -102,7 +102,7 @@ struct NewSessionView: View {
 					.transition(.opacity)
 			}
 		}
-		.padding(.horizontal, 24)
+		.padding(.horizontal, isRegular ? 56 : 24)
 		.padding(.top, 12)
 		.padding(.bottom, 12)
 		.frame(maxWidth: .infinity, alignment: .leading)
@@ -125,6 +125,7 @@ struct NewSessionView: View {
 						.padding(.bottom, 8)
 				}
 			}
+			.padding(.horizontal, isRegular ? 44 : 0)
 			.animation(.snappy, value: model.online)
 		}
 	}
