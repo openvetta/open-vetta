@@ -70,7 +70,7 @@ export function createCodingAgentSubagentChildHandle(
 		waitForIdle: () => waitForIdle(options.session),
 		isStreaming: () => options.session.readState().isStreaming,
 		getLastAssistantText: () => lastAssistantText(options.session.readMessages()),
-		readUsage: () => aggregateUsage(options.session.readMessages()),
+		readUsage: () => readCodingAgentSessionUsage(options.session.readMessages()),
 		dispose: async () => {
 			if (disposed) return;
 			disposed = true;
@@ -140,7 +140,8 @@ function lastAssistantText(messages: readonly Message[]): string | undefined {
 		.join("");
 }
 
-function aggregateUsage(messages: readonly Message[]): SubagentUsageSnapshot {
+/** A session's spend so far: the sum over its assistant messages. */
+export function readCodingAgentSessionUsage(messages: readonly Message[]): SubagentUsageSnapshot {
 	const usage = {
 		input: 0,
 		output: 0,
