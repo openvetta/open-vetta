@@ -19,9 +19,11 @@ import { ImageGenerationSettingsSection } from "./ImageGenerationSettingsSection
 import type { ImageGenerationSettingsModel } from "./useImageGenerationSettingsModel";
 import { RuntimeConfigurationSections } from "./RuntimeConfigurationSections";
 import { SessionAssistanceModelRow } from "./SessionAssistanceModelRow";
+import { SwarmSettingsRows } from "./SwarmSettingsRows";
 import { type AgentSettingsModel, CODEMODE_LEVELS } from "./useAgentSettingsModel";
 import type { RuntimeConfigurationModel } from "./useRuntimeConfigurationModel";
 import type { SessionAssistanceSettingsModel } from "./useSessionAssistanceSettingsModel";
+import type { SwarmSettingsModel } from "./useSwarmSettingsModel";
 
 const CODEMODE_CONFIGURATION_ID = "coding.experimental";
 const CODEMODE_PATH = ["codemode"] as const;
@@ -37,6 +39,7 @@ export interface AgentSettingsViewProps {
 	imageGeneration: ImageGenerationSettingsModel;
 	runtimeConfiguration: RuntimeConfigurationModel;
 	sessionAssistance: SessionAssistanceSettingsModel;
+	swarm: SwarmSettingsModel;
 }
 
 /** 自定义指令：设置项右侧只放一个入口按钮，点开 Dialog 编辑，点「应用」才写入；关闭未应用则放弃草稿。 */
@@ -90,6 +93,7 @@ export function AgentSettingsView({
 	imageGeneration,
 	runtimeConfiguration,
 	sessionAssistance,
+	swarm,
 }: AgentSettingsViewProps): JSX.Element {
 	const personaOptions = useMemo(
 		() => model.personas.map((persona) => ({ value: persona.id, label: persona.label })),
@@ -177,13 +181,14 @@ export function AgentSettingsView({
 						aria-label={model.labels.inputMcpReferences}
 					/>
 				</SettingRow>
-				<SettingRow title={model.labels.agentSkill} description={model.labels.agentSkillDescription} border={false}>
+				<SettingRow title={model.labels.agentSkill} description={model.labels.agentSkillDescription}>
 					<Switch
 						checked={model.agentSkillsEnabled}
 						onCheckedChange={model.actions.toggleAgentSkills}
 						aria-label={model.labels.agentSkill}
 					/>
 				</SettingRow>
+				<SwarmSettingsRows model={swarm} border={false} />
 			</SettingSection>
 
 			<SettingSection

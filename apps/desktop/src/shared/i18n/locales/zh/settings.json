@@ -896,7 +896,24 @@
     "confirmBeforeBash": "执行命令前确认",
     "terminalType": "终端类型",
     "nativeTerminal": "原生终端",
-    "webTerminal": "Web 终端"
+    "webTerminal": "Web 终端",
+    "swarm": {
+      "enabled": "Vetta Swarm（实验）",
+      "enabledDesc": "让对话与项目里的 Agent 派出一组工蜂并行工作。只对之后新建的会话生效；打开后 Agent 不再派发工作流，改由蜂群承担。",
+      "maxActiveWorkers": "同时工作上限",
+      "maxActiveWorkersDesc": "同一时刻在跑模型的工蜂数，待命和排队的不算；超出时排队等名额。",
+      "maxWorkersPerSwarm": "单个蜂群工蜂总数",
+      "maxWorkersPerSwarmDesc": "一个蜂群累计能派出的工蜂数（含已退役），用来防止花费失控；超出时拒绝再派。",
+      "costPauseLimit": "花费暂停线",
+      "costPauseLimitDesc": "蜂群累计花费超过这个金额（美元）时自动暂停，发下一条消息即继续。留空表示不设。",
+      "dangerousCommandFlags": "危险参数",
+      "dangerousCommandFlagsDesc": "工蜂调用外部命令时带这些参数会被视为危险操作，仅在完全访问模式下生效。内置参数不能删除，可以追加。",
+      "addFlagPlaceholder": "追加参数，如 --force",
+      "addFlag": "添加",
+      "removeFlag": "删除 {{flag}}",
+      "increase": "增加",
+      "decrease": "减少"
+    }
   },
   "sidebar": {
     "themeTitle": "主题",

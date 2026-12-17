@@ -4,6 +4,7 @@ import { useAgentSettingsModel } from "./useAgentSettingsModel";
 import { useRuntimeConfigurationModel } from "./useRuntimeConfigurationModel";
 import { useSessionAssistanceSettingsModel } from "./useSessionAssistanceSettingsModel";
 import { useSettingsPageHeader } from "./useSettingsPageHeader";
+import { useSwarmSettingsModel } from "./useSwarmSettingsModel";
 
 export function AgentSettings(): JSX.Element {
 	const model = useAgentSettingsModel();
@@ -14,6 +15,7 @@ export function AgentSettings(): JSX.Element {
 			imageGeneration={useImageGenerationSettingsModel()}
 			runtimeConfiguration={useRuntimeConfigurationModel()}
 			sessionAssistance={useSessionAssistanceSettingsModel()}
+			swarm={useSwarmSettingsModel()}
 		/>
 	);
 }
