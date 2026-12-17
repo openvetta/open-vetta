@@ -537,6 +537,11 @@ export interface OpenSessionOptions {
 	 */
 	agentProfileId?: string;
 	/**
+	 * 启动恢复 / 切空间恢复旧会话时，会话文件已不在是正常的失效状态：静默退回，
+	 * 不弹「对话没能打开」。其它失败仍照常提示。
+	 */
+	quietMissingSession?: boolean;
+	/**
 	 * 新会话在这个 worktree 里运行（ADR-0172）；会话仍归 `cwd` 这个项目。打开既有会话不必传。
 	 */
 	worktreePath?: string;

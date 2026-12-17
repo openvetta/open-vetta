@@ -41,6 +41,7 @@ import {
 	sessionsMapAtom,
 } from "@shared/store/atoms";
 import { setQueueForSessionAtom, setQueuePausedAtom } from "@shared/store/message-queue-atoms";
+import { forgetRemovedSessionReferences } from "@shared/store/session-reference-cleanup";
 import { assignSpace, spacesAtom } from "@shared/store/spaces";
 import { showToast } from "@shared/store/toast-atoms";
 import { useNavigate } from "@tanstack/react-router";
@@ -65,7 +66,7 @@ import {
 	resetConversationFeed,
 } from "../services/conversation-feed-store";
 import { applySessionHydrationStateAtom } from "../services/session-hydration-state";
-import { isNoAvailableModelError, sessionOpenFailureToast } from "./session-open-failure";
+import { isMissingSessionError, isNoAvailableModelError, sessionOpenFailureToast } from "./session-open-failure";
 import { useSessionEventController } from "./useSessionEventController";
 
 export interface SessionOpenerController {
@@ -389,7 +390,14 @@ export function useSessionOpener(): SessionOpenerController {
 				if (isExistingSessionOpen) perfSessionSwitchComplete("failed", interactionId);
 				const message = error instanceof Error ? error.message : String(error);
 				console.error("[useSessionOpener] session.create failed:", error);
-				dispatchConversationFeed({ type: "error.appended", message, timestamp: Date.now() });
+				const missingSession = isMissingSessionError(message);
+				const silentMissing = missingSession && options?.quietMissingSession === true;
+				if (missingSession && sessionPath) {
+					forgetRemovedSessionReferences(getDefaultStore(), [sessionPath]);
+				}
+				if (!silentMissing) {
+					dispatchConversationFeed({ type: "error.appended", message, timestamp: Date.now() });
+				}
 				setActiveSession(null);
 				activeSessionRef.current = null;
 				setChatStreamOwner(null);
@@ -444,7 +452,7 @@ export function useSessionOpener(): SessionOpenerController {
 						);
 					} else {
 						// 会话流里那条错误会随退回欢迎页清掉,只留它用户会以为「点了没反应」。
-						notifyOpenFailure();
+						if (!silentMissing) notifyOpenFailure();
 						leaveTo(navigate({ to: "/" }));
 					}
 				} else {
