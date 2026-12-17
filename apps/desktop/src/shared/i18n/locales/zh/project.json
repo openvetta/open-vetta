@@ -173,6 +173,9 @@
 			"new": "新建团队",
 			"empty": "还没有团队，点击创建"
 		},
+		"archived": {
+			"title": "已归档"
+		},
 		"session": {
 			"forkedTooltip": "由其他会话分叉而来",
 			"untitledTeam": "新团队会话"
@@ -273,6 +276,8 @@
 		"rename": "重命名",
 		"pin": "置顶会话",
 		"unpin": "取消置顶",
+		"archive": "归档",
+		"unarchive": "取消归档",
 		"openArtifactDir": "打开产物目录",
 		"delete": "删除",
 		"tags": {

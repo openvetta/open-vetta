@@ -152,6 +152,8 @@ function harness(
 	const deleted = new Set<string>();
 	const pins = new Map<string, number>();
 	const pinListeners = new Set<() => void>();
+	const archives = new Map<string, number>();
+	const archiveListeners = new Set<() => void>();
 	const catalogListeners = new Set<() => void>();
 	const entries = (cwd: string): DesktopSessionHistoryInfo[] =>
 		listedEntries(cwd)
@@ -260,6 +262,13 @@ function harness(
 				return () => pinListeners.delete(listener);
 			},
 		},
+		archives: {
+			list: () => archives,
+			onChanged: (listener) => {
+				archiveListeners.add(listener);
+				return () => archiveListeners.delete(listener);
+			},
+		},
 		onCatalogChanged: (listener) => {
 			catalogListeners.add(listener);
 			return () => catalogListeners.delete(listener);
@@ -311,6 +320,10 @@ function harness(
 		names,
 		deleted,
 		pins,
+		archives,
+		changeArchives: () => {
+			for (const listener of archiveListeners) listener();
+		},
 		changeCatalog,
 		changeWorktrees: () => {
 			for (const listener of worktreeListeners) listener();
@@ -737,6 +750,31 @@ describe("DesktopRemoteMirror", () => {
 		expect(lists).toHaveLength(1);
 		const sessions = (lists[0]?.payload as { sessions: Array<{ id: string; pinnedAt?: number }> }).sessions;
 		expect(sessions.find((session) => session.id === keyForPath(CONVERSATION_PATH))?.pinnedAt).toBe(7);
+		mirror.stop();
+	});
+
+	it("hides desktop-archived sessions from phone session.list and restores them on unarchive", async () => {
+		const { mirror, request, emitted, archives, changeArchives } = harness();
+		await mirror.start();
+		const initial = (await request("session.list")) as { sessions: Array<{ id: string }> };
+		const chatKey = keyForPath(CONVERSATION_PATH);
+		expect(initial.sessions.some((session) => session.id === chatKey)).toBe(true);
+
+		archives.set(CONVERSATION_PATH, 100);
+		changeArchives();
+		await flush();
+		const afterArchive = emitted.filter((event) => event.name === "session.list");
+		expect(afterArchive).toHaveLength(1);
+		const archivedPayload = afterArchive[0]?.payload as { sessions: Array<{ id: string }> };
+		expect(archivedPayload.sessions.some((session) => session.id === chatKey)).toBe(false);
+
+		archives.delete(CONVERSATION_PATH);
+		changeArchives();
+		await flush();
+		const afterUnarchive = emitted.filter((event) => event.name === "session.list");
+		expect(afterUnarchive).toHaveLength(2);
+		const unarchivedPayload = afterUnarchive[1]?.payload as { sessions: Array<{ id: string }> };
+		expect(unarchivedPayload.sessions.some((session) => session.id === chatKey)).toBe(true);
 		mirror.stop();
 	});
 

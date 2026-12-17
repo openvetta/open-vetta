@@ -6,6 +6,7 @@ import { DEFAULT_CONVERSATION_CWD, readDesktopConfig, updateDesktopConfig } from
 import { onConversationListChanged } from "../conversations/conversation-list-events.js";
 import { getDesktopConversationService } from "../conversations/desktop-conversation-service.js";
 import { createDesktopSessionCommands } from "../conversations/desktop-session-commands.js";
+import { listSessionArchives, onSessionArchivesChanged } from "../conversations/session-archives-store.js";
 import { isConversationCwd } from "../conversations/session-paths.js";
 import { listSessionPins, onSessionPinsChanged, pinSession } from "../conversations/session-pins-store.js";
 import { getDesktopUserQuestionBroker } from "../conversations/user-question-broker.js";
@@ -110,6 +111,10 @@ export function getDesktopRemoteAccessManager(
 					list: () => listSessionPins(),
 					set: (path, pinned) => void pinSession({ path, pinned }),
 					onChanged: (listener) => onSessionPinsChanged(() => listener()),
+				},
+				archives: {
+					list: () => listSessionArchives(),
+					onChanged: (listener) => onSessionArchivesChanged(() => listener()),
 				},
 				onCatalogChanged: (listener) => onConversationListChanged(() => listener()),
 				spaces: {
