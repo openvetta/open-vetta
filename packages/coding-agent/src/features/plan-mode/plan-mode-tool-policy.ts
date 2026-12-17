@@ -45,7 +45,7 @@ const READ_ONLY_SUBAGENT_TYPE = "explorer";
 /**
  * 只读闸门的使用者。「只读」只维护上面这一份清单与命令白名单，各 profile 只声明与之不同的部分。
  */
-export type ReadOnlyToolProfile = "plan" | "swarm-coordinator";
+export type ReadOnlyToolProfile = "plan" | "swarm-coordinator" | "swarm-reader";
 
 interface ReadOnlyProfileRules {
 	readonly readOnlyTools: ReadonlySet<string>;
@@ -82,6 +82,22 @@ const READ_ONLY_PROFILES: Readonly<Record<ReadOnlyToolProfile, ReadOnlyProfileRu
 			`A swarm is running and you are its coordinator, so ${toolName} was blocked: ${reason}. ` +
 			"Read and plan yourself; hand file changes, commands with side effects and MCP tools to a worker " +
 			"through the swarm tools. Do not try to work around this restriction.",
+	},
+	// Read-only swarm workers and verifiers: the same read-only rules, plus their board tools.
+	"swarm-reader": {
+		readOnlyTools: withoutTools(READ_ONLY_TOOL_NAMES, [
+			CODING_AGENT_EXIT_PLAN_MODE_TOOL_NAME,
+			"ask_user_question",
+			"list_agents",
+			"wait_agent",
+			"interrupt_agent",
+		]),
+		ownsTool: (toolName) => toolName.startsWith("board_"),
+		allowsExplorerSpawn: false,
+		denyReason: (toolName, reason) =>
+			`You are a read-only swarm worker, so ${toolName} was blocked: ${reason}. ` +
+			"Read, search and run read-only commands only. If something must change, say so in your reply or " +
+			"post it to the worker or coordinator that owns it. Do not try to work around this restriction.",
 	},
 };
 

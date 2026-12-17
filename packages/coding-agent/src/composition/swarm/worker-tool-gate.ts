@@ -1,10 +1,13 @@
 import { isAbsolute, relative, resolve } from "node:path";
+import type { WorkerKind } from "@vetta/runtime-swarm";
+import { evaluatePlanModeToolCall } from "../../features/plan-mode/index.js";
 import type { CodingAgentToolInterceptor, ToolInterceptionBeforeResult } from "../../interception/tool/contracts.js";
 
 /** The file tools that write; both name their target as `path`. */
 const WRITE_TOOL_NAMES: ReadonlySet<string> = new Set(["write", "edit"]);
 
 export interface SwarmWorkerToolGateOptions {
+	readonly kind: WorkerKind;
 	/** Set for a general worker sharing the coordinator's directory under write claims. */
 	readonly claims?: {
 		readonly cwd: string;
@@ -15,12 +18,17 @@ export interface SwarmWorkerToolGateOptions {
 
 /**
  * The checks the swarm runs on each tool call of one worker, before the call does anything:
+ * - read-only workers and verifiers follow Plan mode's read-only rules, commands included;
  * - a worker under write claims writes files only inside its own claims.
  */
 export function createSwarmWorkerToolGate(options: SwarmWorkerToolGateOptions): CodingAgentToolInterceptor {
 	return {
 		async before(context): Promise<ToolInterceptionBeforeResult | undefined> {
 			const { tool, input } = context;
+			if (options.kind !== "general") {
+				const verdict = evaluatePlanModeToolCall(tool.name, input, "swarm-reader");
+				return verdict.allowed ? undefined : { block: { reason: verdict.reason } };
+			}
 			if (options.claims && WRITE_TOOL_NAMES.has(tool.name)) {
 				const target = typeof input.path === "string" ? input.path : "";
 				const path = relative(options.claims.cwd, resolve(options.claims.cwd, target));

@@ -27,9 +27,22 @@ export const SWARM_WORKER_DENIED_TOOL_NAMES: readonly string[] = [
 	"swarm_end",
 ];
 
-const READ_TOOLS = ["read", "grep", "glob", "find", "ls", "dir_tree", "current_time", "todo", "invoke_skill"];
-/** A verifier also runs tests and checks; it reports problems instead of fixing them. */
-const VERIFIER_TOOLS = [...READ_TOOLS, "bash", "task_output"];
+/** The command tools stay: the worker's gate lets through only Plan mode's read-only commands. */
+const READ_TOOLS = [
+	"read",
+	"grep",
+	"glob",
+	"find",
+	"ls",
+	"dir_tree",
+	"current_time",
+	"todo",
+	"invoke_skill",
+	"bash",
+	"shell",
+];
+/** A verifier also reads background command output; it reports problems instead of fixing them. */
+const VERIFIER_TOOLS = [...READ_TOOLS, "task_output"];
 
 export type SwarmWorkerWorkspace =
 	| { readonly kind: "copy"; readonly cwd: string }

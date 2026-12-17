@@ -288,6 +288,7 @@ export class SwarmCrew {
 			backgroundNotifications: "append",
 			deniedToolNames: SWARM_WORKER_DENIED_TOOL_NAMES,
 			toolInterceptor: createSwarmWorkerToolGate({
+				kind: member.kind,
 				...(claims ? { claims } : {}),
 			}),
 			...(sandboxScope.writableRoots ? { sandboxScope } : {}),

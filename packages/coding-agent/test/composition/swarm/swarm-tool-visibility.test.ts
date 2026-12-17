@@ -80,7 +80,9 @@ describe("swarm tool visibility", () => {
 				harness.calls.find(({ speaker }) => speaker.kind === "worker" && speaker.name === name)?.toolNames ?? [];
 			expect(toolsOf("reader")).toContain("read");
 			expect(toolsOf("reader")).toContain("board_post");
-			for (const hidden of ["write", "edit", "bash", "swarm_claim", "swarm_spawn"]) {
+			// Its commands stay, limited to read-only ones (swarm-worker-permissions.test.ts).
+			expect(toolsOf("reader")).toContain("bash");
+			for (const hidden of ["write", "edit", "swarm_claim", "swarm_spawn"]) {
 				expect(toolsOf("reader")).not.toContain(hidden);
 			}
 			expect(toolsOf("writer")).toEqual(

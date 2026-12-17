@@ -189,3 +189,21 @@ describe("a worker under write claims", () => {
 		},
 	);
 });
+
+describe("read-only workers and verifiers", () => {
+	it("run read-only commands and are refused anything that writes", { timeout: 60_000 }, async () => {
+		const { harness, results } = await runSteps([
+			{ name: "reader", kind: "readonly", steps: [bash("ls"), bash("touch made.txt")] },
+			{ name: "checker", kind: "verifier", steps: [bash("git log --oneline"), bash("rm README.md")] },
+		]);
+
+		const [listed, touched] = results.get("reader") ?? [];
+		expect(listed).toContain("README.md");
+		expect(touched).toContain("read-only swarm worker");
+		const [logged, removed] = results.get("checker") ?? [];
+		expect(logged).toContain("seed");
+		expect(removed).toContain("read-only swarm worker");
+		expect(existsSync(join(harness.workspace, "made.txt"))).toBe(false);
+		expect(existsSync(join(harness.workspace, "README.md"))).toBe(true);
+	});
+});
