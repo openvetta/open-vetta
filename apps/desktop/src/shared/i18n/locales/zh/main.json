@@ -139,7 +139,10 @@
 		"selectFile": "选择文件"
 	},
 	"imBridge": {
-		"switchFailed": "切换到{{channel}}失败",
+		"switchFailedWechat": "切换到微信失败",
+		"switchFailedWhatsapp": "切换到 WhatsApp 失败",
+		"switchFailedFeishu": "切换到飞书失败",
+		"switchFailedSignal": "切换到 Signal 失败",
 		"signalCliMissing": "未检测到 signal-cli，请先安装：{{hint}}",
 		"chooseModelFirst": "请先在「对话模型」里选择 IM 桥接使用的模型",
 		"modelProbeFailed": "模型连通性检查失败：{{detail}}",

@@ -561,7 +561,7 @@ export class ImHost {
 				transport: "wechat",
 			});
 			if (!flip.ok) {
-				return { ok: false, error: flip.error ?? mainT("imBridge.switchFailed", { channel: "WeChat" }) };
+				return { ok: false, error: flip.error ?? mainT("imBridge.switchFailedWechat") };
 			}
 		}
 		// Wait briefly for the sidecar to actually be running. The
@@ -636,7 +636,7 @@ export class ImHost {
 				transport: "whatsapp",
 			});
 			if (!flip.ok) {
-				return { ok: false, error: flip.error ?? mainT("imBridge.switchFailed", { channel: "WhatsApp" }) };
+				return { ok: false, error: flip.error ?? mainT("imBridge.switchFailedWhatsapp") };
 			}
 		}
 		const deadline = Date.now() + 5000;
@@ -708,7 +708,7 @@ export class ImHost {
 		if (this.config.transport !== "feishu" || !this.config.enabled) {
 			const flip = await this.setConfig({ enabled: true, transport: "feishu" });
 			if (!flip.ok) {
-				return { ok: false, error: flip.error ?? mainT("imBridge.switchFailed", { channel: "Feishu" }) };
+				return { ok: false, error: flip.error ?? mainT("imBridge.switchFailedFeishu") };
 			}
 		}
 		const deadline = Date.now() + 5000;
@@ -760,7 +760,7 @@ export class ImHost {
 		if (this.config.transport !== "signal" || !this.config.enabled) {
 			const flip = await this.setConfig({ enabled: true, transport: "signal" });
 			if (!flip.ok) {
-				return { ok: false, error: flip.error ?? mainT("imBridge.switchFailed", { channel: "Signal" }) };
+				return { ok: false, error: flip.error ?? mainT("imBridge.switchFailedSignal") };
 			}
 		}
 		const deadline = Date.now() + 5000;

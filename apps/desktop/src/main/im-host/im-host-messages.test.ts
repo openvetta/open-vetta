@@ -46,7 +46,7 @@ describe("ImHost errors follow the app language", () => {
 	it("asks for a chat model before enabling, in English", async () => {
 		const result = await host.setConfig({ enabled: true, transport: "whatsapp" });
 
-		expect(result).toEqual({ ok: false, error: 'Select a model for the IM bridge in "Chat Model" first' });
+		expect(result).toEqual({ ok: false, error: 'Please select a model for IM bridge in "Chat Model" first' });
 		expect(mocks.probe.mock.calls).toEqual([]);
 	});
 
@@ -68,8 +68,38 @@ describe("ImHost errors follow the app language", () => {
 		const results = [await host.startWechatBind(), await host.startWhatsappBind(), await host.startFeishuBind()];
 
 		expect(results).toEqual(
-			Array(3).fill({ ok: false, error: 'Select a model for the IM bridge in "Chat Model" first' }),
+			Array(3).fill({ ok: false, error: 'Please select a model for IM bridge in "Chat Model" first' }),
 		);
+	});
+
+	it("localizes the switch-failed fallback for every bind flow", async () => {
+		vi.spyOn(host, "setConfig").mockResolvedValue({ ok: false });
+		mocks.signalCli = { path: "/usr/local/bin/signal-cli", installHint: "" };
+
+		expect([
+			await host.startWechatBind(),
+			await host.startWhatsappBind(),
+			await host.startFeishuBind(),
+			await host.startSignalBind(),
+		]).toEqual([
+			{ ok: false, error: "Failed to switch to WeChat" },
+			{ ok: false, error: "Failed to switch to WhatsApp" },
+			{ ok: false, error: "Failed to switch to Feishu" },
+			{ ok: false, error: "Failed to switch to Signal" },
+		]);
+
+		applyLanguagePreference("zh");
+		expect([
+			await host.startWechatBind(),
+			await host.startWhatsappBind(),
+			await host.startFeishuBind(),
+			await host.startSignalBind(),
+		]).toEqual([
+			{ ok: false, error: "切换到微信失败" },
+			{ ok: false, error: "切换到 WhatsApp 失败" },
+			{ ok: false, error: "切换到飞书失败" },
+			{ ok: false, error: "切换到 Signal 失败" },
+		]);
 	});
 
 	it("reports a missing signal-cli with its install hint, in English", async () => {

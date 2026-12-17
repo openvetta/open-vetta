@@ -139,9 +139,12 @@
 		"selectFile": "Select File"
 	},
 	"imBridge": {
-		"switchFailed": "Failed to switch to {{channel}}",
+		"switchFailedWechat": "Failed to switch to WeChat",
+		"switchFailedWhatsapp": "Failed to switch to WhatsApp",
+		"switchFailedFeishu": "Failed to switch to Feishu",
+		"switchFailedSignal": "Failed to switch to Signal",
 		"signalCliMissing": "signal-cli was not found. Install it first: {{hint}}",
-		"chooseModelFirst": "Select a model for the IM bridge in \"Chat Model\" first",
+		"chooseModelFirst": "Please select a model for IM bridge in \"Chat Model\" first",
 		"modelProbeFailed": "Model connectivity check failed: {{detail}}",
 		"unknownError": "Unknown error",
 		"legacyCredentialsMissing": "App ID / App Secret not found in the old config",
