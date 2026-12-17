@@ -11,6 +11,7 @@ import {
 	workingWorkerCount,
 	worksOf,
 } from "./queries.js";
+import { superviseInto } from "./supervision.js";
 import type { SwarmDecision } from "./transaction.js";
 import { SwarmTx } from "./transaction.js";
 
@@ -143,6 +144,7 @@ export function completeTurn(state: SwarmState, end: TurnEnd, ctx: SwarmContext)
 		wakeQueued(tx);
 	}
 	if (needsTurn(tx.state, participant)) tx.wake(participant);
+	superviseInto(tx);
 	return tx.decision();
 }
 
@@ -235,6 +237,7 @@ export function failTurn(
 	}));
 	wakeQueued(tx);
 	if (needsTurn(tx.state, input.member)) tx.wake(input.member);
+	superviseInto(tx);
 	return { ...tx.decision(), retryAfterMs: null };
 }
 
