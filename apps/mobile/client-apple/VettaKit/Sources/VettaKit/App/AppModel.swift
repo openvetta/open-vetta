@@ -59,6 +59,7 @@ public final class AppModel {
 	static let spacesKeyPrefix = "vetta.spaces."
 	static let modelsKeyPrefix = "vetta.models."
 	static let lastModelKeyPrefix = "vetta.lastModel."
+	static let favoriteModelsKey = "vetta.favoriteModels"
 
 	public private(set) var ready = false
 	public private(set) var paired = false
@@ -83,6 +84,8 @@ public final class AppModel {
 	/// The model and level last used on this desktop, to start or switch a session;
 	/// New Session starts on it. Kept across launches.
 	public private(set) var lastModelChoice = ModelChoice()
+	/// User-starred model keys (`provider/modelId`), kept across launches.
+	public private(set) var favoriteModelKeys: Set<String> = []
 	/// Skills the composer may reference, per project; "" holds the global ones.
 	/// In memory only: `loadSkills` refreshes a list each time the picker opens.
 	public private(set) var skillCatalogs: [String: SkillCatalog] = [:]
@@ -157,6 +160,12 @@ public final class AppModel {
 		pairingStore.load()
 		identity = LinkIdentity(identity: pairingStore.getIdentity(), deviceId: loadDeviceId(), deviceName: platform.deviceName)
 		preferences = Preferences.decode(platform.settings.get(Self.preferencesKey))
+		if let raw = platform.settings.get(Self.favoriteModelsKey),
+		   let data = raw.data(using: .utf8),
+		   let keys = try? JSONDecoder().decode([String].self, from: data)
+		{
+			favoriteModelKeys = Set(keys)
+		}
 		if let current = pairingStore.getCurrent() { attachManager(current) }
 		ready = true
 	}
@@ -1128,6 +1137,19 @@ public final class AppModel {
 		preferences = next
 		if let data = try? JSONEncoder().encode(next), let text = String(data: data, encoding: .utf8) {
 			platform.settings.set(Self.preferencesKey, text)
+		}
+	}
+
+	public func toggleFavoriteModel(_ key: String) {
+		if favoriteModelKeys.contains(key) {
+			favoriteModelKeys.remove(key)
+		} else {
+			favoriteModelKeys.insert(key)
+		}
+		if let data = try? JSONEncoder().encode(favoriteModelKeys.sorted()),
+		   let text = String(data: data, encoding: .utf8)
+		{
+			platform.settings.set(Self.favoriteModelsKey, text)
 		}
 	}
 
