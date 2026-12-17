@@ -53,6 +53,7 @@ import { createNewSessionTargetStrategyRegistry } from "./target-strategy";
 import { useNewSessionActivityPanel } from "./useNewSessionActivityPanel";
 import { type NewSessionContextBlockModel, useNewSessionContextBlock } from "./useNewSessionContextBlock";
 import { useNewSessionHeroEntry } from "./useNewSessionHeroEntry";
+import { useNewSessionModelDefault } from "./useNewSessionModelDefault";
 import { useNewSessionSend } from "./useNewSessionSend";
 import { useNewSessionTargetIdentity } from "./useNewSessionTargetIdentity";
 import { useNewSessionTeamDraft } from "./useNewSessionTeamDraft";
@@ -281,6 +282,7 @@ export function useNewSessionPageModel(): NewSessionPageModel {
 		prefetch: true,
 	});
 
+	useNewSessionModelDefault(!selectedTeamKey);
 	// 进入页面：草稿按 `new:${cwd}` 隔离恢复；其它上下文仍重置，避免串会话。
 	useEffect(() => {
 		// 会话对象只是发送路由，不改变当前新会话的草稿身份。这样切换普通

@@ -198,6 +198,30 @@ describe("ModelSettingsService", () => {
 		expect(onProviderAccessChanged).not.toHaveBeenCalled();
 	});
 
+	it.each([{ models: [{ id: "next-model" }] }, { models: [] }])(
+		"clears a default removed by a provider model list update ($models)",
+		async ({ models }) => {
+			let config = createConfig();
+			const refreshRegistry = vi.fn(async () => {
+				expect(config.defaultModel).toBeUndefined();
+			});
+			const service = new ModelSettingsService({
+				readConfig: async () => config,
+				writeConfig: async (next) => {
+					config = next;
+				},
+				refreshRegistry,
+				credentials: createCredentialStore({ "openai-credential": "secret" }),
+			});
+
+			await service.upsertProvider("openai", { models });
+
+			expect(config.providers.openai?.models).toEqual(models);
+			expect((await service.list()).defaultModel).toBeNull();
+			expect(refreshRegistry).toHaveBeenCalledOnce();
+		},
+	);
+
 	it("atomically replaces only one plugin namespace and clears its default", async () => {
 		let config: ModelsConfig = {
 			defaultModel: "cli-proxy-api.google/gemini-test",

@@ -13,10 +13,12 @@ vi.mock("@shared/components/ModelSelect", () => ({
 	ModelSelect: ({
 		value,
 		onChange,
+		clearLabel,
 		reasoning,
 	}: {
 		value: string | null;
 		onChange: (key: string | null) => void;
+		clearLabel?: string;
 		reasoning?: { value?: string; onChange: (level: string) => void };
 	}) => (
 		<div>
@@ -29,7 +31,7 @@ vi.mock("@shared/components/ModelSelect", () => ({
 				pick
 			</button>
 			<button type="button" onClick={() => onChange(null)}>
-				clear
+				{clearLabel}
 			</button>
 		</div>
 	),
@@ -65,7 +67,7 @@ describe("ModelsDefaultModelSection", () => {
 		expect(screen.getByTestId("value").textContent).toBe("anthropic/claude");
 		fireEvent.click(screen.getByText("pick"));
 		expect(onChangeDefaultModel).toHaveBeenCalledWith("openai/gpt-5");
-		fireEvent.click(screen.getByText("clear"));
+		fireEvent.click(screen.getByText("defaultModelSection.followSession"));
 		expect(onChangeDefaultModel).toHaveBeenCalledWith(null);
 	});
 });

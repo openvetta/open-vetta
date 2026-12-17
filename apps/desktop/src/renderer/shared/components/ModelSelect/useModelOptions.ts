@@ -120,10 +120,9 @@ export function useModelOptions(): UseModelOptionsResult {
 		[config],
 	);
 
-	// 默认模型属于被停用的服务商时视为没有默认，否则选择器会自动选中一个已不可用的模型。
+	// 默认模型只在当前目录可选时才允许被自动应用。
 	const defaultModel = config?.defaultModel;
-	const defaultKey =
-		defaultModel && config?.providers[defaultModel.split("/", 1)[0] ?? ""]?.disabled ? undefined : defaultModel;
+	const defaultKey = options.find(({ key }) => key === defaultModel)?.key;
 
 	return { options, grouped, defaultKey, iconFor, labelFor };
 }

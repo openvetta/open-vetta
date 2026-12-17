@@ -66,6 +66,7 @@ import {
 } from "../services/conversation-feed-store";
 import { applySessionHydrationStateAtom } from "../services/session-hydration-state";
 import { isNoAvailableModelError, sessionOpenFailureToast } from "./session-open-failure";
+import { persistSelectedModel } from "./useModelSelectorModel";
 import { useSessionEventController } from "./useSessionEventController";
 
 export interface SessionOpenerController {
@@ -656,6 +657,9 @@ export function useSessionOpener(): SessionOpenerController {
 			// 用户的选择覆盖成默认模型（显示与本轮实际发送的模型不一致），所以反过来把前端选择
 			// push 到后端会话 settings，两端保持一致。
 			const backendModelKey = state.model ? `${state.model.provider}/${state.model.id}` : null;
+			const recentModelKey =
+				sessionPath === undefined ? (selectedModelRef.current ?? backendModelKey) : backendModelKey;
+			if (recentModelKey) persistSelectedModel(recentModelKey);
 			if (sessionPath === undefined) {
 				const desired = selectedModelRef.current;
 				if (desired && desired !== backendModelKey) {

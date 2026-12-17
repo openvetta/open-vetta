@@ -272,7 +272,11 @@ export function useModelsSettingsModel(): ModelsSettingsModel {
 				...providerData,
 			};
 
-			await saveConfig({ ...config, providers: newProviders });
+			const prefix = `${oldName}/`;
+			const defaultModel = config.defaultModel?.startsWith(prefix)
+				? `${nextName}/${config.defaultModel.slice(prefix.length)}`
+				: config.defaultModel;
+			await saveConfig({ ...config, defaultModel, providers: newProviders });
 			setEditingProvider(null);
 			setProviderForm({ ...emptyProvider });
 			if (oldName !== nextName) {
@@ -431,14 +435,7 @@ export function useModelsSettingsModel(): ModelsSettingsModel {
 			const next = modelKey ?? undefined;
 			if (config.defaultModel === next) return;
 			await saveConfig({ ...config, defaultModel: next });
-			// 新会话优先读本地记住的选择；设了默认就一并同步，否则改完不生效。
-			if (next) {
-				try {
-					localStorage.setItem("vetta-selected-model", next);
-				} catch {
-					// ignore persistence errors (private mode / quota)
-				}
-			}
+			// 固定默认与上次使用是不同的选择。切回跟随模式时保留后者。
 			recordSettingsUsage({ tab: "models", action: next ? "selected" : "reset", target: "default-model" });
 		},
 		[config, saveConfig],
