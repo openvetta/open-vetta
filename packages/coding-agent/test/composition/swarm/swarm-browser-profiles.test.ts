@@ -141,7 +141,12 @@ describe("a persistent browser profile in a swarm", () => {
 			await harness.until(() => member(harness, "beta")?.state.kind === "working", "@beta to work again");
 			expect(harness.posts.some((post) => post.source === "system" && post.notice.kind === "all-idle")).toBe(false);
 
-			// Pausing ends @beta's turn and with it the hold.
+			// Pausing ends @beta's turn and with it the hold. Stop once the coordinator has taken in
+			// @alpha's reply: a coordinator turn that starts after a pause resumes the swarm.
+			await harness.until(
+				() => harness.latestView()?.coordinator.kind === "idle" && !harness.session.readState().isStreaming,
+				"the coordinator to settle",
+			);
 			await harness.session.invokeExtension(CODING_AGENT_WORK_STOP_ALL, undefined);
 			await harness.until(() => harness.latestView()?.phase.kind === "paused", "the pause");
 			expect(leases.holder).toBeUndefined();
