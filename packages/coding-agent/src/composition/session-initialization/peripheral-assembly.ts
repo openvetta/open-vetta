@@ -243,6 +243,7 @@ export async function createCodingAgentSessionPeripheralAssembly(
 			activation: options.activation,
 			environment: executionEnvironment,
 			enableBackgroundTasks: sessionOptions.enableBackgroundTasks,
+			backgroundNotifications: sessionOptions.backgroundNotifications,
 			initialMode: sessionOptions.executionMode,
 			sandboxHostPath: sessionOptions.sandboxHostPath,
 			linuxBubblewrapPath: sessionOptions.linuxBubblewrapPath,

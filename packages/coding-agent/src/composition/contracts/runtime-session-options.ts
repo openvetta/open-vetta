@@ -33,6 +33,8 @@ export interface CodingAgentRuntimeSessionOptions {
 	readonly executionMode?: SessionExecutionMode;
 	readonly env?: Readonly<Record<string, string>>;
 	readonly enableBackgroundTasks?: boolean;
+	/** `append`: a finished background command only adds its notice; the session's scheduler wakes it. */
+	readonly backgroundNotifications?: "continue" | "append";
 	readonly includeAgentSkills?: boolean;
 	/** Disable Runtime-host retries when an outer durable task scheduler owns retry policy. */
 	readonly automaticRetry?: boolean;
@@ -108,6 +110,7 @@ export function parseCodingAgentRuntimeSessionConfiguration(value: unknown): Cod
 		"thinkingLevel",
 		"agentMode",
 		"executionMode",
+		"backgroundNotifications",
 		"sandboxHostPath",
 		"linuxBubblewrapPath",
 		"macosSandboxExecPath",
@@ -122,6 +125,13 @@ export function parseCodingAgentRuntimeSessionConfiguration(value: unknown): Cod
 	]);
 	if (value.scenario !== undefined && !isConversationScenario(value.scenario)) {
 		throw new Error("Coding Agent Runtime Session field scenario is invalid");
+	}
+	if (
+		value.backgroundNotifications !== undefined &&
+		value.backgroundNotifications !== "continue" &&
+		value.backgroundNotifications !== "append"
+	) {
+		throw new Error('Coding Agent Runtime Session field backgroundNotifications must be "continue" or "append"');
 	}
 	assertOptionalBooleanFields(value, ["automaticRetry", "enableBackgroundTasks", "includeAgentSkills", "memoryMode"]);
 	assertOptionalNumberFields(value, ["memoryCharLimit"]);

@@ -19,6 +19,7 @@ describe("openCodingAgentChildSession", () => {
 			profile: { systemPromptAddon: "You are a worker." },
 			cwd: "C:\\worktrees\\worker-a",
 			todo: { onItemsChanged() {} },
+			backgroundNotifications: "append",
 		});
 		await handle.dispose();
 
@@ -31,6 +32,7 @@ describe("openCodingAgentChildSession", () => {
 			cwd: "C:\\worktrees\\worker-a",
 			executionMode: "sandbox",
 			systemPromptAddon: "You are a worker.",
+			backgroundNotifications: "append",
 		});
 		expect(fixture.compositionDisposals).toBe(1);
 	});
