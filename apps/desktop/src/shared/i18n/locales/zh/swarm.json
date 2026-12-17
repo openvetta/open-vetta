@@ -73,7 +73,9 @@
 	"reply": {
 		"title": "{{name}} 回复",
 		"instruction": "你的指示：",
-		"openRecord": "查看记录"
+		"openRecord": "查看记录",
+		"pendingTitle": "已发给 {{name}}",
+		"pending": "等它回复…"
 	},
 	"stage": {
 		"end": {

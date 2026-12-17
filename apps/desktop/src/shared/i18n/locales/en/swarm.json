@@ -82,7 +82,9 @@
 	"reply": {
 		"title": "{{name}} replied",
 		"instruction": "You asked:",
-		"openRecord": "View record"
+		"openRecord": "View record",
+		"pendingTitle": "Sent to {{name}}",
+		"pending": "Waiting for its reply…"
 	},
 	"stage": {
 		"end": {

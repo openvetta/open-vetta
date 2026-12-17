@@ -1,0 +1,152 @@
+// @vitest-environment jsdom
+import type { ToolCallBlock } from "@shared/store/atoms";
+import { activeSessionAtom, activityPanelOpenAtom, activityPanelTabByProjectAtom } from "@shared/store/atoms";
+import { EMPTY_SWARM_SESSION, swarmSessionAtom } from "@shared/store/swarm-atoms";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import type { CodingAgentSwarmView } from "@vetta/coding-agent/session-extensions";
+import type { Post } from "@vetta/runtime-swarm";
+import { getDefaultStore } from "jotai";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { SubagentCardsScope } from "../../conversation/components/message-list/SubagentCardsScope";
+import { ToolCallPresentation } from "../../conversation/components/message-list/ToolCallPresentation";
+import { autoReply, directivePost, modelPost, swarmMember, swarmView } from "../swarm-fixtures.test-support";
+import { isSwarmCardAnchor, swarmDirectExchanges } from "../swarm-timeline";
+import { SwarmReplyCards } from "./SwarmReplyCards";
+
+const navigate = vi.fn();
+vi.mock("@tanstack/react-router", () => ({ useNavigate: () => navigate }));
+vi.mock("react-i18next", () => ({
+	useTranslation: () => ({
+		t: (key: string, options?: Record<string, unknown>) => (options ? `${key} ${JSON.stringify(options)}` : key),
+		i18n: { language: "en" },
+	}),
+}));
+vi.mock("../../conversation/components/blocks/ToolCallBlock", () => ({
+	ToolCallBlockView: ({ block }: { block: ToolCallBlock }) => <div data-testid="tool-call">{block.toolName}</div>,
+}));
+vi.mock("@shared/components/RendererMarkdownContent", () => ({
+	RendererMarkdownContent: ({ text }: { text: string }) => <div data-testid="markdown">{text}</div>,
+}));
+
+const store = getDefaultStore();
+const VIEW = swarmView({
+	costTotal: 1.27,
+	members: [
+		swarmMember("api", { colorIndex: 0, spawnedAt: 500, state: { kind: "working", retry: null }, unlandedChanges: true }),
+		swarmMember("ui", { colorIndex: 1, spawnedAt: 900, sessionFile: "/s/ui.jsonl" }),
+	],
+});
+
+function spawnCall(names: readonly string[], overrides: Partial<ToolCallBlock> = {}): ToolCallBlock {
+	return {
+		type: "tool_call",
+		toolCallId: `call-${names.join("-")}`,
+		toolName: "swarm_spawn",
+		args: { workers: names.map((name) => ({ name, kind: "general", brief: "…" })) },
+		status: "success",
+		...overrides,
+	};
+}
+
+function showSwarm(view: CodingAgentSwarmView | null, posts: readonly Post[] = []) {
+	act(() => store.set(swarmSessionAtom("runtime-1"), { ...EMPTY_SWARM_SESSION, view, posts }));
+}
+
+describe("swarm card anchor", () => {
+	it("is the spawn call that named the swarm's first worker", () => {
+		expect(isSwarmCardAnchor(spawnCall(["api", "ui"]), VIEW)).toBe(true);
+		expect(isSwarmCardAnchor(spawnCall(["@api"]), VIEW)).toBe(true);
+		// A later call that added more workers to the same swarm.
+		expect(isSwarmCardAnchor(spawnCall(["db"]), VIEW)).toBe(false);
+		// A failed call, and a call that started after the worker already existed.
+		expect(isSwarmCardAnchor(spawnCall(["api"], { status: "error" }), VIEW)).toBe(false);
+		expect(isSwarmCardAnchor(spawnCall(["api"], { startedAt: 600 }), VIEW)).toBe(false);
+		expect(isSwarmCardAnchor({ ...spawnCall(["api"]), toolName: "spawn_agent" }, VIEW)).toBe(false);
+	});
+});
+
+describe("direct exchanges", () => {
+	it("pairs each reply to the user with what the user told that worker", () => {
+		const exchanges = swarmDirectExchanges([
+			directivePost(1, "api", "check the migration"),
+			modelPost(2, "api", ["coordinator"], "inform", "on it"),
+			directivePost(3, "api", "and the seed data"),
+			autoReply(4, "api", ["user"], "Both are fine."),
+			autoReply(5, "ui", ["coordinator"], "done"),
+			directivePost(6, "ui", "use the new tokens"),
+		]);
+		expect(exchanges).toEqual([
+			{ key: 4, worker: "api", instruction: "check the migration / and the seed data", reply: "Both are fine." },
+			{ key: 6, worker: "ui", instruction: "use the new tokens", reply: null },
+		]);
+	});
+});
+
+describe("swarm in the conversation timeline", () => {
+	beforeEach(() => {
+		vi.clearAllMocks();
+		vi.spyOn(document, "hasFocus").mockReturnValue(true);
+		store.set(activityPanelOpenAtom, false);
+		store.set(activityPanelTabByProjectAtom, new Map());
+		store.set(activeSessionAtom, { runtimeId: "runtime-1", cwd: "/project", sessionPath: "/s/main.jsonl" } as never);
+		showSwarm(null);
+	});
+	afterEach(() => {
+		cleanup();
+		vi.restoreAllMocks();
+	});
+
+	function renderCall(block: ToolCallBlock) {
+		return render(
+			<SubagentCardsScope sessionId="runtime-1">
+				<ToolCallPresentation block={block} />
+			</SubagentCardsScope>,
+		);
+	}
+
+	it("shows one live card under the call that opened the swarm, and opens the swarm tab on click", () => {
+		showSwarm(VIEW);
+		renderCall(spawnCall(["api", "ui"]));
+		const card = screen.getByRole("button", { name: "card.open" });
+		expect(document.querySelector("[data-card-summary]")?.textContent).toContain("$1.27");
+		fireEvent.click(card);
+		expect(store.get(activityPanelOpenAtom)).toBe(true);
+		expect(store.get(activityPanelTabByProjectAtom).get("/project")).toBe("swarm");
+	});
+
+	it("shows no card under later spawn calls or once the swarm has ended", () => {
+		showSwarm(VIEW);
+		const later = renderCall(spawnCall(["db"]));
+		expect(screen.queryByRole("button", { name: "card.open" })).toBeNull();
+		later.unmount();
+
+		renderCall(spawnCall(["api", "ui"]));
+		expect(screen.getByRole("button", { name: "card.open" })).toBeTruthy();
+		showSwarm(null);
+		expect(screen.queryByRole("button", { name: "card.open" })).toBeNull();
+	});
+
+	it("shows a worker's answer to the user as an @worker reply card, and nothing for replies to the coordinator", () => {
+		showSwarm(VIEW, [
+			directivePost(1, "api", "check the migration"),
+			autoReply(2, "api", ["user"], "The migration is safe."),
+			autoReply(3, "ui", ["coordinator"], "Tokens updated."),
+			directivePost(4, "ui", "use the new tokens"),
+		]);
+		render(<SwarmReplyCards />);
+		expect(screen.getByText('reply.title {"name":"@api"}')).toBeTruthy();
+		expect(screen.getByText("reply.instruction check the migration")).toBeTruthy();
+		expect(screen.getByTestId("markdown").textContent).toBe("The migration is safe.");
+		expect(screen.queryByText("Tokens updated.")).toBeNull();
+		// Sent, not answered yet.
+		expect(screen.getByText('reply.pendingTitle {"name":"@ui"}')).toBeTruthy();
+		expect(screen.getByText("reply.pending")).toBeTruthy();
+
+		fireEvent.click(screen.getAllByRole("button", { name: "reply.openRecord" })[1] as HTMLElement);
+		expect(navigate).toHaveBeenCalledWith({
+			to: "/viewer/$path",
+			params: { path: encodeURIComponent("/s/ui.jsonl") },
+			search: { origin: "subagent" },
+		});
+	});
+});

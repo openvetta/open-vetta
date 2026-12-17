@@ -1,6 +1,9 @@
 import type { ChatToolCallPresentationViewModel, ToolCallBlock } from "@shared/store/atoms";
 import { memo } from "react";
 import { ToolCallBlockView } from "../blocks/ToolCallBlock";
+import { SwarmTimelineCard } from "@domains/swarm/components/SwarmTimelineCard";
+import { SWARM_SPAWN_TOOL } from "@domains/swarm/swarm-timeline";
+import { useSubagentCardsSession } from "./SubagentCardsScope";
 import { SubagentReplyCards } from "./SubagentReplyCards";
 import { TeamMemberReplyCard } from "./TeamMemberReplyCard";
 
@@ -41,6 +44,12 @@ export const ToolCallPresentation = memo(function ToolCallPresentation({
 			{!exportMode && (block.toolName === "spawn_agent" || block.toolName === "dispatch_workflows") ? (
 				<SubagentReplyCards toolCallId={block.toolCallId} />
 			) : null}
+			{!exportMode && block.toolName === SWARM_SPAWN_TOOL ? <SwarmSpawnCard block={block} /> : null}
 		</div>
 	);
 });
+
+/** The swarm card under the call that spawned the swarm's first worker, in this conversation's session. */
+function SwarmSpawnCard({ block }: { readonly block: ToolCallBlock }): JSX.Element | null {
+	return <SwarmTimelineCard block={block} sessionId={useSubagentCardsSession()} />;
+}
