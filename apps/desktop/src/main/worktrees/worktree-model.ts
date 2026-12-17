@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { isAbsolute, join, relative, resolve, sep } from "node:path";
+import { basename, isAbsolute, join, relative, resolve, sep } from "node:path";
 
 /**
  * Pure helpers for Git worktree sessions (ADR-0172): parsing what git prints,
@@ -52,6 +52,12 @@ export function suggestBranchName(random: () => number = Math.random): string {
 	let id = "";
 	for (let i = 0; i < 6; i++) id += alphabet[Math.floor(random() * alphabet.length)];
 	return `${VETTA_BRANCH_PREFIX}${id}`;
+}
+
+/** Directory name for one repository: readable, and distinct for two repositories of the same name. */
+export function repoDirName(repo: string): string {
+	const hash = createHash("sha256").update(resolve(repo)).digest("hex").slice(0, 8);
+	return `${sanitize(basename(resolve(repo))) || "repo"}-${hash}`;
 }
 
 /** Directory name for a branch: `feature/login` becomes `feature-login`. */

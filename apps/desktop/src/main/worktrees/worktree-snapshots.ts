@@ -125,7 +125,9 @@ export async function restoreWorktreeSnapshot(worktreePath: string): Promise<Res
 	const checkout = await locate(snapshot.repo);
 	if (!checkout) throw new Error(`The repository is gone: ${snapshot.repo}`);
 	const plan = await checkoutPlan(checkout.main, snapshot, checkout.entries);
-	if (isInside(nestedWorktreesDir(checkout.main), worktreePath)) await excludeNestedWorktrees(checkout.main);
+	if (!checkout.bareRepo && isInside(nestedWorktreesDir(checkout.main), worktreePath)) {
+		await excludeNestedWorktrees(checkout.main);
+	}
 	await mkdir(dirname(worktreePath), { recursive: true });
 	await gitOk(checkout.main, ["worktree", "add", ...plan.args(worktreePath)]);
 	try {

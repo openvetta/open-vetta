@@ -4,7 +4,7 @@ import { existsSync, realpathSync } from "node:fs";
 import { appendFile, copyFile, mkdir, readFile, realpath, stat, utimes } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { NESTED_WORKTREES_DIR } from "../../shared/worktrees-ipc.js";
-import { isInside, parseWorktreeList, type WorktreeEntry } from "./worktree-model.js";
+import { isInside, parseWorktreeList, repoDirName, type WorktreeEntry } from "./worktree-model.js";
 import { worktreesRoot } from "./worktree-state.js";
 
 /**
@@ -87,9 +87,20 @@ export function real(path: string): string {
 	}
 }
 
-/** Where Vetta creates the worktrees of the repository whose main checkout is `main`. */
+/** The worktrees folder inside the repository whose main checkout is `main`. */
 export function nestedWorktreesDir(main: string): string {
 	return join(main, ...NESTED_WORKTREES_DIR.split("/"));
+}
+
+/**
+ * Where Vetta creates this repository's worktrees: inside its main checkout. A bare
+ * repository has none (`main` is then just one of the user's worktrees, which may go
+ * away and take nested ones with it), so its worktrees go to the shared folder.
+ */
+export function newWorktreesDir(checkout: Checkout): string {
+	return checkout.bareRepo
+		? join(real(worktreesRoot()), repoDirName(checkout.bareRepo))
+		: nestedWorktreesDir(checkout.main);
 }
 
 /**
@@ -122,6 +133,8 @@ export interface Checkout {
 	/** The repository's main worktree: the first `git worktree list` entry. */
 	main: string;
 	entries: WorktreeEntry[];
+	/** The bare repository the worktrees belong to; null when it has a main checkout. */
+	bareRepo: string | null;
 }
 
 export async function locate(projectCwd: string): Promise<Checkout | null> {
@@ -137,12 +150,14 @@ export async function locate(projectCwd: string): Promise<Checkout | null> {
 	await git(toplevel, ["worktree", "prune"]);
 	const list = await git(toplevel, ["worktree", "list", "--porcelain"]);
 	if (list.code !== 0) return null;
-	const entries = parseWorktreeList(list.stdout)
+	const listed = parseWorktreeList(list.stdout);
+	const bare = listed.find((entry) => entry.bare);
+	const entries = listed
 		.filter((entry) => !entry.bare && !entry.prunable)
 		.map((entry) => ({ ...entry, path: real(entry.path) }));
 	const main = entries[0]?.path;
 	if (!main) return null;
-	return { realProject, toplevel: real(toplevel), main, entries };
+	return { realProject, toplevel: real(toplevel), main, entries, bareRepo: bare ? real(bare.path) : null };
 }
 
 export function contentId(content: Buffer | null): string | null {

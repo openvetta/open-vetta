@@ -14,7 +14,7 @@ import {
 	gitOk,
 	isManagedWorktree,
 	locate,
-	nestedWorktreesDir,
+	newWorktreesDir,
 	notifyChanged,
 	readIfExists,
 	real,
@@ -183,14 +183,14 @@ async function branchExists(repo: string, branch: string): Promise<boolean> {
 	return (await git(repo, ["show-ref", "--verify", "--quiet", `refs/heads/${branch}`])).code === 0;
 }
 
-/** Run `git worktree add` with `{path}` standing for a fresh directory in the repository's `.vetta/worktrees/`. */
+/** Run `git worktree add` with `{path}` standing for a fresh directory in `newWorktreesDir`. */
 async function addWorktree(
 	checkout: Checkout,
 	branch: string,
 	args: readonly string[],
 ): Promise<{ worktreePath: string; sessionCwd: string; startCommit: string }> {
-	const target = uniqueDir(join(nestedWorktreesDir(checkout.main), branchDirName(branch)));
-	await excludeNestedWorktrees(checkout.main);
+	const target = uniqueDir(join(newWorktreesDir(checkout), branchDirName(branch)));
+	if (!checkout.bareRepo) await excludeNestedWorktrees(checkout.main);
 	await mkdir(dirname(target), { recursive: true });
 	await gitOk(
 		checkout.main,
