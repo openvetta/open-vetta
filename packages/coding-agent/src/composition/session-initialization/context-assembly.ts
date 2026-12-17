@@ -197,6 +197,12 @@ export function createCodingAgentSessionContextAssembly(
 			};
 		},
 		readParentToolActivation: () => profile.activation,
+		readExecutionPolicy: () => ({
+			executionMode: peripherals.executionRuntime.readMode(),
+			sandboxHostPath: sessionOptions.sandboxHostPath,
+			linuxBubblewrapPath: sessionOptions.linuxBubblewrapPath,
+			macosSandboxExecPath: sessionOptions.macosSandboxExecPath,
+		}),
 		readParentLoadedToolNames: () => peripherals.toolDisclosure.readLedger().sequence,
 		workspacePort: profile.subagentWorkspacePort,
 		typeRegistry: profile.subagentTypeRegistry,

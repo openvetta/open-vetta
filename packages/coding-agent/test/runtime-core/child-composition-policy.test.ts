@@ -146,6 +146,38 @@ describe("Coding Agent Child Composition policy", () => {
 		expect(fixture.dispose).toHaveBeenCalledOnce();
 	});
 
+	it("runs child sessions sandboxed when the parent session is sandboxed", async () => {
+		const fixture = compositionFixture();
+		const createChild = createCodingAgentChildCompositionFactory({
+			parentOptions: {
+				conversationDir: "C:\\conversations",
+				createConversationPersistence: createTestConversationPersistence,
+				createToolEnvironment: createCodingAgentNodeToolEnvironment,
+				createSessionExecutionEnvironment: createCodingAgentNodeSessionExecutionEnvironment,
+				modelRegistry: {} as CodingAgentRuntimeCompositionOptions["modelRegistry"],
+				initialModel: MODEL,
+				initialThinkingLevel: "off",
+			},
+			createComposition: async () => fixture.composition,
+		});
+		const child = await createChild({
+			conversationDir: "C:\\conversations\\.subagents\\parent",
+			cwd: "C:\\child",
+			initialModel: CHILD_MODEL,
+			initialThinkingLevel: "off",
+			activation: { mode: "scope", scope: "cli" },
+			inheritedMcpView: { tools: [] },
+			skillPolicy: { mode: "inherit" },
+		});
+
+		await child.createSession(sessionOptions("sandboxed-child", "sandbox"));
+		await child.resumeSession(sessionOptions("resumed-child", "sandbox"));
+
+		expect(fixture.createAssembly).toHaveBeenNthCalledWith(1, expect.objectContaining({ executionMode: "sandbox" }));
+		expect(fixture.createAssembly).toHaveBeenNthCalledWith(2, expect.objectContaining({ executionMode: "sandbox" }));
+		await child.dispose();
+	});
+
 	it("applies a child skill allow-list without mutating the parent resource source", async () => {
 		const fixture = compositionFixture();
 		const resourceSource = {
@@ -279,8 +311,12 @@ function createRuntimeHostSessionAssembly(sessionId: string): RuntimeHostSession
 	};
 }
 
-function sessionOptions(sessionId: string): CodingAgentSubagentChildSessionOptions {
+function sessionOptions(
+	sessionId: string,
+	executionMode: CodingAgentSubagentChildSessionOptions["executionMode"] = "full-access",
+): CodingAgentSubagentChildSessionOptions {
 	return {
+		executionMode,
 		sessionId,
 		cwd: "C:\\child",
 		parentSessionPath: "C:\\conversations\\parent.conversation.jsonl",

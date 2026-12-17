@@ -25,6 +25,7 @@ import {
 	type CodingAgentSubagentIssueOperation,
 } from "../../runtime-contracts/subagent-observability.js";
 import type {
+	CodingAgentChildExecutionPolicy,
 	CodingAgentConversationSessionPathAssessment,
 	CodingAgentInitialToolActivations,
 	CodingAgentSubagentChildFactory,
@@ -47,7 +48,7 @@ export type {
 	CodingAgentSubagentChildFactoryContext,
 } from "../contracts/index.js";
 
-export interface CodingAgentSubagentChildSessionOptions {
+export interface CodingAgentSubagentChildSessionOptions extends CodingAgentChildExecutionPolicy {
 	readonly sessionId: string;
 	readonly cwd: string;
 	readonly parentSessionPath: string;
@@ -90,6 +91,7 @@ export interface CodingAgentSubagentSessionAssemblyOptions {
 	readonly readThinkingLevel: () => NonNullable<SessionConfig["thinkingLevel"]>;
 	readonly readInheritedMcpView: () => Promise<McpRuntimeToolView>;
 	readonly readParentToolActivation?: () => CodingAgentToolActivation | undefined;
+	readonly readExecutionPolicy: () => CodingAgentChildExecutionPolicy;
 	/** Tools the parent has loaded; a new child starts with them so it need not search again. */
 	readonly readParentLoadedToolNames?: () => readonly string[];
 	readonly workspacePort?: CodingAgentSubagentWorkspacePort;
@@ -127,6 +129,7 @@ export function createCodingAgentSubagentSessionAssembly(
 		readThinkingLevel: options.readThinkingLevel,
 		readInheritedMcpView: options.readInheritedMcpView,
 		readParentToolActivation: options.readParentToolActivation ?? (() => undefined),
+		readExecutionPolicy: options.readExecutionPolicy,
 		workspacePort: options.workspacePort,
 	});
 	const reopenChild = childFactory?.reopen;
@@ -305,6 +308,7 @@ async function openChild(
 	}
 	try {
 		const childOptions: CodingAgentSubagentChildSessionOptions = {
+			...options.readExecutionPolicy(),
 			sessionId: childSessionId,
 			cwd: childCwd,
 			parentSessionPath: options.readParentSessionPath(),
