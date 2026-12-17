@@ -3,6 +3,36 @@
   "byNo": {
     "1": [
       {
+        "hash": "ecaf9b785e301e7c252f2bea5f58e6e39767c6e8",
+        "date": "2026-12-17",
+        "subject": "chore(release): 合并 dev 发布 v0.6.59"
+      },
+      {
+        "hash": "6b9ef96226659c020b236189b3fd0480a89b9c0d",
+        "date": "2026-12-17",
+        "subject": "docs(release): 补充 v0.6.59 的缓存改进与输入区说明"
+      },
+      {
+        "hash": "d24a477d9a99b8749c44feddc03495935624c80f",
+        "date": "2026-12-17",
+        "subject": "test(ai): 补齐 OpenAI 兼容测试夹具的缓存标识字段"
+      },
+      {
+        "hash": "cfb90b3202586d75fea12ec1691f061cbd6fabc8",
+        "date": "2026-12-17",
+        "subject": "fix(coding-agent): 关键词搜索工具只列候选，按确切名称才加载"
+      },
+      {
+        "hash": "00ee2f1f306998f1dc436f849c8d1523925cebd1",
+        "date": "2026-12-17",
+        "subject": "feat(ai): openai-completions 按会话带上 prompt_cache_key"
+      },
+      {
+        "hash": "74524511d3bb98c79a2a5c94bfae74a47d9b202b",
+        "date": "2026-12-17",
+        "subject": "fix(coding-agent): 不再在每次模型调用前清空较早回复的思考内容"
+      },
+      {
         "hash": "c10e52dcfa06f595bcabff305b7066b8aaaeb112",
         "date": "2026-12-17",
         "subject": "chore(release): 合并 dev 发布 v0.6.59"
@@ -471,36 +501,6 @@
         "hash": "642959febb73efb9c9a442b7be019ec314cc764e",
         "date": "2026-12-16",
         "subject": "docs(adr): 0172 记下 worktree 的快照恢复、自动清理、撤销应用与搬会话"
-      },
-      {
-        "hash": "f7b460587db701c6414d60c19c3b96c173ceec34",
-        "date": "2026-12-16",
-        "subject": "feat(worktrees): 会话可以在项目目录和 worktree 之间搬"
-      },
-      {
-        "hash": "5b5812460c89345b496a105651059ecdca7d8472",
-        "date": "2026-12-16",
-        "subject": "feat(runtime-core,runtime-node): 会话可以原地改运行目录"
-      },
-      {
-        "hash": "3a296665df5b3352198bd300ebcdfd37fdf0b1f2",
-        "date": "2026-12-16",
-        "subject": "feat(worktrees): 按设置自动清理 Vetta 建的 worktree"
-      },
-      {
-        "hash": "7cd374ef79e1070b5bb306eceafd6d7a880c9ac0",
-        "date": "2026-12-16",
-        "subject": "feat(worktrees): 「应用到项目目录」之后可以撤销一次"
-      },
-      {
-        "hash": "3bc6f8db0f9a56aa5907cb831e361dcb2a1d5b05",
-        "date": "2026-12-16",
-        "subject": "feat(worktrees): 删除 worktree 前留快照，会话可以把它恢复回来"
-      },
-      {
-        "hash": "13e0437a93761c9157c6855be329e08c1338d2f1",
-        "date": "2026-12-16",
-        "subject": "perf(goal): Goal 活跃时预加载 get_goal 与 update_goal"
       }
     ],
     "2": [
