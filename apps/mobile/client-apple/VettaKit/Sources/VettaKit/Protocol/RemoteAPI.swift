@@ -321,6 +321,8 @@ public struct RemoteDeviceStatus: Equatable, Sendable {
 	/// Whether the desktop answers `plugin.views`, `plugin.asset`, `tool.call` and `plugin.call`
 	/// (ADR-0173). Older desktops drop the link on those methods, so nothing sends them unless it is set.
 	public var pluginViews: Bool = false
+	/// Whether the desktop answers `session.swarm`. Older desktops drop the link on it, so nothing sends it unless it is set.
+	public var swarm: Bool = false
 }
 
 /// Why frames or taps might not reach the phone (ADR-0140).
@@ -552,7 +554,8 @@ public enum RemoteAPI {
 			desktopControl: value["desktopControl"]?.boolValue,
 			screen: value["screen"]?.boolValue == true,
 			relayBaseUrl: PairingURI.normalizeRelayBaseUrl(value["relayBaseUrl"]?.stringValue),
-			pluginViews: value["pluginViews"]?.boolValue == true
+			pluginViews: value["pluginViews"]?.boolValue == true,
+			swarm: value["swarm"]?.boolValue == true
 		)
 	}
 

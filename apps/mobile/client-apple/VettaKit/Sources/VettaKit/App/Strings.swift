@@ -271,6 +271,33 @@ public enum L10n {
 		public static var compacted: String { tr("chat.compacted") }
 	}
 
+	/// The swarm card and its member list (docs/swarm/ui.md「文案」).
+	public enum Swarm {
+		public static var title: String { tr("swarm.title") }
+		public static var working: String { tr("swarm.working") }
+		public static var waiting: String { tr("swarm.waiting") }
+		public static var idle: String { tr("swarm.idle") }
+		public static var queued: String { tr("swarm.queued") }
+		public static var blockedState: String { tr("swarm.blockedState") }
+		public static var retired: String { tr("swarm.retired") }
+		public static var paused: String { tr("swarm.paused") }
+		public static func busy(_ n: Int) -> String { tr("swarm.busy \(n)") }
+		public static func blocked(_ n: Int) -> String { tr("swarm.blocked \(n)") }
+		public static func workers(_ n: Int) -> String { tr("swarm.workers \(n)") }
+		public static func pausedSummary(_ n: Int) -> String { tr("swarm.pausedSummary \(n)") }
+		public static func more(_ n: Int) -> String { tr("swarm.more \(n)") }
+		public static func retiredGroup(_ n: Int) -> String { tr("swarm.retiredGroup \(n)") }
+		public static func retry(_ used: Int, _ max: Int) -> String { tr("swarm.retry \(used) \(max)") }
+		public static func waitingDetail(_ what: String, _ minutes: Int) -> String { tr("swarm.waitingDetail \(what) \(minutes)") }
+		public static var browser: String { tr("swarm.browser") }
+		public static func syncConflict(_ files: Int) -> String { tr("swarm.syncConflict \(files)") }
+		public static var requestFailed: String { tr("swarm.requestFailed") }
+		public static var noticeEnding: String { tr("swarm.noticeEnding") }
+		public static var noticeRestart: String { tr("swarm.noticeRestart") }
+		public static var noticeCostLimit: String { tr("swarm.noticeCostLimit") }
+		public static var showMembers: String { tr("swarm.showMembers") }
+	}
+
 	public enum Notify {
 		public static var needsInput: String { tr("notify.needsInput") }
 		public static func needsInputDetail(_ question: String) -> String { tr("notify.needsInputDetail \(question)") }
