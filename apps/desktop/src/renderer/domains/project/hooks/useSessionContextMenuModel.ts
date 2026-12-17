@@ -1,6 +1,7 @@
 import { useSessionHandoff } from "@domains/conversation/components/worktree-handoff";
 import type { SessionContextMenuSession } from "@shared/store/atoms";
 import {
+	archivedSessionPathsAtom,
 	automationCreateRequestAtom,
 	conversationBucketCwd,
 	conversationTagEditorAtom,
@@ -11,6 +12,7 @@ import {
 	renamingSessionPathAtom,
 	sessionDisplayLabel,
 	sessionsMapAtom,
+	setSessionArchivedAtom,
 	setSessionPinnedAtom,
 } from "@shared/store/atoms";
 import { useNavigate } from "@tanstack/react-router";
@@ -33,6 +35,8 @@ export function useSessionContextMenuModel(
 ): Omit<SessionContextMenuViewProps, "x" | "y"> {
 	const { t } = useTranslation("project");
 	const setRenamingSessionPath = useSetAtom(renamingSessionPathAtom);
+	const archivedSessionPaths = useAtomValue(archivedSessionPathsAtom);
+	const setSessionArchived = useSetAtom(setSessionArchivedAtom);
 	const pinnedSessionPaths = useAtomValue(pinnedSessionPathsAtom);
 	const setSessionPinned = useSetAtom(setSessionPinnedAtom);
 	const tags = useAtomValue(conversationTagsAtom);
@@ -43,6 +47,7 @@ export function useSessionContextMenuModel(
 	const sessionsMap = useAtomValue(sessionsMapAtom);
 	const projects = useAtomValue(projectsAtom);
 	const handoff = useSessionHandoff();
+	const archived = archivedSessionPaths.has(session.path);
 	const pinned = pinnedSessionPaths.has(session.path);
 	// 只有能续写的普通会话才能作为自动化的绑定会话；团队会话由团队编排，不接受外部投递。
 	const canCreateAutomation = allowMutations && session.access?.resume !== false;
@@ -64,6 +69,10 @@ export function useSessionContextMenuModel(
 		setSessionPinned({ path: session.path, pinned: !pinned });
 		onClose();
 	}, [onClose, pinned, session.path, setSessionPinned]);
+	const handleToggleArchive = useCallback(() => {
+		setSessionArchived({ path: session.path, archived: !archived });
+		onClose();
+	}, [archived, onClose, session.path, setSessionArchived]);
 
 	const automationItem = useMemo<ContextMenuNode | undefined>(() => {
 		if (!canCreateAutomation || ("kind" in session && session.kind === "agent-team")) return undefined;
@@ -187,6 +196,7 @@ export function useSessionContextMenuModel(
 	}, [automationItem, handoffItem, tagItems]);
 
 	return {
+		archived,
 		canDelete: allowMutations && session.access?.delete !== false,
 		// 远程项目下的会话，工作目录在远端，系统文件管理器无从显示。
 		canOpenInFolder: !isSshProjectUri(session.cwd),
@@ -196,12 +206,14 @@ export function useSessionContextMenuModel(
 			pin: pinned ? t("contextMenu.unpin") : t("contextMenu.pin"),
 			rename: t("contextMenu.rename"),
 			openInFolder: isMac ? t("contextMenu.openInFinder") : t("contextMenu.openInExplorer"),
+			archive: archived ? t("contextMenu.unarchive") : t("contextMenu.archive"),
 			delete: t("contextMenu.delete"),
 		},
 		onClose,
 		onDelete: handleDelete,
 		onOpenInFolder: handleOpenInFolder,
 		onRename: handleRename,
+		onToggleArchive: handleToggleArchive,
 		onTogglePin: handleTogglePin,
 	};
 }

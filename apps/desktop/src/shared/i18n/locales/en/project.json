@@ -173,6 +173,9 @@
 			"new": "New team",
 			"empty": "No teams yet; click to create one"
 		},
+		"archived": {
+			"title": "Archived"
+		},
 		"session": {
 			"forkedTooltip": "Forked from another session",
 			"untitledTeam": "New team conversation"
@@ -273,6 +276,8 @@
 		"rename": "Rename",
 		"pin": "Pin conversation",
 		"unpin": "Unpin",
+		"archive": "Archive",
+		"unarchive": "Unarchive",
 		"openArtifactDir": "Open artifact folder",
 		"delete": "Delete",
 		"tags": {

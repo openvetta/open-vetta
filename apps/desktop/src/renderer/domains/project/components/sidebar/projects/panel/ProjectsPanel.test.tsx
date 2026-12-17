@@ -2,8 +2,12 @@
 import { INITIAL_SPACES, spacesAtom } from "@shared/store/spaces";
 import { SpaceSwitcher } from "../../SpaceSwitcher";
 import {
+	archivedSessionPathsAtom,
 	batchProjectsAtom,
 	defaultConversationCwdAtom,
+	pinnedSessionPathsAtom,
+	setSessionArchivedAtom,
+	sidebarArchivedOpenAtom,
 	sidebarSessionViewAtom,
 	projectsAtom,
 	projectsInitializedAtom,
@@ -489,4 +493,87 @@ it("renders loaded regular sessions immediately while team sidebar conversations
 
 	// Regular default conversation must appear immediately without waiting for teamSidebar.loading to settle.
 	expect(screen.getByRole("button", { name: "Existing conversation" })).toBeDefined();
+});
+
+describe("ProjectsPanel archived sessions", () => {
+	it("hides Archived section when empty, moves archived sessions there, unpins on archive, opens history on click, and restores without re-pinning", async () => {
+		const opened: Array<[string, string | undefined]> = [];
+		const onOpenSession = async (cwd: string, sessionPath?: string) => {
+			opened.push([cwd, sessionPath]);
+		};
+		const archiveSet = vi.fn(async ({ path, archived }: { path: string; archived: boolean }) => ({
+			archives: archived ? [{ path, archivedAt: 100 }] : [],
+		}));
+		const subscribe = () => () => {};
+		vi.stubGlobal("vetta", {
+			agentTeams: { listSidebarConversations: async () => [] },
+			batchTasks: { onTaskEvent: subscribe },
+			config: {
+				onProjectsChanged: subscribe,
+				onShortcutsChanged: subscribe,
+				get: async () => ({ projects: [{ path: "/test/normal-project" }] }),
+			},
+			conversationTags: { list: async () => ({ tags: [], assignments: {} }), onChanged: subscribe },
+			im: { onSessionChanged: subscribe },
+			session: { onSessionsChanged: subscribe, listSessions },
+			sessionArchives: { list: async () => ({ archives: [] }), set: archiveSet, forget: vi.fn(), onChanged: subscribe },
+		});
+
+		const store = createStore();
+		const chatPath = `${DEFAULT_CWD}/chat.jsonl`;
+		const projectPath = "/test/normal-project/session.jsonl";
+		store.set(projectsAtom, [
+			{ cwd: DEFAULT_CWD, type: "normal", isDefault: true, sessionCount: 1 },
+			{ cwd: "/test/normal-project", type: "normal", sessionCount: 1 },
+		]);
+		store.set(projectsInitializedAtom, true);
+		store.set(defaultConversationCwdAtom, DEFAULT_CWD);
+		store.set(
+			sessionsMapAtom,
+			new Map([
+				[DEFAULT_CWD, [{ id: "chat", path: chatPath, cwd: DEFAULT_CWD, firstMessage: "Existing conversation", modifiedAt: 2 }]],
+				[
+					"/test/normal-project",
+					[{ id: "proj-1", path: projectPath, cwd: "/test/normal-project", firstMessage: "Project thread", modifiedAt: 1 }],
+				],
+			]),
+		);
+		store.set(pinnedSessionPathsAtom, new Map([[chatPath, 50]]));
+		store.set(sidebarArchivedOpenAtom, false);
+
+		render(
+			<I18nextProvider i18n={i18n}>
+				<Provider store={store}>
+					<ProjectsPanel onOpenSession={onOpenSession} />
+				</Provider>
+			</I18nextProvider>,
+		);
+
+		expect(screen.getByRole("button", { name: "Existing conversation" })).toBeDefined();
+		expect(screen.queryByRole("button", { name: "Archived" })).toBeNull();
+
+		// Archive the pinned default conversation: disappears from default list, unpinned, Archived section appears.
+		act(() => store.set(setSessionArchivedAtom, { path: chatPath, archived: true }));
+		expect(store.get(pinnedSessionPathsAtom).has(chatPath)).toBe(false);
+		expect(screen.queryByRole("button", { name: "Existing conversation" })).toBeNull();
+
+		const archivedTrigger = await screen.findByRole("button", { name: "Archived" });
+		fireEvent.click(archivedTrigger);
+
+		const archivedRow = await screen.findByRole("button", { name: "Existing conversation" });
+		fireEvent.click(archivedRow);
+		await waitFor(() => expect(opened).toEqual([[DEFAULT_CWD, chatPath]]));
+
+		// Flat view also keeps archived sessions out of the main list.
+		act(() => store.set(sidebarSessionViewAtom, { grouping: "flat" }));
+		expect(screen.getByRole("button", { name: /Project thread/ })).toBeDefined();
+		expect(screen.getAllByRole("button", { name: "Existing conversation" })).toHaveLength(1);
+
+		// Unarchive: returns to main list, stays unpinned, and empty Archived section disappears.
+		act(() => store.set(setSessionArchivedAtom, { path: chatPath, archived: false }));
+		expect(store.get(archivedSessionPathsAtom).size).toBe(0);
+		expect(store.get(pinnedSessionPathsAtom).has(chatPath)).toBe(false);
+		await waitFor(() => expect(screen.queryByRole("button", { name: "Archived" })).toBeNull());
+		expect(screen.getByRole("button", { name: "Existing conversation" })).toBeDefined();
+	});
 });
