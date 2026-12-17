@@ -4,6 +4,7 @@ import { join } from "node:path";
 import type { AgentProfile, AgentTeamDocument } from "@vetta/agent-team";
 import { type RuntimeHost, runtimeError } from "@vetta/runtime-core";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { AgentProfileStore } from "../agent-profiles/agent-profile-store.js";
 import { onConversationListChanged } from "./conversation-list-events.js";
 import type { ConversationOwnershipCatalogPort } from "./conversation-ownership-catalog.js";
 import { type DesktopConversationError, DesktopConversationService } from "./desktop-conversation-service.js";
@@ -55,8 +56,13 @@ vi.mock("../sandbox/capability.js", () => ({
 
 const temporaryRoots: string[] = [];
 
-function createAgentTeamDocument(agents: readonly AgentProfile[]): AgentTeamDocument {
-	return { schemaVersion: 1, revision: 1, agents, teams: [] } as AgentTeamDocument;
+/** The profile store over a fixed configuration document, as the app reads it from disk. */
+function profilesOf(agents: readonly AgentProfile[]): AgentProfileStore {
+	const document = { schemaVersion: 1, revision: 1, agents, teams: [] } as AgentTeamDocument;
+	return new AgentProfileStore({
+		read: async () => document,
+		mutate: () => Promise.reject(new Error("read-only fixture")),
+	});
 }
 
 function deferred<T>(): { promise: Promise<T>; resolve: (value: T) => void } {
@@ -471,9 +477,7 @@ describe("DesktopConversationService agent binding", () => {
 		const cwd = await createTemporaryRoot();
 		const sessionPath = join(cwd, "session-1.conversation.jsonl");
 		const runtime = createRuntime(sessionPath);
-		const service = new DesktopConversationService(runtime, undefined, undefined, async () =>
-			createAgentTeamDocument([createProfile()]),
-		);
+		const service = new DesktopConversationService(runtime, undefined, undefined, profilesOf([createProfile()]));
 
 		const session = await service.createSession({ cwd, agentProfileId: "agent-1" }, "other", "interactive");
 
@@ -484,9 +488,7 @@ describe("DesktopConversationService agent binding", () => {
 	it("rejects a new session whose Agent was deleted while the picker was stale", async () => {
 		const cwd = await createTemporaryRoot();
 		const runtime = createRuntime(join(cwd, "session-1.conversation.jsonl"));
-		const service = new DesktopConversationService(runtime, undefined, undefined, async () =>
-			createAgentTeamDocument([]),
-		);
+		const service = new DesktopConversationService(runtime, undefined, undefined, profilesOf([]));
 
 		const error = await service
 			.createSession({ cwd, agentProfileId: "agent-1" }, "other", "interactive")
@@ -502,9 +504,7 @@ describe("DesktopConversationService agent binding", () => {
 		await writeFile(sessionPath, "{}\n", "utf8");
 		await recordSessionAgentBinding(sessionPath, "agent-1");
 		const runtime = createRuntime(sessionPath);
-		const service = new DesktopConversationService(runtime, undefined, undefined, async () =>
-			createAgentTeamDocument([]),
-		);
+		const service = new DesktopConversationService(runtime, undefined, undefined, profilesOf([]));
 
 		// 绑定过已删 Agent 的历史会话若在这里报错，用户连聊天记录都读不回来。
 		const session = await service.createSession({ cwd, sessionPath }, "other", "interactive");

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import type { InstalledPlugin } from "../../preload/api-types/plugins.js";
-import { agentBlueprintRegistry } from "./agent-blueprint-registry.js";
+import { agentBlueprintRegistry } from "../agent-profiles/agent-blueprint-registry.js";
 import { buildPluginAgentPresets } from "./plugin-agent-presets.js";
 
 /** monorepo 里随宿主发布的预设插件源码目录。 */

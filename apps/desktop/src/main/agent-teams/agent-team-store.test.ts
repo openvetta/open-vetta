@@ -1,5 +1,6 @@
 import { type AgentTeamDocument, createAgentTeamFixture, INITIAL_AGENT_PROFILES } from "@vetta/agent-team";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { AgentProfileStore } from "../agent-profiles/agent-profile-store.js";
 import type { AgentTeamConfigRepository } from "./agent-team-config-repository.js";
 import { AgentTeamStore, PROVIDED_RESOURCE_WRITE_ERROR } from "./agent-team-store.js";
 import { registerPresetPluginBlueprints } from "./preset-plugin-blueprints.testing.js";
@@ -33,6 +34,13 @@ function createIdSequence(): () => string {
 	return () => `id-${++value}`;
 }
 
+/** Profiles and teams write one configuration document, so both stores share it as they do in the app. */
+function openStores(repository: AgentTeamConfigRepository) {
+	const createId = createIdSequence();
+	const store = new AgentTeamStore({ repository, createId, now: () => 10 });
+	return { store, profiles: new AgentProfileStore(store, { createId, now: () => 10 }) };
+}
+
 function agentInput(name: string) {
 	return {
 		name,
@@ -47,7 +55,7 @@ describe("AgentTeamStore plugin preset sync", () => {
 
 	it("applies the plugin presets to the loaded configuration and tells subscribers", async () => {
 		const repository = new MemoryRepository();
-		const store = new AgentTeamStore({ repository, createId: createIdSequence(), now: () => 10 });
+		const { store } = openStores(repository);
 		const applied = vi.fn();
 		store.onPluginPresetsApplied(applied);
 		await store.read();
@@ -73,8 +81,8 @@ describe("AgentTeamStore transaction boundary", () => {
 
 	it("persists recovery configuration through create, update and reload", async () => {
 		const repository = new MemoryRepository();
-		const store = new AgentTeamStore({ repository, createId: createIdSequence(), now: () => 10 });
-		const profile = await store.createAgent(agentInput("Recovery"));
+		const { store, profiles } = openStores(repository);
+		const profile = await profiles.createAgent(agentInput("Recovery"));
 		const team = await store.createTeam({
 			name: "Recovery Team",
 			maxAutomaticRetries: 0,
@@ -95,9 +103,9 @@ describe("AgentTeamStore transaction boundary", () => {
 
 	it("serializes concurrent mutations without losing either profile", async () => {
 		const repository = new MemoryRepository();
-		const store = new AgentTeamStore({ repository, createId: createIdSequence(), now: () => 10 });
+		const { profiles } = openStores(repository);
 
-		await Promise.all([store.createAgent(agentInput("Alpha")), store.createAgent(agentInput("Beta"))]);
+		await Promise.all([profiles.createAgent(agentInput("Alpha")), profiles.createAgent(agentInput("Beta"))]);
 
 		expect(repository.document.revision).toBe(3);
 		expect(repository.document.agents.slice(-2).map((agent) => agent.name)).toEqual(["Alpha", "Beta"]);
@@ -106,11 +114,11 @@ describe("AgentTeamStore transaction boundary", () => {
 
 	it("does not publish a failed write and allows the next mutation to recover", async () => {
 		const repository = new MemoryRepository();
-		const store = new AgentTeamStore({ repository, createId: createIdSequence(), now: () => 10 });
+		const { store, profiles } = openStores(repository);
 		repository.failNextWrite = true;
 
-		await expect(store.createAgent(agentInput("Failed"))).rejects.toThrow("disk full");
-		await expect(store.createAgent(agentInput("Recovered"))).resolves.toMatchObject({ name: "Recovered" });
+		await expect(profiles.createAgent(agentInput("Failed"))).rejects.toThrow("disk full");
+		await expect(profiles.createAgent(agentInput("Recovered"))).resolves.toMatchObject({ name: "Recovered" });
 
 		const document = await store.read();
 		expect(document.revision).toBe(2);
@@ -119,9 +127,9 @@ describe("AgentTeamStore transaction boundary", () => {
 
 	it("gives newly created agents all abilities unless a custom selection is provided", async () => {
 		const repository = new MemoryRepository();
-		const store = new AgentTeamStore({ repository, createId: createIdSequence(), now: () => 10 });
+		const { profiles } = openStores(repository);
 
-		const created = await store.createAgent({
+		const created = await profiles.createAgent({
 			name: "Default",
 			mentionHandle: "default",
 			blueprintId: "builder",
@@ -132,11 +140,11 @@ describe("AgentTeamStore transaction boundary", () => {
 
 	it("allows customizing an initially supplied profile like any other profile", async () => {
 		const repository = new MemoryRepository();
-		const store = new AgentTeamStore({ repository, createId: createIdSequence(), now: () => 10 });
+		const { profiles } = openStores(repository);
 		const source = INITIAL_AGENT_PROFILES[0];
 		if (!source) throw new Error("Expected an initial Agent profile");
 
-		const updated = await store.updateAgent(source.id, {
+		const updated = await profiles.updateAgent(source.id, {
 			expectedRevision: source.revision,
 			name: "Custom leader",
 			description: "A customized role",
@@ -153,10 +161,10 @@ describe("AgentTeamStore transaction boundary", () => {
 
 	it("clears the system prompt override when the editor is left empty", async () => {
 		const repository = new MemoryRepository();
-		const store = new AgentTeamStore({ repository, createId: createIdSequence(), now: () => 10 });
-		const created = await store.createAgent(agentInput("Prompted"));
+		const { profiles } = openStores(repository);
+		const created = await profiles.createAgent(agentInput("Prompted"));
 
-		const overridden = await store.updateAgent(created.id, {
+		const overridden = await profiles.updateAgent(created.id, {
 			expectedRevision: created.revision,
 			name: created.name,
 			description: created.description,
@@ -167,7 +175,7 @@ describe("AgentTeamStore transaction boundary", () => {
 		expect(overridden.systemPrompt).toBe("Speak plainly.");
 
 		// 留空即回到 blueprint 默认；存成空串会让下游的 `?? blueprint` 兜底失效。
-		const cleared = await store.updateAgent(overridden.id, {
+		const cleared = await profiles.updateAgent(overridden.id, {
 			expectedRevision: overridden.revision,
 			name: overridden.name,
 			description: overridden.description,
@@ -180,7 +188,7 @@ describe("AgentTeamStore transaction boundary", () => {
 
 	it("keeps a member assignment across unrelated team edits and clears it on demand", async () => {
 		const repository = new MemoryRepository();
-		const store = new AgentTeamStore({ repository, createId: createIdSequence(), now: () => 10 });
+		const { store } = openStores(repository);
 		const document = await store.read();
 		const team = document.teams[0];
 		if (!team) throw new Error("Expected an initial team");
@@ -232,13 +240,13 @@ describe("AgentTeamStore transaction boundary", () => {
 
 	it("allows deleting an initially supplied profile like any other profile", async () => {
 		const repository = new MemoryRepository();
-		const store = new AgentTeamStore({ repository, createId: createIdSequence(), now: () => 10 });
+		const { store, profiles } = openStores(repository);
 		const source = INITIAL_AGENT_PROFILES[0];
 		if (!source) throw new Error("Expected an initial Agent profile");
 
-		const impact = await store.previewAgentDelete(source.id);
+		const impact = await profiles.previewAgentDelete(source.id);
 		await expect(
-			store.deleteAgent(source.id, {
+			profiles.deleteAgent(source.id, {
 				expectedRevision: source.revision,
 				expectedTeamIds: impact.teams.map((team) => team.teamId),
 				expectedTeamRevisions: Object.fromEntries(impact.teams.map((team) => [team.teamId, team.teamRevision])),
@@ -265,11 +273,11 @@ describe("AgentTeamStore transaction boundary", () => {
 					: candidate,
 			),
 		};
-		const store = new AgentTeamStore({ repository, createId: createIdSequence(), now: () => 10 });
+		const { store, profiles } = openStores(repository);
 
 		// 提供方 1:1 维护的资源就地改不动：下一次插件同步会用清单整体重铺它。
 		await expect(
-			store.updateAgent(agent.id, {
+			profiles.updateAgent(agent.id, {
 				expectedRevision: agent.revision,
 				name: "我改的名字",
 				description: agent.description,
@@ -314,11 +322,11 @@ describe("AgentTeamStore transaction boundary", () => {
 					: candidate,
 			),
 		};
-		const store = new AgentTeamStore({ repository, createId: createIdSequence(), now: () => 10 });
+		const { store, profiles } = openStores(repository);
 
-		const impact = await store.previewAgentDelete(agent.id);
+		const impact = await profiles.previewAgentDelete(agent.id);
 		await expect(
-			store.deleteAgent(agent.id, {
+			profiles.deleteAgent(agent.id, {
 				expectedRevision: agent.revision,
 				expectedTeamIds: impact.teams.map((entry) => entry.teamId),
 				expectedTeamRevisions: Object.fromEntries(impact.teams.map((entry) => [entry.teamId, entry.teamRevision])),
@@ -335,13 +343,13 @@ describe("AgentTeamStore transaction boundary", () => {
 
 	it("deletes an unreferenced agent and cascades reviewed team references", async () => {
 		const repository = new MemoryRepository();
-		const store = new AgentTeamStore({ repository, createId: createIdSequence(), now: () => 10 });
-		const removable = await store.createAgent(agentInput("Removable"));
+		const { store, profiles } = openStores(repository);
+		const removable = await profiles.createAgent(agentInput("Removable"));
 
-		await store.deleteAgent(removable.id, { expectedRevision: removable.revision });
+		await profiles.deleteAgent(removable.id, { expectedRevision: removable.revision });
 		expect((await store.read()).agents).toHaveLength(INITIAL_AGENT_PROFILES.length);
 
-		const referenced = await store.createAgent(agentInput("Referenced"));
+		const referenced = await profiles.createAgent(agentInput("Referenced"));
 		const referencedTeam = await store.createTeam({
 			name: "Team",
 			members: [
@@ -353,10 +361,10 @@ describe("AgentTeamStore transaction boundary", () => {
 				},
 			],
 		});
-		await expect(store.deleteAgent(referenced.id, { expectedRevision: referenced.revision })).rejects.toThrow(
+		await expect(profiles.deleteAgent(referenced.id, { expectedRevision: referenced.revision })).rejects.toThrow(
 			"review affected teams",
 		);
-		const staleImpact = await store.previewAgentDelete(referenced.id);
+		const staleImpact = await profiles.previewAgentDelete(referenced.id);
 		await store.updateTeam(referencedTeam.id, {
 			expectedRevision: referencedTeam.revision,
 			name: referencedTeam.name,
@@ -368,7 +376,7 @@ describe("AgentTeamStore transaction boundary", () => {
 			})),
 		});
 		await expect(
-			store.deleteAgent(referenced.id, {
+			profiles.deleteAgent(referenced.id, {
 				expectedRevision: referenced.revision,
 				expectedTeamIds: staleImpact.teams.map((team) => team.teamId),
 				expectedTeamRevisions: Object.fromEntries(
@@ -376,8 +384,8 @@ describe("AgentTeamStore transaction boundary", () => {
 				),
 			}),
 		).rejects.toThrow("review affected teams");
-		const impact = await store.previewAgentDelete(referenced.id);
-		await store.deleteAgent(referenced.id, {
+		const impact = await profiles.previewAgentDelete(referenced.id);
+		await profiles.deleteAgent(referenced.id, {
 			expectedRevision: referenced.revision,
 			expectedTeamIds: impact.teams.map((team) => team.teamId),
 			expectedTeamRevisions: Object.fromEntries(impact.teams.map((team) => [team.teamId, team.teamRevision])),
@@ -387,9 +395,9 @@ describe("AgentTeamStore transaction boundary", () => {
 
 	it("updates a team roster atomically and transfers responsibility", async () => {
 		const repository = new MemoryRepository();
-		const store = new AgentTeamStore({ repository, createId: createIdSequence(), now: () => 10 });
-		const first = await store.createAgent(agentInput("First"));
-		const second = await store.createAgent(agentInput("Second"));
+		const { store, profiles } = openStores(repository);
+		const first = await profiles.createAgent(agentInput("First"));
+		const second = await profiles.createAgent(agentInput("Second"));
 		const team = await store.createTeam({
 			name: "Team",
 			members: [
@@ -423,7 +431,7 @@ describe("AgentTeamStore transaction boundary", () => {
 
 	it("turns a copied initial profile into an independently editable profile", async () => {
 		const repository = new MemoryRepository();
-		const store = new AgentTeamStore({ repository, createId: createIdSequence(), now: () => 10 });
+		const { store } = openStores(repository);
 		const source = INITIAL_AGENT_PROFILES[0];
 		if (!source) throw new Error("Expected an initial Agent profile");
 

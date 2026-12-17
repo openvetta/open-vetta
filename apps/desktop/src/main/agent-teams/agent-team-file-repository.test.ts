@@ -3,7 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createAgentTeamFixture } from "@vetta/agent-team";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { agentBlueprintRegistry, resolveAgentBlueprint } from "./agent-blueprint-registry.js";
+import { agentBlueprintRegistry, resolveAgentBlueprint } from "../agent-profiles/agent-blueprint-registry.js";
 import { createAgentTeamFileRepository } from "./agent-team-file-repository.js";
 import {
 	createAgentTeamStorageKey,

@@ -1,9 +1,9 @@
 import { pluginBlueprintId } from "@vetta/agent-team";
 import type { InstalledPlugin } from "../../preload/api-types/plugins.js";
+import { agentBlueprintRegistry } from "../agent-profiles/agent-blueprint-registry.js";
 import { getAppLanguage, onAppLanguageChanged } from "../i18n/index.js";
 import { getAppLogger } from "../logger.js";
 import { listPlugins, onPluginsChanged } from "../plugins/plugin-catalog.js";
-import { agentBlueprintRegistry } from "./agent-blueprint-registry.js";
 import { agentTeamStore } from "./agent-team-store.js";
 import { type PluginPresetDeclarations, pluginTeamId } from "./plugin-agent-preset-reconcile.js";
 import { buildPluginAgentPresets } from "./plugin-agent-presets.js";

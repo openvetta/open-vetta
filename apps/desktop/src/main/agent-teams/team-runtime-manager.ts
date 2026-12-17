@@ -16,10 +16,9 @@ import type {
 	CodingAgentRuntimeToolRegistration,
 } from "@vetta/coding-agent/runtime";
 import type { RuntimeHost, SessionExecutionMode } from "@vetta/runtime-core";
+import { resolveAgentProfile } from "../agent-profiles/agent-profile-resolution.js";
 import { resolveDesktopSessionConfig } from "../conversations/resolve-session-config.js";
 import { getAppLogger } from "../logger.js";
-import { toAgentConfigurationOverrides } from "./agent-ability-overrides.js";
-import { pinnedAbilityContext, resolveAgentBlueprint } from "./agent-blueprint-registry.js";
 import type { TeamCollaborationStore } from "./team-collaboration-store.js";
 import { restoreTeamMemberPinnedContext } from "./team-member-context.js";
 import { reconfigureTeamMemberRuntime } from "./team-member-runtime-reconfiguration.js";
@@ -72,15 +71,14 @@ export class TeamRuntimeManager {
 		executionMode: SessionExecutionMode,
 	): Promise<TeamSessionDocument["memberRuntime"][string]> {
 		const profile = resolveMemberProfile(document, member);
-		const blueprint = resolveAgentBlueprint(profile.blueprintId);
-		const systemPrompt = profile.systemPrompt ?? blueprint?.systemPrompt;
-		if (!systemPrompt) throw new Error(`Agent profile has no system prompt: ${profile.id}`);
+		const resolvedProfile = resolveAgentProfile(profile);
+		if (!resolvedProfile) throw new Error(`Agent profile has no system prompt: ${profile.id}`);
 		const roster = buildTeamRosterSnapshot(document, team);
 		const promptContext = this.createMemberPromptContext(
 			teamSessionId,
 			member.id,
 			roster,
-			systemPrompt,
+			resolvedProfile.systemPrompt,
 			member.assignment?.instructions,
 		);
 		const resolved = await resolveDesktopSessionConfig(
@@ -89,10 +87,7 @@ export class TeamRuntimeManager {
 				executionMode,
 				automaticRetry: false,
 				...promptContext,
-				agentConfiguration: {
-					template: null,
-					overrides: toAgentConfigurationOverrides(profile.abilities, pinnedAbilityContext(blueprint)),
-				},
+				agentConfiguration: resolvedProfile.agentConfiguration,
 				sessionRuntimeTools: this.options.createTeamToolRegistrations(teamSessionId),
 			},
 			"other",
@@ -273,9 +268,8 @@ export class TeamRuntimeManager {
 		const team = document.teams.find((candidate) => candidate.id === session.teamId);
 		if (!team) throw new Error(`Agent team not found: ${session.teamId}`);
 		const member = team.members.find((candidate) => candidate.id === memberId);
-		const blueprint = resolveAgentBlueprint(profile.blueprintId);
-		const systemPrompt = profile.systemPrompt ?? blueprint?.systemPrompt;
-		if (!systemPrompt) throw new Error(`Agent profile has no system prompt: ${profile.id}`);
+		const resolvedProfile = resolveAgentProfile(profile);
+		if (!resolvedProfile) throw new Error(`Agent profile has no system prompt: ${profile.id}`);
 		return (
 			await resolveDesktopSessionConfig(
 				{
@@ -287,13 +281,10 @@ export class TeamRuntimeManager {
 						session.id,
 						memberId,
 						buildTeamRosterSnapshot(document, team),
-						systemPrompt,
+						resolvedProfile.systemPrompt,
 						member?.assignment?.instructions,
 					),
-					agentConfiguration: {
-						template: null,
-						overrides: toAgentConfigurationOverrides(profile.abilities, pinnedAbilityContext(blueprint)),
-					},
+					agentConfiguration: resolvedProfile.agentConfiguration,
 					sessionRuntimeTools: runtimeTools,
 				},
 				"other",

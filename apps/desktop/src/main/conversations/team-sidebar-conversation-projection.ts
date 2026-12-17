@@ -2,7 +2,7 @@ import { dirname } from "node:path";
 import type { AgentTeamDocument, TeamSessionListItem } from "@vetta/agent-team";
 import { teamMemberAvatarUrls } from "../../shared/agent-team-avatar.js";
 import type { DesktopTeamSidebarConversation } from "../../shared/sidebar-conversation.js";
-import { agentBlueprintRegistry } from "../agent-teams/agent-blueprint-registry.js";
+import { agentBlueprintRegistry } from "../agent-profiles/agent-blueprint-registry.js";
 import { agentTeamStore } from "../agent-teams/agent-team-store.js";
 import { agentTeamSessionService } from "../agent-teams/team-session-service.js";
 import { readDesktopConfig } from "../config/desktop-config-store.js";

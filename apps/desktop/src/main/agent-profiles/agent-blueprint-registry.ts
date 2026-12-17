@@ -1,6 +1,6 @@
 import type { AgentBlueprint } from "@vetta/agent-team";
-import type { PluginPresetDeclarations } from "./plugin-agent-preset-reconcile.js";
-import type { PluginAgentPreset, PluginTeamPreset } from "./plugin-agent-presets.js";
+import type { PluginPresetDeclarations } from "../agent-teams/plugin-agent-preset-reconcile.js";
+import type { PluginAgentPreset, PluginTeamPreset } from "../agent-teams/plugin-agent-presets.js";
 
 /**
  * 宿主的 blueprint 解析入口。

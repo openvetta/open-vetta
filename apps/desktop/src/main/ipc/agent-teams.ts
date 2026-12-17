@@ -22,6 +22,7 @@ import type {
 	DesktopTeamSessionSnapshot,
 	DesktopTeamSessionStreamEvent,
 } from "../../preload/api-types/team-conversation-display.js";
+import { agentProfileStore } from "../agent-profiles/agent-profile-store.js";
 import { storeAgentAvatarFile } from "../agent-teams/agent-avatar-store.js";
 import { agentTeamStore } from "../agent-teams/agent-team-store.js";
 import { initPluginAgentPresetSync } from "../agent-teams/plugin-agent-preset-sync.js";
@@ -95,19 +96,13 @@ function teamSessionReference(value: unknown): { readonly id: string; readonly c
 export interface AgentTeamsIpcDependencies {
 	readonly listSidebarConversations?: typeof listTeamSidebarConversations;
 	readonly memberModels?: Pick<typeof teamMemberModelPreferences, "list" | "set">;
+	readonly profiles: Pick<
+		typeof agentProfileStore,
+		"listBlueprints" | "createAgent" | "updateAgent" | "deleteAgent" | "previewAgentUpdate" | "previewAgentDelete"
+	>;
 	readonly store: Pick<
 		typeof agentTeamStore,
-		| "onPluginPresetsApplied"
-		| "read"
-		| "listBlueprints"
-		| "createAgent"
-		| "updateAgent"
-		| "deleteAgent"
-		| "previewAgentUpdate"
-		| "previewAgentDelete"
-		| "createTeam"
-		| "updateTeam"
-		| "deleteTeam"
+		"onPluginPresetsApplied" | "read" | "createTeam" | "updateTeam" | "deleteTeam"
 	>;
 	readonly sessions: Pick<
 		typeof agentTeamSessionService,
@@ -164,9 +159,13 @@ async function enrichTeamEvent(
 }
 
 export function registerAgentTeamsIpc(
-	dependencies: AgentTeamsIpcDependencies = { store: agentTeamStore, sessions: agentTeamSessionService },
+	dependencies: AgentTeamsIpcDependencies = {
+		profiles: agentProfileStore,
+		store: agentTeamStore,
+		sessions: agentTeamSessionService,
+	},
 ): () => void {
-	const { store, sessions } = dependencies;
+	const { profiles, store, sessions } = dependencies;
 	const memberModels = dependencies.memberModels ?? teamMemberModelPreferences;
 	// 必须先于任何一次读配置：回填要按当前可用的插件 blueprint 决定铺哪些档案。
 	initPluginAgentPresetSync();
@@ -200,21 +199,21 @@ export function registerAgentTeamsIpc(
 		const stored = await storeAgentAvatarFile(source);
 		return stored.url;
 	});
-	ipcMain.handle(CHANNELS.BLUEPRINTS, () => store.listBlueprints());
+	ipcMain.handle(CHANNELS.BLUEPRINTS, () => profiles.listBlueprints());
 	ipcMain.handle(CHANNELS.CREATE_AGENT, (_event, input: unknown) =>
-		store.createAgent(parseCreateAgentProfileInput(input)),
+		profiles.createAgent(parseCreateAgentProfileInput(input)),
 	);
 	ipcMain.handle(CHANNELS.UPDATE_AGENT, (_event, agentProfileId: unknown, input: unknown) =>
-		store.updateAgent(requiredString(agentProfileId, "agentProfileId"), parseUpdateAgentProfileInput(input)),
+		profiles.updateAgent(requiredString(agentProfileId, "agentProfileId"), parseUpdateAgentProfileInput(input)),
 	);
 	ipcMain.handle(CHANNELS.DELETE_AGENT, (_event, agentProfileId: unknown, input: unknown) =>
-		store.deleteAgent(requiredString(agentProfileId, "agentProfileId"), parseDeleteAgentProfileInput(input)),
+		profiles.deleteAgent(requiredString(agentProfileId, "agentProfileId"), parseDeleteAgentProfileInput(input)),
 	);
 	ipcMain.handle(CHANNELS.PREVIEW_AGENT, (_event, agentProfileId: unknown) =>
-		store.previewAgentUpdate(requiredString(agentProfileId, "agentProfileId")),
+		profiles.previewAgentUpdate(requiredString(agentProfileId, "agentProfileId")),
 	);
 	ipcMain.handle(CHANNELS.PREVIEW_AGENT_DELETE, (_event, agentProfileId: unknown) =>
-		store.previewAgentDelete(requiredString(agentProfileId, "agentProfileId")),
+		profiles.previewAgentDelete(requiredString(agentProfileId, "agentProfileId")),
 	);
 	ipcMain.handle(CHANNELS.CREATE_TEAM, (_event, input: unknown) => store.createTeam(parseCreateTeamInput(input)));
 	ipcMain.handle(CHANNELS.UPDATE_TEAM, (_event, teamId: unknown, input: unknown) =>
