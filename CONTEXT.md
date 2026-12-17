@@ -155,7 +155,7 @@ memory-mode 下取代 [[Layer2 压缩]] 的会话滚动：上下文逼近压缩�
 
 ### Layer1 microcompact
 
-coding-agent 现有压缩的第一层：纯函数、零成本，每次 LLM 调用前裁掉旧的工具结果 / bash 输出、删旧 thinking block（留 signature）。memory-mode 下保留。
+coding-agent 现有压缩的第一层：纯函数、零成本，每次 LLM 调用前按上下文压力截短或清空旧的工具结果 / bash 输出。旧 thinking block 原样保留：逐条清理会在回合中途改写已发出的前缀，让 prompt 缓存反复失效。memory-mode 下保留。
 
 ### Layer2 压缩
 
