@@ -129,8 +129,8 @@
 
 ### 渲染进程与界面
 
-- 时间线上的蜂群卡片；工蜂回送给协调者的回复不渲染成消息；「`@工蜂` 回复」卡片。
-- 活动面板：留言板（虚拟列表）、成员名册、落地记录（撤销、恢复丢弃、「未核实」标记）、工蜂记录（复用 0b 的增量推送）、隔离提示。可参考现有 `apps/desktop/src/renderer/domains/activity-panel/components/WorkflowTabPanel.tsx` 的结构，但状态按会话拆分（0b）。
+- 按 [ui.md](ui.md) 实现：先把 [design/PixelBee.tsx](design/PixelBee.tsx) 与 [design/pixel-bee.css](design/pixel-bee.css) 移进 `packages/theme-ui`（像素数据不改），再做时间线蜂群卡片、活动面板「蜂群」标签（留言板 / 蜂巢两种视图）。工蜂回送给协调者的回复不渲染成消息；「`@工蜂` 回复」卡片。
+- 活动面板其余部分：落地记录（撤销、恢复丢弃、「未核实」标记）、工蜂记录（复用 0b 的增量推送）、隔离提示。可参考现有 `apps/desktop/src/renderer/domains/activity-panel/components/WorkflowTabPanel.tsx` 的结构，但状态按会话拆分（0b）。
 - 输入框 `@工蜂` 补全。
 - 舞台：结束时处理未落地改动、重启后继续或结束、触及花费暂停线。
 - 设置页：实验开关、两个上限、花费暂停线、危险参数列表。
@@ -141,7 +141,7 @@
 - 每条不变量有测试。
 - 用 0a 的模拟模型跑端到端测试：派 3 个工蜂、互相 `question`、自动回送、落地、冲突、移除并丢弃、停止与恢复、重启后继续、结束时处理未落地改动。
 - 开关关闭时，现有行为（包括 `dispatch_workflows`）完全不变。
-- 压测：5 个工蜂满足主进程预算；把结果追加到 `perf-baseline.md`。渲染进程帧率需用户授权后用 dev 实例配合 CDP 测量（`VETTA_DEBUG_CDP_PORT`）。
+- 压测：5 个工蜂满足主进程预算；16 个工蜂同时工作且蜂巢视图打开时满足渲染进程预算；把结果追加到 `perf-baseline.md`。渲染进程帧率需用户授权后用 dev 实例配合 CDP 测量（`VETTA_DEBUG_CDP_PORT`）。
 
 ## 阶段 3：外部 agent 所需的通用能力
 

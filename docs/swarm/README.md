@@ -8,7 +8,8 @@ Swarm（蜂群）让一个普通会话在需要时变成协调者，现场派出
 
 1. [core-model.md](core-model.md)：**是什么**。角色、留言板与投递、生命周期、隔离、权限、共享资源、性能预算、不变量。所有决定的依据都在这里。
 2. [contracts.md](contracts.md)：**接口长什么样**。工具与参数、用户动作、持久化记录、提示词要点、状态对照、设置项。
-3. [implementation-plan.md](implementation-plan.md)：**怎么做**。分阶段的目标、代码入口、交付物、验收标准，以及 Agent Team 的迁移与删除清单。
+3. [ui.md](ui.md)：**长什么样**。蜜蜂形象与状态动画、用户可见的 6 种状态、留言板与蜂巢两种视图。参考组件与可打开的原型在 [design/](design/)。
+4. [implementation-plan.md](implementation-plan.md)：**怎么做**。分阶段的目标、代码入口、交付物、验收标准，以及 Agent Team 的迁移与删除清单。
 
 ## 文档之间的关系
 
