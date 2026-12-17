@@ -84,6 +84,8 @@ describe("TodoStatusBarView", () => {
 		const bubble = document.querySelector<HTMLElement>('[data-slot="popover-bubble"]');
 		expect(bubble).not.toBeNull();
 		expect(bubble?.dataset.side).toBe("top");
+		// 实色底：深色下半透明的 glass 会让底下的消息透出来。
+		expect(bubble?.dataset.variant).toBe("flat");
 		expect(document.querySelector('[data-slot="popover-content"]')).toBeNull();
 		view.cleanup();
 	});

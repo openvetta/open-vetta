@@ -83,6 +83,8 @@ export function TodoStatusBarView({
 					</button>
 				</PopoverTrigger>
 				<PopoverBubbleContent
+					// 清单文字多、压在会话内容上方，用实色底；glass 在深色下半透明，底下的消息会透出来。
+					variant="flat"
 					side="top"
 					align="start"
 					sideOffset={8}
