@@ -71,7 +71,9 @@ describe("a swarm's stuck check", () => {
 			await harness.until(
 				() =>
 					harness.calls.some(
-						(call) => call.speaker.kind === "coordinator" && /idle/i.test(contextText(call.context)),
+						(call) =>
+							call.speaker.kind === "coordinator" &&
+							contextText(call.context).includes("Every worker is idle and nothing is waiting to be delivered"),
 					),
 				"the coordinator to be woken with the notice",
 			);
