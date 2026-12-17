@@ -33,7 +33,6 @@ export interface LegacySessionFileHost {
 	exists(path: string): boolean;
 	readText(path: string): string;
 	readFirstLine(path: string): Promise<string | undefined>;
-	readFirstLineSync(path: string): string | undefined;
 	readDirectory(path: string): Promise<readonly LegacySessionDirectoryEntry[]>;
 	statModifiedAt(path: string): Promise<number>;
 	appendText(path: string, content: string): Promise<void>;

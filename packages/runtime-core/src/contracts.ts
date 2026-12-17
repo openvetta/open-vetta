@@ -586,7 +586,7 @@ export interface SessionFacade {
 	 * desktop sidebar's read-only viewer for sessions written by another
 	 * process or storage owner.
 	 */
-	readSessionHistoryFromFile(path: string): { history: HistoryEntry[] };
+	readSessionHistoryFromFile(path: string): Promise<{ history: HistoryEntry[] }>;
 	/**
 	 * Prepare re-edit of a user message: set leaf to its parent and return text.
 	 * Caller should then prompt with (possibly edited) text to grow a new branch.

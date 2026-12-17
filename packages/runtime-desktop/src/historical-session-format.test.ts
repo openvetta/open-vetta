@@ -28,7 +28,7 @@ describe("Desktop historical session format compatibility", () => {
 				lastMessagePreview: "final answer",
 			}),
 		]);
-		expect(historicalFormat.sessionFileHistoryReader.read(sessionPath).history).toHaveLength(2);
+		expect((await historicalFormat.sessionFileHistoryReader.read(sessionPath)).history).toHaveLength(2);
 
 		rmSync(`${sessionPath}.lock`);
 		await historicalFormat.sessionCatalog.renameSession(sessionPath, "renamed session");

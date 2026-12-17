@@ -8,15 +8,16 @@ import type { LegacySessionFileHost } from "./host-contracts.js";
 export class LegacyRuntimeSessionFileHistoryReader implements RuntimeSessionFileHistoryReader {
 	constructor(private readonly host: LegacySessionFileHost) {}
 
-	canRead(sessionPath: string): boolean {
+	async canRead(sessionPath: string): Promise<boolean> {
 		try {
-			return isLegacySessionHeader(this.host.readFirstLineSync(sessionPath));
+			return isLegacySessionHeader(await this.host.readFirstLine(sessionPath));
 		} catch {
 			return false;
 		}
 	}
 
-	read(sessionPath: string): { history: HistoryEntry[] } {
+	/** 旧格式文件不再增长，只在打开时读一次，沿用宿主的同步整读。 */
+	async read(sessionPath: string): Promise<{ history: HistoryEntry[] }> {
 		const document = parseCodingAgentLegacySessionDocument(this.host.readText(sessionPath));
 		const branch = branchFromFileEntries([document.header, ...document.entries]);
 		return { history: entriesToHistory(branch, { allEntries: [...document.entries] }) };

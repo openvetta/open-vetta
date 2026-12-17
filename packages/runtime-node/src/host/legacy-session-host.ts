@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import { closeSync, existsSync, openSync, readFileSync, readSync, unlinkSync, writeSync } from "node:fs";
+import { closeSync, existsSync, openSync, readFileSync, unlinkSync, writeSync } from "node:fs";
 import { appendFile, open, readdir, readFile, realpath, rm, stat } from "node:fs/promises";
 import { hostname } from "node:os";
 import { join, resolve } from "node:path";
@@ -44,7 +44,6 @@ export function createNodeLegacySessionHost(options: NodeLegacySessionHostOption
 		exists: existsSync,
 		readText: (path: string) => readFileSync(path, "utf8"),
 		readFirstLine: readFirstLine,
-		readFirstLineSync: readFirstLineSync,
 		async readDirectory(path: string) {
 			return (await readdir(path, { withFileTypes: true })).map((entry) => ({
 				name: entry.name,
@@ -166,16 +165,6 @@ async function readFirstLine(path: string): Promise<string | undefined> {
 		return firstCompleteLine(buffer, bytesRead);
 	} finally {
 		await handle.close();
-	}
-}
-
-function readFirstLineSync(path: string): string | undefined {
-	const descriptor = openSync(path, "r");
-	try {
-		const buffer = Buffer.alloc(SESSION_HEADER_READ_BYTES);
-		return firstCompleteLine(buffer, readSync(descriptor, buffer, 0, buffer.length, 0));
-	} finally {
-		closeSync(descriptor);
 	}
 }
 

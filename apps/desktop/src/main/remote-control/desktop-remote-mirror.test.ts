@@ -84,7 +84,7 @@ class FakeRuntime implements RemoteMirrorRuntime {
 	getFullHistory(sessionId: string): HistoryEntry[] {
 		return this.getMessages(sessionId).map((message) => ({ type: "message", message }) as HistoryEntry);
 	}
-	readSessionHistoryFromFile(): { history: HistoryEntry[] } {
+	async readSessionHistoryFromFile(): Promise<{ history: HistoryEntry[] }> {
 		return { history: [] };
 	}
 	getRunningSessionPaths(): string[] {

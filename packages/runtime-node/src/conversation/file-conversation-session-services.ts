@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { closeSync, type Dirent, openSync, readFileSync, readSync, type Stats, statSync } from "node:fs";
+import type { Dirent, Stats } from "node:fs";
 import { type FileHandle, open, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import type {
@@ -9,7 +9,12 @@ import type {
 	RuntimeSessionFileHistoryReader,
 	SessionHistoryInfo,
 } from "@vetta/runtime-core";
-import { type ConversationDocument, projectConversationDocumentHistory } from "@vetta/runtime-core/conversation";
+import {
+	type ConversationDocument,
+	type ConversationHistoryProjection,
+	projectConversationDocumentHistory,
+	projectConversationHistory,
+} from "@vetta/runtime-core/conversation";
 import {
 	type ConversationOwnershipManager,
 	isConversationFileHeader,
@@ -233,7 +238,7 @@ interface FileHistoryCacheEntry {
 	readonly header: ReadConversationFileHeader;
 	readonly document: ConversationDocument;
 	readonly nextEventSequence: number;
-	readonly history: HistoryEntry[];
+	readonly projection: ConversationHistoryProjection;
 }
 
 export interface FileConversationRuntimeSessionFileHistoryReaderOptions {
@@ -241,56 +246,69 @@ export interface FileConversationRuntimeSessionFileHistoryReaderOptions {
 	readonly cacheEntries?: number;
 }
 
-const DEFAULT_FILE_HISTORY_CACHE_ENTRIES = 4;
+/** 同时打开的子代理记录可达并发上限 8 个，再加上用户自己打开的几个，缓存要装得下，否则互相挤出后每次都整份重读。 */
+const DEFAULT_FILE_HISTORY_CACHE_ENTRIES = 16;
 
 /**
- * Native conversation 文件到 Runtime 历史合同的同步只读投影。
+ * Native conversation 文件到 Runtime 历史合同的只读投影。
  *
- * 只读查看器在被观察的会话每次写入后都会重读；长会话整份解析要上百毫秒，且压在 Electron 主进程上。
- * 会话文件只追加写，所以按路径缓存上次的文档投影：文件没变直接返回同一份历史（引用相等，调用方可据此跳过推送），
- * 只变长就只解析新增的整行；其他任何变化回退整份解析。
+ * 只读查看器在被观察的会话每次写入后都会重读，而它跑在 Electron 主进程上。会话文件只追加写，
+ * 所以按路径缓存上次的文档与投影：文件没变直接返回同一份历史（引用相等）；只变长就只解析新增的整行，
+ * 并只投影新增的节点，未变的历史条目沿用上一次的对象，调用方可按引用找出变化（见 `diffHistory`）。
+ * 其他任何变化回退整份解析。同一路径的并发读取共用一次。
  */
 export class FileConversationRuntimeSessionFileHistoryReader implements RuntimeSessionFileHistoryReader {
 	private readonly cache = new Map<string, FileHistoryCacheEntry>();
+	private readonly reading = new Map<string, Promise<FileHistoryCacheEntry>>();
 	private readonly cacheEntries: number;
 
 	constructor(options: FileConversationRuntimeSessionFileHistoryReaderOptions = {}) {
 		this.cacheEntries = options.cacheEntries ?? DEFAULT_FILE_HISTORY_CACHE_ENTRIES;
 	}
 
-	canRead(sessionPath: string): boolean {
+	async canRead(sessionPath: string): Promise<boolean> {
+		if (this.cache.has(resolve(sessionPath))) return true;
 		try {
-			const header = readConversationHeaderSync(sessionPath);
+			const header = await readConversationHeader(sessionPath);
 			return header !== undefined && isCanonicalConversationPath(sessionPath, header.sessionId);
 		} catch {
 			return false;
 		}
 	}
 
-	read(sessionPath: string): { history: HistoryEntry[] } {
+	async read(sessionPath: string): Promise<{ history: HistoryEntry[] }> {
 		const key = resolve(sessionPath);
+		let pending = this.reading.get(key);
+		if (!pending) {
+			pending = this.readEntry(key).finally(() => this.reading.delete(key));
+			this.reading.set(key, pending);
+		}
+		return { history: (await pending).projection.history };
+	}
+
+	private async readEntry(key: string): Promise<FileHistoryCacheEntry> {
 		const cached = this.cache.get(key);
 		if (cached) {
-			const stats = statSync(key);
+			const stats = await stat(key);
 			if (stats.ino === cached.ino && stats.size === cached.size && stats.mtimeMs === cached.mtimeMs) {
 				this.remember(key, cached);
-				return { history: cached.history };
+				return cached;
 			}
 			if (stats.ino === cached.ino && stats.size > cached.size) {
-				const extended = extendFileHistory(key, cached, stats);
+				const extended = await extendFileHistory(key, cached, stats);
 				if (extended) {
 					this.remember(key, extended);
-					return { history: extended.history };
+					return extended;
 				}
 			}
 			this.cache.delete(key);
 		}
-		return { history: this.readWhole(key).history };
+		return this.readWhole(key);
 	}
 
-	private readWhole(sessionPath: string): FileHistoryCacheEntry {
-		const before = statSync(sessionPath);
-		const text = readFileSync(sessionPath, "utf8");
+	private async readWhole(sessionPath: string): Promise<FileHistoryCacheEntry> {
+		const before = await stat(sessionPath);
+		const text = await readFile(sessionPath, "utf8");
 		const header = parseConversationHeader(text);
 		if (!header || !isCanonicalConversationPath(sessionPath, header.sessionId)) {
 			throw new Error(`Unsupported native conversation file: ${sessionPath}`);
@@ -304,7 +322,7 @@ export class FileConversationRuntimeSessionFileHistoryReader implements RuntimeS
 			header,
 			document,
 			nextEventSequence: (file.eventRecords.at(-1)?.sequence ?? 0) + 1,
-			history: projectConversationDocumentHistory(document),
+			projection: projectConversationHistory(document),
 		};
 		// 读的过程中文件被改写时，内容与身份对不上，不缓存。
 		if (Buffer.byteLength(text, "utf8") === before.size) this.remember(sessionPath, entry);
@@ -322,18 +340,18 @@ export class FileConversationRuntimeSessionFileHistoryReader implements RuntimeS
 }
 
 /** 只解析缓存之后新增的整行；读到半行时保留缓存等下次写入，无法增量时返回 undefined。 */
-function extendFileHistory(
+async function extendFileHistory(
 	sessionPath: string,
 	cached: FileHistoryCacheEntry,
 	stats: Stats,
-): FileHistoryCacheEntry | undefined {
+): Promise<FileHistoryCacheEntry | undefined> {
 	const appended = Buffer.alloc(stats.size - cached.size);
-	const descriptor = openSync(sessionPath, "r");
+	const handle = await open(sessionPath, "r");
 	let bytesRead: number;
 	try {
-		bytesRead = readSync(descriptor, appended, 0, appended.length, cached.size);
+		({ bytesRead } = await handle.read(appended, 0, appended.length, cached.size));
 	} finally {
-		closeSync(descriptor);
+		await handle.close();
 	}
 	const lastNewline = appended.lastIndexOf(0x0a, bytesRead - 1);
 	if (lastNewline < 0) return cached;
@@ -354,7 +372,7 @@ function extendFileHistory(
 			mtimeMs: complete.length === appended.length ? stats.mtimeMs : Number.NaN,
 			document,
 			nextEventSequence: parsed.nextEventSequence,
-			history: projectConversationDocumentHistory(document),
+			projection: projectConversationHistory(document, cached.projection),
 		};
 	} catch {
 		return undefined;
@@ -444,16 +462,6 @@ async function readConversationHeader(sessionPath: string): Promise<ReadConversa
 		return parseConversationHeader(firstCompleteLine(buffer, bytesRead));
 	} finally {
 		await handle?.close();
-	}
-}
-
-function readConversationHeaderSync(sessionPath: string): ReadConversationFileHeader | undefined {
-	const descriptor = openSync(sessionPath, "r");
-	try {
-		const buffer = Buffer.alloc(CONVERSATION_HEADER_READ_BYTES);
-		return parseConversationHeader(firstCompleteLine(buffer, readSync(descriptor, buffer, 0, buffer.length, 0)));
-	} finally {
-		closeSync(descriptor);
 	}
 }
 

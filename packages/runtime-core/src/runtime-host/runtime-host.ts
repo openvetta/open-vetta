@@ -599,7 +599,7 @@ export class RuntimeHost implements SessionFacade {
 	 * read-only viewer for sessions whose sidecar may be actively
 	 * writing to the same file.
 	 */
-	readSessionHistoryFromFile(path: string): { history: HistoryEntry[] } {
+	readSessionHistoryFromFile(path: string): Promise<{ history: HistoryEntry[] }> {
 		return this.catalogFacade.readSessionHistoryFromFile(path);
 	}
 

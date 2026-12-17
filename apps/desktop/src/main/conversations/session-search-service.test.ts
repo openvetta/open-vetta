@@ -21,7 +21,7 @@ function message(
 }
 function fixture(histories: Record<string, HistoryEntry[]> = {}, maxCacheCharacters?: number) {
 	const listSessions = vi.fn(async () => [session("title", "季度路线图", 20), session("messages", undefined, 10)]);
-	const readHistory = vi.fn((path: string) => ({ history: histories[path] ?? [] }));
+	const readHistory = vi.fn(async (path: string) => ({ history: histories[path] ?? [] }));
 	const readFingerprint = vi.fn(async (path: string) => path);
 	const engine = new SessionSearchService({
 		listSessions,
@@ -225,7 +225,7 @@ describe("SessionSearchService", () => {
 		await f.search({ query: "draft" });
 		expect(f.readHistory).toHaveBeenCalledTimes(1);
 		f.readFingerprint.mockResolvedValue("updated");
-		f.readHistory.mockReturnValue({ history: [message("assistant", [{ type: "text", text: "final reply" }])] });
+		f.readHistory.mockResolvedValue({ history: [message("assistant", [{ type: "text", text: "final reply" }])] });
 		expect((await f.search({ query: "final reply" })).results[0].match.snippet).toBe("final reply");
 		expect((await f.search({ query: "draft" })).results).toEqual([]);
 		expect(f.readHistory).toHaveBeenCalledTimes(2);

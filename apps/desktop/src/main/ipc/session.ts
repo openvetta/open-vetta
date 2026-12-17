@@ -1898,11 +1898,12 @@ export function registerSessionIpc(webContents: WebContents): SessionIpcHandle {
 		let pending: NodeJS.Timeout | undefined;
 		// The reader returns the same history array while the file has no new complete record.
 		let lastHistory: unknown;
-		const emit = () => {
+		const emit = async () => {
 			pending = undefined;
 			if (webContents.isDestroyed()) return;
 			try {
-				const snapshot = getRuntime().readSessionHistoryFromFile(abs);
+				const snapshot = await getRuntime().readSessionHistoryFromFile(abs);
+				if (webContents.isDestroyed()) return;
 				if (snapshot.history === lastHistory) return;
 				lastHistory = snapshot.history;
 				webContents.send(CHANNELS.VIEWER_EVENT, subscriptionId, snapshot);
@@ -1912,7 +1913,7 @@ export function registerSessionIpc(webContents: WebContents): SessionIpcHandle {
 		};
 		const watcher = watch(abs, { persistent: false }, () => {
 			if (pending) return;
-			pending = setTimeout(emit, 80);
+			pending = setTimeout(() => void emit(), 80);
 		});
 		viewerSubs.set(subscriptionId, { watcher, path: abs });
 		return { subscriptionId };
