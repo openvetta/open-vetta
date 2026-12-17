@@ -38,7 +38,7 @@
 			"id": "workspaces",
 			"source": ["apps/desktop/src/main/spaces", "apps/desktop/src/renderer/domains/project"],
 			"status": "complete",
-			"pages": ["/core/workspaces-and-sessions/", "/core/context-tools-and-permissions/", "/reference/security-and-data/", "/reference/configuration-paths/", "/product/agent-teams/"],
+			"pages": ["/core/workspaces-and-sessions/", "/core/context-tools-and-permissions/", "/reference/security-and-data/", "/reference/configuration-paths/"],
 			"note": "已覆盖侧栏分组、Ctrl+1–9 切换与移除、同空间项目可见开关（默认开启、免确认只读、不是隔离）与存储位置。"
 		},
 		{
@@ -66,10 +66,10 @@
 			"pages": ["/product/design/"]
 		},
 		{
-			"id": "agent-teams",
-			"source": ["packages/agent-team", "apps/desktop/src/main/agent-teams", "packages/plugins/presets/preset-agent"],
+			"id": "agents",
+			"source": ["apps/desktop/src/main/agent-profiles", "apps/desktop/src/main/agent-team-retirement", "packages/plugins/presets/preset-agent"],
 			"status": "complete",
-			"pages": ["/product/agent-teams/"]
+			"pages": ["/product/agents/"]
 		},
 		{
 			"id": "batch-tasks",

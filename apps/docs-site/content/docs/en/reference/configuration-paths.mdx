@@ -1,6 +1,6 @@
 ---
 title: Configuration and data paths
-description: Locate model, settings, MCP, ability, session, team, workspace, and project configuration while preserving ownership boundaries.
+description: Locate model, settings, MCP, ability, session, agent, workspace, and project configuration while preserving ownership boundaries.
 ---
 
 In the tables below, `~` means the current system user's home directory. The desktop UI is the preferred configuration entry point; direct file edits are for development, diagnosis, and controlled migration.
@@ -18,7 +18,8 @@ In the tables below, `~` means the current system user's home directory. The des
 | `~/.vetta/abilities.json` | Installed ability index |
 | `~/.vetta/skills/` | User-level skills |
 | `~/.vetta/plugins/` | User-level plugins |
-| `~/.vetta/agent-teams/` | Agent and team configuration, plus the directories of team sessions started without a project |
+| `~/.vetta/agent-profiles/` | Agent profiles (`profiles.json`); avatars are in `~/.vetta/agent-avatars/` |
+| `~/.vetta/archive/agent-team/` | Former agent team data moved here on upgrade: the old `~/.vetta/agent-teams/` configuration and member execution records. Vetta no longer reads it; see [Agents](/product/agents/) |
 | `~/.vetta/knowledges/` | Knowledge base sources and processed results |
 | `~/.vetta/spaces.v1.json` | Sidebar workspaces, which projects and sessions belong to each, and each space's "Conversations can see projects in this space" switch |
 | `~/.vetta/ssh-hosts.json` | Registered SSH hosts (name, connection target, port, private key path, authentication method), without passwords |

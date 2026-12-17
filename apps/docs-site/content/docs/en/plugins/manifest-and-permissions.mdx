@@ -109,7 +109,7 @@ The manifest structure has exactly one implementation: the TypeBox schema export
       type: "string[]",
     },
     agent: {
-      description: "Agent-side contributions: systemPrompt, skillPaths, skillPresentation, mcpServers, toolPolicy, agents, teams.",
+      description: "Agent-side contributions: systemPrompt, skillPaths, skillPresentation, mcpServers, toolPolicy, agents.",
       type: "object",
     },
     providers: {
@@ -133,8 +133,8 @@ The desktop host currently implements Plugin API `2.20.0`. Set `pluginApiVersion
 
 | Version | Adds |
 | --- | --- |
-| `2.2.0` | Role slots and cross-plugin references for team members (`agents[].roles`, `members[].role` / `optional`) |
-| `2.3.0` | Per-member briefs (`members[].instructions` / `instructionsPath`) |
+| `2.2.0` | Role slots on agents (`agents[].roles`), plus cross-plugin references for team members (`members[].role` / `optional`, removed with `agent.teams`) |
+| `2.3.0` | Per-member briefs (`members[].instructions` / `instructionsPath`, removed with `agent.teams`) |
 | `2.4.0` | Media Provider v5 model catalog and controlled input reads |
 | `2.5.0` | Build-time identity-bound persistent `logger` |
 | `2.6.0` | Default position for activity-panel tabs (`order` on `registerActivityTab`) |
@@ -241,7 +241,7 @@ On update the host keeps permissions that were already granted and are still dec
   </Accordion>
 </Accordions>
 
-The manifest fields `agent.agents`, `agent.teams`, and `guidingWords` need no permission, and neither do `ctx.ui.notify` or `ctx.i18n`.
+The manifest fields `agent.agents` and `guidingWords` need no permission, and neither do `ctx.ui.notify` or `ctx.i18n`.
 
 ## commands is a second gate on execution
 

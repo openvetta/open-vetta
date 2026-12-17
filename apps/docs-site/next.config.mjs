@@ -14,6 +14,12 @@ const config = {
 	async headers() {
 		return [{ source: "/:path*", headers: securityHeaders }];
 	},
+	async redirects() {
+		return [
+			{ source: "/product/agent-teams", destination: "/product/agents/", permanent: true },
+			{ source: "/product/agent-teams.md", destination: "/product/agents.md", permanent: true },
+		];
+	},
 	async rewrites() {
 		return [{ source: "/:path*.md", destination: "/llms.mdx/:path*" }];
 	},

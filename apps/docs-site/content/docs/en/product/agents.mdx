@@ -1,0 +1,118 @@
+---
+title: Use agents
+description: Give sessions and scheduled tasks a fixed persona and set of abilities with agent profiles, and find out where your agent teams went after the upgrade.
+---
+
+<Takeaways>
+  <li>An agent is a reusable profile: name, avatar, system prompt, and ability switches</li>
+  <li>Bound to an ordinary session or a scheduled task, the session runs as that agent</li>
+  <li>Agent teams are gone: on upgrade, team conversations became ordinary conversations and your teams became skills</li>
+</Takeaways>
+
+The Agent in an ordinary session uses the global prompt and every enabled ability. When the same kind of work keeps coming back, typing "you are a reviewer, find problems but do not rewrite, do not use the browser" into every session is tedious and easy to forget.
+
+An **agent** stores that briefing as a profile: its own name and avatar, a system prompt, and a set of ability switches. Pick it when you start a session and that session runs with its persona and abilities. Pick nothing and you get an ordinary session.
+
+## The agent library
+
+The entry point is **Agents** in the sidebar. The page lists **All agents**. Click a card to view or edit it, or click **Create agent** to add one.
+
+The built-in **Preset Agents** extension provides five general-purpose personas:
+
+| Agent | What it owns |
+| --- | --- |
+| Master | Owns the goal end to end: plans the flow, assigns each step, accepts or sends back the result |
+| Developer | Produces the core deliverable: code, a substantive draft, or a worked analysis |
+| Researcher | Collects facts, documentation, prior art, and market signals, and verifies each one |
+| Auditor | Red-teams the work for correctness, safety, edge cases, regressions, and unsupported claims |
+| Business | Turns a goal into requirements, scope, and a business model, with its assumptions and risks named |
+
+The **Vetta Design** system plugin adds a **Designer** that produces screens on the [design canvas](/product/design/).
+
+Extensions provide and maintain these personas. The Agents page shows where each one comes from; they update with the plugin and cannot be edited or deleted in the app. Disabling the extension greys them out in place, and re-enabling it restores them. Agents you create yourself are not affected.
+
+## Create and edit an agent
+
+<MediaFrame>
+  <img src="/images/product/agent-profile.webp" alt="The Vetta agent profile drawer with basics, system prompt, and abilities tabs" width="1920" height="1215" />
+  <figcaption>A profile has three parts: basics, system prompt, and abilities. Ability switches affect this agent only. They never install or uninstall anything globally.</figcaption>
+</MediaFrame>
+
+| Tab | Fields | Notes |
+| --- | --- | --- |
+| Basics | Avatar, name, responsibilities | Responsibilities is a one-line summary shown on the card |
+| System prompt | Persona, principles, steps, and output conventions | Added after the Agent's base prompt rather than replacing it; leave it empty to use the default persona |
+| Abilities | Skills, MCP, and plugins | Inherits **every** globally available ability by default. Touching any switch turns it into a custom set |
+
+Changes apply the next time a session bound to the agent opens. A turn already in progress keeps the old settings.
+
+## Run a session as an agent
+
+<Steps>
+  <Step>
+    ### Pick the agent
+
+    On the **new session** page, click **Switch agent** above the input and choose one from the list. Choose **No agent** to go back to an ordinary session.
+  </Step>
+  <Step>
+    ### Describe the task and send it
+
+    Choose the project, model, and execution mode as usual. The only difference is that the Agent now carries this agent's system prompt and abilities.
+  </Step>
+</Steps>
+
+[Scheduled tasks](/product/automation/) can name an **Agent** too: each new session they create runs as that agent. Choose **No agent (plain session)** to run without a profile.
+
+If an agent is deleted, sessions bound to it still open and continue as ordinary sessions. A scheduled task shows **The selected agent no longer exists** until you pick another.
+
+## Several Agents working together
+
+When the work needs to be split up, there are two ways:
+
+- **Subagents**: helpers that the session's Agent sends out for one job, such as searching code or handling a separate subtask, and then discards. They work as before.
+- **Vetta Swarm**: lets the session's Agent send out a group of workers that work in parallel. It is still experimental. Turn on **Vetta Swarm (experimental)** in Settings → Agent; it applies to sessions created after that.
+
+The Preset Agents extension ships two skills, written from the roles and flow of the two former preset teams:
+
+| Skill | Flow |
+| --- | --- |
+| Dev Team (`dev-team`) | Establish the facts, implement and self-check, then have the Auditor review; a blocking defect sends the work back to implementation |
+| Planning Team (`planning-team`) | Research the evidence, build the proposal, and deliver only after the audit has cleared the fatal flaws |
+
+The session's Agent plays the lead. With Swarm on, the other roles go out as workers; with Swarm off, the same Agent works through the same steps one role at a time.
+
+The `dispatch_workflows` tool, which sent out several "workflow" subagents at once, has been removed, and the activity panel no longer has a Workflows tab.
+
+## Where your agent teams went
+
+Agent teams were removed in this version. The first time Vetta starts after the upgrade, it runs a one-time migration:
+
+| What you had | Where it is now |
+| --- | --- |
+| Team conversations | Ordinary conversations whose titles start with "[Team] " (or its Chinese equivalent if the app was in Chinese when the migration ran). They appear in the sidebar and you can keep talking in them. Ones that belonged to a project stay under that project |
+| Teams you created | A skill at `~/.vetta/skills/team-<team name>/SKILL.md` that records the member roles, member briefs, and the lead's workflow. If a skill with that name exists, a number is added instead of overwriting it |
+| Teams provided by plugins | Not converted. The two built-in preset teams are replaced by the `dev-team` and `planning-team` skills above |
+| Member execution records and the original team data | The archive folder `~/.vetta/archive/agent-team/`. They are moved, never deleted |
+| Agents | Still in the agent library, stored in `~/.vetta/agent-profiles/profiles.json` |
+
+Team tasks that were running during the upgrade are not resumed. Each conversation stops where it was when the app quit; send a new message in the converted conversation to carry on.
+
+When the migration finishes, a notice titled **Agent Team is now part of Swarm** appears once with the number of teams and conversations converted. Click **Show archive** to open the archive folder.
+
+<Callout title="Downgrading" type="warn">
+  If you go back to an older version, it will not find your team data on its own. The team configuration and member records are in `~/.vetta/archive/agent-team/`; restore them from there if you need them.
+</Callout>
+
+## Troubleshooting
+
+- **Conversations starting with "[Team]" appeared in the sidebar**: these are your former team conversations, now ordinary ones. Continue them or delete them like any other conversation.
+- **You want to work the way a team used to**: type `/` in the input and choose the migrated `team-<team name>` skill, or Dev Team or Planning Team.
+- **An edited agent behaves the same**: profiles apply the next time a session opens; the current turn keeps the old settings.
+- **You cannot find a member's execution history**: look under `~/.vetta/archive/agent-team/<team conversation>/members/`, one folder per team conversation.
+
+<Continue>
+  <ContinueLink href="/product/abilities/" title="Manage abilities" description="Prepare skills, MCP, and plugins for your agents." />
+  <ContinueLink href="/product/automation/" title="Automation" description="Run scheduled tasks as a chosen agent." />
+  <ContinueLink href="/reference/configuration-paths/" title="Configuration paths" description="Where agent profiles, skills, and the archive live." />
+  <ContinueLink href="/core/context-tools-and-permissions/" title="Context, tools, and permissions" description="How execution modes and approvals work in a session." />
+</Continue>
