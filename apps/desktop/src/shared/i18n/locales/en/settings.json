@@ -907,7 +907,7 @@
       "costPauseLimit": "Pause at spend",
       "costPauseLimitDesc": "Pauses the swarm once its total spend passes this amount in USD; your next message resumes it. Leave empty for no limit.",
       "dangerousCommandFlags": "Dangerous flags",
-      "dangerousCommandFlagsDesc": "A worker's external command with any of these flags counts as dangerous. Only applies in full-access mode. Built-in flags stay; you can add more.",
+      "dangerousCommandFlagsDesc": "A command in a swarm that passes any of these flags is refused in full-access mode, with a hint to switch to sandbox mode. Built-in flags stay; you can add more.",
       "addFlagPlaceholder": "Add a flag, e.g. --force",
       "addFlag": "Add",
       "removeFlag": "Remove {{flag}}",

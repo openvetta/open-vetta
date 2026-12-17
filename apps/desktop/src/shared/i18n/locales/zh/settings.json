@@ -907,7 +907,7 @@
       "costPauseLimit": "花费暂停线",
       "costPauseLimitDesc": "蜂群累计花费超过这个金额（美元）时自动暂停，发下一条消息即继续。留空表示不设。",
       "dangerousCommandFlags": "危险参数",
-      "dangerousCommandFlagsDesc": "工蜂调用外部命令时带这些参数会被视为危险操作，仅在完全访问模式下生效。内置参数不能删除，可以追加。",
+      "dangerousCommandFlagsDesc": "蜂群里的命令带这些参数时，在完全访问模式下会被拒绝，并提示切换到沙箱模式。内置参数不能删除，可以追加。",
       "addFlagPlaceholder": "追加参数，如 --force",
       "addFlag": "添加",
       "removeFlag": "删除 {{flag}}",
