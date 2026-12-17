@@ -117,3 +117,7 @@ agent-tools
 # Windows askpass 转发器：由 scripts/build-askpass-forwarder.mjs 编译，源码在
 # apps/desktop/src/main/ssh/askpass-forwarder/。二进制不入库。
 apps/desktop/build/askpass/
+
+# Vetta 在仓库里建的 worktree（ADR-0172）。Vetta 也会写进 .git/info/exclude，
+# 这里再兜一层：旧版 Vetta、别的工具或换机器 clone 时都不会把它们提交上去。
+/.vetta/worktrees/
