@@ -8,6 +8,28 @@ export {
 	routePost,
 } from "./board.js";
 export { applySwarmEvent, foldSwarmEvents, type SwarmEvent, type SwarmEventType, swarmEventId } from "./events.js";
+export {
+	type EndError,
+	type EndResult,
+	endSwarm,
+	isCoordinatorReadOnly,
+	type LandingError,
+	type LandingOutcome,
+	pauseSwarm,
+	prepareLanding,
+	prepareRemoval,
+	type RemovalError,
+	type RemovalPlan,
+	type ResumeMode,
+	type RetireDisposition,
+	type RetireError,
+	recordDiscardRestored,
+	recordLandingOutcome,
+	recordLandingUndone,
+	recoverAfterRestart,
+	resumeSwarm,
+	retireWorker,
+} from "./lifecycle.js";
 export * from "./model.js";
 export * from "./names.js";
 export {
