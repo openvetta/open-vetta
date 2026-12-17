@@ -41,7 +41,8 @@ vi.mock("../agent-teams/agent-team-store.js", () => ({ agentTeamStore: {} }));
 vi.mock("../agent-profiles/agent-profile-store.js", () => ({ agentProfileStore: {} }));
 vi.mock("../agent-teams/team-session-service.js", () => ({ agentTeamSessionService: {} }));
 // 预设同步会拉起插件目录（进而拉起 electron.app）；这里只验 IPC 布线，把它挡在外面。
-vi.mock("../agent-teams/plugin-agent-preset-sync.js", () => ({ initPluginAgentPresetSync: vi.fn() }));
+vi.mock("../agent-profiles/plugin-agent-preset-sync.js", () => ({ initPluginAgentPresetSync: vi.fn() }));
+vi.mock("../agent-teams/plugin-team-preset-sync.js", () => ({ initPluginTeamPresetSync: vi.fn() }));
 vi.mock("../agent-teams/team-workspace.js", () => ({
 	resolveTeamSessionWorkspace: vi.fn(
 		async (teamId: string, sessionId: string, workspace?: { readonly kind: "project"; readonly path: string }) => {
@@ -65,12 +66,20 @@ function dependencies(): AgentTeamsIpcDependencies {
 			set: vi.fn(async () => ({})),
 		},
 		profiles: {
+			list: vi.fn(async () => []),
 			listBlueprints: vi.fn(async () => []),
-			createAgent: vi.fn(async (input) => ({ ...input, id: "agent" })),
+			createAgent: vi.fn(async (input) => ({
+				...input,
+				id: "agent",
+				revision: 1,
+				description: "",
+				abilities: { skills: [], mcpServers: [], plugins: [] },
+				createdAt: 0,
+				updatedAt: 0,
+			})),
 			updateAgent: vi.fn(),
 			deleteAgent: vi.fn(),
-			previewAgentUpdate: vi.fn(),
-			previewAgentDelete: vi.fn(),
+			onChanged: vi.fn(() => () => {}),
 		},
 		store: {
 			read: vi.fn(async () => createEmptyAgentTeamDocument()),
@@ -135,6 +144,57 @@ describe("Agent Team IPC contract", () => {
 			},
 		);
 		expect(deps.profiles.createAgent).toHaveBeenCalledOnce();
+	});
+
+	it("lists the agent library from the profile store beside the team's own copies", async () => {
+		const deps = dependencies();
+		const libraryProfile = {
+			id: "library-profile",
+			revision: 2,
+			name: "Writer",
+			description: "",
+			mentionHandle: "writer",
+			blueprintId: "builder",
+			abilities: { skills: [], mcpServers: [], plugins: [] },
+			createdAt: 0,
+			updatedAt: 0,
+		};
+		const teamCopy = { ...libraryProfile, id: "team-copy", scope: { kind: "team" as const, teamId: "team-1" } };
+		const staleLibrary = { ...libraryProfile, id: "stale-library", scope: { kind: "library" as const } };
+		vi.mocked(deps.profiles.list).mockResolvedValue([libraryProfile]);
+		vi.mocked(deps.store.read).mockResolvedValue({
+			...createEmptyAgentTeamDocument(),
+			agents: [staleLibrary, teamCopy],
+		});
+		registerAgentTeamsIpc(deps);
+
+		const document = (await ipc.handlers.get("vetta:agent-teams:list")?.({})) as { agents: unknown[] };
+
+		expect(document.agents).toEqual([{ ...libraryProfile, scope: { kind: "library" } }, teamCopy]);
+	});
+
+	it("deletes a profile through the profile store, which no longer cascades into teams", async () => {
+		const deps = dependencies();
+		registerAgentTeamsIpc(deps);
+
+		await ipc.handlers.get("vetta:agent-teams:delete-agent")?.({}, "agent", {
+			expectedRevision: 3,
+			expectedTeamIds: ["team-1"],
+			expectedTeamRevisions: { "team-1": 2 },
+		});
+
+		expect(vi.mocked(deps.profiles.deleteAgent).mock.calls).toEqual([["agent", { expectedRevision: 3 }]]);
+	});
+
+	it("tells renderers when the profile store re-lays plugin presets", () => {
+		const deps = dependencies();
+		registerAgentTeamsIpc(deps);
+		const notify = vi.mocked(deps.profiles.onChanged).mock.calls[0]?.[0];
+		if (!notify) throw new Error("the profile store was not subscribed");
+
+		notify();
+
+		expect(ipc.sent).toEqual(["vetta:agent-teams:changed"]);
 	});
 
 	it("rejects unknown message fields and removes every registered handler", async () => {

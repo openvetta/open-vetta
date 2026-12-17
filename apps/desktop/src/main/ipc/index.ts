@@ -6,6 +6,7 @@ import type { PluginActionService } from "../plugins/plugin-action-service.js";
 import type { DesktopRemoteAccessManager } from "../remote-control/desktop-remote-access-manager.js";
 import { registerAbilitiesIpc } from "./abilities.js";
 import { registerActionApprovalIpc } from "./action-approval.js";
+import { registerAgentProfilesIpc } from "./agent-profiles.js";
 import { registerAgentTeamRetirementIpc } from "./agent-team-retirement.js";
 import { registerAgentTeamsIpc } from "./agent-teams.js";
 import { registerAppMonitorIpc } from "./app-monitor.js";
@@ -57,6 +58,7 @@ interface IpcTeardown {
 	teardownMessageAnnotations: () => void;
 	teardownAbilities: () => void;
 	teardownMarkdown: () => void;
+	teardownAgentProfiles: () => void;
 	teardownAgentTeams: () => void;
 	teardownAgentTeamRetirement: () => void;
 	teardownActionApproval: () => void;
@@ -120,6 +122,7 @@ export function registerAllIpc(
 		teardownMessageAnnotations: registerMessageAnnotationsIpc(webContents, getMessageAnnotationService()),
 		teardownAbilities: registerAbilitiesIpc(),
 		teardownMarkdown: registerMarkdownIpc(webContents),
+		teardownAgentProfiles: registerAgentProfilesIpc(),
 		teardownAgentTeams: registerAgentTeamsIpc(),
 		teardownAgentTeamRetirement: registerAgentTeamRetirementIpc(),
 		teardownActionApproval: registerActionApprovalIpc(options.actionApprovalBroker),
@@ -173,6 +176,7 @@ export function teardownAllIpc(teardown: IpcTeardown): void {
 	teardown.teardownMessageAnnotations();
 	teardown.teardownAbilities();
 	teardown.teardownMarkdown();
+	teardown.teardownAgentProfiles();
 	teardown.teardownAgentTeams();
 	teardown.teardownAgentTeamRetirement();
 	teardown.teardownActionApproval();

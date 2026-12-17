@@ -2,7 +2,8 @@ import { readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import type { InstalledPlugin } from "../../preload/api-types/plugins.js";
 import { agentBlueprintRegistry } from "../agent-profiles/agent-blueprint-registry.js";
-import { buildPluginAgentPresets } from "./plugin-agent-presets.js";
+import { buildPluginAgentPresets } from "../agent-profiles/plugin-agent-presets.js";
+import { buildPluginTeamPresets, pluginTeamPresetRegistry } from "./plugin-team-presets.js";
 
 /** monorepo 里随宿主发布的预设插件源码目录。 */
 const PRESET_PLUGIN_DIR = resolve(import.meta.dirname, "../../../../../packages/plugins/presets/preset-agent");
@@ -34,6 +35,8 @@ export function registerPresetPluginBlueprints(pluginDir: string = PRESET_PLUGIN
 		rootPath: pluginDir,
 		agent: manifest.agent,
 	} as unknown as InstalledPlugin;
-	const { agents, teams } = buildPluginAgentPresets({ plugins: [plugin], logger: { warn: () => {} } });
-	agentBlueprintRegistry.replacePluginPresets(agents, teams, [manifest.id]);
+	const input = { plugins: [plugin], logger: { warn: () => {} } };
+	const agents = buildPluginAgentPresets(input);
+	agentBlueprintRegistry.replacePluginPresets(agents, [manifest.id]);
+	pluginTeamPresetRegistry.replace(buildPluginTeamPresets(input, agents));
 }

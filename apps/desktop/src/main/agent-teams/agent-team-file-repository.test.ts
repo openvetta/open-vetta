@@ -10,6 +10,7 @@ import {
 	memberAssignmentFileName,
 	readAgentTeamStorageIndex,
 } from "./agent-team-storage-layout.js";
+import { pluginTeamPresetRegistry } from "./plugin-team-presets.js";
 import { registerPresetPluginBlueprints } from "./preset-plugin-blueprints.testing.js";
 
 vi.mock("../logger.js", () => ({
@@ -20,7 +21,8 @@ const temporaryDirectories: string[] = [];
 
 // 注册表是进程级单例：默认清空，需要提供方的用例自己注册，免得互相渗透。
 beforeEach(() => {
-	agentBlueprintRegistry.replacePluginPresets([], [], []);
+	agentBlueprintRegistry.replacePluginPresets([]);
+	pluginTeamPresetRegistry.replace([]);
 });
 
 afterEach(async () => {

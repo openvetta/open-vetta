@@ -1,10 +1,11 @@
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { AgentProfile, AgentTeamDocument } from "@vetta/agent-team";
 import { type RuntimeHost, runtimeError } from "@vetta/runtime-core";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { AgentProfileStore } from "../agent-profiles/agent-profile-store.js";
+import type { AgentProfile } from "../../shared/agent-profiles.js";
+import { resolveAgentProfile } from "../agent-profiles/agent-profile-resolution.js";
+import type { AgentProfileStore } from "../agent-profiles/agent-profile-store.js";
 import { onConversationListChanged } from "./conversation-list-events.js";
 import type { ConversationOwnershipCatalogPort } from "./conversation-ownership-catalog.js";
 import { type DesktopConversationError, DesktopConversationService } from "./desktop-conversation-service.js";
@@ -59,13 +60,14 @@ vi.mock("../sandbox/capability.js", () => ({
 
 const temporaryRoots: string[] = [];
 
-/** The profile store over a fixed configuration document, as the app reads it from disk. */
-function profilesOf(agents: readonly AgentProfile[]): AgentProfileStore {
-	const document = { schemaVersion: 1, revision: 1, agents, teams: [] } as AgentTeamDocument;
-	return new AgentProfileStore({
-		read: async () => document,
-		mutate: () => Promise.reject(new Error("read-only fixture")),
-	});
+/** The profile library the service reads, resolved the way the store resolves it. */
+function profilesOf(profiles: readonly AgentProfile[]): Pick<AgentProfileStore, "resolve"> {
+	return {
+		resolve: async (id) => {
+			const profile = profiles.find((candidate) => candidate.id === id);
+			return profile ? resolveAgentProfile(profile) : undefined;
+		},
+	};
 }
 
 function deferred<T>(): { promise: Promise<T>; resolve: (value: T) => void } {
@@ -462,7 +464,6 @@ describe("DesktopConversationService agent binding", () => {
 			blueprintId: "blueprint-1",
 			systemPrompt: "You review code.",
 			abilities: { selectionMode: "custom", skills: ["review"], mcpServers: [], plugins: [] },
-			scope: { kind: "library" },
 			createdAt: 0,
 			updatedAt: 0,
 		};

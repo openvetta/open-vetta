@@ -6,6 +6,7 @@ import type {
 	TeamSessionSnapshot,
 } from "@vetta/agent-team";
 import {
+	type AgentTeamDocument,
 	parseCreateAgentProfileInput,
 	parseCreateTeamInput,
 	parseDeleteAgentProfileInput,
@@ -14,18 +15,20 @@ import {
 	parseUpdateAgentProfileInput,
 	parseUpdateTeamInput,
 	parseUpdateTeamSessionModelSettingsInput,
+	previewAgentProfileDelete,
+	previewAgentProfileUpdate,
 } from "@vetta/agent-team";
 import type { SessionExecutionMode } from "@vetta/runtime-core";
-import { dialog, ipcMain, webContents } from "electron";
+import { ipcMain, webContents } from "electron";
 import type {
 	DesktopTeamConversationDisplay,
 	DesktopTeamSessionSnapshot,
 	DesktopTeamSessionStreamEvent,
 } from "../../preload/api-types/team-conversation-display.js";
-import { agentProfileStore } from "../agent-profiles/agent-profile-store.js";
-import { storeAgentAvatarFile } from "../agent-teams/agent-avatar-store.js";
+import { type AgentProfileStore, agentProfileStore } from "../agent-profiles/agent-profile-store.js";
+import { initPluginAgentPresetSync } from "../agent-profiles/plugin-agent-preset-sync.js";
 import { agentTeamStore } from "../agent-teams/agent-team-store.js";
-import { initPluginAgentPresetSync } from "../agent-teams/plugin-agent-preset-sync.js";
+import { initPluginTeamPresetSync } from "../agent-teams/plugin-team-preset-sync.js";
 import {
 	parseTeamMemberModelSelection,
 	teamMemberModelPreferences,
@@ -35,6 +38,7 @@ import { resolveTeamSessionWorkspace } from "../agent-teams/team-workspace.js";
 import { slimAssistantEventForIpc } from "../conversations/slim-session-event-for-ipc.js";
 import { listTeamSidebarConversations } from "../conversations/team-sidebar-conversation-projection.js";
 import { getAppLogger } from "../logger.js";
+import { pickAgentAvatar } from "./agent-profiles.js";
 
 const log = getAppLogger("agent-teams-ipc");
 
@@ -97,8 +101,8 @@ export interface AgentTeamsIpcDependencies {
 	readonly listSidebarConversations?: typeof listTeamSidebarConversations;
 	readonly memberModels?: Pick<typeof teamMemberModelPreferences, "list" | "set">;
 	readonly profiles: Pick<
-		typeof agentProfileStore,
-		"listBlueprints" | "createAgent" | "updateAgent" | "deleteAgent" | "previewAgentUpdate" | "previewAgentDelete"
+		AgentProfileStore,
+		"list" | "listBlueprints" | "createAgent" | "updateAgent" | "deleteAgent" | "onChanged"
 	>;
 	readonly store: Pick<
 		typeof agentTeamStore,
@@ -167,8 +171,9 @@ export function registerAgentTeamsIpc(
 ): () => void {
 	const { profiles, store, sessions } = dependencies;
 	const memberModels = dependencies.memberModels ?? teamMemberModelPreferences;
-	// 必须先于任何一次读配置：回填要按当前可用的插件 blueprint 决定铺哪些档案。
+	// 必须先于任何一次读配置：回填要按当前可用的插件 blueprint 决定铺哪些档案与团队。
 	initPluginAgentPresetSync();
+	initPluginTeamPresetSync();
 	// `displayProjection` is invoked later by IPC callbacks. Bind it once here so
 	// the service keeps its runtime/repository context when passed as a callback.
 	const displayProjection = sessions.displayProjection?.bind(sessions);
@@ -187,18 +192,20 @@ export function registerAgentTeamsIpc(
 		}
 	};
 	const unsubscribePresets = store.onPluginPresetsApplied(() => broadcastChanged(CHANGED_EVENT));
-	ipcMain.handle(CHANNELS.LIST, () => store.read());
-	// 让用户挑一张本地图片当头像：主进程复制进头像目录，只把渲染进程能加载的 URL 交回去。
-	ipcMain.handle(CHANNELS.UPLOAD_AVATAR, async () => {
-		const result = await dialog.showOpenDialog({
-			properties: ["openFile"],
-			filters: [{ name: "Images", extensions: ["png", "jpg", "jpeg", "webp", "gif"] }],
-		});
-		const source = result.canceled ? undefined : result.filePaths[0];
-		if (!source) return undefined;
-		const stored = await storeAgentAvatarFile(source);
-		return stored.url;
-	});
+	const unsubscribeProfiles = profiles.onChanged(() => broadcastChanged(CHANGED_EVENT));
+	// Bridge to the agent profile store for the Team UI; it goes with the Agent Team IPC.
+	const readDocument = async (): Promise<AgentTeamDocument> => {
+		const [document, library] = await Promise.all([store.read(), profiles.list()]);
+		return {
+			...document,
+			agents: [
+				...library.map((profile) => ({ ...profile, scope: { kind: "library" as const } })),
+				...document.agents.filter((agent) => agent.scope.kind === "team"),
+			],
+		};
+	};
+	ipcMain.handle(CHANNELS.LIST, () => readDocument());
+	ipcMain.handle(CHANNELS.UPLOAD_AVATAR, () => pickAgentAvatar());
 	ipcMain.handle(CHANNELS.BLUEPRINTS, () => profiles.listBlueprints());
 	ipcMain.handle(CHANNELS.CREATE_AGENT, (_event, input: unknown) =>
 		profiles.createAgent(parseCreateAgentProfileInput(input)),
@@ -207,13 +214,15 @@ export function registerAgentTeamsIpc(
 		profiles.updateAgent(requiredString(agentProfileId, "agentProfileId"), parseUpdateAgentProfileInput(input)),
 	);
 	ipcMain.handle(CHANNELS.DELETE_AGENT, (_event, agentProfileId: unknown, input: unknown) =>
-		profiles.deleteAgent(requiredString(agentProfileId, "agentProfileId"), parseDeleteAgentProfileInput(input)),
+		profiles.deleteAgent(requiredString(agentProfileId, "agentProfileId"), {
+			expectedRevision: parseDeleteAgentProfileInput(input).expectedRevision,
+		}),
 	);
-	ipcMain.handle(CHANNELS.PREVIEW_AGENT, (_event, agentProfileId: unknown) =>
-		profiles.previewAgentUpdate(requiredString(agentProfileId, "agentProfileId")),
+	ipcMain.handle(CHANNELS.PREVIEW_AGENT, async (_event, agentProfileId: unknown) =>
+		previewAgentProfileUpdate(await store.read(), requiredString(agentProfileId, "agentProfileId")),
 	);
-	ipcMain.handle(CHANNELS.PREVIEW_AGENT_DELETE, (_event, agentProfileId: unknown) =>
-		profiles.previewAgentDelete(requiredString(agentProfileId, "agentProfileId")),
+	ipcMain.handle(CHANNELS.PREVIEW_AGENT_DELETE, async (_event, agentProfileId: unknown) =>
+		previewAgentProfileDelete(await readDocument(), requiredString(agentProfileId, "agentProfileId")),
 	);
 	ipcMain.handle(CHANNELS.CREATE_TEAM, (_event, input: unknown) => store.createTeam(parseCreateTeamInput(input)));
 	ipcMain.handle(CHANNELS.UPDATE_TEAM, (_event, teamId: unknown, input: unknown) =>
@@ -454,6 +463,7 @@ export function registerAgentTeamsIpc(
 	});
 	return () => {
 		unsubscribePresets();
+		unsubscribeProfiles();
 		for (const unsubscribe of subscriptions.values()) unsubscribe();
 		subscriptions.clear();
 		for (const channel of Object.values(CHANNELS)) ipcMain.removeHandler(channel);

@@ -11,7 +11,7 @@ import type {
 } from "@vetta/agent-team";
 import { DEFAULT_AGENT_TEAM_EXTENSIONS, parseAgentTeamDocument } from "@vetta/agent-team";
 import { atomicWriteFileAsync, atomicWriteJSONAsync } from "@vetta/toolkit/atomic-write";
-import { agentBlueprintRegistry, resolveAgentBlueprint } from "../agent-profiles/agent-blueprint-registry.js";
+import { resolveAgentBlueprint } from "../agent-profiles/agent-blueprint-registry.js";
 import { getAppLogger } from "../logger.js";
 import {
 	AGENT_TEAM_STORAGE_LAYOUT_VERSION,
@@ -24,7 +24,8 @@ import {
 	migrateAgentTeamStorage,
 	teamDefinitionPath,
 } from "./agent-team-storage-layout.js";
-import { reconcilePluginAgentPresets } from "./plugin-agent-preset-reconcile.js";
+import { reconcilePluginTeamPresets } from "./plugin-team-preset-reconcile.js";
+import { currentPluginPresets } from "./plugin-team-presets.js";
 import { dropRetiredHostPresets } from "./retired-host-presets.js";
 
 const log = getAppLogger("agent-teams");
@@ -113,12 +114,7 @@ class DirectoryAgentTeamRepository implements AgentTeamFileRepository {
 	 * 清理排在对齐之后：被扩展接管的角色那时才盖上提供方的戳，据此才放得过它们。
 	 */
 	private async installPresets(document: AgentTeamDocument, index: AgentTeamStorageIndex): Promise<AgentTeamDocument> {
-		const reconciled = reconcilePluginAgentPresets({
-			document,
-			agents: agentBlueprintRegistry.listPluginAgents(),
-			teams: agentBlueprintRegistry.listPluginTeams(),
-			declarations: agentBlueprintRegistry.listPluginPresetDeclarations(),
-		});
+		const reconciled = reconcilePluginTeamPresets({ document, ...currentPluginPresets() });
 		const retired = index.hostPresetsRetired ? undefined : dropRetiredHostPresets(reconciled?.document ?? document);
 		if (!reconciled && !retired && index.hostPresetsRetired) return document;
 

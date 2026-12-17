@@ -1,5 +1,5 @@
-import type { AgentProfile } from "@vetta/agent-team";
 import type { AgentConfigurationSelection } from "@vetta/coding-agent/profile";
+import type { AgentProfile } from "../../shared/agent-profiles.js";
 import { toAgentConfigurationOverrides } from "./agent-ability-overrides.js";
 import { pinnedAbilityContext, resolveAgentBlueprint } from "./agent-blueprint-registry.js";
 

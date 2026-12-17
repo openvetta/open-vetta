@@ -14,22 +14,14 @@ import {
 	type TeamMemberAssignment,
 	type UpdateTeamInput,
 } from "@vetta/agent-team";
-import { agentBlueprintRegistry } from "../agent-profiles/agent-blueprint-registry.js";
+import { PROVIDED_RESOURCE_WRITE_ERROR } from "../agent-profiles/agent-profile-store.js";
 import { getAppLogger } from "../logger.js";
 import { type AgentTeamConfigRepository, createAgentTeamConfigRepository } from "./agent-team-config-repository.js";
 import { agentTeamExtensionHost } from "./agent-team-extension-host.js";
-import { reconcilePluginAgentPresets } from "./plugin-agent-preset-reconcile.js";
+import { reconcilePluginTeamPresets } from "./plugin-team-preset-reconcile.js";
+import { currentPluginPresets } from "./plugin-team-presets.js";
 
 const log = getAppLogger("agent-teams");
-
-/**
- * 提供方维护的智能体/团队被要求改写或删除时的错误。
- *
- * 这些资源由提供方 1:1 维护：插件升级会整体覆盖它们，任何就地改动都活不过下一次同步，所以
- * 写入直接拒掉而不是先接受再被盖掉。用一个稳定的标识而不是人读文案：渲染进程要据此给出可读
- * 提示，而这条路径正常情况下走不到——UI 根本不该给出编辑入口。
- */
-export const PROVIDED_RESOURCE_WRITE_ERROR = "AGENT_RESOURCE_PROVIDED_BY_EXTENSION";
 
 export interface AgentTeamStoreOptions {
 	readonly extensions?: AgentTeamExtensionRegistry;
@@ -95,12 +87,7 @@ export class AgentTeamStore {
 	async syncPluginPresets(): Promise<boolean> {
 		return this.enqueue(async () => {
 			const current = await this.read();
-			const reconciled = reconcilePluginAgentPresets({
-				document: current,
-				agents: agentBlueprintRegistry.listPluginAgents(),
-				teams: agentBlueprintRegistry.listPluginTeams(),
-				declarations: agentBlueprintRegistry.listPluginPresetDeclarations(),
-			});
+			const reconciled = reconcilePluginTeamPresets({ document: current, ...currentPluginPresets() });
 			if (!reconciled) return false;
 			const document = await this.persist("sync-plugin-presets", reconciled.document);
 			log.info("plugin agent presets applied", {
@@ -309,12 +296,8 @@ export class AgentTeamStore {
 		};
 	}
 
-	/**
-	 * Runs one write against the configuration document. Every writer of the
-	 * document, the Agent Profile store included, goes through here so writes stay
-	 * serialized.
-	 */
-	mutate<TResult>(
+	/** Runs one write against the configuration document; every writer goes through here so writes stay serialized. */
+	private mutate<TResult>(
 		operationName: string,
 		apply: (document: AgentTeamDocument) => { readonly document: AgentTeamDocument; readonly result: TResult },
 	): Promise<TResult> {

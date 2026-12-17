@@ -1,9 +1,8 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
-import { pluginBlueprintId } from "@vetta/agent-team";
 import { describe, expect, it, vi } from "vitest";
 import type { InstalledPlugin } from "../../preload/api-types/plugins.js";
-import { buildPluginAgentPresets } from "./plugin-agent-presets.js";
+import { pluginBlueprintId } from "../../shared/agent-profiles.js";
+import { type BuildPluginAgentPresetsInput, buildPluginAgentPresets } from "../agent-profiles/plugin-agent-presets.js";
+import { buildPluginTeamPresets } from "./plugin-team-presets.js";
 
 function logger() {
 	return { warn: vi.fn() };
@@ -34,38 +33,12 @@ function plugin(overrides: Partial<InstalledPlugin> = {}): InstalledPlugin {
 const readResource = () => "You are the design specialist.";
 const readBinaryResource = () => Buffer.from("fake-webp");
 
-describe("plugin agent presets", () => {
-	it("builds a blueprint whose id is namespaced by the plugin", () => {
-		const { agents } = buildPluginAgentPresets({
-			plugins: [plugin()],
-			logger: logger(),
-			readResource,
-			readBinaryResource,
-		});
+/** Teams are assembled from the agents every enabled plugin contributes. */
+function buildTeams(input: BuildPluginAgentPresetsInput) {
+	return buildPluginTeamPresets(input, buildPluginAgentPresets(input));
+}
 
-		expect(agents).toHaveLength(1);
-		const preset = agents[0]!;
-		expect(preset.blueprint.id).toBe(pluginBlueprintId("vetta-ui-design", "designer"));
-		expect(preset.blueprint.source).toEqual({ kind: "plugin", pluginId: "vetta-ui-design" });
-		expect(preset.blueprint.systemPrompt).toBe("You are the design specialist.");
-		expect(preset.blueprint.avatarUrl?.startsWith("data:image/webp;base64,")).toBe(true);
-	});
-
-	it("keeps the raw i18n placeholder on the blueprint so the renderer can follow the language", () => {
-		const { agents } = buildPluginAgentPresets({
-			plugins: [plugin()],
-			logger: logger(),
-			readResource,
-			readBinaryResource,
-		});
-
-		// blueprint 上留 `%key%`，档案名落字面量——前者跟着切语言，后者是用户数据。
-		expect(agents[0]?.blueprint.name).toBe("%agent.designer.name%");
-		expect(agents[0]?.profileName).toBe("设计师");
-		// 描述是字面量，没有 key 可存。
-		expect(agents[0]?.profileTextKeys).toEqual({ nameKey: "agent.designer.name" });
-	});
-
+describe("plugin team presets", () => {
 	it("carries the team's i18n keys alongside its default-locale literals", () => {
 		const withTeam = plugin({
 			locales: {
@@ -90,7 +63,7 @@ describe("plugin agent presets", () => {
 			},
 		} as Partial<InstalledPlugin>);
 
-		const { teams } = buildPluginAgentPresets({
+		const teams = buildTeams({
 			plugins: [withTeam],
 			logger: logger(),
 			readResource,
@@ -102,7 +75,7 @@ describe("plugin agent presets", () => {
 		expect(teams[0]?.textKeys).toEqual({ nameKey: "team.design.name", descriptionKey: "team.design.description" });
 	});
 
-	it("resolves profile and team literals in the UI language, falling back to the plugin default per key", () => {
+	it("resolves team literals in the UI language, falling back to the plugin default per key", () => {
 		const withTeam = plugin({
 			locales: {
 				zh: {
@@ -126,7 +99,7 @@ describe("plugin agent presets", () => {
 			},
 		} as Partial<InstalledPlugin>);
 
-		const { agents, teams } = buildPluginAgentPresets({
+		const teams = buildTeams({
 			plugins: [withTeam],
 			locale: "en",
 			logger: logger(),
@@ -134,61 +107,8 @@ describe("plugin agent presets", () => {
 			readBinaryResource,
 		});
 
-		expect(agents[0]?.profileName).toBe("Designer");
 		expect(teams[0]?.name).toBe("Design Team");
 		expect(teams[0]?.description).toBe("出界面");
-	});
-
-	it("pins its own plugin so the agent cannot be left without the ability it exists to drive", () => {
-		const { agents } = buildPluginAgentPresets({
-			plugins: [plugin()],
-			logger: logger(),
-			readResource,
-			readBinaryResource,
-		});
-
-		expect(agents[0]?.blueprint.pinnedPlugins).toEqual(["vetta-ui-design"]);
-	});
-
-	it("restricts a plugin declaring `own` abilities to its own capabilities", () => {
-		const source = plugin();
-		const restricted = plugin({
-			agent: { agents: [{ ...source.agent!.agents![0]!, abilities: "own" }] },
-		} as Partial<InstalledPlugin>);
-
-		const { agents } = buildPluginAgentPresets({
-			plugins: [restricted],
-			logger: logger(),
-			readResource,
-			readBinaryResource,
-		});
-
-		expect(agents[0]?.blueprint.defaultAbilities.selectionMode).toBe("custom");
-		expect(agents[0]?.blueprint.defaultAbilities.plugins).toEqual(["vetta-ui-design"]);
-	});
-
-	it("ignores a disabled plugin so its blueprint disappears with it", () => {
-		const { agents } = buildPluginAgentPresets({
-			plugins: [plugin({ enabled: false })],
-			logger: logger(),
-			readResource,
-			readBinaryResource,
-		});
-
-		expect(agents).toEqual([]);
-	});
-
-	it("skips an agent whose prompt cannot be read instead of failing the whole plugin", () => {
-		const log = logger();
-		const { agents } = buildPluginAgentPresets({
-			plugins: [plugin()],
-			logger: log,
-			readResource: () => undefined,
-			readBinaryResource,
-		});
-
-		expect(agents).toEqual([]);
-		expect(log.warn).toHaveBeenCalled();
 	});
 
 	it("resolves a member of this plugin's own, and drops the team when that member is missing", () => {
@@ -212,7 +132,7 @@ describe("plugin agent presets", () => {
 		} as Partial<InstalledPlugin>);
 		const log = logger();
 
-		const { teams } = buildPluginAgentPresets({
+		const teams = buildTeams({
 			plugins: [withTeams],
 			logger: log,
 			readResource,
@@ -265,7 +185,7 @@ describe("plugin agent presets", () => {
 		}
 
 		it("fills a role slot from another plugin", () => {
-			const { teams } = buildPluginAgentPresets({
+			const teams = buildTeams({
 				plugins: [consumer({ role: "developer", responsibility: "Implements it." }), provider()],
 				logger: logger(),
 				readResource,
@@ -283,7 +203,7 @@ describe("plugin agent presets", () => {
 
 		it("resolves a provider declared after the consumer in the plugin list", () => {
 			// 单趟循环时这一例会失败：消费方先解析，供货方还没进索引。
-			const { teams } = buildPluginAgentPresets({
+			const teams = buildTeams({
 				plugins: [consumer({ agent: "preset-agent/developer", responsibility: "Implements it." }), provider()],
 				logger: logger(),
 				readResource,
@@ -295,7 +215,7 @@ describe("plugin agent presets", () => {
 
 		it("keeps the team but drops the slot when the provider is not installed", () => {
 			const log = logger();
-			const { teams } = buildPluginAgentPresets({
+			const teams = buildTeams({
 				plugins: [consumer({ role: "developer", responsibility: "Implements it." })],
 				logger: log,
 				readResource,
@@ -310,7 +230,7 @@ describe("plugin agent presets", () => {
 
 		it("drops the whole team when a slot the consumer marked required is missing", () => {
 			const log = logger();
-			const { teams } = buildPluginAgentPresets({
+			const teams = buildTeams({
 				plugins: [consumer({ role: "developer", responsibility: "Implements it.", optional: false })],
 				logger: log,
 				readResource,
@@ -325,11 +245,11 @@ describe("plugin agent presets", () => {
 			const args = { logger: logger(), readResource, readBinaryResource };
 			const team = consumer({ role: "developer", responsibility: "Implements it." });
 
-			const off = buildPluginAgentPresets({ plugins: [team, provider({ enabled: false })], ...args });
-			expect(off.teams[0]?.members).toHaveLength(1);
+			const off = buildTeams({ plugins: [team, provider({ enabled: false })], ...args });
+			expect(off[0]?.members).toHaveLength(1);
 
-			const on = buildPluginAgentPresets({ plugins: [team, provider()], ...args });
-			expect(on.teams[0]?.members).toHaveLength(2);
+			const on = buildTeams({ plugins: [team, provider()], ...args });
+			expect(on[0]?.members).toHaveLength(2);
 		});
 
 		it("picks the same provider regardless of plugin order when several offer the role", () => {
@@ -339,11 +259,11 @@ describe("plugin agent presets", () => {
 
 			// 候选按 pluginId 字典序，不按插件目录的枚举顺序——否则同一份配置在两台机器上
 			// 会铺出不同的团队。
-			const forward = buildPluginAgentPresets({ plugins: [team, provider(), alt], ...args });
-			const reversed = buildPluginAgentPresets({ plugins: [alt, provider(), team], ...args });
+			const forward = buildTeams({ plugins: [team, provider(), alt], ...args });
+			const reversed = buildTeams({ plugins: [alt, provider(), team], ...args });
 
-			expect(forward.teams[0]?.members[1]?.providerPluginId).toBe("preset-agent");
-			expect(reversed.teams[0]?.members[1]?.providerPluginId).toBe("preset-agent");
+			expect(forward[0]?.members[1]?.providerPluginId).toBe("preset-agent");
+			expect(reversed[0]?.members[1]?.providerPluginId).toBe("preset-agent");
 		});
 
 		it("prefers its own agent over another plugin's for the same role", () => {
@@ -363,7 +283,7 @@ describe("plugin agent presets", () => {
 				},
 			} as Partial<InstalledPlugin>);
 
-			const { teams } = buildPluginAgentPresets({
+			const teams = buildTeams({
 				plugins: [own, provider()],
 				logger: logger(),
 				readResource,
@@ -374,7 +294,7 @@ describe("plugin agent presets", () => {
 		});
 
 		it("gives a borrowed member a brief that lives on the consumer's team", () => {
-			const { teams } = buildPluginAgentPresets({
+			const teams = buildTeams({
 				plugins: [
 					consumer({
 						role: "developer",
@@ -395,7 +315,7 @@ describe("plugin agent presets", () => {
 		});
 
 		it("reads a member brief from the consumer's own package", () => {
-			const { teams } = buildPluginAgentPresets({
+			const teams = buildTeams({
 				plugins: [
 					consumer({
 						role: "developer",
@@ -418,7 +338,7 @@ describe("plugin agent presets", () => {
 
 		it("drops a team whose member brief file is missing rather than shipping it silently truncated", () => {
 			const log = logger();
-			const { teams } = buildPluginAgentPresets({
+			const teams = buildTeams({
 				plugins: [
 					consumer({ role: "developer", responsibility: "Implements it.", instructionsPath: "agent/gone.md" }),
 					provider(),
@@ -447,7 +367,7 @@ describe("plugin agent presets", () => {
 			} as Partial<InstalledPlugin>);
 			const log = logger();
 
-			const { teams } = buildPluginAgentPresets({
+			const teams = buildTeams({
 				plugins: [headless, provider()],
 				logger: log,
 				readResource,
@@ -457,51 +377,6 @@ describe("plugin agent presets", () => {
 			// 队长是用户唯一的对话入口：让它落在别的插件上，那个插件一卸载团队就成了打不开的壳。
 			expect(teams).toEqual([]);
 			expect(log.warn).toHaveBeenCalled();
-		});
-	});
-
-	it("refuses an avatar path that escapes the plugin directory", () => {
-		const escaping = plugin({
-			agent: { agents: [{ ...plugin().agent!.agents![0]!, avatar: "../../../etc/passwd.png" }] },
-		} as Partial<InstalledPlugin>);
-		const log = logger();
-
-		const { agents } = buildPluginAgentPresets({ plugins: [escaping], logger: log, readResource });
-
-		expect(agents).toEqual([]);
-		expect(log.warn).toHaveBeenCalled();
-	});
-
-	// 真实 manifest 的守卫：路径写错、提示词文件漏带、头像格式不对，都在这里断掉，
-	// 而不是等用户装上插件后发现智能体压根没出现。
-	describe("the shipped vetta-ui-design manifest", () => {
-		const root = join(process.cwd(), "..", "..", "packages", "plugins", "presets", "vetta-ui-design");
-		const manifest = JSON.parse(readFileSync(join(root, "plugin.json"), "utf-8")) as Record<string, unknown>;
-		const locales = {
-			zh: JSON.parse(readFileSync(join(root, "locales", "zh.json"), "utf-8")) as Record<string, string>,
-			en: JSON.parse(readFileSync(join(root, "locales", "en.json"), "utf-8")) as Record<string, string>,
-		};
-		const installed = {
-			id: "vetta-ui-design",
-			enabled: true,
-			defaultLocale: "zh",
-			locales,
-			rootPath: root,
-			agent: manifest.agent,
-		} as unknown as InstalledPlugin;
-
-		it("contributes a designer backed by real files on disk", () => {
-			const log = logger();
-			const { agents, teams } = buildPluginAgentPresets({ plugins: [installed], logger: log });
-
-			expect(log.warn).not.toHaveBeenCalled();
-			expect(agents).toHaveLength(1);
-			expect(agents[0]?.profileName).toBe("设计师");
-			expect(agents[0]?.blueprint.systemPrompt).toContain("Vetta UI Design skill");
-			expect(agents[0]?.blueprint.avatarUrl?.startsWith("data:image/webp;base64,")).toBe(true);
-
-			// 宿主不再有内置角色可引用，这个插件也就不再发团队。
-			expect(teams).toEqual([]);
 		});
 	});
 });
