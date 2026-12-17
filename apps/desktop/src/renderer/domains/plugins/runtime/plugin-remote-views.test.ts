@@ -28,10 +28,20 @@ afterEach(() => {
 
 describe("runRemotePluginCall", () => {
 	it("runs the three storage methods on the plugin's live context", async () => {
+		const calls = { list: [] as unknown[][], readFile: [] as unknown[][], writeFile: [] as unknown[][] };
 		const storage = {
-			list: vi.fn(async () => ["drafts/a.json"]),
-			readFile: vi.fn(async () => "{}"),
-			writeFile: vi.fn(async () => ({ revision: "2", changedPaths: ["a.json"] })),
+			list: async (...args: unknown[]) => {
+				calls.list.push(args);
+				return ["drafts/a.json"];
+			},
+			readFile: async (...args: unknown[]) => {
+				calls.readFile.push(args);
+				return "{}";
+			},
+			writeFile: async (...args: unknown[]) => {
+				calls.writeFile.push(args);
+				return { revision: "2", changedPaths: ["a.json"] };
+			},
 		};
 		activate("p", "act-1", storage);
 
@@ -44,9 +54,9 @@ describe("runRemotePluginCall", () => {
 		});
 		// A phone's `list(undefined)` crosses JSON as `[null]`; that is the same as no prefix.
 		expect(await call("storage.list", [null])).toEqual({ ok: true, value: ["drafts/a.json"] });
-		expect(storage.list.mock.calls).toEqual([["drafts/"], [undefined], [undefined]]);
-		expect(storage.readFile).toHaveBeenCalledWith("a.json", "utf8");
-		expect(storage.writeFile).toHaveBeenCalledWith("a.json", "{}", "utf8");
+		expect(calls.list).toEqual([["drafts/"], [undefined], [undefined]]);
+		expect(calls.readFile).toEqual([["a.json", "utf8"]]);
+		expect(calls.writeFile).toEqual([["a.json", "{}", "utf8"]]);
 	});
 
 	it("reports a plugin without a live activation as inactive so the phone retries", async () => {
@@ -77,7 +87,21 @@ describe("runRemotePluginCall", () => {
 	});
 
 	it("rejects arguments of the wrong shape without touching storage", async () => {
-		const storage = { list: vi.fn(), readFile: vi.fn(), writeFile: vi.fn() };
+		const touched: string[] = [];
+		const storage = {
+			list: async () => {
+				touched.push("list");
+				return [];
+			},
+			readFile: async () => {
+				touched.push("readFile");
+				return "";
+			},
+			writeFile: async () => {
+				touched.push("writeFile");
+				return { revision: "1", changedPaths: [] };
+			},
+		};
 		activate("p", "act-1", storage);
 		for (const [method, args] of [
 			["storage.list", [5]],
@@ -88,17 +112,21 @@ describe("runRemotePluginCall", () => {
 		] as const) {
 			expect(await call(method, [...args])).toMatchObject({ ok: false, code: "failed" });
 		}
-		expect(storage.list).not.toHaveBeenCalled();
-		expect(storage.readFile).not.toHaveBeenCalled();
-		expect(storage.writeFile).not.toHaveBeenCalled();
+		expect(touched).toEqual([]);
 	});
 });
 
 describe("startRemotePluginCallListener", () => {
 	it("answers each relayed request with the outcome of running it", async () => {
 		let handler: ((request: Parameters<typeof runRemotePluginCall>[0]) => void) | undefined;
-		const unsubscribe = vi.fn();
-		const respondRemoteCall = vi.fn(async () => undefined);
+		let unsubscribed = 0;
+		const unsubscribe = () => {
+			unsubscribed += 1;
+		};
+		const responses: unknown[][] = [];
+		const respondRemoteCall = async (...args: unknown[]) => {
+			responses.push(args);
+		};
 		vi.stubGlobal("window", {
 			vetta: {
 				plugins: {
@@ -114,15 +142,18 @@ describe("startRemotePluginCallListener", () => {
 
 		const stop = startRemotePluginCallListener();
 		handler?.({ requestId: "r9", pluginId: "p", method: "storage.list", args: [] });
-		await vi.waitFor(() => expect(respondRemoteCall).toHaveBeenCalledWith("r9", { ok: true, value: ["a"] }));
+		await vi.waitFor(() => expect(responses).toEqual([["r9", { ok: true, value: ["a"] }]]));
 		stop();
-		expect(unsubscribe).toHaveBeenCalled();
+		expect(unsubscribed).toBe(1);
 	});
 });
 
 describe("createRemoteViewSlotPublisher", () => {
 	it("sends only the tool and plugin of each slot, and only when the list changed", () => {
-		const setRemoteViewSlots = vi.fn(async () => undefined);
+		const published: unknown[] = [];
+		const setRemoteViewSlots = async (slots: unknown) => {
+			published.push(slots);
+		};
 		vi.stubGlobal("window", { vetta: { plugins: { setRemoteViewSlots } } });
 		const publish = createRemoteViewSlotPublisher();
 		const slot = { toolName: "render_ui", pluginId: "gen-ui", slotId: "gen-ui:s", component: () => null };
@@ -130,11 +161,9 @@ describe("createRemoteViewSlotPublisher", () => {
 		publish([slot]);
 		const rebuilt = { ...slot, component: () => null };
 		publish([rebuilt]);
-		expect(setRemoteViewSlots).toHaveBeenCalledTimes(1);
-		expect(setRemoteViewSlots).toHaveBeenCalledWith([{ toolName: "render_ui", pluginId: "gen-ui" }]);
+		expect(published).toEqual([[{ toolName: "render_ui", pluginId: "gen-ui" }]]);
 
 		publish([]);
-		expect(setRemoteViewSlots).toHaveBeenCalledTimes(2);
-		expect(setRemoteViewSlots).toHaveBeenLastCalledWith([]);
+		expect(published).toEqual([[{ toolName: "render_ui", pluginId: "gen-ui" }], []]);
 	});
 });

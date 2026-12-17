@@ -57,7 +57,18 @@ function installed(overrides: Partial<InstalledPlugin> = {}): InstalledPlugin {
 	} as InstalledPlugin;
 }
 
-function host(calls = { call: vi.fn(async () => ({ result: null })) }, debounceMs = 5) {
+function callRecorder() {
+	const received: unknown[] = [];
+	return {
+		received,
+		call: async (payload: unknown) => {
+			received.push(payload);
+			return { result: null };
+		},
+	};
+}
+
+function host(calls = callRecorder(), debounceMs = 5) {
 	const instance = new RemotePluginViewsHost({
 		listPlugins: () => plugins,
 		devReloadToken: (id) => devTokens.get(id),
@@ -172,41 +183,47 @@ describe("plugin.views change events", () => {
 
 	it("tells listeners once when the slot list changes, not when it is pushed again unchanged", async () => {
 		const { instance } = host();
-		const changed = vi.fn();
-		instance.onChanged(changed);
+		let changed = 0;
+		instance.onChanged(() => {
+			changed += 1;
+		});
 		instance.setSlots([slot]);
 		instance.setSlots([slot]);
 		await settle();
-		expect(changed).toHaveBeenCalledTimes(1);
+		expect(changed).toBe(1);
 		instance.setSlots([slot]);
 		await settle();
-		expect(changed).toHaveBeenCalledTimes(1);
+		expect(changed).toBe(1);
 	});
 
 	it("tells listeners when an upgrade or hot reload changes a view's revision under an unchanged slot list", async () => {
 		const { instance } = host();
 		instance.setSlots([slot]);
-		const changed = vi.fn();
-		instance.onChanged(changed);
+		let changed = 0;
+		instance.onChanged(() => {
+			changed += 1;
+		});
 
 		for (const listener of changeListeners) listener();
 		await settle();
-		expect(changed).not.toHaveBeenCalled();
+		expect(changed).toBe(0);
 
 		devTokens.set("vetta-generative-ui", "1701");
 		for (const listener of changeListeners) listener();
 		await settle();
-		expect(changed).toHaveBeenCalledTimes(1);
+		expect(changed).toBe(1);
 	});
 
 	it("does nothing for slot changes while nobody listens", async () => {
 		const { instance } = host();
 		instance.setSlots([slot]);
 		await settle();
-		const changed = vi.fn();
-		instance.onChanged(changed);
+		let changed = 0;
+		instance.onChanged(() => {
+			changed += 1;
+		});
 		await settle();
-		expect(changed).not.toHaveBeenCalled();
+		expect(changed).toBe(0);
 	});
 });
 
@@ -398,7 +415,7 @@ describe("plugin.call", () => {
 		instance.setSlots([slot]);
 		const payload = { pluginId: "vetta-generative-ui", method: "storage.list", args: [] };
 		await instance.call(payload);
-		expect(calls.call).toHaveBeenCalledWith(payload);
+		expect(calls.received).toEqual([payload]);
 	});
 
 	it("refuses a plugin that has no view in the current list, without bothering the renderer", async () => {
@@ -411,16 +428,16 @@ describe("plugin.call", () => {
 		instance.setSlots([slot]);
 		plugins = [installed({ enabled: false })];
 		await expect(call("vetta-generative-ui")).rejects.toMatchObject({ code: "not_found" });
-		expect(calls.call).not.toHaveBeenCalled();
+		expect(calls.received).toEqual([]);
 
 		plugins = [installed()];
 		await expect(call("vetta-generative-ui")).resolves.toEqual({ result: null });
-		expect(calls.call).toHaveBeenCalledTimes(1);
+		expect(calls.received).toHaveLength(1);
 	});
 
 	it("leaves a payload without a plugin id to the bridge's own validation", async () => {
 		const { instance, calls } = host();
 		await instance.call({ method: "storage.list", args: [] });
-		expect(calls.call).toHaveBeenCalledTimes(1);
+		expect(calls.received).toHaveLength(1);
 	});
 });

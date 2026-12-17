@@ -28,47 +28,62 @@ const renderMessage: RenderMessage = {
 
 function connect() {
 	const sent: PageToNative[] = [];
-	const onRender = vi.fn();
+	const rendered: RenderMessage[] = [];
+	const onRender = (message: RenderMessage) => {
+		rendered.push(message);
+	};
 	const bridge = createNativeBridge({ transport: (message) => sent.push(message), onRender });
-	return { bridge, sent, onRender };
+	return { bridge, sent, rendered };
 }
 
 describe("resolveNativeTransport", () => {
 	it("hands iOS the message object", () => {
-		const postMessage = vi.fn();
+		const posted: unknown[] = [];
+		const postMessage = (message: unknown) => {
+			posted.push(message);
+		};
 		const host: NativeHostGlobals = { webkit: { messageHandlers: { vettaHost: { postMessage } } } };
 
 		resolveNativeTransport(host)({ type: "ready" });
 
-		expect(postMessage).toHaveBeenCalledWith({ type: "ready" });
+		expect(posted).toEqual([{ type: "ready" }]);
 	});
 
 	it("hands Android a JSON string, because its interface only takes strings", () => {
-		const postMessage = vi.fn();
+		const posted: unknown[] = [];
+		const postMessage = (message: unknown) => {
+			posted.push(message);
+		};
 		const host: NativeHostGlobals = { VettaHostAndroid: { postMessage } };
 
 		resolveNativeTransport(host)({ type: "size", height: 321 });
 
-		expect(postMessage).toHaveBeenCalledWith('{"type":"size","height":321}');
+		expect(posted).toEqual(['{"type":"size","height":321}']);
 	});
 
 	it("finds a bridge the native shell injected after the page script ran", () => {
 		const host: NativeHostGlobals = {};
 		const send = resolveNativeTransport(host);
-		const postMessage = vi.fn();
+		const posted: unknown[] = [];
+		const postMessage = (message: unknown) => {
+			posted.push(message);
+		};
 		host.VettaHostAndroid = { postMessage };
 
 		send({ type: "ready" });
 
-		expect(postMessage).toHaveBeenCalledOnce();
+		expect(posted).toHaveLength(1);
 	});
 
 	it("drops messages without throwing when it is opened in a plain browser", () => {
-		const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+		const warnings: unknown[][] = [];
+		const warn = vi.spyOn(console, "warn").mockImplementation((...args) => {
+			warnings.push(args);
+		});
 
 		expect(() => resolveNativeTransport({})({ type: "ready" })).not.toThrow();
 
-		expect(warn).toHaveBeenCalled();
+		expect(warnings.length).toBeGreaterThan(0);
 		warn.mockRestore();
 	});
 });
@@ -151,13 +166,12 @@ describe("native bridge requests", () => {
 
 describe("native bridge incoming messages", () => {
 	it("passes render messages on, as an object or as JSON text", () => {
-		const { bridge, onRender } = connect();
+		const { bridge, rendered } = connect();
 
 		bridge.receive(renderMessage);
 		bridge.receive(JSON.stringify(renderMessage));
 
-		expect(onRender).toHaveBeenCalledTimes(2);
-		expect(onRender).toHaveBeenLastCalledWith(renderMessage);
+		expect(rendered).toEqual([renderMessage, renderMessage]);
 	});
 
 	it.each([
@@ -168,21 +182,21 @@ describe("native bridge incoming messages", () => {
 		["a render with an unknown mode", { ...renderMessage, mode: "sepia" }],
 	])("ignores %s instead of throwing", (_name, raw) => {
 		const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
-		const { bridge, onRender } = connect();
+		const { bridge, rendered } = connect();
 
 		expect(() => bridge.receive(raw)).not.toThrow();
 
-		expect(onRender).not.toHaveBeenCalled();
+		expect(rendered).toEqual([]);
 		warn.mockRestore();
 	});
 
 	it("is reachable from native as window.__vettaHost.receive", () => {
-		const { bridge, onRender } = connect();
+		const { bridge, rendered } = connect();
 		const host: NativeHostGlobals = {};
 
 		installNativeReceiver(host, bridge);
 		host.__vettaHost?.receive(renderMessage);
 
-		expect(onRender).toHaveBeenCalledWith(renderMessage);
+		expect(rendered).toEqual([renderMessage]);
 	});
 });

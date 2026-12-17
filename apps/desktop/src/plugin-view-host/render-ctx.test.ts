@@ -64,7 +64,10 @@ describe("render-only plugin context: what the plugin gets", () => {
 
 	it("lets activation register everything else without failing", () => {
 		const { ctx } = setup();
-		const handler = vi.fn();
+		const delivered: unknown[] = [];
+		const handler = (...args: unknown[]) => {
+			delivered.push(args);
+		};
 
 		const disposables = [
 			ctx.agent.registerTool({} as never),
@@ -79,7 +82,7 @@ describe("render-only plugin context: what the plugin gets", () => {
 		for (const disposable of disposables) {
 			expect(() => (disposable as { dispose(): void }).dispose()).not.toThrow();
 		}
-		expect(handler).not.toHaveBeenCalled();
+		expect(delivered).toEqual([]);
 	});
 
 	it("rejects calls it cannot serve and says so", async () => {
@@ -109,14 +112,17 @@ describe("render-only plugin context: what the plugin gets", () => {
 
 	it("does not leave an unhandled rejection behind a call nobody awaits", async () => {
 		const { ctx } = setup();
-		const unhandled = vi.fn();
-		process.on("unhandledRejection", unhandled);
+		const unhandled: unknown[] = [];
+		const onUnhandled = (reason: unknown) => {
+			unhandled.push(reason);
+		};
+		process.on("unhandledRejection", onUnhandled);
 
 		void ctx.fs.readFile("x" as never);
 		await new Promise((resolve) => setTimeout(resolve, 20));
 
-		process.off("unhandledRejection", unhandled);
-		expect(unhandled).not.toHaveBeenCalled();
+		process.off("unhandledRejection", onUnhandled);
+		expect(unhandled).toEqual([]);
 	});
 });
 
@@ -159,7 +165,7 @@ describe("render-only plugin context: what native receives", () => {
 
 		await expect(ctx.conversation.sendPrompt("Plan it")).resolves.toEqual({ status: "queued", queueItemId: "q1" });
 
-		expect(bridge.sendPrompt).toHaveBeenCalledWith("Plan it");
+		expect(bridge.sendPrompt.mock.calls).toEqual([["Plan it"]]);
 	});
 
 	it("turns notify into a native notification, defaulting an error cause to the error variant", () => {
@@ -202,11 +208,11 @@ describe("render-only plugin context: i18n", () => {
 
 	it("stops calling a listener once it is disposed", () => {
 		const { ctx, locale } = setup();
-		const listener = vi.fn();
+		const seen: string[] = [];
 
-		ctx.i18n.onChange(listener).dispose();
+		ctx.i18n.onChange((next) => seen.push(next)).dispose();
 		locale.set("zh");
 
-		expect(listener).not.toHaveBeenCalled();
+		expect(seen).toEqual([]);
 	});
 });

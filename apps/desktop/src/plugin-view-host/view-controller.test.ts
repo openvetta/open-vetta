@@ -42,7 +42,18 @@ const plugin = (...toolNames: string[]): ActivatedPlugin => ({
 	i18n: { locales: {}, defaultLocale: "en" },
 });
 
-function setup(activate = vi.fn().mockResolvedValue(plugin("render_ui", "render_html"))) {
+function recordingActivate(result: () => Promise<ActivatedPlugin> = async () => plugin("render_ui", "render_html")) {
+	const revisions: string[] = [];
+	return {
+		revisions,
+		activate: (view: RemotePluginBundle) => {
+			revisions.push(view.revision);
+			return result();
+		},
+	};
+}
+
+function setup(activate: (view: RemotePluginBundle) => Promise<ActivatedPlugin> = recordingActivate().activate) {
 	const post = vi.fn();
 	const applyMode = vi.fn();
 	const locale = createLocaleStore("en");
@@ -55,14 +66,15 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 describe("view controller", () => {
 	it("activates the plugin once and only swaps props on later renders", async () => {
-		const { controller, activate, applyMode, locale } = setup();
+		const { revisions, activate } = recordingActivate();
+		const { controller, applyMode, locale } = setup(activate);
 
 		controller.render(render());
 		await settle();
 		controller.render(render({ toolCall: toolCall({ args: { title: "second" } }), mode: "dark", locale: "zh" }));
 		await settle();
 
-		expect(activate).toHaveBeenCalledOnce();
+		expect(revisions).toEqual(["1.0.0"]);
 		expect(controller.getState()).toMatchObject({
 			status: "ready",
 			pluginId: "demo",
@@ -97,7 +109,9 @@ describe("view controller", () => {
 	});
 
 	it("reports an activation failure once, however many renders wait on it", async () => {
-		const { controller, post } = setup(vi.fn().mockRejectedValue(new Error("remote exploded")));
+		const { controller, post } = setup(async () => {
+			throw new Error("remote exploded");
+		});
 
 		controller.render(render());
 		await settle();
@@ -113,7 +127,7 @@ describe("view controller", () => {
 		const loading = new Promise<ActivatedPlugin>((resolve) => {
 			finish = resolve;
 		});
-		const { controller } = setup(vi.fn().mockReturnValue(loading));
+		const { controller } = setup(() => loading);
 		const seen: unknown[] = [];
 		controller.subscribe(() => seen.push(controller.getState()));
 
@@ -127,13 +141,14 @@ describe("view controller", () => {
 	});
 
 	it("activates again for another plugin revision", async () => {
-		const { controller, activate } = setup();
+		const { revisions, activate } = recordingActivate();
+		const { controller } = setup(activate);
 
 		controller.render(render());
 		controller.render(render({ view: bundle("1.1.0") }));
 		await settle();
 
-		expect(activate).toHaveBeenCalledTimes(2);
+		expect(revisions).toEqual(["1.0.0", "1.1.0"]);
 	});
 
 	it("passes a failure found by the page itself on to native, once per message", () => {

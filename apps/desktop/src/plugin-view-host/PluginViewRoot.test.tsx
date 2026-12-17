@@ -63,7 +63,10 @@ afterEach(() => {
 });
 
 function mount(Slot: ActivatedPlugin["toolCallSlots"][number]["component"], catalog: Record<string, string> = {}) {
-	const post = vi.fn();
+	const posted: unknown[] = [];
+	const post = (message: unknown) => {
+		posted.push(message);
+	};
 	const heights: number[] = [];
 	const locale = createLocaleStore("en");
 	const bridge = { post } as unknown as NativeBridge;
@@ -78,7 +81,7 @@ function mount(Slot: ActivatedPlugin["toolCallSlots"][number]["component"], cata
 		}),
 	});
 	render(<PluginViewRoot controller={controller} onHeight={(height) => heights.push(height)} />);
-	return { controller, post, heights, locale };
+	return { controller, posted, heights, locale };
 }
 
 const flush = () => act(() => new Promise((resolve) => setTimeout(resolve, 0)));
@@ -137,14 +140,14 @@ describe("PluginViewRoot", () => {
 
 	it("tells native the view failed when the plugin component throws, and stops drawing it", async () => {
 		const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
-		const { controller, post } = mount(() => {
+		const { controller, posted } = mount(() => {
 			throw new Error("chart exploded");
 		});
 
 		controller.render(renderMessage());
 		await flush();
 
-		expect(post).toHaveBeenCalledWith({ type: "failed", message: "chart exploded" });
+		expect(posted).toEqual([{ type: "failed", message: "chart exploded" }]);
 		expect(document.body.textContent).toBe("");
 		error.mockRestore();
 	});
