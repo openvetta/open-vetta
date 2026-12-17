@@ -5,7 +5,7 @@ import { CodingAgentToolDisclosureRuntime } from "../../../src/features/tool-dis
 const SCOPE = { mode: "scope", scope: "cli" } as const;
 
 describe("tool_search over deferred tools", () => {
-	it("ranks name over origin over description matches and breaks ties by code unit", async () => {
+	it("lists keyword matches ranked name over origin over description without loading them", async () => {
 		const eligible = toolMap([
 			tool("mcp_docs_lookup", "Search pages"),
 			tool("mcp_wiki_read", "Read docs"),
@@ -16,13 +16,18 @@ describe("tool_search over deferred tools", () => {
 
 		const result = await search(disclosure, eligible, { query: "docs", max_results: 10 });
 
-		expect(details(result).activated.map(({ name }) => name)).toEqual([
+		expect(details(result).candidates.map(({ name }) => name)).toEqual([
 			"mcp_docs_lookup",
 			"mcp_wiki_Docs",
 			"render_chart",
 			"mcp_wiki_read",
 		]);
-		expect(details(result).activated[2]).toEqual({
+		expect(details(result).activated).toEqual([]);
+		expect(disclosure.readLedger().sequence).toEqual([]);
+		expect(text(result).split("\n")[0]).toBe(
+			"Matching tools, not loaded yet. Load only the ones this task needs with select:name_a,name_b:",
+		);
+		expect(details(result).candidates[2]).toEqual({
 			name: "render_chart",
 			summary: "Draw a chart",
 			origin: { kind: "plugin", pluginId: "docs-plugin" },
@@ -75,6 +80,18 @@ describe("tool_search over deferred tools", () => {
 		expect(partition.unlisted.has("vetd_install")).toBe(false);
 	});
 
+	it("reports keyword matches that are already loaded instead of listing them again", async () => {
+		const eligible = toolMap([tool("mcp_docs_lookup", "Search pages"), tool("mcp_docs_read", "Read pages")]);
+		const disclosure = disclosureFor(eligible);
+
+		await search(disclosure, eligible, { query: "select:mcp_docs_read" });
+		const result = await search(disclosure, eligible, { query: "docs" });
+
+		expect(details(result)).toMatchObject({ activated: [], alreadyActive: ["mcp_docs_read"] });
+		expect(details(result).candidates.map(({ name }) => name)).toEqual(["mcp_docs_lookup"]);
+		expect(disclosure.readLedger().sequence).toEqual(["mcp_docs_read"]);
+	});
+
 	it("keeps the schema and clamps keyword results to ten", async () => {
 		const eligible = toolMap(Array.from({ length: 16 }, (_, index) => tool(`mcp_docs_t${index}`, "Docs page")));
 		const disclosure = disclosureFor(eligible);
@@ -90,7 +107,7 @@ describe("tool_search over deferred tools", () => {
 
 		const result = await search(disclosure, eligible, { query: "docs", max_results: 99 });
 
-		expect(details(result).activated).toHaveLength(10);
+		expect(details(result).candidates).toHaveLength(10);
 	});
 });
 
@@ -117,6 +134,7 @@ function text(result: { readonly content: readonly unknown[] }): string {
 function details(result: { readonly details?: unknown }) {
 	return result.details as {
 		activated: { name: string; summary: string; origin: unknown }[];
+		candidates: { name: string; summary: string; origin: unknown }[];
 		alreadyActive: string[];
 		totalDeferred: number;
 	};
