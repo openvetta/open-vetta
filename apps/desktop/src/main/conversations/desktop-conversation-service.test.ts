@@ -9,6 +9,9 @@ import { onConversationListChanged } from "./conversation-list-events.js";
 import type { ConversationOwnershipCatalogPort } from "./conversation-ownership-catalog.js";
 import { type DesktopConversationError, DesktopConversationService } from "./desktop-conversation-service.js";
 import { readSessionAgentBinding, recordSessionAgentBinding } from "./session-agent-binding-store.js";
+import { readSessionSwarm } from "./session-swarm-store.js";
+
+const experimental = vi.hoisted((): { swarm?: boolean } => ({}));
 
 vi.mock("../logger.js", () => ({
 	getAppLogger: () => ({
@@ -34,7 +37,7 @@ vi.mock("../ipc/fs.js", () => ({
 	readDesktopConfig: async () => ({
 		defaultAgentMode: "work",
 		defaultExecutionMode: "sandbox",
-		experimental: {},
+		experimental: { ...experimental },
 	}),
 }));
 
@@ -496,6 +499,33 @@ describe("DesktopConversationService agent binding", () => {
 
 		expect(error).toMatchObject<Partial<DesktopConversationError>>({ code: "AGENT_PROFILE_UNAVAILABLE" });
 		expect(runtime.createSession).not.toHaveBeenCalled();
+	});
+
+	it("fixes the swarm switch into interactive sessions created while it is on, and only those", async () => {
+		const cwd = await createTemporaryRoot();
+		const offPath = join(cwd, "off.conversation.jsonl");
+		await new DesktopConversationService(createRuntime(offPath)).createSession({ cwd }, "other", "interactive");
+
+		experimental.swarm = true;
+		try {
+			const onPath = join(cwd, "on.conversation.jsonl");
+			const onRuntime = createRuntime(onPath);
+			await new DesktopConversationService(onRuntime).createSession({ cwd }, "other", "interactive");
+			const automationPath = join(cwd, "automation.conversation.jsonl");
+			await new DesktopConversationService(createRuntime(automationPath)).createSession(
+				{ cwd },
+				"other",
+				"automation",
+			);
+
+			expect(await readSessionSwarm(offPath)).toBe(false);
+			expect(await readSessionSwarm(onPath)).toBe(true);
+			expect(await readSessionSwarm(automationPath)).toBe(false);
+			const created = vi.mocked(onRuntime.createSession).mock.calls[0]?.[0];
+			expect(created?.agent?.sessionConfiguration).toMatchObject({ swarm: { maxActiveWorkers: 5 } });
+		} finally {
+			delete experimental.swarm;
+		}
 	});
 
 	it("reopens a session bound to a deleted Agent as a plain conversation instead of failing", async () => {

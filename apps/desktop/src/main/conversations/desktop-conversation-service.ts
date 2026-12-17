@@ -50,6 +50,7 @@ import {
 	resolveSessionDirForCwd,
 	resolveSessionListCwd,
 } from "./session-paths.js";
+import { recordSessionSwarm } from "./session-swarm-store.js";
 
 const log = getAppLogger("conversation-service");
 
@@ -219,13 +220,16 @@ export class DesktopConversationService {
 			const agentProfile = await trace.measure("resolve-agent-profile", () => this.resolveBoundAgentProfile(config));
 			const resolvedConfig = await trace.measure("resolve-config", () =>
 				resolveDesktopSessionConfig(
-					agentProfile
-						? {
-								...config,
-								agentConfiguration: agentProfile.agentConfiguration,
-								systemPromptVolatileAddon: agentProfile.systemPrompt,
-							}
-						: config,
+					{
+						...config,
+						...(agentProfile
+							? {
+									agentConfiguration: agentProfile.agentConfiguration,
+									systemPromptVolatileAddon: agentProfile.systemPrompt,
+								}
+							: {}),
+						offerSwarm: source === "interactive",
+					},
 					kind,
 					source,
 				),
@@ -238,6 +242,8 @@ export class DesktopConversationService {
 			// 工作模式在这里固化：新会话写入当前默认值，历史会话补写回落值。
 			// 已有记录不覆盖，所以之后改默认值不会改写任何已存在会话。
 			await trace.measure("record-agent-mode", () => recordSessionAgentMode(sessionPath, resolvedConfig.agentMode));
+			// 蜂群开关同样在创建时固化，之后改开关只影响新会话。
+			if (resolvedConfig.swarm) await trace.measure("record-swarm", () => recordSessionSwarm(sessionPath));
 			// Agent 归属同样只固化一次：会话属于哪个 Agent 是会话身份，中途不可改。
 			if (agentProfile) {
 				await trace.measure("record-agent-binding", () =>
