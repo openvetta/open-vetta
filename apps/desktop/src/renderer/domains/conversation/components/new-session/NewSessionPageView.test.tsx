@@ -8,6 +8,7 @@ import { createElement, type ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { NewSessionContextBlockModel } from "./useNewSessionContextBlock";
 import type { NewSessionWorktreeModel } from "./worktree/useNewSessionWorktree";
+import { OPTIONS_ROW_STACK_WIDTH } from "./constants";
 import { NewSessionPageView } from "./NewSessionPageView";
 
 vi.mock("motion/react", () => ({
@@ -50,10 +51,13 @@ vi.mock("./NewSessionHero", () => ({ NewSessionHero: () => null }));
 vi.mock("./NewSessionContextBlock", () => ({ NewSessionContextBlock: () => null }));
 vi.mock("./NewSessionOptionsRow", () => ({ NewSessionOptionsRow: () => <div data-testid="options-row" /> }));
 vi.mock("./project-selector/NewSessionProjectSelector", () => ({ NewSessionProjectSelector: () => null }));
-vi.mock("./useSlotWidth", () => ({ useSlotWidth: () => ({ ref: { current: null }, width: 800 }) }));
+const slot = vi.hoisted(() => ({ width: 800 }));
+vi.mock("./useSlotWidth", () => ({ useSlotWidth: () => ({ ref: { current: null }, width: slot.width }) }));
 vi.mock("./worktree/NewSessionWorktreeSelector", () => ({
-	NewSessionWorktreeSelector: ({ projectCwd }: { projectCwd: string }) => (
-		<span data-testid="worktree-selector">{projectCwd}</span>
+	NewSessionWorktreeSelector: ({ projectCwd, placement }: { projectCwd: string; placement?: string }) => (
+		<span data-testid="worktree-selector" data-placement={placement}>
+			{projectCwd}
+		</span>
 	),
 }));
 vi.mock("../input-bar/DefaultInputBarConnector", () => ({
@@ -65,6 +69,7 @@ vi.mock("../../connectors/team/TeamComposerConnector", () => ({ TeamComposerConn
 
 afterEach(() => {
 	vi.restoreAllMocks();
+	slot.width = 800;
 });
 
 function renderPage(worktree: NewSessionWorktreeModel): void {
@@ -115,6 +120,17 @@ describe("NewSessionPageView 分支选择器位置", () => {
 		expect(screen.getByTestId("worktree-selector").textContent).toBe("/repo");
 		expect(screen.getByTestId("input-bar").contains(screen.getByTestId("worktree-selector"))).toBe(true);
 		expect(screen.getByTestId("options-row").contains(screen.getByTestId("worktree-selector"))).toBe(false);
+		expect(screen.getByTestId("worktree-selector").dataset.placement).toBe("toolbar");
+	});
+
+	it("窄到项目选择器挪到输入框下方时，分支选择器也离开工具栏、跟着挪下去", () => {
+		slot.width = OPTIONS_ROW_STACK_WIDTH - 1;
+		renderPage(gitWorktree);
+
+		const selector = screen.getByTestId("worktree-selector");
+		expect(screen.getByTestId("input-bar").contains(selector)).toBe(false);
+		expect(screen.getByTestId("options-row").contains(selector)).toBe(false);
+		expect(selector.dataset.placement).toBe("row");
 	});
 
 	it("项目不支持 worktree 时不渲染分支选择器", () => {

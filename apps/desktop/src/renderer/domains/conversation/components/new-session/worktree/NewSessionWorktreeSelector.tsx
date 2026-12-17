@@ -41,7 +41,31 @@ interface NewSessionWorktreeSelectorProps {
 	readonly onChange: (choice: WorktreeChoice) => void;
 	readonly disabled?: boolean;
 	readonly className?: string;
+	/**
+	 * 摆放位置。`toolbar`：输入框工具栏里 command 按钮右侧，自带分隔线，底色同已激活胶囊；
+	 * `row`：窄屏时挪到输入框下方、与项目 chip 并排，不画分隔线，底色同项目 chip，菜单向下展开。
+	 */
+	readonly placement?: "toolbar" | "row";
 }
+
+/**
+ * 底色跟着各自位置上的邻居走，并排时读成同一类控件。
+ * - `toolbar`：同 ActiveActionCapsules 的胶囊；半透明也无妨，底下是不透明的输入框卡片。
+ * - `row`：同项目选择器的触发 chip（ProjectSelectorView），压在页面背景图案上，必须和它一样不透明；
+ *   开启工作树时把主题色做成渐变叠在不透明底色上，而不是直接换成半透明的 primary/10。
+ */
+const SURFACE_CLASS = {
+	toolbar: {
+		neutral: "bg-accent/60 text-foreground hover:bg-accent data-[state=open]:bg-accent",
+		worktree: "bg-primary/10 text-primary hover:bg-primary/15 data-[state=open]:bg-primary/15",
+	},
+	row: {
+		neutral:
+			"bg-muted text-foreground hover:bg-accent data-[state=open]:bg-accent dark:bg-card dark:hover:bg-accent dark:data-[state=open]:bg-accent",
+		worktree:
+			"bg-muted bg-gradient-to-r from-primary/10 to-primary/10 text-primary hover:from-primary/15 hover:to-primary/15 data-[state=open]:from-primary/15 data-[state=open]:to-primary/15 dark:bg-card",
+	},
+} as const;
 
 type SubDialogMode = "new" | "pr" | null;
 
@@ -65,6 +89,7 @@ export function NewSessionWorktreeSelector({
 	onChange,
 	disabled = false,
 	className,
+	placement = "toolbar",
 }: NewSessionWorktreeSelectorProps): JSX.Element | null {
 	const { t } = useTranslation(["chat", "common"]);
 	const [info, setInfo] = useState<ProjectWorktrees | null>(null);
@@ -279,20 +304,19 @@ export function NewSessionWorktreeSelector({
 	return (
 		<>
 			{/* 分隔线跟分支 chip 同生共死：非 Git 仓库时整块返回 null，command 按钮旁不会留下空线。 */}
-			<InputBarToolbarDivider />
+			{placement === "toolbar" ? <InputBarToolbarDivider /> : null}
 			<DropdownMenu open={menuOpen} onOpenChange={handleMenuOpenChange}>
 				<DropdownMenuTrigger asChild disabled={controlsDisabled}>
 					<button
 						type="button"
 						aria-label={branchTriggerLabel}
 						title={branchTriggerLabel}
-						// 底色、内边距与右侧已激活胶囊（ActiveActionCapsules）同一套，两枚并排时读成同一类控件。
 						// 不加 min-w-0：最窄只收到「图标 + 箭头」，再窄也不会让内容溢出底色、压到旁边的胶囊。
 						className={cn(
-							"no-drag flex h-7 max-w-[11rem] shrink items-center gap-1.5 rounded-lg px-2 text-[12px] font-medium transition-colors disabled:pointer-events-none disabled:opacity-60",
-							worktreeEnabled
-								? "bg-primary/10 text-primary hover:bg-primary/15 data-[state=open]:bg-primary/15"
-								: "bg-accent/60 text-foreground hover:bg-accent data-[state=open]:bg-accent",
+							"no-drag flex h-7 max-w-[11rem] shrink items-center gap-1.5 rounded-lg text-[12px] font-medium transition-colors disabled:pointer-events-none disabled:opacity-60",
+							// 内边距同样跟邻居：胶囊 px-2，项目 chip px-2.5。
+							placement === "row" ? "px-2.5" : "px-2",
+							SURFACE_CLASS[placement][worktreeEnabled ? "worktree" : "neutral"],
 							className,
 						)}
 					>
@@ -308,7 +332,12 @@ export function NewSessionWorktreeSelector({
 					</button>
 				</DropdownMenuTrigger>
 
-				<DropdownMenuContent align="start" side="top" sideOffset={6} className="w-56">
+				<DropdownMenuContent
+					align="start"
+					side={placement === "row" ? "bottom" : "top"}
+					sideOffset={6}
+					className="w-56"
+				>
 					<DropdownMenuLabel>{t("chat:newSession.worktree.menuLabel")}</DropdownMenuLabel>
 
 					<label

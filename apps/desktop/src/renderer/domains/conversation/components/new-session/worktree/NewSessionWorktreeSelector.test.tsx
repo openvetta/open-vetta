@@ -89,10 +89,12 @@ function Harness({
 	onChange,
 	initialChoice = PROJECT_DIRECTORY,
 	store = createStore(),
+	placement,
 }: {
 	readonly onChange: (choice: WorktreeChoice) => void;
 	readonly initialChoice?: WorktreeChoice;
 	readonly store?: ReturnType<typeof createStore>;
+	readonly placement?: "toolbar" | "row";
 }): JSX.Element {
 	const [choice, setChoice] = useState<WorktreeChoice>(initialChoice);
 	return (
@@ -100,6 +102,7 @@ function Harness({
 			<NewSessionWorktreeSelector
 				projectCwd="/repo"
 				choice={choice}
+				placement={placement}
 				onChange={(next) => {
 					setChoice(next);
 					onChange(next);
@@ -141,6 +144,15 @@ describe("the unified worktree and branch dropdown on the new session page", () 
 		await act(async () => {});
 		expect(screen.queryByRole("button", { name: "newSession.worktree.branchTriggerTitle" })).toBeNull();
 		expect(container.querySelector("[data-input-bar-divider]")).toBeNull();
+	});
+
+	it("drops the toolbar divider when it sits below the input next to the project chip", async () => {
+		mockWorktrees(BASE_REPO);
+		render(<Harness onChange={vi.fn()} placement="row" />);
+
+		const trigger = await screen.findByRole("button", { name: "newSession.worktree.branchTriggerTitle" });
+		expect(trigger.textContent).toContain("main");
+		expect(document.querySelector("[data-input-bar-divider]")).toBeNull();
 	});
 
 	it("toggles the worktree switch inside the dropdown without closing it and persists the preference", async () => {
