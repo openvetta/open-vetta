@@ -169,7 +169,11 @@ export async function createDesktopPromptRuntimeSources(
 		noThemes: true,
 	});
 	await resourceSource.reload();
-	return { resourceSource, settingsSource };
+	return {
+		resourceSource,
+		settingsSource,
+		...(isSshProjectUri(context.cwd) ? { deferredResourceRefresh: true } : {}),
+	};
 }
 
 export function createDesktopSkillResourceRuntime(options: {

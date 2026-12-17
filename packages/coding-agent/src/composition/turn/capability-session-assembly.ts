@@ -110,6 +110,7 @@ export interface CodingAgentTurnCapabilityPromptOptions {
 	readonly runtimeSourceFactory?: (context: { readonly runtimeSkillPaths: readonly string[] }) => Promise<{
 		readonly resourceSource: CodingAgentPromptResourceSource;
 		readonly settingsSource: CodingAgentPromptSettingsSource;
+		readonly deferredResourceRefresh?: boolean;
 	}>;
 	readonly systemPromptOptionsResolver?: CodingAgentSystemPromptOptionsResolver;
 	readonly promptResourceResolver?: CodingAgentPromptResourceResolver;
@@ -562,7 +563,11 @@ async function createPromptRuntime(options: CodingAgentTurnCapabilitySessionAsse
 					runtimeSkillPaths: readPluginSkillPaths(options.activation.readAgentPlugins()),
 				});
 	const rawResourceSource = options.prompt.resourceSource ?? factorySources?.resourceSource;
-	const admittedResources = rawResourceSource ? new AdmittedPromptResources(rawResourceSource) : undefined;
+	const admittedResources = rawResourceSource
+		? new AdmittedPromptResources(rawResourceSource, {
+				deferredRefresh: factorySources?.deferredResourceRefresh === true,
+			})
+		: undefined;
 	const resourceSource = admittedResources
 		? selectAgentSkillSource(admittedResources.source, () => options.agentConfiguration.readAdmitted())
 		: undefined;
