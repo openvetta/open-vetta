@@ -10,6 +10,7 @@ import zhPet from "./locales/zh/pet.json";
 import zhProject from "./locales/zh/project.json";
 import zhSettings from "./locales/zh/settings.json";
 import zhSkills from "./locales/zh/skills.json";
+import zhSwarm from "./locales/zh/swarm.json";
 
 export const zhResources = {
 	common: zhCommon,
@@ -24,4 +25,5 @@ export const zhResources = {
 	"batch-tasks": zhBatchTasks,
 	automation: zhAutomation,
 	"agent-teams": zhAgentTeams,
+	swarm: zhSwarm,
 } as const;

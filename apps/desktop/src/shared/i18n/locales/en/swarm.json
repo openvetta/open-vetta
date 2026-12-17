@@ -1,0 +1,126 @@
+{
+	"state": {
+		"working": "Working",
+		"waiting": "Waiting",
+		"idle": "Idle",
+		"queued": "Queued",
+		"blocked": "Blocked",
+		"retired": "Retired",
+		"paused": "Paused"
+	},
+	"coordinator": {
+		"name": "Coordinator",
+		"thinking": "Thinking",
+		"standby": "Standing by"
+	},
+	"workerKind": {
+		"general": "General",
+		"readonly": "Read-only",
+		"verifier": "Verifier"
+	},
+	"view": {
+		"board": "Board",
+		"hive": "Hive"
+	},
+	"summary": {
+		"active": "{{workers}} workers · {{busy}} busy · {{cost}}",
+		"paused": "Paused · {{workers}} workers · all changes kept"
+	},
+	"retiredGroup_one": "Retired ({{count}})",
+	"retiredGroup_other": "Retired ({{count}})",
+	"intent": {
+		"question": "Asked",
+		"reply": "Replied",
+		"inform": "FYI"
+	},
+	"waitingDetail": "{{what}} · {{minutes}} min",
+	"retry": "Retry {{attempt}}/{{max}}",
+	"blocked": {
+		"conflict_one": "Sync conflict · {{count}} file",
+		"conflict_other": "Sync conflict · {{count}} files",
+		"requestFailed": "Request failed"
+	},
+	"todo": "Todo {{done}}/{{total}}",
+	"unlanded_one": "{{count}} file not landed",
+	"unlanded_other": "{{count}} files not landed",
+	"system": {
+		"landedVerified_one": "Coordinator landed @{{worker}}'s changes · {{count}} file · verified",
+		"landedVerified_other": "Coordinator landed @{{worker}}'s changes · {{count}} files · verified",
+		"landedUnverified_one": "Coordinator landed @{{worker}}'s changes · {{count}} file · not verified",
+		"landedUnverified_other": "Coordinator landed @{{worker}}'s changes · {{count}} files · not verified",
+		"discarded": "@{{worker}}'s changes were discarded; restore them from the landing log",
+		"retired": "@{{worker}} retired",
+		"conflict_one": "@{{worker}} hit a sync conflict · {{count}} file",
+		"conflict_other": "@{{worker}} hit a sync conflict · {{count}} files"
+	},
+	"board": {
+		"newPosts_one": "{{count}} new post",
+		"newPosts_other": "{{count}} new posts",
+		"showMore": "Show more",
+		"showLess": "Show less",
+		"empty": "No posts yet"
+	},
+	"hive": {
+		"openRecordHint": "Click again to open the conversation"
+	},
+	"endSwarm": "End swarm",
+	"a11y": {
+		"bee": "{{name}}, {{state}}",
+		"beeDetail": "{{name}}, {{state}}: {{detail}}"
+	},
+	"card": {
+		"busy_one": "{{count}} busy",
+		"busy_other": "{{count}} busy",
+		"blocked_one": "{{count}} blocked",
+		"blocked_other": "{{count}} blocked",
+		"unlanded_one": "{{count}} not landed",
+		"unlanded_other": "{{count}} not landed",
+		"more": "+{{count}}",
+		"excludesExternal": "Excludes external agents",
+		"open": "Open the swarm panel"
+	},
+	"reply": {
+		"title": "{{name}} replied",
+		"instruction": "You asked:",
+		"openRecord": "View record"
+	},
+	"stage": {
+		"end": {
+			"eyebrow": "End swarm",
+			"tag": "Changes kept",
+			"title_one": "{{count}} worker has changes that have not landed",
+			"title_other": "{{count}} workers have changes that have not landed",
+			"description": "Landing writes the changes into your folder as uncommitted edits. Discarded changes are snapshotted first, so you can restore them from the landing log.",
+			"files_one": "{{count}} file",
+			"files_other": "{{count}} files",
+			"landAll": "Land all",
+			"reviewEach": "Review each",
+			"discardAll": "Discard all",
+			"keepRunning": "Not yet",
+			"close": "Close"
+		},
+		"restart": {
+			"eyebrow": "Swarm paused",
+			"tag": "Interrupted by restart",
+			"title": "The swarm was interrupted by a restart",
+			"unfinished_one": "{{count}} worker did not finish",
+			"unfinished_other": "{{count}} workers did not finish",
+			"description": "Vetta does not start it again by itself, so nothing is spent while you are away. Continue picks up the unfinished work; all changes are kept.",
+			"continue": "Continue",
+			"end": "End swarm",
+			"later": "Later",
+			"close": "Close"
+		},
+		"spend": {
+			"eyebrow": "Swarm paused",
+			"tag": "Spending limit",
+			"title": "The swarm reached your spending limit",
+			"description": "The swarm is paused and all changes are kept. Send the coordinator another message to continue.",
+			"spent": "Spent",
+			"limit": "Limit",
+			"acknowledge": "Got it",
+			"end": "End swarm",
+			"close": "Close"
+		}
+	}
+}

@@ -1,0 +1,113 @@
+{
+	"state": {
+		"working": "工作中",
+		"waiting": "等待中",
+		"idle": "空闲",
+		"queued": "排队中",
+		"blocked": "受阻",
+		"retired": "已退役",
+		"paused": "已暂停"
+	},
+	"coordinator": {
+		"name": "协调者",
+		"thinking": "思考中",
+		"standby": "待命"
+	},
+	"workerKind": {
+		"general": "通用",
+		"readonly": "只读",
+		"verifier": "核实者"
+	},
+	"view": {
+		"board": "留言板",
+		"hive": "蜂巢"
+	},
+	"summary": {
+		"active": "{{workers}} 个工蜂 · {{busy}} 个在忙 · {{cost}}",
+		"paused": "已暂停 · {{workers}} 个工蜂 · 改动都还在"
+	},
+	"retiredGroup_other": "已退役 {{count}}",
+	"intent": {
+		"question": "问",
+		"reply": "回复",
+		"inform": "告知"
+	},
+	"waitingDetail": "{{what}} · {{minutes}} 分",
+	"retry": "重试 {{attempt}}/{{max}}",
+	"blocked": {
+		"conflict_other": "同步冲突 · {{count}} 个文件",
+		"requestFailed": "请求失败"
+	},
+	"todo": "待办 {{done}}/{{total}}",
+	"unlanded_other": "{{count}} 个文件未落地",
+	"system": {
+		"landedVerified_other": "协调者落地了 @{{worker}} 的改动 · {{count}} 个文件 · 已核实",
+		"landedUnverified_other": "协调者落地了 @{{worker}} 的改动 · {{count}} 个文件 · 未核实",
+		"discarded": "@{{worker}} 的改动已丢弃，可在落地记录中恢复",
+		"retired": "@{{worker}} 已退役",
+		"conflict_other": "@{{worker}} 同步冲突 · {{count}} 个文件"
+	},
+	"board": {
+		"newPosts_other": "{{count}} 条新消息",
+		"showMore": "展开",
+		"showLess": "收起",
+		"empty": "还没有帖子"
+	},
+	"hive": {
+		"openRecordHint": "再点一次打开对话"
+	},
+	"endSwarm": "结束蜂群",
+	"a11y": {
+		"bee": "{{name}}，{{state}}",
+		"beeDetail": "{{name}}，{{state}}：{{detail}}"
+	},
+	"card": {
+		"busy_other": "{{count}} 个在忙",
+		"blocked_other": "{{count}} 个受阻",
+		"unlanded_other": "{{count}} 处未落地",
+		"more": "+{{count}}",
+		"excludesExternal": "不含外部 agent 的费用",
+		"open": "打开蜂群面板"
+	},
+	"reply": {
+		"title": "{{name}} 回复",
+		"instruction": "你的指示：",
+		"openRecord": "查看记录"
+	},
+	"stage": {
+		"end": {
+			"eyebrow": "结束蜂群",
+			"tag": "改动都还在",
+			"title_other": "{{count}} 个工蜂还有改动没落地",
+			"description": "落地会把改动写进你的工作目录，成为未提交的改动。丢弃前会先存快照，之后可以在落地记录里恢复。",
+			"files_other": "{{count}} 个文件",
+			"landAll": "全部落地",
+			"reviewEach": "逐个看",
+			"discardAll": "全部丢弃",
+			"keepRunning": "先不结束",
+			"close": "关闭"
+		},
+		"restart": {
+			"eyebrow": "蜂群已暂停",
+			"tag": "重启时中断",
+			"title": "蜂群在重启时中断了",
+			"unfinished_other": "{{count}} 个工蜂没做完",
+			"description": "Vetta 不会自己重新开动，免得在你不在时花钱。继续会从没做完的地方接着做，改动都还在。",
+			"continue": "继续",
+			"end": "结束蜂群",
+			"later": "稍后再说",
+			"close": "关闭"
+		},
+		"spend": {
+			"eyebrow": "蜂群已暂停",
+			"tag": "花费暂停线",
+			"title": "已到花费暂停线",
+			"description": "蜂群已经暂停，改动都还在。给协调者发下一条消息就会继续。",
+			"spent": "已花费",
+			"limit": "暂停线",
+			"acknowledge": "知道了",
+			"end": "结束蜂群",
+			"close": "关闭"
+		}
+	}
+}

@@ -12,6 +12,7 @@ import type pet from "@/shared/i18n/locales/zh/pet.json";
 import type project from "@/shared/i18n/locales/zh/project.json";
 import type settings from "@/shared/i18n/locales/zh/settings.json";
 import type skills from "@/shared/i18n/locales/zh/skills.json";
+import type swarm from "@/shared/i18n/locales/zh/swarm.json";
 
 declare module "i18next" {
 	interface CustomTypeOptions {
@@ -29,6 +30,7 @@ declare module "i18next" {
 			"batch-tasks": typeof batchTasks;
 			automation: typeof automation;
 			"agent-teams": typeof agentTeams;
+			swarm: typeof swarm;
 		};
 	}
 }
