@@ -6,6 +6,7 @@ import {
 	contextCompactionEligibilityAtom,
 	contextUsageAtom,
 	conversationFeedAtom,
+	createSubagentsPublisher,
 	goalStateBySessionAtom,
 	isCompactingAtom,
 	isReloadingMcpAtom,
@@ -13,7 +14,6 @@ import {
 	modelImageInputNoticeBySessionAtom,
 	planModeStateBySessionAtom,
 	retryProgressAtom,
-	subagentsBySessionAtom,
 	todoItemsBySessionAtom,
 } from "@shared/store/atoms";
 import {
@@ -72,12 +72,12 @@ export function useSessionStateEvents({ activeSessionRef, syncDurableHistory }: 
 	const setIsCompacting = useSetAtom(isCompactingAtom);
 	const setIsReloadingMcp = useSetAtom(isReloadingMcpAtom);
 	const setBackgroundTasks = useSetAtom(backgroundTasksBySessionAtom);
-	const setSubagents = useSetAtom(subagentsBySessionAtom);
+	const store = useStore();
+	const publishSubagents = useMemo(() => createSubagentsPublisher(store), [store]);
 	const setActiveToolNames = useSetAtom(activeToolNamesAtom);
 	const setTodoItems = useSetAtom(todoItemsBySessionAtom);
 	const setPlanModeStates = useSetAtom(planModeStateBySessionAtom);
 	const setGoalStates = useSetAtom(goalStateBySessionAtom);
-	const store = useStore();
 	const publishSwarm = useMemo(
 		() =>
 			createSwarmPublisher(store, {
@@ -105,7 +105,7 @@ export function useSessionStateEvents({ activeSessionRef, syncDurableHistory }: 
 			}
 			const subagents = readCodingAgentSubagentsObservation(event);
 			if (subagents) {
-				setSubagents((previous) => withSessionEntry(previous, runtimeId, subagents));
+				publishSubagents(runtimeId, subagents);
 				return;
 			}
 			const swarmView = readCodingAgentSwarmViewObservation(event);
@@ -137,12 +137,12 @@ export function useSessionStateEvents({ activeSessionRef, syncDurableHistory }: 
 			if (todoItems) setTodoItems((previous) => withSessionEntry(previous, runtimeId, todoItems));
 		},
 		[
+			publishSubagents,
 			publishSwarm,
 			setBackgroundTasks,
 			setGoalStates,
 			setIsReloadingMcp,
 			setPlanModeStates,
-			setSubagents,
 			setTodoItems,
 		],
 	);

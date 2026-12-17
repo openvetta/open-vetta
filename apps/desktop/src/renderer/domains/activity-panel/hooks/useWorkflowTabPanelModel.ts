@@ -7,11 +7,11 @@ import {
 	isWorkflowTask,
 	type SubagentTask,
 	selectedWorkflowIdAtom,
-	subagentsBySessionAtom,
+	useSubagentsBySession,
 	workflowDisplayName,
 } from "@shared/store/atoms";
 import type { WorkflowSwitcherItem } from "@vetta-org/theme-ui/activity";
-import { useAtom, useAtomValue } from "jotai";
+import { useAtom } from "jotai";
 import { useCallback, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useSessionHistoryViewer } from "../../conversation/hooks/useSessionHistoryViewer";
@@ -32,7 +32,7 @@ export interface WorkflowTabPanelModel {
 export function useWorkflowTabPanelModel(): WorkflowTabPanelModel {
 	const { t } = useTranslation("chat");
 	const runtimeIds = useActivityRuntimeIds();
-	const subagentsMap = useAtomValue(subagentsBySessionAtom);
+	const subagentsMap = useSubagentsBySession(runtimeIds);
 	const [selectedId, setSelectedId] = useAtom(selectedWorkflowIdAtom);
 
 	// Workspaces that aggregate several runtimes (Team) need each workflow's owning

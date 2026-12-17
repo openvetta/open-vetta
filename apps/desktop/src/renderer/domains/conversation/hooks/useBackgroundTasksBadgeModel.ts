@@ -7,7 +7,7 @@ import {
 	getSubagentsForSession,
 	isSubagentActive,
 	isWorkflowTask,
-	subagentsBySessionAtom,
+	useSubagentsBySession,
 } from "@shared/store/atoms";
 import { useAtomValue, useSetAtom } from "jotai";
 import { useCallback, useMemo } from "react";
@@ -26,7 +26,7 @@ export function useBackgroundTasksBadgeModel(
 ): BackgroundTasksBadgeModel {
 	const { t } = useTranslation("chat");
 	const tasksMap = useAtomValue(backgroundTasksBySessionAtom);
-	const subagentsMap = useAtomValue(subagentsBySessionAtom);
+	const subagentsMap = useSubagentsBySession(runtimeIds);
 	const setPanelOpen = useSetAtom(activityPanelOpenAtom);
 	const setTabByProject = useSetAtom(activityPanelTabByProjectAtom);
 
