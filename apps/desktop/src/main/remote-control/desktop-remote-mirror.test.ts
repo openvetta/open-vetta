@@ -1,4 +1,5 @@
 import type { Message } from "@vetta/ai";
+import { CODING_AGENT_WORK_STOP_ALL } from "@vetta/coding-agent/session-extensions";
 import type {
 	RemoteEventName,
 	RemoteRequest,
@@ -97,6 +98,25 @@ class FakeRuntime implements RemoteMirrorRuntime {
 	}
 	async abort(sessionId: string): Promise<void> {
 		this.aborted.push(sessionId);
+	}
+	/** Session extension endpoints the runtime answers, by token id, per session. */
+	readonly extensions = new Map<string, Map<string, (input: unknown) => unknown>>();
+	answer(sessionId: string, token: { readonly id: string }, handle: (input: unknown) => unknown): void {
+		const endpoints = this.extensions.get(sessionId) ?? new Map();
+		endpoints.set(token.id, handle);
+		this.extensions.set(sessionId, endpoints);
+	}
+	hasSessionExtension(sessionId: string, token: { readonly id: string }): boolean {
+		return this.extensions.get(sessionId)?.has(token.id) ?? false;
+	}
+	async invokeSessionExtension<Input, Output>(
+		sessionId: string,
+		token: { readonly id: string },
+		input: Input,
+	): Promise<Output> {
+		const handle = this.extensions.get(sessionId)?.get(token.id);
+		if (!handle) throw new Error(`no endpoint ${token.id}`);
+		return handle(input) as Output;
 	}
 	readSessionAvailableModels() {
 		return [
@@ -586,6 +606,22 @@ describe("DesktopRemoteMirror", () => {
 
 		await request("session.abort", undefined, key);
 		expect(runtime.aborted).toEqual(["rt-work"]);
+		mirror.stop();
+	});
+
+	it("stops the work a turn spawned along with the turn, as the desktop's stop button does", async () => {
+		const { mirror, request, runtime } = harness();
+		await mirror.start();
+		await request("session.list");
+		const key = keyForPath(PROJECT_PATH);
+		await request("session.open", undefined, key);
+		let stopped = 0;
+		runtime.answer("rt-work", CODING_AGENT_WORK_STOP_ALL, () => ++stopped);
+
+		await request("session.abort", undefined, key);
+
+		expect(runtime.aborted).toEqual(["rt-work"]);
+		expect(stopped).toBe(1);
 		mirror.stop();
 	});
 

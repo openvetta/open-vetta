@@ -23,6 +23,7 @@ import type {
 	HistoryEntry,
 	PromptAttachmentRef,
 	PromptRequest,
+	RuntimeHost,
 	SessionEvent,
 	SessionStateSnapshot,
 	SettingsPatch,
@@ -30,6 +31,7 @@ import type {
 import { prepareInputPrompt } from "../../renderer/shared/lib/input-tokens/prepare.js";
 import type { DesktopSessionHistoryInfo } from "../../shared/session-access.js";
 import type { SharedSpaceData } from "../../shared/spaces-ipc.js";
+import { stopSessionBackgroundWork } from "../agent-runtime/stop-session-work.js";
 import type {
 	DesktopConversationService,
 	DesktopConversationSession,
@@ -58,7 +60,7 @@ import {
 	toTranscript,
 } from "./remote-transcript.js";
 
-export interface RemoteMirrorRuntime {
+export interface RemoteMirrorRuntime extends Pick<RuntimeHost, "hasSessionExtension" | "invokeSessionExtension"> {
 	getState(sessionId: string): SessionStateSnapshot;
 	subscribe(sessionId: string, handler: (event: SessionEvent) => void): () => void;
 	getMessages(sessionId: string): Message[];
@@ -381,7 +383,14 @@ export class DesktopRemoteMirror {
 			}
 			case "session.abort": {
 				const handle = this.requireHandle(request.sessionId);
-				if (handle.sessionId) await this.options.runtime.abort(handle.sessionId);
+				const sessionId = handle.sessionId;
+				// The same stop as the desktop's button: subagents, workflows and a swarm stop with the turn.
+				if (sessionId) {
+					await Promise.allSettled([
+						this.options.runtime.abort(sessionId),
+						stopSessionBackgroundWork(this.options.runtime, sessionId),
+					]);
+				}
 				return { aborted: true };
 			}
 			case "session.resume":
