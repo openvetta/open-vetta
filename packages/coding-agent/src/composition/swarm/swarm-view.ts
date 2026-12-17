@@ -1,0 +1,111 @@
+import {
+	hasUnlandedChanges,
+	isVerified,
+	type Member,
+	type Post,
+	type SwarmState,
+	swarmUsage,
+	userVisibleState,
+} from "@vetta/runtime-swarm";
+import type {
+	CodingAgentSwarmMemberCopy,
+	CodingAgentSwarmMemberView,
+	CodingAgentSwarmView,
+} from "./swarm-session-extension-contract.js";
+
+/** The UI's whole view of a swarm; null when there is none or it ended. */
+export function projectSwarmView(state: SwarmState): CodingAgentSwarmView | null {
+	const swarm = state.swarm;
+	if (!swarm || swarm.phase.kind === "ended") return null;
+	return {
+		swarmId: swarm.id,
+		phase: swarm.phase,
+		coordinator: swarm.coordinator,
+		members: [...state.members.values()].map((member) => projectMember(state, member)),
+		costTotal: swarmUsage(state).costTotal,
+		lastPostSeq: state.posts.at(-1)?.seq ?? 0,
+		landings: [...state.landings.values()],
+	};
+}
+
+function projectMember(state: SwarmState, member: Member): CodingAgentSwarmMemberView {
+	const phase = state.swarm?.phase ?? { kind: "running" };
+	return {
+		name: member.name,
+		kind: member.kind,
+		title: member.title,
+		colorIndex: member.colorIndex,
+		hiveSlot: member.hiveSlot,
+		state: userVisibleState(member, phase),
+		unlandedChanges: hasUnlandedChanges(member),
+		verified: isVerified(state, member),
+		todoProgress: member.todoProgress,
+		costTotal: member.usage.costTotal,
+		model: member.model,
+		sessionFile: member.session?.file ?? null,
+		workingCopy: projectCopy(member),
+		spawnedAt: member.spawnedAt,
+	};
+}
+
+function projectCopy(member: Member): CodingAgentSwarmMemberCopy | null {
+	const copy = member.workingCopy;
+	if (!copy) return null;
+	return copy.kind === "copy" ? { kind: "copy", copyKind: copy.copyKind } : { kind: "claims", paths: copy.paths };
+}
+
+export interface SwarmViewPublisherOptions {
+	readonly publishView: (view: CodingAgentSwarmView | null) => void;
+	readonly publishPosts: (posts: readonly Post[]) => void;
+	/** How long changes gather before one push; about a frame. */
+	readonly delayMs?: number;
+}
+
+/**
+ * Pushes the view whole and the board as increments, coalescing every change made within one
+ * frame into one push of each.
+ */
+export class SwarmViewPublisher {
+	private timer: ReturnType<typeof setTimeout> | undefined;
+	private latest: SwarmState | undefined;
+	private lastView = "";
+	private lastSeq = 0;
+	private swarmId: string | undefined;
+
+	constructor(private readonly options: SwarmViewPublisherOptions) {}
+
+	/** Starts from a state the UI can read on its own (a restored session), without pushing it. */
+	reset(state: SwarmState): void {
+		this.swarmId = state.swarm?.id;
+		this.lastSeq = state.posts.at(-1)?.seq ?? 0;
+		this.lastView = JSON.stringify(projectSwarmView(state));
+	}
+
+	changed(state: SwarmState): void {
+		this.latest = state;
+		this.timer ??= setTimeout(() => this.flush(), this.options.delayMs ?? 16);
+	}
+
+	flush(): void {
+		if (this.timer) clearTimeout(this.timer);
+		this.timer = undefined;
+		const state = this.latest;
+		this.latest = undefined;
+		if (!state) return;
+		if (state.swarm?.id !== this.swarmId) {
+			this.swarmId = state.swarm?.id;
+			this.lastSeq = 0;
+		}
+		const view = projectSwarmView(state);
+		const serialized = JSON.stringify(view);
+		if (serialized !== this.lastView) {
+			this.lastView = serialized;
+			this.options.publishView(view);
+		}
+		const fresh = state.posts.filter((post) => post.seq > this.lastSeq);
+		if (fresh.length > 0) {
+			this.lastSeq = fresh.at(-1)?.seq ?? this.lastSeq;
+			this.options.publishPosts(fresh);
+		}
+	}
+}

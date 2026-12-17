@@ -43,7 +43,7 @@ import { CodingAgentSessionConfigurationState } from "../../host/session-configu
 import { createCodingAgentSessionProfileStateExtension } from "../../host/session-configuration/session-profile-state-extension.js";
 import { type CodingAgentMemoryRolloverRuntime, createCodingAgentMemoryRuntimeFeature } from "../../memory/index.js";
 import { createCodingAgentPluginConfigurationSessionExtension } from "../../plugins/runtime/plugin-configuration-session-extension.js";
-import type { ConversationScenario } from "../../profiles/index.js";
+import { type ConversationScenario, shouldEnableCodingAgentSwarm } from "../../profiles/index.js";
 import type {
 	CodingAgentPluginMcpRuntime,
 	CodingAgentPluginRuntimeSource,
@@ -53,6 +53,7 @@ import type {
 import type { CodingAgentRuntimeSessionOptions } from "../contracts/index.js";
 import type { CodingAgentSessionResourceIndexes } from "../session-lifecycle/resource-lifecycle.js";
 import { createCodingAgentSubagentSessionExtension } from "../subagent/subagent-session-extension.js";
+import { createCodingAgentSwarmSessionExtension } from "../swarm/swarm-session-extension.js";
 import type { CodingAgentMcpSessionCoordinator } from "../tool-surface/mcp-session-coordinator.js";
 import type { CodingToolsRuntimeComposition } from "../tool-surface/runtime-tools-composition.js";
 import {
@@ -212,6 +213,9 @@ export async function createCodingAgentSessionPeripheralAssembly(
 					}),
 			}),
 			...(profile.enableSubagents === true ? [createCodingAgentSubagentSessionExtension()] : []),
+			...(shouldEnableCodingAgentSwarm(options.scenario, sessionOptions.swarm)
+				? [createCodingAgentSwarmSessionExtension()]
+				: []),
 			...(additionalExtensions ?? []),
 		],
 	});

@@ -1,0 +1,84 @@
+import type { DeliveryIntent, LandingOutcome, Participant, Post } from "@vetta/runtime-swarm";
+import { postAuthor, postText } from "@vetta/runtime-swarm";
+
+/** What the models read from the swarm: tool results and the nudges that start a worker turn. */
+
+/** A worker turn that starts with nothing new delivered: a resumed or retried turn. */
+export const CONTINUE_TEXT = "Continue with your current work.";
+export const RESUME_TEXT = "Your last turn was cut short. Pick up where you left off.";
+export const RETRY_TEXT = "Your last model request failed. Continue with your current work.";
+export const NO_REPLY_TEXT = "(The worker ended its turn without a reply.)";
+
+export interface SpawnedWorker {
+	readonly name: string;
+	readonly kind: string;
+	readonly state: string;
+	readonly workingCopy: "copy" | "claims" | "none";
+	readonly briefSeq: number;
+}
+
+export function spawnedText(spawned: readonly SpawnedWorker[]): string {
+	const claims = spawned.filter((worker) => worker.workingCopy === "claims").map((worker) => `@${worker.name}`);
+	return [
+		`Spawned ${spawned.map((worker) => `@${worker.name}`).join(", ")}. Their replies reach you as board posts; end your turn to wait for them.`,
+		...(claims.length
+			? [
+					`No working copy could be made here, so ${claims.join(", ")} write the shared directory under write claims: there is no isolation between them.`,
+				]
+			: []),
+		JSON.stringify(spawned),
+	].join("\n");
+}
+
+export function landingText(name: string, outcome: LandingOutcome, verified: boolean): string {
+	switch (outcome.status) {
+		case "landed":
+			if (!outcome.landingId) return `@${name} had no changes to land.`;
+			return `Landed ${outcome.files.length} files from @${name}${verified ? "" : " (not verified)"}: ${outcome.files.join(", ")}. Landing ${outcome.landingId}.`;
+		case "conflicted":
+			return `Syncing @${name}'s copy with your directory hit conflicts in ${outcome.files.join(", ")}. Nothing landed; @${name} was asked to resolve them. Land again after it replies.`;
+		case "retry":
+			return `The user changed ${outcome.files.join(", ")} while @${name}'s changes were landing. Nothing was written; call swarm_land again.`;
+	}
+}
+
+export function postedText(
+	seq: number,
+	deliveries: readonly { readonly recipient: Participant; readonly intent: DeliveryIntent }[],
+	intent: DeliveryIntent,
+): string {
+	const lowered = deliveries.filter((delivery) => delivery.intent !== intent);
+	return [
+		`Posted #${seq} to ${deliveries.map(({ recipient }) => `@${recipient}`).join(", ")}.`,
+		...(lowered.length
+			? [
+					`${lowered.map(({ recipient }) => `@${recipient}`).join(", ")} asked you for the work you are on, so they get it as an inform.`,
+				]
+			: []),
+	].join(" ");
+}
+
+export function boardPageText(page: { readonly posts: readonly Post[]; readonly hasMore: boolean }): string {
+	if (page.posts.length === 0) return "No posts match.";
+	return [
+		...page.posts.map((post) => `#${post.seq} ${describeAuthor(post)} → ${post.to.join(", ")}\n${postText(post)}`),
+		...(page.hasMore ? ["(More posts match; narrow the query or page with afterSeq.)"] : []),
+	].join("\n\n");
+}
+
+function describeAuthor(post: Post): string {
+	const author = postAuthor(post);
+	const label = author === "system" || author === "user" ? author : `@${author}`;
+	const kind =
+		post.source === "model" ? post.intent : post.source === "auto-reply" ? `reply (${post.outcome})` : "notice";
+	return `${label} [${kind}]`;
+}
+
+/** A kernel error as the model reads it: its kind, then its facts. */
+export function describeError(error: { readonly kind: string } & Record<string, unknown>): string {
+	const { kind, ...facts } = error;
+	const detail = Object.entries(facts)
+		.map(([key, value]) => `${key}: ${Array.isArray(value) ? value.join(", ") : String(value)}`)
+		.join("; ");
+	return detail ? `${kind} (${detail})` : kind;
+}

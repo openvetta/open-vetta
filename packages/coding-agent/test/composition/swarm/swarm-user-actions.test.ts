@@ -1,0 +1,242 @@
+import { access, readdir } from "node:fs/promises";
+import { join } from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+import {
+	CODING_AGENT_SWARM_DIRECT_MESSAGE,
+	CODING_AGENT_SWARM_READ_VIEW,
+	CODING_AGENT_SWARM_RESUME_AFTER_RESTART,
+	type CodingAgentSwarmView,
+} from "../../../src/composition/swarm/swarm-session-extension-contract.js";
+import { CODING_AGENT_WORK_STOP_ALL } from "../../../src/execution/background/background-work-session-extension-contract.js";
+import {
+	assistantTurns,
+	contextText,
+	createSwarmHarness,
+	lastMessage,
+	type ModelCall,
+	type ScriptedTurn,
+	type SwarmHarness,
+} from "./swarm-harness.js";
+
+const harnesses: SwarmHarness[] = [];
+afterEach(async () => {
+	for (const harness of harnesses.splice(0)) await harness.dispose();
+});
+
+const LONG = 60_000;
+
+/** The coordinator spawns the given general workers once, then waits; workers follow `worker`. */
+function swarmScript(names: readonly string[], worker: (call: ModelCall, name: string) => ScriptedTurn) {
+	return (call: ModelCall): ScriptedTurn => {
+		if (call.speaker.kind === "worker") return worker(call, call.speaker.name);
+		if (lastMessage(call.context)?.role === "toolResult" || contextText(call.context).includes("Spawned @")) {
+			return { text: "Waiting for the workers." };
+		}
+		return {
+			toolCalls: [
+				{
+					id: "spawn",
+					name: "swarm_spawn",
+					arguments: { workers: names.map((name) => ({ name, kind: "general", brief: `Brief for ${name}.` })) },
+				},
+			],
+		};
+	};
+}
+
+/** Writes its file on the first turn, then takes far longer than any test on the next. */
+function writeThenStall(call: ModelCall, name: string): ScriptedTurn {
+	const turns = assistantTurns(call.context);
+	if (turns === 0) {
+		return { toolCalls: [{ id: `w-${name}`, name: "write", arguments: { path: `${name}.txt`, content: name } }] };
+	}
+	if (lastMessage(call.context)?.role === "toolResult" && turns === 1) return { text: "still going", delayMs: LONG };
+	return { text: `${name} replied` };
+}
+
+function member(harness: SwarmHarness, name: string) {
+	return harness.latestView()?.members.find((entry) => entry.name === name);
+}
+
+async function readView(harness: SwarmHarness): Promise<CodingAgentSwarmView | null> {
+	return await harness.session.invokeExtension(CODING_AGENT_SWARM_READ_VIEW, undefined);
+}
+
+async function findFile(root: string, name: string): Promise<boolean> {
+	const entries = await readdir(root, { recursive: true, withFileTypes: true }).catch(() => []);
+	return entries.some((entry) => entry.isFile() && entry.name === name);
+}
+
+describe("the coordinator while workers live", () => {
+	it("refuses a write in the same turn that spawned the first worker", { timeout: 30_000 }, async () => {
+		let spawned = false;
+		const harness = await createSwarmHarness({
+			script: (call) => {
+				if (call.speaker.kind === "worker") return { text: "done" };
+				if (spawned) return { text: "ok" };
+				spawned = true;
+				// One assistant message: the gate must already hold for the second call.
+				return {
+					toolCalls: [
+						{
+							id: "spawn",
+							name: "swarm_spawn",
+							arguments: { workers: [{ name: "alpha", kind: "readonly", brief: "Look around." }] },
+						},
+						{ id: "write", name: "write", arguments: { path: "coordinator.txt", content: "no" } },
+					],
+				};
+			},
+		});
+		harnesses.push(harness);
+		await harness.session.prompt("Go.");
+		const results = harness.session.readMessages().filter((message) => message.role === "toolResult");
+		const spawn = results.find((message) => message.role === "toolResult" && message.toolName === "swarm_spawn");
+		const write = results.find((message) => message.role === "toolResult" && message.toolName === "write");
+		expect(spawn?.role === "toolResult" && spawn.isError).toBe(false);
+		expect(write?.role === "toolResult" && write.isError).toBe(true);
+		expect(JSON.stringify(write?.content)).toMatch(/swarm|coordinator/i);
+		await expect(access(join(harness.workspace, "coordinator.txt"))).rejects.toThrow();
+	});
+});
+
+describe("user actions on a running swarm", () => {
+	it("stop pauses the swarm and keeps the work; the next message resumes it", { timeout: 30_000 }, async () => {
+		const harness = await createSwarmHarness({ script: swarmScript(["alpha"], writeThenStall) });
+		harnesses.push(harness);
+		await harness.session.prompt("Go.");
+		await harness.until(
+			() => harness.calls.some(({ speaker, context }) => speaker.kind === "worker" && assistantTurns(context) === 1),
+			"the worker to stall mid-turn",
+		);
+
+		await harness.session.invokeExtension(CODING_AGENT_WORK_STOP_ALL, undefined);
+		await harness.until(() => harness.latestView()?.phase.kind === "paused", "the pause");
+		expect(harness.latestView()?.phase).toMatchObject({ kind: "paused", reason: "user-stop" });
+		expect(member(harness, "alpha")?.state).toEqual({ kind: "paused", unfinishedTurn: true });
+		// Nothing retired, nothing discarded: the copy still holds the file.
+		expect(await findFile(join(harness.root, "copies"), "alpha.txt")).toBe(true);
+
+		await harness.session.prompt("Carry on with something else.");
+		await harness.until(() => harness.latestView()?.phase.kind === "running", "the resume");
+		expect(member(harness, "alpha")?.state.kind).not.toBe("retired");
+	});
+
+	it(
+		"reopens a session from its records with the swarm paused until the user continues",
+		{ timeout: 30_000 },
+		async () => {
+			const harness = await createSwarmHarness({ script: swarmScript(["alpha"], writeThenStall) });
+			harnesses.push(harness);
+			await harness.session.prompt("Go.");
+			await harness.until(
+				() =>
+					harness.calls.some(({ speaker, context }) => speaker.kind === "worker" && assistantTurns(context) === 1),
+				"the worker to stall mid-turn",
+			);
+			const before = await readView(harness);
+
+			await harness.reopen();
+			const restored = await readView(harness);
+			expect(restored?.swarmId).toBe(before?.swarmId);
+			expect(restored?.lastPostSeq).toBe(before?.lastPostSeq);
+			expect(restored?.phase).toMatchObject({ kind: "paused", reason: "app-restart" });
+			expect(restored?.members.map(({ name, state }) => [name, state])).toEqual([
+				["alpha", { kind: "paused", unfinishedTurn: true }],
+			]);
+
+			const callsBefore = harness.calls.length;
+			expect(
+				await harness.session.invokeExtension(CODING_AGENT_SWARM_RESUME_AFTER_RESTART, { decision: "continue" }),
+			).toEqual({ ok: true });
+			// The worker's unfinished turn is picked back up in its reopened session.
+			await harness.until(
+				() => harness.calls.slice(callsBefore).some(({ speaker }) => speaker.kind === "worker"),
+				"the worker to resume",
+			);
+			const resumed = harness.calls.slice(callsBefore).find(({ speaker }) => speaker.kind === "worker");
+			expect(contextText(resumed?.context ?? { messages: [] })).toContain("Brief for alpha.");
+		},
+	);
+});
+
+describe("a direct message from the user to a worker", () => {
+	it("wakes a worker on standby with the user's words", { timeout: 30_000 }, async () => {
+		const harness = await createSwarmHarness({
+			script: swarmScript(["alpha"], (call, name) =>
+				contextText(call.context).includes("CHECK-THE-TESTS") ? { text: "checked" } : { text: `${name} idle` },
+			),
+		});
+		harnesses.push(harness);
+		await harness.session.prompt("Go.");
+		await harness.until(() => member(harness, "alpha")?.state.kind === "idle", "the worker to stand by");
+
+		expect(
+			await harness.session.invokeExtension(CODING_AGENT_SWARM_DIRECT_MESSAGE, {
+				worker: "alpha",
+				text: "CHECK-THE-TESTS",
+			}),
+		).toEqual({ ok: true });
+		await harness.until(
+			() =>
+				harness.calls.some(
+					({ speaker, context }) => speaker.kind === "worker" && contextText(context).includes("CHECK-THE-TESTS"),
+				),
+			"the worker to hear it",
+		);
+		// The coordinator learns of it on the board.
+		await harness.until(() => harness.posts.some((post) => post.source === "user-directive"), "the directive post");
+	});
+
+	it("steers a working worker into its current turn", { timeout: 30_000 }, async () => {
+		let steered = false;
+		const harness = await createSwarmHarness({
+			script: swarmScript(["alpha"], (call) => {
+				const text = contextText(call.context);
+				if (text.includes("STEER-NOW")) {
+					steered = true;
+					return { text: "steered" };
+				}
+				if (assistantTurns(call.context) === 0) {
+					return {
+						toolCalls: [{ id: "slow", name: "bash", arguments: { command: "sleep 1" } }],
+					};
+				}
+				return { text: "finished without hearing" };
+			}),
+		});
+		harnesses.push(harness);
+		await harness.session.prompt("Go.");
+		await harness.until(() => member(harness, "alpha")?.state.kind === "working", "the worker to start");
+		await harness.until(
+			() => harness.calls.some(({ speaker }) => speaker.kind === "worker"),
+			"the worker's first model call",
+		);
+		expect(
+			await harness.session.invokeExtension(CODING_AGENT_SWARM_DIRECT_MESSAGE, {
+				worker: "alpha",
+				text: "STEER-NOW",
+			}),
+		).toEqual({ ok: true });
+		await harness.until(() => steered, "the steer to reach the worker's turn");
+		// One turn took it in: the worker did not need a second wake for it.
+		const workerCalls = harness.calls.filter(({ speaker }) => speaker.kind === "worker");
+		expect(workerCalls.filter(({ context }) => assistantTurns(context) === 0)).toHaveLength(1);
+	});
+
+	it("is refused while the swarm is paused", { timeout: 30_000 }, async () => {
+		const harness = await createSwarmHarness({ script: swarmScript(["alpha"], writeThenStall) });
+		harnesses.push(harness);
+		await harness.session.prompt("Go.");
+		await harness.until(() => member(harness, "alpha") !== undefined, "the worker");
+		await harness.session.invokeExtension(CODING_AGENT_WORK_STOP_ALL, undefined);
+		await harness.until(() => harness.latestView()?.phase.kind === "paused", "the pause");
+
+		const result = await harness.session.invokeExtension(CODING_AGENT_SWARM_DIRECT_MESSAGE, {
+			worker: "alpha",
+			text: "hello",
+		});
+		expect(result.ok).toBe(false);
+		expect(result.ok ? "" : result.error).toMatch(/paused/);
+	});
+});

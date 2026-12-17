@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import type { Message } from "@vetta/ai";
 import { createEcosystemHookRuntime, type EcosystemHookRuntime } from "@vetta/ecosystem-adapter";
 import {
@@ -6,6 +7,10 @@ import {
 	type RuntimeObservationPublisher,
 	type RuntimeResourceContext,
 } from "@vetta/runtime-core";
+import {
+	type SessionExtensionObservationToken,
+	sessionExtensionObservation,
+} from "@vetta/runtime-core/session-extensions";
 import type { CodingAgentRuntimeModelAdapter } from "../../adapters/runtime-core/model-runtime-adapter.js";
 import { allowsAgentResource } from "../../agent-configuration/resource-selection.js";
 import { AGENT_SESSION_CONFIGURATION } from "../../agent-configuration/session-configuration-extension.js";
@@ -24,6 +29,7 @@ import type { CodingAgentContextRuntime } from "../../runtime-contracts/index.js
 import { getCodingAgentOcrExecutionGate } from "../../tool-policy/ocr-execution-gate.js";
 import type { CodingAgentConversationSessionPathAssessment } from "../contracts/conversation-persistence.js";
 import type { CodingAgentRuntimeSessionOptions } from "../contracts/index.js";
+import type { CodingAgentChildSessionParent } from "../subagent/child-session.js";
 import type { CodingAgentSubagentRuntime } from "../subagent/runtime.js";
 import {
 	type CodingAgentSubagentChildComposition,
@@ -31,6 +37,12 @@ import {
 	createCodingAgentSubagentSessionAssembly,
 } from "../subagent/session-assembly.js";
 import { CODING_AGENT_SUBAGENT_RUNTIME_OWNER } from "../subagent/subagent-session-extension.js";
+import { CodingAgentSwarmRuntime, type CodingAgentSwarmRuntimeOptions } from "../swarm/runtime.js";
+import { CODING_AGENT_SWARM_RUNTIME_OWNER } from "../swarm/swarm-session-extension.js";
+import {
+	CODING_AGENT_SWARM_POSTS_OBSERVATION,
+	CODING_AGENT_SWARM_VIEW_OBSERVATION,
+} from "../swarm/swarm-session-extension-contract.js";
 import type { CodingAgentMcpSessionCoordinator } from "../tool-surface/mcp-session-coordinator.js";
 import type { CodingAgentSessionPeripheralAssembly } from "./peripheral-assembly.js";
 import type { CodingAgentSessionInitializationProfile } from "./profile.js";
@@ -68,6 +80,8 @@ export interface CodingAgentSessionContextAssembly {
 	/** 会话内唯一的图片转文字状态：finalizer 投影与拒图恢复共享同一份识别器、缓存与"不收图"记录。 */
 	readonly imageTextProjection: CodingAgentImageTextProjection;
 	readonly subagentRuntime?: CodingAgentSubagentRuntime;
+	/** Only in a session whose swarm experiment is on. */
+	readonly swarmRuntime?: CodingAgentSwarmRuntime;
 }
 
 /** 组装 Session Model、Hook、Context/Compaction 与 Subagent 上下文能力。 */
@@ -170,16 +184,11 @@ export function createCodingAgentSessionContextAssembly(
 		id: "context-runtime",
 		rollback: () => contextRuntime.dispose(),
 	});
-	const subagentRuntime = createCodingAgentSubagentSessionAssembly({
-		enabled: profile.enableSubagents === true,
-		maxConcurrent: profile.subagentMaxConcurrent,
-		createEntryId: profile.createSubagentId,
-		pathPort: profile.subagentPathPort,
-		cwd: options.sessionCwd,
+	const childParent: CodingAgentChildSessionParent = {
 		scenario: options.scenario,
+		pathPort: profile.subagentPathPort,
 		readParentSessionId: options.readSessionId,
 		readParentSessionPath: () => options.resolveConversationPath(options.readSessionId()),
-		readParentMessages: () => options.readConversationModelMessages(options.readSessionId()),
 		readModel: () => modelRuntime.readCurrentModel(),
 		readThinkingLevel: () => modelRuntime.readThinkingLevel(),
 		readInheritedMcpView: async () => {
@@ -204,11 +213,20 @@ export function createCodingAgentSessionContextAssembly(
 			macosSandboxExecPath: sessionOptions.macosSandboxExecPath,
 		}),
 		readParentLoadedToolNames: () => peripherals.toolDisclosure.readLedger().sequence,
+		createChildComposition: options.createChildComposition,
+	};
+	const swarmEnabled = shouldEnableCodingAgentSwarm(options.scenario, sessionOptions.swarm);
+	const subagentRuntime = createCodingAgentSubagentSessionAssembly({
+		...childParent,
+		enabled: profile.enableSubagents === true,
+		maxConcurrent: profile.subagentMaxConcurrent,
+		createEntryId: profile.createSubagentId,
+		cwd: options.sessionCwd,
+		readParentMessages: () => options.readConversationModelMessages(options.readSessionId()),
 		workspacePort: profile.subagentWorkspacePort,
 		typeRegistry: profile.subagentTypeRegistry,
-		workflowDispatch: !shouldEnableCodingAgentSwarm(options.scenario, sessionOptions.swarm),
+		workflowDispatch: !swarmEnabled,
 		createChildFactory: profile.createSubagentChildFactory,
-		createChildComposition: options.createChildComposition,
 		assessChildSessionPath: options.assessChildSessionPath,
 		hookRuntime,
 		resourceContext: options.resourceContext,
@@ -223,6 +241,24 @@ export function createCodingAgentSessionContextAssembly(
 			throw error;
 		}
 	}
+	const swarmRuntime =
+		swarmEnabled && sessionOptions.swarm
+			? attachCodingAgentSwarmRuntime(peripherals, {
+					coordinatorCwd: options.sessionCwd,
+					settings: sessionOptions.swarm,
+					host: profile.swarmHost,
+					parent: childParent,
+					resolveModel: (key) => resolveSwarmWorkerModel(modelRuntime, key),
+					deliverToCoordinator: (text) =>
+						options.resourceContext.deliverAsyncContext([
+							{ type: "swarm-delivery", content: [{ type: "text", text }], modelVisible: true, display: true },
+						]),
+					abortCoordinator: () => options.resourceContext.abortCurrentRun(),
+					publishView: (view) => publishSwarmObservation(options, CODING_AGENT_SWARM_VIEW_OBSERVATION, view),
+					publishPosts: (posts) => publishSwarmObservation(options, CODING_AGENT_SWARM_POSTS_OBSERVATION, posts),
+					createId: profile.createSubagentId ?? (() => randomUUID()),
+				})
+			: undefined;
 	return {
 		modelRuntime,
 		memoryController,
@@ -230,5 +266,38 @@ export function createCodingAgentSessionContextAssembly(
 		contextRuntime,
 		imageTextProjection,
 		subagentRuntime,
+		swarmRuntime,
 	};
+}
+
+function attachCodingAgentSwarmRuntime(
+	peripherals: CodingAgentSessionPeripheralAssembly,
+	runtimeOptions: CodingAgentSwarmRuntimeOptions,
+): CodingAgentSwarmRuntime {
+	const runtime = new CodingAgentSwarmRuntime(runtimeOptions);
+	try {
+		peripherals.sessionExtensions.services.require(CODING_AGENT_SWARM_RUNTIME_OWNER).attach(runtime);
+	} catch (error) {
+		void runtime.dispose();
+		throw error;
+	}
+	return runtime;
+}
+
+/** `workers[].model` names "provider/id" or a bare id among the models this session can use. */
+function resolveSwarmWorkerModel(modelRuntime: RuntimeModel, key: string) {
+	const models = modelRuntime.readAvailableModels();
+	return models.find((model) => `${model.provider}/${model.id}` === key) ?? models.find((model) => model.id === key);
+}
+
+function publishSwarmObservation<T>(
+	options: CodingAgentSessionContextAssemblyOptions,
+	token: SessionExtensionObservationToken<T>,
+	payload: T,
+): void {
+	void options.resourceContext
+		.reportObservation({ ...sessionExtensionObservation(token, payload), source: "extension" })
+		.catch(() => {
+			// The next push carries the whole view again; a lost board increment is re-read by seq.
+		});
 }

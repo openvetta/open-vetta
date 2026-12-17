@@ -24,6 +24,7 @@ import {
 } from "../../runtime-contracts/index.js";
 import { AssistantTurnTimingParticipant } from "../../sessions/timing/assistant-turn-timing-participant.js";
 import type { CodingAgentSubagentRuntime } from "../subagent/runtime.js";
+import type { CodingAgentSwarmRuntime } from "../swarm/runtime.js";
 import type { CodingToolsRuntimeComposition } from "../tool-surface/runtime-tools-composition.js";
 import type { CodingAgentTurnCapabilitySessionAssembly } from "../turn/capability-session-assembly.js";
 
@@ -56,6 +57,7 @@ export interface CodingAgentSessionRuntimeResourcesOptions {
 	readonly sessionExtensions: SessionExtensionComposition;
 	readonly contextRuntime: CodingAgentContextRuntime;
 	readonly subagentRuntime?: CodingAgentSubagentRuntime;
+	readonly swarmRuntime?: CodingAgentSwarmRuntime;
 	readonly executionRuntime: CodingAgentSessionExecutionRuntime;
 	readonly configurationState: CodingAgentSessionConfigurationState;
 	readonly pluginConfigurationRuntime: CodingAgentPluginConfigurationRuntime;
@@ -81,6 +83,7 @@ export function createCodingAgentSessionRuntimeResources(
 	const backgroundWorkController = new CodingAgentBackgroundWorkController(
 		options.executionRuntime.backgroundService,
 		options.subagentRuntime,
+		options.swarmRuntime,
 	);
 	options.sessionExtensions.services
 		.require(CODING_AGENT_BACKGROUND_WORK_RUNTIME_OWNER)
@@ -176,6 +179,7 @@ function readSessionState(
 		...(options.todoEnabled ? [options.todoToolRegistration.tool.name] : []),
 		...(options.memoryRuntime ? [options.memoryRuntime.toolRegistration.tool.name] : []),
 		...(options.subagentRuntime ? options.subagentRuntime.readTools().map(({ name }) => name) : []),
+		...(options.swarmRuntime ? options.swarmRuntime.readTools().map(({ name }) => name) : []),
 		...(options.askUserQuestionRuntime.isEnabled() ? [CODING_AGENT_ASK_USER_QUESTION_TOOL_NAME] : []),
 		...(options.extensionToolRuntime?.readActiveToolNames(stateActivation, options.session.readSessionId()) ?? []),
 	];
