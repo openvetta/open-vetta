@@ -337,4 +337,27 @@
     <string name="work_unpaired_scan">Scan to Connect</string>
     <string name="work_unpaired_title">No Computer Connected</string>
     <string name="work_untitled">Untitled chat</string>
+    <string name="swarm_title">Swarm</string>
+    <string name="swarm_stop">Stop</string>
+    <string name="swarm_more">+%1$d</string>
+    <string name="swarm_retired_header">Retired (%1$d)</string>
+    <string name="swarm_state_working">Working</string>
+    <string name="swarm_state_waiting">Waiting</string>
+    <string name="swarm_state_idle">Idle</string>
+    <string name="swarm_state_queued">Queued</string>
+    <string name="swarm_state_blocked">Blocked</string>
+    <string name="swarm_state_retired">Retired</string>
+    <string name="swarm_state_paused">Paused</string>
+    <string name="swarm_detail_retry">Retry %1$d/%2$d</string>
+    <string name="swarm_detail_waiting">%1$s · %2$d min</string>
+    <string name="swarm_detail_waiting_browser">Browser · %1$d min</string>
+    <string name="swarm_detail_conflict">Sync conflict · %1$d files</string>
+    <string name="swarm_detail_request_failed">Request failed</string>
+    <string name="swarm_summary_busy">%1$d busy</string>
+    <string name="swarm_summary_blocked">%1$d blocked</string>
+    <string name="swarm_summary_workers">%1$d workers</string>
+    <string name="swarm_summary_paused">Paused · %1$d workers · all changes kept</string>
+    <string name="swarm_notice_ending">Unlanded changes need a decision. Continue on your computer.</string>
+    <string name="swarm_notice_restart">The swarm paused when the app restarted. Choose to continue or end it on your computer.</string>
+    <string name="swarm_notice_cost_limit">Spending reached the pause limit. Continue on your computer.</string>
 </resources>
