@@ -15,6 +15,7 @@ import { selectAtom } from "jotai/utils";
 import type { BrowserCapture } from "../../../shared/browser-capture";
 import type { LastActiveSession } from "./last-active-session-storage";
 import { LAST_ACTIVE_SESSION_STORAGE_KEY, readLastActiveSession } from "./last-active-session-storage";
+import { SELECTED_MODEL_STORAGE_KEY } from "./new-chat-model";
 import type { RegisteredPromptAttachment } from "./plugin-atoms";
 import { runningSessionPathsAtom } from "./running-sessions-atoms";
 
@@ -404,8 +405,7 @@ export const promptSuggestionDismissedAtom = atom<Record<string, readonly string
  */
 export const promptPredictingAtom = atom<Record<string, boolean>>({});
 
-/** 新会话全局模型偏好（localStorage）；已有会话仍以 session settings 为准 pull 覆盖。 */
-export const SELECTED_MODEL_STORAGE_KEY = "vetta-selected-model";
+export { SELECTED_MODEL_STORAGE_KEY };
 
 /**
  * 当前选中模型，格式 "provider/modelId"。

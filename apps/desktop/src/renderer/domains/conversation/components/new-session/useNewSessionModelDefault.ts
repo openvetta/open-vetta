@@ -1,6 +1,6 @@
-import { activeSessionAtom, SELECTED_MODEL_STORAGE_KEY, selectedModelAtom } from "@shared/store/atoms";
+import { activeSessionAtom, selectedModelAtom } from "@shared/store/atoms";
 import { localModelsConfigAtom } from "@shared/store/model-catalog-atoms";
-import { resolveNewChatModel } from "@shared/store/new-chat-model";
+import { readRecentChatModel, resolveNewChatModel } from "@shared/store/new-chat-model";
 import { showToast } from "@shared/store/toast-atoms";
 import { useAtomValue, useStore } from "jotai";
 import { useEffect, useRef } from "react";
@@ -17,16 +17,10 @@ export function useNewSessionModelDefault(enabled: boolean): void {
 	useEffect(() => {
 		if (!enabled || !config) return;
 		const selected = store.get(selectedModelAtom);
-		let recentModel = selected;
-		try {
-			recentModel = localStorage.getItem(SELECTED_MODEL_STORAGE_KEY) ?? recentModel;
-		} catch {
-			// The in-memory choice is still available when storage is blocked.
-		}
 		const { key, unavailable } = resolveNewChatModel(
 			config,
 			previousModel.current,
-			recentModel,
+			readRecentChatModel(selected),
 			applied.current ? selected : null,
 		);
 		applied.current = true;

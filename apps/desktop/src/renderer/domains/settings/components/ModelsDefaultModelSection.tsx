@@ -1,6 +1,6 @@
 import { ModelSelect } from "@shared/components/ModelSelect";
-import { reasoningByModelAtom, selectedModelAtom } from "@shared/store/atoms";
-import { resolveNewChatModel } from "@shared/store/new-chat-model";
+import { activeSessionAtom, reasoningByModelAtom, selectedModelAtom } from "@shared/store/atoms";
+import { readRecentChatModel, resolveNewChatModel } from "@shared/store/new-chat-model";
 import { SettingRow, SettingSection } from "@vetta-org/theme-ui/settings";
 import { useAtom, useAtomValue } from "jotai";
 import { useMemo } from "react";
@@ -13,10 +13,11 @@ export function ModelsDefaultModelSection({ model }: { model: ModelsSettingsMode
 	const { t } = useTranslation("settings");
 	// 档位与输入栏共用「按模型记忆」的那份，这里改了，新会话发消息时就按这个档位走。
 	const [reasoningByModel, setReasoningByModel] = useAtom(reasoningByModelAtom);
-	const current = useAtomValue(selectedModelAtom);
+	const selected = useAtomValue(selectedModelAtom);
+	const activeSession = useAtomValue(activeSessionAtom);
 	const config = model.config;
 	const defaultModel = config?.defaultModel;
-	const effective = config ? resolveNewChatModel(config, current, null) : undefined;
+	const effective = config ? resolveNewChatModel(config, activeSession ? selected : null, readRecentChatModel(selected)) : undefined;
 	const followLabel = t("defaultModelSection.followSession");
 	const description = effective?.unavailable
 		? effective.key

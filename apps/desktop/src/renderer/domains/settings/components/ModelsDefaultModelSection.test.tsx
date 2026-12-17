@@ -4,10 +4,14 @@ import { describe, expect, it, vi } from "vitest";
 import { ModelsDefaultModelSection } from "./ModelsDefaultModelSection";
 import type { ModelsSettingsModel } from "./useModelsSettingsModel";
 
-vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
+vi.mock("react-i18next", () => ({
+	useTranslation: () => ({ t: (key: string, params?: { model?: string }) => params?.model ? `${key}:${params.model}` : key }),
+}));
 vi.mock("@vetta-org/theme-ui/settings", () => ({
 	SettingSection: ({ children }: { children: React.ReactNode }) => <section>{children}</section>,
-	SettingRow: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+	SettingRow: ({ children, description }: { children: React.ReactNode; description: string }) => (
+		<div>{description}{children}</div>
+	),
 }));
 vi.mock("@shared/components/ModelSelect", () => ({
 	ModelSelect: ({
@@ -69,5 +73,20 @@ describe("ModelsDefaultModelSection", () => {
 		expect(onChangeDefaultModel).toHaveBeenCalledWith("openai/gpt-5");
 		fireEvent.click(screen.getByText("defaultModelSection.followSession"));
 		expect(onChangeDefaultModel).toHaveBeenCalledWith(null);
+	});
+
+	it("previews the recently used catalog model when no conversation is open", async () => {
+		const { SELECTED_MODEL_STORAGE_KEY } = await import("@shared/store/atoms");
+		localStorage.setItem(SELECTED_MODEL_STORAGE_KEY, "local/second");
+		try {
+			const model = {
+				config: { providers: { local: { models: [{ id: "first" }, { id: "second" }] } } },
+				onChangeDefaultModel: vi.fn(),
+			} as unknown as ModelsSettingsModel;
+			render(<ModelsDefaultModelSection model={model} />);
+			expect(screen.getByText("defaultModelSection.followingModel:local/second")).toBeDefined();
+		} finally {
+			localStorage.removeItem(SELECTED_MODEL_STORAGE_KEY);
+		}
 	});
 });

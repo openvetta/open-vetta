@@ -22,6 +22,18 @@ describe("resolveNewChatModel", () => {
 		expect(resolveNewChatModel(fixed, "local/family/second", null).key).toBe("local/first");
 	});
 
+	it.each([{ models: undefined }, { models: [] }])(
+		"keeps an explicit model ID from a non-enumerating provider ($models)",
+		(custom) => {
+			const unlisted = { ...config, providers: { ...config.providers, custom } };
+			expect(resolveNewChatModel({ ...unlisted, defaultModel: "custom/foo" }, null, "local/first")).toEqual({
+				key: "custom/foo",
+				unavailable: null,
+			});
+			expect(resolveNewChatModel(unlisted, "custom/foo", "local/first").key).toBe("custom/foo");
+		},
+	);
+
 	it("reports an unavailable model and skips disabled providers when falling back", () => {
 		expect(resolveNewChatModel(config, "inactive/disabled", "local/family/second")).toEqual({
 			key: "local/family/second",
