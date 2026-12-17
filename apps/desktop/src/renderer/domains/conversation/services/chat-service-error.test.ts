@@ -235,6 +235,17 @@ describe("fullHistoryToChat error entries", () => {
 		expect(errorBlocksOf(messages)).toEqual([expect.objectContaining({ text: overflow })]);
 	});
 
+	it("keeps the error of a last turn that failed after its timing was recorded", () => {
+		const messages = fullHistoryToChat([
+			{ type: "message", message: { role: "user", content: "hello", timestamp: 1 } },
+			{ type: "message", message: durableAssistant({ stopReason: "error", errorMessage: "500 server error" }) },
+			{ type: "assistant_turn_timing", timing: { startedAt: 1, endedAt: 4, durationMs: 3 }, timestamp: "4" },
+		]);
+
+		expect(errorBlocksOf(messages)).toEqual([expect.objectContaining({ text: "500 server error" })]);
+		expect(messages.at(-1)).toMatchObject({ kind: "agent", durationSeconds: 0.003 });
+	});
+
 	it("renders a durable turn failure as an error card", () => {
 		const messages = fullHistoryToChat([
 			{ type: "message", message: { role: "user", content: "hello", timestamp: 1 } },
