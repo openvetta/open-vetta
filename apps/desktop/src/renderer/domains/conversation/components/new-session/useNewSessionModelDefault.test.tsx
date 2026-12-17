@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 import { localModelsConfigAtom } from "@shared/store/model-catalog-atoms";
 import { activeSessionAtom, SELECTED_MODEL_STORAGE_KEY, selectedModelAtom } from "@shared/store/atoms";
-import { showToast } from "@shared/store/toast-atoms";
+import { dismissToast, toastsAtom } from "@shared/store/toast-atoms";
 import { act, renderHook } from "@testing-library/react";
-import { createStore, Provider } from "jotai";
+import { createStore, getDefaultStore, Provider } from "jotai";
 import type { PropsWithChildren } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useNewSessionModelDefault } from "./useNewSessionModelDefault";
 
 vi.mock("@shared/store/atoms", async () => {
@@ -16,7 +16,6 @@ vi.mock("@shared/store/atoms", async () => {
 		SELECTED_MODEL_STORAGE_KEY: "vetta-selected-model",
 	};
 });
-vi.mock("@shared/store/toast-atoms", () => ({ showToast: vi.fn() }));
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 
 const models = {
@@ -32,7 +31,10 @@ function renderNewSession() {
 
 beforeEach(() => {
 	localStorage.clear();
-	vi.clearAllMocks();
+});
+
+afterEach(() => {
+	for (const toast of getDefaultStore().get(toastsAtom)) dismissToast(toast.id);
 });
 
 describe("new session model initialization", () => {
@@ -52,6 +54,6 @@ describe("new session model initialization", () => {
 		const { store } = renderNewSession();
 		act(() => store.set(localModelsConfigAtom, models));
 		expect(store.get(selectedModelAtom)).toBe("local/first");
-		expect(showToast).toHaveBeenCalledWith({ variant: "info", message: "defaultModelSection.fallback" });
+		expect(getDefaultStore().get(toastsAtom)).toMatchObject([{ variant: "info", message: "defaultModelSection.fallback" }]);
 	});
 });

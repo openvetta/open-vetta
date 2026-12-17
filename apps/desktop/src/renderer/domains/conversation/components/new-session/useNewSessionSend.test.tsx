@@ -3,6 +3,8 @@
 import { act, renderHook } from "@testing-library/react";
 import { createConversationUserMessage } from "@shared/conversation";
 import type { OpenSessionOptions, SessionExecutionMode, StagedSendInput } from "@shared/store/atoms";
+import { selectedModelAtom } from "@shared/store/atoms";
+import { getDefaultStore } from "jotai";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useNewSessionSend } from "./useNewSessionSend";
 
@@ -348,8 +350,11 @@ describe("useNewSessionSend", () => {
 		expect(openSession).toHaveBeenCalledOnce();
 	});
 
-	it("creates the session before starting a goal and does not synthesize a user prompt", async () => {
+	it("applies the chosen model before starting the new session's first goal", async () => {
 		const order: string[] = [];
+		const updateSettings = async (sessionId: string, settings: { modelKey?: string }) => {
+			order.push(`model:${sessionId}:${settings.modelKey}`);
+		};
 		const startGoal = vi.fn(async (sessionId: string, objective: string) => {
 			order.push(`goal:${sessionId}:${objective}`);
 			return {
@@ -365,7 +370,7 @@ describe("useNewSessionSend", () => {
 		});
 		Object.defineProperty(window, "vetta", {
 			configurable: true,
-			value: { session: { startGoal } },
+			value: { session: { startGoal, updateSettings } },
 		});
 		const openSession = vi.fn(
 			async (_cwd: string, _path?: string, _mode?: SessionExecutionMode, options?: OpenSessionOptions) => {
@@ -379,11 +384,18 @@ describe("useNewSessionSend", () => {
 		);
 
 		let started: Awaited<ReturnType<typeof result.current.startGoal>> | undefined;
-		await act(async () => {
-			started = await result.current.startGoal("Finish the release");
-		});
+		const store = getDefaultStore();
+		const before = store.get(selectedModelAtom);
+		store.set(selectedModelAtom, "test/chosen");
+		try {
+			await act(async () => {
+				started = await result.current.startGoal("Finish the release");
+			});
+		} finally {
+			store.set(selectedModelAtom, before);
+		}
 
-		expect(order).toEqual(["session", "goal:runtime-goal:Finish the release"]);
+		expect(order).toEqual(["session", "model:runtime-goal:test/chosen", "goal:runtime-goal:Finish the release"]);
 		expect(started).toMatchObject({ sessionId: "runtime-goal", state: { status: "active" } });
 		expect(sendMessage).not.toHaveBeenCalled();
 		expect(stagedSend.stage).not.toHaveBeenCalled();
