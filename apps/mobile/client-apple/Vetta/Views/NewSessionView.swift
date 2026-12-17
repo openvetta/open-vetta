@@ -32,7 +32,13 @@ struct NewSessionView: View {
 					.opacity(model.ready ? 1 : 0)
 			}
 		}
-		.background { WelcomeBackdrop().ignoresSafeArea() }
+		.background {
+			if UIDevice.current.userInterfaceIdiom == .pad {
+				Color(uiColor: .systemBackground).ignoresSafeArea()
+			} else {
+				WelcomeBackdrop().ignoresSafeArea()
+			}
+		}
 		.onGeometryChange(for: CGFloat.self, of: \.size.width) { pageWidth = $0 }
 		.navigationBarTitleDisplayMode(.inline)
 		.toolbarBackground(.hidden, for: .navigationBar)
