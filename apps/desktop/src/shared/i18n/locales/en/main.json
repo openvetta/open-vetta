@@ -172,5 +172,20 @@
 		"missingDescription": "The SKILL.md frontmatter is missing the description field",
 		"invalidName": "name can only contain lowercase letters, numbers and hyphens (1–64 characters)",
 		"alreadyExists": "A skill named {{name}} already exists"
+	},
+	"projectTransfer": {
+		"exportTitle": "Export project",
+		"importTitle": "Import project",
+		"invalidPath": "The project path is not valid",
+		"projectDirMissing": "The project folder does not exist: {{path}}",
+		"exportUnsupportedType": "Only regular projects and batch projects can be exported",
+		"unsupportedProject": "This project is not supported",
+		"unsafeEntry": "Found an unsafe path entry: {{entry}}",
+		"incompatibleVersion": "Unsupported export version: {{version}}",
+		"unsupportedProjectType": "Unsupported project type: {{type}}",
+		"extractFailed": "Extraction failed: {{message}}"
+	},
+	"gitClone": {
+		"exitCode": "git exited with code {{code}}"
 	}
 }
