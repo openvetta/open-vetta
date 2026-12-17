@@ -17,78 +17,73 @@ struct HomeDrawer<Content: View, Drawer: View>: View {
 	@ViewBuilder var drawer: Drawer
 	@Environment(Router.self) private var router
 	@Environment(\.displayScale) private var displayScale
-	@State private var width: CGFloat = 0
 	/// The finger's travel while dragging the drawer open or shut.
 	@State private var drag: CGFloat = 0
 
-	private var beside: Bool {
-		AdaptiveLayout.showsSidebarBeside(windowWidth: width, paired: enabled)
-	}
-
-	private var sidebarWidth: CGFloat {
-		CGFloat(AdaptiveLayout.sidebarWidth(for: width))
-	}
-
-	/// 0 is shut, 1 is open. Always 0 in side-by-side mode.
-	private var progress: CGFloat {
-		guard !beside else { return 0 }
-		let base: CGFloat = router.drawerOpen ? 1 : 0
-		guard width > 0 else { return base }
-		return min(max(base + drag / width, 0), 1)
-	}
-
 	var body: some View {
-		let beside = beside
-		let sidebar = sidebarWidth
-		let progress = progress
-		let open = !beside && router.drawerOpen
-		ZStack(alignment: .leading) {
-			content
-				.frame(width: beside ? max(0, width - sidebar) : (width > 0 ? width : nil))
-				.clipped()
-				.overlay {
-					if !beside {
-						Color.black.opacity(0.3 * progress)
-							.ignoresSafeArea()
-							.allowsHitTesting(false)
-					}
-				}
-				.offset(x: beside ? sidebar : progress * width * 0.25)
-				.allowsHitTesting(beside || !open)
-				.accessibilityHidden(open)
-				.gesture(DrawerPan(opens: true, canBegin: { !beside && enabled && !router.drawerOpen }, onChange: { drag = max(0, $0) }, onEnd: settle))
-			if enabled {
-				drawer
-					.frame(width: beside ? sidebar : (width > 0 ? width : nil))
-					.clipped()
-					.overlay(alignment: .trailing) {
-						if beside {
-							Rectangle()
-								.fill(Theme.line)
-								.frame(width: 1 / max(displayScale, 1))
+		GeometryReader { proxy in
+			let width = proxy.size.width
+			let beside = AdaptiveLayout.showsSidebarBeside(windowWidth: width, paired: enabled)
+			let sidebar = CGFloat(AdaptiveLayout.sidebarWidth(for: width))
+			let base: CGFloat = router.drawerOpen ? 1 : 0
+			let progress: CGFloat = beside ? 0 : (width > 0 ? min(max(base + drag / width, 0), 1) : base)
+			let open = !beside && router.drawerOpen
+			ZStack(alignment: .leading) {
+				content
+					.frame(width: beside ? max(0, width - sidebar) : width)
+					.overlay {
+						if !beside {
+							Color.black.opacity(0.3 * progress)
 								.ignoresSafeArea()
+								.allowsHitTesting(false)
 						}
 					}
-					.offset(x: beside ? 0 : (progress - 1) * width)
-					.allowsHitTesting(beside || open)
-					.accessibilityHidden(!beside && !open)
-					.accessibilityAction(.escape) { if !beside { router.closeDrawer() } }
-					.gesture(DrawerPan(opens: false, canBegin: { !beside && router.drawerOpen && router.path.isEmpty }, onChange: { drag = min(0, $0) }, onEnd: settle))
+					.offset(x: beside ? sidebar : progress * width * 0.25)
+					.allowsHitTesting(beside || !open)
+					.accessibilityHidden(open)
+					.gesture(DrawerPan(
+						opens: true,
+						canBegin: { !beside && enabled && !router.drawerOpen },
+						onChange: { drag = max(0, $0) },
+						onEnd: { settle(translation: $0, velocity: $1, width: width, beside: beside) }
+					))
+				if enabled {
+					drawer
+						.frame(width: beside ? sidebar : width)
+						.overlay(alignment: .trailing) {
+							if beside {
+								Rectangle()
+									.fill(Theme.line)
+									.frame(width: 1 / max(displayScale, 1))
+									.ignoresSafeArea()
+							}
+						}
+						.offset(x: beside ? 0 : (progress - 1) * width)
+						.allowsHitTesting(beside || open)
+						.accessibilityHidden(!beside && !open)
+						.accessibilityAction(.escape) { if !beside { router.closeDrawer() } }
+						.gesture(DrawerPan(
+							opens: false,
+							canBegin: { !beside && router.drawerOpen && router.path.isEmpty },
+							onChange: { drag = min(0, $0) },
+							onEnd: { settle(translation: $0, velocity: $1, width: width, beside: beside) }
+						))
+				}
 			}
-		}
-		.environment(\.homeBeside, beside)
-		.onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
-		.onChange(of: beside, initial: true) { _, isBeside in
-			router.homeBeside = isBeside
-			if isBeside {
-				drag = 0
-				router.drawerOpen = false
+			.frame(width: width, height: proxy.size.height, alignment: .leading)
+			.environment(\.homeBeside, beside)
+			.onChange(of: beside, initial: true) { _, isBeside in
+				router.homeBeside = isBeside
+				if isBeside {
+					drag = 0
+					router.drawerOpen = false
+				}
 			}
 		}
 	}
 
 	/// Past halfway, or flicked, it goes the rest of the way; otherwise it springs back.
-	private func settle(translation: CGFloat, velocity: CGFloat) {
+	private func settle(translation: CGFloat, velocity: CGFloat, width: CGFloat, beside: Bool) {
 		guard !beside else { return }
 		let reached = (router.drawerOpen ? 1 : 0) + translation / max(width, 1)
 		let open = abs(velocity) > 500 ? velocity > 0 : reached > 0.5
