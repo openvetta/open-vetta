@@ -286,12 +286,13 @@ export function NewSessionWorktreeSelector({
 						type="button"
 						aria-label={branchTriggerLabel}
 						title={branchTriggerLabel}
+						// 底色、内边距与右侧已激活胶囊（ActiveActionCapsules）同一套，两枚并排时读成同一类控件。
 						// 不加 min-w-0：最窄只收到「图标 + 箭头」，再窄也不会让内容溢出底色、压到旁边的胶囊。
 						className={cn(
-							"no-drag flex h-7 max-w-[11rem] shrink items-center gap-1.5 rounded-lg px-2.5 text-[12px] font-medium transition-colors disabled:pointer-events-none disabled:opacity-60",
+							"no-drag flex h-7 max-w-[11rem] shrink items-center gap-1.5 rounded-lg px-2 text-[12px] font-medium transition-colors disabled:pointer-events-none disabled:opacity-60",
 							worktreeEnabled
 								? "bg-primary/10 text-primary hover:bg-primary/15 data-[state=open]:bg-primary/15"
-								: "bg-muted text-muted-foreground hover:bg-accent hover:text-foreground data-[state=open]:bg-accent data-[state=open]:text-foreground dark:bg-card dark:data-[state=open]:bg-accent",
+								: "bg-accent/60 text-foreground hover:bg-accent data-[state=open]:bg-accent",
 							className,
 						)}
 					>
