@@ -44,13 +44,19 @@ async function loadContextFilesFromDir(
  * A worktree kept inside its repository (`<repo>/.vetta/worktrees/<name>`) is a checkout
  * of its own: the enclosing checkout's instruction files, possibly from another branch,
  * do not apply to it. Folders above the repository still do. `dirs` runs from the root
- * down to the working directory.
+ * down to the working directory. Only a real checkout is skipped: `~/.vetta/worktrees/`,
+ * where earlier versions kept worktrees, sits in the home folder, whose files apply.
  */
-function withoutEnclosingCheckout(access: ResourceAccessPort, dirs: string[]): string[] {
+async function withoutEnclosingCheckout(
+	access: ResourceAccessPort,
+	dirs: string[],
+	signal?: AbortSignal,
+): Promise<string[]> {
 	for (let index = dirs.length - 2; index >= 2; index--) {
 		if (
 			access.paths.basename(dirs[index]!) === NESTED_WORKTREES_DIR_NAME &&
-			access.paths.basename(dirs[index - 1]!) === CONFIG_DIR_NAME
+			access.paths.basename(dirs[index - 1]!) === CONFIG_DIR_NAME &&
+			(await access.files.stat(access.paths.join(dirs[index - 2]!, ".git"), { signal }))
 		) {
 			return [...dirs.slice(0, index - 2), ...dirs.slice(index + 1)];
 		}
@@ -75,7 +81,9 @@ export async function loadProjectContextFiles(
 	}
 	const [globalFiles, ...ancestorResults] = await Promise.all([
 		loadContextFilesFromDir(access, agentDir, signal),
-		...withoutEnclosingCheckout(access, ancestorDirs).map((dir) => loadContextFilesFromDir(access, dir, signal)),
+		...(await withoutEnclosingCheckout(access, ancestorDirs, signal)).map((dir) =>
+			loadContextFilesFromDir(access, dir, signal),
+		),
 	]);
 	const files = [...globalFiles];
 	const seen = new Set(files.map((file) => file.path));
