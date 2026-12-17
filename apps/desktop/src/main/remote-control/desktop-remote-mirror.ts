@@ -40,8 +40,10 @@ import { getAppLogger } from "../logger.js";
 import { type RemoteActionHost, runRemoteAction } from "./remote-actions.js";
 import { RemoteOperationError } from "./remote-error-mapping.js";
 import type { RemoteFiles } from "./remote-files.js";
+import type { RemotePluginViewsHost } from "./remote-plugin-views.js";
 import {
 	describe,
+	findToolCall,
 	findToolResult,
 	keyForPath,
 	lastUserTimestamp,
@@ -115,6 +117,13 @@ export interface DesktopRemoteMirrorOptions {
 	readonly conversationLabel: string;
 	readonly isConversationCwd: (cwd: string) => boolean;
 	readonly emit: (name: RemoteEventName, payload?: unknown, sessionId?: string) => Promise<void>;
+	/** Sends one event to one phone; its journal records it for that phone only. */
+	readonly emitTo: (
+		deviceId: string,
+		name: RemoteEventName,
+		payload?: unknown,
+		sessionId?: string,
+	) => Promise<unknown>;
 	readonly deviceStatus: () => RemoteDeviceStatus;
 	readonly saveUpload: RemoteUploadWriter;
 	/** Lists and reads files for the phone, relative to a session's working directory (ADR-0139). */
@@ -133,6 +142,8 @@ export interface DesktopRemoteMirrorOptions {
 	readonly hardware?: () => { cpu?: string; ram?: string };
 	/** Plugin actions offered to phones (`action.run`); absent where the App Action system is not up. */
 	readonly actions?: RemoteActionHost;
+	/** Plugin tool-call views for phones (ADR-0173); absent where the plugin runtime is not up. */
+	readonly pluginViews?: Pick<RemotePluginViewsHost, "snapshot" | "asset" | "call" | "onChanged">;
 	/** Streamed text is batched at this interval so a long answer costs tens of frames, not thousands. */
 	readonly coalesceMs?: number;
 	readonly listRefreshMs?: number;
@@ -215,6 +226,8 @@ export class DesktopRemoteMirror {
 	private readonly tracked = new Map<string, TrackedSession>();
 	private readonly uploads = new Map<string, PendingUpload>();
 	private readonly unsubscribes: Array<() => void> = [];
+	/** Phones that asked for `plugin.views`; released apps never do and do not know the event. */
+	private readonly pluginViewDevices = new Set<string>();
 	private listTimer: ReturnType<typeof setTimeout> | undefined;
 	private summariesCache: { at: number; sessions: RemoteSessionSummary[] } | undefined;
 	private readonly coalesceMs: number;
@@ -245,6 +258,7 @@ export class DesktopRemoteMirror {
 			this.options.onCatalogChanged?.(() => this.scheduleListRefresh()) ?? (() => undefined),
 			this.options.spaces?.onChanged?.(() => this.scheduleListRefresh()) ?? (() => undefined),
 			this.options.worktrees?.onChanged?.(() => this.scheduleListRefresh()) ?? (() => undefined),
+			this.options.pluginViews?.onChanged(() => void this.emitPluginViews()) ?? (() => undefined),
 		);
 		// Turns already in flight when the first phone arrives must be visible
 		// too: open them (the runtime dedupes by path) and subscribe.
@@ -267,9 +281,15 @@ export class DesktopRemoteMirror {
 		if (this.listTimer) clearTimeout(this.listTimer);
 		this.listTimer = undefined;
 		this.summariesCache = undefined;
+		this.pluginViewDevices.clear();
 	}
 
-	async handleRequest(request: RemoteRequest): Promise<unknown> {
+	/** A phone went offline; it asks for the plugin views again when it comes back. */
+	forgetDevice(deviceId: string): void {
+		this.pluginViewDevices.delete(deviceId);
+	}
+
+	async handleRequest(request: RemoteRequest, deviceId?: string): Promise<unknown> {
 		switch (request.method) {
 			case "project.list":
 				return await this.listProjects();
@@ -385,6 +405,40 @@ export class DesktopRemoteMirror {
 			case "action.run":
 				if (!this.options.actions) throw new RemoteOperationError("not_found", "Action is not offered to phones");
 				return runRemoteAction(this.options.actions, request.payload);
+			case "plugin.views": {
+				const snapshot = await this.requirePluginViews().snapshot();
+				if (deviceId) this.pluginViewDevices.add(deviceId);
+				return snapshot;
+			}
+			case "plugin.asset":
+				return await this.requirePluginViews().asset(request.payload);
+			case "plugin.call":
+				return await this.requirePluginViews().call(request.payload);
+			case "tool.call": {
+				const handle = this.requireHandle(request.sessionId);
+				const toolCallId = asRecord(request.payload).toolCallId;
+				if (typeof toolCallId !== "string" || !toolCallId) {
+					throw new RemoteOperationError("invalid_frame", "toolCallId is required");
+				}
+				return findToolCall(this.readHistory(handle), toolCallId);
+			}
+		}
+	}
+
+	private requirePluginViews(): NonNullable<DesktopRemoteMirrorOptions["pluginViews"]> {
+		if (!this.options.pluginViews) throw new RemoteOperationError("not_found", "Plugin views are not available");
+		return this.options.pluginViews;
+	}
+
+	private async emitPluginViews(): Promise<void> {
+		if (this.pluginViewDevices.size === 0) return;
+		try {
+			const snapshot = await this.requirePluginViews().snapshot();
+			for (const deviceId of [...this.pluginViewDevices]) {
+				await this.options.emitTo(deviceId, "plugin.views", snapshot);
+			}
+		} catch (error) {
+			log.debug("remote plugin views push failed", { error: describe(error) });
 		}
 	}
 

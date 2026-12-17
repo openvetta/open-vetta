@@ -18,7 +18,11 @@ import type { DesktopSessionHistoryInfo } from "../../shared/session-access.js";
 import type { SharedSpaceData } from "../../shared/spaces-ipc.js";
 import type { DesktopConversationSession } from "../conversations/desktop-conversation-service.js";
 import { DesktopUserQuestionBroker } from "../conversations/user-question-broker.js";
-import { DesktopRemoteMirror, type RemoteMirrorRuntime } from "./desktop-remote-mirror.js";
+import {
+	DesktopRemoteMirror,
+	type DesktopRemoteMirrorOptions,
+	type RemoteMirrorRuntime,
+} from "./desktop-remote-mirror.js";
 import { RemoteOperationError } from "./remote-error-mapping.js";
 import { keyForPath } from "./remote-transcript.js";
 
@@ -127,7 +131,11 @@ class FakeRuntime implements RemoteMirrorRuntime {
 
 function harness(
 	initialSpaces?: SharedSpaceData,
-	options: { failAssign?: boolean; worktreeLabel?: (cwd: string) => RemoteSessionWorktree | undefined } = {},
+	options: {
+		failAssign?: boolean;
+		worktreeLabel?: (cwd: string) => RemoteSessionWorktree | undefined;
+		pluginViews?: DesktopRemoteMirrorOptions["pluginViews"];
+	} = {},
 ) {
 	const worktreeListeners = new Set<() => void>();
 	let spaceData = initialSpaces;
@@ -136,6 +144,7 @@ function harness(
 	const runtime = new FakeRuntime();
 	const broker = new DesktopUserQuestionBroker();
 	const emitted: Emitted[] = [];
+	const emittedTo: Array<Emitted & { deviceId: string }> = [];
 	const prompts: Array<{
 		sessionId: string;
 		text: string;
@@ -227,6 +236,9 @@ function harness(
 		emit: async (name, payload, sessionId) => {
 			emitted.push({ name, payload, sessionId });
 		},
+		emitTo: async (deviceId, name, payload, sessionId) => {
+			emittedTo.push({ deviceId, name, payload, sessionId });
+		},
 		deviceStatus: () => ({ deviceName: "MacBook", lanEndpoints: [], relayEnabled: true, runningSessionCount: 0 }),
 		saveUpload: async (sessionKey, upload) => {
 			uploads.push({ sessionKey, kind: upload.kind, name: upload.name, bytes: upload.bytes.byteLength });
@@ -301,11 +313,12 @@ function harness(
 					},
 				}
 			: {}),
+		...(options.pluginViews ? { pluginViews: options.pluginViews } : {}),
 		coalesceMs: 5,
 		listRefreshMs: 5,
 	});
-	const request = (method: RemoteRequest["method"], payload?: unknown, sessionId?: string) =>
-		mirror.handleRequest({ type: "request", requestId: "r", method, payload, sessionId });
+	const request = (method: RemoteRequest["method"], payload?: unknown, sessionId?: string, deviceId?: string) =>
+		mirror.handleRequest({ type: "request", requestId: "r", method, payload, sessionId }, deviceId);
 	const changeCatalog = () => {
 		for (const listener of catalogListeners) listener();
 	};
@@ -313,6 +326,7 @@ function harness(
 		runtime,
 		broker,
 		emitted,
+		emittedTo,
 		prompts,
 		uploads,
 		mirror,
@@ -841,6 +855,137 @@ describe("DesktopRemoteMirror", () => {
 			code: "not_found",
 		});
 		mirror.stop();
+	});
+
+	it("answers tool.call with the whole arguments and result, and no result while the call runs", async () => {
+		const { mirror, request, runtime } = harness();
+		await mirror.start();
+		await request("session.list");
+		const key = keyForPath(CONVERSATION_PATH);
+		await request("session.open", undefined, key);
+		const view = { type: "form", fields: Array.from({ length: 80 }, (_, id) => ({ id, label: `字段 ${id}` })) };
+		runtime.messages.set("rt-chat", [
+			{
+				role: "assistant",
+				content: [
+					{ type: "toolCall", id: "t1", name: "render_ui", arguments: { view } },
+					{ type: "toolCall", id: "t2", name: "render_ui", arguments: { view: "pending" } },
+				],
+				stopReason: "toolUse",
+				timestamp: 4,
+			} as unknown as Message,
+			{
+				role: "toolResult",
+				toolCallId: "t1",
+				toolName: "render_ui",
+				content: [{ type: "text", text: "rendered" }],
+				isError: false,
+				timestamp: 5,
+			} as Message,
+		]);
+
+		expect(await request("tool.call", { toolCallId: "t1" }, key)).toEqual({
+			toolCallId: "t1",
+			toolName: "render_ui",
+			args: JSON.stringify({ view }),
+			result: "rendered",
+			isError: false,
+		});
+		expect(await request("tool.call", { toolCallId: "t2" }, key)).toEqual({
+			toolCallId: "t2",
+			toolName: "render_ui",
+			args: JSON.stringify({ view: "pending" }),
+		});
+		await expect(request("tool.call", { toolCallId: "t9" }, key)).rejects.toMatchObject({ code: "not_found" });
+		await expect(request("tool.call", {}, key)).rejects.toMatchObject({ code: "invalid_frame" });
+		mirror.stop();
+	});
+
+	describe("plugin views", () => {
+		const views = { hostVersion: "abc", views: [] };
+		function stub() {
+			const listeners = new Set<() => void>();
+			const calls: string[] = [];
+			return {
+				listeners,
+				calls,
+				host: {
+					snapshot: async () => views,
+					asset: async (payload: unknown) => {
+						calls.push(`asset:${JSON.stringify(payload)}`);
+						return { data: "", offset: 0, size: 0, mimeType: "text/plain" };
+					},
+					call: async (payload: unknown) => {
+						calls.push(`call:${JSON.stringify(payload)}`);
+						return { result: null };
+					},
+					onChanged: (listener: () => void) => {
+						listeners.add(listener);
+						return () => listeners.delete(listener);
+					},
+				},
+			};
+		}
+
+		it("answers the plugin requests from the views host and pushes the list when it changes", async () => {
+			const { host, listeners, calls } = stub();
+			const { mirror, request } = harness(undefined, { pluginViews: host });
+			expect(listeners.size).toBe(0);
+			await mirror.start();
+			expect(listeners.size).toBe(1);
+
+			expect(await request("plugin.views")).toEqual(views);
+			await request("plugin.asset", { revision: "abc", path: "index.html" });
+			await request("plugin.call", { pluginId: "p", method: "storage.list", args: [] });
+			expect(calls).toEqual([
+				'asset:{"revision":"abc","path":"index.html"}',
+				'call:{"pluginId":"p","method":"storage.list","args":[]}',
+			]);
+
+			for (const listener of listeners) listener();
+			await flush();
+			mirror.stop();
+			expect(listeners.size).toBe(0);
+		});
+
+		it("pushes a changed list only to phones that asked for the plugin views", async () => {
+			const { host, listeners } = stub();
+			const { mirror, request, emitted, emittedTo } = harness(undefined, { pluginViews: host });
+			await mirror.start();
+			const change = async () => {
+				for (const listener of listeners) listener();
+				await flush();
+			};
+
+			// Nobody asked: a released phone app does not know the event and would drop the link.
+			await change();
+			expect(emittedTo).toEqual([]);
+
+			await request("plugin.views", undefined, undefined, "new-phone");
+			await request("session.list", undefined, undefined, "old-phone");
+			await change();
+			expect(emittedTo).toEqual([
+				{ deviceId: "new-phone", name: "plugin.views", payload: views, sessionId: undefined },
+			]);
+			// Never a broadcast, which the hub journals and replays for every online device.
+			expect(emitted.filter((event) => event.name === "plugin.views")).toEqual([]);
+
+			// A phone that went offline asks again when it comes back.
+			emittedTo.length = 0;
+			mirror.forgetDevice("new-phone");
+			await change();
+			expect(emittedTo).toEqual([]);
+			mirror.stop();
+		});
+
+		it("answers not_found where the plugin runtime is not wired in", async () => {
+			const { mirror, request } = harness();
+			await mirror.start();
+			for (const method of ["plugin.views", "plugin.asset", "plugin.call"] as const) {
+				await expect(request(method, {})).rejects.toMatchObject({ code: "not_found" });
+			}
+			mirror.stop();
+		});
 	});
 
 	it("creates a session in the conversation root by default and returns its summary", async () => {

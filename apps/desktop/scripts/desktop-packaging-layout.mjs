@@ -12,6 +12,8 @@ export const DESKTOP_BUILD_OUTPUTS = Object.freeze([
 	{ source: "dist/main", target: "main" },
 	{ source: "dist/preload", target: "preload" },
 	{ source: "dist/renderer", target: "renderer" },
+	// 手机端插件视图宿主页面（ADR-0173）：与 renderer 并列，桌面经远程连接把它交给手机。
+	{ source: "dist/plugin-view-host", target: "plugin-view-host" },
 	{ source: "dist/ocr-preload", target: "ocr-preload" },
 	{ source: "dist/ocr-runner", target: "ocr-runner" },
 ]);
@@ -41,4 +43,5 @@ export const DESKTOP_REQUIRED_SOURCE_FILES = Object.freeze([
 	"src/preload/remote-desktop.ts",
 	"src/renderer/index.html",
 	"src/renderer/remote-desktop-host.html",
+	"src/plugin-view-host/index.html",
 ]);
