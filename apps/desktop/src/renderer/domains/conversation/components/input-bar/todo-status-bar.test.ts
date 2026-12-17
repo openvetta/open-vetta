@@ -88,6 +88,22 @@ describe("TodoStatusBarView", () => {
 		view.cleanup();
 	});
 
+	it("marks the in-progress item with the shared pulsing dot instead of a spinning arc", () => {
+		// 宿主动画是 12 步/秒，旋转在这个帧率下一格一格跳，看着像掉帧；扩散波纹在低帧率下仍连贯。
+		const view = render(ITEMS);
+		act(() => {
+			view.trigger()?.click();
+		});
+
+		const bubble = document.querySelector<HTMLElement>('[data-slot="popover-bubble"]');
+		const activeRow = Array.from(bubble?.querySelectorAll("li") ?? []).find((row) =>
+			row.textContent?.includes("完成数学题二"),
+		);
+		expect(activeRow?.querySelector('[data-status="active"] .activity-dot-halo')).not.toBeNull();
+		expect(bubble?.querySelector(".todo-marker-spin")).toBeNull();
+		view.cleanup();
+	});
+
 	it("opens a popover listing every item and can jump to the activity panel", () => {
 		const onOpenPanel = vi.fn();
 		const view = render(ITEMS, onOpenPanel);
