@@ -1,6 +1,6 @@
 import type { SessionEvent } from "@vetta/runtime-core";
 import {
-	defineSessionExtensionFunction,
+	defineSessionExtensionEndpoint,
 	defineSessionExtensionObservation,
 } from "@vetta/runtime-core/session-extensions";
 import type {
@@ -16,6 +16,7 @@ import type {
 /**
  * 蜂群在协调者会话上的界面合同：内核状态经这里投影给宿主与渲染进程。
  * 工蜂的模型输出流不走这里；渲染进程只拿状态、帖子增量和按需打开的工蜂记录。
+ * 读取与用户动作是会话提供给宿主调用的 endpoint（宿主经 invokeExtension 调用）。
  */
 export const CODING_AGENT_SWARM_EXTENSION_ID = "coding-agent.swarm";
 
@@ -66,12 +67,12 @@ export const CODING_AGENT_SWARM_POSTS_OBSERVATION = defineSessionExtensionObserv
 	"posts",
 );
 
-export const CODING_AGENT_SWARM_READ_VIEW = defineSessionExtensionFunction<void, CodingAgentSwarmView | null>(
+export const CODING_AGENT_SWARM_READ_VIEW = defineSessionExtensionEndpoint<void, CodingAgentSwarmView | null>(
 	CODING_AGENT_SWARM_EXTENSION_ID,
 	"read-view",
 );
 
-export const CODING_AGENT_SWARM_BOARD_PAGE = defineSessionExtensionFunction<
+export const CODING_AGENT_SWARM_BOARD_PAGE = defineSessionExtensionEndpoint<
 	BoardQuery,
 	{ readonly posts: readonly Post[]; readonly hasMore: boolean }
 >(CODING_AGENT_SWARM_EXTENSION_ID, "board-page");
@@ -79,7 +80,7 @@ export const CODING_AGENT_SWARM_BOARD_PAGE = defineSessionExtensionFunction<
 export type CodingAgentSwarmActionResult = { readonly ok: true } | { readonly ok: false; readonly error: string };
 
 /** 用户在输入框 @工蜂 私下下指示。 */
-export const CODING_AGENT_SWARM_DIRECT_MESSAGE = defineSessionExtensionFunction<
+export const CODING_AGENT_SWARM_DIRECT_MESSAGE = defineSessionExtensionEndpoint<
 	{ readonly worker: string; readonly text: string },
 	CodingAgentSwarmActionResult
 >(CODING_AGENT_SWARM_EXTENSION_ID, "direct-message");
@@ -93,24 +94,24 @@ export type CodingAgentSwarmEndChoice =
 	| { readonly kind: "discard-all" }
 	| { readonly kind: "per-worker"; readonly decisions: Readonly<Record<string, "land" | "discard">> };
 
-export const CODING_AGENT_SWARM_END = defineSessionExtensionFunction<
+export const CODING_AGENT_SWARM_END = defineSessionExtensionEndpoint<
 	{ readonly choice?: CodingAgentSwarmEndChoice },
 	| CodingAgentSwarmActionResult
 	| { readonly ok: false; readonly error: "needs-user-choice"; readonly workers: readonly string[] }
 >(CODING_AGENT_SWARM_EXTENSION_ID, "end");
 
 /** 应用重启后，蜂群处于暂停：用户选继续（唤醒没做完的工蜂）或结束。 */
-export const CODING_AGENT_SWARM_RESUME_AFTER_RESTART = defineSessionExtensionFunction<
+export const CODING_AGENT_SWARM_RESUME_AFTER_RESTART = defineSessionExtensionEndpoint<
 	{ readonly decision: "continue" | "end" },
 	CodingAgentSwarmActionResult
 >(CODING_AGENT_SWARM_EXTENSION_ID, "resume-after-restart");
 
-export const CODING_AGENT_SWARM_UNDO_LANDING = defineSessionExtensionFunction<
+export const CODING_AGENT_SWARM_UNDO_LANDING = defineSessionExtensionEndpoint<
 	{ readonly landingId: string },
 	CodingAgentSwarmActionResult
 >(CODING_AGENT_SWARM_EXTENSION_ID, "undo-landing");
 
-export const CODING_AGENT_SWARM_RESTORE_DISCARD = defineSessionExtensionFunction<
+export const CODING_AGENT_SWARM_RESTORE_DISCARD = defineSessionExtensionEndpoint<
 	{ readonly landingId: string },
 	CodingAgentSwarmActionResult
 >(CODING_AGENT_SWARM_EXTENSION_ID, "restore-discard");
