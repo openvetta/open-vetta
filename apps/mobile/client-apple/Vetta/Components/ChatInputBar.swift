@@ -74,8 +74,8 @@ struct ChatInputBar: View {
 			}
 			.padding(.horizontal, 12)
 		}
-		// Sits low over the home indicator; with the keyboard up it keeps a small gap above it.
-		.padding(.bottom, focused ? 8 : -10)
+		// Sits low over the home indicator on iPhone; iPad floating windows may have no bottom safe area.
+		.padding(.bottom, focused || UIDevice.current.userInterfaceIdiom == .pad ? 8 : -10)
 		.animation(.snappy, value: focused)
 		.onChange(of: dictation.transcript) { _, heard in
 			draft.showDictation(heard, after: typedBefore)
@@ -198,6 +198,7 @@ struct ChatInputBar: View {
 					.background(Theme.pill, in: .circle)
 			}
 			.buttonStyle(.plain)
+			.keyboardShortcut(.return, modifiers: .command)
 			.padding(.bottom, 5)
 			.transition(.scale.combined(with: .opacity))
 			.accessibilityLabel(L10n.Chat.send)

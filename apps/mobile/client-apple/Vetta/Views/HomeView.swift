@@ -8,6 +8,7 @@ import VettaKit
 struct HomeView: View {
 	@Environment(AppModel.self) private var model
 	@Environment(Router.self) private var router
+	@Environment(\.homeBeside) private var homeBeside
 	@State private var filter = SessionFilter()
 	@State private var query = ""
 	@State private var searchActive = false
@@ -73,9 +74,11 @@ struct HomeView: View {
 				.foregroundStyle(Theme.ink)
 				.accessibilityAddTraits(.isHeader)
 			Spacer()
-			GlassCircleButton(symbol: "xmark", size: 48, label: L10n.Common.close, identifier: "home.close") {
-				tapHaptic()
-				router.closeDrawer()
+			if !homeBeside {
+				GlassCircleButton(symbol: "xmark", size: 48, label: L10n.Common.close, identifier: "home.close") {
+					tapHaptic()
+					router.closeDrawer()
+				}
 			}
 		}
 		.padding(.horizontal, 16)

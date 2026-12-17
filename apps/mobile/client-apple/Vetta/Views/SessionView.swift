@@ -5,6 +5,7 @@ struct SessionView: View {
 	let sessionId: String
 	@Environment(AppModel.self) private var model
 	@Environment(Router.self) private var router
+	@Environment(\.homeBeside) private var homeBeside
 	@State private var draft = PromptDraft()
 	@State private var pageWidth: CGFloat = 0
 	@State private var renaming = false
@@ -102,6 +103,8 @@ struct SessionView: View {
 				.padding(.horizontal, 20)
 				.padding(.top, 8)
 				.padding(.bottom, 16)
+				.frame(maxWidth: CGFloat(AdaptiveLayout.contentMaxWidth))
+				.frame(maxWidth: .infinity)
 				// A live turn's new pieces and, once it ends, its copy button ease in instead of popping.
 				.animation(.easeOut(duration: 0.3), value: Self.liveShape(rows))
 				// A reply streaming in holds its fade-in still while the chat scrolls.
@@ -169,38 +172,42 @@ struct SessionView: View {
 		// does under the title, instead of running into it.
 		.safeAreaBar(edge: .bottom) {
 			// While the agent waits on an answer, the question takes the composer's place.
-			if let request = transcript.pendingQuestion {
-				QuestionPanel(
-					request: request,
-					onSubmit: { answers in Task { await model.respond(id, requestId: request.requestId, answers: answers) } },
-					onCancel: { Task { await model.respond(id, requestId: request.requestId, answers: [], cancelled: true) } }
-				)
-				.id(request.requestId)
-			} else {
-				ChatInputBar(
-					draft: $draft,
-					placeholder: L10n.Chat.composerPlaceholder,
-					skillScope: model.session(model.resolve(id))?.projectCwd,
-					sendDisabled: !model.online || starting,
-					busy: active,
-					onStop: { if !starting { Task { await model.abort(id) } } },
-					onSend: { sent in
-						// The sent message takes the whole screen's top, not the strip above the keyboard.
-						dismissKeyboard()
-						// Room below goes in before the message does, so the scroll has somewhere to go.
-						pinnedAfter = latestUser
-						pinned = true
-						pinPending = true
-						Task {
-							// Keep what was typed so a failed send is not lost.
-							if await model.sendPrompt(id, sent.promptText, attachments: sent.attachments) == nil {
-								draft = sent
-								pinPending = false
+			Group {
+				if let request = transcript.pendingQuestion {
+					QuestionPanel(
+						request: request,
+						onSubmit: { answers in Task { await model.respond(id, requestId: request.requestId, answers: answers) } },
+						onCancel: { Task { await model.respond(id, requestId: request.requestId, answers: [], cancelled: true) } }
+					)
+					.id(request.requestId)
+				} else {
+					ChatInputBar(
+						draft: $draft,
+						placeholder: L10n.Chat.composerPlaceholder,
+						skillScope: model.session(model.resolve(id))?.projectCwd,
+						sendDisabled: !model.online || starting,
+						busy: active,
+						onStop: { if !starting { Task { await model.abort(id) } } },
+						onSend: { sent in
+							// The sent message takes the whole screen's top, not the strip above the keyboard.
+							dismissKeyboard()
+							// Room below goes in before the message does, so the scroll has somewhere to go.
+							pinnedAfter = latestUser
+							pinned = true
+							pinPending = true
+							Task {
+								// Keep what was typed so a failed send is not lost.
+								if await model.sendPrompt(id, sent.promptText, attachments: sent.attachments) == nil {
+									draft = sent
+									pinPending = false
+								}
 							}
 						}
-					}
-				)
+					)
+				}
 			}
+			.frame(maxWidth: CGFloat(AdaptiveLayout.contentMaxWidth))
+			.frame(maxWidth: .infinity)
 		}
 		.animation(.snappy, value: transcript.pendingQuestion?.requestId)
 		// The feed moves on even with reading off, so turning it on does not read out a backlog.
@@ -216,10 +223,12 @@ struct SessionView: View {
 		.navigationBarTitleDisplayMode(.inline)
 		// The composer takes the bottom edge; a tab bar under it would stack two glass bars.
 		.toolbar {
-			ToolbarItem(placement: .topBarLeading) { DrawerButton() }
+			if !homeBeside {
+				ToolbarItem(placement: .topBarLeading) { DrawerButton() }
+			}
 			// Beside the drawer button rather than centred, so a long title gets the width the buttons leave.
 			ToolbarItem(placement: .topBarLeading) {
-				ModelMenu(sessionId: id, busy: active || starting, pageWidth: pageWidth)
+				ModelMenu(sessionId: id, busy: active || starting, pageWidth: pageWidth, hasDrawerButton: !homeBeside)
 			}
 			.sharedBackgroundVisibility(.hidden)
 			ToolbarItemGroup(placement: .topBarTrailing) {
@@ -272,6 +281,7 @@ struct SessionView: View {
 			}
 			.presentationDetents([.large])
 			.presentationDragIndicator(.visible)
+			.presentationSizing(.page)
 		}
 		.alert(L10n.Session.renameTitle, isPresented: $renaming) {
 			TextField(L10n.Session.renameTitle, text: $newTitle)
@@ -452,6 +462,7 @@ private struct ModelMenu: View {
 	let sessionId: String
 	var busy: Bool
 	var pageWidth: CGFloat
+	var hasDrawerButton: Bool
 	@Environment(AppModel.self) private var model
 	@State private var picking = false
 
@@ -461,8 +472,8 @@ private struct ModelMenu: View {
 		let current = options.first { $0.key == state.modelKey }
 		Button { picking = true } label: {
 			ModelTitle(title: title, detail: detail(state: state, current: current), online: model.online, picks: !options.isEmpty)
-			// A toolbar item only gets its ideal width; claim what the drawer button and the two on the right leave.
-			.frame(width: max(120, pageWidth - 212), alignment: .leading)
+			// A toolbar item only gets its ideal width; claim what the surrounding buttons leave.
+			.frame(width: CGFloat(AdaptiveLayout.toolbarTitleWidth(pageWidth: pageWidth, hasDrawerButton: hasDrawerButton, trailingSlots: 2)), alignment: .leading)
 		}
 		.buttonStyle(.plain)
 		// Switching mid-turn would change the model under a running reply.
@@ -506,6 +517,7 @@ private struct ModelMenu: View {
 struct RemovedWorktreeView: View {
 	let sessionId: String
 	@Environment(AppModel.self) private var model
+	@Environment(\.homeBeside) private var homeBeside
 	@State private var deleting = false
 
 	var body: some View {
@@ -529,7 +541,9 @@ struct RemovedWorktreeView: View {
 		.navigationTitle(model.session(sessionId)?.title ?? "")
 		.navigationBarTitleDisplayMode(.inline)
 		.toolbar {
-			ToolbarItem(placement: .topBarLeading) { DrawerButton() }
+			if !homeBeside {
+				ToolbarItem(placement: .topBarLeading) { DrawerButton() }
+			}
 		}
 	}
 }

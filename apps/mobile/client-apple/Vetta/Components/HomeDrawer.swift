@@ -2,54 +2,94 @@ import SwiftUI
 import UIKit
 import VettaKit
 
-/// Home as a full-width drawer over the slot. It slides in from the left while the
-/// page behind shifts a quarter over and dims; dragging from the left edge pulls it
-/// out and dragging left on its first page puts it away, both under the finger.
+extension EnvironmentValues {
+	/// True while Home stays pinned beside the slot on wide windows (iPad / Stage Manager).
+	@Entry var homeBeside = false
+}
+
+/// Home as a full-width drawer over the slot on compact widths, or a pinned sidebar beside
+/// the slot on wide windows. Keeping both panes in one `ZStack` preserves view identity,
+/// scroll position, and composer drafts when rotating or resizing across the breakpoint.
 struct HomeDrawer<Content: View, Drawer: View>: View {
 	/// Off while unpaired: there is no Home to open.
 	var enabled: Bool
 	@ViewBuilder var content: Content
 	@ViewBuilder var drawer: Drawer
 	@Environment(Router.self) private var router
+	@Environment(\.displayScale) private var displayScale
 	@State private var width: CGFloat = 0
 	/// The finger's travel while dragging the drawer open or shut.
 	@State private var drag: CGFloat = 0
 
-	/// 0 is shut, 1 is open.
+	private var beside: Bool {
+		AdaptiveLayout.showsSidebarBeside(windowWidth: width, paired: enabled)
+	}
+
+	private var sidebarWidth: CGFloat {
+		CGFloat(AdaptiveLayout.sidebarWidth(for: width))
+	}
+
+	/// 0 is shut, 1 is open. Always 0 in side-by-side mode.
 	private var progress: CGFloat {
+		guard !beside else { return 0 }
 		let base: CGFloat = router.drawerOpen ? 1 : 0
 		guard width > 0 else { return base }
 		return min(max(base + drag / width, 0), 1)
 	}
 
 	var body: some View {
+		let beside = beside
+		let sidebar = sidebarWidth
 		let progress = progress
-		let open = router.drawerOpen
-		ZStack {
+		let open = !beside && router.drawerOpen
+		ZStack(alignment: .leading) {
 			content
+				.frame(width: beside ? max(0, width - sidebar) : (width > 0 ? width : nil))
+				.clipped()
 				.overlay {
-					Color.black.opacity(0.3 * progress)
-						.ignoresSafeArea()
-						.allowsHitTesting(false)
+					if !beside {
+						Color.black.opacity(0.3 * progress)
+							.ignoresSafeArea()
+							.allowsHitTesting(false)
+					}
 				}
-				.offset(x: progress * width * 0.25)
-				.allowsHitTesting(!open)
+				.offset(x: beside ? sidebar : progress * width * 0.25)
+				.allowsHitTesting(beside || !open)
 				.accessibilityHidden(open)
-				.gesture(DrawerPan(opens: true, canBegin: { enabled && !router.drawerOpen }, onChange: { drag = max(0, $0) }, onEnd: settle))
+				.gesture(DrawerPan(opens: true, canBegin: { !beside && enabled && !router.drawerOpen }, onChange: { drag = max(0, $0) }, onEnd: settle))
 			if enabled {
 				drawer
-					.offset(x: (progress - 1) * width)
-					.allowsHitTesting(open)
-					.accessibilityHidden(!open)
-					.accessibilityAction(.escape) { router.closeDrawer() }
-					.gesture(DrawerPan(opens: false, canBegin: { router.drawerOpen && router.path.isEmpty }, onChange: { drag = min(0, $0) }, onEnd: settle))
+					.frame(width: beside ? sidebar : (width > 0 ? width : nil))
+					.clipped()
+					.overlay(alignment: .trailing) {
+						if beside {
+							Rectangle()
+								.fill(Theme.line)
+								.frame(width: 1 / max(displayScale, 1))
+								.ignoresSafeArea()
+						}
+					}
+					.offset(x: beside ? 0 : (progress - 1) * width)
+					.allowsHitTesting(beside || open)
+					.accessibilityHidden(!beside && !open)
+					.accessibilityAction(.escape) { if !beside { router.closeDrawer() } }
+					.gesture(DrawerPan(opens: false, canBegin: { !beside && router.drawerOpen && router.path.isEmpty }, onChange: { drag = min(0, $0) }, onEnd: settle))
 			}
 		}
+		.environment(\.homeBeside, beside)
 		.onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
+		.onChange(of: beside, initial: true) { _, isBeside in
+			router.homeBeside = isBeside
+			if isBeside {
+				drag = 0
+				router.drawerOpen = false
+			}
+		}
 	}
 
 	/// Past halfway, or flicked, it goes the rest of the way; otherwise it springs back.
 	private func settle(translation: CGFloat, velocity: CGFloat) {
+		guard !beside else { return }
 		let reached = (router.drawerOpen ? 1 : 0) + translation / max(width, 1)
 		let open = abs(velocity) > 500 ? velocity > 0 : reached > 0.5
 		withAnimation(.snappy) {

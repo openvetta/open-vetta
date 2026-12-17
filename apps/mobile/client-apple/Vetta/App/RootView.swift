@@ -22,6 +22,8 @@ final class Router {
 	/// Home's pages, kept while the drawer is closed so it reopens where it was left.
 	var path: [Route] = []
 	var drawerOpen = false
+	/// Updated by `HomeDrawer` when the window is wide enough to pin Home beside the slot.
+	var homeBeside = false
 	/// The pairing screen, opened on purpose from an empty state or Settings.
 	var showPairing = false
 	/// The task board, a sheet over whatever is showing.
@@ -33,12 +35,20 @@ final class Router {
 	var failedStart: NewSessionStart?
 
 	func openDrawer() {
+		guard !homeBeside else { return }
 		dismissKeyboard()
 		withAnimation(.snappy) { drawerOpen = true }
 	}
 
 	func closeDrawer() {
+		guard drawerOpen else { return }
 		withAnimation(.snappy) { drawerOpen = false }
+	}
+
+	func openSettings() {
+		showBoard = false
+		if path.last != .settings { path.append(.settings) }
+		openDrawer()
 	}
 
 	func openBoard() {
@@ -132,6 +142,19 @@ struct RootView: View {
 		}
 		.tint(Theme.ink)
 		.environment(router)
+		.background {
+			if model.paired {
+				Group {
+					Button("") { router.startNewSession() }
+						.keyboardShortcut("n", modifiers: .command)
+					Button("") { router.openSettings() }
+						.keyboardShortcut(",", modifiers: .command)
+				}
+				.opacity(0)
+				.allowsHitTesting(false)
+				.accessibilityHidden(true)
+			}
+		}
 		.sheet(isPresented: $router.showPairing, onDismiss: { model.cancelPairing() }) {
 			PairView()
 				.environment(router)
