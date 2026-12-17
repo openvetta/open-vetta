@@ -15,6 +15,25 @@ export {
 	readCodingAgentSubagentsObservation,
 } from "../composition/subagent/subagent-session-extension-contract.js";
 export {
+	CODING_AGENT_SWARM_BOARD_PAGE,
+	CODING_AGENT_SWARM_DIRECT_MESSAGE,
+	CODING_AGENT_SWARM_END,
+	CODING_AGENT_SWARM_EXTENSION_ID,
+	CODING_AGENT_SWARM_POSTS_OBSERVATION,
+	CODING_AGENT_SWARM_READ_VIEW,
+	CODING_AGENT_SWARM_RESTORE_DISCARD,
+	CODING_AGENT_SWARM_RESUME_AFTER_RESTART,
+	CODING_AGENT_SWARM_UNDO_LANDING,
+	CODING_AGENT_SWARM_VIEW_OBSERVATION,
+	type CodingAgentSwarmActionResult,
+	type CodingAgentSwarmEndChoice,
+	type CodingAgentSwarmMemberCopy,
+	type CodingAgentSwarmMemberView,
+	type CodingAgentSwarmView,
+	readCodingAgentSwarmPostsObservation,
+	readCodingAgentSwarmViewObservation,
+} from "../composition/swarm/swarm-session-extension-contract.js";
+export {
 	CODING_AGENT_MCP_EXTENSION_ID,
 	CODING_AGENT_MCP_RELOAD_FINISHED,
 	CODING_AGENT_MCP_RELOAD_STARTED,

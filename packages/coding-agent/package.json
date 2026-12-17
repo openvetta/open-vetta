@@ -136,6 +136,7 @@
 		"@vetta/runtime-knowledge": "workspace:*",
 		"@vetta/runtime-storage": "workspace:*",
 		"@vetta/runtime-subagents": "workspace:*",
+		"@vetta/runtime-swarm": "workspace:*",
 		"@vetta/runtime-telemetry": "workspace:*",
 		"@vetta/runtime-tools": "workspace:*",
 		"ajv": "^8.17.1",
