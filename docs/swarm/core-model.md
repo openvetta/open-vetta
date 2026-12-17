@@ -41,6 +41,7 @@
   - MCP、插件与扩展工具全部隐藏，因为宿主判断不了它们的副作用；
   - 需要改文件、跑有副作用的命令或使用 MCP，就派工蜂。
 - 蜂群只有一层：只有协调者能派工蜂，工蜂不能再派工蜂或开启蜂群。
+- 委派只走蜂群：蜂群运行期间，`spawn_agent` 与 `dispatch_workflows` 对协调者隐藏；只读调研改为派只读工蜂。
 
 ### 工蜂
 
@@ -306,14 +307,14 @@ Vetta 没有逐个工具弹窗审批，靠的是执行模式（沙箱 / 完全�
 | Agent Team（`packages/agent-team`、`apps/desktop/src/main/agent-teams/`） | 被 Swarm 取代后删除。协调规则（投递意图、死锁检测、回声切断、通知恢复）先抽出给 Swarm 复用。 |
 | 预设团队（插件清单 `agent.teams`，`preset-agent` 的 `dev-team`、`planning-team`） | 废弃；每个团队转成一个技能。 |
 | 智能体档案库 | 保留。普通会话绑定智能体（`apps/desktop/src/main/conversations/session-agent-profile.ts`）和定时任务都在用；存储需先从 `AgentTeamDocument` 中拆出。 |
-| `dispatch_workflows`（ADR-0044） | 并入 Swarm：它等价于「工蜂之间不通信的蜂群」，但上下文改为简报而非复制主会话历史。 |
-| explorer / general 子代理 | 保持不变，作为单个会话内的轻量委派，与蜂群并存。 |
+| `dispatch_workflows`（ADR-0044） | 并入 Swarm：它等价于「工蜂之间不通信的蜂群」，但上下文改为简报而非复制主会话历史。蜂群实验开关打开即对模型隐藏，避免功能重叠的两套工具同时暴露；第 5 阶段删除代码。 |
+| explorer / general 子代理 | 普通会话中保持不变，用于临时委派一件小事而不让主会话变成只读的协调者；蜂群运行期间对协调者隐藏。分工：一件小事用子代理，多人协作用蜂群。 |
 
 ## 落地顺序
 
 0. **前置**：接上工作副本隔离（git worktree 与非 git 克隆副本）；模拟模型与压测回路；已知性能热点（见「规模与性能」第 2 层）。
 1. **拆分**：从 Agent Team 中抽出协调规则与智能体档案存储，Team 行为不变。
-2. **内核**：建 Swarm 内核（协调者工具、工蜂、留言板、点名唤醒、卡住检测），放在实验开关后。
+2. **内核**：建 Swarm 内核（协调者工具、工蜂、留言板、点名唤醒、卡住检测），放在实验开关后；开关打开时隐藏 `dispatch_workflows`。
 3. **通用能力**：后台命令结束唤醒、进程树清理、危险参数审批规则；写调用外部 CLI 的示例技能。
 4. **替代**：用现有团队场景验收；冻结 Team 新建入口，旧团队会话只读保留；`agent.teams` 进入废弃期。
 5. **删除**：删除 Agent Team 实现；`dispatch_workflows` 并入 Swarm。
