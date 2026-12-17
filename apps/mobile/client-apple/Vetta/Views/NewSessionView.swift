@@ -146,7 +146,7 @@ struct NewSessionView: View {
 		let text = modelChoice.thinkingLevel.map { "\(name) · \(L10n.Chat.level($0))" } ?? name
 		return Button { pickingModel = true } label: {
 			ModelTitle(title: L10n.NewSession.title, detail: text, online: model.online, picks: !options.isEmpty)
-				// A toolbar item only gets its ideal width; claim what the leading buttons leave.
+				// A toolbar item only gets its ideal width; cap at 420pt so sidebar expand keeps this width constant.
 				.frame(width: CGFloat(AdaptiveLayout.toolbarTitleWidth(pageWidth: pageWidth, hasDrawerButton: true, trailingSlots: 0)), alignment: .leading)
 		}
 		.buttonStyle(.plain)

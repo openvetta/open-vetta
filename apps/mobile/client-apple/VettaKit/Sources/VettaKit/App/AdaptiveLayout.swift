@@ -3,9 +3,8 @@ import Foundation
 /// Layout rules shared across iPhone and iPad window sizes, including Split View and Stage Manager.
 public enum AdaptiveLayout: Sendable {
 	/// Window width from which Home stays pinned beside the slot instead of sliding over it.
-	/// Covers iPad 10"/11"/13" in portrait and landscape, and iPad mini in landscape;
-	/// narrower Split View / Slide Over windows and iPhones keep the slide-over drawer.
-	public static let sidebarMinWindowWidth: Double = 768
+	/// Narrower Split View / Stage Manager windows and iPhones restore the slide-over drawer.
+	public static let sidebarMinWindowWidth: Double = 840
 	/// Minimum and maximum width of the pinned Home sidebar.
 	public static let sidebarMinWidth: Double = 320
 	public static let sidebarMaxWidth: Double = 380
@@ -32,9 +31,10 @@ public enum AdaptiveLayout: Sendable {
 	}
 
 	/// Available width for a toolbar title menu after reserving space for leading/trailing toolbar controls.
+	/// Capped so wide panes do not force the navigation bar to squish adjacent leading buttons during resize.
 	public static func toolbarTitleWidth(pageWidth: Double, hasDrawerButton: Bool, trailingSlots: Int) -> Double {
 		let leading: Double = hasDrawerButton ? 110 : 48
 		let trailing: Double = Double(max(0, trailingSlots)) * 51
-		return max(120, pageWidth - leading - trailing)
+		return min(420, max(120, pageWidth - leading - trailing))
 	}
 }

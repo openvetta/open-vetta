@@ -17,13 +17,14 @@ struct HomeDrawer<Content: View, Drawer: View>: View {
 	@ViewBuilder var drawer: Drawer
 	@Environment(Router.self) private var router
 	@Environment(\.displayScale) private var displayScale
+	@Environment(\.horizontalSizeClass) private var horizontalSizeClass
 	/// The finger's travel while dragging the drawer open or shut.
 	@State private var drag: CGFloat = 0
 
 	var body: some View {
 		GeometryReader { proxy in
 			let width = proxy.size.width
-			let canPin = AdaptiveLayout.showsSidebarBeside(windowWidth: width, paired: enabled)
+			let canPin = horizontalSizeClass == .regular && AdaptiveLayout.showsSidebarBeside(windowWidth: width, paired: enabled)
 			let pinned = canPin && router.sidebarVisible
 			let sidebar = CGFloat(AdaptiveLayout.sidebarWidth(for: width))
 			let base: CGFloat = router.drawerOpen ? 1 : 0

@@ -469,7 +469,7 @@ private struct ModelMenu: View {
 		let current = options.first { $0.key == state.modelKey }
 		Button { picking = true } label: {
 			ModelTitle(title: title, detail: detail(state: state, current: current), online: model.online, picks: !options.isEmpty)
-			// A toolbar item only gets its ideal width; claim what the surrounding buttons leave.
+			// A toolbar item only gets its ideal width; cap at 420pt so sidebar expand keeps this width constant.
 			.frame(width: CGFloat(AdaptiveLayout.toolbarTitleWidth(pageWidth: pageWidth, hasDrawerButton: hasDrawerButton, trailingSlots: 2)), alignment: .leading)
 		}
 		.buttonStyle(.plain)
