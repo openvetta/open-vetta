@@ -1,0 +1,163 @@
+import type { Member, PostSeq, SwarmContext, SwarmId, SwarmState, UseClaimsReason, WorkerKind } from "./model.js";
+import { MAX_SPAWN_BATCH, ZERO_USAGE } from "./model.js";
+import type { MemberName, MemberNameError, Participant } from "./names.js";
+import { parseMemberName } from "./names.js";
+import { type SwarmResult, SwarmTx } from "./transaction.js";
+
+/** The swarm UI palette has 16 colors; a worker keeps its color for the whole swarm. */
+export const WORKER_PALETTE_SIZE = 16;
+
+export interface SpawnCandidate {
+	readonly name: string;
+	readonly kind: WorkerKind;
+}
+
+/** A general worker's copy, opened by the host between `checkSpawn` and `spawnWorkers`. */
+export type OpenedWorkingCopy =
+	| {
+			readonly kind: "copy";
+			readonly id: string;
+			readonly copyKind: "git-worktree" | "clone";
+			readonly path: string;
+			readonly cwd: string;
+			/** Content hash right after opening: the state with nothing to land. */
+			readonly hash: string;
+	  }
+	| { readonly kind: "claims"; readonly reason: UseClaimsReason };
+
+interface SpawnFields {
+	readonly name: string;
+	readonly brief: string;
+	readonly title?: string;
+	readonly model?: string;
+	readonly agentProfile?: string;
+	readonly todos?: readonly string[];
+}
+
+export type SpawnWorkerInput =
+	| (SpawnFields & { readonly kind: "general"; readonly workingCopy: OpenedWorkingCopy })
+	| (SpawnFields & { readonly kind: "readonly" | "verifier" });
+
+export type SpawnError =
+	| { readonly kind: "not-coordinator" }
+	| { readonly kind: "batch-size"; readonly max: number }
+	| { readonly kind: "invalid-name"; readonly name: string; readonly reason: MemberNameError }
+	| { readonly kind: "duplicate-name"; readonly name: string }
+	| { readonly kind: "total-limit"; readonly limit: number; readonly spawned: number }
+	| { readonly kind: "swarm-not-running"; readonly phase: "paused" | "ending" }
+	| { readonly kind: "empty-brief"; readonly name: string };
+
+/**
+ * Validates a spawn without writing anything, so the host can open working copies
+ * only for a spawn that will go through. Workers beyond `maxActiveWorkers` are not
+ * refused: they queue.
+ */
+export function checkSpawn(
+	state: SwarmState,
+	requestedBy: Participant,
+	candidates: readonly SpawnCandidate[],
+	ctx: SwarmContext,
+): { readonly ok: true; readonly names: readonly MemberName[] } | { readonly ok: false; readonly error: SpawnError } {
+	if (requestedBy !== "coordinator") return { ok: false, error: { kind: "not-coordinator" } };
+	if (candidates.length < 1 || candidates.length > MAX_SPAWN_BATCH) {
+		return { ok: false, error: { kind: "batch-size", max: MAX_SPAWN_BATCH } };
+	}
+	const phase = state.swarm?.phase.kind;
+	if (phase === "paused" || phase === "ending") return { ok: false, error: { kind: "swarm-not-running", phase } };
+	// An ended swarm is history: the next spawn opens a new one with a fresh roster.
+	const existing = phase === "running" ? state.members : new Map();
+	const names: MemberName[] = [];
+	for (const candidate of candidates) {
+		const parsed = parseMemberName(candidate.name);
+		if (!parsed.ok) return { ok: false, error: { kind: "invalid-name", name: candidate.name, reason: parsed.error } };
+		if (existing.has(parsed.name) || names.includes(parsed.name)) {
+			return { ok: false, error: { kind: "duplicate-name", name: parsed.name } };
+		}
+		names.push(parsed.name);
+	}
+	const limit = ctx.limits.maxWorkersPerSwarm;
+	if (existing.size + names.length > limit) {
+		return { ok: false, error: { kind: "total-limit", limit, spawned: existing.size } };
+	}
+	return { ok: true, names };
+}
+
+export interface SpawnInput {
+	readonly requestedBy: Participant;
+	/** Used only when this spawn opens a new swarm. */
+	readonly swarmId: SwarmId;
+	readonly workers: readonly SpawnWorkerInput[];
+}
+
+export type SpawnResult = SwarmResult<
+	{ readonly spawned: readonly { readonly name: MemberName; readonly briefSeq: PostSeq }[] },
+	SpawnError
+>;
+
+/**
+ * Spawns workers; the first spawn opens the swarm. Each brief goes on the board as
+ * a question from the coordinator, which opens the worker's first work.
+ */
+export function spawnWorkers(state: SwarmState, input: SpawnInput, ctx: SwarmContext): SpawnResult {
+	const checked = checkSpawn(state, input.requestedBy, input.workers, ctx);
+	if (!checked.ok) return checked;
+	const emptyBrief = input.workers.find((worker) => worker.brief.trim() === "");
+	if (emptyBrief) return { ok: false, error: { kind: "empty-brief", name: emptyBrief.name } };
+
+	const tx = new SwarmTx(state, ctx);
+	if (state.swarm?.phase.kind !== "running") tx.openSwarm(input.swarmId);
+	const spawned: { name: MemberName; briefSeq: PostSeq }[] = [];
+	input.workers.forEach((worker, index) => {
+		const name = checked.names[index] as MemberName;
+		const order = tx.state.members.size;
+		tx.addMember(newMember(name, order, worker, ctx.now));
+		const brief = tx.post({
+			source: "model",
+			author: "coordinator",
+			to: [name],
+			intent: "question",
+			text: worker.brief,
+		});
+		tx.deliver(brief.seq, name, true);
+		tx.addWork({ assignee: name, asker: "coordinator", triggerSeq: brief.seq });
+		tx.wake(name);
+		spawned.push({ name, briefSeq: brief.seq });
+	});
+	return { ok: true, ...tx.decision(), spawned };
+}
+
+function newMember(name: MemberName, order: number, input: SpawnWorkerInput, now: number): Member {
+	const base = {
+		name,
+		rev: 1,
+		colorIndex: order % WORKER_PALETTE_SIZE,
+		hiveSlot: order,
+		spawnedAt: now,
+		title: input.title ?? null,
+		model: input.model ?? null,
+		agentProfile: input.agentProfile ?? null,
+		session: null,
+		activity: { kind: "queued" },
+		usage: ZERO_USAGE,
+		todoProgress: input.todos?.length ? { done: 0, total: input.todos.length } : null,
+		unfinishedTurn: false,
+	} as const;
+	if (input.kind !== "general") return { ...base, kind: input.kind, workingCopy: null };
+	const copy = input.workingCopy;
+	return {
+		...base,
+		kind: "general",
+		workingCopy:
+			copy.kind === "claims"
+				? { kind: "claims", reason: copy.reason, paths: [] }
+				: {
+						kind: "copy",
+						id: copy.id,
+						copyKind: copy.copyKind,
+						path: copy.path,
+						cwd: copy.cwd,
+						version: { hash: copy.hash, sinceSeq: 0 },
+						cleanHash: copy.hash,
+					},
+	};
+}

@@ -1,3 +1,25 @@
+export {
+	type DirectMessageError,
+	type DirectMessageResult,
+	directMessage,
+	type PostError,
+	type PostInput,
+	type PostResult,
+	routePost,
+} from "./board.js";
 export { applySwarmEvent, foldSwarmEvents, type SwarmEvent, type SwarmEventType, swarmEventId } from "./events.js";
 export * from "./model.js";
 export * from "./names.js";
+export {
+	checkSpawn,
+	type OpenedWorkingCopy,
+	type SpawnCandidate,
+	type SpawnError,
+	type SpawnInput,
+	type SpawnResult,
+	type SpawnWorkerInput,
+	spawnWorkers,
+	WORKER_PALETTE_SIZE,
+} from "./spawn.js";
+export type { SwarmDecision, SwarmResult } from "./transaction.js";
+export { beginTurn, completeTurn, failTurn, finishWaiting, type TurnEnd, type TurnStart } from "./turns.js";
