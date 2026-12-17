@@ -28,6 +28,7 @@ import type {
 	SessionStateSnapshot,
 	SettingsPatch,
 } from "@vetta/runtime-core";
+import type { HistoryPatch } from "@vetta/runtime-core/conversation";
 import type { DesktopMcpAppResourceRead, DesktopMcpAppSurface, DesktopMcpAppToolCall } from "../../shared/mcp-app.js";
 import type {
 	DesktopMcpElicitationRequest,
@@ -347,9 +348,11 @@ export interface DesktopSessionApi {
 	 */
 	openViewer(path: string): Promise<{ history: HistoryEntry[] }>;
 	/**
-	 * Subscribe to live updates for a viewer-mode session. Handler fires
-	 * whenever the underlying .jsonl is written. Returns an unsubscribe
-	 * function — caller MUST call it on unmount to release the fs.watch.
+	 * Subscribe to live updates for a viewer-mode session. The handler first
+	 * receives the whole history (`start` 0), then only what changed each time
+	 * the underlying .jsonl is written: keep the first `start` entries and
+	 * replace the rest with `entries`. Returns an unsubscribe function — caller
+	 * MUST call it on unmount to release the fs.watch.
 	 */
-	subscribeViewer(path: string, handler: (snapshot: { history: HistoryEntry[] }) => void): Promise<() => void>;
+	subscribeViewer(path: string, handler: (patch: HistoryPatch) => void): Promise<() => void>;
 }

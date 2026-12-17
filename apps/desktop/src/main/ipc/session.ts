@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { type Dirent, type FSWatcher, watch } from "node:fs";
+import { type Dirent, watch } from "node:fs";
 import { mkdir, readdir, rm } from "node:fs/promises";
 import { basename, join, resolve } from "node:path";
 import type {
@@ -70,6 +70,7 @@ import { getDesktopPlanReviewBroker } from "../conversations/plan-review-broker.
 import { parsePromptRequest } from "../conversations/prompt-request-schema.js";
 import type { DesktopCodingAgentSessionConfig } from "../conversations/resolve-session-config.js";
 import { getDesktopSandboxAuthorizationBroker } from "../conversations/sandbox-authorization-broker.js";
+import { openSessionHistoryViewer, type SessionHistoryViewer } from "../conversations/session-history-viewer.js";
 import { isConversationSubCwd, readSessionCwdFromHeader } from "../conversations/session-paths.js";
 import { listRuntimeSessionProjects, listSessionHistory } from "../conversations/session-query-service.js";
 import { slimSessionEventForIpc } from "../conversations/slim-session-event-for-ipc.js";
@@ -1873,14 +1874,9 @@ export function registerSessionIpc(webContents: WebContents): SessionIpcHandle {
 	webContents.on("render-process-gone", onRenderGone);
 
 	// ----- read-only viewer (no lock) -----------------------------------
-	// Tracks live fs watchers per subscription id so the renderer can
-	// open/close many concurrent viewers (e.g. preview hover) without
-	// leaking watchers.
-	interface ViewerSub {
-		watcher: FSWatcher;
-		path: string;
-	}
-	const viewerSubs = new Map<string, ViewerSub>();
+	// One viewer per subscription id so the renderer can open/close many concurrent
+	// viewers (e.g. several workflow transcripts) without leaking watchers.
+	const viewerSubs = new Map<string, SessionHistoryViewer>();
 	let viewerSeq = 0;
 
 	ipcMain.handle(CHANNELS.VIEWER_OPEN, async (_event, path: unknown) => {
@@ -1890,46 +1886,23 @@ export function registerSessionIpc(webContents: WebContents): SessionIpcHandle {
 
 	ipcMain.handle(CHANNELS.VIEWER_SUBSCRIBE, async (_event, path: unknown) => {
 		assertNonEmptyString(path, "path");
-		const abs = resolve(path);
 		viewerSeq += 1;
 		const subscriptionId = `viewer-${viewerSeq}`;
-		// Debounce flurries of write events (jsonl is append-only but
-		// editors/fs sometimes fire multiple change events per write).
-		let pending: NodeJS.Timeout | undefined;
-		// The reader returns the same history array while the file has no new complete record.
-		let lastHistory: unknown;
-		const emit = async () => {
-			pending = undefined;
-			if (webContents.isDestroyed()) return;
-			try {
-				const snapshot = await getRuntime().readSessionHistoryFromFile(abs);
-				if (webContents.isDestroyed()) return;
-				if (snapshot.history === lastHistory) return;
-				lastHistory = snapshot.history;
-				webContents.send(CHANNELS.VIEWER_EVENT, subscriptionId, snapshot);
-			} catch {
-				// File may have been deleted between events; ignore.
-			}
-		};
-		const watcher = watch(abs, { persistent: false }, () => {
-			if (pending) return;
-			pending = setTimeout(() => void emit(), 80);
+		const viewer = await openSessionHistoryViewer(resolve(path), {
+			read: (sessionPath) => getRuntime().readSessionHistoryFromFile(sessionPath),
+			watch: (sessionPath, onChange) => watch(sessionPath, { persistent: false }, onChange),
+			send: (patch) => {
+				if (!webContents.isDestroyed()) webContents.send(CHANNELS.VIEWER_EVENT, subscriptionId, patch);
+			},
 		});
-		viewerSubs.set(subscriptionId, { watcher, path: abs });
-		return { subscriptionId };
+		viewerSubs.set(subscriptionId, viewer);
+		return { subscriptionId, initial: viewer.initial };
 	});
 
 	ipcMain.handle(CHANNELS.VIEWER_UNSUBSCRIBE, (_event, subscriptionId: unknown) => {
 		if (typeof subscriptionId !== "string") return;
-		const sub = viewerSubs.get(subscriptionId);
-		if (sub) {
-			try {
-				sub.watcher.close();
-			} catch {
-				// already closed
-			}
-			viewerSubs.delete(subscriptionId);
-		}
+		viewerSubs.get(subscriptionId)?.close();
+		viewerSubs.delete(subscriptionId);
 	});
 
 	return {
@@ -1944,13 +1917,7 @@ export function registerSessionIpc(webContents: WebContents): SessionIpcHandle {
 			webContents.removeListener("did-start-navigation", onDidStartNavigation);
 			webContents.removeListener("render-process-gone", onRenderGone);
 			pluginToolRendererHost.dispose();
-			for (const sub of viewerSubs.values()) {
-				try {
-					sub.watcher.close();
-				} catch {
-					// ignore
-				}
-			}
+			for (const viewer of viewerSubs.values()) viewer.close();
 			viewerSubs.clear();
 			unsubscribeRunning?.();
 			unsubscribeRunning = undefined;
