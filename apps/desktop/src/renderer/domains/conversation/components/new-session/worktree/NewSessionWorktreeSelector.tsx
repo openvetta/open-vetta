@@ -270,7 +270,7 @@ function basename(path: string): string {
 	return path.split(/[\\/]/).filter(Boolean).pop() ?? path;
 }
 
-/** `~/.vetta/worktrees/...` 很长：只留最后两段，悬停看不到也足够认出来。 */
+/** worktree 路径很长：只留最后两段，悬停看不到也足够认出来。 */
 function displayPath(path: string): string {
 	const parts = path.split(/[\\/]/).filter(Boolean);
 	return parts.length > 2 ? `…/${parts.slice(-2).join("/")}` : path;

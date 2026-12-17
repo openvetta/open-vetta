@@ -9,10 +9,12 @@ import { rememberBeforeApply } from "./worktree-apply-undo.js";
 import {
 	type Checkout,
 	contentId,
+	excludeNestedWorktrees,
 	git,
 	gitOk,
 	isManagedWorktree,
 	locate,
+	nestedWorktreesDir,
 	notifyChanged,
 	readIfExists,
 	real,
@@ -33,7 +35,6 @@ import {
 	pullRequestBranch,
 	pullRequestFromApi,
 	pullRequestFromGh,
-	repoDirName,
 	sessionCwdInWorktree,
 	setupConfigHash,
 	suggestBranchName,
@@ -59,14 +60,13 @@ import {
 	rememberWorktreeSession,
 	settleMerge,
 	updateCreatedWorktree,
-	worktreesRoot,
 } from "./worktree-state.js";
 
 export { onWorktreesChanged } from "./worktree-git.js";
 
 /**
  * Git worktree sessions (ADR-0172): list a project's worktrees, create one
- * under `~/.vetta/worktrees/`, bind a session to it, set it up, carry its
+ * in the repository's `.vetta/worktrees/`, bind a session to it, set it up, carry its
  * changes back into the project directory, and remove it again.
  */
 
@@ -183,13 +183,14 @@ async function branchExists(repo: string, branch: string): Promise<boolean> {
 	return (await git(repo, ["show-ref", "--verify", "--quiet", `refs/heads/${branch}`])).code === 0;
 }
 
-/** Run `git worktree add` with `{path}` standing for a fresh directory under `~/.vetta/worktrees/`. */
+/** Run `git worktree add` with `{path}` standing for a fresh directory in the repository's `.vetta/worktrees/`. */
 async function addWorktree(
 	checkout: Checkout,
 	branch: string,
 	args: readonly string[],
 ): Promise<{ worktreePath: string; sessionCwd: string; startCommit: string }> {
-	const target = uniqueDir(join(real(worktreesRoot()), repoDirName(checkout.main), branchDirName(branch)));
+	const target = uniqueDir(join(nestedWorktreesDir(checkout.main), branchDirName(branch)));
+	await excludeNestedWorktrees(checkout.main);
 	await mkdir(dirname(target), { recursive: true });
 	await gitOk(
 		checkout.main,

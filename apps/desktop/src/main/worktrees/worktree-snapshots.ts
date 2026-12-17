@@ -3,7 +3,17 @@ import { existsSync } from "node:fs";
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { git, gitOk, locate, notifyChanged, real, snapshotTree } from "./worktree-git.js";
+import {
+	excludeNestedWorktrees,
+	git,
+	gitOk,
+	locate,
+	nestedWorktreesDir,
+	notifyChanged,
+	real,
+	snapshotTree,
+} from "./worktree-git.js";
+import { isInside } from "./worktree-model.js";
 import {
 	type CreatedWorktree,
 	forgetSnapshot,
@@ -115,6 +125,7 @@ export async function restoreWorktreeSnapshot(worktreePath: string): Promise<Res
 	const checkout = await locate(snapshot.repo);
 	if (!checkout) throw new Error(`The repository is gone: ${snapshot.repo}`);
 	const plan = await checkoutPlan(checkout.main, snapshot, checkout.entries);
+	if (isInside(nestedWorktreesDir(checkout.main), worktreePath)) await excludeNestedWorktrees(checkout.main);
 	await mkdir(dirname(worktreePath), { recursive: true });
 	await gitOk(checkout.main, ["worktree", "add", ...plan.args(worktreePath)]);
 	try {
