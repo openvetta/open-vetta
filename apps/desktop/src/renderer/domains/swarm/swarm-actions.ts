@@ -21,6 +21,20 @@ export interface SwarmActions {
 	readonly resumeAfterRestart: (decision: "continue" | "end") => Promise<boolean>;
 	readonly undoLanding: (landingId: string) => Promise<boolean>;
 	readonly restoreDiscard: (landingId: string) => Promise<boolean>;
+	/** Sends the user's message to one worker without waking the coordinator. */
+	readonly directMessage: (worker: string, text: string) => Promise<boolean>;
+}
+
+/** Refusals the kernel names, worded for the user; anything else is shown as it came. */
+const KNOWN_ERRORS = {
+	[SWARM_UNAVAILABLE_ERROR]: "errors.unavailable",
+	"swarm-not-running": "errors.notRunning",
+	"unknown-member": "errors.unknownWorker",
+	"retired-member": "errors.retiredWorker",
+} as const satisfies Readonly<Record<string, string>>;
+
+function knownError(error: string): (typeof KNOWN_ERRORS)[keyof typeof KNOWN_ERRORS] | undefined {
+	return Object.hasOwn(KNOWN_ERRORS, error) ? KNOWN_ERRORS[error as keyof typeof KNOWN_ERRORS] : undefined;
 }
 
 /** The user's swarm actions on one coordinator session; a failure is reported once, as a toast. */
@@ -30,7 +44,10 @@ export function useSwarmActions(sessionId: string | null): SwarmActions {
 	const [busy, setBusy] = useState(false);
 
 	const run = useCallback(
-		async (action: (api: typeof window.vetta.session.swarm, id: string) => Promise<ActionResult>) => {
+		async (
+			action: (api: typeof window.vetta.session.swarm, id: string) => Promise<ActionResult>,
+			title = t("errors.actionFailed"),
+		) => {
 			if (!sessionId) return false;
 			setBusy(true);
 			try {
@@ -40,18 +57,11 @@ export function useSwarmActions(sessionId: string | null): SwarmActions {
 					setEndRequest({ sessionId });
 					return false;
 				}
-				showToast({
-					variant: "error",
-					title: t("errors.actionFailed"),
-					message: result.error === SWARM_UNAVAILABLE_ERROR ? t("errors.unavailable") : result.error,
-				});
+				const known = knownError(result.error);
+				showToast({ variant: "error", title, message: known ? t(known) : result.error });
 				return false;
 			} catch (error) {
-				showToast({
-					variant: "error",
-					title: t("errors.actionFailed"),
-					message: error instanceof Error ? error.message : String(error),
-				});
+				showToast({ variant: "error", title, message: error instanceof Error ? error.message : String(error) });
 				return false;
 			} finally {
 				setBusy(false);
@@ -74,5 +84,10 @@ export function useSwarmActions(sessionId: string | null): SwarmActions {
 		resumeAfterRestart: useCallback((decision) => run((api, id) => api.resumeAfterRestart(id, decision)), [run]),
 		undoLanding: useCallback((landingId) => run((api, id) => api.undoLanding(id, landingId)), [run]),
 		restoreDiscard: useCallback((landingId) => run((api, id) => api.restoreDiscard(id, landingId)), [run]),
+		directMessage: useCallback(
+			(worker, text) =>
+				run((api, id) => api.directMessage(id, worker, text), t("errors.directMessageFailed", { worker })),
+			[run, t],
+		),
 	};
 }

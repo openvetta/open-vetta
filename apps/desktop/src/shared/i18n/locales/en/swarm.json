@@ -128,7 +128,11 @@
 	"browserProfile": "browser profile {{profileId}}",
 	"errors": {
 		"actionFailed": "The swarm action didn't finish",
-		"unavailable": "This conversation isn't running a swarm"
+		"unavailable": "This conversation isn't running a swarm",
+		"notRunning": "The swarm is paused or has ended, so the message wasn't sent",
+		"unknownWorker": "There's no worker by that name",
+		"retiredWorker": "That worker has retired",
+		"directMessageFailed": "Couldn't send to @{{worker}}"
 	},
 	"landingLog": {
 		"title_one": "Landing log ({{count}})",
@@ -142,5 +146,9 @@
 		"restore": "Restore",
 		"undone": "Undone",
 		"restored": "Restored"
+	},
+	"direct": {
+		"empty": "Write something for @{{worker}} before sending",
+		"emptyTitle": "Nothing to send"
 	}
 }

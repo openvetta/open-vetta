@@ -29,6 +29,7 @@ import {
 import { useInlinePromptSuggestion } from "./useInlinePromptSuggestion";
 import { useInputBarTriggerModel } from "./useInputBarTriggerModel";
 import { useSpeechInput } from "./useSpeechInput";
+import { useSwarmComposer } from "@domains/swarm/useSwarmComposer";
 import { useSessionDropZoneModel } from "../../hooks/useSessionDropZoneModel";
 import { useInputActionBarModel } from "../useInputActionBarModel";
 import { useDefaultContextRingModel } from "../../hooks/useContextRingModel";
@@ -72,15 +73,18 @@ export const DefaultInputBarConnector = memo(function DefaultInputBarConnector(p
 		: session.hasSession &&
 			!session.isStreaming &&
 			(!session.isBlank || captures.length > 0 || Boolean(draft.appshotAttachment));
+	const swarm = useSwarmComposer(runtimeId);
 	const handleSend = useCallback(
 		async (overrideText?: string, context?: Parameters<ConnectedInputBarProps["onSend"]>[1]): Promise<void> => {
 			if (composingGoal) {
 				await goalMode.submitDraft(overrideText);
 				return;
 			}
+			// A draft that names a worker goes to that worker, not the coordinator.
+			if (overrideText === undefined && (await swarm.sendDirective())) return;
 			await props.onSend(overrideText, context);
 		},
-		[composingGoal, goalMode.submitDraft, props.onSend],
+		[composingGoal, goalMode.submitDraft, props.onSend, swarm.sendDirective],
 	);
 	const dropZone = useSessionDropZoneModel(session.effectiveCwd || undefined);
 	const trigger = useInputBarTriggerModel({
@@ -94,6 +98,7 @@ export const DefaultInputBarConnector = memo(function DefaultInputBarConnector(p
 		onAbort: props.onAbort,
 		onExpandedChange: props.onExpandedChange,
 		onSend: handleSend,
+		onAtItemSelect: swarm.selectAtItem,
 	});
 	const imageAttachments = useMemo(
 		() => draft.imagePaths.map((path, index) => ({ path, name: pathBasename(path), url: toVettaFileUrl(path), label: t("inputBar.capsule.imageBadge", { index: index + 1 }) })),
@@ -204,6 +209,7 @@ export const DefaultInputBarConnector = memo(function DefaultInputBarConnector(p
 			slashFilter: trigger.slashFilter,
 			atOpen: trigger.atOpen,
 			atFilter: trigger.atFilter,
+			atItems: swarm.atItems,
 			onTriggerChange: trigger.handleTriggerChange,
 			onSlashClose: trigger.handleSlashClose,
 			onSlashSelect: trigger.handleSlashSelect,

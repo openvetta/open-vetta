@@ -117,7 +117,11 @@
 	"browserProfile": "浏览器配置 {{profileId}}",
 	"errors": {
 		"actionFailed": "蜂群操作没有完成",
-		"unavailable": "这个对话没有在运行蜂群"
+		"unavailable": "这个对话没有在运行蜂群",
+		"notRunning": "蜂群暂停或已结束，消息没有发出",
+		"unknownWorker": "找不到这只工蜂",
+		"retiredWorker": "这只工蜂已经退役",
+		"directMessageFailed": "没能发给 @{{worker}}"
 	},
 	"landingLog": {
 		"title_other": "落地记录 {{count}}",
@@ -129,5 +133,9 @@
 		"restore": "恢复",
 		"undone": "已撤销",
 		"restored": "已恢复"
+	},
+	"direct": {
+		"empty": "写点要对 @{{worker}} 说的话再发送",
+		"emptyTitle": "消息是空的"
 	}
 }
