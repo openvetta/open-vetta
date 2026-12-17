@@ -1,0 +1,174 @@
+/**
+ * What the swarm screens draw. These types serve the interface only: the connection layer maps
+ * kernel state onto them (docs/swarm/ui.md「状态」), and every view below is a pure function of them.
+ */
+
+/** The member id the board uses for the coordinator; workers can never take it. */
+export const SWARM_COORDINATOR_ID = "coordinator";
+
+/** A member on the board: the coordinator or a worker id. */
+export type SwarmMemberId = string;
+
+export type SwarmWorkerKind = "general" | "readonly" | "verifier";
+
+/** Why a waiting worker is still waiting. Already in the user's words, e.g. `claude -p`. */
+export interface SwarmWaitingFor {
+	readonly what: string;
+	readonly minutes: number;
+}
+
+export type SwarmBlockedCause =
+	| { readonly kind: "sync-conflict"; readonly files: number }
+	| { readonly kind: "request-failed" };
+
+/** The six worker states users see, each with the detail line that follows it. */
+export type SwarmWorkerStatus =
+	| { readonly kind: "working"; readonly retry?: { readonly attempt: number; readonly max: number } }
+	| { readonly kind: "waiting"; readonly waitingFor: SwarmWaitingFor }
+	| { readonly kind: "idle" }
+	| { readonly kind: "queued" }
+	| { readonly kind: "blocked"; readonly cause: SwarmBlockedCause }
+	| { readonly kind: "retired" };
+
+export type SwarmWorkerState = SwarmWorkerStatus["kind"];
+
+/** What a bee is drawn as: a worker state, or the swarm-wide pause. */
+export type BeeState = SwarmWorkerState | "paused";
+
+export type SwarmCoordinatorState = "thinking" | "standby";
+
+export interface SwarmTodoProgress {
+	readonly done: number;
+	readonly total: number;
+}
+
+export interface SwarmWorkerView {
+	readonly id: SwarmMemberId;
+	/** Board name without the `@`. */
+	readonly name: string;
+	readonly kind: SwarmWorkerKind;
+	/**
+	 * 0 for the first worker dispatched, then 1, 2, …; never reused. It fixes the worker's colour,
+	 * its hive cell and its place among equals in the roster, so none of them can drift apart.
+	 */
+	readonly dispatchIndex: number;
+	readonly status: SwarmWorkerStatus;
+	/** `null` while the worker has no todo list. */
+	readonly todo: SwarmTodoProgress | null;
+	readonly costUsd: number;
+	/** Files changed in the worker's copy and not yet landed; 0 when everything has landed. */
+	readonly unlandedFiles: number;
+}
+
+export type SwarmPostIntent = "question" | "reply" | "inform";
+
+export type SwarmSystemEvent =
+	| { readonly kind: "landed"; readonly worker: string; readonly files: number; readonly verified: boolean }
+	| { readonly kind: "discarded"; readonly worker: string }
+	| { readonly kind: "retired"; readonly worker: string }
+	| { readonly kind: "conflict"; readonly worker: string; readonly files: number };
+
+export type SwarmPostView =
+	| {
+			readonly kind: "message";
+			readonly seq: number;
+			readonly from: SwarmMemberId;
+			readonly to: readonly SwarmMemberId[];
+			readonly intent: SwarmPostIntent;
+			/** Full text; the board never truncates it. */
+			readonly text: string;
+	  }
+	| { readonly kind: "system"; readonly seq: number; readonly event: SwarmSystemEvent };
+
+/** A member asked or told another one something. Questions stay until the target starts on them. */
+export interface SwarmCallout {
+	readonly from: SwarmMemberId;
+	readonly to: SwarmMemberId;
+	readonly intent: "question" | "inform";
+}
+
+export interface SwarmViewModel {
+	readonly coordinator: { readonly state: SwarmCoordinatorState };
+	/** Every worker ever dispatched, retired ones included, in any order. */
+	readonly workers: readonly SwarmWorkerView[];
+	/** Swarm-wide pause: stop, app restart or the spending limit. */
+	readonly paused: boolean;
+	readonly totalCostUsd: number;
+	/** Some workers ran external agents whose spend Vetta cannot see. */
+	readonly excludesExternalCost: boolean;
+	/** Oldest first. */
+	readonly posts: readonly SwarmPostView[];
+	readonly callouts: readonly SwarmCallout[];
+}
+
+/** The pause covers every worker that has not retired. */
+export function visibleBeeState(worker: Pick<SwarmWorkerView, "status">, paused: boolean): BeeState {
+	if (worker.status.kind === "retired") return "retired";
+	return paused ? "paused" : worker.status.kind;
+}
+
+export function coordinatorBeeState(coordinator: SwarmViewModel["coordinator"], paused: boolean): BeeState {
+	if (paused) return "paused";
+	return coordinator.state === "thinking" ? "working" : "idle";
+}
+
+const ROSTER_ORDER: Readonly<Record<Exclude<SwarmWorkerState, "retired">, number>> = {
+	working: 0,
+	waiting: 1,
+	blocked: 2,
+	queued: 3,
+	idle: 4,
+};
+
+export interface SwarmRoster {
+	readonly active: readonly SwarmWorkerView[];
+	readonly retired: readonly SwarmWorkerView[];
+}
+
+/**
+ * Working, waiting, blocked, queued, idle; dispatch order inside each state so rows never shuffle.
+ * Retired workers sink into their own group. The order follows the real state even while paused,
+ * so resuming does not reshuffle the list.
+ */
+export function swarmRoster(workers: readonly SwarmWorkerView[]): SwarmRoster {
+	const byDispatch = [...workers].sort((a, b) => a.dispatchIndex - b.dispatchIndex);
+	const active: SwarmWorkerView[] = [];
+	const retired: SwarmWorkerView[] = [];
+	for (const worker of byDispatch) (worker.status.kind === "retired" ? retired : active).push(worker);
+	active.sort(
+		(a, b) =>
+			ROSTER_ORDER[a.status.kind as keyof typeof ROSTER_ORDER] -
+				ROSTER_ORDER[b.status.kind as keyof typeof ROSTER_ORDER] || a.dispatchIndex - b.dispatchIndex,
+	);
+	return { active, retired };
+}
+
+export interface SwarmCounts {
+	/** Workers that have not retired. */
+	readonly workers: number;
+	/** Working or waiting. */
+	readonly busy: number;
+	readonly blocked: number;
+	/** Workers with changes that have not landed. */
+	readonly unlanded: number;
+}
+
+export function swarmCounts(workers: readonly SwarmWorkerView[]): SwarmCounts {
+	let live = 0;
+	let busy = 0;
+	let blocked = 0;
+	let unlanded = 0;
+	for (const worker of workers) {
+		if (worker.unlandedFiles > 0) unlanded++;
+		const kind = worker.status.kind;
+		if (kind === "retired") continue;
+		live++;
+		if (kind === "working" || kind === "waiting") busy++;
+		if (kind === "blocked") blocked++;
+	}
+	return { workers: live, busy, blocked, unlanded };
+}
+
+export function formatSwarmCost(usd: number): string {
+	return `$${usd.toFixed(2)}`;
+}
