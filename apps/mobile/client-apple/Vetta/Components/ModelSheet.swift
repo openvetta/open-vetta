@@ -61,8 +61,9 @@ struct ModelSheet: View {
 				}
 			}
 		}
-		.presentationDetents([.medium, .large])
+		.presentationDetents(UIDevice.current.userInterfaceIdiom == .pad ? [.large] : [.medium, .large])
 		.presentationDragIndicator(.visible)
+		.presentationSizing(.page)
 	}
 
 	private var current: RemoteModelOption? { options.first { $0.key == choice.modelKey } }
