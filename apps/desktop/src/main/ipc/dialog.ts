@@ -150,7 +150,7 @@ export function registerDialogIpc(): () => void {
 			input.multiple === true ? ["openFile", "multiSelections"] : ["openFile"];
 		const result = await dialog.showOpenDialog({
 			properties,
-			title: typeof input.title === "string" && input.title.trim() ? input.title : "选择文件",
+			title: typeof input.title === "string" && input.title.trim() ? input.title : mainT("dialog.selectFile"),
 			...(filters.length > 0 ? { filters } : {}),
 		});
 		if (result.canceled || result.filePaths.length === 0) return [];
@@ -176,7 +176,7 @@ export function registerDialogIpc(): () => void {
 			throw new Error("Invalid HTML export content");
 		}
 		const result = await dialog.showSaveDialog({
-			title: "导出会话 HTML",
+			title: mainT("dialog.exportHtml"),
 			defaultPath: defaultFileName,
 			filters: [{ name: "HTML", extensions: ["html"] }],
 		});
