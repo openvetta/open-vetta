@@ -112,8 +112,8 @@ describe("the default conversation project follows the app language", () => {
 		await i18n.changeLanguage("en");
 
 		expect(projectDisplayName(userProject)).toBe("Widgets");
-		expect(projectDisplayName({ cwd: "/x/对话", name: "对话", sessionCount: 0, type: "normal" })).toBe("对话");
-		expect(projectDisplayName({ cwd: "/x/no-name", sessionCount: 0, type: "normal" })).toBe("no-name");
+		expect(projectDisplayName({ cwd: "/x/对话", name: "对话" })).toBe("对话");
+		expect(projectDisplayName({ cwd: "/x/no-name" })).toBe("no-name");
 	});
 
 	it("uses the translated name for the chat title and the command menu", async () => {
