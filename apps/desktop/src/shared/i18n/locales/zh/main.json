@@ -187,5 +187,14 @@
 	},
 	"gitClone": {
 		"exitCode": "git 退出码 {{code}}"
+	},
+	"knowledgeBase": {
+		"invalidName": "非法名称: {{name}}",
+		"invalidPath": "非法路径: {{path}}",
+		"entryExists": "已存在同名: {{name}}",
+		"baseExists": "知识库已存在: {{name}}",
+		"defaultNotDeletable": "默认知识库不可删除",
+		"defaultNotRenamable": "默认知识库不可重命名",
+		"busy": "知识库正在整理中，请稍后再试"
 	}
 }
