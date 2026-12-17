@@ -1,4 +1,5 @@
 import { RemovedWorktreeSessionStage } from "../domains/conversation/components/RemovedWorktreeSessionStage";
+import { SwarmStages } from "../domains/swarm/components/SwarmStages";
 import { WorktreeWrapUpStage } from "../domains/conversation/components/WorktreeWrapUpStage";
 import { FilePreviewDialog } from "../domains/file-preview/components/FilePreviewDialog";
 import { KnowledgeDropOverlay } from "../domains/knowledge-base/components/KnowledgeDropOverlay";
@@ -73,6 +74,7 @@ export function RootOverlayViews(): JSX.Element {
 			<PluginGlobalSlotHost />
 			<SpaceEditorDialog />
 			<RemovedWorktreeSessionStage />
+			<SwarmStages />
 			<WorktreeWrapUpStage />
 			<ThemedKnowledgeDropOverlay />
 			<ThemedToaster />
