@@ -6,6 +6,7 @@ import {
 	conversationTagsAtom,
 	manageSessionsProjectAtom,
 	pinnedSessionPathsAtom,
+	projectDisplayName,
 	runningSessionPathsAtom,
 	sessionDisplayLabel,
 	setSessionPinnedAtom,
@@ -234,7 +235,7 @@ export function useManageSessionsModel(panel: ProjectsPanelModel): ManageSession
 			title: t("manageSessions.clearProjectTitle"),
 			message: t("manageSessions.clearProjectMessage", {
 				count: sessions.length,
-				name: shown.name ?? shown.cwd,
+				name: shown.isDefault ? projectDisplayName(shown) : (shown.name ?? shown.cwd),
 			}),
 			confirmLabel: t("sidebar.dialogs.clearConfirm"),
 			variant: "danger",
