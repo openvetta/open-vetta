@@ -76,6 +76,8 @@ import { getDesktopCodingAgentPluginRuntimeSource } from "../plugins/plugin-runt
 import { getDesktopRuntimeConfigurationService } from "../runtime-configuration/runtime-configuration-composition.js";
 import { getSiblingProjectsService } from "../spaces/sibling-projects-instance.js";
 import { getSshConnection } from "../ssh/ssh-runtime.js";
+import { getDesktopWorkingCopies } from "../working-copies/desktop-working-copies.js";
+import { createSubagentWorkspacePort } from "../working-copies/subagent-workspace-port.js";
 import { resolveCodemodeSandboxAssets } from "./codemode-assets.js";
 import { createCodingAgentObservationLogPort } from "./coding-agent-observation-log-port.js";
 import { createDesktopRuntimeHost } from "./desktop-runtime-host.js";
@@ -225,6 +227,8 @@ export function createDesktopRuntimeComposition(): DesktopRuntimeComposition {
 						: sessionAssistance?.title;
 				},
 				createPromptRuntimeSources: createDesktopPromptRuntimeSources,
+				// Subagent types that declare isolation get a working copy (ADR-0181).
+				subagentWorkspacePort: createSubagentWorkspacePort(getDesktopWorkingCopies()),
 				createPluginRuntime: () => getDesktopCodingAgentPluginRuntimeSource(),
 				// 工作模式注册表归 desktop 所有（ADR-0071 修订）：coding-agent 只保留 core.mode
 				// 槽位，正文由这里按会话固化的 agentMode 解析注入。

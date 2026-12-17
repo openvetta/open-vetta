@@ -171,6 +171,10 @@ export default defineConfig({
 				replacement: resolve(__dirname, "../../packages/runtime-node/src/sandbox/index.ts"),
 			},
 			{
+				find: "@vetta/runtime-node/working-copy",
+				replacement: resolve(__dirname, "../../packages/runtime-node/src/working-copy/index.ts"),
+			},
+			{
 				find: "@vetta/runtime-node/coding",
 				replacement: resolve(__dirname, "../../packages/runtime-node/src/coding/index.ts"),
 			},
