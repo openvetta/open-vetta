@@ -3,6 +3,381 @@
   "byNo": {
     "1": [
       {
+        "hash": "c10e52dcfa06f595bcabff305b7066b8aaaeb112",
+        "date": "2026-12-17",
+        "subject": "chore(release): 合并 dev 发布 v0.6.59"
+      },
+      {
+        "hash": "e120c9febb19a43e330735d9db84d3da45267da5",
+        "date": "2026-12-17",
+        "subject": "docs(release): 定稿 v0.6.59 的双语发布说明"
+      },
+      {
+        "hash": "68f3ad1d0b004f857bb8fdcc58c3a61cdd06b732",
+        "date": "2026-12-17",
+        "subject": "fix(codemode): 界面工具不再进入脚本可调用集合"
+      },
+      {
+        "hash": "b10eedb7ab1b878032732cba9c99636709f45769",
+        "date": "2026-12-17",
+        "subject": "docs(swarm): 定下协调者禁写与留言板存放位置"
+      },
+      {
+        "hash": "4bde17536395a08148bdddd63430b7ac4aba3c23",
+        "date": "2026-12-17",
+        "subject": "docs(swarm): 定下 Vetta Swarm 核心模型"
+      },
+      {
+        "hash": "c734eaf24975d11c9b2f9f5dfda7d89068f7c93a",
+        "date": "2026-12-17",
+        "subject": "fix(desktop): 输入框下方的分支 chip 与项目 chip 底色完全一致"
+      },
+      {
+        "hash": "e2a1e4fe43181327610d496c94bcecda92b41cab",
+        "date": "2026-12-17",
+        "subject": "fix(ui): 项目选择 chip 在深色下恢复 hover 效果"
+      },
+      {
+        "hash": "72b5a28805f039b57ea40afd11a06fb8f05dc216",
+        "date": "2026-12-17",
+        "subject": "feat(desktop): 新会话页窄屏时分支 chip 随项目选择器挪到输入框下方"
+      },
+      {
+        "hash": "bf6576369aab445c1b7efdbd7cfe2d0781f10ea9",
+        "date": "2026-12-17",
+        "subject": "fix(desktop): 新会话页分支 chip 与插件胶囊用同一套底色和内边距"
+      },
+      {
+        "hash": "42ac3d137663522a54f510c577564df017adf25c",
+        "date": "2026-12-17",
+        "subject": "fix(desktop): 新会话页分支 chip 与插件胶囊挤在一起时不再互相溢出"
+      },
+      {
+        "hash": "48c07659b7e69b82e990fa92160931391578d0d4",
+        "date": "2026-12-17",
+        "subject": "fix(desktop): 输入框工具栏分隔线左右等距"
+      },
+      {
+        "hash": "a2c16bbc8c018e94347f3d1157ba8c438a067613",
+        "date": "2026-12-17",
+        "subject": "feat(desktop): 新会话页工作树与分支拆分为开关与可搜索子菜单"
+      },
+      {
+        "hash": "58dc1d5f5546318a6717bd73a365cf16c3f88d8c",
+        "date": "2026-12-17",
+        "subject": "fix(desktop): 待办清单气泡回到玻璃外观，底色接近不透明"
+      },
+      {
+        "hash": "324c82673f4c715a6a39ee8861cee6df500b618c",
+        "date": "2026-12-17",
+        "subject": "feat(ui): 气泡支持调高深色玻璃底的不透明度"
+      },
+      {
+        "hash": "ddcdc61d9fc94722b63eddd508f2dfbc6ebf4c3d",
+        "date": "2026-12-17",
+        "subject": "fix(desktop): 待办清单气泡改用实色底"
+      },
+      {
+        "hash": "86aaeefb7f47fee545e98bf9244a307c25a38c3e",
+        "date": "2026-12-17",
+        "subject": "fix(desktop): 待办进行中标记改为扩散波纹，不再一格一格地转"
+      },
+      {
+        "hash": "5c8e67d5973a84707c01eb02beaa9acb9dee7b91",
+        "date": "2026-12-17",
+        "subject": "feat(desktop): 输入框下方待办清单改用通用气泡弹出"
+      },
+      {
+        "hash": "c674bfc80562af9664f987908efad97fedbc1a3c",
+        "date": "2026-12-17",
+        "subject": "chore: 忽略仓库内的 .vetta/worktrees/"
+      },
+      {
+        "hash": "ca43767c5826172760468833561f59c46a55f5e4",
+        "date": "2026-12-17",
+        "subject": "Merge pull request #189 from openvetta/fix/remote-session-streaming"
+      },
+      {
+        "hash": "41d3ad937aadadaeb97dfbe14cc001f26bd52935",
+        "date": "2026-12-17",
+        "subject": "Merge branch 'feat/worktree-in-repo' into dev"
+      },
+      {
+        "hash": "4c2e78299448035b01af159ef0e6d41c3645efa0",
+        "date": "2026-12-17",
+        "subject": "fix(runtime): 会话恢复期间改名等待创建完成，不再撞上自己的所有权锁"
+      },
+      {
+        "hash": "5a2309880b4b40a77f0e23665f266dad333cd355",
+        "date": "2026-12-17",
+        "subject": "fix(ai): 跳过中断回合后不再残留孤立的工具结果"
+      },
+      {
+        "hash": "459710efc0f24c01d9bdfb431a799dd454cd8b46",
+        "date": "2026-12-17",
+        "subject": "fix(desktop): 发送后立即显示忙碌态，并确保暂扣的消息事件一定放行"
+      },
+      {
+        "hash": "5154fb3f0a6abcc7501eb7da44ab40e3acfdf502",
+        "date": "2026-12-17",
+        "subject": "fix(runtime): 远程项目会话不再在每轮开始前重扫远端资源"
+      },
+      {
+        "hash": "7e0d975726358e0493e457dbf027b48d8d0a9080",
+        "date": "2026-12-17",
+        "subject": "fix(desktop): bare 仓库的 worktree 仍放 ~/.vetta/worktrees/"
+      },
+      {
+        "hash": "57740d968a3b8f7fda9de38725b6f07353687084",
+        "date": "2026-12-17",
+        "subject": "fix(coding-agent): 旧位置 worktree 的会话照旧读家目录的指令文件"
+      },
+      {
+        "hash": "8d880b4e2f8132ab81edd22e086390265137f74d",
+        "date": "2026-12-17",
+        "subject": "chore: 给 openvetta 加 worktree 初始化配置"
+      },
+      {
+        "hash": "856979671b13f5e9dd02d336fc718e6bbbb58a2d",
+        "date": "2026-12-17",
+        "subject": "feat(desktop): 新建的 worktree 放进仓库的 .vetta/worktrees/"
+      },
+      {
+        "hash": "490682f085cb738089c0eca2a188fcc7a534af66",
+        "date": "2026-12-17",
+        "subject": "feat(desktop): 认得仓库 .vetta/worktrees/ 下的 worktree"
+      },
+      {
+        "hash": "481be502f3afa5d2a93490fab3c64d6b82c8c063",
+        "date": "2026-12-17",
+        "subject": "feat(coding-agent): 仓库内的 worktree 不再继承主检出的指令文件"
+      },
+      {
+        "hash": "65aa093457e77cf7bab1e0463d43c4b3312ca7a9",
+        "date": "2026-12-17",
+        "subject": "Merge pull request #187 from openvetta/feat/mobile-plugin-views"
+      },
+      {
+        "hash": "5122bc50509ccb7bf2dff0059d8b30cd5df63157",
+        "date": "2026-12-17",
+        "subject": "test(desktop): 插件视图相关测试改为断言可观察结果"
+      },
+      {
+        "hash": "7da8155b9724abebe81a7c0713c07fd1908d0832",
+        "date": "2026-12-17",
+        "subject": "Merge pull request #185 from openvetta/fix/installed-artifact-tool-disclosure"
+      },
+      {
+        "hash": "0f629de2eb44b122aea7e8d4b93a5b68c38a5f58",
+        "date": "2026-12-16",
+        "subject": "fix(android): 插件视图卡片页面失败后也可重新加载"
+      },
+      {
+        "hash": "07a455c76b4fa8a964494d84da088218a4ff44e4",
+        "date": "2026-12-16",
+        "subject": "test(remote): 给 createMirror 测试桩的 emitTo 补上事件名类型"
+      },
+      {
+        "hash": "49f8ce1bfa12b31555bda17bc333dcc23531c7f3",
+        "date": "2026-12-16",
+        "subject": "fix(desktop): 手机只能取到当前有视图的插件，且只读视图用得到的文件"
+      },
+      {
+        "hash": "4b97131f7eefbe4061a3bd293dfc38f0e3676659",
+        "date": "2026-12-16",
+        "subject": "fix(android): 插件视图按对话顺序出现在步骤之间，不再统一挪到折叠组之后"
+      },
+      {
+        "hash": "83afa7d7417446ab948e4a1abb363e0a630b9bc1",
+        "date": "2026-12-16",
+        "subject": "fix(android): 插件视图加载失败后，插件或宿主页更新时自动重试，取不到调用时可手动重试"
+      },
+      {
+        "hash": "78d098ff53ad55b6c409828d87547fb67688f61e",
+        "date": "2026-12-16",
+        "subject": "fix(android): 插件视图的高度限制在 24–3000 之间"
+      },
+      {
+        "hash": "5b604c9bb92e34f180fd75503252e5f86039c64f",
+        "date": "2026-12-16",
+        "subject": "fix(desktop): 手机上插件视图调 storage.list() 不带前缀也能成功"
+      },
+      {
+        "hash": "f96d5f591b92e13fa0a9dc7d16cdcc0ee09d483f",
+        "date": "2026-12-16",
+        "subject": "fix(remote): plugin.views 事件只推给问过插件视图的手机"
+      },
+      {
+        "hash": "4b2d257a4375cd84820c6ac803329f81396304d8",
+        "date": "2026-12-16",
+        "subject": "fix(ios): 插件视图卡片失败后可重试，插件升级时自动重载"
+      },
+      {
+        "hash": "5b173262c031ace2ca3ec56cbfc0f3ae4943a7eb",
+        "date": "2026-12-16",
+        "subject": "test(desktop): 插件视图宿主页面的 Chromium / WebKit 冒烟脚本"
+      },
+      {
+        "hash": "4dd19f56ebd9769bc9bba4a7ce413474eb879fa2",
+        "date": "2026-12-16",
+        "subject": "build(desktop): 构建、开发与打包都带上插件视图宿主页面"
+      },
+      {
+        "hash": "2e0e6b37bb90636d7ed76cdeea85af0cfeb6b879",
+        "date": "2026-12-16",
+        "subject": "feat(desktop): 手机端插件视图宿主页面"
+      },
+      {
+        "hash": "e8be1a0411ecda0cd100a38e7a182c072730fa9a",
+        "date": "2026-12-16",
+        "subject": "fix(ios): 插件视图只接受宿主页面主框架发来的消息"
+      },
+      {
+        "hash": "1f3c0ba283f8bbe293548f63043fcdd0c9ddd6eb",
+        "date": "2026-12-16",
+        "subject": "feat(android): 聊天里的插件工具调用显示成插件自己的视图"
+      },
+      {
+        "hash": "70228c36ed4b39921dbec29d2a696e0166e21ad7",
+        "date": "2026-12-16",
+        "subject": "docs(adr): 0173 的 plugin.asset 请求补上 length"
+      },
+      {
+        "hash": "7c02de0ee09ec0f7cd0f58dcd26ecaef9f14b659",
+        "date": "2026-12-16",
+        "subject": "feat(android): 取回桌面的插件视图清单与文件，按版本缓存并转发插件调用"
+      },
+      {
+        "hash": "ac7f66903012d8240f547c121615774b825e8971",
+        "date": "2026-12-16",
+        "subject": "fix(ios): 插件文件在 P2P 下按 128 KiB 一块向桌面要"
+      },
+      {
+        "hash": "8b5e53961ad5ce8c148d8344760db7d2732e667f",
+        "date": "2026-12-16",
+        "subject": "fix(remote): plugin.asset 支持 length，P2P 下手机能按小块取插件文件"
+      },
+      {
+        "hash": "d815d6e4281e6fdfbe5f2fa9fd23a6dccc53767e",
+        "date": "2026-12-16",
+        "subject": "feat(ios): 聊天里的插件工具调用显示成插件自己的视图"
+      },
+      {
+        "hash": "4f1c3412dc63cb824ed2a9edaddc4d0e06654fa6",
+        "date": "2026-12-16",
+        "subject": "feat(ios): vetta-view 协议处理器从缓存里给 WebView 提供宿主页面和插件文件"
+      },
+      {
+        "hash": "d73b2bb28f14b43022c562e19879d87fd54be33a",
+        "date": "2026-12-16",
+        "subject": "feat(remote): 渲染进程把插件工具视图清单报给主进程，并替手机调用插件的存储"
+      },
+      {
+        "hash": "55d3674efb07a0989a384a31dd27791e4233179d",
+        "date": "2026-12-16",
+        "subject": "feat(remote): 桌面端向手机提供插件视图清单、插件文件、完整工具调用与存储转发"
+      },
+      {
+        "hash": "5aba76c5e9f5e6bd9ece45a82756e320b68a7482",
+        "date": "2026-12-16",
+        "subject": "feat(ios): VettaKit 认识桌面的插件视图，按版本缓存宿主页面和插件文件"
+      },
+      {
+        "hash": "99ebd66a8d0a50c28dc3be113636d8234741447f",
+        "date": "2026-12-16",
+        "subject": "feat(remote): 远程协议加入插件视图的请求、事件与 pluginViews 能力位"
+      },
+      {
+        "hash": "6479c1a007d83c28cb10bf79ca489f1dcd773468",
+        "date": "2026-12-16",
+        "subject": "docs(adr): 0173 手机端在 WebView 里渲染插件的工具调用视图"
+      },
+      {
+        "hash": "f5f55504b3551e27d70fbdda46013e25d3355459",
+        "date": "2026-12-17",
+        "subject": "test(cli-host): 安装产物用例改用全量工具模式"
+      },
+      {
+        "hash": "5edcc68f7e35d7dc95c6c3e9b8c6a8d8c12cdc57",
+        "date": "2026-12-17",
+        "subject": "Merge pull request #184 from openvetta/vetta/resolve-open-vetta-issue"
+      },
+      {
+        "hash": "e8476ebd36a849f22dcd2998ada38dce9bfb8026",
+        "date": "2026-12-17",
+        "subject": "Merge pull request #182 from openvetta/chore/agent-pr-pipeline"
+      },
+      {
+        "hash": "12edd53918a1eb0da872a8a20c1cf0b7f7422378",
+        "date": "2026-12-17",
+        "subject": "Merge pull request #181 from openvetta/vetta/fix-context-ring-jumping"
+      },
+      {
+        "hash": "23dccaf0636afb4448a2be06ba3550983db15699",
+        "date": "2026-12-17",
+        "subject": "fix(theme-ui): 右键菜单宽度改为按内容自适应"
+      },
+      {
+        "hash": "558be4c2b308f59923cdbd799d33804af9ca4385",
+        "date": "2026-12-17",
+        "subject": "feat(desktop): 支持在侧栏右键菜单归档与恢复会话"
+      },
+      {
+        "hash": "6a206a6595e67730b9d1f672599e121fde741bb1",
+        "date": "2026-12-17",
+        "subject": "fix(runtime): 网关回占位用量时，上下文圆环不再跳到接近 0%"
+      },
+      {
+        "hash": "cd95d20a7b5a1eb9cd0653c5c05862dfdec7af69",
+        "date": "2026-12-17",
+        "subject": "chore(agents): 明确 PR 关联 issue 的适用范围"
+      },
+      {
+        "hash": "2d638655d91cdd05e2f6849d96b7208950a94933",
+        "date": "2026-12-17",
+        "subject": "chore(agents): 新增 PR 收尾与独立评审 skill"
+      },
+      {
+        "hash": "a90815fe483966c1c15d2f2bfc669ea4d3c41cf2",
+        "date": "2026-12-17",
+        "subject": "fix(desktop): 修正 IM 桥接切换失败与缺少模型的文案"
+      },
+      {
+        "hash": "1a03d51314920defb7ab7b18f4290f2aa900914f",
+        "date": "2026-12-17",
+        "subject": "Merge pull request #178 from jeanpfs/fix/i18n-remote-pet-errors"
+      },
+      {
+        "hash": "95052b3e6ef1c66773fdc1c229fa7b647a5ae6b5",
+        "date": "2026-12-17",
+        "subject": "Merge pull request #177 from jeanpfs/fix/i18n-knowledge-errors"
+      },
+      {
+        "hash": "8b1f231e56c208d1d618d4c9f53dee31fbe82a62",
+        "date": "2026-12-17",
+        "subject": "Merge pull request #176 from jeanpfs/fix/i18n-project-errors"
+      },
+      {
+        "hash": "561935af3c465034952f944fdffe59aed30272c6",
+        "date": "2026-12-17",
+        "subject": "Merge pull request #175 from jeanpfs/fix/i18n-skill-import-errors"
+      },
+      {
+        "hash": "7167062b255f9061ddd053e8997eb264119f2325",
+        "date": "2026-12-17",
+        "subject": "Merge pull request #174 from jeanpfs/fix/i18n-main-error-messages"
+      },
+      {
+        "hash": "852fe426ec9912274aef72642d93db8b08dbf5f9",
+        "date": "2026-12-16",
+        "subject": "chore(release): 桌面端版本推进到 0.6.59"
+      },
+      {
+        "hash": "f04deeb867077086f2cec9bda4d00a5b6db2c319",
+        "date": "2026-12-16",
+        "subject": "docs(release): v0.6.58 标记为已发布"
+      },
+      {
         "hash": "d4e70c6be9eb747cd050f5f5384ee91a880b3fe9",
         "date": "2026-12-16",
         "subject": "chore(release): 合并 dev 发布 v0.6.58"
@@ -126,381 +501,6 @@
         "hash": "13e0437a93761c9157c6855be329e08c1338d2f1",
         "date": "2026-12-16",
         "subject": "perf(goal): Goal 活跃时预加载 get_goal 与 update_goal"
-      },
-      {
-        "hash": "aa9abff8f5dd21fe8dc53fe0b095e6a13200d43c",
-        "date": "2026-12-16",
-        "subject": "refactor(worktrees): 拆出 worktree 的 git 公共层"
-      },
-      {
-        "hash": "fbb72e2085c2a63a450f5103c3a3691d83bde96d",
-        "date": "2026-12-16",
-        "subject": "fix(conversation): 唤醒消息头部的「处理中…」不再被长命令挤成两行"
-      },
-      {
-        "hash": "17d87577489f9f5c3c45f4d27b3be8b077989f5e",
-        "date": "2026-12-16",
-        "subject": "fix(desktop,runtime-desktop): 远程会话分叉后立即刷新列表并规范化 SSH 项目路径"
-      },
-      {
-        "hash": "7858217f97e4053d86cbadf2c1781a7ec039ee8c",
-        "date": "2026-12-16",
-        "subject": "chore(release): 桌面端版本推进到 0.6.58"
-      },
-      {
-        "hash": "600d36afa9041864abcd835547aa97f9326fd3ad",
-        "date": "2026-12-16",
-        "subject": "docs(release): v0.6.57 标记为已发布"
-      },
-      {
-        "hash": "5d93f3b01cb81541b5066f03cf805b5a37e0b6e2",
-        "date": "2026-12-16",
-        "subject": "chore(release): 定版并发布 ui 0.1.5、theme-ui 0.5.0 与 plugin-sdk 0.3.25"
-      },
-      {
-        "hash": "d462dfe40eb4a9d11abf776f2f4860cf0c71e7c6",
-        "date": "2026-12-16",
-        "subject": "chore(release): 合并 dev 发布 v0.6.57"
-      },
-      {
-        "hash": "65c2455e11368d0033227508de03f8606457ee2e",
-        "date": "2026-12-16",
-        "subject": "docs(release): 定稿 v0.6.57 的双语发布说明"
-      },
-      {
-        "hash": "90da0ac8decddd62c17341b5c3bfca8309ad2ad3",
-        "date": "2026-12-16",
-        "subject": "docs(adr): 0172 记下删除先挪开目录与设置 → 存储里的 worktree"
-      },
-      {
-        "hash": "02ec68183c011ae172e75c621f53e12e0dbe8352",
-        "date": "2026-12-16",
-        "subject": "chore(vetta-actions): 版本升到 0.1.5"
-      },
-      {
-        "hash": "17d671d9102d9c755b0bd6b5297cc2f031253d90",
-        "date": "2026-12-16",
-        "subject": "feat(vetta-actions): 存储清理技能认得 worktree"
-      },
-      {
-        "hash": "8202f41d0b4a66cb6d06aa5525f5a38ee0bfcfd9",
-        "date": "2026-12-16",
-        "subject": "feat(desktop): 设置 → 存储认得 worktree，能找出用不着的一并清理"
-      },
-      {
-        "hash": "3a7ba5c5da8e325dea95861d148c46e833602df9",
-        "date": "2026-12-16",
-        "subject": "feat(desktop): 删除 worktree 时显示「正在删除」，不挡别的操作"
-      },
-      {
-        "hash": "a549b2e38b25ced76b705ceae8477be347e4ca03",
-        "date": "2026-12-16",
-        "subject": "perf(desktop): 删除 worktree 先挪开目录、后台删文件，不再等上几秒"
-      },
-      {
-        "hash": "b62ec4b8f3f203aa1a21c697b657f01377011bb1",
-        "date": "2026-12-16",
-        "subject": "docs(adr): 0172 删除 worktree 改为有风险才确认，并可删在外面建的"
-      },
-      {
-        "hash": "91a30536bf397e9455957170deb92cfd494894fe",
-        "date": "2026-12-16",
-        "subject": "feat(desktop): 项目详情页也能删在外面建的 worktree，干净时直接删、有风险才确认"
-      },
-      {
-        "hash": "423dbdf74a82cb70d5e1c020006c3f1337b1bdc0",
-        "date": "2026-12-16",
-        "subject": "docs(adr): 0172 补上已应用分支的清理与在 Vetta 之外删掉的 worktree"
-      },
-      {
-        "hash": "a1200ead826d634279613e0ab2b862198f8e8043",
-        "date": "2026-12-16",
-        "subject": "fix(desktop): 删掉 worktree 后，Vetta 建的分支不再留在「从哪里开始」列表里"
-      },
-      {
-        "hash": "262f1734880656728b0d5a9aac95df8aa2d0ca73",
-        "date": "2026-12-16",
-        "subject": "fix(desktop): 新建 worktree 的「从哪里开始」下拉箭头不再贴边"
-      },
-      {
-        "hash": "88f6faa40c5850a9360050e63f0a525f66b13cf4",
-        "date": "2026-12-16",
-        "subject": "fix(desktop): 删掉当前所在的 worktree 后回到项目新会话页，不再落到「对话」"
-      },
-      {
-        "hash": "a3d18608d5c2609e53ba4d6d77c670443ce87641",
-        "date": "2026-12-16",
-        "subject": "docs(adr): 0172 收尾改用舞台，并说明怎样判断冲突已处理完"
-      },
-      {
-        "hash": "78b403f04ed63589a484097e344130410e5b568a",
-        "date": "2026-12-16",
-        "subject": "feat(desktop): worktree 收尾改用舞台，冲突合并完后自动提醒删除"
-      },
-      {
-        "hash": "f1d23e5664c553766376c53ed52d4922117da9e6",
-        "date": "2026-12-16",
-        "subject": "refactor(desktop): 删除 worktree 拆成「看清现状」和「连同会话删除」两步"
-      },
-      {
-        "hash": "01ae12e9e7256cb5f71031bdfffa9284e3df0362",
-        "date": "2026-12-16",
-        "subject": "feat(android): 会话列表显示 worktree 分支，worktree 已删除的会话改为说明页并可删除"
-      },
-      {
-        "hash": "69f9a40d13f3c0b1c375a53fd231bde1d909535d",
-        "date": "2026-12-16",
-        "subject": "refactor(desktop): worktree 舞台左边的卡片抽成共用组件"
-      },
-      {
-        "hash": "c28ad96912ecf9c907eb1755e5a401e39d285d66",
-        "date": "2026-12-16",
-        "subject": "feat(ios): 会话列表显示 worktree 分支，worktree 已删除的会话改为说明页并可删除"
-      },
-      {
-        "hash": "bbdb7c1209dc5f1577f8ae267f7dce1f3af3c57c",
-        "date": "2026-12-16",
-        "subject": "docs(adr): 0172 记下应用后收尾与删除 worktree 连同会话"
-      },
-      {
-        "hash": "9208958a08473b3352d64ed6e4a73512da6b6f7f",
-        "date": "2026-12-16",
-        "subject": "feat(desktop): 应用到项目目录后引导删除 worktree，删除时连同里面的会话"
-      },
-      {
-        "hash": "b3bf3eaa7b8b03451faf5662f8d79519d3abfb1a",
-        "date": "2026-12-16",
-        "subject": "feat(remote): 手机端会话列表标出 worktree 会话的分支，worktree 已删除时说明原因"
-      },
-      {
-        "hash": "91e34fdd05121bb4d64134353be80dcf25900d74",
-        "date": "2026-12-16",
-        "subject": "refactor(desktop): 把 worktree 现状拍成树的步骤从应用到项目目录里拆出来"
-      },
-      {
-        "hash": "69991d764a718815809050113d3d601caddb6c08",
-        "date": "2026-12-16",
-        "subject": "fix(desktop): 打开失败后跳去的页面不再被「对话」新会话页抢走"
-      },
-      {
-        "hash": "7eda51084e7c1fdaada76b9e05facf1f4a66351f",
-        "date": "2026-12-16",
-        "subject": "feat(desktop): 打开 worktree 已删除的会话时说明原因并可一键删除"
-      },
-      {
-        "hash": "a48aebfb955be416d8b7e3b26513840e525c70fa",
-        "date": "2026-12-16",
-        "subject": "fix(desktop): 新会话页发送首条消息时冻结插件附件快照，避免切页卸载丢失画布选中"
-      },
-      {
-        "hash": "0d4ffcc87313ca24b4f2b53a7738df6d49df9e38",
-        "date": "2026-12-16",
-        "subject": "fix(desktop): 右下角通知的文字可以选中复制"
-      },
-      {
-        "hash": "c8c787e464700a1e0cc63cfccdfbcd0ccf6950eb",
-        "date": "2026-12-16",
-        "subject": "feat(desktop): 右下角通知改成与提示、下拉菜单同一套玻璃/扁平外观"
-      },
-      {
-        "hash": "b7ef7b95a10008608b929c3ee880256d0045966a",
-        "date": "2026-12-16",
-        "subject": "feat(desktop): 侧边栏里 worktree 会话前加分支图标"
-      },
-      {
-        "hash": "5c16fe9e4939c7a88657a2105b4fe34cf95f0584",
-        "date": "2026-12-16",
-        "subject": "fix(desktop): 重启后项目会话列表仍带上 worktree 会话"
-      },
-      {
-        "hash": "e6a03cb0cca67deb06716e35618eca776278befb",
-        "date": "2026-12-16",
-        "subject": "feat(desktop): 会话页面包屑可以点项目、窄屏收起"
-      },
-      {
-        "hash": "b3e2a9b85b78ddafc54cc2e10cdaa6eb04072f32",
-        "date": "2026-12-16",
-        "subject": "fix(desktop): 项目的会话列表带上在 worktree 里跑的会话"
-      },
-      {
-        "hash": "079d3689219a8b7acfe89d58fc89d768cbd8352f",
-        "date": "2026-12-16",
-        "subject": "feat(ui-design): 画布选中画框或元素实时同步到左侧会话输入框"
-      },
-      {
-        "hash": "0d6b0b5fc2e4ed3330082bc71202469e05c7d8ac",
-        "date": "2026-12-16",
-        "subject": "docs(adr): 0172 记下顶栏面包屑与冲突交给 Agent 合并"
-      },
-      {
-        "hash": "d8abbe31d62dff409c3acfe10698c00780143840",
-        "date": "2026-12-16",
-        "subject": "feat(desktop): 应用到项目目录有冲突时可以交给 Agent 合并"
-      },
-      {
-        "hash": "02567613fa23b06ab5ad08574ec94400597d870d",
-        "date": "2026-12-16",
-        "subject": "feat(desktop): 会话页标题前显示「项目 / 分支」"
-      },
-      {
-        "hash": "5132cf7c7e8a31ae396556f02b8720e8a52ebeac",
-        "date": "2026-12-16",
-        "subject": "fix(desktop): worktree 会话在侧边栏里列在它的项目下"
-      },
-      {
-        "hash": "b38c3d8e205560c4471a67a5e104965a9f0cbc9f",
-        "date": "2026-12-16",
-        "subject": "fix(desktop): Windows 启动时不再读取其它程序的任务栏快捷方式"
-      },
-      {
-        "hash": "3254b899112c0042cecfd441958fe138ef184bd1",
-        "date": "2026-12-16",
-        "subject": "docs(adr): 0172 补上 AI 命名分支、管理区与从 PR 开始"
-      },
-      {
-        "hash": "bb81e971d30c0d742a1ae7a6b7956ea2d3c3148c",
-        "date": "2026-12-16",
-        "subject": "feat(desktop): 新会话可以从 GitHub PR 开始"
-      },
-      {
-        "hash": "01dd0ccefd21d678041f8f049fe1769d4f19a407",
-        "date": "2026-12-16",
-        "subject": "feat(desktop): 项目详情页可以管理 worktree"
-      },
-      {
-        "hash": "431eb3335043c5581e8f55bed48c4650e624aacc",
-        "date": "2026-12-16",
-        "subject": "feat(desktop): 新建 worktree 时分支名可以留给 AI"
-      },
-      {
-        "hash": "c69d636bcc4662933a82aa076577973e0617066c",
-        "date": "2026-12-16",
-        "subject": "feat(coding-agent): 会话助手可以按第一条消息给分支起名"
-      },
-      {
-        "hash": "e39d9e406b598f5f227c0f64c70db24b05835542",
-        "date": "2026-12-16",
-        "subject": "fix(desktop): 应用到项目目录不再漏掉刚建好就改的文件"
-      },
-      {
-        "hash": "b72688cd93d8aed09f3340f5cde90b19b6b5196c",
-        "date": "2026-12-16",
-        "subject": "docs(release): 发布说明规则只留在 release-notes README"
-      },
-      {
-        "hash": "fe4dfda2bd86821d1431370cd1be305926ae3d19",
-        "date": "2026-12-16",
-        "subject": "fix(agents): 交付要求不再要求开发期写发布说明"
-      },
-      {
-        "hash": "e807f8085149cad18a222cd9482925bd212a0374",
-        "date": "2026-12-16",
-        "subject": "docs(claude): 精简 CLAUDE.md 的发布说明一节"
-      },
-      {
-        "hash": "671394069acfff5286b5638e7bae195a311bbdbf",
-        "date": "2026-12-16",
-        "subject": "fix(ssh-transport,desktop): 补齐私钥路径展开一致性、释放选择按钮锁与 Windows 断言"
-      },
-      {
-        "hash": "d3ba6cc3ceb5ca20a6558b01f41ce4112916442b",
-        "date": "2026-12-16",
-        "subject": "Merge pull request #163 from rggameffl1/feat/ssh-identity-file-picker"
-      },
-      {
-        "hash": "17784737afd2326567fb51f1a5eeb9769372aacf",
-        "date": "2026-12-16",
-        "subject": "feat(desktop): 新会话页可以选在 worktree 里开始会话"
-      },
-      {
-        "hash": "4a5601ac39a2a7b1f717433e4df6d2dfbfff61c9",
-        "date": "2026-12-16",
-        "subject": "feat(desktop): 会话可以在 Git worktree 里运行（宿主）"
-      },
-      {
-        "hash": "756c7c29234921d48903ab3e816f10d2eafb5600",
-        "date": "2026-12-16",
-        "subject": "docs(adr): 0172 worktree 会话定稿"
-      },
-      {
-        "hash": "eda376dc522fbf64e49b864fca00c4f73bfb16ac",
-        "date": "2026-12-16",
-        "subject": "fix(ios): 选择项目面板的搜索框移到标题下方"
-      },
-      {
-        "hash": "04ba9ef8a8d6f76bd9b9b926ea95e798ad4c0305",
-        "date": "2026-12-16",
-        "subject": "fix(ios): 技能面板整行都能点"
-      },
-      {
-        "hash": "f5613e97d350e7a2b8f4813e50c0fbc030796f11",
-        "date": "2026-12-16",
-        "subject": "fix(ios): 选择项目面板整行都能点"
-      },
-      {
-        "hash": "ec43eb09d37cb6b08a30f52810fe5fe33f5b3f93",
-        "date": "2026-12-16",
-        "subject": "fix(android): 工作空间切换条延伸到面板边缘并两端渐隐"
-      },
-      {
-        "hash": "6200033f9a89292baf2ff9fd205ece97f1745e88",
-        "date": "2026-12-16",
-        "subject": "fix(ios): 工作空间切换条左右两端渐隐"
-      },
-      {
-        "hash": "d520604f056150ace6a603e3ebba5bf9aee6c750",
-        "date": "2026-12-16",
-        "subject": "docs(adr): 0172 Git 项目的会话可以在 worktree 里运行（草案）"
-      },
-      {
-        "hash": "74d757973e57ce5e5e0c5674a68499ed1a42cd61",
-        "date": "2026-12-16",
-        "subject": "chore: 同步 bun.lock 中 plugin-sdk 版本号至 0.3.25"
-      },
-      {
-        "hash": "055456c3e112e466cef40c144f18bdf0123a468b",
-        "date": "2026-12-16",
-        "subject": "feat(android): 选择项目面板支持桌面工作空间"
-      },
-      {
-        "hash": "cc3777cea631218a92c2096ebd805adf72c3ad68",
-        "date": "2026-12-16",
-        "subject": "feat(ios): 选择项目面板支持桌面工作空间"
-      },
-      {
-        "hash": "728befe0cb06e5a1b444d5661fe123cae861a147",
-        "date": "2026-12-16",
-        "subject": "feat(ios): VettaKit 认识桌面的工作空间，会话与项目带所属空间"
-      },
-      {
-        "hash": "2df1bfc7c14f493175a02a86a9d92ad8c50ecfe4",
-        "date": "2026-12-16",
-        "subject": "feat(remote): 手机项目选择器对接桌面工作空间"
-      },
-      {
-        "hash": "bc03ed51dd941a15554814dd5bae14886070a55d",
-        "date": "2026-12-16",
-        "subject": "fix(remote-control): 导出工作空间类型"
-      },
-      {
-        "hash": "126ad0272e3d69dd3cc0a42dfb7def17e3726762",
-        "date": "2026-12-16",
-        "subject": "feat(remote-control): 协议增加工作空间字段"
-      },
-      {
-        "hash": "11d797db080d66e7521f2657bbd981a6312ecb56",
-        "date": "2026-12-16",
-        "subject": "fix(git): 本轮审阅按会话分开存，后台会话也有自己的审阅"
-      },
-      {
-        "hash": "c371dc526af6a9a363ba6175f3a43e5187586f1c",
-        "date": "2026-12-16",
-        "subject": "feat(plugins): 会话运行态广播带上工作目录与结束原因"
-      },
-      {
-        "hash": "7bdc0bbbd6b114a959d6eb3b6adb3a314a1e7cee",
-        "date": "2026-12-16",
-        "subject": "docs(docs-site): 远程控制页按两端分别写语音输入的操作"
       }
     ],
     "2": [
@@ -1327,6 +1327,71 @@
       }
     ],
     "11": [
+      {
+        "hash": "b06a604a77f7b19b75d4c09dbd40f8d466af02c3",
+        "date": "2026-12-16",
+        "subject": "test(desktop): 补 ImHost 中文断言，覆盖 signal-cli 与绑定入口转发"
+      },
+      {
+        "hash": "df88f5c36fdf3e1ba0867680b23168096d14609d",
+        "date": "2026-12-16",
+        "subject": "fix(desktop): 桌宠右键菜单与远程访问端口错误跟随应用语言"
+      },
+      {
+        "hash": "193c0ba1d7bc50d3f313b02830562d83a80fd1ac",
+        "date": "2026-12-16",
+        "subject": "test(desktop): 知识库测试的热身不再触碰真实应用目录"
+      },
+      {
+        "hash": "538a682e8872230ec28cc36c2da85479d6b4f197",
+        "date": "2026-12-16",
+        "subject": "test(desktop): 项目导入导出测试的热身不再触碰真实应用目录"
+      },
+      {
+        "hash": "59c20d984d886cc482cfd863cd2ba6d16fb82f9f",
+        "date": "2026-12-16",
+        "subject": "fix(desktop): 知识库操作的错误提示跟随应用语言"
+      },
+      {
+        "hash": "bbb3736eeb6d85fc182da2e70058668dcb2de308",
+        "date": "2026-12-16",
+        "subject": "test(desktop): 项目导入导出测试先热身模块，避免首个用例超时"
+      },
+      {
+        "hash": "52b8da78c93120ab73c53863e0cf06b22007a60d",
+        "date": "2026-12-16",
+        "subject": "test(desktop): 项目导入导出与克隆测试改用真实桌面配置"
+      },
+      {
+        "hash": "eec0879dc1036c22660011df88113f954da192b8",
+        "date": "2026-12-16",
+        "subject": "test(desktop): 用真实 ImHost 验证 IM 桥接错误文案随语言切换"
+      },
+      {
+        "hash": "659e7eafd4e16e366c55ffb82ba4c194a8043d0c",
+        "date": "2026-12-16",
+        "subject": "test(quality): 为技能导入处理器补显式测试映射"
+      },
+      {
+        "hash": "61b578afd6cfd71c29ee0b75cce23a466cc78f3a",
+        "date": "2026-12-16",
+        "subject": "test(desktop): 技能导入测试改用真实清单读写"
+      },
+      {
+        "hash": "f1fc286579a67aba33bb014f033251caabb6acd5",
+        "date": "2026-12-16",
+        "subject": "fix(desktop): 导出/导入项目与克隆的错误提示跟随应用语言"
+      },
+      {
+        "hash": "90566d86095b5a6367a6a9b502da91667ea20645",
+        "date": "2026-12-16",
+        "subject": "fix(desktop): 导入技能的错误提示跟随应用语言"
+      },
+      {
+        "hash": "a17f8bc2815da46d207027137763e10d21aed2c6",
+        "date": "2026-12-16",
+        "subject": "fix(desktop): IM 桥接与模型拉取的错误提示跟随应用语言"
+      },
       {
         "hash": "523c330764fd1433d3fd8e7a435f9c7da874a06d",
         "date": "2026-12-15",
