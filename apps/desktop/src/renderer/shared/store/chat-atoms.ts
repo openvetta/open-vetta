@@ -508,6 +508,8 @@ export const actionButtonHandlersAtom = atom<Map<string, () => void>>(new Map())
 export interface OpenSessionOptions {
 	newSessionDraftKey?: string;
 	newConversationSpace?: string;
+	/** Model already being applied before the initial Goal starts. */
+	initialGoalModelKey?: string;
 	/**
 	 * When false, create/subscribe the session and set it active, but stay on the
 	 * current route (e.g. Settings AI assist fly-to-sidebar). Default true.

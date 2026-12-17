@@ -177,6 +177,56 @@ async function mount(input: string, streaming: boolean): Promise<ReturnType<type
 	return store;
 }
 
+it("目标模型设置尚未完成时，水合不会发起重复设置", { timeout: 30_000 }, async () => {
+	const sessionApi = (window as unknown as { vetta: { session: Record<string, unknown> } }).vetta.session;
+	const modelUpdate = deferred<void>();
+	const updates: string[] = [];
+	sessionApi.create = vi.fn(async () => ({ cwd, sessionId: runtimeId, sessionPath }));
+	sessionApi.getState = vi.fn(async () => ({
+		activeToolNames: [],
+		contextPercent: null,
+		contextWindow: 128_000,
+		executionMode: "sandbox",
+		isStreaming: false,
+		messageCount: 0,
+		model: { provider: "other", id: "old" },
+		scenario: "project",
+	}));
+	sessionApi.updateSettings = async (_id: string, settings: { modelKey: string }) => {
+		updates.push(settings.modelKey);
+		await modelUpdate.promise;
+	};
+	const store = await mount("", false);
+	const { selectedModelAtom } = await import("@shared/store/atoms");
+	await act(async () => {
+		store.set(selectedModelAtom, "test/chosen");
+	});
+	sessionApi.attach = vi.fn(async (_id: string, handlers: { onSnapshot: (snapshot: unknown) => void }) => {
+		handlers.onSnapshot({ history: [] });
+		return vi.fn();
+	});
+	let goalModel = "not started";
+	await act(async () => {
+		await manager?.openSession(cwd, undefined, "sandbox", {
+			initialGoalModelKey: "test/chosen",
+			onPromptReady: async () => {
+				await (sessionApi.updateSettings as (id: string, settings: { modelKey: string }) => Promise<void>)(
+					runtimeId,
+					{ modelKey: "test/chosen" },
+				);
+				goalModel = "test/chosen";
+			},
+		});
+	});
+	expect(updates).toEqual(["test/chosen"]);
+	expect(goalModel).toBe("not started");
+	await act(async () => {
+		modelUpdate.resolve();
+		await modelUpdate.promise;
+	});
+	expect(goalModel).toBe("test/chosen");
+});
+
 it("新会话在订阅建立后立即发送，不等待空历史与状态水合", { timeout: 30_000 }, async () => {
 	const state = deferred<{
 		activeToolNames: never[];

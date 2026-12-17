@@ -662,7 +662,7 @@ export function useSessionOpener(): SessionOpenerController {
 			if (recentModelKey) persistSelectedModel(recentModelKey);
 			if (sessionPath === undefined) {
 				const desired = selectedModelRef.current;
-				if (desired && desired !== backendModelKey) {
+				if (desired && desired !== backendModelKey && desired !== options?.initialGoalModelKey) {
 					void window.vetta.session.updateSettings(sessionId, { modelKey: desired });
 				}
 			}
