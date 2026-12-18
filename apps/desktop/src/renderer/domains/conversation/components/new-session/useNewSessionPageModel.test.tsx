@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
-import { act, createElement } from "react";
+import type { OpenSessionOptions, SessionExecutionMode } from "@shared/store/atoms";
+import { act, createElement, useLayoutEffect } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { getDefaultStore } from "jotai";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -11,7 +12,7 @@ const mocks = vi.hoisted(() => ({
 	createProject: vi.fn(),
 	ensureLocalSession: vi.fn(),
 	loadSessions: vi.fn(async () => undefined),
-	navigate: vi.fn(async () => undefined),
+	navigate: vi.fn(async (_target?: unknown) => undefined),
 	perfSessionSwitchBegin: vi.fn(() => "00000000-0000-4000-8000-000000000001"),
 	perfSessionSwitchComplete: vi.fn(),
 	perfSessionSwitchMark: vi.fn(),
@@ -116,7 +117,12 @@ vi.mock("./useShortViewport", () => ({
 }));
 
 interface SessionManagerProbe {
-	openSession(cwd: string, sessionPath?: string): Promise<void>;
+	openSession(
+		cwd: string,
+		sessionPath?: string,
+		executionMode?: SessionExecutionMode,
+		options?: OpenSessionOptions,
+	): Promise<void>;
 }
 
 interface Deferred<T> {
@@ -226,8 +232,12 @@ describe("useNewSessionPageModel 进入欢迎页时的会话状态重置", () =>
 			},
 		});
 
+		let layoutContextUsage: unknown = "unset";
 		function NewSessionProbe(): null {
 			useNewSessionPageModel();
+			useLayoutEffect(() => {
+				layoutContextUsage = store.get(contextUsageAtom);
+			});
 			return null;
 		}
 
@@ -251,6 +261,7 @@ describe("useNewSessionPageModel 进入欢迎页时的会话状态重置", () =>
 		});
 
 		expect(store.get(contextUsageAtom)).toBeNull();
+		expect(layoutContextUsage).toBeNull();
 		expect(store.get(activeSessionAtom)).toBeNull();
 		expect(oldHandler).toBeDefined();
 
@@ -348,5 +359,83 @@ describe("useNewSessionPageModel 进入欢迎页时的会话状态重置", () =>
 		expect(store.get(contextUsageAtom)).toBeNull();
 		expect(store.get(activeSessionAtom)).toBeNull();
 		expect(store.get(lastActiveSessionAtom)).toBeNull();
+	});
+
+	it("被取消的旧会话创建失败后不得改写当前状态或跳转", { timeout: 30_000 }, async () => {
+		const { activeSessionAtom, chatMessagesAtom, pendingSessionCreationAtom } = await import("@shared/store/atoms");
+		const { useSessionManager } = await import("../../hooks/useSessionManager");
+		const { useNewSessionPageModel } = await import("./useNewSessionPageModel");
+		const store = getDefaultStore();
+		store.set(activeSessionAtom, null);
+		store.set(chatMessagesAtom, []);
+		store.set(pendingSessionCreationAtom, null);
+		mocks.navigate.mockClear();
+
+		const createCalled = deferred<undefined>();
+		let rejectCreate: ((reason: unknown) => void) | undefined;
+		const sessionApi = {
+			autoTitle: vi.fn(),
+			create: vi.fn(
+				() =>
+					new Promise<never>((_resolve, reject) => {
+						createCalled.resolve(undefined);
+						rejectCreate = reject;
+					}),
+			),
+			getFullHistory: vi.fn(async () => []),
+			getQueueState: vi.fn(async () => ({ entries: [], paused: false })),
+			getSessionPath: vi.fn(async () => sessionPath),
+			getState: vi.fn(),
+			openViewer: vi.fn(async () => ({ history: [] })),
+			prompt: vi.fn(),
+			subscribe: vi.fn(async () => vi.fn()),
+			updateSettings: vi.fn(async () => undefined),
+		};
+		Object.defineProperty(window, "vetta", {
+			configurable: true,
+			value: {
+				batchTasks: { resumeTaskWithText: vi.fn() },
+				config: { get: vi.fn() },
+				dialog: { persistImages: vi.fn() },
+				session: withSessionAttach(sessionApi),
+				window: { isAlwaysOnTop: async () => false, toggleAlwaysOnTop: async () => false },
+			},
+		});
+
+		function NewSessionProbe(): null {
+			useNewSessionPageModel();
+			return null;
+		}
+
+		function Probe({ showNewSession }: { readonly showNewSession: boolean }) {
+			manager = useSessionManager();
+			return showNewSession ? createElement(NewSessionProbe) : null;
+		}
+
+		await act(async () => {
+			root = createRoot(container as HTMLDivElement);
+			root.render(createElement(Probe, { showNewSession: false }));
+		});
+		let opening: Promise<void> | undefined;
+		await act(async () => {
+			opening = manager?.openSession(cwd, undefined, "full-access", {
+				interactionId: "old-create",
+				navigateBeforeCreate: true,
+			});
+			await createCalled.promise;
+		});
+
+		await act(async () => {
+			root?.render(createElement(Probe, { showNewSession: true }));
+		});
+		await act(async () => {
+			rejectCreate?.(new Error("old create failed"));
+			await opening;
+		});
+
+		expect(store.get(pendingSessionCreationAtom)).toBeNull();
+		expect(store.get(activeSessionAtom)).toBeNull();
+		expect(store.get(chatMessagesAtom)).toEqual([]);
+		expect(mocks.navigate.mock.calls.map(([target]) => target)).toEqual([{ to: "/" }]);
 	});
 });
