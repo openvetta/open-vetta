@@ -1205,7 +1205,8 @@
 		"openModelSettings": "去设置模型"
 	},
 	"session": {
-		"emptyMessageLabel": "(图片)"
+		"emptyMessageLabel": "(图片)",
+		"connectingRemote": "正在连接远程主机并恢复会话…"
 	},
 	"subagentCard": {
 		"back": "返回父会话",
