@@ -30,9 +30,13 @@ vi.mock("electron", () => ({
 	},
 }));
 
-// Linux 上选文件夹会先试 XDG portal，那是进程外的系统对话框；测试里固定成空选择，
-// 让用例落到和 macOS / Windows 同一个 Electron 分支。
-vi.mock("./linux-portal-dialog.js", () => ({ selectFoldersWithLinuxPortal: async () => [] }));
+// Linux 上选文件夹会先试 XDG portal，那是进程外的系统对话框。测试里让它失败，
+// 让所有平台都落到同一个 Electron 分支（portal 成功时会直接返回，不碰标题）。
+vi.mock("./linux-portal-dialog.js", () => ({
+	selectFoldersWithLinuxPortal: async () => {
+		throw new Error("portal unavailable in tests");
+	},
+}));
 
 const HAN = /[\u4e00-\u9fff]/;
 const roots: string[] = [];
