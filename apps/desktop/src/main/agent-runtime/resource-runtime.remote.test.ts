@@ -66,4 +66,35 @@ describe("远程项目会话的资源发现", () => {
 		expect(deploy?.baseDir).toBe(`${remotePath}/.agents/skills/deploy`);
 		expect(deploy?.filePath).toBe(`${remotePath}/.agents/skills/deploy/SKILL.md`);
 	}, 30_000);
+
+	it("远端扫描超时时在预算内返回并保留 deferredResourceRefresh", async () => {
+		const testHome = mkdtempSync(join(tmpdir(), "vetta-resource-home-timeout-"));
+		vi.stubEnv("VETTA_HOME", testHome);
+		vi.stubEnv(process.platform === "win32" ? "USERPROFILE" : "HOME", testHome);
+		const agentDir = mkdtempSync(join(tmpdir(), "vetta-agent-dir-timeout-"));
+		const statSpy = vi.spyOn(connection, "stat").mockImplementation(() => new Promise(() => {}));
+		const warnings: string[] = [];
+		const warnSpy = vi.spyOn(console, "warn").mockImplementation((message) => {
+			warnings.push(String(message));
+		});
+		try {
+			const startedAt = Date.now();
+			const sources = await createDesktopPromptRuntimeSources(
+				{
+					cwd: "ssh://build-01/opt/vetta",
+					agentDir,
+					sessionOptions: { includeAgentSkills: true },
+					runtimeSkillPaths: [],
+				} as never,
+				{ remoteReloadTimeoutMs: 60 },
+			);
+			const elapsedMs = Date.now() - startedAt;
+			expect(elapsedMs).toBeLessThan(2_000);
+			expect(sources.deferredResourceRefresh).toBe(true);
+			expect(warnings.some((line) => line.includes("remote resource reload timed out"))).toBe(true);
+		} finally {
+			statSpy.mockRestore();
+			warnSpy.mockRestore();
+		}
+	});
 });

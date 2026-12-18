@@ -866,6 +866,7 @@
 			"tokensBefore": "{{tokens}} tokens before"
 		},
 		"retryIndicator": "Reconnecting ({{attempt}}/{{maxAttempts}})",
+		"retryIndicatorUnlimited": "Reconnecting (attempt {{attempt}})",
 		"retryReason": "Last request failed: {{reason}}",
 		"modelImageInputUnsupported": "{{model}} does not actually accept image input, so Vetta switched to text recognition and kept going. Turn off \"Vision\" for this model in Model settings.",
 		"dismissNotice": "Dismiss",
@@ -1055,7 +1056,7 @@
 			"back": "Back",
 			"confirmNew": "Done",
 			"creating": "Creating worktree…",
-			"settingUp": "Setting up worktree ({{index}}/{{total}})…",
+			"settingUp": "Setting up worktree ({{index}}/{{total}}): {{command}}",
 			"setupApproveTitle": "Run setup commands?",
 			"setupApproveMessage": "This repository's .vetta/worktrees.json runs these in the new worktree:\n\n{{commands}}\n\nYou won't be asked again unless the commands change.",
 			"setupApproveConfirm": "Run",
@@ -1206,7 +1207,8 @@
 		"openModelSettings": "Set up models"
 	},
 	"session": {
-		"emptyMessageLabel": "(image)"
+		"emptyMessageLabel": "(image)",
+		"connectingRemote": "Connecting to remote host and restoring session…"
 	},
 	"subagentCard": {
 		"back": "Back to parent session",
