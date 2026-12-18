@@ -1441,8 +1441,13 @@
   "defaultModelSection": {
     "description": "Used by new chats and scheduled tasks when no model is chosen.",
     "rowTitle": "Default model",
-    "rowDescription": "Applies when no model is chosen; a model picked in the input bar takes priority.",
-    "unset": "Not set"
+    "rowDescription": "Set a model for new chats or follow the current chat. You can still pick a different model in the composer.",
+    "unset": "Not set",
+    "noModels": "Add or enable a model to choose a default.",
+    "followSession": "Follow current chat",
+    "followingModel": "Following the chat model ({{model}})",
+    "fallback": "{{unavailable}} is no longer available. New chats will use {{model}}.",
+    "noFallback": "{{unavailable}} is no longer available. Add or enable a model to continue."
   },
   "section_models-thinking": "Thinking Mode",
   "section_models-transport": "OpenAI Responses transport",

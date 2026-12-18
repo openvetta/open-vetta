@@ -67,6 +67,7 @@ import {
 } from "../services/conversation-feed-store";
 import { applySessionHydrationStateAtom } from "../services/session-hydration-state";
 import { isMissingSessionError, isNoAvailableModelError, sessionOpenFailureToast } from "./session-open-failure";
+import { persistSelectedModel } from "./useModelSelectorModel";
 import { useSessionEventController } from "./useSessionEventController";
 
 /** 远程 SSH 会话初始化超过该时长后展示非阻塞连接提示，避免用户误以为界面卡死。 */
@@ -727,9 +728,12 @@ export function useSessionOpener(): SessionOpenerController {
 			// 用户的选择覆盖成默认模型（显示与本轮实际发送的模型不一致），所以反过来把前端选择
 			// push 到后端会话 settings，两端保持一致。
 			const backendModelKey = state.model ? `${state.model.provider}/${state.model.id}` : null;
+			const recentModelKey =
+				sessionPath === undefined ? (selectedModelRef.current ?? backendModelKey) : backendModelKey;
+			if (recentModelKey) persistSelectedModel(recentModelKey);
 			if (sessionPath === undefined) {
 				const desired = selectedModelRef.current;
-				if (desired && desired !== backendModelKey) {
+				if (desired && desired !== backendModelKey && desired !== options?.initialGoalModelKey) {
 					void window.vetta.session.updateSettings(sessionId, { modelKey: desired });
 				}
 			}
