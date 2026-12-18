@@ -80,7 +80,7 @@ describe("fileDiff for untracked directory symlinks", () => {
 
 		const patch = await fileDiff(wt, { path: "node_modules", code: "U" }, "unstaged");
 		expect(patch).toContain("new file mode 120000");
-		expect(patch).toContain(`+${target}`);
+		expect(patch).toContain(`+${target.replace(/\\/g, "/")}`);
 		// Real worktree index must remain untouched.
 		expect(runGit(wt, "diff", "--cached", "--name-only")).toBe("");
 	});
@@ -94,7 +94,7 @@ describe("fileDiff for untracked directory symlinks", () => {
 
 		const patch = await fileDiff(repo, { path: "deps-link", code: "U" }, "unstaged");
 		expect(patch).toContain("new file mode 120000");
-		expect(patch).toContain(`+${externalDir}`);
+		expect(patch).toContain(`+${externalDir.replace(/\\/g, "/")}`);
 		expect(runGit(repo, "ls-files")).toBe("");
 	});
 
