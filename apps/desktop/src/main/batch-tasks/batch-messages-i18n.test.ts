@@ -263,6 +263,21 @@ describe("batch webhook messages follow the app language", () => {
 		for (const message of [ok, timeout, failed]) expect(`${message.title}\n${message.text}`).not.toMatch(HAN);
 	});
 
+	it("reports the project's own timeout instead of a fixed hour", async () => {
+		const { templates } = await load("en");
+
+		const message = templates.buildTaskFinishedMessage({
+			project: project("/p", tasks, { timeoutMinutes: 5 }),
+			task: tasks[0],
+			outcome: { kind: "timeout" },
+			startedAt: undefined,
+			finishedAt,
+			modelKey: undefined,
+		});
+
+		expect(message.text).toContain("**Error**: Task timed out (not finished within 5 minutes)");
+	});
+
 	it("renders the project summary in English", async () => {
 		const { templates } = await load("en");
 		const many = Array.from({ length: 12 }, (_, i) => task(`f${i}`, "failed", { error: `e${i}` }));

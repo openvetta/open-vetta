@@ -1,7 +1,7 @@
 import { mainT } from "../i18n/index.js";
 import type { WebhookMessage } from "../webhook/index.js";
 import type { BatchTaskStatus } from "./batch-task-state.js";
-import type { BatchProject, BatchTask } from "./batch-task-storage.js";
+import { type BatchProject, type BatchTask, DEFAULT_BATCH_TIMEOUT_MINUTES } from "./batch-task-storage.js";
 
 /**
  * Render a duration in a human-friendly form, in the app language.
@@ -146,7 +146,9 @@ export function buildTaskFinishedMessage(ctx: TaskFinishedContext): WebhookMessa
 			case "failed":
 				return mainT("batchTask.task.errorFailed", { message: sanitizeError(outcome.error) });
 			case "timeout":
-				return mainT("batchTask.task.errorTimeout", { minutes: 60 });
+				return mainT("batchTask.task.errorTimeout", {
+					minutes: project.timeoutMinutes ?? DEFAULT_BATCH_TIMEOUT_MINUTES,
+				});
 			case "artifact-missing":
 				return mainT("batchTask.task.errorArtifactMissing", {
 					files: outcome.missing.join(mainT("batchTask.task.listSeparator")),
