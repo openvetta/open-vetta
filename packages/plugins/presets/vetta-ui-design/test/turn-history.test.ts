@@ -5,6 +5,8 @@
 import type { PluginContext, PluginFsApi } from "@vetta-org/plugin-sdk";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { resetDesignPaths } from "../src/vetd/design-presence";
+
 const commitHistory = vi.fn();
 
 vi.mock("../src/history/history-client", () => ({
@@ -32,6 +34,7 @@ function designFiles(...dirs: string[]) {
 
 beforeEach(() => {
 	resetTurnHistory();
+	resetDesignPaths();
 	files = designFiles("a.vetd");
 	commitHistory.mockReset().mockResolvedValue({ sha: "s1", title: "t", timestamp: 0, files: ["frames/login.tsx"] });
 });
@@ -112,5 +115,39 @@ describe("hook 接线", () => {
 		await hooks.get("SessionEnd")?.handler({ session, event: {} });
 		await hooks.get("Stop")?.handler({ session, event: {} });
 		expect(commitHistory).toHaveBeenLastCalledWith(expect.anything(), "/w/a.vetd", "更新设计", { skipManifestOnly: true });
+	});
+
+	it("远程 ssh:// 工作区缓存未就绪时 UserPromptSubmit 不阻塞，后台预热后 Stop 可提交", async () => {
+		let resolveScan!: (items: { name: string; path: string; relPath: string }[]) => void;
+		const remoteCwd = "ssh://host-1/opt/vetta";
+		const ctx = {
+			fs: {
+				listFilesRecursive: () =>
+					new Promise((resolve) => {
+						resolveScan = resolve;
+					}),
+			} as unknown as PluginFsApi,
+			agent: { registerHook: vi.fn((registration: unknown) => ({ dispose: vi.fn(), registration })) },
+		} as unknown as PluginContext;
+		const hooks = registered(ctx);
+		const session = { id: "s-remote", cwd: remoteCwd };
+
+		// 远端递归列举挂起时，UserPromptSubmit 必须立即返回而不是撞上 3 秒 Hook 超时。
+		await hooks.get("UserPromptSubmit")?.handler({ session, event: { prompt: "继续，以新版为准" } });
+		expect(commitHistory.mock.calls).toHaveLength(0);
+
+		// 后台预热完成后，Stop 能命中缓存并提交。
+		resolveScan([
+			{ name: "design.json", path: `${remoteCwd}/a.vetd/design.json`, relPath: "a.vetd/design.json" },
+		]);
+		await new Promise((resolve) => setTimeout(resolve, 0));
+
+		await hooks.get("Stop")?.handler({ session, event: {} });
+		expect(commitHistory.mock.calls.at(-1)).toEqual([
+			ctx,
+			`${remoteCwd}/a.vetd`,
+			"继续，以新版为准",
+			{ skipManifestOnly: true },
+		]);
 	});
 });
