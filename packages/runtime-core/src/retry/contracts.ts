@@ -1,7 +1,11 @@
 import type { RuntimeFailure } from "../failure-contract.js";
 
+/** `maxRetries` sentinel that retries without an attempt limit. */
+export const RUNTIME_UNLIMITED_RETRIES = -1;
+
 export interface RuntimeTurnRetrySettings {
 	readonly enabled: boolean;
+	/** `RUNTIME_UNLIMITED_RETRIES` retries until success or cancellation. */
 	readonly maxRetries: number;
 	readonly baseDelayMs: number;
 	readonly maxDelayMs?: number;
@@ -18,6 +22,7 @@ export type RuntimeTurnRetryDecision =
 	| {
 			readonly action: "retry";
 			readonly attempt: number;
+			/** `RUNTIME_UNLIMITED_RETRIES` when retries are unlimited. */
 			readonly maxAttempts: number;
 			readonly delayMs: number;
 	  }
@@ -38,6 +43,7 @@ export type RuntimeTurnRetryEvent =
 	| {
 			readonly type: "auto_retry_start";
 			readonly attempt: number;
+			/** `RUNTIME_UNLIMITED_RETRIES` when retries are unlimited. */
 			readonly maxAttempts: number;
 			readonly delayMs: number;
 			readonly errorMessage: string;

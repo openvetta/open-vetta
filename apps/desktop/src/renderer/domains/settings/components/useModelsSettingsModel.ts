@@ -272,7 +272,13 @@ export function useModelsSettingsModel(): ModelsSettingsModel {
 				...providerData,
 			};
 
-			await saveConfig({ ...config, providers: newProviders });
+			const currentDefault = config.defaultModel;
+			const defaultSlash = currentDefault?.indexOf("/") ?? -1;
+			const defaultModel =
+				currentDefault && defaultSlash > 0 && currentDefault.slice(0, defaultSlash) === oldName
+					? `${nextName}/${currentDefault.slice(defaultSlash + 1)}`
+					: currentDefault;
+			await saveConfig({ ...config, defaultModel, providers: newProviders });
 			setEditingProvider(null);
 			setProviderForm({ ...emptyProvider });
 			if (oldName !== nextName) {
@@ -288,7 +294,12 @@ export function useModelsSettingsModel(): ModelsSettingsModel {
 			if (!config) return;
 			const newProviders = { ...config.providers };
 			delete newProviders[name];
-			const defaultModel = config.defaultModel?.startsWith(`${name}/`) ? undefined : config.defaultModel;
+			const currentDefault = config.defaultModel;
+			const defaultSlash = currentDefault?.indexOf("/") ?? -1;
+			const defaultModel =
+				currentDefault && defaultSlash > 0 && currentDefault.slice(0, defaultSlash) === name
+					? undefined
+					: currentDefault;
 			await saveConfig({ ...config, defaultModel, providers: newProviders });
 			if (expandedProvider === name) setExpandedProvider(null);
 			recordSettingsUsage({ tab: "models", action: "deleted", target: "provider" });
@@ -303,9 +314,15 @@ export function useModelsSettingsModel(): ModelsSettingsModel {
 			const current = config.providers[name];
 			if (!current || (current.models || []).length === 0) return;
 			void (async () => {
+				const currentDefault = config.defaultModel;
+				const defaultSlash = currentDefault?.indexOf("/") ?? -1;
+				const defaultModel =
+					currentDefault && defaultSlash > 0 && currentDefault.slice(0, defaultSlash) === name
+						? undefined
+						: currentDefault;
 				await saveConfig({
 					...config,
-					defaultModel: config.defaultModel?.startsWith(`${name}/`) ? undefined : config.defaultModel,
+					defaultModel,
 					providers: {
 						...config.providers,
 						[name]: { ...current, models: [] },
@@ -431,14 +448,7 @@ export function useModelsSettingsModel(): ModelsSettingsModel {
 			const next = modelKey ?? undefined;
 			if (config.defaultModel === next) return;
 			await saveConfig({ ...config, defaultModel: next });
-			// 新会话优先读本地记住的选择；设了默认就一并同步，否则改完不生效。
-			if (next) {
-				try {
-					localStorage.setItem("vetta-selected-model", next);
-				} catch {
-					// ignore persistence errors (private mode / quota)
-				}
-			}
+			// 固定默认与上次使用是不同的选择。切回跟随模式时保留后者。
 			recordSettingsUsage({ tab: "models", action: next ? "selected" : "reset", target: "default-model" });
 		},
 		[config, saveConfig],

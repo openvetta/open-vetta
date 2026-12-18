@@ -62,6 +62,8 @@ import { ParsedConversationFileCache, type ParsedConversationState } from "./par
 
 export interface FileConversationRepositoryOptions {
 	readonly rootDir: string;
+	readonly maxCacheEntries?: number;
+	readonly maxCacheBytes?: number;
 }
 
 export class FileConversationRepository
@@ -69,11 +71,12 @@ export class FileConversationRepository
 {
 	private readonly rootDir: string;
 	private readonly queues = new Map<string, Promise<void>>();
-	private readonly parsedFiles = new ParsedConversationFileCache();
+	private readonly parsedFiles: ParsedConversationFileCache;
 	private closed = false;
 
 	constructor(options: FileConversationRepositoryOptions) {
 		this.rootDir = resolve(options.rootDir);
+		this.parsedFiles = new ParsedConversationFileCache(options.maxCacheEntries, options.maxCacheBytes);
 	}
 
 	/** Stable absolute path used by a composition root as the session identity path. */
@@ -455,6 +458,7 @@ export class FileConversationRepository
 		if (this.closed) return;
 		this.closed = true;
 		await Promise.all(this.queues.values());
+		this.parsedFiles.clear();
 	}
 
 	private async readConversation(sessionId: string): Promise<StoredConversation> {

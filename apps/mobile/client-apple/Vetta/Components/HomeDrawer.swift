@@ -5,6 +5,8 @@ import VettaKit
 extension EnvironmentValues {
 	/// True while Home stays pinned beside the slot on wide windows (iPad / Stage Manager).
 	@Entry var homeBeside = false
+	/// Exact width of the active detail pane, known before a newly pushed page lays out.
+	@Entry var slotWidth: CGFloat = 0
 }
 
 /// Home as a full-width drawer over the slot on compact widths, or a pinned sidebar beside
@@ -29,9 +31,11 @@ struct HomeDrawer<Content: View, Drawer: View>: View {
 			let base: CGFloat = router.drawerOpen ? 1 : 0
 			let progress: CGFloat = canPin ? 0 : (width > 0 ? min(max(base + drag / width, 0), 1) : base)
 			let open = !canPin && router.drawerOpen
+			let slotWidth = pinned ? max(0, width - sidebar) : width
 			ZStack(alignment: .leading) {
 				content
-					.frame(width: pinned ? max(0, width - sidebar) : width)
+					.frame(width: slotWidth)
+					.environment(\.slotWidth, slotWidth)
 					.overlay {
 						if !canPin {
 							Color.black.opacity(0.3 * progress)

@@ -35,6 +35,24 @@ jobs:
       - name: Test quality scripts
         run: bun run test:quality
 
+  runtime-contract:
+    name: runtime contract
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+
+      - name: Install dependencies
+        uses: ./.github/actions/install-bun-dependencies
+
       - name: Verify runtime contract
         run: bun run verify:runtime-contract
 
@@ -46,7 +64,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     strategy:
-      fail-fast: true
+      fail-fast: false
       matrix:
         # Linux covers portable logic; Windows keeps path/process behavior honest.
         # macOS-specific production behavior is covered by the path-scoped packaged
