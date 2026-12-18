@@ -335,3 +335,21 @@ public enum ChatPagination {
 		return rows[depth].id
 	}
 }
+
+/// Safe cache-key quantization for TextKit measurement widths.
+/// SwiftUI layout passes (such as `HStack` prioritization or `.fixedSize`) frequently propose
+/// `nil`, `.infinity`, or `CGFloat.greatestFiniteMagnitude`; converting those directly with
+/// `Int((width * 2).rounded())` overflows `Double` to `+infinity` and traps at runtime.
+public enum TextMeasureWidth {
+	/// Any finite width at or above this threshold (in points) is treated as unconstrained.
+	public static let maxConstrained: Double = 1_000_000
+
+	/// Returns half-point quantized width for finite constrained widths, `0` for non-positive / NaN,
+	/// and `-1` for unconstrained (`nil`, non-finite, or `>= maxConstrained`).
+	public static func quantize(_ width: Double?) -> Int {
+		guard let width else { return -1 }
+		if width.isNaN || width <= 0 { return 0 }
+		guard width.isFinite, width < maxConstrained else { return -1 }
+		return Int((width * 2).rounded())
+	}
+}

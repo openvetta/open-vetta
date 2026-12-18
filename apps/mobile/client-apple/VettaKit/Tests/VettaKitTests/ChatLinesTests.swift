@@ -144,4 +144,17 @@ import Testing
 		#expect(first == [.heading(1, "Title"), .paragraph("Line 1\nLine 2")])
 		#expect(first == second)
 	}
+
+	@Test func textMeasureWidthQuantizeHandlesUnconstrainedAndExtremeValuesWithoutOverflow() {
+		#expect(TextMeasureWidth.quantize(nil) == -1)
+		#expect(TextMeasureWidth.quantize(.infinity) == -1)
+		#expect(TextMeasureWidth.quantize(.greatestFiniteMagnitude) == -1)
+		#expect(TextMeasureWidth.quantize(1e30) == -1)
+		#expect(TextMeasureWidth.quantize(TextMeasureWidth.maxConstrained) == -1)
+		#expect(TextMeasureWidth.quantize(.nan) == 0)
+		#expect(TextMeasureWidth.quantize(0) == 0)
+		#expect(TextMeasureWidth.quantize(-42) == 0)
+		#expect(TextMeasureWidth.quantize(353.25) == 707)
+		#expect(TextMeasureWidth.quantize(680) == 1360)
+	}
 }
