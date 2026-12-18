@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "generatedAt": "2026-12-17T08:14:40Z",
-  "head": "ecaf9b785e301e7c252f2bea5f58e6e39767c6e8",
+  "generatedAt": "2026-12-18T03:39:33Z",
+  "head": "96d62aed2093bb70540af50ef5c60ddfdc402844",
   "cards": [
     {
       "no": 1,
@@ -10,7 +10,7 @@
       "tier": "core",
       "joined": "2026-02-26",
       "since": "v0.5.48",
-      "commits": 4727,
+      "commits": 4786,
       "firstCommit": "init: based by pi mono",
       "firstHash": "eaf7e9340a161297f19869341da44c00e499dc02",
       "seal": "4db397c74c5d1ee5cc38fe6b7f61569b189986e60841db309e854aa8f951f46810812dbea7e3c08310d4dca70594dbbcd0dfb715900e87631621e2d937e9ac03"
@@ -22,7 +22,7 @@
       "tier": "core",
       "joined": "2026-03-23",
       "since": "v0.5.48",
-      "commits": 2016,
+      "commits": 2017,
       "firstCommit": "feat(ai): 更新模型列表添加新模型并清理过时模型",
       "firstHash": "7070d157b881f0949eaab7eb519ca33a2cfb6e75",
       "seal": "73d91e51a607ff45a338dbd92588270da633dc021f8fb64cdc200dc368431a6016c332fbe3f127def25bfc7bc183b214567417155b8d9f19eae5d149d26a4501"
@@ -146,6 +146,18 @@
       "firstCommit": "feat(desktop): SSH 私钥字段支持选择文件与路径检查",
       "firstHash": "cde5d3c1e07f540ad447d6f6096e034153933118",
       "seal": "10befd9d96a9709e265e26ef6af6cebf9af0a9ee8f594ceda061c425867ddea107b97823c0211991913f35f3cda7e0300c7ce270256efd75802edfe006f0d403"
+    },
+    {
+      "no": 13,
+      "handle": "reasonhafez-netizen",
+      "userId": 326323155,
+      "tier": "contributor",
+      "joined": "2026-12-17",
+      "since": "v0.6.60",
+      "commits": 4,
+      "firstCommit": "fix(desktop): 新会话支持跟随模型并处理失效的默认值",
+      "firstHash": "ef54859223425858e156dab8d00613a48ed18236",
+      "seal": "7e935d7e4cae99409f4365b9cce3d16536ce9773d3d5ce1918740ce8fddace30f8fe0834bb8a46ba26f9c0a2e291587cc00ab7ac6ccfb0906b3e901eda5e290d"
     }
   ]
 }

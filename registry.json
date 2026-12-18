@@ -84,6 +84,13 @@
       "firstHash": "cde5d3c1e07f540ad447d6f6096e034153933118",
       "firstSubject": "feat(desktop): SSH 私钥字段支持选择文件与路径检查",
       "joined": "2026-12-16"
+    },
+    {
+      "no": 13,
+      "userId": 326323155,
+      "firstHash": "ef54859223425858e156dab8d00613a48ed18236",
+      "firstSubject": "fix(desktop): 新会话支持跟随模型并处理失效的默认值",
+      "joined": "2026-12-17"
     }
   ]
 }

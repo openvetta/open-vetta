@@ -3,6 +3,301 @@
   "byNo": {
     "1": [
       {
+        "hash": "96d62aed2093bb70540af50ef5c60ddfdc402844",
+        "date": "2026-12-18",
+        "subject": "chore(release): 合并 dev 发布 v0.6.60"
+      },
+      {
+        "hash": "76eedbdb1891c74b4c99651d6722388b72a362bd",
+        "date": "2026-12-18",
+        "subject": "docs(release): 定稿 v0.6.60 的双语发布说明"
+      },
+      {
+        "hash": "22b96d74c6d645a0a649227e9111af57a20eb6ef",
+        "date": "2026-12-18",
+        "subject": "fix(desktop): 修复桌面端会话就绪检查的类型错误"
+      },
+      {
+        "hash": "0b2de8a459c5766d1908b76248744b77a6852a03",
+        "date": "2026-12-18",
+        "subject": "perf(runtime-node): 为会话解析缓存增加字节预算并在仓储关闭时清空"
+      },
+      {
+        "hash": "f0258080cdf80baecbde389cbd1bdede9f16e35c",
+        "date": "2026-12-18",
+        "subject": "perf(runtime-node): 降低 Agent bash 子进程调度优先级以防抢占桌面界面"
+      },
+      {
+        "hash": "9be222309fd4efbda3ae1ad46c50220b376f4765",
+        "date": "2026-12-18",
+        "subject": "perf(quality): 限制本地 Vitest 默认并发并避免多会话验证同峰叠加"
+      },
+      {
+        "hash": "55d78217589c7a9a6a9403f49910de6fc443d407",
+        "date": "2026-12-18",
+        "subject": "Merge pull request #202 from openvetta/vetta/fix-context-ring-new-session"
+      },
+      {
+        "hash": "03e79b71a6b33254bd7635bb36acfe8cdad62259",
+        "date": "2026-12-18",
+        "subject": "Merge pull request #190 from reasonhafez-netizen/fix/default-model-follow-session"
+      },
+      {
+        "hash": "c914ec774dc32eb6f38405e47c10ab6bc9b9d58d",
+        "date": "2026-12-18",
+        "subject": "Merge remote-tracking branch 'origin/dev' into vetta/fix-context-ring-new-session"
+      },
+      {
+        "hash": "9fc697743998e2fcc346e339d43c84d67c7e3b12",
+        "date": "2026-12-18",
+        "subject": "chore: 合并 origin/dev 到新会话上下文修复分支"
+      },
+      {
+        "hash": "1c687923f1ddec8578177486dd8baf1e44b6eeaf",
+        "date": "2026-12-18",
+        "subject": "merge: 合并 dev 并解决默认模型分支的导入冲突"
+      },
+      {
+        "hash": "20495c665055484aeccb5ee40082996199a6b025",
+        "date": "2026-12-18",
+        "subject": "Merge pull request #203 from openvetta/issue194_fix_verification"
+      },
+      {
+        "hash": "7686614f16855b2a8b765efcb56045a4489d00eb",
+        "date": "2026-12-18",
+        "subject": "test(desktop): 团队会话时间线断言适配默认折叠"
+      },
+      {
+        "hash": "9ce62fff7a2076bf8be3752a394afc039b4a9750",
+        "date": "2026-12-18",
+        "subject": "test(git): 规范化 Windows 符号链接目标路径分隔符断言"
+      },
+      {
+        "hash": "4f1db24e9adf39e9f55c4dc95a59848eb8d9d219",
+        "date": "2026-12-18",
+        "subject": "fix(desktop): 补齐取消会话后的状态与草稿恢复"
+      },
+      {
+        "hash": "bddee16dfedaa777bbf4b3a053743e3a64f9496d",
+        "date": "2026-12-18",
+        "subject": "Merge branch 'dev' into issue194_fix_verification"
+      },
+      {
+        "hash": "acc0dd93ae1f3156387dce3f656506ab32239e7d",
+        "date": "2026-12-18",
+        "subject": "Merge pull request #204 from openvetta/fix/ci-red-tests-and-workflows"
+      },
+      {
+        "hash": "9685e3535ba6167b0144dae659b2da5166273643",
+        "date": "2026-12-18",
+        "subject": "ci: 拆分 runtime 合同检查、关闭矩阵 fail-fast 并补充并发取消"
+      },
+      {
+        "hash": "0dd1373d9279de7911b81ec426e13fde367b3af1",
+        "date": "2026-12-18",
+        "subject": "test(desktop): 适配已完成团队消息默认折叠交互"
+      },
+      {
+        "hash": "43642ea6956c6a3a690bbb6d76d958892dd24ace",
+        "date": "2026-12-18",
+        "subject": "test(cli-host): 对齐 tool_search 按确切名称加载的合同断言"
+      },
+      {
+        "hash": "f5c87d70fff445bcd41cb1ccf0631ab6a7e99157",
+        "date": "2026-12-18",
+        "subject": "Merge branch 'dev' of https://github.com/openvetta/open-vetta into dev"
+      },
+      {
+        "hash": "1f9e2da0b6c573549da21869bf03873112167c3d",
+        "date": "2026-12-18",
+        "subject": "test(git): 补充未跟踪目录符号链接 diff 与忽略规则回归测试"
+      },
+      {
+        "hash": "d18b94abbc0f0efb9d43b899aa75b6db107b8c16",
+        "date": "2026-12-18",
+        "subject": "fix(git): 展示未跟踪目录符号链接的目标路径 diff"
+      },
+      {
+        "hash": "c33feda01ce87d9b95feb503db11d62e75f307ae",
+        "date": "2026-12-18",
+        "subject": "fix: 忽略符号链接形态的 node_modules"
+      },
+      {
+        "hash": "e6092ae83197a5d3b398f5ccce1f93763724c47a",
+        "date": "2026-12-18",
+        "subject": "fix(desktop): 侧栏运行中会话的旋转图标恢复平滑转动"
+      },
+      {
+        "hash": "e7cb89fa84f276ac0f20bef45f604261d8e367d4",
+        "date": "2026-12-18",
+        "subject": "perf(mobile): 修复 iOS/iPad 长会话空屏与输入法点击卡顿"
+      },
+      {
+        "hash": "38044efa38bab795fac8124d9779a015b218fff9",
+        "date": "2026-12-18",
+        "subject": "test(desktop): 覆盖新会话页清理旧会话状态"
+      },
+      {
+        "hash": "856f3b901ff1ad0fbd62e22ee210a28f1b16c297",
+        "date": "2026-12-18",
+        "subject": "fix(desktop): 进入新会话页时释放旧会话状态"
+      },
+      {
+        "hash": "03ea4c89c5ac27438efa71f7d89c304b806bafef",
+        "date": "2026-12-18",
+        "subject": "Merge branch 'vetta_worktree_creation_slow' into dev"
+      },
+      {
+        "hash": "c4b795a806e7f43fd586f6c5949afad8c5b38322",
+        "date": "2026-12-18",
+        "subject": "perf(desktop): 优化新会话 worktree 创建与初始化体验"
+      },
+      {
+        "hash": "8524d5c727fb49b6b9274dd10d9ff6b411554c92",
+        "date": "2026-12-18",
+        "subject": "Merge pull request #201 from openvetta/issue196_verify_issue"
+      },
+      {
+        "hash": "cd3395bd0a0f236e50ed9abc581d5468c3dcaf84",
+        "date": "2026-12-18",
+        "subject": "fix(git): 为慢工作区工具快照增加预算熔断与冷却机制"
+      },
+      {
+        "hash": "def84c106b1ce3d47d935393b61714f4595fb55d",
+        "date": "2026-12-18",
+        "subject": "fix(vetta-ui-design): 远程 SSH 工作区改用后台预热避免 3s 超时"
+      },
+      {
+        "hash": "1ac38dcad83316916ae46936c2938a6104f7bf31",
+        "date": "2026-12-18",
+        "subject": "fix(desktop): 远程 SSH 会话初始化增加超时降级与连接提示"
+      },
+      {
+        "hash": "7b4c7151991ed92d2b0af77425ad2e41da93583e",
+        "date": "2026-12-18",
+        "subject": "fix(coding-agent): 并发遍历技能目录并支持 reload 取消传播"
+      },
+      {
+        "hash": "e466518712a07b8e0dd18478fa880dd75c68556b",
+        "date": "2026-12-18",
+        "subject": "fix(ssh-transport): 为 helper 部署步骤与长驻通道 RPC 增加超时保护"
+      },
+      {
+        "hash": "ce1d12f6a319f13a6b8b9344b051c054b474aefc",
+        "date": "2026-12-18",
+        "subject": "feat(desktop): Agent 设置支持调整自动重试次数与无限重连"
+      },
+      {
+        "hash": "2003375c91b08d7c24956b10d3917bbb0869a76e",
+        "date": "2026-12-17",
+        "subject": "fix(desktop): 启动恢复不再卡在已删除会话的旧位置"
+      },
+      {
+        "hash": "7fe39fc623df752677cf0d7e13d9278901b28361",
+        "date": "2026-12-17",
+        "subject": "style(mobile): 优化模型选择器视觉为统一底色与去线留白列表"
+      },
+      {
+        "hash": "5ecc0da291cddfea3928366f7b77e818026ce155",
+        "date": "2026-12-17",
+        "subject": "fix(desktop): 新会话页分支选择器无相邻胶囊时不带底色"
+      },
+      {
+        "hash": "766b40ea8b39cbcf93362ef74421d9bf500d68fc",
+        "date": "2026-12-17",
+        "subject": "feat(mobile): 模型选择器支持供应商分组、收藏与跨组搜索"
+      },
+      {
+        "hash": "ac3f834236cd820fd13be2e5adabf4f5e0f9a88d",
+        "date": "2026-12-17",
+        "subject": "style(mobile): iPad 模型选择浮层改用宽页大尺寸展示"
+      },
+      {
+        "hash": "3d3eaa6c4c67d2732c6c1e86b74d88292f2d6726",
+        "date": "2026-12-17",
+        "subject": "fix(mobile): 修复 iPad 会话页向上滚动卡死问题"
+      },
+      {
+        "hash": "b61260fab3104356605dab5ee2d1152ca75b751b",
+        "date": "2026-12-17",
+        "subject": "style(mobile): iPad 欢迎页改用去线留白设计并放大项目选择浮层"
+      },
+      {
+        "hash": "de7173024e3f53145feea626e7e54ec03d41979e",
+        "date": "2026-12-17",
+        "subject": "style(mobile): 重构 iPad 欢迎页品牌排版、克制像素消散光晕与侧栏画布分层"
+      },
+      {
+        "hash": "88cda84da51c2aad18a16e56580b4fcd2b907701",
+        "date": "2026-12-17",
+        "subject": "fix(desktop): 隔离普通对话默认模型并补齐失效回退边界"
+      },
+      {
+        "hash": "b9a6bb7a30fe46dc6ed46fb5f85d990773b9a3b1",
+        "date": "2026-12-17",
+        "subject": "Merge pull request #193 from openvetta/fix/issue-191"
+      },
+      {
+        "hash": "84cddfeb1b810e948fd3239ff1f166e798d780cf",
+        "date": "2026-12-17",
+        "subject": "fix(desktop): 目标条仅显示图标与标签，不再铺陈完整目标"
+      },
+      {
+        "hash": "bc98bc3657dbef295f81a37c49767ab77be349d9",
+        "date": "2026-12-17",
+        "subject": "chore(release): 桌面端版本推进到 0.6.60"
+      },
+      {
+        "hash": "c22d515357e9710641f92bd7b703a645df43ff07",
+        "date": "2026-12-17",
+        "subject": "docs(release): v0.6.59 标记为已发布"
+      },
+      {
+        "hash": "99d811aa8c80b604d13b1eb3dcff3cba75da787c",
+        "date": "2026-12-17",
+        "subject": "style(mobile): 统一欢迎页与聊天页背景色并微调 iPad 欢迎页左右留白"
+      },
+      {
+        "hash": "5e67bd1b2934ae67310910ef854c395107ea9a31",
+        "date": "2026-12-17",
+        "subject": "style(mobile): iPad 欢迎页改为全宽布局并放大居中欢迎语"
+      },
+      {
+        "hash": "0b3b79acb28b525b1ce96cc70092177901ca9910",
+        "date": "2026-12-17",
+        "subject": "feat(mobile): 在抽屉顶部 Vetta 标题左侧添加品牌图标"
+      },
+      {
+        "hash": "98451669ed47300df2b87b5ac3cda52ee64fc323",
+        "date": "2026-12-17",
+        "subject": "feat(mobile): iPad 宽屏设置页改为与任务看板一致的浮层"
+      },
+      {
+        "hash": "a1767c8fb1e46f6d7686985c07607999ebe311c6",
+        "date": "2026-12-17",
+        "subject": "fix(mobile): 修复 iPad 侧边栏展开图标抖动并收紧窄窗回落 iPhone 布局"
+      },
+      {
+        "hash": "981a78df09e1cd80684861518387ce152bc56273",
+        "date": "2026-12-17",
+        "subject": "feat(mobile): 支持 iPad 侧边栏切换隐藏与常驻"
+      },
+      {
+        "hash": "bc9d6dce6e46faa72cf64dd60e615aecda112e5f",
+        "date": "2026-12-17",
+        "subject": "style(mobile): iPad 欢迎页移除顶部光栅渐变背景"
+      },
+      {
+        "hash": "1f2d68a506cca43ea16aa3b1232f4a5df6136e29",
+        "date": "2026-12-17",
+        "subject": "fix(mobile): 修复 iPad 宽屏 HomeDrawer 尺寸测量反馈循环"
+      },
+      {
+        "hash": "94376851d9524065ea1e7742f191d26928f5954e",
+        "date": "2026-12-17",
+        "subject": "feat(mobile): 适配 Apple 客户端 iPad 布局与交互"
+      },
+      {
         "hash": "ecaf9b785e301e7c252f2bea5f58e6e39767c6e8",
         "date": "2026-12-17",
         "subject": "chore(release): 合并 dev 发布 v0.6.59"
@@ -206,304 +501,14 @@
         "hash": "07a455c76b4fa8a964494d84da088218a4ff44e4",
         "date": "2026-12-16",
         "subject": "test(remote): 给 createMirror 测试桩的 emitTo 补上事件名类型"
-      },
-      {
-        "hash": "49f8ce1bfa12b31555bda17bc333dcc23531c7f3",
-        "date": "2026-12-16",
-        "subject": "fix(desktop): 手机只能取到当前有视图的插件，且只读视图用得到的文件"
-      },
-      {
-        "hash": "4b97131f7eefbe4061a3bd293dfc38f0e3676659",
-        "date": "2026-12-16",
-        "subject": "fix(android): 插件视图按对话顺序出现在步骤之间，不再统一挪到折叠组之后"
-      },
-      {
-        "hash": "83afa7d7417446ab948e4a1abb363e0a630b9bc1",
-        "date": "2026-12-16",
-        "subject": "fix(android): 插件视图加载失败后，插件或宿主页更新时自动重试，取不到调用时可手动重试"
-      },
-      {
-        "hash": "78d098ff53ad55b6c409828d87547fb67688f61e",
-        "date": "2026-12-16",
-        "subject": "fix(android): 插件视图的高度限制在 24–3000 之间"
-      },
-      {
-        "hash": "5b604c9bb92e34f180fd75503252e5f86039c64f",
-        "date": "2026-12-16",
-        "subject": "fix(desktop): 手机上插件视图调 storage.list() 不带前缀也能成功"
-      },
-      {
-        "hash": "f96d5f591b92e13fa0a9dc7d16cdcc0ee09d483f",
-        "date": "2026-12-16",
-        "subject": "fix(remote): plugin.views 事件只推给问过插件视图的手机"
-      },
-      {
-        "hash": "4b2d257a4375cd84820c6ac803329f81396304d8",
-        "date": "2026-12-16",
-        "subject": "fix(ios): 插件视图卡片失败后可重试，插件升级时自动重载"
-      },
-      {
-        "hash": "5b173262c031ace2ca3ec56cbfc0f3ae4943a7eb",
-        "date": "2026-12-16",
-        "subject": "test(desktop): 插件视图宿主页面的 Chromium / WebKit 冒烟脚本"
-      },
-      {
-        "hash": "4dd19f56ebd9769bc9bba4a7ce413474eb879fa2",
-        "date": "2026-12-16",
-        "subject": "build(desktop): 构建、开发与打包都带上插件视图宿主页面"
-      },
-      {
-        "hash": "2e0e6b37bb90636d7ed76cdeea85af0cfeb6b879",
-        "date": "2026-12-16",
-        "subject": "feat(desktop): 手机端插件视图宿主页面"
-      },
-      {
-        "hash": "e8be1a0411ecda0cd100a38e7a182c072730fa9a",
-        "date": "2026-12-16",
-        "subject": "fix(ios): 插件视图只接受宿主页面主框架发来的消息"
-      },
-      {
-        "hash": "1f3c0ba283f8bbe293548f63043fcdd0c9ddd6eb",
-        "date": "2026-12-16",
-        "subject": "feat(android): 聊天里的插件工具调用显示成插件自己的视图"
-      },
-      {
-        "hash": "70228c36ed4b39921dbec29d2a696e0166e21ad7",
-        "date": "2026-12-16",
-        "subject": "docs(adr): 0173 的 plugin.asset 请求补上 length"
-      },
-      {
-        "hash": "7c02de0ee09ec0f7cd0f58dcd26ecaef9f14b659",
-        "date": "2026-12-16",
-        "subject": "feat(android): 取回桌面的插件视图清单与文件，按版本缓存并转发插件调用"
-      },
-      {
-        "hash": "ac7f66903012d8240f547c121615774b825e8971",
-        "date": "2026-12-16",
-        "subject": "fix(ios): 插件文件在 P2P 下按 128 KiB 一块向桌面要"
-      },
-      {
-        "hash": "8b5e53961ad5ce8c148d8344760db7d2732e667f",
-        "date": "2026-12-16",
-        "subject": "fix(remote): plugin.asset 支持 length，P2P 下手机能按小块取插件文件"
-      },
-      {
-        "hash": "d815d6e4281e6fdfbe5f2fa9fd23a6dccc53767e",
-        "date": "2026-12-16",
-        "subject": "feat(ios): 聊天里的插件工具调用显示成插件自己的视图"
-      },
-      {
-        "hash": "4f1c3412dc63cb824ed2a9edaddc4d0e06654fa6",
-        "date": "2026-12-16",
-        "subject": "feat(ios): vetta-view 协议处理器从缓存里给 WebView 提供宿主页面和插件文件"
-      },
-      {
-        "hash": "d73b2bb28f14b43022c562e19879d87fd54be33a",
-        "date": "2026-12-16",
-        "subject": "feat(remote): 渲染进程把插件工具视图清单报给主进程，并替手机调用插件的存储"
-      },
-      {
-        "hash": "55d3674efb07a0989a384a31dd27791e4233179d",
-        "date": "2026-12-16",
-        "subject": "feat(remote): 桌面端向手机提供插件视图清单、插件文件、完整工具调用与存储转发"
-      },
-      {
-        "hash": "5aba76c5e9f5e6bd9ece45a82756e320b68a7482",
-        "date": "2026-12-16",
-        "subject": "feat(ios): VettaKit 认识桌面的插件视图，按版本缓存宿主页面和插件文件"
-      },
-      {
-        "hash": "99ebd66a8d0a50c28dc3be113636d8234741447f",
-        "date": "2026-12-16",
-        "subject": "feat(remote): 远程协议加入插件视图的请求、事件与 pluginViews 能力位"
-      },
-      {
-        "hash": "6479c1a007d83c28cb10bf79ca489f1dcd773468",
-        "date": "2026-12-16",
-        "subject": "docs(adr): 0173 手机端在 WebView 里渲染插件的工具调用视图"
-      },
-      {
-        "hash": "f5f55504b3551e27d70fbdda46013e25d3355459",
-        "date": "2026-12-17",
-        "subject": "test(cli-host): 安装产物用例改用全量工具模式"
-      },
-      {
-        "hash": "5edcc68f7e35d7dc95c6c3e9b8c6a8d8c12cdc57",
-        "date": "2026-12-17",
-        "subject": "Merge pull request #184 from openvetta/vetta/resolve-open-vetta-issue"
-      },
-      {
-        "hash": "e8476ebd36a849f22dcd2998ada38dce9bfb8026",
-        "date": "2026-12-17",
-        "subject": "Merge pull request #182 from openvetta/chore/agent-pr-pipeline"
-      },
-      {
-        "hash": "12edd53918a1eb0da872a8a20c1cf0b7f7422378",
-        "date": "2026-12-17",
-        "subject": "Merge pull request #181 from openvetta/vetta/fix-context-ring-jumping"
-      },
-      {
-        "hash": "23dccaf0636afb4448a2be06ba3550983db15699",
-        "date": "2026-12-17",
-        "subject": "fix(theme-ui): 右键菜单宽度改为按内容自适应"
-      },
-      {
-        "hash": "558be4c2b308f59923cdbd799d33804af9ca4385",
-        "date": "2026-12-17",
-        "subject": "feat(desktop): 支持在侧栏右键菜单归档与恢复会话"
-      },
-      {
-        "hash": "6a206a6595e67730b9d1f672599e121fde741bb1",
-        "date": "2026-12-17",
-        "subject": "fix(runtime): 网关回占位用量时，上下文圆环不再跳到接近 0%"
-      },
-      {
-        "hash": "cd95d20a7b5a1eb9cd0653c5c05862dfdec7af69",
-        "date": "2026-12-17",
-        "subject": "chore(agents): 明确 PR 关联 issue 的适用范围"
-      },
-      {
-        "hash": "2d638655d91cdd05e2f6849d96b7208950a94933",
-        "date": "2026-12-17",
-        "subject": "chore(agents): 新增 PR 收尾与独立评审 skill"
-      },
-      {
-        "hash": "a90815fe483966c1c15d2f2bfc669ea4d3c41cf2",
-        "date": "2026-12-17",
-        "subject": "fix(desktop): 修正 IM 桥接切换失败与缺少模型的文案"
-      },
-      {
-        "hash": "1a03d51314920defb7ab7b18f4290f2aa900914f",
-        "date": "2026-12-17",
-        "subject": "Merge pull request #178 from jeanpfs/fix/i18n-remote-pet-errors"
-      },
-      {
-        "hash": "95052b3e6ef1c66773fdc1c229fa7b647a5ae6b5",
-        "date": "2026-12-17",
-        "subject": "Merge pull request #177 from jeanpfs/fix/i18n-knowledge-errors"
-      },
-      {
-        "hash": "8b1f231e56c208d1d618d4c9f53dee31fbe82a62",
-        "date": "2026-12-17",
-        "subject": "Merge pull request #176 from jeanpfs/fix/i18n-project-errors"
-      },
-      {
-        "hash": "561935af3c465034952f944fdffe59aed30272c6",
-        "date": "2026-12-17",
-        "subject": "Merge pull request #175 from jeanpfs/fix/i18n-skill-import-errors"
-      },
-      {
-        "hash": "7167062b255f9061ddd053e8997eb264119f2325",
-        "date": "2026-12-17",
-        "subject": "Merge pull request #174 from jeanpfs/fix/i18n-main-error-messages"
-      },
-      {
-        "hash": "852fe426ec9912274aef72642d93db8b08dbf5f9",
-        "date": "2026-12-16",
-        "subject": "chore(release): 桌面端版本推进到 0.6.59"
-      },
-      {
-        "hash": "f04deeb867077086f2cec9bda4d00a5b6db2c319",
-        "date": "2026-12-16",
-        "subject": "docs(release): v0.6.58 标记为已发布"
-      },
-      {
-        "hash": "d4e70c6be9eb747cd050f5f5384ee91a880b3fe9",
-        "date": "2026-12-16",
-        "subject": "chore(release): 合并 dev 发布 v0.6.58"
-      },
-      {
-        "hash": "001b6c55ba85071ef39f1aff6893f08fafb4b959",
-        "date": "2026-12-16",
-        "subject": "docs(release): 补充 v0.6.58 发布说明中的远程会话修复"
-      },
-      {
-        "hash": "bd5025159eeae8ad7e14394177da7f69fbbaa7ea",
-        "date": "2026-12-16",
-        "subject": "fix(ssh): 消除远程会话初始化重复扫描与 helper 失败雪崩 (#173)"
-      },
-      {
-        "hash": "a7000519b4d78149c6ba73dc3863e890f23aa0d7",
-        "date": "2026-12-16",
-        "subject": "chore(release): 合并 dev 发布 v0.6.58"
-      },
-      {
-        "hash": "adda15f2cab109f4eb5038077729c8a828ef2944",
-        "date": "2026-12-16",
-        "subject": "docs(release): 定稿 v0.6.58 的双语发布说明"
-      },
-      {
-        "hash": "2c1c2518cc0f5c8f9fe5dd28aee80c4e60a61072",
-        "date": "2026-12-16",
-        "subject": "chore(release): 定版并发布 theme-ui 0.5.1"
-      },
-      {
-        "hash": "890f4e559176ec1ea3f749b5b8721352a6e2979c",
-        "date": "2026-12-16",
-        "subject": "Merge branch 'dev' of https://github.com/openvetta/open-vetta into dev"
-      },
-      {
-        "hash": "d60a365c58776f326e321f9d8e6a79055917123f",
-        "date": "2026-12-16",
-        "subject": "chore(deps): 同步 capability-sdk 与 plugin-sdk 版本至 bun.lock"
-      },
-      {
-        "hash": "94129cdbad4d65f5327b368f4f81aa229dfbbb46",
-        "date": "2026-12-16",
-        "subject": "fix(desktop): 修复新会话 Goal 发送残留草稿并将目标详情改为舞台弹窗"
-      },
-      {
-        "hash": "9a41e513608a13f5bac44a0d69dba7b7399a32ef",
-        "date": "2026-12-16",
-        "subject": "perf(goal): Goal 收尾同 Turn 保留系统提示块以避免前缀缓存骤降"
-      },
-      {
-        "hash": "e543893b8c848fd56c6c58501d0102ef23912a50",
-        "date": "2026-12-16",
-        "subject": "fix(desktop): 自动化立即运行增加二次确认与加载态并修复更新审批弹窗闪烁"
-      },
-      {
-        "hash": "8c103325e0198def8f7d03381ba9049917f068a6",
-        "date": "2026-12-16",
-        "subject": "fix(desktop): 移除破坏 fixed 定位的 CSS contain 规则"
-      },
-      {
-        "hash": "f13e372eabe31174e17c38e943080600a1c65373",
-        "date": "2026-12-16",
-        "subject": "fix(desktop): 修复间隔定时任务校验并支持查看跳过执行记录详情"
-      },
-      {
-        "hash": "672e1a39f94609172a7c4d004372878e40e88f04",
-        "date": "2026-12-16",
-        "subject": "perf(desktop): 优化高负载与流式输出下的渲染性能并修复 Cmd+T 闪烁"
-      },
-      {
-        "hash": "0978630784dd3073b5fe200a4fb0efb0c47e73cb",
-        "date": "2026-12-16",
-        "subject": "fix(desktop): 新会话页选项行避让装饰件并调整分支与智能体位置"
-      },
-      {
-        "hash": "3b2078613cc43be891fd9f622d831146f8f1aee4",
-        "date": "2026-12-16",
-        "subject": "docs(theme-ui): 0.5.0 补记存储页自动清理与执行记录悬停全文"
-      },
-      {
-        "hash": "4fd6c84aa04893f73427ee58e240fa4d6681ba89",
-        "date": "2026-12-16",
-        "subject": "feat(desktop): 自动化支持运行条件前置检查"
-      },
-      {
-        "hash": "753f0b3ce17f9b244f0396e02b1a2f4bbcbb8894",
-        "date": "2026-12-16",
-        "subject": "Merge remote-tracking branch 'origin/dev' into dev"
-      },
-      {
-        "hash": "642959febb73efb9c9a442b7be019ec314cc764e",
-        "date": "2026-12-16",
-        "subject": "docs(adr): 0172 记下 worktree 的快照恢复、自动清理、撤销应用与搬会话"
       }
     ],
     "2": [
+      {
+        "hash": "ea5eee4d1ea035c487f4139d37f0508324c0563e",
+        "date": "2026-12-18",
+        "subject": "chore: 关闭 CodeRabbit 自动审阅与自动回复"
+      },
       {
         "hash": "62ae0acf13171ee58f9477bac787f7e6a806d949",
         "date": "2026-12-16",
@@ -998,11 +1003,6 @@
         "hash": "422983be7523880c2f806914283acbe0511ccd36",
         "date": "2026-09-30",
         "subject": "feat(runtime-core): 暴露运行中回合身份并重放本轮工具事件"
-      },
-      {
-        "hash": "8ddc6265214e355a6ef8b6c5851cd4efa2b1a1c6",
-        "date": "2026-09-30",
-        "subject": "docs(adr): 提议 ADR-0146 收敛桌面端会话消息流的事实源"
       }
     ],
     "3": [
@@ -1418,6 +1418,28 @@
         "hash": "cde5d3c1e07f540ad447d6f6096e034153933118",
         "date": "2026-12-16",
         "subject": "feat(desktop): SSH 私钥字段支持选择文件与路径检查"
+      }
+    ],
+    "13": [
+      {
+        "hash": "53325125e72020f8ee19098830ce11c664fb73fb",
+        "date": "2026-12-17",
+        "subject": "fix(desktop): 防止目标首轮模型更新被水合覆盖"
+      },
+      {
+        "hash": "9375490ab325b425f45dec30b8f917d1525bc75f",
+        "date": "2026-12-17",
+        "subject": "fix(desktop): 在新会话目标启动前设置所选模型"
+      },
+      {
+        "hash": "9f99bbd507a20d091f86844324e6186436c413ca",
+        "date": "2026-12-17",
+        "subject": "fix(desktop): 对齐模型预览和目录可用性判断"
+      },
+      {
+        "hash": "ef54859223425858e156dab8d00613a48ed18236",
+        "date": "2026-12-17",
+        "subject": "fix(desktop): 新会话支持跟随模型并处理失效的默认值"
       }
     ]
   }
