@@ -28,11 +28,12 @@ export function SessionStatusIcon({
 		);
 	}
 	if (running) {
+		// 旋转图标走平滑 CSS 动画：共享步进时钟每秒只有 10 步，旋转在低帧率下会一格一格地跳。
 		return (
 			<span
 				data-session-leading-icon="true"
 				className={cn(
-					"project-running-icon vetta-live-spin icon-[solar--refresh-linear] h-3.5 w-3.5 shrink-0",
+					"project-running-icon animate-spin motion-reduce:animate-none icon-[solar--refresh-linear] h-3.5 w-3.5 shrink-0",
 					active ? "text-primary" : "text-muted-foreground",
 				)}
 			/>

@@ -50,13 +50,20 @@ function deferred<T>(): Deferred<T> {
 }
 
 describe("useNewSessionSend", () => {
-	it("starts the session in the worktree the page prepared, under the same project", async () => {
+	it("hands worktree preparation to openSession so navigation is not blocked before worktree setup", async () => {
+		const order: string[] = [];
+		const progressSeen: (string | null)[] = [];
 		const openSession = vi.fn(
-			async (_cwd: string, _path?: string, _mode?: SessionExecutionMode, _options?: OpenSessionOptions) => {},
+			async (_cwd: string, _path?: string, _mode?: SessionExecutionMode, options?: OpenSessionOptions) => {
+				order.push("openSession");
+				const prepared = await options?.prepareWorktree?.((label) => progressSeen.push(label));
+				order.push(`prepared:${prepared ?? "none"}`);
+			},
 		);
-		const prepared: string[] = [];
-		const prepareWorktree = async (cwd: string) => {
-			prepared.push(cwd);
+		const prepareWorktree = async (cwd: string, onProgress?: (label: string | null) => void) => {
+			order.push(`prepareWorktree:${cwd}`);
+			onProgress?.("Creating worktree…");
+			onProgress?.(null);
 			return "/home/.vetta/worktrees/repo/vetta-abc";
 		};
 		const { result } = renderHook(() =>
@@ -71,22 +78,31 @@ describe("useNewSessionSend", () => {
 		await act(async () => {
 			await result.current.send();
 		});
-		expect(prepared).toEqual(["/repo"]);
+		expect(order).toEqual([
+			"openSession",
+			"prepareWorktree:/repo",
+			"prepared:/home/.vetta/worktrees/repo/vetta-abc",
+		]);
+		expect(progressSeen).toEqual(["Creating worktree…", null]);
 		expect(openSession.mock.calls[0]?.[0]).toBe("/repo");
-		expect(openSession.mock.calls[0]?.[3]).toMatchObject({ worktreePath: "/home/.vetta/worktrees/repo/vetta-abc" });
+		expect(openSession.mock.calls[0]?.[3]).toMatchObject({ navigateBeforeCreate: true });
 	});
 
-	it("keeps the draft and opens nothing when preparing the worktree is given up", async () => {
-		const opened: string[] = [];
-		const openSession = async (cwd: string) => {
-			opened.push(cwd);
+	it("does not run prepareWorktree when staging finds no sendable input", async () => {
+		const calls: string[] = [];
+		const prepareWorktree = async () => {
+			calls.push("prepareWorktree");
+			return "/home/.vetta/worktrees/repo/vetta-abc";
 		};
-		stagedSend.stage.mockClear();
+		const openSession = async () => {
+			calls.push("openSession");
+		};
+		stagedSend.stage.mockReturnValueOnce(null);
 		const { result } = renderHook(() =>
 			useNewSessionSend({
 				cwd: "/repo",
 				executionMode: "sandbox",
-				prepareWorktree: async () => null,
+				prepareWorktree,
 				openSession,
 				sendMessage: async () => undefined,
 			}),
@@ -94,11 +110,10 @@ describe("useNewSessionSend", () => {
 		await act(async () => {
 			await result.current.send();
 		});
-		expect(opened).toEqual([]);
-		expect(stagedSend.stage.mock.calls).toEqual([]);
+		expect(calls).toEqual([]);
 	});
 
-	it("runs in the project directory when no worktree was chosen", async () => {
+	it("omits prepareWorktree from openSession options when none was provided", async () => {
 		const openSession = vi.fn(
 			async (_cwd: string, _path?: string, _mode?: SessionExecutionMode, _options?: OpenSessionOptions) => {},
 		);
@@ -106,7 +121,6 @@ describe("useNewSessionSend", () => {
 			useNewSessionSend({
 				cwd: "/repo",
 				executionMode: "sandbox",
-				prepareWorktree: async () => undefined,
 				openSession,
 				sendMessage: async () => undefined,
 			}),
@@ -114,6 +128,7 @@ describe("useNewSessionSend", () => {
 		await act(async () => {
 			await result.current.send();
 		});
+		expect(openSession.mock.calls[0]?.[3]).not.toHaveProperty("prepareWorktree");
 		expect(openSession.mock.calls[0]?.[3]).not.toHaveProperty("worktreePath");
 	});
 

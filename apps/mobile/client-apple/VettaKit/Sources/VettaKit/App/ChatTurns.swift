@@ -221,3 +221,117 @@ public enum ChatScroll {
 		viewport > 0 && below > viewport * 1.5
 	}
 }
+
+/// One virtualized row inside the chat's `LazyVStack`.
+/// Settled assistant Markdown replies are split into individual block rows so a single
+/// multi-screen reply never becomes a giant cell that stalls layout or blanks out on jump-to-bottom.
+public enum ChatDisplayRow: Equatable, Identifiable, Sendable {
+	case timestamp(Double)
+	case user(id: String, text: String, attachments: [TranscriptAttachment])
+	case marker(id: String, text: String)
+	case head(id: String, startedAt: Double?, streaming: Bool, empty: Bool, ends: Bool)
+	case work(id: String, steps: [WorkStep], live: Bool, ends: Bool, activity: WorkStep?)
+	case pluginView(ToolCard, ends: Bool)
+	case liveText(id: String, text: String, ends: Bool)
+	case markdownBlock(id: String, block: MarkdownBlock, bottomSpacing: Double)
+	case error(id: String, message: String, count: Int, ends: Bool)
+	case foot(id: String, conclusion: String)
+
+	public var id: String {
+		switch self {
+		case .timestamp: "ts"
+		case let .user(id, _, _), let .marker(id, _): id
+		case let .head(id, _, _, _, _): "\(id)-head"
+		case let .work(id, _, _, _, _): id
+		case let .pluginView(card, _): card.id
+		case let .liveText(id, _, _): id
+		case let .markdownBlock(id, _, _): id
+		case let .error(id, _, _, _): id
+		case let .foot(id, _): "\(id)-foot"
+		}
+	}
+
+	public var isStreamingHead: Bool {
+		if case .head(_, _, true, _, _) = self { return true }
+		return false
+	}
+
+	public var isFoot: Bool {
+		if case .foot = self { return true }
+		return false
+	}
+}
+
+public enum ChatDisplayRows {
+	/// Expands `ChatLines` into block-level lazy display rows.
+	/// Settled `.text` pieces are split into individual `MarkdownBlock` rows with the exact
+	/// same vertical rhythm (16pt between blocks, 10pt/20pt after the last block).
+	public static func build(_ lines: [ChatLine], hideLeadingTimestamp: Bool = false) -> [ChatDisplayRow] {
+		let start = hideLeadingTimestamp && lines.first.map { if case .timestamp = $0 { true } else { false } } == true ? 1 : 0
+		var rows: [ChatDisplayRow] = []
+		rows.reserveCapacity(lines.count)
+		for line in lines[start...] {
+			switch line {
+			case let .timestamp(at):
+				rows.append(.timestamp(at))
+			case let .user(id, text, attachments):
+				rows.append(.user(id: id, text: text, attachments: attachments))
+			case let .marker(id, text):
+				rows.append(.marker(id: id, text: text))
+			case let .head(id, startedAt, streaming, empty, ends):
+				rows.append(.head(id: id, startedAt: startedAt, streaming: streaming, empty: empty, ends: ends))
+			case let .piece(segment, live, ends, activity):
+				switch segment {
+				case let .work(id, steps):
+					rows.append(.work(id: id, steps: steps, live: live, ends: ends, activity: activity))
+				case let .view(card):
+					rows.append(.pluginView(card, ends: ends))
+				case let .text(id, text):
+					if live {
+						rows.append(.liveText(id: id, text: text, ends: ends))
+					} else {
+						let blocks = MarkdownBlock.parse(text)
+						let lastIndex = blocks.count - 1
+						for (index, block) in blocks.enumerated() {
+							let spacing: Double = index == lastIndex ? (ends ? 20 : 10) : 16
+							rows.append(.markdownBlock(id: "\(id)-b\(index)", block: block, bottomSpacing: spacing))
+						}
+					}
+				case let .error(id, message, count):
+					rows.append(.error(id: id, message: message, count: count, ends: ends))
+				}
+			case let .foot(id, conclusion):
+				rows.append(.foot(id: id, conclusion: conclusion))
+			}
+		}
+		return rows
+	}
+
+	public static func build(
+		_ items: [TranscriptItem],
+		waiting: Bool = false,
+		viewTools: Set<String> = [],
+		hideLeadingTimestamp: Bool = false
+	) -> (lines: [ChatLine], rows: [ChatDisplayRow]) {
+		let lines = ChatLines.build(items, waiting: waiting, viewTools: viewTools).lines
+		return (lines, build(lines, hideLeadingTimestamp: hideLeadingTimestamp))
+	}
+}
+
+/// Pure anchor and prefetch helpers for older-history pagination.
+public enum ChatPagination {
+	/// Keeps the top visible row stable when an older page is prepended.
+	/// If a turn split across the page boundary gets a new header id once its start arrives,
+	/// advances to the nearest surviving row below it so the scroll view never snaps to the top.
+	public static func survivingTopAnchor(currentTop: String?, before: [String], after: Set<String>) -> String? {
+		guard let currentTop else { return nil }
+		if after.contains(currentTop) { return currentTop }
+		guard let index = before.firstIndex(of: currentTop) else { return nil }
+		return before[index...].first(where: after.contains)
+	}
+
+	public static func prefetchRowId(in rows: [ChatDisplayRow], hasOlder: Bool, depth: Int = 10) -> String? {
+		guard hasOlder, depth < rows.count else { return nil }
+		return rows[depth].id
+	}
+}

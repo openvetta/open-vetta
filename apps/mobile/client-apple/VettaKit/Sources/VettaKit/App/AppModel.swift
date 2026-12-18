@@ -50,6 +50,19 @@ public struct AppPlatform {
 	}
 }
 
+/// Per-session observable container so streaming events in a background session
+/// never invalidate the view currently displaying another session.
+@Observable
+public final class TranscriptBox {
+	public internal(set) var state: TranscriptState
+	/// Incremented whenever a full history snapshot (cache or desktop) replaces items.
+	public internal(set) var historyGeneration = 0
+
+	init(_ state: TranscriptState = .empty) {
+		self.state = state
+	}
+}
+
 /// The phone's whole state and every user action (port of the zustand `app-store.ts`).
 @Observable
 public final class AppModel {
@@ -117,6 +130,7 @@ public final class AppModel {
 	@ObservationIgnored private var desktopKey: String?
 	@ObservationIgnored private var flow: PairingFlow?
 	@ObservationIgnored private var unsubscribe: [() -> Void] = []
+	@ObservationIgnored private var transcriptBoxes: [String: TranscriptBox] = [:]
 	@ObservationIgnored private var transcriptSave: [String: Task<Void, Never>] = [:]
 	@ObservationIgnored private var active = true
 	/// The remote desktop page is open; the desktop captures only while it is and the app is in front.
@@ -147,6 +161,45 @@ public final class AppModel {
 	}
 
 	public func transcript(_ sessionId: String) -> TranscriptState { transcripts[sessionId] ?? .empty }
+
+	/// Observable container scoped to a single session; reading `.state` does not subscribe to
+	/// updates in other sessions.
+	public func transcriptBox(_ sessionId: String) -> TranscriptBox {
+		if let existing = transcriptBoxes[sessionId] { return existing }
+		let box = TranscriptBox(_transcripts[sessionId] ?? .empty)
+		transcriptBoxes[sessionId] = box
+		return box
+	}
+
+	private func setTranscript(_ sessionId: String, _ next: TranscriptState, historyLoaded: Bool = false) {
+		let previous = _transcripts[sessionId]
+		if previous != next {
+			transcripts[sessionId] = next
+		}
+		if let box = transcriptBoxes[sessionId] {
+			if box.state != next { box.state = next }
+			if historyLoaded { box.historyGeneration += 1 }
+		} else if historyLoaded {
+			let box = TranscriptBox(next)
+			box.historyGeneration = 1
+			transcriptBoxes[sessionId] = box
+		}
+	}
+
+	private func removeTranscript(_ sessionId: String) {
+		transcripts[sessionId] = nil
+		if let box = transcriptBoxes.removeValue(forKey: sessionId) {
+			box.state = .empty
+		}
+	}
+
+	private func resetAllTranscripts() {
+		transcripts = [:]
+		for box in transcriptBoxes.values {
+			box.state = .empty
+		}
+		transcriptBoxes.removeAll()
+	}
 
 	public func session(_ sessionId: String) -> RemoteSessionSummary? { sessions.first { $0.id == sessionId } }
 
@@ -285,7 +338,7 @@ public final class AppModel {
 		newSessionModels = []
 		skillCatalogs = [:]
 		lastModelChoice = ModelChoice()
-		transcripts = [:]
+		resetAllTranscripts()
 		fileCache.removeAll()
 		pluginViews = .empty
 		let assets = pluginAssets
@@ -339,7 +392,7 @@ public final class AppModel {
 		skillCatalogs = [:]
 		lastModelChoice = platform.settings.get(Self.lastModelKeyPrefix + key)
 			.flatMap { try? JSONDecoder().decode(ModelChoice.self, from: Data($0.utf8)) } ?? ModelChoice()
-		transcripts = [:]
+		resetAllTranscripts()
 		freshSessions = []
 		fileCache.removeAll()
 		resetPluginViews(for: key)
@@ -444,22 +497,28 @@ public final class AppModel {
 	// MARK: Events
 
 	private func dispatch(_ sessionId: String, _ action: TranscriptAction) {
-		let next = TranscriptReducer.reduce(transcripts[sessionId] ?? .empty, action)
-		transcripts[sessionId] = next
+		let current = _transcripts[sessionId] ?? .empty
+		let next = TranscriptReducer.reduce(current, action)
+		let historyLoaded: Bool = if case .history = action { true } else { false }
+		setTranscript(sessionId, next, historyLoaded: historyLoaded)
 		scheduleTranscriptSave(sessionId, next)
 	}
 
-	private static let cachedItems = 160
+	/// Matches `historyPage` so restoring from disk never loads 4x more rows than the
+	/// desktop's first page, avoiding a sudden height collapse when live history arrives.
+	static let cachedItems = historyPage
 
 	private func scheduleTranscriptSave(_ sessionId: String, _ transcript: TranscriptState) {
 		guard let key = desktopKey, !transcript.stale, transcript.loaded else { return }
 		transcriptSave[sessionId]?.cancel()
-		transcriptSave[sessionId] = schedule(after: 400) { [weak self] in
+		let delayMs: Double = transcript.sessionState.status.isActive ? 1_000 : 400
+		transcriptSave[sessionId] = schedule(after: delayMs) { [weak self] in
 			self?.transcriptSave[sessionId] = nil
-			// The newest pages only: what the chat fetched scrolling back is not worth reopening on.
+			// The newest page only: what the chat fetched scrolling back is not worth reopening on.
 			self?.platform.cache.saveTranscript(key, sessionId, Array(transcript.items.suffix(Self.cachedItems)))
 		}
 	}
+
 
 	private func patchSession(_ sessionId: String, _ patch: (inout RemoteSessionSummary) -> Void) {
 		guard let index = sessions.firstIndex(where: { $0.id == sessionId }) else { return }
@@ -539,7 +598,11 @@ public final class AppModel {
 			}
 		case .sessionResync:
 			awaitingOutput.removeAll()
-			transcripts = transcripts.mapValues { TranscriptReducer.reduce($0, .resync) }
+			let resynced = _transcripts.mapValues { TranscriptReducer.reduce($0, .resync) }
+			transcripts = resynced
+			for (sid, state) in resynced {
+				transcriptBoxes[sid]?.state = state
+			}
 			Task { await refreshSessions() }
 		case .deviceStatus:
 			followRelay(RemoteAPI.readDeviceStatus(event.payload)?.relayBaseUrl)
@@ -608,13 +671,16 @@ public final class AppModel {
 	/// prompt and would wipe it off the chat. The chat already has everything then.
 	public func openSession(_ sessionId: String) async {
 		platform.signals?.withdraw(sessionId)
-		let fresh = freshSessions.remove(sessionId) != nil && transcripts[sessionId]?.stale == false
-		if transcripts[sessionId] == nil, let key = desktopKey, let cached = platform.cache.loadTranscript(key, sessionId) {
+		let fresh = freshSessions.remove(sessionId) != nil && _transcripts[sessionId]?.stale == false
+		if _transcripts[sessionId] == nil, let key = desktopKey,
+		   let cached = await platform.cache.loadTranscriptAsync(key, sessionId),
+		   _transcripts[sessionId] == nil
+		{
 			var restored = TranscriptState.empty
-			restored.items = cached
+			restored.items = Array(cached.suffix(Self.cachedItems))
 			restored.loaded = true
 			restored.stale = true
-			transcripts[sessionId] = restored
+			setTranscript(sessionId, restored, historyLoaded: true)
 		}
 		do {
 			let manager = try requireManager()
@@ -825,7 +891,7 @@ public final class AppModel {
 			at: WallClock.nowMs(),
 			attachments: attachments.map { TranscriptAttachment(kind: $0.kind, name: $0.name) }
 		))
-		transcripts[localId] = transcript
+		setTranscript(localId, transcript, historyLoaded: true)
 		startingSessions.insert(localId)
 		rememberModel(ModelChoice(modelKey: modelKey, thinkingLevel: thinkingLevel))
 		Task {
@@ -833,13 +899,15 @@ public final class AppModel {
 			do {
 				let target = try await createSession(target.normalized(workspaces))
 				// Hand the chat over before anything is sent, so the desktop's events land in it.
-				transcripts[target] = transcripts.removeValue(forKey: localId)
+				let handedOver = _transcripts[localId] ?? .empty
+				removeTranscript(localId)
+				setTranscript(target, handedOver, historyLoaded: true)
 				startedSessions[localId] = target
 				await configure(target, modelKey: modelKey, thinkingLevel: thinkingLevel)
 				try await deliver(target, trimmed, attachments: attachments, echo: false)
 				freshSessions.insert(target)
 			} catch {
-				transcripts[localId] = nil
+				removeTranscript(localId)
 				reportError(error)
 				onFailure()
 			}
@@ -966,7 +1034,7 @@ public final class AppModel {
 		do {
 			_ = try await requireManager().request(.sessionDelete, sessionId: sessionId)
 			sessions.removeAll { $0.id == sessionId }
-			transcripts[sessionId] = nil
+			removeTranscript(sessionId)
 			models[sessionId] = nil
 			// Saving the list without it drops its cached transcript too.
 			if let key = desktopKey { platform.cache.saveSessions(key, sessions) }

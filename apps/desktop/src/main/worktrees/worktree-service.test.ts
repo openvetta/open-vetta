@@ -366,6 +366,38 @@ describe("setting a new worktree up", () => {
 		expect(result.exitCode).toBe(3);
 		expect(result.output).toContain("broken");
 	});
+
+	it("shares the main checkout's Turbo cache directory when turbo.json is present", async () => {
+		const previousTurboCache = process.env.TURBO_CACHE_DIR;
+		const previousShell = process.env.SHELL;
+		delete process.env.TURBO_CACHE_DIR;
+		// Isolate from the host user's login shell rc files (e.g. ~/.zprofile exporting TURBO_CACHE_DIR).
+		if (process.platform !== "win32") process.env.SHELL = "/bin/sh";
+		try {
+			write(join(repo, "turbo.json"), JSON.stringify({ tasks: {} }));
+			write(
+				join(repo, ".vetta", "worktrees.json"),
+				JSON.stringify({ setup: ['node -e "console.log(process.env.TURBO_CACHE_DIR ?? \\"\\")"'] }),
+			);
+			const created = await createProjectWorktree({ projectCwd: repo, branch: "vetta/setup-turbo" });
+			await approveWorktreeSetup(created.worktreePath, (await readWorktreeSetup(created.worktreePath))!.hash);
+
+			const shared = await runWorktreeSetupCommand(created.worktreePath, 0);
+			expect(shared.exitCode).toBe(0);
+			expect(shared.output.trim()).toBe(join(repo, ".turbo", "cache"));
+
+			// An explicit user-configured TURBO_CACHE_DIR takes precedence.
+			process.env.TURBO_CACHE_DIR = "/custom/turbo-cache";
+			const explicit = await runWorktreeSetupCommand(created.worktreePath, 0);
+			expect(explicit.exitCode).toBe(0);
+			expect(explicit.output.trim()).toBe("/custom/turbo-cache");
+		} finally {
+			if (previousTurboCache === undefined) delete process.env.TURBO_CACHE_DIR;
+			else process.env.TURBO_CACHE_DIR = previousTurboCache;
+			if (previousShell === undefined) delete process.env.SHELL;
+			else process.env.SHELL = previousShell;
+		}
+	});
 });
 
 describe("applying a worktree to the project directory", () => {
