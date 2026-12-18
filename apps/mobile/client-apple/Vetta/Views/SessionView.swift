@@ -266,6 +266,9 @@ private struct ChatTranscriptView: View {
 	/// Starts anchored at the bottom edge so entering a long session lays out from the
 	/// newest blocks upward without estimating or materializing earlier pages.
 	@State private var scrollPosition = ScrollPosition(idType: String.self, edge: .bottom)
+	/// Visible height of the scroll viewport (excluding bars), used to bottom-align short chats
+	/// without out-of-range scroll offsets that make the scroll view bounce.
+	@State private var visibleHeight: CGFloat = 0
 	/// Far enough from the end to offer a jump there.
 	@State private var farFromEnd = false
 	/// Older history waits for the user to scroll up manually.
@@ -283,17 +286,21 @@ private struct ChatTranscriptView: View {
 			LazyVStack(alignment: .leading, spacing: 0) {
 				if hasOlder {
 					OlderHistoryRow(failed: olderFailed) { loadOlder() }
+						.padding(.horizontal, horizontalInset)
 						.task(id: "\(oldestItemId) \(userScrolled)") { if userScrolled { loadOlder() } }
 				}
 				ForEach(rows) { row in
 					chatRow(row)
+						.padding(.horizontal, horizontalInset)
 						.onAppear {
 							if row.id == prefetch, userScrolled { loadOlder() }
 						}
 				}
 			}
 			.scrollTargetLayout()
-			.padding(.horizontal, horizontalInset)
+			// At least as tall as the viewport so short chats sit above the composer and the
+			// bottom scroll position stays in range; out-of-range offsets bounce endlessly.
+			.frame(minHeight: max(0, visibleHeight - 24), alignment: .bottom)
 			.padding(.top, 8)
 			.padding(.bottom, 16)
 			.environment(\.scrollActivity, scrollActivity)
@@ -302,8 +309,21 @@ private struct ChatTranscriptView: View {
 			.onTapGesture { dismissKeyboard() }
 		}
 		// Opens on the newest line, while streaming never hijacks the user's scroll position.
-		.defaultScrollAnchor(.bottom, for: .initialOffset)
 		.scrollPosition($scrollPosition, anchor: .top)
+		.onScrollGeometryChange(for: ScrollMetrics.self, of: { g in
+			ScrollMetrics(
+				offsetY: g.contentOffset.y,
+				contentHeight: g.contentSize.height,
+				visibleHeight: g.containerSize.height,
+				farFromEnd: ChatViewport.farFromEnd(g)
+			)
+		}) { _, metrics in
+			if abs(metrics.visibleHeight - visibleHeight) > 0.5 { visibleHeight = metrics.visibleHeight }
+			// A flag, not the distance, so scrolling only touches view state when the threshold flips.
+			if metrics.farFromEnd != farFromEnd {
+				withAnimation(.snappy) { farFromEnd = metrics.farFromEnd }
+			}
+		}
 		.onScrollPhaseChange { _, phase in
 			let activeScroll = phase.isScrolling
 			if scrollActivity.scrolling != activeScroll {
@@ -316,12 +336,6 @@ private struct ChatTranscriptView: View {
 			}
 		}
 		.scrollDismissesKeyboard(.interactively)
-		// A flag, not the distance, so scrolling only touches view state when the threshold flips.
-		.onScrollGeometryChange(for: Bool.self, of: ChatViewport.farFromEnd) { _, far in
-			if far != farFromEnd {
-				withAnimation(.snappy) { farFromEnd = far }
-			}
-		}
 		// Floats just above the composer, which the safe area already keeps clear.
 		.overlay(alignment: .bottom) {
 			if farFromEnd {
@@ -368,9 +382,12 @@ private struct ChatTranscriptView: View {
 	}
 
 	private func applyOlder(_ page: OlderPage) {
-		let currentTop = scrollPosition.viewID(type: String.self)
+		let boundTop = scrollPosition.viewID(type: String.self)
+		let currentTop = boundTop ?? rows.first?.id
 		let surviving = insertOlder(page, currentTop)
-		if let surviving, surviving != currentTop {
+		// Without an id bound to the scroll position (the top was a transient row), pin the
+		// surviving row explicitly so prepending never jumps to the top of the new page.
+		if let surviving, boundTop == nil || surviving != currentTop {
 			var transaction = Transaction()
 			transaction.disablesAnimations = true
 			withTransaction(transaction) {
@@ -469,6 +486,16 @@ private final class SessionDisplayCache {
 		cached = built
 		return built
 	}
+}
+
+/// Geometry values the chat updates from a single observer: viewport height for bottom-aligning
+/// short chats, and whether the end of the chat is out of reach. Offset and content height make
+/// every layout change a distinct value, so the observer never latches a transient reading.
+private struct ScrollMetrics: Equatable {
+	let offsetY: CGFloat
+	let contentHeight: CGFloat
+	let visibleHeight: CGFloat
+	let farFromEnd: Bool
 }
 
 /// Runs on SwiftUI's render thread on device, so it must stay nonisolated.
