@@ -5,5 +5,8 @@
 		"apps/desktop/.env.production",
 		"apps/desktop/.env.test"
 	],
-	"setup": ["bun install", "bun run build", "bunx turbo run build --filter=@vetta/cli-host"]
+	"setup": [
+		"bun install",
+		"bunx turbo run build --filter='./packages/*' --filter=@vetta-org/plugin-cli --filter=@vetta-org/plugin-vite --filter=@vetta/cli-host && bun run build:preset:prebuilt"
+	]
 }
