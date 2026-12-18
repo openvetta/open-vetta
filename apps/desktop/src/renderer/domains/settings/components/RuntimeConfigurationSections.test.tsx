@@ -20,6 +20,16 @@ const translations = vi.hoisted<Record<string, string>>(() => ({
 		"每次压缩时，最近约这么多 token 的对话保留原文；更早的内容整理成摘要。数值越大，保留的近期细节越多。",
 	"runtimeConfiguration.fields.loadOnDemand.title": "按需加载工具",
 	"runtimeConfiguration.fields.codemode.title": "Codemode",
+	"runtimeConfiguration.configurations.coding.retry.title": "自动重试",
+	"runtimeConfiguration.configurations.coding.retry.description":
+		"模型请求因限流、网络波动或服务端错误失败时自动重试，重试间隔会逐步拉长。",
+	"runtimeConfiguration.fields.maxRetries.title": "重试次数",
+	"runtimeConfiguration.fields.maxRetries.description":
+		"单次请求失败后最多自动重试的次数。选「无限重连」会持续重试，直到恢复或你手动停止。",
+	"runtimeConfiguration.fields.maxRetries.options.3": "3 次",
+	"runtimeConfiguration.fields.maxRetries.options.5": "5 次",
+	"runtimeConfiguration.fields.maxRetries.options.10": "10 次",
+	"runtimeConfiguration.fields.maxRetries.options.unlimited": "无限重连",
 	"runtimeConfiguration.custom": "自定义",
 	"runtimeConfiguration.fields.resize.maxWidth.title": "最大宽度",
 	"runtimeConfiguration.fields.resize.maxHeight.title": "最大高度",
@@ -320,6 +330,85 @@ describe("Agent 设置的工具加载配置", () => {
 		await userEvent.click(toggle);
 		await waitFor(() => expect(saved).toEqual([["coding.tools", { loadOnDemand: false }]]));
 		expect(toggle.getAttribute("aria-checked")).toBe("false");
+	});
+});
+
+function retryCatalog(value: RuntimeConfigurationJsonObject = { maxRetries: 3 }): DesktopRuntimeConfigurationCatalog {
+	return {
+		snapshotId: "snapshot-retry",
+		definitionVersion: 1,
+		entries: [
+			{
+				configurationId: "coding.retry",
+				definitionRevisionId: "definition-retry",
+				definitionSourceId: "desktop-builtins",
+				schemaVersion: 1,
+				apply: "next-turn",
+				descriptor: {
+					title: "Automatic retry",
+					description: "Retry failed model requests automatically.",
+					schema: {
+						type: "object",
+						properties: { maxRetries: { type: "integer", minimum: -1 } },
+					},
+				},
+				defaultValue: { maxRetries: 3 },
+				value,
+				redactedPaths: [],
+				appliedLayerIds: [],
+				diagnostics: [],
+				consumers: [{ kind: "runtime", id: "turn-retry", support: "native" }],
+			},
+		],
+	};
+}
+
+describe("Agent 设置的自动重试配置", () => {
+	it("提供常用次数与无限重连，并保存选中的次数", async () => {
+		let current: RuntimeConfigurationJsonObject = { maxRetries: 3 };
+		const saved: Array<[string, RuntimeConfigurationJsonObject]> = [];
+		const set = vi.fn(async (configurationId: string, patch: RuntimeConfigurationJsonObject) => {
+			saved.push([configurationId, patch]);
+			current = { ...current, ...patch };
+			return retryCatalog(current);
+		});
+		(window as unknown as { vetta: unknown }).vetta = {
+			runtimeConfiguration: {
+				list: vi.fn(async () => retryCatalog(current)),
+				set,
+				onChanged: vi.fn(() => () => undefined),
+			},
+			plugins: { onOcrProvidersChanged: vi.fn(() => () => undefined) },
+		};
+
+		render(<Harness />);
+
+		const trigger = await screen.findByRole("button", { name: "重试次数" });
+		expect(trigger.textContent).toContain("3 次");
+		await userEvent.click(trigger);
+		const labels = screen.getAllByRole("button").map((button) => button.textContent?.trim());
+		const start = labels.lastIndexOf("3 次");
+		expect(labels.slice(start, start + 5)).toEqual(["3 次", "5 次", "10 次", "无限重连", "自定义"]);
+
+		await userEvent.click(screen.getByRole("button", { name: "无限重连" }));
+		await waitFor(() =>
+			expect(screen.getByRole("button", { name: "重试次数" }).textContent).toContain("无限重连"),
+		);
+		expect(saved).toEqual([["coding.retry", { maxRetries: -1 }]]);
+
+		await userEvent.click(screen.getByRole("button", { name: "重试次数" }));
+		await userEvent.click(screen.getByRole("button", { name: "自定义" }));
+		const custom = screen.getByRole("spinbutton", { name: "自定义 重试次数" }) as HTMLInputElement;
+		expect(custom.value).toBe("");
+		await userEvent.type(custom, "7");
+		fireEvent.blur(custom);
+		await waitFor(() =>
+			expect(screen.getByRole("button", { name: "重试次数" }).textContent).toContain("自定义"),
+		);
+		expect(saved).toEqual([
+			["coding.retry", { maxRetries: -1 }],
+			["coding.retry", { maxRetries: 7 }],
+		]);
 	});
 });
 

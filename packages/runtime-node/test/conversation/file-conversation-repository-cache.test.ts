@@ -4,6 +4,7 @@ import { join } from "node:path";
 import type { MessageAppendedEvent, TurnCompletedEvent, TurnStartedEvent } from "@vetta/runtime-core/kernel";
 import { afterEach, describe, expect, it } from "vitest";
 import { CONVERSATION_STORAGE_ERROR_CODES, FileConversationRepository } from "../../src/conversation/index.js";
+import { ParsedConversationFileCache } from "../../src/conversation/parsed-conversation-file-cache.js";
 
 const temporaryRoots: string[] = [];
 
@@ -115,4 +116,74 @@ describe("FileConversationRepository parsed file cache", () => {
 		expect((await repository.readDocument("session-1")).activeLeafId).toBe("event-2");
 		await Promise.all([repository.close(), other.close()]);
 	});
+
+	it.runIf(canRevokeRead)(
+		"evicts older cached sessions when total cached bytes exceed maxCacheBytes while keeping the hottest session",
+		async () => {
+			const rootDir = await createRoot();
+			const payload = "x".repeat(2048);
+			const repository = new FileConversationRepository({ rootDir, maxCacheBytes: 3000 });
+			await repository.create({ sessionId: "session-1", createdAt: 100 });
+			await repository.append("session-1", 0, [
+				started("session-1", "turn-1"),
+				userMessage("session-1", "turn-1", payload),
+			]);
+			await repository.create({ sessionId: "session-2", createdAt: 200 });
+			await repository.append("session-2", 0, [
+				started("session-2", "turn-1"),
+				userMessage("session-2", "turn-1", payload),
+			]);
+
+			const path1 = repository.resolveConversationPath("session-1");
+			const path2 = repository.resolveConversationPath("session-2");
+			await chmod(path1, 0o200);
+			await chmod(path2, 0o200);
+			try {
+				// session-2 is the hottest entry and remains cached despite a tight byte budget.
+				await repository.append("session-2", 2, [completed("session-2", "turn-1")]);
+				expect((await repository.load("session-2")).version).toBe(3);
+				// session-1 was evicted by maxCacheBytes, so reading it requires disk access.
+				await expect(repository.load("session-1")).rejects.toThrow();
+			} finally {
+				await chmod(path1, 0o600);
+				await chmod(path2, 0o600);
+			}
+			expect((await repository.load("session-1")).version).toBe(2);
+			await repository.close();
+		},
+	);
+
+	it.runIf(canRevokeRead)(
+		"keeps a single oversized active session cached during a turn and drops all entries on clear",
+		async () => {
+			const rootDir = await createRoot();
+			const repository = new FileConversationRepository({ rootDir, maxCacheBytes: 256 });
+			const sessionId = "oversized-1";
+			await repository.create({ sessionId, createdAt: 100 });
+			await repository.append(sessionId, 0, [
+				started(sessionId, "turn-1"),
+				userMessage(sessionId, "turn-1", "y".repeat(1024)),
+			]);
+
+			const path = repository.resolveConversationPath(sessionId);
+			await chmod(path, 0o200);
+			try {
+				await repository.append(sessionId, 2, [completed(sessionId, "turn-1")]);
+				expect((await repository.load(sessionId)).version).toBe(3);
+			} finally {
+				await chmod(path, 0o600);
+			}
+
+			const cache = new ParsedConversationFileCache(16, 1024 * 1024);
+			await cache.read(path, sessionId);
+			cache.clear();
+			await chmod(path, 0o200);
+			try {
+				await expect(cache.read(path, sessionId)).rejects.toThrow();
+			} finally {
+				await chmod(path, 0o600);
+			}
+			await repository.close();
+		},
+	);
 });

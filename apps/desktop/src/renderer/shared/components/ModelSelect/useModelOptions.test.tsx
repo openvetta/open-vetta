@@ -50,4 +50,19 @@ describe("useModelOptions 停用的服务商", () => {
 		expect(renderOptions(config).defaultKey).toBeUndefined();
 		expect(renderOptions({ ...config, defaultModel: "kimi/k2" }).defaultKey).toBe("kimi/k2");
 	});
+
+	it("只有仍在启用服务商目录里的默认模型才会被自动选中", () => {
+		const enabled = {
+			defaultModel: "local/removed",
+			providers: { local: { displayName: "Local", models: [{ id: "available" }] } },
+		};
+		expect(renderOptions(enabled).defaultKey).toBeUndefined();
+		expect(renderOptions({ ...enabled, defaultModel: "local/available" }).defaultKey).toBe("local/available");
+		expect(
+			renderOptions({
+				defaultModel: "local/custom",
+				providers: { local: { displayName: "Local", models: [] } },
+			}).defaultKey,
+		).toBe("local/custom");
+	});
 });
