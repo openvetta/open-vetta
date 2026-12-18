@@ -967,7 +967,10 @@ export class DesktopRemoteMirror {
 				});
 				return;
 			case "retry.start":
-				void this.emitState(key, { status: "running", detail: `retry ${event.attempt}/${event.maxAttempts}` });
+				void this.emitState(key, {
+					status: "running",
+					detail: event.maxAttempts < 0 ? `retry ${event.attempt}` : `retry ${event.attempt}/${event.maxAttempts}`,
+				});
 				return;
 			case "retry.end":
 			case "compaction.end":

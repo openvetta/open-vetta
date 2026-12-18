@@ -74,6 +74,9 @@ const REMOTE_KILL_TIMEOUT_MS = 15_000;
 /** helper 握手或校验瞬时失败后的重试冷却：避免回退 `ssh exec` 期间每次文件操作都重新卡一次握手超时。 */
 const DEFAULT_HELPER_RETRY_COOLDOWN_MS = 30_000;
 
+/** helper 长驻通道单次 RPC 调用的默认超时上限：防止远端僵死时无限挂起。 */
+const DEFAULT_HELPER_CALL_TIMEOUT_MS = 30_000;
+
 /** 传输层不可达（如连接超时）时的短冷却：防止同一次扫描循环里连续几十次 stat 反复触发超时雪崩。 */
 const TRANSPORT_FAILURE_COOLDOWN_MS = 5_000;
 
@@ -1014,9 +1017,14 @@ export class SshConnection {
 			if (outcome.kind !== "connected" || outcome.client.isClosed) return undefined;
 			helper = outcome.client;
 		}
+		const callTimeoutMs = this.options.helper?.callTimeoutMs ?? DEFAULT_HELPER_CALL_TIMEOUT_MS;
 		try {
-			return { value: await raceWithAbort(operation(helper), signal, this.host) };
+			return { value: await raceWithAbortAndTimeout(operation(helper), signal, callTimeoutMs, this.host) };
 		} catch (error) {
+			if (error instanceof SshOperationAbortedError && error.reason === "timeout") {
+				helper.close({ kill: true });
+				throw error;
+			}
 			if (error instanceof SshHelperClosedError) return undefined;
 			if (error instanceof SshHelperError) {
 				throw new SshRemoteCommandError(
@@ -1140,6 +1148,59 @@ function combineAbortSignals(
 			second.removeEventListener("abort", onAbort);
 		},
 	};
+}
+
+function raceWithAbortAndTimeout<Value>(
+	promise: Promise<Value>,
+	signal: AbortSignal | undefined,
+	timeoutMs: number,
+	host: RemoteHostRef,
+): Promise<Value> {
+	if (signal?.aborted) {
+		return Promise.reject(
+			new SshOperationAbortedError(`Remote operation on ${host.label} was cancelled.`, host.id, "aborted"),
+		);
+	}
+	return new Promise<Value>((resolve, reject) => {
+		let settled = false;
+		const cleanup = (): void => {
+			if (timer !== undefined) clearTimeout(timer);
+			signal?.removeEventListener("abort", onAbort);
+		};
+		const onAbort = (): void => {
+			if (settled) return;
+			settled = true;
+			cleanup();
+			reject(new SshOperationAbortedError(`Remote operation on ${host.label} was cancelled.`, host.id, "aborted"));
+		};
+		const timer =
+			timeoutMs > 0
+				? setTimeout(() => {
+						if (settled) return;
+						settled = true;
+						cleanup();
+						reject(
+							new SshOperationAbortedError(`Remote operation on ${host.label} timed out.`, host.id, "timeout"),
+						);
+					}, timeoutMs)
+				: undefined;
+		timer?.unref?.();
+		signal?.addEventListener("abort", onAbort, { once: true });
+		promise.then(
+			(value) => {
+				if (settled) return;
+				settled = true;
+				cleanup();
+				resolve(value);
+			},
+			(error: unknown) => {
+				if (settled) return;
+				settled = true;
+				cleanup();
+				reject(error);
+			},
+		);
+	});
 }
 
 function raceWithAbort<Value>(

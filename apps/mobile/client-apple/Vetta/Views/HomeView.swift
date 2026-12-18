@@ -45,7 +45,7 @@ struct HomeView: View {
 		.listSectionSpacing(0)
 		.scrollContentBackground(.hidden)
 		.scrollDismissesKeyboard(.immediately)
-		.background { Theme.page.ignoresSafeArea() }
+		.background { (homeBeside ? Theme.sidebar : Theme.page).ignoresSafeArea() }
 		.trackScrollDepth(depth)
 		// Pinning moves the row to the top; let it travel there.
 		.animation(.snappy, value: rows.map(\.id))

@@ -8,6 +8,7 @@ import { createStore, Provider } from "jotai";
 import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CheckoutBranchInput, ProjectWorktrees, PullRequestListing } from "@/shared/worktrees-ipc";
+import { InputBarToolbarChipsProvider } from "../../input-bar/toolbar-chips-context";
 import { NewSessionWorktreeSelector } from "./NewSessionWorktreeSelector";
 import { PROJECT_DIRECTORY, type WorktreeChoice } from "./worktree-launch";
 import { readProjectWorktreePreference } from "./worktree-preference";
@@ -90,24 +91,28 @@ function Harness({
 	initialChoice = PROJECT_DIRECTORY,
 	store = createStore(),
 	placement,
+	withChips = false,
 }: {
 	readonly onChange: (choice: WorktreeChoice) => void;
 	readonly initialChoice?: WorktreeChoice;
 	readonly store?: ReturnType<typeof createStore>;
 	readonly placement?: "toolbar" | "row";
+	readonly withChips?: boolean;
 }): JSX.Element {
 	const [choice, setChoice] = useState<WorktreeChoice>(initialChoice);
 	return (
 		<Provider store={store}>
-			<NewSessionWorktreeSelector
-				projectCwd="/repo"
-				choice={choice}
-				placement={placement}
-				onChange={(next) => {
-					setChoice(next);
-					onChange(next);
-				}}
-			/>
+			<InputBarToolbarChipsProvider value={withChips}>
+				<NewSessionWorktreeSelector
+					projectCwd="/repo"
+					choice={choice}
+					placement={placement}
+					onChange={(next) => {
+						setChoice(next);
+						onChange(next);
+					}}
+				/>
+			</InputBarToolbarChipsProvider>
 		</Provider>
 	);
 }
@@ -153,6 +158,29 @@ describe("the unified worktree and branch dropdown on the new session page", () 
 		const trigger = await screen.findByRole("button", { name: "newSession.worktree.branchTriggerTitle" });
 		expect(trigger.textContent).toContain("main");
 		expect(document.querySelector("[data-input-bar-divider]")).toBeNull();
+	});
+
+	it("leaves the toolbar trigger without a background unless active chips are attached beside it", async () => {
+		mockWorktrees(BASE_REPO);
+		const view = render(<Harness onChange={vi.fn()} />);
+
+		const bare = await screen.findByRole("button", { name: "newSession.worktree.branchTriggerTitle" });
+		expect(bare.className).not.toMatch(/\bbg-/);
+		expect(bare.className).not.toMatch(/\bhover:bg-/);
+
+		view.rerender(<Harness onChange={vi.fn()} withChips />);
+		const attached = await screen.findByRole("button", { name: "newSession.worktree.branchTriggerTitle" });
+		expect(attached.className).toContain("bg-accent/60");
+		expect(attached.className).toContain("hover:bg-accent");
+	});
+
+	it("keeps the solid background when the trigger moves below the input on narrow screens", async () => {
+		mockWorktrees(BASE_REPO);
+		render(<Harness onChange={vi.fn()} placement="row" />);
+
+		const trigger = await screen.findByRole("button", { name: "newSession.worktree.branchTriggerTitle" });
+		expect(trigger.className).toContain("bg-muted");
+		expect(trigger.className).toContain("hover:bg-accent");
 	});
 
 	it("toggles the worktree switch inside the dropdown without closing it and persists the preference", async () => {

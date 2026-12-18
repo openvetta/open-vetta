@@ -21,10 +21,14 @@ interface NewSessionSendOptions {
 	 */
 	readonly prepareCwd?: () => Promise<string | null>;
 	/**
-	 * 目标 cwd 确定后、建会话前的一步：返回会话要运行的 worktree（ADR-0172）。
+	 * 建会话前的 worktree 准备（ADR-0172）：交给 openSession 在导航并首帧绘制后执行，
+	 * 避免 git worktree add 与 setup 命令阻塞新会话页跳转。
 	 * undefined 表示照旧在项目目录运行，null 表示放弃本次发送。
 	 */
-	readonly prepareWorktree?: (cwd: string) => Promise<string | null | undefined>;
+	readonly prepareWorktree?: (
+		cwd: string,
+		onProgress?: (label: string | null) => void,
+	) => Promise<string | null | undefined>;
 	readonly openSession: (
 		cwd: string,
 		sessionPath?: string,
@@ -67,8 +71,6 @@ export function useNewSessionSend(options: NewSessionSendOptions): {
 				// 准备阶段也在闸门内：连点两下发送不会创建出两个项目。
 				const targetCwd = prepareCwd ? await prepareCwd() : cwd;
 				if (!targetCwd) return;
-				const worktreePath = prepareWorktree ? await prepareWorktree(targetCwd) : undefined;
-				if (worktreePath === null) return;
 				const stagedInput = stageNewSessionSend(overrideText, interactionId);
 				if (!stagedInput) return;
 				const messageId = stagedInput.optimisticMessage.id;
@@ -82,13 +84,15 @@ export function useNewSessionSend(options: NewSessionSendOptions): {
 				let settled = false;
 				getDefaultStore().set(pendingSessionSendAtom, { messageId, interactionId });
 				// 发送意图确认后立即建立 assistant 草稿，头像/名称与暂停按钮同帧出现；
-				// 后续 session.create、订阅和 prompt 只负责让该草稿进入正式流式生命周期。
+				// 后续 worktree 准备、session.create、订阅和 prompt 只负责让该草稿进入正式流式生命周期。
 				dispatchConversationFeed({ type: "turn.pending", startedAt: Date.now() });
 				try {
 					await openSession(targetCwd, undefined, executionMode, {
 						interactionId,
 						...(agentProfileId ? { agentProfileId } : {}),
-						...(worktreePath ? { worktreePath } : {}),
+						...(prepareWorktree
+							? { prepareWorktree: (onProgress) => prepareWorktree(targetCwd, onProgress) }
+							: {}),
 						newSessionDraftKey: draftKey,
 						newConversationSpace: targetCwd === defaultConversationCwd ? spaceId : undefined,
 						navigateBeforeCreate: true,
@@ -147,14 +151,12 @@ export function useNewSessionSend(options: NewSessionSendOptions): {
 			try {
 				const targetCwd = prepareCwd ? await prepareCwd() : cwd;
 				if (!targetCwd) return null;
-				const worktreePath = prepareWorktree ? await prepareWorktree(targetCwd) : undefined;
-				if (worktreePath === null) return null;
 				let startPromise: ReturnType<StartNewSessionGoal> | undefined;
 				await openSession(targetCwd, undefined, executionMode, {
 					interactionId,
 					...(modelKey ? { initialGoalModelKey: modelKey } : {}),
 					...(agentProfileId ? { agentProfileId } : {}),
-					...(worktreePath ? { worktreePath } : {}),
+					...(prepareWorktree ? { prepareWorktree: (onProgress) => prepareWorktree(targetCwd, onProgress) } : {}),
 					newSessionDraftKey: draftKey,
 					newConversationSpace: targetCwd === defaultConversationCwd ? spaceId : undefined,
 					navigateBeforeCreate: true,

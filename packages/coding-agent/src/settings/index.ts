@@ -44,6 +44,12 @@ export {
 	type CodingAgentExperimentalConfiguration,
 } from "./configuration/experimental-configuration.js";
 export {
+	CODING_AGENT_RETRY_CONFIGURATION,
+	CODING_AGENT_RETRY_CONFIGURATION_ID,
+	type CodingAgentRetryConfiguration,
+	DEFAULT_CODING_AGENT_MAX_RETRIES,
+} from "./configuration/retry-configuration.js";
+export {
 	CODING_AGENT_TOOLS_CONFIGURATION,
 	CODING_AGENT_TOOLS_CONFIGURATION_ID,
 	type CodingAgentToolsConfiguration,

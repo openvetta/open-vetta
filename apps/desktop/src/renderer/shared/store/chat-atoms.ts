@@ -112,6 +112,8 @@ export interface ActiveSession {
 export interface PendingSessionCreation {
 	cwd: string;
 	interactionId: string;
+	/** Optional live status label shown while preparing resources (e.g. worktree setup) before session.create. */
+	statusLabel?: string;
 }
 
 /**
@@ -539,9 +541,19 @@ export interface OpenSessionOptions {
 	 */
 	agentProfileId?: string;
 	/**
+	 * 启动恢复 / 切空间恢复旧会话时，会话文件已不在是正常的失效状态：静默退回，
+	 * 不弹「对话没能打开」。其它失败仍照常提示。
+	 */
+	quietMissingSession?: boolean;
+	/**
 	 * 新会话在这个 worktree 里运行（ADR-0172）；会话仍归 `cwd` 这个项目。打开既有会话不必传。
 	 */
 	worktreePath?: string;
+	/**
+	 * 在导航到会话页并完成首帧绘制后执行的 worktree 创建与初始化（UI 优先，见 docs/ui-first-async-work.md）。
+	 * 返回 worktree 路径、undefined（在项目目录运行）或 null（放弃/失败，退回新会话页并恢复草稿）。
+	 */
+	prepareWorktree?: (onProgress: (label: string | null) => void) => Promise<string | null | undefined>;
 }
 
 /** Immutable input captured before a new session has a runtimeId. */
