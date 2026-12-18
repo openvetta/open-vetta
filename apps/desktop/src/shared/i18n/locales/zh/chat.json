@@ -865,6 +865,7 @@
 			"tokensBefore": "压缩前 {{tokens}} tokens"
 		},
 		"retryIndicator": "正在重新连接（{{attempt}}/{{maxAttempts}}）",
+		"retryIndicatorUnlimited": "正在重新连接（第 {{attempt}} 次）",
 		"retryReason": "上次请求失败：{{reason}}",
 		"modelImageInputUnsupported": "{{model}} 实际不支持图片输入，已改用文字识别继续。请在模型设置中关闭该模型的「视觉」。",
 		"dismissNotice": "关闭提示",

@@ -866,6 +866,7 @@
 			"tokensBefore": "{{tokens}} tokens before"
 		},
 		"retryIndicator": "Reconnecting ({{attempt}}/{{maxAttempts}})",
+		"retryIndicatorUnlimited": "Reconnecting (attempt {{attempt}})",
 		"retryReason": "Last request failed: {{reason}}",
 		"modelImageInputUnsupported": "{{model}} does not actually accept image input, so Vetta switched to text recognition and kept going. Turn off \"Vision\" for this model in Model settings.",
 		"dismissNotice": "Dismiss",
