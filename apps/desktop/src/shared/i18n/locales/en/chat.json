@@ -1207,7 +1207,8 @@
 		"openModelSettings": "Set up models"
 	},
 	"session": {
-		"emptyMessageLabel": "(image)"
+		"emptyMessageLabel": "(image)",
+		"connectingRemote": "Connecting to remote host and restoring session…"
 	},
 	"subagentCard": {
 		"back": "Back to parent session",

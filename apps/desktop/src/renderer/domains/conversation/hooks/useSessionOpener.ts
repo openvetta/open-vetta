@@ -43,7 +43,7 @@ import {
 import { setQueueForSessionAtom, setQueuePausedAtom } from "@shared/store/message-queue-atoms";
 import { forgetRemovedSessionReferences } from "@shared/store/session-reference-cleanup";
 import { assignSpace, spacesAtom } from "@shared/store/spaces";
-import { showToast } from "@shared/store/toast-atoms";
+import { dismissToast, showToast } from "@shared/store/toast-atoms";
 import { useNavigate } from "@tanstack/react-router";
 import { getDefaultStore, useAtomValue, useSetAtom } from "jotai";
 import { type MutableRefObject, startTransition, useCallback, useRef } from "react";
@@ -68,6 +68,9 @@ import {
 import { applySessionHydrationStateAtom } from "../services/session-hydration-state";
 import { isMissingSessionError, isNoAvailableModelError, sessionOpenFailureToast } from "./session-open-failure";
 import { useSessionEventController } from "./useSessionEventController";
+
+/** 远程 SSH 会话初始化超过该时长后展示非阻塞连接提示，避免用户误以为界面卡死。 */
+const REMOTE_SESSION_LOADING_NOTICE_DELAY_MS = 1_500;
 
 export interface SessionOpenerController {
 	openSession: (
@@ -410,6 +413,17 @@ export function useSessionOpener(): SessionOpenerController {
 				updatePendingStatus(null);
 			}
 			let createResult: Awaited<ReturnType<typeof window.vetta.session.create>>;
+			let remoteLoadingToastId: string | null = null;
+			const remoteLoadingTimer = cwd.startsWith("ssh://")
+				? setTimeout(() => {
+						if (myOpenToken !== getOpenSessionToken()) return;
+						remoteLoadingToastId = showToast({
+							variant: "info",
+							message: i18n.t("chat:session.connectingRemote"),
+							durationMs: 0,
+						});
+					}, REMOTE_SESSION_LOADING_NOTICE_DELAY_MS)
+				: undefined;
 			try {
 				perfSendMark("session-create-start", interactionId);
 				markSessionSwitch("session-create-start");
@@ -502,6 +516,12 @@ export function useSessionOpener(): SessionOpenerController {
 					clearOwnPendingTransition();
 				}
 				return;
+			} finally {
+				if (remoteLoadingTimer !== undefined) clearTimeout(remoteLoadingTimer);
+				if (remoteLoadingToastId) {
+					dismissToast(remoteLoadingToastId);
+					remoteLoadingToastId = null;
+				}
 			}
 			const { sessionId } = createResult;
 			if (myOpenToken !== getOpenSessionToken()) {

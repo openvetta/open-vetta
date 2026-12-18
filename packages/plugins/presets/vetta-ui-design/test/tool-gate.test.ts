@@ -150,5 +150,52 @@ describe("设计工具闸门", () => {
 		expect(operation.block.content).toMatch(/Only the user's words outrank them/);
 		expect(operation.block.content).not.toContain("You are the visual design specialist");
 	});
+
+	it("远程 ssh:// 工作区缓存未就绪时不阻塞 3s 超时，后台扫完后下一次调用生效", async () => {
+		let resolveScan!: (files: PluginFsFileRef[]) => void;
+		let listCalls = 0;
+		const providers: Provider[] = [];
+		const ctx = {
+			fs: {
+				listFilesRecursive: () => {
+					listCalls += 1;
+					return new Promise<PluginFsFileRef[]>((resolve) => {
+						resolveScan = resolve;
+					});
+				},
+			},
+			agent: {
+				registerSystemPromptProvider: (provider: Provider) => {
+					providers.push(provider);
+					return { dispose: () => {} };
+				},
+			},
+		} as unknown as PluginContext;
+		registerToolGate(ctx);
+		const gate = providers.find((provider) => provider.id === "vetd-tool-gate") as Provider;
+		const principles = providers.find((provider) => provider.id === "vetd-core-principles") as Provider;
+		const remoteCwd = "ssh://host-1/opt/vetta";
+
+		// 远端 listFilesRecursive 尚未返回时，两个 provider 都立即完成而不挂起。
+		const firstGate = await run(gate, remoteCwd);
+		const firstPrinciples = await run(principles, remoteCwd);
+		expect(firstGate.every((effect) => effect.enabled)).toBe(false);
+		expect(firstPrinciples).toEqual([]);
+		expect(listCalls).toBe(1);
+
+		// 后台扫描完成后，后续调用立即命中缓存放行。
+		resolveScan([
+			{
+				name: "design.json",
+				path: `${remoteCwd}/app.vetd/design.json`,
+				relPath: "app.vetd/design.json",
+			} as PluginFsFileRef,
+		]);
+		await new Promise((resolve) => setTimeout(resolve, 0));
+
+		const secondGate = await run(gate, remoteCwd);
+		expect(secondGate.every((effect) => effect.enabled)).toBe(true);
+		expect(listCalls).toBe(1);
+	});
 });
 
