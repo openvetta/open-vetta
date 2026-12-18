@@ -136,7 +136,12 @@
 	},
 	"dialog": {
 		"selectFiles": "Select Files",
-		"selectFile": "Select File"
+		"selectFile": "Select File",
+		"selectImages": "Select Images",
+		"selectFolders": "Select Folders",
+		"selectProjectFolder": "Select Project Folder",
+		"saveFile": "Save File",
+		"exportHtml": "Export Conversation as HTML"
 	},
 	"imBridge": {
 		"switchFailedWechat": "Failed to switch to WeChat",
