@@ -7,13 +7,14 @@ struct NewSessionView: View {
 	@Environment(AppModel.self) private var model
 	@Environment(Router.self) private var router
 	@Environment(\.horizontalSizeClass) private var horizontalSizeClass
+	@Environment(\.slotWidth) private var slotWidth
 	/// Where the session starts: a project, or a workspace's conversations.
 	@State private var target: SessionTarget
 	/// Empty keeps the desktop's default model and thinking level.
 	@State private var modelChoice = ModelChoice()
 	@State private var pickingModel = false
 	@State private var pickingProject = false
-	@State private var draft = PromptDraft()
+	@State private var composer = ComposerController()
 	@State private var pageWidth: CGFloat = 0
 	@State private var keyboardUp = false
 
@@ -23,6 +24,7 @@ struct NewSessionView: View {
 
 	private var offline: Bool { LinkIndicator(model.link) == .offline }
 	private var isRegular: Bool { horizontalSizeClass == .regular }
+	private var effectivePageWidth: CGFloat { slotWidth > 0 ? slotWidth : pageWidth }
 
 	var body: some View {
 		Group {
@@ -57,7 +59,7 @@ struct NewSessionView: View {
 				return
 			}
 			router.failedStart = nil
-			draft = start.draft
+			composer.draft = start.draft
 			target = start.target
 			modelChoice = start.modelChoice
 		}
@@ -123,14 +125,21 @@ struct NewSessionView: View {
 		.contentShape(Rectangle())
 		.onTapGesture { dismissKeyboard() }
 		.animation(.snappy, value: keyboardUp)
-		.onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in keyboardUp = true }
-		.onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in keyboardUp = false }
+		.onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { notification in
+			// Ignore iPad hardware-keyboard shortcut bars (~55pt) so tapping the field with
+			// an external keyboard does not thrash the welcome layout.
+			let height = (notification.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect)?.height ?? 0
+			if height > 120, !keyboardUp { keyboardUp = true }
+		}
+		.onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
+			if keyboardUp { keyboardUp = false }
+		}
 		// Until the desktop answers, the link pill stands where the composer goes: it spins
 		// while connecting and, once the link has failed, offers a reconnect.
 		.safeAreaInset(edge: .bottom, spacing: 0) {
 			Group {
 				if model.online {
-					ChatInputBar(draft: $draft, placeholder: L10n.Chat.composerPlaceholder, skillScope: target.projectCwd) { sent in
+					ChatInputBar(composer: composer, placeholder: L10n.Chat.composerPlaceholder, skillScope: target.projectCwd) { sent in
 						send(sent)
 					}
 				} else {
@@ -182,7 +191,7 @@ struct NewSessionView: View {
 		return Button { pickingModel = true } label: {
 			ModelTitle(title: L10n.NewSession.title, detail: text, online: model.online, picks: !options.isEmpty)
 				// A toolbar item only gets its ideal width; cap at 420pt so sidebar expand keeps this width constant.
-				.frame(width: CGFloat(AdaptiveLayout.toolbarTitleWidth(pageWidth: pageWidth, hasDrawerButton: true, trailingSlots: 0)), alignment: .leading)
+				.frame(width: CGFloat(AdaptiveLayout.toolbarTitleWidth(pageWidth: effectivePageWidth, hasDrawerButton: true, trailingSlots: 0)), alignment: .leading)
 		}
 		.buttonStyle(.plain)
 		// A kept list can still be browsed offline; the sheet waits for one that is on its way.
@@ -280,7 +289,8 @@ private struct MenuChip: View {
 }
 
 /// Whisper-quiet, seamless pixel-dissolve mist behind the iPad greeting hero.
-/// Fades completely into `Theme.page` with no visible halo boundary.
+/// Pre-renders the Bayer dot matrix once per color scheme into a cached bitmap so
+/// focus/keyboard changes never re-run thousands of Canvas path fills on the main thread.
 private struct PixelDissolveAura: View {
 	@Environment(\.colorScheme) private var colorScheme
 	@Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -292,6 +302,50 @@ private struct PixelDissolveAura: View {
 		[3, 11, 1, 9],
 		[15, 7, 13, 5],
 	]
+
+	private static var cachedImage: [ColorScheme: UIImage] = [:]
+
+	private static func dotImage(for scheme: ColorScheme) -> UIImage {
+		if let existing = cachedImage[scheme] { return existing }
+		let size = CGSize(width: 680, height: 360)
+		let dark = scheme == .dark
+		let format = UIGraphicsImageRendererFormat.default()
+		format.opaque = false
+		let image = UIGraphicsImageRenderer(size: size, format: format).image { ctx in
+			let cg = ctx.cgContext
+			let step: CGFloat = 10
+			let pixel: CGFloat = 2.5
+			let cx = size.width * 0.5
+			let cy = size.height * 0.42
+			let rx = size.width * 0.42
+			let ry = size.height * 0.42
+			let cols = Int(ceil(size.width / step))
+			let rows = Int(ceil(size.height / step))
+			let opacityScale: Double = dark ? 1.0 : 0.6
+
+			for row in 0 ..< rows {
+				let y = CGFloat(row) * step + step * 0.5
+				let dy = (y - cy) / ry
+				let bayerRow = bayer4[row & 3]
+				for col in 0 ..< cols {
+					let x = CGFloat(col) * step + step * 0.5
+					let dx = (x - cx) / rx
+					let dist = hypot(dx, dy)
+					guard dist < 0.85 else { continue }
+
+					let strength = pow(max(0, 1.0 - dist / 0.85), 2.4)
+					let threshold = (bayerRow[col & 3] + 0.5) / 16.0
+					guard strength > threshold * 0.65 else { continue }
+
+					let alpha = (0.02 + 0.11 * strength) * opacityScale
+					cg.setFillColor(red: 47 / 255, green: 116 / 255, blue: 255 / 255, alpha: alpha)
+					cg.fill(CGRect(x: x - pixel * 0.5, y: y - pixel * 0.5, width: pixel, height: pixel))
+				}
+			}
+		}
+		cachedImage[scheme] = image
+		return image
+	}
 
 	var body: some View {
 		let dark = colorScheme == .dark
@@ -306,37 +360,9 @@ private struct PixelDissolveAura: View {
 				startRadius: 0,
 				endRadius: 160
 			)
-			Canvas { context, size in
-				let step: CGFloat = 10
-				let pixel: CGFloat = 2.5
-				let cx = size.width * 0.5
-				let cy = size.height * 0.42
-				let rx = size.width * 0.42
-				let ry = size.height * 0.42
-				let cols = Int(ceil(size.width / step))
-				let rows = Int(ceil(size.height / step))
-				let opacityScale: Double = dark ? 1.0 : 0.6
-
-				for row in 0 ..< rows {
-					let y = CGFloat(row) * step + step * 0.5
-					let dy = (y - cy) / ry
-					let bayerRow = Self.bayer4[row & 3]
-					for col in 0 ..< cols {
-						let x = CGFloat(col) * step + step * 0.5
-						let dx = (x - cx) / rx
-						let dist = hypot(dx, dy)
-						guard dist < 0.85 else { continue }
-
-						let strength = pow(max(0, 1.0 - dist / 0.85), 2.4)
-						let threshold = (bayerRow[col & 3] + 0.5) / 16.0
-						guard strength > threshold * 0.65 else { continue }
-
-						let alpha = (0.02 + 0.11 * strength) * opacityScale
-						let rect = CGRect(x: x - pixel * 0.5, y: y - pixel * 0.5, width: pixel, height: pixel)
-						context.fill(Path(rect), with: .color(Color(red: 47 / 255, green: 116 / 255, blue: 255 / 255).opacity(alpha)))
-					}
-				}
-			}
+			Image(uiImage: Self.dotImage(for: colorScheme))
+				.resizable()
+				.interpolation(.none)
 		}
 		.opacity(lit ? 1 : 0)
 		.animation(.easeOut(duration: 0.6), value: lit)
