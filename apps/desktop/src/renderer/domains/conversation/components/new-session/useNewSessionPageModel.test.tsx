@@ -1,0 +1,352 @@
+// @vitest-environment jsdom
+
+import { act, createElement } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { getDefaultStore } from "jotai";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { withSessionAttach } from "../../hooks/session-attach.fixture";
+
+const mocks = vi.hoisted(() => ({
+	applyLocalRename: vi.fn(),
+	createProject: vi.fn(),
+	ensureLocalSession: vi.fn(),
+	loadSessions: vi.fn(async () => undefined),
+	navigate: vi.fn(async () => undefined),
+	perfSessionSwitchBegin: vi.fn(() => "00000000-0000-4000-8000-000000000001"),
+	perfSessionSwitchComplete: vi.fn(),
+	perfSessionSwitchMark: vi.fn(),
+}));
+
+vi.mock("@tanstack/react-router", () => ({
+	useNavigate: () => mocks.navigate,
+	useSearch: () => ({ cwd: "/workspace" }),
+}));
+
+vi.mock("@domains/project/hooks/useProjects", () => ({
+	useProjectActions: () => ({
+		applyLocalRename: mocks.applyLocalRename,
+		createProject: mocks.createProject,
+		ensureLocalSession: mocks.ensureLocalSession,
+		loadSessions: mocks.loadSessions,
+	}),
+}));
+
+vi.mock("@domains/plugins/runtime/plugin-events", () => ({
+	waitForPluginHostReady: async () => undefined,
+	waitForPluginHostFirstReady: async () => undefined,
+}));
+
+vi.mock("@domains/plugins/runtime/plugin-host-bridge", () => ({
+	pluginSendMessageRef: { current: null },
+}));
+
+vi.mock("@shared/i18n", () => ({
+	i18n: { t: (key: string) => key },
+}));
+
+vi.mock("react-i18next", () => ({
+	useTranslation: () => ({ t: (key: string) => key }),
+}));
+
+vi.mock("@shared/lib/app-monitor-events", () => ({
+	BUILTIN_KNOWLEDGE_RETRIEVAL_ACTION_ID: "builtin:knowledge-retrieval",
+	recordInputActionsUsed: vi.fn(),
+	recordInputContextUsed: vi.fn(),
+}));
+
+vi.mock("@shared/lib/perf-session-switch", () => ({
+	perfSessionSwitchBegin: mocks.perfSessionSwitchBegin,
+	perfSessionSwitchComplete: mocks.perfSessionSwitchComplete,
+	perfSessionSwitchMark: mocks.perfSessionSwitchMark,
+}));
+
+vi.mock("../../hooks/useSkillList", () => ({
+	useSkillList: () => ({ items: [] }),
+}));
+
+vi.mock("./project-selector/useNewSessionProjectSelection", () => ({
+	useNewSessionProjectSelection: () => ({
+		activityPanelCwd: null,
+		applyCreatedProject: vi.fn(),
+		contextCwd: "/workspace",
+		options: [],
+		selectPendingProject: vi.fn(),
+		selectProject: vi.fn(),
+		selection: null,
+		takenNames: [],
+	}),
+}));
+
+vi.mock("./useNewSessionActivityPanel", () => ({
+	useNewSessionActivityPanel: () => ({ open: false, toggle: vi.fn() }),
+}));
+
+vi.mock("./useNewSessionContextBlock", () => ({
+	useNewSessionContextBlock: () => ({ contexts: [], renderContext: () => null }),
+}));
+
+vi.mock("./useNewSessionHeroEntry", () => ({
+	useNewSessionHeroEntry: () => ({ avatarAutoplay: false, mounted: true }),
+}));
+
+vi.mock("./useNewSessionSend", () => ({
+	useNewSessionSend: () => ({ send: async () => undefined, startGoal: async () => null }),
+}));
+
+vi.mock("./useNewSessionTargetIdentity", () => ({
+	useNewSessionTargetIdentity: () => null,
+}));
+
+vi.mock("./useNewSessionTeamDraft", () => ({
+	useNewSessionTeamDraft: () => ({ actions: null, model: null, send: async () => undefined }),
+}));
+
+vi.mock("./worktree/useNewSessionWorktree", () => ({
+	useNewSessionWorktree: () => ({
+		choice: { kind: "project" },
+		onChange: vi.fn(),
+		prepare: async () => undefined,
+		progressLabel: null,
+		projectCwd: null,
+	}),
+}));
+
+vi.mock("./useShortViewport", () => ({
+	useShortViewport: () => false,
+}));
+
+interface SessionManagerProbe {
+	openSession(cwd: string, sessionPath?: string): Promise<void>;
+}
+
+interface Deferred<T> {
+	readonly promise: Promise<T>;
+	resolve(value: T): void;
+}
+
+function deferred<T>(): Deferred<T> {
+	let resolvePromise: ((value: T) => void) | undefined;
+	const promise = new Promise<T>((resolve) => {
+		resolvePromise = resolve;
+	});
+	return { promise, resolve: (value) => resolvePromise?.(value) };
+}
+
+function installStorage(): void {
+	const values = new Map<string, string>();
+	vi.stubGlobal("localStorage", {
+		clear: () => values.clear(),
+		getItem: (key: string) => values.get(key) ?? null,
+		removeItem: (key: string) => void values.delete(key),
+		setItem: (key: string, value: string) => void values.set(key, value),
+	});
+}
+
+const cwd = "/workspace";
+const sessionPath = "/sessions/a.jsonl";
+
+let container: HTMLDivElement | null = null;
+let root: Root | null = null;
+let manager: SessionManagerProbe | null = null;
+
+beforeEach(() => {
+	installStorage();
+	vi.resetModules();
+	vi.clearAllMocks();
+	(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+	vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+	container = document.createElement("div");
+	document.body.append(container);
+});
+
+afterEach(async () => {
+	await act(async () => {
+		await Promise.resolve();
+		root?.unmount();
+	});
+	container?.remove();
+	root = null;
+	container = null;
+	manager = null;
+	vi.restoreAllMocks();
+	vi.unstubAllGlobals();
+});
+
+function sessionState(contextPercent: number) {
+	return {
+		activeToolNames: [],
+		contextPercent,
+		contextTokens: Math.round(contextPercent * 100),
+		contextWindow: 10_000,
+		executionMode: "full-access" as const,
+		isStreaming: false,
+		messageCount: 0,
+		model: null,
+		scenario: "project" as const,
+	};
+}
+
+describe("useNewSessionPageModel 进入欢迎页时的会话状态重置", () => {
+	it("清掉旧会话的上下文用量，并忽略旧会话之后到达的事件", { timeout: 30_000 }, async () => {
+		const { activeSessionAtom, contextUsageAtom } = await import("@shared/store/atoms");
+		const { useSessionManager } = await import("../../hooks/useSessionManager");
+		const { useNewSessionPageModel } = await import("./useNewSessionPageModel");
+		const store = getDefaultStore();
+		store.set(activeSessionAtom, null);
+		store.set(contextUsageAtom, null);
+
+		let oldHandler: ((event: unknown) => void) | undefined;
+		let unsubscribed = false;
+		const unsubscribe = vi.fn(() => {
+			unsubscribed = true;
+		});
+		const sessionApi = {
+			autoTitle: vi.fn(),
+			create: vi.fn(async () => ({ cwd, sessionId: "runtime-a", sessionPath })),
+			getFullHistory: vi.fn(async () => []),
+			getQueueState: vi.fn(async () => ({ entries: [], paused: false })),
+			getSessionPath: vi.fn(async () => sessionPath),
+			getState: vi.fn(async () => sessionState(42)),
+			openViewer: vi.fn(async () => ({ history: [] })),
+			prompt: vi.fn(),
+			subscribe: vi.fn(async (_sessionId: string, handler: (event: unknown) => void) => {
+				oldHandler = handler;
+				return unsubscribe;
+			}),
+			updateSettings: vi.fn(async () => undefined),
+		};
+		Object.defineProperty(window, "vetta", {
+			configurable: true,
+			value: {
+				batchTasks: { resumeTaskWithText: vi.fn() },
+				config: { get: vi.fn() },
+				dialog: { persistImages: vi.fn() },
+				session: withSessionAttach(sessionApi),
+				window: { isAlwaysOnTop: async () => false, toggleAlwaysOnTop: async () => false },
+			},
+		});
+
+		function NewSessionProbe(): null {
+			useNewSessionPageModel();
+			return null;
+		}
+
+		function Probe({ showNewSession }: { readonly showNewSession: boolean }) {
+			manager = useSessionManager();
+			return showNewSession ? createElement(NewSessionProbe) : null;
+		}
+
+		await act(async () => {
+			root = createRoot(container as HTMLDivElement);
+			root.render(createElement(Probe, { showNewSession: false }));
+		});
+		await act(async () => {
+			await manager?.openSession(cwd, sessionPath);
+		});
+		expect(store.get(activeSessionAtom)?.runtimeId).toBe("runtime-a");
+		expect(store.get(contextUsageAtom)?.percent).toBe(42);
+
+		await act(async () => {
+			root?.render(createElement(Probe, { showNewSession: true }));
+		});
+
+		expect(store.get(contextUsageAtom)).toBeNull();
+		expect(store.get(activeSessionAtom)).toBeNull();
+		expect(oldHandler).toBeDefined();
+
+		await act(async () => {
+			oldHandler?.({
+				channel: "runtime",
+				eventId: "event-1",
+				schemaVersion: 1,
+				sessionId: "runtime-a",
+				source: "runtime-core",
+				timestamp: 1,
+				type: "session.context.state",
+				state: {
+					sessionId: "runtime-a",
+					revision: 2,
+					usage: { percent: 42, tokens: 4_200, contextWindow: 10_000 },
+					compaction: { eligibility: { status: "unknown" }, status: "idle" },
+				},
+			});
+		});
+		expect(store.get(contextUsageAtom)).toBeNull();
+		expect(unsubscribed).toBe(true);
+	});
+
+	it("旧会话水合尚未完成时进入欢迎页，迟到的状态不得回写", { timeout: 30_000 }, async () => {
+		const { activeSessionAtom, contextUsageAtom, lastActiveSessionAtom } = await import("@shared/store/atoms");
+		const { useSessionManager } = await import("../../hooks/useSessionManager");
+		const { useNewSessionPageModel } = await import("./useNewSessionPageModel");
+		const store = getDefaultStore();
+		store.set(activeSessionAtom, null);
+		store.set(contextUsageAtom, null);
+		store.set(lastActiveSessionAtom, null);
+
+		const pendingState = deferred<ReturnType<typeof sessionState>>();
+		let getStateStarted = false;
+		const unsubscribe = vi.fn();
+		const sessionApi = {
+			autoTitle: vi.fn(),
+			create: vi.fn(async () => ({ cwd, sessionId: "runtime-a", sessionPath })),
+			getFullHistory: vi.fn(async () => []),
+			getQueueState: vi.fn(async () => ({ entries: [], paused: false })),
+			getSessionPath: vi.fn(async () => sessionPath),
+			getState: vi.fn(async () => {
+				getStateStarted = true;
+				return pendingState.promise;
+			}),
+			openViewer: vi.fn(async () => ({ history: [] })),
+			prompt: vi.fn(),
+			subscribe: vi.fn(async () => unsubscribe),
+			updateSettings: vi.fn(async () => undefined),
+		};
+		Object.defineProperty(window, "vetta", {
+			configurable: true,
+			value: {
+				batchTasks: { resumeTaskWithText: vi.fn() },
+				config: { get: vi.fn() },
+				dialog: { persistImages: vi.fn() },
+				session: withSessionAttach(sessionApi),
+				window: { isAlwaysOnTop: async () => false, toggleAlwaysOnTop: async () => false },
+			},
+		});
+
+		function NewSessionProbe(): null {
+			useNewSessionPageModel();
+			return null;
+		}
+
+		function Probe({ showNewSession }: { readonly showNewSession: boolean }) {
+			manager = useSessionManager();
+			return showNewSession ? createElement(NewSessionProbe) : null;
+		}
+
+		await act(async () => {
+			root = createRoot(container as HTMLDivElement);
+			root.render(createElement(Probe, { showNewSession: false }));
+		});
+		let opening: Promise<void> | undefined;
+		await act(async () => {
+			opening = manager?.openSession(cwd, sessionPath);
+			await Promise.resolve();
+		});
+		await act(async () => {
+			await Promise.resolve();
+		});
+		expect(getStateStarted).toBe(true);
+
+		await act(async () => {
+			root?.render(createElement(Probe, { showNewSession: true }));
+		});
+		await act(async () => {
+			pendingState.resolve(sessionState(42));
+			await opening;
+		});
+
+		expect(store.get(contextUsageAtom)).toBeNull();
+		expect(store.get(activeSessionAtom)).toBeNull();
+		expect(store.get(lastActiveSessionAtom)).toBeNull();
+	});
+});
