@@ -1056,7 +1056,7 @@
 			"back": "Back",
 			"confirmNew": "Done",
 			"creating": "Creating worktree…",
-			"settingUp": "Setting up worktree ({{index}}/{{total}})…",
+			"settingUp": "Setting up worktree ({{index}}/{{total}}): {{command}}",
 			"setupApproveTitle": "Run setup commands?",
 			"setupApproveMessage": "This repository's .vetta/worktrees.json runs these in the new worktree:\n\n{{commands}}\n\nYou won't be asked again unless the commands change.",
 			"setupApproveConfirm": "Run",

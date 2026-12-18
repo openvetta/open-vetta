@@ -366,6 +366,49 @@ export function useSessionOpener(): SessionOpenerController {
 					});
 				}
 			}
+			let resolvedWorktreePath = options?.worktreePath;
+			if (!resolvedWorktreePath && options?.prepareWorktree) {
+				const updatePendingStatus = (statusLabel: string | null): void => {
+					if (myOpenToken !== getOpenSessionToken()) return;
+					setPendingSessionCreation((current) =>
+						current?.interactionId === (interactionId ?? "")
+							? {
+									cwd: current.cwd,
+									interactionId: current.interactionId,
+									...(statusLabel ? { statusLabel } : {}),
+								}
+							: current,
+					);
+				};
+				let prepared: string | null | undefined;
+				try {
+					prepared = await options.prepareWorktree(updatePendingStatus);
+				} catch (error) {
+					console.error("[useSessionOpener] prepareWorktree failed:", error);
+					prepared = null;
+				}
+				if (myOpenToken !== getOpenSessionToken()) {
+					finishCancelledOpen();
+					return;
+				}
+				if (prepared === null) {
+					clearOwnPendingTransition();
+					try {
+						options?.onCreateError?.(new Error("Worktree preparation cancelled"));
+					} catch (restoreError) {
+						console.error("[useSessionOpener] staged input restore failed:", restoreError);
+					}
+					if (navigateBeforeCreate) {
+						void navigate({
+							to: "/new-session/$cwd",
+							params: { cwd: encodeURIComponent(cwd) },
+						});
+					}
+					return;
+				}
+				resolvedWorktreePath = prepared;
+				updatePendingStatus(null);
+			}
 			let createResult: Awaited<ReturnType<typeof window.vetta.session.create>>;
 			try {
 				perfSendMark("session-create-start", interactionId);
@@ -377,7 +420,7 @@ export function useSessionOpener(): SessionOpenerController {
 						executionMode,
 						scenario,
 						...(options?.agentProfileId ? { agentProfileId: options.agentProfileId } : {}),
-						...(options?.worktreePath ? { worktreePath: options.worktreePath } : {}),
+						...(resolvedWorktreePath ? { worktreePath: resolvedWorktreePath } : {}),
 					},
 					sessionKind,
 					interactionId ? { interactionId } : undefined,
@@ -474,7 +517,7 @@ export function useSessionOpener(): SessionOpenerController {
 			// 这里以 main 返回的 effective cwd 为准，保证 FilesPanel/调试 cwd 都指向子目录。
 			const effectiveCwd = createResult.cwd ?? cwd;
 			// worktree 会话（ADR-0172）跑在 worktree 里，侧边栏仍列在项目下：乐观行、改名、刷新列表都按项目找。
-			if (options?.worktreePath) rememberWorktreeSessionProject(effectiveCwd, cwd);
+			if (resolvedWorktreePath) rememberWorktreeSessionProject(effectiveCwd, cwd);
 			const spaceId = options?.newConversationSpace;
 			const assignNewConversation = (path: string): void => {
 				if (isExistingSessionOpen || !spaceId || !path) return;
