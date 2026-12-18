@@ -137,6 +137,10 @@
 	"dialog": {
 		"selectFiles": "选择文件",
 		"selectFile": "选择文件",
+		"selectImages": "选择图片",
+		"selectFolders": "选择文件夹",
+		"selectProjectFolder": "选择项目文件夹",
+		"saveFile": "保存文件",
 		"exportHtml": "导出会话 HTML"
 	},
 	"imBridge": {

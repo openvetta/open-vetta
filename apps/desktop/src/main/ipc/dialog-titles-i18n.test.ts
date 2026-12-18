@@ -30,6 +30,10 @@ vi.mock("electron", () => ({
 	},
 }));
 
+// Linux 上选文件夹会先试 XDG portal，那是进程外的系统对话框；测试里固定成空选择，
+// 让用例落到和 macOS / Windows 同一个 Electron 分支。
+vi.mock("./linux-portal-dialog.js", () => ({ selectFoldersWithLinuxPortal: async () => [] }));
+
 const HAN = /[\u4e00-\u9fff]/;
 const roots: string[] = [];
 const previousHome = process.env[VETTA_HOME_ENV];
@@ -50,6 +54,10 @@ async function register(language: "en" | "zh") {
 	return {
 		openFileContents: (options: unknown) => electron.handlers.get("vetta:dialog:open-file-contents")?.({}, options),
 		saveHtml: () => electron.handlers.get("vetta:dialog:save-html")?.({}, "chat.html", "<p>x</p>"),
+		selectImages: () => electron.handlers.get("vetta:dialog:select-images")?.({}),
+		selectProjectFolder: () => electron.handlers.get("vetta:dialog:select-folder")?.({}),
+		selectFolders: () => electron.handlers.get("vetta:dialog:select-folders")?.({}),
+		saveData: () => electron.handlers.get("vetta:dialog:save-data")?.({}, "report.csv", "a,b"),
 	};
 }
 
@@ -119,5 +127,46 @@ describe("native dialog titles follow the app language", () => {
 				filters: [{ name: "HTML", extensions: ["html"] }],
 			},
 		]);
+	});
+
+	it("titles the image, project folder and folder pickers in English", async () => {
+		const dialogs = await register("en");
+
+		await dialogs.selectImages();
+		await dialogs.selectProjectFolder();
+		await dialogs.selectFolders();
+
+		expect(electron.openOptions.map((options) => (options as { title: string }).title)).toEqual([
+			"Select Images",
+			"Select Project Folder",
+			"Select Folders",
+		]);
+		expect(JSON.stringify(electron.openOptions)).not.toMatch(HAN);
+	});
+
+	it("titles the generic save dialog in English", async () => {
+		const dialogs = await register("en");
+
+		await dialogs.saveData();
+
+		expect(electron.saveOptions).toEqual([
+			{ title: "Save File", defaultPath: "report.csv", filters: [{ name: "CSV", extensions: ["csv"] }] },
+		]);
+	});
+
+	it("keeps the Chinese titles for those pickers when the app language is Chinese", async () => {
+		const dialogs = await register("zh");
+
+		await dialogs.selectImages();
+		await dialogs.selectProjectFolder();
+		await dialogs.selectFolders();
+		await dialogs.saveData();
+
+		expect(electron.openOptions.map((options) => (options as { title: string }).title)).toEqual([
+			"选择图片",
+			"选择项目文件夹",
+			"选择文件夹",
+		]);
+		expect((electron.saveOptions[0] as { title: string }).title).toBe("保存文件");
 	});
 });
