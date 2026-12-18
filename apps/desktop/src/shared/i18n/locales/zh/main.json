@@ -207,5 +207,8 @@
 		"defaultNotDeletable": "默认知识库不可删除",
 		"defaultNotRenamable": "默认知识库不可重命名",
 		"busy": "知识库正在整理中，请稍后再试"
+	},
+	"webhook": {
+		"defaultTitle": "消息推送"
 	}
 }
