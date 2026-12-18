@@ -449,6 +449,10 @@
           "title": "图片处理",
           "description": "配置图片规范化、安全限制、压缩和模型请求预算。"
         },
+        "retry": {
+          "title": "自动重试",
+          "description": "模型请求因限流、网络波动或服务端错误失败时自动重试，重试间隔会逐步拉长。"
+        },
         "experimental": {
           "title": "实验性功能",
           "description": "仍在调整中的功能，可能随版本变化或被移除。"
@@ -473,6 +477,16 @@
       "enabled": {
         "title": "自动压缩",
         "description": "在上下文接近模型上限时自动整理长对话；关闭后仍可手动压缩。"
+      },
+      "maxRetries": {
+        "title": "重试次数",
+        "description": "单次请求失败后最多自动重试的次数。选「无限重连」会持续重试，直到恢复或你手动停止。",
+        "options": {
+          "3": "3 次",
+          "5": "5 次",
+          "10": "10 次",
+          "unlimited": "无限重连"
+        }
       },
       "reserveTokens": {
         "title": "剩余空间阈值（tokens）",
@@ -1427,8 +1441,13 @@
   "defaultModelSection": {
     "description": "新会话、定时任务等没有指定模型时使用的模型。",
     "rowTitle": "默认模型",
-    "rowDescription": "用户未选择模型时使用；输入栏里选过的模型优先。",
-    "unset": "未设置"
+    "rowDescription": "为新会话指定模型，或沿用当前会话的模型。你也可以在输入栏为本次会话另选模型。",
+    "unset": "未设置",
+    "noModels": "请先添加或启用一个模型，再设置默认模型。",
+    "followSession": "跟随会话",
+    "followingModel": "跟随会话（{{model}}）",
+    "fallback": "模型 {{unavailable}} 已不可用，新会话将使用 {{model}}。",
+    "noFallback": "模型 {{unavailable}} 已不可用。请先添加或启用一个模型。"
   },
   "section_models-thinking": "思考模式",
   "section_models-transport": "OpenAI Responses 传输方式",

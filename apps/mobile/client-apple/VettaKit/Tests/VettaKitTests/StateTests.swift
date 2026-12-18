@@ -222,6 +222,20 @@ import Testing
 		#expect(reopened.loadTranscript("d2", "s2") == [.assistant(turn)])
 	}
 
+	@Test func sqliteCacheLoadsTranscriptAsynchronouslyAfterBackgroundWrite() async {
+		let path = FileManager.default.temporaryDirectory.appendingPathComponent("vetta-async-\(UUID().uuidString).sqlite").path
+		defer { try? FileManager.default.removeItem(atPath: path) }
+		let cache = SQLiteSessionCache(path: path)
+		cache.saveSessions("d1", [session(1)])
+		let items: [TranscriptItem] = [
+			.user(id: "u1", text: "长问题", at: 1),
+			.assistant(AssistantTurn(id: "a1", text: "长回复", thinking: "", tools: [], streaming: false, at: 2, error: nil)),
+		]
+		cache.saveTranscript("d1", "s1", items)
+		let loaded = await cache.loadTranscriptAsync("d1", "s1")
+		#expect(loaded == items)
+	}
+
 	@Test func pairingStorePersistsSecretsApartAndRevokesCleanly() {
 		let settings = MemoryKeyValueStore()
 		let secrets = MemoryKeyValueStore()
@@ -827,6 +841,56 @@ import Testing
 		#expect(answer?["answers"]?.arrayValue?.compactMap(\.stringValue) == ["不发"])
 		#expect(await eventually { model.session("s2")?.status == .completed })
 		#expect(signals.digests.last?.headline == nil)
+	}
+
+	@Test func openingASessionCapsOversizedDiskCacheToPageSizeAndIsolatesTranscriptBoxes() async throws {
+		let cache = MemorySessionCache()
+		let desktop = scriptedDesktop()
+		let platform = AppPlatform(
+			settings: MemoryKeyValueStore(),
+			secrets: MemoryKeyValueStore(),
+			cache: cache,
+			createTransport: desktop.createTransport,
+			deviceName: "iPad"
+		)
+		let model = AppModel(platform: platform)
+		model.start()
+		let invite = PairingURI.build(RemotePairingInvite(pairingId: "pair-1234567890abcdef", mobileSecret: "secret-1234567890abcdef", desktopIdentityKey: desktop.identityKey, desktopName: "MacBook Pro", lanEndpoints: ["192.168.1.20:43117"]))
+		#expect(await model.pairWithCode(invite))
+		#expect(await eventually { model.sessions.map(\.id) == ["s1"] })
+
+		// Seed a legacy 120-item disk cache; opening offline should cap restore to historyPage (40).
+		let oversized = (0 ..< 120).map { TranscriptItem.user(id: "u\($0)", text: "msg \($0)", at: Double($0)) }
+		cache.saveTranscript(desktop.identityKey, "s1", oversized)
+		model.unpairKeepingData()
+
+		let offlinePlatform = AppPlatform(
+			settings: platform.settings,
+			secrets: platform.secrets,
+			cache: cache,
+			createTransport: { _, _ in FakeTransport() },
+			deviceName: "iPad"
+		)
+		let offlineModel = AppModel(platform: offlinePlatform)
+		offlineModel.start()
+		let boxS1 = offlineModel.transcriptBox("s1")
+		let boxS2 = offlineModel.transcriptBox("s2")
+		#expect(boxS1.historyGeneration == 0)
+		await offlineModel.openSession("s1")
+		#expect(boxS1.state.items.count == AppModel.historyPage)
+		#expect(boxS1.state.items.first?.id == "u80")
+		#expect(boxS1.state.items.last?.id == "u119")
+		#expect(boxS1.historyGeneration == 1)
+		#expect(boxS2.state.items.isEmpty)
+		#expect(boxS2.historyGeneration == 0)
+
+		// Online refresh replaces cached snapshot and advances historyGeneration for s1 only.
+		let liveBoxS1 = model.transcriptBox("s1")
+		let liveBoxS2 = model.transcriptBox("s2")
+		await model.openSession("s1")
+		#expect(liveBoxS1.state.items.map(\.id) == ["u1"])
+		#expect(liveBoxS1.historyGeneration == 2)
+		#expect(liveBoxS2.historyGeneration == 0)
 	}
 }
 

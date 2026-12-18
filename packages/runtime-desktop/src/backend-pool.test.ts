@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import type { Api, Model } from "@vetta/ai";
@@ -10,6 +10,7 @@ import {
 	createCodingAgentRuntimeSessionSelection,
 	publishCodingAgentExecutionRuntimeDefinition,
 } from "@vetta/coding-agent/composition";
+import { CONFIG_DIR_NAME } from "@vetta/coding-agent/config";
 import type { EcosystemHookAdapterFactory } from "@vetta/coding-agent/hooks";
 import type { CodingAgentRuntimeModelSource } from "@vetta/coding-agent/host-services";
 import type { ConversationScenario } from "@vetta/coding-agent/profile";
@@ -471,6 +472,36 @@ describe("DesktopRuntimeBackendPool", () => {
 		});
 		runtimes.push(runtime);
 		await expect(runtime.createSession({ cwd, model: MODEL, scenario: "batch" })).rejects.toThrow("disposed");
+	});
+
+	it("re-reads persisted retry settings before each retry decision", async () => {
+		const cwd = await temporaryDirectory("desktop-runtime-retry-settings-");
+		const settingsDir = join(cwd, CONFIG_DIR_NAME);
+		const settingsPath = join(settingsDir, "settings.json");
+		await mkdir(settingsDir, { recursive: true });
+		await writeFile(settingsPath, JSON.stringify({ retry: { maxRetries: 5 } }));
+		let captured: CodingAgentRuntimeCompositionOptions["runtimeHostRetrySettings"];
+		const pool = new DesktopRuntimeBackendPool({
+			compositionDefaults: {
+				modelRegistry: modelRegistry(),
+				initialModel: MODEL,
+				initialThinkingLevel: "off",
+				resolveSystemPromptOptions: resolveTestSystemPromptOptions,
+			},
+			createComposition: async (options) => {
+				captured = options.runtimeHostRetrySettings;
+				return await createCodingAgentRuntimeComposition(options);
+			},
+		});
+		const runtime = new RuntimeHost({ sessionBackend: pool, getDefaultExecutionMode: () => "full-access" });
+		pools.push(pool);
+		runtimes.push(runtime);
+
+		await runtime.createSession({ cwd, model: MODEL, scenario: "batch" });
+		expect(captured?.getRetrySettings().maxRetries).toBe(5);
+
+		await writeFile(settingsPath, JSON.stringify({ retry: { maxRetries: -1 } }));
+		expect(captured?.getRetrySettings().maxRetries).toBe(-1);
 	});
 
 	it("retains scoped owners after a disposal failure and retries only unfinished resources", async () => {

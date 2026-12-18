@@ -3,6 +3,8 @@
 import { act, renderHook } from "@testing-library/react";
 import { createConversationUserMessage } from "@shared/conversation";
 import type { OpenSessionOptions, SessionExecutionMode, StagedSendInput } from "@shared/store/atoms";
+import { selectedModelAtom } from "@shared/store/atoms";
+import { getDefaultStore } from "jotai";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useNewSessionSend } from "./useNewSessionSend";
 
@@ -50,13 +52,20 @@ function deferred<T>(): Deferred<T> {
 }
 
 describe("useNewSessionSend", () => {
-	it("starts the session in the worktree the page prepared, under the same project", async () => {
+	it("hands worktree preparation to openSession so navigation is not blocked before worktree setup", async () => {
+		const order: string[] = [];
+		const progressSeen: (string | null)[] = [];
 		const openSession = vi.fn(
-			async (_cwd: string, _path?: string, _mode?: SessionExecutionMode, _options?: OpenSessionOptions) => {},
+			async (_cwd: string, _path?: string, _mode?: SessionExecutionMode, options?: OpenSessionOptions) => {
+				order.push("openSession");
+				const prepared = await options?.prepareWorktree?.((label) => progressSeen.push(label));
+				order.push(`prepared:${prepared ?? "none"}`);
+			},
 		);
-		const prepared: string[] = [];
-		const prepareWorktree = async (cwd: string) => {
-			prepared.push(cwd);
+		const prepareWorktree = async (cwd: string, onProgress?: (label: string | null) => void) => {
+			order.push(`prepareWorktree:${cwd}`);
+			onProgress?.("Creating worktree…");
+			onProgress?.(null);
 			return "/home/.vetta/worktrees/repo/vetta-abc";
 		};
 		const { result } = renderHook(() =>
@@ -71,22 +80,31 @@ describe("useNewSessionSend", () => {
 		await act(async () => {
 			await result.current.send();
 		});
-		expect(prepared).toEqual(["/repo"]);
+		expect(order).toEqual([
+			"openSession",
+			"prepareWorktree:/repo",
+			"prepared:/home/.vetta/worktrees/repo/vetta-abc",
+		]);
+		expect(progressSeen).toEqual(["Creating worktree…", null]);
 		expect(openSession.mock.calls[0]?.[0]).toBe("/repo");
-		expect(openSession.mock.calls[0]?.[3]).toMatchObject({ worktreePath: "/home/.vetta/worktrees/repo/vetta-abc" });
+		expect(openSession.mock.calls[0]?.[3]).toMatchObject({ navigateBeforeCreate: true });
 	});
 
-	it("keeps the draft and opens nothing when preparing the worktree is given up", async () => {
-		const opened: string[] = [];
-		const openSession = async (cwd: string) => {
-			opened.push(cwd);
+	it("does not run prepareWorktree when staging finds no sendable input", async () => {
+		const calls: string[] = [];
+		const prepareWorktree = async () => {
+			calls.push("prepareWorktree");
+			return "/home/.vetta/worktrees/repo/vetta-abc";
 		};
-		stagedSend.stage.mockClear();
+		const openSession = async () => {
+			calls.push("openSession");
+		};
+		stagedSend.stage.mockReturnValueOnce(null);
 		const { result } = renderHook(() =>
 			useNewSessionSend({
 				cwd: "/repo",
 				executionMode: "sandbox",
-				prepareWorktree: async () => null,
+				prepareWorktree,
 				openSession,
 				sendMessage: async () => undefined,
 			}),
@@ -94,11 +112,10 @@ describe("useNewSessionSend", () => {
 		await act(async () => {
 			await result.current.send();
 		});
-		expect(opened).toEqual([]);
-		expect(stagedSend.stage.mock.calls).toEqual([]);
+		expect(calls).toEqual([]);
 	});
 
-	it("runs in the project directory when no worktree was chosen", async () => {
+	it("omits prepareWorktree from openSession options when none was provided", async () => {
 		const openSession = vi.fn(
 			async (_cwd: string, _path?: string, _mode?: SessionExecutionMode, _options?: OpenSessionOptions) => {},
 		);
@@ -106,7 +123,6 @@ describe("useNewSessionSend", () => {
 			useNewSessionSend({
 				cwd: "/repo",
 				executionMode: "sandbox",
-				prepareWorktree: async () => undefined,
 				openSession,
 				sendMessage: async () => undefined,
 			}),
@@ -114,6 +130,7 @@ describe("useNewSessionSend", () => {
 		await act(async () => {
 			await result.current.send();
 		});
+		expect(openSession.mock.calls[0]?.[3]).not.toHaveProperty("prepareWorktree");
 		expect(openSession.mock.calls[0]?.[3]).not.toHaveProperty("worktreePath");
 	});
 
@@ -348,8 +365,13 @@ describe("useNewSessionSend", () => {
 		expect(openSession).toHaveBeenCalledOnce();
 	});
 
-	it("creates the session before starting a goal and does not synthesize a user prompt", async () => {
+	it("applies the chosen model before starting the new session's first goal", async () => {
 		const order: string[] = [];
+		const pendingUpdate = deferred<void>();
+		const updateSettings = async (sessionId: string, settings: { modelKey?: string }) => {
+			order.push(`model:${sessionId}:${settings.modelKey}`);
+			await pendingUpdate.promise;
+		};
 		const startGoal = vi.fn(async (sessionId: string, objective: string) => {
 			order.push(`goal:${sessionId}:${objective}`);
 			return {
@@ -365,12 +387,13 @@ describe("useNewSessionSend", () => {
 		});
 		Object.defineProperty(window, "vetta", {
 			configurable: true,
-			value: { session: { startGoal } },
+			value: { session: { startGoal, updateSettings } },
 		});
 		const openSession = vi.fn(
 			async (_cwd: string, _path?: string, _mode?: SessionExecutionMode, options?: OpenSessionOptions) => {
 				order.push("session");
-				await options?.onPromptReady?.("runtime-goal");
+				expect(options?.initialGoalModelKey).toBe("test/chosen");
+				void options?.onPromptReady?.("runtime-goal");
 			},
 		);
 		const sendMessage = vi.fn();
@@ -379,11 +402,25 @@ describe("useNewSessionSend", () => {
 		);
 
 		let started: Awaited<ReturnType<typeof result.current.startGoal>> | undefined;
-		await act(async () => {
-			started = await result.current.startGoal("Finish the release");
-		});
+		const store = getDefaultStore();
+		const before = store.get(selectedModelAtom);
+		store.set(selectedModelAtom, "test/chosen");
+		try {
+			let promise: Promise<Awaited<ReturnType<typeof result.current.startGoal>>>;
+			await act(async () => {
+				promise = result.current.startGoal("Finish the release");
+				await Promise.resolve();
+			});
+			expect(order).toEqual(["session", "model:runtime-goal:test/chosen"]);
+			await act(async () => {
+				pendingUpdate.resolve();
+				started = await promise;
+			});
+		} finally {
+			store.set(selectedModelAtom, before);
+		}
 
-		expect(order).toEqual(["session", "goal:runtime-goal:Finish the release"]);
+		expect(order).toEqual(["session", "model:runtime-goal:test/chosen", "goal:runtime-goal:Finish the release"]);
 		expect(started).toMatchObject({ sessionId: "runtime-goal", state: { status: "active" } });
 		expect(sendMessage).not.toHaveBeenCalled();
 		expect(stagedSend.stage).not.toHaveBeenCalled();

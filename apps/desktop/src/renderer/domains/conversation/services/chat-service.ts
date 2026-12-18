@@ -963,6 +963,18 @@ export function getOpenSessionToken(): number {
 	return openSessionToken;
 }
 
+/**
+ * 离开会话视图（例如进入新会话页）时释放当前会话的事件流：拆掉旧订阅、
+ * 释放消息流归属，并作废尚未完成的 openSession。否则旧会话之后到达的事件
+ * 或迟到的水合结果会把旧会话的上下文用量等状态写回新页面。
+ */
+export function releaseActiveSessionStream(): void {
+	currentUnsubscribe?.();
+	setCurrentUnsubscribe(null);
+	setChatStreamOwner(null);
+	bumpOpenSessionToken();
+}
+
 /** Monotonically increasing counter for unique message IDs. */
 let idCounter = 0;
 export function nextId(prefix: string): string {

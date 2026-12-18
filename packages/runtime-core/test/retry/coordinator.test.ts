@@ -3,6 +3,7 @@ import type { RuntimeFailure } from "../../src/failure-contract.js";
 import { createRuntimeObservationPublisher, type RuntimeObservationRecord } from "../../src/observation/index.js";
 import {
 	ConfigurableRuntimeTurnRetryPolicy,
+	RUNTIME_UNLIMITED_RETRIES,
 	type RuntimeRetryDelay,
 	RuntimeTurnRetryCoordinator,
 	type RuntimeTurnRetryEvent,
@@ -36,6 +37,51 @@ describe("RuntimeTurnRetryCoordinator", () => {
 			payload: { phase: "scheduled", failureCode: "AI_RATE_LIMITED", failureOrigin: "provider" },
 		});
 		expect(JSON.stringify(records)).not.toContain("provider response body");
+	});
+
+	it("keeps retrying past the default limit when maxRetries is unlimited", async () => {
+		const events: RuntimeTurnRetryEvent[] = [];
+		const results = [
+			failed("AI_RATE_LIMITED"),
+			failed("AI_RATE_LIMITED"),
+			failed("AI_RATE_LIMITED"),
+			failed("AI_RATE_LIMITED"),
+			{ status: "completed" },
+		];
+		const execute = vi.fn(async () => results.shift());
+		const coordinator = createCoordinator({
+			settings: {
+				enabled: true,
+				maxRetries: RUNTIME_UNLIMITED_RETRIES,
+				baseDelayMs: 1,
+				maxDelayMs: 1,
+			},
+			events,
+			delay: { wait: async () => {} },
+		});
+
+		await expect(coordinator.run(execute, execute, readFailure)).resolves.toEqual({ status: "completed" });
+		expect(results).toEqual([]);
+		expect(events.filter((event) => event.type === "auto_retry_start").map((event) => event.maxAttempts)).toEqual([
+			-1, -1, -1, -1,
+		]);
+	});
+
+	it("rejects negative retry limits other than unlimited", () => {
+		const policy = new ConfigurableRuntimeTurnRetryPolicy({
+			readSettings: () => ({ enabled: true, maxRetries: -2, baseDelayMs: 1 }),
+		});
+
+		const failure: RuntimeFailure = {
+			code: "AI_TRANSPORT_FAILED",
+			message: "temporary outage",
+			retryable: true,
+			origin: "provider",
+		};
+		expect(policy.decide({ failure, completedRetries: 0 })).toEqual({
+			action: "stop",
+			reason: "invalid-settings",
+		});
 	});
 
 	it("treats Retry-After as a minimum and stops when it exceeds the configured ceiling", async () => {

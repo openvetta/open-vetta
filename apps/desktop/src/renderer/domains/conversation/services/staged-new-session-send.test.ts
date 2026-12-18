@@ -97,6 +97,26 @@ describe("staged new-session send", () => {
 		expect(getDefaultStore().get(atoms.mentionedFilesAtom)).toEqual(staged.mentionedFiles);
 	});
 
+	it("switching to another draft preserves the unsent new-session message in its original draft", () => {
+		const store = getDefaultStore();
+		const originalKey = atoms.newSessionInputDraftKey("C:/workspace");
+		const staged = stageNewSessionSend(undefined, "interaction-1");
+		expect(staged).not.toBeNull();
+		if (!staged) return;
+		store.set(atoms.activeInputDraftKeyAtom, atoms.newSessionInputDraftKey("C:/other"));
+		store.set(atoms.inputValueAtom, "current draft");
+		store.set(atoms.inputSegmentsAtom, [{ kind: "text", text: "current draft" }]);
+
+		restoreStagedNewSessionSend(staged);
+
+		expect(atoms.loadSessionInputDraft(originalKey)).toMatchObject({
+			text: "inspect this",
+			segments: [{ kind: "text", text: "inspect this" }],
+		});
+		expect(store.get(atoms.inputValueAtom)).toBe("current draft");
+		expect(store.get(atoms.chatMessagesAtom)).toEqual([]);
+	});
+
 	it("新会话发送失败时保留较新的编辑，丢弃未发出的消息", () => {
 		const store = getDefaultStore();
 		const staged = stageNewSessionSend(undefined, "interaction-1");

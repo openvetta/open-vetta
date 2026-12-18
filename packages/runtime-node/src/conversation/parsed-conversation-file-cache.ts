@@ -40,6 +40,8 @@ interface CacheEntry extends ParsedConversationState {
 }
 
 const DEFAULT_MAX_ENTRIES = 16;
+/** 按原始 JSONL 字节数约束缓存体积（解析后的对象与投影通常为原始体积的数倍），防止多 worktree 下主进程堆持续膨胀。 */
+const DEFAULT_MAX_BYTES = 16 * 1024 * 1024;
 
 /**
  * 会话文件的解析缓存。
@@ -51,8 +53,12 @@ const DEFAULT_MAX_ENTRIES = 16;
  */
 export class ParsedConversationFileCache {
 	private readonly entries = new Map<string, CacheEntry>();
+	private totalBytes = 0;
 
-	constructor(private readonly maxEntries = DEFAULT_MAX_ENTRIES) {}
+	constructor(
+		private readonly maxEntries = DEFAULT_MAX_ENTRIES,
+		private readonly maxBytes = DEFAULT_MAX_BYTES,
+	) {}
 
 	async read(path: string, sessionId: string): Promise<ParsedConversationState> {
 		const before = fileIdentity(await stat(path));
@@ -61,7 +67,7 @@ export class ParsedConversationFileCache {
 			this.touch(sessionId, cached);
 			return cached;
 		}
-		this.entries.delete(sessionId);
+		this.deleteEntry(sessionId);
 
 		const text = await readFile(path, "utf8");
 		const file = parseConversationFile(text, sessionId);
@@ -84,7 +90,7 @@ export class ParsedConversationFileCache {
 		const lines = records.map(serializeConversationLine);
 		const text = lines.join("");
 		const base = this.entries.get(sessionId);
-		this.entries.delete(sessionId);
+		this.deleteEntry(sessionId);
 		await appendFile(path, text, "utf8");
 		if (!base || base !== previous) return;
 
@@ -129,15 +135,31 @@ export class ParsedConversationFileCache {
 
 	/** 文件被本缓存之外的路径改写时调用。 */
 	forget(sessionId: string): void {
+		this.deleteEntry(sessionId);
+	}
+
+	/** 仓储关闭时清空全部缓存，释放解析记录与投影文档。 */
+	clear(): void {
+		this.entries.clear();
+		this.totalBytes = 0;
+	}
+
+	private deleteEntry(sessionId: string): void {
+		const existing = this.entries.get(sessionId);
+		if (!existing) return;
 		this.entries.delete(sessionId);
+		this.totalBytes = Math.max(0, this.totalBytes - existing.identity.size);
 	}
 
 	private touch(sessionId: string, entry: CacheEntry): void {
-		this.entries.delete(sessionId);
+		this.deleteEntry(sessionId);
+		if (this.maxEntries <= 0) return;
 		this.entries.set(sessionId, entry);
-		while (this.entries.size > this.maxEntries) {
+		this.totalBytes += entry.identity.size;
+		// 始终保留当前最新访问的 1 条，避免单个超大会话在同轮连续追加时反复整份重读。
+		while (this.entries.size > this.maxEntries || (this.entries.size > 1 && this.totalBytes > this.maxBytes)) {
 			const oldest = this.entries.keys().next().value as string;
-			this.entries.delete(oldest);
+			this.deleteEntry(oldest);
 		}
 	}
 }
