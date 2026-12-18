@@ -2,12 +2,14 @@
 
 import { createAgentTeamFixture } from "@vetta/agent-team";
 import type { DesktopTeamSessionSnapshot } from "@preload/api-types/team-conversation-display";
-import { inputValueAtom, selectedModelAtom, reasoningByModelAtom } from "@shared/store/atoms";
+import { inputValueAtom, SELECTED_MODEL_STORAGE_KEY, selectedModelAtom, reasoningByModelAtom } from "@shared/store/atoms";
+import { localModelsConfigAtom } from "@shared/store/model-catalog-atoms";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { getDefaultStore } from "jotai";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { takeTeamSessionHandoff } from "../../connectors/team/team-session-handoff";
 import { teamTargetKey } from "./target";
+import { useNewSessionModelDefault } from "./useNewSessionModelDefault";
 import { useNewSessionTeamDraft } from "./useNewSessionTeamDraft";
 
 const translate = vi.hoisted(() => (key: string) => key);
@@ -77,6 +79,41 @@ describe("useNewSessionTeamDraft", () => {
         await act(async () => { await result.current.actions?.send(); });
         expect(takeTeamSessionHandoff(reservedSessionId)).toMatchObject({ modelKey: "p/new", reasoning: "high" });
     });
+
+	it("does not hand the ordinary chat default to a team draft", async () => {
+		const store = getDefaultStore();
+		store.set(selectedModelAtom, "p/session");
+		localStorage.setItem(SELECTED_MODEL_STORAGE_KEY, "p/session");
+		store.set(localModelsConfigAtom, {
+			defaultModel: "p/default",
+			providers: { p: { models: [{ id: "session" }, { id: "default" }] } },
+		});
+		const teamKey = teamTargetKey(team.id);
+		try {
+			const { result, rerender } = renderHook(
+				({ enabled }: { enabled: boolean }) => {
+					useNewSessionModelDefault(enabled);
+					return useNewSessionTeamDraft({ ...options(), targetKey: enabled ? null : teamKey });
+				},
+				{ initialProps: { enabled: true } },
+			);
+			expect(store.get(selectedModelAtom)).toBe("p/default");
+
+			rerender({ enabled: false });
+			await waitFor(() => expect(result.current.model?.members.length).toBeGreaterThan(0));
+			expect(store.get(selectedModelAtom)).toBe("p/session");
+			expect(result.current.model?.modelKey).toBe("p/session");
+
+			act(() => result.current.actions?.setDraft("use team"));
+			await act(async () => {
+				await result.current.actions?.send();
+			});
+			expect(takeTeamSessionHandoff(reservedSessionId)).toMatchObject({ modelKey: "p/session" });
+		} finally {
+			store.set(localModelsConfigAtom, null);
+			localStorage.removeItem(SELECTED_MODEL_STORAGE_KEY);
+		}
+	});
 
 	it("keeps one shared draft when the user changes the new-session target", async () => {
 		const sharedDraft = "keep this task @C:/workspace/brief.md";

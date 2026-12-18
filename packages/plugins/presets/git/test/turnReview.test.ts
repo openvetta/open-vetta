@@ -8,8 +8,10 @@ import { setGitCommand, setStorageApi } from "../src/git/runtime";
 import { DEFAULT_SETTINGS, saveSettings } from "../src/git/settings";
 import { registerTurnLedger } from "../src/git/turnLedger";
 import {
+	activateToolLedger,
 	addReviewComment,
 	applyTurnFiles,
+	beginToolCall,
 	flushTurnReviewSaves,
 	getTurnReview,
 	handleConversationEvent,
@@ -525,6 +527,51 @@ describe("turn review alongside other writers in the same directory", () => {
 		resetTurnReviews();
 		await hydrateTurnReviews();
 		expect(sources()).toEqual({ "app.ts": "turn", "other-agent.ts": "other" });
+	});
+
+	it("cools down per-tool snapshots after a slow snapshot misses its budget", async () => {
+		let commandCalls = 0;
+		let stall = true;
+		setGitCommand({
+			appIcon: async () => null,
+			spawn: async () => {
+				throw new Error("not used");
+			},
+			run: async (_file, _args, _options) => {
+				commandCalls += 1;
+				if (stall) return await new Promise(() => {});
+				return { exitCode: 1, stdout: "", stderr: "not a repo" };
+			},
+		});
+		activateToolLedger();
+
+		// First tool call hits the budget and triggers cooldown for this cwd.
+		const firstStart = Date.now();
+		await beginToolCall(
+			{ id: "slow-1", session: "s-remote", cwd: "ssh://host-1/opt/vetta", tool: "bash" },
+			{ budgetMs: 40, cooldownMs: 120 },
+		);
+		expect(Date.now() - firstStart).toBeLessThan(500);
+		const callsAfterFirst = commandCalls;
+		expect(callsAfterFirst).toBeGreaterThan(0);
+
+		// Subsequent tool calls during cooldown return immediately without invoking git.
+		const secondStart = Date.now();
+		await beginToolCall(
+			{ id: "slow-2", session: "s-remote", cwd: "ssh://host-1/opt/vetta", tool: "bash" },
+			{ budgetMs: 40, cooldownMs: 120 },
+		);
+		expect(Date.now() - secondStart).toBeLessThan(30);
+		expect(commandCalls).toBe(callsAfterFirst);
+
+		// After cooldown expires, probing resumes.
+		stall = false;
+		await new Promise((resolve) => setTimeout(resolve, 140));
+		await beginToolCall(
+			{ id: "slow-3", session: "s-remote", cwd: "ssh://host-1/opt/vetta", tool: "bash" },
+			{ budgetMs: 40, cooldownMs: 120 },
+		);
+		expect(commandCalls).toBeGreaterThan(callsAfterFirst);
 	});
 });
 

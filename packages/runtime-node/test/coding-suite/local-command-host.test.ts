@@ -1,3 +1,4 @@
+import { getPriority, constants as osConstants } from "node:os";
 import { describe, expect, it } from "vitest";
 import { createNodeBackgroundCommandHost, createNodeForegroundCommandHost } from "../../src/coding/host/index.js";
 import { createBackgroundCommandService } from "../../src/coding/shared/background-command-lifecycle.js";
@@ -85,6 +86,45 @@ describe("Node local command host", () => {
 			await service.shutdown();
 		}
 	});
+
+	it.runIf(process.platform !== "win32" && getPriority(0) < osConstants.priority.PRIORITY_BELOW_NORMAL)(
+		"lowers scheduling priority for foreground and background child process trees",
+		async () => {
+			const expectedPriority = osConstants.priority.PRIORITY_BELOW_NORMAL;
+			const parentBefore = getPriority(0);
+			const readPriorityCommand = "process.stdout.write(String(require('node:os').getPriority(0)))";
+
+			const foregroundHost = createNodeForegroundCommandHost({ resolveShell: nodeShell });
+			let foregroundOutput = "";
+			const foregroundResult = await foregroundHost.operations.exec(readPriorityCommand, process.cwd(), {
+				onData: (data) => {
+					foregroundOutput += Buffer.from(data).toString("utf8");
+				},
+				timeout: 10,
+			});
+			expect(foregroundResult.exitCode).toBe(0);
+			expect(Number(foregroundOutput.trim())).toBeGreaterThanOrEqual(expectedPriority);
+
+			const backgroundService = createBackgroundCommandService(
+				createNodeBackgroundCommandHost({ resolveShell: nodeShell }),
+			);
+			try {
+				const task = backgroundService.spawn({
+					command: readPriorityCommand,
+					cwd: process.cwd(),
+					env: { ...process.env },
+				});
+				const waited = await backgroundService.wait(task.id, { maxMs: 10_000 });
+				expect(waited.stillRunning).toBe(false);
+				expect(waited.snapshot.exitCode).toBe(0);
+				expect(Number(waited.snapshot.tail.trim())).toBeGreaterThanOrEqual(expectedPriority);
+			} finally {
+				await backgroundService.shutdown();
+			}
+
+			expect(getPriority(0)).toBe(parentBefore);
+		},
+	);
 });
 
 function createDaemonCommand(keepParentAlive: boolean): string {

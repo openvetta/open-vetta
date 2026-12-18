@@ -43,7 +43,7 @@ import {
 import { setQueueForSessionAtom, setQueuePausedAtom } from "@shared/store/message-queue-atoms";
 import { forgetRemovedSessionReferences } from "@shared/store/session-reference-cleanup";
 import { assignSpace, spacesAtom } from "@shared/store/spaces";
-import { showToast } from "@shared/store/toast-atoms";
+import { dismissToast, showToast } from "@shared/store/toast-atoms";
 import { useNavigate } from "@tanstack/react-router";
 import { getDefaultStore, useAtomValue, useSetAtom } from "jotai";
 import { type MutableRefObject, startTransition, useCallback, useRef } from "react";
@@ -67,7 +67,11 @@ import {
 } from "../services/conversation-feed-store";
 import { applySessionHydrationStateAtom } from "../services/session-hydration-state";
 import { isMissingSessionError, isNoAvailableModelError, sessionOpenFailureToast } from "./session-open-failure";
+import { persistSelectedModel } from "./useModelSelectorModel";
 import { useSessionEventController } from "./useSessionEventController";
+
+/** 远程 SSH 会话初始化超过该时长后展示非阻塞连接提示，避免用户误以为界面卡死。 */
+const REMOTE_SESSION_LOADING_NOTICE_DELAY_MS = 1_500;
 
 export interface SessionOpenerController {
 	openSession: (
@@ -366,7 +370,61 @@ export function useSessionOpener(): SessionOpenerController {
 					});
 				}
 			}
+			let resolvedWorktreePath = options?.worktreePath;
+			if (!resolvedWorktreePath && options?.prepareWorktree) {
+				const updatePendingStatus = (statusLabel: string | null): void => {
+					if (myOpenToken !== getOpenSessionToken()) return;
+					setPendingSessionCreation((current) =>
+						current?.interactionId === (interactionId ?? "")
+							? {
+									cwd: current.cwd,
+									interactionId: current.interactionId,
+									...(statusLabel ? { statusLabel } : {}),
+								}
+							: current,
+					);
+				};
+				let prepared: string | null | undefined;
+				try {
+					prepared = await options.prepareWorktree(updatePendingStatus);
+				} catch (error) {
+					console.error("[useSessionOpener] prepareWorktree failed:", error);
+					prepared = null;
+				}
+				if (myOpenToken !== getOpenSessionToken()) {
+					finishCancelledOpen();
+					return;
+				}
+				if (prepared === null) {
+					clearOwnPendingTransition();
+					try {
+						options?.onCreateError?.(new Error("Worktree preparation cancelled"));
+					} catch (restoreError) {
+						console.error("[useSessionOpener] staged input restore failed:", restoreError);
+					}
+					if (navigateBeforeCreate) {
+						void navigate({
+							to: "/new-session/$cwd",
+							params: { cwd: encodeURIComponent(cwd) },
+						});
+					}
+					return;
+				}
+				resolvedWorktreePath = prepared;
+				updatePendingStatus(null);
+			}
 			let createResult: Awaited<ReturnType<typeof window.vetta.session.create>>;
+			let remoteLoadingToastId: string | null = null;
+			const remoteLoadingTimer = cwd.startsWith("ssh://")
+				? setTimeout(() => {
+						if (myOpenToken !== getOpenSessionToken()) return;
+						remoteLoadingToastId = showToast({
+							variant: "info",
+							message: i18n.t("chat:session.connectingRemote"),
+							durationMs: 0,
+						});
+					}, REMOTE_SESSION_LOADING_NOTICE_DELAY_MS)
+				: undefined;
 			try {
 				perfSendMark("session-create-start", interactionId);
 				markSessionSwitch("session-create-start");
@@ -377,7 +435,7 @@ export function useSessionOpener(): SessionOpenerController {
 						executionMode,
 						scenario,
 						...(options?.agentProfileId ? { agentProfileId: options.agentProfileId } : {}),
-						...(options?.worktreePath ? { worktreePath: options.worktreePath } : {}),
+						...(resolvedWorktreePath ? { worktreePath: resolvedWorktreePath } : {}),
 					},
 					sessionKind,
 					interactionId ? { interactionId } : undefined,
@@ -387,9 +445,20 @@ export function useSessionOpener(): SessionOpenerController {
 			} catch (error) {
 				perfSendMark("session-create-failed", interactionId);
 				markSessionSwitch("session-create-failed");
-				if (isExistingSessionOpen) perfSessionSwitchComplete("failed", interactionId);
 				const message = error instanceof Error ? error.message : String(error);
 				console.error("[useSessionOpener] session.create failed:", error);
+				if (myOpenToken !== getOpenSessionToken()) {
+					finishCancelledOpen();
+					return;
+				}
+				const diagnostics = isNoAvailableModelError(message)
+					? await window.vetta?.models?.getDiagnostics?.().catch(() => null)
+					: null;
+				if (myOpenToken !== getOpenSessionToken()) {
+					finishCancelledOpen();
+					return;
+				}
+				if (isExistingSessionOpen) perfSessionSwitchComplete("failed", interactionId);
 				const missingSession = isMissingSessionError(message);
 				const silentMissing = missingSession && options?.quietMissingSession === true;
 				if (missingSession && sessionPath) {
@@ -402,9 +471,6 @@ export function useSessionOpener(): SessionOpenerController {
 				activeSessionRef.current = null;
 				setChatStreamOwner(null);
 				const removedWorktree = removedWorktreeOf(message);
-				const diagnostics = isNoAvailableModelError(message)
-					? await window.vetta?.models?.getDiagnostics?.().catch(() => null)
-					: null;
 				const notifyOpenFailure = () =>
 					showToast(
 						sessionOpenFailureToast({
@@ -459,6 +525,12 @@ export function useSessionOpener(): SessionOpenerController {
 					clearOwnPendingTransition();
 				}
 				return;
+			} finally {
+				if (remoteLoadingTimer !== undefined) clearTimeout(remoteLoadingTimer);
+				if (remoteLoadingToastId) {
+					dismissToast(remoteLoadingToastId);
+					remoteLoadingToastId = null;
+				}
 			}
 			const { sessionId } = createResult;
 			if (myOpenToken !== getOpenSessionToken()) {
@@ -474,7 +546,7 @@ export function useSessionOpener(): SessionOpenerController {
 			// 这里以 main 返回的 effective cwd 为准，保证 FilesPanel/调试 cwd 都指向子目录。
 			const effectiveCwd = createResult.cwd ?? cwd;
 			// worktree 会话（ADR-0172）跑在 worktree 里，侧边栏仍列在项目下：乐观行、改名、刷新列表都按项目找。
-			if (options?.worktreePath) rememberWorktreeSessionProject(effectiveCwd, cwd);
+			if (resolvedWorktreePath) rememberWorktreeSessionProject(effectiveCwd, cwd);
 			const spaceId = options?.newConversationSpace;
 			const assignNewConversation = (path: string): void => {
 				if (isExistingSessionOpen || !spaceId || !path) return;
@@ -664,9 +736,12 @@ export function useSessionOpener(): SessionOpenerController {
 			// 用户的选择覆盖成默认模型（显示与本轮实际发送的模型不一致），所以反过来把前端选择
 			// push 到后端会话 settings，两端保持一致。
 			const backendModelKey = state.model ? `${state.model.provider}/${state.model.id}` : null;
+			const recentModelKey =
+				sessionPath === undefined ? (selectedModelRef.current ?? backendModelKey) : backendModelKey;
+			if (recentModelKey) persistSelectedModel(recentModelKey);
 			if (sessionPath === undefined) {
 				const desired = selectedModelRef.current;
-				if (desired && desired !== backendModelKey) {
+				if (desired && desired !== backendModelKey && desired !== options?.initialGoalModelKey) {
 					void window.vetta.session.updateSettings(sessionId, { modelKey: desired });
 				}
 			}

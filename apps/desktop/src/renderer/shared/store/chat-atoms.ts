@@ -15,6 +15,7 @@ import { selectAtom } from "jotai/utils";
 import type { BrowserCapture } from "../../../shared/browser-capture";
 import type { LastActiveSession } from "./last-active-session-storage";
 import { LAST_ACTIVE_SESSION_STORAGE_KEY, readLastActiveSession } from "./last-active-session-storage";
+import { SELECTED_MODEL_STORAGE_KEY } from "./new-chat-model";
 import type { RegisteredPromptAttachment } from "./plugin-atoms";
 import { runningSessionPathsAtom } from "./running-sessions-atoms";
 
@@ -111,6 +112,8 @@ export interface ActiveSession {
 export interface PendingSessionCreation {
 	cwd: string;
 	interactionId: string;
+	/** Optional live status label shown while preparing resources (e.g. worktree setup) before session.create. */
+	statusLabel?: string;
 }
 
 /**
@@ -404,8 +407,7 @@ export const promptSuggestionDismissedAtom = atom<Record<string, readonly string
  */
 export const promptPredictingAtom = atom<Record<string, boolean>>({});
 
-/** 新会话全局模型偏好（localStorage）；已有会话仍以 session settings 为准 pull 覆盖。 */
-export const SELECTED_MODEL_STORAGE_KEY = "vetta-selected-model";
+export { SELECTED_MODEL_STORAGE_KEY };
 
 /**
  * 当前选中模型，格式 "provider/modelId"。
@@ -508,6 +510,8 @@ export const actionButtonHandlersAtom = atom<Map<string, () => void>>(new Map())
 export interface OpenSessionOptions {
 	newSessionDraftKey?: string;
 	newConversationSpace?: string;
+	/** Model already being applied before the initial Goal starts. */
+	initialGoalModelKey?: string;
 	/**
 	 * When false, create/subscribe the session and set it active, but stay on the
 	 * current route (e.g. Settings AI assist fly-to-sidebar). Default true.
@@ -545,6 +549,11 @@ export interface OpenSessionOptions {
 	 * 新会话在这个 worktree 里运行（ADR-0172）；会话仍归 `cwd` 这个项目。打开既有会话不必传。
 	 */
 	worktreePath?: string;
+	/**
+	 * 在导航到会话页并完成首帧绘制后执行的 worktree 创建与初始化（UI 优先，见 docs/ui-first-async-work.md）。
+	 * 返回 worktree 路径、undefined（在项目目录运行）或 null（放弃/失败，退回新会话页并恢复草稿）。
+	 */
+	prepareWorktree?: (onProgress: (label: string | null) => void) => Promise<string | null | undefined>;
 }
 
 /** Immutable input captured before a new session has a runtimeId. */

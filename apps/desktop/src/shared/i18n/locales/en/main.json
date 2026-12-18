@@ -264,5 +264,8 @@
 			"failureItem": "- `****`: {{error}}",
 			"more": "- ... {{count}} more"
 		}
+	},
+	"webhook": {
+		"defaultTitle": "Notification"
 	}
 }

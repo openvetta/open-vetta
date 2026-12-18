@@ -3,6 +3,7 @@ import {
 	CODING_AGENT_COMPACTION_CONFIGURATION,
 	CODING_AGENT_COMPACTION_CONFIGURATION_ID,
 	CODING_AGENT_EXPERIMENTAL_CONFIGURATION,
+	CODING_AGENT_RETRY_CONFIGURATION,
 	CODING_AGENT_TOOLS_CONFIGURATION,
 	type CodemodeLevel,
 	type CodingAgentCompactionConfiguration,
@@ -26,7 +27,7 @@ import type {
 
 const BUILTIN_DEFINITION_SOURCE = {
 	id: "desktop-builtins",
-	revision: "coding-context-images-ocr-tools-and-experimental-v4",
+	revision: "coding-context-images-ocr-tools-experimental-and-retry-v5",
 } as const;
 const DESKTOP_LAYER_SOURCE_ID = "desktop.runtime-configuration";
 const DESKTOP_LAYER_ID = "desktop.persisted-settings";
@@ -142,6 +143,7 @@ export class DesktopRuntimeConfigurationService {
 			configurationId !== CODING_AGENT_COMPACTION_CONFIGURATION.id &&
 			configurationId !== CODING_AGENT_TOOLS_CONFIGURATION.id &&
 			configurationId !== CODING_AGENT_EXPERIMENTAL_CONFIGURATION.id &&
+			configurationId !== CODING_AGENT_RETRY_CONFIGURATION.id &&
 			configurationId !== CODING_IMAGE_CONFIGURATION.id &&
 			configurationId !== VETTA_OCR_CONFIGURATION.id
 		) {
@@ -164,7 +166,11 @@ export class DesktopRuntimeConfigurationService {
 				);
 			} else if (configurationId === CODING_AGENT_TOOLS_CONFIGURATION.id) settings.tools = decoded;
 			else if (configurationId === CODING_AGENT_EXPERIMENTAL_CONFIGURATION.id) settings.experimental = decoded;
-			else if (configurationId === CODING_IMAGE_CONFIGURATION.id) settings.images = decoded;
+			else if (configurationId === CODING_AGENT_RETRY_CONFIGURATION.id) {
+				const retry = CODING_AGENT_RETRY_CONFIGURATION.codec.decode(decoded);
+				const currentRetry = isRecord(settings.retry) ? settings.retry : {};
+				settings.retry = { ...currentRetry, maxRetries: retry.maxRetries };
+			} else if (configurationId === CODING_IMAGE_CONFIGURATION.id) settings.images = decoded;
 			else settings.ocr = decoded;
 		});
 		this.dependencies.logger.info("runtime configuration updated", { configurationId });
@@ -191,6 +197,10 @@ export class DesktopRuntimeConfigurationService {
 			});
 			this.center.definitions.upsert({
 				source: BUILTIN_DEFINITION_SOURCE,
+				definition: CODING_AGENT_RETRY_CONFIGURATION,
+			});
+			this.center.definitions.upsert({
+				source: BUILTIN_DEFINITION_SOURCE,
 				definition: CODING_IMAGE_CONFIGURATION,
 			});
 			this.center.definitions.upsert({
@@ -210,6 +220,8 @@ export class DesktopRuntimeConfigurationService {
 		if (isRecord(tools)) values[CODING_AGENT_TOOLS_CONFIGURATION.id] = toJsonObject(tools);
 		const experimental = settings.experimental;
 		if (isRecord(experimental)) values[CODING_AGENT_EXPERIMENTAL_CONFIGURATION.id] = toJsonObject(experimental);
+		const retry = settings.retry;
+		if (isRecord(retry)) values[CODING_AGENT_RETRY_CONFIGURATION.id] = projectPersistedRetrySettings(retry);
 		const images = settings.images;
 		if (isRecord(images)) values[CODING_IMAGE_CONFIGURATION.id] = toJsonObject(images);
 		const ocr = settings.ocr;
@@ -238,6 +250,10 @@ export class DesktopRuntimeConfigurationService {
 			const compaction = this.dependencies.readAgentSettings().compaction;
 			return isRecord(compaction) ? projectPersistedCompactionSettings(compaction) : {};
 		}
+		if (configurationId === CODING_AGENT_RETRY_CONFIGURATION.id) {
+			const retry = this.dependencies.readAgentSettings().retry;
+			return isRecord(retry) ? projectPersistedRetrySettings(retry) : {};
+		}
 		const value = this.dependencies.readAgentSettings()[field];
 		return isRecord(value) ? toJsonObject(value) : {};
 	}
@@ -253,6 +269,12 @@ function projectPersistedCompactionSettings(value: Record<string, unknown>): Run
 	} else if (isJsonValue(value.minFreePercent)) {
 		result.contextThresholdPercent = value.minFreePercent;
 	}
+	return result;
+}
+
+function projectPersistedRetrySettings(value: Record<string, unknown>): RuntimeConfigurationJsonObject {
+	const result: Record<string, RuntimeConfigurationJsonValue> = {};
+	copyJsonField(value, result, "maxRetries");
 	return result;
 }
 
@@ -312,6 +334,9 @@ function resolveConsumers(configurationId: string): DesktopRuntimeConfigurationC
 	}
 	if (configurationId === CODING_AGENT_EXPERIMENTAL_CONFIGURATION.id) {
 		return [{ kind: "runtime", id: "codemode", support: "native" }];
+	}
+	if (configurationId === CODING_AGENT_RETRY_CONFIGURATION.id) {
+		return [{ kind: "runtime", id: "turn-retry", support: "native" }];
 	}
 	if (configurationId === VETTA_OCR_CONFIGURATION.id) {
 		return [

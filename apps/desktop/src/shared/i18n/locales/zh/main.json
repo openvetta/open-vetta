@@ -264,5 +264,8 @@
 			"failureItem": "- `****`：{{error}}",
 			"more": "- ... 还有 {{count}} 条"
 		}
+	},
+	"webhook": {
+		"defaultTitle": "消息推送"
 	}
 }
