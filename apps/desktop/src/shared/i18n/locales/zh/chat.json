@@ -865,6 +865,7 @@
 			"tokensBefore": "压缩前 {{tokens}} tokens"
 		},
 		"retryIndicator": "正在重新连接（{{attempt}}/{{maxAttempts}}）",
+		"retryIndicatorUnlimited": "正在重新连接（第 {{attempt}} 次）",
 		"retryReason": "上次请求失败：{{reason}}",
 		"modelImageInputUnsupported": "{{model}} 实际不支持图片输入，已改用文字识别继续。请在模型设置中关闭该模型的「视觉」。",
 		"dismissNotice": "关闭提示",
@@ -1054,7 +1055,7 @@
 			"back": "返回",
 			"confirmNew": "确定",
 			"creating": "正在创建 worktree…",
-			"settingUp": "正在初始化 worktree（{{index}}/{{total}}）…",
+			"settingUp": "正在初始化 worktree（{{index}}/{{total}}）：{{command}}",
 			"setupApproveTitle": "运行初始化命令？",
 			"setupApproveMessage": "这个仓库的 .vetta/worktrees.json 要在新 worktree 里运行：\n\n{{commands}}\n\n允许后不再询问；命令变了会重新询问。",
 			"setupApproveConfirm": "运行",
@@ -1163,7 +1164,9 @@
 		},
 		"summary": {
 			"groupLabel": "当前目标",
-			"usage": "{{tokens}} Token · {{seconds}} 秒 · 续跑 {{count}} 次"
+			"label": "目标",
+			"usage": "{{tokens}} Token · {{seconds}} 秒 · 续跑 {{count}} 次",
+			"triggerLabel": "目标 · {{status}}"
 		},
 		"status": {
 			"active": "执行中",
@@ -1203,7 +1206,8 @@
 		"openModelSettings": "去设置模型"
 	},
 	"session": {
-		"emptyMessageLabel": "(图片)"
+		"emptyMessageLabel": "(图片)",
+		"connectingRemote": "正在连接远程主机并恢复会话…"
 	},
 	"subagentCard": {
 		"back": "返回父会话",

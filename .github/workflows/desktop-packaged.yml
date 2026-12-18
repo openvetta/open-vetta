@@ -9,6 +9,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   contract:
     name: Desktop packaging contract
@@ -43,7 +47,7 @@ jobs:
         run: node scripts/quality/desktop-packaging-scope.mjs
 
   smoke:
-    name: ${{ matrix.platform }} packaged E2E
+    name: packaged E2E
     needs: scope
     if: needs.scope.outputs.packaged-smoke == 'true'
     runs-on: ${{ matrix.runner }}

@@ -198,6 +198,52 @@ describe("ModelSettingsService", () => {
 		expect(onProviderAccessChanged).not.toHaveBeenCalled();
 	});
 
+	it.each([{ models: [{ id: "next-model" }] }, { models: [] }])(
+		"clears a default removed by a provider model list update ($models)",
+		async ({ models }) => {
+			let config = createConfig();
+			const refreshRegistry = async () => {
+				expect(config.defaultModel).toBeUndefined();
+			};
+			const service = new ModelSettingsService({
+				readConfig: async () => config,
+				writeConfig: async (next) => {
+					config = next;
+				},
+				refreshRegistry,
+				credentials: createCredentialStore({ "openai-credential": "secret" }),
+			});
+
+			await service.upsertProvider("openai", { models });
+
+			expect(config.providers.openai?.models).toEqual(models);
+			expect((await service.list()).defaultModel).toBeNull();
+		},
+	);
+
+	it("does not clear a default owned by an overlapping provider id", async () => {
+		let config: ModelsConfig = {
+			defaultModel: "a/b/c",
+			providers: {
+				a: { models: [{ id: "b/c" }] },
+				"a/b": { models: [{ id: "c" }] },
+			},
+		};
+		const service = new ModelSettingsService({
+			readConfig: async () => config,
+			writeConfig: async (next) => {
+				config = next;
+			},
+			refreshRegistry: async () => {},
+			credentials: createCredentialStore(),
+		});
+
+		await service.upsertProvider("a/b", { models: [{ id: "d" }] });
+
+		expect(config.defaultModel).toBe("a/b/c");
+		expect(config.providers["a/b"]?.models).toEqual([{ id: "d" }]);
+	});
+
 	it("atomically replaces only one plugin namespace and clears its default", async () => {
 		let config: ModelsConfig = {
 			defaultModel: "cli-proxy-api.google/gemini-test",

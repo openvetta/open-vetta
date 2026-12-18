@@ -1139,3 +1139,55 @@ it(
 		expect(store.get(activeSessionAtom)?.sessionPath).toBe(forkedPath);
 	},
 );
+
+it("启动恢复指向已删除的会话时清掉旧位置并静默退回", { timeout: 10_000 }, async () => {
+	const { activeSessionAtom, lastActiveSessionAtom } = await import("@shared/store/atoms");
+	const { INITIAL_SPACES, spacesAtom } = await import("@shared/store/spaces");
+	const { toastsAtom } = await import("@shared/store/toast-atoms");
+	const { useSessionManager } = await import("./useSessionManager");
+	const store = getDefaultStore();
+	const missingPath = "C:\\sessions\\deleted.conversation.jsonl";
+	const savedLocation = { kind: "conversation" as const, cwd, path: missingPath };
+	const failure = new Error(
+		`Error invoking remote method 'vetta:session:create': Error: No RuntimeHost session backend owns ${missingPath}`,
+	);
+	store.set(spacesAtom, { ...INITIAL_SPACES, locations: { main: savedLocation } });
+	store.set(lastActiveSessionAtom, { cwd, sessionPath: missingPath });
+	store.set(activeSessionAtom, null);
+	store.set(toastsAtom, []);
+	Object.defineProperty(window, "vetta", {
+		configurable: true,
+		value: {
+			batchTasks: { resumeTaskWithText: vi.fn() },
+			config: { get: vi.fn() },
+			dialog: { persistImages: vi.fn() },
+			session: {
+				autoTitle: vi.fn(),
+				create: vi.fn(async () => Promise.reject(failure)),
+				openViewer: vi.fn(async () => ({ history: [] })),
+				prompt: vi.fn(),
+			},
+		},
+	});
+
+	function Probe() {
+		manager = useSessionManager();
+		return null;
+	}
+
+	await act(async () => {
+		root = createRoot(container as HTMLDivElement);
+		root.render(createElement(Probe));
+	});
+	await act(async () => {
+		await manager?.openSession(cwd, missingPath, undefined, {
+			interactionId: "restore-missing",
+			quietMissingSession: true,
+		});
+	});
+
+	expect(store.get(activeSessionAtom)).toBeNull();
+	expect(store.get(lastActiveSessionAtom)).toBeNull();
+	expect(store.get(spacesAtom).locations).toEqual({});
+	expect(store.get(toastsAtom)).toEqual([]);
+});

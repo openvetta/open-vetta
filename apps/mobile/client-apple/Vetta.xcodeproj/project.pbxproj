@@ -661,7 +661,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.openvetta.mobile;
 				PRODUCT_NAME = Vetta;
 				SDKROOT = iphoneos;
-				TARGETED_DEVICE_FAMILY = 1;
+				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
 		};
@@ -680,7 +680,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.openvetta.mobile;
 				PRODUCT_NAME = Vetta;
 				SDKROOT = iphoneos;
-				TARGETED_DEVICE_FAMILY = 1;
+				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
 		};
@@ -696,7 +696,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.openvetta.mobile.widgets;
 				PRODUCT_NAME = VettaWidgets;
 				SDKROOT = iphoneos;
-				TARGETED_DEVICE_FAMILY = 1;
+				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
 		};
@@ -792,7 +792,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.openvetta.mobile.widgets;
 				PRODUCT_NAME = VettaWidgets;
 				SDKROOT = iphoneos;
-				TARGETED_DEVICE_FAMILY = 1;
+				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
 		};

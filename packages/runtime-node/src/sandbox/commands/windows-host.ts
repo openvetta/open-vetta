@@ -11,6 +11,7 @@ import {
 	getNodeShellCommandPrefix,
 	prependCommandPrefixes,
 } from "../../coding/host/node-shell.js";
+import { lowerChildProcessPriority } from "../../coding/host/process-tree.js";
 import { getSandboxShellGrant } from "../sandbox-permissions.js";
 import type { NodeSandboxEnvironment, NodeSandboxShell } from "./contracts.js";
 import type { WindowsToolchainInfo } from "./windows-policy.js";
@@ -245,6 +246,7 @@ export function createWindowsSandboxCommandOperations(
 					]);
 					args.push("--", shellCommand.command, ...shellCommand.args, resolvedCommand);
 					const child = spawn(resolvedSandboxHostPath, args, { cwd, stdio: ["ignore", "pipe", "pipe"] });
+					lowerChildProcessPriority(child.pid);
 					child.stdout?.on("data", onData);
 					child.stderr?.on("data", onData);
 

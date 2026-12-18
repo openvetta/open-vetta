@@ -1,5 +1,5 @@
 /**
- * 「进行中」指示器的共享步进动画：呼吸文字、状态点、波纹、转弧。
+ * 「进行中」指示器的共享步进动画：呼吸文字、状态点、波纹。
  *
  * macOS 主窗口带毛玻璃，页面每出一帧系统都要整窗重合成；流式期间这些指示器若各自用平滑关键帧，
  * 每个都是 60fps，任意一个都能把 GPU 顶到几成。实测（Chromium 132）几种写法：
@@ -30,8 +30,6 @@ const REGISTRY: ReadonlyArray<readonly [selector: string, spec: LiveAnimationSpe
 	[".tool-call-shimmer-text", { keyframes: [{ opacity: 1 }, { opacity: 0.55 }, { opacity: 1 }] }],
 	// 运行中的小圆点：1 ↔ 0.4 呼吸。
 	[".vetta-live-dot", { keyframes: [{ opacity: 1 }, { opacity: 0.4 }, { opacity: 1 }] }],
-	// 侧栏与启动器运行中转圈：16 步一圈。
-	[".vetta-live-spin", { keyframes: [{ transform: "rotate(0deg)" }, { transform: "rotate(360deg)" }] }],
 	// 等待输入与角标呼吸：1 ↔ 0.45。
 	[".vetta-live-pulse", { keyframes: [{ opacity: 1 }, { opacity: 0.45 }, { opacity: 1 }] }],
 	// 侧栏项目运行中脉冲圈：前 70% 扩散淡出、后 30% 静置。

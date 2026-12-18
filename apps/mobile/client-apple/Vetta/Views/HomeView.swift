@@ -8,6 +8,7 @@ import VettaKit
 struct HomeView: View {
 	@Environment(AppModel.self) private var model
 	@Environment(Router.self) private var router
+	@Environment(\.homeBeside) private var homeBeside
 	@State private var filter = SessionFilter()
 	@State private var query = ""
 	@State private var searchActive = false
@@ -44,7 +45,7 @@ struct HomeView: View {
 		.listSectionSpacing(0)
 		.scrollContentBackground(.hidden)
 		.scrollDismissesKeyboard(.immediately)
-		.background { Theme.page.ignoresSafeArea() }
+		.background { (homeBeside ? Theme.sidebar : Theme.page).ignoresSafeArea() }
 		.trackScrollDepth(depth)
 		// Pinning moves the row to the top; let it travel there.
 		.animation(.snappy, value: rows.map(\.id))
@@ -68,14 +69,23 @@ struct HomeView: View {
 
 	private var topBar: some View {
 		HStack {
-			Text(L10n.appName)
-				.font(.title3.bold())
-				.foregroundStyle(Theme.ink)
-				.accessibilityAddTraits(.isHeader)
+			HStack(spacing: 4) {
+				Image("VettaMark")
+					.resizable()
+					.scaledToFit()
+					.frame(width: 26, height: 26)
+					.accessibilityHidden(true)
+				Text(L10n.appName)
+					.font(.title3.bold())
+					.foregroundStyle(Theme.ink)
+					.accessibilityAddTraits(.isHeader)
+			}
 			Spacer()
-			GlassCircleButton(symbol: "xmark", size: 48, label: L10n.Common.close, identifier: "home.close") {
-				tapHaptic()
-				router.closeDrawer()
+			if !homeBeside {
+				GlassCircleButton(symbol: "xmark", size: 48, label: L10n.Common.close, identifier: "home.close") {
+					tapHaptic()
+					router.closeDrawer()
+				}
 			}
 		}
 		.padding(.horizontal, 16)
@@ -101,7 +111,7 @@ struct HomeView: View {
 					// Nothing to search until there is a session.
 					.disabled(model.sessions.isEmpty)
 					GlassCircleButton(symbol: "gearshape", size: 56, label: L10n.Settings.title, identifier: "home.settings") {
-						router.path.append(.settings)
+						router.openSettings()
 					}
 				}
 			}

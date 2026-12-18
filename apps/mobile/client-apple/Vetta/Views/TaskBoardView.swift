@@ -20,6 +20,7 @@ struct TaskBoardSheet: View {
 				}
 		}
 		.presentationDragIndicator(.visible)
+		.presentationSizing(.page)
 	}
 }
 
@@ -29,9 +30,11 @@ private struct TaskBoardView: View {
 	@Environment(AppModel.self) private var model
 	@Environment(Router.self) private var router
 	@State private var deleting: RemoteSessionSummary?
+	@State private var width: CGFloat = 0
 
 	var body: some View {
 		let cards = TaskBoard.cards(model.sessions, conversationCwd: model.conversationCwd)
+		let columnCount = AdaptiveLayout.boardColumns(for: width)
 		ScrollView {
 			VStack(alignment: .leading, spacing: 12) {
 				// Before the first answer the cards may be out of date.
@@ -42,7 +45,7 @@ private struct TaskBoardView: View {
 						.padding(.horizontal, 4)
 				}
 				HStack(alignment: .top, spacing: 12) {
-					ForEach(Array(TaskBoard.columns(cards, count: 2).enumerated()), id: \.offset) { _, column in
+					ForEach(Array(TaskBoard.columns(cards, count: columnCount).enumerated()), id: \.offset) { _, column in
 						LazyVStack(spacing: 12) {
 							ForEach(column) { card in
 								BoardCard(card: card, deleting: $deleting)
@@ -61,6 +64,7 @@ private struct TaskBoardView: View {
 			.padding(.bottom, 24)
 		}
 		.background { Theme.page.ignoresSafeArea() }
+		.onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
 		// Cards move to their new rank rather than jump.
 		.animation(.snappy, value: cards.map(\.id))
 		.animation(.snappy, value: cards.flatMap { $0.sessions.map(\.id) })

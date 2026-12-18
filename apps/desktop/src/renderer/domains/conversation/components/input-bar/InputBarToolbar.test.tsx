@@ -8,6 +8,7 @@ import {
 	InputBarSpeechAction,
 } from "./InputBarToolbar";
 import { InputBarLeadingActions } from "./InputBarToolbarActions";
+import { useInputBarHasActiveChips } from "./toolbar-chips-context";
 import type { InputBarModel } from "./types";
 
 vi.mock("./InputBarToolbarButton", () => ({
@@ -214,6 +215,31 @@ describe("InputBar leading toolbar divider", () => {
 			/>,
 		);
 		expect(screen.queryByTestId("host-leading")).toBeNull();
+	});
+
+	it("tells host leading controls whether active action chips are attached", () => {
+		function ChipsProbe(): JSX.Element {
+			return <span data-testid="chips-probe">{useInputBarHasActiveChips() ? "attached" : "bare"}</span>;
+		}
+		const view = render(
+			<InputBarLeadingActions
+				model={leadingModel({ executionModeInModelMenu: true, leadingTools: EXECUTION_MODE_TOOL })}
+				leading={<ChipsProbe />}
+			/>,
+		);
+		expect(screen.getByTestId("chips-probe").textContent).toBe("bare");
+
+		view.rerender(
+			<InputBarLeadingActions
+				model={leadingModel({
+					executionModeInModelMenu: true,
+					leadingTools: EXECUTION_MODE_TOOL,
+					activeActions: [{ id: "plan-mode", label: "Plan mode", onToggle: vi.fn() }],
+				})}
+				leading={<ChipsProbe />}
+			/>,
+		);
+		expect(screen.getByTestId("chips-probe").textContent).toBe("attached");
 	});
 
 	it("draws no divider for a host slot whose component rendered nothing", () => {

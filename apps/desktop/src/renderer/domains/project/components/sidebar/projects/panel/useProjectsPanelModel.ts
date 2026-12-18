@@ -16,6 +16,7 @@ import {
 	pendingSessionOpenAtom,
 	sidebarSessionViewAtom,
 } from "@shared/store/atoms";
+import { forgetRemovedSessionReferences } from "@shared/store/session-reference-cleanup";
 import { MAIN_SPACE, spaceOf, spacesAtom } from "@shared/store/spaces";
 import { useMatches, useNavigate } from "@tanstack/react-router";
 import { useAtom, useAtomValue, useSetAtom, useStore } from "jotai";
@@ -436,6 +437,7 @@ export function useProjectsPanelModel({
 						for (const session of paths) await window.vetta.session.delete(session.path);
 					}
 					const removedPaths = new Set(paths.map((session) => session.path));
+					forgetRemovedSessionReferences(store, removedPaths);
 					removePinnedSessions(removedPaths);
 					removeArchivedSessions?.(removedPaths);
 					if (
@@ -478,6 +480,7 @@ export function useProjectsPanelModel({
 				onConfirm: async () => {
 					await window.vetta.session.clearDefaultConversation("claw");
 					const removedPaths = new Set(imSessions.map((session) => session.path));
+					forgetRemovedSessionReferences(store, removedPaths);
 					removePinnedSessions(removedPaths);
 					removeArchivedSessions?.(removedPaths);
 					if (removedPaths.has(activeSessionPathValue)) {
@@ -501,6 +504,7 @@ export function useProjectsPanelModel({
 			loadSessions,
 			removeArchivedSessions,
 			removePinnedSessions,
+			store,
 			t,
 		],
 	);
