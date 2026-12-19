@@ -1,4 +1,5 @@
 import { useTranslation } from "@vetta-org/plugin-sdk";
+import { Button } from "@vetta-org/ui";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ConfirmDialog } from "../canvas/ConfirmDialog";
 import { SHARE_EXTENSION, SHARE_PREVIEW_EXTENSIONS } from "../export/share-format";
@@ -56,8 +57,6 @@ export function GalleryView() {
 	const [archiveTarget, setArchiveTarget] = useState<GalleryCardData | null>(null);
 	/** 右键菜单的定位基准：菜单是这个容器的 absolute 子节点。 */
 	const rootRef = useRef<HTMLDivElement | null>(null);
-	/** Hero 的「逛逛风格库」滚动目标。 */
-	const stylesRef = useRef<HTMLDivElement | null>(null);
 	const loadAbortRef = useRef<AbortController | null>(null);
 
 	const refresh = useCallback(
@@ -228,7 +227,6 @@ export function GalleryView() {
 
 	// memo 不只是省一次 filter：AllProjectsView 以数组引用变化为「重置分页」的信号。
 	const cards = useMemo(() => filterGalleryProjects(snapshot?.cards ?? [], keyword), [snapshot, keyword]);
-	const designCount = useMemo(() => cards.reduce((total, card) => total + card.designs.length, 0), [cards]);
 	const empty = !loading && (snapshot?.cards.length ?? 0) === 0;
 	/** 没有缓存可先画的首次扫描：项目多时要等几秒，这段时间铺骨架而不是「0 个项目」。 */
 	const initialLoading = loading && snapshot === null;
@@ -295,12 +293,9 @@ export function GalleryView() {
 	// 离开画廊就把页头还给宿主（否则切到别的页面还挂着已卸载组件的节点）。
 	useEffect(() => () => getPluginCtx().ui.setWorkspaceViewHeader(GALLERY_VIEW_ID, null), []);
 
-	// 首页与空态共用同一块 Hero，只有副标题和统计随「库里有没有东西」变。
+	// 首页与空态共用同一块 Hero，只有统计随「库里有没有东西」变。
 	const hero = (
 		<GalleryHero
-			projectCount={cards.length}
-			designCount={designCount}
-			empty={empty}
 			loading={loading}
 			busy={busy}
 			keyword={keyword}
@@ -308,7 +303,6 @@ export function GalleryView() {
 			onRefresh={() => void refresh({ forceCatalog: true })}
 			onImport={() => void onPickImport()}
 			onCreate={() => setCreating(true)}
-			onBrowseStyles={() => stylesRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
 		/>
 	);
 
@@ -338,13 +332,11 @@ export function GalleryView() {
 						) : null}
 					</>
 				) : empty ? (
-					// 空态：Hero 换一句更具引导性的副标题，风格库紧随其后当首屏主角——
-					// 点一套风格就能开工，比对着空白画布想第一句话快。
+					// 空态：风格库紧随 Hero 当首屏主角——点一套风格就能开工，
+					// 比对着空白画布想第一句话快。
 					<>
 						{hero}
-						<div ref={stylesRef}>
-							<DesignSystemGrid busy={busy} onPick={setDetailSystem} />
-						</div>
+						<DesignSystemGrid busy={busy} onPick={setDetailSystem} />
 					</>
 				) : (
 					<>
@@ -352,26 +344,27 @@ export function GalleryView() {
 						<section>
 							<SectionHeader
 								title={t("gallery.section.mine")}
-								badge={initialLoading ? undefined : t("gallery.count", { count: cards.length })}
+								count={initialLoading ? undefined : t("gallery.count", { count: cards.length })}
 								action={
 									overflowing ? (
-										<button
-											type="button"
-											onClick={() => setView("projects")}
-											className="group flex shrink-0 items-center gap-1 rounded-lg px-2 py-1 text-xs text-muted-foreground transition-colors hover:bg-accent/60 hover:text-foreground"
+									<Button
+										variant="ghost"
+										size="sm"
+										onClick={() => setView("projects")}
+										className="group shrink-0 text-xs"
+									>
+										{t("gallery.section.more")}
+										<svg
+											viewBox="0 0 24 24"
+											className="size-3 transition-transform duration-200 group-hover:translate-x-0.5"
+											fill="none"
+											stroke="currentColor"
+											strokeWidth="2"
+											aria-hidden
 										>
-											{t("gallery.section.more")}
-											<svg
-												viewBox="0 0 24 24"
-												className="size-3 transition-transform duration-200 group-hover:translate-x-0.5"
-												fill="none"
-												stroke="currentColor"
-												strokeWidth="2"
-												aria-hidden
-											>
-												<path d="M10 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
-											</svg>
-										</button>
+											<path d="M10 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
+										</svg>
+									</Button>
 									) : null
 								}
 							/>
@@ -401,9 +394,7 @@ export function GalleryView() {
 						) : null}
 
 						{/* 风格库排在用户自己的作品之后，同一套宫格、跟着一起滚。 */}
-						<div ref={stylesRef}>
-							<DesignSystemGrid divided busy={busy} onPick={setDetailSystem} />
-						</div>
+						<DesignSystemGrid divided busy={busy} onPick={setDetailSystem} />
 					</>
 				)}
 			</div>

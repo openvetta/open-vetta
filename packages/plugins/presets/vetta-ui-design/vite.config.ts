@@ -8,6 +8,8 @@ export default defineConfig({
 		vettaPluginFederation({
 			name: "vetta_ui_design",
 			entry: "./src/index.tsx",
+			hostUi: true,
+			hostThemeUi: true,
 		}),
 	],
 	esbuild: {

@@ -1,4 +1,5 @@
 import { useTranslation } from "@vetta-org/plugin-sdk";
+import { Button, cn, INPUT_FILL_CLASS, Input } from "@vetta-org/ui";
 import { useEffect, useState } from "react";
 import { toProjectName } from "./gallery-actions";
 
@@ -48,33 +49,25 @@ export function CreateDesignDialog({ workspacePath, busy, styleName, onCreate, o
 				<p className="text-sm font-medium text-foreground">
 					{styleName ? t("gallery.create.withStyle", { name: styleName }) : t("gallery.create.title")}
 				</p>
-				<input
+				<Input
 					// biome-ignore lint/a11y/noAutofocus: 对话框只有这一个输入框，打开就该能直接敲
 					autoFocus
 					value={name}
 					onChange={(event) => setName(event.target.value)}
 					placeholder={t("gallery.create.placeholder")}
 					aria-label={t("gallery.create.title")}
-					className="mt-3 w-full rounded-lg border border-border bg-background px-2.5 py-1.5 text-sm text-foreground outline-none focus:border-primary"
+					className={cn(INPUT_FILL_CLASS, "mt-3")}
 				/>
 				<p className="mt-2 truncate text-[11px] text-muted-foreground" title={workspacePath}>
 					{t("gallery.create.location", { path: `${workspacePath}/${normalized || "…"}` })}
 				</p>
 				<div className="mt-4 flex items-center justify-end gap-1.5">
-					<button
-						type="button"
-						onClick={onClose}
-						className="rounded-lg px-2.5 py-1 text-xs text-muted-foreground hover:bg-accent"
-					>
+					<Button type="button" variant="ghost" size="sm" onClick={onClose}>
 						{t("gallery.action.cancel")}
-					</button>
-					<button
-						type="submit"
-						disabled={!canSubmit}
-						className="rounded-lg bg-primary px-2.5 py-1 text-xs font-medium text-primary-foreground hover:opacity-90 disabled:opacity-40"
-					>
+					</Button>
+					<Button type="submit" variant="primary" size="sm" disabled={!canSubmit}>
 						{busy ? t("gallery.create.busy") : t("gallery.create.confirm")}
-					</button>
+					</Button>
 				</div>
 			</form>
 		</div>
