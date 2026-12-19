@@ -11,7 +11,7 @@ export interface FileIconProps {
 	readonly className?: string;
 }
 
-/** 文件面板同一套文件类型图标（vscode-icons 彩色图标），按名字取。 */
+/** 文件面板同一套文件类型图标（Fluent Emoji Flat 彩色图标），按名字取。 */
 export function FileIcon({ name, directory = false, className }: FileIconProps): JSX.Element {
 	const base = name.slice(name.replace(/\\/g, "/").lastIndexOf("/") + 1);
 	return <span aria-hidden className={cn(getFileIcon(base, directory), "h-3.5 w-3.5 shrink-0", className)} />;

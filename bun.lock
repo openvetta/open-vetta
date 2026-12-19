@@ -162,9 +162,9 @@
         "@aws-sdk/lib-storage": "^3.1097.0",
         "@earendil-works/pi-codemode": "1.9.0",
         "@iconify-json/flat-color-icons": "^1.2.3",
+        "@iconify-json/fluent-emoji-flat": "^1.2.0",
         "@iconify-json/mdi": "^1.2.3",
         "@iconify-json/tabler": "^1.2.46",
-        "@iconify-json/vscode-icons": "^1.2.59",
         "@iconify/tailwind4": "^1.0.6",
         "@tailwindcss/vite": "^4.1.12",
         "@testing-library/react": "^16.3.0",
@@ -1617,6 +1617,8 @@
 
     "@iconify-json/flat-color-icons": ["@iconify-json/flat-color-icons@1.2.3", "https://registry.npmmirror.com/@iconify-json/flat-color-icons/-/flat-color-icons-1.2.3.tgz", { "dependencies": { "@iconify/types": "*" } }, "sha512-KcmJ7CY0TKFv5GuBjiS4/v++jEcNXna1jfY+yq014tnw/MN/jMI2oYpoMHGuIpYtUqDu7eove+WySnOYO8nS3w=="],
 
+    "@iconify-json/fluent-emoji-flat": ["@iconify-json/fluent-emoji-flat@1.2.6", "https://registry.npmmirror.com/@iconify-json/fluent-emoji-flat/-/fluent-emoji-flat-1.2.6.tgz", { "dependencies": { "@iconify/types": "*" } }, "sha512-RY47RgPb47fYUiyrA64sIOL0+UU02s29sXpNBbIQRBUlPlfNFTKUmZDERGuxDs/7yNGWqQYvuaSYM1M4fRXlUw=="],
+
     "@iconify-json/lucide": ["@iconify-json/lucide@1.2.121", "https://registry.npmmirror.com/@iconify-json/lucide/-/lucide-1.2.121.tgz", { "dependencies": { "@iconify/types": "*" } }, "sha512-zSoQQSmsyFaeTpSwURHJ9PIrsDcGFpDNhGlpiTrs+Ua4uFeH5UsE26L4OEBLrgLWoSK0UO+JhsO8yehSw0403g=="],
 
     "@iconify-json/mdi": ["@iconify-json/mdi@1.2.3", "https://registry.npmmirror.com/@iconify-json/mdi/-/mdi-1.2.3.tgz", { "dependencies": { "@iconify/types": "*" } }, "sha512-O3cLwbDOK7NNDf2ihaQOH5F9JglnulNDFV7WprU2dSoZu3h3cWH//h74uQAB87brHmvFVxIOkuBX2sZSzYhScg=="],
@@ -1624,8 +1626,6 @@
     "@iconify-json/solar": ["@iconify-json/solar@1.2.10", "", { "dependencies": { "@iconify/types": "*" } }, "sha512-ChpZ3kNw8nDhHfUoLq5JJ3AdIzytFm57dFkjAS0fjXnL5a7WwibTINjMKfvqQDhuXBrgqejNLyGp8CCpG8UyCg=="],
 
     "@iconify-json/tabler": ["@iconify-json/tabler@1.2.46", "", { "dependencies": { "@iconify/types": "*" } }, "sha512-iyEZEUhHV4x1ZbNzzjk3i6Z+MH5h5nXipqKaH7+bUlnoQwzn7fNjWRSqwWtwQ4PYN6WM+N/fLQC/48TRto26qQ=="],
-
-    "@iconify-json/vscode-icons": ["@iconify-json/vscode-icons@1.2.59", "https://registry.npmmirror.com/@iconify-json/vscode-icons/-/vscode-icons-1.2.59.tgz", { "dependencies": { "@iconify/types": "*" } }, "sha512-6RN+ixRubu3UKrUEqV24iuwvh2DgY541h2QWdxBeK3kJvXuDpaFNxw2dUSUqp80IU7f+QAU5sh718tXgyynnbQ=="],
 
     "@iconify/tailwind4": ["@iconify/tailwind4@1.2.3", "https://registry.npmmirror.com/@iconify/tailwind4/-/tailwind4-1.2.3.tgz", { "dependencies": { "@iconify/tools": "^5.0.5", "@iconify/types": "^2.0.0", "@iconify/utils": "^3.1.0" }, "peerDependencies": { "tailwindcss": ">= 4.0.0" } }, "sha512-z8SKiMHRASJKF/IY//87MF88lcB7ulxh8vlhQXXLWsBkNtOh6ese9R41MyGpQeqXdRvQVt+/fX2glQtHFjQ+MA=="],
 
