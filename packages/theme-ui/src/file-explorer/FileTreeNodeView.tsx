@@ -2,6 +2,7 @@ import { cn } from "@vetta-org/ui/utils";
 import { useEffect, useRef, useState, type JSX } from "react";
 import { FILE_TREE_NODE_DROP_CLASS, isDragLeavingElement } from "./drag-target";
 import { getFileIcon } from "./fileIcons";
+import { useFileIconThemeId } from "../shared/FileIconThemeContext";
 import { beginNativeFileDrag } from "./nativeFileDrag";
 import type {
 	FileExplorerDragEntry,
@@ -28,7 +29,6 @@ export interface FileTreeNodeViewProps {
 	isExpanded: boolean;
 	isLoading: boolean;
 	isSelected: boolean;
-	isFocused?: boolean;
 	isRenaming: boolean;
 	/**
 	 * Tree-owned rename draft. When set, the input is controlled and a remount
@@ -106,7 +106,6 @@ export function FileTreeNodeView({
 	isExpanded,
 	isLoading,
 	isSelected,
-	isFocused = false,
 	isRenaming,
 	renameValue: draftValue,
 	onRenameValueChange,
@@ -126,7 +125,8 @@ export function FileTreeNodeView({
 	const [localRenameValue, setLocalRenameValue] = useState(entry.name);
 	const renameValue = draftValue ?? localRenameValue;
 	const inputRef = useRef<HTMLInputElement>(null);
-	const icon = getFileIcon(entry.name, entry.isDirectory, isExpanded);
+	const iconThemeId = useFileIconThemeId();
+	const icon = getFileIcon(entry.name, entry.isDirectory, isExpanded, iconThemeId);
 
 	const hasDraftRef = useRef(draftValue !== undefined);
 	hasDraftRef.current = draftValue !== undefined;
@@ -254,8 +254,7 @@ export function FileTreeNodeView({
 			onDrop={handleDrop}
 			className={cn(
 				"flex items-center gap-1.5 rounded-md px-1.5 py-[3px] text-[12px] cursor-default select-none transition-colors",
-				isSelected && !isRenaming ? "bg-accent text-foreground" : "text-foreground hover:bg-accent/50",
-				isFocused && !isRenaming ? "ring-1 ring-inset ring-primary/40" : null,
+				isSelected && !isRenaming ? "rounded-none bg-accent text-foreground" : "text-foreground hover:bg-accent/50",
 				dragOver && FILE_TREE_NODE_DROP_CLASS,
 			)}
 			style={{ paddingLeft: `${depth * 16 + 6}px` }}

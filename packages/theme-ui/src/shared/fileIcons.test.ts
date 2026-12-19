@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { getFileIcon } from "./fileIcons";
+import { FILE_ICON_PRESET_IDS, getFileIcon } from "./fileIcons";
 
 describe("getFileIcon", () => {
 	it.each([
@@ -25,5 +25,19 @@ describe("getFileIcon", () => {
 		expect(getFileIcon("Components", true, true)).toBe("icon-[fluent-emoji-flat--open-file-folder]");
 		expect(getFileIcon("misc", true, false)).toBe("icon-[fluent-emoji-flat--file-folder]");
 		expect(getFileIcon("misc", true, true)).toBe("icon-[fluent-emoji-flat--open-file-folder]");
+	});
+
+	it("resolves every built-in preset to its own icon set", () => {
+		expect(getFileIcon("index.ts", false, false, "tabler")).toBe("icon-[tabler--file-type-ts]");
+		expect(getFileIcon("Component.tsx", false, false, "material")).toBe("icon-[material-icon-theme--react-ts]");
+		expect(getFileIcon("main.py", false, false, "catppuccin")).toBe("icon-[catppuccin--python]");
+		expect(getFileIcon("notes.txt", false, false, "flat-color")).toBe("icon-[flat-color-icons--document]");
+		expect(getFileIcon("src", true, true, "material")).toBe("icon-[material-icon-theme--folder-base-open]");
+		expect(getFileIcon("src", true, false, "solar-duotone")).toBe("icon-[solar--folder-bold-duotone]");
+		const defaultIcon = getFileIcon("index.ts", false);
+		for (const presetId of FILE_ICON_PRESET_IDS) {
+			expect(getFileIcon("index.ts", false, false, presetId)).not.toBe(defaultIcon);
+		}
+		expect(getFileIcon("index.ts", false, false, "example:unknown")).toBe(defaultIcon);
 	});
 });

@@ -1,3 +1,5 @@
+import { FILE_ICON_PRESET_IDS, type FileIconPresetId, resolveFileIconPreset } from "./fileIconThemes";
+
 const FOLDER_CLOSED_ICON = "icon-[fluent-emoji-flat--file-folder]";
 const FOLDER_OPEN_ICON = "icon-[fluent-emoji-flat--open-file-folder]";
 const DEFAULT_FILE_ICON = "icon-[fluent-emoji-flat--page-facing-up]";
@@ -208,7 +210,18 @@ function resolveFileIcon(name: string): string {
 	return DEFAULT_FILE_ICON;
 }
 
-export function getFileIcon(name: string, isDirectory: boolean, isExpanded = false): string {
+export { FILE_ICON_PRESET_IDS, type FileIconPresetId };
+
+export const DEFAULT_FILE_ICON_THEME = "builtin";
+
+export function getFileIcon(
+	name: string,
+	isDirectory: boolean,
+	isExpanded = false,
+	themeId: string = DEFAULT_FILE_ICON_THEME,
+): string {
+	const presetIcon = resolveFileIconPreset(name, isDirectory, isExpanded, themeId);
+	if (presetIcon) return presetIcon;
 	if (!isDirectory) return resolveFileIcon(name);
 	return isExpanded ? FOLDER_OPEN_ICON : FOLDER_CLOSED_ICON;
 }

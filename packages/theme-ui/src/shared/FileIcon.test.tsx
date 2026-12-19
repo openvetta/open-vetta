@@ -2,8 +2,9 @@
 
 import { act } from "react";
 import { createRoot } from "react-dom/client";
+import type { JSX } from "react";
 import { afterEach, describe, expect, it } from "vitest";
-import { FileIcon } from "../plugin-ui";
+import { FileIcon, FileIconThemeProvider } from "../plugin-ui";
 import { getFileIcon } from "./fileIcons";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -31,5 +32,14 @@ describe("FileIcon", () => {
 	it("tells documents, sheets and folders apart", () => {
 		expect(iconClass(<FileIcon name="报告.docx" />)).not.toBe(iconClass(<FileIcon name="清单.xlsx" />));
 		expect(iconClass(<FileIcon name="src" directory />)).toContain(getFileIcon("src", true));
+	});
+
+	it("follows the icon theme provided around it", () => {
+		const className = iconClass(
+			<FileIconThemeProvider themeId="tabler">
+				<FileIcon name="index.ts" />
+			</FileIconThemeProvider>,
+		);
+		expect(className).toContain("icon-[tabler--file-type-ts]");
 	});
 });
