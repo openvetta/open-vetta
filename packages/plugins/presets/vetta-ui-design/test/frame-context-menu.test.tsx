@@ -74,3 +74,33 @@ it("keeps its items in place when the measurement lands while open", () => {
 	render(false);
 	expect(item("canvas.frame.menu.copyFullImage")).toBeDefined();
 });
+
+it("菜单项的指针事件不冒泡到画布根，避免清掉 frame 选中或吞掉点击", () => {
+	let reachedCanvasRoot = false;
+	act(() =>
+		root.render(
+			// biome-ignore lint/a11y/noStaticElementInteractions: stands in for the canvas root
+			<div
+				onPointerDown={() => {
+					reachedCanvasRoot = true;
+				}}
+			>
+				<FrameContextMenu
+					anchor={{ frameId: "index", x: 0, y: 0 }}
+					canCopyFull={false}
+					onRename={noop}
+					onCopyImage={noop}
+					onExportMockup={noop}
+					onDelete={noop}
+					onClose={noop}
+				/>
+			</div>,
+		),
+	);
+	act(() => {
+		item("canvas.frame.menu.copyImage")?.dispatchEvent(
+			new MouseEvent("pointerdown", { bubbles: true, cancelable: true, button: 0 }),
+		);
+	});
+	expect(reachedCanvasRoot).toBe(false);
+});

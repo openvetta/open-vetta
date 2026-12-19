@@ -82,52 +82,64 @@ export function FrameContextMenu({
 	}, [onClose]);
 
 	return (
-		<DropdownMenu
-			open
-			modal={false}
-			onOpenChange={(open) => {
-				if (!open) onClose();
-			}}
+		// 菜单 portal 到 body，但 React 事件仍沿组件树冒泡回画布根：不拦住的话，
+		// 点菜单项会触发画布的 pointerdown（清空选中并 setPointerCapture），
+		// 随后的 click 被改派给画布根，复制项根本没执行；frame 的选中焦点也一起丢了。
+		<div
+			style={{ display: "contents" }}
+			onPointerDown={(event) => event.stopPropagation()}
+			onPointerMove={(event) => event.stopPropagation()}
+			onPointerUp={(event) => event.stopPropagation()}
+			onClick={(event) => event.stopPropagation()}
+			onContextMenu={(event) => event.stopPropagation()}
 		>
-			<DropdownMenuTrigger asChild>
-				<span
-					aria-hidden="true"
-					className="fixed h-0 w-0"
-					style={{ left: `${anchor.x}px`, top: `${anchor.y}px` }}
-				/>
-			</DropdownMenuTrigger>
-			<DropdownMenuContent
-				align="start"
-				side="bottom"
-				sideOffset={0}
-				className="min-w-40"
-				onCloseAutoFocus={(event) => event.preventDefault()}
-				onContextMenu={(event) => event.preventDefault()}
-			>
-				<DropdownMenuItem onSelect={onRename}>
-					{icons.rename}
-					<span className="min-w-0 flex-1 truncate">{t("canvas.frame.menu.rename")}</span>
-				</DropdownMenuItem>
-				<DropdownMenuItem onSelect={() => onCopyImage("viewport")}>
-					{icons.copy}
-					<span className="min-w-0 flex-1 truncate">{t("canvas.frame.menu.copyImage")}</span>
-				</DropdownMenuItem>
-				{showCopyFull ? (
-					<DropdownMenuItem onSelect={() => onCopyImage("full")}>
-						{icons.copyFull}
-						<span className="min-w-0 flex-1 truncate">{t("canvas.frame.menu.copyFullImage")}</span>
+				<DropdownMenu
+					open
+					modal={false}
+					onOpenChange={(open) => {
+						if (!open) onClose();
+					}}
+				>
+				<DropdownMenuTrigger asChild>
+					<span
+						aria-hidden="true"
+						className="fixed h-0 w-0"
+						style={{ left: `${anchor.x}px`, top: `${anchor.y}px` }}
+					/>
+				</DropdownMenuTrigger>
+				<DropdownMenuContent
+					align="start"
+					side="bottom"
+					sideOffset={0}
+					className="min-w-40"
+					onCloseAutoFocus={(event) => event.preventDefault()}
+					onContextMenu={(event) => event.preventDefault()}
+				>
+					<DropdownMenuItem onSelect={onRename}>
+						{icons.rename}
+						<span className="min-w-0 flex-1 truncate">{t("canvas.frame.menu.rename")}</span>
 					</DropdownMenuItem>
-				) : null}
-				<DropdownMenuItem onSelect={onExportMockup}>
-					{icons.mockup}
-					<span className="min-w-0 flex-1 truncate">{t("canvas.frame.menu.exportMockup")}</span>
-				</DropdownMenuItem>
-				<DropdownMenuSeparator />
-				<DropdownMenuItem onSelect={onDelete} className="text-destructive">
-					{icons.remove}
-					<span className="min-w-0 flex-1 truncate">{t("canvas.frame.menu.delete")}</span>
-				</DropdownMenuItem>
-			</DropdownMenuContent>
-		</DropdownMenu>
+					<DropdownMenuItem onSelect={() => onCopyImage("viewport")}>
+						{icons.copy}
+						<span className="min-w-0 flex-1 truncate">{t("canvas.frame.menu.copyImage")}</span>
+					</DropdownMenuItem>
+					{showCopyFull ? (
+						<DropdownMenuItem onSelect={() => onCopyImage("full")}>
+							{icons.copyFull}
+							<span className="min-w-0 flex-1 truncate">{t("canvas.frame.menu.copyFullImage")}</span>
+						</DropdownMenuItem>
+					) : null}
+					<DropdownMenuItem onSelect={onExportMockup}>
+						{icons.mockup}
+						<span className="min-w-0 flex-1 truncate">{t("canvas.frame.menu.exportMockup")}</span>
+					</DropdownMenuItem>
+					<DropdownMenuSeparator />
+					<DropdownMenuItem onSelect={onDelete} className="text-destructive">
+						{icons.remove}
+						<span className="min-w-0 flex-1 truncate">{t("canvas.frame.menu.delete")}</span>
+					</DropdownMenuItem>
+				</DropdownMenuContent>
+				</DropdownMenu>
+		</div>
 	);
 }
