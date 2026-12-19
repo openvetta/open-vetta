@@ -8,6 +8,13 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 vi.mock("@vetta-org/plugin-sdk", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 
+class NoopResizeObserver {
+	observe(): void {}
+	unobserve(): void {}
+	disconnect(): void {}
+}
+vi.stubGlobal("ResizeObserver", NoopResizeObserver);
+
 import { FrameContextMenu } from "../src/canvas/FrameContextMenu";
 import type { CopyRange } from "../src/materials/copy-frame-image";
 
@@ -26,6 +33,7 @@ beforeEach(() => {
 afterEach(() => {
 	act(() => root.unmount());
 	host.remove();
+	document.body.innerHTML = "";
 });
 
 const noop = (): void => {};
@@ -44,11 +52,12 @@ function render(canCopyFull: boolean): void {
 		),
 	);
 }
-const item = (label: string): HTMLButtonElement | undefined =>
-	[...host.querySelectorAll("button")].find((button) => button.textContent === label);
+const item = (label: string): HTMLElement | undefined =>
+	[...document.body.querySelectorAll<HTMLElement>('[role="menuitem"]')].find((element) => element.textContent === label);
 
-it("copies the first screen or the whole page depending on the item clicked", () => {
+it("uses the Vetta DropdownMenu and copies the first screen or the whole page", () => {
 	render(true);
+	expect(document.body.querySelector('[data-slot="dropdown-menu-content"]')).not.toBeNull();
 	act(() => item("canvas.frame.menu.copyImage")?.click());
 	act(() => item("canvas.frame.menu.copyFullImage")?.click());
 	expect(copied).toEqual(["viewport", "full"]);
