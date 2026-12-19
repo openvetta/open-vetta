@@ -253,10 +253,22 @@
 		"display": {
 			"invalidPatterns": "最多可填写 100 条规则，每条不超过 1024 个字符",
 			"title": "文件显示设置",
+			"description": "选择文件图标，决定项目文件树里显示哪些文件。",
+			"close": "关闭",
 			"showHidden": "显示以点开头的文件和文件夹",
 			"exclude": "隐藏规则",
 			"excludeHint": "每行一条，按项目相对路径匹配，例如 **/node_modules 或 **/*.log。清空可显示全部普通文件。",
 			"iconTheme": "文件图标主题",
+			"iconThemes": {
+				"fluentEmoji": "Fluent Emoji Flat",
+				"vscodeIcons": "VS Code Icons",
+				"solarDuotone": "Solar · Bold Duotone",
+				"tabler": "Tabler Icons",
+				"mdi": "Material Design Icons",
+				"material": "Material Icon Theme",
+				"catppuccin": "Catppuccin Icons",
+				"flatColor": "Flat Color Icons"
+			},
 			"builtin": "内置图标",
 			"unavailable": "所选主题不可用（暂用内置图标）",
 			"apply": "应用隐藏规则",

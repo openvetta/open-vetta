@@ -1,4 +1,5 @@
 import { useActivityTab, useTranslation } from "@vetta-org/plugin-sdk";
+import { ButtonGroup, ButtonGroupItem } from "@vetta-org/ui";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
 	type EngineProgress,
@@ -304,37 +305,25 @@ export function CanvasTab() {
 
 	const isReady = phase.kind === "ready";
 
-	/** 设计 / 交互开关：两个模式下都在右上角，交互视图里没有设计稿切换，所以单独成块。 */
+	/** 设计 / 交互开关：两个模式下都在右上角，使用宿主 ButtonGroup 胶囊。 */
 	const modeToggle = useMemo(
 		() =>
 			isReady && session ? (
-				<div
-					className="flex h-8 shrink-0 items-center rounded-full border border-border bg-popover p-0.5"
-					role="radiogroup"
-					aria-label={t("interaction.toggle.label")}
-				>
+				<ButtonGroup variant="glass" className="shrink-0" aria-label={t("interaction.toggle.label")}>
 					{(["design", "interaction"] as const).map((entry) => {
 						const selected = (entry === "interaction") === interacting;
 						return (
-							// biome-ignore lint/a11y/useSemanticElements: segmented control, not a form field
-							<button
+							<ButtonGroupItem
 								key={entry}
-								type="button"
-								role="radio"
-								aria-checked={selected}
+								active={selected}
+								aria-pressed={selected}
 								disabled={entry === "interaction" && session.manifest.frames.length === 0}
+								label={t(`interaction.toggle.${entry}`)}
 								onClick={entry === "interaction" ? enterInteraction : exitInteraction}
-								className={`h-7 rounded-full px-3 text-xs font-medium transition-colors disabled:opacity-40 ${
-									selected
-										? "bg-primary text-primary-foreground"
-										: "text-muted-foreground hover:text-foreground"
-								}`}
-							>
-								{t(`interaction.toggle.${entry}`)}
-							</button>
+							/>
 						);
 					})}
-				</div>
+				</ButtonGroup>
 			) : null,
 		[isReady, session, interacting, enterInteraction, exitInteraction, t],
 	);

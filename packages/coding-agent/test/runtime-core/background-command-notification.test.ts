@@ -53,6 +53,37 @@ describe("Coding Agent background command notification", () => {
 		expect(buildCodingAgentBackgroundCommandNotification(stopped)).toContain("The user manually stopped");
 	});
 
+	it("explains automatic termination when an auto-promoted task exceeds its time limit", () => {
+		const timedOut: BackgroundCommandSnapshot = {
+			id: "b4",
+			command: "grep -rn needle ./src",
+			cwd: "/workspace",
+			status: "killed",
+			outputFile: "/tmp/task.log",
+			exitCode: undefined,
+			startedAt: 1,
+			endedAt: 2,
+			endedBy: "timeout",
+			tail: "",
+		};
+		const notice = buildCodingAgentBackgroundCommandNotification(timedOut);
+		expect(notice).toContain("<ended-by>timeout</ended-by>");
+		expect(notice).toContain("exceeding the auto-promoted background time limit");
+		expect(notice).toContain("run_in_background: true");
+		expect(readCodingAgentBackgroundTaskNotification(notice)).toMatchObject({
+			command: "grep -rn needle ./src",
+			outcome: "killed",
+		});
+
+		const read = readCodingAgentBackgroundTasksObservation({
+			type: "session.extension",
+			extensionId: "coding-agent.background-work",
+			event: "tasks.changed",
+			payload: [timedOut],
+		} as never);
+		expect(read).toMatchObject([timedOut]);
+	});
+
 	it("reports leftover processes as exited rather than with an exit code they never had", () => {
 		const exited: BackgroundCommandSnapshot = {
 			id: "b3",

@@ -22,13 +22,17 @@ export function buildCodingAgentBackgroundCommandNotification(task: BackgroundCo
 				: task.status === "killed"
 					? task.endedBy === "caller"
 						? "was terminated by the user from the UI"
-						: "was killed"
+						: task.endedBy === "timeout"
+							? "was stopped after exceeding the auto-promoted background time limit"
+							: "was killed"
 					: `failed (exit code ${task.exitCode ?? "unknown"})`;
 	const summary = `Background command "${task.command}" ${statusText}`;
-	const callerStopNote =
+	const stopNote =
 		task.status === "killed" && task.endedBy === "caller"
 			? "The user manually stopped this background task. Do not restart it unless the user asks."
-			: undefined;
+			: task.status === "killed" && task.endedBy === "timeout"
+				? "This foreground command was auto-promoted to the background and stopped automatically after reaching its time limit. If it is meant to run longer, pass an explicit timeout or run_in_background: true."
+				: undefined;
 	return [
 		"<task-notification>",
 		`<task-id>${task.id}</task-id>`,
@@ -39,7 +43,7 @@ export function buildCodingAgentBackgroundCommandNotification(task: BackgroundCo
 		`<summary>${summary}</summary>`,
 		"</task-notification>",
 		"",
-		...(callerStopNote ? [callerStopNote, ""] : []),
+		...(stopNote ? [stopNote, ""] : []),
 		"Use the task_output tool to read the command output if needed.",
 	].join("\n");
 }

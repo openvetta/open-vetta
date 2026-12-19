@@ -61,6 +61,7 @@ export {
 	type BackgroundCommandExecutorOptions,
 	type BackgroundCommandToolDetails,
 	createBackgroundCommandToolExecutor,
+	DEFAULT_AUTO_PROMOTED_TIMEOUT_SEC,
 } from "./shared/background-command-executor.js";
 export type {
 	BackgroundCommandHost,
@@ -85,6 +86,11 @@ export type {
 	ReadBackgroundCommandOutputOptions,
 	SpawnBackgroundCommandOptions,
 } from "./shared/background-command-service.js";
+export {
+	assertSafeCommandSearch,
+	type BroadRecursiveSearchViolation,
+	detectBroadRecursiveGrep,
+} from "./shared/command-search-guard.js";
 export {
 	type CommandToolExecutor,
 	type CommandToolExecutorRequest,

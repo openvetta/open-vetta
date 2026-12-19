@@ -165,7 +165,7 @@ describe("Q&A note interaction", () => {
 	}
 	async function askFromSelection(user: ReturnType<typeof userEvent.setup>) {
 		openSelectionMenu();
-		await user.click(screen.getByRole("button", { name: "annotations.ask" }));
+		await user.click(screen.getByRole("menuitem", { name: "annotations.ask" }));
 		return screen.findByRole("dialog", { name: "annotations.title" });
 	}
 
@@ -180,8 +180,8 @@ describe("Q&A note interaction", () => {
 		await screen.findByText(message.text);
 		expect(screen.queryByRole("button", { name: "annotations.messageMenu" })).toBeNull();
 		openSelectionMenu();
-		expect(screen.getByRole("button", { name: "messageList.selectionContextMenu.copy" })).toBeTruthy();
-		await user.click(screen.getByRole("button", { name: "annotations.ask" }));
+		expect(screen.getByRole("menuitem", { name: "messageList.selectionContextMenu.copy" })).toBeTruthy();
+		await user.click(screen.getByRole("menuitem", { name: "annotations.ask" }));
 		await user.type(await screen.findByLabelText("annotations.question"), "Explain the queue");
 		await user.click(screen.getByRole("button", { name: "annotations.send" }));
 		await screen.findByText("Answer: Explain the queue");
@@ -204,8 +204,8 @@ describe("Q&A note interaction", () => {
 			range.selectNodeContents(text);
 			window.getSelection()?.addRange(range);
 			fireEvent.contextMenu(text, { clientX: 50, clientY: 60 });
-			expect(screen.getByRole("button", { name: "messageList.selectionContextMenu.copy" })).toBeTruthy();
-			expect(screen.queryByRole("button", { name: "annotations.ask" })).toBeNull();
+			expect(screen.getByRole("menuitem", { name: "messageList.selectionContextMenu.copy" })).toBeTruthy();
+			expect(screen.queryByRole("menuitem", { name: "annotations.ask" })).toBeNull();
 			expect(screen.queryByRole("button", { name: "annotations.messageMenu" })).toBeNull();
 			expect(api.list).not.toHaveBeenCalled();
 		},
@@ -254,9 +254,9 @@ describe("Q&A note interaction", () => {
 		range.selectNodeContents(text);
 		window.getSelection()?.addRange(range);
 		fireEvent.contextMenu(text, { clientX: 50, clientY: 60 });
-		expect(screen.getByRole("button", { name: "messageList.selectionContextMenu.copy" })).toBeTruthy();
-		expect(screen.getByRole("button", { name: "messageList.selectionContextMenu.addToInput" })).toBeTruthy();
-		await user.click(screen.getByRole("button", { name: "annotations.ask" }));
+		expect(screen.getByRole("menuitem", { name: "messageList.selectionContextMenu.copy" })).toBeTruthy();
+		expect(screen.getByRole("menuitem", { name: "messageList.selectionContextMenu.addToInput" })).toBeTruthy();
+		await user.click(screen.getByRole("menuitem", { name: "annotations.ask" }));
 		const panel = await screen.findByRole("dialog");
 		expect(within(panel).getByText(message.text)).toBeTruthy();
 		await user.type(screen.getByLabelText("annotations.question"), "Explain");

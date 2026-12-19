@@ -254,10 +254,22 @@
 		"display": {
 			"invalidPatterns": "Use up to 100 patterns, each no longer than 1024 characters",
 			"title": "File display settings",
+			"description": "Pick file icons and control which files appear in the project file tree.",
+			"close": "Close",
 			"showHidden": "Show dotfiles and folders",
 			"exclude": "Exclude patterns",
 			"excludeHint": "One workspace-relative pattern per line, e.g. **/node_modules or **/*.log. Clear to show all ordinary files.",
 			"iconTheme": "File icon theme",
+			"iconThemes": {
+				"fluentEmoji": "Fluent Emoji Flat",
+				"vscodeIcons": "VS Code Icons",
+				"solarDuotone": "Solar · Bold Duotone",
+				"tabler": "Tabler Icons",
+				"mdi": "Material Design Icons",
+				"material": "Material Icon Theme",
+				"catppuccin": "Catppuccin Icons",
+				"flatColor": "Flat Color Icons"
+			},
 			"builtin": "Built-in icons",
 			"unavailable": "Selected theme unavailable (using built-in icons)",
 			"apply": "Apply exclude patterns",

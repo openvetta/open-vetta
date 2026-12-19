@@ -1,6 +1,7 @@
 import { cn } from "@vetta-org/ui/utils";
 import { useEffect, useRef, useState, type JSX } from "react";
 import { getFileIcon } from "./fileIcons";
+import { useFileIconThemeId } from "../shared/FileIconThemeContext";
 import type { FileExplorerEntryKind } from "./types";
 
 export interface FileTreeCreateRowProps {
@@ -25,7 +26,8 @@ export function FileTreeCreateRow({
 	const [value, setValue] = useState("");
 	const inputRef = useRef<HTMLInputElement>(null);
 	const isDirectory = kind === "directory";
-	const icon = getFileIcon(value, isDirectory, false);
+	const iconThemeId = useFileIconThemeId();
+	const icon = getFileIcon(value, isDirectory, false, iconThemeId);
 
 	useEffect(() => {
 		if (!busy) inputRef.current?.focus();
