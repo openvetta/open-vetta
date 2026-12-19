@@ -3,6 +3,16 @@
   "byNo": {
     "1": [
       {
+        "hash": "702ae7937836291687fd45d8d40dcfb13208eaa2",
+        "date": "2026-12-19",
+        "subject": "chore(release): 合并 dev 发布 v0.6.61"
+      },
+      {
+        "hash": "353b9cb2217b34b884b6848d0eb8f9e73d15a6e2",
+        "date": "2026-12-19",
+        "subject": "fix(plugins): 补齐 theme-ui 插件协议的图标主题转发"
+      },
+      {
         "hash": "a96c25f36dc8239d401de9be22807b340684e958",
         "date": "2026-12-19",
         "subject": "chore(release): 合并 dev 发布 v0.6.61"
@@ -491,16 +501,6 @@
         "hash": "94376851d9524065ea1e7742f191d26928f5954e",
         "date": "2026-12-17",
         "subject": "feat(mobile): 适配 Apple 客户端 iPad 布局与交互"
-      },
-      {
-        "hash": "ecaf9b785e301e7c252f2bea5f58e6e39767c6e8",
-        "date": "2026-12-17",
-        "subject": "chore(release): 合并 dev 发布 v0.6.59"
-      },
-      {
-        "hash": "6b9ef96226659c020b236189b3fd0480a89b9c0d",
-        "date": "2026-12-17",
-        "subject": "docs(release): 补充 v0.6.59 的缓存改进与输入区说明"
       }
     ],
     "2": [
