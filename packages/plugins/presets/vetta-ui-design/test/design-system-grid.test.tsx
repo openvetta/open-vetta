@@ -76,11 +76,11 @@ describe("DesignSystemGrid", () => {
 	it("跟在项目宫格之后时留出间距、不画分割线，当首屏主角时不加间距", () => {
 		render(<DesignSystemGrid divided busy={false} onPick={() => {}} />);
 		const divided = document.body.querySelector("section")?.className ?? "";
-		expect(divided).toContain("mt-8");
+		expect(divided).toContain("mt-10");
 		expect(divided).not.toContain("border-t");
 		render(<DesignSystemGrid busy={false} onPick={() => {}} />);
 		const plain = document.body.querySelector("section")?.className ?? "";
-		expect(plain).not.toContain("mt-8");
+		expect(plain).not.toContain("mt-10");
 		expect(plain).not.toContain("border-t");
 	});
 

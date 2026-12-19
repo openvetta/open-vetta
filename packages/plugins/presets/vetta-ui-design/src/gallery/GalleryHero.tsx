@@ -1,8 +1,8 @@
 import { useTranslation } from "@vetta-org/plugin-sdk";
-import { ButtonGroup, ButtonGroupItem, cn, INPUT_FILL_CLASS, Input } from "@vetta-org/ui";
+import { ButtonGroup, ButtonGroupItem } from "@vetta-org/ui";
 
 /**
- * 画廊首页的 Hero：吸顶的标题 + 右上角按钮组，下面是搜索与统计。
+ * 画廊首页的 Hero：吸顶的标题 + 右上角按钮组。
  *
  * 首页刻意不再往宿主页头塞控件：一条系统工具栏 + 一块门面是两套语言，用户先看到的
  * 是「设置界面」而不是「作品墙」。「全部设计」列表页反过来——那里没有 Hero，工具栏
@@ -14,8 +14,6 @@ import { ButtonGroup, ButtonGroupItem, cn, INPUT_FILL_CLASS, Input } from "@vett
 export interface GalleryHeroProps {
 	loading: boolean;
 	busy: boolean;
-	keyword: string;
-	onKeywordChange: (keyword: string) => void;
 	onRefresh: () => void;
 	onImport: () => void;
 	onCreate: () => void;
@@ -24,8 +22,6 @@ export interface GalleryHeroProps {
 export function GalleryHero({
 	loading,
 	busy,
-	keyword,
-	onKeywordChange,
 	onRefresh,
 	onImport,
 	onCreate,
@@ -35,14 +31,14 @@ export function GalleryHero({
 	return (
 		<>
 			{/* 吸顶栏标题与按钮组：顶部不留硬背景，靠一层由实到虚的渐变让滚上来的卡片自然消隐。
-			    pt-12 让内容落在宿主浮动页头（44px 拖拽区）之下。 */}
-			<div className="vetd-gallery-sticky isolate sticky top-0 z-20 -mx-5 px-5 pb-4 pt-12">
+			    宿主浮动页头占 44px，再留一点空白，避免标题贴着页头。 */}
+			<div className="vetd-gallery-sticky isolate sticky top-0 z-20 mb-4 pb-4 pt-13">
 				<div
 					aria-hidden
 					className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-b from-background via-background/95 to-transparent"
 				/>
 				<div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
-					<h1 className="min-w-0 truncate text-[20px] font-semibold leading-tight tracking-tight text-foreground">
+					<h1 className="min-w-0 truncate text-[26px] font-bold leading-tight tracking-tight text-foreground">
 						{t("gallery.hero.title")}
 					</h1>
 
@@ -80,31 +76,6 @@ export function GalleryHero({
 					</ButtonGroup>
 				</div>
 			</div>
-
-			<section className="relative -mx-5 mb-7 px-5 pb-6">
-				<div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-					<div className="relative w-64">
-						<svg
-							viewBox="0 0 24 24"
-							className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground/40"
-							fill="none"
-							stroke="currentColor"
-							strokeWidth="2"
-							aria-hidden
-						>
-							<circle cx="11" cy="11" r="7" />
-							<path d="M20 20l-3.5-3.5" strokeLinecap="round" />
-						</svg>
-						<Input
-							value={keyword}
-							onChange={(event) => onKeywordChange(event.target.value)}
-							placeholder={t("gallery.search")}
-							aria-label={t("gallery.search")}
-							className={cn(INPUT_FILL_CLASS, "pl-8 pr-3")}
-						/>
-					</div>
-				</div>
-			</section>
 		</>
 	);
 }

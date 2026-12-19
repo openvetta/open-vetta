@@ -14,6 +14,7 @@ import { DesignSystemGrid } from "./DesignSystemGrid";
 import { GalleryCard } from "./GalleryCard";
 import { GalleryCardSkeleton } from "./GalleryCardSkeleton";
 import { GalleryHero } from "./GalleryHero";
+import { GallerySearch } from "./GallerySearch";
 import { GalleryToolbarLeft, GalleryToolbarRight } from "./GalleryToolbar";
 import { SectionHeader } from "./SectionHeader";
 import { hasMoreProjects, homeVisibleCount, PROJECT_GRID_CLASS } from "./gallery-layout";
@@ -55,8 +56,6 @@ export function GalleryView() {
 	const [busy, setBusy] = useState(false);
 	const [dragging, setDragging] = useState(false);
 	const [archiveTarget, setArchiveTarget] = useState<GalleryCardData | null>(null);
-	/** 右键菜单的定位基准：菜单是这个容器的 absolute 子节点。 */
-	const rootRef = useRef<HTMLDivElement | null>(null);
 	const loadAbortRef = useRef<AbortController | null>(null);
 
 	const refresh = useCallback(
@@ -242,12 +241,7 @@ export function GalleryView() {
 
 	const openCardMenu = useCallback((event: React.MouseEvent, card: GalleryCardData) => {
 		event.preventDefault();
-		const box = rootRef.current?.getBoundingClientRect();
-		setMenu({
-			card,
-			x: event.clientX - (box?.left ?? 0),
-			y: event.clientY - (box?.top ?? 0),
-		});
+		setMenu({ card, x: event.clientX, y: event.clientY });
 	}, []);
 
 	/**
@@ -298,8 +292,6 @@ export function GalleryView() {
 		<GalleryHero
 			loading={loading}
 			busy={busy}
-			keyword={keyword}
-			onKeywordChange={setKeyword}
 			onRefresh={() => void refresh({ forceCatalog: true })}
 			onImport={() => void onPickImport()}
 			onCreate={() => setCreating(true)}
@@ -309,7 +301,6 @@ export function GalleryView() {
 	return (
 		// biome-ignore lint/a11y/noStaticElementInteractions: 整页都是分享包的放置区
 		<div
-			ref={rootRef}
 			className="relative flex h-full w-full flex-col overflow-hidden"
 			onDragOver={(event) => {
 				event.preventDefault();
@@ -322,83 +313,84 @@ export function GalleryView() {
 			}}
 			onDrop={onDrop}
 		>
-			<div className="vetd-gallery-scroll flex-1 overflow-y-auto overflow-x-hidden px-5 pb-8">
-				{view === "projects" ? (
-					// 全部设计：整页宫格，滚动到底部自动翻页。
-					<>
-						<AllProjectsView cards={cards} onOpen={openCard} onCardContextMenu={openCardMenu} />
-						{cards.length === 0 ? (
-							<p className="mt-8 text-center text-xs text-muted-foreground">{t("gallery.search.noMatch")}</p>
-						) : null}
-					</>
-				) : empty ? (
-					// 空态：风格库紧随 Hero 当首屏主角——点一套风格就能开工，
-					// 比对着空白画布想第一句话快。
-					<>
-						{hero}
-						<DesignSystemGrid busy={busy} onPick={setDetailSystem} />
-					</>
-				) : (
-					<>
-						{hero}
-						<section>
-							<SectionHeader
-								title={t("gallery.section.mine")}
-								count={initialLoading ? undefined : t("gallery.count", { count: cards.length })}
-								action={
-									overflowing ? (
-									<Button
-										variant="ghost"
-										size="sm"
-										onClick={() => setView("projects")}
-										className="group shrink-0 text-xs"
-									>
-										{t("gallery.section.more")}
-										<svg
-											viewBox="0 0 24 24"
-											className="size-3 transition-transform duration-200 group-hover:translate-x-0.5"
-											fill="none"
-											stroke="currentColor"
-											strokeWidth="2"
-											aria-hidden
+			<div className="vetd-gallery-scroll flex-1 overflow-y-auto overflow-x-hidden px-7 pb-8">
+				<div className="mx-auto w-full max-w-[912px]">
+					{view === "projects" ? (
+						// 全部设计：整页宫格，滚动到底部自动翻页。
+						<>
+							<AllProjectsView cards={cards} onOpen={openCard} onCardContextMenu={openCardMenu} />
+							{cards.length === 0 ? (
+								<p className="mt-8 text-center text-xs text-muted-foreground">{t("gallery.search.noMatch")}</p>
+							) : null}
+						</>
+					) : empty ? (
+						// 空态：风格库紧随 Hero 当首屏主角——点一套风格就能开工，
+						// 比对着空白画布想第一句话快。
+						<>
+							{hero}
+							<DesignSystemGrid busy={busy} onPick={setDetailSystem} />
+						</>
+					) : (
+						<>
+							{hero}
+							<section>
+								<SectionHeader
+									count={initialLoading ? undefined : t("gallery.count", { count: cards.length })}
+									trailing={<GallerySearch value={keyword} onChange={setKeyword} />}
+									action={
+										overflowing ? (
+										<Button
+											variant="ghost"
+											size="sm"
+											onClick={() => setView("projects")}
+											className="group shrink-0 text-xs"
 										>
-											<path d="M10 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
-										</svg>
-									</Button>
-									) : null
-								}
-							/>
-							<div
-								ref={homeGridRef}
-								className={PROJECT_GRID_CLASS}
-								aria-busy={initialLoading || undefined}
-								aria-label={initialLoading ? t("gallery.loading") : undefined}
-							>
-								{initialLoading
-									? // 按实测列数铺满一行即可，不假装有多少个项目。
-										Array.from({ length: columns }, (_, index) => (
-											<GalleryCardSkeleton key={`skeleton-${index}`} />
-										))
-									: cards.slice(0, homeCount).map((card) => (
-											<GalleryCard
-												key={card.cwd}
-												card={card}
-												onOpen={() => openCard(card)}
-												onContextMenu={(event) => openCardMenu(event, card)}
-											/>
-										))}
-							</div>
-						</section>
-						{!initialLoading && cards.length === 0 ? (
-							<p className="mt-8 text-center text-xs text-muted-foreground">{t("gallery.search.noMatch")}</p>
-						) : null}
+											{t("gallery.section.more")}
+											<svg
+												viewBox="0 0 24 24"
+												className="size-3 transition-transform duration-200 group-hover:translate-x-0.5"
+												fill="none"
+												stroke="currentColor"
+												strokeWidth="2"
+												aria-hidden
+											>
+												<path d="M10 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
+											</svg>
+										</Button>
+										) : null
+									}
+								/>
+								<div
+									ref={homeGridRef}
+									className={PROJECT_GRID_CLASS}
+									aria-busy={initialLoading || undefined}
+									aria-label={initialLoading ? t("gallery.loading") : undefined}
+								>
+									{initialLoading
+										? // 按实测列数铺满一行即可，不假装有多少个项目。
+											Array.from({ length: columns }, (_, index) => (
+												<GalleryCardSkeleton key={`skeleton-${index}`} />
+											))
+										: cards.slice(0, homeCount).map((card) => (
+												<GalleryCard
+													key={card.cwd}
+													card={card}
+													onOpen={() => openCard(card)}
+													onContextMenu={(event) => openCardMenu(event, card)}
+												/>
+											))}
+								</div>
+							</section>
+							{!initialLoading && cards.length === 0 ? (
+								<p className="mt-8 text-center text-xs text-muted-foreground">{t("gallery.search.noMatch")}</p>
+							) : null}
 
-						{/* 风格库排在用户自己的作品之后，同一套宫格、跟着一起滚。 */}
-						<DesignSystemGrid divided busy={busy} onPick={setDetailSystem} />
-					</>
-				)}
+							{/* 风格库排在用户自己的作品之后，同一套宫格、跟着一起滚。 */}
+							<DesignSystemGrid divided busy={busy} onPick={setDetailSystem} />
+						</>
+					)}
+				</div>
 			</div>
-
 
 			{menu ? (
 				<CardContextMenu

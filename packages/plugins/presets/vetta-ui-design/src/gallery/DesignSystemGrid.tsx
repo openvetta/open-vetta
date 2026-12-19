@@ -24,10 +24,10 @@ export interface DesignSystemGridProps {
 	onPick: (system: DesignSystem) => void;
 }
 
-/** 固定三列：预览是缩小的整页网页，卡片给得大一些才看得出风格。 */
-const GRID_CLASS = "grid grid-cols-3 gap-4";
-/** 骨架格数：填满一两行即可，不必假装有多少套。 */
-const SKELETON_COUNT = 6;
+/** 固定四列，与上方「我的设计」项目宫格列数与间距对齐。 */
+const GRID_CLASS = "grid grid-cols-4 gap-5";
+/** 骨架格数：四列铺满两行即可，不必假装有多少套。 */
+const SKELETON_COUNT = 8;
 
 export function DesignSystemGrid({ divided = false, busy, onPick }: DesignSystemGridProps) {
 	const { t } = useTranslation();
@@ -35,7 +35,7 @@ export function DesignSystemGrid({ divided = false, busy, onPick }: DesignSystem
 	const { demoId, handlersFor } = useDemoDwell();
 
 	return (
-		<section className={divided ? "mt-8" : ""}>
+		<section className={divided ? "mt-10" : ""}>
 			<SectionHeader
 				title={t("gallery.styles.title")}
 				count={systems.length > 0 ? t("gallery.styles.count", { count: systems.length }) : undefined}

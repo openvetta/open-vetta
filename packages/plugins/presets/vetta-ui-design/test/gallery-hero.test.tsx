@@ -33,7 +33,6 @@ afterEach(() => {
 
 function mount(props: Partial<React.ComponentProps<typeof GalleryHero>> = {}) {
 	const onCreate = vi.fn();
-	const onKeywordChange = vi.fn();
 	const onRefresh = vi.fn();
 	const onImport = vi.fn();
 	act(() => {
@@ -41,8 +40,6 @@ function mount(props: Partial<React.ComponentProps<typeof GalleryHero>> = {}) {
 			<GalleryHero
 				loading={false}
 				busy={false}
-				keyword=""
-				onKeywordChange={onKeywordChange}
 				onRefresh={onRefresh}
 				onImport={onImport}
 				onCreate={onCreate}
@@ -50,7 +47,7 @@ function mount(props: Partial<React.ComponentProps<typeof GalleryHero>> = {}) {
 			/>,
 		);
 	});
-	return { onCreate, onKeywordChange, onRefresh, onImport };
+	return { onCreate, onRefresh, onImport };
 }
 
 function buttonWith(text: string): HTMLButtonElement | undefined {
@@ -58,24 +55,16 @@ function buttonWith(text: string): HTMLButtonElement | undefined {
 }
 
 describe("画廊 Hero", () => {
-	it("输入框右侧不再显示项目 / 设计 / 风格指标，也没有顶部描述", () => {
+	it("Hero 里不再有统计指标、顶部描述和搜索框", () => {
 		mount();
 		expect(host.querySelectorAll("li")).toHaveLength(0);
 		expect(host.querySelector("p")).toBeNull();
+		expect(host.querySelector("input")).toBeNull();
 		expect(host.textContent).not.toContain("gallery.hero.stat");
 	});
 
-	it("Hero 自带首页工具栏：搜索、刷新、导入各自回调", () => {
-		const { onKeywordChange, onRefresh, onImport } = mount();
-
-		const input = host.querySelector<HTMLInputElement>('input[aria-label="gallery.search"]');
-		expect(input).not.toBeNull();
-		act(() => {
-			const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
-			setter?.call(input, "alpha");
-			input?.dispatchEvent(new Event("input", { bubbles: true }));
-		});
-		expect(onKeywordChange).toHaveBeenCalledWith("alpha");
+	it("Hero 工具栏：刷新、导入各自回调", () => {
+		const { onRefresh, onImport } = mount();
 
 		act(() => host.querySelector<HTMLButtonElement>('[aria-label="gallery.action.refresh"]')?.click());
 		expect(onRefresh).toHaveBeenCalledOnce();
