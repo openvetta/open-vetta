@@ -60,6 +60,10 @@ import {
 } from "../conversations/desktop-session-commands.js";
 import { desktopSessionSearch } from "../conversations/desktop-session-search.js";
 import {
+	externalizeHistoryImagesForIpc,
+	externalizeMessagesImagesForIpc,
+} from "../conversations/externalize-images-for-ipc.js";
+import {
 	collectRunningInteractiveSessionIds,
 	InteractiveSessionResidencyTracker,
 	reconcileIdleInteractiveSessions,
@@ -1275,12 +1279,12 @@ export function registerSessionIpc(webContents: WebContents): SessionIpcHandle {
 
 	ipcMain.handle(CHANNELS.GET_MESSAGES, async (_event, sessionId: unknown) => {
 		assertNonEmptyString(sessionId, "sessionId");
-		return getRuntime().getMessages(sessionId);
+		return externalizeMessagesImagesForIpc(getRuntime().getMessages(sessionId));
 	});
 
 	ipcMain.handle(CHANNELS.GET_FULL_HISTORY, async (_event, sessionId: unknown) => {
 		assertNonEmptyString(sessionId, "sessionId");
-		return getRuntime().getFullHistory(sessionId);
+		return externalizeHistoryImagesForIpc(getRuntime().getFullHistory(sessionId));
 	});
 
 	ipcMain.handle(CHANNELS.NAVIGATE_FOR_EDIT, async (_event, sessionId: unknown, entryId: unknown) => {

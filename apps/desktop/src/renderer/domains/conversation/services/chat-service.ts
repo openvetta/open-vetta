@@ -193,10 +193,12 @@ export function extractToolImagePreviews(result: unknown, details: unknown): Too
 	const resultRecord = asRecord(result);
 	const content = Array.isArray(resultRecord?.content) ? resultRecord.content : Array.isArray(result) ? result : [];
 	const images = selectMcpMediaCandidates(
-		content.filter((part): part is { type: "image"; data: string; mimeType: string } => {
-			const record = asRecord(part);
-			return record?.type === "image" && typeof record.data === "string" && typeof record.mimeType === "string";
-		}),
+		content.filter(
+			(part): part is { type: "image"; data: string; mimeType: string; url?: string; sizeBytes?: number } => {
+				const record = asRecord(part);
+				return record?.type === "image" && typeof record.data === "string" && typeof record.mimeType === "string";
+			},
+		),
 	);
 
 	const detailsRecord = asRecord(details) ?? asRecord(resultRecord?.details);
@@ -204,12 +206,16 @@ export function extractToolImagePreviews(result: unknown, details: unknown): Too
 	return images.map((image) => ({
 		data: image.data,
 		mimeType: image.mimeType,
+		url: typeof image.url === "string" ? image.url : undefined,
 		originalPath: typeof imageDetails?.originalPath === "string" ? imageDetails.originalPath : undefined,
 		originalMimeType: typeof imageDetails?.originalMimeType === "string" ? imageDetails.originalMimeType : undefined,
 		originalSizeBytes: asFiniteNumber(imageDetails?.originalSizeBytes),
 		originalWidth: asFiniteNumber(imageDetails?.originalWidth),
 		originalHeight: asFiniteNumber(imageDetails?.originalHeight),
-		processedSizeBytes: asFiniteNumber(imageDetails?.processedSizeBytes) ?? base64SizeBytes(image.data),
+		processedSizeBytes:
+			asFiniteNumber(imageDetails?.processedSizeBytes) ??
+			asFiniteNumber(image.sizeBytes) ??
+			base64SizeBytes(image.data),
 		processedWidth: asFiniteNumber(imageDetails?.processedWidth),
 		processedHeight: asFiniteNumber(imageDetails?.processedHeight),
 		wasResized: typeof imageDetails?.wasResized === "boolean" ? imageDetails.wasResized : undefined,

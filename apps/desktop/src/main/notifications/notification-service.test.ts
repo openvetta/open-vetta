@@ -1,3 +1,6 @@
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_NOTIFICATION_PREFERENCES } from "../../shared/notification-preferences.js";
 
@@ -189,5 +192,70 @@ describe("Dock attention badge", () => {
 		expect(mocks.dock.label).toBe("1");
 		svc.forgetDeletedSessionAttention((path) => path.startsWith("project/"));
 		expect(mocks.dock.label).toBe("");
+	});
+});
+
+describe("session title resolution", () => {
+	it("reads v2 session.name.set from the head of a large conversation file", async () => {
+		const dir = await mkdtemp(join(tmpdir(), "vetta-notif-title-"));
+		try {
+			const sessionPath = join(dir, "large.conversation.jsonl");
+			const lines = [
+				JSON.stringify({ recordType: "conversation.header", schemaVersion: 2, sessionId: "s1", createdAt: 1 }),
+				JSON.stringify({
+					recordType: "conversation.document.operation",
+					schemaVersion: 2,
+					revision: 2,
+					command: { type: "session.name.set", name: "雨后黄昏日式小巷3D场景" },
+				}),
+				// Append > 128 KB payload to simulate inline base64 images
+				JSON.stringify({ recordType: "conversation.event", payload: "x".repeat(140_000) }),
+			];
+			await writeFile(sessionPath, `${lines.join("\n")}\n`, "utf8");
+
+			await service.notify({
+				type: "agent-turn-complete",
+				sessionPath,
+				cwd: dir,
+				outcome: "completed",
+			});
+
+			expect(mocks.Notification.instances).toHaveLength(1);
+			expect(mocks.Notification.instances[0]?.options.title).toBe("雨后黄昏日式小巷3D场景");
+		} finally {
+			await rm(dir, { recursive: true, force: true });
+		}
+	});
+
+	it("falls back to first v2 user message when no session name exists in head", async () => {
+		const dir = await mkdtemp(join(tmpdir(), "vetta-notif-title-"));
+		try {
+			const sessionPath = join(dir, "unnamed.conversation.jsonl");
+			const lines = [
+				JSON.stringify({ recordType: "conversation.header", schemaVersion: 2, sessionId: "s2", createdAt: 1 }),
+				JSON.stringify({
+					recordType: "conversation.event",
+					schemaVersion: 2,
+					sequence: 1,
+					event: {
+						type: "message.appended",
+						message: { role: "user", content: [{ type: "text", text: "@scene.html\n实现日式小巷" }] },
+					},
+				}),
+			];
+			await writeFile(sessionPath, `${lines.join("\n")}\n`, "utf8");
+
+			await service.notify({
+				type: "agent-turn-complete",
+				sessionPath,
+				cwd: dir,
+				outcome: "completed",
+			});
+
+			expect(mocks.Notification.instances).toHaveLength(1);
+			expect(mocks.Notification.instances[0]?.options.title).toBe("实现日式小巷");
+		} finally {
+			await rm(dir, { recursive: true, force: true });
+		}
 	});
 });
