@@ -1,7 +1,8 @@
 import { createHash, randomUUID } from "node:crypto";
 import { mkdir, rename, stat, unlink, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import type { HistoryEntry, Message } from "@vetta/runtime-core";
+import type { Message } from "@vetta/ai";
+import type { HistoryEntry } from "@vetta/runtime-core";
 import { createAppAssetUrl } from "../../shared/app-asset-protocol.js";
 import { mediaAssetRoot } from "../app-asset-protocol.js";
 
