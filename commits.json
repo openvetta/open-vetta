@@ -3,6 +3,101 @@
   "byNo": {
     "1": [
       {
+        "hash": "4cf1dd184feecbd4863d590dfb88dac440bb1ff7",
+        "date": "2026-12-20",
+        "subject": "chore(release): 合并 dev 发布 v0.6.62"
+      },
+      {
+        "hash": "7bae823f29166250ac4eb4cafe7ee3e434cfa1e2",
+        "date": "2026-12-20",
+        "subject": "docs(release): 定稿 v0.6.62 的双语发布说明"
+      },
+      {
+        "hash": "355ca564c9feee153d2725c60827ffb1faf52816",
+        "date": "2026-12-20",
+        "subject": "fix(desktop): 修正 IPC 图片外置模块的类型导入与历史条目字段"
+      },
+      {
+        "hash": "3537cbd91eccfeecd84837c6907a4377bb68c724",
+        "date": "2026-12-20",
+        "subject": "perf(desktop): IPC 返回前外置 toolResult 大图并走 vetta-asset 按需加载"
+      },
+      {
+        "hash": "8c908f5c5a43715ec916aab2cca45643b292d361",
+        "date": "2026-12-20",
+        "subject": "perf(runtime): 下调 read 图片压缩阈值并跳过冗余 resize"
+      },
+      {
+        "hash": "1df4fdfe74b7370beceb0648cdaf5984ed58c8ab",
+        "date": "2026-12-20",
+        "subject": "perf(coding-agent): subagent_state_v1 改为按追加边界增量折叠"
+      },
+      {
+        "hash": "fa0ec71ed1b723fb3f75fba65b0cb3f5dc2ee9fc",
+        "date": "2026-12-20",
+        "subject": "fix(desktop): 通知标题改为仅读取会话文件头部并兼容 v2 格式"
+      },
+      {
+        "hash": "ac2391bfa026c8cfdddd9424ba1a64b2a00dc9f5",
+        "date": "2026-12-20",
+        "subject": "Merge pull request #213 from 751836594/fix/toolkit-atomic-write-cleanup-and-json"
+      },
+      {
+        "hash": "4b3922991f2a431a45f59cbcabb546c860b38aeb",
+        "date": "2026-12-20",
+        "subject": "Merge pull request #210 from 751836594/fix/action-rpc-server-bind-ipv6-token"
+      },
+      {
+        "hash": "7d6af12abcf4fe9dd37d477f0581bad30adf69c5",
+        "date": "2026-12-20",
+        "subject": "Merge branch 'dev' into fix/toolkit-atomic-write-cleanup-and-json"
+      },
+      {
+        "hash": "5712f40ea450faaddb2dcc5d3b89b4ec42f197aa",
+        "date": "2026-12-20",
+        "subject": "Merge branch 'dev' into fix/action-rpc-server-bind-ipv6-token"
+      },
+      {
+        "hash": "32a9d0c03df9a72862dcaf287f85e6c304ca5a60",
+        "date": "2026-12-20",
+        "subject": "Merge pull request #216 from openvetta/fix/package-test-entry"
+      },
+      {
+        "hash": "16a5355cb2a2c22c08da9cb57878f2119181137d",
+        "date": "2026-12-20",
+        "subject": "fix(test): 为 action-rpc 与 toolkit 补上包级测试入口"
+      },
+      {
+        "hash": "889f15b0a55383a5025980a9fa36a007173122fc",
+        "date": "2026-12-20",
+        "subject": "Merge pull request #211 from 751836594/fix/remote-control-invite-url-validation"
+      },
+      {
+        "hash": "be61f844738d3cb3bf7ac66eb5b2c86b881798e3",
+        "date": "2026-12-20",
+        "subject": "Merge pull request #214 from 751836594/fix/runtime-mcp-task-terminal-and-abort"
+      },
+      {
+        "hash": "d119c200041cef66891cb240ecaa7fb5d9a282a2",
+        "date": "2026-12-20",
+        "subject": "Merge pull request #212 from 751836594/fix/runtime-storage-prototype-record-type"
+      },
+      {
+        "hash": "b8fbcccc42a6f178d26b41f38c881a37ba04572a",
+        "date": "2026-12-20",
+        "subject": "Merge pull request #209 from 751836594/fix/runtime-tools-async-gate-sync-throw"
+      },
+      {
+        "hash": "e132ba57c71253642dcd6d7b9ae10004fa4ffa82",
+        "date": "2026-12-19",
+        "subject": "chore(release): 桌面端版本推进到 0.6.62"
+      },
+      {
+        "hash": "2e17fcb95e2cb4527e6659f362202520d3c78fca",
+        "date": "2026-12-19",
+        "subject": "docs(release): v0.6.61 标记为已发布"
+      },
+      {
         "hash": "702ae7937836291687fd45d8d40dcfb13208eaa2",
         "date": "2026-12-19",
         "subject": "chore(release): 合并 dev 发布 v0.6.61"
@@ -406,101 +501,6 @@
         "hash": "5ecc0da291cddfea3928366f7b77e818026ce155",
         "date": "2026-12-17",
         "subject": "fix(desktop): 新会话页分支选择器无相邻胶囊时不带底色"
-      },
-      {
-        "hash": "766b40ea8b39cbcf93362ef74421d9bf500d68fc",
-        "date": "2026-12-17",
-        "subject": "feat(mobile): 模型选择器支持供应商分组、收藏与跨组搜索"
-      },
-      {
-        "hash": "ac3f834236cd820fd13be2e5adabf4f5e0f9a88d",
-        "date": "2026-12-17",
-        "subject": "style(mobile): iPad 模型选择浮层改用宽页大尺寸展示"
-      },
-      {
-        "hash": "3d3eaa6c4c67d2732c6c1e86b74d88292f2d6726",
-        "date": "2026-12-17",
-        "subject": "fix(mobile): 修复 iPad 会话页向上滚动卡死问题"
-      },
-      {
-        "hash": "b61260fab3104356605dab5ee2d1152ca75b751b",
-        "date": "2026-12-17",
-        "subject": "style(mobile): iPad 欢迎页改用去线留白设计并放大项目选择浮层"
-      },
-      {
-        "hash": "de7173024e3f53145feea626e7e54ec03d41979e",
-        "date": "2026-12-17",
-        "subject": "style(mobile): 重构 iPad 欢迎页品牌排版、克制像素消散光晕与侧栏画布分层"
-      },
-      {
-        "hash": "88cda84da51c2aad18a16e56580b4fcd2b907701",
-        "date": "2026-12-17",
-        "subject": "fix(desktop): 隔离普通对话默认模型并补齐失效回退边界"
-      },
-      {
-        "hash": "b9a6bb7a30fe46dc6ed46fb5f85d990773b9a3b1",
-        "date": "2026-12-17",
-        "subject": "Merge pull request #193 from openvetta/fix/issue-191"
-      },
-      {
-        "hash": "84cddfeb1b810e948fd3239ff1f166e798d780cf",
-        "date": "2026-12-17",
-        "subject": "fix(desktop): 目标条仅显示图标与标签，不再铺陈完整目标"
-      },
-      {
-        "hash": "bc98bc3657dbef295f81a37c49767ab77be349d9",
-        "date": "2026-12-17",
-        "subject": "chore(release): 桌面端版本推进到 0.6.60"
-      },
-      {
-        "hash": "c22d515357e9710641f92bd7b703a645df43ff07",
-        "date": "2026-12-17",
-        "subject": "docs(release): v0.6.59 标记为已发布"
-      },
-      {
-        "hash": "99d811aa8c80b604d13b1eb3dcff3cba75da787c",
-        "date": "2026-12-17",
-        "subject": "style(mobile): 统一欢迎页与聊天页背景色并微调 iPad 欢迎页左右留白"
-      },
-      {
-        "hash": "5e67bd1b2934ae67310910ef854c395107ea9a31",
-        "date": "2026-12-17",
-        "subject": "style(mobile): iPad 欢迎页改为全宽布局并放大居中欢迎语"
-      },
-      {
-        "hash": "0b3b79acb28b525b1ce96cc70092177901ca9910",
-        "date": "2026-12-17",
-        "subject": "feat(mobile): 在抽屉顶部 Vetta 标题左侧添加品牌图标"
-      },
-      {
-        "hash": "98451669ed47300df2b87b5ac3cda52ee64fc323",
-        "date": "2026-12-17",
-        "subject": "feat(mobile): iPad 宽屏设置页改为与任务看板一致的浮层"
-      },
-      {
-        "hash": "a1767c8fb1e46f6d7686985c07607999ebe311c6",
-        "date": "2026-12-17",
-        "subject": "fix(mobile): 修复 iPad 侧边栏展开图标抖动并收紧窄窗回落 iPhone 布局"
-      },
-      {
-        "hash": "981a78df09e1cd80684861518387ce152bc56273",
-        "date": "2026-12-17",
-        "subject": "feat(mobile): 支持 iPad 侧边栏切换隐藏与常驻"
-      },
-      {
-        "hash": "bc9d6dce6e46faa72cf64dd60e615aecda112e5f",
-        "date": "2026-12-17",
-        "subject": "style(mobile): iPad 欢迎页移除顶部光栅渐变背景"
-      },
-      {
-        "hash": "1f2d68a506cca43ea16aa3b1232f4a5df6136e29",
-        "date": "2026-12-17",
-        "subject": "fix(mobile): 修复 iPad 宽屏 HomeDrawer 尺寸测量反馈循环"
-      },
-      {
-        "hash": "94376851d9524065ea1e7742f191d26928f5954e",
-        "date": "2026-12-17",
-        "subject": "feat(mobile): 适配 Apple 客户端 iPad 布局与交互"
       }
     ],
     "2": [
@@ -1475,6 +1475,38 @@
         "hash": "ef54859223425858e156dab8d00613a48ed18236",
         "date": "2026-12-17",
         "subject": "fix(desktop): 新会话支持跟随模型并处理失效的默认值"
+      }
+    ],
+    "14": [
+      {
+        "hash": "7980aa50a4a7aef9b6f9d19e6a46f1339c06e430",
+        "date": "2026-12-20",
+        "subject": "fix(runtime-mcp): record terminal task status without onStatus and recognize Error AbortError"
+      },
+      {
+        "hash": "10277912e3a178a32234c8b1ba81df025cfd43c4",
+        "date": "2026-12-20",
+        "subject": "fix(toolkit): clean up temp files on write failure and guard non-serializable JSON"
+      },
+      {
+        "hash": "4c3acdccf566d3b62fe31c3436b033d3d425bbb8",
+        "date": "2026-12-20",
+        "subject": "fix(runtime-storage): guard knownEntrySchemas lookup against Object.prototype keys"
+      },
+      {
+        "hash": "9291103bd48d7125ed7351777be8e2e470c2767e",
+        "date": "2026-12-20",
+        "subject": "fix(remote-control): validate invite QR relay URLs and normalize scheme/slashes in inviteBoxUrl"
+      },
+      {
+        "hash": "4d3b20aa9dd0531894dcef5cc3c107d15491d483",
+        "date": "2026-12-20",
+        "subject": "fix(action-rpc): reject bind errors, bracket IPv6 URLs, and use constant-time token check"
+      },
+      {
+        "hash": "6607bc7996c9cb9649964182081b8250949db5f8",
+        "date": "2026-12-20",
+        "subject": "fix(runtime-tools): release async gate slot on sync throw and NaN limit"
       }
     ]
   }

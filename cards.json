@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "generatedAt": "2026-12-19T14:55:37Z",
-  "head": "702ae7937836291687fd45d8d40dcfb13208eaa2",
+  "generatedAt": "2026-12-20T07:38:17Z",
+  "head": "4cf1dd184feecbd4863d590dfb88dac440bb1ff7",
   "cards": [
     {
       "no": 1,
@@ -10,7 +10,7 @@
       "tier": "core",
       "joined": "2026-02-26",
       "since": "v0.5.48",
-      "commits": 4827,
+      "commits": 4846,
       "firstCommit": "init: based by pi mono",
       "firstHash": "eaf7e9340a161297f19869341da44c00e499dc02",
       "seal": "4db397c74c5d1ee5cc38fe6b7f61569b189986e60841db309e854aa8f951f46810812dbea7e3c08310d4dca70594dbbcd0dfb715900e87631621e2d937e9ac03"
@@ -158,6 +158,18 @@
       "firstCommit": "fix(desktop): 新会话支持跟随模型并处理失效的默认值",
       "firstHash": "ef54859223425858e156dab8d00613a48ed18236",
       "seal": "7e935d7e4cae99409f4365b9cce3d16536ce9773d3d5ce1918740ce8fddace30f8fe0834bb8a46ba26f9c0a2e291587cc00ab7ac6ccfb0906b3e901eda5e290d"
+    },
+    {
+      "no": 14,
+      "handle": "751836594",
+      "userId": 15062343,
+      "tier": "contributor",
+      "joined": "2026-12-20",
+      "since": "v0.6.62",
+      "commits": 6,
+      "firstCommit": "fix(runtime-tools): release async gate slot on sync throw and NaN limit",
+      "firstHash": "6607bc7996c9cb9649964182081b8250949db5f8",
+      "seal": "33a70a3ec05dcf5e47f15207da77c31d6108b4e5e0fac8633ac5d38237a29ea38af445061134fa4d9bc11284cfdfd1580b6d44fbc9dad6d6d81bf41847a60d04"
     }
   ]
 }
