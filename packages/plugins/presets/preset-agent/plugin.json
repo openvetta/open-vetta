@@ -1,7 +1,7 @@
 {
 	"id": "preset-agent",
 	"name": "%plugin.name%",
-	"version": "0.2.0",
+	"version": "0.3.0",
 	"icon": "icon.png",
 	"defaultLocale": "zh",
 	"pluginApiVersion": "^2.0.0",
