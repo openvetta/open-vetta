@@ -73,7 +73,7 @@ describe("a swarm in a coordinator session", () => {
 
 			const firstCall = harness.calls.length;
 			await harness.session.prompt("Split this between two workers.");
-			await harness.until(() => ended && harness.latestView() === null, "the swarm to end", 45_000);
+			await harness.until(() => ended && harness.swarmEnded(), "the swarm to end", 45_000);
 			await harness.until(() => !harness.session.readState().isStreaming, "the coordinator to settle");
 
 			// Both workers' files landed in the coordinator's directory without conflict markers.
@@ -118,7 +118,7 @@ describe("a swarm in a coordinator session", () => {
 					["beta", ["beta.txt"]],
 				]),
 			);
-			expect(harness.views.at(-1)).toBeNull();
+			expect(harness.views.at(-1)?.phase.kind).toBe("ended");
 
 			// Posts arrive once each, in order, with nothing skipped.
 			expect(harness.posts.map(({ seq }) => seq)).toEqual(harness.posts.map((_, index) => index + 1));

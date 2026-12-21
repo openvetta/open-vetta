@@ -12,6 +12,7 @@ import {
 	type WaitReason,
 } from "@vetta/runtime-swarm";
 import type {
+	CodingAgentEarlierSwarm,
 	CodingAgentSwarmMemberCopy,
 	CodingAgentSwarmMemberView,
 	CodingAgentSwarmView,
@@ -22,14 +23,31 @@ export type SwarmBrowserProfileWaits = ReadonlyMap<MemberName, Extract<WaitReaso
 
 const NO_WAITS: SwarmBrowserProfileWaits = new Map();
 
-/** The UI's whole view of a swarm; null when there is none or it ended. */
+const NO_EARLIER: readonly CodingAgentEarlierSwarm[] = [];
+
+/** How an earlier swarm is listed: its id and when it ran. */
+export function summarizeEarlierSwarm(state: SwarmState): CodingAgentEarlierSwarm | null {
+	const swarm = state.swarm;
+	if (!swarm) return null;
+	return {
+		swarmId: swarm.id,
+		startedAt: swarm.startedAt,
+		endedAt: swarm.phase.kind === "ended" ? swarm.phase.at : swarm.startedAt,
+	};
+}
+
+/**
+ * The UI's whole view of a swarm, an ended one included (its members stay in their final state);
+ * null only when the session never ran one.
+ */
 export function projectSwarmView(
 	state: SwarmState,
 	costPauseLimit: number | null,
 	browserWaits: SwarmBrowserProfileWaits = NO_WAITS,
+	earlierSwarms: readonly CodingAgentEarlierSwarm[] = NO_EARLIER,
 ): CodingAgentSwarmView | null {
 	const swarm = state.swarm;
-	if (!swarm || swarm.phase.kind === "ended") return null;
+	if (!swarm) return null;
 	const members = [...state.members.values()].map((member) => projectMember(state, member, browserWaits));
 	return {
 		swarmId: swarm.id,
@@ -43,6 +61,7 @@ export function projectSwarmView(
 		unlandedFileCount: members.reduce((total, member) => total + member.unlandedFileCount, 0),
 		lastPostSeq: state.posts.at(-1)?.seq ?? 0,
 		landings: [...state.landings.values()],
+		earlierSwarms,
 	};
 }
 
@@ -85,6 +104,7 @@ export interface SwarmViewPublisherOptions {
 	readonly delayMs?: number;
 	readonly costPauseLimit?: number | null;
 	readonly readBrowserWaits?: () => SwarmBrowserProfileWaits;
+	readonly readEarlierSwarms?: () => readonly CodingAgentEarlierSwarm[];
 }
 
 /**
@@ -101,12 +121,19 @@ export class SwarmViewPublisher {
 	constructor(private readonly options: SwarmViewPublisherOptions) {}
 
 	/** Starts from a state the UI can read on its own (a restored session), without pushing it. */
+	private project(state: SwarmState): CodingAgentSwarmView | null {
+		return projectSwarmView(
+			state,
+			this.options.costPauseLimit ?? null,
+			this.options.readBrowserWaits?.(),
+			this.options.readEarlierSwarms?.(),
+		);
+	}
+
 	reset(state: SwarmState): void {
 		this.swarmId = state.swarm?.id;
 		this.lastSeq = state.posts.at(-1)?.seq ?? 0;
-		this.lastView = JSON.stringify(
-			projectSwarmView(state, this.options.costPauseLimit ?? null, this.options.readBrowserWaits?.()),
-		);
+		this.lastView = JSON.stringify(this.project(state));
 	}
 
 	changed(state: SwarmState): void {
@@ -124,7 +151,7 @@ export class SwarmViewPublisher {
 			this.swarmId = state.swarm?.id;
 			this.lastSeq = 0;
 		}
-		const view = projectSwarmView(state, this.options.costPauseLimit ?? null, this.options.readBrowserWaits?.());
+		const view = this.project(state);
 		const serialized = JSON.stringify(view);
 		if (serialized !== this.lastView) {
 			this.lastView = serialized;

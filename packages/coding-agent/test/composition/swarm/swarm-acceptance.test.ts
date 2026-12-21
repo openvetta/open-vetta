@@ -132,7 +132,7 @@ describe("swarm phase 2 acceptance", () => {
 		});
 		harnesses.push(harness);
 		await harness.session.prompt("Build it with three workers.");
-		await harness.until(() => ended && harness.latestView() === null, "the swarm to end", 45_000);
+		await harness.until(() => ended && harness.swarmEnded(), "the swarm to end", 45_000);
 
 		expect(await workspaceFile(harness, "alpha.txt")).toBe("8080\n");
 		expect(await workspaceFile(harness, "beta.txt")).toBe("beta\n");
@@ -368,7 +368,7 @@ describe("swarm phase 2 acceptance", () => {
 			expect(
 				await harness.session.invokeExtension(CODING_AGENT_SWARM_END, { choice: { kind: "discard-all" } }),
 			).toEqual({ ok: true });
-			await harness.until(() => harness.latestView() === null, "the swarm to end");
+			await harness.until(() => harness.swarmEnded(), "the swarm to end");
 			expect(await workspaceFile(harness, "alpha.txt")).toBeNull();
 			expect(await copiesHold(harness, "alpha.txt")).toBe(false);
 		});
@@ -383,7 +383,7 @@ describe("swarm phase 2 acceptance", () => {
 			).toEqual({
 				ok: true,
 			});
-			await harness.until(() => harness.latestView() === null, "the swarm to end");
+			await harness.until(() => harness.swarmEnded(), "the swarm to end");
 			expect(await workspaceFile(harness, "alpha.txt")).toBe("alpha");
 		});
 	});
@@ -492,7 +492,7 @@ describe("swarm phase 2 acceptance", () => {
 					choice: { kind: "per-worker", decisions: { alpha: "land", beta: "discard" } },
 				}),
 			).toEqual({ ok: true });
-			await harness.until(() => harness.latestView() === null, "the swarm to end");
+			await harness.until(() => harness.swarmEnded(), "the swarm to end");
 			expect(await workspaceFile(harness, "alpha.txt")).toBe("alpha");
 			expect(await workspaceFile(harness, "beta.txt")).toBeNull();
 		},

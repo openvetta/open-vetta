@@ -34,6 +34,7 @@ const VIEW: CodingAgentSwarmView = {
 	unlandedFileCount: 0,
 	lastPostSeq: 3,
 	landings: [],
+	earlierSwarms: [],
 };
 
 function fakeRuntime(options: { swarm: boolean; view?: CodingAgentSwarmView | null }) {

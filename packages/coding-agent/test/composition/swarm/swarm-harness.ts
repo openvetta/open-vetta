@@ -76,6 +76,8 @@ export interface SwarmHarness {
 	/** Resolves when `predicate` holds over the harness, checking after every event and every 20 ms. */
 	until(predicate: () => boolean, label: string, timeoutMs?: number): Promise<void>;
 	latestView(): CodingAgentSwarmView | null | undefined;
+	/** The latest view says the swarm has ended; an ended swarm's view stays available for review. */
+	swarmEnded(): boolean;
 	reopen(): Promise<void>;
 	dispose(): Promise<void>;
 }
@@ -225,6 +227,7 @@ export async function createSwarmHarness(options: SwarmHarnessOptions): Promise<
 			}
 		},
 		latestView: () => views.at(-1),
+		swarmEnded: () => views.at(-1)?.phase.kind === "ended",
 		async reopen() {
 			unsubscribe();
 			await harness.session.dispose();

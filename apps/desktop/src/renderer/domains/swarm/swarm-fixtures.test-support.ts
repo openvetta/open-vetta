@@ -46,6 +46,7 @@ export function swarmView(overrides: Partial<CodingAgentSwarmView> = {}): Coding
 		unlandedFileCount: 0,
 		lastPostSeq: 0,
 		landings: [],
+		earlierSwarms: [],
 		...overrides,
 	};
 }

@@ -45,6 +45,7 @@ export function swarmView(
 		unlandedFileCount: 0,
 		lastPostSeq: 0,
 		landings: [],
+		earlierSwarms: [],
 		...extra,
 	};
 }

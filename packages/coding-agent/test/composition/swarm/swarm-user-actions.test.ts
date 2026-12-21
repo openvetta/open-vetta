@@ -2,8 +2,10 @@ import { access, readdir } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
+	CODING_AGENT_SWARM_BOARD_PAGE,
 	CODING_AGENT_SWARM_DIRECT_MESSAGE,
 	CODING_AGENT_SWARM_END,
+	CODING_AGENT_SWARM_READ_EARLIER,
 	CODING_AGENT_SWARM_READ_VIEW,
 	CODING_AGENT_SWARM_RESUME_AFTER_RESTART,
 	type CodingAgentSwarmView,
@@ -304,5 +306,78 @@ describe("a direct message from the user to a worker", () => {
 		});
 		expect(result.ok).toBe(false);
 		expect(result.ok ? "" : result.error).toMatch(/paused/);
+	});
+});
+
+describe("an ended swarm", () => {
+	/** The coordinator spawns one read-only worker for each of the user's prompts, named in turn, and nothing else. */
+	function oneWorkerPerPrompt(names: readonly string[]) {
+		let spawned = 0;
+		return (call: ModelCall): ScriptedTurn => {
+			if (call.speaker.kind === "worker") return { text: `${call.speaker.name} idle` };
+			const last = lastMessage(call.context);
+			const prompted = last?.role === "user" && JSON.stringify(last.content).includes("PROMPT");
+			const name = names[spawned];
+			if (!prompted || !name) return { text: "Waiting." };
+			spawned++;
+			return {
+				toolCalls: [
+					{
+						id: `spawn-${name}`,
+						name: "swarm_spawn",
+						arguments: { workers: [{ name, kind: "readonly", brief: `Brief for ${name}.` }] },
+					},
+				],
+			};
+		};
+	}
+
+	it("stays readable as a final view, also after the session is reopened", { timeout: 30_000 }, async () => {
+		const harness = await createSwarmHarness({ script: oneWorkerPerPrompt(["alpha"]) });
+		harnesses.push(harness);
+		await harness.session.prompt("PROMPT go.");
+		await harness.until(() => member(harness, "alpha")?.state.kind === "idle", "the worker to stand by");
+		expect(await harness.session.invokeExtension(CODING_AGENT_SWARM_END, {})).toEqual({ ok: true });
+		await harness.until(() => harness.swarmEnded(), "the swarm to end");
+
+		const ended = await readView(harness);
+		expect(ended?.phase.kind).toBe("ended");
+		expect(ended?.members.map(({ name, state }) => [name, state.kind])).toEqual([["alpha", "retired"]]);
+
+		await harness.reopen();
+		const reopened = await readView(harness);
+		expect(reopened?.phase.kind).toBe("ended");
+		expect(reopened?.swarmId).toBe(ended?.swarmId);
+		const board = await harness.session.invokeExtension(CODING_AGENT_SWARM_BOARD_PAGE, {});
+		expect(board.posts.length).toBe(reopened?.lastPostSeq);
+	});
+
+	it("lists the swarms before the current one and reads each back whole", { timeout: 30_000 }, async () => {
+		const harness = await createSwarmHarness({ script: oneWorkerPerPrompt(["alpha", "beta"]) });
+		harnesses.push(harness);
+		await harness.session.prompt("PROMPT go.");
+		await harness.until(() => member(harness, "alpha")?.state.kind === "idle", "the first worker to stand by");
+		const first = await readView(harness);
+		await harness.session.invokeExtension(CODING_AGENT_SWARM_END, {});
+		await harness.until(() => harness.swarmEnded(), "the first swarm to end");
+
+		await harness.session.prompt("PROMPT again.");
+		await harness.until(() => member(harness, "beta")?.state.kind === "idle", "the second worker to stand by");
+		const second = await readView(harness);
+		expect(second?.swarmId).not.toBe(first?.swarmId);
+		expect(second?.members.map(({ name }) => name)).toEqual(["beta"]);
+		expect(second?.earlierSwarms.map(({ swarmId }) => swarmId)).toEqual([first?.swarmId]);
+
+		const record = await harness.session.invokeExtension(CODING_AGENT_SWARM_READ_EARLIER, {
+			swarmId: first?.swarmId ?? "",
+		});
+		expect(record?.view.phase.kind).toBe("ended");
+		expect(record?.view.members.map(({ name }) => name)).toEqual(["alpha"]);
+		expect(record?.posts.length).toBeGreaterThan(0);
+
+		// An earlier swarm survives a reopen: its records are in the conversation.
+		await harness.reopen();
+		const reopened = await readView(harness);
+		expect(reopened?.earlierSwarms.map(({ swarmId }) => swarmId)).toEqual([first?.swarmId]);
 	});
 });

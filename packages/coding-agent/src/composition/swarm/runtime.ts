@@ -52,8 +52,10 @@ import { SwarmBrowserProfiles } from "./swarm-browser-profiles.js";
 import { SwarmCrew } from "./swarm-crew.js";
 import type { SwarmKernelAccess } from "./swarm-kernel-access.js";
 import { SwarmLandings } from "./swarm-landings.js";
-import { SwarmRecordLog } from "./swarm-records.js";
+import { foldEarlierSwarms, SwarmRecordLog } from "./swarm-records.js";
 import type {
+	CodingAgentEarlierSwarm,
+	CodingAgentEarlierSwarmRecord,
 	CodingAgentSwarmActionResult,
 	CodingAgentSwarmEndChoice,
 	CodingAgentSwarmView,
@@ -76,7 +78,7 @@ import {
 	type SwarmSpawnToolInput,
 	type SwarmToolOutcome,
 } from "./swarm-tools.js";
-import { projectSwarmView, SwarmViewPublisher } from "./swarm-view.js";
+import { projectSwarmView, SwarmViewPublisher, summarizeEarlierSwarm } from "./swarm-view.js";
 import { describeMissingAgentProfile } from "./worker-profiles.js";
 
 export interface CodingAgentSwarmRuntimeOptions {
@@ -109,6 +111,8 @@ export interface CodingAgentSwarmRuntimeOptions {
  */
 export class CodingAgentSwarmRuntime implements RuntimeDocumentParticipant {
 	private state: SwarmState = EMPTY_SWARM_STATE;
+	/** Swarms this session ran before the current one, oldest first; kept for read-only review. */
+	private earlier: SwarmState[] = [];
 	private readonly log: SwarmRecordLog;
 	private readonly publisher: SwarmViewPublisher;
 	private readonly tools: readonly RuntimeToolDefinition[];
@@ -138,6 +142,7 @@ export class CodingAgentSwarmRuntime implements RuntimeDocumentParticipant {
 			delayMs: options.viewDelayMs,
 			costPauseLimit: this.ctx().limits.costPauseLimit,
 			readBrowserWaits: () => this.browserProfiles.waits(),
+			readEarlierSwarms: () => this.earlierSummaries(),
 		});
 		const kernel: SwarmKernelAccess = {
 			state: () => this.state,
@@ -190,7 +195,23 @@ export class CodingAgentSwarmRuntime implements RuntimeDocumentParticipant {
 	}
 
 	readView(): CodingAgentSwarmView | null {
-		return projectSwarmView(this.state, this.ctx().limits.costPauseLimit, this.browserProfiles.waits());
+		return projectSwarmView(
+			this.state,
+			this.ctx().limits.costPauseLimit,
+			this.browserProfiles.waits(),
+			this.earlierSummaries(),
+		);
+	}
+
+	/** An earlier swarm as it ended, with its whole board; null when this session never ran it. */
+	readEarlier(swarmId: string): CodingAgentEarlierSwarmRecord | null {
+		const state = this.earlier.find((candidate) => candidate.swarm?.id === swarmId);
+		const view = state ? projectSwarmView(state, null) : null;
+		return state && view ? { view, posts: state.posts } : null;
+	}
+
+	private earlierSummaries(): CodingAgentEarlierSwarm[] {
+		return this.earlier.flatMap((state) => summarizeEarlierSwarm(state) ?? []);
 	}
 
 	readBoard(query: BoardQuery): { readonly posts: readonly Post[]; readonly hasMore: boolean } {
@@ -225,7 +246,9 @@ export class CodingAgentSwarmRuntime implements RuntimeDocumentParticipant {
 
 	async initialize(document: ConversationDocument, context: RuntimeDocumentParticipantContext): Promise<void> {
 		this.log.bind(context);
-		this.state = foldSwarmEvents(this.log.read(document));
+		const events = this.log.read(document);
+		this.state = foldSwarmEvents(events);
+		this.earlier = foldEarlierSwarms(events, this.state.swarm?.id);
 		// Nothing runs after a restart: a live swarm pauses until the user decides.
 		this.apply(recoverAfterRestart(this.state, this.ctx()));
 		this.publisher.reset(this.state);
@@ -300,6 +323,10 @@ export class CodingAgentSwarmRuntime implements RuntimeDocumentParticipant {
 	 */
 	private apply(decision: SwarmDecision): Promise<void> {
 		if (this.disposed) return Promise.resolve();
+		// A new swarm replaces the ended one in the kernel's state; the ended one stays here for review.
+		if (this.state.swarm && decision.state.swarm && decision.state.swarm.id !== this.state.swarm.id) {
+			this.earlier.push(this.state);
+		}
 		this.state = decision.state;
 		if (decision.events.length === 0 && decision.wake.length === 0 && decision.interrupt.length === 0) {
 			return Promise.resolve();

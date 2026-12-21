@@ -45,6 +45,13 @@ export interface CodingAgentSwarmMemberView {
 	readonly spawnedAt: number;
 }
 
+/** A swarm this session ran before the current one; its view and board are read on demand. */
+export interface CodingAgentEarlierSwarm {
+	readonly swarmId: string;
+	readonly startedAt: number;
+	readonly endedAt: number;
+}
+
 export interface CodingAgentSwarmView {
 	readonly swarmId: string;
 	/** 派出第一个工蜂的工具调用 id；时间线把蜂群卡片挂在这次调用下。 */
@@ -63,9 +70,11 @@ export interface CodingAgentSwarmView {
 	/** 板上最新帖子序号；界面据此判断帖子增量是否连续，不连续就重新分页读取。 */
 	readonly lastPostSeq: number;
 	readonly landings: readonly Landing[];
+	/** 本会话更早跑过的蜂群，旧的在前；界面据此提供切换，按需读取。 */
+	readonly earlierSwarms: readonly CodingAgentEarlierSwarm[];
 }
 
-/** 蜂群状态变化时推送整份视图（不含帖子）；蜂群结束后推 null。 */
+/** 蜂群状态变化时推送整份视图（不含帖子）。结束后仍推送（phase 为 ended），只有会话没有过蜂群时才是 null。 */
 export const CODING_AGENT_SWARM_VIEW_OBSERVATION = defineSessionExtensionObservation<CodingAgentSwarmView | null>(
 	CODING_AGENT_SWARM_EXTENSION_ID,
 	"view",
@@ -81,6 +90,17 @@ export const CODING_AGENT_SWARM_READ_VIEW = defineSessionExtensionEndpoint<void,
 	CODING_AGENT_SWARM_EXTENSION_ID,
 	"read-view",
 );
+
+/** 更早一个蜂群的最终视图与全部帖子，只读回看用。 */
+export interface CodingAgentEarlierSwarmRecord {
+	readonly view: CodingAgentSwarmView;
+	readonly posts: readonly Post[];
+}
+
+export const CODING_AGENT_SWARM_READ_EARLIER = defineSessionExtensionEndpoint<
+	{ readonly swarmId: string },
+	CodingAgentEarlierSwarmRecord | null
+>(CODING_AGENT_SWARM_EXTENSION_ID, "read-earlier");
 
 export const CODING_AGENT_SWARM_BOARD_PAGE = defineSessionExtensionEndpoint<
 	BoardQuery,
@@ -150,7 +170,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-/** 宿主边界读取蜂群视图；undefined 表示不是这个观察，null 表示蜂群已结束。 */
+/** 宿主边界读取蜂群视图；undefined 表示不是这个观察，null 表示会话没有蜂群。 */
 export function readCodingAgentSwarmViewObservation(event: SessionEvent): CodingAgentSwarmView | null | undefined {
 	if (!isObservation(event, CODING_AGENT_SWARM_VIEW_OBSERVATION.event)) return undefined;
 	const payload = event.payload;

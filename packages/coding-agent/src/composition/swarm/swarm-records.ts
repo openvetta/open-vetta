@@ -1,5 +1,5 @@
 import type { ConversationDocument, RuntimeDocumentParticipantContext } from "@vetta/runtime-core";
-import type { SwarmEvent, SwarmEventType } from "@vetta/runtime-swarm";
+import { foldSwarmEvents, type SwarmEvent, type SwarmEventType, type SwarmState } from "@vetta/runtime-swarm";
 import { z } from "zod";
 
 /**
@@ -223,6 +223,24 @@ const SwarmEventSchema = z.discriminatedUnion("type", [
 ]);
 
 const RECORD_TYPES: ReadonlySet<string> = new Set(SWARM_RECORD_TYPES);
+
+/**
+ * The swarms before the current one, oldest first. The kernel's fold keeps only the latest swarm, so each
+ * earlier one is folded from its own records.
+ */
+export function foldEarlierSwarms(events: readonly SwarmEvent[], currentId: string | undefined): SwarmState[] {
+	const bySwarm = new Map<string, SwarmEvent[]>();
+	for (const event of events) {
+		if (event.swarmId === currentId) continue;
+		const group = bySwarm.get(event.swarmId);
+		if (group) group.push(event);
+		else bySwarm.set(event.swarmId, [event]);
+	}
+	return [...bySwarm.values()]
+		.map((group) => foldSwarmEvents(group))
+		.filter((state) => state.swarm !== undefined)
+		.sort((a, b) => (a.swarm?.startedAt ?? 0) - (b.swarm?.startedAt ?? 0));
+}
 
 /** A record as the kernel reads it, or the reason it was rejected. */
 export function parseSwarmRecord(

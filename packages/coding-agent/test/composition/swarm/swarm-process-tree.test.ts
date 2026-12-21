@@ -155,7 +155,7 @@ describe("a worker's processes", () => {
 		requestRemoval();
 		await harness.session.prompt("Retire @alpha.");
 		await harness.until(
-			() => member(harness, "alpha")?.state.kind === "retired" || harness.latestView() === null,
+			() => member(harness, "alpha")?.state.kind === "retired" || harness.swarmEnded(),
 			"the retirement",
 		);
 		await harness.until(() => pids.every((pid) => !alive(pid)), "every process to end", 10_000);
