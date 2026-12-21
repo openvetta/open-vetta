@@ -16,7 +16,7 @@ import {
 import type { HelperPermissions } from "../../shared/onboarding-ipc.js";
 import { readDesktopConfig } from "../ipc/fs.js";
 import { getAppLogger } from "../logger.js";
-import { getMainWindow, showMainWindow } from "../window-manager.js";
+import { getMainWindow, showMainWindow, waitForMainWindowRendererReady } from "../window-manager.js";
 import { clearHelperQuarantine, resolveAppshotHelperBinary } from "./helper-resolver.js";
 
 export type { HelperPermissions };
@@ -106,6 +106,17 @@ function sendToMainWindow(channel: string, payload: unknown): void {
 function sendCaptureError(reason: AppshotCaptureErrorReason): void {
 	const payload: AppshotCaptureErrorPayload = { reason };
 	sendToMainWindow(APPSHOT_CHANNELS.CAPTURE_ERROR, payload);
+}
+
+function sendAfterMainWindowReveal(channel: string, payload: unknown): void {
+	const win = showMainWindow();
+	void waitForMainWindowRendererReady().then(() => {
+		if (!win.isDestroyed()) win.webContents.send(channel, payload);
+	});
+}
+
+function sendCaptureErrorAfterReveal(reason: AppshotCaptureErrorReason): void {
+	sendAfterMainWindowReveal(APPSHOT_CHANNELS.CAPTURE_ERROR, { reason } satisfies AppshotCaptureErrorPayload);
 }
 
 /** spawn helper 并解析其 stdout JSON；超时/非 JSON 输出按异常抛出。 */
@@ -261,8 +272,7 @@ async function doCapture(): Promise<void> {
 
 	const permissions = await checkHelperPermissions();
 	if (!permissions.accessibility && !permissions.screenRecording) {
-		showMainWindow();
-		sendCaptureError("no-permission");
+		sendCaptureErrorAfterReveal("no-permission");
 		return;
 	}
 
@@ -352,8 +362,5 @@ function emitCaptured(payload: AppshotCapturedPayload): void {
 		});
 	}
 
-	const win = showMainWindow();
-	if (!win.isDestroyed()) {
-		win.webContents.send(APPSHOT_CHANNELS.CAPTURED, payload);
-	}
+	sendAfterMainWindowReveal(APPSHOT_CHANNELS.CAPTURED, payload);
 }

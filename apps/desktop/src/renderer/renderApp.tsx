@@ -6,6 +6,7 @@ import { I18nextProvider } from "react-i18next";
 import { PluginFilePreviewProvider } from "./domains/plugins/components/PluginFilePreviewProvider";
 import { PluginMarkdownProvider } from "./domains/plugins/components/PluginMarkdownProvider";
 import { initializeHostedRoutes } from "./initialize-hosted-routes";
+import { installRendererSuspendGuard } from "./shared/lib/renderer-suspend-guard";
 import { router } from "./router";
 import { ensureI18nReady, i18n, initI18n, isLocaleBundleLoaded, readInitialLanguage } from "./shared/i18n";
 import { desktopThemeHost } from "./shared/theme/desktopThemeHost";
@@ -21,6 +22,7 @@ const initialI18nPromise = ensureI18nReady();
 function mountApp(root: Root): void {
 	initI18n();
 	initializeHostedRoutes();
+	installRendererSuspendGuard();
 
 	root.render(
 		<StrictMode>

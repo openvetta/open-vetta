@@ -13,6 +13,9 @@ export function ActionApprovalCenter(): null {
 		const disposeTimeout = window.vetta.actionApproval.onTimeout((event) => {
 			autoReject(event.approvalId);
 		});
+		// 等本次提交的所有被动副作用跑完再通知主进程：重新加载后的主进程事件
+		// （审批、通知跳转、截图结果）只会在渲染端挂好监听器后再发送。
+		queueMicrotask(() => window.vetta?.appLifecycle?.reportRendererIpcReady?.());
 		return () => {
 			disposeRequest();
 			disposeTimeout();

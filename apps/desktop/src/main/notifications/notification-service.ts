@@ -4,7 +4,7 @@ import type { NotificationEventType } from "../../shared/notification-preference
 import { mainT } from "../i18n/index.js";
 import { readConfigSync } from "../ipc/fs.js";
 import { PANE_URLS } from "../ipc/permission-panes.js";
-import { getMainWindow, iconPath, showMainWindow } from "../window-manager.js";
+import { getMainWindow, iconPath, showMainWindow, waitForMainWindowRendererReady } from "../window-manager.js";
 import { createElectronDockBadgeHost, type DockAttentionKind, DockAttentionTracker } from "./dock-attention-badge.js";
 import { decideNotificationDelivery } from "./notification-policy.js";
 
@@ -260,9 +260,11 @@ export async function notify(n: AppNotification): Promise<void> {
 			return;
 		}
 		showMainWindow();
-		if (webContents && !webContents.isDestroyed()) {
-			webContents.send(NOTIFICATION_NAVIGATE_CHANNEL, desc.navigate);
-		}
+		void waitForMainWindowRendererReady().then(() => {
+			if (webContents && !webContents.isDestroyed()) {
+				webContents.send(NOTIFICATION_NAVIGATE_CHANNEL, desc.navigate);
+			}
+		});
 	});
 	notification.on("close", () => {
 		if (activeNotifications.get(desc.coalesceKey) === notification) {
