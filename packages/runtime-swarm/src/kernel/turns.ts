@@ -148,6 +148,25 @@ export function completeTurn(state: SwarmState, end: TurnEnd, ctx: SwarmContext)
 	return tx.decision();
 }
 
+/**
+ * A copy's content was measured outside its owner's turn end: a verifier ran something in it, or a
+ * landing is about to read it. New content voids every verdict given so far, including one posted
+ * in the same turn that changed it.
+ */
+export function recordCopyContent(
+	state: SwarmState,
+	input: { readonly member: MemberName; readonly hash: string },
+	ctx: SwarmContext,
+): SwarmDecision {
+	const tx = new SwarmTx(state, ctx);
+	const member = state.members.get(input.member);
+	const copy = member?.workingCopy;
+	if (member && copy?.kind === "copy" && copy.version.hash !== input.hash && member.activity.kind !== "retired") {
+		recordCopyHash(tx, member.name, input.hash);
+	}
+	return tx.decision();
+}
+
 /** The copy reached new content; any verdict a verifier gave on older content no longer counts. */
 function recordCopyHash(tx: SwarmTx, name: MemberName, hash: string): void {
 	const sinceSeq = lastSeq(tx.state);

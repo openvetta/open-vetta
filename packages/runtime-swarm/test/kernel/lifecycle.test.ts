@@ -13,6 +13,7 @@ import {
 	pauseSwarm,
 	prepareLanding,
 	prepareRemoval,
+	recordCopyContent,
 	recordDiscardRestored,
 	recordLandingOutcome,
 	recordLandingUndone,
@@ -252,6 +253,32 @@ describe("landing records", () => {
 		h.end("ui", "changed again", { copyHash: "v2" });
 		land(h, "landing-2");
 		expect(h.state.landings.get("landing-2")).toMatchObject({ verified: false });
+	});
+
+	it("voids a verdict when the copy changes outside its owner's turn, as when the verifier edits it", () => {
+		const h = withChanges();
+		finishWithChanges(h, "v1");
+		h.begin("coordinator");
+		h.spawn(verifier("check"));
+		h.end("coordinator");
+		h.begin("check");
+		h.end("check", "@ui looks good, tests pass");
+		// Measured after the verifier's turn: it left the copy different from what it judged.
+		h.apply(recordCopyContent(h.state, { member: ui, hash: "v1-touched-by-check" }, h.ctx));
+		land(h);
+		expect(h.state.landings.get("landing-1")).toMatchObject({ verified: false });
+
+		// The same content measured again changes nothing; a fresh verdict counts again.
+		const again = recordCopyContent(h.state, { member: ui, hash: "after-landing" }, h.ctx);
+		expect(again.events).toEqual([]);
+		h.post("coordinator", ["ui"], "question", "one more change");
+		h.begin("ui");
+		h.end("ui", "changed again", { copyHash: "v2" });
+		h.post("coordinator", ["check"], "question", "check again");
+		h.begin("check");
+		h.end("check", "@ui still good");
+		land(h, "landing-2");
+		expect(h.state.landings.get("landing-2")).toMatchObject({ verified: true });
 	});
 
 	it("makes undone changes wait to land again", () => {

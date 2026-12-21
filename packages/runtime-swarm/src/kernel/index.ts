@@ -48,4 +48,12 @@ export {
 } from "./spawn.js";
 export { checkStuck } from "./supervision.js";
 export type { SwarmDecision, SwarmResult } from "./transaction.js";
-export { beginTurn, completeTurn, failTurn, finishWaiting, type TurnEnd, type TurnStart } from "./turns.js";
+export {
+	beginTurn,
+	completeTurn,
+	failTurn,
+	finishWaiting,
+	recordCopyContent,
+	type TurnEnd,
+	type TurnStart,
+} from "./turns.js";
