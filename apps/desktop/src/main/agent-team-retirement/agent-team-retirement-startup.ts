@@ -4,6 +4,7 @@ import { getAppLogger } from "../logger.js";
 import { mutateTasks } from "../scheduler/task-storage.js";
 import { retireAgentProfiles } from "./agent-profile-retirement.js";
 import { retireAgentTeams } from "./agent-team-retirement.js";
+import { registerRetiredSkills } from "./retired-skill-registration.js";
 import { markRetiredTeamSkillsAsSwarm } from "./team-skill-swarm-marking.js";
 
 const log = getAppLogger("agent-team-retirement");
@@ -12,7 +13,8 @@ let retired: Promise<void> | undefined;
 
 /**
  * Runs the one-time retirement of agent profiles (ADR-0186) and Agent Teams (ADR-0184), then marks the Team
- * skills as swarm skills (ADR-0187), once per process; every caller gets the same promise.
+ * skills as swarm skills (ADR-0187) and registers the converted skills for the abilities page, once per
+ * process; every caller gets the same promise.
  *
  * Conversation listing and opening wait on it, so a member record is never listed before it is archived and a
  * team conversation is never opened at the path it is about to leave.
@@ -47,6 +49,15 @@ async function retire(): Promise<void> {
 	} catch (error) {
 		// Nothing is recorded until every skill is done, so the next launch tries again.
 		log.error("marking retired team skills as swarm skills failed", { error: errorMessage(error) });
+	}
+	try {
+		// Loaded lazily: conversation listing imports this module and must not pull in the skill service and the
+		// plugin catalog behind it.
+		const { registerCustomSkill } = await import("../skills/skill-service.js");
+		const registered = await registerRetiredSkills(vettaHome, registerCustomSkill);
+		if (registered.length > 0) log.info("retired skills registered", { skills: registered });
+	} catch (error) {
+		log.error("registering retired skills failed", { error: errorMessage(error) });
 	}
 }
 

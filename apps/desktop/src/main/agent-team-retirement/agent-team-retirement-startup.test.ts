@@ -15,6 +15,11 @@ const markRetiredTeamSkillsAsSwarm = vi.fn(async (vettaHome: string) => {
 	return [];
 });
 
+const registerRetiredSkills = vi.fn(async (vettaHome: string) => {
+	steps.push(`register skills ${vettaHome}`);
+	return [];
+});
+
 vi.mock("@vetta/action-rpc", () => ({ getVettaHomePath: () => "/home/.vetta" }));
 vi.mock("../i18n/index.js", () => ({ getAppLanguage: () => "zh" }));
 vi.mock("../logger.js", () => ({ getAppLogger: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn() }) }));
@@ -22,6 +27,8 @@ vi.mock("../scheduler/task-storage.js", () => ({ mutateTasks: vi.fn() }));
 vi.mock("./agent-profile-retirement.js", () => ({ retireAgentProfiles }));
 vi.mock("./agent-team-retirement.js", () => ({ retireAgentTeams }));
 vi.mock("./team-skill-swarm-marking.js", () => ({ markRetiredTeamSkillsAsSwarm }));
+vi.mock("./retired-skill-registration.js", () => ({ registerRetiredSkills }));
+vi.mock("../skills/skill-service.js", () => ({ registerCustomSkill: vi.fn() }));
 
 async function loadStartup() {
 	vi.resetModules();
@@ -42,6 +49,7 @@ describe("whenLegacyAgentDataRetired", () => {
 			"retire profiles /home/.vetta",
 			"retire teams /home/.vetta in zh",
 			"mark team skills /home/.vetta",
+			"register skills /home/.vetta",
 		]);
 	});
 

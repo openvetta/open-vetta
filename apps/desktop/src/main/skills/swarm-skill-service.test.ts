@@ -54,7 +54,7 @@ vi.mock("../agent-runtime/resource-runtime.js", async () => {
 });
 
 const service = await import("./swarm-skill-service.js");
-const { getDesktopSkillService, readSkillsManifest } = await import("./skill-service.js");
+const { getDesktopSkillService, readSkillsManifest, registerCustomSkill } = await import("./skill-service.js");
 
 function skillFile(name: string): string {
 	return join(home, "skills", name, "SKILL.md");
@@ -224,5 +224,22 @@ describe("swarm skill service", () => {
 			"[SWARM_SKILL_INVALID]",
 		);
 		expect(existsSync(join(home, "skills", "relay"))).toBe(false);
+	});
+});
+
+describe("registerCustomSkill", () => {
+	it("records an unregistered skill in the user directory as the user's own, once", async () => {
+		writeUserSkill("team-dev", "---\nname: team-dev\ndescription: Dev Team\n---\n\nRun it.\n");
+
+		expect(registerCustomSkill({ name: "team-dev", description: "Dev Team", alias: "开发团队" })).toBe(true);
+		getDesktopSkillService().setEnabled("team-dev", false);
+
+		expect(registerCustomSkill({ name: "team-dev", description: "Changed" })).toBe(false);
+		expect(readSkillsManifest()["team-dev"]).toMatchObject({
+			source: "custom",
+			enabled: false,
+			alias: "开发团队",
+			description: "Dev Team",
+		});
 	});
 });

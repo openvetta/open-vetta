@@ -134,6 +134,27 @@ export function writeSkillsManifest(manifest: Record<string, InstalledSkill>): v
 	writeFileSync(manifestPath, JSON.stringify(manifest, null, 2), "utf-8");
 }
 
+/**
+ * 把已经写在用户技能目录、却没登记的技能登记为自建技能，能力页才列得出、能启停与删除（迁移写出的技能用）。
+ * 已登记的不动；返回是否新登记。
+ */
+export function registerCustomSkill(skill: { name: string; description: string; alias?: string }): boolean {
+	const manifest = readSkillsManifest();
+	if (manifest[skill.name]) return false;
+	manifest[skill.name] = {
+		name: skill.name,
+		version: "1.0.0",
+		installedAt: new Date().toISOString(),
+		source: "custom",
+		enabled: true,
+		type: "skill",
+		description: skill.description,
+		...(skill.alias ? { alias: skill.alias } : {}),
+	};
+	writeSkillsManifest(manifest);
+	return true;
+}
+
 export function ensureDirWritable(dir: string): void {
 	if (!existsSync(dir)) return;
 	try {
