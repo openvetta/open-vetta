@@ -4,6 +4,8 @@ import { source } from "@/lib/source";
 
 export const revalidate = false;
 
+const EDGE_CACHE_CONTROL = "public, s-maxage=600, stale-while-revalidate=3600";
+
 interface RouteContext {
 	params: Promise<{ slug?: string[] }>;
 }
@@ -21,6 +23,9 @@ export async function GET(request: Request, context: RouteContext): Promise<Resp
 	}
 
 	return new Response(await getLLMText(page), {
-		headers: { "Content-Type": "text/markdown; charset=utf-8" },
+		headers: {
+			"Content-Type": "text/markdown; charset=utf-8",
+			"Cache-Control": EDGE_CACHE_CONTROL,
+		},
 	});
 }

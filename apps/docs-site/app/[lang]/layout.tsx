@@ -26,6 +26,9 @@ export default async function RootLayout({ params, children }: { params: Promise
 			className={cn(displaySerif.variable, "scroll-smooth border-t-2 border-vetta-coral")}
 			suppressHydrationWarning
 		>
+			<head>
+				<link rel="alternate" type="text/markdown" href="/llms.txt" title="LLMs Index" />
+			</head>
 			<body className="flex min-h-screen flex-col bg-fd-background text-fd-foreground">
 				{children}
 				<Analytics />
