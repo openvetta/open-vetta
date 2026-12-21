@@ -131,7 +131,6 @@ function mergeAgentItem(current: AgentItem, durable: AgentItem, running: boolean
 	);
 	return {
 		...durable,
-		...(current.toolCallPresentations ? { toolCallPresentations: current.toolCallPresentations } : {}),
 		phase: current.phase,
 		text: durable.text || current.text,
 		blocks: liveErrors.length > 0 ? [...blocks, ...liveErrors] : blocks,

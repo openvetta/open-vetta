@@ -159,7 +159,7 @@ describe("codemode 调用归入工具组", () => {
 		const write = tool("write");
 		const blocks: ContentBlock[] = [read, grep, codemode, edit, write, text("结论")];
 
-		const segments = groupBlocks(blocks, new Set(), standaloneToolCallIdsOf(blocks, new Set()));
+		const segments = groupBlocks(blocks, new Set(), standaloneToolCallIdsOf(blocks));
 		expect(segments.map((segment) => segment.type)).toEqual(["tool_group", "single"]);
 		expect(segments[0]).toEqual({ type: "tool_group", blocks: [read, grep, codemode, edit, write] });
 
@@ -174,7 +174,7 @@ describe("codemode 调用归入工具组", () => {
 		const grep = tool("grep");
 		const blocks: ContentBlock[] = [read, spawn, grep, text("派好了")];
 
-		const segments = groupBlocks(blocks, new Set(), standaloneToolCallIdsOf(blocks, new Set()));
+		const segments = groupBlocks(blocks, new Set(), standaloneToolCallIdsOf(blocks));
 
 		expect(segments).toEqual([
 			{ type: "single", block: read },

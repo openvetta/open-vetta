@@ -1,4 +1,4 @@
-import type { SessionContextMenuSession } from "@shared/store/atoms";
+import type { SessionInfo } from "@shared/store/atoms";
 import { SessionContextMenuView } from "@vetta-org/theme-ui/project/SessionContextMenuView";
 import { createPortal } from "react-dom";
 import { useSessionContextMenuModel } from "../hooks/useSessionContextMenuModel";
@@ -8,12 +8,12 @@ import { useMoveSpaceMenu } from "../hooks/useMoveSpaceMenu";
 interface SessionContextMenuProps {
 	x: number;
 	y: number;
-	session: SessionContextMenuSession;
+	session: SessionInfo;
 	allowMutations: boolean;
 	canTag: boolean;
 	independent?: boolean;
 	onClose: () => void;
-	onDelete: (session: SessionContextMenuSession) => void;
+	onDelete: (session: SessionInfo) => void;
 }
 
 export function SessionContextMenu({
@@ -29,7 +29,7 @@ export function SessionContextMenu({
 	const model = useSessionContextMenuModel(session, allowMutations, canTag, onClose, onDelete);
 	const move = useMoveSpaceMenu(
 		independent && !model.archived
-			? { kind: "conversation", key: "teamSessionId" in session ? session.teamSessionId : session.path }
+			? { kind: "conversation", key: session.path }
 			: undefined,
 		onClose,
 	);

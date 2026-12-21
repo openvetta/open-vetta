@@ -10,7 +10,6 @@ import type { SidebarConversationOrigin } from "../../../../services/sidebar-fla
 
 interface DefaultConversationSectionProps {
 	activeSessionPath: string;
-	activeTeamSessionId: string;
 	className?: string;
 	defaultConversationFilter: DefaultConversationFilter;
 	/** 标题行上额外的操作（如平铺时的「添加项目」）。 */
@@ -52,7 +51,6 @@ export function DefaultConversationSection(
 			list={
 				<DefaultSessionList
 					activeSessionPath={props.activeSessionPath}
-					activeTeamSessionId={props.activeTeamSessionId}
 					className={cn("project-list-containment -mx-1.5 px-1.5", props.listClassName)}
 					cwd={props.sessionsCwd || props.project.cwd}
 					filter={props.defaultConversationFilter}

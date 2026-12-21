@@ -97,7 +97,6 @@ function renderPage(worktree: NewSessionWorktreeModel): void {
 			projectTakenNames={[]}
 			targetKey={null}
 			onSelectTarget={vi.fn()}
-			teamComposer={{ model: null, actions: null }}
 			contextBlock={{ contexts: [], renderContext: () => null } as unknown as NewSessionContextBlockModel}
 			subtitle=""
 			worktree={worktree}

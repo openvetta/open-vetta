@@ -35,9 +35,6 @@ const useProjectsMock = vi.fn();
 vi.mock("../../../../hooks/useProjects", () => ({
 	useProjects: () => useProjectsMock(),
 }));
-vi.mock("../../../../hooks/useTeamSidebarConversations", () => ({
-	useTeamSidebarConversations: () => ({ conversations: [], loading: false }),
-}));
 
 const { useProjectsPanelModel } = await import("./useProjectsPanelModel.js");
 
@@ -143,58 +140,12 @@ describe("useProjectsPanelModel.selectSession", () => {
 		expect(onOpenSession).toHaveBeenCalledWith(cwd, "s1");
 	});
 
-	it("Team 会话直接进入 Team 路由，不走普通会话恢复", async () => {
-		const cwd = "/repo/a";
-		const paint = deferred<"painted">();
-		waitForCommittedPaintSpy.mockReturnValueOnce(paint.promise);
-		useProjectsMock.mockReturnValue(projectsState(new Map()));
-		const onOpenSession = vi.fn().mockResolvedValue(undefined);
-		const { result } = renderHook(() => useProjectsPanelModel({ onOpenSession }));
-
-		act(() => {
-			result.current.actions.selectSession(cwd, {
-				kind: "agent-team",
-				id: "team-session-1",
-				path: "/team/session.jsonl",
-				cwd: "/team/workspace",
-				firstMessage: "Ship it",
-				modifiedAt: 1,
-				teamId: "team-1",
-				teamSessionId: "team-session-1",
-				memberAvatarUrls: ["/master.webp", "/executor.webp"],
-				sessionTitle: "Ship it",
-			});
-		});
-
-		expect(result.current.activeTeamSessionId).toBe("team-session-1");
-		expect(result.current.activeSessionPath).toBe("");
-		expect(onOpenSession).not.toHaveBeenCalled();
-		expect(navigateSpy).not.toHaveBeenCalled();
-
-		await act(async () => {
-			paint.resolve("painted");
-			await paint.promise;
-			await Promise.resolve();
-		});
-
-		expect(navigateSpy).toHaveBeenCalledWith({
-			to: "/agent-teams/$teamId/sessions/$sessionId",
-			params: { teamId: "team-1", sessionId: "team-session-1" },
-		});
-	});
-
 	it("点击普通会话时先切换高亮，首帧绘制后才开始恢复内容", async () => {
 		const cwd = "/repo/a";
 		const target = makeSession("s1", cwd);
 		const paint = deferred<"painted">();
 		const opened = deferred<void>();
 		waitForCommittedPaintSpy.mockReturnValueOnce(paint.promise);
-		routeMatches = [
-			{
-				pathname: "/agent-teams/team-old/sessions/team-session-old",
-				params: { sessionId: "team-session-old" },
-			},
-		];
 		useProjectsMock.mockReturnValue(projectsState(new Map([[cwd, [target]]])));
 		const onOpenSession = vi.fn().mockReturnValue(opened.promise);
 		const { result } = renderHook(() => useProjectsPanelModel({ onOpenSession }));
@@ -204,7 +155,6 @@ describe("useProjectsPanelModel.selectSession", () => {
 		});
 
 		expect(result.current.activeSessionPath).toBe("s1");
-		expect(result.current.activeTeamSessionId).toBe("");
 		expect(waitForCommittedPaintSpy).toHaveBeenCalledWith({ timeoutMs: null });
 		expect(onOpenSession).not.toHaveBeenCalled();
 
@@ -218,7 +168,6 @@ describe("useProjectsPanelModel.selectSession", () => {
 		// `openSession` may spend time before its canonical pending/active state reaches
 		// this tree. The click-owned selection must not be released in that gap.
 		expect(result.current.activeSessionPath).toBe("s1");
-		expect(result.current.activeTeamSessionId).toBe("");
 
 		await act(async () => {
 			getDefaultStore().set(activeSessionAtom, { cwd, sessionPath: "s1", runtimeId: "runtime-s1" });
@@ -294,30 +243,6 @@ describe("useProjectsPanelModel.selectSession", () => {
 		expect(result.current.activeSessionPath).toBe("canonical");
 	});
 
-	it("旧普通会话待打开时切换 Team，会一直高亮目标 Team 会话", async () => {
-		const cwd = "/repo/a";
-		useProjectsMock.mockReturnValue(projectsState(new Map()));
-		getDefaultStore().set(activeSessionAtom, { cwd, sessionPath: "old", runtimeId: "runtime-old" });
-		getDefaultStore().set(pendingSessionOpenAtom, { cwd, sessionPath: "old", interactionId: "old-open" });
-		const { result, rerender } = renderHook(() =>
-			useProjectsPanelModel({ onOpenSession: vi.fn().mockResolvedValue(undefined) }),
-		);
-		act(() => result.current.actions.selectSession(cwd, {
-			kind: "agent-team", id: "next", path: "/team/next.jsonl", cwd,
-			firstMessage: "Next", modifiedAt: 2, teamId: "team-1", teamSessionId: "next",
-			memberAvatarUrls: [], sessionTitle: "Next",
-		}));
-		expect(result.current.activeTeamSessionId).toBe("next");
-		await act(async () => Promise.resolve());
-		routeMatches = [{ pathname: "/agent-teams/team-1/sessions/next", params: { sessionId: "next" } }];
-		rerender();
-		expect(result.current.activeTeamSessionId).toBe("next");
-		expect(result.current.activeSessionPath).toBe("");
-		act(() => getDefaultStore().set(pendingSessionOpenAtom, null));
-		expect(result.current.activeTeamSessionId).toBe("next");
-		expect(result.current.activeSessionPath).toBe("");
-	});
-
 	it("打开会话失败后清除临时高亮", async () => {
 		const cwd = "/repo/a";
 		useProjectsMock.mockReturnValue(projectsState(new Map([[cwd, [makeSession("next", cwd)]]])));
@@ -331,30 +256,6 @@ describe("useProjectsPanelModel.selectSession", () => {
 			await Promise.resolve();
 		});
 		expect(result.current.activeSessionPath).toBe("");
-	});
-
-	it("Team 跳转先结束而路由稍后提交时，高亮不会退回旧会话", async () => {
-		const paint = deferred<"painted">();
-		waitForCommittedPaintSpy.mockReturnValueOnce(paint.promise);
-		routeMatches = [{ pathname: "/agent-teams/team-1/sessions/old", params: { sessionId: "old" } }];
-		useProjectsMock.mockReturnValue(projectsState(new Map()));
-		const { result, rerender } = renderHook(() =>
-			useProjectsPanelModel({ onOpenSession: vi.fn().mockResolvedValue(undefined) }),
-		);
-		act(() => result.current.actions.selectSession("/repo/a", {
-			kind: "agent-team", id: "next", path: "/team/next.jsonl", cwd: "/repo/a",
-			firstMessage: "Next", modifiedAt: 2, teamId: "team-1", teamSessionId: "next",
-			memberAvatarUrls: [], sessionTitle: "Next",
-		}));
-		await act(async () => {
-			paint.resolve("painted");
-			await paint.promise;
-			await Promise.resolve();
-		});
-		expect(result.current.activeTeamSessionId).toBe("next");
-		routeMatches = [{ pathname: "/agent-teams/team-1/sessions/next", params: { sessionId: "next" } }];
-		rerender();
-		expect(result.current.activeTeamSessionId).toBe("next");
 	});
 
 	it("点击下方对话区域的会话时同样立即切换高亮", async () => {

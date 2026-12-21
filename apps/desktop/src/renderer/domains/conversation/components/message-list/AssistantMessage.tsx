@@ -19,7 +19,6 @@ interface AssistantMessageProps {
 	isStreaming: boolean;
 	isTailMessage: boolean;
 	message: ChatAgentMessageViewModel;
-	onTeamMemberOpen?: (memberId: string) => void;
 	pendingLabel?: string;
 	participant?: ConversationParticipantViewModel;
 	sessionUsages?: readonly Usage[];
@@ -34,7 +33,6 @@ export const AssistantMessage = memo(function AssistantMessage({
 	isTailMessage,
 	isStreaming,
 	pendingLabel,
-	onTeamMemberOpen,
 	exportMode = false,
 	participant,
 	sessionUsages,
@@ -49,7 +47,6 @@ export const AssistantMessage = memo(function AssistantMessage({
 				...(pendingLabel ? { pendingLabel } : {}),
 				...(participant ? { participant } : {}),
 				...(sessionUsages ? { sessionUsages } : {}),
-				...(onTeamMemberOpen ? { openTeamMember: onTeamMemberOpen } : {}),
 			}}
 		>
 			<AgentMessageBody />

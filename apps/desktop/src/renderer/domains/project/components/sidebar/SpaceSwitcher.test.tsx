@@ -43,7 +43,6 @@ beforeEach(() => {
 			set: async () => {},
 			onShortcutsChanged: subscribe,
 		},
-		agentTeams: { listSessions: async () => [] },
 		session: { listSessions: async () => [] },
 	});
 });

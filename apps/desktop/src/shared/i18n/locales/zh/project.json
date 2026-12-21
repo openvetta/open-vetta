@@ -168,17 +168,11 @@
 			"emptyTagDescription": "可以从会话右键菜单为它打上这个标签",
 			"emptyClawDescription": "通过微信、飞书等渠道与 Claw 对话后，记录会出现在这里"
 		},
-		"teams": {
-			"title": "团队",
-			"new": "新建团队",
-			"empty": "还没有团队，点击创建"
-		},
 		"archived": {
 			"title": "已归档"
 		},
 		"session": {
-			"forkedTooltip": "由其他会话分叉而来",
-			"untitledTeam": "新团队会话"
+			"forkedTooltip": "由其他会话分叉而来"
 		},
 		"dialogs": {
 			"deleteSessionTitle": "确认删除会话",
@@ -211,7 +205,6 @@
 	},
 	"filterTabs": {
 		"conversation": "对话",
-		"team": "团队",
 		"claw": "Claw"
 	},
 	"actions": {

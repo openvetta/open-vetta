@@ -27,8 +27,6 @@ export interface SpaceActivityInput {
 	readonly projectCwds: readonly string[];
 	/** 默认对话目录；它的会话在侧栏里独立成段，不隶属任何项目。 */
 	readonly defaultCwd: string;
-	/** 会话路径 → 所属工作空间（团队会话按 placement 解析，调用方先算好）。 */
-	readonly spaceByPath?: ReadonlyMap<string, string>;
 	/** 会话路径 → cwd。侧栏已加载的会话用它兜底，覆盖主进程没给 cwd 的情况。 */
 	readonly cwdByPath?: ReadonlyMap<string, string>;
 }
@@ -44,7 +42,6 @@ export function summarizeSpaceActivity({
 	spaces,
 	projectCwds,
 	defaultCwd,
-	spaceByPath,
 	cwdByPath,
 }: SpaceActivityInput): Map<string, SpaceActivity> {
 	const summary = new Map<string, { running: number; waiting: number }>();
@@ -54,7 +51,6 @@ export function summarizeSpaceActivity({
 			spaces,
 			projectCwds,
 			defaultCwd,
-			spaceByPath,
 			cwdByPath,
 		});
 		const current = summary.get(spaceId) ?? { running: 0, waiting: 0 };
@@ -71,9 +67,6 @@ function resolveSpaceOfSession(
 	explicitCwd: string | undefined,
 	context: Omit<SpaceActivityInput, "activity">,
 ): string {
-	const explicitSpace = context.spaceByPath?.get(sessionPath);
-	if (explicitSpace) return explicitSpace;
-
 	const memberSpace = Object.hasOwn(context.spaces.conversations, sessionPath)
 		? context.spaces.conversations[sessionPath]
 		: undefined;

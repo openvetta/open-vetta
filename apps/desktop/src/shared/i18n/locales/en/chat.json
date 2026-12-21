@@ -980,7 +980,6 @@
 		"greetingTitle": "Hi, {{nickname}}",
 		"subtitle": "Just say the word and I'm on it.",
 		"defaultContext": "General conversation",
-		"teamNewWorkspaceContext": "New workspace",
 		"projectContext": "Project · {{name}}",
 		"mario": {
 			"hit": "Bump out the mushroom",
@@ -1011,7 +1010,6 @@
 			"agentInvalid": "This agent is no longer available. Choose another one.",
 			"retry": "Retry",
 			"memberCount": "{{count}} members",
-			"groupTeams": "Teams",
 			"groupAgents": "Agents",
 			"pick": "Switch agent",
 			"pickTitle": "Pick a team or a single agent for this task",

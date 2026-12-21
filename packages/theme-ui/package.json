@@ -513,10 +513,6 @@
 			"types": "./src/chat/SkillPromptAreaView.tsx",
 			"import": "./src/chat/SkillPromptAreaView.tsx"
 		},
-		"./chat/TeamMemberReplyCardView": {
-			"types": "./src/chat/TeamMemberReplyCardView.tsx",
-			"import": "./src/chat/TeamMemberReplyCardView.tsx"
-		},
 		"./chat/ThinkingBlockView": {
 			"types": "./src/chat/ThinkingBlockView.tsx",
 			"import": "./src/chat/ThinkingBlockView.tsx"

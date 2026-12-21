@@ -25,7 +25,6 @@ describe("worktree sessions in a project's sidebar group", () => {
 			() =>
 				useProjectGroupModel({
 					activeSessionPath: "",
-					activeTeamSessionId: "",
 					isExpanded: true,
 					onCollapse: noop,
 					onExpand: noop,

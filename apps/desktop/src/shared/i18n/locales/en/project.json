@@ -168,17 +168,11 @@
 			"emptyTagDescription": "Tag a conversation from its context menu",
 			"emptyClawDescription": "Chat with Claw via WeChat, Feishu, and other channels to see records here"
 		},
-		"teams": {
-			"title": "Teams",
-			"new": "New team",
-			"empty": "No teams yet; click to create one"
-		},
 		"archived": {
 			"title": "Archived"
 		},
 		"session": {
-			"forkedTooltip": "Forked from another session",
-			"untitledTeam": "New team conversation"
+			"forkedTooltip": "Forked from another session"
 		},
 		"dialogs": {
 			"deleteSessionTitle": "Delete session",
@@ -211,7 +205,6 @@
 	},
 	"filterTabs": {
 		"conversation": "Chat",
-		"team": "Teams",
 		"claw": "Claw"
 	},
 	"actions": {

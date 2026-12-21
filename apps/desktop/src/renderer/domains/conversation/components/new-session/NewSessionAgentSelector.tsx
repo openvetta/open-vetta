@@ -1,7 +1,8 @@
-import { teamMemberAvatarUrls, useAgentAvatarResolver } from "@shared/agent-teams/agent-avatar";
-import { useLocalizedAgentTeamDocument } from "@shared/agent-teams/agent-team-localization";
+import type { AgentProfile } from "@/shared/agent-profiles";
+import { useAgentAvatarResolver } from "@shared/agent-teams/agent-avatar";
+import { loadAgentProfiles } from "@shared/agent-teams/agent-profile-directory";
+import { useLocalizedAgentProfiles } from "@shared/agent-teams/agent-profile-localization";
 import { BotAvatar } from "@shared/components/BotAvatar";
-import { type AgentTeamDocument, listLibraryAgentProfiles } from "@vetta/agent-team";
 import { cn } from "@shared/lib/utils";
 import { StagePickerListView, type StagePickerOptionView } from "@vetta-org/theme-ui/chat/StagePickerListView";
 import { StageDialogContent } from "@vetta-org/theme-ui/shared";
@@ -9,14 +10,7 @@ import { AvatarStackView } from "@vetta-org/theme-ui/shared/AvatarStackView";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { loadAgentTeamDocument } from "@shared/agent-teams/agent-team-directory";
-import {
-	agentTargetKey,
-	filterTargetOptions,
-	type NewSessionTargetKey,
-	type NewSessionTargetOption,
-	teamTargetKey,
-} from "./target";
+import { agentTargetKey, filterTargetOptions, type NewSessionTargetKey, type NewSessionTargetOption } from "./target";
 
 export interface NewSessionAgentSelectorProps {
 	readonly selectedKey: NewSessionTargetKey | null;
@@ -27,9 +21,8 @@ export interface NewSessionAgentSelectorProps {
 const SEARCH_THRESHOLD = 5;
 
 /**
- * 「切换智能体」入口：未选时是 BotAvatar + 文案的 chip，选中后原地变成头像（团队是成员头像组、
- * 单个智能体是它自己的头像）+ 名字，再次点击可换。点开是舞台浮层而不是下拉：团队与智能体
- * 分两组单列竖排，搜索一次跨两组过滤。
+ * 「切换智能体」入口：未选时是 BotAvatar + 文案的 chip，选中后原地变成该智能体的头像 + 名字，
+ * 再次点击可换。点开是舞台浮层而不是下拉，智能体单列竖排，条目多时可搜索。
  */
 export function NewSessionAgentSelector({
 	selectedKey,
@@ -37,8 +30,8 @@ export function NewSessionAgentSelector({
 	className,
 }: NewSessionAgentSelectorProps): JSX.Element {
 	const { t } = useTranslation("chat");
-	const [loadedDocument, setDocument] = useState<AgentTeamDocument>();
-	const document = useLocalizedAgentTeamDocument(loadedDocument);
+	const [loadedProfiles, setProfiles] = useState<readonly AgentProfile[]>();
+	const profiles = useLocalizedAgentProfiles(loadedProfiles);
 	const [open, setOpen] = useState(false);
 	const [query, setQuery] = useState("");
 	const [loading, setLoading] = useState(false);
@@ -48,7 +41,7 @@ export function NewSessionAgentSelector({
 		setLoading(true);
 		setError(null);
 		try {
-			setDocument(await loadAgentTeamDocument());
+			setProfiles(await loadAgentProfiles());
 		} catch (cause) {
 			setError(cause instanceof Error ? cause.message : String(cause));
 		} finally {
@@ -56,47 +49,24 @@ export function NewSessionAgentSelector({
 		}
 	}, []);
 
-	const agentsById = useMemo(
-		() => new Map(document?.agents.map((agent) => [agent.id, agent]) ?? []),
-		[document?.agents],
-	);
 	useEffect(() => {
 		void load();
 	}, [load]);
 	const resolveAvatar = useAgentAvatarResolver();
-	const blueprintAvatars = useMemo(
-		() => new Map(document?.agents.map((agent) => [agent.blueprintId, { avatarUrl: resolveAvatar(agent) }]) ?? []),
-		[document?.agents, resolveAvatar],
-	);
-
-	const teamOptions = useMemo<readonly NewSessionTargetOption[]>(
-		() =>
-			(document?.teams ?? []).map((team) => ({
-				targetKey: teamTargetKey(team.id),
-				title: team.name,
-				subtitle: t("newSession.agentSelector.memberCount", { count: team.members.length }),
-				avatarUrls: teamMemberAvatarUrls(team, agentsById, blueprintAvatars),
-				selected: selectedKey === teamTargetKey(team.id),
-			})),
-		[agentsById, blueprintAvatars, document?.teams, selectedKey, t],
-	);
-	// 只列智能体库里的 Agent：团队 `copy` 绑定产生的 team scope 副本是团队私有的，
-	// 摆进来会变成一堆同名影子条目。
 	const agentOptions = useMemo<readonly NewSessionTargetOption[]>(
 		() =>
-			(document ? listLibraryAgentProfiles(document) : []).map((agent) => ({
+			(profiles ?? []).map((agent) => ({
 				targetKey: agentTargetKey(agent.id),
 				title: agent.name,
 				...(agent.description ? { subtitle: agent.description } : {}),
 				avatarUrls: [resolveAvatar(agent)],
 				selected: selectedKey === agentTargetKey(agent.id),
 			})),
-		[document, resolveAvatar, selectedKey],
+		[profiles, resolveAvatar, selectedKey],
 	);
-	const visibleTeams = useMemo(() => filterTargetOptions(teamOptions, query), [teamOptions, query]);
 	const visibleAgents = useMemo(() => filterTargetOptions(agentOptions, query), [agentOptions, query]);
-	const selectedOption = [...teamOptions, ...agentOptions].find((option) => option.targetKey === selectedKey);
-	const searchVisible = teamOptions.length + agentOptions.length > SEARCH_THRESHOLD;
+	const selectedOption = agentOptions.find((option) => option.targetKey === selectedKey);
+	const searchVisible = agentOptions.length > SEARCH_THRESHOLD;
 
 	const handleOpenChange = useCallback((next: boolean) => {
 		setOpen(next);
@@ -160,7 +130,6 @@ export function NewSessionAgentSelector({
 						<StagePickerListView
 							status={loading ? "loading" : error ? "error" : "ready"}
 							sections={[
-								{ label: t("newSession.agentSelector.groupTeams"), options: visibleTeams.map(toStageOption) },
 								{ label: t("newSession.agentSelector.groupAgents"), options: visibleAgents.map(toStageOption) },
 							]}
 							labels={{

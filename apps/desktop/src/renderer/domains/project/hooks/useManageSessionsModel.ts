@@ -1,4 +1,3 @@
-import { notifyTeamSessionsChanged } from "@shared/agent-teams/team-session-events";
 import {
 	automationSessionLinksAtom,
 	confirmDialogAtom,
@@ -36,7 +35,6 @@ const ALL_TAB_ID = "all";
 interface SessionView {
 	readonly id: string;
 	readonly label: string;
-	readonly iconClassName?: string;
 	readonly session: SidebarConversationInfo;
 }
 
@@ -100,16 +98,12 @@ export function useManageSessionsModel(panel: ProjectsPanelModel): ManageSession
 	const rawSessions = shown ? (isDefault ? panel.defaultSessions : panel.projectSessions(shown.cwd)) : [];
 
 	const views = useMemo<SessionView[]>(() => {
-		void i18n.language;
 		const ordered = buildSidebarSessionOrdering(rawSessions, pinnedPaths, Number.MAX_SAFE_INTEGER, true).all;
 		return ordered.map((session) => {
-			const identity = sidebarConversationIdentity(session, {
-				conversationLabel: session.kind === "conversation" ? sessionDisplayLabel(session) : undefined,
-				untitledTeamLabel: t("sidebar.session.untitledTeam"),
-			});
-			return { id: identity.key, label: identity.label, iconClassName: identity.iconClassName, session };
+			const identity = sidebarConversationIdentity(session, { conversationLabel: sessionDisplayLabel(session) });
+			return { id: identity.key, label: identity.label, session };
 		});
-	}, [rawSessions, pinnedPaths, t, i18n.language]);
+	}, [rawSessions, pinnedPaths]);
 
 	// 标签页只给「对话」：项目内会话没有标签，且至少有一个标签才有切换的意义。
 	const tabs = useMemo<ManageSessionsTabView[]>(
@@ -158,7 +152,7 @@ export function useManageSessionsModel(panel: ProjectsPanelModel): ManageSession
 				}),
 				icon: pinnedPaths.has(item.session.path)
 					? "icon-[solar--pin-bold]"
-					: (item.iconClassName ?? "icon-[solar--chat-round-line-linear]"),
+					: "icon-[solar--chat-round-line-linear]",
 				tagColors: canTag ? tagColorsOf(item.session.path) : undefined,
 				badge: runningPaths.has(item.session.path) ? t("manageSessions.running") : undefined,
 			})),
@@ -373,13 +367,7 @@ export function useManageSessionsModel(panel: ProjectsPanelModel): ManageSession
 			return;
 		}
 		const { session } = targetView;
-		if (session.kind === "conversation") {
-			panel.actions.renameSession(sessionsCwd, session.path, name);
-		} else {
-			void window.vetta.agentTeams
-				.renameSession({ id: session.teamSessionId, coordinationSessionPath: session.path }, name)
-				.then(() => notifyTeamSessionsChanged(session.teamId));
-		}
+		panel.actions.renameSession(sessionsCwd, session.path, name);
 		backToList();
 	}, [backToList, panel.actions, renameValue, sessionsCwd, targetView]);
 

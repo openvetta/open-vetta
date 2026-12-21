@@ -26,9 +26,7 @@ import { DefaultInputBarConnector } from "../input-bar/DefaultInputBarConnector"
 import type { SendInteractionContext } from "../input-bar/types";
 import { useActiveSessionRuntimeIds } from "@shared/workspace/active-session-runtime";
 import { createActivityWorkspace } from "@shared/workspace/activity-workspace";
-import { TeamComposerConnector } from "../../connectors/team/TeamComposerConnector";
-import type { TeamChatActions, TeamChatViewModel } from "../../connectors/team/teamChatModel";
-import { isTeamTarget, type NewSessionTargetKey } from "./target";
+import type { NewSessionTargetKey } from "./target";
 import type { StartNewSessionGoal } from "../../services/goal-mode-entry";
 
 
@@ -61,7 +59,6 @@ interface NewSessionPageViewProps {
 	projectTakenNames: readonly string[];
 	targetKey: NewSessionTargetKey | null;
 	onSelectTarget: (targetKey: NewSessionTargetKey | null) => void;
-	teamComposer: { readonly model: TeamChatViewModel | null; readonly actions: TeamChatActions | null };
 	/** 插件上下文区：由选中的目标或输入框里提到的能力唤起。 */
 	contextBlock: NewSessionContextBlockModel;
 	/** 分支 chip（ADR-0172）；不传时不出现，例如组件测试。 */
@@ -94,7 +91,6 @@ export function NewSessionPageView({
 	targetKey,
 	onSelectTarget,
 	contextBlock,
-	teamComposer,
 	worktree,
 	subtitle,
 }: NewSessionPageViewProps): JSX.Element {
@@ -195,40 +191,21 @@ export function NewSessionPageView({
 						transition={shiftTransition}
 					>
 						{/* Drop target is the input card; cwdOverride enables drop before a session exists. */}
-						{isTeamTarget(targetKey) ? (
-							teamComposer.model && teamComposer.actions ? (
-								<TeamComposerConnector
-									model={teamComposer.model}
-									actions={teamComposer.actions}
-									workSurface={null}
-									onExpandedChange={onCommandPanelExpandedChange}
-								/>
-							) : (
-								<div
-									role="status"
-									aria-busy="true"
-									className="mx-auto flex h-[136px] w-full max-w-2xl items-center justify-center rounded-xl border border-border bg-card/80 px-4 text-sm text-muted-foreground shadow-sm"
-								>
-									{t("newSession.agentSelector.loading")}
-								</div>
-							)
-						) : (
-							<DefaultInputBarConnector
-								onSend={onSend}
-								onAbort={onAbort}
-								startNewSessionGoal={onStartGoal}
-								toolbarLeading={stackBelowInput ? undefined : worktreeSelector}
-								cwdOverride={cwd}
-								onExpandedChange={onCommandPanelExpandedChange}
-								sendPending={
-									worktree?.progressLabel
-										? { label: worktree.progressLabel }
-										: preparingProject
-											? { label: preparingLabel }
-											: undefined
-								}
-							/>
-						)}
+						<DefaultInputBarConnector
+							onSend={onSend}
+							onAbort={onAbort}
+							startNewSessionGoal={onStartGoal}
+							toolbarLeading={stackBelowInput ? undefined : worktreeSelector}
+							cwdOverride={cwd}
+							onExpandedChange={onCommandPanelExpandedChange}
+							sendPending={
+								worktree?.progressLabel
+									? { label: worktree.progressLabel }
+									: preparingProject
+										? { label: preparingLabel }
+										: undefined
+							}
+						/>
 						{/* 窄插槽下的项目与分支选择器：跟着输入栏一起位移，横向留白与输入框卡片对齐
 						    （`px-2 sm:px-4` + 内层 `max-w-2xl`），保证它的左缘压在卡片左缘上。 */}
 						{stackBelowInput && (

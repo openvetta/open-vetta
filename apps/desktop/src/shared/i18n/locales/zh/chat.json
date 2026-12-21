@@ -979,7 +979,6 @@
 		"greetingTitle": "你好，{{nickname}}",
 		"subtitle": "说一声，我这就开工。",
 		"defaultContext": "普通会话",
-		"teamNewWorkspaceContext": "新工作空间",
 		"projectContext": "项目 · {{name}}",
 		"mario": {
 			"hit": "顶出蘑菇",
@@ -1010,7 +1009,6 @@
 			"agentInvalid": "这个智能体已不可用，请重新选择",
 			"retry": "重试",
 			"memberCount": "{{count}} 位成员",
-			"groupTeams": "团队",
 			"groupAgents": "智能体",
 			"pick": "切换智能体",
 			"pickTitle": "指定一个团队或单个智能体来完成这次任务",

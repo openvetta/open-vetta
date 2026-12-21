@@ -46,8 +46,6 @@ export interface ConversationCapabilities {
 	readonly userMessageCommands?: UserMessageCommands;
 	/** Stop the running Turn, e.g. before replacing the last user message. */
 	readonly abort?: () => void;
-	/** Open the conversation of a Team member. */
-	readonly openTeamMember?: (memberId: string) => void;
 	/** Runtime whose subagent observations belong to this conversation. */
 	readonly subagentRuntimeId?: string;
 }

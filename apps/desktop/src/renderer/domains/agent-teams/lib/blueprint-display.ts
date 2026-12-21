@@ -1,6 +1,10 @@
-import type { AgentBlueprint, AgentProfile, AgentResourceSource } from "@vetta/agent-team";
-import { parsePluginBlueprintId } from "@vetta/agent-team";
 import { resolvePluginText } from "@vetta-org/plugin-sdk";
+import {
+	type AgentBlueprint,
+	type AgentProfile,
+	type AgentResourceSource,
+	parsePluginBlueprintId,
+} from "@/shared/agent-profiles";
 
 export interface BlueprintDisplayPlugin {
 	readonly id: string;

@@ -10,17 +10,16 @@ vi.mock("../blocks/ToolCallBlock", () => ({
 		<div data-testid="tool-call">{block.toolName}</div>
 	),
 }));
-vi.mock("./TeamMemberReplyCard", () => ({
-	TeamMemberReplyCard: ({ event }: { event: { memberName: string } }) => (
-		<div data-testid="member-result">{event.memberName}</div>
-	),
-}));
 
 import { ToolCallPresentation } from "./ToolCallPresentation";
 import { SubagentCardsScope } from "./SubagentCardsScope";
 
-const navigate = vi.fn();
-vi.mock("@tanstack/react-router", () => ({ useNavigate: () => navigate }));
+const navigations: unknown[] = [];
+vi.mock("@tanstack/react-router", () => ({
+	useNavigate: () => (target: unknown) => {
+		navigations.push(target);
+	},
+}));
 
 describe("ToolCallPresentation", () => {
 	it("shows the child under its initiating tool call and opens its transcript", () => {
@@ -32,7 +31,7 @@ describe("ToolCallPresentation", () => {
 		}]);
 		render(<Provider store={store}><SubagentCardsScope sessionId="parent"><ToolCallPresentation block={{ type: "tool_call", toolCallId: "spawn-call", toolName: "spawn_agent", args: {}, status: "success" }} /></SubagentCardsScope></Provider>);
 		fireEvent.click(screen.getByTestId("subagent-reply-card").querySelector("button") as HTMLButtonElement);
-		expect(navigate).toHaveBeenCalledWith({ to: "/viewer/$path", params: { path: encodeURIComponent("/tmp/child.jsonl") }, search: { origin: "subagent" } });
+		expect(navigations).toEqual([{ to: "/viewer/$path", params: { path: encodeURIComponent("/tmp/child.jsonl") }, search: { origin: "subagent" } }]);
 	});
 
 	it("shows queued children before their transcript exists", () => {
@@ -43,37 +42,5 @@ describe("ToolCallPresentation", () => {
 		}]);
 		render(<Provider store={store}><SubagentCardsScope sessionId="parent"><ToolCallPresentation block={{ type: "tool_call", toolCallId: "spawn-call", toolName: "spawn_agent", args: {}, status: "success" }} /></SubagentCardsScope></Provider>);
 		expect(screen.getByTestId("subagent-reply-card").querySelector("button")?.disabled).toBe(true);
-	});
-	it("renders member activity as a sibling of tool details", () => {
-		const block: ToolCallBlock = {
-			type: "tool_call",
-			toolCallId: "tool-1",
-			toolName: "team_send_message",
-			args: {},
-			status: "success",
-		};
-		render(
-			<ToolCallPresentation
-				block={block}
-				presentation={{
-					toolCallId: "tool-1",
-					activities: [
-						{
-							kind: "team-member-summary",
-							requestId: "request-1",
-							memberId: "reviewer",
-							memberName: "Review",
-							state: "completed",
-							recent: [],
-							timestamp: 1,
-						},
-					],
-				}}
-			/>,
-		);
-
-		expect(screen.getByTestId("tool-call")).toBeTruthy();
-		expect(screen.getByTestId("member-result").textContent).toBe("Review");
-		expect(screen.getByTestId("tool-call").parentElement?.children).toHaveLength(2);
 	});
 });

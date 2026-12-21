@@ -1,6 +1,6 @@
 import { dirname } from "node:path";
-import type { AgentTeamDocument, TeamSessionListItem } from "@vetta/agent-team";
-import { teamMemberAvatarUrls } from "../../shared/agent-team-avatar.js";
+import type { AgentProfile, AgentTeamDocument, TeamDefinition, TeamSessionListItem } from "@vetta/agent-team";
+import { agentAvatarUrl } from "../../shared/agent-team-avatar.js";
 import type { DesktopTeamSidebarConversation } from "../../shared/sidebar-conversation.js";
 import { agentBlueprintRegistry } from "../agent-profiles/agent-blueprint-registry.js";
 import { agentTeamStore } from "../agent-teams/agent-team-store.js";
@@ -70,4 +70,18 @@ function resolvePlacement(
 	const sessionCwd = session.cwd;
 	const projectPath = projectPaths.find((path) => sameProjectPath(path, sessionCwd));
 	return projectPath ? { kind: "project", projectPath } : { kind: "default" };
+}
+
+function teamMemberAvatarUrls(
+	team: TeamDefinition,
+	agentsById: ReadonlyMap<string, AgentProfile>,
+	blueprintsById: ReadonlyMap<string, { readonly avatarUrl?: string }>,
+): readonly string[] {
+	return team.members.map((member) => {
+		const profile = agentsById.get(member.binding.agentProfileId);
+		return agentAvatarUrl(
+			{ id: profile?.id ?? member.id, ...(profile?.avatar ? { avatar: profile.avatar } : {}) },
+			profile ? blueprintsById.get(profile.blueprintId) : undefined,
+		);
+	});
 }

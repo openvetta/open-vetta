@@ -182,13 +182,11 @@ export type { SegmentShellProps, ToolCallGroupViewProps } from "./MessageBlockSe
 export { ErrorBlockView, SegmentShell, ToolCallGroupView } from "./MessageBlockSegmentsView";
 export type {
 	CompactionBoundaryViewProps,
-	DelegationNoticeViewProps,
 	ForkOriginBannerViewProps,
 	ModelSwitchBoundaryViewProps,
 } from "./MessageBoundaryViews";
 export {
 	CompactionBoundaryView,
-	DelegationNoticeView,
 	ForkOriginBannerView,
 	ModelSwitchBoundaryView,
 } from "./MessageBoundaryViews";
@@ -433,8 +431,6 @@ export type {
 export { SkillPromptAreaView } from "./SkillPromptAreaView";
 export type { SuggestionBubblesViewProps } from "./SuggestionBubblesView";
 export { SuggestionBubblesView } from "./SuggestionBubblesView";
-export type { TeamMemberReplyCardViewProps, TeamMemberReplyState } from "./TeamMemberReplyCardView";
-export { TeamMemberReplyCardView } from "./TeamMemberReplyCardView";
 export type {
 	InlineTokenAnnotation,
 	InlineTokenPiece,

@@ -1,5 +1,5 @@
 import { useAgentAvatarResolver } from "@shared/agent-teams/agent-avatar";
-import { useAgentTeamResourceLocalizer } from "@shared/agent-teams/agent-team-localization";
+import { useAgentProfileLocalizer } from "@shared/agent-teams/agent-profile-localization";
 import { type ConversationParticipantViewModel, DEFAULT_AGENT_PARTICIPANT_ID } from "@shared/conversation";
 import { activeSessionAtom } from "@shared/store/atoms";
 import { useAtomValue } from "jotai";
@@ -17,7 +17,7 @@ export function useBoundAgentParticipants(): readonly ConversationParticipantVie
 	const agentProfileId = activeSession?.agentProfileId;
 	const [participants, setParticipants] = useState<readonly ConversationParticipantViewModel[]>();
 	const resolveAvatar = useAgentAvatarResolver();
-	const localize = useAgentTeamResourceLocalizer();
+	const localize = useAgentProfileLocalizer();
 
 	useEffect(() => {
 		if (!agentProfileId) {
@@ -25,11 +25,11 @@ export function useBoundAgentParticipants(): readonly ConversationParticipantVie
 			return;
 		}
 		let cancelled = false;
-		void window.vetta.agentTeams
+		void window.vetta.agentProfiles
 			.list()
-			.then((document) => {
+			.then((profiles) => {
 				if (cancelled) return;
-				const profile = document.agents.find((candidate) => candidate.id === agentProfileId);
+				const profile = profiles.find((candidate) => candidate.id === agentProfileId);
 				// Agent 被删后主进程会把会话降级为普通对话，这里同样回落到通用头像。
 				if (!profile) {
 					setParticipants(undefined);

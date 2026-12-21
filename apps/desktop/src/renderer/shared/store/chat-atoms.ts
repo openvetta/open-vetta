@@ -18,41 +18,12 @@ import { LAST_ACTIVE_SESSION_STORAGE_KEY, readLastActiveSession } from "./last-a
 import type { RegisteredPromptAttachment } from "./plugin-atoms";
 import { runningSessionPathsAtom } from "./running-sessions-atoms";
 
-export type TeamMemberSummaryEventViewModel = {
-	readonly kind: "team-member-summary";
-	readonly requestId: string;
-	readonly memberId: string;
-	readonly memberName: string;
-	readonly memberAvatar?: string;
-	readonly memberBlueprintId?: string;
-	readonly state: "pending" | "streaming" | "completed" | "failed" | "waiting" | "cancelled";
-	readonly currentKind?: "thinking" | "tool" | "text" | "status";
-	readonly current?: string;
-	readonly recent: readonly string[];
-	readonly result?: string;
-	readonly durationSeconds?: number;
-	readonly timestamp: number;
-};
+export type ChatTimelineEventViewModel = { readonly kind: "compaction"; readonly summary: string };
 
-export type ChatTimelineEventViewModel =
-	| { readonly kind: "compaction"; readonly summary: string }
-	| { readonly kind: "delegation"; readonly label: string; readonly requestId: string; readonly timestamp: number }
-	| TeamMemberSummaryEventViewModel;
-
-/** Display-only content kept beside a specific tool row and rendered independently while the process is expanded. */
-export interface ChatToolCallPresentationViewModel {
-	readonly toolCallId: string;
-	readonly activities: readonly TeamMemberSummaryEventViewModel[];
-}
-
-export type ChatAgentMessageViewModel = ConversationAgentMessageViewModel & {
-	readonly toolCallPresentations?: readonly ChatToolCallPresentationViewModel[];
-};
+export type ChatAgentMessageViewModel = ConversationAgentMessageViewModel;
 
 type BaseChatConversationItem = ConversationTimelineItemViewModel<ChatTimelineEventViewModel>;
-export type ChatConversationItem =
-	| Exclude<BaseChatConversationItem, ConversationAgentMessageViewModel>
-	| ChatAgentMessageViewModel;
+export type ChatConversationItem = BaseChatConversationItem;
 
 export type {
 	AskUserQuestionResolution,

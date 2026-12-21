@@ -1,40 +1,27 @@
 import { describe, expect, it } from "vitest";
-import {
-	agentTargetKey,
-	CONVERSATION_TARGET_KEY,
-	filterTargetOptions,
-	isTeamTarget,
-	parseAgentTargetKey,
-	parseNewSessionTarget,
-	parseTeamTargetKey,
-	teamTargetKey,
-} from "./target";
+import { agentTargetKey, filterTargetOptions, parseAgentTargetKey, parseNewSessionTarget } from "./target";
 
 describe("new-session targets", () => {
-	it("uses conversation as the default and parses team keys", () => {
-		expect(parseNewSessionTarget(undefined)).toBe(CONVERSATION_TARGET_KEY);
-		expect(parseTeamTargetKey(teamTargetKey("team-1"))).toBe("team-1");
-		expect(parseTeamTargetKey("conversation")).toBeNull();
+	it("selects an agent from the URL and treats anything else as a plain conversation", () => {
+		expect(parseNewSessionTarget(agentTargetKey("agent-1"))).toBe("agent:agent-1");
+		expect(parseNewSessionTarget(undefined)).toBeNull();
+		expect(parseNewSessionTarget("conversation")).toBeNull();
+		// 旧的团队深链在团队退役后落回普通对话。
+		expect(parseNewSessionTarget("team:dev-team")).toBeNull();
+		expect(parseNewSessionTarget("agent:")).toBeNull();
 	});
 
-	it("keeps team and agent key spaces apart", () => {
+	it("reads the profile id back from an agent key", () => {
 		expect(parseAgentTargetKey(agentTargetKey("agent-1"))).toBe("agent-1");
-		expect(parseAgentTargetKey(teamTargetKey("team-1"))).toBeNull();
-		expect(parseTeamTargetKey(agentTargetKey("agent-1"))).toBeNull();
-	});
-
-	it("treats only team keys as team targets, since a single agent is a plain conversation", () => {
-		expect(isTeamTarget(teamTargetKey("team-1"))).toBe(true);
-		expect(isTeamTarget(agentTargetKey("agent-1"))).toBe(false);
-		expect(isTeamTarget(null)).toBe(false);
+		expect(parseAgentTargetKey("team:team-1")).toBeNull();
 	});
 
 	it("filters target options by title and subtitle", () => {
 		const options = [
-			{ targetKey: teamTargetKey("a"), title: "Research", subtitle: "3 members", selected: false },
-			{ targetKey: teamTargetKey("b"), title: "Build", selected: false },
+			{ targetKey: agentTargetKey("a"), title: "Research", subtitle: "Finds evidence", selected: false },
+			{ targetKey: agentTargetKey("b"), title: "Build", selected: false },
 		] as const;
-		expect(filterTargetOptions(options, "3 MEMBERS")).toHaveLength(1);
+		expect(filterTargetOptions(options, "EVIDENCE")).toHaveLength(1);
 		expect(filterTargetOptions(options, "build")[0]?.title).toBe("Build");
 	});
 });

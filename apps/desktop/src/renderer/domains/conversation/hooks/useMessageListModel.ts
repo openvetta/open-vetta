@@ -9,7 +9,7 @@ import type { MessageListScrollModel } from "./useMessageListScrollModel";
 const EMPTY_PARTICIPANTS: NonNullable<MessageListModelInput["participants"]> = [];
 
 export function useMessageListModel(
-	{ messages, isStreaming, participants, onTeamMemberOpen }: MessageListModelInput,
+	{ messages, isStreaming, participants }: MessageListModelInput,
 	scroll: MessageListScrollModel,
 	derivationMessages: MessageListModelInput["messages"],
 ): MessageListModel {
@@ -53,17 +53,7 @@ export function useMessageListModel(
 			tailMessageId: messages.at(-1)?.id ?? null,
 			participantsById,
 			participants: resolvedParticipants,
-			onTeamMemberOpen,
 		}),
-		[
-			isStreaming,
-			messages,
-			modelSwitchLabels,
-			replySegments,
-			onTeamMemberOpen,
-			participantsById,
-			resolvedParticipants,
-			scroll,
-		],
+		[isStreaming, messages, modelSwitchLabels, replySegments, participantsById, resolvedParticipants, scroll],
 	);
 }

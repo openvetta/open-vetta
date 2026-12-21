@@ -1,5 +1,5 @@
-import type { AgentBlueprint } from "@vetta/agent-team";
 import { describe, expect, it } from "vitest";
+import type { AgentBlueprint } from "@/shared/agent-profiles";
 import { agentBlueprintLabel, resourceProviderName } from "./blueprint-display";
 
 const blueprint = {

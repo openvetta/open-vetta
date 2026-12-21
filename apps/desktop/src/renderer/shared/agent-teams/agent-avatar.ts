@@ -1,8 +1,8 @@
-import type { AgentProfile } from "@vetta/agent-team";
 import { useCallback, useEffect, useState } from "react";
+import type { AgentProfile } from "@/shared/agent-profiles";
 import { agentAvatarUrl } from "../../../shared/agent-team-avatar";
 
-export { AGENT_AVATAR_OPTIONS, agentAvatarUrl, teamMemberAvatarUrls } from "../../../shared/agent-team-avatar";
+export { AGENT_AVATAR_OPTIONS, agentAvatarUrl } from "../../../shared/agent-team-avatar";
 
 /** 档案里够用来定头像的部分：用户选过的图优先，其次按 blueprint 取提供方的图。 */
 type AvatarSubject = Pick<AgentProfile, "id" | "blueprintId"> & { readonly avatar?: string };
@@ -19,7 +19,7 @@ export function useAgentAvatarResolver(): (subject: AvatarSubject) => string {
 	useEffect(() => {
 		let active = true;
 		// 组件测试里没有 preload 桥；拿不到就用兜底头像，不该让组件渲染不出来。
-		const blueprints = window.vetta?.agentTeams?.listBlueprints?.();
+		const blueprints = window.vetta?.agentProfiles?.listBlueprints?.();
 		if (!blueprints) return;
 		void blueprints
 			.then((resolved) => {

@@ -1,6 +1,5 @@
 import type { RegisteredNewSessionContext } from "@shared/store/plugin-atoms";
-import type { AgentProfile, TeamDefinition } from "@vetta/agent-team";
-import { parsePluginBlueprintId } from "@vetta/agent-team";
+import { type AgentProfile, parsePluginBlueprintId } from "@/shared/agent-profiles";
 
 /**
  * 激活强度：决定多个贡献同时上屏时的 tab 顺序。
@@ -22,11 +21,8 @@ export interface ActiveNewSessionContext {
 
 export interface ResolveNewSessionContextsInput {
 	readonly contributions: readonly RegisteredNewSessionContext[];
-	/** 当前选中的智能体档案；选的是团队或什么都没选时为 undefined。 */
+	/** 当前选中的智能体档案；什么都没选时为 undefined。 */
 	readonly targetAgent?: AgentProfile;
-	readonly targetTeam?: TeamDefinition;
-	/** 解析团队成员用：档案 id → 档案。 */
-	readonly agentsById?: ReadonlyMap<string, AgentProfile>;
 	/** 输入框里提到的 skill 名。 */
 	readonly mentionedSkills?: readonly string[];
 	readonly mentionedMcpServers?: readonly string[];
@@ -59,34 +55,18 @@ export function resolveNewSessionContexts(input: ResolveNewSessionContextsInput)
 	return active.sort(compareActivations);
 }
 
-/** 命中返回该目标在插件 manifest 里的 id（团队成员命中时是那个成员的 agent id）。 */
+/** 命中返回该目标在插件 manifest 里的 id。 */
 function matchTarget(
 	contribution: RegisteredNewSessionContext,
 	input: ResolveNewSessionContextsInput,
 ): string | undefined {
-	const { agents, teams } = contribution.activateWhen;
-
-	if (input.targetAgent) {
-		const parsed = parsePluginBlueprintId(input.targetAgent.blueprintId);
-		if (!parsed || parsed.pluginId !== contribution.pluginId) return undefined;
-		// agents 省略表示「本插件的任意智能体」。
-		if (agents && !agents.includes(parsed.agentId)) return undefined;
-		return parsed.agentId;
-	}
-
-	if (input.targetTeam) {
-		// 团队按成员推导：只要队里有本插件贡献的角色就算相关，插件不必重复声明团队 id。
-		for (const member of input.targetTeam.members) {
-			const profile = input.agentsById?.get(member.binding.agentProfileId);
-			const parsed = profile ? parsePluginBlueprintId(profile.blueprintId) : undefined;
-			if (!parsed || parsed.pluginId !== contribution.pluginId) continue;
-			if (agents && !agents.includes(parsed.agentId)) continue;
-			if (teams && !teams.includes(input.targetTeam.id)) continue;
-			return parsed.agentId;
-		}
-	}
-
-	return undefined;
+	if (!input.targetAgent) return undefined;
+	const parsed = parsePluginBlueprintId(input.targetAgent.blueprintId);
+	if (!parsed || parsed.pluginId !== contribution.pluginId) return undefined;
+	// agents 省略表示「本插件的任意智能体」。
+	const { agents } = contribution.activateWhen;
+	if (agents && !agents.includes(parsed.agentId)) return undefined;
+	return parsed.agentId;
 }
 
 function intersect(declared: readonly string[] | undefined, mentioned: readonly string[] | undefined): string[] {

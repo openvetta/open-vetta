@@ -9,9 +9,8 @@ import { ThinkingBlockView } from "../blocks/ThinkingBlock";
 import { SWARM_SPAWN_TOOL } from "@domains/swarm/swarm-timeline";
 import { ToolCallBlockView } from "../blocks/ToolCallBlock";
 import type { BlockSegment } from "./messageBlockModel";
-import type { ChatToolCallPresentationViewModel } from "@shared/store/atoms";
-import { ToolCallPresentation } from "./ToolCallPresentation";
 import { ContentRenderer } from "./ContentRendering";
+import { ToolCallPresentation } from "./ToolCallPresentation";
 import type { GroupBlock } from "./progressGroupModel";
 
 export {
@@ -97,8 +96,6 @@ function ProgressDivider({ block }: { block: { args: Record<string, unknown> } }
 
 interface SegmentRendererProps {
 	segment: BlockSegment;
-	presentation?: ChatToolCallPresentationViewModel;
-	onTeamMemberOpen?: (memberId: string) => void;
 	isStreamingTail?: boolean;
 	/** 仍在追加的 thinking block id：就地换成实时滚动卡片。 */
 	liveThinkingId?: string | null;
@@ -125,16 +122,12 @@ function areSegmentRendererPropsEqual(previous: SegmentRendererProps, next: Segm
 		previous.liveThinkingId === next.liveThinkingId &&
 		previous.animateIn === next.animateIn &&
 		previous.exportMode === next.exportMode &&
-		previous.presentation === next.presentation &&
-		previous.onTeamMemberOpen === next.onTeamMemberOpen &&
 		areSegmentsEqual(previous.segment, next.segment)
 	);
 }
 
 export const SegmentRenderer = memo(function SegmentRenderer({
 	segment,
-	presentation,
-	onTeamMemberOpen,
 	isStreamingTail = false,
 	liveThinkingId,
 	animateIn = false,
@@ -161,16 +154,11 @@ export const SegmentRenderer = memo(function SegmentRenderer({
 				break;
 			case "tool_call":
 				content =
-					presentation || segment.block.toolName === SWARM_SPAWN_TOOL ? (
-					<ToolCallPresentation
-						block={segment.block}
-						presentation={presentation}
-						exportMode={exportMode}
-						onTeamMemberOpen={onTeamMemberOpen}
-					/>
-				) : (
-					<ToolCallBlockView block={segment.block} exportMode={exportMode} />
-				);
+					segment.block.toolName === SWARM_SPAWN_TOOL ? (
+						<ToolCallPresentation block={segment.block} exportMode={exportMode} />
+					) : (
+						<ToolCallBlockView block={segment.block} exportMode={exportMode} />
+					);
 				break;
 			case "error":
 				content = <ErrorBlockView block={segment.block} exportMode={exportMode} />;

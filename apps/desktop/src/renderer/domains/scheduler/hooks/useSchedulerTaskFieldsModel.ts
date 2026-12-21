@@ -1,7 +1,6 @@
-import { useAgentTeamDirectory } from "@shared/agent-teams/agent-team-directory";
+import { useAgentProfileDirectory } from "@shared/agent-teams/agent-profile-directory";
 import { defaultConversationCwdAtom, projectsAtom, type SelectedSkill } from "@shared/store/atoms";
 import { useNavigate } from "@tanstack/react-router";
-import { listLibraryAgentProfiles } from "@vetta/agent-team";
 import { useAtomValue } from "jotai";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -74,10 +73,10 @@ export function useSchedulerTaskFieldsModel({
 	const [sessions, setSessions] = useState<readonly AutomationOption[]>([]);
 	const [sessionsLoading, setSessionsLoading] = useState(false);
 	const [webhooks, setWebhooks] = useState<readonly AutomationWebhookOption[]>([]);
-	const agentDirectory = useAgentTeamDirectory({ enabled: showAgent });
-	const agentDocument = agentDirectory.document;
-	const agentLoading = agentDirectory.loading && !agentDocument;
-	const agentLoadFailed = Boolean(agentDirectory.error) && !agentDocument;
+	const agentDirectory = useAgentProfileDirectory({ enabled: showAgent });
+	const agentProfiles = agentDirectory.profiles;
+	const agentLoading = agentDirectory.loading && !agentProfiles;
+	const agentLoadFailed = Boolean(agentDirectory.error) && !agentProfiles;
 
 	const sameSession = value.runMode === "same-session";
 	const { projectCwd } = value;
@@ -145,14 +144,14 @@ export function useSchedulerTaskFieldsModel({
 		}
 
 		const agentOptions: AutomationOption[] = [{ value: NO_AGENT_OPTION, label: t("form.agentNone") }];
-		for (const agent of agentDocument ? listLibraryAgentProfiles(agentDocument) : []) {
+		for (const agent of agentProfiles ?? []) {
 			agentOptions.push({ value: agent.id, label: agent.name });
 		}
 		// 名录还没加载完时先占位，避免已选的智能体显示成空白；加载后查不到才是「已不存在」。
 		if (value.agentProfileId && !agentOptions.some((option) => option.value === value.agentProfileId)) {
 			agentOptions.push({
 				value: value.agentProfileId,
-				label: agentDocument
+				label: agentProfiles
 					? t("form.agentMissing")
 					: agentLoadFailed
 						? t("form.agentLoadFailed")
@@ -197,7 +196,7 @@ export function useSchedulerTaskFieldsModel({
 			},
 		};
 	}, [
-		agentDocument,
+		agentProfiles,
 		agentDirectory.retry,
 		agentLoadFailed,
 		agentLoading,

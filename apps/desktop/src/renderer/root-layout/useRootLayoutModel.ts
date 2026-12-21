@@ -142,28 +142,6 @@ export function useRootLayoutModel(): RootLayoutModel {
 			rememberSpaceLocation(store, { kind: "conversation", path: activePath, cwd: activeCwd });
 		} else if (currentPath.startsWith("/project/")) {
 			rememberSpaceLocation(store, { kind: "project", cwd: decodeRouteValue(currentPath.slice(9)) });
-		} else if (currentPath.startsWith("/agent-teams/") && currentPath.includes("/sessions/")) {
-			const [, , rawTeam, , rawSession] = currentPath.split("/");
-			if (!rawTeam || !rawSession) return;
-			const teamId = decodeRouteValue(rawTeam);
-			const sessionId = decodeRouteValue(rawSession);
-			let cancelled = false;
-			void window.vetta.agentTeams
-				.listSessions(teamId)
-				.then((sessions) => {
-					const session = sessions.find(({ id }) => id === sessionId);
-					if (cancelled || !session) return;
-					rememberSpaceLocation(store, {
-						kind: "team",
-						teamId,
-						sessionId,
-						projectCwd: session.workspaceKind === "project" ? session.cwd : undefined,
-					});
-				})
-				.catch((error: unknown) => console.warn("[space] remember Team session failed", error));
-			return () => {
-				cancelled = true;
-			};
 		}
 	}, [activeCwd, activePath, currentPath, defaultConversationCwd]);
 

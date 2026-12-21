@@ -1,6 +1,6 @@
 import { BotAvatar } from "@shared/components/BotAvatar";
 import type { ConversationParticipantViewModel } from "@shared/conversation";
-import type { ChatAgentMessageViewModel, ChatToolCallPresentationViewModel } from "@shared/store/chat-atoms";
+import type { ChatAgentMessageViewModel } from "@shared/store/chat-atoms";
 import type { Usage } from "@vetta/ai/protocol";
 import { useThemeSurface } from "@vetta-org/theme-sdk/appearance";
 import { ThemeSurface } from "@vetta-org/theme-ui/appearance/ThemeSurface";
@@ -9,7 +9,7 @@ import { AssistantMessage as AssistantMessagePrimitive } from "@vetta-org/theme-
 import { Message } from "@vetta-org/theme-ui/chat/MessageView";
 import { MessageLayout } from "@vetta-org/theme-ui/chat/MessageLayoutView";
 import { useAtomValue } from "jotai";
-import { createContext, type ReactNode, useCallback, useContext, useId, useMemo } from "react";
+import { createContext, type ReactNode, useContext, useId, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { MessageCardsHost } from "../components/MessageCardsHost";
 import { CopyButton, formatTime, RelativeTimeLabel } from "../components/message-list/MessageActions";
@@ -17,7 +17,7 @@ import { SegmentRenderer } from "../components/message-list/MessageBlockSegments
 import { MessageTokenUsage } from "../components/message-list/MessageTokenUsage";
 import type { ReplySegment } from "../components/message-list/replySegments";
 import { useExpansion } from "../components/message-list/expansionStore";
-import { type BlockSegment, segmentKey } from "../components/message-list/messageBlockModel";
+import { segmentKey } from "../components/message-list/messageBlockModel";
 import { workSegmentKey } from "../components/message-list/progressGroupModel";
 import { formatTurnDuration } from "../components/message-list/turnDuration";
 import type { AssistantMessageModel } from "../components/message-list/types";
@@ -39,7 +39,6 @@ export interface AgentMessageInput {
 	readonly participant?: ConversationParticipantViewModel;
 	readonly predicting?: boolean;
 	readonly sessionUsages?: readonly Usage[];
-	readonly openTeamMember?: (memberId: string) => void;
 	/** Place in a reply the agent resumed without a user message; absent for a reply of one message. */
 	readonly replySegment?: ReplySegment;
 }
@@ -67,7 +66,6 @@ interface AgentMessageState {
 	readonly usages: readonly Usage[];
 	readonly showTokenUsage: boolean;
 	readonly hasActions: boolean;
-	readonly presentationFor: (segment: BlockSegment) => ChatToolCallPresentationViewModel | undefined;
 }
 
 type AgentMessageLabels = ReturnType<typeof useAgentMessageLabels>;
@@ -120,17 +118,6 @@ function useAgentMessageInputState(input: AgentMessageInput): AgentMessageState 
 		predicting: input.predicting ?? false,
 	});
 	const labels = useAgentMessageLabels();
-	const toolCallPresentations = useMemo(
-		() => new Map(message.toolCallPresentations?.map((presentation) => [presentation.toolCallId, presentation]) ?? []),
-		[message.toolCallPresentations],
-	);
-	const presentationFor = useCallback(
-		(segment: BlockSegment): ChatToolCallPresentationViewModel | undefined =>
-			segment.type === "single" && segment.block.type === "tool_call"
-				? toolCallPresentations.get(segment.block.toolCallId)
-				: undefined,
-		[toolCallPresentations],
-	);
 	const hasBlocks = message.blocks.length > 0;
 	const isAwaitingFirstActivity = model.isCurrentlyStreaming && !hasBlocks && (message.text?.length ?? 0) === 0;
 	const awaitingLabel =
@@ -163,7 +150,6 @@ function useAgentMessageInputState(input: AgentMessageInput): AgentMessageState 
 		usages,
 		showTokenUsage,
 		hasActions: model.conclusionText.length > 0 || showTokenUsage,
-		presentationFor,
 	};
 }
 
@@ -230,7 +216,6 @@ function AgentMessageRoot({ children }: { readonly children?: ReactNode }) {
 				...(awaitingOutput && feed.pendingLabel ? { pendingLabel: feed.pendingLabel } : {}),
 				...(row.participant ? { participant: row.participant } : {}),
 				...(row.replySegment ? { replySegment: row.replySegment } : {}),
-				...(feed.capabilities.openTeamMember ? { openTeamMember: feed.capabilities.openTeamMember } : {}),
 			}}
 		>
 			{children}
@@ -322,7 +307,7 @@ function AgentMessageFold() {
 
 /** Thinking, tool calls and text of the reply, grouped into work segments. */
 function AgentMessageContent() {
-	const { input, model, expanded, labels, exportFoldPanelId, isAwaitingFirstActivity, presentationFor } =
+	const { input, model, expanded, labels, exportFoldPanelId, isAwaitingFirstActivity } =
 		useAgentMessagePart("AgentMessage.Content");
 	const { message, exportMode = false } = input;
 	const {
@@ -358,7 +343,6 @@ function AgentMessageContent() {
 						<SegmentRenderer
 							key={`export-${segmentKey(segment)}`}
 							segment={segment}
-							presentation={presentationFor(segment)}
 							exportMode
 						/>
 					))}
@@ -375,8 +359,6 @@ function AgentMessageContent() {
 									isStreamingTail={false}
 									isLiveActivity={false}
 									liveThinkingId={null}
-									presentation={presentationFor(segment as BlockSegment)}
-									onTeamMemberOpen={input.openTeamMember}
 									animateIn={false}
 									exportMode={exportMode}
 								/>
@@ -390,8 +372,6 @@ function AgentMessageContent() {
 							isStreamingTail={index === streamingTailIndex}
 							isLiveActivity={isCurrentlyStreaming && index === (answerSegments ?? segments).length - 1}
 							liveThinkingId={liveThinkingId}
-							presentation={presentationFor(segment as BlockSegment)}
-							onTeamMemberOpen={input.openTeamMember}
 							animateIn={isCurrentlyStreaming && index === (answerSegments ?? segments).length - 1}
 							exportMode={exportMode}
 						/>
@@ -405,8 +385,6 @@ function AgentMessageContent() {
 						isStreamingTail={index === streamingTailIndex}
 						isLiveActivity={isCurrentlyStreaming && index === segments.length - 1}
 						liveThinkingId={liveThinkingId}
-						presentation={presentationFor(segment as BlockSegment)}
-						onTeamMemberOpen={input.openTeamMember}
 						animateIn={isCurrentlyStreaming && index === segments.length - 1}
 						exportMode={exportMode}
 					/>

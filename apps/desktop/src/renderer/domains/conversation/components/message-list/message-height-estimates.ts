@@ -122,10 +122,7 @@ function estimateAgentBlockHeight(
 
 function estimateAgentBlocksHeight(item: Extract<ChatConversationItem, { kind: "agent" }>): number {
 	const streaming = item.phase === "streaming";
-	const persistentToolCallIds = standaloneToolCallIdsOf(
-		item.blocks,
-		new Set(item.toolCallPresentations?.map((presentation) => presentation.toolCallId) ?? []),
-	);
+	const persistentToolCallIds = standaloneToolCallIdsOf(item.blocks);
 	const segments = groupBlocks(item.blocks, new Set(), persistentToolCallIds);
 	return segments.reduce((total, segment) => {
 		if (segment.type === "tool_group") return total + COLLAPSED_TOOL_GROUP_HEIGHT;
@@ -236,7 +233,6 @@ function itemRevision(item: ChatConversationItem): string {
 			item.phase,
 			item.blocks.map((block) => blockRevision(block, streaming)).join("|"),
 			streaming && item.text ? `s:${item.text.length}` : textRevision(item.text),
-			item.toolCallPresentations?.map((presentation) => presentation.toolCallId).join(",") ?? "",
 		].join(":");
 	} else {
 		const summary =

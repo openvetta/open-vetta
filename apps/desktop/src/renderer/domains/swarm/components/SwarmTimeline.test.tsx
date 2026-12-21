@@ -122,7 +122,7 @@ describe("swarm in the conversation timeline", () => {
 		showSwarm(VIEW);
 		const read: ToolCallBlock = { type: "tool_call", toolCallId: "read-1", toolName: "read", args: {}, status: "success" };
 		const blocks = [read, spawnCall(["api", "ui"]), { ...read, toolCallId: "read-2" }];
-		const segments = groupBlocks(blocks, new Set(), standaloneToolCallIdsOf(blocks, new Set()));
+		const segments = groupBlocks(blocks, new Set(), standaloneToolCallIdsOf(blocks));
 
 		render(
 			<SubagentCardsScope sessionId="runtime-1">

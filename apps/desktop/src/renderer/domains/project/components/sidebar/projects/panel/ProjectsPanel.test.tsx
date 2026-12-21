@@ -126,7 +126,6 @@ beforeEach(() => {
 	});
 	const subscribe = () => () => {};
 	vi.stubGlobal("vetta", {
-		agentTeams: { listSidebarConversations: async () => [] },
 		batchTasks: { onTaskEvent: subscribe },
 		config: {
 			onProjectsChanged: subscribe,
@@ -474,26 +473,6 @@ describe("ProjectsPanel session view settings", () => {
 	});
 });
 
-it("renders loaded regular sessions immediately while team sidebar conversations are still pending", async () => {
-	const subscribe = () => () => {};
-	vi.stubGlobal("vetta", {
-		agentTeams: { listSidebarConversations: () => new Promise<never>(() => {}) },
-		batchTasks: { onTaskEvent: subscribe },
-		config: {
-			onProjectsChanged: subscribe,
-			onShortcutsChanged: subscribe,
-			get: async () => ({ projects: [{ path: "/test/normal-project" }] }),
-		},
-		conversationTags: { list: async () => ({ tags: [], assignments: {} }), onChanged: subscribe },
-		im: { onSessionChanged: subscribe },
-		session: { onSessionsChanged: subscribe, listSessions },
-	});
-
-	renderPanel();
-
-	// Regular default conversation must appear immediately without waiting for teamSidebar.loading to settle.
-	expect(screen.getByRole("button", { name: "Existing conversation" })).toBeDefined();
-});
 
 describe("ProjectsPanel archived sessions", () => {
 	it("hides Archived section when empty, moves archived sessions there, unpins on archive, opens history on click, and restores without re-pinning", async () => {
@@ -506,7 +485,6 @@ describe("ProjectsPanel archived sessions", () => {
 		}));
 		const subscribe = () => () => {};
 		vi.stubGlobal("vetta", {
-			agentTeams: { listSidebarConversations: async () => [] },
 			batchTasks: { onTaskEvent: subscribe },
 			config: {
 				onProjectsChanged: subscribe,

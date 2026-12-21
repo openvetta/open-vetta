@@ -1,11 +1,11 @@
 import { useAgentAvatarResolver } from "@shared/agent-teams/agent-avatar";
-import type { AgentBlueprint, AgentProfile, AgentProfileUpdateImpact } from "@vetta/agent-team";
+import type { AgentBlueprint, AgentProfile } from "@/shared/agent-profiles";
 import { AgentAvatarView } from "@vetta-org/theme-ui/chat";
 import { DetailDrawer, DetailDrawerEnter } from "@vetta-org/theme-ui/overlays";
 import { Button, cn } from "@vetta-org/ui";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { AgentProfileEditInput } from "../hooks/useAgentLibraryModel";
+import type { AgentProfileEditInput } from "../hooks/useAgentCenterModel";
 import { agentBlueprintLabel, type BlueprintDisplayPlugin, resourceProviderName } from "../lib/blueprint-display";
 import { isAgentAbilitySelected } from "../lib/ability-selection";
 import type { AgentCapabilityOption } from "../lib/capability-options";
@@ -22,13 +22,7 @@ export interface AgentProfileSheetProps {
 	readonly capabilities: readonly AgentCapabilityOption[];
 	readonly onClose: () => void;
 	readonly onExited?: () => void;
-	/** 落盘成功后通知外层刷新依赖该智能体的团队视图。 */
-	readonly onSaved: () => void;
-	readonly onPreview: (agentId: string) => Promise<AgentProfileUpdateImpact>;
-	readonly onSave: (
-		agent: AgentProfile,
-		input: AgentProfileEditInput,
-	) => Promise<{ updated: AgentProfile; impact: AgentProfileUpdateImpact }>;
+	readonly onSave: (agent: AgentProfile, input: AgentProfileEditInput) => Promise<AgentProfile>;
 	/** 创建模式必填：确认创建时把草稿写入智能体库。 */
 	readonly onCreate?: (input: AgentProfileEditInput) => Promise<AgentProfile | undefined>;
 	/** 省略时底部不出现删除入口。 */
@@ -51,8 +45,6 @@ export function AgentProfileSheet({
 	capabilities,
 	onClose,
 	onExited,
-	onSaved,
-	onPreview,
 	onSave,
 	onCreate,
 	onDelete,
@@ -208,17 +200,13 @@ export function AgentProfileSheet({
 								saveRequest={saveRequest}
 								onDraftChange={setDraft}
 								onSavingChange={setSaving}
-								onSaveComplete={() => {
-									onSaved();
-									onClose();
-								}}
-								onPreview={mode === "create" ? previewNoop : onPreview}
+								onSaveComplete={onClose}
 								onSave={
 									mode === "create"
 										? async (_agent, input) => {
 												const created = await onCreate?.(input);
 												if (!created) throw new Error(t("center.createAgentFailed"));
-												return { updated: created, impact: await previewNoop() };
+												return created;
 											}
 										: onSave
 								}
@@ -229,10 +217,6 @@ export function AgentProfileSheet({
 			</div>
 		</DetailDrawer>
 	);
-}
-
-async function previewNoop(): Promise<AgentProfileUpdateImpact> {
-	return { agentProfileId: "", teamIds: [], teamNames: [] };
 }
 
 /** 创建模式下的未落盘草稿：确认创建时才写入智能体库。 */
@@ -248,7 +232,6 @@ function buildDraftAgent(blueprints: readonly AgentBlueprint[]): AgentProfile | 
 		mentionHandle: "",
 		blueprintId: blueprint.id,
 		abilities: { selectionMode: "custom", skills: [], mcpServers: [], plugins: [] },
-		scope: { kind: "library" },
 		createdAt: now,
 		updatedAt: now,
 	};

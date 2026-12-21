@@ -1,4 +1,4 @@
-import { useAgentTeamDirectoryDocument } from "@shared/agent-teams/agent-team-directory";
+import { useAgentProfiles } from "@shared/agent-teams/agent-profile-directory";
 import { deriveSkillNames, parseInputSegments } from "@shared/lib/input-tokens";
 import { inputValueAtom, promptAttachmentAtom } from "@shared/store/atoms";
 import { pluginNewSessionContextsAtom } from "@shared/store/plugin-atoms";
@@ -8,7 +8,7 @@ import type { ReactNode } from "react";
 import { useCallback, useMemo } from "react";
 import { focusInputEditor, insertPlainText, prependPlainText } from "../input-bar/editor/inputEditorHandle";
 import { type ActiveNewSessionContext, resolveNewSessionContexts } from "./new-session-context-activation";
-import { parseAgentTargetKey, parseTeamTargetKey } from "./target";
+import { parseAgentTargetKey } from "./target";
 
 export interface NewSessionContextBlockModel {
 	readonly contexts: readonly ActiveNewSessionContext[];
@@ -28,51 +28,38 @@ export interface UseNewSessionContextBlockInput {
  */
 export function useNewSessionContextBlock(input: UseNewSessionContextBlockInput): NewSessionContextBlockModel {
 	const contributions = useAtomValue(pluginNewSessionContextsAtom);
-	const document = useAgentTeamDirectoryDocument();
+	const profiles = useAgentProfiles();
 	const draft = useAtomValue(inputValueAtom);
 	const setPromptAttachment = useSetAtom(promptAttachmentAtom);
 
 	const { skills, mcpServers } = useMemo(() => parseMentionedAbilities(draft), [draft]);
 
-	const target = useMemo(() => {
-		if (!document) return {};
+	const targetAgent = useMemo(() => {
 		const agentId = parseAgentTargetKey(input.targetKey);
-		if (agentId) return { targetAgent: document.agents.find((agent) => agent.id === agentId) };
-		const teamId = parseTeamTargetKey(input.targetKey);
-		if (teamId) return { targetTeam: document.teams.find((team) => team.id === teamId) };
-		return {};
-	}, [document, input.targetKey]);
-
-	const agentsById = useMemo(() => new Map((document?.agents ?? []).map((agent) => [agent.id, agent])), [document]);
+		return agentId ? profiles?.find((agent) => agent.id === agentId) : undefined;
+	}, [profiles, input.targetKey]);
 
 	const contexts = useMemo(
 		() =>
 			resolveNewSessionContexts({
 				contributions,
-				...target,
-				agentsById,
+				...(targetAgent ? { targetAgent } : {}),
 				mentionedSkills: skills,
 				mentionedMcpServers: mcpServers,
 			}),
-		[contributions, target, agentsById, skills, mcpServers],
+		[contributions, targetAgent, skills, mcpServers],
 	);
 
 	const renderContext = useCallback(
 		(active: ActiveNewSessionContext): ReactNode => {
 			const context: PluginNewSessionContext = {
-				target: target.targetAgent
+				target: targetAgent
 					? {
 							kind: "agent",
-							id: target.targetAgent.id,
+							id: targetAgent.id,
 							...(active.targetContributedId ? { contributedId: active.targetContributedId } : {}),
 						}
-					: target.targetTeam
-						? {
-								kind: "team",
-								id: target.targetTeam.id,
-								...(active.targetContributedId ? { contributedId: active.targetContributedId } : {}),
-							}
-						: null,
+					: null,
 				mentionedAbilities: { skills: active.mentionedSkills, mcpServers: active.mentionedMcpServers },
 				// 未授予 conversation.draft.read 就拿不到草稿，而不是拿到一份删节版。
 				draft: active.contribution.canReadDraft ? draft : "",
@@ -96,7 +83,7 @@ export function useNewSessionContextBlock(input: UseNewSessionContextBlockInput)
 			};
 			return active.contribution.render(context);
 		},
-		[target, draft, input.cwd, setPromptAttachment],
+		[targetAgent, draft, input.cwd, setPromptAttachment],
 	);
 
 	return { contexts, renderContext };

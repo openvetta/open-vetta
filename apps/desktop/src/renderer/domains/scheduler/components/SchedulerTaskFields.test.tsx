@@ -2,11 +2,12 @@
 /**
  * 自动化表单的智能体选择：目录加载/失败重试、已选智能体保留、显示条件与审批隐藏时的请求边界。
  */
-import { resetAgentTeamDirectoryForTest } from "@shared/agent-teams/agent-team-directory";
+import type { AgentProfile } from "@/shared/agent-profiles";
+import { resetAgentProfileDirectoryForTest } from "@shared/agent-teams/agent-profile-directory";
+import { agentProfileFixture } from "@shared/agent-teams/agent-profile-fixture.testing";
 import { type AutomationDraft, emptyAutomationDraft } from "@domains/scheduler/automation-draft";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { createAgentTeamFixture, type AgentTeamDocument } from "@vetta/agent-team";
 import { createInstance } from "i18next";
 import { type ReactNode, useState } from "react";
 import { I18nextProvider } from "react-i18next";
@@ -64,11 +65,11 @@ function draftWith(patch: Partial<AutomationDraft> = {}): AutomationDraft {
 	};
 }
 
-function installApi(list: () => Promise<AgentTeamDocument>): void {
+function installApi(list: () => Promise<readonly AgentProfile[]>): void {
 	Object.defineProperty(window, "vetta", {
 		configurable: true,
 		value: {
-			agentTeams: {
+			agentProfiles: {
 				list,
 				onChanged: () => () => {},
 			},
@@ -95,22 +96,22 @@ function FieldsHarness({
 
 afterEach(() => {
 	cleanup();
-	resetAgentTeamDirectoryForTest();
+	resetAgentProfileDirectoryForTest();
 });
 
 describe("scheduler task fields agent", () => {
 	it("shows a failure with retry that restores the agent list and keeps the saved agent", async () => {
-		const document = createAgentTeamFixture();
-		const researcher = document.agents.find((agent) => agent.name === "Researcher");
+		const profiles = agentProfileFixture();
+		const researcher = profiles.find((agent) => agent.name === "Researcher");
 		if (!researcher) throw new Error("missing Researcher fixture");
 		let rejectFirst!: (reason: Error) => void;
-		const first = new Promise<AgentTeamDocument>((_, reject) => {
+		const first = new Promise<readonly AgentProfile[]>((_, reject) => {
 			rejectFirst = reject;
 		});
 		const list = vi
-			.fn<() => Promise<AgentTeamDocument>>()
+			.fn<() => Promise<readonly AgentProfile[]>>()
 			.mockImplementationOnce(() => first)
-			.mockImplementationOnce(async () => document);
+			.mockImplementationOnce(async () => profiles);
 		installApi(list);
 		const user = userEvent.setup();
 
@@ -130,10 +131,10 @@ describe("scheduler task fields agent", () => {
 	});
 
 	it("hides the agent row for a bound same-session task, shows it otherwise, and maps selection to the draft", async () => {
-		const document = createAgentTeamFixture();
-		const developer = document.agents.find((agent) => agent.name === "Developer");
+		const profiles = agentProfileFixture();
+		const developer = profiles.find((agent) => agent.name === "Developer");
 		if (!developer) throw new Error("missing Developer fixture");
-		installApi(async () => document);
+		installApi(async () => profiles);
 		const user = userEvent.setup();
 
 		const bound = render(
@@ -155,8 +156,8 @@ describe("scheduler task fields agent", () => {
 	});
 
 	it("shows loading feedback before the agent list is ready even when no agent is selected", async () => {
-		let resolveList!: (document: AgentTeamDocument) => void;
-		const pending = new Promise<AgentTeamDocument>((resolve) => {
+		let resolveList!: (profiles: readonly AgentProfile[]) => void;
+		const pending = new Promise<readonly AgentProfile[]>((resolve) => {
 			resolveList = resolve;
 		});
 		installApi(() => pending);
@@ -165,14 +166,14 @@ describe("scheduler task fields agent", () => {
 		expect(screen.getByText("正在加载智能体…")).toBeTruthy();
 
 		await act(async () => {
-			resolveList(createAgentTeamFixture());
+			resolveList(agentProfileFixture());
 		});
 		const select = await screen.findByRole("combobox", { name: "智能体" });
 		expect(select).toHaveProperty("value", "");
 	});
 
 	it("edits the precheck command and timeout", async () => {
-		installApi(async () => createAgentTeamFixture());
+		installApi(async () => agentProfileFixture());
 		const user = userEvent.setup();
 
 		render(<FieldsHarness initial={draftWith()} showAgent={false} />);
@@ -198,7 +199,7 @@ describe("scheduler task fields agent", () => {
 		let loaded = false;
 		const list = vi.fn(async () => {
 			loaded = true;
-			return createAgentTeamFixture();
+			return agentProfileFixture();
 		});
 		installApi(list);
 

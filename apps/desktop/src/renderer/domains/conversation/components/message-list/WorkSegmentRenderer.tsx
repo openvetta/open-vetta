@@ -1,7 +1,6 @@
 import { SWARM_SPAWN_TOOL } from "@domains/swarm/swarm-timeline";
 import { CODEMODE_TOOL } from "@shared/conversation/codemode-details";
 import type { ThinkingBlock, ToolCallBlock } from "@shared/store/atoms";
-import type { ChatToolCallPresentationViewModel } from "@shared/store/atoms";
 import { languageAtom, pluginAgentToolLabelsAtom, pluginI18nByIdAtom } from "@shared/store/atoms";
 import { LiveThinkingView } from "@vetta-org/theme-ui/chat/LiveThinkingView";
 import { ProgressGroup } from "@vetta-org/theme-ui/chat/ProgressGroupView";
@@ -146,8 +145,6 @@ const StageGroup = memo(function StageGroup({
 
 interface WorkSegmentRendererProps {
 	segment: WorkSegment;
-	presentation?: ChatToolCallPresentationViewModel;
-	onTeamMemberOpen?: (memberId: string) => void;
 	isStreamingTail?: boolean;
 	/** This is the last process segment in the currently streaming assistant turn. */
 	isLiveActivity?: boolean;
@@ -167,9 +164,7 @@ function arePropsEqual(previous: WorkSegmentRendererProps, next: WorkSegmentRend
 		previous.isLiveActivity !== next.isLiveActivity ||
 		previous.liveThinkingId !== next.liveThinkingId ||
 		previous.animateIn !== next.animateIn ||
-		previous.exportMode !== next.exportMode ||
-		previous.presentation !== next.presentation ||
-		previous.onTeamMemberOpen !== next.onTeamMemberOpen
+		previous.exportMode !== next.exportMode
 	) {
 		return false;
 	}
@@ -196,8 +191,6 @@ function arePropsEqual(previous: WorkSegmentRendererProps, next: WorkSegmentRend
  */
 export const WorkSegmentRenderer = memo(function WorkSegmentRenderer({
 	segment,
-	presentation,
-	onTeamMemberOpen,
 	isStreamingTail = false,
 	isLiveActivity = false,
 	liveThinkingId,
@@ -269,17 +262,11 @@ export const WorkSegmentRenderer = memo(function WorkSegmentRenderer({
 				break;
 			case "tool_call":
 				content =
-					presentation || segment.block.toolName === SWARM_SPAWN_TOOL ? (
-					<ToolCallPresentation
-						block={segment.block}
-						presentation={presentation}
-						exportMode={exportMode}
-						aliased
-						onTeamMemberOpen={onTeamMemberOpen}
-					/>
-				) : (
-					<ToolCallBlockView block={segment.block} exportMode={exportMode} aliased />
-				);
+					segment.block.toolName === SWARM_SPAWN_TOOL ? (
+						<ToolCallPresentation block={segment.block} exportMode={exportMode} aliased />
+					) : (
+						<ToolCallBlockView block={segment.block} exportMode={exportMode} aliased />
+					);
 				break;
 			case "error":
 				content = <ErrorBlockView block={segment.block} exportMode={exportMode} />;

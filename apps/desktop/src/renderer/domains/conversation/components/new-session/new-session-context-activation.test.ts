@@ -1,7 +1,6 @@
 import type { RegisteredNewSessionContext } from "@shared/store/plugin-atoms";
-import type { AgentProfile, TeamDefinition } from "@vetta/agent-team";
-import { pluginBlueprintId } from "@vetta/agent-team";
 import { describe, expect, it } from "vitest";
+import { type AgentProfile, pluginBlueprintId } from "@/shared/agent-profiles";
 import { resolveNewSessionContexts } from "./new-session-context-activation";
 
 function contribution(overrides: Partial<RegisteredNewSessionContext> = {}): RegisteredNewSessionContext {
@@ -28,26 +27,6 @@ function agent(blueprintId: string, id = "agent-1"): AgentProfile {
 		mentionHandle: "designer",
 		blueprintId,
 		abilities: { selectionMode: "all", skills: [], mcpServers: [], plugins: [] },
-		scope: { kind: "library" },
-		createdAt: 0,
-		updatedAt: 0,
-	};
-}
-
-function team(memberProfileIds: readonly string[]): TeamDefinition {
-	return {
-		id: "team-1",
-		revision: 1,
-		name: "设计团队",
-		description: "",
-		leaderMemberId: "m0",
-		members: memberProfileIds.map((agentProfileId, index) => ({
-			id: `m${index}`,
-			handle: `h${index}`,
-			binding: { kind: "reference", agentProfileId },
-		})),
-		orchestrationPolicyId: "leader-delegates-v1",
-		contextPolicyId: "public-results-v1",
 		createdAt: 0,
 		updatedAt: 0,
 	};
@@ -82,35 +61,6 @@ describe("new session context activation", () => {
 		expect(resolveNewSessionContexts({ contributions: [hijacker], targetAgent: agent(DESIGNER_BLUEPRINT) })).toEqual(
 			[],
 		);
-	});
-
-	it("activates for a team that contains one of the plugin's agents", () => {
-		const designer = agent(DESIGNER_BLUEPRINT, "designer-profile");
-		const master = agent("master", "master-profile");
-
-		const active = resolveNewSessionContexts({
-			contributions: [contribution()],
-			targetTeam: team([master.id, designer.id]),
-			agentsById: new Map([
-				[master.id, master],
-				[designer.id, designer],
-			]),
-		});
-
-		expect(active).toHaveLength(1);
-		expect(active[0]?.targetContributedId).toBe("designer");
-	});
-
-	it("stays hidden for a team with none of the plugin's agents", () => {
-		const master = agent("master", "master-profile");
-
-		expect(
-			resolveNewSessionContexts({
-				contributions: [contribution()],
-				targetTeam: team([master.id]),
-				agentsById: new Map([[master.id, master]]),
-			}),
-		).toEqual([]);
 	});
 
 	it("activates on a mentioned skill and reports which ones matched", () => {

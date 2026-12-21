@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import type { AgentProfile } from "@vetta/agent-team";
+import type { AgentProfile } from "@/shared/agent-profiles";
 import { render } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { AgentConstellation } from "./AgentConstellation";
@@ -14,7 +14,6 @@ function agent(id: string): AgentProfile {
 		mentionHandle: id,
 		blueprintId: "builder",
 		abilities: { skills: [], mcpServers: [], plugins: [] },
-		scope: { kind: "library" },
 		createdAt: 1,
 		updatedAt: 1,
 	};

@@ -1,5 +1,5 @@
 import { isFullyApplied } from "@domains/conversation/components/worktree-cleanup";
-import type { Project, SessionContextMenuSession } from "@shared/store/atoms";
+import type { Project, SessionInfo } from "@shared/store/atoms";
 import {
 	automationSessionLinksAtom,
 	confirmDialogAtom,
@@ -48,9 +48,9 @@ export function useProjectsPanelMenusModel(model: ProjectsPanelModel) {
 		actions: {
 			closeSessionMenu: () => setContextMenu(null),
 			closeProjectMenu: () => setProjectMenu(null),
-			deleteSession: (session: SessionContextMenuSession) => {
+			deleteSession: (session: SessionInfo) => {
 				setContextMenu(null);
-				const name = isAgentTeamSession(session) ? session.sessionTitle : sessionDisplayLabel(session);
+				const name = sessionDisplayLabel(session);
 				// 删掉「同一个会话」自动化绑定的会话会让该自动化暂停，删之前说清楚。
 				const boundAutomation = automationLinks.get(session.path);
 				const message = t("sidebar.dialogs.deleteSessionMessage", { name });
@@ -61,7 +61,7 @@ export function useProjectsPanelMenusModel(model: ProjectsPanelModel) {
 					// 会话没了，它留下的标注就是孤儿；与置顶的清理时机保持一致。
 					void window.vetta.conversationTags.forgetConversations([session.path]);
 					model.actions.deleteSession(session);
-					if (!worktree && !isAgentTeamSession(session)) {
+					if (!worktree) {
 						// 会话运行过的 worktree 已删除、留着快照（#165）：最后一个会话删了，快照也就没人用了。
 						const remaining = [...store.get(sessionsMapAtom).values()]
 							.flat()
@@ -87,7 +87,6 @@ export function useProjectsPanelMenusModel(model: ProjectsPanelModel) {
 					variant: "danger",
 					onConfirm,
 				});
-				if (isAgentTeamSession(session)) return;
 				const siblings = [...store.get(sessionsMapAtom).values()].flat();
 				void deletableWorktree(session, siblings)
 					.catch(() => null)
@@ -130,10 +129,4 @@ export function useProjectsPanelMenusModel(model: ProjectsPanelModel) {
 			},
 		},
 	};
-}
-
-function isAgentTeamSession(
-	session: SessionContextMenuSession,
-): session is Extract<SessionContextMenuSession, { readonly kind: "agent-team" }> {
-	return "kind" in session && session.kind === "agent-team";
 }

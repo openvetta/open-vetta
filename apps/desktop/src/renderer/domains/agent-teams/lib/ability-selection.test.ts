@@ -1,5 +1,5 @@
-import type { AgentAbilitySelection } from "@vetta/agent-team";
 import { describe, expect, it } from "vitest";
+import type { AgentAbilitySelection } from "@/shared/agent-profiles";
 import {
 	abilityKeyForKind,
 	isAgentAbilitySelected,

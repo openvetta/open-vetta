@@ -92,8 +92,7 @@ export function spaceShowsSiblingProjects(space: Pick<Space, "siblingProjects">)
 export type SpaceItem = { kind: "project" | "conversation"; key: string };
 export type SpaceLocation =
 	| { kind: "project"; cwd: string }
-	| { kind: "conversation"; cwd: string; path: string; viewer?: boolean }
-	| { kind: "team"; teamId: string; sessionId: string; projectCwd?: string };
+	| { kind: "conversation"; cwd: string; path: string; viewer?: boolean };
 
 export interface SpaceState {
 	spaces: Space[];
@@ -146,12 +145,6 @@ function isLocation(value: unknown): value is SpaceLocation {
 				typeof value.cwd === "string" &&
 				typeof value.path === "string" &&
 				(value.viewer === undefined || typeof value.viewer === "boolean")
-			);
-		case "team":
-			return (
-				typeof value.teamId === "string" &&
-				typeof value.sessionId === "string" &&
-				(value.projectCwd === undefined || typeof value.projectCwd === "string")
 			);
 		default:
 			return false;

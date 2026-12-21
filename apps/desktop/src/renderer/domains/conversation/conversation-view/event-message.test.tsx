@@ -11,21 +11,21 @@ import { ConversationMessageScope } from "./message-scope";
 
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 
-const delegation: ChatConversationItem = {
+const compaction: ChatConversationItem = {
 	id: "event-1",
 	kind: "event",
-	event: { kind: "delegation", label: "Delegated to reviewer", requestId: "r1", timestamp: 1 },
+	event: { kind: "compaction", summary: "Earlier work" },
 } as ChatConversationItem;
 
 function Row({ children }: { readonly children: ReactNode }) {
 	const feed = createConversationFeed({
 		key: "conversation",
-		items: atom<readonly ChatConversationItem[]>([delegation]),
+		items: atom<readonly ChatConversationItem[]>([compaction]),
 		workspace: { id: "/repo", cwd: "/repo", runtimeIds: [] },
 	});
 	return (
 		<ConversationFeedContext.Provider value={feed}>
-			<ConversationMessageScope row={{ message: delegation, index: 0, isTail: true, isLastUserMessage: false }}>
+			<ConversationMessageScope row={{ message: compaction, index: 0, isTail: true, isLastUserMessage: false }}>
 				{children}
 			</ConversationMessageScope>
 		</ConversationFeedContext.Provider>
@@ -40,19 +40,16 @@ describe("EventMessage parts", () => {
 			<Row>
 				<EventMessage.Root>
 					<EventMessage.Compaction />
-					<EventMessage.Delegation />
 				</EventMessage.Root>
 			</Row>,
 		);
-		expect(screen.getByText("Delegated to reviewer")).toBeTruthy();
+		expect(screen.getByText("messageList.compactionBoundary")).toBeTruthy();
 
 		rerender(
 			<Row>
-				<EventMessage.Root>
-					<EventMessage.Compaction />
-				</EventMessage.Root>
+				<EventMessage.Root />
 			</Row>,
 		);
-		expect(screen.queryByText("Delegated to reviewer")).toBeNull();
+		expect(screen.queryByText("messageList.compactionBoundary")).toBeNull();
 	});
 });

@@ -25,7 +25,6 @@ import { useAtom, useAtomValue, useStore } from "jotai";
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { DesktopSessionSearchResult } from "@/shared/session-search";
-import type { DesktopTeamSidebarConversation } from "@/shared/sidebar-conversation";
 import { prefetchCommandMenuAction } from "../../../root-layout/nav-route-prefetch";
 import { usePluginTextResolver } from "../../plugins/runtime/plugin-i18n";
 import { useSessionSearch } from "../../project/hooks/useSessionSearch";
@@ -157,7 +156,6 @@ export function useCommandMenuModel({ onOpenSession }: UseCommandMenuModelArgs):
 	const { t: tProject } = useTranslation("project");
 	const spaces = useAtomValue(spacesAtom);
 	const store = useStore();
-	const [teams, setTeams] = useState<readonly DesktopTeamSidebarConversation[]>([]);
 	const navigate = useNavigate();
 
 	const [open, setOpen] = useAtom(commandMenuOpenAtom);
@@ -257,22 +255,6 @@ export function useCommandMenuModel({ onOpenSession }: UseCommandMenuModelArgs):
 	}, [watchedPaths, sidebarMeta, open]);
 
 	const abilities = useInstalledAbilities(open && hasQuery);
-	useEffect(() => {
-		if (!open || !hasQuery || !window.vetta.agentTeams) return;
-		let cancelled = false;
-		void window.vetta.agentTeams
-			.listSidebarConversations()
-			.then((items) => {
-				if (!cancelled) setTeams(items);
-			})
-			.catch(() => {
-				if (!cancelled) setTeams([]);
-			});
-		return () => {
-			cancelled = true;
-		};
-	}, [open, hasQuery]);
-
 	// 会话是唯一的异步源：空查询时只为缓存里没有的关注会话发起。
 	const sessionSearch = useSessionSearch(open && (hasQuery || Boolean(missingPaths)), {
 		query: deferredQuery,
@@ -363,26 +345,7 @@ export function useCommandMenuModel({ onOpenSession }: UseCommandMenuModelArgs):
 
 	const entries = useMemo<CommandMenuEntry[]>(() => {
 		if (!open) return [];
-		const teamEntries = teams
-			.filter(
-				(session) =>
-					hasQuery &&
-					(session.placement.kind === "default" ||
-						projects.some(
-							(project) => session.placement.kind === "project" && project.cwd === session.placement.projectPath,
-						)),
-			)
-			.map(
-				(session, order): CommandMenuEntry => ({
-					id: `team-session:${session.teamSessionId}`,
-					title: session.sessionTitle,
-					groupKey: "sessions",
-					order,
-					icon: "icon-[solar--users-group-rounded-linear]",
-					action: { kind: "openTeamSession", session },
-				}),
-			);
-		const all = [...staticEntries, ...abilityEntries, ...sessionEntries, ...teamEntries].map((entry) => {
+		const all = [...staticEntries, ...abilityEntries, ...sessionEntries].map((entry) => {
 			const item = commandSpaceItem(entry.action);
 			if (!item) return entry;
 			const label = spaceDisplayName(spaces, spaceOf(spaces, item), tProject("spaces.main"));
@@ -392,19 +355,7 @@ export function useCommandMenuModel({ onOpenSession }: UseCommandMenuModelArgs):
 		});
 		// 逃生行只在有查询词时出现：空态里它没有可携带的搜索词，等于一条噪音。
 		return hasQuery ? [...all, buildMarketplaceEscapeEntry(deferredQuery, sourceLabels)] : all;
-	}, [
-		open,
-		staticEntries,
-		abilityEntries,
-		sessionEntries,
-		teams,
-		projects,
-		spaces,
-		tProject,
-		hasQuery,
-		deferredQuery,
-		sourceLabels,
-	]);
+	}, [open, staticEntries, abilityEntries, sessionEntries, spaces, tProject, hasQuery, deferredQuery, sourceLabels]);
 
 	// 空查询只在有进行中的会话还没取到时才在「进行中」占骨架位；最近打开不占，取到了再出现即可。
 	const showActiveSkeleton =
@@ -469,17 +420,6 @@ export function useCommandMenuModel({ onOpenSession }: UseCommandMenuModelArgs):
 			const item = commandSpaceItem(action);
 			if (item) revealSpaceItem(store, item);
 			switch (action.kind) {
-				case "openTeamSession": {
-					const { teamId, teamSessionId: sessionId, placement } = action.session;
-					rememberSpaceLocation(store, {
-						kind: "team",
-						teamId,
-						sessionId,
-						projectCwd: placement.kind === "project" ? placement.projectPath : undefined,
-					});
-					void navigate({ to: "/agent-teams/$teamId/sessions/$sessionId", params: { teamId, sessionId } });
-					return true;
-				}
 				case "openProject": {
 					// 用户选中项目是想继续干活，不是想看项目概览：落到最新一条会话上。
 					// listSessions 是本地调用，且只在真的选中某个项目时才发一次。
@@ -639,10 +579,6 @@ function commandSpaceItem(action: CommandMenuAction): SpaceItem | undefined {
 	switch (action.kind) {
 		case "openProject":
 			return { kind: "project", key: action.cwd };
-		case "openTeamSession":
-			return action.session.placement.kind === "project"
-				? { kind: "project", key: action.session.placement.projectPath }
-				: { kind: "conversation", key: action.session.teamSessionId };
 		case "openSession":
 			return action.result.sourceKind === "conversation"
 				? { kind: "conversation", key: action.result.session.path }

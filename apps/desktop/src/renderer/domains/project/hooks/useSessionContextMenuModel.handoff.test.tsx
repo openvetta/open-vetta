@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { act, cleanup, renderHook } from "@testing-library/react";
-import { confirmDialogAtom, projectsAtom, type SessionContextMenuSession, sessionsMapAtom } from "@shared/store/atoms";
+import { confirmDialogAtom, projectsAtom, type SessionInfo, sessionsMapAtom } from "@shared/store/atoms";
 import { getDefaultStore } from "jotai";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useSessionContextMenuModel } from "./useSessionContextMenuModel";
@@ -13,8 +13,8 @@ const WORKTREE = "/home/.vetta/worktrees/widgets-1/vetta-abc123";
 const CONVERSATIONS = "/home/.vetta/conversation";
 const store = getDefaultStore();
 
-const session = (path: string, cwd: string): SessionContextMenuSession =>
-	({ id: path, path, cwd, firstMessage: "hi", modifiedAt: 1 }) as SessionContextMenuSession;
+const session = (path: string, cwd: string): SessionInfo =>
+	({ id: path, path, cwd, firstMessage: "hi", modifiedAt: 1 }) as SessionInfo;
 
 beforeEach(() => {
 	Object.defineProperty(window, "vetta", {
@@ -40,7 +40,7 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-function menuFor(target: SessionContextMenuSession) {
+function menuFor(target: SessionInfo) {
 	const { result } = renderHook(() => useSessionContextMenuModel(target, true, false, vi.fn(), vi.fn()));
 	return result.current.extraItems?.filter((item) => item.id.startsWith("handoff-")) ?? [];
 }

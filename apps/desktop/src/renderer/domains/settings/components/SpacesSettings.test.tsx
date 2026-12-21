@@ -38,7 +38,6 @@ function renderSettings() {
 	const listRunning = vi.fn(async () => [sessionPath]);
 	vi.stubGlobal("vetta", {
 		config: { get: async () => ({ projects: [{ path: "/project" }, { path: "/unrelated" }], archivedProjects: [{ path: "/archive" }] }) },
-		agentTeams: { listSidebarConversations: async () => [] },
 		session: {
 			listRunning,
 			listSessions: async () => [{ path: sessionPath, name: "Running chat" }, { path: "/test/chat/other.jsonl" }],

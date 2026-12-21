@@ -13,7 +13,6 @@ export interface MessageListModelInput {
 	messages: readonly ChatConversationItem[];
 	isStreaming: boolean;
 	participants?: readonly ConversationParticipantViewModel[];
-	onTeamMemberOpen?: (memberId: string) => void;
 }
 
 export interface MessageListModel {
@@ -25,7 +24,6 @@ export interface MessageListModel {
 	tailMessageId: string | null;
 	participantsById: ReadonlyMap<string, ConversationParticipantViewModel>;
 	participants: readonly ConversationParticipantViewModel[];
-	onTeamMemberOpen?: MessageListModelInput["onTeamMemberOpen"];
 }
 
 export interface AssistantMessageModel {
