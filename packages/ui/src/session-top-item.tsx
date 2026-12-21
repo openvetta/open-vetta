@@ -12,7 +12,7 @@ import {
 	DropdownMenuTrigger,
 } from "./dropdown-menu";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "./dialog";
-import { Popover, PopoverContent, PopoverTrigger } from "./popover";
+import { Popover, PopoverBubbleContent, type PopoverBubbleContentProps, PopoverTrigger } from "./popover";
 import { cn } from "./utils";
 
 /**
@@ -28,8 +28,8 @@ import { cn } from "./utils";
  * - `popoverContent`：向下弹出气泡，内容完全由调用方决定，适合表单、列表、状态面板；
  * - 都不传：普通按钮，走 `onClick`。
  *
- * 气泡与菜单的背景、圆角、投影固定为宿主的浮层皮肤，调用方改不了；宽高随内容自适应
- * （气泡有最大宽高兜底，超出滚动）。
+ * 菜单的背景、圆角、投影固定为宿主的浮层皮肤；气泡是与 `Tooltip` 同一套外观的点击气泡
+ * （`SessionTopPopoverContent`），调用方都改不了。宽高随内容自适应（气泡有最大宽高兜底，超出滚动）。
  */
 
 export interface SessionTopMenuItem {
@@ -189,6 +189,50 @@ const POPOVER_WIDTH = {
 	lg: "w-max max-w-[min(92vw,32rem)]",
 } as const;
 
+export type SessionTopPopoverSize = keyof typeof POPOVER_WIDTH;
+
+export interface SessionTopPopoverContentProps
+	extends Omit<PopoverBubbleContentProps, "side" | "shape" | "variant" | "blur" | "surfaceOpacity"> {
+	/** 宽度档位：`sm` 约 16rem、`md` 默认、`lg` 约 32rem。 */
+	size?: SessionTopPopoverSize;
+}
+
+/**
+ * 顶栏动作的点击气泡：顶栏按钮与收纳托盘里的图标共用，保证同一个插件声明到哪都长一样。
+ *
+ * 外观是 `PopoverBubbleContent`（与 `Tooltip` 同一套，尖角指向触发器），向下弹出，放不下时翻到上方。
+ * 深色玻璃底调得比悬停提示更实：气泡里常是输入框和成排按钮，底下的会话内容不该透上来。
+ *
+ * 滚动放在内层：外壳要留给尖角和描边（同一条路径画出来的），外壳一滚动它们就会被裁掉。
+ * `className` 作用于这一层内容区，可用来改内边距（如 `p-0`）。
+ */
+function SessionTopPopoverContent({
+	size = "md",
+	align = "center",
+	sideOffset = 6,
+	className,
+	children,
+	...props
+}: SessionTopPopoverContentProps) {
+	return (
+		<PopoverBubbleContent
+			side="bottom"
+			align={align}
+			sideOffset={sideOffset}
+			surfaceOpacity={0.9}
+			className={POPOVER_WIDTH[size]}
+			{...props}
+		>
+			<div
+				data-slot="session-top-popover-body"
+				className={cn("flex max-h-[min(70vh,32rem)] flex-col gap-2.5 overflow-auto p-2.5", className)}
+			>
+				{children}
+			</div>
+		</PopoverBubbleContent>
+	);
+}
+
 function SessionTopItem({
 	shape = "pill",
 	onClick,
@@ -248,14 +292,9 @@ function SessionTopItem({
 					<PopoverTrigger asChild>
 						<ButtonGroupItem {...itemProps} className={triggerClassName} />
 					</PopoverTrigger>
-					<PopoverContent
-						align={align}
-						sideOffset={8}
-						// 宽高随内容；最大值兜底，超出滚动。背景 / 圆角 / 投影来自宿主浮层皮肤，不在此覆盖。
-						className={cn("max-h-[min(70vh,32rem)] overflow-auto", POPOVER_WIDTH[popoverSize], popoverClassName)}
-					>
+					<SessionTopPopoverContent align={align} size={popoverSize} className={popoverClassName}>
 						{content}
-					</PopoverContent>
+					</SessionTopPopoverContent>
 				</Popover>
 			);
 		}
@@ -269,4 +308,4 @@ function SessionTopItem({
 /** 顶栏里的一组 `SessionTopItem`，就是 `ButtonGroup`（别名，让调用处读起来是同一套东西）。 */
 const SessionTopGroup = ButtonGroup;
 
-export { SessionTopGroup, SessionTopItem };
+export { SessionTopGroup, SessionTopItem, SessionTopPopoverContent };
