@@ -2,7 +2,6 @@ import { useActivityRuntimeIds } from "@domains/activity-panel/registry/context"
 import { useActivityTabActivation } from "@domains/activity-panel/registry/activation-context";
 import { activityPanelOpenAtom } from "@shared/store/atoms";
 import { useSwarmSession } from "@shared/store/swarm-atoms";
-import { useNavigate } from "@tanstack/react-router";
 import { SWARM_COORDINATOR_ID, SwarmPanelView } from "@vetta-org/theme-ui/swarm";
 import { useAtom, useAtomValue } from "jotai";
 import { Fragment, useCallback, useEffect, useState } from "react";
@@ -15,6 +14,7 @@ import {
 	useWindowActive,
 } from "../swarm-hooks";
 import { useSwarmLabels } from "../swarm-labels";
+import { useOpenSwarmWorker } from "../swarm-worker-target";
 import { SwarmLandingLog } from "./SwarmLandingLog";
 import { SwarmSwitcher } from "./SwarmSwitcher";
 
@@ -43,20 +43,17 @@ export function SwarmTabPanel(): JSX.Element | null {
 	const [mode, setMode] = useAtom(swarmPanelModeAtom);
 	const [selectedId, setSelectedId] = useState<string | null>(null);
 	const actions = useSwarmActions(sessionId);
-	const navigate = useNavigate();
 	const tabActive = useActivityTabActivation();
 	const panelOpen = useAtomValue(activityPanelOpenAtom);
 	const windowActive = useWindowActive();
 
-	const members = state?.view?.members;
+	const openWorker = useOpenSwarmWorker(sessionId, pickedId ? earlier : null);
 	const openMember = useCallback(
 		(id: string) => {
 			// The coordinator's record is this conversation.
-			if (id === SWARM_COORDINATOR_ID) return;
-			const file = members?.find((member) => member.name === id)?.sessionFile;
-			if (file) void navigate({ to: "/viewer/$path", params: { path: encodeURIComponent(file) }, search: { origin: "subagent" } });
+			if (id !== SWARM_COORDINATOR_ID) openWorker(id);
 		},
-		[members, navigate],
+		[openWorker],
 	);
 
 	if (!latest.view || !model) return null;

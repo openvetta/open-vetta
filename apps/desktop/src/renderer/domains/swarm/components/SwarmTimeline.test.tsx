@@ -13,6 +13,7 @@ import { groupBlocks, standaloneToolCallIdsOf } from "../../conversation/compone
 import { ToolCallPresentation } from "../../conversation/components/message-list/ToolCallPresentation";
 import { autoReply, directivePost, modelPost, swarmMember, swarmView } from "../swarm-fixtures.test-support";
 import { isSwarmCardAnchor, swarmDirectExchanges } from "../swarm-timeline";
+import { swarmWorkerStageAtom } from "../swarm-worker-target";
 import { SwarmReplyCards } from "./SwarmReplyCards";
 
 const navigate = vi.fn();
@@ -194,8 +195,7 @@ describe("swarm in the conversation timeline", () => {
 		expect(screen.getByText("reply.pending")).toBeTruthy();
 
 		fireEvent.click(screen.getAllByRole("button", { name: "reply.openRecord" })[1] as HTMLElement);
-		expect(navigate.mock.calls).toEqual([
-			[{ to: "/viewer/$path", params: { path: encodeURIComponent("/s/ui.jsonl") }, search: { origin: "subagent" } }],
-		]);
+		expect(store.get(swarmWorkerStageAtom)).toEqual({ sessionId: "runtime-1", worker: "ui" });
+		expect(navigate.mock.calls).toEqual([]);
 	});
 });

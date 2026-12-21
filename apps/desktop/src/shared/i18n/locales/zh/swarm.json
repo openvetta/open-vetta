@@ -78,6 +78,23 @@
 		"pendingTitle": "已发给 {{name}}",
 		"pending": "等它回复…"
 	},
+	"workerStage": {
+		"eyebrow": "工蜂记录",
+		"brief": "简报",
+		"noBrief": "留言板上没有简报",
+		"workingCopy": "工作副本",
+		"copy": {
+			"git-worktree": "独立的 git worktree",
+			"clone": "独立的克隆",
+			"claims": "共用你的目录，按写入声明"
+		},
+		"noCopy": "不写文件",
+		"changes": "改动",
+		"noChanges": "没有待落地的改动",
+		"cost": "花费",
+		"openSession": "在会话页打开",
+		"close": "关闭"
+	},
 	"stage": {
 		"end": {
 			"eyebrow": "结束蜂群",

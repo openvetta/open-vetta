@@ -29,6 +29,12 @@ export type { SwarmTimelineCardViewProps } from "./SwarmTimelineCardView";
 export { SWARM_CARD_MAX_BEES, SwarmTimelineCardView, swarmCardSummary } from "./SwarmTimelineCardView";
 export type { SwarmWorkerReplyCardLabels, SwarmWorkerReplyCardViewProps } from "./SwarmWorkerReplyCardView";
 export { SwarmWorkerReplyCardView } from "./SwarmWorkerReplyCardView";
+export type {
+	SwarmWorkerCopyKind,
+	SwarmWorkerStageLabels,
+	SwarmWorkerStageViewProps,
+} from "./SwarmWorkerStageView";
+export { SwarmWorkerStageView } from "./SwarmWorkerStageView";
 export type { SwarmLabels, SwarmStatusText } from "./swarm-labels";
 export { memberDisplayName, swarmStatusText } from "./swarm-labels";
 export type { SwarmMotionScopeProps } from "./swarm-motion";

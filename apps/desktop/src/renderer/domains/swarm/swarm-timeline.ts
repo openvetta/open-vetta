@@ -10,6 +10,16 @@ export function isSwarmCardAnchor(block: Pick<ToolCallBlock, "toolCallId">, view
 	return view.originToolCallId !== null && block.toolCallId === view.originToolCallId;
 }
 
+/** The brief the coordinator gave a worker: its first post on the board addressed to it. */
+export function swarmWorkerBrief(posts: readonly Post[], worker: string): string | null {
+	for (const post of posts) {
+		if (post.source === "model" && post.author === "coordinator" && (post.to as readonly string[]).includes(worker)) {
+			return post.text;
+		}
+	}
+	return null;
+}
+
 /** What the user told a worker directly, and the worker's answer once it has one. */
 export interface SwarmDirectExchange {
 	/** The seq of the post that closes the exchange: the reply, or the notice while it is pending. */

@@ -88,6 +88,23 @@
 		"pendingTitle": "Sent to {{name}}",
 		"pending": "Waiting for its reply…"
 	},
+	"workerStage": {
+		"eyebrow": "Worker record",
+		"brief": "Brief",
+		"noBrief": "No brief on the board",
+		"workingCopy": "Working copy",
+		"copy": {
+			"git-worktree": "Its own git worktree",
+			"clone": "Its own clone",
+			"claims": "Your folder, under write claims"
+		},
+		"noCopy": "Writes no files",
+		"changes": "Changes",
+		"noChanges": "Nothing waiting to land",
+		"cost": "Spent",
+		"openSession": "Open in session page",
+		"close": "Close"
+	},
 	"stage": {
 		"end": {
 			"eyebrow": "End swarm",

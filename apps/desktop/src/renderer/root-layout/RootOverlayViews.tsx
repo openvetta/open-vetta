@@ -1,5 +1,6 @@
 import { RemovedWorktreeSessionStage } from "../domains/conversation/components/RemovedWorktreeSessionStage";
 import { SwarmStages } from "../domains/swarm/components/SwarmStages";
+import { SwarmWorkerStage } from "../domains/swarm/components/SwarmWorkerStage";
 import { WorktreeWrapUpStage } from "../domains/conversation/components/WorktreeWrapUpStage";
 import { FilePreviewDialog } from "../domains/file-preview/components/FilePreviewDialog";
 import { KnowledgeDropOverlay } from "../domains/knowledge-base/components/KnowledgeDropOverlay";
@@ -75,6 +76,7 @@ export function RootOverlayViews(): JSX.Element {
 			<SpaceEditorDialog />
 			<RemovedWorktreeSessionStage />
 			<SwarmStages />
+			<SwarmWorkerStage />
 			<WorktreeWrapUpStage />
 			<ThemedKnowledgeDropOverlay />
 			<ThemedToaster />

@@ -4,6 +4,7 @@ import type {
 	SwarmRestartStageLabels,
 	SwarmSpendLimitStageLabels,
 	SwarmWorkerReplyCardLabels,
+	SwarmWorkerStageLabels,
 } from "@vetta-org/theme-ui/swarm";
 import type { TFunction } from "i18next";
 import { useMemo } from "react";
@@ -81,6 +82,26 @@ export function createSwarmReplyCardLabels(t: SwarmT): SwarmWorkerReplyCardLabel
 		title: (name) => t("reply.title", { name }),
 		instruction: t("reply.instruction"),
 		openRecord: t("reply.openRecord"),
+	};
+}
+
+export function createSwarmWorkerStageLabels(t: SwarmT): SwarmWorkerStageLabels {
+	return {
+		eyebrow: t("workerStage.eyebrow"),
+		brief: t("workerStage.brief"),
+		noBrief: t("workerStage.noBrief"),
+		workingCopy: t("workerStage.workingCopy"),
+		copy: {
+			"git-worktree": t("workerStage.copy.git-worktree"),
+			clone: t("workerStage.copy.clone"),
+			claims: t("workerStage.copy.claims"),
+		},
+		noCopy: t("workerStage.noCopy"),
+		changes: t("workerStage.changes"),
+		noChanges: t("workerStage.noChanges"),
+		cost: t("workerStage.cost"),
+		openSession: t("workerStage.openSession"),
+		close: t("workerStage.close"),
 	};
 }
 
