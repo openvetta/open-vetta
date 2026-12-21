@@ -942,7 +942,11 @@
     "addPathPlaceholder": "~/.config/some-tool",
     "removePath": "Remove {{path}}",
     "increase": "Increase",
-    "decrease": "Decrease"
+    "decrease": "Decrease",
+    "skills": "Swarm skills",
+    "skillsDesc": "Your own playbooks for dispatching workers, invoked with / in the composer. They also show in the Swarm skills group on the Abilities page.",
+    "createSkill": "New",
+    "manageSkills": "Manage in Abilities"
   },
   "sidebar": {
     "themeTitle": "Theme",

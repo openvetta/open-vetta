@@ -5,8 +5,19 @@ import { useEffect, useState } from "react";
 import { SWARM_MAX_ACTIVE_WORKERS, SWARM_MAX_WORKERS_PER_SWARM } from "@/shared/swarm-settings";
 import type { SwarmSettingsModel } from "./useSwarmSettingsModel";
 
-/** The rows of the swarm mode page; everything below the switch only shows once it is on. */
-export function SwarmSettingsRows({ model }: { model: SwarmSettingsModel }) {
+/**
+ * The rows of the swarm mode page; everything below the switch only shows once it is on. Swarm skills come
+ * right after the switch, since writing one is what a user does with the swarm most often.
+ */
+export function SwarmSettingsRows({
+	model,
+	onCreateSkill,
+	onManageSkills,
+}: {
+	model: SwarmSettingsModel;
+	onCreateSkill: () => void;
+	onManageSkills: () => void;
+}) {
 	const { labels, settings, actions } = model;
 	const stepperLabels = { increase: labels.increase, decrease: labels.decrease };
 	return (
@@ -16,6 +27,16 @@ export function SwarmSettingsRows({ model }: { model: SwarmSettingsModel }) {
 			</SettingRow>
 			{model.enabled ? (
 				<>
+					<SettingRow title={labels.skills} description={labels.skillsDescription}>
+						<div className="flex items-center gap-1.5">
+							<Button variant="ghost" size="sm" onClick={onManageSkills}>
+								{labels.manageSkills}
+							</Button>
+							<Button variant="outline" size="sm" onClick={onCreateSkill}>
+								{labels.createSkill}
+							</Button>
+						</div>
+					</SettingRow>
 					<SettingRow title={labels.workerDefaultModel} description={labels.workerDefaultModelDescription}>
 						<div className="flex flex-col items-end gap-1.5">
 							<ModelSelect

@@ -1,13 +1,16 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import zhAbilities from "../../../../shared/i18n/locales/zh/abilities.json";
 import zh from "../../../../shared/i18n/locales/zh/settings.json";
 import { SwarmSettings } from "./SwarmSettings";
 
+/** 设置页自己的文案在 settings 里；从这里打开的技能舞台用的是 abilities: 前缀。 */
 function lookup(key: string): string | undefined {
-	let node: unknown = zh;
-	for (const part of key.split(".")) {
+	const [namespace, path] = key.includes(":") ? key.split(":", 2) : ["settings", key];
+	let node: unknown = namespace === "abilities" ? zhAbilities : zh;
+	for (const part of (path ?? "").split(".")) {
 		if (typeof node !== "object" || node === null) return undefined;
 		node = (node as Record<string, unknown>)[part];
 	}
@@ -22,6 +25,8 @@ vi.mock("react-i18next", () => {
 		);
 	return { useTranslation: () => ({ t }) };
 });
+const navigated = vi.hoisted(() => [] as unknown[]);
+vi.mock("@tanstack/react-router", () => ({ useNavigate: () => (target: unknown) => navigated.push(target) }));
 vi.mock("./recordSettingsUsage", () => ({ recordSettingsUsage: () => undefined }));
 vi.mock("./useSettingsPageHeader", () => ({ useSettingsPageHeader: () => undefined }));
 
@@ -60,6 +65,7 @@ afterEach(() => {
 /** 外部 config API 的内存替身：记下每次保存的补丁。swarm 缺省表示配置里没写过这个开关。 */
 function installConfig(initial: { swarm?: boolean; workerDefaultModel?: string } = {}) {
 	const saved: Record<string, unknown>[] = [];
+	const createdSkills: unknown[] = [];
 	(window as unknown as { vetta: unknown }).vetta = {
 		config: {
 			get: async () => ({
@@ -70,8 +76,13 @@ function installConfig(initial: { swarm?: boolean; workerDefaultModel?: string }
 				saved.push(patch);
 			},
 		},
+		skills: {
+			createSwarm: async (input: unknown) => {
+				createdSkills.push(input);
+			},
+		},
 	};
-	return { saved };
+	return { saved, createdSkills };
 }
 
 describe("蜂巢模式设置页", () => {
@@ -114,6 +125,27 @@ describe("蜂巢模式设置页", () => {
 
 		await userEvent.type(screen.getByRole("textbox", { name: "沙箱内可读" }), "~/.config/tool{Enter}");
 		expect(saved.at(-1)).toEqual({ swarm: { sandboxReadOnlyPaths: ["~/.config/tool"] } });
+	});
+
+	it("开启后可以直接新建蜂巢技能，也可以跳到能力页管理", async () => {
+		const { createdSkills } = installConfig({ swarm: true });
+		const user = userEvent.setup();
+		render(<SwarmSettings />);
+
+		await user.click(await screen.findByRole("button", { name: "在能力页管理" }));
+		expect(navigated).toContainEqual({ to: "/abilities" });
+
+		await user.click(screen.getByRole("button", { name: "新建" }));
+		const stage = screen.getByRole("dialog");
+		await user.type(within(stage).getByPlaceholderText("my-swarm"), "parallel-research");
+		await user.type(within(stage).getByPlaceholderText("一句话说明这套打法做什么"), "并行调研");
+		await user.type(within(stage).getByRole("textbox", { name: "正文（Markdown）" }), "拆成几个问题。");
+		await user.click(within(stage).getByRole("button", { name: "保存" }));
+
+		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+		expect(createdSkills).toEqual([
+			{ name: "parallel-research", description: "并行调研", color: 0, body: "拆成几个问题。" },
+		]);
 	});
 
 	it("配置里没写过开关时按默认开启显示，与新会话的实际行为一致", async () => {

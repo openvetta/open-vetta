@@ -942,7 +942,11 @@
     "addPathPlaceholder": "~/.config/某个工具",
     "removePath": "删除 {{path}}",
     "increase": "增加",
-    "decrease": "减少"
+    "decrease": "减少",
+    "skills": "蜂巢技能",
+    "skillsDesc": "自己写的派工蜂打法，在输入框里用 / 调用。新建后也会出现在能力页的「蜂巢技能」组里。",
+    "createSkill": "新建",
+    "manageSkills": "在能力页管理"
   },
   "sidebar": {
     "themeTitle": "主题",
