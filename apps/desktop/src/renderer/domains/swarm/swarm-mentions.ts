@@ -1,31 +1,16 @@
 import type { AtPanelItem } from "@domains/conversation/components/AtPanel";
 import { type InputSegment, segmentsToText } from "@shared/lib/input-tokens";
+import { pixelBeeIconUrl } from "@shared/lib/pixel-bee-icon";
 import type { CodingAgentSwarmView } from "@vetta/coding-agent/session-extensions";
-import { PIXEL_BEE_DATA, swarmWorkerColor } from "@vetta-org/theme-ui/swarm";
+import { swarmWorkerColor } from "@vetta-org/theme-ui/swarm";
 
 /** Member tokens for workers carry this prefix, so a send can tell them from Team members. */
 export const SWARM_MENTION_PREFIX = "swarm:";
 export const SWARM_MENTION_KIND = "swarm-worker";
 
-const avatarCache = new Map<string, string>();
-
-/** A still worker bee in its colour, 16px in the @ panel; badges and motion are left out at that size. */
+/** A still worker bee in its colour, 16px in the @ panel. */
 export function swarmBeeAvatar(colorIndex: number): string {
-	const color = swarmWorkerColor(colorIndex);
-	const cached = avatarCache.get(color);
-	if (cached) return cached;
-	const sprite = PIXEL_BEE_DATA.sprites.worker;
-	const rects = PIXEL_BEE_DATA.paint.flatMap(({ layer, fill, opacity }) =>
-		sprite[layer].map(
-			([x, y, width, height]) =>
-				`<rect x="${x}" y="${y}" width="${width}" height="${height}" fill="${fill === "body" ? color : fill}" fill-opacity="${opacity}"/>`,
-		),
-	);
-	// Padded so the round avatar frame does not clip the wings.
-	const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-3 -3 24 24" shape-rendering="crispEdges">${rects.join("")}</svg>`;
-	const url = `data:image/svg+xml,${encodeURIComponent(svg)}`;
-	avatarCache.set(color, url);
-	return url;
+	return pixelBeeIconUrl("worker", swarmWorkerColor(colorIndex));
 }
 
 /** Workers the user can message directly: every worker that has not retired, in spawn order. */
