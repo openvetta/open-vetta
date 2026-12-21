@@ -16,14 +16,20 @@ import "./pixel-bee.css";
 /** Below this size the badge is unreadable; the text beside the bee carries the state instead. */
 export const PIXEL_BEE_BADGE_MIN_SIZE = 24;
 
-function Rects({ spans }: { readonly spans: readonly PixelSpan[] }): JSX.Element {
-	return (
-		<>
-			{spans.map(([x, y, width, height]) => (
-				<rect key={`${x},${y},${width},${height}`} x={x} y={y} width={width} height={height} />
-			))}
-		</>
-	);
+const PATHS = new WeakMap<readonly PixelSpan[], string>();
+
+/** All of a layer's pixels as one path: a bee is a handful of nodes, not a few hundred rects to style and lay out. */
+function spansPath(spans: readonly PixelSpan[]): string {
+	let d = PATHS.get(spans);
+	if (d === undefined) {
+		d = spans.map(([x, y, width, height]) => `M${x} ${y}h${width}v${height}h${-width}z`).join("");
+		PATHS.set(spans, d);
+	}
+	return d;
+}
+
+function Pixels({ spans }: { readonly spans: readonly PixelSpan[] }): JSX.Element {
+	return <path d={spansPath(spans)} />;
 }
 
 function Paint({ groups }: { readonly groups: readonly BeePaintGroup[] }): JSX.Element {
@@ -31,7 +37,7 @@ function Paint({ groups }: { readonly groups: readonly BeePaintGroup[] }): JSX.E
 		<>
 			{groups.map((group) => (
 				<g key={group.layer} fill={group.fill ?? "var(--pixel-bee-color)"} fillOpacity={group.opacity}>
-					<Rects spans={group.spans} />
+					<Pixels spans={group.spans} />
 				</g>
 			))}
 		</>
@@ -60,7 +66,7 @@ function BadgeFrame({
 		<svg className={cn("pixel-bee__badge-frame", className)} viewBox="-1 -1 7 7" shapeRendering="crispEdges" aria-hidden>
 			{backdrop ? <rect className="pixel-bee__badge-bg" x={-1} y={-1} width={7} height={7} /> : null}
 			<g className="pixel-bee__glyph">
-				<Rects spans={GLYPH_SPANS[glyph]} />
+				<Pixels spans={GLYPH_SPANS[glyph]} />
 			</g>
 		</svg>
 	);
@@ -141,13 +147,13 @@ export function PixelBee({ kind, color, state, size = 28, label, className, styl
 			<span className="pixel-bee__sprite">
 				<svg className="pixel-bee__layer pixel-bee__wing-up" viewBox="-1 -1 20 20" shapeRendering="crispEdges">
 					<g className="pixel-bee__rim">
-						<Rects spans={geometry.rimUp} />
+						<Pixels spans={geometry.rimUp} />
 					</g>
 					<Paint groups={geometry.wingUp} />
 				</svg>
 				<svg className="pixel-bee__layer pixel-bee__wing-down" viewBox="-1 -1 20 20" shapeRendering="crispEdges">
 					<g className="pixel-bee__rim">
-						<Rects spans={geometry.rimDown} />
+						<Pixels spans={geometry.rimDown} />
 					</g>
 					<Paint groups={geometry.wingDown} />
 				</svg>
