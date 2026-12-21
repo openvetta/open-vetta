@@ -252,7 +252,9 @@ export function createMacosSeatbeltCommandOperations(
 					await mkdir(join(tempRoot, "tmp"), { recursive: true });
 					const vettaShimDir = await createVettaCliShim(tempRoot, env);
 					const scope: MacosSandboxScope = {
-						...(options.scope?.writableRoots ? { writableRoots: options.scope.writableRoots() } : {}),
+						...(options.scope?.writableRoots
+							? { writableRoots: options.scope.writableRoots({ command, cwd }) }
+							: {}),
 						...(options.scope?.readOnlyPaths ? { readOnlyPaths: options.scope.readOnlyPaths } : {}),
 					};
 					if (scope.readOnlyPaths) await mirrorReadOnlyPathsIntoHome(join(tempRoot, "home"), scope.readOnlyPaths);

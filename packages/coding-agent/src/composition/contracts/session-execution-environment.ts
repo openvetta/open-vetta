@@ -48,9 +48,9 @@ export interface CodingAgentSandboxHostOptions {
 export interface CodingAgentSandboxScope {
 	/**
 	 * When set, commands may write only inside these absolute paths (and temp directories), not the
-	 * working directory. Read before each command.
+	 * working directory. Read before each command, with that command and its working directory.
 	 */
-	readonly writableRoots?: () => readonly string[];
+	readonly writableRoots?: (command: { readonly command: string; readonly cwd: string }) => readonly string[];
 	/** Absolute or `~/` paths commands may read but not write; those under the home also show under the sandbox's home. */
 	readonly readOnlyPaths?: readonly string[];
 }
