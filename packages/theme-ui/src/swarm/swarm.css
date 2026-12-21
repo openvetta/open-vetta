@@ -5,7 +5,26 @@
 	/* The surface the views sit on; hosts on another surface override it. */
 	--swarm-surface: var(--background);
 	--swarm-cell-fill: color-mix(in srgb, var(--foreground) 7%, var(--swarm-surface));
-	--swarm-grid-line: color-mix(in srgb, var(--foreground) 6%, transparent);
+	/* The hive's comb: wax walls between recessed cells, occupied cells a shade brighter, honey-gold glow at the queen. */
+	--swarm-comb-wall: color-mix(in oklab, #d99a16 34%, var(--swarm-surface));
+	--swarm-comb-cell: color-mix(in oklab, #f5b82e 5%, var(--swarm-surface));
+	--swarm-comb-occupied: color-mix(in oklab, #f5b82e 13%, var(--swarm-surface));
+	--swarm-comb-bevel: rgb(255 255 255 / 0.6);
+	--swarm-comb-glow: 0.22;
+}
+[data-mode="dark"] .swarm-surface,
+.dark .swarm-surface {
+	--swarm-comb-wall: color-mix(in oklab, #f5b82e 24%, var(--swarm-surface));
+	--swarm-comb-cell: color-mix(in oklab, #f5b82e 3%, var(--swarm-surface));
+	--swarm-comb-occupied: color-mix(in oklab, #f5b82e 9%, var(--swarm-surface));
+	--swarm-comb-bevel: rgb(255 255 255 / 0.07);
+	--swarm-comb-glow: 0.14;
+}
+
+/* The comb fades out towards every edge of the pane: solid round the queen, gone at the borders. Static, so
+ * the mask is rasterised once. */
+.swarm-hive-comb {
+	mask-image: radial-gradient(ellipse closest-side at 50% 50%, #000 35%, transparent 100%);
 }
 
 .swarm-hive-cell {
@@ -15,7 +34,7 @@
 	transform: scale(1.06);
 }
 .swarm-hive-cell .pixel-bee {
-	--pixel-bee-badge-bg: var(--swarm-cell-fill);
+	--pixel-bee-badge-bg: var(--swarm-comb-occupied);
 }
 
 /* A called-out cell flashes a ring in the asker's colour until it starts on the question. */

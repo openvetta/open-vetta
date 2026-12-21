@@ -1,11 +1,12 @@
 import { cn } from "@vetta-org/ui/utils";
 import { type CSSProperties, type JSX, type RefObject, useEffect, useId, useMemo, useRef, useState } from "react";
 import {
+	CELL_GAP,
 	calloutCurve,
 	type HexCoord,
 	hexAdjacent,
 	hexCenter,
-	hexPoints,
+	hexPath,
 	hiveCell,
 	hiveRingOf,
 	type Point,
@@ -31,6 +32,16 @@ import "./swarm.css";
 const R = 40;
 const CELL_W = R * Math.sqrt(3);
 const CELL_H = 2 * R;
+/** Distance from a cell's centre to the middle of the wall it shares with a neighbour, over cos 30°. */
+const PITCH = R * CELL_GAP;
+/** Cells fill the comb up to a wall about three pixels thick. */
+const CELL_R = PITCH - 1.9;
+const CORNER = 6;
+const CELL_SHAPE = hexPath(0, 0, CELL_R, CORNER);
+const CELL_OUTLINE = hexPath(0, 0, CELL_R - 1, CORNER);
+const CELL_BEVEL = hexPath(0, 0, CELL_R - 3, CORNER - 1);
+const SELECTED_OUTLINE = hexPath(0, 0, CELL_R + 3.5, CORNER + 1);
+const CALLOUT_OUTLINE = hexPath(0, 0, CELL_R + 2.5, CORNER + 1);
 /** Room around the outer ring for the call-out ring and bubbles. */
 const MARGIN = 24;
 /** How long the latest post stays up as a bubble. */
@@ -212,20 +223,6 @@ export function SwarmHiveView({
 		return { x: center.x + offset.x, y: center.y + offset.y };
 	};
 
-	const grid = useMemo(() => {
-		const cells: string[] = [];
-		const span = Math.ceil(Math.max(width, height) / (CELL_W * 1.08)) + 1;
-		for (let q = -span; q <= span; q++)
-			for (let r = -span; r <= span; r++) {
-				const offset = hexCenter({ q, r }, R);
-				const x = width / 2 + offset.x;
-				const y = height / 2 + offset.y;
-				if (x < -R || x > width + R || y < -R || y > height + R) continue;
-				cells.push(hexPoints(x, y, R - 2));
-			}
-		return cells;
-	}, [width, height]);
-
 	const ringFor = new Map<SwarmMemberId, string>();
 	for (const callout of model.callouts) {
 		const from = byId.get(callout.from);
@@ -254,18 +251,14 @@ export function SwarmHiveView({
 					className="absolute top-0 left-0 origin-top-left"
 					style={{ width, height, transform: scale < 1 ? `scale(${scale})` : undefined }}
 				>
-					<svg aria-hidden className="absolute inset-0" width={width} height={height}>
-						{grid.map((points) => (
-							<polygon key={points} points={points} fill="none" stroke="var(--swarm-grid-line)" strokeWidth={1.2} />
-						))}
-					</svg>
+					<HiveComb id={`${clipPrefix}-comb`} width={width} height={height} center={center} />
 					{members.map((member) => {
 						const p = at(member.coord);
 						const isCoordinator = member.worker === null;
 						const name = isCoordinator ? labels.coordinator : (member.worker?.name ?? "");
 						const todo = member.worker?.todo;
 						const progress = todo && todo.total > 0 ? Math.min(1, todo.done / todo.total) : 0;
-						const fill = (CELL_H - 4) * progress;
+						const fill = 2 * CELL_R * progress;
 						const stroke = borderStroke(hiveCellBorder(isCoordinator ? "idle" : member.state), member.color);
 						const ring = ringFor.get(member.id);
 						const isSelected = member.id === selectedId;
@@ -289,25 +282,47 @@ export function SwarmHiveView({
 								>
 									<defs>
 										<clipPath id={clipId}>
-											<polygon points={hexPoints(0, 0, R - 2)} />
+											<path d={CELL_SHAPE} />
 										</clipPath>
+										<linearGradient id={`${clipId}-honey`} x1="0" y1="0" x2="0" y2="1">
+											<stop offset="0" stopColor={member.color} stopOpacity={0.32} />
+											<stop offset="1" stopColor={member.color} stopOpacity={0.14} />
+										</linearGradient>
 									</defs>
-									<polygon points={hexPoints(0, 0, R - 2)} fill="var(--swarm-cell-fill)" />
+									<path d={CELL_SHAPE} fill="var(--swarm-comb-occupied)" />
+									<path d={CELL_BEVEL} fill="none" stroke="var(--swarm-comb-bevel)" strokeWidth={1} />
 									{fill > 0 ? (
-										<rect
-											data-honey={progress}
-											clipPath={`url(#${clipId})`}
-											x={-R}
-											y={R - 2 - fill}
-											width={2 * R}
-											height={fill}
-											fill={member.color}
-											fillOpacity={0.22}
+										<g data-honey={progress} clipPath={`url(#${clipId})`}>
+											<rect
+												x={-PITCH}
+												y={CELL_R - fill}
+												width={2 * PITCH}
+												height={fill}
+												fill={`url(#${clipId}-honey)`}
+											/>
+											{/* The honey's surface. */}
+											<line
+												x1={-PITCH}
+												x2={PITCH}
+												y1={CELL_R - fill + 0.5}
+												y2={CELL_R - fill + 0.5}
+												stroke={member.color}
+												strokeOpacity={0.55}
+											/>
+										</g>
+									) : null}
+									{isCoordinator ? (
+										<path
+											d={CELL_OUTLINE}
+											fill="none"
+											stroke={SWARM_COORDINATOR_COLOR}
+											strokeOpacity={0.55}
+											strokeWidth={1.4}
 										/>
 									) : null}
 									{stroke ? (
-										<polygon
-											points={hexPoints(0, 0, R - 2)}
+										<path
+											d={CELL_OUTLINE}
 											fill="none"
 											stroke={stroke.stroke}
 											strokeWidth={stroke.strokeWidth}
@@ -315,8 +330,8 @@ export function SwarmHiveView({
 										/>
 									) : null}
 									{isSelected ? (
-										<polygon
-											points={hexPoints(0, 0, R + 2)}
+										<path
+											d={SELECTED_OUTLINE}
 											fill="none"
 											stroke="var(--foreground)"
 											strokeWidth={1.4}
@@ -334,7 +349,7 @@ export function SwarmHiveView({
 										)}
 										viewBox={`${-CELL_W / 2 - 6} ${-R - 6} ${CELL_W + 12} ${CELL_H + 12}`}
 									>
-										<polygon points={hexPoints(0, 0, R + 3)} fill="none" stroke={ring} strokeWidth={2.5} />
+										<path d={CALLOUT_OUTLINE} fill="none" stroke={ring} strokeWidth={2.5} />
 									</svg>
 								) : null}
 								<PixelBee
@@ -405,6 +420,55 @@ export function SwarmHiveView({
 			</div>
 			<HiveDetailBar member={selected} model={model} labels={labels} />
 		</div>
+	);
+}
+
+/**
+ * The comb behind the cells: one tiled pattern of recessed cells between wax walls, lined up with the
+ * members' cells, and a honey glow round the queen. The `.swarm-hive-comb` mask fades it out towards
+ * every edge of the pane.
+ */
+function HiveComb({
+	id,
+	width,
+	height,
+	center,
+}: {
+	readonly id: string;
+	readonly width: number;
+	readonly height: number;
+	readonly center: Point;
+}): JSX.Element {
+	const tileW = Math.sqrt(3) * PITCH;
+	const tileH = 3 * PITCH;
+	const centres: readonly Point[] = [
+		{ x: 0, y: 0 },
+		{ x: tileW, y: 0 },
+		{ x: tileW / 2, y: tileH / 2 },
+		{ x: 0, y: tileH },
+		{ x: tileW, y: tileH },
+	];
+	return (
+		<svg aria-hidden data-hive-comb className="swarm-hive-comb absolute inset-0" width={width} height={height}>
+			<defs>
+				<pattern id={`${id}-tile`} patternUnits="userSpaceOnUse" x={center.x} y={center.y} width={tileW} height={tileH}>
+					<rect width={tileW} height={tileH} fill="var(--swarm-comb-wall)" />
+					{centres.map((point) => (
+						<path
+							key={`${point.x},${point.y}`}
+							d={hexPath(point.x, point.y, CELL_R, CORNER)}
+							fill="var(--swarm-comb-cell)"
+						/>
+					))}
+				</pattern>
+				<radialGradient id={`${id}-glow`}>
+					<stop offset="0" stopColor={SWARM_COORDINATOR_COLOR} style={{ stopOpacity: "var(--swarm-comb-glow)" }} />
+					<stop offset="1" stopColor={SWARM_COORDINATOR_COLOR} stopOpacity={0} />
+				</radialGradient>
+			</defs>
+			<rect width={width} height={height} fill={`url(#${id}-tile)`} />
+			<circle cx={center.x} cy={center.y} r={PITCH * 3.2} fill={`url(#${id}-glow)`} />
+		</svg>
 	);
 }
 

@@ -62,6 +62,17 @@ describe("SwarmHiveView cells", () => {
 		}
 	});
 
+	it("lays the cells on a comb that fades out towards the pane's edges and is centred on the queen", () => {
+		render(prototypeSwarm());
+		const comb = host.querySelector<SVGSVGElement>("[data-hive-comb]")!;
+		expect(comb.classList).toContain("swarm-hive-comb");
+		const tile = comb.querySelector("pattern")!;
+		const width = Number(comb.getAttribute("width"));
+		const height = Number(comb.getAttribute("height"));
+		expect([Number(tile.getAttribute("x")), Number(tile.getAttribute("y"))]).toEqual([width / 2, height / 2]);
+		expect(comb.querySelector(":scope > rect")?.getAttribute("fill")).toBe(`url(#${tile.id})`);
+	});
+
 	it("puts the coordinator in the middle and leaves a retired worker's cell empty", () => {
 		render(prototypeSwarm());
 		expect(cell("coordinator")?.textContent).toContain("Queen");
