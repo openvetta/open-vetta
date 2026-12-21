@@ -487,6 +487,7 @@
 	"capability": {
 		"network": "Network",
 		"read": "Read",
+		"unsandboxed": "Unsandboxed",
 		"write": "Write"
 	},
 	"chatExport": {
@@ -1224,7 +1225,16 @@
 		"tooltip": "Sandbox grants for this session"
 	},
 	"sandboxPermission": {
-		"fromSubagent": "Requested by subagent “{{taskName}}”"
+		"command": "Command: {{command}}",
+		"directory": "Directory: {{cwd}}",
+		"fromSubagent": "Requested by subagent “{{taskName}}”",
+		"networkGrantScope": "All commands in this session",
+		"networkScope": "Only network access is opened; file restrictions stay. “Don't ask again this session” lets later commands in this session use the network.",
+		"networkTitle": "Let this command use the network?",
+		"reason": "Reason: {{justification}}",
+		"unsandboxedOnceScope": "The command runs outside the sandbox and can reach all files, the network and the keychain. It chains several programs or substitutions, so it can only be allowed once.",
+		"unsandboxedProgramScope": "The command runs outside the sandbox and can reach all files, the network and the keychain. “Don't ask again this session” only covers later commands that run {{program}}.",
+		"unsandboxedTitle": "Run this command outside the sandbox?"
 	},
 	"sendButton": {
 		"sendMessage": "Send message",

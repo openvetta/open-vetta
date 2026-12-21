@@ -1,5 +1,8 @@
 import { i18n, initI18n, loadLocaleBundle } from "@shared/i18n";
-import type { CodingAgentSandboxAuthorizationFunctionRequest } from "@vetta/coding-agent/function-extensions";
+import type {
+	CodingAgentSandboxAuthorizationFunctionRequest,
+	CodingAgentSandboxEscalationAuthorizationFunctionRequest,
+} from "@vetta/coding-agent/function-extensions";
 import { beforeAll, describe, expect, it } from "vitest";
 import { formatSandboxGrantPrompt } from "./sandbox-grant-prompt";
 
@@ -12,6 +15,19 @@ const WRITE_REQUEST: CodingAgentSandboxAuthorizationFunctionRequest = {
 	capability: "file.write",
 	target: "../outside.txt",
 	resolvedTarget: "/outside.txt",
+	sensitive: false,
+};
+
+const NETWORK_REQUEST: CodingAgentSandboxEscalationAuthorizationFunctionRequest = {
+	requestId: "request-2",
+	sessionId: "parent-session",
+	title: "沙箱权限请求",
+	message: "申请：network",
+	toolName: "bash",
+	capability: "network",
+	command: "bun install",
+	cwd: "/work/app",
+	justification: "Install the dependencies in package.json",
 	sensitive: false,
 };
 
@@ -40,5 +56,50 @@ describe("sandbox grant prompt", () => {
 			title: "沙箱权限请求",
 			message: "工具：write\n目标：../outside.txt",
 		});
+	});
+
+	it("asks whether a command may use the network, reason first, in the UI language", () => {
+		expect(formatSandboxGrantPrompt(NETWORK_REQUEST, i18n.getFixedT("en", "chat"))).toEqual({
+			title: "Let this command use the network?",
+			message: [
+				"Reason: Install the dependencies in package.json",
+				"Command: bun install",
+				"Directory: /work/app",
+				"",
+				"Only network access is opened; file restrictions stay. “Don't ask again this session” lets later commands in this session use the network.",
+			].join("\n"),
+		});
+		expect(formatSandboxGrantPrompt(NETWORK_REQUEST, i18n.getFixedT("zh", "chat")).title).toBe("允许这条命令联网？");
+	});
+
+	it("says which program a session-wide unsandboxed approval covers", () => {
+		const unsandboxed = {
+			...NETWORK_REQUEST,
+			capability: "unsandboxed" as const,
+			command: 'claude -p "review" && echo done',
+			justification: "claude needs its keychain login",
+			program: "claude",
+		};
+
+		const zh = formatSandboxGrantPrompt(unsandboxed, i18n.getFixedT("zh", "chat"));
+
+		expect(zh.title).toBe("允许这条命令不经沙箱运行？");
+		expect(zh.message).toContain('命令：claude -p "review" && echo done');
+		expect(zh.message).toContain("只对之后运行 claude 的命令生效");
+		expect(
+			formatSandboxGrantPrompt({ ...unsandboxed, program: undefined, sensitive: true }, i18n.getFixedT("en", "chat"))
+				.message,
+		).toContain("it can only be allowed once");
+	});
+
+	it("names the subagent above an escalation request too", () => {
+		const fromSubagent = {
+			...NETWORK_REQUEST,
+			origin: { kind: "subagent" as const, sessionId: "child-session", taskName: "worker 3" },
+		};
+
+		expect(formatSandboxGrantPrompt(fromSubagent, i18n.getFixedT("en", "chat")).message).toMatch(
+			/^Requested by subagent “worker 3”\nReason: Install/,
+		);
 	});
 });

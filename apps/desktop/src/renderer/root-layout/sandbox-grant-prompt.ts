@@ -1,4 +1,7 @@
-import type { CodingAgentSandboxAuthorizationFunctionRequest } from "@vetta/coding-agent/function-extensions";
+import type {
+	CodingAgentSandboxAuthorizationFunctionRequest,
+	CodingAgentSandboxEscalationAuthorizationFunctionRequest,
+} from "@vetta/coding-agent/function-extensions";
 import type { TFunction } from "i18next";
 
 export interface SandboxGrantPrompt {
@@ -11,11 +14,39 @@ export function formatSandboxGrantPrompt(
 	request: CodingAgentSandboxAuthorizationFunctionRequest,
 	t: TFunction<"chat">,
 ): SandboxGrantPrompt {
-	const origin = request.origin
-		? t("sandboxPermission.fromSubagent", { taskName: request.origin.taskName })
-		: undefined;
+	const prompt = isEscalation(request)
+		? formatEscalationPrompt(request, t)
+		: { title: request.title, message: request.message };
+	if (!request.origin) return prompt;
+	const origin = t("sandboxPermission.fromSubagent", { taskName: request.origin.taskName });
+	return { title: prompt.title, message: `${origin}\n${prompt.message}` };
+}
+
+function isEscalation(
+	request: CodingAgentSandboxAuthorizationFunctionRequest,
+): request is CodingAgentSandboxEscalationAuthorizationFunctionRequest {
+	return request.capability === "network" || request.capability === "unsandboxed";
+}
+
+/** 命令提权按界面语言重排：原因在前，用户先看到为什么要放开。 */
+function formatEscalationPrompt(
+	request: CodingAgentSandboxEscalationAuthorizationFunctionRequest,
+	t: TFunction<"chat">,
+): SandboxGrantPrompt {
+	const network = request.capability === "network";
+	const scope = network
+		? t("sandboxPermission.networkScope")
+		: request.program
+			? t("sandboxPermission.unsandboxedProgramScope", { program: request.program })
+			: t("sandboxPermission.unsandboxedOnceScope");
 	return {
-		title: request.title,
-		message: origin ? `${origin}\n${request.message}` : request.message,
+		title: t(network ? "sandboxPermission.networkTitle" : "sandboxPermission.unsandboxedTitle"),
+		message: [
+			t("sandboxPermission.reason", { justification: request.justification }),
+			t("sandboxPermission.command", { command: request.command }),
+			t("sandboxPermission.directory", { cwd: request.cwd }),
+			"",
+			scope,
+		].join("\n"),
 	};
 }

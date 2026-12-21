@@ -29,9 +29,14 @@ function capabilityLabel(cap: RuntimeSandboxGrantInfo["capability"], t: TFunctio
 			return t("capability.write");
 		case "network":
 			return t("capability.network");
-		default:
-			return cap;
+		case "unsandboxed":
+			return t("capability.unsandboxed");
 	}
+}
+
+/** 授权覆盖的范围：路径为根目录，不经沙箱为程序名，联网覆盖本会话所有命令。 */
+function grantScopeLabel(grant: RuntimeSandboxGrantInfo, t: TFunction<"chat">): string {
+	return grant.capability === "network" ? t("sandboxPermission.networkGrantScope") : grant.grantRoot;
 }
 
 export interface SandboxGrantsBadgeModel {
@@ -126,7 +131,7 @@ export function useSandboxGrantsBadgeModel(runtimeIds: readonly string[]): Sandb
 					id: `${runtimeId}:${grant.id}`,
 					capabilityLabel: capabilityLabel(grant.capability, t),
 					toolName: grant.toolName,
-					grantRoot: grant.grantRoot,
+					grantRoot: grantScopeLabel(grant, t),
 					relativeTime: formatRelative(grant.createdAt, now),
 					absoluteTime: formatAbsolute(grant.createdAt),
 				})),
