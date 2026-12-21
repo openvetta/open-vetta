@@ -62,13 +62,6 @@ export function SwarmTabPanel(): JSX.Element | null {
 	const ending = shown?.phase.kind === "ending";
 	return (
 		<div className={`flex min-h-0 flex-1 flex-col ${PANEL_SURFACE}`} data-swarm-panel>
-			<SwarmSwitcher
-				latestId={latest.view.swarmId}
-				latestStartedAt={latest.view.startedAt}
-				earlier={latest.view.earlierSwarms}
-				value={pickedId}
-				onChange={setPickedId}
-			/>
 			{state && shown ? (
 				<Fragment key={shown.swarmId}>
 					<SwarmPanelView
@@ -81,6 +74,15 @@ export function SwarmTabPanel(): JSX.Element | null {
 						onOpenMember={openMember}
 						onEndSwarm={readOnly || ending || actions.busy ? undefined : () => void actions.end()}
 						motionPaused={!tabActive || !panelOpen || !windowActive}
+						switcher={
+							<SwarmSwitcher
+								latestId={latest.view.swarmId}
+								latestStartedAt={latest.view.startedAt}
+								earlier={latest.view.earlierSwarms}
+								value={pickedId}
+								onChange={setPickedId}
+							/>
+						}
 					/>
 					<SwarmLandingLog
 						landings={shown.landings}

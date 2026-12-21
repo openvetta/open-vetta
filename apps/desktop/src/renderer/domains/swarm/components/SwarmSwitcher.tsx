@@ -40,8 +40,7 @@ export function SwarmSwitcher({
 	const selected = value ?? latestId;
 	const label = t("switcher.label");
 	return (
-		<div className="flex shrink-0 px-[18px] pt-3">
-			<DropdownMenu>
+		<DropdownMenu>
 				<DropdownMenuTrigger asChild>
 					<button
 						type="button"
@@ -65,7 +64,6 @@ export function SwarmSwitcher({
 						))}
 					</DropdownMenuRadioGroup>
 				</DropdownMenuContent>
-			</DropdownMenu>
-		</div>
+		</DropdownMenu>
 	);
 }
