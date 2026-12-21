@@ -12,6 +12,7 @@ import type { InputSegment } from "@shared/lib/input-tokens";
 import type { ContextCompactionEligibility, ContextCompositionReport } from "@vetta/runtime-core";
 import { atom } from "jotai";
 import { selectAtom } from "jotai/utils";
+import { DESKTOP_DEFAULT_EXECUTION_MODE } from "@/shared/execution-mode-defaults";
 import type { BrowserCapture } from "../../../shared/browser-capture";
 import type { LastActiveSession } from "./last-active-session-storage";
 import { LAST_ACTIVE_SESSION_STORAGE_KEY, readLastActiveSession } from "./last-active-session-storage";
@@ -329,7 +330,9 @@ export const isConversationBusyAtom = atom<boolean>(
 	(get) => get(isStreamingAtom) || get(pendingSessionSendAtom) !== null,
 );
 function getStoredExecutionMode(): SessionExecutionMode {
-	return localStorage.getItem("vetta-session-execution-mode") === "sandbox" ? "sandbox" : "full-access";
+	return localStorage.getItem("vetta-session-execution-mode") === "full-access"
+		? "full-access"
+		: DESKTOP_DEFAULT_EXECUTION_MODE;
 }
 
 export const sessionExecutionModeAtom = atom<SessionExecutionMode>(getStoredExecutionMode());

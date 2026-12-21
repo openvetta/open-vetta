@@ -298,4 +298,21 @@ describe("parseArgs", () => {
 			expect(result.messages).toEqual(["Do the task"]);
 		});
 	});
+
+	describe("--execution-mode flag", () => {
+		test("parses valid --execution-mode values", () => {
+			expect(parseArgs(["--execution-mode", "full-access"]).executionMode).toBe("full-access");
+			expect(parseArgs(["--execution-mode", "sandbox"]).executionMode).toBe("sandbox");
+		});
+
+		test("warns and leaves executionMode unset on invalid value", () => {
+			const warnings: string[] = [];
+			const result = parseArgs(["--execution-mode", "bogus"], {
+				onWarning: (warning) => warnings.push(warning),
+			});
+			expect(result.executionMode).toBeUndefined();
+			expect(warnings).toHaveLength(1);
+			expect(warnings[0]).toContain("bogus");
+		});
+	});
 });

@@ -42,6 +42,7 @@ export interface DesktopConfigData {
 	workspacePath: string;
 	vettaAppPath?: string;
 	defaultExecutionMode?: "sandbox" | "full-access";
+	readonly executionModeDefaultSource?: "factory" | "user" | "legacy-unconfirmed";
 	/** 新会话的默认工作模式（agent_mode 轴）。缺省视为 "work"；已存在会话不受它影响。 */
 	defaultAgentMode?: string;
 	sandbox?: {

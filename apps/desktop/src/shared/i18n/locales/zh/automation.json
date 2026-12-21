@@ -28,6 +28,9 @@
 			}
 		}
 	},
+	"taskForm": {
+		"runsWithFullAccess": "自动化任务无人值守，以完全访问运行"
+	},
 	"form": {
 		"name": "任务标题",
 		"namePlaceholder": "任务标题（选填）",

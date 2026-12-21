@@ -20,6 +20,7 @@ import { diagnosticsExportDialogOpenAtom } from "@shared/store/diagnostics-expor
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { DESKTOP_DEFAULT_EXECUTION_MODE } from "@/shared/execution-mode-defaults";
 import { DEFAULT_NOTIFICATION_PREFERENCES, DEFAULT_NOTIFICATION_SOUND_ID } from "@/shared/notification-preferences";
 import { SETTINGS_SECTION } from "../registry";
 import { recordSettingsUsage } from "./recordSettingsUsage";
@@ -120,7 +121,7 @@ export function useGeneralSettingsModel(): GeneralSettingsModel {
 		void window.vetta.config.get().then((config) => {
 			setNotificationsEnabled(config.notificationsEnabled !== false);
 			setNotificationPreferences(config.notificationPreferences);
-			const mode = config.defaultExecutionMode ?? "full-access";
+			const mode = config.defaultExecutionMode ?? DESKTOP_DEFAULT_EXECUTION_MODE;
 			setExecutionMode(mode);
 			localStorage.setItem("vetta-session-execution-mode", mode);
 			const capability = config.sandbox ?? config.linuxSandbox;

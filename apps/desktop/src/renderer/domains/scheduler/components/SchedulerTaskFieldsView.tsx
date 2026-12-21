@@ -86,6 +86,10 @@ export function SchedulerTaskFieldsView({
 			/>
 
 			<FieldGroup title={t("form.sectionDetails")}>
+				<div className="flex items-center gap-2 px-3 py-2 text-[11px] text-muted-foreground">
+					<span className="icon-[mdi--shield-alert-outline] h-3.5 w-3.5 shrink-0 text-amber-400" />
+					<span>{t("taskForm.runsWithFullAccess")}</span>
+				</div>
 				<FieldRow label={t("form.runTarget")}>
 					<RowSelect
 						ariaLabel={t("form.runTarget")}

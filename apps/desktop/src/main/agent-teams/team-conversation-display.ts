@@ -5,6 +5,7 @@ import type {
 	DesktopTeamMessageTimingProjection,
 	DesktopTeamToolExecutionProjection,
 } from "../../preload/api-types/team-conversation-display.js";
+import { LEGACY_UNRECORDED_EXECUTION_MODE } from "../../shared/execution-mode-defaults.js";
 
 export interface TeamConversationDisplaySource {
 	readonly session: TeamSessionDocument;
@@ -73,7 +74,9 @@ export async function projectTeamConversationDisplay(
 		})(),
 		...(toolExecutions.size > 0 ? { toolExecutions: [...toolExecutions.values()] } : {}),
 		...(messageTimings.size > 0 ? { messageTimings: [...messageTimings.values()] } : {}),
-		executionMode: source.runtimeStates?.[0]?.executionMode ?? source.session.executionMode ?? "full-access",
+		// 历史团队会话文档缺 executionMode 字段时保持旧语义。
+		executionMode:
+			source.runtimeStates?.[0]?.executionMode ?? source.session.executionMode ?? LEGACY_UNRECORDED_EXECUTION_MODE,
 		...(source.runtimeStates && source.runtimeStates.length > 0
 			? {
 					contextUsages: source.runtimeStates.map((runtimeState) => ({

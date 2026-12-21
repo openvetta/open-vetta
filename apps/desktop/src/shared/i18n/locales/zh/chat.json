@@ -1,4 +1,20 @@
 {
+	"sandboxUnavailable": {
+		"title": "沙盒不可用，会话未创建",
+		"body": "这台电脑上的 {{platform}} 沙盒无法启动（{{reason}}）。可以安装所需组件，或仅让这个会话以完全访问运行。",
+		"installGuide": "查看安装说明",
+		"useFullAccessOnce": "本会话改用完全访问",
+		"openSettings": "打开设置"
+	},
+	"sandboxReason": {
+		"binary_not_found": "未找到 bubblewrap",
+		"userns_unavailable": "系统禁止非特权 user namespace",
+		"binary_not_executable": "沙盒组件不可执行",
+		"probe_command_failed": "沙盒探测命令失败",
+		"unsupported_platform": "当前平台不支持沙盒",
+		"backend_error": "沙盒后端初始化失败",
+		"unknown_error": "未知沙盒错误"
+	},
 	"annotations": {
 		"title": "问答批注",
 		"ask": "问问 AI",

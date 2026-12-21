@@ -198,6 +198,12 @@ export function createCodingAgentSessionContextAssembly(
 		},
 		readParentToolActivation: () => profile.activation,
 		readParentLoadedToolNames: () => peripherals.toolDisclosure.readLedger().sequence,
+		readParentExecution: () => ({
+			mode: peripherals.executionRuntime.readMode(),
+			sandboxHostPath: sessionOptions.sandboxHostPath,
+			linuxBubblewrapPath: sessionOptions.linuxBubblewrapPath,
+			macosSandboxExecPath: sessionOptions.macosSandboxExecPath,
+		}),
 		workspacePort: profile.subagentWorkspacePort,
 		typeRegistry: profile.subagentTypeRegistry,
 		createChildFactory: profile.createSubagentChildFactory,

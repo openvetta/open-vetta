@@ -1,5 +1,5 @@
 import type { Message } from "@vetta/ai";
-import type { SessionConfig } from "@vetta/runtime-core";
+import type { SessionConfig, SessionExecutionMode } from "@vetta/runtime-core";
 import type { McpRuntimeToolView } from "@vetta/runtime-mcp";
 import type {
 	SubagentChildHandle,
@@ -73,6 +73,13 @@ export interface CodingAgentSubagentWorkspacePort {
 	}): Promise<CodingAgentSubagentWorkspaceLease>;
 }
 
+export interface CodingAgentSubagentParentExecution {
+	readonly mode: SessionExecutionMode;
+	readonly sandboxHostPath?: string;
+	readonly linuxBubblewrapPath?: string;
+	readonly macosSandboxExecPath?: string;
+}
+
 export interface CodingAgentSubagentChildFactoryContext {
 	readonly cwd: string;
 	readonly scenario: ConversationScenario;
@@ -82,6 +89,7 @@ export interface CodingAgentSubagentChildFactoryContext {
 	readonly readThinkingLevel: () => NonNullable<SessionConfig["thinkingLevel"]>;
 	readonly readInheritedMcpView: () => Promise<McpRuntimeToolView>;
 	readonly readParentToolActivation: () => CodingAgentToolActivation | undefined;
+	readonly readParentExecution: () => CodingAgentSubagentParentExecution;
 	readonly workspacePort?: CodingAgentSubagentWorkspacePort;
 }
 

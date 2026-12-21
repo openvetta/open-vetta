@@ -10,6 +10,7 @@ function createConfig(): DesktopConfig {
 		archivedProjects: [],
 		workspacePath: "C:\\workspace",
 		defaultExecutionMode: "full-access",
+		executionModeDefaultSource: "user",
 		notificationsEnabled: true,
 		notificationPreferences: DEFAULT_NOTIFICATION_PREFERENCES,
 		experimental: { vettaCli: false, promptPrediction: false, agentSkills: true },

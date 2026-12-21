@@ -1,4 +1,4 @@
-import { RetryableCleanup, RuntimeHost } from "@vetta/runtime-core";
+import { DEFAULT_SESSION_EXECUTION_MODE, RetryableCleanup, RuntimeHost } from "@vetta/runtime-core";
 import type { McpRuntimeToolView } from "@vetta/runtime-mcp";
 import type { CodingAgentPromptResourceSource } from "../../runtime-contracts/index.js";
 import type {
@@ -34,8 +34,7 @@ export function createCodingAgentChildCompositionFactory(
 		const runtimeHost = new RuntimeHost({
 			sessionBackend: childComposition.runtimeHostBackend,
 			observationPublisher: childComposition.observations.publisher(),
-			// 子 Composition 迁移前继承父级直连工具模式；沙箱策略仍由显式 Session 配置覆盖。
-			getDefaultExecutionMode: () => "full-access",
+			getDefaultExecutionMode: () => DEFAULT_SESSION_EXECUTION_MODE,
 		});
 		const createSession = async (
 			childOptions: Parameters<CodingAgentSubagentChildComposition["createSession"]>[0],

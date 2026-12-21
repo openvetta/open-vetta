@@ -28,6 +28,9 @@
 			}
 		}
 	},
+	"taskForm": {
+		"runsWithFullAccess": "Automations run unattended with full access"
+	},
 	"form": {
 		"name": "Task title",
 		"namePlaceholder": "Task title (optional)",

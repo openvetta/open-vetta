@@ -51,7 +51,7 @@ describe("IM coding-agent invocation", () => {
 			value: "C:\\resources",
 		});
 
-		const spec = buildCodingAgentSpec();
+		const spec = buildCodingAgentSpec({ executionMode: "sandbox" });
 		if (!spec.prefixArgs || !spec.packageDir) {
 			throw new Error("Windows coding-agent spec must include prefixArgs and packageDir");
 		}
@@ -62,11 +62,28 @@ describe("IM coding-agent invocation", () => {
 			packageDir: normalizePathSeparators(spec.packageDir),
 		}).toMatchObject({
 			bin: process.execPath,
-			prefixArgs: ["C:/resources/coding-agent/dist/agent-rpc-cli.mjs", "--scenario", "im-claw"],
+			prefixArgs: [
+				"C:/resources/coding-agent/dist/agent-rpc-cli.mjs",
+				"--scenario",
+				"im-claw",
+				"--execution-mode",
+				"sandbox",
+			],
 			runAsNode: true,
 			packageDir: "C:/resources/coding-agent",
 		});
 		expect(spec.prefixArgs).not.toContain("--agent-runtime");
+		expect(spec.prefixArgs).toEqual(expect.arrayContaining(["--execution-mode", "sandbox"]));
+	});
+
+	test("forwards explicit full-access execution mode", () => {
+		vi.spyOn(process, "platform", "get").mockReturnValue("win32");
+		Object.defineProperty(process, "resourcesPath", {
+			configurable: true,
+			value: "C:\\resources",
+		});
+		const spec = buildCodingAgentSpec({ executionMode: "full-access" });
+		expect(spec.prefixArgs).toEqual(expect.arrayContaining(["--execution-mode", "full-access"]));
 	});
 
 	test("routes the Electron discriminator through the single CLI Runtime host", async () => {

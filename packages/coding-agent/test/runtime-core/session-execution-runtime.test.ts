@@ -8,6 +8,7 @@ import type { CodingToolCatalogEntry } from "@vetta/runtime-tools";
 import { describe, expect, it, vi } from "vitest";
 import { routeReadOnlyToolsThroughExecutionRuntime } from "../../src/composition/tool-surface/runtime-tool-surface.js";
 import type { CodingAgentSandboxAuthorizationPort } from "../../src/execution/sandbox/authorization-contract.js";
+import { CodingAgentSandboxUnavailableError } from "../../src/execution/sandbox/sandbox-unavailable-error.js";
 import { CodingAgentSessionExecutionRuntime } from "../../src/execution/session/runtime.js";
 import { createCodingAgentNodeSessionExecutionEnvironment } from "../../src/host/tool-environment/node/node-session-execution-environment.js";
 
@@ -50,6 +51,88 @@ describe("CodingAgentSessionExecutionRuntime", () => {
 		);
 		await fixture.runtime.dispose();
 		expect(fixture.environmentDisposeCalls).toBe(1);
+	});
+
+	it("T6 & T7: fails closed with SANDBOX_UNAVAILABLE when sandbox backend is unsupported or throws", async () => {
+		const baseEnv = createCodingAgentNodeSessionExecutionEnvironment({
+			sessionId: "session-fail-closed",
+			cwd: process.cwd(),
+			agentDir: process.cwd(),
+			scenario: "cli",
+		});
+		const resourceContext = {
+			operation: "create" as const,
+			contextAppender: { append() {} },
+			async deliverAsyncContext() {},
+			abortCurrentRun() {},
+			async reportObservation() {},
+		};
+		const activation = {
+			mode: "explicit" as const,
+			toolNames: ["bash", "shell", "read", "write", "edit", "task_output", "task_stop"],
+		};
+
+		expect(
+			() =>
+				new CodingAgentSessionExecutionRuntime({
+					cwd: process.cwd(),
+					initialMode: "sandbox",
+					sandboxAuthorization: DENY_SANDBOX_AUTHORIZATION,
+					environment: { ...baseEnv, sandbox: { createToolSet: () => undefined } },
+					activation,
+					readSessionId: () => "session-unsupported",
+					resourceContext,
+				}),
+		).toThrow(CodingAgentSandboxUnavailableError);
+
+		const cause = new Error("bwrap missing");
+		let thrown: unknown;
+		try {
+			new CodingAgentSessionExecutionRuntime({
+				cwd: process.cwd(),
+				initialMode: "sandbox",
+				sandboxAuthorization: DENY_SANDBOX_AUTHORIZATION,
+				environment: {
+					...baseEnv,
+					sandbox: {
+						createToolSet: () => {
+							throw cause;
+						},
+					},
+				},
+				activation,
+				readSessionId: () => "session-backend-err",
+				resourceContext,
+			});
+		} catch (error) {
+			thrown = error;
+		}
+		expect(thrown).toBeInstanceOf(CodingAgentSandboxUnavailableError);
+		expect((thrown as CodingAgentSandboxUnavailableError).code).toBe("SANDBOX_UNAVAILABLE");
+		expect((thrown as CodingAgentSandboxUnavailableError).cause).toBe(cause);
+
+		const switching = new CodingAgentSessionExecutionRuntime({
+			cwd: process.cwd(),
+			initialMode: "full-access",
+			sandboxAuthorization: DENY_SANDBOX_AUTHORIZATION,
+			environment: {
+				...baseEnv,
+				sandbox: {
+					createToolSet: () => {
+						throw cause;
+					},
+				},
+			},
+			activation,
+			readSessionId: () => "session-switch-fail",
+			resourceContext,
+		});
+		const controller = switching.createExecutionController({ state: "idle" } as unknown as AgentSession);
+		await expect(controller.reconfigure({ mode: "sandbox", sessionId: "session-switch-fail" })).rejects.toThrow(
+			CodingAgentSandboxUnavailableError,
+		);
+		expect(switching.readMode()).toBe("full-access");
+		await switching.dispose();
 	});
 
 	it("preserves the product model order when sandbox replaces execution tools", async () => {
@@ -246,6 +329,7 @@ function createRuntimeFixture(
 	};
 	const runtime = new CodingAgentSessionExecutionRuntime({
 		cwd: process.cwd(),
+		initialMode: "full-access",
 		sandboxAuthorization: DENY_SANDBOX_AUTHORIZATION,
 		environment: {
 			...environment,

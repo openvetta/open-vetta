@@ -16,6 +16,7 @@ import type {
 	CodingAgentRuntimeToolRegistration,
 } from "@vetta/coding-agent/runtime";
 import type { RuntimeHost, SessionExecutionMode } from "@vetta/runtime-core";
+import { LEGACY_UNRECORDED_EXECUTION_MODE } from "../../shared/execution-mode-defaults.js";
 import { resolveDesktopSessionConfig } from "../conversations/resolve-session-config.js";
 import { getAppLogger } from "../logger.js";
 import { toAgentConfigurationOverrides } from "./agent-ability-overrides.js";
@@ -115,9 +116,9 @@ export class TeamRuntimeManager {
 
 	async createCoordinationRuntime(
 		cwd: string,
-		sessionPath?: string,
-		sessionId?: string,
-		executionMode: SessionExecutionMode = "full-access",
+		sessionPath: string | undefined,
+		sessionId: string | undefined,
+		executionMode: SessionExecutionMode,
 	): Promise<NonNullable<TeamSessionDocument["coordinationRuntime"]>> {
 		const resolved = await resolveDesktopSessionConfig(
 			{
@@ -165,7 +166,8 @@ export class TeamRuntimeManager {
 			session.cwd,
 			current?.sessionPath,
 			current?.sessionId ?? session.id,
-			session.executionMode ?? "full-access",
+			// 历史团队会话文档缺 executionMode 字段时保持旧语义。
+			session.executionMode ?? LEGACY_UNRECORDED_EXECUTION_MODE,
 		);
 		const next: TeamSessionDocument = {
 			...session,
@@ -191,7 +193,8 @@ export class TeamRuntimeManager {
 						memberId,
 						sessionPath,
 						runtimeTools,
-						session.executionMode ?? "full-access",
+						// 历史团队会话文档缺 executionMode 字段时保持旧语义。
+						session.executionMode ?? LEGACY_UNRECORDED_EXECUTION_MODE,
 					),
 					agentProfileId: profile.id,
 					agentProfileRevision: profile.revision,
@@ -233,7 +236,8 @@ export class TeamRuntimeManager {
 					memberId,
 					sessionPath,
 					this.options.createTeamToolRegistrations(session.id),
-					session.executionMode ?? "full-access",
+					// 历史团队会话文档缺 executionMode 字段时保持旧语义。
+					session.executionMode ?? LEGACY_UNRECORDED_EXECUTION_MODE,
 				),
 			persist: (next) => this.options.sessionState.persist(next),
 			logger: log,

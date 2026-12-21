@@ -4,6 +4,7 @@ import { FilePreviewDialog } from "../domains/file-preview/components/FilePrevie
 import { KnowledgeDropOverlay } from "../domains/knowledge-base/components/KnowledgeDropOverlay";
 import { PluginGlobalSlotHost } from "../domains/plugins/components/PluginGlobalSlotHost";
 import { SpaceEditorDialog } from "../domains/project/components/SpaceEditorDialog";
+import { ExecutionModeMigrationDialog } from "../domains/settings/components/execution-mode-migration/ExecutionModeMigrationDialog";
 import { SetupWizard } from "../domains/setup-wizard";
 import { ThemeChangeApproval } from "../shared/action-approval/appearance/ThemeChangeApproval";
 import { BatchTasksExecutionApproval } from "../shared/action-approval/batch-tasks/BatchTasksExecutionApproval";
@@ -76,6 +77,7 @@ export function RootOverlayViews(): JSX.Element {
 			<WorktreeWrapUpStage />
 			<ThemedKnowledgeDropOverlay />
 			<ThemedToaster />
+			<ExecutionModeMigrationDialog />
 			{/* 首次启动引导：盖在其它 overlay 之上；完成后写 localStorage 并通知 SidebarTour */}
 			<SetupWizard />
 		</>

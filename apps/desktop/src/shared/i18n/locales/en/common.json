@@ -1055,6 +1055,15 @@
 			"computerUseDesc": "A separate helper captures the frontmost window and needs its own Accessibility and Screen Recording grants",
 			"optionalHint": "All permissions are optional. Adjust anytime in Settings → Permissions"
 		},
+		"executionMode": {
+			"title": "Tool access",
+			"subtitle": "New sessions run commands in a sandbox and ask before leaving the project",
+			"sandbox": "Sandboxed (recommended)",
+			"sandboxDesc": "Read and write only this project; sensitive folders are blocked",
+			"fullAccess": "Full access",
+			"fullAccessDesc": "Commands can reach every file on this computer; use only for trusted tasks",
+			"unavailable": "Sandbox is not available on this computer: {{reason}}"
+		},
 		"languageAppearance": {
 			"title": "Language & appearance",
 			"subtitle": "Language defaults to your system. Adjust theme mode and colors — change anytime in Settings",

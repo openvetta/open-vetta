@@ -46,6 +46,7 @@ import { DEFAULT_AGENT_MODE, isAgentMode, MODE_PROMPTS } from "../agent-modes/in
 import { stopSessionBackgroundWork } from "../agent-runtime/stop-session-work.js";
 import { agentTeamSessionService } from "../agent-teams/team-session-service.js";
 import { stopMonitoringRuntimeSession } from "../app-monitor/app-monitor-service.js";
+import { withUserExecutionMode } from "../config/desktop-config-store.js";
 import { createToolCallDeltaCoalescer } from "../conversations/coalesce-tool-call-deltas.js";
 import { onConversationListChanged } from "../conversations/conversation-list-events.js";
 import {
@@ -1182,10 +1183,7 @@ export function registerSessionIpc(webContents: WebContents): SessionIpcHandle {
 	ipcMain.handle(CHANNELS.SET_GLOBAL_EXECUTION_MODE, async (_event, mode: unknown) => {
 		assertExecutionMode(mode);
 		await assertSandboxAvailableForMode(mode as SessionExecutionMode, resolveDefaultExecutionMode);
-		await updateDesktopConfig((settings) => ({
-			...settings,
-			defaultExecutionMode: mode as SessionExecutionMode,
-		}));
+		await updateDesktopConfig((settings) => withUserExecutionMode(settings, mode as SessionExecutionMode));
 	});
 
 	// 只更新「新会话默认工作模式」。工作模式在会话创建时固化、会话内不可变，

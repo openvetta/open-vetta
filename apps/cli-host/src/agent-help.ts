@@ -45,6 +45,7 @@ ${chalk.bold("Options:")}
   --tools <tools>                Comma-separated tools (default: ${defaultTools})
                                  Available: ${CODING_AGENT_BUILT_IN_TOOL_NAMES.join(", ")}
   --thinking <level>             Set thinking level: off, minimal, low, medium, high, xhigh
+  --execution-mode <mode>        sandbox (default) or full-access
   --extension, -e <path>         Load an extension file (repeatable)
   --no-extensions, -ne           Disable extension discovery
   --skill <path>                 Load a skill file or directory (repeatable)

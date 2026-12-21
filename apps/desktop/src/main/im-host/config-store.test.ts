@@ -132,16 +132,18 @@ describe("access allowlist migration", () => {
 		expect(loadImConfig(filePath).wechat.allowedUserIds).toEqual(["wx-user-1"]);
 	});
 
-	it("keeps explicit allowedUserIds", () => {
+	it("keeps explicit allowedUserIds and round-trips feishu/agentExecutionMode", () => {
 		const config: ImConfig = {
 			...defaultImConfig(),
 			feishu: { appId: "cli_x", allowedUserIds: ["ou_1"] },
 			wechat: { bound: true, ilinkUserId: "wx-1", allowedUserIds: ["wx-1", "wx-2"] },
+			agentExecutionMode: "full-access",
 		};
 		const filePath = join(dir, "im-config.json");
 		saveImConfig(config, filePath);
 		const loaded = loadImConfig(filePath);
 		expect(loaded.feishu.allowedUserIds).toEqual(["ou_1"]);
 		expect(loaded.wechat.allowedUserIds).toEqual(["wx-1", "wx-2"]);
+		expect(loaded.agentExecutionMode).toBe("full-access");
 	});
 });

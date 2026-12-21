@@ -1,5 +1,11 @@
 {
   "section_workspaces": "工作空间",
+  "executionModeMigration": {
+    "title": "新会话的默认访问范围",
+    "body": "新版本默认在沙盒中运行工具。你之前的默认设置是「完全访问」，要改用沙盒吗？之后可在「设置 → 通用」修改。",
+    "useSandbox": "改用沙盒（推荐）",
+    "keepFullAccess": "保持完全访问"
+  },
   "anthropicSubscriptionTokenUnsupported": "Vetta 不能使用 Anthropic 订阅令牌（sk-ant-oat…），请在 Anthropic Console 创建 API Key 后填写。",
   "tabSpaces": "工作空间",
   "shortcutSpaceDesc": "按侧栏顺序切换到对应工作空间。",

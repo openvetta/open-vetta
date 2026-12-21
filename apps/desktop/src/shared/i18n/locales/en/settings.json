@@ -1,5 +1,11 @@
 {
   "section_workspaces": "Workspaces",
+  "executionModeMigration": {
+    "title": "Default access for new sessions",
+    "body": "Vetta now runs tools in a sandbox by default. Your previous default was Full access — switch to the sandbox? You can change this later in Settings → General.",
+    "useSandbox": "Switch to sandbox (recommended)",
+    "keepFullAccess": "Keep full access"
+  },
   "anthropicSubscriptionTokenUnsupported": "Vetta can't use Anthropic subscription tokens (sk-ant-oat…). Create an API key in the Anthropic Console and paste it here.",
   "tabSpaces": "Workspaces",
   "shortcutSpaceDesc": "Switch to a workspace by its position in the sidebar.",

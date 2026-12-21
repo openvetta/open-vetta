@@ -33,6 +33,52 @@ describe("Coding Agent Subagent session assembly", () => {
 		expect(runtime).toBeUndefined();
 	});
 
+	it("T-07d-1 & T-07d-2: reads parent execution mode live on each subagent spawn", async () => {
+		let parentMode: "sandbox" | "full-access" = "sandbox";
+		const observedModes: string[] = [];
+		const promptInputs: string[] = [];
+		const runtime = createCodingAgentSubagentSessionAssembly({
+			...baseOptions(),
+			enabled: true,
+			readParentExecution: () => ({ mode: parentMode }),
+			createChildComposition: async () => ({
+				createSession: async (opts) => {
+					observedModes.push(opts.executionMode);
+					return childSession(opts.sessionId, promptInputs);
+				},
+				resumeSession: async (opts) => {
+					observedModes.push(opts.executionMode);
+					return childSession(opts.sessionId, promptInputs);
+				},
+				appendSessionContext() {},
+				async deliverSessionContext() {},
+				async dispose() {},
+			}),
+		});
+		if (!runtime) throw new Error("Expected enabled Subagent runtime");
+		const spawnTool = runtime.readTools().find(({ name }) => name === "spawn_agent");
+		if (!spawnTool) throw new Error("Expected spawn_agent tool");
+
+		await spawnTool.execute({
+			sessionId: "parent",
+			turnId: "turn-1",
+			toolCallId: "spawn-1",
+			signal: new AbortController().signal,
+			input: { description: "First", task_name: "first", message: "one", agent_type: "general" },
+		});
+		parentMode = "full-access";
+		await spawnTool.execute({
+			sessionId: "parent",
+			turnId: "turn-2",
+			toolCallId: "spawn-2",
+			signal: new AbortController().signal,
+			input: { description: "Second", task_name: "second", message: "two", agent_type: "general" },
+		});
+
+		expect(observedModes).toEqual(["sandbox", "full-access"]);
+		await runtime.dispose();
+	});
+
 	it("owns child policy, hook mapping, notifications, observations and cleanup", async () => {
 		const compositionRequests: CodingAgentSubagentChildCompositionRequest[] = [];
 		const childSessionOptions: unknown[] = [];
@@ -75,6 +121,7 @@ describe("Coding Agent Subagent session assembly", () => {
 			readThinkingLevel: () => "off",
 			readInheritedMcpView: async () => inheritedMcpView,
 			readParentToolActivation: () => ({ mode: "explicit", toolNames: ["read", "write"] }),
+			readParentExecution: () => ({ mode: "sandbox" }),
 			createChildComposition: async (request) => {
 				compositionRequests.push(request);
 				return {
@@ -574,6 +621,7 @@ function baseOptions() {
 		readThinkingLevel: () => "off" as const,
 		readInheritedMcpView: async () => ({ tools: [] }) as McpRuntimeToolView,
 		readParentToolActivation: () => ({ mode: "scope", scope: "cli" }) as const,
+		readParentExecution: () => ({ mode: "sandbox" as const }),
 		createChildComposition: async () => {
 			throw new Error("disabled assembly must not create a child composition");
 		},

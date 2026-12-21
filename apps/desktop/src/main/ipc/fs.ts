@@ -51,6 +51,7 @@ import {
 	readConfigSync,
 	readDesktopConfig,
 	updateDesktopConfig,
+	withUserExecutionMode,
 } from "../config/desktop-config-store.js";
 import { mergeSessionAssistancePreferences } from "../config/session-assistance-preferences.js";
 import {
@@ -472,17 +473,19 @@ export function registerFsIpc(): () => void {
 			proxy?: unknown;
 			sessionAssistance?: unknown;
 		};
-		const next = await updateDesktopConfig(
-			(current): DesktopConfig => ({
+		const next = await updateDesktopConfig((current): DesktopConfig => {
+			const withExecutionMode =
+				patch.defaultExecutionMode !== undefined
+					? withUserExecutionMode(current, normalizeExecutionMode(patch.defaultExecutionMode))
+					: current;
+			return {
 				// updater 在中央队列里拿到最新快照；这张白名单只决定哪些字段允许被补丁改写。
 				...current,
 				projects: patch.projects ?? current.projects,
 				archivedProjects: patch.archivedProjects ?? current.archivedProjects,
 				workspacePath: patch.workspacePath ?? current.workspacePath,
-				defaultExecutionMode:
-					patch.defaultExecutionMode !== undefined
-						? normalizeExecutionMode(patch.defaultExecutionMode)
-						: current.defaultExecutionMode,
+				defaultExecutionMode: withExecutionMode.defaultExecutionMode,
+				executionModeDefaultSource: withExecutionMode.executionModeDefaultSource,
 				defaultAgentMode:
 					patch.defaultAgentMode !== undefined
 						? normalizeAgentMode(patch.defaultAgentMode)
@@ -534,8 +537,8 @@ export function registerFsIpc(): () => void {
 					patch.worktreeCleanup !== undefined
 						? normalizeWorktreeCleanup({ ...current.worktreeCleanup, ...patch.worktreeCleanup })
 						: current.worktreeCleanup,
-			}),
-		);
+			};
+		});
 		// Allow all known roots for file operations
 		for (const p of next.projects) allowProjectRoot(p.path);
 		for (const p of next.archivedProjects) allowProjectRoot(p.path);

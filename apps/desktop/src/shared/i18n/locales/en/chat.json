@@ -1,4 +1,20 @@
 {
+	"sandboxUnavailable": {
+		"title": "Sandbox unavailable — session not created",
+		"body": "The {{platform}} sandbox could not start on this computer ({{reason}}). Install the missing component, or run only this session with full access.",
+		"installGuide": "Installation guide",
+		"useFullAccessOnce": "Use full access for this session",
+		"openSettings": "Open settings"
+	},
+	"sandboxReason": {
+		"binary_not_found": "bubblewrap was not found",
+		"userns_unavailable": "unprivileged user namespaces are disabled",
+		"binary_not_executable": "sandbox helper is not executable",
+		"probe_command_failed": "sandbox probe command failed",
+		"unsupported_platform": "sandbox is not supported on this platform",
+		"backend_error": "sandbox backend failed to initialize",
+		"unknown_error": "unknown sandbox error"
+	},
 	"annotations": {
 		"title": "Q&A notes",
 		"ask": "Ask AI",

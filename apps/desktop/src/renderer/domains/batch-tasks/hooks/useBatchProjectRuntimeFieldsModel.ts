@@ -47,7 +47,7 @@ export function useBatchProjectRuntimeFieldsModel(input: {
 
 	return {
 		concurrency: normalizeConcurrency(input.concurrency),
-		executionModeValue: input.executionMode ?? "full-access",
+		executionModeValue: input.executionMode ?? "inherit",
 		labels,
 		modelSelectPlaceholder: t("form.modelSelect"),
 		sandboxInheritLabel: sandboxLabels.sandboxInherit,

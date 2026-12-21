@@ -164,6 +164,10 @@ type HostClientConfig struct {
 	// CloseTimeout is how long Close() waits for the subprocess to exit
 	// gracefully before SIGKILL. Zero means use the default (5s).
 	CloseTimeout time.Duration `yaml:"closeTimeout,omitempty"`
+
+	// ExecutionMode overrides the agent subprocess execution mode ("sandbox" or
+	// "full-access"). Empty uses the CLI default ("sandbox").
+	ExecutionMode string `yaml:"executionMode,omitempty"`
 }
 
 const (

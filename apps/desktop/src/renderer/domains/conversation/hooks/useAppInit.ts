@@ -13,6 +13,7 @@ import {
 import { modelCatalog } from "@shared/store/model-catalog";
 import { useSetAtom } from "jotai";
 import { useEffect } from "react";
+import { DESKTOP_DEFAULT_EXECUTION_MODE } from "@/shared/execution-mode-defaults";
 
 export function useAppInit(): void {
 	const setWorkspacePath = useSetAtom(workspacePathAtom);
@@ -39,7 +40,7 @@ export function useAppInit(): void {
 			if (config.defaultImConversationCwd) {
 				setDefaultImConversationCwd(config.defaultImConversationCwd);
 			}
-			const executionMode = config.defaultExecutionMode ?? "full-access";
+			const executionMode = config.defaultExecutionMode ?? DESKTOP_DEFAULT_EXECUTION_MODE;
 			setSessionExecutionMode(executionMode);
 			localStorage.setItem("vetta-session-execution-mode", executionMode);
 			setKnowledgeBaseEnabled(config.knowledgeBase?.enabled === true);

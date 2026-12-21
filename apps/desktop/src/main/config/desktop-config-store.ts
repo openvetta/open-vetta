@@ -6,6 +6,7 @@ import { getVettaHomePath } from "@vetta/action-rpc";
 import type { SshHost } from "@vetta/ssh-transport";
 import { atomicWriteJSON, atomicWriteJSONAsync } from "@vetta/toolkit/atomic-write";
 import { type AppIconId, isAppIconId } from "../../shared/app-icon.js";
+import { DESKTOP_DEFAULT_EXECUTION_MODE } from "../../shared/execution-mode-defaults.js";
 import { isLanguagePreference, type LanguagePreference } from "../../shared/i18n/config.js";
 import {
 	DEFAULT_NOTIFICATION_PREFERENCES,
@@ -44,12 +45,16 @@ export interface ImageGenerationConfig {
 	imageToImageModelId?: string;
 }
 
+export type ExecutionModeDefaultSource = "factory" | "user" | "legacy-unconfirmed";
+
 export interface DesktopConfig {
 	schemaVersion: number;
 	projects: ProjectEntry[];
 	archivedProjects: ProjectEntry[];
 	workspacePath: string;
 	defaultExecutionMode: "sandbox" | "full-access";
+	/** defaultExecutionMode 的来源。legacy-unconfirmed 表示 v2 时代落盘的 full-access，需要用户确认一次。 */
+	executionModeDefaultSource: ExecutionModeDefaultSource;
 	debugMode?: boolean;
 	vettaAppPath?: string;
 	vettaCliAppPath?: string;
@@ -180,7 +185,8 @@ const DEFAULT_CONFIG: DesktopConfig = {
 	projects: [],
 	archivedProjects: [],
 	workspacePath: join(getVettaHomePath(), "workspace"),
-	defaultExecutionMode: "full-access",
+	defaultExecutionMode: DESKTOP_DEFAULT_EXECUTION_MODE,
+	executionModeDefaultSource: "factory",
 	defaultAgentMode: DEFAULT_AGENT_MODE,
 	debugMode: false,
 	notificationsEnabled: true,
@@ -207,7 +213,15 @@ export function normalizeLinkOpenTarget(value: unknown): LinkOpenTarget {
 }
 
 export function normalizeExecutionMode(value: unknown): "sandbox" | "full-access" {
-	return value === "sandbox" ? "sandbox" : "full-access";
+	return value === "full-access" ? "full-access" : DESKTOP_DEFAULT_EXECUTION_MODE;
+}
+
+export function normalizeExecutionModeDefaultSource(value: unknown): ExecutionModeDefaultSource {
+	return value === "factory" || value === "user" || value === "legacy-unconfirmed" ? value : "factory";
+}
+
+export function withUserExecutionMode(config: DesktopConfig, mode: "sandbox" | "full-access"): DesktopConfig {
+	return { ...config, defaultExecutionMode: mode, executionModeDefaultSource: "user" };
 }
 
 export function normalizeAgentMode(value: unknown): string {
@@ -409,6 +423,7 @@ function parseDesktopConfig(parsed: Record<string, unknown>, sshHosts: SshHost[]
 				? expandTildePath(parsed.workspacePath)
 				: DEFAULT_CONFIG.workspacePath,
 		defaultExecutionMode: normalizeExecutionMode(parsed.defaultExecutionMode),
+		executionModeDefaultSource: normalizeExecutionModeDefaultSource(parsed.executionModeDefaultSource),
 		// 兼容 0.x 的旧字段名 agentMode（当时语义是全局工作模式），老用户配置不丢。
 		defaultAgentMode: normalizeAgentMode(parsed.defaultAgentMode ?? parsed.agentMode),
 		debugMode: typeof parsed.debugMode === "boolean" ? parsed.debugMode : false,

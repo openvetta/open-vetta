@@ -26,7 +26,6 @@ import { parseAgentRpcCommand, runAgentRpcCommand } from "./cli/agent-rpc-comman
 import { parseHelpCliCommand, runHelpCliCommand } from "./cli/help-command.js";
 import { parseOcrCliCommand, runOcrCliCommand } from "./cli/ocr-command.js";
 import { parsePdfCliCommand, runPdfCliCommand } from "./cli/pdf-command.js";
-import { readDesktopConfig } from "./config/desktop-config-store.js";
 import { startLocalCrashReporter } from "./crash-dumps.js";
 import { ensureDevCliShim, ensureDevVettaCliShim, ensureVettaCommandShim } from "./dev-cli-shim.js";
 import {
@@ -536,10 +535,6 @@ if (!gotSingleLock) {
 		void migrateLegacyPluginSettings(mainLog);
 
 		const initializeSandbox = async (): Promise<void> => {
-			// 默认执行模式是 full-access，assertSandboxAvailableForMode() 在首次请求 sandbox
-			// 会话时仍会按需探测；只有用户将默认模式配置为 sandbox 时才在启动后主动预热探测。
-			const { defaultExecutionMode } = await readDesktopConfig();
-			if (defaultExecutionMode !== "sandbox") return;
 			const sandboxProbeStartedAt = Date.now();
 			const capability = await initializeSandboxCapability();
 			mainLog.info("sandbox startup probe", capability, { durationMs: Date.now() - sandboxProbeStartedAt });

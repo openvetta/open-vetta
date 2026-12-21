@@ -99,6 +99,8 @@ export interface ImConfig {
 	};
 	transportMode: "long-connection";
 	agentModel?: ImAgentModelRef;
+	/** IM 会话的执行模式；缺省 sandbox。 */
+	agentExecutionMode?: "sandbox" | "full-access";
 	/** 已经就「白名单为空」发过系统通知的渠道，避免每次启动重复通知。 */
 	accessNoticeShownFor?: ImTransportSelector[];
 }
@@ -193,6 +195,10 @@ export function loadImConfig(filePath = DEFAULT_PATH): ImConfig {
 				allowedHandles: optionalStringArray(parsed.imessage?.allowedHandles),
 			},
 			transportMode: "long-connection",
+			agentExecutionMode:
+				parsed.agentExecutionMode === "full-access" || parsed.agentExecutionMode === "sandbox"
+					? parsed.agentExecutionMode
+					: undefined,
 			accessNoticeShownFor: Array.isArray(parsed.accessNoticeShownFor)
 				? parsed.accessNoticeShownFor.filter((t): t is ImTransportSelector => isImTransportSelector(t))
 				: undefined,

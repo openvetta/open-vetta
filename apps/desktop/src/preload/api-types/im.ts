@@ -81,6 +81,7 @@ export interface ImBridgeConfig {
 	transportMode: "long-connection";
 	encryptionAvailable: boolean;
 	agentModel?: ImAgentModelRef;
+	agentExecutionMode?: "sandbox" | "full-access";
 }
 
 export interface ImSetConfigPayload {

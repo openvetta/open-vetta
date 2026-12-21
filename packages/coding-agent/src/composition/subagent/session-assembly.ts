@@ -6,6 +6,7 @@ import {
 	type RuntimeResourceContext,
 	runtimeObservationFailure,
 	type SessionConfig,
+	type SessionExecutionMode,
 } from "@vetta/runtime-core";
 import type { SessionContextRecord } from "@vetta/runtime-core/kernel";
 import { sessionExtensionObservation } from "@vetta/runtime-core/session-extensions";
@@ -29,6 +30,7 @@ import type {
 	CodingAgentInitialToolActivations,
 	CodingAgentSubagentChildFactory,
 	CodingAgentSubagentChildFactoryContext,
+	CodingAgentSubagentParentExecution,
 	CodingAgentSubagentProfile,
 	CodingAgentSubagentWorkspaceLease,
 	CodingAgentSubagentWorkspacePort,
@@ -52,6 +54,10 @@ export interface CodingAgentSubagentChildSessionOptions {
 	readonly cwd: string;
 	readonly parentSessionPath: string;
 	readonly systemPromptAddon: string;
+	readonly executionMode: SessionExecutionMode;
+	readonly sandboxHostPath?: string;
+	readonly linuxBubblewrapPath?: string;
+	readonly macosSandboxExecPath?: string;
 	readonly forkContextMessages?: readonly Message[];
 	readonly initialTodos?: readonly string[];
 	readonly initialToolActivations?: CodingAgentInitialToolActivations;
@@ -92,6 +98,7 @@ export interface CodingAgentSubagentSessionAssemblyOptions {
 	readonly readParentToolActivation?: () => CodingAgentToolActivation | undefined;
 	/** Tools the parent has loaded; a new child starts with them so it need not search again. */
 	readonly readParentLoadedToolNames?: () => readonly string[];
+	readonly readParentExecution: () => CodingAgentSubagentParentExecution;
 	readonly workspacePort?: CodingAgentSubagentWorkspacePort;
 	readonly typeRegistry?: SubagentTypeRegistryLike<CodingAgentSubagentProfile>;
 	readonly createChildFactory?: (context: CodingAgentSubagentChildFactoryContext) => CodingAgentSubagentChildFactory;
@@ -127,6 +134,7 @@ export function createCodingAgentSubagentSessionAssembly(
 		readThinkingLevel: options.readThinkingLevel,
 		readInheritedMcpView: options.readInheritedMcpView,
 		readParentToolActivation: options.readParentToolActivation ?? (() => undefined),
+		readParentExecution: options.readParentExecution,
 		workspacePort: options.workspacePort,
 	});
 	const reopenChild = childFactory?.reopen;
@@ -304,11 +312,20 @@ async function openChild(
 		throw error;
 	}
 	try {
+		const parentExecution = options.readParentExecution();
 		const childOptions: CodingAgentSubagentChildSessionOptions = {
 			sessionId: childSessionId,
 			cwd: childCwd,
 			parentSessionPath: options.readParentSessionPath(),
 			systemPromptAddon: type.profile.systemPromptAddon,
+			executionMode: parentExecution.mode,
+			...(parentExecution.sandboxHostPath === undefined ? {} : { sandboxHostPath: parentExecution.sandboxHostPath }),
+			...(parentExecution.linuxBubblewrapPath === undefined
+				? {}
+				: { linuxBubblewrapPath: parentExecution.linuxBubblewrapPath }),
+			...(parentExecution.macosSandboxExecPath === undefined
+				? {}
+				: { macosSandboxExecPath: parentExecution.macosSandboxExecPath }),
 			forkContextMessages: operation === "create" ? forkContext : undefined,
 			initialTodos:
 				operation === "create" && resolvedProfile.todoPolicy.mode === "enabled" ? todo.initialItems : undefined,
