@@ -299,6 +299,12 @@ export {
 	type SkillUninstallInput,
 	type SkillVisibility,
 	SkillVisibilitySchema,
+	type SwarmSkillCreateInput,
+	type SwarmSkillDeleteResult,
+	type SwarmSkillDocument,
+	type SwarmSkillMarker,
+	type SwarmSkillNameInput,
+	type SwarmSkillUpdateInput,
 } from "./domain/skill.js";
 export {
 	DOMAIN_STORAGE_USAGE_CAPABILITIES,

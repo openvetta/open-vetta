@@ -4,6 +4,8 @@ All notable changes to `@vetta-org/plugin-sdk` are documented in this file.
 
 ## [Unreleased]
 
+- 官方插件 `ctx.official.skills` 新增蜂巢技能的 `readSwarm` / `createSwarm` / `updateSwarm` / `deleteSwarm`，`list` 的结果新增 `swarm: { color }` 标记（docs/swarm/swarm-skills.md）。蜂巢技能只能由用户用 `/` 显式调用，宿主写入时强制 `disable-model-invocation: true` 与合法颜色，同名已存在时新建失败，内置技能只读。仅官方插件可用，旧宿主没有这几个方法，`pluginApiVersion` 不变。
+
 ## [0.3.27] — 2026-12-21
 
 - 移除清单 `agent.teams` 与 `PluginAgentTeamManifest` / `PluginAgentTeamMemberManifest`、`BUILTIN_PLUGIN_AGENT_ROLES` 等导出：Agent Team 已由蜂群取代（ADR-0184），宿主不再铺插件团队。存量清单照常通过校验，`teams` 被整体丢弃，团队任务书与成员任务书不再登记为打包资源；原先的团队流水线请改写成技能随插件发布（`agent.skillPaths`）。智能体的 `roles` 仍能写，但宿主不再读它。`PluginNewSessionContextActivation.teams` 与 `PluginNewSessionTarget.kind: "team"` 同时移除，只写了 `teams` 的上下文区会被宿主跳过。

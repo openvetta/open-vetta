@@ -13676,6 +13676,20 @@
             },
             "icon": {
               "type": "string"
+            },
+            "swarm": {
+              "additionalProperties": false,
+              "type": "object",
+              "required": [
+                "color"
+              ],
+              "properties": {
+                "color": {
+                  "minimum": 0,
+                  "maximum": 15,
+                  "type": "integer"
+                }
+              }
             }
           }
         }
@@ -13809,6 +13823,244 @@
       "kind": "command",
       "layer": "domain",
       "outputSchema": false,
+      "version": 1
+    },
+    {
+      "id": "cap.domain.vetta.skill.swarm.read",
+      "inputSchema": {
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "pattern": "\\S",
+            "type": "string"
+          }
+        }
+      },
+      "kind": "query",
+      "layer": "domain",
+      "outputSchema": {
+        "anyOf": [
+          {
+            "additionalProperties": false,
+            "type": "object",
+            "required": [
+              "name",
+              "description",
+              "color",
+              "body",
+              "content",
+              "builtin"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "displayName": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              },
+              "color": {
+                "minimum": 0,
+                "maximum": 15,
+                "type": "integer"
+              },
+              "body": {
+                "type": "string"
+              },
+              "content": {
+                "type": "string"
+              },
+              "builtin": {
+                "type": "boolean"
+              }
+            }
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "version": 1
+    },
+    {
+      "id": "cap.domain.vetta.skill.swarm.create",
+      "inputSchema": {
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "description",
+          "body"
+        ],
+        "properties": {
+          "name": {
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "description": {
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "color": {
+            "minimum": 0,
+            "maximum": 15,
+            "type": "integer"
+          },
+          "body": {
+            "pattern": "\\S",
+            "type": "string"
+          }
+        }
+      },
+      "kind": "command",
+      "layer": "domain",
+      "outputSchema": {
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "description",
+          "color",
+          "body",
+          "content",
+          "builtin"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "color": {
+            "minimum": 0,
+            "maximum": 15,
+            "type": "integer"
+          },
+          "body": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          },
+          "builtin": {
+            "type": "boolean"
+          }
+        }
+      },
+      "version": 1
+    },
+    {
+      "id": "cap.domain.vetta.skill.swarm.update",
+      "inputSchema": {
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "description": {
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "color": {
+            "minimum": 0,
+            "maximum": 15,
+            "type": "integer"
+          },
+          "body": {
+            "pattern": "\\S",
+            "type": "string"
+          }
+        }
+      },
+      "kind": "command",
+      "layer": "domain",
+      "outputSchema": {
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "description",
+          "color",
+          "body",
+          "content",
+          "builtin"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "color": {
+            "minimum": 0,
+            "maximum": 15,
+            "type": "integer"
+          },
+          "body": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          },
+          "builtin": {
+            "type": "boolean"
+          }
+        }
+      },
+      "version": 1
+    },
+    {
+      "id": "cap.domain.vetta.skill.swarm.delete",
+      "inputSchema": {
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "properties": {
+          "name": {
+            "pattern": "\\S",
+            "type": "string"
+          }
+        }
+      },
+      "kind": "command",
+      "layer": "domain",
+      "outputSchema": {
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "description"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          }
+        }
+      },
       "version": 1
     },
     {

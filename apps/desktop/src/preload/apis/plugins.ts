@@ -303,6 +303,13 @@ export function createPluginsApi(ipc: IpcRenderer, webUtils: WebUtils): Pick<Des
 						ipc.invoke(PLUGIN_CAPABILITY_CHANNELS.SKILL_INSTALLED_SET_ENABLED, sessionId, name, enabled),
 					uninstall: (sessionId, name, type) =>
 						ipc.invoke(PLUGIN_CAPABILITY_CHANNELS.SKILL_INSTALLED_UNINSTALL, sessionId, name, type),
+					readSwarm: (sessionId, name) => ipc.invoke(PLUGIN_CAPABILITY_CHANNELS.SKILL_SWARM_READ, sessionId, name),
+					createSwarm: (sessionId, input) =>
+						ipc.invoke(PLUGIN_CAPABILITY_CHANNELS.SKILL_SWARM_CREATE, sessionId, input),
+					updateSwarm: (sessionId, input) =>
+						ipc.invoke(PLUGIN_CAPABILITY_CHANNELS.SKILL_SWARM_UPDATE, sessionId, input),
+					deleteSwarm: (sessionId, name) =>
+						ipc.invoke(PLUGIN_CAPABILITY_CHANNELS.SKILL_SWARM_DELETE, sessionId, name),
 				},
 				pluginSystem: {
 					list: (sessionId) => ipc.invoke(PLUGIN_SYSTEM_CHANNELS.LIST, sessionId),

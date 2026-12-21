@@ -178,6 +178,12 @@ export function createSystemApi(
 			toggle: (name) => ipc.invoke("vetta:skills:toggle", name),
 			getMarketManifest: () => ipc.invoke("vetta:skills:get-market-manifest"),
 			getSkillMdPath: (name, type) => ipc.invoke("vetta:skills:get-skill-md-path", name, type),
+			readSwarm: (name) => ipc.invoke("vetta:skills:swarm:read", name),
+			previewSwarmWrite: (request) => ipc.invoke("vetta:skills:swarm:preview", request),
+			createSwarm: (input) => ipc.invoke("vetta:skills:swarm:create", input),
+			updateSwarm: (input) => ipc.invoke("vetta:skills:swarm:update", input),
+			convertSwarmToRegular: (name) => ipc.invoke("vetta:skills:swarm:convert-to-regular", name),
+			onChanged: (handler) => onIpcVoidEvent(ipc, "vetta:skills:changed", handler),
 		},
 		config: {
 			get: () => ipc.invoke("vetta:config:get"),

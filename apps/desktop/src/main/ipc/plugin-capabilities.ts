@@ -614,6 +614,18 @@ export function registerPluginCapabilitiesIpc(): () => void {
 				optionalSkillType(type),
 			),
 	);
+	ipcMain.handle(PLUGIN_CAPABILITY_CHANNELS.SKILL_SWARM_READ, (_event, sessionId: unknown, name: unknown) =>
+		adapter.readSwarmSkill(requireString(sessionId, "sessionId"), requireString(name, "name")),
+	);
+	ipcMain.handle(PLUGIN_CAPABILITY_CHANNELS.SKILL_SWARM_CREATE, (_event, sessionId: unknown, input: unknown) =>
+		adapter.createSwarmSkill(requireString(sessionId, "sessionId"), input),
+	);
+	ipcMain.handle(PLUGIN_CAPABILITY_CHANNELS.SKILL_SWARM_UPDATE, (_event, sessionId: unknown, input: unknown) =>
+		adapter.updateSwarmSkill(requireString(sessionId, "sessionId"), input),
+	);
+	ipcMain.handle(PLUGIN_CAPABILITY_CHANNELS.SKILL_SWARM_DELETE, (_event, sessionId: unknown, name: unknown) =>
+		adapter.deleteSwarmSkill(requireString(sessionId, "sessionId"), requireString(name, "name")),
+	);
 	ipcMain.handle(PLUGIN_CAPABILITY_CHANNELS.SHORTCUT_SETTINGS_GET, (_event, sessionId: unknown) =>
 		adapter.getShortcutSettings(requireString(sessionId, "sessionId")),
 	);

@@ -79,6 +79,8 @@ export interface ListedSkill {
 	type: InstalledSkillType;
 	/** 插件贡献 skill 时带宿主插件 iconUrl，供命令区 / 能力页展示。 */
 	icon?: string;
+	/** 蜂巢技能标记（frontmatter `metadata["vetta-swarm"]`）：工蜂色板序号。 */
+	swarm?: { color: number };
 }
 
 export function getSkillBaseDir(): string {
@@ -241,6 +243,7 @@ export class SkillService {
 					...(pluginSource ? { sourcePluginId: pluginSource.pluginId } : {}),
 					type: "skill",
 					...(icon ? { icon } : {}),
+					...(skill.swarm ? { swarm: { color: skill.swarm.color } } : {}),
 				};
 			});
 

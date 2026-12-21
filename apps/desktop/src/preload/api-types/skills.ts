@@ -1,6 +1,32 @@
-import type { SkillPresentation, SkillPresentationSurface, SkillVisibility } from "@vetta-org/capability-sdk";
+import type {
+	SkillPresentation,
+	SkillPresentationSurface,
+	SkillVisibility,
+	SwarmSkillCreateInput,
+	SwarmSkillDocument,
+	SwarmSkillUpdateInput,
+} from "@vetta-org/capability-sdk";
 
-export type { SkillPresentation, SkillPresentationSurface, SkillVisibility };
+export type {
+	SkillPresentation,
+	SkillPresentationSurface,
+	SkillVisibility,
+	SwarmSkillCreateInput,
+	SwarmSkillDocument,
+	SwarmSkillUpdateInput,
+};
+
+/** 写蜂巢技能前的预览请求：审批界面与能力页表单共用。 */
+export type SwarmSkillWriteRequest =
+	| ({ operation: "create" } & SwarmSkillCreateInput)
+	| ({ operation: "update" } & SwarmSkillUpdateInput);
+
+/** 写入前后的完整 SKILL.md；新建时 before 为 null。 */
+export interface SwarmSkillWritePreview {
+	name: string;
+	before: string | null;
+	after: string;
+}
 
 export type SkillProvenance =
 	| { kind: "native"; scope: string }
@@ -24,6 +50,8 @@ export interface SkillInfo {
 	 * 市场与内置映射仅在本字段缺失时补齐。
 	 */
 	icon?: string;
+	/** 蜂巢技能标记：只能由用户用 `/` 显式调用；color 是工蜂色板序号 0～15。 */
+	swarm?: { color: number };
 }
 
 export interface MarketSkillMeta {
@@ -83,4 +111,14 @@ export interface DesktopSkillsApi {
 	toggle(name: string): Promise<void>;
 	getMarketManifest(): Promise<Record<string, InstalledSkill>>;
 	getSkillMdPath(name: string, type: "skill"): Promise<string>;
+	/** 读取蜂巢技能（用户目录或内置）；不存在或不是蜂巢技能时为 null。 */
+	readSwarm(name: string): Promise<SwarmSkillDocument | null>;
+	/** 写入前预览完整文件：同名已存在、内置只读、字段非法时直接报错。 */
+	previewSwarmWrite(request: SwarmSkillWriteRequest): Promise<SwarmSkillWritePreview>;
+	createSwarm(input: SwarmSkillCreateInput): Promise<SwarmSkillDocument>;
+	updateSwarm(input: SwarmSkillUpdateInput): Promise<SwarmSkillDocument>;
+	/** 去掉蜂巢标记，变回模型可自行选用的普通技能。 */
+	convertSwarmToRegular(name: string): Promise<void>;
+	/** 主进程写入或删除技能后通知，用于刷新技能列表。 */
+	onChanged(handler: () => void): () => void;
 }
