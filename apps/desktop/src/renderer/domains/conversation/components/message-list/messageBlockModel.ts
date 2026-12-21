@@ -1,3 +1,4 @@
+import { SWARM_SPAWN_TOOL } from "@domains/swarm/swarm-timeline";
 import type { ContentBlock, TextBlock, ThinkingBlock, ToolCallBlock } from "@shared/store/atoms";
 import { isApprovedPlanBlock } from "../../services/plan-review";
 
@@ -65,7 +66,8 @@ export function standaloneToolCallIdsOf(
 ): Set<string> {
 	const ids = new Set(presentationToolCallIds);
 	for (const block of blocks) {
-		if (block.type === "tool_call" && isApprovedPlanBlock(block)) {
+		// The swarm's card hangs under the call that opened it, so that call is never folded into a tool group.
+		if (block.type === "tool_call" && (isApprovedPlanBlock(block) || block.toolName === SWARM_SPAWN_TOOL)) {
 			ids.add(block.toolCallId);
 		}
 	}

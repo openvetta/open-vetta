@@ -8,6 +8,8 @@ import type { Post } from "@vetta/runtime-swarm";
 import { getDefaultStore } from "jotai";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SubagentCardsScope } from "../../conversation/components/message-list/SubagentCardsScope";
+import { SegmentRenderer } from "../../conversation/components/message-list/MessageBlockSegments";
+import { groupBlocks, standaloneToolCallIdsOf } from "../../conversation/components/message-list/messageBlockModel";
 import { ToolCallPresentation } from "../../conversation/components/message-list/ToolCallPresentation";
 import { autoReply, directivePost, modelPost, swarmMember, swarmView } from "../swarm-fixtures.test-support";
 import { isSwarmCardAnchor, swarmDirectExchanges } from "../swarm-timeline";
@@ -113,6 +115,23 @@ describe("swarm in the conversation timeline", () => {
 		fireEvent.click(card);
 		expect(store.get(activityPanelOpenAtom)).toBe(true);
 		expect(store.get(activityPanelTabByProjectAtom).get("/project")).toBe("swarm");
+	});
+
+	it("shows the card in an ordinary conversation where the spawn call sits between other tool calls", () => {
+		showSwarm(VIEW);
+		const read: ToolCallBlock = { type: "tool_call", toolCallId: "read-1", toolName: "read", args: {}, status: "success" };
+		const blocks = [read, spawnCall(["api", "ui"]), { ...read, toolCallId: "read-2" }];
+		const segments = groupBlocks(blocks, new Set(), standaloneToolCallIdsOf(blocks, new Set()));
+
+		render(
+			<SubagentCardsScope sessionId="runtime-1">
+				{segments.map((segment, index) => (
+					<SegmentRenderer key={String(index)} segment={segment} />
+				))}
+			</SubagentCardsScope>,
+		);
+
+		expect(screen.getByRole("button", { name: "card.open" })).toBeTruthy();
 	});
 
 	it("says the spend may leave out external agents once a worker ran a background command", () => {

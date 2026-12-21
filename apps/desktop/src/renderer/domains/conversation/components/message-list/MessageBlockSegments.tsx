@@ -6,6 +6,7 @@ import { CompactionBlockView } from "../blocks/CompactionBlock";
 import { ErrorBlockView } from "../blocks/ErrorBlock";
 import { TextBlockView } from "../blocks/TextBlock";
 import { ThinkingBlockView } from "../blocks/ThinkingBlock";
+import { SWARM_SPAWN_TOOL } from "@domains/swarm/swarm-timeline";
 import { ToolCallBlockView } from "../blocks/ToolCallBlock";
 import type { BlockSegment } from "./messageBlockModel";
 import type { ChatToolCallPresentationViewModel } from "@shared/store/atoms";
@@ -159,7 +160,8 @@ export const SegmentRenderer = memo(function SegmentRenderer({
 					);
 				break;
 			case "tool_call":
-				content = presentation ? (
+				content =
+					presentation || segment.block.toolName === SWARM_SPAWN_TOOL ? (
 					<ToolCallPresentation
 						block={segment.block}
 						presentation={presentation}

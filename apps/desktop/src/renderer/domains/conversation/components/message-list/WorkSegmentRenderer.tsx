@@ -1,3 +1,4 @@
+import { SWARM_SPAWN_TOOL } from "@domains/swarm/swarm-timeline";
 import { CODEMODE_TOOL } from "@shared/conversation/codemode-details";
 import type { ThinkingBlock, ToolCallBlock } from "@shared/store/atoms";
 import type { ChatToolCallPresentationViewModel } from "@shared/store/atoms";
@@ -15,10 +16,10 @@ import { ConciseThinkingBlockView } from "../blocks/ThinkingBlock";
 import { EmbeddedToolCallBlockView, ToolCallBlockView } from "../blocks/ToolCallBlock";
 import { toolLabel } from "../blocks/tool-views/shared/parse-tool";
 import { useExpansion } from "./expansionStore";
+import { ToolCallPresentation } from "./ToolCallPresentation";
 import type { GroupBlock, ProgressGroupSegment, WorkSegment } from "./progressGroupModel";
 import { isProgressGroupDone } from "./progressGroupModel";
 import { compactWorkActivityText, selectWorkGroupActivity } from "./workActivityModel";
-import { ToolCallPresentation } from "./ToolCallPresentation";
 import { ContentRenderer } from "./ContentRendering";
 
 function useToolLabelInputs(): void {
@@ -267,7 +268,8 @@ export const WorkSegmentRenderer = memo(function WorkSegmentRenderer({
 					);
 				break;
 			case "tool_call":
-				content = presentation ? (
+				content =
+					presentation || segment.block.toolName === SWARM_SPAWN_TOOL ? (
 					<ToolCallPresentation
 						block={segment.block}
 						presentation={presentation}
