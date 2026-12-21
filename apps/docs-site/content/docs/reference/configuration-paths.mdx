@@ -1,6 +1,6 @@
 ---
 title: 配置与数据路径
-description: 查找模型、设置、MCP、能力、会话、智能体、工作空间和项目级配置，并理解各路径的所有权。
+description: 查找模型、设置、MCP、能力、会话、工作空间和项目级配置，并理解各路径的所有权。
 ---
 
 下表中的 `~` 表示当前系统用户目录。桌面界面是首选配置入口；直接编辑文件适合开发、诊断和受控迁移。
@@ -18,8 +18,8 @@ description: 查找模型、设置、MCP、能力、会话、智能体、工作�
 | `~/.vetta/abilities.json` | 已安装能力索引 |
 | `~/.vetta/skills/` | 用户级技能 |
 | `~/.vetta/plugins/` | 用户级插件 |
-| `~/.vetta/agent-profiles/` | 智能体档案（`profiles.json`），头像在 `~/.vetta/agent-avatars/` |
-| `~/.vetta/archive/agent-team/` | 升级时移入的智能体团队旧数据：原 `~/.vetta/agent-teams/` 配置与成员执行记录。Vetta 不再读取，详见[智能体](/product/agents/) |
+| `~/.vetta/archive/agent-profiles/` | 升级时移入的智能体档案（`profiles.json`）与头像。Vetta 不再读取，自建智能体已转为技能，详见[多 Agent 协作](/product/agents/) |
+| `~/.vetta/archive/agent-team/` | 升级时移入的智能体团队旧数据：原 `~/.vetta/agent-teams/` 配置与成员执行记录。Vetta 不再读取，详见[多 Agent 协作](/product/agents/) |
 | `~/.vetta/knowledges/` | 知识库资料与整理结果 |
 | `~/.vetta/spaces.v1.json` | 侧栏工作空间列表、项目与会话的归属，以及每个空间的「对话能看见同空间的项目」开关 |
 | `~/.vetta/ssh-hosts.json` | 已登记的 SSH 主机（名称、连接目标、端口、私钥路径、认证方式），不含密码 |

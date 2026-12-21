@@ -5,7 +5,7 @@ description: 按产品目标选择界面、文件、Agent、Provider 或 App Act
 
 先选择最接近用户任务的扩展点，再在 `activate(ctx)` 中注册。一个插件可以组合多个扩展点，但每项都应有明确用途和独立权限。
 
-清单声明面（技能、MCP、智能体、引导词）在插件安装时就生效，不依赖 `activate()` 执行；运行时注册面需要插件被启用并加载。
+清单声明面（技能、MCP、引导词）在插件安装时就生效，不依赖 `activate()` 执行；运行时注册面需要插件被启用并加载。
 
 <Callout title="宿主不再提供设置页配置槽" type="warn">
   `plugin.json` 的 `contributes.settings` 与只读的 `ctx.settings` 已在 Plugin API 1.6.0 移除。配置界面由插件自己渲染：完整配置页用 `ctx.ui.registerWorkspaceView`，一两个开关直接放进已有的活动 Tab 或全局槽；普通配置值存 `ctx.storage`，API Key 等密钥存 `ctx.secrets`。
@@ -104,7 +104,6 @@ description: 按产品目标选择界面、文件、Agent、Provider 或 App Act
 | 追加系统提示词文件 | `agent.systemPrompt.promptPaths` | `agent.systemPrompt.write` |
 | 工具策略 | `agent.toolPolicy` | `agent.tools.control` |
 | 插件内聚 MCP Server | `agent.mcpServers` | `agent.mcp.control` |
-| 贡献智能体 | `agent.agents` | 无需权限 |
 | 新会话引导词 | `guidingWords` | 无需权限 |
 | 配色主题（可带多个，在外观设置里挑选） | `themes` | 无需权限 |
 | 背景图与纹理（新会话页、对话页） | `backgrounds` | 无需权限 |
@@ -130,13 +129,11 @@ description: 按产品目标选择界面、文件、Agent、Provider 或 App Act
 
 都是包内的静态图片（WebP、PNG、JPEG、SVG），可以按明暗各给一张，不需要代码和权限。用户在外观设置里分别挑选，停用插件时回落默认，重新启用即恢复。不支持动图，也不能替换欢迎页或输入框本身。
 
-### 智能体
+### 人设与分工：写成技能
 
-插件在清单里贡献的智能体会被铺成普通档案，与用户自己创建的并列。人设、头像和提示词由插件维护：停用插件时档案灰着留在原地，重新启用即恢复。
+智能体档案和智能体团队都已从产品中移除，清单不再支持 `agent.agents` 与 `agent.teams`：旧插件写了只会被忽略，不报错。要提供人设或多角色的分工流程，把它写成技能，用 `agent.skillPaths` 打包；内置的「协作技能」就是这样提供 `dev-team` 和 `planning-team`。
 
-智能体团队已从产品中移除，清单不再支持 `agent.teams`：旧插件写了只会被忽略，不报错。要提供多角色的分工流程，把它写成技能，用 `agent.skillPaths` 打包；内置的「预设智能体」就是这样提供 `dev-team` 和 `planning-team`。
-
-选中这类智能体后还可以用新会话上下文区在输入框下方摆出接下来要用的素材，激活条件只能写本插件自己的东西。
+用户在输入框提到这类技能时，还可以用新会话上下文区在输入框下方摆出接下来要用的素材，激活条件只能写本插件自己的东西。
 
 ## Provider 扩展点
 

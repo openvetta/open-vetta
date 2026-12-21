@@ -184,8 +184,8 @@ revision 读取；不要依次调用多次 `writeFile()` 冒充多文件事务�
 | `agent.skillPresentation` | 控制插件 Skill 在产品入口的可见性与展示文案。只影响界面呈现，不影响加载、调用或权限。 |
 | `agent.mcpServers` | **插件内聚 MCP**（三源聚合之插件源）：相对路径 `.mcp.json` 或内联 map。需 `agent.mcp.control`。内联 map 里的 `agent_mode` 已废弃（ADR-0071），容忍存在但被忽略。 |
 | `agent.toolPolicy.allow` / `.deny` | 声明式工具可见性策略（注册后的工具 id）。需 `agent.tools.control`。 |
-| `agent.agents` | **插件贡献的智能体**：人设、头像、系统提示词由插件提供，宿主把它们铺进用户的智能体库。**不需要权限**，见[贡献智能体](#贡献智能体)。 |
-| `agent.teams` | **已移除**：多智能体流程改写成技能随插件发布；存量清单里的这一项会被忽略，见[多智能体协作：写成技能](#多智能体协作写成技能)。 |
+| `agent.agents` | **已移除**（ADR-0186）：人设改写成技能随插件发布；存量清单里的这一项会被忽略，见[人设与多智能体协作：写成技能](#人设与多智能体协作写成技能)。 |
+| `agent.teams` | **已移除**（ADR-0184）：多智能体流程改写成技能随插件发布；存量清单里的这一项同样被忽略。 |
 
 > 在 JS 里**动态**注册 agent 工具走 `ctx.agent.registerTool`（见 [conversation-and-agent.md](./conversation-and-agent.md#注册-agent-工具)），与此处的**声明式**清单字段是两条不同路径。
 >
@@ -193,7 +193,7 @@ revision 读取；不要依次调用多次 `writeFile()` 冒充多文件事务�
 
 ### Skill 展示策略
 
-插件 Skill 默认作为内部实现隐藏。它仍会随 `agent.skillPaths` 加载并可被 Agent 调用，只是不作为独立选项出现在能力中心、智能体能力配置、命令菜单或 Skill 选择器。需要公开的 Skill 由插件显式声明：
+插件 Skill 默认作为内部实现隐藏。它仍会随 `agent.skillPaths` 加载并可被 Agent 调用，只是不作为独立选项出现在能力中心、命令菜单或 Skill 选择器。需要公开的 Skill 由插件显式声明：
 
 ```json
 {
@@ -213,76 +213,17 @@ revision 读取；不要依次调用多次 `writeFile()` 冒充多文件事务�
 ```
 
 - `defaultVisibility`：插件全部 Skill 的默认值，`visible` 或 `hidden`。
-- `surfaces`：按入口覆盖默认值，当前支持 `abilityCatalog`、`agentConfiguration`、`commandPalette`、`skillPicker`、`pluginDetail`。
+- `surfaces`：按入口覆盖默认值，当前支持 `abilityCatalog`、`commandPalette`、`skillPicker`、`pluginDetail`；`agentConfiguration` 仍被接受以兼容存量清单，但已没有对应入口。
 - `skills.<skill-name>`：按 `SKILL.md` 中的稳定 Skill 名覆盖插件默认值；可声明 `defaultVisibility`、`surfaces`、`displayName`、`displayDescription`。
 - `displayName` / `displayDescription`：仅改变用户看到的文案，不改变 Skill 名、调用路由或已保存引用；支持插件 `%catalogKey%` 本地化占位符。
 
 普通用户、项目、市场与 Vetta 内置 Skill 没有声明时继续默认可见。已安装的旧插件没有 `skillPresentation` 时按插件默认隐藏，避免把实现细节意外暴露为产品能力。
 
-## 贡献智能体
+## 人设与多智能体协作：写成技能
 
-`agent.agents` 让插件把**自己的人设**带进产品：宿主在插件启用时把它们铺进用户的智能体库，与用户自建的档案并列出现在智能体中心、新会话选择器和 `@` 提及里。
+`agent.agents`（插件贡献的智能体）已随智能体档案一起移除（ADR-0186），`agent.teams`（插件贡献的团队）此前已随 Agent Team 移除（ADR-0184）。Vetta 不再有预设人设：一次任务需要什么角色，由会话里的 Agent 现场决定；多人分工由蜂群承担，蜂后在每个工蜂的简报里写明角色，需要领域知识时让工蜂使用某个技能。
 
-**这些资产由你 1:1 维护**：清单是唯一的真相源，宿主每次同步都按它重铺一遍——你改名、改人设、撤掉一个智能体，用户升级后都会如实生效。对应地，用户改不动也删不掉它们（UI 只读展示）；想要一份自己调教的版本，用户复制一份自建档案即可。
+所以人设、原则和做法都写成**技能**随插件发布（`agent.skillPaths`，展示名用 `skillPresentation.skills[<name>].displayName`）。要多角色分工的，在技能里说明该派哪些工蜂、各自做什么、何时汇总；`preset-agent` 的 `dev-team` / `planning-team` 两个技能就是这样写的，可以照着改。
 
-宿主**不再内置任何人设**——装机自带的那几位现在也由 `preset-agent` 这个预置插件提供，所以你写的插件与它们走的是同一条路径、同一套字段。
+存量清单里的 `agent.agents`、`agent.teams` 不会让插件装不上：宿主照常校验其余字段，把这两项整体丢弃，其中的头像与提示词文件也不再登记为打包资源。`registerNewSessionContext` 的 `activateWhen.agents`、`activateWhen.teams` 同样不再生效；只按它们激活的上下文区会被跳过，不影响插件激活。
 
-- **不需要权限**：这是清单声明面，不是运行时 API。用户对「装了什么插件」本身知情，因此没有单独的授权开关。
-- 校验在构建期（`vetta-plugin validate` / `pack`）就做：id 格式、路径越界、头像格式都会直接失败，而不是等用户装上后发现智能体没出现。
-
-```json
-{
-  "agent": {
-    "agents": [
-      {
-        "id": "designer",
-        "name": "%agent.designer.name%",
-        "description": "%agent.designer.description%",
-        "mentionHandle": "designer",
-        "avatar": "agent/agents/designer.webp",
-        "systemPromptPath": "agent/agents/designer.md",
-        "abilities": "all"
-      }
-    ]
-  }
-}
-```
-
-### agents[] 字段
-
-| 字段 | 必填 | 说明 |
-| --- | --- | --- |
-| `id` | ✅ | 插件内唯一，`^[a-z0-9][a-z0-9-]{0,63}$`。全局 id 由宿主拼成 `plugin:<pluginId>:<id>`，插件不要自己拼。 |
-| `name` | ✅ | 支持 `%key%` 占位，按插件 `locales/` 解析；切语言即时跟随。 |
-| `description` | ❌ | 同样支持 `%key%`，≤ 2000 字符。 |
-| `mentionHandle` | ❌ | `@` 提及用的短名，缺省用 `id`。与用户已有 handle 冲突时宿主自动让号。 |
-| `avatar` | ❌ | 插件包内相对路径，`.webp` / `.png` / `.jpg` / `.gif` / `.svg`，**单张 ≤ 512 KB**（要过一次 IPC）。 |
-| `systemPromptPath` / `systemPrompt` | ✅（二选一） | 人设提示词。推荐用 `systemPromptPath` 指向 Markdown：提示词值得单独 diff。内联上限 64 000 字符。 |
-| `abilities` | ❌ | `all`（默认）继承宿主全部已启用能力；`own` 只用本插件的能力。两种模式下**本插件的能力都强制激活，用户在能力面板里关不掉**——这个智能体存在的意义就是操作它自己的插件。 |
-| `legacyIds` | ❌ | 本智能体**接管**的历史 blueprint id（≤ 16 个）。见下方「接管与升级」。 |
-| `roles` | ❌ | **已停用**。原供团队按角色槽位引用；团队移除后宿主不再读它，写了仍能通过校验。 |
-
-### 多智能体协作：写成技能
-
-`agent.teams`（插件贡献的团队）已随 Agent Team 一起移除，多智能体协作统一由蜂群承担：会话里的协调者用 `swarm_spawn` 拉起一组工作者，按各自的说明书并行干活。原先写在团队任务书里的流水线，改写成一个**技能**随插件发布（`agent.skillPaths`，展示名用 `skillPresentation.skills[<name>].displayName`），说明该拉哪些工作者、各自做什么、何时汇总。`preset-agent` 的 `dev-team` / `planning-team` 两个技能就是这样写的，可以照着改。
-
-存量清单里的 `agent.teams` 不会让插件装不上：宿主照常校验其余字段，把 `teams` 整体丢弃，团队任务书与成员任务书也不再登记为打包资源。`registerNewSessionContext` 的 `activateWhen.teams` 同样不再生效；只写了 `teams` 的上下文区会被跳过，不影响插件激活。
-
-### 生命周期
-
-- **启用插件**：宿主把缺失的档案补齐——判据是「用户文档里现在有没有」，不是「历史上铺过没有」。因此旧版本数据缺失、一次异常都会被补回来。
-- **升级插件**：清单里现在写的就是用户拿到的：名称、说明、能力按新清单整体重铺（档案里**不落 `systemPrompt`**，人设升级同样自动生效）。资源 id 不变，用户的会话引用因此不受影响。
-- **撤掉资产**：新版本不再声明的智能体会从用户那里消失。这是「作者收得回自己发出去的东西」的那一条，与升级走的是同一次同步。
-- **禁用插件**：档案**灰着留在原地**，并标出「插件已禁用」。禁用不等于撤掉：清单还声明着它，就不会被当成残骸清理。重新启用后一切原样回来。
-- **热重载**：开发态改完 manifest 重载插件，智能体当场更新，不需要重启 App。
-- **贡献出错**：单个智能体解析失败（提示词读不到、头像超限）只跳过它自己并打 warn，不影响同插件的其它贡献。
-
-### 接管与升级（legacyIds）
-
-`legacyIds` 用于「人设从别处迁进插件」：宿主解析不到这些历史 id 时折算到本智能体，铺档案时也据此**认领**用户已有的同角色档案，而不是再铺一份新的。认领只保留**身份**（档案 id），内容按你的清单重铺。
-
-装机自带人设迁进 `preset-agent` 走的正是这条路径（`executor` → `developer` 等）。宿主自己不需要知道是哪个插件接管了哪个老角色。
-
-### 配套：新会话上下文区
-
-插件贡献的智能体被选中时，往往还想在新会话页摆出「接下来多半要用到的素材」（风格库、模板墙）。那是另一个扩展点：[ui-slots → 新会话上下文区](./ui-slots.md#新会话上下文区-registernewsessioncontext)，`activateWhen.agents` 里写的就是这里的 `agents[].id`。

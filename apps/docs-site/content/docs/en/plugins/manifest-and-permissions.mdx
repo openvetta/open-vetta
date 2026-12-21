@@ -109,7 +109,7 @@ The manifest structure has exactly one implementation: the TypeBox schema export
       type: "string[]",
     },
     agent: {
-      description: "Agent-side contributions: systemPrompt, skillPaths, skillPresentation, mcpServers, toolPolicy, agents.",
+      description: "Agent-side contributions: systemPrompt, skillPaths, skillPresentation, mcpServers, toolPolicy.",
       type: "object",
     },
     providers: {
@@ -133,7 +133,7 @@ The desktop host currently implements Plugin API `2.20.0`. Set `pluginApiVersion
 
 | Version | Adds |
 | --- | --- |
-| `2.2.0` | Role slots on agents (`agents[].roles`), plus cross-plugin references for team members (`members[].role` / `optional`, removed with `agent.teams`) |
+| `2.2.0` | Role slots on agents (`agents[].roles`) and cross-plugin references for team members (`members[].role` / `optional`), removed with `agent.agents` and `agent.teams` |
 | `2.3.0` | Per-member briefs (`members[].instructions` / `instructionsPath`, removed with `agent.teams`) |
 | `2.4.0` | Media Provider v5 model catalog and controlled input reads |
 | `2.5.0` | Build-time identity-bound persistent `logger` |
@@ -155,7 +155,7 @@ The desktop host currently implements Plugin API `2.20.0`. Set `pluginApiVersion
 
 ## Skill presentation
 
-Skills packaged through `agent.skillPaths` are hidden as implementation details by default: they still load and the agent can still call them, but they do not appear as standalone options in the ability catalog, agent ability configuration, command menu, or skill picker. Declare the ones you want to expose in `agent.skillPresentation`:
+Skills packaged through `agent.skillPaths` are hidden as implementation details by default: they still load and the agent can still call them, but they do not appear as standalone options in the ability catalog, command menu, or skill picker. Declare the ones you want to expose in `agent.skillPresentation`:
 
 ```json
 {
@@ -172,7 +172,7 @@ Skills packaged through `agent.skillPaths` are hidden as implementation details 
 ```
 
 - `defaultVisibility`: the default for all of this plugin's skills, `visible` or `hidden`.
-- `surfaces`: an object of per-entry overrides keyed by `abilityCatalog`, `agentConfiguration`, `commandPalette`, `skillPicker`, or `pluginDetail`, each set to `visible` or `hidden`.
+- `surfaces`: an object of per-entry overrides keyed by `abilityCatalog`, `commandPalette`, `skillPicker`, or `pluginDetail`, each set to `visible` or `hidden`. `agentConfiguration` is still accepted for older manifests but no longer shown anywhere.
 - `skills.<skill name>`: override a single skill by the name in its `SKILL.md`, with `defaultVisibility`, `surfaces`, `displayName`, or `displayDescription`.
 - `displayName` / `displayDescription` only change the text users see and accept `%catalogKey%`; they do not change the skill name, invocation route, or saved references.
 
@@ -241,7 +241,7 @@ On update the host keeps permissions that were already granted and are still dec
   </Accordion>
 </Accordions>
 
-The manifest fields `agent.agents` and `guidingWords` need no permission, and neither do `ctx.ui.notify` or `ctx.i18n`.
+The manifest field `guidingWords` needs no permission, and neither do `ctx.ui.notify` or `ctx.i18n`.
 
 ## commands is a second gate on execution
 

@@ -32,7 +32,7 @@ function riseDelay(index: number): { animationDelay: string } {
 	return { animationDelay: `${index * 40}ms` };
 }
 
-/** 与宿主选项目、选智能体同款的单列列表：上下边缘随滚动渐隐，四周留出选中描边的余量。 */
+/** 与宿主选项目同款的单列列表：上下边缘随滚动渐隐，四周留出选中描边的余量。 */
 function ChoiceList({
 	width,
 	label,

@@ -40,8 +40,7 @@ The `ctx` passed to `activate(ctx)` is the single outlet for every capability. O
 | Manage CLIs and local services | `ctx.cliProviders.*`, `ctx.services.*` | declared through manifest `providers` | The host owns probing, installation, start and stop, and health checks |
 | Register discoverable actions | `ctx.appActions.register` | `app.actions.register` + `app.actionHandler.execute` | High-impact operations still need confirmation |
 | Provide skills or MCP servers | the `agent` field in `plugin.json` | `agent.skills.control` / `agent.mcp.control` | Re-verify source and permissions on install, enable, and reload |
-| Contribute agents | `agent.agents` in `plugin.json` | none | The host lays them down as ordinary profiles; ship a multi-role workflow as a skill |
-| Stage material on the new-session page | `ctx.ui.registerNewSessionContext` | `ui.slot.new-session-context` | Activation may only name this plugin's own agents or abilities, and never sees raw keystrokes |
+| Stage material on the new-session page | `ctx.ui.registerNewSessionContext` | `ui.slot.new-session-context` | Activation may only name this plugin's own abilities, and never sees raw keystrokes |
 | Add localized copy | `ctx.i18n`, `useTranslation`, and package `locales/` | none | Keep keys and `defaultLocale` aligned |
 | Read the default work mode | `ctx.getAgentMode`, `onAgentModeChanged` | none | Returns the default for new sessions, not the mode of a running session; use it for presentation only |
 | Reuse host components | `@vetta-org/theme-ui/plugin-ui` | none | Enable `hostThemeUi` in the build config; see [host components](/plugins/ui-and-hooks/) |

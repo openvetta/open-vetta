@@ -234,7 +234,7 @@ Plugins add new pages, panels, and agent tools to Vetta. Find them under **Capab
 </p>
 
 - **Change more than the chat.** A plugin can add a full page, an activity or bottom panel, file previews, message cards, and top bar buttons.
-- **Give the agent new abilities.** Plugins can register tools and hooks, and bundle skills, MCP servers, agents, and teams. They can also connect model, image, video, and OCR services.
+- **Give the agent new abilities.** Plugins can register tools and hooks, and bundle skills and MCP servers. They can also connect model, image, video, and OCR services.
 - **You approve the permissions.** Each plugin declares what it needs. You grant permissions when you enable it and can review them later.
 - **Use your own sources.** Add a GitHub repository as an ability source, including private ones, or import a `.vettapkg` file.
 

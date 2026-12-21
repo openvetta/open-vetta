@@ -185,7 +185,7 @@
 
 1. **团队会话转普通会话**：团队群聊本就是普通会话文件（ADR-0103），普通会话打不开它只因会话归属目录登记了团队所有（`apps/desktop/src/main/conversations/desktop-conversation-service.ts` 拒绝「Session is managed by Agent Team」）。解除登记后，它作为普通会话出现在侧栏，标题前加「[团队]」，可以打开并以普通对话方式继续。
 2. **成员执行记录移入归档**：移到 `~/.vetta/archive/agent-team/<团队会话>/`。只移动不删除；归属目录删除后若留在原地会全部出现在侧栏。
-3. **用户的团队转技能**：每个团队生成一个技能文件，内容包括成员角色（引用对应智能体档案）、成员任务书（ADR-0109）、负责人流程说明；原团队配置文件移入归档。
+3. **用户的团队转技能**：每个团队生成一个技能文件，内容包括成员角色与人设（档案随 ADR-0186 删除，人设直接写进技能）、成员任务书（ADR-0109）、负责人流程说明；原团队配置文件移入归档。
 4. **做到一半的团队任务**：不续跑，按已停止处理。
 5. **完成提示**：一次性告诉用户「N 个团队已转为技能，M 个团队会话已转为普通会话」，并给出归档位置。
 
@@ -197,7 +197,7 @@
 
 ### 同一版本删除
 
-删除前逐项核实没有别的功能依赖；智能体档案相关代码已在第 1 阶段移走，不在删除范围内。
+删除前逐项核实没有别的功能依赖；智能体档案相关代码已在第 1 阶段移走，不在本表范围内，随后在同一版本按 ADR-0186 整体删除（见下文「智能体档案」）。
 
 | 范围 | 位置 |
 |---|---|
@@ -205,9 +205,16 @@
 | Team 主进程 | `apps/desktop/src/main/agent-teams/`（智能体档案部分已在第 1 阶段移出） |
 | Team IPC 与 preload | `apps/desktop/src/main/ipc/agent-teams.ts`、`apps/desktop/src/preload/apis/agent-teams.ts` |
 | 会话归属目录 | `apps/desktop/src/main/conversations/conversation-ownership-catalog.ts`、`conversation-ownership-guard.ts`、`team-sidebar-conversation-projection.ts` 及其调用点 |
-| Team 渲染端 | `apps/desktop/src/renderer/domains/agent-teams/`（智能体配置界面保留）、`apps/desktop/src/renderer/domains/conversation/connectors/team/`、`apps/desktop/src/renderer/shared/agent-teams/`，以及侧栏、新会话页中的团队入口 |
+| Team 渲染端 | `apps/desktop/src/renderer/domains/agent-teams/`（智能体配置界面当时保留，随后按 ADR-0186 一并删除）、`apps/desktop/src/renderer/domains/conversation/connectors/team/`、`apps/desktop/src/renderer/shared/agent-teams/`，以及侧栏、新会话页中的团队入口 |
 | 插件清单 `agent.teams` | `packages/plugins/plugin-sdk/src/manifest-schema.ts`、`manifest.ts` 的团队字段、类型与校验；内置插件 `packages/plugins/presets/preset-agent` 改为附带技能 |
 | `dispatch_workflows` 与工作流类型 | `packages/coding-agent/src/composition/subagent/tools/dispatch-workflows/`、`profiles.ts` 的工作流类型、`todo-progress-projection.ts`；渲染端 `WorkflowTabPanel.tsx`、`useWorkflowTabPanelModel.ts`、`WorkflowFooterItems.tsx`、`workflow-status.ts`、`packages/theme-ui/src/activity/WorkflowTabPanelView.tsx`、`packages/theme-ui/src/chat/WorkflowFooterItemsView.tsx`。`packages/theme-ui/src/flowing/` 下的 Workflow 视图先确认是否属于这一功能 |
+
+### 智能体档案（ADR-0186）
+
+同一版本删除智能体档案：角色交给技能与蜂后，不再有预设人设。
+
+1. **迁移**（与团队迁移同一入口、先于它执行）：自建档案转成 `~/.vetta/skills/agent-<名字>/` 技能；插件档案不迁移；绑定自建档案的定时任务在提示词开头加上 `@skill:<技能名>`，其余绑定去掉；`profiles.json` 与头像目录移入 `~/.vetta/archive/agent-profiles/`；有用户数据变化时提示一次。
+2. **删除**：主进程 `apps/desktop/src/main/agent-profiles/`、IPC 与 preload `agentProfiles`、`/agents` 页面与侧栏入口（`/agents`、`/agent-teams` 重定向到 `/abilities`）、新会话的「切换智能体」、定时任务的智能体字段、`swarm_spawn` 的 `agentProfile`、插件清单的 `agent.agents`；`preset-agent` 只保留两个协作技能，`vetta-ui-design` 删除设计师声明。
 
 **交付**：一篇新 ADR，取代 ADR-0044、0099、0103 的团队部分、0105、0106、0109、0111、0115、0119 的团队部分、0125、0141 中被 Swarm 改变的决定；发布说明写明用户可见变化与升级注意。
 

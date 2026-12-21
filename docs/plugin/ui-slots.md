@@ -679,8 +679,8 @@ interface PluginNewSessionContextContribution {
 ctx.ui.registerNewSessionContext({
   id: "design-styles",
   label: "%tab.label%",
-  // 选中本插件的设计师、或在输入框提到本插件的 skill 时上屏。
-  activateWhen: { agents: ["designer"], skills: ["vetta-ui-design"] },
+  // 在输入框提到本插件的 skill 时上屏。
+  activateWhen: { skills: ["vetta-ui-design"] },
   // 画廊类内容压在输入框宽度里，每一项都会小到看不出风格。
   width: "wide",
   render: (context) => <DesignStyleLibrary context={context} />,
@@ -689,18 +689,17 @@ ctx.ui.registerNewSessionContext({
 
 ### 激活条件 activateWhen
 
-**只能写本插件自己的东西**，填别人的 id 一律不生效。这条限制是故意的：否则插件 A 可以声明「只要用户选了 B 的智能体我就上屏」，把别人的使用场景劫持过来。
+**只能写本插件自己的东西**，填别人的 id 一律不生效。这条限制是故意的：否则插件 A 可以声明「只要用户提到 B 的技能我就上屏」，把别人的使用场景劫持过来。
 
 | 字段 | 含义 |
 | --- | --- |
-| `agents` | 本插件在 manifest `agent.agents` 里声明的智能体 id（**不带 `plugin:` 前缀**）。省略表示「本插件的任意智能体」。 |
 | `skills` | 本插件提供的 skill 名；用户在输入框里提到时命中。 |
 | `mcpServers` | 本插件提供的 MCP server 名。 |
 
 - 各字段取**并集**：任意一条命中即激活。
 - **至少要声明一条**：全空等于「任何新会话都上屏」，那不是上下文区该有的行为，宿主直接抛错。
-- `teams` 已随团队一起移除：存量插件只写了 `teams` 时，宿主跳过这块上下文区而不抛错。
-- 上屏顺序：选中目标（`target`）排在提及能力（`mention`）之前——选了设计师，设计资源就该是第一个 tab，而不是因为另一个插件装得早就抢到首位；同强度按插件 id 与注册顺序稳定排序。
+- `agents`、`teams` 已随智能体档案与团队一起移除（ADR-0186、ADR-0184）：存量插件只写了它们时，宿主跳过这块上下文区而不抛错。
+- 上屏顺序按插件 id 与注册顺序稳定排序。
 
 ### 渲染上下文
 
@@ -708,7 +707,6 @@ ctx.ui.registerNewSessionContext({
 
 ```ts
 interface PluginNewSessionContext {
-  target: { kind: "agent"; id: string; contributedId?: string } | null;
   mentionedAbilities: { skills: readonly string[]; mcpServers: readonly string[] };
   draft: string;          // 需 conversation.draft.read，未授予时恒为空串
   cwd: string | null;     // 未选择项目时 null
@@ -719,7 +717,6 @@ interface PluginNewSessionContext {
 }
 ```
 
-- `target.contributedId`：目标由本插件贡献时，给出 manifest 里的那个 id。
 - `draft` **只在本贡献处于激活状态时提供**——插件拿不到「用户随便打点什么」的全程流水。
 - `composer.insertText` 始终是**插入**而非替换，免得抹掉用户已经打的内容；`position` 缺省 `"end"`（光标处），`"start"` 适合「先定题、细节由用户补」。
 - 刻意**不提供「直接发送」**：越过发送前这道关不属于本区职责。

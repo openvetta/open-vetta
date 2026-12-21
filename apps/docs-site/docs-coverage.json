@@ -67,7 +67,7 @@
 		},
 		{
 			"id": "agents",
-			"source": ["apps/desktop/src/main/agent-profiles", "apps/desktop/src/main/agent-team-retirement", "packages/plugins/presets/preset-agent"],
+			"source": ["apps/desktop/src/main/agent-team-retirement", "packages/plugins/presets/preset-agent"],
 			"status": "complete",
 			"pages": ["/product/agents/"]
 		},
