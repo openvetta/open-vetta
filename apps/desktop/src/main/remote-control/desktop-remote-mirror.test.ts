@@ -1052,6 +1052,8 @@ describe("DesktopRemoteMirror", () => {
 				swarm: {
 					phase: "running",
 					costTotal: 0.5,
+					mayExcludeExternalCost: false,
+					unlandedFileCount: 0,
 					members: [{ name: "api", colorIndex: 0, state: { kind: "working" }, costTotal: 0 }],
 				},
 			});
@@ -1097,6 +1099,8 @@ describe("DesktopRemoteMirror", () => {
 							phase: "paused",
 							pauseReason: "user-stop",
 							costTotal: 0,
+							mayExcludeExternalCost: false,
+							unlandedFileCount: 0,
 							members: [{ name: "api", colorIndex: 0, state: { kind: "paused" }, costTotal: 0 }],
 						},
 					},

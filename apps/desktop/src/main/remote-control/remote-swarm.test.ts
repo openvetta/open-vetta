@@ -29,11 +29,14 @@ describe("toRemoteSwarm", () => {
 			],
 			{ kind: "running" },
 			1.27,
+			{ mayExcludeExternalCost: true, unlandedFileCount: 3 },
 		);
 
 		expect(toRemoteSwarm(view)).toEqual({
 			phase: "running",
 			costTotal: 1.27,
+			mayExcludeExternalCost: true,
+			unlandedFileCount: 3,
 			members: [
 				{
 					name: "api",

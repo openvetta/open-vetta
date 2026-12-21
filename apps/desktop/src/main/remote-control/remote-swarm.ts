@@ -2,8 +2,8 @@ import type { CodingAgentSwarmMemberView, CodingAgentSwarmView } from "@vetta/co
 import type { RemoteSwarmMember, RemoteSwarmMemberState, RemoteSwarmView } from "@vetta/remote-control";
 
 /**
- * The swarm a phone shows: members, their state and spend, and whether a decision waits on the
- * desktop. Working copies, landings, record files and the board stay on the desktop.
+ * The swarm a phone shows: members, their state and spend, how much waits to land, and whether a
+ * decision waits on the desktop. Working copies, landings, record files and the board stay there.
  */
 export function toRemoteSwarm(view: CodingAgentSwarmView | null): RemoteSwarmView | null {
 	if (!view || view.phase.kind === "ended") return null;
@@ -11,6 +11,8 @@ export function toRemoteSwarm(view: CodingAgentSwarmView | null): RemoteSwarmVie
 		phase: view.phase.kind,
 		...(view.phase.kind === "paused" ? { pauseReason: view.phase.reason } : {}),
 		costTotal: view.costTotal,
+		mayExcludeExternalCost: view.mayExcludeExternalCost,
+		unlandedFileCount: view.unlandedFileCount,
 		members: view.members.map(toRemoteMember),
 	};
 }

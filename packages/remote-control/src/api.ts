@@ -197,6 +197,10 @@ export interface RemoteSwarmView {
 	readonly pauseReason?: "user-stop" | "app-restart" | "cost-limit";
 	/** US dollars, the whole swarm. */
 	readonly costTotal: number;
+	/** A worker ran a background command (possibly an external agent), so `costTotal` may leave its spend out. */
+	readonly mayExcludeExternalCost: boolean;
+	/** Files waiting to land across the workers still in the swarm; landing happens on the desktop. */
+	readonly unlandedFileCount: number;
 	/** Every member dispatched, retired ones included, in dispatch order. */
 	readonly members: readonly RemoteSwarmMember[];
 }

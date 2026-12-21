@@ -31,6 +31,7 @@ export function swarmView(
 	members: readonly CodingAgentSwarmMemberView[],
 	phase: CodingAgentSwarmView["phase"] = { kind: "running" },
 	costTotal = 0,
+	extra: Partial<CodingAgentSwarmView> = {},
 ): CodingAgentSwarmView {
 	return {
 		swarmId: "swarm-1" as CodingAgentSwarmView["swarmId"],
@@ -44,5 +45,6 @@ export function swarmView(
 		unlandedFileCount: 0,
 		lastPostSeq: 0,
 		landings: [],
+		...extra,
 	};
 }
