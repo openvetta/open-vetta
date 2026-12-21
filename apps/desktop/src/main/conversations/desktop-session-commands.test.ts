@@ -15,7 +15,6 @@ function setup(cwd: string | undefined) {
 		},
 		onSessionsDeleted: (isDeleted) => deleted.push(isDeleted),
 		forgetAnnotations: async (path) => void calls.push(`annotations ${path}`),
-		assertOrdinary: async (path) => void calls.push(`assert ${path}`),
 		readSessionCwd: async () => cwd,
 		removeDirectory: vi.fn(async (dir: string) => void calls.push(`rm ${dir}`)),
 		forgetUserMarks: (paths) => void calls.push(`forget ${paths.join(",")}`),
@@ -29,13 +28,7 @@ describe("desktop session commands", () => {
 		const sub = join(DEFAULT_CONVERSATION_CWD, "0b6f4c2e-1d2a-4e0b-9c1a-2f3e4d5c6b7a");
 		const { commands, calls, events, deleted } = setup(sub);
 		await commands.delete("/s/a.jsonl");
-		expect(calls).toEqual([
-			"assert /s/a.jsonl",
-			"delete /s/a.jsonl",
-			"annotations /s/a.jsonl",
-			"forget /s/a.jsonl",
-			`rm ${sub}`,
-		]);
+		expect(calls).toEqual(["delete /s/a.jsonl", "annotations /s/a.jsonl", "forget /s/a.jsonl", `rm ${sub}`]);
 		expect(deleted).toHaveLength(1);
 		expect(deleted[0]("/s/a.jsonl")).toBe(true);
 		expect(deleted[0]("/s/b.jsonl")).toBe(false);
@@ -56,16 +49,15 @@ describe("desktop session commands", () => {
 		const refused: string[] = [];
 		const commands = createDesktopSessionCommands({
 			runtime: {
-				deleteSession: vi.fn(async (path: string) => void calls.push(`delete ${path}`)),
+				deleteSession: vi.fn(async (path: string) => {
+					if (path === "/s/locked.jsonl") throw new Error("Session is open in another window");
+					calls.push(`delete ${path}`);
+				}),
 				renameSession: vi.fn(async () => undefined),
 			},
 			onSessionsDeleted: vi.fn(),
 			forgetAnnotations: vi.fn(async () => undefined),
-			assertOrdinary: async (path) => {
-				if (path === "/s/team.jsonl") throw new Error("Conversation is managed by Agent Team: t/s");
-				return path;
-			},
-			readSessionCwd: async (path) => (path === "/s/team.jsonl" ? second : path === "/s/a.jsonl" ? first : second),
+			readSessionCwd: async (path) => (path === "/s/locked.jsonl" ? second : path === "/s/a.jsonl" ? first : second),
 			removeDirectory: vi.fn(async (dir: string) => void calls.push(`rm ${dir}`)),
 			forgetUserMarks: vi.fn(),
 			emitListChanged: vi.fn(),
@@ -75,34 +67,17 @@ describe("desktop session commands", () => {
 			dir: "/sessions",
 			commands,
 			onError: (sessionPath) => refused.push(sessionPath),
-			listFiles: async () => ["/s/a.jsonl", "/s/team.jsonl", "/s/b.jsonl"],
+			listFiles: async () => ["/s/a.jsonl", "/s/locked.jsonl", "/s/b.jsonl"],
 		});
 
-		expect(refused).toEqual(["/s/team.jsonl"]);
+		expect(refused).toEqual(["/s/locked.jsonl"]);
 		expect(calls).toEqual([`delete /s/a.jsonl`, `rm ${first}`, `delete /s/b.jsonl`, `rm ${second}`]);
 	});
 
-	it("renames only ordinary sessions and tells the list", async () => {
+	it("renames a session and tells the list", async () => {
 		const { commands, calls, events } = setup("/code/vetta");
 		await commands.rename("/s/a.jsonl", "周报");
-		expect(calls).toEqual(["assert /s/a.jsonl", "rename /s/a.jsonl 周报"]);
+		expect(calls).toEqual(["rename /s/a.jsonl 周报"]);
 		expect(events).toEqual([{ cwd: "/code/vetta", sessionPath: "/s/a.jsonl" }]);
-	});
-
-	it("stops before touching anything when the session belongs to a team", async () => {
-		const deleteSession = vi.fn(async () => undefined);
-		const commands = createDesktopSessionCommands({
-			runtime: { deleteSession, renameSession: vi.fn(async () => undefined) },
-			onSessionsDeleted: vi.fn(),
-			forgetAnnotations: vi.fn(),
-			assertOrdinary: async () => {
-				throw new Error("Conversation is managed by Agent Team: t/s");
-			},
-			readSessionCwd: async () => "/code",
-			forgetUserMarks: vi.fn(),
-			emitListChanged: vi.fn(),
-		});
-		await expect(commands.delete("/s/a.jsonl")).rejects.toThrow("Agent Team");
-		expect(deleteSession).not.toHaveBeenCalled();
 	});
 });

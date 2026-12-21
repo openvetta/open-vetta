@@ -2,7 +2,6 @@ import { readdir, rm } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { getAppLogger } from "../logger.js";
 import { emitConversationListChanged } from "./conversation-list-events.js";
-import { assertOrdinaryConversationPath } from "./conversation-ownership-guard.js";
 import { forgetConversations } from "./conversation-tags-store.js";
 import { forgetSessionArchives } from "./session-archives-store.js";
 import { isConversationSubCwd, readSessionCwdFromHeader, resolveSessionListCwd } from "./session-paths.js";
@@ -19,7 +18,6 @@ export interface DesktopSessionCommandsDependencies {
 	readonly onSessionsDeleted: (isDeleted: (sessionPath: string) => boolean) => void;
 	/** 消息问答批注挂着模型运行时，同样由调用方接上。 */
 	readonly forgetAnnotations: (sessionPath: string) => Promise<void>;
-	readonly assertOrdinary?: (sessionPath: string) => Promise<unknown>;
 	readonly readSessionCwd?: (sessionPath: string) => Promise<string | undefined>;
 	readonly removeDirectory?: (dir: string) => Promise<void>;
 	readonly forgetUserMarks?: (sessionPaths: readonly string[]) => void;
@@ -40,11 +38,9 @@ export interface DesktopSessionCommands {
 
 /**
  * 普通会话的删除与重命名。侧边栏（IPC）和配对的手机（远程镜像）共用这一份，
- * 手机上删改的会话才会同样清理干净、出现在侧边栏里。只接受普通会话：
- * Agent Team 名下的会话由团队自己管理。
+ * 手机上删改的会话才会同样清理干净、出现在侧边栏里。
  */
 export function createDesktopSessionCommands(deps: DesktopSessionCommandsDependencies): DesktopSessionCommands {
-	const assertOrdinary = deps.assertOrdinary ?? assertOrdinaryConversationPath;
 	const readSessionCwd = deps.readSessionCwd ?? readSessionCwdFromHeader;
 	const removeDirectory = deps.removeDirectory ?? ((dir) => rm(dir, { recursive: true, force: true }));
 	const forgetUserMarks =
@@ -62,7 +58,6 @@ export function createDesktopSessionCommands(deps: DesktopSessionCommandsDepende
 
 	return {
 		async delete(sessionPath) {
-			await assertOrdinary(sessionPath);
 			// ADR-0007: 「对话」项目下的 session cwd 是独立子目录；删除 session 时
 			// 连带回收子目录里的产物。读 header 先取 cwd，再 delete，最后 rm 子目录。
 			const cwd = await readSessionCwd(sessionPath);
@@ -78,7 +73,6 @@ export function createDesktopSessionCommands(deps: DesktopSessionCommandsDepende
 			notifyList(sessionPath, cwd);
 		},
 		async rename(sessionPath, name) {
-			await assertOrdinary(sessionPath);
 			await deps.runtime.renameSession(sessionPath, name);
 			notifyList(sessionPath, await readSessionCwd(sessionPath));
 		},

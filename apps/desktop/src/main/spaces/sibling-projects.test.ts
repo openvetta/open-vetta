@@ -126,30 +126,8 @@ describe("resolveSessionSpace", () => {
 		).toEqual({ spaceId: "product" });
 	});
 
-	it("resolves Team member sessions through their Team session id", () => {
-		expect(
-			resolveSessionSpace(MIRROR, ACTIVE, {
-				cwd: "/Users/me/.vetta/teams/session-workspaces/t/1",
-				sessionPath: "/Users/me/.vetta/teams/member.jsonl",
-				teamSessionId: "team-session-1",
-			}),
-		).toEqual({ spaceId: "product" });
-	});
-
-	it("resolves a Team pinned to a project through the project", () => {
-		expect(
-			resolveSessionSpace(MIRROR, ACTIVE, {
-				cwd: DOCS.path,
-				sessionPath: "/x/member.jsonl",
-				teamSessionId: "unassigned-team",
-			}),
-		).toEqual({ spaceId: "product", selfProjectPath: DOCS.path });
-	});
-
 	it("excludes remote project sessions entirely", () => {
-		expect(
-			resolveSessionSpace(MIRROR, ACTIVE, { cwd: REMOTE.path, teamSessionId: "team-session-1" }),
-		).toBeUndefined();
+		expect(resolveSessionSpace(MIRROR, ACTIVE, { cwd: REMOTE.path })).toBeUndefined();
 	});
 
 	it("returns undefined for an unassigned conversation", () => {

@@ -7,7 +7,6 @@ import type { AgentProfile } from "../../shared/agent-profiles.js";
 import { resolveAgentProfile } from "../agent-profiles/agent-profile-resolution.js";
 import type { AgentProfileStore } from "../agent-profiles/agent-profile-store.js";
 import { onConversationListChanged } from "./conversation-list-events.js";
-import type { ConversationOwnershipCatalogPort } from "./conversation-ownership-catalog.js";
 import { type DesktopConversationError, DesktopConversationService } from "./desktop-conversation-service.js";
 import { readSessionAgentBinding, recordSessionAgentBinding } from "./session-agent-binding-store.js";
 import { readSessionSwarm } from "./session-swarm-store.js";
@@ -189,12 +188,10 @@ describe("DesktopConversationService session access", () => {
 		expect(resolveSessionAccess).toHaveBeenCalledWith(sessionPath);
 	});
 
-	it("removes product-owned Conversations before resolving ordinary-session capabilities", async () => {
+	it("lists sessions only after the Agent Team retirement has moved member records away", async () => {
 		const cwd = await createTemporaryRoot();
-		const teamPath = join(cwd, "team.conversation.jsonl");
 		const ordinaryPath = join(cwd, "ordinary.conversation.jsonl");
 		const listSessions = vi.fn(async () => [
-			{ id: "team", path: teamPath, cwd, firstMessage: "team", modifiedAt: 2 },
 			{ id: "ordinary", path: ordinaryPath, cwd, firstMessage: "hello", modifiedAt: 1 },
 		]);
 		const resolveSessionAccess = vi.fn(async () => ({
@@ -203,78 +200,20 @@ describe("DesktopConversationService session access", () => {
 			rename: true,
 			delete: true,
 		}));
-		const ownership: Pick<ConversationOwnershipCatalogPort, "filterUserSessions"> = {
-			async filterUserSessions<T extends { readonly path: string }>(sessions: readonly T[]): Promise<T[]> {
-				return sessions.filter((session) => session.path === ordinaryPath);
-			},
-		};
 		const runtime = { listSessions, resolveSessionAccess } as unknown as RuntimeHost;
-		const ensureOwnershipReady = vi.fn(async () => undefined);
-		const service = new DesktopConversationService(runtime, ownership, ensureOwnershipReady);
+		let finishRetirement!: () => void;
+		const retired = new Promise<void>((resolve) => {
+			finishRetirement = resolve;
+		});
+		const service = new DesktopConversationService(runtime, () => retired);
 
-		await expect(service.listSessions(cwd)).resolves.toEqual([expect.objectContaining({ id: "ordinary" })]);
-		expect(ensureOwnershipReady).toHaveBeenCalledOnce();
-		expect(resolveSessionAccess).toHaveBeenCalledOnce();
+		const listed = service.listSessions(cwd);
+		await new Promise((resolve) => setTimeout(resolve, 0));
+		expect(listSessions).not.toHaveBeenCalled();
+
+		finishRetirement();
+		await expect(listed).resolves.toEqual([expect.objectContaining({ id: "ordinary" })]);
 		expect(resolveSessionAccess).toHaveBeenCalledWith(ordinaryPath);
-	});
-
-	it("rejects direct ordinary-chat opens for Team-owned Conversations", async () => {
-		const root = await createTemporaryRoot();
-		const sessionPath = join(root, "team.conversation.jsonl");
-		await writeFile(sessionPath, "{}\n", "utf8");
-		const runtime = {
-			resolveSessionAccess: vi.fn(),
-			createSession: vi.fn(),
-		} as unknown as RuntimeHost;
-		const ownership = {
-			filterUserSessions: async <T extends { readonly path: string }>(sessions: readonly T[]) => [...sessions],
-			getOwner: vi.fn(async () => ({
-				kind: "agent-team" as const,
-				teamId: "team-1",
-				teamSessionId: "team-session-1",
-				role: "coordination" as const,
-			})),
-		};
-		const ensureOwnershipReady = vi.fn(async () => undefined);
-		const service = new DesktopConversationService(runtime, ownership, ensureOwnershipReady);
-
-		const error = await service.openSession(sessionPath, "sandbox", "interactive").catch((reason: unknown) => reason);
-
-		expect(error).toMatchObject<Partial<DesktopConversationError>>({
-			code: "INVALID_SESSION_PATH",
-			details: { teamId: "team-1", teamSessionId: "team-session-1" },
-		});
-		expect(ensureOwnershipReady).toHaveBeenCalledOnce();
-		expect(runtime.resolveSessionAccess).not.toHaveBeenCalled();
-		expect(runtime.createSession).not.toHaveBeenCalled();
-	});
-
-	it("rejects direct ordinary-session creation from a Team-owned path", async () => {
-		const root = await createTemporaryRoot();
-		const sessionPath = join(root, "team.conversation.jsonl");
-		const runtime = { createSession: vi.fn() } as unknown as RuntimeHost;
-		const ownership = {
-			filterUserSessions: async <T extends { readonly path: string }>(sessions: readonly T[]) => [...sessions],
-			getOwner: vi.fn(async () => ({
-				kind: "agent-team" as const,
-				teamId: "team-1",
-				teamSessionId: "team-session-1",
-				role: "member" as const,
-			})),
-		};
-		const ensureOwnershipReady = vi.fn(async () => undefined);
-		const service = new DesktopConversationService(runtime, ownership, ensureOwnershipReady);
-
-		const error = await service
-			.createSession({ cwd: root, sessionPath }, "other", "interactive")
-			.catch((reason: unknown) => reason);
-
-		expect(error).toMatchObject<Partial<DesktopConversationError>>({
-			code: "INVALID_SESSION_PATH",
-			details: { teamId: "team-1", teamSessionId: "team-session-1" },
-		});
-		expect(ensureOwnershipReady).toHaveBeenCalledOnce();
-		expect(runtime.createSession).not.toHaveBeenCalled();
 	});
 
 	it("rejects history-only sessions before handing them to the interactive backend", async () => {
@@ -481,7 +420,7 @@ describe("DesktopConversationService agent binding", () => {
 		const cwd = await createTemporaryRoot();
 		const sessionPath = join(cwd, "session-1.conversation.jsonl");
 		const runtime = createRuntime(sessionPath);
-		const service = new DesktopConversationService(runtime, undefined, undefined, profilesOf([createProfile()]));
+		const service = new DesktopConversationService(runtime, undefined, profilesOf([createProfile()]));
 
 		const session = await service.createSession({ cwd, agentProfileId: "agent-1" }, "other", "interactive");
 
@@ -492,7 +431,7 @@ describe("DesktopConversationService agent binding", () => {
 	it("rejects a new session whose Agent was deleted while the picker was stale", async () => {
 		const cwd = await createTemporaryRoot();
 		const runtime = createRuntime(join(cwd, "session-1.conversation.jsonl"));
-		const service = new DesktopConversationService(runtime, undefined, undefined, profilesOf([]));
+		const service = new DesktopConversationService(runtime, undefined, profilesOf([]));
 
 		const error = await service
 			.createSession({ cwd, agentProfileId: "agent-1" }, "other", "interactive")
@@ -535,7 +474,7 @@ describe("DesktopConversationService agent binding", () => {
 		await writeFile(sessionPath, "{}\n", "utf8");
 		await recordSessionAgentBinding(sessionPath, "agent-1");
 		const runtime = createRuntime(sessionPath);
-		const service = new DesktopConversationService(runtime, undefined, undefined, profilesOf([]));
+		const service = new DesktopConversationService(runtime, undefined, profilesOf([]));
 
 		// 绑定过已删 Agent 的历史会话若在这里报错，用户连聊天记录都读不回来。
 		const session = await service.createSession({ cwd, sessionPath }, "other", "interactive");

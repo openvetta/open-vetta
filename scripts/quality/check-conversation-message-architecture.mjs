@@ -1,26 +1,16 @@
-/** Keep Chat and Agent Team on the shared ordinary Conversation message contract. */
+/** Keep conversation feeds on the shared ordinary Conversation message contract. */
 
 import { join } from "node:path";
 import { fail, isDirectRun, ok, readText, rel, repoRoot, walkFiles } from "./lib.mjs";
 
-const SOURCE_DIRECTORIES = Object.freeze([
-	"apps/desktop/src/main/agent-teams",
-	"apps/desktop/src/renderer",
-	"packages/agent-team/src",
-]);
+const SOURCE_DIRECTORIES = Object.freeze(["apps/desktop/src/renderer", "packages/agent-team/src"]);
 
 export function findConversationMessageArchitectureViolations(files) {
 	const violations = [];
 	for (const file of files) {
 		if (
-			file.path.startsWith("apps/desktop/src/renderer/domains/conversation/connectors/team/") &&
-			/(?:MessageInput|MessageFeed\.VirtualList|ConversationEditorView)/u.test(file.text)
-		) {
-			violations.push(`${file.path}: Team connector must compose the shared conversation recipe`);
-		}
-		if (
 			file.path.includes("/shared/components/message-feed/") &&
-			/(?:domains\/(?:chat|agent-teams)|@shared\/store|@preload\/api|shared\/conversation)/u.test(file.text)
+			/(?:domains\/chat|@shared\/store|@preload\/api|shared\/conversation)/u.test(file.text)
 		) {
 			violations.push(`${file.path}: product-neutral MessageFeed imports a product or message domain`);
 		}

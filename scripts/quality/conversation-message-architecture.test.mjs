@@ -101,19 +101,6 @@ describe("Conversation message architecture guard", () => {
 		]);
 	});
 
-	it("keeps Team conversations on the shared conversation recipe", () => {
-		expect(
-			findConversationMessageArchitectureViolations([
-				{
-					path: "apps/desktop/src/renderer/domains/conversation/connectors/team/TeamChatView.tsx",
-					text: "return <ConversationEditorView />;",
-				},
-			]),
-		).toEqual([
-			"apps/desktop/src/renderer/domains/conversation/connectors/team/TeamChatView.tsx: Team connector must compose the shared conversation recipe",
-		]);
-	});
-
 	it("keeps the active session out of shared message rendering", () => {
 		expect(
 			findConversationMessageArchitectureViolations([

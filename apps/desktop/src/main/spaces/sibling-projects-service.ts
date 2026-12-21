@@ -25,8 +25,6 @@ export interface SiblingProjectsLogger {
 export interface SiblingProjectsServiceDependencies {
 	/** 未归档的项目，按侧栏顺序。 */
 	readonly readActiveProjects: () => Promise<readonly ProjectRegistryEntry[]>;
-	/** 会话文件属于某个 Agent Team 会话时返回该 Team 会话 id。 */
-	readonly readTeamSessionId: (sessionPath: string) => Promise<string | undefined>;
 	/** 主进程工作空间存储里的空间与归属（ADR-0160）。 */
 	readonly readSpaces: () => Promise<unknown>;
 	readonly log?: SiblingProjectsLogger;
@@ -56,12 +54,11 @@ export class SiblingProjectsService {
 		if (!runtime || !sessionId) return [];
 		const cwd = runtime.readSessionWorkingDirectory(sessionId);
 		const sessionPath = runtime.getSessionPath(sessionId);
-		const [spaces, activeProjects, teamSessionId] = await Promise.all([
+		const [spaces, activeProjects] = await Promise.all([
 			this.dependencies.readSpaces(),
 			this.dependencies.readActiveProjects(),
-			sessionPath ? this.dependencies.readTeamSessionId(sessionPath) : Promise.resolve(undefined),
 		]);
-		return listSiblingProjects(parseSpaceSiblingMirror(spaces), activeProjects, { cwd, sessionPath, teamSessionId });
+		return listSiblingProjects(parseSpaceSiblingMirror(spaces), activeProjects, { cwd, sessionPath });
 	}
 
 	/** 沙箱 read 免确认的额外根目录。出错返回空，让调用方回到授权弹窗。 */

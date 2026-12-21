@@ -21,7 +21,7 @@ import { isSshProjectUri, normalizeProjectCwd } from "@vetta/ssh-transport";
 import { type DesktopSessionHistoryInfo, UNAVAILABLE_RUNTIME_SESSION_ACCESS } from "../../shared/session-access.js";
 import type { ResolvedAgentProfile } from "../agent-profiles/agent-profile-resolution.js";
 import { type AgentProfileStore, agentProfileStore } from "../agent-profiles/agent-profile-store.js";
-import { ensureLegacyAgentTeamOwnershipCatalog } from "../agent-teams/team-ownership-backfill.js";
+import { whenAgentTeamsRetired } from "../agent-team-retirement/agent-team-retirement-startup.js";
 import { monitorRuntimeSession } from "../app-monitor/app-monitor-service.js";
 import { allowProjectRoot, readDesktopConfig } from "../ipc/fs.js";
 import { getAppLogger } from "../logger.js";
@@ -30,10 +30,6 @@ import { assertSandboxAvailableForMode } from "../sandbox/capability.js";
 import { nameWorktreeBranchFromPrompt } from "../worktrees/worktree-service.js";
 import { worktreeSessionCwdsOf } from "../worktrees/worktree-state.js";
 import { emitConversationListChanged } from "./conversation-list-events.js";
-import {
-	type ConversationOwnershipCatalogPort,
-	conversationOwnershipCatalog,
-} from "./conversation-ownership-catalog.js";
 import {
 	type DesktopCodingAgentSessionConfig,
 	type DesktopConversationSource,
@@ -146,9 +142,8 @@ export class DesktopConversationService {
 
 	constructor(
 		private readonly runtime: RuntimeHost,
-		private readonly ownershipCatalog?: Pick<ConversationOwnershipCatalogPort, "filterUserSessions"> &
-			Partial<Pick<ConversationOwnershipCatalogPort, "getOwner">>,
-		private readonly ensureOwnershipReady?: () => Promise<void>,
+		/** 等升级迁移把团队成员记录移走、团队会话搬好（ADR-0184）；缺省不等。 */
+		private readonly whenReady: () => Promise<void> = async () => {},
 		/** Agent 档案读取口，仅为单测可注入而外露；缺省走主进程共享的 agentProfileStore。 */
 		private readonly agentProfiles: Pick<AgentProfileStore, "resolve"> = agentProfileStore,
 	) {}
@@ -193,18 +188,8 @@ export class DesktopConversationService {
 	): Promise<DesktopConversationSession> {
 		const trace = new DesktopSessionCreationTrace(log, traceContext?.interactionId);
 		try {
-			if (config?.sessionPath && isAbsolute(config.sessionPath)) {
-				const absolutePath = resolve(config.sessionPath);
-				await this.ensureOwnershipReady?.();
-				const owner = await this.ownershipCatalog?.getOwner?.(absolutePath);
-				if (owner) {
-					throw new DesktopConversationError("INVALID_SESSION_PATH", "Session is managed by Agent Team.", {
-						sessionPath: absolutePath,
-						teamId: owner.teamId,
-						teamSessionId: owner.teamSessionId,
-					});
-				}
-			}
+			// 迁移会把团队会话搬进对话区，指定路径的会话要等它搬完再开。
+			if (config?.sessionPath && isAbsolute(config.sessionPath)) await this.whenReady();
 			// 远程项目没有沙箱可言，先把模式定下来：否则默认开着沙箱的用户会在这里被
 			// 「本机沙箱不可用」挡住，或者带着一套不存在的沙箱工具集进入会话。
 			const executionMode = resolveProjectExecutionMode(config?.cwd, config?.executionMode);
@@ -297,15 +282,7 @@ export class DesktopConversationService {
 			throw new DesktopConversationError("INVALID_SESSION_PATH", "sessionPath must be an absolute .jsonl path.");
 		}
 		const absolutePath = resolve(sessionPath);
-		await this.ensureOwnershipReady?.();
-		const owner = await this.ownershipCatalog?.getOwner?.(absolutePath);
-		if (owner) {
-			throw new DesktopConversationError("INVALID_SESSION_PATH", "Session is managed by Agent Team.", {
-				sessionPath: absolutePath,
-				teamId: owner.teamId,
-				teamSessionId: owner.teamSessionId,
-			});
-		}
+		await this.whenReady();
 		try {
 			const file = await stat(absolutePath);
 			if (!file.isFile()) {
@@ -405,11 +382,8 @@ export class DesktopConversationService {
 		}
 		const absoluteCwd = normalizeProjectCwd(cwd, resolve);
 		allowProjectRoot(absoluteCwd);
-		await this.ensureOwnershipReady?.();
-		const catalogSessions = await this.listProjectSessions(absoluteCwd);
-		const sessions = this.ownershipCatalog
-			? await this.ownershipCatalog.filterUserSessions(catalogSessions)
-			: catalogSessions;
+		await this.whenReady();
+		const sessions = await this.listProjectSessions(absoluteCwd);
 		return Promise.all(
 			sessions.map(async (session) => ({
 				...session,
@@ -662,9 +636,7 @@ let sharedService: DesktopConversationService | undefined;
 
 export function getDesktopConversationService(): DesktopConversationService {
 	if (!sharedService) {
-		sharedService = new DesktopConversationService(getSharedRuntime(), conversationOwnershipCatalog, () =>
-			ensureLegacyAgentTeamOwnershipCatalog(),
-		);
+		sharedService = new DesktopConversationService(getSharedRuntime(), whenAgentTeamsRetired);
 	}
 	return sharedService;
 }

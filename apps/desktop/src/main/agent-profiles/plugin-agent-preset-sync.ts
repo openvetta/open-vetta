@@ -9,31 +9,12 @@ import { buildPluginAgentPresets } from "./plugin-agent-presets.js";
 
 const log = getAppLogger("agent-profiles");
 
-/** Something else derived from plugin manifests that follows the agent presets. */
-export interface PluginPresetFollower {
-	/** Rebuilds its presets once the blueprint registry holds the current agents. */
-	refresh(plugins: readonly InstalledPlugin[]): void;
-	/** Reapplies its presets to stored data after plugins or the UI language changed. */
-	resync(): void;
-}
-
-const followers = new Set<PluginPresetFollower>();
 let subscribed = false;
-/** The plugin list of the last successful refresh, replayed to a follower that joins later. */
-let refreshedPlugins: readonly InstalledPlugin[] | undefined;
-
-/** Lets another store follow preset refreshes; it catches up with the last refresh right away. */
-export function followPluginAgentPresets(follower: PluginPresetFollower): () => void {
-	followers.add(follower);
-	if (refreshedPlugins) refreshFollower(follower, refreshedPlugins);
-	return () => followers.delete(follower);
-}
 
 /** 按当前已启用的插件重建 blueprint 注册表。 */
 export function refreshPluginAgentPresets(): void {
-	let plugins: readonly InstalledPlugin[];
 	try {
-		plugins = listPlugins();
+		const plugins = listPlugins();
 		const agents = buildPluginAgentPresets({ plugins, locale: getAppLanguage(), logger: log });
 		agentBlueprintRegistry.replacePluginPresets(
 			agents,
@@ -44,17 +25,6 @@ export function refreshPluginAgentPresets(): void {
 	} catch (error) {
 		// 读不出插件预设只该让插件智能体暂时缺席，不能连用户自建的智能体一起拖垮。
 		log.error("failed to refresh plugin agent presets", { error: errorMessage(error) });
-		return;
-	}
-	refreshedPlugins = plugins;
-	for (const follower of followers) refreshFollower(follower, plugins);
-}
-
-function refreshFollower(follower: PluginPresetFollower, plugins: readonly InstalledPlugin[]): void {
-	try {
-		follower.refresh(plugins);
-	} catch (error) {
-		log.error("failed to refresh a plugin preset follower", { error: errorMessage(error) });
 	}
 }
 
@@ -90,7 +60,6 @@ export function initPluginAgentPresetSync(): void {
 		const resync = () => {
 			refreshPluginAgentPresets();
 			void agentProfileStore.syncPluginPresets();
-			for (const follower of followers) follower.resync();
 		};
 		onPluginsChanged(resync);
 		// 档案里的名字与描述按界面语言落盘（会话名、模型读的都是它），切语言要重铺一次。

@@ -7,6 +7,7 @@ import { app, BrowserWindow, dialog, ipcMain, nativeTheme, powerMonitor, protoco
 import { APP_RUNTIME_NAME } from "../shared/app-identity.js";
 import { stopAllOpenMarketplaceMcpRuntimes } from "./abilities/open-marketplace/open-marketplace-mcp-runtime-host.js";
 import { prewarmDesktopApplicationMcp } from "./agent-runtime/composition.js";
+import { whenAgentTeamsRetired } from "./agent-team-retirement/agent-team-retirement-startup.js";
 import { ActionApprovalBroker } from "./app-actions/approval-broker.js";
 import { createAppActionSystem } from "./app-actions/index.js";
 import { createActionRpcRuntime } from "./app-actions/rpc.js";
@@ -534,6 +535,9 @@ if (!gotSingleLock) {
 
 		// 旧 contributes.settings 值搬进插件私有存储（ADR-0105）；只在首次启动做一次。
 		void migrateLegacyPluginSettings(mainLog);
+
+		// 升级时把 Agent Team 数据迁移为普通会话与技能（ADR-0184）；会话列表与打开会话等它完成。
+		void whenAgentTeamsRetired();
 
 		const initializeSandbox = async (): Promise<void> => {
 			// 默认执行模式是 full-access，assertSandboxAvailableForMode() 在首次请求 sandbox

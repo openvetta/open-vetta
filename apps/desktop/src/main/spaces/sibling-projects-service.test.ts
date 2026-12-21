@@ -68,7 +68,6 @@ function createService(overrides: Partial<SiblingProjectsServiceDependencies> = 
 	let spaces: unknown;
 	const service = new SiblingProjectsService({
 		readActiveProjects: async () => projects,
-		readTeamSessionId: async () => undefined,
 		readSpaces: async () => spaces,
 		log,
 		...overrides,
@@ -199,24 +198,6 @@ describe("SiblingProjectsService.decoratePrompt", () => {
 		expect(await service.decoratePrompt("s1", request)).toBe(request);
 		expect(warnings).toEqual([{ message: "failed to attach sibling project context", reason: "config unreadable" }]);
 	});
-
-	it("resolves Team member sessions through the ownership lookup", async () => {
-		const lookedUp: string[] = [];
-		const { service, setSpaces } = createService({
-			readTeamSessionId: async (sessionPath: string) => {
-				lookedUp.push(sessionPath);
-				return "team-1";
-			},
-		});
-		const { runtime } = createRuntime({
-			getSessionPath: () => "/teams/member.jsonl",
-			readSessionWorkingDirectory: () => "/teams/workspace",
-		});
-		service.attachRuntime(runtime);
-		await setSpaces({ ...MIRROR, conversations: { "team-1": "product" } });
-		expect(await service.readRoots("member")).toEqual([CODE.path, DOCS.path]);
-		expect(lookedUp).toEqual(["/teams/member.jsonl"]);
-	});
 });
 
 describe("SiblingProjectsService.readRoots", () => {
@@ -231,7 +212,7 @@ describe("SiblingProjectsService.readRoots", () => {
 
 	it("returns no roots (and logs) when resolution fails", async () => {
 		const { service, warnings, setSpaces } = createService({
-			readTeamSessionId: async () => {
+			readActiveProjects: async () => {
 				throw new Error("catalog corrupt");
 			},
 		});
