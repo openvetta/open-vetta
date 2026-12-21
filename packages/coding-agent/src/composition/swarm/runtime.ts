@@ -85,7 +85,6 @@ import {
 	type SwarmWorkerModel,
 	swarmModelKey,
 } from "./worker-models.js";
-import { describeMissingAgentProfile } from "./worker-profiles.js";
 
 export interface CodingAgentSwarmRuntimeOptions {
 	readonly coordinatorCwd: string;
@@ -406,16 +405,6 @@ export class CodingAgentSwarmRuntime implements RuntimeDocumentParticipant {
 	// -------------------------------------------------------------------------
 	// Coordinator tools
 
-	/** A named profile must exist when the worker starts; it is read again whenever the worker opens. */
-	private async checkAgentProfiles(workers: SwarmSpawnToolInput["workers"]): Promise<void> {
-		for (const { agentProfile } of workers) {
-			if (!agentProfile) continue;
-			if (!(await this.options.host?.resolveAgentProfile(agentProfile))) {
-				throw new Error(describeMissingAgentProfile(agentProfile));
-			}
-		}
-	}
-
 	/**
 	 * The model a worker runs on, fixed when it is spawned: the one the coordinator names, else the
 	 * user's default worker model, else the coordinator's. A named model must be one this session can
@@ -438,7 +427,6 @@ export class CodingAgentSwarmRuntime implements RuntimeDocumentParticipant {
 		if (!checked.ok) throw new Error(describeError(checked.error));
 		const models = this.options.readModels();
 		const modelKeys = input.workers.map((worker) => this.workerModelKey(worker.model, models));
-		await this.checkAgentProfiles(input.workers);
 		const current = this.state.swarm;
 		const swarmId = current && current.phase.kind !== "ended" ? current.id : toSwarmId(this.options.createId());
 		const workers: SpawnWorkerInput[] = [];
@@ -449,7 +437,6 @@ export class CodingAgentSwarmRuntime implements RuntimeDocumentParticipant {
 				brief: worker.brief,
 				...(worker.title ? { title: worker.title } : {}),
 				model: modelKeys[index],
-				...(worker.agentProfile ? { agentProfile: worker.agentProfile } : {}),
 				...(worker.todos?.length ? { todos: worker.todos } : {}),
 			};
 			if (worker.kind !== "general") {

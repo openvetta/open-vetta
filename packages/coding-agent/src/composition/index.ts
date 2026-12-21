@@ -52,7 +52,6 @@ export {
 	type CodingAgentSubagentIssueOperation,
 } from "./contracts/subagent-observability.js";
 export type {
-	CodingAgentSwarmAgentProfile,
 	CodingAgentSwarmBrowserProfileLeaseRequest,
 	CodingAgentSwarmBrowserProfileWait,
 	CodingAgentSwarmHostPort,

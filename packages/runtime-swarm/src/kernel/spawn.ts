@@ -30,7 +30,6 @@ interface SpawnFields {
 	readonly brief: string;
 	readonly title?: string;
 	readonly model?: string;
-	readonly agentProfile?: string;
 	readonly todos?: readonly string[];
 }
 
@@ -137,7 +136,6 @@ function newMember(name: MemberName, order: number, input: SpawnWorkerInput, now
 		spawnedAt: now,
 		title: input.title ?? null,
 		model: input.model ?? null,
-		agentProfile: input.agentProfile ?? null,
 		session: null,
 		activity: { kind: "queued" },
 		usage: ZERO_USAGE,

@@ -182,7 +182,6 @@ interface MemberBase {
 	readonly spawnedAt: number;
 	readonly title: string | null;
 	readonly model: string | null;
-	readonly agentProfile: string | null;
 	readonly session: { readonly id: string; readonly file: string } | null;
 	readonly activity: MemberActivity;
 	readonly usage: SwarmUsage;

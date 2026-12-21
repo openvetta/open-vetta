@@ -24,28 +24,32 @@ export const SWARM_RUNNING_COORDINATOR_TOOL_NAMES: readonly string[] = [
 
 const SpawnSchema = Type.Object({
 	workers: Type.Array(
-		Type.Object({
-			name: Type.String({
-				pattern: "^[a-z][a-z0-9_-]{0,31}$",
-				description: "Unique in this swarm, retired workers included. Not coordinator, all or user.",
-			}),
-			kind: Type.Union([Type.Literal("general"), Type.Literal("readonly"), Type.Literal("verifier")]),
-			brief: Type.String({
-				minLength: 1,
-				description: "The whole task. The worker cannot see this conversation, so include every fact it needs.",
-			}),
-			title: Type.Optional(Type.String({ description: "One line for the user, in the user's language." })),
-			model: Type.Optional(
-				Type.String({
-					description:
-						"provider/model id of a model this session can use; an unknown one fails the call and lists the available models. Leave it out to use the user's default worker model, or this session's model when none is set or it is unavailable.",
+		Type.Object(
+			{
+				name: Type.String({
+					pattern: "^[a-z][a-z0-9_-]{0,31}$",
+					description: "Unique in this swarm, retired workers included. Not coordinator, all or user.",
 				}),
-			),
-			agentProfile: Type.Optional(Type.String({ description: "Id of an existing agent profile to draw on." })),
-			todos: Type.Optional(
-				Type.Array(Type.String(), { description: "Pre-filled into the worker's own todo list." }),
-			),
-		}),
+				kind: Type.Union([Type.Literal("general"), Type.Literal("readonly"), Type.Literal("verifier")]),
+				brief: Type.String({
+					minLength: 1,
+					description: "The whole task. The worker cannot see this conversation, so include every fact it needs.",
+				}),
+				title: Type.Optional(Type.String({ description: "One line for the user, in the user's language." })),
+				model: Type.Optional(
+					Type.String({
+						description:
+							"provider/model id of a model this session can use; an unknown one fails the call and lists the available models. Leave it out to use the user's default worker model, or this session's model when none is set or it is unavailable.",
+					}),
+				),
+				todos: Type.Optional(
+					Type.Array(Type.String(), { description: "Pre-filled into the worker's own todo list." }),
+				),
+			},
+			// A field the tool does not know fails the call instead of being dropped, so a stale instruction (such as
+			// the retired `agentProfile`) is noticed rather than silently ignored.
+			{ additionalProperties: false },
+		),
 		{ minItems: 1, maxItems: MAX_SPAWN_BATCH },
 	),
 });

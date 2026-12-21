@@ -44,7 +44,6 @@ const memberRecord = (rev: number, title: string, id = first): SwarmEvent => {
 		spawnedAt: 100,
 		title,
 		model: null,
-		agentProfile: null,
 		session: null,
 		activity: { kind: "idle" },
 		usage: ZERO_USAGE,

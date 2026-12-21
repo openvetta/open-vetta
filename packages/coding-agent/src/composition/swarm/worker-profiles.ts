@@ -1,11 +1,7 @@
 import type { SessionExecutionMode } from "@vetta/runtime-core";
 import type { WorkerKind } from "@vetta/runtime-swarm";
 import { CODING_AGENT_ASK_USER_QUESTION_TOOL_NAME } from "../../features/ask-user-question/index.js";
-import type {
-	CodingAgentSubagentProfile,
-	CodingAgentSubagentSkillPolicy,
-	CodingAgentSwarmAgentProfile,
-} from "../contracts/index.js";
+import type { CodingAgentSubagentProfile } from "../contracts/index.js";
 import { SANDBOX_WORKER_NOTE } from "./swarm-tool-text.js";
 
 /**
@@ -62,33 +58,20 @@ export interface SwarmWorkerIdentity {
 	readonly workspace: SwarmWorkerWorkspace;
 }
 
-/**
- * An agent profile adds its persona and narrows skills and MCP servers to its own; the worker's
- * type still decides the tools, so a read-only worker stays read-only whatever the profile allows.
- */
-export function swarmWorkerProfile(
-	identity: SwarmWorkerIdentity,
-	agentProfile?: CodingAgentSwarmAgentProfile,
-): CodingAgentSubagentProfile {
-	const skillPolicy: CodingAgentSubagentSkillPolicy = agentProfile?.skills
-		? { mode: "allow", names: agentProfile.skills }
-		: { mode: "inherit" };
+/** The worker's type decides its tools; its role comes from the brief, and skills follow the coordinator's. */
+export function swarmWorkerProfile(identity: SwarmWorkerIdentity): CodingAgentSubagentProfile {
 	const base = {
-		skillPolicy,
+		skillPolicy: { mode: "inherit" },
 		contextPolicy: { mode: "fresh" },
 		todoPolicy: { mode: "enabled" },
 		workspacePolicy: { mode: "shared" },
-		systemPromptAddon: agentProfile
-			? `${agentProfile.systemPrompt}\n\n${swarmWorkerPrompt(identity)}`
-			: swarmWorkerPrompt(identity),
+		systemPromptAddon: swarmWorkerPrompt(identity),
 	} as const;
 	if (identity.kind === "general") {
 		return {
 			...base,
 			toolPolicy: { mode: "inherit" },
-			mcpPolicy: agentProfile?.mcpServers
-				? { mode: "allow", serverNames: agentProfile.mcpServers }
-				: { mode: "inherit" },
+			mcpPolicy: { mode: "inherit" },
 		};
 	}
 	return {
@@ -99,10 +82,6 @@ export function swarmWorkerProfile(
 		},
 		mcpPolicy: { mode: "none" },
 	};
-}
-
-export function describeMissingAgentProfile(agentProfileId: string): string {
-	return `No agent profile has the id "${agentProfileId}". Check the id, or spawn the worker without agentProfile.`;
 }
 
 /** contracts.md「工蜂（系统提示附加段）」. */

@@ -8,10 +8,7 @@ import type { RuntimeHostSession, SessionEvent } from "@vetta/runtime-core";
 import type { SessionExtensionFunctionSource } from "@vetta/runtime-core/session-extensions";
 import { WorkingCopyService } from "@vetta/runtime-node/working-copy";
 import type { Post } from "@vetta/runtime-swarm";
-import type {
-	CodingAgentSwarmAgentProfile,
-	CodingAgentSwarmHostPort,
-} from "../../../src/composition/contracts/index.js";
+import type { CodingAgentSwarmHostPort } from "../../../src/composition/contracts/index.js";
 import {
 	type CodingAgentSwarmView,
 	readCodingAgentSwarmPostsObservation,
@@ -98,8 +95,6 @@ export interface SwarmHarnessOptions {
 		CodingAgentSwarmHostPort,
 		"acquireBrowserProfileLease" | "listBrowserProfileWaits"
 	>;
-	/** Agent profiles the host knows, by id. */
-	readonly agentProfiles?: Readonly<Record<string, CodingAgentSwarmAgentProfile>>;
 	/** The host's session functions, such as where sandbox approvals are shown. */
 	readonly sessionExtensionFunctions?: SessionExtensionFunctionSource;
 	/** Models the session can use besides MODEL, which the coordinator runs on. */
@@ -141,7 +136,6 @@ export async function createSwarmHarness(options: SwarmHarnessOptions): Promise<
 		acquireBrowserProfileLease: async () => ({ release() {} }),
 		listBrowserProfileWaits: () => [],
 		...options.browserProfileLeases,
-		resolveAgentProfile: async (id) => options.agentProfiles?.[id],
 	};
 
 	const models = [MODEL, ...(options.extraModels ?? [])];

@@ -88,7 +88,6 @@ const memberBase = {
 	spawnedAt: time,
 	title: z.string().nullable(),
 	model: z.string().nullable(),
-	agentProfile: z.string().nullable(),
 	session: z.object({ id: z.string().min(1), file: z.string().min(1) }).nullable(),
 	activity,
 	usage,
