@@ -1,4 +1,5 @@
 import { openVettaGithub } from "@shared/github";
+import { imagePreviewItem } from "@shared/lib/image-preview";
 import { useShortcutScope } from "@shared/shortcuts";
 import {
 	type FilePreviewItem,
@@ -21,10 +22,7 @@ const RELEASES_URL = "https://github.com/openvetta/open-vetta/releases";
 
 /** 说明配图交给通用灯箱：文件名取自 Release 地址，开发态内嵌的 data URL 按类型补一个。 */
 export function releaseNoteImagePreviewItem(image: ReleaseNoteImageTarget): FilePreviewItem {
-	const inline = /^data:image\/([a-z]+);/i.exec(image.src);
-	const fromUrl = inline ? undefined : image.src.split(/[?#]/)[0]?.split("/").pop();
-	const name = fromUrl || `${image.alt.trim() || "release-note"}.${inline?.[1] ?? "webp"}`;
-	return { name, url: image.src, kind: "image" };
+	return imagePreviewItem(image.src, image.alt, "release-note");
 }
 
 /**
