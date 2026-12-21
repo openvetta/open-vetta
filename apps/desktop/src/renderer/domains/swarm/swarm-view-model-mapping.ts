@@ -44,10 +44,6 @@ export function swarmWorkerStatus(state: VisibleState, context: SwarmMappingCont
 	}
 }
 
-/** A retired worker's changes either landed or were discarded: nothing waits on it. */
-const unlandedFiles = (member: CodingAgentSwarmMemberView) =>
-	member.state.kind === "retired" ? 0 : member.unlandedFileCount;
-
 export function swarmWorkerView(member: CodingAgentSwarmMemberView, context: SwarmMappingContext): SwarmWorkerView {
 	return {
 		id: member.name,
@@ -57,7 +53,7 @@ export function swarmWorkerView(member: CodingAgentSwarmMemberView, context: Swa
 		status: swarmWorkerStatus(member.state, context),
 		todo: member.todoProgress,
 		costUsd: member.costTotal,
-		unlandedFiles: unlandedFiles(member),
+		unlandedFiles: member.unlandedFileCount,
 	};
 }
 
@@ -109,6 +105,7 @@ export function swarmPostView(post: Post): SwarmPostView | null {
 					};
 				case "all-idle":
 				case "long-command":
+				case "restored":
 					return null;
 			}
 		}
@@ -133,7 +130,9 @@ export function toSwarmViewModel(state: SwarmSessionState, context: SwarmMapping
 
 /** Workers whose copies hold changes that have not landed: what the end stage asks about. */
 export function swarmUnlandedWorkers(view: CodingAgentSwarmView, context: SwarmMappingContext): SwarmWorkerView[] {
-	return view.members.filter((member) => unlandedFiles(member) > 0).map((member) => swarmWorkerView(member, context));
+	return view.members
+		.filter((member) => member.unlandedFileCount > 0)
+		.map((member) => swarmWorkerView(member, context));
 }
 
 /** Workers whose last turn the restart cut short: what the restart stage offers to continue. */

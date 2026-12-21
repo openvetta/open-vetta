@@ -57,6 +57,32 @@ export function hasUnlandedChanges(member: Member): boolean {
 	return member.workingCopy?.kind === "copy" && member.workingCopy.version.hash !== member.workingCopy.cleanHash;
 }
 
+/**
+ * Workers that retired with their changes discarded and whose changes the user then restored. A
+ * restored copy waits to land like a live worker's, but the worker itself stays retired.
+ */
+export function restoredMembers(state: SwarmState): ReadonlySet<MemberName> {
+	const names = new Set<MemberName>();
+	for (const landing of state.landings.values()) {
+		if (landing.kind === "discarded" && landing.status === "restored") names.add(landing.member);
+	}
+	return names;
+}
+
+/** The copy holds changes that wait to land: a live worker's, or a restored retired worker's. */
+export function awaitsLanding(state: SwarmState, member: Member): boolean {
+	if (!hasUnlandedChanges(member)) return false;
+	return member.activity.kind !== "retired" || restoredMembers(state).has(member.name);
+}
+
+/** Every worker whose copy waits to land, in spawn order. */
+export function membersAwaitingLanding(state: SwarmState): Member[] {
+	const restored = restoredMembers(state);
+	return [...state.members.values()].filter(
+		(member) => hasUnlandedChanges(member) && (member.activity.kind !== "retired" || restored.has(member.name)),
+	);
+}
+
 /** How many files a worker's copy would land; at least 1 whenever it has unlanded changes. */
 export function unlandedFileCount(member: Member): number {
 	if (!hasUnlandedChanges(member) || member.workingCopy?.kind !== "copy") return 0;

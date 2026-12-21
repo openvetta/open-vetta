@@ -34,9 +34,12 @@ export * from "./model.js";
 export * from "./names.js";
 export { checkCostLimit, type MemberProgress, recordMemberProgress } from "./progress.js";
 export {
+	awaitsLanding,
 	hasUnlandedChanges,
 	isVerified,
 	mayExcludeExternalCost,
+	membersAwaitingLanding,
+	restoredMembers,
 	swarmUsage,
 	unlandedFileCount,
 } from "./queries.js";

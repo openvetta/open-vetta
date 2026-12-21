@@ -224,6 +224,8 @@ export type SystemNotice =
 			readonly verified: boolean;
 	  }
 	| { readonly kind: "discarded"; readonly member: MemberName; readonly landingId: string }
+	/** The user restored a retired worker's discarded changes; the coordinator lands them. */
+	| { readonly kind: "restored"; readonly member: MemberName; readonly landingId: string }
 	| { readonly kind: "retired"; readonly member: MemberName };
 
 interface PostBase {

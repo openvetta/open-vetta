@@ -111,6 +111,9 @@ export class SwarmLandings {
 		if (landing?.kind !== "discarded" || landing.status !== "discarded") {
 			return { ok: false, error: "These changes cannot be restored." };
 		}
+		// Restored changes are landed by the coordinator; without a running swarm nobody would.
+		const phase = kernel.state().swarm?.phase.kind;
+		if (phase === undefined || phase === "ended") return { ok: false, error: "The swarm has ended." };
 		await this.requireHost().workingCopies.restore(landing.snapshotRef);
 		await kernel.apply(recordDiscardRestored(kernel.state(), landingId, kernel.ctx()));
 		return { ok: true };

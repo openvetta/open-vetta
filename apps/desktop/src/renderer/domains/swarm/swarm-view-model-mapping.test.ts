@@ -137,6 +137,11 @@ describe("swarm view model", () => {
 				swarmMember("old", {
 					colorIndex: 1,
 					state: { kind: "retired" },
+				}),
+				// Restored from a discard: retired, but its copy waits for the coordinator to land it.
+				swarmMember("back", {
+					colorIndex: 3,
+					state: { kind: "retired" },
 					unlandedChanges: true,
 					unlandedFileCount: 2,
 				}),
@@ -160,6 +165,7 @@ describe("swarm view model", () => {
 				unlandedFiles: 4,
 			},
 			expect.objectContaining({ id: "old", status: { kind: "retired" }, unlandedFiles: 0 }),
+			expect.objectContaining({ id: "back", status: { kind: "retired" }, unlandedFiles: 2 }),
 			expect.objectContaining({ id: "check", kind: "verifier", dispatchIndex: 2, unlandedFiles: 0 }),
 		]);
 	});
@@ -202,15 +208,16 @@ describe("swarm view model", () => {
 					title: "Fix the API",
 				}),
 				swarmMember("ui", { colorIndex: 1, state: { kind: "paused", unfinishedTurn: false } }),
-				swarmMember("gone", {
-					colorIndex: 2,
+				swarmMember("gone", { colorIndex: 2, state: { kind: "retired" } }),
+				swarmMember("back", {
+					colorIndex: 3,
 					unlandedChanges: true,
-					unlandedFileCount: 1,
+					unlandedFileCount: 2,
 					state: { kind: "retired" },
 				}),
 			],
 		});
-		expect(swarmUnlandedWorkers(view, context).map((worker) => worker.name)).toEqual(["api"]);
+		expect(swarmUnlandedWorkers(view, context).map((worker) => worker.name)).toEqual(["api", "back"]);
 		expect(swarmUnfinishedWorkers(view, context)).toEqual([
 			expect.objectContaining({ name: "api", task: "Fix the API" }),
 		]);

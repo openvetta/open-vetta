@@ -286,6 +286,108 @@ describe("swarm phase 2 acceptance", () => {
 		},
 	);
 
+	describe("a retired worker's restored changes", () => {
+		/** @alpha writes a file and is removed with its changes discarded; @beta keeps the swarm open. */
+		async function discardedAlpha(afterRestore: (seen: string) => ScriptedTurn | undefined) {
+			let removed = false;
+			const harness = await createSwarmHarness({
+				script: (call) => {
+					const { speaker, context } = call;
+					if (speaker.kind === "worker") {
+						if (speaker.name === "beta") return { text: "still going", delayMs: LONG };
+						if (!called(context, "write")) return calling(write("write-alpha", "alpha.txt", "alpha"));
+						return { text: "DONE-alpha" };
+					}
+					return coordinator(["alpha", "beta"], (seen) => {
+						if (!removed && seen.includes("DONE-alpha")) {
+							removed = true;
+							return calling({
+								id: "remove",
+								name: "swarm_remove",
+								arguments: { worker: "alpha", changes: "discard" },
+							});
+						}
+						return removed ? afterRestore(seen) : undefined;
+					})(call);
+				},
+			});
+			harnesses.push(harness);
+			await harness.session.prompt("Two workers, one leaves.");
+			await harness.until(() => member(harness, "alpha")?.state.kind === "retired", "@alpha to be removed", 30_000);
+			const discarded = (await view(harness))?.landings.find((landing) => landing.kind === "discarded");
+			const restore = () =>
+				harness.session.invokeExtension(CODING_AGENT_SWARM_RESTORE_DISCARD, { landingId: discarded?.id ?? "" });
+			return { harness, restore };
+		}
+
+		it("the coordinator lands them, once, into its own directory", { timeout: 60_000 }, async () => {
+			let landed = false;
+			const { harness, restore } = await discardedAlpha((seen) => {
+				if (landed || !seen.includes("Land alpha now.")) return undefined;
+				landed = true;
+				return land("alpha");
+			});
+			expect(member(harness, "alpha")?.unlandedFileCount).toBe(0);
+
+			expect(await restore()).toEqual({ ok: true });
+			// A second restore changes nothing.
+			expect(await restore()).toMatchObject({ ok: false });
+			// The worker stays retired and out of the active count; its copy counts as waiting to land.
+			const restored = await view(harness);
+			expect(restored?.members.find(({ name }) => name === "alpha")).toMatchObject({
+				state: { kind: "retired" },
+				unlandedFileCount: 1,
+			});
+			expect(restored?.unlandedFileCount).toBe(1);
+			expect(await workspaceFile(harness, "alpha.txt")).toBeNull();
+
+			await harness.session.prompt("Land alpha now.");
+			await harness.until(
+				() => Boolean(harness.latestView()?.landings.some((landing) => landing.kind === "landed")),
+				"the restored changes to land",
+				30_000,
+			);
+			expect(await workspaceFile(harness, "alpha.txt")).toBe("alpha");
+			expect(member(harness, "alpha")).toMatchObject({ state: { kind: "retired" }, unlandedFileCount: 0 });
+			expect(harness.latestView()?.landings.filter((landing) => landing.kind === "landed")).toHaveLength(1);
+			// Landing again is refused and writes nothing new.
+			await harness.session.prompt("Land alpha now.");
+			expect(harness.latestView()?.landings.filter((landing) => landing.kind === "landed")).toHaveLength(1);
+		});
+
+		it("are listed when the swarm ends, and land or discard as the user chooses", { timeout: 60_000 }, async () => {
+			const { harness, restore } = await discardedAlpha(() => undefined);
+			await restore();
+			await harness.until(() => !harness.session.readState().isStreaming, "the coordinator to settle");
+
+			expect(await harness.session.invokeExtension(CODING_AGENT_SWARM_END, {})).toEqual({
+				ok: false,
+				error: "needs-user-choice",
+				workers: ["alpha"],
+			});
+			expect(
+				await harness.session.invokeExtension(CODING_AGENT_SWARM_END, { choice: { kind: "discard-all" } }),
+			).toEqual({ ok: true });
+			await harness.until(() => harness.latestView() === null, "the swarm to end");
+			expect(await workspaceFile(harness, "alpha.txt")).toBeNull();
+			expect(await copiesHold(harness, "alpha.txt")).toBe(false);
+		});
+
+		it("land from the end stage", { timeout: 60_000 }, async () => {
+			const { harness, restore } = await discardedAlpha(() => undefined);
+			await restore();
+			await harness.until(() => !harness.session.readState().isStreaming, "the coordinator to settle");
+			await harness.session.invokeExtension(CODING_AGENT_SWARM_END, {});
+			expect(
+				await harness.session.invokeExtension(CODING_AGENT_SWARM_END, { choice: { kind: "land-all" } }),
+			).toEqual({
+				ok: true,
+			});
+			await harness.until(() => harness.latestView() === null, "the swarm to end");
+			expect(await workspaceFile(harness, "alpha.txt")).toBe("alpha");
+		});
+	});
+
 	it(
 		"a stopped swarm resumes on the user's message, and after a restart continues to a landing",
 		{ timeout: 60_000 },

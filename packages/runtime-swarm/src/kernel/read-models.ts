@@ -13,7 +13,7 @@ import type {
 } from "./model.js";
 import { BOARD_READ_DEFAULT_LIMIT, BOARD_READ_MAX_LIMIT, COORDINATOR_CLIP_CHARS } from "./model.js";
 import type { MemberName, Participant } from "./names.js";
-import { hasUnlandedChanges, isVerified, liveMembers, swarmUsage } from "./queries.js";
+import { hasUnlandedChanges, isVerified, liveMembers, membersAwaitingLanding, swarmUsage } from "./queries.js";
 
 // ---------------------------------------------------------------------------
 // User-visible state (ui.md「状态」)
@@ -100,16 +100,17 @@ export function swarmSummary(state: SwarmState): SwarmSummary {
 		workers: live.length,
 		busy: live.filter((member) => member.activity.kind === "working").length,
 		blocked: live.filter((member) => member.activity.kind === "blocked").length,
-		unlandedChanges: live.filter(hasUnlandedChanges).length,
+		unlandedChanges: membersAwaitingLanding(state).length,
 		usage: swarmUsage(state),
 	};
 }
 
-/** Workers whose copies still hold changes that have not landed; the end stage lists them. */
+/**
+ * Workers whose copies still hold changes that have not landed, restored retired workers included;
+ * the end stage lists them.
+ */
 export const unlandedMembers = (state: SwarmState): MemberName[] =>
-	liveMembers(state)
-		.filter(hasUnlandedChanges)
-		.map((member) => member.name);
+	membersAwaitingLanding(state).map((member) => member.name);
 
 // ---------------------------------------------------------------------------
 // Board queries
@@ -184,22 +185,26 @@ export function postText(post: Post): string {
 		case "user-directive":
 			return `The user messaged @${post.member} directly: "${post.excerpt}"`;
 		case "system":
-			return noticeText(post.notice);
+			return noticeText(post.notice, post.to);
 	}
 }
 
-function noticeText(notice: SystemNotice): string {
+function noticeText(notice: SystemNotice, to: readonly Participant[]): string {
 	switch (notice.kind) {
 		case "all-idle":
 			return "Every worker is idle and nothing is waiting to be delivered. Decide what happens next, or end the swarm with swarm_end.";
 		case "long-command":
 			return `@${notice.member}'s background command (${notice.label}) has been running for 30 minutes.`;
 		case "sync-conflict":
+			if (to.includes("coordinator"))
+				return `@${notice.member} is retired and landing its restored changes hit conflicts in: ${notice.files.join(", ")}. Nothing reached your directory; the changes stay in its copy until the user decides at the end of the swarm.`;
 			return `Syncing your working copy with the coordinator's directory hit conflicts in: ${notice.files.join(", ")}. Resolve them in your copy, then reply.`;
 		case "landed":
 			return `@${notice.member}'s changes landed (${notice.files.length} files${notice.verified ? "" : ", not verified"}).`;
 		case "discarded":
 			return `@${notice.member}'s changes were discarded; they can be restored from the landing record.`;
+		case "restored":
+			return `@${notice.member}'s discarded changes were restored by the user. @${notice.member} stays retired; land them with swarm_land; if any are left when you end the swarm, the user decides.`;
 		case "retired":
 			return `@${notice.member} was removed from the swarm.`;
 	}
@@ -268,6 +273,11 @@ export function formatCoordinatorDelivery(
 		facts.push(`$${line.costTotal.toFixed(2)}`);
 		return `- @${line.name} (${line.kind}): ${facts.join("; ")}`;
 	});
+	// A retired worker's restored changes still wait for the coordinator to land them.
+	for (const member of membersAwaitingLanding(state)) {
+		if (member.activity.kind !== "retired") continue;
+		lines.push(`- @${member.name} (${member.kind}): retired; restored changes wait to land, not verified`);
+	}
 	const cost = swarmUsage(state).costTotal;
 	const phase = state.swarm?.phase.kind ?? "none";
 	const roster = [

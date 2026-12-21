@@ -1,5 +1,5 @@
 import {
-	hasUnlandedChanges,
+	awaitsLanding,
 	isVerified,
 	type Member,
 	type MemberName,
@@ -60,8 +60,8 @@ function projectMember(
 		colorIndex: member.colorIndex,
 		hiveSlot: member.hiveSlot,
 		state: browserWait ? { kind: "waiting", wait: browserWait } : userVisibleState(member, phase),
-		unlandedChanges: hasUnlandedChanges(member),
-		unlandedFileCount: member.activity.kind === "retired" ? 0 : unlandedFileCount(member),
+		unlandedChanges: awaitsLanding(state, member),
+		unlandedFileCount: awaitsLanding(state, member) ? unlandedFileCount(member) : 0,
 		verified: isVerified(state, member),
 		todoProgress: member.todoProgress,
 		costTotal: member.usage.costTotal,

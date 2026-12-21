@@ -9,6 +9,7 @@ import {
 	endSwarm,
 	failTurn,
 	foldSwarmEvents,
+	formatCoordinatorDelivery,
 	isCoordinatorReadOnly,
 	pauseSwarm,
 	prepareLanding,
@@ -23,6 +24,8 @@ import {
 	routePost,
 	spawnWorkers,
 	swarmId,
+	swarmSummary,
+	unlandedMembers,
 } from "../../src/index.js";
 import { generalWorker, Harness, memberName, readonlyWorker, verifier } from "./harness.js";
 
@@ -339,6 +342,98 @@ describe("invariant 6: a worker retires only after its changes landed or were sn
 		expect(h.state.posts.some((p) => p.source === "system" && p.notice.kind === "discarded")).toBe(true);
 		h.apply(recordDiscardRestored(h.state, "d1", h.ctx));
 		expect(h.state.landings.get("d1")).toMatchObject({ status: "restored" });
+	});
+
+	describe("when the user restores a retired worker's discarded changes", () => {
+		/** @ui is discarded while @api keeps the swarm open; the user then restores the changes. */
+		function restored() {
+			const h = withChanges();
+			finishWithChanges(h);
+			h.ok(
+				retireWorker(
+					h.state,
+					{ member: ui, disposition: { kind: "discarded", landingId: "d1", snapshotRef: "snap" } },
+					h.ctx,
+				),
+			);
+			return h;
+		}
+
+		it("the coordinator may land them, the worker stays retired, and nothing is waiting before the restore", () => {
+			const h = restored();
+			expect(prepareLanding(h.state, { requestedBy: "coordinator", member: ui })).toMatchObject({
+				ok: false,
+				error: { kind: "retired-member" },
+			});
+			expect(unlandedMembers(h.state)).toEqual([]);
+			h.apply(recordDiscardRestored(h.state, "d1", h.ctx));
+			expect(prepareLanding(h.state, { requestedBy: "coordinator", member: ui })).toMatchObject({ ok: true });
+			expect(h.activity("ui")).toBe("retired");
+			expect(unlandedMembers(h.state)).toEqual(["ui"]);
+			expect(swarmSummary(h.state)).toMatchObject({ workers: 1, unlandedChanges: 1 });
+			expect(formatCoordinatorDelivery(h.state, [], { now: 0 })).toContain("@ui (general): retired; restored");
+			// Restoring twice changes nothing.
+			const again = recordDiscardRestored(h.state, "d1", h.ctx);
+			expect(again.events).toEqual([]);
+		});
+
+		it("lands once, then nothing waits and a second landing is refused", () => {
+			const h = restored();
+			h.apply(recordDiscardRestored(h.state, "d1", h.ctx));
+			h.apply(
+				recordLandingOutcome(
+					h.state,
+					{ member: ui, outcome: { status: "landed", files: ["a.ts"], landingId: "l1", copyHash: "x" } },
+					h.ctx,
+				),
+			);
+			expect(h.state.landings.get("l1")).toMatchObject({ kind: "landed", member: "ui", status: "applied" });
+			expect(unlandedMembers(h.state)).toEqual([]);
+			expect(prepareLanding(h.state, { requestedBy: "coordinator", member: ui })).toMatchObject({ ok: false });
+			expect(h.activity("ui")).toBe("retired");
+		});
+
+		it("is listed when the swarm ends, and the swarm ends once it is landed or discarded again", () => {
+			for (const disposition of [
+				{ kind: "clean" },
+				{ kind: "discarded", landingId: "d2", snapshotRef: "snap" },
+			] as const) {
+				const h = restored();
+				h.apply(recordDiscardRestored(h.state, "d1", h.ctx));
+				expect(h.ok(endSwarm(h.state, h.ctx))).toMatchObject({ outcome: "needs-user-choice", unlanded: ["ui"] });
+				if (disposition.kind === "clean") {
+					h.apply(
+						recordLandingOutcome(
+							h.state,
+							{ member: ui, outcome: { status: "landed", files: ["a.ts"], landingId: "l1", copyHash: "x" } },
+							h.ctx,
+						),
+					);
+				}
+				expect(h.ok(retireWorker(h.state, { member: ui, disposition }, h.ctx)).swarmEnded).toBe(true);
+				expect(h.state.swarm?.phase.kind).toBe("ended");
+				// A discarded-again copy can be restored from the same record once more.
+				if (disposition.kind === "discarded") {
+					expect(h.state.landings.get("d1")).toMatchObject({ status: "discarded" });
+				}
+			}
+		});
+
+		it("keeps the swarm open when the last live worker leaves while restored changes wait", () => {
+			const h = restored();
+			h.apply(recordDiscardRestored(h.state, "d1", h.ctx));
+			const left = h.ok(retireWorker(h.state, { member: api, disposition: { kind: "clean" } }, h.ctx));
+			expect(left.swarmEnded).toBe(false);
+			expect(h.state.swarm?.phase.kind).toBe("running");
+		});
+
+		it("replays to the same state from the persisted events", () => {
+			const h = restored();
+			h.apply(recordDiscardRestored(h.state, "d1", h.ctx));
+			const replayed = foldSwarmEvents(h.log);
+			expect(unlandedMembers(replayed)).toEqual(["ui"]);
+			expect(replayed.landings.get("d1")).toMatchObject({ status: "restored" });
+		});
 	});
 
 	it("retires a worker whose changes all landed", () => {

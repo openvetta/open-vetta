@@ -1,7 +1,15 @@
 import type { CopyContent, Member, PauseReason, SwarmContext, SwarmState } from "./model.js";
 import { withCopy } from "./model.js";
 import type { MemberName, Participant } from "./names.js";
-import { hasUnlandedChanges, isOpenWork, isVerified, liveMembers, needsTurn } from "./queries.js";
+import {
+	awaitsLanding,
+	hasUnlandedChanges,
+	isOpenWork,
+	isVerified,
+	liveMembers,
+	membersAwaitingLanding,
+	needsTurn,
+} from "./queries.js";
 import { type SwarmDecision, type SwarmResult, SwarmTx } from "./transaction.js";
 import { replyToAskers, wakeQueued } from "./turns.js";
 
@@ -112,7 +120,10 @@ export function prepareLanding(
 	if (input.requestedBy !== "coordinator") return { ok: false, error: { kind: "not-coordinator" } };
 	const member = state.members.get(input.member);
 	if (!member) return { ok: false, error: { kind: "unknown-member", name: input.member } };
-	if (member.activity.kind === "retired") return { ok: false, error: { kind: "retired-member", name: member.name } };
+	// A retired worker lands only changes the user restored from a discard.
+	if (member.activity.kind === "retired" && !awaitsLanding(state, member)) {
+		return { ok: false, error: { kind: "retired-member", name: member.name } };
+	}
 	if (member.workingCopy?.kind !== "copy") return { ok: false, error: { kind: "no-working-copy", name: member.name } };
 	if (member.activity.kind === "working" || member.activity.kind === "queued") {
 		return { ok: false, error: { kind: "worker-busy", name: member.name } };
@@ -152,6 +163,17 @@ export function recordLandingOutcome(
 	if (!member || copy?.kind !== "copy") return tx.decision();
 	const { outcome } = input;
 	if (outcome.status === "retry") return tx.decision();
+
+	if (outcome.status === "conflicted" && member.activity.kind === "retired") {
+		// Nobody is left to resolve it: the conflict stays in the copy and the coordinator is told.
+		const notice = tx.post({
+			source: "system",
+			to: ["coordinator"],
+			notice: { kind: "sync-conflict", member: member.name, files: outcome.files },
+		});
+		tx.deliver(notice.seq, "coordinator", false);
+		return tx.decision();
+	}
 
 	if (outcome.status === "conflicted") {
 		const notice = tx.post({
@@ -235,6 +257,14 @@ export function recordDiscardRestored(state: SwarmState, landingId: string, ctx:
 	const landing = state.landings.get(landingId);
 	if (landing?.kind !== "discarded" || landing.status !== "discarded") return tx.decision();
 	tx.putLanding({ ...landing, status: "restored", rev: landing.rev + 1 });
+	// The worker stays retired. Its copy is back and waits to land: the coordinator lands it and
+	// the end of the swarm lists it, like a live worker's.
+	const notice = tx.post({
+		source: "system",
+		to: ["coordinator"],
+		notice: { kind: "restored", member: landing.member, landingId },
+	});
+	tx.deliver(notice.seq, "coordinator", false);
 	return tx.decision();
 }
 
@@ -310,18 +340,43 @@ export function retireWorker(
 	const member = state.members.get(input.member);
 	if (!member) return { ok: false, error: { kind: "unknown-member", name: input.member } };
 	const tx = new SwarmTx(state, ctx);
-	if (member.activity.kind === "retired") return { ok: true, ...tx.decision(), swarmEnded: false };
 	const { disposition } = input;
+	const restored = member.activity.kind === "retired" && awaitsLanding(state, member);
+	if (member.activity.kind === "retired" && !restored) {
+		// The last restored changes landed while the swarm was ending: nothing is left to wait for.
+		const done =
+			tx.swarm.phase.kind === "ending" &&
+			liveMembers(state).length === 0 &&
+			membersAwaitingLanding(state).length === 0;
+		if (done) endNow(tx);
+		return { ok: true, ...tx.decision(), swarmEnded: done };
+	}
 	if (disposition.kind === "clean" && hasUnlandedChanges(member)) {
 		return { ok: false, error: { kind: "unlanded-changes", name: member.name } };
 	}
 	if (disposition.kind === "discarded" && (member.workingCopy?.kind !== "copy" || !disposition.snapshotRef)) {
 		return { ok: false, error: { kind: "no-snapshot" } };
 	}
-	retire(tx, member, disposition);
-	const swarmEnded = liveMembers(tx.state).length === 0;
+	if (restored) discardRestored(tx, member, disposition);
+	else retire(tx, member, disposition);
+	// Restored changes that still wait to land keep the swarm open: the coordinator lands them or the user decides.
+	const swarmEnded = liveMembers(tx.state).length === 0 && membersAwaitingLanding(tx.state).length === 0;
 	if (swarmEnded) endNow(tx);
 	return { ok: true, ...tx.decision(), swarmEnded };
+}
+
+/**
+ * A retired worker's restored changes were landed or discarded again. Landing needs no record
+ * here (`recordLandingOutcome` wrote it); discarding turns the restored record back into a
+ * discarded one, so the changes can be restored once more.
+ */
+function discardRestored(tx: SwarmTx, member: Member, disposition: RetireDisposition): void {
+	if (disposition.kind !== "discarded") return;
+	for (const landing of tx.state.landings.values()) {
+		if (landing.kind === "discarded" && landing.member === member.name && landing.status === "restored") {
+			tx.putLanding({ ...landing, status: "discarded", rev: landing.rev + 1, snapshotRef: disposition.snapshotRef });
+		}
+	}
 }
 
 function retire(tx: SwarmTx, member: Member, disposition: RetireDisposition): void {
@@ -405,6 +460,10 @@ export function endSwarm(state: SwarmState, ctx: SwarmContext): EndResult {
 	for (const member of liveMembers(tx.state)) {
 		if (hasUnlandedChanges(member)) unlanded.push(member.name);
 		else retire(tx, member, { kind: "clean" });
+	}
+	// Restored changes of workers that retired earlier wait for the same choice.
+	for (const member of membersAwaitingLanding(tx.state)) {
+		if (member.activity.kind === "retired") unlanded.push(member.name);
 	}
 	if (unlanded.length === 0) {
 		endNow(tx);

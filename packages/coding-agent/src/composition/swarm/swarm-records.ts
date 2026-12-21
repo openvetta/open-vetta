@@ -157,6 +157,7 @@ const post = z.discriminatedUnion("source", [
 				verified: z.boolean(),
 			}),
 			z.object({ kind: z.literal("discarded"), member: name, landingId: z.string() }),
+			z.object({ kind: z.literal("restored"), member: name, landingId: z.string() }),
 			z.object({ kind: z.literal("retired"), member: name }),
 		]),
 	}),
