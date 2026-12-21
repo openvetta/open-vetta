@@ -149,11 +149,12 @@ describe("retireAgentTeams", () => {
 		expect(dev).toContain('alias: "Dev Team"');
 		expect(dev).toContain("You take the lead role, @lead.");
 		expect(dev).toContain("Always ask the auditor before declaring done.");
-		expect(dev).toContain(`agentProfile: "${data.profiles.developer}"`);
 		expect(dev).toContain("Run the unit tests after every change.");
-		// A Team-only copy of a profile is archived with the Team, so its persona travels in the skill.
+		// Agent profiles are retired too, so every persona travels in the skill: the library Developer's preset
+		// persona and the Team-only copy's own prompt alike.
+		expect(dev).toContain("You are the production specialist.");
 		expect(dev).toContain("You red-team every change before it ships.");
-		expect(dev).not.toContain(`agentProfile: "${data.profiles.auditorCopy}"`);
+		expect(dev).not.toContain("agentProfile");
 
 		const skills = (await readdir(paths.skillsRoot)).sort();
 		expect(skills).toHaveLength(3);

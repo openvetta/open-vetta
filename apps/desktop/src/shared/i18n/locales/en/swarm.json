@@ -185,5 +185,10 @@
 		"title": "Agent Team is now part of Swarm",
 		"message": "{{teams}} teams became skills and {{conversations}} team conversations became ordinary conversations. The original team data and member records were moved to the archive.",
 		"showArchive": "Show archive"
+	},
+	"profileRetirement": {
+		"title": "Agents are now skills",
+		"message": "{{profiles}} agents you created became skills, and {{tasks}} scheduled tasks now start with the matching skill. The original agent profiles were moved to the archive.",
+		"showArchive": "Show archive"
 	}
 }

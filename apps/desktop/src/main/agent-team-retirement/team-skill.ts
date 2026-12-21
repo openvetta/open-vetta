@@ -1,38 +1,19 @@
-import { createHash } from "node:crypto";
-import type { LegacyAgentProfile, LegacyTeamDefinition, LegacyTeamMember } from "./legacy-agent-team-sources.js";
+import { convertedSkillBaseName, indent, singleLine, truncate, yamlString } from "./converted-skill.js";
+import { agentPersona, type LegacyAgentProfile } from "./legacy-agent-profiles.js";
+import type { LegacyTeamDefinition, LegacyTeamMember } from "./legacy-agent-team-sources.js";
 
 /** Frontmatter key that marks a skill as this Team's conversion, so a rerun recognizes its own output. */
 export const RETIRED_TEAM_SKILL_MARKER = "converted-from-agent-team";
 
-const MAX_SKILL_NAME_LENGTH = 64;
 const MAX_DESCRIPTION_LENGTH = 1024;
 
-/**
- * Skill directory name for a Team: lowercase ASCII words of the Team name prefixed with `team-`, or a digest
- * of the id when the name has no ASCII words (Chinese names, emoji). The display name survives as `alias`.
- */
+/** Skill directory name for a Team: `team-` plus the ASCII words of its name, or a digest of its id. */
 export function teamSkillBaseName(team: Pick<LegacyTeamDefinition, "id" | "name">): string {
-	const words = (
-		team.name
-			.normalize("NFKD")
-			.toLowerCase()
-			.match(/[a-z0-9]+/g) ?? []
-	).filter((word) => word !== "team");
-	const slug = words
-		.join("-")
-		.slice(0, MAX_SKILL_NAME_LENGTH - "team--99".length)
-		.replace(/-+$/u, "");
-	if (slug) return `team-${slug}`;
-	return `team-${createHash("sha256").update(team.id, "utf8").digest("hex").slice(0, 8)}`;
-}
-
-/** The n-th candidate name; the first is the base name, later ones avoid a skill the user already has. */
-export function teamSkillCandidateName(baseName: string, attempt: number): string {
-	return attempt === 0 ? baseName : `${baseName}-${attempt + 1}`;
+	return convertedSkillBaseName("team", team.name, team.id);
 }
 
 /**
- * Renders a Team as a skill the coordinator of a swarm can follow: the roles with their agent profiles, each
+ * Renders a Team as a skill the coordinator of a swarm can follow: the roles with their personas, each
  * member's brief from the Team (ADR-0109), and the lead's process. The coordinator takes the lead's role;
  * every other member becomes a worker.
  */
@@ -94,36 +75,11 @@ function renderMember(
 	const lines = [`### @${member.handle}${profile ? ` (${profile.name})` : ""}${isLeader ? ", lead" : ""}`, ""];
 	const responsibility = member.responsibility || profile?.description;
 	if (responsibility) lines.push(`- Responsibility: ${singleLine(responsibility)}`);
-	if (!isLeader) {
-		if (profile?.scope === "library") {
-			lines.push(`- Agent profile: pass \`agentProfile: "${profile.id}"\` when you spawn this worker.`);
-		} else if (profile) {
-			// Team-only copies were archived with the Team, so the persona travels inside the brief instead.
-			lines.push("- Agent profile: none saved; put this persona in the brief.");
-			if (profile.systemPrompt) lines.push("- Persona:", "", indent(profile.systemPrompt));
-		}
+	if (!isLeader && profile) {
+		// Agent profiles were retired with the Team (ADR-0186), so the persona travels inside the brief.
+		const persona = agentPersona(profile);
+		if (persona) lines.push("- Persona (put it in the brief):", "", indent(persona));
 	}
 	if (member.instructions && !isLeader) lines.push("- Brief from the team:", "", indent(member.instructions));
 	return lines;
-}
-
-function indent(text: string): string {
-	return text
-		.trim()
-		.split("\n")
-		.map((line) => (line.length > 0 ? `  ${line}` : ""))
-		.join("\n");
-}
-
-function singleLine(text: string): string {
-	return text.replace(/\s+/gu, " ").trim();
-}
-
-function truncate(text: string, maximum: number): string {
-	const flat = singleLine(text);
-	return flat.length <= maximum ? flat : `${flat.slice(0, maximum - 1)}…`;
-}
-
-function yamlString(value: string): string {
-	return JSON.stringify(singleLine(value));
 }

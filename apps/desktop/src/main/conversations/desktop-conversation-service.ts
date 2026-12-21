@@ -22,7 +22,7 @@ import { isSshProjectUri, normalizeProjectCwd } from "@vetta/ssh-transport";
 import { type DesktopSessionHistoryInfo, UNAVAILABLE_RUNTIME_SESSION_ACCESS } from "../../shared/session-access.js";
 import type { ResolvedAgentProfile } from "../agent-profiles/agent-profile-resolution.js";
 import { type AgentProfileStore, agentProfileStore } from "../agent-profiles/agent-profile-store.js";
-import { whenAgentTeamsRetired } from "../agent-team-retirement/agent-team-retirement-startup.js";
+import { whenLegacyAgentDataRetired } from "../agent-team-retirement/agent-team-retirement-startup.js";
 import { monitorRuntimeSession } from "../app-monitor/app-monitor-service.js";
 import { allowProjectRoot, readDesktopConfig } from "../ipc/fs.js";
 import { getAppLogger } from "../logger.js";
@@ -661,7 +661,7 @@ let sharedService: DesktopConversationService | undefined;
 
 export function getDesktopConversationService(): DesktopConversationService {
 	if (!sharedService) {
-		sharedService = new DesktopConversationService(getSharedRuntime(), whenAgentTeamsRetired);
+		sharedService = new DesktopConversationService(getSharedRuntime(), whenLegacyAgentDataRetired);
 	}
 	return sharedService;
 }

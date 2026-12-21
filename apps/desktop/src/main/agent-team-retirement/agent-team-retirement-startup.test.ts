@@ -1,22 +1,20 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const steps: string[] = [];
-const listProfiles = vi.fn(async () => {
-	steps.push("import profiles");
-	return [];
+const retireAgentProfiles = vi.fn(async (options: { vettaHome: string }) => {
+	steps.push(`retire profiles ${options.vettaHome}`);
+	return undefined;
 });
 const retireAgentTeams = vi.fn(async (options: { vettaHome: string; language: string }) => {
-	steps.push(`retire ${options.vettaHome} in ${options.language}`);
+	steps.push(`retire teams ${options.vettaHome} in ${options.language}`);
 	return undefined;
 });
 
 vi.mock("@vetta/action-rpc", () => ({ getVettaHomePath: () => "/home/.vetta" }));
-vi.mock("../agent-profiles/agent-profile-store.js", () => ({ agentProfileStore: { list: listProfiles } }));
-vi.mock("../agent-profiles/plugin-agent-preset-sync.js", () => ({
-	initPluginAgentPresetSync: () => steps.push("load plugin agents"),
-}));
 vi.mock("../i18n/index.js", () => ({ getAppLanguage: () => "zh" }));
 vi.mock("../logger.js", () => ({ getAppLogger: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn() }) }));
+vi.mock("../scheduler/task-storage.js", () => ({ mutateTasks: vi.fn() }));
+vi.mock("./agent-profile-retirement.js", () => ({ retireAgentProfiles }));
 vi.mock("./agent-team-retirement.js", () => ({ retireAgentTeams }));
 
 async function loadStartup() {
@@ -26,24 +24,23 @@ async function loadStartup() {
 
 beforeEach(() => {
 	steps.length = 0;
-	listProfiles.mockClear();
 });
 
-describe("whenAgentTeamsRetired", () => {
-	it("imports the profile library before the team data it is read from is archived, once per process", async () => {
-		const { whenAgentTeamsRetired } = await loadStartup();
+describe("whenLegacyAgentDataRetired", () => {
+	it("converts the profiles before the team data they are read from is archived, once per process", async () => {
+		const { whenLegacyAgentDataRetired } = await loadStartup();
 
-		await Promise.all([whenAgentTeamsRetired(), whenAgentTeamsRetired()]);
+		await Promise.all([whenLegacyAgentDataRetired(), whenLegacyAgentDataRetired()]);
 
-		expect(steps).toEqual(["load plugin agents", "import profiles", "retire /home/.vetta in zh"]);
+		expect(steps).toEqual(["retire profiles /home/.vetta", "retire teams /home/.vetta in zh"]);
 	});
 
-	it("leaves the team data in place when the profile import fails, so the next launch retries", async () => {
-		listProfiles.mockRejectedValueOnce(new Error("index.json unreadable"));
-		const { whenAgentTeamsRetired } = await loadStartup();
+	it("leaves the team data in place when the profile retirement fails, so the next launch retries", async () => {
+		retireAgentProfiles.mockRejectedValueOnce(new Error("skills directory not writable"));
+		const { whenLegacyAgentDataRetired } = await loadStartup();
 
-		await expect(whenAgentTeamsRetired()).resolves.toBeUndefined();
+		await expect(whenLegacyAgentDataRetired()).resolves.toBeUndefined();
 
-		expect(steps).toEqual(["load plugin agents"]);
+		expect(steps).toEqual([]);
 	});
 });

@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { cp, mkdir, open, readFile, rename, rm } from "node:fs/promises";
+import { mkdir, open, readFile } from "node:fs/promises";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { createAssistantMessage } from "@vetta/ai";
 import type { ConversationMessageRecord } from "@vetta/runtime-core/conversation";
@@ -10,10 +10,10 @@ import {
 	readAgentTeamRetirementReport,
 	writeAgentTeamRetirementReport,
 } from "./agent-team-retirement-report.js";
+import { writeConvertedSkill } from "./converted-skill.js";
 import {
 	type AgentTeamRetirementPaths,
 	agentTeamRetirementPaths,
-	isMissing,
 	isRecord,
 	type LegacyAgentTeamSources,
 	type LegacySourceLog,
@@ -21,11 +21,12 @@ import {
 	type LegacyTeamSession,
 	legacyStorageKey,
 	locateCoordinationConversation,
+	movePath,
 	pathExists,
 	readConversationDocument,
 	readLegacyAgentTeamSources,
 } from "./legacy-agent-team-sources.js";
-import { RETIRED_TEAM_SKILL_MARKER, renderTeamSkill, teamSkillBaseName, teamSkillCandidateName } from "./team-skill.js";
+import { RETIRED_TEAM_SKILL_MARKER, renderTeamSkill, teamSkillBaseName } from "./team-skill.js";
 
 const LEGACY_EVENTS_MARKER = "agent-team.legacy-events-migration.v1";
 const TITLE_PREFIXES = { zh: "[团队] ", en: "[Team] " } as const;
@@ -269,24 +270,18 @@ async function withConversation(
 	}
 }
 
-async function writeTeamSkill(
+function writeTeamSkill(
 	team: LegacyTeamDefinition,
 	sources: LegacyAgentTeamSources,
 	paths: AgentTeamRetirementPaths,
 ): Promise<string> {
-	const base = teamSkillBaseName(team);
-	for (let attempt = 0; ; attempt += 1) {
-		const name = teamSkillCandidateName(base, attempt);
-		const file = join(paths.skillsRoot, name, "SKILL.md");
-		const existing = await readOptionalText(file);
-		if (existing !== undefined) {
-			if (existing.includes(`${RETIRED_TEAM_SKILL_MARKER}: ${JSON.stringify(team.id)}`)) return name;
-			continue;
-		}
-		if (await pathExists(join(paths.skillsRoot, name))) continue;
-		await atomicWriteFileAsync(file, renderTeamSkill(name, team, sources.profiles));
-		return name;
-	}
+	return writeConvertedSkill({
+		skillsRoot: paths.skillsRoot,
+		baseName: teamSkillBaseName(team),
+		marker: RETIRED_TEAM_SKILL_MARKER,
+		sourceId: team.id,
+		render: (name) => renderTeamSkill(name, team, sources.profiles),
+	});
 }
 
 async function writeArchiveManifest(
@@ -345,17 +340,6 @@ async function moveIntoArchive(source: string, archiveRoot: string): Promise<voi
 	}
 }
 
-async function movePath(source: string, target: string): Promise<void> {
-	await mkdir(dirname(target), { recursive: true });
-	try {
-		await rename(source, target);
-	} catch (error) {
-		if (!isRecord(error) || error.code !== "EXDEV") throw error;
-		await cp(source, target, { recursive: true, errorOnExist: true, force: false });
-		await rm(source, { recursive: true, force: true });
-	}
-}
-
 async function readHeaderCwd(path: string): Promise<string | undefined> {
 	const header = await readHeader(path);
 	return header && typeof header.value.cwd === "string" ? header.value.cwd : undefined;
@@ -387,15 +371,6 @@ async function readHeader(path: string): Promise<{ readonly value: Record<string
 		return undefined;
 	} finally {
 		await handle?.close();
-	}
-}
-
-async function readOptionalText(path: string): Promise<string | undefined> {
-	try {
-		return await readFile(path, "utf8");
-	} catch (error) {
-		if (isMissing(error)) return undefined;
-		throw error;
 	}
 }
 

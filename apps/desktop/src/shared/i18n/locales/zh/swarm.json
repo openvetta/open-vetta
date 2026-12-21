@@ -170,5 +170,10 @@
 		"title": "Agent Team 已并入蜂群",
 		"message": "{{teams}} 个团队已转为技能，{{conversations}} 个团队会话已转为普通会话。原团队数据与成员执行记录已移入归档。",
 		"showArchive": "打开归档"
+	},
+	"profileRetirement": {
+		"title": "智能体已改为技能",
+		"message": "{{profiles}} 个自建智能体已转为技能，{{tasks}} 个定时任务改为使用对应技能。原智能体档案已移入归档。",
+		"showArchive": "打开归档"
 	}
 }

@@ -1,10 +1,11 @@
 import { createHash } from "node:crypto";
 import type { Dirent } from "node:fs";
-import { lstat, readdir, readFile } from "node:fs/promises";
+import { cp, lstat, mkdir, readdir, readFile, rename, rm } from "node:fs/promises";
 import { basename, dirname, extname, join } from "node:path";
 import type { PromptAttachmentRef } from "@vetta/runtime-core";
 import type { ConversationDocument } from "@vetta/runtime-core/conversation";
 import { FileConversationRepository, resolveSessionIdFromPath } from "@vetta/runtime-node/conversation";
+import { type LegacyAgentProfile, parseLegacyAgentProfile } from "./legacy-agent-profiles.js";
 
 /**
  * Where Agent Team data lived before it was retired. Every path is derived from the Vetta home so tests and
@@ -90,16 +91,6 @@ export interface LegacyTeamDefinition {
 	readonly members: readonly LegacyTeamMember[];
 	/** Maintained by a plugin; the plugin ships its own skill, so the user gets no copy. */
 	readonly provided: boolean;
-}
-
-export interface LegacyAgentProfile {
-	readonly id: string;
-	readonly name: string;
-	readonly description: string;
-	readonly mentionHandle: string;
-	readonly blueprintId: string;
-	readonly scope: "library" | "team";
-	readonly systemPrompt?: string;
 }
 
 export interface LegacyAgentTeamSources {
@@ -366,6 +357,14 @@ interface TeamConfiguration {
 	readonly profiles: ReadonlyMap<string, LegacyAgentProfile>;
 }
 
+/** The profiles of the Agent Team configuration tree, where every released version kept them. */
+export async function readLegacyTreeAgentProfiles(
+	root: string,
+	log: LegacySourceLog,
+): Promise<ReadonlyMap<string, LegacyAgentProfile>> {
+	return (await readTeamConfiguration(root, log)).profiles;
+}
+
 /** Reads storage layout v2, the only layout any released version wrote. */
 async function readTeamConfiguration(root: string, log: LegacySourceLog): Promise<TeamConfiguration> {
 	const index = await readOptionalJson(join(root, "index.json"), log);
@@ -384,18 +383,10 @@ async function readTeamConfiguration(root: string, log: LegacySourceLog): Promis
 }
 
 async function readAgentProfile(directory: string, log: LegacySourceLog): Promise<LegacyAgentProfile | undefined> {
-	const value = await readOptionalJson(join(directory, "agent.json"), log);
-	if (!isRecord(value) || typeof value.id !== "string" || typeof value.name !== "string") return undefined;
-	const systemPrompt = (await readOptionalText(join(directory, "system-prompt.md")))?.trim();
-	return {
-		id: value.id,
-		name: value.name,
-		description: (await readOptionalText(join(directory, "description.md")))?.trim() ?? "",
-		mentionHandle: typeof value.mentionHandle === "string" ? value.mentionHandle : "",
-		blueprintId: typeof value.blueprintId === "string" ? value.blueprintId : "",
-		scope: isRecord(value.scope) && value.scope.kind === "team" ? "team" : "library",
-		...(systemPrompt ? { systemPrompt } : {}),
-	};
+	return parseLegacyAgentProfile(await readOptionalJson(join(directory, "agent.json"), log), {
+		description: (await readOptionalText(join(directory, "description.md"))) ?? "",
+		systemPrompt: (await readOptionalText(join(directory, "system-prompt.md"))) ?? "",
+	});
 }
 
 async function readTeamDefinition(directory: string, log: LegacySourceLog): Promise<LegacyTeamDefinition | undefined> {
@@ -491,6 +482,18 @@ async function readOptionalText(path: string): Promise<string | undefined> {
 	} catch (error) {
 		if (isMissing(error) || isNotFile(error)) return undefined;
 		throw error;
+	}
+}
+
+/** Renames, or copies and removes across devices; the target must not exist. */
+export async function movePath(source: string, target: string): Promise<void> {
+	await mkdir(dirname(target), { recursive: true });
+	try {
+		await rename(source, target);
+	} catch (error) {
+		if (!isRecord(error) || error.code !== "EXDEV") throw error;
+		await cp(source, target, { recursive: true, errorOnExist: true, force: false });
+		await rm(source, { recursive: true, force: true });
 	}
 }
 
