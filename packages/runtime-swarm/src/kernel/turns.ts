@@ -1,5 +1,5 @@
 import { automaticRetryDelay, claimRetry, type RetryBudget } from "../retry-budget.js";
-import type { Post, SwarmContext, SwarmState, WaitReason, Work } from "./model.js";
+import type { CopyContent, Post, SwarmContext, SwarmState, WaitReason, Work } from "./model.js";
 import { withCopy } from "./model.js";
 import type { Asker, MemberName, Participant } from "./names.js";
 import {
@@ -112,8 +112,8 @@ export interface TurnEnd {
 	readonly finalText: string;
 	/** Set when the worker's turn ended with a background command still running. */
 	readonly waiting?: WaitReason;
-	/** The worker copy's content hash after the turn, for general workers with a copy. */
-	readonly copyHash?: string;
+	/** The worker copy's content after the turn, for general workers with a copy. */
+	readonly copy?: CopyContent;
 }
 
 /**
@@ -129,8 +129,7 @@ export function completeTurn(state: SwarmState, end: TurnEnd, ctx: SwarmContext)
 	const activity = participant === "coordinator" ? state.swarm?.coordinator : member?.activity;
 	if (activity?.kind !== "working") return tx.decision();
 
-	if (member?.workingCopy?.kind === "copy" && end.copyHash !== undefined)
-		recordCopyHash(tx, member.name, end.copyHash);
+	if (member?.workingCopy?.kind === "copy" && end.copy !== undefined) recordCopy(tx, member.name, end.copy);
 	const waiting = participant === "coordinator" ? undefined : end.waiting;
 	const finished = worksOf(state, participant, "active").filter((work) => !waiting && !hasOpenChild(state, work));
 	replyToAskers(tx, participant, finished, "done", end.finalText);
@@ -155,23 +154,32 @@ export function completeTurn(state: SwarmState, end: TurnEnd, ctx: SwarmContext)
  */
 export function recordCopyContent(
 	state: SwarmState,
-	input: { readonly member: MemberName; readonly hash: string },
+	input: { readonly member: MemberName; readonly content: CopyContent },
 	ctx: SwarmContext,
 ): SwarmDecision {
 	const tx = new SwarmTx(state, ctx);
 	const member = state.members.get(input.member);
 	const copy = member?.workingCopy;
-	if (member && copy?.kind === "copy" && copy.version.hash !== input.hash && member.activity.kind !== "retired") {
-		recordCopyHash(tx, member.name, input.hash);
+	if (
+		member &&
+		copy?.kind === "copy" &&
+		copy.version.hash !== input.content.hash &&
+		member.activity.kind !== "retired"
+	) {
+		recordCopy(tx, member.name, input.content);
 	}
 	return tx.decision();
 }
 
 /** The copy reached new content; any verdict a verifier gave on older content no longer counts. */
-function recordCopyHash(tx: SwarmTx, name: MemberName, hash: string): void {
+function recordCopy(tx: SwarmTx, name: MemberName, content: CopyContent): void {
 	const sinceSeq = lastSeq(tx.state);
 	tx.updateMember(name, (m) =>
-		withCopy(m, (copy) => (copy.version.hash === hash ? copy : { ...copy, version: { hash, sinceSeq } })),
+		withCopy(m, (copy) =>
+			copy.version.hash === content.hash
+				? copy
+				: { ...copy, version: { hash: content.hash, files: content.files, sinceSeq } },
+		),
 	);
 }
 

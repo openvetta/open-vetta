@@ -1,4 +1,4 @@
-import type { Member, PauseReason, SwarmContext, SwarmState } from "./model.js";
+import type { CopyContent, Member, PauseReason, SwarmContext, SwarmState } from "./model.js";
 import { withCopy } from "./model.js";
 import type { MemberName, Participant } from "./names.js";
 import { hasUnlandedChanges, isOpenWork, isVerified, liveMembers, needsTurn } from "./queries.js";
@@ -192,21 +192,39 @@ export function recordLandingOutcome(
 	tx.updateMember(member.name, (m) =>
 		withCopy(m, (copy) => ({
 			...copy,
-			version: copy.version.hash === outcome.copyHash ? copy.version : { ...copy.version, hash: outcome.copyHash },
+			version: { ...copy.version, hash: outcome.copyHash, files: 0 },
 			cleanHash: outcome.copyHash,
 		})),
 	);
 	return tx.decision();
 }
 
-/** The user undid a landing: the worker's changes are waiting to land again. */
-export function recordLandingUndone(state: SwarmState, landingId: string, ctx: SwarmContext): SwarmDecision {
+/**
+ * The user undid a landing: the worker's changes are waiting to land again. `copy` is the copy
+ * measured after the undo; its content did not change, so verdicts on it still count.
+ */
+export function recordLandingUndone(
+	state: SwarmState,
+	landingId: string,
+	ctx: SwarmContext,
+	copy?: CopyContent,
+): SwarmDecision {
 	const tx = new SwarmTx(state, ctx);
 	const landing = state.landings.get(landingId);
 	if (landing?.kind !== "landed" || landing.status !== "applied") return tx.decision();
 	tx.putLanding({ ...landing, status: "undone", rev: landing.rev + 1 });
 	if (state.members.has(landing.member)) {
-		tx.updateMember(landing.member, (m) => withCopy(m, (copy) => ({ ...copy, cleanHash: null })));
+		tx.updateMember(landing.member, (m) =>
+			withCopy(m, (current) => ({
+				...current,
+				version: {
+					...current.version,
+					hash: copy?.hash ?? current.version.hash,
+					files: copy?.files ?? Math.max(current.version.files, landing.files.length),
+				},
+				cleanHash: null,
+			})),
+		);
 	}
 	return tx.decision();
 }

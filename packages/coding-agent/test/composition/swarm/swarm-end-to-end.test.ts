@@ -94,9 +94,17 @@ describe("a swarm in a coordinator session", () => {
 			// The UI saw each worker's change waiting to land, then landed, and finally the swarm gone.
 			const views = harness.views.filter((view) => view !== null);
 			const sawUnlanded = (name: string) =>
-				views.some((view) => view.members.some((entry) => entry.name === name && entry.unlandedChanges));
+				views.some((view) =>
+					view.members.some(
+						(entry) => entry.name === name && entry.unlandedChanges && entry.unlandedFileCount === 1,
+					),
+				);
 			expect(sawUnlanded("alpha") && sawUnlanded("beta")).toBe(true);
+			expect(views.some((view) => view.unlandedFileCount === 2)).toBe(true);
 			const lastLive = views.at(-1);
+			// The card hangs on the call that spawned the first worker; nothing ran a background command.
+			expect(views.every((view) => view.originToolCallId === "spawn")).toBe(true);
+			expect(lastLive).toMatchObject({ costPauseLimit: null, mayExcludeExternalCost: false, unlandedFileCount: 0 });
 			expect(lastLive?.members.map(({ name, kind, workingCopy }) => ({ name, kind, workingCopy }))).toEqual([
 				{ name: "alpha", kind: "general", workingCopy: { kind: "copy", copyKind: "git-worktree" } },
 				{ name: "beta", kind: "general", workingCopy: { kind: "copy", copyKind: "git-worktree" } },

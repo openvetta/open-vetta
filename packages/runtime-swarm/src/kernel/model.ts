@@ -92,6 +92,8 @@ export interface SwarmRecord {
 	readonly coordinator: CoordinatorActivity;
 	/** Swarm spend when the pause line last stopped it; the next stop comes one more limit later. */
 	readonly costPausedAt: number | null;
+	/** The coordinator's tool call that spawned the first worker; the timeline hangs the swarm's card on it. */
+	readonly originToolCallId: string | null;
 }
 
 // ---------------------------------------------------------------------------
@@ -134,9 +136,14 @@ export type MemberActivity =
 /** The same shape as the working copy service's reasons (ADR-0181). */
 export type UseClaimsReason = "no-cheap-clone" | "git-unavailable" | "unborn-repository" | "copies-inside-directory";
 
-/** A content hash of a copy and the last board post that existed when it was first seen. */
-export interface CopyVersion {
+/** A copy's content as the host measured it: its hash and how many files it would land. */
+export interface CopyContent {
 	readonly hash: string;
+	readonly files: number;
+}
+
+/** A copy's content and the last board post that existed when it was first seen. */
+export interface CopyVersion extends CopyContent {
 	readonly sinceSeq: PostSeq | 0;
 }
 
@@ -182,6 +189,8 @@ interface MemberBase {
 	readonly todoProgress: { readonly done: number; readonly total: number } | null;
 	/** Its last turn was cut short by a pause or a restart. Cleared when it starts its next turn. */
 	readonly unfinishedTurn: boolean;
+	/** It started a background command, which may run an external agent whose spend Vetta cannot see. */
+	readonly ranBackgroundCommand: boolean;
 }
 
 /** Persisted as `swarm_member_v1`. Only general workers write files, so only they have a working copy. */

@@ -11,6 +11,8 @@ export interface MemberProgress {
 	readonly usage?: SwarmUsage;
 	readonly todoProgress?: Member["todoProgress"];
 	readonly session?: NonNullable<Member["session"]>;
+	/** The worker started a background command. */
+	readonly ranBackgroundCommand?: true;
 }
 
 /**
@@ -26,6 +28,7 @@ export function recordMemberProgress(state: SwarmState, progress: MemberProgress
 		usage: progress.usage ?? m.usage,
 		todoProgress: progress.todoProgress === undefined ? m.todoProgress : progress.todoProgress,
 		session: progress.session ?? m.session,
+		ranBackgroundCommand: m.ranBackgroundCommand || progress.ranBackgroundCommand === true,
 	}));
 	checkCostLimitInto(tx);
 	return tx.decision();

@@ -3,9 +3,11 @@ import {
 	isVerified,
 	type Member,
 	type MemberName,
+	mayExcludeExternalCost,
 	type Post,
 	type SwarmState,
 	swarmUsage,
+	unlandedFileCount,
 	userVisibleState,
 	type WaitReason,
 } from "@vetta/runtime-swarm";
@@ -23,16 +25,22 @@ const NO_WAITS: SwarmBrowserProfileWaits = new Map();
 /** The UI's whole view of a swarm; null when there is none or it ended. */
 export function projectSwarmView(
 	state: SwarmState,
+	costPauseLimit: number | null,
 	browserWaits: SwarmBrowserProfileWaits = NO_WAITS,
 ): CodingAgentSwarmView | null {
 	const swarm = state.swarm;
 	if (!swarm || swarm.phase.kind === "ended") return null;
+	const members = [...state.members.values()].map((member) => projectMember(state, member, browserWaits));
 	return {
 		swarmId: swarm.id,
+		originToolCallId: swarm.originToolCallId,
 		phase: swarm.phase,
 		coordinator: swarm.coordinator,
-		members: [...state.members.values()].map((member) => projectMember(state, member, browserWaits)),
+		members,
 		costTotal: swarmUsage(state).costTotal,
+		costPauseLimit,
+		mayExcludeExternalCost: mayExcludeExternalCost(state),
+		unlandedFileCount: members.reduce((total, member) => total + member.unlandedFileCount, 0),
 		lastPostSeq: state.posts.at(-1)?.seq ?? 0,
 		landings: [...state.landings.values()],
 	};
@@ -53,6 +61,7 @@ function projectMember(
 		hiveSlot: member.hiveSlot,
 		state: browserWait ? { kind: "waiting", wait: browserWait } : userVisibleState(member, phase),
 		unlandedChanges: hasUnlandedChanges(member),
+		unlandedFileCount: member.activity.kind === "retired" ? 0 : unlandedFileCount(member),
 		verified: isVerified(state, member),
 		todoProgress: member.todoProgress,
 		costTotal: member.usage.costTotal,
@@ -74,6 +83,7 @@ export interface SwarmViewPublisherOptions {
 	readonly publishPosts: (posts: readonly Post[]) => void;
 	/** How long changes gather before one push; about a frame. */
 	readonly delayMs?: number;
+	readonly costPauseLimit?: number | null;
 	readonly readBrowserWaits?: () => SwarmBrowserProfileWaits;
 }
 
@@ -94,7 +104,9 @@ export class SwarmViewPublisher {
 	reset(state: SwarmState): void {
 		this.swarmId = state.swarm?.id;
 		this.lastSeq = state.posts.at(-1)?.seq ?? 0;
-		this.lastView = JSON.stringify(projectSwarmView(state, this.options.readBrowserWaits?.()));
+		this.lastView = JSON.stringify(
+			projectSwarmView(state, this.options.costPauseLimit ?? null, this.options.readBrowserWaits?.()),
+		);
 	}
 
 	changed(state: SwarmState): void {
@@ -112,7 +124,7 @@ export class SwarmViewPublisher {
 			this.swarmId = state.swarm?.id;
 			this.lastSeq = 0;
 		}
-		const view = projectSwarmView(state, this.options.readBrowserWaits?.());
+		const view = projectSwarmView(state, this.options.costPauseLimit ?? null, this.options.readBrowserWaits?.());
 		const serialized = JSON.stringify(view);
 		if (serialized !== this.lastView) {
 			this.lastView = serialized;

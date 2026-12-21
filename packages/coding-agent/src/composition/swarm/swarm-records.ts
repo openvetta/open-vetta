@@ -53,6 +53,7 @@ const swarm = z.object({
 		z.object({ kind: z.literal("working"), integrating: z.array(participant) }),
 	]),
 	costPausedAt: z.number().finite().nullable(),
+	originToolCallId: z.string().nullable().default(null),
 });
 
 const wait = z.discriminatedUnion("kind", [
@@ -93,6 +94,7 @@ const memberBase = {
 	usage,
 	todoProgress: z.object({ done: count, total: count }).nullable(),
 	unfinishedTurn: z.boolean(),
+	ranBackgroundCommand: z.boolean().default(false),
 };
 
 const member = z.discriminatedUnion("kind", [
@@ -106,7 +108,7 @@ const member = z.discriminatedUnion("kind", [
 				copyKind: z.enum(["git-worktree", "clone"]),
 				path: z.string(),
 				cwd: z.string(),
-				version: z.object({ hash: z.string(), sinceSeq: count }),
+				version: z.object({ hash: z.string(), files: count.default(0), sinceSeq: count }),
 				cleanHash: z.string().nullable(),
 			}),
 			z.object({

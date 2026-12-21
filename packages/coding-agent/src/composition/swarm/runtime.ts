@@ -136,6 +136,7 @@ export class CodingAgentSwarmRuntime implements RuntimeDocumentParticipant {
 			publishView: options.publishView,
 			publishPosts: options.publishPosts,
 			delayMs: options.viewDelayMs,
+			costPauseLimit: this.ctx().limits.costPauseLimit,
 			readBrowserWaits: () => this.browserProfiles.waits(),
 		});
 		const kernel: SwarmKernelAccess = {
@@ -183,7 +184,7 @@ export class CodingAgentSwarmRuntime implements RuntimeDocumentParticipant {
 	}
 
 	readView(): CodingAgentSwarmView | null {
-		return projectSwarmView(this.state, this.browserProfiles.waits());
+		return projectSwarmView(this.state, this.ctx().limits.costPauseLimit, this.browserProfiles.waits());
 	}
 
 	readBoard(query: BoardQuery): { readonly posts: readonly Post[]; readonly hasMore: boolean } {
@@ -376,7 +377,7 @@ export class CodingAgentSwarmRuntime implements RuntimeDocumentParticipant {
 		}
 	}
 
-	private async spawn(input: SwarmSpawnToolInput, _toolCallId: string): Promise<SwarmToolOutcome> {
+	private async spawn(input: SwarmSpawnToolInput, toolCallId: string): Promise<SwarmToolOutcome> {
 		const candidates = input.workers.map(({ name, kind }) => ({ name, kind }));
 		const checked = checkSpawn(this.state, "coordinator", candidates, this.ctx());
 		if (!checked.ok) throw new Error(describeError(checked.error));
@@ -402,7 +403,11 @@ export class CodingAgentSwarmRuntime implements RuntimeDocumentParticipant {
 			if (copy.kind === "copy") opened.push(copy.id);
 			workers.push({ ...fields, kind: "general", workingCopy: copy });
 		}
-		const result = spawnWorkers(this.state, { requestedBy: "coordinator", swarmId, workers }, this.ctx());
+		const result = spawnWorkers(
+			this.state,
+			{ requestedBy: "coordinator", swarmId, originToolCallId: toolCallId, workers },
+			this.ctx(),
+		);
 		if (!result.ok) {
 			await Promise.all(opened.map((id) => this.options.host?.workingCopies.forget(id).catch(() => undefined)));
 			throw new Error(describeError(result.error));
@@ -430,7 +435,7 @@ export class CodingAgentSwarmRuntime implements RuntimeDocumentParticipant {
 		const id = `${swarmId}-${name}`;
 		const workspace = await host.workingCopies.open({ workerId: id, coordinatorCwd: this.options.coordinatorCwd });
 		if (workspace.kind === "claims") return { kind: "claims", reason: workspace.reason };
-		const hash = await host.workingCopies.contentHash(id);
+		const { hash } = await host.workingCopies.measure(id);
 		return { kind: "copy", id, copyKind: workspace.copyKind, path: workspace.cwd, cwd: workspace.cwd, hash };
 	}
 

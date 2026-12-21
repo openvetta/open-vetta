@@ -37,14 +37,14 @@ function withChanges() {
 }
 
 function finishWithChanges(h: Harness, hash = "changed-1") {
-	h.end("ui", "ui is ready to land", { copyHash: hash });
+	h.end("ui", "ui is ready to land", { copy: { hash: hash, files: 1 } });
 }
 
 describe("invariant 7: a pause stops everything and loses nothing", () => {
 	for (const reason of ["user-stop", "app-restart", "cost-limit"] as const) {
 		it(`interrupts every running worker and the coordinator on ${reason}, and retires or discards nothing`, () => {
 			const h = withChanges();
-			h.end("ui", "partial", { copyHash: "half-done" });
+			h.end("ui", "partial", { copy: { hash: "half-done", files: 1 } });
 			h.post("coordinator", ["ui"], "inform", "keep going");
 			h.begin("coordinator");
 			const paused = h.apply(pauseSwarm(h.state, reason, h.ctx));
@@ -190,7 +190,7 @@ describe("invariant 10: conflicts stay in the worker's copy", () => {
 		expect(h.lastPost()).toMatchObject({ source: "system", to: ["ui"], notice: { kind: "sync-conflict" } });
 		expect(conflicted.wake).toEqual(["ui"]);
 		expect(h.begin("ui")).toMatchObject({ kind: "started" });
-		h.end("ui", "resolved", { copyHash: "resolved" });
+		h.end("ui", "resolved", { copy: { hash: "resolved", files: 1 } });
 		const reply = h.state.posts.at(-1);
 		expect(reply).toMatchObject({ source: "auto-reply", to: ["coordinator"], text: "resolved" });
 		expect(prepareRemoval(h.state, { requestedBy: "coordinator", member: ui }, h.ctx)).toMatchObject({
@@ -250,7 +250,7 @@ describe("landing records", () => {
 
 		h.post("coordinator", ["ui"], "question", "one more change");
 		h.begin("ui");
-		h.end("ui", "changed again", { copyHash: "v2" });
+		h.end("ui", "changed again", { copy: { hash: "v2", files: 1 } });
 		land(h, "landing-2");
 		expect(h.state.landings.get("landing-2")).toMatchObject({ verified: false });
 	});
@@ -264,16 +264,16 @@ describe("landing records", () => {
 		h.begin("check");
 		h.end("check", "@ui looks good, tests pass");
 		// Measured after the verifier's turn: it left the copy different from what it judged.
-		h.apply(recordCopyContent(h.state, { member: ui, hash: "v1-touched-by-check" }, h.ctx));
+		h.apply(recordCopyContent(h.state, { member: ui, content: { hash: "v1-touched-by-check", files: 1 } }, h.ctx));
 		land(h);
 		expect(h.state.landings.get("landing-1")).toMatchObject({ verified: false });
 
 		// The same content measured again changes nothing; a fresh verdict counts again.
-		const again = recordCopyContent(h.state, { member: ui, hash: "after-landing" }, h.ctx);
+		const again = recordCopyContent(h.state, { member: ui, content: { hash: "after-landing", files: 1 } }, h.ctx);
 		expect(again.events).toEqual([]);
 		h.post("coordinator", ["ui"], "question", "one more change");
 		h.begin("ui");
-		h.end("ui", "changed again", { copyHash: "v2" });
+		h.end("ui", "changed again", { copy: { hash: "v2", files: 1 } });
 		h.post("coordinator", ["check"], "question", "check again");
 		h.begin("check");
 		h.end("check", "@ui still good");
@@ -470,7 +470,7 @@ describe("replaying the persisted log", () => {
 		h.post("api", ["ui"], "question", "what changed?");
 		finishWithChanges(h);
 		h.begin("ui");
-		h.end("ui", "answered", { copyHash: "changed-2" });
+		h.end("ui", "answered", { copy: { hash: "changed-2", files: 1 } });
 		h.apply(failTurn(h.state, { member: api, message: "dropped" }, h.ctx));
 		h.apply(pauseSwarm(h.state, "user-stop", h.ctx));
 		h.apply(resumeSwarm(h.state, "redirect", h.ctx));

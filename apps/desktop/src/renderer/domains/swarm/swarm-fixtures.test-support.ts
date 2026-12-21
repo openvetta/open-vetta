@@ -21,6 +21,7 @@ export function swarmMember(
 		hiveSlot: 0,
 		state: { kind: "idle" },
 		unlandedChanges: false,
+		unlandedFileCount: 0,
 		verified: false,
 		todoProgress: null,
 		costTotal: 0,
@@ -35,10 +36,14 @@ export function swarmMember(
 export function swarmView(overrides: Partial<CodingAgentSwarmView> = {}): CodingAgentSwarmView {
 	return {
 		swarmId: "swarm-1",
+		originToolCallId: "spawn-1",
 		phase: { kind: "running" },
 		coordinator: { kind: "idle" },
 		members: [],
 		costTotal: 0,
+		costPauseLimit: null,
+		mayExcludeExternalCost: false,
+		unlandedFileCount: 0,
 		lastPostSeq: 0,
 		landings: [],
 		...overrides,

@@ -33,7 +33,13 @@ export {
 export * from "./model.js";
 export * from "./names.js";
 export { checkCostLimit, type MemberProgress, recordMemberProgress } from "./progress.js";
-export { hasUnlandedChanges, isVerified, swarmUsage } from "./queries.js";
+export {
+	hasUnlandedChanges,
+	isVerified,
+	mayExcludeExternalCost,
+	swarmUsage,
+	unlandedFileCount,
+} from "./queries.js";
 export * from "./read-models.js";
 export {
 	checkSpawn,

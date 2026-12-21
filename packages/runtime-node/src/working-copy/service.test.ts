@@ -249,28 +249,30 @@ describe.each(["git-worktree", "clone"] as const)("working copies (%s)", (kind) 
 		expect(await text(join(dir, "a.txt"))).toBe("landed\n");
 	});
 
-	it("hashes what is waiting to land, so a landed or reverted copy reads as clean", async () => {
+	it("measures what is waiting to land, so a landed or reverted copy reads as clean", async () => {
 		const { dir, service } = await fixtures[kind]();
 		const copy = copyOf(await service.open({ id: "w1", dir }));
-		const clean = await service.contentHash("w1");
+		const clean = (await service.measure("w1")).hash;
 
 		await edit(join(dir, "a.txt"), "the user's edit\n");
-		expect(await service.contentHash("w1")).toBe(clean);
+		expect((await service.measure("w1")).hash).toBe(clean);
 
 		await edit(join(copy.path, "sub", "c.txt"), "worker\n");
-		const changed = await service.contentHash("w1");
+		expect((await service.measure("w1")).files).toBe(1);
+		const changed = (await service.measure("w1")).hash;
 		expect(changed).not.toBe(clean);
 		await edit(join(copy.path, "sub", "c.txt"), "worker, again\n");
-		const changedAgain = await service.contentHash("w1");
+		const changedAgain = (await service.measure("w1")).hash;
 		expect(changedAgain).not.toBe(changed);
 
 		expect(await service.land("w1")).toMatchObject({ status: "landed", files: ["sub/c.txt"] });
-		expect(await service.contentHash("w1")).toBe(clean);
+		expect((await service.measure("w1")).hash).toBe(clean);
 
+		expect((await service.measure("w1")).files).toBe(0);
 		await edit(join(copy.path, "fresh.txt"), "fresh\n");
-		expect(await service.contentHash("w1")).not.toBe(clean);
+		expect((await service.measure("w1")).hash).not.toBe(clean);
 		await rm(join(copy.path, "fresh.txt"));
-		expect(await service.contentHash("w1")).toBe(clean);
+		expect((await service.measure("w1")).hash).toBe(clean);
 	});
 
 	it("restores a discarded copy with its changes uncommitted, ready to land", async () => {

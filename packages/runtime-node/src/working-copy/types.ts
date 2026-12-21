@@ -82,15 +82,21 @@ export interface WorkingCopyPort {
 	/** Put back the coordinator's files as they were before a landing. The copy keeps its changes. */
 	undo(id: string, landingId: string, options?: { readonly force?: boolean }): Promise<UndoResult>;
 	/**
-	 * A hash of what the copy would land: the files it changed since it last took in the
-	 * coordinator's state, with their contents. Equal to the hash of a fresh copy exactly
-	 * when nothing is waiting to land.
+	 * What the copy would land: a hash of the files it changed since it last took in the
+	 * coordinator's state, with their contents, and how many there are. The hash equals that
+	 * of a fresh copy exactly when nothing is waiting to land.
 	 */
-	contentHash(id: string): Promise<string>;
+	measure(id: string): Promise<CopyMeasure>;
 	/** Snapshot the copy, then remove it. */
 	discard(id: string): Promise<WorkingCopy>;
 	/** Bring a discarded copy back at its old path, its changes uncommitted, ready to land. */
 	restore(id: string): Promise<WorkingCopy>;
 	/** Delete the copy, its snapshot and its landing records for good. */
 	forget(id: string): Promise<void>;
+}
+
+/** What a copy would land: a hash of those changes and how many files they touch. */
+export interface CopyMeasure {
+	readonly hash: string;
+	readonly files: number;
 }

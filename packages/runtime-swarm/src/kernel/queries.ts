@@ -57,6 +57,16 @@ export function hasUnlandedChanges(member: Member): boolean {
 	return member.workingCopy?.kind === "copy" && member.workingCopy.version.hash !== member.workingCopy.cleanHash;
 }
 
+/** How many files a worker's copy would land; at least 1 whenever it has unlanded changes. */
+export function unlandedFileCount(member: Member): number {
+	if (!hasUnlandedChanges(member) || member.workingCopy?.kind !== "copy") return 0;
+	return Math.max(1, member.workingCopy.version.files);
+}
+
+/** Some worker started a background command, so the swarm's spend may leave out an external agent's. */
+export const mayExcludeExternalCost = (state: SwarmState): boolean =>
+	[...state.members.values()].some((member) => member.ranBackgroundCommand);
+
 /**
  * A verifier spoke about this worker's current copy: after the copy reached its
  * current content, a verifier posted to the worker or named `@worker` in a post.

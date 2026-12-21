@@ -118,7 +118,7 @@ export async function createSwarmHarness(options: SwarmHarnessOptions): Promise<
 			sync: (id) => copies.sync(id),
 			land: (id) => copies.land(id),
 			undo: (id, landingId, undoOptions) => copies.undo(id, landingId, undoOptions),
-			contentHash: (id) => copies.contentHash(id),
+			measure: (id) => copies.measure(id),
 			discard: async (id) => {
 				await copies.discard(id);
 			},

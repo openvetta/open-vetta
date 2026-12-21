@@ -41,8 +41,8 @@ export class SwarmLandings {
 			if (!prepared.ok) throw new Error(describeError(prepared.error));
 			const copies = this.requireHost().workingCopies;
 			// Someone other than the owner (a verifier) may have changed the copy since its last turn.
-			const before = await copies.contentHash(prepared.copyId);
-			await kernel.apply(recordCopyContent(kernel.state(), { member: name, hash: before }, kernel.ctx()));
+			const before = await copies.measure(prepared.copyId);
+			await kernel.apply(recordCopyContent(kernel.state(), { member: name, content: before }, kernel.ctx()));
 			const result = await copies.land(prepared.copyId);
 			const outcome: LandingOutcome =
 				result.status === "landed"
@@ -50,7 +50,7 @@ export class SwarmLandings {
 							status: "landed",
 							files: result.files,
 							landingId: result.landingId,
-							copyHash: await copies.contentHash(prepared.copyId),
+							copyHash: (await copies.measure(prepared.copyId)).hash,
 						}
 					: result.status === "conflicted"
 						? { status: "conflicted", files: result.conflicts.map(({ path }) => path) }
@@ -98,7 +98,10 @@ export class SwarmLandings {
 		if (result.status === "changed") {
 			return { ok: false, error: `Changed since the landing: ${result.files.join(", ")}` };
 		}
-		await kernel.apply(recordLandingUndone(kernel.state(), landingId, kernel.ctx()));
+		const after = await this.requireHost()
+			.workingCopies.measure(copy.id)
+			.catch(() => undefined);
+		await kernel.apply(recordLandingUndone(kernel.state(), landingId, kernel.ctx(), after));
 		return { ok: true };
 	}
 

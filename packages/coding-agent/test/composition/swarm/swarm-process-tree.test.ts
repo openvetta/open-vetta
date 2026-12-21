@@ -186,7 +186,10 @@ describe("a worker's background command", () => {
 		harnesses.push(harness);
 
 		await harness.session.prompt("Build it.");
+		expect(harness.latestView()?.mayExcludeExternalCost).toBe(false);
 		await harness.until(() => member(harness, "alpha")?.state.kind === "waiting", "@alpha to wait on its build");
+		// A background command may run an external agent, whose spend the swarm cannot see.
+		await harness.until(() => harness.latestView()?.mayExcludeExternalCost === true, "the external cost flag");
 		expect(member(harness, "alpha")?.state).toMatchObject({ kind: "waiting", wait: { kind: "background-command" } });
 
 		await harness.until(

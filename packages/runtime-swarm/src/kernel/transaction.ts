@@ -70,7 +70,7 @@ export class SwarmTx {
 		this.events.push(event);
 	}
 
-	openSwarm(id: SwarmId): void {
+	openSwarm(id: SwarmId, originToolCallId: string | null): void {
 		const swarm: SwarmRecord = {
 			id,
 			rev: 1,
@@ -78,6 +78,7 @@ export class SwarmTx {
 			phase: { kind: "running" },
 			coordinator: { kind: "working", integrating: [] },
 			costPausedAt: null,
+			originToolCallId,
 		};
 		this.emit({ type: "swarm_state_v1", swarmId: id, swarm });
 		this.nextWorkId = undefined;

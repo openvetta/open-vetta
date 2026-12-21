@@ -90,13 +90,13 @@ describe("desktop swarm host port", () => {
 		expect(workspace.cwd).not.toBe(repo);
 		expect(await host.workingCopies.open({ workerId: "worker-1", coordinatorCwd: repo })).toEqual(workspace);
 
-		const clean = await host.workingCopies.contentHash("worker-1");
+		const clean = (await host.workingCopies.measure("worker-1")).hash;
 		await writeFile(join(workspace.cwd, "a.txt"), "one\ntwo\n");
-		expect(await host.workingCopies.contentHash("worker-1")).not.toBe(clean);
+		expect((await host.workingCopies.measure("worker-1")).hash).not.toBe(clean);
 		const landed = await host.workingCopies.land("worker-1");
 		expect(landed).toMatchObject({ status: "landed", files: ["a.txt"] });
 		expect(await readFile(join(repo, "a.txt"), "utf8")).toBe("one\ntwo\n");
-		expect(await host.workingCopies.contentHash("worker-1")).toBe(clean);
+		expect((await host.workingCopies.measure("worker-1")).hash).toBe(clean);
 
 		await host.workingCopies.discard("worker-1");
 		await expect(host.workingCopies.open({ workerId: "worker-1", coordinatorCwd: repo })).rejects.toThrow(

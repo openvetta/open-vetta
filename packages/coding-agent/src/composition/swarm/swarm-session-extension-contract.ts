@@ -33,6 +33,8 @@ export interface CodingAgentSwarmMemberView {
 	readonly hiveSlot: number;
 	readonly state: VisibleState;
 	readonly unlandedChanges: boolean;
+	/** 工作副本里等待落地的文件数；没有未落地改动时为 0。 */
+	readonly unlandedFileCount: number;
 	readonly verified: boolean;
 	readonly todoProgress: { readonly done: number; readonly total: number } | null;
 	readonly costTotal: number;
@@ -45,11 +47,19 @@ export interface CodingAgentSwarmMemberView {
 
 export interface CodingAgentSwarmView {
 	readonly swarmId: string;
+	/** 派出第一个工蜂的工具调用 id；时间线把蜂群卡片挂在这次调用下。 */
+	readonly originToolCallId: string | null;
 	readonly phase: SwarmPhase;
 	readonly coordinator: CoordinatorActivity;
 	/** 全部成员，含已退役，按派出顺序。 */
 	readonly members: readonly CodingAgentSwarmMemberView[];
 	readonly costTotal: number;
+	/** 用户设置的花费暂停线（美元），关闭时为 null。 */
+	readonly costPauseLimit: number | null;
+	/** 有工蜂运行过后台命令（可能调用外部 agent），costTotal 可能不含外部 agent 的费用。 */
+	readonly mayExcludeExternalCost: boolean;
+	/** 未退役工蜂等待落地的文件总数。 */
+	readonly unlandedFileCount: number;
 	/** 板上最新帖子序号；界面据此判断帖子增量是否连续，不连续就重新分页读取。 */
 	readonly lastPostSeq: number;
 	readonly landings: readonly Landing[];

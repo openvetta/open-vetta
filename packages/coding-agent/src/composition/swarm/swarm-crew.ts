@@ -4,6 +4,7 @@ import type { RuntimeActiveSession } from "@vetta/runtime-core";
 import type { WriteClaims } from "@vetta/runtime-node/working-copy";
 import { SubagentDispatcher, type SubagentSnapshot, SubagentTypeRegistry, taskPath } from "@vetta/runtime-subagents";
 import {
+	type CopyContent,
 	completeTurn,
 	failTurn,
 	finishWaiting,
@@ -317,6 +318,7 @@ export class SwarmCrew {
 				dangerousCommandFlags: settings.dangerousCommandFlags,
 				...(claims ? { claims } : {}),
 				...(verifier ? { verifier } : {}),
+				onBackgroundCommand: () => this.recordBackgroundCommand(name),
 			}),
 			...(sandboxScope.writableRoots || sandboxScope.readOnlyPaths ? { sandboxScope } : {}),
 			onSessionOpened: (session) => this.watchWorker(name, session),
@@ -388,6 +390,14 @@ export class SwarmCrew {
 		this.apply(recordMemberProgress(this.state(), { member: name, usage }, this.options.kernel.ctx()));
 	}
 
+	/** A background command may run an external agent whose spend the swarm cannot count. */
+	private recordBackgroundCommand(name: MemberName): void {
+		if (this.state().members.get(name)?.ranBackgroundCommand !== false) return;
+		this.apply(
+			recordMemberProgress(this.state(), { member: name, ranBackgroundCommand: true }, this.options.kernel.ctx()),
+		);
+	}
+
 	private recordTodos(name: MemberName, items: readonly { readonly status: string }[]): void {
 		const todoProgress =
 			items.length > 0
@@ -407,9 +417,9 @@ export class SwarmCrew {
 			return;
 		}
 		const member = this.state().members.get(name);
-		const copyHash =
+		const copy =
 			member?.kind === "general" && member.workingCopy.kind === "copy"
-				? await this.hashCopy(member.workingCopy.id)
+				? await this.measureCopy(member.workingCopy.id)
 				: undefined;
 		const wait = snapshot.standbyReason;
 		this.apply(
@@ -428,7 +438,7 @@ export class SwarmCrew {
 								},
 							}
 						: {}),
-					...(copyHash === undefined ? {} : { copyHash }),
+					...(copy === undefined ? {} : { copy }),
 				},
 				this.options.kernel.ctx(),
 			),
@@ -444,9 +454,9 @@ export class SwarmCrew {
 		for (const member of this.state().members.values()) {
 			if (member.kind !== "general" || member.workingCopy.kind !== "copy" || member.activity.kind === "retired")
 				continue;
-			const hash = await this.hashCopy(member.workingCopy.id);
-			if (hash === undefined) continue;
-			this.apply(recordCopyContent(this.state(), { member: member.name, hash }, this.options.kernel.ctx()));
+			const content = await this.measureCopy(member.workingCopy.id);
+			if (content === undefined) continue;
+			this.apply(recordCopyContent(this.state(), { member: member.name, content }, this.options.kernel.ctx()));
 		}
 	}
 
@@ -463,11 +473,11 @@ export class SwarmCrew {
 		}, delay).unref?.();
 	}
 
-	private async hashCopy(copyId: string): Promise<string | undefined> {
+	private async measureCopy(copyId: string): Promise<CopyContent | undefined> {
 		try {
-			return await this.options.host?.workingCopies.contentHash(copyId);
+			return await this.options.host?.workingCopies.measure(copyId);
 		} catch (error) {
-			this.options.kernel.report(error, "hash a working copy");
+			this.options.kernel.report(error, "measure a working copy");
 			return undefined;
 		}
 	}

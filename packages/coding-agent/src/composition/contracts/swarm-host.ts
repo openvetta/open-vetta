@@ -81,10 +81,11 @@ export interface CodingAgentSwarmWorkingCopyPort {
 		options?: { readonly force?: boolean },
 	): Promise<CodingAgentSwarmUndoResult>;
 	/**
-	 * A hash of what the copy would land. It changes whenever the worker's changes do, and equals
-	 * the hash right after opening (or after a landing) exactly when nothing is waiting to land.
+	 * What the copy would land: a hash that changes whenever the worker's changes do, and equals the
+	 * hash right after opening (or after a landing) exactly when nothing is waiting to land; and how
+	 * many files that is.
 	 */
-	contentHash(workerId: string): Promise<string>;
+	measure(workerId: string): Promise<{ readonly hash: string; readonly files: number }>;
 	/** Snapshots the copy, then removes it. */
 	discard(workerId: string): Promise<void>;
 	/** Brings a discarded copy back at its old place, ready to land. */

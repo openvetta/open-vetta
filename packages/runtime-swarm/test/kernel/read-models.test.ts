@@ -7,13 +7,18 @@ import {
 	failTurn,
 	formatCoordinatorDelivery,
 	formatWorkerDelivery,
+	mayExcludeExternalCost,
 	pauseSwarm,
 	queryBoard,
 	recordLandingOutcome,
+	recordLandingUndone,
 	recordMemberProgress,
 	retireWorker,
 	rosterLines,
+	spawnWorkers,
+	swarmId,
 	swarmSummary,
+	unlandedFileCount,
 	unlandedMembers,
 	userVisibleState,
 } from "../../src/index.js";
@@ -60,7 +65,7 @@ describe("roster and summary", () => {
 	it("lists workers still in the swarm in spawn order, with unlanded changes and spend", () => {
 		const h = new Harness();
 		h.startSwarm(generalWorker("ui"), readonlyWorker("api"), readonlyWorker("old"));
-		h.end("ui", "ready", { copyHash: "changed" });
+		h.end("ui", "ready", { copy: { hash: "changed", files: 1 } });
 		h.end("old");
 		h.ok(retireWorker(h.state, { member: memberName("old"), disposition: { kind: "clean" } }, h.ctx));
 		h.apply(
@@ -89,7 +94,7 @@ describe("roster and summary", () => {
 	it("drops a worker's unlanded mark once its changes land", () => {
 		const h = new Harness();
 		h.startSwarm(generalWorker("ui"));
-		h.end("ui", "ready", { copyHash: "changed" });
+		h.end("ui", "ready", { copy: { hash: "changed", files: 1 } });
 		h.apply(
 			recordLandingOutcome(
 				h.state,
@@ -101,6 +106,66 @@ describe("roster and summary", () => {
 			),
 		);
 		expect(rosterLines(h.state)[0]?.unlandedChanges).toBe(false);
+	});
+});
+
+describe("what the UI counts", () => {
+	it("counts the files each copy would land, and none once they landed", () => {
+		const h = new Harness();
+		h.startSwarm(generalWorker("ui"));
+		const ui = memberName("ui");
+		expect(unlandedFileCount(h.member("ui"))).toBe(0);
+		h.end("ui", "ready", { copy: { hash: "changed", files: 3 } });
+		expect(unlandedFileCount(h.member("ui"))).toBe(3);
+		h.apply(
+			recordLandingOutcome(
+				h.state,
+				{ member: ui, outcome: { status: "landed", files: ["a", "b", "c"], landingId: "l1", copyHash: "after" } },
+				h.ctx,
+			),
+		);
+		expect(unlandedFileCount(h.member("ui"))).toBe(0);
+		// Undone, the landing's files wait again, whether or not the host measured the copy.
+		h.apply(recordLandingUndone(h.state, "l1", h.ctx));
+		expect(unlandedFileCount(h.member("ui"))).toBe(3);
+	});
+
+	it("flags the spend as possibly missing an external agent's once any worker ran a background command", () => {
+		const h = new Harness();
+		h.startSwarm(generalWorker("ui"), readonlyWorker("api"));
+		expect(mayExcludeExternalCost(h.state)).toBe(false);
+		h.apply(recordMemberProgress(h.state, { member: memberName("api"), ranBackgroundCommand: true }, h.ctx));
+		h.apply(recordMemberProgress(h.state, { member: memberName("api"), todoProgress: null }, h.ctx));
+		expect(mayExcludeExternalCost(h.state)).toBe(true);
+	});
+
+	it("keeps the tool call that opened the swarm, not the ones that grew it", () => {
+		const h = new Harness();
+		h.ok(
+			spawnWorkers(
+				h.state,
+				{
+					requestedBy: "coordinator",
+					swarmId: swarmId("s1"),
+					originToolCallId: "call-1",
+					workers: [readonlyWorker("a")],
+				},
+				h.ctx,
+			),
+		);
+		h.ok(
+			spawnWorkers(
+				h.state,
+				{
+					requestedBy: "coordinator",
+					swarmId: swarmId("s2"),
+					originToolCallId: "call-2",
+					workers: [readonlyWorker("b")],
+				},
+				h.ctx,
+			),
+		);
+		expect(h.state.swarm?.originToolCallId).toBe("call-1");
 	});
 });
 

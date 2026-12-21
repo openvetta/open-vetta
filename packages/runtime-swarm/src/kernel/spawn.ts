@@ -86,6 +86,8 @@ export interface SpawnInput {
 	readonly requestedBy: Participant;
 	/** Used only when this spawn opens a new swarm. */
 	readonly swarmId: SwarmId;
+	/** The tool call making this spawn; kept when it opens the swarm. */
+	readonly originToolCallId?: string;
 	readonly workers: readonly SpawnWorkerInput[];
 }
 
@@ -105,7 +107,7 @@ export function spawnWorkers(state: SwarmState, input: SpawnInput, ctx: SwarmCon
 	if (emptyBrief) return { ok: false, error: { kind: "empty-brief", name: emptyBrief.name } };
 
 	const tx = new SwarmTx(state, ctx);
-	if (state.swarm?.phase.kind !== "running") tx.openSwarm(input.swarmId);
+	if (state.swarm?.phase.kind !== "running") tx.openSwarm(input.swarmId, input.originToolCallId ?? null);
 	const spawned: { name: MemberName; briefSeq: PostSeq }[] = [];
 	input.workers.forEach((worker, index) => {
 		const name = checked.names[index] as MemberName;
@@ -141,6 +143,7 @@ function newMember(name: MemberName, order: number, input: SpawnWorkerInput, now
 		usage: ZERO_USAGE,
 		todoProgress: input.todos?.length ? { done: 0, total: input.todos.length } : null,
 		unfinishedTurn: false,
+		ranBackgroundCommand: false,
 	} as const;
 	if (input.kind !== "general") return { ...base, kind: input.kind, workingCopy: null };
 	const copy = input.workingCopy;
@@ -156,7 +159,7 @@ function newMember(name: MemberName, order: number, input: SpawnWorkerInput, now
 						copyKind: copy.copyKind,
 						path: copy.path,
 						cwd: copy.cwd,
-						version: { hash: copy.hash, sinceSeq: 0 },
+						version: { hash: copy.hash, files: 0, sinceSeq: 0 },
 						cleanHash: copy.hash,
 					},
 	};

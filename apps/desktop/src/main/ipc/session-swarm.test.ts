@@ -24,10 +24,14 @@ vi.mock("electron", () => ({
 
 const VIEW: CodingAgentSwarmView = {
 	swarmId: "swarm-1",
+	originToolCallId: "spawn-1",
 	phase: { kind: "running" },
 	coordinator: { kind: "idle" },
 	members: [],
 	costTotal: 0,
+	costPauseLimit: null,
+	mayExcludeExternalCost: false,
+	unlandedFileCount: 0,
 	lastPostSeq: 3,
 	landings: [],
 };

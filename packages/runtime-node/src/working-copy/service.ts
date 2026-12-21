@@ -14,6 +14,7 @@ import { canCloneCheaply, cloneBackend, cloneDirectory } from "./clone-backend.j
 import { Git } from "./git.js";
 import { findRepository, gitBackend, openGitCopy } from "./git-backend.js";
 import type {
+	CopyMeasure,
 	MergeBackResult,
 	OpenResult,
 	SyncConflict,
@@ -101,18 +102,19 @@ export class WorkingCopyService implements WorkingCopyPort {
 		return this.serial(() => this.undoNow(id, landingId, options?.force === true));
 	}
 
-	contentHash(id: string): Promise<string> {
+	measure(id: string): Promise<CopyMeasure> {
 		return this.serial(async () => {
 			const state = await this.openState(id);
 			const backend = await this.backend(state);
 			const copy = await backend.freezeCopy();
 			try {
 				const hash = createHash("sha1");
-				for (const path of (await backend.changed(state.base, copy)).sort()) {
+				const files = (await backend.changed(state.base, copy)).sort();
+				for (const path of files) {
 					const version = await backend.read(copy, path);
 					hash.update(`${path}\0${version ? `${version.executable ? "x" : "-"}${contentId(version)}` : "-"}\0`);
 				}
-				return hash.digest("hex");
+				return { hash: hash.digest("hex"), files: files.length };
 			} finally {
 				await backend.release(copy);
 			}

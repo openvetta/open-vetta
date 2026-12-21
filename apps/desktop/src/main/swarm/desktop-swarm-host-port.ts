@@ -60,7 +60,7 @@ export function createSwarmWorkingCopyPort(copies: WorkingCopyPort): CodingAgent
 		sync: (workerId) => copies.sync(workerId),
 		land: (workerId) => copies.land(workerId),
 		undo: (workerId, landingId, undoOptions) => copies.undo(workerId, landingId, undoOptions),
-		contentHash: (workerId) => copies.contentHash(workerId),
+		measure: (workerId) => copies.measure(workerId),
 		discard: async (workerId) => {
 			await copies.discard(workerId);
 		},
