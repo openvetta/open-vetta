@@ -7,7 +7,7 @@ import { toastsAtom } from "../store/toast-atoms";
 import { useAgentTeamRetirementNotice } from "./useAgentTeamRetirementNotice";
 
 const takeNotice = vi.fn();
-const showItemInFolder = vi.fn(async () => undefined);
+const openedFolders: string[] = [];
 
 beforeAll(async () => {
 	await ensureI18nReady();
@@ -16,11 +16,18 @@ beforeAll(async () => {
 
 beforeEach(() => {
 	takeNotice.mockReset();
-	showItemInFolder.mockClear();
+	openedFolders.length = 0;
 	getDefaultStore().set(toastsAtom, []);
 	Object.defineProperty(window, "vetta", {
 		configurable: true,
-		value: { agentTeamRetirement: { takeNotice }, shell: { showItemInFolder } },
+		value: {
+			agentTeamRetirement: { takeNotice },
+			shell: {
+				showItemInFolder: async (path: string) => {
+					openedFolders.push(path);
+				},
+			},
+		},
 	});
 });
 
@@ -41,15 +48,19 @@ describe("useAgentTeamRetirementNotice", () => {
 		);
 		expect(toast?.durationMs).toBe(0);
 		toast?.action?.onClick();
-		expect(showItemInFolder).toHaveBeenCalledWith("/home/.vetta/archive/agent-team");
+		expect(openedFolders).toEqual(["/home/.vetta/archive/agent-team"]);
 	});
 
 	it("stays quiet when there is nothing to tell", async () => {
-		takeNotice.mockResolvedValue(null);
+		let asked = false;
+		takeNotice.mockImplementation(async () => {
+			asked = true;
+			return null;
+		});
 
 		renderHook(() => useAgentTeamRetirementNotice());
 
-		await waitFor(() => expect(takeNotice).toHaveBeenCalled());
+		await waitFor(() => expect(asked).toBe(true));
 		expect(getDefaultStore().get(toastsAtom)).toEqual([]);
 	});
 });

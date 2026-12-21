@@ -5,8 +5,8 @@ const listProfiles = vi.fn(async () => {
 	steps.push("import profiles");
 	return [];
 });
-const retireAgentTeams = vi.fn(async () => {
-	steps.push("retire");
+const retireAgentTeams = vi.fn(async (options: { vettaHome: string; language: string }) => {
+	steps.push(`retire ${options.vettaHome} in ${options.language}`);
 	return undefined;
 });
 
@@ -27,7 +27,6 @@ async function loadStartup() {
 beforeEach(() => {
 	steps.length = 0;
 	listProfiles.mockClear();
-	retireAgentTeams.mockClear();
 });
 
 describe("whenAgentTeamsRetired", () => {
@@ -36,10 +35,7 @@ describe("whenAgentTeamsRetired", () => {
 
 		await Promise.all([whenAgentTeamsRetired(), whenAgentTeamsRetired()]);
 
-		expect(steps).toEqual(["load plugin agents", "import profiles", "retire"]);
-		expect(retireAgentTeams).toHaveBeenCalledWith(
-			expect.objectContaining({ vettaHome: "/home/.vetta", language: "zh" }),
-		);
+		expect(steps).toEqual(["load plugin agents", "import profiles", "retire /home/.vetta in zh"]);
 	});
 
 	it("leaves the team data in place when the profile import fails, so the next launch retries", async () => {
@@ -48,6 +44,6 @@ describe("whenAgentTeamsRetired", () => {
 
 		await expect(whenAgentTeamsRetired()).resolves.toBeUndefined();
 
-		expect(retireAgentTeams).not.toHaveBeenCalled();
+		expect(steps).toEqual(["load plugin agents"]);
 	});
 });

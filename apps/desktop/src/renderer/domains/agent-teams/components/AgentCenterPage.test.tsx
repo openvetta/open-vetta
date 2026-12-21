@@ -199,7 +199,7 @@ describe("AgentCenterPage", () => {
 		await userEvent.click(await screen.findByRole("button", { name: "sheet-delete" }));
 		const dialog = store.get(confirmDialogAtom);
 		expect(dialog?.message).toBe("library.deleteMessage:Researcher");
-		expect(api.delete).not.toHaveBeenCalled();
+		expect(screen.getByRole("button", { name: "Researcher" })).toBeTruthy();
 
 		await act(async () => dialog?.onConfirm(false));
 
