@@ -1223,6 +1223,9 @@
 		"title": "Sandbox grants for this session",
 		"tooltip": "Sandbox grants for this session"
 	},
+	"sandboxPermission": {
+		"fromSubagent": "Requested by subagent “{{taskName}}”"
+	},
 	"sendButton": {
 		"sendMessage": "Send message",
 		"stopGenerating": "Stop generating"

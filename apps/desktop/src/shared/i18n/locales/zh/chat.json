@@ -1222,6 +1222,9 @@
 		"title": "本会话沙箱授权",
 		"tooltip": "本会话沙箱授权"
 	},
+	"sandboxPermission": {
+		"fromSubagent": "子代理「{{taskName}}」发起的申请"
+	},
 	"sendButton": {
 		"sendMessage": "发送消息",
 		"stopGenerating": "停止生成"
