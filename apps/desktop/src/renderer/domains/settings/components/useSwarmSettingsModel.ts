@@ -62,13 +62,14 @@ export interface SwarmSettingsModel {
 
 export function useSwarmSettingsModel(): SwarmSettingsModel {
 	const { t } = useTranslation("settings");
-	const [enabled, setEnabled] = useState(false);
+	// Same reading as new sessions (resolve-session-config): on unless the user turned it off.
+	const [enabled, setEnabled] = useState(true);
 	const [settings, setSettings] = useState<SwarmSettings>(DEFAULT_SWARM_SETTINGS);
 	const { options: modelOptions } = useModelOptions();
 
 	useEffect(() => {
 		void window.vetta.config.get().then((config) => {
-			setEnabled(config.experimental?.swarm === true);
+			setEnabled(config.experimental?.swarm !== false);
 			setSettings(normalizeSwarmSettings(config.swarm));
 		});
 	}, []);

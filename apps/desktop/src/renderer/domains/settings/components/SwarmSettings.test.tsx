@@ -57,13 +57,13 @@ afterEach(() => {
 	vi.unstubAllGlobals();
 });
 
-/** 外部 config API 的内存替身：记下每次保存的补丁。 */
+/** 外部 config API 的内存替身：记下每次保存的补丁。swarm 缺省表示配置里没写过这个开关。 */
 function installConfig(initial: { swarm?: boolean; workerDefaultModel?: string } = {}) {
 	const saved: Record<string, unknown>[] = [];
 	(window as unknown as { vetta: unknown }).vetta = {
 		config: {
 			get: async () => ({
-				experimental: { swarm: initial.swarm ?? false },
+				...(initial.swarm === undefined ? {} : { experimental: { swarm: initial.swarm } }),
 				...(initial.workerDefaultModel ? { swarm: { workerDefaultModel: initial.workerDefaultModel } } : {}),
 			}),
 			set: async (patch: Record<string, unknown>) => {
@@ -76,7 +76,7 @@ function installConfig(initial: { swarm?: boolean; workerDefaultModel?: string }
 
 describe("蜂巢模式设置页", () => {
 	it("开关关闭时只有开关一行；打开后展示上限、花费暂停线、危险参数与沙箱可读路径，改动按字段保存", async () => {
-		const { saved } = installConfig();
+		const { saved } = installConfig({ swarm: false });
 		render(<SwarmSettings />);
 
 		const swarmSwitch = await screen.findByRole("switch", { name: "开启蜂巢模式" });
@@ -114,6 +114,15 @@ describe("蜂巢模式设置页", () => {
 
 		await userEvent.type(screen.getByRole("textbox", { name: "沙箱内可读" }), "~/.config/tool{Enter}");
 		expect(saved.at(-1)).toEqual({ swarm: { sandboxReadOnlyPaths: ["~/.config/tool"] } });
+	});
+
+	it("配置里没写过开关时按默认开启显示，与新会话的实际行为一致", async () => {
+		installConfig();
+		render(<SwarmSettings />);
+
+		const swarmSwitch = await screen.findByRole("switch", { name: "开启蜂巢模式" });
+		await waitFor(() => expect(swarmSwitch.getAttribute("aria-checked")).toBe("true"));
+		expect(screen.getByRole("textbox", { name: "同时工作上限" })).toBeTruthy();
 	});
 
 	it("已打开时直接展示全部设置，关掉后收起", async () => {
