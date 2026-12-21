@@ -292,6 +292,33 @@
 				}
 			}
 		},
+		"swarmSkills": {
+			"loading": "Reading the skill file…",
+			"previewFailed": "Can't preview this write: {{message}}",
+			"notFound": "No swarm skill named /{{name}}.",
+			"netChange": "Net {{net}} lines",
+			"ops": {
+				"create": {
+					"title": "New swarm skill",
+					"summary": "Approving writes the SKILL.md below to your skills folder. Only you can run a swarm skill, with /.",
+					"confirm": "Create",
+					"badge": "Swarm skill"
+				},
+				"update": {
+					"title": "Change swarm skill",
+					"summary": "Approving rewrites the skill with the changes below.",
+					"confirm": "Save changes",
+					"badge": "Swarm skill"
+				},
+				"delete": {
+					"title": "Delete swarm skill",
+					"summary": "Approving removes this swarm skill from your skills folder.",
+					"confirm": "Delete",
+					"badge": "Delete",
+					"warning": "The skill file is removed and can't be restored."
+				}
+			}
+		},
 		"projects": {
 			"ops": {
 				"create": {

@@ -174,16 +174,18 @@ export async function readSwarmSkill(name: string): Promise<SwarmSkillDocument |
 }
 
 export async function previewSwarmSkillWrite(request: SwarmSkillWriteRequest): Promise<SwarmSkillWritePreview> {
+	let before: string | null = null;
+	let after: string;
 	if (request.operation === "create") {
 		await assertNameFree(request.name);
-		return { name: request.name, before: null, after: render(() => renderNewSwarmSkill(request)) };
+		after = render(() => renderNewSwarmSkill(request));
+	} else {
+		const existing = readUserSwarmSkill(request.name);
+		before = existing.content;
+		after = render(() => renderUpdatedSwarmSkill(existing, request));
 	}
-	const existing = readUserSwarmSkill(request.name);
-	return {
-		name: request.name,
-		before: existing.content,
-		after: render(() => renderUpdatedSwarmSkill(existing, request)),
-	};
+	const color = parseSkillFile(after, request.name).swarmColor ?? 0;
+	return { name: request.name, before, after, color };
 }
 
 export async function createSwarmSkill(draft: SwarmSkillDraft): Promise<SwarmSkillDocument> {

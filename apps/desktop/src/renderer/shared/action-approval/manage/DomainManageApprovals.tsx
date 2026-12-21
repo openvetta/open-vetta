@@ -54,6 +54,9 @@ import {
 	SkillsInstallFromMarketApproval,
 	SkillsSetEnabledApproval,
 	SkillsUninstallApproval,
+	SwarmSkillCreateApproval,
+	SwarmSkillDeleteApproval,
+	SwarmSkillUpdateApproval,
 } from "./skills";
 import { StorageCleanApproval } from "./storage";
 import {
@@ -90,6 +93,9 @@ export function DomainManageApprovals(): JSX.Element {
 			<SkillsSetEnabledApproval />
 			<SkillsUninstallApproval />
 			<SkillsInstallFromMarketApproval />
+			<SwarmSkillCreateApproval />
+			<SwarmSkillUpdateApproval />
+			<SwarmSkillDeleteApproval />
 
 			<ProjectsCreateApproval />
 			<ProjectsOpenApproval />

@@ -292,6 +292,33 @@
 				}
 			}
 		},
+		"swarmSkills": {
+			"loading": "正在读取技能文件…",
+			"previewFailed": "无法预览这次写入：{{message}}",
+			"notFound": "找不到蜂巢技能 /{{name}}。",
+			"netChange": "净变化 {{net}} 行",
+			"ops": {
+				"create": {
+					"title": "新建蜂巢技能",
+					"summary": "确认后会把下面这份 SKILL.md 写入你的技能目录。蜂巢技能只能由你用 / 调用。",
+					"confirm": "确认新建",
+					"badge": "蜂巢技能"
+				},
+				"update": {
+					"title": "修改蜂巢技能",
+					"summary": "确认后按下面的差异改写这份技能。",
+					"confirm": "确认修改",
+					"badge": "蜂巢技能"
+				},
+				"delete": {
+					"title": "删除蜂巢技能",
+					"summary": "确认后这份蜂巢技能会从技能目录移除。",
+					"confirm": "确认删除",
+					"badge": "删除",
+					"warning": "删除后技能文件会被移除，无法撤销。"
+				}
+			}
+		},
 		"projects": {
 			"ops": {
 				"create": {

@@ -21,11 +21,12 @@ export type SwarmSkillWriteRequest =
 	| ({ operation: "create" } & SwarmSkillCreateInput)
 	| ({ operation: "update" } & SwarmSkillUpdateInput);
 
-/** 写入前后的完整 SKILL.md；新建时 before 为 null。 */
+/** 写入前后的完整 SKILL.md；新建时 before 为 null。color 是写入后的色板序号（没给时按名字推出）。 */
 export interface SwarmSkillWritePreview {
 	name: string;
 	before: string | null;
 	after: string;
+	color: number;
 }
 
 export type SkillProvenance =

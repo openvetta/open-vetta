@@ -114,9 +114,17 @@ describe("swarm skill service", () => {
 		expect(listed.find((skill) => skill.name === "parallel-research")?.swarm).toEqual({ color: 5 });
 	});
 
-	it("picks a stable palette color when none is given", async () => {
-		const created = await service.createSwarmSkill({ name: "relay", description: "Relay", body: "Go." });
+	it("picks a stable palette color when none is given, and the approval preview shows the same file", async () => {
+		const draft = { name: "relay", description: "Relay", body: "Go." };
+		const preview = await service.previewSwarmSkillWrite({ operation: "create", ...draft });
+		const created = await service.createSwarmSkill(draft);
 
+		expect(preview).toEqual({
+			name: "relay",
+			before: null,
+			after: readFileSync(skillFile("relay"), "utf-8"),
+			color: created.color,
+		});
 		expect((await service.readSwarmSkill("relay"))?.color).toBe(created.color);
 		expect(readFileSync(skillFile("relay"), "utf-8")).toContain(`vetta-swarm: "${created.color}"`);
 	});
@@ -155,7 +163,12 @@ describe("swarm skill service", () => {
 		await service.updateSwarmSkill("relay", { body: "New body." });
 
 		const written = readFileSync(skillFile("relay"), "utf-8");
-		expect(preview).toEqual({ name: "relay", before: expect.stringContaining("Old body."), after: written });
+		expect(preview).toEqual({
+			name: "relay",
+			before: expect.stringContaining("Old body."),
+			after: written,
+			color: 2,
+		});
 		expect(written).toBe(
 			[
 				"---",
