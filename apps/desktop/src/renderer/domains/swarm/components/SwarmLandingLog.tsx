@@ -7,17 +7,26 @@ import { useTranslation } from "react-i18next";
 export interface SwarmLandingLogProps {
 	readonly landings: readonly Landing[];
 	readonly busy: boolean;
+	/** A swarm that has ended is only looked at: nothing can be undone or restored, and the log starts open. */
+	readonly readOnly: boolean;
 	readonly onUndo: (landingId: string) => void;
 	readonly onRestore: (landingId: string) => void;
 }
 
 /**
- * Every landing and discard of this swarm, newest first. A landing can be undone, a discard restored;
- * a landing no verifier spoke about is marked, never blocked.
+ * Every landing and discard of this swarm, newest first. While the swarm runs a landing can be undone and
+ * a discard restored; once it has ended the log only records them. A landing no verifier spoke about is
+ * marked, never blocked.
  */
-export function SwarmLandingLog({ landings, busy, onUndo, onRestore }: SwarmLandingLogProps): JSX.Element | null {
+export function SwarmLandingLog({
+	landings,
+	busy,
+	readOnly,
+	onUndo,
+	onRestore,
+}: SwarmLandingLogProps): JSX.Element | null {
 	const { t } = useTranslation("swarm");
-	const [open, setOpen] = useState(false);
+	const [open, setOpen] = useState(readOnly);
 	if (landings.length === 0) return null;
 	const newestFirst = [...landings].sort((a, b) => b.at - a.at);
 	return (
@@ -56,7 +65,13 @@ export function SwarmLandingLog({ landings, busy, onUndo, onRestore }: SwarmLand
 								<span className="min-w-0 truncate">{t("landingLog.discarded")}</span>
 							)}
 							<span className="ml-auto shrink-0">
-								<LandingAction landing={landing} busy={busy} onUndo={onUndo} onRestore={onRestore} />
+								<LandingAction
+									landing={landing}
+									busy={busy}
+									readOnly={readOnly}
+									onUndo={onUndo}
+									onRestore={onRestore}
+								/>
 							</span>
 						</li>
 					))}
@@ -69,12 +84,14 @@ export function SwarmLandingLog({ landings, busy, onUndo, onRestore }: SwarmLand
 function LandingAction({
 	landing,
 	busy,
+	readOnly,
 	onUndo,
 	onRestore,
-}: { readonly landing: Landing } & Omit<SwarmLandingLogProps, "landings">): JSX.Element {
+}: { readonly landing: Landing } & Omit<SwarmLandingLogProps, "landings">): JSX.Element | null {
 	const { t } = useTranslation("swarm");
 	const done = landing.kind === "landed" ? landing.status === "undone" : landing.status === "restored";
 	if (done) return <span>{landing.kind === "landed" ? t("landingLog.undone") : t("landingLog.restored")}</span>;
+	if (readOnly) return null;
 	return (
 		<button
 			type="button"

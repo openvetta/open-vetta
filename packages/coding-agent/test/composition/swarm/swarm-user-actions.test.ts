@@ -367,6 +367,7 @@ describe("an ended swarm", () => {
 		expect(second?.swarmId).not.toBe(first?.swarmId);
 		expect(second?.members.map(({ name }) => name)).toEqual(["beta"]);
 		expect(second?.earlierSwarms.map(({ swarmId }) => swarmId)).toEqual([first?.swarmId]);
+		expect(second?.earlierSwarms[0]?.startedAt).toBe(first?.startedAt);
 
 		const record = await harness.session.invokeExtension(CODING_AGENT_SWARM_READ_EARLIER, {
 			swarmId: first?.swarmId ?? "",

@@ -34,6 +34,7 @@ export function createSwarmLabels(t: SwarmT): SwarmLabels {
 		viewHive: t("view.hive"),
 		summary: (workers, busy, cost) => t("summary.active", { workers, busy, cost }),
 		summaryPaused: (workers) => t("summary.paused", { workers }),
+		summaryEnded: (workers, cost) => t("summary.ended", { workers, cost }),
 		retiredGroup: (count) => t("retiredGroup", { count }),
 		intent: { question: t("intent.question"), reply: t("intent.reply"), inform: t("intent.inform") },
 		waitingDetail: (what, minutes) => t("waitingDetail", { what, minutes }),

@@ -36,6 +36,7 @@ export function swarmView(
 	return {
 		swarmId: "swarm-1" as CodingAgentSwarmView["swarmId"],
 		originToolCallId: "spawn-1",
+		startedAt: 1_000,
 		phase,
 		coordinator: { kind: "idle" },
 		members,

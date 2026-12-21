@@ -2,6 +2,7 @@ import {
 	CODING_AGENT_SWARM_BOARD_PAGE,
 	CODING_AGENT_SWARM_DIRECT_MESSAGE,
 	CODING_AGENT_SWARM_END,
+	CODING_AGENT_SWARM_READ_EARLIER,
 	CODING_AGENT_SWARM_READ_VIEW,
 	CODING_AGENT_SWARM_RESTORE_DISCARD,
 	CODING_AGENT_SWARM_RESUME_AFTER_RESTART,
@@ -135,6 +136,15 @@ export function registerSessionSwarmIpc(getRuntime: () => SwarmRuntime): () => v
 			posts: [],
 			hasMore: false,
 		}),
+	);
+
+	ipcMain.handle(SWARM_IPC_CHANNELS.READ_EARLIER, (_event, sessionId: unknown, swarmId: unknown) =>
+		invoke(
+			sessionIdOf(sessionId),
+			CODING_AGENT_SWARM_READ_EARLIER,
+			{ swarmId: boundedString(swarmId, "swarmId", MAX_ID_CHARS) },
+			null,
+		),
 	);
 
 	ipcMain.handle(SWARM_IPC_CHANNELS.DIRECT_MESSAGE, (_event, sessionId: unknown, worker: unknown, text: unknown) => {

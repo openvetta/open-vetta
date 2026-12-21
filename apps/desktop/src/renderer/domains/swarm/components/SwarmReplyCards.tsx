@@ -1,7 +1,7 @@
 import { RendererMarkdownContent } from "@shared/components/RendererMarkdownContent";
 import { useNavigate } from "@tanstack/react-router";
 import { activeSessionAtom } from "@shared/store/atoms";
-import { useSwarmSession } from "@shared/store/swarm-atoms";
+import { isSwarmLive, useSwarmSession } from "@shared/store/swarm-atoms";
 import { SwarmWorkerReplyCardView, type SwarmWorkerReplyCardLabels } from "@vetta-org/theme-ui/swarm";
 import { useAtomValue } from "jotai";
 import { useMemo } from "react";
@@ -25,7 +25,8 @@ export function SwarmReplyCards(): JSX.Element | null {
 		() => ({ ...replied, title: (name) => t("reply.pendingTitle", { name }) }),
 		[replied, t],
 	);
-	const members = state.view?.members;
+	// They are for the swarm that is running: once it has ended there is nobody left to answer.
+	const members = isSwarmLive(state.view) ? state.view.members : undefined;
 	if (!members || exchanges.length === 0) return null;
 	const openWorker = (name: string) => {
 		const file = members.find((member) => member.name === name)?.sessionFile;

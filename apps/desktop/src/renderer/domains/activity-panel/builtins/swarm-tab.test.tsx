@@ -5,7 +5,7 @@ import { swarmPanelModeAtom } from "@domains/swarm/swarm-hooks";
 import { activityPanelOpenAtom } from "@shared/store/atoms";
 import { EMPTY_SWARM_SESSION, swarmSessionAtom } from "@shared/store/swarm-atoms";
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
-import type { CodingAgentSwarmView } from "@vetta/coding-agent/session-extensions";
+import type { CodingAgentEarlierSwarmRecord, CodingAgentSwarmView } from "@vetta/coding-agent/session-extensions";
 import { getDefaultStore } from "jotai";
 import { type ReactNode, Suspense } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -25,6 +25,7 @@ const { swarmTabDefinition } = await import("./swarm-tab.js");
 const store = getDefaultStore();
 const swarm = {
 	readBoardPage: vi.fn(async () => ({ posts: [], hasMore: false })),
+	readEarlier: vi.fn(async () => null as CodingAgentEarlierSwarmRecord | null),
 	directMessage: vi.fn(),
 	end: vi.fn(),
 	resumeAfterRestart: vi.fn(),
@@ -61,10 +62,17 @@ const RUNNING = swarmView({
 	] as unknown as CodingAgentSwarmView["landings"],
 });
 
+/** The same swarm after the user ended it: everyone retired, the landings left as they were. */
+const ENDED: CodingAgentSwarmView = {
+	...RUNNING,
+	phase: { kind: "ended", at: 9 },
+	members: RUNNING.members.map((member) => ({ ...member, state: { kind: "retired" }, unlandedFileCount: 0 })),
+};
+
 async function renderPanel() {
 	const Tab = swarmTabDefinition.component;
 	const result = render(<Tab />, { wrapper });
-	await screen.findByRole("list");
+	await screen.findAllByRole("list");
 	return result;
 }
 
@@ -96,12 +104,16 @@ describe("activity panel swarm tab", () => {
 		vi.restoreAllMocks();
 	});
 
-	it("appears while the session runs a swarm, badges its busy workers, and leaves when it ends", () => {
+	it("appears while the session runs a swarm, badges its busy workers, and stays marked as ended afterwards", () => {
 		const meta = renderHook(() => swarmTabDefinition.useMeta(), { wrapper });
 		expect(meta.result.current).toBeNull();
 
 		showSwarm(RUNNING);
 		expect(meta.result.current).toMatchObject({ label: "tab", badge: 1 });
+
+		showSwarm(ENDED);
+		expect(meta.result.current).toMatchObject({ label: "tabEnded" });
+		expect(meta.result.current?.badge).toBeUndefined();
 
 		showSwarm(null);
 		expect(meta.result.current).toBeNull();
@@ -157,6 +169,48 @@ describe("activity panel swarm tab", () => {
 		await waitFor(() => expect(swarm.undoLanding.mock.calls).toEqual([["runtime-1", "l1"]]));
 		fireEvent.click(screen.getByRole("button", { name: "landingLog.restore" }));
 		await waitFor(() => expect(swarm.restoreDiscard.mock.calls).toEqual([["runtime-1", "l2"]]));
+	});
+
+	it("reviews an ended swarm read-only: board, spend and landing log stay, the actions go", async () => {
+		showSwarm(ENDED, [modelPost(1, "coordinator", ["api"], "question", "start on the API")]);
+		await renderPanel();
+		expect(screen.getByText("start on the API")).toBeTruthy();
+		expect(document.querySelector("[data-swarm-summary]")?.textContent).toContain("summary.ended");
+		expect(document.querySelector("[data-swarm-summary]")?.textContent).toContain("$0.42");
+		expect(screen.queryByRole("button", { name: "endSwarm" })).toBeNull();
+		// Every worker is listed, retired, without opening the group first.
+		expect(document.querySelector('[data-worker="api"]')?.getAttribute("data-state")).toBe("retired");
+		expect(document.querySelector('[data-worker="ui"]')?.getAttribute("data-state")).toBe("retired");
+		// The landing log is open and has no undo or restore.
+		expect(screen.getByText("landingLog.unverified")).toBeTruthy();
+		expect(screen.queryByRole("button", { name: "landingLog.undo" })).toBeNull();
+		expect(screen.queryByRole("button", { name: "landingLog.restore" })).toBeNull();
+	});
+
+	it("switches to an earlier swarm of the session and back to the latest", async () => {
+		const earlier = swarmView({
+			swarmId: "swarm-0",
+			phase: { kind: "ended", at: 5 },
+			costTotal: 0.1,
+			members: [swarmMember("old-bee", { state: { kind: "retired" } })],
+		});
+		swarm.readEarlier.mockResolvedValueOnce({ view: earlier, posts: [] });
+		showSwarm({ ...ENDED, earlierSwarms: [{ swarmId: "swarm-0", startedAt: 1, endedAt: 5 }] });
+		await renderPanel();
+		expect(document.querySelector('[data-worker="old-bee"]')).toBeNull();
+
+		fireEvent.change(screen.getByRole("combobox", { name: "switcher.label" }), { target: { value: "swarm-0" } });
+		await waitFor(() => expect(document.querySelector('[data-worker="old-bee"]')).not.toBeNull());
+		expect(document.querySelector('[data-worker="api"]')).toBeNull();
+
+		fireEvent.change(screen.getByRole("combobox", { name: "switcher.label" }), { target: { value: "swarm-1" } });
+		await waitFor(() => expect(document.querySelector('[data-worker="api"]')).not.toBeNull());
+	});
+
+	it("offers no switcher while the session has run only one swarm", async () => {
+		showSwarm(ENDED);
+		await renderPanel();
+		expect(screen.queryByRole("combobox")).toBeNull();
 	});
 
 	it("freezes the bees while the activity panel is closed", async () => {

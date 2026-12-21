@@ -144,7 +144,7 @@ describe("swarm in the conversation timeline", () => {
 		expect(screen.getByText("card.excludesExternal")).toBeTruthy();
 	});
 
-	it("shows no card under later spawn calls or once the swarm has ended", () => {
+	it("shows no card under later spawn calls", () => {
 		showSwarm(VIEW);
 		const later = renderCall(spawnCall(["db"]));
 		expect(screen.queryByRole("button", { name: "card.open" })).toBeNull();
@@ -154,6 +154,27 @@ describe("swarm in the conversation timeline", () => {
 		expect(screen.getByRole("button", { name: "card.open" })).toBeTruthy();
 		showSwarm(null);
 		expect(screen.queryByRole("button", { name: "card.open" })).toBeNull();
+	});
+
+	it("keeps the card after the swarm has ended, as a summary that still opens the swarm panel", () => {
+		showSwarm({
+			...VIEW,
+			phase: { kind: "ended", at: 2_000 },
+			members: VIEW.members.map((member) => ({ ...member, state: { kind: "retired" }, unlandedFileCount: 0 })),
+		} as CodingAgentSwarmView);
+		renderCall(spawnCall(["api", "ui"]));
+		expect(screen.getByText(/summary\.ended/)).toBeTruthy();
+		fireEvent.click(screen.getByRole("button", { name: "card.open" }));
+		expect(store.get(activityPanelOpenAtom)).toBe(true);
+	});
+
+	it("shows no reply cards once the swarm has ended", () => {
+		showSwarm({ ...VIEW, phase: { kind: "ended", at: 2_000 } }, [
+			directivePost(1, "api", "check the migration"),
+			autoReply(2, "api", ["user"], "The migration is safe."),
+		]);
+		const { container } = render(<SwarmReplyCards />);
+		expect(container.textContent).toBe("");
 	});
 
 	it("shows a worker's answer to the user as an @worker reply card, and nothing for replies to the coordinator", () => {

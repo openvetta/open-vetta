@@ -11,6 +11,7 @@ export const SWARM_CARD_MAX_BEES = 8;
 
 /** 「3 个在忙 · 1 个受阻 · 2 处未落地 · $1.27」; zero counts are left out, the cost never is. */
 export function swarmCardSummary(model: SwarmViewModel, labels: SwarmLabels): string {
+	if (model.ended) return labels.summaryEnded(model.workers.length, formatSwarmCost(model.totalCostUsd));
 	const counts = swarmCounts(model.workers);
 	const parts: string[] = [];
 	if (model.paused) parts.push(labels.state.paused);

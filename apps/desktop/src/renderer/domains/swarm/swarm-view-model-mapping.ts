@@ -121,6 +121,7 @@ export function toSwarmViewModel(state: SwarmSessionState, context: SwarmMapping
 		coordinator: { state: view.coordinator.kind === "working" ? "thinking" : "standby" },
 		workers: view.members.map((member) => swarmWorkerView(member, context)),
 		paused: view.phase.kind === "paused",
+		ended: view.phase.kind === "ended",
 		totalCostUsd: view.costTotal,
 		excludesExternalCost: view.mayExcludeExternalCost,
 		posts: state.posts.flatMap((post) => swarmPostView(post) ?? []),

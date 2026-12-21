@@ -34,7 +34,7 @@ export function useSwarmSession(sessionId: string | null | undefined): SwarmSess
 	return useAtomValue(sessionId ? swarmSessionAtom(sessionId) : noSessionAtom);
 }
 
-/** Workers can be messaged, panels shown: there is a swarm and it has not ended. */
+/** Workers can be messaged and stopped: there is a swarm and it has not ended. An ended one is only for review. */
 export const isSwarmLive = (view: CodingAgentSwarmView | null): view is CodingAgentSwarmView =>
 	view !== null && view.phase.kind !== "ended";
 

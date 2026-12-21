@@ -4,7 +4,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SwarmBoardView } from "./SwarmBoardView";
-import { TEST_SWARM_LABELS as labels, prototypeSwarm } from "./swarm-fixtures.test-support";
+import { TEST_SWARM_LABELS as labels, endedSwarm, prototypeSwarm } from "./swarm-fixtures.test-support";
 import type { SwarmPostView, SwarmViewModel } from "./swarm-view-model";
 
 let host: HTMLDivElement;
@@ -151,5 +151,27 @@ describe("SwarmBoardView posts", () => {
 			posts: [...model.posts, { kind: "message", seq: 45, from: "api", to: [], intent: "inform", text: "ok" }],
 		});
 		expect(host.querySelector("[data-new-posts]")).toBeNull();
+	});
+});
+
+describe("SwarmBoardView of a finished swarm", () => {
+	it("lists every worker as retired without making the reader open the group", () => {
+		render(endedSwarm());
+		const rows = [...host.querySelectorAll<HTMLElement>("[data-worker]")];
+		expect(rows.map((row) => row.dataset.worker)).toEqual([
+			"frontend",
+			"api",
+			"parser",
+			"docs",
+			"verifier",
+			"migrate",
+			"scout",
+		]);
+		expect(rows.every((row) => row.dataset.state === "retired")).toBe(true);
+	});
+
+	it("keeps the retired group closed while the swarm runs", () => {
+		render(prototypeSwarm());
+		expect(host.querySelector('[data-worker="scout"]')).toBeNull();
 	});
 });

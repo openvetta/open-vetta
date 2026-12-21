@@ -39,6 +39,7 @@ export function SwarmBoardView({ model, labels, onOpenWorker, className }: Swarm
 			<SwarmRosterView
 				workers={model.workers}
 				paused={model.paused}
+				ended={model.ended}
 				labels={labels}
 				onOpenWorker={onOpenWorker}
 			/>
@@ -50,16 +51,19 @@ export function SwarmBoardView({ model, labels, onOpenWorker, className }: Swarm
 function SwarmRosterView({
 	workers,
 	paused,
+	ended,
 	labels,
 	onOpenWorker,
 }: {
 	readonly workers: readonly SwarmWorkerView[];
 	readonly paused: boolean;
+	/** An ended swarm has nobody active: the retired group starts open so the roster is not empty. */
+	readonly ended: boolean;
 	readonly labels: SwarmLabels;
 	readonly onOpenWorker: (id: SwarmMemberId) => void;
 }): JSX.Element {
 	const roster = useMemo(() => swarmRoster(workers), [workers]);
-	const [retiredOpen, setRetiredOpen] = useState(false);
+	const [retiredOpen, setRetiredOpen] = useState(ended);
 	return (
 		<div role="list" className="flex max-h-[45%] shrink-0 flex-col gap-0.5 overflow-y-auto px-2.5 pt-1 pb-2.5">
 			{roster.active.map((worker) => (

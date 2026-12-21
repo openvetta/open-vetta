@@ -19,6 +19,7 @@ export const TEST_SWARM_LABELS: SwarmLabels = {
 	viewHive: "Hive",
 	summary: (workers, busy, cost) => `${workers} workers · ${busy} busy · ${cost}`,
 	summaryPaused: (workers) => `Paused · ${workers} workers · all changes kept`,
+	summaryEnded: (workers, cost) => `Ended · ${workers} workers · ${cost}`,
 	retiredGroup: (count) => `Retired (${count})`,
 	intent: { question: "Asked", reply: "Replied", inform: "FYI" },
 	waitingDetail: (what, minutes) => `${what} · ${minutes} min`,
@@ -75,6 +76,16 @@ export function worker(
 	};
 }
 
+/** The prototype's cast after the swarm ended: everyone retired, spend and todo progress as they were left. */
+export function endedSwarm(): SwarmViewModel {
+	const cast = prototypeSwarm();
+	return {
+		...cast,
+		ended: true,
+		workers: cast.workers.map((entry) => ({ ...entry, status: { kind: "retired" }, unlandedFiles: 0 })),
+	};
+}
+
 /** The prototype's cast: one worker in each state. */
 export function prototypeSwarm(overrides: Partial<SwarmViewModel> = {}): SwarmViewModel {
 	return {
@@ -99,6 +110,7 @@ export function prototypeSwarm(overrides: Partial<SwarmViewModel> = {}): SwarmVi
 			worker("scout", 6, { kind: "retired" }, { kind: "readonly", todo: { done: 2, total: 2 }, costUsd: 0.05 }),
 		],
 		paused: false,
+		ended: false,
 		totalCostUsd: 1.27,
 		excludesExternalCost: false,
 		posts: [

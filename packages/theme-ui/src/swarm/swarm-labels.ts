@@ -20,6 +20,8 @@ export interface SwarmLabels {
 	readonly summary: (workers: number, busy: number, cost: string) => string;
 	/** 「已暂停 · N 个工蜂 · 改动都还在」 */
 	readonly summaryPaused: (workers: number) => string;
+	/** 「已结束 · N 个工蜂 · $1.27」 */
+	readonly summaryEnded: (workers: number, cost: string) => string;
 	readonly retiredGroup: (count: number) => string;
 	readonly intent: Readonly<Record<SwarmPostIntent, string>>;
 	readonly waitingDetail: (what: string, minutes: number) => string;

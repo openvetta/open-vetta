@@ -52,6 +52,7 @@ export function projectSwarmView(
 	return {
 		swarmId: swarm.id,
 		originToolCallId: swarm.originToolCallId,
+		startedAt: swarm.startedAt,
 		phase: swarm.phase,
 		coordinator: swarm.coordinator,
 		members,

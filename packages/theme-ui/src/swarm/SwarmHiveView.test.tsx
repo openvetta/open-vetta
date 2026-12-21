@@ -4,7 +4,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SWARM_BUBBLE_MS, SwarmHiveView } from "./SwarmHiveView";
-import { TEST_SWARM_LABELS as labels, prototypeSwarm, worker } from "./swarm-fixtures.test-support";
+import { TEST_SWARM_LABELS as labels, endedSwarm, prototypeSwarm, worker } from "./swarm-fixtures.test-support";
 import type { SwarmPostView, SwarmViewModel } from "./swarm-view-model";
 
 let host: HTMLDivElement;
@@ -54,6 +54,14 @@ const message = (seq: number, from: string, text: string, to: string[] = []): Sw
 });
 
 describe("SwarmHiveView cells", () => {
+	it("keeps every worker of a finished swarm in its cell, grey and still", () => {
+		render(endedSwarm());
+		for (const id of ["frontend", "api", "parser", "scout"]) {
+			expect(cell(id)?.getAttribute("aria-label")).toBe(`@${id}, Retired`);
+			expect(cell(id)?.getAttribute("data-border")).toBe("none");
+		}
+	});
+
 	it("puts the coordinator in the middle and leaves a retired worker's cell empty", () => {
 		render(prototypeSwarm());
 		expect(cell("coordinator")?.textContent).toContain("Coordinator");

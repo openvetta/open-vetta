@@ -64,7 +64,7 @@ function calloutsOf(post: Post, view: CodingAgentSwarmView | null): SwarmCallout
 		}));
 }
 
-/** A new view replaces the old one; an ended swarm (null) or a new swarm starts from nothing. */
+/** A new view replaces the old one; no swarm (null) or a new swarm starts from nothing. An ended swarm keeps its board. */
 export function applySwarmView(state: SwarmSessionState, view: CodingAgentSwarmView | null): SwarmSessionState {
 	if (view === null) return EMPTY_SWARM_SESSION;
 	const sameSwarm = state.view?.swarmId === view.swarmId;

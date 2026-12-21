@@ -184,7 +184,8 @@ export function SwarmHiveView({
 			},
 		];
 		for (const worker of model.workers) {
-			if (worker.status.kind === "retired") continue;
+			// A retired worker leaves an empty cell, except in a finished swarm, where it stays as a grey bee.
+			if (worker.status.kind === "retired" && !model.ended) continue;
 			list.push({
 				id: worker.id,
 				coord: hiveCell(worker.dispatchIndex),
@@ -194,7 +195,7 @@ export function SwarmHiveView({
 			});
 		}
 		return list;
-	}, [model.coordinator, model.paused, model.workers]);
+	}, [model.coordinator, model.ended, model.paused, model.workers]);
 	const byId = useMemo(() => new Map(members.map((member) => [member.id, member])), [members]);
 
 	// Fit two rings (the default 16 workers) from the start, so the hive does not rescale as it fills.

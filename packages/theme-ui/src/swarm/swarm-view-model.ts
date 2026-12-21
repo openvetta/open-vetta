@@ -98,6 +98,8 @@ export interface SwarmViewModel {
 	readonly workers: readonly SwarmWorkerView[];
 	/** Swarm-wide pause: stop, app restart or the spending limit. */
 	readonly paused: boolean;
+	/** The swarm is over and is shown for review: its workers sit in their final state and nothing runs. */
+	readonly ended: boolean;
 	readonly totalCostUsd: number;
 	/** Some workers ran external agents whose spend Vetta cannot see. */
 	readonly excludesExternalCost: boolean;

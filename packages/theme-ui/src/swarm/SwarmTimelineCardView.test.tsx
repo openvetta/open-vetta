@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SwarmPanelView } from "./SwarmPanelView";
 import { SwarmTimelineCardView } from "./SwarmTimelineCardView";
 import { SwarmWorkerReplyCardView } from "./SwarmWorkerReplyCardView";
-import { TEST_SWARM_LABELS as labels, prototypeSwarm, worker } from "./swarm-fixtures.test-support";
+import { TEST_SWARM_LABELS as labels, endedSwarm, prototypeSwarm, worker } from "./swarm-fixtures.test-support";
 
 let host: HTMLDivElement;
 let root: Root;
@@ -41,6 +41,14 @@ describe("SwarmTimelineCardView", () => {
 		const names = [...host.querySelectorAll("[role=img]")].map((bee) => bee.getAttribute("aria-label")?.split(",")[0]);
 		expect(names).toEqual(["@frontend", "@docs", "@api", "@migrate", "@verifier", "@parser", "@scout"]);
 		expect(host.querySelector("[data-card-summary]")?.textContent).toBe("3 busy · 1 blocked · 1 not landed · $1.27");
+		act(() => host.querySelector("button")!.click());
+		expect(opened).toBe(1);
+	});
+
+	it("reads as an ended swarm with its final spend, and still opens the panel", () => {
+		let opened = 0;
+		act(() => root.render(<SwarmTimelineCardView model={endedSwarm()} labels={labels} onOpen={() => opened++} />));
+		expect(host.querySelector("[data-card-summary]")?.textContent).toBe("Ended · 7 workers · $1.27");
 		act(() => host.querySelector("button")!.click());
 		expect(opened).toBe(1);
 	});

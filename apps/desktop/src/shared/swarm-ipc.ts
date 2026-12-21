@@ -1,9 +1,14 @@
-import type { CodingAgentSwarmActionResult, CodingAgentSwarmEndChoice } from "@vetta/coding-agent/session-extensions";
+import type {
+	CodingAgentEarlierSwarmRecord,
+	CodingAgentSwarmActionResult,
+	CodingAgentSwarmEndChoice,
+} from "@vetta/coding-agent/session-extensions";
 import type { BoardQuery, Post } from "@vetta/runtime-swarm";
 
 /** Swarm user actions on a coordinator session. The swarm view and post increments arrive as session events. */
 export const SWARM_IPC_CHANNELS = {
 	BOARD_PAGE: "vetta:session:swarm-board-page",
+	READ_EARLIER: "vetta:session:swarm-read-earlier",
 	DIRECT_MESSAGE: "vetta:session:swarm-direct-message",
 	END: "vetta:session:swarm-end",
 	RESUME_AFTER_RESTART: "vetta:session:swarm-resume-after-restart",
@@ -25,6 +30,8 @@ export type SwarmEndResult =
 
 export interface DesktopSwarmApi {
 	readBoardPage(sessionId: string, query: BoardQuery): Promise<SwarmBoardPage>;
+	/** An earlier swarm of this session, read back whole; null when the session has no such swarm. */
+	readEarlier(sessionId: string, swarmId: string): Promise<CodingAgentEarlierSwarmRecord | null>;
 	/** The user's `@worker` message; it goes to that worker only, never to the coordinator. */
 	directMessage(sessionId: string, worker: string, text: string): Promise<CodingAgentSwarmActionResult>;
 	end(sessionId: string, choice?: CodingAgentSwarmEndChoice): Promise<SwarmEndResult>;

@@ -15,21 +15,59 @@ export const swarmPanelModeAtom = atomWithStorage<SwarmPanelMode>("vetta-swarm-p
 	getOnInit: true,
 });
 
-/** The first of these sessions that runs a swarm; a conversation's activity panel has one session. */
-export function useLiveSwarmSessionId(sessionIds: readonly string[]): string | null {
+/**
+ * The first of these sessions that has run a swarm, one still running ahead of one that has ended; a
+ * conversation's activity panel has one session. An ended swarm stays for review.
+ */
+export function useSwarmSessionId(sessionIds: readonly string[]): string | null {
 	const key = sessionIds.join("\u0000");
-	const liveAtom = useMemo(() => {
+	const sessionAtom = useMemo(() => {
 		const ids = key ? key.split("\u0000") : [];
-		return atom((get) => ids.find((id) => isSwarmLive(get(swarmSessionAtom(id)).view)) ?? null);
+		return atom((get) => {
+			const views = ids.map((id) => ({ id, view: get(swarmSessionAtom(id)).view }));
+			return (views.find(({ view }) => isSwarmLive(view)) ?? views.find(({ view }) => view !== null))?.id ?? null;
+		});
 	}, [key]);
-	return useAtomValue(liveAtom);
+	return useAtomValue(sessionAtom);
 }
 
-/** Busy workers of the live swarm among these sessions, for the tab badge; null when none runs a swarm. */
-export function useSwarmLiveBusyCount(sessionIds: readonly string[]): number | null {
-	const view = useSwarmSession(useLiveSwarmSessionId(sessionIds)).view;
-	if (!isSwarmLive(view)) return null;
-	return view.members.filter((member) => member.state.kind === "working" || member.state.kind === "waiting").length;
+export interface SwarmTabState {
+	readonly ended: boolean;
+	/** Workers still working or waiting; 0 once the swarm has ended. */
+	readonly busy: number;
+}
+
+/** What the tab shows about the swarm of these sessions; null when none of them has run one. */
+export function useSwarmTabState(sessionIds: readonly string[]): SwarmTabState | null {
+	const view = useSwarmSession(useSwarmSessionId(sessionIds)).view;
+	if (!view) return null;
+	if (!isSwarmLive(view)) return { ended: true, busy: 0 };
+	const busy = view.members.filter((member) => member.state.kind === "working" || member.state.kind === "waiting");
+	return { ended: false, busy: busy.length };
+}
+
+/**
+ * An earlier swarm of this session, read once from the session when the user picks it. Null while it
+ * loads or when `swarmId` is null; the latest swarm is the session's own state, not read from here.
+ */
+export function useEarlierSwarm(sessionId: string | null, swarmId: string | null): SwarmSessionState | null {
+	const [loaded, setLoaded] = useState<{ readonly key: string; readonly state: SwarmSessionState } | null>(null);
+	const key = sessionId && swarmId ? `${sessionId}\u0000${swarmId}` : null;
+	useEffect(() => {
+		if (!sessionId || !swarmId || !key) return;
+		let cancelled = false;
+		void window.vetta.session.swarm
+			.readEarlier(sessionId, swarmId)
+			.then((record) => {
+				if (!cancelled && record)
+					setLoaded({ key, state: { view: record.view, posts: record.posts, callouts: [] } });
+			})
+			.catch((error: unknown) => console.warn("[swarm] reading an earlier swarm failed", error));
+		return () => {
+			cancelled = true;
+		};
+	}, [key, sessionId, swarmId]);
+	return loaded && loaded.key === key ? loaded.state : null;
 }
 
 const isWindowActive = () => document.visibilityState === "visible" && document.hasFocus();

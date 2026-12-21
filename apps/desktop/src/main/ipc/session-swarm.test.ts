@@ -1,6 +1,7 @@
 import {
 	CODING_AGENT_SWARM_BOARD_PAGE,
 	CODING_AGENT_SWARM_DIRECT_MESSAGE,
+	CODING_AGENT_SWARM_READ_EARLIER,
 	CODING_AGENT_SWARM_READ_VIEW,
 	CODING_AGENT_SWARM_RESTORE_DISCARD,
 	CODING_AGENT_SWARM_RESUME_AFTER_RESTART,
@@ -25,6 +26,7 @@ vi.mock("electron", () => ({
 const VIEW: CodingAgentSwarmView = {
 	swarmId: "swarm-1",
 	originToolCallId: "spawn-1",
+	startedAt: 1_000,
 	phase: { kind: "running" },
 	coordinator: { kind: "idle" },
 	members: [],
@@ -77,6 +79,14 @@ describe("swarm session IPC", () => {
 		registerSessionSwarmIpc(() => runtime as never);
 		expect(() => call(SWARM_IPC_CHANNELS.BOARD_PAGE, "s1", query)).toThrow(/Invalid swarm request/);
 		expect(runtime.calls).toEqual([]);
+	});
+
+	it("reads an earlier swarm by id, and refuses an empty one", async () => {
+		const runtime = fakeRuntime({ swarm: true });
+		registerSessionSwarmIpc(() => runtime as never);
+		await call(SWARM_IPC_CHANNELS.READ_EARLIER, "s1", "swarm-0");
+		expect(runtime.calls).toEqual([{ id: CODING_AGENT_SWARM_READ_EARLIER.id, input: { swarmId: "swarm-0" } }]);
+		expect(() => call(SWARM_IPC_CHANNELS.READ_EARLIER, "s1", "")).toThrow(/Invalid swarm request/);
 	});
 
 	it("sends a direct message to a worker named with or without @", async () => {

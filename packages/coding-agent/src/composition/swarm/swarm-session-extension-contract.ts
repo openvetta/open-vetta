@@ -56,6 +56,8 @@ export interface CodingAgentSwarmView {
 	readonly swarmId: string;
 	/** 派出第一个工蜂的工具调用 id；时间线把蜂群卡片挂在这次调用下。 */
 	readonly originToolCallId: string | null;
+	/** 蜂群开始的时间；界面用它给蜂群起名，在多个蜂群之间切换。 */
+	readonly startedAt: number;
 	readonly phase: SwarmPhase;
 	readonly coordinator: CoordinatorActivity;
 	/** 全部成员，含已退役，按派出顺序。 */

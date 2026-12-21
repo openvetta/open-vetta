@@ -24,7 +24,8 @@
 	},
 	"summary": {
 		"active": "{{workers}} workers · {{busy}} busy · {{cost}}",
-		"paused": "Paused · {{workers}} workers · all changes kept"
+		"paused": "Paused · {{workers}} workers · all changes kept",
+		"ended": "Ended · {{workers}} workers · {{cost}}"
 	},
 	"retiredGroup_one": "Retired ({{count}})",
 	"retiredGroup_other": "Retired ({{count}})",
@@ -127,6 +128,12 @@
 		}
 	},
 	"tab": "Swarm",
+	"tabEnded": "Swarm · ended",
+	"switcher": {
+		"label": "Swarm to review",
+		"latest": "Latest · {{time}}",
+		"earlier": "Earlier #{{index}} · {{time}}"
+	},
 	"browserProfile": "browser profile {{profileId}}",
 	"errors": {
 		"actionFailed": "The swarm action didn't finish",

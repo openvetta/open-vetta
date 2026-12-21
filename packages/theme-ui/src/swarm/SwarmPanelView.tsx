@@ -10,8 +10,12 @@ import { formatSwarmCost, type SwarmMemberId, type SwarmViewModel, swarmCounts }
 
 export type SwarmPanelMode = "board" | "hive";
 
-/** 「N 个工蜂 · M 个在忙 · $1.27」, or 「已暂停 · N 个工蜂 · 改动都还在」 while paused. */
+/**
+ * 「N 个工蜂 · M 个在忙 · $1.27」, 「已暂停 · N 个工蜂 · 改动都还在」 while paused, 「已结束 · N 个工蜂 · $1.27」
+ * once over (every worker has retired, so it counts them all).
+ */
 export function swarmSummaryLine(model: SwarmViewModel, labels: SwarmLabels): string {
+	if (model.ended) return labels.summaryEnded(model.workers.length, formatSwarmCost(model.totalCostUsd));
 	const counts = swarmCounts(model.workers);
 	return model.paused
 		? labels.summaryPaused(counts.workers)
