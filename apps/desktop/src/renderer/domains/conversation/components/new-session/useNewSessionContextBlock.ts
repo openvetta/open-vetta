@@ -43,8 +43,6 @@ export function useNewSessionContextBlock(input: UseNewSessionContextBlockInput)
 	const renderContext = useCallback(
 		(active: ActiveNewSessionContext): ReactNode => {
 			const context: PluginNewSessionContext = {
-				// 新会话页已没有可选的对话目标，恒为 null；字段留在插件合同里供旧插件解构。
-				target: null,
 				mentionedAbilities: { skills: active.mentionedSkills, mcpServers: active.mentionedMcpServers },
 				// 未授予 conversation.draft.read 就拿不到草稿，而不是拿到一份删节版。
 				draft: active.contribution.canReadDraft ? draft : "",

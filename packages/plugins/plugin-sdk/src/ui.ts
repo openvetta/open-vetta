@@ -611,27 +611,16 @@ export interface PluginNotifyOptions {
 /**
  * 新会话上下文区的激活条件。**只能写本插件自己的东西**——填别人的 id 一律不生效。
  *
- * 这条限制是故意的：否则插件 A 可以声明「只要用户选了 B 的智能体我就上屏」，把别人的
+ * 这条限制是故意的：否则插件 A 可以声明「只要用户提到 B 的技能我就上屏」，把别人的
  * 使用场景劫持过来。
  *
  * 各字段取并集：任意一条命中即激活。至少要声明一条——全空等于「任何新会话都上屏」，宿主拒掉。
  */
 export interface PluginNewSessionContextActivation {
-	/** 本插件在 manifest 里声明的智能体 id（不带 `plugin:` 前缀）。 */
-	agents?: readonly string[];
 	/** 本插件提供的 skill 名；用户在输入框里提到时命中。 */
 	skills?: readonly string[];
 	/** 本插件提供的 MCP server 名。 */
 	mcpServers?: readonly string[];
-}
-
-/** 用户在新会话页当前选中的对话目标。 */
-export interface PluginNewSessionTarget {
-	readonly kind: "agent";
-	/** Agent 档案 id。 */
-	readonly id: string;
-	/** 目标若由本插件贡献，这里给出 manifest 里的那个 id。 */
-	readonly contributedId?: string;
 }
 
 /**
@@ -639,7 +628,6 @@ export interface PluginNewSessionTarget {
  * 解构、不要假定它只有这些键。
  */
 export interface PluginNewSessionContext {
-	readonly target: PluginNewSessionTarget | null;
 	/** 输入框里提到的、属于本插件的能力。 */
 	readonly mentionedAbilities: {
 		readonly skills: readonly string[];

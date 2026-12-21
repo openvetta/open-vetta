@@ -258,48 +258,6 @@ export const PluginSkillPresentationSchema = Type.Object(
 	{ additionalProperties: false },
 );
 
-/** 角色 slug，格式与智能体 id 一致。 */
-export const PluginAgentRoleSchema = Type.String({ pattern: "^[a-z0-9][a-z0-9-]{0,63}$" });
-
-/** 插件贡献的智能体（blueprint）。人设、头像、职责都由插件提供，宿主只负责铺档案。 */
-export const PluginAgentProfileManifestSchema = Type.Object(
-	{
-		/** 插件内唯一；全局 id 由宿主拼成 `plugin:<pluginId>:<id>`。 */
-		id: Type.String({ pattern: "^[a-z0-9][a-z0-9-]{0,63}$" }),
-		/** 支持 `%key%` 占位，按插件 locales 解析。 */
-		name: NonWhitespaceStringSchema,
-		description: Type.Optional(Type.String({ maxLength: 2_000 })),
-		/** @ 提及用的短名；缺省用 `id`。 */
-		mentionHandle: Type.Optional(Type.String({ pattern: "^[a-z0-9][a-z0-9-]{0,63}$" })),
-		/** 插件包内的相对路径，指向头像图片。 */
-		avatar: Type.Optional(NonWhitespaceStringSchema),
-		/** 插件包内的相对路径，指向系统提示词 Markdown。与 `systemPrompt` 二选一。 */
-		systemPromptPath: Type.Optional(NonWhitespaceStringSchema),
-		systemPrompt: Type.Optional(Type.String({ maxLength: 64_000 })),
-		/**
-		 * `all`（默认）继承宿主全部已启用能力；`own` 只用本插件的能力。
-		 * 两种模式下本插件的能力都强制激活，用户关不掉。
-		 */
-		abilities: Type.Optional(Type.Union([Type.Literal("all"), Type.Literal("own")])),
-		/**
-		 * 本智能体接管的历史 blueprint id。
-		 *
-		 * 用于「人设从别处迁进插件」：宿主解析不到这些 id 时折算到本智能体，回填时也据此
-		 * 认领用户已有的同角色档案，而不是再铺一份新的。宿主因此不必知道是哪个插件接管了
-		 * 哪个老角色。
-		 */
-		legacyIds: Type.Optional(Type.Array(NonWhitespaceStringSchema, { maxItems: 16 })),
-		/**
-		 * 本智能体能顶的角色 slug（≤ 8 个）。
-		 *
-		 * @deprecated 原供团队的角色槽位引用；团队已移除（ADR-0184），宿主不再读它。留着只为让
-		 * 写了它的存量清单照常通过校验。
-		 */
-		roles: Type.Optional(Type.Array(PluginAgentRoleSchema, { maxItems: 8 })),
-	},
-	{ additionalProperties: false },
-);
-
 export const PluginAgentManifestSchema = Type.Object(
 	{
 		systemPrompt: Type.Optional(
@@ -312,7 +270,6 @@ export const PluginAgentManifestSchema = Type.Object(
 		),
 		skillPaths: Type.Optional(Type.Array(NonWhitespaceStringSchema)),
 		skillPresentation: Type.Optional(PluginSkillPresentationSchema),
-		agents: Type.Optional(Type.Array(PluginAgentProfileManifestSchema, { maxItems: 32 })),
 		mcpServers: Type.Optional(Type.Union([NonWhitespaceStringSchema, PluginMcpServerMapSchema])),
 		toolPolicy: Type.Optional(
 			Type.Object(
@@ -441,7 +398,6 @@ export const PluginManifestSchema = Type.Object(
 
 export type PluginMcpServerConfig = Static<typeof PluginMcpServerConfigSchema>;
 export type PluginAgentManifest = Static<typeof PluginAgentManifestSchema>;
-export type PluginAgentProfileManifest = Static<typeof PluginAgentProfileManifestSchema>;
 export type PluginSkillPresentation = Static<typeof PluginSkillPresentationSchema>;
 export type PluginSkillPresentationRule = Static<typeof PluginSkillPresentationRuleSchema>;
 export type PluginCliProviderManifest = Static<typeof PluginCliProviderManifestSchema>;

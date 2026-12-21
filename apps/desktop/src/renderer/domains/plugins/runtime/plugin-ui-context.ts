@@ -521,7 +521,7 @@ export function createPluginUiApi({
 		const activateWhen = contribution.activateWhen ?? {};
 		if (!activateWhen.skills?.length && !activateWhen.mcpServers?.length) {
 			// 旧插件只按团队或智能体激活：两者都已移除，这块上下文不会再命中，跳过而不是让插件激活失败。
-			if ("teams" in activateWhen || activateWhen.agents?.length) return noopDisposable;
+			if ("teams" in activateWhen || "agents" in activateWhen) return noopDisposable;
 			// 全空等于「任何新会话都上屏」，那不是上下文区该有的行为。
 			throw new Error("New session context must declare at least one activation condition");
 		}

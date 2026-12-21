@@ -42,12 +42,6 @@ describe("new session context activation", () => {
 		expect(resolveNewSessionContexts({ contributions: [contribution()] })).toEqual([]);
 	});
 
-	it("no longer activates on an agent condition", () => {
-		const legacy = contribution({ activateWhen: { agents: ["designer"] } });
-
-		expect(resolveNewSessionContexts({ contributions: [legacy], mentionedSkills: ["designer"] })).toEqual([]);
-	});
-
 	it("keeps one plugin's several tabs adjacent and in registration order", () => {
 		const first = contribution({ contextId: "vetta-ui-design:a", order: 0 });
 		const second = contribution({ contextId: "vetta-ui-design:b", order: 1 });

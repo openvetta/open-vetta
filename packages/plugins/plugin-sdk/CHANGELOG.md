@@ -7,6 +7,7 @@ All notable changes to `@vetta-org/plugin-sdk` are documented in this file.
 ## [0.3.27] — 2026-12-21
 
 - 移除清单 `agent.teams` 与 `PluginAgentTeamManifest` / `PluginAgentTeamMemberManifest`、`BUILTIN_PLUGIN_AGENT_ROLES` 等导出：Agent Team 已由蜂群取代（ADR-0184），宿主不再铺插件团队。存量清单照常通过校验，`teams` 被整体丢弃，团队任务书与成员任务书不再登记为打包资源；原先的团队流水线请改写成技能随插件发布（`agent.skillPaths`）。智能体的 `roles` 仍能写，但宿主不再读它。`PluginNewSessionContextActivation.teams` 与 `PluginNewSessionTarget.kind: "team"` 同时移除，只写了 `teams` 的上下文区会被宿主跳过。
+- 移除清单 `agent.agents` 与 `PluginAgentProfileManifest`、`PluginAgentProfileManifestSchema`、`PluginAgentRoleSchema` 导出：智能体档案已从 Vetta 删除（ADR-0186），角色由技能和蜂群的协调者现场决定，宿主不再铺插件智能体。存量清单照常通过校验，`agents` 被整体丢弃，其中的头像与人设文件不再登记为打包资源；人设请改写成技能随插件发布（`agent.skillPaths`）。`PluginNewSessionContextActivation.agents`、`PluginNewSessionContext.target` 与 `PluginNewSessionTarget` 同时移除，只按 `agents` 激活的上下文区会被宿主跳过。
 
 ## [0.3.26] — 2026-12-16
 
