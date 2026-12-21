@@ -1,7 +1,7 @@
 /**
  * 「公开」列表分组：按分类聚合，另把随 App 分发的内置能力单独成组。
  *
- * 顺序固定为「连接 → 各分类（多的在前）→ 其他 → Vetta 内置」：先列完市场与本地能力，
+ * 顺序固定为「蜂巢技能 → 连接 → 各分类（多的在前）→ 其他 → Vetta 内置」：先列完市场与本地能力，
  * 用户本来就有、不需要挑选的内置能力垫底。只有一项的分类并入「其他」，
  * 否则列表会被一串只带一张卡片的标题切碎。
  */
@@ -11,16 +11,24 @@ import {
 	ABILITY_CATEGORY_VETTA_BUILTIN,
 	ABILITY_GROUP_PERSONAL_SKILLS,
 	ABILITY_GROUP_PERSONAL_TOOLS,
+	ABILITY_GROUP_SWARM_SKILLS,
 	ABILITY_GROUP_UNIVERSAL_SKILLS,
 	type AbilityGroup,
 	type AbilityItem,
 } from "../types";
-import { isUniversalSkill } from "./ability-catalog-query";
+import { isSwarmSkill, isUniversalSkill } from "./ability-catalog-query";
 
 /** 少于这个数量的分类不单独成组。 */
 const MIN_CATEGORY_SIZE = 2;
 
-export function groupAbilities(items: AbilityItem[]): AbilityGroup[] {
+/** 蜂巢技能组：排在最前，内置在前；没有蜂巢技能时为空。 */
+function swarmSkillGroup(items: AbilityItem[]): AbilityGroup[] {
+	const swarm = items.filter(isSwarmSkill).sort((a, b) => Number(b.isBuiltin) - Number(a.isBuiltin));
+	return swarm.length > 0 ? [{ category: ABILITY_GROUP_SWARM_SKILLS, items: swarm }] : [];
+}
+
+export function groupAbilities(allItems: AbilityItem[]): AbilityGroup[] {
+	const items = allItems.filter((item) => !isSwarmSkill(item));
 	const categorySizes = new Map<string, number>();
 	// 不同来源可能只提供部分语言：逐语言补齐，冲突时保留先到的非空译名。
 	const i18nByCategory = new Map<string, Record<string, string>>();
@@ -46,7 +54,7 @@ export function groupAbilities(items: AbilityItem[]): AbilityGroup[] {
 		else buckets.set(key, [item]);
 	}
 
-	return Array.from(buckets, ([category, list]) => ({
+	const categories = Array.from(buckets, ([category, list]) => ({
 		category,
 		categoryI18n: i18nByCategory.get(category),
 		items: list,
@@ -57,6 +65,7 @@ export function groupAbilities(items: AbilityItem[]): AbilityGroup[] {
 			b.items.length - a.items.length ||
 			a.category.localeCompare(b.category),
 	);
+	return [...swarmSkillGroup(allItems), ...categories];
 }
 
 function groupRank(category: string): number {
@@ -70,10 +79,12 @@ function groupRank(category: string): number {
  * 「个人」列表分组：个人能力没有市场分类，按来路划分——自己导入的技能、自己添加的 MCP 与插件，
  * 以及各 Agent 共用目录里的通用技能。
  */
-export function groupPersonalAbilities(items: AbilityItem[]): AbilityGroup[] {
+export function groupPersonalAbilities(allItems: AbilityItem[]): AbilityGroup[] {
+	const items = allItems.filter((item) => !isSwarmSkill(item));
 	const universal = items.filter(isUniversalSkill);
 	const own = items.filter((item) => !isUniversalSkill(item));
 	return [
+		...swarmSkillGroup(allItems),
 		{ category: ABILITY_GROUP_PERSONAL_SKILLS, items: own.filter((item) => item.type === "skill") },
 		{ category: ABILITY_GROUP_PERSONAL_TOOLS, items: own.filter((item) => item.type !== "skill") },
 		{ category: ABILITY_GROUP_UNIVERSAL_SKILLS, items: universal },

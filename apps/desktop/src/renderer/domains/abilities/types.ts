@@ -61,6 +61,9 @@ export const ABILITY_GROUP_PERSONAL_SKILLS = "__personal_skills__";
 export const ABILITY_GROUP_PERSONAL_TOOLS = "__personal_tools__";
 export const ABILITY_GROUP_UNIVERSAL_SKILLS = "__universal_skills__";
 
+/** 蜂巢技能单列一组排在最前，内置「蜂巢」在前；两个分区都有这一组。 */
+export const ABILITY_GROUP_SWARM_SKILLS = "__swarm_skills__";
+
 /** 用户触发的能力操作阶段；用于让列表与详情说明当前正在发生什么。 */
 export type AbilityOperation =
 	| "checkingSource"
@@ -136,6 +139,8 @@ export interface SkillAbility extends AbilityBase {
 	/** listSkills 的来源标识（`agents-user` / `builtin` 等）。 */
 	skillSource?: string;
 	skillProvenance?: SkillProvenance;
+	/** 蜂巢技能标记（docs/swarm/swarm-skills.md）：单列一组，用表单编辑。 */
+	swarm?: { color: number };
 }
 
 export interface McpAbility extends AbilityBase {

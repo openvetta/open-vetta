@@ -71,9 +71,13 @@ export function isAbilityListedInDiscover(item: AbilityItem): boolean {
 	return (item.fromMarket && (!item.market || isMarketAbilityListed(item.market))) || item.isBuiltin;
 }
 
-/** 「个人」只展示通用 skill 和手动安装的能力。 */
+export function isSwarmSkill(item: AbilityItem): boolean {
+	return item.type === "skill" && item.swarm !== undefined;
+}
+
+/** 「个人」只展示通用 skill 和手动安装的能力；蜂巢技能一组完整列在这里，内置「蜂巢」也在。 */
 export function isAbilityListedInPersonal(item: AbilityItem): boolean {
-	return isUniversalSkill(item) || isManuallyInstalledAbility(item);
+	return isUniversalSkill(item) || isManuallyInstalledAbility(item) || isSwarmSkill(item);
 }
 
 /** 按分区、关键词与各筛选维度过滤并排序，不分页。 */

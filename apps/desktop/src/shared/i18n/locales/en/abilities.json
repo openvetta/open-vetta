@@ -27,7 +27,8 @@
 		"vettaBuiltin": "Built into Vetta",
 		"personalSkills": "My skills",
 		"personalTools": "My MCP servers and plugins",
-		"universalSkills": "Universal skills"
+		"universalSkills": "Universal skills",
+		"swarmSkills": "Swarm skills"
 	},
 	"search": {
 		"placeholder": "Search abilities"
@@ -102,7 +103,9 @@
 		"importPlugin": "Import plugin package",
 		"importPluginHint": "Install from a local .vettapkg (legacy .zip is supported; must contain plugin.json)",
 		"addMcp": "Add MCP manually",
-		"addMcpHint": "Configure a stdio or HTTP MCP server by hand"
+		"addMcpHint": "Configure a stdio or HTTP MCP server by hand",
+		"createSwarmSkill": "New swarm skill",
+		"createSwarmSkillHint": "Write a playbook for dispatching worker bees; run it with /"
 	},
 	"empty": {
 		"noMatch": "No matching abilities",
@@ -592,5 +595,34 @@
 			"submitEdit": "Save"
 		},
 		"error": "Operation failed: {{error}}"
+	},
+	"swarm": {
+		"create": "New",
+		"stage": {
+			"createTitle": "New swarm skill",
+			"editTitle": "Edit swarm skill",
+			"description": "A swarm skill is a playbook for dispatching worker bees. Only you can run it, with / in the composer; the model never picks it on its own.",
+			"readonlyNote": "Built-in skills are read-only and update with the app. Copy one to your skills folder to change it.",
+			"nameLabel": "Name",
+			"nameHint": "Lowercase letters, digits and hyphens; run it as /name. Can't be changed later.",
+			"namePlaceholder": "my-swarm",
+			"descriptionLabel": "Description",
+			"descriptionPlaceholder": "One line on what this playbook does",
+			"colorLabel": "Color",
+			"colorOption": "Color {{index}}",
+			"bodyLabel": "Body (Markdown)",
+			"bodyPlaceholder": "The playbook for the queen: how to split the work, how many workers, when to verify, how to wrap up…",
+			"save": "Save",
+			"copy": "Copy as my skill",
+			"convert": "Make it a regular skill",
+			"convertHint": "Removes the swarm marker so the model may pick it on its own.",
+			"delete": "Delete",
+			"deleteConfirm": "Delete /{{name}}? The skill file is removed and can't be restored.",
+			"deleteConfirmAction": "Delete",
+			"errors": {
+				"exists": "A skill named {{name}} already exists. Choose another name.",
+				"generic": "Couldn't save: {{error}}"
+			}
+		}
 	}
 }
