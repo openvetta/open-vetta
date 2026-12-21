@@ -3,6 +3,7 @@ import type { RuntimeActiveSession, SessionConfig, SessionExecutionMode } from "
 import type { SessionContextRecord } from "@vetta/runtime-core/kernel";
 import type { McpRuntimeToolView } from "@vetta/runtime-mcp";
 import type { SubagentChildHandle } from "@vetta/runtime-subagents";
+import type { CodingAgentSubagentSandboxAuthorizationRoute } from "../../execution/sandbox/authorization-routing.js";
 import type { CodingAgentToolInterceptor } from "../../interception/tool/contracts.js";
 import type { ConversationScenario } from "../../profiles/index.js";
 import type { CodingAgentRuntimeToolRegistration, CodingAgentToolActivation } from "../../runtime-contracts/index.js";
@@ -43,6 +44,7 @@ export interface CodingAgentSubagentChildCompositionRequest {
 	readonly activation: CodingAgentToolActivation;
 	readonly inheritedMcpView: McpRuntimeToolView;
 	readonly skillPolicy: NonNullable<CodingAgentSubagentProfile["skillPolicy"]>;
+	readonly sandboxAuthorizationRoute: CodingAgentSubagentSandboxAuthorizationRoute;
 }
 
 export interface CodingAgentSubagentChildComposition {
@@ -80,6 +82,8 @@ export interface CodingAgentChildSessionParent {
 export interface CodingAgentChildSessionOpenRequest {
 	readonly operation: "create" | "resume";
 	readonly sessionId: string;
+	/** Name the user sees on this child's sandbox approvals in the parent session. */
+	readonly taskName: string;
 	/** Transcript of the child being resumed; its directory is reused. */
 	readonly sessionFile?: string;
 	readonly profile: CodingAgentSubagentProfile;
@@ -154,6 +158,11 @@ export async function openCodingAgentChildSession(
 			),
 			inheritedMcpView,
 			skillPolicy: resolvedProfile.skillPolicy,
+			sandboxAuthorizationRoute: {
+				parentSessionId,
+				subagentSessionId: childSessionId,
+				taskName: request.taskName,
+			},
 		});
 	} catch (error) {
 		await releaseWorkspace();

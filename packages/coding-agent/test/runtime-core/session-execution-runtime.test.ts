@@ -406,6 +406,7 @@ function createRuntimeFixture(
 						cwd: process.cwd(),
 						platform: "linux",
 						commandOperations: sandboxCommandOperations,
+						unsandboxedCommandOperations: sandboxCommandOperations,
 						editPathPolicy: { getRejectionReason: () => undefined },
 						writePathPolicy: { getRejectionReason: () => undefined },
 					}),

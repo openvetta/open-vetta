@@ -113,6 +113,18 @@ export function resolveMacosSandboxActionServer(
 	}
 }
 
+/**
+ * network 提权追加的规则：出站覆盖经 mDNSResponder 的域名解析与 TCP/UDP 连接；
+ * bind/inbound 让 dig、nslookup 这类自己收 UDP 回包的工具与本机监听可用。
+ * 文件读写规则不变，钥匙串仍在拒绝列表里。
+ */
+const MACOS_NETWORK_RULES = [
+	"(allow network-outbound)",
+	"(allow network-inbound)",
+	"(allow network-bind)",
+	"(allow system-socket)",
+] as const;
+
 export function buildMacosSandboxProfile(
 	cwd: string,
 	tempRoot: string,
@@ -162,6 +174,7 @@ export function buildMacosSandboxProfile(
 		...(readOnlyOutsideWork.length > 0
 			? [`(deny file-write* ${buildPathFilters("subpath", readOnlyOutsideWork)})`]
 			: []),
+		...(grant?.escalation === "network" ? MACOS_NETWORK_RULES : []),
 		...(actionServer
 			? [
 					`(allow file-read* ${buildPathFilters("literal", [actionServer.endpointFile])})`,

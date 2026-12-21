@@ -54,6 +54,7 @@ import { startSpaceStoreSync } from "../shared/store/space-store-sync";
 import { showToast } from "../shared/store/toast-atoms";
 import { shouldShowChatRoutePending } from "./chat-route-pending";
 import { syncPendingInteractions } from "./pending-interaction-sync";
+import { formatSandboxGrantPrompt } from "./sandbox-grant-prompt";
 import type { RootLayoutModel } from "./types";
 
 type SessionRestoreState = "pending" | "restoring" | "complete";
@@ -401,11 +402,12 @@ export function useRootLayoutModel(): RootLayoutModel {
 					grantActiveRef.current = false;
 				}
 			};
+			const prompt = formatSandboxGrantPrompt(request, i18n.getFixedT(null, "chat"));
 			setSandboxPermissionDrawer({
 				requestId: request.requestId,
 				runtimeId: request.sessionId,
-				title: request.title,
-				message: request.message,
+				title: prompt.title,
+				message: prompt.message,
 				sensitive: request.sensitive,
 				onConfirm: () => {
 					void window.vetta.session.respondToSandboxGrant(request.requestId, "allow_once");

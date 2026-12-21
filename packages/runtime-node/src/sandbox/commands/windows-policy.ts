@@ -262,6 +262,17 @@ export function buildWindowsSandboxPolicy(options: WindowsSandboxPolicyOptions):
 		denyReadRoots: denyRoots,
 		denyWriteRoots: denyRoots,
 		tempRoot: resolvePath(options.tempRoot),
-		allowNetwork: false,
+		allowNetwork: options.grant?.escalation === "network",
 	};
+}
+
+/**
+ * sandbox host 的策略与网络参数。`--network default` 只表示「跟随策略」，预设
+ * `workspace-write` 的 network_access 为 false，仍会落到离线身份；放开网络必须同时
+ * 传带 network_access 的策略 JSON（codex SandboxPolicy::WorkspaceWrite）。
+ */
+export function buildWindowsSandboxPolicyArgs(policy: Pick<WindowsSandboxPolicy, "allowNetwork">): string[] {
+	return policy.allowNetwork
+		? ["--policy", JSON.stringify({ type: "workspace-write", network_access: true }), "--network", "default"]
+		: ["--policy", "workspace-write", "--network", "none"];
 }

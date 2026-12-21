@@ -1,5 +1,6 @@
 import { DEFAULT_SESSION_EXECUTION_MODE, RetryableCleanup, RuntimeHost } from "@vetta/runtime-core";
 import type { McpRuntimeToolView } from "@vetta/runtime-mcp";
+import { routeSubagentSandboxAuthorization } from "../../execution/sandbox/authorization-routing.js";
 import type { CodingAgentPromptResourceSource } from "../../runtime-contracts/index.js";
 import type {
 	CodingAgentRuntimeComposition,
@@ -104,6 +105,9 @@ function createChildCompositionOptions(
 		: undefined;
 	return {
 		...inheritedOptions,
+		sessionExtensionFunctions: parent.sessionExtensionFunctions
+			? routeSubagentSandboxAuthorization(parent.sessionExtensionFunctions, request.sandboxAuthorizationRoute)
+			: undefined,
 		promptResourceSource,
 		createPromptRuntimeSources,
 		conversationDir: request.conversationDir,

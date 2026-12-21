@@ -15,6 +15,7 @@ describe("openCodingAgentChildSession", () => {
 
 		const handle = await openCodingAgentChildSession(fixture.parent, {
 			operation: "create",
+			taskName: "worker",
 			sessionId: "worker-a",
 			profile: { systemPromptAddon: "You are a worker." },
 			cwd: "C:\\worktrees\\worker-a",
@@ -44,6 +45,7 @@ describe("openCodingAgentChildSession", () => {
 
 		const handle = await openCodingAgentChildSession(fixture.parent, {
 			operation: "resume",
+			taskName: "worker",
 			sessionId: "worker-b",
 			sessionFile: "C:\\elsewhere\\worker-b.conversation.jsonl",
 			profile: { systemPromptAddon: "You are a worker." },
@@ -73,6 +75,7 @@ describe("openCodingAgentChildSession", () => {
 
 		await openCodingAgentChildSession(fixture.parent, {
 			operation: "create",
+			taskName: "worker",
 			sessionId: "worker-c",
 			profile: { systemPromptAddon: "You are a worker.", mcpPolicy: { mode: "allow", serverNames: ["docs"] } },
 			cwd: "C:workspace",

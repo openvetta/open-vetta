@@ -229,6 +229,7 @@ async function openChild(
 	return await openCodingAgentChildSession(options, {
 		operation,
 		sessionId: childSessionId,
+		taskName: requestOrSnapshot.taskName,
 		sessionFile: snapshot?.sessionFile,
 		profile: type.profile,
 		cwd: workspaceLease.cwd,

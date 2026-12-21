@@ -3,6 +3,7 @@ import type { AssistantMessageEvent, CacheUsageReporting, Message, Model, StopRe
 import type { ContextCompositionReport } from "./context-composition/contracts.js";
 import type { RuntimeFailure, RuntimeFailureDetails, RuntimeFailureOrigin } from "./failure-contract.js";
 import type { SessionContextRecord } from "./kernel/contracts.js";
+import type { SandboxPermissionCapability } from "./sandbox/contracts.js";
 import type { SessionContextState, SessionContextStateEvent } from "./session-context-state.js";
 import type { SessionExtensionEndpointToken, SessionExtensionObservation } from "./session-extensions/contracts.js";
 
@@ -255,7 +256,7 @@ export interface RuntimeSandboxGrantInfo {
 	id: string;
 	sessionId: string;
 	toolName: string;
-	capability: "file.read" | "file.write" | "network";
+	capability: SandboxPermissionCapability;
 	grantRoot: string;
 	firstTarget: string;
 	createdAt: number;

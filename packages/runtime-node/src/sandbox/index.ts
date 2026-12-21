@@ -1,4 +1,7 @@
 export type {
+	SandboxCommandEscalation,
+	SandboxCommandEscalationRequest,
+	SandboxPathPermissionRequest,
 	SandboxPermissionCapability,
 	SandboxPermissionDecision,
 	SandboxPermissionRequest,
@@ -28,6 +31,7 @@ export {
 } from "./commands/windows-host.js";
 export {
 	buildWindowsSandboxPolicy,
+	buildWindowsSandboxPolicyArgs,
 	getWindowsSensitiveDenyRoots,
 	type WindowsSandboxPolicy,
 	type WindowsSandboxPolicyOptions,
@@ -56,6 +60,7 @@ export {
 	isPathInsideRoot,
 	listSessionGrants,
 	nodeSandboxGrantStore,
+	resolveSandboxCommandProgram,
 	resolveSandboxPath,
 	revokeAllSessionGrants,
 	revokeSessionGrant,

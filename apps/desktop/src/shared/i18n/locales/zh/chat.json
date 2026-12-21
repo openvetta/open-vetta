@@ -472,6 +472,7 @@
 	"capability": {
 		"network": "网络",
 		"read": "读",
+		"unsandboxed": "不经沙盒",
 		"write": "写"
 	},
 	"chatExport": {
@@ -1205,6 +1206,18 @@
 		"revokeAll": "全部撤销",
 		"title": "本会话沙箱授权",
 		"tooltip": "本会话沙箱授权"
+	},
+	"sandboxPermission": {
+		"command": "命令：{{command}}",
+		"directory": "目录：{{cwd}}",
+		"fromSubagent": "子代理「{{taskName}}」发起的申请",
+		"networkGrantScope": "本会话所有命令",
+		"networkScope": "只放开网络，文件限制不变。选「本会话不再询问」后，本会话之后的命令都可联网。",
+		"networkTitle": "允许这条命令联网？",
+		"reason": "原因：{{justification}}",
+		"unsandboxedOnceScope": "这条命令将不经沙盒运行，可访问全部文件、网络和钥匙串。它包含多个程序或命令替换，只能允许本次。",
+		"unsandboxedProgramScope": "这条命令将不经沙盒运行，可访问全部文件、网络和钥匙串。选「本会话不再询问」只对之后运行 {{program}} 的命令生效。",
+		"unsandboxedTitle": "允许这条命令不经沙盒运行？"
 	},
 	"sendButton": {
 		"sendMessage": "发送消息",
