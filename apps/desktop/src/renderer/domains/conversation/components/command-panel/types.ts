@@ -29,12 +29,29 @@ export interface SkillListProps {
 	resolveIcon?: (skill: SkillInfo) => string | undefined;
 	onHover: (index: number) => void;
 	onSelect: (skill: SkillInfo) => void;
+	/** 分组标题；不传则不渲染。 */
+	title?: string;
+	/** 置灰：行仍可悬停看说明，但选不中；note 写在标题旁说明原因。 */
+	disabled?: boolean;
+	note?: string;
+}
+
+/**
+ * 斜杠面板里的蜂巢技能组（docs/swarm/swarm-skills.md）：排在普通技能前，内置「蜂巢」在最前。
+ * 当前会话不能开蜂群时整组置灰，unavailableReason 说明原因。
+ */
+export interface CommandPanelSwarmGroup {
+	title: string;
+	items: readonly SkillInfo[];
+	unavailableReason?: string;
 }
 
 export interface CommandPanelLabels extends SkillListLabels {
 	header: string;
 	resultCount: string;
 	connectorsSection: string;
+	/** 普通技能的分组标题；只在上面有蜂巢技能组时显示。 */
+	skillsSection?: string;
 	/** 窄屏下收纳多余动作的下拉按钮名称。 */
 	moreActions: string;
 }
@@ -119,4 +136,6 @@ export interface CommandPanelProps {
 	onSelectConnector: (connector: ConnectorTokenInput) => void;
 	/** 设置里打开「在输入框中引用 MCP」后才有；有它时不显示连接器宫格。 */
 	mcp?: CommandPanelMcpModel;
+	/** 有蜂巢技能（且命中过滤词）时才有。 */
+	swarm?: CommandPanelSwarmGroup;
 }

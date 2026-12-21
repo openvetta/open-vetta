@@ -157,6 +157,14 @@ describe("swarm session IPC", () => {
 		expect(runtime.calls).toEqual([]);
 	});
 
+	it("tells whether a session can run a swarm, and refuses a missing session id", async () => {
+		registerSessionSwarmIpc(() => fakeRuntime({ swarm: true }) as never);
+		expect(await call(SWARM_IPC_CHANNELS.AVAILABLE, "s1")).toBe(true);
+		registerSessionSwarmIpc(() => fakeRuntime({ swarm: false }) as never);
+		expect(await call(SWARM_IPC_CHANNELS.AVAILABLE, "s1")).toBe(false);
+		expect(() => call(SWARM_IPC_CHANNELS.AVAILABLE, "")).toThrow(/Invalid swarm request/);
+	});
+
 	it("removes its handlers on teardown", () => {
 		const teardown = registerSessionSwarmIpc(() => fakeRuntime({ swarm: true }) as never);
 		teardown();

@@ -1308,6 +1308,15 @@
 			"loading": "正在读取工具…",
 			"loadFailed": "读取工具失败：{{message}}",
 			"noTools": "这个 MCP 没有可用的工具"
+		},
+		"swarm": {
+			"title": "蜂巢技能",
+			"blockedTitle": "这里不能用 /{{name}}",
+			"unavailable": {
+				"scenario": "只能在桌面对话和项目会话里使用",
+				"switchedOff": "蜂群已在设置里关闭",
+				"session": "这个会话创建时没开蜂群，新建会话后可用"
+			}
 		}
 	},
 	"suggestionBubbles": {

@@ -12,6 +12,7 @@ import type {
 	CommandPanelMcpServerRow,
 	CommandPanelOperationItem,
 	CommandPanelProps,
+	CommandPanelSwarmGroup,
 } from "../components/command-panel/types";
 import { useConnectorGrid } from "./useConnectorGrid";
 import { isMcpServerDrillable, matchesMcpQuery, type McpReferenceServer } from "./mcp-references";
@@ -23,6 +24,7 @@ import {
 import { skillIconOf, useSkillIconMap } from "./useSkillIconMap";
 import { useSkillList } from "./useSkillList";
 import { useDefaultContextRingModel } from "./useContextRingModel";
+import { SWARM_UNAVAILABLE_REASON_KEYS, useSwarmAvailability } from "./useSwarmAvailability";
 import {
 	type ConnectorTokenInput,
 	focusInputEditor,
@@ -89,13 +91,21 @@ export function useCommandPanelModel({
 			term.includes(normalizedFilter.toLocaleLowerCase()),
 		);
 	// 预取：命令区第一次展开时不必再等扫盘，避免与高度动画抢主线程。
-	const { items } = useSkillList({
+	const { items: allItems } = useSkillList({
 		open,
 		cwd,
 		filter: normalizedFilter,
 		surface: "commandPalette",
 		prefetch: true,
 	});
+	// 蜂巢技能单列一组（内置「蜂巢」在前），其余照原顺序。
+	const { items, swarmItems } = useMemo(() => {
+		const swarmItems = allItems
+			.filter((skill) => skill.swarm)
+			.sort((a, b) => Number(b.source === "builtin") - Number(a.source === "builtin"));
+		return { items: allItems.filter((skill) => !skill.swarm), swarmItems };
+	}, [allItems]);
+	const swarmUnavailable = useSwarmAvailability(activeSession?.runtimeId, open && swarmItems.length > 0);
 	const { items: connectors, columns } = useConnectorGrid(open, true);
 	const mcpReferences = useMcpReferenceServers(open, cwd);
 	const [storedScope, setScope] = useState<CommandPanelScope>(ROOT_SCOPE);
@@ -255,9 +265,27 @@ export function useCommandPanelModel({
 			...(mcp?.kind === "list"
 				? mcp.servers.map((row) => ({ select: row.onSelect, ...(row.drillable ? { drill: row.onSelect } : {}) }))
 				: []),
+			// 置灰的蜂巢技能仍占键盘序号（高亮能停上去看原因），只是选不中。
+			...swarmItems.map((skill) => ({ select: swarmUnavailable ? () => undefined : () => selectSkill(skill) })),
 			...items.map((skill) => ({ select: () => selectSkill(skill) })),
 		];
-	}, [items, mcp, operation, selectSkill]);
+	}, [items, mcp, operation, selectSkill, swarmItems, swarmUnavailable]);
+
+	const swarm = useMemo((): CommandPanelSwarmGroup | undefined => {
+		if (swarmItems.length === 0) return undefined;
+		return {
+			title: t("slashPanel.swarm.title"),
+			items: swarmItems,
+			...(swarmUnavailable ? { unavailableReason: t(SWARM_UNAVAILABLE_REASON_KEYS[swarmUnavailable]) } : {}),
+		};
+	}, [swarmItems, swarmUnavailable, t]);
+	const selectItem = useCallback(
+		(skill: SkillInfo) => {
+			if (skill.swarm && swarmUnavailable) return;
+			selectSkill(skill);
+		},
+		[selectSkill, swarmUnavailable],
+	);
 
 	const keyBindings = useMemo((): ShortcutBinding[] => {
 		const itemCount = entries.length;
@@ -328,15 +356,16 @@ export function useCommandPanelModel({
 	const labels: CommandPanelLabels = useMemo(
 		() => ({
 			header: t("slashPanel.header"),
-			resultCount: t("slashPanel.resultCount", { count: items.length }),
+			resultCount: t("slashPanel.resultCount", { count: allItems.length }),
 			connectorsSection: t("slashPanel.connectorsSection"),
+			skillsSection: t("slashPanel.skillsSection"),
 			moreActions: t("slashPanel.moreActions"),
 			emptyNoMatch: t("slashPanel.emptyNoMatch"),
 			emptyNoMatchHint: t("slashPanel.emptyNoMatchHint"),
 			emptyNoSkills: t("slashPanel.emptyNoSkills"),
 			emptyNoSkillsHint: t("slashPanel.emptyNoSkillsHint"),
 		}),
-		[items.length, t],
+		[allItems.length, t],
 	);
 
 	const actions = useMemo(
@@ -374,9 +403,10 @@ export function useCommandPanelModel({
 			panelRef: panelRef as RefObject<HTMLDivElement | null>,
 			className,
 			onHoverItem: setActiveIndex,
-			onSelectItem: selectSkill,
+			onSelectItem: selectItem,
 			onSelectConnector,
 			...(mcp ? { mcp } : {}),
+			...(swarm ? { swarm } : {}),
 		},
 	};
 }

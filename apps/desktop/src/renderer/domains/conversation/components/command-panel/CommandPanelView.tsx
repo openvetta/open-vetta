@@ -52,10 +52,13 @@ export function CommandPanelView({
 	onSelectItem,
 	onSelectConnector,
 	mcp,
+	swarm,
 }: CommandPanelProps): JSX.Element {
 	const filtering = filter.length > 0;
 	const mcpRowCount = mcp?.kind === "list" ? mcp.servers.length : 0;
-	const skillIndexOffset = (operation ? 1 : 0) + mcpRowCount;
+	const swarmIndexOffset = (operation ? 1 : 0) + mcpRowCount;
+	const swarmRowCount = mcp?.kind !== "server" ? (swarm?.items.length ?? 0) : 0;
+	const skillIndexOffset = swarmIndexOffset + swarmRowCount;
 	// 恰好 3 个时平铺也放得下；多于 3 个才把第 3 个起折进「更多」。
 	const hasOverflow = actions.length > NARROW_INLINE_ACTIONS + 1;
 	const overflowActions = hasOverflow ? actions.slice(NARROW_INLINE_ACTIONS) : [];
@@ -149,7 +152,22 @@ export function CommandPanelView({
 							{mcp?.kind === "list" ? (
 								<McpReferenceList model={mcp} activeIndex={activeIndex} onHover={onHoverItem} />
 							) : null}
-							{mcp?.kind !== "server" && (items.length > 0 || (!operation && mcpRowCount === 0)) ? <SkillList
+							{swarm && swarmRowCount > 0 ? (
+								<SkillList
+									items={swarm.items}
+									activeIndex={activeIndex - swarmIndexOffset}
+									indexOffset={swarmIndexOffset}
+									labels={labels}
+									filtering={filtering}
+									resolveIcon={resolveIcon}
+									onHover={(index) => onHoverItem(index + swarmIndexOffset)}
+									onSelect={onSelectItem}
+									title={swarm.title}
+									disabled={swarm.unavailableReason !== undefined}
+									note={swarm.unavailableReason}
+								/>
+							) : null}
+							{mcp?.kind !== "server" && (items.length > 0 || (!operation && mcpRowCount === 0 && swarmRowCount === 0)) ? <SkillList
 								items={items}
 								activeIndex={activeIndex - skillIndexOffset}
 								indexOffset={skillIndexOffset}
@@ -158,6 +176,7 @@ export function CommandPanelView({
 								limit={revealed ? undefined : PANEL_REVEAL_ROWS}
 								resolveIcon={resolveIcon}
 								onHover={(index) => onHoverItem(index + skillIndexOffset)}
+								title={swarmRowCount > 0 ? labels.skillsSection : undefined}
 								onSelect={onSelectItem}
 							/> : null}
 						</FadingScrollArea>

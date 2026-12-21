@@ -182,6 +182,7 @@ export function createSessionApi(ipc: IpcRenderer): Pick<DesktopApi, "session"> 
 				ipc.invoke(CHANNELS.BACKGROUND_TASKS_READ_OUTPUT, sessionId, taskId),
 			interruptSubagent: (sessionId, target) => ipc.invoke(CHANNELS.SUBAGENT_INTERRUPT, sessionId, target),
 			swarm: {
+				available: (sessionId) => ipc.invoke(SWARM_IPC_CHANNELS.AVAILABLE, sessionId),
 				readBoardPage: (sessionId, query) => ipc.invoke(SWARM_IPC_CHANNELS.BOARD_PAGE, sessionId, query),
 				readEarlier: (sessionId, swarmId) => ipc.invoke(SWARM_IPC_CHANNELS.READ_EARLIER, sessionId, swarmId),
 				directMessage: (sessionId, worker, text) =>

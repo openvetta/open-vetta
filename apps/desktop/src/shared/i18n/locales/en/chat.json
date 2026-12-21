@@ -1309,6 +1309,15 @@
 			"loading": "Loading tools…",
 			"loadFailed": "Couldn't load tools: {{message}}",
 			"noTools": "This MCP has no tools"
+		},
+		"swarm": {
+			"title": "Swarm skills",
+			"blockedTitle": "/{{name}} can't run here",
+			"unavailable": {
+				"scenario": "Only in desktop chats and project sessions",
+				"switchedOff": "Swarm is turned off in Settings",
+				"session": "This session was created without swarm; start a new one to use it"
+			}
 		}
 	},
 	"suggestionBubbles": {

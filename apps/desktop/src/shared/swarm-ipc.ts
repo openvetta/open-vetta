@@ -14,6 +14,7 @@ export const SWARM_IPC_CHANNELS = {
 	RESUME_AFTER_RESTART: "vetta:session:swarm-resume-after-restart",
 	UNDO_LANDING: "vetta:session:swarm-undo-landing",
 	RESTORE_DISCARD: "vetta:session:swarm-restore-discard",
+	AVAILABLE: "vetta:session:swarm-available",
 } as const;
 
 /** The session has no swarm extension: the experiment is off or the scenario cannot run a swarm. */
@@ -29,6 +30,8 @@ export type SwarmEndResult =
 	| { readonly ok: false; readonly error: "needs-user-choice"; readonly workers: readonly string[] };
 
 export interface DesktopSwarmApi {
+	/** Whether this session can run a swarm: fixed when the session was created (switch, scenario). */
+	available(sessionId: string): Promise<boolean>;
 	readBoardPage(sessionId: string, query: BoardQuery): Promise<SwarmBoardPage>;
 	/** An earlier swarm of this session, read back whole; null when the session has no such swarm. */
 	readEarlier(sessionId: string, swarmId: string): Promise<CodingAgentEarlierSwarmRecord | null>;

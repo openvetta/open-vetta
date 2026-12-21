@@ -131,6 +131,10 @@ export function registerSessionSwarmIpc(getRuntime: () => SwarmRuntime): () => v
 		return runtime.invokeSessionExtension(sessionId, token, input);
 	};
 
+	ipcMain.handle(SWARM_IPC_CHANNELS.AVAILABLE, (_event, sessionId: unknown) =>
+		getRuntime().hasSessionExtension(sessionIdOf(sessionId), CODING_AGENT_SWARM_READ_VIEW),
+	);
+
 	ipcMain.handle(SWARM_IPC_CHANNELS.BOARD_PAGE, (_event, sessionId: unknown, query: unknown) =>
 		invoke(sessionIdOf(sessionId), CODING_AGENT_SWARM_BOARD_PAGE, parseBoardQuery(query), {
 			posts: [],

@@ -11,6 +11,7 @@ function SkillListItem({
 	active,
 	icon,
 	sourceLabel,
+	disabled,
 	onHover,
 	onSelect,
 }: {
@@ -19,6 +20,7 @@ function SkillListItem({
 	active: boolean;
 	icon?: string;
 	sourceLabel?: string;
+	disabled?: boolean;
 	onHover: () => void;
 	onSelect: () => void;
 }): JSX.Element {
@@ -26,10 +28,11 @@ function SkillListItem({
 		<button
 			type="button"
 			data-index={index}
+			aria-disabled={disabled || undefined}
 			onMouseEnter={onHover}
-			onClick={onSelect}
+			onClick={disabled ? undefined : onSelect}
 			title={skill.description || skill.name}
-			className="relative flex h-8 w-full items-center gap-2 px-4 text-left transition-colors"
+			className={`relative flex h-8 w-full items-center gap-2 px-4 text-left transition-colors ${disabled ? "cursor-not-allowed opacity-50" : ""}`}
 			style={{
 				background: active ? "color-mix(in srgb, var(--primary) 9%, transparent)" : "transparent",
 			}}
@@ -76,6 +79,9 @@ export function SkillList({
 	resolveIcon,
 	onHover,
 	onSelect,
+	title,
+	disabled,
+	note,
 }: SkillListProps): JSX.Element {
 	if (items.length === 0) {
 		return <SkillListEmpty filtering={filtering} labels={labels} />;
@@ -83,6 +89,14 @@ export function SkillList({
 	const visible = limit === undefined ? items : items.slice(0, limit);
 	return (
 		<div className="py-1">
+			{title ? (
+				<div className="flex items-baseline gap-2 px-4 pb-1 pt-1">
+					<span className="shrink-0 text-[10px] font-medium uppercase tracking-wider text-muted-foreground/50">
+						{title}
+					</span>
+					{note ? <span className="min-w-0 truncate text-[10.5px] text-muted-foreground/60">{note}</span> : null}
+				</div>
+			) : null}
 			{visible.map((skill, index) => (
 				<SkillListItem
 					key={`${skill.type}-${skill.source}-${skill.name}`}
@@ -91,6 +105,7 @@ export function SkillList({
 					active={index === activeIndex}
 					icon={resolveIcon?.(skill)}
 					sourceLabel={labels.sourceLabel?.(skill.source)}
+					disabled={disabled}
 					onHover={() => onHover(index)}
 					onSelect={() => onSelect(skill)}
 				/>
