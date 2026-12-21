@@ -247,7 +247,7 @@ export function createCodingAgentSessionContextAssembly(
 					settings: sessionOptions.swarm,
 					host: profile.swarmHost,
 					parent: childParent,
-					resolveModel: (key) => resolveSwarmWorkerModel(modelRuntime, key),
+					readModels: () => modelRuntime.readAvailableModels(),
 					deliverToCoordinator: (text) =>
 						options.resourceContext.deliverAsyncContext([
 							{ type: "swarm-delivery", content: [{ type: "text", text }], modelVisible: true, display: false },
@@ -281,12 +281,6 @@ function attachCodingAgentSwarmRuntime(
 		throw error;
 	}
 	return runtime;
-}
-
-/** `workers[].model` names "provider/id" or a bare id among the models this session can use. */
-function resolveSwarmWorkerModel(modelRuntime: RuntimeModel, key: string) {
-	const models = modelRuntime.readAvailableModels();
-	return models.find((model) => `${model.provider}/${model.id}` === key) ?? models.find((model) => model.id === key);
 }
 
 function publishSwarmObservation<T>(

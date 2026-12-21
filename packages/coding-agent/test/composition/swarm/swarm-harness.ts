@@ -55,6 +55,8 @@ export type Speaker = { readonly kind: "coordinator" } | { readonly kind: "worke
 
 export interface ModelCall {
 	readonly speaker: Speaker;
+	/** "provider/id" of the model the call went to. */
+	readonly model: string;
 	readonly context: Context;
 	readonly toolNames: readonly string[];
 	readonly signal?: AbortSignal;
@@ -100,6 +102,8 @@ export interface SwarmHarnessOptions {
 	readonly agentProfiles?: Readonly<Record<string, CodingAgentSwarmAgentProfile>>;
 	/** The host's session functions, such as where sandbox approvals are shown. */
 	readonly sessionExtensionFunctions?: SessionExtensionFunctionSource;
+	/** Models the session can use besides MODEL, which the coordinator runs on. */
+	readonly extraModels?: readonly Model<Api>[];
 }
 
 export async function createSwarmHarness(options: SwarmHarnessOptions): Promise<SwarmHarness> {
@@ -140,10 +144,12 @@ export async function createSwarmHarness(options: SwarmHarnessOptions): Promise<
 		resolveAgentProfile: async (id) => options.agentProfiles?.[id],
 	};
 
+	const models = [MODEL, ...(options.extraModels ?? [])];
 	const calls: ModelCall[] = [];
 	const streamFn = (model: Model<Api>, context: Context, streamOptions?: { signal?: AbortSignal }) => {
 		const call: ModelCall = {
 			speaker: speakerOf(context),
+			model: `${model.provider}/${model.id}`,
 			context,
 			toolNames: (context.tools ?? []).map((tool) => tool.name),
 			signal: streamOptions?.signal,
@@ -173,8 +179,9 @@ export async function createSwarmHarness(options: SwarmHarnessOptions): Promise<
 		},
 		modelRegistry: {
 			refresh() {},
-			getAvailable: () => [MODEL],
-			find: () => MODEL,
+			getAvailable: () => models,
+			find: (provider, modelId) =>
+				models.find((model) => model.provider === provider && model.id === modelId) ?? MODEL,
 			getApiKey: async () => "test-key",
 			setServerToken() {},
 			loadRemoteModels: async () => undefined,

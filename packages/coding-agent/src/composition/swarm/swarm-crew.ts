@@ -30,6 +30,7 @@ import type { CodingAgentSwarmActionResult } from "./swarm-session-extension-con
 import { NO_REPLY_TEXT, RETRY_TEXT } from "./swarm-tool-text.js";
 import { createSwarmWorkerToolRegistrations, type SwarmWorkerToolPort } from "./swarm-tools.js";
 import { copyOfCommand, type VerifiableCopy } from "./verifier-commands.js";
+import { findSwarmWorkerModel, type SwarmWorkerModel } from "./worker-models.js";
 import {
 	describeMissingAgentProfile,
 	SWARM_WORKER_DENIED_TOOL_NAMES,
@@ -46,7 +47,8 @@ export interface SwarmCrewOptions {
 	readonly readClaims: () => WriteClaims;
 	readonly host?: CodingAgentSwarmHostPort;
 	readonly parent: CodingAgentChildSessionParent;
-	readonly resolveModel?: (key: string) => ReturnType<CodingAgentChildSessionParent["readModel"]> | undefined;
+	/** The models this session can use; a worker whose recorded model is gone runs on the coordinator's. */
+	readonly readModels: () => readonly SwarmWorkerModel[];
 	readonly createId: () => string;
 	readonly workerTools: SwarmWorkerToolPort;
 	/** Resolves once the worker holds a persistent browser profile until its turn ends. */
@@ -279,7 +281,7 @@ export class SwarmCrew {
 		const member = name ? this.state().members.get(name) : undefined;
 		if (!name || !member) throw new Error(`No swarm worker runs as ${taskName}`);
 		const workspace = workspaceOf(member, this.options.coordinatorCwd);
-		const model = member.model ? this.options.resolveModel?.(member.model) : undefined;
+		const model = member.model ? findSwarmWorkerModel(this.options.readModels(), member.model) : undefined;
 		const parent: CodingAgentChildSessionParent = model
 			? { ...this.options.parent, readModel: () => model }
 			: this.options.parent;

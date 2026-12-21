@@ -79,6 +79,12 @@ import {
 	type SwarmToolOutcome,
 } from "./swarm-tools.js";
 import { projectSwarmView, SwarmViewPublisher, summarizeEarlierSwarm } from "./swarm-view.js";
+import {
+	describeUnknownWorkerModel,
+	findSwarmWorkerModel,
+	type SwarmWorkerModel,
+	swarmModelKey,
+} from "./worker-models.js";
 import { describeMissingAgentProfile } from "./worker-profiles.js";
 
 export interface CodingAgentSwarmRuntimeOptions {
@@ -88,8 +94,8 @@ export interface CodingAgentSwarmRuntimeOptions {
 	readonly host?: CodingAgentSwarmHostPort;
 	/** What a worker session inherits from the coordinator session. */
 	readonly parent: CodingAgentChildSessionParent;
-	/** Resolves `workers[].model` ("provider/id" or a bare id); unknown models fall back to the coordinator's. */
-	readonly resolveModel?: (key: string) => ReturnType<CodingAgentChildSessionParent["readModel"]> | undefined;
+	/** The models this session can use; `workers[].model` must name one of them. */
+	readonly readModels: () => readonly SwarmWorkerModel[];
 	/** Appends to the coordinator's context and runs a turn when it is idle. */
 	readonly deliverToCoordinator: (text: string) => Promise<void>;
 	readonly abortCoordinator: () => void;
@@ -157,7 +163,7 @@ export class CodingAgentSwarmRuntime implements RuntimeDocumentParticipant {
 			readClaims: () => this.claims,
 			...(options.host ? { host: options.host } : {}),
 			parent: options.parent,
-			...(options.resolveModel ? { resolveModel: options.resolveModel } : {}),
+			readModels: options.readModels,
 			createId: options.createId,
 			workerTools: {
 				post: (author, input) => this.post(author, input),
@@ -410,10 +416,20 @@ export class CodingAgentSwarmRuntime implements RuntimeDocumentParticipant {
 		}
 	}
 
+	/** A model the coordinator names must be one this session can use; otherwise the whole spawn fails. */
+	private workerModelKey(requested: string | undefined, models: readonly SwarmWorkerModel[]): string | undefined {
+		if (!requested) return undefined;
+		const model = findSwarmWorkerModel(models, requested);
+		if (!model) throw new Error(describeUnknownWorkerModel(requested, models));
+		return swarmModelKey(model);
+	}
+
 	private async spawn(input: SwarmSpawnToolInput, toolCallId: string): Promise<SwarmToolOutcome> {
 		const candidates = input.workers.map(({ name, kind }) => ({ name, kind }));
 		const checked = checkSpawn(this.state, "coordinator", candidates, this.ctx());
 		if (!checked.ok) throw new Error(describeError(checked.error));
+		const models = this.options.readModels();
+		const modelKeys = input.workers.map((worker) => this.workerModelKey(worker.model, models));
 		await this.checkAgentProfiles(input.workers);
 		const current = this.state.swarm;
 		const swarmId = current && current.phase.kind !== "ended" ? current.id : toSwarmId(this.options.createId());
@@ -424,7 +440,7 @@ export class CodingAgentSwarmRuntime implements RuntimeDocumentParticipant {
 				name: worker.name,
 				brief: worker.brief,
 				...(worker.title ? { title: worker.title } : {}),
-				...(worker.model ? { model: worker.model } : {}),
+				...(modelKeys[index] ? { model: modelKeys[index] } : {}),
 				...(worker.agentProfile ? { agentProfile: worker.agentProfile } : {}),
 				...(worker.todos?.length ? { todos: worker.todos } : {}),
 			};

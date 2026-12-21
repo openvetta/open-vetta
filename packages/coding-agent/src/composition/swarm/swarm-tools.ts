@@ -35,7 +35,12 @@ const SpawnSchema = Type.Object({
 				description: "The whole task. The worker cannot see this conversation, so include every fact it needs.",
 			}),
 			title: Type.Optional(Type.String({ description: "One line for the user, in the user's language." })),
-			model: Type.Optional(Type.String({ description: "provider/model id; defaults to this session's model." })),
+			model: Type.Optional(
+				Type.String({
+					description:
+						"provider/model id of a model this session can use; an unknown one fails the call and lists the available models. Defaults to this session's model.",
+				}),
+			),
 			agentProfile: Type.Optional(Type.String({ description: "Id of an existing agent profile to draw on." })),
 			todos: Type.Optional(
 				Type.Array(Type.String(), { description: "Pre-filled into the worker's own todo list." }),
