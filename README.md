@@ -77,7 +77,7 @@ The development app uses `~/.vetta-dev` by default, keeping installed-app data i
 ## What you can do
 
 - **Work in projects and sessions.** Keep task history, files, context, artifacts, and execution details together.
-- **Use local and external tools.** Run commands, inspect files, connect MCP services, and approve sensitive operations explicitly.
+- **Use local and external tools.** New sessions run tools in a sandbox by default; actions outside the project ask for approval.
 - **Handle professional artifacts.** Preview and work with source code, PDF, Office files, spreadsheets, images, audio, video, SVG, and generated UI.
 - **Scale a proven task.** Run the same workflow across directories with batch tasks, or schedule it as an automation.
 - **Reuse organizational knowledge.** Build local knowledge bases and install reusable skills or scenarios.

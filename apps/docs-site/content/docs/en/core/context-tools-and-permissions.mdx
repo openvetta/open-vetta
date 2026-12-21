@@ -67,6 +67,11 @@ Vetta's tools read and edit files, run commands, search content, and maintain to
 
 Each session can switch modes in the input bar. The default is set by **Default sandbox mode** under **Settings → General**. It affects only sessions created later without their own choice; open sessions do not change.
 
+- **Upgrading existing installs**: If your previous default was Full access, Vetta prompts once on next launch so you can choose whether to switch to Sandboxed or keep Full access.
+- **Linux sandbox requirements**: Linux requires `bubblewrap` (`bwrap`) with unprivileged user namespaces enabled. If no sandbox backend is available, session creation fails closed instead of silently downgrading.
+- **Subagent inheritance**: Subagents inherit the parent session's current execution mode on create and resume.
+- **Automation exception**: Unattended scheduled automations run with full access.
+
 [SSH remote projects](/core/workspaces-and-sessions/#projects-on-a-remote-host) have no sandbox: a sandbox can constrain only processes on this computer, and remote commands run on the remote host. The UI says so.
 
 ### Reading projects in the same workspace

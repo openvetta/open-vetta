@@ -191,7 +191,7 @@ export function useRootLayoutModel(): RootLayoutModel {
 			return;
 		}
 		setSessionRestoreState("restoring");
-		void openSession(lastActiveSession.cwd, lastActiveSession.sessionPath)
+		void openSession(lastActiveSession.cwd, lastActiveSession.sessionPath, undefined, { quietMissingSession: true })
 			.catch((error: unknown) => {
 				console.warn("[RootLayout] restore active session failed", error);
 				setActiveSession(null);

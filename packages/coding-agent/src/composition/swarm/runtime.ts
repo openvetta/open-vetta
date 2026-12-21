@@ -459,7 +459,7 @@ export class CodingAgentSwarmRuntime implements RuntimeDocumentParticipant {
 				briefSeq,
 			};
 		});
-		const sandboxed = this.options.parent.readExecutionPolicy().executionMode === "sandbox";
+		const sandboxed = this.options.parent.readParentExecution().mode === "sandbox";
 		return { text: spawnedText(spawned, { sandboxed }), details: { spawned } };
 	}
 

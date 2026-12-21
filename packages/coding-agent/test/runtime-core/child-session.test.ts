@@ -99,7 +99,7 @@ function parentFixture(mcpView: McpRuntimeToolView = { tools: [] }) {
 		readThinkingLevel: () => "off",
 		readInheritedMcpView: async () => mcpView,
 		readParentToolActivation: () => ({ mode: "scope", scope: "cli" }),
-		readExecutionPolicy: () => ({ executionMode: "sandbox" }),
+		readParentExecution: () => ({ mode: "sandbox" }),
 		createChildComposition: async (request) => {
 			compositionRequests.push(request);
 			return {

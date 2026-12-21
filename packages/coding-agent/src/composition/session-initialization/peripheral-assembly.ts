@@ -1,5 +1,9 @@
 import type { Message } from "@vetta/ai";
-import type { InitializationRollbackTask, RuntimeResourceContext } from "@vetta/runtime-core";
+import {
+	DEFAULT_SESSION_EXECUTION_MODE,
+	type InitializationRollbackTask,
+	type RuntimeResourceContext,
+} from "@vetta/runtime-core";
 import type { RuntimeConfigurationSnapshotSource } from "@vetta/runtime-core/configuration";
 import type {
 	AgentFeatureDefinition,
@@ -248,7 +252,7 @@ export async function createCodingAgentSessionPeripheralAssembly(
 			environment: executionEnvironment,
 			enableBackgroundTasks: sessionOptions.enableBackgroundTasks,
 			backgroundNotifications: sessionOptions.backgroundNotifications,
-			initialMode: sessionOptions.executionMode,
+			initialMode: sessionOptions.executionMode ?? DEFAULT_SESSION_EXECUTION_MODE,
 			sandboxHostPath: sessionOptions.sandboxHostPath,
 			linuxBubblewrapPath: sessionOptions.linuxBubblewrapPath,
 			macosSandboxExecPath: sessionOptions.macosSandboxExecPath,

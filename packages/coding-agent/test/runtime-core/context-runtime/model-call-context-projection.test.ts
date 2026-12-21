@@ -47,7 +47,6 @@ describe("model call context projection", () => {
 			undefined,
 			new AbortController().signal,
 			{
-				timeBoundary: 3,
 				pinnedContext: {
 					id: "generation",
 					records: [{ type: "public", content: "public answer", modelVisible: true, timestamp: 2 }],
@@ -151,6 +150,23 @@ describe("model call context projection", () => {
 		expect(projected.messages.map(messageText)).toEqual(["shared", "shared"]);
 	});
 
+	it("keeps earlier reasoning intact so each later model call only appends to the previous request", async () => {
+		const history: Message[] = [userMessage("start", 1)];
+		for (let index = 0; index < 10; index += 1) history.push(...reasoningStep(index, 10 + index * 2));
+		const project = (messages: readonly Message[]) =>
+			projectModelCallContext(
+				{ sessionId: "session", turnId: "turn", messages, modelBinding: { model: LARGE_MODEL } },
+				undefined,
+				new AbortController().signal,
+			);
+
+		const earlier = await project(history);
+		const later = await project([...history, ...reasoningStep(10, 1_000_000)]);
+
+		expect(later.messages.slice(0, earlier.messages.length)).toEqual(earlier.messages);
+		expect(earlier.messages).toEqual(history);
+	});
+
 	it("shortens old tool results under context pressure unless the model's context is managed externally", async () => {
 		const bulky: Message = {
 			role: "toolResult",
@@ -195,6 +211,40 @@ function userMessage(text: string, timestamp: number): UserMessage {
 	return { role: "user", content: text, timestamp };
 }
 
+function reasoningStep(index: number, timestamp: number): Message[] {
+	const callId = `call-${index}`;
+	return [
+		{
+			role: "assistant",
+			api: "openai-completions",
+			provider: "test",
+			model: "model",
+			timestamp,
+			stopReason: "toolUse",
+			usage: {
+				input: 1,
+				output: 1,
+				totalTokens: 2,
+				cacheRead: 0,
+				cacheWrite: 0,
+				cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
+			},
+			content: [
+				{ type: "thinking", thinking: `reasoning ${index}`, thinkingSignature: "reasoning_content" },
+				{ type: "toolCall", id: callId, name: "read", arguments: { path: `file-${index}` } },
+			],
+		},
+		{
+			role: "toolResult",
+			toolCallId: callId,
+			toolName: "read",
+			isError: false,
+			content: [{ type: "text", text: `result ${index}` }],
+			timestamp: timestamp + 1,
+		},
+	];
+}
+
 function messageText(message: Message): string {
 	if (typeof message.content === "string") return message.content;
 	return message.content
@@ -215,3 +265,5 @@ const MODEL: Model<Api> = {
 	contextWindow: 100,
 	maxTokens: 20,
 };
+
+const LARGE_MODEL: Model<Api> = { ...MODEL, api: "openai-completions", contextWindow: 1_000_000 };

@@ -1,6 +1,7 @@
 import type { SessionExecutionMode } from "@shared/store/atoms";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { DESKTOP_DEFAULT_EXECUTION_MODE } from "@/shared/execution-mode-defaults";
 import type { BatchProjectEditableData } from "../components/BatchProjectFormFields";
 import { compactLines, normalizeConcurrency, normalizeTimeout } from "../utils/batchProjectFormData";
 
@@ -29,7 +30,8 @@ export function useBatchProjectFormFieldsModel({
 	value: BatchProjectEditableData;
 }): BatchProjectFormFieldsModel {
 	const { t } = useTranslation("batch-tasks");
-	const [defaultExecutionMode, setDefaultExecutionMode] = useState<SessionExecutionMode>("full-access");
+	const [defaultExecutionMode, setDefaultExecutionMode] =
+		useState<SessionExecutionMode>(DESKTOP_DEFAULT_EXECUTION_MODE);
 	const [sandboxUnavailableReason, setSandboxUnavailableReason] = useState<string | null>(null);
 	const [folderInputMode, setFolderInputMode] = useState<"picker" | "textarea">("picker");
 
@@ -44,7 +46,7 @@ export function useBatchProjectFormFieldsModel({
 
 	useEffect(() => {
 		void window.vetta.config.get().then((desktopConfig) => {
-			setDefaultExecutionMode(desktopConfig.defaultExecutionMode ?? "full-access");
+			setDefaultExecutionMode(desktopConfig.defaultExecutionMode ?? DESKTOP_DEFAULT_EXECUTION_MODE);
 			const capability = desktopConfig.sandbox ?? desktopConfig.linuxSandbox;
 			if (capability?.status === "unavailable") {
 				const reason = capability.reason ?? "unknown_error";

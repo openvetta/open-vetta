@@ -137,7 +137,7 @@ export interface Checkout {
 	bareRepo: string | null;
 }
 
-export async function locate(projectCwd: string): Promise<Checkout | null> {
+export async function locate(projectCwd: string, options?: { prune?: boolean }): Promise<Checkout | null> {
 	let realProject: string;
 	try {
 		realProject = await realpath(projectCwd);
@@ -147,7 +147,7 @@ export async function locate(projectCwd: string): Promise<Checkout | null> {
 	const top = await git(realProject, ["rev-parse", "--show-toplevel"]);
 	if (top.code !== 0) return null;
 	const toplevel = resolve(top.stdout.trim());
-	await git(toplevel, ["worktree", "prune"]);
+	if (options?.prune !== false) await git(toplevel, ["worktree", "prune"]);
 	const list = await git(toplevel, ["worktree", "list", "--porcelain"]);
 	if (list.code !== 0) return null;
 	const listed = parseWorktreeList(list.stdout);

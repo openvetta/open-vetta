@@ -194,20 +194,24 @@ class DefaultSessionResourceRuntime implements SessionResourceRuntime {
 		}
 	}
 
-	async reload(): Promise<void> {
+	async reload(signal?: AbortSignal): Promise<void> {
+		signal?.throwIfAborted();
 		// Convention-based Agent Skills are loaded with their own scope and switch in updateSkills.
 		const resolved = await this.options.packages.resolve(undefined, {
 			scope: this.options.scope,
 			includeAncestorAgentSkills: false,
 		});
+		signal?.throwIfAborted();
 		const additional = await this.options.packages.resolveAdditionalSources(this.additionalExtensionPaths, {
 			temporary: true,
 		});
+		signal?.throwIfAborted();
 		this.metadata.reset();
 		const enabledExtensions = this.enabledPaths(resolved.extensions);
 		const enabledSkills = await Promise.all(
-			this.metadata.enabled(resolved.skills).map((resource) => this.resolveSkillPath(resource)),
+			this.metadata.enabled(resolved.skills).map((resource) => this.resolveSkillPath(resource, signal)),
 		);
+		signal?.throwIfAborted();
 		const enabledPrompts = this.enabledPaths(resolved.prompts);
 		const enabledThemes = this.enabledPaths(resolved.themes);
 		const additionalExtensions = this.enabledPaths(additional.extensions);
@@ -227,6 +231,7 @@ class DefaultSessionResourceRuntime implements SessionResourceRuntime {
 			eventBus: this.eventBus,
 			factories: this.options.extensionFactories ?? [],
 		});
+		signal?.throwIfAborted();
 		this.extensionsResult = this.options.extensionsOverride
 			? this.options.extensionsOverride(extensionsResult)
 			: extensionsResult;
@@ -244,17 +249,17 @@ class DefaultSessionResourceRuntime implements SessionResourceRuntime {
 			this.enqueueSkillOperation(async () => {
 				this.nonRuntimeSkillPaths = skillPaths;
 				this.lastSkillPaths = this.merge(this.nonRuntimeSkillPaths, this.runtimeSkillPaths);
-				await this.reloadSkillsNow();
+				await this.reloadSkillsNow(signal);
 			}),
 			this.enqueuePromptOperation(async () => {
-				await this.updatePrompts(promptPaths);
+				await this.updatePrompts(promptPaths, [], signal);
 				this.lastPromptPaths = promptPaths;
 			}),
 			this.enqueueThemeOperation(async () => {
-				await this.updateThemes(themePaths);
+				await this.updateThemes(themePaths, [], signal);
 				this.lastThemePaths = themePaths;
 			}),
-			this.updateContextResources(),
+			this.updateContextResources(signal),
 		]);
 		for (const extension of this.extensionsResult.extensions) this.metadata.addDefault(extension.path);
 	}
@@ -284,15 +289,18 @@ class DefaultSessionResourceRuntime implements SessionResourceRuntime {
 		return this.metadata.enabled(resources).map((resource) => resource.path);
 	}
 
-	private async resolveSkillPath(resource: ResolvedResourcePath): Promise<string> {
+	private async resolveSkillPath(resource: ResolvedResourcePath, signal?: AbortSignal): Promise<string> {
 		if (resource.metadata.source !== "auto" && resource.metadata.origin !== "package") return resource.path;
 		try {
-			if ((await this.options.resourceAccess.files.stat(resource.path))?.kind !== "directory") return resource.path;
+			if ((await this.options.resourceAccess.files.stat(resource.path, { signal }))?.kind !== "directory") {
+				return resource.path;
+			}
 		} catch {
+			signal?.throwIfAborted();
 			return resource.path;
 		}
 		const skillFile = this.options.resourceAccess.paths.join(resource.path, "SKILL.md");
-		if ((await this.options.resourceAccess.files.stat(skillFile))?.kind === "file") {
+		if ((await this.options.resourceAccess.files.stat(skillFile, { signal }))?.kind === "file") {
 			this.metadata.apply([{ path: skillFile, metadata: resource.metadata }], []);
 			return skillFile;
 		}
@@ -392,8 +400,8 @@ class DefaultSessionResourceRuntime implements SessionResourceRuntime {
 		for (const path of sourcePaths) this.metadata.addDefault(path);
 	}
 
-	private async updateContextResources(): Promise<void> {
-		const resources = await this.readContextResources();
+	private async updateContextResources(signal?: AbortSignal): Promise<void> {
+		const resources = await this.readContextResources(signal);
 		this.applyContextResources(resources);
 		this.contextResourcesFingerprint = JSON.stringify(resources);
 	}

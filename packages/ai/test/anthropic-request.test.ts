@@ -22,20 +22,20 @@ const model: Model<"anthropic-messages"> = {
 
 describe("Anthropic request parameters", () => {
 	it("uses the configured model output limit instead of dividing it", () => {
-		const params = buildAnthropicParams(model, context, false);
+		const params = buildAnthropicParams(model, context);
 
 		expect(params.max_tokens).toBe(64_000);
 	});
 
 	it("uses a conservative protocol fallback for an unknown model", () => {
-		const params = buildAnthropicParams({ ...model, id: "future-model", maxTokens: undefined }, context, false);
+		const params = buildAnthropicParams({ ...model, id: "future-model", maxTokens: undefined }, context);
 
 		expect(params.max_tokens).toBe(4_096);
 	});
 
 	it("applies long cache retention only to the official endpoint", () => {
-		const official = buildAnthropicParams(model, context, false, { cacheRetention: "long" });
-		const proxied = buildAnthropicParams({ ...model, baseUrl: "https://proxy.example.com/v1" }, context, false, {
+		const official = buildAnthropicParams(model, context, { cacheRetention: "long" });
+		const proxied = buildAnthropicParams({ ...model, baseUrl: "https://proxy.example.com/v1" }, context, {
 			cacheRetention: "long",
 		});
 		const officialSystem = official.system?.[0];
@@ -51,7 +51,7 @@ describe("Anthropic request parameters", () => {
 	});
 
 	it("omits cache control when retention is disabled", () => {
-		const params = buildAnthropicParams(model, context, false, { cacheRetention: "none" });
+		const params = buildAnthropicParams(model, context, { cacheRetention: "none" });
 		const system = params.system?.[0];
 
 		expect(typeof system === "string" ? undefined : system?.cache_control).toBeUndefined();
@@ -59,7 +59,7 @@ describe("Anthropic request parameters", () => {
 	});
 
 	it("uses adaptive thinking and effort for supported models", () => {
-		const params = buildAnthropicParams(model, context, false, {
+		const params = buildAnthropicParams(model, context, {
 			thinkingEnabled: true,
 			effort: "medium",
 		});
@@ -69,7 +69,7 @@ describe("Anthropic request parameters", () => {
 	});
 
 	it("uses adaptive thinking for Claude models newer than 4.6", () => {
-		const params = buildAnthropicParams({ ...model, id: "claude-fable-5-1" }, context, false, {
+		const params = buildAnthropicParams({ ...model, id: "claude-fable-5-1" }, context, {
 			thinkingEnabled: true,
 			effort: "high",
 		});
@@ -82,7 +82,6 @@ describe("Anthropic request parameters", () => {
 		const params = buildAnthropicParams(
 			{ ...model, id: "claude-opus-5-5", reasoning: false, baseUrl: "https://proxy.example.com/v1" },
 			context,
-			false,
 			{ thinkingEnabled: true, effort: "high" },
 		);
 
@@ -94,7 +93,6 @@ describe("Anthropic request parameters", () => {
 		const params = buildAnthropicParams(
 			{ ...model, id: "claude-sonnet-4-5", reasoning: false, baseUrl: "https://proxy.example.com/v1" },
 			context,
-			false,
 			{ thinkingEnabled: true, thinkingBudgetTokens: 2048 },
 		);
 
@@ -102,7 +100,7 @@ describe("Anthropic request parameters", () => {
 	});
 
 	it("uses a token budget for older reasoning models", () => {
-		const params = buildAnthropicParams({ ...model, id: "claude-sonnet-4-5" }, context, false, {
+		const params = buildAnthropicParams({ ...model, id: "claude-sonnet-4-5" }, context, {
 			thinkingEnabled: true,
 			thinkingBudgetTokens: 2048,
 		});
@@ -126,13 +124,13 @@ describe("Anthropic system prompt cache breakpoint", () => {
 	}
 
 	it("keeps a single cached system block when no stable length is declared", () => {
-		const params = buildAnthropicParams(model, context, false);
+		const params = buildAnthropicParams(model, context);
 
 		expect(systemBlocks(params)).toEqual([{ text: "System prompt", cacheControl: { type: "ephemeral" } }]);
 	});
 
 	it("splits into a cached prefix and an uncached tail that reconstruct the prompt exactly", () => {
-		const params = buildAnthropicParams(model, splitContext, false);
+		const params = buildAnthropicParams(model, splitContext);
 		const blocks = systemBlocks(params);
 
 		expect(blocks).toEqual([
@@ -143,18 +141,17 @@ describe("Anthropic system prompt cache breakpoint", () => {
 	});
 
 	it("does not split when caching is disabled — an extra block would buy nothing", () => {
-		const params = buildAnthropicParams(model, splitContext, false, { cacheRetention: "none" });
+		const params = buildAnthropicParams(model, splitContext, { cacheRetention: "none" });
 
 		expect(systemBlocks(params)).toEqual([{ text: "STABLE PREFIX\n\nVOLATILE TAIL", cacheControl: undefined }]);
 	});
 
 	it("keeps zero-length stable prompts uncached and caches a full-length stable prompt", () => {
-		const uncached = buildAnthropicParams(model, { ...splitContext, systemPromptStableLength: 0 }, false);
-		const fullyCached = buildAnthropicParams(
-			model,
-			{ ...splitContext, systemPromptStableLength: splitContext.systemPrompt?.length },
-			false,
-		);
+		const uncached = buildAnthropicParams(model, { ...splitContext, systemPromptStableLength: 0 });
+		const fullyCached = buildAnthropicParams(model, {
+			...splitContext,
+			systemPromptStableLength: splitContext.systemPrompt?.length,
+		});
 
 		expect(systemBlocks(uncached)).toEqual([{ text: "STABLE PREFIX\n\nVOLATILE TAIL", cacheControl: undefined }]);
 		expect(systemBlocks(fullyCached)).toEqual([
@@ -162,27 +159,8 @@ describe("Anthropic system prompt cache breakpoint", () => {
 		]);
 	});
 
-	it("splits after the Claude Code preamble on the OAuth path", () => {
-		const params = buildAnthropicParams(model, splitContext, true);
-
-		expect(systemBlocks(params)).toEqual([
-			{
-				text: "You are Claude Code, Anthropic's official CLI for Claude.",
-				cacheControl: { type: "ephemeral" },
-			},
-			{ text: "STABLE PREFIX", cacheControl: { type: "ephemeral" } },
-			{ text: "\n\nVOLATILE TAIL", cacheControl: undefined },
-		]);
-	});
-
-	it("emits only the preamble on the OAuth path when there is no system prompt", () => {
-		const params = buildAnthropicParams(model, { messages: [] }, true);
-
-		expect(systemBlocks(params)).toHaveLength(1);
-	});
-
 	it("omits the system field entirely when there is no system prompt", () => {
-		const params = buildAnthropicParams(model, { messages: [] }, false);
+		const params = buildAnthropicParams(model, { messages: [] });
 
 		expect(params.system).toBeUndefined();
 	});
@@ -197,16 +175,16 @@ describe("Anthropic system prompt cache breakpoint", () => {
 		});
 
 		it("keeps one relay session across turns of the same conversation", () => {
-			const first = buildAnthropicParams(relayProxy, turn("Fix the build", 2), false, { sessionId: "session-a" });
-			const second = buildAnthropicParams(relayProxy, turn("Now add a test", 3), false, { sessionId: "session-a" });
+			const first = buildAnthropicParams(relayProxy, turn("Fix the build", 2), { sessionId: "session-a" });
+			const second = buildAnthropicParams(relayProxy, turn("Now add a test", 3), { sessionId: "session-a" });
 
 			expect(first.metadata?.user_id).toMatch(RELAY_SESSION_USER_ID);
 			expect(second.metadata?.user_id).toBe(first.metadata?.user_id);
 		});
 
 		it("gives different conversations different relay sessions", () => {
-			const a = buildAnthropicParams(relayProxy, context, false, { sessionId: "session-a" });
-			const b = buildAnthropicParams(relayProxy, context, false, { sessionId: "session-b" });
+			const a = buildAnthropicParams(relayProxy, context, { sessionId: "session-a" });
+			const b = buildAnthropicParams(relayProxy, context, { sessionId: "session-b" });
 
 			const sessionOf = (userId: string | null | undefined) => userId?.match(RELAY_SESSION_USER_ID)?.[1];
 			expect(sessionOf(a.metadata?.user_id)).toBeDefined();
@@ -215,8 +193,8 @@ describe("Anthropic system prompt cache breakpoint", () => {
 
 		it("leaves the cached prompt prefix byte-identical", () => {
 			const options = { cacheRetention: "short" as const, thinkingEnabled: true, effort: "high" as const };
-			const without = buildAnthropicParams(relayProxy, context, false, options);
-			const { metadata, ...withSession } = buildAnthropicParams(relayProxy, context, false, {
+			const without = buildAnthropicParams(relayProxy, context, options);
+			const { metadata, ...withSession } = buildAnthropicParams(relayProxy, context, {
 				...options,
 				sessionId: "session-a",
 			});
@@ -226,7 +204,7 @@ describe("Anthropic system prompt cache breakpoint", () => {
 		});
 
 		it("keeps a caller-supplied user_id", () => {
-			const params = buildAnthropicParams(relayProxy, context, false, {
+			const params = buildAnthropicParams(relayProxy, context, {
 				sessionId: "session-a",
 				metadata: { user_id: "caller-id" },
 			});
@@ -235,8 +213,8 @@ describe("Anthropic system prompt cache breakpoint", () => {
 		});
 
 		it("sends no metadata without a session or to GitHub Copilot", () => {
-			const noSession = buildAnthropicParams(relayProxy, context, false, { sessionId: "  " });
-			const copilot = buildAnthropicParams({ ...model, provider: "github-copilot" }, context, false, {
+			const noSession = buildAnthropicParams(relayProxy, context, { sessionId: "  " });
+			const copilot = buildAnthropicParams({ ...model, provider: "github-copilot" }, context, {
 				sessionId: "session-a",
 			});
 

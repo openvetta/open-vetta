@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
+import type { ModelsConfigData } from "@preload/api";
 import { act, renderHook, waitFor } from "@testing-library/react";
+import { getDefaultStore } from "jotai";
 import { describe, expect, it, vi } from "vitest";
 import { useModelsSettingsModel } from "./useModelsSettingsModel";
 
@@ -141,6 +143,80 @@ describe("useModelsSettingsModel fetched models", () => {
 			},
 		});
 		expect(result.current.fetchedModels).toBeNull();
+	});
+});
+
+describe("useModelsSettingsModel default model references", () => {
+	const originalConfig = {
+		providers: { local: { baseUrl: "http://localhost:11434/v1", models: [{ id: "qwen3" }] } },
+	};
+	const baseConfig = {
+		providers: {
+			local: { baseUrl: "http://localhost:11434/v1", models: [{ id: "qwen3" }, { id: "second" }] },
+		},
+	};
+
+	it("rewrites a fixed default model's provider prefix when its provider is renamed", async () => {
+		const { localModelsConfigAtom } = await import("@shared/store/model-catalog");
+		const store = getDefaultStore();
+		store.set(localModelsConfigAtom, {
+			defaultModel: "local/qwen3",
+			providers: { local: { baseUrl: "http://localhost:11434/v1", models: [{ id: "qwen3" }] } },
+		});
+		(window as unknown as { vetta: unknown }).vetta = {
+			models: {
+				set: vi.fn(async (next: ModelsConfigData) => {
+					store.set(localModelsConfigAtom, next);
+				}),
+				fetchProviderModels: vi.fn(async () => ({ models: FETCHED })),
+				probe: vi.fn(async () => ({ ok: true })),
+			},
+		};
+		try {
+			const { result } = renderHook(() => useModelsSettingsModel());
+			act(() => result.current.onStartEditProvider("local"));
+			act(() => result.current.setProviderForm((previous) => ({ ...previous, name: "renamed" })));
+			await act(() => result.current.onUpdateProvider("local"));
+
+			expect(result.current.config?.defaultModel).toBe("renamed/qwen3");
+			expect(result.current.config?.providers).toMatchObject({ renamed: { models: [{ id: "qwen3" }] } });
+		} finally {
+			store.set(localModelsConfigAtom, originalConfig);
+		}
+	});
+
+	it("returns to follow-session without overwriting the recently used model", async () => {
+		const { localModelsConfigAtom } = await import("@shared/store/model-catalog");
+		const { SELECTED_MODEL_STORAGE_KEY } = await import("@shared/store/atoms");
+		const store = getDefaultStore();
+		store.set(localModelsConfigAtom, baseConfig);
+		localStorage.setItem(SELECTED_MODEL_STORAGE_KEY, "local/second");
+		const set = vi.fn(async (next: ModelsConfigData) => {
+			store.set(localModelsConfigAtom, next);
+		});
+		(window as unknown as { vetta: unknown }).vetta = {
+			models: {
+				set,
+				fetchProviderModels: vi.fn(async () => ({ models: FETCHED })),
+				probe: vi.fn(async () => ({ ok: true })),
+			},
+		};
+		try {
+			const { result } = renderHook(() => useModelsSettingsModel());
+			await act(async () => {
+				await result.current.onChangeDefaultModel("local/qwen3");
+			});
+			expect(localStorage.getItem(SELECTED_MODEL_STORAGE_KEY)).toBe("local/second");
+			await waitFor(() => expect(result.current.config?.defaultModel).toBe("local/qwen3"));
+			await act(async () => {
+				await result.current.onChangeDefaultModel(null);
+			});
+			expect(result.current.config?.defaultModel).toBeUndefined();
+			expect(localStorage.getItem(SELECTED_MODEL_STORAGE_KEY)).toBe("local/second");
+		} finally {
+			store.set(localModelsConfigAtom, originalConfig);
+			localStorage.removeItem(SELECTED_MODEL_STORAGE_KEY);
+		}
 	});
 });
 
@@ -295,5 +371,50 @@ describe("useModelsSettingsModel form sanitization and diagnostics", () => {
 			}),
 		);
 		await waitFor(() => expect(result.current.providerErrors).toEqual({}));
+	});
+
+	it("blocks adding or updating an Anthropic provider with a subscription token", async () => {
+		const savedConfigs: unknown[] = [];
+		const set = vi.fn(async (next: unknown) => {
+			savedConfigs.push(next);
+		});
+		(window as unknown as { vetta: unknown }).vetta = {
+			models: {
+				set,
+				fetchProviderModels: vi.fn(async () => ({ models: FETCHED })),
+				probe: vi.fn(async () => ({ ok: true, message: "provider 可达（本地）" })),
+			},
+		};
+		const { showToast } = await import("@shared/store/toast-atoms");
+		const toasts: unknown[] = [];
+		vi.mocked(showToast).mockImplementation((toast) => {
+			toasts.push(toast);
+			return "toast-id";
+		});
+
+		const { result } = renderHook(() => useModelsSettingsModel());
+		act(() => {
+			result.current.setProviderForm({
+				name: "claude-sub",
+				baseUrl: "https://api.anthropic.com",
+				apiKey: "sk-ant-oat01-fake-token",
+				api: "anthropic-messages",
+				headers: "",
+				authHeader: false,
+			});
+		});
+
+		await act(async () => {
+			await result.current.onAddProvider();
+		});
+		expect(savedConfigs).toEqual([]);
+		expect(toasts).toEqual([{ variant: "error", message: "anthropicSubscriptionTokenUnsupported" }]);
+
+		toasts.length = 0;
+		await act(async () => {
+			await result.current.onUpdateProvider("local");
+		});
+		expect(savedConfigs).toEqual([]);
+		expect(toasts).toEqual([{ variant: "error", message: "anthropicSubscriptionTokenUnsupported" }]);
 	});
 });

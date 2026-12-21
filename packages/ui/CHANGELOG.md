@@ -4,6 +4,14 @@ All notable changes to `@vetta-org/ui` are documented in this file.
 
 ## [Unreleased]
 
+### Changed
+
+- `SessionTopItem` 的气泡模式（`popoverContent`）改用与 `Tooltip` 同一套外观的点击气泡（`PopoverBubbleContent`）：带指向按钮的尖角，向下弹出、放不下时翻到上方，底色不透明（深色保留玻璃的投影与内阴影）。行为仍是点击浮层（可输入、可嵌套下拉与对话框），props 不变；`popoverClassName` 作用于气泡内的内容区（默认 `p-2.5`，滚动也在这一层）。插件顶栏动作的 `popover` 随宿主一起换外观，插件无需改动。
+
+### Added
+
+- `./session-top-item` 子路径新增 `SessionTopPopoverContent`（及 `SessionTopPopoverContentProps` / `SessionTopPopoverSize` 类型）：顶栏动作的点击气泡，`size` 取 `sm` / `md` / `lg` 宽度档位，供宿主在顶栏与收纳托盘共用。只从子路径导出，不进包根入口，插件运行时不提供。
+
 ## [0.1.5] — 2026-12-16
 
 ### Added

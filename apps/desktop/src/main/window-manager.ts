@@ -8,6 +8,8 @@ import { type RendererConsoleLevel, shouldPersistRendererConsoleMessage } from "
 import { getAppLogger } from "./logger.js";
 import { isAppSelfNavigation } from "./main-window-navigation.js";
 import { openExternalUrl } from "./open-external.js";
+import { RendererReadyGate } from "./renderer-ready-gate.js";
+import { RendererSuspensionController } from "./renderer-suspension.js";
 import { configureMainWindowMediaPermissions } from "./speech-input/media-permissions.js";
 import { attachUiZoom, getInitialTrafficLightPosition } from "./ui-zoom/ui-zoom-service.js";
 
@@ -43,6 +45,46 @@ export const trayIconPaths = {
 };
 
 let mainWindow: BrowserWindow | null = null;
+
+/** 隐藏窗口闲置后释放渲染进程（下次显示时重新加载 renderer）。 */
+export const RENDERER_SUSPEND_DELAY_MS = 60_000;
+const RENDERER_SUSPEND_RETRY_MS = 30_000;
+
+const rendererSuspensions = new WeakMap<BrowserWindow, RendererSuspensionController>();
+let externalSuspensionBlocker: () => boolean = () => false;
+let rendererReportedSuspensionBlocked = false;
+const rendererReadyGate = new RendererReadyGate();
+
+/** 主进程侧需要保留渲染进程的工作（运行中会话、终端等）。 */
+export function setRendererSuspensionBlocker(blocker: () => boolean): void {
+	externalSuspensionBlocker = blocker;
+}
+
+/** 渲染进程上报的保留原因（未保存编辑、非空输入草稿等）。 */
+export function setRendererSuspensionBlocked(blocked: boolean): void {
+	rendererReportedSuspensionBlocked = blocked;
+}
+
+export function resetRendererSuspensionBlocked(): void {
+	rendererReportedSuspensionBlocked = false;
+}
+
+function resetRendererIpcReady(): void {
+	rendererReadyGate.reset();
+}
+
+/** 渲染端报告已完成挂载；主进程事件发送方据此等待重载完成。 */
+export function markMainWindowRendererReady(): void {
+	rendererReadyGate.markReady();
+}
+
+export function waitForMainWindowRendererReady(timeoutMs = 5_000): Promise<void> {
+	return rendererReadyGate.wait(timeoutMs);
+}
+
+function shouldBlockRendererSuspension(): boolean {
+	return rendererReportedSuspensionBlocked || externalSuspensionBlocker();
+}
 
 export function getMainWindow(): BrowserWindow | null {
 	return mainWindow;
@@ -116,12 +158,29 @@ export function createWindow(): BrowserWindow {
 	mainWindow.on("ready-to-show", () => {
 		windowLog.info("ready-to-show");
 	});
+	const win = mainWindow;
+	if (!win) throw new Error("Main window was not created");
+	resetRendererIpcReady();
+	const suspension = new RendererSuspensionController({
+		delayMs: RENDERER_SUSPEND_DELAY_MS,
+		retryMs: RENDERER_SUSPEND_RETRY_MS,
+		isBlocked: shouldBlockRendererSuspension,
+		suspend: () => {
+			if (win.isDestroyed() || win.isVisible()) return;
+			if (win.webContents.isDestroyed()) return;
+			windowLog.info("renderer suspended while hidden");
+			win.webContents.forcefullyCrashRenderer();
+		},
+	});
+	rendererSuspensions.set(win, suspension);
 	mainWindow.on("show", () => {
 		windowLog.info("show");
+		suspension.onShown();
 		setAppMonitorWindowVisible(true);
 	});
 	mainWindow.on("hide", () => {
 		windowLog.info("hide");
+		suspension.onHidden();
 		setAppMonitorWindowVisible(false);
 	});
 	mainWindow.on("close", () => {
@@ -129,7 +188,18 @@ export function createWindow(): BrowserWindow {
 	});
 	mainWindow.on("closed", () => {
 		windowLog.info("closed");
+		suspension.dispose();
+		rendererSuspensions.delete(win);
 		setAppMonitorWindowVisible(false);
+	});
+	mainWindow.webContents.on("render-process-gone", () => {
+		resetRendererSuspensionBlocked();
+		resetRendererIpcReady();
+	});
+	mainWindow.webContents.on("did-start-navigation", (_event, _url, _isInPlace, isMainFrame) => {
+		if (!isMainFrame) return;
+		resetRendererSuspensionBlocked();
+		resetRendererIpcReady();
 	});
 	mainWindow.webContents.on("did-finish-load", () => {
 		windowLog.info("did-finish-load", mainWindow?.webContents.getURL());
@@ -219,6 +289,26 @@ export function revealMainWindow(win: BrowserWindow): void {
 	}
 }
 
+function resumeSuspendedRenderer(win: BrowserWindow, keepHidden: boolean): boolean {
+	const suspension = rendererSuspensions.get(win);
+	if (!suspension?.takeSuspension()) return false;
+	resetRendererSuspensionBlocked();
+	getAppLogger("window").info(
+		keepHidden ? "waking suspended renderer for background work" : "resuming suspended renderer",
+	);
+	if (!win.isDestroyed() && !win.webContents.isDestroyed()) {
+		void loadMainWindow(win);
+	}
+	if (keepHidden) suspension.onHidden();
+	return true;
+}
+
+/** 后台工作开始时唤醒仍隐藏的已回收 renderer，恢复插件工具与主进程事件的接收能力。 */
+export function wakeSuspendedMainWindowRenderer(): boolean {
+	if (!mainWindow || mainWindow.isDestroyed()) return false;
+	return resumeSuspendedRenderer(mainWindow, true);
+}
+
 export function showMainWindow(): BrowserWindow {
 	if (!mainWindow || mainWindow.isDestroyed()) {
 		const win = createWindow();
@@ -230,6 +320,8 @@ export function showMainWindow(): BrowserWindow {
 		void loadMainWindow(win);
 		return win;
 	}
+
+	resumeSuspendedRenderer(mainWindow, false);
 
 	// macOS 上仅靠 BrowserWindow.focus() 无法将后台应用带到前台，
 	// 必须先通过 app.focus() 让应用成为活动应用。

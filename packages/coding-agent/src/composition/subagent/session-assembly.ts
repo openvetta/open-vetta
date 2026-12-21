@@ -89,7 +89,7 @@ export function createCodingAgentSubagentSessionAssembly(
 		readThinkingLevel: options.readThinkingLevel,
 		readInheritedMcpView: options.readInheritedMcpView,
 		readParentToolActivation: options.readParentToolActivation ?? (() => undefined),
-		readExecutionPolicy: options.readExecutionPolicy,
+		readParentExecution: options.readParentExecution,
 		workspacePort: options.workspacePort,
 	});
 	const reopenChild = childFactory?.reopen;

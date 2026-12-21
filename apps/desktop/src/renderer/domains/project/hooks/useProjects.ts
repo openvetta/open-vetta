@@ -20,6 +20,7 @@ import {
 	sessionLoadingCwdsAtom,
 	sessionsMapAtom,
 } from "@shared/store/atoms";
+import { forgetRemovedSessionReferences } from "@shared/store/session-reference-cleanup";
 import { assignSpace, selectSpace, spaceOf, spacesAtom } from "@shared/store/spaces";
 import { useAtomValue, useSetAtom, useStore } from "jotai";
 import { useCallback, useEffect, useRef } from "react";
@@ -404,6 +405,7 @@ export function useProjectActions() {
 	const deleteSession = useCallback(
 		async (_cwd: string, sessionPath: string) => {
 			await window.vetta.session.delete(sessionPath);
+			forgetRemovedSessionReferences(store, [sessionPath]);
 			removePinnedSessions([sessionPath]);
 			removeArchivedSessions([sessionPath]);
 			// 自动化的执行记录与绑定关系由主进程在删除会话时一并处理；这里只驱动

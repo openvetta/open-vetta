@@ -244,21 +244,43 @@ export class CodingAgentModelCallFrameComposer implements ModelCallFrameComposer
 		this.options.onPromptDiagnostics?.(compiledPrompt.diagnostics);
 		const systemPrompt = compiledPrompt.content;
 		this.options.extensionEvents?.recordSystemPrompt(systemPrompt);
-		const partition = this.options.toolDisclosure?.partition({
+		const disclosure = this.options.toolDisclosure;
+		const partition = disclosure?.partition({
 			activation: prepared.activation,
 			eligible: selectedTools,
 		});
+		// Late tools run through the same projection, wrapper and gates as listed ones; only the request leaves them out.
 		const orderedTools = orderModelTools(
-			this.withCodemode(partition?.listed ?? selectedTools, selectedTools, prepared),
+			this.withCodemode(
+				partition ? new Map([...partition.listed, ...partition.late]) : selectedTools,
+				selectedTools,
+				prepared,
+			),
 		);
 		const projectedTools =
 			this.options.toolProjectionPipeline?.projectTools(orderedTools, prepared.effectiveContext) ?? orderedTools;
-		const tools = this.options.wrapTools?.(projectedTools, prepared.effectiveContext) ?? projectedTools;
+		const surface = this.options.wrapTools?.(projectedTools, prepared.effectiveContext) ?? projectedTools;
+		// Without a proxy nothing is late, so nothing can be announced and the tools stay as they are.
+		const announce = (map: ReadonlyMap<string, RuntimeToolDefinition>) =>
+			partition?.proxy ? (disclosure?.withLoadAnnouncements(map, selectedTools) ?? map) : map;
+		const lateTools = partition ? onlyNames(surface, partition.late) : [];
+		const tools = announce(partition ? withoutNames(surface, partition.late) : surface);
 		try {
-			await this.options.reportActiveToolNames?.([...tools.keys()]);
+			// Late tools are callable like listed ones, so the state reports them although the request does not.
+			await this.options.reportActiveToolNames?.([...tools.keys(), ...lateTools.map(([name]) => name)]);
 		} catch {
 			// Session observation delivery is non-critical and cannot change the admitted model-call frame.
 		}
+		// Stubs are not executions of the real tool, so they skip interception, hooks and plan gates.
+		const unlistedTools = partition
+			? announce(
+					new Map([
+						...lateTools,
+						...partition.unlisted,
+						...(partition.proxy ? [[partition.proxy.definition.name, partition.proxy.fallback] as const] : []),
+					]),
+				)
+			: undefined;
 		return {
 			instructions: [
 				{
@@ -268,8 +290,8 @@ export class CodingAgentModelCallFrameComposer implements ModelCallFrameComposer
 				},
 			],
 			tools,
-			// Stubs are not executions of the real tool, so they skip interception, hooks and plan gates.
-			...(partition && partition.unlisted.size > 0 ? { unlistedTools: partition.unlisted } : {}),
+			...(unlistedTools && unlistedTools.size > 0 ? { unlistedTools } : {}),
+			...(partition?.proxy ? { toolProxy: partition.proxy.definition } : {}),
 			// 整段 Prompt 只落在这一个 InstructionBlock 里，因此编译期算出的切分点可以直接透传给 Provider。
 			systemPromptStableLength: compiledPrompt.stableLength,
 			promptCacheSystemPromptBlocks: compiledPrompt.promptCacheBlocks,
@@ -291,7 +313,7 @@ export class CodingAgentModelCallFrameComposer implements ModelCallFrameComposer
 	): ReadonlyMap<string, RuntimeToolDefinition> {
 		const level = this.offeredCodemodeLevel(prepared.activation, prepared.override);
 		if (level === "off") return listed;
-		const callable = new Map(eligible);
+		const callable = new Map([...eligible].filter(([, tool]) => tool.presentsUi !== true));
 		callable.delete(CODEMODE_TOOL_NAME);
 		callable.delete(TOOL_SEARCH_TOOL_NAME);
 		const wrapped = this.options.wrapTools?.(callable, prepared.effectiveContext) ?? callable;
@@ -499,6 +521,20 @@ interface PreparedModelCallFrame {
 	readonly override: readonly string[] | undefined;
 	readonly activeToolNames: readonly string[];
 	readonly createDraft: (selectedTools: readonly string[]) => SystemPromptDraft;
+}
+
+function withoutNames(
+	tools: ReadonlyMap<string, RuntimeToolDefinition>,
+	names: ReadonlyMap<string, unknown>,
+): ReadonlyMap<string, RuntimeToolDefinition> {
+	return new Map([...tools].filter(([name]) => !names.has(name)));
+}
+
+function onlyNames(
+	tools: ReadonlyMap<string, RuntimeToolDefinition>,
+	names: ReadonlyMap<string, unknown>,
+): Array<readonly [string, RuntimeToolDefinition]> {
+	return [...tools].filter(([name]) => names.has(name));
 }
 
 function orderModelTools(

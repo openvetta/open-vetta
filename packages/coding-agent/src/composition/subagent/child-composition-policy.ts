@@ -1,4 +1,4 @@
-import { RetryableCleanup, RuntimeHost } from "@vetta/runtime-core";
+import { DEFAULT_SESSION_EXECUTION_MODE, RetryableCleanup, RuntimeHost } from "@vetta/runtime-core";
 import type { McpRuntimeToolView } from "@vetta/runtime-mcp";
 import type { CodingAgentPromptResourceSource } from "../../runtime-contracts/index.js";
 import type {
@@ -31,10 +31,11 @@ export function createCodingAgentChildCompositionFactory(
 			createChildCompositionOptions(options.parentOptions, request),
 			request.inheritedMcpView,
 		);
-		// 执行模式由每个子会话的选项显式继承自父会话，不走 Host 默认值。
+		// 执行模式由每个子会话的选项显式继承自父会话；Host 默认值只是兜底，取沙箱。
 		const runtimeHost = new RuntimeHost({
 			sessionBackend: childComposition.runtimeHostBackend,
 			observationPublisher: childComposition.observations.publisher(),
+			getDefaultExecutionMode: () => DEFAULT_SESSION_EXECUTION_MODE,
 		});
 		const createSession = async (
 			childOptions: Parameters<CodingAgentSubagentChildComposition["createSession"]>[0],

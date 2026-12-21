@@ -281,6 +281,7 @@ describe("quick check selection", () => {
 			"private-keys",
 			"conflict-markers",
 			"package-boundaries",
+			"vendor-identity",
 			"session-event-tombstones",
 			"conversation-architecture",
 		]);
@@ -484,8 +485,8 @@ describe("affected package selection", () => {
 		expect(createImpactTestPlan(["packages/ai/src/provider.ts"], () => false).selectionErrors).toEqual([
 			"packages/ai/src/provider.ts was deleted; add an explicit regression test or mapping",
 		]);
-		expect(createImpactTestPlan(["packages/action-rpc/src/server.ts"]).selectionErrors).toEqual([
-			"action-rpc has no targeted test entry point for packages/action-rpc/src/server.ts",
+		expect(createImpactTestPlan(["packages/markdown/src/index.ts"]).selectionErrors).toEqual([
+			"markdown has no targeted test entry point for packages/markdown/src/index.ts",
 		]);
 	});
 
@@ -654,11 +655,11 @@ describe("CI unit test coverage", () => {
 		expect(workflow).toContain("bun run test:changed --base");
 	});
 
-	it("cancels stale runs, fails the platform matrix fast, and installs Bun packages without Actions caches", () => {
+	it("cancels stale runs, runs each OS matrix leg to completion, and installs Bun packages without Actions caches", () => {
 		expect(workflow).toContain("cancel-in-progress: true");
-		expect(workflow).toContain("fail-fast: true");
-		expect(workflow.match(/uses: actions\/checkout@v7/g)).toHaveLength(2);
-		expect(workflow.match(/uses: \.\/\.github\/actions\/install-bun-dependencies/g)).toHaveLength(2);
+		expect(workflow).toContain("fail-fast: false");
+		expect(workflow.match(/uses: actions\/checkout@v7/g)).toHaveLength(3);
+		expect(workflow.match(/uses: \.\/\.github\/actions\/install-bun-dependencies/g)).toHaveLength(3);
 		const installAction = readFileSync(join(repoRoot, ".github/actions/install-bun-dependencies/action.yml"), "utf8");
 		expect(installAction).not.toContain("node_modules");
 		expect(installAction).not.toContain("actions/cache");

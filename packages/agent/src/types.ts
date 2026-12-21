@@ -1,35 +1,20 @@
 import type { Static, TSchema } from "@sinclair/typebox";
 import type {
-	AIErrorDetails,
 	AssistantMessage,
 	AssistantMessageEvent,
 	Context,
 	ImageContent,
 	Message,
-	Model,
-	SimpleStreamOptions,
 	streamSimple,
 	TextContent,
 	Tool,
 	ToolResultMessage,
 } from "@vetta/ai";
-import type { AgentTracer } from "./telemetry.js";
 
 /** Stream function - can return sync or Promise for async config lookup */
 export type StreamFn = (
 	...args: Parameters<typeof streamSimple>
 ) => ReturnType<typeof streamSimple> | Promise<ReturnType<typeof streamSimple>>;
-
-export interface AgentCallContextRequest {
-	readonly systemPrompt: string;
-	readonly messages: readonly AgentMessage[];
-	readonly tools?: NonNullable<AgentContext["tools"]>;
-}
-
-export interface AgentCallContext {
-	readonly systemPrompt: string;
-	readonly tools?: NonNullable<AgentContext["tools"]>;
-}
 
 /** Hooks around the exact provider-facing context of a model call. */
 export interface AgentModelCallLifecycle {
@@ -69,132 +54,6 @@ export interface AgentLoopLimits {
 	readonly maxToolCalls?: number;
 	/** Maximum time a host may leave a context checkpoint unresolved. */
 	readonly contextCheckpointTimeoutMs?: number;
-}
-
-/**
- * Configuration for the agent loop.
- */
-export interface AgentLoopConfig extends SimpleStreamOptions {
-	model: Model<any>;
-	tracer?: AgentTracer;
-	tracing?: AgentTracingOptions;
-
-	/**
-	 * Converts AgentMessage[] to LLM-compatible Message[] before each LLM call.
-	 *
-	 * Each AgentMessage must be converted to a UserMessage, AssistantMessage, or ToolResultMessage
-	 * that the LLM can understand. AgentMessages that cannot be converted (e.g., UI-only notifications,
-	 * status messages) should be filtered out.
-	 *
-	 * @example
-	 * ```typescript
-	 * convertToLlm: (messages) => messages.flatMap(m => {
-	 *   if (m.role === "custom") {
-	 *     // Convert custom message to user message
-	 *     return [{ role: "user", content: m.content, timestamp: m.timestamp }];
-	 *   }
-	 *   if (m.role === "notification") {
-	 *     // Filter out UI-only messages
-	 *     return [];
-	 *   }
-	 *   // Pass through standard LLM messages
-	 *   return [m];
-	 * })
-	 * ```
-	 */
-	convertToLlm: (messages: AgentMessage[]) => Message[] | Promise<Message[]>;
-
-	/**
-	 * Optional transform applied to the context before `convertToLlm`.
-	 *
-	 * Use this for operations that work at the AgentMessage level:
-	 * - Context window management (pruning old messages)
-	 * - Injecting context from external sources
-	 *
-	 * @example
-	 * ```typescript
-	 * transformContext: async (messages) => {
-	 *   if (estimateTokens(messages) > MAX_TOKENS) {
-	 *     return pruneOldMessages(messages);
-	 *   }
-	 *   return messages;
-	 * }
-	 * ```
-	 */
-	transformContext?: (messages: AgentMessage[], signal?: AbortSignal) => Promise<AgentMessage[]>;
-
-	/**
-	 * Resolves the system prompt and tools immediately before each LLM call.
-	 *
-	 * This keeps a single agent run responsive to runtime capability changes
-	 * without mutating the message history or restarting the loop.
-	 */
-	resolveCallContext?: (context: AgentCallContextRequest, signal?: AbortSignal) => Promise<AgentCallContext>;
-
-	/** Observes the final provider-facing context and its terminal outcome. */
-	modelCallLifecycle?: AgentModelCallLifecycle;
-
-	/**
-	 * 在每次模型调用前以及 assistant error 后发出请求—应答检查点。
-	 *
-	 * 仅需要将模型循环与外部持久化 Pipeline 串行化的宿主启用。普通 Agent
-	 * 调用保持关闭，不会产生额外事件或改变既有执行顺序。
-	 */
-	contextCheckpoints?: boolean;
-
-	/** Finite execution budgets. Omitted fields use conservative library defaults. */
-	limits?: AgentLoopLimits;
-
-	/**
-	 * Resolves an API key dynamically for each LLM call.
-	 *
-	 * Useful for short-lived OAuth tokens (e.g., GitHub Copilot) that may expire
-	 * during long-running tool execution phases.
-	 */
-	getApiKey?: (provider: string) => Promise<string | undefined> | string | undefined;
-
-	/**
-	 * 允许从助手正文中还原调用的工具名白名单。
-	 *
-	 * 部分模型（实测 gpt-5.x）会把叙述型工具的参数当作 tool call 前的 preamble 正文
-	 * 吐出来而不发起真实调用。命中白名单且参数键唯一匹配某个工具时，把这段正文还原
-	 * 成 toolCall。只放无副作用的工具，避免误执行。
-	 */
-	salvageTextToolCalls?: string[];
-
-	/**
-	 * Returns steering messages to inject into the conversation mid-run.
-	 *
-	 * Called after each tool execution to check for user interruptions.
-	 * If messages are returned, remaining tool calls are skipped and
-	 * these messages are added to the context before the next LLM call.
-	 *
-	 * Use this for "steering" the agent while it's working.
-	 */
-	getSteeringMessages?: () => Promise<AgentMessage[]>;
-
-	/**
-	 * Returns continuation messages when the agent reaches a natural stopping point.
-	 *
-	 * Called when the agent has no more tool calls and no steering messages.
-	 * If messages are returned, they're added to the context and the agent
-	 * continues with another turn.
-	 *
-	 * Use this for automatic continuation policies. User-queued follow-up messages
-	 * are managed separately by Agent.followUp().
-	 */
-	getContinuationMessages?: (messages: readonly AgentMessage[], signal?: AbortSignal) => Promise<AgentMessage[]>;
-
-	/**
-	 * Returns the tool set / system prompt to use for the next turn.
-	 *
-	 * The loop copies the context it is given, so a host that changes tools or the
-	 * system prompt mid-run (e.g. a tool that activates more tools) must expose the
-	 * change through these hooks — otherwise it only takes effect on the next run.
-	 * Omitted → the context values captured at loop start are kept.
-	 */
-	getTools?: () => AgentTool<any>[] | undefined;
-	getSystemPrompt?: () => string;
 }
 
 export interface AgentTracingOptions {
@@ -243,23 +102,6 @@ export interface CustomAgentMessages {
  * type safety and compatibility with the base LLM messages.
  */
 export type AgentMessage = Message | CustomAgentMessages[keyof CustomAgentMessages];
-
-/**
- * Agent state containing all configuration and conversation data.
- */
-export interface AgentState {
-	systemPrompt: string;
-	model?: Model<any>;
-	thinkingLevel: ThinkingLevel;
-	tools: AgentTool<any>[];
-	messages: AgentMessage[]; // Can include attachments + custom message types
-	isStreaming: boolean;
-	streamMessage: AgentMessage | null;
-	pendingToolCalls: Set<string>;
-	error?: string;
-	/** Structured Provider diagnostics for new consumers; `error` remains legacy text. */
-	errorDetails?: AIErrorDetails;
-}
 
 export interface AgentToolResult<T> {
 	// Content blocks supporting text and images
@@ -318,13 +160,6 @@ export interface AgentTool<TParameters extends TSchema = TSchema, TDetails = any
 		onUpdate?: AgentToolUpdateCallback<TDetails>,
 		ctx?: ToolExecutionContext,
 	) => Promise<AgentToolResult<TDetails>>;
-}
-
-// AgentContext is like Context but uses AgentTool
-export interface AgentContext {
-	systemPrompt: string;
-	messages: AgentMessage[];
-	tools?: AgentTool<any>[];
 }
 
 /**

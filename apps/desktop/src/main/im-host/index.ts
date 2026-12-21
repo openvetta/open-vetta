@@ -2,6 +2,7 @@ import { mainT } from "../i18n/index.js";
 import { DEFAULT_IM_CONVERSATION_CWD } from "../ipc/fs.js";
 import { getAppLogger } from "../logger.js";
 import { probeModelProvider } from "../models/probe.js";
+import { addAllowedUser, generatePairingCode, isAllowlistEmpty, PAIRING_TTL_SECONDS } from "./access-pairing.js";
 import { resolveImGatewayBinary } from "./binary-resolver.js";
 import { getImChannelDescriptor } from "./channels.js";
 import { buildCodingAgentSpec } from "./coding-agent-spec.js";
@@ -339,6 +340,22 @@ export class ImHost {
 						`automation results now go to ${event.explicit ? "the chat chosen with /notify" : "the first private chat"}`,
 					);
 				},
+				onAccessPaired: (event) => {
+					const transport = this.config.transport;
+					const next = addAllowedUser(this.config, transport, event.userId);
+					if (next === this.config) return;
+					this.config = next;
+					try {
+						saveImConfig(this.config);
+					} catch (err) {
+						this.appendLog("warn", `save paired allowlist failed: ${(err as Error).message}`);
+					}
+					this.appendLog("info", `im access: paired ${event.userId} on ${transport}`);
+					void this.manager.applyConfig(this.buildSidecarConfig());
+				},
+				onAccessPairingEnded: (event) => {
+					this.appendLog("warn", `im access: pairing ended (${event.reason})`);
+				},
 				onSpawned: (pid) => {
 					this.statusStore.patch({
 						sidecarPid: pid,
@@ -370,11 +387,16 @@ export class ImHost {
 					this.config = {
 						...this.config,
 						wechat: {
+							...this.config.wechat,
 							bound: true,
 							ilinkBotId: event.ilink_bot_id,
 							ilinkUserId: event.ilink_user_id,
 						},
 					};
+					// 属主自动进入白名单，避免扫码绑定后把自己锁在外面。
+					if (event.ilink_user_id) {
+						this.config = addAllowedUser(this.config, "wechat", event.ilink_user_id);
+					}
 					try {
 						saveImConfig(this.config);
 					} catch (err) {
@@ -383,9 +405,10 @@ export class ImHost {
 					this.dispatchWechatBindEvent({ kind: "bound", ...event });
 				},
 				onWechatUnbound: (event) => {
+					// 解绑不清空白名单：换绑同一账号时可直接复用。
 					this.config = {
 						...this.config,
-						wechat: { bound: false },
+						wechat: { ...this.config.wechat, bound: false },
 					};
 					try {
 						saveImConfig(this.config);
@@ -455,6 +478,9 @@ export class ImHost {
 							baseUrl: event.tenantBrand === "lark" ? LARK_OPEN_BASE_URL : this.config.feishu.baseUrl,
 						},
 					};
+					if (event.openId) {
+						this.config = addAllowedUser(this.config, "feishu", event.openId);
+					}
 					this.credentials = {
 						...this.credentials,
 						feishu: { ...this.credentials.feishu, appSecret: event.appSecret },
@@ -545,6 +571,29 @@ export class ImHost {
 	// wechat bind flow API
 	// =========================================================================
 
+	/** Open a short-lived pairing window on the active channel. */
+	startAccessPairing(): { ok: boolean; code?: string; expiresInSeconds?: number; error?: string } {
+		if (!this.manager.supportsAccessPairing) {
+			return { ok: false, error: "Sidecar does not support access pairing" };
+		}
+		const code = generatePairingCode();
+		const started = this.manager.startAccessPairing(code, PAIRING_TTL_SECONDS, mainT("imBridge.pairingConfirmReply"));
+		if (!started) {
+			return { ok: false, error: "Sidecar is not running" };
+		}
+		return { ok: true, code, expiresInSeconds: PAIRING_TTL_SECONDS };
+	}
+
+	/** Close any active pairing window on the active channel. */
+	cancelAccessPairing(): { ok: boolean } {
+		return { ok: this.manager.cancelAccessPairing() };
+	}
+
+	/** Whether the active channel currently has an empty allowlist. */
+	hasEmptyAllowlist(): boolean {
+		return isAllowlistEmpty(this.config, this.config.transport);
+	}
+
 	/**
 	 * Begin (or restart) a wechat QR scan flow. The sidecar must already
 	 * be running with wechat as the active transport (handled by the
@@ -588,7 +637,7 @@ export class ImHost {
 		} else {
 			// Sidecar isn't running on wechat — wipe the cached bound state
 			// directly so the UI updates.
-			this.config = { ...this.config, wechat: { bound: false } };
+			this.config = { ...this.config, wechat: { ...this.config.wechat, bound: false } };
 			try {
 				saveImConfig(this.config);
 			} catch (err) {
@@ -1245,6 +1294,7 @@ export class ImHost {
 			verificationToken: this.credentials.feishu?.verificationToken,
 			encryptKey: this.credentials.feishu?.encryptKey,
 			baseUrl: this.config.feishu.baseUrl,
+			allowedUserIds: this.config.feishu.allowedUserIds,
 		};
 	}
 
@@ -1252,6 +1302,7 @@ export class ImHost {
 		return {
 			enabled: true,
 			statePath: defaultWechatStatePath(),
+			allowedUserIds: this.config.wechat.allowedUserIds,
 		};
 	}
 
@@ -1357,7 +1408,10 @@ export class ImHost {
 			this.binaryPath = resolveImGatewayBinary().path;
 			this.statusStore.patch({ binaryPath: this.binaryPath });
 		}
-		const codingAgent = buildCodingAgentSpec({ agentModel: this.config.agentModel });
+		const codingAgent = buildCodingAgentSpec({
+			agentModel: this.config.agentModel,
+			executionMode: this.config.agentExecutionMode ?? "sandbox",
+		});
 		return {
 			binaryPath: this.binaryPath,
 			conversationCwd: DEFAULT_IM_CONVERSATION_CWD,

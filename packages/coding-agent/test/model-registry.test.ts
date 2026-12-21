@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Api, Model, OpenAICompletionsCompat } from "@vetta/ai";
+import { getApiProviderSource, LanguageModelStream, streamSimple, unregisterApiProviders } from "@vetta/ai";
 import {
 	clearNodeConfigurationValueCache,
 	nodeConfigurationValueResolver,
@@ -1094,6 +1095,63 @@ describe("CodingAgentModelRuntime", () => {
 					filePath: modelsJsonPath,
 				}),
 			]);
+		});
+	});
+
+	describe("extension provider override", () => {
+		test("uses the extension streamSimple on a built-in API and restores the built-in path after unregister", async () => {
+			const runtime = createCodingAgentModelRuntime(authStorage, { modelsJsonPath });
+			const overrideModel: Model<Api> = {
+				id: "override-model",
+				name: "Override Model",
+				provider: "override-provider",
+				api: "openai-completions",
+				baseUrl: "https://override.example.com/v1",
+				reasoning: false,
+				input: ["text"],
+				cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+				contextWindow: 8192,
+				maxTokens: 1024,
+			};
+			runtime.registerProvider("override-provider", {
+				api: "openai-completions",
+				streamSimple: () => {
+					const stream = new LanguageModelStream();
+					stream.push({
+						type: "done",
+						reason: "stop",
+						message: {
+							role: "assistant",
+							content: [{ type: "text", text: "from extension" }],
+							api: "openai-completions",
+							provider: "override-provider",
+							model: "override-model",
+							usage: {
+								input: 0,
+								output: 0,
+								cacheRead: 0,
+								cacheWrite: 0,
+								totalTokens: 0,
+								cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
+							},
+							stopReason: "stop",
+							timestamp: 1,
+						},
+					});
+					return stream;
+				},
+			});
+			try {
+				expect(getApiProviderSource("openai-completions")).toBe("extension-provider:override-provider");
+				const response = streamSimple(overrideModel, {
+					messages: [{ role: "user", content: "hi", timestamp: 1 }],
+				});
+				const result = await response.result();
+				expect(result.content).toEqual([{ type: "text", text: "from extension" }]);
+			} finally {
+				unregisterApiProviders("extension-provider:override-provider");
+			}
+			expect(getApiProviderSource("openai-completions")).toBeUndefined();
 		});
 	});
 });

@@ -206,8 +206,8 @@ export function createCodingAgentSessionContextAssembly(
 			};
 		},
 		readParentToolActivation: () => profile.activation,
-		readExecutionPolicy: () => ({
-			executionMode: peripherals.executionRuntime.readMode(),
+		readParentExecution: () => ({
+			mode: peripherals.executionRuntime.readMode(),
 			sandboxHostPath: sessionOptions.sandboxHostPath,
 			linuxBubblewrapPath: sessionOptions.linuxBubblewrapPath,
 			macosSandboxExecPath: sessionOptions.macosSandboxExecPath,

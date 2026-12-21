@@ -9,6 +9,7 @@ vi.mock("react-i18next", () => ({
 	useTranslation: () => ({
 		t: (key: string, values?: Record<string, unknown>) => {
 			if (key === "messageList.retryIndicator") return `正在重新连接（${values?.attempt}/${values?.maxAttempts}）`;
+			if (key === "messageList.retryIndicatorUnlimited") return `正在重新连接（第 ${values?.attempt} 次）`;
 			if (key === "messageList.modelImageInputUnsupported") return `${values?.model} 实际不支持图片输入`;
 			if (key === "messageList.dismissNotice") return "关闭提示";
 			if (key === "messageList.retryReason") return `上次请求失败：${values?.reason}`;
@@ -83,6 +84,22 @@ describe("MessageListFooter retry progress", () => {
 
 		expect(screen.getByText("正在重新连接（1/3）")).toBeTruthy();
 		expect(screen.getByText("上次请求失败：服务暂时出了点问题")).toBeTruthy();
+	});
+
+	it("shows only the attempt number when retries are unlimited", () => {
+		store.set(retryProgressAtom, {
+			attempt: 4,
+			maxAttempts: -1,
+			errorMessage: "503 service unavailable",
+		});
+
+		render(
+			<Provider store={store}>
+				<MessageListFooter isCompacting={false} waiting />
+			</Provider>,
+		);
+
+		expect(screen.getByText("正在重新连接（第 4 次）")).toBeTruthy();
 	});
 
 	it("does not misclassify a runtime error with 5xx-like numbers as a server outage", () => {

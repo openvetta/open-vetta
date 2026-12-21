@@ -57,9 +57,11 @@ export interface BuildCodingAgentSpecOptions {
 	 * (+ `--thinking <level>` when reasoningLevel is set).
 	 */
 	agentModel?: { provider: string; model: string; reasoningLevel?: string };
+	/** IM 会话的执行模式；默认 sandbox，显式选择 full-access 时才传 full-access。 */
+	executionMode: "sandbox" | "full-access";
 }
 
-export function buildCodingAgentSpec(opts: BuildCodingAgentSpecOptions = {}): CodingAgentSpec {
+export function buildCodingAgentSpec(opts: BuildCodingAgentSpecOptions): CodingAgentSpec {
 	const packageDir = resolveCodingAgentPackageDir();
 	const modelArgs: string[] = opts.agentModel
 		? [
@@ -70,12 +72,13 @@ export function buildCodingAgentSpec(opts: BuildCodingAgentSpecOptions = {}): Co
 				...(opts.agentModel.reasoningLevel ? ["--thinking", opts.agentModel.reasoningLevel] : []),
 			]
 		: [];
+	const modeArgs = ["--scenario", "im-claw", "--execution-mode", opts.executionMode];
 
 	if (app.isPackaged) {
 		if (process.platform === "win32") {
 			return {
 				bin: process.execPath,
-				prefixArgs: [join(packageDir, "dist", "agent-rpc-cli.mjs"), ...modelArgs, "--scenario", "im-claw"],
+				prefixArgs: [join(packageDir, "dist", "agent-rpc-cli.mjs"), ...modelArgs, ...modeArgs],
 				runAsNode: true,
 				packageDir,
 			};
@@ -92,8 +95,8 @@ export function buildCodingAgentSpec(opts: BuildCodingAgentSpecOptions = {}): Co
 		// so disabling the sandbox is safe. macOS keeps the plain argv.
 		const prefixArgs =
 			process.platform === "linux"
-				? ["--no-sandbox", "--agent-rpc", ...modelArgs, "--scenario", "im-claw"]
-				: ["--agent-rpc", ...modelArgs, "--scenario", "im-claw"];
+				? ["--no-sandbox", "--agent-rpc", ...modelArgs, ...modeArgs]
+				: ["--agent-rpc", ...modelArgs, ...modeArgs];
 		return {
 			bin: process.execPath,
 			prefixArgs,
@@ -103,7 +106,7 @@ export function buildCodingAgentSpec(opts: BuildCodingAgentSpecOptions = {}): Co
 	const appRoot = process.cwd();
 	return {
 		bin: process.execPath,
-		prefixArgs: [join(appRoot, "dist/main/index.js"), "--agent-rpc", ...modelArgs, "--scenario", "im-claw"],
+		prefixArgs: [join(appRoot, "dist/main/index.js"), "--agent-rpc", ...modelArgs, ...modeArgs],
 		packageDir,
 	};
 }

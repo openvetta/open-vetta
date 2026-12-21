@@ -389,6 +389,9 @@ export interface SessionHistoryInfo {
 
 export type SessionExecutionMode = "sandbox" | "full-access";
 
+/** 宿主未显式选择时新会话使用的执行模式。放宽到 full-access 必须由用户或宿主显式给出。 */
+export const DEFAULT_SESSION_EXECUTION_MODE: SessionExecutionMode = "sandbox";
+
 /** RuntimeHost 创建 Conversation Session 时选择的平级主 Agent 与配置作用域。 */
 export interface RuntimeSessionAgentSelection {
 	readonly id: string;

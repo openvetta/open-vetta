@@ -1,4 +1,20 @@
 {
+	"sandboxUnavailable": {
+		"title": "沙盒不可用，会话未创建",
+		"body": "这台电脑上的 {{platform}} 沙盒无法启动（{{reason}}）。可以安装所需组件，或仅让这个会话以完全访问运行。",
+		"installGuide": "查看安装说明",
+		"useFullAccessOnce": "本会话改用完全访问",
+		"openSettings": "打开设置"
+	},
+	"sandboxReason": {
+		"binary_not_found": "未找到 bubblewrap",
+		"userns_unavailable": "系统禁止非特权 user namespace",
+		"binary_not_executable": "沙盒组件不可执行",
+		"probe_command_failed": "沙盒探测命令失败",
+		"unsupported_platform": "当前平台不支持沙盒",
+		"backend_error": "沙盒后端初始化失败",
+		"unknown_error": "未知沙盒错误"
+	},
 	"annotations": {
 		"title": "问答批注",
 		"ask": "问问 AI",
@@ -239,10 +255,22 @@
 		"display": {
 			"invalidPatterns": "最多可填写 100 条规则，每条不超过 1024 个字符",
 			"title": "文件显示设置",
+			"description": "选择文件图标，决定项目文件树里显示哪些文件。",
+			"close": "关闭",
 			"showHidden": "显示以点开头的文件和文件夹",
 			"exclude": "隐藏规则",
 			"excludeHint": "每行一条，按项目相对路径匹配，例如 **/node_modules 或 **/*.log。清空可显示全部普通文件。",
 			"iconTheme": "文件图标主题",
+			"iconThemes": {
+				"fluentEmoji": "Fluent Emoji Flat",
+				"vscodeIcons": "VS Code Icons",
+				"solarDuotone": "Solar · Bold Duotone",
+				"tabler": "Tabler Icons",
+				"mdi": "Material Design Icons",
+				"material": "Material Icon Theme",
+				"catppuccin": "Catppuccin Icons",
+				"flatColor": "Flat Color Icons"
+			},
 			"builtin": "内置图标",
 			"unavailable": "所选主题不可用（暂用内置图标）",
 			"apply": "应用隐藏规则",
@@ -851,6 +879,7 @@
 			"tokensBefore": "压缩前 {{tokens}} tokens"
 		},
 		"retryIndicator": "正在重新连接（{{attempt}}/{{maxAttempts}}）",
+		"retryIndicatorUnlimited": "正在重新连接（第 {{attempt}} 次）",
 		"retryReason": "上次请求失败：{{reason}}",
 		"modelImageInputUnsupported": "{{model}} 实际不支持图片输入，已改用文字识别继续。请在模型设置中关闭该模型的「视觉」。",
 		"dismissNotice": "关闭提示",
@@ -1038,7 +1067,7 @@
 			"back": "返回",
 			"confirmNew": "确定",
 			"creating": "正在创建 worktree…",
-			"settingUp": "正在初始化 worktree（{{index}}/{{total}}）…",
+			"settingUp": "正在初始化 worktree（{{index}}/{{total}}）：{{command}}",
 			"setupApproveTitle": "运行初始化命令？",
 			"setupApproveMessage": "这个仓库的 .vetta/worktrees.json 要在新 worktree 里运行：\n\n{{commands}}\n\n允许后不再询问；命令变了会重新询问。",
 			"setupApproveConfirm": "运行",
@@ -1147,7 +1176,9 @@
 		},
 		"summary": {
 			"groupLabel": "当前目标",
-			"usage": "{{tokens}} Token · {{seconds}} 秒 · 续跑 {{count}} 次"
+			"label": "目标",
+			"usage": "{{tokens}} Token · {{seconds}} 秒 · 续跑 {{count}} 次",
+			"triggerLabel": "目标 · {{status}}"
 		},
 		"status": {
 			"active": "执行中",
@@ -1187,7 +1218,8 @@
 		"openModelSettings": "去设置模型"
 	},
 	"session": {
-		"emptyMessageLabel": "(图片)"
+		"emptyMessageLabel": "(图片)",
+		"connectingRemote": "正在连接远程主机并恢复会话…"
 	},
 	"subagentCard": {
 		"back": "返回父会话",

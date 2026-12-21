@@ -1,5 +1,5 @@
 import { useEffect, useState, type JSX } from "react";
-import { codeToHtml } from "shiki";
+import { highlightCodeToHtml } from "../shared/shiki-highlighter";
 import { ReadonlyCodeView } from "../file-preview/ReadonlyCodeView";
 import { getTextEditorLanguageId } from "../file-preview/text-editor-language";
 
@@ -29,10 +29,7 @@ function HighlightedCodePreview({ content, extension, theme }: CodePreviewProps)
 		let cancelled = false;
 		const lang = getTextEditorLanguageId(extension);
 
-		codeToHtml(content, {
-			lang,
-			theme: theme === "dark" ? "github-dark-default" : "github-light-default",
-		})
+		highlightCodeToHtml(content, lang, theme)
 			.then((result) => {
 				if (!cancelled) setHtml(result);
 			})

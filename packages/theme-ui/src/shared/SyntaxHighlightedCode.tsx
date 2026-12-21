@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { JSX } from "react";
-import { codeToHtml } from "shiki";
+import { highlightCodeToHtml } from "./shiki-highlighter";
 
 export interface SyntaxHighlightedCodeProps {
 	code: string;
@@ -119,10 +119,7 @@ export function SyntaxHighlightedCode({
 	useEffect(() => {
 		if (live || !eligible || !inView || HTML_CACHE.has(cacheKey)) return;
 		let cancelled = false;
-		codeToHtml(code, {
-			lang: language,
-			theme: theme === "dark" ? "github-dark-default" : "github-light-default",
-		})
+		highlightCodeToHtml(code, language, theme)
 			.then((result) => {
 				putCache(cacheKey, result.length <= MAX_ENTRY_UNITS ? result : "");
 				if (!cancelled) forceRender((tick) => tick + 1);

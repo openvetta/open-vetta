@@ -5,7 +5,13 @@ import { createStore, Provider } from "jotai";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
-vi.mock("shiki", () => ({ codeToHtml: vi.fn(async () => "<pre></pre>") }));
+vi.mock("shiki", () => ({
+	createHighlighter: vi.fn(async () => ({
+		loadLanguage: vi.fn(async () => undefined),
+		codeToHtml: vi.fn(async () => "<pre></pre>"),
+		dispose: vi.fn(),
+	})),
+}));
 vi.mock("../../activity-panel/components/previews/MarkdownPreview", () => ({
 	MarkdownPreview: () => <div data-testid="markdown" />,
 }));

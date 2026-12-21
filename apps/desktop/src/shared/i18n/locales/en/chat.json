@@ -1,4 +1,20 @@
 {
+	"sandboxUnavailable": {
+		"title": "Sandbox unavailable — session not created",
+		"body": "The {{platform}} sandbox could not start on this computer ({{reason}}). Install the missing component, or run only this session with full access.",
+		"installGuide": "Installation guide",
+		"useFullAccessOnce": "Use full access for this session",
+		"openSettings": "Open settings"
+	},
+	"sandboxReason": {
+		"binary_not_found": "bubblewrap was not found",
+		"userns_unavailable": "unprivileged user namespaces are disabled",
+		"binary_not_executable": "sandbox helper is not executable",
+		"probe_command_failed": "sandbox probe command failed",
+		"unsupported_platform": "sandbox is not supported on this platform",
+		"backend_error": "sandbox backend failed to initialize",
+		"unknown_error": "unknown sandbox error"
+	},
 	"annotations": {
 		"title": "Q&A notes",
 		"ask": "Ask AI",
@@ -240,10 +256,22 @@
 		"display": {
 			"invalidPatterns": "Use up to 100 patterns, each no longer than 1024 characters",
 			"title": "File display settings",
+			"description": "Pick file icons and control which files appear in the project file tree.",
+			"close": "Close",
 			"showHidden": "Show dotfiles and folders",
 			"exclude": "Exclude patterns",
 			"excludeHint": "One workspace-relative pattern per line, e.g. **/node_modules or **/*.log. Clear to show all ordinary files.",
 			"iconTheme": "File icon theme",
+			"iconThemes": {
+				"fluentEmoji": "Fluent Emoji Flat",
+				"vscodeIcons": "VS Code Icons",
+				"solarDuotone": "Solar · Bold Duotone",
+				"tabler": "Tabler Icons",
+				"mdi": "Material Design Icons",
+				"material": "Material Icon Theme",
+				"catppuccin": "Catppuccin Icons",
+				"flatColor": "Flat Color Icons"
+			},
 			"builtin": "Built-in icons",
 			"unavailable": "Selected theme unavailable (using built-in icons)",
 			"apply": "Apply exclude patterns",
@@ -852,6 +880,7 @@
 			"tokensBefore": "{{tokens}} tokens before"
 		},
 		"retryIndicator": "Reconnecting ({{attempt}}/{{maxAttempts}})",
+		"retryIndicatorUnlimited": "Reconnecting (attempt {{attempt}})",
 		"retryReason": "Last request failed: {{reason}}",
 		"modelImageInputUnsupported": "{{model}} does not actually accept image input, so Vetta switched to text recognition and kept going. Turn off \"Vision\" for this model in Model settings.",
 		"dismissNotice": "Dismiss",
@@ -1039,7 +1068,7 @@
 			"back": "Back",
 			"confirmNew": "Done",
 			"creating": "Creating worktree…",
-			"settingUp": "Setting up worktree ({{index}}/{{total}})…",
+			"settingUp": "Setting up worktree ({{index}}/{{total}}): {{command}}",
 			"setupApproveTitle": "Run setup commands?",
 			"setupApproveMessage": "This repository's .vetta/worktrees.json runs these in the new worktree:\n\n{{commands}}\n\nYou won't be asked again unless the commands change.",
 			"setupApproveConfirm": "Run",
@@ -1148,7 +1177,9 @@
 		},
 		"summary": {
 			"groupLabel": "Current goal",
-			"usage": "{{tokens}} tokens · {{seconds}} sec · {{count}} continuations"
+			"label": "Goal",
+			"usage": "{{tokens}} tokens · {{seconds}} sec · {{count}} continuations",
+			"triggerLabel": "Goal · {{status}}"
 		},
 		"status": {
 			"active": "Active",
@@ -1188,7 +1219,8 @@
 		"openModelSettings": "Set up models"
 	},
 	"session": {
-		"emptyMessageLabel": "(image)"
+		"emptyMessageLabel": "(image)",
+		"connectingRemote": "Connecting to remote host and restoring session…"
 	},
 	"subagentCard": {
 		"back": "Back to parent session",

@@ -6,6 +6,7 @@ import { basename, delimiter, dirname, isAbsolute, join, relative } from "node:p
 import { ACTION_RPC_ENDPOINT_FILE_ENV, getActionRpcEndpointFilePath, getVettaConfigDirName } from "@vetta/action-rpc";
 import type { SandboxShellGrant } from "@vetta/runtime-core/sandbox";
 import type { ForegroundCommandOperations } from "@vetta/runtime-tools";
+import { lowerChildProcessPriority } from "../../coding/host/process-tree.js";
 import { getSandboxShellGrant } from "../sandbox-permissions.js";
 import type { NodeSandboxEnvironment, NodeSandboxScope, NodeSandboxShell } from "./contracts.js";
 import { resolveGitGlobalConfig } from "./git-config.js";
@@ -271,6 +272,7 @@ export function createMacosSeatbeltCommandOperations(
 						env: buildSandboxEnv(cwd, tempRoot, env, vettaShimDir, actionServer),
 						stdio: ["ignore", "pipe", "pipe"],
 					});
+					lowerChildProcessPriority(child.pid);
 					let timedOut = false;
 					let timeoutHandle: NodeJS.Timeout | undefined;
 					if (typeof timeout === "number" && timeout > 0) {

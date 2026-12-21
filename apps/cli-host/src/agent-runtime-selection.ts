@@ -1,7 +1,7 @@
 import { resolveCodingAgentSessionDir } from "@vetta/coding-agent/bootstrap";
 import { getAgentDir } from "@vetta/coding-agent/config";
 import type { CodingAgentHtmlExportRuntime } from "@vetta/coding-agent/export-html";
-import type { CodingAgentAuthRuntime } from "@vetta/coding-agent/host-services";
+import { type CodingAgentAuthRuntime, CodingAgentSandboxUnavailableError } from "@vetta/coding-agent/host-services";
 import { RPC_FAILURE_CODES, stringifyRpcStartupFailure } from "@vetta/coding-agent/rpc";
 import { isSessionError, RUNTIME_ERROR_CODES } from "@vetta/runtime-core";
 import { ConversationOwnershipConflictError } from "@vetta/runtime-storage/conversation";
@@ -127,6 +127,27 @@ export async function runAgentRuntimeCli(
 			process.exitCode = 2;
 			return;
 		}
+		const sandboxUnavailable = findSandboxUnavailableError(error);
+		if (sandboxUnavailable) {
+			const message = `Sandbox is unavailable on ${sandboxUnavailable.platform} (${sandboxUnavailable.reason}). Install bubblewrap and make sure unprivileged user namespaces are enabled, or rerun with --execution-mode full-access.`;
+			if (intent === "rpc") {
+				process.stdout.write(
+					`${JSON.stringify({
+						type: "response",
+						command: "startup",
+						success: false,
+						errorCode: sandboxUnavailable.code,
+						phase: "startup",
+						recoverability: "user_action",
+						error: message,
+					})}\n`,
+				);
+			} else {
+				process.stderr.write(`${message}\n`);
+			}
+			process.exitCode = 2;
+			return;
+		}
 		const lockConflict = readSessionLockConflict(error);
 		if (!lockConflict) throw error;
 		process.stdout.write(
@@ -151,6 +172,19 @@ export async function runAgentRuntimeCli(
 		);
 		process.exitCode = 2;
 	}
+}
+
+function findSandboxUnavailableError(error: unknown): CodingAgentSandboxUnavailableError | undefined {
+	let current: unknown = error;
+	for (let depth = 0; depth < 8 && current !== undefined && current !== null; depth += 1) {
+		if (current instanceof CodingAgentSandboxUnavailableError) return current;
+		if (typeof current === "object" && "cause" in current) {
+			current = (current as { cause?: unknown }).cause;
+		} else {
+			break;
+		}
+	}
+	return undefined;
 }
 
 function readSessionLockConflict(error: unknown):

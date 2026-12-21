@@ -122,8 +122,14 @@ export function SpaceSwitcher(): JSX.Element {
 								icon={<MoreDots hiddenStatus={hiddenStatus} />}
 							/>
 						</PopoverTrigger>
-						{/* 点击弹出的同款气泡：尖角指着「更多」，上方放不下时翻到下方。 */}
-						<PopoverBubbleContent side="top" align="start" sideOffset={8} className="flex w-56 flex-col gap-2 p-1.5">
+							{/* 点击弹出的同款气泡：尖角指着「更多」，上方放不下时翻到下方。底色不透明，侧栏内容不透上来。 */}
+							<PopoverBubbleContent
+								side="top"
+								align="start"
+								sideOffset={8}
+								surfaceOpacity={1}
+								className="flex w-56 flex-col gap-2 p-1.5"
+							>
 							<div className="flex flex-col gap-0.5">
 								{items.map((space, index) => {
 									// Ctrl+1..9 对应完整顺序里的前 9 个工作空间，更多的没有快捷键可用。

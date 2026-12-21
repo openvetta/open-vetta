@@ -2,6 +2,7 @@ import type { FetchedProviderModel, ModelsConfigData, ModelsDiagnosticsSnapshot 
 import { waitForCommittedPaint } from "@shared/lib/committed-paint";
 import { localModelsConfigAtom, modelCatalog } from "@shared/store/model-catalog";
 import { showToast } from "@shared/store/toast-atoms";
+import { isAnthropicSubscriptionToken } from "@vetta/ai/protocol";
 import { useAtomValue } from "jotai";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -236,6 +237,10 @@ export function useModelsSettingsModel(): ModelsSettingsModel {
 
 	const handleAddProvider = useCallback(async () => {
 		if (!config || !providerForm.name.trim()) return;
+		if (providerForm.api === "anthropic-messages" && isAnthropicSubscriptionToken(providerForm.apiKey)) {
+			showToast({ variant: "error", message: t("anthropicSubscriptionTokenUnsupported") });
+			return;
+		}
 		const name = providerForm.name.trim();
 		await saveConfig({
 			...config,
@@ -251,11 +256,15 @@ export function useModelsSettingsModel(): ModelsSettingsModel {
 		setProviderForm({ ...emptyProvider });
 		setExpandedProvider(name);
 		recordSettingsUsage({ tab: "models", action: "added", target: "provider", value: providerForm.api });
-	}, [config, providerForm.api, providerForm.name, providerFormToData, saveConfig]);
+	}, [config, providerForm.api, providerForm.apiKey, providerForm.name, providerFormToData, saveConfig, t]);
 
 	const handleUpdateProvider = useCallback(
 		async (oldName: string) => {
 			if (!config || !providerForm.name.trim()) return;
+			if (providerForm.api === "anthropic-messages" && isAnthropicSubscriptionToken(providerForm.apiKey)) {
+				showToast({ variant: "error", message: t("anthropicSubscriptionTokenUnsupported") });
+				return;
+			}
 			const newProviders = { ...config.providers };
 			const existing = newProviders[oldName];
 			if (!existing) return;
@@ -272,7 +281,13 @@ export function useModelsSettingsModel(): ModelsSettingsModel {
 				...providerData,
 			};
 
-			await saveConfig({ ...config, providers: newProviders });
+			const currentDefault = config.defaultModel;
+			const defaultSlash = currentDefault?.indexOf("/") ?? -1;
+			const defaultModel =
+				currentDefault && defaultSlash > 0 && currentDefault.slice(0, defaultSlash) === oldName
+					? `${nextName}/${currentDefault.slice(defaultSlash + 1)}`
+					: currentDefault;
+			await saveConfig({ ...config, defaultModel, providers: newProviders });
 			setEditingProvider(null);
 			setProviderForm({ ...emptyProvider });
 			if (oldName !== nextName) {
@@ -280,7 +295,7 @@ export function useModelsSettingsModel(): ModelsSettingsModel {
 			}
 			recordSettingsUsage({ tab: "models", action: "updated", target: "provider", value: providerForm.api });
 		},
-		[config, providerForm.api, providerForm.name, providerFormToData, saveConfig],
+		[config, providerForm.api, providerForm.apiKey, providerForm.name, providerFormToData, saveConfig, t],
 	);
 
 	const handleDeleteProvider = useCallback(
@@ -288,7 +303,12 @@ export function useModelsSettingsModel(): ModelsSettingsModel {
 			if (!config) return;
 			const newProviders = { ...config.providers };
 			delete newProviders[name];
-			const defaultModel = config.defaultModel?.startsWith(`${name}/`) ? undefined : config.defaultModel;
+			const currentDefault = config.defaultModel;
+			const defaultSlash = currentDefault?.indexOf("/") ?? -1;
+			const defaultModel =
+				currentDefault && defaultSlash > 0 && currentDefault.slice(0, defaultSlash) === name
+					? undefined
+					: currentDefault;
 			await saveConfig({ ...config, defaultModel, providers: newProviders });
 			if (expandedProvider === name) setExpandedProvider(null);
 			recordSettingsUsage({ tab: "models", action: "deleted", target: "provider" });
@@ -303,9 +323,15 @@ export function useModelsSettingsModel(): ModelsSettingsModel {
 			const current = config.providers[name];
 			if (!current || (current.models || []).length === 0) return;
 			void (async () => {
+				const currentDefault = config.defaultModel;
+				const defaultSlash = currentDefault?.indexOf("/") ?? -1;
+				const defaultModel =
+					currentDefault && defaultSlash > 0 && currentDefault.slice(0, defaultSlash) === name
+						? undefined
+						: currentDefault;
 				await saveConfig({
 					...config,
-					defaultModel: config.defaultModel?.startsWith(`${name}/`) ? undefined : config.defaultModel,
+					defaultModel,
 					providers: {
 						...config.providers,
 						[name]: { ...current, models: [] },
@@ -431,14 +457,7 @@ export function useModelsSettingsModel(): ModelsSettingsModel {
 			const next = modelKey ?? undefined;
 			if (config.defaultModel === next) return;
 			await saveConfig({ ...config, defaultModel: next });
-			// 新会话优先读本地记住的选择；设了默认就一并同步，否则改完不生效。
-			if (next) {
-				try {
-					localStorage.setItem("vetta-selected-model", next);
-				} catch {
-					// ignore persistence errors (private mode / quota)
-				}
-			}
+			// 固定默认与上次使用是不同的选择。切回跟随模式时保留后者。
 			recordSettingsUsage({ tab: "models", action: next ? "selected" : "reset", target: "default-model" });
 		},
 		[config, saveConfig],

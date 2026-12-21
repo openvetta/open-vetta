@@ -5,6 +5,7 @@ import { delimiter, isAbsolute, join, relative, resolve as resolvePath } from "n
 import { getVettaHomePath } from "@vetta/action-rpc";
 import type { SandboxShellGrant } from "@vetta/runtime-core/sandbox";
 import type { ForegroundCommandOperations } from "@vetta/runtime-tools";
+import { lowerChildProcessPriority } from "../../coding/host/process-tree.js";
 import { findUnixExecutableOnPath, resolveLinuxBubblewrapPath } from "../executables.js";
 import { getSandboxShellGrant } from "../sandbox-permissions.js";
 import type { NodeSandboxEnvironment, NodeSandboxScope, NodeSandboxShell } from "./contracts.js";
@@ -323,6 +324,7 @@ export function createLinuxBubblewrapCommandOperations(
 					},
 				);
 				const child = spawn(bubblewrapPath, args, { cwd, detached: true, stdio: ["ignore", "pipe", "pipe"] });
+				lowerChildProcessPriority(child.pid);
 				let timedOut = false;
 				let timeoutHandle: NodeJS.Timeout | undefined;
 				if (typeof timeout === "number" && timeout > 0) {

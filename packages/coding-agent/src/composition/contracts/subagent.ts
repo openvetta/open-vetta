@@ -76,8 +76,8 @@ export interface CodingAgentSubagentWorkspacePort {
 }
 
 /** 子会话从父会话继承的执行模式与沙箱后端；子会话不能自行提升权限。 */
-export interface CodingAgentChildExecutionPolicy {
-	readonly executionMode: SessionExecutionMode;
+export interface CodingAgentSubagentParentExecution {
+	readonly mode: SessionExecutionMode;
 	readonly sandboxHostPath?: string;
 	readonly linuxBubblewrapPath?: string;
 	readonly macosSandboxExecPath?: string;
@@ -93,7 +93,7 @@ export interface CodingAgentSubagentChildFactoryContext {
 	readonly readInheritedMcpView: () => Promise<McpRuntimeToolView>;
 	readonly readParentToolActivation: () => CodingAgentToolActivation | undefined;
 	/** Read at each child creation, so a child follows the parent's mode at that moment. */
-	readonly readExecutionPolicy: () => CodingAgentChildExecutionPolicy;
+	readonly readParentExecution: () => CodingAgentSubagentParentExecution;
 	readonly workspacePort?: CodingAgentSubagentWorkspacePort;
 }
 

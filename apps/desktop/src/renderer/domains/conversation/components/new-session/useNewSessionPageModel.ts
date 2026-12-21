@@ -4,6 +4,7 @@ import { resolveConversationScenario } from "@shared/lib/conversation-scenario";
 import {
 	abortMessageFnRef,
 	activeSessionAtom,
+	activeSessionStreamingAtom,
 	activeToolNamesAtom,
 	applyInputActionWorkingState,
 	attachedImagesAtom,
@@ -13,6 +14,7 @@ import {
 	currentScenarioAtom,
 	defaultConversationCwdAtom,
 	emptySessionInputActionState,
+	isCompactingAtom,
 	lastActiveSessionAtom,
 	newSessionInputDraftKey,
 	openSessionFnRef,
@@ -20,8 +22,10 @@ import {
 	pageHeaderTitleBadgeAtom,
 	pageHeaderTitleHiddenAtom,
 	pendingSessionCreationAtom,
+	pendingSessionOpenAtom,
 	promptAttachmentAtom,
 	readSessionManagerFn,
+	retryProgressAtom,
 	sendMessageFnRef,
 	sessionExecutionModeAtom,
 	switchSessionInputDraftScope,
@@ -33,9 +37,10 @@ import { isSshProjectUri } from "@vetta/ssh-transport/project-uri";
 import type { ConversationScenario } from "@vetta-org/plugin-sdk";
 import type { NewSessionHeroIdentity } from "@vetta-org/theme-ui";
 import { useAtomValue, useSetAtom } from "jotai";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSkillList } from "../../hooks/useSkillList";
+import { releaseActiveSessionStream } from "../../services/chat-service";
 import type { SendInteractionContext } from "../input-bar/types";
 import { PANEL_SHIFT_MIN_ITEMS } from "./constants";
 import { prepareProjectCwd } from "./project-selector/prepare-project-cwd";
@@ -45,6 +50,7 @@ import { type NewSessionTargetKey, parseAgentTargetKey, parseNewSessionTarget } 
 import { useNewSessionActivityPanel } from "./useNewSessionActivityPanel";
 import { type NewSessionContextBlockModel, useNewSessionContextBlock } from "./useNewSessionContextBlock";
 import { useNewSessionHeroEntry } from "./useNewSessionHeroEntry";
+import { useNewSessionModelDefault } from "./useNewSessionModelDefault";
 import { useNewSessionSend } from "./useNewSessionSend";
 import { useNewSessionTargetIdentity } from "./useNewSessionTargetIdentity";
 import { useShortViewport } from "./useShortViewport";
@@ -151,7 +157,11 @@ export function useNewSessionPageModel(): NewSessionPageModel {
 	const setHeaderTitleHidden = useSetAtom(pageHeaderTitleHiddenAtom);
 	const setContextUsage = useSetAtom(contextUsageAtom);
 	const setCompactionEligibility = useSetAtom(contextCompactionEligibilityAtom);
+	const setIsCompacting = useSetAtom(isCompactingAtom);
+	const setRetryProgress = useSetAtom(retryProgressAtom);
 	const setActiveSession = useSetAtom(activeSessionAtom);
+	const setActiveSessionStreaming = useSetAtom(activeSessionStreamingAtom);
+	const setPendingSessionOpen = useSetAtom(pendingSessionOpenAtom);
 	const setPendingSessionCreation = useSetAtom(pendingSessionCreationAtom);
 	const setPromptAttachment = useSetAtom(promptAttachmentAtom);
 	const setLastActiveSession = useSetAtom(lastActiveSessionAtom);
@@ -235,8 +245,12 @@ export function useNewSessionPageModel(): NewSessionPageModel {
 		prefetch: true,
 	});
 
+	useNewSessionModelDefault(true);
 	// 进入页面：草稿按 `new:${cwd}` 隔离恢复；其它上下文仍重置，避免串会话。
-	useEffect(() => {
+	// 用 layout effect 在首帧绘制前清掉旧会话状态，欢迎页不会先闪一下旧 ContextRing。
+	useLayoutEffect(() => {
+		// 离开上一个会话：拆掉旧订阅并作废在途水合，旧会话后续的事件不能写回新页面。
+		releaseActiveSessionStream();
 		// 会话对象只是发送路由，不改变当前新会话的草稿身份。这样在普通
 		// 对话与智能体之间切换时，用户正在编辑的正文和附件保持可见。
 		switchSessionInputDraftScope(draftKey);
@@ -257,9 +271,13 @@ export function useNewSessionPageModel(): NewSessionPageModel {
 		// 清掉上一个会话残留的上下文用量，避免 ContextRing 显示旧会话的百分比。
 		setContextUsage(null);
 		setCompactionEligibility({ status: "unknown" });
+		setIsCompacting(false);
+		setRetryProgress(null);
 		// 清掉 activeSession，避免 InputBar 的 todo 抽屉等仍读取旧会话状态。
 		setActiveSession(null);
+		setActiveSessionStreaming(false);
 		setPendingSessionCreation(null);
+		setPendingSessionOpen(null);
 		// 用户主动进入新会话页后，不应在后续刷新/回到根路由时恢复旧会话。
 		setLastActiveSession(null);
 	}, [
@@ -269,10 +287,14 @@ export function useNewSessionPageModel(): NewSessionPageModel {
 		setCurrentScenario,
 		setActiveToolNames,
 		setContextUsage,
-		setActiveSession,
-		setPendingSessionCreation,
-		setLastActiveSession,
 		setCompactionEligibility,
+		setIsCompacting,
+		setRetryProgress,
+		setActiveSession,
+		setActiveSessionStreaming,
+		setPendingSessionCreation,
+		setPendingSessionOpen,
+		setLastActiveSession,
 	]);
 
 	useEffect(() => {

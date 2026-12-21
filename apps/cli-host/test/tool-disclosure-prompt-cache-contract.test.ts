@@ -10,9 +10,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createCodingAgentRuntimeComposition } from "./fixtures/runtime-composition.js";
 
 /**
- * Providers cache the tools array and the system prompt byte for byte. Loading a deferred tool may
- * only append to the tools array; the system prompt must never change, and identical setups must
- * produce identical bytes whatever order their tools were registered in.
+ * Providers cache the tools array and the system prompt byte for byte. Loading a deferred tool must
+ * change neither: the tool's definition goes into the history, and the model calls it through
+ * `call_tool`. These tests read the requests as the provider receives them, `call_tool` included.
  */
 describe("progressive tool disclosure keeps the model request prefix stable", () => {
 	const temporaryDirectories: string[] = [];
@@ -33,7 +33,7 @@ describe("progressive tool disclosure keeps the model request prefix stable", ()
 		vi.unstubAllEnvs();
 	});
 
-	it("appends a tool loaded by tool_search and keeps the system prompt byte-equal", async () => {
+	it("keeps tools and system prompt byte-equal when tool_search loads a tool, and announces it in the result", async () => {
 		const harness = await createHarness();
 		harness.respond(
 			toolCall("tool_search", { query: "select:mcp_docs_lookup" }),
@@ -47,16 +47,82 @@ describe("progressive tool disclosure keeps the model request prefix stable", ()
 
 		const [first, loaded, nextTurn] = harness.requests;
 		expect(harness.requests).toHaveLength(3);
-		expect(first?.tools.map(({ name }) => name)).not.toContain("mcp_docs_lookup");
+		expect(names(first)).not.toContain("mcp_docs_lookup");
+		expect(names(first).at(-1)).toBe("call_tool");
 		expect(first?.systemPrompt).toContain("# Deferred tools");
+		expect(JSON.stringify(loaded?.tools)).toBe(JSON.stringify(first?.tools));
+		expect(JSON.stringify(nextTurn?.tools)).toBe(JSON.stringify(first?.tools));
 		expect(loaded?.systemPrompt).toBe(first?.systemPrompt);
 		expect(nextTurn?.systemPrompt).toBe(first?.systemPrompt);
-		expect(loaded?.tools).toEqual([...(first?.tools ?? []), expect.objectContaining({ name: "mcp_docs_lookup" })]);
-		expect(nextTurn?.tools).toEqual(loaded?.tools);
+
+		const announcement = loaded?.toolResults.at(-1)?.text ?? "";
+		expect(announcement).toContain("Loaded 1 tool(s); their definitions follow. Call each one through call_tool");
+		expect(announcement).toContain("## mcp_docs_lookup\nLook up a value.\nInput schema: ");
+		expect(announcement).toContain('"query"');
+		// The next request only appends to the history.
+		expect(nextTurn?.messages.slice(0, loaded?.messages.length)).toEqual(loaded?.messages);
 		await session.dispose();
 	});
 
-	it("appends loaded tools in the order each Session loaded them", async () => {
+	it("runs a loaded tool the model calls through call_tool, records the real name and replays call_tool unchanged", async () => {
+		const harness = await createHarness();
+		const viaProxy = toolCall("call_tool", { name: "mcp_docs_lookup", arguments: { query: "cache" } });
+		harness.respond(
+			toolCall("tool_search", { query: "select:mcp_docs_lookup" }),
+			viaProxy,
+			text("looked up"),
+			text("next turn"),
+		);
+		const session = await harness.composition.createSession({ sessionId: "proxied-call" });
+
+		await session.prompt({ text: "look it up" });
+		await session.prompt({ text: "once more" });
+
+		const [first, loaded, afterCall, nextTurn] = harness.requests;
+		expect(harness.mcpCalls).toEqual(["docs:lookup"]);
+		expect(afterCall?.toolResults.at(-1)).toMatchObject({ isError: false, text: "result", toolName: "call_tool" });
+		for (const request of [loaded, afterCall, nextTurn]) {
+			expect(JSON.stringify(request?.tools)).toBe(JSON.stringify(first?.tools));
+			expect(request?.systemPrompt).toBe(first?.systemPrompt);
+		}
+		// The model sees exactly what it said: call_tool with the tool's name inside, and no marker.
+		const replayed = afterCall?.messages.flatMap((message) =>
+			message.role === "assistant"
+				? message.content.filter((part) => part.type === "toolCall" && part.name === "call_tool")
+				: [],
+		);
+		expect(replayed).toEqual(viaProxy.content);
+		expect(nextTurn?.messages.slice(0, afterCall?.messages.length)).toEqual(afterCall?.messages);
+
+		// Everything else sees the real tool.
+		const recorded = session
+			.readHistory()
+			.flatMap((entry) =>
+				entry.type === "message" && entry.message.role === "assistant" ? entry.message.content : [],
+			)
+			.filter((part) => part.type === "toolCall" && part.name !== "tool_search");
+		expect(recorded).toEqual([
+			expect.objectContaining({ name: "mcp_docs_lookup", arguments: { query: "cache" }, proxied: true }),
+		]);
+		await session.dispose();
+	});
+
+	it("answers a call_tool it cannot decode with how to call a loaded tool, and runs nothing", async () => {
+		const harness = await createHarness();
+		harness.respond(toolCall("call_tool", { arguments: { query: "cache" } }), text("sorry"));
+		const session = await harness.composition.createSession({ sessionId: "undecodable-call" });
+
+		await session.prompt({ text: "look it up" });
+
+		const [first, afterCall] = harness.requests;
+		expect(harness.mcpCalls).toEqual([]);
+		expect(afterCall?.toolResults.at(-1)).toMatchObject({ isError: true });
+		expect(afterCall?.toolResults.at(-1)?.text).toContain("call_tool did not run");
+		expect(JSON.stringify(afterCall?.tools)).toBe(JSON.stringify(first?.tools));
+		await session.dispose();
+	});
+
+	it("keeps tools byte-equal in the order each Session loads them and announces them in that order", async () => {
 		const harness = await createHarness();
 		harness.respond(
 			toolCall("tool_search", { query: "select:mcp_docs_lookup" }),
@@ -72,25 +138,26 @@ describe("progressive tool disclosure keeps the model request prefix stable", ()
 		await sessionA.prompt({ text: "load docs then chart" });
 		await sessionB.prompt({ text: "load chart then docs" });
 
-		const toolNames = harness.requests.map(({ tools }) => tools.map(({ name }) => name));
-		for (const [start, end] of [
-			[0, 3],
-			[3, 6],
-		] as const) {
-			for (let index = start + 1; index < end; index += 1) {
-				expect(toolNames[index]?.slice(0, toolNames[index - 1]?.length)).toEqual(toolNames[index - 1]);
-				expect(harness.requests[index]?.systemPrompt).toBe(harness.requests[start]?.systemPrompt);
-			}
-		}
-		expect(toolNames[2]?.slice(-2)).toEqual(["mcp_docs_lookup", "chart_render"]);
-		expect(toolNames[5]?.slice(-2)).toEqual(["chart_render", "mcp_docs_lookup"]);
+		const [a0, a1, a2, b0, b1, b2] = harness.requests;
+		for (const request of [a1, a2]) expect(JSON.stringify(request?.tools)).toBe(JSON.stringify(a0?.tools));
+		for (const request of [b1, b2]) expect(JSON.stringify(request?.tools)).toBe(JSON.stringify(b0?.tools));
+		expect(JSON.stringify(b0?.tools)).toBe(JSON.stringify(a0?.tools));
+		expect(a1?.toolResults.at(-1)?.text).toContain("## mcp_docs_lookup");
+		expect(a2?.toolResults.at(-1)?.text).toContain("## chart_render");
+		expect(b1?.toolResults.at(-1)?.text).toContain("## chart_render");
+		expect(b2?.toolResults.at(-1)?.text).toContain("## mcp_docs_lookup");
 		await sessionA.dispose();
 		await sessionB.dispose();
 	});
 
 	it("restores loaded tools on resume so the first request after it equals the last one before", async () => {
 		const harness = await createHarness();
-		harness.respond(toolCall("tool_search", { query: "select:mcp_docs_lookup" }), text("loaded"), text("resumed"));
+		harness.respond(
+			toolCall("tool_search", { query: "select:mcp_docs_lookup" }),
+			text("loaded"),
+			toolCall("call_tool", { name: "mcp_docs_lookup", arguments: { query: "after resume" } }),
+			text("resumed"),
+		);
 		const session = await harness.composition.createSession({ sessionId: "resume-loaded" });
 		await session.prompt({ text: "load the docs lookup" });
 		await session.dispose();
@@ -98,10 +165,13 @@ describe("progressive tool disclosure keeps the model request prefix stable", ()
 		const resumed = await harness.composition.resumeSession({ sessionId: "resume-loaded" });
 		await resumed.prompt({ text: "after resume" });
 
-		const [, lastBefore, firstAfter] = harness.requests;
-		expect(lastBefore?.tools.map(({ name }) => name)).toContain("mcp_docs_lookup");
-		expect(firstAfter?.tools).toEqual(lastBefore?.tools);
+		const [first, lastBefore, firstAfter] = harness.requests;
+		expect(JSON.stringify(firstAfter?.tools)).toBe(JSON.stringify(lastBefore?.tools));
+		expect(JSON.stringify(firstAfter?.tools)).toBe(JSON.stringify(first?.tools));
 		expect(firstAfter?.systemPrompt).toBe(lastBefore?.systemPrompt);
+		expect(firstAfter?.messages.slice(0, lastBefore?.messages.length)).toEqual(lastBefore?.messages);
+		// The resumed Session still runs the tool its predecessor loaded.
+		expect(harness.mcpCalls).toEqual(["docs:lookup"]);
 		await resumed.dispose();
 	});
 
@@ -111,6 +181,7 @@ describe("progressive tool disclosure keeps the model request prefix stable", ()
 			text("first"),
 			toolCall("tool_search", { query: "select:mcp_docs_lookup" }),
 			text("loaded"),
+			toolCall("call_tool", { name: "mcp_docs_lookup", arguments: { query: "cache" } }),
 			text("edited"),
 		);
 		const session = await harness.composition.createSession({ sessionId: "branch-loaded" });
@@ -129,17 +200,24 @@ describe("progressive tool disclosure keeps the model request prefix stable", ()
 		await session.navigateForEdit(loadMessage.entryId);
 		await session.prompt({ text: "do something else" });
 
-		const [first, , loaded, edited] = harness.requests;
-		expect(loaded?.tools.map(({ name }) => name)).toContain("mcp_docs_lookup");
-		expect(edited?.tools).toEqual(first?.tools);
+		const [first, , loaded, edited, afterEdit] = harness.requests;
+		expect(loaded?.toolResults.at(-1)?.text).toContain("## mcp_docs_lookup");
+		expect(JSON.stringify(edited?.tools)).toBe(JSON.stringify(first?.tools));
+		expect(edited?.toolResults).toEqual([]);
+		// The edited branch never loaded it: the call loads it instead of running it.
+		expect(harness.mcpCalls).toEqual([]);
+		expect(afterEdit?.toolResults.at(-1)).toMatchObject({ isError: true });
+		expect(afterEdit?.toolResults.at(-1)?.text).toContain("mcp_docs_lookup was not loaded, so this call did not run");
 		await session.dispose();
 	});
 
-	it("keeps loaded tools through compaction", async () => {
+	it("folds tools loaded before a compaction into the tool list, then keeps the next window's loads out of it", async () => {
 		const harness = await createHarness({ compaction: true });
 		harness.respond(
 			toolCall("tool_search", { query: "select:mcp_docs_lookup" }),
 			text("loaded".repeat(20)),
+			toolCall("mcp_docs_lookup", { query: "cache" }),
+			toolCall("tool_search", { query: "select:chart_render" }),
 			text("after compaction"),
 		);
 		const session = await harness.composition.createSession({ sessionId: "compaction-loaded" });
@@ -147,14 +225,25 @@ describe("progressive tool disclosure keeps the model request prefix stable", ()
 		await session.compact();
 		await session.prompt({ text: "continue" });
 
-		const [, loaded, afterCompaction] = harness.requests;
+		const [first, loaded, afterCompaction, afterCall, afterSecondLoad] = harness.requests;
 		expect(session.readHistory().some((entry) => entry.type === "compaction")).toBe(true);
-		expect(afterCompaction?.tools).toEqual(loaded?.tools);
-		expect(afterCompaction?.systemPrompt).toBe(loaded?.systemPrompt);
+		expect(JSON.stringify(loaded?.tools)).toBe(JSON.stringify(first?.tools));
+		// The compaction rewrote the prefix anyway, so the loaded tool now sits in the tool list.
+		expect(names(afterCompaction)).toEqual([...names(first).slice(0, -1), "mcp_docs_lookup", "call_tool"]);
+		expect(afterCompaction?.tools.find((tool) => tool.name === "mcp_docs_lookup")).toMatchObject({
+			description: "Look up a value.",
+		});
+		expect(afterCompaction?.systemPrompt).toBe(first?.systemPrompt);
+		expect(harness.mcpCalls).toEqual(["docs:lookup"]);
+		// A tool loaded in the new window is late again: the request does not change.
+		expect(JSON.stringify(afterCall?.tools)).toBe(JSON.stringify(afterCompaction?.tools));
+		expect(JSON.stringify(afterSecondLoad?.tools)).toBe(JSON.stringify(afterCompaction?.tools));
+		expect(afterSecondLoad?.systemPrompt).toBe(afterCompaction?.systemPrompt);
+		expect(afterSecondLoad?.toolResults.at(-1)?.text).toContain("## chart_render");
 		await session.dispose();
 	});
 
-	it("starts a child Session with the tools its parent loaded", async () => {
+	it("starts a child Session with the tools its parent loaded already in its tool list", async () => {
 		const harness = await createHarness({ subagents: true });
 		harness.respond(
 			toolCall("tool_search", { query: "select:spawn_agent,mcp_docs_lookup" }),
@@ -175,19 +264,23 @@ describe("progressive tool disclosure keeps the model request prefix stable", ()
 			expect(harness.requests.some(({ sessionId }) => sessionId !== "parent-loaded")).toBe(true),
 		);
 
+		const parent = harness.requests.find(({ sessionId }) => sessionId === "parent-loaded");
 		const child = harness.requests.find(({ sessionId }) => sessionId !== "parent-loaded");
-		const childTools = child?.tools.map(({ name }) => name) ?? [];
-		expect(childTools.at(-1)).toBe("mcp_docs_lookup");
+		// The parent's tools did not move when it loaded them.
+		expect(names(parent)).not.toContain("mcp_docs_lookup");
+		expect(names(parent)).not.toContain("spawn_agent");
+		// The child's first request already lists what the parent loaded, and calls it directly.
+		expect(names(child).slice(-2)).toEqual(["mcp_docs_lookup", "call_tool"]);
 		// The child cannot delegate, so the inherited spawn_agent stays out of its request.
-		expect(childTools).not.toContain("spawn_agent");
+		expect(names(child)).not.toContain("spawn_agent");
 		await session.dispose();
 	});
 
-	it("loads a deferred tool the model calls by name without running it, then runs the retry", async () => {
+	it("loads a deferred tool the model calls by name without running it, then runs the retry through call_tool", async () => {
 		const harness = await createHarness();
 		harness.respond(
 			toolCall("mcp_docs_lookup", { q: "guessed" }),
-			toolCall("mcp_docs_lookup", { query: "cache" }),
+			toolCall("call_tool", { name: "mcp_docs_lookup", arguments: { query: "cache" } }),
 			text("looked up"),
 		);
 		const session = await harness.composition.createSession({ sessionId: "unlisted-call" });
@@ -197,31 +290,76 @@ describe("progressive tool disclosure keeps the model request prefix stable", ()
 		const [first, afterStub, afterRetry] = harness.requests;
 		expect(harness.mcpCalls).toEqual(["docs:lookup"]);
 		expect(afterStub?.toolResults.at(-1)).toMatchObject({ isError: true });
-		expect(afterStub?.toolResults.at(-1)?.text).toContain(
-			"mcp_docs_lookup was not loaded, so this call did not run. It is loaded now:\nLook up a value.\nInput schema:",
+		const stub = afterStub?.toolResults.at(-1)?.text ?? "";
+		expect(stub).toContain(
+			"mcp_docs_lookup was not loaded, so this call did not run. It is loaded now; its definition follows.",
 		);
-		expect(first?.tools.map(({ name }) => name)).not.toContain("mcp_docs_lookup");
-		expect(afterStub?.tools).toEqual([...(first?.tools ?? []), expect.objectContaining({ name: "mcp_docs_lookup" })]);
+		expect(stub).toContain("through call_tool");
+		expect(stub).toContain("## mcp_docs_lookup\nLook up a value.\nInput schema: ");
+		expect(names(first)).not.toContain("mcp_docs_lookup");
+		expect(JSON.stringify(afterStub?.tools)).toBe(JSON.stringify(first?.tools));
+		expect(JSON.stringify(afterRetry?.tools)).toBe(JSON.stringify(first?.tools));
 		expect(afterStub?.systemPrompt).toBe(first?.systemPrompt);
 		expect(afterRetry?.toolResults.at(-1)).toMatchObject({ isError: false, text: "result" });
 		await session.dispose();
 	});
 
+	it("runs a loaded tool the model calls by its own name instead of through call_tool", async () => {
+		const harness = await createHarness();
+		harness.respond(
+			toolCall("tool_search", { query: "select:mcp_docs_lookup" }),
+			toolCall("mcp_docs_lookup", { query: "cache" }),
+			text("looked up"),
+		);
+		const session = await harness.composition.createSession({ sessionId: "direct-late-call" });
+
+		await session.prompt({ text: "look something up" });
+
+		expect(harness.mcpCalls).toEqual(["docs:lookup"]);
+		expect(harness.requests[2]?.toolResults.at(-1)).toMatchObject({ isError: false, text: "result" });
+		await session.dispose();
+	});
+
 	it("keeps a tool hidden by plan mode unknown instead of loading it", async () => {
 		const harness = await createHarness();
-		harness.respond(toolCall("mcp_docs_lookup", { query: "cache" }), text("blocked"), text("after"));
+		harness.respond(
+			toolCall("mcp_docs_lookup", { query: "cache" }),
+			text("blocked"),
+			toolCall("call_tool", { name: "mcp_docs_lookup", arguments: { query: "cache" } }),
+			text("blocked again"),
+		);
 		const session = await harness.composition.createSession({ sessionId: "plan-hidden" });
 		await session.invokeExtension(CODING_AGENT_PERMISSION_MODE_SET, { permissionMode: "plan" });
 
 		await session.prompt({ text: "look something up" });
 		await session.prompt({ text: "again" });
 
-		const [first, afterCall, nextTurn] = harness.requests;
+		const [first, afterCall, , afterProxy] = harness.requests;
 		expect(harness.mcpCalls).toEqual([]);
 		expect(afterCall?.toolResults.at(-1)).toMatchObject({ isError: true });
 		expect(afterCall?.toolResults.at(-1)?.text).toContain("not found");
+		expect(afterProxy?.toolResults.at(-1)?.text).toContain("not found");
 		expect(first?.systemPrompt).not.toContain("mcp_docs_lookup");
-		expect(nextTurn?.tools).toEqual(first?.tools);
+		expect(JSON.stringify(afterProxy?.tools)).toBe(JSON.stringify(first?.tools));
+		await session.dispose();
+	});
+
+	it("sends every tool in full, without call_tool or announcements, when on-demand loading is off", async () => {
+		const harness = await createHarness({ toolDisclosure: "full" });
+		harness.respond(toolCall("mcp_docs_lookup", { query: "cache" }), text("looked up"));
+		const session = await harness.composition.createSession({ sessionId: "full-mode" });
+
+		await session.prompt({ text: "look something up" });
+
+		const [first, afterCall] = harness.requests;
+		expect(names(first)).toEqual(expect.arrayContaining(["mcp_docs_lookup", "chart_render"]));
+		expect(names(first)).not.toContain("call_tool");
+		expect(names(first)).not.toContain("tool_search");
+		expect(first?.systemPrompt).not.toContain("# Deferred tools");
+		expect(harness.mcpCalls).toEqual(["docs:lookup"]);
+		expect(afterCall?.toolResults.at(-1)).toMatchObject({ isError: false, text: "result" });
+		expect(JSON.stringify(afterCall?.tools)).toBe(JSON.stringify(first?.tools));
+		expect(JSON.stringify(afterCall?.messages)).not.toContain("call_tool");
 		await session.dispose();
 	});
 
@@ -263,6 +401,7 @@ describe("progressive tool disclosure keeps the model request prefix stable", ()
 			readonly reverseRegistration?: boolean;
 			readonly compaction?: boolean;
 			readonly subagents?: boolean;
+			readonly toolDisclosure?: "full" | "progressive";
 		} = {},
 	) {
 		const conversations = await createTemporaryDirectory("tool-disclosure-conversations-");
@@ -295,6 +434,7 @@ describe("progressive tool disclosure keeps the model request prefix stable", ()
 			initialModel: MODEL,
 			initialThinkingLevel: "off",
 			enableSubagents: options.subagents === true,
+			...(options.toolDisclosure ? { toolDisclosure: options.toolDisclosure } : {}),
 			...(options.compaction
 				? {
 						resolveCompactionSettings: () => ({
@@ -323,10 +463,12 @@ describe("progressive tool disclosure keeps the model request prefix stable", ()
 					JSON.parse(
 						JSON.stringify({
 							sessionId: streamOptions?.sessionId,
+							messages: context.messages,
 							toolResults: context.messages.flatMap((message) =>
 								message.role === "toolResult"
 									? [
 											{
+												toolName: message.toolName,
 												isError: message.isError,
 												text: message.content
 													.map((part) => (part.type === "text" ? part.text : ""))
@@ -367,9 +509,17 @@ describe("progressive tool disclosure keeps the model request prefix stable", ()
 
 interface RecordedRequest {
 	readonly sessionId?: string;
-	readonly toolResults: Array<{ readonly isError: boolean; readonly text: string }>;
+	readonly messages: Array<{
+		readonly role: string;
+		readonly content: Array<{ readonly type: string; readonly name?: string }>;
+	}>;
+	readonly toolResults: Array<{ readonly toolName: string; readonly isError: boolean; readonly text: string }>;
 	readonly systemPrompt: string | undefined;
 	readonly tools: Array<{ readonly name: string; readonly description: string; readonly parameters: unknown }>;
+}
+
+function names(request: RecordedRequest | undefined): string[] {
+	return request?.tools.map(({ name }) => name) ?? [];
 }
 
 function pluginTool(pluginId: string, name: string, description: string, required: readonly string[] = []) {

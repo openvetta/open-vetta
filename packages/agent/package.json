@@ -1,7 +1,7 @@
 {
 	"name": "@vetta/agent-core",
 	"version": "0.0.1",
-	"description": "General-purpose agent with transport abstraction, state management, and attachment support",
+	"description": "Single-turn agent execution kernel: model-call and tool loop, streaming events, errors, cancellation, usage and stop propagation",
 	"type": "module",
 	"main": "./dist/index.js",
 	"types": "./dist/index.d.ts",

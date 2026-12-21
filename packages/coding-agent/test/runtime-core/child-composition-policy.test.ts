@@ -323,14 +323,14 @@ function createRuntimeHostSessionAssembly(sessionId: string): RuntimeHostSession
 
 function sessionOptions(
 	sessionId: string,
-	executionMode: CodingAgentSubagentChildSessionOptions["executionMode"] = "full-access",
+	executionMode: CodingAgentSubagentChildSessionOptions["executionMode"] = "sandbox",
 ): CodingAgentSubagentChildSessionOptions {
 	return {
-		executionMode,
 		sessionId,
 		cwd: "C:\\child",
 		parentSessionPath: "C:\\conversations\\parent.conversation.jsonl",
 		systemPromptAddon: "child prompt",
+		executionMode,
 	};
 }
 

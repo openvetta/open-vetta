@@ -139,6 +139,8 @@ export const ModelPicker = sdk.ModelPicker;
 		return moduleResponse(`
 const themeUi = globalThis.__VETTA_PLUGIN_HOST__.themeUiPlugin;
 export const FileIcon = themeUi.FileIcon;
+export const FileIconThemeProvider = themeUi.FileIconThemeProvider;
+export const useFileIconThemeId = themeUi.useFileIconThemeId;
 export const FilePreview = themeUi.FilePreview;
 export const Markdown = themeUi.Markdown;
 export const ModelSelectorView = themeUi.ModelSelectorView;

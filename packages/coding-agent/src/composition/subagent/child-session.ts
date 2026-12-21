@@ -1,5 +1,5 @@
 import type { Message } from "@vetta/ai";
-import type { RuntimeActiveSession, SessionConfig } from "@vetta/runtime-core";
+import type { RuntimeActiveSession, SessionConfig, SessionExecutionMode } from "@vetta/runtime-core";
 import type { SessionContextRecord } from "@vetta/runtime-core/kernel";
 import type { McpRuntimeToolView } from "@vetta/runtime-mcp";
 import type { SubagentChildHandle } from "@vetta/runtime-subagents";
@@ -7,21 +7,25 @@ import type { CodingAgentToolInterceptor } from "../../interception/tool/contrac
 import type { ConversationScenario } from "../../profiles/index.js";
 import type { CodingAgentRuntimeToolRegistration, CodingAgentToolActivation } from "../../runtime-contracts/index.js";
 import type {
-	CodingAgentChildExecutionPolicy,
 	CodingAgentInitialToolActivations,
 	CodingAgentSandboxScope,
 	CodingAgentSubagentMcpPolicy,
+	CodingAgentSubagentParentExecution,
 	CodingAgentSubagentProfile,
 } from "../contracts/index.js";
 import { createCodingAgentSubagentChildHandle } from "./child-handle.js";
 import { resolveCodingAgentSubagentProfile } from "./profile-policy.js";
 import type { CodingAgentSubagentChildTodoBinding } from "./runtime.js";
 
-export interface CodingAgentSubagentChildSessionOptions extends CodingAgentChildExecutionPolicy {
+export interface CodingAgentSubagentChildSessionOptions {
 	readonly sessionId: string;
 	readonly cwd: string;
 	readonly parentSessionPath: string;
 	readonly systemPromptAddon: string;
+	readonly executionMode: SessionExecutionMode;
+	readonly sandboxHostPath?: string;
+	readonly linuxBubblewrapPath?: string;
+	readonly macosSandboxExecPath?: string;
 	readonly forkContextMessages?: readonly Message[];
 	readonly initialToolActivations?: CodingAgentInitialToolActivations;
 	readonly sessionRuntimeTools?: readonly CodingAgentRuntimeToolRegistration[];
@@ -64,7 +68,8 @@ export interface CodingAgentChildSessionParent {
 	readonly readThinkingLevel: () => NonNullable<SessionConfig["thinkingLevel"]>;
 	readonly readInheritedMcpView: () => Promise<McpRuntimeToolView>;
 	readonly readParentToolActivation?: () => CodingAgentToolActivation | undefined;
-	readonly readExecutionPolicy: () => CodingAgentChildExecutionPolicy;
+	/** Read at each child creation, so a child follows the parent's mode at that moment. */
+	readonly readParentExecution: () => CodingAgentSubagentParentExecution;
 	/** Tools the parent has loaded; a new child starts with them so it need not search again. */
 	readonly readParentLoadedToolNames?: () => readonly string[];
 	readonly createChildComposition: (
@@ -155,12 +160,20 @@ export async function openCodingAgentChildSession(
 		throw error;
 	}
 	try {
+		const parentExecution = parent.readParentExecution();
 		const childOptions: CodingAgentSubagentChildSessionOptions = {
-			...parent.readExecutionPolicy(),
 			sessionId: childSessionId,
 			cwd: childCwd,
 			parentSessionPath: parent.readParentSessionPath(),
 			systemPromptAddon: profile.systemPromptAddon,
+			executionMode: parentExecution.mode,
+			...(parentExecution.sandboxHostPath === undefined ? {} : { sandboxHostPath: parentExecution.sandboxHostPath }),
+			...(parentExecution.linuxBubblewrapPath === undefined
+				? {}
+				: { linuxBubblewrapPath: parentExecution.linuxBubblewrapPath }),
+			...(parentExecution.macosSandboxExecPath === undefined
+				? {}
+				: { macosSandboxExecPath: parentExecution.macosSandboxExecPath }),
 			forkContextMessages: operation === "create" ? request.forkContext : undefined,
 			initialToolActivations:
 				operation === "create"

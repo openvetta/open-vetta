@@ -45,6 +45,7 @@ ${chalk.bold("Options:")}
   --tools <tools>                Comma-separated tools (default: ${defaultTools})
                                  Available: ${CODING_AGENT_BUILT_IN_TOOL_NAMES.join(", ")}
   --thinking <level>             Set thinking level: off, minimal, low, medium, high, xhigh
+  --execution-mode <mode>        sandbox (default) or full-access
   --extension, -e <path>         Load an extension file (repeatable)
   --no-extensions, -ne           Disable extension discovery
   --skill <path>                 Load a skill file or directory (repeatable)
@@ -74,14 +75,13 @@ ${chalk.bold("Examples:")}
   ${APP_NAME} --provider openai --model gpt-4o-mini "Help me refactor this code"
   ${APP_NAME} --model openai/gpt-4o "Help me refactor this code"
   ${APP_NAME} --model sonnet:high "Solve this complex problem"
-  ${APP_NAME} --models "github-copilot/*"
+  ${APP_NAME} --models "anthropic/*"
   ${APP_NAME} --tools read,grep,glob,find,ls,dir_tree -p "Review the code in src/"
   ${APP_NAME} --export ~/${CONFIG_DIR_NAME}/agent/sessions/--path--/session.jsonl
   ${APP_NAME} --export session.jsonl output.html
 
 ${chalk.bold("Environment Variables:")}
   ANTHROPIC_API_KEY                - Anthropic Claude API key
-  ANTHROPIC_OAUTH_TOKEN            - Anthropic OAuth token
   OPENAI_API_KEY                   - OpenAI GPT API key
   AZURE_OPENAI_API_KEY             - Azure OpenAI API key
   AZURE_OPENAI_BASE_URL            - Azure OpenAI base URL
@@ -108,7 +108,6 @@ ${chalk.bold("Environment Variables:")}
   ${ENV_PACKAGE_DIR.padEnd(32)} - Override package directory
   PI_OFFLINE                       - Disable startup network operations
   ${ENV_SHARE_VIEWER_URL.padEnd(32)} - Base URL for /share
-  PI_AI_ANTIGRAVITY_VERSION        - Override Antigravity User-Agent version
 
 ${chalk.bold(`Available Tools (default: ${defaultTools}):`)}
   read, bash, shell, edit, write, grep, glob, find, ls, dir_tree,

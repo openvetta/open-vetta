@@ -71,6 +71,7 @@ import type {
 	CodingAgentToolActivation,
 	CodingAgentToolDisclosurePort,
 } from "../../runtime-contracts/index.js";
+import type { ToolDefinitionSummary } from "../../tool-policy/disclosure/contracts.js";
 import type { CodingAgentSessionInitializationTimeline } from "../session-initialization/initialization-timeline.js";
 import type { CodingAgentSubagentRuntime } from "../subagent/runtime.js";
 import type { CodingAgentSwarmRuntime } from "../swarm/runtime.js";
@@ -531,6 +532,20 @@ export async function createCodingAgentTurnCapabilitySessionAssembly(
 		hookRuntime: options.hookRuntime,
 		extensionEvents: options.extensionEvents,
 		toolDisclosure: options.toolDisclosure,
+		// Before the first model call, plugin tools exist as definitions nowhere yet; their contributions carry the same text.
+		readAnnouncementSources: () => {
+			const plugins = options.activation.readAgentPlugins();
+			const denied = new Set((plugins?.toolPolicyContributions ?? []).flatMap((policy) => policy.deny ?? []));
+			return new Map<string, ToolDefinitionSummary>([
+				...(plugins?.toolContributions ?? [])
+					.filter(({ name }) => !denied.has(name))
+					.map(
+						({ name, description, parameters }) =>
+							[name, { name, description, inputSchema: parameters }] as const,
+					),
+				...readAvailableTools(),
+			]);
+		},
 		onPrepared: () => options.todoRuntime.flush(),
 	});
 	const capabilityDefinition: RuntimeCapabilityDefinition = {

@@ -46,7 +46,7 @@ export class GeneralSettingsService {
 	}
 
 	async setDefaultExecutionMode(mode: GeneralExecutionMode): Promise<DefaultExecutionModeSettingInput> {
-		await this.updateConfig({ defaultExecutionMode: mode });
+		await this.updateConfig({ defaultExecutionMode: mode, executionModeDefaultSource: "user" });
 		return { mode };
 	}
 

@@ -15,11 +15,14 @@ import { CodingAgentToolDisclosureRuntime } from "../../../src/features/tool-dis
 import { DynamicContributionCatalog } from "../../../src/interception/contribution-catalog.js";
 import type { CodingAgentToolInterceptor } from "../../../src/interception/tool/contracts.js";
 import { wrapRuntimeToolsWithInterceptionPipeline } from "../../../src/interception/tool/pipeline.js";
+import type { AgentPluginRuntimeConfig } from "../../../src/model-context/index.js";
 import {
 	CodingAgentModelCallFrameComposer,
 	type CodingAgentModelCallFrameComposerOptions,
 } from "../../../src/model-context/model-call-frame-composer.js";
 import { CODEMODE_PREFER_GUIDELINE } from "../../../src/model-context/system-prompt-policy.js";
+import { CodingAgentPluginRunOrchestrator } from "../../../src/plugins/runtime/run-orchestrator.js";
+import { CodingAgentPluginToolRuntime } from "../../../src/plugins/runtime/tool-runtime.js";
 import { CODING_AGENT_MODEL_TOOL_ORDER } from "../../../src/tool-policy/model-tool-order.js";
 
 const DEFERRED = "mcp__docs__lookup";
@@ -452,6 +455,59 @@ return JSON.stringify([miss, differ, quiet]);`,
 
 		expect(textOf(result)).toBe("rejected: Command timed out after 120 seconds");
 		expect((result.details as CodemodeToolDetails).calls[0]?.status).toBe("error");
+	});
+
+	it("keeps plugin tools that render UI for the user out of scripts and leaves them as direct tools", async () => {
+		let rendered = 0;
+		const config: AgentPluginRuntimeConfig = {
+			toolContributions: [
+				{
+					pluginId: "gen-ui",
+					id: "render-ui",
+					name: "render_ui",
+					description: "Render an interactive view",
+					parameters: { type: "object", properties: {} },
+					handlerId: "render-ui-handler",
+					scope_use: ["cli"],
+					rendersCard: true,
+				},
+				{
+					pluginId: "gen-ui",
+					id: "lookup-data",
+					name: "lookup_data",
+					description: "Look up data",
+					parameters: { type: "object", properties: {} },
+					handlerId: "lookup-handler",
+					scope_use: ["cli"],
+				},
+			],
+		};
+		const orchestrator = new CodingAgentPluginRunOrchestrator({
+			session: { id: "session-1", cwd: "/workspace", scenario: "cli" },
+			readAgentPlugins: () => config,
+			now: () => 1,
+		});
+		const pluginToolRuntime = new CodingAgentPluginToolRuntime({
+			readAgentPlugins: () => config,
+			invokeTool: async (invocation) => {
+				if (invocation.toolName === "render_ui") rendered += 1;
+				return { value: "ok", effects: [] };
+			},
+			runOrchestrator: orchestrator,
+			resolveActivation: () => ({ mode: "scope", scenario: "cli", capabilities: new Set() }),
+		});
+		const { frame } = await compose({ readCodemodeLevel: () => "auto", pluginToolRuntime });
+		const description = frame.tools.get(CODEMODE_TOOL_NAME)?.description ?? "";
+
+		expect(frame.tools.has("render_ui") || frame.unlistedTools?.has("render_ui")).toBe(true);
+		expect(description).toContain("Tools in scripts: tools.lookup_data, tools.read.");
+		expect(description).not.toContain("render_ui");
+		const result = await runScript(
+			frame.tools,
+			`try { await tools.render_ui({}); return "ran"; } catch (error) { return "caught"; }`,
+		);
+		expect(textOf(result)).toBe("caught");
+		expect(rendered).toBe(0);
 	});
 
 	it("answers api() lookups from the callable tools", async () => {

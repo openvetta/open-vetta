@@ -320,7 +320,7 @@ export class SwarmCrew {
 			sessionId: operation === "create" ? this.options.createId() : (snapshot?.id ?? this.options.createId()),
 			...(snapshot?.sessionFile ? { sessionFile: snapshot.sessionFile } : {}),
 			profile: swarmWorkerProfile(
-				{ name, kind: member.kind, workspace, executionMode: parent.readExecutionPolicy().executionMode },
+				{ name, kind: member.kind, workspace, executionMode: parent.readParentExecution().mode },
 				agentProfile,
 			),
 			cwd: workspace.cwd,
@@ -335,7 +335,7 @@ export class SwarmCrew {
 			deniedToolNames: SWARM_WORKER_DENIED_TOOL_NAMES,
 			toolInterceptor: createSwarmWorkerToolGate({
 				kind: member.kind,
-				executionMode: parent.readExecutionPolicy().executionMode,
+				executionMode: parent.readParentExecution().mode,
 				dangerousCommandFlags: settings.dangerousCommandFlags,
 				...(claims ? { claims } : {}),
 				...(verifier ? { verifier } : {}),

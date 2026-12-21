@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 import { act, renderHook, waitFor } from "@testing-library/react";
+import { getDefaultStore } from "jotai";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { PROJECTS_CACHE_STORAGE_KEY } from "@shared/store/atoms";
+import { lastActiveSessionAtom, PROJECTS_CACHE_STORAGE_KEY } from "@shared/store/atoms";
+import { INITIAL_SPACES, readSpaces, spacesAtom } from "@shared/store/spaces";
 import { useProjectActions } from "./useProjects";
 
 /**
@@ -36,6 +38,7 @@ vi.stubGlobal(
 			project,
 			dialog: { selectFolder },
 			session: {
+				delete: vi.fn(async () => {}),
 				listSessions: async () => [],
 				onSessionsChanged: () => () => {},
 			},
@@ -78,6 +81,30 @@ describe("侧边栏的项目写入", () => {
 		expect(project.remove).toHaveBeenCalledWith("/picked/repo");
 
 		await waitFor(() => expect(configSet).not.toHaveBeenCalled());
+	});
+
+	it("删除会话时清掉空间位置与上次活跃会话里的旧路径", async () => {
+		const store = getDefaultStore();
+		const deleted = "/conversation/.vetta/sessions/deleted.conversation.jsonl";
+		const kept = "/conversation/.vetta/sessions/kept.conversation.jsonl";
+		const location = { kind: "conversation" as const, cwd: "/conversation/sub-a", path: deleted };
+		const keptLocation = { kind: "conversation" as const, cwd: "/conversation/sub-b", path: kept };
+		store.set(spacesAtom, {
+			...INITIAL_SPACES,
+			spaces: [{ id: "work", name: "Work", icon: { kind: "solar", value: "code" } }],
+			conversations: { [deleted]: "work", [kept]: "work" },
+			locations: { main: location, work: keptLocation },
+		});
+		store.set(lastActiveSessionAtom, { cwd: location.cwd, sessionPath: deleted });
+		const { result } = renderHook(() => useProjectActions());
+
+		await act(async () => {
+			await result.current.deleteSession("/conversation", deleted);
+		});
+
+		expect(store.get(lastActiveSessionAtom)).toBeNull();
+		expect(readSpaces(store.get(spacesAtom)).locations).toEqual({ work: keptLocation });
+		expect(store.get(spacesAtom).conversations).toEqual({ [kept]: "work" });
 	});
 
 	it("取消选择目录时不登记任何项目", async () => {

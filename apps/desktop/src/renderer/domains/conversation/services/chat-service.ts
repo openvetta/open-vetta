@@ -193,10 +193,12 @@ export function extractToolImagePreviews(result: unknown, details: unknown): Too
 	const resultRecord = asRecord(result);
 	const content = Array.isArray(resultRecord?.content) ? resultRecord.content : Array.isArray(result) ? result : [];
 	const images = selectMcpMediaCandidates(
-		content.filter((part): part is { type: "image"; data: string; mimeType: string } => {
-			const record = asRecord(part);
-			return record?.type === "image" && typeof record.data === "string" && typeof record.mimeType === "string";
-		}),
+		content.filter(
+			(part): part is { type: "image"; data: string; mimeType: string; url?: string; sizeBytes?: number } => {
+				const record = asRecord(part);
+				return record?.type === "image" && typeof record.data === "string" && typeof record.mimeType === "string";
+			},
+		),
 	);
 
 	const detailsRecord = asRecord(details) ?? asRecord(resultRecord?.details);
@@ -204,12 +206,16 @@ export function extractToolImagePreviews(result: unknown, details: unknown): Too
 	return images.map((image) => ({
 		data: image.data,
 		mimeType: image.mimeType,
+		url: typeof image.url === "string" ? image.url : undefined,
 		originalPath: typeof imageDetails?.originalPath === "string" ? imageDetails.originalPath : undefined,
 		originalMimeType: typeof imageDetails?.originalMimeType === "string" ? imageDetails.originalMimeType : undefined,
 		originalSizeBytes: asFiniteNumber(imageDetails?.originalSizeBytes),
 		originalWidth: asFiniteNumber(imageDetails?.originalWidth),
 		originalHeight: asFiniteNumber(imageDetails?.originalHeight),
-		processedSizeBytes: asFiniteNumber(imageDetails?.processedSizeBytes) ?? base64SizeBytes(image.data),
+		processedSizeBytes:
+			asFiniteNumber(imageDetails?.processedSizeBytes) ??
+			asFiniteNumber(image.sizeBytes) ??
+			base64SizeBytes(image.data),
 		processedWidth: asFiniteNumber(imageDetails?.processedWidth),
 		processedHeight: asFiniteNumber(imageDetails?.processedHeight),
 		wasResized: typeof imageDetails?.wasResized === "boolean" ? imageDetails.wasResized : undefined,
@@ -1021,6 +1027,18 @@ export function bumpOpenSessionToken(): number {
 }
 export function getOpenSessionToken(): number {
 	return openSessionToken;
+}
+
+/**
+ * 离开会话视图（例如进入新会话页）时释放当前会话的事件流：拆掉旧订阅、
+ * 释放消息流归属，并作废尚未完成的 openSession。否则旧会话之后到达的事件
+ * 或迟到的水合结果会把旧会话的上下文用量等状态写回新页面。
+ */
+export function releaseActiveSessionStream(): void {
+	currentUnsubscribe?.();
+	setCurrentUnsubscribe(null);
+	setChatStreamOwner(null);
+	bumpOpenSessionToken();
 }
 
 /** Monotonically increasing counter for unique message IDs. */

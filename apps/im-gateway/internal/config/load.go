@@ -146,6 +146,12 @@ func validate(cfg *Config) error {
 	if cfg.HostClient.PoolMaxSize < 1 {
 		return fmt.Errorf("config: hostClient.poolMaxSize must be >= 1, got %d", cfg.HostClient.PoolMaxSize)
 	}
+	switch cfg.HostClient.ExecutionMode {
+	case "", "sandbox", "full-access":
+		// ok
+	default:
+		return fmt.Errorf("config: hostClient.executionMode must be one of [sandbox, full-access], got %q", cfg.HostClient.ExecutionMode)
+	}
 	switch cfg.Logging.Level {
 	case "debug", "info", "warn", "error":
 		// ok

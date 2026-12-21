@@ -1,5 +1,12 @@
 {
   "section_workspaces": "工作空间",
+  "executionModeMigration": {
+    "title": "新会话的默认访问范围",
+    "body": "新版本默认在沙盒中运行工具。你之前的默认设置是「完全访问」，要改用沙盒吗？之后可在「设置 → 通用」修改。",
+    "useSandbox": "改用沙盒（推荐）",
+    "keepFullAccess": "保持完全访问"
+  },
+  "anthropicSubscriptionTokenUnsupported": "Vetta 不能使用 Anthropic 订阅令牌（sk-ant-oat…），请在 Anthropic Console 创建 API Key 后填写。",
   "tabSpaces": "工作空间",
   "shortcutSpaceDesc": "按侧栏顺序切换到对应工作空间。",
   "shortcutSpace1Label": "工作空间 1",
@@ -449,6 +456,10 @@
           "title": "图片处理",
           "description": "配置图片规范化、安全限制、压缩和模型请求预算。"
         },
+        "retry": {
+          "title": "自动重试",
+          "description": "模型请求因限流、网络波动或服务端错误失败时自动重试，重试间隔会逐步拉长。"
+        },
         "experimental": {
           "title": "实验性功能",
           "description": "仍在调整中的功能，可能随版本变化或被移除。"
@@ -473,6 +484,16 @@
       "enabled": {
         "title": "自动压缩",
         "description": "在上下文接近模型上限时自动整理长对话；关闭后仍可手动压缩。"
+      },
+      "maxRetries": {
+        "title": "重试次数",
+        "description": "单次请求失败后最多自动重试的次数。选「无限重连」会持续重试，直到恢复或你手动停止。",
+        "options": {
+          "3": "3 次",
+          "5": "5 次",
+          "10": "10 次",
+          "unlimited": "无限重连"
+        }
       },
       "reserveTokens": {
         "title": "剩余空间阈值（tokens）",
@@ -1448,8 +1469,13 @@
   "defaultModelSection": {
     "description": "新会话、定时任务等没有指定模型时使用的模型。",
     "rowTitle": "默认模型",
-    "rowDescription": "用户未选择模型时使用；输入栏里选过的模型优先。",
-    "unset": "未设置"
+    "rowDescription": "为新会话指定模型，或沿用当前会话的模型。你也可以在输入栏为本次会话另选模型。",
+    "unset": "未设置",
+    "noModels": "请先添加或启用一个模型，再设置默认模型。",
+    "followSession": "跟随会话",
+    "followingModel": "跟随会话（{{model}}）",
+    "fallback": "模型 {{unavailable}} 已不可用，新会话将使用 {{model}}。",
+    "noFallback": "模型 {{unavailable}} 已不可用。请先添加或启用一个模型。"
   },
   "section_models-thinking": "思考模式",
   "section_models-transport": "OpenAI Responses 传输方式",
@@ -2275,9 +2301,15 @@
   "imSignalAccount": "Signal 账号",
   "imSignalAttachments": "附件目录（可选）",
   "imMessageDbPath": "chat.db 路径（可选）",
-  "imAllowlist": "允许列表（可选）",
+  "imAllowlist": "允许的账号",
   "imAllowlistPlaceholder": "使用逗号分隔 ID、号码或句柄",
-  "imAllowlistDesc": "留空表示不限制来源。",
+  "imAllowlistDesc": "只有列表中的账号能使用 Claw。留空时拒绝所有消息。",
+  "imAllowlistTelegramNumeric": "Telegram ID 必须是数字。",
+  "imAccessEmptyWarning": "未授权任何账号，所有消息都会被拒绝。",
+  "imPairingStart": "生成配对码",
+  "imPairingCancel": "取消",
+  "imPairingCodeHint": "在 {{platform}} 里用你自己的账号私聊机器人，发送这个配对码。",
+  "imPairingStartFailed": "无法开始配对，请确认渠道正在运行。",
   "imWhatsappBindDesc": "点击绑定后，Claw 会启动 WhatsApp 二维码配对流程。",
   "imWhatsappBind": "开始绑定",
   "imWhatsappLogout": "解除绑定",

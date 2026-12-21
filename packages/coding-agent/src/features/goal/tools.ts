@@ -1,7 +1,7 @@
 import { type Static, Type } from "@sinclair/typebox";
 import type { RuntimeToolDefinition } from "@vetta/runtime-core/kernel";
 import { CODING_AGENT_MODEL_TOOL_ORDER } from "../../tool-policy/model-tool-order.js";
-import type { CodingAgentGoalStatus } from "./contracts.js";
+import type { CodingAgentGoalState, CodingAgentGoalStatus } from "./contracts.js";
 import type { CodingAgentGoalRuntime } from "./goal-runtime.js";
 
 const GetGoalInputSchema = Type.Object({}, { additionalProperties: false });
@@ -23,7 +23,11 @@ const UpdateGoalInputSchema = Type.Object(
 type CreateGoalInput = Static<typeof CreateGoalInputSchema>;
 type UpdateGoalInput = Static<typeof UpdateGoalInputSchema>;
 
-export function createGoalTools(runtime: CodingAgentGoalRuntime): readonly RuntimeToolDefinition[] {
+export function createGoalTools(
+	runtime: CodingAgentGoalRuntime,
+	/** Runs after create_goal starts a goal, so what it loads is announced in that very result. */
+	onGoalCreated?: (goal: CodingAgentGoalState) => void,
+): readonly RuntimeToolDefinition[] {
 	const getGoal: RuntimeToolDefinition<Static<typeof GetGoalInputSchema>> = {
 		name: "get_goal",
 		label: "get_goal",
@@ -42,7 +46,9 @@ export function createGoalTools(runtime: CodingAgentGoalRuntime): readonly Runti
 		inputSchema: CreateGoalInputSchema,
 		modelOrder: CODING_AGENT_MODEL_TOOL_ORDER.createGoal,
 		async execute({ input }) {
-			return textResult(runtime.create(input.objective));
+			const goal = runtime.create(input.objective);
+			onGoalCreated?.(goal);
+			return textResult(goal);
 		},
 	};
 	const updateGoal: RuntimeToolDefinition<UpdateGoalInput> = {

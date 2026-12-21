@@ -27,7 +27,7 @@ describe("progressive tool disclosure", () => {
 
 		expect(listedInSendOrder(partition.listed)).toEqual(["read", "bash", "tool_search", "team_send_message"]);
 		expect(partition.index.map(({ name }) => name)).toEqual(["create_goal", "render_chart", "mcp_docs_lookup"]);
-		expect(disclosure.selectListedToolNames({ activation: SCOPE, eligibleNames: [...eligible.keys()] })).toEqual([
+		expect(disclosure.selectActiveToolNames({ activation: SCOPE, eligibleNames: [...eligible.keys()] })).toEqual([
 			"team_send_message",
 			"read",
 			"bash",
@@ -35,7 +35,7 @@ describe("progressive tool disclosure", () => {
 		]);
 	});
 
-	it("appends loaded tools after everything sent before, in load order, without changing the index", () => {
+	it("keeps tools loaded in this context window out of the listed tools, runnable and in load order", () => {
 		const eligible = toolMap([
 			tool("read", { modelOrder: 100 }),
 			tool("get_goal", { modelOrder: 2125 }),
@@ -49,14 +49,56 @@ describe("progressive tool disclosure", () => {
 		disclosure.activate(["create_goal", "mcp_docs_lookup"], { kind: "call" });
 		const after = disclosure.partition({ activation: SCOPE, eligible });
 
-		expect(listedInSendOrder(after.listed)).toEqual(["read", "tool_search", "mcp_docs_lookup", "create_goal"]);
+		expect(listedInSendOrder(after.listed)).toEqual(listedInSendOrder(before.listed));
+		expect(listedInSendOrder(after.listed)).toEqual(["read", "tool_search"]);
+		expect([...after.late.keys()]).toEqual(["mcp_docs_lookup", "create_goal"]);
+		expect([...after.unlisted.keys()]).toEqual(["get_goal"]);
 		expect(after.index).toEqual(before.index);
-		expect(disclosure.selectListedToolNames({ activation: SCOPE, eligibleNames: [...eligible.keys()] })).toEqual([
+		expect(after.proxy?.definition).toEqual(before.proxy?.definition);
+		// The state shows what the model can call, so a tool loaded this window counts even though no request lists it.
+		expect(disclosure.selectActiveToolNames({ activation: SCOPE, eligibleNames: [...eligible.keys()] })).toEqual([
 			"read",
 			"tool_search",
 			"mcp_docs_lookup",
 			"create_goal",
 		]);
+	});
+
+	it("renders the same system prompt before and after a load, and says loaded tools go through call_tool", () => {
+		const eligible = toolMap([tool("read", { modelOrder: 100 }), tool("create_goal", { modelOrder: 2150 })]);
+		const disclosure = runtime();
+		const render = () =>
+			buildSystemPrompt({
+				selectedTools: ["read", "tool_search"],
+				toolIndex: disclosure.partition({ activation: SCOPE, eligible }).index,
+			});
+
+		const before = render();
+		disclosure.activate(["create_goal"], { kind: "search", query: "goal" });
+
+		expect(render()).toBe(before);
+		expect(before).toContain("# Deferred tools");
+		expect(before).toContain("call_tool");
+		expect(before).not.toContain("join");
+	});
+
+	it("declares the call_tool proxy whenever tools are deferred, before anything is loaded", () => {
+		const eligible = toolMap([tool("read", { modelOrder: 100 }), tool("mcp_docs_lookup")]);
+
+		const partition = runtime().partition({ activation: SCOPE, eligible });
+
+		expect(partition.proxy?.definition.name).toBe("call_tool");
+		expect(partition.proxy?.fallback.name).toBe("call_tool");
+	});
+
+	it("declares no proxy when nothing is deferred", () => {
+		const partition = runtime().partition({
+			activation: SCOPE,
+			eligible: toolMap([tool("read", { modelOrder: 100 })]),
+		});
+
+		expect(partition.proxy).toBeUndefined();
+		expect(partition.late.size).toBe(0);
 	});
 
 	it("holds back a stand-in for each deferred tool not loaded yet that loads it instead of running it", async () => {
@@ -87,8 +129,11 @@ describe("progressive tool disclosure", () => {
 
 		expect(realRuns).toBe(0);
 		expect(result).toMatchObject({ isError: true, details: { kind: "tool_not_loaded", toolName: "create_goal" } });
+		expect(text(result)).toContain("call_tool");
 		expect(disclosure.readLedger().sequence).toEqual(["get_goal", "create_goal"]);
-		expect(disclosure.partition({ activation: SCOPE, eligible }).unlisted.size).toBe(0);
+		const after = disclosure.partition({ activation: SCOPE, eligible });
+		expect(after.unlisted.size).toBe(0);
+		expect([...after.late.keys()]).toEqual(["get_goal", "create_goal"]);
 	});
 
 	it("sends every eligible tool as is for an explicit tool list or the full mode", () => {
@@ -174,6 +219,10 @@ function listedInSendOrder(listed: ReadonlyMap<string, RuntimeToolDefinition>): 
 				left.index - right.index,
 		)
 		.map(({ entry }) => entry.name);
+}
+
+function text(result: { readonly content: readonly unknown[] } | undefined): string {
+	return ((result?.content[0] as { text?: string } | undefined)?.text ?? "").toString();
 }
 
 function toolMap(tools: readonly RuntimeToolDefinition[]): ReadonlyMap<string, RuntimeToolDefinition> {

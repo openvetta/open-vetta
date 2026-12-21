@@ -1,6 +1,7 @@
 import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import type { SessionExecutionMode } from "@vetta/runtime-core";
+import { LEGACY_UNRECORDED_EXECUTION_MODE } from "../../shared/execution-mode-defaults.js";
 import { type ExecutionModeOverride, normalizeExecutionModeOverride } from "../execution-mode.js";
 import { type DesktopConfig, type ProjectEntry, readDesktopConfig, updateDesktopConfig } from "../ipc/fs.js";
 import { getAppLogger } from "../logger.js";
@@ -149,7 +150,8 @@ function assembleProject(
 		prompt: meta.prompt,
 		modelKey: meta.modelKey,
 		concurrency: meta.concurrency,
-		executionMode: normalizeExecutionModeOverride(meta.executionMode, "full-access"),
+		// 早于执行模式落盘的旧批量项目 meta 缺字段时保持历史 full-access 语义。
+		executionMode: normalizeExecutionModeOverride(meta.executionMode, LEGACY_UNRECORDED_EXECUTION_MODE),
 		artifactPatterns: meta.artifactPatterns,
 		notifyEnabled: meta.notifyEnabled ?? false,
 		timeoutMinutes: meta.timeoutMinutes ?? DEFAULT_BATCH_TIMEOUT_MINUTES,
@@ -287,7 +289,7 @@ export async function createProject(
 		prompt,
 		modelKey,
 		concurrency,
-		executionMode: normalizeExecutionModeOverride(executionMode, "full-access"),
+		executionMode: normalizeExecutionModeOverride(executionMode, "inherit"),
 		artifactPatterns: artifactPatterns && artifactPatterns.length > 0 ? artifactPatterns : undefined,
 		notifyEnabled: notifyEnabled || undefined,
 		timeoutMinutes:

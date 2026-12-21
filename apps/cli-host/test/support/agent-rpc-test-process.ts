@@ -32,6 +32,7 @@ export interface CreateAgentRpcFixtureOptions {
 }
 
 export interface StartAgentRpcOptions {
+	readonly executionMode?: "sandbox" | "full-access";
 	readonly enableHostBridge?: boolean;
 	readonly scenario?: "cli" | "im-claw";
 	readonly extraArgs?: readonly string[];
@@ -145,6 +146,8 @@ export function startAgentRpc(
 				"rpc",
 				...(enableHostBridge ? ["--enable-host-bridge"] : []),
 				...(scenario ? ["--scenario", scenario] : []),
+				"--execution-mode",
+				options.executionMode ?? "full-access",
 				"--session-dir",
 				fixture.conversationDir,
 				"--provider",

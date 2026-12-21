@@ -10,6 +10,7 @@ import type {
 	SimpleStreamOptions,
 	StopReason,
 	TextContent,
+	ToolProxy,
 	UserMessage,
 } from "@vetta/ai";
 import type {
@@ -141,6 +142,11 @@ export interface RuntimeToolDefinition<TInput extends object = Readonly<Record<s
 	readonly contextCategory?: string;
 	/** 模型工具数组中的可选稳定顺序；未声明时保持贡献顺序并排在已声明工具之后。 */
 	readonly modelOrder?: number;
+	/**
+	 * 该工具从自己这一行工具调用里向用户展示界面（卡片、渲染视图、交互提问、阶段进度等）。
+	 * 这些界面依赖顶层工具调用记录，codemode 脚本里无法呈现，因此脚本的可调用集合不包含这类工具。
+	 */
+	readonly presentsUi?: boolean;
 	/**
 	 * 在 Turn admission 获取实现身份及其 owner lease；普通 reload 只退休旧实体。
 	 * Lease 不保证进程、连接或远端服务健康，物理失败仍由 execute() 传播。
@@ -456,6 +462,14 @@ export interface ModelCallFrame {
 	 * overlap `tools`. Lets a product answer a call to a tool it has not advertised yet.
 	 */
 	readonly unlistedTools?: ReadonlyMap<string, RuntimeToolDefinition>;
+	/**
+	 * The proxy through which the model reaches tools the product keeps out of `tools`. Every request
+	 * of this frame declares it after `tools`, replays `proxied` calls as calls to it, and every
+	 * response is decoded, so the Runtime and its observers only ever see the real tool names.
+	 * The proxy's name must not be one of `tools`; an `unlistedTools` entry under it can answer a call
+	 * the codec could not decode.
+	 */
+	readonly toolProxy?: ToolProxy;
 	/**
 	 * `instructions` 合成后的系统提示词中，稳定前缀的字符长度。Provider 可据此切出缓存断点。
 	 *

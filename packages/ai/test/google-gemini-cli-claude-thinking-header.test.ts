@@ -56,7 +56,7 @@ describe("google-gemini-cli Claude thinking header", () => {
 			id: "claude-opus-4-5-thinking",
 			name: "Claude Opus 4.5 Thinking",
 			api: "google-gemini-cli",
-			provider: "google-antigravity",
+			provider: "google-gemini-cli",
 			baseUrl: "https://cloudcode-pa.googleapis.com",
 			reasoning: true,
 			input: ["text"],

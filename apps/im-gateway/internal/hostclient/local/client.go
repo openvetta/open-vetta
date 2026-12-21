@@ -64,6 +64,10 @@ type Options struct {
 	// `<conversationCwd>/MEMORY.md`) because the agent's run cwd is a daily
 	// date directory, not the conversation root. Only emitted when MemoryMode.
 	MemoryFile string
+
+	// ExecutionMode, when non-empty ("sandbox" or "full-access"), is forwarded
+	// as `--execution-mode`. Empty lets coding-agent use its default ("sandbox").
+	ExecutionMode string
 }
 
 const (
@@ -136,6 +140,9 @@ func (c *Client) OpenSession(ctx context.Context, cwd, sessionPath string) (host
 		if c.opts.MemoryFile != "" {
 			args = append(args, "--memory-file", c.opts.MemoryFile)
 		}
+	}
+	if c.opts.ExecutionMode != "" {
+		args = append(args, "--execution-mode", c.opts.ExecutionMode)
 	}
 	cmd := exec.CommandContext(ctx, c.opts.Bin, args...)
 	// CRITICAL: explicitly set the subprocess's working directory.

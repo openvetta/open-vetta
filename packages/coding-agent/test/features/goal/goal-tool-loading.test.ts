@@ -59,7 +59,15 @@ describe("goal tools stay loaded while a goal is active", () => {
 			const listed = [...partition.listed.values()]
 				.sort((left, right) => (left.modelOrder ?? 0) - (right.modelOrder ?? 0))
 				.map(({ name }) => name);
-			return { listed, tools: partition.listed, unlisted: partition.unlisted };
+			// Tools loaded in this window run by name but are never listed; the model reads them from an announcement.
+			const runnable = new Map([...partition.listed, ...partition.late, ...partition.unlisted]);
+			return {
+				listed,
+				late: [...partition.late.keys()],
+				tools: runnable,
+				unlisted: partition.unlisted,
+				announce: () => disclosure.takeAnnouncement(eligible),
+			};
 		}
 
 		return { composition: session, disclosure, modelCall };
@@ -73,7 +81,10 @@ describe("goal tools stay loaded while a goal is active", () => {
 		// The user asks for a goal; the model loads create_goal through tool_search and calls it.
 		session.disclosure.activate(["create_goal"], { kind: "search", query: "goal" });
 		const beforeGoal = await session.modelCall();
-		expect(beforeGoal.listed).toEqual(["read", "tool_search", "create_goal"]);
+		expect(beforeGoal.listed).toEqual(["read", "tool_search"]);
+		expect(beforeGoal.late).toEqual(["create_goal"]);
+		// The definition of create_goal goes out with the tool_search result.
+		expect(beforeGoal.announce()).toContain("## create_goal");
 		await beforeGoal.tools.get("create_goal")?.execute({
 			sessionId: "s",
 			turnId: "t",
@@ -82,9 +93,15 @@ describe("goal tools stay loaded while a goal is active", () => {
 			signal,
 		});
 
-		// The next request appends the goal tools once, after everything sent before.
+		// Starting the goal loaded the goal tools, and the create_goal result carries their definitions.
 		const working = await session.modelCall();
-		expect(working.listed).toEqual(["read", "tool_search", "create_goal", "get_goal", "update_goal"]);
+		expect(working.late).toEqual(["create_goal", "get_goal", "update_goal"]);
+		const announcement = working.announce() ?? "";
+		expect(announcement).toContain("## get_goal");
+		expect(announcement).toContain("## update_goal");
+		expect(announcement).not.toContain("## create_goal");
+		// The request's tool list never moved.
+		expect(working.listed).toEqual(idle.listed);
 
 		const goal = session.composition.invokeSync(CODING_AGENT_GOAL_STATE_READ, undefined);
 		if (!goal) throw new Error("Expected an active goal");
@@ -100,19 +117,26 @@ describe("goal tools stay loaded while a goal is active", () => {
 		const closing = await session.modelCall();
 		expect(session.composition.invokeSync(CODING_AGENT_GOAL_STATE_READ, undefined)?.status).toBe("complete");
 		expect(closing.listed).toEqual(working.listed);
+		expect(closing.announce()).toBeUndefined();
 		expect(session.disclosure.readLedger().sequence).toEqual(["create_goal", "get_goal", "update_goal"]);
 	});
 
-	it("has the goal tools in the first request of a goal started from the app", async () => {
+	it("loads the goal tools for a goal started from the app and announces them with the first tool result", async () => {
 		const session = await createSession();
 		session.composition.invokeSync(CODING_AGENT_GOAL_CREATE, { objective: "Started from the goal button" });
 
 		const first = await session.modelCall();
 		const second = await session.modelCall();
 
-		expect(first.listed).toEqual(["read", "tool_search", "get_goal", "update_goal"]);
+		expect(first.listed).toEqual(["read", "tool_search"]);
+		expect(first.late).toEqual(["get_goal", "update_goal"]);
 		expect([...first.unlisted.keys()]).toEqual(["create_goal"]);
 		expect(second.listed).toEqual(first.listed);
+		const announcement = first.announce() ?? "";
+		expect(announcement).toContain("## get_goal");
+		expect(announcement).toContain("## update_goal");
+		// Once delivered, it is not repeated.
+		expect(second.announce()).toBeUndefined();
 	});
 });
 

@@ -2,6 +2,7 @@ import { cn } from "@shared/lib/utils";
 import { Button } from "@vetta-org/ui/button";
 import type { SetupWizardModel } from "../hooks/useSetupWizard";
 import type { SetupWizardStepId } from "../steps";
+import { ExecutionModeStep } from "./steps/ExecutionModeStep";
 import { LanguageAppearanceStep } from "./steps/LanguageAppearanceStep";
 import { PermissionsStep } from "./steps/PermissionsStep";
 import { WelcomeStep } from "./steps/WelcomeStep";
@@ -12,6 +13,8 @@ function StepBody({ step }: { step: SetupWizardStepId }): JSX.Element {
 			return <PermissionsStep />;
 		case "languageAppearance":
 			return <LanguageAppearanceStep />;
+		case "executionMode":
+			return <ExecutionModeStep />;
 		case "welcome":
 			return <WelcomeStep />;
 	}

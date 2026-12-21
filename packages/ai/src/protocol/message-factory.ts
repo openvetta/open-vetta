@@ -76,6 +76,7 @@ function protocolContentBlock(block: AssistantMessage["content"][number]): Assis
 				// Partial JSON can parse to a bare string or array before the object opens.
 				arguments: isPlainObject(block.arguments) ? block.arguments : {},
 				...(block.thoughtSignature === undefined ? {} : { thoughtSignature: block.thoughtSignature }),
+				...(block.proxied === true ? { proxied: true as const } : {}),
 			};
 	}
 }
