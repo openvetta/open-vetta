@@ -9,3 +9,4 @@ export * from "./model-middleware.js";
 export * from "./model-router.js";
 export * from "./registry-simple-stream.js";
 export * from "./stream-model.js";
+export * from "./tool-proxy.js";
