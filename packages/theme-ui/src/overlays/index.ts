@@ -27,6 +27,12 @@ export { shouldCloseDetailDrawer } from "./detail-drawer-guard";
 export type { KnowledgeDropOverlayViewProps } from "./KnowledgeDropOverlayView";
 export { KnowledgeDropOverlayView } from "./KnowledgeDropOverlayView";
 export type {
+	LaunchTipsDialogSlide,
+	LaunchTipsDialogViewLabels,
+	LaunchTipsDialogViewProps,
+} from "./LaunchTipsDialogView";
+export { LaunchTipsDialogView } from "./LaunchTipsDialogView";
+export type {
 	MagpieHandoverDialogViewLabels,
 	MagpieHandoverDialogViewProps,
 } from "./MagpieHandoverDialogView";

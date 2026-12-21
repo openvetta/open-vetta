@@ -2396,6 +2396,8 @@
   "section_about-version": "Version",
   "section_about-community": "Community & links",
   "aboutVersion": "Version {{version}}",
+  "aboutLaunchTips": "Launch tips",
+  "aboutLaunchTipsReplay": "Replay",
   "aboutDiscord": "Discord community",
   "aboutDiscordAction": "Join",
   "aboutX": "@openvetta",

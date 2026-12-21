@@ -4,6 +4,7 @@ import { SwarmWorkerStage } from "../domains/swarm/components/SwarmWorkerStage";
 import { WorktreeWrapUpStage } from "../domains/conversation/components/WorktreeWrapUpStage";
 import { FilePreviewDialog } from "../domains/file-preview/components/FilePreviewDialog";
 import { KnowledgeDropOverlay } from "../domains/knowledge-base/components/KnowledgeDropOverlay";
+import { LaunchTipsDialog } from "../domains/launch-tips";
 import { PluginGlobalSlotHost } from "../domains/plugins/components/PluginGlobalSlotHost";
 import { SpaceEditorDialog } from "../domains/project/components/SpaceEditorDialog";
 import { ExecutionModeMigrationDialog } from "../domains/settings/components/execution-mode-migration/ExecutionModeMigrationDialog";
@@ -52,6 +53,7 @@ export function RootOverlayViews(): JSX.Element {
 		SchedulerExecutionApproval,
 	);
 	const ThemedKnowledgeDropOverlay = useThemeComponent("root.knowledgeDropOverlay", KnowledgeDropOverlay);
+	const ThemedLaunchTipsDialog = useThemeComponent("root.launchTipsDialog", LaunchTipsDialog);
 	const ThemedToaster = useThemeComponent("root.toaster", Toaster);
 
 	return (
@@ -80,6 +82,7 @@ export function RootOverlayViews(): JSX.Element {
 			<SwarmWorkerStage />
 			<WorktreeWrapUpStage />
 			<ThemedKnowledgeDropOverlay />
+			<ThemedLaunchTipsDialog />
 			<ThemedToaster />
 			<ExecutionModeMigrationDialog />
 			{/* 首次启动引导：盖在其它 overlay 之上；完成后写 localStorage 并通知 SidebarTour */}

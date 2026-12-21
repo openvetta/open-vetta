@@ -11,6 +11,12 @@ export interface AboutSettingsLink {
 	readonly onOpen: () => void;
 }
 
+export interface AboutSettingsLaunchTips {
+	readonly title: string;
+	readonly actionLabel: string;
+	readonly onReplay: () => void;
+}
+
 export interface AboutSettingsViewProps {
 	/** 顶部居中的应用图标，由宿主按当前选中的图标渲染。 */
 	readonly appIcon: ReactNode;
@@ -28,6 +34,8 @@ export interface AboutSettingsViewProps {
 	};
 	/** 「版本介绍」与「检查更新」按钮，宿主注入（连着主进程的更新器）。 */
 	readonly updatesAction: ReactNode;
+	/** 当前版本有启动提示时提供，用于重播。 */
+	readonly launchTipsAction?: AboutSettingsLaunchTips;
 	readonly links: readonly AboutSettingsLink[];
 }
 
@@ -38,6 +46,7 @@ export function AboutSettingsView({
 	labels,
 	sections,
 	updatesAction,
+	launchTipsAction,
 	links,
 }: AboutSettingsViewProps): JSX.Element {
 	return (
@@ -49,9 +58,21 @@ export function AboutSettingsView({
 			</div>
 
 			<SettingSection title={labels.version} section={sections.version}>
-				<SettingRow title={labels.currentVersion} border={false}>
+				<SettingRow title={labels.currentVersion} border={Boolean(launchTipsAction)}>
 					{updatesAction}
 				</SettingRow>
+				{launchTipsAction && (
+					<SettingRow title={launchTipsAction.title} border={false}>
+						<Button
+							variant="field"
+							onClick={launchTipsAction.onReplay}
+							data-testid="launch-tips-replay"
+						>
+							<span aria-hidden className="icon-[mdi--replay] h-3.5 w-3.5" />
+							{launchTipsAction.actionLabel}
+						</Button>
+					</SettingRow>
+				)}
 			</SettingSection>
 
 			<SettingSection title={labels.community} section={sections.community}>

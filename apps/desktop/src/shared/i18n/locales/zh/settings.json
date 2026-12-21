@@ -2396,6 +2396,8 @@
   "section_about-version": "版本",
   "section_about-community": "社区与链接",
   "aboutVersion": "版本 {{version}}",
+  "aboutLaunchTips": "启动提示",
+  "aboutLaunchTipsReplay": "重播",
   "aboutDiscord": "Discord 社区",
   "aboutDiscordAction": "加入",
   "aboutX": "@openvetta",
