@@ -83,7 +83,7 @@ describe("sandbox grant prompt", () => {
 
 		const zh = formatSandboxGrantPrompt(unsandboxed, i18n.getFixedT("zh", "chat"));
 
-		expect(zh.title).toBe("允许这条命令不经沙箱运行？");
+		expect(zh.title).toBe("允许这条命令不经沙盒运行？");
 		expect(zh.message).toContain('命令：claude -p "review" && echo done');
 		expect(zh.message).toContain("只对之后运行 claude 的命令生效");
 		expect(
