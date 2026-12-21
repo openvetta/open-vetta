@@ -90,6 +90,7 @@ export function createSwarmWorkerStageLabels(t: SwarmT): SwarmWorkerStageLabels 
 		eyebrow: t("workerStage.eyebrow"),
 		brief: t("workerStage.brief"),
 		noBrief: t("workerStage.noBrief"),
+		model: t("workerStage.model"),
 		workingCopy: t("workerStage.workingCopy"),
 		copy: {
 			"git-worktree": t("workerStage.copy.git-worktree"),

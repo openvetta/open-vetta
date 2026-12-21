@@ -24,6 +24,10 @@ vi.mock("@domains/conversation/hooks/useSessionHistoryViewer", () => ({
 		error: undefined,
 	}),
 }));
+// The user's models as the model picker lists them.
+vi.mock("@shared/components/ModelSelect/useModelOptions", () => ({
+	useModelOptions: () => ({ options: [{ provider: "anthropic", modelId: "fast", displayName: "Fast Model", key: "anthropic/fast" }] }),
+}));
 vi.mock("@domains/conversation/components/TranscriptConversation", () => ({
 	TranscriptConversation: ({ messages }: { messages: readonly { id: string }[] }) => (
 		<div data-testid="record">{messages.map((message) => message.id).join(",")}</div>
@@ -41,8 +45,14 @@ const VIEW = swarmView({
 			unlandedFileCount: 3,
 			costTotal: 0.42,
 			sessionFile: "/s/.subagents/api.jsonl",
+			model: "anthropic/fast",
 		}),
-		swarmMember("ui", { colorIndex: 1, state: { kind: "retired" }, sessionFile: "/s/.subagents/ui.jsonl" }),
+		swarmMember("ui", {
+			colorIndex: 1,
+			state: { kind: "retired" },
+			sessionFile: "/s/.subagents/ui.jsonl",
+			model: "relay/gone",
+		}),
 	],
 });
 
@@ -76,6 +86,13 @@ describe("the worker stage", () => {
 		expect(document.querySelector("[data-worker-unlanded]")?.textContent).toBe('unlanded {"count":3}');
 		expect(screen.getByText("$0.42")).toBeTruthy();
 		expect(screen.getByText("workerStage.copy.git-worktree")).toBeTruthy();
+		expect(document.querySelector("[data-worker-model]")?.textContent).toBe("Fast Model");
+	});
+
+	it("names a model the user no longer has by the key the record keeps", () => {
+		render(<SwarmWorkerStage />);
+		open("ui");
+		expect(document.querySelector("[data-worker-model]")?.textContent).toBe("relay/gone");
 	});
 
 	it("follows the worker's state while the stage is open", () => {

@@ -84,6 +84,7 @@
 		"eyebrow": "工蜂记录",
 		"brief": "简报",
 		"noBrief": "留言板上没有简报",
+		"model": "模型",
 		"workingCopy": "工作副本",
 		"copy": {
 			"git-worktree": "独立的 git worktree",

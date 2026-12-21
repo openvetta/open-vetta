@@ -1,5 +1,6 @@
 import { TranscriptConversation } from "@domains/conversation/components/TranscriptConversation";
 import { useSessionHistoryViewer } from "@domains/conversation/hooks/useSessionHistoryViewer";
+import { useModelOptions } from "@shared/components/ModelSelect/useModelOptions";
 import { activeSessionAtom } from "@shared/store/atoms";
 import { useSwarmSession } from "@shared/store/swarm-atoms";
 import { createActivityWorkspace } from "@shared/workspace/activity-workspace";
@@ -16,7 +17,7 @@ import { swarmWorkerStageAtom } from "../swarm-worker-target";
 
 /**
  * A worker's work as a stage, without leaving the conversation: its record (read-only, following the
- * session file while the worker writes) beside its state, brief, todo, copy, unlanded files and spend.
+ * session file while the worker writes) beside its state, brief, todo, model, copy, unlanded files and spend.
  * A retired worker or an ended swarm opens the same way. The session page stays one click away.
  */
 export function SwarmWorkerStage(): JSX.Element {
@@ -50,6 +51,10 @@ export function SwarmWorkerStage(): JSX.Element {
 		[cwd, name, target],
 	);
 	const brief = useMemo(() => (name ? swarmWorkerBrief(state.posts, name) : null), [name, state.posts]);
+	// The record keeps "provider/id"; show the name the model picker shows, or the key once it is gone.
+	const { options: modelOptions } = useModelOptions();
+	const modelKey = member?.model ?? null;
+	const modelName = modelKey ? (modelOptions.find((option) => option.key === modelKey)?.displayName ?? modelKey) : null;
 
 	const openSession = () => {
 		if (!sessionFile) return;
@@ -62,6 +67,7 @@ export function SwarmWorkerStage(): JSX.Element {
 			open={target !== null && worker !== null}
 			worker={worker}
 			brief={brief}
+			model={modelName}
 			copy={member?.workingCopy ? (member.workingCopy.kind === "copy" ? member.workingCopy.copyKind : "claims") : null}
 			paused={state.view?.phase.kind === "paused"}
 			transcript={

@@ -25,6 +25,7 @@ const STAGE_LABELS: SwarmWorkerStageLabels = {
 	eyebrow: "Worker record",
 	brief: "Brief",
 	noBrief: "No brief",
+	model: "Model",
 	workingCopy: "Working copy",
 	copy: { "git-worktree": "Own git worktree", clone: "Own clone", claims: "Shared folder, write claims" },
 	noCopy: "Writes nothing",
@@ -42,6 +43,7 @@ function render(props: Partial<Parameters<typeof SwarmWorkerStageView>[0]> = {})
 				open
 				worker={worker("api", 1, { kind: "working" }, { todo: { done: 2, total: 5 }, costUsd: 0.42, unlandedFiles: 3 })}
 				brief="Move the avatar field to the new API."
+				model="Claude Haiku 5.5"
 				copy="git-worktree"
 				paused={false}
 				transcript={<div>the worker's conversation</div>}
@@ -64,17 +66,19 @@ describe("SwarmWorkerStageView", () => {
 		expect(document.querySelector("[data-worker-status]")?.textContent).toBe("Working");
 		expect(document.querySelector("[data-worker-brief]")?.textContent).toBe("Move the avatar field to the new API.");
 		expect(document.querySelector("[role=progressbar]")?.getAttribute("aria-label")).toBe("Todo 2/5");
+		expect(document.querySelector("[data-worker-model]")?.textContent).toBe("Claude Haiku 5.5");
 		expect(text()).toContain("Own git worktree");
 		expect(document.querySelector("[data-worker-unlanded]")?.textContent).toBe("3 files not landed");
 		expect(text()).toContain("$0.42");
 	});
 
 	it("draws a retired worker retired and says nothing waits to land", () => {
-		render({ worker: worker("api", 1, { kind: "retired" }, { costUsd: 0.1 }), copy: null });
+		render({ worker: worker("api", 1, { kind: "retired" }, { costUsd: 0.1 }), copy: null, model: null });
 		expect(document.querySelector("[data-worker-status]")?.textContent).toBe("Retired");
 		expect(document.querySelector("[data-worker-unlanded]")?.textContent).toBe("Nothing waiting to land");
 		expect(text()).toContain("Writes nothing");
 		expect(document.querySelector("[role=progressbar]")).toBeNull();
+		expect(document.querySelector("[data-worker-model]")).toBeNull();
 	});
 
 	it("reads paused while the swarm is paused, and notes a missing brief", () => {

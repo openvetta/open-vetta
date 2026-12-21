@@ -94,6 +94,7 @@
 		"eyebrow": "Worker record",
 		"brief": "Brief",
 		"noBrief": "No brief on the board",
+		"model": "Model",
 		"workingCopy": "Working copy",
 		"copy": {
 			"git-worktree": "Its own git worktree",

@@ -16,6 +16,8 @@ export interface SwarmWorkerStageLabels {
 	/** The brief the coordinator gave it. */
 	readonly brief: string;
 	readonly noBrief: string;
+	/** The model the worker runs on. */
+	readonly model: string;
 	readonly workingCopy: string;
 	readonly copy: Readonly<Record<SwarmWorkerCopyKind, string>>;
 	/** Read-only workers and verifiers write nothing, so they have no copy. */
@@ -33,6 +35,8 @@ export interface SwarmWorkerStageViewProps {
 	/** Null while the worker is not in the swarm view, e.g. an unknown name. */
 	readonly worker: SwarmWorkerView | null;
 	readonly brief: string | null;
+	/** The model's name as the user knows it; null when the record does not say. */
+	readonly model: string | null;
 	readonly copy: SwarmWorkerCopyKind | null;
 	/** The swarm-wide pause: every live worker is drawn paused. */
 	readonly paused: boolean;
@@ -47,13 +51,14 @@ export interface SwarmWorkerStageViewProps {
 
 /**
  * One worker's work on a stage: its record on the left, as the host renders it, and on the right what it
- * is doing: state, brief, todo progress, the copy it writes in, what has not landed, and what it cost.
+ * is doing: state, brief, todo progress, the model it runs on, the copy it writes in, what has not landed, and what it cost.
  * A worker that has retired, or a swarm that has ended, opens the same way.
  */
 export function SwarmWorkerStageView({
 	open,
 	worker,
 	brief,
+	model,
 	copy,
 	paused,
 	transcript,
@@ -80,6 +85,7 @@ export function SwarmWorkerStageView({
 					<WorkerSummary
 						worker={worker}
 						brief={brief}
+						model={model}
 						copy={copy}
 						paused={paused}
 						labels={labels}
@@ -95,6 +101,7 @@ export function SwarmWorkerStageView({
 function WorkerSummary({
 	worker,
 	brief,
+	model,
 	copy,
 	paused,
 	labels,
@@ -103,6 +110,7 @@ function WorkerSummary({
 }: {
 	readonly worker: SwarmWorkerView;
 	readonly brief: string | null;
+	readonly model: string | null;
 	readonly copy: SwarmWorkerCopyKind | null;
 	readonly paused: boolean;
 	readonly labels: SwarmLabels;
@@ -166,6 +174,11 @@ function WorkerSummary({
 			) : null}
 
 			<dl className="mt-5 flex flex-col gap-2 text-[13px]">
+				{model ? (
+					<SummaryRow label={stageLabels.model}>
+						<span data-worker-model>{model}</span>
+					</SummaryRow>
+				) : null}
 				<SummaryRow label={stageLabels.workingCopy}>
 					{copy ? stageLabels.copy[copy] : stageLabels.noCopy}
 				</SummaryRow>
