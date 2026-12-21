@@ -56,8 +56,6 @@
 		"turnError": "Response failed",
 		"questionPending": "A question needs your confirmation. Click to view.",
 		"sessionFallback": "New Session",
-		"remoteDeviceConnectedTitle": "Phone connected",
-		"remoteDeviceConnected": "{{device}} connected to this computer. Not you? Remove it under Remote access.",
 		"remotePairingRequestTitle": "A phone wants to pair",
 		"remotePairingRequest": "{{device}} is asking to connect, code {{code}}. Click to verify and allow.",
 		"remoteScreenPermissionTitle": "A phone wants to see this screen",

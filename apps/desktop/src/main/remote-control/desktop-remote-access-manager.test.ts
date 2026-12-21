@@ -111,7 +111,6 @@ function harness(
 		runningSessionCount: () => 0,
 		listLanEndpoints: (port) => [`192.168.1.20:${port}`],
 		notifications: {
-			deviceConnected: (device) => notifications.push(`connected:${device.name}`),
 			pairingRequested: (request) => notifications.push(`pairing:${request.deviceName}:${request.code}`),
 			screenPermissionMissing: (request) =>
 				notifications.push(`screen-permission:${request.deviceName}:${request.screen}:${request.input}`),

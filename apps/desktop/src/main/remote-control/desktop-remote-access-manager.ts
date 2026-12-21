@@ -106,7 +106,6 @@ export interface RemoteAccessState {
 }
 
 export interface RemoteAccessNotifications {
-	deviceConnected(device: { readonly id: string; readonly name: string; readonly channel: RemoteChannel }): void;
 	pairingRequested(request: { readonly deviceName: string; readonly code: string }): void;
 	/** A phone opened the screen but macOS withholds Screen Recording or Accessibility (ADR-0140). */
 	screenPermissionMissing?(request: {
@@ -244,8 +243,8 @@ export class DesktopRemoteAccessManager {
 					void this.handleLinkOnline(deviceId, link).catch((error: unknown) =>
 						log.warn("remote link online handling failed", { error: describe(error) }),
 					),
-				onDeviceOnline: (deviceId, link) =>
-					void this.handleDeviceOnline(deviceId, link.channel).catch((error: unknown) =>
+				onDeviceOnline: (deviceId) =>
+					void this.handleDeviceOnline(deviceId).catch((error: unknown) =>
 						log.warn("remote device online handling failed", { error: describe(error) }),
 					),
 				onDeviceOffline: (deviceId) => {
@@ -1108,10 +1107,9 @@ export class DesktopRemoteAccessManager {
 		if (channel !== "p2p") void this.startDesktopHost(deviceId);
 	}
 
-	private async handleDeviceOnline(deviceId: string, channel: RemoteChannel): Promise<void> {
+	private async handleDeviceOnline(deviceId: string): Promise<void> {
 		const device = this.deviceForPairing(deviceId);
 		if (!device) return;
-		this.options.notifications.deviceConnected({ id: device.id, name: device?.name || "手机", channel });
 		if (!this.mirror) {
 			this.mirror = this.options.createMirror(
 				(name, payload, sessionId) => this.hub.broadcast(name, payload, sessionId),

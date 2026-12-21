@@ -55,7 +55,6 @@ async function buildManager(mods: Modules, lanStart: () => Promise<number>) {
 		runningSessionCount: () => 0,
 		listLanEndpoints: (port) => [`192.168.1.20:${port}`],
 		notifications: {
-			deviceConnected: () => {},
 			pairingRequested: () => {},
 			screenPermissionMissing: () => {},
 		},

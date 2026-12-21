@@ -66,7 +66,6 @@ export function getDesktopRemoteAccessManager(
 		readCursor: process.platform === "darwin" ? readMacCursor : undefined,
 		runningSessionCount: () => getSharedRuntime().getRunningSessionPaths().length,
 		notifications: {
-			deviceConnected: ({ name }) => void notify({ type: "remote-device-connected", deviceName: name }),
 			pairingRequested: ({ deviceName, code }) => void notify({ type: "remote-pairing-request", deviceName, code }),
 			screenPermissionMissing: ({ deviceName, screen, input }) =>
 				void notify({ type: "remote-screen-permission", deviceName, screen, input }),
