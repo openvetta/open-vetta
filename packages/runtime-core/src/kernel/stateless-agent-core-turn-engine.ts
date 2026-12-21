@@ -15,12 +15,13 @@ import {
 	type AssistantMessageEvent,
 	adaptApiProvider,
 	type Context,
+	createToolArgumentValidator,
 	type Message,
 	type Model,
 	streamSimple,
 	type Tool,
-	Type,
-	validateToolArguments,
+	type ToolCall,
+	type Type,
 } from "@vetta/ai";
 import type { RuntimeFailure } from "../failure-contract.js";
 import { runtimeFailureFromAIErrorDetails } from "../failure-projection.js";
@@ -773,25 +774,16 @@ function toAgentTool(
 	request: TurnEngineRequest,
 	identities: WeakMap<object, RuntimeMessageEnvelope>,
 ): AgentRuntimeToolDefinition<RuntimeInputSchema, unknown | undefined> {
-	const modelTool: Tool<RuntimeInputSchema> = {
-		name: tool.name,
-		description: tool.description,
-		parameters: Type.Unsafe<Record<string, unknown>>({ ...tool.inputSchema }),
-	};
+	const parameters = tool.inputSchema as unknown as RuntimeInputSchema;
 	const validateInput = tool.validateInput;
+	const boundValidateInput = validateInput
+		? (input: Record<string, unknown>) => validateInput(input)
+		: bindRuntimeValidationInput(tool.name, createToolArgumentValidator(tool.inputSchema));
 	return {
 		name: tool.name,
 		description: tool.description,
-		inputSchema: modelTool.parameters,
-		validateInput: validateInput
-			? (input) => validateInput(input)
-			: (input) =>
-					validateToolArguments(modelTool, {
-						type: "toolCall",
-						id: "runtime-validation",
-						name: tool.name,
-						arguments: input,
-					}),
+		inputSchema: parameters,
+		validateInput: boundValidateInput,
 		async execute(input, context) {
 			try {
 				const result = await tool.execute({
@@ -819,6 +811,19 @@ function toAgentTool(
 			}
 		},
 	};
+}
+
+function bindRuntimeValidationInput(
+	toolName: string,
+	validateArguments: (toolCall: ToolCall) => unknown,
+): (input: Record<string, unknown>) => Record<string, unknown> {
+	return (input) =>
+		validateArguments({
+			type: "toolCall",
+			id: "runtime-validation",
+			name: toolName,
+			arguments: input,
+		}) as Record<string, unknown>;
 }
 
 function toModelTool(tool: AgentRuntimeToolDefinition): Tool {
