@@ -32,13 +32,13 @@
 | `workers[].kind` | `general` \| `readonly` \| `verifier` | 工蜂类型 |
 | `workers[].brief` | 字符串 | 简报。必须自包含：工蜂看不到协调者的历史 |
 | `workers[].title` | 字符串，可选 | 界面上的一句话说明，用用户的语言 |
-| `workers[].model` | 字符串，可选 | 本会话可用的模型，`provider/id` 或裸 id；缺省跟随协调者会话 |
+| `workers[].model` | 字符串，可选 | 本会话可用的模型，`provider/id` 或裸 id；缺省用设置里的工蜂默认模型，没设或已不可用时用协调者会话的模型 |
 | `workers[].agentProfile` | 字符串，可选 | 引用已有智能体档案的 id，取其提示词与能力 |
 | `workers[].todos` | 字符串数组，可选 | 预填进工蜂自己的待办 |
 
 行为：
 
-- `workers[].model` 认不出时整次调用失败，在开任何工作副本之前返回；错误里列出本会话可用模型的 `provider/id`（超过 40 个只列前 40 个并注明总数），协调者改了再派。不会悄悄换成别的模型。工蜂记录与视图里存解析后的 `provider/id`。
+- `workers[].model` 认不出时整次调用失败，在开任何工作副本之前返回；错误里列出本会话可用模型的 `provider/id`（超过 40 个只列前 40 个并注明总数），协调者改了再派。不会悄悄换成别的模型。工蜂的模型在派出时定下，优先级：`workers[].model` > 设置里的 `swarm.workerDefaultModel` > 协调者会话当时的模型；默认模型已不可用（被删、服务商停用或缺密钥）时不报错，直接用协调者的。工蜂记录与视图里存实际用的 `provider/id`，之后协调者换模型不影响已派出的工蜂。工具说明只讲这个优先级，不写具体模型，设置变化不改变工具 schema。
 - 每个工蜂的简报作为一条 `question` 帖子（发帖人 `@coordinator`，收件人该工蜂）写入留言板，并为工蜂创建第一项工作。
 - 通用工蜂按「工作副本」规则开副本；开不出副本且只能用写入声明时，结果里注明。
 - 超过同时工作数的进入排队；累计工蜂数超过上限时整次调用失败，返回原因（复用待命工蜂或结束蜂群）。
@@ -217,6 +217,7 @@
 | `swarm.maxWorkersPerSwarm` | 16 | 1～64 | 设置 → 蜂巢模式 |
 | `swarm.costPauseLimit` | 关 | 金额 | 设置 → 蜂巢模式 |
 | `swarm.dangerousCommandFlags` | `--dangerously-skip-permissions`、`--yolo` | 字符串列表，用户可追加 | 设置 → 蜂巢模式；仅完全访问模式生效 |
+| `swarm.workerDefaultModel` | 跟随协调者（`null`） | `provider/id` | 设置 → 蜂巢模式；不可用时回退到协调者的模型 |
 | `swarm.sandboxReadOnlyPaths` | 空 | 绝对路径或 `~/` 开头，最多 32 项 | 设置 → 蜂巢模式；仅沙箱模式生效 |
 
 常量（不开放设置）：回送截断 4K 字符；后台命令提醒阈值 30 分钟；模型请求重试预算默认额外 2 次。

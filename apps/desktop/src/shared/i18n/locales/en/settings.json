@@ -922,6 +922,10 @@
   "swarmSettings": {
     "enabled": "Use swarm mode",
     "enabledDesc": "Lets the agent in conversations and projects send out a group of workers that work in parallel. Applies to sessions created from now on; existing sessions keep what they were created with.",
+    "workerDefaultModel": "Default worker model",
+    "workerDefaultModelDesc": "Workers run on this model when the coordinator spawns them without naming one; a model the coordinator names always wins. Follow the coordinator to use the coordinator's model at that moment.",
+    "followCoordinator": "Follow the coordinator",
+    "workerDefaultModelUnavailable": "This model is no longer available (removed, or its provider is turned off), so workers use the coordinator's model.",
     "maxActiveWorkers": "Workers running at once",
     "maxActiveWorkersDesc": "How many workers may run a model at the same time; standby and queued workers do not count. Extra workers wait in line.",
     "maxWorkersPerSwarm": "Workers per swarm",

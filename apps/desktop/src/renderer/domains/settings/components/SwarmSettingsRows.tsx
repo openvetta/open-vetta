@@ -1,3 +1,4 @@
+import { ModelSelect } from "@shared/components/ModelSelect";
 import { SettingRow } from "@vetta-org/theme-ui/settings";
 import { Button, cn, INPUT_FILL_CLASS, Input, Stepper, Switch } from "@vetta-org/ui";
 import { useEffect, useState } from "react";
@@ -15,6 +16,24 @@ export function SwarmSettingsRows({ model }: { model: SwarmSettingsModel }) {
 			</SettingRow>
 			{model.enabled ? (
 				<>
+					<SettingRow title={labels.workerDefaultModel} description={labels.workerDefaultModelDescription}>
+						<div className="flex flex-col items-end gap-1.5">
+							<ModelSelect
+								value={settings.workerDefaultModel}
+								onChange={actions.setWorkerDefaultModel}
+								allowClear
+								clearLabel={labels.followCoordinator}
+								placeholder={labels.followCoordinator}
+								ariaLabel={labels.workerDefaultModel}
+							/>
+							{model.workerDefaultModelUnavailable ? (
+								<span className="flex max-w-[18rem] items-start gap-1 text-[11px] text-amber-500">
+									<span className="icon-[mdi--alert-circle-outline] mt-px h-3.5 w-3.5 shrink-0" />
+									<span>{labels.workerDefaultModelUnavailable}</span>
+								</span>
+							) : null}
+						</div>
+					</SettingRow>
 					<SettingRow title={labels.maxActiveWorkers} description={labels.maxActiveWorkersDescription}>
 						<Stepper
 							value={settings.maxActiveWorkers}

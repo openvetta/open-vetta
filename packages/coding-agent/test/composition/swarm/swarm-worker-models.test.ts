@@ -9,10 +9,12 @@ import {
 	MODEL,
 	messageText,
 	type Script,
+	SWARM,
 	type SwarmHarness,
 } from "./swarm-harness.js";
 
 const FAST: Model<Api> = { ...MODEL, id: "fast-model", name: "Fast Model", provider: "other" };
+const DEEP: Model<Api> = { ...MODEL, id: "deep-model", name: "Deep Model", provider: "other" };
 
 const harnesses: SwarmHarness[] = [];
 afterEach(async () => {
@@ -107,6 +109,72 @@ describe("the model a swarm worker runs on", () => {
 			expect(copies).toHaveLength(1);
 			expect(copies[0]).toMatch(/-beta$/);
 			expect(workerModel(harness, "beta")).toBe("other/fast-model");
+		},
+	);
+});
+
+describe("a worker the coordinator names no model for", () => {
+	const twoWorkers: readonly SpawnWorker[] = [
+		{ name: "alpha", kind: "readonly", brief: "Read the README." },
+		{ name: "beta", kind: "readonly", brief: "Read the README.", model: "other/deep-model" },
+	];
+
+	async function spawnTwo(workerDefaultModel: string | null): Promise<SwarmHarness> {
+		const results: string[] = [];
+		const harness = await createSwarmHarness({
+			extraModels: [FAST, DEEP],
+			swarm: { ...SWARM, workerDefaultModel },
+			script: spawnAttempts([twoWorkers], results),
+		});
+		harnesses.push(harness);
+		await harness.session.prompt("Read it twice.");
+		await harness.until(
+			() => workerModel(harness, "alpha") !== undefined && workerModel(harness, "beta") !== undefined,
+			"both workers to make a model call",
+		);
+		return harness;
+	}
+
+	function viewModels(harness: SwarmHarness): (string | null)[][] {
+		return (harness.latestView()?.members ?? []).map(({ name, model }) => [name, model]);
+	}
+
+	it(
+		"runs on the default worker model from settings, while a named model still wins",
+		{ timeout: 30_000 },
+		async () => {
+			const harness = await spawnTwo("other/fast-model");
+
+			expect(workerModel(harness, "alpha")).toBe("other/fast-model");
+			expect(workerModel(harness, "beta")).toBe("other/deep-model");
+			expect(viewModels(harness)).toEqual([
+				["alpha", "other/fast-model"],
+				["beta", "other/deep-model"],
+			]);
+		},
+	);
+
+	it("runs on the coordinator's model when no default is set", { timeout: 30_000 }, async () => {
+		const harness = await spawnTwo(null);
+
+		expect(workerModel(harness, "alpha")).toBe("test/scripted-model");
+		expect(viewModels(harness)).toEqual([
+			["alpha", "test/scripted-model"],
+			["beta", "other/deep-model"],
+		]);
+	});
+
+	it(
+		"runs on the coordinator's model when the default is no longer available, without failing the spawn",
+		{ timeout: 30_000 },
+		async () => {
+			const harness = await spawnTwo("gone/removed-model");
+
+			expect(workerModel(harness, "alpha")).toBe("test/scripted-model");
+			expect(viewModels(harness)).toEqual([
+				["alpha", "test/scripted-model"],
+				["beta", "other/deep-model"],
+			]);
 		},
 	);
 });

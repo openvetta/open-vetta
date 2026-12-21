@@ -38,7 +38,7 @@ const SpawnSchema = Type.Object({
 			model: Type.Optional(
 				Type.String({
 					description:
-						"provider/model id of a model this session can use; an unknown one fails the call and lists the available models. Defaults to this session's model.",
+						"provider/model id of a model this session can use; an unknown one fails the call and lists the available models. Leave it out to use the user's default worker model, or this session's model when none is set or it is unavailable.",
 				}),
 			),
 			agentProfile: Type.Optional(Type.String({ description: "Id of an existing agent profile to draw on." })),

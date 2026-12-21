@@ -42,6 +42,11 @@ export interface SwarmSessionSettings {
 	 * those under the home also show under the sandbox's home. Empty or absent: none.
 	 */
 	readonly sandboxReadOnlyPaths?: readonly string[];
+	/**
+	 * "provider/id" workers run on when the coordinator names no model. Absent, null, or no longer
+	 * available: they run on the coordinator's model.
+	 */
+	readonly workerDefaultModel?: string | null;
 }
 
 /**

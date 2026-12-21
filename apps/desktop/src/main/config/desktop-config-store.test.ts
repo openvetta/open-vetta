@@ -124,6 +124,7 @@ describe("Swarm 开关与设置", () => {
 			costPauseLimit: null,
 			dangerousCommandFlags: ["--dangerously-skip-permissions", "--yolo"],
 			sandboxReadOnlyPaths: [],
+			workerDefaultModel: null,
 		});
 	});
 
@@ -136,6 +137,7 @@ describe("Swarm 开关与设置", () => {
 				costPauseLimit: 20,
 				dangerousCommandFlags: ["--force", "--yolo", "has space", ""],
 				sandboxReadOnlyPaths: ["~/.tool-login", "relative/dir", "/opt/tool/auth", "~/.tool-login", 3],
+				workerDefaultModel: "openai/gpt-5",
 			},
 		});
 		const config = await store.readDesktopConfig();
@@ -146,6 +148,7 @@ describe("Swarm 开关与设置", () => {
 			costPauseLimit: 20,
 			dangerousCommandFlags: ["--dangerously-skip-permissions", "--yolo", "--force"],
 			sandboxReadOnlyPaths: ["~/.tool-login", "/opt/tool/auth"],
+			workerDefaultModel: "openai/gpt-5",
 		});
 
 		await store.updateDesktopConfig((current) => ({

@@ -1,3 +1,4 @@
+import { useModelOptions } from "@shared/components/ModelSelect";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -12,6 +13,10 @@ import { recordSettingsUsage } from "./recordSettingsUsage";
 export interface SwarmSettingsLabels {
 	readonly enabled: string;
 	readonly enabledDescription: string;
+	readonly workerDefaultModel: string;
+	readonly workerDefaultModelDescription: string;
+	readonly followCoordinator: string;
+	readonly workerDefaultModelUnavailable: string;
 	readonly maxActiveWorkers: string;
 	readonly maxActiveWorkersDescription: string;
 	readonly maxWorkersPerSwarm: string;
@@ -37,9 +42,13 @@ export interface SwarmSettingsModel {
 	/** Flags the user added; the built-in ones are listed apart and cannot be removed. */
 	readonly customFlags: readonly string[];
 	readonly builtinFlags: readonly string[];
+	/** The default worker model is set but no longer among the user's models; workers use the coordinator's. */
+	readonly workerDefaultModelUnavailable: boolean;
 	readonly labels: SwarmSettingsLabels;
 	readonly actions: {
 		toggleEnabled(checked: boolean): void;
+		/** null follows the coordinator's model. */
+		setWorkerDefaultModel(key: string | null): void;
 		setMaxActiveWorkers(value: number): void;
 		setMaxWorkersPerSwarm(value: number): void;
 		setCostPauseLimit(value: number | null): void;
@@ -55,6 +64,7 @@ export function useSwarmSettingsModel(): SwarmSettingsModel {
 	const { t } = useTranslation("settings");
 	const [enabled, setEnabled] = useState(false);
 	const [settings, setSettings] = useState<SwarmSettings>(DEFAULT_SWARM_SETTINGS);
+	const { options: modelOptions } = useModelOptions();
 
 	useEffect(() => {
 		void window.vetta.config.get().then((config) => {
@@ -102,6 +112,10 @@ export function useSwarmSettingsModel(): SwarmSettingsModel {
 		() => ({
 			enabled: t("swarmSettings.enabled"),
 			enabledDescription: t("swarmSettings.enabledDesc"),
+			workerDefaultModel: t("swarmSettings.workerDefaultModel"),
+			workerDefaultModelDescription: t("swarmSettings.workerDefaultModelDesc"),
+			followCoordinator: t("swarmSettings.followCoordinator"),
+			workerDefaultModelUnavailable: t("swarmSettings.workerDefaultModelUnavailable"),
 			maxActiveWorkers: t("swarmSettings.maxActiveWorkers"),
 			maxActiveWorkersDescription: t("swarmSettings.maxActiveWorkersDesc"),
 			maxWorkersPerSwarm: t("swarmSettings.maxWorkersPerSwarm"),
@@ -130,9 +144,15 @@ export function useSwarmSettingsModel(): SwarmSettingsModel {
 			(flag) => !SWARM_BUILTIN_DANGEROUS_COMMAND_FLAGS.includes(flag),
 		),
 		builtinFlags: SWARM_BUILTIN_DANGEROUS_COMMAND_FLAGS,
+		// An empty catalog is still loading (or has no models at all): say nothing rather than guess.
+		workerDefaultModelUnavailable:
+			settings.workerDefaultModel !== null &&
+			modelOptions.length > 0 &&
+			!modelOptions.some((option) => option.key === settings.workerDefaultModel),
 		labels,
 		actions: {
 			toggleEnabled,
+			setWorkerDefaultModel: (key) => update({ workerDefaultModel: key }),
 			setMaxActiveWorkers: (value) => update({ maxActiveWorkers: value }),
 			setMaxWorkersPerSwarm: (value) => update({ maxWorkersPerSwarm: value }),
 			setCostPauseLimit: (value) => update({ costPauseLimit: value }),

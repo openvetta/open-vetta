@@ -203,10 +203,15 @@ function assertSwarmSessionSettings(value: unknown): void {
 		value.dangerousCommandFlags.some((flag) => typeof flag !== "string") ||
 		(value.sandboxReadOnlyPaths !== undefined &&
 			(!Array.isArray(value.sandboxReadOnlyPaths) ||
-				value.sandboxReadOnlyPaths.some((path) => typeof path !== "string")))
+				value.sandboxReadOnlyPaths.some((path) => typeof path !== "string"))) ||
+		!(
+			value.workerDefaultModel === undefined ||
+			value.workerDefaultModel === null ||
+			typeof value.workerDefaultModel === "string"
+		)
 	) {
 		throw new Error(
-			"Coding Agent Runtime Session field swarm must hold positive worker limits, a positive or null cost limit, string flags and string paths",
+			"Coding Agent Runtime Session field swarm must hold positive worker limits, a positive or null cost limit, string flags, string paths and a string or null default worker model",
 		);
 	}
 }

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import zh from "../../../../shared/i18n/locales/zh/settings.json";
 import { SwarmSettings } from "./SwarmSettings";
 
@@ -25,14 +25,47 @@ vi.mock("react-i18next", () => {
 vi.mock("./recordSettingsUsage", () => ({ recordSettingsUsage: () => undefined }));
 vi.mock("./useSettingsPageHeader", () => ({ useSettingsPageHeader: () => undefined }));
 
-afterEach(cleanup);
+/** The user's model catalog: two models of one provider. */
+const modelOptions = vi.hoisted(() => {
+	const base = { provider: "provider", supportsImage: false };
+	const fast = { ...base, modelId: "fast", displayName: "Fast Model", key: "provider/fast" };
+	const deep = { ...base, modelId: "deep", displayName: "Deep Model", key: "provider/deep" };
+	return {
+		options: [fast, deep],
+		grouped: new Map([["provider", [fast, deep]]]),
+		defaultKey: "provider/deep",
+		iconFor: () => undefined,
+		labelFor: () => "Provider",
+	};
+});
+vi.mock("@shared/store/model-catalog", () => ({ modelCatalog: { revalidate: async () => undefined } }));
+vi.mock("@shared/components/ModelSelect/useModelOptions", () => ({ useModelOptions: () => modelOptions }));
+
+class ResizeObserverStub {
+	observe(): void {}
+	unobserve(): void {}
+	disconnect(): void {}
+}
+
+beforeEach(() => {
+	vi.stubGlobal("ResizeObserver", ResizeObserverStub);
+	HTMLElement.prototype.scrollIntoView = () => undefined;
+});
+
+afterEach(() => {
+	cleanup();
+	vi.unstubAllGlobals();
+});
 
 /** 外部 config API 的内存替身：记下每次保存的补丁。 */
-function installConfig(initial: { swarm?: boolean } = {}) {
+function installConfig(initial: { swarm?: boolean; workerDefaultModel?: string } = {}) {
 	const saved: Record<string, unknown>[] = [];
 	(window as unknown as { vetta: unknown }).vetta = {
 		config: {
-			get: async () => ({ experimental: { swarm: initial.swarm ?? false } }),
+			get: async () => ({
+				experimental: { swarm: initial.swarm ?? false },
+				...(initial.workerDefaultModel ? { swarm: { workerDefaultModel: initial.workerDefaultModel } } : {}),
+			}),
 			set: async (patch: Record<string, unknown>) => {
 				saved.push(patch);
 			},
@@ -50,12 +83,14 @@ describe("蜂巢模式设置页", () => {
 		await waitFor(() => expect(swarmSwitch.getAttribute("aria-checked")).toBe("false"));
 		expect(screen.queryByText(/实验/)).toBeNull();
 		expect(screen.queryByRole("textbox", { name: "同时工作上限" })).toBeNull();
+		expect(screen.queryByRole("button", { name: "工蜂默认模型" })).toBeNull();
 		expect(screen.queryByText("危险参数")).toBeNull();
 		expect(screen.queryByText("沙箱内可读")).toBeNull();
 
 		await userEvent.click(swarmSwitch);
 		expect(saved).toContainEqual({ experimental: { swarm: true } });
 
+		expect(screen.getByRole("button", { name: "工蜂默认模型" }).textContent).toContain("跟随蜂后");
 		const active = screen.getByRole("textbox", { name: "同时工作上限" }) as HTMLInputElement;
 		expect(active.value).toBe("5");
 		expect((screen.getByRole("textbox", { name: "单个蜂群工蜂总数" }) as HTMLInputElement).value).toBe("16");
@@ -92,5 +127,31 @@ describe("蜂巢模式设置页", () => {
 		await userEvent.click(swarmSwitch);
 		expect(saved).toContainEqual({ experimental: { swarm: false } });
 		expect(screen.queryByRole("textbox", { name: "同时工作上限" })).toBeNull();
+	});
+
+	it("选了默认模型就写入设置，换回「跟随蜂后」则清除", async () => {
+		const { saved } = installConfig({ swarm: true });
+		const user = userEvent.setup();
+		render(<SwarmSettings />);
+		const trigger = await screen.findByRole("button", { name: "工蜂默认模型" });
+
+		await user.click(trigger);
+		await user.click(await screen.findByRole("menuitem", { name: /Fast Model/ }));
+		expect(saved.at(-1)).toEqual({ swarm: { workerDefaultModel: "provider/fast" } });
+		await waitFor(() => expect(trigger.textContent).toContain("Fast Model"));
+		expect(screen.queryByText(/已不可用/)).toBeNull();
+
+		await user.click(trigger);
+		await user.click(await screen.findByRole("menuitem", { name: /跟随蜂后/ }));
+		expect(saved.at(-1)).toEqual({ swarm: { workerDefaultModel: null } });
+		await waitFor(() => expect(trigger.textContent).toContain("跟随蜂后"));
+	});
+
+	it("默认模型已不在模型列表里时提示工蜂会改用蜂后的模型", async () => {
+		installConfig({ swarm: true, workerDefaultModel: "gone/removed-model" });
+		render(<SwarmSettings />);
+
+		expect(await screen.findByText(/这个模型已不可用.*工蜂会改用蜂后的模型/)).toBeTruthy();
+		expect(screen.getByRole("button", { name: "工蜂默认模型" }).textContent).toContain("removed-model");
 	});
 });

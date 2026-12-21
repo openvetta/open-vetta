@@ -416,12 +416,20 @@ export class CodingAgentSwarmRuntime implements RuntimeDocumentParticipant {
 		}
 	}
 
-	/** A model the coordinator names must be one this session can use; otherwise the whole spawn fails. */
-	private workerModelKey(requested: string | undefined, models: readonly SwarmWorkerModel[]): string | undefined {
-		if (!requested) return undefined;
-		const model = findSwarmWorkerModel(models, requested);
-		if (!model) throw new Error(describeUnknownWorkerModel(requested, models));
-		return swarmModelKey(model);
+	/**
+	 * The model a worker runs on, fixed when it is spawned: the one the coordinator names, else the
+	 * user's default worker model, else the coordinator's. A named model must be one this session can
+	 * use, otherwise the whole spawn fails; a default that is gone quietly gives way to the coordinator's.
+	 */
+	private workerModelKey(requested: string | undefined, models: readonly SwarmWorkerModel[]): string {
+		if (requested) {
+			const model = findSwarmWorkerModel(models, requested);
+			if (!model) throw new Error(describeUnknownWorkerModel(requested, models));
+			return swarmModelKey(model);
+		}
+		const preset = this.options.settings.workerDefaultModel;
+		const model = preset ? findSwarmWorkerModel(models, preset) : undefined;
+		return swarmModelKey(model ?? this.options.parent.readModel());
 	}
 
 	private async spawn(input: SwarmSpawnToolInput, toolCallId: string): Promise<SwarmToolOutcome> {
@@ -440,7 +448,7 @@ export class CodingAgentSwarmRuntime implements RuntimeDocumentParticipant {
 				name: worker.name,
 				brief: worker.brief,
 				...(worker.title ? { title: worker.title } : {}),
-				...(modelKeys[index] ? { model: modelKeys[index] } : {}),
+				model: modelKeys[index],
 				...(worker.agentProfile ? { agentProfile: worker.agentProfile } : {}),
 				...(worker.todos?.length ? { todos: worker.todos } : {}),
 			};

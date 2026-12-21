@@ -19,6 +19,11 @@ export interface SwarmSettings {
 	 * directory. Absolute or starting with `~/`; empty by default.
 	 */
 	readonly sandboxReadOnlyPaths: readonly string[];
+	/**
+	 * "provider/id" workers run on when the coordinator names no model; null follows the coordinator's
+	 * model. A model the coordinator names wins; one no longer available falls back to the coordinator's.
+	 */
+	readonly workerDefaultModel: string | null;
 }
 
 export const SWARM_MAX_ACTIVE_WORKERS = { min: 1, max: 8, default: 5 } as const;
@@ -28,6 +33,7 @@ const MAX_FLAG_LENGTH = 128;
 const MAX_FLAGS = 64;
 const MAX_PATH_LENGTH = 1024;
 const MAX_PATHS = 32;
+const MAX_MODEL_KEY_LENGTH = 512;
 
 export const DEFAULT_SWARM_SETTINGS: SwarmSettings = {
 	maxActiveWorkers: SWARM_MAX_ACTIVE_WORKERS.default,
@@ -35,6 +41,7 @@ export const DEFAULT_SWARM_SETTINGS: SwarmSettings = {
 	costPauseLimit: null,
 	dangerousCommandFlags: SWARM_BUILTIN_DANGEROUS_COMMAND_FLAGS,
 	sandboxReadOnlyPaths: [],
+	workerDefaultModel: null,
 };
 
 /** Reads stored settings: out-of-range counts are clamped, anything unreadable falls back to the default. */
@@ -51,7 +58,16 @@ export function normalizeSwarmSettings(value: unknown): SwarmSettings {
 				: null,
 		dangerousCommandFlags: normalizeFlags(fields.dangerousCommandFlags),
 		sandboxReadOnlyPaths: normalizeSandboxReadOnlyPaths(fields.sandboxReadOnlyPaths),
+		workerDefaultModel: normalizeModelKey(fields.workerDefaultModel),
 	};
+}
+
+/** A "provider/id" key, or null: anything else follows the coordinator. */
+function normalizeModelKey(value: unknown): string | null {
+	if (typeof value !== "string") return null;
+	const key = value.trim();
+	const slash = key.indexOf("/");
+	return key.length <= MAX_MODEL_KEY_LENGTH && slash > 0 && slash < key.length - 1 ? key : null;
 }
 
 function clampCount(value: unknown, bounds: { readonly min: number; readonly max: number; readonly default: number }) {

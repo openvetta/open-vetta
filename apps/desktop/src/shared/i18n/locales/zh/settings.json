@@ -922,6 +922,10 @@
   "swarmSettings": {
     "enabled": "开启蜂巢模式",
     "enabledDesc": "让对话与项目里的 Agent 派出一组工蜂并行工作。只对之后新建的会话生效，已有会话保持创建时的样子。",
+    "workerDefaultModel": "工蜂默认模型",
+    "workerDefaultModelDesc": "蜂后派工蜂时没有指定模型，就用这里选的模型；蜂后指定了模型时以蜂后的为准。选「跟随蜂后」则用蜂后当时的模型。",
+    "followCoordinator": "跟随蜂后",
+    "workerDefaultModelUnavailable": "这个模型已不可用（被删除或服务商已停用），工蜂会改用蜂后的模型。",
     "maxActiveWorkers": "同时工作上限",
     "maxActiveWorkersDesc": "同一时刻在跑模型的工蜂数，待命和排队的不算；超出时排队等名额。",
     "maxWorkersPerSwarm": "单个蜂群工蜂总数",
