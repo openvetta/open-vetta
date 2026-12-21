@@ -201,7 +201,7 @@ export interface SessionTopPopoverContentProps
  * 顶栏动作的点击气泡：顶栏按钮与收纳托盘里的图标共用，保证同一个插件声明到哪都长一样。
  *
  * 外观是 `PopoverBubbleContent`（与 `Tooltip` 同一套，尖角指向触发器），向下弹出，放不下时翻到上方。
- * 深色玻璃底调得比悬停提示更实：气泡里常是输入框和成排按钮，底下的会话内容不该透上来。
+ * 底色完全不透明（深色仍保留玻璃的投影与内阴影）：气泡里常是输入框和成排按钮，底下的会话内容不该透上来。
  *
  * 滚动放在内层：外壳要留给尖角和描边（同一条路径画出来的），外壳一滚动它们就会被裁掉。
  * `className` 作用于这一层内容区，可用来改内边距（如 `p-0`）。
@@ -219,7 +219,7 @@ function SessionTopPopoverContent({
 			side="bottom"
 			align={align}
 			sideOffset={sideOffset}
-			surfaceOpacity={0.9}
+			surfaceOpacity={1}
 			className={POPOVER_WIDTH[size]}
 			{...props}
 		>

@@ -72,6 +72,9 @@ describe("SessionTopItem", () => {
 		expect(bubble?.dataset.side).toBe("bottom");
 		expect(bubble?.querySelector("[data-slot=bubble-arrow]")).not.toBeNull();
 		expect(bubble?.className).toContain("max-w-[min(92vw,32rem)]");
+		// 底色不透明：深色玻璃按 100% 混色，底下的会话内容不透上来。
+		const surface = bubble?.querySelector<HTMLElement>("[data-slot=bubble-surface]");
+		expect(surface?.style.getPropertyValue("--bubble-surface-mix")).toBe("100%");
 		// 滚动和内边距在内层：外壳要留给尖角与描边；popoverClassName 改的是这一层。
 		const body = bubble?.querySelector<HTMLElement>("[data-slot=session-top-popover-body]");
 		expect(body?.contains(inner)).toBe(true);
