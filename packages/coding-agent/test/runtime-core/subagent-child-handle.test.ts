@@ -68,13 +68,15 @@ describe("Coding Agent Subagent child handle", () => {
 	it("commits wake context with its prompt, steers only a running turn and stops the child's processes", async () => {
 		const prompts: unknown[] = [];
 		let running = true;
-		const stopProcesses = vi.fn(async () => {});
+		let stopped = 0;
 		const handle = createCodingAgentSubagentChildHandle({
 			session: fakeSession({ prompt: async (request: unknown) => prompts.push(request) }),
 			appendContext: () => {},
 			deliverContext: async () => {},
 			steer: async () => running,
-			stopProcesses,
+			stopProcesses: async () => {
+				stopped += 1;
+			},
 			disposeComposition: async () => {},
 		});
 
@@ -97,7 +99,7 @@ describe("Coding Agent Subagent child handle", () => {
 				],
 			},
 		]);
-		expect(stopProcesses).toHaveBeenCalledOnce();
+		expect(stopped).toBe(1);
 	});
 
 	it("reports the oldest running background command as its wait and signals when background work settles", () => {

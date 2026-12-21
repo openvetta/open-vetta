@@ -24,7 +24,10 @@ describe("Coding Agent Runtime Session Controls", () => {
 		const append = vi.fn();
 		const deliverAsyncContext = vi.fn(async () => {});
 		const quiesceBackgroundCommands = vi.fn(async () => {});
-		const stopBackgroundCommands = vi.fn(async () => {});
+		let backgroundStops = 0;
+		const stopBackgroundCommands = async () => {
+			backgroundStops += 1;
+		};
 		const flushMemory = vi.fn(async () => 7);
 		const reloadMcp = vi.fn(async () => undefined);
 		fixture.reloadMcp.mockImplementation(reloadMcp);
@@ -59,7 +62,7 @@ describe("Coding Agent Runtime Session Controls", () => {
 		expect(append).toHaveBeenCalledWith(records);
 		expect(deliverAsyncContext).toHaveBeenCalledWith(records);
 		expect(quiesceBackgroundCommands).toHaveBeenCalledOnce();
-		expect(stopBackgroundCommands).toHaveBeenCalledOnce();
+		expect(backgroundStops).toBe(1);
 		expect(flushMemory).toHaveBeenCalledWith(signal);
 		expect(reloadMcp).toHaveBeenCalledWith("session");
 		expect(fixture.readConversationDocument.mock.calls.map(([sessionId]) => sessionId)).toEqual(["source", "target"]);

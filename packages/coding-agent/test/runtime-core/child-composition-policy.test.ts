@@ -177,7 +177,7 @@ describe("Coding Agent Child Composition policy", () => {
 
 		expect(fixture.createAssembly).toHaveBeenNthCalledWith(1, expect.objectContaining({ executionMode: "sandbox" }));
 		expect(fixture.createAssembly).toHaveBeenNthCalledWith(2, expect.objectContaining({ executionMode: "sandbox" }));
-		expect(fixture.stopSessionBackgroundCommands).toHaveBeenCalledWith("sandboxed-child");
+		expect(fixture.stoppedBackgroundSessions).toEqual(["sandboxed-child"]);
 		expect(steeredIdleChild).toBe(false);
 		await child.dispose();
 	});
@@ -241,12 +241,15 @@ function compositionFixture() {
 	const appendSessionContext = vi.fn((_sessionId: string, _records: readonly SessionContextRecord[]) => {});
 	const deliverSessionContext = vi.fn(async (_sessionId: string, _records: readonly SessionContextRecord[]) => {});
 	const dispose = vi.fn(async () => {});
-	const stopSessionBackgroundCommands = vi.fn(async (_sessionId: string) => {});
+	const stoppedBackgroundSessions: string[] = [];
+	const stopSessionBackgroundCommands = async (sessionId: string) => {
+		stoppedBackgroundSessions.push(sessionId);
+	};
 	return {
 		createAssembly,
 		appendSessionContext,
 		deliverSessionContext,
-		stopSessionBackgroundCommands,
+		stoppedBackgroundSessions,
 		dispose,
 		composition: {
 			runtimeHostBackend: { createAssembly },
