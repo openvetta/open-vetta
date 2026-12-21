@@ -242,6 +242,8 @@ export interface AbilitiesModel {
 	installBundleMembers: (bundle: BundleAbility, members: AbilityItem[]) => void;
 	uninstall: (item: AbilityItem) => void;
 	toggle: (item: AbilityItem) => void;
+	/** 能力页「设为蜂巢技能」：只对用户自己建的普通技能有效。 */
+	makeSwarmSkill: (item: AbilityItem) => void;
 	setup: (item: McpAbility) => void;
 	configure: (item: McpAbility) => void;
 	edit: (item: McpAbility) => void;

@@ -183,6 +183,7 @@ export function createSystemApi(
 			createSwarm: (input) => ipc.invoke("vetta:skills:swarm:create", input),
 			updateSwarm: (input) => ipc.invoke("vetta:skills:swarm:update", input),
 			convertSwarmToRegular: (name) => ipc.invoke("vetta:skills:swarm:convert-to-regular", name),
+			convertRegularToSwarm: (name) => ipc.invoke("vetta:skills:swarm:convert-from-regular", name),
 			onChanged: (handler) => onIpcVoidEvent(ipc, "vetta:skills:changed", handler),
 		},
 		config: {

@@ -8,6 +8,7 @@ import type { MarketAbility } from "@shared/lib/api";
 import { showToast } from "@shared/store/toast-atoms";
 import { useCallback, useMemo, useState } from "react";
 import type { McpSettingsModel } from "../../settings/components/useMcpSettingsModel";
+import { canMakeSwarmSkill } from "../lib/ability-catalog-query";
 import { type InstallOutcome, installSelectedBundleMembers } from "../lib/install-bundle-members";
 import type {
 	AbilityItem,
@@ -60,6 +61,8 @@ export interface AbilityActions {
 	installBundleMembers: (bundle: BundleAbility, members: AbilityItem[]) => void;
 	uninstall: (item: AbilityItem) => void;
 	toggle: (item: AbilityItem) => void;
+	/** 普通技能加上蜂巢标记；写入后技能列表刷新，它挪进蜂巢技能组。 */
+	makeSwarmSkill: (item: AbilityItem) => void;
 	setPluginPermission: (item: PluginAbility, permission: PluginPermission, granted: boolean) => void;
 	/** 装完那次的启用、权限与命令授权一起落盘：草稿在弹窗里攒着，点确认才走到这里。 */
 	applyPluginSetup: (
@@ -443,6 +446,14 @@ export function useAbilityActions({
 		[run, toggleOne],
 	);
 
+	const makeSwarmSkill = useCallback(
+		(item: AbilityItem) => {
+			if (!canMakeSwarmSkill(item)) return;
+			run(item.id, "saving", () => window.vetta.skills.convertRegularToSwarm(item.slug));
+		},
+		[run],
+	);
+
 	const setPluginPermission = useCallback(
 		(item: PluginAbility, permission: PluginPermission, granted: boolean) => {
 			run(`${item.id}:permission:${permission}`, "saving", async () => {
@@ -546,6 +557,7 @@ export function useAbilityActions({
 		installBundleMembers,
 		uninstall,
 		toggle,
+		makeSwarmSkill,
 		setPluginPermission,
 		applyPluginSetup,
 		setPluginCommand,

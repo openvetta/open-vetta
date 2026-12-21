@@ -120,6 +120,8 @@ export interface DesktopSkillsApi {
 	updateSwarm(input: SwarmSkillUpdateInput): Promise<SwarmSkillDocument>;
 	/** 去掉蜂巢标记，变回模型可自行选用的普通技能。 */
 	convertSwarmToRegular(name: string): Promise<void>;
+	/** 给用户自己的普通技能加上蜂巢标记，模型不再自行选用。 */
+	convertRegularToSwarm(name: string): Promise<void>;
 	/** 主进程写入或删除技能后通知，用于刷新技能列表。 */
 	onChanged(handler: () => void): () => void;
 }

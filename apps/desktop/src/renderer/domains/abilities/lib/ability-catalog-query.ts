@@ -75,6 +75,11 @@ export function isSwarmSkill(item: AbilityItem): boolean {
 	return item.type === "skill" && item.swarm !== undefined;
 }
 
+/** 「设为蜂巢技能」只给用户自己建的普通技能：内置、插件、市场与通用目录的技能不能改。 */
+export function canMakeSwarmSkill(item: AbilityItem): boolean {
+	return item.type === "skill" && item.isCustom && !item.readonly && item.swarm === undefined;
+}
+
 /** 「个人」只展示通用 skill 和手动安装的能力；蜂巢技能一组完整列在这里，内置「蜂巢」也在。 */
 export function isAbilityListedInPersonal(item: AbilityItem): boolean {
 	return isUniversalSkill(item) || isManuallyInstalledAbility(item) || isSwarmSkill(item);

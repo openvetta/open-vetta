@@ -143,7 +143,10 @@ export function renderNewSwarmSkill(draft: SwarmSkillDraft): string {
 	);
 }
 
-/** 改写已有蜂巢技能：只动说明、颜色、正文，其余 frontmatter 原样保留。 */
+/**
+ * 改写已有蜂巢技能：只动说明、颜色、正文，其余 frontmatter 原样保留。
+ * 普通技能配空 patch 即加上标记（按名取色），用于「设为蜂巢技能」与旧团队技能补标记。
+ */
 export function renderUpdatedSwarmSkill(existing: ParsedSkillFile, patch: SwarmSkillPatch): string {
 	const color =
 		patch.color === undefined

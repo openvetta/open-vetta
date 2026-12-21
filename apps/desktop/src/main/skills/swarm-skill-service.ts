@@ -204,6 +204,29 @@ export async function updateSwarmSkill(name: string, patch: SwarmSkillPatch): Pr
 	return toDocument({ ...parsed, content }, false);
 }
 
+/**
+ * 能力页「设为蜂巢技能」：给用户自己的普通技能加上标记（按名取色）与 disable-model-invocation，正文不动。
+ * 内置与从市场装的技能不能改；已经是蜂巢技能时原样返回。
+ */
+export async function convertRegularSkillToSwarm(name: string): Promise<SwarmSkillDocument> {
+	assertName(name);
+	if (builtinSkillFile(name)) {
+		throw new SwarmSkillError("SWARM_SKILL_READONLY", `"${name}" is a built-in skill and cannot be changed.`);
+	}
+	if (readSkillsManifest()[name]?.source === "market") {
+		throw new SwarmSkillError("SWARM_SKILL_READONLY", `"${name}" was installed from a marketplace; copy it first.`);
+	}
+	const file = userSkillFile(name);
+	if (!existsSync(file)) {
+		throw new SwarmSkillError("SWARM_SKILL_NOT_FOUND", `No skill named "${name}" in ${getSkillBaseDir()}.`);
+	}
+	const existing = readParsed(file, name);
+	if (existing.swarmColor !== undefined) return toDocument(existing, false);
+	const content = render(() => renderUpdatedSwarmSkill(existing, {}));
+	await writeUserSkill(name, content, existing.description, false);
+	return toDocument({ ...parseSkillFile(content, name), content }, false);
+}
+
 /** 能力页「转为普通技能」：去掉标记，模型重新可以自行选用。 */
 export async function convertSwarmSkillToRegular(name: string): Promise<void> {
 	const existing = readUserSwarmSkill(name);

@@ -11,7 +11,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { memo } from "react";
 import { useTranslation } from "react-i18next";
 import { useAbilityText } from "../hooks/useAbilityText";
-import { isAbilityListedInDiscover } from "../lib/ability-catalog-query";
+import { canMakeSwarmSkill, isAbilityListedInDiscover } from "../lib/ability-catalog-query";
 import type { AbilitiesModel, AbilityItem, McpAbility } from "../types";
 import { AbilityIcon } from "./AbilityIcon";
 import { AbilityStatusBadges } from "./AbilityBadges";
@@ -98,6 +98,12 @@ function InstalledMoreMenu({
 					</DropdownMenuItem>
 				)}
 				{item.type === "mcp" && <McpMenuItems item={item} model={model} />}
+				{canMakeSwarmSkill(item) && (
+					<DropdownMenuItem onSelect={() => model.makeSwarmSkill(item)}>
+						<span className="icon-[solar--users-group-rounded-linear] h-3.5 w-3.5" />
+						{t("actions.makeSwarmSkill")}
+					</DropdownMenuItem>
+				)}
 				<DropdownMenuItem onSelect={() => model.toggle(item)}>
 					<span
 						className={cn(

@@ -89,6 +89,7 @@
 		"remove": "Remove",
 		"enable": "Enable",
 		"disable": "Disable",
+		"makeSwarmSkill": "Make it a swarm skill",
 		"more": "More actions",
 		"refresh": "Refresh",
 		"loadMore": "Load more ({{remaining}} remaining)",

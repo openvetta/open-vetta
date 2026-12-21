@@ -213,6 +213,44 @@ describe("swarm skill service", () => {
 		expect(await service.readSwarmSkill("relay")).toBeNull();
 	});
 
+	it("makes the user's regular skill a swarm skill, keeping its frontmatter and body", async () => {
+		writeUserSkill("review", "---\nname: review\nalias: 审查\ndescription: Review code\n---\n\nReview carefully.\n");
+
+		await service.convertRegularSkillToSwarm("review");
+
+		const color = (await service.readSwarmSkill("review"))?.color;
+		expect(readFileSync(skillFile("review"), "utf-8")).toBe(
+			[
+				"---",
+				"name: review",
+				"alias: 审查",
+				"description: Review code",
+				"disable-model-invocation: true",
+				"metadata:",
+				`  vetta-swarm: "${color}"`,
+				"---",
+				"",
+				"Review carefully.",
+				"",
+			].join("\n"),
+		);
+		const listed = await getDesktopSkillService().list();
+		expect(listed.find((skill) => skill.name === "review")?.swarm).toEqual({ color });
+	});
+
+	it("does not make built-in or marketplace skills swarm skills", async () => {
+		writeUserSkill("pdf", "---\nname: pdf\ndescription: PDF\n---\n\nRead PDFs.\n");
+		mkdirSync(home, { recursive: true });
+		writeFileSync(
+			join(home, "skills-manifest.json"),
+			JSON.stringify({ pdf: { name: "pdf", version: "1.0.0", installedAt: "", source: "market", enabled: true } }),
+		);
+
+		await expect(service.convertRegularSkillToSwarm("pdf")).rejects.toThrow("[SWARM_SKILL_READONLY]");
+		await expect(service.convertRegularSkillToSwarm("swarm")).rejects.toThrow("[SWARM_SKILL_READONLY]");
+		expect(readFileSync(skillFile("pdf"), "utf-8")).toBe("---\nname: pdf\ndescription: PDF\n---\n\nRead PDFs.\n");
+	});
+
 	it("rejects invalid names, colors, and empty bodies without writing", async () => {
 		await expect(service.createSwarmSkill({ name: "Bad Name", description: "x", body: "x" })).rejects.toThrow(
 			"[SWARM_SKILL_INVALID]",
