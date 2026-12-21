@@ -18,7 +18,7 @@ Session continuation 提交新身份后，会话级 Publisher 使用新 Session 
 
 `runtime-telemetry` 提供平台无关的 Trace Record v1、安全投影和 Recorder Adapter。输入/输出、错误正文、任意 metadata/payload 均不进入本地记录；只保存有限 identity、状态、时间、耗时、用量、成本及白名单诊断字段。原生执行层默认不记录错误正文，Tracer 同步和异步失败均不得改变执行结果。
 
-Desktop 拥有单一原子 checkpoint 文件和有界内存索引，默认保留 7 天、5000 条、16 MiB。写入合并且串行化，不阻塞 Agent 执行；关闭 flush。损坏、未来格式和超限文件保持原样，健康状态明确降级，新的记录仍可在内存查询；重启时未结束 Span 标记 interrupted。读取与写入使用相同严格投影。
+Desktop 拥有单一原子 checkpoint 文件和有界内存索引，默认保留 7 天、1000 条、4 MiB（2026-12-21 由 5000 条 / 16 MiB 下调，降低主进程闲时堆占用）。
 
 查询仅作为主进程可观测模块的内部能力保留，不注册专用 IPC 或 preload API：必须指定 sessionId，可按 Turn、Trace、失败过滤和游标分页。结果保留原生父子关系、身份、版本及安全指标。保留策略可能移除父 Span，查询允许返回独立记录，不伪造完整链路。
 

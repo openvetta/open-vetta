@@ -81,6 +81,25 @@ describe("FileConversationRepository parsed file cache", () => {
 		await repository.close();
 	});
 
+	it.runIf(canRevokeRead)("evicts the oldest session beyond the default entry budget", async () => {
+		const rootDir = await createRoot();
+		const repository = new FileConversationRepository({ rootDir });
+		for (let index = 1; index <= 5; index += 1) {
+			const sessionId = `session-${index}`;
+			await repository.create({ sessionId, createdAt: index });
+			await repository.append(sessionId, 0, [userMessage(sessionId, "turn-1", "hello")]);
+		}
+		const oldestPath = repository.resolveConversationPath("session-1");
+		await chmod(oldestPath, 0o200);
+		try {
+			await expect(repository.load("session-1")).rejects.toThrow();
+			await repository.append("session-5", 1, [completed("session-5", "turn-1")]);
+		} finally {
+			await chmod(oldestPath, 0o600);
+		}
+		await repository.close();
+	});
+
 	it("serves the same conversation and document as a fresh read from disk", async () => {
 		const rootDir = await createRoot();
 		const repository = new FileConversationRepository({ rootDir });
