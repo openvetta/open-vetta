@@ -7,34 +7,17 @@ import { useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 
 /** Resolve the initial selection once, leaving any later choice in the composer to the user. */
-export function useNewSessionModelDefault(enabled: boolean): void {
+export function useNewSessionModelDefault(): void {
 	const config = useAtomValue(localModelsConfigAtom);
 	const store = useStore();
 	const { t } = useTranslation("settings");
 	const applied = useRef(false);
-	const baseModel = useRef(store.get(selectedModelAtom));
-	const resolvedKey = useRef<string | null>(null);
 	const previousModel = useRef(store.get(activeSessionAtom) ? store.get(selectedModelAtom) : null);
 	const notice = useRef<string | null>(null);
 
 	useLayoutEffect(() => {
-		if (!enabled) {
-			const current = store.get(selectedModelAtom);
-			if (resolvedKey.current !== null) {
-				// 只为普通对话解析的默认模型不能泄漏给同页的 Team 草稿；用户手动改过的选择保留。
-				if (current === resolvedKey.current) {
-					store.set(selectedModelAtom, baseModel.current);
-					applied.current = false;
-				}
-				resolvedKey.current = null;
-			} else if (current === baseModel.current) {
-				applied.current = false;
-			}
-			return;
-		}
 		if (!config) return;
 		const selected = store.get(selectedModelAtom);
-		if (resolvedKey.current !== null && selected !== resolvedKey.current) resolvedKey.current = null;
 		const { key, unavailable } = resolveNewChatModel(
 			config,
 			previousModel.current,
@@ -42,10 +25,7 @@ export function useNewSessionModelDefault(enabled: boolean): void {
 			applied.current ? selected : null,
 		);
 		applied.current = true;
-		if (key !== selected) {
-			store.set(selectedModelAtom, key);
-			resolvedKey.current = key;
-		}
+		if (key !== selected) store.set(selectedModelAtom, key);
 		if (unavailable) {
 			const signature = `${unavailable}\u0000${key ?? ""}`;
 			if (notice.current !== signature) {
@@ -60,5 +40,5 @@ export function useNewSessionModelDefault(enabled: boolean): void {
 		} else {
 			notice.current = null;
 		}
-	}, [config, enabled, store, t]);
+	}, [config, store, t]);
 }

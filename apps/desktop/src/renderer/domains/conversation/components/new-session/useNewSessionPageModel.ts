@@ -245,7 +245,7 @@ export function useNewSessionPageModel(): NewSessionPageModel {
 		prefetch: true,
 	});
 
-	useNewSessionModelDefault(true);
+	useNewSessionModelDefault();
 	// 进入页面：草稿按 `new:${cwd}` 隔离恢复；其它上下文仍重置，避免串会话。
 	// 用 layout effect 在首帧绘制前清掉旧会话状态，欢迎页不会先闪一下旧 ContextRing。
 	useLayoutEffect(() => {

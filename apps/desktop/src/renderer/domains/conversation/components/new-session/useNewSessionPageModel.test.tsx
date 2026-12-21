@@ -98,10 +98,6 @@ vi.mock("./useNewSessionTargetIdentity", () => ({
 	useNewSessionTargetIdentity: () => null,
 }));
 
-vi.mock("./useNewSessionTeamDraft", () => ({
-	useNewSessionTeamDraft: () => ({ actions: null, model: null, send: async () => undefined }),
-}));
-
 vi.mock("./worktree/useNewSessionWorktree", () => ({
 	useNewSessionWorktree: () => ({
 		choice: { kind: "project" },
