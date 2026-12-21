@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { looksLikeBlockedNetwork } from "../../src/execution/sandbox/network-block-hint.js";
 
-// 输出取自 macOS Seatbelt 断网时的真实报错（ADR-0178）。
+// 输出取自 macOS Seatbelt 断网时的真实报错（ADR-0185）。
 describe("recognising a failure caused by the sandbox blocking the network", () => {
 	it.each([
 		["curl", "curl: (6) Could not resolve host: example.com"],

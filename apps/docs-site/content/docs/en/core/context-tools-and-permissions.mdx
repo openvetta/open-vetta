@@ -74,6 +74,19 @@ Each session can switch modes in the input bar. The default is set by **Default 
 
 [SSH remote projects](/core/workspaces-and-sessions/#projects-on-a-remote-host) have no sandbox: a sandbox can constrain only processes on this computer, and remote commands run on the remote host. The UI says so.
 
+### Let one command use the network or run unsandboxed
+
+Sandboxed commands can't use the network or read system credentials such as the keychain (the Linux sandbox doesn't isolate the network yet). When a command needs either, the agent can ask for it on that one command and say why:
+
+<Entries>
+  <Entry kicker="NETWORK" title="Network">Opens only the network; file restrictions stay. For installing dependencies, fetching code and calling APIs.</Entry>
+  <Entry kicker="UNSANDBOXED" title="Unsandboxed">Runs this one command with full access to files, the network and the keychain. For tools that need a login, such as `claude -p` or `gh`.</Entry>
+</Entries>
+
+The permission drawer shows the reason, the command and the directory. With **Don't ask again this session**, network covers every later command in the session, while unsandboxed covers only the same program: approving `claude` doesn't approve `gh`. Commands with pipes, several commands or command substitution have no single program, so they can only be allowed once. A denied command doesn't run.
+
+When a command fails because the sandbox blocked the network, the agent is told it can retry with a network request; Vetta doesn't retry on its own. Requests from a subagent appear in the parent session's drawer and name the subagent. Sessions without an approval UI, such as CLI and IM, have these requests denied. The mobile apps don't show sandbox approvals yet.
+
 ### Reading projects in the same workspace
 
 If the project's [workspace](/core/workspaces-and-sessions/#group-with-workspaces) has **Conversations can see projects in this space** on (the default), the Agent's read tool can read files in other local projects of that workspace without an approval prompt; writes and edits still ask each time. This only reduces prompts; it is not an isolation boundary. Even with the switch off, the Agent may still read outside the project directory through commands. Rely on the sandbox to limit access.
