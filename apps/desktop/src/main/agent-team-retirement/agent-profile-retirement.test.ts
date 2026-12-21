@@ -130,7 +130,7 @@ describe("retireAgentProfiles", () => {
 		expect(reviewer).toContain("name: agent-code-reviewer");
 		expect(reviewer).toContain('alias: "Code Reviewer"');
 		expect(reviewer).toContain("You review diffs line by line and block on missing tests.");
-		expect(reviewer).toContain("`/skill:deslop`");
+		expect(reviewer).toContain("`deslop`");
 		expect(reviewer).toContain("`github`");
 
 		const writerSkill = skills.find((name) => name !== "agent-code-reviewer") ?? "";
@@ -153,7 +153,7 @@ describe("retireAgentProfiles", () => {
 		const report = await retireAgentProfiles({ vettaHome, mutateScheduledTasks: tasks.mutate, log: quiet });
 
 		expect(tasks.read().map((entry) => [entry.id, entry.prompt, Object.hasOwn(entry, "agentProfileId")])).toEqual([
-			["daily-review", "/skill:agent-code-reviewer\nReview yesterday's merges.", false],
+			["daily-review", "@skill:agent-code-reviewer Review yesterday's merges.", false],
 			["plugin-bound", "Collect the release notes.", false],
 			["deleted-profile", "Summarize the inbox.", false],
 			["plain", "Back up the notes.", false],
@@ -201,7 +201,7 @@ describe("retireAgentProfiles", () => {
 		expect(await readFile(join(paths.skillsRoot, "agent-code-reviewer-2", "SKILL.md"), "utf8")).toContain(
 			"You review diffs line by line",
 		);
-		expect(tasks.read()[0]?.prompt).toBe("/skill:agent-code-reviewer-2\nReview yesterday's merges.");
+		expect(tasks.read()[0]?.prompt).toBe("@skill:agent-code-reviewer-2 Review yesterday's merges.");
 	});
 
 	it("converges when run again, including after a run that stopped before archiving", async () => {
@@ -288,7 +288,7 @@ describe("retiring a released installation, where profiles live in the Agent Tea
 
 		// Master and Developer were the user's; the Team-only copy and the plugin's Researcher are not converted.
 		expect([...(profiles?.skills ?? [])].sort()).toEqual(["agent-developer", "agent-master"]);
-		expect(tasks.read()[0]?.prompt).toBe("/skill:agent-developer\nShip the weekly build.");
+		expect(tasks.read()[0]?.prompt).toBe("@skill:agent-developer Ship the weekly build.");
 		const teamSkill = await readFile(join(teamPaths.skillsRoot, "team-dev", "SKILL.md"), "utf8");
 		expect(teamSkill).not.toContain("agentProfile");
 		expect(teamSkill).toContain("You are the production specialist.");

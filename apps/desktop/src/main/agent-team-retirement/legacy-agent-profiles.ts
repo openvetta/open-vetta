@@ -61,7 +61,7 @@ export function parseLegacyAgentProfile(
 export function agentPersona(profile: LegacyAgentProfile): string | undefined {
 	if (profile.systemPrompt) return profile.systemPrompt;
 	if (profile.blueprintId === DESIGNER_BLUEPRINT_ID) {
-		return `You are the Vetta Design designer. Use the \`${DESIGN_SKILL_NAME}\` skill (\`/skill:${DESIGN_SKILL_NAME}\`) for every design task and follow its core principles.`;
+		return `You are the Vetta Design designer. Use the \`${DESIGN_SKILL_NAME}\` skill for every design task and follow its core principles.`;
 	}
 	return retiredPresetPersona(profile.blueprintId);
 }

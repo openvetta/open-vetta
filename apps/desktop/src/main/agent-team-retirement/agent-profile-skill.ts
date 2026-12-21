@@ -45,7 +45,7 @@ export function renderAgentProfileSkill(name: string, profile: LegacyAgentProfil
 			"",
 		);
 		if (abilities.skills.length > 0) {
-			lines.push(`- Skills: ${abilities.skills.map((skill) => `\`/skill:${skill}\``).join(", ")}`);
+			lines.push(`- Skills: ${abilities.skills.map((skill) => `\`${skill}\``).join(", ")}`);
 		}
 		if (abilities.mcpServers.length > 0) {
 			lines.push(`- MCP servers: ${abilities.mcpServers.map((server) => `\`${server}\``).join(", ")}`);

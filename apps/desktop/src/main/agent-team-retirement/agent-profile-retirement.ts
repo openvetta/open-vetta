@@ -66,7 +66,7 @@ export function agentProfileRetirementPaths(vettaHome: string): AgentProfileReti
  *
  * 1. Each profile the user created becomes a skill in the user skill directory. Profiles a plugin or the host
  *    laid down are dropped with the plugin declaration that made them.
- * 2. A scheduled task bound to a converted profile gets `/skill:<name>` in front of its prompt; every binding is
+ * 2. A scheduled task bound to a converted profile gets `@skill:<name>` in front of its prompt; every binding is
  *    removed from the task.
  * 3. The library and the avatars move into `archive/agent-profiles/`; nothing reads them afterwards.
  *
@@ -160,8 +160,8 @@ function writeProfileSkill(profile: LegacyAgentProfile, paths: AgentProfileRetir
 }
 
 /**
- * Drops `agentProfileId` from every task. One bound to a converted profile starts with that skill instead, as
- * the scheduler's skill picker writes it. Returns how many tasks got a skill.
+ * Drops `agentProfileId` from every task. One bound to a converted profile starts with that skill instead, written
+ * as the leading skill token the scheduler form shows as a skill chip. Returns how many tasks got a skill.
  */
 export function unbindScheduledTasks(tasks: ScheduledTask[], skills: ReadonlyMap<string, string>): number {
 	let rewritten = 0;
@@ -170,7 +170,7 @@ export function unbindScheduledTasks(tasks: ScheduledTask[], skills: ReadonlyMap
 		const { agentProfileId, ...unbound } = task as ScheduledTask & { readonly agentProfileId?: unknown };
 		const skill = typeof agentProfileId === "string" ? skills.get(agentProfileId) : undefined;
 		if (skill) rewritten += 1;
-		tasks[index] = skill ? { ...unbound, prompt: `/skill:${skill}\n${unbound.prompt}` } : unbound;
+		tasks[index] = skill ? { ...unbound, prompt: `@skill:${skill} ${unbound.prompt}` } : unbound;
 	}
 	return rewritten;
 }
