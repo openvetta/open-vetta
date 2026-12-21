@@ -28,7 +28,6 @@ Coding Agent Extension 示例。扩展契约从 `@vetta/coding-agent` 导入。
 |-----------|-------------|
 | `hello.ts` | 最小自定义工具 |
 | `tool-override.ts` | 覆盖内置 `read`（日志/访问控制） |
-| `antigravity-image-gen.ts` | 通过 Google Antigravity 生成图片 |
 
 ### Commands & Host UI
 
@@ -80,7 +79,7 @@ Coding Agent Extension 示例。扩展契约从 `@vetta/coding-agent` 导入。
 
 | Extension | Description |
 |-----------|-------------|
-| `custom-provider-anthropic/` | 自定义 Anthropic provider |
+| `custom-provider-anthropic/` | 自定义 Anthropic provider（API Key） |
 | `custom-provider-gitlab-duo/` | GitLab Duo provider |
 | `custom-provider-qwen-cli/` | Qwen CLI OAuth provider |
 

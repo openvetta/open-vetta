@@ -179,7 +179,8 @@
 		"redactedTarget": "target address",
 		"httpError": "The API returned {{status}} {{statusText}}",
 		"noModels": "The API did not return a recognizable model list",
-		"fetchFailed": "Fetch failed: {{detail}}"
+		"fetchFailed": "Fetch failed: {{detail}}",
+		"subscriptionTokenUnsupported": "Provider \"{{provider}}\" uses an Anthropic subscription token (sk-ant-oat…). Vetta can't use subscription tokens; create an API key in the Anthropic Console and paste it here."
 	},
 	"skillImport": {
 		"emptyArchive": "The archive is empty or not a valid archive",

@@ -133,7 +133,7 @@ async function produceAnthropicStream(
 						hasImages: model.input.includes("image") && hasCopilotVisionInput(context.messages),
 					})
 				: buildOpenCodeHeaders(model, options?.sessionId, options?.headers);
-		const { client, isOAuthToken } = createAnthropicClient(
+		const client = createAnthropicClient(
 			model,
 			apiKey,
 			options?.interleavedThinking ?? true,
@@ -142,8 +142,8 @@ async function produceAnthropicStream(
 			options?.fetch,
 			options?.maxRetries,
 		);
-		const params = buildAnthropicParams(model, context, isOAuthToken, options);
-		const reducer = new AnthropicEventReducer(output, model, context, isOAuthToken, stream);
+		const params = buildAnthropicParams(model, context, options);
+		const reducer = new AnthropicEventReducer(output, model, context, stream);
 		const consume = async (requestParams: typeof params) => {
 			options?.onPayload?.(requestParams);
 			const response = client.messages.stream({ ...requestParams, stream: true }, { signal: options?.signal });

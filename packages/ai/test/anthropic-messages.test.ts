@@ -31,7 +31,6 @@ describe("Anthropic message conversion", () => {
 				},
 			],
 			{ ...model, input: ["text"] },
-			false,
 		);
 
 		expect(converted[0]).toMatchObject({
@@ -60,7 +59,7 @@ describe("Anthropic message conversion", () => {
 			},
 		];
 
-		const converted = convertMessages(messages, model, false);
+		const converted = convertMessages(messages, model);
 
 		expect(converted).toHaveLength(1);
 		expect(converted[0]).toMatchObject({
@@ -88,7 +87,6 @@ describe("Anthropic message conversion", () => {
 				},
 			],
 			{ ...model, input: ["text"] },
-			false,
 		);
 
 		expect(converted[0]).toMatchObject({
@@ -105,7 +103,7 @@ describe("Anthropic message conversion", () => {
 	});
 
 	it("adds cache control to the final string user message", () => {
-		const converted = convertMessages([{ role: "user", content: "Hello", timestamp: 1 }], model, false, {
+		const converted = convertMessages([{ role: "user", content: "Hello", timestamp: 1 }], model, {
 			type: "ephemeral",
 			ttl: "1h",
 		});
@@ -115,12 +113,11 @@ describe("Anthropic message conversion", () => {
 		]);
 	});
 
-	it("uses Claude Code tool casing only for OAuth requests", () => {
+	it("sends tool names verbatim without vendor renaming", () => {
 		const tools: Tool[] = [
 			{ name: "read", description: "Read a file", parameters: Type.Object({ path: Type.String() }) },
 		];
 
-		expect(convertTools(tools, true)[0]?.name).toBe("Read");
-		expect(convertTools(tools, false)[0]?.name).toBe("read");
+		expect(convertTools(tools)[0]?.name).toBe("read");
 	});
 });

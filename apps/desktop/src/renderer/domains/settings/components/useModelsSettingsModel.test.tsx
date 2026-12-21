@@ -372,4 +372,49 @@ describe("useModelsSettingsModel form sanitization and diagnostics", () => {
 		);
 		await waitFor(() => expect(result.current.providerErrors).toEqual({}));
 	});
+
+	it("blocks adding or updating an Anthropic provider with a subscription token", async () => {
+		const savedConfigs: unknown[] = [];
+		const set = vi.fn(async (next: unknown) => {
+			savedConfigs.push(next);
+		});
+		(window as unknown as { vetta: unknown }).vetta = {
+			models: {
+				set,
+				fetchProviderModels: vi.fn(async () => ({ models: FETCHED })),
+				probe: vi.fn(async () => ({ ok: true, message: "provider 可达（本地）" })),
+			},
+		};
+		const { showToast } = await import("@shared/store/toast-atoms");
+		const toasts: unknown[] = [];
+		vi.mocked(showToast).mockImplementation((toast) => {
+			toasts.push(toast);
+			return "toast-id";
+		});
+
+		const { result } = renderHook(() => useModelsSettingsModel());
+		act(() => {
+			result.current.setProviderForm({
+				name: "claude-sub",
+				baseUrl: "https://api.anthropic.com",
+				apiKey: "sk-ant-oat01-fake-token",
+				api: "anthropic-messages",
+				headers: "",
+				authHeader: false,
+			});
+		});
+
+		await act(async () => {
+			await result.current.onAddProvider();
+		});
+		expect(savedConfigs).toEqual([]);
+		expect(toasts).toEqual([{ variant: "error", message: "anthropicSubscriptionTokenUnsupported" }]);
+
+		toasts.length = 0;
+		await act(async () => {
+			await result.current.onUpdateProvider("local");
+		});
+		expect(savedConfigs).toEqual([]);
+		expect(toasts).toEqual([{ variant: "error", message: "anthropicSubscriptionTokenUnsupported" }]);
+	});
 });

@@ -3,7 +3,7 @@ import type { ImageContent, Message, Model, TextContent, ToolResultMessage } fro
 import { sanitizeSurrogates } from "../../utils/sanitize-unicode.js";
 import { transformMessages } from "../transform-messages.js";
 import type { AnthropicCacheControl } from "./cache.js";
-import { normalizeAnthropicToolCallId, toClaudeCodeName } from "./tools.js";
+import { normalizeAnthropicToolCallId } from "./tools.js";
 
 type CacheableContentBlock = ContentBlockParam & { cache_control?: AnthropicCacheControl };
 type AnthropicImageMediaType = "image/jpeg" | "image/png" | "image/gif" | "image/webp";
@@ -11,7 +11,6 @@ type AnthropicImageMediaType = "image/jpeg" | "image/png" | "image/gif" | "image
 export function convertMessages(
 	messages: Message[],
 	model: Model<"anthropic-messages">,
-	isOAuthToken: boolean,
 	cacheControl?: AnthropicCacheControl,
 ): MessageParam[] {
 	const params: MessageParam[] = [];
@@ -41,7 +40,7 @@ export function convertMessages(
 					blocks.push({
 						type: "tool_use",
 						id: block.id,
-						name: isOAuthToken ? toClaudeCodeName(block.name) : block.name,
+						name: block.name,
 						input: block.arguments ?? {},
 					});
 				}

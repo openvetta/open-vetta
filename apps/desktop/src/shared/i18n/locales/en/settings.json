@@ -1,5 +1,6 @@
 {
   "section_workspaces": "Workspaces",
+  "anthropicSubscriptionTokenUnsupported": "Vetta can't use Anthropic subscription tokens (sk-ant-oat…). Create an API key in the Anthropic Console and paste it here.",
   "tabSpaces": "Workspaces",
   "shortcutSpaceDesc": "Switch to a workspace by its position in the sidebar.",
   "shortcutSpace1Label": "Workspace 1",

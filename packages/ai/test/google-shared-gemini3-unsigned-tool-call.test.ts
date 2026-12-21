@@ -101,7 +101,7 @@ describe("google-shared convertMessages", () => {
 						},
 					],
 					api: "google-gemini-cli",
-					provider: "google-antigravity",
+					provider: "google-gemini-cli",
 					model: "claude-sonnet-4-20250514",
 					usage: {
 						input: 0,
@@ -232,7 +232,7 @@ describe("google-shared convertMessages", () => {
 					role: "assistant",
 					content: [{ type: "toolCall", id: "call-1", name: "team_list_members", arguments: {} }],
 					api: "google-gemini-cli",
-					provider: "google-antigravity",
+					provider: "google-gemini-cli",
 					model: "gemini-2.5-flash",
 					usage: {
 						input: 0,

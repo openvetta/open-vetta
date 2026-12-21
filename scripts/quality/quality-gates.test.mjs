@@ -281,6 +281,7 @@ describe("quick check selection", () => {
 			"private-keys",
 			"conflict-markers",
 			"package-boundaries",
+			"vendor-identity",
 			"session-event-tombstones",
 			"conversation-architecture",
 		]);

@@ -37,7 +37,6 @@ export type KnownProvider =
 	| "anthropic"
 	| "google"
 	| "google-gemini-cli"
-	| "google-antigravity"
 	| "google-vertex"
 	| "openai"
 	| "azure-openai-responses"

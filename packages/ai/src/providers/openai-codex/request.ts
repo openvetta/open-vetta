@@ -1,3 +1,4 @@
+import { getClientUserAgent } from "../../client-identity.js";
 import type { Context, FetchFunction, Model } from "../../types.js";
 import { toWebSocketUrl } from "../openai-responses/websocket.js";
 import { convertResponsesMessages, convertResponsesTools } from "../openai-responses-shared.js";
@@ -11,6 +12,7 @@ interface OperatingSystemInfo {
 }
 
 const DEFAULT_CODEX_BASE_URL = "https://chatgpt.com/backend-api";
+const CODEX_ORIGINATOR = "vetta";
 const JWT_CLAIM_PATH = "https://api.openai.com/auth";
 const BASE_DELAY_MS = 1000;
 const CODEX_TOOL_CALL_PROVIDERS = new Set(["openai", "openai-codex", "opencode"]);
@@ -64,11 +66,11 @@ export function buildCodexHeaders(
 	headers.set("Authorization", `Bearer ${token}`);
 	headers.set("chatgpt-account-id", accountId);
 	headers.set("OpenAI-Beta", "responses=experimental");
-	headers.set("originator", "pi");
-	const userAgent = operatingSystem
-		? `pi (${operatingSystem.platform()} ${operatingSystem.release()}; ${operatingSystem.arch()})`
-		: "pi (browser)";
-	headers.set("User-Agent", userAgent);
+	headers.set("originator", CODEX_ORIGINATOR);
+	const platform = operatingSystem
+		? ` (${operatingSystem.platform()} ${operatingSystem.release()}; ${operatingSystem.arch()})`
+		: " (browser)";
+	headers.set("User-Agent", `${getClientUserAgent()}${platform}`);
 	headers.set("accept", "text/event-stream");
 	headers.set("content-type", "application/json");
 	for (const [key, value] of Object.entries(additionalHeaders || {})) headers.set(key, value);

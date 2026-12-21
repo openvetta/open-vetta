@@ -179,7 +179,8 @@
 		"redactedTarget": "目标地址",
 		"httpError": "接口返回 {{status}} {{statusText}}",
 		"noModels": "接口未返回可识别的模型列表",
-		"fetchFailed": "拉取失败：{{detail}}"
+		"fetchFailed": "拉取失败：{{detail}}",
+		"subscriptionTokenUnsupported": "服务商「{{provider}}」填的是 Anthropic 订阅令牌（sk-ant-oat…）。Vetta 不能使用订阅令牌，请在 Anthropic Console 创建 API Key 后替换。"
 	},
 	"skillImport": {
 		"emptyArchive": "压缩包内容为空或格式无效",

@@ -49,10 +49,10 @@ describe("provider retry ownership", () => {
 		expect(createOpenAICompletionsClient(completionsModel, context, "key", undefined, undefined, 2).maxRetries).toBe(
 			2,
 		);
-		expect(createAnthropicClient(anthropicModel, "key", false).client.maxRetries).toBe(0);
-		expect(
-			createAnthropicClient(anthropicModel, "key", false, undefined, undefined, undefined, 2).client.maxRetries,
-		).toBe(2);
+		expect(createAnthropicClient(anthropicModel, "key", false).maxRetries).toBe(0);
+		expect(createAnthropicClient(anthropicModel, "key", false, undefined, undefined, undefined, 2).maxRetries).toBe(
+			2,
+		);
 		expect(createAzureOpenAIResponsesClient(azureResponsesModel, "key").maxRetries).toBe(0);
 		expect(createAzureOpenAIResponsesClient(azureResponsesModel, "key", { maxRetries: 2 }).maxRetries).toBe(2);
 

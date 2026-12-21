@@ -13,7 +13,6 @@ import type {
 	ToolCall,
 } from "../../types.js";
 import { parseStreamingJson, parseToolArgumentsStrict } from "../../utils/json-parse.js";
-import { fromClaudeCodeName } from "./tools.js";
 
 type StreamBlock = TextContent | ThinkingContent | (ToolCall & { partialJson: string });
 
@@ -35,7 +34,6 @@ export class AnthropicEventReducer {
 		private readonly output: AssistantMessage,
 		private readonly model: Model<"anthropic-messages">,
 		private readonly context: Context,
-		private readonly isOAuthToken: boolean,
 		private readonly stream: LanguageModelStream,
 	) {}
 
@@ -100,7 +98,7 @@ export class AnthropicEventReducer {
 			this.#fail("Received duplicate content_block_start", { protocolIndex: event.index });
 		}
 
-		const block = createStreamBlock(event.content_block, this.context, this.isOAuthToken);
+		const block = createStreamBlock(event.content_block, this.context);
 		if (!block) {
 			this.#activeBlocks.set(event.index, { protocolIndex: event.index });
 			return;
@@ -222,8 +220,7 @@ export class AnthropicEventReducer {
 
 function createStreamBlock(
 	contentBlock: Anthropic.Messages.RawContentBlockStartEvent["content_block"],
-	context: Context,
-	isOAuthToken: boolean,
+	_context: Context,
 ): StreamBlock | undefined {
 	if (contentBlock.type === "text") return { type: "text", text: contentBlock.text };
 	if (contentBlock.type === "thinking") {
@@ -237,7 +234,7 @@ function createStreamBlock(
 		return {
 			type: "toolCall",
 			id: contentBlock.id,
-			name: isOAuthToken ? fromClaudeCodeName(contentBlock.name, context.tools) : contentBlock.name,
+			name: contentBlock.name,
 			arguments: (contentBlock.input as Record<string, unknown>) ?? {},
 			partialJson: "",
 		};
