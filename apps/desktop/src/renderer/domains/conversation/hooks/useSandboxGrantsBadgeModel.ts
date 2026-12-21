@@ -1,7 +1,7 @@
 import type { RuntimeSandboxGrantInfo } from "@vetta/runtime-core";
 import type { SandboxGrantsBadgeViewLabels, SandboxGrantViewItem } from "@vetta-org/theme-ui/chat";
 import type { TFunction } from "i18next";
-import { type RefObject, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 const REFRESH_INTERVAL_MS = 4000;
@@ -44,8 +44,7 @@ export interface SandboxGrantsBadgeModel {
 	open: boolean;
 	grants: SandboxGrantViewItem[];
 	labels: SandboxGrantsBadgeViewLabels;
-	containerRef: RefObject<HTMLDivElement | null>;
-	onToggle: () => void;
+	onOpenChange: (open: boolean) => void;
 	onRevokeAll: () => void;
 	onRevoke: (grantId: string) => void;
 }
@@ -60,7 +59,6 @@ export function useSandboxGrantsBadgeModel(runtimeIds: readonly string[]): Sandb
 	const [grants, setGrants] = useState<ScopedGrant[]>([]);
 	const [open, setOpen] = useState(false);
 	const [now, setNow] = useState(() => Date.now());
-	const containerRef = useRef<HTMLDivElement>(null);
 
 	const refresh = useCallback(async () => {
 		if (runtimeIds.length === 0) {
@@ -98,13 +96,6 @@ export function useSandboxGrantsBadgeModel(runtimeIds: readonly string[]): Sandb
 	useEffect(() => {
 		if (!open) return;
 		void refresh();
-		const handler = (e: MouseEvent) => {
-			if (!containerRef.current) return;
-			if (containerRef.current.contains(e.target as Node)) return;
-			setOpen(false);
-		};
-		window.addEventListener("mousedown", handler);
-		return () => window.removeEventListener("mousedown", handler);
 	}, [open, refresh]);
 
 	const handleRevoke = useCallback(
@@ -132,6 +123,7 @@ export function useSandboxGrantsBadgeModel(runtimeIds: readonly string[]): Sandb
 					capabilityLabel: capabilityLabel(grant.capability, t),
 					toolName: grant.toolName,
 					grantRoot: grantScopeLabel(grant, t),
+					firstTarget: grant.firstTarget,
 					relativeTime: formatRelative(grant.createdAt, now),
 					absoluteTime: formatAbsolute(grant.createdAt),
 				})),
@@ -144,6 +136,11 @@ export function useSandboxGrantsBadgeModel(runtimeIds: readonly string[]): Sandb
 			title: t("sandboxGrantsBadge.title"),
 			revokeAll: t("sandboxGrantsBadge.revokeAll"),
 			revoke: t("sandboxGrantsBadge.revoke"),
+			close: t("sandboxGrantsBadge.close"),
+			scope: t("sandboxGrantsBadge.scope"),
+			firstTarget: t("sandboxGrantsBadge.firstTarget"),
+			grantedAt: t("sandboxGrantsBadge.grantedAt"),
+			stageDescription: t("sandboxGrantsBadge.stageDescription"),
 		}),
 		[t],
 	);
@@ -155,8 +152,7 @@ export function useSandboxGrantsBadgeModel(runtimeIds: readonly string[]): Sandb
 		open,
 		grants: sortedGrants,
 		labels,
-		containerRef,
-		onToggle: () => setOpen((v) => !v),
+		onOpenChange: setOpen,
 		onRevokeAll: () => void handleRevokeAll(),
 		onRevoke: (grantId) => void handleRevoke(grantId),
 	};

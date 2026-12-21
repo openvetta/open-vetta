@@ -1202,8 +1202,13 @@
 		"title": "Vetta 需要你的选择"
 	},
 	"sandboxGrantsBadge": {
+		"close": "关闭",
+		"firstTarget": "首次触发目标",
+		"grantedAt": "授权时间",
 		"revoke": "撤销",
 		"revokeAll": "全部撤销",
+		"scope": "授权范围",
+		"stageDescription": "这条授权在本会话内持续有效，撤销后相关操作会重新询问。",
 		"title": "本会话沙箱授权",
 		"tooltip": "本会话沙箱授权"
 	},

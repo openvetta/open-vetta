@@ -1203,8 +1203,13 @@
 		"title": "Vetta needs your choice"
 	},
 	"sandboxGrantsBadge": {
+		"close": "Close",
+		"firstTarget": "First triggered by",
+		"grantedAt": "Granted at",
 		"revoke": "Revoke",
 		"revokeAll": "Revoke all",
+		"scope": "Scope",
+		"stageDescription": "This grant stays active for the rest of the session. Once revoked, matching operations ask again.",
 		"title": "Sandbox grants for this session",
 		"tooltip": "Sandbox grants for this session"
 	},
