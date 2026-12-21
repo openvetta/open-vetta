@@ -251,7 +251,7 @@ export function createCodingAgentSessionContextAssembly(
 					resolveModel: (key) => resolveSwarmWorkerModel(modelRuntime, key),
 					deliverToCoordinator: (text) =>
 						options.resourceContext.deliverAsyncContext([
-							{ type: "swarm-delivery", content: [{ type: "text", text }], modelVisible: true, display: true },
+							{ type: "swarm-delivery", content: [{ type: "text", text }], modelVisible: true, display: false },
 						]),
 					abortCoordinator: () => options.resourceContext.abortCurrentRun(),
 					publishView: (view) => publishSwarmObservation(options, CODING_AGENT_SWARM_VIEW_OBSERVATION, view),

@@ -124,6 +124,21 @@ describe("a swarm in a coordinator session", () => {
 				expect(harness.views[index]).not.toEqual(harness.views[index - 1]);
 			}
 
+			// The workers' replies reached the coordinator's model, but the timeline shows none of them.
+			const coordinatorSaw = coordinatorCalls.map(({ context }) => contextText(context)).join("\n");
+			expect(coordinatorSaw).toContain("DONE-alpha");
+			expect(
+				harness.events.filter(
+					(event) => event.type === "conversation.context.appended" && event.contextType === "swarm-delivery",
+				),
+			).toEqual([]);
+			expect(
+				harness.session
+					.readHistory()
+					.filter((entry) => entry.type === "custom_marker" && entry.customType === "swarm-delivery")
+					.map((entry) => (entry.type === "custom_marker" ? (entry.displayText ?? null) : null)),
+			).not.toContainEqual(expect.stringContaining("DONE-"));
+
 			await harness.session.prompt("Thanks.");
 			const after = harness.calls.at(-1);
 			expect(after?.speaker.kind).toBe("coordinator");
