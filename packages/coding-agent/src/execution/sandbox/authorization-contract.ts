@@ -9,9 +9,12 @@ export const CODING_AGENT_SANDBOX_AUTHORIZATION_EXTENSION_ID = "coding-agent.san
 
 export type CodingAgentSandboxAuthorizationDecision = "deny" | "allow_once" | "allow_session";
 
-/** 子代理没有自己的界面，它的审批记在父会话名下；origin 注明实际申请的子代理。 */
+/**
+ * 子代理与蜂群工蜂都没有自己的界面，它们的审批记在父会话（协调者）名下；
+ * origin 注明实际申请的是哪个子代理或工蜂，taskName 是子代理的任务名或工蜂名。
+ */
 export interface CodingAgentSandboxAuthorizationOrigin {
-	readonly kind: "subagent";
+	readonly kind: "subagent" | "swarm-worker";
 	readonly sessionId: string;
 	readonly taskName: string;
 }

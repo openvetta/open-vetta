@@ -9,7 +9,7 @@ export interface SandboxGrantPrompt {
 	readonly message: string;
 }
 
-/** 权限抽屉里展示的标题与正文；子代理发起的请求先说明是谁在申请。 */
+/** 权限抽屉里展示的标题与正文；子代理或工蜂发起的请求先说明是谁在申请。 */
 export function formatSandboxGrantPrompt(
 	request: CodingAgentSandboxAuthorizationFunctionRequest,
 	t: TFunction<"chat">,
@@ -18,7 +18,10 @@ export function formatSandboxGrantPrompt(
 		? formatEscalationPrompt(request, t)
 		: { title: request.title, message: request.message };
 	if (!request.origin) return prompt;
-	const origin = t("sandboxPermission.fromSubagent", { taskName: request.origin.taskName });
+	const origin = t(
+		request.origin.kind === "swarm-worker" ? "sandboxPermission.fromSwarmWorker" : "sandboxPermission.fromSubagent",
+		{ taskName: request.origin.taskName },
+	);
 	return { title: prompt.title, message: `${origin}\n${prompt.message}` };
 }
 

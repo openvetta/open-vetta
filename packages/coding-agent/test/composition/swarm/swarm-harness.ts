@@ -5,6 +5,7 @@ import { join } from "node:path";
 import type { Api, Context, Message, Model } from "@vetta/ai";
 import { createPacedAssistantStream, type PacedAssistantTurn } from "@vetta/ai/testing";
 import type { RuntimeHostSession, SessionEvent } from "@vetta/runtime-core";
+import type { SessionExtensionFunctionSource } from "@vetta/runtime-core/session-extensions";
 import { WorkingCopyService } from "@vetta/runtime-node/working-copy";
 import type { Post } from "@vetta/runtime-swarm";
 import type {
@@ -97,6 +98,8 @@ export interface SwarmHarnessOptions {
 	>;
 	/** Agent profiles the host knows, by id. */
 	readonly agentProfiles?: Readonly<Record<string, CodingAgentSwarmAgentProfile>>;
+	/** The host's session functions, such as where sandbox approvals are shown. */
+	readonly sessionExtensionFunctions?: SessionExtensionFunctionSource;
 }
 
 export async function createSwarmHarness(options: SwarmHarnessOptions): Promise<SwarmHarness> {
@@ -178,6 +181,7 @@ export async function createSwarmHarness(options: SwarmHarnessOptions): Promise<
 		},
 		streamFn,
 		...(options.withoutHost ? {} : { swarmHost: host }),
+		...(options.sessionExtensionFunctions ? { sessionExtensionFunctions: options.sessionExtensionFunctions } : {}),
 	});
 
 	const views: (CodingAgentSwarmView | null)[] = [];

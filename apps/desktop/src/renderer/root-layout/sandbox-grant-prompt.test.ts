@@ -102,4 +102,18 @@ describe("sandbox grant prompt", () => {
 			/^Requested by subagent “worker 3”\nReason: Install/,
 		);
 	});
+
+	it("names the swarm worker that asked, as the coordinator's board does", () => {
+		const fromWorker = {
+			...NETWORK_REQUEST,
+			origin: { kind: "swarm-worker" as const, sessionId: "worker-session", taskName: "frontend" },
+		};
+
+		expect(formatSandboxGrantPrompt(fromWorker, i18n.getFixedT("en", "chat")).message).toMatch(
+			/^Requested by worker @frontend\nReason: Install/,
+		);
+		expect(formatSandboxGrantPrompt(fromWorker, i18n.getFixedT("zh", "chat")).message).toMatch(
+			/^工蜂 @frontend 发起的申请\n/,
+		);
+	});
 });

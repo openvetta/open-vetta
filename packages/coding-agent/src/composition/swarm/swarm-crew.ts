@@ -317,7 +317,7 @@ export class SwarmCrew {
 		};
 		return await openCodingAgentChildSession(parent, {
 			operation,
-			taskName: name,
+			requester: { kind: "swarm-worker", name },
 			sessionId: operation === "create" ? this.options.createId() : (snapshot?.id ?? this.options.createId()),
 			...(snapshot?.sessionFile ? { sessionFile: snapshot.sessionFile } : {}),
 			profile: swarmWorkerProfile(

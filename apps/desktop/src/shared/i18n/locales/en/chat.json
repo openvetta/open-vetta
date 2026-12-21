@@ -1212,6 +1212,7 @@
 		"command": "Command: {{command}}",
 		"directory": "Directory: {{cwd}}",
 		"fromSubagent": "Requested by subagent “{{taskName}}”",
+		"fromSwarmWorker": "Requested by worker @{{taskName}}",
 		"networkGrantScope": "All commands in this session",
 		"networkScope": "Only network access is opened; file restrictions stay. “Don't ask again this session” lets later commands in this session use the network.",
 		"networkTitle": "Let this command use the network?",

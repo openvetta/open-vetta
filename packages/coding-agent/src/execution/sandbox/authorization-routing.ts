@@ -2,12 +2,15 @@ import type { SessionExtensionFunctionSource } from "@vetta/runtime-core/session
 import {
 	CODING_AGENT_SANDBOX_AUTHORIZATION_FUNCTION,
 	type CodingAgentSandboxAuthorizationFunctionRequest,
+	type CodingAgentSandboxAuthorizationOrigin,
 } from "./authorization-contract.js";
 
 export interface CodingAgentSubagentSandboxAuthorizationRoute {
 	readonly parentSessionId: string;
 	readonly subagentSessionId: string;
 	readonly taskName: string;
+	/** Who the child is to the user; defaults to a subagent. */
+	readonly originKind?: CodingAgentSandboxAuthorizationOrigin["kind"];
 }
 
 /**
@@ -26,7 +29,11 @@ export function routeSubagentSandboxAuthorization(
 			const routed: CodingAgentSandboxAuthorizationFunctionRequest = {
 				...request,
 				sessionId: route.parentSessionId,
-				origin: { kind: "subagent", sessionId: route.subagentSessionId, taskName: route.taskName },
+				origin: {
+					kind: route.originKind ?? "subagent",
+					sessionId: route.subagentSessionId,
+					taskName: route.taskName,
+				},
 			};
 			return source.invoke(token, routed as unknown as typeof input, signal);
 		},

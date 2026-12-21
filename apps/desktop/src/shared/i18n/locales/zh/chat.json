@@ -1211,6 +1211,7 @@
 		"command": "命令：{{command}}",
 		"directory": "目录：{{cwd}}",
 		"fromSubagent": "子代理「{{taskName}}」发起的申请",
+		"fromSwarmWorker": "工蜂 @{{taskName}} 发起的申请",
 		"networkGrantScope": "本会话所有命令",
 		"networkScope": "只放开网络，文件限制不变。选「本会话不再询问」后，本会话之后的命令都可联网。",
 		"networkTitle": "允许这条命令联网？",
