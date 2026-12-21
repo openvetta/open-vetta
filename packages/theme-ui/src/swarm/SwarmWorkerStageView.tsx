@@ -71,7 +71,7 @@ export function SwarmWorkerStageView({
 					artwork={
 						<div
 							data-swarm-worker-record={worker.id}
-							className="flex h-[min(74vh,720px)] w-[min(760px,calc(100vw-64px))] min-w-0 flex-col bg-muted/50 dark:bg-white/[0.04]"
+							className="flex h-[min(74vh,720px)] w-[min(760px,calc(100vw-64px))] min-w-0 flex-col overflow-hidden rounded-2xl bg-muted/50 p-3 dark:bg-white/[0.04]"
 						>
 							{transcript}
 						</div>
