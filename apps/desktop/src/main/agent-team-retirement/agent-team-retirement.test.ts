@@ -3,11 +3,13 @@ import { mkdir, mkdtemp, readdir, readFile, rename, rm, stat, writeFile } from "
 import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { codingAgentSessionShardPath } from "@vetta/coding-agent/bootstrap";
+import { swarmSkillColorForName } from "@vetta/coding-agent/resources";
 import {
 	FileConversationRuntimeSessionCatalog,
 	FileConversationRuntimeSessionFileHistoryReader,
 } from "@vetta/runtime-node/conversation";
 import { afterEach, describe, expect, it } from "vitest";
+import { parseSkillFile } from "../skills/swarm-skill-document.js";
 import { retireAgentTeams } from "./agent-team-retirement.js";
 import { takeAgentTeamRetirementNotice } from "./agent-team-retirement-report.js";
 import { type LegacyAgentTeamFixture, writeLegacyAgentTeamFixture } from "./legacy-agent-team-fixture.testing.js";
@@ -155,6 +157,10 @@ describe("retireAgentTeams", () => {
 		expect(dev).toContain("You are the production specialist.");
 		expect(dev).toContain("You red-team every change before it ships.");
 		expect(dev).not.toContain("agentProfile");
+		// A Team is a way to run a swarm: the user starts it with `/`, the model never picks it on its own.
+		const parsed = parseSkillFile(dev, "team-dev-2");
+		expect(parsed.swarmColor).toBe(swarmSkillColorForName("team-dev-2"));
+		expect(parsed.frontmatter["disable-model-invocation"]).toBe(true);
 
 		const skills = (await readdir(paths.skillsRoot)).sort();
 		expect(skills).toHaveLength(3);

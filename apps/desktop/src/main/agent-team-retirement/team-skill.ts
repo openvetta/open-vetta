@@ -1,3 +1,4 @@
+import { SWARM_SKILL_METADATA_KEY, swarmSkillColorForName } from "@vetta/coding-agent/resources";
 import { convertedSkillBaseName, indent, singleLine, truncate, yamlString } from "./converted-skill.js";
 import { agentPersona, type LegacyAgentProfile } from "./legacy-agent-profiles.js";
 import type { LegacyTeamDefinition, LegacyTeamMember } from "./legacy-agent-team-sources.js";
@@ -13,9 +14,9 @@ export function teamSkillBaseName(team: Pick<LegacyTeamDefinition, "id" | "name"
 }
 
 /**
- * Renders a Team as a skill the coordinator of a swarm can follow: the roles with their personas, each
- * member's brief from the Team (ADR-0109), and the lead's process. The coordinator takes the lead's role;
- * every other member becomes a worker.
+ * Renders a Team as a swarm skill (docs/swarm/swarm-skills.md) the coordinator follows: the roles with their
+ * personas, each member's brief from the Team (ADR-0109), and the lead's process. The coordinator takes the
+ * lead's role; every other member becomes a worker. Only the user starts it with `/`, as every swarm skill.
  */
 export function renderTeamSkill(
 	name: string,
@@ -35,6 +36,9 @@ export function renderTeamSkill(
 		`alias: ${yamlString(team.name)}`,
 		`description: ${yamlString(description)}`,
 		`${RETIRED_TEAM_SKILL_MARKER}: ${yamlString(team.id)}`,
+		"disable-model-invocation: true",
+		"metadata:",
+		`  ${SWARM_SKILL_METADATA_KEY}: "${swarmSkillColorForName(name)}"`,
 		"---",
 		"",
 		`# ${team.name}`,
