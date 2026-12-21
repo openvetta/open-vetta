@@ -1030,22 +1030,6 @@
 			"close": "Close",
 			"description": "Pick the project folder this session works in. If it isn't listed, create a new project or open a folder from your computer."
 		},
-		"agentSelector": {
-			"clear": "No agent",
-			"searchPlaceholder": "Search teams and agents",
-			"empty": "No matching teams or agents",
-			"loading": "Loading…",
-			"error": "Failed to load the list",
-			"invalid": "This team is no longer available. Choose another team.",
-			"agentInvalid": "This agent is no longer available. Choose another one.",
-			"retry": "Retry",
-			"memberCount": "{{count}} members",
-			"groupAgents": "Agents",
-			"pick": "Switch agent",
-			"pickTitle": "Pick a team or a single agent for this task",
-			"switchTitle": "Switch the team or agent for this session",
-			"close": "Close"
-		},
 		"worktree": {
 			"triggerTitle": "Choose the branch and directory this session runs in",
 			"description": "Stay in the project directory, or let the session work in its own worktree so changes don't collide.",

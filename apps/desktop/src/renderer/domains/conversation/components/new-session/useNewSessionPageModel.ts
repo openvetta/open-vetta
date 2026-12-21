@@ -32,10 +32,9 @@ import {
 } from "@shared/store/atoms";
 import { projectsAtom } from "@shared/store/project-atoms";
 import { selectedSpaceAtom } from "@shared/store/spaces";
-import { useNavigate, useSearch } from "@tanstack/react-router";
+import { useSearch } from "@tanstack/react-router";
 import { isSshProjectUri } from "@vetta/ssh-transport/project-uri";
 import type { ConversationScenario } from "@vetta-org/plugin-sdk";
-import type { NewSessionHeroIdentity } from "@vetta-org/theme-ui";
 import { useAtomValue, useSetAtom } from "jotai";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -46,13 +45,11 @@ import { PANEL_SHIFT_MIN_ITEMS } from "./constants";
 import { prepareProjectCwd } from "./project-selector/prepare-project-cwd";
 import type { ProjectOption, ProjectSelection } from "./project-selector/project-selection";
 import { useNewSessionProjectSelection } from "./project-selector/useNewSessionProjectSelection";
-import { type NewSessionTargetKey, parseAgentTargetKey, parseNewSessionTarget } from "./target";
 import { useNewSessionActivityPanel } from "./useNewSessionActivityPanel";
 import { type NewSessionContextBlockModel, useNewSessionContextBlock } from "./useNewSessionContextBlock";
 import { useNewSessionHeroEntry } from "./useNewSessionHeroEntry";
 import { useNewSessionModelDefault } from "./useNewSessionModelDefault";
 import { useNewSessionSend } from "./useNewSessionSend";
-import { useNewSessionTargetIdentity } from "./useNewSessionTargetIdentity";
 import { useShortViewport } from "./useShortViewport";
 import { type NewSessionWorktreeModel, useNewSessionWorktree } from "./worktree/useNewSessionWorktree";
 
@@ -76,8 +73,6 @@ interface NewSessionPageModel {
 	 * currentScenarioAtom（它恒为 conversation，会把项目会话专属的插件 tab 全部过滤掉）。
 	 */
 	activityPanelScenario: ConversationScenario;
-	/** 选中的智能体身份；null 时 hero 展示问候语。 */
-	heroIdentity: NewSessionHeroIdentity | null;
 	isShort: boolean;
 	mounted: boolean;
 	onAbort: () => Promise<void>;
@@ -86,7 +81,6 @@ interface NewSessionPageModel {
 	onStartGoal: ReturnType<typeof useNewSessionSend>["startGoal"];
 	onSelectPendingProject: (name: string) => void;
 	onSelectProject: (cwd: string | null) => void;
-	onSelectTarget: (targetKey: NewSessionTargetKey | null) => void;
 	onToggleActivity: () => void;
 	onTogglePin: () => Promise<void>;
 	/** 待创建项目正在落盘：发送按钮与项目选择器都进入准备态。 */
@@ -94,9 +88,7 @@ interface NewSessionPageModel {
 	projectOptions: readonly ProjectOption[];
 	projectSelection: ProjectSelection;
 	projectTakenNames: readonly string[];
-	/** 选中的智能体（`agent:`）；未选即普通对话。 */
-	targetKey: NewSessionTargetKey | null;
-	/** 插件上下文区：由选中的目标或输入框里提到的能力唤起。 */
+	/** 插件上下文区：由输入框里提到的能力唤起。 */
 	contextBlock: NewSessionContextBlockModel;
 	/** 分支 chip：本机 Git 项目里选会话在项目目录还是 worktree 里运行（ADR-0172）。 */
 	worktree: NewSessionWorktreeModel;
@@ -108,19 +100,11 @@ interface NewSessionPageModel {
 
 export function useNewSessionPageModel(): NewSessionPageModel {
 	const { t } = useTranslation(["common", "chat"]);
-	const search = useSearch({ strict: false }) as { cwd?: string; target?: string };
-	const navigate = useNavigate();
+	const search = useSearch({ strict: false }) as { cwd?: string };
 	const defaultConversationCwd = useAtomValue(defaultConversationCwdAtom);
 	const decodedCwd = search.cwd ? decodeURIComponent(search.cwd) : defaultConversationCwd;
 	const spaceId = useAtomValue(selectedSpaceAtom);
 	const draftKey = newSessionInputDraftKey(decodedCwd, spaceId);
-	const initialTargetKey = parseNewSessionTarget(search.target);
-	const [targetKey, setTargetKey] = useState<NewSessionTargetKey | null>(initialTargetKey);
-	useEffect(() => {
-		setTargetKey(initialTargetKey);
-	}, [initialTargetKey]);
-	// 智能体走的是普通会话链路，只在创建时多带一个身份。
-	const selectedAgentProfileId = parseAgentTargetKey(targetKey);
 	// 项目选择器只覆盖页面本地上下文，不切路由：草稿按 `new:${routeCwd}` 隔离，
 	// 换项目若走路由就会把用户已经打好的正文换走。
 	const projectSelection = useNewSessionProjectSelection(decodedCwd);
@@ -218,22 +202,8 @@ export function useNewSessionPageModel(): NewSessionPageModel {
 		prepareWorktree: worktree.prepare,
 		openSession,
 		sendMessage,
-		...(selectedAgentProfileId ? { agentProfileId: selectedAgentProfileId } : {}),
 	});
-	const handleSelectTarget = useCallback(
-		(next: NewSessionTargetKey | null) => {
-			setTargetKey(next);
-			// Keep the selected agent in the URL so a reload preserves intent.
-			void navigate({
-				to: "/new-session",
-				search: { ...(search.cwd ? { cwd: search.cwd } : {}), ...(next ? { target: next } : {}) },
-				replace: true,
-			});
-		},
-		[navigate, search.cwd],
-	);
-	const heroIdentity = useNewSessionTargetIdentity(targetKey);
-	const contextBlock = useNewSessionContextBlock({ targetKey, cwd: contextCwd });
+	const contextBlock = useNewSessionContextBlock({ cwd: contextCwd });
 	const isShort = useShortViewport();
 	// 不带过滤词：要的是面板刚展开时那份完整列表的条目数，不能随用户打字过滤而抖。
 	// 数据与命令区共用模块级缓存（InputBar 里的 CommandPanel 挂载即预取），命中即立即可用。
@@ -251,8 +221,6 @@ export function useNewSessionPageModel(): NewSessionPageModel {
 	useLayoutEffect(() => {
 		// 离开上一个会话：拆掉旧订阅并作废在途水合，旧会话后续的事件不能写回新页面。
 		releaseActiveSessionStream();
-		// 会话对象只是发送路由，不改变当前新会话的草稿身份。这样在普通
-		// 对话与智能体之间切换时，用户正在编辑的正文和附件保持可见。
 		switchSessionInputDraftScope(draftKey);
 		setPromptAttachment(null);
 		// 旧 attachedImages 链路兜底清空（正文 token 已由草稿文本恢复）。
@@ -329,7 +297,6 @@ export function useNewSessionPageModel(): NewSessionPageModel {
 		activityPanelCwd: projectSelection.activityPanelCwd,
 		activityPanelScenario,
 		greetingTitle,
-		heroIdentity,
 		isShort,
 		mounted,
 		onAbort: abortMessage,
@@ -338,14 +305,12 @@ export function useNewSessionPageModel(): NewSessionPageModel {
 		onSelectProject: projectSelection.selectProject,
 		onSend: newSessionSend.send,
 		onStartGoal: newSessionSend.startGoal,
-		onSelectTarget: handleSelectTarget,
 		onToggleActivity: handleToggleActivity,
 		onTogglePin: handleTogglePin,
 		preparingProject,
 		projectOptions: projectSelection.options,
 		projectSelection: projectSelection.selection,
 		projectTakenNames: projectSelection.takenNames,
-		targetKey,
 		worktree,
 		panelTitle: activityOpen ? t("chat:chatView.panelButton.open") : t("chat:chatView.panelButton.closed"),
 		pinTitle: pinned ? t("chat:chatView.pinButton.pinned") : t("chat:chatView.pinButton.unpinned"),

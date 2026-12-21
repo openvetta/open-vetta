@@ -185,7 +185,6 @@ const newSessionRoute = createRoute({
 	path: "/new-session",
 	validateSearch: (search: Record<string, unknown>) => ({
 		...(typeof search.cwd === "string" ? { cwd: search.cwd } : {}),
-		...(typeof search.target === "string" ? { target: search.target } : {}),
 	}),
 	component: NewSessionPage,
 });

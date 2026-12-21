@@ -31,12 +31,8 @@ function assertNotAborted(signal: AbortSignal): void {
 	}
 }
 
-/** 定时任务的能力接口不含 Claw 发送与智能体设置，只在桌面自动化页配置。 */
-function schedulerTaskForCapability({
-	notifyClaw: _notifyClaw,
-	agentProfileId: _agentProfileId,
-	...task
-}: ScheduledTask) {
+/** 定时任务的能力接口不含 Claw 发送，只在桌面自动化页配置。 */
+function schedulerTaskForCapability({ notifyClaw: _notifyClaw, ...task }: ScheduledTask) {
 	return task;
 }
 

@@ -1,4 +1,3 @@
-import type { ConversationParticipantViewModel } from "@shared/conversation";
 import type { ChatAgentMessageViewModel } from "@shared/store/atoms";
 import type { Usage } from "@vetta/ai/protocol";
 import { StreamingIndicator as ThemeStreamingIndicator } from "@vetta-org/theme-ui/chat/AssistantMessageView";
@@ -20,7 +19,6 @@ interface AssistantMessageProps {
 	isTailMessage: boolean;
 	message: ChatAgentMessageViewModel;
 	pendingLabel?: string;
-	participant?: ConversationParticipantViewModel;
 	sessionUsages?: readonly Usage[];
 }
 
@@ -34,7 +32,6 @@ export const AssistantMessage = memo(function AssistantMessage({
 	isStreaming,
 	pendingLabel,
 	exportMode = false,
-	participant,
 	sessionUsages,
 }: AssistantMessageProps) {
 	return (
@@ -45,7 +42,6 @@ export const AssistantMessage = memo(function AssistantMessage({
 				isStreaming,
 				exportMode,
 				...(pendingLabel ? { pendingLabel } : {}),
-				...(participant ? { participant } : {}),
 				...(sessionUsages ? { sessionUsages } : {}),
 			}}
 		>

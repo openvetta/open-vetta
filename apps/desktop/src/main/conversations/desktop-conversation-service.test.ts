@@ -3,12 +3,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type RuntimeHost, runtimeError } from "@vetta/runtime-core";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { AgentProfile } from "../../shared/agent-profiles.js";
-import { resolveAgentProfile } from "../agent-profiles/agent-profile-resolution.js";
-import type { AgentProfileStore } from "../agent-profiles/agent-profile-store.js";
 import { onConversationListChanged } from "./conversation-list-events.js";
 import { type DesktopConversationError, DesktopConversationService } from "./desktop-conversation-service.js";
-import { readSessionAgentBinding, recordSessionAgentBinding } from "./session-agent-binding-store.js";
 import { readSessionSwarm } from "./session-swarm-store.js";
 
 const experimental = vi.hoisted((): { swarm?: boolean } => ({}));
@@ -58,16 +54,6 @@ vi.mock("../sandbox/capability.js", () => ({
 }));
 
 const temporaryRoots: string[] = [];
-
-/** The profile library the service reads, resolved the way the store resolves it. */
-function profilesOf(profiles: readonly AgentProfile[]): Pick<AgentProfileStore, "resolve"> {
-	return {
-		resolve: async (id) => {
-			const profile = profiles.find((candidate) => candidate.id === id);
-			return profile ? resolveAgentProfile(profile) : undefined;
-		},
-	};
-}
 
 function deferred<T>(): { promise: Promise<T>; resolve: (value: T) => void } {
 	let resolvePromise: ((value: T) => void) | undefined;
@@ -392,22 +378,7 @@ describe("DesktopConversationService session access", () => {
 	});
 });
 
-describe("DesktopConversationService agent binding", () => {
-	function createProfile(): AgentProfile {
-		return {
-			id: "agent-1",
-			revision: 1,
-			name: "Reviewer",
-			description: "reviews code",
-			mentionHandle: "reviewer",
-			blueprintId: "blueprint-1",
-			systemPrompt: "You review code.",
-			abilities: { selectionMode: "custom", skills: ["review"], mcpServers: [], plugins: [] },
-			createdAt: 0,
-			updatedAt: 0,
-		};
-	}
-
+describe("DesktopConversationService session identity", () => {
 	function createRuntime(sessionPath: string): RuntimeHost {
 		return {
 			createSession: vi.fn(async () => ({ sessionId: "session-1" })),
@@ -415,31 +386,6 @@ describe("DesktopConversationService agent binding", () => {
 			subscribe: vi.fn(() => () => undefined),
 		} as unknown as RuntimeHost;
 	}
-
-	it("binds a new session to the selected Agent and reports it back", async () => {
-		const cwd = await createTemporaryRoot();
-		const sessionPath = join(cwd, "session-1.conversation.jsonl");
-		const runtime = createRuntime(sessionPath);
-		const service = new DesktopConversationService(runtime, undefined, profilesOf([createProfile()]));
-
-		const session = await service.createSession({ cwd, agentProfileId: "agent-1" }, "other", "interactive");
-
-		expect(session.agentProfileId).toBe("agent-1");
-		expect(await readSessionAgentBinding(sessionPath)).toBe("agent-1");
-	});
-
-	it("rejects a new session whose Agent was deleted while the picker was stale", async () => {
-		const cwd = await createTemporaryRoot();
-		const runtime = createRuntime(join(cwd, "session-1.conversation.jsonl"));
-		const service = new DesktopConversationService(runtime, undefined, profilesOf([]));
-
-		const error = await service
-			.createSession({ cwd, agentProfileId: "agent-1" }, "other", "interactive")
-			.catch((reason: unknown) => reason);
-
-		expect(error).toMatchObject<Partial<DesktopConversationError>>({ code: "AGENT_PROFILE_UNAVAILABLE" });
-		expect(runtime.createSession).not.toHaveBeenCalled();
-	});
 
 	it("offers the swarm to new interactive sessions unless the user turned it off, and fixes it per session", async () => {
 		const cwd = await createTemporaryRoot();
@@ -477,19 +423,31 @@ describe("DesktopConversationService agent binding", () => {
 		}
 	});
 
-	it("reopens a session bound to a deleted Agent as a plain conversation instead of failing", async () => {
+	it("reopens a session started as an agent as a plain conversation after agent profiles were retired", async () => {
 		const cwd = await createTemporaryRoot();
 		const sessionPath = join(cwd, "session-1.conversation.jsonl");
 		await writeFile(sessionPath, "{}\n", "utf8");
-		await recordSessionAgentBinding(sessionPath, "agent-1");
+		// What the retired binding store left next to the session: nothing reads it any more.
+		await writeFile(
+			join(cwd, "agent-bindings.json"),
+			JSON.stringify({ "session-1.conversation": "agent-1" }),
+			"utf8",
+		);
 		const runtime = createRuntime(sessionPath);
-		const service = new DesktopConversationService(runtime, undefined, profilesOf([]));
+		const service = new DesktopConversationService(runtime);
 
-		// 绑定过已删 Agent 的历史会话若在这里报错，用户连聊天记录都读不回来。
 		const session = await service.createSession({ cwd, sessionPath }, "other", "interactive");
 
-		expect(session.agentProfileId).toBeUndefined();
-		expect(runtime.createSession).toHaveBeenCalledOnce();
+		expect(session).toEqual({
+			sessionId: "session-1",
+			sessionPath,
+			cwd,
+			listCwd: cwd,
+			source: "interactive",
+		});
+		const created = vi.mocked(runtime.createSession).mock.calls[0]?.[0];
+		expect(created?.agent?.sessionConfiguration).not.toHaveProperty("systemPromptVolatileAddon");
+		expect(created?.agent?.sessionConfiguration).not.toHaveProperty("agentConfiguration");
 	});
 });
 

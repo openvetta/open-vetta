@@ -86,12 +86,6 @@ export interface DesktopCodingAgentSessionConfig extends SessionConfig {
 	readonly scenario?: ConversationScenario;
 	readonly agentMode?: AgentMode;
 	/**
-	 * 本会话绑定的 Agent Profile 身份。刻意只传身份不传能力：人格与
-	 * 技能 / MCP / 插件白名单一律由主进程查表折算，渲染层无从自述能力。
-	 * 恢复既有会话不必传，主进程从会话目录旁挂的绑定记录读回。
-	 */
-	readonly agentProfileId?: string;
-	/**
 	 * 新会话在这个 worktree 里运行（ADR-0172）。会话仍归 `cwd` 这个项目，运行目录是 worktree
 	 * 里与项目对应的目录。恢复既有会话不必传，运行目录从会话文件头读回。
 	 */
@@ -161,7 +155,7 @@ export interface DesktopSessionApi {
 		config: DesktopCodingAgentSessionConfig | undefined,
 		kind: DesktopSessionKind,
 		traceContext?: DesktopSessionTraceContext,
-	): Promise<{ sessionId: string; sessionPath: string; cwd?: string; agentProfileId?: string }>;
+	): Promise<{ sessionId: string; sessionPath: string; cwd?: string }>;
 	listProjects(): Promise<ProjectInfo[]>;
 	listSessions(cwd: string): Promise<DesktopSessionHistoryInfo[]>;
 	searchSessions(

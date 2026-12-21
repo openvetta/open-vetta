@@ -77,7 +77,6 @@ function model(items: readonly ChatConversationItem[] = messages): MessageListMo
 			initialTopMostItemIndex: 0,
 		} as never,
 		tailMessageId: items.at(-1)?.id ?? null,
-		participantsById: new Map(),
 		participants: [],
 		feedKey: "conversation-1",
 		deferredContentReady: true,

@@ -22,7 +22,6 @@ export interface MessageItemProps {
 	message: ChatConversationItem;
 	onAbortEdit?: () => void;
 	pendingLabel?: string;
-	participant?: ConversationParticipantViewModel;
 	participants?: readonly ConversationParticipantViewModel[];
 	sessionUsages?: readonly Usage[];
 }
@@ -33,7 +32,6 @@ export const MessageItem = memo(function MessageItem({
 	isTailMessage,
 	isStreaming,
 	pendingLabel,
-	participant,
 	participants,
 	sessionUsages,
 	exportMode = false,
@@ -51,7 +49,6 @@ export const MessageItem = memo(function MessageItem({
 			isStreaming={isStreaming}
 			pendingLabel={pendingLabel}
 			exportMode={exportMode}
-			participant={participant}
 			sessionUsages={sessionUsages}
 		/>
 	);
@@ -66,7 +63,6 @@ export const ExportMessageList = forwardRef<
 >(
 	function ExportMessageList({ messages, participants = [] }, ref) {
 		const tailMessageId = messages.at(-1)?.id ?? null;
-		const participantsById = new Map(participants.map((participant) => [participant.id, participant]));
 		return (
 			<ExportMessageListView listRef={ref}>
 				{messages.map((message) => (
@@ -76,7 +72,6 @@ export const ExportMessageList = forwardRef<
 							isTailMessage={message.id === tailMessageId}
 							isStreaming={false}
 							exportMode
-							participant={message.kind === "agent" ? participantsById.get(message.authorId) : undefined}
 							participants={participants}
 						/>
 					</div>

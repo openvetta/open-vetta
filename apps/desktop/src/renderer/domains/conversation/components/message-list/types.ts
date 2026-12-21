@@ -22,7 +22,6 @@ export interface MessageListModel {
 	replySegments: ReadonlyMap<string, ReplySegment>;
 	scroll: MessageListScrollModel;
 	tailMessageId: string | null;
-	participantsById: ReadonlyMap<string, ConversationParticipantViewModel>;
 	participants: readonly ConversationParticipantViewModel[];
 }
 

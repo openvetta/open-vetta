@@ -114,7 +114,6 @@ export interface ConversationParticipantViewModel {
 	/** Optional persisted mention handle used by Team user-message tokens. */
 	readonly handle?: string;
 	readonly avatar?: string;
-	readonly blueprintId?: string;
 }
 
 export type ConversationFeedItemViewModel<EventViewModel> =

@@ -94,10 +94,6 @@ vi.mock("./useNewSessionSend", () => ({
 	useNewSessionSend: () => ({ send: async () => undefined, startGoal: async () => null }),
 }));
 
-vi.mock("./useNewSessionTargetIdentity", () => ({
-	useNewSessionTargetIdentity: () => null,
-}));
-
 vi.mock("./worktree/useNewSessionWorktree", () => ({
 	useNewSessionWorktree: () => ({
 		choice: { kind: "project" },

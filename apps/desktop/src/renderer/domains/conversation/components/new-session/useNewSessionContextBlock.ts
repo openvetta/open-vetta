@@ -1,4 +1,3 @@
-import { useAgentProfiles } from "@shared/agent-teams/agent-profile-directory";
 import { deriveSkillNames, parseInputSegments } from "@shared/lib/input-tokens";
 import { inputValueAtom, promptAttachmentAtom } from "@shared/store/atoms";
 import { pluginNewSessionContextsAtom } from "@shared/store/plugin-atoms";
@@ -8,7 +7,6 @@ import type { ReactNode } from "react";
 import { useCallback, useMemo } from "react";
 import { focusInputEditor, insertPlainText, prependPlainText } from "../input-bar/editor/inputEditorHandle";
 import { type ActiveNewSessionContext, resolveNewSessionContexts } from "./new-session-context-activation";
-import { parseAgentTargetKey } from "./target";
 
 export interface NewSessionContextBlockModel {
 	readonly contexts: readonly ActiveNewSessionContext[];
@@ -16,7 +14,6 @@ export interface NewSessionContextBlockModel {
 }
 
 export interface UseNewSessionContextBlockInput {
-	readonly targetKey: string | null;
 	readonly cwd: string | null;
 }
 
@@ -28,38 +25,26 @@ export interface UseNewSessionContextBlockInput {
  */
 export function useNewSessionContextBlock(input: UseNewSessionContextBlockInput): NewSessionContextBlockModel {
 	const contributions = useAtomValue(pluginNewSessionContextsAtom);
-	const profiles = useAgentProfiles();
 	const draft = useAtomValue(inputValueAtom);
 	const setPromptAttachment = useSetAtom(promptAttachmentAtom);
 
 	const { skills, mcpServers } = useMemo(() => parseMentionedAbilities(draft), [draft]);
 
-	const targetAgent = useMemo(() => {
-		const agentId = parseAgentTargetKey(input.targetKey);
-		return agentId ? profiles?.find((agent) => agent.id === agentId) : undefined;
-	}, [profiles, input.targetKey]);
-
 	const contexts = useMemo(
 		() =>
 			resolveNewSessionContexts({
 				contributions,
-				...(targetAgent ? { targetAgent } : {}),
 				mentionedSkills: skills,
 				mentionedMcpServers: mcpServers,
 			}),
-		[contributions, targetAgent, skills, mcpServers],
+		[contributions, skills, mcpServers],
 	);
 
 	const renderContext = useCallback(
 		(active: ActiveNewSessionContext): ReactNode => {
 			const context: PluginNewSessionContext = {
-				target: targetAgent
-					? {
-							kind: "agent",
-							id: targetAgent.id,
-							...(active.targetContributedId ? { contributedId: active.targetContributedId } : {}),
-						}
-					: null,
+				// 新会话页已没有可选的对话目标，恒为 null；字段留在插件合同里供旧插件解构。
+				target: null,
 				mentionedAbilities: { skills: active.mentionedSkills, mcpServers: active.mentionedMcpServers },
 				// 未授予 conversation.draft.read 就拿不到草稿，而不是拿到一份删节版。
 				draft: active.contribution.canReadDraft ? draft : "",
@@ -83,7 +68,7 @@ export function useNewSessionContextBlock(input: UseNewSessionContextBlockInput)
 			};
 			return active.contribution.render(context);
 		},
-		[targetAgent, draft, input.cwd, setPromptAttachment],
+		[draft, input.cwd, setPromptAttachment],
 	);
 
 	return { contexts, renderContext };

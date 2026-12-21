@@ -20,8 +20,6 @@ import {
 import { resolveProjectExecutionMode, sanitizeRuntimeErrorMessage } from "@vetta/runtime-desktop";
 import { isSshProjectUri, normalizeProjectCwd } from "@vetta/ssh-transport";
 import { type DesktopSessionHistoryInfo, UNAVAILABLE_RUNTIME_SESSION_ACCESS } from "../../shared/session-access.js";
-import type { ResolvedAgentProfile } from "../agent-profiles/agent-profile-resolution.js";
-import { type AgentProfileStore, agentProfileStore } from "../agent-profiles/agent-profile-store.js";
 import { whenLegacyAgentDataRetired } from "../agent-team-retirement/agent-team-retirement-startup.js";
 import { monitorRuntimeSession } from "../app-monitor/app-monitor-service.js";
 import { allowProjectRoot, readDesktopConfig } from "../ipc/fs.js";
@@ -37,7 +35,6 @@ import {
 	type DesktopSessionKind,
 	resolveDesktopSessionConfig,
 } from "./resolve-session-config.js";
-import { readSessionAgentBinding, recordSessionAgentBinding } from "./session-agent-binding-store.js";
 import { recordSessionAgentMode } from "./session-agent-mode-store.js";
 import { DesktopSessionCreationTrace } from "./session-creation-trace.js";
 import {
@@ -60,8 +57,6 @@ export type DesktopConversationErrorCode =
 	| "TURN_TIMEOUT"
 	| "TURN_ABORTED"
 	| "TURN_FAILED"
-	/** 新建会话时指定的 Agent 已不存在（列表过期或并发删除）；恢复既有会话不会报这个，见 createSession。 */
-	| "AGENT_PROFILE_UNAVAILABLE"
 	| "SANDBOX_UNAVAILABLE";
 
 export class DesktopConversationError extends Error {
@@ -81,8 +76,6 @@ export interface DesktopConversationSession {
 	cwd: string;
 	listCwd: string;
 	source: DesktopConversationSource;
-	/** 生效的 Agent 绑定；渲染层据此展示回合头像与昵称。降级或未绑定时缺省。 */
-	agentProfileId?: string;
 }
 
 export interface DesktopConversationTurnResult {
@@ -146,37 +139,7 @@ export class DesktopConversationService {
 		private readonly runtime: RuntimeHost,
 		/** 等升级迁移把团队成员记录移走、团队会话搬好（ADR-0184）；缺省不等。 */
 		private readonly whenReady: () => Promise<void> = async () => {},
-		/** Agent 档案读取口，仅为单测可注入而外露；缺省走主进程共享的 agentProfileStore。 */
-		private readonly agentProfiles: Pick<AgentProfileStore, "resolve"> = agentProfileStore,
 	) {}
-
-	/**
-	 * 解析本次会话生效的 Agent 绑定。
-	 * - 新建：取渲染层传入的 agentProfileId；Agent 已被删则报错要求重选。
-	 * - 恢复：取会话目录旁挂的记录；Agent 已被删则**降级为普通对话**而不是报错，
-	 *   否则绑定过已删 Agent 的历史会话将永远打不开，用户连记录都读不到。
-	 */
-	private async resolveBoundAgentProfile(
-		config: DesktopCodingAgentSessionConfig | undefined,
-	): Promise<ResolvedAgentProfile | undefined> {
-		const isResume = Boolean(config?.sessionPath);
-		const agentProfileId =
-			config?.agentProfileId ??
-			(config?.sessionPath ? await readSessionAgentBinding(config.sessionPath) : undefined);
-		if (!agentProfileId) return undefined;
-		const resolved = await this.agentProfiles.resolve(agentProfileId);
-		if (resolved) return resolved;
-		if (!isResume) {
-			throw new DesktopConversationError("AGENT_PROFILE_UNAVAILABLE", "The selected Agent is no longer available.", {
-				agentProfileId,
-			});
-		}
-		log.warn("bound agent profile is gone; falling back to a plain conversation", {
-			agentProfileId,
-			sessionPath: config?.sessionPath,
-		});
-		return undefined;
-	}
 
 	subscribe(sessionId: string, handler: (event: SessionEvent) => void): () => void {
 		return this.runtime.subscribe(sessionId, handler);
@@ -213,24 +176,8 @@ export class DesktopConversationService {
 				}
 				throw error;
 			}
-			// 绑定的 Agent：新建取渲染层传入的身份，恢复取会话目录旁挂的记录。
-			// 能力白名单在这里由主进程查表折算，渲染层始终只经手身份。
-			const agentProfile = await trace.measure("resolve-agent-profile", () => this.resolveBoundAgentProfile(config));
 			const resolvedConfig = await trace.measure("resolve-config", () =>
-				resolveDesktopSessionConfig(
-					{
-						...config,
-						...(agentProfile
-							? {
-									agentConfiguration: agentProfile.agentConfiguration,
-									systemPromptVolatileAddon: agentProfile.systemPrompt,
-								}
-							: {}),
-						offerSwarm: source === "interactive",
-					},
-					kind,
-					source,
-				),
+				resolveDesktopSessionConfig({ ...config, offerSwarm: source === "interactive" }, kind, source),
 			);
 			let result: { sessionId: string };
 			try {
@@ -254,12 +201,6 @@ export class DesktopConversationService {
 			await trace.measure("record-agent-mode", () => recordSessionAgentMode(sessionPath, resolvedConfig.agentMode));
 			// 蜂群开关同样在创建时固化，之后改开关只影响新会话。
 			if (resolvedConfig.swarm) await trace.measure("record-swarm", () => recordSessionSwarm(sessionPath));
-			// Agent 归属同样只固化一次：会话属于哪个 Agent 是会话身份，中途不可改。
-			if (agentProfile) {
-				await trace.measure("record-agent-binding", () =>
-					recordSessionAgentBinding(sessionPath, agentProfile.profile.id),
-				);
-			}
 			monitorRuntimeSession(this.runtime, result.sessionId, source === "automation" ? "automation" : "interactive");
 			log.info("session created", {
 				sessionId: result.sessionId,
@@ -276,7 +217,6 @@ export class DesktopConversationService {
 				cwd: resolvedConfig.cwd,
 				listCwd: resolveSessionListCwd(config?.cwd ?? resolvedConfig.cwd),
 				source,
-				...(agentProfile ? { agentProfileId: agentProfile.profile.id } : {}),
 			};
 			trace.complete({ sessionId: result.sessionId, kind, source });
 			return session;

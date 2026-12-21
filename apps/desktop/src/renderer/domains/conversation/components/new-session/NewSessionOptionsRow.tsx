@@ -3,8 +3,6 @@ import { AgentModeIconToggle } from "./AgentModeIconToggle";
 import { ornamentReservedWidth } from "./ornament/ornament-layout";
 import { NewSessionProjectSelector } from "./project-selector/NewSessionProjectSelector";
 import type { ProjectOption, ProjectSelection } from "./project-selector/project-selection";
-import { NewSessionAgentSelector } from "./NewSessionAgentSelector";
-import type { NewSessionTargetKey } from "./target";
 import { useSlotWidth } from "./useSlotWidth";
 
 interface NewSessionOptionsRowProps {
@@ -14,9 +12,7 @@ interface NewSessionOptionsRowProps {
 	readonly creatingProject: boolean;
 	readonly onSelectProject: (cwd: string | null) => void;
 	readonly onSelectPendingProject: (name: string) => void;
-	readonly targetKey?: NewSessionTargetKey | null;
-	readonly onSelectTarget?: (targetKey: NewSessionTargetKey | null) => void;
-	/** 窄插槽下项目选择器改挂到输入框下方，这一行只留模式与智能体两枚 chip。 */
+	/** 窄插槽下项目选择器改挂到输入框下方，这一行只留模式 chip。 */
 	readonly showProjectSelector?: boolean;
 }
 
@@ -26,7 +22,7 @@ interface NewSessionOptionsRowProps {
  * 工作模式原本挂在 hero 内部，那里可以被主题整块替换（`chat.newSessionHero`），
  * 而它是全 App 唯一的模式入口；搬到这一行后不再依赖 hero 的实现。
  *
- * 两枚 chip（模式与智能体）之外的项目选择器放不下时，由 `showProjectSelector` 摘掉它，
+ * 模式 chip 之外的项目选择器放不下时，由 `showProjectSelector` 摘掉它，
  * 改由 NewSessionPageView 挂到输入框下方——它是这一行里文案最长到不可控的一枚（项目名任意长）。
  * 分支 chip 已住进输入框工具栏左侧（ADR-0172），不再参与这一行的宽度竞争。
  *
@@ -41,8 +37,6 @@ export function NewSessionOptionsRow({
 	creatingProject,
 	onSelectProject,
 	onSelectPendingProject,
-	targetKey = null,
-	onSelectTarget = () => undefined,
 	showProjectSelector = true,
 }: NewSessionOptionsRowProps): JSX.Element {
 	const { ornament } = useHeroOrnament();
@@ -70,7 +64,6 @@ export function NewSessionOptionsRow({
 						onSelectPendingProject={onSelectPendingProject}
 					/>
 				)}
-				<NewSessionAgentSelector selectedKey={targetKey} onSelect={onSelectTarget} />
 			</div>
 		</div>
 	);

@@ -1029,22 +1029,6 @@
 			"close": "关闭",
 			"description": "这次会话在哪个项目目录里工作。列表里没有合适的，可以新建一个，或打开电脑上已有的文件夹。"
 		},
-		"agentSelector": {
-			"clear": "不指定智能体",
-			"searchPlaceholder": "搜索团队或智能体",
-			"empty": "没有匹配的团队或智能体",
-			"loading": "正在加载…",
-			"error": "列表加载失败",
-			"invalid": "这个团队已不可用，请选择其他团队",
-			"agentInvalid": "这个智能体已不可用，请重新选择",
-			"retry": "重试",
-			"memberCount": "{{count}} 位成员",
-			"groupAgents": "智能体",
-			"pick": "切换智能体",
-			"pickTitle": "指定一个团队或单个智能体来完成这次任务",
-			"switchTitle": "更换本次会话的团队或智能体",
-			"close": "关闭"
-		},
 		"worktree": {
 			"triggerTitle": "这次会话在哪个分支、哪个目录里运行",
 			"description": "留在项目目录，或者让会话在一个独立的 worktree 里改，互不干扰。",

@@ -80,8 +80,6 @@ export interface ScheduledTask {
 	readonly schedule: AutomationSchedule;
 	readonly runTarget: AutomationRunTarget;
 	readonly model?: AutomationModel;
-	/** 指定由哪个智能体（Agent Profile）执行；缺省即普通会话。只在新建会话时生效。 */
-	readonly agentProfileId?: string;
 	/** 可选的运行条件：命令退出码为 0 才执行，否则跳过本次。 */
 	readonly precheck?: AutomationPrecheck;
 	readonly notification?: AutomationNotification;
@@ -97,16 +95,7 @@ export interface ScheduledTask {
 
 export type AutomationTaskInput = Pick<
 	ScheduledTask,
-	| "name"
-	| "prompt"
-	| "schedule"
-	| "runTarget"
-	| "model"
-	| "agentProfileId"
-	| "precheck"
-	| "notification"
-	| "notifyClaw"
-	| "enabled"
+	"name" | "prompt" | "schedule" | "runTarget" | "model" | "precheck" | "notification" | "notifyClaw" | "enabled"
 >;
 
 export type AutomationTaskCreateRequest = Omit<AutomationTaskInput, "runTarget"> & {
@@ -118,7 +107,7 @@ export type AutomationTaskUpdateRequest = Omit<AutomationTaskPatch, "runTarget">
 };
 
 export type AutomationTaskPatch = {
-	readonly [Key in keyof AutomationTaskInput]?: Key extends "model" | "agentProfileId" | "notification" | "precheck"
+	readonly [Key in keyof AutomationTaskInput]?: Key extends "model" | "notification" | "precheck"
 		? AutomationTaskInput[Key] | null
 		: AutomationTaskInput[Key];
 };

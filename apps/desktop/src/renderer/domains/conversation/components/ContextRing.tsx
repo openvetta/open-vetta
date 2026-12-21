@@ -1,5 +1,4 @@
 import { ContextRingView } from "@vetta-org/theme-ui/chat/ContextRingView";
-import { AgentAvatarView } from "@vetta-org/theme-ui/chat/AgentAvatarView";
 import { ScrollFade, StageDialogContent } from "@vetta-org/theme-ui/shared";
 import { Button } from "@shared/components/ui/button";
 import { formatUsdCost } from "@shared/lib/format-cost";
@@ -7,9 +6,9 @@ import { chatMessagesAtom } from "@shared/store/atoms";
 import { cn } from "@vetta-org/ui/utils";
 import { useAtomValue } from "jotai";
 import { Dialog } from "radix-ui";
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import type { ContextRingModel, ContextRingScopeModel } from "../hooks/useContextRingModel";
+import type { ContextRingModel } from "../hooks/useContextRingModel";
 import {
 	buildContextRingBarSegments,
 	type ContextRingDetailGroup,
@@ -28,11 +27,6 @@ const GROUP_COLORS: Record<ContextRingDetailGroupKind, string> = {
 
 interface ContextRingState {
 	readonly model: ContextRingModel;
-	readonly scopes: readonly ContextRingScopeModel[];
-	readonly registerScope: (scope: ContextRingScopeModel) => void;
-	readonly unregisterScope: (id: string) => void;
-	readonly activeScope: ContextRingScopeModel | null;
-	readonly setActiveScope: (id: string) => void;
 	readonly open: boolean;
 	readonly setOpen: (open: boolean) => void;
 	readonly activeGroup: ContextRingDetailGroupKind | null;
@@ -49,39 +43,18 @@ export interface ContextRingRootProps {
 export function ContextRingRoot({ model, children }: ContextRingRootProps): JSX.Element | null {
 	const [open, setOpen] = useState(false);
 	const [activeGroup, setActiveGroup] = useState<ContextRingDetailGroupKind | null>(null);
-	const [activeScopeId, setActiveScopeId] = useState<string>();
-	const [scopeMap, setScopeMap] = useState<Readonly<Record<string, ContextRingScopeModel>>>({});
-	const registerScope = useCallback((scope: ContextRingScopeModel) => {
-		setScopeMap((current) => (current[scope.id] === scope ? current : { ...current, [scope.id]: scope }));
-	}, []);
-	const unregisterScope = useCallback((id: string) => {
-		setScopeMap((current) => {
-			if (!current[id]) return current;
-			const next = { ...current };
-			delete next[id];
-			return next;
-		});
-	}, []);
-	const scopes = useMemo(() => Object.values(scopeMap), [scopeMap]);
-	const activeScope = scopes.find((scope) => scope.id === activeScopeId) ?? scopes[0] ?? null;
-	const activeModel = activeScope?.model ?? model;
 	useEffect(() => {
 		if (!model && open) setOpen(false);
 	}, [model, open]);
 	useEffect(() => {
 		if (!open) setActiveGroup(null);
 	}, [open]);
-	if (!activeModel) return null;
+	if (!model) return null;
 	return (
 		<Dialog.Root open={open} onOpenChange={setOpen}>
 			<ContextRingContext.Provider
 				value={{
-					model: activeModel,
-					scopes,
-					registerScope,
-					unregisterScope,
-					activeScope,
-					setActiveScope: setActiveScopeId,
+					model,
 					open,
 					setOpen,
 					activeGroup,
@@ -122,7 +95,7 @@ export function ContextRingTrigger({ className }: { readonly className?: string 
 }
 
 export interface ContextRingContentProps {
-	/** 舞台左侧的主体，通常是 `ContextRing.Details`，团队会话在它上面再放一排成员切换。 */
+	/** 舞台左侧的主体，通常是 `ContextRing.Details`。 */
 	readonly children?: ReactNode;
 	/** 说明栏里追加的行（`dt` / `dd` 成对），排在模型与实际输入之后。 */
 	readonly facts?: ReactNode;
@@ -177,7 +150,7 @@ export function ContextRingContent({ children, facts }: ContextRingContentProps 
 	);
 }
 
-/** Default context composition body shared by ordinary and Team conversations. */
+/** Default context composition body. */
 export function ContextRingDetails(): JSX.Element {
 	const context = useContextRingContext("Details");
 	const details = context.model.details;
@@ -188,51 +161,6 @@ export function ContextRingDetails(): JSX.Element {
 			<UsageReadout model={context.model} />
 			{details ? <OverviewPane details={details} onSelect={context.setActiveGroup} /> : null}
 		</>
-	);
-}
-
-export interface ContextRingScopeListProps {
-	readonly children: ReactNode;
-	readonly className?: string;
-}
-
-/** 团队会话的成员切换：舞台主体最上面的一排胶囊。 */
-export function ContextRingScopeList({ children, className }: ContextRingScopeListProps): JSX.Element {
-	return <div className={cn("-mx-1 flex shrink-0 gap-1.5 overflow-x-auto px-1 pb-1", className)}>{children}</div>;
-}
-
-export type ContextRingScopeProps = ContextRingScopeModel;
-
-export function ContextRingScope({ id, label, avatar, blueprintId, model }: ContextRingScopeProps): JSX.Element {
-	const context = useContextRingContext("Scope");
-	const { registerScope, unregisterScope } = context;
-	const scope = useMemo(
-		() => ({ id, label, avatar, blueprintId, model }),
-		[id, label, avatar, blueprintId, model],
-	);
-	useEffect(() => {
-		registerScope(scope);
-		return () => unregisterScope(id);
-	}, [id, registerScope, scope, unregisterScope]);
-	const selected = context.activeScope?.id === id;
-	return (
-		<button
-			type="button"
-			aria-pressed={selected}
-			onClick={() => {
-				context.setActiveScope(id);
-				context.setActiveGroup(null);
-			}}
-			className={cn(
-				"flex shrink-0 items-center gap-1.5 rounded-full py-1 pr-3 pl-1 text-[12px] transition-colors",
-				selected
-					? "bg-muted text-foreground dark:bg-card"
-					: "text-muted-foreground hover:bg-muted/60 hover:text-foreground dark:hover:bg-card/60",
-			)}
-		>
-			<AgentAvatarView name={label} avatar={avatar} size="sm" />
-			<span className="max-w-28 truncate">{label}</span>
-		</button>
 	);
 }
 
@@ -287,8 +215,6 @@ export const ContextRing = Object.assign(ContextRingDefault, {
 	Trigger: ContextRingTrigger,
 	Content: ContextRingContent,
 	Details: ContextRingDetails,
-	ScopeList: ContextRingScopeList,
-	Scope: ContextRingScope,
 });
 
 /** 舞台主体的大号读数：窗口占用百分比，下面一行用量。读数用等宽数字，变化时不左右跳。 */

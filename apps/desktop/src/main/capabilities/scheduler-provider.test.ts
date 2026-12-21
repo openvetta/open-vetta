@@ -40,7 +40,7 @@ describe("desktop scheduler capability provider", () => {
 	it("forwards interval schedule creation and strips desktop-only task fields", async () => {
 		const hub = new CapabilityHub();
 		const scheduler = service({
-			createTask: vi.fn(async () => sampleTask({ notifyClaw: true, agentProfileId: "agent-1" })),
+			createTask: vi.fn(async () => sampleTask({ notifyClaw: true })),
 		});
 		const registration = registerDesktopSchedulerProvider(hub.domain, scheduler);
 		try {
@@ -59,7 +59,6 @@ describe("desktop scheduler capability provider", () => {
 			);
 			expect(result.schedule).toEqual({ kind: "interval", everyMinutes: 15, startAt: 1_700_000_000_000 });
 			expect(result).not.toHaveProperty("notifyClaw");
-			expect(result).not.toHaveProperty("agentProfileId");
 		} finally {
 			registration.dispose();
 		}

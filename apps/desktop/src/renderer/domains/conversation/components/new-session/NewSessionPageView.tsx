@@ -4,7 +4,6 @@ import { useTranslation } from "react-i18next";
 import { cn } from "@shared/lib/utils";
 import type { ConversationScenario } from "@vetta-org/plugin-sdk";
 import { useThemeComponent } from "@vetta-org/theme-sdk";
-import type { NewSessionHeroIdentity } from "@vetta-org/theme-ui";
 import { NewSessionPageLayoutView } from "@vetta-org/theme-ui/chat/NewSessionPageLayoutView";
 import {
 	PANEL_REVEAL_DURATION,
@@ -26,7 +25,6 @@ import { DefaultInputBarConnector } from "../input-bar/DefaultInputBarConnector"
 import type { SendInteractionContext } from "../input-bar/types";
 import { useActiveSessionRuntimeIds } from "@shared/workspace/active-session-runtime";
 import { createActivityWorkspace } from "@shared/workspace/activity-workspace";
-import type { NewSessionTargetKey } from "./target";
 import type { StartNewSessionGoal } from "../../services/goal-mode-entry";
 
 
@@ -43,8 +41,6 @@ interface NewSessionPageViewProps {
 	commandPanelShift: boolean;
 	cwd: string;
 	greetingTitle: string;
-	/** 选中的智能体/团队身份；null 时 hero 展示问候语。 */
-	heroIdentity: NewSessionHeroIdentity | null;
 	isShort: boolean;
 	mounted: boolean;
 	onAbort: () => Promise<void>;
@@ -57,9 +53,7 @@ interface NewSessionPageViewProps {
 	projectOptions: readonly ProjectOption[];
 	projectSelection: ProjectSelection;
 	projectTakenNames: readonly string[];
-	targetKey: NewSessionTargetKey | null;
-	onSelectTarget: (targetKey: NewSessionTargetKey | null) => void;
-	/** 插件上下文区：由选中的目标或输入框里提到的能力唤起。 */
+	/** 插件上下文区：由输入框里提到的能力唤起。 */
 	contextBlock: NewSessionContextBlockModel;
 	/** 分支 chip（ADR-0172）；不传时不出现，例如组件测试。 */
 	worktree?: NewSessionWorktreeModel;
@@ -75,7 +69,6 @@ export function NewSessionPageView({
 	commandPanelShift,
 	cwd,
 	greetingTitle,
-	heroIdentity,
 	isShort,
 	mounted,
 	onAbort,
@@ -88,8 +81,6 @@ export function NewSessionPageView({
 	projectOptions,
 	projectSelection,
 	projectTakenNames,
-	targetKey,
-	onSelectTarget,
 	contextBlock,
 	worktree,
 	subtitle,
@@ -105,13 +96,13 @@ export function NewSessionPageView({
 	// hero 淡出、输入栏位移、命令区揭幕三条动画同时跑，共用同一条曲线：各跑各的弹簧时
 	// 长度不一致，掉帧时能明显看出它们互相在「追」。
 	const shiftTransition = reduceMotion ? { duration: 0 } : PANEL_REVEAL_TRANSITION;
-	// 选项行放不下三枚 chip 时，把项目选择器挪到输入框下方。测的是 hero 插槽而非窗口宽度：
+	// 选项行放不下模式与项目两枚 chip 时，把项目选择器挪到输入框下方。测的是 hero 插槽而非窗口宽度：
 	// 侧边栏/活动面板展开同样会压窄这一列。未测量（width === null）先按宽版渲染，
 	// 与装饰件相反——这一枚是功能入口，宁可多测一帧位置也不能有一帧点不到。
 	const optionsSlot = useSlotWidth();
 	const stackBelowInput = shouldStackProjectSelector(optionsSlot.width);
-	// 分支 chip 住进输入框工具栏左侧（command 按钮右边）：不再与项目/智能体挤在同一行，
-	// 上面那一行只留模式、项目与智能体三枚，装饰件避让后智能体仍然读得清。
+	// 分支 chip 住进输入框工具栏左侧（command 按钮右边）：不再与项目挤在同一行，
+	// 上面那一行只留模式与项目两枚。
 	// 窄到项目选择器都要挪下去时，工具栏同样放不下分支 chip、插件胶囊和模型三样，
 	// 分支 chip 跟项目选择器一起挪到输入框下方并排。
 	const worktreeSelector = worktree?.projectCwd ? (
@@ -166,7 +157,6 @@ export function NewSessionPageView({
 						<NewSessionHero
 							avatarAutoplay={avatarAutoplay}
 							greetingTitle={greetingTitle}
-							identity={heroIdentity}
 							mounted={mounted}
 							subtitle={subtitle}
 						/>
@@ -178,8 +168,6 @@ export function NewSessionPageView({
 							options={projectOptions}
 							selection={projectSelection}
 							takenNames={projectTakenNames}
-							targetKey={targetKey}
-							onSelectTarget={onSelectTarget}
 							showProjectSelector={!stackBelowInput}
 						/>
 					</motion.div>

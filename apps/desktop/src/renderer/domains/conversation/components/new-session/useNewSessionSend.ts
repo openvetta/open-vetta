@@ -36,11 +36,6 @@ interface NewSessionSendOptions {
 		options?: OpenSessionOptions,
 	) => Promise<void>;
 	readonly sendMessage: (overrideText?: string, options?: SendMessageOptions) => Promise<unknown>;
-	/**
-	 * 选中单个智能体时带上它的身份。只传身份不传能力：主进程按身份查表裁剪
-	 * 技能 / MCP / 插件白名单，渲染层不经手任何能力字段。
-	 */
-	readonly agentProfileId?: string;
 }
 
 export function useNewSessionSend(options: NewSessionSendOptions): {
@@ -58,7 +53,6 @@ export function useNewSessionSend(options: NewSessionSendOptions): {
 		prepareWorktree,
 		openSession,
 		sendMessage,
-		agentProfileId,
 	} = options;
 
 	const send = useCallback(
@@ -89,7 +83,6 @@ export function useNewSessionSend(options: NewSessionSendOptions): {
 				try {
 					await openSession(targetCwd, undefined, executionMode, {
 						interactionId,
-						...(agentProfileId ? { agentProfileId } : {}),
 						...(prepareWorktree
 							? { prepareWorktree: (onProgress) => prepareWorktree(targetCwd, onProgress) }
 							: {}),
@@ -128,7 +121,6 @@ export function useNewSessionSend(options: NewSessionSendOptions): {
 			}
 		},
 		[
-			agentProfileId,
 			cwd,
 			defaultConversationCwd,
 			draftKey,
@@ -155,7 +147,6 @@ export function useNewSessionSend(options: NewSessionSendOptions): {
 				await openSession(targetCwd, undefined, executionMode, {
 					interactionId,
 					...(modelKey ? { initialGoalModelKey: modelKey } : {}),
-					...(agentProfileId ? { agentProfileId } : {}),
 					...(prepareWorktree ? { prepareWorktree: (onProgress) => prepareWorktree(targetCwd, onProgress) } : {}),
 					newSessionDraftKey: draftKey,
 					newConversationSpace: targetCwd === defaultConversationCwd ? spaceId : undefined,
@@ -174,17 +165,7 @@ export function useNewSessionSend(options: NewSessionSendOptions): {
 				sendingRef.current = false;
 			}
 		},
-		[
-			agentProfileId,
-			cwd,
-			defaultConversationCwd,
-			draftKey,
-			spaceId,
-			executionMode,
-			openSession,
-			prepareCwd,
-			prepareWorktree,
-		],
+		[cwd, defaultConversationCwd, draftKey, spaceId, executionMode, openSession, prepareCwd, prepareWorktree],
 	);
 
 	return { send, startGoal };

@@ -41,6 +41,21 @@ describe("new session context activation", () => {
 		expect(contributions.newSessionContexts).toEqual([]);
 	});
 
+	it("skips a context an older plugin activated only by agent, without failing the plugin", () => {
+		const { contributions, register } = registerContext({ agents: ["designer"] });
+
+		expect(register).not.toThrow();
+		expect(contributions.newSessionContexts).toEqual([]);
+	});
+
+	it("keeps a context that also declares a skill next to its agent condition", () => {
+		const { contributions, register } = registerContext({ agents: ["designer"], skills: ["vetta-ui-design"] });
+
+		register();
+
+		expect(contributions.newSessionContexts.map((entry) => entry.id)).toEqual(["demo-plugin:context"]);
+	});
+
 	it("still refuses a context with no activation condition at all", () => {
 		const { register } = registerContext({});
 

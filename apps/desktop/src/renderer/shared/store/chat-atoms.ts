@@ -69,11 +69,6 @@ export interface ActiveSession {
 	parentSessionPath?: string;
 	/** User entry id in the parent session this fork was created from. */
 	parentEntryId?: string;
-	/**
-	 * 本会话绑定的 Agent Profile id，由主进程在创建/恢复时解析后回传。
-	 * 仅用于展示（回合头像与昵称）；能力裁剪始终发生在主进程。
-	 */
-	agentProfileId?: string;
 }
 
 /**
@@ -508,12 +503,6 @@ export interface OpenSessionOptions {
 	preserveMessagesBeforeCreate?: boolean;
 	/** Lets a staged new-session send restore its input snapshot if creation fails. */
 	onCreateError?: (error: unknown) => void;
-	/**
-	 * 新建会话时绑定的 Agent Profile 身份。刻意只传身份、不传任何能力字段：
-	 * 人格与技能 / MCP / 插件白名单一律由主进程按身份查表折算，渲染层无从自述能力。
-	 * 打开既有会话不必传，主进程从会话目录旁挂的绑定记录读回。
-	 */
-	agentProfileId?: string;
 	/**
 	 * 启动恢复 / 切空间恢复旧会话时，会话文件已不在是正常的失效状态：静默退回，
 	 * 不弹「对话没能打开」。其它失败仍照常提示。

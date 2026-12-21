@@ -1072,9 +1072,6 @@ export function registerSessionIpc(webContents: WebContents): SessionIpcHandle {
 				sessionId: result.sessionId,
 				sessionPath: result.sessionPath,
 				cwd: effectiveCwd,
-				// 回传生效的 Agent 绑定：新建时是渲染层自己传的，恢复时是主进程读回的，
-				// 渲染层据此在消息列表上展示该 Agent 的头像与昵称。
-				...(result.agentProfileId ? { agentProfileId: result.agentProfileId } : {}),
 			};
 		},
 	);

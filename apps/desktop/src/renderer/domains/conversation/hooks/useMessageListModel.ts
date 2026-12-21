@@ -39,10 +39,6 @@ export function useMessageListModel(
 	const replySegments = useMemo(() => collectReplySegments(messages, replySegmentsRef.current), [messages]);
 	replySegmentsRef.current = replySegments;
 
-	const participantsById = useMemo(
-		() => new Map(resolvedParticipants.map((participant) => [participant.id, participant])),
-		[resolvedParticipants],
-	);
 	return useMemo(
 		() => ({
 			isStreaming,
@@ -51,9 +47,8 @@ export function useMessageListModel(
 			replySegments,
 			scroll,
 			tailMessageId: messages.at(-1)?.id ?? null,
-			participantsById,
 			participants: resolvedParticipants,
 		}),
-		[isStreaming, messages, modelSwitchLabels, replySegments, participantsById, resolvedParticipants, scroll],
+		[isStreaming, messages, modelSwitchLabels, replySegments, resolvedParticipants, scroll],
 	);
 }

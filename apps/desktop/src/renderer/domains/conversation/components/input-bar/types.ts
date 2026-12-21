@@ -234,32 +234,6 @@ export interface InputBarModel {
 		/** 输入框所属项目；远程项目里从本机粘贴的文件要先复制进会话缓存。 */
 		readonly cwd?: string | null;
 	};
-	/** Team @ 指定成员：工具栏里的 @ 入口 + 选择面板，未选中时由负责人兜底。 */
-	routing?: {
-		readonly labels: {
-			/** 未选中任何成员时的 @ 图标提示。 */
-			readonly trigger: string;
-			readonly title: string;
-			readonly hint: string;
-			readonly empty: string;
-			readonly clear: string;
-			/** 已选中时的胶囊提示，如「已指定 2 位成员」。 */
-			readonly selected: (count: number) => string;
-		};
-		readonly participants: readonly {
-			readonly id: string;
-			readonly name: string;
-			readonly avatar?: string;
-			readonly blueprintId: string;
-			readonly badgeLabel?: string;
-			/** Visible status text for Team member activity (for example, "Replying"). */
-			readonly statusLabel?: string;
-			readonly selected: boolean;
-			readonly status: "idle" | "working" | "error";
-			readonly onSelect: () => void;
-		}[];
-	};
-
 	/** 工具栏按真实组成项装配，避免用 showX/capability 布尔值扩展产品分支。 */
 	leadingTools: readonly InputBarLeadingTool[];
 	/** 为 true 时执行模式选择器不在工具栏左侧出现，而是放进模型选择菜单的底栏。 */
