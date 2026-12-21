@@ -75,4 +75,33 @@ describe("ScrollFade", () => {
 		await scrollTo(el, 200);
 		expect(el.style.maskImage).toBe("");
 	});
+
+	it("fades the left and right edges of a horizontal row the same way", async () => {
+		act(() =>
+			root.render(
+				<ScrollFade data-testid="row" axis="x" edges="both" fadeSize={16}>
+					<div />
+				</ScrollFade>,
+			),
+		);
+		const el = host.querySelector<HTMLElement>('[data-testid="row"]')!;
+		Object.defineProperty(el, "scrollWidth", { configurable: true, value: 300 });
+		Object.defineProperty(el, "clientWidth", { configurable: true, value: 100 });
+
+		el.scrollLeft = 0;
+		await act(async () => {
+			el.dispatchEvent(new Event("scroll"));
+			await new Promise((resolve) => requestAnimationFrame(() => resolve(undefined)));
+		});
+		expect(el.style.maskImage).toBe("linear-gradient(to right, black 0%, black calc(100% - 16px), transparent 100%)");
+
+		el.scrollLeft = 100;
+		await act(async () => {
+			el.dispatchEvent(new Event("scroll"));
+			await new Promise((resolve) => requestAnimationFrame(() => resolve(undefined)));
+		});
+		expect(el.style.maskImage).toBe(
+			"linear-gradient(to right, transparent 0%, black 16px, black calc(100% - 16px), transparent 100%)",
+		);
+	});
 });
