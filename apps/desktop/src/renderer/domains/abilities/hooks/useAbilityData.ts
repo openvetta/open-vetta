@@ -86,7 +86,12 @@ export function useAbilityData(): AbilityData {
 		setLedger(nextLedger);
 		setLocalPresentations(presentations);
 		setSkillManifest(manifest);
-		setLocalSkills(skills.filter((skill) => isReadonlyLocalSkillSource(skill.source)));
+		// 插件技能一般只在插件详情里出现；带蜂巢标记的要进「蜂巢技能」栏，一并留下。
+		setLocalSkills(
+			skills.filter(
+				(skill) => isReadonlyLocalSkillSource(skill.source) || (skill.source === "plugin" && skill.swarm),
+			),
+		);
 		setSwarmSkillColors(
 			Object.fromEntries(skills.flatMap((skill) => (skill.swarm ? [[skill.name, skill.swarm.color]] : []))),
 		);

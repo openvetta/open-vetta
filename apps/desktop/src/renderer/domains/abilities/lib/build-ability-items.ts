@@ -223,7 +223,11 @@ export function buildSkillAbilities(market: MarketAbility[], state: LocalAbility
 		const isBuiltin = skill.source === "builtin";
 		const isExternal = !isBuiltin && isReadonlyLocalSkillSource(skill.source);
 		if (!isExternal && claimedNames.has(`${skill.type}:${skill.name}`)) continue;
-		if (!isSkillVisibleOnSurface(skill, "abilityCatalog")) continue;
+		// 插件技能默认只在插件详情里出现；蜂巢技能例外，默认收进「蜂巢技能」栏，插件明确隐藏的才不列。
+		const visible = skill.swarm
+			? skill.presentation?.surfaces?.abilityCatalog !== "hidden"
+			: isSkillVisibleOnSurface(skill, "abilityCatalog");
+		if (!visible) continue;
 		const source = isBuiltin ? BUILTIN_SOURCE : LOCAL_SOURCE;
 		const localId = abilityId(skill.type, skill.name, source);
 		const id = isExternal ? `${localId}:${skill.source}` : localId;
@@ -263,6 +267,7 @@ export function buildSkillAbilities(market: MarketAbility[], state: LocalAbility
 						: { kind: "native", scope: skill.source }),
 			searchTerms: terms(skill.name, getSkillDisplayName(skill), getSkillDisplayDescription(skill)),
 			...(skill.swarm ? { swarm: { color: skill.swarm.color } } : {}),
+			...(skill.sourcePluginName ? { providerName: skill.sourcePluginName } : {}),
 		});
 	}
 

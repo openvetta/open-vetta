@@ -13674,6 +13674,9 @@
             "sourcePluginId": {
               "type": "string"
             },
+            "sourcePluginName": {
+              "type": "string"
+            },
             "icon": {
               "type": "string"
             },

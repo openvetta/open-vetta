@@ -598,6 +598,9 @@
 		"error": "Operation failed: {{error}}"
 	},
 	"swarm": {
+		"expand": "Show {{count}} more",
+		"collapse": "Show less",
+		"fromPlugin": "from {{name}}",
 		"create": "New",
 		"stage": {
 			"createTitle": "New swarm skill",

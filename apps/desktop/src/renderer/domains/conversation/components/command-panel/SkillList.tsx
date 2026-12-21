@@ -104,7 +104,7 @@ export function SkillList({
 					index={index + indexOffset}
 					active={index === activeIndex}
 					icon={resolveIcon?.(skill)}
-					sourceLabel={labels.sourceLabel?.(skill.source)}
+					sourceLabel={skill.sourcePluginName ?? labels.sourceLabel?.(skill.source)}
 					disabled={disabled}
 					onHover={() => onHover(index)}
 					onSelect={() => onSelect(skill)}

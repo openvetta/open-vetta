@@ -82,6 +82,8 @@ const skillInfoType = Type.Object(
 		provenance: Type.Optional(skillProvenanceType),
 		presentation: Type.Optional(SkillPresentationSchema),
 		sourcePluginId: Type.Optional(Type.String()),
+		/** 提供这个技能的插件给用户看的名字（已按界面语言解析）。 */
+		sourcePluginName: Type.Optional(Type.String()),
 		icon: Type.Optional(Type.String()),
 		/** 蜂巢技能标记：只能由用户显式调用，颜色是工蜂色板序号。 */
 		swarm: Type.Optional(swarmSkillMarkerType),

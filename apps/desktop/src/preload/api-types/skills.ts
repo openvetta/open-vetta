@@ -45,6 +45,8 @@ export interface SkillInfo {
 	presentation?: SkillPresentation;
 	/** 插件贡献的 skill 来源插件 ID；其它来源未定义。 */
 	sourcePluginId?: string;
+	/** 来源插件给用户看的名字，按界面语言解析。 */
+	sourcePluginName?: string;
 	type: "skill";
 	/**
 	 * 已解析的本地展示图标（若有）：Skill 自身声明优先，其次继承 Provider；

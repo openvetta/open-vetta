@@ -141,6 +141,8 @@ export interface SkillAbility extends AbilityBase {
 	skillProvenance?: SkillProvenance;
 	/** 蜂巢技能标记（docs/swarm/swarm-skills.md）：单列一组，用表单编辑。 */
 	swarm?: { color: number };
+	/** 插件提供的技能：插件给用户看的名字。 */
+	providerName?: string;
 }
 
 export interface McpAbility extends AbilityBase {

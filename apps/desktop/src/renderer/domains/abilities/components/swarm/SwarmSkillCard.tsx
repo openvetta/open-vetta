@@ -5,7 +5,10 @@ import type { SkillAbility } from "../../types";
 import { AbilityOperationStatus } from "../AbilityOperationStatus";
 import { AbilityStatusBadges } from "../AbilityBadges";
 
-/** 蜂巢技能一行：静态像素蜜蜂（内置是蜂后）+ 名字 + 说明；点开是蜂巢技能舞台，不走能力详情抽屉。 */
+/**
+ * 蜂巢技能一行：静态像素蜜蜂（内置是蜂后）+ 名字 + 说明；插件提供的在名字旁写明来自哪个插件。
+ * 自己的和内置的点开是蜂巢技能舞台，插件的点开是能力详情。
+ */
 export function SwarmSkillCard({ item, onOpen }: { item: SkillAbility; onOpen: () => void }): JSX.Element {
 	const { t } = useTranslation("abilities");
 	const bee = swarmSkillBee({ source: item.isBuiltin ? "builtin" : "user", swarm: item.swarm });
@@ -28,6 +31,11 @@ export function SwarmSkillCard({ item, onOpen }: { item: SkillAbility; onOpen: (
 			<div className="min-w-0 flex-1">
 				<div className="flex min-w-0 flex-wrap items-center gap-1.5">
 					<h3 className="truncate text-[13px] font-semibold text-foreground">{item.title}</h3>
+					{item.providerName ? (
+						<span data-provider className="shrink-0 truncate text-[11px] text-muted-foreground/70">
+							{t("swarm.fromPlugin", { name: item.providerName })}
+						</span>
+					) : null}
 					<AbilityStatusBadges item={item} />
 				</div>
 				{item.busy ? (

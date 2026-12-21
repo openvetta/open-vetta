@@ -26,6 +26,7 @@ import { readDesktopConfig } from "../config/desktop-config-store.js";
 import { getAppLanguage } from "../i18n/index.js";
 import { getAppLogger } from "../logger.js";
 import { listPlugins, pluginAgentContributionService } from "../plugins/plugin-catalog.js";
+import { pluginDisplayName } from "../plugins/plugin-display-name.js";
 import { shouldListSkill } from "./skill-list-policy.js";
 import { buildPluginSkillSources, findPluginSkillSource, resolvePluginSkillPresentation } from "./skill-provenance.js";
 
@@ -74,6 +75,8 @@ export interface ListedSkill {
 	provenance?: SkillProvenance;
 	/** 插件贡献的 skill 来源插件 ID；其它来源未定义。 */
 	sourcePluginId?: string;
+	/** 来源插件给用户看的名字，按界面语言解析。 */
+	sourcePluginName?: string;
 	/** 产品界面的展示策略；不影响运行时加载与调用。 */
 	presentation?: SkillPresentation;
 	type: InstalledSkillType;
@@ -262,6 +265,7 @@ export class SkillService {
 							: (skill.provenance ?? { kind: "native", scope: skill.source }),
 					...(presentation ? { presentation } : {}),
 					...(pluginSource ? { sourcePluginId: pluginSource.pluginId } : {}),
+					...(sourcePlugin ? { sourcePluginName: pluginDisplayName(sourcePlugin, getAppLanguage()) } : {}),
 					type: "skill",
 					...(icon ? { icon } : {}),
 					...(skill.swarm ? { swarm: { color: skill.swarm.color } } : {}),

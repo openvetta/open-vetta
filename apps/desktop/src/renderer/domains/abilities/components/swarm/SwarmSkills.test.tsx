@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 /**
- * 能力页「个人」→ 蜂巢技能单列一组（内置在前）→ 表单新建写出的文件 → 内置只读、复制为我的技能 → 同名提示改名 → 删除二次确认。
+ * 能力页「公开」→ 蜂巢技能单列一组（内置在前，「个人」里没有）→ 从「添加能力」新建写出的文件 → 内置只读、复制为我的技能
+ * → 同名提示改名 → 删除二次确认 → 超过两行折叠 → 插件提供的写明来源。
  * 宿主是内存假实现，但写文件用主进程同一份渲染（swarm-skill-document），断言的是真正落盘的内容。
  */
 import type {
@@ -40,11 +41,14 @@ const BUILTIN: SwarmSkillDocument = {
 /** 用户技能目录：名字 → 写出的 SKILL.md。 */
 let files: Map<string, string>;
 let uninstalled: string[];
+/** 插件提供的技能（只读）。 */
+let pluginSkills: SkillInfo[];
 let notifyChanged: () => void;
 
 function installHost(): void {
 	files = new Map();
 	uninstalled = [];
+	pluginSkills = [];
 	notifyChanged = () => undefined;
 	const emptyCatalog: OpenMarketplaceCatalog = { sources: [], snapshots: [], abilities: [], failedSourceIds: [] };
 	const userSkill = (name: string): SwarmSkillDocument | null => {
@@ -90,6 +94,7 @@ function installHost(): void {
 						source: "user",
 						swarm: { color: userSkill(name)?.color ?? 0 },
 					})),
+					...pluginSkills,
 				],
 				readSwarm: async (name: string) => (name === "swarm" ? BUILTIN : userSkill(name)),
 				createSwarm: create,
@@ -110,8 +115,13 @@ function installHost(): void {
 	});
 }
 
-function Page(): JSX.Element {
-	return <AbilitiesPageView model={useAbilitiesModel({ initialScope: "mine" })} />;
+function Page({ scope = "discover" }: { scope?: "discover" | "mine" }): JSX.Element {
+	return <AbilitiesPageView model={useAbilitiesModel({ initialScope: scope })} />;
+}
+
+async function openCreateStage(user: ReturnType<typeof userEvent.setup>): Promise<void> {
+	await user.click(await screen.findByRole("button", { name: "Add ability" }));
+	await user.click(await screen.findByRole("menuitem", { name: /New swarm skill/ }));
 }
 
 const sections = () =>
@@ -134,8 +144,14 @@ describe("能力页的蜂巢技能", () => {
 		const user = userEvent.setup();
 		render(<Page />);
 		await waitFor(() => expect(sections()).toEqual([["Swarm skills", ["Swarm"]]]));
+		// 新建只走上面的「添加能力」，栏目标题旁不再放一个重复的入口。
+		expect(
+			within(screen.getByRole("heading", { name: "Swarm skills" }).closest("section")!).queryByRole("button", {
+				name: /New/,
+			}),
+		).toBeNull();
 
-		await user.click(within(screen.getByRole("heading", { name: "Swarm skills" }).closest("section")!).getByRole("button", { name: /New/ }));
+		await openCreateStage(user);
 		await user.type(within(stage()).getByPlaceholderText("my-swarm"), "parallel-research");
 		await user.type(within(stage()).getByPlaceholderText(/One line/), "Read-only workers research in parallel");
 		await user.click(within(stage()).getByRole("radio", { name: "Color 5" }));
@@ -158,7 +174,46 @@ describe("能力页的蜂巢技能", () => {
 			].join("\n"),
 		);
 		await waitFor(() => expect(sections()[0]).toEqual(["Swarm skills", ["Swarm", "parallel-research"]]));
-		expect(sections().some(([title]) => title === "My skills")).toBe(false);
+	});
+
+	it("「个人」里不列蜂巢技能", async () => {
+		files.set("relay", renderNewSwarmSkill({ name: "relay", description: "Relay work", color: 2, body: "Hand off." }));
+		render(<Page scope="mine" />);
+		await screen.findByRole("button", { name: "Add ability" });
+		await waitFor(() => expect(screen.queryByText("Relay work")).toBeNull());
+		expect(sections().some(([title]) => title === "Swarm skills")).toBe(false);
+	});
+
+	it("超过两行时折叠，点开看全部，再点收起", async () => {
+		for (const name of ["alpha", "bravo", "charlie", "delta"]) {
+			files.set(name, renderNewSwarmSkill({ name, description: name, color: 1, body: "Go." }));
+		}
+		const user = userEvent.setup();
+		render(<Page />);
+		// jsdom 里卡片网格是一列，两行就是两张。
+		await waitFor(() => expect(sections()[0]).toEqual(["Swarm skills", ["Swarm", "alpha"]]));
+
+		await user.click(screen.getByRole("button", { name: /Show 3 more/ }));
+		expect(sections()[0]).toEqual(["Swarm skills", ["Swarm", "alpha", "bravo", "charlie", "delta"]]);
+		await user.click(screen.getByRole("button", { name: /Show less/ }));
+		expect(sections()[0]).toEqual(["Swarm skills", ["Swarm", "alpha"]]);
+	});
+
+	it("插件提供的蜂巢技能写明来自哪个插件", async () => {
+		pluginSkills = [
+			{
+				name: "review-crew",
+				description: "Parallel reviewers",
+				type: "skill",
+				source: "plugin",
+				sourcePluginId: "acme.review",
+				sourcePluginName: "Acme Review",
+				swarm: { color: 3 },
+			},
+		];
+		render(<Page />);
+		const card = (await screen.findByRole("heading", { name: "review-crew" })).closest("[role=button]")!;
+		expect(card.querySelector("[data-provider]")?.textContent).toBe("from Acme Review");
 	});
 
 	it("内置「蜂巢」只读，入口是「复制为我的技能」，复制出的副本写进用户目录", async () => {
@@ -181,7 +236,7 @@ describe("能力页的蜂巢技能", () => {
 	it("同名已存在时提示改名，不关表单也不覆盖", async () => {
 		const user = userEvent.setup();
 		render(<Page />);
-		await user.click(await screen.findByRole("button", { name: /^New$/ }));
+		await openCreateStage(user);
 		await user.type(within(stage()).getByPlaceholderText("my-swarm"), "swarm");
 		await user.type(within(stage()).getByPlaceholderText(/One line/), "Mine");
 		await user.type(within(stage()).getByRole("textbox", { name: "Body (Markdown)" }), "Mine.");

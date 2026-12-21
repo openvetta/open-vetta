@@ -1,7 +1,8 @@
 import { SegmentedControl } from "@vetta-org/theme-ui/shared";
 import { Button, cn, INPUT_FILL_CLASS, Input } from "@vetta-org/ui";
+import { useNavigate } from "@tanstack/react-router";
 import { motion } from "motion/react";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CapabilitiesTour } from "@shared/tour";
 import { resolveCategoryLabel } from "../lib/ability-presentation";
@@ -33,6 +34,24 @@ const easeOut = [0.22, 1, 0.36, 1] as const;
 /** 能力页不带项目目录列举技能，通用技能只会来自这一处。 */
 const UNIVERSAL_SKILLS_DIRECTORY = "~/.agents/skills";
 
+/** 蜂巢技能组折叠时露出的行数。 */
+const SWARM_GROUP_ROWS = 2;
+/** 卡片网格的两列断点，与下面网格的 `min-[800px]:grid-cols-2` 一致。 */
+const ABILITY_GRID_TWO_COLUMNS = "(min-width: 800px)";
+
+function useAbilityGridColumns(): number {
+	const [twoColumns, setTwoColumns] = useState(() => window.matchMedia?.(ABILITY_GRID_TWO_COLUMNS).matches ?? false);
+	useEffect(() => {
+		const query = window.matchMedia?.(ABILITY_GRID_TWO_COLUMNS);
+		if (!query) return;
+		const update = (): void => setTwoColumns(query.matches);
+		update();
+		query.addEventListener("change", update);
+		return () => query.removeEventListener("change", update);
+	}, []);
+	return twoColumns ? 2 : 1;
+}
+
 function isUserSwarmSkill(item: AbilityItem): boolean {
 	return item.type === "skill" && item.swarm !== undefined && !item.isBuiltin;
 }
@@ -50,6 +69,10 @@ export function AbilitiesPageView({ model }: { model: AbilitiesModel }): JSX.Ele
 	const pluginFileInputRef = useRef<HTMLInputElement>(null);
 	const [sourcesDialogOpen, setSourcesDialogOpen] = useState(false);
 	const [swarmStage, setSwarmStage] = useState<SwarmSkillStageTarget | null>(null);
+	const [swarmExpanded, setSwarmExpanded] = useState(false);
+	// 蜂巢技能组只露两行，其余折叠；列数跟着卡片网格的断点走。
+	const swarmVisibleCount = SWARM_GROUP_ROWS * useAbilityGridColumns();
+	const navigate = useNavigate();
 	const createSwarmSkill = (): void =>
 		setSwarmStage({
 			kind: "create",
@@ -59,7 +82,9 @@ export function AbilitiesPageView({ model }: { model: AbilitiesModel }): JSX.Ele
 	const isPublic = model.scope === "discover" || (model.scope as string) === "public";
 	const filtered = countActiveAbilityFilters(model.filter) > 0;
 	// 「公开」只剩一组时（搜索命中很少）标题不提供任何区分，直接列卡片；「个人」的标题说明来路，始终显示。
-	const showGroupHeadings = !isPublic || model.groups.length > 1;
+	// 蜂巢技能组即使是唯一一组也要标题：它是一个独立栏目，不是搜索命中的一堆卡片。
+	const showGroupHeadings =
+		!isPublic || model.groups.length > 1 || model.groups[0]?.category === ABILITY_GROUP_SWARM_SKILLS;
 	const groupLabel = (group: AbilityGroup): string => {
 		// 客户端合成的分组没有译名块，展示名走 i18n；其余分类用目录自带的译名。
 		switch (group.category) {
@@ -193,7 +218,8 @@ export function AbilitiesPageView({ model }: { model: AbilitiesModel }): JSX.Ele
 										model.startAddManualMcp();
 									}}
 									onCreateSwarmSkill={() => {
-										model.setScope("mine");
+										// 蜂巢技能只列在「公开」的蜂巢技能栏里。
+										model.setScope("discover");
 										createSwarmSkill();
 									}}
 								/>
@@ -252,27 +278,48 @@ export function AbilitiesPageView({ model }: { model: AbilitiesModel }): JSX.Ele
 															{UNIVERSAL_SKILLS_DIRECTORY}
 														</span>
 													)}
-													{group.category === ABILITY_GROUP_SWARM_SKILLS && (
-														<Button variant="ghost" size="xs" className="ml-auto" onClick={createSwarmSkill}>
-															<span className="icon-[solar--add-circle-linear] h-3 w-3" />
-															{t("swarm.create")}
-														</Button>
-													)}
 												</div>
 											)}
 											<div className="grid grid-cols-1 gap-x-3 gap-y-0.5 min-[800px]:grid-cols-2">
-												{group.items.map((item) =>
+												{(group.category === ABILITY_GROUP_SWARM_SKILLS && !swarmExpanded
+													? group.items.slice(0, swarmVisibleCount)
+													: group.items
+												).map((item) =>
 													group.category === ABILITY_GROUP_SWARM_SKILLS && item.type === "skill" ? (
 														<SwarmSkillCard
 															key={item.id}
 															item={item}
-															onOpen={() => setSwarmStage({ kind: "open", name: item.slug, builtin: item.isBuiltin })}
+															onOpen={() =>
+																item.providerName
+																	? void navigate({ to: "/abilities", search: { detail: item.id } })
+																	: setSwarmStage({ kind: "open", name: item.slug, builtin: item.isBuiltin })
+															}
 														/>
 													) : (
 														<AbilityCard key={item.id} item={item} model={cardModel} />
 													),
 												)}
 											</div>
+											{group.category === ABILITY_GROUP_SWARM_SKILLS && group.items.length > swarmVisibleCount ? (
+												<div className="flex px-3">
+													<Button
+														variant="ghost"
+														size="xs"
+														aria-expanded={swarmExpanded}
+														onClick={() => setSwarmExpanded((expanded) => !expanded)}
+													>
+														{swarmExpanded
+															? t("swarm.collapse")
+															: t("swarm.expand", { count: group.items.length - swarmVisibleCount })}
+														<span
+															className={cn(
+																"icon-[solar--alt-arrow-down-linear] h-3 w-3 transition-transform",
+																swarmExpanded && "rotate-180",
+															)}
+														/>
+													</Button>
+												</div>
+											) : null}
 										</section>
 									))}
 									{model.hasMore && (

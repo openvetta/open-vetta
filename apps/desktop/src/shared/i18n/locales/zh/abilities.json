@@ -598,6 +598,9 @@
 		"error": "操作失败：{{error}}"
 	},
 	"swarm": {
+		"expand": "展开其余 {{count}} 个",
+		"collapse": "收起",
+		"fromPlugin": "来自 {{name}}",
 		"create": "新建",
 		"stage": {
 			"createTitle": "新建蜂巢技能",

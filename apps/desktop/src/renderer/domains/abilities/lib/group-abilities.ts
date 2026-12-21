@@ -1,6 +1,7 @@
 /**
  * 「公开」列表分组：按分类聚合，另把随 App 分发的内置能力单独成组。
  *
+ * 蜂巢技能（内置、自己写的、插件提供的）只在这里单列一组。
  * 顺序固定为「蜂巢技能 → 连接 → 各分类（多的在前）→ 其他 → Vetta 内置」：先列完市场与本地能力，
  * 用户本来就有、不需要挑选的内置能力垫底。只有一项的分类并入「其他」，
  * 否则列表会被一串只带一张卡片的标题切碎。
@@ -79,12 +80,10 @@ function groupRank(category: string): number {
  * 「个人」列表分组：个人能力没有市场分类，按来路划分——自己导入的技能、自己添加的 MCP 与插件，
  * 以及各 Agent 共用目录里的通用技能。
  */
-export function groupPersonalAbilities(allItems: AbilityItem[]): AbilityGroup[] {
-	const items = allItems.filter((item) => !isSwarmSkill(item));
+export function groupPersonalAbilities(items: AbilityItem[]): AbilityGroup[] {
 	const universal = items.filter(isUniversalSkill);
 	const own = items.filter((item) => !isUniversalSkill(item));
 	return [
-		...swarmSkillGroup(allItems),
 		{ category: ABILITY_GROUP_PERSONAL_SKILLS, items: own.filter((item) => item.type === "skill") },
 		{ category: ABILITY_GROUP_PERSONAL_TOOLS, items: own.filter((item) => item.type !== "skill") },
 		{ category: ABILITY_GROUP_UNIVERSAL_SKILLS, items: universal },
