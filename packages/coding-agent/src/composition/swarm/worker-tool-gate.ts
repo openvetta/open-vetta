@@ -7,7 +7,9 @@ import type {
 	ToolInterceptionBeforeResult,
 	ToolInterceptionContext,
 } from "../../interception/tool/contracts.js";
+import { persistentBrowserProfilesOf } from "./browser-profile-commands.js";
 import { createDangerousCommandFlagInterceptor } from "./dangerous-command-flags.js";
+import type { SwarmBrowserProfile } from "./swarm-browser-profiles.js";
 import { copyOfCommand, type VerifiableCopy, verifierCommandHint } from "./verifier-commands.js";
 
 /** The file tools that write; both name their target as `path`. */
@@ -27,6 +29,13 @@ export interface SwarmWorkerToolGateOptions {
 	};
 	/** Told each time the worker starts a background command. */
 	readonly onBackgroundCommand?: () => void;
+	/**
+	 * Resolves once the worker holds a persistent browser profile for the rest of its turn, or says
+	 * why it cannot; asked before a command that opens one runs.
+	 */
+	readonly holdBrowserProfile?: (
+		profile: SwarmBrowserProfile,
+	) => Promise<{ readonly ok: true } | { readonly ok: false; readonly error: string }>;
 	/** Set for a verifier: where its commands start, and the working copies it may run them in. */
 	readonly verifier?: {
 		readonly cwd: string;
@@ -39,7 +48,8 @@ export interface SwarmWorkerToolGateOptions {
  * - read-only workers and verifiers follow Plan mode's read-only rules, commands included, except
  *   that a verifier may run any command inside a worker's working copy;
  * - a worker under write claims writes files only inside its own claims;
- * - in full-access mode no command may pass a flag from the user's dangerous-flag list.
+ * - in full-access mode no command may pass a flag from the user's dangerous-flag list;
+ * - a command that opens a persistent browser profile waits until the worker holds that profile.
  */
 export function createSwarmWorkerToolGate(options: SwarmWorkerToolGateOptions): CodingAgentToolInterceptor {
 	const flags = createDangerousCommandFlagInterceptor({
@@ -77,10 +87,14 @@ export function createSwarmWorkerToolGate(options: SwarmWorkerToolGateOptions): 
 	return {
 		async before(context): Promise<ToolInterceptionBeforeResult | undefined> {
 			const blocked = await check(context);
-			if (!blocked && COMMAND_TOOL_NAMES.has(context.tool.name) && context.input.run_in_background === true) {
-				options.onBackgroundCommand?.();
+			if (blocked || !COMMAND_TOOL_NAMES.has(context.tool.name)) return blocked;
+			const command = typeof context.input.command === "string" ? context.input.command : "";
+			for (const profile of options.holdBrowserProfile ? persistentBrowserProfilesOf(command) : []) {
+				const held = await options.holdBrowserProfile?.(profile);
+				if (held && !held.ok) return { block: { reason: held.error } };
 			}
-			return blocked;
+			if (context.input.run_in_background === true) options.onBackgroundCommand?.();
+			return undefined;
 		},
 	};
 }

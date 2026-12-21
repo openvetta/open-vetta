@@ -24,7 +24,9 @@ import type {
 } from "../contracts/index.js";
 import { readCodingAgentSessionUsage } from "../subagent/child-handle.js";
 import { type CodingAgentChildSessionParent, openCodingAgentChildSession } from "../subagent/child-session.js";
+import type { SwarmBrowserProfile } from "./swarm-browser-profiles.js";
 import type { SwarmKernelAccess } from "./swarm-kernel-access.js";
+import type { CodingAgentSwarmActionResult } from "./swarm-session-extension-contract.js";
 import { NO_REPLY_TEXT, RETRY_TEXT } from "./swarm-tool-text.js";
 import { createSwarmWorkerToolRegistrations, type SwarmWorkerToolPort } from "./swarm-tools.js";
 import { copyOfCommand, type VerifiableCopy } from "./verifier-commands.js";
@@ -47,6 +49,11 @@ export interface SwarmCrewOptions {
 	readonly resolveModel?: (key: string) => ReturnType<CodingAgentChildSessionParent["readModel"]> | undefined;
 	readonly createId: () => string;
 	readonly workerTools: SwarmWorkerToolPort;
+	/** Resolves once the worker holds a persistent browser profile until its turn ends. */
+	readonly holdBrowserProfile: (
+		worker: MemberName,
+		profile: SwarmBrowserProfile,
+	) => Promise<CodingAgentSwarmActionResult>;
 	readonly isDisposed: () => boolean;
 }
 
@@ -319,6 +326,7 @@ export class SwarmCrew {
 				...(claims ? { claims } : {}),
 				...(verifier ? { verifier } : {}),
 				onBackgroundCommand: () => this.recordBackgroundCommand(name),
+				holdBrowserProfile: (profile) => this.options.holdBrowserProfile(name, profile),
 			}),
 			...(sandboxScope.writableRoots || sandboxScope.readOnlyPaths ? { sandboxScope } : {}),
 			onSessionOpened: (session) => this.watchWorker(name, session),

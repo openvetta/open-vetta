@@ -159,6 +159,12 @@ export class CodingAgentSwarmRuntime implements RuntimeDocumentParticipant {
 				read: (input) => this.read(input),
 				claim: (worker, paths, release) => this.claim(worker, paths, release),
 			},
+			holdBrowserProfile: (worker, profile) => {
+				const holder = this.state.members.get(worker)?.session?.id;
+				return holder
+					? this.holdBrowserProfile({ workerSessionId: holder, ...profile })
+					: Promise.resolve({ ok: true });
+			},
 			isDisposed: () => this.disposed,
 		});
 		this.landings = new SwarmLandings({
@@ -627,9 +633,10 @@ export class CodingAgentSwarmRuntime implements RuntimeDocumentParticipant {
 	}
 
 	/**
-	 * The host calls this before a worker's session first uses a persistent browser profile in a
-	 * turn. It resolves once the worker holds the profile until its turn ends; meanwhile the worker
-	 * shows as waiting. Sessions that are not this swarm's working workers pass straight through.
+	 * Called before a worker's session first uses a persistent browser profile in a turn: by the host
+	 * for its own browser API, and by the worker's tool gate for `agent-browser` shared state. It
+	 * resolves once the worker holds the profile until its turn ends; meanwhile the worker shows as
+	 * waiting. Sessions that are not this swarm's working workers pass straight through.
 	 */
 	async holdBrowserProfile(input: {
 		readonly workerSessionId: string;

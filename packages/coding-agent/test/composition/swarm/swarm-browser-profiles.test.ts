@@ -169,4 +169,55 @@ describe("a persistent browser profile in a swarm", () => {
 		expect(leases.holder).toBe("someone-else");
 		await harness.until(() => member(harness, "alpha")?.state.kind === "paused", "@alpha to pause");
 	});
+
+	it(
+		"holds the saved login a worker's agent-browser command opens, so a second worker waits for the whole turn",
+		{ timeout: 30_000 },
+		async () => {
+			const leases = new FakeProfileLeases();
+			const open = (name: string) =>
+				`agent-browser --session "$VETTA_AGENT_SESSION_ID" --restore shop open https://shop.test/${name}`;
+			const harness = await createSwarmHarness({
+				browserProfileLeases: leases,
+				script: (call) => {
+					if (call.speaker.kind === "worker") {
+						const name = call.speaker.name;
+						const turn = assistantTurns(call.context);
+						if (turn === 0) {
+							return {
+								toolCalls: [{ id: `${name}-open`, name: "bash", arguments: { command: open(name) } }],
+								// @beta asks second, once @alpha holds the login.
+								delayMs: name === "beta" ? 400 : 0,
+							};
+						}
+						return { text: `${name} done`, delayMs: name === "alpha" ? 1_500 : 0 };
+					}
+					if (lastMessage(call.context)?.role === "toolResult") return { text: "Waiting for the workers." };
+					return twoWorkers(0)(call);
+				},
+			});
+			harnesses.push(harness);
+			await harness.session.prompt("Use the shop login.");
+
+			await harness.until(() => member(harness, "beta")?.state.kind === "waiting", "@beta to wait for the login");
+			expect(member(harness, "beta")?.state).toMatchObject({
+				kind: "waiting",
+				wait: { kind: "browser-profile", profileId: "shop" },
+			});
+			expect(leases.holder).toBe(sessionIdOf(harness, "alpha"));
+			// @beta's command has not run while it waits.
+			const betaRan = () =>
+				harness.calls.some(
+					(call) =>
+						call.speaker.kind === "worker" &&
+						call.speaker.name === "beta" &&
+						lastMessage(call.context)?.role === "toolResult",
+				);
+			expect(betaRan()).toBe(false);
+
+			// @alpha's turn ends: the login passes to @beta and its command runs.
+			await harness.until(() => leases.holder === sessionIdOf(harness, "beta"), "@beta to hold the login");
+			await harness.until(betaRan, "@beta's command to run");
+		},
+	);
 });
