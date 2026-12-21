@@ -85,7 +85,7 @@ export function ConfirmDialogView({
 									</label>
 								)}
 							</div>
-							<div className="flex justify-end gap-2 border-t border-border/50 bg-muted/40 px-6 py-4">
+<div className="flex justify-end gap-2 bg-muted/40 px-6 py-4">
 								<button
 									type="button"
 									onClick={onCancel}

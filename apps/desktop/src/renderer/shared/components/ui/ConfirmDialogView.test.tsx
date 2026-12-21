@@ -43,10 +43,10 @@ describe("ConfirmDialogView", () => {
 		expect(normal.view.getByText("移除").className).toContain("bg-primary");
 	});
 
-	it("has no outer border and keeps the divider only above the action bar", () => {
+	it("has no outer border and no divider above the action bar", () => {
 		const { view } = setup();
 		const panel = view.getByText("移除 OpenAI？").closest(".rounded-2xl");
 		expect(panel?.className).not.toContain("border");
-		expect(view.getByText("取消").parentElement?.className).toContain("border-t");
+		expect(view.getByText("取消").parentElement?.className).not.toContain("border-t");
 	});
 });

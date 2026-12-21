@@ -93,9 +93,9 @@ function DialogFooter({
 		<div
 			data-slot="dialog-footer"
 			className={cn(
-				// 通栏底栏：一条淡分隔线 + 比正文略深的底色，把操作区托出来。
+				// 通栏底栏：比正文略深的底色把操作区托出来，顶部不加分隔线。
 				// 负外边距抵消 DialogContent 的 p-6，让它贴到面板边缘。
-				"-mx-6 -mb-6 flex flex-col-reverse gap-2 rounded-b-2xl border-t border-border/50 bg-muted/40 px-6 py-4 sm:flex-row sm:justify-end",
+				"-mx-6 -mb-6 flex flex-col-reverse gap-2 rounded-b-2xl bg-muted/40 px-6 py-4 sm:flex-row sm:justify-end",
 				className,
 			)}
 			{...props}
