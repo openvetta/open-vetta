@@ -84,8 +84,6 @@
 			"@vetta/runtime-subagents/*": ["../../packages/runtime-subagents/src/*"],
 			"@vetta/runtime-swarm": ["../../packages/runtime-swarm/src/index.ts"],
 			"@vetta/runtime-swarm/*": ["../../packages/runtime-swarm/src/*"],
-			"@vetta/agent-team": ["../../packages/agent-team/src/index.ts"],
-			"@vetta/agent-team/*": ["../../packages/agent-team/src/*"],
 			"@vetta/runtime-tools": ["../../packages/runtime-tools/src/index.ts"],
 			"@vetta/runtime-tools/*": ["../../packages/runtime-tools/src/*"],
 			"@vetta-org/plugin-sdk": ["../../packages/plugins/plugin-sdk/src/index.ts"],

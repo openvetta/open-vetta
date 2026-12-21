@@ -155,7 +155,6 @@
 		"@vetta-org/theme-ui": "workspace:*",
 		"@vetta-org/ui": "workspace:*",
 		"@vetta/action-rpc": "workspace:*",
-		"@vetta/agent-team": "workspace:*",
 		"@vetta/ai": "workspace:*",
 		"@vetta/capability-runtime": "workspace:*",
 		"@vetta/cli-host": "workspace:*",

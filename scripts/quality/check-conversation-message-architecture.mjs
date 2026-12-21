@@ -3,7 +3,7 @@
 import { join } from "node:path";
 import { fail, isDirectRun, ok, readText, rel, repoRoot, walkFiles } from "./lib.mjs";
 
-const SOURCE_DIRECTORIES = Object.freeze(["apps/desktop/src/renderer", "packages/agent-team/src"]);
+const SOURCE_DIRECTORIES = Object.freeze(["apps/desktop/src/renderer"]);
 
 export function findConversationMessageArchitectureViolations(files) {
 	const violations = [];
@@ -13,9 +13,6 @@ export function findConversationMessageArchitectureViolations(files) {
 			/(?:domains\/chat|@shared\/store|@preload\/api|shared\/conversation)/u.test(file.text)
 		) {
 			violations.push(`${file.path}: product-neutral MessageFeed imports a product or message domain`);
-		}
-		if (file.path.startsWith("packages/agent-team/") && /@vetta\/runtime-subagents/u.test(file.text)) {
-			violations.push(`${file.path}: Agent Team must not depend on the private subagent runtime`);
 		}
 		const isTest = /\.test\.[cm]?[jt]sx?$/u.test(file.path);
 		const isComposableView =

@@ -26,7 +26,6 @@
 		"packages/remote-desktop",
 		"packages/runtime-subagents",
 		"packages/runtime-swarm",
-		"packages/agent-team",
 		"packages/runtime-knowledge",
 		"packages/runtime-tools",
 		"packages/runtime-mcp",
