@@ -7,27 +7,17 @@
 		"blocks": [
 			{
 				"type": "feature-grid",
-				"title": "随宿主发布的通用人设",
+				"title": "随宿主发布的协作技能",
 				"items": [
 					{
-						"title": "Master",
-						"description": "端到端负责目标：规划流程、分派每一步、验收或打回结果。",
-						"icon": "solar:crown-line-linear"
-					},
-					{
-						"title": "Developer",
-						"description": "产出核心交付物：代码、成稿或一份做实的分析。",
+						"title": "开发团队",
+						"description": "先取证，再实现并自测，最后审计；有阻塞缺陷就回到实现。",
 						"icon": "solar:code-square-linear"
 					},
 					{
-						"title": "Researcher",
-						"description": "收集事实、文档、既有方案与市场信号，并逐条核实。",
+						"title": "策划团队",
+						"description": "先调研取证，再成案，审计挑完致命缺陷才交付方案。",
 						"icon": "solar:magnifer-linear"
-					},
-					{
-						"title": "开发团队 / 策划团队",
-						"description": "两个协作技能：按调研、实现、审计或调研、商业、审计的分工拉起一组工作者。",
-						"icon": "solar:users-group-rounded-linear"
 					}
 				]
 			}
@@ -37,27 +27,17 @@
 				"blocks": [
 					{
 						"type": "feature-grid",
-						"title": "General-purpose personas shipped with the host",
+						"title": "Collaboration skills shipped with the host",
 						"items": [
 							{
-								"title": "Master",
-								"description": "Owns the goal end to end: plans the workflow, delegates each step, accepts or reworks results.",
-								"icon": "solar:crown-line-linear"
-							},
-							{
-								"title": "Developer",
-								"description": "Produces the core asset: code, a substantive draft, or a worked analysis.",
+								"title": "Dev Team",
+								"description": "Establish the facts, implement and self-check, then audit; a blocking defect goes back to implementation.",
 								"icon": "solar:code-square-linear"
 							},
 							{
-								"title": "Researcher",
-								"description": "Collects facts, documentation, prior art, and market signals, and verifies them.",
+								"title": "Planning Team",
+								"description": "Research the evidence, build the proposal, and deliver only after the audit clears the fatal flaws.",
 								"icon": "solar:magnifer-linear"
-							},
-							{
-								"title": "Dev Team / Planning Team",
-								"description": "Two collaboration skills that spin up workers for research, building, and audit, or research, business, and audit.",
-								"icon": "solar:users-group-rounded-linear"
 							}
 						]
 					}

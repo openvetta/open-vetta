@@ -1,16 +1,6 @@
 {
-	"plugin.name": "预设智能体",
-	"plugin.description": "随宿主发布的通用智能体人设：主控、开发员、检索员",
-	"agent.master.name": "主控",
-	"agent.master.description": "端到端负责目标：规划流程、分派每一步、验收或打回结果。",
-	"agent.developer.name": "开发员",
-	"agent.developer.description": "产出核心交付物：代码、成稿或一份做实的分析。",
-	"agent.researcher.name": "检索员",
-	"agent.researcher.description": "收集事实、文档、既有方案与市场信号，并逐条核实。",
-	"agent.auditor.name": "审计员",
-	"agent.auditor.description": "红队挑刺：正确性、安全、边界、回归与无依据的结论。",
-	"agent.business.name": "业务员",
-	"agent.business.description": "把目标落成需求、范围与商业模式，并说清假设与风险。",
+	"plugin.name": "协作技能",
+	"plugin.description": "随宿主发布的两个协作技能：开发团队与策划团队，按角色分工由蜂群执行",
 	"skill.dev.name": "开发团队",
 	"skill.planning.name": "策划团队"
 }
