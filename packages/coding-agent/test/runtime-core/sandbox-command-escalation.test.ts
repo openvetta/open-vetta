@@ -213,10 +213,65 @@ describe("sandbox command escalation", () => {
 		});
 	});
 
+	describe("network block hint", () => {
+		const offlineCurl = (run: CommandRun) =>
+			run.network
+				? { output: "HTTP/2 200", exitCode: 0 }
+				: { output: "curl: (6) Could not resolve host: example.com", exitCode: 6 };
+
+		it("tells the model it can retry with network when the sandbox blocked it", async () => {
+			const fixture = await createFixture({ decisions: [], respond: offlineCurl });
+
+			const failure = fixture.run({ command: "curl -sI https://example.com" });
+
+			await expect(failure).rejects.toThrow("Could not resolve host");
+			await expect(failure).rejects.toThrow('<sandbox-hint reason="network-blocked">');
+			await expect(failure).rejects.toThrow('sandbox_permissions: "network"');
+			expect(fixture.prompts).toEqual([]);
+			expect(fixture.runs).toHaveLength(1);
+		});
+
+		it("adds no hint when the failure has nothing to do with the network", async () => {
+			const fixture = await createFixture({
+				decisions: [],
+				respond: () => ({ output: "curl: (7) Failed to connect to localhost port 3000", exitCode: 7 }),
+			});
+
+			const failure = fixture.run({ command: "curl -s http://localhost:3000" });
+
+			await expect(failure).rejects.toThrow("Failed to connect to localhost port 3000");
+			await expect(failure).rejects.not.toThrow("sandbox-hint");
+		});
+
+		it("adds no hint once the command already has network", async () => {
+			const fixture = await createFixture({
+				decisions: ["allow_once"],
+				respond: () => ({ output: "curl: (6) Could not resolve host: no-such-host.invalid", exitCode: 6 }),
+			});
+
+			const failure = fixture.run({
+				command: "curl -sI https://no-such-host.invalid",
+				sandbox_permissions: "network",
+				justification: "Check the host",
+			});
+
+			await expect(failure).rejects.toThrow("Could not resolve host");
+			await expect(failure).rejects.not.toThrow("sandbox-hint");
+		});
+
+		it("adds no hint on Linux, whose sandbox does not block the network", async () => {
+			const fixture = await createFixture({ decisions: [], platform: "linux", respond: offlineCurl });
+
+			await expect(fixture.run({ command: "curl -sI https://example.com" })).rejects.not.toThrow("sandbox-hint");
+		});
+	});
+
 	async function createFixture(options: {
 		readonly decisions: readonly CodingAgentSandboxAuthorizationDecision[];
 		readonly platform?: NodeSandboxPlatform;
 		readonly approver?: "user" | "none";
+		/** 命令的输出与退出码；缺省为成功输出 ok。 */
+		readonly respond?: (run: CommandRun) => { readonly output: string; readonly exitCode: number };
 	}): Promise<Fixture> {
 		const runs: CommandRun[] = [];
 		const prompts: CodingAgentSandboxAuthorizationFunctionRequest[] = [];
@@ -224,9 +279,11 @@ describe("sandbox command escalation", () => {
 		const recordRun =
 			(path: CommandRun["path"]): ForegroundCommandOperations["exec"] =>
 			async (command, commandCwd, execOptions) => {
-				runs.push({ command, path, network: getSandboxShellGrant(commandCwd)?.escalation === "network" });
-				execOptions.onData(Buffer.from("ok"));
-				return { exitCode: 0 };
+				const run = { command, path, network: getSandboxShellGrant(commandCwd)?.escalation === "network" };
+				runs.push(run);
+				const { output, exitCode } = options.respond?.(run) ?? { output: "ok", exitCode: 0 };
+				execOptions.onData(Buffer.from(output));
+				return { exitCode };
 			};
 
 		const functions = new SessionExtensionFunctionRegistry();

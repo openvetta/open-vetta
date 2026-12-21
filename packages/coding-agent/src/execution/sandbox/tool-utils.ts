@@ -8,6 +8,7 @@ import type {
 import type { CodingToolRegistration } from "@vetta/runtime-tools";
 import type { CodingAgentSandboxToolSet } from "../../composition/contracts/session-execution-environment.js";
 import type { CodingAgentSandboxAuthorizationPort } from "./authorization-contract.js";
+import { looksLikeBlockedNetwork, NETWORK_BLOCK_HINT } from "./network-block-hint.js";
 import {
 	type CodingAgentSandboxPermissionContext,
 	confirmSandboxPermission,
@@ -188,14 +189,34 @@ export function wrapShellPermissionGuard<TInput extends object>(
 			}
 
 			const allowWriteRoots = command ? await approveShellWrites(command, sessionId, request, options) : [];
-			if (allowWriteRoots.length === 0 && !approved) return tool.execute(request);
+			const execute =
+				approved === "network" || !hostServices.restrictsNetwork
+					? () => tool.execute(request)
+					: () => withNetworkBlockHint(() => tool.execute(request));
+			if (allowWriteRoots.length === 0 && !approved) return execute();
 			return hostServices.runWithShellGrant(
 				options.cwd,
 				{ allowReadRoots: allowWriteRoots, allowWriteRoots, escalation: approved },
-				() => tool.execute(request),
+				execute,
 			);
 		},
 	};
+}
+
+/** 断网的沙箱里命令因网络失败时，告诉模型可以带 network 申请重试；不自动重试。 */
+async function withNetworkBlockHint<T>(execute: () => Promise<T>): Promise<T> {
+	try {
+		return await execute();
+	} catch (error) {
+		if (
+			error instanceof Error &&
+			/\nCommand exited with code \d+$/.test(error.message) &&
+			looksLikeBlockedNetwork(error.message)
+		) {
+			throw new Error(`${error.message}\n\n${NETWORK_BLOCK_HINT}`, { cause: error });
+		}
+		throw error;
+	}
 }
 
 const COMMAND_ESCALATIONS: ReadonlySet<string> = new Set<SandboxCommandEscalation>(["network", "unsandboxed"]);
