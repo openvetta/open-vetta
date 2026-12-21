@@ -40,7 +40,7 @@ function Sidebar() {
 }
 ```
 
-拿不到 hook 的地方（点击回调、`activate()`）用 `ctx.conversation.getMessages({ limit })` 一次性读：返回当前活动会话最后 `limit` 条消息（不传则全部），旧的在前，没有会话时为空数组；团队会话里读到的是团队的对话流。需要 `agent.session.read` 与 Plugin API `^2.16.0`，旧宿主上方法不存在。只在点击时读一次的场景别在常驻组件里挂 `useConversationMessages`：它随流式输出每次更新都会重渲。
+拿不到 hook 的地方（点击回调、`activate()`）用 `ctx.conversation.getMessages({ limit })` 一次性读：返回当前活动会话最后 `limit` 条消息（不传则全部），旧的在前，没有会话时为空数组。需要 `agent.session.read` 与 Plugin API `^2.16.0`，旧宿主上方法不存在。只在点击时读一次的场景别在常驻组件里挂 `useConversationMessages`：它随流式输出每次更新都会重渲。
 
 ```ts
 const recent = ctx.conversation.getMessages?.({ limit: 6 }) ?? [];
@@ -80,7 +80,7 @@ import { useGenerationMetrics } from "@vetta-org/plugin-sdk";
 
 function useSpeedAction() {
   const metrics = useGenerationMetrics();
-  if (!metrics.supported || !metrics.call) return null;     // 团队会话、没有会话：不显示
+  if (!metrics.supported || !metrics.call) return null;     // 没有会话：不显示
   const { recentTokensPerSecond, tokensPerSecond, estimated, status } = metrics.call;
   // 生成中看最近 2 秒（停顿会掉到 0），结束后看整次调用的平均（此时已是真实值）。
   const speed = status === "streaming" ? recentTokensPerSecond : tokensPerSecond;
@@ -101,7 +101,7 @@ const sub = ctx.conversation.onGenerationMetrics((snapshot) => { /* ... */ }); /
 
 ```ts
 interface GenerationMetricsSnapshot {
-  supported: boolean;          // false：没有活动会话 / 团队会话，其余字段为空
+  supported: boolean;          // false：没有活动会话，其余字段为空
   sampledAt: number;           // 这份快照的计算时刻（ms），与其余时间戳同一时钟
   sessionId: string | null;    // 与 ConversationState.id 相同
   phase: "idle" | "waiting" | "thinking" | "text" | "tool-args" | "between-calls";
@@ -128,7 +128,6 @@ interface GenerationMetricsSnapshot {
 
 首字之后、调用结束之前，宿主约每 250ms 推一次（hook 也按这个节奏重渲）。**模型停顿、没有新事件时也照推**，所以近期速度会自己降下来，插件不需要自己开定时器；连续 60 秒没有新增量时停止推送。阶段切换、调用结束、切会话时立即推。等首字阶段（`waiting`）读数不变，不推；要显示「已等待 3.2s」这类计时，请用 `requestedAt` 自己计时。插件**不需要也不应该**节流到更快；需要更慢（比如每秒刷新一次文字）在展示层做即可。
 
-团队会话暂不提供指标（`supported: false`）。
 
 ## 对话：驾驶
 

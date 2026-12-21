@@ -4,6 +4,10 @@ All notable changes to `@vetta-org/plugin-sdk` are documented in this file.
 
 ## [Unreleased]
 
+## [0.3.27] — 2026-12-21
+
+- 移除清单 `agent.teams` 与 `PluginAgentTeamManifest` / `PluginAgentTeamMemberManifest`、`BUILTIN_PLUGIN_AGENT_ROLES` 等导出：Agent Team 已由蜂群取代（ADR-0184），宿主不再铺插件团队。存量清单照常通过校验，`teams` 被整体丢弃，团队任务书与成员任务书不再登记为打包资源；原先的团队流水线请改写成技能随插件发布（`agent.skillPaths`）。智能体的 `roles` 仍能写，但宿主不再读它。`PluginNewSessionContextActivation.teams` 与 `PluginNewSessionTarget.kind: "team"` 同时移除，只写了 `teams` 的上下文区会被宿主跳过。
+
 ## [0.3.26] — 2026-12-16
 
 - 官方插件 `ctx.official.scheduler` 的任务新增可选运行条件 `precheck`（`command` 与可选的 `timeoutSeconds`，缺省 30 秒）：到点后在项目目录先执行命令，退出码 0 才调用模型，其他退出码跳过本次且不创建会话；`updateTask` 传 `null` 清除，历史记录新增 `precheckOutput`。这是增量字段，旧宿主会忽略；依赖它的官方插件应要求支持该字段的桌面端版本，`pluginApiVersion` 不变。

@@ -1,6 +1,6 @@
 /**
- * - 2.2.0：团队成员的角色槽位与跨插件引用（`agents[].roles`、`members[].role/optional`）。
- * - 2.3.0：团队成员的任务书（`members[].instructions` / `instructionsPath`）。
+ * - 2.2.0：团队成员的角色槽位与跨插件引用（`agents[].roles`、`members[].role/optional`）。团队已移除（ADR-0184），`roles` 仍可写但不再生效。
+ * - 2.3.0：团队成员的任务书（`members[].instructions` / `instructionsPath`）。随团队移除，`agent.teams` 被忽略。
  * - 2.4.0：Media Provider v5 的模型目录与受控输入读取。
  * - 2.5.0：构建期绑定插件身份的持久化 logger。
  * - 2.6.0：活动面板标签卡自报默认排位（`registerActivityTab` 的 `order`）。
