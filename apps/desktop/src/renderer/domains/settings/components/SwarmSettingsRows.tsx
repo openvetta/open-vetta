@@ -4,13 +4,13 @@ import { useEffect, useState } from "react";
 import { SWARM_MAX_ACTIVE_WORKERS, SWARM_MAX_WORKERS_PER_SWARM } from "@/shared/swarm-settings";
 import type { SwarmSettingsModel } from "./useSwarmSettingsModel";
 
-/** Swarm experiment rows for the agent enhancements section; the limits only show once the switch is on. */
-export function SwarmSettingsRows({ model, border = true }: { model: SwarmSettingsModel; border?: boolean }) {
+/** The rows of the swarm mode page; everything below the switch only shows once it is on. */
+export function SwarmSettingsRows({ model }: { model: SwarmSettingsModel }) {
 	const { labels, settings, actions } = model;
 	const stepperLabels = { increase: labels.increase, decrease: labels.decrease };
 	return (
 		<>
-			<SettingRow title={labels.enabled} description={labels.enabledDescription} border={border || model.enabled}>
+			<SettingRow title={labels.enabled} description={labels.enabledDescription} border={model.enabled}>
 				<Switch checked={model.enabled} onCheckedChange={actions.toggleEnabled} aria-label={labels.enabled} />
 			</SettingRow>
 			{model.enabled ? (
@@ -48,7 +48,7 @@ export function SwarmSettingsRows({ model, border = true }: { model: SwarmSettin
 					<SettingRow
 						title={labels.sandboxReadOnlyPaths}
 						description={labels.sandboxReadOnlyPathsDescription}
-						border={border}
+						border={false}
 					>
 						<ReadOnlyPathsEditor model={model} />
 					</SettingRow>

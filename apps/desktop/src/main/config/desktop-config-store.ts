@@ -102,7 +102,7 @@ export interface DesktopConfig {
 	sshHosts?: SshHost[];
 	/** 自动清理 Vetta 建的 worktree（设置 → 存储，#165）。缺省不清理。 */
 	worktreeCleanup?: WorktreeCleanupSettings;
-	/** 蜂群的上限、花费暂停线与危险参数（设置 → Agent配置）；开关在 experimental.swarm。 */
+	/** 蜂群的上限、花费暂停线与危险参数（设置 → 蜂巢模式）；开关在 experimental.swarm。 */
 	swarm?: SwarmSettings;
 }
 

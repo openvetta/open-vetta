@@ -211,10 +211,11 @@
 
 | 键 | 默认 | 范围 | 位置 |
 |---|---|---|---|
-| `experimental.swarm` | 开 | 布尔；没写过时按开启，用户写过的值原样保留 | `apps/desktop/src/main/config/desktop-config-store.ts` 的 `ExperimentalConfig`；键名沿用 `experimental` 以兼容已存配置 |
-| `swarm.maxActiveWorkers` | 5 | 1～8 | 桌面设置 |
-| `swarm.maxWorkersPerSwarm` | 16 | 1～64 | 桌面设置 |
-| `swarm.costPauseLimit` | 关 | 金额 | 桌面设置 |
-| `swarm.dangerousCommandFlags` | `--dangerously-skip-permissions`、`--yolo` | 字符串列表，用户可追加 | 桌面设置；仅完全访问模式生效 |
+| `experimental.swarm` | 开 | 布尔；没写过时按开启，用户写过的值原样保留 | `apps/desktop/src/main/config/desktop-config-store.ts` 的 `ExperimentalConfig`；键名沿用 `experimental` 以兼容已存配置；界面在设置 → 蜂巢模式 |
+| `swarm.maxActiveWorkers` | 5 | 1～8 | 设置 → 蜂巢模式 |
+| `swarm.maxWorkersPerSwarm` | 16 | 1～64 | 设置 → 蜂巢模式 |
+| `swarm.costPauseLimit` | 关 | 金额 | 设置 → 蜂巢模式 |
+| `swarm.dangerousCommandFlags` | `--dangerously-skip-permissions`、`--yolo` | 字符串列表，用户可追加 | 设置 → 蜂巢模式；仅完全访问模式生效 |
+| `swarm.sandboxReadOnlyPaths` | 空 | 绝对路径或 `~/` 开头，最多 32 项 | 设置 → 蜂巢模式；仅沙箱模式生效 |
 
 常量（不开放设置）：回送截断 4K 字符；后台命令提醒阈值 30 分钟；模型请求重试预算默认额外 2 次。

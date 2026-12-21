@@ -78,6 +78,7 @@ export type SettingsTab =
 	| "spaces"
 	| "archive"
 	| "context"
+	| "swarm"
 	| "knowledge"
 	| "pet"
 	| "remote"
