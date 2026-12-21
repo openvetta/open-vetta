@@ -89,6 +89,7 @@ export const DefaultInputBarConnector = memo(function DefaultInputBarConnector(p
 	const dropZone = useSessionDropZoneModel(session.effectiveCwd || undefined);
 	const trigger = useInputBarTriggerModel({
 		activeSession: session.activeSession,
+		attentionDrawerTabId: interactions.sandboxPermission ? "sandbox-permission" : null,
 		canSend: canSend,
 		firstSuggestion: firstSuggestion,
 		focusInputRequest: session.focusInputRequest,
