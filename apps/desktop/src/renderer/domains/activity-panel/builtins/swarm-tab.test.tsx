@@ -23,6 +23,14 @@ vi.mock("react-i18next", () => ({
 }));
 
 const { swarmTabDefinition } = await import("./swarm-tab.js");
+// The tab loads its panel lazily; loading it here keeps the first render inside findBy's timeout.
+await import("@domains/swarm/components/SwarmTabPanel");
+
+/** Opens the swarm switcher and picks one of the session's swarms. */
+async function pickSwarm(option: string): Promise<void> {
+	fireEvent.keyDown(screen.getByRole("button", { name: "switcher.label" }), { key: "Enter" });
+	fireEvent.click(await screen.findByRole("menuitemradio", { name: new RegExp(`^${option}`) }));
+}
 const store = getDefaultStore();
 const swarm = {
 	readBoardPage: vi.fn(async () => ({ posts: [], hasMore: false })),
@@ -155,7 +163,7 @@ describe("activity panel swarm tab", () => {
 		swarm.readEarlier.mockResolvedValueOnce({ view: earlier, posts: [] });
 		showSwarm({ ...ENDED, earlierSwarms: [{ swarmId: "swarm-0", startedAt: 1, endedAt: 5 }] });
 		await renderPanel();
-		fireEvent.change(screen.getByRole("combobox", { name: "switcher.label" }), { target: { value: "swarm-0" } });
+		await pickSwarm("switcher.earlier");
 		await waitFor(() => expect(document.querySelector('[data-worker="old-bee"]')).not.toBeNull());
 		fireEvent.click(document.querySelector('[data-worker="old-bee"]') as HTMLElement);
 		expect(store.get(swarmWorkerStageAtom)?.worker).toBe("old-bee");
@@ -210,18 +218,18 @@ describe("activity panel swarm tab", () => {
 		await renderPanel();
 		expect(document.querySelector('[data-worker="old-bee"]')).toBeNull();
 
-		fireEvent.change(screen.getByRole("combobox", { name: "switcher.label" }), { target: { value: "swarm-0" } });
+		await pickSwarm("switcher.earlier");
 		await waitFor(() => expect(document.querySelector('[data-worker="old-bee"]')).not.toBeNull());
 		expect(document.querySelector('[data-worker="api"]')).toBeNull();
 
-		fireEvent.change(screen.getByRole("combobox", { name: "switcher.label" }), { target: { value: "swarm-1" } });
+		await pickSwarm("switcher.latest");
 		await waitFor(() => expect(document.querySelector('[data-worker="api"]')).not.toBeNull());
 	});
 
 	it("offers no switcher while the session has run only one swarm", async () => {
 		showSwarm(ENDED);
 		await renderPanel();
-		expect(screen.queryByRole("combobox")).toBeNull();
+		expect(screen.queryByRole("button", { name: "switcher.label" })).toBeNull();
 	});
 
 	it("freezes the bees while the activity panel is closed", async () => {
