@@ -73,7 +73,7 @@ describe("MCP lazy start keeps the model request prefix stable", () => {
 		await session.dispose();
 	});
 
-	it("keeps the deferred index stable and loads the tool its schema was cached for when a tool call starts the server", async () => {
+	it("keeps the deferred index and the tool list stable when a tool call starts the server of a loaded tool", async () => {
 		const docsTools = [lookupTool(), tool("summarize"), tool("index")];
 		const harness = await createHarness({ docsCached: docsTools, docsLive: docsTools });
 		harness.respond(
@@ -82,7 +82,14 @@ describe("MCP lazy start keeps the model request prefix stable", () => {
 				"toolUse",
 			),
 			assistantMessage(
-				[{ type: "toolCall", id: "call-1", name: "mcp_docs_lookup", arguments: { query: "cache" } }],
+				[
+					{
+						type: "toolCall",
+						id: "call-1",
+						name: "call_tool",
+						arguments: { name: "mcp_docs_lookup", arguments: { query: "cache" } },
+					},
+				],
 				"toolUse",
 			),
 			assistantMessage([{ type: "text", text: "looked up" }]),
@@ -98,14 +105,12 @@ describe("MCP lazy start keeps the model request prefix stable", () => {
 		expect(harness.requests).toHaveLength(4);
 		const [beforeLoad, loadedBeforeStart, afterStartSameTurn, nextTurn] = harness.requests;
 		expect(beforeLoad?.tools.map(({ name }) => name)).not.toContain("mcp_docs_lookup");
+		expect(beforeLoad?.tools.at(-1)?.name).toBe("call_tool");
 		expect(beforeLoad?.systemPrompt).toContain("## MCP docs\n- mcp_docs_index: Tool index");
-		expect(loadedBeforeStart?.systemPrompt).toBe(beforeLoad?.systemPrompt);
-		expect(loadedBeforeStart?.tools).toEqual([
-			...(beforeLoad?.tools ?? []),
-			expect.objectContaining({ name: "mcp_docs_lookup" }),
-		]);
-		expect(afterStartSameTurn).toEqual(loadedBeforeStart);
-		expect(nextTurn).toEqual(loadedBeforeStart);
+		// Loading the tool and starting its server leave the whole prefix as it was.
+		expect(loadedBeforeStart).toEqual(beforeLoad);
+		expect(afterStartSameTurn).toEqual(beforeLoad);
+		expect(nextTurn).toEqual(beforeLoad);
 		await session.dispose();
 	});
 

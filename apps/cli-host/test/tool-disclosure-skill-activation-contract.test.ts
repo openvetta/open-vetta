@@ -34,38 +34,63 @@ describe("invoking a plugin skill loads the plugin's tools", () => {
 		vi.unstubAllEnvs();
 	});
 
-	it("lists the plugin's eligible tools on the call after invoke_skill", async () => {
+	it("announces the plugin's eligible tools in the invoke_skill result and leaves the request alone", async () => {
 		const full = await createHarness("full");
 		full.respond(text("full"));
 		const fullSession = await full.createSession("full-mode");
 		await fullSession.prompt({ text: "design something" });
 
 		const progressive = await createHarness("progressive");
-		progressive.respond(toolCall("invoke_skill", { name: SKILL_NAME }), text("designed"));
+		progressive.respond(
+			toolCall("invoke_skill", { name: SKILL_NAME }),
+			toolCall("call_tool", { name: "fx_create", arguments: { name: "board" } }),
+			text("designed"),
+		);
 		const session = await progressive.createSession("invoke-skill");
 		await session.prompt({ text: "design something" });
 
-		const [beforeSkill, afterSkill] = progressive.requests;
+		const [beforeSkill, afterSkill, afterCall] = progressive.requests;
 		expect(progressive.toolNames(beforeSkill)).not.toContain("fx_create");
+		expect(progressive.toolNames(beforeSkill).at(-1)).toBe("call_tool");
+		expect(JSON.stringify(afterSkill?.tools)).toBe(JSON.stringify(beforeSkill?.tools));
 		expect(afterSkill?.systemPrompt).toBe(beforeSkill?.systemPrompt);
-		expect(progressive.toolNames(afterSkill).slice(-2)).toEqual(["fx_create", "fx_export"]);
-		// The gated tool is loaded but stays off the request until its gate opens.
-		expect(progressive.toolNames(afterSkill)).not.toContain("fx_status");
-		expect(afterSkill?.tools.slice(-2)).toEqual(
-			["fx_create", "fx_export"].map((name) => full.requests[0]?.tools.find((tool) => tool.name === name)),
-		);
+		// The definitions travel with the result of the call that loaded them, with the schemas full mode sends.
+		const announcement = afterSkill?.toolResults.at(-1)?.text ?? "";
+		for (const name of ["fx_create", "fx_export"]) {
+			const sent = full.requests[0]?.tools.find((tool) => tool.name === name);
+			expect(announcement).toContain(`## ${name}\n${sent?.description}\nInput schema: `);
+		}
+		expect(announcement).toContain('"required":["name"]');
+		// The gated tool is loaded but cannot run until its gate opens, so its definition is not shown yet.
+		expect(announcement).not.toContain("## fx_status");
+		expect(JSON.stringify(afterCall?.tools)).toBe(JSON.stringify(beforeSkill?.tools));
+		expect(afterCall?.toolResults.at(-1)).toMatchObject({ toolName: "call_tool", isError: false, text: "ok" });
 		await fullSession.dispose();
 		await session.dispose();
 	}, 20_000);
 
-	it("lists the plugin's tools on the first call of a Turn started with the skill", async () => {
+	it("hands the plugin's tool definitions to the first request of a Turn started with the skill", async () => {
 		const harness = await createHarness("progressive");
 		harness.respond(text("designed"));
 		const session = await harness.createSession("prompt-ref");
 
 		await session.prompt({ text: "design something", promptRef: { kind: "skill", name: SKILL_NAME } });
 
-		expect(harness.toolNames(harness.requests[0]).slice(-2)).toEqual(["fx_create", "fx_export"]);
+		const [first] = harness.requests;
+		expect(harness.toolNames(first)).not.toContain("fx_create");
+		expect(harness.toolNames(first).at(-1)).toBe("call_tool");
+		// The definitions are context the system added to the user's input, not part of the user's words.
+		const texts = (first?.messages ?? []).map(({ role, content }) => ({
+			role,
+			text: content.map((part) => part.text ?? "").join(""),
+		}));
+		const announcement = texts.find(({ text }) => text.startsWith("Tool definitions"));
+		expect(announcement?.role).toBe("user");
+		expect(announcement?.text).toContain("## fx_create\nCreate a fixture canvas.\nInput schema: ");
+		expect(announcement?.text).toContain("## fx_export\nExport the canvas.\nInput schema: ");
+		// A tool the plugin's policy denies is not shown to the model.
+		expect(announcement?.text).not.toContain("## fx_status");
+		expect(texts.find(({ text }) => text === "design something")).toBeDefined();
 		await session.dispose();
 	}, 20_000);
 
@@ -120,6 +145,20 @@ describe("invoking a plugin skill loads the plugin's tools", () => {
 				requests.push(
 					JSON.parse(
 						JSON.stringify({
+							messages: context.messages,
+							toolResults: context.messages.flatMap((message) =>
+								message.role === "toolResult"
+									? [
+											{
+												toolName: message.toolName,
+												isError: message.isError,
+												text: message.content
+													.map((part) => (part.type === "text" ? part.text : ""))
+													.join(""),
+											},
+										]
+									: [],
+							),
 							systemPrompt: context.systemPrompt,
 							tools: (context.tools ?? []).map(({ name, description, parameters }) => ({
 								name,
@@ -166,6 +205,8 @@ describe("invoking a plugin skill loads the plugin's tools", () => {
 });
 
 interface RecordedRequest {
+	readonly messages: Array<{ readonly role: string; readonly content: Array<{ readonly text?: string }> }>;
+	readonly toolResults: Array<{ readonly toolName: string; readonly isError: boolean; readonly text: string }>;
 	readonly systemPrompt: string | undefined;
 	readonly tools: Array<{ readonly name: string; readonly description: string; readonly parameters: unknown }>;
 }

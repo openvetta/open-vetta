@@ -49,10 +49,10 @@ describe("tool_search over deferred tools", () => {
 
 		expect(text(result)).toBe(
 			[
-				"Loaded 2 tool(s), callable from your next step:",
+				"Loaded 2 tool(s); their definitions follow. Call each one through call_tool by its exact name:",
 				"- mcp_docs_t3: Docs page.",
 				"- mcp_docs_t0: Docs page.",
-				"Already loaded: mcp_docs_t1",
+				"Already loaded; their definitions follow again: mcp_docs_t1",
 				"Not in the deferred list: read",
 			].join("\n"),
 		);
@@ -60,7 +60,7 @@ describe("tool_search over deferred tools", () => {
 		expect(details(result)).toMatchObject({ alreadyActive: ["mcp_docs_t1"], totalDeferred: 4 });
 	});
 
-	it("loads a selected tool its plugin gate hides, so it is listed once the gate opens", async () => {
+	it("loads a selected tool its plugin gate hides, so it is callable once the gate opens", async () => {
 		const gated = tool("vetd_install", "Install packages. More.");
 		const closed = toolMap([tool("vetd_create", "Create a design")]);
 		const disclosure = disclosureFor(closed, { vetd_create: "ui-design", vetd_install: "ui-design" });
@@ -69,14 +69,15 @@ describe("tool_search over deferred tools", () => {
 
 		expect(text(result)).toBe(
 			[
-				"Loaded, but switched off in the current context; they join your tools once their plugin switches them on, so do not search for them again: vetd_install",
+				"Loaded, but switched off in the current context; you can call them through call_tool once their plugin switches them on, and their definitions follow then, so do not search for them again: vetd_install",
 				"Not in the deferred list: vetd_guess",
 			].join("\n"),
 		);
 		expect(details(result)).toMatchObject({ activated: [], hidden: ["vetd_install"] });
 		const open = toolMap([...closed.values(), gated]);
 		const partition = disclosure.partition({ activation: SCOPE, eligible: open });
-		expect(partition.listed.has("vetd_install")).toBe(true);
+		expect(partition.late.has("vetd_install")).toBe(true);
+		expect(partition.listed.has("vetd_install")).toBe(false);
 		expect(partition.unlisted.has("vetd_install")).toBe(false);
 	});
 
@@ -103,7 +104,8 @@ describe("tool_search over deferred tools", () => {
 			modelOrder: 2200,
 			inputSchema: { type: "object", required: ["query"] },
 		});
-		expect(toolSearch?.description).toContain("starting with your next step in this turn");
+		expect(toolSearch?.description).toContain("call a loaded tool through call_tool by its exact name");
+		expect(toolSearch?.description).not.toContain("next step");
 
 		const result = await search(disclosure, eligible, { query: "docs", max_results: 99 });
 

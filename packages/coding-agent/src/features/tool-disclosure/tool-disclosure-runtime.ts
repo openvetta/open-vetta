@@ -11,17 +11,20 @@ import { isAlwaysLoaded } from "../../tool-policy/disclosure/always-loaded-tools
 import type {
 	ToolActivationLedger,
 	ToolActivationSource,
+	ToolDefinitionSummary,
 	ToolDisclosureMode,
 	ToolDisclosurePartition,
 	ToolOrigin,
 } from "../../tool-policy/disclosure/contracts.js";
+import { renderLoadAnnouncement } from "../../tool-policy/disclosure/load-announcement.js";
 import { resolveToolDisclosureMode } from "../../tool-policy/disclosure/mode.js";
-import { partitionToolSurface, selectListedToolNames } from "../../tool-policy/disclosure/partition.js";
+import { partitionToolSurface, selectActiveToolNames } from "../../tool-policy/disclosure/partition.js";
 import { resolveSkillActivation, type SkillActivationInput } from "../../tool-policy/disclosure/skill-activation.js";
 import { compareIndexOrder } from "../../tool-policy/disclosure/tool-index.js";
 import { createToolOriginResolver } from "../../tool-policy/disclosure/tool-origins.js";
 import { replayToolActivations, TOOL_ACTIVATION_ENTRY_TYPE, type ToolActivationEntryData } from "./activation-entry.js";
 import { ToolActivationSequence } from "./activation-ledger.js";
+import { createToolProxyFallback } from "./tool-proxy-fallback.js";
 import { createToolSearchTool } from "./tool-search-tool.js";
 import { createUnlistedToolStub } from "./unlisted-tool-stub.js";
 
@@ -47,6 +50,11 @@ export interface CodingAgentToolDisclosureRuntimeOptions {
  * Owns one Session's loaded-tool ledger and applies the disclosure policy to each model call. The
  * ledger is persisted as Conversation custom entries, so resume, branch switches and compaction see
  * the same loaded tools as the active branch recorded.
+ *
+ * A tool loaded inside the current context window does not join the request's tool list, which would
+ * restart the provider's prompt cache. It runs by name and the model reads its definition from an
+ * announcement the next tool result (or user input) carries. A compaction starts a new window and
+ * lists everything loaded so far.
  */
 export class CodingAgentToolDisclosureRuntime implements CodingAgentToolDisclosurePort, RuntimeDocumentParticipant {
 	private ledger = new ToolActivationSequence();
@@ -56,6 +64,13 @@ export class CodingAgentToolDisclosureRuntime implements CodingAgentToolDisclosu
 	private pendingWrites = 0;
 	/** Every tool name a model call has offered as eligible; gated tools stay known after they close. */
 	private readonly seenToolNames = new Set<string>();
+	/** The tools the latest model call could run; an announcement describes them. */
+	private latestEligible: ReadonlyMap<string, RuntimeToolDefinition> = new Map();
+	/** Late tools whose definition no tool result or user input has carried yet, in load order. */
+	private pendingAnnouncements: string[] = [];
+	/** False once a model call runs without a proxy (full mode): nothing is late then, so nothing is announced. */
+	private announcing = true;
+	private compactionId: string | undefined;
 
 	constructor(private readonly options: CodingAgentToolDisclosureRuntimeOptions) {
 		this.sessionToolNames = new Set(options.sessionToolNames ?? []);
@@ -70,7 +85,8 @@ export class CodingAgentToolDisclosureRuntime implements CodingAgentToolDisclosu
 		readonly eligible: ReadonlyMap<string, RuntimeToolDefinition>;
 	}): ToolDisclosurePartition {
 		for (const name of input.eligible.keys()) this.seenToolNames.add(name);
-		return partitionToolSurface({
+		this.latestEligible = input.eligible;
+		const partition = partitionToolSurface({
 			mode: this.resolveMode(input.activation),
 			eligible: input.eligible,
 			originOf: this.createOriginResolver(),
@@ -80,17 +96,66 @@ export class CodingAgentToolDisclosureRuntime implements CodingAgentToolDisclosu
 					index,
 					activate: (toolNames, query) => this.activate(toolNames, { kind: "search", query }),
 					isLoaded: (name) => this.ledger.rank(name) !== undefined,
+					isLate: (name) => this.ledger.isLate(name),
+					announceAgain: (toolNames) => this.queueAnnouncements(toolNames),
 					isKnownTool: (name) => this.readCatalog().some((entry) => entry.name === name),
 				}),
 			createStub: (tool) => createUnlistedToolStub(tool, (toolName) => this.activate([toolName], { kind: "call" })),
+			createProxyFallback: createToolProxyFallback,
 		});
+		this.announcing = partition.proxy !== undefined;
+		if (!this.announcing) this.pendingAnnouncements = [];
+		return partition;
 	}
 
-	selectListedToolNames(input: {
+	/**
+	 * Wraps every tool a model call can run so that the result of a tool call also carries the
+	 * definitions of the tools that call (or an earlier one) loaded. Whichever result finishes first
+	 * delivers them, so the history always holds the definition before the model's next request.
+	 */
+	withLoadAnnouncements(
+		tools: ReadonlyMap<string, RuntimeToolDefinition>,
+		eligible: ReadonlyMap<string, RuntimeToolDefinition>,
+	): ReadonlyMap<string, RuntimeToolDefinition> {
+		return new Map(
+			[...tools].map(([name, tool]) => [
+				name,
+				{
+					...tool,
+					execute: async (request) => {
+						const result = await tool.execute(request);
+						const announcement = this.drainAnnouncement(eligible);
+						return announcement
+							? { ...result, content: [...result.content, { type: "text" as const, text: announcement }] }
+							: result;
+					},
+				},
+			]),
+		);
+	}
+
+	/**
+	 * The definitions of the late tools no history text carries yet, for the user input that comes
+	 * next, or undefined when there are none. Definitions come from the tools the latest model call
+	 * could run; only a Session that has made no model call yet falls back to `fallback`.
+	 */
+	takeAnnouncement(fallback?: ReadonlyMap<string, ToolDefinitionSummary>): string | undefined {
+		return this.drainAnnouncement(this.latestEligible.size > 0 ? this.latestEligible : (fallback ?? new Map()));
+	}
+
+	/** A tool the current call cannot run stays pending until a call can. */
+	private drainAnnouncement(known: ReadonlyMap<string, ToolDefinitionSummary>): string | undefined {
+		const ready = this.pendingAnnouncements.filter((name) => known.has(name));
+		if (ready.length === 0) return undefined;
+		this.pendingAnnouncements = this.pendingAnnouncements.filter((name) => !ready.includes(name));
+		return renderLoadAnnouncement(ready.flatMap((name) => known.get(name) ?? []));
+	}
+
+	selectActiveToolNames(input: {
 		readonly activation: CodingAgentToolActivation;
 		readonly eligibleNames: readonly string[];
 	}): readonly string[] {
-		return selectListedToolNames({
+		return selectActiveToolNames({
 			mode: this.resolveMode(input.activation),
 			eligibleNames: input.eligibleNames,
 			originOf: this.createOriginResolver(),
@@ -104,7 +169,10 @@ export class CodingAgentToolDisclosureRuntime implements CodingAgentToolDisclosu
 
 	activate(toolNames: readonly string[], source: ToolActivationSource): readonly string[] {
 		const added = this.ledger.append(toolNames);
-		if (added.length > 0) this.persist({ version: 1, toolNames: added, source });
+		if (added.length > 0) {
+			this.persist({ version: 1, toolNames: added, source });
+			this.queueAnnouncements(added);
+		}
 		return added;
 	}
 
@@ -131,18 +199,36 @@ export class CodingAgentToolDisclosureRuntime implements CodingAgentToolDisclosu
 		if (this.documentContext) throw new Error("Coding Agent tool disclosure is already initialized");
 		this.documentContext = context;
 		const replayed = replayToolActivations(document);
-		this.ledger = ToolActivationSequence.from(replayed);
+		this.ledger = replayed.ledger;
+		this.compactionId = replayed.compactionId;
 		const initial = this.options.initialActivations;
-		if (replayed.length === 0 && initial && initial.toolNames.length > 0) {
-			this.activate(initial.toolNames, { kind: "inherited", parentSessionId: initial.parentSessionId });
+		if (replayed.ledger.sequence.length === 0 && initial && initial.toolNames.length > 0) {
+			// The parent's tools are loaded before this Session's first request, so that request lists them.
+			const added = this.ledger.append(initial.toolNames);
+			this.ledger.startWindow();
+			if (added.length > 0) {
+				this.persist({
+					version: 1,
+					toolNames: added,
+					source: { kind: "inherited", parentSessionId: initial.parentSessionId },
+				});
+			}
 		}
 	}
 
-	/** A branch switch or fork replaces the active path; the ledger follows it. */
+	/** A branch switch or fork replaces the active path and a compaction starts a new window; the ledger follows. */
 	onDocumentChanged(document: ConversationDocument): void {
-		// A load still being written is not in the document yet and must not be dropped.
-		if (this.pendingWrites > 0) return;
-		this.ledger = ToolActivationSequence.from(replayToolActivations(document));
+		const replayed = replayToolActivations(document);
+		const compacted = replayed.compactionId !== this.compactionId;
+		this.compactionId = replayed.compactionId;
+		if (this.pendingWrites > 0) {
+			// A load still being written is not in the document yet and must not be dropped.
+			if (compacted) this.ledger.startWindow();
+		} else {
+			this.ledger = replayed.ledger;
+		}
+		// What the window now lists needs no announcement.
+		this.pendingAnnouncements = this.pendingAnnouncements.filter((name) => this.ledger.isLate(name));
 	}
 
 	/** Resolves once every activation made so far is written. */
@@ -152,6 +238,14 @@ export class CodingAgentToolDisclosureRuntime implements CodingAgentToolDisclosu
 
 	readLedger(): ToolActivationLedger {
 		return this.ledger;
+	}
+
+	private queueAnnouncements(toolNames: readonly string[]): void {
+		if (!this.announcing) return;
+		for (const name of toolNames) {
+			if (this.ledger.isLate(name) && !this.pendingAnnouncements.includes(name))
+				this.pendingAnnouncements.push(name);
+		}
 	}
 
 	private persist(data: ToolActivationEntryData): void {

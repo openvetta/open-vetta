@@ -212,7 +212,7 @@ function readActiveToolNames(
 		),
 		activation,
 	).map(({ tool }) => tool.name);
-	return toolDisclosure.selectListedToolNames({ activation, eligibleNames: selected });
+	return toolDisclosure.selectActiveToolNames({ activation, eligibleNames: selected });
 }
 
 function createStateActivation(options: CodingAgentSessionRuntimeResourcesOptions): CodingAgentToolActivation {

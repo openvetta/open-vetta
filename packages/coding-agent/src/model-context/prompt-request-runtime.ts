@@ -21,6 +21,7 @@ import type {
 	CodingAgentPromptResourceResolver,
 	CodingAgentToolDisclosurePort,
 } from "../runtime-contracts/index.js";
+import type { ToolDefinitionSummary } from "../tool-policy/disclosure/contracts.js";
 import {
 	PROMPT_ATTACHMENT_CONTEXT_TYPE,
 	PROMPT_ATTACHMENT_REFERENCE_TYPE,
@@ -38,8 +39,13 @@ export interface DefaultCodingAgentPromptRequestRuntimeOptions {
 	readonly hookRuntime?: EcosystemHookRuntime;
 	readonly extensionEvents?: CodingAgentPromptInputInterceptor;
 	readonly inputSource?: Exclude<InputSource, "extension">;
-	/** Loads the deferred tools a user-invoked skill needs before the Turn's first model call. */
-	readonly toolDisclosure?: Pick<CodingAgentToolDisclosurePort, "activateForSkill">;
+	/**
+	 * Loads the deferred tools a user-invoked skill needs before the Turn's first model call, and hands
+	 * the definitions of tools loaded outside a tool call to this input.
+	 */
+	readonly toolDisclosure?: Pick<CodingAgentToolDisclosurePort, "activateForSkill" | "takeAnnouncement">;
+	/** Where an announcement finds a tool's definition before any model call has offered the tools. */
+	readonly readAnnouncementSources?: () => ReadonlyMap<string, ToolDefinitionSummary>;
 	readonly onPrepared?: () => Promise<void> | void;
 }
 
@@ -52,6 +58,7 @@ export class DefaultCodingAgentPromptRequestRuntime implements CodingAgentPrompt
 	private readonly inputSource: Exclude<InputSource, "extension">;
 	private readonly onPrepared: (() => Promise<void> | void) | undefined;
 	private readonly toolDisclosure: DefaultCodingAgentPromptRequestRuntimeOptions["toolDisclosure"];
+	private readonly readAnnouncementSources: DefaultCodingAgentPromptRequestRuntimeOptions["readAnnouncementSources"];
 
 	constructor(options: DefaultCodingAgentPromptRequestRuntimeOptions = {}) {
 		this.now = options.now ?? Date.now;
@@ -61,6 +68,7 @@ export class DefaultCodingAgentPromptRequestRuntime implements CodingAgentPrompt
 		this.inputSource = options.inputSource ?? "rpc";
 		this.onPrepared = options.onPrepared;
 		this.toolDisclosure = options.toolDisclosure;
+		this.readAnnouncementSources = options.readAnnouncementSources;
 	}
 
 	async bindForTurn(context: RuntimeSnapshotAcquireContext): Promise<CodingAgentPromptRequestRuntime> {
@@ -73,6 +81,7 @@ export class DefaultCodingAgentPromptRequestRuntime implements CodingAgentPrompt
 			extensionEvents: this.extensionEvents?.bindForTurn?.(context) ?? this.extensionEvents,
 			inputSource: this.inputSource,
 			toolDisclosure: this.toolDisclosure,
+			readAnnouncementSources: this.readAnnouncementSources,
 			onPrepared: this.onPrepared,
 		});
 	}
@@ -138,10 +147,14 @@ export class DefaultCodingAgentPromptRequestRuntime implements CodingAgentPrompt
 		// 排队消费与空闲直发共用同一形态：上下文一律以 contextRecords 投递
 		// （排队路径经 appendQueuedContext 落盘 context.appended），user 消息
 		// 保持与队列条目 displayText 一致的纯文本（ADR-0060 遗留优化）。
+		const loadAnnouncement = this.toolDisclosure?.takeAnnouncement(this.readAnnouncementSources?.());
 		const contextRecords = [
 			...(request.context ?? []),
 			...hookContexts.map((content) => hiddenContext("ecosystem_hook_context", content)),
 			...this.buildContext(request, expansion, pluginPromptContexts),
+			// Tools loaded outside a tool call (a skill command, a goal started in the app) reach the model here,
+			// as context the system supplied rather than words the user wrote.
+			...(loadAnnouncement ? [hiddenContext("tool_load_announcement", loadAnnouncement)] : []),
 		];
 		return {
 			message,
