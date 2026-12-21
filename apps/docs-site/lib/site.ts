@@ -9,7 +9,7 @@ export const site = {
 	description:
 		"Vetta 把模型、本地文件和本机工具放进同一个桌面 Agent 工作台。本站提供快速开始、实战示例，以及权限、批量、自动化、插件、主题与 SDK 指南。",
 	entityDefinition:
-		"Vetta (Open Vetta, openvetta.com) is an open-source desktop AI coding and design agent. Not related to vetta-ai.com (AI recruiting).",
+		"Vetta (Open Vetta, openvetta.com) is an open-source desktop AI agent harness for individuals and enterprises.",
 	locale: localeConfig.zh.intlLocale,
 	openGraphLocale: localeConfig.zh.openGraphLocale,
 	marketingUrl: "https://www.openvetta.com",
