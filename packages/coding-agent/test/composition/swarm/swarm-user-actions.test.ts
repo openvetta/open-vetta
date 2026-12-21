@@ -123,6 +123,47 @@ describe("user actions on a running swarm", () => {
 	});
 
 	it(
+		"stays paused through a coordinator turn the user did not start; only the user's message resumes it",
+		{ timeout: 30_000 },
+		async () => {
+			const harness = await createSwarmHarness({ script: swarmScript(["alpha"], writeThenStall) });
+			harnesses.push(harness);
+			await harness.session.prompt("Go.");
+			await harness.until(
+				() =>
+					harness.calls.some(({ speaker, context }) => speaker.kind === "worker" && assistantTurns(context) === 1),
+				"the worker to stall mid-turn",
+			);
+			await harness.session.invokeExtension(CODING_AGENT_WORK_STOP_ALL, undefined);
+			await harness.until(() => harness.latestView()?.phase.kind === "paused", "the pause");
+			await harness.until(() => !harness.session.readState().isStreaming, "the coordinator to stop");
+
+			// Something other than the user (a delivery, a background command's notice) starts a coordinator turn.
+			const callsBefore = harness.calls.length;
+			await harness.session.deliverContext(
+				[
+					{
+						type: "test-notice",
+						content: [{ type: "text", text: "A notice arrived." }],
+						modelVisible: true,
+					},
+				],
+				"triggerTurn",
+			);
+			await harness.until(
+				() => harness.calls.slice(callsBefore).some(({ speaker }) => speaker.kind === "coordinator"),
+				"the coordinator turn",
+			);
+			await harness.until(() => !harness.session.readState().isStreaming, "the coordinator turn to end");
+			expect((await readView(harness))?.phase).toMatchObject({ kind: "paused", reason: "user-stop" });
+			expect(harness.calls.slice(callsBefore).some(({ speaker }) => speaker.kind === "worker")).toBe(false);
+
+			await harness.session.prompt("Carry on.");
+			await harness.until(() => harness.latestView()?.phase.kind === "running", "the resume");
+		},
+	);
+
+	it(
 		"reopens a session from its records with the swarm paused until the user continues",
 		{ timeout: 30_000 },
 		async () => {

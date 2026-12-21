@@ -237,6 +237,7 @@ export class CodingAgentSwarmRuntime implements RuntimeDocumentParticipant {
 				return;
 			case "message.appended":
 				if (event.message.role === "assistant") this.coordinatorReply = assistantText(event.message);
+				else if (event.message.role === "user" && event.origin === undefined) this.userSpoke();
 				return;
 			case "turn.completed":
 			case "turn.cancelled":
@@ -247,12 +248,20 @@ export class CodingAgentSwarmRuntime implements RuntimeDocumentParticipant {
 		}
 	}
 
+	/**
+	 * A turn that is not the user's (a notice, a background command finishing) leaves a paused swarm
+	 * paused: it takes nothing from the board and wakes no one.
+	 */
 	private coordinatorTurnStarted(): void {
 		this.coordinatorReply = "";
-		const swarm = this.state.swarm;
-		if (!swarm || swarm.phase.kind === "ended") return;
-		// The user's next message resumes a paused swarm; notices from before the pause are dropped.
-		if (swarm.phase.kind === "paused") this.apply(resumeSwarm(this.state, "redirect", this.ctx()));
+		if (this.state.swarm?.phase.kind !== "running") return;
+		this.startCoordinatorTurn();
+	}
+
+	/** Only the user's next message resumes a paused swarm; notices from before the pause are dropped. */
+	private userSpoke(): void {
+		if (this.state.swarm?.phase.kind !== "paused") return;
+		this.apply(resumeSwarm(this.state, "redirect", this.ctx()));
 		this.startCoordinatorTurn();
 	}
 
@@ -326,7 +335,8 @@ export class CodingAgentSwarmRuntime implements RuntimeDocumentParticipant {
 		if (turn.kind !== "started" || (turn.posts.length === 0 && turn.directives.length === 0)) return;
 		const text = formatCoordinatorDelivery(this.state, turn.posts, { now: this.ctx().now });
 		void written
-			.then(() => this.options.deliverToCoordinator(text))
+			// A pause that landed while the records were written froze this delivery with the rest.
+			.then(() => (this.state.swarm?.phase.kind === "running" ? this.options.deliverToCoordinator(text) : undefined))
 			.catch((error: unknown) => this.report(error, "deliver to the coordinator"));
 	}
 
