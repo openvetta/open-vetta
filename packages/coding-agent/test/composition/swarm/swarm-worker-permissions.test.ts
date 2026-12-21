@@ -286,3 +286,132 @@ describe.skipIf(!canRunSeatbelt)("paths the user lets sandboxed commands read", 
 		expect(await readFile(join(harness.root, "home", ".tool-login", "token"), "utf8")).toBe("logged-in");
 	});
 });
+
+describe("a verifier", () => {
+	/**
+	 * @alpha and @beta each write a file; then @check runs a command in the coordinator's directory
+	 * (refused, with the copies named), runs checks inside both copies, writes a build file into
+	 * @alpha's copy, tries to write outside, and passes both. The coordinator lands both.
+	 */
+	async function verifyAndLand(executionMode: "sandbox" | "full-access") {
+		const seen: string[] = [];
+		const landed: string[] = [];
+		let copies: Record<string, string> = {};
+		let workspace = "";
+		const script: Script = ({ speaker, context }) => {
+			const text = contextText(context);
+			const turn = assistantTurns(context);
+			if (speaker.kind === "worker" && speaker.name !== "check") {
+				if (turn === 0) {
+					return {
+						toolCalls: [
+							{
+								id: `w-${speaker.name}`,
+								name: "write",
+								arguments: { path: `${speaker.name}.txt`, content: speaker.name },
+							},
+						],
+					};
+				}
+				return { text: `DONE-${speaker.name}` };
+			}
+			if (speaker.kind === "worker") {
+				if (turn > 0)
+					seen[turn - 1] = messageText(lastMessage(context) ?? { role: "user", content: "", timestamp: 0 });
+				if (turn === 1)
+					copies = Object.fromEntries([...(seen[0] ?? "").matchAll(/@(\w+): (\S+)/g)].map((m) => [m[1], m[2]]));
+				const steps = [
+					"sh -c 'exit 0'",
+					`cd ${copies.alpha} && test -f alpha.txt && echo ALPHA-PASS && echo built > build.txt`,
+					`cd ${copies.beta} && cat beta.txt && echo BETA-PASS`,
+					`cd ${copies.beta} && echo stray > ${join(workspace, "stray.txt")}`,
+				];
+				const step = steps[turn];
+				if (step) return { toolCalls: [{ id: `check-${turn}`, name: "bash", arguments: { command: step } }] };
+				return { text: "@alpha and @beta pass their checks." };
+			}
+			if (!text.includes("Spawned @alpha")) {
+				return {
+					toolCalls: [
+						{
+							id: "spawn",
+							name: "swarm_spawn",
+							arguments: {
+								workers: [
+									{ name: "alpha", kind: "general", brief: "Write alpha.txt." },
+									{ name: "beta", kind: "general", brief: "Write beta.txt." },
+								],
+							},
+						},
+					],
+				};
+			}
+			if (text.includes("DONE-alpha") && text.includes("DONE-beta") && !text.includes("Spawned @check")) {
+				return {
+					toolCalls: [
+						{
+							id: "spawn-check",
+							name: "swarm_spawn",
+							arguments: { workers: [{ name: "check", kind: "verifier", brief: "Check alpha and beta." }] },
+						},
+					],
+				};
+			}
+			if (text.includes("pass their checks") && landed.length === 0) {
+				landed.push("alpha", "beta");
+				return {
+					toolCalls: landed.map((name) => ({
+						id: `land-${name}`,
+						name: "swarm_land",
+						arguments: { worker: name },
+					})),
+				};
+			}
+			return { text: "Waiting." };
+		};
+		const harness = await createSwarmHarness({ script, executionMode });
+		harnesses.push(harness);
+		workspace = harness.workspace;
+		if (executionMode === "sandbox") {
+			// The workspace and copies live under the system temp directory, which the sandbox keeps writable.
+			await mkdir(join(harness.root, "systmp"));
+			vi.stubEnv("TMPDIR", join(harness.root, "systmp"));
+		}
+		await harness.session.prompt("Build, check, land.");
+		await harness.until(() => (harness.latestView()?.landings.length ?? 0) === 2, "both landings", 45_000);
+		return { harness, seen, copies };
+	}
+
+	it(
+		"runs any command inside a worker's copy, and its changes there void its own verdict",
+		{ timeout: 60_000 },
+		async () => {
+			const { harness, seen, copies } = await verifyAndLand("full-access");
+			const [refused, alpha, beta] = seen;
+			expect(refused).toContain("read-only swarm worker");
+			expect(refused).toContain(`@alpha: ${copies.alpha}`);
+			expect(alpha).toContain("ALPHA-PASS");
+			expect(beta).toContain("BETA-PASS");
+			expect(await readFile(join(copies.alpha ?? "", "build.txt"), "utf8")).toBe("built\n");
+
+			const landings = harness.latestView()?.landings ?? [];
+			const verdict = (name: string) =>
+				landings.find((landing) => landing.kind === "landed" && landing.member === name);
+			// @check judged @beta's copy as it stands; it changed @alpha's after judging it.
+			expect(verdict("beta")).toMatchObject({ verified: true });
+			expect(verdict("alpha")).toMatchObject({ verified: false });
+		},
+	);
+
+	it.skipIf(!canRunSeatbelt)(
+		"in sandbox mode writes only the copy its command runs in",
+		{ timeout: 60_000 },
+		async () => {
+			const { harness, seen, copies } = await verifyAndLand("sandbox");
+			expect(seen[1]).toContain("ALPHA-PASS");
+			expect(await readFile(join(copies.alpha ?? "", "build.txt"), "utf8")).toBe("built\n");
+			expect(seen[3]).toContain("Operation not permitted");
+			expect(existsSync(join(harness.workspace, "stray.txt"))).toBe(false);
+		},
+	);
+});

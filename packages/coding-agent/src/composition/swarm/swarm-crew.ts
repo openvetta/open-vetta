@@ -10,6 +10,7 @@ import {
 	MAX_WORKERS_PER_SWARM_RANGE,
 	type Member,
 	type MemberName,
+	recordCopyContent,
 	recordMemberProgress,
 	type SwarmUsage,
 	type WorkerKind,
@@ -25,6 +26,7 @@ import { type CodingAgentChildSessionParent, openCodingAgentChildSession } from 
 import type { SwarmKernelAccess } from "./swarm-kernel-access.js";
 import { NO_REPLY_TEXT, RETRY_TEXT } from "./swarm-tool-text.js";
 import { createSwarmWorkerToolRegistrations, type SwarmWorkerToolPort } from "./swarm-tools.js";
+import { copyOfCommand, type VerifiableCopy } from "./verifier-commands.js";
 import {
 	describeMissingAgentProfile,
 	SWARM_WORKER_DENIED_TOOL_NAMES,
@@ -270,6 +272,8 @@ export class SwarmCrew {
 			workspace.kind === "claims"
 				? { cwd: coordinatorCwd, allows: (path: string) => readClaims().allows(name, path) }
 				: undefined;
+		const verifier =
+			member.kind === "verifier" ? { cwd: workspace.cwd, readCopies: () => this.verifiableCopies() } : undefined;
 		const sandboxScope: CodingAgentSandboxScope = {
 			// Under claims the OS lets the worker's commands write only what it claimed, from the next command on.
 			...(claims
@@ -279,6 +283,15 @@ export class SwarmCrew {
 								.list()
 								.filter((claim) => claim.owner === name)
 								.map((claim) => resolve(coordinatorCwd, claim.path)),
+					}
+				: {}),
+			// A verifier's command writes only the copy it runs in; anywhere else, nothing.
+			...(verifier
+				? {
+						writableRoots: ({ command, cwd }) => {
+							const copy = copyOfCommand(command, cwd, verifier.readCopies(), { afterPrefix: true });
+							return copy ? [copy.cwd] : [];
+						},
 					}
 				: {}),
 			...(settings.sandboxReadOnlyPaths?.length ? { readOnlyPaths: settings.sandboxReadOnlyPaths } : {}),
@@ -303,10 +316,21 @@ export class SwarmCrew {
 				executionMode: parent.readExecutionPolicy().executionMode,
 				dangerousCommandFlags: settings.dangerousCommandFlags,
 				...(claims ? { claims } : {}),
+				...(verifier ? { verifier } : {}),
 			}),
 			...(sandboxScope.writableRoots || sandboxScope.readOnlyPaths ? { sandboxScope } : {}),
 			onSessionOpened: (session) => this.watchWorker(name, session),
 		});
+	}
+
+	/** The working copies of the general workers still in the swarm, where a verifier may run anything. */
+	private verifiableCopies(): VerifiableCopy[] {
+		const copies: VerifiableCopy[] = [];
+		for (const member of this.state().members.values()) {
+			if (member.activity.kind === "retired" || member.kind !== "general") continue;
+			if (member.workingCopy.kind === "copy") copies.push({ worker: member.name, cwd: member.workingCopy.cwd });
+		}
+		return copies;
 	}
 
 	/** Read on every open, so edits to the profile reach the worker's next session. */
@@ -409,6 +433,21 @@ export class SwarmCrew {
 				this.options.kernel.ctx(),
 			),
 		);
+		if (member?.kind === "verifier") await this.remeasureCopies();
+	}
+
+	/**
+	 * A verifier may run anything inside the copies it checks. Whatever it changed there is measured
+	 * after its reply went out, so its verdict does not cover content it altered itself.
+	 */
+	private async remeasureCopies(): Promise<void> {
+		for (const member of this.state().members.values()) {
+			if (member.kind !== "general" || member.workingCopy.kind !== "copy" || member.activity.kind === "retired")
+				continue;
+			const hash = await this.hashCopy(member.workingCopy.id);
+			if (hash === undefined) continue;
+			this.apply(recordCopyContent(this.state(), { member: member.name, hash }, this.options.kernel.ctx()));
+		}
 	}
 
 	/** A turn failed before or while it ran: spends the worker's retry budget or reports the failure. */

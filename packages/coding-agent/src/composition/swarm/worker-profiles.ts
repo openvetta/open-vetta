@@ -122,7 +122,7 @@ function workspaceLine(identity: SwarmWorkerIdentity): string {
 		case "readonly":
 			return `You read the coordinator's directory at ${identity.workspace.cwd}. You are read-only: do not change files.`;
 		case "verifier":
-			return `You read the coordinator's directory at ${identity.workspace.cwd} and the working copies of the workers you check. Run tests and checks, but do not fix what you find: post each problem to the worker that owns it, naming it with @.`;
+			return `You read the coordinator's directory at ${identity.workspace.cwd} and the working copies of the workers you check. To run tests or checks on a worker's changes, run them inside its working copy by starting the command with \`cd <copy> &&\`; anywhere else only read-only commands run. Do not fix what you find: post each problem to the worker that owns it, naming it with @. Changing a copy voids any verdict on it.`;
 		case "general":
 			return identity.workspace.kind === "copy"
 				? `You work in your own working copy of the coordinator's directory at ${identity.workspace.cwd}. Change files only here; the coordinator reviews your changes and lands them.`

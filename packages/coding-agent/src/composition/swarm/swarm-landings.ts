@@ -3,6 +3,7 @@ import {
 	type MemberName,
 	prepareLanding,
 	type RetireDisposition,
+	recordCopyContent,
 	recordDiscardRestored,
 	recordLandingOutcome,
 	recordLandingUndone,
@@ -39,6 +40,9 @@ export class SwarmLandings {
 			const prepared = prepareLanding(kernel.state(), { requestedBy: "coordinator", member: name });
 			if (!prepared.ok) throw new Error(describeError(prepared.error));
 			const copies = this.requireHost().workingCopies;
+			// Someone other than the owner (a verifier) may have changed the copy since its last turn.
+			const before = await copies.contentHash(prepared.copyId);
+			await kernel.apply(recordCopyContent(kernel.state(), { member: name, hash: before }, kernel.ctx()));
 			const result = await copies.land(prepared.copyId);
 			const outcome: LandingOutcome =
 				result.status === "landed"
