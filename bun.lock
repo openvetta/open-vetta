@@ -822,7 +822,7 @@
     },
     "packages/plugins/presets/preset-agent": {
       "name": "@vetta/plugin-preset-agent",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "devDependencies": {
         "@types/node": "^22.10.5",
         "@types/react": "^19.1.1",
