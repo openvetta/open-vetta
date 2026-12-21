@@ -34,7 +34,7 @@ export interface SwarmPanelViewProps {
 	readonly onOpenMember: (id: SwarmMemberId) => void;
 	/** Shows the 【结束蜂群】 action when given. */
 	readonly onEndSwarm?: () => void;
-	/** The host's picker between the session's swarms, at the start of the summary row; omitted when there is one. */
+	/** The host's picker between the session's swarms, at the left of the top row; omitted when there is one. */
 	readonly switcher?: ReactNode;
 	/** Freeze all motion, e.g. while the panel is hidden or the window has lost focus. */
 	readonly motionPaused?: boolean;
@@ -44,8 +44,8 @@ export interface SwarmPanelViewProps {
 const MODES: readonly SwarmPanelMode[] = ["board", "hive"];
 
 /**
- * The swarm tab of the activity panel. The first row is the host's swarm picker with the summary at its
- * right end; the second row holds 【结束蜂群】 and the board / hive switch at the right; the chosen view below.
+ * The swarm tab of the activity panel: the host's swarm picker on the left of the top row and the board /
+ * hive switch on its right, the chosen view, then a footer with the summary and 【结束蜂群】.
  */
 export function SwarmPanelView({
 	model,
@@ -63,34 +63,19 @@ export function SwarmPanelView({
 	const modeLabel: Readonly<Record<SwarmPanelMode, string>> = { board: labels.viewBoard, hive: labels.viewHive };
 	return (
 		<SwarmMotionScope motionPaused={motionPaused} className={cn("flex min-h-0 flex-1 flex-col", className)}>
-			<div className="flex shrink-0 flex-col gap-2 px-[18px] pt-3 pb-1.5">
-				<div className="flex min-w-0 items-center gap-3">
-					{switcher ? <div className="min-w-0 shrink">{switcher}</div> : null}
-					<div
-						data-swarm-summary
-						className="ml-auto min-w-0 truncate text-right text-[12px] text-muted-foreground tabular-nums"
-					>
-						{swarmSummaryLine(model, labels)}
-					</div>
-				</div>
-				<div className="flex items-center justify-end gap-2">
-					{onEndSwarm ? (
-						<Button variant="ghost" size="xs" onClick={onEndSwarm} className="shrink-0">
-							{labels.endSwarm}
-						</Button>
-					) : null}
-					<ButtonGroup variant="flat" data-swarm-mode className="shrink-0">
-						{MODES.map((key) => (
-							<ButtonGroupItem
-								key={key}
-								label={modeLabel[key]}
-								active={mode === key}
-								aria-pressed={mode === key}
-								onClick={() => onModeChange(key)}
-							/>
-						))}
-					</ButtonGroup>
-				</div>
+			<div className="flex shrink-0 items-center gap-3 px-[18px] pt-3 pb-1.5">
+				{switcher ? <div className="min-w-0 shrink">{switcher}</div> : null}
+				<ButtonGroup variant="flat" data-swarm-mode className="ml-auto shrink-0">
+					{MODES.map((key) => (
+						<ButtonGroupItem
+							key={key}
+							label={modeLabel[key]}
+							active={mode === key}
+							aria-pressed={mode === key}
+							onClick={() => onModeChange(key)}
+						/>
+					))}
+				</ButtonGroup>
 			</div>
 			{mode === "board" ? (
 				<SwarmBoardView model={model} labels={labels} onOpenWorker={onOpenMember} />
@@ -103,6 +88,16 @@ export function SwarmPanelView({
 					onOpenMember={onOpenMember}
 				/>
 			)}
+			<div data-swarm-footer className="flex shrink-0 items-center gap-3 px-[18px] pt-1.5 pb-3">
+				<div data-swarm-summary className="min-w-0 flex-1 truncate text-[12px] text-muted-foreground tabular-nums">
+					{swarmSummaryLine(model, labels)}
+				</div>
+				{onEndSwarm ? (
+					<Button variant="ghost" size="xs" onClick={onEndSwarm} className="shrink-0">
+						{labels.endSwarm}
+					</Button>
+				) : null}
+			</div>
 		</SwarmMotionScope>
 	);
 }

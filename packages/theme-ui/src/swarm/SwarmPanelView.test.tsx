@@ -52,11 +52,13 @@ const modeButton = (label: string) =>
 	[...host.querySelectorAll<HTMLButtonElement>("[data-swarm-mode] button")].find((button) => button.textContent === label)!;
 
 describe("SwarmPanelView header", () => {
-	it("puts the summary at the end of the swarm picker's row", () => {
+	it("keeps only the swarm picker and the view switch on the top row, and the summary in the footer", () => {
 		render(endedSwarm(), "board");
-		const summary = host.querySelector("[data-swarm-summary]")!;
-		expect(summary.textContent).toBe("Ended · 7 workers · $1.27");
-		expect(summary.parentElement?.textContent).toBe("Latest · 12/21 14:02Ended · 7 workers · $1.27");
+		const top = host.querySelector("[data-swarm-mode]")!.parentElement!;
+		expect(top.textContent).toBe("Latest · 12/21 14:02BoardHive");
+		expect(host.querySelector("[data-swarm-footer] [data-swarm-summary]")?.textContent).toBe(
+			"Ended · 7 workers · $1.27",
+		);
 	});
 
 	it("switches between the board and the hive with a button group that marks the current view", () => {
