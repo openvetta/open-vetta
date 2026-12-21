@@ -54,15 +54,7 @@ export function SwarmPanelView({
 }: SwarmPanelViewProps): JSX.Element {
 	return (
 		<SwarmMotionScope motionPaused={motionPaused} className={cn("flex min-h-0 flex-1 flex-col", className)}>
-			<div className="flex shrink-0 items-center gap-3 px-[18px] pt-3 pb-1.5">
-				<SegmentedControl<SwarmPanelMode>
-					items={[
-						{ key: "board", label: labels.viewBoard },
-						{ key: "hive", label: labels.viewHive },
-					]}
-					value={mode}
-					onChange={onModeChange}
-				/>
+			<div className="flex shrink-0 items-center gap-2 px-[18px] pt-3 pb-1.5">
 				<div data-swarm-summary className="min-w-0 flex-1 truncate text-[12px] text-muted-foreground">
 					{swarmSummaryLine(model, labels)}
 				</div>
@@ -71,6 +63,15 @@ export function SwarmPanelView({
 						{labels.endSwarm}
 					</Button>
 				) : null}
+				<SegmentedControl<SwarmPanelMode>
+					items={[
+						{ key: "board", label: labels.viewBoard },
+						{ key: "hive", label: labels.viewHive },
+					]}
+					value={mode}
+					onChange={onModeChange}
+					className="shrink-0"
+				/>
 			</div>
 			{mode === "board" ? (
 				<SwarmBoardView model={model} labels={labels} onOpenWorker={onOpenMember} />
