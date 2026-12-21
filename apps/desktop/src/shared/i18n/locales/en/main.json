@@ -144,6 +144,7 @@
 		"exportHtml": "Export Conversation as HTML"
 	},
 	"imBridge": {
+		"pairingConfirmReply": "Paired. You can now chat with Claw.",
 		"switchFailedWechat": "Failed to switch to WeChat",
 		"switchFailedWhatsapp": "Failed to switch to WhatsApp",
 		"switchFailedFeishu": "Failed to switch to Feishu",

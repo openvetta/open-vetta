@@ -50,7 +50,11 @@ If the QR code expires, refresh and try again. If binding succeeds but nothing r
 
 Every other channel opens from its card in **Settings → Claw → Message Channels**, and **How it works** in its dialog has step-by-step instructions. Do not put one channel's credentials into another:
 
-- **Telegram**: get a Bot Token from BotFather. It is a good idea to look up your user ID with @userinfobot and add it to the allowlist; an empty allowlist lets anyone who finds the bot use it.
+- **Telegram**: get a Bot Token from BotFather. Look up your user ID with @userinfobot and add it to the allowlist, or generate a pairing code in the desktop app and send it to the bot from a private chat. **The allowlist is required; leaving it empty rejects every message.**
+
+## Pairing accounts and default sandbox
+
+Each IM channel only answers accounts on its allowlist: enter account IDs in settings, or click "Generate pairing code" and send the 8-character code to the bot from your own account in a private chat to add yourself. Feishu QR registration and WeChat QR binding add the owner automatically. Group chats also require an @-mention of the bot; Signal and iMessage do not support group chats. IM sessions run in the sandbox by default; switch to full access explicitly in settings to relax it.
 - **Slack**: enter both the Bot Token and the App Token, and turn on Socket Mode and the required scopes in the Slack app.
 - **Discord**: create a bot, turn on Message Content Intent, then enter its token in Vetta.
 - **Signal**: install signal-cli with the command the dialog shows, then scan to link Vetta as a device of Signal on your phone. Replies use your own number, so add allowed numbers to the allowlist. Only fill in the service address and E.164 account when you run your own signal-cli service.

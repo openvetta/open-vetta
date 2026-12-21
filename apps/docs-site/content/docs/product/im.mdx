@@ -50,7 +50,11 @@ description: 在设置 → Claw 中配置 IM 渠道，选择绑定、凭证或�
 
 其它渠道都从 **设置 → Claw → 消息渠道** 的对应卡片进入，配置对话框里的 **使用说明** 有逐步指引。不要把一个渠道的凭证填到另一个渠道：
 
-- **Telegram**：从 BotFather 获取 Bot Token；建议用 @userinfobot 查到自己的用户 ID 填进允许列表，留空表示任何找到这个机器人的人都能用。
+- **Telegram**：从 BotFather 获取 Bot Token；用 @userinfobot 查到自己的用户 ID 填进允许列表，或在桌面端生成配对码后私聊机器人发送。**允许列表必填，留空会拒绝所有消息**。
+
+## 配对账号与默认沙盒
+
+每个 IM 渠道只响应允许列表中的账号：可以在设置里手动填写账号 ID，也可以点「生成配对码」，用你自己的账号私聊机器人发送这 8 位配对码，成功后会自动加入允许列表。飞书扫码创建和微信扫码绑定会把属主账号自动加入白名单。群聊还需要 @ 机器人才会响应；Signal 与 iMessage 不支持群聊。IM 会话默认在沙盒中运行，需要在设置里显式切换为完全访问才会放开。
 - **Slack**：同时填写 Bot Token 和 App Token，并在 Slack 应用中启用 Socket Mode 及所需 scopes。
 - **Discord**：创建 Bot，开启 Message Content Intent，再把 Token 填入 Vetta。
 - **Signal**：先按对话框给出的命令安装 signal-cli，再扫码把 Vetta 关联为手机 Signal 的一台设备。回复用的是你本人的号码，建议在允许列表里填上号码。只有使用外部 signal-cli 服务时才填写服务地址与 E.164 账号。

@@ -144,6 +144,7 @@
 		"exportHtml": "导出会话 HTML"
 	},
 	"imBridge": {
+		"pairingConfirmReply": "配对成功，现在可以和 Claw 对话了。",
 		"switchFailedWechat": "切换到微信失败",
 		"switchFailedWhatsapp": "切换到 WhatsApp 失败",
 		"switchFailedFeishu": "切换到飞书失败",
