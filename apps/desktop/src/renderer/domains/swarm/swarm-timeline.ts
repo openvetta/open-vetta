@@ -5,32 +5,9 @@ import type { Post } from "@vetta/runtime-swarm";
 /** The coordinator's tool that spawns workers; its first call opens the swarm. */
 export const SWARM_SPAWN_TOOL = "swarm_spawn";
 
-function spawnedNames(args: Record<string, unknown>): string[] {
-	const workers = args.workers;
-	if (!Array.isArray(workers)) return [];
-	return workers.flatMap((worker) =>
-		typeof worker === "object" && worker !== null && typeof (worker as { name?: unknown }).name === "string"
-			? [(worker as { name: string }).name.replace(/^@/, "")]
-			: [],
-	);
-}
-
-/**
- * The swarm takes one card in the timeline, under the call that spawned its first worker. The view does
- * not carry that call's id, so the call is recognised by the first worker's name: names are unique
- * within a swarm, and a call that started after the worker was spawned cannot have spawned it.
- */
-export function isSwarmCardAnchor(
-	block: Pick<ToolCallBlock, "toolName" | "args" | "status" | "startedAt">,
-	view: CodingAgentSwarmView,
-): boolean {
-	if (block.toolName !== SWARM_SPAWN_TOOL || block.status === "error" || block.status === "cancelled") return false;
-	const first = view.members.reduce<CodingAgentSwarmView["members"][number] | undefined>(
-		(earliest, member) => (!earliest || member.colorIndex < earliest.colorIndex ? member : earliest),
-		undefined,
-	);
-	if (!first || !spawnedNames(block.args).includes(first.name)) return false;
-	return block.startedAt === undefined || block.startedAt <= first.spawnedAt;
+/** The swarm takes one card in the timeline, under the call that spawned its first worker. */
+export function isSwarmCardAnchor(block: Pick<ToolCallBlock, "toolCallId">, view: CodingAgentSwarmView): boolean {
+	return view.originToolCallId !== null && block.toolCallId === view.originToolCallId;
 }
 
 /** What the user told a worker directly, and the worker's answer once it has one. */

@@ -41,7 +41,8 @@
 		"requestFailed": "Request failed"
 	},
 	"todo": "Todo {{done}}/{{total}}",
-	"unlanded": "Changes not landed",
+	"unlanded_one": "{{count}} file not landed",
+	"unlanded_other": "{{count}} files not landed",
 	"system": {
 		"landedVerified_one": "Coordinator landed @{{worker}}'s changes · {{count}} file · verified",
 		"landedVerified_other": "Coordinator landed @{{worker}}'s changes · {{count}} files · verified",
@@ -93,7 +94,8 @@
 			"title_one": "{{count}} worker has changes that have not landed",
 			"title_other": "{{count}} workers have changes that have not landed",
 			"description": "Landing writes the changes into your folder as uncommitted edits. Discarded changes are snapshotted first, so you can restore them from the landing log.",
-			"changes": "Not landed yet",
+			"changes_one": "{{count}} file not landed",
+			"changes_other": "{{count}} files not landed",
 			"landAll": "Land all",
 			"reviewEach": "Review each",
 			"discardAll": "Discard all",

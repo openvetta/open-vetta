@@ -121,18 +121,25 @@ describe("swarm view model", () => {
 		expect(toSwarmViewModel(EMPTY_SWARM_SESSION, context)).toBeNull();
 	});
 
-	it("maps members by their spawn order, cost and unlanded changes", () => {
+	it("maps members by their spawn order, cost and unlanded files", () => {
 		const view = swarmView({
 			coordinator: { kind: "working", integrating: [] },
 			costTotal: 1.27,
+			mayExcludeExternalCost: true,
 			members: [
 				swarmMember("api", {
 					colorIndex: 0,
 					costTotal: 0.5,
 					unlandedChanges: true,
+					unlandedFileCount: 4,
 					todoProgress: { done: 1, total: 3 },
 				}),
-				swarmMember("old", { colorIndex: 1, state: { kind: "retired" }, unlandedChanges: true }),
+				swarmMember("old", {
+					colorIndex: 1,
+					state: { kind: "retired" },
+					unlandedChanges: true,
+					unlandedFileCount: 2,
+				}),
 				swarmMember("check", { kind: "verifier", colorIndex: 2, workingCopy: null }),
 			],
 		});
@@ -140,6 +147,7 @@ describe("swarm view model", () => {
 		expect(model?.coordinator.state).toBe("thinking");
 		expect(model?.totalCostUsd).toBe(1.27);
 		expect(model?.paused).toBe(false);
+		expect(model?.excludesExternalCost).toBe(true);
 		expect(model?.workers).toEqual([
 			{
 				id: "api",
@@ -149,7 +157,7 @@ describe("swarm view model", () => {
 				status: { kind: "idle" },
 				todo: { done: 1, total: 3 },
 				costUsd: 0.5,
-				unlandedFiles: 1,
+				unlandedFiles: 4,
 			},
 			expect.objectContaining({ id: "old", status: { kind: "retired" }, unlandedFiles: 0 }),
 			expect.objectContaining({ id: "check", kind: "verifier", dispatchIndex: 2, unlandedFiles: 0 }),
@@ -189,11 +197,17 @@ describe("swarm view model", () => {
 			members: [
 				swarmMember("api", {
 					unlandedChanges: true,
+					unlandedFileCount: 1,
 					state: { kind: "paused", unfinishedTurn: true },
 					title: "Fix the API",
 				}),
 				swarmMember("ui", { colorIndex: 1, state: { kind: "paused", unfinishedTurn: false } }),
-				swarmMember("gone", { colorIndex: 2, unlandedChanges: true, state: { kind: "retired" } }),
+				swarmMember("gone", {
+					colorIndex: 2,
+					unlandedChanges: true,
+					unlandedFileCount: 1,
+					state: { kind: "retired" },
+				}),
 			],
 		});
 		expect(swarmUnlandedWorkers(view, context).map((worker) => worker.name)).toEqual(["api"]);

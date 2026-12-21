@@ -44,12 +44,9 @@ export function swarmWorkerStatus(state: VisibleState, context: SwarmMappingCont
 	}
 }
 
-/**
- * The view carries only whether a worker has unlanded changes, not how many files. The views count
- * files; 1 stands for "some", and the desktop copy for these counts names no number.
- */
+/** A retired worker's changes either landed or were discarded: nothing waits on it. */
 const unlandedFiles = (member: CodingAgentSwarmMemberView) =>
-	member.unlandedChanges && member.state.kind !== "retired" ? 1 : 0;
+	member.state.kind === "retired" ? 0 : member.unlandedFileCount;
 
 export function swarmWorkerView(member: CodingAgentSwarmMemberView, context: SwarmMappingContext): SwarmWorkerView {
 	return {
@@ -128,8 +125,7 @@ export function toSwarmViewModel(state: SwarmSessionState, context: SwarmMapping
 		workers: view.members.map((member) => swarmWorkerView(member, context)),
 		paused: view.phase.kind === "paused",
 		totalCostUsd: view.costTotal,
-		// The view does not say which workers ran external agents, so the card cannot flag it yet.
-		excludesExternalCost: false,
+		excludesExternalCost: view.mayExcludeExternalCost,
 		posts: state.posts.flatMap((post) => swarmPostView(post) ?? []),
 		callouts: running ? state.callouts.map(({ from, to, intent }) => ({ from, to, intent })) : [],
 	};

@@ -44,6 +44,8 @@ describe("swarm labels", () => {
 		expect(labels.blockedConflict(2)).toBe("同步冲突 · 2 个文件");
 		expect(labels.beeName("@api", "等待中", "claude -p · 12 分")).toBe("@api，等待中：claude -p · 12 分");
 		expect(end.title(3)).toBe("3 个工蜂还有改动没落地");
+		expect(end.files(3)).toBe("3 个文件未落地");
+		expect(labels.unlanded(1)).toBe("1 个文件未落地");
 		expect(restart.unfinished(2)).toBe("2 个工蜂没做完");
 	});
 
@@ -63,8 +65,8 @@ describe("swarm labels", () => {
 		expect(labels.system({ kind: "directive", worker: "api", excerpt: "keep the old column" })).toBe(
 			"You messaged @api directly: keep the old column",
 		);
-		expect(end.files(3)).toBe("Not landed yet");
-		expect(labels.unlanded(1)).toBe("Changes not landed");
+		expect(end.files(3)).toBe("3 files not landed");
+		expect(labels.unlanded(1)).toBe("1 file not landed");
 		expect(spend.acknowledge).toBe("Got it");
 	});
 

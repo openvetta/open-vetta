@@ -41,8 +41,7 @@ export function createSwarmLabels(t: SwarmT): SwarmLabels {
 		blockedConflict: (count) => t("blocked.conflict", { count }),
 		blockedRequestFailed: t("blocked.requestFailed"),
 		todo: (done, total) => t("todo", { done, total }),
-		// The swarm view says whether a worker has unlanded changes, not how many files: no number here.
-		unlanded: () => t("unlanded"),
+		unlanded: (count) => t("unlanded", { count }),
 		system: (event) => {
 			switch (event.kind) {
 				case "landed":
@@ -90,7 +89,7 @@ export function createSwarmEndStageLabels(t: SwarmT): SwarmEndStageLabels {
 		tag: t("stage.end.tag"),
 		title: (count) => t("stage.end.title", { count }),
 		description: t("stage.end.description"),
-		files: () => t("stage.end.changes"),
+		files: (count) => t("stage.end.changes", { count }),
 		landAll: t("stage.end.landAll"),
 		reviewEach: t("stage.end.reviewEach"),
 		discardAll: t("stage.end.discardAll"),

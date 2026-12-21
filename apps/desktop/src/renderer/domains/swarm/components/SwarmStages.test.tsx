@@ -31,7 +31,12 @@ function showSwarm(view: CodingAgentSwarmView | null) {
 }
 
 const MEMBERS = [
-	swarmMember("api", { unlandedChanges: true, state: { kind: "paused", unfinishedTurn: true }, title: "Fix the API" }),
+	swarmMember("api", {
+		unlandedChanges: true,
+		unlandedFileCount: 3,
+		state: { kind: "paused", unfinishedTurn: true },
+		title: "Fix the API",
+	}),
 	swarmMember("ui", { colorIndex: 1, state: { kind: "paused", unfinishedTurn: false } }),
 ];
 
@@ -39,7 +44,7 @@ describe("swarm stages", () => {
 	beforeEach(() => {
 		vi.clearAllMocks();
 		Object.assign(window, {
-			vetta: { session: { swarm }, config: { get: async () => ({ swarm: { costPauseLimit: 5 } }) } },
+			vetta: { session: { swarm } },
 		});
 		store.set(activeSessionAtom, { runtimeId: "runtime-1", cwd: "/project", sessionPath: "/s/main.jsonl" } as never);
 		store.set(swarmEndRequestAtom, null);
@@ -53,6 +58,7 @@ describe("swarm stages", () => {
 		render(<SwarmStages />);
 		showSwarm(swarmView({ phase: { kind: "ending", at: 5 }, members: MEMBERS }));
 		expect(screen.getByText('stage.end.title {"count":1}')).toBeTruthy();
+		expect(screen.getAllByText('stage.end.changes {"count":3}').length).toBeGreaterThan(0);
 		fireEvent.click(screen.getByRole("button", { name: "stage.end.landAll" }));
 		await waitFor(() => expect(swarm.end).toHaveBeenCalledWith("runtime-1", { kind: "land-all" }));
 	});
@@ -105,9 +111,16 @@ describe("swarm stages", () => {
 		expect(screen.getByRole("button", { name: "stage.restart.continue" })).toBeTruthy();
 	});
 
-	it("shows the spend against the user's limit and can end the swarm from there", async () => {
+	it("shows the spend against the limit the swarm reports and can end the swarm from there", async () => {
 		render(<SwarmStages />);
-		showSwarm(swarmView({ phase: { kind: "paused", reason: "cost-limit", at: 8 }, costTotal: 5.4, members: MEMBERS }));
+		showSwarm(
+			swarmView({
+				phase: { kind: "paused", reason: "cost-limit", at: 8 },
+				costTotal: 5.4,
+				costPauseLimit: 5,
+				members: MEMBERS,
+			}),
+		);
 		await waitFor(() => expect(screen.getAllByText("$5.00").length).toBeGreaterThan(0));
 		expect(screen.getAllByText("$5.40").length).toBeGreaterThan(0);
 		fireEvent.click(screen.getByRole("button", { name: "stage.spend.end" }));

@@ -30,9 +30,13 @@ vi.mock("@shared/components/RendererMarkdownContent", () => ({
 
 const store = getDefaultStore();
 const VIEW = swarmView({
+	originToolCallId: "call-api-ui",
 	costTotal: 1.27,
 	members: [
-		swarmMember("api", { colorIndex: 0, spawnedAt: 500, state: { kind: "working", retry: null }, unlandedChanges: true }),
+		swarmMember("api", { colorIndex: 0, spawnedAt: 500, state: { kind: "working", retry: null },
+			unlandedChanges: true,
+			unlandedFileCount: 2,
+		}),
 		swarmMember("ui", { colorIndex: 1, spawnedAt: 900, sessionFile: "/s/ui.jsonl" }),
 	],
 });
@@ -53,15 +57,12 @@ function showSwarm(view: CodingAgentSwarmView | null, posts: readonly Post[] = [
 }
 
 describe("swarm card anchor", () => {
-	it("is the spawn call that named the swarm's first worker", () => {
+	it("is the tool call the swarm says spawned its first worker", () => {
 		expect(isSwarmCardAnchor(spawnCall(["api", "ui"]), VIEW)).toBe(true);
-		expect(isSwarmCardAnchor(spawnCall(["@api"]), VIEW)).toBe(true);
-		// A later call that added more workers to the same swarm.
+		// A later call that added more workers, even one naming the same worker.
 		expect(isSwarmCardAnchor(spawnCall(["db"]), VIEW)).toBe(false);
-		// A failed call, and a call that started after the worker already existed.
-		expect(isSwarmCardAnchor(spawnCall(["api"], { status: "error" }), VIEW)).toBe(false);
-		expect(isSwarmCardAnchor(spawnCall(["api"], { startedAt: 600 }), VIEW)).toBe(false);
-		expect(isSwarmCardAnchor({ ...spawnCall(["api"]), toolName: "spawn_agent" }, VIEW)).toBe(false);
+		expect(isSwarmCardAnchor(spawnCall(["api"]), VIEW)).toBe(false);
+		expect(isSwarmCardAnchor(spawnCall(["api", "ui"]), { ...VIEW, originToolCallId: null })).toBe(false);
 	});
 });
 
@@ -112,6 +113,16 @@ describe("swarm in the conversation timeline", () => {
 		fireEvent.click(card);
 		expect(store.get(activityPanelOpenAtom)).toBe(true);
 		expect(store.get(activityPanelTabByProjectAtom).get("/project")).toBe("swarm");
+	});
+
+	it("says the spend may leave out external agents once a worker ran a background command", () => {
+		showSwarm(VIEW);
+		const plain = renderCall(spawnCall(["api", "ui"]));
+		expect(screen.queryByText("card.excludesExternal")).toBeNull();
+		plain.unmount();
+		showSwarm({ ...VIEW, mayExcludeExternalCost: true });
+		renderCall(spawnCall(["api", "ui"]));
+		expect(screen.getByText("card.excludesExternal")).toBeTruthy();
 	});
 
 	it("shows no card under later spawn calls or once the swarm has ended", () => {

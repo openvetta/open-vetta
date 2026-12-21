@@ -3,7 +3,7 @@ import { useSwarmSession } from "@shared/store/swarm-atoms";
 import { SwarmEndStageView, SwarmRestartStageView, SwarmSpendLimitStageView } from "@vetta-org/theme-ui/swarm";
 import type { CodingAgentSwarmView } from "@vetta/coding-agent/session-extensions";
 import { useAtom, useAtomValue } from "jotai";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { swarmEndRequestAtom, useSwarmActions } from "../swarm-actions";
 import { useOpenSwarmPanel } from "../swarm-hooks";
@@ -34,25 +34,6 @@ function stageFor(view: CodingAgentSwarmView | null, endRequested: boolean, dism
 	return null;
 }
 
-/** The user's spending limit, read when the spend stage opens; the view reports only what was spent. */
-function useCostPauseLimit(active: boolean): number | null {
-	const [limit, setLimit] = useState<number | null>(null);
-	useEffect(() => {
-		if (!active) return;
-		let cancelled = false;
-		void window.vetta.config.get().then(
-			(config) => {
-				if (!cancelled) setLimit(config.swarm?.costPauseLimit ?? null);
-			},
-			() => undefined,
-		);
-		return () => {
-			cancelled = true;
-		};
-	}, [active]);
-	return limit;
-}
-
 /**
  * Decisions a swarm needs from the user, as stages rather than notifications: what to do with unlanded
  * changes when it ends, whether to continue after an app restart, and the spending limit it hit.
@@ -75,7 +56,6 @@ export function SwarmStages(): JSX.Element | null {
 		[t],
 	);
 	const stage = stageFor(view, endRequest !== null && endRequest.sessionId === sessionId, dismissed);
-	const limit = useCostPauseLimit(stage === "spend");
 	if (!view) return null;
 
 	const dismiss = () => {
@@ -110,7 +90,7 @@ export function SwarmStages(): JSX.Element | null {
 			<SwarmSpendLimitStageView
 				open={stage === "spend"}
 				spentUsd={view.costTotal}
-				limitUsd={limit ?? view.costTotal}
+				limitUsd={view.costPauseLimit ?? view.costTotal}
 				workers={view.members
 					.filter((member) => member.state.kind !== "retired")
 					.map((member) => ({ id: member.name, name: member.name, dispatchIndex: member.colorIndex }))}
