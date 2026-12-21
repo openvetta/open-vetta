@@ -154,11 +154,11 @@
 | 结束进程树 | `packages/runtime-node/src/coding/shared/background-command-lifecycle.ts`（按进程组跟踪） | 工蜂中断、暂停、退役时结束它启动的全部进程，包括外部 CLI 再启动的子进程；用测试证明 |
 | 长时间运行提醒 | 卡住检测 | 后台命令超过 30 分钟给协调者发告知 |
 | 危险参数拦截 | 命令工具执行前 | 仅完全访问模式；命中设置里的参数列表即拒绝并提示切换沙箱 |
-| 沙箱内的外部 CLI | `packages/coding-agent/src/composition/swarm/swarm-tool-text.ts`、`worker-profiles.ts` | 不放宽沙箱、不加「允许网络」开关；沙箱模式下协调者与工蜂的提示词里加一句通用说明，请用户切到完全访问；措辞不点名外部 agent |
+| 沙箱内的外部 CLI | `packages/coding-agent/src/composition/swarm/swarm-tool-text.ts`、`worker-profiles.ts` | 不放宽整个会话、不加「允许网络」开关；沙箱模式下协调者与工蜂的提示词里加一段通用说明：需要网络的命令用 `sandbox_permissions: "network"` 申请，需要系统凭据的用 `"unsandboxed"` 申请（ADR-0185），由用户审批，被拒就停下；工蜂的申请显示在协调者会话里；措辞不点名外部 agent |
 
 **交付**：示例技能放在 `docs/swarm/examples/`（不随应用内置），至少覆盖一个外部 CLI 的「后台调用 → 记下会话 id → 续接 → 读 diff 核对 → 回复」流程。
 
-**验收**：沙箱模式下协调者给出切到完全访问的提示；完全访问模式下真实 CLI 跑通示例技能；中断时进程树全部结束；完全访问模式下危险参数被拒绝。
+**验收**：沙箱模式下协调者与工蜂被告知按单条命令申请提权；工蜂的申请出现在协调者会话的权限抽屉并注明工蜂，拒绝后命令不运行；沙箱模式下真实 CLI 经「不经沙盒」申请、完全访问模式下直接跑通示例技能；中断时进程树全部结束；完全访问模式下危险参数被拒绝。
 
 ## 阶段 4：验收
 

@@ -14,9 +14,9 @@ export const NO_REPLY_TEXT = "(The worker ended its turn without a reply.)";
  * for may be unable to run. The wording names no program: the swarm core knows no external agent.
  */
 export const SANDBOX_COORDINATOR_NOTE =
-	"This session runs commands in a sandbox: the workers' commands have no network access and cannot read system credentials. If a skill asks for a command that needs either, tell the user to switch the session to full-access mode and then continue. Do not try to work around the sandbox.";
+	'This session runs commands in a sandbox: the workers\' commands have no network access and cannot read system credentials. A worker whose command needs the network asks for it on that one command with sandbox_permissions: "network" and a justification; a command that needs system credentials, such as the keychain, asks with sandbox_permissions: "unsandboxed". The user approves or denies each request. When a request is denied, the worker stops and reports what it could not do; do not try to work around the sandbox.';
 export const SANDBOX_WORKER_NOTE =
-	"Your commands run in a sandbox: they have no network access and cannot read system credentials. If a skill asks for a command that needs either, do not try to work around the sandbox. Ask @coordinator, so the user can switch the session to full-access mode and you can continue.";
+	'Your commands run in a sandbox: they have no network access and cannot read system credentials. When a command needs the network, run it with sandbox_permissions: "network" and a one-sentence justification; when it needs system credentials, such as the keychain, use sandbox_permissions: "unsandboxed". The user approves or denies each request. If the user denies it, stop and say in your reply what could not be done and why; do not try to work around the sandbox.';
 
 export interface SpawnedWorker {
 	readonly name: string;

@@ -7,7 +7,8 @@ afterEach(async () => {
 });
 
 const CREDENTIALS = "cannot read system credentials";
-const SWITCH = "full-access mode";
+const ASK_NETWORK = 'sandbox_permissions: "network"';
+const ASK_UNSANDBOXED = 'sandbox_permissions: "unsandboxed"';
 
 /** Runs one swarm with one worker and returns what the coordinator and the worker were shown. */
 async function shownToModels(executionMode: "sandbox" | "full-access") {
@@ -48,12 +49,14 @@ async function shownToModels(executionMode: "sandbox" | "full-access") {
 }
 
 describe("commands that need the network or system credentials", () => {
-	it("are explained to the coordinator and its workers in sandbox mode", { timeout: 60_000 }, async () => {
+	it("are asked for per command in sandbox mode, not by leaving the sandbox", { timeout: 60_000 }, async () => {
 		const shown = await shownToModels("sandbox");
-		expect(shown.coordinator).toContain(CREDENTIALS);
-		expect(shown.coordinator).toContain(SWITCH);
-		expect(shown.worker).toContain(CREDENTIALS);
-		expect(shown.worker).toContain(SWITCH);
+		for (const text of [shown.coordinator, shown.worker]) {
+			expect(text).toContain(CREDENTIALS);
+			expect(text).toContain(ASK_NETWORK);
+			expect(text).toContain(ASK_UNSANDBOXED);
+			expect(text).not.toContain("full-access mode");
+		}
 	});
 
 	it("are not mentioned in full-access mode", { timeout: 60_000 }, async () => {
