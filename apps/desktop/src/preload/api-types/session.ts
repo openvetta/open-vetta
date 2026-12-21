@@ -150,6 +150,11 @@ export interface DesktopPlanReviewResolvedEvent {
 	sessionId: string;
 }
 
+export interface DesktopSandboxGrantResolvedEvent {
+	requestId: string;
+	sessionId: string;
+}
+
 export interface DesktopSessionApi {
 	create(
 		config: DesktopCodingAgentSessionConfig | undefined,
@@ -251,7 +256,10 @@ export interface DesktopSessionApi {
 	readMcpAppResource(request: DesktopMcpAppResourceRead): Promise<unknown>;
 	releaseMcpAppSurface(id: string): Promise<boolean>;
 	onSandboxGrantRequest(handler: (request: CodingAgentSandboxAuthorizationFunctionRequest) => void): () => void;
+	onSandboxGrantResolved(handler: (event: DesktopSandboxGrantResolvedEvent) => void): () => void;
 	respondToSandboxGrant(requestId: string, decision: CodingAgentSandboxAuthorizationDecision): Promise<void>;
+	/** 当前仍等待用户确认的沙箱权限请求快照，供 Renderer 初始化或重载后恢复真实状态。 */
+	listPendingSandboxGrants(): Promise<CodingAgentSandboxAuthorizationFunctionRequest[]>;
 	listSandboxGrants(sessionId: string): Promise<RuntimeSandboxGrantInfo[]>;
 	revokeSandboxGrant(sessionId: string, grantId: string): Promise<boolean>;
 	revokeAllSandboxGrants(sessionId: string): Promise<number>;

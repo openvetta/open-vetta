@@ -146,7 +146,8 @@ export interface SandboxPermissionDrawerState {
 	onAllowSession?: () => void;
 }
 
-export const sandboxPermissionDrawerAtom = atom<SandboxPermissionDrawerState | null>(null);
+/** 每个会话当前要展示的沙箱审批抽屉；按会话 runtimeId 索引，互不阻塞。 */
+export const sandboxPermissionDrawersAtom = atom<Record<string, SandboxPermissionDrawerState>>({});
 
 /**
  * 全局 Command Menu（⌘T）的开合。放 atom 而非组件内部 state：唤起点有两个

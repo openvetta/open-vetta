@@ -45,7 +45,7 @@ import {
 	pendingSessionCreationAtom,
 	pendingSessionOpenAtom,
 	projectsAtom,
-	sandboxPermissionDrawerAtom,
+	sandboxPermissionDrawersAtom,
 	sidebarCollapsedAtom,
 	sidebarWidthAtom,
 } from "../shared/store/atoms";
@@ -55,6 +55,7 @@ import { showToast } from "../shared/store/toast-atoms";
 import { shouldShowChatRoutePending } from "./chat-route-pending";
 import { syncPendingInteractions } from "./pending-interaction-sync";
 import { formatSandboxGrantPrompt } from "./sandbox-grant-prompt";
+import { syncSandboxPermissionDrawers } from "./sandbox-permission-drawers";
 import type { RootLayoutModel } from "./types";
 
 type SessionRestoreState = "pending" | "restoring" | "complete";
@@ -63,7 +64,7 @@ export function useRootLayoutModel(): RootLayoutModel {
 	const { openProject, ensureLocalSession } = useProjectActions();
 	const projects = useAtomValue(projectsAtom);
 	const navigate = useNavigate();
-	const setSandboxPermissionDrawer = useSetAtom(sandboxPermissionDrawerAtom);
+	const setSandboxPermissionDrawers = useSetAtom(sandboxPermissionDrawersAtom);
 	const setCommandMenuOpen = useSetAtom(commandMenuOpenAtom);
 	const defaultConversationCwd = useAtomValue(defaultConversationCwdAtom);
 	const activeSession = useAtomValue(activeSessionAtom);
@@ -388,54 +389,21 @@ export function useRootLayoutModel(): RootLayoutModel {
 		};
 	}, [setMcpTasks]);
 
-	const grantQueueRef = useRef<Parameters<Parameters<typeof window.vetta.session.onSandboxGrantRequest>[0]>[0][]>([]);
-	const grantActiveRef = useRef(false);
-
-	useEffect(() => {
-		const showGrant = (request: Parameters<Parameters<typeof window.vetta.session.onSandboxGrantRequest>[0]>[0]) => {
-			grantActiveRef.current = true;
-			const showNext = () => {
-				const nextRequest = grantQueueRef.current.shift();
-				if (nextRequest) {
-					showGrant(nextRequest);
-				} else {
-					grantActiveRef.current = false;
-				}
-			};
-			const prompt = formatSandboxGrantPrompt(request, i18n.getFixedT(null, "chat"));
-			setSandboxPermissionDrawer({
-				requestId: request.requestId,
-				runtimeId: request.sessionId,
-				title: prompt.title,
-				message: prompt.message,
-				sensitive: request.sensitive,
-				onConfirm: () => {
-					void window.vetta.session.respondToSandboxGrant(request.requestId, "allow_once");
-					setSandboxPermissionDrawer(null);
-					showNext();
+	useEffect(
+		() =>
+			syncSandboxPermissionDrawers({
+				source: {
+					onRequest: (handler) => window.vetta.session.onSandboxGrantRequest(handler),
+					onResolved: (handler) => window.vetta.session.onSandboxGrantResolved(handler),
+					listPending: () => window.vetta.session.listPendingSandboxGrants(),
 				},
-				onCancel: () => {
-					void window.vetta.session.respondToSandboxGrant(request.requestId, "deny");
-					setSandboxPermissionDrawer(null);
-					showNext();
-				},
-				onAllowSession: request.sensitive
-					? undefined
-					: () => {
-							void window.vetta.session.respondToSandboxGrant(request.requestId, "allow_session");
-							setSandboxPermissionDrawer(null);
-							showNext();
-						},
-			});
-		};
-		return window.vetta.session.onSandboxGrantRequest((request) => {
-			if (grantActiveRef.current) {
-				grantQueueRef.current.push(request);
-				return;
-			}
-			showGrant(request);
-		});
-	}, [setSandboxPermissionDrawer]);
+				formatPrompt: (request) => formatSandboxGrantPrompt(request, i18n.getFixedT(null, "chat")),
+				respond: (requestId, decision) => void window.vetta.session.respondToSandboxGrant(requestId, decision),
+				apply: setSandboxPermissionDrawers,
+				onError: (error) => console.warn("[RootLayout] sync sandbox grants failed", error),
+			}),
+		[setSandboxPermissionDrawers],
+	);
 
 	// 调度任务（自动化）"立即执行"时，session 在 main 进程已经建好，但 JSONL
 	// 要等 assistant 首个回复才落盘。这里订阅 task.started，乐观地把 session
