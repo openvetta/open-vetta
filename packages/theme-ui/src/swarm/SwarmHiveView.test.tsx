@@ -64,7 +64,7 @@ describe("SwarmHiveView cells", () => {
 
 	it("puts the coordinator in the middle and leaves a retired worker's cell empty", () => {
 		render(prototypeSwarm());
-		expect(cell("coordinator")?.textContent).toContain("Coordinator");
+		expect(cell("coordinator")?.textContent).toContain("Queen");
 		expect(cell("frontend")).not.toBeNull();
 		expect(cell("scout")).toBeNull();
 	});

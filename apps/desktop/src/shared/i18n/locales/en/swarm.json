@@ -62,7 +62,8 @@
 		"newPosts_other": "{{count}} new posts",
 		"showMore": "Show more",
 		"showLess": "Show less",
-		"empty": "No posts yet"
+		"empty": "No posts yet",
+		"awaitingReply": "Waiting on {{name}}"
 	},
 	"hive": {
 		"openRecordHint": "Click again to open the conversation"
