@@ -1,6 +1,6 @@
 # 蜂巢技能
 
-状态：设计已定（2026-12-21），尚未实现。前提：智能体档案已删除（见对应 ADR），`preset-agent` 不再提供智能体。
+状态：已实现（2026-12-21），本文与实现一致。智能体档案已删除（ADR-0186）；预设协作规则收敛为内置「蜂巢」加用户自己的蜂巢技能，`preset-agent` 整个删除（ADR-0187）。
 
 蜂巢技能是「怎么用蜂群做事」的打法，写成技能保存下来，用户用 `/` 显式发给蜂后。它落实 [core-model.md](core-model.md)「组成由技能决定」：技能就是固化，不另设预设系统。
 
@@ -42,25 +42,28 @@ metadata:
 - 图标用蜂后（蜜金 `#F5B82E`），与用户自己的蜂巢技能区分。
 - 只读：编辑入口换成「复制为我的技能」，复制出的副本在用户技能目录，可随意改。
 
-其他预设全部去掉：`preset-agent` 的 `dev-team`、`planning-team` 删除，`preset-agent` 不再有内容，整个插件删除。个性化的打法由用户自己添加。
+其他预设全部去掉：`preset-agent` 的 `dev-team`、`planning-team` 删除，`preset-agent` 不再有内容，整个插件删除（ADR-0187）。系统插件从安装包读取、从未拷进 `~/.vetta`，升级后它随安装包一起消失，不需要清理步骤。个性化的打法由用户自己添加。
 
 ## 用户增删改查
 
 - 「能力」页单列「蜂巢技能」一组：内置「蜂巢」在前，其后是用户的蜂巢技能。
 - 新建与编辑是一个表单：名字、说明、颜色（色板色块）、正文（Markdown）。保存即写入用户技能目录 `~/.vetta/skills/<名字>/SKILL.md`，同名已存在时提示改名，不覆盖。
 - 删除沿用现有卸载，二次确认。
-- 普通技能可以在编辑时「设为蜂巢技能」（加上标记与颜色），反之亦然。
+- 普通技能转蜂巢技能：能力页里用户自建的普通技能，卡片「更多」菜单有「设为蜂巢技能」，写入标记（按名字取色）与 `disable-model-invocation: true`，正文不动；之后它出现在蜂巢技能组，可以在表单里改颜色。内置、插件、市场与通用目录（`~/.agents/skills`）的技能没有这一项。
+- 蜂巢技能转普通技能：表单里的「转为普通技能」去掉标记与 `disable-model-invocation`，模型重新可以自行选用。
 
 ## Agent 通过 vetta-cli 增删改查
 
-- 新增 Vetta 动作（`apps/desktop/src/main/app-actions`）：读取、新建、修改、删除蜂巢技能；列出沿用现有 `skill.list`，按标记筛选。
+- 动作在官方 `vetta-actions` 插件里：`swarm-skills.query`（读取）与 `swarm-skills.manage`（新建、修改、删除）；列出沿用 `skills.query` 的 `list`，传 `"swarm": true` 只列蜂巢技能。动作经宿主能力（`ctx.official.skills`）写入，真正落盘在主进程（`apps/desktop/src/main/skills/swarm-skill-service.ts`）。
 - 走 Vetta 动作而不是让 Agent 直接写文件：动作在主进程执行，沙箱会话也能用（沙箱写不了 `~/.vetta/skills`）；同时负责校验 frontmatter、强制写入 `disable-model-invocation: true` 与合法颜色、刷新技能目录。
-- 新建、修改、删除都要审批（`requiresApproval` 恒为真），在会话的审批抽屉里显示：
-  - 新建：完整内容；
-  - 修改：与现有文件的差异；
-  - 删除：技能名与说明。
-  
-  用户拒绝则不写入，CLI 非 0 退出（`ACTION_REJECTED`）。没有人能审批的会话（CLI 打印 / RPC、IM、定时任务）一律拒绝。
+- 新建、修改、删除都要审批，审批走 Vetta 动作的审批对话框（桌面主窗口），不走会话的审批抽屉：动作请求经 vetta-cli 进来，不带会话身份，宿主不知道该弹到哪个会话。对话框里显示：
+  - 新建：将要写入的完整文件；
+  - 修改：与现有文件的逐行差异；
+  - 删除：技能名、说明和它的蜜蜂。
+
+  内容由主进程按真正落盘的那份渲染。同名已存在、改动内置「蜂巢」这类请求在弹审批前就被挡回。
+- 用户拒绝则不写入，CLI 非 0 退出（`ACTION_REJECTED`）。
+- 无人值守的会话（CLI 打印 / RPC、IM、定时任务）不会被立即拒绝：审批同样弹到桌面主窗口。主窗口不在时立即失败（`ACTION_APPROVAL_UNAVAILABLE`），2 分钟没人处理则超时（`ACTION_APPROVAL_TIMEOUT`），都不写入，CLI 非 0 退出。
 - 内置「蜂巢」不能通过动作修改或删除。
 - 理由：蜂巢技能决定以后怎么派工蜂、花多少钱，不能被悄悄改写。
 
@@ -72,7 +75,12 @@ metadata:
 
 ## 旧团队技能
 
-团队迁移（ADR-0184）写出的 `~/.vetta/skills/team-<名字>/` 本来就是协作打法，升级时自动加上蜂巢标记（颜色按名字取）与 `disable-model-invocation: true`。按 frontmatter 里的团队 id 认出迁移写过的那份，已经带标记的跳过，所以重复执行没有效果。新版本的团队迁移直接写出带标记的技能。
+团队迁移（ADR-0184）写出的 `~/.vetta/skills/team-<名字>/` 本来就是协作打法，归为蜂巢技能（ADR-0187）：
+
+- 新的迁移直接写出带标记（颜色按技能名取）与 `disable-model-invocation: true` 的技能。
+- 开发版上已经迁移过的，启动时补一次标记：只认迁移报告（`~/.vetta/archive/agent-team/retirement.json`）里记下的技能名，且文件 frontmatter 仍带 `converted-from-agent-team` 团队 id 的那份；已经带标记的保持原样，正文不动，用户删掉的不复活。补完记在 `~/.vetta/archive/agent-team/swarm-skills.json`，之后不再执行，所以用户转回普通技能的不会被再加上标记。
+- 迁移写出的技能（包括智能体档案转出的 `agent-*`）启动时按两份迁移报告登记进技能清单，能力页才列得出来、能启停和删除；已登记的不动。
+- 智能体档案转出的 `agent-*` 技能是人设，不是协作规则，不加标记。
 
 ## 不做
 

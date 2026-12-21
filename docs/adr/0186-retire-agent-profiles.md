@@ -36,7 +36,7 @@ ADR-0184 删 Agent Team 时保留了档案，理由是普通会话和定时任�
 - 蜂群：`swarm_spawn` 删除 `workers[].agentProfile`，工蜂条目不再接受未知字段，旧写法直接报错而不是被悄悄忽略；宿主口删除 `resolveAgentProfile`；工蜂记录与内核状态不再有 `agentProfile`，旧记录里的该字段读取时丢弃。
 - 插件清单的 `agent.agents`：从 SDK 的类型、schema 与校验中删除。`agent` 对象允许未知字段，旧插件写了也只被忽略。`agent.skillPaths` 与 `agent.skillPresentation` 是插件技能的发布与展示方式，保留。技能展示入口里的 `agentConfiguration`（档案编辑器的技能列表）已没有界面，但 `surfaces` 不接受未知键，删掉会让写了它的插件清单校验失败，所以键留在 schema 里，宿主不再读取。同时删除新会话上下文区的 `activateWhen.agents`、`PluginNewSessionContext.target` 与 `PluginNewSessionTarget`：只按智能体激活的上下文区被宿主跳过，不让插件激活失败。SDK 的这些删除记在 0.3.27；`vetta-plugin-cli init` 生成的 `AGENTS.md` 说明书不再提「贡献智能体」，版本戳升到 4。
 - `@vetta-org/theme-ui`：删除 `AgentAvatarView` 与新会话欢迎区的 `identity`（`NewSessionHeroIdentity`、`NewSessionHeroAvatar`），记在 `[Unreleased]`。
-- 内置插件：`preset-agent` 删除五个智能体声明、人设与头像，保留 `dev-team`、`planning-team` 两个技能（技能里不再提预设智能体），显示名改为「协作技能」，版本升到 0.3.0，插件 id 不变；`vetta-ui-design` 删除「设计师」声明与头像，`designer.md` 仍是插件代码注入设计原则的来源，保留，版本升到 0.8.0。
+- 内置插件：`preset-agent` 删除五个智能体声明、人设与头像，保留 `dev-team`、`planning-team` 两个技能（技能里不再提预设智能体），显示名改为「协作技能」，版本升到 0.3.0，插件 id 不变（后由 ADR-0187 整个删除）；`vetta-ui-design` 删除「设计师」声明与头像，`designer.md` 仍是插件代码注入设计原则的来源，保留，版本升到 0.8.0。
 
 `/agents` 与旧的 `/agent-teams` 重定向到能力页（`/abilities`）：自建智能体转成的技能就在那里。
 

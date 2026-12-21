@@ -41,7 +41,7 @@ Vetta Swarm（`docs/swarm/core-model.md`）把多代理协作收敛成一种形�
 - 主进程 `apps/desktop/src/main/agent-teams/`、Team IPC 与 preload。
 - 会话归属目录 `conversation-ownership-catalog.ts`、`conversation-ownership-guard.ts`、`team-sidebar-conversation-projection.ts` 及其调用点。普通会话服务不再拒绝「由 Agent Team 管理」的会话。
 - 渲染端的团队界面：团队对话、团队卡片与组队、侧栏与新会话页的团队入口。智能体配置界面当时保留，随后由 ADR-0186 删除。
-- 插件清单的 `agent.teams`：从 SDK 的类型、schema 与校验中删除。`agent` 对象允许未知字段，旧插件写了也只被忽略，不报错；新会话上下文区的 `activateWhen.teams` 同时删除，只按团队激活的上下文区被跳过而不让插件激活失败。内置插件 `preset-agent` 改为附带 `dev-team`、`planning-team` 两个技能，内容照原团队的角色与流程写。
+- 插件清单的 `agent.teams`：从 SDK 的类型、schema 与校验中删除。`agent` 对象允许未知字段，旧插件写了也只被忽略，不报错；新会话上下文区的 `activateWhen.teams` 同时删除，只按团队激活的上下文区被跳过而不让插件激活失败。内置插件 `preset-agent` 改为附带 `dev-team`、`planning-team` 两个技能，内容照原团队的角色与流程写（后由 ADR-0187 连同插件一起删除，团队转出的技能改为蜂巢技能）。
 - `dispatch_workflows` 工具、`workflow` 子代理类型、工作流 todo 预置，以及活动面板的工作流页与消息底栏的工作流条目。explorer / general 子代理不变。
 
 ### 4. 开关

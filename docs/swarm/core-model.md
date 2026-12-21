@@ -345,7 +345,7 @@ Vetta 没有逐个工具弹窗审批，靠的是执行模式（沙箱 / 完全�
 | 现有机制 | 去向 |
 |---|---|
 | Agent Team（`packages/agent-team`、`apps/desktop/src/main/agent-teams/`） | 在切换版本中一次性迁移并删除。投递意图、回声切断、持久通知与重试预算先抽出给 Swarm 复用。会话归属目录（ADR-0105）整个删除，不保留只读部分。 |
-| 预设团队（插件清单 `agent.teams`，`preset-agent` 的 `dev-team`、`planning-team`） | 切换版本中直接从插件 SDK 删除，不设废弃期；`agent` 对象允许未知字段（`manifest-schema.ts` 中 `additionalProperties: true`），旧插件写了也只是被忽略。内置插件同步改为附带技能。 |
+| 预设团队（插件清单 `agent.teams`，`preset-agent` 的 `dev-team`、`planning-team`） | 切换版本中直接从插件 SDK 删除，不设废弃期；`agent` 对象允许未知字段（`manifest-schema.ts` 中 `additionalProperties: true`），旧插件写了也只是被忽略。内置插件同步改为附带技能，后由 ADR-0187 收敛为内置「蜂巢」加用户自己的蜂巢技能，`preset-agent` 整个删除。 |
 | 智能体档案库 | 与 Team 同一版本删除（ADR-0186）：自建档案升级时转为技能，绑定它的定时任务改为在提示词前引用该技能，插件声明的 `agent.agents` 从 SDK 删除。`swarm_spawn` 不再有 `agentProfile`。 |
 | `dispatch_workflows`（ADR-0044） | 被 Swarm 取代：它等价于「工蜂之间不通信的蜂群」，但上下文改为简报而非复制主会话历史。切换版本删除（ADR-0184）。 |
 | explorer / general 子代理 | 普通会话中保持不变，用于临时委派一件小事而不让主会话变成只读的协调者；蜂群运行期间对协调者隐藏。分工：一件小事用子代理，多人协作用蜂群。 |

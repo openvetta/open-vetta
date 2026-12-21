@@ -166,8 +166,8 @@
 
 | 场景 | 通过标准 |
 |---|---|
-| 开发任务（对应 `preset-agent` 的 `dev-team`） | 拆分、并行实现、核实、落地，结果与团队方式相当 |
-| 规划任务（对应 `planning-team`） | 调研、汇总、交叉审查 |
+| 开发任务（原预设团队 `dev-team` 的场景） | 拆分、并行实现、核实、落地，结果与团队方式相当 |
+| 规划任务（原预设团队 `planning-team` 的场景） | 调研、汇总、交叉审查 |
 | 非 git 目录的文档任务 | 克隆副本或写入声明下完成，落地无冲突标记 |
 | 两个工蜂改同一文件 | 后落地的在自己副本里解决冲突 |
 | 停止后恢复、应用重启后继续 | 无改动丢失，无自动续跑 |
@@ -206,7 +206,7 @@
 | Team IPC 与 preload | `apps/desktop/src/main/ipc/agent-teams.ts`、`apps/desktop/src/preload/apis/agent-teams.ts` |
 | 会话归属目录 | `apps/desktop/src/main/conversations/conversation-ownership-catalog.ts`、`conversation-ownership-guard.ts`、`team-sidebar-conversation-projection.ts` 及其调用点 |
 | Team 渲染端 | `apps/desktop/src/renderer/domains/agent-teams/`（智能体配置界面当时保留，随后按 ADR-0186 一并删除）、`apps/desktop/src/renderer/domains/conversation/connectors/team/`、`apps/desktop/src/renderer/shared/agent-teams/`，以及侧栏、新会话页中的团队入口 |
-| 插件清单 `agent.teams` | `packages/plugins/plugin-sdk/src/manifest-schema.ts`、`manifest.ts` 的团队字段、类型与校验；内置插件 `packages/plugins/presets/preset-agent` 改为附带技能 |
+| 插件清单 `agent.teams` | `packages/plugins/plugin-sdk/src/manifest-schema.ts`、`manifest.ts` 的团队字段、类型与校验；内置插件 `packages/plugins/presets/preset-agent` 改为附带技能（之后按 ADR-0187 整个删除） |
 | `dispatch_workflows` 与工作流类型 | `packages/coding-agent/src/composition/subagent/tools/dispatch-workflows/`、`profiles.ts` 的工作流类型、`todo-progress-projection.ts`；渲染端 `WorkflowTabPanel.tsx`、`useWorkflowTabPanelModel.ts`、`WorkflowFooterItems.tsx`、`workflow-status.ts`、`packages/theme-ui/src/activity/WorkflowTabPanelView.tsx`、`packages/theme-ui/src/chat/WorkflowFooterItemsView.tsx`。`packages/theme-ui/src/flowing/` 下的 Workflow 视图先确认是否属于这一功能 |
 
 ### 智能体档案（ADR-0186）
@@ -214,7 +214,7 @@
 同一版本删除智能体档案：角色交给技能与蜂后，不再有预设人设。
 
 1. **迁移**（与团队迁移同一入口、先于它执行）：自建档案转成 `~/.vetta/skills/agent-<名字>/` 技能；插件档案不迁移；绑定自建档案的定时任务在提示词开头加上 `@skill:<技能名>`，其余绑定去掉；`profiles.json` 与头像目录移入 `~/.vetta/archive/agent-profiles/`；有用户数据变化时提示一次。
-2. **删除**：主进程 `apps/desktop/src/main/agent-profiles/`、IPC 与 preload `agentProfiles`、`/agents` 页面与侧栏入口（`/agents`、`/agent-teams` 重定向到 `/abilities`）、新会话的「切换智能体」、定时任务的智能体字段、`swarm_spawn` 的 `agentProfile`、插件清单的 `agent.agents`；`preset-agent` 只保留两个协作技能，`vetta-ui-design` 删除设计师声明。
+2. **删除**：主进程 `apps/desktop/src/main/agent-profiles/`、IPC 与 preload `agentProfiles`、`/agents` 页面与侧栏入口（`/agents`、`/agent-teams` 重定向到 `/abilities`）、新会话的「切换智能体」、定时任务的智能体字段、`swarm_spawn` 的 `agentProfile`、插件清单的 `agent.agents`；`preset-agent` 只保留两个协作技能（之后按 ADR-0187 整个删除），`vetta-ui-design` 删除设计师声明。
 
 **交付**：一篇新 ADR，取代 ADR-0044、0099、0103 的团队部分、0105、0106、0109、0111、0115、0119 的团队部分、0125、0141 中被 Swarm 改变的决定；发布说明写明用户可见变化与升级注意。
 
