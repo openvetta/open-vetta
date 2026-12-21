@@ -11,8 +11,6 @@
 	"agent.auditor.description": "Red-teams the work for correctness, safety, edge cases, and unsupported claims.",
 	"agent.business.name": "Business",
 	"agent.business.description": "Turns a goal into requirements, scope, and a business model, with the assumptions named.",
-	"team.dev.name": "Dev Team",
-	"team.dev.description": "Evidence, implementation, and review under one owner.",
-	"team.planning.name": "Planning Team",
-	"team.planning.description": "Researches first, then builds a case that survives an audit."
+	"skill.dev.name": "Dev Team",
+	"skill.planning.name": "Planning Team"
 }

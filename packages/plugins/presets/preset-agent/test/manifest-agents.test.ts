@@ -14,13 +14,9 @@ interface Manifest {
 			systemPromptPath?: string;
 			legacyIds?: string[];
 		}[];
-		readonly teams?: {
-			id: string;
-			name: string;
-			description?: string;
-			members: { agent: string; responsibility: string }[];
-			workflowPath?: string;
-		}[];
+		readonly teams?: unknown;
+		readonly skillPaths?: string[];
+		readonly skillPresentation?: { skills?: Record<string, { displayName?: string }> };
 	};
 }
 
@@ -36,7 +32,7 @@ async function readLocale(locale: string): Promise<Record<string, string>> {
 }
 
 describe("Preset agent manifest", () => {
-	it("contributes exactly the three host personas and asks for no permission", async () => {
+	it("contributes the five host personas and asks only to ship its skills", async () => {
 		const manifest = await readManifest();
 		expect(manifest.id).toBe("preset-agent");
 		expect(manifest.agent?.agents?.map((agent) => agent.id)).toEqual([
@@ -46,8 +42,8 @@ describe("Preset agent manifest", () => {
 			"auditor",
 			"business",
 		]);
-		// 纯人设插件：拿到任何权限都说明有别的东西混了进来。
-		expect(manifest.permissions).toBeUndefined();
+		// 人设加两个协作技能：除了发布技能，拿到任何权限都说明有别的东西混了进来。
+		expect(manifest.permissions).toEqual(["agent.skills.control"]);
 	});
 
 	it("ships a readable prompt and avatar for every agent", async () => {
@@ -61,18 +57,25 @@ describe("Preset agent manifest", () => {
 		}
 	});
 
-	it("builds both teams out of its own agents, led by the master", async () => {
+	it("ships the former teams as skills instead of team presets", async () => {
 		const manifest = await readManifest();
-		const agentIds = new Set((manifest.agent?.agents ?? []).map((agent) => agent.id));
-		expect(manifest.agent?.teams?.map((team) => team.id)).toEqual(["dev-team", "planning-team"]);
-		for (const team of manifest.agent?.teams ?? []) {
-			// 第一个成员即队长，也是用户在会话里唯一的对话入口。
-			expect(team.members[0]?.agent).toBe("master");
-			// 刻意不引用别的提供方：那会让这支团队能不能用取决于另一个插件装没装。
-			expect(team.members.every((member) => agentIds.has(member.agent))).toBe(true);
-			expect(team.members.every((member) => member.responsibility.trim().length > 0)).toBe(true);
-			const workflow = await readFile(resolve(import.meta.dirname, "..", team.workflowPath!), "utf8");
-			expect(workflow.trim().length).toBeGreaterThan(0);
+		// Agent Team 已退役（ADR-0184）：组队方式写在技能里，由蜂群执行。
+		expect(manifest.agent?.teams).toBeUndefined();
+		expect(manifest.agent?.skillPaths).toEqual(["agent/skills/dev-team", "agent/skills/planning-team"]);
+		for (const skillPath of manifest.agent?.skillPaths ?? []) {
+			const name = skillPath.split("/").at(-1)!;
+			const skill = await readFile(resolve(import.meta.dirname, "..", skillPath, "SKILL.md"), "utf8");
+			// 技能名必须与目录名一致，否则宿主不加载。
+			expect(skill).toMatch(new RegExp(`^---\\nname: ${name}\\ndescription: "[^"]+"\\n---\\n`));
+			expect(manifest.agent?.skillPresentation?.skills?.[name]?.displayName).toBeDefined();
+		}
+	});
+
+	it("keeps the personas free of the retired team tools", async () => {
+		const manifest = await readManifest();
+		for (const agent of manifest.agent?.agents ?? []) {
+			const prompt = await readFile(resolve(import.meta.dirname, "..", agent.systemPromptPath!), "utf8");
+			expect(prompt).not.toMatch(/\bteam_[a-z_]+|agent team/i);
 		}
 	});
 
@@ -90,7 +93,7 @@ describe("Preset agent manifest", () => {
 		const manifest = await readManifest();
 		const placeholders = [
 			...(manifest.agent?.agents ?? []).flatMap((agent) => [agent.name, agent.description ?? ""]),
-			...(manifest.agent?.teams ?? []).flatMap((team) => [team.name, team.description ?? ""]),
+			...Object.values(manifest.agent?.skillPresentation?.skills ?? {}).map((skill) => skill.displayName ?? ""),
 		];
 		for (const locale of ["zh", "en"]) {
 			const messages = await readLocale(locale);
