@@ -360,6 +360,7 @@ describe("an ended swarm", () => {
 		const first = await readView(harness);
 		await harness.session.invokeExtension(CODING_AGENT_SWARM_END, {});
 		await harness.until(() => harness.swarmEnded(), "the first swarm to end");
+		await harness.until(() => !harness.session.readState().isStreaming, "the coordinator to settle");
 
 		await harness.session.prompt("PROMPT again.");
 		await harness.until(() => member(harness, "beta")?.state.kind === "idle", "the second worker to stand by");
