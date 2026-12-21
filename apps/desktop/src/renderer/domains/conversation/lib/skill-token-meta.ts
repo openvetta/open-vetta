@@ -3,11 +3,13 @@
  * 1. 市场目录（`MarketAbility.icon`，含开源市场）按 slug + type 认领；
  * 2. 列表项自带 `skill.icon`（插件贡献 skill 填宿主插件 iconUrl）；
  * 3. 随 App 分发的内置 Skill 走 renderer 静态资源。
+ * 蜂巢技能例外：一律画它的蜜蜂（内置「蜂巢」是蜂后，用户的是色板色工蜂），见 swarm-skill-bee。
  *
  * 与 React/IPC 解耦住在 lib：命令区、消息气泡、输入框胶囊共用同一份口径。
  */
 import type { SkillInfo } from "@preload/api";
 import { builtinSkillIconUrl } from "@shared/lib/builtin-skill-icons";
+import { swarmSkillIconUrl } from "@shared/lib/swarm-skill-bee";
 import { getSkillDisplayName } from "@vetta-org/capability-sdk";
 import { resolveProvidedSkillPresentationIcon } from "@/shared/ability-presentation";
 
@@ -15,6 +17,8 @@ import { resolveProvidedSkillPresentationIcon } from "@/shared/ability-presentat
 export type SkillIconMap = ReadonlyMap<string, string>;
 
 export function skillIconOf(map: SkillIconMap, skill: SkillInfo): string | undefined {
+	const bee = swarmSkillIconUrl(skill);
+	if (bee) return bee;
 	return resolveProvidedSkillPresentationIcon({
 		skillIcon: skill.icon,
 		catalogIcon: map.get(`${skill.type}:${skill.name}`),

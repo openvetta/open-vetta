@@ -61,4 +61,19 @@ describe("buildSkillTokenMetaMap", () => {
 		);
 		expect(map.get("skill:vetta-ui-design")?.icon).toBe("vetta-plugin://vetta-ui-design/icon.png");
 	});
+
+	it("蜂巢技能画蜜蜂：用户的是色板色工蜂，内置「蜂巢」是蜜金蜂后，盖过市场与内置图标", () => {
+		const map = buildSkillTokenMetaMap(
+			[
+				{ ...publishAbility, name: "relay", source: "user", swarm: { color: 1 } },
+				{ ...publishAbility, name: "swarm", source: "builtin", swarm: { color: 0 } },
+			],
+			new Map([["skill:relay", "solar:rocket-2-bold"]]),
+		);
+		const svg = (name: string) =>
+			decodeURIComponent(map.get(`skill:${name}`)?.icon?.replace("data:image/svg+xml,", "") ?? "");
+		expect(svg("relay")).toContain('fill="#22C7E8"');
+		expect(svg("swarm")).toContain('fill="#F5B82E"');
+		expect(svg("swarm")).not.toBe(svg("relay").replaceAll("#22C7E8", "#F5B82E"));
+	});
 });
