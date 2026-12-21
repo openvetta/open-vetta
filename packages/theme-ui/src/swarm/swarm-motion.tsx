@@ -20,10 +20,37 @@ export function lockMotionPhase(root: Element | null): void {
 	}
 }
 
+const pendingRoots = new Set<Element>();
+let lockScheduled = false;
+
+/**
+ * `getAnimations` makes the browser recompute style first. Locking each bee as it mounts would do that
+ * once per bee, so a board or hive mounting many bees at once stalls for hundreds of milliseconds.
+ * Roots wait for the next frame and are locked together: style is recomputed once, and an animation
+ * runs at most one frame off the beat, well inside a 110ms tick.
+ */
+function scheduleMotionPhaseLock(root: Element | null): void {
+	if (!root) return;
+	pendingRoots.add(root);
+	if (lockScheduled) return;
+	lockScheduled = true;
+	const run = () => {
+		lockScheduled = false;
+		const roots = [...pendingRoots].filter((candidate) => candidate.isConnected);
+		pendingRoots.clear();
+		// A root inside another pending root is covered by the outer one's subtree.
+		for (const candidate of roots) {
+			if (!roots.some((other) => other !== candidate && other.contains(candidate))) lockMotionPhase(candidate);
+		}
+	};
+	if (typeof requestAnimationFrame === "function") requestAnimationFrame(run);
+	else setTimeout(run, 0);
+}
+
 /** Re-locks after every render that can start new animations (a new state class, a new element). */
 export function useMotionPhaseLock(ref: RefObject<Element | null>, deps: DependencyList): void {
 	// biome-ignore lint/correctness/useExhaustiveDependencies: the caller names what starts animations.
-	useLayoutEffect(() => lockMotionPhase(ref.current), deps);
+	useLayoutEffect(() => scheduleMotionPhaseLock(ref.current), deps);
 }
 
 export interface SwarmMotionScopeProps extends ComponentProps<"div"> {
