@@ -71,9 +71,9 @@ describe("@ a worker", () => {
 		const { result } = renderHook(() => useSwarmComposer("runtime-1"));
 		const api = result.current.atItems[0]!;
 		expect(result.current.selectAtItem(api)).toBe(true);
-		expect(editor.insertMemberToken).toHaveBeenCalledWith("swarm:api", "api", "api", api.avatar, undefined, {
-			replaceTrigger: true,
-		});
+		expect(editor.insertMemberToken.mock.calls).toEqual([
+			["swarm:api", "api", "api", api.avatar, undefined, { replaceTrigger: true }],
+		]);
 		expect(result.current.selectAtItem({ ...api, kind: "team-member" })).toBe(false);
 	});
 
@@ -86,8 +86,8 @@ describe("@ a worker", () => {
 			routed = await result.current.sendDirective();
 		});
 		expect(routed).toBe(true);
-		expect(directMessage).toHaveBeenCalledWith("runtime-1", "api", "keep the old column");
-		expect(editor.replaceInputSegments).toHaveBeenCalledWith([]);
+		expect(directMessage.mock.calls).toEqual([["runtime-1", "api", "keep the old column"]]);
+		expect(editor.replaceInputSegments.mock.calls).toEqual([[[]]]);
 	});
 
 	it("leaves a draft without a worker to the coordinator", async () => {
@@ -98,7 +98,7 @@ describe("@ a worker", () => {
 			routed = await result.current.sendDirective();
 		});
 		expect(routed).toBe(false);
-		expect(directMessage).not.toHaveBeenCalled();
+		expect(directMessage.mock.calls).toEqual([]);
 	});
 
 	it("keeps the draft and says why when the swarm is paused", async () => {
@@ -108,7 +108,7 @@ describe("@ a worker", () => {
 		await act(async () => {
 			await result.current.sendDirective();
 		});
-		expect(editor.replaceInputSegments).not.toHaveBeenCalled();
+		expect(editor.replaceInputSegments.mock.calls).toEqual([]);
 		expect(store.get(toastsAtom)).toMatchObject([
 			{ variant: "error", title: 'errors.directMessageFailed {"worker":"api"}', message: "errors.notRunning" },
 		]);
@@ -122,7 +122,7 @@ describe("@ a worker", () => {
 			routed = await result.current.sendDirective();
 		});
 		expect(routed).toBe(true);
-		expect(directMessage).not.toHaveBeenCalled();
+		expect(directMessage.mock.calls).toEqual([]);
 		expect(store.get(toastsAtom)).toHaveLength(1);
 	});
 });

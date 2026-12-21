@@ -51,19 +51,21 @@ describe("swarm atoms", () => {
 		const store = createStore();
 		const frames = manualFrames();
 		const publish = createSwarmPublisher(store, { readBoardPage: board(0).readBoardPage, schedule: frames.schedule });
-		const other = vi.fn();
-		store.sub(swarmSessionAtom("other"), other);
-		const mine = vi.fn();
-		store.sub(swarmSessionAtom("mine"), mine);
+		const notified = { mine: 0, other: 0 };
+		store.sub(swarmSessionAtom("other"), () => {
+			notified.other += 1;
+		});
+		store.sub(swarmSessionAtom("mine"), () => {
+			notified.mine += 1;
+		});
 
 		publish("mine", { kind: "view", view: swarmView({ lastPostSeq: 2 }) });
 		publish("mine", { kind: "posts", posts: [modelPost(1, "coordinator", ["api"], "question", "a")] });
 		publish("mine", { kind: "posts", posts: [modelPost(2, "api", ["coordinator"], "inform", "b")] });
-		expect(mine).not.toHaveBeenCalled();
+		expect(notified.mine).toBe(0);
 		frames.run();
 
-		expect(mine).toHaveBeenCalledTimes(1);
-		expect(other).not.toHaveBeenCalled();
+		expect(notified).toEqual({ mine: 1, other: 0 });
 		expect(seqs(store.get(swarmSessionAtom("mine")).posts)).toEqual([1, 2]);
 	});
 
@@ -113,7 +115,7 @@ describe("swarm atoms", () => {
 		publish("s", { kind: "view", view: swarmView({ lastPostSeq: 2 }) });
 		publish("s", { kind: "posts", posts: remote.posts.slice(0, 2) });
 		frames.run();
-		expect(remote.readBoardPage).not.toHaveBeenCalled();
+		expect(remote.queries).toEqual([]);
 
 		// Post 3 never arrived; 4 and 5 did, and the view says the board is at 5.
 		publish("s", { kind: "view", view: swarmView({ lastPostSeq: 5 }) });

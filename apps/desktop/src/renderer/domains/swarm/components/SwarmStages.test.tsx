@@ -60,14 +60,14 @@ describe("swarm stages", () => {
 		expect(screen.getByText('stage.end.title {"count":1}')).toBeTruthy();
 		expect(screen.getAllByText('stage.end.changes {"count":3}').length).toBeGreaterThan(0);
 		fireEvent.click(screen.getByRole("button", { name: "stage.end.landAll" }));
-		await waitFor(() => expect(swarm.end).toHaveBeenCalledWith("runtime-1", { kind: "land-all" }));
+		await waitFor(() => expect(swarm.end.mock.calls).toContainEqual(["runtime-1", { kind: "land-all" }]));
 	});
 
 	it("discards everything after a snapshot when the user chooses to", async () => {
 		render(<SwarmStages />);
 		showSwarm(swarmView({ phase: { kind: "ending", at: 5 }, members: MEMBERS }));
 		fireEvent.click(screen.getByRole("button", { name: "stage.end.discardAll" }));
-		await waitFor(() => expect(swarm.end).toHaveBeenCalledWith("runtime-1", { kind: "discard-all" }));
+		await waitFor(() => expect(swarm.end.mock.calls).toContainEqual(["runtime-1", { kind: "discard-all" }]));
 	});
 
 	it("opens on the user's own end request, and keeps running when they back out", () => {
@@ -79,7 +79,7 @@ describe("swarm stages", () => {
 		fireEvent.click(screen.getByRole("button", { name: "stage.end.keepRunning" }));
 		expect(screen.queryByRole("button", { name: "stage.end.landAll" })).toBeNull();
 		expect(store.get(swarmEndRequestAtom)).toBeNull();
-		expect(swarm.end).not.toHaveBeenCalled();
+		expect(swarm.end.mock.calls).toEqual([]);
 	});
 
 	it("sends the user to the swarm tab to look at each worker", () => {
@@ -97,9 +97,9 @@ describe("swarm stages", () => {
 		expect(screen.getByText('stage.restart.unfinished {"count":1}')).toBeTruthy();
 		expect(screen.getByText("Fix the API")).toBeTruthy();
 		fireEvent.click(screen.getByRole("button", { name: "stage.restart.continue" }));
-		await waitFor(() => expect(swarm.resumeAfterRestart).toHaveBeenCalledWith("runtime-1", "continue"));
+		await waitFor(() => expect(swarm.resumeAfterRestart.mock.calls).toContainEqual(["runtime-1", "continue"]));
 		fireEvent.click(screen.getByRole("button", { name: "stage.restart.end" }));
-		await waitFor(() => expect(swarm.resumeAfterRestart).toHaveBeenCalledWith("runtime-1", "end"));
+		await waitFor(() => expect(swarm.resumeAfterRestart.mock.calls).toEqual([["runtime-1", "continue"], ["runtime-1", "end"]]));
 	});
 
 	it("leaves the swarm paused when the user picks later, until it pauses again", () => {
@@ -124,6 +124,6 @@ describe("swarm stages", () => {
 		await waitFor(() => expect(screen.getAllByText("$5.00").length).toBeGreaterThan(0));
 		expect(screen.getAllByText("$5.40").length).toBeGreaterThan(0);
 		fireEvent.click(screen.getByRole("button", { name: "stage.spend.end" }));
-		await waitFor(() => expect(swarm.end).toHaveBeenCalledWith("runtime-1"));
+		await waitFor(() => expect(swarm.end.mock.calls).toContainEqual(["runtime-1"]));
 	});
 });

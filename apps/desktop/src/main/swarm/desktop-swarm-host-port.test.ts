@@ -5,7 +5,7 @@ import { join } from "node:path";
 import type { AgentProfile } from "@vetta/agent-team";
 import type { SessionEvent } from "@vetta/runtime-core";
 import { WorkingCopyService } from "@vetta/runtime-node/working-copy";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import type { ResolvedAgentProfile } from "../agent-profiles/agent-profile-resolution.js";
 import { BrowserSessionRegistry } from "../browser-automation/browser-session-registry.js";
 import { createDesktopSwarmHostPort } from "./desktop-swarm-host-port.js";
@@ -32,7 +32,11 @@ function git(cwd: string, ...args: string[]): string {
 async function createHost(profiles: Readonly<Record<string, ResolvedAgentProfile>> = {}) {
 	const workingCopies = new WorkingCopyService({ root: await tempDir("copies"), resolveGit: async () => "git" });
 	const registry = new BrowserSessionRegistry();
-	const reportWorkerSession = vi.fn(() => () => undefined);
+	const reportedSessions: unknown[] = [];
+	const reportWorkerSession = (session: unknown) => {
+		reportedSessions.push(session);
+		return () => undefined;
+	};
 	return {
 		host: createDesktopSwarmHostPort({
 			workingCopies,
@@ -40,7 +44,7 @@ async function createHost(profiles: Readonly<Record<string, ResolvedAgentProfile
 			browserProfileLeases: () => registry,
 			resolveAgentProfile: async (id) => profiles[id],
 		}),
-		reportWorkerSession,
+		reportedSessions,
 	};
 }
 
@@ -135,13 +139,13 @@ describe("desktop swarm host port", () => {
 	});
 
 	it("passes worker sessions to the usage monitor with their coordinator", async () => {
-		const { host, reportWorkerSession } = await createHost();
+		const { host, reportedSessions } = await createHost();
 		const session = {
 			coordinatorSessionId: "coordinator",
 			workerSessionId: "worker-1",
 			subscribe: (_listener: (event: SessionEvent) => void) => () => undefined,
 		};
 		host.reportWorkerSession(session);
-		expect(reportWorkerSession).toHaveBeenCalledWith(session);
+		expect(reportedSessions).toEqual([session]);
 	});
 });

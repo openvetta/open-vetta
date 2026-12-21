@@ -75,7 +75,7 @@ describe("swarm session IPC", () => {
 		const runtime = fakeRuntime({ swarm: true });
 		registerSessionSwarmIpc(() => runtime as never);
 		expect(() => call(SWARM_IPC_CHANNELS.BOARD_PAGE, "s1", query)).toThrow(/Invalid swarm request/);
-		expect(runtime.invokeSessionExtension).not.toHaveBeenCalled();
+		expect(runtime.calls).toEqual([]);
 	});
 
 	it("sends a direct message to a worker named with or without @", async () => {
@@ -99,7 +99,7 @@ describe("swarm session IPC", () => {
 		const runtime = fakeRuntime({ swarm: true });
 		registerSessionSwarmIpc(() => runtime as never);
 		expect(() => call(SWARM_IPC_CHANNELS.DIRECT_MESSAGE, "s1", worker, text)).toThrow(/Invalid swarm request/);
-		expect(runtime.invokeSessionExtension).not.toHaveBeenCalled();
+		expect(runtime.calls).toEqual([]);
 	});
 
 	it("ends with or without a choice and checks per-worker decisions", async () => {
@@ -143,7 +143,7 @@ describe("swarm session IPC", () => {
 			ok: false,
 			error: "swarm-unavailable",
 		});
-		expect(runtime.invokeSessionExtension).not.toHaveBeenCalled();
+		expect(runtime.calls).toEqual([]);
 	});
 
 	it("removes its handlers on teardown", () => {

@@ -128,11 +128,15 @@ describe("activity panel swarm tab", () => {
 		showSwarm(RUNNING);
 		await renderPanel();
 		fireEvent.click(document.querySelector('[data-worker="api"]') as HTMLElement);
-		expect(navigate).toHaveBeenCalledWith({
-			to: "/viewer/$path",
-			params: { path: encodeURIComponent("/s/.subagents/api.jsonl") },
-			search: { origin: "subagent" },
-		});
+		expect(navigate.mock.calls).toEqual([
+			[
+				{
+					to: "/viewer/$path",
+					params: { path: encodeURIComponent("/s/.subagents/api.jsonl") },
+					search: { origin: "subagent" },
+				},
+			],
+		]);
 	});
 
 	it("asks the end stage what to do when ending finds unlanded changes", async () => {
@@ -141,7 +145,7 @@ describe("activity panel swarm tab", () => {
 		await renderPanel();
 		fireEvent.click(screen.getByRole("button", { name: "endSwarm" }));
 		await waitFor(() => expect(store.get(swarmEndRequestAtom)).toEqual({ sessionId: "runtime-1" }));
-		expect(swarm.end).toHaveBeenCalledWith("runtime-1");
+		expect(swarm.end.mock.calls).toEqual([["runtime-1"]]);
 	});
 
 	it("undoes a landing and restores a discard from the landing log", async () => {
@@ -150,9 +154,9 @@ describe("activity panel swarm tab", () => {
 		fireEvent.click(screen.getByRole("button", { name: /landingLog.title/ }));
 		expect(screen.getByText("landingLog.unverified")).toBeTruthy();
 		fireEvent.click(screen.getByRole("button", { name: "landingLog.undo" }));
-		await waitFor(() => expect(swarm.undoLanding).toHaveBeenCalledWith("runtime-1", "l1"));
+		await waitFor(() => expect(swarm.undoLanding.mock.calls).toEqual([["runtime-1", "l1"]]));
 		fireEvent.click(screen.getByRole("button", { name: "landingLog.restore" }));
-		await waitFor(() => expect(swarm.restoreDiscard).toHaveBeenCalledWith("runtime-1", "l2"));
+		await waitFor(() => expect(swarm.restoreDiscard.mock.calls).toEqual([["runtime-1", "l2"]]));
 	});
 
 	it("freezes the bees while the activity panel is closed", async () => {

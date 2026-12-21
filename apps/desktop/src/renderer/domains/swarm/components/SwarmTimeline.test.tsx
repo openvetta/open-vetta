@@ -154,10 +154,8 @@ describe("swarm in the conversation timeline", () => {
 		expect(screen.getByText("reply.pending")).toBeTruthy();
 
 		fireEvent.click(screen.getAllByRole("button", { name: "reply.openRecord" })[1] as HTMLElement);
-		expect(navigate).toHaveBeenCalledWith({
-			to: "/viewer/$path",
-			params: { path: encodeURIComponent("/s/ui.jsonl") },
-			search: { origin: "subagent" },
-		});
+		expect(navigate.mock.calls).toEqual([
+			[{ to: "/viewer/$path", params: { path: encodeURIComponent("/s/ui.jsonl") }, search: { origin: "subagent" } }],
+		]);
 	});
 });
