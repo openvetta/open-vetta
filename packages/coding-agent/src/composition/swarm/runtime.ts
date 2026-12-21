@@ -586,6 +586,8 @@ export class CodingAgentSwarmRuntime implements RuntimeDocumentParticipant {
 		| CodingAgentSwarmActionResult
 		| { readonly ok: false; readonly error: "needs-user-choice"; readonly workers: readonly string[] }
 	> {
+		// A stopped or restarted turn may have written files it never reported.
+		await this.crew.measureCopies();
 		const ended = endSwarm(this.state, this.ctx());
 		if (!ended.ok) return { ok: false, error: "No swarm is running." };
 		await this.apply(ended);

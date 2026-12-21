@@ -104,6 +104,9 @@ export class SwarmCrew {
 				if (retiring) {
 					await crew.dispatcher.releaseIdleHandle(taskName);
 					crew.dispatcher.interrupt(taskName);
+				} else {
+					// The interrupted turn reports no copy: measure what it wrote so far.
+					await this.remeasureCopy(name);
 				}
 			} catch (error) {
 				this.options.kernel.report(error, `stop swarm worker @${name}`);
@@ -113,6 +116,12 @@ export class SwarmCrew {
 		void operation.finally(() => {
 			if (this.halting.get(name) === operation) this.halting.delete(name);
 		});
+	}
+
+	/** Waits for the halts in flight, then records every live copy's content as it is now. */
+	async measureCopies(): Promise<void> {
+		await Promise.all(this.halting.values());
+		await this.remeasureCopies();
 	}
 
 	/** Resolves once a halt started for the worker has finished. */
@@ -178,6 +187,8 @@ export class SwarmCrew {
 		} catch (error) {
 			this.options.kernel.report(error, "restore swarm workers");
 		}
+		// Turns cut short by the restart never reported their copies.
+		void this.remeasureCopies();
 	}
 
 	/** The swarm ended: every worker session goes. */
@@ -455,17 +466,21 @@ export class SwarmCrew {
 	}
 
 	/**
-	 * A verifier may run anything inside the copies it checks. Whatever it changed there is measured
-	 * after its reply went out, so its verdict does not cover content it altered itself.
+	 * Records every live copy's content as it is now. A verifier may run anything inside the copies it
+	 * checks, so they are measured after its reply went out and its verdict does not cover what it
+	 * altered itself; after a restart, turns that were cut short never reported their copies.
 	 */
 	private async remeasureCopies(): Promise<void> {
-		for (const member of this.state().members.values()) {
-			if (member.kind !== "general" || member.workingCopy.kind !== "copy" || member.activity.kind === "retired")
-				continue;
-			const content = await this.measureCopy(member.workingCopy.id);
-			if (content === undefined) continue;
-			this.apply(recordCopyContent(this.state(), { member: member.name, content }, this.options.kernel.ctx()));
-		}
+		for (const name of [...this.state().members.keys()]) await this.remeasureCopy(name);
+	}
+
+	private async remeasureCopy(name: MemberName): Promise<void> {
+		const member = this.state().members.get(name);
+		if (member?.kind !== "general" || member.workingCopy.kind !== "copy" || member.activity.kind === "retired")
+			return;
+		const content = await this.measureCopy(member.workingCopy.id);
+		if (content === undefined) return;
+		this.apply(recordCopyContent(this.state(), { member: name, content }, this.options.kernel.ctx()));
 	}
 
 	/** A turn failed before or while it ran: spends the worker's retry budget or reports the failure. */

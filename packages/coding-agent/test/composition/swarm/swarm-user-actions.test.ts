@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
 	CODING_AGENT_SWARM_DIRECT_MESSAGE,
+	CODING_AGENT_SWARM_END,
 	CODING_AGENT_SWARM_READ_VIEW,
 	CODING_AGENT_SWARM_RESUME_AFTER_RESTART,
 	type CodingAgentSwarmView,
@@ -114,12 +115,33 @@ describe("user actions on a running swarm", () => {
 		await harness.until(() => harness.latestView()?.phase.kind === "paused", "the pause");
 		expect(harness.latestView()?.phase).toMatchObject({ kind: "paused", reason: "user-stop" });
 		expect(member(harness, "alpha")?.state).toEqual({ kind: "paused", unfinishedTurn: true });
-		// Nothing retired, nothing discarded: the copy still holds the file.
+		// Nothing retired, nothing discarded: the copy still holds the file, and the view counts it.
 		expect(await findFile(join(harness.root, "copies"), "alpha.txt")).toBe(true);
+		await harness.until(() => member(harness, "alpha")?.unlandedFileCount === 1, "the copy to be measured");
 
 		await harness.session.prompt("Carry on with something else.");
 		await harness.until(() => harness.latestView()?.phase.kind === "running", "the resume");
 		expect(member(harness, "alpha")?.state.kind).not.toBe("retired");
+	});
+
+	it("asks about the changes a stopped turn wrote when the user ends the swarm", { timeout: 30_000 }, async () => {
+		const harness = await createSwarmHarness({ script: swarmScript(["alpha"], writeThenStall) });
+		harnesses.push(harness);
+		await harness.session.prompt("Go.");
+		await harness.until(
+			() => harness.calls.some(({ speaker, context }) => speaker.kind === "worker" && assistantTurns(context) === 1),
+			"the worker to stall mid-turn",
+		);
+		await harness.session.invokeExtension(CODING_AGENT_WORK_STOP_ALL, undefined);
+		await harness.until(() => harness.latestView()?.phase.kind === "paused", "the pause");
+
+		// Not retired with its copy: the user decides what happens to the file.
+		expect(await harness.session.invokeExtension(CODING_AGENT_SWARM_END, {})).toEqual({
+			ok: false,
+			error: "needs-user-choice",
+			workers: ["alpha"],
+		});
+		expect(await findFile(join(harness.root, "copies"), "alpha.txt")).toBe(true);
 	});
 
 	it(
@@ -185,6 +207,9 @@ describe("user actions on a running swarm", () => {
 			expect(restored?.members.map(({ name, state }) => [name, state])).toEqual([
 				["alpha", { kind: "paused", unfinishedTurn: true }],
 			]);
+			// The file written before the restart counts as unlanded, though the turn that wrote it never ended.
+			await harness.until(() => member(harness, "alpha")?.unlandedFileCount === 1, "the copy to be measured");
+			expect(member(harness, "alpha")?.unlandedChanges).toBe(true);
 
 			const callsBefore = harness.calls.length;
 			expect(
