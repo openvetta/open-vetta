@@ -23,6 +23,13 @@ export interface StageDialogContentProps {
 	 */
 	closeLabel?: string;
 	/**
+	 * Whether clicking the backdrop closes the stage. Set false when the stage requires
+	 * an explicit action, such as a launch tip that only leaves through its own buttons.
+	 */
+	dismissOnBackdrop?: boolean;
+	/** Caption column alignment beside the artwork: top (default) or vertically centered. */
+	captionAlign?: "start" | "center";
+	/**
 	 * Round icon entries in the top-right corner, left of the close button, in the given order:
 	 * shortcuts that leave the stage, such as opening settings. Keep it to two or three.
 	 */
@@ -45,6 +52,8 @@ export function StageDialogContent({
 	artwork,
 	children,
 	closeLabel,
+	dismissOnBackdrop = true,
+	captionAlign = "start",
 	toolbar = [],
 	onOpenAutoFocus,
 	onCloseAutoFocus,
@@ -69,14 +78,26 @@ export function StageDialogContent({
 				onCloseAutoFocus={onCloseAutoFocus}
 				className="no-drag fixed inset-0 z-50 overflow-y-auto outline-none"
 			>
-				<Dialog.Close asChild>
-					<button type="button" tabIndex={-1} aria-hidden="true" className="fixed inset-0 cursor-default" />
-				</Dialog.Close>
+				{dismissOnBackdrop ? (
+					<Dialog.Close asChild>
+						<button type="button" tabIndex={-1} aria-hidden="true" className="fixed inset-0 cursor-default" />
+					</Dialog.Close>
+				) : null}
 				<div className="pointer-events-none relative flex min-h-full items-center justify-center px-8 py-10">
-					<div className="flex max-w-full flex-wrap items-start justify-center gap-x-10 gap-y-6">
+					<div
+						className={`flex max-w-full flex-wrap justify-center gap-x-10 gap-y-6 ${
+							captionAlign === "center" ? "items-center" : "items-start"
+						}`}
+					>
 						<div className="pointer-events-auto min-w-0 max-w-full">{artwork}</div>
 						{children ? (
-							<div className="pointer-events-auto flex w-[240px] max-w-full flex-col pt-1">{children}</div>
+							<div
+								className={`pointer-events-auto flex w-[240px] max-w-full flex-col ${
+									captionAlign === "start" ? "pt-1" : ""
+								}`}
+							>
+								{children}
+							</div>
 						) : null}
 					</div>
 				</div>
