@@ -8,6 +8,7 @@ import { SwarmWorkerStageView } from "@vetta-org/theme-ui/swarm";
 import { useAtom, useAtomValue } from "jotai";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
+import { displayBoardPosts } from "../swarm-board-post-display";
 import { useSwarmViewModel } from "../swarm-hooks";
 import { createSwarmWorkerStageLabels, useSwarmLabels } from "../swarm-labels";
 import { swarmWorkerBrief } from "../swarm-timeline";
@@ -33,7 +34,17 @@ export function SwarmWorkerStage(): JSX.Element {
 	const member = name ? state.view?.members.find((candidate) => candidate.name === name) : undefined;
 	const worker = model?.workers.find((candidate) => candidate.id === name) ?? null;
 	const sessionFile = member?.sessionFile ?? null;
-	const { messages } = useSessionHistoryViewer(target && sessionFile ? sessionFile : undefined);
+	const { messages: record } = useSessionHistoryViewer(target && sessionFile ? sessionFile : undefined);
+	// The worker's input is board posts in the model's envelope; show each as a header and its text.
+	const messages = useMemo(
+		() =>
+			record.map((item) =>
+				item.kind === "user" && item.text.includes("<board_post")
+					? { ...item, text: displayBoardPosts(item.text, (intent) => t(`intent.${intent}`, { defaultValue: intent })) }
+					: item,
+			),
+		[record, t],
+	);
 	const workspace = useMemo(
 		() => createActivityWorkspace(`swarm-worker:${target?.sessionId ?? ""}:${name ?? ""}`, cwd, target ? [target.sessionId] : []),
 		[cwd, name, target],

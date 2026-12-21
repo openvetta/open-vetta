@@ -32,7 +32,9 @@
 	"intent": {
 		"question": "Asked",
 		"reply": "Replied",
-		"inform": "FYI"
+		"inform": "FYI",
+		"failed": "Failed",
+		"notice": "Notice"
 	},
 	"waitingDetail": "{{what}} · {{minutes}} min",
 	"retry": "Retry {{attempt}}/{{max}}",

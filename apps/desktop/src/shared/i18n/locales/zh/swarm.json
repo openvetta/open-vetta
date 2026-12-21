@@ -31,7 +31,9 @@
 	"intent": {
 		"question": "问",
 		"reply": "回复",
-		"inform": "告知"
+		"inform": "告知",
+		"failed": "失败",
+		"notice": "通知"
 	},
 	"waitingDetail": "{{what}} · {{minutes}} 分",
 	"retry": "重试 {{attempt}}/{{max}}",
