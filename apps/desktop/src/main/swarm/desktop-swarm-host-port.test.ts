@@ -4,11 +4,23 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { SessionEvent } from "@vetta/runtime-core";
 import { WorkingCopyService } from "@vetta/runtime-node/working-copy";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AgentProfile } from "../../shared/agent-profiles.js";
 import type { ResolvedAgentProfile } from "../agent-profiles/agent-profile-resolution.js";
+import { AgentProfileStore } from "../agent-profiles/agent-profile-store.js";
+import { retireAgentTeams } from "../agent-team-retirement/agent-team-retirement.js";
+import { writeLegacyAgentTeamFixture } from "../agent-team-retirement/legacy-agent-team-fixture.testing.js";
 import { BrowserSessionRegistry } from "../browser-automation/browser-session-registry.js";
 import { createDesktopSwarmHostPort } from "./desktop-swarm-host-port.js";
+
+vi.mock("../logger.js", () => ({
+	getAppLogger: () => ({
+		info: () => undefined,
+		warn: () => undefined,
+		error: () => undefined,
+		debug: () => undefined,
+	}),
+}));
 
 const IDENTITY = {
 	GIT_AUTHOR_NAME: "Test",
@@ -29,7 +41,11 @@ function git(cwd: string, ...args: string[]): string {
 	return execFileSync("git", args, { cwd, env: { ...process.env, ...IDENTITY }, encoding: "utf8" });
 }
 
-async function createHost(profiles: Readonly<Record<string, ResolvedAgentProfile>> = {}) {
+async function createHost(
+	profiles:
+		| Readonly<Record<string, ResolvedAgentProfile>>
+		| ((id: string) => Promise<ResolvedAgentProfile | undefined>) = {},
+) {
 	const workingCopies = new WorkingCopyService({ root: await tempDir("copies"), resolveGit: async () => "git" });
 	const registry = new BrowserSessionRegistry();
 	const reportedSessions: unknown[] = [];
@@ -42,7 +58,7 @@ async function createHost(profiles: Readonly<Record<string, ResolvedAgentProfile
 			workingCopies,
 			reportWorkerSession,
 			browserProfileLeases: () => registry,
-			resolveAgentProfile: async (id) => profiles[id],
+			resolveAgentProfile: typeof profiles === "function" ? profiles : async (id) => profiles[id],
 		}),
 		reportedSessions,
 	};
@@ -78,6 +94,34 @@ describe("desktop swarm host port", () => {
 		});
 		expect(await host.resolveAgentProfile("everything")).toMatchObject({ skills: null, mcpServers: null });
 		expect(await host.resolveAgentProfile("ghost")).toBeUndefined();
+	});
+
+	it("still finds a profile imported from Agent Team after the upgrade archived the team data", async () => {
+		const fixture = await writeLegacyAgentTeamFixture(await tempDir("home"));
+		const index = JSON.parse(await readFile(join(fixture.home, "agent-teams", "index.json"), "utf8")) as {
+			agents: Record<string, string>;
+		};
+		const masterDirectory = join(fixture.home, "agent-teams", "agents", index.agents[fixture.profiles.master] ?? "");
+		await writeFile(join(masterDirectory, "system-prompt.md"), "You lead with questions.");
+		const openStore = () =>
+			new AgentProfileStore({
+				file: join(fixture.home, "agent-profiles", "profiles.json"),
+				legacyRoot: join(fixture.home, "agent-teams"),
+			});
+		// The order the app runs at startup: the profile library imports, then the retirement archives the tree.
+		await openStore().list();
+		await retireAgentTeams({ vettaHome: fixture.home, language: "en" });
+
+		// A later launch: the legacy tree is gone, the library file is the only source.
+		const store = openStore();
+		const { host } = await createHost((id) => store.resolve(id));
+
+		expect(await host.resolveAgentProfile(fixture.profiles.master)).toMatchObject({
+			name: "Master",
+			systemPrompt: "You lead with questions.",
+		});
+		// The team's private copy was never a library profile, so a worker cannot draw on it.
+		expect(await host.resolveAgentProfile(fixture.profiles.auditorCopy)).toBeUndefined();
 	});
 
 	it("gives a worker its own copy of a repository and lands its change in the coordinator's directory", async () => {
