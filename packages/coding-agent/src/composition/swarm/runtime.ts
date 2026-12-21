@@ -432,7 +432,8 @@ export class CodingAgentSwarmRuntime implements RuntimeDocumentParticipant {
 				briefSeq,
 			};
 		});
-		return { text: spawnedText(spawned), details: { spawned } };
+		const sandboxed = this.options.parent.readExecutionPolicy().executionMode === "sandbox";
+		return { text: spawnedText(spawned, { sandboxed }), details: { spawned } };
 	}
 
 	private async openCopy(swarmId: string, name: MemberName): Promise<OpenedWorkingCopy> {

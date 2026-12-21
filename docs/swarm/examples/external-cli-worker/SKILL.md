@@ -9,6 +9,10 @@ An example skill, not shipped with Vetta. Copy it into your skills folder and re
 
 Use this skill when the coordinator's brief, or the user, asks a worker to delegate work to an external agent CLI installed on this computer.
 
+## Requires full-access mode
+
+The session must run in full-access mode. In sandbox mode a worker's commands have no network access and cannot read system credentials such as the macOS Keychain, so the CLI can neither reach its service nor log in. Vetta does not loosen the sandbox for this. If the session is in sandbox mode, do not start the CLI and do not try to work around the sandbox: ask @coordinator to have the user switch the session to full-access mode, then continue.
+
 ## Placeholders
 
 | Placeholder | Meaning |
@@ -17,7 +21,7 @@ Use this skill when the coordinator's brief, or the user, asks a worker to deleg
 | `<cli> resume <session-id> --json "<follow-up>"` | Continue the same external session with a follow-up |
 | `<session-id>` | The id the CLI printed for this run |
 
-Never add flags that skip the CLI's own permission checks. In full-access mode Vetta refuses any command carrying a flag from the dangerous-flag list in Settings; in sandbox mode the operating system is the guard.
+Never add flags that skip the CLI's own permission checks. In full-access mode Vetta refuses any command carrying a flag from the dangerous-flag list in Settings.
 
 ## Workflow
 
@@ -30,8 +34,7 @@ Never add flags that skip the CLI's own permission checks. In full-access mode V
 
 ## When things go wrong
 
-- The CLI says it is not logged in: in sandbox mode your commands get a temporary home folder. Ask @coordinator to have the user add the CLI's login folder under Settings › Swarm › Readable in the sandbox. Credentials kept in the macOS Keychain cannot be granted this way.
-- The CLI cannot reach its service: the macOS sandbox blocks network access. Report it to @coordinator; the user decides whether to switch the session to full-access mode.
+- The CLI says it is not logged in, or cannot reach its service: you are probably in sandbox mode (see above). Report it to @coordinator; the user decides whether to switch the session to full-access mode. In full-access mode, a login problem is the CLI's own: report it as it is.
 - You are paused or retired while the CLI runs: Vetta ends the CLI and everything it started. After you resume, check the working directory before resuming the external session, since the run was cut short.
 
 ## Example: Codex CLI
@@ -43,6 +46,5 @@ With the [Codex CLI](https://github.com/openai/codex), the placeholders become:
 | `<cli> run --json "<task>"` | `codex exec --json "<task>"` |
 | `<cli> resume <session-id> --json "<follow-up>"` | `codex exec resume <session-id> --json "<follow-up>"` |
 | `<session-id>` | The `thread_id` in the first JSON event of the run |
-| Login folder to make readable in the sandbox | `~/.codex` |
 
-`codex exec` runs inside its own sandbox by default; keep it that way rather than passing its bypass flags, which belong in Vetta's dangerous-flag list. Check `codex exec --help` on your machine, since flags change between versions.
+`codex exec` applies its own sandbox by default; keep it that way rather than passing its bypass flags, which belong in Vetta's dangerous-flag list. Check `codex exec --help` on your machine, since flags change between versions.

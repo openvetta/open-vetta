@@ -1,3 +1,4 @@
+import type { SessionExecutionMode } from "@vetta/runtime-core";
 import type { WorkerKind } from "@vetta/runtime-swarm";
 import { CODING_AGENT_ASK_USER_QUESTION_TOOL_NAME } from "../../features/ask-user-question/index.js";
 import type {
@@ -5,6 +6,7 @@ import type {
 	CodingAgentSubagentSkillPolicy,
 	CodingAgentSwarmAgentProfile,
 } from "../contracts/index.js";
+import { SANDBOX_WORKER_NOTE } from "./swarm-tool-text.js";
 
 /**
  * Worker types are built in (core-model.md「工蜂」). Every worker starts from a clean context that
@@ -56,6 +58,8 @@ export type SwarmWorkerWorkspace =
 export interface SwarmWorkerIdentity {
 	readonly name: string;
 	readonly kind: WorkerKind;
+	/** The execution mode the worker session opens with and keeps; it never changes mid-session. */
+	readonly executionMode?: SessionExecutionMode | undefined;
 	readonly workspace: SwarmWorkerWorkspace;
 }
 
@@ -114,6 +118,7 @@ export function swarmWorkerPrompt(identity: SwarmWorkerIdentity): string {
 		"- Use board_post to ask or tell other members, and board_read to look through the whole board. A question wakes its recipients; an inform waits for their next turn. Do not post your turn's result: the reply is sent for you.",
 		"- Anything that needs the user's decision goes to @coordinator as a question. You cannot ask the user directly.",
 		"- You cannot start agents. Long-term memory is read-only for you: put anything worth keeping in your reply.",
+		...(identity.executionMode === "sandbox" ? [`- ${SANDBOX_WORKER_NOTE}`] : []),
 	].join("\n");
 }
 

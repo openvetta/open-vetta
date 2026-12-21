@@ -9,6 +9,15 @@ export const RESUME_TEXT = "Your last turn was cut short. Pick up where you left
 export const RETRY_TEXT = "Your last model request failed. Continue with your current work.";
 export const NO_REPLY_TEXT = "(The worker ended its turn without a reply.)";
 
+/**
+ * Sandbox mode blocks the network and the system's credential stores, so a command a skill asks
+ * for may be unable to run. The wording names no program: the swarm core knows no external agent.
+ */
+export const SANDBOX_COORDINATOR_NOTE =
+	"This session runs commands in a sandbox: the workers' commands have no network access and cannot read system credentials. If a skill asks for a command that needs either, tell the user to switch the session to full-access mode and then continue. Do not try to work around the sandbox.";
+export const SANDBOX_WORKER_NOTE =
+	"Your commands run in a sandbox: they have no network access and cannot read system credentials. If a skill asks for a command that needs either, do not try to work around the sandbox. Ask @coordinator, so the user can switch the session to full-access mode and you can continue.";
+
 export interface SpawnedWorker {
 	readonly name: string;
 	readonly kind: string;
@@ -17,7 +26,7 @@ export interface SpawnedWorker {
 	readonly briefSeq: number;
 }
 
-export function spawnedText(spawned: readonly SpawnedWorker[]): string {
+export function spawnedText(spawned: readonly SpawnedWorker[], options: { readonly sandboxed?: boolean } = {}): string {
 	const claims = spawned.filter((worker) => worker.workingCopy === "claims").map((worker) => `@${worker.name}`);
 	return [
 		`Spawned ${spawned.map((worker) => `@${worker.name}`).join(", ")}. Their replies reach you as board posts; end your turn to wait for them.`,
@@ -26,6 +35,7 @@ export function spawnedText(spawned: readonly SpawnedWorker[]): string {
 					`No working copy could be made here, so ${claims.join(", ")} write the shared directory under write claims: there is no isolation between them.`,
 				]
 			: []),
+		...(options.sandboxed ? [SANDBOX_COORDINATOR_NOTE] : []),
 		JSON.stringify(spawned),
 	].join("\n");
 }

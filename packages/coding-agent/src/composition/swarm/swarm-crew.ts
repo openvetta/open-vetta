@@ -319,7 +319,10 @@ export class SwarmCrew {
 			operation,
 			sessionId: operation === "create" ? this.options.createId() : (snapshot?.id ?? this.options.createId()),
 			...(snapshot?.sessionFile ? { sessionFile: snapshot.sessionFile } : {}),
-			profile: swarmWorkerProfile({ name, kind: member.kind, workspace }, agentProfile),
+			profile: swarmWorkerProfile(
+				{ name, kind: member.kind, workspace, executionMode: parent.readExecutionPolicy().executionMode },
+				agentProfile,
+			),
 			cwd: workspace.cwd,
 			todo: {
 				...(todos ? { initialItems: todos } : {}),
