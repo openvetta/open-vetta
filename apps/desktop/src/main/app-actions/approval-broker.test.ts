@@ -69,13 +69,15 @@ function rpcOver(broker: ActionApprovalBroker, written: JsonValue[]) {
 const context = { requestId: "r1", signal: new AbortController().signal };
 const input = { operation: "create", name: "relay" };
 
-async function failure(run: () => Promise<unknown>): Promise<unknown> {
-	return run().then(
-		() => {
-			throw new Error("expected the action to fail");
-		},
-		(error: unknown) => error,
-	);
+async function failure(run: () => unknown): Promise<unknown> {
+	return Promise.resolve()
+		.then(run)
+		.then(
+			() => {
+				throw new Error("expected the action to fail");
+			},
+			(error: unknown) => error,
+		);
 }
 
 describe("action approval when nobody can approve", () => {
