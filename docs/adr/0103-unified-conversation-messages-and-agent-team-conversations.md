@@ -1,5 +1,7 @@
 # ADR-0103：统一 Conversation 消息与 Agent Team 会话
 
+> **团队部分已被 [ADR-0184](./0184-retire-agent-team-and-dispatch-workflows.md) 取代**：Agent Team 已删除，团队协调会话迁移为普通会话。统一的 Conversation 消息合同（作者引用、`ConversationMessageRecord`）仍然有效。
+
 ## 状态
 
 已接受

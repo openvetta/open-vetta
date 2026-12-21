@@ -4,6 +4,8 @@ status: accepted
 
 # 从 Agent Team 抽出可复用的协调规则与智能体档案
 
+> **过渡安排已结束（[ADR-0184](./0184-retire-agent-team-and-dispatch-workflows.md)）**：档案已改存 `~/.vetta/agent-profiles/profiles.json`，不再经由 Agent Team 的配置文档；Agent Team 已删除。抽到 `@vetta/runtime-swarm` 的规则仍然有效。
+
 Vetta Swarm（`docs/swarm/core-model.md`）要复用 Agent Team 里已经验证过的几条规则：对触发者的 `question` 降级为 `inform`（ADR-0141）、先持久化意图再通知（ADR-0125 第 4 条）、持久化的重试预算（ADR-0125 第 2、3 条）。它们原先写在 `apps/desktop/src/main/agent-teams/` 与 `packages/agent-team/` 里，和 Team 的记录格式、会话文档混在一起，Swarm 用不上。
 
 智能体档案也有同样的问题。普通会话绑定智能体、定时任务、Team 成员都读档案，之后的工蜂也要读，但档案的读写都在 `AgentTeamStore` 里。切换版本删除 Agent Team 时，档案会被一起带走。

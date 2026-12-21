@@ -2,7 +2,7 @@
 
 ## 状态
 
-已接受（首期实现：职责摘要与团队内补充指令）
+Superseded by [ADR-0184](./0184-retire-agent-team-and-dispatch-workflows.md)。Agent Team 已在切换版本中整体删除，旧数据由一次性迁移转为普通会话与技能；本文仅记录历史设计。
 
 ## 背景
 
