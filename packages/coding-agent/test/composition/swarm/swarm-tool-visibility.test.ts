@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
+import { CODING_AGENT_SWARM_EXTENSION_ID } from "../../../src/composition/swarm/swarm-session-extension-contract.js";
 import type { ConversationScenario, SwarmSessionSettings } from "../../../src/profiles/index.js";
 import { createSwarmHarness, SWARM, type SwarmHarness } from "./swarm-harness.js";
 
@@ -17,11 +18,15 @@ const SWARM_TOOLS = [
 	"swarm_claim",
 ];
 
-async function firstModelTools(scenario: ConversationScenario, swarm: SwarmSessionSettings | undefined) {
+async function firstTurn(scenario: ConversationScenario, swarm: SwarmSessionSettings | undefined) {
 	const harness = await createSwarmHarness({ script: () => ({ text: "hi" }), scenario, swarm });
 	harnesses.push(harness);
 	await harness.session.prompt("Hello.");
-	return harness.calls[0]?.toolNames ?? [];
+	return harness;
+}
+
+async function firstModelTools(scenario: ConversationScenario, swarm: SwarmSessionSettings | undefined) {
+	return (await firstTurn(scenario, swarm)).calls[0]?.toolNames ?? [];
 }
 
 describe("swarm tool visibility", () => {
@@ -31,9 +36,17 @@ describe("swarm tool visibility", () => {
 		expect(tools.filter((name) => SWARM_TOOLS.includes(name))).toEqual(["swarm_spawn"]);
 	});
 
-	it("offers no swarm tool with the experiment off", async () => {
-		const tools = await firstModelTools("project", undefined);
+	it("offers no swarm tool with the experiment off, keeps dispatch_workflows and publishes no swarm", async () => {
+		const harness = await firstTurn("project", undefined);
+		const tools = harness.calls[0]?.toolNames ?? [];
 		expect(tools.filter((name) => SWARM_TOOLS.includes(name))).toEqual([]);
+		expect(tools).toContain("dispatch_workflows");
+		expect(harness.views).toEqual([]);
+		expect(
+			harness.events.some(
+				(event) => event.type === "session.extension" && event.extensionId === CODING_AGENT_SWARM_EXTENSION_ID,
+			),
+		).toBe(false);
 	});
 
 	it("offers no swarm tool to the CLI even when settings reach it", async () => {
