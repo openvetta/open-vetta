@@ -12,7 +12,7 @@ import { describe, expect, it, vi } from "vitest";
 
 const ITEMS: SidebarNavItem[] = [
 	{ key: "/abilities", label: "能力", icon: "icon-[solar--widget-linear]", active: true, path: "/abilities" },
-	{ key: "/agents", label: "智能体", icon: "icon-[solar--star-linear]", active: false, path: "/agents" },
+	{ key: "/automation", label: "自动化", icon: "icon-[solar--star-linear]", active: false, path: "/automation" },
 ] as unknown as SidebarNavItem[];
 
 function renderNav(bounds: { left: number; top: number; width: number; height: number } | null) {
@@ -43,12 +43,12 @@ describe("SidebarNavigation 指示条", () => {
 				setItemRef={() => () => {}}
 			/>,
 		);
-		const agents = screen.getByRole("button", { name: "智能体" });
-		fireEvent.mouseEnter(agents);
-		fireEvent.focus(agents);
+		const automation = screen.getByRole("button", { name: "自动化" });
+		fireEvent.mouseEnter(automation);
+		fireEvent.focus(automation);
 		expect(onItemIntent).toHaveBeenCalledWith(ITEMS[1]);
 		expect(onItemClick).not.toHaveBeenCalled();
-		fireEvent.click(agents);
+		fireEvent.click(automation);
 		expect(onItemClick).toHaveBeenCalledWith(ITEMS[1]);
 	});
 

@@ -2,7 +2,6 @@ import { contextBridge, ipcRenderer, webUtils } from "electron";
 import type { DesktopApi } from "./api.js";
 import { createAbilitiesApi } from "./apis/abilities.js";
 import { createActionApprovalApi } from "./apis/action-approval.js";
-import { createAgentProfilesApi } from "./apis/agent-profiles.js";
 import { createAgentTeamRetirementApi } from "./apis/agent-team-retirement.js";
 import { createAppIconApi } from "./apis/app-icon.js";
 import { createAppLifecycleApi } from "./apis/app-lifecycle.js";
@@ -49,7 +48,6 @@ const rawApi: Omit<DesktopApi, "hostAccess"> = {
 	...createMessageAnnotationsApi(ipcRenderer),
 	...createAbilitiesApi(ipcRenderer),
 	...createMarkdownApi(ipcRenderer),
-	...createAgentProfilesApi(ipcRenderer),
 	...createAgentTeamRetirementApi(ipcRenderer),
 	...createActionApprovalApi(ipcRenderer),
 	...createAppLifecycleApi(ipcRenderer),

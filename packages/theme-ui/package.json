@@ -333,10 +333,6 @@
 			"types": "./src/chat/ActionButtonBarView.tsx",
 			"import": "./src/chat/ActionButtonBarView.tsx"
 		},
-		"./chat/AgentAvatarView": {
-			"types": "./src/chat/AgentAvatarView.tsx",
-			"import": "./src/chat/AgentAvatarView.tsx"
-		},
 		"./chat/AppshotCardView": {
 			"types": "./src/chat/AppshotCardView.tsx",
 			"import": "./src/chat/AppshotCardView.tsx"

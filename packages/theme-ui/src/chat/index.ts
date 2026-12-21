@@ -20,8 +20,6 @@ declare module "@vetta-org/theme-sdk" {
 
 export type { ActionButtonBarItem, ActionButtonBarViewProps } from "./ActionButtonBarView";
 export { ActionButtonBarView } from "./ActionButtonBarView";
-export type { AgentAvatarSize, AgentAvatarViewProps } from "./AgentAvatarView";
-export { AgentAvatarView } from "./AgentAvatarView";
 export {
 	AnnotationAnswerPlaceholder,
 	AnnotationComposer,

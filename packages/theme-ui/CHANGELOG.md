@@ -4,6 +4,8 @@ All notable changes to `@vetta-org/theme-ui` are documented in this file.
 
 ## [Unreleased]
 
+- 智能体档案已从 Vetta 删除，去掉只为它服务的导出：`AgentAvatarView`（连同 `AgentAvatarViewProps`、`AgentAvatarSize` 与 `./chat/AgentAvatarView` 子路径），以及 `NewSessionHeroProps.identity` 与 `NewSessionHeroIdentity`、`NewSessionHeroAvatar` 类型。新会话页欢迎区只显示问候语；覆盖了 `NewSessionHero` 的主题删掉对 `identity` 的处理即可。
+
 ## [0.5.1] — 2026-12-16
 
 - 新增 `ExecutionRecordStageView`（与 `ExecutionRecordDetailView`、`ExecutionRecordStageViewLabels`、`ExecutionRecordStageViewProps` 一同从 `scheduler` 导出）：居中舞台查看一条执行记录的状态、跳过原因、耗时、错误与运行条件输出，输出可以复制。
