@@ -12,6 +12,7 @@ import type {
 	SkillProvenance,
 } from "./contracts.js";
 import { collectSkillFiles } from "./skill-files.js";
+import { readSwarmSkillMarker } from "./swarm-marker.js";
 
 const MAX_NAME_LENGTH = 64;
 const MAX_DESCRIPTION_LENGTH = 1024;
@@ -79,6 +80,7 @@ async function loadSkillFromFile(
 			diagnostics.push({ type: "warning", message, path: filePath });
 		}
 		if (!frontmatter.description || frontmatter.description.trim() === "") return { skill: null, diagnostics };
+		const swarm = readSwarmSkillMarker(name, frontmatter.metadata);
 		return {
 			skill: {
 				name,
@@ -88,7 +90,9 @@ async function loadSkillFromFile(
 				baseDir,
 				source,
 				provenance: provenanceForSource(source),
-				disableModelInvocation: frontmatter["disable-model-invocation"] === true,
+				// 蜂巢技能只能由用户显式调用，文件里写 false 也不例外。
+				...(swarm ? { swarm } : {}),
+				disableModelInvocation: swarm !== undefined || frontmatter["disable-model-invocation"] === true,
 				content,
 			},
 			diagnostics,
