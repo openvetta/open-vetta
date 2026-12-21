@@ -67,21 +67,7 @@
 					"displayName": "%plugin.name%"
 				}
 			}
-		},
-		"agents": [
-			{
-				"id": "designer",
-				"name": "%agent.designer.name%",
-				"description": "%agent.designer.description%",
-				"mentionHandle": "designer",
-				"avatar": "agent/agents/designer.webp",
-				"systemPromptPath": "agent/agents/designer.md",
-				"roles": [
-					"designer"
-				],
-				"abilities": "all"
-			}
-		]
+		}
 	},
 	"description": "%plugin.description%",
 	"author": "Vetta"
