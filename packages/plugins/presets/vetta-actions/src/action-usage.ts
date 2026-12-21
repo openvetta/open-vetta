@@ -82,6 +82,15 @@ const DOMAIN_USAGE = {
 			"Using a Skill that is already available, writing a SKILL.md, or installing something on your own just because the task involves a capability.",
 		alternatives: "To use an existing ability, call invoke_skill; to author a Skill, edit its project files.",
 	},
+	swarmSkills: {
+		target: "Swarm skills in Vetta Desktop: saved playbooks the user invokes with / to run a swarm",
+		useWhen:
+			"The user asks to create, read, change, or delete a swarm skill, for example to save how the last swarm was run as a reusable playbook.",
+		avoidWhen:
+			"Running a swarm right now, editing an ordinary skill, or saving a playbook the user did not ask for.",
+		alternatives:
+			"To run a swarm, spawn workers directly; for ordinary skills, use skills.query and skills.manage.",
+	},
 	plugins: {
 		target: "Vetta Desktop installed plugins and the plugin install flow",
 		useWhen: "The user asks to install, query, enable/disable, reload, or uninstall plugins in Vetta.",

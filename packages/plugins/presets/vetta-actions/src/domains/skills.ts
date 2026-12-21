@@ -9,7 +9,7 @@ import { createVettaActionRegistrar } from "../action-usage";
 
 type SkillsQueryInput =
 	| { operation: "help" }
-	| { operation: "list"; cwd?: string }
+	| { operation: "list"; cwd?: string; swarm?: boolean }
 	| { operation: "manifest" };
 type SkillsManageInput =
 	| { operation: "set-enabled"; name: string; enabled: boolean }
@@ -24,6 +24,7 @@ const querySchema: PluginJsonSchema = {
 			properties: {
 				operation: { const: "list" },
 				cwd: { type: "string", minLength: 1 },
+				swarm: { type: "boolean" },
 			},
 			required: ["operation"],
 			additionalProperties: false,
@@ -67,6 +68,7 @@ const manageSchema: PluginJsonSchema = {
 
 const queryExamples: PluginAppActionExample<SkillsQueryInput>[] = [
 	{ description: "List visible abilities (skills)", input: { operation: "list" } },
+	{ description: "List only swarm skills", input: { operation: "list", swarm: true } },
 	{ description: "View the local manifest of installed abilities", input: { operation: "manifest" } },
 ];
 const manageExamples: PluginAppActionExample<SkillsManageInput>[] = [
@@ -86,7 +88,7 @@ export function registerSkillsActions(ctx: PluginContext): void {
 		title: "%action.skills.query.title%",
 		summary: "%action.skills.query.summary%",
 		description:
-			'Object argument; operation is "help", "list", or "manifest". list accepts cwd to include project-level abilities. To install, use skills.manage install-from-market.',
+			'Object argument; operation is "help", "list", or "manifest". list accepts cwd to include project-level abilities, and swarm: true/false to keep only swarm skills (items carry swarm.color) or only ordinary ones. To install, use skills.manage install-from-market.',
 		keywords: ["能力", "abilities", "技能", "skill", "技能广场", "能力页", "manifest", "市场"],
 		effect: "read",
 		inputSchema: querySchema,
@@ -103,7 +105,9 @@ export function registerSkillsActions(ctx: PluginContext): void {
 				};
 			}
 			if (input.operation === "manifest") return ctx.official.skills.getManifest();
-			return ctx.official.skills.list(input.cwd);
+			const skills = await ctx.official.skills.list(input.cwd);
+			if (input.swarm === undefined) return skills;
+			return skills.filter((skill) => (skill.swarm !== undefined) === input.swarm);
 		},
 	});
 	register<SkillsManageInput>({

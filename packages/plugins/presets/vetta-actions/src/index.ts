@@ -15,6 +15,7 @@ import { registerSchedulerActions } from "./domains/scheduler";
 import { registerShortcutsActions } from "./domains/shortcuts";
 import { registerSkillsActions } from "./domains/skills";
 import { registerStorageActions } from "./domains/storage";
+import { registerSwarmSkillsActions } from "./domains/swarm-skills";
 import { registerUpdaterActions } from "./domains/updater";
 import { registerWebhookActions } from "./domains/webhook";
 
@@ -27,6 +28,7 @@ export default definePlugin({
 		registerUpdaterActions(ctx);
 		registerWebhookActions(ctx);
 		registerSkillsActions(ctx);
+		registerSwarmSkillsActions(ctx);
 		registerShortcutsActions(ctx);
 		registerImActions(ctx);
 		registerMcpActions(ctx);

@@ -78,5 +78,9 @@
 	"action.webhook.query.title": "查询消息推送",
 	"action.webhook.query.summary": "列出 Webhook 端点与支持的 provider。",
 	"action.webhook.manage.title": "管理消息推送",
-	"action.webhook.manage.summary": "创建、更新、启停、删除 Webhook，或发送测试/自定义消息。"
+	"action.webhook.manage.summary": "创建、更新、启停、删除 Webhook，或发送测试/自定义消息。",
+	"action.swarm-skills.query.title": "查询蜂巢技能",
+	"action.swarm-skills.query.summary": "读取蜂巢技能的说明、颜色与打法正文。",
+	"action.swarm-skills.manage.title": "管理蜂巢技能",
+	"action.swarm-skills.manage.summary": "新建、修改或删除蜂巢技能，每次写入都要你确认。"
 }
