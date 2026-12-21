@@ -41,7 +41,13 @@ export function SwarmWorkerStage(): JSX.Element {
 		() =>
 			record.map((item) =>
 				item.kind === "user" && item.text.includes("<board_post")
-					? { ...item, text: displayBoardPosts(item.text, (intent) => t(`intent.${intent}`, { defaultValue: intent })) }
+					? {
+							...item,
+							text: displayBoardPosts(item.text, {
+								queen: t("coordinator.name"),
+								intent: (intent) => t(`intent.${intent}`, { defaultValue: intent }),
+							}),
+						}
 					: item,
 			),
 		[record, t],

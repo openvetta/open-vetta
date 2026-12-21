@@ -32,7 +32,7 @@ describe("swarm labels", () => {
 			retired: "已退役",
 			paused: "已暂停",
 		});
-		expect(labels.coordinator).toBe("协调者");
+		expect(labels.coordinator).toBe("蜂后");
 		expect(labels.coordinatorState).toEqual({ thinking: "思考中", standby: "待命" });
 		expect([labels.viewBoard, labels.viewHive]).toEqual(["留言板", "蜂巢"]);
 		expect(labels.summary(6, 3, "$1.27")).toBe("6 个工蜂 · 3 个在忙 · $1.27");
@@ -60,7 +60,7 @@ describe("swarm labels", () => {
 		expect(labels.blockedConflict(2)).toBe("Sync conflict · 2 files");
 		expect(labels.newPosts(1)).toBe("1 new post");
 		expect(labels.system({ kind: "landed", worker: "parser", files: 3, verified: false })).toBe(
-			"Coordinator landed @parser's changes · 3 files · not verified",
+			"Queen landed @parser's changes · 3 files · not verified",
 		);
 		expect(labels.system({ kind: "directive", worker: "api", excerpt: "keep the old column" })).toBe(
 			"You messaged @api directly: keep the old column",

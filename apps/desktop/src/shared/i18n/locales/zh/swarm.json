@@ -9,7 +9,7 @@
 		"paused": "已暂停"
 	},
 	"coordinator": {
-		"name": "协调者",
+		"name": "蜂后",
 		"thinking": "思考中",
 		"standby": "待命"
 	},
@@ -44,8 +44,8 @@
 	"todo": "待办 {{done}}/{{total}}",
 	"unlanded_other": "{{count}} 个文件未落地",
 	"system": {
-		"landedVerified_other": "协调者落地了 @{{worker}} 的改动 · {{count}} 个文件 · 已核实",
-		"landedUnverified_other": "协调者落地了 @{{worker}} 的改动 · {{count}} 个文件 · 未核实",
+		"landedVerified_other": "蜂后落地了 @{{worker}} 的改动 · {{count}} 个文件 · 已核实",
+		"landedUnverified_other": "蜂后落地了 @{{worker}} 的改动 · {{count}} 个文件 · 未核实",
 		"discarded": "@{{worker}} 的改动已丢弃，可在落地记录中恢复",
 		"retired": "@{{worker}} 已退役",
 		"conflict_other": "@{{worker}} 同步冲突 · {{count}} 个文件",
@@ -126,7 +126,7 @@
 			"eyebrow": "蜂群已暂停",
 			"tag": "花费暂停线",
 			"title": "已到花费暂停线",
-			"description": "蜂群已经暂停，改动都还在。给协调者发下一条消息就会继续。",
+			"description": "蜂群已经暂停，改动都还在。给蜂后发下一条消息就会继续。",
 			"spent": "已花费",
 			"limit": "暂停线",
 			"acknowledge": "知道了",

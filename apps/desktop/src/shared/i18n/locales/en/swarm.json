@@ -9,7 +9,7 @@
 		"paused": "Paused"
 	},
 	"coordinator": {
-		"name": "Coordinator",
+		"name": "Queen",
 		"thinking": "Thinking",
 		"standby": "Standing by"
 	},
@@ -47,10 +47,10 @@
 	"unlanded_one": "{{count}} file not landed",
 	"unlanded_other": "{{count}} files not landed",
 	"system": {
-		"landedVerified_one": "Coordinator landed @{{worker}}'s changes · {{count}} file · verified",
-		"landedVerified_other": "Coordinator landed @{{worker}}'s changes · {{count}} files · verified",
-		"landedUnverified_one": "Coordinator landed @{{worker}}'s changes · {{count}} file · not verified",
-		"landedUnverified_other": "Coordinator landed @{{worker}}'s changes · {{count}} files · not verified",
+		"landedVerified_one": "Queen landed @{{worker}}'s changes · {{count}} file · verified",
+		"landedVerified_other": "Queen landed @{{worker}}'s changes · {{count}} files · verified",
+		"landedUnverified_one": "Queen landed @{{worker}}'s changes · {{count}} file · not verified",
+		"landedUnverified_other": "Queen landed @{{worker}}'s changes · {{count}} files · not verified",
 		"discarded": "@{{worker}}'s changes were discarded; restore them from the landing log",
 		"retired": "@{{worker}} retired",
 		"conflict_one": "@{{worker}} hit a sync conflict · {{count}} file",
@@ -139,7 +139,7 @@
 			"eyebrow": "Swarm paused",
 			"tag": "Spending limit",
 			"title": "The swarm reached your spending limit",
-			"description": "The swarm is paused and all changes are kept. Send the coordinator another message to continue.",
+			"description": "The swarm is paused and all changes are kept. Send the queen another message to continue.",
 			"spent": "Spent",
 			"limit": "Limit",
 			"acknowledge": "Got it",
