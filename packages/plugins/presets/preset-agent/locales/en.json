@@ -1,6 +1,0 @@
-{
-	"plugin.name": "Collaboration Skills",
-	"plugin.description": "Two collaboration skills shipped with the host, Dev Team and Planning Team, whose roles run as a swarm",
-	"skill.dev.name": "Dev Team",
-	"skill.planning.name": "Planning Team"
-}

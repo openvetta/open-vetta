@@ -35,7 +35,7 @@ function registerContext(activateWhen: unknown) {
 
 describe("new session context activation", () => {
 	it("skips a context an older plugin activated only by team, without failing the plugin", () => {
-		const { contributions, register } = registerContext({ teams: ["dev-team"] });
+		const { contributions, register } = registerContext({ teams: ["review-team"] });
 
 		expect(register).not.toThrow();
 		expect(contributions.newSessionContexts).toEqual([]);

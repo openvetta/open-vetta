@@ -2,15 +2,15 @@ import { describe, expect, it } from "vitest";
 import { pluginDisplayName } from "./plugin-display-name.js";
 
 const locales = {
-	zh: { "plugin.name": "协作技能" },
-	en: { "plugin.name": "Collaboration Skills" },
+	zh: { "plugin.name": "图片生成" },
+	en: { "plugin.name": "Image Generation" },
 };
 
 describe("pluginDisplayName", () => {
 	it("resolves a %key% name in the current UI language", () => {
-		const plugin = { id: "preset-agent", name: "%plugin.name%", locales, defaultLocale: "zh" };
-		expect(pluginDisplayName(plugin, "en")).toBe("Collaboration Skills");
-		expect(pluginDisplayName(plugin, "zh")).toBe("协作技能");
+		const plugin = { id: "image-gen", name: "%plugin.name%", locales, defaultLocale: "zh" };
+		expect(pluginDisplayName(plugin, "en")).toBe("Image Generation");
+		expect(pluginDisplayName(plugin, "zh")).toBe("图片生成");
 	});
 
 	it("falls back to the plugin id when no catalog has the key", () => {

@@ -223,7 +223,7 @@ revision 读取；不要依次调用多次 `writeFile()` 冒充多文件事务�
 
 `agent.agents`（插件贡献的智能体）已随智能体档案一起移除（ADR-0186），`agent.teams`（插件贡献的团队）此前已随 Agent Team 移除（ADR-0184）。Vetta 不再有预设人设：一次任务需要什么角色，由会话里的 Agent 现场决定；多人分工由蜂群承担，蜂后在每个工蜂的简报里写明角色，需要领域知识时让工蜂使用某个技能。
 
-所以人设、原则和做法都写成**技能**随插件发布（`agent.skillPaths`，展示名用 `skillPresentation.skills[<name>].displayName`）。要多角色分工的，在技能里说明该派哪些工蜂、各自做什么、何时汇总；`preset-agent` 的 `dev-team` / `planning-team` 两个技能就是这样写的，可以照着改。
+所以人设、原则和做法都写成**技能**随插件发布（`agent.skillPaths`，展示名用 `skillPresentation.skills[<name>].displayName`）。要多角色分工的，在技能里说明该派哪些工蜂、各自做什么、何时汇总。
 
 存量清单里的 `agent.agents`、`agent.teams` 不会让插件装不上：宿主照常校验其余字段，把这两项整体丢弃，其中的头像与提示词文件也不再登记为打包资源。`registerNewSessionContext` 的 `activateWhen.agents`、`activateWhen.teams` 同样不再生效；只按它们激活的上下文区会被跳过，不影响插件激活。
 

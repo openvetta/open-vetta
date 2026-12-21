@@ -1,6 +1,0 @@
-{
-	"plugin.name": "协作技能",
-	"plugin.description": "随宿主发布的两个协作技能：开发团队与策划团队，按角色分工由蜂群执行",
-	"skill.dev.name": "开发团队",
-	"skill.planning.name": "策划团队"
-}
