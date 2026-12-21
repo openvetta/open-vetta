@@ -1,6 +1,10 @@
 import { dirname, isAbsolute } from "node:path";
-import type { RuntimeToolDefinition } from "@vetta/runtime-core/kernel";
-import type { SandboxPermissionRequest } from "@vetta/runtime-core/sandbox";
+import type { RuntimeToolDefinition, RuntimeToolExecutionRequest } from "@vetta/runtime-core/kernel";
+import type {
+	SandboxCommandEscalation,
+	SandboxCommandEscalationRequest,
+	SandboxPathPermissionRequest,
+} from "@vetta/runtime-core/sandbox";
 import type { CodingToolRegistration } from "@vetta/runtime-tools";
 import type { CodingAgentSandboxToolSet } from "../../composition/contracts/session-execution-environment.js";
 import type { CodingAgentSandboxAuthorizationPort } from "./authorization-contract.js";
@@ -96,10 +100,10 @@ export function wrapWorkspaceGuard<TInput extends object>(
 						options.toolSet.hostServices,
 					))
 				) {
-					const capability: SandboxPermissionRequest["capability"] = READ_ONLY_TOOL_NAMES.has(tool.name)
+					const capability: SandboxPathPermissionRequest["capability"] = READ_ONLY_TOOL_NAMES.has(tool.name)
 						? "file.read"
 						: "file.write";
-					const permissionRequest: SandboxPermissionRequest = {
+					const permissionRequest: SandboxPathPermissionRequest = {
 						capability,
 						toolName: tool.name,
 						target: requestedPath,
@@ -165,59 +169,159 @@ export function wrapShellPermissionGuard<TInput extends object>(
 	tool: RuntimeToolDefinition<TInput>,
 	options: SandboxRuntimeToolOptions,
 ): RuntimeToolDefinition<TInput> {
+	const hostServices = options.toolSet.hostServices;
 	return {
 		...tool,
 		async execute(request) {
 			const command = readStringParam(request.input, "command");
-			const permissionRequests = command
-				? options.toolSet.hostServices.collectShellWritePermissionRequests(command, options.cwd)
-				: [];
 			const sessionId = options.getSessionId?.() ?? request.sessionId;
-			const allowWriteRoots: string[] = [];
-			for (const permissionRequest of permissionRequests) {
-				const cached = sessionId
-					? options.toolSet.hostServices.findSessionGrant(sessionId, permissionRequest)
-					: undefined;
-				if (cached) {
-					if (permissionRequest.grantRoot) allowWriteRoots.push(permissionRequest.grantRoot);
-					continue;
-				}
-				const decision = await confirmSandboxPermission(
-					createPermissionContext(options.authorization),
-					sessionId,
-					permissionRequest,
-					options.toolSet.hostServices.isDeniedPath,
-					request.signal,
+			const escalation = command ? readCommandEscalation(tool.name, command, request.input, options) : undefined;
+			const approved = escalation
+				? await approveCommandEscalation(escalation, sessionId, request, options)
+				: sessionGrantedNetwork(tool.name, sessionId, options);
+			if (approved === "unsandboxed") {
+				return hostServices.runWithShellGrant(
+					options.cwd,
+					{ allowReadRoots: [], allowWriteRoots: [], escalation: "unsandboxed" },
+					() => tool.execute(request),
 				);
-				if (decision === "deny") {
-					throw new Error(
-						`Access denied by sandbox: shell command requires write permission outside workspace.` +
-							`\ntarget=${permissionRequest.target}` +
-							`\nresolved=${permissionRequest.resolvedTarget}` +
-							(permissionRequest.grantRoot ? `\ngrantRoot=${permissionRequest.grantRoot}` : ""),
-					);
-				}
-				if (
-					decision === "allow_session" &&
-					sessionId &&
-					!isSensitiveSandboxRequest(permissionRequest, options.toolSet.hostServices.isDeniedPath)
-				) {
-					options.toolSet.hostServices.addSessionGrant(sessionId, permissionRequest);
-				}
-				request.throwIfSuperseded?.();
-				if (permissionRequest.grantRoot) allowWriteRoots.push(permissionRequest.grantRoot);
 			}
 
-			if (allowWriteRoots.length === 0) return tool.execute(request);
-			const uniqueAllowWriteRoots = Array.from(new Set(allowWriteRoots));
-			return options.toolSet.hostServices.runWithShellGrant(
+			const allowWriteRoots = command ? await approveShellWrites(command, sessionId, request, options) : [];
+			if (allowWriteRoots.length === 0 && !approved) return tool.execute(request);
+			return hostServices.runWithShellGrant(
 				options.cwd,
-				{
-					allowReadRoots: uniqueAllowWriteRoots,
-					allowWriteRoots: uniqueAllowWriteRoots,
-				},
+				{ allowReadRoots: allowWriteRoots, allowWriteRoots, escalation: approved },
 				() => tool.execute(request),
 			);
 		},
 	};
+}
+
+const COMMAND_ESCALATIONS: ReadonlySet<string> = new Set<SandboxCommandEscalation>(["network", "unsandboxed"]);
+
+/** 读出本次调用申请的提权；不断网的平台上 network 已经可用，按未申请处理。 */
+function readCommandEscalation(
+	toolName: string,
+	command: string,
+	input: unknown,
+	options: SandboxRuntimeToolOptions,
+): SandboxCommandEscalationRequest | undefined {
+	const level = readStringParam(input, "sandbox_permissions");
+	if (level === undefined) return undefined;
+	if (!COMMAND_ESCALATIONS.has(level)) {
+		throw new Error(`Invalid sandbox_permissions "${level}". Use "network" or "unsandboxed".`);
+	}
+	const capability = level as SandboxCommandEscalation;
+	const justification = readStringParam(input, "justification")?.trim();
+	if (!justification) {
+		throw new Error(
+			"sandbox_permissions requires a justification: one sentence, shown to the user, saying why this command needs it. The command was not run.",
+		);
+	}
+	const hostServices = options.toolSet.hostServices;
+	if (capability === "network" && !hostServices.restrictsNetwork) return undefined;
+	return {
+		capability,
+		toolName,
+		command,
+		cwd: options.cwd,
+		justification,
+		program: capability === "unsandboxed" ? hostServices.resolveCommandProgram(command) : undefined,
+	};
+}
+
+/** 用户已为本会话允许联网：之后的命令不再申请，直接带网络运行。 */
+function sessionGrantedNetwork(
+	toolName: string,
+	sessionId: string,
+	options: SandboxRuntimeToolOptions,
+): "network" | undefined {
+	const hostServices = options.toolSet.hostServices;
+	if (!sessionId || !hostServices.restrictsNetwork) return undefined;
+	const probe: SandboxCommandEscalationRequest = {
+		capability: "network",
+		toolName,
+		command: "",
+		cwd: options.cwd,
+		justification: "",
+	};
+	return hostServices.findSessionGrant(sessionId, probe) ? "network" : undefined;
+}
+
+async function approveCommandEscalation(
+	escalation: SandboxCommandEscalationRequest,
+	sessionId: string,
+	request: RuntimeToolExecutionRequest<object>,
+	options: SandboxRuntimeToolOptions,
+): Promise<SandboxCommandEscalation> {
+	const hostServices = options.toolSet.hostServices;
+	if (sessionId && hostServices.findSessionGrant(sessionId, escalation)) return escalation.capability;
+	if (!options.authorization.isAvailable()) {
+		throw new Error(
+			`Sandbox escalation "${escalation.capability}" denied: nobody can approve permission requests in this session ` +
+				"(for example a scheduled task or an IM conversation). The command was not run.",
+		);
+	}
+	const decision = await confirmSandboxPermission(
+		createPermissionContext(options.authorization),
+		sessionId,
+		escalation,
+		hostServices.isDeniedPath,
+		request.signal,
+	);
+	if (decision === "deny") {
+		throw new Error(
+			`The user denied sandbox escalation "${escalation.capability}" for this command. It was not run. ` +
+				"Do not retry it with another escalation or a workaround; continue without it or ask the user.",
+		);
+	}
+	if (decision === "allow_session" && sessionId && !isSensitiveSandboxRequest(escalation, hostServices.isDeniedPath)) {
+		hostServices.addSessionGrant(sessionId, escalation);
+	}
+	request.throwIfSuperseded?.();
+	return escalation.capability;
+}
+
+/** 命令写到工作区外时逐个目标确认，返回本次放行的可写根目录。 */
+async function approveShellWrites(
+	command: string,
+	sessionId: string,
+	request: RuntimeToolExecutionRequest<object>,
+	options: SandboxRuntimeToolOptions,
+): Promise<string[]> {
+	const hostServices = options.toolSet.hostServices;
+	const allowWriteRoots: string[] = [];
+	for (const permissionRequest of hostServices.collectShellWritePermissionRequests(command, options.cwd)) {
+		const cached = sessionId ? hostServices.findSessionGrant(sessionId, permissionRequest) : undefined;
+		if (cached) {
+			if (permissionRequest.grantRoot) allowWriteRoots.push(permissionRequest.grantRoot);
+			continue;
+		}
+		const decision = await confirmSandboxPermission(
+			createPermissionContext(options.authorization),
+			sessionId,
+			permissionRequest,
+			hostServices.isDeniedPath,
+			request.signal,
+		);
+		if (decision === "deny") {
+			throw new Error(
+				`Access denied by sandbox: shell command requires write permission outside workspace.` +
+					`\ntarget=${permissionRequest.target}` +
+					`\nresolved=${permissionRequest.resolvedTarget}` +
+					(permissionRequest.grantRoot ? `\ngrantRoot=${permissionRequest.grantRoot}` : ""),
+			);
+		}
+		if (
+			decision === "allow_session" &&
+			sessionId &&
+			!isSensitiveSandboxRequest(permissionRequest, hostServices.isDeniedPath)
+		) {
+			hostServices.addSessionGrant(sessionId, permissionRequest);
+		}
+		request.throwIfSuperseded?.();
+		if (permissionRequest.grantRoot) allowWriteRoots.push(permissionRequest.grantRoot);
+	}
+	return Array.from(new Set(allowWriteRoots));
 }

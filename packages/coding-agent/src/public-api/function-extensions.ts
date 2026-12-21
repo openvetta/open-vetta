@@ -4,6 +4,8 @@ export {
 	type CodingAgentSandboxAuthorizationDecision,
 	type CodingAgentSandboxAuthorizationFunctionRequest,
 	type CodingAgentSandboxAuthorizationOrigin,
+	type CodingAgentSandboxEscalationAuthorizationFunctionRequest,
+	type CodingAgentSandboxPathAuthorizationFunctionRequest,
 } from "../execution/sandbox/authorization-contract.js";
 export {
 	CODING_AGENT_ASK_USER_QUESTION_EXTENSION_ID,

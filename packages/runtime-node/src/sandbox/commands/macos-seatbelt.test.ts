@@ -4,6 +4,7 @@ import { createServer, type Server } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { runWithSandboxShellGrant } from "../sandbox-permissions.js";
 import { createMacosSeatbeltCommandOperations } from "./macos-seatbelt.js";
 
 const canRunSeatbelt = process.platform === "darwin" && existsSync("/usr/bin/sandbox-exec");
@@ -71,6 +72,26 @@ describe.skipIf(!canRunSeatbelt)("macOS seatbelt command sandbox", () => {
 		expect(action).toEqual({ exitCode: 0, output: "pong" });
 		expect(other.exitCode).not.toBe(0);
 		expect(secret).toMatchObject({ exitCode: 1, output: expect.stringContaining("Operation not permitted") });
+	});
+
+	it("opens the network only for a command granted network, and keeps file restrictions", async () => {
+		const server = await listen();
+		servers.push(server.server);
+		await mkdir(join(home, ".ssh"));
+		await writeFile(join(home, ".ssh", "id_ed25519"), "secret");
+		const withNetwork = <T>(callback: () => Promise<T>) =>
+			runWithSandboxShellGrant(cwd, { allowReadRoots: [], allowWriteRoots: [], escalation: "network" }, callback);
+		const fetchServer = `curl -s --max-time 3 http://127.0.0.1:${server.port}/`;
+
+		const offline = await run(fetchServer);
+		const online = await withNetwork(() => run(fetchServer));
+		const secret = await withNetwork(() => run(`cat "${join(home, ".ssh", "id_ed25519")}"`));
+		const deniedWrite = await withNetwork(() => run(`touch "${join(home, ".ssh", "authorized_keys")}"`));
+
+		expect(offline.exitCode).not.toBe(0);
+		expect(online).toEqual({ exitCode: 0, output: "pong" });
+		expect(secret).toMatchObject({ exitCode: 1, output: expect.stringContaining("Operation not permitted") });
+		expect(deniedWrite).toMatchObject({ exitCode: 1, output: expect.stringContaining("Operation not permitted") });
 	});
 
 	it("keeps the user's git identity although HOME is an empty per-call directory", async () => {
