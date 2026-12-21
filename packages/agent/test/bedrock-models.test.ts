@@ -21,10 +21,11 @@
  * 5. **Invalid Signature Format**: Model validates signature format (Anthropic newer models).
  */
 
-import type { AssistantMessage } from "@vetta/ai";
-import { getModels } from "@vetta/ai";
+import type { Api, AssistantMessage, Message, Model } from "@vetta/ai";
+import { adaptLegacyAssistantMessageStream, getModels, streamSimple } from "@vetta/ai";
 import { describe, expect, it } from "vitest";
-import { Agent } from "../src/index.js";
+import { runAgentTurn } from "../src/engine/run-agent-turn.js";
+import type { AgentTurnRequest } from "../src/engine/types.js";
 import { hasBedrockCredentials } from "./bedrock-utils.js";
 
 // =============================================================================
@@ -148,7 +149,42 @@ function failsSyntheticSignature(modelId: string): boolean {
 // Tests
 // =============================================================================
 
-describe("Amazon Bedrock Models - Agent Loop", () => {
+const SYSTEM_PROMPT = "You are a helpful assistant. Be extremely concise.";
+
+async function runBedrockTurn(model: Model<Api>, messages: readonly Message[], thinkingLevel: "off" | "medium") {
+	const reasoning = thinkingLevel === "off" ? undefined : thinkingLevel;
+	const request: AgentTurnRequest = {
+		messages,
+		resolveTools: async () => [],
+		resolveModelCall: async ({ messages: callMessages }) => ({
+			callId: "bedrock-call",
+			snapshotId: "bedrock-snapshot",
+			response: adaptLegacyAssistantMessageStream(
+				streamSimple(
+					model,
+					{ systemPrompt: SYSTEM_PROMPT, messages: [...callMessages] },
+					reasoning === undefined ? {} : { reasoning },
+				),
+				model,
+			),
+		}),
+		toolPolicy: { authorize: async () => undefined },
+		limits: { maxModelCalls: 10, maxToolCalls: 10, maxRecoveryAttempts: 1, checkpointTimeoutMs: 50 },
+		signal: new AbortController().signal,
+	};
+	const run = runAgentTurn(request);
+	for await (const _event of run.events) {
+		// Drain the run so the result and event contracts both settle.
+	}
+	return await run.result;
+}
+
+function failureMessage(result: Awaited<ReturnType<typeof runBedrockTurn>>): string | undefined {
+	if (result.status === "completed") return undefined;
+	return result.failure?.message ?? result.status;
+}
+
+describe("Amazon Bedrock Models - Agent Engine", () => {
 	const shouldRunExtensiveTests = hasBedrockCredentials() && process.env.BEDROCK_EXTENSIVE_MODEL_TEST;
 
 	// Get all Amazon Bedrock models
@@ -163,25 +199,18 @@ describe("Amazon Bedrock Models - Agent Loop", () => {
 				const unavailable = isModelUnavailable(modelId);
 
 				it.skipIf(unavailable)("should handle basic text prompt", { timeout: 60_000 }, async () => {
-					const agent = new Agent({
-						initialState: {
-							systemPrompt: "You are a helpful assistant. Be extremely concise.",
-							model,
-							thinkingLevel: "off",
-							tools: [],
-						},
-					});
+					const result = await runBedrockTurn(
+						model,
+						[{ role: "user", content: "Reply with exactly: 'OK'", timestamp: Date.now() }],
+						"off",
+					);
 
-					await agent.prompt("Reply with exactly: 'OK'");
+					const error = failureMessage(result);
+					if (error) throw new Error(`Basic prompt error: ${error}`);
 
-					if (agent.state.error) {
-						throw new Error(`Basic prompt error: ${agent.state.error}`);
-					}
+					expect(result.messages.length).toBe(2);
 
-					expect(agent.state.isStreaming).toBe(false);
-					expect(agent.state.messages.length).toBe(2);
-
-					const assistantMessage = agent.state.messages[1];
+					const assistantMessage = result.messages[1];
 					if (assistantMessage.role !== "assistant") throw new Error("Expected assistant message");
 
 					console.log(`${modelId}: OK`);
@@ -194,30 +223,27 @@ describe("Amazon Bedrock Models - Agent Loop", () => {
 					"should handle multi-turn conversation with thinking content in history",
 					{ timeout: 120_000 },
 					async () => {
-						const agent = new Agent({
-							initialState: {
-								systemPrompt: "You are a helpful assistant. Be extremely concise.",
-								model,
-								thinkingLevel: "medium",
-								tools: [],
-							},
-						});
-
 						// First turn
-						await agent.prompt("My name is Alice.");
+						const first = await runBedrockTurn(
+							model,
+							[{ role: "user", content: "My name is Alice.", timestamp: Date.now() }],
+							"medium",
+						);
 
-						if (agent.state.error) {
-							throw new Error(`First turn error: ${agent.state.error}`);
-						}
+						const firstError = failureMessage(first);
+						if (firstError) throw new Error(`First turn error: ${firstError}`);
 
 						// Second turn - this should replay the first assistant message which may contain thinking
-						await agent.prompt("What is my name?");
+						const second = await runBedrockTurn(
+							model,
+							[...first.messages, { role: "user", content: "What is my name?", timestamp: Date.now() }],
+							"medium",
+						);
 
-						if (agent.state.error) {
-							throw new Error(`Second turn error: ${agent.state.error}`);
-						}
+						const secondError = failureMessage(second);
+						if (secondError) throw new Error(`Second turn error: ${secondError}`);
 
-						expect(agent.state.messages.length).toBe(4);
+						expect(second.messages.length).toBe(4);
 						console.log(`${modelId}: multi-turn OK`);
 					},
 				);
@@ -229,15 +255,6 @@ describe("Amazon Bedrock Models - Agent Loop", () => {
 					"should handle conversation with synthetic thinking signature in history",
 					{ timeout: 60_000 },
 					async () => {
-						const agent = new Agent({
-							initialState: {
-								systemPrompt: "You are a helpful assistant. Be extremely concise.",
-								model,
-								thinkingLevel: "off",
-								tools: [],
-							},
-						});
-
 						// Inject a message with a thinking block that has a signature
 						const syntheticAssistantMessage: AssistantMessage = {
 							role: "assistant",
@@ -264,18 +281,20 @@ describe("Amazon Bedrock Models - Agent Loop", () => {
 							timestamp: Date.now(),
 						};
 
-						agent.replaceMessages([
-							{ role: "user", content: "My name is Alice.", timestamp: Date.now() },
-							syntheticAssistantMessage,
-						]);
+						const result = await runBedrockTurn(
+							model,
+							[
+								{ role: "user", content: "My name is Alice.", timestamp: Date.now() },
+								syntheticAssistantMessage,
+								{ role: "user", content: "What is my name?", timestamp: Date.now() },
+							],
+							"off",
+						);
 
-						await agent.prompt("What is my name?");
+						const error = failureMessage(result);
+						if (error) throw new Error(`Synthetic signature error: ${error}`);
 
-						if (agent.state.error) {
-							throw new Error(`Synthetic signature error: ${agent.state.error}`);
-						}
-
-						expect(agent.state.messages.length).toBe(4);
+						expect(result.messages.length).toBe(4);
 						console.log(`${modelId}: synthetic signature OK`);
 					},
 				);

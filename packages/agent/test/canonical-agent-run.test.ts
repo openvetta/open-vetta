@@ -1,8 +1,8 @@
 import type { AssistantMessageEvent } from "@vetta/ai";
 import { describe, expect, it } from "vitest";
 import type { AgentEvent } from "../src/types.js";
-import { createAssistantMessage } from "./support/agent-loop-fixtures.js";
 import { canonicalizeAgentRun } from "./support/canonical-agent-run.js";
+import { createAssistantMessage } from "./support/engine-golden-fixtures.js";
 
 function events(deltas: readonly string[], startedAt: number, durationMs: number): AgentEvent[] {
 	const result = createAssistantMessage([{ type: "text", text: "hello" }]);
