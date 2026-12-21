@@ -16,6 +16,8 @@ import {
 	adaptApiProvider,
 	type Context,
 	createToolArgumentValidator,
+	decodeToolProxyStream,
+	encodeToolProxy,
 	type Message,
 	type Model,
 	streamSimple,
@@ -194,7 +196,7 @@ export class StatelessAgentCoreTurnEngine implements TurnEnginePort {
 			const promptCacheSystemPromptBlocks = request.instructionOverride
 				? undefined
 				: frame.promptCacheSystemPromptBlocks;
-			return {
+			const context: Context = {
 				systemPrompt: composeModelCallSystemPrompt({
 					instructions: request.instructionOverride ?? frame.instructions,
 				}),
@@ -204,7 +206,12 @@ export class StatelessAgentCoreTurnEngine implements TurnEnginePort {
 				// Unlisted tools stay executable, but the provider only ever sees the advertised ones.
 				tools: tools.filter(({ name }) => frame.tools.has(name)).map(toModelTool),
 			};
+			// Everything downstream of here, diagnostics included, sees the request as the provider gets it.
+			return frame.toolProxy ? encodeToolProxy(context, frame.toolProxy) : context;
 		};
+		/** The proxy is a wire detail: whoever reads a response sees the real tool names. */
+		const decodeResponse = (frame: ModelCallFrame, response: Awaited<ReturnType<StreamFn>>) =>
+			frame.toolProxy ? decodeToolProxyStream(response, frame.toolProxy) : response;
 		const frameStreamOptions = (frame: ModelCallFrame) => ({
 			...this.options.streamOptions,
 			...(request.modelBinding ? { reasoning: request.modelBinding.reasoning } : {}),
@@ -230,12 +237,15 @@ export class StatelessAgentCoreTurnEngine implements TurnEnginePort {
 				return {
 					context,
 					stream: async ({ maxTokens, signal: streamSignal }) =>
-						await stream(model, context, {
-							...streamOptions,
-							...(maxTokens === undefined ? {} : { maxTokens }),
-							apiKey: apiKey || this.options.streamOptions?.apiKey,
-							signal: streamSignal,
-						}),
+						decodeResponse(
+							frame,
+							await stream(model, context, {
+								...streamOptions,
+								...(maxTokens === undefined ? {} : { maxTokens }),
+								apiKey: apiKey || this.options.streamOptions?.apiKey,
+								signal: streamSignal,
+							}),
+						),
 				};
 			};
 		};
@@ -268,7 +278,7 @@ export class StatelessAgentCoreTurnEngine implements TurnEnginePort {
 					signal.throwIfAborted();
 					await request.reportObservation?.({ type: "model.request.started", modelCallIndex, source: "agent" });
 					signal.throwIfAborted();
-					return (this.options.streamFn ?? streamSimple)(...args);
+					return decodeResponse(frame, await (this.options.streamFn ?? streamSimple)(...args));
 				};
 				const streamFn = lifecycle ? wrapStreamFnWithModelCallLifecycle(lifecycle, providerStream) : providerStream;
 				const response = await (async () => {

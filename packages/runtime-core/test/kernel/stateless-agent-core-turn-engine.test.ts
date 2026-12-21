@@ -8,6 +8,7 @@ import {
 	type Message,
 	type Model,
 	type SimpleStreamOptions,
+	type ToolProxy,
 	type UserMessage,
 } from "@vetta/ai";
 import { describe, expect, it } from "vitest";
@@ -374,6 +375,180 @@ describe("StatelessAgentCoreTurnEngine", () => {
 		expect(events.at(-1)).toMatchObject({ type: "completed", stopReason: "stop" });
 	});
 
+	describe("tool proxy", () => {
+		const proxy = { name: "call_tool", description: "Call a tool loaded during this conversation." } as const;
+
+		it("sends the proxy, runs the model's call through it as the real tool, and replays it unchanged", async () => {
+			const requests: Context[] = [];
+			const responses = [
+				assistant(
+					[
+						{
+							type: "toolCall",
+							id: "call-1",
+							name: "call_tool",
+							arguments: { name: "late", arguments: { value: "x" } },
+						},
+					],
+					"toolUse",
+				),
+				assistant([{ type: "text", text: "done" }]),
+			];
+			const engine = new StatelessAgentCoreTurnEngine({
+				model: model(),
+				streamFn: (_model, context) => {
+					requests.push(structuredClone(context));
+					const response = responses[requests.length - 1];
+					if (!response) throw new Error("Missing response");
+					return recordedStream(response);
+				},
+			});
+			const executed: unknown[] = [];
+			const listed = namedTool("listed", () => "listed");
+			const late = namedTool("late", (input) => {
+				executed.push(input);
+				return "late ran";
+			});
+
+			const events = await run(
+				engine,
+				withComposer(snapshot([listed]), { tools: [listed], unlistedTools: [late], toolProxy: proxy }),
+			);
+
+			expect(executed).toEqual([{ value: "x" }]);
+			expect(requests).toHaveLength(2);
+			expect(requests[0]?.tools?.map(({ name }) => name)).toEqual(["listed", "call_tool"]);
+			expect(requests[1]?.tools).toEqual(requests[0]?.tools);
+			expect(requests[1]?.messages.slice(-2)).toMatchObject([
+				{
+					role: "assistant",
+					content: [
+						{
+							type: "toolCall",
+							id: "call-1",
+							name: "call_tool",
+							arguments: { name: "late", arguments: { value: "x" } },
+						},
+					],
+				},
+				{
+					role: "toolResult",
+					toolCallId: "call-1",
+					toolName: "call_tool",
+					content: [{ type: "text", text: "late ran" }],
+				},
+			]);
+			expect(JSON.stringify(requests[1]?.messages)).not.toContain("proxied");
+			const messages = events.flatMap((event) => (event.type === "message" ? [event.message] : []));
+			expect(messages.find(({ role }) => role === "assistant")?.content).toMatchObject([
+				{ type: "toolCall", name: "late", arguments: { value: "x" }, proxied: true },
+			]);
+			expect(messages.find(({ role }) => role === "toolResult")).toMatchObject({ toolName: "late" });
+			expect(events.at(-1)).toMatchObject({ type: "completed", stopReason: "stop" });
+		});
+
+		it("answers a call it cannot decode through the product's entry under the proxy name", async () => {
+			const requests: Context[] = [];
+			const responses = [
+				assistant([{ type: "toolCall", id: "call-1", name: "call_tool", arguments: { arguments: {} } }], "toolUse"),
+				assistant([{ type: "text", text: "done" }]),
+			];
+			const engine = new StatelessAgentCoreTurnEngine({
+				model: model(),
+				streamFn: (_model, context) => {
+					requests.push(structuredClone(context));
+					const response = responses[requests.length - 1];
+					if (!response) throw new Error("Missing response");
+					return recordedStream(response);
+				},
+			});
+			const usage = namedTool("call_tool", () => "Pass the exact tool name as name.");
+
+			await run(engine, withComposer(snapshot(), { tools: [], unlistedTools: [usage], toolProxy: proxy }));
+
+			expect(requests[1]?.messages.at(-1)).toMatchObject({
+				role: "toolResult",
+				toolName: "call_tool",
+				content: [{ type: "text", text: "Pass the exact tool name as name." }],
+			});
+			expect(requests[1]?.messages.at(-2)).toMatchObject({
+				role: "assistant",
+				content: [{ name: "call_tool", arguments: { arguments: {} } }],
+			});
+		});
+
+		it("encodes and decodes a side request the same way", async () => {
+			const requests: Context[] = [];
+			const engine = new StatelessAgentCoreTurnEngine({
+				model: model(),
+				streamFn: (_model, context) => {
+					requests.push(structuredClone(context));
+					return recordedStream(
+						requests.length === 1
+							? assistant([{ type: "text", text: "done" }])
+							: assistant(
+									[
+										{
+											type: "toolCall",
+											id: "side-1",
+											name: "call_tool",
+											arguments: { name: "late", arguments: {} },
+										},
+									],
+									"toolUse",
+								),
+					);
+				},
+			});
+			const late = namedTool("late", () => "late ran");
+			let sideRequest: ModelCallSideRequest | undefined;
+
+			for await (const _event of engine.execute({
+				sessionId: "session-1",
+				turnId: "turn-1",
+				snapshot: withComposer(snapshot(), { tools: [], unlistedTools: [late], toolProxy: proxy }),
+				messages: [user("initial")],
+				signal: new AbortController().signal,
+				checkpoint: async ({ reason, messages, prepareSideRequest }) => {
+					if (reason !== "model_call") return undefined;
+					sideRequest ??= await prepareSideRequest?.(messages, new AbortController().signal);
+					return { messages };
+				},
+			})) {
+				// The Turn only has to finish; the side request is what this case reads.
+			}
+			const side = await (await sideRequest?.stream({ signal: new AbortController().signal }))?.result();
+
+			expect(requests[1]?.tools?.map(({ name }) => name)).toEqual(["call_tool"]);
+			expect(side?.content).toMatchObject([{ type: "toolCall", name: "late", proxied: true }]);
+		});
+
+		it("rejects a frame whose tool list already holds the proxy's name", async () => {
+			const shared = namedTool("call_tool", () => "");
+			const engine = new StatelessAgentCoreTurnEngine(options([assistant([{ type: "text", text: "unused" }])]));
+
+			await expect(
+				run(engine, withComposer(snapshot([shared]), { tools: [shared], unlistedTools: [], toolProxy: proxy })),
+			).rejects.toThrow("Tool proxy name is also a tool id: call_tool");
+		});
+
+		it("sends the request untouched when the frame has no proxy", async () => {
+			const requests: Context[] = [];
+			const engine = new StatelessAgentCoreTurnEngine({
+				model: model(),
+				streamFn: (_model, context) => {
+					requests.push(structuredClone(context));
+					return recordedStream(assistant([{ type: "text", text: "done" }]));
+				},
+			});
+			const listed = namedTool("listed", () => "listed");
+
+			await run(engine, withComposer(snapshot([listed]), { tools: [listed], unlistedTools: [] }));
+
+			expect(requests[0]?.tools?.map(({ name }) => name)).toEqual(["listed"]);
+		});
+	});
+
 	it("rejects a frame that both lists and holds back the same tool name", async () => {
 		const listed = namedTool("shared", () => "listed");
 		const engine = new StatelessAgentCoreTurnEngine(options([assistant([{ type: "text", text: "unused" }])]));
@@ -693,6 +868,7 @@ function withComposer(
 	frame: {
 		readonly tools: readonly RuntimeToolDefinition[];
 		readonly unlistedTools: readonly RuntimeToolDefinition[];
+		readonly toolProxy?: ToolProxy;
 	},
 ): RuntimeSnapshot {
 	return {
@@ -703,6 +879,7 @@ function withComposer(
 					instructions: candidate.instructions,
 					tools: new Map(frame.tools.map((tool) => [tool.name, tool])),
 					unlistedTools: new Map(frame.unlistedTools.map((tool) => [tool.name, tool])),
+					...(frame.toolProxy ? { toolProxy: frame.toolProxy } : {}),
 				};
 			},
 		},
