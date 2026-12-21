@@ -36,7 +36,7 @@ export interface ExperimentalConfig {
 	promptPrediction?: boolean;
 	/** 适配通用 Agent Skill。缺省开。 */
 	agentSkills?: boolean;
-	/** Vetta Swarm（docs/swarm）。缺省关；只对之后新建的会话生效。 */
+	/** Vetta Swarm（docs/swarm）。没写过时开启，写过的值原样保留；只对之后新建的会话生效。键名沿用 experimental 以兼容已存配置。 */
 	swarm?: boolean;
 }
 
@@ -280,7 +280,7 @@ export function normalizeExperimental(value: unknown): ExperimentalConfig {
 			vettaCli: true,
 			promptPrediction: false,
 			agentSkills: true,
-			swarm: false,
+			swarm: true,
 		};
 	}
 	const input = value as Record<string, unknown>;
@@ -289,7 +289,7 @@ export function normalizeExperimental(value: unknown): ExperimentalConfig {
 		vettaCli: true,
 		promptPrediction: typeof input.promptPrediction === "boolean" ? input.promptPrediction : false,
 		agentSkills: typeof input.agentSkills === "boolean" ? input.agentSkills : true,
-		swarm: input.swarm === true,
+		swarm: typeof input.swarm === "boolean" ? input.swarm : true,
 	};
 }
 

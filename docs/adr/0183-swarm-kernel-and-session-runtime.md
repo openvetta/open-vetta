@@ -46,7 +46,7 @@ Vetta Swarm（`docs/swarm/core-model.md`）要在一个协调者会话里管理�
 
 ### 开关与适用范围
 
-`experimental.swarm` 默认关闭。开关值在会话创建时固化进会话目录旁的记录，恢复时只读记录：开关只影响之后新建的会话，已有会话不随开关改变。只有用户交互的 `conversation` 与 `project` 会话能拿到蜂群；Team 成员、自动化、IM、命令行都不行。开关打开时这些会话不注册 `dispatch_workflows`（该工具已由 ADR-0184 删除，开关关闭时同样不存在）。
+`experimental.swarm` 默认关闭（ADR-0184 改为默认开启）。开关值在会话创建时固化进会话目录旁的记录，恢复时只读记录：开关只影响之后新建的会话，已有会话不随开关改变。只有用户交互的 `conversation` 与 `project` 会话能拿到蜂群；Team 成员、自动化、IM、命令行都不行。开关打开时这些会话不注册 `dispatch_workflows`（该工具已由 ADR-0184 删除，开关关闭时同样不存在）。
 
 ### 界面合同
 

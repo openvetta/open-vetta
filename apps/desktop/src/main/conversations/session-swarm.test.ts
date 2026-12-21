@@ -55,7 +55,18 @@ afterEach(async () => {
 });
 
 describe("Swarm 开关进会话选项", () => {
-	it("开关缺省关闭，新会话不带蜂群设置", async () => {
+	it("没写过开关时缺省开启，新会话带上合同里的默认设置", async () => {
+		const resolved = await resolveDesktopSessionConfig(
+			{ cwd: await createRoot(), offerSwarm: true },
+			"conversation",
+			"interactive",
+		);
+		expect(resolved.swarm).toMatchObject({ maxActiveWorkers: 5, maxWorkersPerSwarm: 16 });
+		expect(sessionSwarm(resolved)).toEqual(resolved.swarm);
+	});
+
+	it("用户关掉开关后，新会话不带蜂群设置", async () => {
+		desktopConfig.experimental = { swarm: false };
 		const resolved = await resolveDesktopSessionConfig(
 			{ cwd: await createRoot(), offerSwarm: true },
 			"conversation",
@@ -90,7 +101,7 @@ describe("Swarm 开关进会话选项", () => {
 		expect(resolved.config).not.toHaveProperty("offerSwarm");
 	});
 
-	it("不是用户对话的调用方（Team 成员、内部账本）开关打开也拿不到蜂群", async () => {
+	it("不是用户对话的调用方（自动化、内部账本）开关打开也拿不到蜂群", async () => {
 		desktopConfig.experimental = { swarm: true };
 		const resolved = await resolveDesktopSessionConfig({ cwd: await createRoot() }, "other", "interactive");
 		expect(resolved.swarm).toBeUndefined();
@@ -101,6 +112,7 @@ describe("Swarm 开关进会话选项", () => {
 describe("开关只对之后新建的会话生效", () => {
 	it("开关关着时建的会话，打开开关后恢复仍没有蜂群", async () => {
 		const root = await createRoot();
+		desktopConfig.experimental = { swarm: false };
 		const created = await resolveDesktopSessionConfig({ cwd: root, offerSwarm: true }, "conversation", "interactive");
 		expect(created.swarm).toBeUndefined();
 		const sessionPath = await createSessionFile(root, "before.jsonl");

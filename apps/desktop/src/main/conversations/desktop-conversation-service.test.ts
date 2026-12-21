@@ -441,8 +441,17 @@ describe("DesktopConversationService agent binding", () => {
 		expect(runtime.createSession).not.toHaveBeenCalled();
 	});
 
-	it("fixes the swarm switch into interactive sessions created while it is on, and only those", async () => {
+	it("offers the swarm to new interactive sessions unless the user turned it off, and fixes it per session", async () => {
 		const cwd = await createTemporaryRoot();
+		const defaultPath = join(cwd, "default.conversation.jsonl");
+		const defaultRuntime = createRuntime(defaultPath);
+		await new DesktopConversationService(defaultRuntime).createSession({ cwd }, "other", "interactive");
+		expect(await readSessionSwarm(defaultPath)).toBe(true);
+		expect(vi.mocked(defaultRuntime.createSession).mock.calls[0]?.[0]?.agent?.sessionConfiguration).toMatchObject({
+			swarm: { maxActiveWorkers: 5 },
+		});
+
+		experimental.swarm = false;
 		const offPath = join(cwd, "off.conversation.jsonl");
 		await new DesktopConversationService(createRuntime(offPath)).createSession({ cwd }, "other", "interactive");
 

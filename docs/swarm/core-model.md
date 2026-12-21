@@ -267,7 +267,7 @@ Vetta 没有逐个工具弹窗审批，靠的是执行模式（沙箱 / 完全�
 
 ## 可用场景
 
-蜂群有需要人在场的环节（结束时处理未落地改动、重启后继续或结束、盯着费用），界面也只有桌面端有。第一版只在桌面端的 `conversation` 与 `project` 场景开放（场景定义见 `packages/coding-agent/src/public-api/sdk/sdk-scenario-contract.ts`），并且要打开实验开关。开关按会话固化：只对之后新建的会话生效，已有会话保持创建时的样子，这样工具列表稳定、不会打断提示词缓存；设置页的开关说明里也这样写明（英文与简体中文）。
+蜂群有需要人在场的环节（结束时处理未落地改动、重启后继续或结束、盯着费用），界面也只有桌面端有。第一版只在桌面端的 `conversation` 与 `project` 场景开放（场景定义见 `packages/coding-agent/src/public-api/sdk/sdk-scenario-contract.ts`）。蜂群随 Agent Team 退役同版转正，开关默认开启，用户可在设置里关闭；关掉过的保持关闭。开关按会话固化：只对之后新建的会话生效，已有会话保持创建时的样子，这样工具列表稳定、不会打断提示词缓存；设置页的开关说明里也这样写明（英文与简体中文）。
 
 | 场景 | 第一版 | 说明 |
 |---|---|---|
@@ -347,7 +347,7 @@ Vetta 没有逐个工具弹窗审批，靠的是执行模式（沙箱 / 完全�
 | Agent Team（`packages/agent-team`、`apps/desktop/src/main/agent-teams/`） | 在切换版本中一次性迁移并删除。投递意图、回声切断、持久通知与重试预算先抽出给 Swarm 复用。会话归属目录（ADR-0105）整个删除，不保留只读部分。 |
 | 预设团队（插件清单 `agent.teams`，`preset-agent` 的 `dev-team`、`planning-team`） | 切换版本中直接从插件 SDK 删除，不设废弃期；`agent` 对象允许未知字段（`manifest-schema.ts` 中 `additionalProperties: true`），旧插件写了也只是被忽略。内置插件同步改为附带技能。 |
 | 智能体档案库 | 保留。普通会话绑定智能体（`apps/desktop/src/main/conversations/session-agent-profile.ts`）和定时任务都在用；存储需先从 `AgentTeamDocument` 中拆出。 |
-| `dispatch_workflows`（ADR-0044） | 被 Swarm 取代：它等价于「工蜂之间不通信的蜂群」，但上下文改为简报而非复制主会话历史。实验开关打开即对模型隐藏，切换版本删除。 |
+| `dispatch_workflows`（ADR-0044） | 被 Swarm 取代：它等价于「工蜂之间不通信的蜂群」，但上下文改为简报而非复制主会话历史。切换版本删除（ADR-0184）。 |
 | explorer / general 子代理 | 普通会话中保持不变，用于临时委派一件小事而不让主会话变成只读的协调者；蜂群运行期间对协调者隐藏。分工：一件小事用子代理，多人协作用蜂群。 |
 
 ## 待定问题

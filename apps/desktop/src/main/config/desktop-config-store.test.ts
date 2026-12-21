@@ -109,15 +109,15 @@ describe("Vetta 应用操作始终开启", () => {
 			vettaCli: true,
 			promptPrediction: true,
 			agentSkills: false,
-			swarm: false,
+			swarm: true,
 		});
 	});
 });
 
 describe("Swarm 开关与设置", () => {
-	it("缺省关闭，设置项取合同里的默认值", async () => {
+	it("没写过开关时缺省开启，设置项取合同里的默认值", async () => {
 		const config = await (await loadStoreWithConfig({})).readDesktopConfig();
-		expect(config.experimental?.swarm).toBe(false);
+		expect(config.experimental?.swarm).toBe(true);
 		expect(config.swarm).toEqual({
 			maxActiveWorkers: 5,
 			maxWorkersPerSwarm: 16,
@@ -153,7 +153,13 @@ describe("Swarm 开关与设置", () => {
 			experimental: { ...current.experimental, swarm: false },
 		}));
 		expect((await store.readDisk()).experimental).toMatchObject({ swarm: false });
+		expect((await store.readDesktopConfig()).experimental?.swarm).toBe(false);
 		expect((await store.readDesktopConfig()).swarm?.maxActiveWorkers).toBe(8);
+	});
+
+	it("用户显式关掉的开关不被新的缺省值改回开启", async () => {
+		const store = await loadStoreWithConfig({ experimental: { swarm: false } });
+		expect((await store.readDesktopConfig()).experimental?.swarm).toBe(false);
 	});
 });
 

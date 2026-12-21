@@ -57,9 +57,9 @@ export interface DesktopCodingAgentSessionConfig extends SessionConfig {
 	readonly bindPinnedModelContext?: CodingAgentPinnedModelContextBinder;
 	readonly promptCacheKey?: string;
 	/**
-	 * A user conversation that may run a swarm. A new one follows `experimental.swarm`; a resumed one
-	 * keeps what it was created with (session-swarm-store), so the switch only reaches new sessions.
-	 * Other callers (Team members, internal ledgers) leave it unset and never get the swarm.
+	 * A user conversation that may run a swarm. A new one follows `experimental.swarm` (on unless the user
+	 * turned it off); a resumed one keeps what it was created with (session-swarm-store), so the switch
+	 * only reaches new sessions. Other callers (automation, internal ledgers) leave it unset and never get the swarm.
 	 */
 	readonly offerSwarm?: boolean;
 }
@@ -97,7 +97,7 @@ async function resolveSessionSwarm(
 	if (config?.offerSwarm !== true) return undefined;
 	const enabled = config.sessionPath
 		? await readSessionSwarm(config.sessionPath)
-		: desktopConfig.experimental?.swarm === true;
+		: desktopConfig.experimental?.swarm !== false;
 	return enabled ? normalizeSwarmSettings(desktopConfig.swarm) : undefined;
 }
 
