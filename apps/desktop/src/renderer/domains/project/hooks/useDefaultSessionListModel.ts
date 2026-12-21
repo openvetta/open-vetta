@@ -63,7 +63,6 @@ export interface DefaultSessionListItemView extends AutomationGroupRowFields {
 	scheduled: boolean;
 	pinned: boolean;
 	iconClassName?: string;
-	trailingAvatarUrls?: readonly string[];
 	titleExtra?: string;
 	tagColors?: readonly string[];
 	/** 平铺展示时项目会话所属的项目名；默认「对话」区的会话为空。 */

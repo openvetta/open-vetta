@@ -49,7 +49,6 @@ const ProjectSessionRow = memo(function ProjectSessionRow({
 			running={item.running}
 			waiting={item.waiting}
 			scheduled={item.scheduled}
-			trailingAvatarUrls={item.trailingAvatarUrls}
 			titleExtra={item.titleExtra}
 			onOpenContextMenu={handleContextMenu}
 			onRename={handleRename}

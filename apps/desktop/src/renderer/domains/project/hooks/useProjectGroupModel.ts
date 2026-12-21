@@ -52,7 +52,6 @@ export interface ProjectGroupSessionView extends AutomationGroupRowFields {
 	scheduled: boolean;
 	pinned: boolean;
 	iconClassName?: string;
-	trailingAvatarUrls?: readonly string[];
 	titleExtra?: string;
 	session: SidebarConversationInfo;
 }
