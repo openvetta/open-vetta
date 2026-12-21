@@ -32,8 +32,10 @@ describe("useInputBarInteractionSource", () => {
 			() => useInputBarInteractionSource(["team-leader-runtime", "team-member-runtime"]),
 			{ wrapper },
 		);
+		const newSessionPage = renderHook(() => useInputBarInteractionSource(undefined), { wrapper });
 
 		expect(ordinaryChat.result.current.sandboxPermission).toBeNull();
+		expect(newSessionPage.result.current.sandboxPermission).toBeNull();
 		expect(owningTeam.result.current.sandboxPermission).toMatchObject({
 			requestId: "sandbox-request",
 			runtimeId: "team-member-runtime",

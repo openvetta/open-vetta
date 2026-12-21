@@ -101,10 +101,7 @@ export function useInputBarInteractionSource(runtimeId?: string | readonly strin
 			: primaryRuntimeId
 				? pendingQuestions[primaryRuntimeId]
 				: undefined,
-		sandboxPermission:
-			sandboxPermission && (runtimeIds === undefined || runtimeIds.has(sandboxPermission.runtimeId))
-				? sandboxPermission
-				: null,
+		sandboxPermission: sandboxPermission && runtimeIds?.has(sandboxPermission.runtimeId) ? sandboxPermission : null,
 	};
 }
 
