@@ -226,11 +226,14 @@ class ModelRuntimeImplementation implements CodingAgentModelRuntime {
 		if (config.streamSimple) {
 			if (!config.api) throw new Error(`Provider ${providerName}: "api" is required when registering streamSimple.`);
 			const streamSimple = config.streamSimple;
-			registerApiProvider({
-				api: config.api,
-				stream: (model, context, options) => streamSimple(model, context, options as SimpleStreamOptions),
-				streamSimple,
-			});
+			registerApiProvider(
+				{
+					api: config.api,
+					stream: (model, context, options) => streamSimple(model, context, options as SimpleStreamOptions),
+					streamSimple,
+				},
+				`extension-provider:${providerName}`,
+			);
 		}
 		if (config.apiKey) this.customProviderApiKeys.set(providerName, config.apiKey);
 		if (config.models && config.models.length > 0) {
