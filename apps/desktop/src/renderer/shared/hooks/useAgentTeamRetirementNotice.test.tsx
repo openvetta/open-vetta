@@ -7,6 +7,7 @@ import { toastsAtom } from "../store/toast-atoms";
 import { useAgentTeamRetirementNotice } from "./useAgentTeamRetirementNotice";
 
 const takeNotice = vi.fn();
+const takeProfileNotice = vi.fn();
 const openedFolders: string[] = [];
 
 beforeAll(async () => {
@@ -15,13 +16,14 @@ beforeAll(async () => {
 });
 
 beforeEach(() => {
-	takeNotice.mockReset();
+	takeNotice.mockReset().mockResolvedValue(null);
+	takeProfileNotice.mockReset().mockResolvedValue(null);
 	openedFolders.length = 0;
 	getDefaultStore().set(toastsAtom, []);
 	Object.defineProperty(window, "vetta", {
 		configurable: true,
 		value: {
-			agentTeamRetirement: { takeNotice },
+			agentTeamRetirement: { takeNotice, takeProfileNotice },
 			shell: {
 				showItemInFolder: async (path: string) => {
 					openedFolders.push(path);
@@ -51,16 +53,38 @@ describe("useAgentTeamRetirementNotice", () => {
 		expect(openedFolders).toEqual(["/home/.vetta/archive/agent-team"]);
 	});
 
-	it("stays quiet when there is nothing to tell", async () => {
-		let asked = false;
-		takeNotice.mockImplementation(async () => {
-			asked = true;
-			return null;
+	it("tells the user their agents became skills and opens the profile archive on request", async () => {
+		takeProfileNotice.mockResolvedValue({
+			convertedProfiles: 3,
+			rewrittenTasks: 1,
+			archivePath: "/home/.vetta/archive/agent-profiles",
 		});
 
 		renderHook(() => useAgentTeamRetirementNotice());
 
-		await waitFor(() => expect(asked).toBe(true));
+		await waitFor(() => expect(getDefaultStore().get(toastsAtom)).toHaveLength(1));
+		const [toast] = getDefaultStore().get(toastsAtom);
+		expect(toast?.title).toBe("Agents are now skills");
+		expect(toast?.message).toBe(
+			"3 agents you created became skills, and 1 scheduled tasks now start with the matching skill. The original agent profiles were moved to the archive.",
+		);
+		expect(toast?.durationMs).toBe(0);
+		toast?.action?.onClick();
+		expect(openedFolders).toEqual(["/home/.vetta/archive/agent-profiles"]);
+	});
+
+	it("stays quiet when there is nothing to tell", async () => {
+		let asked = 0;
+		const nothing = async () => {
+			asked += 1;
+			return null;
+		};
+		takeNotice.mockImplementation(nothing);
+		takeProfileNotice.mockImplementation(nothing);
+
+		renderHook(() => useAgentTeamRetirementNotice());
+
+		await waitFor(() => expect(asked).toBe(2));
 		expect(getDefaultStore().get(toastsAtom)).toEqual([]);
 	});
 });
