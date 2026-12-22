@@ -101,8 +101,12 @@ export interface DesktopConfigData {
 	imageGeneration?: {
 		textToImageProviderId?: string | null;
 		textToImageModelId?: string | null;
+		/** 由模型在每次生图时自选可用模型（「模型选择」）。 */
+		textToImageModelChoice?: boolean | null;
 		imageToImageProviderId?: string | null;
 		imageToImageModelId?: string | null;
+		/** 由模型在每次改图时自选可用模型（「模型选择」）。 */
+		imageToImageModelChoice?: boolean | null;
 	};
 	/** 未配置的辅助任务使用会话的模型与思考强度。 */
 	sessionAssistance?: DesktopSessionAssistancePreferences;

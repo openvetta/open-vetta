@@ -18,6 +18,7 @@
 		"ui.slot.activity-tab",
 		"agent.tools.register",
 		"agent.toolHandler.execute",
+		"agent.systemPrompt.write",
 		"storage.read",
 		"storage.write",
 		"media.generate",

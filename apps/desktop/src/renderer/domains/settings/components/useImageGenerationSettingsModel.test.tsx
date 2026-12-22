@@ -1,7 +1,11 @@
 // @vitest-environment jsdom
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-import { AUTO_IMAGE_PROVIDER_ID, useImageGenerationSettingsModel } from "./useImageGenerationSettingsModel";
+import {
+	AUTO_IMAGE_PROVIDER_ID,
+	MODEL_CHOICE_IMAGE_PROVIDER_ID,
+	useImageGenerationSettingsModel,
+} from "./useImageGenerationSettingsModel";
 
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 vi.mock("./recordSettingsUsage", () => ({ recordSettingsUsage: vi.fn() }));
@@ -56,12 +60,15 @@ describe("useImageGenerationSettingsModel", () => {
 		expect(result.current.textToImageRouteId).toBe("remote%3Aall::openai%2Fgpt-image-2");
 		expect(result.current.textToImageOptions.map((option) => option.value)).toEqual([
 			AUTO_IMAGE_PROVIDER_ID,
+			MODEL_CHOICE_IMAGE_PROVIDER_ID,
 			"remote%3Atext-only",
 			"remote%3Aall::openai%2Fgpt-image-2",
 		]);
+		expect(result.current.textToImageOptions[1]?.label).toBe("agentSettings.imageGeneration.modelChoice");
 		expect(result.current.textToImageOptions.at(-1)).toMatchObject({ group: "OpenAI", label: "GPT Image 2" });
 		expect(result.current.imageToImageOptions.map((option) => option.value)).toEqual([
 			AUTO_IMAGE_PROVIDER_ID,
+			MODEL_CHOICE_IMAGE_PROVIDER_ID,
 			"remote%3Aall::openai%2Fgpt-image-2",
 		]);
 
@@ -69,14 +76,18 @@ describe("useImageGenerationSettingsModel", () => {
 			await result.current.actions.setImageToImageRoute("remote%3Aall::openai%2Fgpt-image-2");
 		});
 		expect(set).toHaveBeenCalledWith({
-			imageGeneration: { imageToImageProviderId: "remote:all", imageToImageModelId: "openai/gpt-image-2" },
+			imageGeneration: {
+				imageToImageProviderId: "remote:all",
+				imageToImageModelId: "openai/gpt-image-2",
+				imageToImageModelChoice: false,
+			},
 		});
 
 		await act(async () => {
 			await result.current.actions.setTextToImageRoute(AUTO_IMAGE_PROVIDER_ID);
 		});
 		expect(set).toHaveBeenLastCalledWith({
-			imageGeneration: { textToImageProviderId: null, textToImageModelId: null },
+			imageGeneration: { textToImageProviderId: null, textToImageModelId: null, textToImageModelChoice: false },
 		});
 		expect(onMediaProvidersChanged).toHaveBeenCalledOnce();
 	});
@@ -157,6 +168,73 @@ describe("useImageGenerationSettingsModel", () => {
 			label: "m-1",
 			group: "Mine",
 		});
-		expect(result.current.imageToImageOptions).toHaveLength(1); // 只有「自动」
+		expect(result.current.imageToImageOptions).toHaveLength(2); // 「自动」+「模型选择」
+	});
+
+	it("supports the model-choice mode and clears pinned preferences when switching", async () => {
+		const set = vi.fn(async () => undefined);
+		(window as unknown as { vetta: unknown }).vetta = {
+			config: {
+				get: vi.fn(async () => ({ imageGeneration: { textToImageModelChoice: true } })),
+				set,
+			},
+			media: {
+				customImageProviders: { list: vi.fn(async () => []) },
+				listProviders: vi.fn(async () => [
+					{
+						id: "remote:all",
+						ownerId: "remote",
+						protocolVersion: 5,
+						capabilities: [
+							{
+								operation: "generate",
+								kind: "image",
+								modes: ["text-to-image", "image-to-image"],
+								models: [
+									{
+										id: "openai/gpt-image-2",
+										displayName: "GPT Image 2",
+										sourceDisplayName: "OpenAI",
+										modes: ["text-to-image", "image-to-image"],
+									},
+								],
+								defaultModelId: "openai/gpt-image-2",
+							},
+						],
+					},
+				]),
+			},
+			plugins: { onMediaProvidersChanged: vi.fn(() => () => undefined) },
+		};
+		const { result } = renderHook(() => useImageGenerationSettingsModel());
+		await waitFor(() => expect(result.current.loading).toBe(false));
+
+		expect(result.current.textToImageRouteId).toBe(MODEL_CHOICE_IMAGE_PROVIDER_ID);
+		// 另一侧没有设置模型选择，仍按自动选择回显。
+		expect(result.current.imageToImageRouteId).toBe(AUTO_IMAGE_PROVIDER_ID);
+		// 模型选择模式仍保留可选服务列表，用户可以切回固定模型。
+		expect(result.current.textToImageOptions.map((option) => option.value)).toEqual([
+			AUTO_IMAGE_PROVIDER_ID,
+			MODEL_CHOICE_IMAGE_PROVIDER_ID,
+			"remote%3Aall::openai%2Fgpt-image-2",
+		]);
+
+		await act(async () => {
+			await result.current.actions.setTextToImageRoute(MODEL_CHOICE_IMAGE_PROVIDER_ID);
+		});
+		expect(set).toHaveBeenLastCalledWith({
+			imageGeneration: { textToImageProviderId: null, textToImageModelId: null, textToImageModelChoice: true },
+		});
+
+		await act(async () => {
+			await result.current.actions.setTextToImageRoute("remote%3Aall::openai%2Fgpt-image-2");
+		});
+		expect(set).toHaveBeenLastCalledWith({
+			imageGeneration: {
+				textToImageProviderId: "remote:all",
+				textToImageModelId: "openai/gpt-image-2",
+				textToImageModelChoice: false,
+			},
+		});
 	});
 });

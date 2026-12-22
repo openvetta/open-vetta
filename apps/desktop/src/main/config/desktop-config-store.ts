@@ -44,8 +44,12 @@ export interface ExperimentalConfig {
 export interface ImageGenerationConfig {
 	textToImageProviderId?: string;
 	textToImageModelId?: string;
+	/** 由模型在每次生图时自选可用模型；为 true 时 Provider/Model 固定偏好不生效。 */
+	textToImageModelChoice?: boolean;
 	imageToImageProviderId?: string;
 	imageToImageModelId?: string;
+	/** 由模型在每次改图时自选可用模型；为 true 时 Provider/Model 固定偏好不生效。 */
+	imageToImageModelChoice?: boolean;
 }
 
 export type ExecutionModeDefaultSource = "factory" | "user" | "legacy-unconfirmed";
@@ -311,23 +315,22 @@ export function normalizeExperimental(value: unknown): ExperimentalConfig {
 export function normalizeImageGeneration(value: unknown): ImageGenerationConfig {
 	if (typeof value !== "object" || value === null) return {};
 	const input = value as Record<string, unknown>;
+	const nonEmptyString = (candidate: unknown): string | undefined =>
+		typeof candidate === "string" && candidate.trim().length > 0 ? candidate : undefined;
+	const textToImageProviderId = nonEmptyString(input.textToImageProviderId);
+	const imageToImageProviderId = nonEmptyString(input.imageToImageProviderId);
+	// 「模型选择」与固定 Provider 互斥：固定偏好存在时以固定偏好为准，选了模型选择则丢弃固定偏好。
+	const textToImageModelChoice =
+		textToImageProviderId === undefined && input.textToImageModelChoice === true ? true : undefined;
+	const imageToImageModelChoice =
+		imageToImageProviderId === undefined && input.imageToImageModelChoice === true ? true : undefined;
 	return {
-		textToImageProviderId:
-			typeof input.textToImageProviderId === "string" && input.textToImageProviderId.trim().length > 0
-				? input.textToImageProviderId
-				: undefined,
-		textToImageModelId:
-			typeof input.textToImageModelId === "string" && input.textToImageModelId.trim().length > 0
-				? input.textToImageModelId
-				: undefined,
-		imageToImageProviderId:
-			typeof input.imageToImageProviderId === "string" && input.imageToImageProviderId.trim().length > 0
-				? input.imageToImageProviderId
-				: undefined,
-		imageToImageModelId:
-			typeof input.imageToImageModelId === "string" && input.imageToImageModelId.trim().length > 0
-				? input.imageToImageModelId
-				: undefined,
+		textToImageProviderId,
+		textToImageModelId: textToImageModelChoice === true ? undefined : nonEmptyString(input.textToImageModelId),
+		textToImageModelChoice,
+		imageToImageProviderId,
+		imageToImageModelId: imageToImageModelChoice === true ? undefined : nonEmptyString(input.imageToImageModelId),
+		imageToImageModelChoice,
 	};
 }
 

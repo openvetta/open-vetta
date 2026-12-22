@@ -891,9 +891,10 @@
         "supportsTextToImage": "Supports text-to-image",
         "title": "Custom image services"
       },
-      "description": "Default model for generating or editing images; Automatic follows available services.",
+      "description": "Default model for generating or editing images; Automatic follows available services, and Model selection lets the Agent pick an available model on each call.",
       "imageToImage": "Image-to-image model",
       "loading": "Loading image generation services…",
+      "modelChoice": "Model selection",
       "noProviders": "No image generation services are currently available.",
       "textToImage": "Text-to-image model",
       "unavailable": "Unavailable"
