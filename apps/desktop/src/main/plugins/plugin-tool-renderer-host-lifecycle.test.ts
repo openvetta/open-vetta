@@ -32,6 +32,35 @@ describe("PluginToolRendererHostLifecycle", () => {
 		expect(lifecycle.acquire(vi.fn())).toMatchObject({ ok: true });
 	});
 
+	it("holds a new call until the reloaded page is ready, and gives up when time runs out or it is aborted", async () => {
+		vi.useFakeTimers();
+		try {
+			const lifecycle = new PluginToolRendererHostLifecycle();
+			lifecycle.markReady();
+			lifecycle.markLoading();
+			const outcomes: string[] = [];
+			const wait = (name: string, signal?: AbortSignal) =>
+				lifecycle.waitUntilSettled(signal, 1_000).then(() => {
+					outcomes.push(`${name}:${lifecycle.acquire(vi.fn()).ok}`);
+				});
+
+			const abort = new AbortController();
+			const aborted = wait("aborted", abort.signal);
+			abort.abort();
+			await aborted;
+			const expired = wait("expired");
+			await vi.advanceTimersByTimeAsync(1_000);
+			await expired;
+			const resumed = wait("resumed");
+			lifecycle.markReady();
+			await resumed;
+
+			expect(outcomes).toEqual(["aborted:false", "expired:false", "resumed:true"]);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
 	it("cannot become ready again after disposal", () => {
 		const lifecycle = new PluginToolRendererHostLifecycle();
 		lifecycle.markReady();

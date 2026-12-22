@@ -56,6 +56,7 @@ describe("plugin host bridge agent hooks", () => {
 		bridge.installPluginHostBridge();
 		bridge.registerPluginAgentHookHandler({
 			pluginId: "demo",
+			hookId: "guard",
 			handlerId: "guard:handler",
 			handler: () => {
 				throw new Error("policy file missing");

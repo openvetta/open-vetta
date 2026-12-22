@@ -2,6 +2,9 @@ export const PLUGIN_TOOL_RENDERER_LOADING_MESSAGE = "Plugin host renderer is loa
 
 type PluginToolRendererHostState = "loading" | "ready" | "unavailable" | "disposed";
 
+/** How long a plugin call waits for a reloading page to register its plugins again. */
+export const PLUGIN_RENDERER_READY_WAIT_MS = 10_000;
+
 export type PluginToolRendererInvocationLease =
 	| { readonly ok: true; release(): void }
 	| { readonly ok: false; readonly error: Error };
@@ -24,12 +27,15 @@ export interface PluginToolRendererHostLifecycleOptions {
 export class PluginToolRendererHostLifecycle {
 	private state: PluginToolRendererHostState = "loading";
 	private readonly pendingInvocationFailures = new Set<(error: Error) => void>();
+	private readonly settledWaiters = new Set<() => void>();
 	private busy = false;
 
 	constructor(private readonly options: PluginToolRendererHostLifecycleOptions = {}) {}
 
 	markReady(): void {
-		if (this.state !== "disposed") this.state = "ready";
+		if (this.state === "disposed") return;
+		this.state = "ready";
+		this.notifySettled();
 	}
 
 	markLoading(): void {
@@ -44,6 +50,29 @@ export class PluginToolRendererHostLifecycle {
 
 	dispose(): void {
 		this.transitionTo("disposed", "Plugin host renderer was disposed");
+	}
+
+	/**
+	 * Resolves once the page is no longer loading, the wait runs out, or `signal` aborts. It never
+	 * rejects: the caller goes on to `acquire`, which reports the state it finds.
+	 */
+	async waitUntilSettled(signal?: AbortSignal, timeoutMs = PLUGIN_RENDERER_READY_WAIT_MS): Promise<void> {
+		if (this.state !== "loading" || signal?.aborted) return;
+		await new Promise<void>((resolve) => {
+			const settle = (): void => {
+				clearTimeout(timer);
+				this.settledWaiters.delete(settle);
+				signal?.removeEventListener("abort", settle);
+				resolve();
+			};
+			const timer = setTimeout(settle, timeoutMs);
+			this.settledWaiters.add(settle);
+			signal?.addEventListener("abort", settle, { once: true });
+		});
+	}
+
+	private notifySettled(): void {
+		for (const settle of [...this.settledWaiters]) settle();
 	}
 
 	acquire(onUnavailable: (error: Error) => void): PluginToolRendererInvocationLease {
@@ -89,5 +118,6 @@ export class PluginToolRendererHostLifecycle {
 		// 页面重载、销毁时进行中的调用全部作废：先恢复节流，不让计数残留。
 		this.syncBusy();
 		for (const fail of failures) fail(new Error(message));
+		if (state !== "loading") this.notifySettled();
 	}
 }

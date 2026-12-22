@@ -22,12 +22,10 @@ login-app.vetd/
 ```
 
 You write the sources; the plugin owns the manifest and reconciles
-automatically. Every save hot-reloads the canvas. Two consequences worth
-internalising before you start:
+automatically. Every save hot-reloads the canvas. Two consequences:
 
 - **The file name IS the route and the frame id.** Create a screen by writing
-  `frames/<kebab-id>.tsx`, delete one by deleting the file. There is no
-  registration step anywhere.
+  `frames/<kebab-id>.tsx`, delete one by deleting the file.
 - **Editing `design.json` is pointless, not just forbidden.** It is
   regenerated from your tsx declarations on every save, so any hand-edit is
   overwritten seconds later. If a frame is not showing up the way you expect,
@@ -36,7 +34,9 @@ internalising before you start:
 ## The loop at a glance
 
 Every turn that designs something runs this sequence; each step is detailed
-under **Workflow** below.
+under **Workflow** below. Until a design exists you only have `vetd_create` and
+`vetd_sizes`; the other `vetd_*` tools load when `vetd_create` succeeds. If one
+errors, retry once, then tell the user; never read the plugin's source.
 
 1. **Start**: a new document is `vetd_create` with the product type; an existing
    one starts with `vetd_status` once.
@@ -84,9 +84,6 @@ product type.
 
 A named device or paper size ("iPhone 17", "A4") comes from `vetd_sizes`, never
 from memory; it also returns the screen `radius` to declare in the meta.
-
-It is the one convention here that needs your judgment; everything else is
-caught automatically or visible in the render.
 
 ### Caught for you — copy the templates and these never come up
 

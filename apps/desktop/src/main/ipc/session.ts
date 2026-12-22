@@ -760,7 +760,8 @@ export function registerSessionIpc(webContents: WebContents): SessionIpcHandle {
 		pluginToolRendererHost.markReady();
 	});
 
-	pluginRuntimeSource.setToolInvoker((request: AgentPluginToolInvocation, signal?: AbortSignal) => {
+	pluginRuntimeSource.setToolInvoker(async (request: AgentPluginToolInvocation, signal?: AbortSignal) => {
+		await pluginToolRendererHost.waitUntilSettled(signal);
 		if (webContents.isDestroyed()) {
 			return Promise.reject(new Error("Plugin host renderer is unavailable"));
 		}
@@ -848,7 +849,8 @@ export function registerSessionIpc(webContents: WebContents): SessionIpcHandle {
 		});
 	});
 
-	setDesktopPluginHookInvoker((request, signal?: AbortSignal) => {
+	setDesktopPluginHookInvoker(async (request, signal?: AbortSignal) => {
+		await pluginToolRendererHost.waitUntilSettled(signal);
 		// 空结果等于「检查通过」，窗口已销毁时必须报错，否则必要检查会被当成放行。
 		if (webContents.isDestroyed()) return Promise.reject(new Error("Plugin hook renderer is unavailable"));
 		const rejection = pluginAgentContributionService.readHookInvocationRejection(
@@ -894,7 +896,8 @@ export function registerSessionIpc(webContents: WebContents): SessionIpcHandle {
 		});
 	});
 
-	pluginRuntimeSource.setContinuationInvoker((request: AgentPluginContinuationInvocation, signal?: AbortSignal) => {
+	pluginRuntimeSource.setContinuationInvoker(async (request: AgentPluginContinuationInvocation, signal?: AbortSignal) => {
+		await pluginToolRendererHost.waitUntilSettled(signal);
 		if (webContents.isDestroyed()) return Promise.resolve({ value: null, effects: [] });
 		const rejection = pluginAgentContributionService.readHandlerInvocationRejection(
 			"continuation",
@@ -970,7 +973,8 @@ export function registerSessionIpc(webContents: WebContents): SessionIpcHandle {
 		});
 	});
 
-	pluginRuntimeSource.setSystemPromptInvoker((request: AgentPluginSystemPromptInvocation, signal?: AbortSignal) => {
+	pluginRuntimeSource.setSystemPromptInvoker(async (request: AgentPluginSystemPromptInvocation, signal?: AbortSignal) => {
+		await pluginToolRendererHost.waitUntilSettled(signal);
 		if (webContents.isDestroyed()) {
 			pluginLog.warn("[plugin-system-prompt] invocation skipped: renderer destroyed", {
 				pluginId: request.pluginId,

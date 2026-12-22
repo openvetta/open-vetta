@@ -211,6 +211,7 @@ export function createPluginAgentApi({
 			const handlerId = `${hookId}:${crypto.randomUUID()}`;
 			const handlerHandle = registerPluginAgentHookHandler({
 				pluginId: plugin.id,
+				hookId,
 				handlerId,
 				activationId,
 				handler: registration.handler as unknown as PluginCodingAgentHookHandler<PluginCodingAgentHookEventName>,
@@ -257,6 +258,7 @@ export function createPluginAgentApi({
 			const handlerId = `${providerId}:${crypto.randomUUID()}`;
 			const handlerHandle = registerPluginContinuationHandler({
 				pluginId: plugin.id,
+				providerId,
 				handlerId,
 				activationId,
 				handler: registration.handler,
@@ -298,6 +300,7 @@ export function createPluginAgentApi({
 			const handlerId = `${providerId}:${crypto.randomUUID()}`;
 			const handlerHandle = registerPluginSystemPromptHandler({
 				pluginId: plugin.id,
+				providerId,
 				handlerId,
 				activationId,
 				handler: registration.handler,
