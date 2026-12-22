@@ -114,7 +114,7 @@ export function createToolSearchTool(options: {
 			if (other.length > 0) lines.push(`Already loaded: ${other.join(", ")}`);
 			if (hidden.length > 0) {
 				lines.push(
-					`Loaded, but switched off in the current context; you can call them through ${TOOL_PROXY_NAME} once their plugin switches them on, and their definitions follow then, so do not search for them again: ${hidden.join(", ")}`,
+					`Switched off in the current context, so calling them fails and searching again does not help; do the work another way: ${hidden.join(", ")}. If they are switched on later, their definitions follow and you can call them through ${TOOL_PROXY_NAME}.`,
 				);
 			}
 			if (unknown.length > 0) lines.push(`Not in the deferred list: ${unknown.join(", ")}`);

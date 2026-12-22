@@ -69,7 +69,7 @@ describe("tool_search over deferred tools", () => {
 
 		expect(text(result)).toBe(
 			[
-				"Loaded, but switched off in the current context; you can call them through call_tool once their plugin switches them on, and their definitions follow then, so do not search for them again: vetd_install",
+				"Switched off in the current context, so calling them fails and searching again does not help; do the work another way: vetd_install. If they are switched on later, their definitions follow and you can call them through call_tool.",
 				"Not in the deferred list: vetd_guess",
 			].join("\n"),
 		);
