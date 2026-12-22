@@ -3,9 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 class FakeWebContents extends EventEmitter {
 	readonly session = {};
-	readonly forcefullyCrashRenderer = vi.fn(() => {
+	rendererAlive = true;
+	forcefullyCrashRenderer = (): void => {
+		this.rendererAlive = false;
 		this.emit("render-process-gone");
-	});
+	};
 	isDestroyed = () => false;
 	getURL = () => "app://main";
 	setWindowOpenHandler = vi.fn();
@@ -85,7 +87,7 @@ describe("hidden main window renderer", () => {
 
 		manager.showMainWindow();
 
-		expect(win.webContents.forcefullyCrashRenderer).not.toHaveBeenCalled();
+		expect(win.webContents.rendererAlive).toBe(true);
 		expect(win.loads).toBe(0);
 		expect(win.opacity).toBe(1);
 	});
@@ -94,7 +96,7 @@ describe("hidden main window renderer", () => {
 		const { manager, win } = await openWindow();
 		win.hide();
 		vi.advanceTimersByTime(manager.RENDERER_SUSPEND_DELAY_MS);
-		expect(win.webContents.forcefullyCrashRenderer).toHaveBeenCalledOnce();
+		expect(win.webContents.rendererAlive).toBe(false);
 
 		manager.showMainWindow();
 		expect(win.loads).toBe(1);
