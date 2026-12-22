@@ -59,8 +59,11 @@ describe("swarm labels", () => {
 		expect(labels.blockedConflict(1)).toBe("Sync conflict · 1 file");
 		expect(labels.blockedConflict(2)).toBe("Sync conflict · 2 files");
 		expect(labels.newPosts(1)).toBe("1 new post");
-		expect(labels.system({ kind: "landed", worker: "parser", files: 3, verified: false })).toBe(
-			"Queen landed @parser's changes · 3 files · not verified",
+		expect(labels.system({ kind: "landed", worker: "parser", files: 3, verdict: "none" })).toBe(
+			"Queen landed @parser's changes · 3 files",
+		);
+		expect(labels.system({ kind: "landed", worker: "parser", files: 3, verdict: "outdated" })).toBe(
+			"Queen landed @parser's changes · 3 files · changed since verified",
 		);
 		expect(labels.system({ kind: "directive", worker: "api", excerpt: "keep the old column" })).toBe(
 			"You messaged @api directly: keep the old column",

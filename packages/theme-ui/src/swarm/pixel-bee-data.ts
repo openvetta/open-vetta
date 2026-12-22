@@ -43,6 +43,9 @@ export function swarmWorkerColor(dispatchIndex: number): string {
 	return palette[((dispatchIndex % palette.length) + palette.length) % palette.length] ?? palette[0]!;
 }
 
+/** The pixel bees' outline, for marks drawn on top of a bee's colour. */
+export const SWARM_INK = "#1B1720";
+
 /** A bee's colour as text: mixed towards the foreground, so the light yellows and limes stay readable on white. */
 export const beeTextColor = (color: string): string => `color-mix(in oklab, ${color} 72%, var(--foreground))`;
 

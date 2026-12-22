@@ -1,7 +1,13 @@
 import type { SwarmSessionState } from "@shared/store/swarm-atoms";
 import type { CodingAgentSwarmMemberView, CodingAgentSwarmView } from "@vetta/coding-agent/session-extensions";
 import type { Post, VisibleState } from "@vetta/runtime-swarm";
-import type { SwarmPostView, SwarmViewModel, SwarmWorkerStatus, SwarmWorkerView } from "@vetta-org/theme-ui/swarm";
+import type {
+	SwarmLandingVerdict,
+	SwarmPostView,
+	SwarmViewModel,
+	SwarmWorkerStatus,
+	SwarmWorkerView,
+} from "@vetta-org/theme-ui/swarm";
 import { swarmWorkerBrief } from "./swarm-timeline";
 
 /** What the mapping needs from outside: the clock for waiting times and how to name a browser profile. */
@@ -65,6 +71,14 @@ export function swarmWorkerView(member: CodingAgentSwarmMemberView, context: Swa
  * One board post as the board shows it. Reminders the kernel writes only for the coordinator
  * (everyone idle, a command running long) are not among the system posts the board shows.
  */
+/** No verifier is the usual case and says nothing bad, so it stays apart from a verdict the changes outran. */
+export function swarmLandingVerdict(landing: {
+	readonly verified: boolean;
+	readonly verdictOutdated: boolean;
+}): SwarmLandingVerdict {
+	return landing.verified ? "verified" : landing.verdictOutdated ? "outdated" : "none";
+}
+
 export function swarmPostView(post: Post): SwarmPostView | null {
 	switch (post.source) {
 		case "model":
@@ -95,7 +109,7 @@ export function swarmPostView(post: Post): SwarmPostView | null {
 							kind: "landed",
 							worker: notice.member,
 							files: notice.files.length,
-							verified: notice.verified,
+							verdict: swarmLandingVerdict(notice),
 						},
 					};
 				case "discarded":

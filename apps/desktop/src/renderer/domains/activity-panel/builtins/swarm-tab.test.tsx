@@ -3,7 +3,7 @@ import { modelPost, swarmMember, swarmView } from "@domains/swarm/swarm-fixtures
 import { swarmEndRequestAtom } from "@domains/swarm/swarm-actions";
 import { swarmPanelModeAtom } from "@domains/swarm/swarm-hooks";
 import { swarmWorkerStageAtom } from "@domains/swarm/swarm-worker-target";
-import { activityPanelOpenAtom } from "@shared/store/atoms";
+import { activityPanelOpenAtom, filePreviewAtom, filePreviewContextReadonlyAtom } from "@shared/store/atoms";
 import { EMPTY_SWARM_SESSION, swarmSessionAtom } from "@shared/store/swarm-atoms";
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import type { CodingAgentEarlierSwarmRecord, CodingAgentSwarmView } from "@vetta/coding-agent/session-extensions";
@@ -66,7 +66,7 @@ const RUNNING = swarmView({
 		swarmMember("ui", { colorIndex: 1, state: { kind: "idle" } }),
 	],
 	landings: [
-		{ kind: "landed", id: "l1", rev: 1, member: "api", files: ["a.ts"], verified: false, at: 2, status: "applied" },
+		{ kind: "landed", id: "l1", rev: 1, member: "api", files: ["a.ts"], verified: false, verdictOutdated: false, at: 2, status: "applied" },
 		{ kind: "discarded", id: "l2", rev: 1, member: "ui", snapshotRef: "snap", at: 3, status: "discarded" },
 	] as unknown as CodingAgentSwarmView["landings"],
 });
@@ -105,6 +105,7 @@ describe("activity panel swarm tab", () => {
 		Object.assign(window, { vetta: { session: { swarm } } });
 		store.set(activityPanelOpenAtom, true);
 		store.set(swarmEndRequestAtom, null);
+		store.set(filePreviewAtom, null);
 		store.set(swarmWorkerStageAtom, null);
 		showSwarm(null);
 	});
@@ -142,7 +143,7 @@ describe("activity panel swarm tab", () => {
 		expect(screen.getByText("Ship avatars")).toBeTruthy();
 		expect(screen.getByText("Build the API")).toBeTruthy();
 		expect(screen.queryByText("start on the API")).toBeNull();
-		fireEvent.click(document.querySelector('[data-worker="api"]') as HTMLElement);
+		fireEvent.click(document.querySelector('[data-member="api"]') as HTMLElement);
 		expect(screen.getByText("start on the API")).toBeTruthy();
 		expect(screen.queryByText("Ship avatars")).toBeNull();
 	});
@@ -168,7 +169,7 @@ describe("activity panel swarm tab", () => {
 	it("opens a worker on the stage instead of leaving for the session page", async () => {
 		showSwarm(RUNNING);
 		await renderPanel();
-		fireEvent.click(document.querySelector('[data-worker="api"]') as HTMLElement);
+		fireEvent.click(document.querySelector('[data-member="api"]') as HTMLElement);
 		fireEvent.click(screen.getByRole("button", { name: "overview.openRecord" }));
 		expect(store.get(swarmWorkerStageAtom)).toEqual({ sessionId: "runtime-1", worker: "api" });
 		expect(navigate.mock.calls).toEqual([]);
@@ -184,8 +185,8 @@ describe("activity panel swarm tab", () => {
 		showSwarm({ ...ENDED, earlierSwarms: [{ swarmId: "swarm-0", startedAt: 1, endedAt: 5 }] });
 		await renderPanel();
 		await pickSwarm("switcher.earlier");
-		await waitFor(() => expect(document.querySelector('[data-worker="old-bee"]')).not.toBeNull());
-		fireEvent.click(document.querySelector('[data-worker="old-bee"]') as HTMLElement);
+		await waitFor(() => expect(document.querySelector('[data-member="old-bee"]')).not.toBeNull());
+		fireEvent.click(document.querySelector('[data-member="old-bee"]') as HTMLElement);
 		fireEvent.click(screen.getByRole("button", { name: "overview.openRecord" }));
 		expect(store.get(swarmWorkerStageAtom)?.worker).toBe("old-bee");
 		expect(store.get(swarmWorkerStageAtom)?.snapshot?.view?.swarmId).toBe("swarm-0");
@@ -203,12 +204,51 @@ describe("activity panel swarm tab", () => {
 	it("undoes a landing and restores a discard from the landing log", async () => {
 		showSwarm(RUNNING);
 		await renderPanel();
-		fireEvent.click(screen.getByRole("button", { name: /landingLog.title/ }));
-		expect(screen.getByText("landingLog.unverified")).toBeTruthy();
+		fireEvent.click(screen.getByRole("button", { name: "view.landings" }));
+		// Nobody verified it: the log names the files and raises no warning.
+		expect(screen.getByText("a.ts")).toBeTruthy();
+		expect(document.querySelector("[data-verdict]")).toBeNull();
 		fireEvent.click(screen.getByRole("button", { name: "landingLog.undo" }));
 		await waitFor(() => expect(swarm.undoLanding.mock.calls).toEqual([["runtime-1", "l1"]]));
 		fireEvent.click(screen.getByRole("button", { name: "landingLog.restore" }));
 		await waitFor(() => expect(swarm.restoreDiscard.mock.calls).toEqual([["runtime-1", "l2"]]));
+	});
+
+	it("opens a landed file from the coordinator's directory, with the landing's other files beside it", async () => {
+		showSwarm({
+			...RUNNING,
+			landings: [{ ...RUNNING.landings[0], files: ["src/a.ts", "b.ts"] }] as CodingAgentSwarmView["landings"],
+		});
+		await renderPanel();
+		fireEvent.click(screen.getByRole("button", { name: "view.landings" }));
+		fireEvent.click(screen.getByRole("button", { name: "b.ts" }));
+		expect(store.get(filePreviewContextReadonlyAtom)).toEqual({
+			items: [
+				{ name: "a.ts", path: "/project/src/a.ts" },
+				{ name: "b.ts", path: "/project/b.ts" },
+			],
+			index: 1,
+		});
+	});
+
+	it("names a verdict only when a verifier gave one, and offers no landings view before anything landed", async () => {
+		const landed = RUNNING.landings[0]!;
+		showSwarm({
+			...RUNNING,
+			landings: [
+				{ ...landed, id: "ok", verified: true },
+				{ ...landed, id: "late", verdictOutdated: true },
+			] as CodingAgentSwarmView["landings"],
+		});
+		const first = await renderPanel();
+		fireEvent.click(screen.getByRole("button", { name: "view.landings" }));
+		const verdict = (id: string) =>
+			document.querySelector(`[data-landing="${id}"] [data-verdict]`)?.getAttribute("data-verdict");
+		expect([verdict("ok"), verdict("late")]).toEqual(["verified", "outdated"]);
+		first.unmount();
+		showSwarm({ ...RUNNING, landings: [] });
+		await renderPanel();
+		expect(screen.queryByRole("button", { name: "view.landings" })).toBeNull();
 	});
 
 	it("reviews an ended swarm read-only: overview, board, spend and landing log stay, the actions go", async () => {
@@ -221,10 +261,11 @@ describe("activity panel swarm tab", () => {
 		expect(document.querySelector("[data-swarm-summary]")?.textContent).toContain("$0.42");
 		expect(screen.queryByRole("button", { name: "endSwarm" })).toBeNull();
 		// Every worker is listed, retired, without opening the group first.
-		expect(document.querySelector('[data-worker="api"]')?.getAttribute("data-state")).toBe("retired");
-		expect(document.querySelector('[data-worker="ui"]')?.getAttribute("data-state")).toBe("retired");
-		// The landing log is open and has no undo or restore.
-		expect(screen.getByText("landingLog.unverified")).toBeTruthy();
+		expect(document.querySelector('[data-member="api"]')?.getAttribute("data-state")).toBe("retired");
+		expect(document.querySelector('[data-member="ui"]')?.getAttribute("data-state")).toBe("retired");
+		// The landing log has no undo or restore.
+		fireEvent.click(screen.getByRole("button", { name: "view.landings" }));
+		expect(screen.getByText("a.ts")).toBeTruthy();
 		expect(screen.queryByRole("button", { name: "landingLog.undo" })).toBeNull();
 		expect(screen.queryByRole("button", { name: "landingLog.restore" })).toBeNull();
 	});
@@ -239,14 +280,14 @@ describe("activity panel swarm tab", () => {
 		swarm.readEarlier.mockResolvedValueOnce({ view: earlier, posts: [] });
 		showSwarm({ ...ENDED, earlierSwarms: [{ swarmId: "swarm-0", startedAt: 1, endedAt: 5 }] });
 		await renderPanel();
-		expect(document.querySelector('[data-worker="old-bee"]')).toBeNull();
+		expect(document.querySelector('[data-member="old-bee"]')).toBeNull();
 
 		await pickSwarm("switcher.earlier");
-		await waitFor(() => expect(document.querySelector('[data-worker="old-bee"]')).not.toBeNull());
-		expect(document.querySelector('[data-worker="api"]')).toBeNull();
+		await waitFor(() => expect(document.querySelector('[data-member="old-bee"]')).not.toBeNull());
+		expect(document.querySelector('[data-member="api"]')).toBeNull();
 
 		await pickSwarm("switcher.latest");
-		await waitFor(() => expect(document.querySelector('[data-worker="api"]')).not.toBeNull());
+		await waitFor(() => expect(document.querySelector('[data-member="api"]')).not.toBeNull());
 	});
 
 	it("offers no switcher while the session has run only one swarm", async () => {

@@ -121,7 +121,7 @@ describe("SwarmPanelView", () => {
 	it("shares one summary line between its views and switches between them", () => {
 		const modes = renderPanel();
 		expect(host.querySelector("[data-swarm-summary]")?.textContent).toBe("6 workers · 3 busy · $1.27");
-		expect(host.querySelector("[data-worker]")).not.toBeNull();
+		expect(host.querySelector("[data-swarm-overview]")).not.toBeNull();
 		act(() => [...host.querySelectorAll("button")].find((b) => b.textContent === "Hive")!.click());
 		expect(modes).toEqual(["hive"]);
 		renderPanel({ mode: "hive" });

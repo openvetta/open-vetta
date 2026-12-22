@@ -18,6 +18,7 @@ export const TEST_SWARM_LABELS: SwarmLabels = {
 	viewOverview: "Overview",
 	viewBoard: "Board",
 	viewHive: "Hive",
+	viewLandings: "Landings",
 	summary: (workers, busy, cost) => `${workers} workers · ${busy} busy · ${cost}`,
 	summaryPaused: (workers) => `Paused · ${workers} workers · all changes kept`,
 	summaryEnded: (workers, cost) => `Ended · ${workers} workers · ${cost}`,
@@ -44,7 +45,7 @@ export const TEST_SWARM_LABELS: SwarmLabels = {
 	system: (event) => {
 		switch (event.kind) {
 			case "landed":
-				return `Landed @${event.worker} · ${event.files} files${event.verified ? " · verified" : ""}`;
+				return `Landed @${event.worker} · ${event.files} files${event.verdict === "none" ? "" : ` · ${event.verdict}`}`;
 			case "discarded":
 				return `Discarded @${event.worker}'s changes`;
 			case "retired":

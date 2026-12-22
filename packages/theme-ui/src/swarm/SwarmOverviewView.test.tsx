@@ -49,8 +49,8 @@ function render(model: SwarmViewModel, selectedId: string | null = null): void {
 	);
 }
 
-const rows = () => [...host.querySelectorAll<HTMLElement>("[data-worker]")];
-const rowNames = () => rows().map((row) => row.dataset.worker);
+const rows = () => [...host.querySelectorAll<HTMLElement>("[data-member-strip] [data-member]:not([data-member=coordinator])")];
+const rowNames = () => rows().map((row) => row.dataset.member);
 
 describe("SwarmOverviewView team", () => {
 	const members = () => [...host.querySelectorAll<HTMLElement>("[data-member-strip] button")];
@@ -69,23 +69,18 @@ describe("SwarmOverviewView team", () => {
 		expect(rowNames()).toEqual(["frontend", "api", "parser", "docs", "verifier", "migrate", "scout"]);
 	});
 
-	it("shows each member's state under its name and the detail in its description", () => {
+	it("tells each worker's state and detail in its description, and keeps a retired one in the row", () => {
 		render(prototypeSwarm());
-		expect(members()[0]?.querySelector("[data-status-text]")?.textContent).toBe("Standing by");
-		const api = rows().find((row) => row.dataset.worker === "api")!;
-		expect(api.querySelector("[data-status-text]")?.textContent).toBe("Waiting");
-		expect(api.querySelector("[role=img]")?.getAttribute("aria-label")).toBe("@api, Waiting: claude -p · 12 min");
-		const migrate = rows().find((row) => row.dataset.worker === "migrate")!;
-		expect(migrate.getAttribute("title")).toBe("@migrate, Blocked: Sync conflict · 2 files");
-		expect(rows().find((row) => row.dataset.worker === "scout")?.dataset.state).toBe("retired");
+		const describe = (id: string) => rows().find((row) => row.dataset.member === id)?.title;
+		expect(describe("api")).toBe("@api, Waiting: claude -p · 12 min");
+		expect(describe("migrate")).toBe("@migrate, Blocked: Sync conflict · 2 files");
+		expect(rows().find((row) => row.dataset.member === "scout")?.dataset.state).toBe("retired");
 	});
 
-	it("shows every live member as paused while the swarm is paused", () => {
+	it("shows every live worker as paused while the swarm is paused", () => {
 		render(prototypeSwarm({ paused: true }));
-		expect(members()[0]?.dataset.state).toBe("paused");
-		for (const row of rows().filter((row) => row.dataset.worker !== "scout")) {
+		for (const row of rows().filter((row) => row.dataset.member !== "scout")) {
 			expect(row.dataset.state).toBe("paused");
-			expect(row.querySelector("[data-status-text]")?.textContent).toBe("Paused");
 			expect(row.querySelector("[data-badge]")?.getAttribute("data-badge")).toBe("paused");
 		}
 	});
@@ -109,8 +104,11 @@ describe("SwarmOverviewView team", () => {
 	});
 });
 
+const progress = () =>
+	[...host.querySelectorAll<HTMLElement>("[data-task-progress]")].map((count) => count.dataset.taskProgress);
 const tasks = () =>
-	[...host.querySelectorAll<HTMLElement>("[data-task]")].map((task) => [task.textContent, task.dataset.taskStatus]);
+	[...host.querySelectorAll<HTMLElement>("[data-task]")].map((task) => [
+		[...task.querySelectorAll("span")].map((span) => span.textContent).join(""), task.dataset.taskStatus]);
 
 /** The prototype swarm with what the queen told api and the todo list api keeps. */
 function withApi(patch: Partial<SwarmViewModel["workers"][number]>): SwarmViewModel {
@@ -122,7 +120,7 @@ describe("SwarmOverviewView goal and tasks", () => {
 	it("shows the swarm's goal and every task with its owner, counting cancelled ones out", () => {
 		render(prototypeSwarm());
 		expect(host.querySelector("[data-swarm-goal]")?.textContent).toBe("Move the avatar field to the new API");
-		expect(host.textContent).toContain("1 of 3 done");
+		expect(progress()).toEqual(["1/3"]);
 		expect(tasks()).toEqual([
 			["Switch the settings page@frontend", "in_progress"],
 			["Add the endpoint@api", "done"],
@@ -134,7 +132,7 @@ describe("SwarmOverviewView goal and tasks", () => {
 	it("picks a worker from the team row or from its task", () => {
 		onSelectMember.mockClear();
 		render(prototypeSwarm());
-		act(() => host.querySelector<HTMLButtonElement>('[data-worker="api"]')!.click());
+		act(() => host.querySelector<HTMLButtonElement>('[data-member="api"]')!.click());
 		act(() => host.querySelector<HTMLButtonElement>('[data-task="3"] button')!.click());
 		expect(onSelectMember.mock.calls).toEqual([["api"], ["docs"]]);
 	});
@@ -152,7 +150,7 @@ describe("SwarmOverviewView goal and tasks", () => {
 			}),
 			"api",
 		);
-		expect(host.querySelector('[data-worker="api"]')?.getAttribute("aria-pressed")).toBe("true");
+		expect(host.querySelector('[data-member="api"]')?.getAttribute("aria-pressed")).toBe("true");
 		expect(host.querySelector("[data-swarm-goal]")?.textContent).toBe("Own the endpoint");
 		expect(host.querySelector("[data-post-body]")?.textContent).toBe("Add `PATCH /avatar`.");
 		expect(tasks()).toEqual([
@@ -160,7 +158,7 @@ describe("SwarmOverviewView goal and tasks", () => {
 			["Read the schema", "done"],
 			["Write the handler", "in_progress"],
 		]);
-		expect(host.textContent).toContain("1 of 2 done");
+		expect(progress()).toEqual(["1/1", "1/2"]);
 		act(() => host.querySelector<HTMLButtonElement>("[data-open-record]")!.click());
 		expect(onOpenWorker.mock.calls).toEqual([["api"]]);
 	});
@@ -170,7 +168,7 @@ describe("SwarmOverviewView goal and tasks", () => {
 		expect(host.textContent).toContain("No goal recorded");
 		expect(host.textContent).toContain("No tasks planned");
 		render({ ...withApi({ todo: { done: 2, total: 5 }, todos: [] }), tasks: [] }, "api");
-		expect(host.textContent).toContain("2 of 5 done");
+		expect(progress()).toEqual(["2/5"]);
 	});
 
 	it("falls back to the whole swarm when the picked member is not in it", () => {

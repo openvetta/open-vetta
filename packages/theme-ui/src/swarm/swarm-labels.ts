@@ -18,6 +18,7 @@ export interface SwarmLabels {
 	readonly viewOverview: string;
 	readonly viewBoard: string;
 	readonly viewHive: string;
+	readonly viewLandings: string;
 	/** 「N 个工蜂 · M 个在忙 · $1.27」 */
 	readonly summary: (workers: number, busy: number, cost: string) => string;
 	/** 「已暂停 · N 个工蜂 · 改动都还在」 */

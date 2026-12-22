@@ -40,9 +40,12 @@
 	margin-bottom: 0;
 }
 .swarm-markdown--folded {
-	max-height: calc(6 * 1.6em);
+	/* Clamps across the blocks inside; the height catches what the clamp does not count, such as a code block. */
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 6;
+	max-height: calc(8 * 1.6em);
 	overflow: hidden;
-	mask-image: linear-gradient(to bottom, #000 60%, transparent);
 }
 
 /* The comb fades out towards every edge of the pane: solid round the queen, gone at the borders. Static, so

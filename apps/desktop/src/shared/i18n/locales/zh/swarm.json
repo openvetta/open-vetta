@@ -21,7 +21,8 @@
 	"view": {
 		"overview": "概览",
 		"board": "留言板",
-		"hive": "蜂巢图"
+		"hive": "蜂巢图",
+		"landings": "落地记录"
 	},
 	"overview": {
 		"all": "全部",
@@ -62,8 +63,9 @@
 	"todo": "待办 {{done}}/{{total}}",
 	"unlanded_other": "{{count}} 个文件未落地",
 	"system": {
+		"landed_other": "蜂后落地了 @{{worker}} 的改动 · {{count}} 个文件",
 		"landedVerified_other": "蜂后落地了 @{{worker}} 的改动 · {{count}} 个文件 · 已核实",
-		"landedUnverified_other": "蜂后落地了 @{{worker}} 的改动 · {{count}} 个文件 · 未核实",
+		"landedOutdated_other": "蜂后落地了 @{{worker}} 的改动 · {{count}} 个文件 · 核实后有改动",
 		"discarded": "@{{worker}} 的改动已丢弃，可在落地记录中恢复",
 		"retired": "@{{worker}} 已退役",
 		"conflict_other": "@{{worker}} 同步冲突 · {{count}} 个文件",
@@ -170,15 +172,15 @@
 		"directMessageFailed": "没能发给 @{{worker}}"
 	},
 	"landingLog": {
-		"title_other": "落地记录 {{count}}",
 		"files_other": "{{count}} 个文件",
 		"verified": "已核实",
-		"unverified": "未核实",
 		"discarded": "改动已丢弃",
 		"undo": "撤销",
 		"restore": "恢复",
 		"undone": "已撤销",
-		"restored": "已恢复"
+		"restored": "已恢复",
+		"outdated": "核实后有改动",
+		"moreFiles_other": "还有 {{count}} 个"
 	},
 	"direct": {
 		"empty": "写点要对 @{{worker}} 说的话再发送",

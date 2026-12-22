@@ -4,12 +4,14 @@ export type { PixelBeeProps } from "./PixelBee";
 export { PIXEL_BEE_BADGE_MIN_SIZE, PixelBee } from "./PixelBee";
 export type { BeeGlyph, BeeKind, BeeLayer, BeeSprite, PixelSpan } from "./pixel-bee-data";
 export {
+	beeTextColor,
 	PIXEL_BEE_DATA,
 	SWARM_COORDINATOR_COLOR,
 	SWARM_PALETTE,
 	SWARM_RETIRED_COLOR,
 	swarmWorkerColor,
 } from "./pixel-bee-data";
+export { SwarmBeeTile } from "./SwarmBeeTile";
 export type { SwarmBoardViewProps } from "./SwarmBoardView";
 export { SwarmBoardView } from "./SwarmBoardView";
 export type { SwarmHiveViewProps } from "./SwarmHiveView";
@@ -48,6 +50,7 @@ export type {
 	SwarmCallout,
 	SwarmCoordinatorState,
 	SwarmCounts,
+	SwarmLandingVerdict,
 	SwarmMemberId,
 	SwarmPostIntent,
 	SwarmPostView,

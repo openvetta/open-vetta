@@ -1,10 +1,12 @@
-import { useActivityRuntimeIds } from "@domains/activity-panel/registry/context";
+import { useActivityPanelCwd, useActivityRuntimeIds } from "@domains/activity-panel/registry/context";
 import { useActivityTabActivation } from "@domains/activity-panel/registry/activation-context";
-import { activityPanelOpenAtom } from "@shared/store/atoms";
+import { resolveLocalFilePath } from "@shared/lib/resolve-local-file-path";
+import { pathBasename } from "@shared/lib/utils";
+import { activityPanelOpenAtom, filePreviewAtom } from "@shared/store/atoms";
 import { useSwarmSession } from "@shared/store/swarm-atoms";
 import { SWARM_COORDINATOR_ID, SwarmPanelView } from "@vetta-org/theme-ui/swarm";
-import { useAtom, useAtomValue } from "jotai";
-import { Fragment, useCallback, useEffect, useState } from "react";
+import { useAtom, useAtomValue, useSetAtom } from "jotai";
+import { useCallback, useEffect, useState } from "react";
 import { useSwarmActions } from "../swarm-actions";
 import {
 	swarmPanelModeAtom,
@@ -25,8 +27,8 @@ import { SwarmSwitcher } from "./SwarmSwitcher";
 const PANEL_SURFACE = "[&_.swarm-surface]:[--swarm-surface:var(--panel)]";
 
 /**
- * The activity panel's swarm tab: overview, board or hive, the landing log, and the end action. A swarm that has
- * ended stays here for review, read-only; an earlier swarm of the session can be picked from the switcher.
+ * The activity panel's swarm tab: overview, board, hive or landings, and the end action. A swarm that has ended
+ * stays here for review, read-only; an earlier swarm of the session can be picked from the switcher.
  */
 export function SwarmTabPanel(): JSX.Element | null {
 	const sessionId = useSwarmSessionId(useActivityRuntimeIds());
@@ -56,6 +58,19 @@ export function SwarmTabPanel(): JSX.Element | null {
 		[openWorker],
 	);
 
+	const cwd = useActivityPanelCwd();
+	const setFilePreview = useSetAtom(filePreviewAtom);
+	// Over the panel rather than in its file tab, so the reader comes back to the log. Landed paths are
+	// relative to the coordinator's directory.
+	const openFile = useCallback(
+		(files: readonly string[], index: number) =>
+			setFilePreview({
+				items: files.map((file) => ({ name: pathBasename(file), path: resolveLocalFilePath(file, cwd) })),
+				index,
+			}),
+		[cwd, setFilePreview],
+	);
+
 	if (!latest.view || !model) return null;
 	const shown = state?.view;
 	const readOnly = pickedId !== null || latest.view.phase.kind === "ended";
@@ -63,8 +78,8 @@ export function SwarmTabPanel(): JSX.Element | null {
 	return (
 		<div className={`flex min-h-0 flex-1 flex-col ${PANEL_SURFACE}`} data-swarm-panel>
 			{state && shown ? (
-				<Fragment key={shown.swarmId}>
 					<SwarmPanelView
+						key={shown.swarmId}
 						model={model}
 						labels={labels}
 						mode={mode}
@@ -74,6 +89,19 @@ export function SwarmTabPanel(): JSX.Element | null {
 						onOpenMember={openMember}
 						onEndSwarm={readOnly || ending || actions.busy ? undefined : () => void actions.end()}
 						motionPaused={!tabActive || !panelOpen || !windowActive}
+						landings={
+							shown.landings.length > 0 ? (
+								<SwarmLandingLog
+									landings={shown.landings}
+									colorIndexes={new Map(shown.members.map((member) => [member.name, member.colorIndex]))}
+									onOpenFile={openFile}
+									readOnly={readOnly}
+									busy={actions.busy}
+									onUndo={(landingId) => void actions.undoLanding(landingId)}
+									onRestore={(landingId) => void actions.restoreDiscard(landingId)}
+								/>
+							) : undefined
+						}
 						switcher={
 							<SwarmSwitcher
 								latestId={latest.view.swarmId}
@@ -84,14 +112,6 @@ export function SwarmTabPanel(): JSX.Element | null {
 							/>
 						}
 					/>
-					<SwarmLandingLog
-						landings={shown.landings}
-						readOnly={readOnly}
-						busy={actions.busy}
-						onUndo={(landingId) => void actions.undoLanding(landingId)}
-						onRestore={(landingId) => void actions.restoreDiscard(landingId)}
-					/>
-				</Fragment>
 			) : null}
 		</div>
 	);

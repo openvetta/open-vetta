@@ -84,7 +84,7 @@ export interface SwarmWorkerView {
 export type SwarmPostIntent = "question" | "reply" | "inform";
 
 export type SwarmSystemEvent =
-	| { readonly kind: "landed"; readonly worker: string; readonly files: number; readonly verified: boolean }
+	| { readonly kind: "landed"; readonly worker: string; readonly files: number; readonly verdict: SwarmLandingVerdict }
 	| { readonly kind: "discarded"; readonly worker: string }
 	| { readonly kind: "retired"; readonly worker: string }
 	| { readonly kind: "conflict"; readonly worker: string; readonly files: number }
@@ -180,6 +180,9 @@ export function swarmTaskProgress(tasks: readonly { readonly status: SwarmTaskSt
 	const counted = tasks.filter((task) => task.status !== "cancelled");
 	return { done: counted.filter((task) => task.status === "done").length, total: counted.length };
 }
+
+/** What a verifier said about landed changes: nothing, that they hold, or something about an older version of them. */
+export type SwarmLandingVerdict = "none" | "verified" | "outdated";
 
 export interface SwarmCounts {
 	/** Workers that have not retired. */

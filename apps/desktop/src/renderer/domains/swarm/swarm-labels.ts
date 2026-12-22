@@ -12,6 +12,12 @@ import { useTranslation } from "react-i18next";
 
 type SwarmT = TFunction<"swarm">;
 
+const LANDED_KEY = {
+	none: "system.landed",
+	verified: "system.landedVerified",
+	outdated: "system.landedOutdated",
+} as const;
+
 /** Every string the swarm views show, from the `swarm` namespace. */
 export function createSwarmLabels(t: SwarmT): SwarmLabels {
 	return {
@@ -34,6 +40,7 @@ export function createSwarmLabels(t: SwarmT): SwarmLabels {
 		viewOverview: t("view.overview"),
 		viewBoard: t("view.board"),
 		viewHive: t("view.hive"),
+		viewLandings: t("view.landings"),
 		summary: (workers, busy, cost) => t("summary.active", { workers, busy, cost }),
 		summaryPaused: (workers) => t("summary.paused", { workers }),
 		summaryEnded: (workers, cost) => t("summary.ended", { workers, cost }),
@@ -65,9 +72,7 @@ export function createSwarmLabels(t: SwarmT): SwarmLabels {
 		system: (event) => {
 			switch (event.kind) {
 				case "landed":
-					return event.verified
-						? t("system.landedVerified", { worker: event.worker, count: event.files })
-						: t("system.landedUnverified", { worker: event.worker, count: event.files });
+					return t(LANDED_KEY[event.verdict], { worker: event.worker, count: event.files });
 				case "discarded":
 					return t("system.discarded", { worker: event.worker });
 				case "retired":

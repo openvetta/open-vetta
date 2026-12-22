@@ -14,7 +14,7 @@ function isLong(text: string): boolean {
 	return text.length > SWARM_POST_FOLD_LINES * 60;
 }
 
-/** What a member wrote, as Markdown by the host's renderer; a long one folds, fading out where it is cut. */
+/** What a member wrote, as Markdown by the host's renderer; a long one folds. */
 export function SwarmMarkdown({
 	text,
 	labels,

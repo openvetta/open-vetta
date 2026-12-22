@@ -1,17 +1,22 @@
 import { cn } from "@vetta-org/ui/utils";
 import { type JSX, type ReactNode, useState } from "react";
-import { ScrollFade } from "../shared/ScrollFade";
-import { beeTextColor, SWARM_COORDINATOR_COLOR, swarmWorkerColor } from "./pixel-bee-data";
+import { hexPath } from "./hive-geometry";
+import { PixelBee } from "./PixelBee";
+import { beeTextColor, SWARM_COORDINATOR_COLOR, SWARM_INK, swarmWorkerColor } from "./pixel-bee-data";
+import { SwarmBeeTile } from "./SwarmBeeTile";
 import { SwarmMarkdown } from "./SwarmMarkdown";
 import { SwarmMemberStrip } from "./SwarmMemberStrip";
+import { SwarmTaskCell } from "./SwarmTaskCell";
 import { memberDisplayName, type SwarmLabels, swarmStatusText } from "./swarm-labels";
 import {
 	SWARM_COORDINATOR_ID,
 	type SwarmMemberId,
 	type SwarmTaskStatus,
+	type SwarmTodoProgress,
 	type SwarmViewModel,
 	type SwarmWorkerView,
 	swarmTaskProgress,
+	visibleBeeState,
 } from "./swarm-view-model";
 
 export interface SwarmOverviewViewProps {
@@ -25,7 +30,7 @@ export interface SwarmOverviewViewProps {
 	readonly className?: string;
 }
 
-/** What the swarm is for and how far it is: the team along the top, then the goal and tasks of the one picked. */
+/** What the swarm is for and how far it is: the goal and tasks of the one picked, then the team to pick from. */
 export function SwarmOverviewView({
 	model,
 	labels,
@@ -35,27 +40,20 @@ export function SwarmOverviewView({
 	className,
 }: SwarmOverviewViewProps): JSX.Element {
 	const worker = model.workers.find((candidate) => candidate.id === selectedId) ?? null;
+	const shown = worker?.id ?? SWARM_COORDINATOR_ID;
 	return (
 		<div className={cn("swarm-surface flex min-h-0 flex-1 flex-col", className)}>
-			<SwarmMemberStrip
-				model={model}
-				labels={labels}
-				selectedId={worker?.id ?? SWARM_COORDINATOR_ID}
-				onSelect={onSelectMember}
-			/>
-			<ScrollFade
-				key={worker?.id ?? SWARM_COORDINATOR_ID}
-				edges="both"
-				fadeSize={20}
-				data-swarm-overview={worker?.id ?? SWARM_COORDINATOR_ID}
-				className="flex min-h-0 flex-1 flex-col gap-7 overflow-y-auto px-[18px] pt-3 pb-5"
+			<div
+				data-swarm-overview={shown}
+				className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-[18px] pt-3 pb-4"
 			>
 				{worker ? (
-					<WorkerOverview worker={worker} model={model} labels={labels} onOpenWorker={onOpenWorker} />
+					<WorkerOverview key={worker.id} worker={worker} model={model} labels={labels} onOpenWorker={onOpenWorker} />
 				) : (
 					<WholeSwarm model={model} labels={labels} onSelectMember={onSelectMember} />
 				)}
-			</ScrollFade>
+				<SwarmMemberStrip model={model} labels={labels} selectedId={shown} onSelect={onSelectMember} />
+			</div>
 		</div>
 	);
 }
@@ -72,15 +70,7 @@ function WholeSwarm({
 	const workersById = new Map(model.workers.map((worker) => [worker.id, worker]));
 	return (
 		<>
-			<Section title={labels.overview.goal}>
-				{model.goal ? (
-					<p data-swarm-goal className="text-[15px] leading-relaxed font-medium break-words text-foreground">
-						{model.goal}
-					</p>
-				) : (
-					<Muted>{labels.overview.noGoal}</Muted>
-				)}
-			</Section>
+			<SwarmGoal model={model} labels={labels} />
 			<TaskSection
 				title={labels.overview.tasks}
 				labels={labels}
@@ -113,43 +103,44 @@ function WorkerOverview({
 }): JSX.Element {
 	const [expanded, setExpanded] = useState(false);
 	const color = swarmWorkerColor(worker.dispatchIndex);
+	const state = visibleBeeState(worker, model.paused);
 	const status = swarmStatusText(worker, model.paused, labels);
 	const tasks = model.tasks.filter((task) => task.worker === worker.id);
 	return (
 		<>
-			<div className="flex items-baseline gap-2 text-[13px]">
-				<span className="min-w-0 truncate font-mono font-semibold" style={{ color: beeTextColor(color) }}>
-					{memberDisplayName(worker.name)}
-				</span>
-				<span className="min-w-0 flex-1 truncate text-[12px] text-muted-foreground">
-					{status.detail ? `${status.state} · ${status.detail}` : status.state}
-				</span>
+			<header className="flex items-center gap-3">
+				<SwarmBeeTile kind="worker" color={color} state={state === "retired" ? undefined : state} size={40} />
+				<div className="min-w-0 flex-1">
+					<div className="truncate text-[15px] leading-5 font-semibold" style={{ color: beeTextColor(color) }}>
+						{memberDisplayName(worker.name)}
+					</div>
+					<div className="truncate text-[12px] leading-[18px] text-muted-foreground">
+						{status.detail ? `${status.state} · ${status.detail}` : status.state}
+					</div>
+				</div>
 				<button
 					type="button"
 					data-open-record
 					onClick={() => onOpenWorker(worker.id)}
-					className="shrink-0 text-[12px] text-muted-foreground outline-none hover:text-foreground focus-visible:underline"
+					className="flex h-7 shrink-0 items-center rounded-lg bg-foreground/[0.06] px-2.5 text-[12px] text-foreground outline-none transition-colors hover:bg-foreground/[0.1] focus-visible:ring-2 focus-visible:ring-ring"
 				>
 					{labels.overview.openRecord}
 				</button>
-			</div>
-			<Section title={labels.overview.goal}>
-				{worker.title ? (
-					<p data-swarm-goal className="mb-2 text-[15px] leading-relaxed font-medium break-words text-foreground">
-						{worker.title}
-					</p>
-				) : null}
+			</header>
+			<section>
+				<Caption>{labels.overview.goal}</Caption>
+				{worker.title || !worker.brief ? <Goal text={worker.title} labels={labels} /> : null}
 				{worker.brief ? (
-					<SwarmMarkdown
-						text={worker.brief}
-						labels={labels}
-						expanded={expanded}
-						onToggle={() => setExpanded((current) => !current)}
-					/>
-				) : worker.title ? null : (
-					<Muted>{labels.overview.noGoal}</Muted>
-				)}
-			</Section>
+					<div className={cn("flex flex-col", worker.title && "mt-3")}>
+						<SwarmMarkdown
+							text={worker.brief}
+							labels={labels}
+							expanded={expanded}
+							onToggle={() => setExpanded((current) => !current)}
+						/>
+					</div>
+				) : null}
+			</section>
 			<TaskSection
 				title={labels.overview.tasks}
 				labels={labels}
@@ -169,29 +160,73 @@ function WorkerOverview({
 	);
 }
 
-function Section({
-	title,
-	aside,
-	children,
-}: {
-	readonly title: string;
-	readonly aside?: string;
-	readonly children: ReactNode;
-}): JSX.Element {
+/** Two rows of comb behind the queen, cut off by the corner. */
+const COMB = [0, 1, 2, 3].flatMap((column) =>
+	[0, 1, 2].map((row) => hexPath(20 + column * 36 + (row % 2) * 18, 18 + row * 31, 19, 3)),
+);
+
+/** What the whole swarm is for: the one loud block of the panel, in the queen's honey, with a cell per task. */
+function SwarmGoal({ model, labels }: { readonly model: SwarmViewModel; readonly labels: SwarmLabels }): JSX.Element {
+	if (!model.goal) {
+		return (
+			<section>
+				<Caption>{labels.overview.goal}</Caption>
+				<Goal text={null} labels={labels} />
+			</section>
+		);
+	}
+	const tasks = model.tasks.filter((task) => task.status !== "cancelled");
 	return (
-		<section className="flex min-w-0 flex-col">
-			<div className="mb-2 flex items-baseline justify-between gap-3">
-				<h3 className="text-[12px] font-medium text-muted-foreground">{title}</h3>
-				{aside ? <span className="text-[12px] text-foreground tabular-nums">{aside}</span> : null}
+		<section
+			className="relative shrink-0 overflow-hidden rounded-xl px-4 pt-3.5 pb-4"
+			style={{ background: SWARM_COORDINATOR_COLOR, color: SWARM_INK }}
+		>
+			<svg aria-hidden viewBox="0 0 150 100" className="absolute -right-4 -bottom-5 h-[100px] w-[150px]">
+				{COMB.map((d) => (
+					<path key={d} d={d} fill={SWARM_INK} fillOpacity={0.07} />
+				))}
+			</svg>
+			<h3 className="text-[12px] leading-4 font-medium opacity-70">{labels.overview.goal}</h3>
+			<p
+				data-swarm-goal
+				className="relative mt-1.5 text-[20px] leading-[1.35] font-bold tracking-[-0.01em] text-pretty break-words"
+			>
+				{model.goal}
+			</p>
+			<div className="relative mt-4 flex items-end justify-between gap-4">
+				<div aria-hidden className="flex min-w-0 flex-wrap gap-1">
+					{tasks.map((task) => (
+						<SwarmTaskCell
+							key={task.id}
+							status={task.status}
+							color={SWARM_INK}
+							tick={SWARM_COORDINATOR_COLOR}
+							className="size-[18px] opacity-90"
+						/>
+					))}
+				</div>
+				<PixelBee kind="queen" color={SWARM_COORDINATOR_COLOR} size={44} className="-my-1.5" />
 			</div>
-			{children}
 		</section>
 	);
 }
 
-const Muted = ({ children }: { readonly children: ReactNode }): JSX.Element => (
-	<p className="text-[13px] text-muted-foreground">{children}</p>
+const Caption = ({ children }: { readonly children: ReactNode }): JSX.Element => (
+	<h3 className="mb-2 text-[12px] leading-4 text-muted-foreground">{children}</h3>
 );
+
+function Goal({ text, labels }: { readonly text: string | null; readonly labels: SwarmLabels }): JSX.Element {
+	return text ? (
+		<p
+			data-swarm-goal
+			className="text-[15px] leading-[1.5] font-semibold tracking-[-0.01em] text-pretty break-words text-foreground"
+		>
+			{text}
+		</p>
+	) : (
+		<p className="text-[13px] text-muted-foreground">{labels.overview.noGoal}</p>
+	);
+}
 
 interface TaskItem {
 	readonly key: number;
@@ -203,7 +238,7 @@ interface TaskItem {
 	readonly onSelect?: () => void;
 }
 
-/** 「已完成 1 / 3」, a bar with one segment per task in its worker's colour, then the tasks. */
+/** The count, then the tasks: each one a cell of comb that its worker's honey fills. */
 function TaskSection({
 	title,
 	labels,
@@ -214,72 +249,54 @@ function TaskSection({
 	readonly title: string;
 	readonly labels: SwarmLabels;
 	readonly items: readonly TaskItem[];
-	readonly progress?: { readonly done: number; readonly total: number };
+	readonly progress?: SwarmTodoProgress;
 	readonly empty?: string;
 }): JSX.Element {
-	if (progress.total === 0 && items.length === 0) {
-		return (
-			<Section title={title}>
-				<Muted>{empty}</Muted>
-			</Section>
-		);
-	}
+	const none = progress.total === 0 && items.length === 0;
 	return (
-		<Section title={title} aside={labels.overview.done(progress.done, progress.total)}>
+		<section>
+			<div className="flex items-baseline justify-between gap-3">
+				<Caption>{title}</Caption>
+				{none ? null : (
+					<span
+						role="img"
+						aria-label={labels.overview.done(progress.done, progress.total)}
+						title={labels.overview.done(progress.done, progress.total)}
+						data-task-progress={`${progress.done}/${progress.total}`}
+						className="text-[13px] text-muted-foreground tabular-nums"
+					>
+						<b className="font-semibold text-foreground">{progress.done}</b> / {progress.total}
+					</span>
+				)}
+			</div>
+			{none ? <p className="text-[13px] text-muted-foreground">{empty}</p> : null}
 			{items.length > 0 ? (
-				<>
-					<div aria-hidden className="mb-2.5 flex gap-[3px]">
-						{items
-							.filter((item) => item.status !== "cancelled")
-							.map((item) => (
-								<i
-									key={item.key}
-									className="h-1 min-w-0 flex-1 bg-foreground/[0.08]"
-									style={
-										item.status === "done"
-											? { background: item.color }
-											: item.status === "in_progress"
-												? { background: `color-mix(in srgb, ${item.color} 35%, transparent)` }
-												: undefined
-									}
-								/>
-							))}
-					</div>
-					<ul className="-mx-2 flex flex-col">
-						{items.map((item) => (
-							<li key={item.key} data-task={item.key} data-task-status={item.status}>
-								<TaskRow item={item} labels={labels} />
-							</li>
-						))}
-					</ul>
-				</>
+				<ul className="-mx-2 flex flex-col">
+					{items.map((item) => (
+						<li key={item.key} data-task={item.key} data-task-status={item.status}>
+							<TaskRow item={item} labels={labels} />
+						</li>
+					))}
+				</ul>
 			) : null}
-		</Section>
+		</section>
 	);
 }
 
-const TASK_ICON: Readonly<Record<SwarmTaskStatus, string>> = {
-	pending: "icon-[solar--record-linear]",
-	in_progress: "icon-[solar--record-circle-linear]",
-	done: "icon-[solar--check-circle-bold]",
-	cancelled: "icon-[solar--minus-circle-linear]",
-};
-
 function TaskRow({ item, labels }: { readonly item: TaskItem; readonly labels: SwarmLabels }): JSX.Element {
-	const live = item.status === "done" || item.status === "in_progress";
+	const closed = item.status === "done" || item.status === "cancelled";
 	const content = (
 		<>
-			<span
-				role="img"
-				aria-label={labels.overview.taskStatus[item.status]}
-				title={labels.overview.taskStatus[item.status]}
-				className={cn(TASK_ICON[item.status], "mt-0.5 size-4 shrink-0 text-muted-foreground/50")}
-				style={live ? { color: beeTextColor(item.color) } : undefined}
+			<SwarmTaskCell
+				status={item.status}
+				color={item.color}
+				label={labels.overview.taskStatus[item.status]}
+				className="size-5 text-foreground/25"
 			/>
 			<span
 				className={cn(
-					"min-w-0 flex-1 text-[13px] leading-5 break-words",
-					item.status === "in_progress" || item.status === "pending" ? "text-foreground" : "text-muted-foreground",
+					"min-w-0 flex-1 text-[14px] leading-5 break-words",
+					closed ? "text-muted-foreground" : "text-foreground",
 					item.status === "cancelled" && "line-through",
 				)}
 			>
@@ -287,7 +304,7 @@ function TaskRow({ item, labels }: { readonly item: TaskItem; readonly labels: S
 			</span>
 			{item.owner ? (
 				<span
-					className="max-w-[40%] shrink-0 truncate font-mono text-[12px] leading-5"
+					className="max-w-[36%] shrink-0 truncate text-[12px] leading-5"
 					style={{ color: beeTextColor(item.color) }}
 				>
 					{item.owner}
@@ -295,12 +312,12 @@ function TaskRow({ item, labels }: { readonly item: TaskItem; readonly labels: S
 			) : null}
 		</>
 	);
-	const className = "flex w-full items-start gap-2 rounded-lg px-2 py-1.5 text-left";
+	const className = "flex w-full items-start gap-3 rounded-lg px-2 py-2 text-left";
 	return item.onSelect ? (
 		<button
 			type="button"
 			onClick={item.onSelect}
-			className={cn(className, "outline-none transition-colors hover:bg-foreground/[0.04] focus-visible:bg-foreground/[0.04]")}
+			className={cn(className, "outline-none transition-colors hover:bg-foreground/[0.05] focus-visible:bg-foreground/[0.05]")}
 		>
 			{content}
 		</button>

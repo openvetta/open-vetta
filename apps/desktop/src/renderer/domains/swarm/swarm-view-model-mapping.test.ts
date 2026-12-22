@@ -86,8 +86,15 @@ describe("swarm posts", () => {
 
 	it.each([
 		[
-			{ kind: "landed", member: "api", landingId: "l1", files: ["a", "b", "c"], verified: false },
-			{ kind: "landed", worker: "api", files: 3, verified: false },
+			{
+				kind: "landed",
+				member: "api",
+				landingId: "l1",
+				files: ["a", "b", "c"],
+				verified: false,
+				verdictOutdated: true,
+			},
+			{ kind: "landed", worker: "api", files: 3, verdict: "outdated" },
 		],
 		[
 			{ kind: "discarded", member: "api", landingId: "l2" },

@@ -31,7 +31,7 @@ afterEach(() => {
 	vi.unstubAllGlobals();
 });
 
-function render(model: SwarmViewModel, mode: SwarmPanelMode, onModeChange: (mode: SwarmPanelMode) => void = () => {}) {
+function render(model: SwarmViewModel, mode: SwarmPanelMode, onModeChange: (mode: SwarmPanelMode) => void = () => {}, landings?: string) {
 	act(() =>
 		root.render(
 			<SwarmPanelView
@@ -42,6 +42,7 @@ function render(model: SwarmViewModel, mode: SwarmPanelMode, onModeChange: (mode
 				selectedId={null}
 				onSelectMember={() => {}}
 				onOpenMember={() => {}}
+				landings={landings}
 				switcher={<button type="button">Latest · 12/21 14:02</button>}
 			/>,
 		),
@@ -52,10 +53,10 @@ const modeButton = (label: string) =>
 	[...host.querySelectorAll<HTMLButtonElement>("[data-swarm-mode] button")].find((button) => button.textContent === label)!;
 
 describe("SwarmPanelView header", () => {
-	it("keeps only the swarm picker and the view switch on the top row, and the summary in the footer", () => {
+	it("puts the view switch before the swarm picker on the top row, and the summary in the footer", () => {
 		render(endedSwarm(), "board");
 		const top = host.querySelector("[data-swarm-mode]")!.parentElement!;
-		expect(top.textContent).toBe("Latest · 12/21 14:02OverviewBoardHive");
+		expect(top.textContent).toBe("OverviewBoardHiveLatest · 12/21 14:02");
 		expect(host.querySelector("[data-swarm-footer] [data-swarm-summary]")?.textContent).toBe(
 			"Ended · 7 workers · $1.27",
 		);
@@ -68,5 +69,16 @@ describe("SwarmPanelView header", () => {
 		expect(modeButton("Hive").getAttribute("aria-pressed")).toBe("false");
 		act(() => modeButton("Hive").click());
 		expect(picked).toEqual(["hive"]);
+	});
+
+	it("offers the landings view only once something landed, and shows the overview while a remembered one is missing", () => {
+		render(prototypeSwarm(), "landings");
+		expect(modeButton("Landings")).toBeUndefined();
+		expect(modeButton("Overview").getAttribute("aria-pressed")).toBe("true");
+		expect(host.querySelector("[data-swarm-overview]")).not.toBeNull();
+		render(prototypeSwarm(), "landings", () => {}, "the log");
+		expect(modeButton("Landings").getAttribute("aria-pressed")).toBe("true");
+		expect(host.textContent).toContain("the log");
+		expect(host.querySelector("[data-swarm-overview]")).toBeNull();
 	});
 });
