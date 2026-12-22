@@ -16,6 +16,7 @@ import {
 	CODING_AGENT_TODO_READ,
 	readCodingAgentTodoObservation,
 } from "../../features/todo/todo-session-extension-contract.js";
+import { CODING_AGENT_MODEL_AUTHORED_PROMPT_METADATA_KEY } from "../../runtime-contracts/prompt-runtime.js";
 
 export interface CodingAgentSubagentChildHandleOptions {
 	readonly session: RuntimeActiveSession;
@@ -51,6 +52,7 @@ export function createCodingAgentSubagentChildHandle(
 		prompt: async (text, context) => {
 			await options.session.prompt({
 				text,
+				metadata: { [CODING_AGENT_MODEL_AUTHORED_PROMPT_METADATA_KEY]: true },
 				...(context && context.length > 0 ? { context: context.map(toSessionContextRecord) } : {}),
 			});
 		},

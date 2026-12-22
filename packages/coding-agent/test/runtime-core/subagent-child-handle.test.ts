@@ -89,6 +89,7 @@ describe("Coding Agent Subagent child handle", () => {
 		expect(prompts).toEqual([
 			{
 				text: "answer @coordinator",
+				metadata: { modelAuthored: true },
 				context: [
 					{
 						type: "swarm-post",

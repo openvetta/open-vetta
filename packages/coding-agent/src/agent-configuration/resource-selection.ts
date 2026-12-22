@@ -89,6 +89,10 @@ export function selectAgentPromptResourceResolver(
 			throw new AgentConfigurationError("AGENT_CONFIGURATION_RESOURCE_UNAVAILABLE");
 		return delegate?.(text, reference, context) ?? { text, promptRef: reference };
 	};
+	resolver.readUserOnlySkillNames = async (context) => {
+		const names = (await delegate?.readUserOnlySkillNames?.(context)) ?? [];
+		return names.filter((name) => allowsAgentResource(read().skills, name));
+	};
 	resolver.bindForTurn = async (context) => {
 		const configuration = read();
 		const bound = (await delegate?.bindForTurn?.(context)) ?? delegate;

@@ -47,6 +47,6 @@ describe("skill references in user messages", () => {
 		]);
 
 		expect(prompt).toContain("`@skill:name`");
-		expect(prompt).toContain("If no listed skill has that name, say so in one sentence");
+		expect(prompt).toContain("if no listed skill has that name, say so in one sentence");
 	});
 });

@@ -19,6 +19,8 @@ import {
 	createCodingAgentRuntimeComposition,
 	type TestCodingAgentRuntimeComposition,
 } from "../../fixtures/conversation-persistence.js";
+import { createFileSettingsRuntime } from "../../fixtures/file-settings-runtime.js";
+import { createTestSessionResourceRuntime } from "../../fixtures/node-resource-runtime.js";
 
 export const SWARM: SwarmSessionSettings = {
 	maxActiveWorkers: 5,
@@ -96,6 +98,8 @@ export interface SwarmHarnessOptions {
 	>;
 	/** The host's session functions, such as where sandbox approvals are shown. */
 	readonly sessionExtensionFunctions?: SessionExtensionFunctionSource;
+	/** Loads skills from the agent directory (`<root>/agent/skills`), as the desktop does. */
+	readonly withSkills?: boolean;
 	/** Models the session can use besides MODEL, which the coordinator runs on. */
 	readonly extraModels?: readonly Model<Api>[];
 }
@@ -180,6 +184,26 @@ export async function createSwarmHarness(options: SwarmHarnessOptions): Promise<
 			loadRemoteModels: async () => undefined,
 		},
 		streamFn,
+		...(options.withSkills
+			? {
+					createPromptRuntimeSources: async ({ cwd, runtimeSkillPaths }) => {
+						const agentDir = join(root, "agent");
+						const settingsSource = createFileSettingsRuntime(cwd, agentDir);
+						const resourceSource = createTestSessionResourceRuntime({
+							cwd,
+							agentDir,
+							settings: settingsSource,
+							includeAgentSkills: false,
+							noExtensions: true,
+							noPromptTemplates: true,
+							noThemes: true,
+						});
+						await resourceSource.reload();
+						await resourceSource.setRuntimeSkillPaths([...runtimeSkillPaths]);
+						return { resourceSource, settingsSource };
+					},
+				}
+			: {}),
 		...(options.withoutHost ? {} : { swarmHost: host }),
 		...(options.sessionExtensionFunctions ? { sessionExtensionFunctions: options.sessionExtensionFunctions } : {}),
 	});

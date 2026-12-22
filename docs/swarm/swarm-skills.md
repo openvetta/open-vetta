@@ -31,7 +31,7 @@ metadata:
 ## 只能显式调用
 
 - 蜂巢技能一律只能由用户用 `/技能名` 调用，模型不能自己选用，不提供例外开关。
-- 实现上，技能发现时凡带 `vetta-swarm` 标记的一律按 `disable-model-invocation: true` 处理（文件里写了 `false` 也不例外），因此不会出现在模型可见的技能清单里，`invoke_skill` 也找不到它。新建与编辑时写入 `disable-model-invocation: true`，让文件本身说明这一点。
+- 实现上，技能发现时凡带 `vetta-swarm` 标记的一律按 `disable-model-invocation: true` 处理（文件里写了 `false` 也不例外），因此不会出现在模型可见的技能清单里，`invoke_skill` 也找不到它。用户在消息里写的 `@skill:名字`（输入框选中技能后的文本形态）指向这类技能时，由 Coding Agent 在准备输入时把技能正文随消息一起送给模型；模型写的文本（工蜂简报）和扩展发的消息不触发。新建与编辑时写入 `disable-model-invocation: true`，让文件本身说明这一点。
 - 当前会话不能开蜂群时（蜂巢模式已关闭，或不是桌面对话 / 项目会话，见 contracts.md「可见性」），`/` 面板里的蜂巢技能置灰，并说明原因，不能发送。
 - 理由：调用一次就是派一群工蜂、花一笔钱；规则多了也不该占用每轮的技能清单。
 
