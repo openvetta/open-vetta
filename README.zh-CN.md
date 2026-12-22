@@ -35,7 +35,7 @@ Open Vetta 把模型、项目文件、本机工具和可复用能力放进同一
 它不只是聊天界面：Vetta 能理解工作区、在可见的权限边界内调用工具、交付真实文件，并保留可供检查的执行过程。
 
 <p align="center">
-  <img src="docs/assets/screenshot.png" alt="Open Vetta 桌面工作区">
+  <img src="docs/assets/screenshot.webp" alt="Open Vetta 桌面工作区">
 </p>
 
 ## 为什么选择 Open Vetta

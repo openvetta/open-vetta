@@ -35,7 +35,7 @@ Open Vetta brings models, project files, local tools, and reusable capabilities 
 It is more than a chat interface: Vetta can inspect a workspace, use tools with visible permission boundaries, produce real files, and keep the execution trail available for review.
 
 <p align="center">
-  <img src="docs/assets/screenshot.png" alt="Open Vetta desktop workspace">
+  <img src="docs/assets/screenshot.webp" alt="Open Vetta desktop workspace">
 </p>
 
 ## Why Open Vetta
