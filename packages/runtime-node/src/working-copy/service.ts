@@ -10,7 +10,7 @@ import {
 	sameVersion,
 	writeVersion,
 } from "./backend.js";
-import { canCloneCheaply, cloneBackend, cloneDirectory } from "./clone-backend.js";
+import { type CloneEntries, canCloneCheaply, cloneBackend, openClones, platformCloneEntries } from "./clone-backend.js";
 import { Git } from "./git.js";
 import { findRepository, gitBackend, openGitCopy } from "./git-backend.js";
 import type {
@@ -30,8 +30,8 @@ export interface WorkingCopyServiceOptions {
 	/** The git executable to run; null when there is none. Read on every open. */
 	readonly resolveGit: () => Promise<string | null>;
 	readonly platform?: NodeJS.Platform;
-	/** Clone a directory copy-on-write. Defaults to the platform's `cp`. */
-	readonly cloneDirectory?: (from: string, to: string) => Promise<void>;
+	/** Clones files and directories copy-on-write into a directory. Defaults to the platform's `cp`. */
+	readonly cloneEntries?: CloneEntries;
 }
 
 /** Conflict markers carry these labels, so a leftover one is recognizable as ours. */
@@ -65,12 +65,12 @@ interface LandingRecord {
  */
 export class WorkingCopyService implements WorkingCopyPort {
 	private readonly platform: NodeJS.Platform;
-	private readonly clone: (from: string, to: string) => Promise<void>;
+	private readonly clone: CloneEntries;
 	private tail: Promise<unknown> = Promise.resolve();
 
 	constructor(private readonly options: WorkingCopyServiceOptions) {
 		this.platform = options.platform ?? process.platform;
-		this.clone = options.cloneDirectory ?? ((from, to) => cloneDirectory(this.platform, from, to));
+		this.clone = options.cloneEntries ?? platformCloneEntries(this.platform);
 	}
 
 	open(input: { readonly id: string; readonly dir: string }): Promise<OpenResult> {
@@ -182,15 +182,14 @@ export class WorkingCopyService implements WorkingCopyPort {
 				await this.save(state);
 				return { kind: "copy", copy: toWorkingCopy(state) };
 			}
-			if (!this.options.cloneDirectory && !(await canCloneCheaply(this.platform, realDir, storage))) {
+			if (!this.options.cloneEntries && !(await canCloneCheaply(this.platform, realDir, storage))) {
 				await rm(storage, { recursive: true, force: true });
 				return { kind: "use-claims", reason: "no-cheap-clone" };
 			}
 			const base = join(storage, "trees", randomUUID());
 			const path = join(storage, basename(realDir));
 			try {
-				await this.clone(realDir, base);
-				await this.clone(base, path);
+				await openClones(this.clone, realDir, base, path);
 			} catch {
 				await rm(storage, { recursive: true, force: true });
 				return { kind: "use-claims", reason: "no-cheap-clone" };
@@ -388,7 +387,7 @@ export class WorkingCopyService implements WorkingCopyPort {
 		const storage = this.storage(state.id);
 		return state.kind === "git-worktree"
 			? gitBackend(await this.git(), state, storage)
-			: cloneBackend(this.clone, state, storage);
+			: cloneBackend(state, storage);
 	}
 
 	private storage(id: string): string {

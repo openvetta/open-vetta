@@ -179,7 +179,7 @@
 | 工作目录的条件 | 副本怎么开 | 基准快照 |
 |---|---|---|
 | git 仓库 | git worktree：HEAD 加上协调者目录的未提交改动，复用 `apps/desktop/src/main/worktrees/`（ADR-0172）的开出与带入能力 | 开出时的提交（含带入的未提交改动） |
-| 非 git，且能廉价克隆（macOS APFS 的 `cp -c`、Linux 的 `cp --reflink=always`） | 克隆整个目录 | 开出时另克隆一份只读保存 |
+| 非 git，且能廉价克隆（macOS APFS 的 `cp -c`、Linux 的 `cp --reflink=always`） | 克隆整个目录 | 开出时另克隆一份只读保存，不含 `node_modules` 等依赖目录（它们不参与比较和落地） |
 | 非 git，且不能廉价克隆 | 不开副本，共享目录，改用写入声明 | 不需要 |
 
 ### 落地协议

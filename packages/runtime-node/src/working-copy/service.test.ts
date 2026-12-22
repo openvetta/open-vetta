@@ -46,7 +46,8 @@ async function seed(dir: string): Promise<void> {
 }
 
 /** Copy-on-write where the platform has it; a plain copy elsewhere keeps the protocol covered. */
-const plainCopy = (from: string, to: string) => promisify(execFile)("cp", ["-R", "-p", from, to]).then(() => undefined);
+const plainCopy = (sources: readonly string[], into: string) =>
+	promisify(execFile)("cp", ["-R", "-p", ...sources, `${into}/`]).then(() => undefined);
 
 const fixtures: Record<Fixture["kind"], () => Promise<Fixture>> = {
 	async "git-worktree"() {
@@ -71,11 +72,11 @@ const fixtures: Record<Fixture["kind"], () => Promise<Fixture>> = {
 	},
 };
 
-function service(root: string, cloneDirectory?: (from: string, to: string) => Promise<void>): WorkingCopyService {
+function service(root: string, cloneEntries?: typeof plainCopy): WorkingCopyService {
 	return new WorkingCopyService({
 		root,
 		resolveGit: async () => "git",
-		...(cloneDirectory ? { cloneDirectory } : {}),
+		...(cloneEntries ? { cloneEntries } : {}),
 	});
 }
 
@@ -351,6 +352,51 @@ describe("working copies of a git repository", () => {
 	});
 });
 
+describe("working copies of a plain directory", () => {
+	it("gives the worker dependency directories but never compares or lands them", async () => {
+		const { dir, service } = await fixtures.clone();
+		await edit(join(dir, "node_modules", "dep", "index.js"), "dep\n");
+		await edit(join(dir, "packages", "app", "index.js"), "app\n");
+		await edit(join(dir, "packages", "app", "node_modules", "dep", "index.js"), "nested\n");
+
+		const copy = copyOf(await service.open({ id: "w1", dir }));
+
+		expect(await text(join(copy.path, "node_modules", "dep", "index.js"))).toBe("dep\n");
+		expect(await text(join(copy.path, "packages", "app", "index.js"))).toBe("app\n");
+		expect(await text(join(copy.path, "packages", "app", "node_modules", "dep", "index.js"))).toBe("nested\n");
+		await edit(join(copy.path, "node_modules", "added", "index.js"), "installed by the worker\n");
+		await edit(join(copy.path, "packages", "app", "index.js"), "changed\n");
+		expect((await service.measure("w1")).files).toBe(1);
+		expect(await service.land("w1")).toMatchObject({ status: "landed", files: ["packages/app/index.js"] });
+		expect(existsSync(join(dir, "node_modules", "added"))).toBe(false);
+	});
+
+	it("keeps up when a file becomes a directory and back", async () => {
+		const { dir, service } = await fixtures.clone();
+		const copy = copyOf(await service.open({ id: "w1", dir }));
+		await rm(join(copy.path, "gone.txt"));
+		await edit(join(copy.path, "gone.txt", "inner.txt"), "inside\n");
+		expect((await service.measure("w1")).files).toBe(2);
+		await rm(join(copy.path, "gone.txt"), { recursive: true });
+		await edit(join(copy.path, "gone.txt"), "a file again\n");
+		expect(await service.land("w1")).toMatchObject({ status: "landed", files: ["gone.txt"] });
+		expect(await text(join(dir, "gone.txt"))).toBe("a file again\n");
+		expect((await service.measure("w1")).files).toBe(0);
+	});
+
+	it("leaves nothing behind but the base once a look at the copy is over", async () => {
+		const root = await tempDir("root");
+		const dir = await tempDir("plain");
+		await seed(dir);
+		const service = new WorkingCopyService({ root, resolveGit: async () => "git", cloneEntries: plainCopy });
+		const copy = copyOf(await service.open({ id: "w1", dir }));
+		await edit(join(copy.path, "a.txt"), "worker\n");
+		await service.measure("w1");
+		await service.land("w1");
+		expect(await readdir(join(root, "w1", "trees"))).toHaveLength(1);
+	});
+});
+
 describe("directories that cannot be copied", () => {
 	it("asks for write claims when the directory cannot be cloned cheaply", async () => {
 		const dir = await tempDir("plain");
@@ -387,7 +433,7 @@ describe("directories that cannot be copied", () => {
 		const service = new WorkingCopyService({
 			root: join(dir, ".vetta", "swarm"),
 			resolveGit: async () => "git",
-			cloneDirectory: plainCopy,
+			cloneEntries: plainCopy,
 		});
 
 		expect(await service.open({ id: "w1", dir })).toEqual({ kind: "use-claims", reason: "copies-inside-directory" });
