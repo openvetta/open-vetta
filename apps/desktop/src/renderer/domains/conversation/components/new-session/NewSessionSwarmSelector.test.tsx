@@ -24,6 +24,14 @@ vi.mock("../input-bar/editor/inputEditorHandle", async () => {
 	};
 });
 initI18n();
+vi.stubGlobal(
+	"ResizeObserver",
+	class {
+		observe(): void {}
+		unobserve(): void {}
+		disconnect(): void {}
+	},
+);
 
 let swarmOn = true;
 let withoutSwarm = false;
@@ -35,12 +43,13 @@ function Harness(): JSX.Element {
 }
 
 const store = getDefaultStore();
-const label = (key: "trigger" | "triggerTitle" | "off" | "offDescription"): string =>
+const label = (key: "trigger" | "triggerTitle" | "off" | "offDescription" | "clear" | "searchPlaceholder" | "create"): string =>
 	i18n.t(`chat:newSession.swarmSelector.${key}` as const);
 const trigger = () => screen.getByRole("button", { name: label("triggerTitle"), hidden: true });
 async function pick(name: string): Promise<void> {
-	fireEvent.keyDown(trigger(), { key: "Enter" });
-	fireEvent.click(await screen.findByRole("menuitemcheckbox", { name: new RegExp(name) }));
+	fireEvent.click(trigger());
+	fireEvent.click(await screen.findByRole("option", { name: new RegExp(name) }));
+	await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 }
 
 beforeEach(() => {
@@ -53,8 +62,8 @@ beforeEach(() => {
 
 describe("NewSessionSwarmSelector", () => {
 	it("lists only swarm skills, built-in first, then the choice without one", async () => {
-		fireEvent.keyDown(trigger(), { key: "Enter" });
-		const items = await screen.findAllByRole("menuitemcheckbox");
+		fireEvent.click(trigger());
+		const items = await screen.findAllByRole("option");
 		expect(items.map((item) => item.textContent)).toEqual([
 			"HiveUse a swarm",
 			"RelayRelay work",
@@ -79,21 +88,47 @@ describe("NewSessionSwarmSelector", () => {
 		expect(withoutSwarm).toBe(false);
 	});
 
-	it("clicking the current choice again leaves it to the model", async () => {
-		await pick(label("off"));
-		await pick(label("off"));
+	it("offers to leave it to the model only after a choice was made", async () => {
+		fireEvent.click(trigger());
+		await screen.findByRole("dialog");
+		expect(screen.queryByRole("button", { name: label("clear") })).toBeNull();
+		fireEvent.click(screen.getByRole("option", { name: new RegExp(label("off")) }));
+		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+		expect(withoutSwarm).toBe(true);
+
+		fireEvent.click(trigger());
+		fireEvent.click(await screen.findByRole("button", { name: label("clear") }));
 		expect(withoutSwarm).toBe(false);
 		expect(trigger().textContent).toBe(label("trigger"));
 	});
 
+	it("searches by what the rows show and picks with the keyboard", async () => {
+		fireEvent.click(trigger());
+		const search = await screen.findByRole("searchbox", { name: label("searchPlaceholder") });
+		fireEvent.change(search, { target: { value: "WORK" } });
+		expect(screen.getAllByRole("option").map((item) => item.title)).toContain("Relay");
+		expect(screen.queryByRole("option", { name: /Hive/ })).toBeNull();
+
+		fireEvent.keyDown(search, { key: "ArrowDown" });
+		fireEvent.keyDown(search, { key: "Enter" });
+		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+		expect(store.get(inputSegmentsAtom)[0]).toMatchObject({ kind: "skill", name: "relay" });
+	});
+
+	it("opens the new-swarm form and comes back to the list when it closes", async () => {
+		fireEvent.click(trigger());
+		fireEvent.click(await screen.findByRole("button", { name: label("create") }));
+		await screen.findByRole("dialog", { name: i18n.t("abilities:swarm.stage.createTitle") });
+		fireEvent.click(screen.getByRole("button", { name: i18n.t("common:actions.close") }));
+		expect(await screen.findAllByRole("option")).toHaveLength(3);
+	});
+
 	it("says why and disables the choices when the swarm is turned off in settings", async () => {
 		swarmOn = false;
-		fireEvent.keyDown(trigger(), { key: "Enter" });
+		fireEvent.click(trigger());
 		await screen.findByText(i18n.t("chat:slashPanel.swarm.unavailable.switchedOff"));
 		await waitFor(() => {
-			for (const item of screen.getAllByRole("menuitemcheckbox")) {
-				expect(item.getAttribute("aria-disabled")).toBe("true");
-			}
+			for (const item of screen.getAllByRole<HTMLButtonElement>("option")) expect(item.disabled).toBe(true);
 		});
 	});
 });

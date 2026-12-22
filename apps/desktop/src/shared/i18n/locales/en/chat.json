@@ -1033,7 +1033,12 @@
 		"swarmSelector": {
 			"trigger": "Teamwork",
 			"triggerTitle": "Whether this session works as a swarm",
-			"hint": "If you don't choose, Vetta decides by the task",
+			"description": "Pick a swarm and its queen splits the task among several workers. If you don't choose, Vetta decides by the task.",
+			"clear": "Let Vetta decide",
+			"searchPlaceholder": "Search swarms",
+			"empty": "No matching swarm",
+			"create": "New swarm",
+			"close": "Close",
 			"off": "No swarm",
 			"offDescription": "This session won't send out workers"
 		},

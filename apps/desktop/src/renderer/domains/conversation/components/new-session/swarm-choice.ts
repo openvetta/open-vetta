@@ -6,6 +6,18 @@ export interface SwarmSkillToken {
 	readonly icon?: string;
 }
 
+interface SearchableSwarm {
+	readonly name: string;
+	readonly label: string;
+	readonly description: string;
+}
+
+/** Matches what a row shows, plus the skill name typed after `/`. */
+export function matchesSwarmQuery(option: SearchableSwarm, query: string): boolean {
+	const normalized = query.trim().toLowerCase();
+	return [option.name, option.label, option.description].some((text) => text.toLowerCase().includes(normalized));
+}
+
 /** The first swarm skill the draft invokes, or null. */
 export function swarmSkillInDraft(segments: readonly InputSegment[], swarmNames: ReadonlySet<string>): string | null {
 	for (const segment of segments) {

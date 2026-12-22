@@ -1,5 +1,5 @@
 import type { SkillInfo } from "@preload/api";
-import { swarmSkillIconUrl } from "@shared/lib/swarm-skill-bee";
+import { type SwarmSkillBee, swarmSkillBee, swarmSkillIconUrl } from "@shared/lib/swarm-skill-bee";
 import { inputSegmentsAtom } from "@shared/store/atoms";
 import { atom, useAtomValue, useStore } from "jotai";
 import { useCallback, useMemo, useState } from "react";
@@ -11,17 +11,22 @@ export interface NewSessionSwarmOption {
 	readonly name: string;
 	readonly label: string;
 	readonly description: string;
+	/** Image URL for the token in the composer and the button; the picker draws `bee` itself. */
 	readonly icon?: string;
+	readonly bee: SwarmSkillBee | null;
 }
 
 export interface NewSessionSwarmModel {
 	readonly options: readonly NewSessionSwarmOption[];
-	/** The swarm skill in the draft: the composer is the only record of it, so `/` and this menu always agree. */
+	/** The swarm skill in the draft: the composer is the only record of it, so `/` and this picker always agree. */
 	readonly selected: NewSessionSwarmOption | null;
 	/** The session is created without the swarm. A swarm skill in the draft overrides it. */
 	readonly off: boolean;
 	readonly onSelect: (name: string | null) => void;
 	readonly onOffChange: (off: boolean) => void;
+	/** The form for a new swarm skill is open; closing it reads the list again. */
+	readonly creating: boolean;
+	readonly onCreatingChange: (creating: boolean) => void;
 }
 
 function toOption(skill: SkillInfo): NewSessionSwarmOption {
@@ -30,6 +35,7 @@ function toOption(skill: SkillInfo): NewSessionSwarmOption {
 		name: skill.name,
 		label: skill.alias || skill.name,
 		description: skill.description,
+		bee: swarmSkillBee(skill),
 		...(icon ? { icon } : {}),
 	};
 }
@@ -37,7 +43,8 @@ function toOption(skill: SkillInfo): NewSessionSwarmOption {
 /** Whether the session about to be created works as a swarm: with a chosen swarm skill, without one, or undecided. */
 export function useNewSessionSwarm(cwd: string): NewSessionSwarmModel {
 	const store = useStore();
-	const { items } = useSkillList({ open: true, cwd, filter: "", surface: "commandPalette" });
+	const [creating, setCreating] = useState(false);
+	const { items } = useSkillList({ open: !creating, cwd, filter: "", surface: "commandPalette" });
 	const options = useMemo(
 		() =>
 			items
@@ -83,5 +90,7 @@ export function useNewSessionSwarm(cwd: string): NewSessionSwarmModel {
 		off: switchedOff && selectedName === null,
 		onSelect,
 		onOffChange,
+		creating,
+		onCreatingChange: setCreating,
 	};
 }

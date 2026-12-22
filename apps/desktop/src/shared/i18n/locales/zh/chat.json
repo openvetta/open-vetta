@@ -1032,7 +1032,12 @@
 		"swarmSelector": {
 			"trigger": "团队协作",
 			"triggerTitle": "这次会话要不要用蜂巢协作",
-			"hint": "不选时，由 Vetta 按任务判断要不要开蜂群",
+			"description": "选一个蜂巢，由蜂后把任务拆开，派几只工蜂分头去做。不选时，Vetta 会按任务判断要不要开蜂群。",
+			"clear": "由 Vetta 判断",
+			"searchPlaceholder": "搜索蜂巢",
+			"empty": "没有匹配的蜂巢",
+			"create": "新建蜂巢",
+			"close": "关闭",
 			"off": "不使用蜂巢",
 			"offDescription": "这次会话不会派出工蜂"
 		},
