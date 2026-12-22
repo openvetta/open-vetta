@@ -1,23 +1,11 @@
+import { useInViewport, useWindowActive } from "@shared/hooks/useMotionVisibility";
 import { activeSessionAtom } from "@shared/store/atoms";
 import { useSwarmSession } from "@shared/store/swarm-atoms";
 import { SwarmTurnCardView } from "@vetta-org/theme-ui/swarm";
 import { useAtomValue } from "jotai";
-import { type RefObject, useEffect, useRef, useState } from "react";
-import { useOpenSwarmPanel, useSwarmViewModel, useWindowActive } from "../swarm-hooks";
+import { useRef } from "react";
+import { useOpenSwarmPanel, useSwarmViewModel } from "../swarm-hooks";
 import { useSwarmLabels } from "../swarm-labels";
-
-/** Whether the element is on screen; without IntersectionObserver it counts as visible. */
-function useInViewport(ref: RefObject<Element | null>): boolean {
-	const [visible, setVisible] = useState(true);
-	useEffect(() => {
-		const element = ref.current;
-		if (!element || typeof IntersectionObserver === "undefined") return;
-		const observer = new IntersectionObserver((entries) => setVisible(entries.some((entry) => entry.isIntersecting)));
-		observer.observe(element);
-		return () => observer.disconnect();
-	}, [ref]);
-	return visible;
-}
 
 /**
  * The swarm's card at the end of the conversation: its goal and progress, with one click to the swarm panel.

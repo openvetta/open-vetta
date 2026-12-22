@@ -1,5 +1,6 @@
 import { useActivityPanelCwd, useActivityRuntimeIds } from "@domains/activity-panel/registry/context";
 import { useActivityTabActivation } from "@domains/activity-panel/registry/activation-context";
+import { useWindowActive } from "@shared/hooks/useMotionVisibility";
 import { resolveLocalFilePath } from "@shared/lib/resolve-local-file-path";
 import { pathBasename } from "@shared/lib/utils";
 import { activityPanelOpenAtom, filePreviewAtom } from "@shared/store/atoms";
@@ -13,7 +14,6 @@ import {
 	useEarlierSwarm,
 	useSwarmSessionId,
 	useSwarmViewModel,
-	useWindowActive,
 } from "../swarm-hooks";
 import { useSwarmLabels } from "../swarm-labels";
 import { useOpenSwarmWorker } from "../swarm-worker-target";

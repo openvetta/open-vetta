@@ -69,26 +69,6 @@ export function useEarlierSwarm(sessionId: string | null, swarmId: string | null
 	return loaded && loaded.key === key ? loaded.state : null;
 }
 
-const isWindowActive = () => document.visibilityState === "visible" && document.hasFocus();
-
-/** The window is in front: swarm animations stop while it is not, like every looping animation. */
-export function useWindowActive(): boolean {
-	const [active, setActive] = useState(isWindowActive);
-	useEffect(() => {
-		const sync = () => setActive(isWindowActive());
-		window.addEventListener("focus", sync);
-		window.addEventListener("blur", sync);
-		document.addEventListener("visibilitychange", sync);
-		sync();
-		return () => {
-			window.removeEventListener("focus", sync);
-			window.removeEventListener("blur", sync);
-			document.removeEventListener("visibilitychange", sync);
-		};
-	}, []);
-	return active;
-}
-
 /** Waiting times are shown in whole minutes, so the clock only needs to tick while someone waits. */
 function useMinuteClock(ticking: boolean): number {
 	const [now, setNow] = useState(() => Date.now());
