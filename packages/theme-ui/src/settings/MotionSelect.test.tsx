@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
-import { act } from "react";
+import { act, type JSX, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { MotionSelect, type MotionSelectOption } from "./MotionSelect";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -20,12 +20,17 @@ afterEach(() => {
 	mounted = undefined;
 });
 
-function render(value: string, options: readonly MotionSelectOption[], onValueChange = vi.fn()): HTMLButtonElement {
+function Harness({ initial, options }: { initial: string; options: readonly MotionSelectOption[] }): JSX.Element {
+	const [value, setValue] = useState(initial);
+	return <MotionSelect value={value} options={options} onValueChange={setValue} aria-label="Model" />;
+}
+
+function render(value: string, options: readonly MotionSelectOption[]): HTMLButtonElement {
 	const container = document.createElement("div");
 	document.body.appendChild(container);
 	const root = createRoot(container);
 	mounted = { root, container };
-	act(() => root.render(<MotionSelect value={value} options={options} onValueChange={onValueChange} aria-label="Model" />));
+	act(() => root.render(<Harness initial={value} options={options} />));
 	const trigger = container.querySelector("button");
 	if (!trigger) throw new Error("trigger missing");
 	return trigger;
@@ -39,9 +44,8 @@ const OPTIONS: MotionSelectOption[] = [
 ];
 
 describe("MotionSelect groups", () => {
-	it("lists options under their group and reports the picked value", () => {
-		const onValueChange = vi.fn();
-		const trigger = render("auto", OPTIONS, onValueChange);
+	it("lists options under their group and selects the picked one", () => {
+		const trigger = render("auto", OPTIONS);
 		act(() => trigger.click());
 
 		const groups = [...document.querySelectorAll('[role="group"]')];
@@ -49,7 +53,7 @@ describe("MotionSelect groups", () => {
 		expect(groups.map((group) => group.querySelectorAll("button").length)).toEqual([2, 1]);
 
 		act(() => groups[1]?.querySelector("button")?.click());
-		expect(onValueChange).toHaveBeenCalledWith("b1");
+		expect(trigger.textContent).toBe("Service B · image-1");
 	});
 
 	it("names the group on the trigger only when the selected option has one", () => {
