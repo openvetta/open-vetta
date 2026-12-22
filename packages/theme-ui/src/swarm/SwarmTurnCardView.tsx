@@ -102,7 +102,7 @@ export function SwarmTurnCardView({
 				className="group flex w-full flex-col gap-3 rounded-xl bg-card p-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
 			>
 				<span className="flex w-full items-center gap-3">
-					<SwarmBeeTile
+					<PixelBee
 						kind="queen"
 						color={SWARM_COORDINATOR_COLOR}
 						state={model.ended ? undefined : coordinatorBeeState(model.coordinator, model.paused)}
