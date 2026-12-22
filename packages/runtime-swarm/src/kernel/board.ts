@@ -38,7 +38,8 @@ export type PostResult = SwarmResult<
  * recipient and wakes those on standby; an `inform` waits for their next turn. A
  * `question` back to whoever triggered the author's current work goes out as
  * `inform` (ADR-0141), and the author's current work stays open until the work it
- * asked for closes.
+ * asked for closes. The coordinator may still question a worker whose reply it is
+ * integrating: that is how it sends the worker back for another round.
  */
 export function routePost(state: SwarmState, input: PostInput, ctx: SwarmContext): PostResult {
 	const swarm = state.swarm;
@@ -105,7 +106,9 @@ function currentWork(
 ): { readonly inProgress: readonly WorkInProgress[]; readonly ids: readonly WorkId[] } {
 	const activity = author === "coordinator" ? state.swarm?.coordinator : state.members.get(author)?.activity;
 	if (activity?.kind !== "working") return { inProgress: [], ids: [] };
-	const integratingRepliesFrom = activity.integrating;
+	// Nobody else can hand out rework, and a worker cannot question the coordinator back while it does
+	// that work, so the coordinator's follow-up starts one round instead of an echo.
+	const integratingRepliesFrom = author === "coordinator" ? [] : activity.integrating;
 	const works = worksOf(state, author, "active");
 	const inProgress: WorkInProgress[] = works.length
 		? works.map((work) => ({ askedBy: work.asker === "user" ? undefined : work.asker, integratingRepliesFrom }))

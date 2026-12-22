@@ -319,6 +319,27 @@ describe("invariant 5: a question back to whoever triggered the current work goe
 		expect(post.wake).toEqual([]);
 	});
 
+	it("lets the coordinator send a worker back for another round while integrating its reply", () => {
+		const h = new Harness();
+		h.startSwarm(readonlyWorker("api"));
+		h.end("api", "numbers are from memory");
+		h.begin("coordinator");
+		const rework = h.post("coordinator", ["api"], "question", "check them against a source");
+		expect(rework.deliveries).toEqual([{ recipient: "api", intent: "question" }]);
+		expect(rework.wake).toEqual(["api"]);
+		h.end("coordinator");
+		expect(h.begin("api")).toMatchObject({ kind: "started" });
+		// The worker still cannot start an echo from that round.
+		expect(h.post("api", ["coordinator"], "question", "ok?").deliveries).toEqual([
+			{ recipient: "coordinator", intent: "inform" },
+		]);
+		h.end("api", "checked");
+		expect(repliesTo(h.state.posts, "coordinator").map((post) => post.text)).toEqual([
+			"numbers are from memory",
+			"checked",
+		]);
+	});
+
 	it("applies to the coordinator too when it answers a worker's question", () => {
 		const h = new Harness();
 		h.startSwarm(readonlyWorker("api"), readonlyWorker("ui"));
@@ -389,9 +410,6 @@ describe("model request failures", () => {
 		const h = new Harness();
 		h.startSwarm(readonlyWorker("api"));
 		for (let i = 0; i < 3; i += 1) h.apply(failTurn(h.state, { member: memberName("api"), message: "x" }, h.ctx));
-		// The coordinator integrates the failure first; a question then would be cut to inform (invariant 5).
-		h.begin("coordinator");
-		h.end("coordinator");
 		h.begin("coordinator");
 		h.post("coordinator", ["api"], "question", "try again");
 		h.end("coordinator");
