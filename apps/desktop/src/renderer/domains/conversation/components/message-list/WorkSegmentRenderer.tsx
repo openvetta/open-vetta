@@ -1,3 +1,4 @@
+import { toolPhaseText } from "@shared/conversation/tool-phase";
 import { CODEMODE_TOOL } from "@shared/conversation/codemode-details";
 import type { ThinkingBlock, ToolCallBlock } from "@shared/store/atoms";
 import { languageAtom, pluginAgentToolLabelsAtom, pluginI18nByIdAtom } from "@shared/store/atoms";
@@ -86,7 +87,7 @@ const StageGroup = memo(function StageGroup({
 	if (activity?.type === "thinking") {
 		liveTitle = t("messageList.progressGroup.thinkingActivity", { text: activity.preview });
 	} else if (activity?.type === "tool") {
-		const phase = compactWorkActivityText(activity.block.currentPhase ?? "");
+		const phase = compactWorkActivityText(toolPhaseText(activity.block.currentPhase ?? "", t));
 		const description = compactWorkActivityText(
 			typeof activity.block.args.description === "string" ? activity.block.args.description : "",
 		);

@@ -1342,6 +1342,10 @@
 		"title": "Thinking"
 	},
 	"toolCall": {
+		"phase": {
+			"commandQueued": "Waiting for another worker's tests or build",
+			"commandRunning": "Running"
+		},
 		"error": "Error",
 		"meta": "meta",
 		"metaLabel": "Local metadata, UI only, not sent to the model",

@@ -37,6 +37,7 @@ export {
 	readCodingAgentSwarmPostsObservation,
 	readCodingAgentSwarmViewObservation,
 } from "../composition/swarm/swarm-session-extension-contract.js";
+export { SWARM_TOOL_PHASES } from "../composition/swarm/swarm-tool-phases.js";
 export {
 	CODING_AGENT_MCP_EXTENSION_ID,
 	CODING_AGENT_MCP_RELOAD_FINISHED,

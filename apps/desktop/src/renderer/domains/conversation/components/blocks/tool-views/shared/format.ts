@@ -64,12 +64,12 @@ export function formatStartedAt(ms: number): string {
  * Render phases as a centred-dot string: "download 2.1s · ocr 12.3s · write 0.8s".
  * Each phase's duration = next phase's atMs minus its own (last uses totalMs).
  */
-export function formatPhases(phases: ToolPhaseInfo[], totalMs: number): string {
+export function formatPhases(phases: ToolPhaseInfo[], totalMs: number, textOf: (label: string) => string): string {
 	return phases
 		.map((p, i) => {
 			const end = i + 1 < phases.length ? phases[i + 1].atMs : totalMs;
 			const dur = Math.max(0, end - p.atMs);
-			return `${p.label} ${formatDurationCompact(dur)}`;
+			return `${textOf(p.label)} ${formatDurationCompact(dur)}`;
 		})
 		.join(" · ");
 }

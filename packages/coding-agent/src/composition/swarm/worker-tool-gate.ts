@@ -9,12 +9,18 @@ import type {
 } from "../../interception/tool/contracts.js";
 import { persistentBrowserProfilesOf } from "./browser-profile-commands.js";
 import { createDangerousCommandFlagInterceptor } from "./dangerous-command-flags.js";
+import { type HeavyCommandSlots, isHeavyCommand } from "./heavy-commands.js";
 import type { SwarmBrowserProfile } from "./swarm-browser-profiles.js";
+import { SWARM_TOOL_PHASES } from "./swarm-tool-phases.js";
 import { copyOfCommand, type VerifiableCopy, verifierCommandHint } from "./verifier-commands.js";
 
 /** The file tools that write; both name their target as `path`. */
 const WRITE_TOOL_NAMES: ReadonlySet<string> = new Set(["write", "edit"]);
 const COMMAND_TOOL_NAMES: ReadonlySet<string> = new Set(["bash", "shell"]);
+
+interface HeldSlot {
+	readonly release: () => void;
+}
 
 export interface SwarmWorkerToolGateOptions {
 	readonly kind: WorkerKind;
@@ -36,6 +42,8 @@ export interface SwarmWorkerToolGateOptions {
 	readonly holdBrowserProfile?: (
 		profile: SwarmBrowserProfile,
 	) => Promise<{ readonly ok: true } | { readonly ok: false; readonly error: string }>;
+	/** Builds and test suites run in the foreground wait here for their turn. */
+	readonly heavyCommands?: HeavyCommandSlots;
 	/** Set for a verifier: where its commands start, and the working copies it may run them in. */
 	readonly verifier?: {
 		readonly cwd: string;
@@ -49,7 +57,8 @@ export interface SwarmWorkerToolGateOptions {
  *   that a verifier may run any command inside a worker's working copy;
  * - a worker under write claims writes files only inside its own claims;
  * - in full-access mode no command may pass a flag from the user's dangerous-flag list;
- * - a command that opens a persistent browser profile waits until the worker holds that profile.
+ * - a command that opens a persistent browser profile waits until the worker holds that profile;
+ * - a build or test suite waits for a slot, and gives it back when the command returns.
  */
 export function createSwarmWorkerToolGate(options: SwarmWorkerToolGateOptions): CodingAgentToolInterceptor {
 	const flags = createDangerousCommandFlagInterceptor({
@@ -93,7 +102,26 @@ export function createSwarmWorkerToolGate(options: SwarmWorkerToolGateOptions): 
 				const held = await options.holdBrowserProfile?.(profile);
 				if (held && !held.ok) return { block: { reason: held.error } };
 			}
-			if (context.input.run_in_background === true) options.onBackgroundCommand?.();
+			if (context.input.run_in_background === true) {
+				options.onBackgroundCommand?.();
+				return undefined;
+			}
+			if (!options.heavyCommands || !isHeavyCommand(command)) return undefined;
+			const { signal, reportPhase } = context.request;
+			let waited = false;
+			const release = await options.heavyCommands.acquire(signal, () => {
+				waited = true;
+				reportPhase?.(SWARM_TOOL_PHASES.commandQueued);
+			});
+			if (waited) reportPhase?.(SWARM_TOOL_PHASES.commandRunning);
+			return { state: { release } satisfies HeldSlot };
+		},
+		async after({ state }) {
+			(state as HeldSlot | undefined)?.release();
+			return undefined;
+		},
+		async onError({ state }) {
+			(state as HeldSlot | undefined)?.release();
 			return undefined;
 		},
 	};

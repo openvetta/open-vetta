@@ -1,5 +1,6 @@
 import { CODEMODE_TOOL } from "@shared/conversation/codemode-details";
 import { toCodemodeRun } from "@shared/conversation/codemode-runs";
+import { toolPhaseText } from "@shared/conversation/tool-phase";
 import type { ToolCallBlock } from "@shared/store/atoms";
 import { ToolCall } from "@vetta-org/theme-ui/chat/ToolCallBlockView";
 import { Component, type ErrorInfo, type ReactNode } from "react";
@@ -134,7 +135,7 @@ function ToolCallContent({
 					{block.phases && block.phases.length > 0 && block.durationMs !== undefined ? (
 						<>
 							<span className="text-muted-foreground/30">·</span>
-							<span className="break-all">{formatPhases(block.phases, block.durationMs)}</span>
+							<span className="break-all">{formatPhases(block.phases, block.durationMs, (label) => toolPhaseText(label, t))}</span>
 						</>
 					) : null}
 				</div>
@@ -233,6 +234,7 @@ export function ToolCallBlockViewHost({
 	exportMode = false,
 	aliased = false,
 }: ToolCallBlockProps): JSX.Element {
+	const { t } = useTranslation("chat");
 	const projection = projectToolCallBlock(block, exportMode);
 	const label = useToolCallLabel(block, aliased);
 	const pluginSlot = useToolCallPluginSlot(block.toolName);
@@ -266,7 +268,7 @@ export function ToolCallBlockViewHost({
 					<ToolCall.Name>{label.name}</ToolCall.Name>
 					{label.detail ? <ToolCall.Detail title={label.detail}>{label.detail}</ToolCall.Detail> : null}
 					{projection.isPending && projection.currentPhase ? (
-						<ToolCall.Phase>{projection.currentPhase}</ToolCall.Phase>
+						<ToolCall.Phase>{toolPhaseText(projection.currentPhase, t)}</ToolCall.Phase>
 					) : null}
 					{timing.badgeAvailable && timing.badgeLabel ? (
 						<ToolCall.Badge>{timing.badgeLabel}</ToolCall.Badge>

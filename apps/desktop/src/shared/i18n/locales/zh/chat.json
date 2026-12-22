@@ -1341,6 +1341,10 @@
 		"title": "思考过程"
 	},
 	"toolCall": {
+		"phase": {
+			"commandQueued": "等别的工蜂跑完测试或构建",
+			"commandRunning": "正在运行"
+		},
 		"error": "Error",
 		"meta": "meta",
 		"metaLabel": "本地元数据，仅 UI 展示，不发送给大模型",

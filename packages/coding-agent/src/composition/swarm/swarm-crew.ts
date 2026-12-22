@@ -21,6 +21,7 @@ import type { SwarmSessionSettings } from "../../profiles/index.js";
 import type { CodingAgentSandboxScope, CodingAgentSwarmHostPort } from "../contracts/index.js";
 import { readCodingAgentSessionUsage } from "../subagent/child-handle.js";
 import { type CodingAgentChildSessionParent, openCodingAgentChildSession } from "../subagent/child-session.js";
+import { sharedHeavyCommandSlots } from "./heavy-commands.js";
 import type { SwarmBrowserProfile } from "./swarm-browser-profiles.js";
 import type { SwarmKernelAccess } from "./swarm-kernel-access.js";
 import type { CodingAgentSwarmActionResult } from "./swarm-session-extension-contract.js";
@@ -342,6 +343,7 @@ export class SwarmCrew {
 				...(verifier ? { verifier } : {}),
 				onBackgroundCommand: () => this.recordBackgroundCommand(name),
 				holdBrowserProfile: (profile) => this.options.holdBrowserProfile(name, profile),
+				heavyCommands: sharedHeavyCommandSlots,
 			}),
 			...(sandboxScope.writableRoots || sandboxScope.readOnlyPaths ? { sandboxScope } : {}),
 			onSessionOpened: (session) => this.watchWorker(name, session),
