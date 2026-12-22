@@ -1,8 +1,8 @@
 {
   "section_workspaces": "Workspaces",
   "executionModeMigration": {
-    "title": "Default access for new sessions",
-    "body": "Vetta now runs tools in a sandbox by default. Your previous default was Full access — switch to the sandbox? You can change this later in Settings → General.",
+    "title": "Default access",
+    "body": "Vetta now runs tools in a sandbox by default. Your previous default was Full access — switch to the sandbox? New sessions, the session you have open, and older sessions you reopen later will all run in the sandbox (SSH remote projects excepted). You can change this later in Settings → General.",
     "useSandbox": "Switch to sandbox (recommended)",
     "keepFullAccess": "Keep full access",
     "currentSessionFailed": "The default is now the sandbox, but the open session could not be switched and still has full access. Switch it from the model menu in the input box."
