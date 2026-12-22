@@ -1,5 +1,6 @@
 import {
 	activeSessionAtom,
+	defaultExecutionModeAtom,
 	isStreamingAtom,
 	type SessionExecutionMode,
 	sessionExecutionModeAtom,
@@ -62,6 +63,8 @@ export function useExecutionModeSelectorModel(binding: ExecutionModeSelectorBind
 	const [open, setOpen] = useState(false);
 	const [isSwitching, setIsSwitching] = useState(false);
 	const [sandboxUnavailableReason, setSandboxUnavailableReason] = useState<string | null>(null);
+	const [defaultMode, setDefaultMode] = useAtom(defaultExecutionModeAtom);
+	const [isSavingDefault, setIsSavingDefault] = useState(false);
 	const disabled = binding.isStreaming || isSwitching;
 	const isRemoteProject = typeof binding.cwd === "string" && isSshProjectUri(binding.cwd);
 	const effectiveMode: SessionExecutionMode = isRemoteProject ? "full-access" : binding.mode;
@@ -122,11 +125,35 @@ export function useExecutionModeSelectorModel(binding: ExecutionModeSelectorBind
 		[binding, disabled, effectiveMode, sandboxBlockedReason],
 	);
 
+	const handleSetDefault = useCallback(async () => {
+		setIsSavingDefault(true);
+		try {
+			// 先落盘再改 atom：没有会话打开时改 atom 会连带改当前选择，失败后再回滚会把它也改掉。
+			await window.vetta.config.set({ defaultExecutionMode: effectiveMode });
+			setDefaultMode(effectiveMode);
+		} catch (error) {
+			console.error("[ExecutionModeSelector] failed to save default execution mode:", error);
+		} finally {
+			setIsSavingDefault(false);
+		}
+	}, [effectiveMode, setDefaultMode]);
+
 	return {
 		open,
 		disabled,
 		selectedOption,
 		options,
+		// 远程项目的完全访问是被固定的，不是用户的选择，不提供把它设成全局默认的入口。
+		defaultMode: isRemoteProject
+			? undefined
+			: {
+					mode: defaultMode,
+					badge: t("executionModeSelector.defaultBadge"),
+					actionLabel: t("executionModeSelector.setDefault.label", { mode: selectedOption.label }),
+					actionTitle: t("executionModeSelector.setDefault.title"),
+					disabled: isSavingDefault || selectedOption.disabled || defaultMode === effectiveMode,
+					onSetDefault: () => void handleSetDefault(),
+				},
 		onOpenChange: setOpen,
 		onSelect: (nextMode) => void handleSelect(nextMode as SessionExecutionMode),
 	};

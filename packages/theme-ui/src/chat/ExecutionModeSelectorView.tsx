@@ -1,6 +1,13 @@
-import { AnimatePresence, motion } from "motion/react";
 import type { JSX } from "react";
-import { Popover, PopoverContent, PopoverTrigger } from "@vetta-org/ui/popover";
+import {
+	DropdownMenu,
+	DropdownMenuContent,
+	DropdownMenuItem,
+	DropdownMenuRadioGroup,
+	DropdownMenuRadioItem,
+	DropdownMenuSeparator,
+	DropdownMenuTrigger,
+} from "@vetta-org/ui/dropdown-menu";
 import { cn } from "@vetta-org/ui/utils";
 import { ThemeSurface } from "../appearance/ThemeSurface";
 
@@ -13,11 +20,24 @@ export interface ExecutionModeOptionView {
 	readonly selected: boolean;
 }
 
+/** 「把当前模式设为默认」；默认值与当前会话的模式是两回事，改它不影响当前选择。 */
+export interface ExecutionModeDefaultView {
+	/** 目前的默认模式，对应选项旁会带 `badge`。 */
+	readonly mode: string;
+	readonly badge: string;
+	readonly actionLabel: string;
+	readonly actionTitle: string;
+	readonly disabled: boolean;
+	readonly onSetDefault: () => void;
+}
+
 export interface ExecutionModeSelectorViewProps {
 	readonly open: boolean;
 	readonly disabled: boolean;
 	readonly selectedOption: ExecutionModeOptionView;
 	readonly options: readonly ExecutionModeOptionView[];
+	/** 不传时菜单里没有默认标记和「设为默认」。 */
+	readonly defaultMode?: ExecutionModeDefaultView;
 	readonly className?: string;
 	/** 始终显示模式名。默认只在宽容器里显示、窄了只留图标；放在弹窗底栏这类没有容器查询的位置时要打开。 */
 	readonly showLabel?: boolean;
@@ -39,6 +59,7 @@ export function ExecutionModeSelectorView({
 	disabled,
 	selectedOption,
 	options,
+	defaultMode,
 	className,
 	showLabel = false,
 	contentAlign = "start",
@@ -48,8 +69,9 @@ export function ExecutionModeSelectorView({
 }: ExecutionModeSelectorViewProps): JSX.Element {
 	return (
 		<div className={cn("ml-1 min-w-0", className, classNames?.root)}>
-			<Popover open={open} onOpenChange={disabled ? undefined : onOpenChange}>
-				<PopoverTrigger asChild>
+			{/* 会嵌在模型菜单的底栏里：modal 会让外层菜单失去响应并触发整页样式重算。 */}
+			<DropdownMenu open={open} modal={false} onOpenChange={disabled ? undefined : onOpenChange}>
+				<DropdownMenuTrigger asChild>
 					<button
 						type="button"
 						disabled={disabled}
@@ -74,68 +96,59 @@ export function ExecutionModeSelectorView({
 							{selectedOption.label}
 						</span>
 					</button>
-				</PopoverTrigger>
-				<AnimatePresence>
-					{open && (
-						<PopoverContent
-							forceMount
-							asChild
-							side="top"
-							align={contentAlign}
-							sideOffset={6}
-							className={cn(
-								"w-[148px] gap-0 overflow-visible p-0",
-								classNames?.content,
-							)}
-							style={{ animation: "none" }}
-						>
-							<motion.div
-								initial={{ opacity: 0 }}
-								animate={{ opacity: 1 }}
-								exit={{ opacity: 0 }}
-								transition={{ duration: 0.12, ease: "easeOut" }}
-								// 这里的 motion.div 就是 PopoverContent 本体（asChild），圆角来自 FLOATING_SURFACE_CLASS；
-								// 再写 rounded-[inherit] 会和它并排成两条声明，按样式表顺序覆盖成继承自 portal 的 0。
-								className="relative overflow-visible"
-							>
-								<ThemeSurface slot="chat.executionModeMenu" />
-								<div
-									className={cn(
-										"relative z-10 overflow-hidden rounded-[inherit] p-1",
-										classNames?.contentInner,
-									)}
-								>
-									{options.map((option) => (
-										<button
-											key={option.mode}
-											type="button"
-											title={option.title}
-											disabled={option.disabled}
-											onClick={() => {
-												onOpenChange(false);
-												onSelect(option.mode);
-											}}
-											className={cn(
-												"flex w-full items-center gap-2 rounded-md px-2 py-[5px] text-[12px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-45",
-												option.selected
-													? "bg-accent text-foreground"
-													: "text-foreground hover:bg-accent",
-												classNames?.item,
-											)}
-										>
-											<span className={cn(option.icon, "h-3.5 w-3.5 shrink-0")} />
-											<span className="truncate">{option.label}</span>
-											{option.selected && (
-												<span className="icon-[solar--check-circle-linear] ml-auto h-3.5 w-3.5 text-primary" />
-											)}
-										</button>
-									))}
-								</div>
-							</motion.div>
-						</PopoverContent>
-					)}
-				</AnimatePresence>
-			</Popover>
+				</DropdownMenuTrigger>
+				<DropdownMenuContent
+					side="top"
+					align={contentAlign}
+					// 指针掠过外层菜单的条目时焦点会被它抢走，不能因此把这个菜单关掉。
+					onFocusOutside={(event) => event.preventDefault()}
+					className={cn("p-0", classNames?.content)}
+				>
+					<div className="relative rounded-[inherit]">
+						<ThemeSurface slot="chat.executionModeMenu" />
+						<div className={cn("relative z-10 rounded-[inherit] p-1", classNames?.contentInner)}>
+							<DropdownMenuRadioGroup value={selectedOption.mode} onValueChange={onSelect}>
+								{options.map((option) => (
+									<DropdownMenuRadioItem
+										key={option.mode}
+										value={option.mode}
+										title={option.title}
+										disabled={option.disabled}
+										// 禁用项仍要能悬停，title 里写着不可用的原因。
+										className={cn("data-disabled:pointer-events-auto", classNames?.item)}
+									>
+										<span aria-hidden="true" className={cn(option.icon, "size-3.5 shrink-0")} />
+										<span className="truncate">{option.label}</span>
+										{defaultMode?.mode === option.mode ? (
+											<span className="ml-auto shrink-0 text-[11px] text-muted-foreground">
+												{defaultMode.badge}
+											</span>
+										) : null}
+									</DropdownMenuRadioItem>
+								))}
+							</DropdownMenuRadioGroup>
+							{defaultMode ? (
+								<>
+									<DropdownMenuSeparator />
+									<DropdownMenuItem
+										title={defaultMode.actionTitle}
+										disabled={defaultMode.disabled}
+										// 留在菜单里，让用户看到默认标记移到了新的选项上。
+										onSelect={(event) => {
+											event.preventDefault();
+											defaultMode.onSetDefault();
+										}}
+										className={classNames?.item}
+									>
+										<span aria-hidden="true" className="icon-[solar--pin-linear] size-3.5 shrink-0" />
+										<span className="truncate">{defaultMode.actionLabel}</span>
+									</DropdownMenuItem>
+								</>
+							) : null}
+						</div>
+					</div>
+				</DropdownMenuContent>
+			</DropdownMenu>
 		</div>
 	);
 }

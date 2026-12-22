@@ -593,6 +593,7 @@
 		"oldTextEmpty": "空匹配文本"
 	},
 	"executionModeSelector": {
+		"defaultBadge": "默认",
 		"fullAccess": {
 			"label": "完全访问",
 			"title": "允许完全访问当前系统"
@@ -602,7 +603,11 @@
 			"title": "仅允许工作区受限访问"
 		},
 		"sandboxUnavailable": "{{platform}} 沙盒不可用：{{reason}}",
-		"sandboxUnavailableRemote": "远程项目没有沙盒：沙盒只能约束这台电脑上的进程，而远程项目的命令在远端主机上执行"
+		"sandboxUnavailableRemote": "远程项目没有沙盒：沙盒只能约束这台电脑上的进程，而远程项目的命令在远端主机上执行",
+		"setDefault": {
+			"label": "将「{{mode}}」设为默认",
+			"title": "以后新建的会话默认使用这个模式"
+		}
 	},
 	"export": {
 		"shareNavDescription": "分享了一个会话",

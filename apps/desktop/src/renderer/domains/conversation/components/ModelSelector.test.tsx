@@ -9,6 +9,8 @@ import {
 	RouterProvider,
 } from "@tanstack/react-router";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { OPEN_MODEL_SELECTOR_EVENT } from "@/shared/shortcuts";
 import { ModelSelector } from "./ModelSelector";
@@ -128,6 +130,63 @@ describe("ModelSelector 底栏与快捷键", () => {
 
 		expect(screen.getByText("P")).toBeTruthy();
 		expect(screen.getByRole("button", { name: /Sandbox/ }).textContent).toContain("Sandbox");
+	});
+
+	it("在模型菜单里打开沙箱菜单：可设为默认且菜单不收起，选中模式后只收起沙箱菜单", async () => {
+		function Harness() {
+			const [open, setOpen] = useState(false);
+			const [mode, setMode] = useState("sandbox");
+			const [defaultMode, setDefaultMode] = useState("full-access");
+			const sandbox = executionMode.selectedOption;
+			const full = { ...sandbox, mode: "full-access", label: "Full access" };
+			return (
+				<ModelSelectorFooterProvider
+					value={{
+						active: true,
+						executionMode: {
+							...executionMode,
+							open,
+							onOpenChange: setOpen,
+							onSelect: setMode,
+							selectedOption: mode === "sandbox" ? sandbox : full,
+							options: [sandbox, full],
+							defaultMode: {
+								mode: defaultMode,
+								badge: "Default",
+								actionLabel: "Make default",
+								actionTitle: "",
+								disabled: false,
+								onSetDefault: () => setDefaultMode(mode),
+							},
+						},
+					}}
+				>
+					<ModelSelector />
+				</ModelSelectorFooterProvider>
+			);
+		}
+		const rootRoute = createRootRoute({ component: Harness });
+		const router = createRouter({ routeTree: rootRoute, history: createMemoryHistory({ initialEntries: ["/"] }) });
+		await act(() => router.load());
+		render(<RouterProvider router={router} />);
+		fireShortcut();
+		await screen.findByPlaceholderText("Search models");
+
+		const user = userEvent.setup();
+		await user.click(screen.getByRole("button", { name: /Sandbox/ }));
+		expect((await screen.findByRole("menuitemradio", { name: /Sandbox/ })).getAttribute("aria-checked")).toBe("true");
+		expect(screen.getByRole("menuitemradio", { name: /Full access/ }).textContent).toContain("Default");
+
+		// 指针经过外层菜单的模型条目，沙箱菜单不应被关掉
+		await user.hover(screen.getByRole("menuitem", { name: /Alpha/ }));
+		await user.click(screen.getByRole("menuitem", { name: "Make default" }));
+		expect(screen.getByRole("menuitemradio", { name: /Sandbox/ }).textContent).toContain("Default");
+		expect(screen.getByRole("menuitemradio", { name: /Full access/ }).textContent).not.toContain("Default");
+
+		await user.click(screen.getByRole("menuitemradio", { name: /Full access/ }));
+		expect(await screen.findByRole("button", { name: /Full access/ })).toBeTruthy();
+		await waitFor(() => expect(screen.queryByRole("menuitemradio", { name: /Full access/ })).toBeNull());
+		expect(screen.getByPlaceholderText("Search models")).toBeTruthy();
 	});
 
 	it("底栏最右侧的设置按钮收起菜单并进入设置页的模型", async () => {

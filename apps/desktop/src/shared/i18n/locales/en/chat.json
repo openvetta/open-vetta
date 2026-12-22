@@ -594,6 +594,7 @@
 		"oldTextEmpty": "Empty match text"
 	},
 	"executionModeSelector": {
+		"defaultBadge": "Default",
 		"fullAccess": {
 			"label": "Full access",
 			"title": "Allow full access to the current system"
@@ -603,7 +604,11 @@
 			"title": "Allow restricted access within the workspace only"
 		},
 		"sandboxUnavailable": "{{platform}} sandbox unavailable: {{reason}}",
-		"sandboxUnavailableRemote": "Sandbox is not available for remote projects: it only constrains processes on this computer, and a remote project's commands run on the remote host"
+		"sandboxUnavailableRemote": "Sandbox is not available for remote projects: it only constrains processes on this computer, and a remote project's commands run on the remote host",
+		"setDefault": {
+			"label": "Make “{{mode}}” the default",
+			"title": "New sessions will start in this mode"
+		}
 	},
 	"export": {
 		"shareNavDescription": "shared a session",

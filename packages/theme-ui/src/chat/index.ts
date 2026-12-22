@@ -112,6 +112,7 @@ export type {
 } from "./EditDiffView";
 export { AnchorEditsFallbackView, DiffPreviewView, EditTextFallbackView } from "./EditDiffView";
 export type {
+	ExecutionModeDefaultView,
 	ExecutionModeOptionView,
 	ExecutionModeSelectorViewProps,
 } from "./ExecutionModeSelectorView";
