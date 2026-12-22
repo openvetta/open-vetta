@@ -1,6 +1,6 @@
 import { DESKTOP_DEFAULT_EXECUTION_MODE } from "@/shared/execution-mode-defaults";
 import { cn } from "@shared/lib/utils";
-import { type SessionExecutionMode, sessionExecutionModeAtom } from "@shared/store/atoms";
+import { type SessionExecutionMode, defaultExecutionModeAtom } from "@shared/store/atoms";
 import { useAtom } from "jotai";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -14,7 +14,7 @@ export interface ExecutionModeStepModel {
 
 export function useExecutionModeStepModel(): ExecutionModeStepModel {
 	const { t } = useTranslation(["common", "chat"]);
-	const [mode, setMode] = useAtom(sessionExecutionModeAtom);
+	const [mode, setMode] = useAtom(defaultExecutionModeAtom);
 	const [sandboxUnavailableReasonKey, setSandboxUnavailableReasonKey] = useState<string | null>(null);
 	const [saving, setSaving] = useState(false);
 
@@ -41,7 +41,6 @@ export function useExecutionModeStepModel(): ExecutionModeStepModel {
 			try {
 				await window.vetta.config.set({ defaultExecutionMode: nextMode });
 				setMode(nextMode);
-				localStorage.setItem("vetta-session-execution-mode", nextMode);
 			} finally {
 				setSaving(false);
 			}

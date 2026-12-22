@@ -301,7 +301,23 @@ function getStoredExecutionMode(): SessionExecutionMode {
 		: DESKTOP_DEFAULT_EXECUTION_MODE;
 }
 
+/** 当前会话（或正在新建的会话）的实际执行模式。设置里的默认值见 defaultExecutionModeAtom。 */
 export const sessionExecutionModeAtom = atom<SessionExecutionMode>(getStoredExecutionMode());
+
+const defaultExecutionModeValueAtom = atom<SessionExecutionMode>(getStoredExecutionMode());
+
+/**
+ * 新会话的默认执行模式，真源是主进程的 desktop-config。
+ * 有会话打开时只改默认值：那个会话的模式没有变，它的显示也不能变。
+ */
+export const defaultExecutionModeAtom = atom(
+	(get) => get(defaultExecutionModeValueAtom),
+	(get, set, mode: SessionExecutionMode) => {
+		set(defaultExecutionModeValueAtom, mode);
+		localStorage.setItem("vetta-session-execution-mode", mode);
+		if (get(activeSessionAtom) === null) set(sessionExecutionModeAtom, mode);
+	},
+);
 
 /**
  * 新会话的默认工作模式（agent_mode 轴）。真源在主进程 desktop-config 的

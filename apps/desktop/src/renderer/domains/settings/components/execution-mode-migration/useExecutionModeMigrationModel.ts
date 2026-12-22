@@ -1,6 +1,6 @@
 import { isSetupWizardCompleted } from "@domains/setup-wizard";
-import { activeSessionAtom, sessionExecutionModeAtom } from "@shared/store/atoms";
-import { useStore } from "jotai";
+import { defaultExecutionModeAtom } from "@shared/store/atoms";
+import { useSetAtom } from "jotai";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -15,7 +15,7 @@ export interface ExecutionModeMigrationModel {
 
 export function useExecutionModeMigrationModel(): ExecutionModeMigrationModel {
 	const { t } = useTranslation(["settings", "chat"]);
-	const store = useStore();
+	const setDefaultExecutionMode = useSetAtom(defaultExecutionModeAtom);
 	const [open, setOpen] = useState(false);
 	const [saving, setSaving] = useState(false);
 	const [sandboxUnavailableReasonKey, setSandboxUnavailableReasonKey] = useState<string | null>(null);
@@ -44,16 +44,13 @@ export function useExecutionModeMigrationModel(): ExecutionModeMigrationModel {
 			setSaving(true);
 			try {
 				await window.vetta.config.set({ defaultExecutionMode: mode });
-				localStorage.setItem("vetta-session-execution-mode", mode);
+				setDefaultExecutionMode(mode);
 				setOpen(false);
-
-				// 这里只决定新会话的默认值；已打开的会话保持原模式，它的显示也不能跟着变。
-				if (store.get(activeSessionAtom) === null) store.set(sessionExecutionModeAtom, mode);
 			} finally {
 				setSaving(false);
 			}
 		},
-		[store],
+		[setDefaultExecutionMode],
 	);
 
 	const onChooseSandbox = useCallback(() => commitMode("sandbox"), [commitMode]);

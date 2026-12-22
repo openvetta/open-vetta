@@ -3,7 +3,7 @@ import {
 	toBatchProjectApprovalJsonData,
 } from "@domains/batch-tasks/components/BatchProjectFormFields";
 import type { DesktopActionApprovalRequest, DesktopActionJsonValue } from "@preload/api.js";
-import { type BatchProject, batchProjectsAtom, sessionExecutionModeAtom } from "@shared/store/atoms";
+import { type BatchProject, batchProjectsAtom, defaultExecutionModeAtom } from "@shared/store/atoms";
 import { useAtomValue } from "jotai";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -291,7 +291,7 @@ export function useBatchTasksProjectApprovalModel(): BatchTasksProjectApprovalMo
 		);
 	}, [approval, currentProject, input, parsedInput?.data]);
 
-	const globalExecutionMode = useAtomValue(sessionExecutionModeAtom);
+	const globalExecutionMode = useAtomValue(defaultExecutionModeAtom);
 
 	if (!approval) return null;
 
