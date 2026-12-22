@@ -12,7 +12,7 @@ import {
 } from "@/shared/i18n/config";
 import { type ChatBackgroundId, getStoredChatBackgroundId } from "../theme/chat-background";
 import { getStoredNewSessionTextureId, type NewSessionTextureId } from "../theme/new-session-texture";
-import { getStoredOrnamentId, type OrnamentId } from "../theme/ornament";
+import { applyWinterOrnamentOnce, getStoredOrnamentId, type OrnamentId } from "../theme/ornament";
 import type { PluginDecor, PluginDecorId } from "../theme/plugin-decor";
 
 // ─── i18n ───
@@ -95,6 +95,7 @@ export const themeNameAtom = atom<string>(
 	resolveThemeId(localStorage.getItem("vetta-color-theme") || DEFAULT_THEME_ID),
 );
 export type { OrnamentId };
+applyWinterOrnamentOnce();
 /** 新会话页装饰件位当前挂着谁。 */
 export const heroOrnamentAtom = atom<OrnamentId | PluginDecorId>(getStoredOrnamentId());
 export type { NewSessionTextureId };

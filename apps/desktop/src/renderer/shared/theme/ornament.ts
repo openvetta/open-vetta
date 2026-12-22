@@ -64,3 +64,20 @@ export function getStoredOrnamentId(): OrnamentId | PluginDecorId {
 export function setStoredOrnamentId(id: OrnamentId | PluginDecorId): void {
 	localStorage.setItem(ORNAMENT_STORAGE_KEY, id);
 }
+
+/** 记录 2026 冬季的自动换装已经处理过；有它在就再也不动用户的选择。 */
+export const WINTER_ORNAMENT_APPLIED_KEY = "vetta-hero-ornament-winter-2026-applied";
+
+/** 本地时间 2027-01-01 零点起不再自动换装。 */
+const WINTER_ORNAMENT_END = new Date(2027, 0, 1);
+
+/**
+ * 2026 年底一次性换上冬季 Vivi，须在首次读取装饰件之前调用。
+ *
+ * 已经是冬季 Vivi 时也要留下标记，否则用户之后主动换掉，下次启动会被改回来。
+ */
+export function applyWinterOrnamentOnce(now: Date = new Date()): void {
+	if (now >= WINTER_ORNAMENT_END || localStorage.getItem(WINTER_ORNAMENT_APPLIED_KEY) !== null) return;
+	setStoredOrnamentId("vivi-winter");
+	localStorage.setItem(WINTER_ORNAMENT_APPLIED_KEY, "1");
+}
