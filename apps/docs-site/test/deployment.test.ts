@@ -28,6 +28,15 @@ describe("Vercel deployment contract", () => {
 		expect(config.ignoreCommand).toBeUndefined();
 	});
 
+	it("deploys only main so pull requests get no Vercel check", () => {
+		const config = JSON.parse(readFileSync(resolve(appRoot, "vercel.json"), "utf8")) as {
+			git?: { deploymentEnabled?: Record<string, boolean> };
+		};
+
+		// `*` would miss branch names that contain a slash.
+		expect(config.git?.deploymentEnabled).toEqual({ "**": false, main: true });
+	});
+
 	it("keeps documentation pages prerendered instead of rendering per request", () => {
 		// Per-request rendering runs a function for every page view and exhausted the
 		// hosting quota once; the language must come from the route, not request headers.
