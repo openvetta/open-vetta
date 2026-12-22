@@ -3,6 +3,11 @@
   "byNo": {
     "1": [
       {
+        "hash": "9dbcc6061790d6a92ae0e10a247a2fd0bb0ea414",
+        "date": "2026-12-22",
+        "subject": "chore(docs-site): Vercel 只部署 main，PR 不再跑文档站检查"
+      },
+      {
         "hash": "47e023a362c3ee427848408b21db26ac1eeb6029",
         "date": "2026-12-22",
         "subject": "Merge pull request #219 from openvetta/seo/docs-optimization"
@@ -496,11 +501,6 @@
         "hash": "e466518712a07b8e0dd18478fa880dd75c68556b",
         "date": "2026-12-18",
         "subject": "fix(ssh-transport): 为 helper 部署步骤与长驻通道 RPC 增加超时保护"
-      },
-      {
-        "hash": "ce1d12f6a319f13a6b8b9344b051c054b474aefc",
-        "date": "2026-12-18",
-        "subject": "feat(desktop): Agent 设置支持调整自动重试次数与无限重连"
       }
     ],
     "2": [
