@@ -10,6 +10,7 @@ afterEach(async () => {
 
 const SWARM_TOOLS = [
 	"swarm_spawn",
+	"swarm_tasks",
 	"swarm_land",
 	"swarm_remove",
 	"swarm_end",
@@ -72,6 +73,7 @@ describe("swarm tool visibility", () => {
 								id: "spawn",
 								name: "swarm_spawn",
 								arguments: {
+									goal: "Ship it",
 									workers: [
 										{ name: "reader", kind: "readonly", brief: "Read." },
 										{ name: "writer", kind: "general", brief: "Write." },

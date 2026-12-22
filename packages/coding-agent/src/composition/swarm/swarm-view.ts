@@ -52,6 +52,8 @@ export function projectSwarmView(
 	return {
 		swarmId: swarm.id,
 		originToolCallId: swarm.originToolCallId,
+		goal: swarm.goal,
+		tasks: swarm.tasks,
 		startedAt: swarm.startedAt,
 		phase: swarm.phase,
 		coordinator: swarm.coordinator,
@@ -84,6 +86,7 @@ function projectMember(
 		unlandedFileCount: awaitsLanding(state, member) ? unlandedFileCount(member) : 0,
 		verified: isVerified(state, member),
 		todoProgress: member.todoProgress,
+		todos: member.todos,
 		costTotal: member.usage.costTotal,
 		model: member.model,
 		sessionFile: member.session?.file ?? null,

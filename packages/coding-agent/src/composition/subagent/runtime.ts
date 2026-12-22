@@ -22,6 +22,7 @@ import {
 	taskPath,
 } from "@vetta/runtime-subagents";
 import type { CodingAgentSubagentWorkRuntime } from "../../execution/background/work-controller.js";
+import type { TodoItem } from "../../features/todo/contracts.js";
 import type { CodingAgentSubagentSnapshot } from "../../runtime-contracts/index.js";
 import type { CodingAgentSubagentProfile } from "../contracts/index.js";
 import { createDefaultCodingAgentSubagentTypeRegistry } from "./profiles.js";
@@ -66,7 +67,7 @@ export interface CodingAgentSubagentRuntimeOptions {
 }
 
 export interface CodingAgentSubagentChildTodoBinding {
-	onItemsChanged(items: readonly { readonly status: string }[]): void;
+	onItemsChanged(items: readonly Readonly<Pick<TodoItem, "content" | "status">>[]): void;
 }
 
 /**

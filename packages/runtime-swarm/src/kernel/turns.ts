@@ -12,6 +12,7 @@ import {
 	worksOf,
 } from "./queries.js";
 import { superviseInto } from "./supervision.js";
+import { startNextTaskInto } from "./tasks.js";
 import type { SwarmDecision } from "./transaction.js";
 import { SwarmTx } from "./transaction.js";
 
@@ -78,6 +79,7 @@ export function beginTurn(
 		activity: { kind: "working", integrating: taken.integrating, retry: null },
 		unfinishedTurn: false,
 	}));
+	startNextTaskInto(tx, participant);
 	return {
 		...tx.decision(),
 		turn: { kind: "started", ...pick(taken), resumesUnfinishedTurn: member.unfinishedTurn },

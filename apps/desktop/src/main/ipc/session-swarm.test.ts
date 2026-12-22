@@ -26,6 +26,8 @@ vi.mock("electron", () => ({
 const VIEW: CodingAgentSwarmView = {
 	swarmId: "swarm-1",
 	originToolCallId: "spawn-1",
+	goal: null,
+	tasks: [],
 	startedAt: 1_000,
 	phase: { kind: "running" },
 	coordinator: { kind: "idle" },

@@ -1,7 +1,18 @@
-import type { Member, PostSeq, SwarmContext, SwarmId, SwarmState, UseClaimsReason, WorkerKind } from "./model.js";
+import type {
+	Member,
+	MemberTodo,
+	PostSeq,
+	SwarmContext,
+	SwarmId,
+	SwarmState,
+	UseClaimsReason,
+	WorkerKind,
+} from "./model.js";
 import { MAX_SPAWN_BATCH, ZERO_USAGE } from "./model.js";
 import type { MemberName, MemberNameError, Participant } from "./names.js";
 import { parseMemberName } from "./names.js";
+import { todoProgressOf } from "./progress.js";
+import { changeTasksInto, type TaskError, taskTitleFromBrief } from "./tasks.js";
 import { type SwarmResult, SwarmTx } from "./transaction.js";
 
 /** The swarm UI palette has 16 colors; a worker keeps its color for the whole swarm. */
@@ -44,7 +55,8 @@ export type SpawnError =
 	| { readonly kind: "duplicate-name"; readonly name: string }
 	| { readonly kind: "total-limit"; readonly limit: number; readonly spawned: number }
 	| { readonly kind: "swarm-not-running"; readonly phase: "paused" | "ending" }
-	| { readonly kind: "empty-brief"; readonly name: string };
+	| { readonly kind: "empty-brief"; readonly name: string }
+	| TaskError;
 
 /**
  * Validates a spawn without writing anything, so the host can open working copies
@@ -87,6 +99,10 @@ export interface SpawnInput {
 	readonly swarmId: SwarmId;
 	/** The tool call making this spawn; kept when it opens the swarm. */
 	readonly originToolCallId?: string;
+	/** What the swarm is for. A later spawn that gives one replaces it; one that does not keeps it. */
+	readonly goal?: string;
+	/** Tasks to add to the plan. A new worker named by none of them gets one from its title or brief. */
+	readonly tasks?: readonly { readonly title: string; readonly worker?: string }[];
 	readonly workers: readonly SpawnWorkerInput[];
 }
 
@@ -106,7 +122,9 @@ export function spawnWorkers(state: SwarmState, input: SpawnInput, ctx: SwarmCon
 	if (emptyBrief) return { ok: false, error: { kind: "empty-brief", name: emptyBrief.name } };
 
 	const tx = new SwarmTx(state, ctx);
-	if (state.swarm?.phase.kind !== "running") tx.openSwarm(input.swarmId, input.originToolCallId ?? null);
+	const goal = input.goal?.trim() || null;
+	if (state.swarm?.phase.kind !== "running") tx.openSwarm(input.swarmId, input.originToolCallId ?? null, goal);
+	else if (goal && goal !== state.swarm.goal) tx.updateSwarm({ goal });
 	const spawned: { name: MemberName; briefSeq: PostSeq }[] = [];
 	input.workers.forEach((worker, index) => {
 		const name = checked.names[index] as MemberName;
@@ -124,10 +142,21 @@ export function spawnWorkers(state: SwarmState, input: SpawnInput, ctx: SwarmCon
 		tx.wake(name);
 		spawned.push({ name, briefSeq: brief.seq });
 	});
+	const planned = input.tasks ?? [];
+	const named = new Set(planned.map((task) => task.worker?.replace(/^@/, "")));
+	const taskError = changeTasksInto(tx, [
+		...planned.map(({ title, worker }) => ({ title, ...(worker ? { worker } : {}) })),
+		...input.workers.flatMap((worker, index) => {
+			const name = checked.names[index] as MemberName;
+			return named.has(name) ? [] : [{ title: taskTitleFromBrief(worker.title, worker.brief), worker: name }];
+		}),
+	]);
+	if (taskError) return { ok: false, error: taskError };
 	return { ok: true, ...tx.decision(), spawned };
 }
 
 function newMember(name: MemberName, order: number, input: SpawnWorkerInput, now: number): Member {
+	const todos: readonly MemberTodo[] = (input.todos ?? []).map((content) => ({ content, status: "pending" }));
 	const base = {
 		name,
 		rev: 1,
@@ -139,7 +168,8 @@ function newMember(name: MemberName, order: number, input: SpawnWorkerInput, now
 		session: null,
 		activity: { kind: "queued" },
 		usage: ZERO_USAGE,
-		todoProgress: input.todos?.length ? { done: 0, total: input.todos.length } : null,
+		todoProgress: todoProgressOf(todos),
+		todos,
 		unfinishedTurn: false,
 		ranBackgroundCommand: false,
 	} as const;

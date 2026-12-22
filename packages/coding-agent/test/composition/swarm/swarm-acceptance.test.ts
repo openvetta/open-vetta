@@ -52,7 +52,10 @@ function spawn(...names: string[]): ScriptedTurn {
 	return calling({
 		id: "spawn",
 		name: "swarm_spawn",
-		arguments: { workers: names.map((name) => ({ name, kind: "general", brief: `Brief for ${name}.` })) },
+		arguments: {
+			goal: "Ship it",
+			workers: names.map((name) => ({ name, kind: "general", brief: `Brief for ${name}.` })),
+		},
 	});
 }
 

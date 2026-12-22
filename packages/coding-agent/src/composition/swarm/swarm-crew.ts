@@ -11,6 +11,7 @@ import {
 	MAX_WORKERS_PER_SWARM_RANGE,
 	type Member,
 	type MemberName,
+	type MemberTodo,
 	recordCopyContent,
 	recordMemberProgress,
 	type SwarmUsage,
@@ -408,14 +409,10 @@ export class SwarmCrew {
 		);
 	}
 
-	private recordTodos(name: MemberName, items: readonly { readonly status: string }[]): void {
-		const todoProgress =
-			items.length > 0
-				? { done: items.filter(({ status }) => status === "done").length, total: items.length }
-				: null;
-		const current = this.state().members.get(name)?.todoProgress ?? null;
-		if (JSON.stringify(current) === JSON.stringify(todoProgress)) return;
-		this.apply(recordMemberProgress(this.state(), { member: name, todoProgress }, this.options.kernel.ctx()));
+	private recordTodos(name: MemberName, items: readonly MemberTodo[]): void {
+		const todos = items.map(({ content, status }): MemberTodo => ({ content, status }));
+		if (JSON.stringify(this.state().members.get(name)?.todos ?? []) === JSON.stringify(todos)) return;
+		this.apply(recordMemberProgress(this.state(), { member: name, todos }, this.options.kernel.ctx()));
 	}
 
 	private async workerTurnEnded(snapshot: SubagentSnapshot): Promise<void> {

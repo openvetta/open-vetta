@@ -6,6 +6,7 @@ import { SWARM_COORDINATOR_GUIDANCE } from "./worker-profiles.js";
 
 /** Tool names and inputs follow contracts.md「工具」. */
 export const SWARM_SPAWN_TOOL_NAME = "swarm_spawn";
+export const SWARM_TASKS_TOOL_NAME = "swarm_tasks";
 export const SWARM_LAND_TOOL_NAME = "swarm_land";
 export const SWARM_REMOVE_TOOL_NAME = "swarm_remove";
 export const SWARM_END_TOOL_NAME = "swarm_end";
@@ -15,6 +16,7 @@ export const SWARM_CLAIM_TOOL_NAME = "swarm_claim";
 
 /** Visible to the coordinator only while a swarm runs; `swarm_spawn` is always there. */
 export const SWARM_RUNNING_COORDINATOR_TOOL_NAMES: readonly string[] = [
+	SWARM_TASKS_TOOL_NAME,
 	SWARM_LAND_TOOL_NAME,
 	SWARM_REMOVE_TOOL_NAME,
 	SWARM_END_TOOL_NAME,
@@ -23,6 +25,25 @@ export const SWARM_RUNNING_COORDINATOR_TOOL_NAMES: readonly string[] = [
 ];
 
 const SpawnSchema = Type.Object({
+	goal: Type.String({
+		minLength: 1,
+		description:
+			"What the whole swarm is for: one line for the user, in the user's language. Repeat it when adding workers, or reword it if the goal changed.",
+	}),
+	tasks: Type.Optional(
+		Type.Array(
+			Type.Object({
+				title: Type.String({ minLength: 1, description: "One line for the user, in the user's language." }),
+				worker: Type.Optional(
+					Type.String({ description: "Who does it: a worker of this call or an earlier one." }),
+				),
+			}),
+			{
+				description:
+					"The tasks that make up the goal; the user follows progress by them. A worker named by none gets one task from its title.",
+			},
+		),
+	),
 	workers: Type.Array(
 		Type.Object(
 			{
@@ -68,7 +89,32 @@ const RemoveSchema = Type.Object({
 
 const EndSchema = Type.Object({
 	summary: Type.String({ minLength: 1, description: "What the swarm did, for the user." }),
+	unfinished: Type.Optional(
+		Type.Array(Type.Integer({ minimum: 1 }), {
+			description: "Numbers of tasks that were not finished. Every other open task is marked done.",
+		}),
+	),
 });
+
+const TasksSchema = Type.Object({
+	tasks: Type.Array(
+		Type.Object({
+			id: Type.Optional(Type.Integer({ minimum: 1, description: "The task to change; leave it out to add one." })),
+			title: Type.Optional(Type.String({ minLength: 1, description: "Required for a new task." })),
+			worker: Type.Optional(Type.String({ description: "The worker that does it." })),
+			status: Type.Optional(
+				Type.Union([
+					Type.Literal("pending"),
+					Type.Literal("in_progress"),
+					Type.Literal("done"),
+					Type.Literal("cancelled"),
+				]),
+			),
+		}),
+		{ minItems: 1 },
+	),
+});
+export type SwarmTasksToolInput = Static<typeof TasksSchema>;
 
 const PostSchema = Type.Object({
 	to: Type.Array(Type.String(), {
@@ -107,9 +153,10 @@ export interface SwarmToolOutcome {
 
 export interface SwarmCoordinatorToolPort {
 	spawn(input: SwarmSpawnToolInput, toolCallId: string): Promise<SwarmToolOutcome>;
+	tasks(input: SwarmTasksToolInput): SwarmToolOutcome;
 	land(worker: string): Promise<SwarmToolOutcome>;
 	remove(worker: string, changes: "land" | "discard" | undefined): Promise<SwarmToolOutcome>;
-	end(summary: string): Promise<SwarmToolOutcome>;
+	end(summary: string, unfinished: readonly number[]): Promise<SwarmToolOutcome>;
 	post(author: string, input: BoardPostToolInput): SwarmToolOutcome;
 	read(input: BoardReadToolInput): SwarmToolOutcome;
 }
@@ -186,8 +233,18 @@ export function createSwarmCoordinatorToolRegistrations(
 					"End the swarm: every working worker stops and retires. If changes are still unlanded, the user decides what happens to them before the swarm ends.",
 				inputSchema: EndSchema,
 			},
-			(input: Static<typeof EndSchema>) => port.end(input.summary),
+			(input: Static<typeof EndSchema>) => port.end(input.summary, input.unfinished ?? []),
 			ORDER + 3,
+		),
+		registration(
+			{
+				name: SWARM_TASKS_TOOL_NAME,
+				description:
+					"Keep the swarm's task list current: the user follows progress by it. Add, reassign, reword or cancel tasks, and mark a task done once you accept its result. A worker's next task moves to in_progress by itself when it starts working; none is marked done for you until swarm_end.",
+				inputSchema: TasksSchema,
+			},
+			(input: SwarmTasksToolInput) => port.tasks(input),
+			ORDER + 7,
 		),
 		boardPostRegistration((input) => port.post("coordinator", input)),
 		boardReadRegistration((input) => port.read(input)),

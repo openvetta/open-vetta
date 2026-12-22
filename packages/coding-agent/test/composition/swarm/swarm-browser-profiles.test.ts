@@ -76,6 +76,7 @@ function twoWorkers(alphaMs: number) {
 					id: "spawn",
 					name: "swarm_spawn",
 					arguments: {
+						goal: "Ship it",
 						workers: [
 							{ name: "alpha", kind: "general", brief: "Use the logged-in browser." },
 							{ name: "beta", kind: "general", brief: "Use the logged-in browser too." },

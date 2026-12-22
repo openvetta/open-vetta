@@ -6,6 +6,7 @@ import type {
 	PostSeq,
 	SwarmPhase,
 	SwarmState,
+	SwarmTask,
 	SwarmUsage,
 	SystemNotice,
 	WaitReason,
@@ -284,9 +285,26 @@ export function formatCoordinatorDelivery(
 		`<swarm_roster phase="${phase}" spent="$${cost.toFixed(2)}">`,
 		...(lines.length ? lines : ["(no workers)"]),
 		"</swarm_roster>",
+		...taskLines(state),
 	].join("\n");
 	const max = options.clipChars ?? COORDINATOR_CLIP_CHARS;
 	return [roster, ...posts.map((post) => formatPost(post, max))].join("\n\n");
+}
+
+/** The goal and plan, so the coordinator keeps them after compaction and remembers to mark what is done. */
+function taskLines(state: SwarmState): string[] {
+	const swarm = state.swarm;
+	if (!swarm || (swarm.goal === null && swarm.tasks.length === 0)) return [];
+	return [
+		"<swarm_plan>",
+		...(swarm.goal === null ? [] : [`Goal: ${swarm.goal}`]),
+		...formatTasks(swarm.tasks),
+		"</swarm_plan>",
+	];
+}
+
+export function formatTasks(tasks: readonly SwarmTask[]): string[] {
+	return tasks.map((task) => `- #${task.id} [${task.status}] ${task.title}${task.worker ? ` (@${task.worker})` : ""}`);
 }
 
 /** What goes into a worker's context at the start of a turn. Nothing is cut. */

@@ -11,6 +11,7 @@ import {
 	CODING_AGENT_BACKGROUND_TASKS_READ,
 	readCodingAgentBackgroundTaskSettledObservation,
 } from "../../execution/background/background-work-session-extension-contract.js";
+import type { TodoItem } from "../../features/todo/contracts.js";
 import {
 	CODING_AGENT_TODO_READ,
 	readCodingAgentTodoObservation,
@@ -25,7 +26,7 @@ export interface CodingAgentSubagentChildHandleOptions {
 	steer(text: string): Promise<boolean>;
 	stopProcesses(): Promise<void>;
 	disposeComposition(): Promise<void>;
-	onTodoItemsChanged?(items: readonly { readonly status: string }[]): void;
+	onTodoItemsChanged?(items: readonly Readonly<Pick<TodoItem, "content" | "status">>[]): void;
 }
 
 /** 将 Coding Agent Session 收窄为通用协调器所需的 Child Handle。 */

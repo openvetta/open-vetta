@@ -63,7 +63,10 @@ function swarmScript(worker: (call: ModelCall) => ScriptedTurn, coordinatorStep?
 					{
 						id: "spawn",
 						name: "swarm_spawn",
-						arguments: { workers: [{ name: "alpha", kind: "general", brief: "Drive the external tool." }] },
+						arguments: {
+							goal: "Ship it",
+							workers: [{ name: "alpha", kind: "general", brief: "Drive the external tool." }],
+						},
 					},
 				],
 			};

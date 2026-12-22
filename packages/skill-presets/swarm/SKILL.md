@@ -27,6 +27,13 @@ Otherwise spawn. Typical good fits: independent parts of one change, research ac
 - Pick the kind by what the worker must do: `general` when it writes files, `readonly` when it only reads and reports, `verifier` when it checks someone else's result.
 - Give each worker a short, unique name that says what it owns.
 
+## Plan the tasks
+
+The user follows the swarm by its goal and tasks, so keep both true:
+
+- State the goal in one line, and list the tasks that make it up with the worker that owns each. Write both in the user's language.
+- Mark a task done with `swarm_tasks` once you accept its result, not when the worker says so. Add, reassign, or cancel tasks when the plan changes.
+
 ## Write self-contained briefs
 
 A worker sees none of your history. Each brief must stand on its own:

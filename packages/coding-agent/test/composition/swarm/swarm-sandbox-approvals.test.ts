@@ -62,7 +62,10 @@ describe.skipIf(!canRunSeatbelt)("a sandboxed worker's escalation request", () =
 								{
 									id: "spawn",
 									name: "swarm_spawn",
-									arguments: { workers: [{ name: "frontend", kind: "general", brief: "Fetch the notes." }] },
+									arguments: {
+										goal: "Ship it",
+										workers: [{ name: "frontend", kind: "general", brief: "Fetch the notes." }],
+									},
 								},
 							],
 						};

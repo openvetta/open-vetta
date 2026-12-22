@@ -31,7 +31,11 @@ function spawnAttempts(attempts: readonly (readonly SpawnWorker[])[], results: s
 		if (last?.role === "toolResult") results.push(messageText(last));
 		const next = attempts[results.length];
 		if (!next || (last?.role !== "toolResult" && results.length > 0)) return { text: "Waiting for the workers." };
-		return { toolCalls: [{ id: `spawn-${results.length}`, name: "swarm_spawn", arguments: { workers: next } }] };
+		return {
+			toolCalls: [
+				{ id: `spawn-${results.length}`, name: "swarm_spawn", arguments: { goal: "Ship it", workers: next } },
+			],
+		};
 	};
 }
 

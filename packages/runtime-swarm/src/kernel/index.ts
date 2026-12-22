@@ -56,6 +56,12 @@ export {
 	WORKER_PALETTE_SIZE,
 } from "./spawn.js";
 export { checkStuck } from "./supervision.js";
+export {
+	settleTasksAtEnd,
+	type TaskChange,
+	type TaskError,
+	updateSwarmTasks,
+} from "./tasks.js";
 export type { SwarmDecision, SwarmResult } from "./transaction.js";
 export {
 	beginTurn,

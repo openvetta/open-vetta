@@ -18,6 +18,7 @@ import {
 	endSwarm,
 	foldSwarmEvents,
 	formatCoordinatorDelivery,
+	formatTasks,
 	formatWorkerDelivery,
 	isCoordinatorReadOnly,
 	type Member,
@@ -39,9 +40,11 @@ import {
 	type SwarmContext,
 	type SwarmDecision,
 	type SwarmState,
+	settleTasksAtEnd,
 	spawnWorkers,
 	swarmId as toSwarmId,
 	unlandedMembers,
+	updateSwarmTasks,
 } from "@vetta/runtime-swarm";
 import type { CodingAgentToolInterceptor } from "../../interception/tool/contracts.js";
 import type { SwarmSessionSettings } from "../../profiles/index.js";
@@ -76,6 +79,7 @@ import {
 	createSwarmCoordinatorToolRegistrations,
 	SWARM_RUNNING_COORDINATOR_TOOL_NAMES,
 	type SwarmSpawnToolInput,
+	type SwarmTasksToolInput,
 	type SwarmToolOutcome,
 } from "./swarm-tools.js";
 import { projectSwarmView, SwarmViewPublisher, summarizeEarlierSwarm } from "./swarm-view.js";
@@ -186,7 +190,8 @@ export class CodingAgentSwarmRuntime implements RuntimeDocumentParticipant {
 			spawn: (input, toolCallId) => this.spawn(input, toolCallId),
 			land: (worker) => this.landTool(worker),
 			remove: (worker, changes) => this.remove(worker, changes),
-			end: () => this.endTool(),
+			tasks: (input) => this.updateTasks(input),
+			end: (_summary, unfinished) => this.endTool(unfinished),
 			post: (author, input) => this.post(author, input),
 			read: (input) => this.read(input),
 		}).map(({ tool }) => tool);
@@ -449,7 +454,14 @@ export class CodingAgentSwarmRuntime implements RuntimeDocumentParticipant {
 		}
 		const result = spawnWorkers(
 			this.state,
-			{ requestedBy: "coordinator", swarmId, originToolCallId: toolCallId, workers },
+			{
+				requestedBy: "coordinator",
+				swarmId,
+				originToolCallId: toolCallId,
+				goal: input.goal,
+				...(input.tasks ? { tasks: input.tasks } : {}),
+				workers,
+			},
 			this.ctx(),
 		);
 		if (!result.ok) {
@@ -522,7 +534,15 @@ export class CodingAgentSwarmRuntime implements RuntimeDocumentParticipant {
 		return { swarmEnded: retired.swarmEnded };
 	}
 
-	private async endTool(): Promise<SwarmToolOutcome> {
+	private updateTasks(input: SwarmTasksToolInput): SwarmToolOutcome {
+		const result = updateSwarmTasks(this.state, input.tasks, this.ctx());
+		if (!result.ok) throw new Error(describeError(result.error));
+		this.apply(result);
+		return { text: formatTasks(result.tasks).join("\n"), details: { tasks: result.tasks } };
+	}
+
+	private async endTool(unfinished: readonly number[]): Promise<SwarmToolOutcome> {
+		this.apply(settleTasksAtEnd(this.state, unfinished, this.ctx()));
 		const ended = endSwarm(this.state, this.ctx());
 		if (!ended.ok) throw new Error("No swarm is running.");
 		await this.apply(ended);

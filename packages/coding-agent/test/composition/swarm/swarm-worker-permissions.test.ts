@@ -67,6 +67,7 @@ function stepScript(
 						id: `spawn-${ready.map(({ name }) => name).join("-")}`,
 						name: "swarm_spawn",
 						arguments: {
+							goal: "Ship it",
 							workers: ready.map(({ name, kind }) => ({ name, kind, brief: `Do the ${name} steps.` })),
 						},
 					},
@@ -337,6 +338,7 @@ describe("a verifier", () => {
 							id: "spawn",
 							name: "swarm_spawn",
 							arguments: {
+								goal: "Ship it",
 								workers: [
 									{ name: "alpha", kind: "general", brief: "Write alpha.txt." },
 									{ name: "beta", kind: "general", brief: "Write beta.txt." },
@@ -352,7 +354,10 @@ describe("a verifier", () => {
 						{
 							id: "spawn-check",
 							name: "swarm_spawn",
-							arguments: { workers: [{ name: "check", kind: "verifier", brief: "Check alpha and beta." }] },
+							arguments: {
+								goal: "Ship it",
+								workers: [{ name: "check", kind: "verifier", brief: "Check alpha and beta." }],
+							},
 						},
 					],
 				};

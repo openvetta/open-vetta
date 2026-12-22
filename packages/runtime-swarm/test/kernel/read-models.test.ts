@@ -135,7 +135,7 @@ describe("what the UI counts", () => {
 		h.startSwarm(generalWorker("ui"), readonlyWorker("api"));
 		expect(mayExcludeExternalCost(h.state)).toBe(false);
 		h.apply(recordMemberProgress(h.state, { member: memberName("api"), ranBackgroundCommand: true }, h.ctx));
-		h.apply(recordMemberProgress(h.state, { member: memberName("api"), todoProgress: null }, h.ctx));
+		h.apply(recordMemberProgress(h.state, { member: memberName("api"), todos: [] }, h.ctx));
 		expect(mayExcludeExternalCost(h.state)).toBe(true);
 	});
 

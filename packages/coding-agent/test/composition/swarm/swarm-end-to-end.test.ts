@@ -48,6 +48,7 @@ describe("a swarm in a coordinator session", () => {
 									id: "spawn",
 									name: "swarm_spawn",
 									arguments: {
+										goal: "Ship it",
 										workers: [
 											{ name: "alpha", kind: "general", brief: "Write alpha.txt." },
 											{ name: "beta", kind: "general", brief: "Write beta.txt." },
@@ -104,6 +105,15 @@ describe("a swarm in a coordinator session", () => {
 			const lastLive = views.at(-1);
 			// The card hangs on the call that spawned the first worker; nothing ran a background command.
 			expect(views.every((view) => view.originToolCallId === "spawn")).toBe(true);
+			// The plan the coordinator wrote reaches the UI: running while workers work, done once it ends the swarm.
+			expect(views.some((view) => view.tasks.every(({ status }) => status === "in_progress"))).toBe(true);
+			expect(lastLive).toMatchObject({
+				goal: "Ship it",
+				tasks: [
+					{ id: 1, title: "Write alpha.txt.", worker: "alpha", status: "done" },
+					{ id: 2, title: "Write beta.txt.", worker: "beta", status: "done" },
+				],
+			});
 			expect(lastLive).toMatchObject({ costPauseLimit: null, mayExcludeExternalCost: false, unlandedFileCount: 0 });
 			expect(lastLive?.members.map(({ name, kind, workingCopy }) => ({ name, kind, workingCopy }))).toEqual([
 				{ name: "alpha", kind: "general", workingCopy: { kind: "copy", copyKind: "git-worktree" } },

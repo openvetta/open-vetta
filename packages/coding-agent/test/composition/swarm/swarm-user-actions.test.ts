@@ -40,7 +40,10 @@ function swarmScript(names: readonly string[], worker: (call: ModelCall, name: s
 				{
 					id: "spawn",
 					name: "swarm_spawn",
-					arguments: { workers: names.map((name) => ({ name, kind: "general", brief: `Brief for ${name}.` })) },
+					arguments: {
+						goal: "Ship it",
+						workers: names.map((name) => ({ name, kind: "general", brief: `Brief for ${name}.` })),
+					},
 				},
 			],
 		};
@@ -84,7 +87,10 @@ describe("the coordinator while workers live", () => {
 						{
 							id: "spawn",
 							name: "swarm_spawn",
-							arguments: { workers: [{ name: "alpha", kind: "readonly", brief: "Look around." }] },
+							arguments: {
+								goal: "Ship it",
+								workers: [{ name: "alpha", kind: "readonly", brief: "Look around." }],
+							},
 						},
 						{ id: "write", name: "write", arguments: { path: "coordinator.txt", content: "no" } },
 					],
@@ -325,7 +331,7 @@ describe("an ended swarm", () => {
 					{
 						id: `spawn-${name}`,
 						name: "swarm_spawn",
-						arguments: { workers: [{ name, kind: "readonly", brief: `Brief for ${name}.` }] },
+						arguments: { goal: "Ship it", workers: [{ name, kind: "readonly", brief: `Brief for ${name}.` }] },
 					},
 				],
 			};

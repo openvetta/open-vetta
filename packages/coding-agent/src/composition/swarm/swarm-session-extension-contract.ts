@@ -7,8 +7,10 @@ import type {
 	BoardQuery,
 	CoordinatorActivity,
 	Landing,
+	MemberTodo,
 	Post,
 	SwarmPhase,
+	SwarmTask,
 	VisibleState,
 	WorkerKind,
 } from "@vetta/runtime-swarm";
@@ -37,6 +39,8 @@ export interface CodingAgentSwarmMemberView {
 	readonly unlandedFileCount: number;
 	readonly verified: boolean;
 	readonly todoProgress: { readonly done: number; readonly total: number } | null;
+	/** 工蜂自己的待办清单；老记录只有 todoProgress，这里为空。 */
+	readonly todos: readonly MemberTodo[];
 	readonly costTotal: number;
 	readonly model: string | null;
 	/** 工蜂记录文件；界面按需用只读查看器打开。 */
@@ -56,6 +60,10 @@ export interface CodingAgentSwarmView {
 	readonly swarmId: string;
 	/** 派出第一个工蜂的工具调用 id；时间线把蜂群卡片挂在这次调用下。 */
 	readonly originToolCallId: string | null;
+	/** 蜂群的目标，一句话；蜂后没写（或老记录）时为 null。 */
+	readonly goal: string | null;
+	/** 蜂后排的任务，按写下的顺序；老记录为空。 */
+	readonly tasks: readonly SwarmTask[];
 	/** 蜂群开始的时间；界面用它给蜂群起名，在多个蜂群之间切换。 */
 	readonly startedAt: number;
 	readonly phase: SwarmPhase;

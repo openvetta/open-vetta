@@ -21,7 +21,10 @@ function spawnWith(extra: Record<string, unknown>, spawnResults: string[]): Scri
 				{
 					id: "spawn",
 					name: "swarm_spawn",
-					arguments: { workers: [{ name: "alpha", kind: "general", brief: "Review the README.", ...extra }] },
+					arguments: {
+						goal: "Ship it",
+						workers: [{ name: "alpha", kind: "general", brief: "Review the README.", ...extra }],
+					},
 				},
 			],
 		};

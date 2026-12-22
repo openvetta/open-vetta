@@ -26,7 +26,10 @@ async function shownToModels(executionMode: "sandbox" | "full-access") {
 							{
 								id: "spawn",
 								name: "swarm_spawn",
-								arguments: { workers: [{ name: "alpha", kind: "general", brief: "Brief for alpha." }] },
+								arguments: {
+									goal: "Ship it",
+									workers: [{ name: "alpha", kind: "general", brief: "Brief for alpha." }],
+								},
 							},
 						],
 					};

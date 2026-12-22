@@ -29,6 +29,8 @@ const swarmRecord = (rev: number, patch: Partial<SwarmRecord> = {}): SwarmEvent 
 		coordinator: { kind: "idle" },
 		costPausedAt: null,
 		originToolCallId: null,
+		goal: null,
+		tasks: [],
 		...patch,
 	},
 });
@@ -48,6 +50,7 @@ const memberRecord = (rev: number, title: string, id = first): SwarmEvent => {
 		activity: { kind: "idle" },
 		usage: ZERO_USAGE,
 		todoProgress: null,
+		todos: [],
 		unfinishedTurn: false,
 		ranBackgroundCommand: false,
 	};

@@ -60,6 +60,23 @@ describe("swarm records", () => {
 		expect(foldSwarmEvents(read)).toEqual(foldSwarmEvents(events));
 	});
 
+	it("reads records written before goals, tasks and todo items were kept", () => {
+		const events = kernelEvents();
+		const issues: string[] = [];
+		const log = new SwarmRecordLog({ createEntryId: () => "x", onIssue: (message) => issues.push(message) });
+		const old = events.map((event) => {
+			const data = structuredClone(event) as unknown as Record<string, Record<string, unknown> | undefined>;
+			delete data.swarm?.goal;
+			delete data.swarm?.tasks;
+			delete data.member?.todos;
+			return { customType: event.type, data };
+		});
+		const state = foldSwarmEvents(log.read(documentOf(old)));
+		expect(issues).toEqual([]);
+		expect(state.swarm).toMatchObject({ goal: null, tasks: [] });
+		expect([...state.members.values()].map(({ todos }) => todos)).toEqual([[], []]);
+	});
+
 	it("skips and reports a malformed record instead of folding it", () => {
 		const [first, ...rest] = kernelEvents();
 		const broken = { ...first, swarm: { phase: "running" } };

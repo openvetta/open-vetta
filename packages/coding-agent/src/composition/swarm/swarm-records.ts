@@ -54,6 +54,17 @@ const swarm = z.object({
 	]),
 	costPausedAt: z.number().finite().nullable(),
 	originToolCallId: z.string().nullable().default(null),
+	goal: z.string().nullable().default(null),
+	tasks: z
+		.array(
+			z.object({
+				id: count.min(1),
+				title: z.string(),
+				worker: name.nullable(),
+				status: z.enum(["pending", "in_progress", "done", "cancelled"]),
+			}),
+		)
+		.default([]),
 });
 
 const wait = z.discriminatedUnion("kind", [
@@ -92,6 +103,7 @@ const memberBase = {
 	activity,
 	usage,
 	todoProgress: z.object({ done: count, total: count }).nullable(),
+	todos: z.array(z.object({ content: z.string(), status: z.enum(["pending", "in_progress", "done"]) })).default([]),
 	unfinishedTurn: z.boolean(),
 	ranBackgroundCommand: z.boolean().default(false),
 };

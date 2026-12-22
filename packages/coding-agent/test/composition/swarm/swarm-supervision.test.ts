@@ -50,7 +50,10 @@ function spawnAlphaOnce(worker: Script): Script {
 				{
 					id: "spawn",
 					name: "swarm_spawn",
-					arguments: { workers: [{ name: "alpha", kind: "general", brief: "Do the alpha work." }] },
+					arguments: {
+						goal: "Ship it",
+						workers: [{ name: "alpha", kind: "general", brief: "Do the alpha work." }],
+					},
 				},
 			],
 		};

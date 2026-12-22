@@ -18,6 +18,7 @@ export function swarmMember(
 		unlandedFileCount: 0,
 		verified: false,
 		todoProgress: null,
+		todos: [],
 		costTotal: 0,
 		model: null,
 		sessionFile: `/sessions/${name}.jsonl`,
@@ -36,6 +37,8 @@ export function swarmView(
 	return {
 		swarmId: "swarm-1" as CodingAgentSwarmView["swarmId"],
 		originToolCallId: "spawn-1",
+		goal: null,
+		tasks: [],
 		startedAt: 1_000,
 		phase,
 		coordinator: { kind: "idle" },

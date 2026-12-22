@@ -83,6 +83,17 @@ export type CoordinatorActivity =
 	/** `integrating`: authors of the replies delivered at the start of this turn. */
 	| { readonly kind: "working"; readonly integrating: readonly Participant[] };
 
+export type SwarmTaskStatus = "pending" | "in_progress" | "done" | "cancelled";
+
+/** A piece of the goal, planned by the coordinator, which also decides when it is done. */
+export interface SwarmTask {
+	/** 1, 2, 3… within one swarm. */
+	readonly id: number;
+	readonly title: string;
+	readonly worker: MemberName | null;
+	readonly status: SwarmTaskStatus;
+}
+
 /** Persisted as `swarm_state_v1`. */
 export interface SwarmRecord {
 	readonly id: SwarmId;
@@ -94,6 +105,10 @@ export interface SwarmRecord {
 	readonly costPausedAt: number | null;
 	/** The coordinator's tool call that spawned the first worker; the timeline hangs the swarm's card on it. */
 	readonly originToolCallId: string | null;
+	/** What the swarm is for, one line in the user's language; null when the coordinator gave none. */
+	readonly goal: string | null;
+	/** The plan, in the order the coordinator wrote it. */
+	readonly tasks: readonly SwarmTask[];
 }
 
 // ---------------------------------------------------------------------------
@@ -172,6 +187,12 @@ export interface SwarmUsage {
 
 export const ZERO_USAGE: SwarmUsage = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, costTotal: 0 };
 
+/** One item of a worker's own todo list, as the user reads it. */
+export interface MemberTodo {
+	readonly content: string;
+	readonly status: "pending" | "in_progress" | "done";
+}
+
 interface MemberBase {
 	readonly name: MemberName;
 	readonly rev: number;
@@ -186,6 +207,8 @@ interface MemberBase {
 	readonly activity: MemberActivity;
 	readonly usage: SwarmUsage;
 	readonly todoProgress: { readonly done: number; readonly total: number } | null;
+	/** The items behind `todoProgress`; empty for workers recorded before items were kept. */
+	readonly todos: readonly MemberTodo[];
 	/** Its last turn was cut short by a pause or a restart. Cleared when it starts its next turn. */
 	readonly unfinishedTurn: boolean;
 	/** It started a background command, which may run an external agent whose spend Vetta cannot see. */

@@ -7,6 +7,7 @@ import type {
 	SubagentSpawnRequest,
 	SubagentTypeDefinition,
 } from "@vetta/runtime-subagents";
+import type { TodoItem } from "../../features/todo/contracts.js";
 import type { ConversationScenario } from "../../profiles/index.js";
 import type { CodingAgentRuntimeToolRegistration, CodingAgentToolActivation } from "../../runtime-contracts/index.js";
 
@@ -113,7 +114,9 @@ export interface CodingAgentSubagentChildFactory {
 	): Promise<SubagentChildHandle>;
 }
 
-export type CodingAgentSubagentTodoItemsListener = (items: readonly { readonly status: string }[]) => void;
+export type CodingAgentSubagentTodoItemsListener = (
+	items: readonly Readonly<Pick<TodoItem, "content" | "status">>[],
+) => void;
 
 /** 产品 Child Factory 输入；通用调度请求不携带 Todo 等 Session Extension 配置。 */
 export interface CodingAgentSubagentChildRequest extends SubagentSpawnRequest {
