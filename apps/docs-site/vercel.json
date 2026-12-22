@@ -2,5 +2,11 @@
 	"$schema": "https://openapi.vercel.sh/vercel.json",
 	"framework": "nextjs",
 	"installCommand": "cd ../.. && bun install --filter=@vetta/docs-site --frozen-lockfile",
-	"buildCommand": "bun run --cwd ../.. build:docs"
+	"buildCommand": "bun run --cwd ../.. build:docs",
+	"git": {
+		"deploymentEnabled": {
+			"**": false,
+			"main": true
+		}
+	}
 }
