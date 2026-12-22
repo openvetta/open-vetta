@@ -14,11 +14,12 @@ export type OrnamentId = "mario" | "none" | "vivi" | "vivi-winter";
 export const ORNAMENT_STORAGE_KEY = "vetta-hero-ornament";
 
 /**
- * 默认不挂装饰件。目录里也只收「平时静止、被触发才动一下」的装饰件：常驻无限动画的
- * 那几枚（燃烧、火把、星轨、玩手、能源井）每帧都要重绘，窗口空闲时单燃烧一枚就占掉
- * 近三成 GPU，已整体移除。存过这些 id 的用户会被 isOrnamentId 判为无效，回落到「无」。
+ * 默认挂经典 Vivi（静态图，不会在空闲时重绘）；主动选过「无」的用户保持不挂。
+ * 目录里只收「平时静止、被触发才动一下」的装饰件：常驻无限动画的那几枚（燃烧、火把、
+ * 星轨、玩手、能源井）每帧都要重绘，窗口空闲时单燃烧一枚就占掉近三成 GPU，已整体移除。
+ * 存过这些 id 的用户会被 isOrnamentId 判为无效，回落到默认。
  */
-export const DEFAULT_ORNAMENT_ID: OrnamentId = "none";
+export const DEFAULT_ORNAMENT_ID: OrnamentId = "vivi";
 
 export interface OrnamentCatalogEntry {
 	/** i18n 描述文案（settings 命名空间）。 */
