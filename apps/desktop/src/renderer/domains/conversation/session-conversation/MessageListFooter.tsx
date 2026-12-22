@@ -14,6 +14,7 @@ export const MessageListFooter = memo(function MessageListFooter({
 	pendingLabel,
 	waiting,
 	sessionId,
+	swarmRuntimeId,
 }: {
 	isCompacting: boolean;
 	pendingLabel?: string;
@@ -21,6 +22,8 @@ export const MessageListFooter = memo(function MessageListFooter({
 	waiting: boolean;
 	/** Swarm replies only exist for an established live session. */
 	sessionId?: string;
+	/** Runtime of the shown session, which its swarm is stored under; not the session's path. */
+	swarmRuntimeId?: string;
 }) {
 	const { t } = useTranslation("chat");
 	const retryProgress = useAtomValue(retryProgressAtom);
@@ -83,7 +86,7 @@ export const MessageListFooter = memo(function MessageListFooter({
 				</MessageListFooterPrimitive.Waiting>
 			) : null}
 			{sessionId ? <SwarmReplyCards /> : null}
-			{sessionId ? <SwarmTurnCard sessionId={sessionId} /> : null}
+			{swarmRuntimeId ? <SwarmTurnCard runtimeId={swarmRuntimeId} /> : null}
 			<PluginTurnCardHost />
 		</MessageListFooterPrimitive.Root>
 	);

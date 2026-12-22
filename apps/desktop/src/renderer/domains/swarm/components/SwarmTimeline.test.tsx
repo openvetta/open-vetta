@@ -90,7 +90,7 @@ describe("swarm in the conversation timeline", () => {
 				{ id: 2, title: "UI", worker: null, status: "pending" },
 			],
 		});
-		render(<SwarmTurnCard sessionId="runtime-1" />);
+		render(<SwarmTurnCard runtimeId="runtime-1" />);
 		expect(screen.getByText("Ship avatars")).toBeTruthy();
 		expect(document.querySelector("[data-card-progress]")?.textContent).toBe('overview.done {"done":1,"total":2}');
 		expect(document.querySelector("[data-card-summary]")?.textContent).toContain("$1.27");
@@ -101,14 +101,14 @@ describe("swarm in the conversation timeline", () => {
 
 	it("says the spend may leave out external agents once a worker ran a background command", () => {
 		showSwarm(VIEW);
-		render(<SwarmTurnCard sessionId="runtime-1" />);
+		render(<SwarmTurnCard runtimeId="runtime-1" />);
 		expect(screen.queryByText(/card\.excludesExternal/)).toBeNull();
 		showSwarm({ ...VIEW, mayExcludeExternalCost: true });
 		expect(screen.getByText(/card\.excludesExternal/)).toBeTruthy();
 	});
 
-	it("stays while the swarm runs, closes the turn it ended in, and goes once the user moves on", () => {
-		render(<SwarmTurnCard sessionId="runtime-1" />);
+	it("stays after the swarm has ended, also once the user has moved on", () => {
+		render(<SwarmTurnCard runtimeId="runtime-1" />);
 		expect(card()).toBeNull();
 		showSwarm(VIEW);
 		userSaid(3_000);
@@ -120,7 +120,7 @@ describe("swarm in the conversation timeline", () => {
 		} as CodingAgentSwarmView);
 		expect(screen.getByText(/summary\.ended/)).toBeTruthy();
 		userSaid(5_000);
-		expect(card()).toBeNull();
+		expect(card()).not.toBeNull();
 	});
 
 	it("shows no reply cards once the swarm has ended", () => {
