@@ -19,7 +19,7 @@ The former "agents" (profiles with a fixed persona and ability switches) and "ag
 When the work needs to be split up, there are two ways:
 
 - **Subagents**: helpers that the session's Agent sends out for one job, such as searching code or handling a separate subtask, and then discards.
-- **Vetta Swarm**: lets the session's Agent send out a group of workers that work in parallel. It is on by default for new conversations and projects. You can turn it off in Settings; the change applies to sessions created after that.
+- **Vetta Swarm**: lets the session's Agent send out a group of workers that work in parallel. It is on by default for new conversations and projects. You can turn it off in Settings; the change applies to sessions created after that. For code, each worker edits its own copy and the queen merges it back. For work where every file has one owner, such as several documents or pages of a design, the queen can let them edit your project folder directly: you see changes at once, but they can't be undone per worker.
 
 ## Swarm skills
 

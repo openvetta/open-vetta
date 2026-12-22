@@ -515,7 +515,12 @@ function workspaceOf(member: Member, coordinatorCwd: string): SwarmWorkerWorkspa
 	if (member.kind !== "general") return { kind: "shared", cwd: coordinatorCwd };
 	return member.workingCopy.kind === "copy"
 		? { kind: "copy", cwd: member.workingCopy.cwd }
-		: { kind: "claims", cwd: coordinatorCwd };
+		: {
+				kind: "claims",
+				cwd: coordinatorCwd,
+				paths: member.workingCopy.paths,
+				chosen: member.workingCopy.reason === "shared-workspace",
+			};
 }
 
 function sameUsage(a: SwarmUsage, b: SwarmUsage): boolean {

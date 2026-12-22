@@ -142,6 +142,19 @@ describe("SwarmOverviewView goal and tasks", () => {
 		]);
 	});
 
+	it("says when workers share the project directory, and which files each owns", () => {
+		render(prototypeSwarm());
+		expect(host.querySelector("[data-shared-workspace]")).toBeNull();
+		const model = withApi({ sharedPaths: ["frames/home.tsx", "frames/login.tsx"] });
+		render(model);
+		expect(host.querySelector("[data-shared-workspace]")?.textContent).toContain(labels.overview.sharedWorkspaceHint);
+		render(model, "api");
+		expect([...host.querySelectorAll("[data-owned-paths] li")].map((item) => item.textContent)).toEqual([
+			"frames/home.tsx",
+			"frames/login.tsx",
+		]);
+	});
+
 	it("picks a worker from the team row or from its task", () => {
 		onSelectMember.mockClear();
 		render(prototypeSwarm());

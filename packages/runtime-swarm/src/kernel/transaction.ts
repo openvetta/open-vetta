@@ -10,6 +10,7 @@ import type {
 	SwarmId,
 	SwarmRecord,
 	SwarmState,
+	SwarmWorkspace,
 	Work,
 	WorkId,
 } from "./model.js";
@@ -70,7 +71,7 @@ export class SwarmTx {
 		this.events.push(event);
 	}
 
-	openSwarm(id: SwarmId, originToolCallId: string | null, goal: string | null): void {
+	openSwarm(id: SwarmId, originToolCallId: string | null, goal: string | null, workspace: SwarmWorkspace): void {
 		const swarm: SwarmRecord = {
 			id,
 			rev: 1,
@@ -78,6 +79,7 @@ export class SwarmTx {
 			phase: { kind: "running" },
 			coordinator: { kind: "working", integrating: [] },
 			originToolCallId,
+			workspace,
 			goal,
 			tasks: [],
 		};

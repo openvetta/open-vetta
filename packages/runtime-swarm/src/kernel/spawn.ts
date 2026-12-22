@@ -1,11 +1,12 @@
 import type {
+	ClaimsReason,
 	Member,
 	MemberTodo,
 	PostSeq,
 	SwarmContext,
 	SwarmId,
 	SwarmState,
-	UseClaimsReason,
+	SwarmWorkspace,
 	WorkerKind,
 } from "./model.js";
 import { MAX_SPAWN_BATCH, ZERO_USAGE } from "./model.js";
@@ -21,6 +22,8 @@ export const WORKER_PALETTE_SIZE = 16;
 export interface SpawnCandidate {
 	readonly name: string;
 	readonly kind: WorkerKind;
+	/** What a general worker may write in a shared workspace; it can claim more later. */
+	readonly paths?: readonly string[];
 }
 
 /** A general worker's copy, opened by the host between `checkSpawn` and `spawnWorkers`. */
@@ -34,7 +37,7 @@ export type OpenedWorkingCopy =
 			/** Content hash right after opening: the state with nothing to land. */
 			readonly hash: string;
 	  }
-	| { readonly kind: "claims"; readonly reason: UseClaimsReason };
+	| { readonly kind: "claims"; readonly reason: ClaimsReason; readonly paths: readonly string[] };
 
 interface SpawnFields {
 	readonly name: string;
@@ -56,6 +59,12 @@ export type SpawnError =
 	| { readonly kind: "total-limit"; readonly limit: number; readonly spawned: number }
 	| { readonly kind: "swarm-not-running"; readonly phase: "paused" | "ending" }
 	| { readonly kind: "empty-brief"; readonly name: string }
+	/** The running swarm works the other way; end it to change. */
+	| { readonly kind: "workspace-fixed"; readonly workspace: SwarmWorkspace }
+	/** A general worker in a shared workspace needs the paths it owns. */
+	| { readonly kind: "paths-required"; readonly name: string }
+	/** Paths given to a worker that has its own copy or does not write. */
+	| { readonly kind: "paths-not-applicable"; readonly name: string }
 	| TaskError;
 
 /**
@@ -68,7 +77,10 @@ export function checkSpawn(
 	requestedBy: Participant,
 	candidates: readonly SpawnCandidate[],
 	ctx: SwarmContext,
-): { readonly ok: true; readonly names: readonly MemberName[] } | { readonly ok: false; readonly error: SpawnError } {
+	requestedWorkspace?: SwarmWorkspace,
+):
+	| { readonly ok: true; readonly names: readonly MemberName[]; readonly workspace: SwarmWorkspace }
+	| { readonly ok: false; readonly error: SpawnError } {
 	if (requestedBy !== "coordinator") return { ok: false, error: { kind: "not-coordinator" } };
 	if (candidates.length < 1 || candidates.length > MAX_SPAWN_BATCH) {
 		return { ok: false, error: { kind: "batch-size", max: MAX_SPAWN_BATCH } };
@@ -77,6 +89,11 @@ export function checkSpawn(
 	if (phase === "paused" || phase === "ending") return { ok: false, error: { kind: "swarm-not-running", phase } };
 	// An ended swarm is history: the next spawn opens a new one with a fresh roster.
 	const existing = phase === "running" ? state.members : new Map();
+	const fixed = phase === "running" ? state.swarm?.workspace : undefined;
+	if (fixed && requestedWorkspace && requestedWorkspace !== fixed) {
+		return { ok: false, error: { kind: "workspace-fixed", workspace: fixed } };
+	}
+	const workspace = fixed ?? requestedWorkspace ?? "copy";
 	const names: MemberName[] = [];
 	for (const candidate of candidates) {
 		const parsed = parseMemberName(candidate.name);
@@ -84,13 +101,20 @@ export function checkSpawn(
 		if (existing.has(parsed.name) || names.includes(parsed.name)) {
 			return { ok: false, error: { kind: "duplicate-name", name: parsed.name } };
 		}
+		const takesPaths = workspace === "shared" && candidate.kind === "general";
+		if (Boolean(candidate.paths?.length) !== takesPaths) {
+			return {
+				ok: false,
+				error: { kind: takesPaths ? "paths-required" : "paths-not-applicable", name: parsed.name },
+			};
+		}
 		names.push(parsed.name);
 	}
 	const limit = ctx.limits.maxWorkersPerSwarm;
 	if (existing.size + names.length > limit) {
 		return { ok: false, error: { kind: "total-limit", limit, spawned: existing.size } };
 	}
-	return { ok: true, names };
+	return { ok: true, names, workspace };
 }
 
 export interface SpawnInput {
@@ -99,6 +123,8 @@ export interface SpawnInput {
 	readonly swarmId: SwarmId;
 	/** The tool call making this spawn; kept when it opens the swarm. */
 	readonly originToolCallId?: string;
+	/** Used when this spawn opens a swarm (default `copy`); a later spawn may only repeat it. */
+	readonly workspace?: SwarmWorkspace;
 	/** What the swarm is for. A later spawn that gives one replaces it; one that does not keeps it. */
 	readonly goal?: string;
 	/** Tasks to add to the plan. A new worker named by none of them gets one from its title or brief. */
@@ -116,15 +142,25 @@ export type SpawnResult = SwarmResult<
  * a question from the coordinator, which opens the worker's first work.
  */
 export function spawnWorkers(state: SwarmState, input: SpawnInput, ctx: SwarmContext): SpawnResult {
-	const checked = checkSpawn(state, input.requestedBy, input.workers, ctx);
+	const candidates = input.workers.map(
+		(worker): SpawnCandidate => ({
+			name: worker.name,
+			kind: worker.kind,
+			...(worker.kind === "general" && worker.workingCopy.kind === "claims"
+				? { paths: worker.workingCopy.paths }
+				: {}),
+		}),
+	);
+	const checked = checkSpawn(state, input.requestedBy, candidates, ctx, input.workspace);
 	if (!checked.ok) return checked;
 	const emptyBrief = input.workers.find((worker) => worker.brief.trim() === "");
 	if (emptyBrief) return { ok: false, error: { kind: "empty-brief", name: emptyBrief.name } };
 
 	const tx = new SwarmTx(state, ctx);
 	const goal = input.goal?.trim() || null;
-	if (state.swarm?.phase.kind !== "running") tx.openSwarm(input.swarmId, input.originToolCallId ?? null, goal);
-	else if (goal && goal !== state.swarm.goal) tx.updateSwarm({ goal });
+	if (state.swarm?.phase.kind !== "running") {
+		tx.openSwarm(input.swarmId, input.originToolCallId ?? null, goal, checked.workspace);
+	} else if (goal && goal !== state.swarm.goal) tx.updateSwarm({ goal });
 	const spawned: { name: MemberName; briefSeq: PostSeq }[] = [];
 	input.workers.forEach((worker, index) => {
 		const name = checked.names[index] as MemberName;
@@ -180,7 +216,7 @@ function newMember(name: MemberName, order: number, input: SpawnWorkerInput, now
 		kind: "general",
 		workingCopy:
 			copy.kind === "claims"
-				? { kind: "claims", reason: copy.reason, paths: [] }
+				? { kind: "claims", reason: copy.reason, paths: copy.paths }
 				: {
 						kind: "copy",
 						id: copy.id,

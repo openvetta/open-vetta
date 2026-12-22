@@ -44,6 +44,12 @@ const SpawnSchema = Type.Object({
 			},
 		),
 	),
+	workspace: Type.Optional(
+		Type.Union([Type.Literal("copy"), Type.Literal("shared")], {
+			description:
+				"Where general workers write; set by the call that opens the swarm, the same for all its workers. copy (default): each in its own working copy, which you review and land. shared: all in your directory, each only in its own `paths`; edits take effect at once, with nothing to land or undo.",
+		}),
+	),
 	workers: Type.Array(
 		Type.Object(
 			{
@@ -61,6 +67,12 @@ const SpawnSchema = Type.Object({
 					Type.String({
 						description:
 							"provider/model id of a model this session can use; an unknown one fails the call and lists the available models. Leave it out to use the user's default worker model, or this session's model when none is set or it is unavailable.",
+					}),
+				),
+				paths: Type.Optional(
+					Type.Array(Type.String({ minLength: 1 }), {
+						description:
+							"Required for a general worker when workspace is shared, otherwise leave it out: the files or folders it owns, relative to your directory. No two workers' paths may overlap.",
 					}),
 				),
 				todos: Type.Optional(
@@ -274,7 +286,7 @@ export function createSwarmWorkerToolRegistrations(
 						{
 							name: SWARM_CLAIM_TOOL_NAME,
 							description:
-								"Claim files or folders before writing them in the shared directory, or release claims. Fails when another worker holds an overlapping claim, and names it.",
+								"Claim more files or folders before writing them in the shared directory, or release claims. Fails when another worker holds an overlapping claim, and names it.",
 							inputSchema: ClaimSchema,
 						},
 						(input: Static<typeof ClaimSchema>) => port.claim(worker, input.paths, input.release === true),

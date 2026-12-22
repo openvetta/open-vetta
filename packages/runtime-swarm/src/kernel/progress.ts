@@ -19,14 +19,19 @@ export interface MemberProgress {
 	readonly session?: NonNullable<Member["session"]>;
 	/** The worker started a background command. */
 	readonly ranBackgroundCommand?: true;
+	/** Every path the worker holds in the shared directory; ignored for one with its own copy. */
+	readonly claimedPaths?: readonly string[];
 }
 
 /** Records a worker's progress. */
 export function recordMemberProgress(state: SwarmState, progress: MemberProgress, ctx: SwarmContext): SwarmDecision {
 	const tx = new SwarmTx(state, ctx);
 	if (!state.members.has(progress.member)) return tx.decision();
+	const { claimedPaths } = progress;
 	tx.updateMember(progress.member, (m) => ({
-		...m,
+		...(claimedPaths && m.kind === "general" && m.workingCopy.kind === "claims"
+			? { ...m, workingCopy: { ...m.workingCopy, paths: claimedPaths } }
+			: m),
 		usage: progress.usage ?? m.usage,
 		...(progress.todos ? { todos: progress.todos, todoProgress: todoProgressOf(progress.todos) } : {}),
 		session: progress.session ?? m.session,

@@ -39,7 +39,10 @@
 			"done": "Done",
 			"cancelled": "Cancelled"
 		},
-		"openRecord": "View record"
+		"openRecord": "View record",
+		"sharedWorkspace": "Shared folder",
+		"sharedWorkspaceHint": "Workers edit your project folder directly. Changes take effect at once and can't be undone per worker.",
+		"ownedPaths": "Files it owns"
 	},
 	"summary": {
 		"active": "{{workers}} workers · {{busy}} busy · {{cost}}",

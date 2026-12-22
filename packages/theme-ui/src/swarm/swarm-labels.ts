@@ -39,6 +39,11 @@ export interface SwarmLabels {
 		readonly done: (done: number, total: number) => string;
 		readonly taskStatus: Readonly<Record<SwarmTaskStatus, string>>;
 		readonly openRecord: string;
+		/** The workers write the project directory itself. */
+		readonly sharedWorkspace: string;
+		readonly sharedWorkspaceHint: string;
+		/** Heading over the paths a worker owns there. */
+		readonly ownedPaths: string;
 	};
 	readonly retiredGroup: (count: number) => string;
 	readonly intent: Readonly<Record<SwarmPostIntent, string>>;

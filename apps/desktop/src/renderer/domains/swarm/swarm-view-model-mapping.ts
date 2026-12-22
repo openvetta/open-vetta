@@ -65,6 +65,7 @@ export function swarmWorkerView(member: CodingAgentSwarmMemberView, context: Swa
 		costUsd: member.costTotal,
 		unlandedFiles: member.unlandedFileCount,
 		hasSession: member.sessionFile !== null,
+		...(member.workingCopy?.kind === "claims" ? { sharedPaths: member.workingCopy.paths } : {}),
 	};
 }
 

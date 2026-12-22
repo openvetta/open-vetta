@@ -24,7 +24,7 @@ function kernelEvents(): SwarmEvent[] {
 					name: "alpha",
 					kind: "general",
 					brief: "Do it.",
-					workingCopy: { kind: "claims", reason: "no-cheap-clone" },
+					workingCopy: { kind: "claims", reason: "no-cheap-clone", paths: [] },
 				},
 				{ name: "beta", kind: "verifier", brief: "Check it." },
 			],

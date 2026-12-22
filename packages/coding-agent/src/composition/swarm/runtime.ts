@@ -32,6 +32,7 @@ import {
 	prepareRemoval,
 	queryBoard,
 	type RetireDisposition,
+	recordMemberProgress,
 	recoverAfterRestart,
 	resumeSwarm,
 	retireWorker,
@@ -257,6 +258,7 @@ export class CodingAgentSwarmRuntime implements RuntimeDocumentParticipant {
 		this.earlier = foldEarlierSwarms(events, this.state.swarm?.id);
 		// Nothing runs after a restart: a live swarm pauses until the user decides.
 		this.apply(recoverAfterRestart(this.state, this.ctx()));
+		this.restoreClaims();
 		this.publisher.reset(this.state);
 		const swarm = this.state.swarm;
 		if (swarm && swarm.phase.kind !== "ended") this.crew.restore(swarm.id);
@@ -426,8 +428,8 @@ export class CodingAgentSwarmRuntime implements RuntimeDocumentParticipant {
 		toolCallId: string,
 		reportPhase?: (phase: string) => void,
 	): Promise<SwarmToolOutcome> {
-		const candidates = input.workers.map(({ name, kind }) => ({ name, kind }));
-		const checked = checkSpawn(this.state, "coordinator", candidates, this.ctx());
+		const candidates = input.workers.map(({ name, kind, paths }) => ({ name, kind, ...(paths ? { paths } : {}) }));
+		const checked = checkSpawn(this.state, "coordinator", candidates, this.ctx(), input.workspace);
 		if (!checked.ok) throw new Error(describeError(checked.error));
 		const models = this.options.readModels();
 		const modelKeys = input.workers.map((worker) => this.workerModelKey(worker.model, models));
@@ -435,7 +437,11 @@ export class CodingAgentSwarmRuntime implements RuntimeDocumentParticipant {
 		const swarmId = current && current.phase.kind !== "ended" ? current.id : toSwarmId(this.options.createId());
 		const workers: SpawnWorkerInput[] = [];
 		const opened: string[] = [];
-		if (input.workers.some(({ kind }) => kind === "general")) reportPhase?.(SWARM_TOOL_PHASES.preparingCopies);
+		const shared = checked.workspace === "shared";
+		// Claimed on a copy, so a spawn that fails leaves no claim behind.
+		const claims = shared ? new WriteClaims(this.claims.list()) : undefined;
+		if (!shared && input.workers.some(({ kind }) => kind === "general"))
+			reportPhase?.(SWARM_TOOL_PHASES.preparingCopies);
 		for (const [index, worker] of input.workers.entries()) {
 			const fields = {
 				name: worker.name,
@@ -448,7 +454,17 @@ export class CodingAgentSwarmRuntime implements RuntimeDocumentParticipant {
 				workers.push({ ...fields, kind: worker.kind });
 				continue;
 			}
-			const copy = await this.openCopy(swarmId, checked.names[index] as MemberName);
+			const name = checked.names[index] as MemberName;
+			if (claims) {
+				const paths = claimOrThrow(claims, name, worker.paths ?? []);
+				workers.push({
+					...fields,
+					kind: "general",
+					workingCopy: { kind: "claims", reason: "shared-workspace", paths },
+				});
+				continue;
+			}
+			const copy = await this.openCopy(swarmId, name);
 			if (copy.kind === "copy") opened.push(copy.id);
 			workers.push({ ...fields, kind: "general", workingCopy: copy });
 		}
@@ -458,6 +474,7 @@ export class CodingAgentSwarmRuntime implements RuntimeDocumentParticipant {
 				requestedBy: "coordinator",
 				swarmId,
 				originToolCallId: toolCallId,
+				workspace: checked.workspace,
 				goal: input.goal,
 				...(input.tasks ? { tasks: input.tasks } : {}),
 				workers,
@@ -468,6 +485,7 @@ export class CodingAgentSwarmRuntime implements RuntimeDocumentParticipant {
 			await Promise.all(opened.map((id) => this.options.host?.workingCopies.forget(id).catch(() => undefined)));
 			throw new Error(describeError(result.error));
 		}
+		if (claims) this.claims = claims;
 		for (const worker of input.workers)
 			if (worker.todos?.length) this.crew.setInitialTodos(worker.name as MemberName, worker.todos);
 		this.crew.ensure(swarmId);
@@ -483,15 +501,15 @@ export class CodingAgentSwarmRuntime implements RuntimeDocumentParticipant {
 			};
 		});
 		const sandboxed = this.options.parent.readParentExecution().mode === "sandbox";
-		return { text: spawnedText(spawned, { sandboxed }), details: { spawned } };
+		return { text: spawnedText(spawned, { sandboxed, sharedWorkspace: shared }), details: { spawned } };
 	}
 
 	private async openCopy(swarmId: string, name: MemberName): Promise<OpenedWorkingCopy> {
 		const host = this.options.host;
-		if (!host) return { kind: "claims", reason: "no-cheap-clone" };
+		if (!host) return { kind: "claims", reason: "no-cheap-clone", paths: [] };
 		const id = `${swarmId}-${name}`;
 		const workspace = await host.workingCopies.open({ workerId: id, coordinatorCwd: this.options.coordinatorCwd });
-		if (workspace.kind === "claims") return { kind: "claims", reason: workspace.reason };
+		if (workspace.kind === "claims") return { kind: "claims", reason: workspace.reason, paths: [] };
 		const { hash } = await host.workingCopies.measure(id);
 		return { kind: "copy", id, copyKind: workspace.copyKind, path: workspace.cwd, cwd: workspace.cwd, hash };
 	}
@@ -587,18 +605,28 @@ export class CodingAgentSwarmRuntime implements RuntimeDocumentParticipant {
 		}
 		if (release) {
 			this.claims.release(name, paths);
+			this.recordClaims(name);
 			return { text: `Released ${paths.join(", ")}.` };
 		}
-		const result = this.claims.claim(name, paths);
-		switch (result.status) {
-			case "claimed":
-				return { text: `Claimed ${result.paths.join(", ")}. Write only inside your claims.` };
-			case "outside":
-				throw new Error(`${result.path} is outside the shared directory.`);
-			case "taken":
-				throw new Error(
-					`${result.path} overlaps ${result.heldBy.path}, claimed by @${result.heldBy.owner}. Ask it on the board, or claim something else.`,
-				);
+		const claimed = claimOrThrow(this.claims, name, paths);
+		this.recordClaims(name);
+		return { text: `Claimed ${claimed.join(", ")}. Write only inside your claims.` };
+	}
+
+	/** Claims are enforced from memory; the member's record keeps them for the panel and for a restart. */
+	private recordClaims(name: MemberName): void {
+		const claimedPaths = this.claims
+			.list()
+			.filter((claim) => claim.owner === name)
+			.map((claim) => claim.path);
+		this.apply(recordMemberProgress(this.state, { member: name, claimedPaths }, this.ctx()));
+	}
+
+	private restoreClaims(): void {
+		this.claims = new WriteClaims();
+		if (this.state.swarm?.phase.kind === "ended") return;
+		for (const member of this.state.members.values()) {
+			if (member.workingCopy?.kind === "claims") this.claims.claim(member.name, member.workingCopy.paths);
 		}
 	}
 
@@ -748,4 +776,19 @@ function assistantText(message: Message): string {
 		.filter((part) => part.type === "text")
 		.map((part) => (part.type === "text" ? part.text : ""))
 		.join("");
+}
+
+/** Claims every path for `owner` or throws, saying which path and who holds it. */
+function claimOrThrow(claims: WriteClaims, owner: MemberName, paths: readonly string[]): readonly string[] {
+	const result = claims.claim(owner, paths);
+	switch (result.status) {
+		case "claimed":
+			return result.paths;
+		case "outside":
+			throw new Error(`${result.path} is outside the shared directory.`);
+		case "taken":
+			throw new Error(
+				`${result.path} overlaps ${result.heldBy.path}, claimed by @${result.heldBy.owner}. Ask it on the board, or claim something else.`,
+			);
+	}
 }

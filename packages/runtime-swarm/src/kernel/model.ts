@@ -76,6 +76,14 @@ export type SwarmPhase =
 	| { readonly kind: "ending"; readonly at: number }
 	| { readonly kind: "ended"; readonly at: number };
 
+/**
+ * Where general workers write, fixed by the spawn that opens the swarm. `copy`: each in its own working
+ * copy, landed by the coordinator. `shared`: all in the coordinator's directory, each inside the paths it
+ * was given, with every edit in place at once. One swarm never mixes them: landing a copy could overwrite
+ * a file another worker is in the middle of.
+ */
+export type SwarmWorkspace = "copy" | "shared";
+
 export type CoordinatorActivity =
 	| { readonly kind: "idle" }
 	/** `integrating`: authors of the replies delivered at the start of this turn. */
@@ -101,6 +109,7 @@ export interface SwarmRecord {
 	readonly coordinator: CoordinatorActivity;
 	/** The coordinator's tool call that spawned the first worker; the timeline hangs the swarm's card on it. */
 	readonly originToolCallId: string | null;
+	readonly workspace: SwarmWorkspace;
 	/** What the swarm is for, one line in the user's language; null when the coordinator gave none. */
 	readonly goal: string | null;
 	/** The plan, in the order the coordinator wrote it. */
@@ -147,6 +156,9 @@ export type MemberActivity =
 /** The same shape as the working copy service's reasons (ADR-0181). */
 export type UseClaimsReason = "no-cheap-clone" | "git-unavailable" | "unborn-repository" | "copies-inside-directory";
 
+/** Why a general worker has no copy: none could be made, or the swarm was opened on the shared directory. */
+export type ClaimsReason = UseClaimsReason | "shared-workspace";
+
 /** A copy's content as the host measured it: its hash and how many files it would land. */
 export interface CopyContent {
 	readonly hash: string;
@@ -170,8 +182,8 @@ export type WorkingCopyState =
 			/** Hash of the copy when nothing in it was waiting to land; null after an undo. */
 			readonly cleanHash: string | null;
 	  }
-	/** No copy could be opened: the worker writes the coordinator's directory under write claims. */
-	| { readonly kind: "claims"; readonly reason: UseClaimsReason; readonly paths: readonly string[] };
+	/** The worker writes the coordinator's directory, only inside the paths it claimed. */
+	| { readonly kind: "claims"; readonly reason: ClaimsReason; readonly paths: readonly string[] };
 
 export interface SwarmUsage {
 	readonly input: number;

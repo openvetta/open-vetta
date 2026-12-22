@@ -79,6 +79,8 @@ export interface SwarmWorkerView {
 	readonly costUsd: number;
 	/** Files changed in the worker's copy and not yet landed; 0 when everything has landed. */
 	readonly unlandedFiles: number;
+	/** It writes the project directory itself, only these paths; absent for one with its own copy or none. */
+	readonly sharedPaths?: readonly string[];
 	/** False until its first turn: there is no session to open yet. */
 	readonly hasSession: boolean;
 }

@@ -50,7 +50,14 @@ const VERIFIER_TOOLS = [...READ_TOOLS, "task_output"];
 
 export type SwarmWorkerWorkspace =
 	| { readonly kind: "copy"; readonly cwd: string }
-	| { readonly kind: "claims"; readonly cwd: string }
+	| {
+			readonly kind: "claims";
+			readonly cwd: string;
+			/** What it may write from the start. */
+			readonly paths: readonly string[];
+			/** The coordinator chose the shared directory, rather than no copy being possible. */
+			readonly chosen: boolean;
+	  }
 	| { readonly kind: "shared"; readonly cwd: string };
 
 export interface SwarmWorkerIdentity {
@@ -95,7 +102,7 @@ export function swarmWorkerPrompt(identity: SwarmWorkerIdentity): string {
 		"## How the swarm works",
 		"- Your context holds only your brief and the board posts addressed to you (shown as <board_post>). You cannot see the coordinator's conversation.",
 		`- ${workspaceLine(identity)}`,
-		"- Your final reply each turn goes back automatically to whoever asked you, so write it as a complete report that stands on its own: what you did, what you found, files changed, checks run. When your changes are ready, say they can be landed.",
+		`- Your final reply each turn goes back automatically to whoever asked you, so write it as a complete report that stands on its own: what you did, what you found, files changed, checks run.${identity.workspace.kind === "copy" ? " When your changes are ready, say they can be landed." : ""}`,
 		"- Use board_post to ask or tell other members, and board_read to look through the whole board. A question wakes its recipients; an inform waits for their next turn. Do not post your turn's result: the reply is sent for you.",
 		"- Anything that needs the user's decision goes to @coordinator as a question. You cannot ask the user directly.",
 		"- You cannot start agents. Long-term memory is read-only for you: put anything worth keeping in your reply.",
@@ -110,10 +117,18 @@ function workspaceLine(identity: SwarmWorkerIdentity): string {
 		case "verifier":
 			return `You read the coordinator's directory at ${identity.workspace.cwd} and the working copies of the workers you check. To run tests or checks on a worker's changes, run them inside its working copy by starting the command with \`cd <copy> &&\`; anywhere else only read-only commands run. Do not fix what you find: post each problem to the worker that owns it, naming it with @. Changing a copy voids any verdict on it.`;
 		case "general":
-			return identity.workspace.kind === "copy"
-				? `You work in your own working copy of the coordinator's directory at ${identity.workspace.cwd}. Change files only here; the coordinator reviews your changes and lands them.`
-				: `No separate copy could be made, so you work in the coordinator's directory at ${identity.workspace.cwd}, shared with other workers. Before writing a file or folder, claim it with swarm_claim; release claims you no longer need.`;
+			return identity.workspace.kind === "claims"
+				? sharedDirectoryLine(identity.workspace)
+				: `You work in your own working copy of the coordinator's directory at ${identity.workspace.cwd}. Change files only here; the coordinator reviews your changes and lands them.`;
 	}
+}
+
+function sharedDirectoryLine(workspace: Extract<SwarmWorkerWorkspace, { kind: "claims" }>): string {
+	return [
+		`${workspace.chosen ? "You" : "No separate copy could be made, so you"} work in the coordinator's directory at ${workspace.cwd}, shared with other workers. What you write takes effect at once; nothing is landed later.`,
+		...(workspace.paths.length > 0 ? [`You own ${workspace.paths.join(", ")}.`] : []),
+		"Before writing any other file or folder, claim it with swarm_claim; if another worker holds it, ask that worker on the board. Commands and other tools must stay inside what you own too. Files you do not own may be half-finished at any moment, so do not fix them or judge your work by them.",
+	].join(" ");
 }
 
 /** contracts.md「协调者」, carried by `swarm_spawn`'s description so it reaches the model only with the tool. */
@@ -122,6 +137,7 @@ export const SWARM_COORDINATOR_GUIDANCE = [
 	"",
 	"Use a swarm when the task needs several agents working in parallel or talking to each other; for one small delegated job use a subagent instead. Once a swarm runs you become its read-only coordinator: you no longer write files, run commands with side effects or use MCP tools; workers make every change.",
 	"- Kinds: general (reads and writes, in its own working copy), readonly (research: files, plus the web when web_search and web_fetch are installed), verifier (reads diffs, runs tests, reports problems to the author).",
+	"- Workspace: keep the default, copy, for code and whenever you are unsure. Choose shared only when every file belongs to exactly one worker and a half-finished file breaks nobody else's work, such as separate documents or separate pages of a design. Finish the parts everyone relies on before you spawn. Shared edits cannot be undone per worker: in a git repository run git status first, and if files the workers will write have uncommitted changes, say so to the user in one sentence before spawning.",
 	"- Each brief must stand alone: workers cannot see this conversation. Put every fact, constraint and expected output in it.",
 	"- You own the plan: split the goal into tasks when you spawn, keep them current with swarm_tasks, and mark each done once you accept its result.",
 	"- Workers' replies reach you as board posts on their own. Do not poll or wait; end your turn and you are woken when something arrives.",

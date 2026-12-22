@@ -26,14 +26,19 @@ export interface SpawnedWorker {
 	readonly briefSeq: number;
 }
 
-export function spawnedText(spawned: readonly SpawnedWorker[], options: { readonly sandboxed?: boolean } = {}): string {
+export function spawnedText(
+	spawned: readonly SpawnedWorker[],
+	options: { readonly sandboxed?: boolean; readonly sharedWorkspace?: boolean } = {},
+): string {
 	const claims = spawned.filter((worker) => worker.workingCopy === "claims").map((worker) => `@${worker.name}`);
 	return [
 		`Spawned ${spawned.map((worker) => `@${worker.name}`).join(", ")}. Their replies reach you as board posts; end your turn to wait for them.`,
 		"To ask a worker for more, or for another round, send it a question with board_post. Subagent, plugin and MCP tools are switched off for you while the swarm runs.",
 		...(claims.length
 			? [
-					`No working copy could be made here, so ${claims.join(", ")} write the shared directory under write claims: there is no isolation between them.`,
+					options.sharedWorkspace
+						? `${claims.join(", ")} write your directory directly, each inside its own paths. Their edits are already in place when they reply: there is nothing to land, and no undo.`
+						: `No working copy could be made here, so ${claims.join(", ")} write the shared directory under write claims: there is no isolation between them.`,
 				]
 			: []),
 		...(options.sandboxed ? [SANDBOX_COORDINATOR_NOTE] : []),

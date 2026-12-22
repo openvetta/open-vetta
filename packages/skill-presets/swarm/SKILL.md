@@ -25,6 +25,7 @@ Otherwise spawn. Typical good fits: independent parts of one change, research ac
 - Cut along boundaries that do not overlap: separate modules, files, questions, or sources. Two workers should not need to edit the same file.
 - Prefer a few workers with substantial work over many with tiny slices. Start with what can run in parallel now; spawn more later when results show what is still needed.
 - Pick the kind by what the worker must do: `general` when it writes files, `readonly` when it only reads and reports, `verifier` when it checks someone else's result.
+- Leave `workspace` at its default, `copy`, for code and whenever you are unsure. Use `shared` when every file belongs to one worker and a half-finished file breaks nobody else: separate documents, articles, or pages of a design. Finish what everyone relies on before spawning, then give each worker its `paths`.
 - Give each worker a short, unique name that says what it owns.
 
 ## Plan the tasks
@@ -58,5 +59,6 @@ Decide how much checking the task needs. Small or low-risk work may need none. F
 ## Land and wrap up
 
 - Land each worker's changes when its part is done and checked. If landing reports a conflict, let that worker resolve it, then land again.
+- In a shared workspace there is nothing to land: check the files in place instead.
 - Remove workers you no longer need, landing or discarding their changes explicitly.
 - End the swarm with a short summary for the user: what was done, what was verified, and anything left open or worth a look.

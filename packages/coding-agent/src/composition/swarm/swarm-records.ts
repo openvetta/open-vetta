@@ -56,6 +56,8 @@ const swarm = z.object({
 		z.object({ kind: z.literal("working"), integrating: z.array(participant) }),
 	]),
 	originToolCallId: z.string().nullable().default(null),
+	// Swarms from before the choice existed gave every worker a copy where one could be made.
+	workspace: z.enum(["copy", "shared"]).default("copy"),
 	goal: z.string().nullable().default(null),
 	tasks: z
 		.array(
@@ -126,7 +128,13 @@ const member = z.discriminatedUnion("kind", [
 			}),
 			z.object({
 				kind: z.literal("claims"),
-				reason: z.enum(["no-cheap-clone", "git-unavailable", "unborn-repository", "copies-inside-directory"]),
+				reason: z.enum([
+					"no-cheap-clone",
+					"git-unavailable",
+					"unborn-repository",
+					"copies-inside-directory",
+					"shared-workspace",
+				]),
 				paths: strings,
 			}),
 		]),

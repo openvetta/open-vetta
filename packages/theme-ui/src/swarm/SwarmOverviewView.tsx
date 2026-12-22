@@ -71,6 +71,12 @@ function WholeSwarm({
 	return (
 		<>
 			<SwarmGoal model={model} labels={labels} />
+			{model.workers.some((worker) => worker.sharedPaths) ? (
+				<section data-shared-workspace>
+					<Caption>{labels.overview.sharedWorkspace}</Caption>
+					<p className="text-[13px] leading-5 text-pretty text-foreground">{labels.overview.sharedWorkspaceHint}</p>
+				</section>
+			) : null}
 			<TaskSection
 				title={labels.overview.tasks}
 				labels={labels}
@@ -143,6 +149,18 @@ function WorkerOverview({
 					</div>
 				) : null}
 			</section>
+			{worker.sharedPaths?.length ? (
+				<section data-owned-paths>
+					<Caption>{labels.overview.ownedPaths}</Caption>
+					<ul className="flex flex-col gap-1">
+						{worker.sharedPaths.map((path) => (
+							<li key={path} className="font-mono text-[12px] leading-5 break-all text-foreground">
+								{path}
+							</li>
+						))}
+					</ul>
+				</section>
+			) : null}
 			<TaskSection
 				title={labels.overview.tasks}
 				labels={labels}

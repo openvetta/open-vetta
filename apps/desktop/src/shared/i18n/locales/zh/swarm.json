@@ -39,7 +39,10 @@
 			"done": "已完成",
 			"cancelled": "已取消"
 		},
-		"openRecord": "查看记录"
+		"openRecord": "查看记录",
+		"sharedWorkspace": "共用目录",
+		"sharedWorkspaceHint": "工蜂直接在你的项目目录里改，改动立即生效，不能按工蜂撤销。",
+		"ownedPaths": "负责的文件"
 	},
 	"summary": {
 		"active": "{{workers}} 个工蜂 · {{busy}} 个在忙 · {{cost}}",
