@@ -4,6 +4,12 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { SettingsSidebarView } from "@vetta-org/theme-ui/settings";
 
+/** 渐隐状态合并到下一帧更新，断言前要等这一帧跑完。 */
+async function scrollAndPaint(element: HTMLElement): Promise<void> {
+	fireEvent.scroll(element);
+	await new Promise((resolve) => requestAnimationFrame(resolve));
+}
+
 const GROUPS = [
 	{
 		key: "app",
@@ -173,7 +179,7 @@ describe("SettingsSidebarView", () => {
 		expect(onSelectTab).toHaveBeenCalledWith("general");
 		expect(screen.getByText("通用设置").closest("button")?.getAttribute("aria-expanded")).toBeNull();
 	});
-	it("标签超出视口时导航区可滚动、隐藏滚动条，并通过渐变叠层只在有内容的一侧渐隐", () => {
+	it("标签超出视口时导航区可滚动、隐藏滚动条，并通过渐变叠层只在有内容的一侧渐隐", async () => {
 		const { container } = render(
 			<SettingsSidebarView
 				activeTab="general"
@@ -199,20 +205,20 @@ describe("SettingsSidebarView", () => {
 		for (const [key, value] of Object.entries(metrics)) {
 			Object.defineProperty(nav, key, { configurable: true, writable: true, value });
 		}
-		fireEvent.scroll(nav);
+		await scrollAndPaint(nav);
 		// 在顶部：只有底部渐隐
 		expect(nav.style.maskImage).toBeFalsy();
 		expect(topFade?.dataset.visible).toBe("false");
 		expect(bottomFade?.dataset.visible).toBe("true");
 
 		(nav as unknown as { scrollTop: number }).scrollTop = 100;
-		fireEvent.scroll(nav);
+		await scrollAndPaint(nav);
 		expect(nav.style.maskImage).toBeFalsy();
 		expect(topFade?.dataset.visible).toBe("true");
 		expect(bottomFade?.dataset.visible).toBe("true");
 
 		(nav as unknown as { scrollTop: number }).scrollTop = 400;
-		fireEvent.scroll(nav);
+		await scrollAndPaint(nav);
 		// 到底：只有顶部渐隐
 		expect(nav.style.maskImage).toBeFalsy();
 		expect(topFade?.dataset.visible).toBe("true");
