@@ -50,6 +50,7 @@ import { type NewSessionContextBlockModel, useNewSessionContextBlock } from "./u
 import { useNewSessionHeroEntry } from "./useNewSessionHeroEntry";
 import { useNewSessionModelDefault } from "./useNewSessionModelDefault";
 import { useNewSessionSend } from "./useNewSessionSend";
+import { type NewSessionSwarmModel, useNewSessionSwarm } from "./useNewSessionSwarm";
 import { useShortViewport } from "./useShortViewport";
 import { type NewSessionWorktreeModel, useNewSessionWorktree } from "./worktree/useNewSessionWorktree";
 
@@ -92,6 +93,8 @@ interface NewSessionPageModel {
 	contextBlock: NewSessionContextBlockModel;
 	/** 分支 chip：本机 Git 项目里选会话在项目目录还是 worktree 里运行（ADR-0172）。 */
 	worktree: NewSessionWorktreeModel;
+	/** 「团队协作」：这次会话用哪个蜂巢或不用。 */
+	swarm: NewSessionSwarmModel;
 	panelTitle: string;
 	pinTitle: string;
 	pinned: boolean;
@@ -192,6 +195,8 @@ export function useNewSessionPageModel(): NewSessionPageModel {
 		currentSelection?.kind === "project" && !isSshProjectUri(currentSelection.cwd) ? currentSelection.cwd : null,
 	);
 
+	const swarm = useNewSessionSwarm(contextCwd);
+
 	const newSessionSend = useNewSessionSend({
 		cwd: contextCwd,
 		defaultConversationCwd,
@@ -200,6 +205,7 @@ export function useNewSessionPageModel(): NewSessionPageModel {
 		executionMode,
 		prepareCwd,
 		prepareWorktree: worktree.prepare,
+		withoutSwarm: swarm.off,
 		openSession,
 		sendMessage,
 	});
@@ -312,6 +318,7 @@ export function useNewSessionPageModel(): NewSessionPageModel {
 		projectSelection: projectSelection.selection,
 		projectTakenNames: projectSelection.takenNames,
 		worktree,
+		swarm,
 		panelTitle: activityOpen ? t("chat:chatView.panelButton.open") : t("chat:chatView.panelButton.closed"),
 		pinTitle: pinned ? t("chat:chatView.pinButton.pinned") : t("chat:chatView.pinButton.unpinned"),
 		pinned,

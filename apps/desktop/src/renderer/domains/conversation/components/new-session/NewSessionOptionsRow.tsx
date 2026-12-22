@@ -1,8 +1,10 @@
 import { useHeroOrnament } from "@shared/hooks/useHeroOrnament";
 import { AgentModeIconToggle } from "./AgentModeIconToggle";
 import { ornamentReservedWidth } from "./ornament/ornament-layout";
+import { NewSessionSwarmSelector } from "./NewSessionSwarmSelector";
 import { NewSessionProjectSelector } from "./project-selector/NewSessionProjectSelector";
 import type { ProjectOption, ProjectSelection } from "./project-selector/project-selection";
+import type { NewSessionSwarmModel } from "./useNewSessionSwarm";
 import { useSlotWidth } from "./useSlotWidth";
 
 interface NewSessionOptionsRowProps {
@@ -12,17 +14,19 @@ interface NewSessionOptionsRowProps {
 	readonly creatingProject: boolean;
 	readonly onSelectProject: (cwd: string | null) => void;
 	readonly onSelectPendingProject: (name: string) => void;
-	/** 窄插槽下项目选择器改挂到输入框下方，这一行只留模式 chip。 */
+	/** 「团队协作」；不传时不出现，例如组件测试。 */
+	readonly swarm?: NewSessionSwarmModel;
+	/** 窄插槽下项目选择器改挂到输入框下方，这一行只留模式与团队协作两枚 chip。 */
 	readonly showProjectSelector?: boolean;
 }
 
 /**
- * hero 与输入框之间的会话前置选项：左边选项目，右边选工作模式。
+ * hero 与输入框之间的会话前置选项：工作模式、项目、团队协作。
  *
  * 工作模式原本挂在 hero 内部，那里可以被主题整块替换（`chat.newSessionHero`），
  * 而它是全 App 唯一的模式入口；搬到这一行后不再依赖 hero 的实现。
  *
- * 模式 chip 之外的项目选择器放不下时，由 `showProjectSelector` 摘掉它，
+ * 模式与团队协作之外的项目选择器放不下时，由 `showProjectSelector` 摘掉它，
  * 改由 NewSessionPageView 挂到输入框下方——它是这一行里文案最长到不可控的一枚（项目名任意长）。
  * 分支 chip 已住进输入框工具栏左侧（ADR-0172），不再参与这一行的宽度竞争。
  *
@@ -37,6 +41,7 @@ export function NewSessionOptionsRow({
 	creatingProject,
 	onSelectProject,
 	onSelectPendingProject,
+	swarm,
 	showProjectSelector = true,
 }: NewSessionOptionsRowProps): JSX.Element {
 	const { ornament } = useHeroOrnament();
@@ -64,6 +69,7 @@ export function NewSessionOptionsRow({
 						onSelectPendingProject={onSelectPendingProject}
 					/>
 				)}
+				{swarm ? <NewSessionSwarmSelector {...swarm} /> : null}
 			</div>
 		</div>
 	);

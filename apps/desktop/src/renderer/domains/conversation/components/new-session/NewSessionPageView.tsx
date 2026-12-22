@@ -15,6 +15,7 @@ import { NewSessionHero } from "./NewSessionHero";
 import { NewSessionContextBlock } from "./NewSessionContextBlock";
 import type { NewSessionContextBlockModel } from "./useNewSessionContextBlock";
 import { NewSessionOptionsRow } from "./NewSessionOptionsRow";
+import type { NewSessionSwarmModel } from "./useNewSessionSwarm";
 import type { NewSessionWorktreeModel } from "./worktree/useNewSessionWorktree";
 import { NewSessionWorktreeSelector } from "./worktree/NewSessionWorktreeSelector";
 import { NewSessionProjectSelector } from "./project-selector/NewSessionProjectSelector";
@@ -57,6 +58,8 @@ interface NewSessionPageViewProps {
 	contextBlock: NewSessionContextBlockModel;
 	/** 分支 chip（ADR-0172）；不传时不出现，例如组件测试。 */
 	worktree?: NewSessionWorktreeModel;
+	/** 「团队协作」：这次会话用哪个蜂巢或不用。 */
+	swarm?: NewSessionSwarmModel;
 	subtitle: string;
 }
 
@@ -83,6 +86,7 @@ export function NewSessionPageView({
 	projectTakenNames,
 	contextBlock,
 	worktree,
+	swarm,
 	subtitle,
 }: NewSessionPageViewProps): JSX.Element {
 	const activeRuntimeIds = useActiveSessionRuntimeIds();
@@ -96,13 +100,13 @@ export function NewSessionPageView({
 	// hero 淡出、输入栏位移、命令区揭幕三条动画同时跑，共用同一条曲线：各跑各的弹簧时
 	// 长度不一致，掉帧时能明显看出它们互相在「追」。
 	const shiftTransition = reduceMotion ? { duration: 0 } : PANEL_REVEAL_TRANSITION;
-	// 选项行放不下模式与项目两枚 chip 时，把项目选择器挪到输入框下方。测的是 hero 插槽而非窗口宽度：
+	// 选项行放不下模式、项目与团队协作三枚 chip 时，把项目选择器挪到输入框下方。测的是 hero 插槽而非窗口宽度：
 	// 侧边栏/活动面板展开同样会压窄这一列。未测量（width === null）先按宽版渲染，
 	// 与装饰件相反——这一枚是功能入口，宁可多测一帧位置也不能有一帧点不到。
 	const optionsSlot = useSlotWidth();
 	const stackBelowInput = shouldStackProjectSelector(optionsSlot.width);
 	// 分支 chip 住进输入框工具栏左侧（command 按钮右边）：不再与项目挤在同一行，
-	// 上面那一行只留模式与项目两枚。
+	// 上面那一行只留模式、项目与团队协作。
 	// 窄到项目选择器都要挪下去时，工具栏同样放不下分支 chip、插件胶囊和模型三样，
 	// 分支 chip 跟项目选择器一起挪到输入框下方并排。
 	const worktreeSelector = worktree?.projectCwd ? (
@@ -168,6 +172,7 @@ export function NewSessionPageView({
 							options={projectOptions}
 							selection={projectSelection}
 							takenNames={projectTakenNames}
+							swarm={swarm}
 							showProjectSelector={!stackBelowInput}
 						/>
 					</motion.div>

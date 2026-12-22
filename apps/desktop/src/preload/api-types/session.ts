@@ -90,6 +90,8 @@ export interface DesktopCodingAgentSessionConfig extends SessionConfig {
 	 * 里与项目对应的目录。恢复既有会话不必传，运行目录从会话文件头读回。
 	 */
 	readonly worktreePath?: string;
+	/** 新会话不带蜂群，即使蜂群开关开着。恢复既有会话时忽略。 */
+	readonly withoutSwarm?: boolean;
 	readonly appendSystemPrompt?: string;
 	readonly enableBackgroundTasks?: boolean;
 	readonly includeAgentSkills?: boolean;

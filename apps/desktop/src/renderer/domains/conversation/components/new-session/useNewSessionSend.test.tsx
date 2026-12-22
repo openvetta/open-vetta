@@ -134,6 +134,32 @@ describe("useNewSessionSend", () => {
 		expect(openSession.mock.calls[0]?.[3]).not.toHaveProperty("worktreePath");
 	});
 
+	it("creates the session without a swarm only when the user chose so", async () => {
+		const openSession = vi.fn(
+			async (_cwd: string, _path?: string, _mode?: SessionExecutionMode, _options?: OpenSessionOptions) => {},
+		);
+		const { result, rerender } = renderHook(
+			({ withoutSwarm }: { withoutSwarm: boolean }) =>
+				useNewSessionSend({
+					cwd: "/repo",
+					executionMode: "sandbox",
+					withoutSwarm,
+					openSession,
+					sendMessage: async () => undefined,
+				}),
+			{ initialProps: { withoutSwarm: true } },
+		);
+		await act(async () => {
+			await result.current.send();
+			await result.current.startGoal("ship it");
+		});
+		rerender({ withoutSwarm: false });
+		await act(async () => {
+			await result.current.send();
+		});
+		expect(openSession.mock.calls.map((call) => call[3]?.withoutSwarm)).toEqual([true, true, undefined]);
+	});
+
 	it("leaves Agent configuration to the host when creating a conversation", async () => {
 		const openSession = vi.fn(
 			async (_cwd: string, _path?: string, _mode?: SessionExecutionMode, _options?: OpenSessionOptions) => {},

@@ -76,6 +76,25 @@ describe("Swarm 开关进会话选项", () => {
 		expect(sessionSwarm(resolved)).toBeUndefined();
 	});
 
+	it("用户为这次会话选了不使用蜂巢：开关开着也不带蜂群，之后恢复仍不带", async () => {
+		const root = await createRoot();
+		const resolved = await resolveDesktopSessionConfig(
+			{ cwd: root, offerSwarm: true, withoutSwarm: true },
+			"conversation",
+			"interactive",
+		);
+		expect(resolved.swarm).toBeUndefined();
+		expect(resolved.config).not.toHaveProperty("withoutSwarm");
+
+		const sessionPath = await createSessionFile(root, "without.jsonl");
+		const resumed = await resolveDesktopSessionConfig(
+			{ cwd: root, sessionPath, offerSwarm: true },
+			"conversation",
+			"interactive",
+		);
+		expect(resumed.swarm).toBeUndefined();
+	});
+
 	it("开关打开后，新会话带上当前的上限、危险参数、沙箱内只读路径与工蜂默认模型", async () => {
 		desktopConfig.experimental = { swarm: true };
 		desktopConfig.swarm = {

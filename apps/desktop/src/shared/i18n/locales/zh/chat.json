@@ -1029,6 +1029,13 @@
 			"close": "关闭",
 			"description": "这次会话在哪个项目目录里工作。列表里没有合适的，可以新建一个，或打开电脑上已有的文件夹。"
 		},
+		"swarmSelector": {
+			"trigger": "团队协作",
+			"triggerTitle": "这次会话要不要用蜂巢协作",
+			"hint": "不选时，由 Vetta 按任务判断要不要开蜂群",
+			"off": "不使用蜂巢",
+			"offDescription": "这次会话不会派出工蜂"
+		},
 		"worktree": {
 			"triggerTitle": "这次会话在哪个分支、哪个目录里运行",
 			"description": "留在项目目录，或者让会话在一个独立的 worktree 里改，互不干扰。",

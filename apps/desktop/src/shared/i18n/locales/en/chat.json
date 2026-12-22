@@ -1030,6 +1030,13 @@
 			"close": "Close",
 			"description": "Pick the project folder this session works in. If it isn't listed, create a new project or open a folder from your computer."
 		},
+		"swarmSelector": {
+			"trigger": "Teamwork",
+			"triggerTitle": "Whether this session works as a swarm",
+			"hint": "If you don't choose, Vetta decides by the task",
+			"off": "No swarm",
+			"offDescription": "This session won't send out workers"
+		},
 		"worktree": {
 			"triggerTitle": "Choose the branch and directory this session runs in",
 			"description": "Stay in the project directory, or let the session work in its own worktree so changes don't collide.",
