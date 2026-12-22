@@ -27,10 +27,11 @@ export function ViviOrnament({ mounted }: OrnamentProps): JSX.Element {
 			{slot.visible ? (
 				<img
 					alt=""
-					// 图宽 128px 时高约 72px，身体底缘在顶下约 42px：图底往下 11px 时身体底缘正好算在
-					// 输入框顶边（容器底之上 19px），但毛边的半透明让它看着悬空，再多压 4px → 15px。
+					// 图宽 128px 时高约 72px，圣诞帽占去顶部，身体底缘在顶下约 56px、离图底约 16px：
+					// 图底抬高 3px 时身体底缘正好算在输入框顶边（容器底之上 19px），但毛边的半透明
+					// 让它看着悬空，再多压 5px → 图底往下 2px。换素材时要按新图的身体底缘重算。
 					// 尺寸与右缩进取自 VIVI_FOOTPRINT：选项行要靠同一组数字预留避让宽度。
-					className="pointer-events-none absolute -bottom-[15px] h-auto"
+					className="pointer-events-none absolute -bottom-[2px] h-auto"
 					data-testid="vivi-ornament"
 					draggable={false}
 					src={VIVI_IMAGE_URL}
