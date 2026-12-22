@@ -44,7 +44,7 @@
 	"summary": {
 		"active": "{{workers}} workers · {{busy}} busy · {{cost}}",
 		"paused": "Paused · {{workers}} workers · all changes kept",
-		"ended": "Ended · {{workers}} workers · {{cost}}"
+		"ended": "Ended · {{workers}} workers"
 	},
 	"retiredGroup_one": "Retired ({{count}})",
 	"retiredGroup_other": "Retired ({{count}})",
@@ -172,7 +172,6 @@
 		}
 	},
 	"tab": "Swarm",
-	"tabEnded": "Swarm · ended",
 	"switcher": {
 		"label": "Swarm to review",
 		"latest": "Latest · {{time}}",

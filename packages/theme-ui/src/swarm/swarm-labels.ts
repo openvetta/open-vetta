@@ -23,8 +23,8 @@ export interface SwarmLabels {
 	readonly summary: (workers: number, busy: number, cost: string) => string;
 	/** 「已暂停 · N 个工蜂 · 改动都还在」 */
 	readonly summaryPaused: (workers: number) => string;
-	/** 「已结束 · N 个工蜂 · $1.27」 */
-	readonly summaryEnded: (workers: number, cost: string) => string;
+	/** 「已结束 · N 个工蜂」, on the conversation's card. */
+	readonly summaryEnded: (workers: number) => string;
 	readonly overview: {
 		/** The first entry of the team row: the whole swarm. */
 		readonly all: string;

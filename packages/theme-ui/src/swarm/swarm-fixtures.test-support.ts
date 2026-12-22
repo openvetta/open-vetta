@@ -21,7 +21,7 @@ export const TEST_SWARM_LABELS: SwarmLabels = {
 	viewLandings: "Landings",
 	summary: (workers, busy, cost) => `${workers} workers · ${busy} busy · ${cost}`,
 	summaryPaused: (workers) => `Paused · ${workers} workers · all changes kept`,
-	summaryEnded: (workers, cost) => `Ended · ${workers} workers · ${cost}`,
+	summaryEnded: (workers) => `Ended · ${workers} workers`,
 	overview: {
 		all: "All",
 		team: "Team",

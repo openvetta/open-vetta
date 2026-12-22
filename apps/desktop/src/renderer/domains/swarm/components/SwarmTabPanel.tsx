@@ -103,13 +103,15 @@ export function SwarmTabPanel(): JSX.Element | null {
 							) : undefined
 						}
 						switcher={
-							<SwarmSwitcher
-								latestId={latest.view.swarmId}
-								latestStartedAt={latest.view.startedAt}
-								earlier={latest.view.earlierSwarms}
-								value={pickedId}
-								onChange={setPickedId}
-							/>
+							latest.view.earlierSwarms.length > 0 ? (
+								<SwarmSwitcher
+									latestId={latest.view.swarmId}
+									latestStartedAt={latest.view.startedAt}
+									earlier={latest.view.earlierSwarms}
+									value={pickedId}
+									onChange={setPickedId}
+								/>
+							) : undefined
 						}
 					/>
 			) : null}

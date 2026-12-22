@@ -12,11 +12,11 @@ import { formatSwarmCost, type SwarmMemberId, type SwarmViewModel, swarmCounts }
 export type SwarmPanelMode = "overview" | "board" | "hive" | "landings";
 
 /**
- * 「N 个工蜂 · M 个在忙 · $1.27」, 「已暂停 · N 个工蜂 · 改动都还在」 while paused, 「已结束 · N 个工蜂 · $1.27」
- * once over (every worker has retired, so it counts them all).
+ * 「N 个工蜂 · M 个在忙 · $1.27」, or 「已暂停 · N 个工蜂 · 改动都还在」 while paused. A swarm that is over has
+ * nothing left to report.
  */
-export function swarmSummaryLine(model: SwarmViewModel, labels: SwarmLabels): string {
-	if (model.ended) return labels.summaryEnded(model.workers.length, formatSwarmCost(model.totalCostUsd));
+export function swarmSummaryLine(model: SwarmViewModel, labels: SwarmLabels): string | null {
+	if (model.ended) return null;
 	const counts = swarmCounts(model.workers);
 	return model.paused
 		? labels.summaryPaused(counts.workers)
@@ -35,7 +35,7 @@ export interface SwarmPanelViewProps {
 	readonly onOpenMember: (id: SwarmMemberId) => void;
 	/** Shows the 【结束蜂群】 action when given. */
 	readonly onEndSwarm?: () => void;
-	/** The host's picker between the session's swarms, at the right of the top row; omitted when there is one. */
+	/** The host's picker between the session's swarms, at the foot of the overview; omitted when there is one. */
 	readonly switcher?: ReactNode;
 	/** The host's log of landed and discarded changes; its view is offered only when given. */
 	readonly landings?: ReactNode;
@@ -47,8 +47,8 @@ export interface SwarmPanelViewProps {
 const MODES: readonly SwarmPanelMode[] = ["overview", "board", "hive", "landings"];
 
 /**
- * The swarm tab of the activity panel: the switch between its views on the left of the top row and the host's swarm
- * picker on the right, the chosen view, then a footer with the summary and 【结束蜂群】.
+ * The swarm tab of the activity panel: the switch between its views, the chosen view, then a footer with the host's
+ * swarm picker (overview only), the summary and 【结束蜂群】. The footer goes when it would be empty.
  */
 export function SwarmPanelView({
 	model,
@@ -73,6 +73,8 @@ export function SwarmPanelView({
 	const modes = landings ? MODES : MODES.filter((key) => key !== "landings");
 	// The remembered view may be one this swarm does not have yet.
 	const shown = modes.includes(mode) ? mode : "overview";
+	const summary = swarmSummaryLine(model, labels);
+	const picker = shown === "overview" ? switcher : null;
 	return (
 		<SwarmMotionScope motionPaused={motionPaused} className={cn("flex min-h-0 flex-1 flex-col", className)}>
 			<div className="flex shrink-0 items-center gap-3 px-[18px] pt-3 pb-1.5">
@@ -87,7 +89,6 @@ export function SwarmPanelView({
 						/>
 					))}
 				</ButtonGroup>
-				{switcher ? <div className="ml-auto min-w-0 shrink">{switcher}</div> : null}
 			</div>
 			{shown === "overview" ? (
 				<SwarmOverviewView
@@ -110,16 +111,21 @@ export function SwarmPanelView({
 					onOpenMember={onOpenMember}
 				/>
 			)}
-			<div data-swarm-footer className="flex shrink-0 items-center gap-3 px-[18px] pt-1.5 pb-3">
-				<div data-swarm-summary className="min-w-0 flex-1 truncate text-[12px] text-muted-foreground tabular-nums">
-					{swarmSummaryLine(model, labels)}
+			{picker || summary || onEndSwarm ? (
+				<div data-swarm-footer className="flex shrink-0 items-center gap-3 px-[18px] pt-1.5 pb-3">
+					{picker ? <div className="min-w-0 shrink-0 max-w-[60%]">{picker}</div> : null}
+					{summary ? (
+						<div data-swarm-summary className="min-w-0 truncate text-[12px] text-muted-foreground tabular-nums">
+							{summary}
+						</div>
+					) : null}
+					{onEndSwarm ? (
+						<Button variant="ghost" size="xs" onClick={onEndSwarm} className="ml-auto shrink-0">
+							{labels.endSwarm}
+						</Button>
+					) : null}
 				</div>
-				{onEndSwarm ? (
-					<Button variant="ghost" size="xs" onClick={onEndSwarm} className="shrink-0">
-						{labels.endSwarm}
-					</Button>
-				) : null}
-			</div>
+			) : null}
 		</SwarmMotionScope>
 	);
 }

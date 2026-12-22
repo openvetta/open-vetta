@@ -47,10 +47,10 @@ describe("SwarmTurnCardView", () => {
 		expect(opened).toBe(1);
 	});
 
-	it("reads as an ended swarm with its final spend, and still opens the panel", () => {
+	it("reads as an ended swarm without its spend, and still opens the panel", () => {
 		let opened = 0;
 		act(() => root.render(<SwarmTurnCardView model={endedSwarm()} labels={labels} onOpen={() => opened++} />));
-		expect(host.querySelector("[data-card-summary]")?.textContent).toBe("Ended · 7 workers · $1.27");
+		expect(host.querySelector("[data-card-summary]")?.textContent).toBe("Ended · 7 workers");
 		act(() => host.querySelector("button")!.click());
 		expect(opened).toBe(1);
 	});

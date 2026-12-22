@@ -44,7 +44,7 @@
 	"summary": {
 		"active": "{{workers}} 个工蜂 · {{busy}} 个在忙 · {{cost}}",
 		"paused": "已暂停 · {{workers}} 个工蜂 · 改动都还在",
-		"ended": "已结束 · {{workers}} 个工蜂 · {{cost}}"
+		"ended": "已结束 · {{workers}} 个工蜂"
 	},
 	"retiredGroup_other": "已退役 {{count}}",
 	"intent": {
@@ -157,7 +157,6 @@
 		}
 	},
 	"tab": "蜂群",
-	"tabEnded": "蜂群 · 已结束",
 	"switcher": {
 		"label": "要回看的蜂群",
 		"latest": "最近一次 · {{time}}",

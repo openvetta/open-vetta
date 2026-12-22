@@ -32,7 +32,6 @@ export function useSwarmSessionId(sessionIds: readonly string[]): string | null 
 }
 
 export interface SwarmTabState {
-	readonly ended: boolean;
 	/** Workers still working or waiting; 0 once the swarm has ended. */
 	readonly busy: number;
 }
@@ -41,9 +40,9 @@ export interface SwarmTabState {
 export function useSwarmTabState(sessionIds: readonly string[]): SwarmTabState | null {
 	const view = useSwarmSession(useSwarmSessionId(sessionIds)).view;
 	if (!view) return null;
-	if (!isSwarmLive(view)) return { ended: true, busy: 0 };
+	if (!isSwarmLive(view)) return { busy: 0 };
 	const busy = view.members.filter((member) => member.state.kind === "working" || member.state.kind === "waiting");
-	return { ended: false, busy: busy.length };
+	return { busy: busy.length };
 }
 
 /**

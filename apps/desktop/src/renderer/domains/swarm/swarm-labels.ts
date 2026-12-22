@@ -43,7 +43,7 @@ export function createSwarmLabels(t: SwarmT): SwarmLabels {
 		viewLandings: t("view.landings"),
 		summary: (workers, busy, cost) => t("summary.active", { workers, busy, cost }),
 		summaryPaused: (workers) => t("summary.paused", { workers }),
-		summaryEnded: (workers, cost) => t("summary.ended", { workers, cost }),
+		summaryEnded: (workers) => t("summary.ended", { workers }),
 		overview: {
 			all: t("overview.all"),
 			team: t("overview.team"),

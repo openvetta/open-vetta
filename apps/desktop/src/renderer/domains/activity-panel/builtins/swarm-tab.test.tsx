@@ -115,7 +115,7 @@ describe("activity panel swarm tab", () => {
 		vi.restoreAllMocks();
 	});
 
-	it("appears while the session runs a swarm, badges its busy workers, and stays marked as ended afterwards", () => {
+	it("appears while the session runs a swarm, badges its busy workers, and stays without a badge afterwards", () => {
 		const meta = renderHook(() => swarmTabDefinition.useMeta(), { wrapper });
 		expect(meta.result.current).toBeNull();
 
@@ -123,7 +123,7 @@ describe("activity panel swarm tab", () => {
 		expect(meta.result.current).toMatchObject({ label: "tab", badge: 1 });
 
 		showSwarm(ENDED);
-		expect(meta.result.current).toMatchObject({ label: "tabEnded" });
+		expect(meta.result.current).toMatchObject({ label: "tab" });
 		expect(meta.result.current?.badge).toBeUndefined();
 
 		showSwarm(null);
@@ -251,14 +251,13 @@ describe("activity panel swarm tab", () => {
 		expect(screen.queryByRole("button", { name: "view.landings" })).toBeNull();
 	});
 
-	it("reviews an ended swarm read-only: overview, board, spend and landing log stay, the actions go", async () => {
+	it("reviews an ended swarm read-only: overview, board and landing log stay, the actions go", async () => {
 		showSwarm(ENDED, [modelPost(1, "coordinator", ["api"], "question", "start on the API")]);
 		await renderPanel();
 		fireEvent.click(screen.getByRole("button", { name: "view.board" }));
 		expect(screen.getByText("start on the API")).toBeTruthy();
 		fireEvent.click(screen.getByRole("button", { name: "view.overview" }));
-		expect(document.querySelector("[data-swarm-summary]")?.textContent).toContain("summary.ended");
-		expect(document.querySelector("[data-swarm-summary]")?.textContent).toContain("$0.42");
+		expect(document.querySelector("[data-swarm-footer]")).toBeNull();
 		expect(screen.queryByRole("button", { name: "endSwarm" })).toBeNull();
 		// Every worker is listed, retired, without opening the group first.
 		expect(document.querySelector('[data-member="api"]')?.getAttribute("data-state")).toBe("retired");

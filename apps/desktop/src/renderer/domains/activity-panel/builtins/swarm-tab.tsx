@@ -19,7 +19,7 @@ export const swarmTabDefinition: ActivityTabDefinition = {
 		const swarm = useSwarmTabState(useActivityRuntimeIds());
 		if (!swarm) return null;
 		return {
-			label: swarm.ended ? t("tabEnded") : t("tab"),
+			label: t("tab"),
 			icon: "icon-[mdi--beehive-outline]",
 			badge: swarm.busy || undefined,
 		};
