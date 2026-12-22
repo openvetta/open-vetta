@@ -19,19 +19,9 @@ The former "agents" (profiles with a fixed persona and ability switches) and "ag
 When the work needs to be split up, there are two ways:
 
 - **Subagents**: helpers that the session's Agent sends out for one job, such as searching code or handling a separate subtask, and then discards.
-- **Vetta Swarm**: lets the session's Agent send out a group of workers that work in parallel. It is on by default for new conversations and projects. You can turn it off in Settings; the change applies to sessions created after that. For code, each worker edits its own copy and the queen merges it back. For work where every file has one owner, such as several documents or pages of a design, the queen can let them edit your project folder directly: you see changes at once, but they can't be undone per worker.
+- **Swarm**: the session's Agent becomes the queen and sends out a group of workers that work in parallel and can ask each other questions.
 
-## Swarm skills
-
-A swarm skill is a playbook for working with a swarm: how to split the work, which workers to send, when to verify, and how to wrap up. Only you can hand one to the queen, with `/` in the input; the model never picks it on its own. In the `/` panel, swarm skills sit behind a single "Swarm collaboration" row near the top that opens the list; if the built-in Swarm is the only one, choosing the row uses it directly. Typing a name finds a skill directly. On the Abilities page they have their own group. Each has a pixel worker bee in front.
-
-- **Swarm**: the only one built into Vetta. Pick it in the `/` panel and write the task, and the queen gets it done with a swarm, deciding on the spot whom to send and how many. It is read-only; use **Copy as my skill** to change a copy.
-- **Your own swarm skills**: create one in the Swarm skills group on the Abilities page with a name, description, color, and body. A skill you created yourself can become one through **Make it a swarm skill** in its card's **More** menu, and a swarm skill can go back with **Make it a regular skill**, so the model may pick it again.
-- **Have the Agent write one**: when the Agent creates, changes, or deletes a swarm skill, an approval appears in the main desktop window showing the full content or the changes. Nothing is written if you reject it, the main window is not open, or no one answers within 2 minutes.
-
-On the new session page you can also choose a swarm skill under **Teamwork**, which does the same as `/`. Choose **No swarm** and the session is created without the swarm, so it can't start one later either. If you choose neither, the Agent decides by the task.
-
-When the current session can't start a swarm (Swarm is off, it was created while Swarm was off, or it is not a conversation or project session), swarm skills are grayed out in the `/` panel and can't be sent.
+See [Swarm collaboration](/product/swarm/) for how to use it, how to write your own swarm skills, and how to choose between the two.
 
 ## Where your agents and teams went
 
@@ -65,6 +55,7 @@ When the migration finishes, a notice appears once for each part: **Agents are n
 - **You cannot find a member's execution history**: look under `~/.vetta/archive/agent-team/<team conversation>/members/`, one folder per team conversation.
 
 <Continue>
+  <ContinueLink href="/product/swarm/" title="Swarm collaboration" description="Let one Agent lead a group of helpers." />
   <ContinueLink href="/product/abilities/" title="Manage abilities" description="View and manage skills, MCP, and plugins." />
   <ContinueLink href="/product/automation/" title="Automation" description="Use a skill in a scheduled task's prompt." />
   <ContinueLink href="/reference/configuration-paths/" title="Configuration paths" description="Where skills and the archive live." />

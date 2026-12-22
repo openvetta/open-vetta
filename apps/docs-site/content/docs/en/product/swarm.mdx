@@ -1,0 +1,427 @@
+---
+title: Swarm collaboration
+description: Let one Agent lead a group of helpers. Learn how it works, when to use it, how to write your own swarm, and how it differs from subagents and Agent Teams.
+---
+
+<Takeaways>
+  <li>You talk to one Agent. It splits up the task, sends out helpers that work at the same time, and brings you the result</li>
+  <li>For code, each helper edits its own copy. Changes reach your project only after they are merged back, and a merge can be undone while the swarm is running</li>
+  <li>It pays off when a task splits into separate parts. For small changes, a single Agent is faster and cheaper</li>
+  <li>To reuse a way of working, write a set of instructions. No code needed</li>
+</Takeaways>
+
+## The idea in one minute
+
+Imagine hiring a project lead. You say what you want. The lead finds people, divides the work, follows progress, checks the results, and reports back to you.
+
+Swarm collaboration works the same way. The Agent you are talking to is the lead, called the **queen**. The helpers it sends out are **workers**. Several workers can be busy at once, and they ask and answer each other's questions on a shared **board**.
+
+Say you write:
+
+```text
+Add online booking to the coffee shop website.
+```
+
+The queen might arrange it like this:
+
+| Worker | Job |
+| --- | --- |
+| `@research` | See how similar sites handle booking |
+| `@page` | Build the booking page and form |
+| `@server` | Save bookings and send confirmation emails |
+| `@checker` | Go through the whole flow at the end and look for problems |
+
+The queen decides how many workers to send, what to call them, and what each one does. You set nothing up in advance.
+
+<MediaFrame>
+  <img src="/images/product/swarm-card-en.webp" alt="The swarm card at the end of a conversation, listing four tasks, their workers, and progress" width="1600" height="532" />
+  <figcaption>A card at the end of the conversation shows what is done, who is working, and what it has cost. Sample data.</figcaption>
+</MediaFrame>
+
+### Words you will see
+
+| Word | Meaning |
+| --- | --- |
+| Queen | The Agent you are talking to. It splits up work, sends workers, checks results, and reports |
+| Worker | A helper sent by the queen, with its own name, color, and task |
+| Swarm | The queen plus all the workers it sent |
+| Board | Where everyone talks in the open. You can read it at any time |
+| Landing | The queen merges a worker's edited files back into your project |
+| Retired | The worker has finished and left the swarm. You can still read its record |
+| Swarm skill | Instructions for the queen, which you choose with `/` |
+
+## When to use it
+
+<Fork>
+  <ForkYes title="Use a swarm">
+    <li>The task splits into parts that don't depend on each other</li>
+    <li>You need to look into many sources and compare them</li>
+    <li>You have several articles to write or pages to design</li>
+    <li>You want a different Agent to check the finished work</li>
+  </ForkYes>
+  <ForkNo title="Skip it">
+    <li>Changing a line of text or fixing something small</li>
+    <li>Just asking a question</li>
+    <li>Every step has to wait for the one before</li>
+    <li>All the parts change the same place</li>
+  </ForkNo>
+</Fork>
+
+A simple test: **if you gave this to several people, would they keep waiting for each other?** If so, let one Agent do it.
+
+## Your first swarm
+
+<Steps>
+  <Step>
+    ### Start a new session
+
+    Create a conversation or project session in the desktop app. Swarm mode is on by default. If you turned it off, turn it on under **Settings → Swarm mode**, then create a new session. Existing sessions don't change.
+  </Step>
+  <Step>
+    ### Choose a swarm
+
+    Type `/` in the input and choose **Swarm collaboration**. On the new session page you can also use **Teamwork**.
+
+    You can skip this step. The Agent can start a swarm by itself when the task suits one.
+  </Step>
+  <Step>
+    ### Say what you want
+
+    Give the goal, the limits, and what counts as done. You don't need to divide the work.
+
+    ```text
+    Add online booking to the coffee shop website.
+    Guests enter a name, phone number, date, and party size, then get a confirmation email.
+    Don't change the home page. When finished, go through the whole booking flow.
+    ```
+  </Step>
+  <Step>
+    ### Follow along and wait for the report
+
+    Click the card at the end of the conversation to open the swarm panel. You can step away while the workers are busy, but keep Vetta running.
+  </Step>
+</Steps>
+
+If you don't want a swarm this time, choose **No swarm** under **Teamwork** on the new session page. That session won't send out workers later either.
+
+## How it works
+
+<Lifecycle>
+  <span>Split up</span>
+  <b>→</b>
+  <span>Send workers</span>
+  <b>→</b>
+  <span>Work at once</span>
+  <b>→</b>
+  <span>Check</span>
+  <b>→</b>
+  <span>Merge back</span>
+  <b>→</b>
+  <span>Report</span>
+</Lifecycle>
+
+While a swarm is running, the queen doesn't edit files. It only plans and checks, so it never competes with its workers over the same file.
+
+### Three kinds of workers
+
+| Kind | What it can do | Common uses |
+| --- | --- | --- |
+| General | Read files, edit files, run commands | Code, articles, pages |
+| Read-only | Read without changing anything | Research, finding code |
+| Verifier | Read changes and run tests, without fixing them | Checking someone else's work |
+
+The queen decides which kinds to send. It may not send a verifier for a small task. If the work matters, say "have another worker verify it when you're done".
+
+Read-only workers and verifiers can look things up online only when the web access plugin is installed.
+
+### Will workers mess up each other's files?
+
+The queen picks one of two ways to work, and the whole swarm uses the same one:
+
+| | Separate copies (default) | Shared folder |
+| --- | --- | --- |
+| Think of it as | Everyone gets a photocopy, and finished edits go back into the original | Everyone sits together, and each person writes only their own chapter |
+| Good for | Code, or whenever you're unsure | Work where every file has one owner, such as several articles or design pages |
+| When you see changes | After the queen lands them | Right away |
+| Undo one worker's changes | Yes, until the swarm ends | No |
+
+With separate copies, if two workers change the same place, the conflict is settled in a copy first. No conflict markers are left in your project. Landed files are ordinary uncommitted changes; Vetta doesn't commit them to Git for you.
+
+## Reading the swarm panel
+
+<MediaFrame>
+  <img src="/images/product/swarm-panel-en.webp" alt="The Overview, Board, and Hive map views of the swarm panel" width="2496" height="1320" />
+  <figcaption>From left to right: Overview, Board, and Hive map. Sample data.</figcaption>
+</MediaFrame>
+
+- **Overview**: the goal, tasks, and progress. An empty cell hasn't started, a half-filled one is in progress, and a check mark is done. Click a bee below to see only its tasks.
+- **Board**: who asked whom, and who answered. Click a message to open that worker's full record.
+- **Hive map**: see at a glance who is busy and who is stuck.
+- **Landings**: appears once changes have been merged or discarded. It lists the files; click one to preview it.
+
+What a worker's status means:
+
+| Status | Meaning | What you do |
+| --- | --- | --- |
+| Working | Busy with its task | Nothing |
+| Waiting | Waiting for a command to finish or for a reply | Nothing |
+| Queued | Too many workers are busy, so it is waiting for a turn | Nothing |
+| Idle | Has nothing to do and can be given more work | Nothing |
+| Blocked | Hit a conflict, or a model request failed | Check the reason and tell the queen what to do if needed |
+
+## Changing your mind midway
+
+- **Add a request**: message the queen. It adjusts the plan.
+- **Talk to one worker**: type `@` in the input, pick the worker, and send. Its reply appears as a card in the conversation, and the queen knows you gave it an instruction.
+- **Pause**: click the stop button in the input. All workers pause and their changes are kept. Send the queen another message to continue.
+- **Finish here**: click **End swarm** at the bottom of the swarm panel. If changes haven't been merged, Vetta asks whether to land or discard them.
+
+<Callout title="Can't see the stop button?" type="info">
+  It appears only while the queen is replying. When the queen is resting and the workers are still busy, send it a message such as "hold on", then click stop once it starts to reply. To finish for good, end the swarm.
+</Callout>
+
+After Vetta quits or restarts, the swarm stays paused, so it never spends money while you're away. Go back to the session and choose to continue or end it.
+
+### Not happy with a change?
+
+Open **Landings** to undo a landing or restore discarded changes. If you have edited a file since it landed, that landing can't be undone, so your own edits are safe.
+
+<Callout title="Undo before the swarm ends" type="warn">
+  Once the swarm has ended, the landing log is read-only: nothing in it can be undone or restored. Check important changes before you end the swarm. If your project uses Git, you can also commit before you start.
+</Callout>
+
+## Write your own swarm
+
+If you do the same kind of work often, write down how it should be done and save it as a **swarm skill**. It is a set of instructions for the queen, in plain language.
+
+<Steps>
+  <Step>
+    ### Open the form
+
+    Go to **Settings → Swarm mode** and click **New swarm** at the top right.
+  </Step>
+  <Step>
+    ### Fill in four things
+
+    - **Name**: lowercase letters, digits, and hyphens, such as `compare-products`. It can't be changed later.
+    - **Description**: one sentence about what it does.
+    - **Color**: pick a bee you like.
+    - **Body**: the instructions for the queen.
+  </Step>
+  <Step>
+    ### Try it
+
+    Create a new session, type `/compare-products` to pick it, and add this time's task.
+  </Step>
+</Steps>
+
+### An example to copy: comparing products
+
+```markdown
+# Compare products
+
+## Before you start
+- Confirm which products to compare and what matters most to the user. Ask if it's unclear.
+- For only one or two products, don't start a swarm. Look them up yourself.
+
+## Dividing the work
+- Send one read-only worker per product to find its price, strengths, weaknesses, and user reviews.
+- Every finding needs a source link. If something can't be found, write "not found".
+
+## Checking
+- Send a verifier to spot-check prices and key findings.
+- When claims conflict, have the original worker confirm them.
+
+## Delivering
+- Put the results in one comparison table, then give a one-sentence recommendation with the reason.
+- Point out anything that may be out of date.
+```
+
+### What makes a good one
+
+Cover these five things:
+
+1. **When not to start a swarm**, so small jobs don't get a crowd of workers.
+2. **What to prepare first**: anything everyone needs, the queen does up front.
+3. **How to divide the work**: what to split by, what each worker owns, and what it must not touch.
+4. **How to check**: what to look at, and how thoroughly.
+5. **What to deliver**: what the user gets at the end.
+
+Be concrete. "Do a good job" doesn't help; "give a source link for every finding" does. Don't fix the number of workers unless it really is the same every time.
+
+<Callout title="A swarm skill runs only when you choose it" type="info">
+  Workers cost money, so only you can pick a swarm skill. The Agent never picks one on its own.
+</Callout>
+
+## More ways to extend it
+
+From simple to advanced:
+
+| You want to | How | Code needed? |
+| --- | --- | --- |
+| Adjust the built-in way of working | Open the built-in Swarm on the Abilities page and click **Copy as my skill** | No |
+| Have the Agent write one | Say "save the way we just divided the work as a swarm skill". You see the full content and approve it before it is saved | No |
+| Turn a skill you have into a swarm skill | In the **More** menu of a skill you created, choose **Make it a swarm skill** | No |
+| Give workers expert knowledge | Write "have workers use the … skill" in the body | No |
+| Let workers use other command-line tools | Write in the body which command to use and how to check its result | You need to know the command line |
+| Share it with a colleague | Send the skill folder | No |
+| Ship it with a plugin | Put the skill in the plugin | You need to know how to build plugins |
+
+### Share it with a colleague
+
+Your swarm skills are saved in `~/.vetta/skills/<name>/`, and the main file is `SKILL.md`. Zip the whole folder and send it. Your colleague opens the Abilities page and chooses **Add ability → Import skill archive**. Import files only from people you trust.
+
+The file starts like this:
+
+```markdown
+---
+name: compare-products
+description: Several workers research products, then a verified comparison table.
+disable-model-invocation: true
+metadata:
+  vetta-swarm: "5"
+---
+
+# Compare products
+
+(body)
+```
+
+`vetta-swarm` marks it as a swarm skill. Its value is the bee's color number, from `"0"` to `"15"`. Without it, the file is an ordinary skill.
+
+### Use other command-line tools
+
+Workers can run commands, so they can also use other command-line tools installed on your computer, including other AI coding tools. Just describe how in the body.
+
+- In sandbox mode, a command that needs the network or your saved sign-ins asks for your approval. The request says which worker made it.
+- In full access mode, commands with dangerous flags that skip permission checks are refused. You can add more flags under **Settings → Swarm mode → Safety**.
+- External tools use your own account with that tool. Their cost is not included in what Vetta shows.
+
+### Ship it with a plugin
+
+For plugin developers: put the swarm skill in your plugin's skills folder and make it visible in `plugin.json`. Skills from plugins are hidden by default, so without `visible` users won't see it:
+
+```json
+{
+  "permissions": ["agent.skills.control"],
+  "agent": {
+    "skillPaths": ["agent/skills"],
+    "skillPresentation": {
+      "skills": {
+        "compare-products": { "defaultVisibility": "visible" }
+      }
+    }
+  }
+}
+```
+
+Only the relevant fields are shown. See [Manifest and permissions](/plugins/manifest-and-permissions/) for the rest.
+
+## How it compares
+
+### Choosing within Vetta
+
+| | One Agent | Subagents | Swarm |
+| --- | --- | --- | --- |
+| Think of it as | Doing it yourself | Sending someone on an errand | Leading a small project team |
+| Good for | Most everyday tasks | Finding some code, or one small separate job | Bigger tasks that split into parts |
+| Can helpers talk to each other? | No helpers | No, they only report to the Agent | Yes, on the board |
+| Editing files | Directly in your project | Directly in your project | In separate copies by default, then merged back |
+| Can you see overall progress? | In the conversation | In each subagent's record | Goal, tasks, board, and landings |
+| Cost | Lowest | Medium | Usually highest, since every worker uses a model |
+
+To do **the same thing** in many folders, use [batch tasks](/product/batch-tasks/). To do something **on a schedule**, use [automation](/product/automation/). Swarms can't run in either of them.
+
+### Better than Vetta's former Agent Team
+
+Swarm has replaced the older Agent Team:
+
+| | Agent Team (before) | Swarm (now) |
+| --- | --- | --- |
+| Before you start | Create a team and set up every member | Nothing to set up; just describe the task |
+| Members | Fixed in advance | Decided for each task, and can change midway |
+| Where it runs | A separate team conversation | Your ordinary conversation |
+| Saving a way of working | A team configuration | Instructions you can read, edit, and share |
+
+Teams you created were converted to swarm skills automatically. See [Multi-agent work and the agent migration](/product/agents/).
+
+### Compared with Claude Code's Agent Teams
+
+The ideas are similar: both have a lead, members can message each other, and you can talk to any member directly. The main differences:
+
+| | Claude Code Agent Teams | Vetta Swarm |
+| --- | --- | --- |
+| Available by default | Experimental, off by default | On by default |
+| Where you use it | The terminal | The Vetta desktop app, with a graphical interface |
+| Who assigns tasks | The lead assigns them, and members can also claim them | The queen assigns them |
+| Avoiding file clashes | The official advice is to give each member different files | A separate copy for each worker by default, with conflicts handled on merge |
+| Coming back after quitting | Members running inside the main terminal stop, and may need to be started again | The swarm stays paused until you continue or end it |
+
+If you prefer the terminal or want members to pick up tasks themselves, Agent Teams may suit you better. If you want to see every step, worry about files being overwritten, or don't use the command line, Swarm is the better fit.
+
+This comparison is based on the [Claude Code documentation](https://code.claude.com/docs/en/agent-teams) as of December 2026 and may change as that product is updated.
+
+### Where Swarm falls short
+
+- **It costs more.** Several workers mean several times the model usage, and talking to each other costs too.
+- **It isn't always faster.** When a task doesn't split well, workers wait for each other and it takes longer.
+- **It only runs in desktop conversations and project sessions.** The command line, IM, batch tasks, and automation can't start one.
+- **You still need to check the result.** A verifier catches mistakes, but can't promise there are none.
+
+## Cost and settings
+
+The card and the bottom of the panel show what the swarm has cost so far. Vetta doesn't stop by itself when the cost grows. If something looks wrong, pause or end the swarm.
+
+To spend less:
+
+- Don't use a swarm for small tasks.
+- Tell the queen "send at most 3 workers".
+- Choose a cheaper default model for workers.
+
+Under **Settings → Swarm mode** you can change:
+
+| Setting | Default | What it does |
+| --- | --- | --- |
+| Use swarm mode | On | Applies only to sessions created afterward |
+| Default worker model | Follow the queen | Used when the queen doesn't name a model |
+| Workers running at once | 5 (1–8) | Extra workers wait in line |
+| Workers per swarm | 16 (1–64) | Keeps the number of workers in check, retired ones included |
+| Dangerous flags | Two built in | In full access mode, commands with these flags are refused |
+| Readable in the sandbox | Empty | Folders or files workers may read in sandbox mode |
+
+## Common questions
+
+<Accordions>
+  <Accordion title="Why can't I choose a swarm?">
+    It is grayed out for one of three reasons: swarm mode is off, this session was created without it, or this isn't a desktop conversation or project session. Turn the setting on and create a new session.
+  </Accordion>
+  <Accordion title="Why didn't the Agent send out workers?">
+    It may have decided that one Agent is better for the task. If you do want to split it, say how, for example "these three parts don't affect each other, so work on them separately".
+  </Accordion>
+  <Accordion title="A worker says it's done, so why don't I see the changes?">
+    It edited its own copy. The changes reach your project when the queen lands them. Look for "not landed" on the card, or ask the queen.
+  </Accordion>
+  <Accordion title="Will it slow down my computer?">
+    Workers run commands, so heavy tasks use your computer's resources. Vetta makes tests and builds take turns instead of running all at once. If it still feels slow, lower **Workers running at once**.
+  </Accordion>
+  <Accordion title="Can workers send out their own workers?">
+    No. Only the queen can, which keeps the work and the cost easy to follow.
+  </Accordion>
+  <Accordion title="Can I still read the records after the swarm ends?">
+    Yes. The card and panel stay in the session, with the board, the tasks, and every worker's record.
+  </Accordion>
+</Accordions>
+
+<Checklist title="Before handing work to a swarm">
+  <li>The task really does split into parts</li>
+  <li>The goal, the limits, and what counts as done are clear</li>
+  <li>Important files are backed up or committed</li>
+  <li>You will look over the changes before ending the swarm</li>
+</Checklist>
+
+<Continue>
+  <ContinueLink href="/product/abilities/" title="Use abilities" description="Find, import, and manage skills and plugins." />
+  <ContinueLink href="/product/design/" title="Design with Vetta" description="Designs with several pages are a good fit for a few workers." />
+  <ContinueLink href="/product/agents/" title="Agent and team migration" description="Where your former agents and teams went." />
+  <ContinueLink href="/core/context-tools-and-permissions/" title="Context, tools, and permissions" description="Learn about the sandbox, full access, and approvals." />
+</Continue>

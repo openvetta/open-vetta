@@ -66,6 +66,12 @@
 			"pages": ["/product/design/"]
 		},
 		{
+			"id": "swarm",
+			"source": "apps/desktop/src/renderer/domains/swarm",
+			"status": "complete",
+			"pages": ["/product/swarm/"]
+		},
+		{
 			"id": "agents",
 			"source": "apps/desktop/src/main/agent-team-retirement",
 			"status": "complete",

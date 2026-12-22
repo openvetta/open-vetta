@@ -131,7 +131,7 @@ They are still images from the package (WebP, PNG, JPEG, or SVG), optionally one
 
 ### Personas and roles: write them as skills
 
-Agent profiles and agent teams have been removed from the product, and the manifest no longer supports `agent.agents` or `agent.teams`: an older plugin that still declares them has the fields ignored, without an error. To ship a persona or a multi-role workflow, write it as a skill and package it with `agent.skillPaths`.
+Agent profiles and agent teams have been removed from the product, and the manifest no longer supports `agent.agents` or `agent.teams`: an older plugin that still declares them has the fields ignored, without an error. To ship a persona or a multi-role workflow, write it as a skill and package it with `agent.skillPaths`. If it sends out several workers, write it as a swarm skill; see [Ship it with a plugin](/product/swarm/#ship-it-with-a-plugin).
 
 When the user mentions such a skill in the composer, a new-session context block can stage the material they are about to need beneath it, activated only by this plugin's own abilities.
 
