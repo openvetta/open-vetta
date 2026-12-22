@@ -1,7 +1,7 @@
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
  * askpass 环境变量在「有缺件」时的行为。
@@ -29,6 +29,13 @@ vi.mock("./ssh-prompt-broker.js", () => ({
 	askSshPromptInRenderer: async () => ({ ok: false }),
 }));
 
+// 真的命名管道只有 Windows 能监听；这里只关心环境变量怎么拼。
+vi.mock("./askpass-server.js", () => ({
+	createSshAskpassChannel: () => ({ socketPath: "test-pipe", token: "test-token", close: () => undefined }),
+}));
+
+const platform = process.platform;
+
 function loadRuntime() {
 	return import("./askpass-runtime.js");
 }
@@ -43,14 +50,24 @@ function writeForwarder(): void {
 	writeFileSync(forwarderPath(), "MZ");
 }
 
+beforeEach(() => {
+	resources = mkdtempSync(join(tmpdir(), "vetta askpass runtime "));
+	processWithResources.resourcesPath = resources;
+	// 逻辑文件写在数据根下，不隔离就会覆盖开发者自己正在用的 ~/.vetta/ssh。
+	vi.stubEnv("VETTA_HOME", join(resources, "home"));
+	// 转发器只属于 Windows，其他平台走生成的 shell 脚本，不会缺件。
+	Object.defineProperty(process, "platform", { value: "win32" });
+});
+
 afterEach(() => {
+	Object.defineProperty(process, "platform", { value: platform });
+	vi.unstubAllEnvs();
 	vi.resetModules();
+	rmSync(resources, { recursive: true, force: true });
 });
 
 describe("askpass 环境变量", () => {
 	it("打包态从资源目录里取转发器，并把它交给 SSH_ASKPASS", async () => {
-		resources = mkdtempSync(join(tmpdir(), "vetta askpass runtime "));
-		processWithResources.resourcesPath = resources;
 		writeForwarder();
 		const { resolveAskpassEnvironment } = await loadRuntime();
 
@@ -64,8 +81,6 @@ describe("askpass 环境变量", () => {
 	});
 
 	it("转发器缺失时，密码主机带着原因失败而不是退化", async () => {
-		resources = mkdtempSync(join(tmpdir(), "vetta askpass runtime "));
-		processWithResources.resourcesPath = resources;
 		const { resolveAskpassEnvironment } = await loadRuntime();
 
 		expect(() => resolveAskpassEnvironment("h1", () => "构建机", { requiresPrompt: true })).toThrow(
@@ -74,8 +89,6 @@ describe("askpass 环境变量", () => {
 	});
 
 	it("转发器缺失时，私钥主机照旧退化——免密主机与本机缺件无关", async () => {
-		resources = mkdtempSync(join(tmpdir(), "vetta askpass runtime "));
-		processWithResources.resourcesPath = resources;
 		const { resolveAskpassEnvironment } = await loadRuntime();
 
 		expect(resolveAskpassEnvironment("h1", () => "构建机")).toBeUndefined();
