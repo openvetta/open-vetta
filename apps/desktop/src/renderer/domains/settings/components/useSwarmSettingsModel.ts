@@ -13,10 +13,10 @@ import { recordSettingsUsage } from "./recordSettingsUsage";
 export interface SwarmSettingsLabels {
 	readonly enabled: string;
 	readonly enabledDescription: string;
-	readonly skills: string;
-	readonly skillsDescription: string;
 	readonly createSkill: string;
 	readonly manageSkills: string;
+	readonly workersSection: string;
+	readonly safetySection: string;
 	readonly workerDefaultModel: string;
 	readonly workerDefaultModelDescription: string;
 	readonly followCoordinator: string;
@@ -114,10 +114,10 @@ export function useSwarmSettingsModel(): SwarmSettingsModel {
 		() => ({
 			enabled: t("swarmSettings.enabled"),
 			enabledDescription: t("swarmSettings.enabledDesc"),
-			skills: t("swarmSettings.skills"),
-			skillsDescription: t("swarmSettings.skillsDesc"),
 			createSkill: t("swarmSettings.createSkill"),
 			manageSkills: t("swarmSettings.manageSkills"),
+			workersSection: t("section_swarm-workers"),
+			safetySection: t("section_swarm-safety"),
 			workerDefaultModel: t("swarmSettings.workerDefaultModel"),
 			workerDefaultModelDescription: t("swarmSettings.workerDefaultModelDesc"),
 			followCoordinator: t("swarmSettings.followCoordinator"),

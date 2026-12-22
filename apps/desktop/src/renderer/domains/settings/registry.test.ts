@@ -83,7 +83,11 @@ describe("蜂巢模式入口", () => {
 			const keys = agent?.tabs.map((tab) => tab.key) ?? [];
 			expect(keys.slice(0, 2)).toEqual(["context", "swarm"]);
 		}
-		expect(getSettingsSectionsByTab("swarm").map((section) => section.id)).toEqual(["swarm-mode"]);
+		expect(getSettingsSectionsByTab("swarm").map((section) => section.id)).toEqual([
+			"swarm-mode",
+			"swarm-workers",
+			"swarm-safety",
+		]);
 	});
 });
 

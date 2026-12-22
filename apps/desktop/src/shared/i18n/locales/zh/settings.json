@@ -941,10 +941,8 @@
     "removePath": "删除 {{path}}",
     "increase": "增加",
     "decrease": "减少",
-    "skills": "蜂巢技能",
-    "skillsDesc": "自己写的派工蜂打法，在输入框里用 / 调用。新建后也会出现在能力页的「蜂巢技能」组里。",
-    "createSkill": "新建",
-    "manageSkills": "在能力页管理"
+    "createSkill": "新建蜂巢",
+    "manageSkills": "管理蜂巢"
   },
   "sidebar": {
     "themeTitle": "主题",
@@ -1513,6 +1511,8 @@
   "section_archived-list": "归档列表",
   "section_agent-enhancements": "功能增强",
   "section_swarm-mode": "蜂巢模式",
+  "section_swarm-workers": "工蜂",
+  "section_swarm-safety": "安全",
   "section_agent-personalization": "个性化",
   "section_agent-images": "图片",
   "section_experimental-features": "实验性功能",

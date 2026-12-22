@@ -4,7 +4,23 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import zhAbilities from "../../../../shared/i18n/locales/zh/abilities.json";
 import zh from "../../../../shared/i18n/locales/zh/settings.json";
+import { pageHeaderRightSlotAtom } from "@shared/store/atoms";
+import { useAtomValue } from "jotai";
 import { SwarmSettings } from "./SwarmSettings";
+
+/** The global header's right slot, where the page's actions go; apart from the page, as in the app. */
+function Header() {
+	return <header>{useAtomValue(pageHeaderRightSlotAtom)}</header>;
+}
+
+function Page() {
+	return (
+		<>
+			<Header />
+			<SwarmSettings />
+		</>
+	);
+}
 
 /** 设置页自己的文案在 settings 里；从这里打开的技能舞台用的是 abilities: 前缀。 */
 function lookup(key: string): string | undefined {
@@ -28,7 +44,6 @@ vi.mock("react-i18next", () => {
 const navigated = vi.hoisted(() => [] as unknown[]);
 vi.mock("@tanstack/react-router", () => ({ useNavigate: () => (target: unknown) => navigated.push(target) }));
 vi.mock("./recordSettingsUsage", () => ({ recordSettingsUsage: () => undefined }));
-vi.mock("./useSettingsPageHeader", () => ({ useSettingsPageHeader: () => undefined }));
 
 /** The user's model catalog: two models of one provider. */
 const modelOptions = vi.hoisted(() => {
@@ -88,7 +103,7 @@ function installConfig(initial: { swarm?: boolean; workerDefaultModel?: string }
 describe("蜂巢模式设置页", () => {
 	it("开关关闭时只有开关一行；打开后展示上限、危险参数与沙箱可读路径，改动按字段保存", async () => {
 		const { saved } = installConfig({ swarm: false });
-		render(<SwarmSettings />);
+		render(<Page />);
 
 		const swarmSwitch = await screen.findByRole("switch", { name: "开启蜂巢模式" });
 		await waitFor(() => expect(swarmSwitch.getAttribute("aria-checked")).toBe("false"));
@@ -97,6 +112,7 @@ describe("蜂巢模式设置页", () => {
 		expect(screen.queryByRole("button", { name: "工蜂默认模型" })).toBeNull();
 		expect(screen.queryByText("危险参数")).toBeNull();
 		expect(screen.queryByText("沙箱内可读")).toBeNull();
+		await waitFor(() => expect(screen.queryByRole("button", { name: "新建蜂巢" })).toBeNull());
 
 		await userEvent.click(swarmSwitch);
 		expect(saved).toContainEqual({ experimental: { swarm: true } });
@@ -126,12 +142,12 @@ describe("蜂巢模式设置页", () => {
 	it("开启后可以直接新建蜂巢技能，也可以跳到能力页管理", async () => {
 		const { createdSkills } = installConfig({ swarm: true });
 		const user = userEvent.setup();
-		render(<SwarmSettings />);
+		render(<Page />);
 
-		await user.click(await screen.findByRole("button", { name: "在能力页管理" }));
+		await user.click(await screen.findByRole("button", { name: "管理蜂巢" }));
 		expect(navigated).toContainEqual({ to: "/abilities" });
 
-		await user.click(screen.getByRole("button", { name: "新建" }));
+		await user.click(screen.getByRole("button", { name: "新建蜂巢" }));
 		const stage = screen.getByRole("dialog");
 		await user.type(within(stage).getByPlaceholderText("my-swarm"), "parallel-research");
 		await user.type(within(stage).getByPlaceholderText("一句话说明这套打法做什么"), "并行调研");
@@ -146,7 +162,7 @@ describe("蜂巢模式设置页", () => {
 
 	it("配置里没写过开关时按默认开启显示，与新会话的实际行为一致", async () => {
 		installConfig();
-		render(<SwarmSettings />);
+		render(<Page />);
 
 		const swarmSwitch = await screen.findByRole("switch", { name: "开启蜂巢模式" });
 		await waitFor(() => expect(swarmSwitch.getAttribute("aria-checked")).toBe("true"));
@@ -155,7 +171,7 @@ describe("蜂巢模式设置页", () => {
 
 	it("已打开时直接展示全部设置，关掉后收起", async () => {
 		const { saved } = installConfig({ swarm: true });
-		render(<SwarmSettings />);
+		render(<Page />);
 
 		const swarmSwitch = await screen.findByRole("switch", { name: "开启蜂巢模式" });
 		await waitFor(() => expect(swarmSwitch.getAttribute("aria-checked")).toBe("true"));
@@ -169,7 +185,7 @@ describe("蜂巢模式设置页", () => {
 	it("选了默认模型就写入设置，换回「跟随蜂后」则清除", async () => {
 		const { saved } = installConfig({ swarm: true });
 		const user = userEvent.setup();
-		render(<SwarmSettings />);
+		render(<Page />);
 		const trigger = await screen.findByRole("button", { name: "工蜂默认模型" });
 
 		await user.click(trigger);
@@ -186,7 +202,7 @@ describe("蜂巢模式设置页", () => {
 
 	it("默认模型已不在模型列表里时提示工蜂会改用蜂后的模型", async () => {
 		installConfig({ swarm: true, workerDefaultModel: "gone/removed-model" });
-		render(<SwarmSettings />);
+		render(<Page />);
 
 		expect(await screen.findByText(/这个模型已不可用.*工蜂会改用蜂后的模型/)).toBeTruthy();
 		expect(screen.getByRole("button", { name: "工蜂默认模型" }).textContent).toContain("removed-model");

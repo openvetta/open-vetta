@@ -941,10 +941,8 @@
     "removePath": "Remove {{path}}",
     "increase": "Increase",
     "decrease": "Decrease",
-    "skills": "Swarm skills",
-    "skillsDesc": "Your own playbooks for dispatching workers, invoked with / in the composer. They also show in the Swarm skills group on the Abilities page.",
-    "createSkill": "New",
-    "manageSkills": "Manage in Abilities"
+    "createSkill": "New swarm",
+    "manageSkills": "Manage swarms"
   },
   "sidebar": {
     "themeTitle": "Theme",
@@ -1513,6 +1511,8 @@
   "section_archived-list": "Archived List",
   "section_agent-enhancements": "Enhancements",
   "section_swarm-mode": "Swarm mode",
+  "section_swarm-workers": "Workers",
+  "section_swarm-safety": "Safety",
   "section_agent-personalization": "Personalization",
   "section_agent-images": "Images",
   "section_experimental-features": "Experimental features",
