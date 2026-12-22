@@ -1311,7 +1311,7 @@
 			"noTools": "This MCP has no tools"
 		},
 		"swarm": {
-			"title": "Swarm skills",
+			"title": "Swarm collaboration",
 			"entryCount": "{{count}} available",
 			"backHint": "Esc to go back",
 			"blockedTitle": "/{{name}} can't run here",

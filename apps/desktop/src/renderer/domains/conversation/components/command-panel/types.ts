@@ -50,7 +50,7 @@ export interface CommandPanelSwarmEntry {
 }
 
 /**
- * 斜杠面板里的蜂巢技能（docs/swarm/swarm-skills.md），排在普通技能前。
+ * 斜杠面板里的蜂巢技能（docs/swarm/swarm-skills.md），排在最上面，只在压缩操作之后。
  * - entry：没有过滤词时只占一行；
  * - matches：有过滤词时直接列出命中的蜂巢技能，不必先进二级；
  * - scope：下钻后整块内容换成蜂巢技能列表，序号从 0 起。
@@ -108,7 +108,7 @@ export interface CommandPanelMcpToolRow {
 
 /**
  * 斜杠面板里的 MCP 部分。没有它就是原来的面板（连接器宫格 + skills）。
- * - list：服务行排在 skills 前，接在压缩操作之后的键盘序号上；
+ * - list：服务行排在 skills 前，键盘序号接在压缩操作与蜂巢行之后；
  * - server：下钻到一个服务，整块内容换成「服务本身 + 工具」，序号从 0 起。
  */
 export type CommandPanelMcpModel =

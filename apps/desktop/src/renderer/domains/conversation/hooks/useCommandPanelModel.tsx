@@ -219,6 +219,35 @@ export function useCommandPanelModel({
 		[citeMcp, enterScope, normalizedFilter, t],
 	);
 
+	const swarm = useMemo((): CommandPanelSwarmModel | undefined => {
+		const group = {
+			title: t("slashPanel.swarm.title"),
+			items: swarmItems,
+			...(swarmUnavailable ? { unavailableReason: t(SWARM_UNAVAILABLE_REASON_KEYS[swarmUnavailable]) } : {}),
+		};
+		if (scope.kind === "swarm") return { kind: "scope", backHint: t("slashPanel.swarm.backHint"), ...group };
+		const [first] = swarmItems;
+		if (!first) return undefined;
+		if (normalizedFilter.length > 0) return { kind: "matches", ...group };
+		// 只有一个（通常是内置「蜂巢」）就直接选它，不多套一层。
+		const drillable = swarmItems.length > 1;
+		const icon = resolveIcon(first);
+		return {
+			kind: "entry",
+			entry: {
+				label: group.title,
+				description:
+					group.unavailableReason ??
+					(drillable ? t("slashPanel.swarm.entryCount", { count: swarmItems.length }) : first.description),
+				...(icon ? { icon } : {}),
+				drillable,
+				disabled: swarmUnavailable !== null,
+				onSelect: drillable ? () => enterScope(SWARM_SCOPE) : () => selectSkill(first),
+			},
+		};
+	}, [enterScope, normalizedFilter, resolveIcon, scope.kind, selectSkill, swarmItems, swarmUnavailable, t]);
+
+	const swarmRowCount = !swarm ? 0 : swarm.kind === "entry" ? 1 : swarm.items.length;
 	const mcp = useMemo((): CommandPanelMcpModel | undefined => {
 		if (!mcpReferences.enabled) return undefined;
 		if (scope.kind === "mcp") {
@@ -250,40 +279,12 @@ export function useCommandPanelModel({
 		return {
 			kind: "list",
 			title: t("slashPanel.mcp.section"),
-			indexOffset: operation ? 1 : 0,
+			indexOffset: (operation ? 1 : 0) + swarmRowCount,
 			servers: mcpReferences.servers
 				.filter((server) => matchesMcpQuery(normalizedFilter, server.label, server.name))
 				.map((server) => mcpServerRow(server, isMcpServerDrillable(server, cwd))),
 		};
-	}, [citeMcp, cwd, mcpReferences, mcpServerRow, mcpTools, normalizedFilter, operation, scope, t]);
-
-	const swarm = useMemo((): CommandPanelSwarmModel | undefined => {
-		const group = {
-			title: t("slashPanel.swarm.title"),
-			items: swarmItems,
-			...(swarmUnavailable ? { unavailableReason: t(SWARM_UNAVAILABLE_REASON_KEYS[swarmUnavailable]) } : {}),
-		};
-		if (scope.kind === "swarm") return { kind: "scope", backHint: t("slashPanel.swarm.backHint"), ...group };
-		const [first] = swarmItems;
-		if (!first) return undefined;
-		if (normalizedFilter.length > 0) return { kind: "matches", ...group };
-		// 只有一个（通常是内置「蜂巢」）就直接选它，不多套一层。
-		const drillable = swarmItems.length > 1;
-		const icon = resolveIcon(first);
-		return {
-			kind: "entry",
-			entry: {
-				label: drillable ? group.title : first.alias || first.name,
-				description:
-					group.unavailableReason ??
-					(drillable ? t("slashPanel.swarm.entryCount", { count: swarmItems.length }) : first.description),
-				...(icon ? { icon } : {}),
-				drillable,
-				disabled: swarmUnavailable !== null,
-				onSelect: drillable ? () => enterScope(SWARM_SCOPE) : () => selectSkill(first),
-			},
-		};
-	}, [enterScope, normalizedFilter, resolveIcon, scope.kind, selectSkill, swarmItems, swarmUnavailable, t]);
+	}, [citeMcp, cwd, mcpReferences, mcpServerRow, mcpTools, normalizedFilter, operation, scope, swarmRowCount, t]);
 
 	const entries = useMemo((): PanelEntry[] => {
 		if (mcp?.kind === "server") {
@@ -310,10 +311,10 @@ export function useCommandPanelModel({
 		if (swarm?.kind === "scope") return swarmEntries;
 		return [
 			...(operation ? [{ select: operation.onSelect }] : []),
+			...swarmEntries,
 			...(mcp?.kind === "list"
 				? mcp.servers.map((row) => ({ select: row.onSelect, ...(row.drillable ? { drill: row.onSelect } : {}) }))
 				: []),
-			...swarmEntries,
 			...items.map((skill) => ({ select: () => selectSkill(skill) })),
 		];
 	}, [items, mcp, operation, selectSkill, swarm]);

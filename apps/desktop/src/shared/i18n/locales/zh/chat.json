@@ -1310,7 +1310,7 @@
 			"noTools": "这个 MCP 没有可用的工具"
 		},
 		"swarm": {
-			"title": "蜂巢技能",
+			"title": "蜂巢协作任务",
 			"entryCount": "{{count}} 个可选",
 			"backHint": "Esc 返回",
 			"blockedTitle": "这里不能用 /{{name}}",

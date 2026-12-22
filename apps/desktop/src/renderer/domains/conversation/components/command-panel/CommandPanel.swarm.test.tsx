@@ -98,6 +98,11 @@ describe("斜杠面板里的蜂巢技能", () => {
 		const { selected, panel } = renderPanel();
 
 		expect(rowTitles()).toEqual([entryTitle(), "Review code"]);
+		// 入口在「技能」分组之上，不归在它下面。
+		const text = document.body.textContent ?? "";
+		expect(text.indexOf(i18n.t("chat:slashPanel.swarm.title"))).toBeLessThan(
+			text.indexOf(i18n.t("chat:slashPanel.skillsSection")),
+		);
 		press("Enter");
 		expect(rowTitles()).toEqual(["Use a swarm", "Relay work"]);
 		expect(beeColor("Use a swarm")).toBe("#F5B82E");
@@ -133,6 +138,7 @@ describe("斜杠面板里的蜂巢技能", () => {
 		const { selected } = renderPanel();
 
 		expect(rowTitles()).toEqual(["Use a swarm", "Review code"]);
+		expect(screen.getByTitle("Use a swarm").textContent).toContain(i18n.t("chat:slashPanel.swarm.title"));
 		press("Enter");
 		expect(selected.map(({ name }) => name)).toEqual(["swarm"]);
 	});
