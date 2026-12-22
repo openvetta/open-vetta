@@ -62,7 +62,7 @@ export function postedText(
 		`Posted #${seq} to ${deliveries.map(({ recipient }) => `@${recipient}`).join(", ")}.`,
 		...(lowered.length
 			? [
-					`${lowered.map(({ recipient }) => `@${recipient}`).join(", ")} triggered the work you are on, so this went out as an inform: it wakes nobody and brings no reply. Your final reply this turn already goes to whoever asked you.`,
+					`${lowered.map(({ recipient }) => `@${recipient}`).join(", ")} triggered the work you are on, so there it went out as an inform: it does not wake them or bring a reply. Your final reply this turn already goes to whoever asked you.`,
 				]
 			: []),
 	].join(" ");

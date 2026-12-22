@@ -334,9 +334,9 @@ describe("invariant 5: a question back to whoever triggered the current work goe
 			{ recipient: "coordinator", intent: "inform" },
 		]);
 		h.end("api", "checked");
-		expect(repliesTo(h.state.posts, "coordinator").map((post) => post.text)).toEqual([
-			"numbers are from memory",
-			"checked",
+		expect(repliesTo(h.state.posts, "coordinator")).toMatchObject([
+			{ text: "numbers are from memory" },
+			{ text: "checked" },
 		]);
 	});
 
