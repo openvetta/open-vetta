@@ -1,10 +1,9 @@
 import { getLLMText } from "@/lib/get-llm-text";
 import { getRequestLanguage, isDocsLanguage, type DocsLanguage } from "@/lib/i18n";
+import { createMarkdownResponse } from "@/lib/markdown-response";
 import { source } from "@/lib/source";
 
 export const revalidate = false;
-
-const EDGE_CACHE_CONTROL = "public, s-maxage=600, stale-while-revalidate=3600";
 
 interface RouteContext {
 	params: Promise<{ slug?: string[] }>;
@@ -22,10 +21,6 @@ export async function GET(request: Request, context: RouteContext): Promise<Resp
 		return new Response("Not found", { status: 404 });
 	}
 
-	return new Response(await getLLMText(page), {
-		headers: {
-			"Content-Type": "text/markdown; charset=utf-8",
-			"Cache-Control": EDGE_CACHE_CONTROL,
-		},
-	});
+	// The proxy adds the language to the path; the public `.md` URL never names it.
+	return createMarkdownResponse(await getLLMText(page), { languageInUrl: false });
 }
