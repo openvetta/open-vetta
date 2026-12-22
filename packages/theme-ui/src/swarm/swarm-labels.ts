@@ -61,6 +61,8 @@ export interface SwarmLabels {
 	/** Under a question nobody has started on yet: 「等 @api 回应」. */
 	readonly awaitingReply: (name: string) => string;
 	readonly openRecordHint: string;
+	readonly pauseSwarm: string;
+	readonly resumeSwarm: string;
 	readonly endSwarm: string;
 	/** Accessible name of a bee with a state, e.g. 「@api，等待中：claude -p，12 分钟」. */
 	readonly beeName: (name: string, state: string, detail: string | null) => string;

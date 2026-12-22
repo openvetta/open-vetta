@@ -27,7 +27,7 @@ import { SwarmSwitcher } from "./SwarmSwitcher";
 const PANEL_SURFACE = "[&_.swarm-surface]:[--swarm-surface:var(--panel)]";
 
 /**
- * The activity panel's swarm tab: overview, board, hive or landings, and the end action. A swarm that has ended
+ * The activity panel's swarm tab: overview, board, hive or landings, and the pause and end actions. A swarm that has ended
  * stays here for review, read-only; an earlier swarm of the session can be picked from the switcher.
  */
 export function SwarmTabPanel(): JSX.Element | null {
@@ -87,6 +87,10 @@ export function SwarmTabPanel(): JSX.Element | null {
 						selectedId={selectedId}
 						onSelectMember={setSelectedId}
 						onOpenMember={openMember}
+						onPauseSwarm={readOnly || ending || actions.busy ? undefined : () => void actions.pause()}
+						onResumeSwarm={
+							readOnly || ending || actions.busy ? undefined : () => void actions.resumeAfterRestart("continue")
+						}
 						onEndSwarm={readOnly || ending || actions.busy ? undefined : () => void actions.end()}
 						motionPaused={!tabActive || !panelOpen || !windowActive}
 						landings={

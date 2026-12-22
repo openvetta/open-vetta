@@ -189,4 +189,23 @@ describe("SwarmPanelView", () => {
 		act(() => [...host.querySelectorAll("button")].find((b) => b.textContent === "End swarm")!.click());
 		expect(ended).toBe(1);
 	});
+
+	it("offers pausing while someone is at work, and continuing once paused", () => {
+		const pressed: string[] = [];
+		const handlers = { onPauseSwarm: () => pressed.push("pause"), onResumeSwarm: () => pressed.push("resume") };
+		const find = (label: string) => [...host.querySelectorAll("button")].find((b) => b.textContent === label);
+		const model = prototypeSwarm();
+		renderPanel(handlers);
+		act(() => find("Pause")!.click());
+		expect(find("Continue")).toBeUndefined();
+
+		renderPanel({ ...handlers, model: { ...model, paused: true } });
+		expect(find("Pause")).toBeUndefined();
+		act(() => find("Continue")!.click());
+		expect(pressed).toEqual(["pause", "resume"]);
+
+		const resting = model.workers.map((worker) => ({ ...worker, status: { kind: "idle" as const } }));
+		renderPanel({ ...handlers, model: { ...model, coordinator: { state: "standby" }, workers: resting } });
+		expect(find("Pause")).toBeUndefined();
+	});
 });

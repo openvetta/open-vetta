@@ -65,6 +65,8 @@ export const TEST_SWARM_LABELS: SwarmLabels = {
 	emptyBoard: "No posts yet",
 	awaitingReply: (name) => `Waiting on ${name}`,
 	openRecordHint: "Click again to open the conversation",
+	pauseSwarm: "Pause",
+	resumeSwarm: "Continue",
 	endSwarm: "End swarm",
 	beeName: (name, state, detail) => (detail ? `${name}, ${state}: ${detail}` : `${name}, ${state}`),
 	cardBusy: (count) => `${count} busy`,

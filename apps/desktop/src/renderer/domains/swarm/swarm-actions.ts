@@ -15,9 +15,12 @@ type ActionResult = { readonly ok: true } | { readonly ok: false; readonly error
 
 export interface SwarmActions {
 	readonly busy: boolean;
+	/** The input's stop button, also reachable while the queen rests: stops her turn and pauses every worker. */
+	readonly pause: () => Promise<boolean>;
 	/** Ends the swarm, or opens the end stage when changes have not landed. */
 	readonly end: () => Promise<boolean>;
 	readonly endWith: (choice: CodingAgentSwarmEndChoice) => Promise<boolean>;
+	/** Picks unfinished turns back up, or ends the swarm; works for any pause, a restart's or the user's. */
 	readonly resumeAfterRestart: (decision: "continue" | "end") => Promise<boolean>;
 	readonly undoLanding: (landingId: string) => Promise<boolean>;
 	readonly restoreDiscard: (landingId: string) => Promise<boolean>;
@@ -72,6 +75,14 @@ export function useSwarmActions(sessionId: string | null): SwarmActions {
 
 	return {
 		busy,
+		pause: useCallback(
+			() =>
+				run(async (_api, id) => {
+					await window.vetta.session.abort(id);
+					return { ok: true };
+				}),
+			[run],
+		),
 		end: useCallback(() => run((api, id) => api.end(id)), [run]),
 		endWith: useCallback(
 			async (choice) => {

@@ -84,6 +84,8 @@
 	"hive": {
 		"openRecordHint": "再点一次打开对话"
 	},
+	"pauseSwarm": "暂停",
+	"resumeSwarm": "继续",
 	"endSwarm": "结束蜂群",
 	"a11y": {
 		"bee": "{{name}}，{{state}}",

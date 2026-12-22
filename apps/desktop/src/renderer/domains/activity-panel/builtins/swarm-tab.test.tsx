@@ -193,6 +193,27 @@ describe("activity panel swarm tab", () => {
 		expect(navigate.mock.calls).toEqual([[sessionOf("/sessions/.subagents/old-bee.jsonl", "@old-bee")]]);
 	});
 
+	it("pauses from the panel while the coordinator rests, then continues", async () => {
+		const aborted: string[] = [];
+		// Stopping the session is what pauses its swarm (main process, `stopSessionBackgroundWork`).
+		const abort = async (id: string) => {
+			aborted.push(id);
+			showSwarm({ ...RUNNING, phase: { kind: "paused", reason: "user-stop", at: 5 } });
+		};
+		swarm.resumeAfterRestart.mockImplementation(async () => {
+			showSwarm(RUNNING);
+			return { ok: true };
+		});
+		Object.assign(window, { vetta: { session: { swarm, abort } } });
+		showSwarm(RUNNING);
+		await renderPanel();
+
+		fireEvent.click(screen.getByRole("button", { name: "pauseSwarm" }));
+		fireEvent.click(await screen.findByRole("button", { name: "resumeSwarm" }));
+		expect(await screen.findByRole("button", { name: "pauseSwarm" })).toBeTruthy();
+		expect(aborted).toEqual(["runtime-1"]);
+	});
+
 	it("asks the end stage what to do when ending finds unlanded changes", async () => {
 		swarm.end.mockResolvedValueOnce({ ok: false, error: "needs-user-choice", workers: ["api"] });
 		showSwarm(RUNNING);
@@ -260,6 +281,7 @@ describe("activity panel swarm tab", () => {
 		fireEvent.click(screen.getByRole("button", { name: "view.overview" }));
 		expect(document.querySelector("[data-swarm-footer]")).toBeNull();
 		expect(screen.queryByRole("button", { name: "endSwarm" })).toBeNull();
+		expect(screen.queryByRole("button", { name: "pauseSwarm" })).toBeNull();
 		// Every worker is listed, retired, without opening the group first.
 		expect(document.querySelector('[data-member="api"]')?.getAttribute("data-state")).toBe("retired");
 		expect(document.querySelector('[data-member="ui"]')?.getAttribute("data-state")).toBe("retired");

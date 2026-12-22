@@ -92,6 +92,8 @@
 	"hive": {
 		"openRecordHint": "Click again to open the conversation"
 	},
+	"pauseSwarm": "Pause",
+	"resumeSwarm": "Continue",
 	"endSwarm": "End swarm",
 	"a11y": {
 		"bee": "{{name}}, {{state}}",

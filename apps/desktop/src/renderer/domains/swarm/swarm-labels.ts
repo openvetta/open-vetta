@@ -90,6 +90,8 @@ export function createSwarmLabels(t: SwarmT): SwarmLabels {
 		emptyBoard: t("board.empty"),
 		awaitingReply: (name) => t("board.awaitingReply", { name }),
 		openRecordHint: t("hive.openRecordHint"),
+		pauseSwarm: t("pauseSwarm"),
+		resumeSwarm: t("resumeSwarm"),
 		endSwarm: t("endSwarm"),
 		beeName: (name, state, detail) =>
 			detail ? t("a11y.beeDetail", { name, state, detail }) : t("a11y.bee", { name, state }),

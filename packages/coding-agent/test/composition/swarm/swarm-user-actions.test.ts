@@ -193,6 +193,39 @@ describe("user actions on a running swarm", () => {
 		},
 	);
 
+	it("picks the workers' unfinished turns back up when the user continues a pause", { timeout: 30_000 }, async () => {
+		const harness = await createSwarmHarness({ script: swarmScript(["alpha"], writeThenStall) });
+		harnesses.push(harness);
+		await harness.session.prompt("Go.");
+		await harness.until(
+			() =>
+				harness.calls.some(({ speaker, context }) => speaker.kind === "worker" && assistantTurns(context) === 1) &&
+				!harness.session.readState().isStreaming,
+			"the worker to be busy while the coordinator rests",
+		);
+		await harness.session.invokeExtension(CODING_AGENT_WORK_STOP_ALL, undefined);
+		await harness.until(() => harness.latestView()?.phase.kind === "paused", "the pause");
+
+		const callsBefore = harness.calls.length;
+		expect(
+			await harness.session.invokeExtension(CODING_AGENT_SWARM_RESUME_AFTER_RESTART, { decision: "continue" }),
+		).toEqual({ ok: true });
+		await harness.until(
+			() => harness.calls.slice(callsBefore).some(({ speaker }) => speaker.kind === "worker"),
+			"the worker to resume",
+		);
+		// The work left from before the pause gets finished, and the coordinator hears about it.
+		await harness.until(
+			() =>
+				member(harness, "alpha")?.state.kind === "idle" &&
+				member(harness, "alpha")?.unlandedFileCount === 1 &&
+				harness.calls.slice(callsBefore).some(({ speaker }) => speaker.kind === "coordinator") &&
+				!harness.session.readState().isStreaming,
+			"the worker to finish and the coordinator to hear of it",
+		);
+		expect((await readView(harness))?.phase.kind).toBe("running");
+	});
+
 	it(
 		"reopens a session from its records with the swarm paused until the user continues",
 		{ timeout: 30_000 },

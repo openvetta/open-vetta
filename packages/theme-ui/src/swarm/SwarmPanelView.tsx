@@ -23,6 +23,14 @@ export function swarmSummaryLine(model: SwarmViewModel, labels: SwarmLabels): st
 		: labels.summary(counts.workers, counts.busy, formatSwarmCost(model.totalCostUsd));
 }
 
+/** Whether pausing would stop anything: the queen is thinking, or a worker is working, waiting or in line. */
+function swarmAtWork(model: SwarmViewModel): boolean {
+	return (
+		model.coordinator.state === "thinking" ||
+		model.workers.some(({ status }) => status.kind === "working" || status.kind === "waiting" || status.kind === "queued")
+	);
+}
+
 export interface SwarmPanelViewProps {
 	readonly model: SwarmViewModel;
 	readonly labels: SwarmLabels;
@@ -33,6 +41,10 @@ export interface SwarmPanelViewProps {
 	readonly onSelectMember: (id: SwarmMemberId) => void;
 	/** Open a member's record; the coordinator's record is the conversation itself. */
 	readonly onOpenMember: (id: SwarmMemberId) => void;
+	/** Shows 【暂停】 while someone is at work, when given: the input's stop button is there only while the queen talks. */
+	readonly onPauseSwarm?: () => void;
+	/** Shows 【继续】 while the swarm is paused, when given. */
+	readonly onResumeSwarm?: () => void;
 	/** Shows the 【结束蜂群】 action when given. */
 	readonly onEndSwarm?: () => void;
 	/** The host's picker between the session's swarms, at the foot of the overview; omitted when there is one. */
@@ -48,7 +60,7 @@ const MODES: readonly SwarmPanelMode[] = ["overview", "board", "hive", "landings
 
 /**
  * The swarm tab of the activity panel: the switch between its views, the chosen view, then a footer with the host's
- * swarm picker (overview only), the summary and 【结束蜂群】. The footer goes when it would be empty.
+ * swarm picker (overview only), the summary, 【暂停】 or 【继续】, and 【结束蜂群】. The footer goes when it would be empty.
  */
 export function SwarmPanelView({
 	model,
@@ -58,6 +70,8 @@ export function SwarmPanelView({
 	selectedId,
 	onSelectMember,
 	onOpenMember,
+	onPauseSwarm,
+	onResumeSwarm,
 	onEndSwarm,
 	switcher,
 	landings,
@@ -74,6 +88,11 @@ export function SwarmPanelView({
 	// The remembered view may be one this swarm does not have yet.
 	const shown = modes.includes(mode) ? mode : "overview";
 	const summary = swarmSummaryLine(model, labels);
+	const toggle = model.ended
+		? null
+		: model.paused
+			? onResumeSwarm && { label: labels.resumeSwarm, run: onResumeSwarm }
+			: swarmAtWork(model) && onPauseSwarm && { label: labels.pauseSwarm, run: onPauseSwarm };
 	const picker = shown === "overview" ? switcher : null;
 	return (
 		<SwarmMotionScope motionPaused={motionPaused} className={cn("flex min-h-0 flex-1 flex-col", className)}>
@@ -111,7 +130,7 @@ export function SwarmPanelView({
 					onOpenMember={onOpenMember}
 				/>
 			)}
-			{picker || summary || onEndSwarm ? (
+			{picker || summary || toggle || onEndSwarm ? (
 				<div data-swarm-footer className="flex shrink-0 items-center gap-3 px-[18px] pt-1.5 pb-3">
 					{picker ? <div className="min-w-0 shrink-0 max-w-[60%]">{picker}</div> : null}
 					{summary ? (
@@ -119,10 +138,19 @@ export function SwarmPanelView({
 							{summary}
 						</div>
 					) : null}
-					{onEndSwarm ? (
-						<Button variant="ghost" size="xs" onClick={onEndSwarm} className="ml-auto shrink-0">
-							{labels.endSwarm}
-						</Button>
+					{toggle || onEndSwarm ? (
+						<div className="ml-auto flex shrink-0 items-center gap-1">
+							{toggle ? (
+								<Button variant="ghost" size="xs" onClick={toggle.run}>
+									{toggle.label}
+								</Button>
+							) : null}
+							{onEndSwarm ? (
+								<Button variant="ghost" size="xs" onClick={onEndSwarm}>
+									{labels.endSwarm}
+								</Button>
+							) : null}
+						</div>
 					) : null}
 				</div>
 			) : null}
