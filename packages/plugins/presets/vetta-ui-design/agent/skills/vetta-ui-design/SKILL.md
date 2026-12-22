@@ -427,26 +427,9 @@ Then, for a multi-screen product, write in two passes:
    of related frames (or the whole set when it is simple), then call
    `vetd_screenshot` once with `frames: [...]`. Read the returned contact sheet
    once and compare the screens together. Use the single `frame` form only for
-   a targeted recheck after a fix. Each save still hot-reloads, so the user sees
-   progress while one model/tool round verifies several screens.
+   a targeted recheck after a fix.
 
 Single screens, posters and slides skip the skeleton pass.
-
-**Sharing the work with other agents** (subagents or a team): worth it from about
-four screens. One frame is one file, so split by whole frames.
-
-- Work in this project's directory, not in a private copy or worktree. The
-  canvas watches this directory, so frames in a copy stay invisible until they
-  are merged back, and the `vetd_*` tools may refuse paths outside the project.
-- One agent goes first and alone: the look question, the direction, `theme.css`,
-  fonts and packages, pictures, `_layout.tsx`, `components/`, and one finished
-  frame as the reference. Agents you send usually cannot ask the user anything.
-- Then each agent writes only its own `frames/*.tsx`. The shared files keep a
-  single owner; an agent that needs a new component asks for it.
-- Tell each agent to use this skill, which design and frames are its own, and to
-  screenshot only those (`frames: [...]`).
-- When all are done, one agent captures the whole set, evens out differences,
-  checks the links between screens, and makes the closing `vetd_notes` call.
 
 **Going back**: every design keeps its own version history — one version per turn
 that changed it, saved automatically. So "undo that" or "restore the previous
@@ -575,6 +558,7 @@ Resolve against `$SKILL_DIR`. Do not read them all up front.
 
 | File | Read it when |
 | --- | --- |
+| `references/teamwork.md` | Before sending subagents or a team to build screens |
 | `references/interaction.md` | Wiring clicks, `_layout.tsx`, cross-screen flows |
 | `references/quality.md` | Reviewing a screenshot; before declaring any frame done |
 | `references/taste/directions.md` | A slide, poster or infographic with no pack or `DESIGN.md` (landing pages are dealt, apps proposed) |
