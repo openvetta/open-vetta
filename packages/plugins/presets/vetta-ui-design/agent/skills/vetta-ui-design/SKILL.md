@@ -558,7 +558,7 @@ Resolve against `$SKILL_DIR`. Do not read them all up front.
 
 | File | Read it when |
 | --- | --- |
-| `references/teamwork.md` | Before sending subagents or a team to build screens |
+| `references/teamwork.md` | Before sending a swarm, subagents or a team to build screens |
 | `references/interaction.md` | Wiring clicks, `_layout.tsx`, cross-screen flows |
 | `references/quality.md` | Reviewing a screenshot; before declaring any frame done |
 | `references/taste/directions.md` | A slide, poster or infographic with no pack or `DESIGN.md` (landing pages are dealt, apps proposed) |

@@ -1,6 +1,6 @@
 # Several agents on one design
 
-For subagents, a team, or any other way of sending agents out. Worth it from about
+For a swarm, subagents, a team, or any other way of sending agents out. Worth it from about
 four screens. One frame is one file, so split by whole frames.
 
 - Work in this project's directory, not in a private copy or worktree. The
@@ -15,3 +15,17 @@ four screens. One frame is one file, so split by whole frames.
   screenshot only those (`frames: [...]`).
 - When all are done, one agent captures the whole set, evens out differences,
   checks the links between screens, and makes the closing `vetd_notes` call.
+
+## With a Vetta swarm
+
+When `swarm_spawn` is available, it fits this work well:
+
+- Finish the shared parts above before the first `swarm_spawn`. While a swarm
+  runs you are read-only and have no `vetd_*` tools.
+- Spawn 2-4 `general` workers with `workspace: "shared"`, and give each its own
+  frame files as `paths`. The default, `copy`, hides their frames from the
+  canvas until you land them.
+- `paths` guards ordinary file writes, not the `vetd_*` tools, so tell workers
+  not to install packages or change the theme.
+- Skip the `verifier` kind: it cannot take design screenshots.
+- End the swarm before the final pass, so you can edit and capture again.
