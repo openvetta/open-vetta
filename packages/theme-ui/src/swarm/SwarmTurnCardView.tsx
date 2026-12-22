@@ -73,8 +73,9 @@ export interface SwarmTurnCardViewProps {
 }
 
 /**
- * The swarm's card at the end of the conversation: its goal and spend, then its tasks, each with the worker that has
- * it and what that worker is doing. Workers without a listed task follow below. The whole card opens the swarm panel.
+ * The swarm's card at the end of the conversation: its goal, then its tasks, each with the worker that has it and what
+ * that worker is doing, then workers without a listed task, and last its progress and spend. The whole card opens the
+ * swarm panel.
  */
 export function SwarmTurnCardView({
 	model,
@@ -100,36 +101,18 @@ export function SwarmTurnCardView({
 				onClick={onOpen}
 				className="group flex w-full flex-col gap-3 rounded-xl bg-card p-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
 			>
-				<span className="flex w-full items-start gap-3">
+				<span className="flex w-full items-center gap-3">
 					<SwarmBeeTile
 						kind="queen"
 						color={SWARM_COORDINATOR_COLOR}
 						state={model.ended ? undefined : coordinatorBeeState(model.coordinator, model.paused)}
 						size={40}
 					/>
-					<span className="flex min-w-0 flex-1 flex-col gap-0.5">
-						<span
-							data-card-goal
-							className="line-clamp-2 text-[14px] leading-5 font-semibold break-words text-foreground"
-						>
-							{model.goal ?? labels.cardTitle}
-						</span>
-						<span className="truncate text-[12px] leading-[18px] text-muted-foreground tabular-nums">
-							{tasks.length > 0 ? (
-								<>
-									<span data-card-progress className="text-foreground">
-										{labels.overview.done(progress.done, progress.total)}
-									</span>
-									{" · "}
-								</>
-							) : null}
-							<span data-card-summary>{swarmCardSummary(model, labels)}</span>
-							{model.excludesExternalCost && !model.ended ? ` · ${labels.excludesExternalCost}` : null}
-						</span>
-					</span>
-					<span className="flex h-6 shrink-0 items-center gap-1 rounded-md bg-foreground/[0.06] px-2 text-[12px] font-medium text-foreground transition-colors group-hover:bg-foreground/[0.12]">
-						{labels.openPanel}
-						<span aria-hidden className="icon-[solar--arrow-right-up-linear] size-3" />
+					<span
+						data-card-goal
+						className="line-clamp-2 min-w-0 flex-1 text-[14px] leading-5 font-semibold break-words text-foreground"
+					>
+						{model.goal ?? labels.cardTitle}
 					</span>
 				</span>
 				{listed.length > 0 ? (
@@ -201,6 +184,24 @@ export function SwarmTurnCardView({
 						) : null}
 					</span>
 				) : null}
+				<span data-card-footer className="flex w-full items-center gap-3">
+					<span className="min-w-0 flex-1 truncate text-[12px] leading-[18px] text-muted-foreground tabular-nums">
+						{tasks.length > 0 ? (
+							<>
+								<span data-card-progress className="text-foreground">
+									{labels.overview.done(progress.done, progress.total)}
+								</span>
+								{" · "}
+							</>
+						) : null}
+						<span data-card-summary>{swarmCardSummary(model, labels)}</span>
+						{model.excludesExternalCost && !model.ended ? ` · ${labels.excludesExternalCost}` : null}
+					</span>
+					<span className="flex h-6 shrink-0 items-center gap-1 rounded-md bg-foreground/[0.06] px-2 text-[12px] font-medium text-foreground transition-colors group-hover:bg-foreground/[0.12]">
+						{labels.openPanel}
+						<span aria-hidden className="icon-[solar--arrow-right-up-linear] size-3" />
+					</span>
+				</span>
 			</button>
 		</SwarmMotionScope>
 	);

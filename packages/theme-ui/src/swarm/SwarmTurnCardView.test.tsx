@@ -43,6 +43,9 @@ describe("SwarmTurnCardView", () => {
 		const workers = [...host.querySelectorAll("[data-card-worker]")].map((item) => item.getAttribute("data-card-worker"));
 		expect(workers).toEqual(["migrate", "verifier", "parser", "scout"]);
 		expect(host.querySelector("[data-card-summary]")?.textContent).toBe("3 busy · 1 blocked · 1 not landed · $1.27");
+		// Progress and the way in share the last row, so the goal has the card's full width.
+		const footer = host.querySelector("button")!.lastElementChild;
+		expect(footer?.textContent).toBe(`1 of 3 done · 3 busy · 1 blocked · 1 not landed · $1.27${labels.openPanel}`);
 		act(() => host.querySelector("button")!.click());
 		expect(opened).toBe(1);
 	});
