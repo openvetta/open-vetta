@@ -31,7 +31,7 @@ describe("ToolCallPresentation", () => {
 		}]);
 		render(<Provider store={store}><SubagentCardsScope sessionId="parent"><ToolCallPresentation block={{ type: "tool_call", toolCallId: "spawn-call", toolName: "spawn_agent", args: {}, status: "success" }} /></SubagentCardsScope></Provider>);
 		fireEvent.click(screen.getByTestId("subagent-reply-card").querySelector("button") as HTMLButtonElement);
-		expect(navigations).toEqual([{ to: "/viewer/$path", params: { path: encodeURIComponent("/tmp/child.jsonl") }, search: { origin: "subagent" } }]);
+		expect(navigations).toEqual([{ to: "/viewer/$path", params: { path: encodeURIComponent("/tmp/child.jsonl") }, search: { origin: "subagent", title: "inspect" } }]);
 	});
 
 	it("shows queued children before their transcript exists", () => {

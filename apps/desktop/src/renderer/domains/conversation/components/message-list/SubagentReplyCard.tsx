@@ -22,7 +22,7 @@ export function SubagentReplyCard({ task }: { task: SubagentTask }): JSX.Element
 				aria-label={t("subagentCard.open", { name })}
 				title={canOpen ? t("subagentCard.open", { name }) : t("subagentCard.waitingForSession")}
 				onClick={() => {
-					if (task.sessionFile) void navigate({ to: "/viewer/$path", params: { path: encodeURIComponent(task.sessionFile) }, search: { origin: "subagent" } });
+					if (task.sessionFile) void navigate({ to: "/viewer/$path", params: { path: encodeURIComponent(task.sessionFile) }, search: { origin: "subagent", title: name } });
 				}}
 				className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-40"
 			>

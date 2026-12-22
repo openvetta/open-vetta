@@ -198,6 +198,8 @@ const sessionViewerRoute = createRoute({
 	component: SessionViewerPage,
 	validateSearch: (search: Record<string, unknown>) => ({
 		...(search.origin === "subagent" ? { origin: "subagent" as const } : {}),
+		// Heads a child session, whose file name says nothing to people.
+		...(typeof search.title === "string" && search.title ? { title: search.title } : {}),
 	}),
 });
 
