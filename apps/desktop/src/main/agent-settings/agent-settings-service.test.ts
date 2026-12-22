@@ -29,7 +29,7 @@ describe("AgentSettingsService", () => {
 			vettaCli: true,
 			promptPrediction: false,
 			agentSkills: true,
-			swarm: false,
+			swarm: true,
 		});
 	});
 
@@ -46,11 +46,11 @@ describe("AgentSettingsService", () => {
 			vettaCli: true,
 			promptPrediction: true,
 			agentSkills: true,
-			swarm: false,
+			swarm: true,
 		});
 		expect(await updateConfig.mock.results[0]?.value).toEqual({
 			...createConfig(),
-			experimental: { vettaCli: true, promptPrediction: true, agentSkills: true, swarm: false },
+			experimental: { vettaCli: true, promptPrediction: true, agentSkills: true, swarm: true },
 		});
 	});
 
