@@ -2,13 +2,11 @@
 
 All notable changes to `@vetta-org/plugin-sdk` are documented in this file.
 
-## [Unreleased]
+## [0.3.27] — 2026-12-22
 
 - 文档：`@vetta-org/theme-ui/plugin-ui` 的 `MotionSelect` 选项可写 `group`，同组选项排在同一标题下，选项多时面板内滚动。此前来自多个来源的选项只能把来源拼进每一行文案。组件随宿主发布，旧宿主忽略 `group`、照常平铺；SDK 自身接口没有变化。
 - 官方插件 `ctx.official.skills` 新增蜂巢技能的 `readSwarm` / `createSwarm` / `updateSwarm` / `deleteSwarm`，`list` 的结果新增 `swarm: { color }` 标记（docs/swarm/swarm-skills.md）。蜂巢技能只能由用户用 `/` 显式调用，宿主写入时强制 `disable-model-invocation: true` 与合法颜色，同名已存在时新建失败，内置技能只读。仅官方插件可用，旧宿主没有这几个方法，`pluginApiVersion` 不变。
-
-## [0.3.27] — 2026-12-21
-
+- `PluginAgentToolRegistration` 新增可选的 `presentsUi`：工具会向用户展示界面（例如结果里带 `cards`）时声明，宿主不会把它放进 codemode 脚本的可调用集合。带 tool-call slot 的工具由宿主自动识别，无需声明；旧宿主忽略该字段。
 - 移除清单 `agent.teams` 与 `PluginAgentTeamManifest` / `PluginAgentTeamMemberManifest`、`BUILTIN_PLUGIN_AGENT_ROLES` 等导出：Agent Team 已由蜂群取代（ADR-0184），宿主不再铺插件团队。存量清单照常通过校验，`teams` 被整体丢弃，团队任务书与成员任务书不再登记为打包资源；原先的团队流水线请改写成技能随插件发布（`agent.skillPaths`）。智能体的 `roles` 仍能写，但宿主不再读它。`PluginNewSessionContextActivation.teams` 与 `PluginNewSessionTarget.kind: "team"` 同时移除，只写了 `teams` 的上下文区会被宿主跳过。
 - 移除清单 `agent.agents` 与 `PluginAgentProfileManifest`、`PluginAgentProfileManifestSchema`、`PluginAgentRoleSchema` 导出：智能体档案已从 Vetta 删除（ADR-0186），角色由技能和蜂群的协调者现场决定，宿主不再铺插件智能体。存量清单照常通过校验，`agents` 被整体丢弃，其中的头像与人设文件不再登记为打包资源；人设请改写成技能随插件发布（`agent.skillPaths`）。`PluginNewSessionContextActivation.agents`、`PluginNewSessionContext.target` 与 `PluginNewSessionTarget` 同时移除，只按 `agents` 激活的上下文区会被宿主跳过。
 
