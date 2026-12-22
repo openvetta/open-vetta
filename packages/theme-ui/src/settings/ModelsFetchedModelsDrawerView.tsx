@@ -40,14 +40,21 @@ export interface ModelsFetchedModelsDrawerViewLabels {
 	readonly alreadyAdded: string;
 	readonly vision: string;
 	readonly thinking: string;
-	readonly testAction: string;
-	readonly testing: string;
-	readonly testOk: string;
-	readonly testFail: string;
 	readonly apply: string;
 	readonly cancel: string;
 	readonly retry: string;
 	readonly loading: string;
+}
+
+/** 逐行连通性测试：文案与命令成对出现，没有该能力的场景整体不传。 */
+export interface FetchedModelTestAction {
+	readonly labels: {
+		readonly action: string;
+		readonly testing: string;
+		readonly ok: string;
+		readonly fail: string;
+	};
+	readonly onTest: (modelId: string) => void;
 }
 
 export interface ModelsFetchedModelsDrawerViewProps {
@@ -65,7 +72,7 @@ export interface ModelsFetchedModelsDrawerViewProps {
 	readonly onToggle: (modelId: string) => void;
 	readonly onSelectAll: () => void;
 	readonly onDeselectAll: () => void;
-	readonly onTest: (modelId: string) => void;
+	readonly test?: FetchedModelTestAction;
 	readonly onRetry: () => void;
 	readonly onApply: () => void;
 	readonly onClose: () => void;
@@ -91,7 +98,7 @@ export function ModelsFetchedModelsDrawerView({
 	onToggle,
 	onSelectAll,
 	onDeselectAll,
-	onTest,
+	test,
 	onRetry,
 	onApply,
 	onClose,
@@ -172,7 +179,7 @@ export function ModelsFetchedModelsDrawerView({
 							</div>
 						)}
 						{rows.map((row) => (
-							<FetchedModelRow key={row.id} row={row} labels={labels} onToggle={onToggle} onTest={onTest} />
+							<FetchedModelRow key={row.id} row={row} labels={labels} onToggle={onToggle} test={test} />
 						))}
 					</div>
 
@@ -194,12 +201,12 @@ const FetchedModelRow = memo(function FetchedModelRow({
 	row,
 	labels,
 	onToggle,
-	onTest,
+	test,
 }: {
 	readonly row: FetchedModelRowView;
 	readonly labels: ModelsFetchedModelsDrawerViewLabels;
 	readonly onToggle: (modelId: string) => void;
-	readonly onTest: (modelId: string) => void;
+	readonly test?: FetchedModelTestAction;
 }): JSX.Element {
 	const subtitle = [row.name, row.ownedBy].filter(Boolean).join(" · ");
 
@@ -245,7 +252,7 @@ const FetchedModelRow = memo(function FetchedModelRow({
 				)}
 			</span>
 
-			<FetchedModelTestControl row={row} labels={labels} onTest={onTest} />
+			{test && <FetchedModelTestControl row={row} labels={test.labels} onTest={test.onTest} />}
 		</div>
 	);
 });
@@ -256,7 +263,7 @@ function FetchedModelTestControl({
 	onTest,
 }: {
 	readonly row: FetchedModelRowView;
-	readonly labels: ModelsFetchedModelsDrawerViewLabels;
+	readonly labels: FetchedModelTestAction["labels"];
 	readonly onTest: (modelId: string) => void;
 }): JSX.Element {
 	const test = row.test;
@@ -279,14 +286,14 @@ function FetchedModelTestControl({
 				className={cn("shrink-0", ok ? "text-emerald-400" : "text-destructive")}
 			>
 				<span className={cn("h-3 w-3", ok ? "icon-[solar--check-circle-linear]" : "icon-[solar--danger-triangle-linear]")} />
-				{ok ? labels.testOk : labels.testFail}
+				{ok ? labels.ok : labels.fail}
 			</Button>
 		);
 	}
 	return (
-		<Button variant="ghost" size="xs" onClick={() => onTest(row.id)} title={labels.testAction} className="shrink-0">
+		<Button variant="ghost" size="xs" onClick={() => onTest(row.id)} title={labels.action} className="shrink-0">
 			<span className="icon-[solar--plug-circle-linear] h-3 w-3" />
-			{labels.testAction}
+			{labels.action}
 		</Button>
 	);
 }
