@@ -2,15 +2,18 @@ import {
 	emptyUsage,
 	isValidTaskName,
 	type SubagentCoordinatorOptions,
+	type SubagentRecoveryPolicy,
 	type SubagentRecoveryState,
 	type SubagentSnapshot,
 	type SubagentSpawnRequest,
+	type SubagentTurnEndPolicy,
 	type SubagentTypeDefinition,
 	type SubagentTypeId,
+	type SubagentWakeInput,
 	taskPath,
 } from "./contracts.js";
 import { normalizeSubagentRecoveryState } from "./recovery.js";
-import { isTerminalStatus } from "./snapshot.js";
+import { isActiveStatus, isTerminalStatus } from "./snapshot.js";
 import { SubagentPool } from "./subagent-pool.js";
 import { SubagentRun, type SubagentRunHooks } from "./subagent-run.js";
 import { formatDefaultSubagentTaskMessage } from "./task-message.js";
@@ -20,6 +23,14 @@ const MAX_TERMINAL_HANDLES = 50;
 
 export interface SubagentDispatcherOptions<TProfile> extends SubagentCoordinatorOptions<TProfile> {
 	readonly onTerminal: (snapshot: SubagentSnapshot) => void;
+	/** `standby`: a finished turn leaves the child on standby instead of retiring it. Default `retire`. */
+	readonly turnEnd?: SubagentTurnEndPolicy;
+	/** `standby`: children active at restart come back on standby with `unfinishedTurn`. Default `terminal`. */
+	readonly recovery?: SubagentRecoveryPolicy;
+	/** Standby mode only: a turn ended and the child is now on standby (`errorMessage` set if the turn failed). */
+	readonly onTurnEnded?: (snapshot: SubagentSnapshot) => void;
+	/** A child's background work ended; its notice is already in the child's context and nothing was woken. */
+	readonly onBackgroundSettled?: (snapshot: SubagentSnapshot) => void;
 }
 
 export class SubagentDispatcher<TProfile> {
@@ -55,8 +66,17 @@ export class SubagentDispatcher<TProfile> {
 	restore(state: SubagentRecoveryState): readonly SubagentSnapshot[] {
 		this.assertNotDisposed();
 		if (this.pool.size > 0) throw new Error("SubagentCoordinator recovery requires an empty coordinator");
-		const snapshots = normalizeSubagentRecoveryState(state, this.options.parentSessionId, this.clock.now());
-		for (const snapshot of snapshots) this.pool.add(this.createRun(snapshot));
+		const snapshots = normalizeSubagentRecoveryState(
+			state,
+			this.options.parentSessionId,
+			this.clock.now(),
+			this.options.recovery,
+		);
+		for (const snapshot of snapshots) {
+			// A child restored on standby before its session existed still owes its initial prompt.
+			const neverStarted = snapshot.status === "standby" && snapshot.sessionFile === undefined;
+			this.pool.add(this.createRun(snapshot, neverStarted ? requestFromSnapshot(snapshot) : undefined));
+		}
 		this.emitUpdate();
 		return this.list();
 	}
@@ -133,6 +153,9 @@ export class SubagentDispatcher<TProfile> {
 		this.assertNotDisposed();
 		if (!message.trim()) throw new Error("message must be non-empty");
 		const run = this.requireRun(target);
+		if (run.status === "standby" || (run.status === "queued" && run.hasPendingWake)) {
+			return await this.wake(target, { text: message });
+		}
 		if (!isTerminalStatus(run.status)) {
 			await run.followUpActive(message);
 			return run.readSnapshot();
@@ -152,6 +175,58 @@ export class SubagentDispatcher<TProfile> {
 		}
 	}
 
+	/**
+	 * Gives a standby child its next turn. It takes a free slot now or waits in the queue; a released
+	 * session is reopened first. Waking a child already queued for a wake merges the input.
+	 */
+	async wake(target: string, input: SubagentWakeInput): Promise<SubagentSnapshot> {
+		this.assertNotDisposed();
+		if (!input.text.trim()) throw new Error("message must be non-empty");
+		const run = this.requireRun(target);
+		if (run.status === "queued" && run.hasPendingWake) {
+			run.queueWake(input);
+			return run.readSnapshot();
+		}
+		if (run.status !== "standby") throw new Error(`Subagent "${run.taskName}" is not on standby (${run.status})`);
+		await run.waitForSettled();
+		if (run.status !== "standby") throw new Error(`Subagent "${run.taskName}" is not on standby (${run.status})`);
+		if (!this.pool.acquire(run)) {
+			run.queueWake(input);
+			this.pool.enqueue(run);
+			return run.readSnapshot();
+		}
+		await this.startWake(run, input);
+		return run.readSnapshot();
+	}
+
+	/**
+	 * Pauses a child without retiring it: aborts its turn, ends its processes and leaves it on standby
+	 * with its session. Resolves once the processes are gone. Use interrupt only to retire.
+	 */
+	async suspend(target: string): Promise<SubagentSnapshot> {
+		this.assertNotDisposed();
+		const run = this.requireRun(target);
+		if (run.status === "queued") this.pool.removeQueued(run);
+		await run.suspend();
+		return run.readSnapshot();
+	}
+
+	/** Disposes the live session of an idle standby child; returns whether one was released. */
+	async releaseIdleHandle(target: string): Promise<boolean> {
+		this.assertNotDisposed();
+		return await this.requireRun(target).releaseIdleHandle();
+	}
+
+	/** Injects text into a child's running turn. */
+	async steer(target: string, message: string): Promise<SubagentSnapshot> {
+		this.assertNotDisposed();
+		if (!message.trim()) throw new Error("message must be non-empty");
+		const run = this.requireRun(target);
+		await run.steer(message);
+		return run.readSnapshot();
+	}
+
+	/** Retires the child. Pausing goes through suspend. */
 	interrupt(target: string): SubagentSnapshot {
 		this.assertNotDisposed();
 		const run = this.requireRun(target);
@@ -159,7 +234,7 @@ export class SubagentDispatcher<TProfile> {
 		return run.interrupt();
 	}
 
-	/** Unconditional stop of every live child, for a user-initiated session interrupt. */
+	/** Unconditional retirement of every live child, standby ones included, for a user-initiated session interrupt. */
 	interruptAll(): readonly SubagentSnapshot[] {
 		this.assertNotDisposed();
 		return this.list()
@@ -219,12 +294,20 @@ export class SubagentDispatcher<TProfile> {
 			rekey: (owner, previousId, nextId) => this.pool.rekey(owner, previousId, nextId),
 			onChanged: () => this.emitUpdate(),
 			onTerminal: (terminal) => this.handleTerminal(terminal),
+			onTurnEnded: (ended) =>
+				this.safeCallback(() => this.options.onTurnEnded?.(ended), "publish subagent turn end"),
+			onBackgroundSettled: (settled) =>
+				this.safeCallback(
+					() => this.options.onBackgroundSettled?.(settled),
+					"publish subagent background settlement",
+				),
 			onSettled: (owner) => this.handleSettled(owner),
 			onError: (error, operation) => this.reportError(error, operation),
 		};
 		const run = new SubagentRun(snapshot, request, {
 			factory: this.options.factory,
 			lifecycle: this.options.lifecycle,
+			turnEnd: this.options.turnEnd ?? "retire",
 			clock: this.clock,
 			signal: this.lifecycleAbortController.signal,
 			formatInitialMessage: this.options.formatInitialMessage ?? formatDefaultSubagentTaskMessage,
@@ -249,6 +332,16 @@ export class SubagentDispatcher<TProfile> {
 		});
 	}
 
+	private async startWake(run: SubagentRun<TProfile>, input: SubagentWakeInput | undefined): Promise<void> {
+		try {
+			await this.trackStart(run.wake(input, this.requireType(run.agentType)));
+		} catch (error) {
+			// A failed reopen already left the child on standby; only a failed first start retires it.
+			if (isActiveStatus(run.status)) await run.fail(error);
+			throw error;
+		}
+	}
+
 	private handleTerminal(snapshot: SubagentSnapshot): void {
 		this.trimTerminalHandles();
 		this.safeCallback(() => this.options.onTerminal(snapshot), "publish subagent terminal snapshot");
@@ -264,17 +357,14 @@ export class SubagentDispatcher<TProfile> {
 		while (this.pool.hasCapacity) {
 			const run = this.pool.takeNext();
 			if (!run) return;
+			if (run.hasPendingWake) {
+				void this.startWake(run, undefined).catch((error: unknown) => {
+					if (!this.disposed) this.reportError(error, `wake subagent "${run.taskName}"`);
+				});
+				continue;
+			}
 			run.activateQueued();
-			const request = run.readSnapshot();
-			void this.startRunInBackground(run, {
-				taskName: request.taskName,
-				message: request.task,
-				agentType: request.agentType,
-				title: request.title,
-				originToolCallId: request.originToolCallId,
-				deliveryMode: request.deliveryMode,
-				batchId: request.batchId,
-			});
+			void this.startRunInBackground(run, requestFromSnapshot(run.readSnapshot()));
 		}
 	}
 
@@ -366,4 +456,16 @@ export class SubagentDispatcher<TProfile> {
 	private assertNotDisposed(): void {
 		if (this.disposed) throw new Error("SubagentCoordinator is disposed");
 	}
+}
+
+function requestFromSnapshot(snapshot: SubagentSnapshot): SubagentSpawnRequest {
+	return {
+		taskName: snapshot.taskName,
+		message: snapshot.task,
+		agentType: snapshot.agentType,
+		title: snapshot.title,
+		originToolCallId: snapshot.originToolCallId,
+		deliveryMode: snapshot.deliveryMode,
+		batchId: snapshot.batchId,
+	};
 }

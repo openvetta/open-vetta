@@ -99,7 +99,7 @@ export type { SetPluginDevLinkOptions } from "./plugin-dev-link-service.js";
  * 主进程内部的插件变更订阅。
  *
  * broadcastPluginsChanged 原本只往渲染进程发 IPC，但主进程自己也有需要跟着重算的东西
- * （如插件贡献的 Agent blueprint）。让它们订阅而不是在这里反向 import，插件目录才不会
+ * （如远程控制里的插件视图列表）。让它们订阅而不是在这里反向 import，插件目录才不会
  * 被拽着依赖上层业务。
  */
 const pluginsChangedListeners = new Set<() => void>();

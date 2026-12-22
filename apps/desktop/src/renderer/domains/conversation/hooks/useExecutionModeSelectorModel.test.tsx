@@ -1,5 +1,8 @@
 // @vitest-environment jsdom
 import { act, renderHook, waitFor } from "@testing-library/react";
+import { defaultExecutionModeAtom, sessionExecutionModeAtom } from "@shared/store/atoms";
+import { createStore, Provider } from "jotai";
+import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useExecutionModeSelectorModel } from "./useExecutionModeSelectorModel";
 
@@ -46,5 +49,52 @@ describe("执行模式选择器", () => {
 
 		act(() => result.current.onSelect("full-access"));
 		await waitFor(() => expect(onSelectMode).toHaveBeenCalledWith("full-access"));
+	});
+
+	describe("设为默认", () => {
+		function renderLocal(cwd = "/work/app") {
+			const store = createStore();
+			store.set(defaultExecutionModeAtom, "sandbox");
+			store.set(sessionExecutionModeAtom, "full-access");
+			const view = renderHook(
+				() => useExecutionModeSelectorModel({ cwd, mode: "full-access", isStreaming: false, onSelectMode: vi.fn() }),
+				{ wrapper: ({ children }: { children: ReactNode }) => <Provider store={store}>{children}</Provider> },
+			);
+			return { store, ...view };
+		}
+
+		it("把当前模式存为默认，存好后入口变为不可用", async () => {
+			let saved: Record<string, unknown> = { defaultExecutionMode: "sandbox" };
+			Object.assign(window.vetta.config, {
+				set: async (patch: Record<string, unknown>) => {
+					saved = { ...saved, ...patch };
+				},
+			});
+			const { result, store } = renderLocal();
+			expect(result.current.defaultMode).toMatchObject({ mode: "sandbox", disabled: false });
+
+			act(() => result.current.defaultMode?.onSetDefault());
+			await waitFor(() => expect(result.current.defaultMode).toMatchObject({ mode: "full-access", disabled: true }));
+			expect(saved.defaultExecutionMode).toBe("full-access");
+			expect(store.get(defaultExecutionModeAtom)).toBe("full-access");
+		});
+
+		it("保存失败时默认值和当前选择都不变，可以再试", async () => {
+			const error = vi.spyOn(console, "error").mockImplementation(() => undefined);
+			Object.assign(window.vetta.config, { set: vi.fn(async () => Promise.reject(new Error("disk"))) });
+			const { result, store } = renderLocal();
+
+			act(() => result.current.defaultMode?.onSetDefault());
+			expect(result.current.defaultMode?.disabled).toBe(true);
+			await waitFor(() => expect(result.current.defaultMode).toMatchObject({ mode: "sandbox", disabled: false }));
+			expect(store.get(sessionExecutionModeAtom)).toBe("full-access");
+			error.mockRestore();
+		});
+
+		it("远程项目不提供设为默认", async () => {
+			const { result } = renderLocal("ssh://host-1/srv/app");
+			await waitFor(() => expect(result.current.selectedOption.mode).toBe("full-access"));
+			expect(result.current.defaultMode).toBeUndefined();
+		});
 	});
 });

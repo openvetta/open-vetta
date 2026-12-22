@@ -134,6 +134,32 @@ describe("useNewSessionSend", () => {
 		expect(openSession.mock.calls[0]?.[3]).not.toHaveProperty("worktreePath");
 	});
 
+	it("creates the session without a swarm only when the user chose so", async () => {
+		const openSession = vi.fn(
+			async (_cwd: string, _path?: string, _mode?: SessionExecutionMode, _options?: OpenSessionOptions) => {},
+		);
+		const { result, rerender } = renderHook(
+			({ withoutSwarm }: { withoutSwarm: boolean }) =>
+				useNewSessionSend({
+					cwd: "/repo",
+					executionMode: "sandbox",
+					withoutSwarm,
+					openSession,
+					sendMessage: async () => undefined,
+				}),
+			{ initialProps: { withoutSwarm: true } },
+		);
+		await act(async () => {
+			await result.current.send();
+			await result.current.startGoal("ship it");
+		});
+		rerender({ withoutSwarm: false });
+		await act(async () => {
+			await result.current.send();
+		});
+		expect(openSession.mock.calls.map((call) => call[3]?.withoutSwarm)).toEqual([true, true, undefined]);
+	});
+
 	it("leaves Agent configuration to the host when creating a conversation", async () => {
 		const openSession = vi.fn(
 			async (_cwd: string, _path?: string, _mode?: SessionExecutionMode, _options?: OpenSessionOptions) => {},
@@ -151,30 +177,6 @@ describe("useNewSessionSend", () => {
 		});
 		expect(openSession).toHaveBeenCalledOnce();
 		expect(openSession.mock.calls[0]?.[3]).not.toHaveProperty("agentConfiguration");
-	});
-
-	it("passes only the selected Agent's identity, never its capabilities", async () => {
-		const openSession = vi.fn(
-			async (_cwd: string, _path?: string, _mode?: SessionExecutionMode, _options?: OpenSessionOptions) => {},
-		);
-		const { result } = renderHook(() =>
-			useNewSessionSend({
-				cwd: "C:/workspace",
-				executionMode: "sandbox",
-				openSession,
-				sendMessage: async () => undefined,
-				agentProfileId: "agent-1",
-			}),
-		);
-		await act(async () => {
-			await result.current.send();
-		});
-		const options = openSession.mock.calls[0]?.[3];
-		expect(options).toMatchObject({ agentProfileId: "agent-1" });
-		// 白名单裁剪权必须留在主进程：渲染层一旦能自述能力，白名单就从约束退化成建议。
-		expect(options).not.toHaveProperty("agentConfiguration");
-		expect(options).not.toHaveProperty("skills");
-		expect(options).not.toHaveProperty("mcpServers");
 	});
 	beforeEach(() => {
 		vi.clearAllMocks();

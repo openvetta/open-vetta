@@ -1,4 +1,5 @@
 export * from "./context.js";
+export * from "./credential-kind.js";
 export * from "./errors.js";
 export * from "./finish-reason.js";
 export * from "./identity.js";

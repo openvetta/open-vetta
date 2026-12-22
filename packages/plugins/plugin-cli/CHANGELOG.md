@@ -4,6 +4,10 @@ All notable changes to `@vetta-org/plugin-cli` are documented in this file.
 
 ## Unreleased
 
+### Changed
+
+- The `AGENTS.md` brief that `init` writes no longer points plugin authors at contributing agents and teams, which Vetta has removed; its revision moves to 4, so `docs` reports older briefs as stale.
+
 ## [0.1.11] — 2026-12-14
 
 ### Added

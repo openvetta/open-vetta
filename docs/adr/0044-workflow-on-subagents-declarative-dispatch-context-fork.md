@@ -1,5 +1,7 @@
 # 工作流建立在 subagent 之上：声明式派遣 + 上下文快照 fork
 
+> **Status: superseded by [ADR-0184](./0184-retire-agent-team-and-dispatch-workflows.md)。** `dispatch_workflows` 与 `workflow` 子代理类型已删除，多代理并行由蜂群承担；本文仅记录历史设计。
+
 需要让主会话 Agent 把复杂任务拆给 N 个并行子任务（「工作流」）协同完成。调研了两个业界实现：pi-dynamic-workflows 与 Claude Code——两者的并行编排都**建立在已有 subagent 机制之上**（pi 用确定性 JS 编排脚本驱动 `agent()`/`parallel()` 派子代理；Claude Code 的 worktree 只是 subagent 的一个隔离选项），没有一家另起独立体系。我们随之决定：工作流实现为现有 SubagentCoordinator 体系下的一种新 subagent 类型，不新建第二套并行机制。
 
 ## 决策

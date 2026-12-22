@@ -59,7 +59,7 @@ export function BatchTasksProjectApprovalView(model: BatchTasksProjectApprovalMo
 		<>
 			{model.operation === "create" && (
 				<>
-					{(model.formData.executionMode === "full-access" || model.formData.executionMode === undefined) && (
+					{model.showFullAccessWarning && (
 						<div className="flex gap-2 rounded-lg border border-amber-500/30 bg-amber-500/15 p-3 text-amber-400">
 							<span className="icon-[mdi--shield-alert-outline] mt-0.5 h-4 w-4 shrink-0" />
 							<p className="text-[11px] leading-5">{model.fullAccessWarning}</p>

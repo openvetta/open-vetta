@@ -82,7 +82,7 @@ beforeEach(() => {
 	Object.defineProperty(window, "vetta", {
 		configurable: true,
 		value: {
-			skills: { list: async () => [] },
+			skills: { list: async () => [], onChanged: () => () => undefined },
 			abilities: { listOpenMarketplaces: async () => ({ abilities: [] }) },
 			clipboard: { writeUserMessage: async () => undefined },
 			session: { forkSession, deleteMessage, getFullHistory },

@@ -1,0 +1,89 @@
+import { activeSessionAtom } from "@shared/store/atoms";
+import { useSwarmSession } from "@shared/store/swarm-atoms";
+import { SwarmEndStageView, SwarmRestartStageView } from "@vetta-org/theme-ui/swarm";
+import type { CodingAgentSwarmView } from "@vetta/coding-agent/session-extensions";
+import { useAtom, useAtomValue } from "jotai";
+import { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { swarmEndRequestAtom, useSwarmActions } from "../swarm-actions";
+import { useOpenSwarmPanel } from "../swarm-hooks";
+import {
+	createSwarmEndStageLabels,
+	createSwarmRestartStageLabels,
+} from "../swarm-labels";
+import { type SwarmMappingContext, swarmUnfinishedWorkers, swarmUnlandedWorkers } from "../swarm-view-model-mapping";
+
+/** Stages list workers by name; no waiting times are shown, so the clock does not matter here. */
+const STAGE_CONTEXT: SwarmMappingContext = { now: 0, browserProfile: (profileId) => profileId };
+
+type SwarmStage = "end" | "restart" | null;
+
+/** A phase the user has dismissed stays dismissed until the swarm enters another one. */
+const phaseKey = (view: CodingAgentSwarmView) =>
+	`${view.swarmId}:${view.phase.kind}:${"reason" in view.phase ? view.phase.reason : ""}:${"at" in view.phase ? view.phase.at : ""}`;
+
+function stageFor(view: CodingAgentSwarmView | null, endRequested: boolean, dismissed: string | null): SwarmStage {
+	if (!view) return null;
+	if (endRequested) return "end";
+	if (dismissed === phaseKey(view)) return null;
+	const phase = view.phase;
+	if (phase.kind === "ending") return "end";
+	if (phase.kind === "paused" && phase.reason === "app-restart") return "restart";
+	return null;
+}
+
+/**
+ * Decisions a swarm needs from the user, as stages rather than notifications: what to do with unlanded
+ * changes when it ends, and whether to continue after an app restart.
+ */
+export function SwarmStages(): JSX.Element | null {
+	const { t } = useTranslation("swarm");
+	const session = useAtomValue(activeSessionAtom);
+	const sessionId = session?.runtimeId ?? null;
+	const view = useSwarmSession(sessionId).view;
+	const [endRequest, setEndRequest] = useAtom(swarmEndRequestAtom);
+	const [dismissed, setDismissed] = useState<string | null>(null);
+	const actions = useSwarmActions(sessionId);
+	const openPanel = useOpenSwarmPanel(session?.cwd);
+	const labels = useMemo(
+		() => ({
+			end: createSwarmEndStageLabels(t),
+			restart: createSwarmRestartStageLabels(t),
+		}),
+		[t],
+	);
+	const stage = stageFor(view, endRequest !== null && endRequest.sessionId === sessionId, dismissed);
+	if (!view) return null;
+
+	const dismiss = () => {
+		setEndRequest(null);
+		setDismissed(phaseKey(view));
+	};
+	const busy = actions.busy;
+	return (
+		<>
+			<SwarmEndStageView
+				open={stage === "end"}
+				workers={swarmUnlandedWorkers(view, STAGE_CONTEXT)}
+				labels={labels.end}
+				busy={busy}
+				onLandAll={() => void actions.endWith({ kind: "land-all" })}
+				onDiscardAll={() => void actions.endWith({ kind: "discard-all" })}
+				onReviewEach={() => {
+					dismiss();
+					openPanel();
+				}}
+				onClose={dismiss}
+			/>
+			<SwarmRestartStageView
+				open={stage === "restart"}
+				unfinished={swarmUnfinishedWorkers(view, STAGE_CONTEXT)}
+				labels={labels.restart}
+				busy={busy}
+				onContinue={() => void actions.resumeAfterRestart("continue")}
+				onEnd={() => void actions.resumeAfterRestart("end")}
+				onClose={dismiss}
+			/>
+		</>
+	);
+}

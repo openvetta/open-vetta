@@ -12,13 +12,19 @@ import type {
 	PluginSystemPromptProviderHandler,
 } from "@vetta-org/plugin-sdk";
 
-export interface PluginAgentToolHandlerEntry {
+/** Which plugin contribution an entry serves; it stays the same when a page reload changes handler ids. */
+export interface PluginHandlerContribution {
+	pluginId: string;
+	contributionId: string;
+}
+
+export interface PluginAgentToolHandlerEntry extends PluginHandlerContribution {
 	handler: PluginAgentToolHandler;
 	api: PluginAgentToolApi;
 	activationId?: string;
 }
 
-export interface PluginAgentHookHandlerEntry {
+export interface PluginAgentHookHandlerEntry extends PluginHandlerContribution {
 	handler: PluginCodingAgentHookHandler<PluginCodingAgentHookEventName>;
 	api: PluginAgentToolApi;
 	activationId?: string;
@@ -29,13 +35,13 @@ export interface PluginAppActionHandlerEntry {
 	assertReady?: PluginAppActionReadyHandler;
 }
 
-export interface PluginContinuationHandlerEntry {
+export interface PluginContinuationHandlerEntry extends PluginHandlerContribution {
 	handler: PluginContinuationHandler;
 	api: PluginAgentToolApi;
 	activationId?: string;
 }
 
-export interface PluginSystemPromptHandlerEntry {
+export interface PluginSystemPromptHandlerEntry extends PluginHandlerContribution {
 	handler: PluginSystemPromptProviderHandler;
 	api: PluginAgentToolApi;
 	activationId?: string;

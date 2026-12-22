@@ -72,9 +72,8 @@ var hostChannels = []hostChannel{
 				return nil, errors.New("telegram config missing botToken")
 			}
 			return telegram.New(telegram.Options{
-				BotToken:       s.Telegram.BotToken,
-				AllowedUserIDs: s.Telegram.AllowedUserIDs,
-				InboxDir:       s.ConversationCwd,
+				BotToken: s.Telegram.BotToken,
+				InboxDir: s.ConversationCwd,
 			})
 		},
 	},
@@ -88,7 +87,6 @@ var hostChannels = []hostChannel{
 			return slack.New(slack.Options{
 				BotToken:          s.Slack.BotToken,
 				AppToken:          s.Slack.AppToken,
-				AllowedUserIDs:    s.Slack.AllowedUserIDs,
 				AllowedChannelIDs: s.Slack.AllowedChannelIDs,
 				InboxDir:          s.ConversationCwd,
 			})
@@ -103,7 +101,6 @@ var hostChannels = []hostChannel{
 			}
 			return discord.New(discord.Options{
 				BotToken:        s.Discord.BotToken,
-				AllowedUserIDs:  s.Discord.AllowedUserIDs,
 				AllowedGuildIDs: s.Discord.AllowedGuildIDs,
 				InboxDir:        s.ConversationCwd,
 			})
@@ -122,7 +119,6 @@ var hostChannels = []hostChannel{
 			}
 			opts := signalcli.Options{
 				Account:        account,
-				AllowedNumbers: s.Signal.AllowedNumbers,
 				AttachmentsDir: s.Signal.AttachmentsDir,
 				InboxDir:       s.ConversationCwd,
 			}
@@ -142,9 +138,8 @@ var hostChannels = []hostChannel{
 		selected: func(s *buildSpec) bool { return s.IMessage != nil && s.IMessage.Enabled },
 		build: func(s *buildSpec) (transport.Transport, error) {
 			return imessage.New(imessage.Options{
-				DBPath:         s.IMessage.DBPath,
-				AllowedHandles: s.IMessage.AllowedHandles,
-				InboxDir:       s.ConversationCwd,
+				DBPath:   s.IMessage.DBPath,
+				InboxDir: s.ConversationCwd,
 			})
 		},
 	},

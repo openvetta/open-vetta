@@ -25,8 +25,8 @@ function readConfigSetHandler(): string {
 it("spreads the on-disk config so unlisted fields survive a settings save", () => {
 	const handler = readConfigSetHandler();
 
-	// 必须紧跟在开括号之后（注释除外）：晚于白名单摊开就会把补丁改回原值。
+	// 必须是返回对象的第一项（注释除外）：晚于白名单摊开就会把补丁改回原值。
 	expect(handler).toMatch(
-		/updateDesktopConfig\(\s*\(current\): DesktopConfig => \(\{\s*(?:\/\/[^\n]*\n\s*)*\.\.\.current,/,
+		/updateDesktopConfig\(\s*\(current\): DesktopConfig => \{[^{}]*return \{\s*(?:\/\/[^\n]*\n\s*)*\.\.\.current,/,
 	);
 });

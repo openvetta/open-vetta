@@ -1,0 +1,63 @@
+---
+title: Multi-agent work and the agent migration
+description: Roles are decided on the spot by skills and the queen; find out where your agent profiles and agent teams went after the upgrade.
+---
+
+<Takeaways>
+  <li>Vetta no longer has preset agents: the Agent in your session decides which roles a task needs</li>
+  <li>Reusable personas and ways of working are skills; when work needs splitting up, Swarm sends out workers</li>
+  <li>Playbooks for working with a swarm are swarm skills that only you hand to the queen with `/`; the only built-in one is Swarm</li>
+  <li>On upgrade, agents you created became skills, teams you created became swarm skills, and team conversations became ordinary conversations</li>
+</Takeaways>
+
+When the same kind of work keeps coming back, write the persona, principles, and steps as a [skill](/product/abilities/): type `/` in the input and pick it, and the session works that way. When the work needs splitting up, the session's Agent becomes the queen and sends out workers. Each worker's role is written in its brief, and the brief tells it to use a skill when it needs domain knowledge.
+
+The former "agents" (profiles with a fixed persona and ability switches) and "agent teams" are gone, along with their page, **Switch agent** on the new-session page, and the **Agent** field of scheduled tasks.
+
+## Several Agents working together
+
+When the work needs to be split up, there are two ways:
+
+- **Subagents**: helpers that the session's Agent sends out for one job, such as searching code or handling a separate subtask, and then discards.
+- **Swarm**: the session's Agent becomes the queen and sends out a group of workers that work in parallel and can ask each other questions.
+
+See [Swarm collaboration](/product/swarm/) for how to use it, how to write your own swarm skills, and how to choose between the two.
+
+## Where your agents and teams went
+
+The first time Vetta starts after the upgrade, it runs a one-time migration:
+
+| What you had | Where it is now |
+| --- | --- |
+| Agents you created | A skill at `~/.vetta/skills/agent-<name>/SKILL.md` with the agent's description, persona, and the skills and MCP servers you had selected (as ones to prefer). An agent whose prompt you never edited gets the preset persona it was based on. If a skill with that name exists, a number is added instead of overwriting it |
+| Agents provided by extensions (Master, Developer, Researcher, Auditor, Business, Designer) | Not converted. For design work, use the Vetta Design skill directly |
+| Scheduled tasks bound to an agent | Bound to an agent you created: the prompt now starts with `@skill:agent-<name>`, which uses the converted skill and shows as a skill chip in the task form. Bound to an extension's agent: simply unbound |
+| Sessions started as an agent | They open as usual and continue as ordinary sessions |
+| Agent profiles and avatars | The archive folder `~/.vetta/archive/agent-profiles/`. They are moved, never deleted |
+| Team conversations | Ordinary conversations whose titles start with "[Team] " (or its Chinese equivalent if the app was in Chinese when the migration ran). They appear in the sidebar and you can keep talking in them. Ones that belonged to a project stay under that project |
+| Teams you created | A swarm skill at `~/.vetta/skills/team-<team name>/SKILL.md` that records the member roles and personas, member briefs, and the lead's workflow, listed in the Swarm skills group on the Abilities page |
+| Teams provided by plugins | Not converted. For similar teamwork, use the built-in Swarm or a swarm skill of your own |
+| Member execution records and the original team data | The archive folder `~/.vetta/archive/agent-team/`. They are moved, never deleted |
+
+Team tasks that were running during the upgrade are not resumed. Each conversation stops where it was when the app quit; send a new message in the converted conversation to carry on.
+
+When the migration finishes, a notice appears once for each part: **Agents are now skills** when agents you created were converted or scheduled tasks were rewritten, and **Agent Team is now part of Swarm** when teams were converted. Click **Show archive** to open the archive folder.
+
+<Callout title="Downgrading" type="warn">
+  If you go back to an older version, it will not find your agent profiles or team data on its own; its agent library shows only the extensions' agents. The originals are in `~/.vetta/archive/agent-profiles/` and `~/.vetta/archive/agent-team/`; restore them from there if you need them.
+</Callout>
+
+## Troubleshooting
+
+- **Where did my agents go**: they are in My skills under the Personal tab of the Abilities page, named like `agent-<name>`. Type `/` in the input and pick one to work with the old persona.
+- **Conversations starting with "[Team]" appeared in the sidebar**: these are your former team conversations, now ordinary ones. Continue them or delete them like any other conversation.
+- **You want to work the way a team used to**: type `/` in the input and choose the migrated `team-<team name>` swarm skill, or the built-in Swarm. The Dev Team and Planning Team skills that came with the app have been removed.
+- **You cannot find a member's execution history**: look under `~/.vetta/archive/agent-team/<team conversation>/members/`, one folder per team conversation.
+
+<Continue>
+  <ContinueLink href="/product/swarm/" title="Swarm collaboration" description="Let one Agent lead a group of helpers." />
+  <ContinueLink href="/product/abilities/" title="Manage abilities" description="View and manage skills, MCP, and plugins." />
+  <ContinueLink href="/product/automation/" title="Automation" description="Use a skill in a scheduled task's prompt." />
+  <ContinueLink href="/reference/configuration-paths/" title="Configuration paths" description="Where skills and the archive live." />
+  <ContinueLink href="/core/context-tools-and-permissions/" title="Context, tools, and permissions" description="How execution modes and approvals work in a session." />
+</Continue>

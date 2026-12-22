@@ -6,10 +6,9 @@ import {
 	getMcpTasksForSession,
 	getSubagentsForSession,
 	isSubagentActive,
-	isWorkflowTask,
 	mcpTasksBySessionAtom,
 	type SubagentTask,
-	subagentsBySessionAtom,
+	useSubagentsBySession,
 } from "@shared/store/atoms";
 import type { BackgroundTaskStageViewLabels, BackgroundWorkViewItem } from "@vetta-org/theme-ui/activity";
 import type { TFunction } from "i18next";
@@ -177,9 +176,9 @@ export interface BackgroundTasksTabPanelModel {
 export function useBackgroundTasksTabPanelModel(): BackgroundTasksTabPanelModel {
 	const { t } = useTranslation("chat");
 	const tasksMap = useAtomValue(backgroundTasksBySessionAtom);
-	const subagentsMap = useAtomValue(subagentsBySessionAtom);
 	const mcpTasksMap = useAtomValue(mcpTasksBySessionAtom);
 	const runtimeIds = useActivityRuntimeIds();
+	const subagentsMap = useSubagentsBySession(runtimeIds);
 
 	// A workspace can aggregate several runtimes (Team), so each row keeps its owning
 	// runtime — stop / clear / output read must reach the member runtime that actually runs the task.
@@ -187,12 +186,8 @@ export function useBackgroundTasksTabPanelModel(): BackgroundTasksTabPanelModel 
 		() => collectRuntimeScoped(runtimeIds, (runtimeId) => getBackgroundTasksForSession(tasksMap, runtimeId)),
 		[tasksMap, runtimeIds],
 	);
-	// Workflows have their own tab; this panel keeps bash + non-workflow subagents.
 	const scopedSubagents = useMemo(
-		() =>
-			collectRuntimeScoped(runtimeIds, (runtimeId) =>
-				getSubagentsForSession(subagentsMap, runtimeId).filter((a) => !isWorkflowTask(a)),
-			),
+		() => collectRuntimeScoped(runtimeIds, (runtimeId) => getSubagentsForSession(subagentsMap, runtimeId)),
 		[subagentsMap, runtimeIds],
 	);
 	const scopedMcpTasks = useMemo(

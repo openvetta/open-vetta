@@ -7,6 +7,7 @@ type SettingsTabLoader = () => Promise<{ default: ComponentType }>;
 export const SETTINGS_TAB_LOADERS = {
 	usage: async () => ({ default: (await import("./usage/UsageSettings")).UsageSettings }),
 	context: async () => ({ default: (await import("./AgentSettings")).AgentSettings }),
+	swarm: async () => ({ default: (await import("./SwarmSettings")).SwarmSettings }),
 	appearance: async () => ({ default: (await import("./AppearanceSettings")).AppearanceSettings }),
 	appshot: async () => ({ default: (await import("./AppshotSettings")).AppshotSettings }),
 	archive: async () => ({ default: (await import("./ArchivedProjectsSettings")).ArchivedProjectsSettings }),

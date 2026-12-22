@@ -38,8 +38,11 @@ export {
 	isConversationDocumentEntryEvent,
 	nativeConversationEntryId,
 } from "./document.js";
+export { diffHistory, type HistoryPatch } from "./history-patch.js";
 export {
+	type ConversationHistoryProjection,
 	projectConversationDocumentHistory,
+	projectConversationHistory,
 	selectConversationDocumentBranch,
 } from "./history-projection.js";
 export {

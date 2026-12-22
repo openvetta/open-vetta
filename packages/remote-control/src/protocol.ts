@@ -44,6 +44,7 @@ const requestMethods = new Set([
 	"plugin.asset",
 	"tool.call",
 	"plugin.call",
+	"session.swarm",
 ]);
 const eventNames = new Set([
 	"device.status",
@@ -59,6 +60,7 @@ const eventNames = new Set([
 	"screen.status",
 	"screen.cursor",
 	"plugin.views",
+	"session.swarm",
 ]);
 const errorCodes = new Set([
 	"invalid_frame",

@@ -19,6 +19,8 @@ export interface ScrollFadeProps extends Omit<HTMLAttributes<HTMLDivElement>, "c
 	fadeSize?: number;
 	/** Which edges fade while there is more content beyond them. Default `"bottom"`. */
 	edges?: "bottom" | "both";
+	/** Scroll direction. `"x"` fades the right edge, and the left one with `edges="both"`. Default `"y"`. */
+	axis?: "x" | "y";
 }
 
 /**
@@ -30,6 +32,7 @@ export function ScrollFade({
 	className,
 	fadeSize = DEFAULT_FADE_SIZE,
 	edges = "bottom",
+	axis = "y",
 	onScrollRef,
 	style,
 	...rest
@@ -54,9 +57,12 @@ export function ScrollFade({
 		}
 
 		const sync = () => {
-			const more = el.scrollHeight - el.scrollTop - el.clientHeight > 1;
+			const more =
+				axis === "x"
+					? el.scrollWidth - el.scrollLeft - el.clientWidth > 1
+					: el.scrollHeight - el.scrollTop - el.clientHeight > 1;
 			setCanScrollMore((prev) => (prev === more ? prev : more));
-			const back = el.scrollTop > 1;
+			const back = (axis === "x" ? el.scrollLeft : el.scrollTop) > 1;
 			setCanScrollBack((prev) => (prev === back ? prev : back));
 		};
 
@@ -96,12 +102,12 @@ export function ScrollFade({
 			ro.disconnect();
 			mo.disconnect();
 		};
-	}, [el]);
+	}, [el, axis]);
 
 	const fadeTop = edges === "both" && canScrollBack;
 	const maskImage =
 		canScrollMore || fadeTop
-			? `linear-gradient(to bottom, ${fadeTop ? `transparent 0%, black ${fadeSize}px` : "black 0%"}, ${
+			? `linear-gradient(to ${axis === "x" ? "right" : "bottom"}, ${fadeTop ? `transparent 0%, black ${fadeSize}px` : "black 0%"}, ${
 					canScrollMore ? `black calc(100% - ${fadeSize}px), transparent 100%` : "black 100%"
 				})`
 			: undefined;

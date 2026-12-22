@@ -1,7 +1,6 @@
 import type { SidebarNavItem } from "@vetta-org/theme-sdk/sidebar";
 import {
 	loadAbilitiesPage,
-	loadAgentCenterPage,
 	loadAutomationPage,
 	loadBatchTasksPage,
 	loadKnowledgeBasePage,
@@ -21,8 +20,6 @@ export function navItemPageLoader(item: SidebarNavItem): PageLoader | null {
 		case "/skills":
 		case "/plugins":
 			return loadAbilitiesPage;
-		case "/agents":
-			return loadAgentCenterPage;
 		case "/automation":
 			return loadAutomationPage;
 		case "/batch-tasks":

@@ -27,6 +27,7 @@ import type {
 import { CODING_AGENT_LIFECYCLE_ISSUE_OBSERVATION } from "../../runtime-contracts/lifecycle-observability.js";
 import type { CodingAgentConversationContextOverlay } from "../../sessions/projection/conversation-context-overlay.js";
 import type { CodingAgentSubagentRuntime } from "../subagent/runtime.js";
+import type { CodingAgentSwarmRuntime } from "../swarm/runtime.js";
 import type { CodingToolsRuntimeComposition } from "../tool-surface/runtime-tools-composition.js";
 import type { CodingAgentTurnCapabilitySessionAssembly } from "../turn/capability-session-assembly.js";
 import {
@@ -80,6 +81,7 @@ export interface CodingAgentSessionResourceLifecycleOptions {
 	readonly todoToolRegistration: CodingAgentRuntimeToolRegistration;
 	readonly todoEnabled: boolean;
 	readonly subagentRuntime?: CodingAgentSubagentRuntime;
+	readonly swarmRuntime?: CodingAgentSwarmRuntime;
 	readonly executionRuntime: CodingAgentSessionExecutionRuntime;
 	readonly configurationState: CodingAgentSessionConfigurationState;
 	readonly pluginConfigurationRuntime: CodingAgentPluginConfigurationRuntime;
@@ -205,6 +207,7 @@ function createResources(
 		sessionExtensions: options.sessionExtensions,
 		contextRuntime: options.contextRuntime,
 		subagentRuntime: options.subagentRuntime,
+		swarmRuntime: options.swarmRuntime,
 		executionRuntime: options.executionRuntime,
 		configurationState: options.configurationState,
 		pluginConfigurationRuntime: options.pluginConfigurationRuntime,

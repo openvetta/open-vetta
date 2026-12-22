@@ -292,6 +292,33 @@
 				}
 			}
 		},
+		"swarmSkills": {
+			"loading": "Reading the skill file…",
+			"previewFailed": "Can't preview this write: {{message}}",
+			"notFound": "No swarm skill named /{{name}}.",
+			"netChange": "Net {{net}} lines",
+			"ops": {
+				"create": {
+					"title": "New swarm skill",
+					"summary": "Approving writes the SKILL.md below to your skills folder. Only you can run a swarm skill, with /.",
+					"confirm": "Create",
+					"badge": "Swarm skill"
+				},
+				"update": {
+					"title": "Change swarm skill",
+					"summary": "Approving rewrites the skill with the changes below.",
+					"confirm": "Save changes",
+					"badge": "Swarm skill"
+				},
+				"delete": {
+					"title": "Delete swarm skill",
+					"summary": "Approving removes this swarm skill from your skills folder.",
+					"confirm": "Delete",
+					"badge": "Delete",
+					"warning": "The skill file is removed and can't be restored."
+				}
+			}
+		},
 		"projects": {
 			"ops": {
 				"create": {
@@ -1055,6 +1082,15 @@
 			"computerUseDesc": "A separate helper captures the frontmost window and needs its own Accessibility and Screen Recording grants",
 			"optionalHint": "All permissions are optional. Adjust anytime in Settings → Permissions"
 		},
+		"executionMode": {
+			"title": "Tool access",
+			"subtitle": "New sessions run commands in a sandbox and ask before leaving the project",
+			"sandbox": "Sandboxed (recommended)",
+			"sandboxDesc": "Read and write only this project; sensitive folders are blocked",
+			"fullAccess": "Full access",
+			"fullAccessDesc": "Commands can reach every file on this computer; use only for trusted tasks",
+			"unavailable": "Sandbox is not available on this computer: {{reason}}"
+		},
 		"languageAppearance": {
 			"title": "Language & appearance",
 			"subtitle": "Language defaults to your system. Adjust theme mode and colors — change anytime in Settings",
@@ -1199,5 +1235,39 @@
 	"githubStar": {
 		"label": "Star on GitHub",
 		"title": "Star Vetta on GitHub"
+	},
+	"launchTips": {
+		"ariaLabel": "What's new in this update",
+		"skip": "Skip",
+		"next": "Next",
+		"back": "Back",
+		"done": "Done",
+		"skipConfirmTitle": "Skip this introduction?",
+		"skipConfirmMessage": "This update has a few changes worth knowing first. You can replay it later in Settings → About Vetta.",
+		"skipConfirmAction": "Skip anyway",
+		"skipConfirmCancel": "Keep reading",
+		"swarm": {
+			"eyebrow": "Swarm mode",
+			"title": "Swarm is on by default",
+			"description": "Multiple workers can handle tasks in parallel, useful when you have a batch of independent jobs.",
+			"imageAlt": "Agent Team is discontinued. Swarm takes over.",
+			"pathSettings": "Settings",
+			"pathSwarm": "Swarm",
+			"retiredNotice": "Agent Team has been completely retired"
+		},
+		"sandbox": {
+			"eyebrow": "Sandbox",
+			"title": "Commands can request network or escalated access",
+			"description": "Commands in the sandbox run offline and inside the project by default. When one needs network or direct system access, it asks per command.",
+			"mock": {
+				"networkRequest": "Network request",
+				"promptTitle": "This command wants network access",
+				"promptDescription": "Allow just this command; the sandbox stays on",
+				"allowOnce": "Allow once",
+				"deny": "Deny",
+				"hint": "Sandbox stays on"
+			}
+		},
+		"description": "This version brings a few changes. Step through them, or skip anytime."
 	}
 }

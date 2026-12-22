@@ -1,7 +1,7 @@
 {
 	"id": "vetta-ui-design",
 	"name": "%plugin.name%",
-	"version": "0.7.8",
+	"version": "0.8.0",
 	"icon": "icon.png",
 	"defaultLocale": "zh",
 	"pluginApiVersion": "^2.11.0",
@@ -67,21 +67,7 @@
 					"displayName": "%plugin.name%"
 				}
 			}
-		},
-		"agents": [
-			{
-				"id": "designer",
-				"name": "%agent.designer.name%",
-				"description": "%agent.designer.description%",
-				"mentionHandle": "designer",
-				"avatar": "agent/agents/designer.webp",
-				"systemPromptPath": "agent/agents/designer.md",
-				"roles": [
-					"designer"
-				],
-				"abilities": "all"
-			}
-		]
+		}
 	},
 	"description": "%plugin.description%",
 	"author": "Vetta"

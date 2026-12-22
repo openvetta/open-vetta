@@ -5,8 +5,6 @@ import { act, createElement, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("motion/react", () => ({ motion: { span: () => null } }));
-
 class ResizeObserverStub {
 	disconnect(): void {}
 	observe(): void {}
@@ -91,50 +89,23 @@ describe("TabBar pointer drag", () => {
 		document.querySelector<HTMLElement>("[data-tab-drag-overlay]")?.remove();
 	});
 
-	it("uses a static active indicator while layout animation is suppressed", () => {
-		act(() => {
-			root.render(
-				createElement(TabBar, {
-					items: [{ key: "a", label: "A" }],
-					value: "a",
-					onChange: vi.fn(),
-					suppressLayoutAnimation: true,
-				}),
-			);
-		});
-		expect(container.querySelector("[data-active-tab-indicator]")).not.toBeNull();
-
-		act(() => {
-			root.render(
-				createElement(TabBar, {
-					items: [{ key: "a", label: "A" }],
-					value: "a",
-					onChange: vi.fn(),
-					suppressLayoutAnimation: false,
-				}),
-			);
-		});
-		expect(container.querySelector("[data-active-tab-indicator]")).toBeNull();
-	});
-
-	it("does not synchronously read the active indicator width", () => {
-		const offsetWidth = vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(80);
-
-		try {
+	it("fades the active outline in on a tab switch, but not while the panel is being resized", () => {
+		const render = (suppressLayoutAnimation: boolean) =>
 			act(() => {
 				root.render(
 					createElement(TabBar, {
 						items: [{ key: "a", label: "A" }],
 						value: "a",
 						onChange: vi.fn(),
-						suppressLayoutAnimation: true,
+						suppressLayoutAnimation,
 					}),
 				);
 			});
-			expect(offsetWidth).not.toHaveBeenCalled();
-		} finally {
-			offsetWidth.mockRestore();
-		}
+		render(true);
+		expect(container.querySelector("[data-active-tab-indicator]")?.className).not.toContain("animate-in");
+
+		render(false);
+		expect(container.querySelector("[data-active-tab-indicator]")?.className).toContain("animate-in");
 	});
 
 	it("keeps a click below the drag threshold", () => {

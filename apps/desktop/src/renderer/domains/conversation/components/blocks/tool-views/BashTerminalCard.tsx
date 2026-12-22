@@ -1,3 +1,4 @@
+import { toolPhaseText } from "@shared/conversation/tool-phase";
 import { BashTerminal } from "@vetta-org/theme-ui/chat/BashTerminalCard";
 import { useTranslation } from "react-i18next";
 import { formatPhases, formatStartedAt, formatDurationPrecise } from "./shared/format";
@@ -81,7 +82,9 @@ export function BashTerminalCard({
 			startedAtLabel={startedAt !== undefined ? formatStartedAt(startedAt) : undefined}
 			durationLabel={durationMs !== undefined ? formatDurationPrecise(durationMs) : undefined}
 			phasesLabel={
-				phases && phases.length > 0 && durationMs !== undefined ? formatPhases(phases, durationMs) : undefined
+				phases && phases.length > 0 && durationMs !== undefined
+					? formatPhases(phases, durationMs, (label) => toolPhaseText(label, t))
+					: undefined
 			}
 			headerLabel={bashHeaderLabel(status, command)}
 			labels={{

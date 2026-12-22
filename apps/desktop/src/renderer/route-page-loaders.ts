@@ -11,10 +11,6 @@ export const loadAbilitiesPage = async () => ({
 	default: (await import("./domains/abilities/components/AbilitiesPage")).AbilitiesPage,
 });
 
-export const loadAgentCenterPage = async () => ({
-	default: (await import("./domains/agent-teams/components/AgentCenterPage")).AgentCenterPage,
-});
-
 export const loadAutomationPage = async () => ({
 	default: (await import("./domains/scheduler/components/AutomationPage")).AutomationPage,
 });

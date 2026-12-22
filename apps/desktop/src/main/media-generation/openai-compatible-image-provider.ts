@@ -5,7 +5,7 @@ import type { MediaArtifactStore } from "./media-artifact-store.js";
 import type { MediaHostProviderSubmitInput, MediaProviderRegistration } from "./media-provider-registry.js";
 
 /**
- * 用户自配的「OpenAI 兼容」图片服务（ADR-0141）。
+ * 用户自配的「OpenAI 兼容」图片服务（ADR-0151）。
  *
  * 只说一种协议：`POST {baseUrl}/images/generations`（JSON）与 `POST {baseUrl}/images/edits`
  * （multipart）。Base URL 由用户填写并包含版本段（如 `https://api.example.com/v1`）。
@@ -15,13 +15,18 @@ import type { MediaHostProviderSubmitInput, MediaProviderRegistration } from "./
 
 export const CUSTOM_IMAGE_PROVIDER_ID_PREFIX = "custom-openai:";
 
+export interface CustomImageModelConfig {
+	/** 发给上游的模型名，服务内唯一。 */
+	readonly id: string;
+	readonly supportsTextToImage: boolean;
+	readonly supportsImageToImage: boolean;
+}
+
 export interface CustomImageProviderConfig {
 	readonly id: string;
 	readonly name: string;
 	readonly baseUrl: string;
-	readonly model: string;
-	readonly supportsTextToImage: boolean;
-	readonly supportsImageToImage: boolean;
+	readonly models: readonly CustomImageModelConfig[];
 }
 
 export type CustomImageFetch = (url: string, init: RequestInit) => Promise<Response>;
@@ -66,12 +71,19 @@ function extensionForMime(mimeType: string): string {
 	return "png";
 }
 
+function modelModes(model: CustomImageModelConfig): MediaGenerationMode[] {
+	return [
+		...(model.supportsTextToImage ? (["text-to-image"] as const) : []),
+		...(model.supportsImageToImage ? (["image-to-image"] as const) : []),
+	];
+}
+
 function trimBaseUrl(baseUrl: string): string {
 	return baseUrl.trim().replace(/\/+$/, "");
 }
 
 /** 上游错误文本里若回显了 key 就抹掉，再截断；这段文字会进入工具结果与日志。 */
-function redact(text: string, apiKey: string): string {
+export function redactApiKey(text: string, apiKey: string): string {
 	const cleaned = apiKey ? text.split(apiKey).join("***") : text;
 	return cleaned.length > ERROR_MESSAGE_MAX_LENGTH ? `${cleaned.slice(0, ERROR_MESSAGE_MAX_LENGTH)}…` : cleaned;
 }
@@ -90,7 +102,7 @@ async function readUpstreamMessage(response: Response, apiKey: string): Promise<
 						: typeof parsed.message === "string"
 							? parsed.message
 							: undefined;
-			if (message) return redact(`${fallback}: ${message}`, apiKey);
+			if (message) return redactApiKey(`${fallback}: ${message}`, apiKey);
 		} catch {
 			// 非 JSON 正文（如网关的 HTML 错误页）不回显，避免把整页塞给模型
 		}
@@ -146,7 +158,15 @@ async function runGenerate(
 ): Promise<MediaProviderJob> {
 	const mode: MediaGenerationMode = input.mode;
 	const baseUrl = trimBaseUrl(config.baseUrl);
-	const model = input.modelId ?? config.model;
+	// Registry 会按模式补齐并校验 modelId；这里的回退只防直接调用。
+	const model = input.modelId ?? config.models.find((candidate) => modelModes(candidate).includes(mode))?.id;
+	if (!model) {
+		return failedJob({
+			code: "operation-unsupported",
+			message: `${config.name} has no model that supports ${mode}`,
+			retryable: false,
+		});
+	}
 	const size = dimensionsToSize(input.dimensions);
 	const headers = { Authorization: `Bearer ${apiKey}` };
 	const requestSignal = AbortSignal.any([signal, AbortSignal.timeout(REQUEST_TIMEOUT_MS)]);
@@ -229,10 +249,14 @@ export function createOpenAiCompatibleImageProvider(
 	getApiKey: () => string | undefined,
 	fetchImpl: CustomImageFetch,
 ): MediaProviderRegistration {
-	const modes: MediaGenerationMode[] = [
-		...(config.supportsTextToImage ? (["text-to-image"] as const) : []),
-		...(config.supportsImageToImage ? (["image-to-image"] as const) : []),
-	];
+	const models = config.models.map((model) => ({
+		id: model.id,
+		displayName: model.id,
+		sourceDisplayName: config.name,
+		modes: modelModes(model),
+	}));
+	const modes = [...new Set(models.flatMap((model) => model.modes))];
+	const defaultModelId = models[0]?.id;
 	return {
 		descriptor: {
 			id: customImageProviderId(config.id),
@@ -244,15 +268,8 @@ export function createOpenAiCompatibleImageProvider(
 					operation: "generate",
 					kind: "image",
 					modes,
-					models: [
-						{
-							id: config.model,
-							displayName: config.model,
-							sourceDisplayName: config.name,
-							modes,
-						},
-					],
-					defaultModelId: config.model,
+					models,
+					...(defaultModelId ? { defaultModelId } : {}),
 				},
 			],
 		},
@@ -280,7 +297,7 @@ export function createOpenAiCompatibleImageProvider(
 				const timedOut = error instanceof Error && error.name === "TimeoutError";
 				return failedJob({
 					code: timedOut ? "provider-timeout" : "provider-failed",
-					message: redact(timedOut ? "Image request timed out" : message, apiKey),
+					message: redactApiKey(timedOut ? "Image request timed out" : message, apiKey),
 					retryable: true,
 				});
 			}

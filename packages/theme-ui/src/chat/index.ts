@@ -20,8 +20,6 @@ declare module "@vetta-org/theme-sdk" {
 
 export type { ActionButtonBarItem, ActionButtonBarViewProps } from "./ActionButtonBarView";
 export { ActionButtonBarView } from "./ActionButtonBarView";
-export type { AgentAvatarSize, AgentAvatarViewProps } from "./AgentAvatarView";
-export { AgentAvatarView } from "./AgentAvatarView";
 export {
 	AnnotationAnswerPlaceholder,
 	AnnotationComposer,
@@ -114,6 +112,7 @@ export type {
 } from "./EditDiffView";
 export { AnchorEditsFallbackView, DiffPreviewView, EditTextFallbackView } from "./EditDiffView";
 export type {
+	ExecutionModeDefaultView,
 	ExecutionModeOptionView,
 	ExecutionModeSelectorViewProps,
 } from "./ExecutionModeSelectorView";
@@ -182,13 +181,11 @@ export type { SegmentShellProps, ToolCallGroupViewProps } from "./MessageBlockSe
 export { ErrorBlockView, SegmentShell, ToolCallGroupView } from "./MessageBlockSegmentsView";
 export type {
 	CompactionBoundaryViewProps,
-	DelegationNoticeViewProps,
 	ForkOriginBannerViewProps,
 	ModelSwitchBoundaryViewProps,
 } from "./MessageBoundaryViews";
 export {
 	CompactionBoundaryView,
-	DelegationNoticeView,
 	ForkOriginBannerView,
 	ModelSwitchBoundaryView,
 } from "./MessageBoundaryViews";
@@ -315,8 +312,6 @@ export { ModelSelectorView, ModelVisionIcon } from "./ModelSelectorView";
 export type {
 	NewSessionGuidingWordsGroup,
 	NewSessionGuidingWordsProps,
-	NewSessionHeroAvatar,
-	NewSessionHeroIdentity,
 	NewSessionHeroProps,
 	NewSessionSelection,
 	NewSessionSkillBadgeRowLabels,
@@ -428,8 +423,6 @@ export type {
 export { SkillPromptAreaView } from "./SkillPromptAreaView";
 export type { SuggestionBubblesViewProps } from "./SuggestionBubblesView";
 export { SuggestionBubblesView } from "./SuggestionBubblesView";
-export type { TeamMemberReplyCardViewProps, TeamMemberReplyState } from "./TeamMemberReplyCardView";
-export { TeamMemberReplyCardView } from "./TeamMemberReplyCardView";
 export type {
 	InlineTokenAnnotation,
 	InlineTokenPiece,
@@ -523,7 +516,5 @@ export type {
 	UseHorizontalDragScrollResult,
 } from "./useHorizontalDragScroll";
 export { useHorizontalDragScroll } from "./useHorizontalDragScroll";
-export type { WorkflowFooterItem, WorkflowFooterItemsViewProps } from "./WorkflowFooterItemsView";
-export { WorkflowFooterItemsView } from "./WorkflowFooterItemsView";
 export type { WriteContentViewProps } from "./WriteContentView";
 export { WriteContentView } from "./WriteContentView";

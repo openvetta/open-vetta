@@ -67,7 +67,7 @@ it("keeps an installed plugin package icon visible while the marketplace is offl
 				},
 				onOpenMarketplacesUpdated: () => () => undefined,
 			},
-			skills: { getMarketManifest: async () => ({}), list: async () => [] },
+			skills: { getMarketManifest: async () => ({}), list: async () => [], onChanged: () => () => undefined },
 			plugins: { listAll: async () => [plugin] },
 			mcp: { get: async () => ({ mcpServers: {} }) },
 		},
@@ -109,7 +109,7 @@ it("keeps bundle-only members out of discovery and its banner while preserving d
 			listOpenMarketplaces: async () => structuredClone(catalog), refreshOpenMarketplaces: async () => structuredClone(catalog),
 			onOpenMarketplacesUpdated: () => () => undefined,
 		},
-		skills: { getMarketManifest: async () => installed, list: async () => [] }, plugins: { listAll: async () => [] },
+		skills: { getMarketManifest: async () => installed, list: async () => [], onChanged: () => () => undefined }, plugins: { listAll: async () => [] },
 		mcp: { get: async () => ({ mcpServers: {} }) },
 	} });
 	initI18n();
@@ -202,7 +202,7 @@ it("follows the application language broadcast for cached GitHub names, descript
 				refreshOpenMarketplaces,
 				onOpenMarketplacesUpdated: () => () => undefined,
 			},
-			skills: { getMarketManifest: async () => ({}), list: async () => [] },
+			skills: { getMarketManifest: async () => ({}), list: async () => [], onChanged: () => () => undefined },
 			plugins: { listAll: async () => [] },
 			mcp: { get: async () => ({ mcpServers: {} }) },
 		},
@@ -272,7 +272,7 @@ it("seeds the search keyword from an external deep link and lets the page take o
 			listOpenMarketplaces: async () => structuredClone(catalog), refreshOpenMarketplaces: async () => structuredClone(catalog),
 			onOpenMarketplacesUpdated: () => () => undefined,
 		},
-		skills: { getMarketManifest: async () => ({}), list: async () => [] },
+		skills: { getMarketManifest: async () => ({}), list: async () => [], onChanged: () => () => undefined },
 		plugins: { listAll: async () => [] },
 		mcp: { get: async () => ({ mcpServers: {} }) },
 	} });
@@ -328,7 +328,7 @@ it("groups the catalog under category headings and drops them once a search leav
 			listOpenMarketplaces: async () => structuredClone(catalog), refreshOpenMarketplaces: async () => structuredClone(catalog),
 			onOpenMarketplacesUpdated: () => () => undefined,
 		},
-		skills: { getMarketManifest: async () => ({}), list: async () => [] },
+		skills: { getMarketManifest: async () => ({}), list: async () => [], onChanged: () => () => undefined },
 		plugins: { listAll: async () => [] },
 		mcp: { get: async () => ({ mcpServers: {} }) },
 	} });
@@ -366,6 +366,7 @@ it("separates own skills, own MCP servers and universal skills in the personal t
 				"release-card": { name: "release-card", description: "", version: "1.0.0", installedAt: "", source: "custom", enabled: true },
 			}),
 			list: async () => [{ name: "find-skills", description: "", source: "agents-user", type: "skill" }],
+			onChanged: () => () => undefined,
 		},
 		plugins: { listAll: async () => [] },
 		mcp: { get: async () => ({ mcpServers: { "my-server": { type: "http", url: "https://example.com/mcp" } } }) },
@@ -422,7 +423,7 @@ it("filters the list by type and source through the filter menu and clears it fr
 			listOpenMarketplaces: async () => structuredClone(catalog), refreshOpenMarketplaces: async () => structuredClone(catalog),
 			onOpenMarketplacesUpdated: () => () => undefined,
 		},
-		skills: { getMarketManifest: async () => ({}), list: async () => [] },
+		skills: { getMarketManifest: async () => ({}), list: async () => [], onChanged: () => () => undefined },
 		plugins: { listAll: async () => [] },
 		mcp: { get: async () => ({ mcpServers: {} }) },
 	} });

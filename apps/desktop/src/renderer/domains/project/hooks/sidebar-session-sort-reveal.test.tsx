@@ -47,7 +47,6 @@ describe("sidebar keeps the selected session visible across sort changes", () =>
 			() =>
 				useDefaultSessionListModel({
 					activeSessionPath: selected.path,
-					activeTeamSessionId: "",
 					cwd: CWD,
 					filter: "conversation",
 					onRenameSession: noop,
@@ -75,7 +74,6 @@ describe("sidebar keeps the selected session visible across sort changes", () =>
 			() =>
 				useProjectGroupModel({
 					activeSessionPath: selected.path,
-					activeTeamSessionId: "",
 					isExpanded: true,
 					onCollapse: noop,
 					onExpand: noop,

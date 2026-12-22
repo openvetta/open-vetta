@@ -12,7 +12,7 @@ const DOMAIN_MEDIA_PROVIDER_OWNER = "vetta.domain.media";
 export interface DesktopMediaRuntime {
 	readonly providers: MediaProviderRegistry;
 	readonly artifacts: MediaArtifactStore;
-	/** 用户自配的 OpenAI 兼容图片服务（ADR-0141）；IPC 通过它增删改。 */
+	/** 用户自配的 OpenAI 兼容图片服务（ADR-0151）；IPC 通过它增删改。 */
 	readonly customImageProviders: CustomImageProviderManager;
 }
 

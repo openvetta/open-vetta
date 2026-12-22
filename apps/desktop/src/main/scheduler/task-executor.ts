@@ -9,6 +9,7 @@ import { prepareInputPrompt } from "../../renderer/shared/lib/input-tokens/prepa
 import type { AutomationSuspendReason, ScheduledTask, TaskExecutionRecord } from "../../shared/automation.js";
 import { formatScheduleSessionName } from "../../shared/scheduled-session.js";
 import { recordAutomationRunStarted } from "../app-monitor/app-monitor-service.js";
+import { releaseBackgroundSession } from "../conversations/background-session-release.js";
 import {
 	type DesktopConversationSession,
 	getDesktopConversationService,
@@ -207,6 +208,9 @@ async function executeTaskInner(task: ScheduledTask, runtime: RuntimeHost, optio
 		log.warn(`automation run failed: ${task.name} (${task.id})`, error);
 	} finally {
 		executingTasks.delete(task.id);
+		if (executing.sessionId) {
+			await releaseBackgroundSession(runtime, executing.sessionId);
+		}
 	}
 
 	const notifyError = await notifyAutomationFinished(task, record, reply);
@@ -292,7 +296,6 @@ async function acquireSession(task: ScheduledTask): Promise<DesktopConversationS
 			executionMode: "full-access",
 			agentMode: "work",
 			// 指定了智能体时只传身份，人格与能力白名单由 createSession 在主进程折算。
-			...(task.agentProfileId ? { agentProfileId: task.agentProfileId } : {}),
 			// 每次新建的会话只为这一轮存在，用 automation 场景：不提供提问与计划模式。
 			// 「开启一个新会话」之后用户也会在里面手动聊天，保留普通场景，靠单轮否决兜底。
 			...(runTarget.mode === "new-session" ? { scenario: "automation" as const } : {}),

@@ -1,3 +1,4 @@
+import { LAUNCH_TIPS, openLaunchTipsReplay, selectLatestLaunchTips } from "@domains/launch-tips";
 import { openVettaGithub } from "@shared/github";
 import { useAppIcon } from "@shared/hooks/useAppIcon";
 import { useUpdateCheckerModel } from "@shared/hooks/useUpdateCheckerModel";
@@ -34,6 +35,9 @@ export function AboutSettings(): JSX.Element {
 	const iconPreview = useAppIconPreview(iconId);
 	const updates = useUpdateCheckerModel();
 	useSettingsPageHeader({ title: t("tabAbout") });
+	const launchTips = updates.currentVersion
+		? selectLatestLaunchTips(LAUNCH_TIPS, updates.currentVersion)
+		: undefined;
 
 	const links: AboutSettingsLink[] = [
 		{
@@ -103,6 +107,15 @@ export function AboutSettings(): JSX.Element {
 					phase={updates.phase}
 					progress={updates.progress}
 				/>
+			}
+			launchTipsAction={
+				launchTips
+					? {
+							title: t("aboutLaunchTips"),
+							actionLabel: t("aboutLaunchTipsReplay"),
+							onReplay: openLaunchTipsReplay,
+						}
+					: undefined
 			}
 			links={links}
 		/>

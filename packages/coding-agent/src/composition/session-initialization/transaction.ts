@@ -199,8 +199,15 @@ async function initializeSession<TOwnershipBinding>(
 			todoRuntime,
 			toolDisclosure,
 		} = peripherals;
-		const { contextRuntime, hookRuntime, imageTextProjection, memoryController, modelRuntime, subagentRuntime } =
-			context;
+		const {
+			contextRuntime,
+			hookRuntime,
+			imageTextProjection,
+			memoryController,
+			modelRuntime,
+			subagentRuntime,
+			swarmRuntime,
+		} = context;
 		const agentConfiguration = sessionExtensions.services.require(AGENT_SESSION_CONFIGURATION);
 		configurationState.setPluginSelection((plugins) =>
 			selectAgentPlugins(plugins, agentConfiguration.readAdmitted().plugins),
@@ -253,6 +260,7 @@ async function initializeSession<TOwnershipBinding>(
 			todoToolRegistration: todoRegistration,
 			todoEnabled,
 			subagentRuntime,
+			swarmRuntime,
 			executionRuntime,
 			configurationState,
 			pluginConfigurationRuntime,
@@ -287,6 +295,8 @@ async function initializeSession<TOwnershipBinding>(
 					systemPromptCachePrefixAddon: sessionOptions.systemPromptCachePrefixAddon,
 					systemPromptVolatileAddon: sessionOptions.systemPromptVolatileAddon,
 					promptCacheKey: sessionOptions.promptCacheKey,
+					deniedToolNames: sessionOptions.deniedToolNames,
+					toolInterceptor: sessionOptions.toolInterceptor,
 				},
 				activation: {
 					resolve: (context) =>
@@ -337,6 +347,7 @@ async function initializeSession<TOwnershipBinding>(
 				todoToolRegistration: todoEnabled ? todoRegistration : undefined,
 				memoryRuntime,
 				subagentRuntime,
+				swarmRuntime,
 				contextRuntime,
 				conversationContextProjector: options.conversationContextOverlay,
 				modelRuntime,

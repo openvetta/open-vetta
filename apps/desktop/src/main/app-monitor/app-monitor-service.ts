@@ -5,6 +5,7 @@ import type {
 	UsageReport,
 	UsageReportDay,
 	UsageReportSeries,
+	UsageTokenTotals,
 } from "../../preload/api-types/app-monitor.js";
 import { type AbilityLifecycleLogContext, logAbilityLifecycleEvent } from "../abilities/ability-lifecycle-log.js";
 import { getAppLogger } from "../logger.js";
@@ -39,6 +40,21 @@ const FLUSH_INTERVAL_MS = 2 * 60 * 1000;
 const log = getAppLogger("app-monitor");
 
 export type MonitoredSessionKind = "interactive" | "batch" | "automation";
+
+/**
+ * A swarm worker's session. Workers run on their own RuntimeHost, so the host hands over a
+ * subscription instead of the RuntimeHost that `monitorSession` needs.
+ */
+export interface SwarmWorkerSessionSource {
+	readonly coordinatorSessionId: string;
+	readonly workerSessionId: string;
+	subscribe(listener: (event: SessionEvent) => void): () => void;
+}
+
+interface SwarmWorkerSubscription {
+	readonly coordinatorSessionId: string;
+	readonly unsubscribe: () => void;
+}
 
 export interface KnowledgeBaseMonitorSnapshot {
 	kbCount: number;
@@ -78,6 +94,11 @@ class AppMonitorService {
 	private flushTimer: ReturnType<typeof setInterval> | undefined;
 	private flushPromise: Promise<void> | undefined;
 	private readonly runtimeSubscriptions = new Map<string, () => void>();
+	private readonly workerSubscriptions = new Map<string, SwarmWorkerSubscription>();
+	/** Workers already counted this process, so a reopened worker is not counted twice. */
+	private readonly countedWorkers = new Set<string>();
+	/** Token usage of each monitored session since it was opened, its swarm workers included. */
+	private readonly sessionUsage = new Map<string, UsageTokenTotals>();
 	private readonly sessionStats = new Map<string, SessionEngagementStats>();
 	private readonly dailySessionStats = new Map<string, SessionEngagementStats>();
 	/** Months not held in memory are never written again by this process, so their rows are cached once read. */
@@ -325,7 +346,61 @@ class AppMonitorService {
 		}
 	}
 
+	/**
+	 * Counts a swarm worker's usage, tools, compactions and errors as part of its coordinator's
+	 * session. The worker's turns and messages are not user conversation, so engagement skips them.
+	 * Returns the release; stopping the coordinator's monitoring releases its workers too.
+	 */
+	monitorSwarmWorkerSession(source: SwarmWorkerSessionSource): () => void {
+		const { coordinatorSessionId, workerSessionId } = source;
+		this.releaseSwarmWorker(workerSessionId);
+		if (!this.countedWorkers.has(workerSessionId)) {
+			this.countedWorkers.add(workerSessionId);
+			this.mutate((data) => {
+				data.sessions.swarmWorkers += 1;
+			});
+		}
+		let unsubscribe: () => void;
+		try {
+			unsubscribe = source.subscribe((event) => {
+				try {
+					this.recordWorkerEvent(coordinatorSessionId, event);
+				} catch (error) {
+					log.warn("swarm worker event recording failed", { workerSessionId, type: event.type }, error);
+				}
+			});
+		} catch (error) {
+			log.warn("swarm worker subscription failed", { workerSessionId }, error);
+			return () => undefined;
+		}
+		const subscription = { coordinatorSessionId, unsubscribe };
+		this.workerSubscriptions.set(workerSessionId, subscription);
+		return () => {
+			if (this.workerSubscriptions.get(workerSessionId) === subscription) this.releaseSwarmWorker(workerSessionId);
+		};
+	}
+
+	/** Usage of a monitored session since it was opened, with its swarm workers' usage added in. */
+	readSessionUsage(sessionId: string): UsageTokenTotals {
+		return { ...(this.sessionUsage.get(sessionId) ?? emptyUsageTotals()) };
+	}
+
+	private releaseSwarmWorker(workerSessionId: string): void {
+		const subscription = this.workerSubscriptions.get(workerSessionId);
+		if (!subscription) return;
+		this.workerSubscriptions.delete(workerSessionId);
+		try {
+			subscription.unsubscribe();
+		} catch (error) {
+			log.warn("swarm worker unsubscribe failed", { workerSessionId }, error);
+		}
+	}
+
 	stopMonitoringSession(sessionId: string): void {
+		for (const [workerSessionId, subscription] of [...this.workerSubscriptions]) {
+			if (subscription.coordinatorSessionId === sessionId) this.releaseSwarmWorker(workerSessionId);
+		}
+		this.sessionUsage.delete(sessionId);
 		const unsubscribe = this.runtimeSubscriptions.get(sessionId);
 		if (!unsubscribe) return;
 		try {
@@ -398,6 +473,9 @@ class AppMonitorService {
 		for (const sessionId of [...this.runtimeSubscriptions.keys()]) {
 			this.stopMonitoringSession(sessionId);
 		}
+		for (const workerSessionId of [...this.workerSubscriptions.keys()]) {
+			this.releaseSwarmWorker(workerSessionId);
+		}
 		await this.flush();
 	}
 
@@ -446,10 +524,22 @@ class AppMonitorService {
 			}
 			return;
 		}
+		if (event.type === "session.lifecycle") {
+			if (event.phase === "turn_start") this.recordSessionTurn(event.sessionId, event.timestamp);
+			return;
+		}
+		this.recordWorkEvent(event.sessionId, event);
+	}
+
+	private recordWorkerEvent(coordinatorSessionId: string, event: SessionEvent): void {
+		if (event.type === "session.lifecycle") return;
+		this.recordWorkEvent(coordinatorSessionId, event);
+	}
+
+	/** Tools, usage, compactions and errors; `sessionId` is the session the usage is counted toward. */
+	private recordWorkEvent(sessionId: string, event: SessionEvent): void {
+		if (event.channel === "assistant") return;
 		switch (event.type) {
-			case "session.lifecycle":
-				if (event.phase === "turn_start") this.recordSessionTurn(event.sessionId, event.timestamp);
-				break;
 			case "tool.start":
 				this.mutate((data) => {
 					data.tools.started += 1;
@@ -477,6 +567,7 @@ class AppMonitorService {
 				this.mutate((data) => {
 					recordUsageSample(data.usage, sample, hour);
 				}, event.timestamp);
+				this.addSessionUsage(sessionId, sample);
 				break;
 			}
 			case "compaction.start":
@@ -495,6 +586,17 @@ class AppMonitorService {
 				}, event.timestamp);
 				break;
 		}
+	}
+
+	private addSessionUsage(sessionId: string, sample: AppMonitorUsageSample): void {
+		const totals = this.sessionUsage.get(sessionId) ?? emptyUsageTotals();
+		totals.inputTokens += Math.max(0, sample.input);
+		totals.outputTokens += Math.max(0, sample.output);
+		totals.cacheReadTokens += Math.max(0, sample.cacheRead);
+		totals.cacheWriteTokens += Math.max(0, sample.cacheWrite);
+		totals.costTotal += Math.max(0, sample.costTotal);
+		totals.requests += 1;
+		this.sessionUsage.set(sessionId, totals);
 	}
 
 	private ensureEngagementDay(timestamp: number): void {
@@ -614,6 +716,10 @@ class AppMonitorService {
 }
 
 const appMonitor = new AppMonitorService();
+
+function emptyUsageTotals(): UsageTokenTotals {
+	return { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, costTotal: 0, requests: 0 };
+}
 
 function ensureEngagementDay(data: AppMonitorData, dayKey: string): void {
 	if (data.engagement.currentDay === dayKey) return;
@@ -1228,6 +1334,14 @@ export function getAppMonitorUsageReport(): Promise<UsageReport> {
 
 export function monitorRuntimeSession(runtime: RuntimeHost, sessionId: string, kind: MonitoredSessionKind): void {
 	appMonitor.monitorSession(runtime, sessionId, kind);
+}
+
+export function monitorSwarmWorkerSession(source: SwarmWorkerSessionSource): () => void {
+	return appMonitor.monitorSwarmWorkerSession(source);
+}
+
+export function readMonitoredSessionUsage(sessionId: string): UsageTokenTotals {
+	return appMonitor.readSessionUsage(sessionId);
 }
 
 export function stopMonitoringRuntimeSession(sessionId: string): void {

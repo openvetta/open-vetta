@@ -6,6 +6,7 @@ export type SettingsTabLabelKey =
 	| "tabLauncher"
 	| "tabAppearance"
 	| "tabContext"
+	| "tabSwarm"
 	| "tabModels"
 	| "tabIm"
 	| "tabWebhook"
@@ -137,6 +138,14 @@ export const SETTINGS_TABS: readonly SettingsTabRegistration[] = [
 		labelKey: "tabContext",
 		icon: "icon-[mdi--robot-outline]",
 		iconBackgroundClass: "bg-settings-icon-1",
+		group: "agent",
+	},
+	{
+		key: "swarm",
+		label: "蜂巢模式",
+		labelKey: "tabSwarm",
+		icon: "icon-[mdi--hexagon-multiple-outline]",
+		iconBackgroundClass: "bg-settings-icon-6",
 		group: "agent",
 	},
 	{
@@ -320,6 +329,9 @@ export const SETTINGS_SECTIONS = [
 	{ tab: "context", id: "agent-personalization", title: "个性化", titleKey: "section_agent-personalization" },
 	{ tab: "context", id: "agent-images", title: "图片", titleKey: "section_agent-images" },
 	{ tab: "context", id: "agent-runtime", title: "运行时", titleKey: "section_agent-runtime" },
+	{ tab: "swarm", id: "swarm-mode", title: "蜂巢模式", titleKey: "section_swarm-mode" },
+	{ tab: "swarm", id: "swarm-workers", title: "工蜂", titleKey: "section_swarm-workers" },
+	{ tab: "swarm", id: "swarm-safety", title: "安全", titleKey: "section_swarm-safety" },
 	{ tab: "knowledge", id: "knowledge-processing", title: "后台加工", titleKey: "section_knowledge-processing" },
 	{ tab: "knowledge", id: "knowledge-actions", title: "手动操作", titleKey: "section_knowledge-actions" },
 	{

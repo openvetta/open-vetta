@@ -15,7 +15,12 @@ import { lowerChildProcessPriority } from "../../coding/host/process-tree.js";
 import { getSandboxShellGrant } from "../sandbox-permissions.js";
 import type { NodeSandboxEnvironment, NodeSandboxShell } from "./contracts.js";
 import type { WindowsToolchainInfo } from "./windows-policy.js";
-import { buildWindowsSandboxPolicy, collectWindowsToolchainInfo, readEnvValue } from "./windows-policy.js";
+import {
+	buildWindowsSandboxPolicy,
+	buildWindowsSandboxPolicyArgs,
+	collectWindowsToolchainInfo,
+	readEnvValue,
+} from "./windows-policy.js";
 
 const WINDOWS_SANDBOX_HOST_FILENAME = "codex-windows-sandbox-host.exe";
 const WINDOWS_SANDBOX_HOST_RELATIVE_DIRS = [
@@ -222,16 +227,13 @@ export function createWindowsSandboxCommandOperations(
 					const args = [
 						"--backend",
 						resolveWindowsSandboxBackend(),
-						"--policy",
-						"workspace-write",
+						...buildWindowsSandboxPolicyArgs(policy),
 						"--policy-cwd",
 						cwd,
 						"--cwd",
 						cwd,
 						"--temp-root",
 						policy.tempRoot,
-						"--network",
-						policy.allowNetwork ? "default" : "none",
 						...buildWindowsSandboxEnvArgs(baseEnv, policy.tempRoot, vettaShimDir, toolchainInfo),
 					];
 					for (const root of policy.allowReadRoots) args.push("--read-root", root);

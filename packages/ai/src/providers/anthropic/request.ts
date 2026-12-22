@@ -13,34 +13,22 @@ import { convertTools } from "./tools.js";
 export function buildAnthropicParams(
 	model: Model<"anthropic-messages">,
 	context: Context,
-	isOAuthToken: boolean,
 	options?: AnthropicOptions,
 ): MessageCreateParamsStreaming {
 	const { cacheControl } = getCacheControl(model.baseUrl, options?.cacheRetention);
 	const outputTokenLimit = resolveAnthropicOutputTokenLimit(model, options?.maxTokens);
 	const params: MessageCreateParamsStreaming = {
 		model: model.id,
-		messages: convertMessages(context.messages, model, isOAuthToken, cacheControl),
+		messages: convertMessages(context.messages, model, cacheControl),
 		max_tokens: outputTokenLimit.maxTokens,
 		stream: true,
 	};
 
-	if (isOAuthToken) {
-		params.system = [
-			{
-				type: "text",
-				text: "You are Claude Code, Anthropic's official CLI for Claude.",
-				...(cacheControl ? { cache_control: cacheControl } : {}),
-			},
-			...buildSystemBlocks(context, cacheControl),
-		];
-	} else {
-		const systemBlocks = buildSystemBlocks(context, cacheControl);
-		if (systemBlocks.length > 0) params.system = systemBlocks;
-	}
+	const systemBlocks = buildSystemBlocks(context, cacheControl);
+	if (systemBlocks.length > 0) params.system = systemBlocks;
 
 	if (options?.temperature !== undefined) params.temperature = options.temperature;
-	if (context.tools) params.tools = convertTools(context.tools, isOAuthToken);
+	if (context.tools) params.tools = convertTools(context.tools);
 	applyThinkingOptions(params, model, options);
 
 	const userId = resolveMetadataUserId(model, options);

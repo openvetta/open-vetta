@@ -9,16 +9,14 @@ import {
 	useRef,
 	useState,
 } from "react";
-import {
-	DropdownMenu,
-	DropdownMenuContent,
-	DropdownMenuTrigger,
-	Popover,
-	PopoverContent,
-	PopoverTrigger,
-} from "@vetta-org/ui";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger, Popover, PopoverTrigger } from "@vetta-org/ui";
 import { ButtonGroup, ButtonGroupItem } from "@vetta-org/ui/button-group";
-import { SessionTopItem, SessionTopMenuItems, type SessionTopMenuItem } from "@vetta-org/ui/session-top-item";
+import {
+	SessionTopItem,
+	SessionTopMenuItems,
+	type SessionTopMenuItem,
+	SessionTopPopoverContent,
+} from "@vetta-org/ui/session-top-item";
 import { cn } from "@vetta-org/ui/utils";
 import { useHeaderCrowded } from "../app-shell/header-crowding";
 import { useClaimPageHeaderTrailing } from "../app-shell/page-header-trailing";
@@ -394,17 +392,14 @@ function Tile({
 		);
 	} else if (behavior.type === "popover") {
 		const content = behavior.render({ close: onClose });
-		const width = behavior.size === "sm" ? "max-w-[min(92vw,16rem)]" : behavior.size === "lg" ? "max-w-[min(92vw,32rem)]" : "max-w-[min(92vw,24rem)]";
-		// 托盘里的图标没有文字，气泡是唯一能读内容的地方：dialog 对几百像素宽的托盘托盘并不友好，
-		// 这里统一用浮层，只是把声明的宽度档位带上。
+		// 托盘里的图标没有文字，气泡是唯一能读内容的地方：dialog 对几百像素宽的托盘并不友好，
+		// 这里统一用与顶栏同一个气泡，只是把声明的宽度档位带上。
 		face = (
 			<Popover>
 				<PopoverTrigger asChild>
 					<TileFaceTrigger item={item} />
 				</PopoverTrigger>
-				<PopoverContent align="center" sideOffset={6} className={`w-max max-h-[min(70vh,32rem)] overflow-auto ${width}`}>
-					{content}
-				</PopoverContent>
+				<SessionTopPopoverContent size={behavior.size}>{content}</SessionTopPopoverContent>
 			</Popover>
 		);
 	} else {

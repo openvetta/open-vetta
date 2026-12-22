@@ -49,7 +49,6 @@ const ProjectSessionRow = memo(function ProjectSessionRow({
 			running={item.running}
 			waiting={item.waiting}
 			scheduled={item.scheduled}
-			trailingAvatarUrls={item.trailingAvatarUrls}
 			titleExtra={item.titleExtra}
 			onOpenContextMenu={handleContextMenu}
 			onRename={handleRename}
@@ -67,7 +66,6 @@ interface ProjectGroupProps {
 	isExpanded: boolean;
 	isActive?: boolean;
 	activeSessionPath: string;
-	activeTeamSessionId: string;
 	onExpand: (cwd: string) => void;
 	onCollapse: (cwd: string) => void;
 	onNavigateProject: (cwd: string) => void;

@@ -1,4 +1,20 @@
 {
+	"sandboxUnavailable": {
+		"title": "沙盒不可用，会话未创建",
+		"body": "这台电脑上的 {{platform}} 沙盒无法启动（{{reason}}）。可以安装所需组件，或仅让这个会话以完全访问运行。",
+		"installGuide": "查看安装说明",
+		"useFullAccessOnce": "本会话改用完全访问",
+		"openSettings": "打开设置"
+	},
+	"sandboxReason": {
+		"binary_not_found": "未找到 bubblewrap",
+		"userns_unavailable": "系统禁止非特权 user namespace",
+		"binary_not_executable": "沙盒组件不可执行",
+		"probe_command_failed": "沙盒探测命令失败",
+		"unsupported_platform": "当前平台不支持沙盒",
+		"backend_error": "沙盒后端初始化失败",
+		"unknown_error": "未知沙盒错误"
+	},
 	"annotations": {
 		"title": "问答批注",
 		"ask": "问问 AI",
@@ -64,7 +80,6 @@
 			"backgroundTasks": "后台任务",
 			"debug": "调试",
 			"knowledgeHistory": "知识库加工历史",
-			"workflow": "工作流",
 			"plan": "计划",
 			"ports": "端口映射"
 		},
@@ -231,19 +246,6 @@
 		},
 		"htmlPreview": {
 			"title": "HTML 预览"
-		},
-		"workflow": {
-			"empty": "暂无工作流",
-			"noTranscript": "工作流尚未产生消息",
-			"stop": "停止",
-			"statusQueued": "排队中",
-			"statusPending": "启动中",
-			"statusRunning": "运行中",
-			"statusCompleted": "已完成",
-			"statusFailed": "失败",
-			"statusInterrupted": "已中断",
-			"processingTitle": "有 {{count}} 个工作流正在处理",
-			"doneTitle": "工作流已全部结束"
 		},
 		"plan": {
 			"headline": "当前计划"
@@ -470,6 +472,7 @@
 	"capability": {
 		"network": "网络",
 		"read": "读",
+		"unsandboxed": "不经沙盒",
 		"write": "写"
 	},
 	"chatExport": {
@@ -590,6 +593,7 @@
 		"oldTextEmpty": "空匹配文本"
 	},
 	"executionModeSelector": {
+		"defaultBadge": "默认",
 		"fullAccess": {
 			"label": "完全访问",
 			"title": "允许完全访问当前系统"
@@ -599,7 +603,11 @@
 			"title": "仅允许工作区受限访问"
 		},
 		"sandboxUnavailable": "{{platform}} 沙盒不可用：{{reason}}",
-		"sandboxUnavailableRemote": "远程项目没有沙盒：沙盒只能约束这台电脑上的进程，而远程项目的命令在远端主机上执行"
+		"sandboxUnavailableRemote": "远程项目没有沙盒：沙盒只能约束这台电脑上的进程，而远程项目的命令在远端主机上执行",
+		"setDefault": {
+			"label": "将「{{mode}}」设为默认",
+			"title": "以后新建的会话默认使用这个模式"
+		}
 	},
 	"export": {
 		"shareNavDescription": "分享了一个会话",
@@ -1006,7 +1014,6 @@
 		"greetingTitle": "你好，{{nickname}}",
 		"subtitle": "说一声，我这就开工。",
 		"defaultContext": "普通会话",
-		"teamNewWorkspaceContext": "新工作空间",
 		"projectContext": "项目 · {{name}}",
 		"mario": {
 			"hit": "顶出蘑菇",
@@ -1027,22 +1034,17 @@
 			"close": "关闭",
 			"description": "这次会话在哪个项目目录里工作。列表里没有合适的，可以新建一个，或打开电脑上已有的文件夹。"
 		},
-		"agentSelector": {
-			"clear": "不指定智能体",
-			"searchPlaceholder": "搜索团队或智能体",
-			"empty": "没有匹配的团队或智能体",
-			"loading": "正在加载…",
-			"error": "列表加载失败",
-			"invalid": "这个团队已不可用，请选择其他团队",
-			"agentInvalid": "这个智能体已不可用，请重新选择",
-			"retry": "重试",
-			"memberCount": "{{count}} 位成员",
-			"groupTeams": "团队",
-			"groupAgents": "智能体",
-			"pick": "切换智能体",
-			"pickTitle": "指定一个团队或单个智能体来完成这次任务",
-			"switchTitle": "更换本次会话的团队或智能体",
-			"close": "关闭"
+		"swarmSelector": {
+			"trigger": "团队协作",
+			"triggerTitle": "这次会话要不要用蜂巢协作",
+			"description": "选一个蜂巢，由蜂后把任务拆开，派几只工蜂分头去做。不选时，Vetta 会按任务判断要不要开蜂群。",
+			"clear": "由 Vetta 判断",
+			"searchPlaceholder": "搜索蜂巢",
+			"empty": "没有匹配的蜂巢",
+			"create": "新建蜂巢",
+			"close": "关闭",
+			"off": "不使用蜂巢",
+			"offDescription": "这次会话不会派出工蜂"
 		},
 		"worktree": {
 			"triggerTitle": "这次会话在哪个分支、哪个目录里运行",
@@ -1201,10 +1203,28 @@
 		"title": "Vetta 需要你的选择"
 	},
 	"sandboxGrantsBadge": {
+		"close": "关闭",
+		"firstTarget": "首次触发目标",
+		"grantedAt": "授权时间",
 		"revoke": "撤销",
 		"revokeAll": "全部撤销",
+		"scope": "授权范围",
+		"stageDescription": "这条授权在本会话内持续有效，撤销后相关操作会重新询问。",
 		"title": "本会话沙箱授权",
 		"tooltip": "本会话沙箱授权"
+	},
+	"sandboxPermission": {
+		"command": "命令：{{command}}",
+		"directory": "目录：{{cwd}}",
+		"fromSubagent": "子代理「{{taskName}}」发起的申请",
+		"fromSwarmWorker": "工蜂 @{{taskName}} 发起的申请",
+		"networkGrantScope": "本会话所有命令",
+		"networkScope": "只放开网络，文件限制不变。选「本会话不再询问」后，本会话之后的命令都可联网。",
+		"networkTitle": "允许这条命令联网？",
+		"reason": "原因：{{justification}}",
+		"unsandboxedOnceScope": "这条命令将不经沙盒运行，可访问全部文件、网络和钥匙串。它包含多个程序或命令替换，只能允许本次。",
+		"unsandboxedProgramScope": "这条命令将不经沙盒运行，可访问全部文件、网络和钥匙串。选「本会话不再询问」只对之后运行 {{program}} 的命令生效。",
+		"unsandboxedTitle": "允许这条命令不经沙盒运行？"
 	},
 	"sendButton": {
 		"sendMessage": "发送消息",
@@ -1305,6 +1325,17 @@
 			"loading": "正在读取工具…",
 			"loadFailed": "读取工具失败：{{message}}",
 			"noTools": "这个 MCP 没有可用的工具"
+		},
+		"swarm": {
+			"title": "蜂巢协作任务",
+			"entryCount": "{{count}} 个可选",
+			"backHint": "Esc 返回",
+			"blockedTitle": "这里不能用 /{{name}}",
+			"unavailable": {
+				"scenario": "只能在桌面对话和项目会话里使用",
+				"switchedOff": "蜂群已在设置里关闭",
+				"session": "这个会话创建时没开蜂群，新建会话后可用"
+			}
 		}
 	},
 	"suggestionBubbles": {
@@ -1320,6 +1351,11 @@
 		"title": "思考过程"
 	},
 	"toolCall": {
+		"phase": {
+			"preparingCopies": "正在准备工蜂的工作副本",
+			"commandQueued": "等别的工蜂跑完测试或构建",
+			"commandRunning": "正在运行"
+		},
 		"error": "Error",
 		"meta": "meta",
 		"metaLabel": "本地元数据，仅 UI 展示，不发送给大模型",
@@ -1338,7 +1374,6 @@
 			"codemode": "运行脚本",
 			"current_time": "当前时间",
 			"dir_tree": "目录树",
-			"dispatch_workflows": "派发工作流",
 			"easy_use_vettaApp": "使用应用",
 			"edit": "修改",
 			"find": "查找文件",

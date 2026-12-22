@@ -1,6 +1,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { SessionExecutionMode } from "@vetta/runtime-core";
+import { type BatchTaskFailure, resolveBatchTaskError } from "../../shared/batch-task-failure.js";
 import { mainT } from "../i18n/index.js";
 import { getAppLogger } from "../logger.js";
 import { discoverBatchProjects } from "./batch-task-storage";
@@ -15,10 +16,17 @@ export interface BatchTaskState {
 	sessionId?: string;
 	sessionPath?: string;
 	executionMode?: SessionExecutionMode;
+	/** 失败那一刻的文案。旧版应用与没有 `failure` 的原始报错读它；显示请走 resolveBatchTaskError。 */
 	error?: string;
+	failure?: BatchTaskFailure;
 	startedAt?: number;
 	completedAt?: number;
 	lastModified: number;
+}
+
+/** 应用自身产生的失败原因：结构化原因与当前语言的文案成对写入。 */
+export function describeBatchTaskFailure(failure: BatchTaskFailure): { error: string; failure: BatchTaskFailure } {
+	return { error: resolveBatchTaskError({ failure }, mainT) ?? failure.code, failure };
 }
 
 export type ProjectTaskStates = Record<string, BatchTaskState>;
@@ -118,7 +126,7 @@ export async function recoverRunningTasks(): Promise<void> {
 			if (state.status === "running") {
 				log.warn(`Recovering stale task ${taskId} (project ${projectDir})`);
 				state.status = "failed";
-				state.error = mainT("batchTask.abnormalExit");
+				Object.assign(state, describeBatchTaskFailure({ code: "abnormal-exit" }));
 				state.completedAt = Date.now();
 				state.lastModified = Date.now();
 				projectModified = true;

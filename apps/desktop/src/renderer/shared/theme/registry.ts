@@ -31,6 +31,7 @@ import type { UpdateRestartDialogView } from "@shared/components/UpdateRestartDi
 import type { ConfirmDialogView } from "@shared/components/ui/ConfirmDialogView";
 import type { NewSessionHeroProps } from "@vetta-org/theme-ui";
 import type { ModelSelectorView } from "@vetta-org/theme-ui/chat";
+import type { LaunchTipsDialogView } from "@vetta-org/theme-ui/overlays";
 import type { ComponentType } from "react";
 
 declare module "@vetta-org/theme-sdk" {
@@ -82,6 +83,8 @@ declare module "@vetta-org/theme-sdk" {
 		readonly "root.genericActionApprovalView"?: typeof GenericActionApprovalView;
 		readonly "root.knowledgeDropOverlay"?: ComponentType;
 		readonly "root.knowledgeDropOverlayView"?: typeof KnowledgeDropOverlayView;
+		readonly "root.launchTipsDialog"?: ComponentType;
+		readonly "root.launchTipsDialogView"?: typeof LaunchTipsDialogView;
 		readonly "root.loginPopover"?: ComponentType;
 		readonly "root.toaster"?: ComponentType;
 		readonly "root.updateRestartDialog"?: ComponentType;

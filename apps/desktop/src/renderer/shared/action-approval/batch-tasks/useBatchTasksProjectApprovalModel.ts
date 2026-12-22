@@ -3,7 +3,7 @@ import {
 	toBatchProjectApprovalJsonData,
 } from "@domains/batch-tasks/components/BatchProjectFormFields";
 import type { DesktopActionApprovalRequest, DesktopActionJsonValue } from "@preload/api.js";
-import { type BatchProject, batchProjectsAtom } from "@shared/store/atoms";
+import { type BatchProject, batchProjectsAtom, defaultExecutionModeAtom } from "@shared/store/atoms";
 import { useAtomValue } from "jotai";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -82,7 +82,7 @@ function toEditableData(data: ProjectData | undefined): BatchProjectEditableData
 		name: data?.name ?? "",
 		prompt: data?.prompt ?? "",
 		modelKey: data?.modelKey,
-		executionMode: data?.executionMode ?? "full-access",
+		executionMode: data?.executionMode ?? "inherit",
 		concurrency: data?.concurrency ?? 1,
 		artifactPatterns: data?.artifactPatterns ?? [],
 		notifyEnabled: data?.notifyEnabled ?? false,
@@ -172,6 +172,7 @@ export interface BatchTasksProjectApprovalModel {
 	readonly loadError: string | null;
 	readonly operation: ProjectInput["operation"] | null;
 	readonly formData: BatchProjectEditableData;
+	readonly showFullAccessWarning: boolean;
 	readonly onFormChange: (data: BatchProjectEditableData) => void;
 	readonly currentProjectName: string;
 	readonly projectPathLabel: string;
@@ -290,6 +291,8 @@ export function useBatchTasksProjectApprovalModel(): BatchTasksProjectApprovalMo
 		);
 	}, [approval, currentProject, input, parsedInput?.data]);
 
+	const globalExecutionMode = useAtomValue(defaultExecutionModeAtom);
+
 	if (!approval) return null;
 
 	const { request, responding, error, approve, reject } = approval;
@@ -320,6 +323,7 @@ export function useBatchTasksProjectApprovalModel(): BatchTasksProjectApprovalMo
 			loadError,
 			operation: parsedInput?.operation ?? null,
 			formData,
+			showFullAccessWarning: false,
 			onFormChange: setFormData,
 			currentProjectName: currentProject?.name ?? "",
 			projectPathLabel: input?.projectId ?? "",
@@ -355,6 +359,7 @@ export function useBatchTasksProjectApprovalModel(): BatchTasksProjectApprovalMo
 			loadError,
 			operation: "update",
 			formData,
+			showFullAccessWarning: false,
 			onFormChange: setFormData,
 			currentProjectName: "",
 			projectPathLabel: parsedInput.projectId ?? "",
@@ -379,6 +384,9 @@ export function useBatchTasksProjectApprovalModel(): BatchTasksProjectApprovalMo
 		approve(approvedInput);
 	};
 
+	const effectiveExecutionMode =
+		!formData.executionMode || formData.executionMode === "inherit" ? globalExecutionMode : formData.executionMode;
+	const showFullAccessWarning = effectiveExecutionMode === "full-access";
 	const canApprove = !responding && (!isEditable || hasCreateRequiredData(formData));
 	const operationLabel = input ? getProjectOperationLabel(input.operation, t) : null;
 	const display = input ? getProjectOperationDisplay(input.operation, t) : null;
@@ -411,6 +419,7 @@ export function useBatchTasksProjectApprovalModel(): BatchTasksProjectApprovalMo
 		loadError,
 		operation: input?.operation ?? null,
 		formData,
+		showFullAccessWarning,
 		onFormChange: setFormData,
 		currentProjectName: currentProject?.name ?? baseLabels.notFoundLabel,
 		projectPathLabel: input?.projectId ?? baseLabels.unknownLabel,

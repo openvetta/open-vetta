@@ -41,10 +41,14 @@ export interface RuntimeSessionCatalog {
 	relocateSession?(sessionPath: string, cwd: string): Promise<void>;
 }
 
-/** 直接读取既有会话文件；保留当前同步 API 和不获取写锁的行为。 */
+/**
+ * 直接读取既有会话文件，不获取写锁。读取跑在宿主主线程上，所以文件读写一律异步。
+ *
+ * 实现可以在同一路径的多次读取之间复用未变的历史条目对象，调用方据此按引用找出变化（见 `diffHistory`）。
+ */
 export interface RuntimeSessionFileHistoryReader {
-	canRead(sessionPath: string): boolean;
-	read(sessionPath: string): { history: HistoryEntry[] };
+	canRead(sessionPath: string): Promise<boolean>;
+	read(sessionPath: string): Promise<{ history: HistoryEntry[] }>;
 }
 
 /** 宿主针对一个既有会话实际暴露的能力；不包含存储格式或 Backend 名称。 */
@@ -147,7 +151,7 @@ export class CompositeRuntimeSessionCatalog implements RuntimeSessionCatalog {
 	}
 }
 
-/** 按文件格式选择同步历史读取器；不获取会话写锁。 */
+/** 按文件格式选择历史读取器；不获取会话写锁。 */
 export class CompositeRuntimeSessionFileHistoryReader implements RuntimeSessionFileHistoryReader {
 	constructor(private readonly readers: readonly RuntimeSessionFileHistoryReader[]) {
 		if (readers.length === 0) {
@@ -155,13 +159,20 @@ export class CompositeRuntimeSessionFileHistoryReader implements RuntimeSessionF
 		}
 	}
 
-	canRead(sessionPath: string): boolean {
-		return this.readers.some((reader) => reader.canRead(sessionPath));
+	async canRead(sessionPath: string): Promise<boolean> {
+		return (await this.readerFor(sessionPath)) !== undefined;
 	}
 
-	read(sessionPath: string): { history: HistoryEntry[] } {
-		const reader = this.readers.find((candidate) => candidate.canRead(sessionPath));
+	async read(sessionPath: string): Promise<{ history: HistoryEntry[] }> {
+		const reader = await this.readerFor(sessionPath);
 		if (!reader) throw new Error(`No runtime session history reader supports ${sessionPath}`);
 		return reader.read(sessionPath);
+	}
+
+	private async readerFor(sessionPath: string): Promise<RuntimeSessionFileHistoryReader | undefined> {
+		for (const reader of this.readers) {
+			if (await reader.canRead(sessionPath)) return reader;
+		}
+		return undefined;
 	}
 }

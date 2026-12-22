@@ -249,6 +249,8 @@ data class RemoteDeviceStatus(
     val fileRead: Boolean = false,
     /** Whether the desktop answers `plugin.views`, `plugin.asset`, `tool.call` and `plugin.call` (ADR-0173). */
     val pluginViews: Boolean = false,
+    /** Whether the desktop answers `session.swarm` and pushes the session's swarm afterwards. */
+    val swarm: Boolean = false,
 )
 
 /**
@@ -503,6 +505,7 @@ object RemoteApi {
             screen = obj.bool("screen") == true,
             fileRead = obj.bool("fileRead") == true,
             pluginViews = obj.bool("pluginViews") == true,
+            swarm = obj.bool("swarm") == true,
         )
     }
 

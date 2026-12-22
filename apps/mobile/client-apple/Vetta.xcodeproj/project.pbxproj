@@ -15,6 +15,7 @@
 		1BC2ADDD25F6F424A36E542A /* SessionActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42C75DA38A656366214CFA8E /* SessionActivityAttributes.swift */; };
 		1C3ED9E212F22BF40A83A827 /* SessionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7040E8A21BCC88B0A703712D /* SessionView.swift */; };
 		23B2A52FC953A618A333D8AE /* VettaRTC in Frameworks */ = {isa = PBXBuildFile; productRef = 05B476E54D0DEE49013A2B42 /* VettaRTC */; };
+		24C87FC386576EB7B87E0B2C /* SwarmCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0412650D39A1E1C8AAD3F699 /* SwarmCard.swift */; };
 		27318431FA5E15775A70082B /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1BE9D81A5B38AA4126608EE /* AppDelegate.swift */; };
 		27D72F0CEFD735EE582C685D /* VettaUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8754BC022E2DA6BE46766DE0 /* VettaUITests.swift */; };
 		29BC275076D8A1DC3A573BBB /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B43B0EEECDDBB2807AA280EF /* Assets.xcassets */; };
@@ -101,6 +102,7 @@
 
 /* Begin PBXFileReference section */
 		01B829A0AD28FC1C65D8E276 /* Signing.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Signing.xcconfig; sourceTree = "<group>"; };
+		0412650D39A1E1C8AAD3F699 /* SwarmCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwarmCard.swift; sourceTree = "<group>"; };
 		0CAE0C2229A7C06685973CFD /* Common.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Common.swift; sourceTree = "<group>"; };
 		0FCDD8D1166D2CB44460EADA /* InvitePairView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InvitePairView.swift; sourceTree = "<group>"; };
 		14FB7C60CF7BBB386D64B42C /* NewSessionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NewSessionView.swift; sourceTree = "<group>"; };
@@ -363,6 +365,7 @@
 				9BB05311664030A073FAB0BD /* SelectableText.swift */,
 				DDD1656ECA9BA0A1442B19A3 /* SessionCards.swift */,
 				3336215DCCD9B5B8DB739834 /* SkillSheet.swift */,
+				0412650D39A1E1C8AAD3F699 /* SwarmCard.swift */,
 			);
 			path = Components;
 			sourceTree = "<group>";
@@ -598,6 +601,7 @@
 				572D00AEA0B23590C52BE28A /* SettingsView.swift in Sources */,
 				C3814CBDAD8F06F91F403335 /* SkillSheet.swift in Sources */,
 				E0A26C37CCE910520B415EDC /* SpeechDictation.swift in Sources */,
+				24C87FC386576EB7B87E0B2C /* SwarmCard.swift in Sources */,
 				557A05454FD9578BF19AECC7 /* TaskBoardView.swift in Sources */,
 				31B8554CEA1268D8C84793F6 /* Theme.swift in Sources */,
 				3D463C9C2C3233BBCDE99B95 /* VettaApp.swift in Sources */,

@@ -4,7 +4,6 @@ import { useTranslation } from "react-i18next";
 import { cn } from "@shared/lib/utils";
 import type { ConversationScenario } from "@vetta-org/plugin-sdk";
 import { useThemeComponent } from "@vetta-org/theme-sdk";
-import type { NewSessionHeroIdentity } from "@vetta-org/theme-ui";
 import { NewSessionPageLayoutView } from "@vetta-org/theme-ui/chat/NewSessionPageLayoutView";
 import {
 	PANEL_REVEAL_DURATION,
@@ -15,7 +14,9 @@ import { NewSessionBackground } from "./NewSessionBackground";
 import { NewSessionHero } from "./NewSessionHero";
 import { NewSessionContextBlock } from "./NewSessionContextBlock";
 import type { NewSessionContextBlockModel } from "./useNewSessionContextBlock";
+import { WinterComposerDecor } from "./ornament/WinterComposerDecor";
 import { NewSessionOptionsRow } from "./NewSessionOptionsRow";
+import type { NewSessionSwarmModel } from "./useNewSessionSwarm";
 import type { NewSessionWorktreeModel } from "./worktree/useNewSessionWorktree";
 import { NewSessionWorktreeSelector } from "./worktree/NewSessionWorktreeSelector";
 import { NewSessionProjectSelector } from "./project-selector/NewSessionProjectSelector";
@@ -26,9 +27,6 @@ import { DefaultInputBarConnector } from "../input-bar/DefaultInputBarConnector"
 import type { SendInteractionContext } from "../input-bar/types";
 import { useActiveSessionRuntimeIds } from "@shared/workspace/active-session-runtime";
 import { createActivityWorkspace } from "@shared/workspace/activity-workspace";
-import { TeamComposerConnector } from "../../connectors/team/TeamComposerConnector";
-import type { TeamChatActions, TeamChatViewModel } from "../../connectors/team/teamChatModel";
-import { isTeamTarget, type NewSessionTargetKey } from "./target";
 import type { StartNewSessionGoal } from "../../services/goal-mode-entry";
 
 
@@ -45,8 +43,6 @@ interface NewSessionPageViewProps {
 	commandPanelShift: boolean;
 	cwd: string;
 	greetingTitle: string;
-	/** 选中的智能体/团队身份；null 时 hero 展示问候语。 */
-	heroIdentity: NewSessionHeroIdentity | null;
 	isShort: boolean;
 	mounted: boolean;
 	onAbort: () => Promise<void>;
@@ -59,13 +55,12 @@ interface NewSessionPageViewProps {
 	projectOptions: readonly ProjectOption[];
 	projectSelection: ProjectSelection;
 	projectTakenNames: readonly string[];
-	targetKey: NewSessionTargetKey | null;
-	onSelectTarget: (targetKey: NewSessionTargetKey | null) => void;
-	teamComposer: { readonly model: TeamChatViewModel | null; readonly actions: TeamChatActions | null };
-	/** 插件上下文区：由选中的目标或输入框里提到的能力唤起。 */
+	/** 插件上下文区：由输入框里提到的能力唤起。 */
 	contextBlock: NewSessionContextBlockModel;
 	/** 分支 chip（ADR-0172）；不传时不出现，例如组件测试。 */
 	worktree?: NewSessionWorktreeModel;
+	/** 「团队协作」：这次会话用哪个蜂巢或不用。 */
+	swarm?: NewSessionSwarmModel;
 	subtitle: string;
 }
 
@@ -78,7 +73,6 @@ export function NewSessionPageView({
 	commandPanelShift,
 	cwd,
 	greetingTitle,
-	heroIdentity,
 	isShort,
 	mounted,
 	onAbort,
@@ -91,11 +85,9 @@ export function NewSessionPageView({
 	projectOptions,
 	projectSelection,
 	projectTakenNames,
-	targetKey,
-	onSelectTarget,
 	contextBlock,
-	teamComposer,
 	worktree,
+	swarm,
 	subtitle,
 }: NewSessionPageViewProps): JSX.Element {
 	const activeRuntimeIds = useActiveSessionRuntimeIds();
@@ -109,13 +101,13 @@ export function NewSessionPageView({
 	// hero 淡出、输入栏位移、命令区揭幕三条动画同时跑，共用同一条曲线：各跑各的弹簧时
 	// 长度不一致，掉帧时能明显看出它们互相在「追」。
 	const shiftTransition = reduceMotion ? { duration: 0 } : PANEL_REVEAL_TRANSITION;
-	// 选项行放不下三枚 chip 时，把项目选择器挪到输入框下方。测的是 hero 插槽而非窗口宽度：
+	// 选项行放不下模式、项目与团队协作三枚 chip 时，把项目选择器挪到输入框下方。测的是 hero 插槽而非窗口宽度：
 	// 侧边栏/活动面板展开同样会压窄这一列。未测量（width === null）先按宽版渲染，
 	// 与装饰件相反——这一枚是功能入口，宁可多测一帧位置也不能有一帧点不到。
 	const optionsSlot = useSlotWidth();
 	const stackBelowInput = shouldStackProjectSelector(optionsSlot.width);
-	// 分支 chip 住进输入框工具栏左侧（command 按钮右边）：不再与项目/智能体挤在同一行，
-	// 上面那一行只留模式、项目与智能体三枚，装饰件避让后智能体仍然读得清。
+	// 分支 chip 住进输入框工具栏左侧（command 按钮右边）：不再与项目挤在同一行，
+	// 上面那一行只留模式、项目与团队协作。
 	// 窄到项目选择器都要挪下去时，工具栏同样放不下分支 chip、插件胶囊和模型三样，
 	// 分支 chip 跟项目选择器一起挪到输入框下方并排。
 	const worktreeSelector = worktree?.projectCwd ? (
@@ -170,7 +162,6 @@ export function NewSessionPageView({
 						<NewSessionHero
 							avatarAutoplay={avatarAutoplay}
 							greetingTitle={greetingTitle}
-							identity={heroIdentity}
 							mounted={mounted}
 							subtitle={subtitle}
 						/>
@@ -182,8 +173,7 @@ export function NewSessionPageView({
 							options={projectOptions}
 							selection={projectSelection}
 							takenNames={projectTakenNames}
-							targetKey={targetKey}
-							onSelectTarget={onSelectTarget}
+							swarm={swarm}
 							showProjectSelector={!stackBelowInput}
 						/>
 					</motion.div>
@@ -195,40 +185,22 @@ export function NewSessionPageView({
 						transition={shiftTransition}
 					>
 						{/* Drop target is the input card; cwdOverride enables drop before a session exists. */}
-						{isTeamTarget(targetKey) ? (
-							teamComposer.model && teamComposer.actions ? (
-								<TeamComposerConnector
-									model={teamComposer.model}
-									actions={teamComposer.actions}
-									workSurface={null}
-									onExpandedChange={onCommandPanelExpandedChange}
-								/>
-							) : (
-								<div
-									role="status"
-									aria-busy="true"
-									className="mx-auto flex h-[136px] w-full max-w-2xl items-center justify-center rounded-xl border border-border bg-card/80 px-4 text-sm text-muted-foreground shadow-sm"
-								>
-									{t("newSession.agentSelector.loading")}
-								</div>
-							)
-						) : (
-							<DefaultInputBarConnector
-								onSend={onSend}
-								onAbort={onAbort}
-								startNewSessionGoal={onStartGoal}
-								toolbarLeading={stackBelowInput ? undefined : worktreeSelector}
-								cwdOverride={cwd}
-								onExpandedChange={onCommandPanelExpandedChange}
-								sendPending={
-									worktree?.progressLabel
-										? { label: worktree.progressLabel }
-										: preparingProject
-											? { label: preparingLabel }
-											: undefined
-								}
-							/>
-						)}
+						<DefaultInputBarConnector
+							onSend={onSend}
+							onAbort={onAbort}
+							startNewSessionGoal={onStartGoal}
+							toolbarLeading={stackBelowInput ? undefined : worktreeSelector}
+							cwdOverride={cwd}
+							cardDecor={WinterComposerDecor}
+							onExpandedChange={onCommandPanelExpandedChange}
+							sendPending={
+								worktree?.progressLabel
+									? { label: worktree.progressLabel }
+									: preparingProject
+										? { label: preparingLabel }
+										: undefined
+							}
+						/>
 						{/* 窄插槽下的项目与分支选择器：跟着输入栏一起位移，横向留白与输入框卡片对齐
 						    （`px-2 sm:px-4` + 内层 `max-w-2xl`），保证它的左缘压在卡片左缘上。 */}
 						{stackBelowInput && (

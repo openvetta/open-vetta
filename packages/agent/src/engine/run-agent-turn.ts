@@ -9,6 +9,11 @@ import {
 } from "@vetta/ai";
 import { validateAgentRunLimits } from "./limits.js";
 import { executeRuntimeToolCalls } from "./tool-executor.js";
+import {
+	AgentOutputLimitExhaustedError,
+	findTruncatedToolCall,
+	MAX_TRUNCATED_TOOL_CALL_CONTINUATIONS,
+} from "./truncated-tool-calls.js";
 import type {
 	AgentCheckpointResult,
 	AgentExecutionEvent,
@@ -27,6 +32,7 @@ interface RunState {
 	recoveryAttempts: number;
 	/** 自最近一次模型调用产出可用结果以来的连续恢复次数；恢复策略据此区分“重试仍失败”与“推进后再次失败”。 */
 	consecutiveRecoveryAttempts: number;
+	consecutiveTruncatedToolCalls: number;
 	lastAssistantMessage?: AgentRunResult["lastAssistantMessage"];
 }
 
@@ -60,6 +66,7 @@ async function executeRun(
 		toolCalls: 0,
 		recoveryAttempts: 0,
 		consecutiveRecoveryAttempts: 0,
+		consecutiveTruncatedToolCalls: 0,
 	};
 	const emit = createEmitter(stream, request.observer);
 	emit({ type: "run_start" });
@@ -158,8 +165,11 @@ async function executeRun(
 			// assistant_message 事件（宿主据此落盘），这里走统一 aborted 终止。
 			if (signal.aborted) throw abortError(signal.reason);
 
-			const toolCalls = state.lastAssistantMessage?.content.filter((block) => block.type === "toolCall") ?? [];
+			const assistantMessage = state.lastAssistantMessage;
+			const toolCalls = assistantMessage?.content.filter((block) => block.type === "toolCall") ?? [];
+			const truncatedCall = assistantMessage ? findTruncatedToolCall(assistantMessage) : undefined;
 			if (toolCalls.length === 0) {
+				state.consecutiveTruncatedToolCalls = 0;
 				const completed = await checkpoint(
 					request,
 					"assistant_result",
@@ -189,14 +199,15 @@ async function executeRun(
 				finish("completed", state, emit);
 				return;
 			}
+			const executableCount = toolCalls.length - (truncatedCall ? 1 : 0);
 			if (
 				request.limits.maxToolCalls !== undefined &&
-				state.toolCalls + toolCalls.length > request.limits.maxToolCalls
+				state.toolCalls + executableCount > request.limits.maxToolCalls
 			) {
 				finish("max_tool_calls", state, emit);
 				return;
 			}
-			state.toolCalls += toolCalls.length;
+			state.toolCalls += executableCount;
 			state.consecutiveRecoveryAttempts = 0;
 			const batch = await interruptible(
 				executeRuntimeToolCalls({
@@ -209,10 +220,18 @@ async function executeRun(
 					emit,
 					takeSteeringMessages: request.takeSteeringMessages,
 					hasPendingSteering: request.hasPendingSteering,
+					truncatedCallId: truncatedCall?.id,
 				}),
 				signal,
 			);
 			state.messages.push(...batch.results);
+			const userInterjected = (batch.steeringMessages?.length ?? 0) > 0;
+			state.consecutiveTruncatedToolCalls =
+				truncatedCall && !userInterjected ? state.consecutiveTruncatedToolCalls + 1 : 0;
+			if (state.consecutiveTruncatedToolCalls > MAX_TRUNCATED_TOOL_CALL_CONTINUATIONS) {
+				finish("failed", state, emit, new AgentOutputLimitExhaustedError(MAX_TRUNCATED_TOOL_CALL_CONTINUATIONS));
+				return;
+			}
 			pendingInput =
 				batch.steeringMessages && batch.steeringMessages.length > 0
 					? { kind: "steering", messages: batch.steeringMessages }

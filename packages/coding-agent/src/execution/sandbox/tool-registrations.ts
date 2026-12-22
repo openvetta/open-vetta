@@ -1,6 +1,9 @@
 import type { RuntimeToolDefinition } from "@vetta/runtime-core/kernel";
 import type { CodingToolRegistration } from "@vetta/runtime-tools";
-import type { CodingAgentSandboxEnvironment } from "../../composition/contracts/session-execution-environment.js";
+import type {
+	CodingAgentSandboxEnvironment,
+	CodingAgentSandboxScope,
+} from "../../composition/contracts/session-execution-environment.js";
 import type { CodingAgentSandboxAuthorizationPort } from "./authorization-contract.js";
 import { createSandboxToolRegistrations, type SandboxRuntimeToolOptions, wrapWorkspaceGuard } from "./tool-utils.js";
 
@@ -10,6 +13,7 @@ export interface CodingAgentSandboxToolsOptions {
 	readonly windowsSandboxHostPath?: string;
 	readonly linuxBubblewrapPath?: string;
 	readonly macosSandboxExecPath?: string;
+	readonly scope?: CodingAgentSandboxScope;
 	readonly getSessionId?: () => string | undefined;
 	readonly environment: CodingAgentSandboxEnvironment;
 }
@@ -28,6 +32,7 @@ export function createCodingAgentSandboxTools(
 		windowsSandboxHostPath: options.windowsSandboxHostPath,
 		linuxBubblewrapPath: options.linuxBubblewrapPath,
 		macosSandboxExecPath: options.macosSandboxExecPath,
+		...(options.scope ? { scope: options.scope } : {}),
 	});
 	if (!toolSet) return undefined;
 	const runtimeOptions: SandboxRuntimeToolOptions = {

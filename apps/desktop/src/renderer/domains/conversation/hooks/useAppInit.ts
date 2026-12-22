@@ -2,23 +2,24 @@ import { useBatchTasks } from "@domains/batch-tasks/hooks/useBatchTasks";
 import { useProjectActions } from "@domains/project/hooks/useProjects";
 import {
 	defaultConversationCwdAtom,
+	defaultExecutionModeAtom,
 	defaultImConversationCwdAtom,
 	knowledgeBaseEnabledAtom,
 	knowledgeProcessingCwdAtom,
 	persistDefaultConversationCwd,
-	sessionExecutionModeAtom,
 	setLinkOpenTargetAtom,
 	workspacePathAtom,
 } from "@shared/store/atoms";
 import { modelCatalog } from "@shared/store/model-catalog";
 import { useSetAtom } from "jotai";
 import { useEffect } from "react";
+import { DESKTOP_DEFAULT_EXECUTION_MODE } from "@/shared/execution-mode-defaults";
 
 export function useAppInit(): void {
 	const setWorkspacePath = useSetAtom(workspacePathAtom);
 	const setDefaultConversationCwd = useSetAtom(defaultConversationCwdAtom);
 	const setDefaultImConversationCwd = useSetAtom(defaultImConversationCwdAtom);
-	const setSessionExecutionMode = useSetAtom(sessionExecutionModeAtom);
+	const setDefaultExecutionMode = useSetAtom(defaultExecutionModeAtom);
 	const setKnowledgeBaseEnabled = useSetAtom(knowledgeBaseEnabledAtom);
 	const setKnowledgeProcessingCwd = useSetAtom(knowledgeProcessingCwdAtom);
 	const setLinkOpenTarget = useSetAtom(setLinkOpenTargetAtom);
@@ -39,9 +40,7 @@ export function useAppInit(): void {
 			if (config.defaultImConversationCwd) {
 				setDefaultImConversationCwd(config.defaultImConversationCwd);
 			}
-			const executionMode = config.defaultExecutionMode ?? "full-access";
-			setSessionExecutionMode(executionMode);
-			localStorage.setItem("vetta-session-execution-mode", executionMode);
+			setDefaultExecutionMode(config.defaultExecutionMode ?? DESKTOP_DEFAULT_EXECUTION_MODE);
 			setKnowledgeBaseEnabled(config.knowledgeBase?.enabled === true);
 			setLinkOpenTarget(config.linkOpenTarget === "system" ? "system" : "builtin");
 			if (config.knowledgeProcessingCwd) {
@@ -59,7 +58,7 @@ export function useAppInit(): void {
 	}, [
 		setWorkspacePath,
 		setDefaultConversationCwd,
-		setSessionExecutionMode,
+		setDefaultExecutionMode,
 		refreshProjects,
 		refreshBatchProjects,
 		setDefaultImConversationCwd,

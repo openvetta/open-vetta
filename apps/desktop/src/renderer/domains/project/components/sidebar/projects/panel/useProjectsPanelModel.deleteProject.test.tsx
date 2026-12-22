@@ -44,9 +44,6 @@ vi.mock("../../../../hooks/useProjects", () => ({
 	}),
 }));
 
-vi.mock("../../../../hooks/useTeamSidebarConversations", () => ({
-	useTeamSidebarConversations: () => ({ conversations: [], loading: false }),
-}));
 
 const { useProjectsPanelModel } = await import("./useProjectsPanelModel.js");
 

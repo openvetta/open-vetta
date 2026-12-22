@@ -327,4 +327,26 @@
     <string name="work_unpaired_scan">扫码连接</string>
     <string name="work_unpaired_title">还没有连接电脑</string>
     <string name="work_untitled">未命名对话</string>
+    <string name="swarm_title">蜂群</string>
+    <string name="swarm_stop">停止</string>
+    <string name="swarm_more">+%1$d</string>
+    <string name="swarm_retired_header">已退役 %1$d</string>
+    <string name="swarm_state_working">工作中</string>
+    <string name="swarm_state_waiting">等待中</string>
+    <string name="swarm_state_idle">空闲</string>
+    <string name="swarm_state_queued">排队中</string>
+    <string name="swarm_state_blocked">受阻</string>
+    <string name="swarm_state_retired">已退役</string>
+    <string name="swarm_state_paused">已暂停</string>
+    <string name="swarm_detail_retry">重试 %1$d/%2$d</string>
+    <string name="swarm_detail_waiting">%1$s · %2$d 分</string>
+    <string name="swarm_detail_waiting_browser">浏览器 · %1$d 分</string>
+    <string name="swarm_detail_conflict">同步冲突 · %1$d 个文件</string>
+    <string name="swarm_detail_request_failed">请求失败</string>
+    <string name="swarm_summary_busy">%1$d 个在忙</string>
+    <string name="swarm_summary_blocked">%1$d 个受阻</string>
+    <string name="swarm_summary_workers">%1$d 个工蜂</string>
+    <string name="swarm_summary_paused">已暂停 · %1$d 个工蜂 · 改动都还在</string>
+    <string name="swarm_notice_ending">未落地的改动需要你来决定，请到电脑上处理</string>
+    <string name="swarm_notice_restart">应用重启后蜂群已暂停，请到电脑上选择继续或结束</string>
 </resources>

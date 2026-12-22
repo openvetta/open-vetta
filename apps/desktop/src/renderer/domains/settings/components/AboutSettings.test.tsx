@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import settings from "@/shared/i18n/locales/zh/settings.json";
+import { LAUNCH_TIPS_REPLAY_EVENT } from "@domains/launch-tips";
 import { updaterStateAtom } from "@shared/store/updater-atoms";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { createInstance } from "i18next";
@@ -13,11 +14,11 @@ afterEach(() => {
 	vi.unstubAllGlobals();
 });
 
-async function renderAbout() {
+async function renderAbout(version = "0.6.49") {
 	const i18n = createInstance();
 	await i18n.init({ lng: "zh", resources: { zh: { settings } } });
 	const store = createStore();
-	store.set(updaterStateAtom, { currentVersion: "0.6.49", phase: "idle" });
+	store.set(updaterStateAtom, { currentVersion: version, phase: "idle" });
 	const openExternal = vi.fn();
 	vi.stubGlobal("vetta", {
 		appIcon: { get: async () => "default", onChanged: () => () => {} },
@@ -39,6 +40,18 @@ describe("AboutSettings", () => {
 		expect(screen.getByText("版本 0.6.49")).toBeTruthy();
 		expect(screen.getByRole("button", { name: settings.updaterViewCurrent })).toBeTruthy();
 		expect(screen.getByTestId("updater-check")).toBeTruthy();
+	});
+
+	it("当前版本有启动提示时可以在关于页重播", async () => {
+		let replayRequests = 0;
+		const listener = () => {
+			replayRequests += 1;
+		};
+		window.addEventListener(LAUNCH_TIPS_REPLAY_EVENT, listener);
+		await renderAbout("0.6.63");
+		fireEvent.click(screen.getByRole("button", { name: settings.aboutLaunchTipsReplay }));
+		window.removeEventListener(LAUNCH_TIPS_REPLAY_EVENT, listener);
+		expect(replayRequests).toBe(1);
 	});
 
 	it("链接按官网、GitHub、贡献者、Discord、X、邮箱排列，各自打开对应地址", async () => {

@@ -18,7 +18,7 @@ React 组件拿不到 `ctx`。组件里需要的 `ctx.ui.*` 方法，在 `activa
 | `copyImage(dataUrl)` | 把 `data:image/...;base64,` 图片写入系统剪贴板，不依赖 `ClipboardItem` | 无 |
 | `getSidebarState()`、`onSidebarStateChanged(listener)` | 读取与订阅左侧侧边栏形态 `{ collapsed, narrow, visible }`，回调按值去重 | 无 |
 | `createQrCode(text)` | 把一段文本渲染成跟随宿主主题的 PNG data URL | 无 |
-| `isSessionInView(sessionId)` | 会话此刻是否在用户眼前，团队会话里任一成员显示都算。`^2.14.0`，旧宿主上不存在 | 无 |
+| `isSessionInView(sessionId)` | 会话此刻是否在用户眼前。`^2.14.0`，旧宿主上不存在 | 无 |
 | `openExternal(url)` | 用系统默认浏览器打开 `http` / `https` 链接，不是内置浏览器面板 | `shell.openExternal` |
 
 `previewFile` 的条目可以写本地绝对 `path` 或 `url`；`name` 要带扩展名，因为预览器按扩展名而不是 `mimeType` 选择渲染器。

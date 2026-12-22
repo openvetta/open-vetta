@@ -68,6 +68,7 @@ export function useAbilitiesModel(options: UseAbilitiesModelOptions = {}): Abili
 			mcpSetupStatus: data.mcpSetupStatus,
 			skillManifest: data.skillManifest,
 			localSkills: data.localSkills,
+			swarmSkillColors: data.swarmSkillColors,
 			plugins: data.plugins,
 			mcpConfig: mcp.config,
 			oauthAuthByName: mcp.oauthAuthByName,
@@ -80,6 +81,7 @@ export function useAbilitiesModel(options: UseAbilitiesModelOptions = {}): Abili
 			data.mcpSetupStatus,
 			data.plugins,
 			data.skillManifest,
+			data.swarmSkillColors,
 			mcp.config,
 			mcp.oauthAuthByName,
 		],
@@ -235,6 +237,7 @@ export function useAbilitiesModel(options: UseAbilitiesModelOptions = {}): Abili
 		installBundleMembers: actions.installBundleMembers,
 		uninstall: actions.uninstall,
 		toggle: actions.toggle,
+		makeSwarmSkill: actions.makeSwarmSkill,
 		setup: (item) => {
 			// 安装后步骤（扫码登录等）不在客户端完成，只能把做法讲清楚。
 			if (item.postInstallSetup) {

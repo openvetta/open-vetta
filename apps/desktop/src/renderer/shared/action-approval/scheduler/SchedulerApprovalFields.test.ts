@@ -14,28 +14,13 @@ function draftWith(patch: Partial<AutomationDraft>): AutomationDraft {
 }
 
 describe("scheduler approval payload", () => {
-	it.each(["create", "update"] as const)(
-		"omits host-only agent and Claw fields for %s when an agent is selected",
-		(operation) => {
-			const payload = toSchedulerApprovalJsonData(
-				draftWith({ agentProfileId: "agent-7", notifyClaw: true }),
-				operation,
-			);
+	it.each(["create", "update"] as const)("omits the host-only Claw field for %s", (operation) => {
+		const payload = toSchedulerApprovalJsonData(draftWith({ notifyClaw: true }), operation);
 
-			expect(payload).not.toHaveProperty("agentProfileId");
-			expect(payload).not.toHaveProperty("notifyClaw");
-			expect(payload).toMatchObject({ name: "Daily", prompt: "Summarize" });
-		},
-	);
-
-	it.each(["create", "update"] as const)(
-		"omits agentProfileId for %s when the draft has no selected agent",
-		(operation) => {
-			const payload = toSchedulerApprovalJsonData(draftWith({ agentProfileId: null }), operation);
-
-			expect(payload).not.toHaveProperty("agentProfileId");
-		},
-	);
+		expect(payload).not.toHaveProperty("notifyClaw");
+		expect(payload).not.toHaveProperty("agentProfileId");
+		expect(payload).toMatchObject({ name: "Daily", prompt: "Summarize" });
+	});
 
 	it("keeps precheck in create payloads and clears it with null in update payloads", () => {
 		const withPrecheck = draftWith({

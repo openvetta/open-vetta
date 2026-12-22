@@ -1,4 +1,20 @@
 {
+	"sandboxUnavailable": {
+		"title": "Sandbox unavailable — session not created",
+		"body": "The {{platform}} sandbox could not start on this computer ({{reason}}). Install the missing component, or run only this session with full access.",
+		"installGuide": "Installation guide",
+		"useFullAccessOnce": "Use full access for this session",
+		"openSettings": "Open settings"
+	},
+	"sandboxReason": {
+		"binary_not_found": "bubblewrap was not found",
+		"userns_unavailable": "unprivileged user namespaces are disabled",
+		"binary_not_executable": "sandbox helper is not executable",
+		"probe_command_failed": "sandbox probe command failed",
+		"unsupported_platform": "sandbox is not supported on this platform",
+		"backend_error": "sandbox backend failed to initialize",
+		"unknown_error": "unknown sandbox error"
+	},
 	"annotations": {
 		"title": "Q&A notes",
 		"ask": "Ask AI",
@@ -64,7 +80,6 @@
 			"backgroundTasks": "Background tasks",
 			"debug": "Debug",
 			"knowledgeHistory": "Processing history",
-			"workflow": "Workflows",
 			"plan": "Plan",
 			"ports": "Port forwarding"
 		},
@@ -232,19 +247,6 @@
 		},
 		"htmlPreview": {
 			"title": "HTML preview"
-		},
-		"workflow": {
-			"empty": "No workflows",
-			"noTranscript": "No messages from this workflow yet",
-			"stop": "Stop",
-			"statusQueued": "Queued",
-			"statusPending": "Starting",
-			"statusRunning": "Running",
-			"statusCompleted": "Completed",
-			"statusFailed": "Failed",
-			"statusInterrupted": "Interrupted",
-			"processingTitle": "{{count}} workflow(s) in progress",
-			"doneTitle": "All workflows finished"
 		},
 		"plan": {
 			"headline": "Current plan"
@@ -471,6 +473,7 @@
 	"capability": {
 		"network": "Network",
 		"read": "Read",
+		"unsandboxed": "Unsandboxed",
 		"write": "Write"
 	},
 	"chatExport": {
@@ -591,6 +594,7 @@
 		"oldTextEmpty": "Empty match text"
 	},
 	"executionModeSelector": {
+		"defaultBadge": "Default",
 		"fullAccess": {
 			"label": "Full access",
 			"title": "Allow full access to the current system"
@@ -600,7 +604,11 @@
 			"title": "Allow restricted access within the workspace only"
 		},
 		"sandboxUnavailable": "{{platform}} sandbox unavailable: {{reason}}",
-		"sandboxUnavailableRemote": "Sandbox is not available for remote projects: it only constrains processes on this computer, and a remote project's commands run on the remote host"
+		"sandboxUnavailableRemote": "Sandbox is not available for remote projects: it only constrains processes on this computer, and a remote project's commands run on the remote host",
+		"setDefault": {
+			"label": "Make “{{mode}}” the default",
+			"title": "New sessions will start in this mode"
+		}
 	},
 	"export": {
 		"shareNavDescription": "shared a session",
@@ -1007,7 +1015,6 @@
 		"greetingTitle": "Hi, {{nickname}}",
 		"subtitle": "Just say the word and I'm on it.",
 		"defaultContext": "General conversation",
-		"teamNewWorkspaceContext": "New workspace",
 		"projectContext": "Project · {{name}}",
 		"mario": {
 			"hit": "Bump out the mushroom",
@@ -1028,22 +1035,17 @@
 			"close": "Close",
 			"description": "Pick the project folder this session works in. If it isn't listed, create a new project or open a folder from your computer."
 		},
-		"agentSelector": {
-			"clear": "No agent",
-			"searchPlaceholder": "Search teams and agents",
-			"empty": "No matching teams or agents",
-			"loading": "Loading…",
-			"error": "Failed to load the list",
-			"invalid": "This team is no longer available. Choose another team.",
-			"agentInvalid": "This agent is no longer available. Choose another one.",
-			"retry": "Retry",
-			"memberCount": "{{count}} members",
-			"groupTeams": "Teams",
-			"groupAgents": "Agents",
-			"pick": "Switch agent",
-			"pickTitle": "Pick a team or a single agent for this task",
-			"switchTitle": "Switch the team or agent for this session",
-			"close": "Close"
+		"swarmSelector": {
+			"trigger": "Teamwork",
+			"triggerTitle": "Whether this session works as a swarm",
+			"description": "Pick a swarm and its queen splits the task among several workers. If you don't choose, Vetta decides by the task.",
+			"clear": "Let Vetta decide",
+			"searchPlaceholder": "Search swarms",
+			"empty": "No matching swarm",
+			"create": "New swarm",
+			"close": "Close",
+			"off": "No swarm",
+			"offDescription": "This session won't send out workers"
 		},
 		"worktree": {
 			"triggerTitle": "Choose the branch and directory this session runs in",
@@ -1202,10 +1204,28 @@
 		"title": "Vetta needs your choice"
 	},
 	"sandboxGrantsBadge": {
+		"close": "Close",
+		"firstTarget": "First triggered by",
+		"grantedAt": "Granted at",
 		"revoke": "Revoke",
 		"revokeAll": "Revoke all",
+		"scope": "Scope",
+		"stageDescription": "This grant stays active for the rest of the session. Once revoked, matching operations ask again.",
 		"title": "Sandbox grants for this session",
 		"tooltip": "Sandbox grants for this session"
+	},
+	"sandboxPermission": {
+		"command": "Command: {{command}}",
+		"directory": "Directory: {{cwd}}",
+		"fromSubagent": "Requested by subagent “{{taskName}}”",
+		"fromSwarmWorker": "Requested by worker @{{taskName}}",
+		"networkGrantScope": "All commands in this session",
+		"networkScope": "Only network access is opened; file restrictions stay. “Don't ask again this session” lets later commands in this session use the network.",
+		"networkTitle": "Let this command use the network?",
+		"reason": "Reason: {{justification}}",
+		"unsandboxedOnceScope": "The command runs outside the sandbox and can reach all files, the network and the keychain. It chains several programs or substitutions, so it can only be allowed once.",
+		"unsandboxedProgramScope": "The command runs outside the sandbox and can reach all files, the network and the keychain. “Don't ask again this session” only covers later commands that run {{program}}.",
+		"unsandboxedTitle": "Run this command outside the sandbox?"
 	},
 	"sendButton": {
 		"sendMessage": "Send message",
@@ -1306,6 +1326,17 @@
 			"loading": "Loading tools…",
 			"loadFailed": "Couldn't load tools: {{message}}",
 			"noTools": "This MCP has no tools"
+		},
+		"swarm": {
+			"title": "Swarm collaboration",
+			"entryCount": "{{count}} available",
+			"backHint": "Esc to go back",
+			"blockedTitle": "/{{name}} can't run here",
+			"unavailable": {
+				"scenario": "Only in desktop chats and project sessions",
+				"switchedOff": "Swarm is turned off in Settings",
+				"session": "This session was created without swarm; start a new one to use it"
+			}
 		}
 	},
 	"suggestionBubbles": {
@@ -1321,6 +1352,11 @@
 		"title": "Thinking"
 	},
 	"toolCall": {
+		"phase": {
+			"preparingCopies": "Preparing the workers' working copies",
+			"commandQueued": "Waiting for another worker's tests or build",
+			"commandRunning": "Running"
+		},
 		"error": "Error",
 		"meta": "meta",
 		"metaLabel": "Local metadata, UI only, not sent to the model",
@@ -1340,7 +1376,6 @@
 			"codemode": "Run script",
 			"current_time": "Current time",
 			"dir_tree": "Directory tree",
-			"dispatch_workflows": "Dispatch workflows",
 			"easy_use_vettaApp": "Use app",
 			"edit": "Edit",
 			"find": "Find files",

@@ -1,9 +1,5 @@
 import type { SubagentSnapshot } from "@vetta/runtime-subagents";
-import type {
-	CodingAgentSubagentSnapshot,
-	CodingAgentSubagentTodoProgress,
-	CodingAgentWorkflowDispatchRequest,
-} from "../../runtime-contracts/index.js";
+import type { CodingAgentSubagentSnapshot, CodingAgentSubagentTodoProgress } from "../../runtime-contracts/index.js";
 
 /**
  * Todo 子代理投影的唯一状态所有者。
@@ -13,33 +9,6 @@ import type {
  */
 export class CodingAgentSubagentTodoProjection {
 	private readonly progressByTaskName = new Map<string, CodingAgentSubagentTodoProgress>();
-	private readonly initialItemsByTaskName = new Map<string, readonly string[]>();
-
-	seed(requests: readonly CodingAgentWorkflowDispatchRequest[]): CodingAgentSubagentTodoProjectionSeed {
-		const previous = requests.map(({ taskName }) => ({
-			taskName,
-			initialItems: this.initialItemsByTaskName.get(taskName),
-			progress: this.progressByTaskName.get(taskName),
-		}));
-		for (const request of requests) {
-			const items = [...request.todos];
-			this.initialItemsByTaskName.set(request.taskName, items);
-			this.progressByTaskName.set(request.taskName, { done: 0, total: items.length });
-		}
-		return { previous };
-	}
-
-	rollback(seed: CodingAgentSubagentTodoProjectionSeed): void {
-		for (const entry of seed.previous) {
-			restoreMapEntry(this.initialItemsByTaskName, entry.taskName, entry.initialItems);
-			restoreMapEntry(this.progressByTaskName, entry.taskName, entry.progress);
-		}
-	}
-
-	readInitialItems(taskName: string): readonly string[] | undefined {
-		const items = this.initialItemsByTaskName.get(taskName);
-		return items ? [...items] : undefined;
-	}
 
 	restore(snapshot: CodingAgentSubagentSnapshot): void {
 		if (snapshot.todoProgress) {
@@ -59,9 +28,14 @@ export class CodingAgentSubagentTodoProjection {
 	}
 
 	project(snapshot: SubagentSnapshot): CodingAgentSubagentSnapshot {
+		const { status } = snapshot;
+		if (status === "standby") {
+			throw new Error(`Subagent "${snapshot.taskName}" is on standby, which ordinary subagents never enter`);
+		}
 		const todoProgress = this.progressByTaskName.get(snapshot.taskName);
 		return {
 			...snapshot,
+			status,
 			usage: { ...snapshot.usage },
 			...(todoProgress ? { todoProgress: { ...todoProgress } } : {}),
 		};
@@ -76,23 +50,7 @@ export class CodingAgentSubagentTodoProjection {
 		for (const taskName of this.progressByTaskName.keys()) {
 			if (!retained.has(taskName)) this.progressByTaskName.delete(taskName);
 		}
-		for (const taskName of this.initialItemsByTaskName.keys()) {
-			if (!retained.has(taskName)) this.initialItemsByTaskName.delete(taskName);
-		}
 	}
-}
-
-export interface CodingAgentSubagentTodoProjectionSeed {
-	readonly previous: readonly {
-		readonly taskName: string;
-		readonly initialItems: readonly string[] | undefined;
-		readonly progress: CodingAgentSubagentTodoProgress | undefined;
-	}[];
-}
-
-function restoreMapEntry<T>(target: Map<string, T>, key: string, value: T | undefined): void {
-	if (value === undefined) target.delete(key);
-	else target.set(key, value);
 }
 
 export function toSubagentSnapshot(snapshot: CodingAgentSubagentSnapshot): SubagentSnapshot {

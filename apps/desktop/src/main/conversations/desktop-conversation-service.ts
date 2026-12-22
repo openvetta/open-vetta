@@ -1,7 +1,7 @@
 import { stat } from "node:fs/promises";
 import { extname, isAbsolute, resolve } from "node:path";
-import type { AgentTeamDocument } from "@vetta/agent-team";
 import { codingAgentSessionShardPath } from "@vetta/coding-agent/bootstrap";
+import { CodingAgentSandboxUnavailableError } from "@vetta/coding-agent/host-services";
 import {
 	CODING_AGENT_BRANCH_NAME_GENERATE,
 	CODING_AGENT_SESSION_TITLE_GENERATE,
@@ -20,30 +20,24 @@ import {
 import { resolveProjectExecutionMode, sanitizeRuntimeErrorMessage } from "@vetta/runtime-desktop";
 import { isSshProjectUri, normalizeProjectCwd } from "@vetta/ssh-transport";
 import { type DesktopSessionHistoryInfo, UNAVAILABLE_RUNTIME_SESSION_ACCESS } from "../../shared/session-access.js";
-import { agentTeamStore } from "../agent-teams/agent-team-store.js";
-import { ensureLegacyAgentTeamOwnershipCatalog } from "../agent-teams/team-ownership-backfill.js";
+import { whenLegacyAgentDataRetired } from "../agent-team-retirement/agent-team-retirement-startup.js";
 import { monitorRuntimeSession } from "../app-monitor/app-monitor-service.js";
 import { allowProjectRoot, readDesktopConfig } from "../ipc/fs.js";
 import { getAppLogger } from "../logger.js";
 import { getSharedRuntime } from "../runtime.js";
-import { assertSandboxAvailableForMode } from "../sandbox/capability.js";
+import { assertSandboxAvailableForMode, SandboxUnavailableError } from "../sandbox/capability.js";
 import { nameWorktreeBranchFromPrompt } from "../worktrees/worktree-service.js";
 import { worktreeSessionCwdsOf } from "../worktrees/worktree-state.js";
 import { emitConversationListChanged } from "./conversation-list-events.js";
-import {
-	type ConversationOwnershipCatalogPort,
-	conversationOwnershipCatalog,
-} from "./conversation-ownership-catalog.js";
 import {
 	type DesktopCodingAgentSessionConfig,
 	type DesktopConversationSource,
 	type DesktopSessionKind,
 	resolveDesktopSessionConfig,
 } from "./resolve-session-config.js";
-import { readSessionAgentBinding, recordSessionAgentBinding } from "./session-agent-binding-store.js";
 import { recordSessionAgentMode } from "./session-agent-mode-store.js";
-import { type ResolvedSessionAgentProfile, resolveSessionAgentProfile } from "./session-agent-profile.js";
 import { DesktopSessionCreationTrace } from "./session-creation-trace.js";
+import { resolveSessionDefaultExecutionMode } from "./session-default-execution-mode.js";
 import {
 	isConversationCwd,
 	readDesktopSessionHeader,
@@ -51,6 +45,7 @@ import {
 	resolveSessionDirForCwd,
 	resolveSessionListCwd,
 } from "./session-paths.js";
+import { recordSessionSwarm } from "./session-swarm-store.js";
 
 const log = getAppLogger("conversation-service");
 
@@ -63,8 +58,7 @@ export type DesktopConversationErrorCode =
 	| "TURN_TIMEOUT"
 	| "TURN_ABORTED"
 	| "TURN_FAILED"
-	/** 新建会话时指定的 Agent 已不存在（列表过期或并发删除）；恢复既有会话不会报这个，见 createSession。 */
-	| "AGENT_PROFILE_UNAVAILABLE";
+	| "SANDBOX_UNAVAILABLE";
 
 export class DesktopConversationError extends Error {
 	constructor(
@@ -83,8 +77,6 @@ export interface DesktopConversationSession {
 	cwd: string;
 	listCwd: string;
 	source: DesktopConversationSource;
-	/** 生效的 Agent 绑定；渲染层据此展示回合头像与昵称。降级或未绑定时缺省。 */
-	agentProfileId?: string;
 }
 
 export interface DesktopConversationTurnResult {
@@ -146,43 +138,9 @@ export class DesktopConversationService {
 
 	constructor(
 		private readonly runtime: RuntimeHost,
-		private readonly ownershipCatalog?: Pick<ConversationOwnershipCatalogPort, "filterUserSessions"> &
-			Partial<Pick<ConversationOwnershipCatalogPort, "getOwner">>,
-		private readonly ensureOwnershipReady?: () => Promise<void>,
-		/** Agent 目录读取口，仅为单测可注入而外露；缺省走主进程共享的 agentTeamStore。 */
-		private readonly readAgentTeamDocument: () => Promise<AgentTeamDocument> = () => agentTeamStore.read(),
+		/** 等升级迁移把团队成员记录移走、团队会话搬好（ADR-0184）；缺省不等。 */
+		private readonly whenReady: () => Promise<void> = async () => {},
 	) {}
-
-	/**
-	 * 解析本次会话生效的 Agent 绑定。
-	 * - 新建：取渲染层传入的 agentProfileId；Agent 已被删则报错要求重选。
-	 * - 恢复：取会话目录旁挂的记录；Agent 已被删则**降级为普通对话**而不是报错，
-	 *   否则绑定过已删 Agent 的历史会话将永远打不开，用户连记录都读不到。
-	 */
-	private async resolveBoundAgentProfile(
-		config: DesktopCodingAgentSessionConfig | undefined,
-	): Promise<ResolvedSessionAgentProfile | undefined> {
-		const isResume = Boolean(config?.sessionPath);
-		const agentProfileId =
-			config?.agentProfileId ??
-			(config?.sessionPath ? await readSessionAgentBinding(config.sessionPath) : undefined);
-		if (!agentProfileId) return undefined;
-		const resolved = await resolveSessionAgentProfile({
-			agentProfileId,
-			readDocument: this.readAgentTeamDocument,
-		});
-		if (resolved) return resolved;
-		if (!isResume) {
-			throw new DesktopConversationError("AGENT_PROFILE_UNAVAILABLE", "The selected Agent is no longer available.", {
-				agentProfileId,
-			});
-		}
-		log.warn("bound agent profile is gone; falling back to a plain conversation", {
-			agentProfileId,
-			sessionPath: config?.sessionPath,
-		});
-		return undefined;
-	}
 
 	subscribe(sessionId: string, handler: (event: SessionEvent) => void): () => void {
 		return this.runtime.subscribe(sessionId, handler);
@@ -196,45 +154,44 @@ export class DesktopConversationService {
 	): Promise<DesktopConversationSession> {
 		const trace = new DesktopSessionCreationTrace(log, traceContext?.interactionId);
 		try {
-			if (config?.sessionPath && isAbsolute(config.sessionPath)) {
-				const absolutePath = resolve(config.sessionPath);
-				await this.ensureOwnershipReady?.();
-				const owner = await this.ownershipCatalog?.getOwner?.(absolutePath);
-				if (owner) {
-					throw new DesktopConversationError("INVALID_SESSION_PATH", "Session is managed by Agent Team.", {
-						sessionPath: absolutePath,
-						teamId: owner.teamId,
-						teamSessionId: owner.teamSessionId,
-					});
-				}
-			}
+			// 迁移会把团队会话搬进对话区，指定路径的会话要等它搬完再开。
+			if (config?.sessionPath && isAbsolute(config.sessionPath)) await this.whenReady();
 			// 远程项目没有沙箱可言，先把模式定下来：否则默认开着沙箱的用户会在这里被
 			// 「本机沙箱不可用」挡住，或者带着一套不存在的沙箱工具集进入会话。
 			const executionMode = resolveProjectExecutionMode(config?.cwd, config?.executionMode);
 			if (config && executionMode !== config.executionMode) config = { ...config, executionMode };
-			await trace.measure("sandbox-check", () =>
-				assertSandboxAvailableForMode(config?.executionMode, async () => {
-					const desktopConfig = await readDesktopConfig();
-					return desktopConfig.defaultExecutionMode;
-				}),
-			);
-			// 绑定的 Agent：新建取渲染层传入的身份，恢复取会话目录旁挂的记录。
-			// 能力白名单在这里由主进程查表折算，渲染层始终只经手身份。
-			const agentProfile = await trace.measure("resolve-agent-profile", () => this.resolveBoundAgentProfile(config));
+			try {
+				await trace.measure("sandbox-check", () =>
+					assertSandboxAvailableForMode(config?.executionMode, async () =>
+						resolveSessionDefaultExecutionMode(await readDesktopConfig(), config?.sessionPath),
+					),
+				);
+			} catch (error) {
+				if (error instanceof SandboxUnavailableError) {
+					throw new DesktopConversationError("SANDBOX_UNAVAILABLE", error.message, {
+						platform: error.capability.platform,
+						reason: error.capability.reason ?? "unknown_error",
+						backend: error.capability.backend,
+					});
+				}
+				throw error;
+			}
 			const resolvedConfig = await trace.measure("resolve-config", () =>
-				resolveDesktopSessionConfig(
-					agentProfile
-						? {
-								...config,
-								agentConfiguration: agentProfile.agentConfiguration,
-								systemPromptVolatileAddon: agentProfile.systemPromptVolatileAddon,
-							}
-						: config,
-					kind,
-					source,
-				),
+				resolveDesktopSessionConfig({ ...config, offerSwarm: source === "interactive" }, kind, source),
 			);
-			const result = await trace.measure("runtime-create", () => this.runtime.createSession(resolvedConfig.config));
+			let result: { sessionId: string };
+			try {
+				result = await trace.measure("runtime-create", () => this.runtime.createSession(resolvedConfig.config));
+			} catch (error) {
+				if (error instanceof CodingAgentSandboxUnavailableError) {
+					throw new DesktopConversationError("SANDBOX_UNAVAILABLE", error.message, {
+						platform: error.platform,
+						reason: error.reason,
+						backend: null,
+					});
+				}
+				throw error;
+			}
 			const sessionPath = this.runtime.getSessionPath(result.sessionId);
 			if (!sessionPath) {
 				throw new DesktopConversationError("TURN_FAILED", "Runtime did not expose the created session path.");
@@ -242,12 +199,8 @@ export class DesktopConversationService {
 			// 工作模式在这里固化：新会话写入当前默认值，历史会话补写回落值。
 			// 已有记录不覆盖，所以之后改默认值不会改写任何已存在会话。
 			await trace.measure("record-agent-mode", () => recordSessionAgentMode(sessionPath, resolvedConfig.agentMode));
-			// Agent 归属同样只固化一次：会话属于哪个 Agent 是会话身份，中途不可改。
-			if (agentProfile) {
-				await trace.measure("record-agent-binding", () =>
-					recordSessionAgentBinding(sessionPath, agentProfile.agentProfileId),
-				);
-			}
+			// 蜂群开关同样在创建时固化，之后改开关只影响新会话。
+			if (resolvedConfig.swarm) await trace.measure("record-swarm", () => recordSessionSwarm(sessionPath));
 			monitorRuntimeSession(this.runtime, result.sessionId, source === "automation" ? "automation" : "interactive");
 			log.info("session created", {
 				sessionId: result.sessionId,
@@ -264,7 +217,6 @@ export class DesktopConversationService {
 				cwd: resolvedConfig.cwd,
 				listCwd: resolveSessionListCwd(config?.cwd ?? resolvedConfig.cwd),
 				source,
-				...(agentProfile ? { agentProfileId: agentProfile.agentProfileId } : {}),
 			};
 			trace.complete({ sessionId: result.sessionId, kind, source });
 			return session;
@@ -295,15 +247,7 @@ export class DesktopConversationService {
 			throw new DesktopConversationError("INVALID_SESSION_PATH", "sessionPath must be an absolute .jsonl path.");
 		}
 		const absolutePath = resolve(sessionPath);
-		await this.ensureOwnershipReady?.();
-		const owner = await this.ownershipCatalog?.getOwner?.(absolutePath);
-		if (owner) {
-			throw new DesktopConversationError("INVALID_SESSION_PATH", "Session is managed by Agent Team.", {
-				sessionPath: absolutePath,
-				teamId: owner.teamId,
-				teamSessionId: owner.teamSessionId,
-			});
-		}
+		await this.whenReady();
 		try {
 			const file = await stat(absolutePath);
 			if (!file.isFile()) {
@@ -403,11 +347,8 @@ export class DesktopConversationService {
 		}
 		const absoluteCwd = normalizeProjectCwd(cwd, resolve);
 		allowProjectRoot(absoluteCwd);
-		await this.ensureOwnershipReady?.();
-		const catalogSessions = await this.listProjectSessions(absoluteCwd);
-		const sessions = this.ownershipCatalog
-			? await this.ownershipCatalog.filterUserSessions(catalogSessions)
-			: catalogSessions;
+		await this.whenReady();
+		const sessions = await this.listProjectSessions(absoluteCwd);
 		return Promise.all(
 			sessions.map(async (session) => ({
 				...session,
@@ -660,9 +601,7 @@ let sharedService: DesktopConversationService | undefined;
 
 export function getDesktopConversationService(): DesktopConversationService {
 	if (!sharedService) {
-		sharedService = new DesktopConversationService(getSharedRuntime(), conversationOwnershipCatalog, () =>
-			ensureLegacyAgentTeamOwnershipCatalog(),
-		);
+		sharedService = new DesktopConversationService(getSharedRuntime(), whenLegacyAgentDataRetired);
 	}
 	return sharedService;
 }

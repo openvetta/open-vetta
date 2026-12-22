@@ -100,6 +100,7 @@ function executeExactTextMode(
 				await operations.writeFile(absolutePath, edit.content);
 				if (aborted) return;
 				signal.removeEventListener("abort", onAbort);
+				// Both sides derive from real bytes, so the diff shows every byte that changed.
 				const diff = generateDiffString(edit.baseContent, edit.newContent);
 				resolve({
 					content: [

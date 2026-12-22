@@ -68,7 +68,6 @@ export function ProjectsPanel(props: ProjectsPanelProps): JSX.Element {
 			<>
 				<DefaultConversationSection
 					activeSessionPath={model.activeSessionPath}
-					activeTeamSessionId={model.activeTeamSessionId}
 					defaultConversationFilter={model.defaultConversationFilter}
 					headerActions={conversationHeaderActions}
 					listClassName={props.defaultSessionListClassName}
@@ -89,7 +88,6 @@ export function ProjectsPanel(props: ProjectsPanelProps): JSX.Element {
 		model.archivedSessions.length > 0 ? (
 			<ArchivedSessionsSection
 				activeSessionPath={model.activeSessionPath}
-				activeTeamSessionId={model.activeTeamSessionId}
 				entries={model.archivedSessions}
 				onSelectSession={model.actions.selectSession}
 			/>

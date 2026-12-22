@@ -3,7 +3,6 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const loaders = vi.hoisted(() => ({
 	abilities: vi.fn(async () => ({})),
-	agents: vi.fn(async () => ({})),
 	automation: vi.fn(async () => ({})),
 	batch: vi.fn(async () => ({})),
 	knowledge: vi.fn(async () => ({})),
@@ -14,7 +13,6 @@ const loaders = vi.hoisted(() => ({
 
 vi.mock("../route-page-loaders", () => ({
 	loadAbilitiesPage: loaders.abilities,
-	loadAgentCenterPage: loaders.agents,
 	loadAutomationPage: loaders.automation,
 	loadBatchTasksPage: loaders.batch,
 	loadKnowledgeBasePage: loaders.knowledge,
@@ -41,12 +39,12 @@ beforeEach(() => {
 describe("sidebar route code prefetch", () => {
 	it("loads only the selected page module while leaving navigation to the click handler", () => {
 		prefetchNavItem(item({ type: "new-session" }));
-		prefetchNavItem(item({ path: "/agents" }));
+		prefetchNavItem(item({ path: "/automation" }));
 		prefetchNavItem(item({ settingsTab: "general" }));
 		prefetchNavItem(item({ workspaceView: { pluginId: "design", viewId: "gallery" } }));
 
 		expect(loaders.newSession).toHaveBeenCalledOnce();
-		expect(loaders.agents).toHaveBeenCalledOnce();
+		expect(loaders.automation).toHaveBeenCalledOnce();
 		expect(loaders.settings).toHaveBeenCalledOnce();
 		expect(loaders.workspace).toHaveBeenCalledOnce();
 		expect(loaders.abilities).not.toHaveBeenCalled();
@@ -55,6 +53,7 @@ describe("sidebar route code prefetch", () => {
 	it("does not prefetch unknown entries and maps legacy links to their destination", () => {
 		expect(navItemPageLoader(item({ path: "/skills" }))).toBe(loaders.abilities);
 		expect(navItemPageLoader(item({ path: "/plugins" }))).toBe(loaders.abilities);
+		expect(navItemPageLoader(item({ path: "/agents" }))).toBeNull();
 		expect(navItemPageLoader(item({}))).toBeNull();
 	});
 
@@ -70,11 +69,11 @@ describe("sidebar route code prefetch", () => {
 	});
 
 	it("a failed hover remains retryable on the next intent", async () => {
-		loaders.agents.mockRejectedValueOnce(new Error("chunk unavailable"));
-		const agents = item({ path: "/agents" });
-		prefetchNavItem(agents);
+		loaders.automation.mockRejectedValueOnce(new Error("chunk unavailable"));
+		const automation = item({ path: "/automation" });
+		prefetchNavItem(automation);
 		await Promise.resolve();
-		prefetchNavItem(agents);
-		expect(loaders.agents).toHaveBeenCalledTimes(2);
+		prefetchNavItem(automation);
+		expect(loaders.automation).toHaveBeenCalledTimes(2);
 	});
 });

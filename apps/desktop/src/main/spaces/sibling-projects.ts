@@ -24,7 +24,7 @@ export interface SpaceSiblingMirror {
 	readonly spaces: readonly SpaceSiblingSettings[];
 	/** 项目路径 → 空间 id。 */
 	readonly projects: Readonly<Record<string, string>>;
-	/** 独立普通会话的会话文件路径，或独立 Team 的 Team 会话 id → 空间 id。 */
+	/** 独立普通会话的会话文件路径 → 空间 id。 */
 	readonly conversations: Readonly<Record<string, string>>;
 }
 
@@ -50,8 +50,6 @@ export interface SessionPlacement {
 	readonly cwd?: string;
 	/** 会话文件路径。 */
 	readonly sessionPath?: string;
-	/** 会话属于某个 Agent Team 会话时的 Team 会话 id。 */
-	readonly teamSessionId?: string;
 }
 
 const MAIN_SPACE = "main";
@@ -142,8 +140,8 @@ export interface SessionSpace {
 /**
  * 会话所属的自定义空间；主空间、未知空间或无法判断时返回 `undefined`。
  *
- * 判定顺序：远程 cwd 直接排除 → cwd 恰好是某个本机项目（项目会话、固定到项目的 Team）
- * → Team 会话 id → 会话文件路径（独立对话）。项目匹配用精确相等而非「cwd 在项目内」：
+ * 判定顺序：远程 cwd 直接排除 → cwd 恰好是某个本机项目（项目会话）
+ * → 会话文件路径（独立对话）。项目匹配用精确相等而非「cwd 在项目内」：
  * 有人会把主目录登记成项目，包含判定会把所有「对话」会话都错算成它的会话。
  */
 export function resolveSessionSpace(
@@ -160,10 +158,6 @@ export function resolveSessionSpace(
 			const spaceId = projectMembership(mirror, own);
 			return spaceId ? { spaceId, selfProjectPath: own.entry.path } : undefined;
 		}
-	}
-	if (placement.teamSessionId) {
-		const spaceId = membershipOf(mirror.conversations, placement.teamSessionId, (value) => value);
-		if (spaceId) return { spaceId };
 	}
 	if (placement.sessionPath) {
 		const spaceId = membershipOf(mirror.conversations, placement.sessionPath, sessionPathKey);

@@ -49,6 +49,7 @@ export type {
 	CodingAgentSandboxEnvironment,
 	CodingAgentSandboxHostOptions,
 	CodingAgentSandboxHostServices,
+	CodingAgentSandboxScope,
 	CodingAgentSandboxToolSet,
 	CodingAgentSandboxWorkspacePathAccess,
 	CodingAgentSessionExecutionEnvironment,
@@ -61,6 +62,7 @@ export type {
 	CodingAgentSubagentChildRequest,
 	CodingAgentSubagentContextPolicy,
 	CodingAgentSubagentMcpPolicy,
+	CodingAgentSubagentParentExecution,
 	CodingAgentSubagentProfile,
 	CodingAgentSubagentSkillPolicy,
 	CodingAgentSubagentTodoItemsListener,
@@ -70,6 +72,20 @@ export type {
 	CodingAgentSubagentWorkspacePolicy,
 	CodingAgentSubagentWorkspacePort,
 } from "./subagent.js";
+export type {
+	CodingAgentSwarmActivity,
+	CodingAgentSwarmBrowserProfileLeaseRequest,
+	CodingAgentSwarmBrowserProfileWait,
+	CodingAgentSwarmHostPort,
+	CodingAgentSwarmLandResult,
+	CodingAgentSwarmLease,
+	CodingAgentSwarmSyncConflict,
+	CodingAgentSwarmSyncResult,
+	CodingAgentSwarmUndoResult,
+	CodingAgentSwarmWorkerSession,
+	CodingAgentSwarmWorkingCopyPort,
+	CodingAgentSwarmWorkspace,
+} from "./swarm-host.js";
 export type {
 	CodingAgentToolEnvironment,
 	CodingAgentToolEnvironmentContext,

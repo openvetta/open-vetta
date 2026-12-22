@@ -6,6 +6,7 @@ import {
 	contextCompactionEligibilityAtom,
 	contextUsageAtom,
 	conversationFeedAtom,
+	createSubagentsPublisher,
 	goalStateBySessionAtom,
 	isCompactingAtom,
 	isReloadingMcpAtom,
@@ -13,7 +14,6 @@ import {
 	modelImageInputNoticeBySessionAtom,
 	planModeStateBySessionAtom,
 	retryProgressAtom,
-	subagentsBySessionAtom,
 	todoItemsBySessionAtom,
 } from "@shared/store/atoms";
 import {
@@ -23,6 +23,7 @@ import {
 	setQueueForSessionAtom,
 	setQueuePausedAtom,
 } from "@shared/store/message-queue-atoms";
+import { createSwarmPublisher } from "@shared/store/swarm-atoms";
 import { showToast } from "@shared/store/toast-atoms";
 import {
 	isCodingAgentMcpReloadStarted,
@@ -31,11 +32,13 @@ import {
 	readCodingAgentMcpReloadFinished,
 	readCodingAgentPlanModeObservation,
 	readCodingAgentSubagentsObservation,
+	readCodingAgentSwarmPostsObservation,
+	readCodingAgentSwarmViewObservation,
 	readCodingAgentTodoObservation,
 } from "@vetta/coding-agent/session-extensions";
 import type { SessionEvent } from "@vetta/runtime-core";
-import { getDefaultStore, useSetAtom } from "jotai";
-import { type MutableRefObject, useCallback } from "react";
+import { getDefaultStore, useSetAtom, useStore } from "jotai";
+import { type MutableRefObject, useCallback, useMemo } from "react";
 import { toChatErrorDetails, turnStatsCache } from "../services/chat-service";
 import { clearCachedContextComposition, writeCachedContextComposition } from "../services/context-composition-cache";
 import { activeAssistantStartedAt } from "../services/conversation-feed";
@@ -69,11 +72,19 @@ export function useSessionStateEvents({ activeSessionRef, syncDurableHistory }: 
 	const setIsCompacting = useSetAtom(isCompactingAtom);
 	const setIsReloadingMcp = useSetAtom(isReloadingMcpAtom);
 	const setBackgroundTasks = useSetAtom(backgroundTasksBySessionAtom);
-	const setSubagents = useSetAtom(subagentsBySessionAtom);
+	const store = useStore();
+	const publishSubagents = useMemo(() => createSubagentsPublisher(store), [store]);
 	const setActiveToolNames = useSetAtom(activeToolNamesAtom);
 	const setTodoItems = useSetAtom(todoItemsBySessionAtom);
 	const setPlanModeStates = useSetAtom(planModeStateBySessionAtom);
 	const setGoalStates = useSetAtom(goalStateBySessionAtom);
+	const publishSwarm = useMemo(
+		() =>
+			createSwarmPublisher(store, {
+				readBoardPage: (sessionId, query) => window.vetta.session.swarm.readBoardPage(sessionId, query),
+			}),
+		[store],
+	);
 
 	const applyExtensionEvent = useCallback(
 		(runtimeId: string, event: Extract<SessionEvent, { readonly type: "session.extension" }>) => {
@@ -94,7 +105,17 @@ export function useSessionStateEvents({ activeSessionRef, syncDurableHistory }: 
 			}
 			const subagents = readCodingAgentSubagentsObservation(event);
 			if (subagents) {
-				setSubagents((previous) => withSessionEntry(previous, runtimeId, subagents));
+				publishSubagents(runtimeId, subagents);
+				return;
+			}
+			const swarmView = readCodingAgentSwarmViewObservation(event);
+			if (swarmView !== undefined) {
+				publishSwarm(runtimeId, { kind: "view", view: swarmView });
+				return;
+			}
+			const swarmPosts = readCodingAgentSwarmPostsObservation(event);
+			if (swarmPosts) {
+				publishSwarm(runtimeId, { kind: "posts", posts: swarmPosts });
 				return;
 			}
 			const planModeState = readCodingAgentPlanModeObservation(event);
@@ -115,7 +136,15 @@ export function useSessionStateEvents({ activeSessionRef, syncDurableHistory }: 
 			const todoItems = readCodingAgentTodoObservation(event);
 			if (todoItems) setTodoItems((previous) => withSessionEntry(previous, runtimeId, todoItems));
 		},
-		[setBackgroundTasks, setGoalStates, setIsReloadingMcp, setPlanModeStates, setSubagents, setTodoItems],
+		[
+			publishSubagents,
+			publishSwarm,
+			setBackgroundTasks,
+			setGoalStates,
+			setIsReloadingMcp,
+			setPlanModeStates,
+			setTodoItems,
+		],
 	);
 
 	return useCallback(

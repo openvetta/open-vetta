@@ -39,6 +39,7 @@ const ToolCallSchema = Type.Object(
 		name: Type.String(),
 		arguments: Type.Record(Type.String(), Type.Unknown()),
 		thoughtSignature: Type.Optional(Type.String()),
+		proxied: Type.Optional(Type.Literal(true)),
 	},
 	{ additionalProperties: false },
 );

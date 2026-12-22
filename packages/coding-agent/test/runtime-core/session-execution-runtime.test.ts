@@ -6,9 +6,14 @@ import type { AgentSession, ModelCallContributionContext, SessionContextRecord }
 import { createNodeSandboxCodingToolEnvironment, type ForegroundCommandOperations } from "@vetta/runtime-node/coding";
 import type { CodingToolCatalogEntry } from "@vetta/runtime-tools";
 import { describe, expect, it, vi } from "vitest";
+import { parseCodingAgentRuntimeSessionConfiguration } from "../../src/composition/contracts/index.js";
 import { routeReadOnlyToolsThroughExecutionRuntime } from "../../src/composition/tool-surface/runtime-tool-surface.js";
 import type { CodingAgentSandboxAuthorizationPort } from "../../src/execution/sandbox/authorization-contract.js";
-import { CodingAgentSessionExecutionRuntime } from "../../src/execution/session/runtime.js";
+import { CodingAgentSandboxUnavailableError } from "../../src/execution/sandbox/sandbox-unavailable-error.js";
+import {
+	CodingAgentSessionExecutionRuntime,
+	type CodingAgentSessionExecutionRuntimeOptions,
+} from "../../src/execution/session/runtime.js";
 import { createCodingAgentNodeSessionExecutionEnvironment } from "../../src/host/tool-environment/node/node-session-execution-environment.js";
 
 describe("CodingAgentSessionExecutionRuntime", () => {
@@ -50,6 +55,88 @@ describe("CodingAgentSessionExecutionRuntime", () => {
 		);
 		await fixture.runtime.dispose();
 		expect(fixture.environmentDisposeCalls).toBe(1);
+	});
+
+	it("T6 & T7: fails closed with SANDBOX_UNAVAILABLE when sandbox backend is unsupported or throws", async () => {
+		const baseEnv = createCodingAgentNodeSessionExecutionEnvironment({
+			sessionId: "session-fail-closed",
+			cwd: process.cwd(),
+			agentDir: process.cwd(),
+			scenario: "cli",
+		});
+		const resourceContext = {
+			operation: "create" as const,
+			contextAppender: { append() {} },
+			async deliverAsyncContext() {},
+			abortCurrentRun() {},
+			async reportObservation() {},
+		};
+		const activation = {
+			mode: "explicit" as const,
+			toolNames: ["bash", "shell", "read", "write", "edit", "task_output", "task_stop"],
+		};
+
+		expect(
+			() =>
+				new CodingAgentSessionExecutionRuntime({
+					cwd: process.cwd(),
+					initialMode: "sandbox",
+					sandboxAuthorization: DENY_SANDBOX_AUTHORIZATION,
+					environment: { ...baseEnv, sandbox: { createToolSet: () => undefined } },
+					activation,
+					readSessionId: () => "session-unsupported",
+					resourceContext,
+				}),
+		).toThrow(CodingAgentSandboxUnavailableError);
+
+		const cause = new Error("bwrap missing");
+		let thrown: unknown;
+		try {
+			new CodingAgentSessionExecutionRuntime({
+				cwd: process.cwd(),
+				initialMode: "sandbox",
+				sandboxAuthorization: DENY_SANDBOX_AUTHORIZATION,
+				environment: {
+					...baseEnv,
+					sandbox: {
+						createToolSet: () => {
+							throw cause;
+						},
+					},
+				},
+				activation,
+				readSessionId: () => "session-backend-err",
+				resourceContext,
+			});
+		} catch (error) {
+			thrown = error;
+		}
+		expect(thrown).toBeInstanceOf(CodingAgentSandboxUnavailableError);
+		expect((thrown as CodingAgentSandboxUnavailableError).code).toBe("SANDBOX_UNAVAILABLE");
+		expect((thrown as CodingAgentSandboxUnavailableError).cause).toBe(cause);
+
+		const switching = new CodingAgentSessionExecutionRuntime({
+			cwd: process.cwd(),
+			initialMode: "full-access",
+			sandboxAuthorization: DENY_SANDBOX_AUTHORIZATION,
+			environment: {
+				...baseEnv,
+				sandbox: {
+					createToolSet: () => {
+						throw cause;
+					},
+				},
+			},
+			activation,
+			readSessionId: () => "session-switch-fail",
+			resourceContext,
+		});
+		const controller = switching.createExecutionController({ state: "idle" } as unknown as AgentSession);
+		await expect(controller.reconfigure({ mode: "sandbox", sessionId: "session-switch-fail" })).rejects.toThrow(
+			CodingAgentSandboxUnavailableError,
+		);
+		expect(switching.readMode()).toBe("full-access");
+		await switching.dispose();
 	});
 
 	it("preserves the product model order when sandbox replaces execution tools", async () => {
@@ -217,11 +304,74 @@ describe("CodingAgentSessionExecutionRuntime", () => {
 			await Promise.all([first.runtime.dispose(), second.runtime.dispose()]);
 		}
 	});
+
+	it("ends running background commands on request and keeps accepting new ones", async () => {
+		const fixture = createRuntimeFixture("suspended-child");
+		const longCommand = process.platform === "win32" ? "Start-Sleep -Seconds 30" : "sleep 30";
+		const quickCommand = process.platform === "win32" ? "Write-Output done" : "true";
+
+		try {
+			const task = fixture.runtime.backgroundService.spawn({
+				command: longCommand,
+				cwd: process.cwd(),
+				env: { ...process.env },
+			});
+
+			await fixture.runtime.stopBackgroundCommands();
+
+			expect(fixture.runtime.backgroundService.get(task.id)).toMatchObject({ status: "killed", endedBy: "caller" });
+			const next = fixture.runtime.backgroundService.spawn({
+				command: quickCommand,
+				cwd: process.cwd(),
+				env: { ...process.env },
+			});
+			const result = await fixture.runtime.backgroundService.wait(next.id, { maxMs: 5_000 });
+			expect(result.snapshot.status).toBe("completed");
+		} finally {
+			await fixture.runtime.dispose();
+		}
+	});
+
+	it("accepts only continue or append as a session's background notification setting", () => {
+		expect(parseCodingAgentRuntimeSessionConfiguration({ backgroundNotifications: "append" })).toMatchObject({
+			backgroundNotifications: "append",
+		});
+		expect(() => parseCodingAgentRuntimeSessionConfiguration({ backgroundNotifications: "wake" })).toThrow(
+			/backgroundNotifications/,
+		);
+	});
+
+	it("only appends the notice of a finished background command when its scheduler owns the next turn", async () => {
+		const fixture = createRuntimeFixture("scheduled-child", undefined, { backgroundNotifications: "append" });
+		const command = process.platform === "win32" ? "Write-Output done" : "true";
+
+		try {
+			const task = fixture.runtime.backgroundService.spawn({ command, cwd: process.cwd(), env: { ...process.env } });
+			await fixture.runtime.backgroundService.wait(task.id, { maxMs: 5_000 });
+
+			await vi.waitFor(() =>
+				expect(fixture.observations).toEqual(
+					expect.arrayContaining([
+						expect.objectContaining({
+							extensionId: "coding-agent.background-work",
+							event: "task.settled",
+							payload: expect.objectContaining({ id: task.id, status: "completed" }),
+						}),
+					]),
+				),
+			);
+			expect(fixture.records).toEqual([expect.objectContaining({ type: "task-notification", modelVisible: true })]);
+			expect(fixture.asyncDeliveries).toBe(0);
+		} finally {
+			await fixture.runtime.dispose();
+		}
+	});
 });
 
 function createRuntimeFixture(
 	sessionId: string,
 	resolveToolEntry?: (toolName: string) => CodingToolCatalogEntry | undefined,
+	overrides: Pick<Partial<CodingAgentSessionExecutionRuntimeOptions>, "backgroundNotifications"> = {},
 ): {
 	readonly runtime: CodingAgentSessionExecutionRuntime;
 	readonly observations: RuntimeSessionObservationEvent[];
@@ -246,6 +396,7 @@ function createRuntimeFixture(
 	};
 	const runtime = new CodingAgentSessionExecutionRuntime({
 		cwd: process.cwd(),
+		initialMode: "full-access",
 		sandboxAuthorization: DENY_SANDBOX_AUTHORIZATION,
 		environment: {
 			...environment,
@@ -255,6 +406,7 @@ function createRuntimeFixture(
 						cwd: process.cwd(),
 						platform: "linux",
 						commandOperations: sandboxCommandOperations,
+						unsandboxedCommandOperations: sandboxCommandOperations,
 						editPathPolicy: { getRejectionReason: () => undefined },
 						writePathPolicy: { getRejectionReason: () => undefined },
 					}),
@@ -270,6 +422,7 @@ function createRuntimeFixture(
 		},
 		readSessionId: () => sessionId,
 		resolveToolEntry,
+		...overrides,
 		resourceContext: {
 			operation: "create",
 			contextAppender: {

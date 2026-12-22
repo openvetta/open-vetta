@@ -24,6 +24,10 @@ describe("Coding Agent Runtime Session Controls", () => {
 		const append = vi.fn();
 		const deliverAsyncContext = vi.fn(async () => {});
 		const quiesceBackgroundCommands = vi.fn(async () => {});
+		let backgroundStops = 0;
+		const stopBackgroundCommands = async () => {
+			backgroundStops += 1;
+		};
 		const flushMemory = vi.fn(async () => 7);
 		const reloadMcp = vi.fn(async () => undefined);
 		fixture.reloadMcp.mockImplementation(reloadMcp);
@@ -34,6 +38,7 @@ describe("Coding Agent Runtime Session Controls", () => {
 		} as unknown as RuntimeResourceContext);
 		fixture.indexes.executionRuntimes.set("session", {
 			quiesceBackgroundCommands,
+			stopBackgroundCommands,
 		} as unknown as CodingAgentSessionExecutionRuntime);
 		fixture.indexes.memoryControllers.set("session", { flushMemory } satisfies CodingAgentMemoryController);
 		const records: SessionContextRecord[] = [{ type: "test", content: "context", modelVisible: true }];
@@ -45,6 +50,7 @@ describe("Coding Agent Runtime Session Controls", () => {
 		controls.appendSessionContext("session", records);
 		await controls.deliverSessionContext("session", records);
 		await controls.quiesceSessionBackgroundCommands("session");
+		await controls.stopSessionBackgroundCommands("session");
 		await expect(controls.flushMemory("session", signal)).resolves.toBe(7);
 		await controls.reloadMcp("session");
 		await controls.preserveSessionExecutionContext("source", "target");
@@ -56,6 +62,7 @@ describe("Coding Agent Runtime Session Controls", () => {
 		expect(append).toHaveBeenCalledWith(records);
 		expect(deliverAsyncContext).toHaveBeenCalledWith(records);
 		expect(quiesceBackgroundCommands).toHaveBeenCalledOnce();
+		expect(backgroundStops).toBe(1);
 		expect(flushMemory).toHaveBeenCalledWith(signal);
 		expect(reloadMcp).toHaveBeenCalledWith("session");
 		expect(fixture.readConversationDocument.mock.calls.map(([sessionId]) => sessionId)).toEqual(["source", "target"]);

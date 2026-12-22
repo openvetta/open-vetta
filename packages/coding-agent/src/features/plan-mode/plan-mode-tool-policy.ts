@@ -30,35 +30,116 @@ const READ_ONLY_TOOL_NAMES: ReadonlySet<string> = new Set([
 	"list_agents",
 	"wait_agent",
 	"interrupt_agent",
-	// Loading a deferred tool only changes the Session tool list; the loaded tool is gated on its own.
+	// Loading a deferred tool changes no schema the model is offered; the loaded tool is gated on its own.
 	"tool_search",
 	// Its nested calls go through the same gate one by one, so the script cannot write anything this mode blocks.
 	"codemode",
 	CODING_AGENT_EXIT_PLAN_MODE_TOOL_NAME,
 ]);
 
+/**
+ * The Web Access plugin's two tools; they only read public pages. Other plugin tools stay out because the host
+ * cannot tell what they change. Read-only swarm workers get these two: research is their job, and they
+ * have no other way online (`curl` is not a read-only command).
+ */
+export const WEB_READ_TOOL_NAMES: readonly string[] = ["web_search", "web_fetch"];
+
 /** 同一个工具既能读又能写：保留在工具面上，由调用参数决定是否放行。 */
 const COMMAND_TOOL_NAMES: ReadonlySet<string> = new Set(["bash", "shell"]);
 const SPAWN_AGENT_TOOL_NAME = "spawn_agent";
 const READ_ONLY_SUBAGENT_TYPE = "explorer";
 
-/** 工具面（schema）闸门：Plan 模式下该工具是否出现在模型的工具数组里。 */
-export function isToolVisibleInPlanMode(toolName: string): boolean {
-	return READ_ONLY_TOOL_NAMES.has(toolName) || COMMAND_TOOL_NAMES.has(toolName) || toolName === SPAWN_AGENT_TOOL_NAME;
+/**
+ * 只读闸门的使用者。「只读」只维护上面这一份清单与命令白名单，各 profile 只声明与之不同的部分。
+ */
+export type ReadOnlyToolProfile = "plan" | "swarm-coordinator" | "swarm-reader";
+
+interface ReadOnlyProfileRules {
+	readonly readOnlyTools: ReadonlySet<string>;
+	/** Tools the profile itself introduces; always visible and allowed while it is active. */
+	readonly ownsTool?: (toolName: string) => boolean;
+	/** Read-only `spawn_agent` (explorer only) stays available. */
+	readonly allowsExplorerSpawn: boolean;
+	/** Visible even when the agent configuration filters it out: the only way out of the profile. */
+	readonly exitTool?: string;
+	readonly denyReason: (toolName: string, reason: string) => string;
+}
+
+const READ_ONLY_PROFILES: Readonly<Record<ReadOnlyToolProfile, ReadOnlyProfileRules>> = {
+	plan: {
+		readOnlyTools: READ_ONLY_TOOL_NAMES,
+		allowsExplorerSpawn: true,
+		exitTool: CODING_AGENT_EXIT_PLAN_MODE_TOOL_NAME,
+		denyReason: (toolName, reason) =>
+			`Plan mode is active, so ${toolName} was blocked: ${reason}. ` +
+			`Keep researching with read-only tools, then call ${CODING_AGENT_EXIT_PLAN_MODE_TOOL_NAME} ` +
+			"to submit your plan for the user's approval. Do not try to work around this restriction.",
+	},
+	// 协调者只委派给蜂群：子代理与 Plan 的出口都不属于它，蜂群工具则始终可用。
+	"swarm-coordinator": {
+		readOnlyTools: withoutTools(READ_ONLY_TOOL_NAMES, [
+			CODING_AGENT_EXIT_PLAN_MODE_TOOL_NAME,
+			"list_agents",
+			"wait_agent",
+			"interrupt_agent",
+		]),
+		ownsTool: (toolName) => toolName.startsWith("swarm_") || toolName.startsWith("board_"),
+		allowsExplorerSpawn: false,
+		denyReason: (toolName, reason) =>
+			`A swarm is running and you are its coordinator, so ${toolName} was blocked: ${reason}. ` +
+			"Read and plan yourself; hand file changes, commands with side effects and MCP tools to a worker " +
+			"through the swarm tools. Do not try to work around this restriction.",
+	},
+	// Read-only swarm workers and verifiers: the same read-only rules, plus the web and their board tools.
+	"swarm-reader": {
+		readOnlyTools: new Set([
+			...withoutTools(READ_ONLY_TOOL_NAMES, [
+				CODING_AGENT_EXIT_PLAN_MODE_TOOL_NAME,
+				"ask_user_question",
+				"list_agents",
+				"wait_agent",
+				"interrupt_agent",
+			]),
+			...WEB_READ_TOOL_NAMES,
+		]),
+		ownsTool: (toolName) => toolName.startsWith("board_"),
+		allowsExplorerSpawn: false,
+		denyReason: (toolName, reason) =>
+			`You are a read-only swarm worker, so ${toolName} was blocked: ${reason}. ` +
+			"Read, search and run read-only commands only. If something must change, say so in your reply or " +
+			"post it to the worker or coordinator that owns it. Do not try to work around this restriction.",
+	},
+};
+
+function withoutTools(tools: ReadonlySet<string>, removed: readonly string[]): ReadonlySet<string> {
+	return new Set([...tools].filter((toolName) => !removed.includes(toolName)));
+}
+
+/** 工具面（schema）闸门：只读 profile 生效时该工具是否出现在模型的工具数组里。 */
+export function isToolVisibleInPlanMode(toolName: string, profile: ReadOnlyToolProfile = "plan"): boolean {
+	const rules = READ_ONLY_PROFILES[profile];
+	return (
+		rules.readOnlyTools.has(toolName) ||
+		rules.ownsTool?.(toolName) === true ||
+		COMMAND_TOOL_NAMES.has(toolName) ||
+		(rules.allowsExplorerSpawn && toolName === SPAWN_AGENT_TOOL_NAME)
+	);
 }
 
 /**
- * 把 Plan 闸门叠加到既有的工具选择之上。`exit_plan_mode` 不受 Agent 配置的工具白名单约束：
+ * 把只读闸门叠加到既有的工具选择之上。Plan 的 `exit_plan_mode` 不受 Agent 配置的工具白名单约束：
  * 它是离开只读态的唯一出口，被配置筛掉会让会话卡死在 Plan 模式。
  */
 export function composePlanModeToolSelection(
 	isPlanActive: () => boolean,
 	base: (toolName: string) => boolean,
+	profile: ReadOnlyToolProfile = "plan",
 ): (toolName: string) => boolean {
+	const rules = READ_ONLY_PROFILES[profile];
 	return (toolName) => {
 		if (!isPlanActive()) return base(toolName);
-		if (toolName === CODING_AGENT_EXIT_PLAN_MODE_TOOL_NAME) return true;
-		return isToolVisibleInPlanMode(toolName) && base(toolName);
+		if (toolName === rules.exitTool) return true;
+		return isToolVisibleInPlanMode(toolName, profile) && base(toolName);
 	};
 }
 
@@ -69,27 +150,23 @@ export function composePlanModeToolSelection(
 export function evaluatePlanModeToolCall(
 	toolName: string,
 	input: Readonly<Record<string, unknown>>,
+	profile: ReadOnlyToolProfile = "plan",
 ): PlanModeToolVerdict {
-	if (READ_ONLY_TOOL_NAMES.has(toolName)) return ALLOWED;
+	const rules = READ_ONLY_PROFILES[profile];
+	const deny = (reason: string): PlanModeToolVerdict => ({
+		allowed: false,
+		reason: rules.denyReason(toolName, reason),
+	});
+	if (rules.readOnlyTools.has(toolName) || rules.ownsTool?.(toolName) === true) return ALLOWED;
 	if (COMMAND_TOOL_NAMES.has(toolName)) {
-		if (input.run_in_background === true) return deny(toolName, "background commands are not allowed");
+		if (input.run_in_background === true) return deny("background commands are not allowed");
 		const verdict = classifyPlanModeCommand(typeof input.command === "string" ? input.command : "");
-		return verdict.allowed ? ALLOWED : deny(toolName, verdict.reason);
+		return verdict.allowed ? ALLOWED : deny(verdict.reason);
 	}
-	if (toolName === SPAWN_AGENT_TOOL_NAME) {
+	if (rules.allowsExplorerSpawn && toolName === SPAWN_AGENT_TOOL_NAME) {
 		return input.agent_type === READ_ONLY_SUBAGENT_TYPE
 			? ALLOWED
-			: deny(toolName, `only the read-only "${READ_ONLY_SUBAGENT_TYPE}" subagent type is allowed`);
+			: deny(`only the read-only "${READ_ONLY_SUBAGENT_TYPE}" subagent type is allowed`);
 	}
-	return deny(toolName, "it can change files or external state");
-}
-
-function deny(toolName: string, reason: string): PlanModeToolVerdict {
-	return {
-		allowed: false,
-		reason:
-			`Plan mode is active, so ${toolName} was blocked: ${reason}. ` +
-			`Keep researching with read-only tools, then call ${CODING_AGENT_EXIT_PLAN_MODE_TOOL_NAME} ` +
-			"to submit your plan for the user's approval. Do not try to work around this restriction.",
-	};
+	return deny("it can change files or external state");
 }

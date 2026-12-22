@@ -117,7 +117,7 @@ export function AtPanelView({
 											data-index={0}
 											onMouseEnter={() => onHoverIndex(0)}
 											onClick={onGoUp}
-											className={["relative flex w-full items-center gap-3 px-4 py-1.5 text-left transition-colors", classNames?.item]
+											className={["relative flex w-full items-center gap-3 px-4 py-1.5 text-left transition-colors duration-150 ease-out motion-reduce:transition-none", classNames?.item]
 												.filter(Boolean)
 												.join(" ")}
 											style={{
@@ -126,13 +126,6 @@ export function AtPanelView({
 													: "transparent",
 											}}
 										>
-											{goUpActive && (
-												<motion.span
-													layoutId="at-active-marker"
-													className="absolute inset-y-1 left-0 w-0.5 rounded-full bg-primary"
-													transition={{ type: "spring", stiffness: 500, damping: 32 }}
-												/>
-											)}
 											<span className="icon-[solar--arrow-left-up-linear] h-4 w-4 text-muted-foreground/50" />
 											<span className="text-[12px] text-muted-foreground/50" title={labels.goUp}>
 												{labels.goUp}
@@ -189,19 +182,12 @@ function AtPanelEntry({
 		<div
 			data-index={entry.index}
 			onMouseEnter={onHover}
-			className={["relative flex w-full items-center transition-colors", className].filter(Boolean).join(" ")}
+			className={["relative flex w-full items-center transition-colors duration-150 ease-out motion-reduce:transition-none", className].filter(Boolean).join(" ")}
 			style={{
 				background: entry.active ? "color-mix(in srgb, var(--primary) 9%, transparent)" : "transparent",
 			}}
 		>
 			<button type="button" onClick={onClick} className="flex min-w-0 flex-1 items-center gap-3 px-4 py-1.5 text-left">
-				{entry.active && (
-					<motion.span
-						layoutId="at-active-marker"
-						className="absolute inset-y-1 left-0 w-0.5 rounded-full bg-primary"
-						transition={{ type: "spring", stiffness: 500, damping: 32 }}
-					/>
-				)}
 				{entry.avatar ? (
 					<img src={entry.avatar} alt="" className="h-5 w-5 shrink-0 rounded-full object-cover" />
 				) : (

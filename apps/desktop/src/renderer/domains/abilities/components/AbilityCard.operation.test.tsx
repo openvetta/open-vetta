@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AbilitiesModel, AbilityItem, SkillAbility } from "../types";
 import { AbilityCard } from "./AbilityCard";
@@ -111,5 +111,31 @@ describe("AbilityCard operation feedback", () => {
 		view.rerender(<AbilityCard item={ability()} model={model} />);
 		expect(screen.getByText("Helps with a familiar task")).toBeTruthy();
 		expect(screen.getByRole("button", { name: "actions.add" })).toBeTruthy();
+	});
+});
+
+describe("AbilityCard swarm skill entry", () => {
+	function openMore(item: SkillAbility, converted: string[] = []): void {
+		const withSwarm = { ...model, makeSwarmSkill: (target: AbilityItem) => converted.push(target.slug) } as AbilitiesModel;
+		render(<AbilityCard item={item} model={withSwarm} />);
+		fireEvent.keyDown(screen.getByRole("button", { name: "actions.more" }), { key: "Enter" });
+	}
+
+	it("offers to make the user's own regular skill a swarm skill", () => {
+		const converted: string[] = [];
+		openMore(ability({ isCustom: true, installed: true, enabled: true }), converted);
+
+		fireEvent.click(screen.getByRole("menuitem", { name: "actions.makeSwarmSkill" }));
+
+		expect(converted).toEqual(["demo"]);
+	});
+
+	it("does not offer it for marketplace skills or skills that already are swarm skills", () => {
+		openMore(ability({ fromMarket: true, installed: true, enabled: true }));
+		expect(screen.queryByRole("menuitem", { name: "actions.makeSwarmSkill" })).toBeNull();
+		cleanup();
+
+		openMore(ability({ isCustom: true, installed: true, enabled: true, swarm: { color: 3 } }));
+		expect(screen.queryByRole("menuitem", { name: "actions.makeSwarmSkill" })).toBeNull();
 	});
 });

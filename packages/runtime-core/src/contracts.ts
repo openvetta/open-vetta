@@ -3,6 +3,7 @@ import type { AssistantMessageEvent, CacheUsageReporting, Message, Model, StopRe
 import type { ContextCompositionReport } from "./context-composition/contracts.js";
 import type { RuntimeFailure, RuntimeFailureDetails, RuntimeFailureOrigin } from "./failure-contract.js";
 import type { SessionContextRecord } from "./kernel/contracts.js";
+import type { SandboxPermissionCapability } from "./sandbox/contracts.js";
 import type { SessionContextState, SessionContextStateEvent } from "./session-context-state.js";
 import type { SessionExtensionEndpointToken, SessionExtensionObservation } from "./session-extensions/contracts.js";
 
@@ -255,7 +256,7 @@ export interface RuntimeSandboxGrantInfo {
 	id: string;
 	sessionId: string;
 	toolName: string;
-	capability: "file.read" | "file.write" | "network";
+	capability: SandboxPermissionCapability;
 	grantRoot: string;
 	firstTarget: string;
 	createdAt: number;
@@ -388,6 +389,9 @@ export interface SessionHistoryInfo {
 }
 
 export type SessionExecutionMode = "sandbox" | "full-access";
+
+/** 宿主未显式选择时新会话使用的执行模式。放宽到 full-access 必须由用户或宿主显式给出。 */
+export const DEFAULT_SESSION_EXECUTION_MODE: SessionExecutionMode = "sandbox";
 
 /** RuntimeHost 创建 Conversation Session 时选择的平级主 Agent 与配置作用域。 */
 export interface RuntimeSessionAgentSelection {
@@ -586,7 +590,7 @@ export interface SessionFacade {
 	 * desktop sidebar's read-only viewer for sessions written by another
 	 * process or storage owner.
 	 */
-	readSessionHistoryFromFile(path: string): { history: HistoryEntry[] };
+	readSessionHistoryFromFile(path: string): Promise<{ history: HistoryEntry[] }>;
 	/**
 	 * Prepare re-edit of a user message: set leaf to its parent and return text.
 	 * Caller should then prompt with (possibly edited) text to grow a new branch.

@@ -33,6 +33,7 @@ import (
 
 	"go.uber.org/zap"
 
+	"vetta-im-gateway/internal/access"
 	"vetta-im-gateway/internal/command"
 	"vetta-im-gateway/internal/config"
 	"vetta-im-gateway/internal/hostclient"
@@ -182,6 +183,7 @@ func runStart(args []string) int {
 		Bin:              cfg.HostClient.CodingAgentBin,
 		HandshakeTimeout: cfg.HostClient.HandshakeTimeout,
 		CloseTimeout:     cfg.HostClient.CloseTimeout,
+		ExecutionMode:    cfg.HostClient.ExecutionMode,
 		// Standalone `start` mode is also wechat-aware: same im_send_attachment
 		// pipeline applies (see ADR-0006). Cheap to always enable.
 		EnableHostBridge: true,
@@ -195,6 +197,28 @@ func runStart(args []string) int {
 
 	r := router.New(tr, command.NewRouter(), stateStore, pool, cfg.Paths.ConversationCwd)
 	defer r.Shutdown()
+
+	policy := policyFromConfig(cfg)
+	gate := access.NewGate(r, policy, access.Options{
+		Audit: func(level, msg string, fields map[string]any) {
+			zapFields := make([]zap.Field, 0, len(fields))
+			for k, v := range fields {
+				zapFields = append(zapFields, zap.Any(k, v))
+			}
+			switch level {
+			case "warn":
+				log.Warn(msg, zapFields...)
+			case "error":
+				log.Error(msg, zapFields...)
+			default:
+				log.Info(msg, zapFields...)
+			}
+		},
+		Reply: r.Reply,
+	})
+	if len(policy.AllowedUsers) == 0 {
+		log.Warn("im access: allowlist empty, all inbound messages will be denied", zap.String("platform", policy.Platform))
+	}
 
 	pidPath := filepath.Join(filepath.Dir(cfg.Paths.State), "im-gateway.pid")
 	if err := writePIDFile(pidPath); err != nil {
@@ -213,7 +237,7 @@ func runStart(args []string) int {
 		zap.String("credentials_source", creds.Source),
 	)
 
-	if err := tr.Start(ctx, r); err != nil && !errors.Is(err, context.Canceled) {
+	if err := tr.Start(ctx, gate); err != nil && !errors.Is(err, context.Canceled) {
 		log.Error("transport stopped with error", zap.Error(err))
 		return 1
 	}
@@ -254,14 +278,10 @@ func buildTransport(cfg *config.Config, creds *config.Credentials, log *zap.Logg
 		if creds.Telegram.BotToken == "" {
 			return nil, errors.New("telegram transport requires a bot token in credentials")
 		}
-		opts := telegram.Options{
+		return telegram.New(telegram.Options{
 			BotToken: creds.Telegram.BotToken,
 			InboxDir: cfg.Paths.ConversationCwd,
-		}
-		if cfg.Transport.Telegram != nil {
-			opts.AllowedUserIDs = cfg.Transport.Telegram.AllowedUserIDs
-		}
-		return telegram.New(opts)
+		})
 	case config.TransportSlack:
 		if creds.Slack.BotToken == "" || creds.Slack.AppToken == "" {
 			return nil, errors.New("slack transport requires a bot token and an app token in credentials")
@@ -272,7 +292,6 @@ func buildTransport(cfg *config.Config, creds *config.Credentials, log *zap.Logg
 			InboxDir: cfg.Paths.ConversationCwd,
 		}
 		if cfg.Transport.Slack != nil {
-			opts.AllowedUserIDs = cfg.Transport.Slack.AllowedUserIDs
 			opts.AllowedChannelIDs = cfg.Transport.Slack.AllowedChannelIDs
 		}
 		return slack.New(opts)
@@ -285,7 +304,6 @@ func buildTransport(cfg *config.Config, creds *config.Credentials, log *zap.Logg
 			InboxDir: cfg.Paths.ConversationCwd,
 		}
 		if cfg.Transport.Discord != nil {
-			opts.AllowedUserIDs = cfg.Transport.Discord.AllowedUserIDs
 			opts.AllowedGuildIDs = cfg.Transport.Discord.AllowedGuildIDs
 		}
 		return discord.New(opts)
@@ -295,7 +313,6 @@ func buildTransport(cfg *config.Config, creds *config.Credentials, log *zap.Logg
 		opts := imessage.Options{InboxDir: cfg.Paths.ConversationCwd}
 		if cfg.Transport.IMessage != nil {
 			opts.DBPath = cfg.Transport.IMessage.DBPath
-			opts.AllowedHandles = cfg.Transport.IMessage.AllowedHandles
 		}
 		return imessage.New(opts)
 	default:
@@ -317,7 +334,6 @@ func buildSignalTransport(cfg *config.Config) (transport.Transport, error) {
 	}
 	opts := signalcli.Options{
 		Account:        sig.Account,
-		AllowedNumbers: sig.AllowedNumbers,
 		AttachmentsDir: sig.AttachmentsDir,
 		InboxDir:       cfg.Paths.ConversationCwd,
 	}

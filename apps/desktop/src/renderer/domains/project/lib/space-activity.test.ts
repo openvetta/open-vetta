@@ -53,14 +53,6 @@ describe("summarizeSpaceActivity", () => {
 		});
 	});
 
-	it("团队会话按调用方解析好的归属归集", () => {
-		const spaceByPath = new Map([["/work/api/.vetta/team/lead.jsonl", "work"]]);
-		const summary = summarize([{ sessionPath: "/work/api/.vetta/team/lead.jsonl", running: true, waiting: true }], {
-			spaceByPath,
-		});
-		expect(summary).toEqual({ work: { running: 1, waiting: 1 } });
-	});
-
 	it("最长路径优先：子目录里的项目不会被父目录抢走", () => {
 		const summary = summarize(
 			[{ sessionPath: "/work/api/sub/.vetta/sessions/x.jsonl", running: true, waiting: false }],

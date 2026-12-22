@@ -13,12 +13,10 @@ export interface SnapshotConversationFeedInput {
 	readonly workspace: ActivityWorkspace;
 	readonly participants?: readonly ConversationParticipantViewModel[];
 	readonly pendingLabel?: string;
-	readonly openTeamMember?: (memberId: string) => void;
 }
 
 /**
- * A feed over messages the caller already holds (a transcript read from disk, a
- * Team timeline). It offers no session commands; a new message array replaces
+ * A feed over messages the caller already holds (a transcript read from disk). It offers no session commands; a new message array replaces
  * the feed's items while the feed object itself stays the same.
  */
 export function useSnapshotConversationFeed({
@@ -28,7 +26,6 @@ export function useSnapshotConversationFeed({
 	workspace,
 	participants,
 	pendingLabel,
-	openTeamMember,
 }: SnapshotConversationFeedInput): ConversationFeed {
 	const store = useStore();
 	// The feed must stay one object for the life of a list: rows read it from context, so a
@@ -54,8 +51,8 @@ export function useSnapshotConversationFeed({
 				workspace,
 				...(participants ? { participants } : {}),
 				...(pendingLabel ? { pendingLabel } : {}),
-				capabilities: openTeamMember ? { openTeamMember } : {},
+				capabilities: {},
 			}),
-		[key, items, streaming, workspace, participants, pendingLabel, openTeamMember],
+		[key, items, streaming, workspace, participants, pendingLabel],
 	);
 }

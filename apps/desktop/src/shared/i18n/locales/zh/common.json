@@ -292,6 +292,33 @@
 				}
 			}
 		},
+		"swarmSkills": {
+			"loading": "正在读取技能文件…",
+			"previewFailed": "无法预览这次写入：{{message}}",
+			"notFound": "找不到蜂巢技能 /{{name}}。",
+			"netChange": "净变化 {{net}} 行",
+			"ops": {
+				"create": {
+					"title": "新建蜂巢技能",
+					"summary": "确认后会把下面这份 SKILL.md 写入你的技能目录。蜂巢技能只能由你用 / 调用。",
+					"confirm": "确认新建",
+					"badge": "蜂巢技能"
+				},
+				"update": {
+					"title": "修改蜂巢技能",
+					"summary": "确认后按下面的差异改写这份技能。",
+					"confirm": "确认修改",
+					"badge": "蜂巢技能"
+				},
+				"delete": {
+					"title": "删除蜂巢技能",
+					"summary": "确认后这份蜂巢技能会从技能目录移除。",
+					"confirm": "确认删除",
+					"badge": "删除",
+					"warning": "删除后技能文件会被移除，无法撤销。"
+				}
+			}
+		},
 		"projects": {
 			"ops": {
 				"create": {
@@ -1055,6 +1082,15 @@
 			"computerUseDesc": "独立辅助程序负责前台窗口捕获，需单独完成辅助功能与屏幕录制授权",
 			"optionalHint": "权限均为可选，可随时在「设置 › 权限」中调整"
 		},
+		"executionMode": {
+			"title": "工具访问范围",
+			"subtitle": "新会话默认在沙盒中运行命令，越出项目的操作会先问你",
+			"sandbox": "沙盒受限（推荐）",
+			"sandboxDesc": "只能读写当前项目，敏感目录不可访问",
+			"fullAccess": "完全访问",
+			"fullAccessDesc": "命令可访问这台电脑上的所有文件，请只对可信任务使用",
+			"unavailable": "此电脑暂不支持沙盒：{{reason}}"
+		},
 		"languageAppearance": {
 			"title": "语言与外观",
 			"subtitle": "语言默认跟随系统；也可改主题模式与配色，之后可在设置中随时更改",
@@ -1199,5 +1235,39 @@
 	"githubStar": {
 		"label": "给 Vetta 点 Star",
 		"title": "去 GitHub 给 Vetta 点个 Star"
+	},
+	"launchTips": {
+		"ariaLabel": "新版本启动提示",
+		"skip": "跳过",
+		"next": "下一步",
+		"back": "上一步",
+		"done": "完成",
+		"skipConfirmTitle": "确定跳过这次介绍吗？",
+		"skipConfirmMessage": "这次更新有几项值得先了解的变化。跳过后仍可在「设置 → 关于 Vetta」里重播。",
+		"skipConfirmAction": "仍然跳过",
+		"skipConfirmCancel": "继续查看",
+		"swarm": {
+			"eyebrow": "蜂巢模式",
+			"title": "蜂群已默认开启",
+			"description": "多个工蜂可以并行处理任务，适合把一批互不依赖的工作同时交给它们。",
+			"imageAlt": "智能体团队已停用，由蜂巢协作接棒",
+			"pathSettings": "设置",
+			"pathSwarm": "蜂巢协作",
+			"retiredNotice": "Agent Team 团队智能体已经彻底下线"
+		},
+		"sandbox": {
+			"eyebrow": "沙盒",
+			"title": "命令可按需申请联网或提权",
+			"description": "沙盒里的命令默认断网并限制在项目范围内；需要联网或直接访问系统时，会按单条命令向你申请。",
+			"mock": {
+				"networkRequest": "需要联网",
+				"promptTitle": "这条命令想访问网络",
+				"promptDescription": "只放行这一条命令，沙盒保持开启",
+				"allowOnce": "允许一次",
+				"deny": "拒绝",
+				"hint": "沙盒保持开启"
+			}
+		},
+		"description": "这一版带来了几项新变化，可以一步步看完，也可以跳过。"
 	}
 }

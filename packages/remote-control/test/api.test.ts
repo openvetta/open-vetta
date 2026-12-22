@@ -279,6 +279,12 @@ describe("remote api payload readers", () => {
 		expect(readDeviceStatus(base)?.pluginViews).toBe(false);
 	});
 
+	it("treats a desktop that does not mention swarm as unable to answer session.swarm", () => {
+		const base = { deviceName: "Mac", lanEndpoints: [], relayEnabled: true, runningSessionCount: 0 };
+		expect(readDeviceStatus({ ...base, swarm: true })?.swarm).toBe(true);
+		expect(readDeviceStatus(base)?.swarm).toBe(false);
+	});
+
 	it("reads the pointer's shape and keeps its hot spot inside the image", () => {
 		expect(
 			readScreenCursor({ image: "iVBOR", width: 28, height: 40, hotspotX: 5, hotspotY: 50, screenWidth: 1512 }),

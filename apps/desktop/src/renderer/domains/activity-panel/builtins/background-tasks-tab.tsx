@@ -4,9 +4,8 @@ import {
 	getMcpTasksForSession,
 	getSubagentsForSession,
 	isSubagentActive,
-	isWorkflowTask,
 	mcpTasksBySessionAtom,
-	subagentsBySessionAtom,
+	useSubagentsBySession,
 } from "@shared/store/atoms";
 import { useAtomValue } from "jotai";
 import { lazy, useMemo } from "react";
@@ -33,7 +32,7 @@ export const backgroundTasksTabDefinition: ActivityTabDefinition = {
 		const { t } = useTranslation("chat");
 		const runtimeIds = useActivityRuntimeIds();
 		const backgroundTasksMap = useAtomValue(backgroundTasksBySessionAtom);
-		const subagentsMap = useAtomValue(subagentsBySessionAtom);
+		const subagentsMap = useSubagentsBySession(runtimeIds);
 		const mcpTasksMap = useAtomValue(mcpTasksBySessionAtom);
 		const backgroundTasks = useMemo(
 			() => collectRuntimeItems(runtimeIds, (runtimeId) => getBackgroundTasksForSession(backgroundTasksMap, runtimeId)),
@@ -42,7 +41,7 @@ export const backgroundTasksTabDefinition: ActivityTabDefinition = {
 		const subagents = useMemo(
 			() =>
 				collectRuntimeItems(runtimeIds, (runtimeId) =>
-					getSubagentsForSession(subagentsMap, runtimeId).filter((a) => !isWorkflowTask(a)),
+					getSubagentsForSession(subagentsMap, runtimeId),
 				),
 			[subagentsMap, runtimeIds],
 		);

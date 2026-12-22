@@ -1,5 +1,4 @@
 import zhAbilities from "./locales/zh/abilities.json";
-import zhAgentTeams from "./locales/zh/agent-teams.json";
 import zhAutomation from "./locales/zh/automation.json";
 import zhBatchTasks from "./locales/zh/batch-tasks.json";
 import zhChat from "./locales/zh/chat.json";
@@ -10,6 +9,7 @@ import zhPet from "./locales/zh/pet.json";
 import zhProject from "./locales/zh/project.json";
 import zhSettings from "./locales/zh/settings.json";
 import zhSkills from "./locales/zh/skills.json";
+import zhSwarm from "./locales/zh/swarm.json";
 
 export const zhResources = {
 	common: zhCommon,
@@ -23,5 +23,5 @@ export const zhResources = {
 	abilities: zhAbilities,
 	"batch-tasks": zhBatchTasks,
 	automation: zhAutomation,
-	"agent-teams": zhAgentTeams,
+	swarm: zhSwarm,
 } as const;

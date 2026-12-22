@@ -46,8 +46,7 @@ function mergeTaskWithPatch(
 	patch: AutomationTaskPatch,
 	defaults: AutomationDraftDefaults,
 ): SchedulerEditableData {
-	// agentProfileId 不在 action 的数据结构里：这里始终沿用任务原有的设置。
-	const { model, notification, precheck, agentProfileId: _agentProfileId, ...rest } = patch;
+	const { model, notification, precheck, ...rest } = patch;
 	return automationDraftFrom(
 		{
 			...task,

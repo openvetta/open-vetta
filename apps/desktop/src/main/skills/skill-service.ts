@@ -26,6 +26,7 @@ import { readDesktopConfig } from "../config/desktop-config-store.js";
 import { getAppLanguage } from "../i18n/index.js";
 import { getAppLogger } from "../logger.js";
 import { listPlugins, pluginAgentContributionService } from "../plugins/plugin-catalog.js";
+import { pluginDisplayName } from "../plugins/plugin-display-name.js";
 import { shouldListSkill } from "./skill-list-policy.js";
 import { buildPluginSkillSources, findPluginSkillSource, resolvePluginSkillPresentation } from "./skill-provenance.js";
 
@@ -74,11 +75,15 @@ export interface ListedSkill {
 	provenance?: SkillProvenance;
 	/** 插件贡献的 skill 来源插件 ID；其它来源未定义。 */
 	sourcePluginId?: string;
+	/** 来源插件给用户看的名字，按界面语言解析。 */
+	sourcePluginName?: string;
 	/** 产品界面的展示策略；不影响运行时加载与调用。 */
 	presentation?: SkillPresentation;
 	type: InstalledSkillType;
 	/** 插件贡献 skill 时带宿主插件 iconUrl，供命令区 / 能力页展示。 */
 	icon?: string;
+	/** 蜂巢技能标记（frontmatter `metadata["vetta-swarm"]`）：工蜂色板序号。 */
+	swarm?: { color: number };
 }
 
 export function getSkillBaseDir(): string {
@@ -130,6 +135,27 @@ export function writeSkillsManifest(manifest: Record<string, InstalledSkill>): v
 	const dir = dirname(manifestPath);
 	if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
 	writeFileSync(manifestPath, JSON.stringify(manifest, null, 2), "utf-8");
+}
+
+/**
+ * 把已经写在用户技能目录、却没登记的技能登记为自建技能，能力页才列得出、能启停与删除（迁移写出的技能用）。
+ * 已登记的不动；返回是否新登记。
+ */
+export function registerCustomSkill(skill: { name: string; description: string; alias?: string }): boolean {
+	const manifest = readSkillsManifest();
+	if (manifest[skill.name]) return false;
+	manifest[skill.name] = {
+		name: skill.name,
+		version: "1.0.0",
+		installedAt: new Date().toISOString(),
+		source: "custom",
+		enabled: true,
+		type: "skill",
+		description: skill.description,
+		...(skill.alias ? { alias: skill.alias } : {}),
+	};
+	writeSkillsManifest(manifest);
+	return true;
 }
 
 export function ensureDirWritable(dir: string): void {
@@ -239,8 +265,10 @@ export class SkillService {
 							: (skill.provenance ?? { kind: "native", scope: skill.source }),
 					...(presentation ? { presentation } : {}),
 					...(pluginSource ? { sourcePluginId: pluginSource.pluginId } : {}),
+					...(sourcePlugin ? { sourcePluginName: pluginDisplayName(sourcePlugin, getAppLanguage()) } : {}),
 					type: "skill",
 					...(icon ? { icon } : {}),
+					...(skill.swarm ? { swarm: { color: skill.swarm.color } } : {}),
 				};
 			});
 

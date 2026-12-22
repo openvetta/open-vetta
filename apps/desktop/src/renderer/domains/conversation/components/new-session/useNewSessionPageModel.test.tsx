@@ -94,14 +94,6 @@ vi.mock("./useNewSessionSend", () => ({
 	useNewSessionSend: () => ({ send: async () => undefined, startGoal: async () => null }),
 }));
 
-vi.mock("./useNewSessionTargetIdentity", () => ({
-	useNewSessionTargetIdentity: () => null,
-}));
-
-vi.mock("./useNewSessionTeamDraft", () => ({
-	useNewSessionTeamDraft: () => ({ actions: null, model: null, send: async () => undefined }),
-}));
-
 vi.mock("./worktree/useNewSessionWorktree", () => ({
 	useNewSessionWorktree: () => ({
 		choice: { kind: "project" },
@@ -225,7 +217,7 @@ describe("useNewSessionPageModel 进入欢迎页时的会话状态重置", () =>
 			configurable: true,
 			value: {
 				batchTasks: { resumeTaskWithText: vi.fn() },
-				config: { get: vi.fn() },
+				config: { get: vi.fn(async () => ({})) },
 				dialog: { persistImages: vi.fn() },
 				session: withSessionAttach(sessionApi),
 				window: { isAlwaysOnTop: async () => false, toggleAlwaysOnTop: async () => false },
@@ -317,7 +309,7 @@ describe("useNewSessionPageModel 进入欢迎页时的会话状态重置", () =>
 			configurable: true,
 			value: {
 				batchTasks: { resumeTaskWithText: vi.fn() },
-				config: { get: vi.fn() },
+				config: { get: vi.fn(async () => ({})) },
 				dialog: { persistImages: vi.fn() },
 				session: withSessionAttach(sessionApi),
 				window: { isAlwaysOnTop: async () => false, toggleAlwaysOnTop: async () => false },
@@ -395,7 +387,7 @@ describe("useNewSessionPageModel 进入欢迎页时的会话状态重置", () =>
 			configurable: true,
 			value: {
 				batchTasks: { resumeTaskWithText: vi.fn() },
-				config: { get: vi.fn() },
+				config: { get: vi.fn(async () => ({})) },
 				dialog: { persistImages: vi.fn() },
 				session: withSessionAttach(sessionApi),
 				window: { isAlwaysOnTop: async () => false, toggleAlwaysOnTop: async () => false },

@@ -1,5 +1,6 @@
 import type { IpcRenderer } from "electron";
 import { decodeSessionEvent } from "../../shared/session-event-codec.js";
+import { SWARM_IPC_CHANNELS } from "../../shared/swarm-ipc.js";
 import type { DesktopApi } from "../api.js";
 import { attachById, onIpcEvent, subscribeById } from "./helper.js";
 import { subscribeSessionSearch } from "./session-search.js";
@@ -68,6 +69,8 @@ const CHANNELS = {
 	MCP_APP_RELEASE: "vetta:session:mcp-app-release",
 	SANDBOX_GRANT_REQUEST: "vetta:session:sandbox-grant-request",
 	SANDBOX_GRANT_RESPONSE: "vetta:session:sandbox-grant-response",
+	SANDBOX_GRANT_LIST_PENDING: "vetta:session:sandbox-grant-list-pending",
+	SANDBOX_GRANT_RESOLVED: "vetta:session:sandbox-grant-resolved",
 	SANDBOX_GRANTS_LIST: "vetta:session:sandbox-grants-list",
 	SANDBOX_GRANTS_REVOKE: "vetta:session:sandbox-grants-revoke",
 	SANDBOX_GRANTS_REVOKE_ALL: "vetta:session:sandbox-grants-revoke-all",
@@ -88,6 +91,8 @@ const CHANNELS = {
 	DISPOSE: "vetta:session:dispose",
 	EVENT: "vetta:session:event",
 	LIST_RUNNING: "vetta:session:list-running",
+	LIST_SWARM_WORKING: "vetta:session:list-swarm-working",
+	SWARM_WORKING_CHANGED: "vetta:session:swarm-working-changed",
 	LIST_RUNNING_CWDS: "vetta:session:list-running-cwds",
 	RUNNING_CHANGED: "vetta:session:running-changed",
 	CLEAR_DEFAULT_CONVERSATION: "vetta:session:clear-default-conversation",
@@ -170,8 +175,10 @@ export function createSessionApi(ipc: IpcRenderer): Pick<DesktopApi, "session"> 
 			readMcpAppResource: (request) => ipc.invoke(CHANNELS.MCP_APP_READ_RESOURCE, request),
 			releaseMcpAppSurface: (id) => ipc.invoke(CHANNELS.MCP_APP_RELEASE, id),
 			onSandboxGrantRequest: (handler) => onIpcEvent(ipc, CHANNELS.SANDBOX_GRANT_REQUEST, handler),
+			onSandboxGrantResolved: (handler) => onIpcEvent(ipc, CHANNELS.SANDBOX_GRANT_RESOLVED, handler),
 			respondToSandboxGrant: (requestId, decision) =>
 				ipc.invoke(CHANNELS.SANDBOX_GRANT_RESPONSE, requestId, decision),
+			listPendingSandboxGrants: () => ipc.invoke(CHANNELS.SANDBOX_GRANT_LIST_PENDING),
 			listSandboxGrants: (sessionId) => ipc.invoke(CHANNELS.SANDBOX_GRANTS_LIST, sessionId),
 			revokeSandboxGrant: (sessionId, grantId) => ipc.invoke(CHANNELS.SANDBOX_GRANTS_REVOKE, sessionId, grantId),
 			revokeAllSandboxGrants: (sessionId) => ipc.invoke(CHANNELS.SANDBOX_GRANTS_REVOKE_ALL, sessionId),
@@ -180,6 +187,19 @@ export function createSessionApi(ipc: IpcRenderer): Pick<DesktopApi, "session"> 
 			readBackgroundTaskOutput: (sessionId, taskId) =>
 				ipc.invoke(CHANNELS.BACKGROUND_TASKS_READ_OUTPUT, sessionId, taskId),
 			interruptSubagent: (sessionId, target) => ipc.invoke(CHANNELS.SUBAGENT_INTERRUPT, sessionId, target),
+			swarm: {
+				available: (sessionId) => ipc.invoke(SWARM_IPC_CHANNELS.AVAILABLE, sessionId),
+				readBoardPage: (sessionId, query) => ipc.invoke(SWARM_IPC_CHANNELS.BOARD_PAGE, sessionId, query),
+				readEarlier: (sessionId, swarmId) => ipc.invoke(SWARM_IPC_CHANNELS.READ_EARLIER, sessionId, swarmId),
+				directMessage: (sessionId, worker, text) =>
+					ipc.invoke(SWARM_IPC_CHANNELS.DIRECT_MESSAGE, sessionId, worker, text),
+				end: (sessionId, choice) => ipc.invoke(SWARM_IPC_CHANNELS.END, sessionId, choice),
+				resumeAfterRestart: (sessionId, decision) =>
+					ipc.invoke(SWARM_IPC_CHANNELS.RESUME_AFTER_RESTART, sessionId, decision),
+				undoLanding: (sessionId, landingId) => ipc.invoke(SWARM_IPC_CHANNELS.UNDO_LANDING, sessionId, landingId),
+				restoreDiscard: (sessionId, landingId) =>
+					ipc.invoke(SWARM_IPC_CHANNELS.RESTORE_DISCARD, sessionId, landingId),
+			},
 			getSessionPath: (sessionId) => ipc.invoke("vetta:session:get-session-path", sessionId),
 			updateSettings: (sessionId, partialSettings) =>
 				ipc.invoke(CHANNELS.UPDATE_SETTINGS, sessionId, partialSettings),
@@ -210,6 +230,8 @@ export function createSessionApi(ipc: IpcRenderer): Pick<DesktopApi, "session"> 
 				ipc.invoke(CHANNELS.NEXT_PROMPT_SUGGESTIONS, sessionId, conversation),
 			dispose: (sessionId) => ipc.invoke(CHANNELS.DISPOSE, sessionId),
 			listRunning: () => ipc.invoke(CHANNELS.LIST_RUNNING),
+			listSwarmWorking: () => ipc.invoke(CHANNELS.LIST_SWARM_WORKING),
+			onSwarmWorkingChanged: (handler) => onIpcEvent(ipc, CHANNELS.SWARM_WORKING_CHANGED, handler),
 			listRunningCwds: () => ipc.invoke(CHANNELS.LIST_RUNNING_CWDS),
 			onRunningChanged: (handler) => onIpcEvent(ipc, CHANNELS.RUNNING_CHANGED, handler),
 			clearDefaultConversation: (scope) => ipc.invoke(CHANNELS.CLEAR_DEFAULT_CONVERSATION, scope),

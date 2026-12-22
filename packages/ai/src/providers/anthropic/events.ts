@@ -1,7 +1,7 @@
 import type Anthropic from "@anthropic-ai/sdk";
 import { calculateCost } from "../../models.js";
-import { AIStreamProtocolError } from "../../protocol/index.js";
-import { TruncatedProviderStreamError } from "../../provider-kit/index.js";
+import { AI_ERROR_CODES, AIError, AIStreamProtocolError } from "../../protocol/index.js";
+import { MalformedToolCallTracker, TruncatedProviderStreamError } from "../../provider-kit/index.js";
 import type { LanguageModelStream } from "../../runtime/language-model-adapter.js";
 import type {
 	AssistantMessage,
@@ -12,8 +12,7 @@ import type {
 	ThinkingContent,
 	ToolCall,
 } from "../../types.js";
-import { parseStreamingJson } from "../../utils/json-parse.js";
-import { fromClaudeCodeName } from "./tools.js";
+import { parseStreamingJson, parseToolArgumentsStrict } from "../../utils/json-parse.js";
 
 type StreamBlock = TextContent | ThinkingContent | (ToolCall & { partialJson: string });
 
@@ -26,6 +25,7 @@ interface ActiveBlock {
 export class AnthropicEventReducer {
 	readonly #activeBlocks = new Map<number, ActiveBlock>();
 	readonly #closedBlocks = new Set<number>();
+	readonly #malformedToolCalls = new MalformedToolCallTracker();
 	#messageStarted = false;
 	#messageStopped = false;
 	#stopReasonReceived = false;
@@ -34,7 +34,6 @@ export class AnthropicEventReducer {
 		private readonly output: AssistantMessage,
 		private readonly model: Model<"anthropic-messages">,
 		private readonly context: Context,
-		private readonly isOAuthToken: boolean,
 		private readonly stream: LanguageModelStream,
 	) {}
 
@@ -61,7 +60,9 @@ export class AnthropicEventReducer {
 				this.#requireMessageStart(event.type);
 				if (this.#activeBlocks.size > 0) this.#fail("Received message_delta before all content blocks stopped");
 				if (event.delta.stop_reason) {
-					this.output.stopReason = mapStopReason(event.delta.stop_reason);
+					this.output.stopReason = this.#resolveStopReason(
+						event.delta.stop_reason as Anthropic.Messages.StopReason | "model_context_window_exceeded",
+					);
 					this.#stopReasonReceived = true;
 				}
 				updateUsage(this.output, this.model, event.usage, true);
@@ -83,6 +84,7 @@ export class AnthropicEventReducer {
 		if (!this.#messageStarted) this.#fail("Stream ended without message_start");
 		if (!this.#messageStopped) this.#truncated("Stream ended without message_stop");
 		if (this.#activeBlocks.size > 0) this.#fail("Stream ended with open content blocks");
+		this.#malformedToolCalls.assertSettled(this.output, this.model);
 	}
 
 	#startMessage(event: Anthropic.Messages.RawMessageStartEvent): void {
@@ -96,7 +98,7 @@ export class AnthropicEventReducer {
 			this.#fail("Received duplicate content_block_start", { protocolIndex: event.index });
 		}
 
-		const block = createStreamBlock(event.content_block, this.context, this.isOAuthToken);
+		const block = createStreamBlock(event.content_block, this.context);
 		if (!block) {
 			this.#activeBlocks.set(event.index, { protocolIndex: event.index });
 			return;
@@ -157,10 +159,46 @@ export class AnthropicEventReducer {
 		} else if (block.type === "thinking") {
 			this.stream.push({ type: "thinking_end", contentIndex, content: block.thinking, partial: this.output });
 		} else {
-			if (block.partialJson.length > 0) block.arguments = parseStreamingJson(block.partialJson);
+			if (block.partialJson.length > 0) {
+				const parsed = parseToolArgumentsStrict(block.partialJson);
+				if (parsed.ok) {
+					block.arguments = parsed.value;
+				} else {
+					block.arguments = parseStreamingJson(block.partialJson);
+					this.#malformedToolCalls.record(contentIndex);
+				}
+			}
 			Reflect.deleteProperty(block, "partialJson");
 			this.stream.push({ type: "toolcall_end", contentIndex, toolCall: block, partial: this.output });
 		}
+	}
+
+	#resolveStopReason(reason: Anthropic.Messages.StopReason | "model_context_window_exceeded"): StopReason {
+		if (reason === "refusal") {
+			throw new AIError(
+				AI_ERROR_CODES.INVALID_REQUEST,
+				"Anthropic declined to continue this request (stop_reason: refusal)",
+				{
+					provider: this.model.provider,
+					modelId: this.model.id,
+					providerCode: "refusal",
+					retryable: false,
+				},
+			);
+		}
+		if (reason === "pause_turn") {
+			throw new AIError(
+				AI_ERROR_CODES.UNSUPPORTED_CAPABILITY,
+				"Anthropic paused the turn for server-side tools (stop_reason: pause_turn), which this client does not support",
+				{
+					provider: this.model.provider,
+					modelId: this.model.id,
+					providerCode: "pause_turn",
+					retryable: false,
+				},
+			);
+		}
+		return mapStopReason(reason);
 	}
 
 	#requireMessageStart(eventType: string): void {
@@ -182,8 +220,7 @@ export class AnthropicEventReducer {
 
 function createStreamBlock(
 	contentBlock: Anthropic.Messages.RawContentBlockStartEvent["content_block"],
-	context: Context,
-	isOAuthToken: boolean,
+	_context: Context,
 ): StreamBlock | undefined {
 	if (contentBlock.type === "text") return { type: "text", text: contentBlock.text };
 	if (contentBlock.type === "thinking") {
@@ -197,7 +234,7 @@ function createStreamBlock(
 		return {
 			type: "toolCall",
 			id: contentBlock.id,
-			name: isOAuthToken ? fromClaudeCodeName(contentBlock.name, context.tools) : contentBlock.name,
+			name: contentBlock.name,
 			arguments: (contentBlock.input as Record<string, unknown>) ?? {},
 			partialJson: "",
 		};
@@ -243,18 +280,18 @@ function updateUsage(
 	calculateCost(model, output.usage);
 }
 
-function mapStopReason(reason: Anthropic.Messages.StopReason): StopReason {
+function mapStopReason(
+	reason: Exclude<Anthropic.Messages.StopReason | "model_context_window_exceeded", "refusal" | "pause_turn">,
+): StopReason {
 	switch (reason) {
 		case "end_turn":
-		case "pause_turn":
 		case "stop_sequence":
 			return "stop";
 		case "max_tokens":
+		case "model_context_window_exceeded":
 			return "length";
 		case "tool_use":
 			return "toolUse";
-		case "refusal":
-			throw new Error("Anthropic refused the request");
 		default: {
 			const exhaustive: never = reason;
 			throw new Error(`Unhandled stop reason: ${exhaustive}`);

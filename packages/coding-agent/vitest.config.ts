@@ -8,6 +8,7 @@ export default defineConfig({
 				new URL("./src/public-api/resources.ts", import.meta.url),
 			),
 			"@vetta/agent-core": fileURLToPath(new URL("../agent/src/index.ts", import.meta.url)),
+			"@vetta/ai/testing": fileURLToPath(new URL("../ai/src/testing/index.ts", import.meta.url)),
 			"@vetta/ai": fileURLToPath(new URL("../ai/src/index.ts", import.meta.url)),
 			"@vetta/ecosystem-adapter/hooks": fileURLToPath(
 				new URL("../ecosystem-adapter/src/hooks/index.ts", import.meta.url),
@@ -15,6 +16,7 @@ export default defineConfig({
 			"@vetta/ecosystem-adapter": fileURLToPath(new URL("../ecosystem-adapter/src/index.ts", import.meta.url)),
 			"@vetta/runtime-knowledge": fileURLToPath(new URL("../runtime-knowledge/src/index.ts", import.meta.url)),
 			"@vetta/runtime-subagents": fileURLToPath(new URL("../runtime-subagents/src/index.ts", import.meta.url)),
+			"@vetta/runtime-swarm": fileURLToPath(new URL("../runtime-swarm/src/index.ts", import.meta.url)),
 			"@vetta/runtime-storage/conversation": fileURLToPath(
 				new URL("../runtime-storage/src/conversation/index.ts", import.meta.url),
 			),

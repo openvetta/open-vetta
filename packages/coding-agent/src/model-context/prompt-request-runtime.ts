@@ -1,4 +1,5 @@
 import type { ImageContent, UserMessage } from "@vetta/ai";
+import type { EcosystemHookContributionSource } from "@vetta/ecosystem-adapter";
 import type { EcosystemHookRuntime } from "@vetta/ecosystem-adapter/hooks";
 import type { PromptAttachmentRef, PromptRequest } from "@vetta/runtime-core";
 import type {
@@ -14,6 +15,7 @@ import {
 	buildPluginPromptContextMessage,
 	parsePluginPromptContexts,
 } from "../plugins/runtime/plugin-prompt-context.js";
+import { parseInlineSkillReferences } from "../resources/prompt-resources/inline-skill-references.js";
 import { CODING_AGENT_EXTENSION_INPUT_SOURCE_METADATA_KEY } from "../runtime-contracts/extension-runtime.js";
 import type {
 	CodingAgentPromptRequestRuntime,
@@ -21,6 +23,8 @@ import type {
 	CodingAgentPromptResourceResolver,
 	CodingAgentToolDisclosurePort,
 } from "../runtime-contracts/index.js";
+import { CODING_AGENT_MODEL_AUTHORED_PROMPT_METADATA_KEY } from "../runtime-contracts/prompt-runtime.js";
+import type { ToolDefinitionSummary } from "../tool-policy/disclosure/contracts.js";
 import {
 	PROMPT_ATTACHMENT_CONTEXT_TYPE,
 	PROMPT_ATTACHMENT_REFERENCE_TYPE,
@@ -38,8 +42,13 @@ export interface DefaultCodingAgentPromptRequestRuntimeOptions {
 	readonly hookRuntime?: EcosystemHookRuntime;
 	readonly extensionEvents?: CodingAgentPromptInputInterceptor;
 	readonly inputSource?: Exclude<InputSource, "extension">;
-	/** Loads the deferred tools a user-invoked skill needs before the Turn's first model call. */
-	readonly toolDisclosure?: Pick<CodingAgentToolDisclosurePort, "activateForSkill">;
+	/**
+	 * Loads the deferred tools a user-invoked skill needs before the Turn's first model call, and hands
+	 * the definitions of tools loaded outside a tool call to this input.
+	 */
+	readonly toolDisclosure?: Pick<CodingAgentToolDisclosurePort, "activateForSkill" | "takeAnnouncement">;
+	/** Where an announcement finds a tool's definition before any model call has offered the tools. */
+	readonly readAnnouncementSources?: () => ReadonlyMap<string, ToolDefinitionSummary>;
 	readonly onPrepared?: () => Promise<void> | void;
 }
 
@@ -52,6 +61,7 @@ export class DefaultCodingAgentPromptRequestRuntime implements CodingAgentPrompt
 	private readonly inputSource: Exclude<InputSource, "extension">;
 	private readonly onPrepared: (() => Promise<void> | void) | undefined;
 	private readonly toolDisclosure: DefaultCodingAgentPromptRequestRuntimeOptions["toolDisclosure"];
+	private readonly readAnnouncementSources: DefaultCodingAgentPromptRequestRuntimeOptions["readAnnouncementSources"];
 
 	constructor(options: DefaultCodingAgentPromptRequestRuntimeOptions = {}) {
 		this.now = options.now ?? Date.now;
@@ -61,6 +71,7 @@ export class DefaultCodingAgentPromptRequestRuntime implements CodingAgentPrompt
 		this.inputSource = options.inputSource ?? "rpc";
 		this.onPrepared = options.onPrepared;
 		this.toolDisclosure = options.toolDisclosure;
+		this.readAnnouncementSources = options.readAnnouncementSources;
 	}
 
 	async bindForTurn(context: RuntimeSnapshotAcquireContext): Promise<CodingAgentPromptRequestRuntime> {
@@ -73,6 +84,7 @@ export class DefaultCodingAgentPromptRequestRuntime implements CodingAgentPrompt
 			extensionEvents: this.extensionEvents?.bindForTurn?.(context) ?? this.extensionEvents,
 			inputSource: this.inputSource,
 			toolDisclosure: this.toolDisclosure,
+			readAnnouncementSources: this.readAnnouncementSources,
 			onPrepared: this.onPrepared,
 		});
 	}
@@ -117,10 +129,15 @@ export class DefaultCodingAgentPromptRequestRuntime implements CodingAgentPrompt
 		context: RuntimeInputRequestPreparationContext,
 	): Promise<SessionInput> {
 		const expansion = await this.expandPrompt(request, context);
-		if (expansion.skill) this.toolDisclosure?.activateForSkill(expansion.skill, expansion.skill.body);
+		const inlineSkills = await this.expandUserOnlySkills(request, context);
+		for (const { skill } of [expansion, ...inlineSkills]) {
+			if (skill) this.toolDisclosure?.activateForSkill(skill, skill.body);
+		}
 		const hookContexts = await this.runPromptHooks(
 			expansion.text,
-			expansion.promptResourceHookContribution ?? expansion.skillHookContribution,
+			[expansion, ...inlineSkills].flatMap(
+				(item) => item.promptResourceHookContribution ?? item.skillHookContribution ?? [],
+			),
 			context.turnId,
 			context.signal,
 		);
@@ -138,10 +155,18 @@ export class DefaultCodingAgentPromptRequestRuntime implements CodingAgentPrompt
 		// 排队消费与空闲直发共用同一形态：上下文一律以 contextRecords 投递
 		// （排队路径经 appendQueuedContext 落盘 context.appended），user 消息
 		// 保持与队列条目 displayText 一致的纯文本（ADR-0060 遗留优化）。
+		const loadAnnouncement = this.toolDisclosure?.takeAnnouncement(this.readAnnouncementSources?.());
 		const contextRecords = [
 			...(request.context ?? []),
 			...hookContexts.map((content) => hiddenContext("ecosystem_hook_context", content)),
 			...this.buildContext(request, expansion, pluginPromptContexts),
+			// No promptRef: the reference is already in the text, and history would show it twice.
+			...inlineSkills.flatMap(({ skillInjection }) =>
+				skillInjection ? [hiddenContext("skill_expansion", skillInjection)] : [],
+			),
+			// Tools loaded outside a tool call (a skill command, a goal started in the app) reach the model here,
+			// as context the system supplied rather than words the user wrote.
+			...(loadAnnouncement ? [hiddenContext("tool_load_announcement", loadAnnouncement)] : []),
 		];
 		return {
 			message,
@@ -152,7 +177,7 @@ export class DefaultCodingAgentPromptRequestRuntime implements CodingAgentPrompt
 
 	private async runPromptHooks(
 		prompt: string,
-		promptResourceHookContribution: CodingAgentPromptResourceExpansion["promptResourceHookContribution"],
+		hookContributions: readonly EcosystemHookContributionSource[],
 		turnId: string,
 		signal: AbortSignal,
 	): Promise<readonly string[]> {
@@ -163,12 +188,7 @@ export class DefaultCodingAgentPromptRequestRuntime implements CodingAgentPrompt
 				sessionStart.stopReason ?? sessionStart.blockReason ?? "Session start blocked by ecosystem hook",
 			);
 		}
-		const promptSubmit = await this.hookRuntime.runUserPromptSubmit(
-			prompt,
-			signal,
-			promptResourceHookContribution ? [promptResourceHookContribution] : [],
-			turnId,
-		);
+		const promptSubmit = await this.hookRuntime.runUserPromptSubmit(prompt, signal, hookContributions, turnId);
 		if (promptSubmit.shouldStop || promptSubmit.shouldBlock) {
 			throw new Error(promptSubmit.stopReason ?? promptSubmit.blockReason ?? "Prompt blocked by ecosystem hook");
 		}
@@ -189,6 +209,34 @@ export class DefaultCodingAgentPromptRequestRuntime implements CodingAgentPrompt
 		return this.resolvePromptResource
 			? this.resolvePromptResource(request.text, promptRef, context)
 			: { text: request.text, promptRef };
+	}
+
+	/**
+	 * Loads the user-only skills (swarm skills among them) the user referenced inline. Text a model or an
+	 * extension wrote does not count: neither may invoke such a skill.
+	 */
+	private async expandUserOnlySkills(
+		request: PromptRequest,
+		context: RuntimeInputRequestPreparationContext,
+	): Promise<readonly CodingAgentPromptResourceExpansion[]> {
+		const resolve = this.resolvePromptResource;
+		if (
+			!resolve?.readUserOnlySkillNames ||
+			request.metadata?.[CODING_AGENT_MODEL_AUTHORED_PROMPT_METADATA_KEY] === true ||
+			request.metadata?.[CODING_AGENT_EXTENSION_INPUT_SOURCE_METADATA_KEY] === "extension"
+		) {
+			return [];
+		}
+		const referenced = parseInlineSkillReferences(request.text).filter(
+			(name) => name !== request.promptRef?.name.trim(),
+		);
+		if (referenced.length === 0) return [];
+		const userOnly = new Set(await resolve.readUserOnlySkillNames(context));
+		return Promise.all(
+			referenced
+				.filter((name) => userOnly.has(name))
+				.map((name) => resolve(request.text, { kind: "skill", name }, context)),
+		);
 	}
 
 	private buildContext(

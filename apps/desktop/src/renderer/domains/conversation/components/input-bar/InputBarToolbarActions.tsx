@@ -1,7 +1,6 @@
 import { MessageInput } from "@vetta-org/theme-ui/chat/MessageInputView";
 import { type ReactNode, useMemo } from "react";
 import { ModelSelectorFooterProvider, type ModelSelectorFooterValue } from "../model-selector-footer";
-import { InputBarMention } from "./InputBarMention";
 import { InputBarToolbarChipsProvider } from "./toolbar-chips-context";
 import {
 	InputBarActiveActions,
@@ -50,9 +49,6 @@ export function InputBarLeadingActions({
 					title={model.labels.toolbar.skills}
 					onSelect={commands.onOpen}
 				/>
-			) : null}
-			{model.routing ? (
-				<InputBarMention model={model.routing} disabled={!model.hasSession} visible={!slashOpen} />
 			) : null}
 			{leadingVisible ? (
 				// 不加 min-w-0：槽里的控件自己声明最窄形态（如分支 chip 只剩图标），

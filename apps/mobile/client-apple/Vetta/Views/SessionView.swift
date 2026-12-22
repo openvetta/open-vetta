@@ -95,41 +95,46 @@ struct SessionView: View {
 		// A bar, not a plain inset: the conversation fades out under the composer like it
 		// does under the title, instead of running into it.
 		.safeAreaBar(edge: .bottom) {
-			// While the agent waits on an answer, the question takes the composer's place.
-			Group {
-				if let request = transcript.pendingQuestion {
-					QuestionPanel(
-						request: request,
-						onSubmit: { answers in Task { await model.respond(id, requestId: request.requestId, answers: answers) } },
-						onCancel: { Task { await model.respond(id, requestId: request.requestId, answers: [], cancelled: true) } }
-					)
-					.id(request.requestId)
-				} else {
-					ChatInputBar(
-						composer: composer,
-						placeholder: L10n.Chat.composerPlaceholder,
-						skillScope: model.session(id)?.projectCwd,
-						sendDisabled: !model.online || starting,
-						busy: active,
-						onStop: { if !starting { Task { await model.abort(id) } } },
-						onSend: { sent in
-							dismissKeyboard()
-							scrollToBottomPending = true
-							Task {
-								// Keep what was typed so a failed send is not lost.
-								if await model.sendPrompt(id, sent.promptText, attachments: sent.attachments) == nil {
-									composer.restoreIfEmpty(sent)
-									scrollToBottomPending = false
+			VStack(spacing: 0) {
+				// The session's swarm stays in view above the composer while it runs.
+				SwarmCard(sessionId: id)
+				// While the agent waits on an answer, the question takes the composer's place.
+				Group {
+					if let request = transcript.pendingQuestion {
+						QuestionPanel(
+							request: request,
+							onSubmit: { answers in Task { await model.respond(id, requestId: request.requestId, answers: answers) } },
+							onCancel: { Task { await model.respond(id, requestId: request.requestId, answers: [], cancelled: true) } }
+						)
+						.id(request.requestId)
+					} else {
+						ChatInputBar(
+							composer: composer,
+							placeholder: L10n.Chat.composerPlaceholder,
+							skillScope: model.session(id)?.projectCwd,
+							sendDisabled: !model.online || starting,
+							busy: active,
+							onStop: { if !starting { Task { await model.abort(id) } } },
+							onSend: { sent in
+								dismissKeyboard()
+								scrollToBottomPending = true
+								Task {
+									// Keep what was typed so a failed send is not lost.
+									if await model.sendPrompt(id, sent.promptText, attachments: sent.attachments) == nil {
+										composer.restoreIfEmpty(sent)
+										scrollToBottomPending = false
+									}
 								}
 							}
-						}
-					)
+						)
+					}
 				}
 			}
 			.frame(maxWidth: CGFloat(AdaptiveLayout.contentMaxWidth))
 			.frame(maxWidth: .infinity)
 		}
 		.animation(.snappy, value: transcript.pendingQuestion?.requestId)
+		.animation(.snappy, value: model.swarms[id] == nil)
 		// The feed moves on even with reading off, so turning it on does not read out a backlog.
 		.onChange(of: speechSource, initial: true) { _, source in
 			guard let source else { return }

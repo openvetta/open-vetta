@@ -17,6 +17,7 @@ import { useAppInit } from "../domains/conversation/hooks/useAppInit";
 import { useSessionManager } from "../domains/conversation/hooks/useSessionManager";
 import { useProjectActions } from "../domains/project/hooks/useProjects";
 import { playNotificationSound } from "../shared/audio/notification-sound-player";
+import { useAgentTeamRetirementNotice } from "../shared/hooks/useAgentTeamRetirementNotice";
 import { useAttentionSessionsSync } from "../shared/hooks/useAttentionSessionsSync";
 import { useModelCatalogSync } from "../shared/hooks/useModelCatalogSync";
 import { useNarrowScreen } from "../shared/hooks/useNarrowScreen";
@@ -25,6 +26,7 @@ import { useRunningSessionsSync } from "../shared/hooks/useRunningSessionsSync";
 import { useSessionArchivesSync } from "../shared/hooks/useSessionArchivesSync";
 import { useSessionPinsSync } from "../shared/hooks/useSessionPinsSync";
 import { useGlobalShortcuts } from "../shared/hooks/useShortcuts";
+import { useSwarmWorkingSync } from "../shared/hooks/useSwarmWorkingSync";
 import { useUpdaterInit } from "../shared/hooks/useUpdaterInit";
 import { i18n } from "../shared/i18n";
 import {
@@ -44,7 +46,7 @@ import {
 	pendingSessionCreationAtom,
 	pendingSessionOpenAtom,
 	projectsAtom,
-	sandboxPermissionDrawerAtom,
+	sandboxPermissionDrawersAtom,
 	sidebarCollapsedAtom,
 	sidebarWidthAtom,
 } from "../shared/store/atoms";
@@ -53,6 +55,8 @@ import { startSpaceStoreSync } from "../shared/store/space-store-sync";
 import { showToast } from "../shared/store/toast-atoms";
 import { shouldShowChatRoutePending } from "./chat-route-pending";
 import { syncPendingInteractions } from "./pending-interaction-sync";
+import { formatSandboxGrantPrompt } from "./sandbox-grant-prompt";
+import { syncSandboxPermissionDrawers } from "./sandbox-permission-drawers";
 import type { RootLayoutModel } from "./types";
 
 type SessionRestoreState = "pending" | "restoring" | "complete";
@@ -61,7 +65,7 @@ export function useRootLayoutModel(): RootLayoutModel {
 	const { openProject, ensureLocalSession } = useProjectActions();
 	const projects = useAtomValue(projectsAtom);
 	const navigate = useNavigate();
-	const setSandboxPermissionDrawer = useSetAtom(sandboxPermissionDrawerAtom);
+	const setSandboxPermissionDrawers = useSetAtom(sandboxPermissionDrawersAtom);
 	const setCommandMenuOpen = useSetAtom(commandMenuOpenAtom);
 	const defaultConversationCwd = useAtomValue(defaultConversationCwdAtom);
 	const activeSession = useAtomValue(activeSessionAtom);
@@ -119,6 +123,7 @@ export function useRootLayoutModel(): RootLayoutModel {
 	// 全局 running-sessions 订阅必须挂在始终挂载的 App 上：它是 streaming 状态真值
 	// 来源之一，挂在会被卸载的 Sidebar 上会在卸载期间丢 RUNNING_CHANGED 事件。
 	useRunningSessionsSync();
+	useSwarmWorkingSync();
 	const recordRecentSessionVisit = useSetAtom(recordRecentSessionVisitAtom);
 	useAttentionSessionsSync();
 	// 同上：侧栏的「等你处理」标记也以主进程为真值，挂在会被卸载的侧栏上会漏事件。
@@ -126,6 +131,7 @@ export function useRootLayoutModel(): RootLayoutModel {
 	// 会话置顶与归档以主进程为准（手机也会同步），同理挂在根部。
 	useSessionPinsSync();
 	useSessionArchivesSync();
+	useAgentTeamRetirementNotice();
 	// 队列的出队/续发已收归主进程 kernel（ADR-0060）：followUp 在 turn 自然停止点
 	// 接力消费，renderer 不再需要全局出队调度器。
 	// 会话打开/发送的唯一挂载点。ChatPage 与新会话页走模块级 ref，避免再挂一份。
@@ -140,28 +146,6 @@ export function useRootLayoutModel(): RootLayoutModel {
 			rememberSpaceLocation(store, { kind: "conversation", path: activePath, cwd: activeCwd });
 		} else if (currentPath.startsWith("/project/")) {
 			rememberSpaceLocation(store, { kind: "project", cwd: decodeRouteValue(currentPath.slice(9)) });
-		} else if (currentPath.startsWith("/agent-teams/") && currentPath.includes("/sessions/")) {
-			const [, , rawTeam, , rawSession] = currentPath.split("/");
-			if (!rawTeam || !rawSession) return;
-			const teamId = decodeRouteValue(rawTeam);
-			const sessionId = decodeRouteValue(rawSession);
-			let cancelled = false;
-			void window.vetta.agentTeams
-				.listSessions(teamId)
-				.then((sessions) => {
-					const session = sessions.find(({ id }) => id === sessionId);
-					if (cancelled || !session) return;
-					rememberSpaceLocation(store, {
-						kind: "team",
-						teamId,
-						sessionId,
-						projectCwd: session.workspaceKind === "project" ? session.cwd : undefined,
-					});
-				})
-				.catch((error: unknown) => console.warn("[space] remember Team session failed", error));
-			return () => {
-				cancelled = true;
-			};
 		}
 	}, [activeCwd, activePath, currentPath, defaultConversationCwd]);
 
@@ -407,53 +391,21 @@ export function useRootLayoutModel(): RootLayoutModel {
 		};
 	}, [setMcpTasks]);
 
-	const grantQueueRef = useRef<Parameters<Parameters<typeof window.vetta.session.onSandboxGrantRequest>[0]>[0][]>([]);
-	const grantActiveRef = useRef(false);
-
-	useEffect(() => {
-		const showGrant = (request: Parameters<Parameters<typeof window.vetta.session.onSandboxGrantRequest>[0]>[0]) => {
-			grantActiveRef.current = true;
-			const showNext = () => {
-				const nextRequest = grantQueueRef.current.shift();
-				if (nextRequest) {
-					showGrant(nextRequest);
-				} else {
-					grantActiveRef.current = false;
-				}
-			};
-			setSandboxPermissionDrawer({
-				requestId: request.requestId,
-				runtimeId: request.sessionId,
-				title: request.title,
-				message: request.message,
-				sensitive: request.sensitive,
-				onConfirm: () => {
-					void window.vetta.session.respondToSandboxGrant(request.requestId, "allow_once");
-					setSandboxPermissionDrawer(null);
-					showNext();
+	useEffect(
+		() =>
+			syncSandboxPermissionDrawers({
+				source: {
+					onRequest: (handler) => window.vetta.session.onSandboxGrantRequest(handler),
+					onResolved: (handler) => window.vetta.session.onSandboxGrantResolved(handler),
+					listPending: () => window.vetta.session.listPendingSandboxGrants(),
 				},
-				onCancel: () => {
-					void window.vetta.session.respondToSandboxGrant(request.requestId, "deny");
-					setSandboxPermissionDrawer(null);
-					showNext();
-				},
-				onAllowSession: request.sensitive
-					? undefined
-					: () => {
-							void window.vetta.session.respondToSandboxGrant(request.requestId, "allow_session");
-							setSandboxPermissionDrawer(null);
-							showNext();
-						},
-			});
-		};
-		return window.vetta.session.onSandboxGrantRequest((request) => {
-			if (grantActiveRef.current) {
-				grantQueueRef.current.push(request);
-				return;
-			}
-			showGrant(request);
-		});
-	}, [setSandboxPermissionDrawer]);
+				formatPrompt: (request) => formatSandboxGrantPrompt(request, i18n.getFixedT(null, "chat")),
+				respond: (requestId, decision) => void window.vetta.session.respondToSandboxGrant(requestId, decision),
+				apply: setSandboxPermissionDrawers,
+				onError: (error) => console.warn("[RootLayout] sync sandbox grants failed", error),
+			}),
+		[setSandboxPermissionDrawers],
+	);
 
 	// 调度任务（自动化）"立即执行"时，session 在 main 进程已经建好，但 JSONL
 	// 要等 assistant 首个回复才落盘。这里订阅 task.started，乐观地把 session

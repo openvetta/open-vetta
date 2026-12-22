@@ -39,20 +39,6 @@ describe("automation draft Claw delivery", () => {
 	});
 });
 
-describe("automation draft agent", () => {
-	it("only adds agentProfileId to new tasks when one is chosen, and clears it when editing", () => {
-		expect(automationDraftToInput(draftWith({ prompt: "Summarize" }))).not.toHaveProperty("agentProfileId");
-		expect(automationDraftToInput(draftWith({ prompt: "Summarize", agentProfileId: "agent-7" })).agentProfileId).toBe(
-			"agent-7",
-		);
-		expect(automationDraftToPatch(draftWith({ prompt: "Summarize" })).agentProfileId).toBeNull();
-		expect(
-			automationDraftFrom({ agentProfileId: "agent-7" }, { conversationCwd: "C:/default", template: "t", now: 0 })
-				.agentProfileId,
-		).toBe("agent-7");
-	});
-});
-
 describe("automation draft precheck", () => {
 	it("adds a trimmed precheck to new tasks only when a command is set, and clears it when editing", () => {
 		expect(automationDraftToInput(draftWith({ prompt: "Summarize" }))).not.toHaveProperty("precheck");

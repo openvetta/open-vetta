@@ -18,7 +18,7 @@ React components do not receive `ctx`. Store the `ctx.ui.*` methods a component 
 | `copyImage(dataUrl)` | Write a `data:image/...;base64,` image to the system clipboard without relying on `ClipboardItem` | none |
 | `getSidebarState()`, `onSidebarStateChanged(listener)` | Read and subscribe to the left sidebar state `{ collapsed, narrow, visible }`; callbacks are de-duplicated by value | none |
 | `createQrCode(text)` | Render text as a PNG data URL that follows the host theme | none |
-| `isSessionInView(sessionId)` | Whether a session is in front of the user right now; in a team session, any visible member counts. `^2.14.0`, absent on older hosts | none |
+| `isSessionInView(sessionId)` | Whether a session is in front of the user right now. `^2.14.0`, absent on older hosts | none |
 | `openExternal(url)` | Open an `http` / `https` link in the system browser, not the in-app browser panel | `shell.openExternal` |
 
 Each `previewFile` entry takes a local absolute `path` or a `url`. Include the extension in `name`, because the previewer chooses a renderer by extension, not by `mimeType`.

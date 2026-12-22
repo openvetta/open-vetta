@@ -487,6 +487,9 @@ function createDeferredHistoryErrors() {
 		recover(): void {
 			pending = [];
 		},
+		pending(): readonly DeferredHistoryError[] {
+			return pending;
+		},
 		flush(): void {
 			for (const { target, message, details } of pending) {
 				pushHistoryError(target.id, target.blocks!, message, undefined, details);
@@ -601,7 +604,23 @@ export function historyToChat(
  * Convert full history entries (including compaction boundaries) into ChatMessages.
  * Unlike historyToChat, this preserves the complete conversation across compactions.
  */
-export function fullHistoryToChat(entries: HistoryEntry[]): ChatConversationItem[] {
+export function fullHistoryToChat(entries: readonly HistoryEntry[]): ChatConversationItem[] {
+	const fold = createHistoryChatFold();
+	for (const entry of entries) fold.push(entry);
+	return fold.view();
+}
+
+/**
+ * {@link fullHistoryToChat} 的逐条版本：按顺序推入条目，随时取当前的对话视图，取完还能接着推。
+ * 视图里的条目就是折叠内部的对象，之后推入的条目会原地改写其中的回复（工具结果回填、计时补写）；
+ * 需要稳定快照时用 `createHistoryChatProjector`。
+ */
+export interface HistoryChatFold {
+	push(entry: HistoryEntry): void;
+	view(): ChatConversationItem[];
+}
+
+export function createHistoryChatFold(): HistoryChatFold {
 	const messages: ChatConversationItem[] = [];
 	const toolCallIndex = new Map<string, ToolCallBlock>();
 	const historyErrors = createDeferredHistoryErrors();
@@ -678,7 +697,7 @@ export function fullHistoryToChat(entries: HistoryEntry[]): ChatConversationItem
 	let pendingAttachments: PromptAttachmentRef[] | undefined;
 	let pendingCaptures: ReturnType<typeof parseBrowserCaptureContext> = null;
 
-	for (const entry of entries) {
+	function push(entry: HistoryEntry): void {
 		const retriedTurnId = failedTurnId;
 		if (entry.type !== "assistant_turn_timing") failedTurnId = undefined;
 		if (entry.type === "compaction" && entry.turnId) {
@@ -697,7 +716,7 @@ export function fullHistoryToChat(entries: HistoryEntry[]): ChatConversationItem
 				// Compaction at Turn start precedes the Turn's user message; the reply opens with it.
 				pendingCompactions.set(entry.turnId, [...(pendingCompactions.get(entry.turnId) ?? []), block]);
 			}
-			continue;
+			return;
 		}
 
 		if (entry.type === "compaction") {
@@ -712,7 +731,7 @@ export function fullHistoryToChat(entries: HistoryEntry[]): ChatConversationItem
 				event: { kind: "compaction", summary: entry.summary },
 				timestamp: new Date(entry.timestamp).getTime(),
 			});
-			continue;
+			return;
 		}
 
 		if (entry.type === "custom_marker" && entry.customType === "settings_assist_instruction") {
@@ -722,26 +741,26 @@ export function fullHistoryToChat(entries: HistoryEntry[]): ChatConversationItem
 					? details.tabId
 					: undefined;
 			pendingSettingsAssistTabId = typeof tabId === "string" ? tabId.trim() || "unknown" : "unknown";
-			continue;
+			return;
 		}
 		if (entry.type === "custom_marker" && entry.customType === BROWSER_CAPTURE_CONTEXT) {
 			pendingCaptures = parseBrowserCaptureContext(entry.details);
-			continue;
+			return;
 		}
 		if (entry.type === "custom_marker") {
 			if (entry.displayText)
 				pendingWakeReasons.push(readConversationWakeReason(entry.customType, entry.displayText));
-			continue;
+			return;
 		}
 
 		if (entry.type === "prompt_ref_marker") {
 			pendingPromptRef = entry.promptRef;
-			continue;
+			return;
 		}
 
 		if (entry.type === "prompt_attachments_marker") {
 			pendingAttachments = entry.attachments;
-			continue;
+			return;
 		}
 
 		if (entry.type === "assistant_turn_timing") {
@@ -767,7 +786,7 @@ export function fullHistoryToChat(entries: HistoryEntry[]): ChatConversationItem
 					break;
 				}
 			}
-			continue;
+			return;
 		}
 
 		if (entry.type === "tool_timing") {
@@ -779,7 +798,7 @@ export function fullHistoryToChat(entries: HistoryEntry[]): ChatConversationItem
 				block.durationMs = entry.durationMs;
 				block.phases = entry.phases.map((p) => ({ label: p.label, atMs: p.atMs }));
 			}
-			continue;
+			return;
 		}
 
 		if (entry.type === "error") {
@@ -805,7 +824,7 @@ export function fullHistoryToChat(entries: HistoryEntry[]): ChatConversationItem
 				const failure = target.blocks.find((block) => block.type === "error" && block.turnId === entry.turnId);
 				if (attempts !== undefined && failure?.type === "error") failure.attempts = attempts;
 			}
-			continue;
+			return;
 		}
 
 		const m = entry.message as {
@@ -926,10 +945,51 @@ export function fullHistoryToChat(entries: HistoryEntry[]): ChatConversationItem
 			}
 		}
 	}
-	historyErrors.flush();
-	// The running Turn may not have produced a reply yet; it opens with the compaction step.
-	for (const turnId of pendingCompactions.keys()) currentAssistant(turnId);
-	return messages;
+
+	/**
+	 * 历史结尾的收尾（落下仍未恢复的错误、给还没有回复的压缩补一条回复）做在副本上，
+	 * 折叠状态原样保留，之后推入的条目接着按没有结尾处理。
+	 */
+	function view(): ChatConversationItem[] {
+		const items = messages.slice();
+		// 计时补写会把回复换成浅拷贝，暂存的错误仍指向旧对象，两者共用同一个 blocks 数组；
+		// 按 blocks 找到当前展示的那条回复，在它的副本上落错误卡。
+		const copies = new Map<ContentBlock[], ConversationAgentMessageViewModel>();
+		for (const { target, message, details } of historyErrors.pending()) {
+			let copy = copies.get(target.blocks);
+			if (!copy) {
+				const index = items.findIndex((item) => item.kind === "agent" && item.blocks === target.blocks);
+				const shown = items[index];
+				if (shown?.kind !== "agent") continue;
+				copy = { ...shown, blocks: shown.blocks.map((block) => ({ ...block })) };
+				items[index] = copy;
+				copies.set(target.blocks, copy);
+			}
+			pushHistoryError(target.id, copy.blocks, message, undefined, details);
+			if (messages.includes(target) && !copy.text) copy.text = message;
+		}
+		// The running Turn may not have produced a reply yet; it opens with the compaction step.
+		let wakeReasons = pendingWakeReasons;
+		for (const [turnId, blocks] of pendingCompactions) {
+			const reasons = wakeReasons;
+			wakeReasons = [];
+			const last = items.at(-1);
+			const id = conversationAssistantMessageId(turnId, turnSegments.get(turnId) ?? 0);
+			if (last?.kind === "agent" && last.id === id) continue;
+			items.push(
+				createConversationAgentMessage({
+					id,
+					turnId,
+					text: "",
+					blocks: [...blocks],
+					...(reasons.length > 0 ? { wakeReasons: reasons } : {}),
+				}),
+			);
+		}
+		return items;
+	}
+
+	return { push, view };
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════

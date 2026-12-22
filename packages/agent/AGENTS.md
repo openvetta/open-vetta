@@ -12,15 +12,15 @@ I/O。它只依赖 `@vetta/ai` 和自身合同，不得依赖 `@vetta/runtime-*`
 
 ## 关键模块
 
-- `src/agent.ts` — Agent 核心逻辑
-- `src/agent-loop.ts` — Agent 循环引擎（核心调度）
-- `src/types.ts` — 类型定义
-- `src/proxy.ts` — 代理模块
+- `src/engine/run-agent-turn.ts` — 单次 Agent 执行的调度核心
+- `src/engine/tool-executor.ts` — 工具调用校验、授权与执行
+- `src/engine/types.ts` — 引擎请求、事件与结果类型
+- `src/types.ts` — 共享类型（消息、工具、遥测端口等）
 
 ## 注意事项
 
 - 本包是 `coding-agent` 的直接上游依赖，接口变更会直接影响下游
-- `agent-loop.ts` 是最关键的文件，修改需格外谨慎
+- `src/engine/run-agent-turn.ts` 是最关键的入口，修改需格外谨慎
 - 观测、存储和平台实现通过本包定义的窄 Port 注入；Port 的实现包不得反向拥有 Agent 合同
 
 ## 测试要求

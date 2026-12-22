@@ -1,4 +1,10 @@
 import type { Message } from "@vetta/ai";
+import {
+	CODING_AGENT_SWARM_EXTENSION_ID,
+	CODING_AGENT_SWARM_READ_VIEW,
+	CODING_AGENT_WORK_STOP_ALL,
+	type CodingAgentSwarmView,
+} from "@vetta/coding-agent/session-extensions";
 import type {
 	RemoteEventName,
 	RemoteRequest,
@@ -24,6 +30,7 @@ import {
 	type RemoteMirrorRuntime,
 } from "./desktop-remote-mirror.js";
 import { RemoteOperationError } from "./remote-error-mapping.js";
+import { swarmMember, swarmView } from "./remote-swarm.testing.js";
 import { keyForPath } from "./remote-transcript.js";
 
 interface Emitted {
@@ -77,7 +84,7 @@ class FakeRuntime implements RemoteMirrorRuntime {
 	getFullHistory(sessionId: string): HistoryEntry[] {
 		return this.getMessages(sessionId).map((message) => ({ type: "message", message }) as HistoryEntry);
 	}
-	readSessionHistoryFromFile(): { history: HistoryEntry[] } {
+	async readSessionHistoryFromFile(): Promise<{ history: HistoryEntry[] }> {
 		return { history: [] };
 	}
 	getRunningSessionPaths(): string[] {
@@ -97,6 +104,25 @@ class FakeRuntime implements RemoteMirrorRuntime {
 	}
 	async abort(sessionId: string): Promise<void> {
 		this.aborted.push(sessionId);
+	}
+	/** Session extension endpoints the runtime answers, by token id, per session. */
+	readonly extensions = new Map<string, Map<string, (input: unknown) => unknown>>();
+	answer(sessionId: string, token: { readonly id: string }, handle: (input: unknown) => unknown): void {
+		const endpoints = this.extensions.get(sessionId) ?? new Map();
+		endpoints.set(token.id, handle);
+		this.extensions.set(sessionId, endpoints);
+	}
+	hasSessionExtension(sessionId: string, token: { readonly id: string }): boolean {
+		return this.extensions.get(sessionId)?.has(token.id) ?? false;
+	}
+	async invokeSessionExtension<Input, Output>(
+		sessionId: string,
+		token: { readonly id: string },
+		input: Input,
+	): Promise<Output> {
+		const handle = this.extensions.get(sessionId)?.get(token.id);
+		if (!handle) throw new Error(`no endpoint ${token.id}`);
+		return handle(input) as Output;
 	}
 	readSessionAvailableModels() {
 		return [
@@ -315,6 +341,7 @@ function harness(
 			: {}),
 		...(options.pluginViews ? { pluginViews: options.pluginViews } : {}),
 		coalesceMs: 5,
+		swarmCoalesceMs: 5,
 		listRefreshMs: 5,
 	});
 	const request = (method: RemoteRequest["method"], payload?: unknown, sessionId?: string, deviceId?: string) =>
@@ -586,6 +613,22 @@ describe("DesktopRemoteMirror", () => {
 
 		await request("session.abort", undefined, key);
 		expect(runtime.aborted).toEqual(["rt-work"]);
+		mirror.stop();
+	});
+
+	it("stops the work a turn spawned along with the turn, as the desktop's stop button does", async () => {
+		const { mirror, request, runtime } = harness();
+		await mirror.start();
+		await request("session.list");
+		const key = keyForPath(PROJECT_PATH);
+		await request("session.open", undefined, key);
+		let stopped = 0;
+		runtime.answer("rt-work", CODING_AGENT_WORK_STOP_ALL, () => ++stopped);
+
+		await request("session.abort", undefined, key);
+
+		expect(runtime.aborted).toEqual(["rt-work"]);
+		expect(stopped).toBe(1);
 		mirror.stop();
 	});
 
@@ -984,6 +1027,106 @@ describe("DesktopRemoteMirror", () => {
 			for (const method of ["plugin.views", "plugin.asset", "plugin.call"] as const) {
 				await expect(request(method, {})).rejects.toMatchObject({ code: "not_found" });
 			}
+			mirror.stop();
+		});
+	});
+
+	describe("swarm", () => {
+		const working = swarmView([swarmMember("api", 0, { kind: "working", retry: null })], { kind: "running" }, 0.5);
+		const pushView = (runtime: FakeRuntime, view: CodingAgentSwarmView | null) =>
+			runtime.emit("rt-work", {
+				type: "session.extension",
+				extensionId: CODING_AGENT_SWARM_EXTENSION_ID,
+				event: "view",
+				payload: view,
+			} as never);
+
+		it("answers a phone's session.swarm with the coordinator session's swarm", async () => {
+			const { mirror, request, runtime } = harness();
+			await mirror.start();
+			await request("session.list");
+			const key = keyForPath(PROJECT_PATH);
+			runtime.answer("rt-work", CODING_AGENT_SWARM_READ_VIEW, () => working);
+
+			expect(await request("session.swarm", undefined, key, "phone")).toEqual({
+				swarm: {
+					phase: "running",
+					costTotal: 0.5,
+					mayExcludeExternalCost: false,
+					unlandedFileCount: 0,
+					members: [{ name: "api", colorIndex: 0, state: { kind: "working" }, costTotal: 0 }],
+				},
+			});
+			mirror.stop();
+		});
+
+		it("answers no swarm where the session runs none or the feature is off", async () => {
+			const { mirror, request } = harness();
+			await mirror.start();
+			await request("session.list");
+			expect(await request("session.swarm", undefined, keyForPath(PROJECT_PATH), "phone")).toEqual({ swarm: null });
+			mirror.stop();
+		});
+
+		it("pushes the latest swarm only to phones that asked, once a burst of changes settles", async () => {
+			const { mirror, request, runtime, emitted, emittedTo } = harness();
+			await mirror.start();
+			await request("session.list");
+			const key = keyForPath(PROJECT_PATH);
+			await request("session.open", undefined, key, "old-phone");
+
+			// Nobody asked: a released phone app does not know the event and would drop the link.
+			pushView(runtime, working);
+			await flush();
+			expect(emittedTo).toEqual([]);
+
+			await request("session.swarm", undefined, key, "new-phone");
+			pushView(runtime, working);
+			const paused = swarmView([swarmMember("api", 0, { kind: "paused", unfinishedTurn: true })], {
+				kind: "paused",
+				reason: "user-stop",
+				at: 3,
+			});
+			pushView(runtime, paused);
+			await flush();
+			expect(emittedTo).toEqual([
+				{
+					deviceId: "new-phone",
+					name: "session.swarm",
+					sessionId: key,
+					payload: {
+						swarm: {
+							phase: "paused",
+							pauseReason: "user-stop",
+							costTotal: 0,
+							mayExcludeExternalCost: false,
+							unlandedFileCount: 0,
+							members: [{ name: "api", colorIndex: 0, state: { kind: "paused" }, costTotal: 0 }],
+						},
+					},
+				},
+			]);
+			// Never a broadcast, which the hub journals and replays for every online device.
+			expect(emitted.filter((event) => event.name === "session.swarm")).toEqual([]);
+
+			// A change the phone cannot see (posts, landings, record files) sends nothing.
+			emittedTo.length = 0;
+			pushView(runtime, { ...paused, lastPostSeq: 7 });
+			await flush();
+			expect(emittedTo).toEqual([]);
+
+			pushView(runtime, null);
+			await flush();
+			expect(emittedTo).toEqual([
+				{ deviceId: "new-phone", name: "session.swarm", sessionId: key, payload: { swarm: null } },
+			]);
+
+			// A phone that went offline asks again when it comes back.
+			emittedTo.length = 0;
+			mirror.forgetDevice("new-phone");
+			pushView(runtime, working);
+			await flush();
+			expect(emittedTo).toEqual([]);
 			mirror.stop();
 		});
 	});

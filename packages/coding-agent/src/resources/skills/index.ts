@@ -9,6 +9,15 @@ export type {
 export { loadSkills, loadSkillsFromDir } from "./discovery.js";
 export { formatSkillsForPrompt } from "./prompt.js";
 export {
+	parseSwarmSkillColor,
+	readSwarmSkillMarker,
+	resolveSwarmSkillColor,
+	SWARM_SKILL_COLOR_COUNT,
+	SWARM_SKILL_METADATA_KEY,
+	type SwarmSkillMarker,
+	swarmSkillColorForName,
+} from "./swarm-marker.js";
+export {
 	createInvokeSkillTool,
 	createInvokeSkillToolRegistration,
 	INVOKE_SKILL_TOOL_CATEGORY,

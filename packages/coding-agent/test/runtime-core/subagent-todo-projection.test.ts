@@ -1,4 +1,3 @@
-import type { SubagentSnapshot } from "@vetta/runtime-subagents";
 import { describe, expect, it } from "vitest";
 import {
 	CodingAgentSubagentTodoProjection,
@@ -7,22 +6,9 @@ import {
 import type { CodingAgentSubagentSnapshot } from "../../src/runtime-contracts/index.js";
 
 describe("CodingAgentSubagentTodoProjection", () => {
-	it("owns workflow Todo initialization and projects progress without changing Runtime snapshots", () => {
+	it("projects todo progress without changing Runtime snapshots", () => {
 		const projection = new CodingAgentSubagentTodoProjection();
-		projection.seed([
-			{
-				taskName: "inspect_repo",
-				message: "Inspect repository",
-				agentType: "workflow",
-				todos: ["Read boundaries", "Report findings"],
-			},
-		]);
-
-		expect(projection.readInitialItems("inspect_repo")).toEqual(["Read boundaries", "Report findings"]);
-		expect(projection.project(snapshot("queued-id"))).toMatchObject({
-			id: "queued-id",
-			todoProgress: { done: 0, total: 2 },
-		});
+		expect(projection.project(snapshot("queued-id"))).not.toHaveProperty("todoProgress");
 
 		expect(projection.update("inspect_repo", [{ status: "done" }, { status: "in_progress" }])).toBe(true);
 		expect(projection.project(snapshot("child-id"))).toMatchObject({
@@ -44,32 +30,14 @@ describe("CodingAgentSubagentTodoProjection", () => {
 		projection.prune([]);
 		expect(projection.project(snapshot("reopened-id"))).not.toHaveProperty("todoProgress");
 	});
-
-	it("rolls back provisional dispatch state when Runtime validation rejects the batch", () => {
-		const projection = new CodingAgentSubagentTodoProjection();
-		projection.restore({ ...snapshot("existing"), todoProgress: { done: 1, total: 1 } });
-		const seed = projection.seed([
-			{
-				taskName: "inspect_repo",
-				message: "Invalid replacement",
-				agentType: "unknown",
-				todos: ["Provisional"],
-			},
-		]);
-
-		projection.rollback(seed);
-
-		expect(projection.project(snapshot("existing")).todoProgress).toEqual({ done: 1, total: 1 });
-		expect(projection.readInitialItems("inspect_repo")).toBeUndefined();
-	});
 });
 
-function snapshot(id: string): SubagentSnapshot {
+function snapshot(id: string): CodingAgentSubagentSnapshot {
 	return {
 		id,
 		taskName: "inspect_repo",
 		path: "/root/inspect_repo",
-		agentType: "workflow",
+		agentType: "general",
 		status: "running",
 		task: "Inspect repository",
 		parentSessionId: "parent",

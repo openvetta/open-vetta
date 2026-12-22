@@ -9,7 +9,10 @@ import type { RuntimeHost } from "@vetta/runtime-core";
  * Best effort: a session without the Coding Agent background work extension, or one
  * that already settled, simply has nothing to stop.
  */
-export async function stopSessionBackgroundWork(runtime: RuntimeHost, sessionId: string): Promise<void> {
+export async function stopSessionBackgroundWork(
+	runtime: Pick<RuntimeHost, "hasSessionExtension" | "invokeSessionExtension">,
+	sessionId: string,
+): Promise<void> {
 	try {
 		if (!runtime.hasSessionExtension(sessionId, CODING_AGENT_WORK_STOP_ALL)) return;
 		await runtime.invokeSessionExtension(sessionId, CODING_AGENT_WORK_STOP_ALL, undefined);

@@ -6,6 +6,7 @@ import {
 	parseAgentConfigurationSelection,
 } from "../../agent-configuration/configuration-schema.js";
 import type { CodingAgentKnowledgeWriteOperations } from "../../features/knowledge/contracts.js";
+import type { CodingAgentToolInterceptor } from "../../interception/tool/contracts.js";
 import type {
 	AgentPluginContinuationInvoker,
 	AgentPluginRuntimeConfig,
@@ -13,12 +14,13 @@ import type {
 	AgentPluginToolInvoker,
 	AgentPluginTurnHandlerLeaseProvider,
 } from "../../model-context/plugin-runtime.js";
-import { type ConversationScenario, isConversationScenario } from "../../profiles/index.js";
+import { type ConversationScenario, isConversationScenario, type SwarmSessionSettings } from "../../profiles/index.js";
 import type {
 	CodingAgentPinnedModelContextBinder,
 	CodingAgentRuntimeToolRegistration,
 	CodingAgentSessionToolRegistration,
 } from "../../runtime-contracts/index.js";
+import type { CodingAgentSandboxScope } from "./session-execution-environment.js";
 
 export type CodingAgentInitialTodoLockSource = "scene";
 
@@ -33,7 +35,14 @@ export interface CodingAgentRuntimeSessionOptions {
 	readonly executionMode?: SessionExecutionMode;
 	readonly env?: Readonly<Record<string, string>>;
 	readonly enableBackgroundTasks?: boolean;
+	/** `append`: a finished background command only adds its notice; the session's scheduler wakes it. */
+	readonly backgroundNotifications?: "continue" | "append";
 	readonly includeAgentSkills?: boolean;
+	/**
+	 * Swarm settings fixed when the host opened this session; undefined while the experiment is off.
+	 * Only desktop conversations and projects act on it (`shouldEnableCodingAgentSwarm`).
+	 */
+	readonly swarm?: SwarmSessionSettings;
 	/** Disable Runtime-host retries when an outer durable task scheduler owns retry policy. */
 	readonly automaticRetry?: boolean;
 	readonly agentPlugins?: AgentPluginRuntimeConfig;
@@ -61,9 +70,9 @@ export interface CodingAgentRuntimeSessionOptions {
 	readonly bindPinnedModelContext?: CodingAgentPinnedModelContextBinder;
 	/** Provider cache partition independent from this isolated Session identity. */
 	readonly promptCacheKey?: string;
-	/** Workflow 子 Session 的父分支只读快照。 */
+	/** 子 Session 的父分支只读快照。 */
 	readonly forkContextMessages?: readonly Message[];
-	/** Workflow 子 Session 的初始 Todo。 */
+	/** 新 Session 的初始 Todo。 */
 	readonly initialTodos?: readonly string[];
 	/** 新建子 Session 时继承的父 Session 已加载工具；恢复时只回放子 Session 自己的记录。 */
 	readonly initialToolActivations?: CodingAgentInitialToolActivations;
@@ -71,6 +80,12 @@ export interface CodingAgentRuntimeSessionOptions {
 	readonly initialTodoLockSource?: CodingAgentInitialTodoLockSource;
 	/** 产品会话自己的 Knowledge Writer；普通会话继续使用 Composition 默认实现。 */
 	readonly knowledgePageWriter?: CodingAgentKnowledgeWriteOperations;
+	/** Tools this session never offers the model, whatever its activation inherits (swarm workers). */
+	readonly deniedToolNames?: readonly string[];
+	/** The opener's own check on every tool call, run with the permission gates before any hook (swarm workers). */
+	readonly toolInterceptor?: CodingAgentToolInterceptor;
+	/** Narrows this session's OS sandbox; only acts in sandbox mode (swarm workers). */
+	readonly sandboxScope?: CodingAgentSandboxScope;
 	/** 由产品宿主校验并适配的 Session 私有工具；同名定义覆盖进程级 Extension 工具。 */
 	readonly sessionTools?: readonly CodingAgentSessionToolRegistration[];
 	/** 仅由产品宿主为单个 Session 注入的中立 Runtime Tool 注册。 */
@@ -108,6 +123,7 @@ export function parseCodingAgentRuntimeSessionConfiguration(value: unknown): Cod
 		"thinkingLevel",
 		"agentMode",
 		"executionMode",
+		"backgroundNotifications",
 		"sandboxHostPath",
 		"linuxBubblewrapPath",
 		"macosSandboxExecPath",
@@ -122,6 +138,13 @@ export function parseCodingAgentRuntimeSessionConfiguration(value: unknown): Cod
 	]);
 	if (value.scenario !== undefined && !isConversationScenario(value.scenario)) {
 		throw new Error("Coding Agent Runtime Session field scenario is invalid");
+	}
+	if (
+		value.backgroundNotifications !== undefined &&
+		value.backgroundNotifications !== "continue" &&
+		value.backgroundNotifications !== "append"
+	) {
+		throw new Error('Coding Agent Runtime Session field backgroundNotifications must be "continue" or "append"');
 	}
 	assertOptionalBooleanFields(value, ["automaticRetry", "enableBackgroundTasks", "includeAgentSkills", "memoryMode"]);
 	assertOptionalNumberFields(value, ["memoryCharLimit"]);
@@ -138,7 +161,16 @@ export function parseCodingAgentRuntimeSessionConfiguration(value: unknown): Cod
 		"pluginTurnHandlerLeaseProvider",
 		"sessionExtensionFunctions",
 		"knowledgePageWriter",
+		"toolInterceptor",
+		"sandboxScope",
 	]);
+	if (value.swarm !== undefined) assertSwarmSessionSettings(value.swarm);
+	if (
+		value.deniedToolNames !== undefined &&
+		(!Array.isArray(value.deniedToolNames) || value.deniedToolNames.some((name) => typeof name !== "string"))
+	) {
+		throw new Error("Coding Agent Runtime Session field deniedToolNames must be an array of tool names");
+	}
 	if (value.initialToolActivations !== undefined) {
 		const initial = value.initialToolActivations;
 		if (
@@ -158,6 +190,29 @@ export function parseCodingAgentRuntimeSessionConfiguration(value: unknown): Cod
 		}
 	}
 	return { ...value, ...(agentConfiguration ? { agentConfiguration } : {}) } as CodingAgentRuntimeSessionConfiguration;
+}
+
+function assertSwarmSessionSettings(value: unknown): void {
+	const isCount = (field: unknown) => typeof field === "number" && Number.isInteger(field) && field >= 1;
+	if (
+		!isRecord(value) ||
+		!isCount(value.maxActiveWorkers) ||
+		!isCount(value.maxWorkersPerSwarm) ||
+		!Array.isArray(value.dangerousCommandFlags) ||
+		value.dangerousCommandFlags.some((flag) => typeof flag !== "string") ||
+		(value.sandboxReadOnlyPaths !== undefined &&
+			(!Array.isArray(value.sandboxReadOnlyPaths) ||
+				value.sandboxReadOnlyPaths.some((path) => typeof path !== "string"))) ||
+		!(
+			value.workerDefaultModel === undefined ||
+			value.workerDefaultModel === null ||
+			typeof value.workerDefaultModel === "string"
+		)
+	) {
+		throw new Error(
+			"Coding Agent Runtime Session field swarm must hold positive worker limits, string flags, string paths and a string or null default worker model",
+		);
+	}
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

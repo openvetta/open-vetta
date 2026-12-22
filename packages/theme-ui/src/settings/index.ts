@@ -1,4 +1,8 @@
-export type { AboutSettingsLink, AboutSettingsViewProps } from "./AboutSettingsView";
+export type {
+	AboutSettingsLaunchTips,
+	AboutSettingsLink,
+	AboutSettingsViewProps,
+} from "./AboutSettingsView";
 export { AboutSettingsView } from "./AboutSettingsView";
 export type {
 	AppshotPermissionStatusView,
@@ -96,6 +100,7 @@ export type { McpJsonEditorViewProps } from "./McpJsonEditorView";
 export { McpJsonEditorView } from "./McpJsonEditorView";
 export type {
 	FetchedModelRowView,
+	FetchedModelTestAction,
 	FetchedModelTestView,
 	ModelsFetchedModelsDrawerViewLabels,
 	ModelsFetchedModelsDrawerViewProps,

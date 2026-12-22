@@ -32,7 +32,7 @@ import type { CodemodeLevel, CodemodeSandboxAssets } from "../../features/codemo
 import {
 	type CodingAgentPlanModeExtensionRuntime,
 	composePlanModeToolSelection,
-	createPlanModeToolInterceptor,
+	createReadOnlyToolInterceptor,
 } from "../../features/plan-mode/index.js";
 import type { CodingAgentTodoRuntime } from "../../features/todo/contracts.js";
 import { DynamicContributionCatalog } from "../../interception/contribution-catalog.js";
@@ -71,8 +71,10 @@ import type {
 	CodingAgentToolActivation,
 	CodingAgentToolDisclosurePort,
 } from "../../runtime-contracts/index.js";
+import type { ToolDefinitionSummary } from "../../tool-policy/disclosure/contracts.js";
 import type { CodingAgentSessionInitializationTimeline } from "../session-initialization/initialization-timeline.js";
 import type { CodingAgentSubagentRuntime } from "../subagent/runtime.js";
+import type { CodingAgentSwarmRuntime } from "../swarm/runtime.js";
 import type { CodingToolsRuntimeComposition } from "../tool-surface/runtime-tools-composition.js";
 import { AdmittedPromptResources } from "./admitted-prompt-resources.js";
 import { CodingAgentContinuationOrchestrator } from "./continuation-orchestrator.js";
@@ -91,6 +93,10 @@ export interface CodingAgentTurnCapabilitySessionIdentity {
 	readonly systemPromptCachePrefixAddon?: string;
 	readonly systemPromptVolatileAddon?: string;
 	readonly promptCacheKey?: string;
+	/** Never offered to the model, whatever the activation and agent configuration allow. */
+	readonly deniedToolNames?: readonly string[];
+	/** The session opener's own check on every tool call, run with the permission gates. */
+	readonly toolInterceptor?: CodingAgentToolInterceptor;
 }
 
 export interface CodingAgentTurnCapabilityActivationPort {
@@ -143,6 +149,7 @@ export interface CodingAgentTurnCapabilitySessionAssemblyOptions {
 	readonly todoToolRegistration?: CodingAgentRuntimeToolRegistration;
 	readonly memoryRuntime?: CodingAgentMemoryRolloverRuntime;
 	readonly subagentRuntime?: CodingAgentSubagentRuntime;
+	readonly swarmRuntime?: CodingAgentSwarmRuntime;
 	readonly contextRuntime: CodingAgentContextRuntime;
 	readonly conversationContextProjector: NonNullable<RuntimeCapabilityDefinition["conversationContextProjector"]>;
 	readonly modelRuntime: RuntimeModel;
@@ -324,10 +331,45 @@ export async function createCodingAgentTurnCapabilitySessionAssembly(
 		revision: "session",
 		order: CODING_AGENT_TOOL_INTERCEPTION_ORDER.planMode,
 		// 未经 Turn 绑定的路径没有准入捕获，直接读取实时权限模式。
-		value: createPlanModeToolInterceptor({
-			isPlanActive: () => options.planModeRuntime.readPermissionMode() === "plan",
-		}),
+		value: createReadOnlyToolInterceptor("plan", () => options.planModeRuntime.readPermissionMode() === "plan"),
 	});
+	const swarmRuntime = options.swarmRuntime;
+	// A coordinator with live workers is read-only from the very next tool call: the gate reads live state.
+	const isSwarmCoordinatorActive = () => swarmRuntime?.isCoordinatorActive() === true;
+	// Gates that read live state, so the session catalog and each turn's catalog share them.
+	const liveGates: {
+		readonly localId: string;
+		readonly sourceId: string;
+		readonly value: CodingAgentToolInterceptor;
+	}[] = [
+		...(options.session.toolInterceptor
+			? [{ sourceId: "session", localId: "opener-gate", value: options.session.toolInterceptor }]
+			: []),
+		...(swarmRuntime
+			? [
+					{
+						sourceId: "swarm",
+						localId: "dangerous-command-flags",
+						value: swarmRuntime.createCoordinatorCommandGate(() => options.executionRuntime.readMode()),
+					},
+				]
+			: []),
+	];
+	const registerLiveGates = (catalog: DynamicContributionCatalog<CodingAgentToolInterceptor>, revision: string) => {
+		for (const gate of liveGates) {
+			catalog.register({ ...gate, revision, order: CODING_AGENT_TOOL_INTERCEPTION_ORDER.planMode });
+		}
+	};
+	registerLiveGates(toolInterceptionCatalog, "session");
+	if (swarmRuntime) {
+		toolInterceptionCatalog.register({
+			sourceId: "swarm",
+			localId: "coordinator-gate",
+			revision: "session",
+			order: CODING_AGENT_TOOL_INTERCEPTION_ORDER.planMode,
+			value: createReadOnlyToolInterceptor("swarm-coordinator", isSwarmCoordinatorActive),
+		});
+	}
 	if (options.extensionEvents) {
 		toolInterceptionCatalog.register({
 			sourceId: "coding-extension",
@@ -357,6 +399,7 @@ export async function createCodingAgentTurnCapabilitySessionAssembly(
 			...(options.memoryRuntime
 				? [[options.memoryRuntime.toolRegistration.tool.name, options.memoryRuntime.toolRegistration.tool] as const]
 				: []),
+			...(swarmRuntime ? swarmRuntime.readTools().map((tool) => [tool.name, tool] as const) : []),
 			...(options.subagentRuntime
 				? options.subagentRuntime.readTools().map((tool) => [tool.name, tool] as const)
 				: []),
@@ -385,11 +428,16 @@ export async function createCodingAgentTurnCapabilitySessionAssembly(
 			.readAvailableModels()
 			.map((model) => ({ key: `${model.provider}/${model.id}`, name: model.name })),
 	}));
-	const bindToolSelection = () =>
-		composePlanModeToolSelection(
+	const deniedToolNames = new Set(options.session.deniedToolNames ?? []);
+	const bindToolSelection = () => {
+		const configured = createAgentToolSelection(options.agentConfiguration.readAdmitted(), options.mcpCatalog());
+		const offered = (toolName: string) =>
+			!deniedToolNames.has(toolName) && (swarmRuntime?.isToolVisible(toolName) ?? true) && configured(toolName);
+		return composePlanModeToolSelection(
 			options.planModeRuntime.bindForTurn().isPlanActive,
-			createAgentToolSelection(options.agentConfiguration.readAdmitted(), options.mcpCatalog()),
+			composePlanModeToolSelection(isSwarmCoordinatorActive, offered, "swarm-coordinator"),
 		);
+	};
 	const modelCallFrameComposer = new CodingAgentModelCallFrameComposer({
 		promptCacheKey: options.session.promptCacheKey,
 		allowsTool: (name) => bindToolSelection()(name),
@@ -418,8 +466,18 @@ export async function createCodingAgentTurnCapabilitySessionAssembly(
 				localId: "permission-gate",
 				revision: "turn",
 				order: CODING_AGENT_TOOL_INTERCEPTION_ORDER.planMode,
-				value: createPlanModeToolInterceptor(options.planModeRuntime.bindForTurn()),
+				value: createReadOnlyToolInterceptor("plan", options.planModeRuntime.bindForTurn().isPlanActive),
 			});
+			if (swarmRuntime) {
+				catalog.register({
+					sourceId: "swarm",
+					localId: "coordinator-gate",
+					revision: "turn",
+					order: CODING_AGENT_TOOL_INTERCEPTION_ORDER.planMode,
+					value: createReadOnlyToolInterceptor("swarm-coordinator", isSwarmCoordinatorActive),
+				});
+			}
+			registerLiveGates(catalog, "turn");
 			catalog.register({
 				sourceId: "ecosystem",
 				localId: "tool-hooks",
@@ -474,6 +532,20 @@ export async function createCodingAgentTurnCapabilitySessionAssembly(
 		hookRuntime: options.hookRuntime,
 		extensionEvents: options.extensionEvents,
 		toolDisclosure: options.toolDisclosure,
+		// Before the first model call, plugin tools exist as definitions nowhere yet; their contributions carry the same text.
+		readAnnouncementSources: () => {
+			const plugins = options.activation.readAgentPlugins();
+			const denied = new Set((plugins?.toolPolicyContributions ?? []).flatMap((policy) => policy.deny ?? []));
+			return new Map<string, ToolDefinitionSummary>([
+				...(plugins?.toolContributions ?? [])
+					.filter(({ name }) => !denied.has(name))
+					.map(
+						({ name, description, parameters }) =>
+							[name, { name, description, inputSchema: parameters }] as const,
+					),
+				...readAvailableTools(),
+			]);
+		},
 		onPrepared: () => options.todoRuntime.flush(),
 	});
 	const capabilityDefinition: RuntimeCapabilityDefinition = {

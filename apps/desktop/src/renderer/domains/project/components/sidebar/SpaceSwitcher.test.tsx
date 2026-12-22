@@ -43,7 +43,6 @@ beforeEach(() => {
 			set: async () => {},
 			onShortcutsChanged: subscribe,
 		},
-		agentTeams: { listSessions: async () => [] },
 		session: { listSessions: async () => [] },
 	});
 });
@@ -126,6 +125,9 @@ describe("SpaceSwitcher 新建工作空间", () => {
 		}
 		// 列表与底部操作之间靠留白，不画分隔线。
 		expect(popover.innerHTML).not.toContain("bg-border");
+		// 气泡底色不透明：深色玻璃按 100% 混色，侧栏内容不透上来。
+		const surface = popover.querySelector<HTMLElement>('[data-slot="bubble-surface"]');
+		expect(surface?.style.getPropertyValue("--bubble-surface-mix")).toBe("100%");
 
 		await user.click(add);
 		await waitFor(() => expect(document.querySelector('[data-slot="popover-bubble"]')).toBeNull());

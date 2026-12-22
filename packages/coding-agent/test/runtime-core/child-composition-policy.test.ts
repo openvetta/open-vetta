@@ -74,6 +74,7 @@ describe("Coding Agent Child Composition policy", () => {
 			activation: { mode: "explicit", toolNames: ["read", "mcp_parent_lookup"] },
 			inheritedMcpView,
 			skillPolicy: { mode: "inherit" },
+			sandboxAuthorizationRoute: CHILD_ROUTE,
 		};
 		const compositionCalls: Array<{
 			readonly options: CodingAgentRuntimeCompositionOptions;
@@ -146,6 +147,43 @@ describe("Coding Agent Child Composition policy", () => {
 		expect(fixture.dispose).toHaveBeenCalledOnce();
 	});
 
+	it("runs child sessions sandboxed when the parent session is sandboxed", async () => {
+		const fixture = compositionFixture();
+		const createChild = createCodingAgentChildCompositionFactory({
+			parentOptions: {
+				conversationDir: "C:\\conversations",
+				createConversationPersistence: createTestConversationPersistence,
+				createToolEnvironment: createCodingAgentNodeToolEnvironment,
+				createSessionExecutionEnvironment: createCodingAgentNodeSessionExecutionEnvironment,
+				modelRegistry: {} as CodingAgentRuntimeCompositionOptions["modelRegistry"],
+				initialModel: MODEL,
+				initialThinkingLevel: "off",
+			},
+			createComposition: async () => fixture.composition,
+		});
+		const child = await createChild({
+			conversationDir: "C:\\conversations\\.subagents\\parent",
+			cwd: "C:\\child",
+			initialModel: CHILD_MODEL,
+			initialThinkingLevel: "off",
+			activation: { mode: "scope", scope: "cli" },
+			inheritedMcpView: { tools: [] },
+			skillPolicy: { mode: "inherit" },
+			sandboxAuthorizationRoute: CHILD_ROUTE,
+		});
+
+		await child.createSession(sessionOptions("sandboxed-child", "sandbox"));
+		await child.resumeSession(sessionOptions("resumed-child", "sandbox"));
+		await child.stopSessionProcesses("sandboxed-child");
+		const steeredIdleChild = await child.steerSession("sandboxed-child", "also check the tests");
+
+		expect(fixture.createAssembly).toHaveBeenNthCalledWith(1, expect.objectContaining({ executionMode: "sandbox" }));
+		expect(fixture.createAssembly).toHaveBeenNthCalledWith(2, expect.objectContaining({ executionMode: "sandbox" }));
+		expect(fixture.stoppedBackgroundSessions).toEqual(["sandboxed-child"]);
+		expect(steeredIdleChild).toBe(false);
+		await child.dispose();
+	});
+
 	it("applies a child skill allow-list without mutating the parent resource source", async () => {
 		const fixture = compositionFixture();
 		const resourceSource = {
@@ -191,12 +229,15 @@ describe("Coding Agent Child Composition policy", () => {
 			activation: { mode: "scope", scope: "cli" },
 			inheritedMcpView: { tools: [] },
 			skillPolicy: { mode: "allow", names: ["allowed"] },
+			sandboxAuthorizationRoute: CHILD_ROUTE,
 		});
 
 		expect(childOptions?.promptResourceSource?.getSkills().skills.map(({ name }) => name)).toEqual(["allowed"]);
 		expect(resourceSource.getSkills().skills.map(({ name }) => name)).toEqual(["allowed", "hidden"]);
 	});
 });
+
+const CHILD_ROUTE = { parentSessionId: "parent", subagentSessionId: "child", taskName: "child task" };
 
 function compositionFixture() {
 	const createAssembly = vi.fn(async (request: RuntimeSessionCreateRequest) =>
@@ -205,10 +246,15 @@ function compositionFixture() {
 	const appendSessionContext = vi.fn((_sessionId: string, _records: readonly SessionContextRecord[]) => {});
 	const deliverSessionContext = vi.fn(async (_sessionId: string, _records: readonly SessionContextRecord[]) => {});
 	const dispose = vi.fn(async () => {});
+	const stoppedBackgroundSessions: string[] = [];
+	const stopSessionBackgroundCommands = async (sessionId: string) => {
+		stoppedBackgroundSessions.push(sessionId);
+	};
 	return {
 		createAssembly,
 		appendSessionContext,
 		deliverSessionContext,
+		stoppedBackgroundSessions,
 		dispose,
 		composition: {
 			runtimeHostBackend: { createAssembly },
@@ -220,6 +266,7 @@ function compositionFixture() {
 			scenario: "project",
 			appendSessionContext,
 			deliverSessionContext,
+			stopSessionBackgroundCommands,
 			dispose,
 		} as unknown as CodingAgentRuntimeComposition,
 	};
@@ -279,12 +326,16 @@ function createRuntimeHostSessionAssembly(sessionId: string): RuntimeHostSession
 	};
 }
 
-function sessionOptions(sessionId: string): CodingAgentSubagentChildSessionOptions {
+function sessionOptions(
+	sessionId: string,
+	executionMode: CodingAgentSubagentChildSessionOptions["executionMode"] = "sandbox",
+): CodingAgentSubagentChildSessionOptions {
 	return {
 		sessionId,
 		cwd: "C:\\child",
 		parentSessionPath: "C:\\conversations\\parent.conversation.jsonl",
 		systemPromptAddon: "child prompt",
+		executionMode,
 	};
 }
 

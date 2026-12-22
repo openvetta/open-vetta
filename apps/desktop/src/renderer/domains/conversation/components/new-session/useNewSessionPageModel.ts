@@ -27,19 +27,16 @@ import {
 	readSessionManagerFn,
 	retryProgressAtom,
 	sendMessageFnRef,
-	sessionExecutionModeAtom,
 	switchSessionInputDraftScope,
 } from "@shared/store/atoms";
 import { projectsAtom } from "@shared/store/project-atoms";
-import { assignSpace, selectedSpaceAtom, spacesAtom } from "@shared/store/spaces";
-import { useNavigate, useSearch } from "@tanstack/react-router";
+import { selectedSpaceAtom } from "@shared/store/spaces";
+import { useSearch } from "@tanstack/react-router";
 import { isSshProjectUri } from "@vetta/ssh-transport/project-uri";
 import type { ConversationScenario } from "@vetta-org/plugin-sdk";
-import type { NewSessionHeroIdentity } from "@vetta-org/theme-ui";
-import { useAtomValue, useSetAtom, useStore } from "jotai";
+import { useAtomValue, useSetAtom } from "jotai";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import type { TeamChatActions, TeamChatViewModel } from "../../connectors/team/teamChatModel";
 import { useSkillList } from "../../hooks/useSkillList";
 import { releaseActiveSessionStream } from "../../services/chat-service";
 import type { SendInteractionContext } from "../input-bar/types";
@@ -47,21 +44,13 @@ import { PANEL_SHIFT_MIN_ITEMS } from "./constants";
 import { prepareProjectCwd } from "./project-selector/prepare-project-cwd";
 import type { ProjectOption, ProjectSelection } from "./project-selector/project-selection";
 import { useNewSessionProjectSelection } from "./project-selector/useNewSessionProjectSelection";
-import {
-	isTeamTarget,
-	type NewSessionTargetKey,
-	parseAgentTargetKey,
-	parseNewSessionTarget,
-	parseTeamTargetKey,
-} from "./target";
-import { createNewSessionTargetStrategyRegistry } from "./target-strategy";
 import { useNewSessionActivityPanel } from "./useNewSessionActivityPanel";
 import { type NewSessionContextBlockModel, useNewSessionContextBlock } from "./useNewSessionContextBlock";
+import { useNewSessionExecutionMode } from "./useNewSessionExecutionMode";
 import { useNewSessionHeroEntry } from "./useNewSessionHeroEntry";
 import { useNewSessionModelDefault } from "./useNewSessionModelDefault";
 import { useNewSessionSend } from "./useNewSessionSend";
-import { useNewSessionTargetIdentity } from "./useNewSessionTargetIdentity";
-import { useNewSessionTeamDraft } from "./useNewSessionTeamDraft";
+import { type NewSessionSwarmModel, useNewSessionSwarm } from "./useNewSessionSwarm";
 import { useShortViewport } from "./useShortViewport";
 import { type NewSessionWorktreeModel, useNewSessionWorktree } from "./worktree/useNewSessionWorktree";
 
@@ -85,8 +74,6 @@ interface NewSessionPageModel {
 	 * currentScenarioAtom（它恒为 conversation，会把项目会话专属的插件 tab 全部过滤掉）。
 	 */
 	activityPanelScenario: ConversationScenario;
-	/** 选中的智能体/团队身份；null 时 hero 展示问候语。 */
-	heroIdentity: NewSessionHeroIdentity | null;
 	isShort: boolean;
 	mounted: boolean;
 	onAbort: () => Promise<void>;
@@ -95,7 +82,6 @@ interface NewSessionPageModel {
 	onStartGoal: ReturnType<typeof useNewSessionSend>["startGoal"];
 	onSelectPendingProject: (name: string) => void;
 	onSelectProject: (cwd: string | null) => void;
-	onSelectTarget: (targetKey: NewSessionTargetKey | null) => void;
 	onToggleActivity: () => void;
 	onTogglePin: () => Promise<void>;
 	/** 待创建项目正在落盘：发送按钮与项目选择器都进入准备态。 */
@@ -103,13 +89,12 @@ interface NewSessionPageModel {
 	projectOptions: readonly ProjectOption[];
 	projectSelection: ProjectSelection;
 	projectTakenNames: readonly string[];
-	/** 选中的会话对象：团队（`team:`）、单个智能体（`agent:`）或未选（普通对话）。 */
-	targetKey: NewSessionTargetKey | null;
-	/** 插件上下文区：由选中的目标或输入框里提到的能力唤起。 */
+	/** 插件上下文区：由输入框里提到的能力唤起。 */
 	contextBlock: NewSessionContextBlockModel;
 	/** 分支 chip：本机 Git 项目里选会话在项目目录还是 worktree 里运行（ADR-0172）。 */
 	worktree: NewSessionWorktreeModel;
-	teamComposer: { readonly model: TeamChatViewModel | null; readonly actions: TeamChatActions | null };
+	/** 「团队协作」：这次会话用哪个蜂巢或不用。 */
+	swarm: NewSessionSwarmModel;
 	panelTitle: string;
 	pinTitle: string;
 	pinned: boolean;
@@ -118,23 +103,11 @@ interface NewSessionPageModel {
 
 export function useNewSessionPageModel(): NewSessionPageModel {
 	const { t } = useTranslation(["common", "chat"]);
-	const search = useSearch({ strict: false }) as { cwd?: string; target?: string };
-	const navigate = useNavigate();
+	const search = useSearch({ strict: false }) as { cwd?: string };
 	const defaultConversationCwd = useAtomValue(defaultConversationCwdAtom);
 	const decodedCwd = search.cwd ? decodeURIComponent(search.cwd) : defaultConversationCwd;
-	const store = useStore();
 	const spaceId = useAtomValue(selectedSpaceAtom);
 	const draftKey = newSessionInputDraftKey(decodedCwd, spaceId);
-	const initialTargetKey = search.target ? parseNewSessionTarget(search.target) : null;
-	const [targetKey, setTargetKey] = useState<NewSessionTargetKey | null>(
-		initialTargetKey === "conversation" ? null : initialTargetKey,
-	);
-	useEffect(() => {
-		setTargetKey(initialTargetKey === "conversation" ? null : initialTargetKey);
-	}, [initialTargetKey]);
-	// 单个智能体走的是普通会话链路，只在创建时多带一个身份；只有团队才需要 Team 编排。
-	const selectedTeamKey = isTeamTarget(targetKey) ? targetKey : null;
-	const selectedAgentProfileId = parseAgentTargetKey(targetKey);
 	// 项目选择器只覆盖页面本地上下文，不切路由：草稿按 `new:${routeCwd}` 隔离，
 	// 换项目若走路由就会把用户已经打好的正文换走。
 	const projectSelection = useNewSessionProjectSelection(decodedCwd);
@@ -143,7 +116,7 @@ export function useNewSessionPageModel(): NewSessionPageModel {
 		projectSelection.selection?.name ?? contextCwd.split(/[\\/]/).filter(Boolean).pop() ?? contextCwd;
 	const contextLabel =
 		projectSelection.selection === null
-			? t(selectedTeamKey ? "chat:newSession.teamNewWorkspaceContext" : "chat:newSession.defaultContext")
+			? t("chat:newSession.defaultContext")
 			: t("chat:newSession.projectContext", { name: contextName });
 
 	// Hero 首帧即挂载（仅用 opacity 入场），避免 idle 延迟插入导致输入栏被顶动。
@@ -153,18 +126,17 @@ export function useNewSessionPageModel(): NewSessionPageModel {
 		projectSelection.activityPanelCwd,
 	);
 	// 活动面板的对话场景：未选项目时按默认「对话」处理；选中项目后按该项目推导，
-	// 让新会话页上的插件 tab 与发送后建出的会话一致（Team 与 Runtime 对齐为 project）。
+	// 让新会话页上的插件 tab 与发送后建出的会话一致。
 	const projects = useAtomValue(projectsAtom);
 	const activityPanelScenario = useMemo<ConversationScenario>(() => {
 		const panelCwd = projectSelection.activityPanelCwd;
-		if (selectedTeamKey) return "project";
 		if (panelCwd === null) return "conversation";
 		return resolveConversationScenario({
 			cwd: panelCwd,
 			defaultConversationCwd,
 			projectType: projects.find((project) => project.cwd === panelCwd)?.type,
 		});
-	}, [defaultConversationCwd, projectSelection.activityPanelCwd, projects, selectedTeamKey]);
+	}, [defaultConversationCwd, projectSelection.activityPanelCwd, projects]);
 	const [pinned, setPinned] = useState(false);
 	const setAttachedImages = useSetAtom(attachedImagesAtom);
 	const setHeaderTitle = useSetAtom(pageHeaderTitleAtom);
@@ -182,7 +154,7 @@ export function useNewSessionPageModel(): NewSessionPageModel {
 	const setLastActiveSession = useSetAtom(lastActiveSessionAtom);
 	const setCurrentScenario = useSetAtom(currentScenarioAtom);
 	const setActiveToolNames = useSetAtom(activeToolNamesAtom);
-	const executionMode = useAtomValue(sessionExecutionModeAtom);
+	const executionMode = useNewSessionExecutionMode();
 	const openSession = useCallback<NonNullable<(typeof openSessionFnRef)["current"]>>(async (...args) => {
 		await readSessionManagerFn(openSessionFnRef, "openSession")?.(...args);
 	}, []);
@@ -218,12 +190,12 @@ export function useNewSessionPageModel(): NewSessionPageModel {
 		[applyCreatedProject, contextCwd, createProject, currentSelection, setConfirm],
 	);
 
-	// 团队、远程项目与普通对话不提供 worktree：团队成员各有运行目录，远端要另行设计。
+	// 远程项目与普通对话不提供 worktree：远端要另行设计。
 	const worktree = useNewSessionWorktree(
-		currentSelection?.kind === "project" && !selectedTeamKey && !isSshProjectUri(currentSelection.cwd)
-			? currentSelection.cwd
-			: null,
+		currentSelection?.kind === "project" && !isSshProjectUri(currentSelection.cwd) ? currentSelection.cwd : null,
 	);
+
+	const swarm = useNewSessionSwarm(contextCwd);
 
 	const newSessionSend = useNewSessionSend({
 		cwd: contextCwd,
@@ -233,53 +205,11 @@ export function useNewSessionPageModel(): NewSessionPageModel {
 		executionMode,
 		prepareCwd,
 		prepareWorktree: worktree.prepare,
+		withoutSwarm: swarm.off,
 		openSession,
 		sendMessage,
-		...(selectedAgentProfileId ? { agentProfileId: selectedAgentProfileId } : {}),
 	});
-	const teamDraft = useNewSessionTeamDraft({
-		targetKey: selectedTeamKey,
-		projectSelection: currentSelection,
-		prepareCwd,
-		onSent: (sessionId) => {
-			if (!currentSelection)
-				store.set(spacesAtom, (state) => assignSpace(state, { kind: "conversation", key: sessionId }, spaceId));
-			const teamId = parseTeamTargetKey(selectedTeamKey);
-			if (!teamId) return;
-			void navigate({
-				to: "/agent-teams/$teamId/sessions/$sessionId",
-				params: { teamId, sessionId },
-				replace: true,
-			});
-		},
-	});
-	const targetStrategies = useMemo(
-		() =>
-			createNewSessionTargetStrategyRegistry({
-				conversationDispatch: newSessionSend.send,
-				teamDispatch: teamDraft.send,
-				teamKey: selectedTeamKey,
-				// 单 Agent 与普通对话共用同一条 dispatch：两者都是普通会话，
-				// 差别仅在于 useNewSessionSend 是否带上 agentProfileId。
-				agentDispatch: newSessionSend.send,
-				agentKey: selectedAgentProfileId ? targetKey : null,
-			}),
-		[newSessionSend.send, selectedAgentProfileId, selectedTeamKey, targetKey, teamDraft.send],
-	);
-	const handleSelectTarget = useCallback(
-		(next: NewSessionTargetKey | null) => {
-			setTargetKey(next);
-			// Keep the selected target in the URL so a reload and the Team sidebar entry preserve intent.
-			void navigate({
-				to: "/new-session",
-				search: { ...(search.cwd ? { cwd: search.cwd } : {}), ...(next ? { target: next } : {}) },
-				replace: true,
-			});
-		},
-		[navigate, search.cwd],
-	);
-	const heroIdentity = useNewSessionTargetIdentity(targetKey);
-	const contextBlock = useNewSessionContextBlock({ targetKey, cwd: contextCwd });
+	const contextBlock = useNewSessionContextBlock({ cwd: contextCwd });
 	const isShort = useShortViewport();
 	// 不带过滤词：要的是面板刚展开时那份完整列表的条目数，不能随用户打字过滤而抖。
 	// 数据与命令区共用模块级缓存（InputBar 里的 CommandPanel 挂载即预取），命中即立即可用。
@@ -291,14 +221,12 @@ export function useNewSessionPageModel(): NewSessionPageModel {
 		prefetch: true,
 	});
 
-	useNewSessionModelDefault(!selectedTeamKey);
+	useNewSessionModelDefault();
 	// 进入页面：草稿按 `new:${cwd}` 隔离恢复；其它上下文仍重置，避免串会话。
 	// 用 layout effect 在首帧绘制前清掉旧会话状态，欢迎页不会先闪一下旧 ContextRing。
 	useLayoutEffect(() => {
 		// 离开上一个会话：拆掉旧订阅并作废在途水合，旧会话后续的事件不能写回新页面。
 		releaseActiveSessionStream();
-		// 会话对象只是发送路由，不改变当前新会话的草稿身份。这样切换普通
-		// 对话、单 Agent 与 Team 时，用户正在编辑的正文和附件保持可见。
 		switchSessionInputDraftScope(draftKey);
 		setPromptAttachment(null);
 		// 旧 attachedImages 链路兜底清空（正文 token 已由草稿文本恢复）。
@@ -312,7 +240,7 @@ export function useNewSessionPageModel(): NewSessionPageModel {
 		//    否则残留 "batch" 会让 fail-closed 过滤把默认 action 全部隐藏。
 		// 2) 激活工具集置 null（未知 → 按 scope 默认显示），否则残留批量会话的工具集
 		//    不含 generate_image，会让 requiresActiveTool 闸门继续隐藏「图像生成」。
-		if (!isTeamTarget(targetKey)) setCurrentScenario("conversation");
+		setCurrentScenario("conversation");
 		setActiveToolNames(null);
 		// 清掉上一个会话残留的上下文用量，避免 ContextRing 显示旧会话的百分比。
 		setContextUsage(null);
@@ -329,7 +257,6 @@ export function useNewSessionPageModel(): NewSessionPageModel {
 	}, [
 		draftKey,
 		setPromptAttachment,
-		targetKey,
 		setAttachedImages,
 		setCurrentScenario,
 		setActiveToolNames,
@@ -376,25 +303,22 @@ export function useNewSessionPageModel(): NewSessionPageModel {
 		activityPanelCwd: projectSelection.activityPanelCwd,
 		activityPanelScenario,
 		greetingTitle,
-		heroIdentity,
 		isShort,
 		mounted,
 		onAbort: abortMessage,
 		onCommandPanelExpandedChange: setCommandPanelExpanded,
 		onSelectPendingProject: projectSelection.selectPendingProject,
 		onSelectProject: projectSelection.selectProject,
-		onSend: targetStrategies.resolve(targetKey).dispatch,
+		onSend: newSessionSend.send,
 		onStartGoal: newSessionSend.startGoal,
-		onSelectTarget: handleSelectTarget,
 		onToggleActivity: handleToggleActivity,
 		onTogglePin: handleTogglePin,
 		preparingProject,
 		projectOptions: projectSelection.options,
 		projectSelection: projectSelection.selection,
 		projectTakenNames: projectSelection.takenNames,
-		targetKey,
 		worktree,
-		teamComposer: { model: teamDraft.model, actions: teamDraft.actions },
+		swarm,
 		panelTitle: activityOpen ? t("chat:chatView.panelButton.open") : t("chat:chatView.panelButton.closed"),
 		pinTitle: pinned ? t("chat:chatView.pinButton.pinned") : t("chat:chatView.pinButton.unpinned"),
 		pinned,

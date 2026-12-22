@@ -199,7 +199,8 @@ describe("Coding Agent sandbox tool registrations", () => {
 			expect(capturedTimeout).toBe(7);
 			expect(capturedSignal).toBe(signal);
 			expect(prompts).toHaveLength(1);
-			const grantRoot = prompts[0]?.grantRoot;
+			const prompt = prompts[0];
+			const grantRoot = prompt && "grantRoot" in prompt ? prompt.grantRoot : undefined;
 			expect(grantRoot).toBeDefined();
 			expect(activeGrant?.allowReadRoots).toContain(grantRoot);
 			expect(activeGrant?.allowWriteRoots).toContain(grantRoot);
@@ -387,6 +388,7 @@ function createRegistrations(options: CreateRegistrationsOptions): readonly Codi
 					cwd: options.cwd,
 					platform: options.platform,
 					commandOperations: options.commandOperations ?? defaultOperations,
+					unsandboxedCommandOperations: defaultOperations,
 					editPathPolicy: { getRejectionReason: () => undefined },
 					writePathPolicy: { getRejectionReason: () => undefined },
 				}),
@@ -505,6 +507,7 @@ function guardFakeTool(
 					cwd,
 					platform: "linux",
 					commandOperations: { exec: async () => ({ exitCode: 0 }) },
+					unsandboxedCommandOperations: { exec: async () => ({ exitCode: 0 }) },
 					editPathPolicy: { getRejectionReason: () => undefined },
 					writePathPolicy: { getRejectionReason: () => undefined },
 				}),
@@ -530,10 +533,10 @@ function guardFakeTool(
 	};
 }
 
-interface RecordedAuthorizationRequest extends SandboxPermissionRequest {
+type RecordedAuthorizationRequest = SandboxPermissionRequest & {
 	readonly sessionId: string;
 	readonly sensitive: boolean;
-}
+};
 
 function requireTool(registrations: readonly CodingToolRegistration[], toolName: string): RuntimeToolDefinition {
 	const registration = registrations.find(({ tool }) => tool.name === toolName);

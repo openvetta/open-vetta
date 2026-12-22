@@ -10,6 +10,12 @@ export interface ToolCall {
 	name: string;
 	arguments: Record<string, unknown>;
 	thoughtSignature?: string;
+	/**
+	 * The call reached the model's tool list through the session's tool proxy, so `name` and
+	 * `arguments` are the real tool's. Replay it in that form: a request that keeps the proxy encodes
+	 * it as a call to the proxy, which makes the history match what the model wrote.
+	 */
+	proxied?: true;
 }
 
 export interface Tool<TParameters extends TSchema = TSchema> {

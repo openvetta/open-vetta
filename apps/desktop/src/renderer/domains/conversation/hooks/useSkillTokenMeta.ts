@@ -42,6 +42,24 @@ async function load(cwd: string | undefined, language: string): Promise<SkillInf
 	return task;
 }
 
+/** 技能增删改后清掉缓存并通知各订阅方重取；主进程那条监听全屏只挂一份。 */
+const changeListeners = new Set<() => void>();
+let stopHostListener: (() => void) | null = null;
+
+function subscribeSkillChanges(listener: () => void): () => void {
+	changeListeners.add(listener);
+	stopHostListener ??= window.vetta.skills.onChanged(() => {
+		cache.clear();
+		for (const notify of changeListeners) notify();
+	});
+	return () => {
+		changeListeners.delete(listener);
+		if (changeListeners.size > 0) return;
+		stopHostListener?.();
+		stopHostListener = null;
+	};
+}
+
 /**
  * 每条消息、每个 token 各持一份订阅，但 IPC 与市场目录都走模块级缓存，
  * 因此整屏只发一次请求。返回的 resolver 引用稳定，解析结果到位时才换新——
@@ -53,7 +71,10 @@ export function useSkillTokenMeta(): SkillTokenMetaResolver {
 	const cwd = useAtomValue(activeSessionAtom)?.cwd;
 	const iconMap = useSkillIconMap(true);
 	const [skills, setSkills] = useState<SkillInfo[]>(() => cache.get(cacheKey(cwd, language)) ?? []);
+	const [generation, setGeneration] = useState(0);
+	useEffect(() => subscribeSkillChanges(() => setGeneration((value) => value + 1)), []);
 
+	// biome-ignore lint/correctness/useExhaustiveDependencies: generation 只用来在技能变化后重取
 	useEffect(() => {
 		const cached = cache.get(cacheKey(cwd, language));
 		if (cached) {
@@ -71,7 +92,7 @@ export function useSkillTokenMeta(): SkillTokenMetaResolver {
 		return () => {
 			alive = false;
 		};
-	}, [cwd, language]);
+	}, [cwd, generation, language]);
 
 	const metaByName = useMemo(() => buildSkillTokenMetaMap(skills, iconMap), [iconMap, skills]);
 

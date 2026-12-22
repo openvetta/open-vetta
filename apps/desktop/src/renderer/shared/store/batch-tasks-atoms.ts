@@ -1,4 +1,5 @@
 import { atom } from "jotai";
+import type { BatchTaskFailure } from "../../../shared/batch-task-failure";
 import type { ExecutionModeOverride, SelectedSkill, SessionExecutionMode } from "./chat-atoms";
 
 export type BatchTaskStatus = "pending" | "running" | "completed" | "failed" | "paused";
@@ -13,6 +14,7 @@ export interface BatchTask {
 	sessionPath?: string;
 	executionMode?: SessionExecutionMode;
 	error?: string;
+	failure?: BatchTaskFailure;
 	createdAt: number;
 	updatedAt: number;
 }
@@ -54,6 +56,7 @@ export interface BatchTaskState {
 	sessionPath?: string;
 	executionMode?: SessionExecutionMode;
 	error?: string;
+	failure?: BatchTaskFailure;
 	startedAt?: number;
 	completedAt?: number;
 	lastModified: number;

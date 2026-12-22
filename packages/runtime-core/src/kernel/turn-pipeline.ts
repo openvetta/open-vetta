@@ -298,7 +298,12 @@ export class TurnPipeline {
 					timestamp: startedAt,
 				},
 			];
-			const turnContext = input?.context ?? continuationContext;
+			// Context appended while no turn ran opens this turn, ahead of its input, so the first model call sees it.
+			const bufferedContext: SessionContextRecord[] = [];
+			await this.runtimeContext?.flush(async (records) => {
+				bufferedContext.push(...records);
+			});
+			const turnContext = [...bufferedContext, ...(input?.context ?? continuationContext)];
 			const trailingContext = input?.trailingContext ?? [];
 			const turnMessageEnvelopes: RuntimeMessageEnvelope[] = [
 				...turnContext.map((record) => ({

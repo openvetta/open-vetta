@@ -27,6 +27,7 @@ const SETTINGS_CONTENT: Record<Exclude<SettingsTab, "mcp">, LazyExoticComponent<
 	appshot: lazy(SETTINGS_TAB_LOADERS.appshot),
 	archive: lazy(SETTINGS_TAB_LOADERS.archive),
 	context: lazy(SETTINGS_TAB_LOADERS.context),
+	swarm: lazy(SETTINGS_TAB_LOADERS.swarm),
 	knowledge: lazy(SETTINGS_TAB_LOADERS.knowledge),
 	pet: lazy(SETTINGS_TAB_LOADERS.pet),
 	remote: lazy(SETTINGS_TAB_LOADERS.remote),

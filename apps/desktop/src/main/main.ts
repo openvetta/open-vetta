@@ -7,6 +7,7 @@ import { app, BrowserWindow, dialog, ipcMain, nativeTheme, powerMonitor, protoco
 import { APP_RUNTIME_NAME } from "../shared/app-identity.js";
 import { stopAllOpenMarketplaceMcpRuntimes } from "./abilities/open-marketplace/open-marketplace-mcp-runtime-host.js";
 import { prewarmDesktopApplicationMcp } from "./agent-runtime/composition.js";
+import { whenLegacyAgentDataRetired } from "./agent-team-retirement/agent-team-retirement-startup.js";
 import { ActionApprovalBroker } from "./app-actions/approval-broker.js";
 import { createAppActionSystem } from "./app-actions/index.js";
 import { createActionRpcRuntime } from "./app-actions/rpc.js";
@@ -26,7 +27,6 @@ import { parseAgentRpcCommand, runAgentRpcCommand } from "./cli/agent-rpc-comman
 import { parseHelpCliCommand, runHelpCliCommand } from "./cli/help-command.js";
 import { parseOcrCliCommand, runOcrCliCommand } from "./cli/ocr-command.js";
 import { parsePdfCliCommand, runPdfCliCommand } from "./cli/pdf-command.js";
-import { readDesktopConfig } from "./config/desktop-config-store.js";
 import { startLocalCrashReporter } from "./crash-dumps.js";
 import { ensureDevCliShim, ensureDevVettaCliShim, ensureVettaCommandShim } from "./dev-cli-shim.js";
 import {
@@ -51,7 +51,7 @@ import {
 	registerSchedulerIpc,
 	teardownAllIpc,
 } from "./ipc/index.js";
-import { disposeAllTerminals } from "./ipc/terminal.js";
+import { disposeAllTerminals, hasActiveTerminals } from "./ipc/terminal.js";
 import { registerUiZoomIpc } from "./ipc/ui-zoom.js";
 import { registerKnowledgeIpc } from "./knowledge/ipc.js";
 import { reloadKnowledgePoller, shutdownKnowledgePoller } from "./knowledge/poller.js";
@@ -90,7 +90,13 @@ import { RemotePluginCallBridge } from "./remote-control/remote-plugin-call.js";
 import { RemotePluginViewsHost } from "./remote-control/remote-plugin-views.js";
 import { configureRemoteVideoEncoding } from "./remote-control/remote-video-encoding.js";
 import { startRendererAfterSessionPreparation } from "./renderer-startup.js";
-import { beginSharedRuntimeShutdown, disposeSharedRuntime, getSharedRuntime } from "./runtime.js";
+import {
+	beginSharedRuntimeShutdown,
+	disposeSharedRuntime,
+	getSharedRuntime,
+	onSharedRuntimeCreated,
+	peekSharedRuntime,
+} from "./runtime.js";
 import { getRuntimeManager } from "./runtimes/manager.js";
 import { initializeSandboxCapability } from "./sandbox/capability.js";
 import { createDesktopSchedulerDependencies } from "./scheduler/desktop-scheduler-wiring.js";
@@ -98,6 +104,7 @@ import { initScheduler, shutdownScheduler } from "./scheduler/scheduler.js";
 import { initializeDesktopSchedulerService } from "./scheduler/scheduler-service.js";
 import { disposeSshPortForwardService } from "./ssh/port-forward-service.js";
 import { disposeSshRuntime } from "./ssh/ssh-runtime.js";
+import { getDesktopSwarmActivity } from "./swarm/swarm-activity.js";
 import { registerThemeProtocol, THEME_PROTOCOL_PRIVILEGE } from "./themes/theme-protocol.js";
 import {
 	createTray,
@@ -113,11 +120,18 @@ import {
 	createWindow,
 	getMainWindow,
 	loadMainWindow,
+	markMainWindowBootPainted,
+	markMainWindowRendererReady,
 	revealMainWindow,
 	setMainWindow,
+	setRendererSuspensionBlocked,
+	setRendererSuspensionBlocker,
 	showMainWindow,
+	wakeSuspendedMainWindowRenderer,
 } from "./window-manager.js";
 import { initWindowsTaskbarIdentity } from "./windows-taskbar-identity.js";
+import { getDesktopWorkingCopies } from "./working-copies/desktop-working-copies.js";
+import { startWorkingCopyCleanup } from "./working-copies/working-copy-cleanup.js";
 import { startDesktopWorktreeAutoCleanup } from "./worktrees/worktree-auto-cleanup-host.js";
 
 configureRemoteVideoEncoding(app.commandLine, process.platform, process.versions.chrome ?? "");
@@ -268,6 +282,7 @@ let teardownSchedulerIpc: (() => void) | undefined;
 let teardownBatchTasksIpc: (() => void) | undefined;
 let stopPresetAutoSync: (() => void) | undefined;
 let stopWorktreeAutoCleanup: (() => void) | undefined;
+let stopWorkingCopyCleanup: (() => void) | undefined;
 let localRpcServer: DesktopLocalRpcServerHandle | undefined;
 let appMonitorInitializationPromise: Promise<void> | undefined;
 
@@ -319,6 +334,8 @@ function attachMainWindowLifecycle(mainWindow: BrowserWindow): void {
 		}
 		stopWorktreeAutoCleanup?.();
 		stopWorktreeAutoCleanup = undefined;
+		stopWorkingCopyCleanup?.();
+		stopWorkingCopyCleanup = undefined;
 		if (stopPresetAutoSync) {
 			stopPresetAutoSync();
 			stopPresetAutoSync = undefined;
@@ -462,7 +479,11 @@ if (!gotSingleLock) {
 		registerI18nIpc();
 		registerUiZoomIpc();
 		registerAppIconIpc(syncWindowsTaskbarIdentity);
-		const appLifecycle = registerAppLifecycleIpc();
+		const appLifecycle = registerAppLifecycleIpc({
+			onRendererSuspensionBlocked: (blocked) => setRendererSuspensionBlocked(blocked),
+			onRendererBootPainted: () => markMainWindowBootPainted(),
+			onRendererIpcReady: () => markMainWindowRendererReady(),
+		});
 
 		// 必须放在 whenReady 之后：早于 ready 调用时主进程 bundle identity
 		// 尚未在 launchd/TCC 子系统注册，syscall 关联不到 com.vetta.desktop，
@@ -535,11 +556,10 @@ if (!gotSingleLock) {
 		// 旧 contributes.settings 值搬进插件私有存储（ADR-0105）；只在首次启动做一次。
 		void migrateLegacyPluginSettings(mainLog);
 
+		// 升级时把 Agent Team 数据迁移为普通会话与技能（ADR-0184）；会话列表与打开会话等它完成。
+		void whenLegacyAgentDataRetired();
+
 		const initializeSandbox = async (): Promise<void> => {
-			// 默认执行模式是 full-access，assertSandboxAvailableForMode() 在首次请求 sandbox
-			// 会话时仍会按需探测；只有用户将默认模式配置为 sandbox 时才在启动后主动预热探测。
-			const { defaultExecutionMode } = await readDesktopConfig();
-			if (defaultExecutionMode !== "sandbox") return;
 			const sandboxProbeStartedAt = Date.now();
 			const capability = await initializeSandboxCapability();
 			mainLog.info("sandbox startup probe", capability, { durationMs: Date.now() - sandboxProbeStartedAt });
@@ -743,6 +763,18 @@ if (!gotSingleLock) {
 
 		if (mainWindow.isDestroyed()) return;
 		const actionApprovalBroker = new ActionApprovalBroker(mainWindow.webContents);
+		setRendererSuspensionBlocker(
+			() =>
+				(peekSharedRuntime()?.getRunningSessionPaths().length ?? 0) > 0 ||
+				getDesktopSwarmActivity().hasWorking() ||
+				hasActiveTerminals() ||
+				actionApprovalBroker.hasPendingRequests(),
+		);
+		onSharedRuntimeCreated((runtime) => {
+			runtime.onRunningChanged((_sessionPath, running) => {
+				if (running) wakeSuspendedMainWindowRenderer();
+			});
+		});
 		const batchTaskService = initializeDesktopBatchTaskService(getSharedRuntime);
 		// 批量项目元数据参与恢复会话的 scenario 判定，需要尽早加载；初始化 Promise
 		// 本身不作为 appLifecycle ready 的门闩。
@@ -895,6 +927,8 @@ if (!gotSingleLock) {
 
 				// 按「设置 → 存储」里的规则自动清理 Vetta 建的 worktree（#165）；首次在启动两分钟后。
 				stopWorktreeAutoCleanup ??= startDesktopWorktreeAutoCleanup();
+				// 蜂群工蜂的工作副本同样只增不减：删掉长期没用、又没有未落地改动的。
+				stopWorkingCopyCleanup ??= startWorkingCopyCleanup(getDesktopWorkingCopies());
 
 				// 语音识别宿主（Windows 上加载 sherpa-onnx DLL + Zipformer 权重）延迟到冷启动安静期再预热；
 				// 若用户在此之前主动点击语音输入，start() 会按需立即初始化。
@@ -981,6 +1015,8 @@ setQuitCleanup(async () => {
 	}
 	stopWorktreeAutoCleanup?.();
 	stopWorktreeAutoCleanup = undefined;
+	stopWorkingCopyCleanup?.();
+	stopWorkingCopyCleanup = undefined;
 	if (stopPresetAutoSync) {
 		stopPresetAutoSync();
 		stopPresetAutoSync = undefined;

@@ -26,14 +26,18 @@ describe("readDesktopSessionHeader", () => {
 				recordType: "conversation.header",
 				schemaVersion: 2,
 				sessionId: "native-session",
-				createdAt: Date.now(),
+				createdAt: 1_700_000_000_000,
 				cwd,
 			})}\n`,
 			"utf8",
 		);
 
 		await expect(readDesktopSessionHeader(legacyPath)).resolves.toEqual({ type: "session", cwd });
-		await expect(readDesktopSessionHeader(nativePath)).resolves.toEqual({ type: "session", cwd });
+		await expect(readDesktopSessionHeader(nativePath)).resolves.toEqual({
+			type: "session",
+			cwd,
+			createdAt: 1_700_000_000_000,
+		});
 	});
 
 	it("rejects unsupported or relative cwd headers", async () => {

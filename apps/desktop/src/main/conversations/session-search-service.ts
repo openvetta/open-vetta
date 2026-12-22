@@ -23,7 +23,7 @@ export interface SessionSearchSource extends DesktopSessionSearchSource {
 
 export interface SessionSearchServiceDependencies {
 	readonly listSessions: (source: SessionSearchSource) => Promise<readonly DesktopSessionHistoryInfo[]>;
-	readonly readHistory: (path: string) => { history: HistoryEntry[] };
+	readonly readHistory: (path: string) => Promise<{ history: HistoryEntry[] }>;
 	readonly readFingerprint: (path: string) => Promise<string>;
 	readonly now?: () => number;
 	readonly maxCacheCharacters?: number;
@@ -183,7 +183,7 @@ export class SessionSearchService {
 			this.cachedCharacters -= cached.characters;
 			this.messages.delete(key);
 		}
-		const messages = extractSearchMessages(this.dependencies.readHistory(path).history);
+		const messages = extractSearchMessages((await this.dependencies.readHistory(path)).history);
 		const characters = messages.reduce(
 			(sum, message) => sum + message.text.length + message.normalizedText.length,
 			0,

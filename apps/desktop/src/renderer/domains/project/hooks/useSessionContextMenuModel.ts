@@ -1,5 +1,5 @@
 import { useSessionHandoff } from "@domains/conversation/components/worktree-handoff";
-import type { SessionContextMenuSession } from "@shared/store/atoms";
+import type { SessionInfo } from "@shared/store/atoms";
 import {
 	archivedSessionPathsAtom,
 	automationCreateRequestAtom,
@@ -27,11 +27,11 @@ import { conversationTagIds } from "../../../../shared/conversation-tags";
 const isMac = navigator.platform.toUpperCase().includes("MAC");
 
 export function useSessionContextMenuModel(
-	session: SessionContextMenuSession,
+	session: SessionInfo,
 	allowMutations: boolean,
 	canTag: boolean,
 	onClose: () => void,
-	onDelete: (session: SessionContextMenuSession) => void,
+	onDelete: (session: SessionInfo) => void,
 ): Omit<SessionContextMenuViewProps, "x" | "y"> {
 	const { t } = useTranslation("project");
 	const setRenamingSessionPath = useSetAtom(renamingSessionPathAtom);
@@ -75,7 +75,7 @@ export function useSessionContextMenuModel(
 	}, [archived, onClose, session.path, setSessionArchived]);
 
 	const automationItem = useMemo<ContextMenuNode | undefined>(() => {
-		if (!canCreateAutomation || ("kind" in session && session.kind === "agent-team")) return undefined;
+		if (!canCreateAutomation) return undefined;
 		return {
 			kind: "item",
 			id: "create-automation",
@@ -156,7 +156,7 @@ export function useSessionContextMenuModel(
 	// 本机项目下的普通会话可以在项目目录与 worktree 之间搬（#165）：运行目录就是项目目录的，搬到新 worktree；
 	// 列在项目下、却在别处运行的（worktree 里），搬回项目目录。
 	const handoffItem = useMemo<ContextMenuNode | undefined>(() => {
-		if (!allowMutations || ("kind" in session && session.kind === "agent-team")) return undefined;
+		if (!allowMutations) return undefined;
 		const projectCwd = [...sessionsMap].find(([, sessions]) =>
 			sessions.some((item) => item.path === session.path),
 		)?.[0];

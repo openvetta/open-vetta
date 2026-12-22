@@ -177,7 +177,11 @@ export function AgentSettingsView({
 						aria-label={model.labels.inputMcpReferences}
 					/>
 				</SettingRow>
-				<SettingRow title={model.labels.agentSkill} description={model.labels.agentSkillDescription} border={false}>
+				<SettingRow
+					title={model.labels.agentSkill}
+					description={model.labels.agentSkillDescription}
+					border={false}
+				>
 					<Switch
 						checked={model.agentSkillsEnabled}
 						onCheckedChange={model.actions.toggleAgentSkills}

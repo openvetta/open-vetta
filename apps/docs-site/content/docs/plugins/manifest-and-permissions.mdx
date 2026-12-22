@@ -109,7 +109,7 @@ description: 声明插件身份、加载入口、样式、权限、命令、网�
       type: "string[]",
     },
     agent: {
-      description: "Agent 侧贡献：systemPrompt、skillPaths、skillPresentation、mcpServers、toolPolicy、agents、teams。",
+      description: "Agent 侧贡献：systemPrompt、skillPaths、skillPresentation、mcpServers、toolPolicy。",
       type: "object",
     },
     providers: {
@@ -133,8 +133,8 @@ description: 声明插件身份、加载入口、样式、权限、命令、网�
 
 | 版本 | 新增 |
 | --- | --- |
-| `2.2.0` | 团队成员的角色槽位与跨插件引用（`agents[].roles`、`members[].role` / `optional`） |
-| `2.3.0` | 团队成员的任务书（`members[].instructions` / `instructionsPath`） |
+| `2.2.0` | 智能体的角色槽位（`agents[].roles`）与团队成员的跨插件引用（`members[].role` / `optional`），已随 `agent.agents`、`agent.teams` 移除 |
+| `2.3.0` | 团队成员的任务书（`members[].instructions` / `instructionsPath`，已随 `agent.teams` 移除） |
 | `2.4.0` | Media Provider v5 的模型目录与受控输入读取 |
 | `2.5.0` | 构建期绑定插件身份的持久化 `logger` |
 | `2.6.0` | 活动面板标签卡自报默认排位（`registerActivityTab` 的 `order`） |
@@ -155,7 +155,7 @@ description: 声明插件身份、加载入口、样式、权限、命令、网�
 
 ## Skill 展示策略
 
-插件通过 `agent.skillPaths` 打包的 Skill 默认作为内部实现隐藏：照常加载、可被 Agent 调用，只是不作为独立选项出现在能力中心、智能体能力配置、命令菜单或 Skill 选择器里。需要公开的 Skill 用 `agent.skillPresentation` 显式声明：
+插件通过 `agent.skillPaths` 打包的 Skill 默认作为内部实现隐藏：照常加载、可被 Agent 调用，只是不作为独立选项出现在能力中心、命令菜单或 Skill 选择器里。需要公开的 Skill 用 `agent.skillPresentation` 显式声明：
 
 ```json
 {
@@ -172,7 +172,7 @@ description: 声明插件身份、加载入口、样式、权限、命令、网�
 ```
 
 - `defaultVisibility`：本插件全部 Skill 的默认值，`visible` 或 `hidden`。
-- `surfaces`：按入口覆盖默认值的对象，键可用 `abilityCatalog`、`agentConfiguration`、`commandPalette`、`skillPicker`、`pluginDetail`，值同样是 `visible` 或 `hidden`。
+- `surfaces`：按入口覆盖默认值的对象，键可用 `abilityCatalog`、`commandPalette`、`skillPicker`、`pluginDetail`，值同样是 `visible` 或 `hidden`。`agentConfiguration` 仍被接受以兼容存量清单，但已没有对应入口。
 - `skills.<Skill 名>`：按 `SKILL.md` 中的 Skill 名单独覆盖，可写 `defaultVisibility`、`surfaces`、`displayName`、`displayDescription`。
 - `displayName` / `displayDescription` 只改用户看到的文案，支持 `%catalogKey%`，不改变 Skill 名、调用路由或已保存的引用。
 
@@ -241,7 +241,7 @@ description: 声明插件身份、加载入口、样式、权限、命令、网�
   </Accordion>
 </Accordions>
 
-清单里的 `agent.agents`、`agent.teams`、`guidingWords`，以及 `ctx.ui.notify` 和 `ctx.i18n` 都不需要权限。
+清单里的 `guidingWords`，以及 `ctx.ui.notify` 和 `ctx.i18n` 都不需要权限。
 
 ## commands 是命令执行的第二道闸
 

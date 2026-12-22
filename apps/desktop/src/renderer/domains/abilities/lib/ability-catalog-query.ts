@@ -66,14 +66,25 @@ export function isManuallyInstalledAbility(item: AbilityItem): boolean {
 	return false;
 }
 
-/** 「公开」展示已列入市场的条目以及 Vetta 内置能力。 */
+/** 「公开」展示已列入市场的条目、Vetta 内置能力，以及全部蜂巢技能（含自己写的和插件提供的）。 */
 export function isAbilityListedInDiscover(item: AbilityItem): boolean {
-	return (item.fromMarket && (!item.market || isMarketAbilityListed(item.market))) || item.isBuiltin;
+	return (
+		(item.fromMarket && (!item.market || isMarketAbilityListed(item.market))) || item.isBuiltin || isSwarmSkill(item)
+	);
 }
 
-/** 「个人」只展示通用 skill 和手动安装的能力。 */
+export function isSwarmSkill(item: AbilityItem): boolean {
+	return item.type === "skill" && item.swarm !== undefined;
+}
+
+/** 「设为蜂巢技能」只给用户自己建的普通技能：内置、插件、市场与通用目录的技能不能改。 */
+export function canMakeSwarmSkill(item: AbilityItem): boolean {
+	return item.type === "skill" && item.isCustom && !item.readonly && item.swarm === undefined;
+}
+
+/** 「个人」只展示通用 skill 和手动安装的能力；蜂巢技能统一列在「公开」，这里不再重复。 */
 export function isAbilityListedInPersonal(item: AbilityItem): boolean {
-	return isUniversalSkill(item) || isManuallyInstalledAbility(item);
+	return !isSwarmSkill(item) && (isUniversalSkill(item) || isManuallyInstalledAbility(item));
 }
 
 /** 按分区、关键词与各筛选维度过滤并排序，不分页。 */

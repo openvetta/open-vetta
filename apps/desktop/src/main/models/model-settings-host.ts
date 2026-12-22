@@ -1,5 +1,4 @@
 import { refreshSharedModelRuntime, syncSharedModelRuntimeCredentials } from "../agent-runtime/host-services.js";
-import { agentTeamExternalConditionChanges } from "../agent-teams/team-external-condition-channel.js";
 import { getAppLogger } from "../logger.js";
 import { invalidateProxyProviderRouting } from "../proxy/proxy-host.js";
 import { getDesktopModelCredentialStore } from "./model-credential-store.js";
@@ -36,11 +35,6 @@ export function getDesktopModelSettingsService(): ModelSettingsService {
 			refreshRegistry: async () => {
 				syncSharedModelRuntimeCredentials(credentials, readModelsConfigSync().providers);
 				refreshSharedModelRuntime();
-			},
-			onProviderAccessChanged: (providerIds) => {
-				for (const provider of providerIds) {
-					agentTeamExternalConditionChanges.publish({ category: "authentication", provider });
-				}
 			},
 			onConfigChanged: (providerIds) => {
 				// 供应商的代理开关就存在 models.json 里，改完要让代理解析器重读。

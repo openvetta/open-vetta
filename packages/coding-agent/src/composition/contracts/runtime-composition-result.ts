@@ -24,6 +24,8 @@ export interface CodingAgentRuntimeSessionControls {
 	appendSessionContext(sessionId: string, records: readonly SessionContextRecord[]): void;
 	deliverSessionContext(sessionId: string, records: readonly SessionContextRecord[]): Promise<void>;
 	quiesceSessionBackgroundCommands(sessionId: string): Promise<void>;
+	/** Ends the session's background commands and their process groups; the session keeps running commands later. */
+	stopSessionBackgroundCommands(sessionId: string): Promise<void>;
 	preserveSessionExecutionContext(sourceSessionId: string, targetSessionId: string): Promise<void>;
 	clearSessionExecutionContext(sessionId: string): void;
 	flushMemory(sessionId: string, signal?: AbortSignal): Promise<number>;

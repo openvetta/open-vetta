@@ -7,9 +7,34 @@ interface ManagedBrowserSessionRecord extends BrowserSessionRecord {
 	operationTail: Promise<void>;
 }
 
+/** A turn-long hold on a persistent profile. Releasing twice is harmless. */
+export interface BrowserProfileLease {
+	release(): void;
+}
+
+/** Someone waiting for a persistent profile another holder has. */
+export interface BrowserProfileLeaseWaiter {
+	readonly namespace: string;
+	readonly profileId: string;
+	readonly holder: string;
+	readonly since: number;
+}
+
+interface ProfileLeaseWaiter extends BrowserProfileLeaseWaiter {
+	grant(): void;
+}
+
+interface ProfileLeaseState {
+	holder: string;
+	/** Leases the holder has open; the profile passes on when the last one is released. */
+	openLeases: number;
+	readonly waiters: ProfileLeaseWaiter[];
+}
+
 export class BrowserSessionRegistry {
 	private readonly records = new Map<string, ManagedBrowserSessionRecord>();
 	private readonly profileOperationTails = new Map<string, Promise<void>>();
+	private readonly profileLeases = new Map<string, ProfileLeaseState>();
 
 	create(input: {
 		namespace: string;
@@ -99,6 +124,78 @@ export class BrowserSessionRegistry {
 			release();
 			if (this.profileOperationTails.get(key) === tail) this.profileOperationTails.delete(key);
 		}
+	}
+
+	/**
+	 * Holds a persistent profile for a whole turn, so steps from two swarm workers never interleave
+	 * on the same logged-in pages; the per-operation lock above only covers one call. One holder at a
+	 * time; the holder may acquire again. Others wait first come, first served until `signal` aborts.
+	 */
+	acquirePersistentProfileLease(input: {
+		namespace: string;
+		profileId: string;
+		holder: string;
+		signal?: AbortSignal;
+	}): Promise<BrowserProfileLease> {
+		if (input.signal?.aborted) return Promise.reject(input.signal.reason);
+		const key = JSON.stringify([input.namespace, input.profileId]);
+		const state = this.profileLeases.get(key);
+		if (!state) {
+			this.profileLeases.set(key, { holder: input.holder, openLeases: 1, waiters: [] });
+			return Promise.resolve(this.createProfileLease(key));
+		}
+		if (state.holder === input.holder) {
+			state.openLeases += 1;
+			return Promise.resolve(this.createProfileLease(key));
+		}
+		return new Promise<BrowserProfileLease>((resolve, reject) => {
+			const onAbort = () => {
+				const index = state.waiters.indexOf(waiter);
+				if (index !== -1) state.waiters.splice(index, 1);
+				reject(input.signal?.reason);
+			};
+			const waiter: ProfileLeaseWaiter = {
+				namespace: input.namespace,
+				profileId: input.profileId,
+				holder: input.holder,
+				since: Date.now(),
+				grant: () => {
+					input.signal?.removeEventListener("abort", onAbort);
+					resolve(this.createProfileLease(key));
+				},
+			};
+			state.waiters.push(waiter);
+			input.signal?.addEventListener("abort", onAbort, { once: true });
+		});
+	}
+
+	/** Who is waiting for which persistent profile, oldest first per profile. */
+	listPersistentProfileLeaseWaiters(): readonly BrowserProfileLeaseWaiter[] {
+		return [...this.profileLeases.values()].flatMap((state) =>
+			state.waiters.map(({ namespace, profileId, holder, since }) => ({ namespace, profileId, holder, since })),
+		);
+	}
+
+	private createProfileLease(key: string): BrowserProfileLease {
+		let released = false;
+		return {
+			release: () => {
+				if (released) return;
+				released = true;
+				const state = this.profileLeases.get(key);
+				if (!state) return;
+				state.openLeases -= 1;
+				if (state.openLeases > 0) return;
+				const next = state.waiters.shift();
+				if (!next) {
+					this.profileLeases.delete(key);
+					return;
+				}
+				state.holder = next.holder;
+				state.openLeases = 1;
+				next.grant();
+			},
+		};
 	}
 
 	delete(namespace: string, sessionId: string): BrowserSessionRecord {

@@ -6,6 +6,7 @@ import { getVettaHomePath } from "@vetta/action-rpc";
 import type { SshHost } from "@vetta/ssh-transport";
 import { atomicWriteJSON, atomicWriteJSONAsync } from "@vetta/toolkit/atomic-write";
 import { type AppIconId, isAppIconId } from "../../shared/app-icon.js";
+import { DESKTOP_DEFAULT_EXECUTION_MODE } from "../../shared/execution-mode-defaults.js";
 import { isLanguagePreference, type LanguagePreference } from "../../shared/i18n/config.js";
 import {
 	DEFAULT_NOTIFICATION_PREFERENCES,
@@ -14,6 +15,7 @@ import {
 } from "../../shared/notification-preferences.js";
 import type { DesktopSessionAssistancePreferences } from "../../shared/session-assistance-preferences.js";
 import { normalizeShortcutsConfig, type ShortcutsConfig } from "../../shared/shortcuts.js";
+import { normalizeSwarmSettings, type SwarmSettings } from "../../shared/swarm-settings.js";
 import { normalizeUiZoomFactor } from "../../shared/ui-zoom.js";
 import { normalizeWorktreeCleanup, type WorktreeCleanupSettings } from "../../shared/worktrees-ipc.js";
 import { DEFAULT_AGENT_MODE, isAgentMode } from "../agent-modes/index.js";
@@ -34,6 +36,8 @@ export interface ExperimentalConfig {
 	promptPrediction?: boolean;
 	/** 适配通用 Agent Skill。缺省开。 */
 	agentSkills?: boolean;
+	/** Vetta Swarm（docs/swarm）。没写过时开启，写过的值原样保留；只对之后新建的会话生效。键名沿用 experimental 以兼容已存配置。 */
+	swarm?: boolean;
 }
 
 /** Agent 图片生成 Provider 偏好；未设置时沿用内置 Provider 优先策略。 */
@@ -44,12 +48,21 @@ export interface ImageGenerationConfig {
 	imageToImageModelId?: string;
 }
 
+export type ExecutionModeDefaultSource = "factory" | "user" | "legacy-unconfirmed";
+
 export interface DesktopConfig {
 	schemaVersion: number;
 	projects: ProjectEntry[];
 	archivedProjects: ProjectEntry[];
 	workspacePath: string;
 	defaultExecutionMode: "sandbox" | "full-access";
+	/** defaultExecutionMode 的来源。legacy-unconfirmed 表示 v2 时代落盘的 full-access，需要用户确认一次。 */
+	executionModeDefaultSource: ExecutionModeDefaultSource;
+	/**
+	 * 默认值从完全访问迁到沙盒的时刻（毫秒时间戳）。迁移只影响新会话：在此之前创建的会话
+	 * 重新打开时仍用完全访问。没有迁移过、或用户之后又主动改了默认值时为空。
+	 */
+	fullAccessForSessionsBefore?: number;
 	debugMode?: boolean;
 	vettaAppPath?: string;
 	vettaCliAppPath?: string;
@@ -94,6 +107,8 @@ export interface DesktopConfig {
 	sshHosts?: SshHost[];
 	/** 自动清理 Vetta 建的 worktree（设置 → 存储，#165）。缺省不清理。 */
 	worktreeCleanup?: WorktreeCleanupSettings;
+	/** 蜂群的上限与危险参数（设置 → 蜂巢模式）；开关在 experimental.swarm。 */
+	swarm?: SwarmSettings;
 }
 
 export interface RemoteControlDeviceRecord {
@@ -180,7 +195,8 @@ const DEFAULT_CONFIG: DesktopConfig = {
 	projects: [],
 	archivedProjects: [],
 	workspacePath: join(getVettaHomePath(), "workspace"),
-	defaultExecutionMode: "full-access",
+	defaultExecutionMode: DESKTOP_DEFAULT_EXECUTION_MODE,
+	executionModeDefaultSource: "factory",
 	defaultAgentMode: DEFAULT_AGENT_MODE,
 	debugMode: false,
 	notificationsEnabled: true,
@@ -207,7 +223,25 @@ export function normalizeLinkOpenTarget(value: unknown): LinkOpenTarget {
 }
 
 export function normalizeExecutionMode(value: unknown): "sandbox" | "full-access" {
-	return value === "sandbox" ? "sandbox" : "full-access";
+	return value === "full-access" ? "full-access" : DESKTOP_DEFAULT_EXECUTION_MODE;
+}
+
+export function normalizeExecutionModeDefaultSource(value: unknown): ExecutionModeDefaultSource {
+	return value === "factory" || value === "user" || value === "legacy-unconfirmed" ? value : "factory";
+}
+
+export function withUserExecutionMode(config: DesktopConfig, mode: "sandbox" | "full-access"): DesktopConfig {
+	return {
+		...config,
+		defaultExecutionMode: mode,
+		executionModeDefaultSource: "user",
+		fullAccessForSessionsBefore: nextFullAccessCutoff(config, mode),
+	};
+}
+
+function nextFullAccessCutoff(config: DesktopConfig, mode: "sandbox" | "full-access"): number | undefined {
+	if (config.executionModeDefaultSource === "legacy-unconfirmed") return mode === "sandbox" ? Date.now() : undefined;
+	return mode === config.defaultExecutionMode ? config.fullAccessForSessionsBefore : undefined;
 }
 
 export function normalizeAgentMode(value: unknown): string {
@@ -261,6 +295,7 @@ export function normalizeExperimental(value: unknown): ExperimentalConfig {
 			vettaCli: true,
 			promptPrediction: false,
 			agentSkills: true,
+			swarm: true,
 		};
 	}
 	const input = value as Record<string, unknown>;
@@ -269,6 +304,7 @@ export function normalizeExperimental(value: unknown): ExperimentalConfig {
 		vettaCli: true,
 		promptPrediction: typeof input.promptPrediction === "boolean" ? input.promptPrediction : false,
 		agentSkills: typeof input.agentSkills === "boolean" ? input.agentSkills : true,
+		swarm: typeof input.swarm === "boolean" ? input.swarm : true,
 	};
 }
 
@@ -409,6 +445,9 @@ function parseDesktopConfig(parsed: Record<string, unknown>, sshHosts: SshHost[]
 				? expandTildePath(parsed.workspacePath)
 				: DEFAULT_CONFIG.workspacePath,
 		defaultExecutionMode: normalizeExecutionMode(parsed.defaultExecutionMode),
+		executionModeDefaultSource: normalizeExecutionModeDefaultSource(parsed.executionModeDefaultSource),
+		fullAccessForSessionsBefore:
+			typeof parsed.fullAccessForSessionsBefore === "number" ? parsed.fullAccessForSessionsBefore : undefined,
 		// 兼容 0.x 的旧字段名 agentMode（当时语义是全局工作模式），老用户配置不丢。
 		defaultAgentMode: normalizeAgentMode(parsed.defaultAgentMode ?? parsed.agentMode),
 		debugMode: typeof parsed.debugMode === "boolean" ? parsed.debugMode : false,
@@ -431,6 +470,7 @@ function parseDesktopConfig(parsed: Record<string, unknown>, sshHosts: SshHost[]
 		remoteControl: normalizeRemoteControl(parsed.remoteControl),
 		sshHosts,
 		worktreeCleanup: normalizeWorktreeCleanup(parsed.worktreeCleanup),
+		swarm: normalizeSwarmSettings(parsed.swarm),
 	};
 }
 

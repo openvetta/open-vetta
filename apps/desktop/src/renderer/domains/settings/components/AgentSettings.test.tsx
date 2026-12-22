@@ -18,7 +18,10 @@ function lookup(key: string): string | undefined {
 
 vi.mock("react-i18next", () => ({
 	useTranslation: () => ({
-		t: (key: string, options?: { defaultValue?: string }) => lookup(key) ?? options?.defaultValue ?? key,
+		t: (key: string, options?: { defaultValue?: string } & Record<string, unknown>) =>
+			(lookup(key) ?? options?.defaultValue ?? key).replace(/\{\{(\w+)\}\}/g, (match, name: string) =>
+				options?.[name] === undefined ? match : String(options[name]),
+			),
 	}),
 }));
 vi.mock("./recordSettingsUsage", () => ({ recordSettingsUsage: vi.fn() }));
@@ -169,6 +172,9 @@ describe("Agent 设置页", () => {
 		expect(withinEnhancements.getByTestId("session-assistance-promptPrediction")).toBeTruthy();
 		expect(withinEnhancements.getByRole("switch", { name: "在输入框中引用 MCP" })).toBeTruthy();
 		expect(withinEnhancements.getByRole("switch", { name: "适配通用 Agent Skill" })).toBeTruthy();
+		// 蜂群设置在独立的「蜂巢模式」页，这里不再出现。
+		expect(screen.queryByRole("switch", { name: "开启蜂巢模式" })).toBeNull();
+		expect(screen.queryByText(/蜂群|工蜂/)).toBeNull();
 
 		// 点开 Codemode 档位舞台：不再显示实验性徽标与实验性代价说明，选择新档位立即保存。
 		await userEvent.click(codemodeTrigger);

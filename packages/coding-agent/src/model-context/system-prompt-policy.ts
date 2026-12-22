@@ -42,7 +42,7 @@ const builtInToolDescriptions: Record<string, string> = {
 	kb_filter_by_tags:
 		"Filter knowledge base wiki pages by tags using set algebra (all=AND, any=OR, none=NOT); a retrieval shortcut",
 	kb_list_available_tags: "List all tags in the knowledge base with page counts; call before kb_filter_by_tags",
-	tool_search: "Load deferred tools listed in the system prompt so they become callable",
+	tool_search: "Load deferred tools listed in the system prompt, then call them through call_tool",
 };
 
 export const VETTA_CLI_GUIDANCE = `# Vetta Desktop CLI\n\n${[

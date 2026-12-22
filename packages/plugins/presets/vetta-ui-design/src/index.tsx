@@ -201,13 +201,13 @@ export default definePlugin({
 		});
 		// 导出渲染图的 dialog 走全局插槽：设计画布在活动面板里太窄，
 		// 判断圆角/边框需要整窗口的预览面积。
-		// 新会话页的风格库：选中设计师/设计团队，或提到本插件的 skill 时由宿主唤起。
+		// 新会话页的风格库：提到本插件的 skill 时由宿主唤起。
 		// 选风格是这条链路上最容易被省略、却最影响产出的一步，摆在开工前最后一屏。
 		// picked-system 仅在风格库加载时按需接入，避免冷启动把 gallery-actions / fflate / engine-manager 拖进入口包。
 		ctx.ui.registerNewSessionContext({
 			id: "design-styles",
 			label: "%tab.label%",
-			activateWhen: { agents: ["designer"], skills: ["vetta-ui-design"] },
+			activateWhen: { skills: ["vetta-ui-design"] },
 			// 画廊类内容压在输入框宽度里，每一项都会小到看不出风格。
 			width: "wide",
 			render: (context) => <DesignStyleLibrary context={context} />,

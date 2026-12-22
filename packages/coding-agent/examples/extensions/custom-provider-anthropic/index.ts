@@ -1,22 +1,18 @@
 /**
- * Custom Provider Example
+ * Custom Provider Example (API Key)
  *
  * Demonstrates registering a custom provider with:
  * - Custom API identifier ("custom-anthropic-api")
  * - Custom streamSimple implementation
- * - OAuth support for /login
  * - API key support via environment variable
  * - Two model definitions
  *
  * Usage:
  *   # First install dependencies
- *   cd packages/coding-agent/examples/extensions/custom-provider && npm install
- *
- *   # With OAuth (run /login custom-anthropic first)
- *   vetta -e ./packages/coding-agent/examples/extensions/custom-provider
+ *   cd packages/coding-agent/examples/extensions/custom-provider-anthropic && npm install
  *
  *   # With API key
- *   CUSTOM_ANTHROPIC_API_KEY=sk-ant-... vetta -e ./packages/coding-agent/examples/extensions/custom-provider
+ *   CUSTOM_ANTHROPIC_API_KEY=sk-ant-... vetta -e ./packages/coding-agent/examples/extensions/custom-provider-anthropic
  *
  * Then use /model to select custom-anthropic/claude-sonnet-4-5
  */
@@ -33,8 +29,6 @@ import {
 	type ImageContent,
 	type Message,
 	type Model,
-	type OAuthCredentials,
-	type OAuthLoginCallbacks,
 	type SimpleStreamOptions,
 	type StopReason,
 	type TextContent,
@@ -45,149 +39,13 @@ import {
 } from "@vetta/ai";
 import type { ExtensionAPI } from "@vetta/coding-agent";
 
-// =============================================================================
-// OAuth Implementation (copied from packages/ai/src/utils/oauth/anthropic.ts)
-// =============================================================================
-
-const decode = (s: string) => atob(s);
-const CLIENT_ID = decode("OWQxYzI1MGEtZTYxYi00NGQ5LTg4ZWQtNTk0NGQxOTYyZjVl");
-const AUTHORIZE_URL = "https://claude.ai/oauth/authorize";
-const TOKEN_URL = "https://console.anthropic.com/v1/oauth/token";
-const REDIRECT_URI = "https://console.anthropic.com/oauth/code/callback";
-const SCOPES = "org:create_api_key user:profile user:inference";
-
-async function generatePKCE(): Promise<{ verifier: string; challenge: string }> {
-	const array = new Uint8Array(32);
-	crypto.getRandomValues(array);
-	const verifier = btoa(String.fromCharCode(...array))
-		.replace(/\+/g, "-")
-		.replace(/\//g, "_")
-		.replace(/=+$/, "");
-
-	const encoder = new TextEncoder();
-	const data = encoder.encode(verifier);
-	const hash = await crypto.subtle.digest("SHA-256", data);
-	const challenge = btoa(String.fromCharCode(...new Uint8Array(hash)))
-		.replace(/\+/g, "-")
-		.replace(/\//g, "_")
-		.replace(/=+$/, "");
-
-	return { verifier, challenge };
-}
-
-async function loginAnthropic(callbacks: OAuthLoginCallbacks): Promise<OAuthCredentials> {
-	const { verifier, challenge } = await generatePKCE();
-
-	const authParams = new URLSearchParams({
-		code: "true",
-		client_id: CLIENT_ID,
-		response_type: "code",
-		redirect_uri: REDIRECT_URI,
-		scope: SCOPES,
-		code_challenge: challenge,
-		code_challenge_method: "S256",
-		state: verifier,
-	});
-
-	callbacks.onAuth({ url: `${AUTHORIZE_URL}?${authParams.toString()}` });
-
-	const authCode = await callbacks.onPrompt({ message: "Paste the authorization code:" });
-	const [code, state] = authCode.split("#");
-
-	const tokenResponse = await fetch(TOKEN_URL, {
-		method: "POST",
-		headers: { "Content-Type": "application/json" },
-		body: JSON.stringify({
-			grant_type: "authorization_code",
-			client_id: CLIENT_ID,
-			code,
-			state,
-			redirect_uri: REDIRECT_URI,
-			code_verifier: verifier,
-		}),
-	});
-
-	if (!tokenResponse.ok) {
-		throw new Error(`Token exchange failed: ${await tokenResponse.text()}`);
-	}
-
-	const data = (await tokenResponse.json()) as {
-		access_token: string;
-		refresh_token: string;
-		expires_in: number;
-	};
-
-	return {
-		refresh: data.refresh_token,
-		access: data.access_token,
-		expires: Date.now() + data.expires_in * 1000 - 5 * 60 * 1000,
-	};
-}
-
-async function refreshAnthropicToken(credentials: OAuthCredentials): Promise<OAuthCredentials> {
-	const response = await fetch(TOKEN_URL, {
-		method: "POST",
-		headers: { "Content-Type": "application/json" },
-		body: JSON.stringify({
-			grant_type: "refresh_token",
-			client_id: CLIENT_ID,
-			refresh_token: credentials.refresh,
-		}),
-	});
-
-	if (!response.ok) {
-		throw new Error(`Token refresh failed: ${await response.text()}`);
-	}
-
-	const data = (await response.json()) as {
-		access_token: string;
-		refresh_token: string;
-		expires_in: number;
-	};
-
-	return {
-		refresh: data.refresh_token,
-		access: data.access_token,
-		expires: Date.now() + data.expires_in * 1000 - 5 * 60 * 1000,
-	};
-}
-
-// =============================================================================
-// Streaming Implementation (simplified from packages/ai/src/providers/anthropic.ts)
-// =============================================================================
-
-// Claude Code tool names for OAuth stealth mode
-const claudeCodeTools = [
-	"Read",
-	"Write",
-	"Edit",
-	"Bash",
-	"Grep",
-	"Glob",
-	"AskUserQuestion",
-	"TodoWrite",
-	"WebFetch",
-	"WebSearch",
-];
-const ccToolLookup = new Map(claudeCodeTools.map((t) => [t.toLowerCase(), t]));
-const toClaudeCodeName = (name: string) => ccToolLookup.get(name.toLowerCase()) ?? name;
-const fromClaudeCodeName = (name: string, tools?: Tool[]) => {
-	const lowerName = name.toLowerCase();
-	const matched = tools?.find((t) => t.name.toLowerCase() === lowerName);
-	return matched?.name ?? name;
-};
-
-function isOAuthToken(apiKey: string): boolean {
-	return apiKey.includes("sk-ant-oat");
-}
-
 function sanitizeSurrogates(text: string): string {
 	return text.replace(/[\uD800-\uDFFF]/g, "\uFFFD");
 }
 
 function convertContentBlocks(
 	content: (TextContent | ImageContent)[],
-): string | Array<{ type: "text"; text: string } | { type: "image"; source: any }> {
+): string | Array<{ type: "text"; text: string } | { type: "image"; source: unknown }> {
 	const hasImages = content.some((c) => c.type === "image");
 	if (!hasImages) {
 		return sanitizeSurrogates(content.map((c) => (c as TextContent).text).join("\n"));
@@ -214,8 +72,8 @@ function convertContentBlocks(
 	return blocks;
 }
 
-function convertMessages(messages: Message[], isOAuth: boolean, _tools?: Tool[]): any[] {
-	const params: any[] = [];
+function convertMessages(messages: Message[]): MessageCreateParamsStreaming["messages"] {
+	const params: MessageCreateParamsStreaming["messages"] = [];
 
 	for (let i = 0; i < messages.length; i++) {
 		const msg = messages[i];
@@ -231,7 +89,11 @@ function convertMessages(messages: Message[], isOAuth: boolean, _tools?: Tool[])
 						? { type: "text" as const, text: sanitizeSurrogates(item.text) }
 						: {
 								type: "image" as const,
-								source: { type: "base64" as const, media_type: item.mimeType as any, data: item.data },
+								source: {
+									type: "base64" as const,
+									media_type: item.mimeType as "image/jpeg" | "image/png" | "image/gif" | "image/webp",
+									data: item.data,
+								},
 							},
 				);
 				if (blocks.length > 0) {
@@ -246,7 +108,7 @@ function convertMessages(messages: Message[], isOAuth: boolean, _tools?: Tool[])
 				} else if (block.type === "thinking" && block.thinking.trim()) {
 					if ((block as ThinkingContent).thinkingSignature) {
 						blocks.push({
-							type: "thinking" as any,
+							type: "thinking",
 							thinking: sanitizeSurrogates(block.thinking),
 							signature: (block as ThinkingContent).thinkingSignature!,
 						});
@@ -257,7 +119,7 @@ function convertMessages(messages: Message[], isOAuth: boolean, _tools?: Tool[])
 					blocks.push({
 						type: "tool_use",
 						id: block.id,
-						name: isOAuth ? toClaudeCodeName(block.name) : block.name,
+						name: block.name,
 						input: block.arguments,
 					});
 				}
@@ -266,13 +128,14 @@ function convertMessages(messages: Message[], isOAuth: boolean, _tools?: Tool[])
 				params.push({ role: "assistant", content: blocks });
 			}
 		} else if (msg.role === "toolResult") {
-			const toolResults: any[] = [];
-			toolResults.push({
-				type: "tool_result",
-				tool_use_id: msg.toolCallId,
-				content: convertContentBlocks(msg.content),
-				is_error: msg.isError,
-			});
+			const toolResults: ContentBlockParam[] = [
+				{
+					type: "tool_result",
+					tool_use_id: msg.toolCallId,
+					content: convertContentBlocks(msg.content) as string,
+					is_error: msg.isError,
+				},
+			];
 
 			let j = i + 1;
 			while (j < messages.length && messages[j].role === "toolResult") {
@@ -280,7 +143,7 @@ function convertMessages(messages: Message[], isOAuth: boolean, _tools?: Tool[])
 				toolResults.push({
 					type: "tool_result",
 					tool_use_id: nextMsg.toolCallId,
-					content: convertContentBlocks(nextMsg.content),
+					content: convertContentBlocks(nextMsg.content) as string,
 					is_error: nextMsg.isError,
 				});
 				j++;
@@ -290,11 +153,12 @@ function convertMessages(messages: Message[], isOAuth: boolean, _tools?: Tool[])
 		}
 	}
 
-	// Add cache control to last user message
 	if (params.length > 0) {
 		const last = params[params.length - 1];
 		if (last.role === "user" && Array.isArray(last.content)) {
-			const lastBlock = last.content[last.content.length - 1];
+			const lastBlock = last.content[last.content.length - 1] as ContentBlockParam & {
+				cache_control?: { type: "ephemeral" };
+			};
 			if (lastBlock) {
 				lastBlock.cache_control = { type: "ephemeral" };
 			}
@@ -304,22 +168,24 @@ function convertMessages(messages: Message[], isOAuth: boolean, _tools?: Tool[])
 	return params;
 }
 
-function convertTools(tools: Tool[], isOAuth: boolean): any[] {
-	return tools.map((tool) => ({
-		name: isOAuth ? toClaudeCodeName(tool.name) : tool.name,
-		description: tool.description,
-		input_schema: {
-			type: "object",
-			properties: (tool.parameters as any).properties || {},
-			required: (tool.parameters as any).required || [],
-		},
-	}));
+function convertTools(tools: Tool[]): Anthropic.Messages.Tool[] {
+	return tools.map((tool) => {
+		const schema = tool.parameters as { properties?: Record<string, unknown>; required?: string[] };
+		return {
+			name: tool.name,
+			description: tool.description,
+			input_schema: {
+				type: "object",
+				properties: schema.properties || {},
+				required: schema.required || [],
+			},
+		};
+	});
 }
 
 function mapStopReason(reason: string): StopReason {
 	switch (reason) {
 		case "end_turn":
-		case "pause_turn":
 		case "stop_sequence":
 			return "stop";
 		case "max_tokens":
@@ -359,61 +225,26 @@ function streamCustomAnthropic(
 
 		try {
 			const apiKey = options?.apiKey ?? "";
-			const isOAuth = isOAuthToken(apiKey);
-
-			// Configure client based on auth type
 			const betaFeatures = ["fine-grained-tool-streaming-2025-05-14", "interleaved-thinking-2025-05-14"];
-			const clientOptions: any = {
+			const client = new Anthropic({
+				apiKey,
 				baseURL: model.baseUrl,
 				dangerouslyAllowBrowser: true,
-			};
-
-			if (isOAuth) {
-				clientOptions.apiKey = null;
-				clientOptions.authToken = apiKey;
-				clientOptions.defaultHeaders = {
-					accept: "application/json",
-					"anthropic-dangerous-direct-browser-access": "true",
-					"anthropic-beta": `claude-code-20250219,oauth-2025-04-20,${betaFeatures.join(",")}`,
-					"user-agent": "claude-cli/2.1.2 (external, cli)",
-					"x-app": "cli",
-				};
-			} else {
-				clientOptions.apiKey = apiKey;
-				clientOptions.defaultHeaders = {
+				defaultHeaders: {
 					accept: "application/json",
 					"anthropic-dangerous-direct-browser-access": "true",
 					"anthropic-beta": betaFeatures.join(","),
-				};
-			}
+				},
+			});
 
-			const client = new Anthropic(clientOptions);
-
-			// Build request params
 			const params: MessageCreateParamsStreaming = {
 				model: model.id,
-				messages: convertMessages(context.messages, isOAuth, context.tools),
+				messages: convertMessages(context.messages),
 				max_tokens: options?.maxTokens ?? model.maxTokens ?? 4_096,
 				stream: true,
 			};
 
-			// System prompt with Claude Code identity for OAuth
-			if (isOAuth) {
-				params.system = [
-					{
-						type: "text",
-						text: "You are Claude Code, Anthropic's official CLI for Claude.",
-						cache_control: { type: "ephemeral" },
-					},
-				];
-				if (context.systemPrompt) {
-					params.system.push({
-						type: "text",
-						text: sanitizeSurrogates(context.systemPrompt),
-						cache_control: { type: "ephemeral" },
-					});
-				}
-			} else if (context.systemPrompt) {
+			if (context.systemPrompt) {
 				params.system = [
 					{
 						type: "text",
@@ -424,10 +255,9 @@ function streamCustomAnthropic(
 			}
 
 			if (context.tools) {
-				params.tools = convertTools(context.tools, isOAuth);
+				params.tools = convertTools(context.tools);
 			}
 
-			// Handle thinking/reasoning
 			if (options?.reasoning && model.reasoning) {
 				const defaultBudgets: Record<string, number> = {
 					minimal: 1024,
@@ -452,34 +282,32 @@ function streamCustomAnthropic(
 				if (event.type === "message_start") {
 					output.usage.input = event.message.usage.input_tokens || 0;
 					output.usage.output = event.message.usage.output_tokens || 0;
-					output.usage.cacheRead = (event.message.usage as any).cache_read_input_tokens || 0;
-					output.usage.cacheWrite = (event.message.usage as any).cache_creation_input_tokens || 0;
+					output.usage.cacheRead = event.message.usage.cache_read_input_tokens || 0;
+					output.usage.cacheWrite = event.message.usage.cache_creation_input_tokens || 0;
 					output.usage.totalTokens =
 						output.usage.input + output.usage.output + output.usage.cacheRead + output.usage.cacheWrite;
 					calculateCost(model, output.usage);
 				} else if (event.type === "content_block_start") {
 					if (event.content_block.type === "text") {
-						output.content.push({ type: "text", text: "", index: event.index } as any);
+						blocks.push({ type: "text", text: "", index: event.index });
 						stream.push({ type: "text_start", contentIndex: output.content.length - 1, partial: output });
 					} else if (event.content_block.type === "thinking") {
-						output.content.push({
+						blocks.push({
 							type: "thinking",
 							thinking: "",
 							thinkingSignature: "",
 							index: event.index,
-						} as any);
+						});
 						stream.push({ type: "thinking_start", contentIndex: output.content.length - 1, partial: output });
 					} else if (event.content_block.type === "tool_use") {
-						output.content.push({
+						blocks.push({
 							type: "toolCall",
 							id: event.content_block.id,
-							name: isOAuth
-								? fromClaudeCodeName(event.content_block.name, context.tools)
-								: event.content_block.name,
+							name: event.content_block.name,
 							arguments: {},
 							partialJson: "",
 							index: event.index,
-						} as any);
+						});
 						stream.push({ type: "toolcall_start", contentIndex: output.content.length - 1, partial: output });
 					}
 				} else if (event.type === "content_block_delta") {
@@ -499,9 +327,9 @@ function streamCustomAnthropic(
 							partial: output,
 						});
 					} else if (event.delta.type === "input_json_delta" && block.type === "toolCall") {
-						(block as any).partialJson += event.delta.partial_json;
+						block.partialJson += event.delta.partial_json;
 						try {
-							block.arguments = JSON.parse((block as any).partialJson);
+							block.arguments = JSON.parse(block.partialJson) as Record<string, unknown>;
 						} catch {}
 						stream.push({
 							type: "toolcall_delta",
@@ -510,33 +338,30 @@ function streamCustomAnthropic(
 							partial: output,
 						});
 					} else if (event.delta.type === "signature_delta" && block.type === "thinking") {
-						block.thinkingSignature = (block.thinkingSignature || "") + (event.delta as any).signature;
+						block.thinkingSignature = (block.thinkingSignature || "") + event.delta.signature;
 					}
 				} else if (event.type === "content_block_stop") {
 					const index = blocks.findIndex((b) => b.index === event.index);
 					const block = blocks[index];
 					if (!block) continue;
 
-					delete (block as any).index;
+					Reflect.deleteProperty(block, "index");
 					if (block.type === "text") {
 						stream.push({ type: "text_end", contentIndex: index, content: block.text, partial: output });
 					} else if (block.type === "thinking") {
 						stream.push({ type: "thinking_end", contentIndex: index, content: block.thinking, partial: output });
 					} else if (block.type === "toolCall") {
 						try {
-							block.arguments = JSON.parse((block as any).partialJson);
+							block.arguments = JSON.parse(block.partialJson) as Record<string, unknown>;
 						} catch {}
-						delete (block as any).partialJson;
+						Reflect.deleteProperty(block, "partialJson");
 						stream.push({ type: "toolcall_end", contentIndex: index, toolCall: block, partial: output });
 					}
 				} else if (event.type === "message_delta") {
-					if ((event.delta as any).stop_reason) {
-						output.stopReason = mapStopReason((event.delta as any).stop_reason);
+					if (event.delta.stop_reason) {
+						output.stopReason = mapStopReason(event.delta.stop_reason);
 					}
-					output.usage.input = (event.usage as any).input_tokens || 0;
-					output.usage.output = (event.usage as any).output_tokens || 0;
-					output.usage.cacheRead = (event.usage as any).cache_read_input_tokens || 0;
-					output.usage.cacheWrite = (event.usage as any).cache_creation_input_tokens || 0;
+					output.usage.output = event.usage.output_tokens || 0;
 					output.usage.totalTokens =
 						output.usage.input + output.usage.output + output.usage.cacheRead + output.usage.cacheWrite;
 					calculateCost(model, output.usage);
@@ -550,7 +375,7 @@ function streamCustomAnthropic(
 			stream.push({ type: "done", reason: output.stopReason as "stop" | "length" | "toolUse", message: output });
 			stream.end();
 		} catch (error) {
-			for (const block of output.content) delete (block as any).index;
+			for (const block of output.content) Reflect.deleteProperty(block, "index");
 			output.stopReason = options?.signal?.aborted ? "aborted" : "error";
 			output.errorMessage = error instanceof Error ? error.message : JSON.stringify(error);
 			stream.push({ type: "error", reason: output.stopReason, error: output });
@@ -560,10 +385,6 @@ function streamCustomAnthropic(
 
 	return stream;
 }
-
-// =============================================================================
-// Extension Entry Point
-// =============================================================================
 
 export default function (api: ExtensionAPI) {
 	api.registerProvider("custom-anthropic", {
@@ -591,13 +412,6 @@ export default function (api: ExtensionAPI) {
 				maxTokens: 64000,
 			},
 		],
-
-		oauth: {
-			name: "Custom Anthropic (Claude Pro/Max)",
-			login: loginAnthropic,
-			refreshToken: refreshAnthropicToken,
-			getApiKey: (cred) => cred.access,
-		},
 
 		streamSimple: streamCustomAnthropic,
 	});

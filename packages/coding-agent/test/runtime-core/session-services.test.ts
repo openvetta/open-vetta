@@ -53,7 +53,7 @@ describe("runtime host process services", () => {
 		const listSessions = vi.fn(async () => sessions);
 		const renameSession = vi.fn(async () => {});
 		const deleteSessionArtifacts = vi.fn(async () => {});
-		const read = vi.fn(() => ({ history }));
+		const read = vi.fn(async () => ({ history }));
 		const sessionCatalog: RuntimeSessionCatalog = {
 			ownsSession: vi.fn(async () => true),
 			listProjects,
@@ -62,14 +62,14 @@ describe("runtime host process services", () => {
 			deleteSessionArtifacts,
 		};
 		const sessionFileHistoryReader: RuntimeSessionFileHistoryReader = {
-			canRead: vi.fn(() => true),
+			canRead: vi.fn(async () => true),
 			read,
 		};
 		const host = new RuntimeHost({ sessionCatalog, sessionFileHistoryReader });
 
 		expect(await host.listProjects()).toEqual(projects);
 		expect(await host.listSessions("C:/workspace", "C:/sessions")).toEqual(sessions);
-		expect(host.readSessionHistoryFromFile("C:/sessions/one.jsonl")).toEqual({ history });
+		expect(await host.readSessionHistoryFromFile("C:/sessions/one.jsonl")).toEqual({ history });
 		await host.renameSession("C:/sessions/one.jsonl", "renamed");
 		await host.deleteSession("C:/sessions/one.jsonl");
 
@@ -153,15 +153,15 @@ describe("runtime host process services", () => {
 		expect(await host.resolveSessionAccess("C:/sessions/unknown.data")).toBeUndefined();
 
 		const reader = new CompositeRuntimeSessionFileHistoryReader([
-			{ canRead: (path) => path.endsWith("legacy.jsonl"), read: () => ({ history: [] }) },
+			{ canRead: async (path) => path.endsWith("legacy.jsonl"), read: async () => ({ history: [] }) },
 			{
-				canRead: (path) => path.endsWith("greenfield.conversation.jsonl"),
-				read: () => ({
+				canRead: async (path) => path.endsWith("greenfield.conversation.jsonl"),
+				read: async () => ({
 					history: [{ type: "custom_marker", customType: "settings_assist_instruction", timestamp: "greenfield" }],
 				}),
 			},
 		]);
-		expect(reader.read("C:/sessions/greenfield.conversation.jsonl").history).toEqual([
+		expect((await reader.read("C:/sessions/greenfield.conversation.jsonl")).history).toEqual([
 			{ type: "custom_marker", customType: "settings_assist_instruction", timestamp: "greenfield" },
 		]);
 	});
@@ -224,8 +224,8 @@ describe("runtime host process services", () => {
 			expect(listed).toHaveLength(1);
 			expect(listed[0]).toMatchObject({ path: sessionPath, cwd: root, firstMessage: "hello" });
 			expect(await catalog.ownsSession(sessionPath)).toBe(true);
-			expect(historyReader.canRead(sessionPath)).toBe(true);
-			expect(historyReader.read(sessionPath).history).toEqual(
+			expect(await historyReader.canRead(sessionPath)).toBe(true);
+			expect((await historyReader.read(sessionPath)).history).toEqual(
 				expect.arrayContaining([
 					expect.objectContaining({
 						type: "message",

@@ -3,15 +3,16 @@ import { join } from "node:path";
 import type { AssistantMessage, Message, StopReason } from "@vetta/ai";
 import { createCodingAgentRuntimeSessionSelection } from "@vetta/coding-agent/composition";
 import type { RuntimeHost, SessionExecutionMode } from "@vetta/runtime-core";
+import type { BatchTaskFailure } from "../../shared/batch-task-failure.js";
 import { monitorRuntimeSession, recordBatchRunStarted } from "../app-monitor/app-monitor-service.js";
+import { releaseBackgroundSession } from "../conversations/background-session-release.js";
 import { resolveExecutionMode } from "../execution-mode.js";
-import { mainT } from "../i18n/index.js";
 import { readDesktopConfig } from "../ipc/fs.js";
 import { getAppLogger } from "../logger.js";
 import { assertSandboxAvailableForMode } from "../sandbox/capability.js";
 import { getWebhookManager } from "../webhook/index.js";
 import { verifyArtifacts } from "./artifact-validator";
-import { type BatchTaskState, getTaskState, saveTaskState } from "./batch-task-state";
+import { type BatchTaskState, describeBatchTaskFailure, getTaskState, saveTaskState } from "./batch-task-state";
 import type { BatchProject, BatchTask } from "./batch-task-storage";
 import { DEFAULT_BATCH_TIMEOUT_MINUTES, getProject } from "./batch-task-storage";
 import {
@@ -20,6 +21,17 @@ import {
 	isProjectFinished,
 	type TaskOutcome,
 } from "./notification-templates.js";
+
+/** 执行途中抛出、且有对应 code 的失败；其余异常按原始报错处理。 */
+class BatchTaskFailureError extends Error {
+	readonly failure: BatchTaskFailure;
+
+	constructor(failure: BatchTaskFailure) {
+		super(describeBatchTaskFailure(failure).error);
+		this.name = "BatchTaskFailureError";
+		this.failure = failure;
+	}
+}
 
 const TASK_TMP_SUBDIR = ".tmp";
 const log = getAppLogger("batch-executor");
@@ -44,7 +56,7 @@ export type BatchTaskEvent =
 			executionMode: SessionExecutionMode;
 	  }
 	| { type: "task.completed"; projectId: string; taskId: string }
-	| { type: "task.failed"; projectId: string; taskId: string; error: string }
+	| { type: "task.failed"; projectId: string; taskId: string; error: string; failure?: BatchTaskFailure }
 	| { type: "task.reset"; projectId: string; taskId: string }
 	| { type: "task.queued"; projectId: string; taskId: string }
 	| { type: "task.dequeued"; projectId: string; taskId: string }
@@ -386,9 +398,12 @@ async function finalizeTask(projectId: string, taskId: string, runtime: RuntimeH
 	let outcome: TaskOutcome | null = null;
 
 	if (executing.timedOut) {
-		const message = mainT("batchTask.taskTimeout", { minutes: Math.round(executing.timeoutMs / 60000) });
-		state = { ...base, status: "failed", error: message, completedAt: now };
-		emitBatchTaskEvent({ type: "task.failed", projectId, taskId, error: message });
+		const described = describeBatchTaskFailure({
+			code: "timeout",
+			params: { minutes: Math.round(executing.timeoutMs / 60000) },
+		});
+		state = { ...base, status: "failed", ...described, completedAt: now };
+		emitBatchTaskEvent({ type: "task.failed", projectId, taskId, ...described });
 		outcome = { kind: "timeout" };
 	} else if (stopReason === "stop") {
 		const verify = await verifyArtifacts(executing.cwd, executing.artifactPatterns);
@@ -397,9 +412,12 @@ async function finalizeTask(projectId: string, taskId: string, runtime: RuntimeH
 			emitBatchTaskEvent({ type: "task.completed", projectId, taskId });
 			outcome = { kind: "completed" };
 		} else {
-			const message = mainT("batchTask.artifactMissing", { files: verify.missingPatterns.join(", ") });
-			state = { ...base, status: "failed", error: message, completedAt: now };
-			emitBatchTaskEvent({ type: "task.failed", projectId, taskId, error: message });
+			const described = describeBatchTaskFailure({
+				code: "artifact-missing",
+				params: { files: verify.missingPatterns.join(", ") },
+			});
+			state = { ...base, status: "failed", ...described, completedAt: now };
+			emitBatchTaskEvent({ type: "task.failed", projectId, taskId, ...described });
 			outcome = { kind: "artifact-missing", missing: verify.missingPatterns };
 		}
 	} else if (stopReason === "aborted") {
@@ -460,29 +478,18 @@ async function runTaskInner(
 		const mode = resolveExecutionMode(project.executionMode, config.defaultExecutionMode);
 		executionMode = mode;
 		await assertSandboxAvailableForMode(mode, async () => mode);
-
-		if (isResume) {
-			// Resume 路径：复用 paused 时保留的 sessionId 与产物目录，不 createSession。
-			// 优先用 disk 上的 task state（最新），fallback 到入参 task。
-			const persisted = await getTaskState(project.id, task.id);
-			const existingSessionId = persisted?.sessionId ?? task.sessionId;
-			const existingSessionPath = persisted?.sessionPath ?? task.sessionPath;
-			if (!existingSessionId) {
-				throw new Error(mainT("batchTask.resumeMissingSession", { taskId: task.id }));
-			}
-			sessionId = existingSessionId;
-			sessionPath = existingSessionPath;
-		} else {
-			const sessionDir = join(project.id, ".vetta", "sessions");
-			const taskSystemPrompt = buildTaskSystemPrompt(task);
-			// 为本任务准备私有临时目录。三套环境变量同时设：
-			// TMPDIR 覆盖 macOS / Linux，TEMP + TMP 覆盖 Windows，
-			// 同时也覆盖 Python tempfile / bash mktemp 等系统调用的隐式路径。
-			const taskTmpDir = join(task.cwd, TASK_TMP_SUBDIR);
-			await mkdir(taskTmpDir, { recursive: true });
-			const result = await runtime.createSession({
+		const sessionDir = join(project.id, ".vetta", "sessions");
+		const taskSystemPrompt = buildTaskSystemPrompt(task);
+		// 为本任务准备私有临时目录。三套环境变量同时设：
+		// TMPDIR 覆盖 macOS / Linux，TEMP + TMP 覆盖 Windows，
+		// 同时也覆盖 Python tempfile / bash mktemp 等系统调用的隐式路径。
+		const taskTmpDir = join(task.cwd, TASK_TMP_SUBDIR);
+		await mkdir(taskTmpDir, { recursive: true });
+		const createTaskSession = (resumeSessionPath?: string) =>
+			runtime.createSession({
 				cwd: task.cwd,
 				sessionDir,
+				...(resumeSessionPath ? { sessionPath: resumeSessionPath } : {}),
 				agent: createCodingAgentRuntimeSessionSelection({
 					scenario: "batch",
 					// 显式固化为 work：批量任务是 work 产品线的会话形态，不传则执行时没有
@@ -501,6 +508,36 @@ async function runTaskInner(
 					TMP: taskTmpDir,
 				},
 			});
+
+		if (isResume) {
+			// Resume 路径：优先复用 paused 时保留的 sessionId；该会话可能已在暂停后
+			// 由后台回收释放，此时按原 sessionPath 从磁盘恢复。
+			const persisted = await getTaskState(project.id, task.id);
+			const existingSessionId = persisted?.sessionId ?? task.sessionId;
+			const existingSessionPath = persisted?.sessionPath ?? task.sessionPath;
+			if (!existingSessionId) {
+				throw new BatchTaskFailureError({ code: "resume-missing-session", params: { taskId: task.id } });
+			}
+			sessionId = existingSessionId;
+			sessionPath = existingSessionPath;
+			let resident = false;
+			try {
+				runtime.getState(existingSessionId);
+				resident = true;
+			} catch {
+				resident = false;
+			}
+			if (!resident) {
+				if (!existingSessionPath) {
+					throw new Error(`Batch task session is not resident and has no session path: ${existingSessionId}`);
+				}
+				const result = await createTaskSession(existingSessionPath);
+				sessionId = result.sessionId;
+				sessionPath = runtime.getSessionPath(sessionId) ?? existingSessionPath;
+				monitorRuntimeSession(runtime, sessionId, "batch");
+			}
+		} else {
+			const result = await createTaskSession();
 			sessionId = result.sessionId;
 			sessionPath = runtime.getSessionPath(sessionId);
 			monitorRuntimeSession(runtime, sessionId, "batch");
@@ -585,6 +622,7 @@ async function runTaskInner(
 		await finalizeTask(project.id, task.id, runtime);
 	} catch (error) {
 		const errorMessage = error instanceof Error ? error.message : String(error);
+		const failure = error instanceof BatchTaskFailureError ? error.failure : undefined;
 		log.error(`runTask failed for task ${task.id}: ${errorMessage}`);
 		const executing = executingTasks.get(task.id);
 		if (executing) clearTimeout(executing.timeoutHandle);
@@ -593,6 +631,7 @@ async function runTaskInner(
 			taskId: task.id,
 			status: "failed",
 			error: errorMessage,
+			failure,
 			sessionId: executing?.sessionId ?? sessionId,
 			sessionPath: executing?.sessionPath ?? sessionPath,
 			executionMode: executing?.executionMode ?? executionMode,
@@ -603,7 +642,7 @@ async function runTaskInner(
 		const capturedStartedAt = executing?.startedAt;
 		const capturedModelKey = executing?.modelKey ?? project.modelKey;
 		executingTasks.delete(task.id);
-		emitBatchTaskEvent({ type: "task.failed", projectId: project.id, taskId: task.id, error: errorMessage });
+		emitBatchTaskEvent({ type: "task.failed", projectId: project.id, taskId: task.id, error: errorMessage, failure });
 		await maybeNotifyTaskFinished(
 			project.id,
 			task.id,
@@ -612,6 +651,10 @@ async function runTaskInner(
 			failedAt,
 			capturedModelKey,
 		);
+	} finally {
+		if (sessionId) {
+			await releaseBackgroundSession(runtime, sessionId);
+		}
 	}
 }
 

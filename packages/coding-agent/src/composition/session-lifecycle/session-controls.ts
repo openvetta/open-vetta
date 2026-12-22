@@ -62,6 +62,9 @@ export function createCodingAgentRuntimeSessionControls(
 		async quiesceSessionBackgroundCommands(sessionId) {
 			await options.indexes.executionRuntimes.get(sessionId)?.quiesceBackgroundCommands();
 		},
+		async stopSessionBackgroundCommands(sessionId) {
+			await options.indexes.executionRuntimes.get(sessionId)?.stopBackgroundCommands();
+		},
 		async preserveSessionExecutionContext(sourceSessionId, targetSessionId) {
 			const [sourceDocument, targetDocument] = await Promise.all([
 				options.readConversationDocument(sourceSessionId),

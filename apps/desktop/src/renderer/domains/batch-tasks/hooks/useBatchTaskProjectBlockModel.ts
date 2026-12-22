@@ -6,6 +6,7 @@ import type {
 } from "@vetta-org/theme-ui/batch-tasks";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
+import { resolveBatchTaskError } from "../../../../shared/batch-task-failure";
 import { computeCounts, relativeTime, sortTasks, statusLabel } from "../utils/batchTaskListData";
 import { useBatchTaskListLabels } from "./useBatchTaskListLabels";
 import type { BatchTaskListActions } from "./useBatchTaskListModel";
@@ -29,6 +30,7 @@ export function useBatchTaskProjectBlockModel(
 	onEditProject: (project: BatchProject) => void,
 ): BatchTaskProjectBlockModel {
 	const { t } = useTranslation("batch-tasks");
+	const { t: tMain } = useTranslation("main");
 	const labels = useBatchTaskListLabels();
 	const counts = useMemo(() => computeCounts(project.tasks), [project.tasks]);
 	const hasQueued = project.tasks.some((task) => queuedTaskIds.has(task.id));
@@ -43,12 +45,12 @@ export function useBatchTaskProjectBlockModel(
 				status: task.status,
 				statusLabel: isQueued ? t("status.waiting") : statusLabel(task.status, Boolean(task.sessionId), t),
 				timeLabel: task.sessionId ? relativeTime(task.updatedAt, t) : null,
-				error: task.error,
+				error: resolveBatchTaskError(task, tMain),
 				sessionPath: task.sessionPath,
 				isQueued,
 			};
 		});
-	}, [project.tasks, queuedTaskIds, t]);
+	}, [project.tasks, queuedTaskIds, t, tMain]);
 
 	const taskById = useMemo(() => new Map(project.tasks.map((task) => [task.id, task])), [project.tasks]);
 

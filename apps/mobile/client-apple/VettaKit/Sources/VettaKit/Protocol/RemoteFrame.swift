@@ -96,6 +96,8 @@ public enum RemoteRequestMethod: String, Sendable, CaseIterable {
 	case pluginAsset = "plugin.asset"
 	case toolCall = "tool.call"
 	case pluginCall = "plugin.call"
+	/// The session's swarm, after which the desktop pushes it as it changes; only sent to a desktop that declares `swarm`.
+	case sessionSwarm = "session.swarm"
 }
 
 public struct RemoteRequest: Equatable, Sendable {
@@ -158,6 +160,8 @@ public enum RemoteEventName: String, Sendable, CaseIterable {
 	case screenCursor = "screen.cursor"
 	/// The desktop's plugin view list changed (ADR-0173).
 	case pluginViews = "plugin.views"
+	/// A session's swarm changed; only pushed to a phone that has asked `session.swarm`.
+	case sessionSwarm = "session.swarm"
 }
 
 public struct RemoteEvent: Equatable, Sendable {

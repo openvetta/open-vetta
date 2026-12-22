@@ -334,6 +334,7 @@ function writeSafeDesktopConfiguration(
 
   copyEnum(source, config, "language", ["system", "zh", "en"]);
   copyEnum(source, config, "defaultExecutionMode", ["sandbox", "full-access"]);
+  copyEnum(source, config, "executionModeDefaultSource", ["factory", "user", "legacy-unconfirmed"]);
   copyEnum(source, config, "defaultAgentMode", ["work", "coding"]);
 
   writeJsonAtomic(targetPath, config);

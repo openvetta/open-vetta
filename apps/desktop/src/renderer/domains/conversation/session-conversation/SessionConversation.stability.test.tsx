@@ -7,13 +7,15 @@ import {
 } from "@shared/store/atoms";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { createStore, Provider, useAtomValue } from "jotai";
-import type { ReactNode } from "react";
+import type { ComponentType, ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
 	bindConversationFeed,
 	dispatchConversationFeed,
 	resetConversationFeed,
 } from "../services/conversation-feed-store";
+import { swarmMember, swarmView } from "@domains/swarm/swarm-fixtures.test-support";
+import { EMPTY_SWARM_SESSION, swarmSessionAtom } from "@shared/store/swarm-atoms";
 import { SessionConversation } from "./SessionConversation";
 
 const virtualizer = vi.hoisted(() => ({ mounts: 0 }));
@@ -21,6 +23,7 @@ const virtualizer = vi.hoisted(() => ({ mounts: 0 }));
 vi.mock("react-i18next", () => ({
 	useTranslation: () => ({ t: (key: string) => key, i18n: { language: "en" } }),
 }));
+vi.mock("@tanstack/react-router", () => ({ useNavigate: () => vi.fn() }));
 vi.mock("../hooks/useSkillTokenMeta", () => ({ useSkillTokenMeta: () => () => undefined }));
 // jsdom has no layout: replace only the external virtualizer, numbering items the way
 // Virtuoso does (from `firstItemIndex`), and count how often the list mounts.
@@ -32,12 +35,17 @@ vi.mock("react-virtuoso", async () => {
 			firstItemIndex = 0,
 			itemContent,
 			computeItemKey,
+			components,
+			context,
 		}: {
 			data: readonly ChatConversationItem[];
 			firstItemIndex?: number;
 			itemContent: (index: number, item: ChatConversationItem) => ReactNode;
 			computeItemKey: (index: number, item: ChatConversationItem) => string;
+			components?: { Footer?: ComponentType<{ context: unknown }> };
+			context?: unknown;
 		}) => {
+			const Footer = components?.Footer;
 			useMountEffect(() => {
 				virtualizer.mounts += 1;
 			}, []);
@@ -51,6 +59,7 @@ vi.mock("react-virtuoso", async () => {
 							</div>
 						);
 					})}
+					{Footer ? <Footer context={context} /> : null}
 				</div>
 			);
 		},
@@ -249,4 +258,23 @@ describe("SessionConversation keeps its list mounted and its rows in place", () 
 		expect(screen.getByText("question 1")).toBe(earlier);
 		expect(screen.getByText("next")).toBe(bubble);
 	});
+});
+
+it("ends with the card of the session's swarm, found by its runtime rather than its path", async () => {
+	const store = createStore();
+	store.set(activeSessionAtom, B);
+	store.set(swarmSessionAtom(B.runtimeId), {
+		...EMPTY_SWARM_SESSION,
+		view: { ...swarmView({ members: [swarmMember("api", {})] }), goal: "Ship avatars" },
+	});
+	render(
+		<Provider store={store}>
+			<ChatIdentity />
+		</Provider>,
+	);
+	await act(async () => {
+		bindConversationFeed(B.runtimeId, store);
+		dispatchConversationFeed({ type: "feed.attached", runtimeId: B.runtimeId, items: turn(0), revision: 1 }, store);
+	});
+	expect(screen.getByText("Ship avatars")).toBeTruthy();
 });

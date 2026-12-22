@@ -5,7 +5,7 @@ description: 按产品目标选择界面、文件、Agent、Provider 或 App Act
 
 先选择最接近用户任务的扩展点，再在 `activate(ctx)` 中注册。一个插件可以组合多个扩展点，但每项都应有明确用途和独立权限。
 
-清单声明面（技能、MCP、智能体、引导词）在插件安装时就生效，不依赖 `activate()` 执行；运行时注册面需要插件被启用并加载。
+清单声明面（技能、MCP、引导词）在插件安装时就生效，不依赖 `activate()` 执行；运行时注册面需要插件被启用并加载。
 
 <Callout title="宿主不再提供设置页配置槽" type="warn">
   `plugin.json` 的 `contributes.settings` 与只读的 `ctx.settings` 已在 Plugin API 1.6.0 移除。配置界面由插件自己渲染：完整配置页用 `ctx.ui.registerWorkspaceView`，一两个开关直接放进已有的活动 Tab 或全局槽；普通配置值存 `ctx.storage`，API Key 等密钥存 `ctx.secrets`。
@@ -48,7 +48,7 @@ description: 按产品目标选择界面、文件、Agent、Provider 或 App Act
 
 `setActivityPanelWidth(width, { sessionId })` 用于标签卡内部切换模式（例如进出全宽视图）时要一个临时宽度：只在面板当前选中的是本插件的卡时生效，切走即失效，不落盘；`sessionId` 指向后台会话时直接忽略。卡片一直需要的宽度请用 `defaultWidth`，不要在挂载时调用它。
 
-工具同时跑在多个会话里时，用 `ctx.ui.isSessionInView(session.id)`（`^2.14.0`，旧宿主上不存在，先判断）决定副作用该不该落到用户眼前的界面上；团队会话里任一成员在显示都算。
+工具同时跑在多个会话里时，用 `ctx.ui.isSessionInView(session.id)`（`^2.14.0`，旧宿主上不存在，先判断）决定副作用该不该落到用户眼前的界面上。
 
 ### 底部面板
 
@@ -104,7 +104,6 @@ description: 按产品目标选择界面、文件、Agent、Provider 或 App Act
 | 追加系统提示词文件 | `agent.systemPrompt.promptPaths` | `agent.systemPrompt.write` |
 | 工具策略 | `agent.toolPolicy` | `agent.tools.control` |
 | 插件内聚 MCP Server | `agent.mcpServers` | `agent.mcp.control` |
-| 贡献智能体与团队 | `agent.agents`、`agent.teams` | 无需权限 |
 | 新会话引导词 | `guidingWords` | 无需权限 |
 | 配色主题（可带多个，在外观设置里挑选） | `themes` | 无需权限 |
 | 背景图与纹理（新会话页、对话页） | `backgrounds` | 无需权限 |
@@ -130,13 +129,11 @@ description: 按产品目标选择界面、文件、Agent、Provider 或 App Act
 
 都是包内的静态图片（WebP、PNG、JPEG、SVG），可以按明暗各给一张，不需要代码和权限。用户在外观设置里分别挑选，停用插件时回落默认，重新启用即恢复。不支持动图，也不能替换欢迎页或输入框本身。
 
-### 智能体与团队
+### 人设与分工：写成技能
 
-插件在清单里贡献的智能体与团队会被铺成普通档案，与用户自己创建的并列。人设、头像和提示词由插件维护：停用插件时档案灰着留在原地，重新启用即恢复。
+智能体档案和智能体团队都已从产品中移除，清单不再支持 `agent.agents` 与 `agent.teams`：旧插件写了只会被忽略，不报错。要提供人设或多角色的分工流程，把它写成技能，用 `agent.skillPaths` 打包。需要派出多个工蜂分工的，写成蜂巢技能，见 [随插件发布](/product/swarm/#随插件发布)。
 
-团队有两条硬约束：队长必须是本插件自己的智能体（否则被引用的插件一卸载，这支团队就成了打不开的壳），队长的任务书写在团队的 `workflow` 而不是成员条目上（两处都写就无法确定哪份生效）。其余成员可以用 `<插件 id>/<智能体 id>` 引用别的插件的智能体。
-
-选中这类智能体后还可以用新会话上下文区在输入框下方摆出接下来要用的素材，激活条件只能写本插件自己的东西。
+用户在输入框提到这类技能时，还可以用新会话上下文区在输入框下方摆出接下来要用的素材，激活条件只能写本插件自己的东西。
 
 ## Provider 扩展点
 

@@ -37,7 +37,6 @@ export function ConversationViewport({ children }: { readonly children: ReactNod
 			messages,
 			isStreaming,
 			participants: feed.participants,
-			onTeamMemberOpen: feed.capabilities.openTeamMember,
 		},
 		scroll,
 		derivationMessages,

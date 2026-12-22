@@ -31,6 +31,10 @@
 		"plugin-dev": {
 			"name": "Plugin Dev",
 			"description": "Create, modify and debug Vetta desktop plugins: cold start in an empty directory, read the manual shipped with the SDK, install locally and iterate with hot reload."
+		},
+		"swarm": {
+			"name": "Swarm",
+			"description": "Do this task with a swarm: the queen decides on the spot who to spawn, how many, and how to divide the work, then splits it, writes the briefs, verifies, lands, and wraps up."
 		}
 	}
 }

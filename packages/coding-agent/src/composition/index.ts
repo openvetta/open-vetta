@@ -52,6 +52,20 @@ export {
 	type CodingAgentSubagentIssueOperation,
 } from "./contracts/subagent-observability.js";
 export type {
+	CodingAgentSwarmActivity,
+	CodingAgentSwarmBrowserProfileLeaseRequest,
+	CodingAgentSwarmBrowserProfileWait,
+	CodingAgentSwarmHostPort,
+	CodingAgentSwarmLandResult,
+	CodingAgentSwarmLease,
+	CodingAgentSwarmSyncConflict,
+	CodingAgentSwarmSyncResult,
+	CodingAgentSwarmUndoResult,
+	CodingAgentSwarmWorkerSession,
+	CodingAgentSwarmWorkingCopyPort,
+	CodingAgentSwarmWorkspace,
+} from "./contracts/swarm-host.js";
+export type {
 	CodingAgentToolEnvironment,
 	CodingAgentToolEnvironmentContext,
 	CodingAgentToolEnvironmentFactory,

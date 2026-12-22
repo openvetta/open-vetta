@@ -56,9 +56,10 @@ describe("useImageGenerationSettingsModel", () => {
 		expect(result.current.textToImageRouteId).toBe("remote%3Aall::openai%2Fgpt-image-2");
 		expect(result.current.textToImageOptions.map((option) => option.value)).toEqual([
 			AUTO_IMAGE_PROVIDER_ID,
-			"remote%3Aall::openai%2Fgpt-image-2",
 			"remote%3Atext-only",
+			"remote%3Aall::openai%2Fgpt-image-2",
 		]);
+		expect(result.current.textToImageOptions.at(-1)).toMatchObject({ group: "OpenAI", label: "GPT Image 2" });
 		expect(result.current.imageToImageOptions.map((option) => option.value)).toEqual([
 			AUTO_IMAGE_PROVIDER_ID,
 			"remote%3Aall::openai%2Fgpt-image-2",
@@ -113,8 +114,8 @@ describe("useImageGenerationSettingsModel", () => {
 						operation: "generate",
 						kind: "image",
 						modes: ["text-to-image"],
-						models: [{ id: input.model, sourceDisplayName: input.name, modes: ["text-to-image"] }],
-						defaultModelId: input.model,
+						models: [{ id: "m-1", sourceDisplayName: input.name, modes: ["text-to-image"] }],
+						defaultModelId: "m-1",
 					},
 				],
 			});
@@ -132,7 +133,9 @@ describe("useImageGenerationSettingsModel", () => {
 		await waitFor(() => expect(result.current.loading).toBe(false));
 
 		act(() => result.current.custom.startAdd());
-		act(() => result.current.custom.updateDraft({ name: "Mine", baseUrl: "https://x.example/v1", model: "m-1" }));
+		act(() => result.current.custom.updateDraft({ name: "Mine", baseUrl: "https://x.example/v1" }));
+		const blankRow = result.current.custom.draft?.models[0]?.key ?? "";
+		act(() => result.current.custom.updateModel(blankRow, { id: " m-1 " }));
 		await act(async () => result.current.custom.save());
 		expect(save).not.toHaveBeenCalled(); // 缺 key，前端先拦
 		expect(result.current.custom.error).toBe("agentSettings.imageGeneration.custom.errors.apiKey");
@@ -143,9 +146,7 @@ describe("useImageGenerationSettingsModel", () => {
 		expect(save).toHaveBeenCalledWith({
 			name: "Mine",
 			baseUrl: "https://x.example/v1",
-			model: "m-1",
-			supportsTextToImage: true,
-			supportsImageToImage: false,
+			models: [{ id: "m-1", supportsTextToImage: true, supportsImageToImage: false }],
 			apiKey: "sk-secret",
 		});
 		expect(result.current.custom.draft).toBeNull();
@@ -153,7 +154,8 @@ describe("useImageGenerationSettingsModel", () => {
 		expect(JSON.stringify(result.current.custom.providers)).not.toContain("sk-secret");
 		expect(result.current.textToImageOptions).toContainEqual({
 			value: "custom-openai%3Ac1::m-1",
-			label: "Mine · m-1",
+			label: "m-1",
+			group: "Mine",
 		});
 		expect(result.current.imageToImageOptions).toHaveLength(1); // 只有「自动」
 	});

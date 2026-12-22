@@ -61,7 +61,7 @@ async function produceGoogleGeminiCliStream(
 	try {
 		if (options?.signal?.aborted) throw new AIAbortedError();
 		const { accessToken, projectId } = parseGoogleCloudCodeCredentials(model, options?.apiKey);
-		const body = buildRequest(model, context, projectId, options, model.provider === "google-antigravity");
+		const body = buildRequest(model, context, projectId, options);
 		options?.onPayload?.(body);
 		const headers = buildGoogleCloudCodeHeaders(model, accessToken, options);
 		const bodyJson = JSON.stringify(body);

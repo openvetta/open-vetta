@@ -70,6 +70,14 @@ export class BrowserAutomationService {
 		this.logger = options.logger;
 	}
 
+	/** Turn-long holds on persistent profiles for swarm workers; separate from the per-operation lock. */
+	get profileLeases(): Pick<
+		BrowserSessionRegistry,
+		"acquirePersistentProfileLease" | "listPersistentProfileLeaseWaiters"
+	> {
+		return this.sessions;
+	}
+
 	runtimeStatus(signal?: AbortSignal): Promise<BrowserRuntimeStatus> {
 		return this.runtime.status(signal);
 	}

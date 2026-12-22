@@ -1,7 +1,78 @@
 import { Button } from "@vetta-org/ui";
 import { CheckboxField, InputField, MotionSelect, SettingRow, SettingSection } from "@vetta-org/theme-ui/settings";
 import { SETTINGS_SECTION } from "../registry";
+import { CustomImageModelsDrawer } from "./CustomImageModelsDrawer";
+import type { CustomImageModelDraft } from "./useCustomImageProvidersModel";
 import type { ImageGenerationSettingsModel } from "./useImageGenerationSettingsModel";
+
+function CustomModelsField({
+	model,
+	models,
+}: {
+	model: ImageGenerationSettingsModel["custom"];
+	models: readonly CustomImageModelDraft[];
+}): JSX.Element {
+	const { fetched, labels } = model;
+	return (
+		<div role="group" aria-label={labels.models} className="flex flex-col gap-2">
+			<div className="flex items-center justify-between gap-3">
+				<span className="text-[12px] font-medium text-muted-foreground">{labels.models}</span>
+				<div className="flex shrink-0 gap-2">
+					<Button
+						variant="field"
+						size="sm"
+						type="button"
+						disabled={!fetched.canStart}
+						title={fetched.canStart ? undefined : labels.fetchModelsHint}
+						onClick={fetched.start}
+					>
+						{labels.fetchModels}
+					</Button>
+					<Button variant="field" size="sm" type="button" onClick={model.addModel}>
+						{labels.addModel}
+					</Button>
+				</div>
+			</div>
+			{models.map((item) => (
+				<div
+					key={item.key}
+					role="group"
+					aria-label={item.id || labels.model}
+					className="flex flex-wrap items-center gap-x-4 gap-y-2"
+				>
+					<div className="min-w-[180px] flex-1">
+						<InputField
+							value={item.id}
+							onChange={(id) => model.updateModel(item.key, { id })}
+							placeholder="gpt-image-1"
+							aria-label={labels.model}
+						/>
+					</div>
+					<CheckboxField
+						checked={item.supportsTextToImage}
+						onChange={(supportsTextToImage) => model.updateModel(item.key, { supportsTextToImage })}
+						label={labels.supportsTextToImage}
+					/>
+					<CheckboxField
+						checked={item.supportsImageToImage}
+						onChange={(supportsImageToImage) => model.updateModel(item.key, { supportsImageToImage })}
+						label={labels.supportsImageToImage}
+					/>
+					<Button
+						variant="ghost"
+						size="icon-sm"
+						type="button"
+						aria-label={labels.removeModel}
+						title={labels.removeModel}
+						onClick={() => model.removeModel(item.key)}
+					>
+						<span aria-hidden="true" className="icon-[solar--trash-bin-trash-linear] h-3.5 w-3.5" />
+					</Button>
+				</div>
+			))}
+		</div>
+	);
+}
 
 function CustomProviderForm({ model }: { model: ImageGenerationSettingsModel["custom"] }): JSX.Element | null {
 	const { draft, labels } = model;
@@ -48,27 +119,7 @@ function CustomProviderForm({ model }: { model: ImageGenerationSettingsModel["cu
 					aria-label={labels.apiKey}
 				/>,
 			)}
-			{field(
-				labels.model,
-				<InputField
-					value={draft.model}
-					onChange={(modelName) => model.updateDraft({ model: modelName })}
-					placeholder="gpt-image-1"
-					aria-label={labels.model}
-				/>,
-			)}
-			<div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-				<CheckboxField
-					checked={draft.supportsTextToImage}
-					onChange={(supportsTextToImage) => model.updateDraft({ supportsTextToImage })}
-					label={labels.supportsTextToImage}
-				/>
-				<CheckboxField
-					checked={draft.supportsImageToImage}
-					onChange={(supportsImageToImage) => model.updateDraft({ supportsImageToImage })}
-					label={labels.supportsImageToImage}
-				/>
-			</div>
+			<CustomModelsField model={model} models={draft.models} />
 			{model.error && (
 				<p role="alert" className="text-[12px] text-destructive">
 					{model.error}
@@ -111,7 +162,13 @@ function CustomProviderList({ model }: { model: ImageGenerationSettingsModel["cu
 				<div key={provider.id} className="flex items-center justify-between gap-4 px-5 py-2.5">
 					<div className="min-w-0 flex-1">
 						<div className="truncate text-[13px] text-foreground" title={provider.name}>
-							{provider.name} · {provider.model}
+							{provider.name}
+						</div>
+						<div
+							className="truncate text-[12px] text-muted-foreground"
+							title={provider.models.map((item) => item.id).join("\n")}
+						>
+							{provider.models.map((item) => item.id).join(" · ")}
 						</div>
 						<div className="truncate text-[12px] text-muted-foreground" title={provider.baseUrl}>
 							{provider.baseUrl}
@@ -136,6 +193,7 @@ function CustomProviderList({ model }: { model: ImageGenerationSettingsModel["cu
 				</div>
 			))}
 			<CustomProviderForm model={model} />
+			<CustomImageModelsDrawer model={model} />
 		</div>
 	);
 }

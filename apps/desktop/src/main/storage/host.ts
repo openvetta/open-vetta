@@ -4,6 +4,7 @@ import { DEFAULT_CONVERSATION_SESSION_DIR } from "../config/desktop-config-store
 import { readSessionCwdFromHeader } from "../conversations/session-paths.js";
 import { getAppLogger } from "../logger.js";
 import { getSharedRuntime } from "../runtime.js";
+import { getBusySessionPaths } from "../swarm/swarm-activity.js";
 import { judgeWorktreeForStorage } from "../worktrees/worktree-service.js";
 import { readProcessUsage } from "./process-usage.js";
 import { StorageService } from "./storage-service.js";
@@ -18,7 +19,7 @@ export function getDesktopStorageService(): StorageService {
 		appDataDir: app.getPath("sessionData"),
 		conversationSessionDir: DEFAULT_CONVERSATION_SESSION_DIR,
 		readSessionCwd: readSessionCwdFromHeader,
-		runningSessionPaths: () => getSharedRuntime().getRunningSessionPaths(),
+		runningSessionPaths: () => getBusySessionPaths(getSharedRuntime()),
 		readProcessUsage,
 		clearAppCache: async () => {
 			await session.defaultSession.clearCache();

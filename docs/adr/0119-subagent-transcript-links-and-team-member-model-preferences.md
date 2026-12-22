@@ -1,5 +1,7 @@
 # ADR-0119：子代理消息入口与团队成员模型偏好
 
+> **团队成员模型偏好部分已被 [ADR-0184](./0184-retire-agent-team-and-dispatch-workflows.md) 取代**：Agent Team 已删除。子代理消息入口仍然有效。
+
 ## 状态
 
 已接受

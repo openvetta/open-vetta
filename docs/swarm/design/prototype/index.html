@@ -1,0 +1,221 @@
+<!doctype html><html lang="zh-CN" data-theme="dark"><head><meta charset="utf-8"><title>Swarm UI 原型</title>
+<style>
+:root{--font:"PingFang SC",-apple-system,system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,Menlo,monospace}
+[data-theme=dark]{--rim:rgba(255,255,255,.2);--bg:#14161c;--panel:#1b1e26;--raised:#252935;--fg:#e9ebf0;--muted:#8b91a0;--faint:#2a2f3b;--line:#323846}
+[data-theme=light]{--rim:transparent;--bg:#eef0f4;--panel:#fafbfc;--raised:#eceef2;--fg:#1d2029;--muted:#6b7180;--faint:#e3e6ec;--line:#d6dae2}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:13px/1.45 var(--font)}
+.top{display:flex;gap:16px;align-items:center;padding:16px 24px}
+.top h1{font:600 16px var(--mono);margin:0 12px 0 0}
+.seg{display:inline-flex;background:var(--raised);border-radius:999px;padding:3px}
+.seg button{border:0;background:transparent;color:var(--muted);font:inherit;padding:4px 12px;border-radius:999px;cursor:pointer}
+.seg button.on{background:var(--panel);color:var(--fg)}
+.wrap{display:flex;gap:24px;padding:0 24px 24px;align-items:flex-start;flex-wrap:wrap}
+.panel{width:400px;height:720px;background:var(--panel);border-radius:12px;display:flex;flex-direction:column;overflow:hidden;position:relative}
+.ph{padding:16px 18px 6px}.ph .t{font-size:17px;font-weight:600}.ph .s{color:var(--muted);font-size:12px;margin-top:2px}
+.legend{background:var(--panel);border-radius:12px;padding:18px;width:420px}
+.legend h2,.cap{font-size:12px;color:var(--muted);font-weight:500;margin:0 0 12px}
+.lg{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px 8px}
+.lg .it{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+.lg .it b{font-weight:500}.lg .it small{color:var(--muted);font-size:11px;line-height:1.3}
+/* —— 蜜蜂 —— */
+.bee{position:relative;display:inline-block;flex:none}
+.bee svg:first-child{width:100%;height:100%;display:block}
+.bee .wb{opacity:0}.rim{fill:var(--rim)}
+.s-working svg:first-child{animation:bob .44s steps(1,end) infinite}
+.s-working .wa{animation:fa .22s steps(1,end) infinite}
+.s-working .wb{animation:fb .22s steps(1,end) infinite}
+.k-queen.s-working .wa,.k-queen.s-working .wb{animation-duration:.36s}
+.k-queen.s-working svg:first-child{animation-duration:.72s}
+@keyframes fa{0%{opacity:1}50%{opacity:0}}@keyframes fb{0%{opacity:0}50%{opacity:1}}
+@keyframes bob{0%{transform:translateY(0)}50%{transform:translateY(calc(var(--u) * -1))}}
+.s-queued{opacity:.38}
+.s-retired{opacity:.55}
+.s-idle .wa{opacity:0}.s-idle .wb{opacity:1}
+.s-paused .wa{opacity:0}.s-paused .wb{opacity:1}
+.badge{position:absolute;width:calc(var(--u)*6);height:calc(var(--u)*6);right:calc(var(--u)*-1);top:calc(var(--u)*-1)}
+.bbg{fill:var(--panel)}
+.b-wait g{fill:var(--fg)}.b-wait .f2{opacity:0}
+.b-wait .f1{animation:fa 1.2s steps(1,end) infinite}.b-wait .f2{animation:fb 1.2s steps(1,end) infinite}
+.b-bang g{fill:#ef4444}.b-bang{animation:blink 1s steps(1,end) infinite}
+@keyframes blink{50%{opacity:.25}}
+.b-zz g{fill:var(--muted)}
+.b-pause g{fill:var(--muted)}
+@media (prefers-reduced-motion:reduce){.bee *{animation:none!important}}
+.frozen .bee *{animation-play-state:paused!important}
+/* —— 蜂巢 —— */
+.hive{flex:1;position:relative}
+.hive svg.grid{position:absolute;inset:0;width:100%;height:100%}
+.cell{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;cursor:pointer;transition:transform .2s}
+.cell:hover{transform:scale(1.06)}
+.cell .nm{font:500 11px var(--mono);color:var(--fg);max-width:62px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;position:relative}
+.cell .hx{position:absolute;inset:-6px;overflow:visible}.inc{animation:blink .8s steps(1,end) infinite}
+.cell .bee{position:relative;margin-top:-2px}
+.bubble{position:absolute;z-index:3;box-shadow:0 2px 8px rgba(0,0,0,.18);transform:translate(-50%,-100%);background:var(--raised);color:var(--fg);font-size:12px;padding:5px 10px;border-radius:999px;white-space:nowrap;max-width:220px;overflow:hidden;text-overflow:ellipsis;pointer-events:none;display:flex;gap:6px;align-items:center;animation:pop .25s ease-out}
+.bubble i{width:8px;height:8px;flex:none;background:var(--c)}
+.bubble.q{font-weight:600}
+@keyframes pop{from{opacity:0;transform:translate(-50%,-80%)}}
+.detail{padding:12px 18px 16px;display:flex;gap:12px;align-items:center;min-height:64px}
+.detail .n{font:600 13px var(--mono)}.detail .m{color:var(--muted);font-size:12px}
+.tag{font-size:11px;padding:1px 7px;border-radius:999px;background:var(--raised);color:var(--muted)}
+.dot{offset-rotate:0deg;width:6px;height:6px;fill:var(--c)}
+/* —— 留言板 —— */
+.roster{display:flex;flex-direction:column;gap:2px;padding:4px 10px 10px}
+.rrow{display:grid;grid-template-columns:28px 1fr auto;gap:10px;align-items:center;padding:5px 8px;border-radius:8px}
+.rrow:hover{background:var(--raised)}
+.rrow .n{font:500 12px var(--mono)}.rrow .st{font-size:12px;color:var(--muted);text-align:right;white-space:nowrap}
+.rrow .st b{font-weight:500;color:var(--fg)}
+.rrow .sub{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prog{height:3px;background:var(--faint);margin-top:4px;position:relative;width:100%}
+.prog i{position:absolute;inset:0 auto 0 0;background:var(--c)}
+.grp{font-size:11px;color:var(--muted);padding:8px 8px 2px}
+.posts{flex:1;overflow:auto;padding:6px 14px 14px;display:flex;flex-direction:column;gap:12px}
+.post{display:grid;grid-template-columns:20px 1fr;gap:9px;animation:pop2 .25s ease-out}
+@keyframes pop2{from{opacity:0;transform:translateY(4px)}}
+.post .h{font-size:12px;color:var(--muted);display:flex;gap:6px;align-items:baseline;flex-wrap:wrap}
+.post .h b{font:600 12px var(--mono);color:var(--fg)}
+.post .tx{margin-top:1px}
+.post.sys .tx{color:var(--muted);font-size:12px}
+.it-q{color:#f59e0b}.it-r{color:#22c55e}
+.tabs{display:flex;gap:4px;padding:4px 14px 8px}
+.split{height:1px;margin:0 18px;background:transparent}
+</style></head><body>
+<div class="top"><h1>Vetta Swarm · UI 原型</h1>
+<div class="seg" id="theme"><button data-v="dark" class="on">深色</button><button data-v="light">浅色</button></div>
+<div class="seg" id="layout"><button data-v="ring" class="on">蜂巢 A：环绕</button><button data-v="zone">蜂巢 B：分区</button></div>
+<div class="seg" id="run"><button data-v="play" class="on">播放</button><button data-v="pause">蜂群暂停</button></div>
+<span style="color:var(--muted);font-size:12px">一次性原型：只用来定视觉，不是实现</span></div>
+<div class="wrap">
+ <div class="legend"><h2>状态图鉴（用户只看到这 6 + 1 种）</h2><div class="lg" id="legend"></div>
+ <h2 style="margin-top:24px">换色：同一只蜂只改 color</h2><div id="colors" style="display:flex;gap:10px;flex-wrap:wrap"></div>
+ <h2 style="margin-top:24px">尺寸：时间线卡片 / 名册 / 蜂巢 / @补全</h2><div id="sizes" style="display:flex;gap:16px;align-items:flex-end"></div></div>
+ <div class="panel" id="hivePanel"><div class="ph"><div class="t">蜂巢</div><div class="s" id="hiveSum"></div></div><div class="hive" id="hive"></div><div class="detail" id="detail"></div></div>
+ <div class="panel" id="boardPanel"><div class="ph"><div class="t">留言板</div><div class="s" id="boardSum"></div></div><div class="roster" id="roster"></div><div class="posts" id="posts"></div></div>
+</div>
+<script src="bees.js"></script>
+<script>
+const {bee}=Bees;
+const STATES={
+ working:{zh:"工作中",desc:"扇翅 + 上下浮动"},
+ waiting:{zh:"等待中",desc:"静止 + 沙漏翻转；后面跟在等什么"},
+ idle:{zh:"空闲",desc:"收翅静止 + z"},
+ queued:{zh:"排队中",desc:"半透明，无动画"},
+ blocked:{zh:"受阻",desc:"红色 ! 闪烁；后面跟原因"},
+ retired:{zh:"已退役",desc:"灰色，移到名册底部"},
+ paused:{zh:"蜂群暂停",desc:"全体收翅 + 暂停角标"},
+};
+// —— 图鉴 ——
+legend.innerHTML=Object.entries(STATES).map(([k,v])=>`<div class="it">${bee("worker","#22C7E8",k,54)}<b>${v.zh}</b><small>${v.desc}</small></div>`).join("")+
+ `<div class="it">${bee("queen","#F5B82E","working",54)}<b>协调者 · 思考中</b><small>扇翅放慢一半</small></div><div class="it">${bee("queen","#F5B82E","idle",54)}<b>协调者 · 待命</b><small></small></div>`;
+const PALETTE=["#EC3B62","#22C7E8","#8B5CF6","#18B872","#F97316","#3B82F6","#E879F9","#14B8A6","#A3E635","#F43F5E","#60A5FA","#FB923C","#C084FC","#2DD4BF","#FACC15","#F472B6"];
+colors.innerHTML=PALETTE.slice(0,8).map(c=>bee("worker",c,"working",36)).join("");
+sizes.innerHTML=[16,20,28,40,64].map(s=>`<div style="text-align:center">${bee("worker","#EC3B62","working",s)}<div style="color:var(--muted);font-size:11px">${s}px</div></div>`).join("");
+// —— 数据 ——
+const now=()=>Date.now();
+const S={queen:{name:"coordinator",kind:"queen",color:"#F5B82E",state:"idle"},workers:[
+ {name:"frontend",type:"通用",color:PALETTE[0],state:"working",todo:[3,5],cost:.42,model:"opus"},
+ {name:"api",type:"通用",color:PALETTE[1],state:"waiting",wait:"claude -p",since:12,todo:[2,4],cost:.18},
+ {name:"parser",type:"通用",color:PALETTE[2],state:"idle",todo:[4,4],cost:.31,unlanded:true},
+ {name:"docs",type:"只读",color:PALETTE[3],state:"working",todo:[1,3],cost:.09},
+ {name:"verifier",type:"核实者",color:PALETTE[4],state:"queued",todo:[0,0],cost:0},
+ {name:"migrate",type:"通用",color:PALETTE[5],state:"blocked",why:"同步冲突 · 2 个文件",todo:[2,3],cost:.22},
+ {name:"scout",type:"只读",color:PALETTE[6],state:"retired",todo:[2,2],cost:.05},
+],posts:[],links:[],bubbles:[],seq:40,selected:"api"};
+const W=n=>n==="coordinator"?S.queen:S.workers.find(w=>w.name===n);
+function stateLine(w){
+ if(S.paused&&w.state!=="retired")return "已暂停";
+ const z=STATES[w.state].zh;
+ if(w.state==="waiting")return `${z} · ${w.wait} · ${w.since} 分`;
+ if(w.state==="blocked")return `${z} · ${w.why}`;
+ return z;
+}
+const vis=w=>S.paused&&w.state!=="retired"?"paused":w.state;
+// —— 蜂巢几何 ——
+let R=40;const SQ=Math.sqrt(3);
+const axial=(q,r)=>({x:R*SQ*(q+r/2)*1.08,y:R*1.5*r*1.08});
+const RING=[[0,0],[1,-1],[1,0],[0,1],[-1,1],[-1,0],[0,-1],[2,-2],[2,-1],[2,0],[1,1],[0,2],[-1,2],[-2,2],[-2,1],[-2,0],[-1,-1],[0,-2],[1,-2]];
+function layoutRing(){const m={};m.coordinator=RING[0];S.workers.forEach((w,i)=>m[w.name]=RING[i+1]);return m}
+function layoutZone(){ // 按类型分区：每类一小簇，协调者独立
+ const zones={"通用":[-1,-1],"只读":[2,-2],"核实者":[1,1]};const off=[[0,0],[1,0],[0,1],[1,-1],[-1,1],[-1,0],[0,-1]];const used={};const m={coordinator:[-2,2]};
+ S.workers.forEach(w=>{const z=zones[w.type];const k=used[w.type]=(used[w.type]||0);used[w.type]++;m[w.name]=[z[0]+off[k][0],z[1]+off[k][1]]});return m}
+const hexPts=(cx,cy,r)=>[...Array(6)].map((_,i)=>{const a=Math.PI/180*(60*i-30);return `${(cx+r*Math.cos(a)).toFixed(1)},${(cy+r*Math.sin(a)).toFixed(1)}`}).join(" ");
+function renderHive(){
+ R=S.layout==='zone'?33:40;const el=hive,wd=el.clientWidth,ht=el.clientHeight,cx=wd/2,cy=ht/2-6;
+ const L=S.layout==="zone"?layoutZone():layoutRing();
+ const pos=n=>{const [q,r]=L[n];const p=axial(q,r);return {x:cx+p.x,y:cy+p.y}};
+ // 背景空格子
+ let g="";for(let q=-5;q<=5;q++)for(let r=-6;r<=6;r++){const p=axial(q,r);const x=cx+p.x,y=cy+p.y;if(x<-40||x>wd+40||y<-40||y>ht+40)continue;g+=`<polygon points="${hexPts(x,y,R-2)}" fill="none" stroke="var(--faint)" stroke-width="1.2"/>`}
+ // 分区标签
+ let labels="";if(S.layout==="zone"){const zl={"通用":[-1,-1],"只读":[2,-2],"核实者":[1,1]};for(const [k,[q,r]] of Object.entries(zl)){const p=axial(q,r);const n=S.workers.filter(w=>w.type===k).length;labels+=`<text x="${cx+p.x+ (k==="只读"?30:0)}" y="${cy+p.y-R*1.55- (k==="通用"?R*1.6:0)}" text-anchor="middle" fill="var(--muted)" font-size="11">${k} · ${n}</text>`}
+ const qp=pos("coordinator");}
+ // 点名连线：二次曲线 + 流动的点
+ let links="";const near=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)<R*2.4;S.links.forEach((l,i)=>{if(near(pos(l.from),pos(l.to)))return;const a=pos(l.from),b=pos(l.to);const mx=(a.x+b.x)/2,my=(a.y+b.y)/2;const dx=b.x-a.x,dy=b.y-a.y;const k=.28;const c={x:mx-dy*k,y:my+dx*k};const d=`M${a.x},${a.y} Q${c.x},${c.y} ${b.x},${b.y}`;const col=W(l.from).color;
+  links+=`<path d="${d}" fill="none" stroke="${col}" stroke-width="2" stroke-linecap="round" opacity=".75" ${l.intent==="inform"?'stroke-dasharray="3 5"':""}/>`;
+  links+=`<circle r="3.5" fill="${col}"><animateMotion dur="1.1s" repeatCount="indefinite" path="${d}"/></circle>`});
+ let cells="";
+ const all=[S.queen,...S.workers];
+ all.forEach(w=>{const p=pos(w.name);const st=vis(w);const isQ=w===S.queen;const col=st==="retired"?Bees.RETIRED:w.color;
+  const [d,t]=w.todo||[0,0];const pr=t?d/t:0;const h=2*R;const fillH=(h-4)*pr;
+  const outline=st==="working"?`stroke="${col}" stroke-width="2"`:st==="blocked"?`stroke="#ef4444" stroke-width="2"`:st==="waiting"?`stroke="${col}" stroke-width="1.6" stroke-dasharray="4 4"`:st==="queued"?`stroke="var(--line)" stroke-width="1.4" stroke-dasharray="3 4"`:`stroke="none"`;
+  const id="c"+w.name;
+  const sel=S.selected===w.name;const inc=S.links.find(l=>l.to===w.name);
+  cells+=`<div class="cell" data-n="${w.name}" style="left:${p.x-R*SQ/2}px;top:${p.y-R}px;width:${R*SQ}px;height:${2*R}px">
+   <svg class="hx" viewBox="${-R*SQ/2-6} ${-R-6} ${R*SQ+12} ${2*R+12}"><defs><clipPath id="${id}"><polygon points="${hexPts(0,0,R-2)}"/></clipPath></defs>
+    <polygon points="${hexPts(0,0,R-2)}" fill="var(--raised)" ${sel?'':''}/>
+    <rect clip-path="url(#${id})" x="${-R}" y="${R-2-fillH}" width="${2*R}" height="${fillH}" fill="${col}" fill-opacity=".22"/>
+    <polygon points="${hexPts(0,0,R-2)}" fill="none" ${outline}/>
+    ${inc?`<polygon class="inc" points="${hexPts(0,0,R+3)}" fill="none" stroke="${W(inc.from).color}" stroke-width="2.5"/>`:""}${sel?`<polygon points="${hexPts(0,0,R+2)}" fill="none" stroke="var(--fg)" stroke-width="1.4" opacity=".7"/>`:""}
+   </svg>${bee(isQ?"queen":"worker",w.color,isQ?(S.paused?"paused":w.state):st,isQ?38:34)}<span class="nm">${isQ?"协调者":w.name}</span></div>`});
+ // 气泡
+ const bubbles=S.bubbles.map(b=>{const p=pos(b.who);return `<div class="bubble ${b.intent==="question"?"q":""}" style="left:${p.x}px;top:${p.y-R-4}px;--c:${W(b.who).color}"><i></i>${b.text}</div>`}).join("");
+ el.innerHTML=`<svg class="grid">${g}${labels}${links}</svg>${cells}${bubbles}`;
+ el.querySelectorAll(".cell").forEach(c=>c.onclick=()=>{S.selected=c.dataset.n;render()});
+ const busy=S.workers.filter(w=>["working","waiting"].includes(w.state)).length,alive=S.workers.filter(w=>w.state!=="retired").length;
+ hiveSum.textContent=S.paused?`已暂停 · ${alive} 个工蜂 · 改动都还在`:`${alive} 个工蜂 · ${busy} 个在忙 · $${S.workers.reduce((a,w)=>a+w.cost,0).toFixed(2)}`;
+ const w=W(S.selected);
+ detail.innerHTML=w===S.queen?`${bee("queen",w.color,S.paused?"paused":w.state,40)}<div><div class="n">协调者</div><div class="m">${w.state==="working"?"思考中":"待命"} · 点开对话时间线</div></div>`:
+ `${bee("worker",w.color,vis(w),40)}<div style="flex:1;min-width:0"><div class="n">@${w.name} <span class="tag">${w.type}</span>${w.unlanded?' <span class="tag">1 处未落地</span>':""}</div><div class="m">${stateLine(w)} · 待办 ${w.todo[0]}/${w.todo[1]} · $${w.cost.toFixed(2)}</div></div>`;
+}
+function renderBoard(){
+ const order=["working","waiting","blocked","queued","idle"];
+ const live=S.workers.filter(w=>w.state!=="retired").sort((a,b)=>order.indexOf(a.state)-order.indexOf(b.state));
+ const dead=S.workers.filter(w=>w.state==="retired");
+ const row=w=>{const [d,t]=w.todo;return `<div class="rrow" style="--c:${w.state==="retired"?Bees.RETIRED:w.color}">${bee("worker",w.color,vis(w),28)}<div style="min-width:0"><div class="n">@${w.name}</div>${t?`<div class="prog"><i style="width:${d/t*100}%"></i></div>`:""}</div><div class="st"><b>${stateLine(w).split(" · ")[0]}</b>${stateLine(w).includes(" · ")?`<div class="sub">${stateLine(w).split(" · ").slice(1).join(" · ")}</div>`:""}</div></div>`};
+ roster.innerHTML=live.map(row).join("")+(dead.length?`<div class="grp">已退役 ${dead.length}</div>`+dead.map(row).join(""):"");
+ posts.innerHTML=S.posts.slice(-30).map(p=>{const w=W(p.from);const it=p.intent==="question"?'<span class="it-q">问</span>':p.intent==="reply"?'<span class="it-r">回复</span>':"告知";
+  if(p.sys)return `<div class="post sys"><span></span><div class="tx">#${p.seq} · ${p.text}</div></div>`;
+  return `<div class="post">${bee(p.from==="coordinator"?"queen":"worker",w.color,"idle",20).replace("s-idle","s-static")}<div><div class="h"><b>${p.from==="coordinator"?"协调者":"@"+p.from}</b>${it} → ${p.to.map(t=>t==="coordinator"?"协调者":"@"+t).join(" ")}<span style="margin-left:auto">#${p.seq}</span></div><div class="tx">${p.text}</div></div></div>`}).join("");
+ posts.scrollTop=1e6;
+ const busy=S.workers.filter(w=>["working","waiting"].includes(w.state)).length;
+ boardSum.textContent=S.paused?"已暂停":`${S.posts.length} 条 · ${busy} 个在忙`;
+}
+function render(){document.body.classList.toggle("frozen",!!S.paused);renderHive();renderBoard()}
+// —— 剧本 ——
+function post(from,to,intent,text){S.posts.push({seq:++S.seq,from,to,intent,text});if(to.length){S.links=[{from,to:to[0],intent}];}S.bubbles=[{who:from,text,intent}]}
+function sys(text){S.posts.push({seq:++S.seq,sys:true,text})}
+const set=(n,o)=>Object.assign(W(n),o);
+const SCRIPT=[
+ ()=>{post("coordinator",["frontend","api"],"question","拆成两半：frontend 做页面，api 改接口字段");set("coordinator",{state:"working"})},
+ ()=>{set("coordinator",{state:"idle"});post("frontend",["api"],"question","返回里 user.avatar 还在吗？");set("api",{state:"working"})},
+ ()=>{post("api",["frontend"],"reply","在，改名成 avatarUrl 了");set("api",{state:"waiting",wait:"claude -p",since:13});set("frontend",{todo:[4,5]})},
+ ()=>{post("docs",["coordinator"],"reply","调研完：三处调用要同步改，清单已附");set("docs",{state:"idle",todo:[3,3]});set("coordinator",{state:"working"})},
+ ()=>{post("coordinator",["verifier"],"question","核实 parser 的改动，跑 parser 测试");set("verifier",{state:"working",todo:[0,2]});set("coordinator",{state:"idle"})},
+ ()=>{post("verifier",["parser"],"question","空输入时抛异常，预期返回空数组？");set("parser",{state:"working"})},
+ ()=>{post("parser",["verifier"],"reply","已修，补了空输入用例");set("parser",{state:"idle"});set("verifier",{todo:[2,2]})},
+ ()=>{post("verifier",["coordinator"],"reply","parser 通过：12/12");set("verifier",{state:"idle"});set("coordinator",{state:"working"})},
+ ()=>{sys("协调者落地了 @parser 的改动 · 3 个文件 · 已核实");set("parser",{unlanded:false});set("coordinator",{state:"idle"});S.links=[];S.bubbles=[]},
+ ()=>{post("migrate",["coordinator"],"question","同步冲突在 schema.ts，要保留哪边？");set("coordinator",{state:"working"})},
+ ()=>{post("coordinator",["migrate"],"reply","保留你的，再合入 api 的字段改名");set("migrate",{state:"working",why:""});set("coordinator",{state:"idle"})},
+ ()=>{set("api",{state:"working"});post("api",["coordinator"],"reply","接口改完，可以落地");set("frontend",{todo:[5,5],state:"idle"})},
+];
+let step=0,timer;
+function tick(){if(S.paused)return;SCRIPT[step%SCRIPT.length]();step++;if(step%SCRIPT.length===0)reset();render()}
+let init=JSON.stringify(S.workers);function reset(){S.workers=JSON.parse(init);S.queen.state="idle"}
+// 先放几条历史帖
+S.posts.push({seq:++S.seq,from:"coordinator",to:["frontend","api","parser","docs","migrate","scout"],intent:"question",text:"派出 6 个工蜂：目标是把头像字段迁到新接口"},{seq:++S.seq,from:"scout",to:["coordinator"],intent:"reply",text:"仓库里有 2 个旧的头像组件，已列在回复里"},{seq:++S.seq,sys:true,text:"@scout 已退役"},{seq:++S.seq,from:"migrate",to:["coordinator"],intent:"inform",text:"同步时 schema.ts 冲突，正在看"});
+render();timer=setInterval(tick,2600);
+const seg=(id,f)=>document.getElementById(id).onclick=e=>{const b=e.target.closest("button");if(!b)return;[...b.parentNode.children].forEach(x=>x.classList.toggle("on",x===b));f(b.dataset.v)};
+seg("theme",v=>{document.documentElement.dataset.theme=v;render()});
+seg("layout",v=>{S.layout=v;render()});
+seg("run",v=>{S.paused=v==="pause";render()});
+addEventListener("resize",render);
+</script></body></html>

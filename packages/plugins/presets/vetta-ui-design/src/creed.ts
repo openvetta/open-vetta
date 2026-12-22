@@ -23,8 +23,8 @@ export const CREED_LINE = `Core principles — they outrank the style defaults; 
 export const CREED_CHECK = "Then ask of the image: is one thing seen first? does the structure survive without lines? does the hero object look held? is it this product's, not the category's? is every number real? can you name the one bold move? do heading and body sound different? can you say where each colour comes from? Fix what fails, unless the user asked for it.";
 
 /**
- * 完整版从 designer.md 取，只有一份正文：设计师 agent 靠 systemPromptPath 读到它，其余 agent
- * 靠这一段注入系统提示读到它。大多数人用默认 agent，不能让优化只对"设计师"生效。
+ * 完整版从 designer.md 取，只有一份正文，由这一段注入系统提示。原先的「设计师」智能体已随智能体档案
+ * 删除（ADR-0186），这份正文仍是设计原则的唯一来源。
  */
 export function corePrinciplesBlock(): string {
 	const start = designer.indexOf("## Core principles");

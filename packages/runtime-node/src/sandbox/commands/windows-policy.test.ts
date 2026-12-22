@@ -3,7 +3,11 @@ import { tmpdir } from "node:os";
 import { delimiter, join, parse } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { buildWindowsSandboxEnvArgs } from "./windows-host.js";
-import { buildWindowsSandboxPolicy, collectWindowsToolchainInfo } from "./windows-policy.js";
+import {
+	buildWindowsSandboxPolicy,
+	buildWindowsSandboxPolicyArgs,
+	collectWindowsToolchainInfo,
+} from "./windows-policy.js";
 
 describe("Windows sandbox toolchains", () => {
 	let root: string;
@@ -188,5 +192,36 @@ describe("Windows sandbox toolchains", () => {
 		const args = buildWindowsSandboxEnvArgs(env, tempRoot, shim);
 		expect(args).toContain(`PATH=${shim}${delimiter}${env.Path}`);
 		expect(args).toContain(`PATHEXT=${env.PathExt}`);
+	});
+});
+
+describe("Windows sandbox network", () => {
+	const options = {
+		cwd: join(tmpdir(), "workspace"),
+		shellCommandPath: join(tmpdir(), "shell", "pwsh.exe"),
+		tempRoot: join(tmpdir(), "temp"),
+		env: {},
+	};
+
+	it("keeps the sandbox offline by default", () => {
+		const policy = buildWindowsSandboxPolicy(options);
+
+		expect(buildWindowsSandboxPolicyArgs(policy)).toEqual(["--policy", "workspace-write", "--network", "none"]);
+	});
+
+	it("asks the sandbox host for an online identity only for a command granted network", () => {
+		const offline = buildWindowsSandboxPolicy(options);
+		const online = buildWindowsSandboxPolicy({
+			...options,
+			grant: { allowReadRoots: [], allowWriteRoots: [], escalation: "network" },
+		});
+
+		expect(buildWindowsSandboxPolicyArgs(online)).toEqual([
+			"--policy",
+			'{"type":"workspace-write","network_access":true}',
+			"--network",
+			"default",
+		]);
+		expect({ ...online, allowNetwork: false }).toEqual(offline);
 	});
 });

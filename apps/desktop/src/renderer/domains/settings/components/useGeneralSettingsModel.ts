@@ -9,10 +9,10 @@ import { playNotificationSound } from "@shared/audio/notification-sound-player";
 import {
 	confirmDialogAtom,
 	debugModeAtom,
+	defaultExecutionModeAtom,
 	type LinkOpenTarget,
 	linkOpenTargetAtom,
 	type SessionExecutionMode,
-	sessionExecutionModeAtom,
 	setLinkOpenTargetAtom,
 	workspacePathAtom,
 } from "@shared/store/atoms";
@@ -20,6 +20,7 @@ import { diagnosticsExportDialogOpenAtom } from "@shared/store/diagnostics-expor
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { DESKTOP_DEFAULT_EXECUTION_MODE } from "@/shared/execution-mode-defaults";
 import { DEFAULT_NOTIFICATION_PREFERENCES, DEFAULT_NOTIFICATION_SOUND_ID } from "@/shared/notification-preferences";
 import { SETTINGS_SECTION } from "../registry";
 import { recordSettingsUsage } from "./recordSettingsUsage";
@@ -106,7 +107,7 @@ export function useGeneralSettingsModel(): GeneralSettingsModel {
 	const { t } = useTranslation("settings");
 	const [workspacePath, setWorkspacePath] = useAtom(workspacePathAtom);
 	const [debugMode, setDebugMode] = useAtom(debugModeAtom);
-	const [executionMode, setExecutionMode] = useAtom(sessionExecutionModeAtom);
+	const [executionMode, setExecutionMode] = useAtom(defaultExecutionModeAtom);
 	const setConfirmDialog = useSetAtom(confirmDialogAtom);
 	const setDiagnosticsExportDialogOpen = useSetAtom(diagnosticsExportDialogOpenAtom);
 	const linkOpenTarget = useAtomValue(linkOpenTargetAtom);
@@ -120,9 +121,8 @@ export function useGeneralSettingsModel(): GeneralSettingsModel {
 		void window.vetta.config.get().then((config) => {
 			setNotificationsEnabled(config.notificationsEnabled !== false);
 			setNotificationPreferences(config.notificationPreferences);
-			const mode = config.defaultExecutionMode ?? "full-access";
+			const mode = config.defaultExecutionMode ?? DESKTOP_DEFAULT_EXECUTION_MODE;
 			setExecutionMode(mode);
-			localStorage.setItem("vetta-session-execution-mode", mode);
 			const capability = config.sandbox ?? config.linuxSandbox;
 			if (capability?.status === "unavailable") {
 				const reason = capability.reason ?? "unknown_error";
@@ -217,13 +217,11 @@ export function useGeneralSettingsModel(): GeneralSettingsModel {
 			if (nextMode === "sandbox" && sandboxUnavailableReason) return;
 			const previousMode = executionMode;
 			setExecutionMode(nextMode);
-			localStorage.setItem("vetta-session-execution-mode", nextMode);
 			try {
 				await window.vetta.config.set({ defaultExecutionMode: nextMode });
 				recordSettingsUsage({ tab: "general", action: "changed", target: "execution-mode", value: nextMode });
 			} catch (error) {
 				setExecutionMode(previousMode);
-				localStorage.setItem("vetta-session-execution-mode", previousMode);
 				console.error("[GeneralSettings] failed to switch execution mode:", error);
 			}
 		},

@@ -31,6 +31,7 @@ scripts/quality/
   check-guards.mjs             并行全量守卫入口
   check-quick.mjs              按完整 Git 工作区差异做快速检查
   check-private-keys.mjs       私钥形态检测
+  check-vendor-identity.mjs    第三方客户端身份冒充检测
   check-conflict-markers.mjs   未解决冲突标记
   check-package-boundaries.mjs 库/插件不得依赖 app 宿主
   check-coding-agent-architecture.mjs

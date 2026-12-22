@@ -9,7 +9,7 @@ export default defineConfig({
 	root: __dirname,
 	resolve: {
 		alias: [
-			{ find: /^@vetta\/agent-team$/, replacement: resolve(__dirname, "../../packages/agent-team/src/index.ts") },
+			{ find: /^@vetta\/runtime-swarm$/, replacement: resolve(__dirname, "../../packages/runtime-swarm/src/index.ts") },
 			{ find: "@vetta/runtime-telemetry/langfuse", replacement: resolve(__dirname, "../../packages/runtime-telemetry/src/langfuse.ts") },
 			{ find: "@vetta/runtime-telemetry", replacement: resolve(__dirname, "../../packages/runtime-telemetry/src/index.ts") },
 			{
@@ -169,6 +169,10 @@ export default defineConfig({
 			{
 				find: "@vetta/runtime-node/sandbox",
 				replacement: resolve(__dirname, "../../packages/runtime-node/src/sandbox/index.ts"),
+			},
+			{
+				find: "@vetta/runtime-node/working-copy",
+				replacement: resolve(__dirname, "../../packages/runtime-node/src/working-copy/index.ts"),
 			},
 			{
 				find: "@vetta/runtime-node/coding",

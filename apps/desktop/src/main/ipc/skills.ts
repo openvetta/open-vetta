@@ -4,6 +4,7 @@ import { mkdir, rm, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, join, sep } from "node:path";
 import { getVettaHomePath } from "@vetta/action-rpc";
+import { DOMAIN_SKILL_CAPABILITIES } from "@vetta-org/capability-sdk";
 import AdmZip from "adm-zip";
 import { ipcMain } from "electron";
 import { recordAbilityInstall } from "../abilities/ability-ledger.js";
@@ -18,6 +19,14 @@ import {
 	recordSkillResourceEvent,
 	writeSkillsManifest,
 } from "../skills/skill-service.js";
+import {
+	convertRegularSkillToSwarm,
+	convertSwarmSkillToRegular,
+	createSwarmSkill,
+	previewSwarmSkillWrite,
+	readSwarmSkill,
+	updateSwarmSkill,
+} from "../skills/swarm-skill-service.js";
 import { allowProjectRoot } from "./fs.js";
 
 function assertNonEmptyString(value: unknown, fieldName: string): asserts value is string {
@@ -126,6 +135,48 @@ export function registerSkillsIpc(): () => void {
 		throw new Error(`SKILL.md 不存在：${skillMd}`);
 	});
 
+	ipcMain.handle("vetta:skills:swarm:read", async (_event, name: unknown) => {
+		assertNonEmptyString(name, "name");
+		return readSwarmSkill(name);
+	});
+
+	ipcMain.handle("vetta:skills:swarm:preview", async (_event, request: unknown) => {
+		const operation =
+			typeof request === "object" && request !== null ? (request as { operation?: unknown }).operation : undefined;
+		if (operation === "create") {
+			return previewSwarmSkillWrite({
+				operation,
+				...DOMAIN_SKILL_CAPABILITIES.SWARM_CREATE.parseInput(request),
+			});
+		}
+		if (operation === "update") {
+			return previewSwarmSkillWrite({
+				operation,
+				...DOMAIN_SKILL_CAPABILITIES.SWARM_UPDATE.parseInput(request),
+			});
+		}
+		throw new Error("Invalid operation");
+	});
+
+	ipcMain.handle("vetta:skills:swarm:create", async (_event, input: unknown) =>
+		createSwarmSkill(DOMAIN_SKILL_CAPABILITIES.SWARM_CREATE.parseInput(input)),
+	);
+
+	ipcMain.handle("vetta:skills:swarm:update", async (_event, input: unknown) => {
+		const { name, ...patch } = DOMAIN_SKILL_CAPABILITIES.SWARM_UPDATE.parseInput(input);
+		return updateSwarmSkill(name, patch);
+	});
+
+	ipcMain.handle("vetta:skills:swarm:convert-to-regular", async (_event, name: unknown) => {
+		assertNonEmptyString(name, "name");
+		await convertSwarmSkillToRegular(name);
+	});
+
+	ipcMain.handle("vetta:skills:swarm:convert-from-regular", async (_event, name: unknown) => {
+		assertNonEmptyString(name, "name");
+		await convertRegularSkillToSwarm(name);
+	});
+
 	ipcMain.handle("vetta:skills:import-custom", async (_event, archiveBuffer: unknown) => {
 		if (!(archiveBuffer instanceof ArrayBuffer) && !Buffer.isBuffer(archiveBuffer)) {
 			throw new Error("Invalid archive buffer");
@@ -224,5 +275,11 @@ export function registerSkillsIpc(): () => void {
 		ipcMain.removeHandler("vetta:skills:get-market-manifest");
 		ipcMain.removeHandler("vetta:skills:get-skill-md-path");
 		ipcMain.removeHandler("vetta:skills:import-custom");
+		ipcMain.removeHandler("vetta:skills:swarm:read");
+		ipcMain.removeHandler("vetta:skills:swarm:preview");
+		ipcMain.removeHandler("vetta:skills:swarm:create");
+		ipcMain.removeHandler("vetta:skills:swarm:update");
+		ipcMain.removeHandler("vetta:skills:swarm:convert-to-regular");
+		ipcMain.removeHandler("vetta:skills:swarm:convert-from-regular");
 	};
 }

@@ -111,7 +111,6 @@ function harness(
 		runningSessionCount: () => 0,
 		listLanEndpoints: (port) => [`192.168.1.20:${port}`],
 		notifications: {
-			deviceConnected: (device) => notifications.push(`connected:${device.name}`),
 			pairingRequested: (request) => notifications.push(`pairing:${request.deviceName}:${request.code}`),
 			screenPermissionMissing: (request) =>
 				notifications.push(`screen-permission:${request.deviceName}:${request.screen}:${request.input}`),
@@ -995,7 +994,7 @@ describe("DesktopRemoteAccessManager", () => {
 		relayLinks[0]?.options.onConnection(connection);
 		await vi.waitFor(() => expect(desktopHosts).toHaveLength(1));
 		// The phone learns here, not from the handshake, that it may ask for files (ADR-0139).
-		expect(statuses[0]).toMatchObject({ desktopControl: true, fileRead: true, pluginViews: true });
+		expect(statuses[0]).toMatchObject({ desktopControl: true, fileRead: true, pluginViews: true, swarm: true });
 		expect(manager.getState().devices[0]?.desktopControl).toBe(true);
 
 		await manager.setDesktopControl(pairingId, false);

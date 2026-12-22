@@ -18,8 +18,7 @@ const model: Model<"anthropic-messages"> = {
 	contextWindow: 128_000,
 	maxTokens: 16_384,
 	headers: {
-		"User-Agent": "GitHubCopilotChat/0.26.7",
-		"Copilot-Integration-Id": "vscode-chat",
+		"User-Agent": "Vetta/test",
 	},
 };
 
@@ -81,9 +80,8 @@ describe("Copilot Claude via Anthropic Messages", () => {
 		expect(opts.authToken).toBe("tid_copilot_session_test_token");
 		const headers = opts.defaultHeaders as Record<string, string>;
 
-		// Copilot static headers from model.headers
-		expect(headers["User-Agent"]).toContain("GitHubCopilotChat");
-		expect(headers["Copilot-Integration-Id"]).toBe("vscode-chat");
+		// Static headers from model.headers
+		expect(headers["User-Agent"]).toBe("Vetta/test");
 
 		// Dynamic headers
 		expect(headers["X-Initiator"]).toBe("user");

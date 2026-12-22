@@ -1,5 +1,9 @@
 import type { Message } from "@vetta/ai";
-import type { InitializationRollbackTask, RuntimeResourceContext } from "@vetta/runtime-core";
+import {
+	DEFAULT_SESSION_EXECUTION_MODE,
+	type InitializationRollbackTask,
+	type RuntimeResourceContext,
+} from "@vetta/runtime-core";
 import type { RuntimeConfigurationSnapshotSource } from "@vetta/runtime-core/configuration";
 import type {
 	AgentFeatureDefinition,
@@ -43,7 +47,7 @@ import { CodingAgentSessionConfigurationState } from "../../host/session-configu
 import { createCodingAgentSessionProfileStateExtension } from "../../host/session-configuration/session-profile-state-extension.js";
 import { type CodingAgentMemoryRolloverRuntime, createCodingAgentMemoryRuntimeFeature } from "../../memory/index.js";
 import { createCodingAgentPluginConfigurationSessionExtension } from "../../plugins/runtime/plugin-configuration-session-extension.js";
-import type { ConversationScenario } from "../../profiles/index.js";
+import { type ConversationScenario, shouldEnableCodingAgentSwarm } from "../../profiles/index.js";
 import type {
 	CodingAgentPluginMcpRuntime,
 	CodingAgentPluginRuntimeSource,
@@ -53,6 +57,7 @@ import type {
 import type { CodingAgentRuntimeSessionOptions } from "../contracts/index.js";
 import type { CodingAgentSessionResourceIndexes } from "../session-lifecycle/resource-lifecycle.js";
 import { createCodingAgentSubagentSessionExtension } from "../subagent/subagent-session-extension.js";
+import { createCodingAgentSwarmSessionExtension } from "../swarm/swarm-session-extension.js";
 import type { CodingAgentMcpSessionCoordinator } from "../tool-surface/mcp-session-coordinator.js";
 import type { CodingToolsRuntimeComposition } from "../tool-surface/runtime-tools-composition.js";
 import {
@@ -212,6 +217,9 @@ export async function createCodingAgentSessionPeripheralAssembly(
 					}),
 			}),
 			...(profile.enableSubagents === true ? [createCodingAgentSubagentSessionExtension()] : []),
+			...(shouldEnableCodingAgentSwarm(options.scenario, sessionOptions.swarm)
+				? [createCodingAgentSwarmSessionExtension()]
+				: []),
 			...(additionalExtensions ?? []),
 		],
 	});
@@ -243,10 +251,12 @@ export async function createCodingAgentSessionPeripheralAssembly(
 			activation: options.activation,
 			environment: executionEnvironment,
 			enableBackgroundTasks: sessionOptions.enableBackgroundTasks,
-			initialMode: sessionOptions.executionMode,
+			backgroundNotifications: sessionOptions.backgroundNotifications,
+			initialMode: sessionOptions.executionMode ?? DEFAULT_SESSION_EXECUTION_MODE,
 			sandboxHostPath: sessionOptions.sandboxHostPath,
 			linuxBubblewrapPath: sessionOptions.linuxBubblewrapPath,
 			macosSandboxExecPath: sessionOptions.macosSandboxExecPath,
+			sandboxScope: sessionOptions.sandboxScope,
 			readSessionId: options.readSessionId,
 			resolveToolEntry: (toolName) => options.codingTools.registry.resolve(toolName),
 			resourceContext: options.resourceContext,

@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { type Dirent, type FSWatcher, watch } from "node:fs";
+import { type Dirent, watch } from "node:fs";
 import { mkdir, readdir, rm } from "node:fs/promises";
 import { basename, join, resolve } from "node:path";
 import type {
@@ -44,8 +44,8 @@ import { PLUGIN_CONTRIBUTION_CHANNELS } from "../../shared/plugin-ipc.js";
 import { SESSION_SEARCH_CHANNELS } from "../../shared/session-search.js";
 import { DEFAULT_AGENT_MODE, isAgentMode, MODE_PROMPTS } from "../agent-modes/index.js";
 import { stopSessionBackgroundWork } from "../agent-runtime/stop-session-work.js";
-import { agentTeamSessionService } from "../agent-teams/team-session-service.js";
 import { stopMonitoringRuntimeSession } from "../app-monitor/app-monitor-service.js";
+import { withUserExecutionMode } from "../config/desktop-config-store.js";
 import { createToolCallDeltaCoalescer } from "../conversations/coalesce-tool-call-deltas.js";
 import { onConversationListChanged } from "../conversations/conversation-list-events.js";
 import {
@@ -74,6 +74,9 @@ import { getDesktopPlanReviewBroker } from "../conversations/plan-review-broker.
 import { parsePromptRequest } from "../conversations/prompt-request-schema.js";
 import type { DesktopCodingAgentSessionConfig } from "../conversations/resolve-session-config.js";
 import { getDesktopSandboxAuthorizationBroker } from "../conversations/sandbox-authorization-broker.js";
+import { SandboxGrantPendingRegistry } from "../conversations/sandbox-grant-pending.js";
+import { forgetInteractiveSessionOwned, markInteractiveSessionOwned } from "../conversations/session-activity.js";
+import { openSessionHistoryViewer, type SessionHistoryViewer } from "../conversations/session-history-viewer.js";
 import { isConversationSubCwd, readSessionCwdFromHeader } from "../conversations/session-paths.js";
 import { listRuntimeSessionProjects, listSessionHistory } from "../conversations/session-query-service.js";
 import { slimSessionEventForIpc } from "../conversations/slim-session-event-for-ipc.js";
@@ -99,6 +102,7 @@ import {
 import { getSharedRuntime, peekSharedRuntime } from "../runtime.js";
 import { assertSandboxAvailableForMode } from "../sandbox/capability.js";
 import { notifyAutomationSessionsDeleted } from "../scheduler/session-deletion.js";
+import { getBusySessionPaths, getDesktopSwarmActivity } from "../swarm/swarm-activity.js";
 import {
 	DEFAULT_CONVERSATION_CWD,
 	DEFAULT_CONVERSATION_SESSION_DIR,
@@ -108,6 +112,7 @@ import {
 	readDesktopConfig,
 	updateDesktopConfig,
 } from "./fs.js";
+import { readSwarmViewReplay, registerSessionSwarmIpc } from "./session-swarm.js";
 import { parseSessionTraceContext } from "./session-trace-context.js";
 import { readSettings, updateSettings } from "./settings.js";
 
@@ -244,6 +249,8 @@ const CHANNELS = {
 	MCP_APP_RELEASE: "vetta:session:mcp-app-release",
 	SANDBOX_GRANT_REQUEST: "vetta:session:sandbox-grant-request",
 	SANDBOX_GRANT_RESPONSE: "vetta:session:sandbox-grant-response",
+	SANDBOX_GRANT_LIST_PENDING: "vetta:session:sandbox-grant-list-pending",
+	SANDBOX_GRANT_RESOLVED: "vetta:session:sandbox-grant-resolved",
 	SANDBOX_GRANTS_LIST: "vetta:session:sandbox-grants-list",
 	SANDBOX_GRANTS_REVOKE: "vetta:session:sandbox-grants-revoke",
 	SANDBOX_GRANTS_REVOKE_ALL: "vetta:session:sandbox-grants-revoke-all",
@@ -252,6 +259,9 @@ const CHANNELS = {
 	BACKGROUND_TASKS_READ_OUTPUT: "vetta:session:background-tasks-read-output",
 	SUBAGENT_INTERRUPT: "vetta:session:subagent-interrupt",
 	LIST_RUNNING: "vetta:session:list-running",
+	/** 工蜂还在干活的会话；蜂后自己可能空闲。变化时推送整份列表。 */
+	LIST_SWARM_WORKING: "vetta:session:list-swarm-working",
+	SWARM_WORKING_CHANGED: "vetta:session:swarm-working-changed",
 	/** 有会话在跑的项目 cwd 列表；会话路径无法反推项目，见处理器上的说明。 */
 	LIST_RUNNING_CWDS: "vetta:session:list-running-cwds",
 	RUNNING_CHANGED: "vetta:session:running-changed",
@@ -460,7 +470,7 @@ export function registerSessionIpc(webContents: WebContents): SessionIpcHandle {
 					const cwd = sessionId ? sessionCwdMap.get(sessionId) : undefined;
 					broadcastRunningChanged({ sessionPath, running, sessionId, reason, ...(cwd ? { cwd } : {}) });
 					if (!sessionId || !interactiveResidency.has(sessionId)) return;
-					interactiveResidency.touch(sessionId);
+					touchInteractiveSession(sessionId);
 					if (!running) scheduleIdleInteractiveSessionReconcile();
 				});
 			}
@@ -502,7 +512,7 @@ export function registerSessionIpc(webContents: WebContents): SessionIpcHandle {
 	const subscriptionMap = new Map<string, () => void>();
 	const questionMap = new Map<string, (result: CodingAgentQuestionResult) => void>();
 	const mcpElicitationMap = new Map<string, (result: DesktopMcpElicitationResponse) => void>();
-	const sandboxGrantMap = new Map<string, (decision: CodingAgentSandboxAuthorizationDecision) => void>();
+	const sandboxGrants = new SandboxGrantPendingRegistry();
 	const pluginToolMap = new Map<string, (result: unknown) => void>();
 	const pluginToolRendererHost = new PluginToolRendererHostLifecycle({
 		// 插件工具干活期间主窗口不节流，窗口在后台（切到别的应用、最小化）也照常推进。
@@ -520,6 +530,10 @@ export function registerSessionIpc(webContents: WebContents): SessionIpcHandle {
 	/** Track turn start time per session for duration calculation */
 	const turnStartMap = new Map<string, number>();
 	const interactiveResidency = new InteractiveSessionResidencyTracker();
+	const touchInteractiveSession = (sessionId: string): void => {
+		interactiveResidency.touch(sessionId);
+		markInteractiveSessionOwned(sessionId);
+	};
 	/**
 	 * ADR-0002: 交互式 session 的常驻通知订阅（独立于渲染端视图订阅，不随
 	 * 切换 session 销毁）。只有经本 IPC CHANNELS.CREATE 创建的 session 才会挂，
@@ -559,6 +573,7 @@ export function registerSessionIpc(webContents: WebContents): SessionIpcHandle {
 
 	const forgetInteractiveSession = (sessionId: string): void => {
 		interactiveResidency.forget(sessionId);
+		forgetInteractiveSessionOwned(sessionId);
 		sessionCwdMap.delete(sessionId);
 		debugSeqMap.delete(sessionId);
 		turnStartMap.delete(sessionId);
@@ -577,7 +592,7 @@ export function registerSessionIpc(webContents: WebContents): SessionIpcHandle {
 		const runningIds = collectRunningInteractiveSessionIds(
 			interactiveResidency.trackedIds(),
 			(sessionId) => runtime.getSessionPath(sessionId),
-			runtime.getRunningSessionPaths(),
+			getBusySessionPaths(runtime),
 		);
 		void reconcileIdleInteractiveSessions({
 			tracker: interactiveResidency,
@@ -705,13 +720,26 @@ export function registerSessionIpc(webContents: WebContents): SessionIpcHandle {
 		if (webContents.isDestroyed()) return Promise.resolve("deny");
 		return new Promise<CodingAgentSandboxAuthorizationDecision>((resolve) => {
 			const waitingKey = `sandbox:${request.requestId}`;
+			let settled = false;
 			const finish = (decision: CodingAgentSandboxAuthorizationDecision): void => {
-				sandboxGrantMap.delete(request.requestId);
+				if (settled) return;
+				settled = true;
+				sandboxGrants.remove(request.requestId);
 				if (signal) signal.removeEventListener("abort", onAbort);
 				petPresentationController.endWaiting(request.sessionId, waitingKey);
 				const path = getRuntime().getSessionPath(request.sessionId);
 				if (path) setPendingInteraction(path, waitingKey, false);
 				resolve(decision);
+				if (!webContents.isDestroyed()) {
+					try {
+						webContents.send(CHANNELS.SANDBOX_GRANT_RESOLVED, {
+							requestId: request.requestId,
+							sessionId: request.sessionId,
+						});
+					} catch {
+						// Renderer may be between reloads; the pending snapshot recovers the real state.
+					}
+				}
 			};
 			const onAbort = (): void => finish("deny");
 			if (signal?.aborted) {
@@ -719,7 +747,7 @@ export function registerSessionIpc(webContents: WebContents): SessionIpcHandle {
 				return;
 			}
 			if (signal) signal.addEventListener("abort", onAbort, { once: true });
-			sandboxGrantMap.set(request.requestId, finish);
+			sandboxGrants.add({ request, finish });
 			petPresentationController.beginWaiting(request.sessionId, waitingKey);
 			webContents.send(CHANNELS.SANDBOX_GRANT_REQUEST, request);
 			const sessionPath = getRuntime().getSessionPath(request.sessionId);
@@ -736,7 +764,8 @@ export function registerSessionIpc(webContents: WebContents): SessionIpcHandle {
 		pluginToolRendererHost.markReady();
 	});
 
-	pluginRuntimeSource.setToolInvoker((request: AgentPluginToolInvocation, signal?: AbortSignal) => {
+	pluginRuntimeSource.setToolInvoker(async (request: AgentPluginToolInvocation, signal?: AbortSignal) => {
+		await pluginToolRendererHost.waitUntilSettled(signal);
 		if (webContents.isDestroyed()) {
 			return Promise.reject(new Error("Plugin host renderer is unavailable"));
 		}
@@ -824,7 +853,8 @@ export function registerSessionIpc(webContents: WebContents): SessionIpcHandle {
 		});
 	});
 
-	setDesktopPluginHookInvoker((request, signal?: AbortSignal) => {
+	setDesktopPluginHookInvoker(async (request, signal?: AbortSignal) => {
+		await pluginToolRendererHost.waitUntilSettled(signal);
 		// 空结果等于「检查通过」，窗口已销毁时必须报错，否则必要检查会被当成放行。
 		if (webContents.isDestroyed()) return Promise.reject(new Error("Plugin hook renderer is unavailable"));
 		const rejection = pluginAgentContributionService.readHookInvocationRejection(
@@ -870,177 +900,184 @@ export function registerSessionIpc(webContents: WebContents): SessionIpcHandle {
 		});
 	});
 
-	pluginRuntimeSource.setContinuationInvoker((request: AgentPluginContinuationInvocation, signal?: AbortSignal) => {
-		if (webContents.isDestroyed()) return Promise.resolve({ value: null, effects: [] });
-		const rejection = pluginAgentContributionService.readHandlerInvocationRejection(
-			"continuation",
-			request.pluginId,
-			request.handlerId,
-			request.activationId,
-		);
-		if (rejection) return Promise.reject(new Error(rejection));
-		return new Promise<AgentPluginHandlerResult<AgentPluginContinuationResult | null>>((resolve, reject) => {
-			const requestId = randomUUID();
-			const finish = (result: unknown): void => {
-				pluginContinuationMap.delete(requestId);
-				if (signal) signal.removeEventListener("abort", onAbort);
-				if (typeof result === "object" && result !== null && "error" in result) {
-					reject(new Error(String((result as { error?: unknown }).error ?? "Plugin continuation failed")));
+	pluginRuntimeSource.setContinuationInvoker(
+		async (request: AgentPluginContinuationInvocation, signal?: AbortSignal) => {
+			await pluginToolRendererHost.waitUntilSettled(signal);
+			if (webContents.isDestroyed()) return Promise.resolve({ value: null, effects: [] });
+			const rejection = pluginAgentContributionService.readHandlerInvocationRejection(
+				"continuation",
+				request.pluginId,
+				request.handlerId,
+				request.activationId,
+			);
+			if (rejection) return Promise.reject(new Error(rejection));
+			return new Promise<AgentPluginHandlerResult<AgentPluginContinuationResult | null>>((resolve, reject) => {
+				const requestId = randomUUID();
+				const finish = (result: unknown): void => {
+					pluginContinuationMap.delete(requestId);
+					if (signal) signal.removeEventListener("abort", onAbort);
+					if (typeof result === "object" && result !== null && "error" in result) {
+						reject(new Error(String((result as { error?: unknown }).error ?? "Plugin continuation failed")));
+						return;
+					}
+					const value = (result as { value?: unknown })?.value;
+					const currentRejection = pluginAgentContributionService.readHandlerInvocationRejection(
+						"continuation",
+						request.pluginId,
+						request.handlerId,
+						request.activationId,
+					);
+					if (currentRejection) {
+						reject(new Error(currentRejection));
+						return;
+					}
+					const plugin = listPlugins().find((item) => item.id === request.pluginId);
+					if (!plugin) {
+						reject(new Error(`Plugin not found: ${request.pluginId}`));
+						return;
+					}
+					const effects = tryNormalizeDynamicSystemPromptOperations(
+						plugin,
+						(result as { effects?: unknown }).effects ?? [],
+					);
+					if (!effects.ok) {
+						reject(effects.error);
+						return;
+					}
+					if (value === null || value === undefined) {
+						resolve({ value: null, effects: effects.value });
+						return;
+					}
+					if (typeof value !== "object" || typeof (value as { text?: unknown }).text !== "string") {
+						reject(new Error("Plugin continuation returned an invalid result"));
+						return;
+					}
+					const candidate = value as { text: string; idempotencyKey?: unknown };
+					resolve({
+						value: {
+							text: candidate.text,
+							idempotencyKey:
+								typeof candidate.idempotencyKey === "string" ? candidate.idempotencyKey : undefined,
+						},
+						effects: effects.value,
+					});
+				};
+				const onAbort = (): void => {
+					pluginContinuationMap.delete(requestId);
+					resolve({ value: null, effects: [] });
+				};
+				if (signal?.aborted) {
+					resolve({ value: null, effects: [] });
 					return;
 				}
-				const value = (result as { value?: unknown })?.value;
-				const currentRejection = pluginAgentContributionService.readHandlerInvocationRejection(
-					"continuation",
-					request.pluginId,
-					request.handlerId,
-					request.activationId,
-				);
-				if (currentRejection) {
-					reject(new Error(currentRejection));
-					return;
-				}
-				const plugin = listPlugins().find((item) => item.id === request.pluginId);
-				if (!plugin) {
-					reject(new Error(`Plugin not found: ${request.pluginId}`));
-					return;
-				}
-				const effects = tryNormalizeDynamicSystemPromptOperations(
-					plugin,
-					(result as { effects?: unknown }).effects ?? [],
-				);
-				if (!effects.ok) {
-					reject(effects.error);
-					return;
-				}
-				if (value === null || value === undefined) {
-					resolve({ value: null, effects: effects.value });
-					return;
-				}
-				if (typeof value !== "object" || typeof (value as { text?: unknown }).text !== "string") {
-					reject(new Error("Plugin continuation returned an invalid result"));
-					return;
-				}
-				const candidate = value as { text: string; idempotencyKey?: unknown };
-				resolve({
-					value: {
-						text: candidate.text,
-						idempotencyKey: typeof candidate.idempotencyKey === "string" ? candidate.idempotencyKey : undefined,
-					},
-					effects: effects.value,
+				if (signal) signal.addEventListener("abort", onAbort, { once: true });
+				pluginContinuationMap.set(requestId, finish);
+				webContents.send(CHANNELS.PLUGIN_CONTINUATION_REQUEST, {
+					...request,
+					requestId,
 				});
-			};
-			const onAbort = (): void => {
-				pluginContinuationMap.delete(requestId);
-				resolve({ value: null, effects: [] });
-			};
-			if (signal?.aborted) {
-				resolve({ value: null, effects: [] });
-				return;
-			}
-			if (signal) signal.addEventListener("abort", onAbort, { once: true });
-			pluginContinuationMap.set(requestId, finish);
-			webContents.send(CHANNELS.PLUGIN_CONTINUATION_REQUEST, {
-				...request,
-				requestId,
 			});
-		});
-	});
+		},
+	);
 
-	pluginRuntimeSource.setSystemPromptInvoker((request: AgentPluginSystemPromptInvocation, signal?: AbortSignal) => {
-		if (webContents.isDestroyed()) {
-			pluginLog.warn("[plugin-system-prompt] invocation skipped: renderer destroyed", {
-				pluginId: request.pluginId,
-				providerId: request.providerId,
-				sessionId: request.session.id,
-				runIndex: request.runtime.runIndex,
-			});
-			return Promise.resolve([]);
-		}
-		const rejection = pluginAgentContributionService.readHandlerInvocationRejection(
-			"system-prompt",
-			request.pluginId,
-			request.handlerId,
-			request.activationId,
-		);
-		if (rejection) return Promise.reject(new Error(rejection));
-		return new Promise((resolve, reject) => {
-			const requestId = randomUUID();
-			const finish = (result: unknown): void => {
-				pluginSystemPromptMap.delete(requestId);
-				if (signal) signal.removeEventListener("abort", onAbort);
-				if (typeof result === "object" && result !== null && "error" in result) {
-					pluginLog.warn("[plugin-system-prompt] renderer handler failed", {
+	pluginRuntimeSource.setSystemPromptInvoker(
+		async (request: AgentPluginSystemPromptInvocation, signal?: AbortSignal) => {
+			await pluginToolRendererHost.waitUntilSettled(signal);
+			if (webContents.isDestroyed()) {
+				pluginLog.warn("[plugin-system-prompt] invocation skipped: renderer destroyed", {
+					pluginId: request.pluginId,
+					providerId: request.providerId,
+					sessionId: request.session.id,
+					runIndex: request.runtime.runIndex,
+				});
+				return Promise.resolve([]);
+			}
+			const rejection = pluginAgentContributionService.readHandlerInvocationRejection(
+				"system-prompt",
+				request.pluginId,
+				request.handlerId,
+				request.activationId,
+			);
+			if (rejection) return Promise.reject(new Error(rejection));
+			return new Promise((resolve, reject) => {
+				const requestId = randomUUID();
+				const finish = (result: unknown): void => {
+					pluginSystemPromptMap.delete(requestId);
+					if (signal) signal.removeEventListener("abort", onAbort);
+					if (typeof result === "object" && result !== null && "error" in result) {
+						pluginLog.warn("[plugin-system-prompt] renderer handler failed", {
+							requestId,
+							pluginId: request.pluginId,
+							providerId: request.providerId,
+							error: String((result as { error?: unknown }).error ?? "Plugin system prompt failed"),
+						});
+						reject(new Error(String((result as { error?: unknown }).error ?? "Plugin system prompt failed")));
+						return;
+					}
+					const currentRejection = pluginAgentContributionService.readHandlerInvocationRejection(
+						"system-prompt",
+						request.pluginId,
+						request.handlerId,
+						request.activationId,
+					);
+					if (currentRejection) {
+						reject(new Error(currentRejection));
+						return;
+					}
+					const plugin = listPlugins().find((candidate) => candidate.id === request.pluginId);
+					if (!plugin) {
+						reject(new Error(`Plugin not found: ${request.pluginId}`));
+						return;
+					}
+					const operations = tryNormalizeDynamicSystemPromptOperations(
+						plugin,
+						(result as { value?: unknown })?.value,
+					);
+					if (!operations.ok) {
+						reject(operations.error);
+						return;
+					}
+					pluginLog.debug("[plugin-system-prompt] operations normalized", {
 						requestId,
 						pluginId: request.pluginId,
 						providerId: request.providerId,
-						error: String((result as { error?: unknown }).error ?? "Plugin system prompt failed"),
+						operationTypes: operations.value.map((operation) => operation.type),
 					});
-					reject(new Error(String((result as { error?: unknown }).error ?? "Plugin system prompt failed")));
+					resolve(operations.value);
+				};
+				const onAbort = (): void => {
+					pluginSystemPromptMap.delete(requestId);
+					reject(new Error("Plugin system prompt invocation was aborted"));
+				};
+				if (signal?.aborted) {
+					reject(new Error("Plugin system prompt invocation was aborted"));
 					return;
 				}
-				const currentRejection = pluginAgentContributionService.readHandlerInvocationRejection(
-					"system-prompt",
-					request.pluginId,
-					request.handlerId,
-					request.activationId,
-				);
-				if (currentRejection) {
-					reject(new Error(currentRejection));
-					return;
-				}
-				const plugin = listPlugins().find((candidate) => candidate.id === request.pluginId);
-				if (!plugin) {
-					reject(new Error(`Plugin not found: ${request.pluginId}`));
-					return;
-				}
-				const operations = tryNormalizeDynamicSystemPromptOperations(
-					plugin,
-					(result as { value?: unknown })?.value,
-				);
-				if (!operations.ok) {
-					reject(operations.error);
-					return;
-				}
-				pluginLog.debug("[plugin-system-prompt] operations normalized", {
+				if (signal) signal.addEventListener("abort", onAbort, { once: true });
+				pluginSystemPromptMap.set(requestId, finish);
+				pluginLog.debug("[plugin-system-prompt] sending renderer request", {
 					requestId,
 					pluginId: request.pluginId,
 					providerId: request.providerId,
-					operationTypes: operations.value.map((operation) => operation.type),
+					handlerId: request.handlerId,
+					sessionId: request.session.id,
+					runIndex: request.runtime.runIndex,
+					messageCount: request.conversation.messageCount,
 				});
-				resolve(operations.value);
-			};
-			const onAbort = (): void => {
-				pluginSystemPromptMap.delete(requestId);
-				reject(new Error("Plugin system prompt invocation was aborted"));
-			};
-			if (signal?.aborted) {
-				reject(new Error("Plugin system prompt invocation was aborted"));
-				return;
-			}
-			if (signal) signal.addEventListener("abort", onAbort, { once: true });
-			pluginSystemPromptMap.set(requestId, finish);
-			pluginLog.debug("[plugin-system-prompt] sending renderer request", {
-				requestId,
-				pluginId: request.pluginId,
-				providerId: request.providerId,
-				handlerId: request.handlerId,
-				sessionId: request.session.id,
-				runIndex: request.runtime.runIndex,
-				messageCount: request.conversation.messageCount,
+				const plugin = listPlugins().find((candidate) => candidate.id === request.pluginId);
+				if (!plugin) {
+					pluginSystemPromptMap.delete(requestId);
+					reject(new Error(`Plugin not found: ${request.pluginId}`));
+					return;
+				}
+				const filteredRequest = filterSystemPromptInvocationForPlugin(plugin, request);
+				webContents.send(CHANNELS.PLUGIN_SYSTEM_PROMPT_REQUEST, {
+					...filteredRequest,
+					requestId,
+				});
 			});
-			const plugin = listPlugins().find((candidate) => candidate.id === request.pluginId);
-			if (!plugin) {
-				pluginSystemPromptMap.delete(requestId);
-				reject(new Error(`Plugin not found: ${request.pluginId}`));
-				return;
-			}
-			const filteredRequest = filterSystemPromptInvocationForPlugin(plugin, request);
-			webContents.send(CHANNELS.PLUGIN_SYSTEM_PROMPT_REQUEST, {
-				...filteredRequest,
-				requestId,
-			});
-		});
-	});
+		},
+	);
 
 	ipcMain.handle(
 		CHANNELS.CREATE,
@@ -1050,7 +1087,7 @@ export function registerSessionIpc(webContents: WebContents): SessionIpcHandle {
 			const traceContext = parseSessionTraceContext(rawTraceContext);
 			const result = await getConversationService().createSession(config, kind, "interactive", traceContext);
 			const effectiveCwd = result.cwd;
-			interactiveResidency.touch(result.sessionId);
+			touchInteractiveSession(result.sessionId);
 			if (effectiveCwd) {
 				sessionCwdMap.set(result.sessionId, effectiveCwd);
 			}
@@ -1064,9 +1101,6 @@ export function registerSessionIpc(webContents: WebContents): SessionIpcHandle {
 				sessionId: result.sessionId,
 				sessionPath: result.sessionPath,
 				cwd: effectiveCwd,
-				// 回传生效的 Agent 绑定：新建时是渲染层自己传的，恢复时是主进程读回的，
-				// 渲染层据此在消息列表上展示该 Agent 的头像与昵称。
-				...(result.agentProfileId ? { agentProfileId: result.agentProfileId } : {}),
 			};
 		},
 	);
@@ -1091,7 +1125,7 @@ export function registerSessionIpc(webContents: WebContents): SessionIpcHandle {
 
 	ipcMain.handle(CHANNELS.PROMPT, async (_event, sessionId: unknown, request: unknown, rawTraceContext: unknown) => {
 		assertNonEmptyString(sessionId, "sessionId");
-		interactiveResidency.touch(sessionId);
+		touchInteractiveSession(sessionId);
 		const traceContext = parseSessionTraceContext(rawTraceContext);
 		const req = parsePromptRequest(request);
 		sessionLog.info(
@@ -1182,10 +1216,7 @@ export function registerSessionIpc(webContents: WebContents): SessionIpcHandle {
 	ipcMain.handle(CHANNELS.SET_GLOBAL_EXECUTION_MODE, async (_event, mode: unknown) => {
 		assertExecutionMode(mode);
 		await assertSandboxAvailableForMode(mode as SessionExecutionMode, resolveDefaultExecutionMode);
-		await updateDesktopConfig((settings) => ({
-			...settings,
-			defaultExecutionMode: mode as SessionExecutionMode,
-		}));
+		await updateDesktopConfig((settings) => withUserExecutionMode(settings, mode as SessionExecutionMode));
 	});
 
 	// 只更新「新会话默认工作模式」。工作模式在会话创建时固化、会话内不可变，
@@ -1369,12 +1400,18 @@ export function registerSessionIpc(webContents: WebContents): SessionIpcHandle {
 		return getRuntime().getSessionPath(sessionId);
 	});
 
-	ipcMain.handle(CHANNELS.LIST_RUNNING, () => [
-		...new Set([
-			...(peekSharedRuntime()?.getRunningSessionPaths() ?? []),
-			...agentTeamSessionService.getRunningCoordinationSessionPaths(),
-		]),
-	]);
+	const swarmActivity = getDesktopSwarmActivity();
+	const swarmWorkingPaths = (): string[] => {
+		const runtime = peekSharedRuntime();
+		return runtime ? swarmActivity.workingPaths(runtime) : [];
+	};
+	ipcMain.handle(CHANNELS.LIST_SWARM_WORKING, swarmWorkingPaths);
+	const unsubscribeSwarmActivity = swarmActivity.onChanged(() => {
+		broadcastToAllWindows(CHANNELS.SWARM_WORKING_CHANGED, swarmWorkingPaths());
+		scheduleIdleInteractiveSessionReconcile();
+	});
+
+	ipcMain.handle(CHANNELS.LIST_RUNNING, () => [...(peekSharedRuntime()?.getRunningSessionPaths() ?? [])]);
 
 	/**
 	 * 当前有会话在跑的项目 cwd（去重）。
@@ -1403,7 +1440,8 @@ export function registerSessionIpc(webContents: WebContents): SessionIpcHandle {
 			scope === "claw" ? DEFAULT_IM_CONVERSATION_SESSION_DIR : DEFAULT_CONVERSATION_SESSION_DIR,
 		);
 
-		const running = peekSharedRuntime()?.getRunningSessionPaths() ?? [];
+		const clearingRuntime = peekSharedRuntime();
+		const running = clearingRuntime ? getBusySessionPaths(clearingRuntime) : [];
 		const sessionDirWithSep = `${targetSessionDir}/`;
 		const blocking = running.filter((p) => resolve(p).startsWith(sessionDirWithSep));
 		if (blocking.length > 0) {
@@ -1481,10 +1519,6 @@ export function registerSessionIpc(webContents: WebContents): SessionIpcHandle {
 				}),
 		);
 	});
-
-	const unsubscribeTeamRunning = agentTeamSessionService.onRunningChanged((sessionPath, running, sessionId) =>
-		broadcastRunningChanged({ sessionPath, running, sessionId }),
-	);
 
 	ipcMain.handle(CHANNELS.QUESTION_LIST_PENDING, () => questionBroker.listPendingQuestions());
 	ipcMain.handle(CHANNELS.MCP_ELICITATION_LIST_PENDING, () => mcpElicitationBroker.listPending());
@@ -1575,13 +1609,12 @@ export function registerSessionIpc(webContents: WebContents): SessionIpcHandle {
 		return mcpAppRegistry.release(id);
 	});
 
+	ipcMain.handle(CHANNELS.SANDBOX_GRANT_LIST_PENDING, () => sandboxGrants.listRequests());
 	ipcMain.handle(CHANNELS.SANDBOX_GRANT_RESPONSE, (_event, requestId: unknown, decision: unknown) => {
 		assertNonEmptyString(requestId, "requestId");
-		const resolve = sandboxGrantMap.get(requestId);
-		if (!resolve) return;
 		const value: CodingAgentSandboxAuthorizationDecision =
 			decision === "allow_once" || decision === "allow_session" ? decision : "deny";
-		resolve(value);
+		sandboxGrants.settle(requestId, value);
 	});
 
 	ipcMain.handle(CHANNELS.PLUGIN_TOOL_RESPONSE, (_event, requestId: unknown, result: unknown) => {
@@ -1649,6 +1682,8 @@ export function registerSessionIpc(webContents: WebContents): SessionIpcHandle {
 		assertNonEmptyString(taskId, "taskId");
 		return getRuntime().invokeSessionExtension(sessionId, CODING_AGENT_BACKGROUND_TASK_OUTPUT_READ, { taskId });
 	});
+
+	const teardownSwarmIpc = registerSessionSwarmIpc(getRuntime);
 
 	ipcMain.handle(CHANNELS.SUBAGENT_INTERRUPT, async (_event, sessionId: unknown, target: unknown) => {
 		assertNonEmptyString(sessionId, "sessionId");
@@ -1768,6 +1803,19 @@ export function registerSessionIpc(webContents: WebContents): SessionIpcHandle {
 				...sessionExtensionObservation(CODING_AGENT_SUBAGENTS_OBSERVATION, subagents),
 			});
 		}
+
+		const swarmView = await readSwarmViewReplay(runtime, sessionId);
+		if (swarmView && !webContents.isDestroyed()) {
+			webContents.send(CHANNELS.EVENT, subscriptionId, {
+				schemaVersion: 1,
+				channel: "runtime",
+				sessionId,
+				eventId: randomUUID(),
+				timestamp: Date.now(),
+				source: "extension",
+				...swarmView,
+			});
+		}
 	};
 
 	ipcMain.handle(CHANNELS.SUBSCRIBE, async (_event, sessionId: unknown) => {
@@ -1837,10 +1885,7 @@ export function registerSessionIpc(webContents: WebContents): SessionIpcHandle {
 		planReviewBroker.cancelAll();
 		for (const resolve of mcpElicitationMap.values()) resolve({ action: "cancel" });
 		mcpElicitationMap.clear();
-		for (const resolve of sandboxGrantMap.values()) {
-			resolve("deny");
-		}
-		sandboxGrantMap.clear();
+		sandboxGrants.cancelAll("deny");
 		for (const resolve of pluginToolMap.values()) {
 			resolve({ error: "Plugin host renderer is unavailable" });
 		}
@@ -1861,14 +1906,9 @@ export function registerSessionIpc(webContents: WebContents): SessionIpcHandle {
 	webContents.on("render-process-gone", onRenderGone);
 
 	// ----- read-only viewer (no lock) -----------------------------------
-	// Tracks live fs watchers per subscription id so the renderer can
-	// open/close many concurrent viewers (e.g. preview hover) without
-	// leaking watchers.
-	interface ViewerSub {
-		watcher: FSWatcher;
-		path: string;
-	}
-	const viewerSubs = new Map<string, ViewerSub>();
+	// One viewer per subscription id so the renderer can open/close many concurrent
+	// viewers (e.g. several workflow transcripts) without leaking watchers.
+	const viewerSubs = new Map<string, SessionHistoryViewer>();
 	let viewerSeq = 0;
 
 	ipcMain.handle(CHANNELS.VIEWER_OPEN, async (_event, path: unknown) => {
@@ -1878,45 +1918,23 @@ export function registerSessionIpc(webContents: WebContents): SessionIpcHandle {
 
 	ipcMain.handle(CHANNELS.VIEWER_SUBSCRIBE, async (_event, path: unknown) => {
 		assertNonEmptyString(path, "path");
-		const abs = resolve(path);
 		viewerSeq += 1;
 		const subscriptionId = `viewer-${viewerSeq}`;
-		// Debounce flurries of write events (jsonl is append-only but
-		// editors/fs sometimes fire multiple change events per write).
-		let pending: NodeJS.Timeout | undefined;
-		// The reader returns the same history array while the file has no new complete record.
-		let lastHistory: unknown;
-		const emit = () => {
-			pending = undefined;
-			if (webContents.isDestroyed()) return;
-			try {
-				const snapshot = getRuntime().readSessionHistoryFromFile(abs);
-				if (snapshot.history === lastHistory) return;
-				lastHistory = snapshot.history;
-				webContents.send(CHANNELS.VIEWER_EVENT, subscriptionId, snapshot);
-			} catch {
-				// File may have been deleted between events; ignore.
-			}
-		};
-		const watcher = watch(abs, { persistent: false }, () => {
-			if (pending) return;
-			pending = setTimeout(emit, 80);
+		const viewer = await openSessionHistoryViewer(resolve(path), {
+			read: (sessionPath) => getRuntime().readSessionHistoryFromFile(sessionPath),
+			watch: (sessionPath, onChange) => watch(sessionPath, { persistent: false }, onChange),
+			send: (patch) => {
+				if (!webContents.isDestroyed()) webContents.send(CHANNELS.VIEWER_EVENT, subscriptionId, patch);
+			},
 		});
-		viewerSubs.set(subscriptionId, { watcher, path: abs });
-		return { subscriptionId };
+		viewerSubs.set(subscriptionId, viewer);
+		return { subscriptionId, initial: viewer.initial };
 	});
 
 	ipcMain.handle(CHANNELS.VIEWER_UNSUBSCRIBE, (_event, subscriptionId: unknown) => {
 		if (typeof subscriptionId !== "string") return;
-		const sub = viewerSubs.get(subscriptionId);
-		if (sub) {
-			try {
-				sub.watcher.close();
-			} catch {
-				// already closed
-			}
-			viewerSubs.delete(subscriptionId);
-		}
+		viewerSubs.get(subscriptionId)?.close();
+		viewerSubs.delete(subscriptionId);
 	});
 
 	return {
@@ -1926,21 +1944,16 @@ export function registerSessionIpc(webContents: WebContents): SessionIpcHandle {
 		},
 		teardown: () => {
 			disposed = true;
+			teardownSwarmIpc();
 			unsubscribeConversationListChanged();
 			webContents.removeListener("did-start-navigation", onDidStartNavigation);
 			webContents.removeListener("render-process-gone", onRenderGone);
 			pluginToolRendererHost.dispose();
-			for (const sub of viewerSubs.values()) {
-				try {
-					sub.watcher.close();
-				} catch {
-					// ignore
-				}
-			}
+			for (const viewer of viewerSubs.values()) viewer.close();
 			viewerSubs.clear();
 			unsubscribeRunning?.();
+			unsubscribeSwarmActivity();
 			unsubscribeRunning = undefined;
-			unsubscribeTeamRunning();
 			for (const unsubscribe of notificationSubs.values()) {
 				unsubscribe();
 			}
@@ -1957,10 +1970,7 @@ export function registerSessionIpc(webContents: WebContents): SessionIpcHandle {
 			planReviewBroker.cancelAll();
 			for (const resolve of mcpElicitationMap.values()) resolve({ action: "cancel" });
 			mcpElicitationMap.clear();
-			for (const resolve of sandboxGrantMap.values()) {
-				resolve("deny");
-			}
-			sandboxGrantMap.clear();
+			sandboxGrants.cancelAll("deny");
 			for (const resolve of pluginToolMap.values()) {
 				resolve({ error: "Plugin host renderer disposed" });
 			}

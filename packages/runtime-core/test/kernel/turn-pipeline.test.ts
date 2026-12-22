@@ -1059,6 +1059,30 @@ describe("greenfield runtime kernel", () => {
 		expect(contextStrategy.inputs[1].map((message) => message.content)).toContain("remember this");
 	});
 
+	it("opens the next turn with context appended while no turn ran, ahead of its input", async () => {
+		const runtimeContext = new BufferedRuntimeSessionContext();
+		const contextStrategy = new RecordingContextStrategy();
+		const harness = await createHarness({ contextStrategy, runtimeContext });
+		await harness.session.send({ message: userMessage("first") });
+
+		runtimeContext.append([
+			{ type: "task-notification", content: "the build finished", modelVisible: true, display: true },
+		]);
+		await harness.session.send({ message: userMessage("second") });
+
+		const firstCall = contextStrategy.inputs[1].map((message) => message.content);
+		expect(firstCall.indexOf("the build finished")).toBeGreaterThan(-1);
+		expect(firstCall.indexOf("the build finished")).toBeLessThan(firstCall.indexOf("second"));
+		const conversation = await harness.repository.load("session-1");
+		expect(conversation.events.slice(-5).map(({ type }) => type)).toEqual([
+			"turn.started",
+			"context.appended",
+			"message.appended",
+			"message.appended",
+			"turn.completed",
+		]);
+	});
+
 	it("starts a normal turn when streaming behavior is supplied while idle", async () => {
 		const harness = await createHarness();
 

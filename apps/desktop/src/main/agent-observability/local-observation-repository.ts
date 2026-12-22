@@ -32,9 +32,9 @@ export class LocalAgentObservationRepository {
 	private tail: Promise<void> = Promise.resolve();
 	constructor(private readonly options: LocalAgentObservationRepositoryOptions) {
 		this.now = options.now ?? Date.now;
-		this.maxRecords = options.maxRecords ?? 5000;
+		this.maxRecords = options.maxRecords ?? 1000;
 		this.retentionMs = options.retentionMs ?? 7 * 24 * 60 * 60 * 1000;
-		this.maxBytes = options.maxBytes ?? 16 * 1024 * 1024;
+		this.maxBytes = options.maxBytes ?? 4 * 1024 * 1024;
 	}
 	append(record: RuntimeTraceRecord): void {
 		const safe = parseRuntimeTraceRecord(record);

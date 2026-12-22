@@ -67,6 +67,7 @@ describe("remote control JSON Schema", () => {
 			"plugin.asset",
 			"tool.call",
 			"plugin.call",
+			"session.swarm",
 		]) {
 			expect(validate({ type: "request", requestId: "r1", method, sessionId: "s1", payload: {} })).toBe(true);
 		}
@@ -111,6 +112,7 @@ describe("remote control JSON Schema", () => {
 			}),
 		).toBe(true);
 		expect(validate({ type: "event", eventId: "e1", sequence: 1, name: "plugin.views", payload: {} })).toBe(true);
+		expect(validate({ type: "event", eventId: "e2", sequence: 2, name: "session.swarm", payload: {} })).toBe(true);
 	});
 
 	it("rejects authority-expanding unknown fields", () => {

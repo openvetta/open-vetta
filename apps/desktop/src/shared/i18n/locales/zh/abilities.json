@@ -27,7 +27,8 @@
 		"vettaBuiltin": "Vetta 内置",
 		"personalSkills": "我的技能",
 		"personalTools": "我的 MCP 与插件",
-		"universalSkills": "通用技能"
+		"universalSkills": "通用技能",
+		"swarmSkills": "蜂巢技能"
 	},
 	"search": {
 		"placeholder": "搜索能力"
@@ -88,6 +89,7 @@
 		"remove": "移除能力",
 		"enable": "启用能力",
 		"disable": "停用能力",
+		"makeSwarmSkill": "设为蜂巢技能",
 		"more": "更多操作",
 		"refresh": "刷新",
 		"loadMore": "加载更多（剩余 {{remaining}} 项）",
@@ -102,7 +104,9 @@
 		"importPlugin": "导入插件包",
 		"importPluginHint": "从本地 .vettapkg 安装（兼容旧 .zip，需包含 plugin.json）",
 		"addMcp": "手动添加 MCP",
-		"addMcpHint": "手动配置 stdio 或 HTTP MCP 服务"
+		"addMcpHint": "手动配置 stdio 或 HTTP MCP 服务",
+		"createSwarmSkill": "新建蜂巢技能",
+		"createSwarmSkillHint": "写一份派工蜂的打法，在输入框里用 / 调用"
 	},
 	"empty": {
 		"noMatch": "没有匹配的能力",
@@ -462,7 +466,7 @@
 			"settingsRead": "读取宿主向插件开放的应用设置。",
 			"settingsWrite": "修改宿主向插件开放的应用设置，可能改变应用行为。",
 			"shellOpenExternal": "使用系统默认浏览器或应用打开插件指定的外部链接。",
-			"uiSlotNewSessionContext": "允许插件在新会话页输入框下方展示一块内容，仅当用户选中该插件的智能体、团队，或在输入框里提到它的能力时出现。",
+			"uiSlotNewSessionContext": "允许插件在新会话页输入框下方展示一块内容，仅当用户在输入框里提到它的能力时出现。",
 			"uiSlotHeaderAction": "允许插件在会话页顶栏右侧、内置按钮组左边放置自定义按钮，例如「用外部应用打开」。",
 			"uiSlotComposerAction": "允许插件在输入框模型选择器左侧放置图标按钮，放不下时收进最右侧的收纳。",
 			"conversationDraftRead": "允许插件读取你在输入框里尚未发送的内容。仅在该插件的上下文区处于展示状态、或你点了它在输入框上的按钮时提供。",
@@ -592,5 +596,37 @@
 			"submitEdit": "保存"
 		},
 		"error": "操作失败：{{error}}"
+	},
+	"swarm": {
+		"expand": "展开其余 {{count}} 个",
+		"collapse": "收起",
+		"fromPlugin": "来自 {{name}}",
+		"create": "新建",
+		"stage": {
+			"createTitle": "新建蜂巢技能",
+			"editTitle": "编辑蜂巢技能",
+			"description": "蜂巢技能是一份派工蜂的打法。只能由你在输入框里用 / 调用，模型不会自己选用。",
+			"readonlyNote": "内置技能只读，随应用升级。复制一份到你的技能目录后可以随意改。",
+			"nameLabel": "名字",
+			"nameHint": "小写字母、数字和连字符，调用时写 /名字。创建后不能改。",
+			"namePlaceholder": "my-swarm",
+			"descriptionLabel": "说明",
+			"descriptionPlaceholder": "一句话说明这套打法做什么",
+			"colorLabel": "颜色",
+			"colorOption": "颜色 {{index}}",
+			"bodyLabel": "正文（Markdown）",
+			"bodyPlaceholder": "写给蜂后的打法：怎么拆活、派几只工蜂、何时核实、怎么收尾…",
+			"save": "保存",
+			"copy": "复制为我的技能",
+			"convert": "转为普通技能",
+			"convertHint": "去掉蜂巢标记，模型可以自己选用它。",
+			"delete": "删除",
+			"deleteConfirm": "删除 /{{name}}？技能文件会被移除，无法撤销。",
+			"deleteConfirmAction": "确认删除",
+			"errors": {
+				"exists": "已经有名为 {{name}} 的技能，换个名字。",
+				"generic": "保存失败：{{error}}"
+			}
+		}
 	}
 }

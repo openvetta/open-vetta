@@ -56,14 +56,11 @@ export function segmentKey(segment: BlockSegment): string {
 }
 
 /**
- * 在列表里自成一张卡片、不并入工具组的调用：宿主给的展示物，加上已批准的计划。
+ * 在列表里自成一张卡片、不并入工具组的调用：已批准的计划。
  * 计划只是分组上独立，折叠分界不变（见 pinApprovedPlanBlocks）。
  */
-export function standaloneToolCallIdsOf(
-	blocks: readonly ContentBlock[],
-	presentationToolCallIds: ReadonlySet<string>,
-): Set<string> {
-	const ids = new Set(presentationToolCallIds);
+export function standaloneToolCallIdsOf(blocks: readonly ContentBlock[]): Set<string> {
+	const ids = new Set<string>();
 	for (const block of blocks) {
 		if (block.type === "tool_call" && isApprovedPlanBlock(block)) {
 			ids.add(block.toolCallId);

@@ -168,7 +168,6 @@ function props(
 				initialTopMostItemIndex: 0,
 			} as never,
 			tailMessageId: "message-1",
-			participantsById: new Map(),
 			participants: [],
 		},
 		sessionId: "/sessions/a.jsonl",

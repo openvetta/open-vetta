@@ -1,6 +1,28 @@
 export type SubagentTypeId = string;
 
-export type SubagentStatus = "queued" | "pending" | "running" | "completed" | "failed" | "interrupted";
+/**
+ * `standby`: between turns, holding no concurrency slot and running no model, until woken.
+ * Terminal states mean the child is retired.
+ */
+export type SubagentStatus = "queued" | "pending" | "running" | "standby" | "completed" | "failed" | "interrupted";
+
+/** Why a standby child is waiting for something it started. Absent on a standby child means it is idle. */
+export interface SubagentStandbyReason {
+	readonly kind: string;
+	readonly label: string;
+	readonly since: number;
+}
+
+/** Model-visible context committed in the same turn as the prompt that carries it. */
+export interface SubagentContextRecord {
+	readonly type: string;
+	readonly text: string;
+}
+
+export interface SubagentWakeInput {
+	readonly text: string;
+	readonly context?: readonly SubagentContextRecord[];
+}
 
 export interface SubagentUsageSnapshot {
 	readonly input: number;
@@ -32,6 +54,10 @@ export interface SubagentSnapshot {
 	readonly deliveryMode?: "terminal" | "batch";
 	/** Stable batch barrier identity when deliveryMode is batch. */
 	readonly batchId?: string;
+	/** Set only while standby: what the child still waits for. */
+	readonly standbyReason?: SubagentStandbyReason;
+	/** The child was stopped mid-turn (suspend or parent restart); cleared by the next wake. */
+	readonly unfinishedTurn?: boolean;
 }
 
 export interface SubagentSpawnRequest {
@@ -58,13 +84,19 @@ export interface SubagentTypeRegistryLike<TProfile = unknown> {
 }
 
 export interface SubagentChildEvent {
-	readonly type: "agent_start" | "agent_end";
+	/** `background_settled`: background work the child started ended and its notice is already in the child's context. */
+	readonly type: "agent_start" | "agent_end" | "background_settled";
 }
 
 export interface SubagentChildHandle {
 	readonly sessionId: string;
 	readonly sessionFile?: string;
-	prompt(text: string): Promise<void>;
+	prompt(text: string, context?: readonly SubagentContextRecord[]): Promise<void>;
+	/** Injects text into the running turn without starting a new one. */
+	steer?(text: string): Promise<void>;
+	/** Ends every process tree the child started and resolves once they have exited. */
+	stopProcesses?(): Promise<void>;
+	readWait?(): SubagentStandbyReason | undefined;
 	sendMessage(text: string): Promise<void>;
 	followUp(text: string): Promise<void>;
 	abort(): void | Promise<void>;
@@ -128,6 +160,9 @@ export interface SubagentRecoveryState {
 	readonly agents: readonly SubagentSnapshot[];
 	readonly delivered: readonly SubagentDeliveryMarker[];
 }
+
+export type SubagentTurnEndPolicy = "retire" | "standby";
+export type SubagentRecoveryPolicy = "terminal" | "standby";
 
 export interface SubagentCoordinatorOptions<TProfile = unknown> {
 	readonly factory: SubagentChildFactory<TProfile>;

@@ -28,6 +28,7 @@ import {
 	type RuntimeHostSessionBackendRouteDecision,
 	RuntimeObservationHub,
 	type RuntimeObservationPublisher,
+	type SessionConfig,
 } from "@vetta/runtime-core";
 import {
 	createDesktopHistoricalSessionFormat,
@@ -57,12 +58,15 @@ import { loadVettaCredentials } from "@vetta/runtime-node/mcp";
 import { setSandboxSessionReadRootResolver } from "@vetta/runtime-node/sandbox";
 import { getModePrompt } from "../agent-modes/index.js";
 import { createDesktopAgentObservability } from "../agent-observability/composition.js";
+import { monitorSwarmWorkerSession } from "../app-monitor/app-monitor-service.js";
+import { getBrowserAutomationService } from "../browser-automation/index.js";
 import {
 	DEFAULT_CONVERSATION_CWD,
 	DEFAULT_IM_CONVERSATION_SESSION_DIR,
 	readDesktopConfig,
 } from "../config/desktop-config-store.js";
 import { resolveDesktopRuntimeSessionRoots } from "../conversations/session-catalog-roots.js";
+import { resolveSessionDefaultExecutionMode } from "../conversations/session-default-execution-mode.js";
 import { resolveSessionListCwd } from "../conversations/session-paths.js";
 import { mainT } from "../i18n/index.js";
 import { getKnowledgeRoot } from "../knowledge/knowledge-layout.js";
@@ -76,6 +80,10 @@ import { getDesktopCodingAgentPluginRuntimeSource } from "../plugins/plugin-runt
 import { getDesktopRuntimeConfigurationService } from "../runtime-configuration/runtime-configuration-composition.js";
 import { getSiblingProjectsService } from "../spaces/sibling-projects-instance.js";
 import { getSshConnection } from "../ssh/ssh-runtime.js";
+import { createDesktopSwarmHostPort } from "../swarm/desktop-swarm-host-port.js";
+import { getDesktopSwarmActivity } from "../swarm/swarm-activity.js";
+import { getDesktopWorkingCopies } from "../working-copies/desktop-working-copies.js";
+import { createSubagentWorkspacePort } from "../working-copies/subagent-workspace-port.js";
 import { resolveCodemodeSandboxAssets } from "./codemode-assets.js";
 import { createCodingAgentObservationLogPort } from "./coding-agent-observation-log-port.js";
 import { createDesktopRuntimeHost } from "./desktop-runtime-host.js";
@@ -149,7 +157,8 @@ export function createDesktopRuntimeComposition(): DesktopRuntimeComposition {
 	const providerObservationRuntime = getDesktopProviderObservationRuntime();
 	const runtimeConfiguration = getDesktopRuntimeConfigurationService();
 	const modelStream = createLoopbackSessionAffinityStream(providerObservationRuntime?.streamFn);
-	const getDefaultExecutionMode = async () => (await readDesktopConfig()).defaultExecutionMode;
+	const getDefaultExecutionMode = async (config: SessionConfig) =>
+		resolveSessionDefaultExecutionMode(await readDesktopConfig(), config.sessionPath);
 	const sessionExtensionFunctions = createDesktopCodingAgentFunctionSource();
 	const historicalFormat = createDesktopHistoricalSessionFormat();
 	const defaultResultArtifacts = createDesktopResultArtifactRuntime(getAgentDir());
@@ -225,6 +234,14 @@ export function createDesktopRuntimeComposition(): DesktopRuntimeComposition {
 						: sessionAssistance?.title;
 				},
 				createPromptRuntimeSources: createDesktopPromptRuntimeSources,
+				// Subagent types that declare isolation get a working copy (ADR-0181).
+				subagentWorkspacePort: createSubagentWorkspacePort(getDesktopWorkingCopies()),
+				swarmHost: createDesktopSwarmHostPort({
+					workingCopies: getDesktopWorkingCopies(),
+					reportWorkerSession: monitorSwarmWorkerSession,
+					reportActivity: (activity) => getDesktopSwarmActivity().report(activity),
+					browserProfileLeases: () => getBrowserAutomationService().profileLeases,
+				}),
 				createPluginRuntime: () => getDesktopCodingAgentPluginRuntimeSource(),
 				// 工作模式注册表归 desktop 所有（ADR-0071 修订）：coding-agent 只保留 core.mode
 				// 槽位，正文由这里按会话固化的 agentMode 解析注入。

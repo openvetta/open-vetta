@@ -29,6 +29,8 @@ interface NewSessionSendOptions {
 		cwd: string,
 		onProgress?: (label: string | null) => void,
 	) => Promise<string | null | undefined>;
+	/** 建出的会话不带蜂群：模型也不能自己开。 */
+	readonly withoutSwarm?: boolean;
 	readonly openSession: (
 		cwd: string,
 		sessionPath?: string,
@@ -36,11 +38,6 @@ interface NewSessionSendOptions {
 		options?: OpenSessionOptions,
 	) => Promise<void>;
 	readonly sendMessage: (overrideText?: string, options?: SendMessageOptions) => Promise<unknown>;
-	/**
-	 * 选中单个智能体时带上它的身份。只传身份不传能力：主进程按身份查表裁剪
-	 * 技能 / MCP / 插件白名单，渲染层不经手任何能力字段。
-	 */
-	readonly agentProfileId?: string;
 }
 
 export function useNewSessionSend(options: NewSessionSendOptions): {
@@ -56,9 +53,9 @@ export function useNewSessionSend(options: NewSessionSendOptions): {
 		executionMode,
 		prepareCwd,
 		prepareWorktree,
+		withoutSwarm,
 		openSession,
 		sendMessage,
-		agentProfileId,
 	} = options;
 
 	const send = useCallback(
@@ -89,10 +86,10 @@ export function useNewSessionSend(options: NewSessionSendOptions): {
 				try {
 					await openSession(targetCwd, undefined, executionMode, {
 						interactionId,
-						...(agentProfileId ? { agentProfileId } : {}),
 						...(prepareWorktree
 							? { prepareWorktree: (onProgress) => prepareWorktree(targetCwd, onProgress) }
 							: {}),
+						...(withoutSwarm ? { withoutSwarm } : {}),
 						newSessionDraftKey: draftKey,
 						newConversationSpace: targetCwd === defaultConversationCwd ? spaceId : undefined,
 						navigateBeforeCreate: true,
@@ -128,7 +125,6 @@ export function useNewSessionSend(options: NewSessionSendOptions): {
 			}
 		},
 		[
-			agentProfileId,
 			cwd,
 			defaultConversationCwd,
 			draftKey,
@@ -136,6 +132,7 @@ export function useNewSessionSend(options: NewSessionSendOptions): {
 			executionMode,
 			prepareCwd,
 			prepareWorktree,
+			withoutSwarm,
 			openSession,
 			sendMessage,
 		],
@@ -155,8 +152,8 @@ export function useNewSessionSend(options: NewSessionSendOptions): {
 				await openSession(targetCwd, undefined, executionMode, {
 					interactionId,
 					...(modelKey ? { initialGoalModelKey: modelKey } : {}),
-					...(agentProfileId ? { agentProfileId } : {}),
 					...(prepareWorktree ? { prepareWorktree: (onProgress) => prepareWorktree(targetCwd, onProgress) } : {}),
+					...(withoutSwarm ? { withoutSwarm } : {}),
 					newSessionDraftKey: draftKey,
 					newConversationSpace: targetCwd === defaultConversationCwd ? spaceId : undefined,
 					navigateBeforeCreate: true,
@@ -175,7 +172,6 @@ export function useNewSessionSend(options: NewSessionSendOptions): {
 			}
 		},
 		[
-			agentProfileId,
 			cwd,
 			defaultConversationCwd,
 			draftKey,
@@ -184,6 +180,7 @@ export function useNewSessionSend(options: NewSessionSendOptions): {
 			openSession,
 			prepareCwd,
 			prepareWorktree,
+			withoutSwarm,
 		],
 	);
 

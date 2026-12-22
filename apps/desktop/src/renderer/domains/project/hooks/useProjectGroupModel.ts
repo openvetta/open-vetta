@@ -1,12 +1,11 @@
-import { notifyTeamSessionsChanged } from "@shared/agent-teams/team-session-events";
 import { pathBasename } from "@shared/lib/utils";
 import type { Project, ProjectType } from "@shared/store/atoms";
 import {
 	automationSessionLinksAtom,
+	busySessionPathsAtom,
 	pinnedSessionPathsAtom,
 	projectContextMenuAtom,
 	renamingSessionPathAtom,
-	runningSessionPathsAtom,
 	scheduledSessionPathsAtom,
 	sessionContextMenuAtom,
 	sessionDisplayLabel,
@@ -53,14 +52,12 @@ export interface ProjectGroupSessionView extends AutomationGroupRowFields {
 	scheduled: boolean;
 	pinned: boolean;
 	iconClassName?: string;
-	trailingAvatarUrls?: readonly string[];
 	titleExtra?: string;
 	session: SidebarConversationInfo;
 }
 
 interface UseProjectGroupModelArgs {
 	activeSessionPath: string;
-	activeTeamSessionId: string;
 	isActive?: boolean;
 	isExpanded: boolean;
 	onCollapse: (cwd: string) => void;
@@ -75,7 +72,6 @@ interface UseProjectGroupModelArgs {
 
 export function useProjectGroupModel({
 	activeSessionPath,
-	activeTeamSessionId,
 	isActive = false,
 	isExpanded,
 	onCollapse,
@@ -87,7 +83,7 @@ export function useProjectGroupModel({
 	project,
 	sessions,
 }: UseProjectGroupModelArgs) {
-	const { t, i18n } = useTranslation("project");
+	const { t } = useTranslation("project");
 	const setContextMenu = useSetAtom(sessionContextMenuAtom);
 	const setProjectContextMenu = useSetAtom(projectContextMenuAtom);
 	const renamingSessionPath = useAtomValue(renamingSessionPathAtom);
@@ -95,7 +91,7 @@ export function useProjectGroupModel({
 	const viewCacheRef = useRef(new Map<string, ProjectGroupSessionView>());
 	const [showAllSessions, setShowAllSessions] = useState(false);
 	const revealedActiveSessionRef = useRef<string | null>(null);
-	const runningSessionPaths = useAtomValue(runningSessionPathsAtom);
+	const runningSessionPaths = useAtomValue(busySessionPathsAtom);
 	const pendingInteractionPaths = useAtomValue(pendingInteractionPathsAtom);
 	const pinnedSessionPaths = useAtomValue(pinnedSessionPathsAtom);
 	const scheduledSessionPaths = useAtomValue(scheduledSessionPathsAtom);
@@ -137,11 +133,7 @@ export function useProjectGroupModel({
 		if (!isExpanded) setShowAllSessions(false);
 	}, [isExpanded]);
 
-	const activeConversationKey = activeTeamSessionId
-		? `agent-team:${activeTeamSessionId}`
-		: activeSessionPath
-			? `conversation:${activeSessionPath}`
-			: "";
+	const activeConversationKey = activeSessionPath ? `conversation:${activeSessionPath}` : "";
 	// 换了排序方式，正在看的会话位置随之改变，需要按新顺序再判断一次是否要展开；
 	// 同一排序下的普通刷新（运行状态变化等）不再重复展开，尊重用户手动收起。
 	const revealDecisionKey = activeConversationKey ? `${sessionOrder.sort}|${activeConversationKey}` : "";
@@ -152,9 +144,7 @@ export function useProjectGroupModel({
 		}
 		if (revealedActiveSessionRef.current === revealDecisionKey) return;
 		// 正在看的会话藏在会话组里时展开该组，并以组的位置判断是否要「显示更多」。
-		const groupTaskId = activeTeamSessionId
-			? undefined
-			: automationGroupContaining(collapsed.groupsByHeadPath, activeSessionPath);
+		const groupTaskId = automationGroupContaining(collapsed.groupsByHeadPath, activeSessionPath);
 		const groupHeadPath = groupTaskId
 			? [...collapsed.groupsByHeadPath].find(([, group]) => group.taskId === groupTaskId)?.[0]
 			: undefined;
@@ -176,7 +166,6 @@ export function useProjectGroupModel({
 		activeConversationKey,
 		revealDecisionKey,
 		activeSessionPath,
-		activeTeamSessionId,
 		collapsed,
 		ordering.all,
 		pinnedSessionPaths,
@@ -188,35 +177,28 @@ export function useProjectGroupModel({
 	const projectBadge = getProjectBadge(project, projectType, t);
 	const isRemoteProject = isSshProjectUri(project.cwd);
 
-	// t 在 changeLanguage 后可能保持同一引用；读 i18n.language 强制语言切换时重算未命名团队会话文案。
 	const sessionViews: ProjectGroupSessionView[] = useMemo(() => {
-		void i18n.language;
 		const toView = (session: SidebarConversationInfo): ProjectGroupSessionView => {
 			const identity = sidebarConversationIdentity(session, {
-				conversationLabel: session.kind === "conversation" ? sessionDisplayLabel(session) : undefined,
-				untitledTeamLabel: t("sidebar.session.untitledTeam"),
+				conversationLabel: sessionDisplayLabel(session),
 			});
-			const isSessionActive = isSidebarConversationActive(session, activeSessionPath, activeTeamSessionId);
+			const isSessionActive = isSidebarConversationActive(session, activeSessionPath);
 			const isRunning = runningSessionPaths.has(session.path);
 			const isWaiting = pendingInteractionPaths.has(session.path);
 			const isSchedule =
-				identity.mutable &&
-				(scheduledSessionPaths.has(session.path) ||
-					scheduledBasenames.has(session.path.slice(session.path.lastIndexOf("/") + 1)));
+				scheduledSessionPaths.has(session.path) ||
+				scheduledBasenames.has(session.path.slice(session.path.lastIndexOf("/") + 1));
 			return {
 				key: identity.key,
 				path: session.path,
 				label: identity.label,
 				active: isSessionActive,
 				pinned: pinnedSessionPaths.has(session.path),
-				renaming: identity.mutable && renamingSessionPath === session.path,
+				renaming: renamingSessionPath === session.path,
 				running: isRunning,
 				waiting: isWaiting,
 				scheduled: isSchedule,
-				iconClassName:
-					identity.iconClassName ?? (isWorktreeSession(session, project.cwd) ? WORKTREE_SESSION_ICON : undefined),
-				trailingAvatarUrls: identity.trailingAvatarUrls,
-				titleExtra: identity.titleExtra,
+				iconClassName: isWorktreeSession(session, project.cwd) ? WORKTREE_SESSION_ICON : undefined,
 				session,
 			};
 		};
@@ -230,17 +212,14 @@ export function useProjectGroupModel({
 		return reuseUnchangedSessionViews(viewCacheRef.current, next);
 	}, [
 		activeSessionPath,
-		activeTeamSessionId,
 		collapsed.groupsByHeadPath,
 		expandedTaskIds,
-		i18n.language,
 		renamingSessionPath,
 		runningSessionPaths,
 		pendingInteractionPaths,
 		pinnedSessionPaths,
 		scheduledBasenames,
 		scheduledSessionPaths,
-		t,
 		ordering.visible,
 		project.cwd,
 	]);
@@ -274,15 +253,7 @@ export function useProjectGroupModel({
 	const renameDone = useCallback(() => setRenamingSessionPath(null), [setRenamingSessionPath]);
 	const renameSessionByPath = useCallback(
 		(session: SidebarConversationInfo, name: string) => {
-			if (session.kind === "conversation") {
-				onRenameSession(projectCwd, session.path, name);
-				return;
-			}
-			void window.vetta.agentTeams
-				.renameSession({ id: session.teamSessionId, coordinationSessionPath: session.path }, name)
-				.then(() => {
-					notifyTeamSessionsChanged(session.teamId);
-				});
+			onRenameSession(projectCwd, session.path, name);
 		},
 		[onRenameSession, projectCwd],
 	);

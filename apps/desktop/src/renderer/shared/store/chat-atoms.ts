@@ -12,6 +12,7 @@ import type { InputSegment } from "@shared/lib/input-tokens";
 import type { ContextCompactionEligibility, ContextCompositionReport } from "@vetta/runtime-core";
 import { atom } from "jotai";
 import { selectAtom } from "jotai/utils";
+import { DESKTOP_DEFAULT_EXECUTION_MODE } from "@/shared/execution-mode-defaults";
 import type { BrowserCapture } from "../../../shared/browser-capture";
 import type { LastActiveSession } from "./last-active-session-storage";
 import { LAST_ACTIVE_SESSION_STORAGE_KEY, readLastActiveSession } from "./last-active-session-storage";
@@ -19,41 +20,12 @@ import { SELECTED_MODEL_STORAGE_KEY } from "./new-chat-model";
 import type { RegisteredPromptAttachment } from "./plugin-atoms";
 import { runningSessionPathsAtom } from "./running-sessions-atoms";
 
-export type TeamMemberSummaryEventViewModel = {
-	readonly kind: "team-member-summary";
-	readonly requestId: string;
-	readonly memberId: string;
-	readonly memberName: string;
-	readonly memberAvatar?: string;
-	readonly memberBlueprintId?: string;
-	readonly state: "pending" | "streaming" | "completed" | "failed" | "waiting" | "cancelled";
-	readonly currentKind?: "thinking" | "tool" | "text" | "status";
-	readonly current?: string;
-	readonly recent: readonly string[];
-	readonly result?: string;
-	readonly durationSeconds?: number;
-	readonly timestamp: number;
-};
+export type ChatTimelineEventViewModel = { readonly kind: "compaction"; readonly summary: string };
 
-export type ChatTimelineEventViewModel =
-	| { readonly kind: "compaction"; readonly summary: string }
-	| { readonly kind: "delegation"; readonly label: string; readonly requestId: string; readonly timestamp: number }
-	| TeamMemberSummaryEventViewModel;
-
-/** Display-only content kept beside a specific tool row and rendered independently while the process is expanded. */
-export interface ChatToolCallPresentationViewModel {
-	readonly toolCallId: string;
-	readonly activities: readonly TeamMemberSummaryEventViewModel[];
-}
-
-export type ChatAgentMessageViewModel = ConversationAgentMessageViewModel & {
-	readonly toolCallPresentations?: readonly ChatToolCallPresentationViewModel[];
-};
+export type ChatAgentMessageViewModel = ConversationAgentMessageViewModel;
 
 type BaseChatConversationItem = ConversationTimelineItemViewModel<ChatTimelineEventViewModel>;
-export type ChatConversationItem =
-	| Exclude<BaseChatConversationItem, ConversationAgentMessageViewModel>
-	| ChatAgentMessageViewModel;
+export type ChatConversationItem = BaseChatConversationItem;
 
 export type {
 	AskUserQuestionResolution,
@@ -97,11 +69,6 @@ export interface ActiveSession {
 	parentSessionPath?: string;
 	/** User entry id in the parent session this fork was created from. */
 	parentEntryId?: string;
-	/**
-	 * 本会话绑定的 Agent Profile id，由主进程在创建/恢复时解析后回传。
-	 * 仅用于展示（回合头像与昵称）；能力裁剪始终发生在主进程。
-	 */
-	agentProfileId?: string;
 }
 
 /**
@@ -329,10 +296,28 @@ export const isConversationBusyAtom = atom<boolean>(
 	(get) => get(isStreamingAtom) || get(pendingSessionSendAtom) !== null,
 );
 function getStoredExecutionMode(): SessionExecutionMode {
-	return localStorage.getItem("vetta-session-execution-mode") === "sandbox" ? "sandbox" : "full-access";
+	return localStorage.getItem("vetta-session-execution-mode") === "full-access"
+		? "full-access"
+		: DESKTOP_DEFAULT_EXECUTION_MODE;
 }
 
+/** 当前会话（或正在新建的会话）的实际执行模式。设置里的默认值见 defaultExecutionModeAtom。 */
 export const sessionExecutionModeAtom = atom<SessionExecutionMode>(getStoredExecutionMode());
+
+const defaultExecutionModeValueAtom = atom<SessionExecutionMode>(getStoredExecutionMode());
+
+/**
+ * 新会话的默认执行模式，真源是主进程的 desktop-config。
+ * 有会话打开时只改默认值：那个会话的模式没有变，它的显示也不能变。
+ */
+export const defaultExecutionModeAtom = atom(
+	(get) => get(defaultExecutionModeValueAtom),
+	(get, set, mode: SessionExecutionMode) => {
+		set(defaultExecutionModeValueAtom, mode);
+		localStorage.setItem("vetta-session-execution-mode", mode);
+		if (get(activeSessionAtom) === null) set(sessionExecutionModeAtom, mode);
+	},
+);
 
 /**
  * 新会话的默认工作模式（agent_mode 轴）。真源在主进程 desktop-config 的
@@ -535,12 +520,6 @@ export interface OpenSessionOptions {
 	/** Lets a staged new-session send restore its input snapshot if creation fails. */
 	onCreateError?: (error: unknown) => void;
 	/**
-	 * 新建会话时绑定的 Agent Profile 身份。刻意只传身份、不传任何能力字段：
-	 * 人格与技能 / MCP / 插件白名单一律由主进程按身份查表折算，渲染层无从自述能力。
-	 * 打开既有会话不必传，主进程从会话目录旁挂的绑定记录读回。
-	 */
-	agentProfileId?: string;
-	/**
 	 * 启动恢复 / 切空间恢复旧会话时，会话文件已不在是正常的失效状态：静默退回，
 	 * 不弹「对话没能打开」。其它失败仍照常提示。
 	 */
@@ -549,6 +528,8 @@ export interface OpenSessionOptions {
 	 * 新会话在这个 worktree 里运行（ADR-0172）；会话仍归 `cwd` 这个项目。打开既有会话不必传。
 	 */
 	worktreePath?: string;
+	/** 新会话建出来就不带蜂群。打开既有会话时忽略。 */
+	withoutSwarm?: boolean;
 	/**
 	 * 在导航到会话页并完成首帧绘制后执行的 worktree 创建与初始化（UI 优先，见 docs/ui-first-async-work.md）。
 	 * 返回 worktree 路径、undefined（在项目目录运行）或 null（放弃/失败，退回新会话页并恢复草稿）。

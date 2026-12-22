@@ -45,6 +45,7 @@ vi.mock("../window-manager.js", () => ({
 	getMainWindow: () => ({ isFocused: mocks.isFocused }),
 	iconPath: { win32: "icon", darwin: "icon", linux: "icon" },
 	showMainWindow: vi.fn(),
+	waitForMainWindowRendererReady: async () => {},
 }));
 
 const service = await import("./notification-service.js");
@@ -185,7 +186,7 @@ describe("Dock attention badge", () => {
 	});
 
 	it("ignores remote-control notifications and forgets deleted sessions", async () => {
-		await svc.notify({ type: "remote-device-connected", deviceName: "Phone" });
+		await svc.notify({ type: "remote-pairing-request", deviceName: "Phone", code: "123456" });
 		expect(mocks.dock.label).toBe("");
 
 		await complete("project/a.jsonl");

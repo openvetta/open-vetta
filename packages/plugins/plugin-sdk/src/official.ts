@@ -142,6 +142,38 @@ export interface PluginOfficialSkillInfo {
 	description: string;
 	source: string;
 	type: "skill";
+	/** 蜂巢技能标记：只能由用户用 `/` 显式调用；color 是工蜂色板序号 0～15。 */
+	swarm?: { color: number };
+}
+
+/** 蜂巢技能的完整内容（docs/swarm/swarm-skills.md）。 */
+export interface PluginOfficialSwarmSkill {
+	name: string;
+	displayName?: string;
+	description: string;
+	/** 工蜂色板序号 0～15。 */
+	color: number;
+	/** SKILL.md 正文（不含 frontmatter）。 */
+	body: string;
+	/** 完整 SKILL.md。 */
+	content: string;
+	/** 内置技能只读。 */
+	builtin: boolean;
+}
+
+export interface PluginOfficialSwarmSkillDraft {
+	name: string;
+	description: string;
+	/** 缺省按技能名稳定取色。 */
+	color?: number;
+	body: string;
+}
+
+export interface PluginOfficialSwarmSkillPatch {
+	name: string;
+	description?: string;
+	color?: number;
+	body?: string;
 }
 
 export type PluginOfficialInstalledSkill = {
@@ -585,6 +617,17 @@ export interface PluginOfficialApi {
 			type: "skill",
 			slug: string,
 		): Promise<{ name: string; type: "skill"; version: string; updated: boolean }>;
+		/** 读取蜂巢技能（用户目录或内置）；不存在或不是蜂巢技能时为 null。 */
+		readSwarm(name: string): Promise<PluginOfficialSwarmSkill | null>;
+		/**
+		 * 在用户技能目录新建蜂巢技能。宿主强制写入 `disable-model-invocation: true` 与合法颜色；
+		 * 同名技能已存在时失败，不覆盖。
+		 */
+		createSwarm(input: PluginOfficialSwarmSkillDraft): Promise<PluginOfficialSwarmSkill>;
+		/** 修改用户的蜂巢技能，只改给出的字段；内置技能只读。 */
+		updateSwarm(input: PluginOfficialSwarmSkillPatch): Promise<PluginOfficialSwarmSkill>;
+		/** 删除用户的蜂巢技能；内置技能只读。 */
+		deleteSwarm(name: string): Promise<{ name: string; description: string }>;
 	};
 	shortcuts: {
 		listAvailableActions(): Array<{ id: string; defaultShortcut: string }>;

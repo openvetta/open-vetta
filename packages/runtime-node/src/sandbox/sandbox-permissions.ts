@@ -6,6 +6,7 @@ import { dirname, isAbsolute, join, relative, resolve as resolvePath } from "nod
 import { getVettaConfigDirName } from "@vetta/action-rpc";
 import type { RuntimeSandboxGrantStore } from "@vetta/runtime-core";
 import type {
+	SandboxPathPermissionRequest,
 	SandboxPermissionCapability,
 	SandboxPermissionRequest,
 	SandboxSessionGrantEntry,
@@ -30,7 +31,32 @@ function normalizeRoot(root: string): string {
 }
 
 function buildEntryKey(toolName: string, capability: SandboxPermissionCapability, grantRoot: string): string {
-	return `${toolName}::${capability}::${normalizeRoot(grantRoot)}`;
+	return `${toolName}::${capability}::${grantRoot}`;
+}
+
+/** 本会话授权覆盖的范围；undefined 表示这条请求不能缓存到会话。 */
+function sessionGrantScope(request: SandboxPermissionRequest): string | undefined {
+	switch (request.capability) {
+		case "file.read":
+		case "file.write":
+			return normalizeRoot(request.grantRoot ?? request.resolvedTarget);
+		case "network":
+			return "";
+		case "unsandboxed":
+			return request.program;
+	}
+}
+
+function sessionGrantCovers(
+	capability: SandboxPermissionCapability,
+	requestScope: string,
+	grantScope: string,
+): boolean {
+	if (capability === "file.read" || capability === "file.write") {
+		// 缓存的根目录覆盖其下的目标；也认完全相同的路径（缓存时取了文件所在目录，之后请求的正是那个目录）。
+		return isPathInsideRoot(requestScope, grantScope) || grantScope === requestScope;
+	}
+	return grantScope === requestScope;
 }
 
 export function findSessionGrant(
@@ -40,22 +66,21 @@ export function findSessionGrant(
 	if (!sessionId) return undefined;
 	const entries = sessionGrantStore.get(sessionId);
 	if (!entries || entries.length === 0) return undefined;
-	const targetRoot = request.grantRoot ? normalizeRoot(request.grantRoot) : normalizeRoot(request.resolvedTarget);
-	for (const entry of entries) {
-		if (entry.toolName !== request.toolName) continue;
-		if (entry.capability !== request.capability) continue;
-		// Cached grant covers the request when target falls inside the cached root.
-		if (isPathInsideRoot(targetRoot, entry.grantRoot)) return entry;
-		// Tool-side computed grantRoot may be a parent of cached root — e.g. when
-		// the original cache entry was a file's dirname and the new request is
-		// already that exact file. Honor exact-equality too.
-		if (entry.grantRoot === targetRoot) return entry;
-	}
-	return undefined;
+	const requestScope = sessionGrantScope(request);
+	if (requestScope === undefined) return undefined;
+	return entries.find(
+		(entry) =>
+			entry.toolName === request.toolName &&
+			entry.capability === request.capability &&
+			sessionGrantCovers(request.capability, requestScope, entry.grantRoot),
+	);
 }
 
 export function addSessionGrant(sessionId: string, request: SandboxPermissionRequest): SandboxSessionGrantEntry {
-	const grantRoot = normalizeRoot(request.grantRoot ?? request.resolvedTarget);
+	const grantRoot = sessionGrantScope(request);
+	if (grantRoot === undefined) {
+		throw new Error(`Sandbox ${request.capability} request for "${request.toolName}" cannot be granted per session.`);
+	}
 	const key = buildEntryKey(request.toolName, request.capability, grantRoot);
 	const entries = sessionGrantStore.get(sessionId) ?? [];
 	for (const existing of entries) {
@@ -69,7 +94,7 @@ export function addSessionGrant(sessionId: string, request: SandboxPermissionReq
 		toolName: request.toolName,
 		capability: request.capability,
 		grantRoot,
-		firstTarget: request.target,
+		firstTarget: "target" in request ? request.target : request.command,
 		createdAt: Date.now(),
 	};
 	entries.push(entry);
@@ -419,7 +444,7 @@ function collectCommandWriteTargets(segment: string): string[] {
 	return [];
 }
 
-export function collectShellWritePermissionRequests(command: string, cwd: string): SandboxPermissionRequest[] {
+export function collectShellWritePermissionRequests(command: string, cwd: string): SandboxPathPermissionRequest[] {
 	const redirectPaths = collectRegexPathMatches(
 		command,
 		/(?:^|[\s;&|])(?:\d?>|\d?>>|&>|>|>>)\s*(?:"([^"]+)"|'([^']+)'|([^\s;&|]+))/g,
@@ -468,4 +493,53 @@ export function getSandboxShellGrant(cwd: string): SandboxShellGrant | undefined
 	const context = shellGrantStorage.getStore();
 	if (!context || context.cwd !== resolvePath(cwd)) return undefined;
 	return context.grant;
+}
+
+/**
+ * 这些程序的职责就是去运行另一条命令，程序名说明不了实际执行的是什么：
+ * 允许「本会话不经沙箱运行 bash」等于放开所有命令，所以它们只能逐次允许。
+ */
+const COMMAND_LAUNCHERS = new Set([
+	"sh",
+	"bash",
+	"zsh",
+	"dash",
+	"ksh",
+	"fish",
+	"env",
+	"sudo",
+	"doas",
+	"su",
+	"xargs",
+	"eval",
+	"exec",
+	"command",
+	"builtin",
+	"nohup",
+	"time",
+	"nice",
+	"timeout",
+	"watch",
+	"cmd",
+	"cmd.exe",
+	"powershell",
+	"powershell.exe",
+	"pwsh",
+	"pwsh.exe",
+]);
+
+/**
+ * 不经沙箱运行的会话级授权按程序认：命令必须是单个简单命令，返回其中写的程序（原样，
+ * `claude` 与 `./claude` 是两个程序）。管道、多条命令、命令替换、前置环境变量或启动器
+ * 都返回 undefined——这些情况下程序名不能代表实际执行的内容。
+ */
+export function resolveSandboxCommandProgram(command: string): string | undefined {
+	if (/`|\$\(|<\(|>\(/.test(command)) return undefined;
+	// `2>&1`、`&>` 里的 & 是重定向，不是命令分隔符。
+	const segmentable = command.replace(/\d*>&(?:\d+|-)/g, " ").replace(/&>>?/g, ">");
+	const segments = splitShellSegments(segmentable);
+	if (segments.length !== 1) return undefined;
+	const [program] = tokenizeShellSegment(segments[0] ?? "");
+	if (!program || /^[A-Za-z_][A-Za-z0-9_]*=/.test(program)) return undefined;
+	return COMMAND_LAUNCHERS.has(basenameOfBinary(program).toLowerCase()) ? undefined : program;
 }

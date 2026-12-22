@@ -7,8 +7,8 @@ import { fileTabDefinition } from "./file-tab";
 import { knowledgeHistoryTabDefinition } from "./knowledge-history-tab";
 import { planTabDefinition } from "./plan-tab";
 import { portsTabDefinition } from "./ports-tab";
+import { swarmTabDefinition } from "./swarm-tab";
 import { todoTabDefinition } from "./todo-tab";
-import { workflowTabDefinition } from "./workflow-tab";
 
 /**
  * 内置活动面板 tab 注册表（顺序 = 默认自然序的次要键；主序看 definition.order）。
@@ -22,7 +22,7 @@ export const BUILTIN_ACTIVITY_TABS: readonly ActivityTabDefinition[] = [
 	todoTabDefinition,
 	portsTabDefinition,
 	backgroundTasksTabDefinition,
-	workflowTabDefinition,
+	swarmTabDefinition,
 	debugTabDefinition,
 	knowledgeHistoryTabDefinition,
 ];

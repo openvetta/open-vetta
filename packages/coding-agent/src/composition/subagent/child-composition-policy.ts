@@ -1,5 +1,6 @@
-import { RetryableCleanup, RuntimeHost } from "@vetta/runtime-core";
+import { DEFAULT_SESSION_EXECUTION_MODE, RetryableCleanup, RuntimeHost } from "@vetta/runtime-core";
 import type { McpRuntimeToolView } from "@vetta/runtime-mcp";
+import { routeSubagentSandboxAuthorization } from "../../execution/sandbox/authorization-routing.js";
 import type { CodingAgentPromptResourceSource } from "../../runtime-contracts/index.js";
 import type {
 	CodingAgentRuntimeComposition,
@@ -31,11 +32,11 @@ export function createCodingAgentChildCompositionFactory(
 			createChildCompositionOptions(options.parentOptions, request),
 			request.inheritedMcpView,
 		);
+		// 执行模式由每个子会话的选项显式继承自父会话；Host 默认值只是兜底，取沙箱。
 		const runtimeHost = new RuntimeHost({
 			sessionBackend: childComposition.runtimeHostBackend,
 			observationPublisher: childComposition.observations.publisher(),
-			// 子 Composition 迁移前继承父级直连工具模式；沙箱策略仍由显式 Session 配置覆盖。
-			getDefaultExecutionMode: () => "full-access",
+			getDefaultExecutionMode: () => DEFAULT_SESSION_EXECUTION_MODE,
 		});
 		const createSession = async (
 			childOptions: Parameters<CodingAgentSubagentChildComposition["createSession"]>[0],
@@ -60,6 +61,10 @@ export function createCodingAgentChildCompositionFactory(
 			resumeSession: (childOptions) => createSession(childOptions, true),
 			appendSessionContext: (sessionId, records) => childComposition.appendSessionContext(sessionId, records),
 			deliverSessionContext: (sessionId, records) => childComposition.deliverSessionContext(sessionId, records),
+			steerSession: async (sessionId, text) =>
+				(await runtimeHost.queuePromptIfRunning(sessionId, { text, streamingBehavior: "steer" })).status ===
+				"queued",
+			stopSessionProcesses: (sessionId) => childComposition.stopSessionBackgroundCommands(sessionId),
 			dispose: () => disposeChildComposition(runtimeHost, childComposition),
 		};
 	};
@@ -100,6 +105,9 @@ function createChildCompositionOptions(
 		: undefined;
 	return {
 		...inheritedOptions,
+		sessionExtensionFunctions: parent.sessionExtensionFunctions
+			? routeSubagentSandboxAuthorization(parent.sessionExtensionFunctions, request.sandboxAuthorizationRoute)
+			: undefined,
 		promptResourceSource,
 		createPromptRuntimeSources,
 		conversationDir: request.conversationDir,

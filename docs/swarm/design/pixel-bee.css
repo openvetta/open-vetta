@@ -1,0 +1,44 @@
+/* Swarm 蜜蜂动画参考实现。
+ * 原则：像素画天然是低帧率，所有动画用 steps()，只在帧切换时重绘（扇翅约 9 次/秒）；
+ * 只改 opacity / transform；离屏或面板隐藏时由外层加 .swarm-motion-paused 暂停；
+ * 系统「减少动态效果」时全部静止。 */
+.pixel-bee { position: relative; display: inline-block; flex: none; }
+.pixel-bee__sprite { display: block; width: 100%; height: 100%; }
+.pixel-bee__rim { fill: var(--bee-rim, transparent); }
+:root.dark .pixel-bee, [data-theme="dark"] .pixel-bee { --bee-rim: rgb(255 255 255 / 0.2); }
+
+/* 默认 A 帧（翅膀上扬，即设计稿原样） */
+.pixel-bee__wing-down { opacity: 0; }
+
+/* 工作中：扇翅 + 上下浮动；协调者慢一半 */
+.pixel-bee--working .pixel-bee__sprite { animation: pixel-bee-bob 0.44s steps(1, end) infinite; }
+.pixel-bee--working .pixel-bee__wing-up { animation: pixel-bee-frame-a 0.22s steps(1, end) infinite; }
+.pixel-bee--working .pixel-bee__wing-down { animation: pixel-bee-frame-b 0.22s steps(1, end) infinite; }
+.pixel-bee--queen.pixel-bee--working .pixel-bee__sprite { animation-duration: 0.72s; }
+.pixel-bee--queen.pixel-bee--working .pixel-bee__wing-up,
+.pixel-bee--queen.pixel-bee--working .pixel-bee__wing-down { animation-duration: 0.36s; }
+
+/* 空闲、暂停：收翅（B 帧）静止 */
+.pixel-bee--idle .pixel-bee__wing-up, .pixel-bee--paused .pixel-bee__wing-up { opacity: 0; }
+.pixel-bee--idle .pixel-bee__wing-down, .pixel-bee--paused .pixel-bee__wing-down { opacity: 1; }
+
+.pixel-bee--queued { opacity: 0.38; }
+.pixel-bee--retired { opacity: 0.55; }
+
+/* 角标：右上角，6 个像素单位 */
+.pixel-bee__badge { position: absolute; width: calc(var(--bee-unit) * 6); height: calc(var(--bee-unit) * 6); right: calc(var(--bee-unit) * -1); top: calc(var(--bee-unit) * -1); }
+.pixel-bee__badge-bg { fill: var(--color-background, #fff); }
+.pixel-bee__badge--waiting g { fill: currentColor; }
+.pixel-bee__badge--waiting .pixel-bee__frame-a { animation: pixel-bee-frame-a 1.2s steps(1, end) infinite; }
+.pixel-bee__badge--waiting .pixel-bee__frame-b { opacity: 0; animation: pixel-bee-frame-b 1.2s steps(1, end) infinite; }
+.pixel-bee__badge--blocked g { fill: var(--color-destructive, #ef4444); }
+.pixel-bee__badge--blocked { animation: pixel-bee-blink 1s steps(1, end) infinite; }
+.pixel-bee__badge--idle g, .pixel-bee__badge--paused g { fill: var(--color-muted-foreground, #8b91a0); }
+
+@keyframes pixel-bee-frame-a { 0% { opacity: 1; } 50% { opacity: 0; } }
+@keyframes pixel-bee-frame-b { 0% { opacity: 0; } 50% { opacity: 1; } }
+@keyframes pixel-bee-bob { 0% { transform: translateY(0); } 50% { transform: translateY(calc(var(--bee-unit) * -1)); } }
+@keyframes pixel-bee-blink { 50% { opacity: 0.25; } }
+
+.swarm-motion-paused .pixel-bee * { animation-play-state: paused !important; }
+@media (prefers-reduced-motion: reduce) { .pixel-bee * { animation: none !important; } }

@@ -1,0 +1,100 @@
+[
+	{
+		"role": "assistant",
+		"content": [
+			{
+				"type": "toolCall",
+				"id": "call-1",
+				"name": "echo",
+				"arguments": {
+					"value": "one"
+				}
+			},
+			{
+				"type": "toolCall",
+				"id": "call-2",
+				"name": "echo",
+				"arguments": {
+					"value": "two"
+				}
+			}
+		],
+		"api": "openai-responses",
+		"provider": "openai",
+		"model": "mock",
+		"usage": {
+			"input": 0,
+			"output": 0,
+			"cacheRead": 0,
+			"cacheWrite": 0,
+			"totalTokens": 0,
+			"cost": {
+				"input": 0,
+				"output": 0,
+				"cacheRead": 0,
+				"cacheWrite": 0,
+				"total": 0
+			}
+		},
+		"stopReason": "toolUse"
+	},
+	{
+		"role": "toolResult",
+		"toolCallId": "call-1",
+		"toolName": "echo",
+		"content": [
+			{
+				"text": "one",
+				"type": "text"
+			}
+		],
+		"details": {
+			"value": "one"
+		},
+		"isError": false
+	},
+	{
+		"role": "toolResult",
+		"toolCallId": "call-2",
+		"toolName": "echo",
+		"content": [
+			{
+				"text": "Skipped due to queued user message.",
+				"type": "text"
+			}
+		],
+		"details": {},
+		"isError": true
+	},
+	{
+		"role": "user",
+		"content": "change direction"
+	},
+	{
+		"role": "assistant",
+		"content": [
+			{
+				"type": "text",
+				"text": "redirected"
+			}
+		],
+		"api": "openai-responses",
+		"provider": "openai",
+		"model": "mock",
+		"usage": {
+			"input": 0,
+			"output": 0,
+			"cacheRead": 0,
+			"cacheWrite": 0,
+			"totalTokens": 0,
+			"cost": {
+				"input": 0,
+				"output": 0,
+				"cacheRead": 0,
+				"cacheWrite": 0,
+				"total": 0
+			}
+		},
+		"stopReason": "stop"
+	}
+]

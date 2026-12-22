@@ -62,7 +62,7 @@
     },
     "apps/desktop": {
       "name": "@vetta/desktop",
-      "version": "0.6.62",
+      "version": "0.6.63",
       "dependencies": {
         "@dagrejs/dagre": "^3.0.0",
         "@fontsource-variable/geist": "^5.2.8",
@@ -82,7 +82,6 @@
         "@vetta-org/theme-ui": "workspace:*",
         "@vetta-org/ui": "workspace:*",
         "@vetta/action-rpc": "workspace:*",
-        "@vetta/agent-team": "workspace:*",
         "@vetta/ai": "workspace:*",
         "@vetta/capability-runtime": "workspace:*",
         "@vetta/cli-host": "workspace:*",
@@ -95,6 +94,7 @@
         "@vetta/runtime-mcp": "workspace:*",
         "@vetta/runtime-node": "workspace:*",
         "@vetta/runtime-storage": "workspace:*",
+        "@vetta/runtime-swarm": "workspace:*",
         "@vetta/runtime-telemetry": "workspace:*",
         "@vetta/runtime-tools": "workspace:*",
         "@vetta/ssh-transport": "workspace:*",
@@ -167,6 +167,7 @@
         "@iconify-json/material-icon-theme": "^1.2.78",
         "@iconify-json/mdi": "^1.2.3",
         "@iconify-json/tabler": "^1.2.46",
+        "@iconify-json/vscode-icons": "^1.2.59",
         "@iconify/tailwind4": "^1.0.6",
         "@tailwindcss/vite": "^4.1.12",
         "@testing-library/react": "^16.3.0",
@@ -273,18 +274,6 @@
         "typescript": "^5.7.3",
       },
     },
-    "packages/agent-team": {
-      "name": "@vetta/agent-team",
-      "version": "0.0.1",
-      "dependencies": {
-        "@sinclair/typebox": "^0.34.41",
-        "@vetta/runtime-core": "workspace:*",
-      },
-      "devDependencies": {
-        "@types/node": "^22.10.5",
-        "typescript": "^5.9.2",
-      },
-    },
     "packages/ai": {
       "name": "@vetta/ai",
       "version": "0.0.1",
@@ -352,6 +341,7 @@
         "@vetta/runtime-node": "workspace:*",
         "@vetta/runtime-storage": "workspace:*",
         "@vetta/runtime-subagents": "workspace:*",
+        "@vetta/runtime-swarm": "workspace:*",
         "@vetta/runtime-telemetry": "workspace:*",
         "@vetta/runtime-tools": "workspace:*",
         "ajv": "^8.17.1",
@@ -604,7 +594,7 @@
     },
     "packages/plugins/plugin-sdk": {
       "name": "@vetta-org/plugin-sdk",
-      "version": "0.3.26",
+      "version": "0.3.27",
       "dependencies": {
         "@sinclair/typebox": "^0.34.41",
         "@vetta-org/capability-sdk": "^0.2.0",
@@ -825,22 +815,6 @@
         "react": "19.1.1",
         "react-dom": "19.1.1",
         "tailwindcss": "^4.1.12",
-        "typescript": "^5.9.2",
-        "vite": "^7.1.7",
-        "vitest": "^3.2.4",
-      },
-    },
-    "packages/plugins/presets/preset-agent": {
-      "name": "@vetta/plugin-preset-agent",
-      "version": "0.1.0",
-      "devDependencies": {
-        "@types/node": "^22.10.5",
-        "@types/react": "^19.1.1",
-        "@types/react-dom": "^19.1.1",
-        "@vetta-org/plugin-sdk": "workspace:*",
-        "@vetta-org/plugin-vite": "workspace:*",
-        "react": "19.1.1",
-        "react-dom": "19.1.1",
         "typescript": "^5.9.2",
         "vite": "^7.1.7",
         "vitest": "^3.2.4",
@@ -1111,6 +1085,14 @@
     },
     "packages/runtime-subagents": {
       "name": "@vetta/runtime-subagents",
+      "version": "0.0.1",
+      "devDependencies": {
+        "@types/node": "^22.10.5",
+        "typescript": "^5.9.2",
+      },
+    },
+    "packages/runtime-swarm": {
+      "name": "@vetta/runtime-swarm",
       "version": "0.0.1",
       "devDependencies": {
         "@types/node": "^22.10.5",
@@ -1635,6 +1617,8 @@
     "@iconify-json/solar": ["@iconify-json/solar@1.2.10", "https://registry.npmmirror.com/@iconify-json/solar/-/solar-1.2.10.tgz", { "dependencies": { "@iconify/types": "*" } }, "sha512-ChpZ3kNw8nDhHfUoLq5JJ3AdIzytFm57dFkjAS0fjXnL5a7WwibTINjMKfvqQDhuXBrgqejNLyGp8CCpG8UyCg=="],
 
     "@iconify-json/tabler": ["@iconify-json/tabler@1.2.46", "https://registry.npmmirror.com/@iconify-json/tabler/-/tabler-1.2.46.tgz", { "dependencies": { "@iconify/types": "*" } }, "sha512-iyEZEUhHV4x1ZbNzzjk3i6Z+MH5h5nXipqKaH7+bUlnoQwzn7fNjWRSqwWtwQ4PYN6WM+N/fLQC/48TRto26qQ=="],
+
+    "@iconify-json/vscode-icons": ["@iconify-json/vscode-icons@1.2.109", "https://registry.npmmirror.com/@iconify-json/vscode-icons/-/vscode-icons-1.2.109.tgz", { "dependencies": { "@iconify/types": "*" } }, "sha512-RWcUh+iimSRtpC1/HURFNq2kVNpAGRlCSOVFnB6F5bJPcfPciA7p07KqBOAJJfSCuwGgwHl+ee2ZrXHSi+8aGA=="],
 
     "@iconify/tailwind4": ["@iconify/tailwind4@1.2.3", "https://registry.npmmirror.com/@iconify/tailwind4/-/tailwind4-1.2.3.tgz", { "dependencies": { "@iconify/tools": "^5.0.5", "@iconify/types": "^2.0.0", "@iconify/utils": "^3.1.0" }, "peerDependencies": { "tailwindcss": ">= 4.0.0" } }, "sha512-z8SKiMHRASJKF/IY//87MF88lcB7ulxh8vlhQXXLWsBkNtOh6ese9R41MyGpQeqXdRvQVt+/fX2glQtHFjQ+MA=="],
 
@@ -2740,8 +2724,6 @@
 
     "@vetta/agent-core": ["@vetta/agent-core@workspace:packages/agent"],
 
-    "@vetta/agent-team": ["@vetta/agent-team@workspace:packages/agent-team"],
-
     "@vetta/ai": ["@vetta/ai@workspace:packages/ai"],
 
     "@vetta/capability-runtime": ["@vetta/capability-runtime@workspace:packages/capability-runtime"],
@@ -2788,8 +2770,6 @@
 
     "@vetta/plugin-open-in-app": ["@vetta/plugin-open-in-app@workspace:packages/plugins/presets/open-in-app"],
 
-    "@vetta/plugin-preset-agent": ["@vetta/plugin-preset-agent@workspace:packages/plugins/presets/preset-agent"],
-
     "@vetta/plugin-prompt-optimizer": ["@vetta/plugin-prompt-optimizer@workspace:packages/plugins/presets/prompt-optimizer"],
 
     "@vetta/plugin-remotion-renderer": ["@vetta/plugin-remotion-renderer@workspace:packages/plugins/presets/remotion-renderer"],
@@ -2827,6 +2807,8 @@
     "@vetta/runtime-storage": ["@vetta/runtime-storage@workspace:packages/runtime-storage"],
 
     "@vetta/runtime-subagents": ["@vetta/runtime-subagents@workspace:packages/runtime-subagents"],
+
+    "@vetta/runtime-swarm": ["@vetta/runtime-swarm@workspace:packages/runtime-swarm"],
 
     "@vetta/runtime-telemetry": ["@vetta/runtime-telemetry@workspace:packages/runtime-telemetry"],
 
@@ -5892,10 +5874,6 @@
 
     "@vetta/plugin-open-in-app/react-dom": ["react-dom@19.1.1", "https://registry.npmmirror.com/react-dom/-/react-dom-19.1.1.tgz", { "dependencies": { "scheduler": "^0.26.0" }, "peerDependencies": { "react": "^19.1.1" } }, "sha512-Dlq/5LAZgF0Gaz6yiqZCf6VCcZs1ghAJyrsu84Q/GT0gV+mCxbfmKNoGRKBYMJ8IEdGPqu49YWXD02GCknEDkw=="],
 
-    "@vetta/plugin-preset-agent/react": ["react@19.1.1", "https://registry.npmmirror.com/react/-/react-19.1.1.tgz", {}, "sha512-w8nqGImo45dmMIfljjMwOGtbmC/mk4CMYhWIicdSflH91J9TyCyczcPFXJzrZ/ZXcgGRFeP6BU0BEJTw6tZdfQ=="],
-
-    "@vetta/plugin-preset-agent/react-dom": ["react-dom@19.1.1", "https://registry.npmmirror.com/react-dom/-/react-dom-19.1.1.tgz", { "dependencies": { "scheduler": "^0.26.0" }, "peerDependencies": { "react": "^19.1.1" } }, "sha512-Dlq/5LAZgF0Gaz6yiqZCf6VCcZs1ghAJyrsu84Q/GT0gV+mCxbfmKNoGRKBYMJ8IEdGPqu49YWXD02GCknEDkw=="],
-
     "@vetta/plugin-prompt-optimizer/react": ["react@19.1.1", "https://registry.npmmirror.com/react/-/react-19.1.1.tgz", {}, "sha512-w8nqGImo45dmMIfljjMwOGtbmC/mk4CMYhWIicdSflH91J9TyCyczcPFXJzrZ/ZXcgGRFeP6BU0BEJTw6tZdfQ=="],
 
     "@vetta/plugin-prompt-optimizer/react-dom": ["react-dom@19.1.1", "https://registry.npmmirror.com/react-dom/-/react-dom-19.1.1.tgz", { "dependencies": { "scheduler": "^0.26.0" }, "peerDependencies": { "react": "^19.1.1" } }, "sha512-Dlq/5LAZgF0Gaz6yiqZCf6VCcZs1ghAJyrsu84Q/GT0gV+mCxbfmKNoGRKBYMJ8IEdGPqu49YWXD02GCknEDkw=="],
@@ -6795,8 +6773,6 @@
     "@vetta/plugin-office-viewer/react-dom/scheduler": ["scheduler@0.26.0", "https://registry.npmmirror.com/scheduler/-/scheduler-0.26.0.tgz", {}, "sha512-NlHwttCI/l5gCPR3D1nNXtWABUmBwvZpEQiD4IXSbIDq8BzLIK/7Ir5gTFSGZDUu37K5cMNp0hFtzO38sC7gWA=="],
 
     "@vetta/plugin-open-in-app/react-dom/scheduler": ["scheduler@0.26.0", "https://registry.npmmirror.com/scheduler/-/scheduler-0.26.0.tgz", {}, "sha512-NlHwttCI/l5gCPR3D1nNXtWABUmBwvZpEQiD4IXSbIDq8BzLIK/7Ir5gTFSGZDUu37K5cMNp0hFtzO38sC7gWA=="],
-
-    "@vetta/plugin-preset-agent/react-dom/scheduler": ["scheduler@0.26.0", "https://registry.npmmirror.com/scheduler/-/scheduler-0.26.0.tgz", {}, "sha512-NlHwttCI/l5gCPR3D1nNXtWABUmBwvZpEQiD4IXSbIDq8BzLIK/7Ir5gTFSGZDUu37K5cMNp0hFtzO38sC7gWA=="],
 
     "@vetta/plugin-prompt-optimizer/react-dom/scheduler": ["scheduler@0.26.0", "https://registry.npmmirror.com/scheduler/-/scheduler-0.26.0.tgz", {}, "sha512-NlHwttCI/l5gCPR3D1nNXtWABUmBwvZpEQiD4IXSbIDq8BzLIK/7Ir5gTFSGZDUu37K5cMNp0hFtzO38sC7gWA=="],
 

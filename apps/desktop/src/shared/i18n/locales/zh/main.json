@@ -56,8 +56,6 @@
 		"turnError": "本轮回答出错",
 		"questionPending": "有问题待确认，点击查看",
 		"sessionFallback": "新会话",
-		"remoteDeviceConnectedTitle": "手机已连接",
-		"remoteDeviceConnected": "{{device}} 已连接到这台电脑。不是你操作的？到「远程连接」里解除配对。",
 		"remotePairingRequestTitle": "有手机请求配对",
 		"remotePairingRequest": "{{device}} 想连接这台电脑，验证码 {{code}}。点击核对并放行。",
 		"remoteScreenPermissionTitle": "手机想看这台电脑的屏幕",
@@ -144,6 +142,7 @@
 		"exportHtml": "导出会话 HTML"
 	},
 	"imBridge": {
+		"pairingConfirmReply": "配对成功，现在可以和 Claw 对话了。",
 		"switchFailedWechat": "切换到微信失败",
 		"switchFailedWhatsapp": "切换到 WhatsApp 失败",
 		"switchFailedFeishu": "切换到飞书失败",
@@ -178,7 +177,8 @@
 		"redactedTarget": "目标地址",
 		"httpError": "接口返回 {{status}} {{statusText}}",
 		"noModels": "接口未返回可识别的模型列表",
-		"fetchFailed": "拉取失败：{{detail}}"
+		"fetchFailed": "拉取失败：{{detail}}",
+		"subscriptionTokenUnsupported": "服务商「{{provider}}」填的是 Anthropic 订阅令牌（sk-ant-oat…）。Vetta 不能使用订阅令牌，请在 Anthropic Console 创建 API Key 后替换。"
 	},
 	"skillImport": {
 		"emptyArchive": "压缩包内容为空或格式无效",

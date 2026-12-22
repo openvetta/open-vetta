@@ -4,7 +4,7 @@ import type { NotificationEventType } from "../../shared/notification-preference
 import { mainT } from "../i18n/index.js";
 import { readConfigSync } from "../ipc/fs.js";
 import { PANE_URLS } from "../ipc/permission-panes.js";
-import { getMainWindow, iconPath, showMainWindow } from "../window-manager.js";
+import { getMainWindow, iconPath, showMainWindow, waitForMainWindowRendererReady } from "../window-manager.js";
 import { createElectronDockBadgeHost, type DockAttentionKind, DockAttentionTracker } from "./dock-attention-badge.js";
 import { decideNotificationDelivery } from "./notification-policy.js";
 
@@ -39,11 +39,6 @@ export type AppNotification =
 			type: "agent-question-pending";
 			sessionPath: string;
 			cwd: string;
-	  }
-	| {
-			/** 一部已配对手机刚连上本机；即使二维码被偷拍，用户也能立刻察觉。 */
-			type: "remote-device-connected";
-			deviceName: string;
 	  }
 	| {
 			/** 手机手动输入 IP 发起配对，等用户在设置里比对验证码后放行。 */
@@ -148,9 +143,8 @@ function shouldSuppress(n: AppNotification): boolean {
 			const focused = win?.isFocused() ?? false;
 			return focused && foregroundSessionPath === n.sessionPath;
 		}
-		case "remote-device-connected":
 		case "remote-pairing-request":
-			// 安全提示永远弹：它的意义就是让用户知道有设备接入。
+			// 安全提示永远弹：它的意义就是让用户知道有设备请求配对。
 			return false;
 		case "remote-screen-permission":
 			// 手机那头正等着画面，不弹就没人知道该去授权。
@@ -183,13 +177,6 @@ async function buildDescriptor(n: AppNotification): Promise<NotificationDescript
 				navigate: { type: "agent-question-pending", sessionPath: n.sessionPath, cwd: n.cwd },
 			};
 		}
-		case "remote-device-connected":
-			return {
-				title: mainT("notification.remoteDeviceConnectedTitle"),
-				body: mainT("notification.remoteDeviceConnected", { device: n.deviceName }),
-				coalesceKey: `remote-device:${n.deviceName}`,
-				navigate: { type: "remote-settings" },
-			};
 		case "remote-pairing-request":
 			return {
 				title: mainT("notification.remotePairingRequestTitle"),
@@ -260,9 +247,11 @@ export async function notify(n: AppNotification): Promise<void> {
 			return;
 		}
 		showMainWindow();
-		if (webContents && !webContents.isDestroyed()) {
-			webContents.send(NOTIFICATION_NAVIGATE_CHANNEL, desc.navigate);
-		}
+		void waitForMainWindowRendererReady().then(() => {
+			if (webContents && !webContents.isDestroyed()) {
+				webContents.send(NOTIFICATION_NAVIGATE_CHANNEL, desc.navigate);
+			}
+		});
 	});
 	notification.on("close", () => {
 		if (activeNotifications.get(desc.coalesceKey) === notification) {

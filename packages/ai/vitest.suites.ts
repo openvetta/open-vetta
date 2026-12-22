@@ -2,7 +2,6 @@ export const AI_INTEGRATION_TEST_FILES = ["test/cache-retention.test.ts"] as con
 
 export const AI_LIVE_TEST_FILES = [
 	"test/abort.test.ts",
-	"test/anthropic-tool-name-normalization.test.ts",
 	"test/context-overflow.test.ts",
 	"test/cross-provider-handoff.test.ts",
 	"test/empty.test.ts",

@@ -13,10 +13,12 @@ import type { SessionContextRecord } from "@vetta/runtime-core/kernel";
 import type { McpRuntimeToolView } from "@vetta/runtime-mcp";
 import { SubagentTypeRegistry } from "@vetta/runtime-subagents";
 import { describe, expect, it, vi } from "vitest";
+import type { CodingAgentSubagentParentExecution } from "../../src/composition/contracts/index.js";
 import type { CodingAgentSubagentProfile } from "../../src/composition/subagent/runtime.js";
 import {
 	type CodingAgentSubagentChildCompositionRequest,
 	type CodingAgentSubagentChildFactory,
+	type CodingAgentSubagentChildSessionOptions,
 	createCodingAgentSubagentSessionAssembly,
 } from "../../src/composition/subagent/session-assembly.js";
 import { CODING_AGENT_SUBAGENTS_OBSERVATION } from "../../src/composition/subagent/subagent-session-extension-contract.js";
@@ -75,6 +77,7 @@ describe("Coding Agent Subagent session assembly", () => {
 			readThinkingLevel: () => "off",
 			readInheritedMcpView: async () => inheritedMcpView,
 			readParentToolActivation: () => ({ mode: "explicit", toolNames: ["read", "write"] }),
+			readParentExecution: () => ({ mode: "sandbox" }),
 			createChildComposition: async (request) => {
 				compositionRequests.push(request);
 				return {
@@ -85,6 +88,10 @@ describe("Coding Agent Subagent session assembly", () => {
 					resumeSession: async (options) => childSession(options.sessionId, promptInputs),
 					appendSessionContext() {},
 					async deliverSessionContext() {},
+					async steerSession() {
+						return false;
+					},
+					async stopSessionProcesses() {},
 					async dispose() {
 						childCompositionDisposals += 1;
 					},
@@ -166,6 +173,10 @@ describe("Coding Agent Subagent session assembly", () => {
 				},
 				appendSessionContext() {},
 				async deliverSessionContext() {},
+				async steerSession() {
+					return false;
+				},
+				async stopSessionProcesses() {},
 				dispose,
 			}),
 		});
@@ -275,6 +286,10 @@ describe("Coding Agent Subagent session assembly", () => {
 				resumeSession: async (options) => childSession(options.sessionId, []),
 				appendSessionContext() {},
 				async deliverSessionContext() {},
+				async steerSession() {
+					return false;
+				},
+				async stopSessionProcesses() {},
 				async dispose() {},
 			}),
 		});
@@ -334,6 +349,10 @@ describe("Coding Agent Subagent session assembly", () => {
 					resumeSession: async (options) => childSession(options.sessionId, []),
 					appendSessionContext() {},
 					async deliverSessionContext() {},
+					async steerSession() {
+						return false;
+					},
+					async stopSessionProcesses() {},
 					async dispose() {},
 				};
 			},
@@ -464,6 +483,10 @@ describe("Coding Agent Subagent session assembly", () => {
 					resumeSession: async (options) => childSession(options.sessionId, []),
 					appendSessionContext() {},
 					async deliverSessionContext() {},
+					async steerSession() {
+						return false;
+					},
+					async stopSessionProcesses() {},
 					async dispose() {},
 				};
 			},
@@ -498,6 +521,51 @@ describe("Coding Agent Subagent session assembly", () => {
 		await runtime.dispose();
 	});
 
+	it("T-07d-1 & T-07d-2: starts each child in the parent's execution mode at the time it is created", async () => {
+		let parentExecution: CodingAgentSubagentParentExecution = {
+			mode: "sandbox",
+			macosSandboxExecPath: "/usr/bin/sandbox-exec",
+		};
+		const childSessionOptions: CodingAgentSubagentChildSessionOptions[] = [];
+		const runtime = createCodingAgentSubagentSessionAssembly({
+			...baseOptions(),
+			readParentExecution: () => parentExecution,
+			createChildComposition: async () => ({
+				createSession: async (options) => {
+					childSessionOptions.push(options);
+					return childSession(options.sessionId, []);
+				},
+				resumeSession: async (options) => childSession(options.sessionId, []),
+				appendSessionContext() {},
+				async deliverSessionContext() {},
+				async steerSession() {
+					return false;
+				},
+				async stopSessionProcesses() {},
+				async dispose() {},
+			}),
+		});
+		if (!runtime) throw new Error("Expected enabled Subagent runtime");
+		const spawnTool = runtime.readTools().find(({ name }) => name === "spawn_agent");
+		if (!spawnTool) throw new Error("Expected spawn_agent tool");
+		const spawn = (taskName: string) =>
+			spawnTool.execute({
+				sessionId: "parent",
+				turnId: `turn-${taskName}`,
+				toolCallId: `spawn-${taskName}`,
+				signal: new AbortController().signal,
+				input: { task_name: taskName, message: "Inspect.", agent_type: "explorer" },
+			});
+
+		await spawn("sandboxed");
+		parentExecution = { mode: "full-access" };
+		await spawn("unsandboxed");
+
+		expect(childSessionOptions.map(({ executionMode }) => executionMode)).toEqual(["sandbox", "full-access"]);
+		expect(childSessionOptions[0]?.macosSandboxExecPath).toBe("/usr/bin/sandbox-exec");
+		await runtime.dispose();
+	});
+
 	it("uses and releases a host-owned isolated workspace lease", async () => {
 		const registry = new SubagentTypeRegistry<CodingAgentSubagentProfile>().register({
 			id: "isolated",
@@ -526,6 +594,10 @@ describe("Coding Agent Subagent session assembly", () => {
 					resumeSession: async (options) => childSession(options.sessionId, []),
 					appendSessionContext() {},
 					async deliverSessionContext() {},
+					async steerSession() {
+						return false;
+					},
+					async stopSessionProcesses() {},
 					async dispose() {},
 				};
 			},
@@ -574,6 +646,7 @@ function baseOptions() {
 		readThinkingLevel: () => "off" as const,
 		readInheritedMcpView: async () => ({ tools: [] }) as McpRuntimeToolView,
 		readParentToolActivation: () => ({ mode: "scope", scope: "cli" }) as const,
+		readParentExecution: () => ({ mode: "sandbox" as const }),
 		createChildComposition: async () => {
 			throw new Error("disabled assembly must not create a child composition");
 		},

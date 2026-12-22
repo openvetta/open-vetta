@@ -27,7 +27,8 @@
 		"vettaBuiltin": "Built into Vetta",
 		"personalSkills": "My skills",
 		"personalTools": "My MCP servers and plugins",
-		"universalSkills": "Universal skills"
+		"universalSkills": "Universal skills",
+		"swarmSkills": "Swarm skills"
 	},
 	"search": {
 		"placeholder": "Search abilities"
@@ -88,6 +89,7 @@
 		"remove": "Remove",
 		"enable": "Enable",
 		"disable": "Disable",
+		"makeSwarmSkill": "Make it a swarm skill",
 		"more": "More actions",
 		"refresh": "Refresh",
 		"loadMore": "Load more ({{remaining}} remaining)",
@@ -102,7 +104,9 @@
 		"importPlugin": "Import plugin package",
 		"importPluginHint": "Install from a local .vettapkg (legacy .zip is supported; must contain plugin.json)",
 		"addMcp": "Add MCP manually",
-		"addMcpHint": "Configure a stdio or HTTP MCP server by hand"
+		"addMcpHint": "Configure a stdio or HTTP MCP server by hand",
+		"createSwarmSkill": "New swarm skill",
+		"createSwarmSkillHint": "Write a playbook for dispatching worker bees; run it with /"
 	},
 	"empty": {
 		"noMatch": "No matching abilities",
@@ -462,7 +466,7 @@
 			"settingsRead": "Reads app settings the host exposes to plugins.",
 			"settingsWrite": "Changes app settings the host exposes to plugins and may alter app behavior.",
 			"shellOpenExternal": "Opens a plugin-selected external link in the system browser or default app.",
-			"uiSlotNewSessionContext": "Lets the plugin show a block beneath the new-session input, only when you pick one of its agents or teams, or mention one of its abilities.",
+			"uiSlotNewSessionContext": "Lets the plugin show a block beneath the new-session input, only when you mention one of its abilities.",
 			"uiSlotHeaderAction": "Lets the plugin place custom buttons on the conversation page header, to the left of the built-in button group (for example “Open in external app”).",
 			"uiSlotComposerAction": "Lets the plugin place icon buttons to the left of the model picker in the input box. Buttons that don't fit go into the tray at the right end.",
 			"conversationDraftRead": "Lets the plugin read what you have typed but not yet sent. Provided only while that plugin's context block is on screen, or when you click its button in the input box.",
@@ -592,5 +596,37 @@
 			"submitEdit": "Save"
 		},
 		"error": "Operation failed: {{error}}"
+	},
+	"swarm": {
+		"expand": "Show {{count}} more",
+		"collapse": "Show less",
+		"fromPlugin": "from {{name}}",
+		"create": "New",
+		"stage": {
+			"createTitle": "New swarm skill",
+			"editTitle": "Edit swarm skill",
+			"description": "A swarm skill is a playbook for dispatching worker bees. Only you can run it, with / in the composer; the model never picks it on its own.",
+			"readonlyNote": "Built-in skills are read-only and update with the app. Copy one to your skills folder to change it.",
+			"nameLabel": "Name",
+			"nameHint": "Lowercase letters, digits and hyphens; run it as /name. Can't be changed later.",
+			"namePlaceholder": "my-swarm",
+			"descriptionLabel": "Description",
+			"descriptionPlaceholder": "One line on what this playbook does",
+			"colorLabel": "Color",
+			"colorOption": "Color {{index}}",
+			"bodyLabel": "Body (Markdown)",
+			"bodyPlaceholder": "The playbook for the queen: how to split the work, how many workers, when to verify, how to wrap up…",
+			"save": "Save",
+			"copy": "Copy as my skill",
+			"convert": "Make it a regular skill",
+			"convertHint": "Removes the swarm marker so the model may pick it on its own.",
+			"delete": "Delete",
+			"deleteConfirm": "Delete /{{name}}? The skill file is removed and can't be restored.",
+			"deleteConfirmAction": "Delete",
+			"errors": {
+				"exists": "A skill named {{name}} already exists. Choose another name.",
+				"generic": "Couldn't save: {{error}}"
+			}
+		}
 	}
 }

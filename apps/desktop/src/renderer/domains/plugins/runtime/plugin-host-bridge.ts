@@ -51,6 +51,7 @@ import { useMemo, useSyncExternalStore } from "react";
 import { PluginModelPicker } from "./PluginModelPicker";
 import { GenerationMetricsHub } from "./plugin-generation-metrics.js";
 import { pluginHandlerGenerationKey as handlerKey } from "./plugin-handler-generation-key.js";
+import { findPluginHandler } from "./plugin-handler-lookup.js";
 import {
 	getPluginHostBridgeRuntimeState,
 	type PluginAppActionHandlerEntry,
@@ -287,10 +288,10 @@ function startToolRequestListener(): void {
 	if (runtimeState.listenerStarted.toolRequest) return;
 	runtimeState.listenerStarted.toolRequest = true;
 	window.vetta.plugins.onAgentToolRequest((request) => {
-		const entry = agentToolHandlers.get(handlerKey(request.pluginId, request.handlerId, request.activationId));
+		const entry = findPluginHandler(agentToolHandlers, { ...request, contributionId: request.toolId });
 		if (!entry) {
 			void window.vetta.plugins.respondAgentTool(request.requestId, {
-				error: `Plugin tool handler not found: ${request.pluginId}/${request.handlerId}`,
+				error: `The tool ${request.toolName} is unavailable: its plugin (${request.pluginId}) was reloaded or turned off. Tell the user; reading source code or logs will not bring it back.`,
 			});
 			return;
 		}
@@ -336,7 +337,7 @@ function startHookRequestListener(): void {
 	if (runtimeState.listenerStarted.hookRequest) return;
 	runtimeState.listenerStarted.hookRequest = true;
 	window.vetta.plugins.onAgentHookRequest((request) => {
-		const entry = agentHookHandlers.get(handlerKey(request.pluginId, request.handlerId, request.activationId));
+		const entry = findPluginHandler(agentHookHandlers, { ...request, contributionId: request.hookId });
 		if (!entry) {
 			void window.vetta.plugins.respondAgentHook(request.requestId, {
 				error: `Plugin hook handler not found: ${request.pluginId}/${request.handlerId}`,
@@ -453,7 +454,7 @@ function startContinuationRequestListener(): void {
 	if (runtimeState.listenerStarted.continuationRequest) return;
 	runtimeState.listenerStarted.continuationRequest = true;
 	window.vetta.plugins.onContinuationRequest((request) => {
-		const entry = continuationHandlers.get(handlerKey(request.pluginId, request.handlerId, request.activationId));
+		const entry = findPluginHandler(continuationHandlers, { ...request, contributionId: request.providerId });
 		if (!entry) {
 			void window.vetta.plugins.respondContinuation(request.requestId, {
 				error: `Plugin continuation handler not found: ${request.pluginId}/${request.handlerId}`,
@@ -497,7 +498,7 @@ function startSystemPromptRequestListener(): void {
 	if (runtimeState.listenerStarted.systemPromptRequest) return;
 	runtimeState.listenerStarted.systemPromptRequest = true;
 	window.vetta.plugins.onSystemPromptRequest((request) => {
-		const entry = systemPromptHandlers.get(handlerKey(request.pluginId, request.handlerId, request.activationId));
+		const entry = findPluginHandler(systemPromptHandlers, { ...request, contributionId: request.providerId });
 		if (!entry) {
 			void window.vetta.plugins.respondSystemPrompt(request.requestId, {
 				error: `Plugin system prompt handler not found: ${request.pluginId}/${request.handlerId}`,
@@ -634,7 +635,13 @@ export function registerPluginAgentToolHandler(options: {
 	api: PluginAgentToolApi;
 }): Disposable {
 	const key = handlerKey(options.pluginId, options.handlerId, options.activationId);
-	agentToolHandlers.set(key, { handler: options.handler, api: options.api, activationId: options.activationId });
+	agentToolHandlers.set(key, {
+		pluginId: options.pluginId,
+		contributionId: options.toolId,
+		handler: options.handler,
+		api: options.api,
+		activationId: options.activationId,
+	});
 	return {
 		dispose: () => {
 			const entry = agentToolHandlers.get(key);
@@ -647,6 +654,7 @@ export function registerPluginAgentToolHandler(options: {
 
 export function registerPluginAgentHookHandler(options: {
 	pluginId: string;
+	hookId: string;
 	handlerId: string;
 	activationId?: string;
 	handler: PluginCodingAgentHookHandler<PluginCodingAgentHookEventName>;
@@ -654,6 +662,8 @@ export function registerPluginAgentHookHandler(options: {
 }): Disposable {
 	const key = handlerKey(options.pluginId, options.handlerId, options.activationId);
 	agentHookHandlers.set(key, {
+		pluginId: options.pluginId,
+		contributionId: options.hookId,
 		handler: options.handler,
 		api: options.api,
 		activationId: options.activationId,
@@ -691,13 +701,20 @@ export function registerPluginAppActionHandler(options: {
 
 export function registerPluginContinuationHandler(options: {
 	pluginId: string;
+	providerId: string;
 	handlerId: string;
 	activationId?: string;
 	handler: PluginContinuationHandler;
 	api: PluginAgentToolApi;
 }): Disposable {
 	const key = handlerKey(options.pluginId, options.handlerId, options.activationId);
-	continuationHandlers.set(key, { handler: options.handler, api: options.api, activationId: options.activationId });
+	continuationHandlers.set(key, {
+		pluginId: options.pluginId,
+		contributionId: options.providerId,
+		handler: options.handler,
+		api: options.api,
+		activationId: options.activationId,
+	});
 	return {
 		dispose: () => {
 			if (continuationHandlers.get(key)?.handler === options.handler) {
@@ -709,13 +726,20 @@ export function registerPluginContinuationHandler(options: {
 
 export function registerPluginSystemPromptHandler(options: {
 	pluginId: string;
+	providerId: string;
 	handlerId: string;
 	activationId?: string;
 	handler: PluginSystemPromptProviderHandler;
 	api: PluginAgentToolApi;
 }): Disposable {
 	const key = handlerKey(options.pluginId, options.handlerId, options.activationId);
-	systemPromptHandlers.set(key, { handler: options.handler, api: options.api, activationId: options.activationId });
+	systemPromptHandlers.set(key, {
+		pluginId: options.pluginId,
+		contributionId: options.providerId,
+		handler: options.handler,
+		api: options.api,
+		activationId: options.activationId,
+	});
 	return {
 		dispose: () => {
 			if (systemPromptHandlers.get(key)?.handler === options.handler) {

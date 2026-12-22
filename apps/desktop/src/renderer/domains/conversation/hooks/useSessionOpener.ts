@@ -115,8 +115,7 @@ function sameActiveSession(left: ActiveSession | null, right: ActiveSession): bo
 		left.sessionPath === right.sessionPath &&
 		left.runtimeId === right.runtimeId &&
 		left.parentSessionPath === right.parentSessionPath &&
-		left.parentEntryId === right.parentEntryId &&
-		left.agentProfileId === right.agentProfileId
+		left.parentEntryId === right.parentEntryId
 	);
 }
 
@@ -434,8 +433,8 @@ export function useSessionOpener(): SessionOpenerController {
 						sessionPath,
 						executionMode,
 						scenario,
-						...(options?.agentProfileId ? { agentProfileId: options.agentProfileId } : {}),
 						...(resolvedWorktreePath ? { worktreePath: resolvedWorktreePath } : {}),
+						...(options?.withoutSwarm ? { withoutSwarm: true } : {}),
 					},
 					sessionKind,
 					interactionId ? { interactionId } : undefined,
@@ -566,7 +565,6 @@ export function useSessionOpener(): SessionOpenerController {
 				cwd: effectiveCwd,
 				sessionPath: canonicalSessionPath,
 				runtimeId: sessionId,
-				...(createResult.agentProfileId ? { agentProfileId: createResult.agentProfileId } : {}),
 			};
 			// Existing-session UI already follows pendingSessionOpen and the history read from its file.
 			// Keep Runtime identity out of presentation state until getState can commit the
@@ -773,7 +771,6 @@ export function useSessionOpener(): SessionOpenerController {
 					runtimeId: sessionId,
 					parentSessionPath,
 					parentEntryId,
-					...(createResult.agentProfileId ? { agentProfileId: createResult.agentProfileId } : {}),
 				};
 				commitActiveSession(sessionInfo);
 			}

@@ -5,7 +5,7 @@ description: Select UI, file, Agent, provider, or App Action extension points by
 
 Choose the extension point closest to the user's task, then register it from `activate(ctx)`. A plugin can combine several extension points, but each one should have a clear purpose and independent permissions.
 
-Manifest contributions (skills, MCP, agents, guiding words) take effect at install time and do not depend on `activate()` running. Runtime registrations require the plugin to be enabled and loaded.
+Manifest contributions (skills, MCP, guiding words) take effect at install time and do not depend on `activate()` running. Runtime registrations require the plugin to be enabled and loaded.
 
 <Callout title="The host no longer provides a settings slot" type="warn">
   `contributes.settings` in `plugin.json` and the read-only `ctx.settings` were removed in Plugin API 1.6.0. A plugin renders its own configuration surface: use `ctx.ui.registerWorkspaceView` for a full settings page, or an existing activity tab or global slot for one or two switches. Store ordinary values in `ctx.storage` and API keys in `ctx.secrets`.
@@ -48,7 +48,7 @@ Components use the host's shared React runtime and design tokens. Registration f
 
 `setActivityPanelWidth(width, { sessionId })` asks for a temporary width while a tab switches modes internally (for example entering a full-width view). It only applies while one of this plugin's tabs is selected, stops applying when the user switches away, and is never persisted; a `sessionId` that points at a background session is ignored. Declare a width the tab always needs with `defaultWidth` instead of calling this on mount.
 
-When a tool runs in several sessions at once, call `ctx.ui.isSessionInView(session.id)` (`^2.14.0`; absent on older hosts, so check first) to decide whether a side effect should land in the UI the user is looking at. In a team session, any visible member counts.
+When a tool runs in several sessions at once, call `ctx.ui.isSessionInView(session.id)` (`^2.14.0`; absent on older hosts, so check first) to decide whether a side effect should land in the UI the user is looking at.
 
 ### Bottom panel
 
@@ -104,7 +104,6 @@ Manifest contributions in `plugin.json`:
 | Extra system prompt files | `agent.systemPrompt.promptPaths` | `agent.systemPrompt.write` |
 | Tool policy | `agent.toolPolicy` | `agent.tools.control` |
 | Plugin-owned MCP servers | `agent.mcpServers` | `agent.mcp.control` |
-| Contributed agents and teams | `agent.agents`, `agent.teams` | none |
 | New-session guiding words | `guidingWords` | none |
 | Color themes (several per plugin, picked in Appearance) | `themes` | none |
 | Wallpapers and textures (new-session page, chat page) | `backgrounds` | none |
@@ -130,13 +129,11 @@ Disabling the plugin returns its users to the default theme, and re-enabling res
 
 They are still images from the package (WebP, PNG, JPEG, or SVG), optionally one per color mode, and need neither code nor permissions. Users pick each one separately in Appearance. Disabling the plugin falls back to the default, and re-enabling restores the choice. Animated images are not supported, and plugins cannot replace the welcome page or the composer itself.
 
-### Agents and teams
+### Personas and roles: write them as skills
 
-Agents and teams contributed from the manifest are laid down as ordinary profiles alongside the ones a user creates. The plugin owns their persona, avatar, and prompt: disabling the plugin greys the profiles out in place, and re-enabling restores them.
+Agent profiles and agent teams have been removed from the product, and the manifest no longer supports `agent.agents` or `agent.teams`: an older plugin that still declares them has the fields ignored, without an error. To ship a persona or a multi-role workflow, write it as a skill and package it with `agent.skillPaths`. If it sends out several workers, write it as a swarm skill; see [Ship it with a plugin](/product/swarm/#ship-it-with-a-plugin).
 
-Teams carry two hard constraints. The leader must be one of this plugin's own agents, because if it pointed at another plugin, uninstalling that plugin would leave a team nobody can open. The leader's brief belongs to the team's `workflow` rather than to a member entry, because writing it in both places makes it impossible to say which one applies. Other members may reference another plugin's agent as `<plugin id>/<agent id>`.
-
-Once such an agent is selected, a new-session context block can stage the material the user is about to need beneath the composer, activated only by this plugin's own agents and abilities.
+When the user mentions such a skill in the composer, a new-session context block can stage the material they are about to need beneath it, activated only by this plugin's own abilities.
 
 ## Provider extension points
 

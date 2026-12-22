@@ -1,26 +1,65 @@
-import type { SubagentChildEvent, SubagentChildHandle } from "../../src/index.js";
+import type {
+	SubagentChildEvent,
+	SubagentChildHandle,
+	SubagentContextRecord,
+	SubagentStandbyReason,
+} from "../../src/index.js";
 import { waitUntil } from "./wait.js";
 
 export class TestChild implements SubagentChildHandle {
 	readonly sessionFile: string;
 	readonly prompts: string[] = [];
+	readonly promptContexts: (readonly SubagentContextRecord[] | undefined)[] = [];
+	readonly steers: string[] = [];
 	disposeCalls = 0;
+	stopProcessesCalls = 0;
+	/** What the child reports it still waits for; stopProcesses clears it. */
+	wait: SubagentStandbyReason | undefined;
 	private readonly listeners = new Set<(event: SubagentChildEvent) => void>();
 	private streaming = false;
 	private finalText: string | undefined;
 	private resolvePrompt: (() => void) | undefined;
+	private rejectPrompt: ((error: Error) => void) | undefined;
 
 	constructor(readonly sessionId: string) {
 		this.sessionFile = `.subagents/${sessionId}.conversation.jsonl`;
 	}
 
-	async prompt(text: string): Promise<void> {
+	async prompt(text: string, context?: readonly SubagentContextRecord[]): Promise<void> {
 		this.prompts.push(text);
+		this.promptContexts.push(context);
 		this.streaming = true;
 		this.emit({ type: "agent_start" });
-		await new Promise<void>((resolve) => {
+		await new Promise<void>((resolve, reject) => {
 			this.resolvePrompt = resolve;
+			this.rejectPrompt = reject;
 		});
+	}
+
+	async steer(text: string): Promise<void> {
+		this.steers.push(text);
+	}
+
+	async stopProcesses(): Promise<void> {
+		this.stopProcessesCalls += 1;
+		this.wait = undefined;
+	}
+
+	readWait(): SubagentStandbyReason | undefined {
+		return this.wait;
+	}
+
+	/** Background work ended while the child was not running a turn. */
+	settleBackground(): void {
+		this.wait = undefined;
+		this.emit({ type: "background_settled" });
+	}
+
+	failTurn(error: Error): void {
+		this.streaming = false;
+		this.rejectPrompt?.(error);
+		this.resolvePrompt = undefined;
+		this.rejectPrompt = undefined;
 	}
 
 	async sendMessage(): Promise<void> {}

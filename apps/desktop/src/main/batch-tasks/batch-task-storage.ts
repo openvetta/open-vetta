@@ -1,7 +1,10 @@
 import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import type { SessionExecutionMode } from "@vetta/runtime-core";
+import { type BatchTaskFailure, resolveBatchTaskError } from "../../shared/batch-task-failure.js";
+import { LEGACY_UNRECORDED_EXECUTION_MODE } from "../../shared/execution-mode-defaults.js";
 import { type ExecutionModeOverride, normalizeExecutionModeOverride } from "../execution-mode.js";
+import { mainT } from "../i18n/index.js";
 import { type DesktopConfig, type ProjectEntry, readDesktopConfig, updateDesktopConfig } from "../ipc/fs.js";
 import { getAppLogger } from "../logger.js";
 import { type BatchTaskState, type BatchTaskStatus, loadProjectTaskStates } from "./batch-task-state";
@@ -51,7 +54,9 @@ export interface BatchTask {
 	sessionId?: string;
 	sessionPath?: string;
 	executionMode?: SessionExecutionMode;
+	/** 按读取时的应用语言取的文案；插件接口与 webhook 汇总直接用它。 */
 	error?: string;
+	failure?: BatchTaskFailure;
 	createdAt: number;
 	updatedAt: number;
 }
@@ -137,7 +142,8 @@ function assembleProject(
 			sessionId: state?.sessionId,
 			sessionPath: state?.sessionPath,
 			executionMode: state?.executionMode,
-			error: state?.error,
+			error: state ? resolveBatchTaskError(state, mainT) : undefined,
+			failure: state?.failure,
 			createdAt: item.createdAt,
 			updatedAt: state?.lastModified ?? item.createdAt,
 		};
@@ -149,7 +155,8 @@ function assembleProject(
 		prompt: meta.prompt,
 		modelKey: meta.modelKey,
 		concurrency: meta.concurrency,
-		executionMode: normalizeExecutionModeOverride(meta.executionMode, "full-access"),
+		// 早于执行模式落盘的旧批量项目 meta 缺字段时保持历史 full-access 语义。
+		executionMode: normalizeExecutionModeOverride(meta.executionMode, LEGACY_UNRECORDED_EXECUTION_MODE),
 		artifactPatterns: meta.artifactPatterns,
 		notifyEnabled: meta.notifyEnabled ?? false,
 		timeoutMinutes: meta.timeoutMinutes ?? DEFAULT_BATCH_TIMEOUT_MINUTES,
@@ -287,7 +294,7 @@ export async function createProject(
 		prompt,
 		modelKey,
 		concurrency,
-		executionMode: normalizeExecutionModeOverride(executionMode, "full-access"),
+		executionMode: normalizeExecutionModeOverride(executionMode, "inherit"),
 		artifactPatterns: artifactPatterns && artifactPatterns.length > 0 ? artifactPatterns : undefined,
 		notifyEnabled: notifyEnabled || undefined,
 		timeoutMinutes:

@@ -1,6 +1,7 @@
 import type { ResourceDiagnostic } from "../contracts/diagnostics.js";
 import type { ResourceAccessPort } from "../contracts/resource-access.js";
 import type { ResourceDiscoveryScope } from "../contracts/resource-source.js";
+import type { SwarmSkillMarker } from "./swarm-marker.js";
 
 export interface SkillFrontmatter {
 	name?: string;
@@ -27,6 +28,8 @@ export interface Skill {
 	readonly baseDir: string;
 	readonly source: string;
 	readonly provenance?: SkillProvenance;
+	/** 蜂巢技能标记；存在时 disableModelInvocation 恒为 true。 */
+	readonly swarm?: SwarmSkillMarker;
 	readonly disableModelInvocation: boolean;
 	readonly content: string;
 }

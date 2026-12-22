@@ -1,4 +1,4 @@
-import { deleteSpaceTeamSession, readSpaceRemoval, runningSpaceConversations } from "@domains/project/services/space-removal";
+import { readSpaceRemoval, runningSpaceConversations } from "@domains/project/services/space-removal";
 import type { SpaceRemovalContents } from "@domains/project/services/space-removal";
 import { SpaceGlyph } from "@domains/project/components/sidebar/SpaceSwitcher";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@shared/components/ui/dialog";
@@ -116,7 +116,6 @@ function RemoveSpaceDialog({ space, onClose }: { space: Space; onClose: () => vo
 				const working = await runningSpaceConversations(latest);
 				if (working.length > 0) { setRunning(working); return; }
 				for (const session of latest.sessions) await window.vetta.session.delete(session.path);
-				for (const session of latest.teamSessions) await deleteSpaceTeamSession(session);
 				for (const project of latest.projects) await window.vetta.project.remove(project.path);
 			}
 			store.set(spacesAtom, (state) => forgetSpace(state, space.id));
@@ -138,7 +137,7 @@ function RemoveSpaceDialog({ space, onClose }: { space: Space; onClose: () => vo
 				<label className="flex items-center gap-2 text-sm"><input type="radio" checked={!destructive} onChange={() => setDestructive(false)} />{t("spaces.remove")}</label>
 				<label className="flex items-center gap-2 text-sm"><input type="radio" checked={destructive} onChange={() => setDestructive(true)} />{t("spaces.removeWithProjects")}</label>
 				{destructive && <>
-					{contents && <p className="text-sm text-muted-foreground">{t("spaces.removalImpact", { projects: contents.projects.length, sessions: contents.sessions.length + contents.teamSessions.length, archived: contents.archived.length })}</p>}
+					{contents && <p className="text-sm text-muted-foreground">{t("spaces.removalImpact", { projects: contents.projects.length, sessions: contents.sessions.length, archived: contents.archived.length })}</p>}
 					<label className="grid gap-1 text-sm">{t("spaces.confirmName", { name: space.name })}<input className="rounded-md border bg-background p-2" value={confirmation} onChange={(event) => setConfirmation(event.target.value)} /></label>
 					{running.length > 0 && <div role="alert" className="text-sm text-destructive"><p>{t("spaces.running")}</p><ul className="list-disc pl-5">{running.map((name, index) => <li key={`${index}-${name}`}>{name}</li>)}</ul></div>}
 				</>}

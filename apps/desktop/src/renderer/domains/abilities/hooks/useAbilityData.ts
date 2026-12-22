@@ -37,6 +37,8 @@ export interface AbilityData {
 	skillManifest: Record<string, InstalledSkill>;
 	/** 通用 Agent / 内置 skill（只读展示）。 */
 	localSkills: SkillInfo[];
+	/** 蜂巢技能名 → 色板序号；用户自建的蜂巢技能只在本地清单里，要靠它认出来。 */
+	swarmSkillColors: Readonly<Record<string, number>>;
 	plugins: InstalledPlugin[];
 	localPresentations: LocalAbilityPresentations;
 	loading: boolean;
@@ -57,6 +59,7 @@ export function useAbilityData(): AbilityData {
 	const [ledger, setLedger] = useState<AbilityLedger>({});
 	const [skillManifest, setSkillManifest] = useState<Record<string, InstalledSkill>>({});
 	const [localSkills, setLocalSkills] = useState<SkillInfo[]>([]);
+	const [swarmSkillColors, setSwarmSkillColors] = useState<Readonly<Record<string, number>>>({});
 	const [plugins, setPlugins] = useState<InstalledPlugin[]>([]);
 	const [mcpSetupStatus, setMcpSetupStatus] = useState<Record<string, boolean>>({});
 	const [localPresentations, setLocalPresentations] = useState<LocalAbilityPresentations>({});
@@ -83,7 +86,15 @@ export function useAbilityData(): AbilityData {
 		setLedger(nextLedger);
 		setLocalPresentations(presentations);
 		setSkillManifest(manifest);
-		setLocalSkills(skills.filter((skill) => isReadonlyLocalSkillSource(skill.source)));
+		// 插件技能一般只在插件详情里出现；带蜂巢标记的要进「蜂巢技能」栏，一并留下。
+		setLocalSkills(
+			skills.filter(
+				(skill) => isReadonlyLocalSkillSource(skill.source) || (skill.source === "plugin" && skill.swarm),
+			),
+		);
+		setSwarmSkillColors(
+			Object.fromEntries(skills.flatMap((skill) => (skill.swarm ? [[skill.name, skill.swarm.color]] : []))),
+		);
 		setPlugins(installedPlugins);
 		setMcpSetupStatus(setupStatus);
 	}, []);
@@ -145,6 +156,14 @@ export function useAbilityData(): AbilityData {
 		void language;
 		load(false);
 	}, [load, language]);
+	// 技能在别处写入（Agent 经 Vetta 动作、蜂巢技能表单）后跟着刷新本地态。
+	useEffect(
+		() =>
+			window.vetta.skills.onChanged(() => {
+				void refreshLocalInstallState().catch(() => undefined);
+			}),
+		[refreshLocalInstallState],
+	);
 
 	const market = useMemo(() => mergeAbilityCatalogs([], open.catalog.snapshots), [open.catalog.snapshots]);
 
@@ -164,6 +183,7 @@ export function useAbilityData(): AbilityData {
 		mcpSetupStatus,
 		skillManifest,
 		localSkills,
+		swarmSkillColors,
 		plugins,
 		localPresentations,
 		loading,

@@ -1,14 +1,14 @@
 import { spawn } from "node:child_process";
 import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { delimiter, isAbsolute, join, resolve as resolvePath } from "node:path";
+import { homedir, tmpdir } from "node:os";
+import { delimiter, isAbsolute, join, relative, resolve as resolvePath } from "node:path";
 import { getVettaHomePath } from "@vetta/action-rpc";
 import type { SandboxShellGrant } from "@vetta/runtime-core/sandbox";
 import type { ForegroundCommandOperations } from "@vetta/runtime-tools";
 import { lowerChildProcessPriority } from "../../coding/host/process-tree.js";
 import { findUnixExecutableOnPath, resolveLinuxBubblewrapPath } from "../executables.js";
 import { getSandboxShellGrant } from "../sandbox-permissions.js";
-import type { NodeSandboxEnvironment, NodeSandboxShell } from "./contracts.js";
+import type { NodeSandboxEnvironment, NodeSandboxScope, NodeSandboxShell } from "./contracts.js";
 import { resolveGitGlobalConfig } from "./git-config.js";
 
 const LINUX_ENV_WHITELIST = [
@@ -40,6 +40,15 @@ const STANDARD_READ_ONLY_ROOTS = ["/usr", "/bin", "/sbin", "/lib", "/lib64", "/e
 export interface LinuxBubblewrapCommandOptions {
 	readonly bubblewrapPath?: string;
 	readonly resolveShell: () => NodeSandboxShell;
+	readonly scope?: NodeSandboxScope;
+}
+
+/** What one command's sandbox allows beyond the default. */
+export interface LinuxSandboxScope {
+	/** Replaces the working directory as the writable root; the working directory is then read-only. */
+	readonly writableRoots?: readonly string[];
+	/** Mounted read-only at their own place, and those under the home also under the sandbox's home. */
+	readonly readOnlyPaths?: readonly string[];
 }
 
 function killProcessGroup(pid: number): void {
@@ -193,6 +202,7 @@ export function buildLinuxSandboxArgs(
 	env: NodeSandboxEnvironment | undefined,
 	grant: SandboxShellGrant | undefined,
 	vettaCliShimPath: string | undefined,
+	scope: LinuxSandboxScope = {},
 ): string[] {
 	const args: string[] = ["--die-with-parent", "--new-session", "--unshare-pid", "--unshare-ipc", "--unshare-uts"];
 	const createdDirs = new Set<string>();
@@ -222,7 +232,18 @@ export function buildLinuxSandboxArgs(
 	}
 	args.push("--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp");
 	appendParentDirs(args, cwd, new Set());
-	args.push("--bind", cwd, cwd);
+	if (scope.writableRoots) {
+		args.push("--ro-bind", cwd, cwd);
+		for (const root of scope.writableRoots) {
+			const normalizedRoot = resolvePath(root);
+			if (!isAbsolute(root) || !existsSync(normalizedRoot) || mountedRoots.has(normalizedRoot)) continue;
+			appendParentDirs(args, normalizedRoot, createdDirs);
+			args.push("--bind", normalizedRoot, normalizedRoot);
+			mountedRoots.add(normalizedRoot);
+		}
+	} else {
+		args.push("--bind", cwd, cwd);
+	}
 	for (const root of [vettaDesktopExeDir, vettaCliAppDir]) {
 		if (!root || mountedRoots.has(root)) continue;
 		appendParentDirs(args, root, createdDirs);
@@ -238,6 +259,21 @@ export function buildLinuxSandboxArgs(
 		mountedRoots.add(normalizedRoot);
 	}
 	args.push("--dir", SANDBOX_HOME);
+	const homeDir = homedir();
+	for (const raw of scope.readOnlyPaths ?? []) {
+		const path = resolvePath(raw === "~" ? homeDir : raw.startsWith("~/") ? join(homeDir, raw.slice(2)) : raw);
+		if (!isAbsolute(path) || !existsSync(path)) continue;
+		if (!mountedRoots.has(path)) {
+			appendParentDirs(args, path, createdDirs);
+			args.push("--ro-bind", path, path);
+			mountedRoots.add(path);
+		}
+		const rel = relative(homeDir, path);
+		if (rel === "" || rel.startsWith("..") || isAbsolute(rel)) continue;
+		const mirrored = join(SANDBOX_HOME, rel);
+		appendParentDirs(args, mirrored, createdDirs);
+		args.push("--ro-bind", path, mirrored);
+	}
 
 	const baseEnv = env ?? process.env;
 	const pathValue = vettaCliShimPath
@@ -280,6 +316,12 @@ export function createLinuxBubblewrapCommandOperations(
 					env,
 					getSandboxShellGrant(cwd),
 					vettaCliShim?.hostPath,
+					{
+						...(options.scope?.writableRoots
+							? { writableRoots: options.scope.writableRoots({ command, cwd }) }
+							: {}),
+						...(options.scope?.readOnlyPaths ? { readOnlyPaths: options.scope.readOnlyPaths } : {}),
+					},
 				);
 				const child = spawn(bubblewrapPath, args, { cwd, detached: true, stdio: ["ignore", "pipe", "pipe"] });
 				lowerChildProcessPriority(child.pid);

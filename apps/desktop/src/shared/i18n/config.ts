@@ -38,7 +38,7 @@ export const NAMESPACES = [
 	"abilities",
 	"batch-tasks",
 	"automation",
-	"agent-teams",
+	"swarm",
 ] as const;
 export type Namespace = (typeof NAMESPACES)[number];
 

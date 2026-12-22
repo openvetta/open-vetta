@@ -102,7 +102,8 @@ export type RemoteRequestMethod =
 	| "plugin.views"
 	| "plugin.asset"
 	| "tool.call"
-	| "plugin.call";
+	| "plugin.call"
+	| "session.swarm";
 
 export interface RemoteRequest {
 	readonly type: "request";
@@ -137,7 +138,9 @@ export type RemoteEventName =
 	/** Sent only to a phone that subscribed with `cursor: true` and draws the pointer itself. */
 	| "screen.cursor"
 	/** The plugin view list changed; sent only to a phone that has asked for `plugin.views`, so released apps never see it (ADR-0173). */
-	| "plugin.views";
+	| "plugin.views"
+	/** Sent only to a phone that has asked `session.swarm`, so released apps never see it. */
+	| "session.swarm";
 
 export interface RemoteEvent {
 	readonly type: "event";

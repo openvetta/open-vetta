@@ -76,7 +76,7 @@ describe("Conversation message architecture guard", () => {
 		expect(
 			findConversationMessageArchitectureViolations([
 				{
-					path: "packages/agent-team/src/legacy-events.ts",
+					path: "apps/desktop/src/renderer/legacy-events.ts",
 					text: "export type LegacyTeamFeedEvent = { type: 'user-message' };",
 				},
 			]),
@@ -90,27 +90,9 @@ describe("Conversation message architecture guard", () => {
 					path: "apps/desktop/src/renderer/shared/components/message-feed/example.ts",
 					text: 'import type { ConversationMessageViewModel } from "@shared/conversation";',
 				},
-				{
-					path: "packages/agent-team/src/example.ts",
-					text: 'import { createSubagent } from "@vetta/runtime-subagents";',
-				},
 			]),
 		).toEqual([
 			"apps/desktop/src/renderer/shared/components/message-feed/example.ts: product-neutral MessageFeed imports a product or message domain",
-			"packages/agent-team/src/example.ts: Agent Team must not depend on the private subagent runtime",
-		]);
-	});
-
-	it("keeps Team conversations on the shared conversation recipe", () => {
-		expect(
-			findConversationMessageArchitectureViolations([
-				{
-					path: "apps/desktop/src/renderer/domains/conversation/connectors/team/TeamChatView.tsx",
-					text: "return <ConversationEditorView />;",
-				},
-			]),
-		).toEqual([
-			"apps/desktop/src/renderer/domains/conversation/connectors/team/TeamChatView.tsx: Team connector must compose the shared conversation recipe",
 		]);
 	});
 

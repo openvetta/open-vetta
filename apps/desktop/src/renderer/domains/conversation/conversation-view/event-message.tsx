@@ -1,8 +1,6 @@
 import type { ChatTimelineEventViewModel } from "@shared/store/chat-atoms";
 import { createContext, type ReactNode, useContext } from "react";
-import { TeamMemberReplyCard } from "../components/message-list/TeamMemberReplyCard";
-import { CompactionBoundary, DelegationNotice } from "../components/message-list/TimelineEventViews";
-import { useConversationCapability } from "./feed";
+import { CompactionBoundary } from "../components/message-list/TimelineEventViews";
 import { useMessageRow } from "./message-scope";
 
 const EventContext = createContext<ChatTimelineEventViewModel | null>(null);
@@ -25,29 +23,11 @@ function EventMessageCompaction() {
 	return useEvent("EventMessage.Compaction").kind === "compaction" ? <CompactionBoundary /> : null;
 }
 
-/** A task delegated to another agent. */
-function EventMessageDelegation() {
-	const event = useEvent("EventMessage.Delegation");
-	return event.kind === "delegation" ? <DelegationNotice label={event.label} /> : null;
-}
-
-/**
- * A Team member's progress and reply. It links to the member's conversation
- * when the feed can open it.
- */
-function EventMessageTeamMemberReply() {
-	const event = useEvent("EventMessage.TeamMemberReply");
-	const openTeamMember = useConversationCapability("openTeamMember");
-	return event.kind === "team-member-summary" ? <TeamMemberReplyCard event={event} onOpen={openTeamMember} /> : null;
-}
-
 /** Every event kind with its standard presentation. */
 function EventMessageBody() {
 	return (
 		<>
 			<EventMessageCompaction />
-			<EventMessageDelegation />
-			<EventMessageTeamMemberReply />
 		</>
 	);
 }
@@ -56,7 +36,5 @@ function EventMessageBody() {
 export const EventMessage = {
 	Root: EventMessageRoot,
 	Compaction: EventMessageCompaction,
-	Delegation: EventMessageDelegation,
-	TeamMemberReply: EventMessageTeamMemberReply,
 	Body: EventMessageBody,
 } as const;

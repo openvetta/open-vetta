@@ -41,13 +41,13 @@ Local tools may continue to read or modify files. MCP, plugins, webhooks, and IM
 
 ## Execution permissions
 
-Restricted sandbox mode limits file and process access to the current project and other allowed locations. Full access permits broader system operations. If a platform cannot provide sandboxing, Vetta explains why; do not treat “sandbox unavailable” as equivalent protection.
+New sessions run in restricted sandbox mode by default. Restricted sandbox mode limits file and process access to the current project and other allowed locations. Full access permits broader system operations. If a platform cannot provide sandboxing, Vetta fails closed and explains why; do not treat “sandbox unavailable” as equivalent protection.
 
 A permission prompt only means that the host is asking whether to perform an action. Confirm the target path, command, network address, and reversibility, and do not assume the request itself is trustworthy.
 
 ## Projects in the same space
 
-Sidebar workspaces turn on **Conversations can see projects in this space** by default (the main workspace has no such switch). With it on, sessions in the space, including a team's lead and members, know which other local projects share the space and can read their files without asking each time; changes still need your approval, and sensitive paths stay protected.
+Sidebar workspaces turn on **Conversations can see projects in this space** by default (the main workspace has no such switch). With it on, sessions in the space know which other local projects share the space and can read their files without asking each time; changes still need your approval, and sensitive paths stay protected.
 
 This is not an isolation boundary. Turning the switch off only stops telling the session and brings back per-read confirmation; command-line tools reading paths outside the project were never governed by this switch. Keep material that must stay separate out of a space shared with other projects. Archived projects and SSH remote projects are never included. The switch can be changed at any time in the workspace's edit dialog.
 

@@ -20,7 +20,7 @@
  * `docs` 读它来判断一份说明书是不是旧的——没有这个戳，「该不该刷新」就只能靠人记得，而这
  * 恰恰是它凝固的原因。**改动模板内容时必须一并推进它**，否则存量工程不会收到提示。
  */
-export const AGENTS_GUIDE_REVISION = 3;
+export const AGENTS_GUIDE_REVISION = 4;
 
 /** 从一份 AGENTS.md 正文里读出版本戳；不是本模板生成的（或早于版本戳）时返回 undefined。 */
 export function readAgentsGuideRevision(content: string): number | undefined {
@@ -90,7 +90,7 @@ npx vetta-plugin-cli docs --check-latest
 | --- | --- | --- |
 | 1 | \`README.md\` | **总是先读**：能力矩阵、信任模型、**不可违反的红线**、导航 |
 | 2 | \`getting-started.md\` | 首次写代码、构建、安装调试 |
-| 3 | \`manifest.md\` | 写/改 \`plugin.json\`、贡献智能体与团队 |
+| 3 | \`manifest.md\` | 写/改 \`plugin.json\`、随插件附带技能与 MCP |
 | 4 | \`permissions.md\` | 选定权限列表之前 |
 | 5 | 按扩展点选读 | \`ui-slots.md\` / \`conversation-and-agent.md\` / \`message-cards.md\` / \`mcp.md\` / \`ai.md\` / \`browser.md\` / \`app-actions.md\` / \`styling-and-pitfalls.md\` |
 

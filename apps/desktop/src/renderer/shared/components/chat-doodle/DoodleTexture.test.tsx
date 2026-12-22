@@ -19,7 +19,7 @@ describe("DoodleTexture", () => {
 		expect(layer.getAttribute("style")).toContain(NEW_SESSION_TEXTURE_MASK.split(",")[0]);
 	});
 
-	it("容器变宽后遮罩跟着换成新的像素尺寸，不留空白（活动面板开→拖宽→关）", () => {
+	it("容器变宽后遮罩与填充换成盖得住它的像素尺寸，不留空白（活动面板开→拖宽→关）", () => {
 		let notify: ((entries: { contentRect: { width: number; height: number } }[]) => void) | null = null;
 		class ResizeObserverStub {
 			constructor(cb: typeof notify) {
@@ -31,16 +31,21 @@ describe("DoodleTexture", () => {
 		vi.stubGlobal("ResizeObserver", ResizeObserverStub);
 		try {
 			const { container } = render(<DoodleTexture />);
-			act(() => notify?.([{ contentRect: { width: 600, height: 400 } }]));
-			const mask = container.querySelector("mask") as SVGMaskElement;
-			expect(mask.getAttribute("maskUnits")).toBe("userSpaceOnUse");
-			expect(mask.getAttribute("width")).toBe("600");
-
-			act(() => notify?.([{ contentRect: { width: 1400, height: 900 } }]));
-			for (const node of container.querySelectorAll("mask, mask > rect, svg > rect")) {
-				expect(node.getAttribute("width")).toBe("1400");
-				expect(node.getAttribute("height")).toBe("900");
-			}
+			// 画布按档位预留，会比容器大一截；要紧的是每一层都是具体像素、都盖住容器。
+			const expectCovers = (width: number, height: number): void => {
+				act(() => notify?.([{ contentRect: { width, height } }]));
+				const nodes = [...container.querySelectorAll("mask, mask > rect, svg > rect")];
+				expect(nodes.length).toBeGreaterThan(0);
+				for (const node of nodes) {
+					expect(node.getAttribute("width")).toMatch(/^\d+$/);
+					expect(node.getAttribute("height")).toMatch(/^\d+$/);
+					expect(Number(node.getAttribute("width"))).toBeGreaterThanOrEqual(width);
+					expect(Number(node.getAttribute("height"))).toBeGreaterThanOrEqual(height);
+				}
+			};
+			expectCovers(600, 400);
+			expect(container.querySelector("mask")?.getAttribute("maskUnits")).toBe("userSpaceOnUse");
+			expectCovers(1400, 900);
 		} finally {
 			vi.unstubAllGlobals();
 		}

@@ -2,6 +2,7 @@ import type { FetchedProviderModel, ModelsConfigData, ModelsDiagnosticsSnapshot 
 import { waitForCommittedPaint } from "@shared/lib/committed-paint";
 import { localModelsConfigAtom, modelCatalog } from "@shared/store/model-catalog";
 import { showToast } from "@shared/store/toast-atoms";
+import { isAnthropicSubscriptionToken } from "@vetta/ai/protocol";
 import { useAtomValue } from "jotai";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -236,6 +237,10 @@ export function useModelsSettingsModel(): ModelsSettingsModel {
 
 	const handleAddProvider = useCallback(async () => {
 		if (!config || !providerForm.name.trim()) return;
+		if (providerForm.api === "anthropic-messages" && isAnthropicSubscriptionToken(providerForm.apiKey)) {
+			showToast({ variant: "error", message: t("anthropicSubscriptionTokenUnsupported") });
+			return;
+		}
 		const name = providerForm.name.trim();
 		await saveConfig({
 			...config,
@@ -251,11 +256,15 @@ export function useModelsSettingsModel(): ModelsSettingsModel {
 		setProviderForm({ ...emptyProvider });
 		setExpandedProvider(name);
 		recordSettingsUsage({ tab: "models", action: "added", target: "provider", value: providerForm.api });
-	}, [config, providerForm.api, providerForm.name, providerFormToData, saveConfig]);
+	}, [config, providerForm.api, providerForm.apiKey, providerForm.name, providerFormToData, saveConfig, t]);
 
 	const handleUpdateProvider = useCallback(
 		async (oldName: string) => {
 			if (!config || !providerForm.name.trim()) return;
+			if (providerForm.api === "anthropic-messages" && isAnthropicSubscriptionToken(providerForm.apiKey)) {
+				showToast({ variant: "error", message: t("anthropicSubscriptionTokenUnsupported") });
+				return;
+			}
 			const newProviders = { ...config.providers };
 			const existing = newProviders[oldName];
 			if (!existing) return;
@@ -286,7 +295,7 @@ export function useModelsSettingsModel(): ModelsSettingsModel {
 			}
 			recordSettingsUsage({ tab: "models", action: "updated", target: "provider", value: providerForm.api });
 		},
-		[config, providerForm.api, providerForm.name, providerFormToData, saveConfig],
+		[config, providerForm.api, providerForm.apiKey, providerForm.name, providerFormToData, saveConfig, t],
 	);
 
 	const handleDeleteProvider = useCallback(

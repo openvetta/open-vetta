@@ -1,6 +1,6 @@
 import {
 	renamingSessionPathAtom,
-	runningSessionPathsAtom,
+	busySessionPathsAtom,
 	scheduledSessionPathsAtom,
 	sessionContextMenuAtom,
 	sessionDisplayLabel,
@@ -31,9 +31,6 @@ const ArchivedSessionRow = memo(function ArchivedSessionRow({
 	waiting,
 	scheduled,
 	label,
-	iconClassName,
-	trailingAvatarUrls,
-	titleExtra,
 	moreLabel,
 	onOpenContextMenu,
 	onSelect,
@@ -44,9 +41,6 @@ const ArchivedSessionRow = memo(function ArchivedSessionRow({
 	waiting: boolean;
 	scheduled: boolean;
 	label: string;
-	iconClassName?: string;
-	trailingAvatarUrls?: readonly string[];
-	titleExtra?: string;
 	moreLabel: string;
 	onOpenContextMenu: (event: React.MouseEvent, entry: ArchivedSidebarSessionEntry) => void;
 	onSelect: (entry: ArchivedSidebarSessionEntry) => void;
@@ -61,7 +55,6 @@ const ArchivedSessionRow = memo(function ArchivedSessionRow({
 		<DefaultSessionRowView
 			active={active}
 			contextMenuEnabled
-			iconClassName={iconClassName}
 			label={label}
 			moreLabel={moreLabel}
 			pinned={false}
@@ -69,8 +62,6 @@ const ArchivedSessionRow = memo(function ArchivedSessionRow({
 			running={running}
 			waiting={waiting}
 			scheduled={scheduled}
-			trailingAvatarUrls={trailingAvatarUrls}
-			titleExtra={titleExtra}
 			secondaryLabel={entry.projectLabel}
 			onOpenContextMenu={handleContextMenu}
 			onRename={NOOP}
@@ -82,23 +73,21 @@ const ArchivedSessionRow = memo(function ArchivedSessionRow({
 
 interface ArchivedSessionsSectionProps {
 	activeSessionPath: string;
-	activeTeamSessionId: string;
 	entries: readonly ArchivedSidebarSessionEntry[];
 	onSelectSession: (cwd: string, session: SidebarConversationInfo) => void;
 }
 
 export function ArchivedSessionsSection({
 	activeSessionPath,
-	activeTeamSessionId,
 	entries,
 	onSelectSession,
 }: ArchivedSessionsSectionProps): JSX.Element | null {
-	const { t, i18n } = useTranslation("project");
+	const { t } = useTranslation("project");
 	const [open, setOpen] = useAtom(sidebarArchivedOpenAtom);
 	const contentId = useId();
 	const setContextMenu = useSetAtom(sessionContextMenuAtom);
 	const setRenamingSessionPath = useSetAtom(renamingSessionPathAtom);
-	const runningSessionPaths = useAtomValue(runningSessionPathsAtom);
+	const runningSessionPaths = useAtomValue(busySessionPathsAtom);
 	const pendingInteractionPaths = useAtomValue(pendingInteractionPathsAtom);
 	const scheduledSessionPaths = useAtomValue(scheduledSessionPathsAtom);
 	const scheduledBasenames = useMemo(() => {
@@ -131,34 +120,24 @@ export function ArchivedSessionsSection({
 
 	const moreLabel = t("actions.more");
 	const items = useMemo(() => {
-		void i18n.language;
 		return entries.map((entry) => {
 			const { session } = entry;
-			const identity = sidebarConversationIdentity(session, {
-				conversationLabel: session.kind === "conversation" ? sessionDisplayLabel(session) : undefined,
-				untitledTeamLabel: t("sidebar.session.untitledTeam"),
-			});
+			const identity = sidebarConversationIdentity(session, { conversationLabel: sessionDisplayLabel(session) });
 			return {
 				entry,
 				key: identity.key,
 				label: identity.label,
-				iconClassName: identity.iconClassName,
-				trailingAvatarUrls: identity.trailingAvatarUrls,
-				titleExtra: identity.titleExtra,
-				active: isSidebarConversationActive(session, activeSessionPath, activeTeamSessionId),
+				active: isSidebarConversationActive(session, activeSessionPath),
 				running: runningSessionPaths.has(session.path),
 				waiting: pendingInteractionPaths.has(session.path),
 				scheduled:
-					session.kind === "conversation" &&
-					(scheduledSessionPaths.has(session.path) ||
-						scheduledBasenames.has(session.path.slice(session.path.lastIndexOf("/") + 1))),
+					scheduledSessionPaths.has(session.path) ||
+					scheduledBasenames.has(session.path.slice(session.path.lastIndexOf("/") + 1)),
 			};
 		});
 	}, [
 		activeSessionPath,
-		activeTeamSessionId,
 		entries,
-		i18n.language,
 		pendingInteractionPaths,
 		runningSessionPaths,
 		scheduledBasenames,
@@ -190,9 +169,6 @@ export function ArchivedSessionsSection({
 							waiting={item.waiting}
 							scheduled={item.scheduled}
 							label={item.label}
-							iconClassName={item.iconClassName}
-							trailingAvatarUrls={item.trailingAvatarUrls}
-							titleExtra={item.titleExtra}
 							moreLabel={moreLabel}
 							onOpenContextMenu={handleOpenContextMenu}
 							onSelect={handleSelect}

@@ -10,6 +10,7 @@ function createConfig(): DesktopConfig {
 		archivedProjects: [],
 		workspacePath: "C:\\workspace",
 		defaultExecutionMode: "full-access",
+		executionModeDefaultSource: "user",
 		notificationsEnabled: true,
 		notificationPreferences: DEFAULT_NOTIFICATION_PREFERENCES,
 		experimental: { vettaCli: false, promptPrediction: false, agentSkills: true },
@@ -28,6 +29,7 @@ describe("AgentSettingsService", () => {
 			vettaCli: true,
 			promptPrediction: false,
 			agentSkills: true,
+			swarm: true,
 		});
 	});
 
@@ -44,10 +46,29 @@ describe("AgentSettingsService", () => {
 			vettaCli: true,
 			promptPrediction: true,
 			agentSkills: true,
+			swarm: true,
 		});
 		expect(await updateConfig.mock.results[0]?.value).toEqual({
 			...createConfig(),
-			experimental: { vettaCli: true, promptPrediction: true, agentSkills: true },
+			experimental: { vettaCli: true, promptPrediction: true, agentSkills: true, swarm: true },
+		});
+	});
+
+	it("turns the swarm experiment on and off without touching the other toggles", async () => {
+		let current = createConfig();
+		const service = new AgentSettingsService({
+			readConfig: async () => current,
+			updateConfig: async (update) => {
+				current = await update(current);
+				return current;
+			},
+		});
+
+		await expect(service.setExperimental({ swarm: true })).resolves.toMatchObject({ swarm: true, agentSkills: true });
+		await expect(service.getExperimental()).resolves.toMatchObject({ swarm: true });
+		await expect(service.setExperimental({ swarm: false })).resolves.toMatchObject({
+			swarm: false,
+			agentSkills: true,
 		});
 	});
 

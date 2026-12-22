@@ -49,7 +49,7 @@ describe("Legacy session format boundary", () => {
 		expect((await catalog.listSessions("C:\\workspace", directory))[0]?.name).toBe("renamed session");
 		expect(existsSync(`${sessionPath}.lock`)).toBe(false);
 
-		const history = new LegacyRuntimeSessionFileHistoryReader(host).read(sessionPath).history;
+		const { history } = await new LegacyRuntimeSessionFileHistoryReader(host).read(sessionPath);
 		expect(history.filter(({ type }) => type === "message")).toHaveLength(3);
 	});
 

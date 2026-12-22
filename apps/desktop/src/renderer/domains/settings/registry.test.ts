@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
 	filterVisibleSettingsTabs,
+	getSettingsSectionsByTab,
 	groupVisibleSettingsTabs,
 	SETTINGS_TAB_GROUPS,
 	SETTINGS_TABS,
@@ -70,6 +71,23 @@ describe("设置侧栏分组", () => {
 		// 应用快照是 macOnly，Windows 上应用组里不应只剩它占位。
 		expect(appKeys).not.toContain("appshot");
 		expect(sections.every((section) => section.tabs.length > 0)).toBe(true);
+	});
+});
+
+describe("蜂巢模式入口", () => {
+	it("在每个平台的 Agent 组里紧跟 Agent 配置，并能被设置搜索定位", () => {
+		for (const context of [{ isMac: true }, { isWindows: true }, {}]) {
+			const agent = groupVisibleSettingsTabs(SETTINGS_TABS, { ...BASE, ...context }).find(
+				(section) => section.key === "agent",
+			);
+			const keys = agent?.tabs.map((tab) => tab.key) ?? [];
+			expect(keys.slice(0, 2)).toEqual(["context", "swarm"]);
+		}
+		expect(getSettingsSectionsByTab("swarm").map((section) => section.id)).toEqual([
+			"swarm-mode",
+			"swarm-workers",
+			"swarm-safety",
+		]);
 	});
 });
 

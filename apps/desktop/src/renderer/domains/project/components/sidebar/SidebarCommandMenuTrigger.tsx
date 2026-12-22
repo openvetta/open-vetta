@@ -7,7 +7,7 @@ import { getEffectiveShortcut, loadShortcutBindings } from "@shared/lib/shortcut
 import { commandMenuOpenAtom } from "@shared/store/atoms";
 import { attentionSessionPathsAtom } from "@shared/store/attention-sessions-atoms";
 import { pendingInteractionPathsAtom } from "@shared/store/pending-interactions-atoms";
-import { runningSessionPathsAtom } from "@shared/store/running-sessions-atoms";
+import { busySessionPathsAtom } from "@shared/store/running-sessions-atoms";
 import { Button } from "@vetta-org/ui/button";
 import { cn } from "@vetta-org/ui/utils";
 import { useAtomValue, useSetAtom } from "jotai";
@@ -35,7 +35,7 @@ export function SidebarCommandMenuTrigger(): JSX.Element {
 	const { t } = useTranslation("common");
 	const setOpen = useSetAtom(commandMenuOpenAtom);
 	const [shortcut, setShortcut] = useState("");
-	const runningPaths = useAtomValue(runningSessionPathsAtom);
+	const runningPaths = useAtomValue(busySessionPathsAtom);
 	const waitingPaths = useAtomValue(pendingInteractionPathsAtom);
 	const attentionPaths = useAtomValue(attentionSessionPathsAtom);
 	const indicator = useMemo(

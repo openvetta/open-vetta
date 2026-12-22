@@ -78,5 +78,9 @@
 	"action.webhook.query.title": "Query message push",
 	"action.webhook.query.summary": "List Webhook endpoints and supported providers.",
 	"action.webhook.manage.title": "Manage message push",
-	"action.webhook.manage.summary": "Create, update, enable/disable, or delete Webhooks, or send a test or custom message."
+	"action.webhook.manage.summary": "Create, update, enable/disable, or delete Webhooks, or send a test or custom message.",
+	"action.swarm-skills.query.title": "Query swarm skills",
+	"action.swarm-skills.query.summary": "Read a swarm skill's description, color, and playbook.",
+	"action.swarm-skills.manage.title": "Manage swarm skills",
+	"action.swarm-skills.manage.summary": "Create, change, or delete a swarm skill. Every change waits for your approval."
 }

@@ -1,26 +1,29 @@
 # @vetta/agent-core
 
-Stateful agent with tool execution and event streaming. Built on `@vetta/ai`.
+Single-turn agent execution kernel with tool execution and event streaming. Built on `@vetta/ai`.
 
 ## Package Boundary
 
 ### What It Owns
 
-- agent state transitions
-- tool execution orchestration
-- event emission for hosts and UIs
-- steering and follow-up queue semantics
+- one turn's model-call and tool-call loop
+- tool input validation, authorization hand-off, and execution
+- structured execution events and the turn result
+- steering, continuation, and queued-context intake inside a turn
+- execution limits, checkpoints, and cancellation
 
 ### What It Does Not Own
 
+- Session lifecycle, persistence, turn admission, or queues across turns (owned by `@vetta/runtime-core`)
 - provider implementations
 - terminal rendering
 - business application workflows
 
 ### Who Depends On It
 
+- [packages/runtime-core](../runtime-core)
 - [packages/coding-agent](../coding-agent)
-- [packages/web-ui](../web-ui)
+- [packages/runtime-telemetry](../runtime-telemetry)
 
 ## Installation
 
@@ -31,407 +34,139 @@ npm install @vetta/agent-core
 ## Quick Start
 
 ```typescript
-import { Agent } from "@vetta/agent-core";
-import { getModel } from "@vetta/ai";
+import { Type } from "@sinclair/typebox";
+import { adaptLegacyAssistantMessageStream, getModel, streamSimple } from "@vetta/ai";
+import { runAgentTurn } from "@vetta/agent-core";
 
-const agent = new Agent({
-  initialState: {
-    systemPrompt: "You are a helpful assistant.",
-    model: getModel("anthropic", "claude-sonnet-4-20250514"),
+const model = getModel("anthropic", "claude-sonnet-4-20250514");
+const echoTool = {
+  name: "echo",
+  description: "Echo a value",
+  inputSchema: Type.Object({ value: Type.String() }),
+  async execute(input, context) {
+    return { content: [{ type: "text", text: input.value }], details: { value: input.value } };
   },
+};
+
+const run = runAgentTurn({
+  messages: [{ role: "user", content: "Hello!", timestamp: Date.now() }],
+  resolveTools: async () => [echoTool],
+  resolveModelCall: async ({ messages }) => ({
+    callId: "call-1",
+    snapshotId: "snapshot-1",
+    response: adaptLegacyAssistantMessageStream(
+      streamSimple(model, { systemPrompt: "You are a helpful assistant.", messages: [...messages] }),
+      model,
+    ),
+  }),
+  toolPolicy: { authorize: async () => undefined },
+  limits: { maxModelCalls: 10, maxToolCalls: 10, maxRecoveryAttempts: 2, checkpointTimeoutMs: 300_000 },
+  signal: new AbortController().signal,
 });
 
-agent.subscribe((event) => {
-  if (event.type === "message_update" && event.assistantMessageEvent.type === "text_delta") {
-    // Stream just the new text chunk
-    process.stdout.write(event.assistantMessageEvent.delta);
+for await (const event of run.events) {
+  if (event.type === "model_event" && event.event.type === "text_delta") {
+    process.stdout.write(event.event.delta);
   }
-});
+}
 
-await agent.prompt("Hello!");
+const result = await run.result;
 ```
 
 ## Core Concepts
 
-### AgentMessage vs LLM Message
+### One Turn, One Run
 
-The agent works with `AgentMessage`, a flexible type that can include:
-- Standard LLM messages (`user`, `assistant`, `toolResult`)
-- Custom app-specific message types via declaration merging
+`runAgentTurn(request)` executes a single turn: it repeatedly resolves the model call, validates and runs any
+tool calls, and stops when the model answers without tool calls, a limit is hit, input is exhausted, or the run
+fails or is aborted. The host owns the conversation history, persistence, queues across turns, and the system
+prompt; it passes the current `messages` in and receives the new `messages` back in `AgentRunResult`.
 
-LLMs only understand `user`, `assistant`, and `toolResult`. The `convertToLlm` function bridges this gap by filtering and transforming messages before each LLM call.
+### Request
 
-### Message Flow
-
-```
-AgentMessage[] → transformContext() → AgentMessage[] → convertToLlm() → Message[] → LLM
-                    (optional)                           (required)
-```
-
-1. **transformContext**: Prune old messages, inject external context
-2. **convertToLlm**: Filter out UI-only messages, convert custom types to LLM format
-
-## Event Flow
-
-The agent emits events for UI updates. Understanding the event sequence helps build responsive interfaces.
-
-### prompt() Event Sequence
-
-When you call `prompt("Hello")`:
-
-```
-prompt("Hello")
-├─ agent_start
-├─ turn_start
-├─ message_start   { message: userMessage }      // Your prompt
-├─ message_end     { message: userMessage }
-├─ message_start   { message: assistantMessage } // LLM starts responding
-├─ message_update  { message: partial... }       // Streaming chunks
-├─ message_update  { message: partial... }
-├─ message_end     { message: assistantMessage } // Complete response
-├─ turn_end        { message, toolResults: [] }
-└─ agent_end       { messages: [...] }
-```
-
-### With Tool Calls
-
-If the assistant calls tools, the loop continues:
-
-```
-prompt("Read config.json")
-├─ agent_start
-├─ turn_start
-├─ message_start/end  { userMessage }
-├─ message_start      { assistantMessage with toolCall }
-├─ message_update...
-├─ message_end        { assistantMessage }
-├─ tool_execution_start  { toolCallId, toolName, args }
-├─ tool_execution_update { partialResult }           // If tool streams
-├─ tool_execution_end    { toolCallId, result }
-├─ message_start/end  { toolResultMessage }
-├─ turn_end           { message, toolResults: [toolResult] }
-│
-├─ turn_start                                        // Next turn
-├─ message_start      { assistantMessage }           // LLM responds to tool result
-├─ message_update...
-├─ message_end
-├─ turn_end
-└─ agent_end
-```
-
-### continue() Event Sequence
-
-`continue()` resumes from existing context without adding a new message. Use it for retries after errors.
-
-```typescript
-// After an error, retry from current state
-await agent.continue();
-```
-
-The last message in context must be `user` or `toolResult` (not `assistant`).
-
-### Event Types
-
-| Event | Description |
-|-------|-------------|
-| `agent_start` | Agent begins processing |
-| `agent_end` | Agent completes with all new messages |
-| `turn_start` | New turn begins (one LLM call + tool executions) |
-| `turn_end` | Turn completes with assistant message and tool results |
-| `message_start` | Any message begins (user, assistant, toolResult) |
-| `message_update` | **Assistant only.** Includes `assistantMessageEvent` with delta |
-| `message_end` | Message completes |
-| `tool_execution_start` | Tool begins |
-| `tool_execution_update` | Tool streams progress |
-| `tool_execution_end` | Tool completes |
-
-## Agent Options
-
-```typescript
-const agent = new Agent({
-  // Initial state
-  initialState: {
-    systemPrompt: string,
-    model: Model<any>,
-    thinkingLevel: "off" | "minimal" | "low" | "medium" | "high" | "xhigh",
-    tools: AgentTool<any>[],
-    messages: AgentMessage[],
-  },
-
-  // Convert AgentMessage[] to LLM Message[] (required for custom message types)
-  convertToLlm: (messages) => messages.filter(...),
-
-  // Transform context before convertToLlm (for pruning, compaction)
-  transformContext: async (messages, signal) => pruneOldMessages(messages),
-
-  // Refresh prompt and tools immediately before each LLM call
-  resolveCallContext: async (context, signal) => ({
-    systemPrompt: currentSystemPrompt(),
-    tools: currentTools(),
-  }),
-
-  // Steering mode: "one-at-a-time" (default) or "all"
-  steeringMode: "one-at-a-time",
-
-  // Follow-up mode: "one-at-a-time" (default) or "all"
-  followUpMode: "one-at-a-time",
-
-  // Custom stream function (for proxy backends)
-  streamFn: streamProxy,
-
-  // Session ID for provider caching
-  sessionId: "session-123",
-
-  // Dynamic API key resolution (for expiring OAuth tokens)
-  getApiKey: async (provider) => refreshToken(),
-
-  // Custom thinking budgets for token-based providers
-  thinkingBudgets: {
-    minimal: 128,
-    low: 512,
-    medium: 1024,
-    high: 2048,
-  },
-});
-```
-
-## Agent State
-
-```typescript
-interface AgentState {
-  systemPrompt: string;
-  model: Model<any>;
-  thinkingLevel: ThinkingLevel;
-  tools: AgentTool<any>[];
-  messages: AgentMessage[];
-  isStreaming: boolean;
-  streamMessage: AgentMessage | null;  // Current partial during streaming
-  pendingToolCalls: Set<string>;
-  error?: string;
-}
-```
-
-Access via `agent.state`. During streaming, `streamMessage` contains the partial assistant message.
-
-## Methods
-
-### Prompting
-
-```typescript
-// Text prompt
-await agent.prompt("Hello");
-
-// With images
-await agent.prompt("What's in this image?", [
-  { type: "image", data: base64Data, mimeType: "image/jpeg" }
-]);
-
-// AgentMessage directly
-await agent.prompt({ role: "user", content: "Hello", timestamp: Date.now() });
-
-// Continue from current context (last message must be user or toolResult)
-await agent.continue();
-```
-
-### State Management
-
-```typescript
-agent.setSystemPrompt("New prompt");
-agent.setModel(getModel("openai", "gpt-4o"));
-agent.setThinkingLevel("medium");
-agent.setTools([myTool]);
-agent.replaceMessages(newMessages);
-agent.appendMessage(message);
-agent.clearMessages();
-agent.reset();  // Clear everything
-```
-
-### Session and Thinking Budgets
-
-```typescript
-agent.sessionId = "session-123";
-
-agent.thinkingBudgets = {
-  minimal: 128,
-  low: 512,
-  medium: 1024,
-  high: 2048,
-};
-```
-
-### Control
-
-```typescript
-agent.abort();           // Cancel current operation
-await agent.waitForIdle(); // Wait for completion
-```
+| Field | Purpose |
+|---|---|
+| `messages` | Conversation view for this turn |
+| `resolveTools` | Resolves the tool set for each model call |
+| `resolveModelCall` | Opens the provider stream for a model call (`ModelStreamResponse`) |
+| `toolPolicy.authorize` | Host approval before a tool runs |
+| `checkpoint` | Optional host checkpoint before model calls and around assistant results/errors |
+| `takeSteeringMessages` | User interruptions; remaining tools in the batch are skipped |
+| `hasPendingSteering` | Probe used by tools to yield before side effects |
+| `takeContinuationMessages` | Continuation input collected only after a natural stop |
+| `takeContextMessages` | Supplementary context collected between tool batches |
+| `limits` | `maxModelCalls`, `maxToolCalls`, `maxRecoveryAttempts`, `checkpointTimeoutMs`, `deadlineMs` |
+| `signal` | Cancellation |
+| `observer` | Synchronous event observer; failures become `diagnostic` events |
 
 ### Events
 
-```typescript
-const unsubscribe = agent.subscribe((event) => {
-  console.log(event.type);
-});
-unsubscribe();
-```
+| Event | Description |
+|---|---|
+| `run_start` | Run begins |
+| `model_call_start` | Provider call opens |
+| `model_event` | Raw provider stream event (`text_delta`, `toolcall_delta`, ...) |
+| `model_call_finish` | Provider call settled (`completed` or `failed`) |
+| `assistant_message` | Complete assistant message, with structured `failure` if available |
+| `input_message` | Steering, continuation, or context message appended mid-run |
+| `tool_validation` | Tool input validation outcome |
+| `tool_execution_start` / `tool_execution_update` / `tool_execution_phase` / `tool_execution_finish` | Tool lifecycle |
+| `diagnostic` | Observer failure notice |
+| `run_finish` | Terminal event carrying `AgentRunResult` |
 
-## Steering and Follow-up
+### Result
 
-Steering messages let you interrupt the agent while tools are running. Follow-up messages let you queue work after the agent would otherwise stop.
-
-```typescript
-agent.setSteeringMode("one-at-a-time");
-agent.setFollowUpMode("one-at-a-time");
-
-// While agent is running tools
-agent.steer({
-  role: "user",
-  content: "Stop! Do this instead.",
-  timestamp: Date.now(),
-});
-
-// After the agent finishes its current work
-agent.followUp({
-  role: "user",
-  content: "Also summarize the result.",
-  timestamp: Date.now(),
-});
-
-const steeringMode = agent.getSteeringMode();
-const followUpMode = agent.getFollowUpMode();
-
-agent.clearSteeringQueue();
-agent.clearFollowUpQueue();
-agent.clearAllQueues();
-```
-
-Use clearSteeringQueue, clearFollowUpQueue, or clearAllQueues to drop queued messages.
-
-When steering messages are detected after a tool completes:
-1. Remaining tools are skipped with error results
-2. Steering messages are injected
-3. LLM responds to the interruption
-
-Follow-up messages are checked only when there are no more tool calls and no steering messages. If any are queued, they are injected and another turn runs.
-
-## Custom Message Types
-
-Extend `AgentMessage` via declaration merging:
-
-```typescript
-declare module "@vetta/agent-core" {
-  interface CustomAgentMessages {
-    notification: { role: "notification"; text: string; timestamp: number };
-  }
-}
-
-// Now valid
-const msg: AgentMessage = { role: "notification", text: "Info", timestamp: Date.now() };
-```
-
-Handle custom types in `convertToLlm`:
-
-```typescript
-const agent = new Agent({
-  convertToLlm: (messages) => messages.flatMap(m => {
-    if (m.role === "notification") return []; // Filter out
-    return [m];
-  }),
-});
-```
+`AgentRunResult.status` is one of `completed`, `max_model_calls`, `max_tool_calls`, `recovery_exhausted`,
+`aborted`, or `failed`. It also carries `messages`, `modelCalls`, `toolCalls`, `recoveryAttempts`,
+`lastAssistantMessage`, and a structured `failure` when the run did not complete.
 
 ## Tools
 
-Define tools using `AgentTool`:
+Tools are `RuntimeToolDefinition` values:
 
 ```typescript
-import { Type } from "@sinclair/typebox";
-
-const readFileTool: AgentTool = {
+const readFileTool = {
   name: "read_file",
-  label: "Read File",  // For UI display
   description: "Read a file's contents",
-  parameters: Type.Object({
-    path: Type.String({ description: "File path" }),
-  }),
-  execute: async (toolCallId, params, signal, onUpdate) => {
-    const content = await fs.readFile(params.path, "utf-8");
-
-    // Optional: stream progress
-    onUpdate?.({ content: [{ type: "text", text: "Reading..." }], details: {} });
-
-    return {
-      content: [{ type: "text", text: content }],
-      details: { path: params.path, size: content.length },
-    };
+  inputSchema: Type.Object({ path: Type.String() }),
+  async execute(input, context) {
+    const content = await fs.readFile(input.path, "utf-8");
+    context.onUpdate({ content: [{ type: "text", text: "Reading..." }], details: {} });
+    return { content: [{ type: "text", text: content }], details: { path: input.path } };
   },
 };
-
-agent.setTools([readFileTool]);
 ```
 
-### Error Handling
+`context` exposes `toolCallId`, the triggering `messages`, `signal`, `onUpdate`, `reportPhase`, and
+`throwIfSuperseded`.
 
-**Throw an error** when a tool fails. Do not return error messages as content.
+- **Throw** to report a tool failure. Thrown errors become `isError: true` tool results.
+- Throw `AgentToolExecutionError` with `{ code, retryable, metadata }` details to preserve structured error
+  information in the tool result.
+- Throw `ToolCallSupersededError` when a queued user message arrived before a side effect; the engine turns it
+  into the standard skipped result.
+- Return `isError: true` in the result for protocol-level errors that should not throw.
 
-```typescript
-execute: async (toolCallId, params, signal, onUpdate) => {
-  if (!fs.existsSync(params.path)) {
-    throw new Error(`File not found: ${params.path}`);
-  }
-  // Return content only on success
-  return { content: [{ type: "text", text: "..." }] };
-}
-```
+## Steering and Continuation
 
-Thrown errors are caught by the agent and reported to the LLM as tool errors with `isError: true`.
+- Steering messages are collected before each model call and between tools. When steering arrives, remaining
+  tool calls in the batch are skipped with an error result and the messages are appended before the next model
+  call.
+- Continuation messages are collected only after the model reaches a natural stop with no tool calls and no
+  steering.
+- Context messages are collected after a completed tool batch without skipping tools; they are not collected at
+  the end of a turn.
 
-## Proxy Usage
+## Limits and Checkpoints
 
-For browser apps that proxy through a backend:
+`validateAgentRunLimits` rejects invalid budgets with `RangeError`. Omitted `maxModelCalls` / `maxToolCalls`
+leave that budget uncapped. Checkpoints run before each model call and after natural stops or assistant errors;
+the `assistant_error` checkpoint can request a retry with `{ retry: true }` up to `maxRecoveryAttempts`.
 
-```typescript
-import { Agent, streamProxy } from "@vetta/agent-core";
+## Telemetry
 
-const agent = new Agent({
-  streamFn: (model, context, options) =>
-    streamProxy(model, context, {
-      ...options,
-      authToken: "...",
-      proxyUrl: "https://your-server.com",
-    }),
-});
-```
-
-## Low-Level API
-
-For direct control without the Agent class:
-
-```typescript
-import { agentLoop, agentLoopContinue } from "@vetta/agent-core";
-
-const context: AgentContext = {
-  systemPrompt: "You are helpful.",
-  messages: [],
-  tools: [],
-};
-
-const config: AgentLoopConfig = {
-  model: getModel("openai", "gpt-4o"),
-  convertToLlm: (msgs) => msgs.filter(m => ["user", "assistant", "toolResult"].includes(m.role)),
-};
-
-const userMessage = { role: "user", content: "Hello", timestamp: Date.now() };
-
-for await (const event of agentLoop([userMessage], context, config)) {
-  console.log(event.type);
-}
-
-// Continue from existing context
-for await (const event of agentLoopContinue(context, config)) {
-  console.log(event.type);
-}
-```
+`AgentTracer` is an optional observation port implemented by telemetry adapters; this package owns no exporter
+lifecycle.
 
 ## License
 

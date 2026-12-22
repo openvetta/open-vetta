@@ -1,4 +1,3 @@
-import type { ConversationParticipantViewModel } from "@shared/conversation";
 import type { ChatConversationItem } from "@shared/store/chat-atoms";
 import { createContext, type ReactNode, useContext } from "react";
 import type { ReplySegment } from "../components/message-list/replySegments";
@@ -9,8 +8,6 @@ export interface ConversationMessageRow {
 	readonly index: number;
 	readonly isTail: boolean;
 	readonly isLastUserMessage: boolean;
-	/** Author of an agent message when the conversation has named participants. */
-	readonly participant?: ConversationParticipantViewModel;
 	/** Place of an agent message in a reply the agent resumed without a user message. */
 	readonly replySegment?: ReplySegment;
 }

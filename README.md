@@ -35,7 +35,7 @@ Open Vetta brings models, project files, local tools, and reusable capabilities 
 It is more than a chat interface: Vetta can inspect a workspace, use tools with visible permission boundaries, produce real files, and keep the execution trail available for review.
 
 <p align="center">
-  <img src="docs/assets/screenshot.png" alt="Open Vetta desktop workspace">
+  <img src="docs/assets/screenshot.webp" alt="Open Vetta desktop workspace">
 </p>
 
 ## Why Open Vetta
@@ -77,13 +77,33 @@ The development app uses `~/.vetta-dev` by default, keeping installed-app data i
 ## What you can do
 
 - **Work in projects and sessions.** Keep task history, files, context, artifacts, and execution details together.
-- **Use local and external tools.** Run commands, inspect files, connect MCP services, and approve sensitive operations explicitly.
+- **Use local and external tools.** New sessions run tools in a sandbox by default; actions outside the project ask for approval.
 - **Handle professional artifacts.** Preview and work with source code, PDF, Office files, spreadsheets, images, audio, video, SVG, and generated UI.
 - **Scale a proven task.** Run the same workflow across directories with batch tasks, or schedule it as an automation.
 - **Reuse organizational knowledge.** Build local knowledge bases and install reusable skills or scenarios.
 - **Keep working away from the desk.** Use supported IM bridges, webhooks, notifications, quick entry, and native desktop integrations.
 
 The public documentation has the current task guides and screenshots: [browse all product capabilities](https://docs.openvetta.com/product/overview/).
+
+## Swarm
+
+Give one agent a big task and let it lead a team. The agent you are talking to becomes the **queen**: it splits up the work, sends out **workers** that run at the same time, checks the results, and reports back to you.
+
+<p align="center">
+  <img src="apps/docs-site/public/images/product/swarm-card-en.webp" width="80%" alt="Swarm card in a conversation, listing four tasks, the worker on each one, and overall progress">
+</p>
+
+- **Nothing to set up.** The queen decides how many workers to send and what each one does. Let Vetta start a swarm when the task suits it, or type `/` and pick **Swarm collaboration** yourself.
+- **Workers talk to each other.** They ask and answer on a shared board, and you can read every message.
+- **No overwritten files.** By default, each worker edits its own copy, and the queen merges finished changes into your project. You can undo a merge until the swarm ends.
+- **Step in at any time.** Message the queen to change the plan, `@` a worker to talk to it directly, or pause the whole swarm.
+- **Save what works.** Write down how a job should be divided as a swarm skill, in plain language, and reuse it with `/`.
+
+<p align="center">
+  <img src="apps/docs-site/public/images/product/swarm-panel-en.webp" alt="Swarm panel in three views: Overview with the goal and tasks, Board with messages between workers, and Hive map with each worker's status">
+</p>
+
+Swarms suit work that splits into separate parts, such as research, multi-page design, or a feature with a page and a server side. Every worker uses your model quota, so a single agent is faster and cheaper for small changes. Requires Vetta 0.6.63 or later. See the [swarm guide](https://docs.openvetta.com/product/swarm/).
 
 ## Git and code review
 
@@ -234,7 +254,7 @@ Plugins add new pages, panels, and agent tools to Vetta. Find them under **Capab
 </p>
 
 - **Change more than the chat.** A plugin can add a full page, an activity or bottom panel, file previews, message cards, and top bar buttons.
-- **Give the agent new abilities.** Plugins can register tools and hooks, and bundle skills, MCP servers, agents, and teams. They can also connect model, image, video, and OCR services.
+- **Give the agent new abilities.** Plugins can register tools and hooks, and bundle skills and MCP servers. They can also connect model, image, video, and OCR services.
 - **You approve the permissions.** Each plugin declares what it needs. You grant permissions when you enable it and can review them later.
 - **Use your own sources.** Add a GitHub repository as an ability source, including private ones, or import a `.vettapkg` file.
 

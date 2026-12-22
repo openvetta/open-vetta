@@ -39,9 +39,9 @@ interface CacheEntry extends ParsedConversationState {
 	projectedDocument(): ConversationDocument | undefined;
 }
 
-const DEFAULT_MAX_ENTRIES = 16;
+const DEFAULT_MAX_ENTRIES = 4;
 /** 按原始 JSONL 字节数约束缓存体积（解析后的对象与投影通常为原始体积的数倍），防止多 worktree 下主进程堆持续膨胀。 */
-const DEFAULT_MAX_BYTES = 16 * 1024 * 1024;
+const DEFAULT_MAX_BYTES = 4 * 1024 * 1024;
 
 /**
  * 会话文件的解析缓存。

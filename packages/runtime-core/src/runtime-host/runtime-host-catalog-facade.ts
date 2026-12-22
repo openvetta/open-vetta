@@ -26,7 +26,7 @@ export class RuntimeHostCatalogFacade {
 		this.normalizePath = options.normalizePath ?? ((path) => path);
 	}
 
-	readSessionHistoryFromFile(path: string): { history: HistoryEntry[] } {
+	async readSessionHistoryFromFile(path: string): Promise<{ history: HistoryEntry[] }> {
 		return this.requireFileHistoryReader().read(path);
 	}
 

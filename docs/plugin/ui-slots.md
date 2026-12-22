@@ -453,7 +453,7 @@ tool handler 还应传 `sessionId: session.id`（Plugin API `^2.14.0`）。用�
 ctx.ui.openActivityTab("preview", { width: "max", cwd: session.cwd, sessionId: session.id });
 ```
 
-工具的其它副作用要不要落到用户眼前，用 `ctx.ui.isSessionInView?.(session.id)` 判断（普通会话即正在显示的那一个，团队会话含全部成员；旧宿主没有这个方法）。
+工具的其它副作用要不要落到用户眼前，用 `ctx.ui.isSessionInView?.(session.id)` 判断（即正在显示的那个会话；旧宿主没有这个方法）。
 
 面板宽度跟着选中的标签卡走（Plugin API `^2.14.0`）：`width` 是这张卡的**默认宽度**，与注册时的 `defaultWidth` 同义（首选在注册时声明）。用户在这张卡上拖过就以用户为准，别的标签卡各用各的宽度；重复调用（含 `activate()` 重放）不会冲掉用户的宽度。没有声明宽度的卡共用用户给普通卡定的宽度（默认 360），双击分隔条回到默认。标签卡内部切换模式时的临时宽度用 `setActivityPanelWidth`：只对本插件正在显示的卡生效，切走即失效。
 
@@ -679,8 +679,8 @@ interface PluginNewSessionContextContribution {
 ctx.ui.registerNewSessionContext({
   id: "design-styles",
   label: "%tab.label%",
-  // 选中本插件的设计师、或在输入框提到本插件的 skill 时上屏。
-  activateWhen: { agents: ["designer"], skills: ["vetta-ui-design"] },
+  // 在输入框提到本插件的 skill 时上屏。
+  activateWhen: { skills: ["vetta-ui-design"] },
   // 画廊类内容压在输入框宽度里，每一项都会小到看不出风格。
   width: "wide",
   render: (context) => <DesignStyleLibrary context={context} />,
@@ -689,20 +689,17 @@ ctx.ui.registerNewSessionContext({
 
 ### 激活条件 activateWhen
 
-**只能写本插件自己的东西**，填别人的 id 一律不生效。这条限制是故意的：否则插件 A 可以声明「只要用户选了 B 的智能体我就上屏」，把别人的使用场景劫持过来。
+**只能写本插件自己的东西**，填别人的 id 一律不生效。这条限制是故意的：否则插件 A 可以声明「只要用户提到 B 的技能我就上屏」，把别人的使用场景劫持过来。
 
 | 字段 | 含义 |
 | --- | --- |
-| `agents` | 本插件在 manifest `agent.agents` 里声明的智能体 id（**不带 `plugin:` 前缀**）。省略表示「本插件的任意智能体」。 |
-| `teams` | 把团队命中收窄到指定团队。团队本身按**成员**推导：队里有本插件贡献的角色就算相关，通常省略即可。 |
 | `skills` | 本插件提供的 skill 名；用户在输入框里提到时命中。 |
 | `mcpServers` | 本插件提供的 MCP server 名。 |
 
 - 各字段取**并集**：任意一条命中即激活。
 - **至少要声明一条**：全空等于「任何新会话都上屏」，那不是上下文区该有的行为，宿主直接抛错。
-- 上屏顺序：选中目标（`target`）排在提及能力（`mention`）之前——选了设计师，设计资源就该是第一个 tab，而不是因为另一个插件装得早就抢到首位；同强度按插件 id 与注册顺序稳定排序。
-
-> ⚠️ `teams` 当前按**宿主团队 id** 比对，而插件贡献的团队在宿主侧用的是推导 id，写 manifest 里的团队 id 匹配不上。要按团队激活，先靠成员推导（省略 `teams`）。
+- `agents`、`teams` 已随智能体档案与团队一起移除（ADR-0186、ADR-0184）：存量插件只写了它们时，宿主跳过这块上下文区而不抛错。
+- 上屏顺序按插件 id 与注册顺序稳定排序。
 
 ### 渲染上下文
 
@@ -710,7 +707,6 @@ ctx.ui.registerNewSessionContext({
 
 ```ts
 interface PluginNewSessionContext {
-  target: { kind: "agent" | "team"; id: string; contributedId?: string } | null;
   mentionedAbilities: { skills: readonly string[]; mcpServers: readonly string[] };
   draft: string;          // 需 conversation.draft.read，未授予时恒为空串
   cwd: string | null;     // 未选择项目时 null
@@ -721,7 +717,6 @@ interface PluginNewSessionContext {
 }
 ```
 
-- `target.contributedId`：目标由本插件贡献时，给出 manifest 里的那个 id。
 - `draft` **只在本贡献处于激活状态时提供**——插件拿不到「用户随便打点什么」的全程流水。
 - `composer.insertText` 始终是**插入**而非替换，免得抹掉用户已经打的内容；`position` 缺省 `"end"`（光标处），`"start"` 适合「先定题、细节由用户补」。
 - 刻意**不提供「直接发送」**：越过发送前这道关不属于本区职责。
@@ -732,10 +727,6 @@ interface PluginNewSessionContext {
 - `width: "wide"` 铺满页面可用宽度（窄窗口铺满、宽屏取八成），留给画廊、素材墙这类「内容本身就是主角」的东西。
 - 该区在输入栏**下方**独立成块，跟着内容长高；命令面板展开时整块让位——那是打断式交互。
 - 没有贡献上屏时连槽位都不给，页面不会留一块空白。
-
-### 团队会话
-
-团队会话与单智能体会话一样会把**工作区**与**轮次开始**报给插件，因此本区里挂的东西（附件、插入的文本）在团队会话里同样有去处。
 
 ## 会话页顶栏动作 registerHeaderAction
 
@@ -878,7 +869,7 @@ function useStatus({ cwd }) {
 
 - 权限：`ui.slot.composer-action`（缺权限 **warn + noop**）
 - 读草稿要 `conversation.draft.read`，改写草稿要 `conversation.draft.write`；未授予时读到空串、写入被忽略并在控制台警告
-- 会话页与新会话页都会出现（团队会话的输入框也有），`surfaces` 可以收窄。团队输入框里写回的草稿中，`@成员` 会被重新认成点名，消息照样发给那位成员，所以改写时保留 `@handle` 原样
+- 会话页与新会话页都会出现，`surfaces` 可以收窄
 
 与 [输入栏动作 registerInputAction](#输入栏动作-registerinputaction) 的分工：那是输入框下方的**开关**，开着时给下一次发送加料；这是一次性的**动作**，点了就做完。
 

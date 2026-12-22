@@ -34,15 +34,8 @@ export function useAssistantMessageModel({
 }: AssistantMessageModelInput): AssistantMessageModel {
 	const toolCallSlots = useAtomValue(pluginToolCallSlotsAtom);
 	const customToolNames = useMemo(() => new Set(toolCallSlots.map((slot) => slot.toolName)), [toolCallSlots]);
-	const presentationToolCallIds = useMemo(
-		() => new Set(message.toolCallPresentations?.map((presentation) => presentation.toolCallId) ?? []),
-		[message.toolCallPresentations],
-	);
 	// 已批准的计划在列表里是独立卡片、不并入工具组；但不参与折叠分界（见 pinApprovedPlanBlocks）。
-	const standaloneToolCallIds = useMemo(
-		() => standaloneToolCallIdsOf(message.blocks, presentationToolCallIds),
-		[message.blocks, presentationToolCallIds],
-	);
+	const standaloneToolCallIds = useMemo(() => standaloneToolCallIdsOf(message.blocks), [message.blocks]);
 	const isCurrentlyStreaming =
 		message.phase === "pending" ||
 		message.phase === "streaming" ||
@@ -79,19 +72,13 @@ export function useAssistantMessageModel({
 
 	const workFoldCount = useMemo(() => {
 		if (!foldData) return 0;
-		const processSegments = groupBlocksForWork(
-			foldData.processBlocks,
-			customToolNames,
-			false,
-			presentationToolCallIds,
-		);
+		const processSegments = groupBlocksForWork(foldData.processBlocks, customToolNames, false);
 		return processSegments.filter((segment) => segment.type === "progress_group" || segment.type === "tool_group")
 			.length;
-	}, [foldData, customToolNames, presentationToolCallIds]);
+	}, [foldData, customToolNames]);
 	const exportProcessSegments = useMemo(
-		() =>
-			exportMode && foldData ? groupBlocks(foldData.processBlocks, customToolNames, presentationToolCallIds) : [],
-		[customToolNames, exportMode, foldData, presentationToolCallIds],
+		() => (exportMode && foldData ? groupBlocks(foldData.processBlocks, customToolNames) : []),
+		[customToolNames, exportMode, foldData],
 	);
 	const liveThinkingId = useMemo(
 		() => selectLiveThinkingId(message.blocks, isCurrentlyStreaming),

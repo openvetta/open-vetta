@@ -13,7 +13,7 @@ export interface OrnamentFootprint {
 	readonly minSlotWidth: number;
 }
 
-/** Vivi：128px 宽，右锚 4px，插槽低于 ORNAMENT_MIN_SLOT_WIDTH 时收起。 */
+/** Vivi（经典与冬季同尺寸）：128px 宽，右锚 4px，插槽低于 ORNAMENT_MIN_SLOT_WIDTH 时收起。 */
 export const VIVI_FOOTPRINT: OrnamentFootprint = {
 	width: 128,
 	rightOffset: 4,
@@ -46,6 +46,7 @@ export function ornamentFootprint(ornament: HeroOrnamentSelection): OrnamentFoot
 		case "none":
 			return null;
 		case "vivi":
+		case "vivi-winter":
 			return VIVI_FOOTPRINT;
 		case "mario":
 			return MARIO_FOOTPRINT;

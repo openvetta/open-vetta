@@ -67,10 +67,6 @@ export function ModelsFetchedModelsDrawer({ model }: { model: ModelsSettingsMode
 					alreadyAdded: t("alreadyAdded"),
 					vision: t("vision"),
 					thinking: t("thinking"),
-					testAction: t("testConnect"),
-					testing: t("testing"),
-					testOk: t("testOk"),
-					testFail: t("testFailed"),
 					apply: t("addSelectedModels", { n: selectedCount }),
 					cancel: t("cancel"),
 					retry: t("fetchAgain"),
@@ -87,7 +83,15 @@ export function ModelsFetchedModelsDrawer({ model }: { model: ModelsSettingsMode
 				onToggle={model.onToggleFetchedModel}
 				onSelectAll={model.onSelectAllFetchedModels}
 				onDeselectAll={model.onDeselectAllFetchedModels}
-				onTest={model.onTestFetchedModel}
+				test={{
+					labels: {
+						action: t("testConnect"),
+						testing: t("testing"),
+						ok: t("testOk"),
+						fail: t("testFailed"),
+					},
+					onTest: model.onTestFetchedModel,
+				}}
 				onRetry={model.onRetryFetchProviderModels}
 				onApply={() => void model.onApplyFetchedModels(visibleState.provider)}
 				onClose={model.onCancelFetchedModels}

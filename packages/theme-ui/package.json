@@ -72,10 +72,6 @@
 			"types": "./src/file-explorer/index.ts",
 			"import": "./src/file-explorer/index.ts"
 		},
-		"./downloads": {
-			"types": "./src/downloads/index.ts",
-			"import": "./src/downloads/index.ts"
-		},
 		"./flowing": {
 			"types": "./src/flowing/index.ts",
 			"import": "./src/flowing/index.ts"
@@ -119,6 +115,10 @@
 		"./skills": {
 			"types": "./src/skills/index.ts",
 			"import": "./src/skills/index.ts"
+		},
+		"./swarm": {
+			"types": "./src/swarm/index.ts",
+			"import": "./src/swarm/index.ts"
 		},
 		"./scheduler": {
 			"types": "./src/scheduler/index.ts",
@@ -249,10 +249,6 @@
 			"types": "./src/activity/ToolCallsSubTabView.tsx",
 			"import": "./src/activity/ToolCallsSubTabView.tsx"
 		},
-		"./activity/WorkflowTabPanelView": {
-			"types": "./src/activity/WorkflowTabPanelView.tsx",
-			"import": "./src/activity/WorkflowTabPanelView.tsx"
-		},
 		"./app-shell/DefaultPageHeader": {
 			"types": "./src/app-shell/DefaultPageHeader.tsx",
 			"import": "./src/app-shell/DefaultPageHeader.tsx"
@@ -332,10 +328,6 @@
 		"./chat/ActionButtonBarView": {
 			"types": "./src/chat/ActionButtonBarView.tsx",
 			"import": "./src/chat/ActionButtonBarView.tsx"
-		},
-		"./chat/AgentAvatarView": {
-			"types": "./src/chat/AgentAvatarView.tsx",
-			"import": "./src/chat/AgentAvatarView.tsx"
 		},
 		"./chat/AppshotCardView": {
 			"types": "./src/chat/AppshotCardView.tsx",
@@ -512,10 +504,6 @@
 		"./chat/SkillPromptAreaView": {
 			"types": "./src/chat/SkillPromptAreaView.tsx",
 			"import": "./src/chat/SkillPromptAreaView.tsx"
-		},
-		"./chat/TeamMemberReplyCardView": {
-			"types": "./src/chat/TeamMemberReplyCardView.tsx",
-			"import": "./src/chat/TeamMemberReplyCardView.tsx"
 		},
 		"./chat/ThinkingBlockView": {
 			"types": "./src/chat/ThinkingBlockView.tsx",
@@ -801,10 +789,6 @@
 			"types": "./src/sidebar/MessageCenterTriggerView.tsx",
 			"import": "./src/sidebar/MessageCenterTriggerView.tsx"
 		},
-		"./sidebar/NotificationMessageListView": {
-			"types": "./src/sidebar/NotificationMessageListView.tsx",
-			"import": "./src/sidebar/NotificationMessageListView.tsx"
-		},
 		"./sidebar/ProjectsPanelEmptyState": {
 			"types": "./src/sidebar/ProjectsPanelEmptyState.tsx",
 			"import": "./src/sidebar/ProjectsPanelEmptyState.tsx"
@@ -813,17 +797,9 @@
 			"types": "./src/sidebar/RunningPulseDot.tsx",
 			"import": "./src/sidebar/RunningPulseDot.tsx"
 		},
-		"./sidebar/SettingsMenuAccountSection": {
-			"types": "./src/sidebar/SettingsMenuAccountSection.tsx",
-			"import": "./src/sidebar/SettingsMenuAccountSection.tsx"
-		},
 		"./sidebar/SettingsMenuDivider": {
 			"types": "./src/sidebar/SettingsMenuDivider.tsx",
 			"import": "./src/sidebar/SettingsMenuDivider.tsx"
-		},
-		"./sidebar/SettingsMenuQuotaSection": {
-			"types": "./src/sidebar/SettingsMenuQuotaSection.tsx",
-			"import": "./src/sidebar/SettingsMenuQuotaSection.tsx"
 		},
 		"./sidebar/SidebarNavMorePanel": {
 			"types": "./src/sidebar/SidebarNavMorePanel.tsx",

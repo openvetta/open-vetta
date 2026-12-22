@@ -1,4 +1,7 @@
 export type {
+	SandboxCommandEscalation,
+	SandboxCommandEscalationRequest,
+	SandboxPathPermissionRequest,
 	SandboxPermissionCapability,
 	SandboxPermissionDecision,
 	SandboxPermissionRequest,
@@ -8,6 +11,7 @@ export type {
 export type {
 	NodeSandboxEnvironment,
 	NodeSandboxPlatform,
+	NodeSandboxScope,
 	NodeSandboxShell,
 } from "./commands/contracts.js";
 export {
@@ -27,6 +31,7 @@ export {
 } from "./commands/windows-host.js";
 export {
 	buildWindowsSandboxPolicy,
+	buildWindowsSandboxPolicyArgs,
 	getWindowsSensitiveDenyRoots,
 	type WindowsSandboxPolicy,
 	type WindowsSandboxPolicyOptions,
@@ -55,6 +60,7 @@ export {
 	isPathInsideRoot,
 	listSessionGrants,
 	nodeSandboxGrantStore,
+	resolveSandboxCommandProgram,
 	resolveSandboxPath,
 	revokeAllSessionGrants,
 	revokeSessionGrant,

@@ -26,21 +26,6 @@ export interface ContextRingBinding {
 	readonly isCompacting: boolean;
 }
 
-export interface ContextRingScopeBinding extends ContextRingBinding {
-	readonly id: string;
-	readonly label: string;
-	readonly avatar?: string;
-	readonly blueprintId?: string;
-}
-
-export interface ContextRingScopeModel {
-	readonly id: string;
-	readonly label: string;
-	readonly avatar?: string;
-	readonly blueprintId?: string;
-	readonly model: ContextRingModel;
-}
-
 export function useDefaultContextRingModel(includeDetails = true): ContextRingModel | null {
 	const usage = useAtomValue(contextUsageAtom);
 	const isCompacting = useAtomValue(isCompactingAtom);
@@ -67,41 +52,6 @@ export function useContextRingModel(binding: ContextRingBinding, includeDetails 
 	return useMemo(
 		() => buildContextRingModel({ usage, isCompacting }, translate, details),
 		[details, isCompacting, translate, usage],
-	);
-}
-
-export function useContextRingScopeModels(
-	bindings: readonly ContextRingScopeBinding[],
-	includeDetails = true,
-): readonly ContextRingScopeModel[] {
-	const { t } = useTranslation("chat");
-	const translate = useCallback<Translate>(
-		(key, options) =>
-			String((t as unknown as (key: string, options?: Record<string, unknown>) => unknown)(key, options)),
-		[t],
-	);
-	const detailLabels = useMemo(
-		() => (includeDetails ? contextRingDetailLabels(translate) : null),
-		[includeDetails, translate],
-	);
-	return useMemo(
-		() =>
-			bindings.flatMap((binding) => {
-				const details = detailLabels ? buildContextRingDetails(binding.usage?.composition, detailLabels) : null;
-				const model = buildContextRingModel(binding, translate, details);
-				return model
-					? [
-							{
-								id: binding.id,
-								label: binding.label,
-								avatar: binding.avatar,
-								blueprintId: binding.blueprintId,
-								model,
-							},
-						]
-					: [];
-			}),
-		[bindings, detailLabels, translate],
 	);
 }
 

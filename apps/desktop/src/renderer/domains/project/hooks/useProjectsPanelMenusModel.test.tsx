@@ -45,17 +45,12 @@ const worktreeSession = {
 	modifiedAt: 1,
 };
 
-const teamSession = {
-	kind: "agent-team" as const,
-	id: "team-session",
-	path: "C:/sessions/team.jsonl",
-	cwd: "C:/team-workspaces/team-session",
-	firstMessage: "Team task",
+const conversationSession = {
+	id: "conversation-session",
+	path: "C:/sessions/conversation.jsonl",
+	cwd: "C:/conversation/one",
+	firstMessage: "Plan the release",
 	modifiedAt: 1,
-	teamId: "team",
-	teamSessionId: "team-session",
-	sessionTitle: "Team task",
-	memberAvatarUrls: [],
 };
 
 function model(deleteSession: ReturnType<typeof vi.fn>): ProjectsPanelModel {
@@ -69,13 +64,13 @@ function model(deleteSession: ReturnType<typeof vi.fn>): ProjectsPanelModel {
 }
 
 describe("useProjectsPanelMenusModel", () => {
-	it("asks for confirmation before deleting a Team session and deletes only after confirmation", () => {
+	it("asks for confirmation before deleting a session and deletes only after confirmation", () => {
 		const store = createStore();
 		const deleteSession = vi.fn();
 		const wrapper = ({ children }: PropsWithChildren): JSX.Element => <Provider store={store}>{children}</Provider>;
 		const { result } = renderHook(() => useProjectsPanelMenusModel(model(deleteSession)), { wrapper });
 
-		act(() => result.current.actions.deleteSession(teamSession));
+		act(() => result.current.actions.deleteSession(conversationSession));
 
 		const confirmation = store.get(confirmDialogAtom);
 		expect(deleteSession).not.toHaveBeenCalled();
@@ -87,7 +82,7 @@ describe("useProjectsPanelMenusModel", () => {
 		});
 
 		act(() => confirmation?.onConfirm(false));
-		expect(deleteSession).toHaveBeenCalledWith(teamSession);
+		expect(deleteSession).toHaveBeenCalledWith(conversationSession);
 	});
 
 	it("offers to remove the worktree a session ran in, ticked when it has nothing uncommitted", async () => {

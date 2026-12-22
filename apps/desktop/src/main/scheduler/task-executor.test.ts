@@ -26,7 +26,10 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock("node:fs", () => ({ existsSync: (path: string) => mocks.existing.has(path) }));
-vi.mock("../app-monitor/app-monitor-service.js", () => ({ recordAutomationRunStarted: vi.fn() }));
+vi.mock("../app-monitor/app-monitor-service.js", () => ({
+	recordAutomationRunStarted: vi.fn(),
+	stopMonitoringRuntimeSession: vi.fn(),
+}));
 vi.mock("../conversations/desktop-conversation-service.js", () => ({
 	getDesktopConversationService: () => ({ createSession: mocks.createSession, openSession: mocks.openSession }),
 }));
@@ -68,6 +71,7 @@ interface FakeRuntimeOptions {
 
 function fakeRuntime(options: FakeRuntimeOptions = {}) {
 	const calls: string[] = [];
+	const disposed: string[] = [];
 	let executionMode = options.executionMode ?? "full-access";
 	let permissionMode = options.permissionMode;
 	const runtime = {
@@ -78,6 +82,9 @@ function fakeRuntime(options: FakeRuntimeOptions = {}) {
 		abort: vi.fn(async () => {}),
 		renameSessionById: vi.fn(async () => {}),
 		getState: vi.fn(() => ({ isStreaming: false, executionMode })),
+		disposeSession: async (sessionId: string) => {
+			disposed.push(sessionId);
+		},
 		setExecutionMode: vi.fn(async (_id: string, mode: "sandbox" | "full-access") => {
 			executionMode = mode;
 		}),
@@ -95,10 +102,12 @@ function fakeRuntime(options: FakeRuntimeOptions = {}) {
 		]),
 		subscribe: vi.fn(() => () => {}),
 		getSessionPath: vi.fn(() => undefined),
+		disposed,
 	};
 	return {
-		runtime: runtime as unknown as RuntimeHost & typeof runtime,
+		runtime: runtime as unknown as RuntimeHost & typeof runtime & { disposed: string[] },
 		calls,
+		disposed,
 		state: () => ({ executionMode, permissionMode }),
 	};
 }
@@ -186,6 +195,21 @@ describe("automation task executor", () => {
 		expect(mocks.updateTaskLastRun).toHaveBeenCalledWith("task-1", "success");
 		expect(mocks.attention).toEqual([]);
 		expect(isTaskRunning("task-1")).toBe(false);
+		expect(runtime.disposed).toEqual(["session-1"]);
+	});
+
+	it("does not release a session currently owned by the interactive UI", async () => {
+		const { markInteractiveSessionOwned, forgetInteractiveSessionOwned } = await import(
+			"../conversations/session-activity.js"
+		);
+		markInteractiveSessionOwned("session-1");
+		try {
+			const { runtime } = fakeRuntime();
+			await executeTask(task(), runtime, { trigger: "schedule" });
+			expect(runtime.disposed).toEqual([]);
+		} finally {
+			forgetInteractiveSessionOwned("session-1");
+		}
 	});
 
 	it("records a failed turn as failed instead of success", async () => {
@@ -398,47 +422,6 @@ describe("automation task executor", () => {
 
 		expect(onTaskChanged).toHaveBeenCalledWith(expect.objectContaining({ suspendedReason: "project-removed" }));
 		expect(runtime.prompt).not.toHaveBeenCalled();
-	});
-
-	it("creates the session as the chosen agent when the task names one", async () => {
-		const { runtime } = fakeRuntime();
-		await executeTask(task({ agentProfileId: "agent-7" }), runtime, { trigger: "schedule" });
-
-		expect(mocks.createSession.mock.calls).toEqual([
-			[
-				{
-					cwd: PROJECT_CWD,
-					executionMode: "full-access",
-					agentMode: "work",
-					agentProfileId: "agent-7",
-					scenario: "automation",
-				},
-				"other",
-				"automation",
-			],
-		]);
-	});
-
-	it("passes the agent when a same-session task creates its conversation, but not when it reopens a bound one", async () => {
-		const { runtime } = fakeRuntime();
-		const unbound = task({
-			agentProfileId: "agent-7",
-			runTarget: { mode: "same-session", projectCwd: CONVERSATION_CWD, sessionPath: null },
-		});
-		await executeTask(unbound, runtime, { trigger: "schedule" });
-		expect(mocks.createSession.mock.calls.map(([config]) => config)).toEqual([
-			{ cwd: CONVERSATION_CWD, executionMode: "full-access", agentMode: "work", agentProfileId: "agent-7" },
-		]);
-
-		mocks.createSession.mockClear();
-		mocks.existing.add("C:/sessions/bound.jsonl");
-		const bound = task({
-			agentProfileId: "agent-7",
-			runTarget: { mode: "same-session", projectCwd: CONVERSATION_CWD, sessionPath: "C:/sessions/bound.jsonl" },
-		});
-		await executeTask(bound, runtime, { trigger: "schedule" });
-		expect(mocks.createSession.mock.calls).toEqual([]);
-		expect(mocks.openSession.mock.calls.map(([path]) => path)).toEqual(["C:/sessions/bound.jsonl"]);
 	});
 
 	it("creates the same-session conversation once and binds it after it lands on disk", async () => {

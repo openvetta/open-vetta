@@ -23,7 +23,10 @@ import {
 	guardCodingToolRegistration,
 	InMemoryCodingToolRegistry,
 } from "@vetta/runtime-tools";
-import type { CodingAgentSessionExecutionEnvironment } from "../../composition/contracts/session-execution-environment.js";
+import type {
+	CodingAgentSandboxScope,
+	CodingAgentSessionExecutionEnvironment,
+} from "../../composition/contracts/session-execution-environment.js";
 import {
 	createTaskOutputToolRegistration,
 	createTaskStopToolRegistration,
@@ -34,25 +37,38 @@ import {
 	selectCodingAgentToolRegistrations,
 } from "../../runtime-contracts/index.js";
 import { declareCodingAgentPlatformTools } from "../../tool-policy/platform-tool-declarations.js";
-import { CODING_AGENT_BACKGROUND_TASKS_OBSERVATION } from "../background/background-work-session-extension-contract.js";
+import {
+	CODING_AGENT_BACKGROUND_TASK_SETTLED_OBSERVATION,
+	CODING_AGENT_BACKGROUND_TASKS_OBSERVATION,
+} from "../background/background-work-session-extension-contract.js";
 import {
 	buildCodingAgentBackgroundCommandNotification,
 	CODING_AGENT_BACKGROUND_TASK_NOTIFICATION,
 } from "../background/notification.js";
 import type { CodingAgentSandboxAuthorizationPort } from "../sandbox/authorization-contract.js";
+import { CodingAgentSandboxUnavailableError } from "../sandbox/sandbox-unavailable-error.js";
 import { type CodingAgentSandboxTools, createCodingAgentSandboxTools } from "../sandbox/tool-registrations.js";
 
 const SESSION_EXECUTION_FEATURE_ID = "coding-session-execution-tools";
+
+/**
+ * What a finished background command does to its session. `continue` delivers the notice and wakes
+ * or continues the session; `append` only adds the notice and reports it, for sessions whose turns a
+ * scheduler starts.
+ */
+export type CodingAgentBackgroundNotificationDelivery = "continue" | "append";
 
 export interface CodingAgentSessionExecutionRuntimeOptions {
 	readonly cwd: string;
 	readonly activation: CodingAgentToolActivation;
 	readonly environment: CodingAgentSessionExecutionEnvironment;
 	readonly enableBackgroundTasks?: boolean;
-	readonly initialMode?: SessionExecutionMode;
+	readonly backgroundNotifications?: CodingAgentBackgroundNotificationDelivery;
+	readonly initialMode: SessionExecutionMode;
 	readonly sandboxHostPath?: string;
 	readonly linuxBubblewrapPath?: string;
 	readonly macosSandboxExecPath?: string;
+	readonly sandboxScope?: CodingAgentSandboxScope;
 	readonly readSessionId: () => string;
 	readonly resolveToolEntry?: (toolName: string) => CodingToolCatalogEntry | undefined;
 	readonly resourceContext: RuntimeResourceContext;
@@ -73,7 +89,7 @@ export class CodingAgentSessionExecutionRuntime {
 	private nextCatalogGeneration = 0;
 
 	constructor(private readonly options: CodingAgentSessionExecutionRuntimeOptions) {
-		this.mode = options.initialMode ?? "full-access";
+		this.mode = options.initialMode;
 		this.backgroundService = options.environment.backgroundService;
 		this.fullAccessRegistrations = [
 			...declareCodingAgentPlatformTools(
@@ -139,6 +155,20 @@ export class CodingAgentSessionExecutionRuntime {
 		}
 	}
 
+	/**
+	 * Ends every background command this session started, including process groups left running
+	 * after their shell exited, and waits for them. Unlike quiesce, the service stays usable.
+	 */
+	async stopBackgroundCommands(): Promise<void> {
+		const running = this.backgroundService.list().filter((task) => task.status === "running");
+		await Promise.all(
+			running.map(async (task) => {
+				if (!this.backgroundService.stop(task.id, "caller")) return;
+				await this.backgroundService.wait(task.id, { maxMs: STOP_BACKGROUND_COMMAND_WAIT_MS });
+			}),
+		);
+	}
+
 	private bindBackgroundTaskObservers(): void {
 		this.disposeTaskEvents = this.backgroundService.subscribe(() => {
 			void this.options.resourceContext
@@ -151,18 +181,29 @@ export class CodingAgentSessionExecutionRuntime {
 				});
 		});
 		this.disposeTaskNotifications = this.backgroundService.subscribeNotifications((task) => {
-			void this.options.resourceContext
-				.deliverAsyncContext([
-					{
-						type: CODING_AGENT_BACKGROUND_TASK_NOTIFICATION,
-						content: [{ type: "text", text: buildCodingAgentBackgroundCommandNotification(task) }],
-						modelVisible: true,
-						display: true,
-					},
-				])
-				.catch((error: unknown) => {
-					console.warn("[coding-agent-runtime] failed to deliver background task notification", error);
-				});
+			const records = [
+				{
+					type: CODING_AGENT_BACKGROUND_TASK_NOTIFICATION,
+					content: [{ type: "text" as const, text: buildCodingAgentBackgroundCommandNotification(task) }],
+					modelVisible: true,
+					display: true,
+				},
+			];
+			if (this.options.backgroundNotifications === "append") {
+				this.options.resourceContext.contextAppender.append(records);
+				void this.options.resourceContext
+					.reportObservation({
+						...sessionExtensionObservation(CODING_AGENT_BACKGROUND_TASK_SETTLED_OBSERVATION, task),
+						source: "tool",
+					})
+					.catch((error: unknown) => {
+						console.warn("[coding-agent-runtime] failed to report settled background task", error);
+					});
+				return;
+			}
+			void this.options.resourceContext.deliverAsyncContext(records).catch((error: unknown) => {
+				console.warn("[coding-agent-runtime] failed to deliver background task notification", error);
+			});
 		});
 	}
 
@@ -258,18 +299,27 @@ export class CodingAgentSessionExecutionRuntime {
 			({ tool }) => tool.name === "task_output" || tool.name === "task_stop",
 		);
 		if (mode === "full-access") return { registrations: fullAccessRegistrations };
-		const sandboxTools = createCodingAgentSandboxTools({
-			cwd: this.options.cwd,
-			authorization: this.options.sandboxAuthorization,
-			environment: this.options.environment.sandbox,
-			windowsSandboxHostPath: update.sandboxHostPath,
-			linuxBubblewrapPath: update.linuxBubblewrapPath,
-			macosSandboxExecPath: update.macosSandboxExecPath,
-			getSessionId: this.options.readSessionId,
-		});
+		let sandboxTools: CodingAgentSandboxTools | undefined;
+		try {
+			sandboxTools = createCodingAgentSandboxTools({
+				cwd: this.options.cwd,
+				authorization: this.options.sandboxAuthorization,
+				environment: this.options.environment.sandbox,
+				windowsSandboxHostPath: update.sandboxHostPath,
+				linuxBubblewrapPath: update.linuxBubblewrapPath,
+				macosSandboxExecPath: update.macosSandboxExecPath,
+				...(this.options.sandboxScope ? { scope: this.options.sandboxScope } : {}),
+				getSessionId: this.options.readSessionId,
+			});
+		} catch (error) {
+			throw new CodingAgentSandboxUnavailableError(process.platform, "backend_error", error);
+		}
+		if (!sandboxTools) {
+			throw new CodingAgentSandboxUnavailableError(process.platform, "unsupported_platform");
+		}
 		return {
 			registrations: [
-				...declareCodingAgentPlatformTools(sandboxTools?.registrations ?? []).map((registration) =>
+				...declareCodingAgentPlatformTools(sandboxTools.registrations).map((registration) =>
 					inheritModelOrder(registration, this.options.resolveToolEntry?.(registration.tool.name)),
 				),
 				...taskRegistrations,
@@ -288,6 +338,7 @@ export class CodingAgentSessionExecutionRuntime {
 	}
 }
 
+const STOP_BACKGROUND_COMMAND_WAIT_MS = 10_000;
 const SESSION_EXECUTION_TOOL_NAMES = ["bash", "shell", "read", "write", "edit", "task_output", "task_stop"] as const;
 const BACKGROUND_TASK_TOOL_NAMES = new Set<string>(["task_output", "task_stop"]);
 

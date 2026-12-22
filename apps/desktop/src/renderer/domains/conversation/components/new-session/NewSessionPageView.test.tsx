@@ -82,7 +82,6 @@ function renderPage(worktree: NewSessionWorktreeModel): void {
 			commandPanelShift={false}
 			cwd="/repo"
 			greetingTitle="Hi"
-			heroIdentity={null}
 			isShort={false}
 			mounted
 			onAbort={async () => {}}
@@ -95,9 +94,6 @@ function renderPage(worktree: NewSessionWorktreeModel): void {
 			projectOptions={[]}
 			projectSelection={null}
 			projectTakenNames={[]}
-			targetKey={null}
-			onSelectTarget={vi.fn()}
-			teamComposer={{ model: null, actions: null }}
 			contextBlock={{ contexts: [], renderContext: () => null } as unknown as NewSessionContextBlockModel}
 			subtitle=""
 			worktree={worktree}

@@ -3,6 +3,7 @@ import type {
 	DesktopSessionAssistancePatch,
 	DesktopSessionAssistancePreferences,
 } from "../../shared/session-assistance-preferences.js";
+import type { SwarmSettings } from "../../shared/swarm-settings.js";
 import type { WorktreeCleanupSettings } from "../../shared/worktrees-ipc.js";
 import type { ProjectEntry } from "./shared.js";
 
@@ -42,6 +43,7 @@ export interface DesktopConfigData {
 	workspacePath: string;
 	vettaAppPath?: string;
 	defaultExecutionMode?: "sandbox" | "full-access";
+	readonly executionModeDefaultSource?: "factory" | "user" | "legacy-unconfirmed";
 	/** 新会话的默认工作模式（agent_mode 轴）。缺省视为 "work"；已存在会话不受它影响。 */
 	defaultAgentMode?: string;
 	sandbox?: {
@@ -88,7 +90,11 @@ export interface DesktopConfigData {
 		promptPrediction?: boolean;
 		/** 适配通用 Agent Skill 开关。发现 ~/.agents/skills 与 <cwd>/.agents/skills，缺省开。 */
 		agentSkills?: boolean;
+		/** Vetta Swarm 开关。缺省关；只对之后新建的会话生效。 */
+		swarm?: boolean;
 	};
+	/** 蜂群的上限与危险参数；主进程读出时已归一化。 */
+	swarm?: SwarmSettings;
 	/** 斜杠面板里列出 MCP 服务与工具供引用。缺省关。 */
 	inputMcpReferences?: boolean;
 	/** 图片生成 Provider 偏好；空值表示自动选择。 */
@@ -154,8 +160,10 @@ export interface DesktopConfigData {
 }
 
 /** `config.set` 的补丁形态；辅助任务可按组更新或清除。 */
-export type DesktopConfigPatchData = Partial<Omit<DesktopConfigData, "proxy" | "sessionAssistance">> & {
+export type DesktopConfigPatchData = Partial<Omit<DesktopConfigData, "proxy" | "sessionAssistance" | "swarm">> & {
 	proxy?: DesktopProxyConfigPatchData;
+	/** 按字段合并。 */
+	swarm?: Partial<SwarmSettings>;
 	sessionAssistance?: DesktopSessionAssistancePatch;
 };
 

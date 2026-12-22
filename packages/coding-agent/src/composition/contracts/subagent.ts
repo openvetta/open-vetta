@@ -1,5 +1,5 @@
 import type { Message } from "@vetta/ai";
-import type { SessionConfig } from "@vetta/runtime-core";
+import type { SessionConfig, SessionExecutionMode } from "@vetta/runtime-core";
 import type { McpRuntimeToolView } from "@vetta/runtime-mcp";
 import type {
 	SubagentChildHandle,
@@ -7,6 +7,7 @@ import type {
 	SubagentSpawnRequest,
 	SubagentTypeDefinition,
 } from "@vetta/runtime-subagents";
+import type { TodoItem } from "../../features/todo/contracts.js";
 import type { ConversationScenario } from "../../profiles/index.js";
 import type { CodingAgentRuntimeToolRegistration, CodingAgentToolActivation } from "../../runtime-contracts/index.js";
 
@@ -43,6 +44,8 @@ export type CodingAgentSubagentToolPolicy =
 
 export type CodingAgentSubagentMcpPolicy =
 	| { readonly mode: "inherit"; readonly denyNamePrefixes?: readonly string[] }
+	/** Only tools from these servers; tools without a known server are left out. */
+	| { readonly mode: "allow"; readonly serverNames: readonly string[] }
 	| { readonly mode: "none" };
 
 export type CodingAgentSubagentSkillPolicy =
@@ -73,6 +76,14 @@ export interface CodingAgentSubagentWorkspacePort {
 	}): Promise<CodingAgentSubagentWorkspaceLease>;
 }
 
+/** 子会话从父会话继承的执行模式与沙箱后端；子会话不能自行提升权限。 */
+export interface CodingAgentSubagentParentExecution {
+	readonly mode: SessionExecutionMode;
+	readonly sandboxHostPath?: string;
+	readonly linuxBubblewrapPath?: string;
+	readonly macosSandboxExecPath?: string;
+}
+
 export interface CodingAgentSubagentChildFactoryContext {
 	readonly cwd: string;
 	readonly scenario: ConversationScenario;
@@ -82,6 +93,8 @@ export interface CodingAgentSubagentChildFactoryContext {
 	readonly readThinkingLevel: () => NonNullable<SessionConfig["thinkingLevel"]>;
 	readonly readInheritedMcpView: () => Promise<McpRuntimeToolView>;
 	readonly readParentToolActivation: () => CodingAgentToolActivation | undefined;
+	/** Read at each child creation, so a child follows the parent's mode at that moment. */
+	readonly readParentExecution: () => CodingAgentSubagentParentExecution;
 	readonly workspacePort?: CodingAgentSubagentWorkspacePort;
 }
 
@@ -101,11 +114,12 @@ export interface CodingAgentSubagentChildFactory {
 	): Promise<SubagentChildHandle>;
 }
 
-export type CodingAgentSubagentTodoItemsListener = (items: readonly { readonly status: string }[]) => void;
+export type CodingAgentSubagentTodoItemsListener = (
+	items: readonly Readonly<Pick<TodoItem, "content" | "status">>[],
+) => void;
 
 /** 产品 Child Factory 输入；通用调度请求不携带 Todo 等 Session Extension 配置。 */
 export interface CodingAgentSubagentChildRequest extends SubagentSpawnRequest {
-	readonly initialTodos?: readonly string[];
 	/** 自定义 Child Factory 用它把产品 Todo Extension 的状态变化回传给组合层。 */
 	readonly onTodoItemsChanged?: CodingAgentSubagentTodoItemsListener;
 }

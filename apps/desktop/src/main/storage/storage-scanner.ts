@@ -46,7 +46,7 @@ const TOP_LEVEL_GROUPS: Record<string, StorageGroupId> = {
 	workspace: "projects",
 	knowledges: "knowledge",
 	agent: "history",
-	"agent-teams": "history",
+	archive: "history",
 	"plugin-data": "plugins",
 	"plugin-services": "plugins",
 	"plugin-images": "plugins",

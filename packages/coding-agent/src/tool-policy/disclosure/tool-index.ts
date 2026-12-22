@@ -9,7 +9,7 @@ const MCP_SERVER_SUMMARY_LIMIT = 12;
 
 const INDEX_HEADER = `# Deferred tools
 
-These tools are available but not loaded. Load them with \`tool_search\` before calling one. When the user asks for a specific MCP server or tool, load and use it instead of a built-in equivalent.`;
+These tools are available but not loaded. Load them with \`tool_search\` before calling one; its result shows each loaded tool's definition, and you call the tool through \`call_tool\` by its exact name unless it is already in your tool list. When the user asks for a specific MCP server or tool, load and use it instead of a built-in equivalent.`;
 
 /** Eligible tools that are not always loaded, grouped by origin and sorted by code unit. Ignores the ledger. */
 export function buildToolIndex(

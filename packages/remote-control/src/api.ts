@@ -186,6 +186,55 @@ export interface RemotePluginViews {
 }
 
 /**
+ * A swarm as a phone shows it (docs/swarm/core-model.md「适用场景」): read-only members, their
+ * state and spend. Decisions (unlanded changes at the end, continuing after a restart, the spending
+ * limit) are taken on the desktop; the phone only learns that one is waiting.
+ */
+export interface RemoteSwarmView {
+	/** `ending`: the desktop asks what happens to changes that have not landed. */
+	readonly phase: "running" | "paused" | "ending";
+	/** Present while paused. `app-restart` waits for a decision on the desktop. */
+	readonly pauseReason?: "user-stop" | "app-restart";
+	/** US dollars, the whole swarm. */
+	readonly costTotal: number;
+	/** A worker ran a background command (possibly an external agent), so `costTotal` may leave its spend out. */
+	readonly mayExcludeExternalCost: boolean;
+	/** Files waiting to land across the workers still in the swarm; landing happens on the desktop. */
+	readonly unlandedFileCount: number;
+	/** Every member dispatched, retired ones included, in dispatch order. */
+	readonly members: readonly RemoteSwarmMember[];
+}
+
+export interface RemoteSwarmMember {
+	/** Board name without the `@`. */
+	readonly name: string;
+	/** Dispatch order, from 0; picks the member's colour from the shared palette and never changes. */
+	readonly colorIndex: number;
+	readonly state: RemoteSwarmMemberState;
+	/** Absent while the member has no todo list. */
+	readonly todo?: { readonly done: number; readonly total: number };
+	readonly costTotal: number;
+}
+
+/** Docs/swarm/ui.md「状态」; `since` is the desktop's clock in epoch milliseconds. */
+export type RemoteSwarmMemberState =
+	| { readonly kind: "working"; readonly retry?: { readonly used: number; readonly max: number } }
+	| { readonly kind: "waiting"; readonly on: "command"; readonly label: string; readonly since: number }
+	| { readonly kind: "waiting"; readonly on: "browser"; readonly since: number }
+	| { readonly kind: "idle" }
+	| { readonly kind: "queued" }
+	| { readonly kind: "blocked"; readonly reason: "sync-conflict"; readonly files: number }
+	| { readonly kind: "blocked"; readonly reason: "request-failed" }
+	| { readonly kind: "retired" }
+	/** The whole swarm is paused; every member that has not retired shows this. */
+	| { readonly kind: "paused" };
+
+/** `session.swarm` response and event payload; `null` when the session runs no swarm. */
+export interface RemoteSwarmUpdate {
+	readonly swarm: RemoteSwarmView | null;
+}
+
+/**
  * `plugin.asset`: without `pluginId` it reads a host page file and `revision` is the `hostVersion`;
  * with `pluginId` it reads a file of that plugin and `revision` is the bundle's `revision`.
  * A stale `revision` answers `file_changed` and the phone asks `plugin.views` again.
@@ -387,6 +436,11 @@ export interface RemoteDeviceStatus {
 	 * it out and drop the link on those methods.
 	 */
 	readonly pluginViews?: boolean;
+	/**
+	 * Whether the desktop answers `session.swarm` and then pushes that phone `session.swarm`
+	 * events. Older desktops leave it out and drop the link on that method.
+	 */
+	readonly swarm?: boolean;
 }
 
 /** Sealed follow-up to a manual pairing approval; carries the long-lived credential. */
@@ -475,6 +529,8 @@ export interface RemoteRequestPayloads {
 	/** One tool call of the session, with its full arguments and result. */
 	readonly "tool.call": { readonly toolCallId: string };
 	readonly "plugin.call": RemotePluginCallRequest;
+	/** The session's swarm now; the phone gets `session.swarm` events from then on. */
+	readonly "session.swarm": undefined;
 }
 
 export interface RemoteResponsePayloads {
@@ -514,6 +570,7 @@ export interface RemoteResponsePayloads {
 	readonly "plugin.asset": RemotePluginAssetChunk;
 	readonly "tool.call": RemoteToolCall;
 	readonly "plugin.call": { readonly result: unknown };
+	readonly "session.swarm": RemoteSwarmUpdate;
 }
 
 export interface RemoteEventPayloads {
@@ -536,6 +593,8 @@ export interface RemoteEventPayloads {
 	readonly "screen.cursor": RemoteScreenCursor;
 	/** The desktop's plugin view list changed (a plugin enabled, disabled or upgraded). */
 	readonly "plugin.views": RemotePluginViews;
+	/** The session's swarm changed. */
+	readonly "session.swarm": RemoteSwarmUpdate;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -729,6 +788,7 @@ export function readDeviceStatus(value: unknown): RemoteDeviceStatus | undefined
 		toolResult: value.toolResult === true,
 		actions: value.actions === true,
 		pluginViews: value.pluginViews === true,
+		swarm: value.swarm === true,
 	};
 }
 

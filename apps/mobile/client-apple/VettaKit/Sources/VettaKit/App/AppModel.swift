@@ -120,6 +120,8 @@ public final class AppModel {
 	/// The tools whose calls a plugin draws in a web view, and the host page's version (ADR-0173).
 	/// Empty until the desktop that declares `pluginViews` has answered.
 	public private(set) var pluginViews: RemotePluginViews = .empty
+	/// The swarm each opened session runs, from a desktop that declares `swarm`; absent when there is none.
+	public private(set) var swarms: [String: SwarmView] = [:]
 	/// What the plugin view web views are served from; replaced with each desktop.
 	@ObservationIgnored public private(set) var pluginAssets: PluginAssetCache
 
@@ -143,6 +145,9 @@ public final class AppModel {
 	@ObservationIgnored private var watch = SessionWatch()
 	/// Sessions whose latest user message has no reply yet; the first output buzzes once.
 	@ObservationIgnored private var awaitingOutput: Set<String> = []
+	/// Sessions opened this run, whose swarm is asked again when the link comes back:
+	/// the desktop stops pushing swarms to a phone that went offline.
+	@ObservationIgnored private var swarmWatched: Set<String> = []
 
 	public init(platform: AppPlatform) {
 		self.platform = platform
@@ -393,6 +398,8 @@ public final class AppModel {
 		lastModelChoice = platform.settings.get(Self.lastModelKeyPrefix + key)
 			.flatMap { try? JSONDecoder().decode(ModelChoice.self, from: Data($0.utf8)) } ?? ModelChoice()
 		resetAllTranscripts()
+		swarms = [:]
+		swarmWatched = []
 		freshSessions = []
 		fileCache.removeAll()
 		resetPluginViews(for: key)
@@ -421,10 +428,14 @@ public final class AppModel {
 			guard let self else { return }
 			let wasOnline = self.link.isUsable
 			let couldShowViews = self.canShowPluginViews
+			let couldWatchSwarms = self.canWatchSwarms
 			self.link = next
 			if !wasOnline, next.isUsable { Task { await self.refreshSessions() } }
 			// The desktop's capabilities arrive after the link is up, so this is also where a phone first learns it may ask.
 			if !couldShowViews, self.canShowPluginViews { Task { await self.refreshPluginViews() } }
+			if !couldWatchSwarms, self.canWatchSwarms {
+				for sessionId in self.swarmWatched { Task { await self.refreshSwarm(sessionId) } }
+			}
 		})
 		unsubscribe.append(manager.onEvent { [weak self] event in self?.handleEvent(event) })
 		manager.setForeground(active)
@@ -611,6 +622,10 @@ public final class AppModel {
 		case .pluginViews:
 			// A desktop that did not declare the capability is not asked, and what it pushes is not trusted either.
 			if link.desktop?.pluginViews == true, let views = RemoteAPI.readPluginViews(event.payload) { adoptPluginViews(views) }
+		case .sessionSwarm:
+			// A desktop that did not declare the capability is not asked, and what it pushes is not trusted either.
+			guard let sessionId, link.desktop?.swarm == true else { return }
+			swarms[sessionId] = RemoteAPI.readSwarm(event.payload)
 		case .screenStatus:
 			if screenOpen, active, let status = RemoteAPI.readScreenStatus(event.payload) { screen = status }
 		case .screenCursor:
@@ -685,6 +700,8 @@ public final class AppModel {
 		do {
 			let manager = try requireManager()
 			let opened = try await manager.request(.sessionOpen, sessionId: sessionId)
+			swarmWatched.insert(sessionId)
+			Task { await refreshSwarm(sessionId) }
 			guard !fresh else {
 				patchSession(sessionId) { $0.live = true }
 				return
@@ -1102,6 +1119,23 @@ public final class AppModel {
 		guard online else { throw LinkOfflineError() }
 		guard isAvailable(.files) else { throw FileViewError.unsupportedDesktop }
 		return manager
+	}
+
+	// MARK: Swarm
+
+	/// The desktop declares `swarm` and the link is up: the only time the phone asks `session.swarm`.
+	public var canWatchSwarms: Bool { link.isUsable && link.desktop?.swarm == true }
+
+	/// Asks the desktop for the session's swarm; it then pushes each change until this phone goes offline.
+	public func refreshSwarm(_ sessionId: String) async {
+		guard canWatchSwarms, let manager else { return }
+		do {
+			let result = try await manager.request(.sessionSwarm, sessionId: sessionId)
+			guard self.manager === manager else { return }
+			swarms[sessionId] = RemoteAPI.readSwarm(result)
+		} catch {
+			log.info("session.swarm failed: \(String(describing: type(of: error)), privacy: .public)")
+		}
 	}
 
 	// MARK: Plugin views (ADR-0173)

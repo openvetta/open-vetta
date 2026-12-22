@@ -23,7 +23,7 @@ function getProjectData(project: BatchProject | undefined): BatchProjectEditable
 		name: project?.name ?? "",
 		prompt: project?.prompt ?? "",
 		modelKey: project?.modelKey,
-		executionMode: project?.executionMode ?? "full-access",
+		executionMode: project?.executionMode ?? "inherit",
 		concurrency: project?.concurrency ?? 1,
 		timeoutMinutes: project?.timeoutMinutes ?? 60,
 		folders: project?.tasks.map((task) => task.sourcePath) ?? [],

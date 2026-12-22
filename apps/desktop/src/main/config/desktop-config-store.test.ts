@@ -2,7 +2,9 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { VETTA_HOME_ENV } from "@vetta/action-rpc";
+import { DEFAULT_SESSION_EXECUTION_MODE } from "@vetta/runtime-core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { DESKTOP_DEFAULT_EXECUTION_MODE } from "../../shared/execution-mode-defaults.js";
 
 const temporaryRoots: string[] = [];
 let previousHome: string | undefined;
@@ -107,7 +109,58 @@ describe("Vetta 应用操作始终开启", () => {
 			vettaCli: true,
 			promptPrediction: true,
 			agentSkills: false,
+			swarm: true,
 		});
+	});
+});
+
+describe("Swarm 开关与设置", () => {
+	it("没写过开关时缺省开启，设置项取合同里的默认值", async () => {
+		const config = await (await loadStoreWithConfig({})).readDesktopConfig();
+		expect(config.experimental?.swarm).toBe(true);
+		expect(config.swarm).toEqual({
+			maxActiveWorkers: 5,
+			maxWorkersPerSwarm: 16,
+			dangerousCommandFlags: ["--dangerously-skip-permissions", "--yolo"],
+			sandboxReadOnlyPaths: [],
+			workerDefaultModel: null,
+		});
+	});
+
+	it("打开后写回磁盘仍在；越界的上限收进范围，内置危险参数删不掉", async () => {
+		const store = await loadStoreWithConfig({
+			experimental: { swarm: true },
+			swarm: {
+				maxActiveWorkers: 12,
+				maxWorkersPerSwarm: 0,
+				costPauseLimit: 20,
+				dangerousCommandFlags: ["--force", "--yolo", "has space", ""],
+				sandboxReadOnlyPaths: ["~/.tool-login", "relative/dir", "/opt/tool/auth", "~/.tool-login", 3],
+				workerDefaultModel: "openai/gpt-5",
+			},
+		});
+		const config = await store.readDesktopConfig();
+		expect(config.experimental?.swarm).toBe(true);
+		expect(config.swarm).toEqual({
+			maxActiveWorkers: 8,
+			maxWorkersPerSwarm: 1,
+			dangerousCommandFlags: ["--dangerously-skip-permissions", "--yolo", "--force"],
+			sandboxReadOnlyPaths: ["~/.tool-login", "/opt/tool/auth"],
+			workerDefaultModel: "openai/gpt-5",
+		});
+
+		await store.updateDesktopConfig((current) => ({
+			...current,
+			experimental: { ...current.experimental, swarm: false },
+		}));
+		expect((await store.readDisk()).experimental).toMatchObject({ swarm: false });
+		expect((await store.readDesktopConfig()).experimental?.swarm).toBe(false);
+		expect((await store.readDesktopConfig()).swarm?.maxActiveWorkers).toBe(8);
+	});
+
+	it("用户显式关掉的开关不被新的缺省值改回开启", async () => {
+		const store = await loadStoreWithConfig({ experimental: { swarm: false } });
+		expect((await store.readDesktopConfig()).experimental?.swarm).toBe(false);
 	});
 });
 
@@ -133,10 +186,10 @@ it("persists and clears each session assistance preference independently", async
 });
 
 describe("desktop config schema migration", () => {
-	it("migrates an unversioned config to v2 and writes the new preferences back", async () => {
+	it("migrates an unversioned config to v3 and writes the new preferences back", async () => {
 		const store = await loadStoreWithConfig({ projects: [], fieldFromNewerVersion: { keep: true } });
 		const config = await store.readDesktopConfig();
-		expect(config.schemaVersion).toBe(2);
+		expect(config.schemaVersion).toBe(3);
 		expect(config.notificationPreferences).toEqual({
 			soundEnabled: true,
 			systemScope: "away-from-session",
@@ -149,7 +202,7 @@ describe("desktop config schema migration", () => {
 			},
 		});
 		expect(await store.readDisk()).toMatchObject({
-			schemaVersion: 2,
+			schemaVersion: 3,
 			fieldFromNewerVersion: { keep: true },
 		});
 	});
@@ -428,5 +481,91 @@ describe("readConfigSync mtime 缓存与一致性", () => {
 		const host = { id: "h-cache", label: "Build", target: "build-cache", source: "manual" as const };
 		await store.writeSshHosts([host]);
 		expect(store.readConfigSync().sshHosts).toEqual([host]);
+	});
+});
+
+describe("defaultExecutionMode Schema v3 默认沙盒与迁移", () => {
+	it("T12: Desktop 默认执行模式常量与 runtime-core 保持一致", () => {
+		expect(DESKTOP_DEFAULT_EXECUTION_MODE).toBe(DEFAULT_SESSION_EXECUTION_MODE);
+		expect(DESKTOP_DEFAULT_EXECUTION_MODE).toBe("sandbox");
+	});
+
+	it("T1: 无配置文件时默认 sandbox 且来源为 factory", async () => {
+		const store = await loadStoreWithConfig(undefined);
+		const config = await store.readDesktopConfig();
+		expect(config.defaultExecutionMode).toBe("sandbox");
+		expect(config.executionModeDefaultSource).toBe("factory");
+	});
+
+	it("T2: v2 的 full-access 迁移到 v3 时保持 full-access 并标记 legacy-unconfirmed", async () => {
+		const store = await loadStoreWithConfig({ schemaVersion: 2, defaultExecutionMode: "full-access" });
+		const config = await store.readDesktopConfig();
+		expect(config.defaultExecutionMode).toBe("full-access");
+		expect(config.executionModeDefaultSource).toBe("legacy-unconfirmed");
+		expect((await store.readDisk()).schemaVersion).toBe(3);
+	});
+
+	it("T3: v2 sandbox 迁为 user，缺字段迁为 factory，v1 full-access 连续迁移后为 legacy-unconfirmed", async () => {
+		const sandboxStore = await loadStoreWithConfig({ schemaVersion: 2, defaultExecutionMode: "sandbox" });
+		expect(await sandboxStore.readDesktopConfig()).toMatchObject({
+			defaultExecutionMode: "sandbox",
+			executionModeDefaultSource: "user",
+		});
+
+		const missingStore = await loadStoreWithConfig({ schemaVersion: 2 });
+		expect(await missingStore.readDesktopConfig()).toMatchObject({
+			defaultExecutionMode: "sandbox",
+			executionModeDefaultSource: "factory",
+		});
+
+		const v1Store = await loadStoreWithConfig({ defaultExecutionMode: "full-access" });
+		expect(await v1Store.readDesktopConfig()).toMatchObject({
+			defaultExecutionMode: "full-access",
+			executionModeDefaultSource: "legacy-unconfirmed",
+		});
+	});
+
+	it("迁移到沙盒时记下时间点，用户之后主动改默认值才清除", async () => {
+		const before = Date.now();
+		const store = await loadStoreWithConfig({ schemaVersion: 2, defaultExecutionMode: "full-access" });
+		expect((await store.readDesktopConfig()).fullAccessForSessionsBefore).toBeUndefined();
+
+		await store.updateDesktopConfig((current) => store.withUserExecutionMode(current, "sandbox"));
+		const cutoff = (await store.readDesktopConfig()).fullAccessForSessionsBefore;
+		expect(cutoff).toBeGreaterThanOrEqual(before);
+		await store.updateDesktopConfig((current) => store.withUserExecutionMode(current, "sandbox"));
+		expect((await store.readDesktopConfig()).fullAccessForSessionsBefore).toBe(cutoff);
+
+		await store.updateDesktopConfig((current) => store.withUserExecutionMode(current, "full-access"));
+		await store.updateDesktopConfig((current) => store.withUserExecutionMode(current, "sandbox"));
+		expect((await store.readDesktopConfig()).fullAccessForSessionsBefore).toBeUndefined();
+
+		const missingStore = await loadStoreWithConfig({ schemaVersion: 2 });
+		expect((await missingStore.readDesktopConfig()).fullAccessForSessionsBefore).toBeGreaterThanOrEqual(before);
+	});
+
+	it("T4: 损坏 JSON 与非法枚举值回落 sandbox", async () => {
+		const corruptStore = await loadStoreWithConfig({});
+		const home = process.env[VETTA_HOME_ENV]!;
+		await writeFile(join(home, "desktop-config.json"), "{invalid json", "utf8");
+		expect((await corruptStore.readDesktopConfig()).defaultExecutionMode).toBe("sandbox");
+
+		const invalidEnumStore = await loadStoreWithConfig({ schemaVersion: 3, defaultExecutionMode: "foo" });
+		expect((await invalidEnumStore.readDesktopConfig()).defaultExecutionMode).toBe("sandbox");
+	});
+
+	it("T5: withUserExecutionMode 写入 user 来源且无关更新不覆盖来源", async () => {
+		const store = await loadStoreWithConfig({ schemaVersion: 3 });
+		await store.updateDesktopConfig((current) => store.withUserExecutionMode(current, "full-access"));
+		expect(await store.readDesktopConfig()).toMatchObject({
+			defaultExecutionMode: "full-access",
+			executionModeDefaultSource: "user",
+		});
+
+		await store.updateDesktopConfig((current) => ({ ...current, debugMode: true }));
+		expect(await store.readDesktopConfig()).toMatchObject({
+			defaultExecutionMode: "full-access",
+			executionModeDefaultSource: "user",
+		});
 	});
 });
