@@ -72,10 +72,6 @@
 			"types": "./src/file-explorer/index.ts",
 			"import": "./src/file-explorer/index.ts"
 		},
-		"./downloads": {
-			"types": "./src/downloads/index.ts",
-			"import": "./src/downloads/index.ts"
-		},
 		"./flowing": {
 			"types": "./src/flowing/index.ts",
 			"import": "./src/flowing/index.ts"
@@ -793,10 +789,6 @@
 			"types": "./src/sidebar/MessageCenterTriggerView.tsx",
 			"import": "./src/sidebar/MessageCenterTriggerView.tsx"
 		},
-		"./sidebar/NotificationMessageListView": {
-			"types": "./src/sidebar/NotificationMessageListView.tsx",
-			"import": "./src/sidebar/NotificationMessageListView.tsx"
-		},
 		"./sidebar/ProjectsPanelEmptyState": {
 			"types": "./src/sidebar/ProjectsPanelEmptyState.tsx",
 			"import": "./src/sidebar/ProjectsPanelEmptyState.tsx"
@@ -805,17 +797,9 @@
 			"types": "./src/sidebar/RunningPulseDot.tsx",
 			"import": "./src/sidebar/RunningPulseDot.tsx"
 		},
-		"./sidebar/SettingsMenuAccountSection": {
-			"types": "./src/sidebar/SettingsMenuAccountSection.tsx",
-			"import": "./src/sidebar/SettingsMenuAccountSection.tsx"
-		},
 		"./sidebar/SettingsMenuDivider": {
 			"types": "./src/sidebar/SettingsMenuDivider.tsx",
 			"import": "./src/sidebar/SettingsMenuDivider.tsx"
-		},
-		"./sidebar/SettingsMenuQuotaSection": {
-			"types": "./src/sidebar/SettingsMenuQuotaSection.tsx",
-			"import": "./src/sidebar/SettingsMenuQuotaSection.tsx"
 		},
 		"./sidebar/SidebarNavMorePanel": {
 			"types": "./src/sidebar/SidebarNavMorePanel.tsx",

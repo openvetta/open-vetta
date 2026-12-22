@@ -4,6 +4,7 @@ All notable changes to `@vetta-org/theme-ui` are documented in this file.
 
 ## [Unreleased]
 
+- 去掉四个早已没有对应文件、引用即报错的导出子路径：`./downloads`、`./sidebar/NotificationMessageListView`、`./sidebar/SettingsMenuAccountSection`、`./sidebar/SettingsMenuQuotaSection`。
 - `SwarmPanelView` 新增可选的 `onPauseSwarm`、`onResumeSwarm`：有工蜂在忙或蜂后在思考时，底部显示「暂停」，暂停后换成「继续」；`SwarmLabels` 相应新增必填的 `pauseSwarm`、`resumeSwarm`。
 - 新增 `SwarmBannerView`（与 `SwarmBannerViewProps` 一同从 `swarm` 导出）：蜂巢模式设置页顶部的像素横幅，蜜蜂是带扇翅动作的 `PixelBee`；传 `motionPaused` 暂停动效。
 - 智能体档案已从 Vetta 删除，去掉只为它服务的导出：`AgentAvatarView`（连同 `AgentAvatarViewProps`、`AgentAvatarSize` 与 `./chat/AgentAvatarView` 子路径），以及 `NewSessionHeroProps.identity` 与 `NewSessionHeroIdentity`、`NewSessionHeroAvatar` 类型。新会话页欢迎区只显示问候语；覆盖了 `NewSessionHero` 的主题删掉对 `identity` 的处理即可。
