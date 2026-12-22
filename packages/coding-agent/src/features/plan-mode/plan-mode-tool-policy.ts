@@ -37,6 +37,13 @@ const READ_ONLY_TOOL_NAMES: ReadonlySet<string> = new Set([
 	CODING_AGENT_EXIT_PLAN_MODE_TOOL_NAME,
 ]);
 
+/**
+ * The Web Access plugin's two tools; they only read public pages. Other plugin tools stay out because the host
+ * cannot tell what they change. Read-only swarm workers get these two: research is their job, and they
+ * have no other way online (`curl` is not a read-only command).
+ */
+export const WEB_READ_TOOL_NAMES: readonly string[] = ["web_search", "web_fetch"];
+
 /** 同一个工具既能读又能写：保留在工具面上，由调用参数决定是否放行。 */
 const COMMAND_TOOL_NAMES: ReadonlySet<string> = new Set(["bash", "shell"]);
 const SPAWN_AGENT_TOOL_NAME = "spawn_agent";
@@ -83,14 +90,17 @@ const READ_ONLY_PROFILES: Readonly<Record<ReadOnlyToolProfile, ReadOnlyProfileRu
 			"Read and plan yourself; hand file changes, commands with side effects and MCP tools to a worker " +
 			"through the swarm tools. Do not try to work around this restriction.",
 	},
-	// Read-only swarm workers and verifiers: the same read-only rules, plus their board tools.
+	// Read-only swarm workers and verifiers: the same read-only rules, plus the web and their board tools.
 	"swarm-reader": {
-		readOnlyTools: withoutTools(READ_ONLY_TOOL_NAMES, [
-			CODING_AGENT_EXIT_PLAN_MODE_TOOL_NAME,
-			"ask_user_question",
-			"list_agents",
-			"wait_agent",
-			"interrupt_agent",
+		readOnlyTools: new Set([
+			...withoutTools(READ_ONLY_TOOL_NAMES, [
+				CODING_AGENT_EXIT_PLAN_MODE_TOOL_NAME,
+				"ask_user_question",
+				"list_agents",
+				"wait_agent",
+				"interrupt_agent",
+			]),
+			...WEB_READ_TOOL_NAMES,
 		]),
 		ownsTool: (toolName) => toolName.startsWith("board_"),
 		allowsExplorerSpawn: false,

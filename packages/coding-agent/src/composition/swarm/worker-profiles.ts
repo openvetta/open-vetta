@@ -1,6 +1,7 @@
 import type { SessionExecutionMode } from "@vetta/runtime-core";
 import type { WorkerKind } from "@vetta/runtime-swarm";
 import { CODING_AGENT_ASK_USER_QUESTION_TOOL_NAME } from "../../features/ask-user-question/index.js";
+import { WEB_READ_TOOL_NAMES } from "../../features/plan-mode/index.js";
 import type { CodingAgentSubagentProfile } from "../contracts/index.js";
 import { SANDBOX_WORKER_NOTE } from "./swarm-tool-text.js";
 
@@ -42,6 +43,7 @@ const READ_TOOLS = [
 	"invoke_skill",
 	"bash",
 	"shell",
+	...WEB_READ_TOOL_NAMES,
 ];
 /** A verifier also reads background command output; it reports problems instead of fixing them. */
 const VERIFIER_TOOLS = [...READ_TOOLS, "task_output"];
@@ -119,7 +121,7 @@ export const SWARM_COORDINATOR_GUIDANCE = [
 	"Start or grow a swarm: workers that run in parallel and coordinate on a shared board.",
 	"",
 	"Use a swarm when the task needs several agents working in parallel or talking to each other; for one small delegated job use a subagent instead. Once a swarm runs you become its read-only coordinator: you no longer write files, run commands with side effects or use MCP tools; workers make every change.",
-	"- Kinds: general (reads and writes, in its own working copy), readonly (research), verifier (reads diffs, runs tests, reports problems to the author).",
+	"- Kinds: general (reads and writes, in its own working copy), readonly (research: files, plus the web when web_search and web_fetch are installed), verifier (reads diffs, runs tests, reports problems to the author).",
 	"- Each brief must stand alone: workers cannot see this conversation. Put every fact, constraint and expected output in it.",
 	"- You own the plan: split the goal into tasks when you spawn, keep them current with swarm_tasks, and mark each done once you accept its result.",
 	"- Workers' replies reach you as board posts on their own. Do not poll or wait; end your turn and you are woken when something arrives.",

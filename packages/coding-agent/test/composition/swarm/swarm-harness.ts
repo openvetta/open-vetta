@@ -15,6 +15,7 @@ import {
 	readCodingAgentSwarmViewObservation,
 } from "../../../src/composition/swarm/swarm-session-extension-contract.js";
 import type { ConversationScenario, SwarmSessionSettings } from "../../../src/profiles/index.js";
+import type { CodingAgentPluginRuntimeSource } from "../../../src/runtime-contracts/index.js";
 import {
 	createCodingAgentRuntimeComposition,
 	type TestCodingAgentRuntimeComposition,
@@ -100,6 +101,8 @@ export interface SwarmHarnessOptions {
 	readonly sessionExtensionFunctions?: SessionExtensionFunctionSource;
 	/** Loads skills from the agent directory (`<root>/agent/skills`), as the desktop does. */
 	readonly withSkills?: boolean;
+	/** Stands in for the installed plugins, which workers share with the coordinator. */
+	readonly pluginRuntime?: CodingAgentPluginRuntimeSource;
 	/** Models the session can use besides MODEL, which the coordinator runs on. */
 	readonly extraModels?: readonly Model<Api>[];
 }
@@ -205,6 +208,7 @@ export async function createSwarmHarness(options: SwarmHarnessOptions): Promise<
 				}
 			: {}),
 		...(options.withoutHost ? {} : { swarmHost: host }),
+		...(options.pluginRuntime ? { createPluginRuntime: () => options.pluginRuntime } : {}),
 		...(options.sessionExtensionFunctions ? { sessionExtensionFunctions: options.sessionExtensionFunctions } : {}),
 	});
 

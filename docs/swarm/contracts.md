@@ -19,6 +19,7 @@
 
 - 只有在桌面端 `conversation` / `project` 场景、且开关 `experimental.swarm` 开着时（默认开启），协调者才看得到 `swarm_spawn`。其他场景一个都不暴露。开关按会话固化：会话创建时读一次并记下，之后改开关只影响新建的会话。
 - 蜂群运行期间，协调者的 `spawn_agent`、写文件工具、MCP / 插件 / 扩展工具不可见；命令工具只放行 Plan 模式的只读白名单。
+- 只读工蜂与核实者没有 MCP / 插件 / 扩展工具，只有「网页访问」插件的 `web_search`、`web_fetch` 例外：两者只读公开网页，调研需要它们。没装该插件就没有。
 - `dispatch_workflows` 已删除（ADR-0184），开关关闭时也不存在。
 - 工蜂没有 `ask_user_question`、`spawn_agent`、`swarm_*`（`swarm_claim` 除外）、记忆写入、知识库写入工具。
 

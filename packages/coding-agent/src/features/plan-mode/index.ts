@@ -32,4 +32,5 @@ export {
 	isToolVisibleInPlanMode,
 	type PlanModeToolVerdict,
 	type ReadOnlyToolProfile,
+	WEB_READ_TOOL_NAMES,
 } from "./plan-mode-tool-policy.js";

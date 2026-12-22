@@ -11,6 +11,7 @@ import {
 	type Script,
 	SWARM,
 	type SwarmHarness,
+	type SwarmHarnessOptions,
 } from "./swarm-harness.js";
 
 const canRunSeatbelt = process.platform === "darwin" && existsSync("/usr/bin/sandbox-exec");
@@ -96,6 +97,7 @@ async function runSteps(
 	workers: readonly WorkerSpec[],
 	options: {
 		readonly withoutHost?: boolean;
+		readonly pluginRuntime?: SwarmHarnessOptions["pluginRuntime"];
 		readonly executionMode?: "sandbox" | "full-access";
 		readonly dangerousCommandFlags?: readonly string[];
 		readonly sandboxReadOnlyPaths?: readonly string[];
@@ -112,6 +114,7 @@ async function runSteps(
 			...(options.sandboxReadOnlyPaths ? { sandboxReadOnlyPaths: options.sandboxReadOnlyPaths } : {}),
 		},
 		...(options.withoutHost ? { withoutHost: true } : {}),
+		...(options.pluginRuntime ? { pluginRuntime: options.pluginRuntime } : {}),
 		...(options.executionMode ? { executionMode: options.executionMode } : {}),
 	});
 	harnesses.push(harness);
@@ -197,6 +200,47 @@ describe("a worker under write claims", () => {
 });
 
 describe("read-only workers and verifiers", () => {
+	it("read the web through the Web Access plugin and get no other plugin tool", { timeout: 60_000 }, async () => {
+		const contribution = (name: string) => ({
+			pluginId: "web-access",
+			id: name,
+			name,
+			description: name,
+			parameters: { type: "object", properties: {} },
+			handlerId: name,
+			scope_use: ["project" as const],
+		});
+		const invoked: string[] = [];
+		const { harness, results } = await runSteps(
+			[
+				{ name: "reader", kind: "readonly", steps: [{ name: "web_search", arguments: { query: "x" } }] },
+				{ name: "checker", kind: "verifier", steps: [{ name: "web_fetch", arguments: { url: "https://a.test" } }] },
+			],
+			{
+				pluginRuntime: {
+					readAgentPlugins: () => ({
+						toolContributions: [
+							contribution("web_search"),
+							contribution("web_fetch"),
+							contribution("publish_page"),
+						],
+					}),
+					invokeTool: async ({ toolName }) => {
+						invoked.push(toolName);
+						return { value: `RESULT-${toolName}`, effects: [] };
+					},
+				},
+			},
+		);
+
+		expect(results.get("reader")?.[0]).toContain("RESULT-web_search");
+		expect(results.get("checker")?.[0]).toContain("RESULT-web_fetch");
+		expect([...invoked].sort()).toEqual(["web_fetch", "web_search"]);
+		for (const call of harness.calls) {
+			if (call.speaker.kind === "worker") expect(call.toolNames).not.toContain("publish_page");
+		}
+	});
+
 	it("run read-only commands and are refused anything that writes", { timeout: 60_000 }, async () => {
 		const { harness, results } = await runSteps([
 			{ name: "reader", kind: "readonly", steps: [bash("ls"), bash("touch made.txt")] },
