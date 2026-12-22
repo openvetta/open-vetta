@@ -38,7 +38,8 @@ vi.mock("@vetta/coding-agent/model-context", () => ({
 	probeWorkspaceSignals: factoryMocks.probeWorkspaceSignals,
 }));
 
-vi.mock("@vetta/runtime-node/coding", () => ({
+vi.mock("@vetta/runtime-node/coding", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@vetta/runtime-node/coding")>()),
 	nodeModelInputImageProcessor: factoryMocks.nodeModelInputImageProcessor,
 	nodeWorkspaceFactsFileSource: factoryMocks.nodeWorkspaceFactsFileSource,
 }));
