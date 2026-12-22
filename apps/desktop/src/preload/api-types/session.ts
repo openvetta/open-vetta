@@ -319,6 +319,12 @@ export interface DesktopSessionApi {
 	/** Snapshot of session paths currently in the agent loop. */
 	listRunning(): Promise<string[]>;
 	/**
+	 * 工蜂还在干活的会话路径。蜂后可以空闲，所以不在 `listRunning` 里：那里只算会话自己的回合。
+	 */
+	listSwarmWorking(): Promise<string[]>;
+	/** 上面这份列表变化时推送整份。 */
+	onSwarmWorkingChanged(handler: (sessionPaths: string[]) => void): () => void;
+	/**
 	 * 当前有会话在跑的项目 cwd（去重）。会话文件路径无法反推所属项目（默认落在
 	 * 按 cwd 编码的分片目录里，编码不可逆），需要项目粒度的运行态时用这个。
 	 */

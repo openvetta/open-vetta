@@ -48,6 +48,7 @@ async function createHost() {
 		host: createDesktopSwarmHostPort({
 			workingCopies,
 			reportWorkerSession,
+			reportActivity: () => undefined,
 			browserProfileLeases: () => registry,
 		}),
 		reportedSessions,

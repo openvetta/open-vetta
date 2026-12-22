@@ -9,6 +9,7 @@ import type { BrowserSessionRegistry } from "../browser-automation/browser-sessi
 export interface DesktopSwarmHostPortOptions {
 	readonly workingCopies: WorkingCopyPort;
 	readonly reportWorkerSession: CodingAgentSwarmHostPort["reportWorkerSession"];
+	readonly reportActivity: NonNullable<CodingAgentSwarmHostPort["reportActivity"]>;
 	/** Read per call: the browser service is created lazily and can be replaced after shutdown. */
 	readonly browserProfileLeases: () => Pick<
 		BrowserSessionRegistry,
@@ -21,6 +22,7 @@ export function createDesktopSwarmHostPort(options: DesktopSwarmHostPortOptions)
 	return {
 		workingCopies: createSwarmWorkingCopyPort(options.workingCopies),
 		reportWorkerSession: options.reportWorkerSession,
+		reportActivity: options.reportActivity,
 		acquireBrowserProfileLease: (request) => options.browserProfileLeases().acquirePersistentProfileLease(request),
 		listBrowserProfileWaits: () => options.browserProfileLeases().listPersistentProfileLeaseWaiters(),
 	};

@@ -1,12 +1,12 @@
 import {
 	automationSessionLinksAtom,
+	busySessionPathsAtom,
 	confirmDialogAtom,
 	conversationTagEditorAtom,
 	conversationTagsAtom,
 	manageSessionsProjectAtom,
 	pinnedSessionPathsAtom,
 	projectDisplayName,
-	runningSessionPathsAtom,
 	sessionDisplayLabel,
 	setSessionPinnedAtom,
 } from "@shared/store/atoms";
@@ -53,7 +53,7 @@ export function useManageSessionsModel(panel: ProjectsPanelModel): ManageSession
 	const shown = project ?? lastProjectRef.current;
 
 	const pinnedPaths = useAtomValue(pinnedSessionPathsAtom);
-	const runningPaths = useAtomValue(runningSessionPathsAtom);
+	const runningPaths = useAtomValue(busySessionPathsAtom);
 	const automationLinks = useAtomValue(automationSessionLinksAtom);
 	const tags = useAtomValue(conversationTagsAtom);
 	const setPinned = useSetAtom(setSessionPinnedAtom);

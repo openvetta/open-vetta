@@ -13,12 +13,23 @@ export interface CodingAgentSwarmHostPort {
 	 */
 	reportWorkerSession(session: CodingAgentSwarmWorkerSession): () => void;
 	/**
+	 * Workers started or stopped being at work. They keep working while the coordinator rests, so the
+	 * host needs this to show the session as busy and to keep it open. Reported on change only; closing
+	 * the session reports it as not working.
+	 */
+	reportActivity?(activity: CodingAgentSwarmActivity): void;
+	/**
 	 * Holds a persistent browser profile for the worker's whole turn. Other holders wait first come,
 	 * first served; aborting `signal` gives up waiting and rejects with its reason.
 	 */
 	acquireBrowserProfileLease(request: CodingAgentSwarmBrowserProfileLeaseRequest): Promise<CodingAgentSwarmLease>;
 	/** Who is waiting for which browser profile, so a waiting worker can show what it waits on. */
 	listBrowserProfileWaits(): readonly CodingAgentSwarmBrowserProfileWait[];
+}
+
+export interface CodingAgentSwarmActivity {
+	readonly coordinatorSessionId: string;
+	readonly working: boolean;
 }
 
 export interface CodingAgentSwarmWorkerSession {

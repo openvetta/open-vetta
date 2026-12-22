@@ -1,6 +1,6 @@
 import { activeSessionAtom, defaultConversationCwdAtom, projectsAtom, sessionsMapAtom } from "@shared/store/atoms";
 import { pendingInteractionPathsAtom } from "@shared/store/pending-interactions-atoms";
-import { runningSessionPathsAtom } from "@shared/store/running-sessions-atoms";
+import { busySessionPathsAtom } from "@shared/store/running-sessions-atoms";
 import { spacesAtom } from "@shared/store/spaces";
 import { atom } from "jotai";
 import type { SpaceActivity, SpaceActivityEntry } from "../lib/space-activity";
@@ -13,7 +13,7 @@ import { summarizeSpaceActivity } from "../lib/space-activity";
  * 等用户处理的会话同时也在运行集合里，两个计数分别记，由界面决定先显示哪个。
  */
 export const spaceActivityAtom = atom<Map<string, SpaceActivity>>((get) => {
-	const runningPaths = get(runningSessionPathsAtom);
+	const runningPaths = get(busySessionPathsAtom);
 	const pendingPaths = get(pendingInteractionPathsAtom);
 	const spaces = get(spacesAtom);
 	const projects = get(projectsAtom);

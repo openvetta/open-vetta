@@ -26,6 +26,7 @@ import { useRunningSessionsSync } from "../shared/hooks/useRunningSessionsSync";
 import { useSessionArchivesSync } from "../shared/hooks/useSessionArchivesSync";
 import { useSessionPinsSync } from "../shared/hooks/useSessionPinsSync";
 import { useGlobalShortcuts } from "../shared/hooks/useShortcuts";
+import { useSwarmWorkingSync } from "../shared/hooks/useSwarmWorkingSync";
 import { useUpdaterInit } from "../shared/hooks/useUpdaterInit";
 import { i18n } from "../shared/i18n";
 import {
@@ -122,6 +123,7 @@ export function useRootLayoutModel(): RootLayoutModel {
 	// 全局 running-sessions 订阅必须挂在始终挂载的 App 上：它是 streaming 状态真值
 	// 来源之一，挂在会被卸载的 Sidebar 上会在卸载期间丢 RUNNING_CHANGED 事件。
 	useRunningSessionsSync();
+	useSwarmWorkingSync();
 	const recordRecentSessionVisit = useSetAtom(recordRecentSessionVisitAtom);
 	useAttentionSessionsSync();
 	// 同上：侧栏的「等你处理」标记也以主进程为真值，挂在会被卸载的侧栏上会漏事件。

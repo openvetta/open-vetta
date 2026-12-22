@@ -81,6 +81,7 @@ import { getDesktopRuntimeConfigurationService } from "../runtime-configuration/
 import { getSiblingProjectsService } from "../spaces/sibling-projects-instance.js";
 import { getSshConnection } from "../ssh/ssh-runtime.js";
 import { createDesktopSwarmHostPort } from "../swarm/desktop-swarm-host-port.js";
+import { getDesktopSwarmActivity } from "../swarm/swarm-activity.js";
 import { getDesktopWorkingCopies } from "../working-copies/desktop-working-copies.js";
 import { createSubagentWorkspacePort } from "../working-copies/subagent-workspace-port.js";
 import { resolveCodemodeSandboxAssets } from "./codemode-assets.js";
@@ -238,6 +239,7 @@ export function createDesktopRuntimeComposition(): DesktopRuntimeComposition {
 				swarmHost: createDesktopSwarmHostPort({
 					workingCopies: getDesktopWorkingCopies(),
 					reportWorkerSession: monitorSwarmWorkerSession,
+					reportActivity: (activity) => getDesktopSwarmActivity().report(activity),
 					browserProfileLeases: () => getBrowserAutomationService().profileLeases,
 				}),
 				createPluginRuntime: () => getDesktopCodingAgentPluginRuntimeSource(),

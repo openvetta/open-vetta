@@ -8,7 +8,7 @@ import type { RuntimeHostSession, SessionEvent } from "@vetta/runtime-core";
 import type { SessionExtensionFunctionSource } from "@vetta/runtime-core/session-extensions";
 import { WorkingCopyService } from "@vetta/runtime-node/working-copy";
 import type { Post } from "@vetta/runtime-swarm";
-import type { CodingAgentSwarmHostPort } from "../../../src/composition/contracts/index.js";
+import type { CodingAgentSwarmActivity, CodingAgentSwarmHostPort } from "../../../src/composition/contracts/index.js";
 import {
 	type CodingAgentSwarmView,
 	readCodingAgentSwarmPostsObservation,
@@ -74,6 +74,8 @@ export interface SwarmHarness {
 	session: RuntimeHostSession;
 	readonly views: (CodingAgentSwarmView | null)[];
 	readonly posts: Post[];
+	/** What the swarm told the host about its workers being at work. */
+	readonly activities: readonly CodingAgentSwarmActivity[];
 	readonly events: SessionEvent[];
 	/** Resolves when `predicate` holds over the harness, checking after every event and every 20 ms. */
 	until(predicate: () => boolean, label: string, timeoutMs?: number): Promise<void>;
@@ -117,6 +119,7 @@ export async function createSwarmHarness(options: SwarmHarnessOptions): Promise<
 	git(workspace, "commit", "-q", "-m", "seed");
 
 	const copies = new WorkingCopyService({ root: join(root, "copies"), resolveGit: async () => "git" });
+	const activities: CodingAgentSwarmActivity[] = [];
 	const host: CodingAgentSwarmHostPort = {
 		workingCopies: {
 			open: async ({ workerId, coordinatorCwd }) => {
@@ -139,6 +142,7 @@ export async function createSwarmHarness(options: SwarmHarnessOptions): Promise<
 			forget: (id) => copies.forget(id),
 		},
 		reportWorkerSession: () => () => {},
+		reportActivity: (activity) => activities.push(activity),
 		acquireBrowserProfileLease: async () => ({ release() {} }),
 		listBrowserProfileWaits: () => [],
 		...options.browserProfileLeases,
@@ -242,6 +246,7 @@ export async function createSwarmHarness(options: SwarmHarnessOptions): Promise<
 		session: await composition.createSession(sessionOptions),
 		views,
 		posts,
+		activities,
 		events,
 		async until(predicate, label, timeoutMs = 15_000) {
 			const deadline = Date.now() + timeoutMs;

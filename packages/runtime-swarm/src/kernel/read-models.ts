@@ -48,6 +48,12 @@ export function userVisibleState(member: Member, phase: SwarmPhase): VisibleStat
 	}
 }
 
+/** Some worker is in a turn, waiting inside one, or queued for one; false while paused or ended. */
+export function hasWorkInProgress(state: SwarmState): boolean {
+	if (state.swarm?.phase.kind !== "running") return false;
+	return [...state.members.values()].some(({ activity }) => ["working", "waiting", "queued"].includes(activity.kind));
+}
+
 // ---------------------------------------------------------------------------
 // Roster and summary
 

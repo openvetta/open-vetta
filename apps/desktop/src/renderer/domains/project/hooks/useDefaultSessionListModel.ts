@@ -1,11 +1,11 @@
 import type { DefaultConversationFilter } from "@shared/store/atoms";
 import {
 	automationSessionLinksAtom,
+	busySessionPathsAtom,
 	conversationFilterTagId,
 	conversationTagsAtom,
 	pinnedSessionPathsAtom,
 	renamingSessionPathAtom,
-	runningSessionPathsAtom,
 	scheduledSessionPathsAtom,
 	sessionContextMenuAtom,
 	sessionDisplayLabel,
@@ -98,7 +98,7 @@ export function useDefaultSessionListModel({
 	const setContextMenu = useSetAtom(sessionContextMenuAtom);
 	const viewCacheRef = useRef(new Map<string, DefaultSessionListItemView>());
 	const [renamingSessionPath, setRenamingSessionPath] = useAtom(renamingSessionPathAtom);
-	const runningSessionPaths = useAtomValue(runningSessionPathsAtom);
+	const runningSessionPaths = useAtomValue(busySessionPathsAtom);
 	const pendingInteractionPaths = useAtomValue(pendingInteractionPathsAtom);
 	const pinnedSessionPaths = useAtomValue(pinnedSessionPathsAtom);
 	const scheduledSessionPaths = useAtomValue(scheduledSessionPathsAtom);

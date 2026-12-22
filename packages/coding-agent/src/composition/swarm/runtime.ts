@@ -20,6 +20,7 @@ import {
 	formatCoordinatorDelivery,
 	formatTasks,
 	formatWorkerDelivery,
+	hasWorkInProgress,
 	isCoordinatorReadOnly,
 	type Member,
 	type MemberName,
@@ -49,7 +50,7 @@ import {
 } from "@vetta/runtime-swarm";
 import type { CodingAgentToolInterceptor } from "../../interception/tool/contracts.js";
 import type { SwarmSessionSettings } from "../../profiles/index.js";
-import type { CodingAgentSwarmHostPort } from "../contracts/index.js";
+import type { CodingAgentSwarmActivity, CodingAgentSwarmHostPort } from "../contracts/index.js";
 import type { CodingAgentChildSessionParent } from "../subagent/child-session.js";
 import { createDangerousCommandFlagInterceptor } from "./dangerous-command-flags.js";
 import { SwarmBrowserProfiles } from "./swarm-browser-profiles.js";
@@ -133,6 +134,7 @@ export class CodingAgentSwarmRuntime implements RuntimeDocumentParticipant {
 	private claims = new WriteClaims();
 	private coordinatorReply = "";
 	private supervisor: ReturnType<typeof setInterval> | undefined;
+	private reportedActivity: CodingAgentSwarmActivity | undefined;
 	private disposed = false;
 
 	constructor(private readonly options: CodingAgentSwarmRuntimeOptions) {
@@ -344,6 +346,7 @@ export class CodingAgentSwarmRuntime implements RuntimeDocumentParticipant {
 			this.publisher.changed(this.state);
 			this.crew.stateChanged();
 			this.superviseWhileRunning();
+			this.reportActivity(hasWorkInProgress(this.state));
 		}
 		return this.log.append(decision.events).then(() => {
 			if (this.disposed) return;
@@ -749,10 +752,25 @@ export class CodingAgentSwarmRuntime implements RuntimeDocumentParticipant {
 		if (this.disposed) return;
 		this.publisher.flush();
 		this.disposed = true;
+		this.reportActivity(false);
 		if (this.supervisor) clearInterval(this.supervisor);
 		this.browserProfiles.releaseAll();
 		await this.crew.dispose();
 		await this.log.close();
+	}
+
+	private reportActivity(working: boolean): void {
+		if ((this.reportedActivity?.working ?? false) === working) return;
+		// The id reported as working is the one taken back, even if the session's id changed since.
+		const coordinatorSessionId = working
+			? this.options.parent.readParentSessionId()
+			: (this.reportedActivity?.coordinatorSessionId ?? this.options.parent.readParentSessionId());
+		this.reportedActivity = { coordinatorSessionId, working };
+		try {
+			this.options.host?.reportActivity?.(this.reportedActivity);
+		} catch (error) {
+			this.report(error, "report swarm activity");
+		}
 	}
 
 	private report(error: unknown, operation: string): void {
