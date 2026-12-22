@@ -86,6 +86,10 @@ export default defineConfig({
 				replacement: fileURLToPath(new URL("../runtime-subagents/src/index.ts", import.meta.url)),
 			},
 			{
+				find: "@vetta/runtime-swarm",
+				replacement: fileURLToPath(new URL("../runtime-swarm/src/index.ts", import.meta.url)),
+			},
+			{
 				find: "@vetta/runtime-tools/coding",
 				replacement: fileURLToPath(new URL("../runtime-tools/src/coding/index.ts", import.meta.url)),
 			},
