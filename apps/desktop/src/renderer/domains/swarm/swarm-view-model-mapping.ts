@@ -64,6 +64,7 @@ export function swarmWorkerView(member: CodingAgentSwarmMemberView, context: Swa
 		brief: null,
 		costUsd: member.costTotal,
 		unlandedFiles: member.unlandedFileCount,
+		hasSession: member.sessionFile !== null,
 	};
 }
 

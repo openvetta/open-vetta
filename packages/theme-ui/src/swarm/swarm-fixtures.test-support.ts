@@ -92,6 +92,7 @@ export function worker(
 		brief: null,
 		costUsd: 0,
 		unlandedFiles: 0,
+		hasSession: true,
 		...extra,
 	};
 }

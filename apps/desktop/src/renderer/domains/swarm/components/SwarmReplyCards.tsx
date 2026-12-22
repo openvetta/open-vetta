@@ -18,7 +18,7 @@ export function SwarmReplyCards(): JSX.Element | null {
 	const { t } = useTranslation("swarm");
 	const session = useAtomValue(activeSessionAtom);
 	const state = useSwarmSession(session?.runtimeId);
-	const openWorker = useOpenSwarmWorker(session?.runtimeId ?? null);
+	const openWorker = useOpenSwarmWorker(state.view);
 	const exchanges = useMemo(() => swarmDirectExchanges(state.posts), [state.posts]);
 	const replied = useMemo(() => createSwarmReplyCardLabels(t), [t]);
 	const pending = useMemo<SwarmWorkerReplyCardLabels>(
@@ -38,7 +38,7 @@ export function SwarmReplyCards(): JSX.Element | null {
 						worker={{ id: exchange.worker, name: exchange.worker, dispatchIndex: member?.colorIndex ?? 0 }}
 						instruction={exchange.instruction || undefined}
 						labels={exchange.reply ? replied : pending}
-						onOpenWorker={openWorker}
+						onOpenWorker={member?.sessionFile ? openWorker : undefined}
 					>
 						{exchange.reply ? (
 							<RendererMarkdownContent text={exchange.reply} cwd={session?.cwd ?? null} />

@@ -79,6 +79,8 @@ export interface SwarmWorkerView {
 	readonly costUsd: number;
 	/** Files changed in the worker's copy and not yet landed; 0 when everything has landed. */
 	readonly unlandedFiles: number;
+	/** False until its first turn: there is no session to open yet. */
+	readonly hasSession: boolean;
 }
 
 export type SwarmPostIntent = "question" | "reply" | "inform";

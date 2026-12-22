@@ -49,7 +49,7 @@ export function SwarmTabPanel(): JSX.Element | null {
 	const panelOpen = useAtomValue(activityPanelOpenAtom);
 	const windowActive = useWindowActive();
 
-	const openWorker = useOpenSwarmWorker(sessionId, pickedId ? earlier : null);
+	const openWorker = useOpenSwarmWorker(state?.view);
 	const openMember = useCallback(
 		(id: string) => {
 			// The coordinator's record is this conversation.

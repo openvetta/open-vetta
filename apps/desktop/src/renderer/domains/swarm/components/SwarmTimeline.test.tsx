@@ -9,7 +9,6 @@ import { getDefaultStore } from "jotai";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { autoReply, directivePost, modelPost, swarmMember, swarmView } from "../swarm-fixtures.test-support";
 import { swarmDirectExchanges } from "../swarm-timeline";
-import { swarmWorkerStageAtom } from "../swarm-worker-target";
 import { SwarmReplyCards } from "./SwarmReplyCards";
 import { SwarmTurnCard } from "./SwarmTurnCard";
 
@@ -149,7 +148,14 @@ describe("swarm in the conversation timeline", () => {
 		expect(screen.getByText("reply.pending")).toBeTruthy();
 
 		fireEvent.click(screen.getAllByRole("button", { name: "reply.openRecord" })[1] as HTMLElement);
-		expect(store.get(swarmWorkerStageAtom)).toEqual({ sessionId: "runtime-1", worker: "ui" });
-		expect(navigate.mock.calls).toEqual([]);
+		expect(navigate.mock.calls).toEqual([
+			[
+				{
+					to: "/viewer/$path",
+					params: { path: encodeURIComponent("/s/ui.jsonl") },
+					search: { origin: "subagent", title: "@ui" },
+				},
+			],
+		]);
 	});
 });

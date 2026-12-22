@@ -2,7 +2,6 @@
 import { modelPost, swarmMember, swarmView } from "@domains/swarm/swarm-fixtures.test-support";
 import { swarmEndRequestAtom } from "@domains/swarm/swarm-actions";
 import { swarmPanelModeAtom } from "@domains/swarm/swarm-hooks";
-import { swarmWorkerStageAtom } from "@domains/swarm/swarm-worker-target";
 import { activityPanelOpenAtom, filePreviewAtom, filePreviewContextReadonlyAtom } from "@shared/store/atoms";
 import { EMPTY_SWARM_SESSION, swarmSessionAtom } from "@shared/store/swarm-atoms";
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
@@ -31,6 +30,11 @@ async function pickSwarm(option: string): Promise<void> {
 	fireEvent.keyDown(screen.getByRole("button", { name: "switcher.label" }), { key: "Enter" });
 	fireEvent.click(await screen.findByRole("menuitemradio", { name: new RegExp(`^${option}`) }));
 }
+const sessionOf = (path: string, title: string) => ({
+	to: "/viewer/$path",
+	params: { path: encodeURIComponent(path) },
+	search: { origin: "subagent", title },
+});
 const store = getDefaultStore();
 const swarm = {
 	readBoardPage: vi.fn(async () => ({ posts: [], hasMore: false })),
@@ -106,7 +110,6 @@ describe("activity panel swarm tab", () => {
 		store.set(activityPanelOpenAtom, true);
 		store.set(swarmEndRequestAtom, null);
 		store.set(filePreviewAtom, null);
-		store.set(swarmWorkerStageAtom, null);
 		showSwarm(null);
 	});
 	afterEach(() => {
@@ -166,16 +169,15 @@ describe("activity panel swarm tab", () => {
 		expect(localStorage.getItem("vetta-swarm-panel-mode")).toBe('"hive"');
 	});
 
-	it("opens a worker on the stage instead of leaving for the session page", async () => {
+	it("opens a worker's own session", async () => {
 		showSwarm(RUNNING);
 		await renderPanel();
 		fireEvent.click(document.querySelector('[data-member="api"]') as HTMLElement);
 		fireEvent.click(screen.getByRole("button", { name: "overview.openRecord" }));
-		expect(store.get(swarmWorkerStageAtom)).toEqual({ sessionId: "runtime-1", worker: "api" });
-		expect(navigate.mock.calls).toEqual([]);
+		expect(navigate.mock.calls).toEqual([[sessionOf("/s/.subagents/api.jsonl", "@api")]]);
 	});
 
-	it("opens a worker of an earlier swarm on the stage with that swarm's own record", async () => {
+	it("opens the session of an earlier swarm's worker", async () => {
 		const earlier = swarmView({
 			swarmId: "swarm-0",
 			phase: { kind: "ended", at: 5 },
@@ -188,8 +190,7 @@ describe("activity panel swarm tab", () => {
 		await waitFor(() => expect(document.querySelector('[data-member="old-bee"]')).not.toBeNull());
 		fireEvent.click(document.querySelector('[data-member="old-bee"]') as HTMLElement);
 		fireEvent.click(screen.getByRole("button", { name: "overview.openRecord" }));
-		expect(store.get(swarmWorkerStageAtom)?.worker).toBe("old-bee");
-		expect(store.get(swarmWorkerStageAtom)?.snapshot?.view?.swarmId).toBe("swarm-0");
+		expect(navigate.mock.calls).toEqual([[sessionOf("/sessions/.subagents/old-bee.jsonl", "@old-bee")]]);
 	});
 
 	it("asks the end stage what to do when ending finds unlanded changes", async () => {

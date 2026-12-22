@@ -180,6 +180,7 @@ describe("swarm view model", () => {
 				brief: "Build it.",
 				costUsd: 0.5,
 				unlandedFiles: 4,
+				hasSession: true,
 			},
 			expect.objectContaining({ id: "old", status: { kind: "retired" }, unlandedFiles: 0 }),
 			expect.objectContaining({ id: "back", status: { kind: "retired" }, unlandedFiles: 2 }),

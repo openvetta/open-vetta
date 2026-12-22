@@ -1,6 +1,6 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { cn } from "@vetta-org/ui/utils";
-import { type JSX, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { type JSX, type MouseEvent, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ScrollFade } from "../shared/ScrollFade";
 import { PixelBee } from "./PixelBee";
 import { beeTextColor, SWARM_COORDINATOR_COLOR, swarmWorkerColor } from "./pixel-bee-data";
@@ -23,7 +23,7 @@ const VIRTUAL_INITIAL_RECT = { width: 400, height: 480 } as const;
 export interface SwarmBoardViewProps {
 	readonly model: SwarmViewModel;
 	readonly labels: SwarmLabels;
-	/** A click on a worker's name: open that worker's record. */
+	/** A click on a post or on a worker's name: open that worker's session. */
 	readonly onOpenWorker: (id: SwarmMemberId) => void;
 	readonly className?: string;
 }
@@ -149,7 +149,7 @@ function SwarmPostFeed({
 				onScrollRef={setScrollEl}
 				data-post-feed
 				onScroll={(event) => onScroll(event.currentTarget)}
-				className="min-h-0 flex-1 overflow-y-auto px-3.5 pb-3.5"
+				className="min-h-0 flex-1 overflow-y-auto px-2 pb-3"
 				style={{ overflowAnchor: "none" }}
 			>
 				<div className="relative w-full" style={{ height: virtualizer.getTotalSize() }}>
@@ -160,7 +160,7 @@ function SwarmPostFeed({
 								key={row.key}
 								data-index={row.index}
 								ref={virtualizer.measureElement}
-								className={cn("absolute top-0 left-0 w-full", row.index === 0 ? "pt-2" : "pt-6")}
+								className={cn("absolute top-0 left-0 w-full", row.index === 0 ? "pt-1" : "pt-2")}
 								style={{ transform: `translateY(${row.start}px)` }}
 							>
 								<SwarmPost
@@ -235,46 +235,61 @@ function SwarmPost({
 }): JSX.Element {
 	if (post.kind === "system") {
 		return (
-			<div data-post={post.seq} data-system className="pl-[30px] text-[12px] text-muted-foreground">
+			<div data-post={post.seq} data-system className="py-1.5 pr-2.5 pl-10 text-[12px] text-muted-foreground">
 				{labels.system(post.event)}
 			</div>
 		);
 	}
 	const fromQueen = post.from === SWARM_COORDINATOR_ID;
 	const author = workersById.get(post.from);
-	const authorName = memberName(post.from, workersById, labels);
-	const authorStyle = { color: memberColor(post.from, workersById) };
+	// What a worker said leads to its session; what the queen said, to the first worker she said it to.
+	const subject = [post.from, ...post.to].map((id) => workersById.get(id)).find((worker) => worker?.hasSession);
+	const openSubject = (event: MouseEvent<HTMLElement>) => {
+		// Links, names and 「展开」 inside the post keep their own click, and dragging over text selects it.
+		if (!subject || (event.target as Element).closest("a, button") || window.getSelection()?.toString()) return;
+		onOpenWorker(subject.id);
+	};
+	const nameOf = (id: SwarmMemberId, text: string, attributes: Readonly<Record<string, string>>, className: string) => {
+		const style = { color: memberColor(id, workersById) };
+		return workersById.get(id)?.hasSession ? (
+			<button
+				key={id}
+				type="button"
+				{...attributes}
+				onClick={() => onOpenWorker(id)}
+				className={cn("font-mono outline-none hover:underline focus-visible:underline", className)}
+				style={style}
+			>
+				{text}
+			</button>
+		) : (
+			<span key={id} {...attributes} className={cn("font-mono", className)} style={style}>
+				{text}
+			</span>
+		);
+	};
 	return (
-		<div data-post={post.seq} className="grid grid-cols-[22px_minmax(0,1fr)] gap-x-2 gap-y-1">
+		// biome-ignore lint/a11y/useKeyWithClickEvents: the names in the header are the keyboard's way in.
+		// biome-ignore lint/a11y/noStaticElementInteractions: a larger target for the same action as the names.
+		<div
+			data-post={post.seq}
+			onClick={openSubject}
+			className={cn(
+				"grid grid-cols-[22px_minmax(0,1fr)] gap-x-2 gap-y-1 rounded-xl px-2.5 py-2 transition-colors hover:bg-foreground/[0.05]",
+				subject && "cursor-pointer",
+			)}
+		>
 			<PixelBee
 				kind={fromQueen ? "queen" : "worker"}
 				color={fromQueen ? SWARM_COORDINATOR_COLOR : swarmWorkerColor(author?.dispatchIndex ?? 0)}
 				size={22}
 			/>
 			<div data-post-header className="flex min-w-0 flex-wrap items-center gap-x-1.5 text-[12px] leading-[22px]">
-				{author ? (
-					<button
-						type="button"
-						data-post-author
-						onClick={() => onOpenWorker(author.id)}
-						className="font-mono font-semibold outline-none hover:underline focus-visible:underline"
-						style={authorStyle}
-					>
-						{authorName}
-					</button>
-				) : (
-					<b data-post-author className="font-mono font-semibold" style={authorStyle}>
-						{authorName}
-					</b>
-				)}
+				{nameOf(post.from, memberName(post.from, workersById, labels), { "data-post-author": "" }, "font-semibold")}
 				<span data-intent={post.intent} className="text-muted-foreground">
 					{labels.intent[post.intent]}
 				</span>
-				{post.to.map((id) => (
-					<span key={id} data-mention={id} className="font-mono font-medium" style={{ color: memberColor(id, workersById) }}>
-						{mentionName(id, workersById, labels)}
-					</span>
-				))}
+				{post.to.map((id) => nameOf(id, mentionName(id, workersById, labels), { "data-mention": id }, "font-medium"))}
 			</div>
 			<div className="col-start-2 flex min-w-0 flex-col">
 				<SwarmMarkdown text={post.text} labels={labels} expanded={expanded} onToggle={onToggle} />

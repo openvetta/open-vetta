@@ -93,6 +93,38 @@ describe("SwarmBoardView posts", () => {
 		expect(opened).toHaveLength(1);
 	});
 
+	it("opens a worker's session from anywhere on its post, and from the queen's post the worker she wrote to", () => {
+		const opened: string[] = [];
+		const posts: SwarmPostView[] = [
+			{ kind: "message", seq: 1, from: "coordinator", to: ["api", "docs"], intent: "question", text: "start" },
+			{ kind: "message", seq: 2, from: "docs", to: ["coordinator"], intent: "reply", text: "done" },
+		];
+		render(prototypeSwarm({ posts }), (id) => opened.push(id));
+		const click = (selector: string) =>
+			act(() => host.querySelector<HTMLElement>(selector)!.dispatchEvent(new MouseEvent("click", { bubbles: true })));
+		click('[data-post="1"] [data-post-body]');
+		click('[data-post="1"] [data-mention="docs"]');
+		click('[data-post="2"] [data-post-body]');
+		expect(opened).toEqual(["api", "docs", "docs"]);
+		// Selecting text to copy it is not a click on the post.
+		vi.spyOn(window, "getSelection").mockReturnValue({ toString: () => "don" } as Selection);
+		click('[data-post="2"] [data-post-body]');
+		expect(opened).toHaveLength(3);
+	});
+
+	it("does not offer a worker's session before it has one", () => {
+		const opened: string[] = [];
+		const model = prototypeSwarm({
+			posts: [{ kind: "message", seq: 1, from: "coordinator", to: ["api"], intent: "question", text: "start" }],
+		});
+		const workers = model.workers.map((entry) => ({ ...entry, hasSession: false }));
+		render({ ...model, workers }, (id) => opened.push(id));
+		act(() => host.querySelector<HTMLElement>("[data-post-body]")!.click());
+		expect(opened).toEqual([]);
+		expect(host.querySelector('[data-post="1"]')!.classList.contains("cursor-pointer")).toBe(false);
+		expect(host.querySelector("button[data-mention]")).toBeNull();
+	});
+
 	it("marks a question as waiting until its target starts on it, on the latest such question only", () => {
 		const posts: SwarmPostView[] = [
 			{ kind: "message", seq: 1, from: "coordinator", to: ["api", "docs"], intent: "question", text: "first ask" },

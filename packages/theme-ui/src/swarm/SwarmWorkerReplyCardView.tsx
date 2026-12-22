@@ -20,7 +20,8 @@ export interface SwarmWorkerReplyCardViewProps {
 	/** The reply itself, rendered by the host (usually markdown). */
 	readonly children: ReactNode;
 	readonly labels: SwarmWorkerReplyCardLabels;
-	readonly onOpenWorker: (id: SwarmMemberId) => void;
+	/** Omitted while the worker has no session to open. */
+	readonly onOpenWorker?: (id: SwarmMemberId) => void;
 	readonly className?: string;
 }
 
@@ -47,13 +48,15 @@ export function SwarmWorkerReplyCardView({
 						{labels.instruction} {instruction}
 					</span>
 				) : null}
-				<button
-					type="button"
-					onClick={() => onOpenWorker(worker.id)}
-					className="ml-auto shrink-0 rounded-md px-1.5 py-0.5 text-[12px] text-muted-foreground outline-none transition-colors hover:bg-foreground/[0.05] hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-				>
-					{labels.openRecord}
-				</button>
+				{onOpenWorker ? (
+					<button
+						type="button"
+						onClick={() => onOpenWorker(worker.id)}
+						className="ml-auto shrink-0 rounded-md px-1.5 py-0.5 text-[12px] text-muted-foreground outline-none transition-colors hover:bg-foreground/[0.05] hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+					>
+						{labels.openRecord}
+					</button>
+				) : null}
 			</header>
 			<div className="min-w-0 pl-7 text-[14px] leading-relaxed text-foreground">{children}</div>
 		</section>

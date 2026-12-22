@@ -118,14 +118,16 @@ function WorkerOverview({
 						{status.detail ? `${status.state} · ${status.detail}` : status.state}
 					</div>
 				</div>
-				<button
-					type="button"
-					data-open-record
-					onClick={() => onOpenWorker(worker.id)}
-					className="flex h-7 shrink-0 items-center rounded-lg bg-foreground/[0.06] px-2.5 text-[12px] text-foreground outline-none transition-colors hover:bg-foreground/[0.1] focus-visible:ring-2 focus-visible:ring-ring"
-				>
-					{labels.overview.openRecord}
-				</button>
+				{worker.hasSession ? (
+					<button
+						type="button"
+						data-open-record
+						onClick={() => onOpenWorker(worker.id)}
+						className="flex h-7 shrink-0 items-center rounded-lg bg-foreground/[0.06] px-2.5 text-[12px] text-foreground outline-none transition-colors hover:bg-foreground/[0.1] focus-visible:ring-2 focus-visible:ring-ring"
+					>
+						{labels.overview.openRecord}
+					</button>
+				) : null}
 			</header>
 			<section>
 				<Caption>{labels.overview.goal}</Caption>
