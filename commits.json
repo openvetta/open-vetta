@@ -3,7 +3,257 @@
   "byNo": {
     "1": [
       {
+        "hash": "69c7dc2c7204f3e29e27629931aee3251e6e52de",
+        "date": "2026-12-22",
+        "subject": "chore(release): 合并 dev 发布 v0.6.63"
+      },
+      {
+        "hash": "9578786d835669617aff00a683d98fe695269905",
+        "date": "2026-12-22",
+        "subject": "chore(release): 合并 main 到 dev 同步文档站改动"
+      },
+      {
+        "hash": "11683428b5ee15847bcc8ac1e1253b3013c2225e",
+        "date": "2026-12-22",
+        "subject": "docs(release): 定稿 v0.6.63 的双语发布说明"
+      },
+      {
+        "hash": "c6deb60388a2b797722a47be78c7f274b8916da6",
+        "date": "2026-12-22",
+        "subject": "feat(new-session): 右键装饰件可快速切换"
+      },
+      {
+        "hash": "ea33a7eb8072d0f94bd9dabe936698cafa7d01a9",
+        "date": "2026-12-22",
+        "subject": "docs(readme): 首屏界面图换成新版截图"
+      },
+      {
+        "hash": "8de1a6f6640c08657622e175f144290be9c53b6b",
+        "date": "2026-12-22",
+        "subject": "docs(readme): 新增蜂巢协作介绍"
+      },
+      {
+        "hash": "9d3a05a9b91335585ddac8096f6e7cd826985184",
+        "date": "2026-12-22",
+        "subject": "refactor(settings): 装饰件选项与预览图抽成共用"
+      },
+      {
+        "hash": "99a04052863c6c06ec1594831a13dbae433861da",
+        "date": "2026-12-22",
+        "subject": "style(new-session): 调淡输入框冰霜"
+      },
+      {
+        "hash": "26a1113679bbeeeb4315d9da284aa90879c7c828",
+        "date": "2026-12-22",
+        "subject": "style(new-session): 冬季积雪压薄，改成磨砂颗粒质感"
+      },
+      {
+        "hash": "5c4eb34fdd423687055cd28745ba8c0068c8f4d4",
+        "date": "2026-12-22",
+        "subject": "fix(new-session): 命令面板展开时输入框不再显示冰霜"
+      },
+      {
+        "hash": "f01a6f41f9b605f1633820443ba34d91683a0a1e",
+        "date": "2026-12-22",
+        "subject": "feat(new-session): 新增冬季 Vivi 装饰件，输入框积雪结霜"
+      },
+      {
+        "hash": "e27c44c395862d204ae7c0648df2766d7d0ffd54",
+        "date": "2026-12-22",
+        "subject": "style(swarm): 蜂群卡片任务行右侧的工蜂名字改用常规文字色"
+      },
+      {
+        "hash": "5d34e8ee468e13f294635050f2224e42904b0d18",
+        "date": "2026-12-22",
+        "subject": "feat(new-session): Vivi 装饰件换成戴圣诞帽的形象"
+      },
+      {
+        "hash": "d568f26ae43f5098bea20c3901f42b24b97fc2a6",
+        "date": "2026-12-22",
+        "subject": "feat(settings): 自定义图片服务可添加多个模型，并能从接口拉取模型列表"
+      },
+      {
+        "hash": "02355c92e5e544b774afa1ff4aa6a21f5dc17915",
+        "date": "2026-12-22",
+        "subject": "test(settings): 下拉分组的测试改为断言选中后的显示结果"
+      },
+      {
+        "hash": "673d6c5d8b18048adc326a9d3f4bb712fe9285c7",
+        "date": "2026-12-22",
+        "subject": "chore(theme-ui): 去掉四个指向不存在文件的导出"
+      },
+      {
+        "hash": "6bbee8c626a63ea6e9fb2ec4e2d8dcfaa4d58f96",
+        "date": "2026-12-22",
+        "subject": "test(desktop): 更新五处跟不上现状的测试"
+      },
+      {
+        "hash": "915bdb215e421beb7eb951efd2baeaaef0e834e8",
+        "date": "2026-12-22",
+        "subject": "test(desktop): askpass 测试改用临时目录并模拟 Windows"
+      },
+      {
+        "hash": "853369e185fc454dfd37b305450aa1d57de7a87a",
+        "date": "2026-12-22",
+        "subject": "test(theme-ui): 补上舞台选择列表的测试"
+      },
+      {
+        "hash": "72355053b191e86a43a5eb540b607018a97adf37",
+        "date": "2026-12-22",
+        "subject": "test(swarm): 清理蜂群测试的临时目录时允许重试"
+      },
+      {
+        "hash": "511b7ee1cb6647e09121cfa8d1874de384f72912",
+        "date": "2026-12-22",
+        "subject": "test(desktop): 主窗口挂起测试改为断言渲染进程是否还在"
+      },
+      {
+        "hash": "00fd6f377e68a904467f7879026100ad889e251d",
+        "date": "2026-12-22",
+        "subject": "test(cli-host): 测试配置补上 @vetta/runtime-swarm 的源码映射"
+      },
+      {
+        "hash": "e5f793dba95d8b07e3e2f366a17b8557dd983aef",
+        "date": "2026-12-22",
+        "subject": "fix(i18n): 批量任务的失败原因切换语言后跟随显示"
+      },
+      {
+        "hash": "cd7637e72ddd4a2bb019c190752bcbb4b684d852",
+        "date": "2026-12-22",
+        "subject": "feat(settings): 默认图片模型下拉按服务商分组"
+      },
+      {
+        "hash": "640c6b24a47e192343953340e8f66db729d3fcbb",
+        "date": "2026-12-22",
+        "subject": "refactor(settings): 自定义图片服务的表单状态拆成独立 hook"
+      },
+      {
+        "hash": "8d55fba52f76cf0e54f7ea57b4f439cfea49351b",
+        "date": "2026-12-22",
+        "subject": "feat(swarm): 蜂群面板底部可以暂停和继续，蜂后休息时也能停下工蜂"
+      },
+      {
+        "hash": "ec39712577fae8da7ec3c01fe852b14006eccdaf",
+        "date": "2026-12-22",
+        "subject": "fix(swarm): 结束蜂群的弹窗不再说丢弃的改动可以恢复"
+      },
+      {
+        "hash": "86b0edc012db12edcde6f4e8655ef310398242bd",
+        "date": "2026-12-22",
+        "subject": "feat(settings): 危险参数与沙箱可读路径改为逐行列表，可直接修改"
+      },
+      {
+        "hash": "ae74106354a7071346021ad9e772e591bf00184f",
+        "date": "2026-12-22",
+        "subject": "feat(settings): 蜂巢模式设置页顶部新增像素横幅"
+      },
+      {
+        "hash": "6a257f269d0307057aa7c186cdd21cfc3f176842",
+        "date": "2026-12-22",
+        "subject": "refactor(swarm): 「窗口在前台」「元素在屏幕上」的判断移到公共钩子"
+      },
+      {
+        "hash": "6c2de728feff22bcbd798443c3f47453bdb61603",
+        "date": "2026-12-22",
+        "subject": "feat(settings): 蜂巢模式设置页新增「了解蜂巢模式」，用能动手的例子讲清怎么回事"
+      },
+      {
+        "hash": "58d19e114ae68e518f8a6bc4302131d9887f7f56",
+        "date": "2026-12-22",
+        "subject": "docs(docs-site): 新增「蜂巢协作」指南，讲清怎么用、怎么扩展、和其他方式的区别"
+      },
+      {
+        "hash": "441e7f7e08eae37777b5fad2152378395ffe34cb",
+        "date": "2026-12-22",
+        "subject": "feat(settings): 蜂巢模式设置页分组重排，新建与管理移到页头"
+      },
+      {
+        "hash": "48dea3862aeac8bd07ddbc4bf5acbd0b8818fd2f",
+        "date": "2026-12-22",
+        "subject": "feat(chat): 沙箱选择改用通用下拉菜单，并可直接设为默认"
+      },
+      {
+        "hash": "857f581d13e1ac22dbaf01b7e28e0330164e6ae1",
+        "date": "2026-12-22",
+        "subject": "style(swarm): 蜂群卡片的蜂后去掉底色方框"
+      },
+      {
+        "hash": "570f2a48fcad9cf5a8b27c808d284dc198d0bf32",
+        "date": "2026-12-22",
+        "subject": "feat(swarm): 蜂群卡片的标题独占一行，进度与打开按钮移到底部"
+      },
+      {
+        "hash": "fd6982cfa3915580fe893c7f7598ba8ff17aa5e7",
+        "date": "2026-12-22",
+        "subject": "feat(swarm): 蜂群卡片把工蜂并进任务行，不再重复列一排"
+      },
+      {
+        "hash": "d50b77616ed57d6b3caf3b5ca544b331e6ef5065",
+        "date": "2026-12-22",
+        "subject": "fix(swarm): 蜂后休息、工蜂还在干活时，会话显示为运行中且不会被关闭"
+      },
+      {
+        "hash": "2f02494669223b9d5f312ef3d2f715e7c18ba067",
+        "date": "2026-12-22",
+        "subject": "docs(vetta-ui-design): 技能写明其余设计工具在建稿后才出现"
+      },
+      {
+        "hash": "838599e48f4e882590a127f88dd7d94415e6dd87",
+        "date": "2026-12-22",
+        "subject": "test(desktop): 修正两个没跟上实现写法的用例"
+      },
+      {
+        "hash": "5330f62695b3b07238699204bc8088f4157b4895",
+        "date": "2026-12-22",
+        "subject": "fix(desktop): 打开「设置 → 通用」不再让当前会话显示成别的访问模式"
+      },
+      {
+        "hash": "ca38ff025b6b8370c9955a3af6bdad0f1ac08b1e",
+        "date": "2026-12-22",
+        "subject": "fix(desktop): 默认改为沙盒时只影响新会话，已有会话保持完全访问"
+      },
+      {
+        "hash": "fb3f5e5b45f575326c47b10a97e74ba16a9f2957",
+        "date": "2026-12-22",
+        "subject": "fix(desktop): 新会话总是从默认访问范围开始，不再沿用上一个会话的模式"
+      },
+      {
+        "hash": "f6be498eda6d7e3f865ade2cfd89eaef54ccd4c3",
+        "date": "2026-12-22",
+        "subject": "fix(desktop): 升级弹窗写明改用沙盒会影响哪些会话"
+      },
+      {
+        "hash": "f64f0a148b9f98ffc257ef8d83929c4184245dc1",
+        "date": "2026-12-22",
+        "subject": "fix(desktop): 升级弹窗选「改用沙盒」后，当前打开的会话也真正切到沙盒"
+      },
+      {
+        "hash": "70ddd4e32fdcd06ce9b3f1cde9ca8ad8493acf10",
+        "date": "2026-12-22",
+        "subject": "docs(vetta-ui-design): 技能写明用蜂群做多页设计的方法"
+      },
+      {
+        "hash": "de5128a1472adb1c3ad48f09f48b59a62c12ebaf",
+        "date": "2026-12-22",
+        "subject": "fix(vetta-ui-design): 多代理分工的说明移到参考文件，技能正文回到长度上限内"
+      },
+      {
+        "hash": "7003e69ef14435bc51ec4490a285e1a640211f04",
+        "date": "2026-12-22",
+        "subject": "feat(swarm): 蜂群可以共用项目目录，适合一人一个文件的工作"
+      },
+      {
+        "hash": "9dbdd987eb234a25be88b840a182d3143f21fe15",
+        "date": "2026-12-22",
+        "subject": "docs(vetta-ui-design): 技能说明多个代理如何分工做同一份设计"
+      },
+      {
         "hash": "9dbcc6061790d6a92ae0e10a247a2fd0bb0ea414",
+        "date": "2026-12-22",
+        "subject": "chore(docs-site): Vercel 只部署 main，PR 不再跑文档站检查"
+      },
+      {
+        "hash": "8ce0bad867d8d3b5da5ad2e22c3e3c5cee1049b6",
         "date": "2026-12-22",
         "subject": "chore(docs-site): Vercel 只部署 main，PR 不再跑文档站检查"
       },
@@ -23,484 +273,234 @@
         "subject": "fix(docs-site): 避免 Markdown 文档的边缘缓存串语言"
       },
       {
-        "hash": "4cf1dd184feecbd4863d590dfb88dac440bb1ff7",
-        "date": "2026-12-20",
-        "subject": "chore(release): 合并 dev 发布 v0.6.62"
+        "hash": "4defb5086014a0e8bbd4b9b449687db61e540b7d",
+        "date": "2026-12-22",
+        "subject": "feat(desktop): 「团队协作」改为舞台选择，支持搜索与新建蜂巢"
       },
       {
-        "hash": "7bae823f29166250ac4eb4cafe7ee3e434cfa1e2",
-        "date": "2026-12-20",
-        "subject": "docs(release): 定稿 v0.6.62 的双语发布说明"
+        "hash": "1874aea44fa923f923f7a8ff239fb26c4002012c",
+        "date": "2026-12-22",
+        "subject": "feat(swarm): 派出工蜂时显示「正在准备工蜂的工作副本」"
       },
       {
-        "hash": "355ca564c9feee153d2725c60827ffb1faf52816",
-        "date": "2026-12-20",
-        "subject": "fix(desktop): 修正 IPC 图片外置模块的类型导入与历史条目字段"
+        "hash": "382db5afc6498f9df5d9dad22aabd244ae0888b8",
+        "date": "2026-12-22",
+        "subject": "feat(swarm): 多只工蜂的测试和构建排队运行，不再拖慢整台电脑"
       },
       {
-        "hash": "3537cbd91eccfeecd84837c6907a4377bb68c724",
-        "date": "2026-12-20",
-        "subject": "perf(desktop): IPC 返回前外置 toolResult 大图并走 vetta-asset 按需加载"
+        "hash": "6e361ddf78012bb8486c18882f98849c23ff87a2",
+        "date": "2026-12-22",
+        "subject": "feat(swarm): 自动清理长期没用的工蜂工作副本"
       },
       {
-        "hash": "8c908f5c5a43715ec916aab2cca45643b292d361",
-        "date": "2026-12-20",
-        "subject": "perf(runtime): 下调 read 图片压缩阈值并跳过冗余 resize"
+        "hash": "5fc075d7a012f1f4c3462d42a6c2d700fa073a86",
+        "date": "2026-12-22",
+        "subject": "perf(runtime-node): 非 git 目录里开蜂群，检查和落地工蜂改动快很多"
       },
       {
-        "hash": "1df4fdfe74b7370beceb0648cdaf5984ed58c8ab",
-        "date": "2026-12-20",
-        "subject": "perf(coding-agent): subagent_state_v1 改为按追加边界增量折叠"
+        "hash": "56ba53d3d2e5fc9fe549c2103140cab08e5c97da",
+        "date": "2026-12-22",
+        "subject": "feat(desktop): 新会话页加上「团队协作」，选用哪个蜂巢或不用"
       },
       {
-        "hash": "fa0ec71ed1b723fb3f75fba65b0cb3f5dc2ee9fc",
-        "date": "2026-12-20",
-        "subject": "fix(desktop): 通知标题改为仅读取会话文件头部并兼容 v2 格式"
+        "hash": "994eebfeb00dda29128ff081ff19918eba3498f1",
+        "date": "2026-12-22",
+        "subject": "style(theme-ui): 蜂巢概览「全部」头像里，工蜂少时画得更大"
       },
       {
-        "hash": "ac2391bfa026c8cfdddd9424ba1a64b2a00dc9f5",
-        "date": "2026-12-20",
-        "subject": "Merge pull request #213 from 751836594/fix/toolkit-atomic-write-cleanup-and-json"
+        "hash": "13683d9cf8e9af37a0fff5e1b0edc36e61c05fa6",
+        "date": "2026-12-22",
+        "subject": "fix(coding-agent): 工具被当前状态关掉时，不再告诉模型「已加载、可以调用」"
       },
       {
-        "hash": "4b3922991f2a431a45f59cbcabb546c860b38aeb",
-        "date": "2026-12-20",
-        "subject": "Merge pull request #210 from 751836594/fix/action-rpc-server-bind-ipv6-token"
+        "hash": "88737859396695b9844458f2a26fe279b4fdab52",
+        "date": "2026-12-22",
+        "subject": "feat(swarm): 只读工蜂和核实者可以搜索和读取网页"
       },
       {
-        "hash": "7d6af12abcf4fe9dd37d477f0581bad30adf69c5",
-        "date": "2026-12-20",
-        "subject": "Merge branch 'dev' into fix/toolkit-atomic-write-cleanup-and-json"
+        "hash": "5f98efaa1c9cac0cc7ea9a8ff785f77d44de8a27",
+        "date": "2026-12-22",
+        "subject": "fix(swarm): 工蜂追问同事时，对方会真正被叫醒"
       },
       {
-        "hash": "5712f40ea450faaddb2dcc5d3b89b4ec42f197aa",
-        "date": "2026-12-20",
-        "subject": "Merge branch 'dev' into fix/action-rpc-server-bind-ipv6-token"
+        "hash": "fe5c710779ee89d0666e5724b7a50752f2187860",
+        "date": "2026-12-22",
+        "subject": "fix(swarm): 提问被降级时的提示只说没被唤醒的那几位"
       },
       {
-        "hash": "32a9d0c03df9a72862dcaf287f85e6c304ca5a60",
-        "date": "2026-12-20",
-        "subject": "Merge pull request #216 from openvetta/fix/package-test-entry"
+        "hash": "980c39a37bae185193cdc9e6d3cee5ffc347c620",
+        "date": "2026-12-22",
+        "subject": "fix(swarm): 蜂后让刚交完结果的工蜂再做一轮时，工蜂会真正开工"
       },
       {
-        "hash": "16a5355cb2a2c22c08da9cb57878f2119181137d",
-        "date": "2026-12-20",
-        "subject": "fix(test): 为 action-rpc 与 toolkit 补上包级测试入口"
+        "hash": "1c9dc84735a145501c0e3459a1ef155c7d1aecbc",
+        "date": "2026-12-22",
+        "subject": "style(theme-ui): @ 面板高亮去掉左侧竖条，切换改用 CSS 过渡"
       },
       {
-        "hash": "889f15b0a55383a5025980a9fa36a007173122fc",
-        "date": "2026-12-20",
-        "subject": "Merge pull request #211 from 751836594/fix/remote-control-invite-url-validation"
+        "hash": "f87711095bf0e4b7116178971033c901b19bbccc",
+        "date": "2026-12-22",
+        "subject": "test(desktop): 知识处理会话工厂的测试恢复可运行"
       },
       {
-        "hash": "be61f844738d3cb3bf7ac66eb5b2c86b881798e3",
-        "date": "2026-12-20",
-        "subject": "Merge pull request #214 from 751836594/fix/runtime-mcp-task-terminal-and-abort"
+        "hash": "52bc335730ca289bffd89b5c7d6966ee83103bb5",
+        "date": "2026-12-22",
+        "subject": "test(desktop): 实验开关的断言跟上蜂群默认开启"
       },
       {
-        "hash": "d119c200041cef66891cb240ecaa7fb5d9a282a2",
-        "date": "2026-12-20",
-        "subject": "Merge pull request #212 from 751836594/fix/runtime-storage-prototype-record-type"
+        "hash": "db12b4f8296f7fe08de15658312e22d598399cac",
+        "date": "2026-12-22",
+        "subject": "fix(coding-agent): 选中「蜂巢」等只能由用户调用的技能时，模型不再说找不到"
       },
       {
-        "hash": "b8fbcccc42a6f178d26b41f38c881a37ba04572a",
-        "date": "2026-12-20",
-        "subject": "Merge pull request #209 from 751836594/fix/runtime-tools-async-gate-sync-throw"
+        "hash": "ca24e365a823dc0a930b68248d55991e85346902",
+        "date": "2026-12-22",
+        "subject": "feat(swarm): 去掉蜂群的花费暂停线"
       },
       {
-        "hash": "e132ba57c71253642dcd6d7b9ae10004fa4ffa82",
-        "date": "2026-12-19",
-        "subject": "chore(release): 桌面端版本推进到 0.6.62"
+        "hash": "978bee97840a73d057d4c5bba66477c620184b3a",
+        "date": "2026-12-22",
+        "subject": "feat(desktop): / 面板的蜂巢入口改名「蜂巢协作任务」并移到上方"
       },
       {
-        "hash": "2e17fcb95e2cb4527e6659f362202520d3c78fca",
-        "date": "2026-12-19",
-        "subject": "docs(release): v0.6.61 标记为已发布"
+        "hash": "2ef49a4a965461ecfc437d3f9db75a14bfecfdc8",
+        "date": "2026-12-22",
+        "subject": "style(desktop): / 面板高亮去掉左侧竖条，切换改用 CSS 过渡"
       },
       {
-        "hash": "702ae7937836291687fd45d8d40dcfb13208eaa2",
-        "date": "2026-12-19",
-        "subject": "chore(release): 合并 dev 发布 v0.6.61"
+        "hash": "f2916ea8befabdaea5aeafcd3018e14a55591bf4",
+        "date": "2026-12-22",
+        "subject": "fix(desktop): 后台任务唤醒隐藏窗口时应用能正常挂载"
       },
       {
-        "hash": "353b9cb2217b34b884b6848d0eb8f9e73d15a6e2",
-        "date": "2026-12-19",
-        "subject": "fix(plugins): 补齐 theme-ui 插件协议的图标主题转发"
+        "hash": "3ff5bb7573864292b388a1bec129042c3638492c",
+        "date": "2026-12-22",
+        "subject": "fix(desktop): 唤起 Vetta 时不再无故重载并露出空白玻璃"
       },
       {
-        "hash": "a96c25f36dc8239d401de9be22807b340684e958",
-        "date": "2026-12-19",
-        "subject": "chore(release): 合并 dev 发布 v0.6.61"
+        "hash": "3a8a12c37eb577be9963b06708a1e75c4700bb18",
+        "date": "2026-12-22",
+        "subject": "feat(desktop): 打开工蜂直接进入它的子会话，留言板帖子可点击"
       },
       {
-        "hash": "ee4135d4b978005de14706ca73d5925b89e1b830",
-        "date": "2026-12-19",
-        "subject": "docs(release): 定稿 v0.6.61 的双语发布说明"
+        "hash": "794f7b1d3b277938b6f312afc3fa6eac5a947898",
+        "date": "2026-12-22",
+        "subject": "feat(desktop): 子会话的「返回父会话」移到标题左侧，标题写明是谁"
       },
       {
-        "hash": "e376ade250f452dfd7333d1e10d0ffba2a616ae5",
-        "date": "2026-12-19",
-        "subject": "feat(ui-design): 制作渲染图改为舞台工作台"
+        "hash": "3be332529cf8fe1a68c857323d9ad84121f0110a",
+        "date": "2026-12-22",
+        "subject": "feat(desktop): 蜂群结束后不再标「已结束」，蜂群选择移到概览底部"
       },
       {
-        "hash": "051b77b0c9436c6a8904781b07d2f0f9802c4a19",
-        "date": "2026-12-19",
-        "subject": "fix(ui-design): Frame 右键菜单不再吞掉复制点击与选中焦点"
+        "hash": "2dced23cda93dccc6e7c38b6b70b109d2723612b",
+        "date": "2026-12-22",
+        "subject": "feat(desktop): 蜂群卡片列出任务和每只工蜂在做什么"
       },
       {
-        "hash": "8983707601f5b5ee6f0987d006079c720dde1d18",
-        "date": "2026-12-19",
-        "subject": "feat(ui-design): 设计体系选择改为舞台浮层"
+        "hash": "376ff67410ba0c094d5364cc839dc9f2f6fae978",
+        "date": "2026-12-22",
+        "subject": "fix(desktop): 蜂群卡片没有出现在对话里，且结束后也应常驻"
       },
       {
-        "hash": "2c96fd3c4e9dbe82422ba3c1105cdf9b422899f2",
-        "date": "2026-12-19",
-        "subject": "refactor(chat): 选区右键菜单改用通用菜单组件"
+        "hash": "b762fd8b8fcc8f95d44e95313d30f15c1cfc3ac0",
+        "date": "2026-12-22",
+        "subject": "feat(desktop): 蜂群改为对话末尾的卡片，一键打开蜂巢面板"
       },
       {
-        "hash": "12326d323db6276b6d3526dd70e010478750c323",
-        "date": "2026-12-19",
-        "subject": "feat(file-explorer): 重做文件显示设置、图标预设与选中样式"
+        "hash": "3690b693f979e0384e07973472975a9290dc1be4",
+        "date": "2026-12-22",
+        "subject": "feat(desktop): 重做蜂巢概览，落地记录单独成页且文件可打开"
       },
       {
-        "hash": "0453d6df2bbd7cca2e060e9ef2b91cbd83b49b64",
-        "date": "2026-12-19",
-        "subject": "refactor(file-explorer): 文件右键菜单改用 Vetta 菜单组件"
+        "hash": "570fc00f59d6d74dc123c96a559ca9acd850d2f5",
+        "date": "2026-12-22",
+        "subject": "feat(swarm): 落地记录分清「没人核实」与「核实后又改了」"
       },
       {
-        "hash": "bac18f41a7d0794bcfcd0f703963719da94541d8",
-        "date": "2026-12-19",
-        "subject": "style(ui-design): 画布与交互视图菜单按钮统一改用 Vetta 组件"
+        "hash": "8324f070c49587662d0b6cd0e3407cd89e106d20",
+        "date": "2026-12-22",
+        "subject": "feat(desktop): 蜂巢面板分成概览、留言板、蜂巢图"
       },
       {
-        "hash": "24ec9ace0d9553b8f700ca537e20203049873828",
-        "date": "2026-12-19",
-        "subject": "test(ui-design): 补充画廊搜索展开与收起测试"
+        "hash": "e2b059bd177c43d16c66f1ccb6a4e2d301fed1ca",
+        "date": "2026-12-22",
+        "subject": "feat(swarm): 蜂后给蜂群写目标、排任务，并由它标完成"
       },
       {
-        "hash": "6484c2baee81d0f4f30c015e29a6be660cae2a3b",
-        "date": "2026-12-19",
-        "subject": "style(ui-design): 打磨设计画廊卡片、搜索与菜单交互"
+        "hash": "01fac2b717b87d5dce06cd90d37fc3f472e2bffc",
+        "date": "2026-12-22",
+        "subject": "feat(desktop): / 面板的蜂巢技能收成一行总入口，多个时进二级选择"
       },
       {
-        "hash": "e9ee8074416b7ce70673d7e6fb7460dad65b3b3e",
-        "date": "2026-12-19",
-        "subject": "feat(abilities): 能力页顶部标题吸顶并加入沉浸渐隐"
+        "hash": "9f70e92f335b968dcb782c1164a07167a24e8afd",
+        "date": "2026-12-21",
+        "subject": "feat(desktop): 沙箱审批抽屉按会话各自显示，重载后可恢复"
       },
       {
-        "hash": "e3bde469fc915e50f698899dff89ce93e5a40a14",
-        "date": "2026-12-19",
-        "subject": "style(ui-design): 设计画廊改用宿主组件并重做风格详情舞台"
+        "hash": "d8fb3bbb5c7100866c7a842049620aa54f15d65d",
+        "date": "2026-12-21",
+        "subject": "feat(remote): 去掉手机每次连上时的系统通知"
       },
       {
-        "hash": "00b2c1e8a2237c24c365e254df8c8a66161b01d8",
-        "date": "2026-12-19",
-        "subject": "style(markdown): 去掉对话中链接与行内徽标的边框"
+        "hash": "e830f56cb8bcad8a12ece8c924169ef2d832d4c4",
+        "date": "2026-12-21",
+        "subject": "feat(desktop): 蜂巢技能统一列在能力页「公开」，插件提供的写明来源"
       },
       {
-        "hash": "998938ffe242baaf9f020bd0d66bf147e3ab3ddd",
-        "date": "2026-12-19",
-        "subject": "style(git): 本轮改动卡去掉边框改用卡片背景"
+        "hash": "ae78c9e6f2958781627a1f084bb4fed4926419c0",
+        "date": "2026-12-21",
+        "subject": "feat(desktop): 蜂巢模式设置页可直接新建蜂巢技能"
       },
       {
-        "hash": "aa8c135a4d09dc5fed28539a499b47ea6069bab9",
-        "date": "2026-12-19",
-        "subject": "fix(sidebar): 禁止侧边栏横向滚动"
+        "hash": "55719e19b0f15c937a9db7dc71bc9a50690b2d2b",
+        "date": "2026-12-21",
+        "subject": "docs(docs-site): 智能体页改讲蜂巢技能，去掉协作技能扩展"
       },
       {
-        "hash": "6a6500a6bcb85f6b76c54bf49ca3e3a87c274531",
-        "date": "2026-12-19",
-        "subject": "feat(theme-ui): 文件面板图标切换为 Fluent Emoji Flat"
+        "hash": "09d4a38e8f00e5d3574d61d3d57389078c00abdd",
+        "date": "2026-12-21",
+        "subject": "docs(swarm): 蜂巢技能文档对齐实现"
       },
       {
-        "hash": "30ec226397e808d0d5cb0319c1fdd924db5ed478",
-        "date": "2026-12-18",
-        "subject": "fix(runtime): 为被动后台命令加超时上限并拦截宽泛递归 grep"
+        "hash": "ca526d6e0602941fd0071d9f16c02b74c1d8719b",
+        "date": "2026-12-21",
+        "subject": "docs(adr): 新增 ADR-0187 预设协作规则收敛为内置「蜂巢」加用户蜂巢技能"
       },
       {
-        "hash": "4cafe9c14bf62897d427f0d298d5693a5dbe7575",
-        "date": "2026-12-18",
-        "subject": "Merge pull request #197 from jeanpfs/fix/i18n-batch-tasks"
+        "hash": "450c77ed2efa7a148cd944d865db0b7d998cb32e",
+        "date": "2026-12-21",
+        "subject": "feat(skills): 能力页普通技能可「设为蜂巢技能」"
       },
       {
-        "hash": "939517a30b857326d8c50dc6c39879639658d48c",
-        "date": "2026-12-18",
-        "subject": "Merge pull request #200 from jeanpfs/fix/i18n-relative-time"
+        "hash": "24c2d624edc24d57584752caf0504cefd731c038",
+        "date": "2026-12-21",
+        "subject": "fix(skills): 智能体与团队迁移转出的技能在能力页列出"
       },
       {
-        "hash": "2d38a7a7880b4c038809d5fc187b2c7b27e8d4c4",
-        "date": "2026-12-18",
-        "subject": "Merge pull request #198 from jeanpfs/fix/i18n-dialog-titles"
+        "hash": "9a82f30208820e9e962e3b74933f42467b4459a5",
+        "date": "2026-12-21",
+        "subject": "feat(swarm): 旧团队转出的技能升级后成为蜂巢技能"
       },
       {
-        "hash": "e80517e48011013cc59c95a628126fb01b01a0e4",
-        "date": "2026-12-18",
-        "subject": "Merge pull request #199 from jeanpfs/fix/i18n-default-project-name"
+        "hash": "c8078e9defd7a721360b6c7a8d19e66d8ad8b362",
+        "date": "2026-12-21",
+        "subject": "refactor(presets): 删除内置插件「协作技能」(preset-agent)"
       },
       {
-        "hash": "43d5265f39e7c313c46fefbd59796b88e21ffc1a",
-        "date": "2026-12-18",
-        "subject": "Merge remote-tracking branch 'origin/dev' into fix/i18n-batch-tasks"
+        "hash": "3ddf61a6725ab3f94b0a336072859d8a72de9f8d",
+        "date": "2026-12-21",
+        "subject": "chore(vetta-actions): 版本升到 0.1.6"
       },
       {
-        "hash": "d15b381c75d609c781eec125ae159a9734246a3b",
-        "date": "2026-12-18",
-        "subject": "Merge pull request #195 from jeanpfs/fix/i18n-webhook-texts"
+        "hash": "72c0939918cf8ae340a78430f1375a7c8e3c6500",
+        "date": "2026-12-21",
+        "subject": "fix(chat): 技能增删改后时间线里的技能标记跟着刷新"
       },
       {
-        "hash": "665a122f6541affe5410d22ac09135d567a6f39c",
-        "date": "2026-12-18",
-        "subject": "test(desktop): theme-ui 相对时间组件补上测试映射"
-      },
-      {
-        "hash": "a90488d3a8fa2c56ebc7f7716c5a5212bf6ec6e3",
-        "date": "2026-12-18",
-        "subject": "test(desktop): 让选文件夹用例在 Linux 上也走 Electron 对话框"
-      },
-      {
-        "hash": "f2a1064468c9ee17073ac27f8b8d398c16d7f7e6",
-        "date": "2026-12-18",
-        "subject": "fix(mobile): 修复 iOS/iPad 会话打开与加载旧消息后不居中、不停在底部的问题"
-      },
-      {
-        "hash": "b0b3f5e23a97e23cc462470bba2847eb27969f97",
-        "date": "2026-12-18",
-        "subject": "fix(desktop): 批量任务推送的超时时长用项目自己的配置"
-      },
-      {
-        "hash": "b62be58df9e06123dc8fa2b77998ffc2bf8bc014",
-        "date": "2026-12-18",
-        "subject": "Merge remote-tracking branch 'origin/dev' into fix/i18n-default-project-name"
-      },
-      {
-        "hash": "75e627e430be8ee4011372f108e5fbdf2584e19a",
-        "date": "2026-12-18",
-        "subject": "Merge pull request #206 from openvetta/test/fix-stale-settings-sidebar-tests"
-      },
-      {
-        "hash": "b1658d0b7a4b1d12cc6efd6740ec30ab04fb4971",
-        "date": "2026-12-18",
-        "subject": "Merge remote-tracking branch 'origin/dev' into fix/i18n-relative-time"
-      },
-      {
-        "hash": "b12193d48bcf85d9bebf5731513f99d8ca230ba1",
-        "date": "2026-12-18",
-        "subject": "fix(desktop): 其余原生对话框标题也跟随应用语言"
-      },
-      {
-        "hash": "4c9191322f5f9382f47d62236b308dcfef79efdd",
-        "date": "2026-12-18",
-        "subject": "Merge remote-tracking branch 'origin/dev' into fix/i18n-dialog-titles"
-      },
-      {
-        "hash": "8c1b6155de11e96247886def3265d94bd851acb1",
-        "date": "2026-12-18",
-        "subject": "Merge remote-tracking branch 'origin/dev' into fix/i18n-webhook-texts"
-      },
-      {
-        "hash": "733b3b33f7dd1d80f03d5cd85897449dd2d004ee",
-        "date": "2026-12-18",
-        "subject": "test(desktop): 修复两条过期断言，dev 上不再飘红"
-      },
-      {
-        "hash": "fea63a1ca1de68693c5cdfff5e61931ea1f03e2b",
-        "date": "2026-12-18",
-        "subject": "chore(ios): Build 号升到 4"
-      },
-      {
-        "hash": "765852095e6ab83174640f880fd85adc1019ebda",
-        "date": "2026-12-18",
-        "subject": "fix(mobile): 修复长文本测量宽度溢出导致的崩溃"
-      },
-      {
-        "hash": "05db84ab193794aedbb2c85a753d4aedc22e213d",
-        "date": "2026-12-18",
-        "subject": "chore(release): 桌面端版本推进到 0.6.61"
-      },
-      {
-        "hash": "8f3be3a28e348d04791ae00722fb3e90d262db02",
-        "date": "2026-12-18",
-        "subject": "docs(release): v0.6.60 标记为已发布"
-      },
-      {
-        "hash": "96d62aed2093bb70540af50ef5c60ddfdc402844",
-        "date": "2026-12-18",
-        "subject": "chore(release): 合并 dev 发布 v0.6.60"
-      },
-      {
-        "hash": "76eedbdb1891c74b4c99651d6722388b72a362bd",
-        "date": "2026-12-18",
-        "subject": "docs(release): 定稿 v0.6.60 的双语发布说明"
-      },
-      {
-        "hash": "22b96d74c6d645a0a649227e9111af57a20eb6ef",
-        "date": "2026-12-18",
-        "subject": "fix(desktop): 修复桌面端会话就绪检查的类型错误"
-      },
-      {
-        "hash": "0b2de8a459c5766d1908b76248744b77a6852a03",
-        "date": "2026-12-18",
-        "subject": "perf(runtime-node): 为会话解析缓存增加字节预算并在仓储关闭时清空"
-      },
-      {
-        "hash": "f0258080cdf80baecbde389cbd1bdede9f16e35c",
-        "date": "2026-12-18",
-        "subject": "perf(runtime-node): 降低 Agent bash 子进程调度优先级以防抢占桌面界面"
-      },
-      {
-        "hash": "9be222309fd4efbda3ae1ad46c50220b376f4765",
-        "date": "2026-12-18",
-        "subject": "perf(quality): 限制本地 Vitest 默认并发并避免多会话验证同峰叠加"
-      },
-      {
-        "hash": "55d78217589c7a9a6a9403f49910de6fc443d407",
-        "date": "2026-12-18",
-        "subject": "Merge pull request #202 from openvetta/vetta/fix-context-ring-new-session"
-      },
-      {
-        "hash": "03e79b71a6b33254bd7635bb36acfe8cdad62259",
-        "date": "2026-12-18",
-        "subject": "Merge pull request #190 from reasonhafez-netizen/fix/default-model-follow-session"
-      },
-      {
-        "hash": "c914ec774dc32eb6f38405e47c10ab6bc9b9d58d",
-        "date": "2026-12-18",
-        "subject": "Merge remote-tracking branch 'origin/dev' into vetta/fix-context-ring-new-session"
-      },
-      {
-        "hash": "9fc697743998e2fcc346e339d43c84d67c7e3b12",
-        "date": "2026-12-18",
-        "subject": "chore: 合并 origin/dev 到新会话上下文修复分支"
-      },
-      {
-        "hash": "1c687923f1ddec8578177486dd8baf1e44b6eeaf",
-        "date": "2026-12-18",
-        "subject": "merge: 合并 dev 并解决默认模型分支的导入冲突"
-      },
-      {
-        "hash": "20495c665055484aeccb5ee40082996199a6b025",
-        "date": "2026-12-18",
-        "subject": "Merge pull request #203 from openvetta/issue194_fix_verification"
-      },
-      {
-        "hash": "7686614f16855b2a8b765efcb56045a4489d00eb",
-        "date": "2026-12-18",
-        "subject": "test(desktop): 团队会话时间线断言适配默认折叠"
-      },
-      {
-        "hash": "9ce62fff7a2076bf8be3752a394afc039b4a9750",
-        "date": "2026-12-18",
-        "subject": "test(git): 规范化 Windows 符号链接目标路径分隔符断言"
-      },
-      {
-        "hash": "4f1db24e9adf39e9f55c4dc95a59848eb8d9d219",
-        "date": "2026-12-18",
-        "subject": "fix(desktop): 补齐取消会话后的状态与草稿恢复"
-      },
-      {
-        "hash": "bddee16dfedaa777bbf4b3a053743e3a64f9496d",
-        "date": "2026-12-18",
-        "subject": "Merge branch 'dev' into issue194_fix_verification"
-      },
-      {
-        "hash": "acc0dd93ae1f3156387dce3f656506ab32239e7d",
-        "date": "2026-12-18",
-        "subject": "Merge pull request #204 from openvetta/fix/ci-red-tests-and-workflows"
-      },
-      {
-        "hash": "9685e3535ba6167b0144dae659b2da5166273643",
-        "date": "2026-12-18",
-        "subject": "ci: 拆分 runtime 合同检查、关闭矩阵 fail-fast 并补充并发取消"
-      },
-      {
-        "hash": "0dd1373d9279de7911b81ec426e13fde367b3af1",
-        "date": "2026-12-18",
-        "subject": "test(desktop): 适配已完成团队消息默认折叠交互"
-      },
-      {
-        "hash": "43642ea6956c6a3a690bbb6d76d958892dd24ace",
-        "date": "2026-12-18",
-        "subject": "test(cli-host): 对齐 tool_search 按确切名称加载的合同断言"
-      },
-      {
-        "hash": "f5c87d70fff445bcd41cb1ccf0631ab6a7e99157",
-        "date": "2026-12-18",
-        "subject": "Merge branch 'dev' of https://github.com/openvetta/open-vetta into dev"
-      },
-      {
-        "hash": "1f9e2da0b6c573549da21869bf03873112167c3d",
-        "date": "2026-12-18",
-        "subject": "test(git): 补充未跟踪目录符号链接 diff 与忽略规则回归测试"
-      },
-      {
-        "hash": "d18b94abbc0f0efb9d43b899aa75b6db107b8c16",
-        "date": "2026-12-18",
-        "subject": "fix(git): 展示未跟踪目录符号链接的目标路径 diff"
-      },
-      {
-        "hash": "c33feda01ce87d9b95feb503db11d62e75f307ae",
-        "date": "2026-12-18",
-        "subject": "fix: 忽略符号链接形态的 node_modules"
-      },
-      {
-        "hash": "e6092ae83197a5d3b398f5ccce1f93763724c47a",
-        "date": "2026-12-18",
-        "subject": "fix(desktop): 侧栏运行中会话的旋转图标恢复平滑转动"
-      },
-      {
-        "hash": "e7cb89fa84f276ac0f20bef45f604261d8e367d4",
-        "date": "2026-12-18",
-        "subject": "perf(mobile): 修复 iOS/iPad 长会话空屏与输入法点击卡顿"
-      },
-      {
-        "hash": "38044efa38bab795fac8124d9779a015b218fff9",
-        "date": "2026-12-18",
-        "subject": "test(desktop): 覆盖新会话页清理旧会话状态"
-      },
-      {
-        "hash": "856f3b901ff1ad0fbd62e22ee210a28f1b16c297",
-        "date": "2026-12-18",
-        "subject": "fix(desktop): 进入新会话页时释放旧会话状态"
-      },
-      {
-        "hash": "03ea4c89c5ac27438efa71f7d89c304b806bafef",
-        "date": "2026-12-18",
-        "subject": "Merge branch 'vetta_worktree_creation_slow' into dev"
-      },
-      {
-        "hash": "c4b795a806e7f43fd586f6c5949afad8c5b38322",
-        "date": "2026-12-18",
-        "subject": "perf(desktop): 优化新会话 worktree 创建与初始化体验"
-      },
-      {
-        "hash": "8524d5c727fb49b6b9274dd10d9ff6b411554c92",
-        "date": "2026-12-18",
-        "subject": "Merge pull request #201 from openvetta/issue196_verify_issue"
-      },
-      {
-        "hash": "cd3395bd0a0f236e50ed9abc581d5468c3dcaf84",
-        "date": "2026-12-18",
-        "subject": "fix(git): 为慢工作区工具快照增加预算熔断与冷却机制"
-      },
-      {
-        "hash": "def84c106b1ce3d47d935393b61714f4595fb55d",
-        "date": "2026-12-18",
-        "subject": "fix(vetta-ui-design): 远程 SSH 工作区改用后台预热避免 3s 超时"
-      },
-      {
-        "hash": "1ac38dcad83316916ae46936c2938a6104f7bf31",
-        "date": "2026-12-18",
-        "subject": "fix(desktop): 远程 SSH 会话初始化增加超时降级与连接提示"
-      },
-      {
-        "hash": "7b4c7151991ed92d2b0af77425ad2e41da93583e",
-        "date": "2026-12-18",
-        "subject": "fix(coding-agent): 并发遍历技能目录并支持 reload 取消传播"
-      },
-      {
-        "hash": "e466518712a07b8e0dd18478fa880dd75c68556b",
-        "date": "2026-12-18",
-        "subject": "fix(ssh-transport): 为 helper 部署步骤与长驻通道 RPC 增加超时保护"
+        "hash": "d3a192e3a6da0c791fdedf0955d792f3258f2a8c",
+        "date": "2026-12-21",
+        "subject": "feat(skills): 能力页单列蜂巢技能，用表单新建、编辑与删除"
       }
     ],
     "2": [
