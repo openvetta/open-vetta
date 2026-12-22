@@ -3,11 +3,14 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
 	DEFAULT_SWARM_SETTINGS,
-	isSandboxReadOnlyPath,
+	dangerousFlagProblem,
 	normalizeSwarmSettings,
 	SWARM_BUILTIN_DANGEROUS_COMMAND_FLAGS,
+	type SwarmListEntryProblem,
 	type SwarmSettings,
+	sandboxReadOnlyPathProblem,
 } from "@/shared/swarm-settings";
+import type { EditableEntryListLabels } from "./EditableEntryList";
 import { recordSettingsUsage } from "./recordSettingsUsage";
 
 export interface SwarmSettingsLabels {
@@ -27,13 +30,13 @@ export interface SwarmSettingsLabels {
 	readonly maxWorkersPerSwarmDescription: string;
 	readonly dangerousCommandFlags: string;
 	readonly dangerousCommandFlagsDescription: string;
-	readonly addFlagPlaceholder: string;
 	readonly addFlag: string;
-	readonly removeFlag: (flag: string) => string;
+	readonly flagPlaceholder: string;
 	readonly sandboxReadOnlyPaths: string;
 	readonly sandboxReadOnlyPathsDescription: string;
-	readonly addPathPlaceholder: string;
-	readonly removePath: (path: string) => string;
+	readonly addPath: string;
+	readonly pathPlaceholder: string;
+	readonly entryList: EditableEntryListLabels;
 	readonly increase: string;
 	readonly decrease: string;
 }
@@ -53,16 +56,22 @@ export interface SwarmSettingsModel {
 		setWorkerDefaultModel(key: string | null): void;
 		setMaxActiveWorkers(value: number): void;
 		setMaxWorkersPerSwarm(value: number): void;
-		addFlag(flag: string): void;
+		/** Adds a flag, or puts it in the place of `replacing`. Returns why it was refused, null once saved. */
+		saveFlag(flag: string, replacing: string | null): string | null;
 		removeFlag(flag: string): void;
-		/** False when the path is neither absolute nor under `~/`, so nothing was added. */
-		addReadOnlyPath(path: string): boolean;
+		/** Same as `saveFlag`, for a path workers may read. */
+		saveReadOnlyPath(path: string, replacing: string | null): string | null;
 		removeReadOnlyPath(path: string): void;
 	};
 }
 
+/** `replacing` keeps its place in the list; a new entry goes last. */
+function withEntry(list: readonly string[], entry: string, replacing: string | null): readonly string[] {
+	return replacing === null ? [...list, entry] : list.map((existing) => (existing === replacing ? entry : existing));
+}
+
 export function useSwarmSettingsModel(): SwarmSettingsModel {
-	const { t } = useTranslation("settings");
+	const { t } = useTranslation(["settings", "common"]);
 	// Same reading as new sessions (resolve-session-config): on unless the user turned it off.
 	const [enabled, setEnabled] = useState(true);
 	const [settings, setSettings] = useState<SwarmSettings>(DEFAULT_SWARM_SETTINGS);
@@ -81,14 +90,31 @@ export function useSwarmSettingsModel(): SwarmSettingsModel {
 		recordSettingsUsage({ tab: "agent", action: checked ? "enabled" : "disabled", target: "swarm" });
 	}, []);
 
+	const problemText = useCallback(
+		(problem: SwarmListEntryProblem, invalid: string) => {
+			if (problem === "invalid") return invalid;
+			return problem === "duplicate" ? t("swarmSettings.entryDuplicate") : t("swarmSettings.entryListFull");
+		},
+		[t],
+	);
+
 	const update = useCallback((patch: Partial<SwarmSettings>) => {
 		setSettings((current) => normalizeSwarmSettings({ ...current, ...patch }));
 		void window.vetta.config.set({ swarm: patch });
 	}, []);
 
-	const addFlag = useCallback(
-		(flag: string) => update({ dangerousCommandFlags: [...settings.dangerousCommandFlags, flag] }),
-		[settings.dangerousCommandFlags, update],
+	const saveFlag = useCallback(
+		(flag: string, replacing: string | null) => {
+			const flags = settings.dangerousCommandFlags;
+			const problem = dangerousFlagProblem(
+				flag,
+				flags.filter((existing) => existing !== replacing),
+			);
+			if (problem) return problemText(problem, t("swarmSettings.flagInvalid"));
+			update({ dangerousCommandFlags: withEntry(flags, flag, replacing) });
+			return null;
+		},
+		[settings.dangerousCommandFlags, update, problemText, t],
 	);
 	const removeFlag = useCallback(
 		(flag: string) =>
@@ -96,13 +122,18 @@ export function useSwarmSettingsModel(): SwarmSettingsModel {
 		[settings.dangerousCommandFlags, update],
 	);
 
-	const addReadOnlyPath = useCallback(
-		(path: string) => {
-			if (!isSandboxReadOnlyPath(path.trim())) return false;
-			update({ sandboxReadOnlyPaths: [...settings.sandboxReadOnlyPaths, path.trim()] });
-			return true;
+	const saveReadOnlyPath = useCallback(
+		(path: string, replacing: string | null) => {
+			const paths = settings.sandboxReadOnlyPaths;
+			const problem = sandboxReadOnlyPathProblem(
+				path,
+				paths.filter((existing) => existing !== replacing),
+			);
+			if (problem) return problemText(problem, t("swarmSettings.pathInvalid"));
+			update({ sandboxReadOnlyPaths: withEntry(paths, path, replacing) });
+			return null;
 		},
-		[settings.sandboxReadOnlyPaths, update],
+		[settings.sandboxReadOnlyPaths, update, problemText, t],
 	);
 	const removeReadOnlyPath = useCallback(
 		(path: string) =>
@@ -128,13 +159,20 @@ export function useSwarmSettingsModel(): SwarmSettingsModel {
 			maxWorkersPerSwarmDescription: t("swarmSettings.maxWorkersPerSwarmDesc"),
 			dangerousCommandFlags: t("swarmSettings.dangerousCommandFlags"),
 			dangerousCommandFlagsDescription: t("swarmSettings.dangerousCommandFlagsDesc"),
-			addFlagPlaceholder: t("swarmSettings.addFlagPlaceholder"),
 			addFlag: t("swarmSettings.addFlag"),
-			removeFlag: (flag) => t("swarmSettings.removeFlag", { flag }),
+			flagPlaceholder: t("swarmSettings.flagPlaceholder"),
 			sandboxReadOnlyPaths: t("swarmSettings.sandboxReadOnlyPaths"),
 			sandboxReadOnlyPathsDescription: t("swarmSettings.sandboxReadOnlyPathsDesc"),
-			addPathPlaceholder: t("swarmSettings.addPathPlaceholder"),
-			removePath: (path) => t("swarmSettings.removePath", { path }),
+			addPath: t("swarmSettings.addPath"),
+			pathPlaceholder: t("swarmSettings.pathPlaceholder"),
+			entryList: {
+				add: t("swarmSettings.addEntry"),
+				locked: t("swarmSettings.entryBuiltin"),
+				edit: (entry) => t("swarmSettings.editEntry", { entry }),
+				remove: (entry) => t("swarmSettings.removeEntry", { entry }),
+				save: t("common:actions.save"),
+				cancel: t("common:actions.cancel"),
+			},
 			increase: t("swarmSettings.increase"),
 			decrease: t("swarmSettings.decrease"),
 		}),
@@ -159,9 +197,9 @@ export function useSwarmSettingsModel(): SwarmSettingsModel {
 			setWorkerDefaultModel: (key) => update({ workerDefaultModel: key }),
 			setMaxActiveWorkers: (value) => update({ maxActiveWorkers: value }),
 			setMaxWorkersPerSwarm: (value) => update({ maxWorkersPerSwarm: value }),
-			addFlag,
+			saveFlag,
 			removeFlag,
-			addReadOnlyPath,
+			saveReadOnlyPath,
 			removeReadOnlyPath,
 		},
 	};

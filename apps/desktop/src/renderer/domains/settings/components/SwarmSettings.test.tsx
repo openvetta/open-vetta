@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import zhAbilities from "../../../../shared/i18n/locales/zh/abilities.json";
+import zhCommon from "../../../../shared/i18n/locales/zh/common.json";
 import zh from "../../../../shared/i18n/locales/zh/settings.json";
 import { pageHeaderRightSlotAtom } from "@shared/store/atoms";
 import { useAtomValue } from "jotai";
@@ -22,10 +23,10 @@ function Page() {
 	);
 }
 
-/** 设置页自己的文案在 settings 里；从这里打开的技能舞台用的是 abilities: 前缀。 */
+/** 设置页自己的文案在 settings 里；从这里打开的技能舞台用 abilities: 前缀，保存与取消用 common: 前缀。 */
 function lookup(key: string): string | undefined {
 	const [namespace, path] = key.includes(":") ? key.split(":", 2) : ["settings", key];
-	let node: unknown = namespace === "abilities" ? zhAbilities : zh;
+	let node: unknown = namespace === "abilities" ? zhAbilities : namespace === "common" ? zhCommon : zh;
 	for (const part of (path ?? "").split(".")) {
 		if (typeof node !== "object" || node === null) return undefined;
 		node = (node as Record<string, unknown>)[part];
@@ -101,7 +102,7 @@ function installConfig(initial: { swarm?: boolean; workerDefaultModel?: string }
 }
 
 describe("蜂巢模式设置页", () => {
-	it("开关关闭时只有开关一行；打开后展示上限、危险参数与沙箱可读路径，改动按字段保存", async () => {
+	it("开关关闭时只有开关一行；打开后展示上限、危险参数与沙箱可读路径，上限按字段保存", async () => {
 		const { saved } = installConfig({ swarm: false });
 		render(<Page />);
 
@@ -126,17 +127,81 @@ describe("蜂巢模式设置页", () => {
 
 		await userEvent.click(screen.getAllByRole("button", { name: "增加" })[0] as HTMLElement);
 		expect(saved).toContainEqual({ swarm: { maxActiveWorkers: 6 } });
+	});
 
-		await userEvent.type(screen.getByRole("textbox", { name: "追加参数，如 --force" }), "--force{Enter}");
-		expect(saved).toContainEqual({
-			swarm: { dangerousCommandFlags: ["--dangerously-skip-permissions", "--yolo", "--force"] },
-		});
-		await userEvent.click(screen.getByRole("button", { name: "删除 --force" }));
-		expect(saved.at(-1)).toEqual({ swarm: { dangerousCommandFlags: ["--dangerously-skip-permissions", "--yolo"] } });
-		expect(screen.queryByRole("button", { name: "删除 --yolo" })).toBeNull();
+	it("危险参数在列表里就地添加、修改、删除，内置的两个不能动", async () => {
+		const { saved } = installConfig({ swarm: true });
+		const user = userEvent.setup();
+		const builtin = ["--dangerously-skip-permissions", "--yolo"];
+		render(<Page />);
+		const list = await screen.findByRole("list", { name: "危险参数" });
+		const rows = () => within(list).getAllByRole("listitem");
+		const add = screen.getByRole("button", { name: "添加危险参数" });
+		expect(rows().map((row) => row.textContent)).toEqual(builtin.map((flag) => `${flag}内置`));
+		expect(within(list).queryAllByRole("button")).toHaveLength(0);
 
-		await userEvent.type(screen.getByRole("textbox", { name: "沙箱内可读" }), "~/.config/tool{Enter}");
+		await user.click(add);
+		expect(document.activeElement).toBe(within(list).getByRole("textbox", { name: "添加危险参数" }));
+		await user.keyboard("--force{Enter}");
+		expect(saved.at(-1)).toEqual({ swarm: { dangerousCommandFlags: [...builtin, "--force"] } });
+		expect(within(list).queryByRole("textbox")).toBeNull();
+
+		// 焦点回到「添加」，回车即可接着加下一项。
+		await waitFor(() => expect(document.activeElement).toBe(add));
+		await user.keyboard("{Enter}");
+		await user.keyboard("--no-verify{Enter}");
+		expect(saved.at(-1)).toEqual({ swarm: { dangerousCommandFlags: [...builtin, "--force", "--no-verify"] } });
+
+		await user.click(within(list).getByRole("button", { name: "修改 --force" }));
+		const editor = within(list).getByRole("textbox", { name: "修改 --force" }) as HTMLInputElement;
+		expect(editor.value).toBe("--force");
+		await user.clear(editor);
+		await user.type(editor, "-f");
+		await user.click(within(list).getByRole("button", { name: "保存" }));
+		expect(saved.at(-1)).toEqual({ swarm: { dangerousCommandFlags: [...builtin, "-f", "--no-verify"] } });
+
+		await user.click(within(list).getByRole("button", { name: "删除 -f" }));
+		expect(saved.at(-1)).toEqual({ swarm: { dangerousCommandFlags: [...builtin, "--no-verify"] } });
+		expect(rows()).toHaveLength(3);
+	});
+
+	it("危险参数填错时说明原因并保留输入，Esc 取消后什么都不保存", async () => {
+		const { saved } = installConfig({ swarm: true });
+		const user = userEvent.setup();
+		render(<Page />);
+
+		await user.click(await screen.findByRole("button", { name: "添加危险参数" }));
+		const input = screen.getByRole("textbox", { name: "添加危险参数" }) as HTMLInputElement;
+		await user.type(input, "--yolo{Enter}");
+		expect(screen.getByRole("alert").textContent).toBe("列表里已经有这一项了。");
+		expect(input.value).toBe("--yolo");
+
+		await user.type(input, " now");
+		expect(screen.queryByRole("alert")).toBeNull();
+		await user.keyboard("{Enter}");
+		expect(screen.getByRole("alert").textContent).toContain("不能有空格");
+
+		await user.keyboard("{Escape}");
+		expect(screen.queryByRole("textbox", { name: "添加危险参数" })).toBeNull();
+		expect(saved).toEqual([]);
+	});
+
+	it("沙箱内可读路径用同一种列表，不是绝对路径时不保存", async () => {
+		const { saved } = installConfig({ swarm: true });
+		const user = userEvent.setup();
+		render(<Page />);
+
+		await user.click(await screen.findByRole("button", { name: "添加沙箱内可读路径" }));
+		const input = screen.getByRole("textbox", { name: "添加沙箱内可读路径" });
+		await user.type(input, "tool{Enter}");
+		expect(screen.getByRole("alert").textContent).toContain("绝对路径");
+		expect(saved).toEqual([]);
+
+		await user.clear(input);
+		await user.type(input, "~/.config/tool{Enter}");
 		expect(saved.at(-1)).toEqual({ swarm: { sandboxReadOnlyPaths: ["~/.config/tool"] } });
+		await user.click(screen.getByRole("button", { name: "删除 ~/.config/tool" }));
+		expect(saved.at(-1)).toEqual({ swarm: { sandboxReadOnlyPaths: [] } });
 	});
 
 	it("开关关着时顶部也有横幅，窗口失焦时动效暂停、回到前台后继续", async () => {

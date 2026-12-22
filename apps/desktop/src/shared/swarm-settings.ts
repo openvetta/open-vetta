@@ -66,22 +66,37 @@ function clampCount(value: unknown, bounds: { readonly min: number; readonly max
 	return Math.min(bounds.max, Math.max(bounds.min, Math.round(value)));
 }
 
+/** Why an entry cannot join a list: malformed, already there, or the list is at its limit. */
+export type SwarmListEntryProblem = "invalid" | "duplicate" | "full";
+
+/** Checks a trimmed flag against the flags already listed, the built-in ones included. */
+export function dangerousFlagProblem(flag: string, listed: readonly string[]): SwarmListEntryProblem | null {
+	if (flag.length === 0 || flag.length > MAX_FLAG_LENGTH || /\s/.test(flag)) return "invalid";
+	if (listed.includes(flag)) return "duplicate";
+	return listed.length >= MAX_FLAGS ? "full" : null;
+}
+
 function normalizeFlags(value: unknown): readonly string[] {
 	const flags = [...SWARM_BUILTIN_DANGEROUS_COMMAND_FLAGS];
 	if (!Array.isArray(value)) return flags;
 	for (const item of value) {
 		if (typeof item !== "string") continue;
 		const flag = item.trim();
-		if (flag.length === 0 || flag.length > MAX_FLAG_LENGTH || /\s/.test(flag) || flags.includes(flag)) continue;
-		if (flags.length >= MAX_FLAGS) break;
-		flags.push(flag);
+		if (dangerousFlagProblem(flag, flags) === null) flags.push(flag);
 	}
 	return flags;
 }
 
 /** Whether `path` can be granted: absolute (POSIX or Windows) or under the home with `~/`. */
-export function isSandboxReadOnlyPath(path: string): boolean {
+function isSandboxReadOnlyPath(path: string): boolean {
 	return path === "~" || path.startsWith("~/") || path.startsWith("/") || /^[A-Za-z]:[\\/]/.test(path);
+}
+
+/** Checks a trimmed path against the paths already listed. */
+export function sandboxReadOnlyPathProblem(path: string, listed: readonly string[]): SwarmListEntryProblem | null {
+	if (path.length > MAX_PATH_LENGTH || !isSandboxReadOnlyPath(path)) return "invalid";
+	if (listed.includes(path)) return "duplicate";
+	return listed.length >= MAX_PATHS ? "full" : null;
 }
 
 function normalizeSandboxReadOnlyPaths(value: unknown): readonly string[] {
@@ -90,10 +105,7 @@ function normalizeSandboxReadOnlyPaths(value: unknown): readonly string[] {
 	for (const item of value) {
 		if (typeof item !== "string") continue;
 		const path = item.trim();
-		if (path.length === 0 || path.length > MAX_PATH_LENGTH || !isSandboxReadOnlyPath(path) || paths.includes(path))
-			continue;
-		if (paths.length >= MAX_PATHS) break;
-		paths.push(path);
+		if (sandboxReadOnlyPathProblem(path, paths) === null) paths.push(path);
 	}
 	return paths;
 }
