@@ -8,6 +8,7 @@ import { ConnectorGrid } from "./ConnectorGrid";
 import { FadingScrollArea } from "./FadingScrollArea";
 import { McpReferenceList } from "./McpReferenceList";
 import { SkillList } from "./SkillList";
+import { SwarmEntryRow } from "./SwarmEntryRow";
 import { PANEL_REVEAL_ROWS, PANEL_REVEAL_TRANSITION } from "./constants";
 import type { CommandPanelProps } from "./types";
 
@@ -56,8 +57,10 @@ export function CommandPanelView({
 }: CommandPanelProps): JSX.Element {
 	const filtering = filter.length > 0;
 	const mcpRowCount = mcp?.kind === "list" ? mcp.servers.length : 0;
-	const swarmIndexOffset = (operation ? 1 : 0) + mcpRowCount;
-	const swarmRowCount = mcp?.kind !== "server" ? (swarm?.items.length ?? 0) : 0;
+	// 下钻时整块内容只剩那一层，顶层的行都不出。
+	const atRoot = mcp?.kind !== "server" && swarm?.kind !== "scope";
+	const swarmIndexOffset = atRoot ? (operation ? 1 : 0) + mcpRowCount : 0;
+	const swarmRowCount = !swarm ? 0 : swarm.kind === "entry" ? 1 : swarm.items.length;
 	const skillIndexOffset = swarmIndexOffset + swarmRowCount;
 	// 恰好 3 个时平铺也放得下；多于 3 个才把第 3 个起折进「更多」。
 	const hasOverflow = actions.length > NARROW_INLINE_ACTIONS + 1;
@@ -105,7 +108,7 @@ export function CommandPanelView({
 							{mcp?.kind === "server" ? (
 								<McpReferenceList model={mcp} activeIndex={activeIndex} onHover={onHoverItem} />
 							) : null}
-							{mcp?.kind !== "server" && operation ? (
+							{atRoot && operation ? (
 								<button
 									type="button"
 									data-index="0"
@@ -141,7 +144,7 @@ export function CommandPanelView({
 								</button>
 							) : null}
 							{/* 过滤态隐藏宫格：此时用户在找 skill，键盘导航也只走列表。打开 MCP 引用后由下面的列表取代宫格。 */}
-							{!filtering && !mcp && (
+							{atRoot && !filtering && !mcp && (
 								<ConnectorGrid
 									items={connectors}
 									columns={connectorColumns}
@@ -149,10 +152,23 @@ export function CommandPanelView({
 									onSelect={onSelectConnector}
 								/>
 							)}
-							{mcp?.kind === "list" ? (
+							{atRoot && mcp?.kind === "list" ? (
 								<McpReferenceList model={mcp} activeIndex={activeIndex} onHover={onHoverItem} />
 							) : null}
-							{swarm && swarmRowCount > 0 ? (
+							{atRoot && swarm?.kind === "entry" ? (
+								<div className="pt-1">
+									<div className="px-4 pb-1 pt-1 text-[10px] font-medium uppercase tracking-wider text-muted-foreground/50">
+										{labels.skillsSection}
+									</div>
+									<SwarmEntryRow
+										entry={swarm.entry}
+										index={swarmIndexOffset}
+										active={activeIndex === swarmIndexOffset}
+										onHover={onHoverItem}
+									/>
+								</div>
+							) : null}
+							{swarm?.kind === "scope" || (atRoot && swarm?.kind === "matches") ? (
 								<SkillList
 									items={swarm.items}
 									activeIndex={activeIndex - swarmIndexOffset}
@@ -165,9 +181,10 @@ export function CommandPanelView({
 									title={swarm.title}
 									disabled={swarm.unavailableReason !== undefined}
 									note={swarm.unavailableReason}
+									hint={swarm.kind === "scope" ? swarm.backHint : undefined}
 								/>
 							) : null}
-							{mcp?.kind !== "server" && (items.length > 0 || (!operation && mcpRowCount === 0 && swarmRowCount === 0)) ? <SkillList
+							{atRoot && (items.length > 0 || (!operation && mcpRowCount === 0 && swarmRowCount === 0)) ? <SkillList
 								items={items}
 								activeIndex={activeIndex - skillIndexOffset}
 								indexOffset={skillIndexOffset}
@@ -176,7 +193,7 @@ export function CommandPanelView({
 								limit={revealed ? undefined : PANEL_REVEAL_ROWS}
 								resolveIcon={resolveIcon}
 								onHover={(index) => onHoverItem(index + skillIndexOffset)}
-								title={swarmRowCount > 0 ? labels.skillsSection : undefined}
+								title={swarm?.kind === "matches" ? labels.skillsSection : undefined}
 								onSelect={onSelectItem}
 							/> : null}
 						</FadingScrollArea>

@@ -12,7 +12,7 @@ import type {
 	CommandPanelMcpServerRow,
 	CommandPanelOperationItem,
 	CommandPanelProps,
-	CommandPanelSwarmGroup,
+	CommandPanelSwarmModel,
 } from "../components/command-panel/types";
 import { useConnectorGrid } from "./useConnectorGrid";
 import { isMcpServerDrillable, matchesMcpQuery, type McpReferenceServer } from "./mcp-references";
@@ -32,12 +32,16 @@ import {
 } from "../components/input-bar/editor/inputEditorHandle";
 
 /**
- * 面板当前显示什么：顶层（操作 + MCP 服务 + skills），或下钻到某个 MCP 服务的工具。
- * `query` 记下钻那一刻的过滤词，之后多打的字只用来过滤工具。
+ * 面板当前显示什么：顶层（操作 + MCP 服务 + skills），或下钻到某个 MCP 服务的工具、蜂巢技能列表。
+ * `query` 记下钻那一刻的过滤词，之后多打的字只用来过滤工具；蜂巢入口只在没有过滤词时出现，不用记。
  */
-type CommandPanelScope = { kind: "root" } | { kind: "mcp"; server: McpReferenceServer; query: string };
+type CommandPanelScope =
+	| { kind: "root" }
+	| { kind: "mcp"; server: McpReferenceServer; query: string }
+	| { kind: "swarm" };
 
 const ROOT_SCOPE: CommandPanelScope = { kind: "root" };
+const SWARM_SCOPE: CommandPanelScope = { kind: "swarm" };
 
 /** 键盘序号上的一行：Enter 选中；能下钻的行 Tab 也下钻。 */
 interface PanelEntry {
@@ -98,7 +102,7 @@ export function useCommandPanelModel({
 		surface: "commandPalette",
 		prefetch: true,
 	});
-	// 蜂巢技能单列一组（内置「蜂巢」在前），其余照原顺序。
+	// 蜂巢技能单独归拢（内置「蜂巢」在前），其余照原顺序。
 	const { items, swarmItems } = useMemo(() => {
 		const swarmItems = allItems
 			.filter((skill) => skill.swarm)
@@ -111,7 +115,7 @@ export function useCommandPanelModel({
 	const [storedScope, setScope] = useState<CommandPanelScope>(ROOT_SCOPE);
 	// 删到比下钻时还短，说明用户在改顶层的过滤词，回到顶层。
 	const scope =
-		open && storedScope.kind === "mcp" && normalizedFilter.startsWith(storedScope.query) ? storedScope : ROOT_SCOPE;
+		open && (storedScope.kind !== "mcp" || normalizedFilter.startsWith(storedScope.query)) ? storedScope : ROOT_SCOPE;
 	const mcpTools = useMcpTools(scope.kind === "mcp" ? scope.server : null, cwd);
 	useEffect(() => {
 		if (!open) setScope(ROOT_SCOPE);
@@ -253,6 +257,34 @@ export function useCommandPanelModel({
 		};
 	}, [citeMcp, cwd, mcpReferences, mcpServerRow, mcpTools, normalizedFilter, operation, scope, t]);
 
+	const swarm = useMemo((): CommandPanelSwarmModel | undefined => {
+		const group = {
+			title: t("slashPanel.swarm.title"),
+			items: swarmItems,
+			...(swarmUnavailable ? { unavailableReason: t(SWARM_UNAVAILABLE_REASON_KEYS[swarmUnavailable]) } : {}),
+		};
+		if (scope.kind === "swarm") return { kind: "scope", backHint: t("slashPanel.swarm.backHint"), ...group };
+		const [first] = swarmItems;
+		if (!first) return undefined;
+		if (normalizedFilter.length > 0) return { kind: "matches", ...group };
+		// 只有一个（通常是内置「蜂巢」）就直接选它，不多套一层。
+		const drillable = swarmItems.length > 1;
+		const icon = resolveIcon(first);
+		return {
+			kind: "entry",
+			entry: {
+				label: drillable ? group.title : first.alias || first.name,
+				description:
+					group.unavailableReason ??
+					(drillable ? t("slashPanel.swarm.entryCount", { count: swarmItems.length }) : first.description),
+				...(icon ? { icon } : {}),
+				drillable,
+				disabled: swarmUnavailable !== null,
+				onSelect: drillable ? () => enterScope(SWARM_SCOPE) : () => selectSkill(first),
+			},
+		};
+	}, [enterScope, normalizedFilter, resolveIcon, scope.kind, selectSkill, swarmItems, swarmUnavailable, t]);
+
 	const entries = useMemo((): PanelEntry[] => {
 		if (mcp?.kind === "server") {
 			return [
@@ -260,25 +292,32 @@ export function useCommandPanelModel({
 				...(mcp.tools.status === "ready" ? mcp.tools.rows.map((row) => ({ select: row.onSelect })) : []),
 			];
 		}
+		// 置灰的蜂巢行仍占键盘序号（高亮能停上去看原因），只是选不中。
+		const swarmEntries: PanelEntry[] = !swarm
+			? []
+			: swarm.kind === "entry"
+				? [
+						swarm.entry.disabled
+							? { select: () => undefined }
+							: {
+									select: swarm.entry.onSelect,
+									...(swarm.entry.drillable ? { drill: swarm.entry.onSelect } : {}),
+								},
+					]
+				: swarm.items.map((skill) => ({
+						select: swarm.unavailableReason ? () => undefined : () => selectSkill(skill),
+					}));
+		if (swarm?.kind === "scope") return swarmEntries;
 		return [
 			...(operation ? [{ select: operation.onSelect }] : []),
 			...(mcp?.kind === "list"
 				? mcp.servers.map((row) => ({ select: row.onSelect, ...(row.drillable ? { drill: row.onSelect } : {}) }))
 				: []),
-			// 置灰的蜂巢技能仍占键盘序号（高亮能停上去看原因），只是选不中。
-			...swarmItems.map((skill) => ({ select: swarmUnavailable ? () => undefined : () => selectSkill(skill) })),
+			...swarmEntries,
 			...items.map((skill) => ({ select: () => selectSkill(skill) })),
 		];
-	}, [items, mcp, operation, selectSkill, swarmItems, swarmUnavailable]);
+	}, [items, mcp, operation, selectSkill, swarm]);
 
-	const swarm = useMemo((): CommandPanelSwarmGroup | undefined => {
-		if (swarmItems.length === 0) return undefined;
-		return {
-			title: t("slashPanel.swarm.title"),
-			items: swarmItems,
-			...(swarmUnavailable ? { unavailableReason: t(SWARM_UNAVAILABLE_REASON_KEYS[swarmUnavailable]) } : {}),
-		};
-	}, [swarmItems, swarmUnavailable, t]);
 	const selectItem = useCallback(
 		(skill: SkillInfo) => {
 			if (skill.swarm && swarmUnavailable) return;
@@ -314,7 +353,7 @@ export function useCommandPanelModel({
 			{
 				key: "escape",
 				// 下钻里 Esc 是返回上一层，不是收起面板。
-				run: () => (scope.kind === "mcp" ? enterScope(ROOT_SCOPE) : onClose()),
+				run: () => (scope.kind === "root" ? onClose() : enterScope(ROOT_SCOPE)),
 			},
 			// 只在当前行能下钻时接管 Tab，否则 Tab 仍归输入框（填入输入预测等）。
 			...(drill ? [{ key: "tab", run: drill }] : []),

@@ -1311,6 +1311,8 @@
 		},
 		"swarm": {
 			"title": "蜂巢技能",
+			"entryCount": "{{count}} 个可选",
+			"backHint": "Esc 返回",
 			"blockedTitle": "这里不能用 /{{name}}",
 			"unavailable": {
 				"scenario": "只能在桌面对话和项目会话里使用",

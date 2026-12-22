@@ -1312,6 +1312,8 @@
 		},
 		"swarm": {
 			"title": "Swarm skills",
+			"entryCount": "{{count}} available",
+			"backHint": "Esc to go back",
 			"blockedTitle": "/{{name}} can't run here",
 			"unavailable": {
 				"scenario": "Only in desktop chats and project sessions",

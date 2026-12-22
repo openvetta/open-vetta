@@ -82,21 +82,29 @@ export function SkillList({
 	title,
 	disabled,
 	note,
+	hint,
 }: SkillListProps): JSX.Element {
+	const heading = title ? (
+		<div className="flex items-baseline gap-2 px-4 pb-1 pt-1">
+			<span className="shrink-0 text-[10px] font-medium uppercase tracking-wider text-muted-foreground/50">
+				{title}
+			</span>
+			{note ? <span className="min-w-0 truncate text-[10.5px] text-muted-foreground/60">{note}</span> : null}
+			{hint ? <span className="ml-auto shrink-0 text-[10px] text-muted-foreground/50">{hint}</span> : null}
+		</div>
+	) : null;
 	if (items.length === 0) {
-		return <SkillListEmpty filtering={filtering} labels={labels} />;
+		return (
+			<>
+				{heading}
+				<SkillListEmpty filtering={filtering} labels={labels} />
+			</>
+		);
 	}
 	const visible = limit === undefined ? items : items.slice(0, limit);
 	return (
 		<div className="py-1">
-			{title ? (
-				<div className="flex items-baseline gap-2 px-4 pb-1 pt-1">
-					<span className="shrink-0 text-[10px] font-medium uppercase tracking-wider text-muted-foreground/50">
-						{title}
-					</span>
-					{note ? <span className="min-w-0 truncate text-[10.5px] text-muted-foreground/60">{note}</span> : null}
-				</div>
-			) : null}
+			{heading}
 			{visible.map((skill, index) => (
 				<SkillListItem
 					key={`${skill.type}-${skill.source}-${skill.name}`}
