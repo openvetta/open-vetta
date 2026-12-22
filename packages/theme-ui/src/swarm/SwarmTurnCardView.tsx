@@ -231,7 +231,7 @@ function TaskOwner({
 					{text.detail ? `${text.state} · ${text.detail}` : text.state}
 				</span>
 			) : null}
-			<span className="max-w-36 shrink-0 truncate" style={{ color: beeTextColor(color) }}>
+			<span className="max-w-36 shrink-0 truncate text-foreground">
 				{memberDisplayName(worker.name)}
 			</span>
 			<PixelBee kind="worker" color={color} state={active ? state : undefined} size={22} />
