@@ -98,6 +98,13 @@
       "firstHash": "6607bc7996c9cb9649964182081b8250949db5f8",
       "firstSubject": "fix(runtime-tools): release async gate slot on sync throw and NaN limit",
       "joined": "2026-12-20"
+    },
+    {
+      "no": 15,
+      "userId": 20238090,
+      "firstHash": "b56dedd5e5d00cf4e37fb08f8b30c585b4fcc455",
+      "firstSubject": "seo(docs-site): fix search/proxy 500s, harden origin, and enhance SEO/GEO",
+      "joined": "2026-12-21"
     }
   ]
 }

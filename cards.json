@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "generatedAt": "2026-12-20T07:38:17Z",
-  "head": "4cf1dd184feecbd4863d590dfb88dac440bb1ff7",
+  "generatedAt": "2026-12-22T05:49:58Z",
+  "head": "47e023a362c3ee427848408b21db26ac1eeb6029",
   "cards": [
     {
       "no": 1,
@@ -10,7 +10,7 @@
       "tier": "core",
       "joined": "2026-02-26",
       "since": "v0.5.48",
-      "commits": 4846,
+      "commits": 4849,
       "firstCommit": "init: based by pi mono",
       "firstHash": "eaf7e9340a161297f19869341da44c00e499dc02",
       "seal": "4db397c74c5d1ee5cc38fe6b7f61569b189986e60841db309e854aa8f951f46810812dbea7e3c08310d4dca70594dbbcd0dfb715900e87631621e2d937e9ac03"
@@ -170,6 +170,18 @@
       "firstCommit": "fix(runtime-tools): release async gate slot on sync throw and NaN limit",
       "firstHash": "6607bc7996c9cb9649964182081b8250949db5f8",
       "seal": "33a70a3ec05dcf5e47f15207da77c31d6108b4e5e0fac8633ac5d38237a29ea38af445061134fa4d9bc11284cfdfd1580b6d44fbc9dad6d6d81bf41847a60d04"
+    },
+    {
+      "no": 15,
+      "handle": "yu8500",
+      "userId": 20238090,
+      "tier": "contributor",
+      "joined": "2026-12-21",
+      "since": null,
+      "commits": 3,
+      "firstCommit": "seo(docs-site): fix search/proxy 500s, harden origin, and enhance SEO/GEO",
+      "firstHash": "b56dedd5e5d00cf4e37fb08f8b30c585b4fcc455",
+      "seal": "fc1b4a06b062b33ace48d354971ffa6dde5425b98ed7fdff350171a993a991c6b3a4f2c1d8198d0a30f920d248d415627ac789c4fe9c8ceef510976d22b78601"
     }
   ]
 }

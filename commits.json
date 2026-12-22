@@ -3,6 +3,21 @@
   "byNo": {
     "1": [
       {
+        "hash": "47e023a362c3ee427848408b21db26ac1eeb6029",
+        "date": "2026-12-22",
+        "subject": "Merge pull request #219 from openvetta/seo/docs-optimization"
+      },
+      {
+        "hash": "bf0d112f4b21e19db362f47bceae8c62f85bc8f1",
+        "date": "2026-12-22",
+        "subject": "test(docs-site): 补上搜索与畸形链接 500 的回归测试"
+      },
+      {
+        "hash": "27b0c0d195a716aad53a69d2db707716b13d1850",
+        "date": "2026-12-22",
+        "subject": "fix(docs-site): 避免 Markdown 文档的边缘缓存串语言"
+      },
+      {
         "hash": "4cf1dd184feecbd4863d590dfb88dac440bb1ff7",
         "date": "2026-12-20",
         "subject": "chore(release): 合并 dev 发布 v0.6.62"
@@ -486,21 +501,6 @@
         "hash": "ce1d12f6a319f13a6b8b9344b051c054b474aefc",
         "date": "2026-12-18",
         "subject": "feat(desktop): Agent 设置支持调整自动重试次数与无限重连"
-      },
-      {
-        "hash": "2003375c91b08d7c24956b10d3917bbb0869a76e",
-        "date": "2026-12-17",
-        "subject": "fix(desktop): 启动恢复不再卡在已删除会话的旧位置"
-      },
-      {
-        "hash": "7fe39fc623df752677cf0d7e13d9278901b28361",
-        "date": "2026-12-17",
-        "subject": "style(mobile): 优化模型选择器视觉为统一底色与去线留白列表"
-      },
-      {
-        "hash": "5ecc0da291cddfea3928366f7b77e818026ce155",
-        "date": "2026-12-17",
-        "subject": "fix(desktop): 新会话页分支选择器无相邻胶囊时不带底色"
       }
     ],
     "2": [
@@ -1507,6 +1507,23 @@
         "hash": "6607bc7996c9cb9649964182081b8250949db5f8",
         "date": "2026-12-20",
         "subject": "fix(runtime-tools): release async gate slot on sync throw and NaN limit"
+      }
+    ],
+    "15": [
+      {
+        "hash": "f54d9ec9ccbd3433cae6aec8bd1d71b7fbfc94e3",
+        "date": "2026-12-21",
+        "subject": "chore(docs-site): align Agent Harness wording"
+      },
+      {
+        "hash": "365b68d8bc0433051f4116a238dfef3f2b5d0961",
+        "date": "2026-12-21",
+        "subject": "chore(docs-site): remove vetta-ai mention from site description"
+      },
+      {
+        "hash": "b56dedd5e5d00cf4e37fb08f8b30c585b4fcc455",
+        "date": "2026-12-21",
+        "subject": "seo(docs-site): fix search/proxy 500s, harden origin, and enhance SEO/GEO"
       }
     ]
   }
