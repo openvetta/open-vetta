@@ -37,6 +37,9 @@ export function buildRootMetadata(origin = getSiteOrigin()): Metadata {
 		robots: {
 			index: true,
 			follow: true,
+			"max-image-preview": "large",
+			"max-snippet": -1,
+			"max-video-preview": -1,
 			googleBot: {
 				index: true,
 				follow: true,

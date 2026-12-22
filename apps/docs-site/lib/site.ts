@@ -4,9 +4,12 @@ export const DEFAULT_DOCS_SITE_URL = "https://docs.openvetta.com";
 
 export const site = {
 	name: "Vetta",
+	alternateNames: ["Open Vetta", "OpenVetta"],
 	title: "Vetta 文档",
 	description:
 		"Vetta 把模型、本地文件和本机工具放进同一个桌面 Agent 工作台。本站提供快速开始、实战示例，以及权限、批量、自动化、插件、主题与 SDK 指南。",
+	entityDefinition:
+		"Vetta (Open Vetta, openvetta.com) is an open-source desktop agent harness for individuals and enterprises.",
 	locale: localeConfig.zh.intlLocale,
 	openGraphLocale: localeConfig.zh.openGraphLocale,
 	marketingUrl: "https://www.openvetta.com",
@@ -121,9 +124,24 @@ export function getSectionLandingPath(section: string | undefined): string {
 	return sectionLandingPaths[section ?? ""] ?? `/${section ?? ""}/`;
 }
 
-export function getSiteOrigin(envUrl = process.env.DOCS_SITE_URL): string {
-	const raw = envUrl?.trim() || DEFAULT_DOCS_SITE_URL;
-	return raw.replace(/\/+$/, "");
+function isVercelPreviewHost(hostname: string): boolean {
+	const normalized = hostname.toLowerCase();
+	return normalized === "vercel.app" || normalized.endsWith(".vercel.app");
+}
+
+export function getSiteOrigin(envUrl = process.env.DOCS_SITE_URL ?? process.env.SITE_URL): string {
+	const raw = envUrl?.trim();
+	if (!raw) return DEFAULT_DOCS_SITE_URL;
+
+	try {
+		const parsed = new URL(raw);
+		if ((parsed.protocol !== "https:" && parsed.protocol !== "http:") || isVercelPreviewHost(parsed.hostname)) {
+			return DEFAULT_DOCS_SITE_URL;
+		}
+		return parsed.origin;
+	} catch {
+		return DEFAULT_DOCS_SITE_URL;
+	}
 }
 
 export function toCanonicalPath(path: string): string {
