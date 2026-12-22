@@ -268,6 +268,7 @@ hook.dispose();
 | `PreCompact` / `PostCompact` | manual / auto trigger | 通用结果 |
 | `SubagentStart` / `SubagentStop` | agentId、agentType、停止信息 | `SubagentStop` 可请求继续 Agent |
 | `Stop` | 最后回复与 Stop 状态 | 可返回 `continue-agent` 与续跑片段 |
+| `AssistantMessagePreCommit` | 回复正文、待执行的工具调用、已拒绝次数 | 只能返回 `continue` 或 `reject`，见[在回复显示之前检查](#在回复显示之前检查) |
 
 通用结果包括 `continue`、`block` 和 `stop`；`continue` 可附加 `additionalContexts` 或
 `feedbackMessage`。事件完整字段以 `PluginCodingAgentHookEvent` 类型为准。宿主内部的 transcript 路径
@@ -283,6 +284,37 @@ hook.dispose();
   - 旧宿主会忽略这个字段、照常放行，所以依赖它的插件必须把 `pluginApiVersion` 写成 `^2.18.0`。
 - Hook 不能扩大宿主工具权限，也不能绕过 execution mode / sandbox / confirmation。
 - handler 可使用受权限约束的 `host`；返回值会在 Main 进程首次进入 Hook 领域边界时做结构校验。
+
+### 在回复显示之前检查
+
+`AssistantMessagePreCommit`（Plugin API `^2.21.0`）在模型写完一条回复、但用户还没看到、历史也还没保存时触发。返回 `reject` 后，宿主在后台把这条回复和 `feedback` 交给模型重写；用户只会看到通过检查的那一条，被拒的回复和 `feedback` 不显示、不保存，也不参与压缩和导出。想让用户看到纠偏过程时，继续用 `Stop` 的 `continue-agent`。
+
+```ts
+ctx.agent.registerHook({
+  id: "answer-format",
+  eventName: "AssistantMessagePreCommit",
+  scope_use: ["conversation", "project"],
+  handler({ event }) {
+    // 只检查最终回答；还要调用工具的中间回复直接放行。
+    if (event.toolCalls.length > 0) return { action: "continue" };
+    if (event.assistantMessage.includes("## 结论")) return { action: "continue" };
+    return { action: "reject", feedback: "回答必须包含「## 结论」一节。", maxRetries: 2 };
+  },
+});
+```
+
+| 字段 | 缺省 | 说明 |
+| --- | --- | --- |
+| `feedback` | 必填 | 为什么不通过、要怎么改。只有模型能看到。 |
+| `maxRetries` | `3` | 这条回复最多重写几次，0 到 10 的整数。 |
+| `onExhausted` | `"deliver"` | 次数用完还不通过时：`"deliver"` 把最后一次的回复交给用户，`"fail"` 改为显示一条错误，回复内容不显示。 |
+
+- **注册后不再逐字显示。** 宿主要等检查通过才能放出内容，所以 `scope_use` 覆盖到的会话里，每条回复都会等写完再一次出现。只在真的需要静默打回时注册，不需要时用 `dispose()` 注销，下一个 Turn 起恢复逐字显示。
+- 一个 Turn 里的每条模型回复都会触发，包括要调用工具的中间回复。工具在检查通过后才执行，被拒回复里的工具不会执行。
+- 每次重写都是一次完整的计费请求，并且不计入设置里的「用量」。插件想留记录，用自己的 logger 记。
+- 多个插件同时拒绝时，`feedback` 合并后一起给模型，`maxRetries` 取最小值，任何一个写了 `"fail"` 就按 `"fail"` 处理。
+- handler 抛错、超时或返回非法结果时这条回复放行，不能把它当成唯一的安全防线。
+- 旧宿主不认识这个事件，注册会抛错，所以 `pluginApiVersion` 要写成 `^2.21.0`。
 
 ## 注册动态系统提示词 Provider
 

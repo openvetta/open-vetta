@@ -2,6 +2,10 @@
 
 All notable changes to `@vetta-org/plugin-sdk` are documented in this file.
 
+## [Unreleased]
+
+- `registerHook` 新增事件 `AssistantMessagePreCommit`，需要 Plugin API `^2.21.0`：模型写完一条回复、还没显示和保存时先交给插件检查，返回 `reject` 与 `feedback` 就在后台让模型重写。此前只能用 `Stop` 的 `continue-agent`，不合格的回复和打回原因都会显示给用户并留在历史里。`maxRetries`（缺省 3，最多 10）限制重写次数，`onExhausted` 决定用完后交出最后一次回复还是显示错误。注册后该会话场景内的回复不再逐字显示，要等检查通过。`Stop` 的行为不变。
+
 ## [0.3.27] — 2026-12-22
 
 - 文档：`@vetta-org/theme-ui/plugin-ui` 的 `MotionSelect` 选项可写 `group`，同组选项排在同一标题下，选项多时面板内滚动。此前来自多个来源的选项只能把来源拼进每一行文案。组件随宿主发布，旧宿主忽略 `group`、照常平铺；SDK 自身接口没有变化。

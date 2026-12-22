@@ -161,6 +161,7 @@ export type {
 	PluginAgentToolHandler,
 	PluginCodingAgentHookEvent,
 	PluginCodingAgentHookEventName,
+	PluginReplyRejection,
 	PluginCodingAgentHookEventOf,
 	PluginCodingAgentHookHandler,
 	PluginCodingAgentHookHandlerContext,

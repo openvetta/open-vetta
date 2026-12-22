@@ -45,7 +45,7 @@ describe("plugin-sdk public API", () => {
 	});
 
 	it("exports the canonical Coding Agent Hook event catalog and event-specific types", () => {
-		expect(PLUGIN_CODING_AGENT_HOOK_EVENT_NAMES).toHaveLength(12);
+		expect(PLUGIN_CODING_AGENT_HOOK_EVENT_NAMES).toHaveLength(13);
 		expect(PLUGIN_CODING_AGENT_HOOK_EVENT_NAMES).toContain("PermissionRequest");
 		expectTypeOf<PluginCodingAgentHookEventOf<"PreToolUse">["eventName"]>().toEqualTypeOf<"PreToolUse">();
 		expectTypeOf<
@@ -54,6 +54,10 @@ describe("plugin-sdk public API", () => {
 			action: "continue-agent";
 			continuationFragments: readonly string[];
 		}>();
+		expectTypeOf<PluginCodingAgentHookResult<"AssistantMessagePreCommit">["action"]>().toEqualTypeOf<
+			"continue" | "reject"
+		>();
+		expectTypeOf<Extract<PluginCodingAgentHookResult<"Stop">, { action: "reject" }>>().toBeNever();
 		const registration = {
 			id: "guard",
 			eventName: "PreToolUse",

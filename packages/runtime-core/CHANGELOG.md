@@ -4,6 +4,10 @@ All notable changes to `@vetta/runtime-core` are documented in this file.
 
 ## [Unreleased]
 
+### Added
+
+- `RuntimeCapabilityDefinition` 新增可选 `replyReviewer`：每次模型请求前决定是否检查回复，检查期间回复不产生任何事件，被拒的回复与反馈只进入同一次模型调用内的重试请求（ADR-0189）。未提供或不需要检查时保持逐段流式输出。
+
 ### Fixed
 
 - Turn 收尾时若终态事件已由别的写入者落盘（例如另一个应用实例恢复同一会话时把它判为中断），现在照常把这条已存的终态发给事件订阅者与观察者，宿主界面不再停在「进行中」且无法停止。

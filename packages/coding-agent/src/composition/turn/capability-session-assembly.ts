@@ -27,6 +27,7 @@ import type { AgentSessionConfiguration } from "../../agent-configuration/sessio
 import type { CodingAgentSessionExecutionRuntime } from "../../execution/session/runtime.js";
 import type { CodingAgentExtensionRunBridge } from "../../extensions/runtime/extension-run-bridge.js";
 import type { CodingAgentExtensionToolRuntime } from "../../extensions/runtime/extension-tool-runtime.js";
+import { CodingAgentReplyReviewHookReviewer } from "../../extensions/runtime/reply-review-hook-reviewer.js";
 import { CodingAgentStopHookContinuationSource } from "../../extensions/runtime/stop-hook-continuation-source.js";
 import type { CodemodeLevel, CodemodeSandboxAssets } from "../../features/codemode/index.js";
 import {
@@ -570,6 +571,7 @@ export async function createCodingAgentTurnCapabilitySessionAssembly(
 		conversationContextProjector: options.conversationContextProjector,
 		agentRunPreparer: options.extensionEvents,
 		continuationPolicy: continuationOrchestrator,
+		replyReviewer: new CodingAgentReplyReviewHookReviewer(options.hookRuntime),
 		modelCallFrameComposer,
 		inputRequestPreparer: promptAdapter,
 	};
