@@ -27,8 +27,11 @@ describe("site URL helpers", () => {
 		expect(toAbsoluteUrl("/getting-started/", origin)).toBe(`${origin}/getting-started/`);
 	});
 
-	it("prefers DOCS_SITE_URL without a trailing slash", () => {
+	it("prefers DOCS_SITE_URL without a trailing slash and ignores vercel.app hosts", () => {
 		expect(getSiteOrigin("https://docs.openvetta.com/")).toBe(DEFAULT_DOCS_SITE_URL);
+		expect(getSiteOrigin("https://vetta-docs.vercel.app")).toBe(DEFAULT_DOCS_SITE_URL);
+		expect(getSiteOrigin("https://vetta-docs-git-main.vercel.app/")).toBe(DEFAULT_DOCS_SITE_URL);
+		expect(getSiteOrigin("not-a-valid-url")).toBe(DEFAULT_DOCS_SITE_URL);
 	});
 });
 
@@ -38,6 +41,13 @@ describe("metadata", () => {
 		expect(root.title).toEqual({
 			default: site.title,
 			template: `%s | ${site.title}`,
+		});
+		expect(root.robots).toMatchObject({
+			index: true,
+			follow: true,
+			"max-image-preview": "large",
+			"max-snippet": -1,
+			"max-video-preview": -1,
 		});
 
 		const home = buildPageMetadata({
@@ -142,6 +152,9 @@ describe("structured data", () => {
 		const serialized = JSON.stringify(graph);
 		expect(serialized).not.toContain("http://schema.org");
 		expect(serialized).toContain(`${origin}/product/models/`);
+		expect(serialized).toContain("https://www.openvetta.com/#organization");
+		expect(serialized).toContain("https://www.openvetta.com/#software");
+		expect(serialized).toContain("Open Vetta");
 		expect(serialized).toContain(site.githubUrl);
 		expect(serialized).toContain("2026-08-01T00:00:00+08:00");
 
@@ -216,7 +229,22 @@ describe("sitemap and robots", () => {
 			disallow: ["/api/"],
 		});
 		expect(robots.rules[1]?.userAgent).toEqual(
-			expect.arrayContaining(["GPTBot", "OAI-SearchBot", "ClaudeBot", "PerplexityBot", "Google-Extended"]),
+			expect.arrayContaining([
+				"GPTBot",
+				"OAI-SearchBot",
+				"ChatGPT-User",
+				"ClaudeBot",
+				"Claude-SearchBot",
+				"Claude-User",
+				"PerplexityBot",
+				"Perplexity-User",
+				"Google-Extended",
+				"Applebot-Extended",
+				"CCBot",
+			]),
+		);
+		expect(robots.rules[2]?.userAgent).toEqual(
+			expect.arrayContaining(["Googlebot", "Bingbot", "DuckDuckBot", "BraveBot", "Applebot"]),
 		);
 	});
 });
