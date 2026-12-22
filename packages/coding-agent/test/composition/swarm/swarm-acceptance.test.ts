@@ -1,6 +1,7 @@
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Context } from "@vetta/ai";
+import { WorkingCopyService } from "@vetta/runtime-node/working-copy";
 import { afterEach, describe, expect, it } from "vitest";
 import {
 	CODING_AGENT_SWARM_END,
@@ -455,6 +456,51 @@ describe("swarm phase 2 acceptance", () => {
 			expect(await workspaceFile(harness, "alpha.txt")).toBe("alpha\n");
 		},
 	);
+
+	it("a worker whose idle copy was cleaned up gets it back when it works again", { timeout: 60_000 }, async () => {
+		let asked = false;
+		let landed = false;
+		const harness = await createSwarmHarness({
+			script: (call) => {
+				const { speaker, context } = call;
+				if (speaker.kind === "worker") {
+					if (!contextText(context).includes("Now write it.")) return { text: "DONE-looking" };
+					if (!called(context, "write")) return calling(write("write-alpha", "alpha.txt", "alpha\n"));
+					return { text: "DONE-writing" };
+				}
+				return coordinator(["alpha"], (seen) => {
+					if (!asked && seen.includes("Carry on.")) {
+						asked = true;
+						return calling({
+							id: "ask",
+							name: "board_post",
+							arguments: { to: ["alpha"], intent: "question", text: "Now write it." },
+						});
+					}
+					if (landed || !seen.includes("DONE-writing")) return undefined;
+					landed = true;
+					return land("alpha");
+				})(call);
+			},
+		});
+		harnesses.push(harness);
+		await harness.session.prompt("One worker, please.");
+		await harness.until(() => member(harness, "alpha")?.state.kind === "idle", "@alpha to finish looking");
+		await harness.until(() => !harness.session.readState().isStreaming, "the coordinator to settle");
+		await harness.reopen();
+		const copies = new WorkingCopyService({ root: join(harness.root, "copies"), resolveGit: async () => "git" });
+		// Idle for no time at all counts, so everything without unlanded work goes.
+		expect(await copies.prune(0)).toHaveLength(1);
+
+		await harness.session.prompt("Carry on.");
+
+		await harness.until(
+			() => Boolean(harness.latestView()?.landings.some((landing) => landing.kind === "landed")),
+			"@alpha to land",
+			30_000,
+		);
+		expect(await workspaceFile(harness, "alpha.txt")).toBe("alpha\n");
+	});
 
 	it(
 		"ending with unlanded changes asks the user, then lands and discards as chosen",

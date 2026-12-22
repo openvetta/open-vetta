@@ -273,6 +273,11 @@ export class SwarmCrew {
 		const member = name ? this.state().members.get(name) : undefined;
 		if (!name || !member) throw new Error(`No swarm worker runs as ${taskName}`);
 		const workspace = workspaceOf(member, this.options.coordinatorCwd);
+		// The host removes a long idle copy with nothing to land; opening it again puts it back in place.
+		if (operation === "resume" && member.workingCopy?.kind === "copy") {
+			const { coordinatorCwd, host } = this.options;
+			await host?.workingCopies.open({ workerId: member.workingCopy.id, coordinatorCwd });
+		}
 		const model = member.model ? findSwarmWorkerModel(this.options.readModels(), member.model) : undefined;
 		const parent: CodingAgentChildSessionParent = model
 			? { ...this.options.parent, readModel: () => model }

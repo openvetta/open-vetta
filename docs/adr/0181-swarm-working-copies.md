@@ -50,7 +50,7 @@ Vetta Swarm（`docs/swarm/core-model.md`「工作区隔离」）让多个会写�
 
 - git：副本当前状态提交成 `refs/vetta/swarm/<id>/discarded`（父提交是副本的 HEAD），再 `worktree remove --force --force`。恢复时在原路径重新 `worktree add`，`read-tree -u --reset` 到快照，`reset -q`，改动回到未提交状态。
 - 克隆：副本目录改名为 `<存放目录>/discarded`，恢复时改回来。
-- 恢复出来的副本保留原来的基准，可以照常落地。`forget` 删除副本、快照、引用和落地记录，供按时清理使用。
+- 恢复出来的副本保留原来的基准，可以照常落地。`forget` 删除副本、快照、引用和落地记录。`prune` 对闲置够久、已丢弃或没有未落地改动的副本逐个 `forget`，供宿主按时清理。
 
 ### 写入声明
 

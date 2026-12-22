@@ -183,6 +183,7 @@ export class CodingAgentSwarmRuntime implements RuntimeDocumentParticipant {
 		this.landings = new SwarmLandings({
 			kernel,
 			...(options.host ? { host: options.host } : {}),
+			coordinatorCwd: options.coordinatorCwd,
 			createId: options.createId,
 		});
 		this.tools = createSwarmCoordinatorToolRegistrations({

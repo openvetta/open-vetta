@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
-import { mkdir, mkdtemp, readFile, realpath, rename, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, realpath, rename, rm, stat, utimes, writeFile } from "node:fs/promises";
 import { basename, isAbsolute, join, relative } from "node:path";
 import {
 	type CopyBackend,
@@ -104,20 +104,9 @@ export class WorkingCopyService implements WorkingCopyPort {
 
 	measure(id: string): Promise<CopyMeasure> {
 		return this.serial(async () => {
-			const state = await this.openState(id);
-			const backend = await this.backend(state);
-			const copy = await backend.freezeCopy();
-			try {
-				const hash = createHash("sha1");
-				const files = (await backend.changed(state.base, copy)).sort();
-				for (const path of files) {
-					const version = await backend.read(copy, path);
-					hash.update(`${path}\0${version ? `${version.executable ? "x" : "-"}${contentId(version)}` : "-"}\0`);
-				}
-				return { hash: hash.digest("hex"), files: files.length };
-			} finally {
-				await backend.release(copy);
-			}
+			const measure = await this.measureNow(await this.openState(id));
+			await this.touch(id);
+			return measure;
 		});
 	}
 
@@ -142,11 +131,59 @@ export class WorkingCopyService implements WorkingCopyPort {
 	}
 
 	forget(id: string): Promise<void> {
-		return this.serial(async () => {
-			const state = await this.load(id);
-			if (state) await (await this.backend(state)).remove();
-			await rm(this.storage(id), { recursive: true, force: true });
-		});
+		return this.serial(() => this.forgetNow(id));
+	}
+
+	async prune(idleMs: number): Promise<readonly string[]> {
+		const ids = await readdir(this.options.root).catch((): string[] => []);
+		const forgotten: string[] = [];
+		// One queue entry per copy, so a landing never waits for the whole sweep.
+		for (const id of ids.filter((name) => SAFE_ID.test(name))) {
+			const gone = await this.serial(() => this.pruneNow(id, idleMs)).catch(() => false);
+			if (gone) forgotten.push(id);
+		}
+		return forgotten;
+	}
+
+	private async pruneNow(id: string, idleMs: number): Promise<boolean> {
+		const used = await stat(this.stateFile(id));
+		if (Date.now() - used.mtimeMs < idleMs) return false;
+		const state = await this.load(id);
+		if (!state || (state.status === "open" && (await this.measureNow(state)).files > 0)) return false;
+		await this.forgetNow(id);
+		return true;
+	}
+
+	private async forgetNow(id: string): Promise<void> {
+		const state = await this.load(id);
+		if (state) await (await this.backend(state)).remove();
+		await rm(this.storage(id), { recursive: true, force: true });
+	}
+
+	private async measureNow(state: CopyState): Promise<CopyMeasure> {
+		const backend = await this.backend(state);
+		const copy = await backend.freezeCopy();
+		try {
+			const hash = createHash("sha1");
+			const files = (await backend.changed(state.base, copy)).sort();
+			for (const path of files) {
+				const version = await backend.read(copy, path);
+				hash.update(`${path}\0${version ? `${version.executable ? "x" : "-"}${contentId(version)}` : "-"}\0`);
+			}
+			return { hash: hash.digest("hex"), files: files.length };
+		} finally {
+			await backend.release(copy);
+		}
+	}
+
+	private stateFile(id: string): string {
+		return join(this.storage(id), "state.json");
+	}
+
+	/** The state file's modification time is when the copy was last used. */
+	private async touch(id: string): Promise<void> {
+		const now = new Date();
+		await utimes(this.stateFile(id), now, now);
 	}
 
 	private serial<T>(work: () => Promise<T>): Promise<T> {
@@ -157,7 +194,10 @@ export class WorkingCopyService implements WorkingCopyPort {
 
 	private async openNow(id: string, dir: string): Promise<OpenResult> {
 		const existing = await this.load(id);
-		if (existing) return { kind: "copy", copy: toWorkingCopy(existing) };
+		if (existing) {
+			await this.touch(id);
+			return { kind: "copy", copy: toWorkingCopy(existing) };
+		}
 		const executable = await this.options.resolveGit();
 		if (!executable) return { kind: "use-claims", reason: "git-unavailable" };
 		const git = new Git(executable);
@@ -403,12 +443,12 @@ export class WorkingCopyService implements WorkingCopyPort {
 	}
 
 	private async load(id: string): Promise<CopyState | undefined> {
-		const raw = await readIfExists(join(this.storage(id), "state.json"));
+		const raw = await readIfExists(this.stateFile(id));
 		return raw ? (JSON.parse(raw.toString("utf8")) as CopyState) : undefined;
 	}
 
 	private async save(state: CopyState): Promise<void> {
-		await writeJson(join(this.storage(state.id), "state.json"), state);
+		await writeJson(this.stateFile(state.id), state);
 	}
 
 	private async loadLanding(id: string, landingId: string): Promise<LandingRecord | undefined> {

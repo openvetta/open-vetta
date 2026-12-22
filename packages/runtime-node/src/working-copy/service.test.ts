@@ -1,6 +1,6 @@
 import { execFile, execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
-import { mkdir, mkdtemp, readdir, readFile, realpath, rm, stat, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, realpath, rm, stat, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { promisify } from "node:util";
@@ -24,6 +24,8 @@ function git(cwd: string, ...args: string[]): string {
 interface Fixture {
 	readonly kind: "git-worktree" | "clone";
 	/** The coordinator's directory, holding a.txt, sub/c.txt, img.bin and gone.txt. */
+	/** Where the service keeps its copies. */
+	readonly root: string;
 	readonly dir: string;
 	readonly service: WorkingCopyService;
 }
@@ -57,7 +59,8 @@ const fixtures: Record<Fixture["kind"], () => Promise<Fixture>> = {
 		git(dir, "add", "-A");
 		git(dir, "commit", "-q", "-m", "seed");
 		coordinatorDirs.push(dir);
-		return { kind: "git-worktree", dir, service: service(await tempDir("root")) };
+		const root = await tempDir("root");
+		return { kind: "git-worktree", root, dir, service: service(root) };
 	},
 	async clone() {
 		const dir = await tempDir("plain");
@@ -66,6 +69,7 @@ const fixtures: Record<Fixture["kind"], () => Promise<Fixture>> = {
 		const root = await tempDir("root");
 		return {
 			kind: "clone",
+			root,
 			dir,
 			service: service(root, process.platform === "darwin" ? undefined : plainCopy),
 		};
@@ -326,6 +330,49 @@ describe.each(["git-worktree", "clone"] as const)("working copies (%s)", (kind) 
 			expect(git(dir, "for-each-ref", "refs/vetta/")).toBe("");
 			expect(git(dir, "worktree", "list").trim().split("\n")).toHaveLength(1);
 		}
+	});
+});
+
+describe.each(["git-worktree", "clone"] as const)("cleaning up working copies (%s)", (kind) => {
+	const DAY = 24 * 60 * 60 * 1000;
+	const unusedFor = async (root: string, id: string, ms: number) => {
+		const at = new Date(Date.now() - ms);
+		await utimes(join(root, id, "state.json"), at, at);
+	};
+
+	it("forgets idle copies without work, keeps the rest, and can open a forgotten one again", async () => {
+		const { root, dir, service } = await fixtures[kind]();
+		const [clean, changed, landed, discarded, recent] = await Promise.all(
+			["clean", "changed", "landed", "discarded", "recent"].map(async (id) =>
+				copyOf(await service.open({ id, dir })),
+			),
+		);
+		if (!clean || !changed || !landed || !discarded || !recent) throw new Error("Expected five copies");
+		await edit(join(changed.path, "a.txt"), "not landed\n");
+		await edit(join(landed.path, "sub", "c.txt"), "landed\n");
+		await service.land("landed");
+		await edit(join(discarded.path, "a.txt"), "thrown away\n");
+		await service.discard("discarded");
+		for (const id of ["clean", "changed", "landed", "discarded"]) await unusedFor(root, id, 15 * DAY);
+
+		expect([...(await service.prune(14 * DAY))].sort()).toEqual(["clean", "discarded", "landed"]);
+
+		expect(existsSync(clean.path)).toBe(false);
+		expect(await text(join(changed.path, "a.txt"))).toBe("not landed\n");
+		expect(existsSync(recent.path)).toBe(true);
+		expect(await text(join(dir, "sub", "c.txt"))).toBe("landed\n");
+		expect(copyOf(await service.open({ id: "clean", dir })).cwd).toBe(clean.cwd);
+	});
+
+	it("counts opening and measuring as use", async () => {
+		const { root, dir, service } = await fixtures[kind]();
+		await service.open({ id: "w1", dir });
+		await unusedFor(root, "w1", 15 * DAY);
+		await service.measure("w1");
+		expect(await service.prune(14 * DAY)).toEqual([]);
+		await unusedFor(root, "w1", 15 * DAY);
+		await service.open({ id: "w1", dir });
+		expect(await service.prune(14 * DAY)).toEqual([]);
 	});
 });
 

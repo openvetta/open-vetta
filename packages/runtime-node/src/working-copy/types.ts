@@ -93,6 +93,12 @@ export interface WorkingCopyPort {
 	restore(id: string): Promise<WorkingCopy>;
 	/** Delete the copy, its snapshot and its landing records for good. */
 	forget(id: string): Promise<void>;
+	/**
+	 * Forget every copy unused for `idleMs` that holds no work: discarded, or with nothing waiting to
+	 * land. One that has changes, or cannot be measured, stays. `open` under a forgotten id makes the
+	 * same copy again at the same path. Returns the forgotten ids.
+	 */
+	prune(idleMs: number): Promise<readonly string[]>;
 }
 
 /** What a copy would land: a hash of those changes and how many files they touch. */

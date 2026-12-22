@@ -29,6 +29,7 @@ export class SwarmLandings {
 		private readonly options: {
 			readonly kernel: SwarmKernelAccess;
 			readonly host?: CodingAgentSwarmHostPort;
+			readonly coordinatorCwd: string;
 			readonly createId: () => string;
 		},
 	) {}
@@ -40,6 +41,8 @@ export class SwarmLandings {
 			const prepared = prepareLanding(kernel.state(), { requestedBy: "coordinator", member: name });
 			if (!prepared.ok) throw new Error(describeError(prepared.error));
 			const copies = this.requireHost().workingCopies;
+			// The host may have removed a long idle copy with nothing to land; this puts it back.
+			await copies.open({ workerId: prepared.copyId, coordinatorCwd: this.options.coordinatorCwd });
 			// Someone other than the owner (a verifier) may have changed the copy since its last turn.
 			const before = await copies.measure(prepared.copyId);
 			await kernel.apply(recordCopyContent(kernel.state(), { member: name, content: before }, kernel.ctx()));
