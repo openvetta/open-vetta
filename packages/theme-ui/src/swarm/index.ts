@@ -30,8 +30,8 @@ export type {
 	SwarmSpendLimitStageViewProps,
 } from "./SwarmStageViews";
 export { SwarmEndStageView, SwarmRestartStageView, SwarmSpendLimitStageView } from "./SwarmStageViews";
-export type { SwarmTimelineCardViewProps } from "./SwarmTimelineCardView";
-export { SWARM_CARD_MAX_BEES, SwarmTimelineCardView, swarmCardSummary } from "./SwarmTimelineCardView";
+export type { SwarmTurnCardViewProps } from "./SwarmTurnCardView";
+export { SWARM_CARD_MAX_BEES, SwarmTurnCardView, swarmCardSummary } from "./SwarmTurnCardView";
 export type { SwarmWorkerReplyCardLabels, SwarmWorkerReplyCardViewProps } from "./SwarmWorkerReplyCardView";
 export { SwarmWorkerReplyCardView } from "./SwarmWorkerReplyCardView";
 export type {

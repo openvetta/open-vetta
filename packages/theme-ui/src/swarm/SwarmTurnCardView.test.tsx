@@ -4,7 +4,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SwarmPanelView } from "./SwarmPanelView";
-import { SwarmTimelineCardView } from "./SwarmTimelineCardView";
+import { SwarmTurnCardView } from "./SwarmTurnCardView";
 import { SwarmWorkerReplyCardView } from "./SwarmWorkerReplyCardView";
 import { TEST_SWARM_LABELS as labels, endedSwarm, prototypeSwarm, worker } from "./swarm-fixtures.test-support";
 
@@ -32,14 +32,16 @@ afterEach(() => {
 	vi.unstubAllGlobals();
 });
 
-describe("SwarmTimelineCardView", () => {
-	it("shows bees in roster order and a summary of what needs attention", () => {
+describe("SwarmTurnCardView", () => {
+	it("shows the goal, task progress, bees in roster order and what needs attention", () => {
 		let opened = 0;
 		act(() =>
-			root.render(<SwarmTimelineCardView model={prototypeSwarm()} labels={labels} onOpen={() => opened++} />),
+			root.render(<SwarmTurnCardView model={prototypeSwarm()} labels={labels} onOpen={() => opened++} />),
 		);
+		expect(host.querySelector("[data-card-goal]")?.textContent).toBe("Move the avatar field to the new API");
+		expect(host.querySelector("[data-card-progress]")?.textContent).toBe("1 of 3 done");
 		const names = [...host.querySelectorAll("[role=img]")].map((bee) => bee.getAttribute("aria-label")?.split(",")[0]);
-		expect(names).toEqual(["@frontend", "@docs", "@api", "@migrate", "@verifier", "@parser", "@scout"]);
+		expect(names).toEqual(["@frontend", "@docs", "@api", "@migrate", "@verifier", "@parser"]);
 		expect(host.querySelector("[data-card-summary]")?.textContent).toBe("3 busy · 1 blocked · 1 not landed · $1.27");
 		act(() => host.querySelector("button")!.click());
 		expect(opened).toBe(1);
@@ -47,23 +49,23 @@ describe("SwarmTimelineCardView", () => {
 
 	it("reads as an ended swarm with its final spend, and still opens the panel", () => {
 		let opened = 0;
-		act(() => root.render(<SwarmTimelineCardView model={endedSwarm()} labels={labels} onOpen={() => opened++} />));
+		act(() => root.render(<SwarmTurnCardView model={endedSwarm()} labels={labels} onOpen={() => opened++} />));
 		expect(host.querySelector("[data-card-summary]")?.textContent).toBe("Ended · 7 workers · $1.27");
 		act(() => host.querySelector("button")!.click());
 		expect(opened).toBe(1);
 	});
 
-	it("shows at most eight bees and counts the rest", () => {
+	it("shows at most six bees and counts the rest", () => {
 		const workers = Array.from({ length: 11 }, (_, i) => worker(`w${i}`, i, { kind: "working" }));
-		act(() => root.render(<SwarmTimelineCardView model={prototypeSwarm({ workers })} labels={labels} onOpen={vi.fn()} />));
-		expect(host.querySelectorAll(".pixel-bee")).toHaveLength(8);
-		expect(host.querySelector("[data-more]")?.textContent).toBe("+3");
+		act(() => root.render(<SwarmTurnCardView model={prototypeSwarm({ workers })} labels={labels} onOpen={vi.fn()} />));
+		expect(host.querySelectorAll(".pixel-bee")).toHaveLength(6);
+		expect(host.querySelector("[data-more]")?.textContent).toBe("+5");
 	});
 
 	it("says the swarm is paused and notes spend it cannot see", () => {
 		act(() =>
 			root.render(
-				<SwarmTimelineCardView
+				<SwarmTurnCardView
 					model={prototypeSwarm({ paused: true, excludesExternalCost: true })}
 					labels={labels}
 					onOpen={vi.fn()}

@@ -1,14 +1,4 @@
-import type { ToolCallBlock } from "@shared/store/atoms";
-import type { CodingAgentSwarmView } from "@vetta/coding-agent/session-extensions";
 import type { Post } from "@vetta/runtime-swarm";
-
-/** The coordinator's tool that spawns workers; its first call opens the swarm. */
-export const SWARM_SPAWN_TOOL = "swarm_spawn";
-
-/** The swarm takes one card in the timeline, under the call that spawned its first worker. */
-export function isSwarmCardAnchor(block: Pick<ToolCallBlock, "toolCallId">, view: CodingAgentSwarmView): boolean {
-	return view.originToolCallId !== null && block.toolCallId === view.originToolCallId;
-}
 
 /** The brief the coordinator gave a worker: its first post on the board addressed to it. */
 export function swarmWorkerBrief(posts: readonly Post[], worker: string): string | null {

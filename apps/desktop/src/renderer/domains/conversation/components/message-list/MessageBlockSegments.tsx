@@ -6,11 +6,9 @@ import { CompactionBlockView } from "../blocks/CompactionBlock";
 import { ErrorBlockView } from "../blocks/ErrorBlock";
 import { TextBlockView } from "../blocks/TextBlock";
 import { ThinkingBlockView } from "../blocks/ThinkingBlock";
-import { SWARM_SPAWN_TOOL } from "@domains/swarm/swarm-timeline";
 import { ToolCallBlockView } from "../blocks/ToolCallBlock";
 import type { BlockSegment } from "./messageBlockModel";
 import { ContentRenderer } from "./ContentRendering";
-import { ToolCallPresentation } from "./ToolCallPresentation";
 import type { GroupBlock } from "./progressGroupModel";
 
 export {
@@ -153,12 +151,7 @@ export const SegmentRenderer = memo(function SegmentRenderer({
 					);
 				break;
 			case "tool_call":
-				content =
-					segment.block.toolName === SWARM_SPAWN_TOOL ? (
-						<ToolCallPresentation block={segment.block} exportMode={exportMode} />
-					) : (
-						<ToolCallBlockView block={segment.block} exportMode={exportMode} />
-					);
+				content = <ToolCallBlockView block={segment.block} exportMode={exportMode} />;
 				break;
 			case "error":
 				content = <ErrorBlockView block={segment.block} exportMode={exportMode} />;

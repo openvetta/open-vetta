@@ -63,6 +63,8 @@ export interface SwarmLabels {
 	readonly cardBusy: (count: number) => string;
 	readonly cardBlocked: (count: number) => string;
 	readonly cardUnlanded: (count: number) => string;
+	/** Heads the card of a swarm recorded before goals were kept. */
+	readonly cardTitle: string;
 	readonly cardMore: (count: number) => string;
 	readonly excludesExternalCost: string;
 	readonly openPanel: string;

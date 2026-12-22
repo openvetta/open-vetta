@@ -1,4 +1,3 @@
-import { SWARM_SPAWN_TOOL } from "@domains/swarm/swarm-timeline";
 import { CODEMODE_TOOL } from "@shared/conversation/codemode-details";
 import type { ThinkingBlock, ToolCallBlock } from "@shared/store/atoms";
 import { languageAtom, pluginAgentToolLabelsAtom, pluginI18nByIdAtom } from "@shared/store/atoms";
@@ -15,7 +14,6 @@ import { ConciseThinkingBlockView } from "../blocks/ThinkingBlock";
 import { EmbeddedToolCallBlockView, ToolCallBlockView } from "../blocks/ToolCallBlock";
 import { toolLabel } from "../blocks/tool-views/shared/parse-tool";
 import { useExpansion } from "./expansionStore";
-import { ToolCallPresentation } from "./ToolCallPresentation";
 import type { GroupBlock, ProgressGroupSegment, WorkSegment } from "./progressGroupModel";
 import { isProgressGroupDone } from "./progressGroupModel";
 import { compactWorkActivityText, selectWorkGroupActivity } from "./workActivityModel";
@@ -261,12 +259,7 @@ export const WorkSegmentRenderer = memo(function WorkSegmentRenderer({
 					);
 				break;
 			case "tool_call":
-				content =
-					segment.block.toolName === SWARM_SPAWN_TOOL ? (
-						<ToolCallPresentation block={segment.block} exportMode={exportMode} aliased />
-					) : (
-						<ToolCallBlockView block={segment.block} exportMode={exportMode} aliased />
-					);
+				content = <ToolCallBlockView block={segment.block} exportMode={exportMode} aliased />;
 				break;
 			case "error":
 				content = <ErrorBlockView block={segment.block} exportMode={exportMode} />;

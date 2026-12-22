@@ -1,7 +1,7 @@
 import SwiftUI
 import VettaKit
 
-/// The session's swarm above the composer (docs/swarm/ui.md「时间线上的蜂群卡片」, phone version):
+/// The session's swarm above the composer (docs/swarm/ui.md「对话末尾的蜂群卡片」, phone version):
 /// a row of bees and one summary line, a stop while it runs, and word of any decision that waits on
 /// the desktop. Tapping it lists the members. Draws nothing while the session runs no swarm.
 struct SwarmCard: View {

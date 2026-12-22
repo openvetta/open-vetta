@@ -7,6 +7,7 @@ import { PluginTurnCardHost } from "../../plugins/components/PluginTurnCardHost"
 import { classifyChatError } from "../services/classifyChatError";
 import { StreamingIndicator } from "../components/message-list/AssistantMessage";
 import { SwarmReplyCards } from "@domains/swarm/components/SwarmReplyCards";
+import { SwarmTurnCard } from "@domains/swarm/components/SwarmTurnCard";
 
 export const MessageListFooter = memo(function MessageListFooter({
 	isCompacting,
@@ -82,6 +83,7 @@ export const MessageListFooter = memo(function MessageListFooter({
 				</MessageListFooterPrimitive.Waiting>
 			) : null}
 			{sessionId ? <SwarmReplyCards /> : null}
+			{sessionId ? <SwarmTurnCard sessionId={sessionId} /> : null}
 			<PluginTurnCardHost />
 		</MessageListFooterPrimitive.Root>
 	);

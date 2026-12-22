@@ -168,18 +168,13 @@ describe("codemode 调用归入工具组", () => {
 		expect(fold?.answerBlocks).not.toContain(codemode);
 	});
 
-	it("keeps the call that opened a swarm out of tool groups, so the swarm card under it stays visible", () => {
-		const read = tool("read");
-		const spawn = tool("swarm_spawn", { workers: [] });
-		const grep = tool("grep");
-		const blocks: ContentBlock[] = [read, spawn, grep, text("派好了")];
+	it("groups swarm calls with the tools around them: the swarm shows as a turn card, not under a call", () => {
+		const blocks: ContentBlock[] = [tool("read"), tool("swarm_spawn", { workers: [] }), tool("grep"), text("派好了")];
 
 		const segments = groupBlocks(blocks, new Set(), standaloneToolCallIdsOf(blocks));
 
 		expect(segments).toEqual([
-			{ type: "single", block: read },
-			{ type: "single", block: spawn },
-			{ type: "single", block: grep },
+			{ type: "tool_group", blocks: blocks.slice(0, 3) },
 			{ type: "single", block: blocks[3] },
 		]);
 	});
