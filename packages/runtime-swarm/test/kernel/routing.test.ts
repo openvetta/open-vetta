@@ -297,15 +297,19 @@ describe("invariant 5: a question back to whoever triggered the current work goe
 		expect(post.wake).toEqual(["ui"]);
 	});
 
-	it("downgrades a question back to a member whose reply is being integrated", () => {
+	it("lets a worker follow up on a colleague's reply, up to three questions for one piece of work", () => {
 		const h = new Harness();
 		h.startSwarm(readonlyWorker("api"), readonlyWorker("db"));
 		h.end("db");
-		h.post("api", ["db"], "question");
-		h.end("api");
-		h.begin("db");
-		h.end("db", "answer");
-		h.begin("api");
+		for (const text of ["which table?", "and its index?", "is it unique?"]) {
+			const asked = h.post("api", ["db"], "question", text);
+			expect(asked.deliveries).toEqual([{ recipient: "db", intent: "question" }]);
+			expect(asked.wake).toEqual(["db"]);
+			h.end("api");
+			h.begin("db");
+			h.end("db", `answer to ${text}`);
+			h.begin("api");
+		}
 		const echo = h.post("api", ["db"], "question", "thanks, anything else?");
 		expect(echo.deliveries).toEqual([{ recipient: "db", intent: "inform" }]);
 		expect(echo.wake).toEqual([]);

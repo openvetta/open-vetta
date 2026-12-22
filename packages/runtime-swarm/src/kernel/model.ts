@@ -37,6 +37,8 @@ export const COORDINATOR_CLIP_CHARS = 4096;
 export const LONG_COMMAND_REMINDER_MS = 30 * 60 * 1000;
 /** How much of a user's direct message the coordinator's notice quotes. */
 export const DIRECTIVE_EXCERPT_CHARS = 80;
+/** Questions a worker may ask one member for the same piece of work before more go out as inform. */
+export const MAX_QUESTIONS_PER_WORK = 3;
 export const BOARD_READ_DEFAULT_LIMIT = 20;
 export const BOARD_READ_MAX_LIMIT = 100;
 

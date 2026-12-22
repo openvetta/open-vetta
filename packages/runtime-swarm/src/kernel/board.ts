@@ -1,6 +1,6 @@
 import { type DeliveryIntent, deliveryIntentFor, type WorkInProgress } from "../delivery-intent.js";
-import type { Post, SwarmContext, SwarmState, WorkId } from "./model.js";
-import { DIRECTIVE_EXCERPT_CHARS } from "./model.js";
+import type { Post, SwarmContext, SwarmState, Work, WorkId } from "./model.js";
+import { DIRECTIVE_EXCERPT_CHARS, MAX_QUESTIONS_PER_WORK } from "./model.js";
 import type { MemberName, Participant, Recipient } from "./names.js";
 import { parseRecipient } from "./names.js";
 import { liveMembers, worksOf } from "./queries.js";
@@ -38,8 +38,8 @@ export type PostResult = SwarmResult<
  * recipient and wakes those on standby; an `inform` waits for their next turn. A
  * `question` back to whoever triggered the author's current work goes out as
  * `inform` (ADR-0141), and the author's current work stays open until the work it
- * asked for closes. The coordinator may still question a worker whose reply it is
- * integrating: that is how it sends the worker back for another round.
+ * asked for closes. Following up on a reply is not an echo: the coordinator may always
+ * question the worker again, a worker up to `MAX_QUESTIONS_PER_WORK` times per piece of work.
  */
 export function routePost(state: SwarmState, input: PostInput, ctx: SwarmContext): PostResult {
 	const swarm = state.swarm;
@@ -106,14 +106,28 @@ function currentWork(
 ): { readonly inProgress: readonly WorkInProgress[]; readonly ids: readonly WorkId[] } {
 	const activity = author === "coordinator" ? state.swarm?.coordinator : state.members.get(author)?.activity;
 	if (activity?.kind !== "working") return { inProgress: [], ids: [] };
-	// Nobody else can hand out rework, and a worker cannot question the coordinator back while it does
-	// that work, so the coordinator's follow-up starts one round instead of an echo.
-	const integratingRepliesFrom = author === "coordinator" ? [] : activity.integrating;
 	const works = worksOf(state, author, "active");
+	// Whoever answers cannot question the asker back, so only the asker can keep an exchange going. The
+	// coordinator hands out rework that way; two workers get a few rounds, then their questions stop waking.
+	const integratingRepliesFrom =
+		author === "coordinator"
+			? []
+			: activity.integrating.filter((member) => !mayFollowUp(state, author, member, works));
 	const inProgress: WorkInProgress[] = works.length
 		? works.map((work) => ({ askedBy: work.asker === "user" ? undefined : work.asker, integratingRepliesFrom }))
 		: [{ integratingRepliesFrom }];
 	return { inProgress, ids: works.map((work) => work.id) };
+}
+
+/** The author still has open work it is asking for, and has not asked `member` too often on its behalf. */
+function mayFollowUp(state: SwarmState, author: Participant, member: Participant, works: readonly Work[]): boolean {
+	if (works.length === 0) return false;
+	let asked = 0;
+	for (const other of state.works.values()) {
+		if (other.asker !== author || other.assignee !== member) continue;
+		if (works.some((work) => other.parents.includes(work.id))) asked += 1;
+	}
+	return asked < MAX_QUESTIONS_PER_WORK;
 }
 
 export type DirectMessageError =
