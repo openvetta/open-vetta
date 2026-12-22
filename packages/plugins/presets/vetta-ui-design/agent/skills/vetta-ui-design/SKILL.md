@@ -432,6 +432,22 @@ Then, for a multi-screen product, write in two passes:
 
 Single screens, posters and slides skip the skeleton pass.
 
+**Sharing the work with other agents** (subagents or a team): worth it from about
+four screens. One frame is one file, so split by whole frames.
+
+- Work in this project's directory, not in a private copy or worktree. The
+  canvas watches this directory, so frames in a copy stay invisible until they
+  are merged back, and the `vetd_*` tools may refuse paths outside the project.
+- One agent goes first and alone: the look question, the direction, `theme.css`,
+  fonts and packages, pictures, `_layout.tsx`, `components/`, and one finished
+  frame as the reference. Agents you send usually cannot ask the user anything.
+- Then each agent writes only its own `frames/*.tsx`. The shared files keep a
+  single owner; an agent that needs a new component asks for it.
+- Tell each agent to use this skill, which design and frames are its own, and to
+  screenshot only those (`frames: [...]`).
+- When all are done, one agent captures the whole set, evens out differences,
+  checks the links between screens, and makes the closing `vetd_notes` call.
+
 **Going back**: every design keeps its own version history — one version per turn
 that changed it, saved automatically. So "undo that" or "restore the previous
 version" is `vetd_history` then `vetd_restore`, NOT you editing files until they
