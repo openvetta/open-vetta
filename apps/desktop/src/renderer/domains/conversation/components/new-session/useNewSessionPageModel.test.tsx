@@ -217,7 +217,7 @@ describe("useNewSessionPageModel 进入欢迎页时的会话状态重置", () =>
 			configurable: true,
 			value: {
 				batchTasks: { resumeTaskWithText: vi.fn() },
-				config: { get: vi.fn() },
+				config: { get: vi.fn(async () => ({})) },
 				dialog: { persistImages: vi.fn() },
 				session: withSessionAttach(sessionApi),
 				window: { isAlwaysOnTop: async () => false, toggleAlwaysOnTop: async () => false },
@@ -309,7 +309,7 @@ describe("useNewSessionPageModel 进入欢迎页时的会话状态重置", () =>
 			configurable: true,
 			value: {
 				batchTasks: { resumeTaskWithText: vi.fn() },
-				config: { get: vi.fn() },
+				config: { get: vi.fn(async () => ({})) },
 				dialog: { persistImages: vi.fn() },
 				session: withSessionAttach(sessionApi),
 				window: { isAlwaysOnTop: async () => false, toggleAlwaysOnTop: async () => false },
@@ -387,7 +387,7 @@ describe("useNewSessionPageModel 进入欢迎页时的会话状态重置", () =>
 			configurable: true,
 			value: {
 				batchTasks: { resumeTaskWithText: vi.fn() },
-				config: { get: vi.fn() },
+				config: { get: vi.fn(async () => ({})) },
 				dialog: { persistImages: vi.fn() },
 				session: withSessionAttach(sessionApi),
 				window: { isAlwaysOnTop: async () => false, toggleAlwaysOnTop: async () => false },
