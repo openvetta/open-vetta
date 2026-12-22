@@ -1,11 +1,10 @@
 {
   "section_workspaces": "工作空间",
   "executionModeMigration": {
-    "title": "默认访问范围",
-    "body": "新版本默认在沙盒中运行工具。你之前的默认设置是「完全访问」，要改用沙盒吗？改用后，新会话、当前打开的会话和之后重新打开的旧会话都会在沙盒中运行（SSH 远程项目除外）。之后可在「设置 → 通用」修改。",
+    "title": "新会话的默认访问范围",
+    "body": "新版本默认在沙盒中运行工具。你之前的默认设置是「完全访问」，要改用沙盒吗？只影响之后新建的会话，已有会话保持完全访问。之后可在「设置 → 通用」修改。",
     "useSandbox": "改用沙盒（推荐）",
-    "keepFullAccess": "保持完全访问",
-    "currentSessionFailed": "默认设置已改为沙盒，但当前会话切换失败，仍是完全访问。请在输入框的模型菜单里手动切换。"
+    "keepFullAccess": "保持完全访问"
   },
   "anthropicSubscriptionTokenUnsupported": "Vetta 不能使用 Anthropic 订阅令牌（sk-ant-oat…），请在 Anthropic Console 创建 API Key 后填写。",
   "tabSpaces": "工作空间",

@@ -11,6 +11,7 @@ import {
 	type DesktopConfigUpdater,
 	readDesktopConfig,
 	updateDesktopConfig,
+	withUserExecutionMode,
 } from "../config/desktop-config-store.js";
 import { allowProjectRoot } from "../filesystem/filesystem-service.js";
 import { getSandboxCapability } from "../sandbox/capability.js";
@@ -46,7 +47,7 @@ export class GeneralSettingsService {
 	}
 
 	async setDefaultExecutionMode(mode: GeneralExecutionMode): Promise<DefaultExecutionModeSettingInput> {
-		await this.updateConfig({ defaultExecutionMode: mode, executionModeDefaultSource: "user" });
+		await this.options.updateConfig((current) => withUserExecutionMode(current, mode));
 		return { mode };
 	}
 

@@ -9,6 +9,23 @@ import {
 } from "../../src/index.js";
 
 describe("RuntimeHost execution mode Turn boundary", () => {
+	it("asks for a default by session path only while the session is not loaded", async () => {
+		const sessionPath = "/sessions/session.jsonl";
+		const host = new RuntimeHost({
+			sessionBackend: backend(() =>
+				assembly("session", { isBusy: () => false, reconfigure: async () => {}, sessionPath }),
+			),
+			getDefaultExecutionMode: (config) => (config.sessionPath ? "full-access" : "sandbox"),
+		});
+		const { sessionId } = await host.createSession({ sessionPath });
+		expect(host.getState(sessionId).executionMode).toBe("full-access");
+
+		await host.setExecutionMode(sessionId, "sandbox");
+		await host.createSession({ sessionPath });
+		expect(host.getState(sessionId).executionMode).toBe("sandbox");
+		await host.disposeAllSessions();
+	});
+
 	it("uses injected path services for session dedupe and working-directory preparation", async () => {
 		const ensureDirectory = vi.fn(async () => {});
 		let assemblyCount = 0;

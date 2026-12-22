@@ -1,7 +1,6 @@
 import { isSetupWizardCompleted } from "@domains/setup-wizard";
-import { activeSessionAtom, pendingSessionOpenAtom, sessionExecutionModeAtom, showToast } from "@shared/store/atoms";
-import { isSshProjectUri } from "@vetta/ssh-transport/project-uri";
-import { useAtomValue, useStore } from "jotai";
+import { activeSessionAtom, sessionExecutionModeAtom } from "@shared/store/atoms";
+import { useStore } from "jotai";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -17,8 +16,6 @@ export interface ExecutionModeMigrationModel {
 export function useExecutionModeMigrationModel(): ExecutionModeMigrationModel {
 	const { t } = useTranslation(["settings", "chat"]);
 	const store = useStore();
-	// 启动时会自动恢复上次的会话。恢复途中确认会漏掉这个还没就绪的会话，所以等它结束再弹窗。
-	const isOpeningSession = useAtomValue(pendingSessionOpenAtom) !== null;
 	const [open, setOpen] = useState(false);
 	const [saving, setSaving] = useState(false);
 	const [sandboxUnavailableReasonKey, setSandboxUnavailableReasonKey] = useState<string | null>(null);
@@ -50,28 +47,13 @@ export function useExecutionModeMigrationModel(): ExecutionModeMigrationModel {
 				localStorage.setItem("vetta-session-execution-mode", mode);
 				setOpen(false);
 
-				// sessionExecutionModeAtom 显示的是当前会话的实际模式，只有会话真的切过去了才能改。
-				const activeSession = store.get(activeSessionAtom);
-				if (activeSession && !isSshProjectUri(activeSession.cwd)) {
-					// 保留完全访问只决定默认值，不放宽用户已切到沙盒的会话。
-					if (mode === "full-access") return;
-					try {
-						await window.vetta.session.setExecutionMode(activeSession.runtimeId, mode);
-					} catch (error) {
-						console.error("[ExecutionModeMigration] failed to switch the open session:", error);
-						showToast({
-							variant: "error",
-							message: t("settings:executionModeMigration.currentSessionFailed"),
-						});
-						return;
-					}
-				}
-				store.set(sessionExecutionModeAtom, mode);
+				// 这里只决定新会话的默认值；已打开的会话保持原模式，它的显示也不能跟着变。
+				if (store.get(activeSessionAtom) === null) store.set(sessionExecutionModeAtom, mode);
 			} finally {
 				setSaving(false);
 			}
 		},
-		[store, t],
+		[store],
 	);
 
 	const onChooseSandbox = useCallback(() => commitMode("sandbox"), [commitMode]);
@@ -84,7 +66,7 @@ export function useExecutionModeMigrationModel(): ExecutionModeMigrationModel {
 			: t(`chat:sandboxReason.${sandboxUnavailableReasonKey}`, { defaultValue: sandboxUnavailableReasonKey });
 
 	return {
-		open: open && !isOpeningSession,
+		open,
 		saving,
 		sandboxUnavailableReason,
 		onChooseSandbox,

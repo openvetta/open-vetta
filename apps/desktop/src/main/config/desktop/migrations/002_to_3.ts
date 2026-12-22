@@ -7,6 +7,12 @@ export const migrateDesktopConfigV2ToV3: VersionedConfigMigration = {
 		const raw = config.defaultExecutionMode;
 		if (raw === "sandbox") return { ...config, executionModeDefaultSource: "user" };
 		if (raw === "full-access") return { ...config, executionModeDefaultSource: "legacy-unconfirmed" };
-		return { ...config, defaultExecutionMode: "sandbox", executionModeDefaultSource: "factory" };
+		// v2 把缺失或非法值当作完全访问，所以已有的会话继续按完全访问打开。
+		return {
+			...config,
+			defaultExecutionMode: "sandbox",
+			executionModeDefaultSource: "factory",
+			fullAccessForSessionsBefore: Date.now(),
+		};
 	},
 };

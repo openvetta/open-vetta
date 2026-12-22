@@ -58,6 +58,11 @@ export interface DesktopConfig {
 	defaultExecutionMode: "sandbox" | "full-access";
 	/** defaultExecutionMode 的来源。legacy-unconfirmed 表示 v2 时代落盘的 full-access，需要用户确认一次。 */
 	executionModeDefaultSource: ExecutionModeDefaultSource;
+	/**
+	 * 默认值从完全访问迁到沙盒的时刻（毫秒时间戳）。迁移只影响新会话：在此之前创建的会话
+	 * 重新打开时仍用完全访问。没有迁移过、或用户之后又主动改了默认值时为空。
+	 */
+	fullAccessForSessionsBefore?: number;
 	debugMode?: boolean;
 	vettaAppPath?: string;
 	vettaCliAppPath?: string;
@@ -226,7 +231,17 @@ export function normalizeExecutionModeDefaultSource(value: unknown): ExecutionMo
 }
 
 export function withUserExecutionMode(config: DesktopConfig, mode: "sandbox" | "full-access"): DesktopConfig {
-	return { ...config, defaultExecutionMode: mode, executionModeDefaultSource: "user" };
+	return {
+		...config,
+		defaultExecutionMode: mode,
+		executionModeDefaultSource: "user",
+		fullAccessForSessionsBefore: nextFullAccessCutoff(config, mode),
+	};
+}
+
+function nextFullAccessCutoff(config: DesktopConfig, mode: "sandbox" | "full-access"): number | undefined {
+	if (config.executionModeDefaultSource === "legacy-unconfirmed") return mode === "sandbox" ? Date.now() : undefined;
+	return mode === config.defaultExecutionMode ? config.fullAccessForSessionsBefore : undefined;
 }
 
 export function normalizeAgentMode(value: unknown): string {
@@ -431,6 +446,8 @@ function parseDesktopConfig(parsed: Record<string, unknown>, sshHosts: SshHost[]
 				: DEFAULT_CONFIG.workspacePath,
 		defaultExecutionMode: normalizeExecutionMode(parsed.defaultExecutionMode),
 		executionModeDefaultSource: normalizeExecutionModeDefaultSource(parsed.executionModeDefaultSource),
+		fullAccessForSessionsBefore:
+			typeof parsed.fullAccessForSessionsBefore === "number" ? parsed.fullAccessForSessionsBefore : undefined,
 		// 兼容 0.x 的旧字段名 agentMode（当时语义是全局工作模式），老用户配置不丢。
 		defaultAgentMode: normalizeAgentMode(parsed.defaultAgentMode ?? parsed.agentMode),
 		debugMode: typeof parsed.debugMode === "boolean" ? parsed.debugMode : false,

@@ -37,6 +37,7 @@ import {
 } from "./resolve-session-config.js";
 import { recordSessionAgentMode } from "./session-agent-mode-store.js";
 import { DesktopSessionCreationTrace } from "./session-creation-trace.js";
+import { resolveSessionDefaultExecutionMode } from "./session-default-execution-mode.js";
 import {
 	isConversationCwd,
 	readDesktopSessionHeader,
@@ -161,10 +162,9 @@ export class DesktopConversationService {
 			if (config && executionMode !== config.executionMode) config = { ...config, executionMode };
 			try {
 				await trace.measure("sandbox-check", () =>
-					assertSandboxAvailableForMode(config?.executionMode, async () => {
-						const desktopConfig = await readDesktopConfig();
-						return desktopConfig.defaultExecutionMode;
-					}),
+					assertSandboxAvailableForMode(config?.executionMode, async () =>
+						resolveSessionDefaultExecutionMode(await readDesktopConfig(), config?.sessionPath),
+					),
 				);
 			} catch (error) {
 				if (error instanceof SandboxUnavailableError) {

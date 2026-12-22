@@ -525,6 +525,25 @@ describe("defaultExecutionMode Schema v3 默认沙盒与迁移", () => {
 		});
 	});
 
+	it("迁移到沙盒时记下时间点，用户之后主动改默认值才清除", async () => {
+		const before = Date.now();
+		const store = await loadStoreWithConfig({ schemaVersion: 2, defaultExecutionMode: "full-access" });
+		expect((await store.readDesktopConfig()).fullAccessForSessionsBefore).toBeUndefined();
+
+		await store.updateDesktopConfig((current) => store.withUserExecutionMode(current, "sandbox"));
+		const cutoff = (await store.readDesktopConfig()).fullAccessForSessionsBefore;
+		expect(cutoff).toBeGreaterThanOrEqual(before);
+		await store.updateDesktopConfig((current) => store.withUserExecutionMode(current, "sandbox"));
+		expect((await store.readDesktopConfig()).fullAccessForSessionsBefore).toBe(cutoff);
+
+		await store.updateDesktopConfig((current) => store.withUserExecutionMode(current, "full-access"));
+		await store.updateDesktopConfig((current) => store.withUserExecutionMode(current, "sandbox"));
+		expect((await store.readDesktopConfig()).fullAccessForSessionsBefore).toBeUndefined();
+
+		const missingStore = await loadStoreWithConfig({ schemaVersion: 2 });
+		expect((await missingStore.readDesktopConfig()).fullAccessForSessionsBefore).toBeGreaterThanOrEqual(before);
+	});
+
 	it("T4: 损坏 JSON 与非法枚举值回落 sandbox", async () => {
 		const corruptStore = await loadStoreWithConfig({});
 		const home = process.env[VETTA_HOME_ENV]!;

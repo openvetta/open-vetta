@@ -487,6 +487,7 @@ export function registerFsIpc(): () => void {
 				workspacePath: patch.workspacePath ?? current.workspacePath,
 				defaultExecutionMode: withExecutionMode.defaultExecutionMode,
 				executionModeDefaultSource: withExecutionMode.executionModeDefaultSource,
+				fullAccessForSessionsBefore: withExecutionMode.fullAccessForSessionsBefore,
 				defaultAgentMode:
 					patch.defaultAgentMode !== undefined
 						? normalizeAgentMode(patch.defaultAgentMode)
