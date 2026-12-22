@@ -4,7 +4,8 @@
     "title": "新会话的默认访问范围",
     "body": "新版本默认在沙盒中运行工具。你之前的默认设置是「完全访问」，要改用沙盒吗？之后可在「设置 → 通用」修改。",
     "useSandbox": "改用沙盒（推荐）",
-    "keepFullAccess": "保持完全访问"
+    "keepFullAccess": "保持完全访问",
+    "currentSessionFailed": "默认设置已改为沙盒，但当前会话切换失败，仍是完全访问。请在输入框的模型菜单里手动切换。"
   },
   "anthropicSubscriptionTokenUnsupported": "Vetta 不能使用 Anthropic 订阅令牌（sk-ant-oat…），请在 Anthropic Console 创建 API Key 后填写。",
   "tabSpaces": "工作空间",

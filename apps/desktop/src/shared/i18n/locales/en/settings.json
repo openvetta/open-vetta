@@ -4,7 +4,8 @@
     "title": "Default access for new sessions",
     "body": "Vetta now runs tools in a sandbox by default. Your previous default was Full access — switch to the sandbox? You can change this later in Settings → General.",
     "useSandbox": "Switch to sandbox (recommended)",
-    "keepFullAccess": "Keep full access"
+    "keepFullAccess": "Keep full access",
+    "currentSessionFailed": "The default is now the sandbox, but the open session could not be switched and still has full access. Switch it from the model menu in the input box."
   },
   "anthropicSubscriptionTokenUnsupported": "Vetta can't use Anthropic subscription tokens (sk-ant-oat…). Create an API key in the Anthropic Console and paste it here.",
   "tabSpaces": "Workspaces",
