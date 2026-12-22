@@ -62,23 +62,44 @@ export function getStoredOrnamentId(): OrnamentId | PluginDecorId {
 	return isOrnamentId(stored) || isPluginDecorId(stored) ? stored : DEFAULT_ORNAMENT_ID;
 }
 
+/** 用户主动选择装饰件；选过之后，冬季换装到期也不再恢复旧值。 */
 export function setStoredOrnamentId(id: OrnamentId | PluginDecorId): void {
 	localStorage.setItem(ORNAMENT_STORAGE_KEY, id);
+	localStorage.removeItem(ORNAMENT_BEFORE_WINTER_KEY);
 }
 
-/** 记录 2026 冬季的自动换装已经处理过；有它在就再也不动用户的选择。 */
+/** 记录 2026 冬季的自动换装已经处理过；有它在就再也不自动换上。 */
 export const WINTER_ORNAMENT_APPLIED_KEY = "vetta-hero-ornament-winter-2026-applied";
 
-/** 本地时间 2027-01-01 零点起不再自动换装。 */
+/** 自动换装前存的原始值，空串表示从没选过；只在用户还没自己改选时存在。 */
+export const ORNAMENT_BEFORE_WINTER_KEY = "vetta-hero-ornament-before-winter-2026";
+
+/** 本地时间 2027-01-01 零点起不再自动换装，并恢复原来的装饰件。 */
 const WINTER_ORNAMENT_END = new Date(2027, 0, 1);
 
 /**
- * 2026 年底一次性换上冬季 Vivi，须在首次读取装饰件之前调用。
+ * 2026 年底一次性换上冬季 Vivi，到期后给没动过的用户换回原样。须在首次读取装饰件之前调用。
  *
  * 已经是冬季 Vivi 时也要留下标记，否则用户之后主动换掉，下次启动会被改回来。
  */
-export function applyWinterOrnamentOnce(now: Date = new Date()): void {
-	if (now >= WINTER_ORNAMENT_END || localStorage.getItem(WINTER_ORNAMENT_APPLIED_KEY) !== null) return;
-	setStoredOrnamentId("vivi-winter");
+export function syncWinterOrnament(now: Date = new Date()): void {
+	if (now >= WINTER_ORNAMENT_END) {
+		restoreOrnamentBeforeWinter();
+		return;
+	}
+	if (localStorage.getItem(WINTER_ORNAMENT_APPLIED_KEY) !== null) return;
+	const previous = localStorage.getItem(ORNAMENT_STORAGE_KEY);
+	if (previous !== "vivi-winter") {
+		localStorage.setItem(ORNAMENT_BEFORE_WINTER_KEY, previous ?? "");
+		localStorage.setItem(ORNAMENT_STORAGE_KEY, "vivi-winter");
+	}
 	localStorage.setItem(WINTER_ORNAMENT_APPLIED_KEY, "1");
+}
+
+function restoreOrnamentBeforeWinter(): void {
+	const previous = localStorage.getItem(ORNAMENT_BEFORE_WINTER_KEY);
+	if (previous === null) return;
+	if (previous) localStorage.setItem(ORNAMENT_STORAGE_KEY, previous);
+	else localStorage.removeItem(ORNAMENT_STORAGE_KEY);
+	localStorage.removeItem(ORNAMENT_BEFORE_WINTER_KEY);
 }
