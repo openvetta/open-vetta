@@ -275,7 +275,8 @@ export async function createSwarmHarness(options: SwarmHarnessOptions): Promise<
 			unsubscribe();
 			await harness.session.dispose().catch(() => undefined);
 			await composition.dispose();
-			await rm(root, { recursive: true, force: true });
+			// A git measurement may still hold a working copy when the session closes; Windows then refuses to delete it.
+			await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
 		},
 	};
 	watch(harness.session);
