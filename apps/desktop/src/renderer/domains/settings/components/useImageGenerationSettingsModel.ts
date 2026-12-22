@@ -14,6 +14,8 @@ type ImageGenerationRoute = { providerId?: string; modelId?: string };
 export interface ImageGenerationProviderOption {
 	value: string;
 	label: string;
+	/** 所属服务商；下拉按它分组。 */
+	group?: string;
 }
 
 export interface ImageGenerationSettingsModel {
@@ -60,7 +62,9 @@ function parseRouteId(value: string): ImageGenerationRoute {
 function defaultModelId(provider: MediaProviderDescriptor, mode: ImageGenerationMode): string | undefined {
 	for (const capability of provider.capabilities) {
 		if (capability.operation === "generate" && capability.kind === "image" && capability.modes.includes(mode)) {
-			return capability.defaultModelId;
+			// 同一服务商的模型能力可以不同，默认模型未必支持当前模式。
+			const supported = capability.models?.filter((model) => model.modes.includes(mode));
+			return supported?.find((model) => model.id === capability.defaultModelId)?.id ?? supported?.[0]?.id;
 		}
 	}
 	return undefined;
@@ -84,20 +88,35 @@ function optionsForMode(
 	unavailableLabel: string,
 ): ImageGenerationProviderOption[] {
 	const options: ImageGenerationProviderOption[] = [{ value: AUTO_IMAGE_PROVIDER_ID, label: "" }];
-	const candidates = providers.flatMap((provider) => {
-		if (!supportsMode(provider, mode)) return [];
+	// 没有模型目录的服务商自成一项，排在分组之前，免得看起来属于上一个分组。
+	const ungrouped: ImageGenerationProviderOption[] = [];
+	const groups = new Map<string, ImageGenerationProviderOption[]>();
+	for (const provider of providers) {
+		if (!supportsMode(provider, mode)) continue;
 		const providerLabel = provider.displayName ?? provider.id;
 		const models = provider.capabilities.flatMap((capability) =>
 			capability.operation === "generate" && capability.kind === "image"
 				? (capability.models ?? []).filter((model) => model.modes.includes(mode))
 				: [],
 		);
-		if (models.length === 0) return [{ value: routeId({ providerId: provider.id }), label: providerLabel }];
-		return models.map((model) => ({
-			value: routeId({ providerId: provider.id, modelId: model.id }),
-			label: `${model.sourceDisplayName ?? providerLabel} · ${model.displayName ?? model.id}`,
-		}));
-	});
+		if (models.length === 0) {
+			ungrouped.push({ value: routeId({ providerId: provider.id }), label: providerLabel });
+			continue;
+		}
+		for (const model of models) {
+			const group = model.sourceDisplayName ?? providerLabel;
+			const key = `${provider.id}\n${group}`;
+			const option = {
+				value: routeId({ providerId: provider.id, modelId: model.id }),
+				label: model.displayName ?? model.id,
+				group,
+			};
+			const members = groups.get(key);
+			if (members) members.push(option);
+			else groups.set(key, [option]);
+		}
+	}
+	const candidates = [...ungrouped, ...[...groups.values()].flat()];
 	const selectedProvider = providers.find((provider) => provider.id === selectedProviderId);
 	const selectedValue = routeId({
 		providerId: selectedProviderId,

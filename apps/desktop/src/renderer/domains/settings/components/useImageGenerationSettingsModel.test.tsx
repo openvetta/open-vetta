@@ -56,9 +56,10 @@ describe("useImageGenerationSettingsModel", () => {
 		expect(result.current.textToImageRouteId).toBe("remote%3Aall::openai%2Fgpt-image-2");
 		expect(result.current.textToImageOptions.map((option) => option.value)).toEqual([
 			AUTO_IMAGE_PROVIDER_ID,
-			"remote%3Aall::openai%2Fgpt-image-2",
 			"remote%3Atext-only",
+			"remote%3Aall::openai%2Fgpt-image-2",
 		]);
+		expect(result.current.textToImageOptions.at(-1)).toMatchObject({ group: "OpenAI", label: "GPT Image 2" });
 		expect(result.current.imageToImageOptions.map((option) => option.value)).toEqual([
 			AUTO_IMAGE_PROVIDER_ID,
 			"remote%3Aall::openai%2Fgpt-image-2",
@@ -153,7 +154,8 @@ describe("useImageGenerationSettingsModel", () => {
 		expect(JSON.stringify(result.current.custom.providers)).not.toContain("sk-secret");
 		expect(result.current.textToImageOptions).toContainEqual({
 			value: "custom-openai%3Ac1::m-1",
-			label: "Mine · m-1",
+			label: "m-1",
+			group: "Mine",
 		});
 		expect(result.current.imageToImageOptions).toHaveLength(1); // 只有「自动」
 	});

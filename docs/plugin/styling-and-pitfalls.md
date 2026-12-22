@@ -234,7 +234,7 @@ vettaPluginFederation({
 
 | 组件 | 用途 |
 | --- | --- |
-| `MotionSelect` | 设置页下拉：`value` / `onValueChange` / `options`（`{ value, label, disabled?, title? }`）/ `placeholder` / `disabled` / `triggerClassName`。面板宽度随选项内容撑开，有轻量淡入；视觉与 `@vetta-org/ui` 的 `Select` 一致，但关闭后触发器文案不会丢 |
+| `MotionSelect` | 设置页下拉：`value` / `onValueChange` / `options`（`{ value, label, disabled?, title?, group? }`）/ `placeholder` / `disabled` / `triggerClassName`。面板宽度随选项内容撑开，有轻量淡入；视觉与 `@vetta-org/ui` 的 `Select` 一致，但关闭后触发器文案不会丢。`group` 是分组标题：相邻且同组的选项排在同一标题下，选中后触发器显示「分组 · 选项」；旧宿主忽略它，选项平铺 |
 | `SettingSection` | 设置分组卡片：可选标题 / 说明 + 圆角边框容器。`section` 传 `{ id, title? }`，`id` 用作锚点 |
 | `SettingRow` | 分组卡片里的一行设置项卡片：左侧 `title` / `description`，右侧放控件（`children`）；`border={false}` 去掉底部分隔线（最后一行） |
 | `SettingHeading` | 与分组同款的 15px 小节标题。**必填 `section={{ id, title? }}`**（与 `SettingSection` 同形）：只传 `title` 会在渲染期读 `section.id` 而抛错 |
