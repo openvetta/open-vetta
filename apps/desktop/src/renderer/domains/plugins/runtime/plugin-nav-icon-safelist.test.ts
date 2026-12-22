@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { classifyPluginNavIcon } from "./plugin-nav-icon";
@@ -71,14 +71,21 @@ function navIconClassesOf(presetDir: string): string[] {
 	return [...classes];
 }
 
+/** 预设插件目录；已删除的插件会在本机留下只剩构建产物的空壳目录，没有清单就不算。 */
+function presetDirs(): { name: string; dir: string }[] {
+	return readdirSync(presetsDir, { withFileTypes: true })
+		.filter((entry) => entry.isDirectory())
+		.map((entry) => ({ name: entry.name, dir: join(presetsDir, entry.name) }))
+		.filter(({ dir }) => existsSync(join(dir, "plugin.json")));
+}
+
 describe("preset sidebar nav icons", () => {
 	it("are all safelisted in renderer/styles.css", () => {
 		const styles = readFileSync(stylesPath, "utf8");
 		const missing: string[] = [];
-		for (const entry of readdirSync(presetsDir, { withFileTypes: true })) {
-			if (!entry.isDirectory()) continue;
-			for (const className of navIconClassesOf(join(presetsDir, entry.name))) {
-				if (!styles.includes(`@source inline("${className}")`)) missing.push(`${entry.name}: ${className}`);
+		for (const { name, dir } of presetDirs()) {
+			for (const className of navIconClassesOf(dir)) {
+				if (!styles.includes(`@source inline("${className}")`)) missing.push(`${name}: ${className}`);
 			}
 		}
 		expect(missing).toEqual([]);
@@ -86,9 +93,7 @@ describe("preset sidebar nav icons", () => {
 
 	it("covers at least the presets that contribute a workspace view", () => {
 		// 上面那条断言在「一个都没扫到」时也会通过；这里确保扫描真的看到了东西。
-		const covered = readdirSync(presetsDir, { withFileTypes: true })
-			.filter((entry) => entry.isDirectory())
-			.flatMap((entry) => navIconClassesOf(join(presetsDir, entry.name)));
+		const covered = presetDirs().flatMap(({ dir }) => navIconClassesOf(dir));
 		expect(covered.length).toBeGreaterThan(0);
 	});
 });

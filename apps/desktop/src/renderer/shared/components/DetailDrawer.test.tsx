@@ -7,13 +7,14 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 let animationEnd: ((open: boolean) => void) | undefined;
 let latestOverlayClassName: string | undefined;
 
-vi.mock("@vetta-org/ui", () => {
+vi.mock("@vetta-org/ui", async (importOriginal) => {
 	type DrawerProps = {
 		children: ReactNode;
 		open: boolean;
 		onAnimationEnd?: (open: boolean) => void;
 	};
 	return {
+		...(await importOriginal<typeof import("@vetta-org/ui")>()),
 		Drawer: ({ children, open, onAnimationEnd }: DrawerProps) => {
 			animationEnd = onAnimationEnd;
 			return (
