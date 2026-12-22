@@ -1,6 +1,7 @@
 import { AppBootLoadingView } from "@vetta-org/theme-ui/app-boot";
 import { createRoot } from "react-dom/client";
 import { preloadStartupPage } from "./root-layout/preload-startup-page";
+import { waitForCommittedPaint } from "./shared/lib/committed-paint";
 import { installHairlineVariable } from "./shared/lib/hairline";
 import { installInactiveWindowAnimationPause } from "./shared/lib/inactive-window-animations";
 import { installLiveAnimations } from "./shared/lib/live-animations";
@@ -37,13 +38,9 @@ const appReadyPromise = window.vetta.appLifecycle.whenReady();
 root.render(<AppBootLoadingView />);
 
 // 两帧后再通知主进程显示窗口，确保主题变量与 theme-ui 启动骨架已经完成绘制。
-const bootPaintedPromise = new Promise<void>((resolve) => {
-	requestAnimationFrame(() => {
-		requestAnimationFrame(() => {
-			window.vetta.appLifecycle.reportRendererBootPainted();
-			resolve();
-		});
-	});
+// 隐藏窗口不出帧：后台任务唤醒已回收的 renderer 时不能等帧，否则应用永远不挂载。
+const bootPaintedPromise = waitForCommittedPaint({ timeoutMs: null }).then(() => {
+	window.vetta.appLifecycle.reportRendererBootPainted();
 });
 const renderAppPromise = import("./renderApp");
 void preloadStartupPage(window.location.hash);
