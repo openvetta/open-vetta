@@ -35,6 +35,8 @@ export interface AppLifecycleController {
 export interface AppLifecycleIpcOptions {
 	/** 渲染进程上报是否应暂缓回收隐藏窗口的 renderer（未保存修改、草稿等）。 */
 	readonly onRendererSuspensionBlocked?: (blocked: boolean) => void;
+	/** 启动骨架已绘制；与只记首次的 waitForRendererBootPaint 不同，每次重新加载都会回调。 */
+	readonly onRendererBootPainted?: () => void;
 	/** 渲染进程完成 React 挂载、可以接收主进程 IPC 事件。 */
 	readonly onRendererIpcReady?: () => void;
 }
@@ -64,6 +66,7 @@ export function registerAppLifecycleIpc(options?: AppLifecycleIpcOptions): AppLi
 		options?.onRendererIpcReady?.();
 	};
 	const handleRendererBootPainted = (_event: IpcMainEvent): void => {
+		options?.onRendererBootPainted?.();
 		if (isRendererBootPainted) return;
 		isRendererBootPainted = true;
 		resolveRendererBootPainted?.();

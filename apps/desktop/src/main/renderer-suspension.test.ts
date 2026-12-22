@@ -10,6 +10,7 @@ function fixture(overrides: Partial<ConstructorParameters<typeof RendererSuspens
 		isBlocked: () => false,
 		suspend: () => {
 			state.suspends += 1;
+			return true;
 		},
 		...overrides,
 	});
@@ -57,6 +58,19 @@ describe("RendererSuspensionController", () => {
 		blocked = false;
 		vi.advanceTimersByTime(500);
 		expect(state.suspends).toBe(1);
+		vi.useRealTimers();
+	});
+
+	it("does not record a suspension that did not happen and keeps waiting for a real hide", () => {
+		vi.useFakeTimers();
+		let occluded = true;
+		const { controller } = fixture({ suspend: () => !occluded });
+		controller.onHidden();
+		vi.advanceTimersByTime(1_000);
+		expect(controller.takeSuspension()).toBe(false);
+		occluded = false;
+		vi.advanceTimersByTime(1_000);
+		expect(controller.takeSuspension()).toBe(true);
 		vi.useRealTimers();
 	});
 

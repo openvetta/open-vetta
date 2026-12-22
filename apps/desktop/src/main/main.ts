@@ -119,6 +119,7 @@ import {
 	createWindow,
 	getMainWindow,
 	loadMainWindow,
+	markMainWindowBootPainted,
 	markMainWindowRendererReady,
 	revealMainWindow,
 	setMainWindow,
@@ -474,6 +475,7 @@ if (!gotSingleLock) {
 		registerAppIconIpc(syncWindowsTaskbarIdentity);
 		const appLifecycle = registerAppLifecycleIpc({
 			onRendererSuspensionBlocked: (blocked) => setRendererSuspensionBlocked(blocked),
+			onRendererBootPainted: () => markMainWindowBootPainted(),
 			onRendererIpcReady: () => markMainWindowRendererReady(),
 		});
 

@@ -1,0 +1,133 @@
+import { EventEmitter } from "node:events";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+class FakeWebContents extends EventEmitter {
+	readonly session = {};
+	readonly forcefullyCrashRenderer = vi.fn(() => {
+		this.emit("render-process-gone");
+	});
+	isDestroyed = () => false;
+	getURL = () => "app://main";
+	setWindowOpenHandler = vi.fn();
+}
+
+class FakeWindow extends EventEmitter {
+	readonly webContents = new FakeWebContents();
+	visible = true;
+	opacity = 1;
+	readonly loadFile = vi.fn(async () => {});
+	readonly loadURL = vi.fn(async () => {});
+	isDestroyed = () => false;
+	isVisible = () => this.visible;
+	isMinimized = () => false;
+	focus = vi.fn();
+	setOpacity = (value: number): void => {
+		this.opacity = value;
+	};
+	show = (): void => {
+		this.visible = true;
+		this.emit("show");
+	};
+	hide = (): void => {
+		this.visible = false;
+		this.emit("hide");
+	};
+	get loads(): number {
+		return this.loadFile.mock.calls.length + this.loadURL.mock.calls.length;
+	}
+}
+
+vi.mock("electron", () => ({
+	app: { isPackaged: false, focus: vi.fn() },
+	BrowserWindow: vi.fn(() => new FakeWindow()),
+	nativeTheme: { shouldUseDarkColors: false },
+}));
+vi.mock("./app-icon/app-icon-service.js", () => ({ getWindowIconOverride: () => undefined }));
+vi.mock("./app-monitor/app-monitor-service.js", () => ({ setAppMonitorWindowVisible: vi.fn() }));
+vi.mock("./i18n/index.js", () => ({ getLanguageState: () => ({ language: "en", preference: "system" }) }));
+vi.mock("./logger.js", () => ({
+	getAppLogger: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn(), log: vi.fn() }),
+}));
+vi.mock("./open-external.js", () => ({ openExternalUrl: vi.fn() }));
+vi.mock("./speech-input/media-permissions.js", () => ({ configureMainWindowMediaPermissions: vi.fn() }));
+vi.mock("./ui-zoom/ui-zoom-service.js", () => ({
+	attachUiZoom: vi.fn(),
+	getInitialTrafficLightPosition: () => ({ x: 0, y: 0 }),
+}));
+
+const platform = process.platform;
+
+async function openWindow() {
+	const manager = await import("./window-manager.js");
+	const win = manager.createWindow() as unknown as FakeWindow;
+	return { manager, win };
+}
+
+beforeEach(() => {
+	vi.useFakeTimers();
+	vi.resetModules();
+	vi.stubEnv("VETTA_DESKTOP_DEV_URL", "");
+	vi.stubEnv("VETTA_E2E", "1");
+	Object.defineProperty(process, "platform", { value: "darwin" });
+});
+
+afterEach(() => {
+	Object.defineProperty(process, "platform", { value: platform });
+	vi.unstubAllEnvs();
+	vi.useRealTimers();
+});
+
+describe("hidden main window renderer", () => {
+	it("keeps the page when the window was only covered by another window", async () => {
+		const { manager, win } = await openWindow();
+		win.emit("hide"); // macOS 遮挡：发 hide，但 isVisible() 仍为 true
+		vi.advanceTimersByTime(manager.RENDERER_SUSPEND_DELAY_MS * 2);
+
+		manager.showMainWindow();
+
+		expect(win.webContents.forcefullyCrashRenderer).not.toHaveBeenCalled();
+		expect(win.loads).toBe(0);
+		expect(win.opacity).toBe(1);
+	});
+
+	it("stays transparent after a real suspension until the boot frame is painted", async () => {
+		const { manager, win } = await openWindow();
+		win.hide();
+		vi.advanceTimersByTime(manager.RENDERER_SUSPEND_DELAY_MS);
+		expect(win.webContents.forcefullyCrashRenderer).toHaveBeenCalledOnce();
+
+		manager.showMainWindow();
+		expect(win.loads).toBe(1);
+		expect(win.visible).toBe(true);
+		expect(win.opacity).toBe(0);
+
+		manager.markMainWindowBootPainted();
+		await vi.advanceTimersByTimeAsync(0);
+		expect(win.opacity).toBe(1);
+	});
+
+	it("reloads when the system shows the window and reveals it even if painting never finishes", async () => {
+		const { manager, win } = await openWindow();
+		win.hide();
+		vi.advanceTimersByTime(manager.RENDERER_SUSPEND_DELAY_MS);
+
+		win.show(); // ⌘Tab：不经过 showMainWindow
+		expect(win.loads).toBe(1);
+		expect(win.opacity).toBe(0);
+
+		await vi.advanceTimersByTimeAsync(2_000);
+		expect(win.opacity).toBe(1);
+	});
+
+	it("wakes for background work without revealing the window", async () => {
+		const { manager, win } = await openWindow();
+		win.hide();
+		vi.advanceTimersByTime(manager.RENDERER_SUSPEND_DELAY_MS);
+
+		expect(manager.wakeSuspendedMainWindowRenderer()).toBe(true);
+
+		expect(win.loads).toBe(1);
+		expect(win.visible).toBe(false);
+		expect(win.opacity).toBe(1);
+	});
+});
