@@ -5,6 +5,7 @@ import {
 	awaitsLanding,
 	hasUnlandedChanges,
 	isOpenWork,
+	isVerdictOutdated,
 	isVerified,
 	liveMembers,
 	membersAwaitingLanding,
@@ -194,6 +195,7 @@ export function recordLandingOutcome(
 
 	if (outcome.landingId !== null) {
 		const verified = isVerified(state, member);
+		const verdictOutdated = isVerdictOutdated(state, member);
 		tx.putLanding({
 			kind: "landed",
 			id: outcome.landingId,
@@ -201,13 +203,21 @@ export function recordLandingOutcome(
 			member: member.name,
 			files: outcome.files,
 			verified,
+			verdictOutdated,
 			at: ctx.now,
 			status: "applied",
 		});
 		const notice = tx.post({
 			source: "system",
 			to: ["coordinator"],
-			notice: { kind: "landed", member: member.name, landingId: outcome.landingId, files: outcome.files, verified },
+			notice: {
+				kind: "landed",
+				member: member.name,
+				landingId: outcome.landingId,
+				files: outcome.files,
+				verified,
+				verdictOutdated,
+			},
 		});
 		tx.deliver(notice.seq, "coordinator", false);
 	}

@@ -93,19 +93,30 @@ export function unlandedFileCount(member: Member): number {
 export const mayExcludeExternalCost = (state: SwarmState): boolean =>
 	[...state.members.values()].some((member) => member.ranBackgroundCommand);
 
-/**
- * A verifier spoke about this worker's current copy: after the copy reached its
- * current content, a verifier posted to the worker or named `@worker` in a post.
- */
+/** A verifier posted to the worker or named `@worker` in a post. */
+function isVerdictOn(state: SwarmState, member: Member, post: Post): boolean {
+	if (post.source !== "model" && post.source !== "auto-reply") return false;
+	if (post.author === "coordinator" || state.members.get(post.author)?.kind !== "verifier") return false;
+	return (post.to as readonly string[]).includes(member.name) || post.text.includes(`@${member.name}`);
+}
+
+/** A verifier spoke about this worker's current copy, after it reached its current content. */
 export function isVerified(state: SwarmState, member: Member): boolean {
-	if (member.workingCopy?.kind !== "copy") return false;
-	const mention = `@${member.name}`;
+	const copy = member.workingCopy;
+	if (copy?.kind !== "copy") return false;
+	return state.posts.some((post) => post.seq > copy.version.sinceSeq && isVerdictOn(state, member, post));
+}
+
+/**
+ * A verifier spoke about these changes, but the copy changed afterwards. Verdicts before the worker's
+ * last landing were about changes that are already in, so they do not count.
+ */
+export function isVerdictOutdated(state: SwarmState, member: Member): boolean {
+	if (member.workingCopy?.kind !== "copy" || isVerified(state, member)) return false;
 	for (let index = state.posts.length - 1; index >= 0; index -= 1) {
 		const post = state.posts[index] as Post;
-		if (post.seq <= member.workingCopy.version.sinceSeq) break;
-		if (post.source !== "model" && post.source !== "auto-reply") continue;
-		if (post.author === "coordinator" || state.members.get(post.author)?.kind !== "verifier") continue;
-		if ((post.to as readonly string[]).includes(member.name) || post.text.includes(mention)) return true;
+		if (post.source === "system" && post.notice.kind === "landed" && post.notice.member === member.name) return false;
+		if (isVerdictOn(state, member, post)) return true;
 	}
 	return false;
 }

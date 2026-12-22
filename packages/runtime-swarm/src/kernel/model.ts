@@ -244,6 +244,8 @@ export type SystemNotice =
 			readonly landingId: string;
 			readonly files: readonly string[];
 			readonly verified: boolean;
+			/** Not verified, though a verifier had spoken: the worker changed its copy after that. */
+			readonly verdictOutdated: boolean;
 	  }
 	| { readonly kind: "discarded"; readonly member: MemberName; readonly landingId: string }
 	/** The user restored a retired worker's discarded changes; the coordinator lands them. */
@@ -319,6 +321,8 @@ export type Landing =
 			readonly member: MemberName;
 			readonly files: readonly string[];
 			readonly verified: boolean;
+			/** Not verified, though a verifier had spoken: the worker changed its copy after that. */
+			readonly verdictOutdated: boolean;
 			readonly at: number;
 			readonly status: "applied" | "undone";
 	  }

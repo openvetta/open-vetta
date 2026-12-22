@@ -229,6 +229,7 @@ describe("landing records", () => {
 			member: "ui",
 			files: ["a.ts"],
 			verified: false,
+			verdictOutdated: false,
 			status: "applied",
 		});
 		expect(prepareRemoval(h.state, { requestedBy: "coordinator", member: ui }, h.ctx)).toMatchObject({
@@ -256,6 +257,27 @@ describe("landing records", () => {
 		h.end("ui", "changed again", { copy: { hash: "v2", files: 1 } });
 		land(h, "landing-2");
 		expect(h.state.landings.get("landing-2")).toMatchObject({ verified: false });
+	});
+
+	it("tells a verdict the worker's changes outran from one about changes that already landed", () => {
+		const h = withChanges();
+		finishWithChanges(h, "v1");
+		h.begin("coordinator");
+		h.spawn(verifier("check"));
+		h.end("coordinator");
+		h.begin("check");
+		h.end("check", "@ui looks good");
+		h.post("coordinator", ["ui"], "question", "one more change");
+		h.begin("ui");
+		h.end("ui", "changed", { copy: { hash: "v2", files: 1 } });
+		land(h);
+		expect(h.state.landings.get("landing-1")).toMatchObject({ verified: false, verdictOutdated: true });
+
+		h.post("coordinator", ["ui"], "question", "and another");
+		h.begin("ui");
+		h.end("ui", "changed", { copy: { hash: "v3", files: 1 } });
+		land(h, "landing-2");
+		expect(h.state.landings.get("landing-2")).toMatchObject({ verified: false, verdictOutdated: false });
 	});
 
 	it("voids a verdict when the copy changes outside its owner's turn, as when the verifier edits it", () => {
