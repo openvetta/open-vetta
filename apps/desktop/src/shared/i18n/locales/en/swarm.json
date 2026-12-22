@@ -123,7 +123,7 @@
 			"tag": "Changes kept",
 			"title_one": "{{count}} worker has changes that have not landed",
 			"title_other": "{{count}} workers have changes that have not landed",
-			"description": "Landing writes the changes into your folder as uncommitted edits. Discarded changes are snapshotted first, so you can restore them from the landing log.",
+			"description": "Landing writes the changes into your folder as uncommitted edits. Once the swarm has ended, discarded changes can't be restored.",
 			"changes_one": "{{count}} file not landed",
 			"changes_other": "{{count}} files not landed",
 			"landAll": "Land all",

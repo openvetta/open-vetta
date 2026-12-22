@@ -35,7 +35,7 @@ const END_LABELS: SwarmEndStageLabels = {
 	eyebrow: "End swarm",
 	tag: "Changes kept",
 	title: (workers) => `${workers} workers have changes that have not landed`,
-	description: "Land them into your folder, look at each, or discard them. Discarded changes are snapshotted first.",
+	description: "Land them into your folder, look at each, or discard them. Discarded changes can't be restored.",
 	files: (count) => `${count} files`,
 	landAll: "Land all",
 	reviewEach: "Review each",
