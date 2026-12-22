@@ -10,8 +10,8 @@ import { toSwarmViewModel } from "./swarm-view-model-mapping";
 
 export const SWARM_ACTIVITY_TAB: ActivityTabKey = "swarm";
 
-/** The board is the default; the panel remembers the last view the user picked. */
-export const swarmPanelModeAtom = atomWithStorage<SwarmPanelMode>("vetta-swarm-panel-mode", "board", undefined, {
+/** The overview is the default; the panel remembers the last view the user picked. */
+export const swarmPanelModeAtom = atomWithStorage<SwarmPanelMode>("vetta-swarm-panel-mode", "overview", undefined, {
 	getOnInit: true,
 });
 

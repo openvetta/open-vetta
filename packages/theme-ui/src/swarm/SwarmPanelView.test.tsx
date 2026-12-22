@@ -55,13 +55,13 @@ describe("SwarmPanelView header", () => {
 	it("keeps only the swarm picker and the view switch on the top row, and the summary in the footer", () => {
 		render(endedSwarm(), "board");
 		const top = host.querySelector("[data-swarm-mode]")!.parentElement!;
-		expect(top.textContent).toBe("Latest · 12/21 14:02BoardHive");
+		expect(top.textContent).toBe("Latest · 12/21 14:02OverviewBoardHive");
 		expect(host.querySelector("[data-swarm-footer] [data-swarm-summary]")?.textContent).toBe(
 			"Ended · 7 workers · $1.27",
 		);
 	});
 
-	it("switches between the board and the hive with a button group that marks the current view", () => {
+	it("switches between the overview, the board and the hive with a button group that marks the current view", () => {
 		const picked: SwarmPanelMode[] = [];
 		render(prototypeSwarm(), "board", (mode) => picked.push(mode));
 		expect(modeButton("Board").getAttribute("aria-pressed")).toBe("true");

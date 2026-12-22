@@ -42,6 +42,22 @@ export interface SwarmTodoProgress {
 	readonly total: number;
 }
 
+export type SwarmTaskStatus = "pending" | "in_progress" | "done" | "cancelled";
+
+/** One task of the queen's plan. */
+export interface SwarmTaskView {
+	readonly id: number;
+	readonly title: string;
+	readonly worker: SwarmMemberId | null;
+	readonly status: SwarmTaskStatus;
+}
+
+/** One item of a worker's own todo list. */
+export interface SwarmTodoView {
+	readonly content: string;
+	readonly status: Exclude<SwarmTaskStatus, "cancelled">;
+}
+
 export interface SwarmWorkerView {
 	readonly id: SwarmMemberId;
 	/** Board name without the `@`. */
@@ -55,6 +71,11 @@ export interface SwarmWorkerView {
 	readonly status: SwarmWorkerStatus;
 	/** `null` while the worker has no todo list. */
 	readonly todo: SwarmTodoProgress | null;
+	/** The items behind `todo`; empty for swarms recorded before items were kept. */
+	readonly todos: readonly SwarmTodoView[];
+	/** One line on what it is here for, and the whole brief the queen gave it. */
+	readonly title: string | null;
+	readonly brief: string | null;
 	readonly costUsd: number;
 	/** Files changed in the worker's copy and not yet landed; 0 when everything has landed. */
 	readonly unlandedFiles: number;
@@ -94,6 +115,10 @@ export interface SwarmCallout {
 
 export interface SwarmViewModel {
 	readonly coordinator: { readonly state: SwarmCoordinatorState };
+	/** What the swarm is for; null when it was recorded before goals were kept. */
+	readonly goal: string | null;
+	/** The queen's plan, in her order. */
+	readonly tasks: readonly SwarmTaskView[];
 	/** Every worker ever dispatched, retired ones included, in any order. */
 	readonly workers: readonly SwarmWorkerView[];
 	/** Swarm-wide pause: stop, app restart or the spending limit. */
@@ -148,6 +173,12 @@ export function swarmRoster(workers: readonly SwarmWorkerView[]): SwarmRoster {
 				ROSTER_ORDER[b.status.kind as keyof typeof ROSTER_ORDER] || a.dispatchIndex - b.dispatchIndex,
 	);
 	return { active, retired };
+}
+
+/** Done out of the ones that still count: a cancelled task is no longer part of the work. */
+export function swarmTaskProgress(tasks: readonly { readonly status: SwarmTaskStatus }[]): SwarmTodoProgress {
+	const counted = tasks.filter((task) => task.status !== "cancelled");
+	return { done: counted.filter((task) => task.status === "done").length, total: counted.length };
 }
 
 export interface SwarmCounts {

@@ -4,11 +4,12 @@ import { cn } from "@vetta-org/ui/utils";
 import type { JSX, ReactNode } from "react";
 import { SwarmBoardView } from "./SwarmBoardView";
 import { SwarmHiveView } from "./SwarmHiveView";
+import { SwarmOverviewView } from "./SwarmOverviewView";
 import type { SwarmLabels } from "./swarm-labels";
 import { SwarmMotionScope } from "./swarm-motion";
 import { formatSwarmCost, type SwarmMemberId, type SwarmViewModel, swarmCounts } from "./swarm-view-model";
 
-export type SwarmPanelMode = "board" | "hive";
+export type SwarmPanelMode = "overview" | "board" | "hive";
 
 /**
  * 「N 个工蜂 · M 个在忙 · $1.27」, 「已暂停 · N 个工蜂 · 改动都还在」 while paused, 「已结束 · N 个工蜂 · $1.27」
@@ -25,7 +26,7 @@ export function swarmSummaryLine(model: SwarmViewModel, labels: SwarmLabels): st
 export interface SwarmPanelViewProps {
 	readonly model: SwarmViewModel;
 	readonly labels: SwarmLabels;
-	/** The host remembers the last choice; the board is the default. */
+	/** The host remembers the last choice; the overview is the default. */
 	readonly mode: SwarmPanelMode;
 	readonly onModeChange: (mode: SwarmPanelMode) => void;
 	readonly selectedId: SwarmMemberId | null;
@@ -41,11 +42,11 @@ export interface SwarmPanelViewProps {
 	readonly className?: string;
 }
 
-const MODES: readonly SwarmPanelMode[] = ["board", "hive"];
+const MODES: readonly SwarmPanelMode[] = ["overview", "board", "hive"];
 
 /**
- * The swarm tab of the activity panel: the host's swarm picker on the left of the top row and the board /
- * hive switch on its right, the chosen view, then a footer with the summary and 【结束蜂群】.
+ * The swarm tab of the activity panel: the host's swarm picker on the left of the top row and the overview /
+ * board / hive switch on its right, the chosen view, then a footer with the summary and 【结束蜂群】.
  */
 export function SwarmPanelView({
 	model,
@@ -60,7 +61,11 @@ export function SwarmPanelView({
 	motionPaused = false,
 	className,
 }: SwarmPanelViewProps): JSX.Element {
-	const modeLabel: Readonly<Record<SwarmPanelMode, string>> = { board: labels.viewBoard, hive: labels.viewHive };
+	const modeLabel: Readonly<Record<SwarmPanelMode, string>> = {
+		overview: labels.viewOverview,
+		board: labels.viewBoard,
+		hive: labels.viewHive,
+	};
 	return (
 		<SwarmMotionScope motionPaused={motionPaused} className={cn("flex min-h-0 flex-1 flex-col", className)}>
 			<div className="flex shrink-0 items-center gap-3 px-[18px] pt-3 pb-1.5">
@@ -77,7 +82,15 @@ export function SwarmPanelView({
 					))}
 				</ButtonGroup>
 			</div>
-			{mode === "board" ? (
+			{mode === "overview" ? (
+				<SwarmOverviewView
+					model={model}
+					labels={labels}
+					selectedId={selectedId}
+					onSelectMember={onSelectMember}
+					onOpenWorker={onOpenMember}
+				/>
+			) : mode === "board" ? (
 				<SwarmBoardView model={model} labels={labels} onOpenWorker={onOpenMember} />
 			) : (
 				<SwarmHiveView

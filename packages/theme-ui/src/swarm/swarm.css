@@ -21,6 +21,30 @@
 	--swarm-comb-glow: 0.14;
 }
 
+/* Members' Markdown at the panel's size: the host renderer sets chat sizes on each block. */
+.swarm-markdown {
+	font-size: 13px;
+	line-height: 1.6;
+}
+.swarm-markdown :is(p, li, ul, ol, blockquote) {
+	font-size: inherit;
+	line-height: inherit;
+}
+.swarm-markdown :is(h1, h2, h3, h4) {
+	font-size: 14px;
+}
+.swarm-markdown .markdown-body > :first-child {
+	margin-top: 0;
+}
+.swarm-markdown .markdown-body > :last-child {
+	margin-bottom: 0;
+}
+.swarm-markdown--folded {
+	max-height: calc(6 * 1.6em);
+	overflow: hidden;
+	mask-image: linear-gradient(to bottom, #000 60%, transparent);
+}
+
 /* The comb fades out towards every edge of the pane: solid round the queen, gone at the borders. Static, so
  * the mask is rasterised once. */
 .swarm-hive-comb {

@@ -3,6 +3,7 @@ import type {
 	SwarmCoordinatorState,
 	SwarmPostIntent,
 	SwarmSystemEvent,
+	SwarmTaskStatus,
 	SwarmWorkerKind,
 	SwarmWorkerView,
 } from "./swarm-view-model";
@@ -14,6 +15,7 @@ export interface SwarmLabels {
 	readonly coordinator: string;
 	readonly coordinatorState: Readonly<Record<SwarmCoordinatorState, string>>;
 	readonly workerKind: Readonly<Record<SwarmWorkerKind, string>>;
+	readonly viewOverview: string;
 	readonly viewBoard: string;
 	readonly viewHive: string;
 	/** 「N 个工蜂 · M 个在忙 · $1.27」 */
@@ -22,6 +24,21 @@ export interface SwarmLabels {
 	readonly summaryPaused: (workers: number) => string;
 	/** 「已结束 · N 个工蜂 · $1.27」 */
 	readonly summaryEnded: (workers: number, cost: string) => string;
+	readonly overview: {
+		/** The first entry of the team row: the whole swarm. */
+		readonly all: string;
+		readonly team: string;
+		readonly goal: string;
+		readonly noGoal: string;
+		readonly tasks: string;
+		readonly noTasks: string;
+		/** A worker's own todo list, the steps of its task. */
+		readonly steps: string;
+		/** 「已完成 1 / 3」 */
+		readonly done: (done: number, total: number) => string;
+		readonly taskStatus: Readonly<Record<SwarmTaskStatus, string>>;
+		readonly openRecord: string;
+	};
 	readonly retiredGroup: (count: number) => string;
 	readonly intent: Readonly<Record<SwarmPostIntent, string>>;
 	readonly waitingDetail: (what: string, minutes: number) => string;

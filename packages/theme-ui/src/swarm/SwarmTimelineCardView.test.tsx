@@ -106,7 +106,7 @@ describe("SwarmPanelView", () => {
 				<SwarmPanelView
 					model={prototypeSwarm()}
 					labels={labels}
-					mode="board"
+					mode="overview"
 					onModeChange={(mode) => modes.push(mode)}
 					selectedId={null}
 					onSelectMember={vi.fn()}
@@ -118,7 +118,7 @@ describe("SwarmPanelView", () => {
 		return modes;
 	}
 
-	it("shares one summary line between both views and switches between them", () => {
+	it("shares one summary line between its views and switches between them", () => {
 		const modes = renderPanel();
 		expect(host.querySelector("[data-swarm-summary]")?.textContent).toBe("6 workers · 3 busy · $1.27");
 		expect(host.querySelector("[data-worker]")).not.toBeNull();

@@ -2,6 +2,7 @@ import type { SwarmSessionState } from "@shared/store/swarm-atoms";
 import type { CodingAgentSwarmMemberView, CodingAgentSwarmView } from "@vetta/coding-agent/session-extensions";
 import type { Post, VisibleState } from "@vetta/runtime-swarm";
 import type { SwarmPostView, SwarmViewModel, SwarmWorkerStatus, SwarmWorkerView } from "@vetta-org/theme-ui/swarm";
+import { swarmWorkerBrief } from "./swarm-timeline";
 
 /** What the mapping needs from outside: the clock for waiting times and how to name a browser profile. */
 export interface SwarmMappingContext {
@@ -52,6 +53,9 @@ export function swarmWorkerView(member: CodingAgentSwarmMemberView, context: Swa
 		dispatchIndex: member.colorIndex,
 		status: swarmWorkerStatus(member.state, context),
 		todo: member.todoProgress,
+		todos: member.todos,
+		title: member.title,
+		brief: null,
 		costUsd: member.costTotal,
 		unlandedFiles: member.unlandedFileCount,
 	};
@@ -119,7 +123,12 @@ export function toSwarmViewModel(state: SwarmSessionState, context: SwarmMapping
 	const running = view.phase.kind === "running";
 	return {
 		coordinator: { state: view.coordinator.kind === "working" ? "thinking" : "standby" },
-		workers: view.members.map((member) => swarmWorkerView(member, context)),
+		goal: view.goal,
+		tasks: view.tasks,
+		workers: view.members.map((member) => ({
+			...swarmWorkerView(member, context),
+			brief: swarmWorkerBrief(state.posts, member.name),
+		})),
 		paused: view.phase.kind === "paused",
 		ended: view.phase.kind === "ended",
 		totalCostUsd: view.costTotal,

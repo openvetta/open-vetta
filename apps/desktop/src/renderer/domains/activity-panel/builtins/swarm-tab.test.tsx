@@ -81,7 +81,7 @@ const ENDED: CodingAgentSwarmView = {
 async function renderPanel() {
 	const Tab = swarmTabDefinition.component;
 	const result = render(<Tab />, { wrapper });
-	await screen.findAllByRole("list");
+	await waitFor(() => expect(document.querySelector("[data-swarm-panel]")).not.toBeNull());
 	return result;
 }
 
@@ -101,7 +101,7 @@ describe("activity panel swarm tab", () => {
 		vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(400);
 		vi.spyOn(document, "hasFocus").mockReturnValue(true);
 		localStorage.clear();
-		store.set(swarmPanelModeAtom, "board");
+		store.set(swarmPanelModeAtom, "overview");
 		Object.assign(window, { vetta: { session: { swarm } } });
 		store.set(activityPanelOpenAtom, true);
 		store.set(swarmEndRequestAtom, null);
@@ -129,9 +129,28 @@ describe("activity panel swarm tab", () => {
 		expect(meta.result.current).toBeNull();
 	});
 
-	it("opens on the board, remembers the hive once picked, and shows the summary line", async () => {
+	it("opens on the goal and tasks, and shows one worker's brief when it is picked", async () => {
+		showSwarm(
+			{
+				...RUNNING,
+				goal: "Ship avatars",
+				tasks: [{ id: 1, title: "Build the API", worker: "api" as CodingAgentSwarmView["tasks"][number]["worker"], status: "in_progress" }],
+			},
+			[modelPost(1, "coordinator", ["api"], "question", "start on the API")],
+		);
+		await renderPanel();
+		expect(screen.getByText("Ship avatars")).toBeTruthy();
+		expect(screen.getByText("Build the API")).toBeTruthy();
+		expect(screen.queryByText("start on the API")).toBeNull();
+		fireEvent.click(document.querySelector('[data-worker="api"]') as HTMLElement);
+		expect(screen.getByText("start on the API")).toBeTruthy();
+		expect(screen.queryByText("Ship avatars")).toBeNull();
+	});
+
+	it("switches to the board, remembers the hive once picked, and shows the summary line", async () => {
 		showSwarm(RUNNING, [modelPost(1, "coordinator", ["api"], "question", "start on the API")]);
 		const first = await renderPanel();
+		fireEvent.click(screen.getByRole("button", { name: "view.board" }));
 		expect(screen.getByText("start on the API")).toBeTruthy();
 		expect(document.querySelector("[data-swarm-summary]")?.textContent).toContain("$0.42");
 
@@ -150,6 +169,7 @@ describe("activity panel swarm tab", () => {
 		showSwarm(RUNNING);
 		await renderPanel();
 		fireEvent.click(document.querySelector('[data-worker="api"]') as HTMLElement);
+		fireEvent.click(screen.getByRole("button", { name: "overview.openRecord" }));
 		expect(store.get(swarmWorkerStageAtom)).toEqual({ sessionId: "runtime-1", worker: "api" });
 		expect(navigate.mock.calls).toEqual([]);
 	});
@@ -166,6 +186,7 @@ describe("activity panel swarm tab", () => {
 		await pickSwarm("switcher.earlier");
 		await waitFor(() => expect(document.querySelector('[data-worker="old-bee"]')).not.toBeNull());
 		fireEvent.click(document.querySelector('[data-worker="old-bee"]') as HTMLElement);
+		fireEvent.click(screen.getByRole("button", { name: "overview.openRecord" }));
 		expect(store.get(swarmWorkerStageAtom)?.worker).toBe("old-bee");
 		expect(store.get(swarmWorkerStageAtom)?.snapshot?.view?.swarmId).toBe("swarm-0");
 	});
@@ -190,10 +211,12 @@ describe("activity panel swarm tab", () => {
 		await waitFor(() => expect(swarm.restoreDiscard.mock.calls).toEqual([["runtime-1", "l2"]]));
 	});
 
-	it("reviews an ended swarm read-only: board, spend and landing log stay, the actions go", async () => {
+	it("reviews an ended swarm read-only: overview, board, spend and landing log stay, the actions go", async () => {
 		showSwarm(ENDED, [modelPost(1, "coordinator", ["api"], "question", "start on the API")]);
 		await renderPanel();
+		fireEvent.click(screen.getByRole("button", { name: "view.board" }));
 		expect(screen.getByText("start on the API")).toBeTruthy();
+		fireEvent.click(screen.getByRole("button", { name: "view.overview" }));
 		expect(document.querySelector("[data-swarm-summary]")?.textContent).toContain("summary.ended");
 		expect(document.querySelector("[data-swarm-summary]")?.textContent).toContain("$0.42");
 		expect(screen.queryByRole("button", { name: "endSwarm" })).toBeNull();

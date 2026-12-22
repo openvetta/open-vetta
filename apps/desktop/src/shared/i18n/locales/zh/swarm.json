@@ -19,8 +19,26 @@
 		"verifier": "核实者"
 	},
 	"view": {
+		"overview": "概览",
 		"board": "留言板",
-		"hive": "蜂巢"
+		"hive": "蜂巢图"
+	},
+	"overview": {
+		"all": "全部",
+		"team": "团队",
+		"goal": "目标",
+		"noGoal": "没有记录目标",
+		"tasks": "任务进展",
+		"noTasks": "还没有安排任务",
+		"steps": "待办",
+		"done": "已完成 {{done}} / {{total}}",
+		"taskStatus": {
+			"pending": "未开始",
+			"in_progress": "进行中",
+			"done": "已完成",
+			"cancelled": "已取消"
+		},
+		"openRecord": "查看记录"
 	},
 	"summary": {
 		"active": "{{workers}} 个工蜂 · {{busy}} 个在忙 · {{cost}}",

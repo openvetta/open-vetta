@@ -19,8 +19,26 @@
 		"verifier": "Verifier"
 	},
 	"view": {
+		"overview": "Overview",
 		"board": "Board",
-		"hive": "Hive"
+		"hive": "Hive map"
+	},
+	"overview": {
+		"all": "All",
+		"team": "Team",
+		"goal": "Goal",
+		"noGoal": "No goal recorded",
+		"tasks": "Tasks",
+		"noTasks": "No tasks planned yet",
+		"steps": "Todo",
+		"done": "{{done}} of {{total}} done",
+		"taskStatus": {
+			"pending": "Not started",
+			"in_progress": "In progress",
+			"done": "Done",
+			"cancelled": "Cancelled"
+		},
+		"openRecord": "View record"
 	},
 	"summary": {
 		"active": "{{workers}} workers · {{busy}} busy · {{cost}}",

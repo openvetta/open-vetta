@@ -126,8 +126,11 @@ describe("swarm view model", () => {
 			coordinator: { kind: "working", integrating: [] },
 			costTotal: 1.27,
 			mayExcludeExternalCost: true,
+			goal: "Ship avatars",
 			members: [
 				swarmMember("api", {
+					title: "Own the API",
+					todos: [{ content: "Read", status: "done" }],
 					colorIndex: 0,
 					costTotal: 0.5,
 					unlandedChanges: true,
@@ -148,7 +151,11 @@ describe("swarm view model", () => {
 				swarmMember("check", { kind: "verifier", colorIndex: 2, workingCopy: null }),
 			],
 		});
-		const model = toSwarmViewModel(state({ view }), context);
+		const model = toSwarmViewModel(
+			state({ view, posts: [modelPost(1, "coordinator", ["api"], "question", "Build it.")] }),
+			context,
+		);
+		expect(model?.goal).toBe("Ship avatars");
 		expect(model?.coordinator.state).toBe("thinking");
 		expect(model?.totalCostUsd).toBe(1.27);
 		expect(model?.paused).toBe(false);
@@ -161,6 +168,9 @@ describe("swarm view model", () => {
 				dispatchIndex: 0,
 				status: { kind: "idle" },
 				todo: { done: 1, total: 3 },
+				todos: [{ content: "Read", status: "done" }],
+				title: "Own the API",
+				brief: "Build it.",
 				costUsd: 0.5,
 				unlandedFiles: 4,
 			},

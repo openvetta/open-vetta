@@ -25,7 +25,7 @@ import { SwarmSwitcher } from "./SwarmSwitcher";
 const PANEL_SURFACE = "[&_.swarm-surface]:[--swarm-surface:var(--panel)]";
 
 /**
- * The activity panel's swarm tab: board or hive, the landing log, and the end action. A swarm that has
+ * The activity panel's swarm tab: overview, board or hive, the landing log, and the end action. A swarm that has
  * ended stays here for review, read-only; an earlier swarm of the session can be picked from the switcher.
  */
 export function SwarmTabPanel(): JSX.Element | null {

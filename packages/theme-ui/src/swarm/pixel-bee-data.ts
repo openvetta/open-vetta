@@ -43,6 +43,9 @@ export function swarmWorkerColor(dispatchIndex: number): string {
 	return palette[((dispatchIndex % palette.length) + palette.length) % palette.length] ?? palette[0]!;
 }
 
+/** A bee's colour as text: mixed towards the foreground, so the light yellows and limes stay readable on white. */
+export const beeTextColor = (color: string): string => `color-mix(in oklab, ${color} 72%, var(--foreground))`;
+
 export interface BeePaintGroup {
 	readonly layer: BeeLayer;
 	/** `null` means the bee's own colour. */

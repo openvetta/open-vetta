@@ -34,7 +34,7 @@ describe("swarm labels", () => {
 		});
 		expect(labels.coordinator).toBe("蜂后");
 		expect(labels.coordinatorState).toEqual({ thinking: "思考中", standby: "待命" });
-		expect([labels.viewBoard, labels.viewHive]).toEqual(["留言板", "蜂巢"]);
+		expect([labels.viewOverview, labels.viewBoard, labels.viewHive]).toEqual(["概览", "留言板", "蜂巢图"]);
 		expect(labels.summary(6, 3, "$1.27")).toBe("6 个工蜂 · 3 个在忙 · $1.27");
 		expect(labels.summaryPaused(6)).toBe("已暂停 · 6 个工蜂 · 改动都还在");
 		expect(labels.retiredGroup(2)).toBe("已退役 2");

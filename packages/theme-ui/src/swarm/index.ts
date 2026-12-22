@@ -11,9 +11,12 @@ export {
 	swarmWorkerColor,
 } from "./pixel-bee-data";
 export type { SwarmBoardViewProps } from "./SwarmBoardView";
-export { SWARM_POST_FOLD_LINES, SwarmBoardView } from "./SwarmBoardView";
+export { SwarmBoardView } from "./SwarmBoardView";
 export type { SwarmHiveViewProps } from "./SwarmHiveView";
 export { hiveCellBorder, SWARM_BUBBLE_MS, SwarmHiveView } from "./SwarmHiveView";
+export { SWARM_POST_FOLD_LINES } from "./SwarmMarkdown";
+export type { SwarmOverviewViewProps } from "./SwarmOverviewView";
+export { SwarmOverviewView } from "./SwarmOverviewView";
 export type { SwarmPanelMode, SwarmPanelViewProps } from "./SwarmPanelView";
 export { SwarmPanelView, swarmSummaryLine } from "./SwarmPanelView";
 export type {
@@ -50,7 +53,10 @@ export type {
 	SwarmPostView,
 	SwarmRoster,
 	SwarmSystemEvent,
+	SwarmTaskStatus,
+	SwarmTaskView,
 	SwarmTodoProgress,
+	SwarmTodoView,
 	SwarmViewModel,
 	SwarmWaitingFor,
 	SwarmWorkerKind,
@@ -64,5 +70,6 @@ export {
 	SWARM_COORDINATOR_ID,
 	swarmCounts,
 	swarmRoster,
+	swarmTaskProgress,
 	visibleBeeState,
 } from "./swarm-view-model";

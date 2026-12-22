@@ -15,11 +15,24 @@ export const TEST_SWARM_LABELS: SwarmLabels = {
 	coordinator: "Queen",
 	coordinatorState: { thinking: "Thinking", standby: "Standing by" },
 	workerKind: { general: "General", readonly: "Read-only", verifier: "Verifier" },
+	viewOverview: "Overview",
 	viewBoard: "Board",
 	viewHive: "Hive",
 	summary: (workers, busy, cost) => `${workers} workers · ${busy} busy · ${cost}`,
 	summaryPaused: (workers) => `Paused · ${workers} workers · all changes kept`,
 	summaryEnded: (workers, cost) => `Ended · ${workers} workers · ${cost}`,
+	overview: {
+		all: "All",
+		team: "Team",
+		goal: "Goal",
+		noGoal: "No goal recorded",
+		tasks: "Tasks",
+		noTasks: "No tasks planned",
+		steps: "Steps",
+		done: (done, total) => `${done} of ${total} done`,
+		taskStatus: { pending: "Not started", in_progress: "In progress", done: "Done", cancelled: "Cancelled" },
+		openRecord: "Open record",
+	},
 	retiredGroup: (count) => `Retired (${count})`,
 	intent: { question: "Asked", reply: "Replied", inform: "FYI" },
 	waitingDetail: (what, minutes) => `${what} · ${minutes} min`,
@@ -71,6 +84,9 @@ export function worker(
 		dispatchIndex,
 		status,
 		todo: null,
+		todos: [],
+		title: null,
+		brief: null,
 		costUsd: 0,
 		unlandedFiles: 0,
 		...extra,
@@ -91,6 +107,13 @@ export function endedSwarm(): SwarmViewModel {
 export function prototypeSwarm(overrides: Partial<SwarmViewModel> = {}): SwarmViewModel {
 	return {
 		coordinator: { state: "standby" },
+		goal: "Move the avatar field to the new API",
+		tasks: [
+			{ id: 1, title: "Switch the settings page", worker: "frontend", status: "in_progress" },
+			{ id: 2, title: "Add the endpoint", worker: "api", status: "done" },
+			{ id: 3, title: "Update the guide", worker: "docs", status: "pending" },
+			{ id: 4, title: "Rename the old column", worker: "migrate", status: "cancelled" },
+		],
 		workers: [
 			worker("frontend", 0, { kind: "working" }, { todo: { done: 3, total: 5 }, costUsd: 0.42 }),
 			worker(
