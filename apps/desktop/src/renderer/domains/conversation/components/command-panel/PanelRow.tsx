@@ -1,7 +1,6 @@
-import { motion } from "motion/react";
 import type { ReactNode } from "react";
 
-/** 斜杠面板里的一行。置灰的行仍可悬停、占键盘序号，只是点不动。 */
+/** 斜杠面板里的一行，高亮只靠底色的 CSS 过渡。置灰的行仍可悬停、占键盘序号，只是点不动。 */
 export function PanelRow({
 	index,
 	active,
@@ -27,16 +26,9 @@ export function PanelRow({
 			title={title}
 			onMouseEnter={() => onHover(index)}
 			onClick={disabled ? undefined : onSelect}
-			className={`relative flex h-8 w-full items-center gap-2 px-4 text-left transition-colors ${disabled ? "cursor-not-allowed opacity-50" : ""}`}
-			style={{ background: active ? "color-mix(in srgb, var(--primary) 9%, transparent)" : "transparent" }}
+			data-active={active || undefined}
+			className={`flex h-8 w-full items-center gap-2 px-4 text-left transition-colors duration-150 ease-out motion-reduce:transition-none ${active ? "bg-primary/[0.09]" : "bg-transparent"} ${disabled ? "cursor-not-allowed opacity-50" : ""}`}
 		>
-			{active && (
-				<motion.span
-					layoutId="command-panel-active-marker"
-					className="absolute inset-y-1 left-0 w-0.5 rounded-full bg-primary"
-					transition={{ type: "spring", stiffness: 500, damping: 32 }}
-				/>
-			)}
 			{children}
 		</button>
 	);

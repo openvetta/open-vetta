@@ -1,6 +1,6 @@
 import type { SkillInfo } from "@preload/api";
 import { SkillTypeIcon } from "@vetta-org/theme-ui/skills/skill-icon";
-import { motion } from "motion/react";
+import { PanelRow } from "./PanelRow";
 import { SkillListEmpty } from "./SkillListEmpty";
 import type { SkillListProps } from "./types";
 
@@ -25,25 +25,14 @@ function SkillListItem({
 	onSelect: () => void;
 }): JSX.Element {
 	return (
-		<button
-			type="button"
-			data-index={index}
-			aria-disabled={disabled || undefined}
-			onMouseEnter={onHover}
-			onClick={disabled ? undefined : onSelect}
+		<PanelRow
+			index={index}
+			active={active}
+			disabled={disabled}
 			title={skill.description || skill.name}
-			className={`relative flex h-8 w-full items-center gap-2 px-4 text-left transition-colors ${disabled ? "cursor-not-allowed opacity-50" : ""}`}
-			style={{
-				background: active ? "color-mix(in srgb, var(--primary) 9%, transparent)" : "transparent",
-			}}
+			onHover={onHover}
+			onSelect={onSelect}
 		>
-			{active && (
-				<motion.span
-					layoutId="command-panel-active-marker"
-					className="absolute inset-y-1 left-0 w-0.5 rounded-full bg-primary"
-					transition={{ type: "spring", stiffness: 500, damping: 32 }}
-				/>
-			)}
 			{/* 与能力广场同一套图标：市场目录的图 → Solar 预设 → 默认图 */}
 			<span className="flex h-5 w-5 shrink-0 items-center justify-center overflow-hidden rounded border border-border/40 bg-accent/50 text-foreground">
 				<SkillTypeIcon icon={icon} className="h-3 w-3" />
@@ -61,7 +50,7 @@ function SkillListItem({
 					{skill.description}
 				</span>
 			)}
-		</button>
+		</PanelRow>
 	);
 }
 

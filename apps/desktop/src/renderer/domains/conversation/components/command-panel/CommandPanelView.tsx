@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { ConnectorGrid } from "./ConnectorGrid";
 import { FadingScrollArea } from "./FadingScrollArea";
 import { McpReferenceList } from "./McpReferenceList";
+import { PanelRow } from "./PanelRow";
 import { SkillList } from "./SkillList";
 import { SwarmEntryRow } from "./SwarmEntryRow";
 import { PANEL_REVEAL_ROWS, PANEL_REVEAL_TRANSITION } from "./constants";
@@ -109,25 +110,13 @@ export function CommandPanelView({
 								<McpReferenceList model={mcp} activeIndex={activeIndex} onHover={onHoverItem} />
 							) : null}
 							{atRoot && operation ? (
-								<button
-									type="button"
-									data-index="0"
+								<PanelRow
+									index={0}
+									active={activeIndex === 0}
 									disabled={operation.disabled}
-									onMouseEnter={() => onHoverItem(0)}
-									onClick={operation.onSelect}
-									className="relative flex h-8 w-full items-center gap-2 px-4 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50"
-									style={{
-										background:
-											activeIndex === 0 ? "color-mix(in srgb, var(--primary) 9%, transparent)" : "transparent",
-									}}
+									onHover={onHoverItem}
+									onSelect={operation.onSelect}
 								>
-									{activeIndex === 0 && (
-										<motion.span
-											layoutId="command-panel-active-marker"
-											className="absolute inset-y-1 left-0 w-0.5 rounded-full bg-primary"
-											transition={{ type: "spring", stiffness: 500, damping: 32 }}
-										/>
-									)}
 									<span className="flex h-5 w-5 shrink-0 items-center justify-center">
 										{operation.contextRing ? (
 											<ContextRingView {...operation.contextRing} className="pointer-events-none" />
@@ -141,7 +130,7 @@ export function CommandPanelView({
 									<span className="min-w-0 flex-1 truncate text-right text-[11px] text-muted-foreground/50">
 										{operation.description}
 									</span>
-								</button>
+								</PanelRow>
 							) : null}
 							{/* 过滤态隐藏宫格：此时用户在找 skill，键盘导航也只走列表。打开 MCP 引用后由下面的列表取代宫格。 */}
 							{atRoot && !filtering && !mcp && (
