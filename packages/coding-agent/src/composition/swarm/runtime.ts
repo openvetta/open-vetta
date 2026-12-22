@@ -63,6 +63,7 @@ import type {
 	CodingAgentSwarmEndChoice,
 	CodingAgentSwarmView,
 } from "./swarm-session-extension-contract.js";
+import { SWARM_TOOL_PHASES } from "./swarm-tool-phases.js";
 import {
 	boardPageText,
 	CONTINUE_TEXT,
@@ -187,7 +188,7 @@ export class CodingAgentSwarmRuntime implements RuntimeDocumentParticipant {
 			createId: options.createId,
 		});
 		this.tools = createSwarmCoordinatorToolRegistrations({
-			spawn: (input, toolCallId) => this.spawn(input, toolCallId),
+			spawn: (input, toolCallId, reportPhase) => this.spawn(input, toolCallId, reportPhase),
 			land: (worker) => this.landTool(worker),
 			remove: (worker, changes) => this.remove(worker, changes),
 			tasks: (input) => this.updateTasks(input),
@@ -420,7 +421,11 @@ export class CodingAgentSwarmRuntime implements RuntimeDocumentParticipant {
 		return swarmModelKey(model ?? this.options.parent.readModel());
 	}
 
-	private async spawn(input: SwarmSpawnToolInput, toolCallId: string): Promise<SwarmToolOutcome> {
+	private async spawn(
+		input: SwarmSpawnToolInput,
+		toolCallId: string,
+		reportPhase?: (phase: string) => void,
+	): Promise<SwarmToolOutcome> {
 		const candidates = input.workers.map(({ name, kind }) => ({ name, kind }));
 		const checked = checkSpawn(this.state, "coordinator", candidates, this.ctx());
 		if (!checked.ok) throw new Error(describeError(checked.error));
@@ -430,6 +435,7 @@ export class CodingAgentSwarmRuntime implements RuntimeDocumentParticipant {
 		const swarmId = current && current.phase.kind !== "ended" ? current.id : toSwarmId(this.options.createId());
 		const workers: SpawnWorkerInput[] = [];
 		const opened: string[] = [];
+		if (input.workers.some(({ kind }) => kind === "general")) reportPhase?.(SWARM_TOOL_PHASES.preparingCopies);
 		for (const [index, worker] of input.workers.entries()) {
 			const fields = {
 				name: worker.name,

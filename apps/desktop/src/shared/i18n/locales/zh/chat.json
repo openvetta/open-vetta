@@ -1342,6 +1342,7 @@
 	},
 	"toolCall": {
 		"phase": {
+			"preparingCopies": "正在准备工蜂的工作副本",
 			"commandQueued": "等别的工蜂跑完测试或构建",
 			"commandRunning": "正在运行"
 		},

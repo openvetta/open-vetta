@@ -1343,6 +1343,7 @@
 	},
 	"toolCall": {
 		"phase": {
+			"preparingCopies": "Preparing the workers' working copies",
 			"commandQueued": "Waiting for another worker's tests or build",
 			"commandRunning": "Running"
 		},

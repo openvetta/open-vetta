@@ -152,7 +152,12 @@ export interface SwarmToolOutcome {
 }
 
 export interface SwarmCoordinatorToolPort {
-	spawn(input: SwarmSpawnToolInput, toolCallId: string): Promise<SwarmToolOutcome>;
+	/** `reportPhase` says what the call is busy with, one of SWARM_TOOL_PHASES. */
+	spawn(
+		input: SwarmSpawnToolInput,
+		toolCallId: string,
+		reportPhase?: (phase: string) => void,
+	): Promise<SwarmToolOutcome>;
 	tasks(input: SwarmTasksToolInput): SwarmToolOutcome;
 	land(worker: string): Promise<SwarmToolOutcome>;
 	remove(worker: string, changes: "land" | "discard" | undefined): Promise<SwarmToolOutcome>;
@@ -171,15 +176,19 @@ const SCOPES = ["conversation", "project"] as const;
 
 function registration<T extends object>(
 	tool: Omit<RuntimeToolDefinition<T>, "execute" | "label">,
-	execute: (input: T, toolCallId: string) => Promise<SwarmToolOutcome> | SwarmToolOutcome,
+	execute: (
+		input: T,
+		toolCallId: string,
+		reportPhase?: (phase: string) => void,
+	) => Promise<SwarmToolOutcome> | SwarmToolOutcome,
 	modelOrder: number,
 ): CodingAgentRuntimeToolRegistration {
 	const definition: RuntimeToolDefinition<T> = {
 		...tool,
 		label: tool.name,
 		modelOrder,
-		async execute({ input, toolCallId }) {
-			const outcome = await execute(input as T, toolCallId);
+		async execute({ input, toolCallId, reportPhase }) {
+			const outcome = await execute(input as T, toolCallId, reportPhase);
 			return { content: [{ type: "text", text: outcome.text }], details: outcome.details };
 		},
 	};
@@ -200,7 +209,7 @@ export function createSwarmCoordinatorToolRegistrations(
 	return [
 		registration(
 			{ name: SWARM_SPAWN_TOOL_NAME, description: SWARM_COORDINATOR_GUIDANCE, inputSchema: SpawnSchema },
-			(input: SwarmSpawnToolInput, toolCallId) => port.spawn(input, toolCallId),
+			(input: SwarmSpawnToolInput, toolCallId, reportPhase) => port.spawn(input, toolCallId, reportPhase),
 			ORDER,
 		),
 		registration(
