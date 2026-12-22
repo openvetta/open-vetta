@@ -4,12 +4,13 @@ import { useColorThemes } from "@shared/hooks/useColorThemes";
 import { useHeroOrnament } from "@shared/hooks/useHeroOrnament";
 import { useLanguage } from "@shared/hooks/useLanguage";
 import { useNewSessionTexture } from "@shared/hooks/useNewSessionTexture";
+import { type OrnamentOption, useOrnamentOptions } from "@shared/hooks/useOrnamentOptions";
 import { useTheme } from "@shared/hooks/useTheme";
 import { useUiZoom } from "@shared/hooks/useUiZoom";
 import { newSessionGithubStarVisibleAtom, pluginDecorAtom, type ThemeMode } from "@shared/store/atoms";
 import { CHAT_BACKGROUND_CATALOG, type ChatBackgroundId } from "@shared/theme/chat-background";
 import { NEW_SESSION_TEXTURE_CATALOG, type NewSessionTextureId } from "@shared/theme/new-session-texture";
-import { ORNAMENT_CATALOG, type OrnamentId } from "@shared/theme/ornament";
+import type { OrnamentId } from "@shared/theme/ornament";
 import { type PluginBackground, type PluginDecorId, pluginBackgroundsFor } from "@shared/theme/plugin-decor";
 import { useThemeRuntime } from "@shared/theme/runtime";
 import type { ThemeDef } from "@shared/theme/tokens";
@@ -58,14 +59,7 @@ export interface AppearanceUiThemeOption {
 	unavailable: boolean;
 }
 
-export interface AppearanceOrnamentOption {
-	active: boolean;
-	hint: string;
-	id: OrnamentId | PluginDecorId;
-	label: string;
-	/** 静态预览图；「无」没有预览，卡片改画空插槽。 */
-	preview?: string;
-}
+export type AppearanceOrnamentOption = OrnamentOption;
 
 export interface AppearanceChatBackgroundOption {
 	hint: string;
@@ -200,11 +194,12 @@ const UI_THEME_OPTIONS = [
 ] as const;
 
 export function useAppearanceSettingsModel(): AppearanceSettingsModel {
-	const { mode, resolved: resolvedMode, themeName, setMode, setThemeName } = useTheme();
+	const { mode, themeName, setMode, setThemeName } = useTheme();
 	const { activeThemeId, availableThemes, selectTheme, status: themeRuntimeStatus } = useThemeRuntime();
 	const { languagePreference, setLanguage } = useLanguage();
 	const { factor: uiZoomFactor, setFactor: setUiZoomFactor, reset: resetUiZoom } = useUiZoom();
 	const { ornament, setOrnament } = useHeroOrnament();
+	const ornamentOptions = useOrnamentOptions();
 	const { texture, setTexture } = useNewSessionTexture();
 	const decor = useAtomValue(pluginDecorAtom);
 	const [githubStarVisible, setGithubStarVisible] = useAtom(newSessionGithubStarVisibleAtom);
@@ -264,26 +259,6 @@ export function useAppearanceSettingsModel(): AppearanceSettingsModel {
 				preview: APP_ICON_PREVIEWS[id],
 			})),
 		[appIconId, t],
-	);
-
-	const ornamentOptions = useMemo<AppearanceOrnamentOption[]>(
-		() => [
-			...ORNAMENT_CATALOG.map((entry) => ({
-				id: entry.id,
-				active: ornament.id === entry.id,
-				label: t(entry.labelKey),
-				hint: t(entry.hintKey),
-				preview: entry.preview,
-			})),
-			...(decor?.ornaments ?? []).map((item) => ({
-				id: item.id,
-				active: ornament.id === item.id,
-				label: item.label,
-				hint: item.pluginName,
-				preview: item.image[resolvedMode],
-			})),
-		],
-		[decor, ornament.id, resolvedMode, t],
 	);
 
 	const chatBackgroundOptions = useMemo<AppearanceChatBackgroundOption[]>(
