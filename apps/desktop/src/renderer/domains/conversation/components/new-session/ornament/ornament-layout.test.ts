@@ -28,8 +28,8 @@ describe("ornamentReservedWidth", () => {
 		expect(ornamentReservedWidth({ kind: "pending", id: "demo/cat" }, 672)).toBe(0);
 	});
 
-	it("Vivi 可见时按素材宽 + 右缩进 + 安全间距预留", () => {
-		expect(ornamentReservedWidth({ kind: "builtin", id: "vivi" }, 672)).toBe(
+	it.each(["vivi", "vivi-winter"] as const)("%s 可见时按素材宽 + 右缩进 + 安全间距预留", (id) => {
+		expect(ornamentReservedWidth({ kind: "builtin", id }, 672)).toBe(
 			VIVI_FOOTPRINT.width + VIVI_FOOTPRINT.rightOffset + ORNAMENT_SAFE_GAP,
 		);
 	});

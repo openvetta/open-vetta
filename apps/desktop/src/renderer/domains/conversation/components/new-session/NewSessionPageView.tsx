@@ -14,6 +14,7 @@ import { NewSessionBackground } from "./NewSessionBackground";
 import { NewSessionHero } from "./NewSessionHero";
 import { NewSessionContextBlock } from "./NewSessionContextBlock";
 import type { NewSessionContextBlockModel } from "./useNewSessionContextBlock";
+import { WinterComposerDecor } from "./ornament/WinterComposerDecor";
 import { NewSessionOptionsRow } from "./NewSessionOptionsRow";
 import type { NewSessionSwarmModel } from "./useNewSessionSwarm";
 import type { NewSessionWorktreeModel } from "./worktree/useNewSessionWorktree";
@@ -190,6 +191,7 @@ export function NewSessionPageView({
 							startNewSessionGoal={onStartGoal}
 							toolbarLeading={stackBelowInput ? undefined : worktreeSelector}
 							cwdOverride={cwd}
+							cardDecor={WinterComposerDecor}
 							onExpandedChange={onCommandPanelExpandedChange}
 							sendPending={
 								worktree?.progressLabel

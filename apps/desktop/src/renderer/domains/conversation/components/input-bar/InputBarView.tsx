@@ -33,6 +33,7 @@ export function InputBarView({ model, className, classNames, children }: InputBa
 		model.pendingMcpElicitation || model.pendingQuestion || model.pendingPlanReview,
 	);
 	const commands = model.commands;
+	const CardDecor = model.cardDecor;
 	const slashVisible = commands?.slashVisible ?? false;
 	const surface = useThemeSurface("chat.inputBar");
 	const ThemedInputBarBackground = useThemeComponent(
@@ -137,6 +138,7 @@ export function InputBarView({ model, className, classNames, children }: InputBa
 							}}
 						>
 							<ThemedInputBarBackground />
+							{CardDecor ? <CardDecor topConnected={slashVisible} /> : null}
 							<MessageInput.Content className={classNames?.cardContent}>
 								{commands ? (
 									<PerfSendProfiler id="ib:CommandPanel">

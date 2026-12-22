@@ -18,6 +18,7 @@ vi.mock("./presets/MarioOrnament", () => ({
 
 vi.mock("./presets/ViviOrnament", () => ({
 	ViviOrnament: () => <div data-testid="vivi" />,
+	ViviWinterOrnament: () => <div data-testid="vivi-winter" />,
 }));
 
 function renderSlot(ornamentId: OrnamentId): void {
@@ -39,6 +40,7 @@ describe("HeroOrnamentSlot", () => {
 
 	it.each([
 		["vivi", "vivi"],
+		["vivi-winter", "vivi-winter"],
 		["mario", "mario"],
 	] satisfies readonly (readonly [OrnamentId, string])[])("选择 %s 时渲染对应装饰件", (ornamentId, testId) => {
 		renderSlot(ornamentId);
