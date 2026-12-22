@@ -1,6 +1,7 @@
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type { MediaSubmitInput } from "@vetta-org/capability-sdk";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type CredentialCryptography, CredentialVault } from "../credentials/credential-vault.js";
 import { JobManager } from "../jobs/job-manager.js";
@@ -72,9 +73,7 @@ describe("CustomImageProviderManager", () => {
 	const input = {
 		name: "My Images",
 		baseUrl: "https://img.example.com/v1/",
-		model: "gpt-image-1",
-		supportsTextToImage: true,
-		supportsImageToImage: true,
+		models: [{ id: "gpt-image-1", supportsTextToImage: true, supportsImageToImage: true }],
 		apiKey: API_KEY,
 	};
 
@@ -97,7 +96,10 @@ describe("CustomImageProviderManager", () => {
 	});
 
 	it("only offers the modes the user marked", () => {
-		createManager().save({ ...input, supportsImageToImage: false });
+		createManager().save({
+			...input,
+			models: [{ id: "gpt-image-1", supportsTextToImage: true, supportsImageToImage: false }],
+		});
 		expect(registry.listProviders()[0]?.capabilities[0]).toMatchObject({ modes: ["text-to-image"] });
 	});
 
@@ -277,11 +279,147 @@ describe("CustomImageProviderManager", () => {
 		const manager = createManager();
 		expect(() => manager.save({ ...input, baseUrl: "ftp://x" })).toThrow(/http/);
 		expect(() => manager.save({ ...input, baseUrl: "https://user:pass@x.example/v1" })).toThrow(/credentials/);
-		expect(() => manager.save({ ...input, supportsTextToImage: false, supportsImageToImage: false })).toThrow(
-			/at least one/i,
+		const model = { id: "m", supportsTextToImage: true, supportsImageToImage: false };
+		expect(() => manager.save({ ...input, models: [{ ...model, supportsTextToImage: false }] })).toThrow(
+			/at least one of text-to-image or image-to-image for m/i,
 		);
+		expect(() => manager.save({ ...input, models: [] })).toThrow(/At least one model/);
+		expect(() => manager.save({ ...input, models: [model, { ...model, id: " m " }] })).toThrow(/listed twice: m/);
 		expect(() => manager.save({ ...input, apiKey: "" })).toThrow(/API key/);
-		expect(() => manager.save({ ...input, model: " " })).toThrow(/Model/);
+		expect(() => manager.save({ ...input, models: [{ ...model, id: " " }] })).toThrow(/Model/);
 		expect(registry.listProviders()).toEqual([]);
+	});
+
+	it("offers several models under one service, each with its own modes", async () => {
+		fetchMock.mockImplementation(async () => jsonResponse({ data: [{ b64_json: PNG_BASE64 }] }));
+		const saved = createManager().save({
+			...input,
+			models: [
+				{ id: "draw-only", supportsTextToImage: true, supportsImageToImage: false },
+				{ id: "edit-only", supportsTextToImage: false, supportsImageToImage: true },
+			],
+		});
+		vi.spyOn(artifacts, "resolveInput").mockResolvedValue({ data: Buffer.from("png-bytes"), mimeType: "image/png" });
+		expect(registry.listProviders()).toHaveLength(1);
+		expect(registry.listProviders()[0]?.capabilities[0]).toMatchObject({
+			modes: ["text-to-image", "image-to-image"],
+			models: [
+				{ id: "draw-only", modes: ["text-to-image"] },
+				{ id: "edit-only", modes: ["image-to-image"] },
+			],
+		});
+
+		const edit: MediaSubmitInput = {
+			operation: "generate",
+			ownerId,
+			providerId: `custom-openai:${saved.id}`,
+			kind: "image",
+			mode: "image-to-image",
+			prompt: "x",
+			inputs: [{ kind: "image", source: { type: "workspace-file", path: "/tmp/in.png" } }],
+		};
+		// 不指定模型时选支持该模式的那个，而不是列表里的第一个。
+		expect((await registry.submit(edit, signal)).status).toBe("succeeded");
+		expect(((fetchMock.mock.calls[0]?.[1] as RequestInit).body as FormData).get("model")).toBe("edit-only");
+		const rejected = await registry.submit({ ...edit, modelId: "draw-only" }, signal);
+		expect(rejected.error?.code).toBe("invalid-request");
+	});
+
+	it("keeps single-model services written by earlier versions, with their id and key", async () => {
+		const storePath = join(directory, "custom-image-providers.json");
+		const saved = createManager().save(input);
+		writeFileSync(
+			storePath,
+			JSON.stringify({
+				schemaVersion: 1,
+				providers: [
+					{
+						id: saved.id,
+						name: "Old",
+						baseUrl: "https://img.example.com/v1",
+						model: "dall-e-3",
+						supportsTextToImage: true,
+						supportsImageToImage: false,
+					},
+				],
+			}),
+		);
+		registry = new MediaProviderRegistry(new JobManager());
+		const manager = createManager();
+
+		const models = [{ id: "dall-e-3", supportsTextToImage: true, supportsImageToImage: false }];
+		expect(manager.list()).toEqual([
+			{ id: saved.id, name: "Old", baseUrl: "https://img.example.com/v1", models, hasApiKey: true },
+		]);
+		expect(registry.listProviders()[0]?.id).toBe(`custom-openai:${saved.id}`);
+
+		const added = { id: "gpt-image-1", supportsTextToImage: true, supportsImageToImage: true };
+		manager.save({ ...input, id: saved.id, models: [...models, added], apiKey: undefined });
+		expect(JSON.parse(readFileSync(storePath, "utf8"))).toMatchObject({
+			schemaVersion: 2,
+			providers: [{ id: saved.id, models: [...models, added] }],
+		});
+	});
+
+	describe("fetchModels", () => {
+		const form = { baseUrl: "https://img.example.com/v1/", apiKey: API_KEY };
+
+		it("asks {baseUrl}/models with the unsaved form values and returns the ids", async () => {
+			fetchMock.mockResolvedValue(
+				jsonResponse({ data: [{ id: "gpt-image-1", owned_by: "openai" }, { id: "dall-e-3" }] }),
+			);
+
+			await expect(createManager().fetchModels(form)).resolves.toEqual({
+				ok: true,
+				models: [{ id: "dall-e-3" }, { id: "gpt-image-1", ownedBy: "openai" }],
+			});
+			const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+			expect(url).toBe("https://img.example.com/v1/models");
+			expect(init.headers).toEqual({ Authorization: `Bearer ${API_KEY}` });
+		});
+
+		it("uses the stored key when editing, but never sends it to a different host", async () => {
+			fetchMock.mockResolvedValue(jsonResponse({ data: [{ id: "m" }] }));
+			const manager = createManager();
+			const { id } = manager.save(input);
+
+			await expect(manager.fetchModels({ id, baseUrl: input.baseUrl })).resolves.toMatchObject({ ok: true });
+			expect((fetchMock.mock.calls[0]?.[1] as RequestInit).headers).toEqual({ Authorization: `Bearer ${API_KEY}` });
+
+			await expect(manager.fetchModels({ id, baseUrl: "https://evil.example.com/v1" })).resolves.toEqual({
+				ok: false,
+				reason: "api-key-required",
+			});
+			expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(["https://img.example.com/v1/models"]);
+		});
+
+		it.each([
+			[401, { reason: "unauthorized", status: 401 }],
+			[404, { reason: "not-supported", status: 404 }],
+			[500, { reason: "http", status: 500 }],
+		])("explains HTTP %i", async (status, expected) => {
+			fetchMock.mockResolvedValue(jsonResponse({}, status));
+			await expect(createManager().fetchModels(form)).resolves.toEqual({ ok: false, ...expected });
+		});
+
+		it("tells apart a bad address, a non-JSON page, an empty list, a timeout and a network failure", async () => {
+			const manager = createManager();
+			await expect(manager.fetchModels({ ...form, baseUrl: "nope" })).resolves.toEqual({
+				ok: false,
+				reason: "invalid-base-url",
+			});
+			fetchMock.mockResolvedValueOnce(new Response("<html></html>"));
+			await expect(manager.fetchModels(form)).resolves.toEqual({ ok: false, reason: "invalid-response" });
+			fetchMock.mockResolvedValueOnce(jsonResponse({ data: [] }));
+			await expect(manager.fetchModels(form)).resolves.toEqual({ ok: false, reason: "no-models" });
+			fetchMock.mockRejectedValueOnce(new DOMException("timed out", "TimeoutError"));
+			await expect(manager.fetchModels(form)).resolves.toEqual({ ok: false, reason: "timeout" });
+			fetchMock.mockRejectedValueOnce(new Error(`refused ${API_KEY}`));
+			await expect(manager.fetchModels(form)).resolves.toEqual({
+				ok: false,
+				reason: "network",
+				detail: "refused ***",
+			});
+		});
 	});
 });

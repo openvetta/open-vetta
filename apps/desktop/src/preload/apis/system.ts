@@ -248,6 +248,7 @@ export function createSystemApi(
 				list: () => ipc.invoke("vetta:media:custom-image-providers:list"),
 				save: (input) => ipc.invoke("vetta:media:custom-image-providers:save", input),
 				remove: (id) => ipc.invoke("vetta:media:custom-image-providers:remove", id),
+				fetchModels: (request) => ipc.invoke("vetta:media:custom-image-providers:fetch-models", request),
 			},
 			getAudioMetadata: (filePath) => ipc.invoke("vetta:media:audio-metadata", filePath),
 		},

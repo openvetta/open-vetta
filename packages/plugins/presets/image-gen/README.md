@@ -22,7 +22,7 @@
 一份就是长期双维护。存量用户填过的 key 留在 CredentialVault 里不再被读取。
 
 **自定义 OpenAI 兼容服务（ADR-0151）**：用户可在「设置 → Agent 配置 → 图片」里添加自己的
-服务（名称、Base URL、API Key、模型名，并标注支持文生图 / 图生图），由**宿主**而不是插件提供：
+服务（名称、Base URL、API Key，以及一个或多个模型，每个模型各自标注支持文生图 / 图生图），由**宿主**而不是插件提供：
 主进程把每条配置注册成 `custom-openai:<id>` Provider，只说 OpenAI 兼容协议的
 `POST {baseUrl}/images/generations` 与 `POST {baseUrl}/images/edits` 两个端点，其它协议一律不支持。
 API Key 加密存放在 CredentialVault（`image-providers` 命名空间），渲染进程只能写入、读不到；
