@@ -97,6 +97,7 @@ export function createSwarmLabels(t: SwarmT): SwarmLabels {
 		cardUnlanded: (count) => t("card.unlanded", { count }),
 		cardTitle: t("tab"),
 		cardMore: (count) => t("card.more", { count }),
+		cardMoreTasks: (count) => t("card.moreTasks", { count }),
 		excludesExternalCost: t("card.excludesExternal"),
 		openPanel: t("card.open"),
 	};

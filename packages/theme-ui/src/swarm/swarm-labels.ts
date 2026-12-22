@@ -66,6 +66,8 @@ export interface SwarmLabels {
 	/** Heads the card of a swarm recorded before goals were kept. */
 	readonly cardTitle: string;
 	readonly cardMore: (count: number) => string;
+	/** Tasks left off the card. */
+	readonly cardMoreTasks: (count: number) => string;
 	readonly excludesExternalCost: string;
 	readonly openPanel: string;
 }

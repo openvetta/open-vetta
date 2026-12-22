@@ -102,6 +102,8 @@
 		"unlanded_one": "{{count}} not landed",
 		"unlanded_other": "{{count}} not landed",
 		"more": "+{{count}}",
+		"moreTasks_one": "{{count}} more task",
+		"moreTasks_other": "{{count}} more tasks",
 		"excludesExternal": "Excludes external agents",
 		"open": "Open the swarm panel"
 	},

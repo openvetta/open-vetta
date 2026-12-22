@@ -40,8 +40,8 @@ describe("SwarmTurnCardView", () => {
 		);
 		expect(host.querySelector("[data-card-goal]")?.textContent).toBe("Move the avatar field to the new API");
 		expect(host.querySelector("[data-card-progress]")?.textContent).toBe("1 of 3 done");
-		const names = [...host.querySelectorAll("[role=img]")].map((bee) => bee.getAttribute("aria-label")?.split(",")[0]);
-		expect(names).toEqual(["@frontend", "@docs", "@api", "@migrate", "@verifier", "@parser"]);
+		const workers = [...host.querySelectorAll("[data-card-worker]")].map((item) => item.getAttribute("data-card-worker"));
+		expect(workers).toEqual(["frontend", "docs", "api", "migrate", "verifier", "parser"]);
 		expect(host.querySelector("[data-card-summary]")?.textContent).toBe("3 busy · 1 blocked · 1 not landed · $1.27");
 		act(() => host.querySelector("button")!.click());
 		expect(opened).toBe(1);
@@ -58,8 +58,18 @@ describe("SwarmTurnCardView", () => {
 	it("shows at most six bees and counts the rest", () => {
 		const workers = Array.from({ length: 11 }, (_, i) => worker(`w${i}`, i, { kind: "working" }));
 		act(() => root.render(<SwarmTurnCardView model={prototypeSwarm({ workers })} labels={labels} onOpen={vi.fn()} />));
-		expect(host.querySelectorAll(".pixel-bee")).toHaveLength(6);
+		expect(host.querySelectorAll("[data-card-worker]")).toHaveLength(6);
 		expect(host.querySelector("[data-more]")?.textContent).toBe("+5");
+	});
+
+	it("lists tasks with their worker, dropping finished ones first when there are too many", () => {
+		const statuses = ["done", "done", "in_progress", "pending", "pending", "pending", "cancelled"] as const;
+		const tasks = statuses.map((status, i) => ({ id: i + 1, title: `task ${i + 1}`, worker: "api", status }));
+		act(() => root.render(<SwarmTurnCardView model={prototypeSwarm({ tasks })} labels={labels} onOpen={vi.fn()} />));
+		const listed = [...host.querySelectorAll("[data-card-task]")].map((row) => row.getAttribute("data-card-task"));
+		expect(listed).toEqual(["1", "3", "4", "5", "6"]);
+		expect(host.querySelector("[data-card-task='3']")?.textContent).toContain("@api");
+		expect(host.querySelector("[data-more-tasks]")?.textContent).toBe("1 more tasks");
 	});
 
 	it("says the swarm is paused and notes spend it cannot see", () => {

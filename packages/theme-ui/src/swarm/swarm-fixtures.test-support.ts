@@ -69,6 +69,7 @@ export const TEST_SWARM_LABELS: SwarmLabels = {
 	cardUnlanded: (count) => `${count} not landed`,
 	cardTitle: "Swarm",
 	cardMore: (count) => `+${count}`,
+	cardMoreTasks: (count) => `${count} more tasks`,
 	excludesExternalCost: "excludes external agents",
 	openPanel: "Open swarm panel",
 };

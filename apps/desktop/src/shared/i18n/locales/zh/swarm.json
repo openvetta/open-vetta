@@ -91,6 +91,7 @@
 		"blocked_other": "{{count}} 个受阻",
 		"unlanded_other": "{{count}} 处未落地",
 		"more": "+{{count}}",
+		"moreTasks_other": "还有 {{count}} 个任务",
 		"excludesExternal": "不含外部 agent 的费用",
 		"open": "打开蜂群面板"
 	},

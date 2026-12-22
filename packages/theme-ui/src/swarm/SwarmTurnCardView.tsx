@@ -1,12 +1,14 @@
 import { cn } from "@vetta-org/ui/utils";
 import type { JSX } from "react";
-import { SWARM_COORDINATOR_COLOR, swarmWorkerColor } from "./pixel-bee-data";
+import { beeTextColor, SWARM_COORDINATOR_COLOR, swarmWorkerColor } from "./pixel-bee-data";
 import { SwarmBeeTile } from "./SwarmBeeTile";
 import { SwarmTaskCell } from "./SwarmTaskCell";
 import { memberDisplayName, type SwarmLabels, swarmStatusText } from "./swarm-labels";
 import { SwarmMotionScope } from "./swarm-motion";
 import {
+	coordinatorBeeState,
 	formatSwarmCost,
+	type SwarmTaskView,
 	type SwarmViewModel,
 	swarmCounts,
 	swarmRoster,
@@ -16,6 +18,18 @@ import {
 
 /** Bees shown on the card before the rest collapse into 「+N」. */
 export const SWARM_CARD_MAX_BEES = 6;
+/** Tasks listed on the card before the rest collapse into a count. */
+export const SWARM_CARD_MAX_TASKS = 5;
+
+const TASK_PRIORITY = { in_progress: 0, pending: 1, done: 2, cancelled: 3 } as const;
+
+/** The tasks worth the card's room: open ones before finished ones, listed in the queen's order. */
+export function swarmCardTasks(tasks: readonly SwarmTaskView[]): readonly SwarmTaskView[] {
+	const kept = new Set(
+		[...tasks].sort((a, b) => TASK_PRIORITY[a.status] - TASK_PRIORITY[b.status]).slice(0, SWARM_CARD_MAX_TASKS),
+	);
+	return tasks.filter((task) => kept.has(task));
+}
 
 /** 「3 个在忙 · 1 个受阻 · 2 处未落地 · $1.27」; zero counts are left out, the cost never is. */
 export function swarmCardSummary(model: SwarmViewModel, labels: SwarmLabels): string {
@@ -41,8 +55,8 @@ export interface SwarmTurnCardViewProps {
 }
 
 /**
- * The swarm's card at the end of the conversation: its goal, how far its tasks are, who is on it and what needs
- * attention. The whole card opens the swarm panel.
+ * The swarm's card at the end of the conversation: its goal and spend, its tasks with who has each, and what every
+ * worker is doing. The whole card opens the swarm panel.
  */
 export function SwarmTurnCardView({
 	model,
@@ -57,68 +71,116 @@ export function SwarmTurnCardView({
 	const hidden = ordered.length - shown.length;
 	const tasks = model.tasks.filter((task) => task.status !== "cancelled");
 	const progress = swarmTaskProgress(tasks);
-	const colors = new Map(model.workers.map((worker) => [worker.id, swarmWorkerColor(worker.dispatchIndex)]));
+	const listed = swarmCardTasks(tasks);
+	const workersById = new Map(model.workers.map((worker) => [worker.id, worker]));
 	return (
 		<SwarmMotionScope motionPaused={motionPaused} className={cn("[--swarm-surface:var(--card)]", className)}>
 			<button
 				type="button"
 				onClick={onOpen}
-				className="group flex w-full flex-col gap-2.5 rounded-xl bg-card px-3 py-2.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+				className="group flex w-full flex-col gap-3 rounded-xl bg-card p-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
 			>
 				<span className="flex w-full items-start gap-3">
-					<span
-						data-card-goal
-						className="line-clamp-2 min-w-0 flex-1 text-[14px] leading-5 font-semibold break-words text-foreground"
-					>
-						{model.goal ?? labels.cardTitle}
+					<SwarmBeeTile
+						kind="queen"
+						color={SWARM_COORDINATOR_COLOR}
+						state={model.ended ? undefined : coordinatorBeeState(model.coordinator, model.paused)}
+						size={40}
+					/>
+					<span className="flex min-w-0 flex-1 flex-col gap-0.5">
+						<span
+							data-card-goal
+							className="line-clamp-2 text-[14px] leading-5 font-semibold break-words text-foreground"
+						>
+							{model.goal ?? labels.cardTitle}
+						</span>
+						<span className="truncate text-[12px] leading-[18px] text-muted-foreground tabular-nums">
+							{tasks.length > 0 ? (
+								<>
+									<span data-card-progress className="text-foreground">
+										{labels.overview.done(progress.done, progress.total)}
+									</span>
+									{" · "}
+								</>
+							) : null}
+							<span data-card-summary>{swarmCardSummary(model, labels)}</span>
+							{model.excludesExternalCost ? ` · ${labels.excludesExternalCost}` : null}
+						</span>
 					</span>
 					<span className="flex h-6 shrink-0 items-center gap-1 rounded-md bg-foreground/[0.06] px-2 text-[12px] font-medium text-foreground transition-colors group-hover:bg-foreground/[0.12]">
 						{labels.openPanel}
 						<span aria-hidden className="icon-[solar--arrow-right-up-linear] size-3" />
 					</span>
 				</span>
-				{tasks.length > 0 ? (
-					<span className="flex w-full items-center gap-2">
-						<span aria-hidden className="flex min-w-0 flex-wrap gap-0.5">
-							{tasks.map((task) => (
-								<SwarmTaskCell
-									key={task.id}
-									status={task.status}
-									color={(task.worker && colors.get(task.worker)) || SWARM_COORDINATOR_COLOR}
-									className="size-4 text-foreground/25"
-								/>
-							))}
-						</span>
-						<span data-card-progress className="shrink-0 text-[12px] text-foreground tabular-nums">
-							{labels.overview.done(progress.done, progress.total)}
-						</span>
+				{listed.length > 0 ? (
+					<span className="flex w-full flex-col gap-1.5">
+						{listed.map((task) => {
+							const owner = task.worker ? workersById.get(task.worker) : undefined;
+							const color = owner ? swarmWorkerColor(owner.dispatchIndex) : SWARM_COORDINATOR_COLOR;
+							return (
+								<span key={task.id} data-card-task={task.id} className="flex w-full items-center gap-2">
+									<SwarmTaskCell
+										status={task.status}
+										color={color}
+										label={labels.overview.taskStatus[task.status]}
+										className="size-4 text-foreground/25"
+									/>
+									<span
+										className={cn(
+											"min-w-0 flex-1 truncate text-[13px] leading-5",
+											task.status === "done" ? "text-muted-foreground" : "text-foreground",
+										)}
+									>
+										{task.title}
+									</span>
+									{owner ? (
+										<span
+											className="max-w-[36%] shrink-0 truncate text-[12px]"
+											style={{ color: beeTextColor(color) }}
+										>
+											{memberDisplayName(owner.name)}
+										</span>
+									) : null}
+								</span>
+							);
+						})}
+						{tasks.length > listed.length ? (
+							<span data-more-tasks className="pl-6 text-[12px] text-muted-foreground">
+								{labels.cardMoreTasks(tasks.length - listed.length)}
+							</span>
+						) : null}
 					</span>
 				) : null}
-				<span className="flex w-full items-center gap-1">
-					{shown.map((worker) => {
-						const text = swarmStatusText(worker, model.paused, labels);
-						const state = visibleBeeState(worker, model.paused);
-						return (
-							<SwarmBeeTile
-								key={worker.id}
-								kind="worker"
-								color={swarmWorkerColor(worker.dispatchIndex)}
-								state={state === "retired" ? undefined : state}
-								size={26}
-								label={labels.beeName(memberDisplayName(worker.name), text.state, text.detail)}
-							/>
-						);
-					})}
-					{hidden > 0 ? (
-						<span data-more className="text-[12px] text-muted-foreground tabular-nums">
-							{labels.cardMore(hidden)}
-						</span>
-					) : null}
-					<span className="ml-1.5 min-w-0 truncate text-[12px] text-muted-foreground">
-						<span data-card-summary>{swarmCardSummary(model, labels)}</span>
-						{model.excludesExternalCost ? ` · ${labels.excludesExternalCost}` : null}
+				{shown.length > 0 ? (
+					<span className="flex w-full flex-wrap items-center gap-x-4 gap-y-2">
+						{shown.map((worker) => {
+							const text = swarmStatusText(worker, model.paused, labels);
+							const state = visibleBeeState(worker, model.paused);
+							const color = swarmWorkerColor(worker.dispatchIndex);
+							return (
+								<span key={worker.id} data-card-worker={worker.id} className="flex min-w-0 max-w-48 items-center gap-2">
+									<SwarmBeeTile kind="worker" color={color} state={state === "retired" ? undefined : state} size={28} />
+									<span className="flex min-w-0 flex-col">
+										<span className="truncate text-[12px] leading-4 font-medium" style={{ color: beeTextColor(color) }}>
+											{memberDisplayName(worker.name)}
+										</span>
+										{/* Once the swarm has ended every worker has left; the summary already says so. */}
+										{model.ended ? null : (
+											<span className="truncate text-[11px] leading-[14px] text-muted-foreground">
+												{text.detail ? `${text.state} · ${text.detail}` : text.state}
+											</span>
+										)}
+									</span>
+								</span>
+							);
+						})}
+						{hidden > 0 ? (
+							<span data-more className="text-[12px] text-muted-foreground tabular-nums">
+								{labels.cardMore(hidden)}
+							</span>
+						) : null}
 					</span>
-				</span>
+				) : null}
 			</button>
 		</SwarmMotionScope>
 	);
