@@ -13,7 +13,6 @@ public struct SwarmView: Equatable, Sendable {
 	public enum PauseReason: String, Equatable, Sendable {
 		case userStop = "user-stop"
 		case appRestart = "app-restart"
-		case costLimit = "cost-limit"
 	}
 
 	public var phase: Phase
@@ -174,7 +173,6 @@ extension SwarmView {
 		switch phase {
 		case .running, .paused(.userStop): nil
 		case .paused(.appRestart): L10n.Swarm.noticeRestart
-		case .paused(.costLimit): L10n.Swarm.noticeCostLimit
 		case .ending: L10n.Swarm.noticeEnding
 		}
 	}

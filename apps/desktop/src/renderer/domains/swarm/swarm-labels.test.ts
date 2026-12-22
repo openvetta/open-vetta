@@ -1,12 +1,7 @@
 import i18next from "i18next";
 import { describe, expect, it } from "vitest";
 import { resources } from "@/shared/i18n/resources";
-import {
-	createSwarmEndStageLabels,
-	createSwarmLabels,
-	createSwarmRestartStageLabels,
-	createSwarmSpendLimitStageLabels,
-} from "./swarm-labels";
+import { createSwarmEndStageLabels, createSwarmLabels, createSwarmRestartStageLabels } from "./swarm-labels";
 
 async function labelsIn(language: "zh" | "en") {
 	const i18n = i18next.createInstance();
@@ -16,7 +11,6 @@ async function labelsIn(language: "zh" | "en") {
 		labels: createSwarmLabels(t),
 		end: createSwarmEndStageLabels(t),
 		restart: createSwarmRestartStageLabels(t),
-		spend: createSwarmSpendLimitStageLabels(t),
 	};
 }
 
@@ -50,7 +44,7 @@ describe("swarm labels", () => {
 	});
 
 	it("reads the same table in English, with plurals", async () => {
-		const { labels, end, spend } = await labelsIn("en");
+		const { labels, end } = await labelsIn("en");
 		expect(labels.state.waiting).toBe("Waiting");
 		expect(labels.summary(6, 3, "$1.27")).toBe("6 workers · 3 busy · $1.27");
 		expect(labels.summaryPaused(6)).toBe("Paused · 6 workers · all changes kept");
@@ -70,7 +64,6 @@ describe("swarm labels", () => {
 		);
 		expect(end.files(3)).toBe("3 files not landed");
 		expect(labels.unlanded(1)).toBe("1 file not landed");
-		expect(spend.acknowledge).toBe("Got it");
 	});
 
 	it("has the same keys in both languages", () => {

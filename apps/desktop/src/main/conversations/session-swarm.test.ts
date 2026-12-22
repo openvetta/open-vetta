@@ -76,12 +76,11 @@ describe("Swarm 开关进会话选项", () => {
 		expect(sessionSwarm(resolved)).toBeUndefined();
 	});
 
-	it("开关打开后，新会话带上当前的上限、花费暂停线、危险参数、沙箱内只读路径与工蜂默认模型", async () => {
+	it("开关打开后，新会话带上当前的上限、危险参数、沙箱内只读路径与工蜂默认模型", async () => {
 		desktopConfig.experimental = { swarm: true };
 		desktopConfig.swarm = {
 			maxActiveWorkers: 3,
 			maxWorkersPerSwarm: 99,
-			costPauseLimit: 10,
 			sandboxReadOnlyPaths: ["~/.tool-login"],
 			workerDefaultModel: "provider/fast",
 		};
@@ -93,7 +92,6 @@ describe("Swarm 开关进会话选项", () => {
 		const expected = {
 			maxActiveWorkers: 3,
 			maxWorkersPerSwarm: 64,
-			costPauseLimit: 10,
 			dangerousCommandFlags: ["--dangerously-skip-permissions", "--yolo"],
 			sandboxReadOnlyPaths: ["~/.tool-login"],
 			workerDefaultModel: "provider/fast",

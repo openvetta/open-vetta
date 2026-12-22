@@ -2,7 +2,6 @@ import type {
 	SwarmEndStageLabels,
 	SwarmLabels,
 	SwarmRestartStageLabels,
-	SwarmSpendLimitStageLabels,
 	SwarmWorkerReplyCardLabels,
 } from "@vetta-org/theme-ui/swarm";
 import type { TFunction } from "i18next";
@@ -136,20 +135,6 @@ export function createSwarmRestartStageLabels(t: SwarmT): SwarmRestartStageLabel
 		end: t("stage.restart.end"),
 		later: t("stage.restart.later"),
 		close: t("stage.restart.close"),
-	};
-}
-
-export function createSwarmSpendLimitStageLabels(t: SwarmT): SwarmSpendLimitStageLabels {
-	return {
-		eyebrow: t("stage.spend.eyebrow"),
-		tag: t("stage.spend.tag"),
-		title: t("stage.spend.title"),
-		description: t("stage.spend.description"),
-		spent: t("stage.spend.spent"),
-		limit: t("stage.spend.limit"),
-		acknowledge: t("stage.spend.acknowledge"),
-		end: t("stage.spend.end"),
-		close: t("stage.spend.close"),
 	};
 }
 

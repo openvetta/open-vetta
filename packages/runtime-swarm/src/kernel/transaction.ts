@@ -77,7 +77,6 @@ export class SwarmTx {
 			startedAt: this.ctx.now,
 			phase: { kind: "running" },
 			coordinator: { kind: "working", integrating: [] },
-			costPausedAt: null,
 			originToolCallId,
 			goal,
 			tasks: [],

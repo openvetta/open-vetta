@@ -32,7 +32,7 @@ export {
 } from "./lifecycle.js";
 export * from "./model.js";
 export * from "./names.js";
-export { checkCostLimit, type MemberProgress, recordMemberProgress } from "./progress.js";
+export { type MemberProgress, recordMemberProgress } from "./progress.js";
 export {
 	awaitsLanding,
 	hasUnlandedChanges,

@@ -44,7 +44,6 @@ export function swarmView(
 		coordinator: { kind: "idle" },
 		members,
 		costTotal,
-		costPauseLimit: null,
 		mayExcludeExternalCost: false,
 		unlandedFileCount: 0,
 		lastPostSeq: 0,

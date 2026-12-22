@@ -93,7 +93,7 @@ export interface DesktopConfigData {
 		/** Vetta Swarm 开关。缺省关；只对之后新建的会话生效。 */
 		swarm?: boolean;
 	};
-	/** 蜂群的上限、花费暂停线与危险参数；主进程读出时已归一化。 */
+	/** 蜂群的上限与危险参数；主进程读出时已归一化。 */
 	swarm?: SwarmSettings;
 	/** 斜杠面板里列出 MCP 服务与工具供引用。缺省关。 */
 	inputMcpReferences?: boolean;
@@ -162,7 +162,7 @@ export interface DesktopConfigData {
 /** `config.set` 的补丁形态；辅助任务可按组更新或清除。 */
 export type DesktopConfigPatchData = Partial<Omit<DesktopConfigData, "proxy" | "sessionAssistance" | "swarm">> & {
 	proxy?: DesktopProxyConfigPatchData;
-	/** 按字段合并；`costPauseLimit: null` 关闭花费暂停线。 */
+	/** 按字段合并。 */
 	swarm?: Partial<SwarmSettings>;
 	sessionAssistance?: DesktopSessionAssistancePatch;
 };

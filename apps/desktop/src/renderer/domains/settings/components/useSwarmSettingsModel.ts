@@ -25,8 +25,6 @@ export interface SwarmSettingsLabels {
 	readonly maxActiveWorkersDescription: string;
 	readonly maxWorkersPerSwarm: string;
 	readonly maxWorkersPerSwarmDescription: string;
-	readonly costPauseLimit: string;
-	readonly costPauseLimitDescription: string;
 	readonly dangerousCommandFlags: string;
 	readonly dangerousCommandFlagsDescription: string;
 	readonly addFlagPlaceholder: string;
@@ -55,7 +53,6 @@ export interface SwarmSettingsModel {
 		setWorkerDefaultModel(key: string | null): void;
 		setMaxActiveWorkers(value: number): void;
 		setMaxWorkersPerSwarm(value: number): void;
-		setCostPauseLimit(value: number | null): void;
 		addFlag(flag: string): void;
 		removeFlag(flag: string): void;
 		/** False when the path is neither absolute nor under `~/`, so nothing was added. */
@@ -129,8 +126,6 @@ export function useSwarmSettingsModel(): SwarmSettingsModel {
 			maxActiveWorkersDescription: t("swarmSettings.maxActiveWorkersDesc"),
 			maxWorkersPerSwarm: t("swarmSettings.maxWorkersPerSwarm"),
 			maxWorkersPerSwarmDescription: t("swarmSettings.maxWorkersPerSwarmDesc"),
-			costPauseLimit: t("swarmSettings.costPauseLimit"),
-			costPauseLimitDescription: t("swarmSettings.costPauseLimitDesc"),
 			dangerousCommandFlags: t("swarmSettings.dangerousCommandFlags"),
 			dangerousCommandFlagsDescription: t("swarmSettings.dangerousCommandFlagsDesc"),
 			addFlagPlaceholder: t("swarmSettings.addFlagPlaceholder"),
@@ -164,7 +159,6 @@ export function useSwarmSettingsModel(): SwarmSettingsModel {
 			setWorkerDefaultModel: (key) => update({ workerDefaultModel: key }),
 			setMaxActiveWorkers: (value) => update({ maxActiveWorkers: value }),
 			setMaxWorkersPerSwarm: (value) => update({ maxWorkersPerSwarm: value }),
-			setCostPauseLimit: (value) => update({ costPauseLimit: value }),
 			addFlag,
 			removeFlag,
 			addReadOnlyPath,

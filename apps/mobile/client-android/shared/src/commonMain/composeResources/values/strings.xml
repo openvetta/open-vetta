@@ -359,5 +359,4 @@
     <string name="swarm_summary_paused">Paused · %1$d workers · all changes kept</string>
     <string name="swarm_notice_ending">Unlanded changes need a decision. Continue on your computer.</string>
     <string name="swarm_notice_restart">The swarm paused when the app restarted. Choose to continue or end it on your computer.</string>
-    <string name="swarm_notice_cost_limit">Spending reached the pause limit. Continue on your computer.</string>
 </resources>

@@ -349,5 +349,4 @@
     <string name="swarm_summary_paused">已暂停 · %1$d 个工蜂 · 改动都还在</string>
     <string name="swarm_notice_ending">未落地的改动需要你来决定，请到电脑上处理</string>
     <string name="swarm_notice_restart">应用重启后蜂群已暂停，请到电脑上选择继续或结束</string>
-    <string name="swarm_notice_cost_limit">花费已到暂停线，请到电脑上处理</string>
 </resources>

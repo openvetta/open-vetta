@@ -123,7 +123,7 @@ export interface SwarmViewModel {
 	readonly tasks: readonly SwarmTaskView[];
 	/** Every worker ever dispatched, retired ones included, in any order. */
 	readonly workers: readonly SwarmWorkerView[];
-	/** Swarm-wide pause: stop, app restart or the spending limit. */
+	/** Swarm-wide pause: stop or app restart. */
 	readonly paused: boolean;
 	/** The swarm is over and is shown for review: its workers sit in their final state and nothing runs. */
 	readonly ended: boolean;

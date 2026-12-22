@@ -13,7 +13,6 @@ import org.vetta.android.resources.swarm_detail_request_failed
 import org.vetta.android.resources.swarm_detail_retry
 import org.vetta.android.resources.swarm_detail_waiting
 import org.vetta.android.resources.swarm_detail_waiting_browser
-import org.vetta.android.resources.swarm_notice_cost_limit
 import org.vetta.android.resources.swarm_notice_ending
 import org.vetta.android.resources.swarm_notice_restart
 import org.vetta.android.resources.swarm_state_blocked
@@ -46,7 +45,7 @@ class SwarmRosterTest {
         val swarm =
             SwarmApi.readSwarm(
                 json(
-                    """{"swarm":{"phase":"paused","pauseReason":"cost-limit","costTotal":2.345,"members":[
+                    """{"swarm":{"phase":"paused","pauseReason":"app-restart","costTotal":2.345,"members":[
                     {"name":"api","colorIndex":0,"state":{"kind":"working","retry":{"used":1,"max":3}},"todo":{"done":2,"total":5},"costTotal":0.5},
                     {"name":"ui","colorIndex":1,"state":{"kind":"waiting","on":"command","label":"bun test","since":1000},"costTotal":1},
                     {"name":"web","colorIndex":2,"state":{"kind":"waiting","on":"browser","since":2000},"costTotal":0},
@@ -56,7 +55,7 @@ class SwarmRosterTest {
                 ),
             )!!
         assertEquals(SwarmPhase.Paused, swarm.phase)
-        assertEquals(PauseReason.CostLimit, swarm.pauseReason)
+        assertEquals(PauseReason.AppRestart, swarm.pauseReason)
         assertEquals(2.345, swarm.costTotal)
         assertEquals(listOf("api", "ui", "web", "db", "io", "old"), swarm.members.map { it.name })
         assertEquals(SwarmMemberState.Working(Retry(1, 3)), swarm.members[0].state)
@@ -179,7 +178,6 @@ class SwarmRosterTest {
         fun roster(phase: SwarmPhase, reason: PauseReason? = null) = SwarmRoster(view(phase, reason, members = arrayOf(member(0, SwarmMemberState.Idle))))
         assertEquals(uiText(Res.string.swarm_notice_ending), roster(SwarmPhase.Ending).notice)
         assertEquals(uiText(Res.string.swarm_notice_restart), roster(SwarmPhase.Paused, PauseReason.AppRestart).notice)
-        assertEquals(uiText(Res.string.swarm_notice_cost_limit), roster(SwarmPhase.Paused, PauseReason.CostLimit).notice)
         assertNull(roster(SwarmPhase.Paused, PauseReason.UserStop).notice)
         assertNull(roster(SwarmPhase.Running).notice)
     }

@@ -121,7 +121,6 @@ describe("Swarm 开关与设置", () => {
 		expect(config.swarm).toEqual({
 			maxActiveWorkers: 5,
 			maxWorkersPerSwarm: 16,
-			costPauseLimit: null,
 			dangerousCommandFlags: ["--dangerously-skip-permissions", "--yolo"],
 			sandboxReadOnlyPaths: [],
 			workerDefaultModel: null,
@@ -145,7 +144,6 @@ describe("Swarm 开关与设置", () => {
 		expect(config.swarm).toEqual({
 			maxActiveWorkers: 8,
 			maxWorkersPerSwarm: 1,
-			costPauseLimit: 20,
 			dangerousCommandFlags: ["--dangerously-skip-permissions", "--yolo", "--force"],
 			sandboxReadOnlyPaths: ["~/.tool-login", "/opt/tool/auth"],
 			workerDefaultModel: "openai/gpt-5",

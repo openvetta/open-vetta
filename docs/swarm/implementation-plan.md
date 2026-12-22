@@ -117,7 +117,7 @@
 - 协调者身份由「是否存在未退役工蜂」推导；写能力闸门复用 Plan 模式（`packages/coding-agent/src/features/plan-mode/` 的工具面闸门与执行闸门，以及只读命令白名单 `plan-mode-command-policy.ts`），不要另写一份只读判定。
 - 蜂群运行期间对协调者隐藏 `spawn_agent`、`dispatch_workflows`；开关打开时对所有会话隐藏 `dispatch_workflows`。
 - 持久化按 [contracts.md 持久化](contracts.md#持久化)，写法参照 `packages/coding-agent/src/composition/subagent/state-persistence.ts`。
-- 暂停（停止、重启、花费暂停线）、恢复、结束流程；模型请求失败的重试预算。
+- 暂停（停止、重启）、恢复、结束流程；模型请求失败的重试预算。
 - 用户私下指示：投递给工蜂（工作中则走 steer），并给协调者发不唤醒的告知。
 - 场景限制：只在 `conversation` / `project` 场景开放（参照 `packages/coding-agent/src/profiles/contracts.ts` 的 `shouldEnableCodingAgentSubagents`）。
 - 共享资源：浏览器持久配置按整轮占用；记忆与知识库写入对工蜂不可用。
@@ -133,8 +133,8 @@
 - 按 [ui.md](ui.md) 实现：先把 [design/PixelBee.tsx](design/PixelBee.tsx) 与 [design/pixel-bee.css](design/pixel-bee.css) 移进 `packages/theme-ui`（像素数据不改），再做时间线蜂群卡片、活动面板「蜂群」标签（留言板 / 蜂巢两种视图）。工蜂回送给协调者的回复不渲染成消息；「`@工蜂` 回复」卡片。
 - 活动面板其余部分：落地记录（撤销、恢复丢弃、「未核实」标记）、工蜂记录（复用 0b 的增量推送）、隔离提示。可参考现有 `apps/desktop/src/renderer/domains/activity-panel/components/WorkflowTabPanel.tsx` 的结构，但状态按会话拆分（0b）。
 - 输入框 `@工蜂` 补全。
-- 舞台：结束时处理未落地改动、重启后继续或结束、触及花费暂停线。
-- 设置页：实验开关、两个上限、花费暂停线、危险参数列表。
+- 舞台：结束时处理未落地改动、重启后继续或结束。
+- 设置页：实验开关、两个上限、危险参数列表。
 - 手机端（`apps/mobile/client-apple`、`apps/mobile/client-android`）：简化蜂群卡片只读 + 停止；需要决定的舞台提示到电脑上处理。手机端规则见 `CLAUDE.md` 第七节。
 
 **验收**：
@@ -173,7 +173,6 @@
 | 停止后恢复、应用重启后继续 | 无改动丢失，无自动续跑 |
 | 用户私下指示工蜂 | 协调者收到告知，计划不分叉 |
 | 外部 CLI 技能 | 等待中状态正确，卡住检测不误报 |
-| 花费暂停线 | 达线暂停，发消息继续 |
 | 性能 | 5 个工蜂满足主进程与渲染进程预算 |
 | 用量 | 工蜂花费计入协调者会话与用量页 |
 

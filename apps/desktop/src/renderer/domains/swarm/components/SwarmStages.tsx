@@ -1,6 +1,6 @@
 import { activeSessionAtom } from "@shared/store/atoms";
 import { useSwarmSession } from "@shared/store/swarm-atoms";
-import { SwarmEndStageView, SwarmRestartStageView, SwarmSpendLimitStageView } from "@vetta-org/theme-ui/swarm";
+import { SwarmEndStageView, SwarmRestartStageView } from "@vetta-org/theme-ui/swarm";
 import type { CodingAgentSwarmView } from "@vetta/coding-agent/session-extensions";
 import { useAtom, useAtomValue } from "jotai";
 import { useMemo, useState } from "react";
@@ -10,14 +10,13 @@ import { useOpenSwarmPanel } from "../swarm-hooks";
 import {
 	createSwarmEndStageLabels,
 	createSwarmRestartStageLabels,
-	createSwarmSpendLimitStageLabels,
 } from "../swarm-labels";
 import { type SwarmMappingContext, swarmUnfinishedWorkers, swarmUnlandedWorkers } from "../swarm-view-model-mapping";
 
 /** Stages list workers by name; no waiting times are shown, so the clock does not matter here. */
 const STAGE_CONTEXT: SwarmMappingContext = { now: 0, browserProfile: (profileId) => profileId };
 
-type SwarmStage = "end" | "restart" | "spend" | null;
+type SwarmStage = "end" | "restart" | null;
 
 /** A phase the user has dismissed stays dismissed until the swarm enters another one. */
 const phaseKey = (view: CodingAgentSwarmView) =>
@@ -30,13 +29,12 @@ function stageFor(view: CodingAgentSwarmView | null, endRequested: boolean, dism
 	const phase = view.phase;
 	if (phase.kind === "ending") return "end";
 	if (phase.kind === "paused" && phase.reason === "app-restart") return "restart";
-	if (phase.kind === "paused" && phase.reason === "cost-limit") return "spend";
 	return null;
 }
 
 /**
  * Decisions a swarm needs from the user, as stages rather than notifications: what to do with unlanded
- * changes when it ends, whether to continue after an app restart, and the spending limit it hit.
+ * changes when it ends, and whether to continue after an app restart.
  */
 export function SwarmStages(): JSX.Element | null {
 	const { t } = useTranslation("swarm");
@@ -51,7 +49,6 @@ export function SwarmStages(): JSX.Element | null {
 		() => ({
 			end: createSwarmEndStageLabels(t),
 			restart: createSwarmRestartStageLabels(t),
-			spend: createSwarmSpendLimitStageLabels(t),
 		}),
 		[t],
 	);
@@ -86,21 +83,6 @@ export function SwarmStages(): JSX.Element | null {
 				onContinue={() => void actions.resumeAfterRestart("continue")}
 				onEnd={() => void actions.resumeAfterRestart("end")}
 				onClose={dismiss}
-			/>
-			<SwarmSpendLimitStageView
-				open={stage === "spend"}
-				spentUsd={view.costTotal}
-				limitUsd={view.costPauseLimit ?? view.costTotal}
-				workers={view.members
-					.filter((member) => member.state.kind !== "retired")
-					.map((member) => ({ id: member.name, name: member.name, dispatchIndex: member.colorIndex }))}
-				labels={labels.spend}
-				busy={busy}
-				onAcknowledge={dismiss}
-				onEnd={() => {
-					setDismissed(phaseKey(view));
-					void actions.end();
-				}}
 			/>
 		</>
 	);

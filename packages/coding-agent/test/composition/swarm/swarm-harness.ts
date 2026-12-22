@@ -23,7 +23,6 @@ import {
 export const SWARM: SwarmSessionSettings = {
 	maxActiveWorkers: 5,
 	maxWorkersPerSwarm: 16,
-	costPauseLimit: null,
 	dangerousCommandFlags: [],
 };
 

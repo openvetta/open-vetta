@@ -45,7 +45,6 @@ export function swarmView(overrides: Partial<CodingAgentSwarmView> = {}): Coding
 		coordinator: { kind: "idle" },
 		members: [],
 		costTotal: 0,
-		costPauseLimit: null,
 		mayExcludeExternalCost: false,
 		unlandedFileCount: 0,
 		lastPostSeq: 0,

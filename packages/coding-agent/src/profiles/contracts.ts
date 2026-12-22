@@ -33,8 +33,6 @@ export interface SwarmSessionSettings {
 	readonly maxActiveWorkers: number;
 	/** Workers one swarm may ever start, retired ones included. */
 	readonly maxWorkersPerSwarm: number;
-	/** Spend in USD that pauses the swarm; null when the user set none. */
-	readonly costPauseLimit: number | null;
 	/** Flags that mark an external CLI call as dangerous; only applies in full-access mode. */
 	readonly dangerousCommandFlags: readonly string[];
 	/**

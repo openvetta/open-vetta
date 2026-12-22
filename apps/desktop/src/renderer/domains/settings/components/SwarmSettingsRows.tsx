@@ -1,7 +1,7 @@
 import { ModelSelect } from "@shared/components/ModelSelect";
 import { SettingRow } from "@vetta-org/theme-ui/settings";
 import { Button, cn, INPUT_FILL_CLASS, Input, Stepper, Switch } from "@vetta-org/ui";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { SWARM_MAX_ACTIVE_WORKERS, SWARM_MAX_WORKERS_PER_SWARM } from "@/shared/swarm-settings";
 import type { SwarmSettingsModel } from "./useSwarmSettingsModel";
 
@@ -75,13 +75,6 @@ export function SwarmSettingsRows({
 							aria-label={labels.maxWorkersPerSwarm}
 						/>
 					</SettingRow>
-					<SettingRow title={labels.costPauseLimit} description={labels.costPauseLimitDescription}>
-						<CostPauseLimitInput
-							value={settings.costPauseLimit}
-							onChange={actions.setCostPauseLimit}
-							ariaLabel={labels.costPauseLimit}
-						/>
-					</SettingRow>
 					<SettingRow title={labels.dangerousCommandFlags} description={labels.dangerousCommandFlagsDescription}>
 						<DangerousFlagsEditor model={model} />
 					</SettingRow>
@@ -95,46 +88,6 @@ export function SwarmSettingsRows({
 				</>
 			) : null}
 		</>
-	);
-}
-
-/** Empty means off; the switch beside it would add a second control for the same fact. */
-function CostPauseLimitInput({
-	value,
-	onChange,
-	ariaLabel,
-}: {
-	value: number | null;
-	onChange(value: number | null): void;
-	ariaLabel: string;
-}) {
-	const [draft, setDraft] = useState(value === null ? "" : String(value));
-	useEffect(() => setDraft(value === null ? "" : String(value)), [value]);
-	const commit = () => {
-		const trimmed = draft.trim();
-		const parsed = Number(trimmed);
-		const next = trimmed === "" || !Number.isFinite(parsed) || parsed <= 0 ? null : parsed;
-		setDraft(next === null ? "" : String(next));
-		if (next !== value) onChange(next);
-	};
-	return (
-		<div className="flex items-center gap-1.5">
-			<span className="text-[13px] text-muted-foreground">$</span>
-			<Input
-				type="number"
-				min={0}
-				step="any"
-				inputMode="decimal"
-				aria-label={ariaLabel}
-				className={cn(INPUT_FILL_CLASS, "w-24 text-right tabular-nums")}
-				value={draft}
-				onChange={(event) => setDraft(event.target.value)}
-				onBlur={commit}
-				onKeyDown={(event) => {
-					if (event.key === "Enter") event.currentTarget.blur();
-				}}
-			/>
-		</div>
 	);
 }
 

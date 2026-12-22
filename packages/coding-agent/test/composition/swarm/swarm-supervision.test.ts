@@ -1,13 +1,6 @@
 import { LONG_COMMAND_REMINDER_MS, type Post } from "@vetta/runtime-swarm";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import {
-	assistantTurns,
-	contextText,
-	createSwarmHarness,
-	type Script,
-	SWARM,
-	type SwarmHarness,
-} from "./swarm-harness.js";
+import { assistantTurns, contextText, createSwarmHarness, type Script, type SwarmHarness } from "./swarm-harness.js";
 
 /**
  * The swarm's own supervision on a fake clock: only `Date` and the interval timer the stuck check
@@ -132,26 +125,4 @@ describe("a swarm's stuck check", () => {
 			expect(harness.latestView()?.members.find(({ name }) => name === "alpha")?.state.kind).toBe("waiting");
 		},
 	);
-});
-
-describe("a swarm's spend limit", () => {
-	it("pauses the swarm once its spend crosses the line, stopping the coordinator", { timeout: 30_000 }, async () => {
-		const harness = await createSwarmHarness({
-			swarm: { ...SWARM, costPauseLimit: 0.5 },
-			script: spawnAlphaOnce(({ context }) =>
-				assistantTurns(context) === 0
-					? { toolCalls: [{ id: "look", name: "read", arguments: { path: "README.md" } }], costTotal: 0.75 }
-					: { text: "DONE-alpha" },
-			),
-		});
-		harnesses.push(harness);
-
-		await harness.session.prompt("Start the work.");
-		await harness.until(() => harness.latestView()?.phase.kind === "paused", "the swarm to pause");
-
-		const view = harness.latestView();
-		expect(view?.phase).toMatchObject({ kind: "paused", reason: "cost-limit" });
-		expect(view?.costTotal).toBeGreaterThanOrEqual(0.5);
-		expect(view?.members.find(({ name }) => name === "alpha")?.state.kind).toBe("paused");
-	});
 });

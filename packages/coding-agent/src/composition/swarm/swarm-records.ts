@@ -36,7 +36,10 @@ const phase = z.discriminatedUnion("kind", [
 	z.object({ kind: z.literal("running") }),
 	z.object({
 		kind: z.literal("paused"),
-		reason: z.enum(["user-stop", "app-restart", "cost-limit"]),
+		// Swarms could once pause at a spending limit; the next message resumes those like a user's stop.
+		reason: z
+			.enum(["user-stop", "app-restart", "cost-limit"])
+			.transform((reason) => (reason === "cost-limit" ? "user-stop" : reason)),
 		at: time,
 	}),
 	z.object({ kind: z.literal("ending"), at: time }),
@@ -52,7 +55,6 @@ const swarm = z.object({
 		z.object({ kind: z.literal("idle") }),
 		z.object({ kind: z.literal("working"), integrating: z.array(participant) }),
 	]),
-	costPausedAt: z.number().finite().nullable(),
 	originToolCallId: z.string().nullable().default(null),
 	goal: z.string().nullable().default(null),
 	tasks: z

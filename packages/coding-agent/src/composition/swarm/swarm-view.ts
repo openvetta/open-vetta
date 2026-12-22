@@ -42,7 +42,6 @@ export function summarizeEarlierSwarm(state: SwarmState): CodingAgentEarlierSwar
  */
 export function projectSwarmView(
 	state: SwarmState,
-	costPauseLimit: number | null,
 	browserWaits: SwarmBrowserProfileWaits = NO_WAITS,
 	earlierSwarms: readonly CodingAgentEarlierSwarm[] = NO_EARLIER,
 ): CodingAgentSwarmView | null {
@@ -59,7 +58,6 @@ export function projectSwarmView(
 		coordinator: swarm.coordinator,
 		members,
 		costTotal: swarmUsage(state).costTotal,
-		costPauseLimit,
 		mayExcludeExternalCost: mayExcludeExternalCost(state),
 		unlandedFileCount: members.reduce((total, member) => total + member.unlandedFileCount, 0),
 		lastPostSeq: state.posts.at(-1)?.seq ?? 0,
@@ -106,7 +104,6 @@ export interface SwarmViewPublisherOptions {
 	readonly publishPosts: (posts: readonly Post[]) => void;
 	/** How long changes gather before one push; about a frame. */
 	readonly delayMs?: number;
-	readonly costPauseLimit?: number | null;
 	readonly readBrowserWaits?: () => SwarmBrowserProfileWaits;
 	readonly readEarlierSwarms?: () => readonly CodingAgentEarlierSwarm[];
 }
@@ -126,12 +123,7 @@ export class SwarmViewPublisher {
 
 	/** Starts from a state the UI can read on its own (a restored session), without pushing it. */
 	private project(state: SwarmState): CodingAgentSwarmView | null {
-		return projectSwarmView(
-			state,
-			this.options.costPauseLimit ?? null,
-			this.options.readBrowserWaits?.(),
-			this.options.readEarlierSwarms?.(),
-		);
+		return projectSwarmView(state, this.options.readBrowserWaits?.(), this.options.readEarlierSwarms?.());
 	}
 
 	reset(state: SwarmState): void {

@@ -114,7 +114,7 @@ describe("a swarm in a coordinator session", () => {
 					{ id: 2, title: "Write beta.txt.", worker: "beta", status: "done" },
 				],
 			});
-			expect(lastLive).toMatchObject({ costPauseLimit: null, mayExcludeExternalCost: false, unlandedFileCount: 0 });
+			expect(lastLive).toMatchObject({ mayExcludeExternalCost: false, unlandedFileCount: 0 });
 			expect(lastLive?.members.map(({ name, kind, workingCopy }) => ({ name, kind, workingCopy }))).toEqual([
 				{ name: "alpha", kind: "general", workingCopy: { kind: "copy", copyKind: "git-worktree" } },
 				{ name: "beta", kind: "general", workingCopy: { kind: "copy", copyKind: "git-worktree" } },

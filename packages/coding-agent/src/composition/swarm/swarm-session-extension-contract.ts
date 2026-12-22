@@ -71,8 +71,6 @@ export interface CodingAgentSwarmView {
 	/** 全部成员，含已退役，按派出顺序。 */
 	readonly members: readonly CodingAgentSwarmMemberView[];
 	readonly costTotal: number;
-	/** 用户设置的花费暂停线（美元），关闭时为 null。 */
-	readonly costPauseLimit: number | null;
 	/** 有工蜂运行过后台命令（可能调用外部 agent），costTotal 可能不含外部 agent 的费用。 */
 	readonly mayExcludeExternalCost: boolean;
 	/** 未退役工蜂等待落地的文件总数。 */

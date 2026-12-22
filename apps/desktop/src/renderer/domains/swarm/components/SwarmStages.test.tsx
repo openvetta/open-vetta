@@ -110,20 +110,4 @@ describe("swarm stages", () => {
 		showSwarm(swarmView({ phase: { kind: "paused", reason: "app-restart", at: 9 }, members: MEMBERS }));
 		expect(screen.getByRole("button", { name: "stage.restart.continue" })).toBeTruthy();
 	});
-
-	it("shows the spend against the limit the swarm reports and can end the swarm from there", async () => {
-		render(<SwarmStages />);
-		showSwarm(
-			swarmView({
-				phase: { kind: "paused", reason: "cost-limit", at: 8 },
-				costTotal: 5.4,
-				costPauseLimit: 5,
-				members: MEMBERS,
-			}),
-		);
-		await waitFor(() => expect(screen.getAllByText("$5.00").length).toBeGreaterThan(0));
-		expect(screen.getAllByText("$5.40").length).toBeGreaterThan(0);
-		fireEvent.click(screen.getByRole("button", { name: "stage.spend.end" }));
-		await waitFor(() => expect(swarm.end.mock.calls).toContainEqual(["runtime-1"]));
-	});
 });

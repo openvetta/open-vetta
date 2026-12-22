@@ -77,6 +77,14 @@ describe("swarm records", () => {
 		expect([...state.members.values()].map(({ todos }) => todos)).toEqual([[], []]);
 	});
 
+	it("reads a swarm that paused at the removed spending limit as one the user stopped", () => {
+		const [opened] = kernelEvents();
+		if (opened?.type !== "swarm_state_v1") throw new Error("expected the swarm's own record first");
+		const swarm = { ...opened.swarm, costPausedAt: 2.1, phase: { kind: "paused", reason: "cost-limit", at: 9 } };
+		const parsed = parseSwarmRecord("swarm_state_v1", { ...opened, swarm });
+		expect(parsed).toMatchObject({ ok: true, event: { swarm: { phase: { kind: "paused", reason: "user-stop" } } } });
+	});
+
 	it("skips and reports a malformed record instead of folding it", () => {
 		const [first, ...rest] = kernelEvents();
 		const broken = { ...first, swarm: { phase: "running" } };

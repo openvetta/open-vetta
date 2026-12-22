@@ -24,11 +24,9 @@ export interface SwarmLimits {
 	readonly maxActiveWorkers: number;
 	/** Workers one swarm may ever spawn, retired ones included; more are refused. */
 	readonly maxWorkersPerSwarm: number;
-	/** Swarm spend in dollars that pauses it, or null when the pause line is off. */
-	readonly costPauseLimit: number | null;
 }
 
-export const DEFAULT_SWARM_LIMITS: SwarmLimits = { maxActiveWorkers: 5, maxWorkersPerSwarm: 16, costPauseLimit: null };
+export const DEFAULT_SWARM_LIMITS: SwarmLimits = { maxActiveWorkers: 5, maxWorkersPerSwarm: 16 };
 export const MAX_ACTIVE_WORKERS_RANGE = { min: 1, max: 8 } as const;
 export const MAX_WORKERS_PER_SWARM_RANGE = { min: 1, max: 64 } as const;
 /** `swarm_spawn` takes 1 to 8 workers per call. */
@@ -48,7 +46,6 @@ export function normalizeSwarmLimits(raw: Partial<SwarmLimits> | undefined): Swa
 		value === undefined || !Number.isFinite(value)
 			? fallback
 			: Math.min(range.max, Math.max(range.min, Math.trunc(value)));
-	const cost = raw?.costPauseLimit;
 	return {
 		maxActiveWorkers: clamp(raw?.maxActiveWorkers, MAX_ACTIVE_WORKERS_RANGE, DEFAULT_SWARM_LIMITS.maxActiveWorkers),
 		maxWorkersPerSwarm: clamp(
@@ -56,7 +53,6 @@ export function normalizeSwarmLimits(raw: Partial<SwarmLimits> | undefined): Swa
 			MAX_WORKERS_PER_SWARM_RANGE,
 			DEFAULT_SWARM_LIMITS.maxWorkersPerSwarm,
 		),
-		costPauseLimit: typeof cost === "number" && Number.isFinite(cost) && cost > 0 ? cost : null,
 	};
 }
 
@@ -69,7 +65,7 @@ export interface SwarmContext {
 // ---------------------------------------------------------------------------
 // Swarm
 
-export type PauseReason = "user-stop" | "app-restart" | "cost-limit";
+export type PauseReason = "user-stop" | "app-restart";
 
 export type SwarmPhase =
 	| { readonly kind: "running" }
@@ -101,8 +97,6 @@ export interface SwarmRecord {
 	readonly startedAt: number;
 	readonly phase: SwarmPhase;
 	readonly coordinator: CoordinatorActivity;
-	/** Swarm spend when the pause line last stopped it; the next stop comes one more limit later. */
-	readonly costPausedAt: number | null;
 	/** The coordinator's tool call that spawned the first worker; the timeline hangs the swarm's card on it. */
 	readonly originToolCallId: string | null;
 	/** What the swarm is for, one line in the user's language; null when the coordinator gave none. */

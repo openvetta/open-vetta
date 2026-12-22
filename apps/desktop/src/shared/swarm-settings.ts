@@ -7,8 +7,6 @@ export interface SwarmSettings {
 	readonly maxActiveWorkers: number;
 	/** Workers one swarm may ever start, retired ones included. */
 	readonly maxWorkersPerSwarm: number;
-	/** Spend in USD that pauses the swarm; null when the user has not set one. */
-	readonly costPauseLimit: number | null;
 	/**
 	 * Flags that mark an external CLI call as dangerous; only applies in full-access mode.
 	 * The built-in flags always come first and cannot be removed; the user only appends.
@@ -38,7 +36,6 @@ const MAX_MODEL_KEY_LENGTH = 512;
 export const DEFAULT_SWARM_SETTINGS: SwarmSettings = {
 	maxActiveWorkers: SWARM_MAX_ACTIVE_WORKERS.default,
 	maxWorkersPerSwarm: SWARM_MAX_WORKERS_PER_SWARM.default,
-	costPauseLimit: null,
 	dangerousCommandFlags: SWARM_BUILTIN_DANGEROUS_COMMAND_FLAGS,
 	sandboxReadOnlyPaths: [],
 	workerDefaultModel: null,
@@ -50,12 +47,6 @@ export function normalizeSwarmSettings(value: unknown): SwarmSettings {
 	return {
 		maxActiveWorkers: clampCount(fields.maxActiveWorkers, SWARM_MAX_ACTIVE_WORKERS),
 		maxWorkersPerSwarm: clampCount(fields.maxWorkersPerSwarm, SWARM_MAX_WORKERS_PER_SWARM),
-		costPauseLimit:
-			typeof fields.costPauseLimit === "number" &&
-			Number.isFinite(fields.costPauseLimit) &&
-			fields.costPauseLimit > 0
-				? fields.costPauseLimit
-				: null,
 		dangerousCommandFlags: normalizeFlags(fields.dangerousCommandFlags),
 		sandboxReadOnlyPaths: normalizeSandboxReadOnlyPaths(fields.sandboxReadOnlyPaths),
 		workerDefaultModel: normalizeModelKey(fields.workerDefaultModel),

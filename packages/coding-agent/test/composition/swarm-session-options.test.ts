@@ -14,7 +14,6 @@ import { createCodingAgentRuntimeComposition } from "../fixtures/conversation-pe
 const SWARM: SwarmSessionSettings = {
 	maxActiveWorkers: 5,
 	maxWorkersPerSwarm: 16,
-	costPauseLimit: null,
 	dangerousCommandFlags: ["--dangerously-skip-permissions", "--yolo"],
 };
 
@@ -29,15 +28,10 @@ describe("shouldEnableCodingAgentSwarm", () => {
 describe("swarm session option", () => {
 	it("accepts the host's settings and rejects a malformed one", () => {
 		expect(parseCodingAgentRuntimeSessionConfiguration({ swarm: SWARM }).swarm).toEqual(SWARM);
-		expect(parseCodingAgentRuntimeSessionConfiguration({ swarm: { ...SWARM, costPauseLimit: 12.5 } }).swarm).toEqual({
-			...SWARM,
-			costPauseLimit: 12.5,
-		});
 		for (const swarm of [
 			true,
 			{ ...SWARM, maxActiveWorkers: 0 },
 			{ ...SWARM, maxWorkersPerSwarm: 2.5 },
-			{ ...SWARM, costPauseLimit: 0 },
 			{ ...SWARM, dangerousCommandFlags: [1] },
 		]) {
 			expect(() => parseCodingAgentRuntimeSessionConfiguration({ swarm })).toThrow(/field swarm/);

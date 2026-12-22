@@ -193,8 +193,8 @@ export interface RemotePluginViews {
 export interface RemoteSwarmView {
 	/** `ending`: the desktop asks what happens to changes that have not landed. */
 	readonly phase: "running" | "paused" | "ending";
-	/** Present while paused. `app-restart` and `cost-limit` wait for a decision on the desktop. */
-	readonly pauseReason?: "user-stop" | "app-restart" | "cost-limit";
+	/** Present while paused. `app-restart` waits for a decision on the desktop. */
+	readonly pauseReason?: "user-stop" | "app-restart";
 	/** US dollars, the whole swarm. */
 	readonly costTotal: number;
 	/** A worker ran a background command (possibly an external agent), so `costTotal` may leave its spend out. */

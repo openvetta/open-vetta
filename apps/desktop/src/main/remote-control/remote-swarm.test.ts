@@ -82,7 +82,7 @@ describe("toRemoteSwarm", () => {
 
 	it("says why a swarm paused, so the phone can tell a stop from a decision waiting on the desktop", () => {
 		const member = swarmMember("api", 0, { kind: "paused", unfinishedTurn: true });
-		for (const reason of ["user-stop", "app-restart", "cost-limit"] as const) {
+		for (const reason of ["user-stop", "app-restart"] as const) {
 			expect(toRemoteSwarm(swarmView([member], { kind: "paused", reason, at: 5 }))).toMatchObject({
 				phase: "paused",
 				pauseReason: reason,

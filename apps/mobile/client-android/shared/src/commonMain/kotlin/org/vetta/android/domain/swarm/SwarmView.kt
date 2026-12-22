@@ -13,7 +13,7 @@ import kotlinx.serialization.json.doubleOrNull
 
 enum class SwarmPhase { Running, Paused, Ending }
 
-enum class PauseReason { UserStop, AppRestart, CostLimit }
+enum class PauseReason { UserStop, AppRestart }
 
 /** A worker's state. Kinds a newer desktop adds read as [Idle]. */
 sealed interface SwarmMemberState {
@@ -83,7 +83,6 @@ object SwarmApi {
                 when (swarm.string("pauseReason")) {
                     "user-stop" -> PauseReason.UserStop
                     "app-restart" -> PauseReason.AppRestart
-                    "cost-limit" -> PauseReason.CostLimit
                     else -> null
                 }
             }

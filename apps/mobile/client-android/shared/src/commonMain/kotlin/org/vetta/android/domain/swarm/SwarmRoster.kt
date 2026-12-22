@@ -6,7 +6,6 @@ import org.vetta.android.resources.swarm_detail_request_failed
 import org.vetta.android.resources.swarm_detail_retry
 import org.vetta.android.resources.swarm_detail_waiting
 import org.vetta.android.resources.swarm_detail_waiting_browser
-import org.vetta.android.resources.swarm_notice_cost_limit
 import org.vetta.android.resources.swarm_notice_ending
 import org.vetta.android.resources.swarm_notice_restart
 import org.vetta.android.resources.swarm_state_blocked
@@ -66,7 +65,6 @@ class SwarmRoster(val view: SwarmView) {
             SwarmPhase.Paused ->
                 when (view.pauseReason) {
                     PauseReason.AppRestart -> uiText(Res.string.swarm_notice_restart)
-                    PauseReason.CostLimit -> uiText(Res.string.swarm_notice_cost_limit)
                     PauseReason.UserStop, null -> null
                 }
             SwarmPhase.Running -> null

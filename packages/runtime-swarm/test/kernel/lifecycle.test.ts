@@ -44,7 +44,7 @@ function finishWithChanges(h: Harness, hash = "changed-1") {
 }
 
 describe("invariant 7: a pause stops everything and loses nothing", () => {
-	for (const reason of ["user-stop", "app-restart", "cost-limit"] as const) {
+	for (const reason of ["user-stop", "app-restart"] as const) {
 		it(`interrupts every running worker and the coordinator on ${reason}, and retires or discards nothing`, () => {
 			const h = withChanges();
 			h.end("ui", "partial", { copy: { hash: "half-done", files: 1 } });

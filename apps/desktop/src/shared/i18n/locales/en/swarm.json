@@ -140,17 +140,6 @@
 			"end": "End swarm",
 			"later": "Later",
 			"close": "Close"
-		},
-		"spend": {
-			"eyebrow": "Swarm paused",
-			"tag": "Spending limit",
-			"title": "The swarm reached your spending limit",
-			"description": "The swarm is paused and all changes are kept. Send the queen another message to continue.",
-			"spent": "Spent",
-			"limit": "Limit",
-			"acknowledge": "Got it",
-			"end": "End swarm",
-			"close": "Close"
 		}
 	},
 	"tab": "Swarm",

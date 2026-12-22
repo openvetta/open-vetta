@@ -27,7 +27,6 @@ const swarmRecord = (rev: number, patch: Partial<SwarmRecord> = {}): SwarmEvent 
 		startedAt: 100,
 		phase: { kind: "running" },
 		coordinator: { kind: "idle" },
-		costPausedAt: null,
 		originToolCallId: null,
 		goal: null,
 		tasks: [],

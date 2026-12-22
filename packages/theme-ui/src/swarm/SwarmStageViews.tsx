@@ -6,26 +6,21 @@ import { StageDialogContent } from "../shared/StageDialogContent";
 import { PixelBee } from "./PixelBee";
 import { SWARM_COORDINATOR_COLOR, swarmWorkerColor } from "./pixel-bee-data";
 import { memberDisplayName } from "./swarm-labels";
-import { formatSwarmCost, type SwarmWorkerView } from "./swarm-view-model";
+import type { SwarmWorkerView } from "./swarm-view-model";
 
-/** Same faint stripes as the other decision stages, tinted by tone. */
+/** Same faint stripes as the other decision stages, tinted honey. */
 const STRIPES = "repeating-linear-gradient(135deg, currentColor 0 1.5px, transparent 1.5px 9px)";
-const TONES = {
-	honey: { stripes: "text-amber-500 opacity-[0.08] dark:opacity-[0.1]", tag: "text-amber-600 dark:text-amber-400" },
-	danger: { stripes: "text-destructive opacity-[0.06] dark:opacity-[0.09]", tag: "text-destructive" },
-} as const;
+const TONE = { stripes: "text-amber-500 opacity-[0.08] dark:opacity-[0.1]", tag: "text-amber-600 dark:text-amber-400" };
 
 type StageWorker = Pick<SwarmWorkerView, "id" | "name" | "dispatchIndex">;
 
 /** Left-hand card of a swarm stage: the bees on striped ground, a large title, then label / value rows. */
 function SwarmStageCard({
-	tone,
 	tag,
 	workers,
 	title,
 	children,
 }: {
-	readonly tone: keyof typeof TONES;
 	readonly tag: string;
 	readonly workers: readonly StageWorker[];
 	readonly title: string;
@@ -34,7 +29,7 @@ function SwarmStageCard({
 	return (
 		<div className="swarm-surface w-[min(460px,calc(100vw-64px))] overflow-hidden rounded-[22px] bg-muted dark:bg-white/[0.05]">
 			<div className="relative px-7 pt-7 pb-8">
-				<div aria-hidden className={cn("absolute inset-0", TONES[tone].stripes)} style={{ backgroundImage: STRIPES }} />
+				<div aria-hidden className={cn("absolute inset-0", TONE.stripes)} style={{ backgroundImage: STRIPES }} />
 				<div className="relative flex items-start justify-between gap-4">
 					<span className="flex flex-wrap items-center gap-1.5">
 						<PixelBee kind="queen" color={SWARM_COORDINATOR_COLOR} state="paused" size={40} />
@@ -48,7 +43,7 @@ function SwarmStageCard({
 							/>
 						))}
 					</span>
-					<span className={cn("shrink-0 pt-1 text-[12px]", TONES[tone].tag)}>{tag}</span>
+					<span className={cn("shrink-0 pt-1 text-[12px]", TONE.tag)}>{tag}</span>
 				</div>
 				<div className="relative mt-10 line-clamp-2 text-[26px] leading-tight font-semibold tracking-tight text-foreground">
 					{title}
@@ -169,7 +164,6 @@ export function SwarmEndStageView({
 			onClose={onClose}
 			artwork={
 				<SwarmStageCard
-					tone="honey"
 					tag={labels.tag}
 					workers={workers}
 					title={labels.files(workers.reduce((sum, worker) => sum + worker.unlandedFiles, 0))}
@@ -259,7 +253,7 @@ export function SwarmRestartStageView({
 			closeLabel={labels.close}
 			onClose={onClose}
 			artwork={
-				<SwarmStageCard tone="honey" tag={labels.tag} workers={unfinished} title={labels.unfinished(unfinished.length)}>
+				<SwarmStageCard tag={labels.tag} workers={unfinished} title={labels.unfinished(unfinished.length)}>
 					{unfinished.map((worker) => (
 						<StageRow
 							key={worker.id}
@@ -291,73 +285,6 @@ export function SwarmRestartStageView({
 			</Button>
 			<Button variant="ghost" size="sm" className="mt-1 w-full" disabled={busy} onClick={onClose}>
 				{labels.later}
-			</Button>
-		</SwarmStage>
-	);
-}
-
-// ── Spending limit reached ──
-
-export interface SwarmSpendLimitStageLabels {
-	readonly eyebrow: string;
-	readonly tag: string;
-	readonly title: string;
-	readonly description: string;
-	readonly spent: string;
-	readonly limit: string;
-	readonly acknowledge: string;
-	readonly end: string;
-	readonly close: string;
-}
-
-export interface SwarmSpendLimitStageViewProps {
-	readonly open: boolean;
-	readonly spentUsd: number;
-	readonly limitUsd: number;
-	readonly workers: readonly StageWorker[];
-	readonly labels: SwarmSpendLimitStageLabels;
-	readonly busy?: boolean;
-	/** Stay paused; the next message to the coordinator resumes the swarm. */
-	readonly onAcknowledge: () => void;
-	readonly onEnd: () => void;
-}
-
-/** The swarm crossed the user's spending limit and paused itself, changes kept. */
-export function SwarmSpendLimitStageView({
-	open,
-	spentUsd,
-	limitUsd,
-	workers,
-	labels,
-	busy = false,
-	onAcknowledge,
-	onEnd,
-}: SwarmSpendLimitStageViewProps): JSX.Element {
-	return (
-		<SwarmStage
-			open={open}
-			busy={busy}
-			closeLabel={labels.close}
-			onClose={onAcknowledge}
-			artwork={
-				<SwarmStageCard tone="danger" tag={labels.tag} workers={workers} title={formatSwarmCost(spentUsd)}>
-					<StageRow label={labels.spent}>{formatSwarmCost(spentUsd)}</StageRow>
-					<StageRow label={labels.limit}>{formatSwarmCost(limitUsd)}</StageRow>
-				</SwarmStageCard>
-			}
-		>
-			<StageCaption eyebrow={labels.eyebrow} title={labels.title} description={labels.description} />
-			<Button variant="primary" className="mt-7 w-full" disabled={busy} onClick={onAcknowledge}>
-				{labels.acknowledge}
-			</Button>
-			<Button
-				variant="ghost"
-				size="sm"
-				className="mt-2 w-full text-destructive hover:text-destructive"
-				disabled={busy}
-				onClick={onEnd}
-			>
-				{labels.end}
 			</Button>
 		</SwarmStage>
 	);

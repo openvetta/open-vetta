@@ -299,7 +299,6 @@ public enum L10n {
 		public static var requestFailed: String { tr("swarm.requestFailed") }
 		public static var noticeEnding: String { tr("swarm.noticeEnding") }
 		public static var noticeRestart: String { tr("swarm.noticeRestart") }
-		public static var noticeCostLimit: String { tr("swarm.noticeCostLimit") }
 		public static var showMembers: String { tr("swarm.showMembers") }
 	}
 

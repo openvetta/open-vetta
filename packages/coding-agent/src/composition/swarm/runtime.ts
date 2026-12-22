@@ -149,7 +149,6 @@ export class CodingAgentSwarmRuntime implements RuntimeDocumentParticipant {
 			publishView: options.publishView,
 			publishPosts: options.publishPosts,
 			delayMs: options.viewDelayMs,
-			costPauseLimit: this.ctx().limits.costPauseLimit,
 			readBrowserWaits: () => this.browserProfiles.waits(),
 			readEarlierSwarms: () => this.earlierSummaries(),
 		});
@@ -205,18 +204,13 @@ export class CodingAgentSwarmRuntime implements RuntimeDocumentParticipant {
 	}
 
 	readView(): CodingAgentSwarmView | null {
-		return projectSwarmView(
-			this.state,
-			this.ctx().limits.costPauseLimit,
-			this.browserProfiles.waits(),
-			this.earlierSummaries(),
-		);
+		return projectSwarmView(this.state, this.browserProfiles.waits(), this.earlierSummaries());
 	}
 
 	/** An earlier swarm as it ended, with its whole board; null when this session never ran it. */
 	readEarlier(swarmId: string): CodingAgentEarlierSwarmRecord | null {
 		const state = this.earlier.find((candidate) => candidate.swarm?.id === swarmId);
-		const view = state ? projectSwarmView(state, null) : null;
+		const view = state ? projectSwarmView(state) : null;
 		return state && view ? { view, posts: state.posts } : null;
 	}
 
@@ -322,7 +316,6 @@ export class CodingAgentSwarmRuntime implements RuntimeDocumentParticipant {
 			limits: normalizeSwarmLimits({
 				maxActiveWorkers: this.options.settings.maxActiveWorkers,
 				maxWorkersPerSwarm: this.options.settings.maxWorkersPerSwarm,
-				costPauseLimit: this.options.settings.costPauseLimit,
 			}),
 		};
 	}

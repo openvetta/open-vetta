@@ -5245,23 +5245,6 @@
         }
       }
     },
-    "swarm.noticeCostLimit": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Spending reached the pause limit. Continue on your computer."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "花费已到暂停线，请到电脑上处理"
-          }
-        }
-      }
-    },
     "swarm.showMembers": {
       "extractionState": "manual",
       "localizations": {

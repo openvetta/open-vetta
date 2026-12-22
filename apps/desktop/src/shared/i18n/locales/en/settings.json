@@ -930,8 +930,6 @@
     "maxActiveWorkersDesc": "How many workers may run a model at the same time; standby and queued workers do not count. Extra workers wait in line.",
     "maxWorkersPerSwarm": "Workers per swarm",
     "maxWorkersPerSwarmDesc": "How many workers one swarm may start in total, retired ones included, so spending cannot run away. Beyond it, new workers are refused.",
-    "costPauseLimit": "Pause at spend",
-    "costPauseLimitDesc": "Pauses the swarm once its total spend passes this amount in USD; your next message resumes it. Leave empty for no limit.",
     "dangerousCommandFlags": "Dangerous flags",
     "dangerousCommandFlagsDesc": "A command in a swarm that passes any of these flags is refused in full-access mode, with a hint to switch to sandbox mode. Built-in flags stay; you can add more.",
     "addFlagPlaceholder": "Add a flag, e.g. --force",

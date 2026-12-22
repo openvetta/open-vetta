@@ -8,8 +8,6 @@ import {
 	SwarmEndStageView,
 	type SwarmRestartStageLabels,
 	SwarmRestartStageView,
-	type SwarmSpendLimitStageLabels,
-	SwarmSpendLimitStageView,
 } from "./SwarmStageViews";
 
 let host: HTMLDivElement;
@@ -55,18 +53,6 @@ const RESTART_LABELS: SwarmRestartStageLabels = {
 	continue: "Continue",
 	end: "End swarm",
 	later: "Later",
-	close: "Close",
-};
-
-const SPEND_LABELS: SwarmSpendLimitStageLabels = {
-	eyebrow: "Swarm paused",
-	tag: "Spending limit",
-	title: "The swarm hit your spending limit",
-	description: "Send the coordinator another message to continue.",
-	spent: "Spent",
-	limit: "Limit",
-	acknowledge: "Got it",
-	end: "End swarm",
 	close: "Close",
 };
 
@@ -145,29 +131,5 @@ describe("SwarmRestartStageView", () => {
 		act(() => button("End swarm").click());
 		act(() => button("Later").click());
 		expect(chosen).toEqual(["continue", "end", "close"]);
-	});
-});
-
-describe("SwarmSpendLimitStageView", () => {
-	it("shows spend against the limit and reports acknowledge or end", () => {
-		const chosen: string[] = [];
-		const handlers = { onAcknowledge: () => chosen.push("acknowledge"), onEnd: () => chosen.push("end") };
-		act(() =>
-			root.render(
-				<SwarmSpendLimitStageView
-					open
-					spentUsd={5.02}
-					limitUsd={5}
-					workers={WORKERS}
-					labels={SPEND_LABELS}
-					{...handlers}
-				/>,
-			),
-		);
-		expect(document.body.textContent).toContain("$5.02");
-		expect(document.body.textContent).toContain("$5.00");
-		act(() => button("Got it").click());
-		act(() => button("End swarm").click());
-		expect(chosen).toEqual(["acknowledge", "end"]);
 	});
 });

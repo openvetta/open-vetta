@@ -33,7 +33,6 @@ const VIEW: CodingAgentSwarmView = {
 	coordinator: { kind: "idle" },
 	members: [],
 	costTotal: 0,
-	costPauseLimit: null,
 	mayExcludeExternalCost: false,
 	unlandedFileCount: 0,
 	lastPostSeq: 3,
