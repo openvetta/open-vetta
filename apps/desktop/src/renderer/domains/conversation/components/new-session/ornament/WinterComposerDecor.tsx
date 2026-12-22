@@ -17,6 +17,8 @@ const FROST_CORNERS = ["right-0 top-0 w-[260px]", "bottom-0 left-0 w-[150px] rot
  */
 export function WinterComposerDecor({ topConnected }: { readonly topConnected: boolean }): JSX.Element | null {
 	const { ornament } = useHeroOrnament();
+	// 命令区从卡片顶边往上长出来时，卡片与面板连成一块：积雪会横在接缝上，冰霜也只剩半截，整套都不画。
+	if (topConnected) return null;
 	if (ornament.kind !== "builtin" || ornament.id !== "vivi-winter") return null;
 
 	return (
@@ -25,17 +27,14 @@ export function WinterComposerDecor({ topConnected }: { readonly topConnected: b
 			className="pointer-events-none absolute inset-0 z-[2] select-none rounded-[inherit]"
 			data-testid="winter-composer-decor"
 		>
-			{/* 命令区从卡片顶边往上长出来时，积雪会横在两者接缝上，这期间不画。 */}
-			{topConnected ? null : (
-				<img
-					alt=""
-					// 图高 26px，雪底在 22px 处，余下 4px 是两端顺着 20px 圆角垂下去的尖；左右各外扩 1px 盖住边框。
-					className="absolute -left-px bottom-[calc(100%-4px)] h-[26px] w-[calc(100%+2px)] max-w-none"
-					data-testid="winter-snow"
-					draggable={false}
-					src={SNOW_URL}
-				/>
-			)}
+			<img
+				alt=""
+				// 图高 26px，雪底在 22px 处，余下 4px 是两端顺着 20px 圆角垂下去的尖；左右各外扩 1px 盖住边框。
+				className="absolute -left-px bottom-[calc(100%-4px)] h-[26px] w-[calc(100%+2px)] max-w-none"
+				data-testid="winter-snow"
+				draggable={false}
+				src={SNOW_URL}
+			/>
 			<div className="absolute inset-0 overflow-hidden rounded-[inherit]">
 				{FROST_CORNERS.map((corner) => (
 					<div key={corner} className={`absolute ${corner}`}>
