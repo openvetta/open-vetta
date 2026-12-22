@@ -919,20 +919,38 @@ export class SshConnection {
 	private helperPtySession(helper: SshHelperClient, ptyId: string): RemotePtySession {
 		const dataListeners = new Set<(chunk: string, dropped: number) => void>();
 		const exit = createExitLatch();
+		const decoder = new TextDecoder();
+		let offClose: () => void = () => {};
+		const flush = (): void => {
+			const tail = decoder.decode();
+			if (tail.length > 0) {
+				for (const listener of dataListeners) listener(tail, 0);
+			}
+		};
 		const offData = helper.on("pty.data", (params) => {
 			if (!isRemotePtyDataNotification(params) || params.id !== ptyId) return;
-			const chunk = decode(Uint8Array.from(Buffer.from(params.dataB64, "base64")));
 			const dropped = typeof params.dropped === "number" ? params.dropped : 0;
-			for (const listener of dataListeners) listener(chunk, dropped);
-		});
-		const offExit = helper.on("pty.exit", (params) => {
-			if (!isRemotePtyExitNotification(params) || params.id !== ptyId) return;
-			exit.emit({ exitCode: typeof params.exitCode === "number" ? params.exitCode : null });
+			if (dropped > 0) flush();
+			const chunk = decoder.decode(Buffer.from(params.dataB64, "base64"), { stream: true });
+			if (chunk.length > 0 || dropped > 0) {
+				for (const listener of dataListeners) listener(chunk, dropped);
+			}
 		});
 		const detach = (): void => {
 			offData();
 			offExit();
+			offClose();
 		};
+		const finish = (exitCode: number | null): void => {
+			detach();
+			flush();
+			exit.emit({ exitCode });
+		};
+		const offExit = helper.on("pty.exit", (params) => {
+			if (!isRemotePtyExitNotification(params) || params.id !== ptyId) return;
+			finish(typeof params.exitCode === "number" ? params.exitCode : null);
+		});
+		offClose = helper.onClose(() => finish(null));
 		return {
 			backend: "helper",
 			canResize: true,
@@ -961,12 +979,15 @@ export class SshConnection {
 	private ttyPtySession(options: OpenRemotePtyOptions): RemotePtySession {
 		const dataListeners = new Set<(chunk: string, dropped: number) => void>();
 		const exit = createExitLatch();
+		const decoder = new TextDecoder();
 		const channel = this.openChannel(
 			buildTtyShellCommand(options),
 			(chunk) => {
-				const text = decode(chunk);
+				const text = decoder.decode(chunk, { stream: true });
 				// `ssh -tt` 这条路没有远端缓冲，不会丢块。
-				for (const listener of dataListeners) listener(text, 0);
+				if (text.length > 0) {
+					for (const listener of dataListeners) listener(text, 0);
+				}
 			},
 			{ requestTty: true },
 		);
@@ -978,7 +999,13 @@ export class SshConnection {
 				"",
 			);
 		}
-		void channel.exited.then(({ exitCode }) => exit.emit({ exitCode }));
+		void channel.exited.then(({ exitCode }) => {
+			const tail = decoder.decode();
+			if (tail.length > 0) {
+				for (const listener of dataListeners) listener(tail, 0);
+			}
+			exit.emit({ exitCode });
+		});
 		return {
 			backend: "tty",
 			// 本机 stdin 不是 tty，窗口尺寸变化没有渠道送过去，也没法补发 SIGWINCH。
