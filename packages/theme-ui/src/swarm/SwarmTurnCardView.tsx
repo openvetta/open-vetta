@@ -1,6 +1,7 @@
 import { cn } from "@vetta-org/ui/utils";
 import type { JSX } from "react";
 import { beeTextColor, SWARM_COORDINATOR_COLOR, swarmWorkerColor } from "./pixel-bee-data";
+import { PixelBee } from "./PixelBee";
 import { SwarmBeeTile } from "./SwarmBeeTile";
 import { SwarmTaskCell } from "./SwarmTaskCell";
 import { memberDisplayName, type SwarmLabels, swarmStatusText } from "./swarm-labels";
@@ -10,6 +11,7 @@ import {
 	formatSwarmCost,
 	type SwarmTaskView,
 	type SwarmViewModel,
+	type SwarmWorkerView,
 	swarmCounts,
 	swarmRoster,
 	swarmTaskProgress,
@@ -29,6 +31,22 @@ export function swarmCardTasks(tasks: readonly SwarmTaskView[]): readonly SwarmT
 		[...tasks].sort((a, b) => TASK_PRIORITY[a.status] - TASK_PRIORITY[b.status]).slice(0, SWARM_CARD_MAX_TASKS),
 	);
 	return tasks.filter((task) => kept.has(task));
+}
+
+/**
+ * The row that says what each worker is doing: the task it is on, else the next one waiting for it, else its
+ * last. A worker with several tasks says it once.
+ */
+export function swarmCardStatusTasks(tasks: readonly SwarmTaskView[]): ReadonlySet<number> {
+	const chosen = new Map<string, SwarmTaskView>();
+	for (const task of tasks) {
+		if (!task.worker) continue;
+		const current = chosen.get(task.worker);
+		if (!current || TASK_PRIORITY[task.status] < TASK_PRIORITY[current.status] || current.status === "done") {
+			chosen.set(task.worker, task);
+		}
+	}
+	return new Set([...chosen.values()].map((task) => task.id));
 }
 
 /** 「3 个在忙 · 1 个受阻 · 2 处未落地 · $1.27」; zero counts are left out. An ended swarm has no cost. */
@@ -55,8 +73,8 @@ export interface SwarmTurnCardViewProps {
 }
 
 /**
- * The swarm's card at the end of the conversation: its goal and spend, its tasks with who has each, and what every
- * worker is doing. The whole card opens the swarm panel.
+ * The swarm's card at the end of the conversation: its goal and spend, then its tasks, each with the worker that has
+ * it and what that worker is doing. Workers without a listed task follow below. The whole card opens the swarm panel.
  */
 export function SwarmTurnCardView({
 	model,
@@ -66,12 +84,14 @@ export function SwarmTurnCardView({
 	className,
 }: SwarmTurnCardViewProps): JSX.Element {
 	const roster = swarmRoster(model.workers);
-	const ordered = [...roster.active, ...roster.retired];
-	const shown = ordered.slice(0, SWARM_CARD_MAX_BEES);
-	const hidden = ordered.length - shown.length;
 	const tasks = model.tasks.filter((task) => task.status !== "cancelled");
 	const progress = swarmTaskProgress(tasks);
 	const listed = swarmCardTasks(tasks);
+	const statusTasks = swarmCardStatusTasks(listed);
+	const onTasks = new Set(listed.map((task) => task.worker));
+	const ordered = [...roster.active, ...roster.retired].filter((worker) => !onTasks.has(worker.id));
+	const shown = ordered.slice(0, SWARM_CARD_MAX_BEES);
+	const hidden = ordered.length - shown.length;
 	const workersById = new Map(model.workers.map((worker) => [worker.id, worker]));
 	return (
 		<SwarmMotionScope motionPaused={motionPaused} className={cn("[--swarm-surface:var(--card)]", className)}>
@@ -134,12 +154,12 @@ export function SwarmTurnCardView({
 										{task.title}
 									</span>
 									{owner ? (
-										<span
-											className="max-w-[36%] shrink-0 truncate text-[12px]"
-											style={{ color: beeTextColor(color) }}
-										>
-											{memberDisplayName(owner.name)}
-										</span>
+										<TaskOwner
+											worker={owner}
+											showStatus={!model.ended && statusTasks.has(task.id)}
+											paused={model.paused}
+											labels={labels}
+										/>
 									) : null}
 								</span>
 							);
@@ -183,5 +203,37 @@ export function SwarmTurnCardView({
 				) : null}
 			</button>
 		</SwarmMotionScope>
+	);
+}
+
+/** Who has a task, at the end of its row: the bees line up on the card's right edge. */
+function TaskOwner({
+	worker,
+	showStatus,
+	paused,
+	labels,
+}: {
+	readonly worker: SwarmWorkerView;
+	readonly showStatus: boolean;
+	readonly paused: boolean;
+	readonly labels: SwarmLabels;
+}): JSX.Element {
+	const color = swarmWorkerColor(worker.dispatchIndex);
+	const state = visibleBeeState(worker, paused);
+	const text = swarmStatusText(worker, paused, labels);
+	const active = showStatus && state !== "retired";
+	return (
+		<span data-task-owner={worker.id} className="flex max-w-[50%] min-w-0 shrink-0 items-center gap-1.5 text-[12px]">
+			{/* Standing by is what the finished task already says. */}
+			{active && state !== "idle" ? (
+				<span data-owner-status className="min-w-0 truncate text-muted-foreground">
+					{text.detail ? `${text.state} · ${text.detail}` : text.state}
+				</span>
+			) : null}
+			<span className="max-w-36 shrink-0 truncate" style={{ color: beeTextColor(color) }}>
+				{memberDisplayName(worker.name)}
+			</span>
+			<PixelBee kind="worker" color={color} state={active ? state : undefined} size={22} />
+		</span>
 	);
 }

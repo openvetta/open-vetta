@@ -33,7 +33,7 @@ afterEach(() => {
 });
 
 describe("SwarmTurnCardView", () => {
-	it("shows the goal, task progress, bees in roster order and what needs attention", () => {
+	it("shows the goal, task progress, and below the tasks only the bees that have none", () => {
 		let opened = 0;
 		act(() =>
 			root.render(<SwarmTurnCardView model={prototypeSwarm()} labels={labels} onOpen={() => opened++} />),
@@ -41,7 +41,7 @@ describe("SwarmTurnCardView", () => {
 		expect(host.querySelector("[data-card-goal]")?.textContent).toBe("Move the avatar field to the new API");
 		expect(host.querySelector("[data-card-progress]")?.textContent).toBe("1 of 3 done");
 		const workers = [...host.querySelectorAll("[data-card-worker]")].map((item) => item.getAttribute("data-card-worker"));
-		expect(workers).toEqual(["frontend", "docs", "api", "migrate", "verifier", "parser"]);
+		expect(workers).toEqual(["migrate", "verifier", "parser", "scout"]);
 		expect(host.querySelector("[data-card-summary]")?.textContent).toBe("3 busy · 1 blocked · 1 not landed · $1.27");
 		act(() => host.querySelector("button")!.click());
 		expect(opened).toBe(1);
@@ -70,6 +70,33 @@ describe("SwarmTurnCardView", () => {
 		expect(listed).toEqual(["1", "3", "4", "5", "6"]);
 		expect(host.querySelector("[data-card-task='3']")?.textContent).toContain("@api");
 		expect(host.querySelector("[data-more-tasks]")?.textContent).toBe("1 more tasks");
+	});
+
+	it("puts each worker's state on one of its task rows, the one it is on, and drops the row of bees", () => {
+		const tasks = [
+			{ id: 1, title: "first", worker: "a", status: "done" },
+			{ id: 2, title: "second", worker: "a", status: "in_progress" },
+			{ id: 3, title: "third", worker: "b", status: "done" },
+		] as const;
+		const workers = [
+			worker("a", 0, { kind: "blocked", cause: { kind: "sync-conflict", files: 2 } }),
+			worker("b", 1, { kind: "idle" }),
+		];
+		const owners = () =>
+			[...host.querySelectorAll("[data-task-owner]")].map((owner) => [
+				owner.querySelector("[data-owner-status]")?.textContent ?? null,
+				owner.getAttribute("data-task-owner"),
+			]);
+		const model = prototypeSwarm({ tasks, workers });
+		act(() => root.render(<SwarmTurnCardView model={model} labels={labels} onOpen={vi.fn()} />));
+		expect(owners()).toEqual([
+			[null, "a"],
+			["Blocked · Sync conflict · 2 files", "a"],
+			[null, "b"],
+		]);
+		expect(host.querySelectorAll("[data-card-worker]")).toHaveLength(0);
+		act(() => root.render(<SwarmTurnCardView model={{ ...model, ended: true }} labels={labels} onOpen={vi.fn()} />));
+		expect(owners().map(([status]) => status)).toEqual([null, null, null]);
 	});
 
 	it("says the swarm is paused and notes spend it cannot see", () => {
