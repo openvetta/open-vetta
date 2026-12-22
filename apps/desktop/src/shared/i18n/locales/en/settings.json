@@ -1393,7 +1393,7 @@
   "section_appearance-theme": "Theme colors",
   "section_appearance-language": "Language",
   "section_appearance-ornament": "Ornament",
-  "ornamentHint": "The ornament slot above the composer on the new session page",
+  "ornamentHint": "The ornament slot above the composer on the new session page. Right-click the ornament there to switch it.",
   "ornamentNoneTitle": "None",
   "ornamentNoneHint": "Leave the spot empty for a cleaner page.",
   "ornamentViviTitle": "Classic Vivi",
