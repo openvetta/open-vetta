@@ -1,3 +1,4 @@
+import { SwarmGuideRow } from "@domains/swarm/components/SwarmGuideRow";
 import { ModelSelect } from "@shared/components/ModelSelect";
 import { SettingRow, SettingSection, settingRowDividerClass } from "@vetta-org/theme-ui/settings";
 import { PixelBee, SWARM_COORDINATOR_COLOR } from "@vetta-org/theme-ui/swarm";
@@ -19,10 +20,10 @@ export function SwarmSettingsSections({ model }: { model: SwarmSettingsModel }):
 					icon={<PixelBee kind="queen" color={SWARM_COORDINATOR_COLOR} size={24} />}
 					title={labels.enabled}
 					description={labels.enabledDescription}
-					border={false}
 				>
 					<Switch checked={model.enabled} onCheckedChange={actions.toggleEnabled} aria-label={labels.enabled} />
 				</SettingRow>
+				<SwarmGuideRow />
 			</SettingSection>
 			{model.enabled ? (
 				<>

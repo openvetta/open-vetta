@@ -186,5 +186,82 @@
 		"title": "Agents are now skills",
 		"message": "{{profiles}} agents you created became skills, and {{tasks}} scheduled tasks now start with the matching skill. The original agent profiles were moved to the archive.",
 		"showArchive": "Show archive"
+	},
+	"guide": {
+		"title": "Learn about swarm mode",
+		"open": "View",
+		"description": "Follow one example to see how a group of workers gets a job done together.",
+		"close": "Close",
+		"next": "Next",
+		"done": "Got it",
+		"docs": "Read the docs",
+		"request": "Add online booking to the coffee shop website",
+		"followUp": "How is it going?",
+		"goal": "Add online booking to the coffee shop website",
+		"tasks": {
+			"research": "See how similar sites handle booking",
+			"page": "Build the booking page and form",
+			"server": "Save bookings and send confirmations",
+			"checker": "Try the whole flow and look for problems"
+		},
+		"posts": {
+			"ask": "What do similar sites ask for?",
+			"found": "Just name, phone, date, and party size.",
+			"date": "What date format should I send?",
+			"format": "Like this: 2026-12-24."
+		},
+		"steps": {
+			"plan": {
+				"title": "You set the goal, the queen plans",
+				"body": "The Agent you are talking to is the queen. It splits up the task and gives each part to a worker. You set nothing up."
+			},
+			"work": {
+				"title": "Workers work at the same time",
+				"body": "They ask each other when something is unclear. Click a bee to see what it is doing."
+			},
+			"merge": {
+				"title": "Changes are merged when ready",
+				"body": "For code, each worker edits its own copy by default, so nobody overwrites anyone. Try merging the changes, then undoing it."
+			},
+			"report": {
+				"title": "The queen checks and reports",
+				"body": "When everything is done, the queen tells you the result. To change something midway, just tell it."
+			},
+			"fit": {
+				"title": "When to use it",
+				"body": "Use it when the work splits into separate parts. Every worker costs model usage, so skip it for small things."
+			}
+		},
+		"merge": {
+			"copy": "@{{worker}}'s copy",
+			"project": "Your project",
+			"land": "Merge",
+			"landLabel": "Merge @{{worker}}'s changes",
+			"undoLabel": "Undo @{{worker}}'s changes",
+			"untouched": "The workers are editing copies. Your project hasn't changed.",
+			"some": "One worker's changes are in. Normally the queen does this for you.",
+			"all": "All changes are in your project. You can undo them until the swarm ends."
+		},
+		"fit": {
+			"prompt": "Pick a task to see whether it suits a swarm.",
+			"swarm": "Good for a swarm",
+			"single": "One Agent is enough",
+			"typo": {
+				"task": "Fix a typo on the home page",
+				"why": "It takes a moment. Sending workers would be slower and cost more."
+			},
+			"compare": {
+				"task": "Compare five products in a table",
+				"why": "Each worker looks up a product at the same time, then the results are combined."
+			},
+			"pages": {
+				"task": "Design six screens for an app",
+				"why": "Settle the style first, then give each worker a few screens."
+			},
+			"chain": {
+				"task": "Track down a bug with an unknown cause",
+				"why": "Each step depends on the one before, so workers would only wait for each other."
+			}
+		}
 	}
 }
