@@ -246,7 +246,7 @@ export function useBatchTasks() {
 								return { ...t, status: "completed" as const, updatedAt: Date.now() };
 							}
 							if (event.type === "task.failed") {
-								return { ...t, status: "failed" as const, error: event.error };
+								return { ...t, status: "failed" as const, error: event.error, failure: event.failure };
 							}
 							if (event.type === "task.reset") {
 								return {
@@ -255,6 +255,7 @@ export function useBatchTasks() {
 									sessionId: undefined,
 									sessionPath: undefined,
 									error: undefined,
+									failure: undefined,
 									updatedAt: Date.now(),
 								};
 							}

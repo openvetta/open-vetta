@@ -1,4 +1,5 @@
 import type { SessionExecutionMode } from "@vetta/runtime-core";
+import type { BatchTaskFailure } from "../../shared/batch-task-failure.js";
 import type { ExecutionModeOverride, SelectedSkillRef } from "./shared.js";
 
 export type BatchTaskStatus = "pending" | "running" | "completed" | "failed" | "paused";
@@ -13,6 +14,7 @@ export interface BatchTask {
 	sessionPath?: string;
 	executionMode?: SessionExecutionMode;
 	error?: string;
+	failure?: BatchTaskFailure;
 	createdAt: number;
 	updatedAt: number;
 }
@@ -43,7 +45,7 @@ export type BatchTaskEvent =
 			executionMode: SessionExecutionMode;
 	  }
 	| { type: "task.completed"; projectId: string; taskId: string }
-	| { type: "task.failed"; projectId: string; taskId: string; error: string }
+	| { type: "task.failed"; projectId: string; taskId: string; error: string; failure?: BatchTaskFailure }
 	| { type: "task.reset"; projectId: string; taskId: string }
 	| { type: "task.queued"; projectId: string; taskId: string }
 	| { type: "task.dequeued"; projectId: string; taskId: string }

@@ -188,6 +188,55 @@ describe("batch task errors follow the app language", () => {
 		const recovered = await state.getTaskState(dir, "t1");
 		expect(recovered?.status).toBe("failed");
 		expect(recovered?.error).toBe("The app exited unexpectedly");
+		expect(recovered?.failure).toEqual({ code: "abnormal-exit" });
+	});
+
+	it("re-renders stored failures after a language switch and leaves plain-text errors alone", async () => {
+		const { home, executor, state, templates } = await load("zh");
+		const storage = await import("./batch-task-storage.js");
+		const { applyLanguagePreference } = await import("../i18n/index.js");
+		const dir = join(home, "workspace", "Reports");
+		mkdirSync(join(dir, ".vetta"), { recursive: true });
+		const item = (id: string) => ({ id, name: id, sourcePath: `/src/${id}`, createdAt: 1 });
+		writeFileSync(
+			join(dir, ".vetta", "meta.json"),
+			JSON.stringify({
+				type: "batch",
+				prompt: "p",
+				concurrency: 1,
+				items: ["t1", "legacy", "future"].map(item),
+				createdAt: 1,
+				updatedAt: 1,
+			}),
+		);
+		const failed = { status: "failed", lastModified: 1 };
+		writeFileSync(
+			join(dir, ".vetta", "task-states.json"),
+			JSON.stringify({
+				legacy: { ...failed, taskId: "legacy", error: "产物缺失: *.txt" },
+				future: { ...failed, taskId: "future", error: "新版本的原因", failure: { code: "from-newer-version" } },
+			}),
+		);
+
+		await runToFailure(executor, home, { stopReason: "stop", artifactPatterns: ["*.md"] });
+		await vi.waitFor(async () => expect((await state.getTaskState(dir, "t1"))?.status).toBe("failed"));
+		// 旧版应用与正式版共用同一份状态文件，error 必须仍是可直接显示的字符串。
+		expect(await state.getTaskState(dir, "t1")).toMatchObject({
+			error: "产物缺失: *.md",
+			failure: { code: "artifact-missing", params: { files: "*.md" } },
+		});
+
+		applyLanguagePreference("en");
+
+		const loaded = await storage.getProject(dir);
+		expect(loaded?.tasks.map((t) => t.error)).toEqual(["Missing artifacts: *.md", "产物缺失: *.txt", "新版本的原因"]);
+		if (!loaded) throw new Error("project not found");
+		const summary = templates.buildProjectSummaryMessage({ project: loaded, finishedAt: 1 });
+		expect(summary.text).toContain("Missing artifacts: *.md");
+
+		const { DOMAIN_BATCH_TASK_CAPABILITIES } = await import("@vetta-org/capability-sdk");
+		const exposed = DOMAIN_BATCH_TASK_CAPABILITIES.GET_PROJECT.parseOutput(loaded);
+		expect(exposed.tasks[0].error).toBe("Missing artifacts: *.md");
 	});
 });
 
