@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import zhAbilities from "../../../../shared/i18n/locales/zh/abilities.json";
@@ -137,6 +137,26 @@ describe("蜂巢模式设置页", () => {
 
 		await userEvent.type(screen.getByRole("textbox", { name: "沙箱内可读" }), "~/.config/tool{Enter}");
 		expect(saved.at(-1)).toEqual({ swarm: { sandboxReadOnlyPaths: ["~/.config/tool"] } });
+	});
+
+	it("开关关着时顶部也有横幅，窗口失焦时动效暂停、回到前台后继续", async () => {
+		installConfig({ swarm: false });
+		const hasFocus = vi.spyOn(document, "hasFocus").mockReturnValue(true);
+		const { container } = render(<Page />);
+		const swarmSwitch = await screen.findByRole("switch", { name: "开启蜂巢模式" });
+		await waitFor(() => expect(swarmSwitch.getAttribute("aria-checked")).toBe("false"));
+
+		expect(container.querySelectorAll(".pixel-bee--worker")).toHaveLength(4);
+		expect(container.querySelector(".swarm-motion-paused")).toBeNull();
+
+		hasFocus.mockReturnValue(false);
+		fireEvent.blur(window);
+		expect(container.querySelector(".swarm-motion-paused")).not.toBeNull();
+
+		hasFocus.mockReturnValue(true);
+		fireEvent.focus(window);
+		expect(container.querySelector(".swarm-motion-paused")).toBeNull();
+		hasFocus.mockRestore();
 	});
 
 	it("开启后可以直接新建蜂巢技能，也可以跳到能力页管理", async () => {

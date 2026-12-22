@@ -11,6 +11,8 @@ export {
 	SWARM_RETIRED_COLOR,
 	swarmWorkerColor,
 } from "./pixel-bee-data";
+export type { SwarmBannerViewProps } from "./SwarmBannerView";
+export { SwarmBannerView } from "./SwarmBannerView";
 export { SwarmBeeTile } from "./SwarmBeeTile";
 export type { SwarmBoardViewProps } from "./SwarmBoardView";
 export { SwarmBoardView } from "./SwarmBoardView";

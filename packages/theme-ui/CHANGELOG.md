@@ -4,6 +4,7 @@ All notable changes to `@vetta-org/theme-ui` are documented in this file.
 
 ## [Unreleased]
 
+- 新增 `SwarmBannerView`（与 `SwarmBannerViewProps` 一同从 `swarm` 导出）：蜂巢模式设置页顶部的像素横幅，蜜蜂是带扇翅动作的 `PixelBee`；传 `motionPaused` 暂停动效。
 - 智能体档案已从 Vetta 删除，去掉只为它服务的导出：`AgentAvatarView`（连同 `AgentAvatarViewProps`、`AgentAvatarSize` 与 `./chat/AgentAvatarView` 子路径），以及 `NewSessionHeroProps.identity` 与 `NewSessionHeroIdentity`、`NewSessionHeroAvatar` 类型。新会话页欢迎区只显示问候语；覆盖了 `NewSessionHero` 的主题删掉对 `identity` 的处理即可。
 
 ## [0.5.1] — 2026-12-16

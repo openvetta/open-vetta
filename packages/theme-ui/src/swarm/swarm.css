@@ -130,11 +130,22 @@
 	}
 }
 
+/* Banner: each cell bobs with the bee that carries it, neighbours half a cycle apart. */
+.swarm-banner-cargo {
+	animation: pixel-bee-bob 0.44s steps(1, end) infinite;
+}
+.swarm-banner-worker--offbeat .swarm-banner-cargo,
+.swarm-banner-worker--offbeat .pixel-bee .pixel-bee__sprite {
+	animation-delay: -0.22s;
+}
+
+.swarm-motion-paused .swarm-banner-cargo,
 .swarm-motion-paused .swarm-hive-callout-ring--live,
 .swarm-motion-paused .swarm-hive-link-dot {
 	animation-play-state: paused !important;
 }
 @media (prefers-reduced-motion: reduce) {
+	.swarm-banner-cargo,
 	.swarm-hive-callout-ring--live,
 	.swarm-hive-link-dot,
 	.swarm-hive-bubble {
