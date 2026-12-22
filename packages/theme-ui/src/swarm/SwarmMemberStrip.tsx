@@ -155,25 +155,40 @@ function Portrait({
 	);
 }
 
-/** Where up to three bees sit on the 「全部」 tile. */
-const HUDDLE = [
-	{ left: 4, top: 7 },
-	{ left: 22, top: 5 },
-	{ left: 13, top: 22 },
+/** How one, two or three bees fill the 「全部」 tile: the fewer there are, the larger each one is. */
+const HUDDLES = [
+	{ size: 40, spots: [{ left: 2, top: 2 }] },
+	{
+		size: 25,
+		spots: [
+			{ left: 1, top: 3 },
+			{ left: 18, top: 17 },
+		],
+	},
+	{
+		size: 18,
+		spots: [
+			{ left: 4, top: 7 },
+			{ left: 22, top: 5 },
+			{ left: 13, top: 22 },
+		],
+	},
 ] as const;
 
 /** The whole swarm: its first few bees huddled on one neutral tile. */
 function SwarmTile({ workers }: { readonly workers: readonly SwarmWorkerView[] }): JSX.Element {
+	const shown = workers.slice(0, HUDDLES.length);
+	const huddle = HUDDLES[shown.length - 1];
 	return (
 		<Tile color="var(--foreground)" size={TILE} className="relative !bg-foreground/[0.06]">
-			{workers.slice(0, HUDDLE.length).map((worker, index) => (
+			{shown.map((worker, index) => (
 				<PixelBee
 					key={worker.id}
 					kind="worker"
 					color={swarmWorkerColor(worker.dispatchIndex)}
-					size={18}
+					size={huddle?.size}
 					className="!absolute"
-					style={HUDDLE[index]}
+					style={huddle?.spots[index]}
 				/>
 			))}
 		</Tile>

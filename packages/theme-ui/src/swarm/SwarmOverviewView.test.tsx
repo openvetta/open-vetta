@@ -85,6 +85,19 @@ describe("SwarmOverviewView team", () => {
 		}
 	});
 
+	it("draws the bees on the whole-swarm tile larger the fewer there are", () => {
+		const model = prototypeSwarm();
+		const bees = (count: number) => {
+			render({ ...model, workers: model.workers.slice(0, count) });
+			return [...host.querySelectorAll<HTMLElement>("[data-member=coordinator] .pixel-bee")].map((bee) => bee.style.width);
+		};
+		expect(bees(0)).toEqual([]);
+		expect(bees(1)).toEqual(["40px"]);
+		expect(bees(2)).toEqual(["25px", "25px"]);
+		expect(bees(3)).toEqual(["18px", "18px", "18px"]);
+		expect(bees(5)).toHaveLength(3);
+	});
+
 	it("scrolls the row sideways with the wheel, and lets the wheel through once it reaches the end", () => {
 		render(prototypeSwarm());
 		const strip = host.querySelector<HTMLElement>("[data-member-strip]")!;
