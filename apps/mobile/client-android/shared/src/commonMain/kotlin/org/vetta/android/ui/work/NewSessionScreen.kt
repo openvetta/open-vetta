@@ -1,28 +1,22 @@
 package org.vetta.android.ui.work
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -51,9 +45,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -64,7 +56,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.jetbrains.compose.resources.stringResource
-import org.vetta.android.core.nowEpochMs
 import org.vetta.android.domain.remote.link.LinkIndicator
 import org.vetta.android.domain.work.MirrorState
 import org.vetta.android.domain.work.ModelChoice
@@ -72,7 +63,6 @@ import org.vetta.android.domain.work.ProjectScope
 import org.vetta.android.domain.work.decodeTarget
 import org.vetta.android.domain.work.encode
 import org.vetta.android.domain.work.PromptDraft
-import org.vetta.android.domain.work.TaskBoard
 import org.vetta.android.resources.Res
 import org.vetta.android.resources.chat_composer_placeholder
 import org.vetta.android.resources.chat_model
@@ -83,7 +73,6 @@ import org.vetta.android.resources.new_session_subtitle
 import org.vetta.android.resources.new_session_title
 import org.vetta.android.resources.space_main
 import org.vetta.android.resources.work_conversation
-import org.vetta.android.ui.board.BoardSummary
 import org.vetta.android.ui.design.GlassSurface
 import org.vetta.android.ui.design.VettaMotion
 import org.vetta.android.ui.design.springClickable
@@ -95,11 +84,10 @@ import org.vetta.android.ui.shell.DrawerButton
 /**
  * The root slot with no session in it (the iPhone's `NewSessionView`): a blank page for
  * starting one in a conversation or a project. Two large lines greet at the top left
- * over a violet-to-blue wash; the first sessions that need you wait at the bottom and
- * step aside while typing. Until the desktop answers, the link pill stands where the composer
+ * over a violet-to-blue wash. Until the desktop answers, the link pill stands where the composer
  * goes. Sending opens the chat at once; the desktop creates the session behind it.
  */
-@OptIn(ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun NewSessionScreen(
     state: MirrorState,
@@ -112,8 +100,6 @@ fun NewSessionScreen(
     onStart: (NewSessionStart) -> Unit,
     onOpenHome: () -> Unit,
     onClearError: () -> Unit,
-    onOpenBoard: () -> Unit = {},
-    onOpenSession: (String) -> Unit = {},
     onReconnect: () -> Unit = {},
     onPair: () -> Unit = {},
     onRefreshProjects: suspend () -> Unit = {},
@@ -136,11 +122,6 @@ fun NewSessionScreen(
         thinkingLevel = kept.thinkingLevel
     }
     val offline = LinkIndicator.of(state.link) == LinkIndicator.Offline
-    val overview = TaskBoard.overview(state.sessions, nowEpochMs())
-    val glance = overview.glance()
-    val keyboardUp = WindowInsets.isImeVisible
-    // The board's summary needs the height of a phone held upright; sideways it would be crushed.
-    val tallEnough = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() } >= SUMMARY_MIN_WINDOW_HEIGHT
     val focus = LocalFocusManager.current
 
     LaunchedEffect(restored) { restored?.let { onDraftChange(it.draft) } }
@@ -164,31 +145,10 @@ fun NewSessionScreen(
                     .padding(horizontal = 24.dp)
                     .padding(top = 12.dp, bottom = 12.dp),
             ) {
-                // With nothing waiting or running, the avatar has no header to sit in; it greets from the top.
-                if (glance.isEmpty()) {
-                    BotAvatar(size = 40.dp, asleep = offline)
-                    Spacer(Modifier.height(18.dp))
-                }
+                BotAvatar(size = 40.dp, asleep = offline)
+                Spacer(Modifier.height(18.dp))
                 Greeting()
                 LocationChip(state, place, onRefreshProjects, Modifier.padding(top = 18.dp)) { target = it }
-                Spacer(Modifier.weight(1f))
-                // Typing is about the new session; the board steps aside for the keyboard.
-                AnimatedVisibility(
-                    glance.isNotEmpty() && !keyboardUp && tallEnough,
-                    enter = fadeIn(VettaMotion.snappy()) + expandVertically(VettaMotion.snappy()),
-                    exit = fadeOut(VettaMotion.snappy()) + shrinkVertically(VettaMotion.snappy()),
-                ) {
-                    BoardSummary(
-                        sessions = glance,
-                        hiddenActive = (overview.waiting.size + overview.running.size - glance.size).coerceAtLeast(0),
-                        online = state.online,
-                        avatarAsleep = offline,
-                        conversationCwd = state.conversationCwd,
-                        onOpenSession = onOpenSession,
-                        onOpenBoard = onOpenBoard,
-                        modifier = Modifier.padding(bottom = 14.dp),
-                    )
-                }
             }
             AnimatedContent(
                 state.online,
@@ -304,7 +264,7 @@ private fun LocationChip(
 
 /**
  * A violet-to-blue wash over the top of the page that fades into the background by the
- * middle, so the board and the composer sit on the plain page; toned down in light mode.
+ * middle, so the composer sits on the plain page; toned down in light mode.
  * It fades in once as the page opens, after the first frames have settled so the
  * animation is not spent while the app is still busy starting, and then holds still.
  */
@@ -338,8 +298,5 @@ private fun WelcomeBackdrop() {
             },
     )
 }
-
-/** The window height below which New Session leaves the board's summary out. */
-private val SUMMARY_MIN_WINDOW_HEIGHT = 560.dp
 
 private val TargetSaver: Saver<ProjectScope.Target, String> = Saver(save = { it.encode() }, restore = { decodeTarget(it) })
