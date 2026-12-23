@@ -12,11 +12,13 @@ import {
 } from "react";
 import { CollapsePanel } from "../shared/CollapsePanel";
 import { useStatusTransition } from "../shared/useStatusTransition";
+import { PLAIN_ROW_BUTTON, PLAIN_ROW_TITLE } from "./ProgressGroupView";
 
 interface ThinkingBlockContextValue {
 	readonly expanded: boolean;
 	readonly exportMode: boolean;
 	readonly panelId?: string;
+	readonly plain: boolean;
 	readonly toggle: () => void;
 }
 
@@ -25,6 +27,8 @@ const ThinkingBlockContext = createContext<ThinkingBlockContextValue | null>(nul
 export interface ThinkingBlockRootProps {
 	readonly children: ReactNode;
 	readonly exportMode?: boolean;
+	/** Between two texts rather than in a list of steps: starts where the text does, without a row background. */
+	readonly plain?: boolean;
 	readonly expanded?: boolean;
 	readonly onExpandedChange?: (expanded: boolean) => void;
 }
@@ -32,6 +36,7 @@ export interface ThinkingBlockRootProps {
 export function ThinkingBlockRoot({
 	children,
 	exportMode = false,
+	plain = false,
 	expanded: controlledExpanded,
 	onExpandedChange,
 }: ThinkingBlockRootProps): JSX.Element {
@@ -44,13 +49,14 @@ export function ThinkingBlockRoot({
 			expanded,
 			exportMode,
 			panelId,
+			plain,
 			toggle: () => {
 				const nextExpanded = !expanded;
 				if (controlledExpanded === undefined) setUncontrolledExpanded(nextExpanded);
 				onExpandedChange?.(nextExpanded);
 			},
 		}),
-		[controlledExpanded, expanded, exportMode, onExpandedChange, panelId],
+		[controlledExpanded, expanded, exportMode, onExpandedChange, panelId, plain],
 	);
 	return <ThinkingBlockContext.Provider value={value}>{children}</ThinkingBlockContext.Provider>;
 }
@@ -113,7 +119,7 @@ export interface ThinkingBlockTriggerProps extends ButtonHTMLAttributes<HTMLButt
 
 export const ThinkingBlockTrigger = forwardRef<HTMLButtonElement, ThinkingBlockTriggerProps>(
 	function ThinkingBlockTrigger({ asChild = false, className, onClick, type, ...props }, forwardedRef) {
-		const { expanded, panelId, toggle } = useThinkingBlockContext("ThinkingBlock.Trigger");
+		const { expanded, panelId, plain, toggle } = useThinkingBlockContext("ThinkingBlock.Trigger");
 		const Comp = asChild ? Slot.Root : "button";
 		return (
 			<Comp
@@ -125,7 +131,7 @@ export const ThinkingBlockTrigger = forwardRef<HTMLButtonElement, ThinkingBlockT
 				}}
 				data-export-toggle={panelId}
 				aria-expanded={expanded}
-				className={`inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-lg px-1.5 py-1 text-left transition-colors hover:bg-muted/60${className ? ` ${className}` : ""}`}
+				className={`${plain ? PLAIN_ROW_BUTTON : "inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-lg px-1.5 py-1 text-left transition-colors hover:bg-muted/60"}${className ? ` ${className}` : ""}`}
 				{...props}
 			/>
 		);
@@ -145,9 +151,23 @@ export function ThinkingBlockIcon({ pending = false }: { readonly pending?: bool
 	);
 }
 
-export const ThinkingBlockTitle = createTextPrimitive(
-	"ThinkingBlock.Title",
-	"min-w-0 truncate text-[12px] text-muted-foreground/70",
+export interface ThinkingBlockTitleProps extends ThinkingBlockTextPrimitiveProps {
+	/** Still thinking: a plain row has no spinner, so its title shimmers instead. */
+	readonly pending?: boolean;
+}
+
+export const ThinkingBlockTitle = forwardRef<HTMLSpanElement, ThinkingBlockTitleProps>(
+	function ThinkingBlockTitle({ asChild = false, className, pending = false, ...props }, forwardedRef) {
+		const { plain } = useThinkingBlockContext("ThinkingBlock.Title");
+		const Comp = asChild ? Slot.Root : "span";
+		return (
+			<Comp
+				ref={forwardedRef}
+				className={`min-w-0 truncate ${plain ? (pending ? "text-[13px] tool-call-shimmer-text" : PLAIN_ROW_TITLE) : "text-[12px] text-muted-foreground/70"}${className ? ` ${className}` : ""}`}
+				{...props}
+			/>
+		);
+	},
 );
 export const ThinkingBlockLineCount = createTextPrimitive(
 	"ThinkingBlock.LineCount",
@@ -164,7 +184,7 @@ export function ThinkingBlockChevron(): JSX.Element {
 }
 
 export function ThinkingBlockContent({ children }: { readonly children: ReactNode }): JSX.Element {
-	const { expanded, exportMode, panelId } = useThinkingBlockContext("ThinkingBlock.Content");
+	const { expanded, exportMode, panelId, plain } = useThinkingBlockContext("ThinkingBlock.Content");
 	return (
 		<CollapsePanel
 			open={expanded || exportMode}
@@ -172,7 +192,7 @@ export function ThinkingBlockContent({ children }: { readonly children: ReactNod
 			exportPanel={exportMode}
 			hidden={exportMode && !expanded}
 		>
-			<div className="ml-4 border-l border-border/50 pl-3 pt-1 pb-2">
+			<div className={`${plain ? "ml-1" : "ml-4"} border-l border-border/50 pl-3 pt-1 pb-2`}>
 				<div className="select-text whitespace-pre-wrap break-words text-[12px] leading-[1.6] text-muted-foreground/70">
 					{children}
 				</div>

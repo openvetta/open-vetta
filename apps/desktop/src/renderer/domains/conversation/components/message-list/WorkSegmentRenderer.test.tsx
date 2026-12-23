@@ -10,10 +10,9 @@ vi.mock("react-i18next", () => ({
 		t: (key: string, values?: Record<string, unknown>) => {
 			if (key === "messageList.progressGroup.fallbackTitle") return "正在处理";
 			if (key === "messageList.progressGroup.genericRunning") return "正在处理…";
-			if (key === "messageList.progressGroup.genericDone") return `完成了 ${values?.count} 步操作`;
-			if (key === "messageList.progressGroup.activity.lead") return `已${values?.summary}`;
-			if (key === "messageList.progressGroup.activity.commands") return `运行 ${values?.count} 条命令`;
-			if (key === "messageList.progressGroup.activity.reads") return `读取 ${values?.count} 个文件`;
+			if (key === "messageList.progressGroup.worked") return "工作过程";
+			if (key === "messageList.progressGroup.workedFor") return `工作了${values?.duration}`;
+			if (key === "messageList.duration.seconds") return `${values?.seconds}秒`;
 			if (key === "messageList.progressGroup.thinking") return "正在思考";
 			if (key === "messageList.progressGroup.thinkingLabel") return "思考";
 			return key;
@@ -159,18 +158,27 @@ describe("WorkSegmentRenderer live activity", () => {
 		expect(screen.getByTestId("group-title").textContent).toBe("核对项目");
 	});
 
-	it("没有阶段标题时，跑完的步骤写明做了什么；单独一条命令也一样", () => {
-		const done = { status: "success" as const };
+	it("没有阶段标题时，跑完的步骤只说用了多久；单独一次调用也一样，不足一秒按一秒", () => {
+		const ran = (requestedAt: number, startedAt: number) => ({
+			status: "success" as const,
+			requestedAt,
+			startedAt,
+			durationMs: 10,
+		});
 		const view = (segment: WorkSegment) => (
 			<Provider store={createStore()}>
 				<WorkSegmentRenderer segment={segment} />
 			</Provider>
 		);
-		const { rerender } = render(view({ type: "single", block: tool("bash", done) }));
-		expect(screen.getByTestId("group-title").textContent).toBe("已运行 1 条命令");
+		const title = () => screen.getByTestId("group-title").textContent;
+		const { rerender } = render(view({ type: "single", block: tool("bash", ran(0, 200)) }));
+		expect(title()).toBe("工作了1秒");
 
-		rerender(view({ type: "tool_group", blocks: [thinking("想一下"), tool("bash", done), tool("read", done)] }));
-		expect(screen.getByTestId("group-title").textContent).toBe("已运行 1 条命令 · 读取 1 个文件");
+		rerender(view({ type: "tool_group", blocks: [tool("bash", ran(0, 200)), tool("read", ran(300, 5_990))] }));
+		expect(title()).toBe("工作了6秒");
+
+		rerender(view({ type: "tool_group", blocks: [thinking("想"), tool("bash", { status: "success" })] }));
+		expect(title()).toBe("工作过程");
 	});
 
 	it("阶段行展开时直接出结果体，不再套一层技术头", () => {

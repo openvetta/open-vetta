@@ -173,6 +173,7 @@ function mergeTerminalMessage(
 			);
 		}
 	}
+	next = { ...next, blocks: withRequestedAt(next.blocks, terminal.timestamp) };
 	if (phase === "aborted") {
 		next = settlePendingToolCalls(next, "cancelled");
 	}
@@ -236,6 +237,17 @@ function restoreMissingText(
 		});
 	}
 	return { ...message, text: `${message.text ?? ""}${missing}`, blocks };
+}
+
+/** Stamps the steps of the model call that just ended; earlier calls already stamped theirs. */
+export function withRequestedAt(blocks: readonly ContentBlock[], requestedAt: number | undefined): ContentBlock[] {
+	return blocks.map((block) =>
+		requestedAt !== undefined &&
+		(block.type === "thinking" || block.type === "tool_call") &&
+		block.requestedAt === undefined
+			? { ...block, requestedAt }
+			: block,
+	);
 }
 
 /** Projects provider-neutral Assistant content into the shared Renderer block contract. */

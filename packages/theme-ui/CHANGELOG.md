@@ -4,6 +4,7 @@ All notable changes to `@vetta-org/theme-ui` are documented in this file.
 
 ## [Unreleased]
 
+- 工具组标题行更安静：去掉悬停底色与左侧留白，与正文左对齐，指到时文字变亮；`ThinkingBlockRoot` 新增 `plain`，让单独的思考行用同一样式。
 - 折叠、新行撑开由 320ms 缩短到 200ms；几个字的回复与最后一批文字用最短的淡入（180ms）。
 - `StreamingIndicator` 文字加大到 13px，左侧新增小头像 `BotStatusAvatar`；可选的 `activity`（`waiting`、`thinking`、`tool`、`writing`）决定它的眼神与小动作。
 - 流式新文字的淡入随出字速度缩短（420ms 至 180ms），快模型不再有好几行字半透明；成块到达的文字摊到随后几拍放出。`streamingFadeMs` 接受到达速率，`StreamingReveal` 新增必填的 `fadeMs`。

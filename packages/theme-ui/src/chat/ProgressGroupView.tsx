@@ -22,6 +22,12 @@ import { useStatusTransition } from "../shared/useStatusTransition";
 const ROW_BUTTON =
 	"inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-lg px-1.5 py-1 text-left transition-colors";
 
+/** A row between two texts: starts where the text does and stays quiet until pointed at. */
+export const PLAIN_ROW_BUTTON =
+	"group/plain-row inline-flex max-w-full min-w-0 items-center gap-1 py-1 text-left";
+export const PLAIN_ROW_TITLE =
+	"text-[13px] text-muted-foreground/70 transition-colors group-hover/plain-row:text-foreground/80";
+
 interface ProgressGroupContextValue {
 	readonly done: boolean;
 	readonly expanded: boolean;
@@ -113,7 +119,7 @@ export const ProgressGroupTrigger = forwardRef<HTMLButtonElement, ProgressGroupT
 				data-export-toggle={panelId}
 				aria-expanded={open}
 				disabled={!hasRows}
-				className={`${ROW_BUTTON} enabled:hover:bg-muted/60${className ? ` ${className}` : ""}`}
+				className={`${PLAIN_ROW_BUTTON}${className ? ` ${className}` : ""}`}
 				{...props}
 			/>
 		);
@@ -146,7 +152,7 @@ export const ProgressGroupTitle = forwardRef<HTMLSpanElement, ProgressGroupTextP
 		return (
 			<Comp
 				ref={forwardedRef}
-				className={`min-w-0 truncate text-[13px] ${done ? "text-muted-foreground" : "tool-call-shimmer-text"}${className ? ` ${className}` : ""}`}
+				className={`min-w-0 truncate ${done ? PLAIN_ROW_TITLE : "text-[13px] tool-call-shimmer-text"}${className ? ` ${className}` : ""}`}
 				{...props}
 			>
 				{!asChild && typeof children === "string" ? <RollingText text={children} /> : children}
@@ -187,7 +193,7 @@ export function ProgressGroupContent({ children }: { readonly children: ReactNod
 			hidden={exportMode && !expanded}
 		>
 			<RowEntranceScope>
-				<div className="ml-4 flex flex-col gap-0.5 border-border/50 border-l pb-1 pl-3">{children}</div>
+				<div className="ml-1 flex flex-col gap-0.5 border-border/50 border-l pb-1 pl-2">{children}</div>
 			</RowEntranceScope>
 		</CollapsePanel>
 	);

@@ -989,28 +989,9 @@
 			"cancel": "Cancel"
 		},
 		"progressGroup": {
-			"activity": {
-				"lead": "{{summary}}",
-				"nameSeparator": ", ",
-				"editedNames": "edited {{names}}",
-				"tools": "used {{names}}",
-				"editedCount_one": "edited {{count}} file",
-				"editedCount_other": "edited {{count}} files",
-				"commands_one": "ran {{count}} command",
-				"commands_other": "ran {{count}} commands",
-				"reads_one": "read {{count}} file",
-				"reads_other": "read {{count}} files",
-				"searches_one": "ran {{count}} search",
-				"searches_other": "ran {{count}} searches",
-				"webSearches_one": "searched the web {{count}} time",
-				"webSearches_other": "searched the web {{count}} times",
-				"pages_one": "opened {{count}} web page",
-				"pages_other": "opened {{count}} web pages",
-				"skills_one": "used {{count}} skill",
-				"skills_other": "used {{count}} skills"
-			},
 			"fallbackTitle": "Working",
-			"genericDone": "Completed {{count}} steps",
+			"worked": "Worked",
+			"workedFor": "Worked for {{duration}}",
 			"genericRunning": "Working on it",
 			"thinking": "Thinking",
 			"thinkingLabel": "Thinking"

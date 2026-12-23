@@ -988,21 +988,9 @@
 			"cancel": "取消"
 		},
 		"progressGroup": {
-			"activity": {
-				"lead": "已{{summary}}",
-				"nameSeparator": "、",
-				"editedNames": "编辑 {{names}}",
-				"editedCount": "编辑 {{count}} 个文件",
-				"commands": "运行 {{count}} 条命令",
-				"tools": "使用 {{names}}",
-				"reads": "读取 {{count}} 个文件",
-				"searches": "搜索 {{count}} 次",
-				"webSearches": "搜索网页 {{count}} 次",
-				"pages": "打开 {{count}} 个网页",
-				"skills": "使用 {{count}} 个技能"
-			},
 			"fallbackTitle": "正在处理",
-			"genericDone": "完成了 {{count}} 步操作",
+			"worked": "工作过程",
+			"workedFor": "工作了{{duration}}",
 			"genericRunning": "正在处理…",
 			"thinking": "正在思考",
 			"thinkingLabel": "思考"

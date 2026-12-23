@@ -184,10 +184,10 @@ describe("AgentMessage parts", () => {
 		expect(container.textContent).toContain("first finding");
 
 		rerender(view("completed"));
-		const row = screen.getByRole("button", { name: /activity/ });
+		const row = screen.getByRole("button", { name: /progressGroup.worked/ });
 		const order = container.textContent ?? "";
-		expect(order.indexOf("first finding")).toBeLessThan(order.indexOf("progressGroup.activity"));
-		expect(order.indexOf("progressGroup.activity")).toBeLessThan(order.indexOf("final answer"));
+		expect(order.indexOf("first finding")).toBeLessThan(order.indexOf("progressGroup.worked"));
+		expect(order.indexOf("progressGroup.worked")).toBeLessThan(order.indexOf("final answer"));
 		expect(screen.queryByText("step c1")).toBeNull();
 		fireEvent.click(row);
 		expect(screen.getByText("step c1")).toBeTruthy();

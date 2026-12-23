@@ -8,6 +8,8 @@ interface ThinkingBlockProps {
 	/** The model is still thinking; the row stays folded like a running tool call. */
 	readonly pending?: boolean;
 	readonly exportMode?: boolean;
+	/** On its own between two texts: no icon, starts where the text does. */
+	readonly plain?: boolean;
 }
 
 export function ThinkingBlockView({ id, text, pending = false, exportMode = false }: ThinkingBlockProps): JSX.Element {
@@ -39,16 +41,17 @@ export function ConciseThinkingBlockView({
 	text,
 	pending = false,
 	exportMode = false,
+	plain = false,
 }: ThinkingBlockProps): JSX.Element {
 	const { t } = useTranslation("chat");
 	const [expanded, toggle] = useExpansion(`thinking:${id}`);
 	const title = t(pending ? "messageList.progressGroup.thinking" : "messageList.progressGroup.thinkingLabel");
 	return (
-		<ThinkingBlock.Root exportMode={exportMode} expanded={expanded} onExpandedChange={toggle}>
+		<ThinkingBlock.Root plain={plain} exportMode={exportMode} expanded={expanded} onExpandedChange={toggle}>
 			<ThinkingBlock.Frame>
 				<ThinkingBlock.Trigger data-export-label-collapsed={title} data-export-label-expanded={title}>
-					<ThinkingBlock.Icon pending={pending} />
-					<ThinkingBlock.Title>{title}</ThinkingBlock.Title>
+					{plain ? null : <ThinkingBlock.Icon pending={pending} />}
+					<ThinkingBlock.Title pending={pending}>{title}</ThinkingBlock.Title>
 					<ThinkingBlock.Chevron />
 				</ThinkingBlock.Trigger>
 				<ThinkingBlock.Content>{text}</ThinkingBlock.Content>

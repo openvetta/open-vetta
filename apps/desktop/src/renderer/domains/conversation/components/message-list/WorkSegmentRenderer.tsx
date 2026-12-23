@@ -7,7 +7,6 @@ import { SegmentShell } from "@vetta-org/theme-ui/chat/MessageBlockSegmentsView"
 import { useAtomValue } from "jotai";
 import { memo } from "react";
 import { useTranslation } from "react-i18next";
-import type { TFunction } from "i18next";
 import { CompactionBlockView } from "../blocks/CompactionBlock";
 import { ErrorBlockView } from "../blocks/ErrorBlock";
 import { TextBlockView } from "../blocks/TextBlock";
@@ -15,12 +14,13 @@ import { ConciseThinkingBlockView } from "../blocks/ThinkingBlock";
 import { EmbeddedToolCallBlockView, ToolCallBlockView } from "../blocks/ToolCallBlock";
 import { toolLabel } from "../blocks/tool-views/shared/parse-tool";
 import { useExpansion } from "./expansionStore";
-import { isSummarizedTool, summarizeToolGroup } from "./groupSummaryModel";
 import type { GroupBlock, ProgressGroupSegment, WorkSegment } from "./progressGroupModel";
 import { isProgressGroupDone } from "./progressGroupModel";
 import { compactWorkActivityText, selectWorkGroupActivity } from "./workActivityModel";
 import { ContentRenderer } from "./ContentRendering";
 import { PROCESS_ROW_ALIGN } from "./rowAlignment";
+import { formatTurnDuration } from "./turnDuration";
+import { keepsOwnRow, workDurationSeconds } from "./workDurationModel";
 
 function useToolLabelInputs(): void {
 	// toolLabel reads these stores outside React; subscribe here so live titles and rows
@@ -36,21 +36,6 @@ function rowText(block: ToolCallBlock): string {
 	if (typeof description === "string" && description.trim()) return description.trim();
 	const { name, detail } = toolLabel(block, true);
 	return detail ? `${name} · ${detail}` : name;
-}
-
-/** What a group did, e.g. "Edited a.ts · ran 2 commands"; null when none of its calls says anything. */
-function groupSummaryText(blocks: readonly ToolCallBlock[], t: TFunction<"chat">): string | null {
-	// Without its arguments the label is the tool's own name, not this call's description.
-	const clauses = summarizeToolGroup(blocks, (block) => toolLabel({ ...block, args: {} }, true).name);
-	if (clauses.length === 0) return null;
-	const separator = t("messageList.progressGroup.activity.nameSeparator");
-	const summary = clauses
-		.map(({ kind, count, names }) =>
-			t(`messageList.progressGroup.activity.${kind}`, { count, names: names?.join(separator) }),
-		)
-		.join(" · ");
-	const lead = t("messageList.progressGroup.activity.lead", { summary });
-	return lead.charAt(0).toUpperCase() + lead.slice(1);
 }
 
 interface StageRowProps {
@@ -118,9 +103,8 @@ const StageGroup = memo(function StageGroup({
 			expanded={expanded}
 			onToggle={toggle}
 		>
-			<ProgressGroup.Frame className={PROCESS_ROW_ALIGN}>
+			<ProgressGroup.Frame>
 				<ProgressGroup.Trigger>
-					<ProgressGroup.Status />
 					<ProgressGroup.Title>
 						{liveTitle ?? segment.summary ?? segment.label ?? fallbackTitle}
 					</ProgressGroup.Title>
@@ -211,13 +195,12 @@ export const WorkSegmentRenderer = memo(function WorkSegmentRenderer({
 	exportMode = false,
 }: WorkSegmentRendererProps) {
 	const { t } = useTranslation("chat");
-	useToolLabelInputs();
 	let content: JSX.Element | null;
-	// 单独一次读写或命令也收成同一种摘要行；后面再来一步时，这一行原位改写。
+	// 单独一次调用也收成同一种行；后面再来一步时，这一行原位改写。
 	const looseBlocks: GroupBlock[] | null =
 		segment.type === "tool_group"
 			? segment.blocks
-			: segment.type === "single" && segment.block.type === "tool_call" && isSummarizedTool(segment.block.toolName)
+			: segment.type === "single" && segment.block.type === "tool_call" && !keepsOwnRow(segment.block.toolName)
 				? [segment.block]
 				: null;
 
@@ -235,10 +218,11 @@ export const WorkSegmentRenderer = memo(function WorkSegmentRenderer({
 			/>
 		);
 	} else if (looseBlocks) {
-		// No progress call names this stretch of work: the title says what it did.
+		// No progress call names this stretch of work: the title only says how long it took.
 		const blocks = looseBlocks;
 		const toolBlocks = blocks.filter((block): block is ToolCallBlock => block.type === "tool_call");
 		const done = toolBlocks.every((block) => block.status !== "pending");
+		const seconds = workDurationSeconds(blocks);
 		const firstThinking = blocks.find((block): block is ThinkingBlock => block.type === "thinking");
 		content = (
 			<StageGroup
@@ -251,12 +235,14 @@ export const WorkSegmentRenderer = memo(function WorkSegmentRenderer({
 					blocks,
 				}}
 				fallbackTitle={
-					// 纯 thinking 的兜底组不该说「完成了 0 步操作」。
 					toolBlocks.length === 0
 						? t(isLiveActivity ? "messageList.progressGroup.thinking" : "messageList.progressGroup.thinkingLabel")
 						: done
-							? (groupSummaryText(toolBlocks, t) ??
-								t("messageList.progressGroup.genericDone", { count: toolBlocks.length }))
+							? seconds === null
+								? t("messageList.progressGroup.worked")
+								: t("messageList.progressGroup.workedFor", {
+										duration: formatTurnDuration(Math.max(1, seconds), t),
+									})
 							: t("messageList.progressGroup.genericRunning")
 				}
 				exportMode={exportMode}
@@ -271,14 +257,13 @@ export const WorkSegmentRenderer = memo(function WorkSegmentRenderer({
 				break;
 			case "thinking":
 				content = (
-					<div className={PROCESS_ROW_ALIGN}>
-						<ConciseThinkingBlockView
-							id={segment.block.id}
-							text={segment.block.text}
-							pending={liveThinkingId === segment.block.id}
-							exportMode={exportMode}
-						/>
-					</div>
+					<ConciseThinkingBlockView
+						id={segment.block.id}
+						text={segment.block.text}
+						pending={liveThinkingId === segment.block.id}
+						exportMode={exportMode}
+						plain
+					/>
 				);
 				break;
 			case "tool_call":
