@@ -409,10 +409,6 @@
 			"types": "./src/chat/KnowledgeToolViews.tsx",
 			"import": "./src/chat/KnowledgeToolViews.tsx"
 		},
-		"./chat/LiveThinkingView": {
-			"types": "./src/chat/LiveThinkingView.tsx",
-			"import": "./src/chat/LiveThinkingView.tsx"
-		},
 		"./chat/MessageActions": {
 			"types": "./src/chat/MessageActions.tsx",
 			"import": "./src/chat/MessageActions.tsx"

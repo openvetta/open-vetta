@@ -2,7 +2,6 @@ import { toolPhaseText } from "@shared/conversation/tool-phase";
 import { CODEMODE_TOOL } from "@shared/conversation/codemode-details";
 import type { ThinkingBlock, ToolCallBlock } from "@shared/store/atoms";
 import { languageAtom, pluginAgentToolLabelsAtom, pluginI18nByIdAtom } from "@shared/store/atoms";
-import { LiveThinkingView } from "@vetta-org/theme-ui/chat/LiveThinkingView";
 import { ProgressGroup } from "@vetta-org/theme-ui/chat/ProgressGroupView";
 import { SegmentShell } from "@vetta-org/theme-ui/chat/MessageBlockSegmentsView";
 import { useAtomValue } from "jotai";
@@ -85,7 +84,7 @@ const StageGroup = memo(function StageGroup({
 	const activity = isLiveActivity && !done ? selectWorkGroupActivity(segment.blocks) : null;
 	let liveTitle: string | null = null;
 	if (activity?.type === "thinking") {
-		liveTitle = t("messageList.progressGroup.thinkingActivity", { text: activity.preview });
+		liveTitle = t("messageList.progressGroup.thinking");
 	} else if (activity?.type === "tool") {
 		const phase = compactWorkActivityText(toolPhaseText(activity.block.currentPhase ?? "", t));
 		const description = compactWorkActivityText(
@@ -122,17 +121,14 @@ const StageGroup = memo(function StageGroup({
 							)
 						) : (
 							<ContentRenderer key={block.id} block={block} exportMode={exportMode}>
-								{liveThinkingId === block.id ? (
-									// 进行中的思考就地展示实时滚动卡片，不脱离所属阶段组。
-									<LiveThinkingView key={`thinking-${block.id}`} text={block.text} />
-								) : (
+								<ProgressGroup.RowFrame>
 									<ConciseThinkingBlockView
-										key={`thinking-${block.id}`}
+										id={block.id}
 										text={block.text}
+										pending={liveThinkingId === block.id}
 										exportMode={exportMode}
-										title={t("messageList.progressGroup.thinkingLabel")}
 									/>
-								)}
+								</ProgressGroup.RowFrame>
 							</ContentRenderer>
 						),
 					)}
@@ -147,7 +143,7 @@ interface WorkSegmentRendererProps {
 	isStreamingTail?: boolean;
 	/** This is the last process segment in the currently streaming assistant turn. */
 	isLiveActivity?: boolean;
-	/** 仍在追加的 thinking block id：就地换成实时滚动卡片。 */
+	/** 仍在追加的 thinking block id：该行显示为进行中。 */
 	liveThinkingId?: string | null;
 	animateIn?: boolean;
 	exportMode?: boolean;
@@ -247,17 +243,14 @@ export const WorkSegmentRenderer = memo(function WorkSegmentRenderer({
 				content = <TextBlockView text={segment.block.text} isStreamingTail={isStreamingTail} />;
 				break;
 			case "thinking":
-				// 正在追加的那条就地展示实时滚动卡片，结束后回到折叠条。
-				content =
-					liveThinkingId === segment.block.id ? (
-						<LiveThinkingView text={segment.block.text} />
-					) : (
-						<ConciseThinkingBlockView
-							text={segment.block.text}
-							exportMode={exportMode}
-							title={t("messageList.progressGroup.thinkingLabel")}
-						/>
-					);
+				content = (
+					<ConciseThinkingBlockView
+						id={segment.block.id}
+						text={segment.block.text}
+						pending={liveThinkingId === segment.block.id}
+						exportMode={exportMode}
+					/>
+				);
 				break;
 			case "tool_call":
 				content = <ToolCallBlockView block={segment.block} exportMode={exportMode} aliased />;

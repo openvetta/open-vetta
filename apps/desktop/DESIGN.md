@@ -174,7 +174,7 @@ macOS 主窗口带毛玻璃，页面每出一帧系统都要整窗重新合成�
 - 流式期间的内容动效统一由 `@vetta-org/theme-ui/shared/streaming-motion` 控制，分 `smooth`（默认）与 `classic`（掉帧时自动退回，也是 A/B 的对照组）。新增过渡用 `playTransition` 或 `.streaming-enter`，两者都已处理 classic 与「减少动态效果」：
   - 淡入、位移、缩放用 CSS 或 Web Animations；折叠与新行撑开用 CSS，曲线取 `--streaming-spring`。消息流里不用 motion，也不写每帧改布局的 JS；滚动跟随是唯一例外。
   - 跟随底部走 `tail-climb.ts`：视口按内容的平均到达速度持续上升，不是每多一行冲一下再停；发送消息与回复收尾也走它，不瞬间贴底。用户往上滚立即松手。正文后面的状态标签、操作栏与页脚由 `tail-stage.ts` 按同一高度补偿：满一屏后钉在原处，不满一屏时匀速下移，新行从标签上方渐变露出（非 mac 用裁切）。自定义回复模板用 `AgentMessage.Content` 即可自动生效。
-  - 只给刚变化的内容播一次性过渡，播完不留样式；100ms 级的连续刷新（思考内容）直接换字。
+  - 只给刚变化的内容播一次性过渡，播完不留样式；思考与工具调用同样是一行折叠条，标题不滚动展示思考内容。
   - 消息流底部不再叠加柔边：macOS 已有 32px 渐隐，Windows / Linux 为滚动性能特意去掉了遮罩。
   - 改动后跑 `node apps/desktop/scripts/streaming-motion.ab.mjs` 对比两种效果的开销；开发版控制台用 `__streamingMotion("classic" | "smooth" | "auto")` 看观感。
 - 头像小动作在流式中关闭。

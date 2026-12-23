@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { Provider, createStore } from "jotai";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
 import type * as ThemeChat from "@vetta-org/theme-ui/chat";
 import { describe, expect, it, vi } from "vitest";
@@ -8,7 +8,6 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("react-i18next", () => ({
 	useTranslation: () => ({
 		t: (key: string, values?: Record<string, unknown>) => {
-			if (key === "messageList.progressGroup.thinkingActivity") return `思考：${values?.text}`;
 			if (key === "messageList.progressGroup.fallbackTitle") return "正在处理";
 			if (key === "messageList.progressGroup.genericRunning") return "正在处理…";
 			if (key === "messageList.progressGroup.genericDone") return `完成了 ${values?.count} 步操作`;
@@ -39,15 +38,11 @@ vi.mock("@vetta-org/theme-ui/chat/ProgressGroupView", async (importOriginal) => 
 		RowChevron: () => null,
 		RowContent: ({ children }: { children: ReactNode }) => <>{children}</>,
 	},
-	LiveThinkingView: ({ text }: { text: string }) => <span data-testid="live-thinking">{text}</span>,
 	SegmentShell: ({ children }: { children: ReactNode }) => <>{children}</>,
 }));
 
 vi.mock("../blocks/ErrorBlock", () => ({ ErrorBlockView: () => null }));
 vi.mock("../blocks/TextBlock", () => ({ TextBlockView: () => null }));
-vi.mock("../blocks/ThinkingBlock", () => ({
-	ConciseThinkingBlockView: ({ title }: { title?: string }) => <span data-testid="thinking-title">{title}</span>,
-}));
 vi.mock("../blocks/ToolCallBlock", () => ({
 	ToolCallBlockView: ({ block }: { block: { toolName: string } }) => (
 		<span data-testid="tool-details" data-embedded="no" data-tool={block.toolName} />
@@ -124,14 +119,10 @@ describe("WorkSegmentRenderer live activity", () => {
 		expect(screen.getByTestId("group-title").textContent).toBe("工具 read");
 	});
 
-	it("没有 pending 工具时展示最新 thinking 的单行尾部摘要", () => {
-		const longThinking = `先核对现有行为\n${"继续分析边界条件".repeat(12)}`;
-		renderSegment(stage([tool("read", { status: "success" }), thinking(longThinking)]));
+	it("没有 pending 工具而在思考时，标题只说「正在思考」，不滚动展示思考内容", () => {
+		renderSegment(stage([tool("read", { status: "success" }), thinking("先核对现有行为")]));
 
-		const title = screen.getByTestId("group-title").textContent ?? "";
-		expect(title.startsWith("思考：…")).toBe(true);
-		expect(title.endsWith("继续分析边界条件")).toBe(true);
-		expect(Array.from(title.replace("思考：", ""))).toHaveLength(80);
+		expect(screen.getByTestId("group-title").textContent).toBe("正在思考");
 	});
 
 	it("并行调用时展示最近的仍在执行的工具", () => {
@@ -181,53 +172,50 @@ describe("WorkSegmentRenderer live activity", () => {
 		expect(codemode?.closest("[data-testid='stage-row']")).toBeNull();
 	});
 
-	it("进行中的 thinking 在原位换成实时卡片", () => {
+	const thinkingRow = () => screen.getByRole("button", { name: /思考/ });
+
+	it("思考像普通工具调用：进行中是一行收起的条，点开才看正文，结束后保持展开", () => {
+		const store = createStore();
+		const view = (text: string, live: boolean) => (
+			<Provider store={store}>
+				<WorkSegmentRenderer
+					segment={{ type: "single", block: { type: "thinking", id: "thinking-row", text } }}
+					isLiveActivity={live}
+					liveThinkingId={live ? "thinking-row" : null}
+				/>
+			</Provider>
+		);
+		const { rerender } = render(view("核对公共协议", true));
+		expect(thinkingRow().textContent).toBe("正在思考");
+		expect(thinkingRow().getAttribute("aria-expanded")).toBe("false");
+		expect(screen.queryByText("核对公共协议")).toBeNull();
+
+		fireEvent.click(thinkingRow());
+		rerender(view("核对公共协议，没有问题", true));
+		expect(screen.getByText("核对公共协议，没有问题")).toBeTruthy();
+
+		rerender(view("核对公共协议，没有问题", false));
+		expect(thinkingRow().textContent).toBe("思考");
+		expect(thinkingRow().getAttribute("aria-expanded")).toBe("true");
+	});
+
+	it("阶段组内的思考与工具行同列，只有正在进行的那条说「正在思考」", () => {
 		render(
 			<Provider store={createStore()}>
 				<WorkSegmentRenderer
-					segment={{ type: "single", block: thinking("核对是否需要调整公共协议") }}
+					segment={stage([
+						{ type: "thinking", id: "done", text: "已核对" },
+						tool("read", { status: "success" }),
+						{ type: "thinking", id: "live", text: "继续核对" },
+					])}
 					isLiveActivity
-					liveThinkingId="thinking-1"
+					liveThinkingId="live"
 				/>
 			</Provider>,
 		);
 
-		expect(screen.queryByTestId("thinking-title")).toBeNull();
-		expect(screen.getByTestId("live-thinking").textContent).toBe("核对是否需要调整公共协议");
-	});
-
-	it("阶段组内进行中的 thinking 也留在组内，不提升到组外", () => {
-		render(
-			<Provider store={createStore()}>
-				<WorkSegmentRenderer
-					segment={stage([tool("read", { status: "success" }), thinking("正在核对公共协议")])}
-					isLiveActivity
-					liveThinkingId="thinking-1"
-				/>
-			</Provider>,
-		);
-
-		expect(screen.getByTestId("live-thinking").textContent).toBe("正在核对公共协议");
-		expect(screen.queryByTestId("thinking-title")).toBeNull();
-	});
-
-	it("流式结束后的历史 thinking 折叠条只说「思考」", () => {
-		render(
-			<Provider store={createStore()}>
-				<WorkSegmentRenderer segment={{ type: "single", block: thinking("已核对公共协议") }} />
-			</Provider>,
-		);
-
-		expect(screen.getByTestId("thinking-title").textContent).toBe("思考");
-	});
-
-	it("阶段组内的历史 thinking 折叠条只说「思考」", () => {
-		renderSegment(stage([tool("read", { status: "success" }), thinking("已核对公共协议")], { closed: true }), false);
-
-		expect(screen.getByTestId("thinking-title").textContent).toBe("思考");
+		expect(screen.getAllByRole("button").map((row) => row.textContent)).toEqual(["思考", "正在思考"]);
 	});
 });
-
-vi.mock("@vetta-org/theme-ui/chat/LiveThinkingView", () => import("@vetta-org/theme-ui/chat/ProgressGroupView"));
 
 vi.mock("@vetta-org/theme-ui/chat/MessageBlockSegmentsView", () => import("@vetta-org/theme-ui/chat/ProgressGroupView"));

@@ -1,4 +1,3 @@
-import { LiveThinkingView } from "@vetta-org/theme-ui/chat/LiveThinkingView";
 import { SegmentShell, ToolCallGroupView } from "@vetta-org/theme-ui/chat/MessageBlockSegmentsView";
 import { memo } from "react";
 import { useTranslation } from "react-i18next";
@@ -63,10 +62,14 @@ const ToolCallGroup = memo(function ToolCallGroup({
 				>
 					{block.type === "tool_call" ? (
 						<ToolCallBlockView block={block} exportMode={exportMode} />
-					) : liveThinkingId === block.id ? (
-						<LiveThinkingView key={`thinking-${block.id}`} text={block.text} />
 					) : (
-						<ThinkingBlockView key={`thinking-${block.id}`} text={block.text} exportMode={exportMode} />
+						<ThinkingBlockView
+							key={`thinking-${block.id}`}
+							id={block.id}
+							text={block.text}
+							pending={liveThinkingId === block.id}
+							exportMode={exportMode}
+						/>
 					)}
 				</ContentRenderer>
 			))}
@@ -95,7 +98,7 @@ function ProgressDivider({ block }: { block: { args: Record<string, unknown> } }
 interface SegmentRendererProps {
 	segment: BlockSegment;
 	isStreamingTail?: boolean;
-	/** 仍在追加的 thinking block id：就地换成实时滚动卡片。 */
+	/** 仍在追加的 thinking block id：该行显示为进行中。 */
 	liveThinkingId?: string | null;
 	animateIn?: boolean;
 	exportMode?: boolean;
@@ -143,12 +146,14 @@ export const SegmentRenderer = memo(function SegmentRenderer({
 				break;
 			case "thinking":
 				// 正在追加的那条就地展示实时滚动卡片，结束后回到折叠条。
-				content =
-					liveThinkingId === segment.block.id ? (
-						<LiveThinkingView text={segment.block.text} />
-					) : (
-						<ThinkingBlockView text={segment.block.text} exportMode={exportMode} />
-					);
+				content = (
+					<ThinkingBlockView
+						id={segment.block.id}
+						text={segment.block.text}
+						pending={liveThinkingId === segment.block.id}
+						exportMode={exportMode}
+					/>
+				);
 				break;
 			case "tool_call":
 				content = <ToolCallBlockView block={segment.block} exportMode={exportMode} />;

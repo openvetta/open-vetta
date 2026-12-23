@@ -995,7 +995,6 @@
 			"genericDone": "完成了 {{count}} 步操作",
 			"genericRunning": "正在处理…",
 			"thinking": "正在思考",
-			"thinkingActivity": "思考：{{text}}",
 			"thinkingLabel": "思考"
 		},
 		"toolCallGroup": {

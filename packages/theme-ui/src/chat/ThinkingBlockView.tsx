@@ -11,6 +11,7 @@ import {
 	useState,
 } from "react";
 import { CollapsePanel } from "../shared/CollapsePanel";
+import { useStatusTransition } from "../shared/useStatusTransition";
 
 interface ThinkingBlockContextValue {
 	readonly expanded: boolean;
@@ -131,8 +132,17 @@ export const ThinkingBlockTrigger = forwardRef<HTMLButtonElement, ThinkingBlockT
 	},
 );
 
-export function ThinkingBlockIcon(): JSX.Element {
-	return <span className="icon-[solar--lightbulb-bolt-linear] h-3.5 w-3.5 shrink-0 text-muted-foreground/50" />;
+/** Same status icon as a tool row: a spinner while thinking, then the thinking mark. */
+export function ThinkingBlockIcon({ pending = false }: { readonly pending?: boolean }): JSX.Element {
+	const ref = useStatusTransition(pending);
+	return (
+		<span
+			ref={ref}
+			className={`h-3.5 w-3.5 shrink-0 text-muted-foreground/50 ${
+				pending ? "icon-[solar--refresh-linear] animate-spin" : "icon-[solar--lightbulb-bolt-linear]"
+			}`}
+		/>
+	);
 }
 
 export const ThinkingBlockTitle = createTextPrimitive(
