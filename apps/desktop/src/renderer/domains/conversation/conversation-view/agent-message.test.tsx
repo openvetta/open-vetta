@@ -10,7 +10,9 @@ import { AgentMessage } from "./agent-message";
 import { ConversationFeedContext, createConversationFeed } from "./feed";
 import { ConversationMessageScope } from "./message-scope";
 
-vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
+vi.mock("react-i18next", () => ({
+	useTranslation: () => ({ t: (key: string) => key, i18n: { language: "zh" } }),
+}));
 vi.mock("../components/MessageCardsHost", () => ({ MessageCardsHost: () => null }));
 
 const reply = createConversationAgentMessage({ id: "a1", text: "answer", blocks: [] });
@@ -96,6 +98,29 @@ describe("AgentMessage parts", () => {
 			</Row>,
 		);
 		expect(screen.queryByText("团队正在加载")).toBeNull();
+	});
+
+	it("puts the prediction status before the hover-only timing in the standard layout", () => {
+		const message = createConversationAgentMessage({
+			id: "a1",
+			phase: "completed",
+			text: "answer",
+			blocks: [{ type: "text", id: "t1", text: "answer" }],
+			timestamp: 1_000,
+			endedAt: 2_000,
+		});
+		const { container } = render(
+			<Row predicting message={message}>
+				<AgentMessage.Root>
+					<AgentMessage.Body />
+				</AgentMessage.Root>
+			</Row>,
+		);
+		const footer = container.textContent ?? "";
+		const timing = container.querySelector("[data-reply-timing]")?.textContent ?? "";
+		expect(timing).not.toBe("");
+		expect(footer.indexOf("messageList.assistantMessage.predicting")).toBeGreaterThan(-1);
+		expect(footer.indexOf("messageList.assistantMessage.predicting")).toBeLessThan(footer.indexOf(timing));
 	});
 
 	it("shows a status avatar that acts out the current step, only while the reply runs", () => {

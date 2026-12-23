@@ -350,7 +350,7 @@ function AgentMessageActions({ children }: { readonly children?: ReactNode }) {
 	);
 }
 
-/** One row of reply actions (copy, usage, then time); collapses when empty. */
+/** One row of reply actions (copy, usage, prediction, then time); collapses when empty. */
 function AgentMessageActionBar({ children }: { readonly children?: ReactNode }) {
 	return <div className="flex items-center gap-1 empty:hidden">{children}</div>;
 }
@@ -405,11 +405,15 @@ function AgentMessageTokenUsage() {
 	return <MessageTokenUsage usages={usages} sessionUsages={input.sessionUsages} />;
 }
 
-/** Shown on the newest reply while the Runtime predicts the next prompt. */
+/** Shown while the Runtime predicts the next prompt; sits before the hover-only timing, whose place looks empty. */
 function AgentMessagePredictingStatus() {
 	const { model, labels } = useAgentMessagePart("AgentMessage.PredictingStatus");
 	if (!model.isPredicting) return null;
-	return <AssistantMessagePrimitive.PredictingStatus label={labels.predicting} />;
+	return (
+		<span className="mx-1 inline-flex whitespace-nowrap">
+			<AssistantMessagePrimitive.PredictingStatus label={labels.predicting} />
+		</span>
+	);
 }
 
 /** Plugin and subagent cards produced by the reply. */
@@ -438,10 +442,10 @@ export function AgentMessageBody() {
 				<AgentMessageActionBar>
 					<AgentMessageCopyAction />
 					<AgentMessageTokenUsage />
+					<AgentMessagePredictingStatus />
 					<AgentMessageTime />
 					<AgentMessageTiming />
 				</AgentMessageActionBar>
-				<AgentMessagePredictingStatus />
 			</AgentMessageActions>
 			<AgentMessageCards />
 		</>
