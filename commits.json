@@ -3,6 +3,11 @@
   "byNo": {
     "1": [
       {
+        "hash": "9ac18029ded4c270c27401c54ccd6ea8b9f4c41e",
+        "date": "2026-12-23",
+        "subject": "perf(docs-site): 不存在的网址共用一份 404，不再逐个写入缓存"
+      },
+      {
         "hash": "69c7dc2c7204f3e29e27629931aee3251e6e52de",
         "date": "2026-12-22",
         "subject": "chore(release): 合并 dev 发布 v0.6.63"
@@ -496,11 +501,6 @@
         "hash": "72c0939918cf8ae340a78430f1375a7c8e3c6500",
         "date": "2026-12-21",
         "subject": "fix(chat): 技能增删改后时间线里的技能标记跟着刷新"
-      },
-      {
-        "hash": "d3a192e3a6da0c791fdedf0955d792f3258f2a8c",
-        "date": "2026-12-21",
-        "subject": "feat(skills): 能力页单列蜂巢技能，用表单新建、编辑与删除"
       }
     ],
     "2": [
