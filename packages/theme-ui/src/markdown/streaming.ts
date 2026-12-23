@@ -71,11 +71,12 @@ export function useStreamingDisplayText(text: string, active: boolean): Streamin
 		const shown = displayRef.current.length;
 		const final = !activeRef.current;
 		const stalled = !final && now - lastArrivalAtRef.current >= STREAMING_STALL_FLUSH_MS;
+		const ratePerMs = estimateRate(samplesRef.current, now);
 		const step = planReveal({
 			text: target,
 			revealed: shown,
 			final,
-			ratePerMs: estimateRate(samplesRef.current, now),
+			ratePerMs,
 			elapsedMs: lastAdvanceAtRef.current ? now - lastAdvanceAtRef.current : REVEAL_TICK_MS,
 			stalled,
 			heldMs: heldSinceRef.current === null ? 0 : now - heldSinceRef.current,
@@ -86,7 +87,8 @@ export function useStreamingDisplayText(text: string, active: boolean): Streamin
 			const next = target.slice(0, step.end);
 			displayRef.current = next;
 			const at = performance.now();
-			const batch = { start: shown, end: next.length, at };
+			const fadeMs = streamingFadeMs(ratePerMs);
+			const batch = { start: shown, end: next.length, at, fadeMs };
 			const added =
 				getStreamingMotion() === "smooth"
 					? staggerReveal(batch, (index) => snapToTokenBoundary(next, index))
@@ -98,7 +100,7 @@ export function useStreamingDisplayText(text: string, active: boolean): Streamin
 			clearTimeoutRef(fadeClearTimerRef);
 			fadeClearTimerRef.current = window.setTimeout(() => {
 				fadeClearTimerRef.current = null;
-				// 计时从最后一次放出算起，到点时所有记录都已淡入完。
+				// 计时从最后一次放出算起，按最长的淡入等，到点时所有记录都已淡入完。
 				setDisplay((current) =>
 					current.reveals.length === 0 ? current : { text: current.text, reveals: NO_REVEALS },
 				);
