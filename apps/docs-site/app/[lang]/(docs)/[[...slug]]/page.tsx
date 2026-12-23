@@ -99,6 +99,10 @@ export default async function Page({ params }: PageProps) {
 	);
 }
 
+// Every page is known at build time. Without this, each unknown URL a scanner tries is rendered
+// and stored as its own 404 page, which uses up the hosting quota for cache writes.
+export const dynamicParams = false;
+
 export function generateStaticParams() {
 	return source.generateParams("slug", "lang");
 }
