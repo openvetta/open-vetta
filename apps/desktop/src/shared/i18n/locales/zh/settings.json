@@ -422,6 +422,11 @@
     "commandDisabledMessage": "「{{plugin}}」尝试执行 {{file}}，但你已在插件设置里关闭它。",
     "openSettings": "前往设置"
   },
+  "pluginNotify": {
+    "copyStack": "复制堆栈",
+    "stackCopied": "错误堆栈已复制到剪贴板",
+    "stackCopyFailed": "复制失败，请到日志里查看"
+  },
   "extensions": {
     "title": "更多选项",
     "description": "已安装插件提供的页面入口，点击直接打开。插件自身的配置在各自页面里。",

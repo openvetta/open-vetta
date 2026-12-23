@@ -1,0 +1,60 @@
+import type { InstalledPlugin } from "@preload/api";
+import { i18n } from "@shared/i18n";
+import { showToast, type ToastAction } from "@shared/store/toast-atoms";
+import type { PluginNotifyOptions } from "@vetta-org/plugin-sdk";
+import { copyTextToClipboard, formatPluginErrorDetail, resolvePluginDisplayText } from "./plugin-host-apis";
+import { logPluginRuntimeError } from "./plugin-runtime-log";
+
+function copyStackAction(detail: string): ToastAction {
+	return {
+		label: i18n.t("settings:pluginNotify.copyStack"),
+		onClick: () => {
+			void copyTextToClipboard(detail).then((ok) => {
+				showToast({
+					variant: ok ? "success" : "warning",
+					message: i18n.t(ok ? "settings:pluginNotify.stackCopied" : "settings:pluginNotify.stackCopyFailed"),
+					durationMs: 2500,
+				});
+			});
+		},
+	};
+}
+
+/** `ctx.ui.notify`：插件往宿主右下角推一条提示，带 `error` 时附上可复制的错误详情并写入日志。 */
+export function createPluginNotify(
+	plugin: InstalledPlugin,
+	capabilitySessionId: string,
+): (options: PluginNotifyOptions) => void {
+	return (options) => {
+		if (options == null || typeof options !== "object" || typeof options.message !== "string") {
+			throw new Error("notify() requires { message: string }");
+		}
+		const message = options.message.trim();
+		if (message.length === 0) {
+			throw new Error("notify() message must be non-empty");
+		}
+		// 清单里的 name 通常是 `%plugin.name%` 这种 catalog 键，直接塞进 toast 会原样显示。
+		const title = resolvePluginDisplayText(plugin, options.title?.trim() || plugin.name);
+		if (options.error === undefined) {
+			showToast({ variant: options.variant ?? "info", title, message, durationMs: options.durationMs });
+			return;
+		}
+		showToast({
+			variant: options.variant ?? "error",
+			title,
+			message,
+			durationMs: options.durationMs ?? 0,
+			action: copyStackAction(formatPluginErrorDetail(plugin, options.error)),
+		});
+		logPluginRuntimeError(
+			"plugin notification reported an error",
+			{
+				pluginId: plugin.id,
+				pluginVersion: plugin.activeVersion,
+				capabilitySessionId,
+				stage: "notify",
+			},
+			options.error,
+		);
+	};
+}
