@@ -3,6 +3,211 @@
   "byNo": {
     "1": [
       {
+        "hash": "f9a9fe8c9976671ecf3fd6e5d9dff2955839ec02",
+        "date": "2026-12-23",
+        "subject": "chore(release): 合并 dev 发布 v0.6.65"
+      },
+      {
+        "hash": "07f7f2efda2deabed41ddcf60049657120ae1eec",
+        "date": "2026-12-23",
+        "subject": "docs(release): 定稿 v0.6.65 的双语发布说明"
+      },
+      {
+        "hash": "903a94711a7260ad1ff751e5d56bb6150b365158",
+        "date": "2026-12-23",
+        "subject": "perf(chat): 思考和执行步骤时不再为一行文字满帧重绘"
+      },
+      {
+        "hash": "b68c523aa4276d36ebff18fe858e5b2ca26ac894",
+        "date": "2026-12-23",
+        "subject": "feat(chat): 做完多个阶段的步骤行显示「2个任务 · 42秒」"
+      },
+      {
+        "hash": "9b8d281f3ea054605ce478109e0769c6d315c67f",
+        "date": "2026-12-23",
+        "subject": "feat(chat): 连续的步骤只占一行，标题显示当前阶段"
+      },
+      {
+        "hash": "50714347aac19ddef68199a050a913b7aef7d0e5",
+        "date": "2026-12-23",
+        "subject": "fix(chat): 插件卡片不再被收进「工作了几秒」"
+      },
+      {
+        "hash": "96bc97c4619fd6a7fd61feb74adfb4d7349d1ada",
+        "date": "2026-12-23",
+        "subject": "feat(chat): 步骤行改为「工作了几秒」，去掉图标"
+      },
+      {
+        "hash": "39909ff102acba97f79767dc725000c088417bf1",
+        "date": "2026-12-23",
+        "subject": "feat(chat): 每段结论都留在原处，中间的步骤收成一行"
+      },
+      {
+        "hash": "e4b20f0dfe43294e498851c14dbc947d1abb448c",
+        "date": "2026-12-23",
+        "subject": "fix(chat): 工具、思考行与「正在回复」左侧对齐"
+      },
+      {
+        "hash": "5dfd89b7f2ba7caa7c4d225d2a471d4914ba537c",
+        "date": "2026-12-23",
+        "subject": "fix(chat): 启动后第一次对话不再乱抖，末尾两行不再一直半透明"
+      },
+      {
+        "hash": "b849adb14e262b7832e3db05f751386c337c888c",
+        "date": "2026-12-23",
+        "subject": "fix(chat): 短总结、首个工具行和思考行利落出现，不再慢慢爬出来"
+      },
+      {
+        "hash": "529adb247c3becfb54b7fc9d7058abde7b94858b",
+        "date": "2026-12-23",
+        "subject": "fix(chat): 「正在预测」移到时间左边，不再隔着一段空白"
+      },
+      {
+        "hash": "26a68b7c286245b9cd6fb9ef8289f211dd583062",
+        "date": "2026-12-23",
+        "subject": "fix(chat): 「正在回复」旁的头像缩小到 16px"
+      },
+      {
+        "hash": "83153be0bd89bc449064aa1c6deaf1ed41df2722",
+        "date": "2026-12-23",
+        "subject": "feat(chat): 「正在回复」加大，左侧加上会随状态变化的小头像"
+      },
+      {
+        "hash": "a7360c264c7c982fd9021cb9b9915c595d2b3cf8",
+        "date": "2026-12-23",
+        "subject": "fix(ios): 自动朗读改为默认关闭"
+      },
+      {
+        "hash": "bc386dfca95a90ed53a5eafe901b628c4d698584",
+        "date": "2026-12-23",
+        "subject": "fix(chat): 回复结束时立即显示最后的总结，不再等几秒才跳出来"
+      },
+      {
+        "hash": "9d039592a6623314560ab90feef92de0fc4bccaa",
+        "date": "2026-12-23",
+        "subject": "feat(chat): 回复进行中只留底部一处运行状态"
+      },
+      {
+        "hash": "580553be377b6579bbff620e87b88c6d17efde22",
+        "date": "2026-12-23",
+        "subject": "feat(chat): 回复去掉头像和名字，时间与耗时移到操作栏"
+      },
+      {
+        "hash": "3e4de7ef517010216620a45f3a0efbb230d0ff42",
+        "date": "2026-12-23",
+        "subject": "feat(chat): 会话滚动条更贴边更淡，指到轨道上才变粗"
+      },
+      {
+        "hash": "6b0476d43609b5f2a4f0afb54c3c4f8e1c519e8e",
+        "date": "2026-12-23",
+        "subject": "fix(chat): 快模型出字更跟手，成块到达的文字不再一顿一顿"
+      },
+      {
+        "hash": "4fb5100fcd7b6e3af624ee781ead5a3a6d5580dd",
+        "date": "2026-12-23",
+        "subject": "fix(chat): 滚动条出现时消息不再横移"
+      },
+      {
+        "hash": "8fa7742a40c7fe83c797bfda912800790ff6ac09",
+        "date": "2026-12-23",
+        "subject": "feat(chat): 回复进行中也默认收起中间过程"
+      },
+      {
+        "hash": "7f668c952d11866e2557b56f49b33df8c4b0ffff",
+        "date": "2026-12-23",
+        "subject": "feat(android): 会话里的执行过程像桌面端一样分阶段并折叠"
+      },
+      {
+        "hash": "cd4f9ad489c6b28c4e4c9f7e98fae1da78a2bc5a",
+        "date": "2026-12-23",
+        "subject": "fix(android): 回复输出时正文不再堆到所有工具调用下面"
+      },
+      {
+        "hash": "a0236da7fc239cb0d15b11e94ee02337d0a9b831",
+        "date": "2026-12-23",
+        "subject": "feat(ios): 会话里的执行过程像桌面端一样分阶段并折叠"
+      },
+      {
+        "hash": "7395428914829774a4ce7f8e8e213818e2e3d571",
+        "date": "2026-12-23",
+        "subject": "fix(ios): 回复输出时正文不再堆到所有工具调用下面"
+      },
+      {
+        "hash": "62f6e661c9d3eeb45d741b4b6fa4660427bba781",
+        "date": "2026-12-23",
+        "subject": "refactor(chat): 思考改为与工具调用一样的折叠行"
+      },
+      {
+        "hash": "99b4fb34e184d79c88b9d7472ab51ec7851512e2",
+        "date": "2026-12-23",
+        "subject": "fix(chat): 输出时「正在回复」标签不再随每一行跳动"
+      },
+      {
+        "hash": "4f14c8a963124e970ac1f1339e0038482937ed15",
+        "date": "2026-12-23",
+        "subject": "test(desktop): A/B 脚本加入滚动匀速程度的对比"
+      },
+      {
+        "hash": "ddc86b0b182b2e90379e2e63b4d00c43636f456c",
+        "date": "2026-12-23",
+        "subject": "feat(chat): 拉宽流式文字的淡入前沿"
+      },
+      {
+        "hash": "a21a68b1b3d1f1966176ef90750eebe6f8f8def7",
+        "date": "2026-12-23",
+        "subject": "feat(chat): 消息流像片尾字幕一样匀速跟随到底部"
+      },
+      {
+        "hash": "235a87eda155a1d1b1970f557b70dae5f40b5be2",
+        "date": "2026-12-23",
+        "subject": "test(desktop): 新增会话流动效的 A/B 对比脚本"
+      },
+      {
+        "hash": "3b13444029a8cf3109f29805d02be8169c290f83",
+        "date": "2026-12-23",
+        "subject": "feat(chat): 工具调用的标题、状态、新行与折叠加上过渡"
+      },
+      {
+        "hash": "30b190e0cc10067506c2e7a6d0b13ba48d26e5ab",
+        "date": "2026-12-23",
+        "subject": "feat(chat): 流式新文字按小段错开淡入"
+      },
+      {
+        "hash": "1569835a91ae4f724fe1fdb3c3688f6f70ffd6ec",
+        "date": "2026-12-23",
+        "subject": "perf(chat): 流式回复写完的段落不再反复重新解析"
+      },
+      {
+        "hash": "0edcefa4d8d4421ab961b5bcb4af10df4da651a5",
+        "date": "2026-12-23",
+        "subject": "feat(theme-ui): 会话流动效增加新旧两套效果的开关"
+      },
+      {
+        "hash": "dbffe2fd4bf6e9826a9bd843e6b74abcffc5682c",
+        "date": "2026-12-23",
+        "subject": "fix(remote): 手机点对点连接时打开长对话不再断线"
+      },
+      {
+        "hash": "3a71bf8c1dc9e24267eb7b413986ee0e33f45037",
+        "date": "2026-12-23",
+        "subject": "fix(android): 点对点连接下发送图片不再断线报错"
+      },
+      {
+        "hash": "6feba0fc83f68b3996948b42a0085a301681a1ad",
+        "date": "2026-12-23",
+        "subject": "fix(ios): 点对点连接下发送图片不再断线报错"
+      },
+      {
+        "hash": "b6593986b48d4c54c43b2b626851ff83c6aa7bda",
+        "date": "2026-12-23",
+        "subject": "chore(release): 桌面端版本推进到 0.6.65"
+      },
+      {
+        "hash": "22ac0ff452bd8478050111817152e4fe147f2951",
+        "date": "2026-12-23",
+        "subject": "docs(release): v0.6.64 标记为已发布"
+      },
+      {
         "hash": "4386261c1bb8f8b1d0f3bcafb7df243e553bbb5d",
         "date": "2026-12-23",
         "subject": "chore(release): 合并 dev 发布 v0.6.64"
@@ -296,211 +501,6 @@
         "hash": "853369e185fc454dfd37b305450aa1d57de7a87a",
         "date": "2026-12-22",
         "subject": "test(theme-ui): 补上舞台选择列表的测试"
-      },
-      {
-        "hash": "72355053b191e86a43a5eb540b607018a97adf37",
-        "date": "2026-12-22",
-        "subject": "test(swarm): 清理蜂群测试的临时目录时允许重试"
-      },
-      {
-        "hash": "511b7ee1cb6647e09121cfa8d1874de384f72912",
-        "date": "2026-12-22",
-        "subject": "test(desktop): 主窗口挂起测试改为断言渲染进程是否还在"
-      },
-      {
-        "hash": "00fd6f377e68a904467f7879026100ad889e251d",
-        "date": "2026-12-22",
-        "subject": "test(cli-host): 测试配置补上 @vetta/runtime-swarm 的源码映射"
-      },
-      {
-        "hash": "e5f793dba95d8b07e3e2f366a17b8557dd983aef",
-        "date": "2026-12-22",
-        "subject": "fix(i18n): 批量任务的失败原因切换语言后跟随显示"
-      },
-      {
-        "hash": "cd7637e72ddd4a2bb019c190752bcbb4b684d852",
-        "date": "2026-12-22",
-        "subject": "feat(settings): 默认图片模型下拉按服务商分组"
-      },
-      {
-        "hash": "640c6b24a47e192343953340e8f66db729d3fcbb",
-        "date": "2026-12-22",
-        "subject": "refactor(settings): 自定义图片服务的表单状态拆成独立 hook"
-      },
-      {
-        "hash": "8d55fba52f76cf0e54f7ea57b4f439cfea49351b",
-        "date": "2026-12-22",
-        "subject": "feat(swarm): 蜂群面板底部可以暂停和继续，蜂后休息时也能停下工蜂"
-      },
-      {
-        "hash": "ec39712577fae8da7ec3c01fe852b14006eccdaf",
-        "date": "2026-12-22",
-        "subject": "fix(swarm): 结束蜂群的弹窗不再说丢弃的改动可以恢复"
-      },
-      {
-        "hash": "86b0edc012db12edcde6f4e8655ef310398242bd",
-        "date": "2026-12-22",
-        "subject": "feat(settings): 危险参数与沙箱可读路径改为逐行列表，可直接修改"
-      },
-      {
-        "hash": "ae74106354a7071346021ad9e772e591bf00184f",
-        "date": "2026-12-22",
-        "subject": "feat(settings): 蜂巢模式设置页顶部新增像素横幅"
-      },
-      {
-        "hash": "6a257f269d0307057aa7c186cdd21cfc3f176842",
-        "date": "2026-12-22",
-        "subject": "refactor(swarm): 「窗口在前台」「元素在屏幕上」的判断移到公共钩子"
-      },
-      {
-        "hash": "6c2de728feff22bcbd798443c3f47453bdb61603",
-        "date": "2026-12-22",
-        "subject": "feat(settings): 蜂巢模式设置页新增「了解蜂巢模式」，用能动手的例子讲清怎么回事"
-      },
-      {
-        "hash": "58d19e114ae68e518f8a6bc4302131d9887f7f56",
-        "date": "2026-12-22",
-        "subject": "docs(docs-site): 新增「蜂巢协作」指南，讲清怎么用、怎么扩展、和其他方式的区别"
-      },
-      {
-        "hash": "441e7f7e08eae37777b5fad2152378395ffe34cb",
-        "date": "2026-12-22",
-        "subject": "feat(settings): 蜂巢模式设置页分组重排，新建与管理移到页头"
-      },
-      {
-        "hash": "48dea3862aeac8bd07ddbc4bf5acbd0b8818fd2f",
-        "date": "2026-12-22",
-        "subject": "feat(chat): 沙箱选择改用通用下拉菜单，并可直接设为默认"
-      },
-      {
-        "hash": "857f581d13e1ac22dbaf01b7e28e0330164e6ae1",
-        "date": "2026-12-22",
-        "subject": "style(swarm): 蜂群卡片的蜂后去掉底色方框"
-      },
-      {
-        "hash": "570f2a48fcad9cf5a8b27c808d284dc198d0bf32",
-        "date": "2026-12-22",
-        "subject": "feat(swarm): 蜂群卡片的标题独占一行，进度与打开按钮移到底部"
-      },
-      {
-        "hash": "fd6982cfa3915580fe893c7f7598ba8ff17aa5e7",
-        "date": "2026-12-22",
-        "subject": "feat(swarm): 蜂群卡片把工蜂并进任务行，不再重复列一排"
-      },
-      {
-        "hash": "d50b77616ed57d6b3caf3b5ca544b331e6ef5065",
-        "date": "2026-12-22",
-        "subject": "fix(swarm): 蜂后休息、工蜂还在干活时，会话显示为运行中且不会被关闭"
-      },
-      {
-        "hash": "2f02494669223b9d5f312ef3d2f715e7c18ba067",
-        "date": "2026-12-22",
-        "subject": "docs(vetta-ui-design): 技能写明其余设计工具在建稿后才出现"
-      },
-      {
-        "hash": "838599e48f4e882590a127f88dd7d94415e6dd87",
-        "date": "2026-12-22",
-        "subject": "test(desktop): 修正两个没跟上实现写法的用例"
-      },
-      {
-        "hash": "5330f62695b3b07238699204bc8088f4157b4895",
-        "date": "2026-12-22",
-        "subject": "fix(desktop): 打开「设置 → 通用」不再让当前会话显示成别的访问模式"
-      },
-      {
-        "hash": "ca38ff025b6b8370c9955a3af6bdad0f1ac08b1e",
-        "date": "2026-12-22",
-        "subject": "fix(desktop): 默认改为沙盒时只影响新会话，已有会话保持完全访问"
-      },
-      {
-        "hash": "fb3f5e5b45f575326c47b10a97e74ba16a9f2957",
-        "date": "2026-12-22",
-        "subject": "fix(desktop): 新会话总是从默认访问范围开始，不再沿用上一个会话的模式"
-      },
-      {
-        "hash": "f6be498eda6d7e3f865ade2cfd89eaef54ccd4c3",
-        "date": "2026-12-22",
-        "subject": "fix(desktop): 升级弹窗写明改用沙盒会影响哪些会话"
-      },
-      {
-        "hash": "f64f0a148b9f98ffc257ef8d83929c4184245dc1",
-        "date": "2026-12-22",
-        "subject": "fix(desktop): 升级弹窗选「改用沙盒」后，当前打开的会话也真正切到沙盒"
-      },
-      {
-        "hash": "70ddd4e32fdcd06ce9b3f1cde9ca8ad8493acf10",
-        "date": "2026-12-22",
-        "subject": "docs(vetta-ui-design): 技能写明用蜂群做多页设计的方法"
-      },
-      {
-        "hash": "de5128a1472adb1c3ad48f09f48b59a62c12ebaf",
-        "date": "2026-12-22",
-        "subject": "fix(vetta-ui-design): 多代理分工的说明移到参考文件，技能正文回到长度上限内"
-      },
-      {
-        "hash": "7003e69ef14435bc51ec4490a285e1a640211f04",
-        "date": "2026-12-22",
-        "subject": "feat(swarm): 蜂群可以共用项目目录，适合一人一个文件的工作"
-      },
-      {
-        "hash": "9dbdd987eb234a25be88b840a182d3143f21fe15",
-        "date": "2026-12-22",
-        "subject": "docs(vetta-ui-design): 技能说明多个代理如何分工做同一份设计"
-      },
-      {
-        "hash": "9dbcc6061790d6a92ae0e10a247a2fd0bb0ea414",
-        "date": "2026-12-22",
-        "subject": "chore(docs-site): Vercel 只部署 main，PR 不再跑文档站检查"
-      },
-      {
-        "hash": "8ce0bad867d8d3b5da5ad2e22c3e3c5cee1049b6",
-        "date": "2026-12-22",
-        "subject": "chore(docs-site): Vercel 只部署 main，PR 不再跑文档站检查"
-      },
-      {
-        "hash": "47e023a362c3ee427848408b21db26ac1eeb6029",
-        "date": "2026-12-22",
-        "subject": "Merge pull request #219 from openvetta/seo/docs-optimization"
-      },
-      {
-        "hash": "bf0d112f4b21e19db362f47bceae8c62f85bc8f1",
-        "date": "2026-12-22",
-        "subject": "test(docs-site): 补上搜索与畸形链接 500 的回归测试"
-      },
-      {
-        "hash": "27b0c0d195a716aad53a69d2db707716b13d1850",
-        "date": "2026-12-22",
-        "subject": "fix(docs-site): 避免 Markdown 文档的边缘缓存串语言"
-      },
-      {
-        "hash": "4defb5086014a0e8bbd4b9b449687db61e540b7d",
-        "date": "2026-12-22",
-        "subject": "feat(desktop): 「团队协作」改为舞台选择，支持搜索与新建蜂巢"
-      },
-      {
-        "hash": "1874aea44fa923f923f7a8ff239fb26c4002012c",
-        "date": "2026-12-22",
-        "subject": "feat(swarm): 派出工蜂时显示「正在准备工蜂的工作副本」"
-      },
-      {
-        "hash": "382db5afc6498f9df5d9dad22aabd244ae0888b8",
-        "date": "2026-12-22",
-        "subject": "feat(swarm): 多只工蜂的测试和构建排队运行，不再拖慢整台电脑"
-      },
-      {
-        "hash": "6e361ddf78012bb8486c18882f98849c23ff87a2",
-        "date": "2026-12-22",
-        "subject": "feat(swarm): 自动清理长期没用的工蜂工作副本"
-      },
-      {
-        "hash": "5fc075d7a012f1f4c3462d42a6c2d700fa073a86",
-        "date": "2026-12-22",
-        "subject": "perf(runtime-node): 非 git 目录里开蜂群，检查和落地工蜂改动快很多"
-      },
-      {
-        "hash": "56ba53d3d2e5fc9fe549c2103140cab08e5c97da",
-        "date": "2026-12-22",
-        "subject": "feat(desktop): 新会话页加上「团队协作」，选用哪个蜂巢或不用"
       }
     ],
     "2": [
