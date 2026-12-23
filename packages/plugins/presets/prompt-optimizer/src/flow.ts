@@ -197,7 +197,12 @@ async function generate(draft: string, instruction: string): Promise<void> {
 	const firstDone = candidates.findIndex((candidate) => candidate.status === "done");
 	if (firstDone < 0) {
 		const failure = outcomes.find((outcome): outcome is Extract<CandidateOutcome, { ok: false }> => !outcome.ok);
-		runtime().notify({ message: runtime().i18n.t("notice.failed"), variant: "error", error: failure?.error });
+		runtime().notify({
+			message: runtime().i18n.t("notice.failed"),
+			variant: "error",
+			error: failure?.error,
+			modelSettingsAction: () => runtime().openSettings(),
+		});
 		cancelOptimize();
 		return;
 	}
