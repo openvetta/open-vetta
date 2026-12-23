@@ -28,9 +28,7 @@ final class Router {
 	var sidebarVisible = true
 	/// The pairing screen, opened on purpose from an empty state or Settings.
 	var showPairing = false
-	/// The task board, a sheet over whatever is showing.
-	var showBoard = false
-	/// Settings as a sheet on wide iPad windows, matching the task board.
+	/// Settings as a sheet on wide iPad windows.
 	var showSettings = false
 	/// The computer's screen, full screen over everything.
 	var showRemote = false
@@ -61,7 +59,6 @@ final class Router {
 
 	func openSettings() {
 		dismissKeyboard()
-		showBoard = false
 		if homeBeside {
 			showSettings = true
 		} else {
@@ -86,28 +83,14 @@ final class Router {
 		next?()
 	}
 
-	func openBoard() {
-		dismissKeyboard()
-		showSettings = false
-		showBoard = true
-	}
-
 	func openRemote() {
 		dismissKeyboard()
-		showBoard = false
 		if showSettings {
 			afterSettings = { [weak self] in self?.showRemote = true }
 			showSettings = false
 		} else {
 			showRemote = true
 		}
-	}
-
-	/// From the board to Home's whole list.
-	func showAllSessions() {
-		showBoard = false
-		withoutAnimation { path.removeAll() }
-		openDrawer()
 	}
 
 	/// A blank New Session in the slot, starting at `target`.
@@ -133,7 +116,6 @@ final class Router {
 			slot = .newSession(.mainConversation)
 			path.removeAll()
 			drawerOpen = false
-			showBoard = false
 			showSettings = false
 			showRemote = false
 			afterSettings = nil
@@ -143,7 +125,6 @@ final class Router {
 	/// The slot changes at once, under the drawer as it slides away.
 	private func fill(_ next: Slot) {
 		withoutAnimation { slot = next }
-		showBoard = false
 		showSettings = false
 		closeDrawer()
 	}
@@ -203,10 +184,6 @@ struct RootView: View {
 		}
 		.sheet(isPresented: $router.showPairing, onDismiss: { model.cancelPairing() }) {
 			PairView()
-				.environment(router)
-		}
-		.sheet(isPresented: $router.showBoard) {
-			TaskBoardSheet()
 				.environment(router)
 		}
 		.sheet(isPresented: $router.showSettings, onDismiss: { router.settingsDismissed() }) {

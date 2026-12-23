@@ -183,11 +183,14 @@
 /* 整层渐入渐出：opacity 由组件驱动（挂载下一帧置 1、卸载前归 0），
    时长与 FrameActivityOverlay 的 FADE_MS 保持一致。 */
 .vetd-activity-overlay {
+	/* 圆角逐层继承自 frame 容器：描边若是直角，四个角会被容器的圆角裁掉而断开。 */
+	border-radius: inherit;
 	transition: opacity 300ms ease;
 }
 .vetd-activity-ring {
 	position: absolute;
 	inset: 0;
+	border-radius: inherit;
 	contain: strict;
 	will-change: opacity;
 	box-shadow: inset 0 0 0 calc(3px * var(--vetd-lscale, 1)) var(--vetd-accent, #6366f1);

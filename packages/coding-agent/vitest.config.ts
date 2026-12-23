@@ -29,6 +29,9 @@ export default defineConfig({
 			"@vetta/runtime-node/conversation": fileURLToPath(
 				new URL("../runtime-node/src/conversation/index.ts", import.meta.url),
 			),
+			"@vetta/runtime-node/working-copy": fileURLToPath(
+				new URL("../runtime-node/src/working-copy/index.ts", import.meta.url),
+			),
 			"@vetta/runtime-node/coding": fileURLToPath(
 				new URL("../runtime-node/src/coding/index.ts", import.meta.url),
 			),

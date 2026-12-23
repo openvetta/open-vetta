@@ -48,7 +48,7 @@
 	"settings.removePreset": "删除这个选项",
 	"settings.generationSection": "生成",
 	"settings.model": "优化用的模型",
-	"settings.modelHint": "改写提示词用不着最强的模型，选一个快的更顺手。",
+	"settings.modelHint": "改写提示词用不着最强的模型，选一个快的更顺手。跟随默认模型时，没设默认就用当前会话的模型。",
 	"settings.modelDefault": "跟随默认模型",
 	"settings.resultCount": "结果数量",
 	"settings.resultCountHint": "一次生成几个版本。为 1 时直接写回输入框，多于 1 时在舞台上挑一个。",

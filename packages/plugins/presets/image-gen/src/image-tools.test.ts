@@ -14,10 +14,12 @@ import type {
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ImageRepository } from "./image-repository";
 import { registerImageTools, selectImageProvider } from "./image-tools";
+import { encodeImageModelSelection } from "./model-choice";
 
 interface GenerateToolInput {
 	prompt: string;
 	size?: string;
+	model?: string;
 }
 
 interface EditToolInput extends GenerateToolInput {
@@ -276,6 +278,168 @@ describe("image generation media tools", () => {
 		expect(releaseArtifact).toHaveBeenCalledWith(artifact);
 		expect(activityPanels).toEqual(new Map([["session-1", { tabId: "history", cwd: "/work/project" }]]));
 	});
+	it("honors the model picked in model-choice mode and reports the route back", async () => {
+		getImageGeneration.mockResolvedValue({ textToImageModelChoice: true });
+		listProviders.mockResolvedValue(multiModelProviders());
+		mockSuccessfulArtifact("blob-model-choice");
+		const selection = encodeImageModelSelection("remote:all", "gpt-image-2");
+
+		const generated = await tool<GenerateToolInput>("generate-image").handler(
+			toolContext({ prompt: "draw a castle", model: selection }),
+		);
+
+		expect(submit.mock.lastCall?.[0]).toMatchObject({
+			providerId: "remote:all",
+			modelId: "gpt-image-2",
+			mode: "text-to-image",
+		});
+		expect(generated).toMatchObject({
+			ok: true,
+			imageModel: { providerId: "remote:all", modelId: "gpt-image-2", source: "model-choice" },
+		});
+	});
+
+	it("asks for another selection instead of generating when the picked model is not usable", async () => {
+		getImageGeneration.mockResolvedValue({ textToImageModelChoice: true });
+		listProviders.mockResolvedValue(multiModelProviders());
+		// 每次出图都计费，选错时不能提交任务：一旦提交，handler 会带着这个错误抛出。
+		submit.mockRejectedValue(new Error("must not submit a billed job for an invalid selection"));
+
+		for (const model of ["missing%3Aprovider::model", encodeImageModelSelection("remote:all", "edit-only")]) {
+			const rejected = await tool<GenerateToolInput>("generate-image").handler(toolContext({ prompt: "draw", model }));
+
+			expect(rejected).toMatchObject({
+				ok: false,
+				retryable: true,
+				error: expect.stringContaining(model),
+				availableSelections: [
+					"desktop-app%3Avetta",
+					encodeImageModelSelection("remote:all", "gpt-image-1"),
+					encodeImageModelSelection("remote:all", "gpt-image-2"),
+				],
+			});
+		}
+	});
+
+	it("uses automatic selection when model choice is on but no model is picked", async () => {
+		getImageGeneration.mockResolvedValue({ textToImageModelChoice: true });
+		listProviders.mockResolvedValue(multiModelProviders());
+		mockSuccessfulArtifact("blob-auto");
+
+		for (const model of [undefined, " "]) {
+			const generated = await tool<GenerateToolInput>("generate-image").handler(toolContext({ prompt: "draw", model }));
+
+			expect(generated).toMatchObject({
+				ok: true,
+				images: [expect.objectContaining({ id: "blob-auto" })],
+				imageModel: { providerId: "desktop-app:vetta", source: "auto" },
+			});
+		}
+	});
+
+	it("ignores the model parameter unless model-choice mode is enabled", async () => {
+		getImageGeneration.mockResolvedValue({
+			textToImageProviderId: "remote:all",
+			textToImageModelId: "gpt-image-1",
+		});
+		listProviders.mockResolvedValue(multiModelProviders());
+		mockSuccessfulArtifact("blob-pinned");
+
+		const generated = await tool<GenerateToolInput>("generate-image").handler(
+			toolContext({ prompt: "draw", model: encodeImageModelSelection("remote:all", "gpt-image-2") }),
+		);
+
+		expect(submit.mock.lastCall?.[0]).toMatchObject({ providerId: "remote:all", modelId: "gpt-image-1" });
+		expect(generated).toMatchObject({
+			ok: true,
+			images: [expect.objectContaining({ id: "blob-pinned" })],
+			imageModel: { providerId: "remote:all", modelId: "gpt-image-1", source: "pinned" },
+		});
+	});
+
+	it("uses the model-choice route for edits when image-to-image model choice is on", async () => {
+		getImageGeneration.mockResolvedValue({ imageToImageModelChoice: true });
+		listProviders.mockResolvedValue(multiModelProviders());
+		mockSuccessfulArtifact("blob-edit-model");
+		persist.mockResolvedValue({
+			id: "blob-edit-model",
+			rootId: "blob-edit-model",
+			url: "vetta-media://local/blob-edit-model",
+			mimeType: "image/png",
+		});
+
+		const generated = await tool<EditToolInput>("edit-image").handler(
+			toolContext({
+				prompt: "make it night",
+				sourceImagePath: "C:/project/source.png",
+				model: encodeImageModelSelection("remote:all", "edit-only"),
+			}),
+		);
+
+		expect(submit.mock.lastCall?.[0]).toMatchObject({
+			providerId: "remote:all",
+			modelId: "edit-only",
+			mode: "image-to-image",
+		});
+		expect(generated).toMatchObject({
+			ok: true,
+			images: [expect.objectContaining({ id: "blob-edit-model" })],
+			imageModel: { providerId: "remote:all", modelId: "edit-only", source: "model-choice" },
+		});
+	});
+
+	function multiModelProviders() {
+		return [
+			{
+				id: "desktop-app:vetta",
+				ownerId: "desktop-app",
+				protocolVersion: 2,
+				capabilities: [
+					{ operation: "generate" as const, kind: "image" as const, modes: ["text-to-image" as const, "image-to-image" as const] },
+				],
+			},
+			{
+				id: "remote:all",
+				ownerId: "remote",
+				protocolVersion: 2,
+				displayName: "Remote Images",
+				capabilities: [
+					{
+						operation: "generate" as const,
+						kind: "image" as const,
+						modes: ["text-to-image" as const, "image-to-image" as const],
+						models: [
+							{ id: "gpt-image-1", displayName: "GPT Image 1", modes: ["text-to-image" as const, "image-to-image" as const] },
+							{ id: "gpt-image-2", displayName: "GPT Image 2", modes: ["text-to-image" as const, "image-to-image" as const] },
+							{ id: "edit-only", displayName: "Edit Only", modes: ["image-to-image" as const] },
+						],
+						defaultModelId: "gpt-image-1",
+					},
+				],
+			},
+		];
+	}
+
+	function mockSuccessfulArtifact(blobId: string): void {
+		const artifact = imageArtifact(`${blobId}-artifact`, "image/png", 64);
+		const job = succeededJob(`${blobId}-job`, artifact);
+		submit.mockResolvedValue(job);
+		wait.mockResolvedValue(job);
+		persistArtifact.mockResolvedValue({
+			type: "plugin-blob",
+			blobId,
+			url: `vetta-media://local/${blobId}`,
+			mimeType: "image/png",
+			sizeBytes: 64,
+		});
+		persist.mockResolvedValue({
+			id: blobId,
+			rootId: blobId,
+			url: `vetta-media://local/${blobId}`,
+			mimeType: "image/png",
+		});
+	}
+
 });
 
 describe("selectImageProvider", () => {

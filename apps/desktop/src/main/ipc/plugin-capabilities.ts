@@ -1,5 +1,6 @@
 import { ipcMain } from "electron";
 import { PLUGIN_CAPABILITY_CHANNELS } from "../../shared/plugin-capability-ipc.js";
+import { settlePluginAiRequest } from "../capabilities/ai-model-failure.js";
 import { getDesktopCapabilityHost } from "../capabilities/capability-host.js";
 
 function requireString(value: unknown, field: string): string {
@@ -157,7 +158,7 @@ export function registerPluginCapabilitiesIpc(): () => void {
 		adapter.listAiModels(requireString(sessionId, "sessionId")),
 	);
 	ipcMain.handle(PLUGIN_CAPABILITY_CHANNELS.AI_COMPLETE, (_event, sessionId: unknown, input: unknown) =>
-		adapter.completeAi(requireString(sessionId, "sessionId"), input),
+		settlePluginAiRequest(() => adapter.completeAi(requireString(sessionId, "sessionId"), input)),
 	);
 	ipcMain.handle(
 		PLUGIN_CAPABILITY_CHANNELS.AI_STREAM,
@@ -172,18 +173,20 @@ export function registerPluginCapabilitiesIpc(): () => void {
 			const abort = (): void => controller.abort();
 			event.sender.once("destroyed", abort);
 			try {
-				return await adapter.streamAi(sessionId, input, {
-					signal: controller.signal,
-					onEvent: (streamEvent) => {
-						if (!event.sender.isDestroyed()) {
-							event.sender.send(PLUGIN_CAPABILITY_CHANNELS.AI_STREAM_EVENT, {
-								sessionId,
-								requestId,
-								event: streamEvent,
-							});
-						}
-					},
-				});
+				return await settlePluginAiRequest(() =>
+					adapter.streamAi(sessionId, input, {
+						signal: controller.signal,
+						onEvent: (streamEvent) => {
+							if (!event.sender.isDestroyed()) {
+								event.sender.send(PLUGIN_CAPABILITY_CHANNELS.AI_STREAM_EVENT, {
+									sessionId,
+									requestId,
+									event: streamEvent,
+								});
+							}
+						},
+					}),
+				);
 			} finally {
 				event.sender.removeListener("destroyed", abort);
 				aiStreams.delete(key);
@@ -200,7 +203,7 @@ export function registerPluginCapabilitiesIpc(): () => void {
 		},
 	);
 	ipcMain.handle(PLUGIN_CAPABILITY_CHANNELS.AI_CHAT, (_event, sessionId: unknown, input: unknown) =>
-		adapter.chatAi(requireString(sessionId, "sessionId"), input),
+		settlePluginAiRequest(() => adapter.chatAi(requireString(sessionId, "sessionId"), input)),
 	);
 	ipcMain.handle(PLUGIN_CAPABILITY_CHANNELS.AGENT_SETTINGS_EXPERIMENTAL_GET, (_event, sessionId: unknown) =>
 		adapter.getAgentExperimental(requireString(sessionId, "sessionId")),

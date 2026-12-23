@@ -3,7 +3,19 @@ import { CheckboxField, InputField, MotionSelect, SettingRow, SettingSection } f
 import { SETTINGS_SECTION } from "../registry";
 import { CustomImageModelsDrawer } from "./CustomImageModelsDrawer";
 import type { CustomImageModelDraft } from "./useCustomImageProvidersModel";
-import type { ImageGenerationSettingsModel } from "./useImageGenerationSettingsModel";
+import {
+	AUTO_IMAGE_PROVIDER_ID,
+	type ImageGenerationProviderOption,
+	type ImageGenerationSettingsModel,
+	MODEL_CHOICE_IMAGE_PROVIDER_ID,
+} from "./useImageGenerationSettingsModel";
+
+/** 下拉里至少有一个具体服务/模型可选（跳过自动选择与模型选择两个哨兵项）。 */
+function hasSelectableProvider(options: readonly ImageGenerationProviderOption[]): boolean {
+	return options.some(
+		(option) => option.value !== AUTO_IMAGE_PROVIDER_ID && option.value !== MODEL_CHOICE_IMAGE_PROVIDER_ID,
+	);
+}
 
 function CustomModelsField({
 	model,
@@ -199,8 +211,8 @@ function CustomProviderList({ model }: { model: ImageGenerationSettingsModel["cu
 }
 
 export function ImageGenerationSettingsSection({ model }: { model: ImageGenerationSettingsModel }): JSX.Element {
-	const hasTextToImageOptions = model.textToImageOptions.length > 1;
-	const hasImageToImageOptions = model.imageToImageOptions.length > 1;
+	const hasTextToImageOptions = hasSelectableProvider(model.textToImageOptions);
+	const hasImageToImageOptions = hasSelectableProvider(model.imageToImageOptions);
 	return (
 		<div className="mt-6">
 			<SettingSection

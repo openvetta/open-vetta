@@ -2906,6 +2906,9 @@
             "maxLength": 256,
             "type": "string"
           },
+          "textToImageModelChoice": {
+            "type": "boolean"
+          },
           "imageToImageProviderId": {
             "minLength": 1,
             "maxLength": 129,
@@ -2915,6 +2918,9 @@
             "minLength": 1,
             "maxLength": 256,
             "type": "string"
+          },
+          "imageToImageModelChoice": {
+            "type": "boolean"
           }
         }
       },
@@ -2951,6 +2957,16 @@
               }
             ]
           },
+          "textToImageModelChoice": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "imageToImageProviderId": {
             "anyOf": [
               {
@@ -2969,6 +2985,16 @@
                 "minLength": 1,
                 "maxLength": 256,
                 "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "imageToImageModelChoice": {
+            "anyOf": [
+              {
+                "type": "boolean"
               },
               {
                 "type": "null"
@@ -2993,6 +3019,9 @@
             "maxLength": 256,
             "type": "string"
           },
+          "textToImageModelChoice": {
+            "type": "boolean"
+          },
           "imageToImageProviderId": {
             "minLength": 1,
             "maxLength": 129,
@@ -3002,6 +3031,9 @@
             "minLength": 1,
             "maxLength": 256,
             "type": "string"
+          },
+          "imageToImageModelChoice": {
+            "type": "boolean"
           }
         }
       },

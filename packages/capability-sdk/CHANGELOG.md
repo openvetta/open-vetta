@@ -2,7 +2,7 @@
 
 All notable changes to `@vetta-org/capability-sdk` are documented in this file.
 
-## [Unreleased]
+## [0.2.3] — 2026-12-22
 
 ### Added
 

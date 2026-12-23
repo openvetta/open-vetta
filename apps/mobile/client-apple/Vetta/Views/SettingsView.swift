@@ -1,7 +1,7 @@
 import SwiftUI
 import VettaKit
 
-/// Settings as a sheet on wide iPad windows, matching `TaskBoardSheet`.
+/// Settings as a sheet on wide iPad windows.
 struct SettingsSheet: View {
 	@Environment(Router.self) private var router
 

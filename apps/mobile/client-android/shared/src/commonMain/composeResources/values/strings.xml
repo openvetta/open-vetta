@@ -3,20 +3,6 @@
     <string name="app_name">Vetta</string>
     <string name="appearance">Appearance</string>
     <string name="back">Back</string>
-    <string name="board_empty">Nothing needs you on this computer</string>
-    <string name="board_empty_description">Sessions waiting on you, still running, or just stopped show up here.</string>
-    <plurals name="board_more">
-        <item quantity="one">%1$d more</item>
-        <item quantity="other">%1$d more</item>
-    </plurals>
-    <string name="board_section_running">In progress</string>
-    <string name="board_section_running_empty">Nothing is running</string>
-    <string name="board_section_stopped">Just stopped</string>
-    <string name="board_section_stopped_empty">Nothing just stopped</string>
-    <string name="board_section_waiting">Waiting on you</string>
-    <string name="board_section_waiting_empty">Nothing is waiting on you</string>
-    <string name="board_stale">Showing the last synced state</string>
-    <string name="board_view_all">View all</string>
     <string name="camera_permission_required">Camera access is needed to scan</string>
     <string name="camera_unavailable">The camera isn’t available right now. Try again later</string>
     <string name="cancel">Cancel</string>
@@ -137,7 +123,6 @@
         <item quantity="one">%1$d session</item>
         <item quantity="other">%1$d sessions</item>
     </plurals>
-    <string name="home_task_board">Task Board</string>
     <string name="home_tasks">Tasks</string>
     <string name="home_updated">Updated %1$s</string>
     <plurals name="hours_ago">

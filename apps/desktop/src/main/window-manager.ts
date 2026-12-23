@@ -1,5 +1,7 @@
+import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 import { app, BrowserWindow, nativeTheme } from "electron";
+import { APP_LAUNCH_ID_ARG_PREFIX } from "../shared/app-lifecycle-ipc.js";
 import { isSpeechInputBuildEnabled } from "../shared/feature-flags.js";
 import { getWindowIconOverride } from "./app-icon/app-icon-service.js";
 import { setAppMonitorWindowVisible } from "./app-monitor/app-monitor-service.js";
@@ -43,6 +45,9 @@ export const trayIconPaths = {
 	linuxLightPanel: join(buildDir, "tray", "linux", "tray-light-panel.png"),
 	linuxDarkPanel: join(buildDir, "tray", "linux", "tray-dark-panel.png"),
 };
+
+/** 本次应用启动的标识：同一进程内重载或重建窗口时不变，renderer 据此区分重新打开应用与界面重载。 */
+const launchId = randomUUID();
 
 let mainWindow: BrowserWindow | null = null;
 
@@ -139,7 +144,11 @@ export function createWindow(): BrowserWindow {
 			contextIsolation: true,
 			nodeIntegration: false,
 			preload: preloadPath,
-			additionalArguments: [`--vetta-lang=${initialLanguage}`, `--vetta-lang-pref=${initialLanguagePreference}`],
+			additionalArguments: [
+				`--vetta-lang=${initialLanguage}`,
+				`--vetta-lang-pref=${initialLanguagePreference}`,
+				`${APP_LAUNCH_ID_ARG_PREFIX}${launchId}`,
+			],
 			// 会话级内置浏览器用 <webview> 标签渲染预览页面。
 			webviewTag: true,
 		},

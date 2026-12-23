@@ -32,7 +32,7 @@ import {
 } from "./lib.mjs";
 import { changedLockfileWorkspaceImpacts, changedLockfileWorkspaceKeys } from "./lockfile-impact.mjs";
 import { createChangedTestPlan, parseArgs } from "./test-changed.mjs";
-import { createImpactTestPlan, parseImpactArgs } from "./test-impact.mjs";
+import { createImpactTestPlan, impactBuildDependencies, parseImpactArgs } from "./test-impact.mjs";
 
 describe("changed file selection", () => {
 	it("combines committed, working tree, and untracked paths", () => {
@@ -619,6 +619,14 @@ describe("affected package selection", () => {
 			runQuality: true,
 			selectionErrors: [],
 		});
+	});
+
+	it("builds workspace packages that affected quality tests resolve through dist exports", () => {
+		const pluginManifestPlan = createImpactTestPlan(["packages/plugins/externals/chinese-chess/plugin.json"]);
+		expect(impactBuildDependencies(pluginManifestPlan)).toContain("@vetta-org/capability-sdk");
+		expect(impactBuildDependencies(createImpactTestPlan(["docs/dev/quality-gates.md"]))).not.toContain(
+			"@vetta-org/capability-sdk",
+		);
 	});
 
 	it("builds generated workspace exports required by tests without building leaf applications", () => {

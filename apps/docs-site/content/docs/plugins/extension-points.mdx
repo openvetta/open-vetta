@@ -96,6 +96,8 @@ description: 按产品目标选择界面、文件、Agent、Provider 或 App Act
 | 自动续跑策略 | `registerContinuationProvider` | `agent.continuation.register` |
 | 动态开关工具 | Provider 的 `actions.tools.setEnabled` | `agent.tools.control` |
 
+生命周期 Hook 里的 `AssistantMessagePreCommit`（`^2.21.0`）在回复显示和保存之前触发，插件可以让模型在后台重写，用户只看到通过检查的回复。注册后，对应会话的回复不再逐字显示。
+
 清单声明面（`plugin.json`）：
 
 | 扩展点 | 字段 | 权限 |

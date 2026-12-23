@@ -96,6 +96,8 @@ Runtime registrations on `ctx.agent`:
 | Continuation policy | `registerContinuationProvider` | `agent.continuation.register` |
 | Toggle tools at runtime | `actions.tools.setEnabled` inside a provider | `agent.tools.control` |
 
+The `AssistantMessagePreCommit` lifecycle hook (`^2.21.0`) fires before a reply is shown and saved. The plugin can have the model rewrite it in the background, so the user only sees the reply that passed. While it is registered, replies in the matching conversations no longer stream word by word.
+
 Manifest contributions in `plugin.json`:
 
 | Extension point | Field | Permission |

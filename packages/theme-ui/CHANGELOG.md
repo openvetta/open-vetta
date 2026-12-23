@@ -4,6 +4,16 @@ All notable changes to `@vetta-org/theme-ui` are documented in this file.
 
 ## [Unreleased]
 
+- `ToasterView` 的 `message` 保留换行，提示可以分行写「没做成什么」和「原因」。
+
+## [0.6.0] — 2026-12-22
+
+- 新增 `./swarm` 子路径（也从包根导出）：蜂群的全套展示组件，包括面板 `SwarmPanelView`、概览 `SwarmOverviewView`、留言板 `SwarmBoardView`、蜂巢图 `SwarmHiveView`、对话卡片 `SwarmTurnCardView`、工蜂回复卡 `SwarmWorkerReplyCardView`、结束与重启舞台、像素蜜蜂 `PixelBee`，以及配套的视图模型类型。
+- Agent Team 与工作流已从 Vetta 删除，去掉对应导出：`TeamMemberReplyCardView`、`WorkflowFooterItemsView`、`WorkflowTabPanelView`、`DelegationNoticeView`，连同各自的类型与子路径。
+- 去掉 `MessageSelectionContextMenuView` 及其类型：选区右键菜单改用通用菜单组件。
+- 新增 `FileIconThemeProvider` 与 `useFileIconThemeId`（也从 `plugin-ui` 导出），文件图标可切换预设；默认图标改为 Fluent Emoji Flat。
+- 新增启动提示舞台 `LaunchTipsDialogView` 与沙箱默认值组件 `ExecutionModeDefaultView`；`MotionSelect` 的选项可写 `group` 分组显示；`ScrollFade` 支持横向。
+- 需要 `@vetta-org/ui` 0.1.6 及以上。
 - 去掉四个早已没有对应文件、引用即报错的导出子路径：`./downloads`、`./sidebar/NotificationMessageListView`、`./sidebar/SettingsMenuAccountSection`、`./sidebar/SettingsMenuQuotaSection`。
 - `SwarmPanelView` 新增可选的 `onPauseSwarm`、`onResumeSwarm`：有工蜂在忙或蜂后在思考时，底部显示「暂停」，暂停后换成「继续」；`SwarmLabels` 相应新增必填的 `pauseSwarm`、`resumeSwarm`。
 - 新增 `SwarmBannerView`（与 `SwarmBannerViewProps` 一同从 `swarm` 导出）：蜂巢模式设置页顶部的像素横幅，蜜蜂是带扇翅动作的 `PixelBee`；传 `motionPaused` 暂停动效。
