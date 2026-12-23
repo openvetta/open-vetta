@@ -1,0 +1,146 @@
+import { ProgressGroup } from "@vetta-org/theme-ui/chat/ProgressGroupView";
+import { SegmentShell } from "@vetta-org/theme-ui/chat/MessageBlockSegmentsView";
+import { MarkdownContent } from "@vetta-org/theme-ui/markdown";
+import { setStreamingMotionOverride, type StreamingMotion } from "@vetta-org/theme-ui/shared/streaming-motion";
+import type { ReactNode } from "react";
+import { createRoot } from "react-dom/client";
+import { installLiveAnimations } from "../src/renderer/shared/lib/live-animations";
+import "../src/renderer/styles.css";
+
+const PARAGRAPH =
+	"流式输出的丝滑感主要来自**放字节奏**，而不是渲染框架本身。Each batch of tokens arrives in bursts, so the client has to pace them, 再配合 `opacity` 淡入，读起来才会连续自然。When the pacing is uneven the eye notices every jump immediately.\n\n";
+const CHARS_PER_SECOND = 300;
+/** 宿主每 100ms 交付一批增量，与 useSessionEventController 一致。 */
+const DELTA_INTERVAL_MS = 100;
+const MEASURE_MS = 2400;
+
+export type Scenario = "text-short" | "text-long" | "text-huge" | "tools";
+const HISTORY: Record<Exclude<Scenario, "tools">, number> = { "text-short": 8, "text-long": 50, "text-huge": 100 };
+const LABELS = { copy: "Copy", copied: "Copied" };
+const noop = () => {};
+const noIcon = () => "";
+
+const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+function Text({ text }: { text: string }) {
+	return (
+		<MarkdownContent
+			text={text}
+			isStreamingTail
+			theme="light"
+			labels={LABELS}
+			getFileIconClass={noIcon}
+			onOpenFile={noop}
+			onOpenUrl={noop}
+		/>
+	);
+}
+
+/** 每 300ms 开始一步新工具，上一步同时完成；每 1.2 秒开合一次。 */
+function Tools({ elapsed }: { elapsed: number }) {
+	const running = Math.min(12, Math.floor(elapsed / 300) + 1);
+	const steps = Array.from({ length: running }, (_, index) => `读取 src/net/file-${index}.ts`);
+	return (
+		<ProgressGroup.Root
+			blockCount={running}
+			done={false}
+			expanded={Math.floor(elapsed / 1200) % 2 === 0}
+			onToggle={noop}
+		>
+			<ProgressGroup.Trigger>
+				<ProgressGroup.Status />
+				<ProgressGroup.Title>{steps.at(-1)}</ProgressGroup.Title>
+				<ProgressGroup.Chevron />
+			</ProgressGroup.Trigger>
+			<ProgressGroup.Content>
+				{steps.map((step, index) => (
+					<ProgressGroup.RowRoot key={step}>
+						<ProgressGroup.RowFrame>
+							<ProgressGroup.RowTrigger>
+								<ProgressGroup.RowStatus status={index === running - 1 ? "pending" : "success"} />
+								<ProgressGroup.RowText>{step}</ProgressGroup.RowText>
+								<ProgressGroup.RowChevron />
+							</ProgressGroup.RowTrigger>
+						</ProgressGroup.RowFrame>
+					</ProgressGroup.RowRoot>
+				))}
+			</ProgressGroup.Content>
+		</ProgressGroup.Root>
+	);
+}
+
+/** 画面上「可见的字量」：正在淡入的字按当前不透明度折算。 */
+function inkOf(host: HTMLElement): number {
+	let ink = host.textContent?.length ?? 0;
+	for (const span of host.querySelectorAll(".streaming-fade")) {
+		ink -= (span.textContent?.length ?? 0) * (1 - Number(getComputedStyle(span).opacity));
+	}
+	return ink;
+}
+
+export interface VariantHooks {
+	readonly begin: () => Promise<void>;
+	readonly end: () => Promise<void>;
+}
+
+export async function runVariant(motion: StreamingMotion, scenario: Scenario, smoothness: boolean, hooks: VariantHooks) {
+	setStreamingMotionOverride(motion);
+	const uninstall = installLiveAnimations();
+	const scroller = document.createElement("div");
+	scroller.style.cssText = "height:100vh;overflow:hidden;padding:0 24px";
+	const host = document.createElement("div");
+	scroller.append(host);
+	document.body.append(scroller);
+	const root = createRoot(host);
+	const history = scenario === "tools" ? "" : PARAGRAPH.repeat(HISTORY[scenario]);
+	const incoming = PARAGRAPH.repeat(10);
+	const show = (node: ReactNode) => root.render(<SegmentShell animateIn>{node}</SegmentShell>);
+	const render = (elapsed: number) =>
+		show(
+			scenario === "tools" ? (
+				<Tools elapsed={elapsed} />
+			) : (
+				<Text text={history + incoming.slice(0, Math.floor((elapsed / 1000) * CHARS_PER_SECOND))} />
+			),
+		);
+	render(0);
+	await pause(900);
+
+	await hooks.begin();
+	const start = performance.now();
+	const feed = setInterval(() => render(performance.now() - start), DELTA_INTERVAL_MS);
+	const gaps: number[] = [];
+	const inks: number[] = [];
+	await new Promise<void>((resolve) => {
+		let last = start;
+		const tick = (now: number) => {
+			gaps.push(now - last);
+			// 跟随到底，与消息流的滑动同一公式（useMessageFeedScrollModel）。
+			const distance = scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop;
+			if (distance > scroller.clientHeight) scroller.scrollTop += distance;
+			else if (distance > 0.5) {
+				scroller.scrollTop += Math.min(distance, Math.max(1, distance * (1 - Math.exp(-(now - last) / 60))));
+			}
+			last = now;
+			if (smoothness) inks.push(inkOf(host));
+			if (now - start >= MEASURE_MS) resolve();
+			else requestAnimationFrame(tick);
+		};
+		requestAnimationFrame(tick);
+	});
+	clearInterval(feed);
+	await hooks.end();
+	root.unmount();
+	scroller.remove();
+	uninstall();
+	setStreamingMotionOverride(null);
+
+	const sorted = gaps.slice(2).sort((a, b) => a - b);
+	// 前半秒还没有稳定出字，不计入。
+	const deltas = inks.slice(30).flatMap((ink, index, all) => (index === 0 ? [] : [ink - (all[index - 1] ?? 0)]));
+	return {
+		p95FrameMs: sorted[Math.floor(sorted.length * 0.95)] ?? 0,
+		maxFrameMs: sorted.at(-1) ?? 0,
+		movingFrames: deltas.length === 0 ? null : (100 * deltas.filter((delta) => delta > 0.01).length) / deltas.length,
+	};
+}
