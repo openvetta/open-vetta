@@ -3,6 +3,26 @@
   "byNo": {
     "1": [
       {
+        "hash": "3ea14845b7448237de1c454123abdd4785f30f39",
+        "date": "2026-12-23",
+        "subject": "chore(release): 合并 dev 发布 v0.6.65"
+      },
+      {
+        "hash": "4bcbc92de3084b0f65d5f46ed359a25aac650cdd",
+        "date": "2026-12-23",
+        "subject": "docs(release): v0.6.65 说明补上思考块在框内滚动"
+      },
+      {
+        "hash": "310d3eca2f52202e655c0b570f67238f71cd1464",
+        "date": "2026-12-23",
+        "subject": "feat(chat): 展开思考时限定高度，在框内滚动"
+      },
+      {
+        "hash": "9b856c1450fa46e8765a194cb522129b20bbd8a1",
+        "date": "2026-12-23",
+        "subject": "fix(chat): 输出时「正在回复」旁的头像不再抖动、偶尔闪跳一下"
+      },
+      {
         "hash": "f9a9fe8c9976671ecf3fd6e5d9dff2955839ec02",
         "date": "2026-12-23",
         "subject": "chore(release): 合并 dev 发布 v0.6.65"
@@ -481,26 +501,6 @@
         "hash": "02355c92e5e544b774afa1ff4aa6a21f5dc17915",
         "date": "2026-12-22",
         "subject": "test(settings): 下拉分组的测试改为断言选中后的显示结果"
-      },
-      {
-        "hash": "673d6c5d8b18048adc326a9d3f4bb712fe9285c7",
-        "date": "2026-12-22",
-        "subject": "chore(theme-ui): 去掉四个指向不存在文件的导出"
-      },
-      {
-        "hash": "6bbee8c626a63ea6e9fb2ec4e2d8dcfaa4d58f96",
-        "date": "2026-12-22",
-        "subject": "test(desktop): 更新五处跟不上现状的测试"
-      },
-      {
-        "hash": "915bdb215e421beb7eb951efd2baeaaef0e834e8",
-        "date": "2026-12-22",
-        "subject": "test(desktop): askpass 测试改用临时目录并模拟 Windows"
-      },
-      {
-        "hash": "853369e185fc454dfd37b305450aa1d57de7a87a",
-        "date": "2026-12-22",
-        "subject": "test(theme-ui): 补上舞台选择列表的测试"
       }
     ],
     "2": [
