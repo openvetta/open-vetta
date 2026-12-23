@@ -47,8 +47,16 @@ vi.mock("electron", () => ({
 vi.mock("./app-icon/app-icon-service.js", () => ({ getWindowIconOverride: () => undefined }));
 vi.mock("./app-monitor/app-monitor-service.js", () => ({ setAppMonitorWindowVisible: vi.fn() }));
 vi.mock("./i18n/index.js", () => ({ getLanguageState: () => ({ language: "en", preference: "system" }) }));
+const rendererConsoleErrors: string[] = [];
 vi.mock("./logger.js", () => ({
-	getAppLogger: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn(), log: vi.fn() }),
+	getAppLogger: (_scope: string, type?: string) => ({
+		info: vi.fn(),
+		warn: vi.fn(),
+		error: (message: string) => {
+			if (type === "render") rendererConsoleErrors.push(message);
+		},
+		log: vi.fn(),
+	}),
 }));
 vi.mock("./open-external.js", () => ({ openExternalUrl: vi.fn() }));
 vi.mock("./speech-input/media-permissions.js", () => ({ configureMainWindowMediaPermissions: vi.fn() }));
@@ -66,6 +74,7 @@ async function openWindow() {
 }
 
 beforeEach(() => {
+	rendererConsoleErrors.length = 0;
 	vi.useFakeTimers();
 	vi.resetModules();
 	vi.stubEnv("VETTA_DESKTOP_DEV_URL", "");
@@ -173,5 +182,20 @@ describe("unexpected renderer crash recovery", () => {
 		vi.advanceTimersByTime(manager.RENDERER_CRASH_WINDOW_MS + 1);
 		win.webContents.emit("render-process-gone", {}, { reason: "crashed", exitCode: 11 });
 		expect(win.loads).toBe(manager.RENDERER_CRASH_MAX_RELOADS + 1);
+	});
+});
+
+describe("renderer console diagnostic filtering", () => {
+	it("suppresses Chromium ResizeObserver delivery warnings even when sourceId carries the page URL", async () => {
+		const { win } = await openWindow();
+
+		win.webContents.emit("console-message", {
+			level: "error",
+			message: "ResizeObserver loop completed with undelivered notifications.",
+			lineNumber: 0,
+			sourceId: "http://127.0.0.1:3020/#/",
+		});
+
+		expect(rendererConsoleErrors).toEqual([]);
 	});
 });

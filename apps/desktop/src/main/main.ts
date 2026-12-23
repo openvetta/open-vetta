@@ -186,6 +186,18 @@ const isCliMode =
 // 再上调；CLI 模式跑短任务，沿用默认值即可。
 if (!isCliMode) {
 	app.commandLine.appendSwitch("js-flags", "--max-old-space-size=4096");
+	if (isMac) {
+		// Electron 37 (Chromium 138) 在 macOS 上默认启用 SkiaGraphite，在毛玻璃窗口 +
+		// 全屏 backdrop-filter 浮层（SplashPanel）上会触发严重 GPU 合成卡顿；回退到 Ganesh Metal。
+		const disabled = app.commandLine
+			.getSwitchValue("disable-features")
+			.split(",")
+			.map((value) => value.trim())
+			.filter(Boolean);
+		if (!disabled.some((value) => value.split(/[<:]/)[0] === "SkiaGraphite")) {
+			app.commandLine.appendSwitch("disable-features", [...disabled, "SkiaGraphite"].join(","));
+		}
+	}
 	// 尽早启动，覆盖 ready 之前就可能发生的原生崩溃（例如拉起 GPU / 渲染进程时 Chromium 自己 CHECK 失败）。
 	startLocalCrashReporter();
 }
