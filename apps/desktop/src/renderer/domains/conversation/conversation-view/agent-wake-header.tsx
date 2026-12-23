@@ -47,7 +47,7 @@ export function describeWake(reasons: readonly ConversationWakeReason[], t: TFun
 
 /**
  * Header of a message that continues a reply: what woke the agent and how long it had
- * been idle, in place of the avatar and name the reply already showed.
+ * been idle.
  */
 export function AgentMessageWakeHeader({
 	message,

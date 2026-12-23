@@ -1,7 +1,7 @@
-import { BotAvatar } from "@shared/components/BotAvatar";
 import type { ChatAgentMessageViewModel } from "@shared/store/chat-atoms";
 import type { Usage } from "@vetta/ai/protocol";
 import { useThemeSurface } from "@vetta-org/theme-sdk/appearance";
+import { cn } from "@vetta-org/ui/utils";
 import { ThemeSurface } from "@vetta-org/theme-ui/appearance/ThemeSurface";
 import { AssistantMessage as AssistantMessagePrimitive } from "@vetta-org/theme-ui/chat/AssistantMessageView";
 import { Message } from "@vetta-org/theme-ui/chat/MessageView";
@@ -181,7 +181,9 @@ export function AgentMessageProvider({
 	return (
 		<AgentMessageContext.Provider value={state}>
 			<Message.Root>
-				<MessageLayout.Incoming className={surface?.rootClassName} data-theme-surface-root="chat.assistantMessage">
+				<MessageLayout.Incoming
+					className={cn("group/agent-message", surface?.rootClassName)}
+					data-theme-surface-root="chat.assistantMessage">
 					<ThemeSurface slot="chat.assistantMessage" />
 					<MessageLayout.IncomingSurface>{children}</MessageLayout.IncomingSurface>
 				</MessageLayout.Incoming>
@@ -225,45 +227,18 @@ function AgentMessageRoot({ children }: { readonly children?: ReactNode }) {
 	);
 }
 
-/** Avatar, author, time, Turn duration and the running status. */
+/** What woke the agent, on a message that continues a reply; an ordinary reply starts with its content. */
 function AgentMessageHeader() {
-	const { t } = useTranslation("chat");
 	const { input, model, labels, isAwaitingFirstActivity, awaitingLabel } = useAgentMessagePart("AgentMessage.Header");
-	const { message } = input;
 	const resumes = input.replySegment?.resumes;
-	if (resumes) {
-		return (
-			<AgentMessageWakeHeader
-				message={message}
-				previousEndedAt={resumes.previousEndedAt}
-				durationAvailable={model.durationAvailable}
-				status={
-					model.isCurrentlyStreaming ? (isAwaitingFirstActivity ? awaitingLabel : labels.processing) : undefined
-				}
-			/>
-		);
-	}
+	if (!resumes) return null;
 	return (
-		<MessageLayout.Header>
-			<MessageLayout.HeaderLeading asChild>
-				<BotAvatar active={model.isCurrentlyStreaming} />
-			</MessageLayout.HeaderLeading>
-			<Message.Author>Vetta</Message.Author>
-			{message.timestamp ? <Message.Meta>{formatTime(message.timestamp)}</Message.Meta> : null}
-			{model.durationAvailable ? (
-				<>
-					<span className="text-[11px] text-muted-foreground/20">·</span>
-					<Message.Meta>{formatTurnDuration(message.durationSeconds ?? 0, t)}</Message.Meta>
-				</>
-			) : null}
-			{model.isCurrentlyStreaming ? (
-				<Message.Status className="flex">
-					<AssistantMessagePrimitive.StreamingStatus
-						label={isAwaitingFirstActivity ? awaitingLabel : labels.processing}
-					/>
-				</Message.Status>
-			) : null}
-		</MessageLayout.Header>
+		<AgentMessageWakeHeader
+			message={input.message}
+			previousEndedAt={resumes.previousEndedAt}
+			durationAvailable={model.durationAvailable}
+			status={model.isCurrentlyStreaming ? (isAwaitingFirstActivity ? awaitingLabel : labels.processing) : undefined}
+		/>
 	);
 }
 
@@ -382,12 +357,19 @@ function AgentMessageContent() {
 }
 
 /** Rotating phrases under a reply that is producing output. */
+/** Running status below the content: what the reply waits for, then rotating phrases, in one place. */
 function AgentMessageStreamingIndicator() {
-	const { model, isAwaitingFirstActivity, labels } = useAgentMessagePart("AgentMessage.StreamingIndicator");
-	if (!model.isCurrentlyStreaming || isAwaitingFirstActivity) return null;
+	const { input, model, isAwaitingFirstActivity, awaitingLabel, labels } = useAgentMessagePart(
+		"AgentMessage.StreamingIndicator",
+	);
+	if (!model.isCurrentlyStreaming) return null;
+	// The wake header already names what a resumed message waits for.
+	if (isAwaitingFirstActivity && input.replySegment?.resumes) return null;
 	return (
 		<div className="mt-2 flex items-center">
-			<AssistantMessagePrimitive.StreamingIndicator phrases={labels.streamingPhrases} />
+			<AssistantMessagePrimitive.StreamingIndicator
+				phrases={isAwaitingFirstActivity ? [awaitingLabel] : labels.streamingPhrases}
+			/>
 		</div>
 	);
 }
@@ -424,6 +406,34 @@ function AgentMessageTime() {
 	const endedAt = input.message.endedAt ?? input.message.timestamp;
 	if (!hasActions || !endedAt) return null;
 	return <RelativeTimeLabel endedAt={endedAt} />;
+}
+
+/**
+ * When the reply started and how long it took. Shown only while the pointer (or focus) is on
+ * the reply; it keeps its place, so nothing shifts. An export has no hover and always shows it.
+ */
+function AgentMessageTiming() {
+	const { t } = useTranslation("chat");
+	const { input, model } = useAgentMessagePart("AgentMessage.Timing");
+	const { message, exportMode, replySegment } = input;
+	const parts = [
+		message.timestamp ? formatTime(message.timestamp) : "",
+		// A resumed message already states its duration in the wake header.
+		model.durationAvailable && !replySegment?.resumes ? formatTurnDuration(message.durationSeconds ?? 0, t) : "",
+	].filter(Boolean);
+	if (parts.length === 0) return null;
+	return (
+		<Message.Meta
+			data-reply-timing=""
+			className={cn(
+				"whitespace-nowrap",
+				!exportMode &&
+					"opacity-0 transition-opacity duration-150 group-focus-within/agent-message:opacity-100 group-hover/agent-message:opacity-100",
+			)}
+		>
+			{parts.join(" · ")}
+		</Message.Meta>
+	);
 }
 
 /** Tokens and cost of the reply, compared with the whole conversation. */
@@ -467,6 +477,7 @@ export function AgentMessageBody() {
 					<AgentMessageCopyAction />
 					<AgentMessageTokenUsage />
 					<AgentMessageTime />
+					<AgentMessageTiming />
 				</AgentMessageActionBar>
 				<AgentMessagePredictingStatus />
 			</AgentMessageActions>
@@ -486,6 +497,7 @@ export const AgentMessage = {
 	ActionBar: AgentMessageActionBar,
 	CopyAction: AgentMessageCopyAction,
 	Time: AgentMessageTime,
+	Timing: AgentMessageTiming,
 	TokenUsage: AgentMessageTokenUsage,
 	PredictingStatus: AgentMessagePredictingStatus,
 	Cards: AgentMessageCards,

@@ -11,7 +11,6 @@ import { ConversationFeedContext, createConversationFeed } from "./feed";
 import { ConversationMessageScope } from "./message-scope";
 
 vi.mock("react-i18next", () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
-vi.mock("@shared/components/BotAvatar", () => ({ BotAvatar: () => null }));
 vi.mock("../components/MessageCardsHost", () => ({ MessageCardsHost: () => null }));
 
 const reply = createConversationAgentMessage({ id: "a1", text: "answer", blocks: [] });
@@ -79,7 +78,7 @@ describe("AgentMessage parts", () => {
 	it("labels only a reply that has produced no output with the feed's pending label", () => {
 		const template = (
 			<AgentMessage.Root>
-				<AgentMessage.Header />
+				<AgentMessage.StreamingIndicator />
 			</AgentMessage.Root>
 		);
 		const waiting = createConversationAgentMessage({ id: "a1", phase: "pending", text: "", blocks: [] });
@@ -151,5 +150,34 @@ describe("AgentMessage parts", () => {
 		rerender(view("aborted", [...blocks, { ...blocks[1], toolCallId: "c2" } as (typeof blocks)[number]]));
 		expect(screen.queryByText("earlier narration")).toBeNull();
 		expect(bar().textContent).toContain("stopped");
+	});
+
+	it("starts with its content, without avatar or name, and reveals time and duration in the action bar on hover", () => {
+		const message = createConversationAgentMessage({
+			id: "a-timing",
+			phase: "completed",
+			text: "answer",
+			blocks: [],
+			timestamp: new Date(2026, 0, 2, 15, 54, 52).getTime(),
+			durationSeconds: 8,
+		});
+		const { container } = render(
+			<Row message={message}>
+				<AgentMessage.Root>
+					<AgentMessage.Header />
+					<AgentMessage.Actions>
+						<AgentMessage.ActionBar>
+							<AgentMessage.CopyAction />
+							<AgentMessage.Timing />
+						</AgentMessage.ActionBar>
+					</AgentMessage.Actions>
+				</AgentMessage.Root>
+			</Row>,
+		);
+		expect(container.querySelector('[data-message-layout-part="header"]')).toBeNull();
+		expect(screen.queryByText("Vetta")).toBeNull();
+		const timing = container.querySelector("[data-reply-timing]");
+		expect(timing?.textContent).toMatch(/15:54:52 · messageList\.duration\.seconds/);
+		expect(timing?.className).toContain("group-hover/agent-message:opacity-100");
 	});
 });
