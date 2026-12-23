@@ -23,13 +23,6 @@ public enum AdaptiveLayout: Sendable {
 		min(sidebarMaxWidth, max(sidebarMinWidth, (windowWidth * 0.30).rounded()))
 	}
 
-	/// Number of waterfall columns for the task board at a given container width.
-	public static func boardColumns(for width: Double) -> Int {
-		if width >= 900 { return 4 }
-		if width >= 600 { return 3 }
-		return 2
-	}
-
 	/// Available width for a toolbar title menu after reserving space for leading/trailing toolbar controls.
 	/// Capped so wide panes do not force the navigation bar to squish adjacent leading buttons during resize.
 	public static func toolbarTitleWidth(pageWidth: Double, hasDrawerButton: Bool, trailingSlots: Int) -> Double {

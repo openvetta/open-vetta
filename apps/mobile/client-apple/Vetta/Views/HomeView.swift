@@ -2,7 +2,7 @@ import SwiftUI
 import VettaKit
 
 /// The drawer over the slot: the Vetta title and Close stay at the top, then a short list of
-/// ways in (New Session, the task board) and every session under a status filter that sticks
+/// ways in (New Session, pairing, the remote screen) and every session under a status filter that sticks
 /// to the top. The link pill, Search and Settings float at the bottom, and Search opens its
 /// field there. Only there once a desktop is paired.
 struct HomeView: View {
@@ -141,9 +141,6 @@ struct HomeView: View {
 				identifier: "home.newSession"
 			) {
 				router.startNewSession(in: SessionTarget(filter.scope))
-			}
-			EntryRow(symbol: "square.stack.3d.up", title: L10n.Home.taskBoard, identifier: "home.taskBoard") {
-				router.openBoard()
 			}
 			EntryRow(symbol: "qrcode.viewfinder", title: L10n.Home.connectComputer, detail: model.desktop?.desktopName, identifier: "home.connect") {
 				router.showPairing = true

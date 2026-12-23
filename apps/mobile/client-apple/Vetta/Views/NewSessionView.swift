@@ -77,8 +77,7 @@ struct NewSessionView: View {
 	}
 
 	private var welcome: some View {
-		let cards = TaskBoard.cards(model.sessions, conversationCwd: model.conversationCwd)
-		return VStack(alignment: .leading, spacing: 0) {
+		VStack(alignment: .leading, spacing: 0) {
 			if isRegular { Spacer(minLength: 28) }
 			VStack(alignment: isRegular ? .center : .leading, spacing: 0) {
 				if isRegular {
@@ -88,8 +87,7 @@ struct NewSessionView: View {
 						.frame(width: 44, height: 44)
 						.padding(.bottom, 20)
 						.accessibilityHidden(true)
-				} else if cards.isEmpty {
-					// With nothing on the board the avatar has no header to sit in; it greets from the top.
+				} else {
 					// Asleep only once the link has failed, not while the first connect is under way.
 					BotAvatar(size: 40, asleep: offline, blinksOnAppear: 3)
 						.padding(.bottom, 18)
@@ -100,13 +98,6 @@ struct NewSessionView: View {
 			}
 			.frame(maxWidth: .infinity, alignment: isRegular ? .center : .leading)
 			Spacer(minLength: 28)
-			// Typing is about the new session; the board steps aside for the keyboard.
-			if !keyboardUp {
-				BoardSummary(cards: cards, avatarAsleep: offline)
-					// Clear of the composer, which has no top margin of its own.
-					.padding(.bottom, 14)
-					.transition(.opacity)
-			}
 		}
 		.padding(.horizontal, isRegular ? 56 : 24)
 		.padding(.top, 12)
@@ -114,10 +105,9 @@ struct NewSessionView: View {
 		.frame(maxWidth: .infinity, alignment: .leading)
 		.contentShape(Rectangle())
 		.onTapGesture { dismissKeyboard() }
-		.animation(.snappy, value: keyboardUp)
 		.onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { notification in
 			// Ignore iPad hardware-keyboard shortcut bars (~55pt) so tapping the field with
-			// an external keyboard does not thrash the welcome layout.
+			// an external keyboard does not pause the backdrop.
 			let height = (notification.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect)?.height ?? 0
 			if height > 120, !keyboardUp { keyboardUp = true }
 		}
@@ -280,7 +270,7 @@ private struct MenuChip: View {
 
 /// Restrained top-down Bayer mosaic dissolve paired with gentle grid-snapped pixel snow
 /// (inspired by openvetta.com) over `Theme.page`. Fades cleanly into the plain page well
-/// above the task board and composer, adapts density/intensity for iPhone and iPad in both
+/// above the composer, adapts density/intensity for iPhone and iPad in both
 /// light and dark modes, and pauses animation for Reduce Motion, keyboard focus, or background.
 private struct WelcomeBackdrop: View {
 	@Environment(\.colorScheme) private var colorScheme
