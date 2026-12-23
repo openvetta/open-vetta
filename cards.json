@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "generatedAt": "2026-12-23T02:09:24Z",
-  "head": "9ac18029ded4c270c27401c54ccd6ea8b9f4c41e",
+  "generatedAt": "2026-12-23T03:37:03Z",
+  "head": "4386261c1bb8f8b1d0f3bcafb7df243e553bbb5d",
   "cards": [
     {
       "no": 1,
@@ -10,7 +10,7 @@
       "tier": "core",
       "joined": "2026-02-26",
       "since": "v0.5.48",
-      "commits": 5188,
+      "commits": 5227,
       "firstCommit": "init: based by pi mono",
       "firstHash": "eaf7e9340a161297f19869341da44c00e499dc02",
       "seal": "4db397c74c5d1ee5cc38fe6b7f61569b189986e60841db309e854aa8f951f46810812dbea7e3c08310d4dca70594dbbcd0dfb715900e87631621e2d937e9ac03"
@@ -142,7 +142,7 @@
       "tier": "contributor",
       "joined": "2026-12-16",
       "since": "v0.6.57",
-      "commits": 3,
+      "commits": 5,
       "firstCommit": "feat(desktop): SSH 私钥字段支持选择文件与路径检查",
       "firstHash": "cde5d3c1e07f540ad447d6f6096e034153933118",
       "seal": "10befd9d96a9709e265e26ef6af6cebf9af0a9ee8f594ceda061c425867ddea107b97823c0211991913f35f3cda7e0300c7ce270256efd75802edfe006f0d403"
@@ -182,6 +182,18 @@
       "firstCommit": "seo(docs-site): fix search/proxy 500s, harden origin, and enhance SEO/GEO",
       "firstHash": "b56dedd5e5d00cf4e37fb08f8b30c585b4fcc455",
       "seal": "fc1b4a06b062b33ace48d354971ffa6dde5425b98ed7fdff350171a993a991c6b3a4f2c1d8198d0a30f920d248d415627ac789c4fe9c8ceef510976d22b78601"
+    },
+    {
+      "no": 16,
+      "handle": "hufaei",
+      "userId": 132529410,
+      "tier": "contributor",
+      "joined": "2026-12-22",
+      "since": "v0.6.64",
+      "commits": 1,
+      "firstCommit": "fix(ssh-transport): 修复远端 PTY 断连退出、监听泄漏与流式 UTF-8 解码",
+      "firstHash": "bf890d239cd6fb488597bfa5bda4ae5547604d21",
+      "seal": "4883c40bb8b4cca9f2147d3de10e18d0d05dbdac192ab180ad80d7ba03d58b086250d49489992b7b4bc7cbdbfa0c64472cbc78b55d3955846fcb2c63d5182400"
     }
   ]
 }

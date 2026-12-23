@@ -105,6 +105,13 @@
       "firstHash": "b56dedd5e5d00cf4e37fb08f8b30c585b4fcc455",
       "firstSubject": "seo(docs-site): fix search/proxy 500s, harden origin, and enhance SEO/GEO",
       "joined": "2026-12-21"
+    },
+    {
+      "no": 16,
+      "userId": 132529410,
+      "firstHash": "bf890d239cd6fb488597bfa5bda4ae5547604d21",
+      "firstSubject": "fix(ssh-transport): 修复远端 PTY 断连退出、监听泄漏与流式 UTF-8 解码",
+      "joined": "2026-12-22"
     }
   ]
 }
