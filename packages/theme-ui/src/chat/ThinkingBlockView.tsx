@@ -193,7 +193,10 @@ export function ThinkingBlockContent({ children }: { readonly children: ReactNod
 			hidden={exportMode && !expanded}
 		>
 			<div className={`${plain ? "ml-1" : "ml-4"} border-l border-border/50 pl-3 pt-1 pb-2`}>
-				<div className="select-text whitespace-pre-wrap break-words text-[12px] leading-[1.6] text-muted-foreground/70">
+				{/* 思考可能很长：展开后限高、自己滚动，不把下面的内容推远；导出的静态页面照常全文显示。 */}
+				<div
+					className={`select-text whitespace-pre-wrap break-words text-[12px] leading-[1.6] text-muted-foreground/70${exportMode ? "" : " max-h-60 overflow-y-auto"}`}
+				>
 					{children}
 				</div>
 			</div>
