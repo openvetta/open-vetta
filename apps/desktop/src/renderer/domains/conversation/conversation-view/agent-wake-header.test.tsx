@@ -17,7 +17,6 @@ import { AgentMessageWakeHeader } from "./agent-wake-header";
 import { ConversationFeedContext, createConversationFeed } from "./feed";
 import { ConversationMessageScope } from "./message-scope";
 
-vi.mock("@shared/components/BotAvatar", () => ({ BotAvatar: () => null }));
 vi.mock("../components/MessageCardsHost", () => ({ MessageCardsHost: () => null }));
 
 const MINUTE = 60_000;
@@ -102,8 +101,7 @@ describe("a reply the agent resumed after a background task ended", () => {
 
 		const first = within(screen.getByTestId("a1"));
 		const second = within(screen.getByTestId("a2"));
-		expect(first.getByText("Vetta")).toBeTruthy();
-		expect(second.queryByText("Vetta")).toBeNull();
+		expect(first.queryByText("后台任务完成")).toBeNull();
 		expect(second.getByText("后台任务完成")).toBeTruthy();
 		expect(second.getByText("npm run build")).toBeTruthy();
 		expect(second.getByText("12分 00秒后")).toBeTruthy();
@@ -156,11 +154,11 @@ describe("a reply the agent resumed after a background task ended", () => {
 		expect(commandText.getAttribute("title")).toBe(command);
 	});
 
-	it("leaves a reply to a user message as it was", async () => {
+	it("adds no header to a reply to a user message", async () => {
 		await renderConversation([question, started]);
 
-		const reply = within(screen.getByTestId("a1"));
-		expect(reply.getByText("Vetta")).toBeTruthy();
-		expect(reply.queryByText("被唤醒，继续工作")).toBeNull();
+		const row = screen.getByTestId("a1");
+		expect(row.querySelector('[data-message-layout-part="header"]')).toBeNull();
+		expect(within(row).queryByText("被唤醒，继续工作")).toBeNull();
 	});
 });

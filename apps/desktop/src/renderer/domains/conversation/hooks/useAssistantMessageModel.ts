@@ -12,10 +12,8 @@ import {
 } from "../components/message-list/messageBlockModel";
 import { groupBlocksForWork } from "../components/message-list/progressGroupModel";
 import type { AssistantMessageModel } from "../components/message-list/types";
-import { pinApprovedPlanBlocks } from "../services/plan-review";
 
 interface AssistantMessageModelInput {
-	expanded: boolean;
 	exportMode: boolean;
 	isStreaming: boolean;
 	isTailMessage: boolean;
@@ -25,7 +23,6 @@ interface AssistantMessageModelInput {
 }
 
 export function useAssistantMessageModel({
-	expanded,
 	exportMode,
 	isStreaming,
 	isTailMessage,
@@ -34,7 +31,7 @@ export function useAssistantMessageModel({
 }: AssistantMessageModelInput): AssistantMessageModel {
 	const toolCallSlots = useAtomValue(pluginToolCallSlotsAtom);
 	const customToolNames = useMemo(() => new Set(toolCallSlots.map((slot) => slot.toolName)), [toolCallSlots]);
-	// 已批准的计划在列表里是独立卡片、不并入工具组；但不参与折叠分界（见 pinApprovedPlanBlocks）。
+	// 已批准的计划在列表里是独立卡片、不并入工具组。
 	const standaloneToolCallIds = useMemo(() => standaloneToolCallIdsOf(message.blocks), [message.blocks]);
 	const isCurrentlyStreaming =
 		message.phase === "pending" ||
@@ -44,37 +41,16 @@ export function useAssistantMessageModel({
 		() => getAssistantFoldData(message.blocks, customToolNames),
 		[message.blocks, customToolNames],
 	);
-	const visibleBlocks = useMemo(() => {
-		// 收起时渲染整个答案区（含插件产物卡片），而不是只留文本。
-		if (exportMode && foldData) return foldData.answerBlocks;
-		if (!foldData || expanded || isCurrentlyStreaming) return message.blocks;
-		return pinApprovedPlanBlocks(foldData.processBlocks, foldData.answerBlocks);
-	}, [expanded, exportMode, foldData, isCurrentlyStreaming, message.blocks]);
+	// 每段文字都留在原处，其间的步骤各自收成一行；只有导出仍把过程整体收进折叠条。
+	const visibleBlocks = exportMode && foldData ? foldData.answerBlocks : message.blocks;
 	const segments = useMemo(
 		() => groupBlocksForWork(visibleBlocks, customToolNames, isCurrentlyStreaming, standaloneToolCallIds),
 		[visibleBlocks, customToolNames, isCurrentlyStreaming, standaloneToolCallIds],
 	);
-	// 折叠条按「阶段数」计数，而不是原始 block 数——用户看到的单位就是阶段。
-	const processSegments = useMemo(() => {
-		if (exportMode || isCurrentlyStreaming || !foldData) return [];
-		return groupBlocksForWork(foldData.processBlocks, customToolNames, false, standaloneToolCallIds);
-	}, [exportMode, isCurrentlyStreaming, foldData, customToolNames, standaloneToolCallIds]);
-
-	const answerSegments = useMemo(() => {
-		if (exportMode || isCurrentlyStreaming || !foldData) return segments;
-		return groupBlocksForWork(
-			expanded ? foldData.answerBlocks : pinApprovedPlanBlocks(foldData.processBlocks, foldData.answerBlocks),
-			customToolNames,
-			false,
-			standaloneToolCallIds,
-		);
-	}, [exportMode, isCurrentlyStreaming, foldData, segments, expanded, customToolNames, standaloneToolCallIds]);
-
 	const workFoldCount = useMemo(() => {
 		if (!foldData) return 0;
 		const processSegments = groupBlocksForWork(foldData.processBlocks, customToolNames, false);
-		return processSegments.filter((segment) => segment.type === "progress_group" || segment.type === "tool_group")
-			.length;
+		return processSegments.filter((segment) => segment.type === "tool_group").length;
 	}, [foldData, customToolNames]);
 	const exportProcessSegments = useMemo(
 		() => (exportMode && foldData ? groupBlocks(foldData.processBlocks, customToolNames) : []),
@@ -105,7 +81,13 @@ export function useAssistantMessageModel({
 				.filter(Boolean)
 				.join("\n\n");
 		}
-		if (findLastProcessBlockIndex(blocks, customToolNames) !== -1) return "";
+		if (findLastProcessBlockIndex(blocks, customToolNames) !== -1) {
+			// 停在某一步上、没有收尾：复制最后写出的那段。
+			const texts = blocks.filter(
+				(block): block is TextBlock => block.type === "text" && block.text.trim().length > 0,
+			);
+			return texts.at(-1)?.text.trim() ?? "";
+		}
 		return blocks
 			.filter((block): block is TextBlock => block.type === "text")
 			.map((block) => block.text.trim())
@@ -122,8 +104,6 @@ export function useAssistantMessageModel({
 		liveThinkingId,
 		workFoldCount,
 		segments,
-		processSegments,
-		answerSegments,
 		durationAvailable:
 			message.durationSeconds !== undefined &&
 			Number.isFinite(message.durationSeconds) &&

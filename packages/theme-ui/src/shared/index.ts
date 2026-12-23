@@ -3,6 +3,7 @@ export { ACTIVITY_STATUS_DOT_CSS, ActivityStatusDot, ActivityStatusDotStyles } f
 export type { AvatarStackViewProps } from "./AvatarStackView";
 export { AvatarStackView } from "./AvatarStackView";
 export { BotAvatar } from "./BotAvatar";
+export { type BotActivity, BotStatusAvatar } from "./BotStatusAvatar";
 export type {
 	CodeBlockCopyButtonLabels,
 	CodeBlockCopyButtonViewProps,
@@ -44,6 +45,8 @@ export type { StageDialogContentProps, StageToolbarAction } from "./StageDialogC
 export { StageDialogContent } from "./StageDialogContent";
 export type { SyntaxHighlightedCodeProps } from "./SyntaxHighlightedCode";
 export { SyntaxHighlightedCode } from "./SyntaxHighlightedCode";
+export type { StreamingMotion } from "./streaming-motion";
+export { getStreamingMotion, setStreamingMotionOverride, useStreamingMotion } from "./streaming-motion";
 export type { TabBarDragEvent, TabBarItem, TabBarProps } from "./TabBar";
 export { TabBar } from "./TabBar";
 export type { TimePickerProps } from "./TimePicker";

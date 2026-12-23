@@ -772,8 +772,7 @@
 		"assistantFoldTip": {
 			"collapseLabel": "收起",
 			"expandLabel": "展开",
-			"streaming": "正在处理 · {{duration}}",
-			"waiting": "已等待 · {{duration}}",
+			"stopped": "已停止",
 			"done": "完成",
 			"work": {
 				"collapse": "已完成",
@@ -785,8 +784,6 @@
 		"assistantMessage": {
 			"predicting": "Vetta 正在预测…",
 			"processing": "处理中…",
-			"waiting": "等待模型响应",
-			"preparing": "正在准备请求",
 			"creatingSession": "正在创建会话"
 		},
 		"wake": {
@@ -991,11 +988,11 @@
 			"cancel": "取消"
 		},
 		"progressGroup": {
-			"fallbackTitle": "正在处理",
-			"genericDone": "完成了 {{count}} 步操作",
+			"stageCount": "{{count}}个任务",
+			"worked": "工作过程",
+			"workedFor": "工作了{{duration}}",
 			"genericRunning": "正在处理…",
 			"thinking": "正在思考",
-			"thinkingActivity": "思考：{{text}}",
 			"thinkingLabel": "思考"
 		},
 		"toolCallGroup": {

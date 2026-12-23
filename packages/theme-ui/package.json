@@ -104,6 +104,10 @@
 			"types": "./src/settings/index.ts",
 			"import": "./src/settings/index.ts"
 		},
+		"./shared/streaming-motion": {
+			"types": "./src/shared/streaming-motion.ts",
+			"import": "./src/shared/streaming-motion.ts"
+		},
 		"./shared": {
 			"types": "./src/shared/index.ts",
 			"import": "./src/shared/index.ts"
@@ -404,10 +408,6 @@
 		"./chat/KnowledgeToolViews": {
 			"types": "./src/chat/KnowledgeToolViews.tsx",
 			"import": "./src/chat/KnowledgeToolViews.tsx"
-		},
-		"./chat/LiveThinkingView": {
-			"types": "./src/chat/LiveThinkingView.tsx",
-			"import": "./src/chat/LiveThinkingView.tsx"
 		},
 		"./chat/MessageActions": {
 			"types": "./src/chat/MessageActions.tsx",
@@ -736,6 +736,10 @@
 		"./shared/BotAvatar": {
 			"types": "./src/shared/BotAvatar.tsx",
 			"import": "./src/shared/BotAvatar.tsx"
+		},
+		"./shared/BotStatusAvatar": {
+			"types": "./src/shared/BotStatusAvatar.tsx",
+			"import": "./src/shared/BotStatusAvatar.tsx"
 		},
 		"./shared/ContextMenuView": {
 			"types": "./src/shared/ContextMenuView.tsx",

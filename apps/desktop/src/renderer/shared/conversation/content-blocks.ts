@@ -15,6 +15,8 @@ export interface ThinkingBlock {
 	type: "thinking";
 	id: string;
 	text: string;
+	/** When the model call that wrote it began. */
+	requestedAt?: number;
 }
 
 export interface ToolPhaseInfo {
@@ -111,6 +113,10 @@ export interface ToolCallBlock {
 	uiDetails?: ToolCallUiDetails;
 	cards?: CardDescriptor[];
 	isError?: boolean;
+	/** When the model call that asked for it began; `startedAt` is when it ran. */
+	requestedAt?: number;
+	/** When its result was recorded; for history without execution timing. */
+	endedAt?: number;
 	startedAt?: number;
 	durationMs?: number;
 	phases?: ToolPhaseInfo[];
