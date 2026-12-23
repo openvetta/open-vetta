@@ -9,6 +9,7 @@ vi.mock("react-i18next", () => ({
 	useTranslation: () => ({
 		t: (key: string, values?: Record<string, unknown>) => {
 			if (key === "messageList.progressGroup.genericRunning") return "正在处理…";
+			if (key === "messageList.progressGroup.stageCount") return `${values?.count}个任务`;
 			if (key === "messageList.progressGroup.worked") return "工作过程";
 			if (key === "messageList.progressGroup.workedFor") return `工作了${values?.duration}`;
 			if (key === "messageList.duration.seconds") return `${values?.seconds}秒`;
@@ -150,14 +151,23 @@ describe("WorkSegmentRenderer live activity", () => {
 		expect(screen.getAllByTestId("stage-row")).toHaveLength(1);
 	});
 
-	it("有多个阶段时用最后一个当标题，展开后每段各有小标题", () => {
+	it("做完多个阶段时只说个数和总用时，展开后每段各有小标题；进行中仍显示当前阶段", () => {
 		const mark = (label: string, summary?: string) =>
 			tool("progress", { status: "success", args: { label, summary } });
 		const read = () => tool("read", { status: "success" });
-		renderSegment(group([mark("核对素材"), read(), mark("排版", "核对了 5 张图"), read()], "排版"), false);
+		const segment = group([mark("核对素材"), read(), mark("排版", "核对了 5 张图"), read()], "排版");
+		const view = (live: boolean) => (
+			<Provider store={createStore()}>
+				<WorkSegmentRenderer segment={segment} isLiveActivity={live} />
+			</Provider>
+		);
+		const { rerender } = render(view(true));
 		expect(screen.getByTestId("group-title").textContent).toBe("排版");
+
+		rerender(view(false));
+		expect(screen.getByTestId("group-title").textContent).toBe("2个任务");
 		expect(screen.getByText("核对了 5 张图")).toBeTruthy();
-		expect(screen.getAllByText("排版")).toHaveLength(2);
+		expect(screen.getByText("排版")).toBeTruthy();
 	});
 
 	it("没有阶段标题时，跑完的步骤只说用了多久；单独一次调用也一样，不足一秒按一秒", () => {

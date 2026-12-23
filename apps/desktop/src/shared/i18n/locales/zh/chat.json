@@ -988,6 +988,7 @@
 			"cancel": "取消"
 		},
 		"progressGroup": {
+			"stageCount": "{{count}}个任务",
 			"worked": "工作过程",
 			"workedFor": "工作了{{duration}}",
 			"genericRunning": "正在处理…",

@@ -989,6 +989,7 @@
 			"cancel": "Cancel"
 		},
 		"progressGroup": {
+			"stageCount": "{{count}} tasks",
 			"worked": "Worked",
 			"workedFor": "Worked for {{duration}}",
 			"genericRunning": "Working on it",

@@ -72,7 +72,7 @@ interface WorkGroupProps {
 	liveThinkingId?: string | null;
 }
 
-/** One quiet row for a stretch of work: titled by its latest stage, or by how long it took when the agent named none. */
+/** One quiet row for a stretch of work: titled by its stage (their number once several are done), or by how long it took when the agent named none. */
 const WorkGroup = memo(function WorkGroup({ segment, exportMode, isLiveActivity, liveThinkingId }: WorkGroupProps) {
 	const [expanded, toggle] = useExpansion(`stage:${workSegmentKey(segment)}`);
 	const { t } = useTranslation("chat");
@@ -96,8 +96,13 @@ const WorkGroup = memo(function WorkGroup({ segment, exportMode, isLiveActivity,
 	const sections = workSections(segment.blocks);
 	const seconds = workDurationSeconds(segment.blocks);
 	const duration = seconds === null ? null : formatTurnDuration(Math.max(1, seconds), t);
-	// 做完后留下最后一个阶段的标题：比用时更说明做了什么，结束时这一行也不必换字。
-	const stage = done ? (sections.at(-1)?.title ?? segment.stage) : segment.stage;
+	// 做完后留下阶段标题：比用时更说明做了什么。做过几个阶段时只说个数，免得整段用时看着像最后一个阶段的。
+	const stageCount = sections.filter((section) => section.title).length;
+	const stage = !done
+		? segment.stage
+		: stageCount > 1
+			? t("messageList.progressGroup.stageCount", { count: stageCount })
+			: (sections.at(-1)?.title ?? segment.stage);
 	let title: string;
 	if (stage) title = stage;
 	else if (!done) title = action ?? t("messageList.progressGroup.genericRunning");
