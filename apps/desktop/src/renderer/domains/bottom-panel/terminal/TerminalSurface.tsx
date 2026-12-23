@@ -10,6 +10,7 @@ import { useAtom } from "jotai";
 import { type JSX, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { TerminalEventEnvelope } from "../../../../shared/terminal-ipc";
+import { isWindowResizing, onWindowResizeEnd } from "../../../shared/lib/window-resize";
 import { bottomPanelFocusRequestAtom } from "../registry/instance-atoms";
 import { useBottomPanelInstance } from "../registry/instance-context";
 import { detectWebgl2Support, selectTerminalRenderer } from "./select-terminal-renderer";
@@ -229,15 +230,26 @@ export function TerminalSurface(): JSX.Element {
 			lastRows = size.rows;
 			void window.vetta.terminal.resize(terminalId, size.cols, size.rows);
 		};
+		let pendingFitAfterWindowResize = false;
 		const scheduleFit = (): void => {
+			if (isWindowResizing()) {
+				pendingFitAfterWindowResize = true;
+				return;
+			}
 			if (fitFrame !== null) return;
 			fitFrame = requestAnimationFrame(() => {
 				fitFrame = null;
 				applyFit();
 			});
 		};
+		const unsubscribeWindowResizeEnd = onWindowResizeEnd(() => {
+			if (!pendingFitAfterWindowResize) return;
+			pendingFitAfterWindowResize = false;
+			scheduleFit();
+		});
 		refitRef.current = applyFit;
 		cleanups.push(() => {
+			unsubscribeWindowResizeEnd();
 			if (fitFrame !== null) {
 				cancelAnimationFrame(fitFrame);
 				fitFrame = null;

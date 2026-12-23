@@ -1,6 +1,6 @@
 {
 	"name": "@vetta/desktop",
-	"version": "0.6.65",
+	"version": "0.6.66",
 	"description": "Vetta Desktop App",
 	"author": "Vetta",
 	"desktopName": "vetta.desktop",
@@ -265,7 +265,7 @@
 		"app-builder-bin": "5.0.0-alpha.12",
 		"concurrently": "^9.2.1",
 		"cross-env": "^10.1.0",
-		"electron": "^34.2.0",
+		"electron": "^37.10.3",
 		"electron-builder": "26.16.1",
 		"expect-webdriverio": "^5.7.0",
 		"jsdom": "26.1.0",

@@ -1,6 +1,7 @@
 import { getStreamingMotion } from "@vetta-org/theme-ui/shared/streaming-motion";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { FollowOutput, IndexLocationWithAlign, StateSnapshot, VirtuosoHandle } from "react-virtuoso";
+import { isWindowResizing, onWindowResizeEnd } from "../../lib/window-resize";
 import { attachScrollbarPresence } from "./scrollbar-presence";
 import { createTailClimb, type TailClimb } from "./tail-climb";
 import { createTailStage, MESSAGE_FEED_LIST_SELECTOR, measureExtent, type TailStage } from "./tail-stage";
@@ -615,6 +616,7 @@ export function useMessageFeedScrollModel<T>({
 	const isResizing = useCallback(
 		() =>
 			layoutResizingRef.current ||
+			isWindowResizing() ||
 			(typeof document !== "undefined" && document.documentElement.hasAttribute("data-resizing")),
 		[],
 	);
@@ -700,6 +702,15 @@ export function useMessageFeedScrollModel<T>({
 			scheduleSnapToBottom();
 		});
 		resizeObserver.observe(element);
+		let windowResizeEndFrame: number | null = null;
+		const unsubscribeWindowResizeEnd = onWindowResizeEnd(() => {
+			if (windowResizeEndFrame !== null) cancelAnimationFrame(windowResizeEndFrame);
+			windowResizeEndFrame = requestAnimationFrame(() => {
+				windowResizeEndFrame = null;
+				updateScrollToBottomVisibility();
+				snapToBottom();
+			});
+		});
 		return () => {
 			element.removeEventListener("wheel", onWheel);
 			element.removeEventListener("touchstart", onTouchStart);
@@ -710,6 +721,11 @@ export function useMessageFeedScrollModel<T>({
 			element.removeEventListener("scroll", onScroll);
 			element.removeEventListener("scrollend", settleScroll);
 			resizeObserver.disconnect();
+			unsubscribeWindowResizeEnd();
+			if (windowResizeEndFrame !== null) {
+				cancelAnimationFrame(windowResizeEndFrame);
+				windowResizeEndFrame = null;
+			}
 			if (scrollSettleTimerRef.current !== null) {
 				window.clearTimeout(scrollSettleTimerRef.current);
 				scrollSettleTimerRef.current = null;
@@ -732,6 +748,7 @@ export function useMessageFeedScrollModel<T>({
 		scheduleSnapToBottom,
 		scrollerElement,
 		settleScroll,
+		snapToBottom,
 		updateScrollToBottomVisibility,
 	]);
 

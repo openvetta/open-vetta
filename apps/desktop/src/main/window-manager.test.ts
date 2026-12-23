@@ -6,7 +6,7 @@ class FakeWebContents extends EventEmitter {
 	rendererAlive = true;
 	forcefullyCrashRenderer = (): void => {
 		this.rendererAlive = false;
-		this.emit("render-process-gone");
+		this.emit("render-process-gone", {}, { reason: "killed", exitCode: 2 });
 	};
 	isDestroyed = () => false;
 	getURL = () => "app://main";
@@ -131,5 +131,47 @@ describe("hidden main window renderer", () => {
 		expect(win.loads).toBe(1);
 		expect(win.visible).toBe(false);
 		expect(win.opacity).toBe(1);
+	});
+});
+
+describe("unexpected renderer crash recovery", () => {
+	it("automatically reloads a visible window after an unexpected renderer crash", async () => {
+		const { win } = await openWindow();
+
+		win.webContents.emit("render-process-gone", {}, { reason: "crashed", exitCode: 11 });
+
+		expect(win.loads).toBe(1);
+	});
+
+	it("defers reload until the window is shown again if an unexpected crash happens while hidden", async () => {
+		const { win } = await openWindow();
+		win.hide();
+
+		win.webContents.emit("render-process-gone", {}, { reason: "crashed", exitCode: 11 });
+		expect(win.loads).toBe(0);
+
+		win.show();
+		expect(win.loads).toBe(1);
+	});
+
+	it("does not reload on clean-exit", async () => {
+		const { win } = await openWindow();
+
+		win.webContents.emit("render-process-gone", {}, { reason: "clean-exit", exitCode: 0 });
+
+		expect(win.loads).toBe(0);
+	});
+
+	it("stops auto-reloading when crashes repeat in a tight loop and recovers after the cooldown", async () => {
+		const { manager, win } = await openWindow();
+
+		for (let i = 0; i < manager.RENDERER_CRASH_MAX_RELOADS + 2; i += 1) {
+			win.webContents.emit("render-process-gone", {}, { reason: "crashed", exitCode: 11 });
+		}
+		expect(win.loads).toBe(manager.RENDERER_CRASH_MAX_RELOADS);
+
+		vi.advanceTimersByTime(manager.RENDERER_CRASH_WINDOW_MS + 1);
+		win.webContents.emit("render-process-gone", {}, { reason: "crashed", exitCode: 11 });
+		expect(win.loads).toBe(manager.RENDERER_CRASH_MAX_RELOADS + 1);
 	});
 });
