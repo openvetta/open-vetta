@@ -1,5 +1,6 @@
 import type { JSX, ReactNode } from "react";
 import { useEffect, useState } from "react";
+import { type BotActivity, BotStatusAvatar } from "../shared/BotStatusAvatar";
 
 export interface AssistantMessageFoldLabels {
 	expandFold: (count: number) => string;
@@ -50,7 +51,14 @@ export function AssistantMessageFold({
 	);
 }
 
-export function StreamingIndicator({ phrases }: { phrases: string[] }): JSX.Element {
+/** Running status of a reply: the bot acts out `activity` beside the rotating phrases. */
+export function StreamingIndicator({
+	phrases,
+	activity = "waiting",
+}: {
+	phrases: string[];
+	activity?: BotActivity;
+}): JSX.Element {
 	const list = Array.isArray(phrases) ? phrases : [];
 	const [index, setIndex] = useState(0);
 	const text = list[index] ?? "";
@@ -60,8 +68,9 @@ export function StreamingIndicator({ phrases }: { phrases: string[] }): JSX.Elem
 		return () => window.clearTimeout(timer);
 	}, [index, list.length]);
 	return (
-		<span className="processing-shimmer inline-flex text-[11px] font-medium text-muted-foreground/55" aria-label={text}>
-			{text}
+		<span className="inline-flex items-center gap-2">
+			<BotStatusAvatar activity={activity} />
+			<span className="processing-shimmer text-[13px] font-medium text-muted-foreground/70">{text}</span>
 		</span>
 	);
 }

@@ -98,6 +98,24 @@ describe("AgentMessage parts", () => {
 		expect(screen.queryByText("团队正在加载")).toBeNull();
 	});
 
+	it("shows a status avatar that acts out the current step, only while the reply runs", () => {
+		const call = { type: "tool_call" as const, toolCallId: "c1", toolName: "read", args: {}, status: "pending" as const };
+		const view = (phase: "streaming" | "completed") => (
+			<Row
+				streaming={phase === "streaming"}
+				message={createConversationAgentMessage({ id: "a1", phase, text: "", blocks: [call] })}
+			>
+				<AgentMessage.Root>
+					<AgentMessage.StreamingIndicator />
+				</AgentMessage.Root>
+			</Row>
+		);
+		const { rerender, container } = render(view("streaming"));
+		expect(container.querySelector("[data-activity]")?.getAttribute("data-activity")).toBe("tool");
+		rerender(view("completed"));
+		expect(container.querySelector("[data-activity]")).toBeNull();
+	});
+
 	it("shows the prediction status only when the feed is predicting", () => {
 		const template = (
 			<AgentMessage.Root>

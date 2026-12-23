@@ -15,6 +15,7 @@ import { MessageCardsHost } from "../components/MessageCardsHost";
 import { CopyButton, formatTime, RelativeTimeLabel } from "../components/message-list/MessageActions";
 import { SegmentRenderer } from "../components/message-list/MessageBlockSegments";
 import { MessageTokenUsage } from "../components/message-list/MessageTokenUsage";
+import { selectReplyActivity } from "../components/message-list/replyActivityModel";
 import type { ReplySegment } from "../components/message-list/replySegments";
 import { useExpansion } from "../components/message-list/expansionStore";
 import { segmentKey } from "../components/message-list/messageBlockModel";
@@ -320,7 +321,6 @@ function AgentMessageContent() {
 	);
 }
 
-/** Rotating phrases under a reply that is producing output. */
 /** Running status below the content, from sending until the reply ends; a phase the host names comes first. */
 function AgentMessageStreamingIndicator() {
 	const { input, model, isAwaitingFirstActivity, labels } = useAgentMessagePart("AgentMessage.StreamingIndicator");
@@ -328,7 +328,10 @@ function AgentMessageStreamingIndicator() {
 	const phrases = isAwaitingFirstActivity && input.pendingLabel ? [input.pendingLabel] : labels.streamingPhrases;
 	return (
 		<div className="mt-2 flex items-center">
-			<AssistantMessagePrimitive.StreamingIndicator phrases={phrases} />
+			<AssistantMessagePrimitive.StreamingIndicator
+				phrases={phrases}
+				activity={selectReplyActivity(input.message.blocks, input.message.text)}
+			/>
 		</div>
 	);
 }

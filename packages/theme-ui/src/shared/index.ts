@@ -3,6 +3,7 @@ export { ACTIVITY_STATUS_DOT_CSS, ActivityStatusDot, ActivityStatusDotStyles } f
 export type { AvatarStackViewProps } from "./AvatarStackView";
 export { AvatarStackView } from "./AvatarStackView";
 export { BotAvatar } from "./BotAvatar";
+export { type BotActivity, BotStatusAvatar } from "./BotStatusAvatar";
 export type {
 	CodeBlockCopyButtonLabels,
 	CodeBlockCopyButtonViewProps,

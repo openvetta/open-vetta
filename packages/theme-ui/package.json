@@ -737,6 +737,10 @@
 			"types": "./src/shared/BotAvatar.tsx",
 			"import": "./src/shared/BotAvatar.tsx"
 		},
+		"./shared/BotStatusAvatar": {
+			"types": "./src/shared/BotStatusAvatar.tsx",
+			"import": "./src/shared/BotStatusAvatar.tsx"
+		},
 		"./shared/ContextMenuView": {
 			"types": "./src/shared/ContextMenuView.tsx",
 			"import": "./src/shared/ContextMenuView.tsx"
