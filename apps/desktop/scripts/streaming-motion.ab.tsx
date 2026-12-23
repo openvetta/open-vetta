@@ -4,15 +4,19 @@ import { MarkdownContent } from "@vetta-org/theme-ui/markdown";
 import { setStreamingMotionOverride, type StreamingMotion } from "@vetta-org/theme-ui/shared/streaming-motion";
 import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
+import { createTailClimb } from "../src/renderer/shared/components/message-feed/tail-climb";
 import { installLiveAnimations } from "../src/renderer/shared/lib/live-animations";
 import "../src/renderer/styles.css";
 
 const PARAGRAPH =
 	"流式输出的丝滑感主要来自**放字节奏**，而不是渲染框架本身。Each batch of tokens arrives in bursts, so the client has to pace them, 再配合 `opacity` 淡入，读起来才会连续自然。When the pacing is uneven the eye notices every jump immediately.\n\n";
 const CHARS_PER_SECOND = 300;
+/** 测连续性用常见的出字速度：约每 0.6 秒一行，最能看出滚动是否走走停停。 */
+const READING_CHARS_PER_SECOND = 150;
 /** 宿主每 100ms 交付一批增量，与 useSessionEventController 一致。 */
 const DELTA_INTERVAL_MS = 100;
 const MEASURE_MS = 2400;
+const SMOOTHNESS_MEASURE_MS = 5000;
 
 export type Scenario = "text-short" | "text-long" | "text-huge" | "tools";
 const HISTORY: Record<Exclude<Scenario, "tools">, number> = { "text-short": 8, "text-long": 50, "text-huge": 100 };
@@ -86,9 +90,13 @@ export interface VariantHooks {
 export async function runVariant(motion: StreamingMotion, scenario: Scenario, smoothness: boolean, hooks: VariantHooks) {
 	setStreamingMotionOverride(motion);
 	const uninstall = installLiveAnimations();
+	const charsPerSecond = smoothness ? READING_CHARS_PER_SECOND : CHARS_PER_SECOND;
+	const measureMs = smoothness ? SMOOTHNESS_MEASURE_MS : MEASURE_MS;
 	const scroller = document.createElement("div");
 	scroller.style.cssText = "height:100vh;overflow:hidden;padding:0 24px";
 	const host = document.createElement("div");
+	// 与消息列表的底部留白一致（MessageFeedLayoutList 的 pb-8）。
+	host.style.paddingBottom = "32px";
 	scroller.append(host);
 	document.body.append(scroller);
 	const root = createRoot(host);
@@ -100,7 +108,7 @@ export async function runVariant(motion: StreamingMotion, scenario: Scenario, sm
 			scenario === "tools" ? (
 				<Tools elapsed={elapsed} />
 			) : (
-				<Text text={history + incoming.slice(0, Math.floor((elapsed / 1000) * CHARS_PER_SECOND))} />
+				<Text text={history + incoming.slice(0, Math.floor((elapsed / 1000) * charsPerSecond))} />
 			),
 		);
 	render(0);
@@ -111,19 +119,32 @@ export async function runVariant(motion: StreamingMotion, scenario: Scenario, sm
 	const feed = setInterval(() => render(performance.now() - start), DELTA_INTERVAL_MS);
 	const gaps: number[] = [];
 	const inks: number[] = [];
+	const tops: number[] = [];
+	const climb = createTailClimb();
+	let written = -1;
 	await new Promise<void>((resolve) => {
 		let last = start;
 		const tick = (now: number) => {
 			gaps.push(now - last);
-			// 跟随到底，与消息流的滑动同一公式（useMessageFeedScrollModel）。
-			const distance = scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop;
-			if (distance > scroller.clientHeight) scroller.scrollTop += distance;
+			// 跟随到底，与 useMessageFeedScrollModel 的两种效果一致。
+			const target = scroller.scrollHeight - scroller.clientHeight;
+			const distance = target - scroller.scrollTop;
+			if (motion === "smooth") {
+				if (written < 0 || distance > scroller.clientHeight) climb.moveTo(target);
+				climb.step(now, target);
+				const next = Math.round(climb.position() * devicePixelRatio) / devicePixelRatio;
+				if (next !== written) scroller.scrollTop = next;
+				written = next;
+			} else if (distance > scroller.clientHeight) scroller.scrollTop += distance;
 			else if (distance > 0.5) {
 				scroller.scrollTop += Math.min(distance, Math.max(1, distance * (1 - Math.exp(-(now - last) / 60))));
 			}
 			last = now;
-			if (smoothness) inks.push(inkOf(host));
-			if (now - start >= MEASURE_MS) resolve();
+			if (smoothness) {
+				inks.push(inkOf(host));
+				tops.push(scroller.scrollTop);
+			}
+			if (now - start >= measureMs) resolve();
 			else requestAnimationFrame(tick);
 		};
 		requestAnimationFrame(tick);
@@ -136,11 +157,19 @@ export async function runVariant(motion: StreamingMotion, scenario: Scenario, sm
 	setStreamingMotionOverride(null);
 
 	const sorted = gaps.slice(2).sort((a, b) => a - b);
+	// 每 100ms 的上升速度；起步的 1.5 秒不计。标准差 / 均值越小越接近匀速。
+	const steps = Math.round(100 / (measureMs / Math.max(1, tops.length)));
+	const speeds = tops.slice(Math.round(tops.length * 0.3)).flatMap((top, index, all) => (index < steps ? [] : [top - (all[index - steps] ?? 0)]));
+	const mean = speeds.reduce((sum, speed) => sum + speed, 0) / Math.max(1, speeds.length);
+	const deviation = Math.sqrt(speeds.reduce((sum, speed) => sum + (speed - mean) ** 2, 0) / Math.max(1, speeds.length));
 	// 前半秒还没有稳定出字，不计入。
 	const deltas = inks.slice(30).flatMap((ink, index, all) => (index === 0 ? [] : [ink - (all[index - 1] ?? 0)]));
 	return {
 		p95FrameMs: sorted[Math.floor(sorted.length * 0.95)] ?? 0,
 		maxFrameMs: sorted.at(-1) ?? 0,
+		scrollUnevenness: speeds.length === 0 || mean === 0 ? null : (100 * deviation) / mean,
+		scrollStill:
+			speeds.length === 0 ? null : (100 * speeds.filter((speed) => speed < 0.5).length) / speeds.length,
 		movingFrames: deltas.length === 0 ? null : (100 * deltas.filter((delta) => delta > 0.01).length) / deltas.length,
 	};
 }

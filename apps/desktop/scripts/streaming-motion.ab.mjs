@@ -17,7 +17,8 @@ const repoRequire = createRequire(join(desktop, "../../package.json"));
 const { chromium } = createRequire(repoRequire.resolve("@playwright/cli/package.json"))("playwright");
 
 const COST_SCENARIOS = ["text-short", "text-long", "text-huge", "tools"];
-const SMOOTHNESS_SCENARIOS = ["text-short", "text-huge"];
+// 内容要超过一屏才会滚动，短回复测不出跟随。
+const SMOOTHNESS_SCENARIOS = ["text-long"];
 const MIME = { ".css": "text/css", ".js": "text/javascript" };
 const average = (values) => values.reduce((sum, value) => sum + value, 0) / values.length;
 const round = (value) => (value === null ? null : Number(value.toFixed(1)));
@@ -138,11 +139,11 @@ try {
 					p95FrameMs: mean("p95FrameMs"),
 					maxFrameMs: round(Math.max(...samples.map((run) => run.maxFrameMs))),
 				}
-			: { scenario, motion, movingFramesPercent: mean("movingFrames") };
+			: { scenario, motion, movingFramesPercent: mean("movingFrames"), scrollUnevennessPercent: mean("scrollUnevenness"), scrollStillPercent: mean("scrollStill") };
 	});
 	console.log("开销：占单个 CPU 核心的百分比；帧间隔：毫秒");
 	console.table(results.filter((row) => "mainThread" in row));
-	console.log("连续性：稳定出字后，有文字变化的帧占比");
+	console.log("连续性（150 字/秒）：有文字变化的帧占比；滚动速度的波动（标准差/均值，越小越匀速）；滚动停住的时间占比");
 	console.table(results.filter((row) => "movingFramesPercent" in row));
 	if (process.argv[2]) {
 		await writeFile(resolve(process.argv[2]), `${JSON.stringify({ browser: browser.version(), results }, null, 2)}\n`);
