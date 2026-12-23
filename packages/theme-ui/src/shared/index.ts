@@ -15,6 +15,7 @@ export { ContextMenuView } from "./ContextMenuView";
 export { ExperimentalBadge } from "./ExperimentalBadge";
 export type { FileIconThemeProviderProps } from "./FileIconThemeContext";
 export { FileIconThemeProvider, useFileIconThemeId } from "./FileIconThemeContext";
+export { FoldAway } from "./FoldAway";
 export type { GithubStarLinkProps } from "./GithubStarLink";
 export { GithubStarLink } from "./GithubStarLink";
 export type { VettaKbdKey, VettaKbdPlatform } from "./kbd-keys";

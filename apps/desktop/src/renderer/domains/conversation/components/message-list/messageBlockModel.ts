@@ -26,7 +26,7 @@ export interface AssistantFoldData {
 
 /**
  * 正在追加的 thinking：只有消息末尾那个 thinking block 还会收到 delta。
- * 它在原位改用实时滚动卡片渲染，其余 thinking 仍是折叠条。
+ * 它显示为进行中的一行，其余 thinking 是已完成的一行。
  */
 export function selectLiveThinkingId(blocks: readonly ContentBlock[], isStreaming: boolean): string | null {
 	if (!isStreaming) return null;

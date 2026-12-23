@@ -2,7 +2,7 @@
 
 import { createConversationAgentMessage } from "@shared/conversation";
 import type { ChatConversationItem } from "@shared/store/chat-atoms";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { atom } from "jotai";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -111,5 +111,45 @@ describe("AgentMessage parts", () => {
 		expect(screen.queryByText("messageList.assistantMessage.predicting")).toBeNull();
 		rerender(<Row predicting>{template}</Row>);
 		expect(screen.getByText("messageList.assistantMessage.predicting")).toBeTruthy();
+	});
+
+	it("folds the process from the start, until the reader unfolds it, and keeps that choice when the reply ends", () => {
+		const blocks = [
+			{ type: "text" as const, id: "t1", text: "earlier narration" },
+			{ type: "tool_call" as const, toolCallId: "c1", toolName: "read", args: {}, status: "success" as const },
+			{ type: "text" as const, id: "t2", text: "latest words" },
+		];
+		const view = (phase: "streaming" | "completed" | "aborted", shown = blocks) => {
+			const message = createConversationAgentMessage({ id: "a-fold", phase, text: "", blocks: shown });
+			return (
+				<Row streaming={phase === "streaming"} message={message}>
+					<AgentMessage.Root>
+						<AgentMessage.Fold />
+						<AgentMessage.Content />
+					</AgentMessage.Root>
+				</Row>
+			);
+		};
+		const bar = () => screen.getByRole("button", { name: /assistantFoldTip/ });
+
+		const { rerender, container } = render(view("streaming"));
+		// 流式文字逐步放出、分段淡入，此刻可能还没显示全。
+		expect(container.textContent).toContain("latest");
+		expect(screen.queryByText("earlier narration")).toBeNull();
+		expect(bar().getAttribute("aria-expanded")).toBe("false");
+
+		fireEvent.click(bar());
+		expect(screen.getByText("earlier narration")).toBeTruthy();
+
+		rerender(view("completed"));
+		expect(screen.getByText("earlier narration")).toBeTruthy();
+		fireEvent.click(bar());
+		expect(screen.queryByText("earlier narration")).toBeNull();
+		expect(container.textContent).toContain("latest words");
+
+		// 停在工具调用上、没有最终答案：同样收起，也不谎称「已完成」。
+		rerender(view("aborted", [...blocks, { ...blocks[1], toolCallId: "c2" } as (typeof blocks)[number]]));
+		expect(screen.queryByText("earlier narration")).toBeNull();
+		expect(bar().textContent).toContain("stopped");
 	});
 });

@@ -6,6 +6,7 @@ import { ThemeSurface } from "@vetta-org/theme-ui/appearance/ThemeSurface";
 import { AssistantMessage as AssistantMessagePrimitive } from "@vetta-org/theme-ui/chat/AssistantMessageView";
 import { Message } from "@vetta-org/theme-ui/chat/MessageView";
 import { MessageLayout } from "@vetta-org/theme-ui/chat/MessageLayoutView";
+import { FoldAway } from "@vetta-org/theme-ui/shared/FoldAway";
 import { useAtomValue } from "jotai";
 import { createContext, type ReactNode, useContext, useId, useMemo } from "react";
 import { useTranslation } from "react-i18next";
@@ -67,7 +68,7 @@ interface AgentMessageState {
 
 type AgentMessageLabels = ReturnType<typeof useAgentMessageLabels>;
 
-function useAgentMessageLabels() {
+function useAgentMessageLabels(stopped: boolean) {
 	const { t } = useTranslation("chat");
 	return useMemo(() => {
 		const phrases = t("messageList.streamingPhrases", { returnObjects: true });
@@ -86,23 +87,27 @@ function useAgentMessageLabels() {
 				}),
 			// 被折走的过程里一个阶段都没有（例如只有零散的单次调用）时，不说数量。
 			expandFold: (count: number) =>
-				count === 0
+				stopped
+					? t("messageList.assistantFoldTip.stopped")
+					: count === 0
 					? t("messageList.assistantFoldTip.work.expandZero")
 					: t("messageList.assistantFoldTip.work.expand", { count }),
 			collapseFold: (count: number) =>
-				count === 0
+				stopped
+					? t("messageList.assistantFoldTip.stopped")
+					: count === 0
 					? t("messageList.assistantFoldTip.work.collapseZero")
 					: t("messageList.assistantFoldTip.work.collapse", { count }),
 			doneFold: t("messageList.assistantFoldTip.done", { defaultValue: "完成" }),
 			streamingPhrases: Array.isArray(phrases) ? (phrases as string[]) : [],
 		};
-	}, [t]);
+	}, [t, stopped]);
 }
 
 function useAgentMessageInputState(input: AgentMessageInput): AgentMessageState {
 	const { message, exportMode = false } = input;
 	// 展开态外置：Virtuoso 会卸载滚出视窗的高条目，组件内 state 会被清掉。
-	// 已完成的消息中间步骤默认合上，用户可点击“已完成”随时展开查看。
+	// 中间过程从一开始就默认合上，进行中与完成后共用这一个开关，用户点折叠条展开。
 	const [expanded, toggleExpanded] = useExpansion(`fold:${message.id}`, false);
 	const generatedId = useId();
 	const exportFoldPanelId = exportMode ? `export-assistant-fold-${generatedId}` : undefined;
@@ -114,7 +119,8 @@ function useAgentMessageInputState(input: AgentMessageInput): AgentMessageState 
 		message,
 		predicting: input.predicting ?? false,
 	});
-	const labels = useAgentMessageLabels();
+	const labels = useAgentMessageLabels(message.phase === "aborted" || message.phase === "failed");
+	const foldedCount = model.foldedSegmentKeys?.size ?? 0;
 	const hasBlocks = message.blocks.length > 0;
 	const isAwaitingFirstActivity = model.isCurrentlyStreaming && !hasBlocks && (message.text?.length ?? 0) === 0;
 	const awaitingLabel =
@@ -122,14 +128,14 @@ function useAgentMessageInputState(input: AgentMessageInput): AgentMessageState 
 	const fold: FoldState | null = model.isCurrentlyStreaming
 		? {
 				kind: "streaming",
-				count: message.blocks.length,
+				count: foldedCount,
 				startedAt:
 					(isAwaitingFirstActivity ? message.modelRequestStartedAt : undefined) ??
 					message.startedAt ??
 					message.timestamp,
 				waitingForFirstActivity: isAwaitingFirstActivity,
 			}
-		: model.foldData
+		: model.foldData || foldedCount > 0
 			? { kind: "complete", count: model.workFoldCount, exportPanelId: exportFoldPanelId }
 			: null;
 	const usages = input.replySegment?.replyUsages ?? message.usages ?? [];
@@ -269,10 +275,10 @@ function AgentMessageFold() {
 			<AssistantMessagePrimitive.Fold
 				state="streaming"
 				count={fold.count}
-				expanded
+				expanded={expanded}
 				startedAt={fold.startedAt}
 				waitingForFirstActivity={fold.waitingForFirstActivity}
-				onToggle={() => undefined}
+				onToggle={toggleExpanded}
 				labels={labels}
 			/>
 		);
@@ -306,6 +312,7 @@ function AgentMessageContent() {
 		isCurrentlyStreaming,
 		liveThinkingId,
 		foldData,
+		foldedSegmentKeys,
 	} = model;
 	if (message.blocks.length === 0) {
 		if (isAwaitingFirstActivity) return null;
@@ -322,6 +329,7 @@ function AgentMessageContent() {
 
 	const hasFoldedProcess =
 		!exportMode && !isCurrentlyStreaming && Boolean(foldData) && (processSegments?.length ?? 0) > 0;
+	const inlineSegments = hasFoldedProcess ? (answerSegments ?? segments) : segments;
 
 	return (
 		// 消息流据此让新行从状态标签上方逐渐露出（message-feed/tail-stage）。
@@ -337,48 +345,38 @@ function AgentMessageContent() {
 					))}
 				</div>
 			)}
-			{hasFoldedProcess ? (
-				<>
-					{expanded && (
-						<AssistantMessagePrimitive.ProcessContainer completedLabel={labels.doneFold}>
-							{processSegments?.map((segment) => (
-								<WorkSegmentRenderer
-									key={workSegmentKey(segment)}
-									segment={segment}
-									isStreamingTail={false}
-									isLiveActivity={false}
-									liveThinkingId={null}
-									animateIn={false}
-									exportMode={exportMode}
-								/>
-							))}
-						</AssistantMessagePrimitive.ProcessContainer>
-					)}
-					{(answerSegments ?? segments).map((segment, index) => (
+			{hasFoldedProcess && expanded ? (
+				<AssistantMessagePrimitive.ProcessContainer completedLabel={labels.doneFold}>
+					{processSegments?.map((segment) => (
 						<WorkSegmentRenderer
 							key={workSegmentKey(segment)}
 							segment={segment}
-							isStreamingTail={index === streamingTailIndex}
-							isLiveActivity={isCurrentlyStreaming && index === (answerSegments ?? segments).length - 1}
-							liveThinkingId={liveThinkingId}
-							animateIn={isCurrentlyStreaming && index === (answerSegments ?? segments).length - 1}
+							isStreamingTail={false}
+							isLiveActivity={false}
+							liveThinkingId={null}
+							animateIn={false}
 							exportMode={exportMode}
 						/>
 					))}
-				</>
-			) : (
-				segments.map((segment, index) => (
-					<WorkSegmentRenderer
-						key={workSegmentKey(segment)}
-						segment={segment}
-						isStreamingTail={index === streamingTailIndex}
-						isLiveActivity={isCurrentlyStreaming && index === segments.length - 1}
-						liveThinkingId={liveThinkingId}
-						animateIn={isCurrentlyStreaming && index === segments.length - 1}
-						exportMode={exportMode}
-					/>
-				))
-			)}
+				</AssistantMessagePrimitive.ProcessContainer>
+			) : null}
+			{/* 进行中与完成后渲染在同一个位置：回复结束时答案不重挂。 */}
+			{inlineSegments.map((segment, index) => {
+				const key = workSegmentKey(segment);
+				const isLast = isCurrentlyStreaming && index === inlineSegments.length - 1;
+				return (
+					<FoldAway key={key} folded={!expanded && (foldedSegmentKeys?.has(key) ?? false)}>
+						<WorkSegmentRenderer
+							segment={segment}
+							isStreamingTail={index === streamingTailIndex}
+							isLiveActivity={isLast}
+							liveThinkingId={liveThinkingId}
+							animateIn={isLast}
+							exportMode={exportMode}
+						/>
+					</FoldAway>
+				);
+			})}
 		</div>
 	);
 }

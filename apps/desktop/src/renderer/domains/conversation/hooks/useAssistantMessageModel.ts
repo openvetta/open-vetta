@@ -10,6 +10,7 @@ import {
 	selectLiveThinkingId,
 	standaloneToolCallIdsOf,
 } from "../components/message-list/messageBlockModel";
+import { selectFoldedSegmentKeys } from "../components/message-list/processFoldModel";
 import { groupBlocksForWork } from "../components/message-list/progressGroupModel";
 import type { AssistantMessageModel } from "../components/message-list/types";
 import { pinApprovedPlanBlocks } from "../services/plan-review";
@@ -54,6 +55,15 @@ export function useAssistantMessageModel({
 		() => groupBlocksForWork(visibleBlocks, customToolNames, isCurrentlyStreaming, standaloneToolCallIds),
 		[visibleBlocks, customToolNames, isCurrentlyStreaming, standaloneToolCallIds],
 	);
+	const foldedSegmentKeys = useMemo(() => {
+		if (exportMode || (foldData && !isCurrentlyStreaming)) return undefined;
+		return selectFoldedSegmentKeys({
+			segments,
+			foldData,
+			pinnedToolCallIds: standaloneToolCallIds,
+			customToolNames,
+		});
+	}, [exportMode, foldData, isCurrentlyStreaming, segments, standaloneToolCallIds, customToolNames]);
 	// 折叠条按「阶段数」计数，而不是原始 block 数——用户看到的单位就是阶段。
 	const processSegments = useMemo(() => {
 		if (exportMode || isCurrentlyStreaming || !foldData) return [];
@@ -117,6 +127,7 @@ export function useAssistantMessageModel({
 		conclusionText,
 		exportProcessSegments,
 		foldData,
+		foldedSegmentKeys,
 		isCurrentlyStreaming,
 		isPredicting: isTailMessage && !isCurrentlyStreaming && predicting,
 		liveThinkingId,

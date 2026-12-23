@@ -775,6 +775,7 @@
 			"expandLabel": "Expand",
 			"streaming": "Processing · {{duration}}",
 			"waiting": "Waiting · {{duration}}",
+			"stopped": "Stopped",
 			"done": "Done",
 			"work": {
 				"collapse": "Completed",

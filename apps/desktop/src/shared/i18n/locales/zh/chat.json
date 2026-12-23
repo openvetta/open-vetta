@@ -774,6 +774,7 @@
 			"expandLabel": "展开",
 			"streaming": "正在处理 · {{duration}}",
 			"waiting": "已等待 · {{duration}}",
+			"stopped": "已停止",
 			"done": "完成",
 			"work": {
 				"collapse": "已完成",
