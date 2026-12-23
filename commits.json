@@ -3,6 +3,46 @@
   "byNo": {
     "1": [
       {
+        "hash": "36f12afaafdf5f749a3507f34064b7a2ae9c1ce1",
+        "date": "2026-12-23",
+        "subject": "chore(release): 合并 dev 发布 v0.6.66"
+      },
+      {
+        "hash": "ff75ff432ca86811bdfc9586dc2689b0472fc85b",
+        "date": "2026-12-23",
+        "subject": "docs(release): 定稿 v0.6.66 的双语发布说明"
+      },
+      {
+        "hash": "83edf4c78778314d6301b6b85441cd9dc03c443a",
+        "date": "2026-12-23",
+        "subject": "Merge remote-tracking branch 'origin/dev' into fix/desktop-electron37-resize-crash"
+      },
+      {
+        "hash": "960b315c8fe20aa1cf510fb0372b92d7d3dfd0fc",
+        "date": "2026-12-23",
+        "subject": "perf(desktop): 优化窗口拖拽缩放期间的渲染降载与跟手度"
+      },
+      {
+        "hash": "738f867e96b480cd9fd1c3ec5d8383071d457629",
+        "date": "2026-12-23",
+        "subject": "fix(desktop): 主窗口渲染进程意外崩溃后自动重载恢复"
+      },
+      {
+        "hash": "5cac4238f7293e25d53d6decd687b7370ba7aa52",
+        "date": "2026-12-23",
+        "subject": "chore(desktop): 升级 Electron 至 37.10.3 并适配事件签名"
+      },
+      {
+        "hash": "b3e49f95cf392885cdf9ef39ca12acd8d503b2a5",
+        "date": "2026-12-23",
+        "subject": "chore(release): 桌面端版本推进到 0.6.66"
+      },
+      {
+        "hash": "baef1fbbfac0e506e7c18d466cb26545906b7062",
+        "date": "2026-12-23",
+        "subject": "docs(release): v0.6.65 标记为已发布"
+      },
+      {
         "hash": "f0fa2fc91ecfacee435d1ae21f1cfeced6344c09",
         "date": "2026-12-23",
         "subject": "chore(release): 合并 dev 发布 v0.6.65"
@@ -461,46 +501,6 @@
         "hash": "c6deb60388a2b797722a47be78c7f274b8916da6",
         "date": "2026-12-22",
         "subject": "feat(new-session): 右键装饰件可快速切换"
-      },
-      {
-        "hash": "ea33a7eb8072d0f94bd9dabe936698cafa7d01a9",
-        "date": "2026-12-22",
-        "subject": "docs(readme): 首屏界面图换成新版截图"
-      },
-      {
-        "hash": "8de1a6f6640c08657622e175f144290be9c53b6b",
-        "date": "2026-12-22",
-        "subject": "docs(readme): 新增蜂巢协作介绍"
-      },
-      {
-        "hash": "9d3a05a9b91335585ddac8096f6e7cd826985184",
-        "date": "2026-12-22",
-        "subject": "refactor(settings): 装饰件选项与预览图抽成共用"
-      },
-      {
-        "hash": "99a04052863c6c06ec1594831a13dbae433861da",
-        "date": "2026-12-22",
-        "subject": "style(new-session): 调淡输入框冰霜"
-      },
-      {
-        "hash": "26a1113679bbeeeb4315d9da284aa90879c7c828",
-        "date": "2026-12-22",
-        "subject": "style(new-session): 冬季积雪压薄，改成磨砂颗粒质感"
-      },
-      {
-        "hash": "5c4eb34fdd423687055cd28745ba8c0068c8f4d4",
-        "date": "2026-12-22",
-        "subject": "fix(new-session): 命令面板展开时输入框不再显示冰霜"
-      },
-      {
-        "hash": "f01a6f41f9b605f1633820443ba34d91683a0a1e",
-        "date": "2026-12-22",
-        "subject": "feat(new-session): 新增冬季 Vivi 装饰件，输入框积雪结霜"
-      },
-      {
-        "hash": "e27c44c395862d204ae7c0648df2766d7d0ffd54",
-        "date": "2026-12-22",
-        "subject": "style(swarm): 蜂群卡片任务行右侧的工蜂名字改用常规文字色"
       }
     ],
     "2": [
