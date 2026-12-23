@@ -29,13 +29,31 @@ afterEach(() => {
 describe("createTailStage", () => {
 	it("lifts everything after the growing reply by exactly the part it hides", () => {
 		const scroller = feed(REPLY);
-		createTailStage().apply(scroller, 22.5);
-		expect(style("content").clipPath).toContain("22.5px");
-		expect(style("label").transform).toBe("translateY(-22.5px)");
-		expect(style("footer").transform).toBe("translateY(-22.5px)");
+		createTailStage().apply(scroller, 22);
+		expect(style("content").clipPath).toContain("22px");
+		expect(style("label").transform).toBe("translateY(-22px)");
+		expect(style("footer").transform).toBe("translateY(-22px)");
 		expect(style("header").transform).toBe("");
 		expect(style("old").clipPath).toBe("");
 		expect(style("old-actions").transform).toBe("");
+	});
+
+	it("keeps the label on the same pixel while line heights add fractions", () => {
+		const scroller = feed(REPLY);
+		const label = document.getElementById("label") as HTMLElement;
+		const shift = () => Number(/translateY\((.*)px\)/.exec(label.style.transform)?.[1] ?? 0);
+		let layoutTop = 0;
+		label.getBoundingClientRect = () => ({ top: layoutTop + shift() }) as DOMRect;
+		const stage = createTailStage();
+		const painted: number[] = [];
+		// 标签应停在 500.5（正好在取整边界上），排版位置随每行 22.4px 变化，并带浏览器量出的微小误差。
+		for (const [index, noise] of [0, 0.02, -0.02, 0.01, -0.01].entries()) {
+			layoutTop = 500.5 + index * 22.4 + noise;
+			stage.apply(scroller, layoutTop - 500.5 + (index === 0 ? 0.01 : -noise));
+			expect(shift()).toBe(Math.round(shift()));
+			painted.push(Math.round(layoutTop) + shift());
+		}
+		expect(new Set(painted).size).toBe(1);
 	});
 
 	it("never lifts further than the reply is tall", () => {

@@ -4,6 +4,7 @@ All notable changes to `@vetta-org/theme-ui` are documented in this file.
 
 ## [Unreleased]
 
+- `ThinkingBlockContent` 展开后最高 240px，超出的部分在框内滚动；导出页面仍显示全文。
 - 工具组标题行更安静：去掉悬停底色与左侧留白，与正文左对齐，指到时文字变亮；`ThinkingBlockRoot` 新增 `plain`，让单独的思考行用同一样式。
 - 折叠、新行撑开由 320ms 缩短到 200ms；几个字的回复与最后一批文字用最短的淡入（180ms）。
 - `StreamingIndicator` 文字加大到 13px，左侧新增小头像 `BotStatusAvatar`；可选的 `activity`（`waiting`、`thinking`、`tool`、`writing`）决定它的眼神与小动作。

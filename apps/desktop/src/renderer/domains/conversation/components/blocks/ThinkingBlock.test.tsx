@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("react-i18next", () => ({
 	useTranslation: () => ({
@@ -14,6 +14,8 @@ vi.mock("react-i18next", () => ({
 }));
 
 import { ThinkingBlockView } from "./ThinkingBlock";
+
+afterEach(cleanup);
 
 describe("ThinkingBlockView", () => {
 	it("历史思考是折叠条，正文默认不展开", () => {
@@ -30,5 +32,15 @@ describe("ThinkingBlockView", () => {
 
 		expect(screen.getByRole("button").textContent).toBe("正在思考");
 		expect(screen.queryByText(/第二行/)).toBeNull();
+	});
+
+	it("展开后限高、自己滚动；导出页面显示全文", () => {
+		const { unmount } = render(<ThinkingBlockView id="t3" text="很长的思考" />);
+		fireEvent.click(screen.getByRole("button"));
+		expect(screen.getByText("很长的思考").className).toContain("max-h-60 overflow-y-auto");
+		unmount();
+
+		render(<ThinkingBlockView id="t4" text="很长的思考" exportMode />);
+		expect(screen.getByText("很长的思考").className).not.toContain("max-h-60");
 	});
 });

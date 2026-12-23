@@ -3,7 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import type { FollowOutput, IndexLocationWithAlign, StateSnapshot, VirtuosoHandle } from "react-virtuoso";
 import { attachScrollbarPresence } from "./scrollbar-presence";
 import { createTailClimb, type TailClimb } from "./tail-climb";
-import { createTailStage, measureExtent, type TailStage } from "./tail-stage";
+import { createTailStage, MESSAGE_FEED_LIST_SELECTOR, measureExtent, type TailStage } from "./tail-stage";
 
 /**
  * classic 动效下跟随底部的滑动时间常数（smooth 见 tail-climb）：剩余距离按 e^(-t/τ) 衰减，一行（约 24px）的增长约 200ms 滑完。
@@ -309,7 +309,8 @@ export function useMessageFeedScrollModel<T>({
 				// 浏览器会把滚动位置取整、夹住：补偿量按实际生效的位置算，两者差半像素标签就会抖。
 				const applied = element.scrollTop;
 				writtenScrollTopRef.current = applied;
-				if (glidingRef.current && !settled) {
+				// 停稳后、下一行到来前也保留不足一像素的补偿，否则标签会在停下和起步时各跳一下。
+				if (glidingRef.current && (!settled || (activeRef.current && applied > 0))) {
 					stageRef.current.apply(element, extent - (applied > 0 ? applied + viewport : shown));
 				} else stageRef.current.clear();
 				if (settled) {
@@ -555,6 +556,16 @@ export function useMessageFeedScrollModel<T>({
 		[],
 	);
 
+	/** 内容高度刚变、还没绘制：立刻按新高度补偿正文之后的部分，否则标签会错位一帧再回来。 */
+	const holdTail = useCallback(() => {
+		const element = scrollerElementRef.current;
+		if (!element || !glidingRef.current || !shouldFollowBottomRef.current || getStreamingMotion() !== "smooth")
+			return;
+		const { climb, extent } = syncClimb(element);
+		const applied = element.scrollTop;
+		stageRef.current.apply(element, extent - (applied > 0 ? applied + element.clientHeight : climb.position()));
+	}, [syncClimb]);
+
 	// 流式期间内容按行增长：直接跳到底会让整屏文字一格一格往上蹦，改为滑过去（超过一屏仍直接贴底，见 tickLerp）。
 	const onTotalListHeightChange = useCallback(
 		(_height: number) => {
@@ -562,22 +573,13 @@ export function useMessageFeedScrollModel<T>({
 			updateScrollToBottomVisibility();
 			// 此刻 scrollHeight 可能还没更新：距离留到下一帧的滑动里再量。
 			if (glidingRef.current && shouldFollowBottomRef.current) {
-				// 这里仍在绘制之前：新的一行先收起来，否则标签会先跳下去一帧再回来。
-				const element = scrollerElementRef.current;
-				if (element && getStreamingMotion() === "smooth") {
-					const { climb, extent } = syncClimb(element);
-					const applied = element.scrollTop;
-					stageRef.current.apply(
-						element,
-						extent - (applied > 0 ? applied + element.clientHeight : climb.position()),
-					);
-				}
+				holdTail();
 				startFollowingBottom();
 				return;
 			}
 			scheduleSnapToBottom();
 		},
-		[isResizing, scheduleSnapToBottom, startFollowingBottom, syncClimb, updateScrollToBottomVisibility],
+		[holdTail, isResizing, scheduleSnapToBottom, startFollowingBottom, updateScrollToBottomVisibility],
 	);
 
 	useEffect(() => {
@@ -590,6 +592,31 @@ export function useMessageFeedScrollModel<T>({
 		});
 		return () => cancelAnimationFrame(animationFrame);
 	}, [layoutResizing, snapToBottom, updateScrollToBottomVisibility]);
+
+	// Virtuoso 晚一帧才通报高度变化（它在 ResizeObserver 里又排了一次 rAF），所以自己盯着列表：
+	// 表格、代码块重排让正文变高或变矮时，在同一帧绘制前就补上。列表元素会随数据重建，每次渲染后核对。
+	const listObserverRef = useRef<{ readonly list: Element; readonly observer: ResizeObserver } | null>(null);
+	useLayoutEffect(() => {
+		const list = scrollerElement?.querySelector(MESSAGE_FEED_LIST_SELECTOR) ?? null;
+		if (listObserverRef.current?.list === list) return;
+		listObserverRef.current?.observer.disconnect();
+		listObserverRef.current = null;
+		if (!list) return;
+		const observer = new ResizeObserver(() => {
+			if (isResizing() || !glidingRef.current || !shouldFollowBottomRef.current) return;
+			holdTail();
+			startFollowingBottom();
+		});
+		observer.observe(list);
+		listObserverRef.current = { list, observer };
+	});
+	useEffect(
+		() => () => {
+			listObserverRef.current?.observer.disconnect();
+			listObserverRef.current = null;
+		},
+		[],
+	);
 
 	useEffect(() => (scrollerElement ? attachScrollbarPresence(scrollerElement) : undefined), [scrollerElement]);
 

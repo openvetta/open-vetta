@@ -291,7 +291,8 @@ function AgentMessageStreamingIndicator() {
 	}
 	const phrases = isAwaitingFirstActivity && input.pendingLabel ? [input.pendingLabel] : labels.streamingPhrases;
 	return (
-		<div className="mt-2 flex items-center">
+		// 独立成层：里面的头像与文字不随正文的小数行高重新取整（message-feed/tail-stage 只给它整像素位移）。
+		<div className="mt-2 flex items-center will-change-transform">
 			<AssistantMessagePrimitive.StreamingIndicator
 				phrases={phrases}
 				activity={selectReplyActivity(input.message.blocks, input.message.text)}
