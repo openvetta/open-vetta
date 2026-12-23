@@ -1,6 +1,7 @@
 import { getStreamingMotion } from "@vetta-org/theme-ui/shared/streaming-motion";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { FollowOutput, IndexLocationWithAlign, StateSnapshot, VirtuosoHandle } from "react-virtuoso";
+import { attachScrollbarPresence } from "./scrollbar-presence";
 import { createTailClimb, type TailClimb } from "./tail-climb";
 import { createTailStage, measureExtent, type TailStage } from "./tail-stage";
 
@@ -587,6 +588,8 @@ export function useMessageFeedScrollModel<T>({
 		});
 		return () => cancelAnimationFrame(animationFrame);
 	}, [layoutResizing, snapToBottom, updateScrollToBottomVisibility]);
+
+	useEffect(() => (scrollerElement ? attachScrollbarPresence(scrollerElement) : undefined), [scrollerElement]);
 
 	useEffect(() => {
 		const element = scrollerElement;
