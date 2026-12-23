@@ -905,10 +905,10 @@
         "supportsTextToImage": "支持文生图",
         "title": "自定义图片服务"
       },
-      "description": "Agent 生成或编辑图片时的默认模型；自动选择跟随可用服务，模型选择由 Agent 每次自行挑选可用模型。",
+      "description": "Agent 生成或编辑图片时的默认模型；自动选择跟随可用服务；由 Agent 选择则每次按需求挑选可用模型。",
       "imageToImage": "图生图模型",
       "loading": "正在读取图片生成服务…",
-      "modelChoice": "模型选择",
+      "modelChoice": "由 Agent 选择",
       "noProviders": "当前没有可用的图片生成服务。",
       "textToImage": "文生图模型",
       "unavailable": "不可用"

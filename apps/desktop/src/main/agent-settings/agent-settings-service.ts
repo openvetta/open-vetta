@@ -19,8 +19,8 @@ type ImageRouteMode = "textToImage" | "imageToImage";
 /**
  * 把一侧（文生图/图生图）的部分更新合并进当前图片偏好。
  *
- * 「模型选择」与固定 Provider/Model 是同一选择器的三种互斥状态：显式选固定偏好或模型时
- * 退出模型选择，选模型选择时丢弃固定偏好；其余字段只在本次显式给出时才改。
+ * 「由 Agent 选择」与固定 Provider/Model 是同一选择器的三种互斥状态：显式选固定偏好或模型时
+ * 退出由 Agent 选择，反之丢弃固定偏好；其余字段只在本次显式给出时才改。
  */
 function mergeImageRouteUpdate(
 	target: ImageGenerationConfig,

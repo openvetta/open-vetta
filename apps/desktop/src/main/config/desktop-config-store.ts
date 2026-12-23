@@ -319,7 +319,7 @@ export function normalizeImageGeneration(value: unknown): ImageGenerationConfig 
 		typeof candidate === "string" && candidate.trim().length > 0 ? candidate : undefined;
 	const textToImageProviderId = nonEmptyString(input.textToImageProviderId);
 	const imageToImageProviderId = nonEmptyString(input.imageToImageProviderId);
-	// 「模型选择」与固定 Provider 互斥：固定偏好存在时以固定偏好为准，选了模型选择则丢弃固定偏好。
+	// 「由 Agent 选择」与固定 Provider 互斥：固定偏好存在时以固定偏好为准，选了模型选择则丢弃固定偏好。
 	const textToImageModelChoice =
 		textToImageProviderId === undefined && input.textToImageModelChoice === true ? true : undefined;
 	const imageToImageModelChoice =
