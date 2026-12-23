@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { FollowOutput, IndexLocationWithAlign, StateSnapshot, VirtuosoHandle } from "react-virtuoso";
+import { isWindowResizing, onWindowResizeEnd } from "../../lib/window-resize";
 
 /**
  * 跟随底部的滑动时间常数：剩余距离按 e^(-t/τ) 衰减，一行（约 24px）的增长约 200ms 滑完。
@@ -441,6 +442,7 @@ export function useMessageFeedScrollModel<T>({
 	const isResizing = useCallback(
 		() =>
 			layoutResizingRef.current ||
+			isWindowResizing() ||
 			(typeof document !== "undefined" && document.documentElement.hasAttribute("data-resizing")),
 		[],
 	);
@@ -488,6 +490,15 @@ export function useMessageFeedScrollModel<T>({
 			scheduleSnapToBottom();
 		});
 		resizeObserver.observe(element);
+		let windowResizeEndFrame: number | null = null;
+		const unsubscribeWindowResizeEnd = onWindowResizeEnd(() => {
+			if (windowResizeEndFrame !== null) cancelAnimationFrame(windowResizeEndFrame);
+			windowResizeEndFrame = requestAnimationFrame(() => {
+				windowResizeEndFrame = null;
+				updateScrollToBottomVisibility();
+				snapToBottom();
+			});
+		});
 		return () => {
 			element.removeEventListener("wheel", onWheel);
 			element.removeEventListener("touchstart", onTouchStart);
@@ -498,6 +509,11 @@ export function useMessageFeedScrollModel<T>({
 			element.removeEventListener("scroll", onScroll);
 			element.removeEventListener("scrollend", settleScroll);
 			resizeObserver.disconnect();
+			unsubscribeWindowResizeEnd();
+			if (windowResizeEndFrame !== null) {
+				cancelAnimationFrame(windowResizeEndFrame);
+				windowResizeEndFrame = null;
+			}
 			if (scrollSettleTimerRef.current !== null) {
 				window.clearTimeout(scrollSettleTimerRef.current);
 				scrollSettleTimerRef.current = null;
@@ -520,6 +536,7 @@ export function useMessageFeedScrollModel<T>({
 		scheduleSnapToBottom,
 		scrollerElement,
 		settleScroll,
+		snapToBottom,
 		updateScrollToBottomVisibility,
 	]);
 

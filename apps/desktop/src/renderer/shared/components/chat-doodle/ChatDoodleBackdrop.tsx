@@ -1,5 +1,6 @@
 import { NEW_SESSION_TEXTURE_MASK } from "@vetta-org/theme-ui/chat/NewSessionBackground";
 import { memo, type JSX, type RefObject, useId, useLayoutEffect, useRef, useState } from "react";
+import { isWindowResizing, onWindowResizeEnd } from "../../lib/window-resize";
 
 /**
  * 对话页的「涂鸦墙纸」底衬。是否为对话页铺这一层由外观设置里的「聊天背景」决定
@@ -291,7 +292,7 @@ function useLayerSize(): readonly [RefObject<HTMLDivElement | null>, LayerSize |
 		const observer = new ResizeObserver((entries) => {
 			const box = entries[0]?.contentRect;
 			if (!box) return;
-			if (document.documentElement.hasAttribute("data-resizing")) {
+			if (document.documentElement.hasAttribute("data-resizing") || isWindowResizing()) {
 				// 拖拽拉宽超出已预留画布时立即补齐，避免右侧露白；其余缩小或桶内拖动延迟到松手。
 				setSize((prev) => {
 					if (prev && prev.width >= box.width && prev.height >= box.height) {
@@ -309,9 +310,11 @@ function useLayerSize(): readonly [RefObject<HTMLDivElement | null>, LayerSize |
 		});
 		observer.observe(node);
 		document.addEventListener("pointerup", onPointerUp, { passive: true });
+		const unsubscribeWindowResizeEnd = onWindowResizeEnd(onPointerUp);
 		return () => {
 			observer.disconnect();
 			document.removeEventListener("pointerup", onPointerUp);
+			unsubscribeWindowResizeEnd();
 		};
 	}, []);
 

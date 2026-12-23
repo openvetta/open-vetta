@@ -676,6 +676,31 @@ textarea:disabled,
 	visibility: hidden;
 }
 
+/* 拖拽 OS 窗口外框缩放期间（window-resize.ts 在 <html> 上挂 data-window-resizing），
+   窗口尺寸每帧连续变化。临时停掉 CSS 过渡、大面积 mask-image 光栅化与嵌套 backdrop-filter，
+   把主线程和 GPU 合成开销压到最低，避免渲染落后于窗口边界并露出底层毛玻璃；停手后立即恢复。 */
+:root[data-window-resizing],
+:root[data-window-resizing] *,
+:root[data-window-resizing] *::before,
+:root[data-window-resizing] *::after {
+	transition: none !important;
+}
+
+:root[data-window-resizing] .message-feed-fade,
+:root[data-window-resizing] [data-chat-column-scrim],
+:root[data-window-resizing] [data-scroll-fade] {
+	mask-image: none !important;
+	-webkit-mask-image: none !important;
+}
+
+:root[data-window-resizing] .backdrop-blur,
+:root[data-window-resizing] [class*="backdrop-blur-"],
+:root[data-window-resizing] .frosted-surface,
+:root[data-window-resizing] [data-slot="frosted-surface"] {
+	backdrop-filter: none !important;
+	-webkit-backdrop-filter: none !important;
+}
+
 /* ⌘T 里浮在列表上的按钮组：没有模糊时半透明底会透出下面的列表文字，改成实色。 */
 :root:not([data-platform="mac"]) [data-slot="button-group"][data-splash-floating] {
 	background-color: var(--popover);

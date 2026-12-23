@@ -8,6 +8,7 @@ import { installInactiveWindowAnimationPause } from "./shared/lib/inactive-windo
 import { installLiveAnimations } from "./shared/lib/live-animations";
 import { applyPlatformAttribute } from "./shared/lib/platform";
 import { installScopedSelectAll } from "./shared/lib/scoped-select-all";
+import { installWindowResizeGuard } from "./shared/lib/window-resize";
 import { applyInitialTheme } from "./shared/theme/apply";
 import { applyInitialUserBubbleAppearance } from "./shared/theme/user-bubble-appearance";
 import { initializeViteHmrDiagnostics } from "./diagnostics/vite-hmr-diagnostics";
@@ -27,6 +28,8 @@ installInactiveWindowAnimationPause();
 installLiveAnimations();
 // ⌘A 只全选点过的那块内容，不像网页那样把整页文字一次选上。
 installScopedSelectAll();
+// 拖拽窗口外框缩放期间挂上 data-window-resizing，暂停整屏蒙版、过渡动画与重排，提升跟手度。
+installWindowResizeGuard();
 
 const rootElement = document.getElementById("root");
 if (!rootElement) {
