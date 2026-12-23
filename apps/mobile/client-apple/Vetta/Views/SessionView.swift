@@ -20,8 +20,8 @@ struct SessionView: View {
 	@State private var displayCache = SessionDisplayCache()
 	/// Turns whose finished work the user opened.
 	@State private var openedTurns: Set<String> = []
-	/// Reads each reply aloud as it is written.
-	@AppStorage(ReadAloud.autoReadKey) private var autoRead = true
+	/// Reads each reply aloud as it is written; off until the user turns it on.
+	@AppStorage(ReadAloud.autoReadKey) private var autoRead = false
 	/// How much of the latest reply has gone to the reader.
 	@State private var speechFeed = SpeechFeed()
 
