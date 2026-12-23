@@ -4,6 +4,9 @@ All notable changes to `@vetta-org/theme-ui` are documented in this file.
 
 ## [Unreleased]
 
+- 流式回复更连贯：新文字按小段错开淡入；写完的段落、列表与表格随即冻结，长回复不再每次整篇重新解析。`splitStableMarkdownBlocks` 新增第二个参数 `{ paragraphs }`，传 `false` 恢复只按闭合代码围栏切分。
+- 运行中的工具组：标题换字、状态图标、新增的行与展开收起都有过渡。
+- 新增 `./shared/streaming-motion`：`setStreamingMotionOverride` 可固定为新效果 `smooth` 或旧效果 `classic`，默认自动选择，持续掉帧时退回 `classic`。
 - `ToasterView` 的 `message` 保留换行，提示可以分行写「没做成什么」和「原因」。
 
 ## [0.6.0] — 2026-12-22

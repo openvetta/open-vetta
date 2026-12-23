@@ -8,10 +8,13 @@
  * - 平滑曲线：70 帧/s。
  * 所以用 Web Animations API 给每个元素建 steps(16) 的 opacity/transform 动画，再把 startTime 锁到
  * 文档时间线原点：所有指示器同拍，整页每秒最多因此多出 10 帧，主线程零开销。
+ * 例外是工具行的呼吸文字：旁边的转圈图标本来就逐帧重绘，平滑动效下跟着用平滑曲线，不会多出帧。
  *
  * 元素只需带登记表里的类名（theme-ui 组件保持纯声明），由本模块用 MutationObserver 挂上动画、
  * 卸载时取消。失焦暂停沿用 inactive-window-animations：脚本动画它会直接 pause()/play()。
  */
+
+import { getStreamingMotion } from "@vetta-org/theme-ui/shared/streaming-motion";
 
 const PERIOD_MS = 1600;
 const STEPS = 16;
@@ -20,6 +23,8 @@ interface LiveAnimationSpec {
 	readonly keyframes: Keyframe[];
 	/** 相位偏移（周期的比例），第二圈波纹错开半周用。 */
 	readonly offset?: number;
+	/** 平滑动效下逐帧插值；只给旁边本来就有转圈图标在逐帧重绘的元素用，不会多出帧。 */
+	readonly smooth?: boolean;
 }
 
 /** 类名 → 动画。相位 0 是「亮」的静止态：减少动态偏好时元素停在首帧就是正常外观。 */
@@ -27,7 +32,7 @@ const REGISTRY: ReadonlyArray<readonly [selector: string, spec: LiveAnimationSpe
 	// 折叠头「处理中」文字：1 ↔ 0.58 呼吸。
 	[".processing-shimmer", { keyframes: [{ opacity: 1 }, { opacity: 0.58 }, { opacity: 1 }] }],
 	// 运行中的工具名：1 ↔ 0.55 呼吸。
-	[".tool-call-shimmer-text", { keyframes: [{ opacity: 1 }, { opacity: 0.55 }, { opacity: 1 }] }],
+	[".tool-call-shimmer-text", { keyframes: [{ opacity: 1 }, { opacity: 0.55 }, { opacity: 1 }], smooth: true }],
 	// 运行中的小圆点：1 ↔ 0.4 呼吸。
 	[".vetta-live-dot", { keyframes: [{ opacity: 1 }, { opacity: 0.4 }, { opacity: 1 }] }],
 	// 等待输入与角标呼吸：1 ↔ 0.45。
@@ -112,7 +117,7 @@ export function installLiveAnimations(root: ParentNode = document): () => void {
 		if (!spec) return;
 		const animation = element.animate(spec.keyframes, {
 			duration: PERIOD_MS,
-			easing: `steps(${STEPS}, end)`,
+			easing: spec.smooth && getStreamingMotion() === "smooth" ? "linear" : `steps(${STEPS}, end)`,
 			iterations: Number.POSITIVE_INFINITY,
 		});
 		// 锁到文档时间线原点：不管元素何时挂载，所有指示器都在同一步上换帧。

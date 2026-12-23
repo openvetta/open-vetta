@@ -8,11 +8,16 @@ import {
 	type ReactNode,
 	useCallback,
 	useContext,
+	useEffect,
 	useId,
 	useMemo,
+	useRef,
 	useState,
 } from "react";
 import { CollapsePanel } from "../shared/CollapsePanel";
+import { RollingText } from "../shared/RollingText";
+import { getStreamingMotion } from "../shared/streaming-motion";
+import { useStatusTransition } from "../shared/useStatusTransition";
 
 const ROW_BUTTON =
 	"inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-lg px-1.5 py-1 text-left transition-colors";
@@ -117,8 +122,10 @@ export const ProgressGroupTrigger = forwardRef<HTMLButtonElement, ProgressGroupT
 
 export function ProgressGroupStatus(): JSX.Element {
 	const { done } = useProgressGroupContext("ProgressGroup.Status");
+	const ref = useStatusTransition(!done);
 	return (
 		<span
+			ref={ref}
 			className={
 				done
 					? "icon-[solar--check-circle-linear] h-3.5 w-3.5 shrink-0 text-emerald-400"
@@ -133,7 +140,7 @@ interface ProgressGroupTextPrimitiveProps extends ComponentPropsWithoutRef<"span
 }
 
 export const ProgressGroupTitle = forwardRef<HTMLSpanElement, ProgressGroupTextPrimitiveProps>(
-	function ProgressGroupTitle({ asChild = false, className, ...props }, forwardedRef) {
+	function ProgressGroupTitle({ asChild = false, children, className, ...props }, forwardedRef) {
 		const { done } = useProgressGroupContext("ProgressGroup.Title");
 		const Comp = asChild ? Slot.Root : "span";
 		return (
@@ -141,7 +148,9 @@ export const ProgressGroupTitle = forwardRef<HTMLSpanElement, ProgressGroupTextP
 				ref={forwardedRef}
 				className={`min-w-0 truncate text-[13px] ${done ? "text-muted-foreground" : "tool-call-shimmer-text"}${className ? ` ${className}` : ""}`}
 				{...props}
-			/>
+			>
+				{!asChild && typeof children === "string" ? <RollingText text={children} /> : children}
+			</Comp>
 		);
 	},
 );
@@ -156,6 +165,17 @@ export function ProgressGroupChevron(): JSX.Element | null {
 	);
 }
 
+/** 面板打开并挂好之后才出现的行要播入场；随面板一起挂载的行由面板自己展开，不重复播。 */
+const RowEntranceContext = createContext<{ readonly current: boolean } | null>(null);
+
+function RowEntranceScope({ children }: { readonly children: ReactNode }): JSX.Element {
+	const readyRef = useRef(false);
+	useEffect(() => {
+		readyRef.current = true;
+	}, []);
+	return <RowEntranceContext.Provider value={readyRef}>{children}</RowEntranceContext.Provider>;
+}
+
 export function ProgressGroupContent({ children }: { readonly children: ReactNode }): JSX.Element {
 	const { expanded, exportMode, hasRows, open, panelId } =
 		useProgressGroupContext("ProgressGroup.Content");
@@ -166,7 +186,9 @@ export function ProgressGroupContent({ children }: { readonly children: ReactNod
 			exportPanel={exportMode}
 			hidden={exportMode && !expanded}
 		>
-			<div className="ml-4 flex flex-col gap-0.5 border-border/50 border-l pb-1 pl-3">{children}</div>
+			<RowEntranceScope>
+				<div className="ml-4 flex flex-col gap-0.5 border-border/50 border-l pb-1 pl-3">{children}</div>
+			</RowEntranceScope>
 		</CollapsePanel>
 	);
 }
@@ -214,10 +236,12 @@ export const ProgressGroupRowFrame = forwardRef<
 	ProgressGroupRowPrimitiveProps
 >(function ProgressGroupRowFrame({ asChild = false, className, ...props }, forwardedRef) {
 	const Comp = asChild ? Slot.Root : "div";
+	const entrance = useContext(RowEntranceContext);
+	const [enters] = useState(() => entrance?.current === true && getStreamingMotion() === "smooth");
 	return (
 		<Comp
 			ref={forwardedRef}
-			className={`flex min-w-0 w-full flex-col gap-0.5${className ? ` ${className}` : ""}`}
+			className={`flex min-w-0 w-full flex-col gap-0.5${enters ? " streaming-enter" : ""}${className ? ` ${className}` : ""}`}
 			{...props}
 		/>
 	);
@@ -257,8 +281,10 @@ export function ProgressGroupRowStatus({
 }: {
 	readonly status: "pending" | "success" | "error" | "cancelled";
 }): JSX.Element {
+	const ref = useStatusTransition(status === "pending");
 	return (
 		<span
+			ref={ref}
 			className={
 				status === "pending"
 					? "icon-[solar--refresh-linear] h-3.5 w-3.5 shrink-0 animate-spin text-muted-foreground/50"
