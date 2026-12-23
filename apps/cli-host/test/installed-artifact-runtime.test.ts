@@ -1199,6 +1199,9 @@ function startInstalledCli(
 			"--mode",
 			"rpc",
 			...(options.hostProfile === "im-claw" ? ["--enable-host-bridge", "--scenario", "im-claw"] : []),
+			// CLI 默认是沙盒模式，沙盒能否创建取决于机器；这里验证的是制品本身，与源码版夹具一致显式用完全访问。
+			"--execution-mode",
+			"full-access",
 			"--session-dir",
 			currentFixture.conversationDir,
 			"--provider",
