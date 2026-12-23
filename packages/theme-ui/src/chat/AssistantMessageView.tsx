@@ -2,74 +2,25 @@ import type { JSX, ReactNode } from "react";
 import { useEffect, useState } from "react";
 
 export interface AssistantMessageFoldLabels {
-	streamingFold: (elapsed: number) => string;
-	waitingFold: (elapsed: number) => string;
 	expandFold: (count: number) => string;
 	collapseFold: (count: number) => string;
 	doneFold?: string;
 }
 
-function useElapsedSeconds(startedAt: number | undefined, active: boolean): number {
-	const [now, setNow] = useState(() => Date.now());
-	useEffect(() => {
-		if (!active) return;
-		const timer = window.setInterval(() => setNow(Date.now()), 1000);
-		return () => window.clearInterval(timer);
-	}, [active]);
-	if (!startedAt) return 0;
-	return Math.max(0, Math.floor((now - startedAt) / 1000));
-}
-
+/** Toggle for the process steps of a finished reply. */
 export function AssistantMessageFold({
-	state,
 	count,
 	expanded,
-	startedAt,
-	waitingForFirstActivity = false,
 	onToggle,
 	exportPanelId,
 	labels,
 }: {
-	state: "streaming" | "complete";
-	/** Steps the bar folds. While streaming, 0 means there is nothing to unfold yet and it is not a button. */
 	count: number;
 	expanded: boolean;
-	startedAt?: number;
-	waitingForFirstActivity?: boolean;
 	onToggle: () => void;
 	exportPanelId?: string;
 	labels: AssistantMessageFoldLabels;
 }): JSX.Element {
-	const elapsedSeconds = useElapsedSeconds(startedAt, state === "streaming");
-	if (state === "streaming") {
-		const label = (
-			<span className="processing-shimmer text-[12px] font-medium">
-				{waitingForFirstActivity ? labels.waitingFold(elapsedSeconds) : labels.streamingFold(elapsedSeconds)}
-			</span>
-		);
-		return (
-			<div className={waitingForFirstActivity ? "mb-1" : "mb-3"}>
-				<div className={waitingForFirstActivity ? "flex items-center" : "mb-2 flex items-center"}>
-					{count > 0 ? (
-						<button
-							type="button"
-							onClick={onToggle}
-							aria-expanded={expanded}
-							className="inline-flex w-fit items-center gap-1 transition-opacity hover:opacity-80"
-						>
-							{label}
-							<span
-								className={`icon-[solar--alt-arrow-right-linear] h-3.5 w-3.5 shrink-0 text-muted-foreground/40 transition-transform duration-200 ${expanded ? "rotate-90" : ""}`}
-							/>
-						</button>
-					) : (
-						label
-					)}
-				</div>
-				{!waitingForFirstActivity && <div className="h-px w-full rounded-full bg-border/80" />}
-			</div>
-		);
-	}
 	return (
 		<div className={expanded ? "mb-0" : "mb-3"}>
 			<button

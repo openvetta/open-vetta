@@ -7,8 +7,9 @@ import { AssistantMessage as AssistantMessagePrimitive } from "@vetta-org/theme-
 import { Message } from "@vetta-org/theme-ui/chat/MessageView";
 import { MessageLayout } from "@vetta-org/theme-ui/chat/MessageLayoutView";
 import { FoldAway } from "@vetta-org/theme-ui/shared/FoldAway";
+import { getStreamingMotion } from "@vetta-org/theme-ui/shared/streaming-motion";
 import { useAtomValue } from "jotai";
-import { createContext, type ReactNode, useContext, useId, useMemo } from "react";
+import { createContext, type ReactNode, useContext, useId, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { MessageCardsHost } from "../components/MessageCardsHost";
 import { CopyButton, formatTime, RelativeTimeLabel } from "../components/message-list/MessageActions";
@@ -41,14 +42,10 @@ export interface AgentMessageInput {
 	readonly replySegment?: ReplySegment;
 }
 
-type FoldState =
-	| {
-			readonly kind: "streaming";
-			readonly count: number;
-			readonly startedAt: number | undefined;
-			readonly waitingForFirstActivity: boolean;
-	  }
-	| { readonly kind: "complete"; readonly count: number; readonly exportPanelId: string | undefined };
+interface FoldState {
+	readonly count: number;
+	readonly exportPanelId: string | undefined;
+}
 
 interface AgentMessageState {
 	readonly input: AgentMessageInput;
@@ -58,7 +55,6 @@ interface AgentMessageState {
 	readonly exportFoldPanelId: string | undefined;
 	readonly labels: AgentMessageLabels;
 	readonly isAwaitingFirstActivity: boolean;
-	readonly awaitingLabel: string;
 	readonly fold: FoldState | null;
 	/** Usage shown with the reply: the whole reply's on its last message. */
 	readonly usages: readonly Usage[];
@@ -74,17 +70,7 @@ function useAgentMessageLabels(stopped: boolean) {
 		const phrases = t("messageList.streamingPhrases", { returnObjects: true });
 		return {
 			processing: t("messageList.assistantMessage.processing"),
-			waiting: t("messageList.assistantMessage.waiting"),
-			preparing: t("messageList.assistantMessage.preparing"),
 			predicting: t("messageList.assistantMessage.predicting"),
-			streamingFold: (elapsed: number) =>
-				t("messageList.assistantFoldTip.streaming", {
-					duration: formatTurnDuration(elapsed, t),
-				}),
-			waitingFold: (elapsed: number) =>
-				t("messageList.assistantFoldTip.waiting", {
-					duration: formatTurnDuration(elapsed, t),
-				}),
 			// 被折走的过程里一个阶段都没有（例如只有零散的单次调用）时，不说数量。
 			expandFold: (count: number) =>
 				stopped
@@ -107,7 +93,7 @@ function useAgentMessageLabels(stopped: boolean) {
 function useAgentMessageInputState(input: AgentMessageInput): AgentMessageState {
 	const { message, exportMode = false } = input;
 	// 展开态外置：Virtuoso 会卸载滚出视窗的高条目，组件内 state 会被清掉。
-	// 中间过程从一开始就默认合上，进行中与完成后共用这一个开关，用户点折叠条展开。
+	// 中间过程从一开始就默认合上，回复结束后用户点折叠条展开。
 	const [expanded, toggleExpanded] = useExpansion(`fold:${message.id}`, false);
 	const generatedId = useId();
 	const exportFoldPanelId = exportMode ? `export-assistant-fold-${generatedId}` : undefined;
@@ -123,20 +109,10 @@ function useAgentMessageInputState(input: AgentMessageInput): AgentMessageState 
 	const foldedCount = model.foldedSegmentKeys?.size ?? 0;
 	const hasBlocks = message.blocks.length > 0;
 	const isAwaitingFirstActivity = model.isCurrentlyStreaming && !hasBlocks && (message.text?.length ?? 0) === 0;
-	const awaitingLabel =
-		input.pendingLabel ?? (message.modelRequestStartedAt === undefined ? labels.preparing : labels.waiting);
-	const fold: FoldState | null = model.isCurrentlyStreaming
-		? {
-				kind: "streaming",
-				count: foldedCount,
-				startedAt:
-					(isAwaitingFirstActivity ? message.modelRequestStartedAt : undefined) ??
-					message.startedAt ??
-					message.timestamp,
-				waitingForFirstActivity: isAwaitingFirstActivity,
-			}
-		: model.foldData || foldedCount > 0
-			? { kind: "complete", count: model.workFoldCount, exportPanelId: exportFoldPanelId }
+	// 进行中不显示折叠条，底部的运行状态已经说明在工作；结束后才给出展开过程的入口。
+	const fold: FoldState | null =
+		!model.isCurrentlyStreaming && (model.foldData || foldedCount > 0)
+			? { count: model.workFoldCount, exportPanelId: exportFoldPanelId }
 			: null;
 	const usages = input.replySegment?.replyUsages ?? message.usages ?? [];
 	const showTokenUsage = !exportMode && usages.length > 0;
@@ -148,7 +124,6 @@ function useAgentMessageInputState(input: AgentMessageInput): AgentMessageState 
 		exportFoldPanelId,
 		labels,
 		isAwaitingFirstActivity,
-		awaitingLabel,
 		fold,
 		usages,
 		showTokenUsage,
@@ -229,7 +204,7 @@ function AgentMessageRoot({ children }: { readonly children?: ReactNode }) {
 
 /** What woke the agent, on a message that continues a reply; an ordinary reply starts with its content. */
 function AgentMessageHeader() {
-	const { input, model, labels, isAwaitingFirstActivity, awaitingLabel } = useAgentMessagePart("AgentMessage.Header");
+	const { input, model, labels } = useAgentMessagePart("AgentMessage.Header");
 	const resumes = input.replySegment?.resumes;
 	if (!resumes) return null;
 	return (
@@ -237,40 +212,29 @@ function AgentMessageHeader() {
 			message={input.message}
 			previousEndedAt={resumes.previousEndedAt}
 			durationAvailable={model.durationAvailable}
-			status={model.isCurrentlyStreaming ? (isAwaitingFirstActivity ? awaitingLabel : labels.processing) : undefined}
+			status={model.isCurrentlyStreaming ? (input.pendingLabel ?? labels.processing) : undefined}
 		/>
 	);
 }
 
-/** The work summary bar: elapsed time while running, then a toggle for the process steps. */
+/** The toggle for a finished reply's process steps; it opens up smoothly when the reply ends in view. */
 function AgentMessageFold() {
-	const { fold, expanded, toggleExpanded, labels } = useAgentMessagePart("AgentMessage.Fold");
-	if (fold?.kind === "streaming") {
-		return (
+	const { fold, model, expanded, toggleExpanded, labels } = useAgentMessagePart("AgentMessage.Fold");
+	const ranInViewRef = useRef(false);
+	if (model.isCurrentlyStreaming) ranInViewRef.current = true;
+	if (!fold) return null;
+	const enters = ranInViewRef.current && getStreamingMotion() === "smooth";
+	return (
+		<div className={enters ? "streaming-enter flex flex-col" : "flex flex-col"}>
 			<AssistantMessagePrimitive.Fold
-				state="streaming"
-				count={fold.count}
-				expanded={expanded}
-				startedAt={fold.startedAt}
-				waitingForFirstActivity={fold.waitingForFirstActivity}
-				onToggle={toggleExpanded}
-				labels={labels}
-			/>
-		);
-	}
-	if (fold?.kind === "complete") {
-		return (
-			<AssistantMessagePrimitive.Fold
-				state="complete"
 				count={fold.count}
 				expanded={expanded}
 				onToggle={toggleExpanded}
 				exportPanelId={fold.exportPanelId}
 				labels={labels}
 			/>
-		);
-	}
-	return null;
+		</div>
+	);
 }
 
 /** Thinking, tool calls and text of the reply, grouped into work segments. */
@@ -357,19 +321,14 @@ function AgentMessageContent() {
 }
 
 /** Rotating phrases under a reply that is producing output. */
-/** Running status below the content: what the reply waits for, then rotating phrases, in one place. */
+/** Running status below the content, from sending until the reply ends; a phase the host names comes first. */
 function AgentMessageStreamingIndicator() {
-	const { input, model, isAwaitingFirstActivity, awaitingLabel, labels } = useAgentMessagePart(
-		"AgentMessage.StreamingIndicator",
-	);
+	const { input, model, isAwaitingFirstActivity, labels } = useAgentMessagePart("AgentMessage.StreamingIndicator");
 	if (!model.isCurrentlyStreaming) return null;
-	// The wake header already names what a resumed message waits for.
-	if (isAwaitingFirstActivity && input.replySegment?.resumes) return null;
+	const phrases = isAwaitingFirstActivity && input.pendingLabel ? [input.pendingLabel] : labels.streamingPhrases;
 	return (
 		<div className="mt-2 flex items-center">
-			<AssistantMessagePrimitive.StreamingIndicator
-				phrases={isAwaitingFirstActivity ? [awaitingLabel] : labels.streamingPhrases}
-			/>
+			<AssistantMessagePrimitive.StreamingIndicator phrases={phrases} />
 		</div>
 	);
 }

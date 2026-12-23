@@ -48,10 +48,8 @@ import { AssistantMessage } from "./AssistantMessage";
 describe("AssistantMessage first-response waiting state", () => {
 	beforeEach(() => useExpansionMock.mockClear());
 
-	it("shows preparation before the provider request instead of attributing initialization to the model", () => {
-		vi.useFakeTimers();
-		vi.setSystemTime(new Date(13_000));
-		render(
+	it("shows only the running status before the first output: no timer, no divider, no separate waiting label", () => {
+		const { container } = render(
 			<AssistantMessage
 				isStreaming
 				isTailMessage
@@ -65,32 +63,10 @@ describe("AssistantMessage first-response waiting state", () => {
 			/>,
 		);
 
-		expect(screen.getByText("messageList.assistantMessage.preparing")).toBeTruthy();
-		expect(screen.getByText("waited 12s")).toBeTruthy();
-		expect(screen.queryByText("…")).toBeNull();
+		expect(container.querySelectorAll(".processing-shimmer")).toHaveLength(1);
+		expect(container.querySelector("button")).toBeNull();
+		expect(screen.queryByText(/assistantFoldTip|assistantMessage\./)).toBeNull();
 		expect(useExpansionMock).toHaveBeenCalledWith("fold:assistant-waiting", false);
-		vi.useRealTimers();
-	});
-
-	it("starts the model waiting timer at the request boundary, excluding preparation", () => {
-		vi.useFakeTimers();
-		vi.setSystemTime(new Date(13_000));
-		render(
-			<AssistantMessage
-				isStreaming
-				isTailMessage
-				message={createConversationAgentMessage({
-					id: "assistant-requested",
-					phase: "streaming",
-					blocks: [],
-					startedAt: 1_000,
-					modelRequestStartedAt: 11_000,
-				})}
-			/>,
-		);
-		expect(screen.getByText("messageList.assistantMessage.waiting")).toBeTruthy();
-		expect(screen.getByText("waited 2s")).toBeTruthy();
-		vi.useRealTimers();
 	});
 
 	it("uses the caller-provided phase label while the first activity is pending", () => {
@@ -109,6 +85,5 @@ describe("AssistantMessage first-response waiting state", () => {
 		);
 
 		expect(screen.getByText("团队正在加载")).toBeTruthy();
-		expect(screen.queryByText("messageList.assistantMessage.waiting")).toBeNull();
 	});
 });

@@ -112,7 +112,7 @@ describe("AgentMessage parts", () => {
 		expect(screen.getByText("messageList.assistantMessage.predicting")).toBeTruthy();
 	});
 
-	it("folds the process from the start, until the reader unfolds it, and keeps that choice when the reply ends", () => {
+	it("folds the process from the start and lets the reader unfold it once the reply ends", () => {
 		const blocks = [
 			{ type: "text" as const, id: "t1", text: "earlier narration" },
 			{ type: "tool_call" as const, toolCallId: "c1", toolName: "read", args: {}, status: "success" as const },
@@ -135,12 +135,13 @@ describe("AgentMessage parts", () => {
 		// 流式文字逐步放出、分段淡入，此刻可能还没显示全。
 		expect(container.textContent).toContain("latest");
 		expect(screen.queryByText("earlier narration")).toBeNull();
-		expect(bar().getAttribute("aria-expanded")).toBe("false");
-
-		fireEvent.click(bar());
-		expect(screen.getByText("earlier narration")).toBeTruthy();
+		// 进行中没有折叠条，结束后才能展开。
+		expect(screen.queryByRole("button", { name: /assistantFoldTip/ })).toBeNull();
 
 		rerender(view("completed"));
+		expect(screen.queryByText("earlier narration")).toBeNull();
+		expect(bar().getAttribute("aria-expanded")).toBe("false");
+		fireEvent.click(bar());
 		expect(screen.getByText("earlier narration")).toBeTruthy();
 		fireEvent.click(bar());
 		expect(screen.queryByText("earlier narration")).toBeNull();
