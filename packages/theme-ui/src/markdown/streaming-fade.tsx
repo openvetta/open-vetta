@@ -1,13 +1,14 @@
 import type { JSX, ReactNode } from "react";
 import { useLayoutEffect, useRef } from "react";
+import { getStreamingMotion } from "../shared/streaming-motion";
 import type { HastElement, HastRoot, HastText } from "./nodes";
 
 /**
  * 流式新文字的淡入。
  *
  * 放字只有约 10Hz：文字一次性全亮上屏像「闪出来」，按放字节奏分级变亮又像掉帧。这里给每次新放出的
- * 那段文字挂一段平滑的 opacity 淡入，由合成器按屏幕刷新率插值。实测（M4，毛玻璃开关均测）：平滑
- * 淡入与 30fps 分格淡入的 WindowServer 开销几乎相同，只比直接上屏多约 7 个百分点，且只在有字流出时发生。
+ * 那段文字拆成几小段，依次错开平滑淡入，把一批字摊满整个放字间隔：React 仍只更新 10 次/秒，画面却每帧
+ * 都在动。classic 动效（A/B 对照、掉帧时的退路）整批一起分 4 格变亮，见 shared/streaming-motion。
  *
  * 动画起点锁在「放出那一刻」的绝对时间上：尾块每次重渲染都可能重建这些 span，新建的动画会接着原进度
  * 播，而不是从 0 重播（那会让文字反复闪）。淡入结束后的放出记录会被丢弃，包裹随之撤掉。
@@ -15,7 +16,10 @@ import type { HastElement, HastRoot, HastText } from "./nodes";
 
 /** 单段新文字的淡入时长。 */
 export const STREAMING_FADE_MS = 180;
-const FADE_EASING = "steps(4, end)";
+/** 一批新文字的淡入起点摊开在这么久之内，与放字间隔一致，前后两批首尾相接。 */
+export const REVEAL_SPREAD_MS = 100;
+const CHARS_PER_PIECE = 3;
+const MAX_PIECES = 8;
 export const STREAMING_FADE_TAG = "vetta-reveal";
 
 /** 一次放出：显示文本从 `start` 长到 `end`（UTF-16 下标），发生在 `at`（performance.now 时间基）。 */
@@ -23,6 +27,23 @@ export interface StreamingReveal {
 	readonly start: number;
 	readonly end: number;
 	readonly at: number;
+}
+
+/** 把一次放出拆成依次淡入的小段；`snap` 把切点对齐到词边界，不从单词中间切开。 */
+export function staggerReveal(
+	{ start, end, at }: StreamingReveal,
+	snap: (index: number) => number = (index) => index,
+): StreamingReveal[] {
+	const count = Math.min(MAX_PIECES, Math.max(1, Math.ceil((end - start) / CHARS_PER_PIECE)));
+	const pieces: StreamingReveal[] = [];
+	let cursor = start;
+	for (let index = 0; index < count && cursor < end; index++) {
+		const target = index === count - 1 ? end : Math.min(end, snap(start + Math.round(((index + 1) * (end - start)) / count)));
+		if (target <= cursor) continue;
+		pieces.push({ start: cursor, end: target, at: at + (index * REVEAL_SPREAD_MS) / count });
+		cursor = target;
+	}
+	return pieces;
 }
 
 /** 丢掉已经淡入完的放出记录。 */
@@ -127,7 +148,7 @@ export function StreamingFadeSpan({
 		if (performance.now() - at >= STREAMING_FADE_MS || prefersReducedMotion()) return;
 		const animation = element.animate([{ opacity: 0 }, { opacity: 1 }], {
 			duration: STREAMING_FADE_MS,
-			easing: FADE_EASING,
+			easing: getStreamingMotion() === "smooth" ? "ease-out" : "steps(4, end)",
 			fill: "backwards",
 		});
 		animation.startTime = at;

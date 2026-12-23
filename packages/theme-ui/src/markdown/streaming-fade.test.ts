@@ -1,6 +1,13 @@
 import { describe, expect, test } from "vitest";
 import type { HastElement, HastRoot, HastText } from "./nodes";
-import { pruneReveals, rehypeStreamingFade, STREAMING_FADE_MS, STREAMING_FADE_TAG } from "./streaming-fade";
+import {
+	pruneReveals,
+	REVEAL_SPREAD_MS,
+	rehypeStreamingFade,
+	STREAMING_FADE_MS,
+	STREAMING_FADE_TAG,
+	staggerReveal,
+} from "./streaming-fade";
 
 function text(value: string, start: number, end = start + value.length): HastText {
 	return { type: "text", value, position: { start: { offset: start }, end: { offset: end } } };
@@ -79,5 +86,29 @@ describe("pruneReveals", () => {
 			{ start: 3, end: 6, at: 100 },
 		];
 		expect(pruneReveals(reveals, STREAMING_FADE_MS + 50)).toEqual([{ start: 3, end: 6, at: 100 }]);
+	});
+});
+
+describe("staggerReveal", () => {
+	test("covers the batch without gaps and spreads the starts over one reveal interval", () => {
+		const pieces = staggerReveal({ start: 10, end: 40, at: 1000 });
+		expect(pieces.length).toBeGreaterThan(3);
+		expect(pieces[0]).toMatchObject({ start: 10, at: 1000 });
+		expect(pieces.at(-1)?.end).toBe(40);
+		for (const [index, piece] of pieces.entries()) {
+			if (index === 0) continue;
+			expect(piece.start).toBe(pieces[index - 1]?.end);
+			expect(piece.at).toBeGreaterThan(pieces[index - 1]?.at ?? 0);
+			expect(piece.at).toBeLessThan(1000 + REVEAL_SPREAD_MS);
+		}
+	});
+
+	test("cuts only where the caller allows", () => {
+		const wordEnd = (index: number) => Math.ceil(index / 10) * 10;
+		expect(staggerReveal({ start: 0, end: 20, at: 0 }, wordEnd).map((piece) => piece.end)).toEqual([10, 20]);
+	});
+
+	test("keeps a tiny batch whole", () => {
+		expect(staggerReveal({ start: 5, end: 7, at: 9 })).toEqual([{ start: 5, end: 7, at: 9 }]);
 	});
 });
