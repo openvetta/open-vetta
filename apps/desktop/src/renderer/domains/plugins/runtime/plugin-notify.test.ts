@@ -8,8 +8,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import en from "../../../../shared/i18n/locales/en/settings.json";
 import zh from "../../../../shared/i18n/locales/zh/settings.json";
 
-const navigate = vi.hoisted(() => vi.fn());
-vi.mock("../../../router", () => ({ router: { navigate } }));
+/** 路由是外部边界：记下用户当前被带到的页面。 */
+const location = vi.hoisted(() => ({ current: null as unknown }));
+vi.mock("../../../router", () => ({
+	router: {
+		navigate: async (target: unknown) => {
+			location.current = target;
+		},
+	},
+}));
 
 import { createPluginAiError } from "./plugin-ai-error";
 import { createPluginNotify } from "./plugin-notify";
@@ -19,7 +26,7 @@ const plugin = { id: "demo", name: "Demo", activeVersion: "1.0.0" } as unknown a
 const toasts = () => store.get(toastsAtom);
 
 beforeEach(async () => {
-	navigate.mockClear();
+	location.current = null;
 	store.set(toastsAtom, []);
 	if (!i18n.isInitialized) await i18n.init({ lng: "zh", resources: {}, interpolation: { escapeValue: false } });
 	i18n.addResourceBundle("zh", "settings", zh, true, true);
@@ -41,14 +48,17 @@ describe("插件通知", () => {
 		["en", "Copy stack trace"],
 	])("程序错误保留到手动关闭，并按界面语言（%s）提供复制堆栈", async (language, label) => {
 		await i18n.changeLanguage(language);
-		const writeText = vi.fn(async () => undefined);
+		let clipboard = "";
+		const writeText = async (text: string) => {
+			clipboard = text;
+		};
 		Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
 
 		createPluginNotify(plugin, "s")({ message: "failed", error: new Error("provider down") });
 
 		expect(toasts()).toMatchObject([{ message: "failed", variant: "error", durationMs: 0, action: { label } }]);
 		toasts()[0]?.action?.onClick();
-		expect(writeText).toHaveBeenCalledWith(expect.stringMatching(/Plugin: demo@1\.0\.0[\s\S]*provider down/));
+		expect(clipboard).toMatch(/Plugin: demo@1\.0\.0[\s\S]*provider down/);
 	});
 });
 
@@ -70,7 +80,7 @@ describe("插件遇到模型配置问题", () => {
 			},
 		]);
 		toasts()[0]?.action?.onClick();
-		expect(navigate).toHaveBeenCalledWith(settings("models-preset-providers"));
+		expect(location.current).toEqual(settings("models-preset-providers"));
 	});
 
 	it("跟随默认的模型失效时去默认模型设置", () => {
@@ -80,12 +90,15 @@ describe("插件遇到模型配置问题", () => {
 
 		expect(toasts()[0]?.message).toContain("模型 acme/gone 已不可用");
 		toasts()[0]?.action?.onClick();
-		expect(navigate).toHaveBeenCalledWith(settings("models-default"));
+		expect(location.current).toEqual(settings("models-default"));
 	});
 
 	it("插件自己选的模型失效时打开插件给的入口，没给入口就不显示按钮", () => {
 		const error = createPluginAiError({ code: "model-unavailable", modelKey: "acme/gone" }, "request");
-		const openPluginSettings = vi.fn();
+		let pluginSettingsOpen = false;
+		const openPluginSettings = () => {
+			pluginSettingsOpen = true;
+		};
 		const notify = createPluginNotify(plugin, "s");
 
 		notify({ message: "失败", error });
@@ -95,8 +108,8 @@ describe("插件遇到模型配置问题", () => {
 		notify({ message: "失败", error, modelSettingsAction: openPluginSettings });
 		expect(toasts()[0]?.action?.label).toBe("更换模型");
 		toasts()[0]?.action?.onClick();
-		expect(openPluginSettings).toHaveBeenCalledOnce();
-		expect(navigate).not.toHaveBeenCalled();
+		expect(pluginSettingsOpen).toBe(true);
+		expect(location.current).toBeNull();
 	});
 
 	it("缺凭据时用服务商的显示名，并按界面语言给出文案", async () => {
