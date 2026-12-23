@@ -2,6 +2,7 @@ import type { InstalledPlugin } from "@preload/api";
 import { i18n } from "@shared/i18n";
 import { showToast, type ToastAction } from "@shared/store/toast-atoms";
 import type { PluginNotifyOptions } from "@vetta-org/plugin-sdk";
+import { findPluginAiError, modelSetupAction } from "./plugin-ai-error";
 import { copyTextToClipboard, formatPluginErrorDetail, resolvePluginDisplayText } from "./plugin-host-apis";
 import { logPluginRuntimeError } from "./plugin-runtime-log";
 
@@ -39,13 +40,26 @@ export function createPluginNotify(
 			showToast({ variant: options.variant ?? "info", title, message, durationMs: options.durationMs });
 			return;
 		}
-		showToast({
-			variant: options.variant ?? "error",
-			title,
-			message,
-			durationMs: options.durationMs ?? 0,
-			action: copyStackAction(formatPluginErrorDetail(plugin, options.error)),
-		});
+		const setupError = findPluginAiError(options.error);
+		showToast(
+			setupError
+				? {
+						// 缺的是配置而不是程序出错：说清原因、带用户去改。后台插件会反复触发，同一问题只留一条。
+						key: `plugin-ai:${plugin.id}:${setupError.code}`,
+						variant: "warning",
+						title,
+						message: message.includes(setupError.message) ? message : `${message}\n${setupError.message}`,
+						durationMs: options.durationMs ?? 0,
+						action: modelSetupAction(setupError, options.modelSettingsAction),
+					}
+				: {
+						variant: options.variant ?? "error",
+						title,
+						message,
+						durationMs: options.durationMs ?? 0,
+						action: copyStackAction(formatPluginErrorDetail(plugin, options.error)),
+					},
+		);
 		logPluginRuntimeError(
 			"plugin notification reported an error",
 			{

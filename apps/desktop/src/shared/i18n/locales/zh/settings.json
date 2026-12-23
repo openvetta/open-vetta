@@ -422,6 +422,15 @@
     "commandDisabledMessage": "「{{plugin}}」尝试执行 {{file}}，但你已在插件设置里关闭它。",
     "openSettings": "前往设置"
   },
+  "pluginAi": {
+    "notConfigured": "还没有可用的模型，请先添加一个。",
+    "defaultUnavailable": "模型 {{model}} 已不可用，请换一个。",
+    "requestedUnavailable": "选用的模型 {{model}} 已不可用，请在插件里换一个。",
+    "credentialsMissing": "服务商 {{provider}} 没有可用的凭据，请填写 API Key 或重新登录。",
+    "addModel": "去添加模型",
+    "changeModel": "更换模型",
+    "fillCredentials": "前往设置"
+  },
   "pluginNotify": {
     "copyStack": "复制堆栈",
     "stackCopied": "错误堆栈已复制到剪贴板",
