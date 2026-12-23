@@ -44,6 +44,8 @@ export type { StageDialogContentProps, StageToolbarAction } from "./StageDialogC
 export { StageDialogContent } from "./StageDialogContent";
 export type { SyntaxHighlightedCodeProps } from "./SyntaxHighlightedCode";
 export { SyntaxHighlightedCode } from "./SyntaxHighlightedCode";
+export type { StreamingMotion } from "./streaming-motion";
+export { getStreamingMotion, setStreamingMotionOverride, useStreamingMotion } from "./streaming-motion";
 export type { TabBarDragEvent, TabBarItem, TabBarProps } from "./TabBar";
 export { TabBar } from "./TabBar";
 export type { TimePickerProps } from "./TimePicker";

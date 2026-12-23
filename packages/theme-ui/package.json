@@ -104,6 +104,10 @@
 			"types": "./src/settings/index.ts",
 			"import": "./src/settings/index.ts"
 		},
+		"./shared/streaming-motion": {
+			"types": "./src/shared/streaming-motion.ts",
+			"import": "./src/shared/streaming-motion.ts"
+		},
 		"./shared": {
 			"types": "./src/shared/index.ts",
 			"import": "./src/shared/index.ts"
