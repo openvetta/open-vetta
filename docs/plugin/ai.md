@@ -57,7 +57,7 @@ const options = models.map((model) => ({
 }));
 ```
 
-列表只包含当前可用且支持文本输入的模型。`modelKey` 使用 `provider/model` 格式；`defaultModel` 只有在用户设置的默认模型当前可用时才返回，否则为 `null`。
+列表只包含当前可用且支持文本输入的模型。`modelKey` 使用 `provider/model` 格式；`defaultModel` 是省略 `modelKey` 时会用到的模型（规则见下），没有可用模型时为 `null`。
 
 ## 完成文本
 
@@ -73,7 +73,11 @@ const result = await ctx.ai.complete({
 console.log(result.text, result.usage.totalTokens);
 ```
 
-`modelKey` 可省略，此时宿主使用用户明确设置且当前可用的默认模型；没有可用默认模型时调用会失败。`reasoning` 只会传给声明支持推理的模型，`maxTokens` 不会超过该模型自身的输出上限。
+`modelKey` 可省略，此时宿主按与新会话相同的顺序选一个可用的模型：用户设置的默认模型 → 当前会话的模型 → 最近用过的模型 → 第一个可用模型；一个都没有时调用会失败。用户可以不设默认模型，不要把「没有默认模型」当成「没有模型可用」。Desktop 0.6.63 及更早的宿主只认用户设置的默认模型，没设时直接失败。
+
+显式传入的 `modelKey` 不会被替换：它已失效时调用会失败，由插件提示用户重新选择。在后台频繁调用的插件应提供 `ModelPicker` 让用户另选便宜的模型，否则会用掉会话模型的额度。
+
+`reasoning` 只会传给声明支持推理的模型，`maxTokens` 不会超过该模型自身的输出上限。
 
 `complete` 是单轮契约（`systemPrompt + prompt`），不接受工具或图片。多轮对话使用下方的 `chat`；插件提供 API Key 仍然不被接受——凭据永远由宿主注入。
 

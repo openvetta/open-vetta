@@ -5,6 +5,7 @@ All notable changes to `@vetta-org/plugin-sdk` are documented in this file.
 ## [Unreleased]
 
 - `registerHook` 新增事件 `AssistantMessagePreCommit`，需要 Plugin API `^2.21.0`：模型写完一条回复、还没显示和保存时先交给插件检查，返回 `reject` 与 `feedback` 就在后台让模型重写。此前只能用 `Stop` 的 `continue-agent`，不合格的回复和打回原因都会显示给用户并留在历史里。`maxRetries`（缺省 3，最多 10）限制重写次数，`onExhausted` 决定用完后交出最后一次回复还是显示错误。注册后该会话场景内的回复不再逐字显示，要等检查通过。`Stop` 的行为不变。
+- `ctx.ai` 的 `complete` / `stream` / `chat` 省略 `modelKey` 时，不再要求用户设置过默认模型：没有默认或默认已失效时，依次使用当前会话、最近用过的和第一个可用的模型，与新会话一致。此前用户把默认模型设为「跟随会话」，这些调用会直接失败，即使会话本身能正常对话。`listModels().defaultModel` 同步返回实际会用到的模型。显式传入的 `modelKey` 仍然原样使用，失效时报错。这是宿主行为，类型与 `pluginApiVersion` 不变。
 
 ## [0.3.27] — 2026-12-22
 
