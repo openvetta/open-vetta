@@ -59,6 +59,7 @@ vi.mock("../blocks/tool-views/shared/parse-tool", () => ({
 
 import type { ThinkingBlock, ToolCallBlock } from "@shared/store/atoms";
 import type { ProgressGroupSegment, WorkSegment } from "./progressGroupModel";
+import { groupBlocksForWork, workSegmentKey } from "./progressGroupModel";
 import { WorkSegmentRenderer } from "./WorkSegmentRenderer";
 
 function tool(toolName: string, overrides: Partial<ToolCallBlock> = {}): ToolCallBlock {
@@ -171,7 +172,7 @@ describe("WorkSegmentRenderer live activity", () => {
 			</Provider>
 		);
 		const title = () => screen.getByTestId("group-title").textContent;
-		const { rerender } = render(view({ type: "single", block: tool("bash", ran(0, 200)) }));
+		const { rerender } = render(view({ type: "tool_group", blocks: [tool("bash", ran(0, 200))] }));
 		expect(title()).toBe("工作了1秒");
 
 		rerender(view({ type: "tool_group", blocks: [tool("bash", ran(0, 200)), tool("read", ran(300, 5_990))] }));
@@ -179,6 +180,22 @@ describe("WorkSegmentRenderer live activity", () => {
 
 		rerender(view({ type: "tool_group", blocks: [thinking("想"), tool("bash", { status: "success" })] }));
 		expect(title()).toBe("工作过程");
+	});
+
+	it("分组时单独拿出来的插件卡片直接显示，不收进「工作了几秒」", () => {
+		const card = tool("plugin_card", { status: "success", requestedAt: 0, startedAt: 10, durationMs: 10 });
+		const segments = groupBlocksForWork([tool("bash", { status: "success" }), card], new Set(["plugin_card"]));
+		render(
+			<Provider store={createStore()}>
+				{segments.map((segment) => (
+					<WorkSegmentRenderer key={workSegmentKey(segment)} segment={segment} />
+				))}
+			</Provider>,
+		);
+		const shown = screen.getAllByTestId("tool-details").find((view) => view.dataset.tool === "plugin_card");
+		expect(shown?.closest("[data-group-status]")).toBeNull();
+		expect(shown?.dataset.embedded).toBe("no");
+		expect(screen.getAllByTestId("group-title")).toHaveLength(1);
 	});
 
 	it("阶段行展开时直接出结果体，不再套一层技术头", () => {

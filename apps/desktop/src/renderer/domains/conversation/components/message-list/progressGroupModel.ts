@@ -14,6 +14,7 @@
 
 import type { ContentBlock, ThinkingBlock, ToolCallBlock } from "@shared/store/atoms";
 import { type BlockSegment, PROGRESS_TOOL_NAME } from "./messageBlockModel";
+import { keepsOwnRow } from "./workDurationModel";
 
 export { PROGRESS_TOOL_NAME };
 
@@ -103,8 +104,11 @@ export function groupBlocksForWork(
 
 	const flushFallback = (): void => {
 		if (fallback.length === 0) return;
-		if (fallback.length === 1) {
-			segments.push({ type: "single", block: fallback[0] });
+		const [first] = fallback;
+		// A lone ordinary call folds like a group of them. Cards that must stay visible never get here:
+		// they are pushed as singles below, and the renderer shows every single as it is.
+		if (fallback.length === 1 && (first.type === "thinking" || keepsOwnRow(first.toolName))) {
+			segments.push({ type: "single", block: first });
 		} else {
 			segments.push({ type: "tool_group", blocks: [...fallback] });
 		}

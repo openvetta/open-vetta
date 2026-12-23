@@ -20,7 +20,7 @@ import { compactWorkActivityText, selectWorkGroupActivity } from "./workActivity
 import { ContentRenderer } from "./ContentRendering";
 import { PROCESS_ROW_ALIGN } from "./rowAlignment";
 import { formatTurnDuration } from "./turnDuration";
-import { keepsOwnRow, workDurationSeconds } from "./workDurationModel";
+import { workDurationSeconds } from "./workDurationModel";
 
 function useToolLabelInputs(): void {
 	// toolLabel reads these stores outside React; subscribe here so live titles and rows
@@ -196,14 +196,6 @@ export const WorkSegmentRenderer = memo(function WorkSegmentRenderer({
 }: WorkSegmentRendererProps) {
 	const { t } = useTranslation("chat");
 	let content: JSX.Element | null;
-	// 单独一次调用也收成同一种行；后面再来一步时，这一行原位改写。
-	const looseBlocks: GroupBlock[] | null =
-		segment.type === "tool_group"
-			? segment.blocks
-			: segment.type === "single" && segment.block.type === "tool_call" && !keepsOwnRow(segment.block.toolName)
-				? [segment.block]
-				: null;
-
 	if (segment.type === "progress_divider") {
 		// Work 渲染下 progress 本身不成卡片，标题已由所属阶段承载。
 		content = null;
@@ -217,9 +209,9 @@ export const WorkSegmentRenderer = memo(function WorkSegmentRenderer({
 				liveThinkingId={liveThinkingId}
 			/>
 		);
-	} else if (looseBlocks) {
+	} else if (segment.type === "tool_group") {
 		// No progress call names this stretch of work: the title only says how long it took.
-		const blocks = looseBlocks;
+		const blocks: GroupBlock[] = segment.blocks;
 		const toolBlocks = blocks.filter((block): block is ToolCallBlock => block.type === "tool_call");
 		const done = toolBlocks.every((block) => block.status !== "pending");
 		const seconds = workDurationSeconds(blocks);
@@ -250,7 +242,7 @@ export const WorkSegmentRenderer = memo(function WorkSegmentRenderer({
 				liveThinkingId={liveThinkingId}
 			/>
 		);
-	} else if (segment.type === "single") {
+	} else {
 		switch (segment.block.type) {
 			case "text":
 				content = <TextBlockView text={segment.block.text} isStreamingTail={isStreamingTail} />;
@@ -282,13 +274,11 @@ export const WorkSegmentRenderer = memo(function WorkSegmentRenderer({
 			default:
 				content = null;
 		}
-	} else {
-		content = null;
 	}
 
 	return (
 		<SegmentShell animateIn={animateIn}>
-			{!looseBlocks && (segment.type === "single" || segment.type === "progress_divider") ? (
+			{segment.type === "single" || segment.type === "progress_divider" ? (
 				<ContentRenderer block={segment.block} isStreamingTail={isStreamingTail} exportMode={exportMode}>
 					{content}
 				</ContentRenderer>
