@@ -78,8 +78,13 @@ struct NewSessionView: View {
 
 	private var welcome: some View {
 		VStack(alignment: .leading, spacing: 0) {
-			if isRegular { Spacer(minLength: 28) }
-			VStack(alignment: isRegular ? .center : .leading, spacing: 0) {
+			if isRegular {
+				Spacer(minLength: 28)
+			} else {
+				// A little below the bar; gives way when the keyboard leaves no room.
+				Spacer(minLength: 0).frame(maxHeight: 48)
+			}
+			VStack(spacing: 0) {
 				if isRegular {
 					Image("VettaMark")
 						.resizable()
@@ -96,7 +101,7 @@ struct NewSessionView: View {
 				locationMenu
 					.padding(.top, isRegular ? 14 : 18)
 			}
-			.frame(maxWidth: .infinity, alignment: isRegular ? .center : .leading)
+			.frame(maxWidth: .infinity)
 			Spacer(minLength: 28)
 		}
 		.padding(.horizontal, isRegular ? 56 : 24)
@@ -133,7 +138,7 @@ struct NewSessionView: View {
 		}
 	}
 
-	/// Quiet, borderless editorial greeting on regular iPad widths; two-line gradient stack on compact widths.
+	/// Quiet, borderless editorial greeting on regular iPad widths; centered two-line gradient stack on compact widths.
 	@ViewBuilder
 	private var greeting: some View {
 		if isRegular {
@@ -151,14 +156,14 @@ struct NewSessionView: View {
 			.accessibilityElement(children: .combine)
 			.accessibilityAddTraits(.isHeader)
 		} else {
-			VStack(alignment: .leading, spacing: 2) {
+			VStack(spacing: 2) {
 				Text(L10n.NewSession.greeting)
 					.foregroundStyle(Theme.ink)
 				Text(L10n.NewSession.subtitle)
 					.foregroundStyle(LinearGradient(colors: [Theme.greetingStart, Theme.greetingEnd], startPoint: .leading, endPoint: .trailing))
 			}
 			.font(.system(size: 34, weight: .semibold))
-			.multilineTextAlignment(.leading)
+			.multilineTextAlignment(.center)
 			.accessibilityElement(children: .combine)
 			.accessibilityAddTraits(.isHeader)
 		}

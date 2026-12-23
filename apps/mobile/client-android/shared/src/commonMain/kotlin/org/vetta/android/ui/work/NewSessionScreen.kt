@@ -52,6 +52,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -83,7 +84,7 @@ import org.vetta.android.ui.shell.DrawerButton
 
 /**
  * The root slot with no session in it (the iPhone's `NewSessionView`): a blank page for
- * starting one in a conversation or a project. Two large lines greet at the top left
+ * starting one in a conversation or a project. Two large centred lines greet near the top
  * over a violet-to-blue wash. Until the desktop answers, the link pill stands where the composer
  * goes. Sending opens the chat at once; the desktop creates the session behind it.
  */
@@ -144,7 +145,10 @@ fun NewSessionScreen(
                     .springClickable(pressedScale = 1f, role = null) { focus.clearFocus() }
                     .padding(horizontal = 24.dp)
                     .padding(top = 12.dp, bottom = 12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
+                // A little below the bar; gives way when the keyboard or a sideways phone leaves no room.
+                Spacer(Modifier.weight(1f, fill = false).height(48.dp))
                 BotAvatar(size = 40.dp, asleep = offline)
                 Spacer(Modifier.height(18.dp))
                 Greeting()
@@ -176,14 +180,14 @@ fun NewSessionScreen(
     MirrorErrorDialog(state.lastError, onClearError)
 }
 
-/** Two large lines at the top left, the second lit in the backdrop's colours. */
+/** Two large centred lines, the second lit in the backdrop's colours. */
 @Composable
 private fun Greeting() {
     val colors = MaterialTheme.workColors
     val greeting = stringResource(Res.string.new_session_greeting)
     val subtitle = stringResource(Res.string.new_session_subtitle)
-    val style = TextStyle(fontSize = 34.sp, lineHeight = 40.sp, fontWeight = FontWeight.SemiBold)
-    Column(Modifier.semantics(mergeDescendants = true) { heading() }) {
+    val style = TextStyle(fontSize = 34.sp, lineHeight = 40.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+    Column(Modifier.semantics(mergeDescendants = true) { heading() }, horizontalAlignment = Alignment.CenterHorizontally) {
         Text(greeting, style = style)
         Text(subtitle, style = style.copy(brush = Brush.linearGradient(listOf(colors.greetingStart, colors.greetingEnd))))
     }
