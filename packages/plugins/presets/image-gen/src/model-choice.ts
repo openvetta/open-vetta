@@ -146,7 +146,7 @@ export function listImageModelChoices(
 
 /**
  * 校验模型选出的选择 id 并解析成真实路由。只接受 {@link listImageModelChoices} 会列出的条目：
- * 未知服务、不支持当前模式的模型、或对带模型目录的服务只给服务 id，一律返回 undefined 由调用方回退。
+ * 未知服务、不支持当前模式的模型、或对带模型目录的服务只给服务 id，一律返回 undefined，由调用方让模型重选。
  */
 export function resolveImageModelChoice(
 	providers: readonly PluginMediaProviderDescriptor[],
@@ -190,10 +190,10 @@ function renderSection(section: ModelChoicePromptSection): string {
 	}
 	return [
 		`### ${copy.label}`,
-		`The image model setting for ${copy.label} is "model selection": you pick which available image model to use.`,
+		`The image model setting for ${copy.label} is "Let Agent choose": you pick which available image model to use.`,
 		"Available selections:",
 		...rows,
-		`When calling ${copy.toolName}, set \`model\` to one of the selection ids above. Choose the best fit for this request each time: keep the model used for an earlier image in this conversation, or switch to another when the request calls for it better. The choice applies to that call only; omission or an unknown id falls back to the default automatic selection.`,
+		`When calling ${copy.toolName}, set \`model\` to one of the selection ids above. Choose the best fit for this request each time: keep the model used for an earlier image in this conversation, or switch to another when the request calls for it better. The choice applies to that call only; omit \`model\` to use the default automatic selection. An id that is not available fails without producing an image.`,
 	].join("\n");
 }
 
@@ -207,7 +207,7 @@ export function buildModelChoicePrompt(sections: readonly ModelChoicePromptSecti
 /**
  * 每个 Agent Turn 开始时按当前设置注入可用生图模型清单。
  *
- * 只在对应模式开启「模型选择」时才注入，自动/指定模式不增加任何上下文；每次现读 Provider 列表，
+ * 只在对应模式开启「由 Agent 选择」时才注入，自动/指定模式不增加任何上下文；每次现读 Provider 列表，
  * 新增或删除自定义服务后下一轮清单就是最新的。工具 handler 仍会在调用时复核设置，所以即使设置
  * 在 Turn 中途改变，也不会把已关闭的模型选择当成有效。
  */

@@ -299,21 +299,42 @@ describe("image generation media tools", () => {
 		});
 	});
 
-	it("falls back to automatic selection when the picked model is unknown or not usable", async () => {
+	it("asks for another selection instead of generating when the picked model is not usable", async () => {
 		getImageGeneration.mockResolvedValue({ textToImageModelChoice: true });
 		listProviders.mockResolvedValue(multiModelProviders());
-		mockSuccessfulArtifact("blob-fallback");
+		// 每次出图都计费，选错时不能提交任务：一旦提交，handler 会带着这个错误抛出。
+		submit.mockRejectedValue(new Error("must not submit a billed job for an invalid selection"));
 
-		const generated = await tool<GenerateToolInput>("generate-image").handler(
-			toolContext({ prompt: "draw", model: "missing%3Aprovider::model" }),
-		);
+		for (const model of ["missing%3Aprovider::model", encodeImageModelSelection("remote:all", "edit-only")]) {
+			const rejected = await tool<GenerateToolInput>("generate-image").handler(toolContext({ prompt: "draw", model }));
 
-		expect(submit.mock.lastCall?.[0]).toMatchObject({ providerId: "desktop-app:vetta" });
-		expect(generated).toMatchObject({
-			ok: true,
-			images: [expect.objectContaining({ id: "blob-fallback" })],
-			imageModel: { providerId: "desktop-app:vetta", source: "auto" },
-		});
+			expect(rejected).toMatchObject({
+				ok: false,
+				retryable: true,
+				error: expect.stringContaining(model),
+				availableSelections: [
+					"desktop-app%3Avetta",
+					encodeImageModelSelection("remote:all", "gpt-image-1"),
+					encodeImageModelSelection("remote:all", "gpt-image-2"),
+				],
+			});
+		}
+	});
+
+	it("uses automatic selection when model choice is on but no model is picked", async () => {
+		getImageGeneration.mockResolvedValue({ textToImageModelChoice: true });
+		listProviders.mockResolvedValue(multiModelProviders());
+		mockSuccessfulArtifact("blob-auto");
+
+		for (const model of [undefined, " "]) {
+			const generated = await tool<GenerateToolInput>("generate-image").handler(toolContext({ prompt: "draw", model }));
+
+			expect(generated).toMatchObject({
+				ok: true,
+				images: [expect.objectContaining({ id: "blob-auto" })],
+				imageModel: { providerId: "desktop-app:vetta", source: "auto" },
+			});
+		}
 	});
 
 	it("ignores the model parameter unless model-choice mode is enabled", async () => {

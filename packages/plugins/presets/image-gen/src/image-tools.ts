@@ -12,6 +12,8 @@ import type { ImageRepository } from "./image-repository";
 import {
 	type ImageMode,
 	isModelChoiceEnabled,
+	listImageModelChoices,
+	MAX_LISTED_MODEL_CHOICES,
 	resolveImageModelChoice,
 	supportsImageMode,
 } from "./model-choice";
@@ -46,7 +48,7 @@ const sizeSchema = {
 const modelSchema = {
 	type: "string",
 	description:
-		"Optional image-model selector id from the available image models list. Only honored when the image-generation setting for this operation is 'model selection'; ignored otherwise. Omit to use the default automatic selection.",
+		"Optional image-model selector id from the available image models list. Only honored when the image-generation setting for this operation is 'Let Agent choose'; ignored otherwise. Omit to use the default automatic selection.",
 };
 
 const generateParameters = {
@@ -161,6 +163,30 @@ function dimensionsFromSize(size: string | undefined): { width: number; height: 
 	return width > 0 && height > 0 ? { width, height } : undefined;
 }
 
+/** 模型传了当前不可用的选择 id：不出图，让它从最新清单里重选。 */
+class InvalidImageModelChoiceError extends Error {
+	constructor(
+		readonly requested: string,
+		readonly availableSelections: readonly string[],
+	) {
+		super(`Image model selection is not available: ${requested}`);
+		this.name = "InvalidImageModelChoiceError";
+	}
+}
+
+function generationFailure(error: unknown): Record<string, unknown> {
+	if (error instanceof PluginMediaError) return mediaFailure(error);
+	if (error instanceof InvalidImageModelChoiceError) {
+		return {
+			ok: false,
+			retryable: true,
+			error: `${error.message}. No image was produced. Retry with one of availableSelections as \`model\`, or omit \`model\` to use the default automatic selection.`,
+			availableSelections: error.availableSelections,
+		};
+	}
+	throw error;
+}
+
 export function selectImageProvider(
 	providers: readonly PluginMediaProviderDescriptor[],
 	mode: PluginMediaGenerationMode,
@@ -241,10 +267,18 @@ async function findProviderAndModel(
 	const providers = await ctx.media.listProviders();
 	const settings = await ctx.official.agent.getImageGeneration();
 	if (isModelChoiceEnabled(settings, mode)) {
-		const selected = requestedSelection
-			? resolveImageModelChoice(providers, mode, requestedSelection.trim())
-			: undefined;
-		if (selected) {
+		const requested = requestedSelection?.trim();
+		if (requested) {
+			const selected = resolveImageModelChoice(providers, mode, requested);
+			if (!selected) {
+				// 不静默回退：自动选择会优先内置服务，可能消耗用户没打算用的额度。
+				throw new InvalidImageModelChoiceError(
+					requested,
+					listImageModelChoices(providers, mode)
+						.slice(0, MAX_LISTED_MODEL_CHOICES)
+						.map((choice) => choice.selectionId),
+				);
+			}
 			const provider = providers.find((candidate) => candidate.id === selected.providerId);
 			return {
 				providerId: selected.providerId,
@@ -252,7 +286,7 @@ async function findProviderAndModel(
 				source: "model-choice",
 			};
 		}
-		// 未传、传错或选了不支持的模型时宽容回退到默认自动选择，不阻断出图。
+		// 未传时走默认自动选择。
 		const provider = selectImageProvider(providers, mode, undefined);
 		return { providerId: provider.id, modelId: selectImageModel(provider, mode, undefined), source: "auto" };
 	}
@@ -336,8 +370,7 @@ export function registerImageTools(ctx: PluginContext, repository: ImageReposito
 			try {
 				generated = await generateThroughMedia(ctx, trigger.input);
 			} catch (error) {
-				if (error instanceof PluginMediaError) return mediaFailure(error);
-				throw error;
+				return generationFailure(error);
 			}
 			const image = await repository.persist(generated.blob, {
 				providerId: generated.providerId,
@@ -394,8 +427,7 @@ export function registerImageTools(ctx: PluginContext, repository: ImageReposito
 					model: input.model,
 				}, source);
 			} catch (error) {
-				if (error instanceof PluginMediaError) return mediaFailure(error);
-				throw error;
+				return generationFailure(error);
 			}
 			const sourceLineage = input.sourceImageId
 				? await repository.lineage(input.sourceImageId)
