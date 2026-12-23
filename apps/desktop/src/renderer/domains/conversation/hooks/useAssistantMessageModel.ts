@@ -3,6 +3,7 @@ import type { ChatAgentMessageViewModel } from "@shared/store/atoms";
 import { pluginToolCallSlotsAtom } from "@shared/store/atoms";
 import { useAtomValue } from "jotai";
 import { useMemo } from "react";
+import { earlierReplyHiddenBlocks, hiddenSegmentKeys } from "../components/message-list/earlierReplyFold";
 import {
 	findLastProcessBlockIndex,
 	getAssistantFoldData,
@@ -17,6 +18,8 @@ interface AssistantMessageModelInput {
 	exportMode: boolean;
 	isStreaming: boolean;
 	isTailMessage: boolean;
+	/** The user has sent another message since this reply. */
+	isEarlier?: boolean;
 	message: ChatAgentMessageViewModel;
 	/** The Runtime is predicting the next prompt; shown on the tail reply once it has finished. */
 	predicting?: boolean;
@@ -26,6 +29,7 @@ export function useAssistantMessageModel({
 	exportMode,
 	isStreaming,
 	isTailMessage,
+	isEarlier = false,
 	message,
 	predicting = false,
 }: AssistantMessageModelInput): AssistantMessageModel {
@@ -47,6 +51,13 @@ export function useAssistantMessageModel({
 		() => groupBlocksForWork(visibleBlocks, customToolNames, isCurrentlyStreaming, standaloneToolCallIds),
 		[visibleBlocks, customToolNames, isCurrentlyStreaming, standaloneToolCallIds],
 	);
+	// 停止或失败的回复没有像样的结论，照原样留着。
+	const foldsEarlier = isEarlier && !exportMode && !isCurrentlyStreaming && message.phase === "completed";
+	const earlierSegmentKeys = useMemo(() => {
+		if (!foldsEarlier) return null;
+		const hidden = earlierReplyHiddenBlocks(message.blocks, customToolNames, standaloneToolCallIds);
+		return hidden && hiddenSegmentKeys(segments, hidden);
+	}, [customToolNames, foldsEarlier, message.blocks, segments, standaloneToolCallIds]);
 	const workFoldCount = useMemo(() => {
 		if (!foldData) return 0;
 		const processSegments = groupBlocksForWork(foldData.processBlocks, customToolNames, false);
@@ -97,6 +108,7 @@ export function useAssistantMessageModel({
 
 	return {
 		conclusionText,
+		earlierSegmentKeys,
 		exportProcessSegments,
 		foldData,
 		isCurrentlyStreaming,

@@ -23,12 +23,14 @@ function Row({
 	streaming = false,
 	pendingLabel,
 	message = reply,
+	earlier = false,
 	children,
 }: {
 	readonly predicting?: boolean;
 	readonly streaming?: boolean;
 	readonly pendingLabel?: string;
 	readonly message?: typeof reply;
+	readonly earlier?: boolean;
 	readonly children: ReactNode;
 }) {
 	const feed = createConversationFeed({
@@ -41,7 +43,7 @@ function Row({
 	});
 	return (
 		<ConversationFeedContext.Provider value={feed}>
-			<ConversationMessageScope row={{ message, index: 0, isTail: true, isLastUserMessage: false }}>
+			<ConversationMessageScope row={{ message, index: 0, isTail: !earlier, isLastUserMessage: false, isEarlier: earlier }}>
 				{children}
 			</ConversationMessageScope>
 		</ConversationFeedContext.Provider>
@@ -199,6 +201,56 @@ describe("AgentMessage parts", () => {
 		expect(container.textContent).toContain("final answer");
 		expect(screen.getByText("messageList.assistantFoldTip.stopped")).toBeTruthy();
 		expect(screen.getByRole("button", { name: "messageList.copyButton.copy" })).toBeTruthy();
+	});
+
+	it("folds an earlier reply down to its conclusion once the user sends another message, and opens it again", () => {
+		const step = (id: string): ContentBlock => ({
+			type: "tool_call",
+			toolCallId: id,
+			toolName: "bash",
+			args: {},
+			status: "success",
+		});
+		const build = (phase: "completed" | "aborted") =>
+			createConversationAgentMessage({
+				id: `earlier-${phase}`,
+				phase,
+				text: "",
+				blocks: [
+					{ type: "text", id: "t1", text: "第一段结论" },
+					step("c1"),
+					{ type: "text", id: "t2", text: "最后的结论" },
+				],
+			});
+		const template = (
+			<AgentMessage.Root>
+				<AgentMessage.Content />
+			</AgentMessage.Root>
+		);
+		const message = build("completed");
+		const { container, rerender } = render(<Row message={message}>{template}</Row>);
+		const toggle = () => container.querySelector("[data-earlier-steps]");
+		expect(screen.getByText("第一段结论")).toBeTruthy();
+		expect(toggle()).toBeNull();
+
+		rerender(
+			<Row message={message} earlier>
+				{template}
+			</Row>,
+		);
+		expect(screen.queryByText("第一段结论")).toBeNull();
+		expect(screen.getByText("最后的结论")).toBeTruthy();
+
+		fireEvent.click(toggle() as Element);
+		expect(screen.getByText("第一段结论")).toBeTruthy();
+
+		// 被停下的回复没有像样的结论，不收。
+		rerender(
+			<Row message={build("aborted")} earlier>
+				{template}
+			</Row>,
+		);
+		expect(screen.getByText("第一段结论")).toBeTruthy();
 	});
 
 	it("starts with its content, without avatar or name, and reveals time and duration in the action bar on hover", () => {

@@ -23,6 +23,7 @@ describe("useMessageFeedScrollModel", () => {
 		vi.useRealTimers();
 		vi.unstubAllGlobals();
 		setStreamingMotionOverride(null);
+		document.body.replaceChildren();
 	});
 
 	it("stops the follow loop once the viewport is already at the bottom", () => {
@@ -477,6 +478,7 @@ describe("useMessageFeedScrollModel", () => {
 				useMessageFeedScrollModel({
 					...props,
 					resetKey: "feed-climb",
+					getItemKey: (item) => item.id,
 					shouldFollowOnAppend: (item) => item.user === true,
 				}),
 			{ initialProps: initial, ...(wrapper ? { wrapper } : {}) },
@@ -618,6 +620,33 @@ describe("useMessageFeedScrollModel", () => {
 		extent = 1034;
 		act(() => resized[0]?.());
 		expect(labelBottom()).toBe(400);
+	});
+
+	it("keeps the previous reply where it is when it folds as the next message is sent", () => {
+		const feed = mountFeed({ active: false, items: [{ id: "a" }] });
+		feed.element.innerHTML = `<div><div data-message-feed-layout-part="list"><div id="reply"></div></div><div></div></div>`;
+		document.body.append(feed.element);
+		const last = feed.element.firstElementChild?.lastElementChild as HTMLElement;
+		let replyBottom = 1000;
+		last.getBoundingClientRect = () =>
+			({ bottom: feed.element.scrollHeight - feed.element.scrollTop }) as DOMRect;
+		const reply = feed.element.querySelector("#reply") as HTMLElement;
+		reply.getBoundingClientRect = () => ({ bottom: replyBottom - feed.element.scrollTop }) as DOMRect;
+		const onScreen = () => replyBottom - feed.element.scrollTop;
+		expect(onScreen()).toBe(400);
+
+		// 用户消息与等待中的回复同时到达，共 80px；上一条回复收起 200px。
+		feed.hook.rerender({ active: true, items: [{ id: "a" }, { id: "u", user: true }, { id: "b" }] });
+		replyBottom = 800;
+		feed.grow(-120);
+		expect(onScreen()).toBe(400);
+		const path: number[] = [];
+		for (let frame = 0; frame < 60; frame++) {
+			feed.run(1);
+			path.push(onScreen());
+		}
+		expect(path.every((y, index) => index === 0 || y <= (path[index - 1] ?? 0))).toBe(true);
+		expect(path.at(-1)).toBe(320);
 	});
 
 	it("still follows the tail after its effects are replayed on mount", () => {

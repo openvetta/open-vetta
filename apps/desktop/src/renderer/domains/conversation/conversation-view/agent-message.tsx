@@ -6,6 +6,8 @@ import { ThemeSurface } from "@vetta-org/theme-ui/appearance/ThemeSurface";
 import { AssistantMessage as AssistantMessagePrimitive } from "@vetta-org/theme-ui/chat/AssistantMessageView";
 import { Message } from "@vetta-org/theme-ui/chat/MessageView";
 import { MessageLayout } from "@vetta-org/theme-ui/chat/MessageLayoutView";
+import { ProgressGroup } from "@vetta-org/theme-ui/chat/ProgressGroupView";
+import { FoldAway } from "@vetta-org/theme-ui/shared/FoldAway";
 import { useAtomValue } from "jotai";
 import { createContext, type ReactNode, useContext, useId, useMemo } from "react";
 import { useTranslation } from "react-i18next";
@@ -13,6 +15,7 @@ import { MessageCardsHost } from "../components/MessageCardsHost";
 import { CopyButton, formatTime, RelativeTimeLabel } from "../components/message-list/MessageActions";
 import { SegmentRenderer } from "../components/message-list/MessageBlockSegments";
 import { MessageTokenUsage } from "../components/message-list/MessageTokenUsage";
+import { useExpansion } from "../components/message-list/expansionStore";
 import { selectReplyActivity } from "../components/message-list/replyActivityModel";
 import type { ReplySegment } from "../components/message-list/replySegments";
 import { segmentKey } from "../components/message-list/messageBlockModel";
@@ -30,6 +33,8 @@ import { ConversationUsagesContext } from "./usages";
 export interface AgentMessageInput {
 	readonly message: ChatAgentMessageViewModel;
 	readonly isTail: boolean;
+	/** The user has sent another message since: only the conclusion stays in view. */
+	readonly isEarlier?: boolean;
 	/** The conversation has a running Turn. */
 	readonly isStreaming: boolean;
 	readonly exportMode?: boolean;
@@ -95,6 +100,7 @@ function useAgentMessageInputState(input: AgentMessageInput): AgentMessageState 
 		exportMode,
 		isStreaming: input.isStreaming,
 		isTailMessage: input.isTail,
+		isEarlier: input.isEarlier ?? false,
 		message,
 		predicting: input.predicting ?? false,
 	});
@@ -178,6 +184,7 @@ function AgentMessageRoot({ children }: { readonly children?: ReactNode }) {
 			input={{
 				message,
 				isTail: row.isTail,
+				isEarlier: row.isEarlier ?? false,
 				isStreaming,
 				predicting,
 				sessionUsages,
@@ -222,9 +229,36 @@ function AgentMessageFold() {
 	);
 }
 
+/** Stands for everything before the conclusion of an earlier reply; opens to show it again. */
+function EarlierStepsToggle({
+	durationSeconds,
+	expanded,
+	onToggle,
+}: {
+	readonly durationSeconds: number | undefined;
+	readonly expanded: boolean;
+	readonly onToggle: () => void;
+}) {
+	const { t } = useTranslation("chat");
+	const title = durationSeconds
+		? t("messageList.progressGroup.workedFor", { duration: formatTurnDuration(durationSeconds, t) })
+		: t("messageList.progressGroup.worked");
+	return (
+		<ProgressGroup.Root blockCount={1} done expanded={expanded} onToggle={onToggle}>
+			<ProgressGroup.Frame>
+				<ProgressGroup.Trigger data-earlier-steps="">
+					<ProgressGroup.Title>{title}</ProgressGroup.Title>
+					<ProgressGroup.Chevron />
+				</ProgressGroup.Trigger>
+			</ProgressGroup.Frame>
+		</ProgressGroup.Root>
+	);
+}
+
 /**
  * The reply in the order it happened: every text stays visible, and the thinking and tool calls
- * between two texts share one row that opens to show the steps.
+ * between two texts share one row that opens to show the steps. Once the user has sent another
+ * message, everything before the conclusion folds into one row.
  */
 function AgentMessageContent() {
 	const { input, model, exportFoldPanelId, isAwaitingFirstActivity } = useAgentMessagePart("AgentMessage.Content");
@@ -235,7 +269,9 @@ function AgentMessageContent() {
 		streamingTailIndex,
 		isCurrentlyStreaming,
 		liveThinkingId,
+		earlierSegmentKeys,
 	} = model;
+	const [earlierExpanded, toggleEarlier] = useExpansion(`earlier:${message.id}`);
 	if (message.blocks.length === 0) {
 		if (isAwaitingFirstActivity) return null;
 		return (
@@ -263,18 +299,30 @@ function AgentMessageContent() {
 					))}
 				</div>
 			)}
+			{/* 与收起的内容同一条曲线：这一行长出来的同时下面在变矮，结论只往一个方向走。 */}
+			{exportMode ? null : (
+				<FoldAway key="earlier-toggle" folded={!earlierSegmentKeys}>
+					<EarlierStepsToggle
+						durationSeconds={message.durationSeconds}
+						expanded={earlierExpanded}
+						onToggle={toggleEarlier}
+					/>
+				</FoldAway>
+			)}
 			{segments.map((segment, index) => {
+				const key = workSegmentKey(segment);
 				const isLast = isCurrentlyStreaming && index === segments.length - 1;
 				return (
-					<WorkSegmentRenderer
-						key={workSegmentKey(segment)}
-						segment={segment}
-						isStreamingTail={index === streamingTailIndex}
-						isLiveActivity={isLast}
-						liveThinkingId={liveThinkingId}
-						animateIn={isLast}
-						exportMode={exportMode}
-					/>
+					<FoldAway key={key} folded={!earlierExpanded && (earlierSegmentKeys?.has(key) ?? false)}>
+						<WorkSegmentRenderer
+							segment={segment}
+							isStreamingTail={index === streamingTailIndex}
+							isLiveActivity={isLast}
+							liveThinkingId={liveThinkingId}
+							animateIn={isLast}
+							exportMode={exportMode}
+						/>
+					</FoldAway>
 				);
 			})}
 		</div>
