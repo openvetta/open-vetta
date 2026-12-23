@@ -4,6 +4,8 @@ import { localModelsConfigAtom } from "@shared/store/model-catalog-atoms";
 import { readRecentChatModel, resolveNewChatModel } from "@shared/store/new-chat-model";
 import type { PluginAiApi, PluginPermissionApi } from "@vetta-org/plugin-sdk";
 import { getDefaultStore } from "jotai";
+import type { PluginAiOutcome } from "../../../../shared/plugin-ai-outcome";
+import { createPluginAiError } from "./plugin-ai-error";
 
 /**
  * 插件没指定模型时用哪个：与新会话同一条规则（固定默认 → 当前会话 → 最近用过 → 第一个可用）。
@@ -25,6 +27,12 @@ async function withDefaultModel<Request extends { modelKey?: string }>(request: 
 	return modelKey === null ? request : { ...request, modelKey };
 }
 
+/** 主进程把模型配置问题作为数据返回，在这里还原成插件能判断的错误。 */
+function unwrapOutcome<Value>(outcome: PluginAiOutcome<Value>, request: { modelKey?: string }): Value {
+	if (outcome.ok) return outcome.value;
+	throw createPluginAiError(outcome.failure, request.modelKey === undefined ? "default" : "request");
+}
+
 export function createPluginAiApi(permissions: PluginPermissionApi, capabilitySessionId: string): PluginAiApi {
 	const ai = window.vetta.plugins.internalCapabilities.ai;
 	return {
@@ -39,10 +47,8 @@ export function createPluginAiApi(permissions: PluginPermissionApi, capabilitySe
 		},
 		complete: async (request) => {
 			permissions.require("ai.complete");
-			return ai.complete(
-				capabilitySessionId,
-				request.modelKey === undefined ? await withDefaultModel(request) : request,
-			);
+			const input = request.modelKey === undefined ? await withDefaultModel(request) : request;
+			return unwrapOutcome(await ai.complete(capabilitySessionId, input), request);
 		},
 		stream: async (request, options = {}) => {
 			permissions.require("ai.complete");
@@ -71,7 +77,8 @@ export function createPluginAiApi(permissions: PluginPermissionApi, capabilitySe
 			};
 			options.signal?.addEventListener("abort", cancel, { once: true });
 			try {
-				return await Promise.race([ai.stream(capabilitySessionId, requestId, input), listenerFailure]);
+				const outcome = await Promise.race([ai.stream(capabilitySessionId, requestId, input), listenerFailure]);
+				return unwrapOutcome(outcome, request);
 			} finally {
 				options.signal?.removeEventListener("abort", cancel);
 				unsubscribe();
@@ -79,10 +86,8 @@ export function createPluginAiApi(permissions: PluginPermissionApi, capabilitySe
 		},
 		chat: async (request) => {
 			permissions.require("ai.complete");
-			return ai.chat(
-				capabilitySessionId,
-				request.modelKey === undefined ? await withDefaultModel(request) : request,
-			);
+			const input = request.modelKey === undefined ? await withDefaultModel(request) : request;
+			return unwrapOutcome(await ai.chat(capabilitySessionId, input), request);
 		},
 	};
 }

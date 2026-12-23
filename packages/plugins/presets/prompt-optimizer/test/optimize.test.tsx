@@ -35,7 +35,7 @@ interface FakeModel {
 	hold: boolean;
 }
 let model: FakeModel;
-let notices: Array<{ message: string; variant?: string }>;
+let notices: Array<{ message: string; variant?: string; modelSettingsAction?: () => void }>;
 let stored: OptimizerSettings;
 let settingsOpened = 0;
 /** 当前会话里已有的消息，旧的在前。 */
@@ -159,6 +159,9 @@ describe("direct optimization", () => {
 		await waitFor(() => expect(getFlowState().phase).toBe("idle"));
 		expect(box.text).toBe("keep me");
 		expect(notices).toEqual([expect.objectContaining({ message: "notice.failed", variant: "error" })]);
+		// 所选模型失效时，宿主的「更换模型」按钮要能把用户带到本插件的设置页。
+		notices[0]?.modelSettingsAction?.();
+		expect(settingsOpened).toBe(1);
 	});
 
 	it("asks the user to type something first when the draft is empty", async () => {

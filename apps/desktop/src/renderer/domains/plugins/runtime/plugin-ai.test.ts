@@ -3,9 +3,13 @@ import type { ModelsConfigData } from "@preload/api";
 import { activeSessionAtom, selectedModelAtom } from "@shared/store/atoms";
 import { modelCatalog } from "@shared/store/model-catalog";
 import { localModelsConfigAtom } from "@shared/store/model-catalog-atoms";
-import type { PluginPermissionApi } from "@vetta-org/plugin-sdk";
+import { PluginAiError, type PluginPermissionApi } from "@vetta-org/plugin-sdk";
 import { getDefaultStore } from "jotai";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { PluginAiModelFailure } from "../../../../shared/plugin-ai-outcome";
+
+vi.mock("../../../router", () => ({ router: { navigate: vi.fn() } }));
+
 import { createPluginAiApi } from "./plugin-ai";
 
 describe("createPluginAiApi streaming", () => {
@@ -33,10 +37,13 @@ describe("createPluginAiApi streaming", () => {
 				}
 			}
 			return {
-				modelKey: "openai/gpt-5",
-				text: "Hello **world**",
-				stopReason: "stop" as const,
-				usage: { inputTokens: 1, outputTokens: 2, totalTokens: 3 },
+				ok: true as const,
+				value: {
+					modelKey: "openai/gpt-5",
+					text: "Hello **world**",
+					stopReason: "stop" as const,
+					usage: { inputTokens: 1, outputTokens: 2, totalTokens: 3 },
+				},
 			};
 		}),
 	};
@@ -77,10 +84,13 @@ describe("createPluginAiApi streaming", () => {
 				await new Promise((resolve) => {
 					resolveStream = () =>
 						resolve({
-							modelKey: "openai/gpt-5",
-							text: "",
-							stopReason: "stop" as const,
-							usage: { inputTokens: 0, outputTokens: 0, totalTokens: 0 },
+							ok: true,
+							value: {
+								modelKey: "openai/gpt-5",
+								text: "",
+								stopReason: "stop" as const,
+								usage: { inputTokens: 0, outputTokens: 0, totalTokens: 0 },
+							},
 						});
 				}),
 		);
@@ -105,10 +115,12 @@ describe("createPluginAiApi default model", () => {
 	let config: ModelsConfigData;
 	/** 主进程是外部边界：记下每次请求实际带过去的模型。 */
 	let requested: Array<string | undefined>;
+	let failure: PluginAiModelFailure | undefined;
 	let listed: { defaultModel: string | null; models: Array<ReturnType<typeof modelOf>> };
 	const answer = async (input: { modelKey?: string }) => {
 		requested.push(input.modelKey);
-		return { modelKey: input.modelKey, text: "ok", stopReason: "stop", toolCalls: [], usage };
+		if (failure) return { ok: false, failure };
+		return { ok: true, value: { modelKey: input.modelKey, text: "ok", stopReason: "stop", toolCalls: [], usage } };
 	};
 	const bridge = {
 		listModels: async () => listed,
@@ -127,6 +139,7 @@ describe("createPluginAiApi default model", () => {
 
 	beforeEach(() => {
 		requested = [];
+		failure = undefined;
 		config = { providers };
 		listed = { defaultModel: null, models: [modelOf("acme/first"), modelOf("acme/session")] };
 		localStorage.clear();
@@ -203,5 +216,19 @@ describe("createPluginAiApi default model", () => {
 
 		listed = { defaultModel: null, models: [] };
 		expect((await api().listModels()).defaultModel).toBeNull();
+	});
+
+	it("turns a model setup failure into a PluginAiError the plugin can tell apart", async () => {
+		openSession("acme/session");
+		failure = { code: "model-unavailable", modelKey: "acme/removed" };
+		const thrown = await api()
+			.complete({ modelKey: "acme/removed", prompt: "q" })
+			.catch((error: unknown) => error);
+		expect(thrown).toBeInstanceOf(PluginAiError);
+		expect(thrown).toMatchObject({ code: "model-unavailable", modelKey: "acme/removed", modelSource: "request" });
+
+		for (const call of [api().stream({ prompt: "q" }), api().chat({ messages: [{ role: "user", content: "q" }] })]) {
+			await expect(call).rejects.toMatchObject({ code: "model-unavailable", modelSource: "default" });
+		}
 	});
 });

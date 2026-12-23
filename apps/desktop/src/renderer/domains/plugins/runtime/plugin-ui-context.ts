@@ -22,7 +22,6 @@ import {
 	setActivityTabDefaultWidthAtom,
 	workspaceViewHeaderKey,
 } from "@shared/store/atoms";
-import { showToast } from "@shared/store/toast-atoms";
 import { isSshProjectUri } from "@vetta/ssh-transport/project-uri";
 import type {
 	Disposable,
@@ -42,7 +41,6 @@ import type {
 	PluginInputActionContribution,
 	PluginNavBadge,
 	PluginNewSessionContextContribution,
-	PluginNotifyOptions,
 	PluginOpenActivityTabOptions,
 	PluginPreviewFileRef,
 	PluginPromptAttachment,
@@ -62,7 +60,6 @@ const HEADER_ACTION_SURFACES = new Set<PluginHeaderActionSurface>(["conversation
 import { explicitTabVisibility, withPluginTabVisibility } from "./attached-tabs";
 import { assertActivityTabSessionId, classifyActivityTabRequest } from "./plugin-activity-tab-focus";
 import type { PluginAgentApiRegistration } from "./plugin-agent-context";
-import { copyTextToClipboard, formatPluginErrorDetail, resolvePluginDisplayText } from "./plugin-host-apis";
 import { activateInputActionIds } from "./plugin-input-action-state";
 import type {
 	PluginLocalContributions,
@@ -72,6 +69,7 @@ import type {
 	ResolvedPluginWorkspaceViewContribution,
 } from "./plugin-local-contributions";
 import { resolveNavIcon } from "./plugin-nav-icon";
+import { createPluginNotify } from "./plugin-notify";
 import {
 	createPluginPermissionApi,
 	hasPluginPermission,
@@ -1119,53 +1117,7 @@ export function createPluginUiApi({
 		disposers.push(dispose);
 		return { dispose };
 	};
-	const notify = (options: PluginNotifyOptions): void => {
-		if (options == null || typeof options !== "object" || typeof options.message !== "string") {
-			throw new Error("notify() requires { message: string }");
-		}
-		const message = options.message.trim();
-		if (message.length === 0) {
-			throw new Error("notify() message must be non-empty");
-		}
-		const hasError = options.error !== undefined;
-		const variant = options.variant ?? (hasError ? "error" : "info");
-		// 清单里的 name 通常是 `%plugin.name%` 这种 catalog 键，直接塞进 toast 会原样显示。
-		const title = resolvePluginDisplayText(plugin, options.title?.trim() || plugin.name);
-		const detail = hasError ? formatPluginErrorDetail(plugin, options.error) : null;
-		const durationMs = options.durationMs ?? (hasError ? 0 : undefined);
-		showToast({
-			variant,
-			title,
-			message,
-			durationMs,
-			action: detail
-				? {
-						label: "复制堆栈",
-						onClick: () => {
-							void copyTextToClipboard(detail).then((ok) => {
-								showToast({
-									variant: ok ? "success" : "warning",
-									message: ok ? "错误堆栈已复制到剪贴板" : "复制失败，请手动从控制台复制",
-									durationMs: 2500,
-								});
-							});
-						},
-					}
-				: undefined,
-		});
-		if (detail) {
-			logPluginRuntimeError(
-				"plugin notification reported an error",
-				{
-					pluginId: plugin.id,
-					pluginVersion: plugin.activeVersion,
-					capabilitySessionId,
-					stage: "notify",
-				},
-				options.error,
-			);
-		}
-	};
+	const notify = createPluginNotify(plugin, capabilitySessionId);
 
 	return {
 		registerGlobalSlot,

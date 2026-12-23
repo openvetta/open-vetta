@@ -599,8 +599,17 @@ export interface PluginNotifyOptions {
 	/**
 	 * Optional failure cause. Host formats message + stack and adds a
 	 * "复制堆栈" action so the user can paste it into bug reports / chat.
+	 *
+	 * A `PluginAiError` (also when wrapped as `cause`) is shown as a setup problem instead:
+	 * the host appends the reason and replaces the action with a link to the model settings.
 	 */
 	error?: unknown;
+	/**
+	 * Opens the place where the user picks this plugin's model. Used as the "change model"
+	 * action when `error` says the model the plugin asked for is unavailable; the host cannot
+	 * know where a plugin keeps that choice. Ignored for every other error.
+	 */
+	modelSettingsAction?: () => void;
 	/**
 	 * Auto-dismiss delay in ms. `0` keeps the toast until dismissed.
 	 * Defaults: sticky (`0`) when `error` is present, otherwise host default (~4s).

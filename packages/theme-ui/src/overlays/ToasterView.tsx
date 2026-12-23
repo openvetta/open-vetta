@@ -73,7 +73,7 @@ export function ToasterView({ closeTitle, onAction, onDismiss, toasts, look = "g
 							{toast.title && (
 								<div className="text-[13px] font-medium text-foreground">{toast.title}</div>
 							)}
-							<div className="break-words text-[12px] leading-[1.5] text-muted-foreground">
+							<div className="whitespace-pre-line break-words text-[12px] leading-[1.5] text-muted-foreground">
 								{toast.message}
 							</div>
 							{toast.actionLabel && (

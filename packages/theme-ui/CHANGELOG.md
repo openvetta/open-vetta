@@ -2,6 +2,10 @@
 
 All notable changes to `@vetta-org/theme-ui` are documented in this file.
 
+## [Unreleased]
+
+- `ToasterView` 的 `message` 保留换行，提示可以分行写「没做成什么」和「原因」。
+
 ## [0.6.0] — 2026-12-22
 
 - 新增 `./swarm` 子路径（也从包根导出）：蜂群的全套展示组件，包括面板 `SwarmPanelView`、概览 `SwarmOverviewView`、留言板 `SwarmBoardView`、蜂巢图 `SwarmHiveView`、对话卡片 `SwarmTurnCardView`、工蜂回复卡 `SwarmWorkerReplyCardView`、结束与重启舞台、像素蜜蜂 `PixelBee`，以及配套的视图模型类型。
