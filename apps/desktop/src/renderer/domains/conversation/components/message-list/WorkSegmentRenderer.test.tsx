@@ -8,7 +8,6 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("react-i18next", () => ({
 	useTranslation: () => ({
 		t: (key: string, values?: Record<string, unknown>) => {
-			if (key === "messageList.progressGroup.fallbackTitle") return "正在处理";
 			if (key === "messageList.progressGroup.genericRunning") return "正在处理…";
 			if (key === "messageList.progressGroup.worked") return "工作过程";
 			if (key === "messageList.progressGroup.workedFor") return `工作了${values?.duration}`;
@@ -58,7 +57,7 @@ vi.mock("../blocks/tool-views/shared/parse-tool", () => ({
 }));
 
 import type { ThinkingBlock, ToolCallBlock } from "@shared/store/atoms";
-import type { ProgressGroupSegment, WorkSegment } from "./progressGroupModel";
+import type { WorkGroupSegment, WorkSegment } from "./progressGroupModel";
 import { groupBlocksForWork, workSegmentKey } from "./progressGroupModel";
 import { WorkSegmentRenderer } from "./WorkSegmentRenderer";
 
@@ -77,22 +76,11 @@ function thinking(text: string): ThinkingBlock {
 	return { type: "thinking", id: "thinking-1", text };
 }
 
-function stage(
-	blocks: ProgressGroupSegment["blocks"],
-	overrides: Partial<ProgressGroupSegment> = {},
-): ProgressGroupSegment {
-	return {
-		type: "progress_group",
-		id: "stage-1",
-		stageId: "stage-1",
-		label: "核对项目",
-		closed: false,
-		blocks,
-		...overrides,
-	};
+function group(blocks: WorkGroupSegment["blocks"], stage?: string): WorkGroupSegment {
+	return { type: "tool_group", blocks, ...(stage ? { stage } : {}) };
 }
 
-function renderSegment(segment: ProgressGroupSegment, isLiveActivity = true): void {
+function renderSegment(segment: WorkSegment, isLiveActivity = true): void {
 	render(
 		<Provider store={createStore()}>
 			<WorkSegmentRenderer segment={segment} isLiveActivity={isLiveActivity} />
@@ -101,8 +89,8 @@ function renderSegment(segment: ProgressGroupSegment, isLiveActivity = true): vo
 }
 
 describe("WorkSegmentRenderer live activity", () => {
-	it("用当前工具阶段取代运行中阶段的笼统标题", () => {
-		renderSegment(stage([tool("read", { currentPhase: "正在解析配置文件" })]));
+	it("没有阶段标题时，用工具正在做的事当标题", () => {
+		renderSegment(group([tool("read", { currentPhase: "正在解析配置文件" })]));
 
 		expect(screen.getByTestId("group-title").textContent).toBe("正在解析配置文件");
 		expect(screen.getByTestId("group-title").closest("[data-group-status]")?.getAttribute("data-group-status")).toBe(
@@ -111,26 +99,26 @@ describe("WorkSegmentRenderer live activity", () => {
 	});
 
 	it("没有工具阶段时优先展示 agent 写的 description", () => {
-		renderSegment(stage([tool("grep", { args: { description: "定位消息分组逻辑" } })]));
+		renderSegment(group([tool("grep", { args: { description: "定位消息分组逻辑" } })]));
 
 		expect(screen.getByTestId("group-title").textContent).toBe("定位消息分组逻辑");
 	});
 
 	it("没有工具阶段和 description 时回退到语义化工具名", () => {
-		renderSegment(stage([tool("read")]));
+		renderSegment(group([tool("read")]));
 
 		expect(screen.getByTestId("group-title").textContent).toBe("工具 read");
 	});
 
 	it("没有 pending 工具而在思考时，标题只说「正在思考」，不滚动展示思考内容", () => {
-		renderSegment(stage([tool("read", { status: "success" }), thinking("先核对现有行为")]));
+		renderSegment(group([tool("read", { status: "success" }), thinking("先核对现有行为")]));
 
 		expect(screen.getByTestId("group-title").textContent).toBe("正在思考");
 	});
 
 	it("并行调用时展示最近的仍在执行的工具", () => {
 		renderSegment(
-			stage([
+			group([
 				tool("read", { toolCallId: "read-1", args: { description: "读取配置" } }),
 				tool("grep", { toolCallId: "grep-1", status: "success", args: { description: "搜索入口" } }),
 			]),
@@ -139,24 +127,37 @@ describe("WorkSegmentRenderer live activity", () => {
 		expect(screen.getByTestId("group-title").textContent).toBe("读取配置");
 	});
 
-	it("阶段完成后恢复稳定 summary，不再展示实时活动", () => {
-		renderSegment(
-			stage([tool("read", { status: "success", currentPhase: "不应继续展示" })], {
-				closed: true,
-				summary: "已核对项目结构",
-			}),
+	it("有阶段标题时始终显示标题，旁边的当前动作做完后换成用时", () => {
+		const mark = tool("progress", { status: "success", args: { label: "核对素材" }, requestedAt: 0 });
+		const step = { requestedAt: 0, startedAt: 5_000, durationMs: 1_000 };
+		const view = (status: "pending" | "success", live: boolean) => (
+			<Provider store={createStore()}>
+				<WorkSegmentRenderer
+					segment={group([mark, tool("read", { ...step, status })], "核对素材")}
+					isLiveActivity={live}
+				/>
+			</Provider>
 		);
+		const { container, rerender } = render(view("pending", true));
+		const detail = () => container.querySelector("[data-work-detail]")?.textContent;
+		expect(screen.getByTestId("group-title").textContent).toBe("核对素材");
+		expect(detail()).toBe("· 工具 read");
 
-		expect(screen.getByTestId("group-title").textContent).toBe("已核对项目结构");
-		expect(screen.getByTestId("group-title").closest("[data-group-status]")?.getAttribute("data-group-status")).toBe(
-			"done",
-		);
+		rerender(view("success", false));
+		// 只有一个阶段：标题只在这一行出现一次，展开后不再重复。
+		expect(screen.getAllByText("核对素材")).toEqual([screen.getByTestId("group-title")]);
+		expect(detail()).toBe("· 6秒");
+		expect(screen.getAllByTestId("stage-row")).toHaveLength(1);
 	});
 
-	it("非当前阶段保持 agent 的阶段标题", () => {
-		renderSegment(stage([tool("read", { currentPhase: "不应覆盖旧阶段" })]), false);
-
-		expect(screen.getByTestId("group-title").textContent).toBe("核对项目");
+	it("有多个阶段时用最后一个当标题，展开后每段各有小标题", () => {
+		const mark = (label: string, summary?: string) =>
+			tool("progress", { status: "success", args: { label, summary } });
+		const read = () => tool("read", { status: "success" });
+		renderSegment(group([mark("核对素材"), read(), mark("排版", "核对了 5 张图"), read()], "排版"), false);
+		expect(screen.getByTestId("group-title").textContent).toBe("排版");
+		expect(screen.getByText("核对了 5 张图")).toBeTruthy();
+		expect(screen.getAllByText("排版")).toHaveLength(2);
 	});
 
 	it("没有阶段标题时，跑完的步骤只说用了多久；单独一次调用也一样，不足一秒按一秒", () => {
@@ -199,13 +200,13 @@ describe("WorkSegmentRenderer live activity", () => {
 	});
 
 	it("阶段行展开时直接出结果体，不再套一层技术头", () => {
-		renderSegment(stage([tool("read", { status: "success" })]), false);
+		renderSegment(group([tool("read", { status: "success" })]), false);
 
 		expect(screen.getByTestId("tool-details").getAttribute("data-embedded")).toBe("yes");
 	});
 
 	it("codemode 归入阶段组后直接渲染入口卡，不套通用工具行", () => {
-		renderSegment(stage([tool("read", { status: "success" }), tool("codemode", { status: "success" })]), false);
+		renderSegment(group([tool("read", { status: "success" }), tool("codemode", { status: "success" })]), false);
 
 		const details = screen.getAllByTestId("tool-details");
 		const read = details.find((element) => element.getAttribute("data-tool") === "read");
@@ -245,7 +246,7 @@ describe("WorkSegmentRenderer live activity", () => {
 		render(
 			<Provider store={createStore()}>
 				<WorkSegmentRenderer
-					segment={stage([
+					segment={group([
 						{ type: "thinking", id: "done", text: "已核对" },
 						tool("read", { status: "success" }),
 						{ type: "thinking", id: "live", text: "继续核对" },

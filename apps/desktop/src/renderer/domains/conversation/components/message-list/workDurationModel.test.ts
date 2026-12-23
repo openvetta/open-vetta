@@ -37,7 +37,7 @@ describe("一段工作的用时", () => {
 	});
 
 	it("提问、计划、子代理单独出现时保留自己的一行", () => {
-		expect(["ask_user_question", "spawn_agent"].every(keepsOwnRow)).toBe(true);
-		expect(["bash", "vetd_create"].some(keepsOwnRow)).toBe(false);
+		expect(["ask_user_question", "spawn_agent"].every((toolName) => keepsOwnRow(tool({ toolName })))).toBe(true);
+		expect(["bash", "vetd_create"].some((toolName) => keepsOwnRow(tool({ toolName })))).toBe(false);
 	});
 });

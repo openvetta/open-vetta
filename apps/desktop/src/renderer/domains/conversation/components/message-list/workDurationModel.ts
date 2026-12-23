@@ -4,8 +4,8 @@ import type { GroupBlock } from "./progressGroupModel";
 /** Calls the reader has to recognise at a glance; on their own they keep their own row or card. */
 const OWN_ROW_TOOLS = new Set(["ask_user_question", "exit_plan_mode", "spawn_agent", "codemode"]);
 
-export function keepsOwnRow(toolName: string): boolean {
-	return OWN_ROW_TOOLS.has(toolName);
+export function keepsOwnRow(block: GroupBlock): boolean {
+	return block.type === "tool_call" && OWN_ROW_TOOLS.has(block.toolName);
 }
 
 function endOf(block: ToolCallBlock): number | undefined {

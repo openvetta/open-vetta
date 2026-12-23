@@ -50,8 +50,7 @@ export function useAssistantMessageModel({
 	const workFoldCount = useMemo(() => {
 		if (!foldData) return 0;
 		const processSegments = groupBlocksForWork(foldData.processBlocks, customToolNames, false);
-		return processSegments.filter((segment) => segment.type === "progress_group" || segment.type === "tool_group")
-			.length;
+		return processSegments.filter((segment) => segment.type === "tool_group").length;
 	}, [foldData, customToolNames]);
 	const exportProcessSegments = useMemo(
 		() => (exportMode && foldData ? groupBlocks(foldData.processBlocks, customToolNames) : []),

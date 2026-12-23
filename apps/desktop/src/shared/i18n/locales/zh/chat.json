@@ -988,7 +988,6 @@
 			"cancel": "取消"
 		},
 		"progressGroup": {
-			"fallbackTitle": "正在处理",
 			"worked": "工作过程",
 			"workedFor": "工作了{{duration}}",
 			"genericRunning": "正在处理…",
