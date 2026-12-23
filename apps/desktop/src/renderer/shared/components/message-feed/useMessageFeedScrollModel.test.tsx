@@ -552,6 +552,36 @@ describe("useMessageFeedScrollModel", () => {
 		expect(positions.at(-1)).toBe(5600);
 	});
 
+	it("keeps the label under a growing reply still on screen, and frees it when the reader scrolls up", () => {
+		const feed = mountFeed({ active: true, items: [{ id: "a" }] });
+		feed.element.innerHTML = `<div><div data-message-feed-layout-part="list"><div><div data-tail-content></div><p></p></div></div><div></div></div>`;
+		const content = feed.element.querySelector("[data-tail-content]") as HTMLElement;
+		const label = feed.element.querySelector("p") as HTMLElement;
+		const last = feed.element.firstElementChild?.lastElementChild as HTMLElement;
+		Object.defineProperty(content, "offsetHeight", { value: 300 });
+		last.getBoundingClientRect = () => ({ bottom: feed.element.scrollHeight - feed.element.scrollTop }) as DOMRect;
+		const lift = () => Number(/-([\d.]+)px/.exec(label.style.transform)?.[1] ?? 0);
+		/** 标签底边在视口里的位置：自然位置减去上移量。 */
+		const labelBottom = () => feed.element.scrollHeight - feed.element.scrollTop - lift();
+
+		for (let line = 0; line < 8; line++) {
+			feed.grow(22);
+			// 新行排好版、滚动还没动的那一刻就要补上，否则会先跳下去一帧。
+			expect(labelBottom()).toBe(400);
+			for (let frame = 0; frame < 20; frame++) {
+				feed.run(1);
+				expect(labelBottom()).toBe(400);
+			}
+		}
+
+		feed.grow(22);
+		expect(lift()).toBeGreaterThan(0);
+		act(() => {
+			feed.element.dispatchEvent(new WheelEvent("wheel", { deltaY: -40 }));
+		});
+		expect(lift()).toBe(0);
+	});
+
 	it("lets go as soon as the reader scrolls up mid-climb", () => {
 		const feed = mountFeed({ active: true, items: [{ id: "a" }] });
 		feed.grow(56);

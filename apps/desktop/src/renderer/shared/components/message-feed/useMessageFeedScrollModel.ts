@@ -2,6 +2,7 @@ import { getStreamingMotion } from "@vetta-org/theme-ui/shared/streaming-motion"
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { FollowOutput, IndexLocationWithAlign, StateSnapshot, VirtuosoHandle } from "react-virtuoso";
 import { createTailClimb, type TailClimb } from "./tail-climb";
+import { createTailStage, measureExtent, type TailStage } from "./tail-stage";
 
 /**
  * classic 动效下跟随底部的滑动时间常数（smooth 见 tail-climb）：剩余距离按 e^(-t/τ) 衰减，一行（约 24px）的增长约 200ms 滑完。
@@ -204,6 +205,8 @@ export function useMessageFeedScrollModel<T>({
 	const climbRef = useRef<TailClimb | null>(null);
 	/** 上次写入的 scrollTop；与实际值不符说明位置被用户或虚拟列表改过，从实际位置重新起步。 */
 	const writtenScrollTopRef = useRef<number | null>(null);
+	const stageRef = useRef<TailStage>(null as unknown as TailStage);
+	stageRef.current ??= createTailStage();
 	const skipNextLerpRef = useRef(false);
 	const scrollSettleTimerRef = useRef<number | null>(null);
 	const interactionResetKeyRef = useRef(resetKey);
@@ -262,65 +265,88 @@ export function useMessageFeedScrollModel<T>({
 		visibilityAnimationFrameRef.current = requestAnimationFrame(updateScrollToBottomVisibility);
 	}, [updateScrollToBottomVisibility]);
 
-	const tickLerp = useCallback((now: number) => {
-		const element = scrollerElementRef.current;
-		if (!element || !shouldFollowBottomRef.current) {
-			lerpAnimationFrameRef.current = null;
-			lastGlideAtRef.current = null;
-			return;
+	/** 当前内容总高度与追赶它的平滑高度；视口被别处滚动过时，从实际位置重新起步。 */
+	const syncClimb = useCallback((element: HTMLElement) => {
+		const extent = measureExtent(element);
+		climbRef.current ??= createTailClimb(extent);
+		const climb = climbRef.current;
+		const actual = element.scrollTop;
+		const overflows = extent > element.clientHeight;
+		if (overflows && (writtenScrollTopRef.current === null || Math.abs(actual - writtenScrollTopRef.current) > 1)) {
+			climb.moveTo(actual + element.clientHeight);
+			writtenScrollTopRef.current = actual;
+		} else if (!overflows && !glidingRef.current) {
+			climb.moveTo(extent);
 		}
-		if (getStreamingMotion() === "smooth") {
-			climbRef.current ??= createTailClimb();
-			const climb = climbRef.current;
-			const target = Math.max(0, element.scrollHeight - element.clientHeight);
-			const actual = element.scrollTop;
-			if (writtenScrollTopRef.current === null || Math.abs(actual - writtenScrollTopRef.current) > 1) {
-				climb.moveTo(actual);
-			}
-			if (glidingRef.current && target - climb.position() > element.clientHeight) {
-				// 超过一屏不拖长动画：流式中直接贴底；刚发送时先跳近，留最后一段滑过去。
-				climb.moveTo(sendGlideRef.current ? target - element.clientHeight * SEND_GLIDE_VIEWPORTS : target);
-			}
-			const settled = climb.step(now, target);
-			// 只在跨过一个物理像素时才写：慢速上升时高刷屏不会白出帧。
-			const ratio = window.devicePixelRatio || 1;
-			const next = settled ? target : Math.round(climb.position() * ratio) / ratio;
-			if (Math.abs(next - actual) > 0.01) element.scrollTop = next;
-			writtenScrollTopRef.current = next;
-			if (settled) {
-				climb.rest();
-				sendGlideRef.current = false;
-				lerpAnimationFrameRef.current = null;
-			} else {
-				lerpAnimationFrameRef.current = requestAnimationFrame(tickLerp);
-			}
-			return;
-		}
-		const lastGlideAt = lastGlideAtRef.current;
-		if (lastGlideAt !== null && now - lastGlideAt < MIN_GLIDE_FRAME_MS) {
-			lerpAnimationFrameRef.current = requestAnimationFrame(tickLerp);
-			return;
-		}
-		const elapsed =
-			lastGlideAt === null ? DEFAULT_GLIDE_FRAME_MS : Math.min(MAX_GLIDE_FRAME_MS, Math.max(0, now - lastGlideAt));
-		const target = Math.max(0, element.scrollHeight - element.clientHeight);
-		const diff = target - element.scrollTop;
-		if (glidingRef.current && diff > element.clientHeight) {
-			// 流式中一次长出超过一屏（切回会话、展开大块结果）：直接贴底，不拖长动画。
-			element.scrollTop = target;
-			lastGlideAtRef.current = null;
-			lerpAnimationFrameRef.current = null;
-			return;
-		}
-		if (diff > 0.5) {
-			lastGlideAtRef.current = now;
-			element.scrollTop += getGlideStep(diff, elapsed);
-			lerpAnimationFrameRef.current = requestAnimationFrame(tickLerp);
-		} else {
-			lastGlideAtRef.current = null;
-			lerpAnimationFrameRef.current = null;
-		}
+		return { climb, extent };
 	}, []);
+
+	const tickLerp = useCallback(
+		(now: number) => {
+			const element = scrollerElementRef.current;
+			if (!element || !shouldFollowBottomRef.current) {
+				stageRef.current.clear();
+				lerpAnimationFrameRef.current = null;
+				lastGlideAtRef.current = null;
+				return;
+			}
+			if (getStreamingMotion() === "smooth") {
+				const { climb, extent } = syncClimb(element);
+				const viewport = element.clientHeight;
+				if (glidingRef.current && extent - climb.position() > viewport) {
+					// 超过一屏不拖长动画：流式中直接贴底；刚发送时先跳近，留最后一段滑过去。
+					climb.moveTo(sendGlideRef.current ? extent - viewport * SEND_GLIDE_VIEWPORTS : extent);
+				}
+				const settled = climb.step(now, extent);
+				// 只在跨过一个物理像素时才写：慢速上升时高刷屏不会白出帧。
+				const ratio = window.devicePixelRatio || 1;
+				const shown = Math.round(climb.position() * ratio) / ratio;
+				const next = Math.max(0, Math.round(shown - viewport));
+				if (next !== element.scrollTop) element.scrollTop = next;
+				// 浏览器会把滚动位置取整、夹住：补偿量按实际生效的位置算，两者差半像素标签就会抖。
+				const applied = element.scrollTop;
+				writtenScrollTopRef.current = applied;
+				if (glidingRef.current && !settled) {
+					stageRef.current.apply(element, extent - (applied > 0 ? applied + viewport : shown));
+				} else stageRef.current.clear();
+				if (settled) {
+					climb.rest();
+					sendGlideRef.current = false;
+					lerpAnimationFrameRef.current = null;
+				} else {
+					lerpAnimationFrameRef.current = requestAnimationFrame(tickLerp);
+				}
+				return;
+			}
+			const lastGlideAt = lastGlideAtRef.current;
+			if (lastGlideAt !== null && now - lastGlideAt < MIN_GLIDE_FRAME_MS) {
+				lerpAnimationFrameRef.current = requestAnimationFrame(tickLerp);
+				return;
+			}
+			const elapsed =
+				lastGlideAt === null
+					? DEFAULT_GLIDE_FRAME_MS
+					: Math.min(MAX_GLIDE_FRAME_MS, Math.max(0, now - lastGlideAt));
+			const target = Math.max(0, element.scrollHeight - element.clientHeight);
+			const diff = target - element.scrollTop;
+			if (glidingRef.current && diff > element.clientHeight) {
+				// 流式中一次长出超过一屏（切回会话、展开大块结果）：直接贴底，不拖长动画。
+				element.scrollTop = target;
+				lastGlideAtRef.current = null;
+				lerpAnimationFrameRef.current = null;
+				return;
+			}
+			if (diff > 0.5) {
+				lastGlideAtRef.current = now;
+				element.scrollTop += getGlideStep(diff, elapsed);
+				lerpAnimationFrameRef.current = requestAnimationFrame(tickLerp);
+			} else {
+				lastGlideAtRef.current = null;
+				lerpAnimationFrameRef.current = null;
+			}
+		},
+		[syncClimb],
+	);
 
 	const startFollowingBottom = useCallback(() => {
 		if (lerpAnimationFrameRef.current === null) {
@@ -334,6 +360,7 @@ export function useMessageFeedScrollModel<T>({
 		setShouldFollowBottom(false);
 		lastGlideAtRef.current = null;
 		climbRef.current?.rest();
+		stageRef.current.clear();
 		sendGlideRef.current = false;
 		if (lerpAnimationFrameRef.current !== null) {
 			cancelAnimationFrame(lerpAnimationFrameRef.current);
@@ -440,6 +467,7 @@ export function useMessageFeedScrollModel<T>({
 			lerpAnimationFrameRef.current = null;
 		}
 		climbRef.current = null;
+		stageRef.current.clear();
 		writtenScrollTopRef.current = null;
 		sendGlideRef.current = false;
 		browsingHistoryRef.current = !shouldInitiallyFollowBottom;
@@ -531,12 +559,22 @@ export function useMessageFeedScrollModel<T>({
 			updateScrollToBottomVisibility();
 			// 此刻 scrollHeight 可能还没更新：距离留到下一帧的滑动里再量。
 			if (glidingRef.current && shouldFollowBottomRef.current) {
+				// 这里仍在绘制之前：新的一行先收起来，否则标签会先跳下去一帧再回来。
+				const element = scrollerElementRef.current;
+				if (element && getStreamingMotion() === "smooth") {
+					const { climb, extent } = syncClimb(element);
+					const applied = element.scrollTop;
+					stageRef.current.apply(
+						element,
+						extent - (applied > 0 ? applied + element.clientHeight : climb.position()),
+					);
+				}
 				startFollowingBottom();
 				return;
 			}
 			scheduleSnapToBottom();
 		},
-		[isResizing, scheduleSnapToBottom, startFollowingBottom, updateScrollToBottomVisibility],
+		[isResizing, scheduleSnapToBottom, startFollowingBottom, syncClimb, updateScrollToBottomVisibility],
 	);
 
 	useEffect(() => {

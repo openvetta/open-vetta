@@ -311,6 +311,7 @@ function AgentMessageContent() {
 		if (isAwaitingFirstActivity) return null;
 		return (
 			<div
+				data-tail-content=""
 				className="text-[14px] leading-[1.6] text-foreground"
 				style={{ whiteSpace: "pre-wrap", wordBreak: "break-word" }}
 			>
@@ -323,7 +324,8 @@ function AgentMessageContent() {
 		!exportMode && !isCurrentlyStreaming && Boolean(foldData) && (processSegments?.length ?? 0) > 0;
 
 	return (
-		<div className="flex flex-col gap-0.5">
+		// 消息流据此让新行从状态标签上方逐渐露出（message-feed/tail-stage）。
+		<div className="flex flex-col gap-0.5" data-tail-content="">
 			{exportProcessSegments.length > 0 && (
 				<div id={exportFoldPanelId} data-export-collapse-panel="" hidden className="flex flex-col gap-0.5">
 					{exportProcessSegments.map((segment) => (
