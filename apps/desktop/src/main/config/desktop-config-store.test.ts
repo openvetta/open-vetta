@@ -569,3 +569,25 @@ describe("defaultExecutionMode Schema v3 默认沙盒与迁移", () => {
 		});
 	});
 });
+
+describe("图片生成模型选择归一化", () => {
+	it("模型选择与固定 Provider/Model 互斥，固定偏好优先", async () => {
+		const { normalizeImageGeneration } = await loadStoreWithConfig(undefined);
+		expect(normalizeImageGeneration({ textToImageModelChoice: true })).toEqual({ textToImageModelChoice: true });
+		expect(normalizeImageGeneration({ imageToImageModelChoice: true })).toEqual({ imageToImageModelChoice: true });
+		// 选了模型选择就丢弃残留的模型偏好。
+		expect(normalizeImageGeneration({ textToImageModelChoice: true, textToImageModelId: "stale/model" })).toEqual({
+			textToImageModelChoice: true,
+		});
+		// 显式固定 Provider 时模型选择不生效。
+		expect(
+			normalizeImageGeneration({
+				textToImageModelChoice: true,
+				textToImageProviderId: "remote:images",
+				textToImageModelId: "m-1",
+			}),
+		).toEqual({ textToImageProviderId: "remote:images", textToImageModelId: "m-1" });
+		// 非布尔值忽略。
+		expect(normalizeImageGeneration({ imageToImageModelChoice: "yes" })).toEqual({});
+	});
+});

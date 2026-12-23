@@ -10,6 +10,8 @@
 /* Swarm 蜜蜂与蜂巢的步进动画（组件侧也会 side-effect import）。 */
 @import "./swarm/pixel-bee.css";
 @import "./swarm/swarm.css";
+/* 会话流动效：弹簧曲线与新内容入场。 */
+@import "./shared/streaming-motion.css";
 
 @keyframes pulse {
 	0%,

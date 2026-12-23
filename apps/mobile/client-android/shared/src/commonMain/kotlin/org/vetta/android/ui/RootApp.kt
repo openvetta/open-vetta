@@ -57,7 +57,6 @@ import org.vetta.android.resources.Res
 import org.vetta.android.resources.new_session_title
 import org.vetta.android.resources.share_skipped
 import org.vetta.android.resources.share_title
-import org.vetta.android.ui.board.TaskBoardSheet
 import org.vetta.android.ui.components.VettaInfoDialog
 import org.vetta.android.ui.design.VettaMotion
 import org.vetta.android.ui.home.HomeScreen
@@ -179,7 +178,7 @@ fun RootApp(
         when (launchTarget) {
             null -> return@LaunchedEffect
             LaunchTarget.NewSession -> vm.startNewSession()
-            LaunchTarget.TaskBoard -> if (workState.paired) vm.openBoard() else vm.openPairing()
+            LaunchTarget.Sessions -> if (workState.paired) vm.showAllSessions() else vm.openPairing()
             // Without a paired computer there is no screen to show: pairing comes first.
             LaunchTarget.RemoteControl ->
                 when {
@@ -249,17 +248,6 @@ fun RootApp(
                         onDismiss = { shareSkipped = 0 },
                     )
                 }
-                if (state.showBoard) {
-                    TaskBoardSheet(
-                        state = workState,
-                        actions = work,
-                        onOpenSession = vm::show,
-                        onNewSession = { vm.startNewSession() },
-                        onShowAllSessions = vm::showAllSessions,
-                        onRefresh = work::refresh,
-                        onDismiss = vm::closeBoard,
-                    )
-                }
                 if (state.showPairing) {
                     PairingSheet(
                         phase = workState.pairing,
@@ -310,8 +298,6 @@ private fun SlotContent(slot: Slot, workState: MirrorState, vm: AppViewModel, wo
                         },
                         onOpenHome = vm::openDrawer,
                         onClearError = work::clearError,
-                        onOpenBoard = vm::openBoard,
-                        onOpenSession = vm::show,
                         onReconnect = work::reconnect,
                         onPair = vm::openPairing,
                         onRefreshProjects = work::refreshProjects,
@@ -379,7 +365,6 @@ private fun HomeStack(state: AppUiState, workState: MirrorState, vm: AppViewMode
                             projectName = filter.projectCwd?.let(workState::projectName),
                             computerName = connectComputerDetail(workState.paired, workState.desktop?.desktopName),
                             onNewSession = { vm.startNewSession(workState.workspaces.startTarget(filter.scope)) },
-                            onOpenBoard = vm::openBoard,
                             onConnect = vm::openPairing,
                             onRemote = viewerUrl?.let { vm::openRemote },
                         ),

@@ -40,6 +40,12 @@ const PACKAGE_CONFIG_PATTERN =
 const RUNTIME_CONTRACT_PATTERN = /(?:^|\/)plugin\.json$/i;
 const QUALITY_GATES_TEST = "scripts/quality/quality-gates.test.mjs";
 const PLUGIN_MANIFESTS_TEST = "scripts/quality/plugin-manifests.test.mjs";
+/**
+ * 会在构建产物就绪前加载工作区源码的质量测试，需要先构建它们按包导出解析到的依赖包。
+ * `plugin-manifests.test.mjs` 导入 plugin-sdk 源码，再解析 `@vetta-org/capability-sdk` 的 dist 入口，
+ * 与 `test:quality` 开头构建 capability-sdk 是同一个原因。
+ */
+const QUALITY_TEST_BUILD_DEPENDENCIES = new Map([[PLUGIN_MANIFESTS_TEST, ["@vetta-org/capability-sdk"]]]);
 const WORKFLOW_CONTRACT_TESTS = new Map([
 	[".github/workflows/desktop-packaged.yml", "scripts/quality/desktop-packaging-scope.test.mjs"],
 	[".github/workflows/desktop-release.yml", "scripts/quality/desktop-release-workflow.test.mjs"],
@@ -433,18 +439,18 @@ function printPlan(plan, selection) {
 	}
 }
 
+/** 计划中需要先构建的工作区依赖：包测试依赖 + 质量测试显式要求的包。 */
+export function impactBuildDependencies(plan) {
+	const dependencies = new Set(buildableTestDependencies(plan.targets.map((target) => target.key)));
+	for (const test of plan.qualityTests) {
+		for (const packageName of QUALITY_TEST_BUILD_DEPENDENCIES.get(test) ?? []) dependencies.add(packageName);
+	}
+	return [...dependencies];
+}
+
 export function runImpactTestPlan(plan) {
 	if (plan.selectionErrors.length > 0) return 1;
-	if (plan.runQuality) {
-		const qualityCode = runBun([join(repoRoot, "scripts/quality/run-vitest.mjs"), "--run", ...plan.qualityTests]);
-		if (qualityCode !== 0) return qualityCode;
-	}
-	if (plan.targets.length === 0) {
-		ok("[test:impact] no affected testable code; skip");
-		return 0;
-	}
-
-	const buildDependencies = buildableTestDependencies(plan.targets.map((target) => target.key));
+	const buildDependencies = impactBuildDependencies(plan);
 	if (buildDependencies.length > 0) {
 		ok(`[test:impact] building workspace dependencies: ${buildDependencies.join(", ")}`);
 		const buildCode = runBun([
@@ -456,6 +462,14 @@ export function runImpactTestPlan(plan) {
 			...buildDependencies.map((packageName) => `--filter=${packageName}`),
 		]);
 		if (buildCode !== 0) return buildCode;
+	}
+	if (plan.runQuality) {
+		const qualityCode = runBun([join(repoRoot, "scripts/quality/run-vitest.mjs"), "--run", ...plan.qualityTests]);
+		if (qualityCode !== 0) return qualityCode;
+	}
+	if (plan.targets.length === 0) {
+		ok("[test:impact] no affected testable code; skip");
+		return 0;
 	}
 
 	for (const target of plan.targets) {

@@ -3,19 +3,6 @@
     <string name="app_name">Vetta</string>
     <string name="appearance">外观</string>
     <string name="back">返回</string>
-    <string name="board_empty">这台电脑现在没有要处理的事</string>
-    <string name="board_empty_description">等你回复、还在进行，或刚刚停下来的会话会出现在这里。</string>
-    <plurals name="board_more">
-        <item quantity="other">还有 %1$d 条</item>
-    </plurals>
-    <string name="board_section_running">正在进行</string>
-    <string name="board_section_running_empty">没有正在进行的会话</string>
-    <string name="board_section_stopped">刚刚停下来</string>
-    <string name="board_section_stopped_empty">最近没有停下来的会话</string>
-    <string name="board_section_waiting">等你回复</string>
-    <string name="board_section_waiting_empty">没有在等你回复的会话</string>
-    <string name="board_stale">显示的是上次同步的状态</string>
-    <string name="board_view_all">查看全部</string>
     <string name="camera_permission_required">需要相机权限才能扫码</string>
     <string name="camera_unavailable">相机暂时不可用，请稍后重试</string>
     <string name="cancel">取消</string>
@@ -97,6 +84,7 @@
     <string name="chat_resync">刷新</string>
     <string name="chat_retrying">正在重试（%1$d/%2$d）</string>
     <string name="chat_scroll_to_bottom">回到最新</string>
+    <string name="chat_process_done">已完成</string>
     <plurals name="chat_steps_done">
         <item quantity="other">完成了 %1$d 步操作</item>
     </plurals>
@@ -132,7 +120,6 @@
     <plurals name="home_session_count">
         <item quantity="other">%1$d 个会话</item>
     </plurals>
-    <string name="home_task_board">任务看板</string>
     <string name="home_tasks">任务</string>
     <string name="home_updated">更新于 %1$s</string>
     <plurals name="hours_ago">

@@ -434,12 +434,11 @@ private actor AsyncGate {
 		], viewTools: ["render_ui"])
 		guard case let .turn(turn) = blocks[1] else { Issue.record("no turn"); return }
 		#expect(turn.segments == [
+			.text(id: "a1-text", text: "好的"),
 			.work(id: "a1-work", steps: [.tool(tool("t1", "bash"))]),
 			.view(tool("t2", "render_ui")),
 			.work(id: "a1-work-2", steps: [.tool(tool("t3", "bash"))]),
-			.text(id: "a1-text", text: "好的"),
 		])
-		#expect(turn.conclusion == "好的")
 	}
 
 	@Test func theGroupsAndRowIdsHoldStillWhileTheViewStreamsIn() throws {

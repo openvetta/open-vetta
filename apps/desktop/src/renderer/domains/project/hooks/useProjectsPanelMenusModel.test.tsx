@@ -28,6 +28,8 @@ vi.stubGlobal(
 			worktrees: {
 				describeSession: async (cwd: string) =>
 					cwd === WORKTREE ? { worktreePath: WORKTREE, branch: "vetta/abc", managed: true, ...worktreeState } : null,
+				// 普通会话没有留下已删除 worktree 的快照。
+				describeSnapshot: async () => null,
 				remove: async (path: string) => {
 					removedWorktrees.push(path);
 					return { branchDeleted: true };

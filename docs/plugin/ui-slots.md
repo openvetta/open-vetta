@@ -12,6 +12,7 @@
 
 - 权限：无
 - 传入 `error` 时：variant 默认 `error`、Toast **不自动消失**，并提供 **「复制堆栈」** 一键复制（含 `pluginId@version`、Error.stack / 序列化详情）；同时 `console.error` 一份便于 DevTools
+- `error` 是 `ctx.ai` 抛出的模型配置错误时（见 [ai](./ai.md#模型配置错误pluginaierror)），改为 `warning`，在 `message` 下补一行原因，按钮换成去设置模型；同一插件的同类提示还在屏幕上时原地更新，不叠加
 - React 组件拿不到 `ctx`：在 `activate` 里把 `ctx.ui.notify` 存到模块变量再调用
 
 ```ts
@@ -21,6 +22,7 @@ interface PluginNotifyOptions {
   variant?: "info" | "success" | "warning" | "error";
   error?: unknown;                 // 有则附加「复制堆栈」
   durationMs?: number;             // 0 = 手动关闭；有 error 时默认 0
+  modelSettingsAction?: () => void; // 插件自己选的模型失效时，「更换模型」按钮打开的位置；不提供就没有按钮
 }
 ```
 

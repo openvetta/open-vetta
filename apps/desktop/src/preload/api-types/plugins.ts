@@ -526,8 +526,8 @@ export interface DesktopPluginCapabilityImApi {
 
 export interface DesktopPluginCapabilityAiApi {
 	listModels(sessionId: string): Promise<AiModelListResult>;
-	complete(sessionId: string, input: AiCompleteInput): Promise<AiCompleteResult>;
-	stream(sessionId: string, requestId: string, input: AiCompleteInput): Promise<AiCompleteResult>;
+	complete(sessionId: string, input: AiCompleteInput): Promise<PluginAiOutcome<AiCompleteResult>>;
+	stream(sessionId: string, requestId: string, input: AiCompleteInput): Promise<PluginAiOutcome<AiCompleteResult>>;
 	cancelStream(sessionId: string, requestId: string): Promise<void>;
 	onStreamEvent(
 		listener: (payload: {
@@ -536,7 +536,7 @@ export interface DesktopPluginCapabilityAiApi {
 			readonly event: AiCompleteEvent;
 		}) => void,
 	): () => void;
-	chat(sessionId: string, input: AiChatInput): Promise<AiChatResult>;
+	chat(sessionId: string, input: AiChatInput): Promise<PluginAiOutcome<AiChatResult>>;
 }
 
 export interface DesktopPluginCapabilityModelsApi {
@@ -1201,6 +1201,7 @@ export interface PluginOffscreenCaptureResult {
 	probe?: unknown;
 }
 
+import type { PluginAiOutcome } from "../../shared/plugin-ai-outcome.js";
 import type {
 	PluginRemoteCallRequest,
 	PluginRemoteCallResult,

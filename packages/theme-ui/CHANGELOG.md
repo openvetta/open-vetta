@@ -2,6 +2,23 @@
 
 All notable changes to `@vetta-org/theme-ui` are documented in this file.
 
+## [Unreleased]
+
+- 新增 `FoldAway`（`./shared/FoldAway`）：收起后不渲染内容的一段，收起与展开时高度平滑变化，内容不重新挂载。
+- `ThinkingBlockContent` 展开后最高 240px，超出的部分在框内滚动；导出页面仍显示全文。
+- 工具组标题行更安静：去掉悬停底色与左侧留白，与正文左对齐，指到时文字变亮；`ThinkingBlockRoot` 新增 `plain`，让单独的思考行用同一样式。
+- 折叠、新行撑开由 320ms 缩短到 200ms；几个字的回复与最后一批文字用最短的淡入（180ms）。
+- `StreamingIndicator` 文字加大到 13px，左侧新增小头像 `BotStatusAvatar`；可选的 `activity`（`waiting`、`thinking`、`tool`、`writing`）决定它的眼神与小动作。
+- 流式新文字的淡入随出字速度缩短（420ms 至 180ms），快模型不再有好几行字半透明；成块到达的文字摊到随后几拍放出。`streamingFadeMs` 接受到达速率，`StreamingReveal` 新增必填的 `fadeMs`。
+- 消息流始终给滚动条留位（两侧各 10px）：内容长到满一屏、滚动条出现时，正文不再横移。
+- 消息流滚动条更贴边、更淡；宿主可在滚动容器上写 `data-scrollbar="active"`（变粗变实）或 `"hidden"`（隐藏），变化带过渡。
+- `AssistantMessageFold` 只用于已结束的回复：移除 `state`、`startedAt`、`waitingForFirstActivity` 与标签 `streamingFold`、`waitingFold`，进行中改用 `StreamingIndicator`。
+- 进行中的思考改为与工具调用一样的折叠行：`ThinkingBlockIcon` 新增 `pending`，思考时显示转圈。移除滚动卡片 `LiveThinkingView` 及其导出路径 `./chat/LiveThinkingView`，请改用 `ThinkingBlock`。
+- 流式回复更连贯：新文字按小段错开、以更宽的柔和前沿淡入；写完的段落、列表与表格随即冻结，长回复不再每次整篇重新解析。`splitStableMarkdownBlocks` 新增第二个参数 `{ paragraphs }`，传 `false` 恢复只按闭合代码围栏切分。
+- 运行中的工具组：标题换字、状态图标、新增的行与展开收起都有过渡。
+- 新增 `./shared/streaming-motion`：`setStreamingMotionOverride` 可固定为新效果 `smooth` 或旧效果 `classic`，默认自动选择，持续掉帧时退回 `classic`。
+- `ToasterView` 的 `message` 保留换行，提示可以分行写「没做成什么」和「原因」。
+
 ## [0.6.0] — 2026-12-22
 
 - 新增 `./swarm` 子路径（也从包根导出）：蜂群的全套展示组件，包括面板 `SwarmPanelView`、概览 `SwarmOverviewView`、留言板 `SwarmBoardView`、蜂巢图 `SwarmHiveView`、对话卡片 `SwarmTurnCardView`、工蜂回复卡 `SwarmWorkerReplyCardView`、结束与重启舞台、像素蜜蜂 `PixelBee`，以及配套的视图模型类型。

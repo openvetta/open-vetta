@@ -12,16 +12,6 @@
             android:targetPackage="org.vetta.android" />
     </shortcut>
     <shortcut
-        android:shortcutId="task_board"
-        android:enabled="true"
-        android:icon="@drawable/ic_shortcut_task_board"
-        android:shortcutShortLabel="@string/shortcut_task_board">
-        <intent
-            android:action="org.vetta.android.action.TASK_BOARD"
-            android:targetClass="org.vetta.android.MainActivity"
-            android:targetPackage="org.vetta.android" />
-    </shortcut>
-    <shortcut
         android:shortcutId="remote_control"
         android:enabled="true"
         android:icon="@drawable/ic_shortcut_remote_control"

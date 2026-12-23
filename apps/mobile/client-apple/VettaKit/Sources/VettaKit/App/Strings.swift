@@ -65,7 +65,6 @@ public enum L10n {
 		public static var unpairedDescription: String { tr("home.unpairedDescription") }
 		public static var unpairedScan: String { tr("home.unpairedScan") }
 		public static var search: String { tr("home.search") }
-		public static var taskBoard: String { tr("home.taskBoard") }
 		public static var connectComputer: String { tr("home.connectComputer") }
 		public static var tasks: String { tr("home.tasks") }
 		public static var pickProject: String { tr("home.pickProject") }
@@ -96,15 +95,6 @@ public enum L10n {
 
 		/// "Work · Conversation": a workspace's conversations, named once there is more than one workspace.
 		public static func conversations(in workspace: Workspace) -> String { "\(name(workspace)) · \(Home.conversation)" }
-	}
-
-	/// The task board and its summary on New Session.
-	public enum Board {
-		public static var empty: String { tr("board.empty") }
-		public static var emptyDescription: String { tr("board.emptyDescription") }
-		public static var stale: String { tr("board.stale") }
-		public static func more(_ n: Int) -> String { tr("board.more \(n)") }
-		public static var viewAll: String { tr("board.viewAll") }
 	}
 
 	public enum Link {
@@ -215,6 +205,7 @@ public enum L10n {
 			}
 			return nil
 		}
+		public static var processDone: String { tr("chat.processDone") }
 		public static func stepsDone(_ n: Int) -> String { tr("chat.stepsDone \(n)") }
 		public static func thinkingActivity(_ text: String) -> String { tr("chat.thinkingActivity \(text)") }
 		public static var copy: String { tr("chat.copy") }

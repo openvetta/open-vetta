@@ -9,6 +9,8 @@ export interface ToastAction {
 
 export interface ToastItem {
 	id: string;
+	/** 见 {@link ShowToastInput.key}。 */
+	key?: string;
 	variant: ToastVariant;
 	/** Optional bold title rendered above the message. */
 	title?: string;
@@ -23,6 +25,8 @@ export interface ToastItem {
 export const toastsAtom = atom<ToastItem[]>([]);
 
 export interface ShowToastInput {
+	/** 同 key 的提示还在屏幕上时原地更新，不再叠一条；用于会反复触发的同一个问题。 */
+	key?: string;
 	variant?: ToastVariant;
 	title?: string;
 	message: string;
@@ -40,17 +44,20 @@ const timers = new Map<string, ReturnType<typeof setTimeout>>();
  */
 export function showToast(input: ShowToastInput): string {
 	const store = getDefaultStore();
-	const id = crypto.randomUUID();
+	const shown = input.key === undefined ? undefined : store.get(toastsAtom).find((toast) => toast.key === input.key);
+	const id = shown?.id ?? crypto.randomUUID();
+	clearTimer(id);
 	const durationMs = input.durationMs ?? DEFAULT_DURATION_MS;
 	const item: ToastItem = {
 		id,
+		key: input.key,
 		variant: input.variant ?? "info",
 		title: input.title,
 		message: input.message,
 		durationMs,
 		action: input.action,
 	};
-	store.set(toastsAtom, (prev) => [...prev, item]);
+	store.set(toastsAtom, (prev) => (shown ? prev.map((toast) => (toast.id === id ? item : toast)) : [...prev, item]));
 	if (durationMs > 0) {
 		timers.set(
 			id,
@@ -60,11 +67,14 @@ export function showToast(input: ShowToastInput): string {
 	return id;
 }
 
-export function dismissToast(id: string): void {
+function clearTimer(id: string): void {
 	const timer = timers.get(id);
-	if (timer) {
-		clearTimeout(timer);
-		timers.delete(id);
-	}
+	if (!timer) return;
+	clearTimeout(timer);
+	timers.delete(id);
+}
+
+export function dismissToast(id: string): void {
+	clearTimer(id);
 	getDefaultStore().set(toastsAtom, (prev) => prev.filter((toast) => toast.id !== id));
 }

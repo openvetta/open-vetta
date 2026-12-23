@@ -48,7 +48,7 @@
 	"settings.removePreset": "Remove this option",
 	"settings.generationSection": "Generation",
 	"settings.model": "Model",
-	"settings.modelHint": "Rewriting a prompt doesn't need the strongest model; a fast one feels better.",
+	"settings.modelHint": "Rewriting a prompt doesn't need the strongest model; a fast one feels better. With the default model selected but none set, the current session's model is used.",
 	"settings.modelDefault": "Use the default model",
 	"settings.resultCount": "Number of results",
 	"settings.resultCountHint": "How many versions to generate. With 1 the result goes straight into the input box; with more you pick one on a stage.",

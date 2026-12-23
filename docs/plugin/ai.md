@@ -57,7 +57,7 @@ const options = models.map((model) => ({
 }));
 ```
 
-列表只包含当前可用且支持文本输入的模型。`modelKey` 使用 `provider/model` 格式；`defaultModel` 只有在用户设置的默认模型当前可用时才返回，否则为 `null`。
+列表只包含当前可用且支持文本输入的模型。`modelKey` 使用 `provider/model` 格式；`defaultModel` 是省略 `modelKey` 时会用到的模型（规则见下），没有可用模型时为 `null`。
 
 ## 完成文本
 
@@ -73,9 +73,44 @@ const result = await ctx.ai.complete({
 console.log(result.text, result.usage.totalTokens);
 ```
 
-`modelKey` 可省略，此时宿主使用用户明确设置且当前可用的默认模型；没有可用默认模型时调用会失败。`reasoning` 只会传给声明支持推理的模型，`maxTokens` 不会超过该模型自身的输出上限。
+`modelKey` 可省略，此时宿主按与新会话相同的顺序选一个可用的模型：用户设置的默认模型 → 当前会话的模型 → 最近用过的模型 → 第一个可用模型；一个都没有时调用会失败。用户可以不设默认模型，不要把「没有默认模型」当成「没有模型可用」。Desktop 0.6.63 及更早的宿主只认用户设置的默认模型，没设时直接失败。
+
+显式传入的 `modelKey` 不会被替换：它已失效时调用会失败，由插件提示用户重新选择。在后台频繁调用的插件应提供 `ModelPicker` 让用户另选便宜的模型，否则会用掉会话模型的额度。
+
+`reasoning` 只会传给声明支持推理的模型，`maxTokens` 不会超过该模型自身的输出上限。
 
 `complete` 是单轮契约（`systemPrompt + prompt`），不接受工具或图片。多轮对话使用下方的 `chat`；插件提供 API Key 仍然不被接受——凭据永远由宿主注入。
+
+## 模型配置错误：`PluginAiError`
+
+请求还没发给服务商、就因为用户的模型配置无法进行时，`complete` / `stream` / `chat` 抛出 `PluginAiError`（`pluginApiVersion` 写 `^2.21.0`）：
+
+| `code` | 含义 |
+| --- | --- |
+| `model-not-configured` | 宿主里一个可用的模型都没有 |
+| `model-unavailable` | 模型已被删除、停用，或不接受文本输入 |
+| `credentials-missing` | 模型存在，但服务商没有可用的凭据 |
+
+另有 `modelSource`（`"request"` 是插件传了 `modelKey`，`"default"` 是宿主选的）、`modelKey` 与 `provider`。`message` 已按界面语言写好，可以直接显示。
+
+通常不需要自己判断，把错误原样交给 `notify` 即可，宿主会补上原因和跳转按钮：
+
+```ts
+try {
+  await ctx.ai.complete({ modelKey: settings.modelKey ?? undefined, prompt });
+} catch (error) {
+  ctx.ui.notify({
+    message: "生成失败，内容没有改动。",
+    error,
+    // 插件让用户单独选模型时提供：所选模型失效后，「更换模型」会打开这里
+    modelSettingsAction: () => ctx.ui.openWorkspaceView("settings"),
+  });
+}
+```
+
+- 重新包装错误时用 `new Error(message, { cause: error })` 保留原因，否则宿主认不出来。
+- 不调用 `notify` 就不会有任何引导：宿主分不清请求来自用户点击还是后台任务，不会自行弹提示。
+- 限流、断网、余额不足、API Key 填错等服务商返回的失败不属于这一类，仍是普通错误。
 
 ## 流式完成
 

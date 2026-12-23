@@ -773,8 +773,7 @@
 		"assistantFoldTip": {
 			"collapseLabel": "Collapse",
 			"expandLabel": "Expand",
-			"streaming": "Processing · {{duration}}",
-			"waiting": "Waiting · {{duration}}",
+			"stopped": "Stopped",
 			"done": "Done",
 			"work": {
 				"collapse": "Completed",
@@ -786,8 +785,6 @@
 		"assistantMessage": {
 			"predicting": "Vetta is predicting…",
 			"processing": "Processing…",
-			"waiting": "Waiting for model response",
-			"preparing": "Preparing request",
 			"creatingSession": "Creating conversation"
 		},
 		"wake": {
@@ -992,11 +989,11 @@
 			"cancel": "Cancel"
 		},
 		"progressGroup": {
-			"fallbackTitle": "Working",
-			"genericDone": "Completed {{count}} steps",
+			"stageCount": "{{count}} tasks",
+			"worked": "Worked",
+			"workedFor": "Worked for {{duration}}",
 			"genericRunning": "Working on it",
 			"thinking": "Thinking",
-			"thinkingActivity": "Thinking: {{text}}",
 			"thinkingLabel": "Thinking"
 		},
 		"toolCallGroup": {
