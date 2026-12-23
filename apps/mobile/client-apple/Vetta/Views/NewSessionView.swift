@@ -85,18 +85,9 @@ struct NewSessionView: View {
 				Spacer(minLength: 0).frame(maxHeight: 48)
 			}
 			VStack(spacing: 0) {
-				if isRegular {
-					Image("VettaMark")
-						.resizable()
-						.scaledToFit()
-						.frame(width: 44, height: 44)
-						.padding(.bottom, 20)
-						.accessibilityHidden(true)
-				} else {
-					// Asleep only once the link has failed, not while the first connect is under way.
-					BotAvatar(size: 40, asleep: offline, blinksOnAppear: 3)
-						.padding(.bottom, 18)
-				}
+				// Asleep only once the link has failed, not while the first connect is under way.
+				BotAvatar(size: 40, asleep: offline, blinksOnAppear: 3)
+					.padding(.bottom, 18)
 				greeting
 				locationMenu
 					.padding(.top, isRegular ? 14 : 18)
@@ -138,35 +129,18 @@ struct NewSessionView: View {
 		}
 	}
 
-	/// Quiet, borderless editorial greeting on regular iPad widths; centered two-line gradient stack on compact widths.
-	@ViewBuilder
+	/// Two large centered lines, the second lit in the backdrop's colours.
 	private var greeting: some View {
-		if isRegular {
-			VStack(alignment: .center, spacing: 8) {
-				Text(L10n.NewSession.greeting)
-					.font(.system(size: 16, weight: .regular))
-					.tracking(1.2)
-					.foregroundStyle(Theme.dim)
-				Text(L10n.NewSession.subtitle)
-					.font(.system(size: 36, weight: .medium))
-					.tracking(-0.6)
-					.foregroundStyle(Theme.ink)
-			}
-			.multilineTextAlignment(.center)
-			.accessibilityElement(children: .combine)
-			.accessibilityAddTraits(.isHeader)
-		} else {
-			VStack(spacing: 2) {
-				Text(L10n.NewSession.greeting)
-					.foregroundStyle(Theme.ink)
-				Text(L10n.NewSession.subtitle)
-					.foregroundStyle(LinearGradient(colors: [Theme.greetingStart, Theme.greetingEnd], startPoint: .leading, endPoint: .trailing))
-			}
-			.font(.system(size: 34, weight: .semibold))
-			.multilineTextAlignment(.center)
-			.accessibilityElement(children: .combine)
-			.accessibilityAddTraits(.isHeader)
+		VStack(spacing: 2) {
+			Text(L10n.NewSession.greeting)
+				.foregroundStyle(Theme.ink)
+			Text(L10n.NewSession.subtitle)
+				.foregroundStyle(LinearGradient(colors: [Theme.greetingStart, Theme.greetingEnd], startPoint: .leading, endPoint: .trailing))
 		}
+		.font(.system(size: 34, weight: .semibold))
+		.multilineTextAlignment(.center)
+		.accessibilityElement(children: .combine)
+		.accessibilityAddTraits(.isHeader)
 	}
 
 	private var modelMenu: some View {
