@@ -1,12 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { getStreamingMotion, watchStreamingFrames } from "../shared/streaming-motion";
-import {
-	pruneReveals,
-	REVEAL_SPREAD_MS,
-	STREAMING_FADE_MS,
-	type StreamingReveal,
-	staggerReveal,
-} from "./streaming-fade";
+import { pruneReveals, REVEAL_SPREAD_MS, type StreamingReveal, staggerReveal, streamingFadeMs } from "./streaming-fade";
 import {
 	DEFAULT_RATE_PER_MS,
 	planReveal,
@@ -108,7 +102,7 @@ export function useStreamingDisplayText(text: string, active: boolean): Streamin
 				setDisplay((current) =>
 					current.reveals.length === 0 ? current : { text: current.text, reveals: NO_REVEALS },
 				);
-			}, STREAMING_FADE_MS + REVEAL_SPREAD_MS);
+			}, streamingFadeMs() + REVEAL_SPREAD_MS);
 			lastAdvanceAtRef.current = now;
 		}
 		if (displayRef.current.length >= target.length) lastAdvanceAtRef.current = now;

@@ -14,8 +14,14 @@ import type { HastElement, HastRoot, HastText } from "./nodes";
  * 播，而不是从 0 重播（那会让文字反复闪）。淡入结束后的放出记录会被丢弃，包裹随之撤掉。
  */
 
-/** 单段新文字的淡入时长。 */
-export const STREAMING_FADE_MS = 180;
+/**
+ * 单段新文字的淡入时长。smooth 取得长：正在变亮的前沿拉到大半行宽，读起来是一行柔和地浮出来，
+ * 而不是字一个个蹦出来。
+ */
+const FADE_MS = { smooth: 420, classic: 180 } as const;
+export function streamingFadeMs(): number {
+	return FADE_MS[getStreamingMotion()];
+}
 /** 一批新文字的淡入起点摊开在这么久之内，与放字间隔一致，前后两批首尾相接。 */
 export const REVEAL_SPREAD_MS = 100;
 const CHARS_PER_PIECE = 3;
@@ -48,7 +54,8 @@ export function staggerReveal(
 
 /** 丢掉已经淡入完的放出记录。 */
 export function pruneReveals(reveals: readonly StreamingReveal[], now: number): StreamingReveal[] {
-	return reveals.filter((reveal) => now - reveal.at < STREAMING_FADE_MS);
+	const duration = streamingFadeMs();
+	return reveals.filter((reveal) => now - reveal.at < duration);
 }
 
 function isLiteralTag(tag: string): boolean {
@@ -145,9 +152,10 @@ export function StreamingFadeSpan({
 		const element = ref.current;
 		const at = Number(revealAt);
 		if (!element || !Number.isFinite(at) || typeof element.animate !== "function") return;
-		if (performance.now() - at >= STREAMING_FADE_MS || prefersReducedMotion()) return;
+		const duration = streamingFadeMs();
+		if (performance.now() - at >= duration || prefersReducedMotion()) return;
 		const animation = element.animate([{ opacity: 0 }, { opacity: 1 }], {
-			duration: STREAMING_FADE_MS,
+			duration,
 			easing: getStreamingMotion() === "smooth" ? "ease-out" : "steps(4, end)",
 			fill: "backwards",
 		});

@@ -4,9 +4,9 @@ import {
 	pruneReveals,
 	REVEAL_SPREAD_MS,
 	rehypeStreamingFade,
-	STREAMING_FADE_MS,
 	STREAMING_FADE_TAG,
 	staggerReveal,
+	streamingFadeMs,
 } from "./streaming-fade";
 
 function text(value: string, start: number, end = start + value.length): HastText {
@@ -85,7 +85,7 @@ describe("pruneReveals", () => {
 			{ start: 0, end: 3, at: 0 },
 			{ start: 3, end: 6, at: 100 },
 		];
-		expect(pruneReveals(reveals, STREAMING_FADE_MS + 50)).toEqual([{ start: 3, end: 6, at: 100 }]);
+		expect(pruneReveals(reveals, streamingFadeMs() + 50)).toEqual([{ start: 3, end: 6, at: 100 }]);
 	});
 });
 
