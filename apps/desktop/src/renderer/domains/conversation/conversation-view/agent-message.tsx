@@ -6,10 +6,8 @@ import { ThemeSurface } from "@vetta-org/theme-ui/appearance/ThemeSurface";
 import { AssistantMessage as AssistantMessagePrimitive } from "@vetta-org/theme-ui/chat/AssistantMessageView";
 import { Message } from "@vetta-org/theme-ui/chat/MessageView";
 import { MessageLayout } from "@vetta-org/theme-ui/chat/MessageLayoutView";
-import { FoldAway } from "@vetta-org/theme-ui/shared/FoldAway";
-import { getStreamingMotion } from "@vetta-org/theme-ui/shared/streaming-motion";
 import { useAtomValue } from "jotai";
-import { createContext, type ReactNode, useContext, useId, useMemo, useRef } from "react";
+import { createContext, type ReactNode, useContext, useId, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { MessageCardsHost } from "../components/MessageCardsHost";
 import { CopyButton, formatTime, RelativeTimeLabel } from "../components/message-list/MessageActions";
@@ -17,7 +15,6 @@ import { SegmentRenderer } from "../components/message-list/MessageBlockSegments
 import { MessageTokenUsage } from "../components/message-list/MessageTokenUsage";
 import { selectReplyActivity } from "../components/message-list/replyActivityModel";
 import type { ReplySegment } from "../components/message-list/replySegments";
-import { useExpansion } from "../components/message-list/expansionStore";
 import { segmentKey } from "../components/message-list/messageBlockModel";
 import { workSegmentKey } from "../components/message-list/progressGroupModel";
 import { formatTurnDuration } from "../components/message-list/turnDuration";
@@ -51,8 +48,6 @@ interface FoldState {
 interface AgentMessageState {
 	readonly input: AgentMessageInput;
 	readonly model: AssistantMessageModel;
-	readonly expanded: boolean;
-	readonly toggleExpanded: () => void;
 	readonly exportFoldPanelId: string | undefined;
 	readonly labels: AgentMessageLabels;
 	readonly isAwaitingFirstActivity: boolean;
@@ -71,6 +66,7 @@ function useAgentMessageLabels(stopped: boolean) {
 		const phrases = t("messageList.streamingPhrases", { returnObjects: true });
 		return {
 			processing: t("messageList.assistantMessage.processing"),
+			stopped: t("messageList.assistantFoldTip.stopped"),
 			predicting: t("messageList.assistantMessage.predicting"),
 			// 被折走的过程里一个阶段都没有（例如只有零散的单次调用）时，不说数量。
 			expandFold: (count: number) =>
@@ -93,13 +89,9 @@ function useAgentMessageLabels(stopped: boolean) {
 
 function useAgentMessageInputState(input: AgentMessageInput): AgentMessageState {
 	const { message, exportMode = false } = input;
-	// 展开态外置：Virtuoso 会卸载滚出视窗的高条目，组件内 state 会被清掉。
-	// 中间过程从一开始就默认合上，回复结束后用户点折叠条展开。
-	const [expanded, toggleExpanded] = useExpansion(`fold:${message.id}`, false);
 	const generatedId = useId();
 	const exportFoldPanelId = exportMode ? `export-assistant-fold-${generatedId}` : undefined;
 	const model = useAssistantMessageModel({
-		expanded,
 		exportMode,
 		isStreaming: input.isStreaming,
 		isTailMessage: input.isTail,
@@ -107,21 +99,16 @@ function useAgentMessageInputState(input: AgentMessageInput): AgentMessageState 
 		predicting: input.predicting ?? false,
 	});
 	const labels = useAgentMessageLabels(message.phase === "aborted" || message.phase === "failed");
-	const foldedCount = model.foldedSegmentKeys?.size ?? 0;
 	const hasBlocks = message.blocks.length > 0;
 	const isAwaitingFirstActivity = model.isCurrentlyStreaming && !hasBlocks && (message.text?.length ?? 0) === 0;
-	// 进行中不显示折叠条，底部的运行状态已经说明在工作；结束后才给出展开过程的入口。
+	// 会话里没有整条回复的折叠条；导出的静态页面仍把过程收在它下面。
 	const fold: FoldState | null =
-		!model.isCurrentlyStreaming && (model.foldData || foldedCount > 0)
-			? { count: model.workFoldCount, exportPanelId: exportFoldPanelId }
-			: null;
+		exportMode && model.foldData ? { count: model.workFoldCount, exportPanelId: exportFoldPanelId } : null;
 	const usages = input.replySegment?.replyUsages ?? message.usages ?? [];
 	const showTokenUsage = !exportMode && usages.length > 0;
 	return {
 		input,
 		model,
-		expanded,
-		toggleExpanded,
 		exportFoldPanelId,
 		labels,
 		isAwaitingFirstActivity,
@@ -218,19 +205,16 @@ function AgentMessageHeader() {
 	);
 }
 
-/** The toggle for a finished reply's process steps; it opens up smoothly when the reply ends in view. */
+/** In an export, the toggle for the process steps kept out of the answer; the page's own script opens it. */
 function AgentMessageFold() {
-	const { fold, model, expanded, toggleExpanded, labels } = useAgentMessagePart("AgentMessage.Fold");
-	const ranInViewRef = useRef(false);
-	if (model.isCurrentlyStreaming) ranInViewRef.current = true;
+	const { fold, labels } = useAgentMessagePart("AgentMessage.Fold");
 	if (!fold) return null;
-	const enters = ranInViewRef.current && getStreamingMotion() === "smooth";
 	return (
-		<div className={enters ? "streaming-enter flex flex-col" : "flex flex-col"}>
+		<div className="flex flex-col">
 			<AssistantMessagePrimitive.Fold
 				count={fold.count}
-				expanded={expanded}
-				onToggle={toggleExpanded}
+				expanded={false}
+				onToggle={() => {}}
 				exportPanelId={fold.exportPanelId}
 				labels={labels}
 			/>
@@ -238,21 +222,19 @@ function AgentMessageFold() {
 	);
 }
 
-/** Thinking, tool calls and text of the reply, grouped into work segments. */
+/**
+ * The reply in the order it happened: every text stays visible, and the thinking and tool calls
+ * between two texts share one row that opens to show the steps.
+ */
 function AgentMessageContent() {
-	const { input, model, expanded, labels, exportFoldPanelId, isAwaitingFirstActivity } =
-		useAgentMessagePart("AgentMessage.Content");
+	const { input, model, exportFoldPanelId, isAwaitingFirstActivity } = useAgentMessagePart("AgentMessage.Content");
 	const { message, exportMode = false } = input;
 	const {
 		segments,
-		processSegments,
-		answerSegments,
 		exportProcessSegments,
 		streamingTailIndex,
 		isCurrentlyStreaming,
 		liveThinkingId,
-		foldData,
-		foldedSegmentKeys,
 	} = model;
 	if (message.blocks.length === 0) {
 		if (isAwaitingFirstActivity) return null;
@@ -266,10 +248,6 @@ function AgentMessageContent() {
 			</div>
 		);
 	}
-
-	const hasFoldedProcess =
-		!exportMode && !isCurrentlyStreaming && Boolean(foldData) && (processSegments?.length ?? 0) > 0;
-	const inlineSegments = hasFoldedProcess ? (answerSegments ?? segments) : segments;
 
 	return (
 		// 消息流据此让新行从状态标签上方逐渐露出（message-feed/tail-stage）。
@@ -285,46 +263,32 @@ function AgentMessageContent() {
 					))}
 				</div>
 			)}
-			{hasFoldedProcess && expanded ? (
-				<AssistantMessagePrimitive.ProcessContainer completedLabel={labels.doneFold}>
-					{processSegments?.map((segment) => (
-						<WorkSegmentRenderer
-							key={workSegmentKey(segment)}
-							segment={segment}
-							isStreamingTail={false}
-							isLiveActivity={false}
-							liveThinkingId={null}
-							animateIn={false}
-							exportMode={exportMode}
-						/>
-					))}
-				</AssistantMessagePrimitive.ProcessContainer>
-			) : null}
-			{/* 进行中与完成后渲染在同一个位置：回复结束时答案不重挂。 */}
-			{inlineSegments.map((segment, index) => {
-				const key = workSegmentKey(segment);
-				const isLast = isCurrentlyStreaming && index === inlineSegments.length - 1;
+			{segments.map((segment, index) => {
+				const isLast = isCurrentlyStreaming && index === segments.length - 1;
 				return (
-					<FoldAway key={key} folded={!expanded && (foldedSegmentKeys?.has(key) ?? false)}>
-						<WorkSegmentRenderer
-							segment={segment}
-							isStreamingTail={index === streamingTailIndex}
-							isLiveActivity={isLast}
-							liveThinkingId={liveThinkingId}
-							animateIn={isLast}
-							exportMode={exportMode}
-						/>
-					</FoldAway>
+					<WorkSegmentRenderer
+						key={workSegmentKey(segment)}
+						segment={segment}
+						isStreamingTail={index === streamingTailIndex}
+						isLiveActivity={isLast}
+						liveThinkingId={liveThinkingId}
+						animateIn={isLast}
+						exportMode={exportMode}
+					/>
 				);
 			})}
 		</div>
 	);
 }
 
-/** Running status below the content, from sending until the reply ends; a phase the host names comes first. */
+/** Status below the content: running from sending until the reply ends, or stopped by the user; a phase the host names comes first. */
 function AgentMessageStreamingIndicator() {
 	const { input, model, isAwaitingFirstActivity, labels } = useAgentMessagePart("AgentMessage.StreamingIndicator");
-	if (!model.isCurrentlyStreaming) return null;
+	if (!model.isCurrentlyStreaming) {
+		// 被用户停下的回复没有收尾文字，在同一位置说明它为什么到此为止。
+		if (input.message.phase !== "aborted" || input.exportMode) return null;
+		return <div className="mt-2 text-[13px] text-muted-foreground/70">{labels.stopped}</div>;
+	}
 	const phrases = isAwaitingFirstActivity && input.pendingLabel ? [input.pendingLabel] : labels.streamingPhrases;
 	return (
 		<div className="mt-2 flex items-center">

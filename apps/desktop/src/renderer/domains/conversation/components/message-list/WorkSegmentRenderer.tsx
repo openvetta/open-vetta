@@ -7,6 +7,7 @@ import { SegmentShell } from "@vetta-org/theme-ui/chat/MessageBlockSegmentsView"
 import { useAtomValue } from "jotai";
 import { memo } from "react";
 import { useTranslation } from "react-i18next";
+import type { TFunction } from "i18next";
 import { CompactionBlockView } from "../blocks/CompactionBlock";
 import { ErrorBlockView } from "../blocks/ErrorBlock";
 import { TextBlockView } from "../blocks/TextBlock";
@@ -14,6 +15,7 @@ import { ConciseThinkingBlockView } from "../blocks/ThinkingBlock";
 import { EmbeddedToolCallBlockView, ToolCallBlockView } from "../blocks/ToolCallBlock";
 import { toolLabel } from "../blocks/tool-views/shared/parse-tool";
 import { useExpansion } from "./expansionStore";
+import { isSummarizedTool, summarizeToolGroup } from "./groupSummaryModel";
 import type { GroupBlock, ProgressGroupSegment, WorkSegment } from "./progressGroupModel";
 import { isProgressGroupDone } from "./progressGroupModel";
 import { compactWorkActivityText, selectWorkGroupActivity } from "./workActivityModel";
@@ -34,6 +36,21 @@ function rowText(block: ToolCallBlock): string {
 	if (typeof description === "string" && description.trim()) return description.trim();
 	const { name, detail } = toolLabel(block, true);
 	return detail ? `${name} · ${detail}` : name;
+}
+
+/** What a group did, e.g. "Edited a.ts · ran 2 commands"; null when none of its calls says anything. */
+function groupSummaryText(blocks: readonly ToolCallBlock[], t: TFunction<"chat">): string | null {
+	// Without its arguments the label is the tool's own name, not this call's description.
+	const clauses = summarizeToolGroup(blocks, (block) => toolLabel({ ...block, args: {} }, true).name);
+	if (clauses.length === 0) return null;
+	const separator = t("messageList.progressGroup.activity.nameSeparator");
+	const summary = clauses
+		.map(({ kind, count, names }) =>
+			t(`messageList.progressGroup.activity.${kind}`, { count, names: names?.join(separator) }),
+		)
+		.join(" · ");
+	const lead = t("messageList.progressGroup.activity.lead", { summary });
+	return lead.charAt(0).toUpperCase() + lead.slice(1);
 }
 
 interface StageRowProps {
@@ -194,7 +211,15 @@ export const WorkSegmentRenderer = memo(function WorkSegmentRenderer({
 	exportMode = false,
 }: WorkSegmentRendererProps) {
 	const { t } = useTranslation("chat");
+	useToolLabelInputs();
 	let content: JSX.Element | null;
+	// 单独一次读写或命令也收成同一种摘要行；后面再来一步时，这一行原位改写。
+	const looseBlocks: GroupBlock[] | null =
+		segment.type === "tool_group"
+			? segment.blocks
+			: segment.type === "single" && segment.block.type === "tool_call" && isSummarizedTool(segment.block.toolName)
+				? [segment.block]
+				: null;
 
 	if (segment.type === "progress_divider") {
 		// Work 渲染下 progress 本身不成卡片，标题已由所属阶段承载。
@@ -209,9 +234,9 @@ export const WorkSegmentRenderer = memo(function WorkSegmentRenderer({
 				liveThinkingId={liveThinkingId}
 			/>
 		);
-	} else if (segment.type === "tool_group") {
-		// No progress call in this message: heuristic grouping with a generic title.
-		const blocks = segment.blocks as (ToolCallBlock | ThinkingBlock)[];
+	} else if (looseBlocks) {
+		// No progress call names this stretch of work: the title says what it did.
+		const blocks = looseBlocks;
 		const toolBlocks = blocks.filter((block): block is ToolCallBlock => block.type === "tool_call");
 		const done = toolBlocks.every((block) => block.status !== "pending");
 		const firstThinking = blocks.find((block): block is ThinkingBlock => block.type === "thinking");
@@ -230,7 +255,8 @@ export const WorkSegmentRenderer = memo(function WorkSegmentRenderer({
 					toolBlocks.length === 0
 						? t(isLiveActivity ? "messageList.progressGroup.thinking" : "messageList.progressGroup.thinkingLabel")
 						: done
-							? t("messageList.progressGroup.genericDone", { count: toolBlocks.length })
+							? (groupSummaryText(toolBlocks, t) ??
+								t("messageList.progressGroup.genericDone", { count: toolBlocks.length }))
 							: t("messageList.progressGroup.genericRunning")
 				}
 				exportMode={exportMode}
@@ -238,7 +264,7 @@ export const WorkSegmentRenderer = memo(function WorkSegmentRenderer({
 				liveThinkingId={liveThinkingId}
 			/>
 		);
-	} else {
+	} else if (segment.type === "single") {
 		switch (segment.block.type) {
 			case "text":
 				content = <TextBlockView text={segment.block.text} isStreamingTail={isStreamingTail} />;
@@ -271,11 +297,13 @@ export const WorkSegmentRenderer = memo(function WorkSegmentRenderer({
 			default:
 				content = null;
 		}
+	} else {
+		content = null;
 	}
 
 	return (
 		<SegmentShell animateIn={animateIn}>
-			{segment.type === "single" || segment.type === "progress_divider" ? (
+			{!looseBlocks && (segment.type === "single" || segment.type === "progress_divider") ? (
 				<ContentRenderer block={segment.block} isStreamingTail={isStreamingTail} exportMode={exportMode}>
 					{content}
 				</ContentRenderer>

@@ -3,9 +3,7 @@
 import { render, screen } from "@testing-library/react";
 import { createConversationAgentMessage } from "@shared/conversation";
 import type { ReactNode } from "react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-
-const useExpansionMock = vi.hoisted(() => vi.fn(() => [false, vi.fn()] as const));
+import { describe, expect, it, vi } from "vitest";
 
 vi.mock("react-i18next", () => ({
 	useTranslation: () => ({
@@ -40,14 +38,11 @@ vi.mock("./MessageActions", () => ({
 }));
 vi.mock("./MessageTokenUsage", () => ({ MessageTokenUsage: () => null }));
 vi.mock("./MessageBlockSegments", () => ({ SegmentRenderer: ({ children }: { children?: ReactNode }) => children }));
-vi.mock("./expansionStore", () => ({ useExpansion: useExpansionMock }));
 vi.mock("./WorkSegmentRenderer", () => ({ WorkSegmentRenderer: () => null }));
 
 import { AssistantMessage } from "./AssistantMessage";
 
 describe("AssistantMessage first-response waiting state", () => {
-	beforeEach(() => useExpansionMock.mockClear());
-
 	it("shows only the running status before the first output: no timer, no divider, no separate waiting label", () => {
 		const { container } = render(
 			<AssistantMessage
@@ -66,7 +61,6 @@ describe("AssistantMessage first-response waiting state", () => {
 		expect(container.querySelectorAll(".processing-shimmer")).toHaveLength(1);
 		expect(container.querySelector("button")).toBeNull();
 		expect(screen.queryByText(/assistantFoldTip|assistantMessage\./)).toBeNull();
-		expect(useExpansionMock).toHaveBeenCalledWith("fold:assistant-waiting", false);
 	});
 
 	it("uses the caller-provided phase label while the first activity is pending", () => {

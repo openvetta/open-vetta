@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import { createConversationAgentMessage } from "@shared/conversation";
+import type { ContentBlock } from "@shared/store/atoms";
 import type { ChatConversationItem } from "@shared/store/chat-atoms";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { atom } from "jotai";
@@ -155,45 +156,49 @@ describe("AgentMessage parts", () => {
 		expect(screen.getByText("messageList.assistantMessage.predicting")).toBeTruthy();
 	});
 
-	it("folds the process from the start and lets the reader unfold it once the reply ends", () => {
-		const blocks = [
-			{ type: "text" as const, id: "t1", text: "earlier narration" },
-			{ type: "tool_call" as const, toolCallId: "c1", toolName: "read", args: {}, status: "success" as const },
-			{ type: "text" as const, id: "t2", text: "latest words" },
-		];
-		const view = (phase: "streaming" | "completed" | "aborted", shown = blocks) => {
-			const message = createConversationAgentMessage({ id: "a-fold", phase, text: "", blocks: shown });
-			return (
-				<Row streaming={phase === "streaming"} message={message}>
-					<AgentMessage.Root>
-						<AgentMessage.Fold />
-						<AgentMessage.Content />
-					</AgentMessage.Root>
-				</Row>
-			);
-		};
-		const bar = () => screen.getByRole("button", { name: /assistantFoldTip/ });
-
+	it("keeps every text in place, with the steps between two texts folded into one row", () => {
+		const call = (id: string, status: "success" | "pending" = "success") => ({
+			type: "tool_call" as const,
+			toolCallId: id,
+			toolName: "read",
+			args: { description: `step ${id}` },
+			status,
+		});
+		const text = (id: string, value: string) => ({ type: "text" as const, id, text: value });
+		const blocks = [text("t1", "first finding"), call("c1"), call("c2"), text("t2", "final answer")];
+		const view = (phase: "streaming" | "completed" | "aborted", shown: ContentBlock[] = blocks) => (
+			<Row
+				streaming={phase === "streaming"}
+				message={createConversationAgentMessage({ id: "a-order", phase, text: "", blocks: shown })}
+			>
+				<AgentMessage.Root>
+					<AgentMessage.Content />
+					<AgentMessage.StreamingIndicator />
+					<AgentMessage.Actions>
+						<AgentMessage.CopyAction />
+					</AgentMessage.Actions>
+				</AgentMessage.Root>
+			</Row>
+		);
 		const { rerender, container } = render(view("streaming"));
-		// 流式文字逐步放出、分段淡入，此刻可能还没显示全。
-		expect(container.textContent).toContain("latest");
-		expect(screen.queryByText("earlier narration")).toBeNull();
-		// 进行中没有折叠条，结束后才能展开。
-		expect(screen.queryByRole("button", { name: /assistantFoldTip/ })).toBeNull();
+		expect(container.textContent).toContain("first finding");
 
 		rerender(view("completed"));
-		expect(screen.queryByText("earlier narration")).toBeNull();
-		expect(bar().getAttribute("aria-expanded")).toBe("false");
-		fireEvent.click(bar());
-		expect(screen.getByText("earlier narration")).toBeTruthy();
-		fireEvent.click(bar());
-		expect(screen.queryByText("earlier narration")).toBeNull();
-		expect(container.textContent).toContain("latest words");
+		const row = screen.getByRole("button", { name: /activity/ });
+		const order = container.textContent ?? "";
+		expect(order.indexOf("first finding")).toBeLessThan(order.indexOf("progressGroup.activity"));
+		expect(order.indexOf("progressGroup.activity")).toBeLessThan(order.indexOf("final answer"));
+		expect(screen.queryByText("step c1")).toBeNull();
+		fireEvent.click(row);
+		expect(screen.getByText("step c1")).toBeTruthy();
+		expect(screen.getByText("step c2")).toBeTruthy();
 
-		// 停在工具调用上、没有最终答案：同样收起，也不谎称「已完成」。
-		rerender(view("aborted", [...blocks, { ...blocks[1], toolCallId: "c2" } as (typeof blocks)[number]]));
-		expect(screen.queryByText("earlier narration")).toBeNull();
-		expect(bar().textContent).toContain("stopped");
+		// 停在工具调用上：文字都在，说明已停止，仍能复制最后写出的那段。
+		rerender(view("aborted", [...blocks, call("c3")]));
+		expect(container.textContent).toContain("first finding");
+		expect(container.textContent).toContain("final answer");
+		expect(screen.getByText("messageList.assistantFoldTip.stopped")).toBeTruthy();
+		expect(screen.getByRole("button", { name: "messageList.copyButton.copy" })).toBeTruthy();
 	});
 
 	it("starts with its content, without avatar or name, and reveals time and duration in the action bar on hover", () => {

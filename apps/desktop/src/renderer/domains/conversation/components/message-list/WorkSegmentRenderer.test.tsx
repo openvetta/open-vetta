@@ -11,6 +11,9 @@ vi.mock("react-i18next", () => ({
 			if (key === "messageList.progressGroup.fallbackTitle") return "正在处理";
 			if (key === "messageList.progressGroup.genericRunning") return "正在处理…";
 			if (key === "messageList.progressGroup.genericDone") return `完成了 ${values?.count} 步操作`;
+			if (key === "messageList.progressGroup.activity.lead") return `已${values?.summary}`;
+			if (key === "messageList.progressGroup.activity.commands") return `运行 ${values?.count} 条命令`;
+			if (key === "messageList.progressGroup.activity.reads") return `读取 ${values?.count} 个文件`;
 			if (key === "messageList.progressGroup.thinking") return "正在思考";
 			if (key === "messageList.progressGroup.thinkingLabel") return "思考";
 			return key;
@@ -56,7 +59,7 @@ vi.mock("../blocks/tool-views/shared/parse-tool", () => ({
 }));
 
 import type { ThinkingBlock, ToolCallBlock } from "@shared/store/atoms";
-import type { ProgressGroupSegment } from "./progressGroupModel";
+import type { ProgressGroupSegment, WorkSegment } from "./progressGroupModel";
 import { WorkSegmentRenderer } from "./WorkSegmentRenderer";
 
 function tool(toolName: string, overrides: Partial<ToolCallBlock> = {}): ToolCallBlock {
@@ -154,6 +157,20 @@ describe("WorkSegmentRenderer live activity", () => {
 		renderSegment(stage([tool("read", { currentPhase: "不应覆盖旧阶段" })]), false);
 
 		expect(screen.getByTestId("group-title").textContent).toBe("核对项目");
+	});
+
+	it("没有阶段标题时，跑完的步骤写明做了什么；单独一条命令也一样", () => {
+		const done = { status: "success" as const };
+		const view = (segment: WorkSegment) => (
+			<Provider store={createStore()}>
+				<WorkSegmentRenderer segment={segment} />
+			</Provider>
+		);
+		const { rerender } = render(view({ type: "single", block: tool("bash", done) }));
+		expect(screen.getByTestId("group-title").textContent).toBe("已运行 1 条命令");
+
+		rerender(view({ type: "tool_group", blocks: [thinking("想一下"), tool("bash", done), tool("read", done)] }));
+		expect(screen.getByTestId("group-title").textContent).toBe("已运行 1 条命令 · 读取 1 个文件");
 	});
 
 	it("阶段行展开时直接出结果体，不再套一层技术头", () => {

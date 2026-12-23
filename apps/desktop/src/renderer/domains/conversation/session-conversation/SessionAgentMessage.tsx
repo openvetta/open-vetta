@@ -8,7 +8,6 @@ export function SessionAgentMessage() {
 	return (
 		<AgentMessage.Root>
 			<AgentMessage.Header />
-			<AgentMessage.Fold />
 			<div>
 				<AgentMessage.Content />
 			</div>

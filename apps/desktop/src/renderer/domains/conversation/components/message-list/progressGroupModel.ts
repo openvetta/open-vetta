@@ -52,7 +52,11 @@ function blockKey(block: ContentBlock): string {
 
 export function workSegmentKey(segment: WorkSegment): string {
 	if (segment.type === "progress_group") return `pg-${segment.id}`;
-	if (segment.type === "single") return blockKey(segment.block);
+	if (segment.type === "single") {
+		const { block } = segment;
+		// A lone step keeps its key when the next step joins it, so the row does not enter again.
+		return block.type === "tool_call" || block.type === "thinking" ? `group-${blockKey(block)}` : blockKey(block);
+	}
 	if (segment.type === "progress_divider") return `pd-${segment.block.toolCallId}`;
 	return `group-${blockKey(segment.blocks[0])}`;
 }

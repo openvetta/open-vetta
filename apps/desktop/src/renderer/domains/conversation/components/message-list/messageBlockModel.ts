@@ -57,7 +57,7 @@ export function segmentKey(segment: BlockSegment): string {
 
 /**
  * 在列表里自成一张卡片、不并入工具组的调用：已批准的计划。
- * 计划只是分组上独立，折叠分界不变（见 pinApprovedPlanBlocks）。
+ * 计划只是分组上独立，不影响答案区的分界。
  */
 export function standaloneToolCallIdsOf(blocks: readonly ContentBlock[]): Set<string> {
 	const ids = new Set<string>();
