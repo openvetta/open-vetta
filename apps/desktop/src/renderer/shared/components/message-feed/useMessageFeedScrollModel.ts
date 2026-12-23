@@ -647,11 +647,12 @@ export function useMessageFeedScrollModel<T>({
 
 	useEffect(
 		() => () => {
-			if (lerpAnimationFrameRef.current !== null) cancelAnimationFrame(lerpAnimationFrameRef.current);
-			if (snapAnimationFrameRef.current !== null) cancelAnimationFrame(snapAnimationFrameRef.current);
-			if (visibilityAnimationFrameRef.current !== null) {
-				cancelAnimationFrame(visibilityAnimationFrameRef.current);
+			// 句柄必须一并清空：效果会被重放（StrictMode 挂载时就会），留着已取消的句柄，跟随循环就再也启动不了。
+			for (const frameRef of [lerpAnimationFrameRef, snapAnimationFrameRef, visibilityAnimationFrameRef]) {
+				if (frameRef.current !== null) cancelAnimationFrame(frameRef.current);
+				frameRef.current = null;
 			}
+			stageRef.current.clear();
 			if (scrollSettleTimerRef.current !== null) window.clearTimeout(scrollSettleTimerRef.current);
 			captureState();
 		},

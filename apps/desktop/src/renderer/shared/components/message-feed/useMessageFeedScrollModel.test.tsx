@@ -2,6 +2,7 @@
 
 import { act, renderHook } from "@testing-library/react";
 import { setStreamingMotionOverride } from "@vetta-org/theme-ui/shared/streaming-motion";
+import { StrictMode } from "react";
 import type { VirtuosoHandle } from "react-virtuoso";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { useMessageFeedScrollModel } from "./useMessageFeedScrollModel";
@@ -442,7 +443,10 @@ describe("useMessageFeedScrollModel", () => {
 	});
 
 	/** 可手动推进帧的消息流；scrollTop 像浏览器一样夹在有效范围内。 */
-	function mountFeed(initial: { active: boolean; items: Array<{ id: string; user?: boolean }> }) {
+	function mountFeed(
+		initial: { active: boolean; items: Array<{ id: string; user?: boolean }> },
+		wrapper?: typeof StrictMode,
+	) {
 		const frames: FrameRequestCallback[] = [];
 		vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => frames.push(callback));
 		vi.stubGlobal("cancelAnimationFrame", () => {
@@ -475,7 +479,7 @@ describe("useMessageFeedScrollModel", () => {
 					resetKey: "feed-climb",
 					shouldFollowOnAppend: (item) => item.user === true,
 				}),
-			{ initialProps: initial },
+			{ initialProps: initial, ...(wrapper ? { wrapper } : {}) },
 		);
 		act(() => hook.result.current.scrollerRef(element));
 		let now = 0;
@@ -580,6 +584,13 @@ describe("useMessageFeedScrollModel", () => {
 			feed.element.dispatchEvent(new WheelEvent("wheel", { deltaY: -40 }));
 		});
 		expect(lift()).toBe(0);
+	});
+
+	it("still follows the tail after its effects are replayed on mount", () => {
+		const feed = mountFeed({ active: true, items: [{ id: "a" }] }, StrictMode);
+		feed.grow(28);
+		feed.run(150);
+		expect(feed.element.scrollTop).toBe(628);
 	});
 
 	it("lets go as soon as the reader scrolls up mid-climb", () => {
