@@ -40,10 +40,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
@@ -54,6 +54,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.jetbrains.compose.resources.stringResource
@@ -80,12 +81,15 @@ import org.vetta.android.ui.design.springClickable
 import org.vetta.android.ui.home.LinkPill
 import org.vetta.android.ui.home.ProjectIcon
 import org.vetta.android.ui.home.ProjectSheet
+import org.vetta.android.ui.media.imageBitmapFromPixels
 import org.vetta.android.ui.shell.DrawerButton
+import kotlin.math.ceil
+import kotlin.math.min
 
 /**
  * The root slot with no session in it (the iPhone's `NewSessionView`): a blank page for
  * starting one in a conversation or a project. Two large centred lines greet near the top
- * over a violet-to-blue wash. Until the desktop answers, the link pill stands where the composer
+ * over openvetta.com's pixel sky. Until the desktop answers, the link pill stands where the composer
  * goes. Sending opens the chat at once; the desktop creates the session behind it.
  */
 @OptIn(ExperimentalFoundationApi::class)
@@ -211,6 +215,7 @@ private fun ModelMenu(state: MirrorState, choice: ModelChoice, onChoose: (ModelC
         onClick = { picking = true },
         description = "$label: $text",
         modifier = Modifier.testTag("newSession.model"),
+        detailColor = MaterialTheme.workColors.ink2,
     )
     if (picking) ModelSheet(options, choice, onChoose, onDismiss = { picking = false }, offersDefault = true)
 }
@@ -267,16 +272,15 @@ private fun LocationChip(
 }
 
 /**
- * A violet-to-blue wash over the top of the page that fades into the background by the
- * middle, so the composer sits on the plain page; toned down in light mode.
- * It fades in once as the page opens, after the first frames have settled so the
- * animation is not spent while the app is still busy starting, and then holds still.
+ * openvetta.com's sky ([WelcomeSky]) over the page: held whole behind the greeting, then
+ * fading out so the composer sits on the plain page. It appears once as the page opens,
+ * after the first frames have settled so the animation is not spent while the app is still
+ * busy starting, and then holds still.
  */
 @Composable
 private fun WelcomeBackdrop() {
-    val colors = MaterialTheme.workColors
     val page = MaterialTheme.colorScheme.background
-    val strength = if (page.luminance() < 0.5f) 1f else 0.35f
+    val dark = page.luminance() < 0.5f
     val lit = remember { Animatable(0f) }
     LaunchedEffect(Unit) {
         repeat(6) { withFrameNanos { } }
@@ -286,19 +290,17 @@ private fun WelcomeBackdrop() {
         Modifier
             .fillMaxSize()
             .background(page)
-            .drawBehind {
-                val alpha = lit.value * strength
-                if (alpha <= 0f) return@drawBehind
-                drawRect(
-                    Brush.linearGradient(listOf(colors.welcomeViolet, colors.welcomeBlue), start = Offset.Zero, end = Offset(size.width, size.height * 0.25f)),
-                    alpha = alpha,
-                    size = size.copy(height = size.height * 0.5f),
-                )
-                // The wash fades out into the page by the middle.
-                drawRect(
-                    Brush.verticalGradient(0f to page.copy(alpha = 0f), 0.22f to page.copy(alpha = 0.3f), 0.5f to page, endY = size.height),
-                    size = size.copy(height = size.height * 0.5f),
-                )
+            .drawWithCache {
+                val grain = WelcomeSky.GRAIN.dp.roundToPx().coerceAtLeast(1)
+                // Whole cells only, so every painted pixel stays square.
+                val columns = ceil(size.width / grain).toInt()
+                val rows = (min(size.height * 0.62f, 560.dp.toPx()) / grain).toInt()
+                val sky = if (columns > 0 && rows > 0) imageBitmapFromPixels(WelcomeSky.pixels(columns, rows, dark, solid = 0.4), columns, rows) else null
+                onDrawBehind {
+                    if (sky != null && lit.value > 0f) {
+                        drawImage(sky, dstSize = IntSize(columns * grain, rows * grain), alpha = lit.value, filterQuality = FilterQuality.None)
+                    }
+                }
             },
     )
 }

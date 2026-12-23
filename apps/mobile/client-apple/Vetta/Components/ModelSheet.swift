@@ -459,6 +459,8 @@ struct ModelTitle: View {
 	var online: Bool
 	/// The chevron, while there is a list to pick from.
 	var picks: Bool
+	/// Stronger where the bar has a picture behind it.
+	var detailColor = Color.secondary
 
 	var body: some View {
 		VStack(alignment: .leading, spacing: 1) {
@@ -471,7 +473,7 @@ struct ModelTitle: View {
 				}
 			}
 			.font(.caption)
-			.foregroundStyle(.secondary)
+			.foregroundStyle(detailColor)
 		}
 	}
 }

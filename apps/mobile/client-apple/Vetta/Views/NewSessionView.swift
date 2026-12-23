@@ -148,7 +148,7 @@ struct NewSessionView: View {
 		let name = options.first { $0.key == modelChoice.modelKey }?.name ?? L10n.NewSession.defaultModel
 		let text = modelChoice.thinkingLevel.map { "\(name) · \(L10n.Chat.level($0))" } ?? name
 		return Button { pickingModel = true } label: {
-			ModelTitle(title: L10n.NewSession.title, detail: text, online: model.online, picks: !options.isEmpty)
+			ModelTitle(title: L10n.NewSession.title, detail: text, online: model.online, picks: !options.isEmpty, detailColor: Theme.ink2)
 				// A toolbar item only gets its ideal width; cap at 420pt so sidebar expand keeps this width constant.
 				.frame(width: CGFloat(AdaptiveLayout.toolbarTitleWidth(pageWidth: effectivePageWidth, hasDrawerButton: true, trailingSlots: 0)), alignment: .leading)
 		}
@@ -247,10 +247,10 @@ private struct MenuChip: View {
 	}
 }
 
-/// Restrained top-down Bayer mosaic dissolve paired with gentle grid-snapped pixel snow
-/// (inspired by openvetta.com) over `Theme.page`. Fades cleanly into the plain page well
-/// above the composer, adapts density/intensity for iPhone and iPad in both
-/// light and dark modes, and pauses animation for Reduce Motion, keyboard focus, or background.
+/// openvetta.com's sky over `Theme.page`: `WelcomeSky`'s dithered night or day, fading out into
+/// the plain page above the composer, with square snow falling through it. On iPhone it holds
+/// whole behind the greeting; on iPad, where the greeting sits mid-page, it ends above it.
+/// The snow rests for Reduce Motion, the keyboard, or the background.
 private struct WelcomeBackdrop: View {
 	@Environment(\.colorScheme) private var colorScheme
 	@Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -263,56 +263,24 @@ private struct WelcomeBackdrop: View {
 		GeometryReader { proxy in
 			let size = proxy.size
 			let dark = colorScheme == .dark
-			let bandHeight = min(size.height * (isRegular ? 0.38 : 0.44), isRegular ? 360 : 380)
-			let snowHeight = min(size.height * (isRegular ? 0.44 : 0.48), isRegular ? 440 : 420)
+			let grain = CGFloat(WelcomeSky.grain)
+			// Whole cells only, so every painted pixel stays square.
+			let columns = Int((size.width / grain).rounded(.up))
+			let rows = Int(min(size.height * (isRegular ? 0.36 : 0.62), isRegular ? 420 : 560) / grain)
+			let sky = CGSize(width: CGFloat(columns) * grain, height: CGFloat(rows) * grain)
 
 			ZStack(alignment: .top) {
 				Theme.page
 
-				// Quiet atmospheric wash behind the top mosaic, fading cleanly into `Theme.page`.
-				LinearGradient(
-					colors: [Theme.welcomeViolet, Theme.welcomeBlue],
-					startPoint: .topLeading,
-					endPoint: .trailing
-				)
-				.frame(height: bandHeight)
-				.mask {
-					LinearGradient(
-						stops: [
-							.init(color: .black, location: 0),
-							.init(color: .black.opacity(0.55), location: 0.42),
-							.init(color: .clear, location: 1),
-						],
-						startPoint: .top,
-						endPoint: .bottom
-					)
-				}
-				.opacity(lit ? washOpacity(dark: dark) : 0)
-				.animation(.easeOut(duration: 0.8), value: lit)
-
-				// Pre-rendered 4×4 Bayer ordered-dither mosaic dissolving downward.
-				if size.width > 0, bandHeight > 0 {
-					Image(uiImage: MosaicDissolveCache.image(
-						width: size.width,
-						height: bandHeight,
-						dark: dark,
-						isRegular: isRegular
-					))
-					.resizable()
-					.interpolation(.none)
-					.frame(width: size.width, height: bandHeight)
-					.opacity(lit ? 1 : 0)
-					.animation(.easeOut(duration: 0.8), value: lit)
-
-					// Gentle grid-snapped pixel snowfall in the upper zone.
-					PixelSnowLayer(
-						size: CGSize(width: size.width, height: snowHeight),
-						dark: dark,
-						isRegular: isRegular,
-						reduceMotion: reduceMotion,
-						paused: paused || scenePhase != .active
-					)
-					.frame(width: size.width, height: snowHeight)
+				if let image = WelcomeSkyCache.image(columns: columns, rows: rows, dark: dark, solid: isRegular ? 0.2 : 0.4) {
+					ZStack {
+						Image(decorative: image, scale: 1)
+							.resizable()
+							.interpolation(.none)
+						PixelSnowLayer(size: sky, dark: dark, paused: reduceMotion || paused || scenePhase != .active)
+					}
+					.frame(width: sky.width, height: sky.height)
+					.frame(width: size.width, alignment: .leading)
 					.opacity(lit ? 1 : 0)
 					.animation(.easeOut(duration: 0.8), value: lit)
 				}
@@ -331,11 +299,6 @@ private struct WelcomeBackdrop: View {
 		}
 	}
 
-	private func washOpacity(dark: Bool) -> Double {
-		if dark { return isRegular ? 0.14 : 0.22 }
-		return isRegular ? 0.05 : 0.09
-	}
-
 	/// Returns once a few short sleeps in a row come back on time, or after two seconds at most.
 	private static func steadyFrames() async {
 		let clock = ContinuousClock()
@@ -349,215 +312,88 @@ private struct WelcomeBackdrop: View {
 	}
 }
 
-/// Pre-renders the top multi-stop Bayer pixel-dissolve band into a cached bitmap keyed by
-/// quantized dimensions and appearance so typing, focus, and animation never redraw the grid.
-private enum MosaicDissolveCache {
+/// Keeps the drawn sky, so typing, focus and the snow never paint it again.
+private enum WelcomeSkyCache {
 	private struct Key: Hashable {
-		let width: Int
-		let height: Int
+		let columns: Int
+		let rows: Int
 		let dark: Bool
-		let isRegular: Bool
+		let solid: Double
 	}
 
-	private struct RGBA {
-		let r: Double
-		let g: Double
-		let b: Double
-		let a: Double
-	}
+	private static var cache: [Key: CGImage] = [:]
 
-	private static let bayer4: [[Double]] = [
-		[0, 8, 2, 10],
-		[12, 4, 14, 6],
-		[3, 11, 1, 9],
-		[15, 7, 13, 5],
-	]
-
-	private static var cache: [Key: UIImage] = [:]
-
-	static func image(width: CGFloat, height: CGFloat, dark: Bool, isRegular: Bool) -> UIImage {
-		let bucketW = max(24, Int((width / 24).rounded()) * 24)
-		let bucketH = max(24, Int((height / 24).rounded()) * 24)
-		let key = Key(width: bucketW, height: bucketH, dark: dark, isRegular: isRegular)
-		if let existing = cache[key] { return existing }
-
-		// Cap cache entries across rotations and Split View resizes.
+	static func image(columns: Int, rows: Int, dark: Bool, solid: Double) -> CGImage? {
+		guard columns > 0, rows > 0 else { return nil }
+		let key = Key(columns: columns, rows: rows, dark: dark, solid: solid)
+		if let kept = cache[key] { return kept }
+		let pixels = WelcomeSky.pixels(columns: columns, rows: rows, dark: dark, solid: solid)
+		guard let provider = CGDataProvider(data: Data(pixels) as CFData),
+		      let space = CGColorSpace(name: CGColorSpace.sRGB),
+		      let image = CGImage(
+		      	width: columns, height: rows, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: columns * 4,
+		      	space: space, bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
+		      	provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent
+		      )
+		else { return nil }
+		// Rotations and Split View resizes would otherwise pile up.
 		if cache.count >= 8 { cache.removeAll(keepingCapacity: true) }
-
-		let renderSize = CGSize(width: CGFloat(bucketW), height: CGFloat(bucketH))
-		let format = UIGraphicsImageRendererFormat.default()
-		format.opaque = false
-
-		let image = UIGraphicsImageRenderer(size: renderSize, format: format).image { ctx in
-			let cg = ctx.cgContext
-			let cell: CGFloat = 4
-			let cols = Int(ceil(renderSize.width / cell))
-			let rows = Int(ceil(renderSize.height / cell))
-			let intensity: Double = isRegular ? 0.72 : 1.0
-
-			// Multi-stop palette: transparent -> deep indigo -> violet/blue -> dusty rose -> warm peach-amber.
-			let darkPalette: [RGBA] = [
-				RGBA(r: 0.15, g: 0.12, b: 0.34, a: 0.56 * intensity), // 1: midnight indigo
-				RGBA(r: 0.31, g: 0.24, b: 0.64, a: 0.74 * intensity), // 2: rich violet-indigo
-				RGBA(r: 0.57, g: 0.38, b: 0.60, a: 0.80 * intensity), // 3: muted rose-mauve
-				RGBA(r: 0.85, g: 0.62, b: 0.46, a: 0.86 * intensity), // 4: warm apricot-amber
-			]
-			let lightPalette: [RGBA] = [
-				RGBA(r: 0.68, g: 0.66, b: 0.92, a: 0.22 * intensity), // 1: mist lavender
-				RGBA(r: 0.50, g: 0.46, b: 0.86, a: 0.28 * intensity), // 2: periwinkle violet
-				RGBA(r: 0.76, g: 0.52, b: 0.68, a: 0.30 * intensity), // 3: dusty rose
-				RGBA(r: 0.89, g: 0.63, b: 0.46, a: 0.36 * intensity), // 4: soft peach-gold
-			]
-			let palette = dark ? darkPalette : lightPalette
-
-			// Cool indigo-blue tint blended into stop 2 on the left side for extra chromatic depth.
-			let coolAccent = dark
-				? RGBA(r: 0.24, g: 0.37, b: 0.82, a: 0.72 * intensity)
-				: RGBA(r: 0.38, g: 0.52, b: 0.88, a: 0.26 * intensity)
-
-			for row in 0 ..< rows {
-				let y = CGFloat(row) * cell
-				let ny = Double((y + cell * 0.5) / renderSize.height)
-				let bayerRow = bayer4[row & 3]
-
-				for col in 0 ..< cols {
-					let x = CGFloat(col) * cell
-					let nx = Double((x + cell * 0.5) / renderSize.width)
-
-					// Organic wave along the dissolve edge so it drifts naturally instead of a flat bar.
-					let wave = 0.07 * sin(nx * .pi * 2.4 + 0.5) + 0.04 * cos(nx * .pi * 4.2)
-					let effectiveY = min(1.0, max(0.0, ny + wave * ny))
-					let falloff = pow(1.0 - effectiveY, 1.55)
-
-					// Base cool field (stops 0 -> 1 -> 2) with subtle horizontal undulation.
-					let ripple = 0.22 * sin(nx * .pi * 3.1 - 0.4) * cos(ny * .pi * 2.0) * falloff
-					var level = falloff * 2.25 + ripple
-
-					// Two localized warm accent lobes (top-center & top-right) rising into rose-mauve and peach-amber.
-					let centerDist = hypot((nx - 0.48) / 0.25, (ny - 0.16) / 0.22)
-					if centerDist < 1.0 {
-						level += pow(1.0 - centerDist, 1.8) * 1.45
-					}
-					let rightDist = hypot((nx - 0.80) / 0.23, (ny - 0.09) / 0.25)
-					if rightDist < 1.0 {
-						level += pow(1.0 - rightDist, 1.65) * 1.95
-					}
-
-					level = min(4.0, max(0.0, level))
-					let lo = Int(floor(level))
-					let frac = level - Double(lo)
-					let threshold = (bayerRow[col & 3] + 0.5) / 16.0
-					let stop = min(4, lo + (frac > threshold ? 1 : 0))
-					guard stop > 0 else { continue }
-
-					var color = palette[stop - 1]
-					// Gently shift the left-side mid-tone toward cool slate-blue.
-					if stop == 2 {
-						let coolMix = max(0.0, min(1.0, (0.45 - nx) / 0.45)) * 0.55
-						color = RGBA(
-							r: color.r + (coolAccent.r - color.r) * coolMix,
-							g: color.g + (coolAccent.g - color.g) * coolMix,
-							b: color.b + (coolAccent.b - color.b) * coolMix,
-							a: color.a
-						)
-					}
-
-					// Soft fade on the lowest 12% so stray pixels dissolve smoothly into `Theme.page`.
-					let bottomFade = ny > 0.88 ? max(0.0, (1.0 - ny) / 0.12) : 1.0
-					let alpha = color.a * bottomFade
-					guard alpha > 0.01 else { continue }
-
-					cg.setFillColor(red: color.r, green: color.g, blue: color.b, alpha: alpha)
-					cg.fill(CGRect(x: x, y: y, width: cell, height: cell))
-				}
-			}
-		}
-
 		cache[key] = image
 		return image
 	}
 }
 
-/// Grid-snapped pixel snow matching openvetta.com's `PixelSnow` (deterministic Park-Miller PRNG,
-/// 3pt grid snap, gentle sinusoidal sway, smooth vertical dissolve, 24fps cap, Reduce Motion aware).
+/// openvetta.com's `PixelSnow`: white squares on the sky's own grain, swaying a little as they
+/// fall and gone by the time the sky is. Capped at 24fps.
 private struct PixelSnowLayer: View {
 	private struct Flake {
-		let x0: Double
-		let y0: Double
-		let size: Double
+		let x: Double
+		let y: Double
+		let side: Double
 		let speed: Double
 		let phase: Double
 		let alpha: Double
 	}
 
-	let size: CGSize
-	let dark: Bool
-	let isRegular: Bool
-	let reduceMotion: Bool
-	let paused: Bool
-
-	private var flakes: [Flake] {
-		Self.generateFlakes(width: size.width, height: size.height, isRegular: isRegular)
-	}
+	var size: CGSize
+	var dark: Bool
+	var paused: Bool
 
 	var body: some View {
-		let activeFlakes = flakes
-		TimelineView(.animation(minimumInterval: 1.0 / 24.0, paused: reduceMotion || paused)) { timeline in
-			let elapsed = reduceMotion ? 0 : timeline.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 3600)
-			Canvas { context, canvasSize in
-				let height = Double(canvasSize.height)
-				guard height > 0 else { return }
-
-				let grid = 3.0
-				let baseOpacity: Double = dark ? (isRegular ? 0.30 : 0.38) : (isRegular ? 0.16 : 0.20)
-				let baseColor: Color = dark
-					? Color(red: 0.93, green: 0.92, blue: 1.0)
-					: Color(red: 0.38, green: 0.40, blue: 0.72)
-
-				for flake in activeFlakes {
-					let span = height + flake.size
-					let rawY = (flake.y0 + flake.speed * elapsed).truncatingRemainder(dividingBy: span) - flake.size
-					let progress = max(0, min(1, rawY / height))
-					let fadeIn = max(0, min(1, (rawY + flake.size) / 24.0))
-					let fadeOut = pow(1.0 - progress, 1.4)
-					let opacity = baseOpacity * flake.alpha * fadeIn * fadeOut
-					guard opacity > 0.01 else { continue }
-
-					let rawX = flake.x0 + 5.0 * sin(elapsed / 2.2 + flake.phase)
-					let snappedX = (rawX / grid).rounded() * grid
-					let snappedY = (rawY / grid).rounded() * grid
-					let rect = CGRect(x: snappedX, y: snappedY, width: flake.size, height: flake.size)
-					context.fill(Path(rect), with: .color(baseColor.opacity(opacity)))
+		let flakes = Self.flakes(in: size)
+		let grain = Double(WelcomeSky.grain)
+		TimelineView(.animation(minimumInterval: 1.0 / 24.0, paused: paused)) { timeline in
+			let elapsed = timeline.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 3600)
+			Canvas { context, canvas in
+				let height = Double(canvas.height)
+				for flake in flakes {
+					let y = (flake.y + flake.speed * elapsed).truncatingRemainder(dividingBy: height + flake.side) - flake.side
+					let x = flake.x + 6 * sin(elapsed / 1.8 + flake.phase)
+					let opacity = flake.alpha * min(1, max(0, (1 - y / height) / 0.45)) * (dark ? 1 : 0.9)
+					guard opacity > 0.02 else { continue }
+					let square = CGRect(x: (x / grain).rounded() * grain, y: (y / grain).rounded() * grain, width: flake.side, height: flake.side)
+					context.fill(Path(square), with: .color(.white.opacity(opacity)))
 				}
 			}
 		}
 	}
 
-	/// Deterministic Park-Miller LCG (seed 7, matching openvetta.com's PixelSnow).
-	private static func generateFlakes(width: CGFloat, height: CGFloat, isRegular: Bool) -> [Flake] {
-		let w = Double(width)
-		let h = Double(height)
-		guard w > 0, h > 0 else { return [] }
-
-		let maxCount = isRegular ? 46 : 30
-		let count = min(max(Int((w * h / 6200.0).rounded()), 16), maxCount)
-		var seed: UInt64 = 7
-		func nextRandom() -> Double {
-			seed = (seed * 16807) % 0x7FFF_FFFF
-			return Double(seed) / Double(0x7FFF_FFFF)
+	/// The same flakes every time: the site's Park-Miller generator and seed.
+	private static func flakes(in size: CGSize) -> [Flake] {
+		var seed = 7
+		func random() -> Double {
+			seed = (seed * 16807) % 2_147_483_647
+			return Double(seed) / 2_147_483_647
 		}
-
-		var result: [Flake] = []
-		result.reserveCapacity(count)
-		for _ in 0 ..< count {
-			let x0 = nextRandom() * w
-			let y0 = nextRandom() * h
-			let size = nextRandom() < 0.15 ? 4.5 : 2.5
-			let speed = 10.0 + 15.0 * nextRandom()
-			let phase = 2.0 * .pi * nextRandom()
-			let alpha = 0.55 + 0.45 * nextRandom()
-			result.append(Flake(x0: x0, y0: y0, size: size, speed: speed, phase: phase, alpha: alpha))
+		return (0 ..< min(60, Int(size.width * size.height / 5000))).map { _ in
+			Flake(
+				x: random() * size.width,
+				y: random() * size.height,
+				side: random() < 0.15 ? 6 : 3,
+				speed: 10 + 18 * random(),
+				phase: 2 * .pi * random(),
+				alpha: 0.5 + 0.5 * random()
+			)
 		}
-		return result
 	}
 }
