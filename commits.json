@@ -3,6 +3,21 @@
   "byNo": {
     "1": [
       {
+        "hash": "f0fa2fc91ecfacee435d1ae21f1cfeced6344c09",
+        "date": "2026-12-23",
+        "subject": "chore(release): 合并 dev 发布 v0.6.65"
+      },
+      {
+        "hash": "f01ac62153fb43da197b1bfb91d1a6279468ee25",
+        "date": "2026-12-23",
+        "subject": "docs(release): v0.6.65 说明改为发下一条后只留最后结论"
+      },
+      {
+        "hash": "c828692d0b2679bdca6da34b9a26bdc5f8557ce2",
+        "date": "2026-12-23",
+        "subject": "feat(chat): 发出下一条消息后，之前的回复只留最后的结论"
+      },
+      {
         "hash": "3ea14845b7448237de1c454123abdd4785f30f39",
         "date": "2026-12-23",
         "subject": "chore(release): 合并 dev 发布 v0.6.65"
@@ -486,21 +501,6 @@
         "hash": "e27c44c395862d204ae7c0648df2766d7d0ffd54",
         "date": "2026-12-22",
         "subject": "style(swarm): 蜂群卡片任务行右侧的工蜂名字改用常规文字色"
-      },
-      {
-        "hash": "5d34e8ee468e13f294635050f2224e42904b0d18",
-        "date": "2026-12-22",
-        "subject": "feat(new-session): Vivi 装饰件换成戴圣诞帽的形象"
-      },
-      {
-        "hash": "d568f26ae43f5098bea20c3901f42b24b97fc2a6",
-        "date": "2026-12-22",
-        "subject": "feat(settings): 自定义图片服务可添加多个模型，并能从接口拉取模型列表"
-      },
-      {
-        "hash": "02355c92e5e544b774afa1ff4aa6a21f5dc17915",
-        "date": "2026-12-22",
-        "subject": "test(settings): 下拉分组的测试改为断言选中后的显示结果"
       }
     ],
     "2": [
