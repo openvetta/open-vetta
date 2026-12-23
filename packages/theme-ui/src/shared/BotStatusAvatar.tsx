@@ -12,9 +12,9 @@ const GESTURE_INTERVAL_MS = 2200;
 /** 常驻的眼神，切换状态时平滑移过去。 */
 const GAZE: Record<BotActivity, string> = {
 	waiting: "translate(0, 0)",
-	thinking: "translate(1.5px, -2.5px)",
-	tool: "translate(0, 2px)",
-	writing: "translate(-2px, 1px)",
+	thinking: "translate(1px, -2px)",
+	tool: "translate(0, 1.5px)",
+	writing: "translate(-1.5px, 1px)",
 };
 
 interface Gesture {
@@ -37,10 +37,10 @@ const GESTURES: Record<BotActivity, readonly Gesture[]> = {
 			part: "eyes",
 			keyframes: [
 				{ transform: "translateX(0)" },
-				{ transform: "translateX(-2.5px)", offset: 0.25 },
-				{ transform: "translateX(-2.5px)", offset: 0.4 },
-				{ transform: "translateX(2.5px)", offset: 0.65 },
-				{ transform: "translateX(2.5px)", offset: 0.8 },
+				{ transform: "translateX(-2px)", offset: 0.25 },
+				{ transform: "translateX(-2px)", offset: 0.4 },
+				{ transform: "translateX(2px)", offset: 0.65 },
+				{ transform: "translateX(2px)", offset: 0.8 },
 				{ transform: "translateX(0)" },
 			],
 			duration: 1000,
@@ -80,7 +80,7 @@ const GESTURES: Record<BotActivity, readonly Gesture[]> = {
 			part: "eyes",
 			keyframes: [
 				{ transform: "translateX(0)" },
-				{ transform: "translateX(4px)", offset: 0.75 },
+				{ transform: "translateX(3px)", offset: 0.75 },
 				{ transform: "translateX(0)" },
 			],
 			duration: 1100,
@@ -126,15 +126,15 @@ export function BotStatusAvatar({ activity }: { readonly activity: BotActivity }
 			ref={headRef}
 			aria-hidden="true"
 			data-activity={activity}
-			className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-gradient-to-br from-primary to-primary/85"
+			className="flex h-4 w-4 shrink-0 items-center justify-center rounded-[5px] bg-gradient-to-br from-primary to-primary/85"
 		>
 			<span
 				className="transition-transform duration-300 ease-out motion-reduce:transition-none"
 				style={{ transform: GAZE[activity] }}
 			>
-				<span ref={eyesRef} className="flex items-center gap-[3px]">
-					<span className="bot-avatar-eye block h-[3px] w-[3px] rounded-full bg-white" />
-					<span className="bot-avatar-eye block h-[3px] w-[3px] rounded-full bg-white" />
+				<span ref={eyesRef} className="flex items-center gap-[2.5px]">
+					<span className="bot-avatar-eye block h-[2.5px] w-[2.5px] rounded-full bg-white" />
+					<span className="bot-avatar-eye block h-[2.5px] w-[2.5px] rounded-full bg-white" />
 				</span>
 			</span>
 		</span>
