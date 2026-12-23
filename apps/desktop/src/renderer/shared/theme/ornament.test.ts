@@ -43,32 +43,32 @@ describe("新会话页装饰件", () => {
 	});
 });
 
-describe("年底一次性换上冬季 Vivi", () => {
-	const december = new Date(2026, 11, 31, 23, 59, 59);
-	const january = new Date(2027, 0, 1);
+describe("冬季一次性换上冬季 Vivi", () => {
+	const lastWinterDay = new Date(2027, 1, 3, 23, 59, 59);
+	const springStart = new Date(2027, 1, 4);
 
 	it.each([null, "none", "vivi", "mario", "demo/hat"])("原先是「%s」时换成冬季 Vivi", (stored) => {
 		if (stored !== null) window.localStorage.setItem(ORNAMENT_STORAGE_KEY, stored);
 
-		syncWinterOrnament(december);
+		syncWinterOrnament(lastWinterDay);
 
 		expect(getStoredOrnamentId()).toBe("vivi-winter");
 	});
 
 	it.each(["none", "vivi-winter"] as const)("原先是「%s」的用户换掉后，再次启动不会改回来", (initial) => {
 		setStoredOrnamentId(initial);
-		syncWinterOrnament(december);
+		syncWinterOrnament(lastWinterDay);
 
 		setStoredOrnamentId("mario");
-		syncWinterOrnament(december);
+		syncWinterOrnament(lastWinterDay);
 
 		expect(getStoredOrnamentId()).toBe("mario");
 	});
 
-	it("1 月 1 日起首次启动不再自动更换", () => {
+	it("立春起首次启动不再自动更换", () => {
 		setStoredOrnamentId("vivi");
 
-		syncWinterOrnament(january);
+		syncWinterOrnament(springStart);
 
 		expect(getStoredOrnamentId()).toBe("vivi");
 		expect(window.localStorage.getItem(WINTER_ORNAMENT_APPLIED_KEY)).toBeNull();
@@ -81,38 +81,38 @@ describe("年底一次性换上冬季 Vivi", () => {
 		["demo/hat", "demo/hat"],
 	])("到期后把没动过的用户从冬季 Vivi 恢复原样：%s → %s", (stored, restored) => {
 		if (stored !== null) window.localStorage.setItem(ORNAMENT_STORAGE_KEY, stored);
-		syncWinterOrnament(december);
+		syncWinterOrnament(lastWinterDay);
 
-		syncWinterOrnament(january);
+		syncWinterOrnament(springStart);
 
 		expect(getStoredOrnamentId()).toBe(restored);
 	});
 
 	it.each(["none", "vivi-winter"] as const)("自动换装后用户主动选了「%s」，到期后保留", (chosen) => {
 		setStoredOrnamentId("mario");
-		syncWinterOrnament(december);
+		syncWinterOrnament(lastWinterDay);
 		setStoredOrnamentId(chosen);
 
-		syncWinterOrnament(january);
+		syncWinterOrnament(springStart);
 
 		expect(getStoredOrnamentId()).toBe(chosen);
 	});
 
 	it("原本就用冬季 Vivi 的用户到期后保留", () => {
 		setStoredOrnamentId("vivi-winter");
-		syncWinterOrnament(december);
+		syncWinterOrnament(lastWinterDay);
 
-		syncWinterOrnament(january);
+		syncWinterOrnament(springStart);
 
 		expect(getStoredOrnamentId()).toBe("vivi-winter");
 	});
 
 	it("恢复之后用户再选冬季 Vivi，不会又被换掉", () => {
-		syncWinterOrnament(december);
-		syncWinterOrnament(january);
+		syncWinterOrnament(lastWinterDay);
+		syncWinterOrnament(springStart);
 		setStoredOrnamentId("vivi-winter");
 
-		syncWinterOrnament(january);
+		syncWinterOrnament(springStart);
 
 		expect(getStoredOrnamentId()).toBe("vivi-winter");
 	});

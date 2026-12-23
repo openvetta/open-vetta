@@ -74,11 +74,11 @@ export const WINTER_ORNAMENT_APPLIED_KEY = "vetta-hero-ornament-winter-2026-appl
 /** 自动换装前存的原始值，空串表示从没选过；只在用户还没自己改选时存在。 */
 export const ORNAMENT_BEFORE_WINTER_KEY = "vetta-hero-ornament-before-winter-2026";
 
-/** 本地时间 2027-01-01 零点起不再自动换装，并恢复原来的装饰件。 */
-const WINTER_ORNAMENT_END = new Date(2027, 0, 1);
+/** 本地时间 2027-02-04（立春）零点起不再自动换装，并恢复原来的装饰件。 */
+const WINTER_ORNAMENT_END = new Date(2027, 1, 4);
 
 /**
- * 2026 年底一次性换上冬季 Vivi，到期后给没动过的用户换回原样。须在首次读取装饰件之前调用。
+ * 2026 年冬季一次性换上冬季 Vivi，到期后给没动过的用户换回原样。须在首次读取装饰件之前调用。
  *
  * 已经是冬季 Vivi 时也要留下标记，否则用户之后主动换掉，下次启动会被改回来。
  */
