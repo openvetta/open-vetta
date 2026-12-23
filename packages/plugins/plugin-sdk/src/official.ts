@@ -22,15 +22,21 @@ export interface PluginOfficialExperimentalSettings {
 export interface PluginOfficialImageGenerationSettings {
 	textToImageProviderId?: string;
 	textToImageModelId?: string;
+	/** 文生图由模型每次调用时自选可用模型；为 true 时 Provider/Model 固定偏好不生效。 */
+	textToImageModelChoice?: boolean;
 	imageToImageProviderId?: string;
 	imageToImageModelId?: string;
+	/** 图生图由模型每次调用时自选可用模型；为 true 时 Provider/Model 固定偏好不生效。 */
+	imageToImageModelChoice?: boolean;
 }
 
 export type PluginOfficialImageGenerationSettingsUpdate = {
 	textToImageProviderId?: string | null;
 	textToImageModelId?: string | null;
+	textToImageModelChoice?: boolean | null;
 	imageToImageProviderId?: string | null;
 	imageToImageModelId?: string | null;
+	imageToImageModelChoice?: boolean | null;
 };
 
 export interface PluginOfficialDownloadItem {
