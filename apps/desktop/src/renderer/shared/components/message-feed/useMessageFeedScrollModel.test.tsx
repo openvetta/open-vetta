@@ -586,6 +586,40 @@ describe("useMessageFeedScrollModel", () => {
 		expect(lift()).toBe(0);
 	});
 
+	it("holds the label in the same frame when the reply is re-laid out shorter", () => {
+		const feed = mountFeed({ active: true, items: [{ id: "a" }] });
+		const resized: Array<() => void> = [];
+		vi.stubGlobal(
+			"ResizeObserver",
+			class {
+				constructor(private readonly notify: () => void) {}
+				observe(target: Element) {
+					if (target.matches('[data-message-feed-layout-part="list"]')) resized.push(this.notify);
+				}
+				disconnect() {}
+			},
+		);
+		feed.element.innerHTML = `<div><div data-message-feed-layout-part="list"><div><div data-tail-content></div><p></p></div></div><div></div></div>`;
+		const label = feed.element.querySelector("p") as HTMLElement;
+		const last = feed.element.firstElementChild?.lastElementChild as HTMLElement;
+		Object.defineProperty(feed.element.querySelector("[data-tail-content]"), "offsetHeight", { value: 300 });
+		let extent = 1000;
+		last.getBoundingClientRect = () => ({ bottom: extent - feed.element.scrollTop }) as DOMRect;
+		const labelBottom = () =>
+			extent - feed.element.scrollTop + Number(/translateY\((.*)px\)/.exec(label.style.transform)?.[1] ?? 0);
+		feed.hook.rerender({ active: true, items: [{ id: "a" }] });
+		expect(resized).toHaveLength(1);
+
+		extent = 1044;
+		feed.grow(44);
+		feed.run(2);
+		expect(labelBottom()).toBe(400);
+		// 表格或代码块重排后矮了 10px：Virtuoso 要晚一帧才通报，这里不等它、也不等下一帧。
+		extent = 1034;
+		act(() => resized[0]?.());
+		expect(labelBottom()).toBe(400);
+	});
+
 	it("still follows the tail after its effects are replayed on mount", () => {
 		const feed = mountFeed({ active: true, items: [{ id: "a" }] }, StrictMode);
 		feed.grow(28);

@@ -126,7 +126,7 @@ export function BotStatusAvatar({ activity }: { readonly activity: BotActivity }
 			ref={headRef}
 			aria-hidden="true"
 			data-activity={activity}
-			className="flex h-4 w-4 shrink-0 items-center justify-center rounded-[5px] bg-gradient-to-br from-primary to-primary/85"
+			className="flex h-4 w-4 shrink-0 will-change-transform items-center justify-center rounded-[5px] bg-gradient-to-br from-primary to-primary/85"
 		>
 			<span
 				className="transition-transform duration-300 ease-out motion-reduce:transition-none"
