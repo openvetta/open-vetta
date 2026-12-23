@@ -19,7 +19,7 @@ import { useStreamingMotion } from "./streaming-motion";
  */
 
 /** 弹簧曲线收尾软，时长稍长于固定缓动，体感相近。 */
-const DURATION_MS = { smooth: 320, classic: 200 } as const;
+const DURATION_MS = 200;
 /** 空闲期迟迟不来时的兜底：最多拖这么久也要把子树卸掉，别让 DOM 一直挂着。 */
 const IDLE_UNMOUNT_TIMEOUT_MS = 2000;
 
@@ -59,8 +59,6 @@ export function CollapsePanel({
 	contentClassName,
 }: CollapsePanelProps): JSX.Element | null {
 	const motion = useStreamingMotion();
-	const durationRef = useRef<number>(DURATION_MS[motion]);
-	durationRef.current = DURATION_MS[motion];
 	// 首帧就是 open（导出态、forceExpanded）时直接落到展开态，不播入场动画，
 	// 与原来的 `<AnimatePresence initial={false}>` 行为一致。
 	const [mounted, setMounted] = useState(open);
@@ -104,7 +102,7 @@ export function CollapsePanel({
 				idleHandleRef.current = null;
 				setMounted(false);
 			});
-		}, durationRef.current);
+		}, DURATION_MS);
 		return () => {
 			window.clearTimeout(timer);
 			cancelPendingUnmount();
@@ -122,7 +120,7 @@ export function CollapsePanel({
 			// 所以导出态的 hidden 属性必须自己配一条规则。规则挂在属性上，导出脚本摘掉属性即可展开。
 			className={`${settled ? "hidden" : "grid"} [&[hidden]]:hidden transition-[grid-template-rows,opacity] ${
 				motion === "smooth"
-					? "duration-[320ms] ease-[var(--streaming-spring,ease-out)]"
+					? "duration-200 ease-[var(--streaming-spring,ease-out)]"
 					: "duration-200 ease-[cubic-bezier(0.25,0.1,0.25,1)]"
 			} motion-reduce:transition-none ${
 				expanded ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"

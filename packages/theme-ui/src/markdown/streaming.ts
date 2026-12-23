@@ -16,6 +16,9 @@ function clearTimeoutRef(ref: { current: number | null }): void {
 	}
 }
 
+/** 不超过这么多字算短回复。 */
+const BRIEF_TEXT_CHARS = 40;
+
 /** 到达速率的采样窗口：只看最近这么久。 */
 const RATE_WINDOW_MS = 1500;
 
@@ -87,7 +90,9 @@ export function useStreamingDisplayText(text: string, active: boolean): Streamin
 			const next = target.slice(0, step.end);
 			displayRef.current = next;
 			const at = performance.now();
-			const fadeMs = streamingFadeMs(ratePerMs);
+			// 几个字的回复和最后一批字没有后续要衔接，用最短的淡入，不拖沓。
+			const brief = final || target.length <= BRIEF_TEXT_CHARS;
+			const fadeMs = streamingFadeMs(brief ? Number.POSITIVE_INFINITY : ratePerMs);
 			const batch = { start: shown, end: next.length, at, fadeMs };
 			const added =
 				getStreamingMotion() === "smooth"

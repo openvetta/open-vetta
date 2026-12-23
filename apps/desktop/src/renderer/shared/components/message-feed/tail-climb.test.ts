@@ -46,6 +46,33 @@ describe("createTailClimb", () => {
 		expect(settledAt).toBeLessThan(2000);
 	});
 
+	/** 从 `start` 起 200ms 内撑开一行，返回露出九成所用的毫秒数。 */
+	function timeToReveal(climb: ReturnType<typeof createTailClimb>, base: number, start: number, ending = false) {
+		for (let now = start; now < start + 5000; now += 16) {
+			climb.step(now, base + LINE * Math.min(1, (now - start) / 200), ending);
+			if (climb.position() >= base + LINE * 0.9) return now - start;
+		}
+		return Number.POSITIVE_INFINITY;
+	}
+
+	it("只多出一行时利落到位，不按长回复那样慢慢升", () => {
+		const climb = createTailClimb(500);
+		climb.step(0, 500);
+		expect(timeToReveal(climb, 500, 16)).toBeLessThan(400);
+		// 隔了一阵又多一行，仍然利落。
+		expect(timeToReveal(climb, 500 + LINE, 6000)).toBeLessThan(400);
+	});
+
+	it("回复结束时，即使之前一直在出字也尽快收尾", () => {
+		const climb = createTailClimb(0);
+		let target = 0;
+		for (let now = 16; now < 6000; now += 16) {
+			target = Math.floor(now / 600) * LINE;
+			climb.step(now, target);
+		}
+		expect(timeToReveal(climb, target, 6000, true)).toBeLessThan(400);
+	});
+
 	it("内容变短时立即对齐新的底部", () => {
 		const climb = createTailClimb(500);
 		expect(climb.step(16, 400)).toBe(true);

@@ -182,6 +182,8 @@ export function useMessageFeedScrollModel<T>({
 		active ||
 		(getStreamingMotion() === "smooth" &&
 			(sentNow || endedNow || (glideHoldKey !== null && glideHoldKey.resetKey === resetKey)));
+	const activeRef = useRef(active);
+	activeRef.current = active;
 	const glidingRef = useRef(gliding);
 	glidingRef.current = gliding;
 	const sendGlideRef = useRef(false);
@@ -298,7 +300,7 @@ export function useMessageFeedScrollModel<T>({
 					// 超过一屏不拖长动画：流式中直接贴底；刚发送时先跳近，留最后一段滑过去。
 					climb.moveTo(sendGlideRef.current ? extent - viewport * SEND_GLIDE_VIEWPORTS : extent);
 				}
-				const settled = climb.step(now, extent);
+				const settled = climb.step(now, extent, !activeRef.current && !sendGlideRef.current);
 				// 只在跨过一个物理像素时才写：慢速上升时高刷屏不会白出帧。
 				const ratio = window.devicePixelRatio || 1;
 				const shown = Math.round(climb.position() * ratio) / ratio;

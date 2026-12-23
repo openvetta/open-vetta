@@ -21,7 +21,7 @@
 @supports (interpolate-size: allow-keywords) {
 	.streaming-enter {
 		interpolate-size: allow-keywords;
-		animation: streaming-enter 320ms var(--streaming-spring);
+		animation: streaming-enter 200ms var(--streaming-spring);
 	}
 }
 

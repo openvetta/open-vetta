@@ -2,7 +2,7 @@ import type { JSX, ReactNode } from "react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { playTransition } from "./streaming-motion";
 
-const DURATION_MS = 320;
+const DURATION_MS = 200;
 const EASING = "cubic-bezier(0.22, 1, 0.36, 1)";
 
 /**

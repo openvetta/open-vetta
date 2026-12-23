@@ -4,6 +4,7 @@ All notable changes to `@vetta-org/theme-ui` are documented in this file.
 
 ## [Unreleased]
 
+- 折叠、新行撑开由 320ms 缩短到 200ms；几个字的回复与最后一批文字用最短的淡入（180ms）。
 - `StreamingIndicator` 文字加大到 13px，左侧新增小头像 `BotStatusAvatar`；可选的 `activity`（`waiting`、`thinking`、`tool`、`writing`）决定它的眼神与小动作。
 - 流式新文字的淡入随出字速度缩短（420ms 至 180ms），快模型不再有好几行字半透明；成块到达的文字摊到随后几拍放出。`streamingFadeMs` 接受到达速率，`StreamingReveal` 新增必填的 `fadeMs`。
 - 消息流始终给滚动条留位（两侧各 10px）：内容长到满一屏、滚动条出现时，正文不再横移。
