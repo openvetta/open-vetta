@@ -22,8 +22,9 @@ const buildDir = app.isPackaged ? join(process.resourcesPath, "build") : join(ap
 const devServerUrl = process.env.VETTA_DESKTOP_DEV_URL;
 const RESIZE_OBSERVER_DELIVERY_WARNING = "ResizeObserver loop completed with undelivered notifications.";
 
-function isChromiumResizeObserverDiagnostic(message: string, line: number, sourceId: string): boolean {
-	return line === 0 && sourceId === "" && message === RESIZE_OBSERVER_DELIVERY_WARNING;
+function isChromiumResizeObserverDiagnostic(message: string, line: number): boolean {
+	// Electron 37+ (Chromium 138) fills sourceId with the page URL instead of "", so match by line === 0 + exact text.
+	return line === 0 && message === RESIZE_OBSERVER_DELIVERY_WARNING;
 }
 
 export const iconPath: Record<string, string> = {
@@ -283,7 +284,7 @@ export function createWindow(): BrowserWindow {
 		const { level, message, lineNumber, sourceId } = event;
 		// Chromium defers remaining ResizeObserver callbacks to the next frame while a split pane is
 		// continuously resized. It reports that normal delivery behavior as an internal console error.
-		if (isChromiumResizeObserverDiagnostic(message, lineNumber, sourceId)) return;
+		if (isChromiumResizeObserverDiagnostic(message, lineNumber)) return;
 		const levelMap: Record<typeof level, RendererConsoleLevel> = {
 			debug: "log",
 			info: "info",
