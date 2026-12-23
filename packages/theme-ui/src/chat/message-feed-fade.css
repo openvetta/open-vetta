@@ -20,6 +20,8 @@
  * 不用 `z-index`：mask 是绘制阶段的遮罩，滚动条无法被抬到它上面。
  */
 .message-feed-fade {
+	/* 始终给滚动条留位：内容从不满一屏长到满一屏时不会被挤得横移。两侧都留，正文才与输入框同一中线。 */
+	scrollbar-gutter: stable both-edges;
 	--message-feed-scrollbar-gutter: 8px;
 	/* 底部 32px 渐隐：文字退出时不会被输入框硬切。 */
 	--message-feed-fade-content: linear-gradient(

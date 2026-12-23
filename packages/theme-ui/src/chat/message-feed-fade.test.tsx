@@ -47,6 +47,10 @@ describe("message feed edge fade", () => {
 		expect(maskImage).toContain("var(--message-feed-scrollbar-gutter)");
 	});
 
+	it("reserves the scrollbar's space up front, so the text does not shift when the feed starts to scroll", () => {
+		expect(ruleBody(fadeCss, ".message-feed-fade")).toContain("scrollbar-gutter: stable both-edges;");
+	});
+
 	it("keeps the scrollbar gutter to the very bottom edge", () => {
 		const body = ruleBody(fadeCss, ".message-feed-fade");
 		// 槽位轮廓默认整条可见，且不带底部渐隐——否则滚到底时滑块尾部又被吃掉。

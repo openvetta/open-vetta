@@ -4,6 +4,7 @@ All notable changes to `@vetta-org/theme-ui` are documented in this file.
 
 ## [Unreleased]
 
+- 消息流始终给滚动条留位（两侧各 8px）：内容长到满一屏、滚动条出现时，正文不再横移。
 - `AssistantMessageFold` 在回复进行中也可以点开：`count` 大于 0 时折叠条是按钮，点按触发 `onToggle`；为 0 时仍是纯文字。新增 `FoldAway`：收起与展开时高度平滑变化的一段内容。
 - 进行中的思考改为与工具调用一样的折叠行：`ThinkingBlockIcon` 新增 `pending`，思考时显示转圈。移除滚动卡片 `LiveThinkingView` 及其导出路径 `./chat/LiveThinkingView`，请改用 `ThinkingBlock`。
 - 流式回复更连贯：新文字按小段错开、以更宽的柔和前沿淡入；写完的段落、列表与表格随即冻结，长回复不再每次整篇重新解析。`splitStableMarkdownBlocks` 新增第二个参数 `{ paragraphs }`，传 `false` 恢复只按闭合代码围栏切分。
