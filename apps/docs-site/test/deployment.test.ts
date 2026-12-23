@@ -52,6 +52,13 @@ describe("Vercel deployment contract", () => {
 		}
 	});
 
+	it("answers unknown URLs with the shared 404 instead of caching one per URL", () => {
+		// Each rendered 404 is a cache write, and scanners try URLs without end.
+		const page = readFileSync(resolve(appRoot, "app/[lang]/(docs)/[[...slug]]/page.tsx"), "utf8");
+
+		expect(page).toMatch(/^export const dynamicParams = false;$/mu);
+	});
+
 	it("disables automatic prefetch for documentation sidebar links", () => {
 		const layout = readFileSync(resolve(appRoot, "app/[lang]/(docs)/layout.tsx"), "utf8");
 		const sidebarOptions = layout.match(/\bsidebar\s*=\s*\{\{(.*?)\}\}/su)?.[1];
