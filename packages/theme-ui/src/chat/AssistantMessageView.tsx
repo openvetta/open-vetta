@@ -68,7 +68,7 @@ export function StreamingIndicator({
 		return () => window.clearTimeout(timer);
 	}, [index, list.length]);
 	return (
-		<span className="inline-flex items-center gap-2">
+		<span className="inline-flex items-center gap-[5px]">
 			<BotStatusAvatar activity={activity} />
 			<span className="processing-shimmer text-[13px] font-medium text-muted-foreground/70">{text}</span>
 		</span>

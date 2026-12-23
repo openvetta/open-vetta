@@ -18,6 +18,7 @@ import type { GroupBlock, ProgressGroupSegment, WorkSegment } from "./progressGr
 import { isProgressGroupDone } from "./progressGroupModel";
 import { compactWorkActivityText, selectWorkGroupActivity } from "./workActivityModel";
 import { ContentRenderer } from "./ContentRendering";
+import { PROCESS_ROW_ALIGN } from "./rowAlignment";
 
 function useToolLabelInputs(): void {
 	// toolLabel reads these stores outside React; subscribe here so live titles and rows
@@ -100,7 +101,7 @@ const StageGroup = memo(function StageGroup({
 			expanded={expanded}
 			onToggle={toggle}
 		>
-			<ProgressGroup.Frame>
+			<ProgressGroup.Frame className={PROCESS_ROW_ALIGN}>
 				<ProgressGroup.Trigger>
 					<ProgressGroup.Status />
 					<ProgressGroup.Title>
@@ -244,12 +245,14 @@ export const WorkSegmentRenderer = memo(function WorkSegmentRenderer({
 				break;
 			case "thinking":
 				content = (
-					<ConciseThinkingBlockView
-						id={segment.block.id}
-						text={segment.block.text}
-						pending={liveThinkingId === segment.block.id}
-						exportMode={exportMode}
-					/>
+					<div className={PROCESS_ROW_ALIGN}>
+						<ConciseThinkingBlockView
+							id={segment.block.id}
+							text={segment.block.text}
+							pending={liveThinkingId === segment.block.id}
+							exportMode={exportMode}
+						/>
+					</div>
 				);
 				break;
 			case "tool_call":
@@ -259,7 +262,11 @@ export const WorkSegmentRenderer = memo(function WorkSegmentRenderer({
 				content = <ErrorBlockView block={segment.block} exportMode={exportMode} />;
 				break;
 			case "compaction":
-				content = <CompactionBlockView block={segment.block} exportMode={exportMode} />;
+				content = (
+					<div className={PROCESS_ROW_ALIGN}>
+						<CompactionBlockView block={segment.block} exportMode={exportMode} />
+					</div>
+				);
 				break;
 			default:
 				content = null;
