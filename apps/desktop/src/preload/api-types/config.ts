@@ -1,4 +1,5 @@
 import type { DesktopNotificationPreferences } from "../../shared/notification-preferences.js";
+import type { SandboxDirectories, SandboxDirectoryProblem } from "../../shared/sandbox-directories.js";
 import type {
 	DesktopSessionAssistancePatch,
 	DesktopSessionAssistancePreferences,
@@ -95,6 +96,8 @@ export interface DesktopConfigData {
 	};
 	/** 蜂群的上限与危险参数；主进程读出时已归一化。 */
 	swarm?: SwarmSettings;
+	/** 沙箱会话长期放行的工作区外目录。 */
+	sandboxDirectories?: SandboxDirectories;
 	/** 斜杠面板里列出 MCP 服务与工具供引用。缺省关。 */
 	inputMcpReferences?: boolean;
 	/** 图片生成 Provider 偏好；空值表示自动选择。 */
@@ -164,10 +167,14 @@ export interface DesktopConfigData {
 }
 
 /** `config.set` 的补丁形态；辅助任务可按组更新或清除。 */
-export type DesktopConfigPatchData = Partial<Omit<DesktopConfigData, "proxy" | "sessionAssistance" | "swarm">> & {
+export type DesktopConfigPatchData = Partial<
+	Omit<DesktopConfigData, "proxy" | "sessionAssistance" | "swarm" | "sandboxDirectories">
+> & {
 	proxy?: DesktopProxyConfigPatchData;
 	/** 按字段合并。 */
 	swarm?: Partial<SwarmSettings>;
+	/** 按字段合并。 */
+	sandboxDirectories?: Partial<SandboxDirectories>;
 	sessionAssistance?: DesktopSessionAssistancePatch;
 };
 
@@ -178,6 +185,8 @@ export interface ShortcutsBindingsChangedEvent {
 export interface DesktopConfigApi {
 	get(): Promise<DesktopConfigData>;
 	set(config: DesktopConfigPatchData): Promise<void>;
+	/** 目录能否加进沙箱放行列表；可以时返回 null。 */
+	checkSandboxDirectory(path: string): Promise<SandboxDirectoryProblem | null>;
 	/** 全局快捷键绑定被 GUI 或 Action 更新后广播。 */
 	onShortcutsChanged(handler: (event: ShortcutsBindingsChangedEvent) => void): () => void;
 	/**

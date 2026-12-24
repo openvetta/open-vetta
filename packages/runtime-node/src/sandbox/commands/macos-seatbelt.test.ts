@@ -173,4 +173,26 @@ describe.skipIf(!canRunSeatbelt)("macOS seatbelt command sandbox", () => {
 			});
 		}
 	});
+
+	it("lets SQLite write its database and side files in an allowed folder, and nothing beside it", async () => {
+		// Temp directories are always writable in the sandbox, so this one has to live elsewhere.
+		const data = await realpath(await mkdtemp(join(process.cwd(), "node_modules", ".vetta-seatbelt-")));
+		try {
+			const [memory, other] = [join(data, "memory"), join(data, "other")];
+			await mkdir(memory);
+			await mkdir(other);
+			const write = (directory: string) =>
+				runWithSandboxShellGrant(cwd, { allowReadRoots: [memory], allowWriteRoots: [memory] }, () =>
+					run(
+						`/usr/bin/sqlite3 "${directory}/m.db" "pragma journal_mode=wal; create table t(x); select 'saved';"`,
+					),
+				);
+
+			expect(await write(memory)).toEqual({ exitCode: 0, output: "wal\nsaved\n" });
+			expect((await write(other)).exitCode).not.toBe(0);
+			expect(existsSync(join(other, "m.db"))).toBe(false);
+		} finally {
+			await rm(data, { recursive: true, force: true });
+		}
+	});
 });

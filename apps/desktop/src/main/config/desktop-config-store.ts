@@ -13,6 +13,7 @@ import {
 	type DesktopNotificationPreferences,
 	normalizeNotificationPreferences,
 } from "../../shared/notification-preferences.js";
+import { normalizeSandboxDirectories, type SandboxDirectories } from "../../shared/sandbox-directories.js";
 import type { DesktopSessionAssistancePreferences } from "../../shared/session-assistance-preferences.js";
 import { normalizeShortcutsConfig, type ShortcutsConfig } from "../../shared/shortcuts.js";
 import { normalizeSwarmSettings, type SwarmSettings } from "../../shared/swarm-settings.js";
@@ -113,6 +114,8 @@ export interface DesktopConfig {
 	worktreeCleanup?: WorktreeCleanupSettings;
 	/** 蜂群的上限与危险参数（设置 → 蜂巢模式）；开关在 experimental.swarm。 */
 	swarm?: SwarmSettings;
+	/** 沙箱会话长期放行的工作区外目录（ADR-0190）；只能由用户在设置页改，不提供给 Agent 的动作。 */
+	sandboxDirectories?: SandboxDirectories;
 }
 
 export interface RemoteControlDeviceRecord {
@@ -474,6 +477,7 @@ function parseDesktopConfig(parsed: Record<string, unknown>, sshHosts: SshHost[]
 		sshHosts,
 		worktreeCleanup: normalizeWorktreeCleanup(parsed.worktreeCleanup),
 		swarm: normalizeSwarmSettings(parsed.swarm),
+		sandboxDirectories: normalizeSandboxDirectories(parsed.sandboxDirectories),
 	};
 }
 

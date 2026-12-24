@@ -22,6 +22,7 @@ import {
 	getSandboxShellGrant,
 	type NodeSandboxPlatform,
 	setSandboxSessionReadRootResolver,
+	setSandboxUserDirectoriesResolver,
 } from "@vetta/runtime-node/sandbox";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CodingAgentSandboxAuthorizationPort } from "../../src/execution/sandbox/authorization-contract.js";
@@ -39,6 +40,7 @@ const SESSION_IDS = [
 afterEach(() => {
 	for (const sessionId of SESSION_IDS) clearSessionGrants(sessionId);
 	setSandboxSessionReadRootResolver(undefined);
+	setSandboxUserDirectoriesResolver(undefined);
 });
 
 describe("Coding Agent sandbox tool registrations", () => {
@@ -404,6 +406,96 @@ function createRegistrations(options: CreateRegistrationsOptions): readonly Codi
 	if (!sandboxTools) throw new Error("Sandbox tool set is unavailable");
 	return sandboxTools.registrations;
 }
+
+describe("directories the user allows for every sandboxed session", () => {
+	let root: string;
+	let cwd: string;
+	let writable: string;
+	let readable: string;
+
+	beforeEach(async () => {
+		root = await realpath(await mkdtemp(join(tmpdir(), "vetta-sandbox-allowed-")));
+		[cwd, writable, readable] = ["project", "memory", "docs"].map((name) => join(root, name)) as [
+			string,
+			string,
+			string,
+		];
+		await Promise.all([cwd, writable, readable].map((path) => mkdir(path)));
+		await writeFile(join(readable, "guide.md"), "guide", "utf8");
+		setSandboxUserDirectoriesResolver(() => ({ readable: [readable], writable: [writable] }));
+	});
+
+	afterEach(() => rm(root, { recursive: true, force: true }));
+
+	function setup(sessionId: string) {
+		const prompts: RecordedAuthorizationRequest[] = [];
+		const grants: (SandboxShellGrant | undefined)[] = [];
+		const registrations = createRegistrations({
+			cwd,
+			platform: "win32",
+			decision: "deny",
+			sessionId,
+			prompts,
+			commandOperations: {
+				async exec(_command, commandCwd) {
+					grants.push(getSandboxShellGrant(commandCwd));
+					return { exitCode: 0 };
+				},
+			},
+		});
+		const run = (tool: string, input: Record<string, unknown>) =>
+			requireTool(registrations, tool).execute(createRequest(sessionId, input));
+		return { prompts, grants, run };
+	}
+
+	it("lets each new session read, write and run commands there without asking", async () => {
+		for (const sessionId of ["sandbox-read-session", "sandbox-shell-session"]) {
+			const { prompts, grants, run } = setup(sessionId);
+
+			await run("write", { path: join(writable, "note.md"), content: "remember" });
+			const note = await run("read", { path: join(writable, "note.md") });
+			await run("read", { path: join(readable, "guide.md") });
+			await run("shell", { command: `echo x > ${join(writable, "log.txt")}` });
+			await run("shell", { command: "horon save" });
+
+			expect(note.content[0]).toMatchObject({ text: expect.stringContaining("remember") });
+			expect(prompts).toEqual([]);
+			expect(grants).toHaveLength(2);
+			for (const grant of grants) {
+				expect(grant).toMatchObject({ allowWriteRoots: [writable], allowReadRoots: [writable, readable] });
+				expect(grant?.escalation).toBeUndefined();
+			}
+		}
+	});
+
+	it("still asks before writing to a read-only folder or anywhere else", async () => {
+		const { prompts, run } = setup("sandbox-deny-session");
+
+		await expect(run("write", { path: join(readable, "guide.md"), content: "x" })).rejects.toThrow("denied");
+		await expect(run("shell", { command: `echo x > ${join(readable, "guide.md")}` })).rejects.toThrow("denied");
+		await expect(run("read", { path: join(root, "elsewhere.txt") })).rejects.toThrow("denied");
+
+		expect(prompts.map((prompt) => prompt.capability)).toEqual(["file.write", "file.write", "file.read"]);
+	});
+
+	it("does not follow a link out of an allowed folder", async () => {
+		await writeFile(join(root, "secret.txt"), "secret", "utf8");
+		await symlink(join(root, "secret.txt"), join(writable, "link.txt"));
+		const { prompts, run } = setup("sandbox-deny-session");
+
+		await expect(run("write", { path: join(writable, "link.txt"), content: "x" })).rejects.toThrow("denied");
+		expect(prompts).toHaveLength(1);
+	});
+
+	it("takes a removed folder back from the next call on", async () => {
+		const { prompts, run } = setup("sandbox-deny-session");
+		await run("read", { path: join(readable, "guide.md") });
+		setSandboxUserDirectoriesResolver(() => ({ readable: [], writable: [] }));
+
+		await expect(run("read", { path: join(readable, "guide.md") })).rejects.toThrow("denied");
+		expect(prompts).toHaveLength(1);
+	});
+});
 
 describe("sandbox access to the session's own large results", () => {
 	const sessionId = "sandbox-read-session";

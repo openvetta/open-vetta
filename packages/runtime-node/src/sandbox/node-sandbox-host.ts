@@ -18,9 +18,11 @@ import {
 	findSessionReadRoot,
 	isDeniedSandboxPath,
 	isInsideExistingDirectory,
+	isPathInsideRoot,
 	resolveSandboxCommandProgram,
 	runWithSandboxShellGrant,
 } from "./sandbox-permissions.js";
+import { resolveSandboxUserDirectories, type SandboxUserDirectories } from "./sandbox-user-directories.js";
 import { type NodeWorkspacePathAccess, resolveNodeWorkspacePathAccess } from "./workspace-path-access.js";
 
 export interface NodeSandboxHostOptions {
@@ -61,6 +63,9 @@ export interface NodeSandboxHost {
 	findSessionReadRoot(sessionId: string, targetBoundary: string): Promise<string | undefined>;
 	/** 目标（已取 realpath）是否在本会话的大结果目录里。 */
 	isSessionResultPath(targetBoundary: string): Promise<boolean>;
+	/** 用户长期放行的工作区外目录；会话的可写范围被收窄（蜂群工蜂）时，可写目录降为只读。 */
+	resolveUserDirectories(): Promise<SandboxUserDirectories>;
+	isInsideDirectories(targetBoundary: string, directories: readonly string[]): boolean;
 	runWithShellGrant<T>(cwd: string, grant: SandboxShellGrant, callback: () => Promise<T>): Promise<T>;
 }
 
@@ -83,6 +88,14 @@ export function createNodeSandboxHost(options: NodeSandboxHostOptions = {}): Nod
 		addSessionGrant,
 		findSessionReadRoot,
 		isSessionResultPath: (targetBoundary) => isInsideExistingDirectory(targetBoundary, sessionResultDirectories),
+		resolveUserDirectories: async () => {
+			const { readable, writable } = await resolveSandboxUserDirectories();
+			return options.scope?.writableRoots
+				? { readable: [...readable, ...writable], writable: [] }
+				: { readable, writable };
+		},
+		isInsideDirectories: (targetBoundary, directories) =>
+			directories.some((directory) => isPathInsideRoot(targetBoundary, directory)),
 		runWithShellGrant: runWithSandboxShellGrant,
 	};
 }

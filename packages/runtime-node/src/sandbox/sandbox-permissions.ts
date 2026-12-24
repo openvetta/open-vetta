@@ -197,7 +197,7 @@ export async function isInsideExistingDirectory(
 	return false;
 }
 
-function expandHome(inputPath: string): string {
+export function expandHome(inputPath: string): string {
 	if (inputPath === "~") return homedir();
 	if (inputPath.startsWith("~/") || inputPath.startsWith("~\\")) return resolvePath(homedir(), inputPath.slice(2));
 	return inputPath;

@@ -78,6 +78,7 @@
 	"canvas.import.failed": "导入失败",
 	"canvas.frame.reading": "浏览中",
 	"canvas.frame.modifying": "修改中",
+	"canvas.frame.planned": "待绘制",
 	"canvas.frame.creating": "创作中",
 	"canvas.frame.updated": "已更新",
 	"canvas.frame.buildError": "构建失败",

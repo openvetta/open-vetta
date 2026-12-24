@@ -127,6 +127,22 @@ describe("Swarm 开关与设置", () => {
 		});
 	});
 
+	it("沙箱放行目录写回磁盘后仍在，读取时丢掉不是文字和重复的项", async () => {
+		const store = await loadStoreWithConfig({
+			sandboxDirectories: { readable: ["/docs", 3, "/docs", " "], writable: "D:\\data" },
+		});
+		expect((await store.readDesktopConfig()).sandboxDirectories).toEqual({ readable: ["/docs"], writable: [] });
+
+		await store.updateDesktopConfig((current) => ({
+			...current,
+			sandboxDirectories: { readable: ["/docs"], writable: ["D:\\data"] },
+		}));
+		expect((await store.readDesktopConfig()).sandboxDirectories).toEqual({
+			readable: ["/docs"],
+			writable: ["D:\\data"],
+		});
+	});
+
 	it("打开后写回磁盘仍在；越界的上限收进范围，内置危险参数删不掉", async () => {
 		const store = await loadStoreWithConfig({
 			experimental: { swarm: true },

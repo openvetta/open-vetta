@@ -952,6 +952,25 @@
     "nativeTerminal": "Native Terminal",
     "webTerminal": "Web Terminal"
   },
+  "sandboxDirectories": {
+    "writable": "Read and write",
+    "writableDesc": "Sandboxed sessions can read and write these folders outside the workspace without asking each time. Choose data folders, not folders that contain programs: if the agent changes a program's files, that program later runs outside the sandbox.",
+    "writableAdd": "Add a read and write folder",
+    "readable": "Read only",
+    "readableDesc": "Sandboxed sessions can read these folders outside the workspace without asking. Writing still asks.",
+    "readableAdd": "Add a read-only folder",
+    "placeholder": "Absolute path, or starting with ~/",
+    "add": "Add",
+    "edit": "Edit {{entry}}",
+    "remove": "Remove {{entry}}",
+    "problemInvalid": "Enter an absolute path, or one starting with ~/.",
+    "problemMissing": "This folder doesn't exist.",
+    "problemNotDirectory": "This is a file. Choose a folder.",
+    "problemTooBroad": "Too broad: you can't add a drive root, your home folder, or a folder that contains sensitive folders.",
+    "problemSensitive": "This location holds sign-in credentials or Vetta's own data, so it can't be added.",
+    "problemDuplicate": "This folder is already in the list.",
+    "problemFull": "The list is full. Remove one you don't need first."
+  },
   "swarmSettings": {
     "enabled": "Use swarm mode",
     "enabledDesc": "Lets the agent in conversations and projects send out a group of workers that work in parallel. Applies to sessions created from now on; existing sessions keep what they were created with.",
@@ -1400,6 +1419,7 @@
   "section_launcher-features": "What it does",
   "section_launcher-shortcut": "Shortcut",
   "section_general-notifications": "Notifications",
+  "section_general-sandbox": "Folders the sandbox can access",
   "section_general-network": "Network proxy",
   "section_general-app": "App",
   "section_general-developer": "Developer",

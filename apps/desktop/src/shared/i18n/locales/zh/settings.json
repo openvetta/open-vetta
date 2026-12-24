@@ -952,6 +952,25 @@
     "nativeTerminal": "原生终端",
     "webTerminal": "Web 终端"
   },
+  "sandboxDirectories": {
+    "writable": "可读写的目录",
+    "writableDesc": "沙箱会话可以直接读写这些工作区外的目录，不再逐次询问。请选数据目录，不要选程序所在的目录：Agent 改写了程序文件后，这些程序之后会在沙箱外运行。",
+    "writableAdd": "添加可读写的目录",
+    "readable": "只读的目录",
+    "readableDesc": "沙箱会话可以直接读取这些工作区外的目录，写入仍会询问。",
+    "readableAdd": "添加只读的目录",
+    "placeholder": "绝对路径，或以 ~/ 开头",
+    "add": "添加",
+    "edit": "修改 {{entry}}",
+    "remove": "删除 {{entry}}",
+    "problemInvalid": "要填绝对路径，或以 ~/ 开头。",
+    "problemMissing": "找不到这个目录。",
+    "problemNotDirectory": "这是一个文件，要选目录。",
+    "problemTooBroad": "范围太大：不能添加磁盘根目录、用户主目录，或包含敏感目录的上级目录。",
+    "problemSensitive": "这里存放登录凭据或 Vetta 自己的数据，不能添加。",
+    "problemDuplicate": "列表里已经有这个目录了。",
+    "problemFull": "列表已满，先删掉不用的再添加。"
+  },
   "swarmSettings": {
     "enabled": "开启蜂巢模式",
     "enabledDesc": "让对话与项目里的 Agent 派出一组工蜂并行工作。只对之后新建的会话生效，已有会话保持创建时的样子。",
@@ -1400,6 +1419,7 @@
   "section_launcher-features": "能做什么",
   "section_launcher-shortcut": "快捷键",
   "section_general-notifications": "通知",
+  "section_general-sandbox": "沙箱可访问的目录",
   "section_general-network": "网络代理",
   "section_general-app": "应用",
   "section_general-developer": "开发者",

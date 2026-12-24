@@ -87,6 +87,15 @@ The permission drawer shows the reason, the command and the directory. With **Do
 
 When a command fails because the sandbox blocked the network, the agent is told it can retry with a network request; Vetta doesn't retry on its own. Requests from a subagent appear in the parent session's drawer and name the subagent. Sessions without an approval UI, such as CLI and IM, have these requests denied. The mobile apps don't show sandbox approvals yet.
 
+### Always allow folders outside the workspace
+
+When a local tool you use often keeps its data in a fixed folder, add it under **Settings → General → Folders the sandbox can access**. Sandboxed sessions then stop asking about it, including sessions that are already open:
+
+- **Read and write**: the agent's file tools and commands can read and write there. Choose data folders, not folders that contain programs; a program file the agent changes later runs outside the sandbox.
+- **Read only**: reading doesn't ask. Writing still does.
+
+You can't add a drive root, your home folder, credential folders or Vetta's own data folder. Commands still run in the sandbox, and network access still has to be requested.
+
 ### Reading projects in the same workspace
 
 If the project's [workspace](/core/workspaces-and-sessions/#group-with-workspaces) has **Conversations can see projects in this space** on (the default), the Agent's read tool can read files in other local projects of that workspace without an approval prompt; writes and edits still ask each time. This only reduces prompts; it is not an isolation boundary. Even with the switch off, the Agent may still read outside the project directory through commands. Rely on the sandbox to limit access.

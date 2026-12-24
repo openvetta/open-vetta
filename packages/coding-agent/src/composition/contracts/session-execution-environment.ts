@@ -38,6 +38,10 @@ export interface CodingAgentSandboxHostServices {
 	findSessionReadRoot?(sessionId: string, targetBoundary: string): Promise<string | undefined>;
 	/** 目标是否在本会话的大结果目录里：路径由应用给出，只读工具可直接读，不受拒绝列表限制。 */
 	isSessionResultPath(targetBoundary: string): Promise<boolean>;
+	/** 用户在设置里长期放行的工作区外目录（已取 realpath，ADR-0190）；命中则不再询问。 */
+	resolveUserDirectories(): Promise<{ readonly readable: readonly string[]; readonly writable: readonly string[] }>;
+	/** 目标是否在其中某个目录里。 */
+	isInsideDirectories(targetBoundary: string, directories: readonly string[]): boolean;
 	runWithShellGrant<T>(cwd: string, grant: SandboxShellGrant, callback: () => Promise<T>): Promise<T>;
 }
 
