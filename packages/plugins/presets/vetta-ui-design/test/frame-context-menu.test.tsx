@@ -23,9 +23,11 @@ import type { CopyRange } from "../src/materials/copy-frame-image";
 let root: Root;
 let host: HTMLDivElement;
 let copied: CopyRange[];
+let interactions: string[];
 
 beforeEach(() => {
 	copied = [];
+	interactions = [];
 	host = document.createElement("div");
 	document.body.append(host);
 	root = createRoot(host);
@@ -37,7 +39,9 @@ afterEach(() => {
 });
 
 const noop = (): void => {};
-const onRun = vi.fn();
+const onRun = (): void => {
+	interactions.push("run");
+};
 function render(canCopyFull: boolean): void {
 	act(() =>
 		root.render(
@@ -109,9 +113,8 @@ it("菜单项的指针事件不冒泡到画布根，避免清掉 frame 选中或
 });
 
 it("第一项是「运行交互」", () => {
-	onRun.mockClear();
 	render(true);
 	expect(document.body.querySelector('[role="menuitem"]')?.textContent).toBe("canvas.frame.menu.run");
 	act(() => item("canvas.frame.menu.run")?.click());
-	expect(onRun).toHaveBeenCalledTimes(1);
+	expect(interactions).toEqual(["run"]);
 });

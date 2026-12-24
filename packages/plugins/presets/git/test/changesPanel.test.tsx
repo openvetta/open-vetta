@@ -77,7 +77,10 @@ const MIXED: StatusGroups = {
 };
 
 function setup(sections: StatusGroups = groups) {
+	/** 面板实际交给 git 执行的命令，按先后记录。 */
+	const commands: string[][] = [];
 	const run = vi.fn(async (_file: string, args: string[] = []) => {
+		commands.push(args);
 		if (args.includes("--numstat")) return { exitCode: 0, stderr: "", stdout: args.includes("--cached") ? "" : `4\t2\t${NESTED}\0` };
 		return { exitCode: 0, stderr: "", stdout: patch(args.at(-1) ?? "") };
 	});
@@ -89,7 +92,7 @@ function setup(sections: StatusGroups = groups) {
 		if (!el) throw new Error(`row missing: ${path}`);
 		return el;
 	};
-	return { ...view, run, row };
+	return { ...view, run, commands, row };
 }
 
 describe("changes panel", () => {
@@ -101,16 +104,17 @@ describe("changes panel", () => {
 	});
 
 	it("stages or discards everything from the section title", async () => {
-		const { run } = setup();
+		const { run, commands } = setup();
 		fireEvent.click(screen.getByRole("button", { name: "action.stageAll" }));
 		await waitFor(() => expect(run.mock.calls.some(([, args]) => args?.[0] === "add")).toBe(true));
 
 		await waitFor(() => expect((screen.getByRole("button", { name: "action.discardAll" }) as HTMLButtonElement).disabled).toBe(false));
 		run.mockClear();
+		commands.length = 0;
 		fireEvent.click(screen.getByRole("button", { name: "action.discardAll" }));
 		// 丢弃不可恢复：先确认，确认前什么都不做。
 		const confirm = await screen.findByRole("button", { name: "discard.confirm" });
-		expect(run).not.toHaveBeenCalled();
+		expect(commands).toEqual([]);
 		fireEvent.click(confirm);
 		await waitFor(() => expect(run.mock.calls.some(([, args]) => args?.includes(NESTED) && args.includes(SHALLOW))).toBe(true));
 	});
