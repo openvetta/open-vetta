@@ -175,7 +175,7 @@ export function InteractionToolbar({
 					<DropdownMenuContent
 						align="end"
 						side="bottom"
-						className="w-64 p-1.5"
+						className="w-68 p-1.5"
 						onCloseAutoFocus={(event) => event.preventDefault()}
 					>
 						<DevicePopover mode={mode} device={device} onPickDevice={onPickDevice} />

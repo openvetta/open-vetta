@@ -42,7 +42,7 @@ export function DevicePopover({ mode, device, onPickDevice }: DevicePopoverProps
 	const radioValue = device === null ? FOLLOW_VALUE : (selectedPresetId ?? "");
 
 	return (
-		<div className="w-64 text-foreground">
+		<div className="w-full text-foreground">
 			<div className="flex items-center justify-between gap-2 px-2 pb-1 pt-0.5">
 				<span className="text-[11px] text-muted-foreground">{t("interaction.device")}</span>
 				{category.orientable ? (
