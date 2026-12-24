@@ -145,8 +145,10 @@ struct HomeView: View {
 			EntryRow(symbol: "qrcode.viewfinder", title: L10n.Home.connectComputer, detail: model.desktop?.desktopName, identifier: "home.connect") {
 				router.showPairing = true
 			}
-			EntryRow(symbol: "display", title: L10n.Remote.title, identifier: "home.remote") {
-				router.openRemote()
+			if RemoteControlEntry.isOffered {
+				EntryRow(symbol: "display", title: L10n.Remote.title, identifier: "home.remote") {
+					router.openRemote()
+				}
 			}
 		}
 		.bareRow()

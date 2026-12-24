@@ -87,11 +87,13 @@ struct SettingsView: View {
 					LabeledContent(L10n.Settings.latency, value: latency)
 					LabeledContent(L10n.Settings.load, value: load)
 				}
-				Button { router.openRemote() } label: {
-					Label(L10n.Remote.title, systemImage: "display")
+				if RemoteControlEntry.isOffered {
+					Button { router.openRemote() } label: {
+						Label(L10n.Remote.title, systemImage: "display")
+					}
+					.foregroundStyle(Theme.ink)
+					.accessibilityIdentifier("settings.remote")
 				}
-				.foregroundStyle(Theme.ink)
-				.accessibilityIdentifier("settings.remote")
 				Button(L10n.Settings.rescan) { router.openPairing() }
 					.foregroundStyle(Theme.ink)
 					.accessibilityIdentifier("settings.rescan")
