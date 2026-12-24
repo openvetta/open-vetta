@@ -266,7 +266,7 @@ public final class AppModel {
 	}
 
 	private var liveDigest: LiveDigest {
-		watch.digest(sessions) { [transcripts] sessionId in transcripts[sessionId]?.pendingQuestion }
+		watch.digest(sessions, conversationCwd: conversationCwd) { [transcripts] sessionId in transcripts[sessionId]?.pendingQuestion }
 	}
 
 	private func loadDeviceId() -> String {

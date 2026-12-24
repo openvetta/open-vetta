@@ -827,7 +827,9 @@ import Testing
 		#expect(signals.withdrawn == ["s2"])
 		#expect(signals.alerts.map(\.kind) == [.finished])
 		#expect(signals.alerts.first?.title == "帮我写周报")
-		#expect(signals.digests.last == .idle)
+		#expect(signals.digests.last?.busy == false)
+		#expect(signals.digests.last?.ended?.sessionId == "s2")
+		#expect(signals.digests.last?.ended?.outcome == .finished)
 
 		// Asked again while away: the notification carries the question.
 		_ = await model.sendPrompt("s2", "再来一次")
