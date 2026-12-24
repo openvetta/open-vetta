@@ -2,7 +2,7 @@ import { Button, cn } from "@vetta-org/ui";
 import { AnimatePresence, motion } from "motion/react";
 import { useState, type JSX, type ReactNode, type RefObject } from "react";
 import { MarkdownPreviewView } from "../activity/MarkdownPreviewView";
-import { ScrollFade } from "../shared/ScrollFade";
+import { ScrollArea } from "../shared/ScrollArea";
 
 
 export type ProjectDetailSaveStatus = "idle" | "saving" | "saved" | "error";
@@ -149,9 +149,11 @@ export function ProjectDetailPageView({
 				<div className="@container isolate flex min-h-0 min-w-0 flex-1 flex-col [[data-header-overlay=true]_&]:-mt-11">
 					{/* 下方还有内容时底边渐隐；顶边由吸顶标题自己渐隐。
 					    滚动条轨道让开吸顶标题区（顶栏 + 项目名 + 路径，约 7rem），滑块在最顶部时不会顶到窗口上沿。 */}
-					<ScrollFade
+					<ScrollArea
 						fadeSize={48}
-						className="flex min-h-0 flex-1 flex-col overflow-y-auto [&::-webkit-scrollbar-track]:mb-2 [&::-webkit-scrollbar-track]:mt-28"
+						scrollbarInsetTop="7rem"
+						scrollbarInsetBottom="0.5rem"
+						className="flex min-h-0 flex-1 flex-col"
 					>
 						<header className="sticky top-0 isolate z-20 shrink-0 px-4 pb-7 pt-1 @md:px-8 [[data-header-overlay=true]_&]:pt-13">
 							{/* 标题与路径背后保持实底，只在它们下方那段留白里渐隐，滚上来的内容不会和文字叠在一起。 */}
@@ -513,7 +515,7 @@ export function ProjectDetailPageView({
 								</div>
 							</div>
 						</section>
-					</ScrollFade>
+					</ScrollArea>
 				</div>
 				{activityPanel}
 			</div>
