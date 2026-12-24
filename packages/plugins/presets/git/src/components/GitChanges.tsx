@@ -293,7 +293,7 @@ export function GitChanges({ root, groups, onOpenGraph }: { root: string; groups
 					<div
 						className={
 							wide
-								? "relative flex min-h-0 shrink-0 flex-col overflow-hidden border-r border-border"
+								? "relative flex min-h-0 shrink-0 flex-col overflow-hidden"
 								: "flex min-h-0 flex-1 flex-col overflow-hidden"
 						}
 						style={wide ? { width: listWidth } : undefined}
