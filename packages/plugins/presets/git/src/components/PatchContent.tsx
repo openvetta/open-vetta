@@ -3,7 +3,7 @@ import { PatchDiff } from "@pierre/diffs/react";
 import type { PluginTranslate } from "@vetta-org/plugin-sdk";
 import { useTranslation } from "@vetta-org/plugin-sdk";
 import type { ReactNode } from "react";
-import { Component, useMemo, useRef } from "react";
+import { Component, useLayoutEffect, useMemo, useRef } from "react";
 import type { FileVersions } from "../git/fileVersions";
 import { parseDiff } from "../git/parseDiff";
 import { BinaryFilePreview } from "./BinaryFilePreview";
@@ -85,6 +85,23 @@ const DIFF_VARS = {
 } as React.CSSProperties;
 
 /**
+ * Empties the renderer's shadow root whenever the diff is detached.
+ *
+ * React can detach a component and attach it again to the same DOM node
+ * (StrictMode's second mount, a subtree hidden and shown again). The renderer
+ * forgets its spacer elements on detach but leaves them in the shadow root, so
+ * the next instance would draw below a blank block as tall as the whole diff.
+ */
+function CleanDetach({ children }: { children: ReactNode }): JSX.Element {
+	const ref = useRef<HTMLDivElement>(null);
+	useLayoutEffect(() => {
+		const host = ref.current?.querySelector("diffs-container");
+		return () => host?.shadowRoot?.replaceChildren();
+	}, []);
+	return <div ref={ref}>{children}</div>;
+}
+
+/**
  * Shared highlighted diff and fallback for working changes, the last turn and
  * commit history.
  *
@@ -154,15 +171,17 @@ export function PatchContent<A = undefined>({
 	if (parsed.binary || parsed.lines.length === 0) return <DiffView patch={patch} />;
 	return (
 		<DiffErrorBoundary patch={patch}>
-			<PatchDiff<A>
-				patch={patch}
-				options={options}
-				metrics={METRICS}
-				style={DIFF_VARS}
-				lineAnnotations={annotations}
-				renderAnnotation={renderAnnotation}
-				disableWorkerPool
-			/>
+			<CleanDetach>
+				<PatchDiff<A>
+					patch={patch}
+					options={options}
+					metrics={METRICS}
+					style={DIFF_VARS}
+					lineAnnotations={annotations}
+					renderAnnotation={renderAnnotation}
+					disableWorkerPool
+				/>
+			</CleanDetach>
 		</DiffErrorBoundary>
 	);
 }

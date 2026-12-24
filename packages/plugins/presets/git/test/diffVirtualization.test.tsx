@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, render, waitFor } from "@testing-library/react";
+import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DiffStack } from "../src/components/DiffStack";
 import { PatchContent } from "../src/components/PatchContent";
@@ -80,5 +81,26 @@ describe("diff stack virtualization", () => {
 		const rendered = renderedLineCount(container);
 		expect(rendered).toBeLessThan(LINE_COUNT / 4);
 		expect(container.querySelector("diffs-container")?.shadowRoot?.textContent).toContain("value0");
+	});
+
+	it("leaves no blank block behind when a far-away file is mounted twice", async () => {
+		// 离视口很远的文件先用占位块撑高度；StrictMode（以及隐藏后再显示）会让它重新挂到同一个节点上。
+		vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (this: HTMLElement) {
+			return this.localName === "diffs-container" ? new DOMRect(0, 50_000, 600, 600) : new DOMRect(0, 0, 600, 600);
+		});
+		const { container } = render(
+			<StrictMode>
+				<DiffStack
+					items={[{ key: "src/huge.ts" }]}
+					activeKey="src/huge.ts"
+					onActiveChange={() => {}}
+					renderItem={() => <PatchContent patch={bigPatch()} />}
+				/>
+			</StrictMode>,
+		);
+
+		const placeholders = () => container.querySelector("diffs-container")?.shadowRoot?.querySelectorAll("[data-placeholder]").length;
+		await waitFor(() => expect(placeholders()).toBeGreaterThan(0));
+		expect(placeholders()).toBe(1);
 	});
 });
