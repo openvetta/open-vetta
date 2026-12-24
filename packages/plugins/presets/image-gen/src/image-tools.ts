@@ -32,6 +32,9 @@ interface EditImageInput extends GenerateImageInput {
 }
 
 const PREVIEW_CARD_TYPE = "image-gen:preview";
+/** 图片卡片固定显示在回复下方；模型再把图贴进正文，用户会看到两份。 */
+const ALREADY_SHOWN_NOTE =
+	"The user already sees the image(s) in a card below your reply. Do not embed them in your reply as Markdown images.";
 const IMAGE_REFS_OPEN = "<vetta-images>";
 const IMAGE_REFS_CLOSE = "</vetta-images>";
 const SCOPE_USE = ["im-claw", "conversation", "project", "cli"] as const;
@@ -112,7 +115,7 @@ interface ImageModelRoute {
 function result(kind: "generated" | "edited", images: PluginImageRef[], imageModel: ImageModelRoute): Record<string, unknown> {
 	const marker =
 		images.length > 0
-			? `${IMAGE_REFS_OPEN}${JSON.stringify(images)}${IMAGE_REFS_CLOSE}`
+			? `${IMAGE_REFS_OPEN}${JSON.stringify(images)}${IMAGE_REFS_CLOSE} ${ALREADY_SHOWN_NOTE}`
 			: "";
 	return {
 		ok: images.length > 0,
