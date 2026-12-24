@@ -78,7 +78,6 @@
 	"canvas.import.failed": "Import failed",
 	"canvas.frame.reading": "Browsing",
 	"canvas.frame.modifying": "Editing",
-	"canvas.frame.planned": "Up next",
 	"canvas.frame.creating": "Creating",
 	"canvas.frame.updated": "Updated",
 	"canvas.frame.buildError": "Build failed",
