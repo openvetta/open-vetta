@@ -21,7 +21,7 @@ import { type CopyRange, copyFrameImage as copyFrameImageToClipboard } from "../
 import { loadImage } from "../mockup/load-image";
 import { exportMaterials, type MaterialFrame } from "../materials/export-materials";
 import { getPluginCtx, notify } from "../plugin-context";
-import { type DesignSession, FRAME_GAP, nextFrameOrigin } from "../vetd/design-session";
+import { type DesignSession, FRAME_GAP } from "../vetd/design-session";
 import { entryKind, type UndoKind } from "../vetd/undo-history";
 import { isGeneratedPath } from "../vetd/bundle-paths";
 import type { VetdFrameEntry, VetdManifest } from "../vetd/manifest-types";
@@ -93,15 +93,10 @@ import {
 	type SnapSolution,
 	solveSnap,
 } from "./snap";
-import { fitViewport, inverseScale, useViewport, type Viewport } from "./use-viewport";
-import { PlannedFrames } from "./PlannedFrames";
-import { framePlanOf, onPlannedFrames, plannedActivity, remainingPlanned } from "./planned-frames";
+import { inverseScale, useViewport, type Viewport } from "./use-viewport";
 import { SelectionAskBadge } from "./SelectionAskBadge";
 import { SnapGuides } from "./SnapGuides";
 import { useSelectionPromptAttachment } from "./useSelectionPromptAttachment";
-
-/** 待画画板首次入画时四周的留白：上有标题栏、下有工具栏，都不能压到画板。 */
-const PLANNED_FIT_PADDING = 96;
 
 export type CanvasSelection =
 	| { kind: "frames"; ids: string[] }
@@ -569,34 +564,6 @@ export const DesignCanvas = memo(function DesignCanvas({
 	}, [session]);
 
 	useEffect(() => onFrameActivity((next) => setActivity(new Map(next))), []);
-
-	/** 待画画板（见 planned-frames）。查看历史版本时不显示：那是旧稿，不是正在画的这一版。 */
-	const framePlan = useSyncExternalStore(onPlannedFrames, () => framePlanOf(session.vetdPath));
-	const planned = useMemo(() => {
-		if (!framePlan || peek !== null) return null;
-		const frameIds = storedManifest.frames.map((frame) => frame.id);
-		const frames = remainingPlanned(framePlan, frameIds);
-		if (frames.length === 0) return null;
-		return { frames, frameIds, size: framePlan.size, origin: nextFrameOrigin(storedManifest.frames) };
-	}, [framePlan, peek, storedManifest.frames]);
-	const plannedStates = useMemo(
-		() => (planned ? plannedActivity(planned.frames, planned.frameIds, activity) : null),
-		[planned, activity],
-	);
-	// 新设计的视口还是出厂值时，把所有空画板收进视野；用户动过视口就不再碰。
-	useEffect(() => {
-		if (!planned || planned.frameIds.length > 0) return;
-		const { x, y, zoom } = viewportRef.current;
-		const container = containerRef.current;
-		if (x !== 0 || y !== 0 || zoom !== 1 || !container) return;
-		const { size, frames } = planned;
-		const next = fitViewport(
-			{ x: 0, y: 0, width: frames.length * (size.width + FRAME_GAP) - FRAME_GAP, height: size.height },
-			{ width: container.clientWidth, height: container.clientHeight },
-			PLANNED_FIT_PADDING,
-		);
-		if (next) view.commitViewport(next);
-	}, [planned, view.commitViewport, viewportRef, containerRef]);
 
 	// 错误态属于「当前打开的这份设计」，换设计/关画布时清掉，免得留给下一份。
 	useEffect(() => {
@@ -2131,15 +2098,6 @@ export const DesignCanvas = memo(function DesignCanvas({
 						/>
 					);
 				})}
-				{planned && plannedStates ? (
-					<PlannedFrames
-						frames={planned.frames}
-						activity={plannedStates}
-						size={planned.size}
-						origin={planned.origin}
-						gap={FRAME_GAP}
-					/>
-				) : null}
 				{marquee ? (
 					<div
 						className="absolute border border-[var(--vetd-selected)] vetd-marquee-fill"
@@ -2195,7 +2153,7 @@ export const DesignCanvas = memo(function DesignCanvas({
 			{/* 零 frame 引导：新建的设计稿不预置任何画框（不替用户押尺寸和品类），
 			    所以画布第一眼是空的——把两条出路指出来。pointer-events-none：
 			    别挡住用 Frame 工具在这片区域拖框。 */}
-			{manifest.frames.length === 0 && planned === null ? (
+			{manifest.frames.length === 0 ? (
 				<div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-3 text-center">
 					<svg
 						viewBox="0 0 24 24"

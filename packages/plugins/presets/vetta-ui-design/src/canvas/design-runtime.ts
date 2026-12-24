@@ -7,7 +7,6 @@ import type { NotesStore } from "../notes/notes-store";
 import { classifySource } from "../vetd/bundle-paths";
 import type { DesignSession } from "../vetd/design-session";
 import type { ElementQuery, SelectedElementPayload } from "./bridge-client";
-import { framePlanOf, remainingPlanned } from "./planned-frames";
 
 export type FrameActivity = "reading" | "modifying" | "creating" | "updated";
 
@@ -215,7 +214,7 @@ function emitActivity(): void {
  * 这次工具调用该点亮哪些 frame：改某一帧的源码就是它自己，改共享件就是全部。
  * 判定规则与画布的位图刷新共用（见 vetd/bundle-paths），不在这里另立一套。
  */
-function activityTargets(path: string, kind: Exclude<FrameActivity, "updated">): readonly string[] {
+function activityTargets(path: string): readonly string[] {
 	const session = controller?.session;
 	if (!session) return [];
 	const prefix = `${session.dirPath}/`;
@@ -223,11 +222,7 @@ function activityTargets(path: string, kind: Exclude<FrameActivity, "updated">):
 	const impact = classifySource(path.slice(prefix.length));
 	if (impact.kind === "none") return [];
 	if (impact.kind === "frame") return [impact.frameId];
-	const frameIds = session.manifest.frames.map((frame) => frame.id);
-	if (kind === "reading") return frameIds;
-	// 先写公共组件和主题时画布上还没有 frame：点亮待画画板，用户才知道这段时间在忙什么。
-	const planned = remainingPlanned(framePlanOf(session.dirPath), frameIds);
-	return planned.length === 0 ? frameIds : [...frameIds, ...planned.map((frame) => frame.id)];
+	return session.manifest.frames.map((frame) => frame.id);
 }
 
 /**
@@ -406,12 +401,12 @@ function beginActivity(
 			if (!isStart && pathCanStillBecomeDesignSource(path, prefix)) couldStillMatch = true;
 			continue;
 		}
-		const kind = TOOL_ACTIVITY[toolName] ?? "modifying";
-		const frameIds = activityTargets(path, kind);
+		const frameIds = activityTargets(path);
 		if (frameIds.length === 0) {
 			if (!isStart && pathCanStillBecomeDesignSource(path, prefix)) couldStillMatch = true;
 			continue;
 		}
+		const kind = TOOL_ACTIVITY[toolName] ?? "modifying";
 		activeCalls.set(toolCallId, { frameIds, kind, startedAt: Date.now() });
 		for (const frameId of frameIds) {
 			deadlines.delete(frameId);

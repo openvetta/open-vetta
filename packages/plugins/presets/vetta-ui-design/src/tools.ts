@@ -11,7 +11,6 @@ import {
 	setPendingDesignPath,
 } from "./canvas/design-runtime";
 import { openCanvasTab } from "./canvas/open-canvas-tab";
-import { parsePlannedFrames, planFrames } from "./canvas/planned-frames";
 import { SCREENSHOT_TOOL_NAME, screenshotCardDescriptor } from "./cards/screenshot-card";
 import { ENGINE_PROVIDED_PACKAGES } from "./engine/engine-constants";
 import type { DesignNote, NotesFile } from "./notes/types";
@@ -33,7 +32,7 @@ import {
 	resolveVetdPathForSession,
 	withDesignPort,
 } from "./vetd/design-target";
-import { designNameOf, frameRadius } from "./vetd/manifest-types";
+import { frameRadius } from "./vetd/manifest-types";
 import type { RenderVerificationSummary, ScreenshotSelectionInput } from "./vetd/render-verification";
 import type { SizeCategoryId } from "./vetd/size-presets";
 import { DESIGN_ONLY_TOOLS } from "./vetd/tool-gate";
@@ -386,8 +385,7 @@ export function registerDesignTools(ctx: PluginContext): void {
 				screens: {
 					type: "array",
 					items: { type: "string" },
-					description:
-						"Every screen you will build, in build order, each as `frame-id: Title` with the title in the user's language (`home: 首页`). The canvas shows them as waiting boards until their files land, so pass it whenever there is more than one.",
+					description: "mobile / desktop: the screens to design, in your words.",
 				},
 				keep: {
 					type: "array",
@@ -481,12 +479,6 @@ export function registerDesignTools(ctx: PluginContext): void {
 			// 顶栏「打开画布」的列表跟着长一份，不必等下一次会话切换才看得见新设计。
 			addDesignPath(session.cwd, result.vetdPath);
 			for (const toolName of DESIGN_ONLY_TOOLS) actions.tools.enable(toolName);
-			// 先登记再打开画布：画布一就绪就能摆出这几屏的空位，不必从空白等到第一屏写完。
-			planFrames(result.vetdPath, {
-				sessionId: session.id,
-				size: defaultFrameSize,
-				frames: parsePlannedFrames(trigger.input.screens, designNameOf(result.vetdPath)),
-			});
 			// 只在用户正在看这个会话时让画布切过去。后台会话建的设计不能把用户眼前的画布换掉
 			// （同一项目的几个会话共用一块画布）；用户切到这个会话时 index.tsx 会按记录换过去。
 			if (isSessionInView(session.id)) setPendingDesignPath(result.vetdPath, session.cwd);
