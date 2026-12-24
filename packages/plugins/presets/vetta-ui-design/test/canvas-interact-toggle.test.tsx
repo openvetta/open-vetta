@@ -78,12 +78,27 @@ vi.mock("../src/export/export-design", () => ({ exportDesign: vi.fn() }));
 vi.mock("../src/canvas/cover-compose", () => ({ refreshCover: () => Promise.resolve() }));
 vi.mock("../src/canvas/bridge-client", () => ({ BridgeHub: class {} }));
 vi.mock("../src/canvas/DesignCanvas", () => ({
-	DesignCanvas: ({ modeToggle }: { modeToggle: ReactNode }) => {
+	DesignCanvas: ({
+		modeToggle,
+		onRunInteraction,
+	}: {
+		modeToggle: ReactNode;
+		onRunInteraction(frameId: string): void;
+	}) => {
 		mocks.canvasRenders += 1;
-		return <div>{modeToggle}</div>;
+		return (
+			<div>
+				{modeToggle}
+				<button type="button" data-testid="run" onClick={() => onRunInteraction("login")} />
+			</div>
+		);
 	},
 }));
-vi.mock("../src/interaction/InteractionView", () => ({ InteractionView: () => null }));
+vi.mock("../src/interaction/InteractionView", () => ({
+	InteractionView: ({ active, entry }: { active: boolean; entry: { frameId: string } | null }) => (
+		<div data-testid="interaction" data-active={active} data-entry={entry?.frameId} />
+	),
+}));
 
 import { CanvasTab } from "../src/canvas/CanvasTab";
 
@@ -169,4 +184,16 @@ it("does not re-render the canvas for frame changes that keep the design non-emp
 	await setFrames([{ id: "home", x: 20 }, { id: "detail", x: 500 }]);
 
 	expect(mocks.canvasRenders).toBe(renders);
+});
+
+it("opens interaction mode on the frame it was run from", async () => {
+	await act(async () => root.render(<CanvasTab />));
+	await flush();
+	await setFrames([{ id: "index", x: 0 }, { id: "login", x: 500 }]);
+	expect(host.querySelector('[data-testid="interaction"]')).toBeNull();
+
+	await act(async () => host.querySelector<HTMLButtonElement>('[data-testid="run"]')?.click());
+	const view = host.querySelector<HTMLElement>('[data-testid="interaction"]');
+	expect(view?.dataset.active).toBe("true");
+	expect(view?.dataset.entry).toBe("login");
 });

@@ -37,12 +37,14 @@ afterEach(() => {
 });
 
 const noop = (): void => {};
+const onRun = vi.fn();
 function render(canCopyFull: boolean): void {
 	act(() =>
 		root.render(
 			<FrameContextMenu
 				anchor={{ frameId: "index", x: 0, y: 0 }}
 				canCopyFull={canCopyFull}
+				onRun={onRun}
 				onRename={noop}
 				onCopyImage={(range) => copied.push(range)}
 				onExportMockup={noop}
@@ -88,6 +90,7 @@ it("菜单项的指针事件不冒泡到画布根，避免清掉 frame 选中或
 				<FrameContextMenu
 					anchor={{ frameId: "index", x: 0, y: 0 }}
 					canCopyFull={false}
+					onRun={onRun}
 					onRename={noop}
 					onCopyImage={noop}
 					onExportMockup={noop}
@@ -103,4 +106,12 @@ it("菜单项的指针事件不冒泡到画布根，避免清掉 frame 选中或
 		);
 	});
 	expect(reachedCanvasRoot).toBe(false);
+});
+
+it("第一项是「运行交互」", () => {
+	onRun.mockClear();
+	render(true);
+	expect(document.body.querySelector('[role="menuitem"]')?.textContent).toBe("canvas.frame.menu.run");
+	act(() => item("canvas.frame.menu.run")?.click());
+	expect(onRun).toHaveBeenCalledTimes(1);
 });

@@ -11,7 +11,7 @@ import { exportDesign } from "../export/export-design";
 import { NotesStore } from "../notes/notes-store";
 import { useNotesVisibility } from "../notes/notes-visibility";
 import { getPluginCtx, notify } from "../plugin-context";
-import { InteractionView } from "../interaction/InteractionView";
+import { type InteractionEntry, InteractionView } from "../interaction/InteractionView";
 import { DesignSession } from "../vetd/design-session";
 import { noteCanvasOpened } from "../vetd/design-target";
 import { findVetdFiles } from "../vetd/discover";
@@ -81,6 +81,15 @@ export function CanvasTab() {
 		setInteractionMounted(true);
 		setInteracting(true);
 	}, []);
+	/** 从画布某个 frame 进交互时的目标帧；走右上角开关则不动它，回到上次离开的页面。 */
+	const [interactionEntry, setInteractionEntry] = useState<InteractionEntry | null>(null);
+	const runInteraction = useCallback(
+		(frameId: string): void => {
+			setInteractionEntry({ frameId });
+			enterInteraction();
+		},
+		[enterInteraction],
+	);
 	const exitInteraction = useCallback((): void => {
 		setInteracting(false);
 	}, []);
@@ -106,6 +115,7 @@ export function CanvasTab() {
 		void session;
 		setInteracting(false);
 		setInteractionMounted(false);
+		setInteractionEntry(null);
 	}, [session]);
 
 	const refreshFiles = useCallback(async (): Promise<string[]> => {
@@ -462,10 +472,17 @@ export function CanvasTab() {
 								onToggleNotes={notesVisibility.toggle}
 								titleSlot={titleSlot}
 								modeToggle={modeToggle}
+								onRunInteraction={runInteraction}
 							/>
 						</div>
 						{interactionMounted ? (
-							<InteractionView port={phase.port} session={session} active={interacting} trailingSlot={modeToggle} />
+							<InteractionView
+								port={phase.port}
+								session={session}
+								active={interacting}
+								entry={interactionEntry}
+								trailingSlot={modeToggle}
+							/>
 						) : null}
 					</>
 				) : null}
