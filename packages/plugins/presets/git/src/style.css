@@ -92,6 +92,15 @@
 	font-weight: 400 !important;
 }
 
+/* 滚动条自己占一条宽度，标题的底色和下边线画不到那里，右上角会缺一块。
+   顶端是文件标题时，这一条的前 36px（标题高度）画成标题的样子，滑块从标题下面开始。 */
+.git-diff-scroll[data-title-on-top]::-webkit-scrollbar {
+	background: linear-gradient(var(--panel) 35px, var(--border) 35px 36px, transparent 36px) !important;
+}
+.git-diff-scroll[data-title-on-top]::-webkit-scrollbar-track {
+	margin-top: 36px !important;
+}
+
 /* 批注挂在 diff 的行网格里，会继承渲染器的等宽、pre 排版；这里还原成界面正文。 */
 .git-annotation {
 	font-family: var(--font-sans, system-ui, sans-serif);

@@ -93,6 +93,7 @@ export function DiffStack<T extends DiffStackItem>({
 		let frame = 0;
 		const report = (): void => {
 			frame = 0;
+			markTitle();
 			if (pinned.current) return;
 			const top = root.getBoundingClientRect().top + CURRENT_SLACK;
 			const list = itemsRef.current;
@@ -110,11 +111,20 @@ export function DiffStack<T extends DiffStackItem>({
 			current.current = key;
 			onActiveChangeRef.current(key);
 		};
+		// 顶端是不是文件标题：滚动条占的那一条要跟着标题的底色，见 style.css。
+		const markTitle = (): void => {
+			const first = content.querySelector("[data-diff-key]");
+			root.toggleAttribute("data-title-on-top", !!first && first.getBoundingClientRect().top <= root.getBoundingClientRect().top + 1);
+		};
 		const onScroll = (): void => {
 			if (!frame) frame = requestAnimationFrame(report);
 		};
-		const observer = new ResizeObserver(align);
+		const observer = new ResizeObserver(() => {
+			align();
+			markTitle();
+		});
 		observer.observe(content);
+		markTitle();
 		root.addEventListener("scroll", onScroll, { passive: true });
 		for (const type of USER_SCROLL_EVENTS) root.addEventListener(type, release, { passive: true });
 		return () => {
