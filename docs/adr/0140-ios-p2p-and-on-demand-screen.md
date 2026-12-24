@@ -20,7 +20,7 @@ Android 已能通过 WebRTC 查看和操控电脑，并按 ADR-0135 把会话、
 
 ### iPhone 与 Android 同等接入 P2P
 
-iPhone 按 ADR-0135 的规则接入：局域网或中继先连通，再升级到 WebRTC 控制通道；P2P 失败时回退，前台时重试（超时 12 秒，首次失败等待 20 秒；连续失败后等待时间翻倍，最长 5 分钟）。聊天、会话、文件面板等所有控制消息都走当前优先级最高的链路。
+iPhone 按 ADR-0135 的规则接入：局域网或中继先连通，再升级到 WebRTC 控制通道；P2P 失败时回退，前台时重试（超时 12 秒，首次失败等待 20 秒；连续失败后等待时间翻倍，最长 5 分钟；打开远程桌面页时不等退避，立刻重试）。聊天、会话、文件面板等所有控制消息都走当前优先级最高的链路。
 
 - WebRTC 使用 `webrtc-sdk/Specs`，与 Android 的 `io.github.webrtc-sdk:android` 同源，尽量对齐同一个里程碑版本。
 - `VettaKit` 只放平台无关的部分：信令与输入消息的编解码、`P2PTransport` 协议、通道状态机、坐标换算、键码映射，全部可用假传输单测。真正的 PeerConnection 与视频视图放在单独的 `VettaRTC` target，只有 App 依赖它，`swift test` 不链接 WebRTC 二进制。

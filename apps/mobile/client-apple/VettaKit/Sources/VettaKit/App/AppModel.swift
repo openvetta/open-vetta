@@ -469,6 +469,7 @@ public final class AppModel {
 	public func setScreenOpen(_ open: Bool) {
 		guard screenOpen != open else { return }
 		screenOpen = open
+		if open { manager?.tryP2pNow() }
 		syncScreen()
 	}
 
