@@ -1,7 +1,10 @@
-import { join } from "node:path";
 import { createCodingAgentCodingToolResultPolicy } from "@vetta/coding-agent/composition";
 import { createMcpToolResultPolicy, type McpToolResultPolicy } from "@vetta/runtime-mcp";
-import { createNodeResultArtifactStorage, type NodeSessionArtifactStore } from "@vetta/runtime-node/host";
+import {
+	createNodeResultArtifactStorage,
+	type NodeSessionArtifactStore,
+	nodeResultArtifactRoots,
+} from "@vetta/runtime-node/host";
 import type { CodingToolResultPolicy } from "@vetta/runtime-tools";
 
 export interface DesktopResultArtifactRuntime {
@@ -11,10 +14,7 @@ export interface DesktopResultArtifactRuntime {
 }
 
 export function createDesktopResultArtifactRuntime(agentDir: string): DesktopResultArtifactRuntime {
-	const storage = createNodeResultArtifactStorage({
-		codingRoot: join(agentDir, "tool-results"),
-		mcpRoot: join(agentDir, "mcp-results"),
-	});
+	const storage = createNodeResultArtifactStorage(nodeResultArtifactRoots(agentDir));
 	return {
 		codingToolResultPolicy: createCodingAgentCodingToolResultPolicy({ artifactStore: storage.coding }),
 		mcpToolResultPolicy: createMcpToolResultPolicy({ artifactStore: storage.mcp }),

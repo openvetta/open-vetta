@@ -13,6 +13,11 @@ import {
 	type ForegroundCommandOperations,
 } from "@vetta/runtime-node/coding";
 import {
+	createNodeResultArtifactStorage,
+	nodeResultArtifactRoots,
+	nodeSessionResultDirectories,
+} from "@vetta/runtime-node/host";
+import {
 	clearSessionGrants,
 	getSandboxShellGrant,
 	type NodeSandboxPlatform,
@@ -362,6 +367,7 @@ interface CreateRegistrationsOptions {
 	readonly sessionId?: string;
 	readonly prompts?: RecordedAuthorizationRequest[];
 	readonly commandOperations?: ForegroundCommandOperations;
+	readonly sessionResultDirectories?: readonly string[];
 }
 
 function createRegistrations(options: CreateRegistrationsOptions): readonly CodingToolRegistration[] {
@@ -388,6 +394,7 @@ function createRegistrations(options: CreateRegistrationsOptions): readonly Codi
 					cwd: options.cwd,
 					platform: options.platform,
 					commandOperations: options.commandOperations ?? defaultOperations,
+					sessionResultDirectories: options.sessionResultDirectories,
 					unsandboxedCommandOperations: defaultOperations,
 					editPathPolicy: { getRejectionReason: () => undefined },
 					writePathPolicy: { getRejectionReason: () => undefined },
@@ -397,6 +404,89 @@ function createRegistrations(options: CreateRegistrationsOptions): readonly Codi
 	if (!sandboxTools) throw new Error("Sandbox tool set is unavailable");
 	return sandboxTools.registrations;
 }
+
+describe("sandbox access to the session's own large results", () => {
+	const sessionId = "sandbox-read-session";
+	let home: string;
+	let cwd: string;
+	let agentDir: string;
+
+	beforeEach(async () => {
+		home = await realpath(await mkdtemp(join(tmpdir(), "vetta-sandbox-results-")));
+		cwd = join(home, "project");
+		agentDir = join(home, ".vetta", "agent");
+		await mkdir(cwd);
+		vi.stubEnv("HOME", home);
+		vi.stubEnv("USERPROFILE", home);
+		vi.stubEnv("VETTA_CONFIG_DIR", "");
+	});
+
+	afterEach(async () => {
+		vi.unstubAllEnvs();
+		await rm(home, { recursive: true, force: true });
+	});
+
+	async function writeMcpResult(owner: string): Promise<string> {
+		const storage = createNodeResultArtifactStorage(nodeResultArtifactRoots(agentDir));
+		const { reference } = await storage.mcp.write({
+			sessionId: owner,
+			turnId: "turn",
+			toolCallId: "call",
+			serverName: "memory",
+			toolName: "search",
+			mediaType: "application/json",
+			data: "complete result",
+			byteLength: 15,
+		});
+		return reference;
+	}
+
+	function setup() {
+		const prompts: RecordedAuthorizationRequest[] = [];
+		const registrations = createRegistrations({
+			cwd,
+			platform: "win32",
+			decision: "allow_once",
+			sessionId,
+			prompts,
+			sessionResultDirectories: nodeSessionResultDirectories(agentDir, sessionId),
+		});
+		return { prompts, registrations };
+	}
+
+	it("reads the file a truncated MCP result points to, without asking", async () => {
+		const reference = await writeMcpResult(sessionId);
+		const { prompts, registrations } = setup();
+
+		const result = await requireTool(registrations, "read").execute(createRequest(sessionId, { path: reference }));
+
+		expect(result.content[0]).toMatchObject({ type: "text", text: expect.stringContaining("complete result") });
+		expect(prompts).toEqual([]);
+	});
+
+	it("keeps other sessions' results and the rest of the agent directory denied", async () => {
+		await writeMcpResult(sessionId);
+		const other = await writeMcpResult("another-session");
+		await writeFile(join(agentDir, "auth.json"), "secret", "utf8");
+		const [ownDirectory] = nodeSessionResultDirectories(agentDir, sessionId).slice(1);
+		const link = join(ownDirectory ?? "", "link.json");
+		await symlink(join(agentDir, "auth.json"), link);
+		const read = requireTool(setup().registrations, "read");
+
+		for (const path of [other, join(agentDir, "auth.json"), link]) {
+			await expect(read.execute(createRequest(sessionId, { path }))).rejects.toThrow("Access denied by sandbox");
+		}
+	});
+
+	it("does not let the session change its stored results", async () => {
+		const reference = await writeMcpResult(sessionId);
+		const write = requireTool(setup().registrations, "write");
+
+		await expect(write.execute(createRequest(sessionId, { path: reference, content: "changed" }))).rejects.toThrow(
+			"Access denied by sandbox",
+		);
+	});
+});
 
 describe("sandbox guard for read-only tools (openvetta/open-vetta#112)", () => {
 	let home: string;

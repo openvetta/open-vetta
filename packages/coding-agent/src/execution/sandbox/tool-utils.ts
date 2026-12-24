@@ -87,6 +87,12 @@ export function wrapWorkspaceGuard<TInput extends object>(
 			const requestedPath = resolveGuardedPath(tool.name, request.input);
 			if (requestedPath) {
 				const access = await options.toolSet.hostServices.resolveWorkspacePathAccess(requestedPath, options.cwd);
+				if (
+					READ_ONLY_TOOL_NAMES.has(tool.name) &&
+					(await options.toolSet.hostServices.isSessionResultPath(access.targetBoundary))
+				) {
+					return tool.execute(request);
+				}
 				options.toolSet.hostServices.assertPathNotDenied(access.targetBoundary, tool.name);
 				options.toolSet.hostServices.assertPathNotDenied(access.targetPath, tool.name);
 				if (RECURSIVE_TOOL_NAMES.has(tool.name)) {

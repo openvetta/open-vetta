@@ -3,7 +3,10 @@ import { mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
 import { createServer, type Server } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type { ForegroundCommandOperations } from "@vetta/runtime-tools";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { nodeSessionResultDirectories } from "../../host/result-artifact-storage.js";
+import { createNodeSandboxHost } from "../node-sandbox-host.js";
 import { runWithSandboxShellGrant } from "../sandbox-permissions.js";
 import type { NodeSandboxScope } from "./contracts.js";
 import { createMacosSeatbeltCommandOperations } from "./macos-seatbelt.js";
@@ -42,11 +45,11 @@ describe.skipIf(!canRunSeatbelt)("macOS seatbelt command sandbox", () => {
 	async function run(
 		command: string,
 		scope?: NodeSandboxScope,
-	): Promise<{ readonly output: string; readonly exitCode: number | null }> {
-		const operations = createMacosSeatbeltCommandOperations({
+		operations: ForegroundCommandOperations = createMacosSeatbeltCommandOperations({
 			resolveShell: () => ({ executable: "/bin/sh", args: ["-c"] }),
 			...(scope ? { scope } : {}),
-		});
+		}),
+	): Promise<{ readonly output: string; readonly exitCode: number | null }> {
 		let output = "";
 		const { exitCode } = await operations.exec(command, cwd, {
 			onData: (chunk) => {
@@ -142,5 +145,32 @@ describe.skipIf(!canRunSeatbelt)("macOS seatbelt command sandbox", () => {
 		expect(read).toEqual({ exitCode: 0, output: "logged-inHost x" });
 		expect(write).toMatchObject({ exitCode: 1, output: expect.stringContaining("Operation not permitted") });
 		expect(ungranted.exitCode).not.toBe(0);
+	});
+
+	it("lets commands read this session's large results and nothing else in the agent directory", async () => {
+		const agentDir = join(home, ".vetta", "agent");
+		const [own, other] = ["own", "other"].map((id) => nodeSessionResultDirectories(agentDir, id)[1] ?? "");
+		for (const directory of [own, other]) {
+			await mkdir(directory, { recursive: true });
+			await writeFile(join(directory, "result.json"), "complete");
+		}
+		await writeFile(join(agentDir, "auth.json"), "secret");
+		const operations = createNodeSandboxHost({
+			platform: "darwin",
+			resolveShell: () => ({ executable: "/bin/sh", args: ["-c"] }),
+			sessionResultDirectories: nodeSessionResultDirectories(agentDir, "own"),
+		})?.commandOperations;
+
+		expect(await run(`cat "${own}/result.json"`, undefined, operations)).toEqual({ exitCode: 0, output: "complete" });
+		for (const command of [
+			`cat "${other}/result.json"`,
+			`cat "${agentDir}/auth.json"`,
+			`echo x > "${own}/result.json"`,
+		]) {
+			expect(await run(command, undefined, operations)).toMatchObject({
+				exitCode: 1,
+				output: expect.stringContaining("Operation not permitted"),
+			});
+		}
 	});
 });

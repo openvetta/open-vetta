@@ -27,7 +27,7 @@ import {
 	resolveNodeShell,
 	resolveNodeShellCommandPrefix,
 } from "@vetta/runtime-node/coding";
-import { NodeScopedTextStorage } from "@vetta/runtime-node/host";
+import { NodeScopedTextStorage, nodeSessionResultDirectories } from "@vetta/runtime-node/host";
 import { createSshCodingToolEnvironment, createSshPathPolicies } from "@vetta/runtime-ssh";
 import { parseProjectLocation } from "@vetta/ssh-transport";
 import { resolveProjectSettingsPath } from "./project-settings-path.js";
@@ -128,6 +128,10 @@ export const createDesktopCodingAgentSessionExecutionEnvironment: CodingAgentSes
 				createNodeSandboxCodingToolEnvironment({
 					...options,
 					cwd: context.cwd,
+					sessionResultDirectories: nodeSessionResultDirectories(
+						context.agentDir ?? getAgentDir(),
+						context.sessionId,
+					),
 					resolveShell: host.resolveShell,
 					environment: command.commandEnvironment,
 					unsandboxedCommandOperations: command.commandOperations,

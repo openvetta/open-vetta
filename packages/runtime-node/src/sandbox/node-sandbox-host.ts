@@ -17,6 +17,7 @@ import {
 	findSessionGrant,
 	findSessionReadRoot,
 	isDeniedSandboxPath,
+	isInsideExistingDirectory,
 	resolveSandboxCommandProgram,
 	runWithSandboxShellGrant,
 } from "./sandbox-permissions.js";
@@ -31,6 +32,12 @@ export interface NodeSandboxHostOptions {
 	readonly commandOperations?: ForegroundCommandOperations;
 	/** Narrows what this session's commands may write and adds what they may read (macOS and Linux). */
 	readonly scope?: NodeSandboxScope;
+	/**
+	 * 本会话的大结果目录。它们在敏感拒绝列表里的 agent 目录下，但路径是应用自己告诉模型的，
+	 * 所以只读放行；其他会话的结果与 agent 目录其余内容仍被拒绝。
+	 * Windows 上只对文件工具生效：沙箱宿主按目录拒绝，无法在其中单独放行子目录。
+	 */
+	readonly sessionResultDirectories?: readonly string[];
 }
 
 export interface NodeSandboxHost {
@@ -52,6 +59,8 @@ export interface NodeSandboxHost {
 	addSessionGrant(sessionId: string, request: SandboxPermissionRequest): SandboxSessionGrantEntry;
 	/** read 越过 cwd 时，目标是否落在本会话额外可读的根目录里（如同空间兄弟项目）。 */
 	findSessionReadRoot(sessionId: string, targetBoundary: string): Promise<string | undefined>;
+	/** 目标（已取 realpath）是否在本会话的大结果目录里。 */
+	isSessionResultPath(targetBoundary: string): Promise<boolean>;
 	runWithShellGrant<T>(cwd: string, grant: SandboxShellGrant, callback: () => Promise<T>): Promise<T>;
 }
 
@@ -59,6 +68,7 @@ export function createNodeSandboxHost(options: NodeSandboxHostOptions = {}): Nod
 	const platform = resolveSupportedPlatform(options.platform ?? process.platform);
 	if (!platform) return undefined;
 	const commandOperations = options.commandOperations ?? createPlatformCommandOperations(platform, options);
+	const sessionResultDirectories = options.sessionResultDirectories ?? [];
 	return {
 		platform,
 		commandOperations,
@@ -72,8 +82,15 @@ export function createNodeSandboxHost(options: NodeSandboxHostOptions = {}): Nod
 		findSessionGrant,
 		addSessionGrant,
 		findSessionReadRoot,
+		isSessionResultPath: (targetBoundary) => isInsideExistingDirectory(targetBoundary, sessionResultDirectories),
 		runWithShellGrant: runWithSandboxShellGrant,
 	};
+}
+
+function commandScope(options: NodeSandboxHostOptions): NodeSandboxScope | undefined {
+	const directories = options.sessionResultDirectories ?? [];
+	if (directories.length === 0) return options.scope;
+	return { ...options.scope, readOnlyPaths: [...(options.scope?.readOnlyPaths ?? []), ...directories] };
 }
 
 function resolveSupportedPlatform(platform: NodeJS.Platform): NodeSandboxPlatform | undefined {
@@ -90,17 +107,18 @@ function createPlatformCommandOperations(
 	if (platform === "win32") {
 		return createWindowsSandboxCommandOperations(options.windowsSandboxHostPath, resolveShell);
 	}
+	const scope = commandScope(options);
 	if (!resolveShell) throw new Error(`${platform} sandbox requires an injected shell resolver`);
 	if (platform === "linux") {
 		return createLinuxBubblewrapCommandOperations({
 			bubblewrapPath: options.linuxBubblewrapPath,
 			resolveShell,
-			...(options.scope ? { scope: options.scope } : {}),
+			...(scope ? { scope } : {}),
 		});
 	}
 	return createMacosSeatbeltCommandOperations({
 		sandboxExecPath: options.macosSandboxExecPath,
 		resolveShell,
-		...(options.scope ? { scope: options.scope } : {}),
+		...(scope ? { scope } : {}),
 	});
 }
