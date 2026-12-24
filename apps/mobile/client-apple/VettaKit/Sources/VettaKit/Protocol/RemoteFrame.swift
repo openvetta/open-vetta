@@ -98,6 +98,11 @@ public enum RemoteRequestMethod: String, Sendable, CaseIterable {
 	case pluginCall = "plugin.call"
 	/// The session's swarm, after which the desktop pushes it as it changes; only sent to a desktop that declares `swarm`.
 	case sessionSwarm = "session.swarm"
+	/// What the swarm panel reads and does (ADR-0191); only sent to a desktop that declares `swarmDetail`.
+	case swarmBoard = "swarm.board"
+	case swarmEarlier = "swarm.earlier"
+	case swarmRecord = "swarm.record"
+	case swarmAction = "swarm.action"
 }
 
 public struct RemoteRequest: Equatable, Sendable {

@@ -239,18 +239,21 @@ public final class FileContentCache {
 /// activity panel tabs. New tabs are added here and given a view.
 public enum SessionPanel: String, CaseIterable, Identifiable, Sendable {
 	case files
+	case swarm
 
 	public var id: String { rawValue }
 
 	public var title: String {
 		switch self {
 		case .files: L10n.Files.title
+		case .swarm: L10n.Swarm.title
 		}
 	}
 
 	public var systemImage: String {
 		switch self {
 		case .files: "folder"
+		case .swarm: "hexagon"
 		}
 	}
 
@@ -258,6 +261,7 @@ public enum SessionPanel: String, CaseIterable, Identifiable, Sendable {
 	public func isAvailable(on desktop: RemoteDeviceStatus?) -> Bool {
 		switch self {
 		case .files: desktop?.fileRead == true
+		case .swarm: desktop?.swarmDetail == true
 		}
 	}
 }

@@ -103,7 +103,12 @@ export type RemoteRequestMethod =
 	| "plugin.asset"
 	| "tool.call"
 	| "plugin.call"
-	| "session.swarm";
+	| "session.swarm"
+	/** These four are sent only to a desktop that declares `swarmDetail` (ADR-0191). */
+	| "swarm.board"
+	| "swarm.earlier"
+	| "swarm.record"
+	| "swarm.action";
 
 export interface RemoteRequest {
 	readonly type: "request";

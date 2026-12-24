@@ -68,6 +68,10 @@ describe("remote control JSON Schema", () => {
 			"tool.call",
 			"plugin.call",
 			"session.swarm",
+			"swarm.board",
+			"swarm.earlier",
+			"swarm.record",
+			"swarm.action",
 		]) {
 			expect(validate({ type: "request", requestId: "r1", method, sessionId: "s1", payload: {} })).toBe(true);
 		}

@@ -1131,12 +1131,22 @@ public final class AppModel {
 	public func refreshSwarm(_ sessionId: String) async {
 		guard canWatchSwarms, let manager else { return }
 		do {
-			let result = try await manager.request(.sessionSwarm, sessionId: sessionId)
+			// An older desktop answers the card's part of the swarm only.
+			let payload: JSONValue? = link.desktop?.swarmDetail == true ? ["detail": true] : nil
+			let result = try await manager.request(.sessionSwarm, payload: payload, sessionId: sessionId)
 			guard self.manager === manager else { return }
 			swarms[sessionId] = RemoteAPI.readSwarm(result)
 		} catch {
 			log.info("session.swarm failed: \(String(describing: type(of: error)), privacy: .public)")
 		}
+	}
+
+	/// One of the swarm panel's requests (`SwarmPanelModel`). A desktop that does not declare `swarmDetail`
+	/// would drop the link on it, so it is not sent there.
+	func requestSwarm(_ method: RemoteRequestMethod, payload: JSONValue, sessionId: String) async throws -> JSONValue? {
+		let manager = try requireManager()
+		guard link.isUsable, link.desktop?.swarmDetail == true else { throw LinkOfflineError() }
+		return try await manager.request(method, payload: payload, sessionId: sessionId)
 	}
 
 	// MARK: Plugin views (ADR-0173)

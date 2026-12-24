@@ -1,7 +1,12 @@
 import type { Message } from "@vetta/ai";
 import {
+	CODING_AGENT_SWARM_BOARD_PAGE,
+	CODING_AGENT_SWARM_END,
 	CODING_AGENT_SWARM_EXTENSION_ID,
+	CODING_AGENT_SWARM_READ_EARLIER,
 	CODING_AGENT_SWARM_READ_VIEW,
+	CODING_AGENT_SWARM_RESUME_AFTER_RESTART,
+	CODING_AGENT_SWARM_UNDO_LANDING,
 	CODING_AGENT_WORK_STOP_ALL,
 	type CodingAgentSwarmView,
 } from "@vetta/coding-agent/session-extensions";
@@ -19,6 +24,7 @@ import type {
 	SessionStateSnapshot,
 	SettingsPatch,
 } from "@vetta/runtime-core";
+import { type BoardQuery, type Post, queryBoard } from "@vetta/runtime-swarm";
 import { describe, expect, it } from "vitest";
 import type { DesktopSessionHistoryInfo } from "../../shared/session-access.js";
 import type { SharedSpaceData } from "../../shared/spaces-ipc.js";
@@ -84,8 +90,10 @@ class FakeRuntime implements RemoteMirrorRuntime {
 	getFullHistory(sessionId: string): HistoryEntry[] {
 		return this.getMessages(sessionId).map((message) => ({ type: "message", message }) as HistoryEntry);
 	}
-	async readSessionHistoryFromFile(): Promise<{ history: HistoryEntry[] }> {
-		return { history: [] };
+	/** Session files on disk, by path. */
+	readonly files = new Map<string, HistoryEntry[]>();
+	async readSessionHistoryFromFile(path: string): Promise<{ history: HistoryEntry[] }> {
+		return { history: this.files.get(path) ?? [] };
 	}
 	getRunningSessionPaths(): string[] {
 		return [...this.running];
@@ -1057,6 +1065,185 @@ describe("DesktopRemoteMirror", () => {
 					members: [{ name: "api", colorIndex: 0, state: { kind: "working" }, costTotal: 0 }],
 				},
 			});
+			mirror.stop();
+		});
+
+		const post = (seq: number, extra: Record<string, unknown>): Post => ({ seq, at: seq * 10, ...extra }) as never;
+		const message = (seq: number, author: string, to: string[], text: string) =>
+			post(seq, { source: "model", author, to, intent: "inform", text });
+		const serveBoard = (runtime: FakeRuntime, posts: readonly Post[]) =>
+			runtime.answer("rt-work", CODING_AGENT_SWARM_BOARD_PAGE, (query) =>
+				queryBoard({ posts }, query as BoardQuery),
+			);
+		const userEntry = (id: string, text: string) =>
+			({ type: "message", entryId: id, message: { role: "user", content: text, timestamp: 1 } }) as HistoryEntry;
+
+		it("lets a phone with the panel follow a swarm from its goal to a worker's record", async () => {
+			const { mirror, request, runtime, emittedTo } = harness();
+			await mirror.start();
+			await request("session.list");
+			const key = keyForPath(PROJECT_PATH);
+			const planned = {
+				...working,
+				goal: "加上在线预订",
+				tasks: [{ id: 1, title: "做表单", worker: "api", status: "in_progress" }],
+				lastPostSeq: 2,
+			} as unknown as CodingAgentSwarmView;
+			runtime.answer("rt-work", CODING_AGENT_SWARM_READ_VIEW, () => planned);
+			serveBoard(runtime, [
+				message(1, "coordinator", ["api"], "先做表单"),
+				message(2, "api", ["coordinator"], "好"),
+			]);
+			runtime.files.set("/sessions/api.jsonl", [userEntry("u1", "先做表单"), userEntry("u2", "继续")]);
+
+			expect(await request("session.swarm", { detail: true }, key, "panel-phone")).toMatchObject({
+				swarm: {
+					phase: "running",
+					detail: { goal: "加上在线预订", tasks: [{ title: "做表单", worker: "api" }], lastPostSeq: 2 },
+					members: [{ name: "api", detail: { hasRecord: true } }],
+				},
+			});
+			expect(await request("swarm.board", { limit: 1 }, key)).toMatchObject({
+				posts: [{ seq: 2, from: "api", text: "好" }],
+				range: { first: 2, last: 2 },
+				hasMore: true,
+			});
+			expect(await request("swarm.board", { beforeSeq: 2 }, key)).toMatchObject({
+				posts: [{ seq: 1 }],
+				hasMore: false,
+			});
+			expect(await request("swarm.record", { worker: "api", limit: 1 }, key)).toMatchObject({
+				brief: "先做表单",
+				entries: [{ kind: "user", id: "u2", text: "继续" }],
+				hasMore: true,
+			});
+			expect(await request("swarm.record", { worker: "api", limit: 1, before: "u2" }, key)).toMatchObject({
+				entries: [{ id: "u1" }],
+				hasMore: false,
+			});
+
+			// A new post moves only the panel; it still sees the swarm once it has ended.
+			await request("session.swarm", undefined, key, "card-phone");
+			pushView(runtime, planned);
+			await flush();
+			emittedTo.length = 0;
+			pushView(runtime, { ...planned, lastPostSeq: 3 });
+			await flush();
+			expect(emittedTo.map((event) => event.deviceId)).toEqual(["panel-phone"]);
+			emittedTo.length = 0;
+			pushView(runtime, { ...planned, phase: { kind: "ended", at: 9 } });
+			await flush();
+			expect(emittedTo.map((event) => [event.deviceId, event.payload])).toEqual([
+				["card-phone", { swarm: null }],
+				["panel-phone", { swarm: expect.objectContaining({ phase: "ended" }) }],
+			]);
+			mirror.stop();
+		});
+
+		it("reads an earlier swarm's view, board and records by its id", async () => {
+			const { mirror, request, runtime } = harness();
+			await mirror.start();
+			await request("session.list");
+			const key = keyForPath(PROJECT_PATH);
+			const earlier = {
+				...swarmView([swarmMember("docs", 0, { kind: "retired" })], { kind: "ended", at: 5 }),
+				swarmId: "swarm-0",
+			} as CodingAgentSwarmView;
+			runtime.answer("rt-work", CODING_AGENT_SWARM_READ_VIEW, () => working);
+			serveBoard(runtime, [message(1, "coordinator", ["api"], "当前这次")]);
+			runtime.answer("rt-work", CODING_AGENT_SWARM_READ_EARLIER, (input) =>
+				(input as { swarmId: string }).swarmId === "swarm-0"
+					? { view: earlier, posts: [message(1, "coordinator", ["docs"], "上一次")] }
+					: null,
+			);
+			runtime.files.set("/sessions/docs.jsonl", [userEntry("u1", "上一次")]);
+
+			expect(await request("swarm.earlier", { swarmId: "swarm-0" }, key)).toMatchObject({
+				swarm: { phase: "ended", members: [{ name: "docs" }] },
+			});
+			expect(await request("swarm.board", { swarmId: "swarm-0" }, key)).toMatchObject({
+				posts: [{ text: "上一次" }],
+			});
+			expect(await request("swarm.record", { swarmId: "swarm-0", worker: "docs" }, key)).toMatchObject({
+				brief: "上一次",
+				entries: [{ id: "u1" }],
+			});
+			await expect(request("swarm.earlier", { swarmId: "nope" }, key)).rejects.toMatchObject({ code: "not_found" });
+			await expect(request("swarm.record", { worker: "docs" }, key)).rejects.toMatchObject({ code: "not_found" });
+			await expect(request("swarm.record", { worker: "../secret" }, key)).rejects.toMatchObject({
+				code: "not_found",
+			});
+			mirror.stop();
+		});
+
+		it("pages a board past posts only the queen sees, and cuts a page to one frame", async () => {
+			const { mirror, request, runtime } = harness();
+			await mirror.start();
+			await request("session.list");
+			const key = keyForPath(PROJECT_PATH);
+			runtime.answer("rt-work", CODING_AGENT_SWARM_READ_VIEW, () => working);
+			serveBoard(runtime, [
+				post(1, { source: "system", to: ["coordinator"], notice: { kind: "all-idle" } }),
+				message(2, "api", ["coordinator"], "长".repeat(30_000)),
+				message(3, "api", ["coordinator"], "长".repeat(30_000)),
+			]);
+
+			expect(await request("swarm.board", { afterSeq: 0, limit: 1 }, key)).toEqual({
+				posts: [],
+				range: { first: 1, last: 1 },
+				hasMore: true,
+			});
+			// Each is 90 kB: two do not fit one frame, whichever way the board is read.
+			expect(await request("swarm.board", { afterSeq: 1 }, key)).toMatchObject({
+				range: { first: 2, last: 2 },
+				hasMore: true,
+			});
+			expect(await request("swarm.board", undefined, key)).toMatchObject({
+				range: { first: 3, last: 3 },
+				hasMore: true,
+			});
+			expect(await request("swarm.board", { afterSeq: 3 }, key)).toEqual({ posts: [], range: null, hasMore: false });
+			mirror.stop();
+		});
+
+		it("carries out the user's decisions and says when one more is needed", async () => {
+			const { mirror, request, runtime } = harness();
+			await mirror.start();
+			await request("session.list");
+			const key = keyForPath(PROJECT_PATH);
+			const calls: unknown[] = [];
+			runtime.answer("rt-work", CODING_AGENT_SWARM_END, (input) => {
+				calls.push(["end", input]);
+				return (input as { choice?: unknown }).choice
+					? { ok: true }
+					: { ok: false, error: "needs-user-choice", workers: ["api"] };
+			});
+			runtime.answer("rt-work", CODING_AGENT_SWARM_RESUME_AFTER_RESTART, (input) => {
+				calls.push(["resume", input]);
+				return { ok: true };
+			});
+			runtime.answer("rt-work", CODING_AGENT_SWARM_UNDO_LANDING, () => ({ ok: false, error: "/repo/a.ts changed" }));
+
+			expect(await request("swarm.action", { kind: "end" }, key)).toEqual({ outcome: "needs_choice" });
+			expect(await request("swarm.action", { kind: "end", unlanded: "land" }, key)).toEqual({ outcome: "done" });
+			expect(await request("swarm.action", { kind: "end", unlanded: "discard" }, key)).toEqual({ outcome: "done" });
+			expect(await request("swarm.action", { kind: "continue" }, key)).toEqual({ outcome: "done" });
+			expect(calls).toEqual([
+				["end", {}],
+				["end", { choice: { kind: "land-all" } }],
+				["end", { choice: { kind: "discard-all" } }],
+				["resume", { decision: "continue" }],
+			]);
+			expect(await request("swarm.action", { kind: "undo_landing", landingId: "l1" }, key)).toEqual({
+				outcome: "refused",
+			});
+			// Where the session runs no swarm there is nothing to restore.
+			expect(await request("swarm.action", { kind: "restore_discard", landingId: "l1" }, key)).toEqual({
+				outcome: "refused",
+			});
+			for (const payload of [{ kind: "explode" }, { kind: "end", unlanded: "maybe" }, { kind: "undo_landing" }]) {
+				await expect(request("swarm.action", payload, key)).rejects.toMatchObject({ code: "invalid_frame" });
+			}
 			mirror.stop();
 		});
 

@@ -45,6 +45,10 @@ const requestMethods = new Set([
 	"tool.call",
 	"plugin.call",
 	"session.swarm",
+	"swarm.board",
+	"swarm.earlier",
+	"swarm.record",
+	"swarm.action",
 ]);
 const eventNames = new Set([
 	"device.status",

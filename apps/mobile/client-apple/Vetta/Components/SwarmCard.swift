@@ -1,11 +1,13 @@
 import SwiftUI
 import VettaKit
 
-/// The session's swarm above the composer (docs/swarm/ui.md「对话末尾的蜂群卡片」, phone version):
-/// a row of bees and one summary line, a stop while it runs, and word of any decision that waits on
-/// the desktop. Tapping it lists the members. Draws nothing while the session runs no swarm.
+/// The session's swarm at the end of the chat, scrolling with it (docs/swarm/ui.md「对话末尾的蜂群卡片」, phone version):
+/// a row of bees and one summary line, a stop while it runs, and word of any decision that waits.
+/// Tapping it opens the panel, or with a desktop that does not serve one the list of members. It stays
+/// once the swarm has ended, for looking back.
 struct SwarmCard: View {
 	let sessionId: String
+	let openPanel: () -> Void
 	@Environment(AppModel.self) private var model
 	@State private var showingMembers = false
 
@@ -13,7 +15,9 @@ struct SwarmCard: View {
 		if let swarm = model.swarms[sessionId] {
 			let row = swarm.cardRow
 			HStack(alignment: .center, spacing: 12) {
-				Button { showingMembers = true } label: {
+				Button {
+					if swarm.detail == nil { showingMembers = true } else { openPanel() }
+				} label: {
 					VStack(alignment: .leading, spacing: 6) {
 						HStack(spacing: 2) {
 							ForEach(row.bees) { member in
@@ -26,12 +30,12 @@ struct SwarmCard: View {
 									.padding(.leading, 4)
 							}
 						}
-						Text(swarm.summary)
+						Text(swarm.cardSummary)
 							.font(.footnote)
 							.foregroundStyle(Theme.ink2)
 							.lineLimit(1)
-						if let notice = swarm.desktopNotice {
-							DesktopNotice(text: notice)
+						if let notice = swarm.notice {
+							SwarmNotice(text: notice, onDesktop: swarm.detail == nil)
 						}
 					}
 					.frame(maxWidth: .infinity, alignment: .leading)
@@ -40,8 +44,8 @@ struct SwarmCard: View {
 				.buttonStyle(.plain)
 				.accessibilityElement(children: .ignore)
 				.accessibilityLabel(L10n.Swarm.title)
-				.accessibilityValue([swarm.summary, swarm.desktopNotice].compactMap(\.self).joined(separator: ", "))
-				.accessibilityHint(L10n.Swarm.showMembers)
+				.accessibilityValue([swarm.cardSummary, swarm.notice].compactMap(\.self).joined(separator: ", "))
+				.accessibilityHint(swarm.detail == nil ? L10n.Swarm.showMembers : L10n.Swarm.openPanel)
 				.accessibilityIdentifier("chat.swarm")
 
 				if swarm.canStop {
@@ -56,9 +60,7 @@ struct SwarmCard: View {
 					.accessibilityIdentifier("chat.swarm.stop")
 				}
 			}
-			.padding(.horizontal, 16)
-			.padding(.vertical, 10)
-			.background(Theme.card, in: .rect)
+			.padding(.vertical, 8)
 			.sheet(isPresented: $showingMembers) {
 				SwarmMembersSheet(sessionId: sessionId)
 					.presentationDetents([.medium, .large])
@@ -68,11 +70,13 @@ struct SwarmCard: View {
 	}
 }
 
-private struct DesktopNotice: View {
+private struct SwarmNotice: View {
 	let text: String
+	/// It can only be decided on the computer.
+	let onDesktop: Bool
 
 	var body: some View {
-		Label(text, systemImage: "desktopcomputer")
+		Label(text, systemImage: onDesktop ? "desktopcomputer" : "exclamationmark.square")
 			.font(.footnote)
 			.foregroundStyle(Theme.orange)
 			.fixedSize(horizontal: false, vertical: true)
@@ -88,7 +92,7 @@ private struct SwarmMembersSheet: View {
 	var body: some View {
 		NavigationStack {
 			Group {
-				if let swarm = model.swarms[sessionId] {
+				if let swarm = model.swarms[sessionId], swarm.isLive {
 					let roster = swarm.roster
 					// Waiting minutes move on while the list is open.
 					TimelineView(.periodic(from: .now, by: 30)) { context in
@@ -99,7 +103,7 @@ private struct SwarmMembersSheet: View {
 									Text(swarm.summary)
 										.font(.subheadline)
 										.foregroundStyle(Theme.ink2)
-									if let notice = swarm.desktopNotice { DesktopNotice(text: notice) }
+									if let notice = swarm.notice { SwarmNotice(text: notice, onDesktop: true) }
 								}
 								.listRowSeparator(.hidden)
 							}
@@ -134,7 +138,7 @@ private struct SwarmMembersSheet: View {
 	}
 }
 
-private struct SwarmMemberRow: View {
+struct SwarmMemberRow: View {
 	let member: SwarmMember
 	let now: Double
 
@@ -160,9 +164,12 @@ private struct SwarmMemberRow: View {
 					}
 				}
 				.font(.subheadline)
+				if let title = member.detail?.title {
+					Text(title).font(.footnote).foregroundStyle(Theme.dim).lineLimit(2).multilineTextAlignment(.leading)
+				}
 				if let todo = member.todo {
 					HStack(spacing: 8) {
-						TodoBar(fraction: todo.fraction, color: member.state == .retired ? PixelBee.retiredColor : PixelBee.color(dispatchIndex: member.colorIndex))
+						TodoBar(fraction: todo.fraction, color: member.color)
 						Text("\(todo.done)/\(todo.total)")
 							.font(.mono(11))
 							.foregroundStyle(Theme.dim)
@@ -194,24 +201,37 @@ private struct TodoBar: View {
 	}
 }
 
-/// A still worker bee drawn from the pixel data the desktop and Android share. Decorative: the
+/// A still bee drawn from the pixel data the desktop and Android share. Decorative: the
 /// text beside it always carries the state.
 struct PixelBeeView: View {
 	let state: SwarmBeeState
-	let dispatchIndex: Int
-	var size: CGFloat = 28
+	/// Nil for the queen.
+	let dispatchIndex: Int?
+	let size: CGFloat
 	@Environment(\.colorScheme) private var colorScheme
+
+	init(state: SwarmBeeState, dispatchIndex: Int, size: CGFloat = 28) {
+		self.state = state
+		self.dispatchIndex = dispatchIndex
+		self.size = size
+	}
+
+	init(queen state: SwarmBeeState, size: CGFloat) {
+		self.state = state
+		dispatchIndex = nil
+		self.size = size
+	}
 
 	var body: some View {
 		let unit = size / CGFloat(PixelBee.viewBox)
-		let drawing = PixelBee.drawing(state, dispatchIndex: dispatchIndex)
+		let drawing = dispatchIndex.map { PixelBee.drawing(state, dispatchIndex: $0) } ?? PixelBee.queenDrawing(state)
 		let renderer = PixelBeeRenderer(
-			geometry: PixelBee.worker,
+			geometry: dispatchIndex == nil ? PixelBee.queen : PixelBee.worker,
 			drawing: drawing,
 			glyph: drawing.badge.map { PixelBee.glyph($0.glyph) } ?? [],
 			showsBadge: Double(size) >= PixelBee.badgeMinSize,
 			rim: colorScheme == .dark ? Color.white.opacity(0.2) : nil,
-			badgeBackdrop: Theme.card,
+			badgeBackdrop: Theme.page,
 			badgeInk: drawing.badge.map { badge in
 				switch badge.tone {
 				case .foreground: Theme.ink
@@ -271,7 +291,7 @@ private nonisolated struct PixelBeeRenderer: Sendable {
 	}
 }
 
-private extension Color {
+extension Color {
 	nonisolated init(_ color: PixelColor) {
 		self.init(.sRGB, red: color.red, green: color.green, blue: color.blue)
 	}
