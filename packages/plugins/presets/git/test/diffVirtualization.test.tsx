@@ -103,4 +103,22 @@ describe("diff stack virtualization", () => {
 		await waitFor(() => expect(placeholders()).toBeGreaterThan(0));
 		expect(placeholders()).toBe(1);
 	});
+
+	it("shows the new diff when the file changes again", async () => {
+		const stack = (patch: string) => (
+			<DiffStack
+				items={[{ key: "src/huge.ts" }]}
+				activeKey="src/huge.ts"
+				onActiveChange={() => {}}
+				renderItem={() => <PatchContent patch={patch} />}
+			/>
+		);
+		const text = () => container.querySelector("diffs-container")?.shadowRoot?.textContent ?? "";
+		const { container, rerender } = render(stack(bigPatch()));
+		await waitFor(() => expect(text()).toContain("value0"));
+
+		rerender(stack(bigPatch().replaceAll("value", "renamed")));
+		await waitFor(() => expect(text()).toContain("renamed0"));
+		expect(text()).not.toContain("value0");
+	});
 });

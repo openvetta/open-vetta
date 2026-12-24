@@ -171,7 +171,8 @@ export function PatchContent<A = undefined>({
 	if (parsed.binary || parsed.lines.length === 0) return <DiffView patch={patch} />;
 	return (
 		<DiffErrorBoundary patch={patch}>
-			<CleanDetach>
+			{/* 虚拟滚动的渲染实例只认第一次拿到的差异，内容变了必须换一个实例。 */}
+			<CleanDetach key={patch}>
 				<PatchDiff<A>
 					patch={patch}
 					options={options}
