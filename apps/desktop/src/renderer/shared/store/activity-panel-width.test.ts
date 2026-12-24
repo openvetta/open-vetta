@@ -28,9 +28,9 @@ async function loadAtoms() {
 	return await import("./activity-atoms");
 }
 
-/** 该窗口宽度下面板能达到的最大宽度（= 窗口宽 - 聊天区最小宽 320）。 */
+/** 该窗口宽度下面板能达到的最大宽度（= 窗口宽 - 聊天区最小宽 352）。 */
 function maxAt(windowWidth: number): number {
-	return windowWidth - 320;
+	return windowWidth - 352;
 }
 
 const CANVAS = "plugin:vetta-ui-design:canvas";

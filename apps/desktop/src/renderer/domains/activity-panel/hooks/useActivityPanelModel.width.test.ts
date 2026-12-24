@@ -66,19 +66,19 @@ it("拉满态的面板宽度随窗口 resize 变窄再变宽", () => {
 	});
 
 	act(() => store.set(setActivityPanelWidthAtom, "max"));
-	expect(widths.at(-1)).toBe(1600 - 320);
+	expect(widths.at(-1)).toBe(1600 - 352);
 
 	act(() => {
 		setWindowWidth(1000);
 		window.dispatchEvent(new Event("resize"));
 	});
-	expect(widths.at(-1)).toBe(1000 - 320);
+	expect(widths.at(-1)).toBe(1000 - 352);
 
 	act(() => {
 		setWindowWidth(1600);
 		window.dispatchEvent(new Event("resize"));
 	});
-	expect(widths.at(-1)).toBe(1600 - 320);
+	expect(widths.at(-1)).toBe(1600 - 352);
 	// 侧边栏联动曾在这一步用滞后一帧的宽度误判，把拉满态改写成 openLimit 的固定宽度。
 	expect(store.get(activityPanelWidthModeAtom)).toEqual({ kind: "max" });
 });
@@ -109,8 +109,8 @@ it("用户手动展开侧边栏时，过宽的面板仍被压到 openLimit 并�
 	expect(store.get(sidebarCollapsedAtom)).toBe(true);
 
 	act(() => store.set(sidebarCollapsedAtom, false));
-	expect(widths.at(-1)).toBe(1600 - 220 - 320);
-	expect(store.get(activityPanelWidthModeAtom)).toEqual({ kind: "fixed", px: 1600 - 220 - 320 });
+	expect(widths.at(-1)).toBe(1600 - 220 - 352);
+	expect(store.get(activityPanelWidthModeAtom)).toEqual({ kind: "fixed", px: 1600 - 220 - 352 });
 });
 
 it("面板拖动期间只同步离散阈值，结束时才提交并持久化最终宽度", () => {
