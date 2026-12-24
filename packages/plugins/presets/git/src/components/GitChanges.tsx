@@ -2,26 +2,35 @@ import { preloadHighlighter } from "@pierre/diffs";
 import { useTranslation } from "@vetta-org/plugin-sdk";
 import { Button } from "@vetta-org/ui";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { findEntry } from "../git/gitStatus";
+import { workingFileVersions } from "../git/fileVersions";
+import { countChanges } from "../git/parseStatus";
+import type { FileLineCounts } from "../git/run";
+import { fileDiff, fileLineCounts, lineCountKey } from "../git/run";
 import { resizePanel } from "../git/runtime";
-import type { ChangeRef, ChangeSection, StatusGroups } from "../git/types";
+import type { ChangeEntry, ChangeSection, StatusGroups } from "../git/types";
 import type { MenuPoint } from "./ChangeMenu";
 import { FloatingChangeMenu } from "./ChangeMenu";
-import { BranchBar } from "./BranchBar";
 import { ChangeSectionList, SECTION_MIN_HEIGHT } from "./ChangeSectionList";
 import { CleanState } from "./CleanState";
 import { CommitBox } from "./CommitBox";
 import { ConfirmDialog } from "./ConfirmDialog";
-import { DiffPane } from "./DiffPane";
-import { GitActions } from "./GitActions";
-import { FileIcon, StageIcon, UnstageIcon } from "./icons";
+import { DiffSection } from "./DiffSection";
+import { DiffStack } from "./DiffStack";
+import { DiffStat } from "./DiffStat";
+import { StageAllIcon, UnstageIcon } from "./icons";
+import { LineCounts } from "./LineCounts";
 import { SplitHandle } from "./SplitHandle";
+import { SummaryBar } from "./SummaryBar";
 import { useChangeActions } from "./useChangeActions";
+import type { DiffStyle } from "./useDiffStyle";
+import { useDiffStyle } from "./useDiffStyle";
+import { useElementWidth } from "./useElementWidth";
+import { usePatch } from "./usePatch";
 
 // 容器宽于此值时显示右侧 diff 区；窄于此值只显示文件列表（拖窄自动收起 diff）。
 // 阈值要留得住「列表 + 一屏能读的 diff」，否则一拉宽就挤出一条读不了的窄 diff。
 const DIFF_MIN_WIDTH = 560;
-const LIST_DEFAULT_WIDTH = 300;
+const LIST_DEFAULT_WIDTH = 264;
 const LIST_MIN_WIDTH = 180;
 // diff 展开时给右侧 diff 保留的最小宽度，限制文件列最大宽度。
 const DIFF_RESERVED_WIDTH = 260;
@@ -38,11 +47,35 @@ interface Selection {
 	paths: readonly string[];
 }
 
-/** Ready-state body: sectioned flat change list on the left, width-gated diff pane on the right. */
+/** One changed file as a section of the diff stack. */
+interface StackItem {
+	key: string;
+	section: ChangeSection;
+	entry: ChangeEntry;
+}
+
+/** Changes git reports no line counts for say what happened instead. */
+const CODE_TAGS: Partial<Record<ChangeEntry["code"], string>> = {
+	A: "status.newFile",
+	U: "status.newFile",
+	D: "status.deleted",
+	C: "status.conflict",
+};
+
+const TAG_COLORS: Partial<Record<ChangeEntry["code"], string>> = {
+	A: "text-[var(--git-added)]",
+	U: "text-[var(--git-added)]",
+	D: "text-[var(--git-deleted)]",
+	C: "text-[var(--git-note)]",
+};
+
+/** Ready-state body: every changed file on the left, all their diffs in one scroll area on the right. */
 export function GitChanges({ root, groups, onOpenGraph }: { root: string; groups: StatusGroups; onOpenGraph: () => void }): JSX.Element {
 	const { t } = useTranslation();
-	const [containerWidth, setContainerWidth] = useState(0);
-	const [active, setActive] = useState<ChangeRef | null>(null);
+	const [measureRef, containerWidth] = useElementWidth();
+	const [activeKey, setActiveKey] = useState<string | null>(null);
+	const [focusToken, setFocusToken] = useState(0);
+	const [diffStyle, toggleDiffStyle] = useDiffStyle();
 	const [selection, setSelection] = useState<Selection>({ section: "unstaged", paths: [] });
 	const [collapsed, setCollapsed] = useState<Record<ChangeSection, boolean>>({
 		conflict: false,
@@ -56,48 +89,45 @@ export function GitChanges({ root, groups, onOpenGraph }: { root: string; groups
 	// 渲染器会跳过同步渲染返回空白，须切换文件才恢复。文件列表出现即提前挂载明暗
 	// 两套主题，让首个 diff 直接同步渲染（重复调用因单例守卫而无副作用）。
 	useEffect(() => {
-		void preloadHighlighter({ themes: ["github-dark-default", "github-light-default"], langs: ["text"] });
+		void preloadHighlighter({ themes: ["dark-plus", "light-plus"], langs: ["text"] });
 	}, []);
 
-	/**
-	 * Width probe as a callback ref, not a mount effect.
-	 *
-	 * The measured element only exists while there are changes, so a `[]` effect
-	 * would run once against a null ref when nothing is changed and never retry —
-	 * the panel then stayed in its narrow single-column layout no matter how wide
-	 * the user dragged it, and the diff pane never appeared.
-	 */
-	const observerRef = useRef<ResizeObserver | null>(null);
-	const measureRef = useCallback((el: HTMLDivElement | null) => {
-		observerRef.current?.disconnect();
-		observerRef.current = null;
-		if (!el) return;
-		setContainerWidth(el.getBoundingClientRect().width);
-		const observer = new ResizeObserver((items) => {
-			for (const item of items) setContainerWidth(item.contentRect.width);
-		});
-		observer.observe(el);
-		observerRef.current = observer;
-	}, []);
-
-	useEffect(() => () => observerRef.current?.disconnect(), []);
-
-	const total = groups.conflict.length + groups.staged.length + groups.unstaged.length;
 	const wide = containerWidth >= DIFF_MIN_WIDTH;
-	const activeEntry = active ? findEntry(groups[active.section], active.path) : null;
+	const total = countChanges(groups);
 
-	// 拉宽且无有效选择时，默认选中第一个变更文件（仿文件活动面板）。
-	// 选中文件被移除（刷新后失效）时也回落到第一个。
+	const items = useMemo<StackItem[]>(
+		() =>
+			SECTION_ORDER.flatMap((section) =>
+				// 与左侧列表同一个顺序，滚动时高亮才会逐行往下走。
+				[...groups[section]]
+					.sort((a, b) => a.path.localeCompare(b.path))
+					.map((entry) => ({ key: lineCountKey(section, entry.path), section, entry })),
+			),
+		[groups],
+	);
+	// 选中的文件被移除（提交、撤销后刷新）时回落到第一个。
+	const active = items.find((item) => item.key === activeKey) ?? items[0] ?? null;
+
+	const [lineCounts, setLineCounts] = useState<ReadonlyMap<string, FileLineCounts>>(new Map());
 	useEffect(() => {
-		if (!wide || activeEntry) return;
-		for (const section of SECTION_ORDER) {
-			const first = groups[section][0];
-			if (first) {
-				setActive({ section, path: first.path });
-				return;
-			}
-		}
-	}, [wide, activeEntry, groups]);
+		// 每次刷新 groups 都是新对象，行数跟着重算。
+		if (countChanges(groups) === 0) return;
+		let alive = true;
+		void fileLineCounts(root)
+			.then((counts) => alive && setLineCounts(counts))
+			.catch(() => {});
+		return () => {
+			alive = false;
+		};
+	}, [root, groups]);
+
+	const renderMeta = (section: ChangeSection, entry: ChangeEntry): JSX.Element | null => {
+		const tag = CODE_TAGS[entry.code];
+		if (tag) return <span className={TAG_COLORS[entry.code]}>{t(tag)}</span>;
+		const counts = lineCounts.get(lineCountKey(section, entry.path));
+		if (counts && counts.additions + counts.deletions > 0) return <LineCounts {...counts} />;
+		return entry.code === "R" ? <span>{t("status.renamed")}</span> : null;
+	};
 
 	// 选中变化：只保留一个分区的多选，并把「刚进入选中的那个文件」作为 diff 的对象。
 	// 窄屏点文件时把面板拉到最大并打开 diff（仿文件面板）。
@@ -105,7 +135,8 @@ export function GitChanges({ root, groups, onOpenGraph }: { root: string; groups
 		(section: ChangeSection, paths: string[], added: string | null) => {
 			setSelection({ section, paths });
 			if (added) {
-				setActive({ section, path: added });
+				setActiveKey(lineCountKey(section, added));
+				setFocusToken((n) => n + 1);
 				if (!wide) resizePanel("max");
 			}
 		},
@@ -127,7 +158,11 @@ export function GitChanges({ root, groups, onOpenGraph }: { root: string; groups
 	// 一次拖拽会话内的换算基准：可用高度与权重总和。
 	const dragScaleRef = useRef<{ available: number; total: number } | null>(null);
 
-	const visibleSections = SECTION_ORDER.filter((section) => groups[section].length > 0 && !collapsed[section]);
+	const filled = SECTION_ORDER.filter((section) => groups[section].length > 0);
+	// 只有「更改」一段时不需要标题；「全部暂存」改放到上方的汇总条里。
+	const headless = filled.length === 1 && filled[0] === "unstaged";
+	const isCollapsed = (section: ChangeSection): boolean => !headless && collapsed[section];
+	const visibleSections = filled.filter((section) => !isCollapsed(section));
 	const visibleKey = visibleSections.join(",");
 
 	// 可见分区集合变化时回到默认比例。
@@ -211,7 +246,7 @@ export function GitChanges({ root, groups, onOpenGraph }: { root: string; groups
 		if (section === "unstaged") {
 			return (
 				<Button type="button" variant="ghost" size="icon-xs" title={t("action.stageAll")} disabled={actions.busy} onClick={actions.stageAllFiles}>
-					<StageIcon className="h-3.5 w-3.5" />
+					<StageAllIcon className="size-3.5" />
 				</Button>
 			);
 		}
@@ -221,14 +256,7 @@ export function GitChanges({ root, groups, onOpenGraph }: { root: string; groups
 	const discardCount = actions.pendingDiscard ? actions.pendingDiscard.tracked.length + actions.pendingDiscard.untracked.length : 0;
 
 	return (
-		<div className="flex h-full min-h-0 flex-col">
-			<div className="flex h-9 shrink-0 items-center gap-1 px-2">
-				<BranchBar root={root} />
-				<div className="ml-auto flex items-center gap-1">
-					<GitActions root={root} labelled={wide} />
-				</div>
-			</div>
-
+		<div className="flex min-h-0 flex-1 flex-col">
 			{total === 0 ? (
 				<CleanState root={root} onOpenGraph={onOpenGraph} />
 			) : (
@@ -236,12 +264,30 @@ export function GitChanges({ root, groups, onOpenGraph }: { root: string; groups
 					<div
 						className={
 							wide
-								? "relative flex min-h-0 shrink-0 flex-col overflow-hidden bg-transparent"
-								: "flex min-h-0 flex-1 flex-col overflow-hidden bg-transparent"
+								? "relative flex min-h-0 shrink-0 flex-col overflow-hidden border-r border-border"
+								: "flex min-h-0 flex-1 flex-col overflow-hidden"
 						}
 						style={wide ? { width: listWidth } : undefined}
 					>
-						<CommitBox root={root} groups={groups} />
+						<SummaryBar
+							label={t("list.files", { count: total })}
+							counts={<DiffStat root={root} />}
+							action={
+								headless && (
+									<Button
+										type="button"
+										variant="ghost"
+										size="icon-xs"
+										title={t("action.stageAll")}
+										aria-label={t("action.stageAll")}
+										disabled={actions.busy}
+										onClick={actions.stageAllFiles}
+									>
+										<StageAllIcon className="size-3.5" />
+									</Button>
+								)
+							}
+						/>
 						{/* 分区自己吃满剩余高度并各自内部滚动，外层不再整体滚动。 */}
 						<div ref={sectionsBodyRef} className="flex min-h-0 flex-1 flex-col overflow-hidden">
 							{SECTION_ORDER.map((section) => {
@@ -253,9 +299,12 @@ export function GitChanges({ root, groups, onOpenGraph }: { root: string; groups
 										key={section}
 										title={sectionTitles[section]}
 										entries={groups[section]}
-										collapsed={collapsed[section]}
+										headless={headless}
+										collapsed={isCollapsed(section)}
 										onToggleCollapsed={() => setCollapsed((prev) => ({ ...prev, [section]: !prev[section] }))}
 										selectedPaths={selection.section === section ? selection.paths : []}
+										activePath={wide && active?.section === section ? active.entry.path : null}
+										renderMeta={(entry) => renderMeta(section, entry)}
 										onSelectionChange={(paths, added) => handleSelection(section, paths, added)}
 										renderMenu={(paths, close, point) => renderSectionMenu(section, paths, close, point)}
 										actions={renderSectionActions(section)}
@@ -268,17 +317,22 @@ export function GitChanges({ root, groups, onOpenGraph }: { root: string; groups
 								);
 							})}
 						</div>
+						<CommitBox root={root} groups={groups} />
 						{wide && <SplitHandle onDrag={onSplitDrag} />}
 					</div>
-					{wide &&
-						(activeEntry && active ? (
-							<DiffPane root={root} entry={activeEntry} section={active.section} />
-						) : (
-							<div className="mb-2 ml-0.5 mr-2 mt-1 flex min-h-0 min-w-0 flex-1 flex-col items-center justify-center gap-2 rounded-lg border border-border/70 bg-background text-muted-foreground">
-								<FileIcon className="h-6 w-6 opacity-50" />
-								<span className="text-[12px]">{t("diff.selectPrompt")}</span>
-							</div>
-						))}
+					{wide && (
+						<div className="flex min-w-0 flex-1 flex-col">
+							<DiffStack
+								items={items}
+								activeKey={active?.key ?? null}
+								focusToken={focusToken}
+								onActiveChange={setActiveKey}
+								renderItem={(item, state) => (
+									<WorkingDiff root={root} item={item} {...state} diffStyle={diffStyle} onToggleDiffStyle={toggleDiffStyle} />
+								)}
+							/>
+						</div>
+					)}
 				</div>
 			)}
 
@@ -304,5 +358,37 @@ export function GitChanges({ root, groups, onOpenGraph }: { root: string; groups
 				onCancel={actions.cancelDiscard}
 			/>
 		</div>
+	);
+}
+
+/** A working change's diff, loaded when it comes near the viewport and again after each refresh. */
+function WorkingDiff({
+	root,
+	item: { entry, section },
+	active,
+	near,
+	diffStyle,
+	onToggleDiffStyle,
+}: {
+	root: string;
+	item: StackItem;
+	active: boolean;
+	near: boolean;
+	diffStyle: DiffStyle;
+	onToggleDiffStyle: () => void;
+}): JSX.Element {
+	const load = useCallback(() => fileDiff(root, entry, section), [root, entry, section]);
+	const state = usePatch(load, active || near);
+	const binaryVersions = useMemo(() => workingFileVersions(root, entry, section), [root, entry, section]);
+	return (
+		<DiffSection
+			path={entry.path}
+			origPath={entry.origPath}
+			active={active}
+			state={state}
+			diffStyle={diffStyle}
+			onToggleDiffStyle={onToggleDiffStyle}
+			binaryVersions={binaryVersions}
+		/>
 	);
 }

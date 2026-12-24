@@ -1,5 +1,5 @@
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@vetta-org/ui";
-import { ChevronIcon, CommitIcon } from "./icons";
+import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@vetta-org/ui";
+import { ChevronIcon } from "./icons";
 
 export interface CommitActionExtra {
 	id: string;
@@ -9,7 +9,7 @@ export interface CommitActionExtra {
 }
 
 /**
- * 「提交」这一行：一颗实心绿主键 + 紧贴的下拉。
+ * 「提交」：一颗主键 + 紧贴的下拉，都是宿主的 Button。
  *
  * 面板与顶栏气泡共用同一个组件，而不是各写一遍同一串 class——两处的按钮必须长得一模一样，
  * 复制粘贴只会在下一次改动时悄悄分叉。主键负责最常做的事（无暂存时连「全部暂存」一起做），
@@ -36,34 +36,35 @@ export function CommitActionRow({
 	extras: readonly CommitActionExtra[];
 	onCommit: () => void;
 }): JSX.Element {
-	// 两半共用同一档绿：禁用时压成同色系的灰绿，而不是换成中性灰——后者会让按钮
-	// 断成「一块灰 + 一块绿」两个物件。
-	const tone = canCommit ? "bg-[#1f883d] text-white hover:bg-[#1a7f37]" : "bg-[#1f883d]/35 text-white/60";
+	// 能提交时用主题色；写好说明之前退成次级底色。两半始终同一种外观，读成一个按钮。
+	const variant = canCommit ? "primary" : "secondary";
 
 	return (
-		<div className="flex items-stretch overflow-hidden rounded-lg">
-			<button
+		<div className="flex min-w-0 items-stretch">
+			<Button
 				type="button"
+				variant={variant}
+				size="sm"
 				disabled={!canCommit}
 				title={disabledReason ?? undefined}
 				onClick={onCommit}
-				className={`flex h-8 min-w-0 flex-1 items-center justify-center gap-1.5 px-2 text-[12px] font-medium transition-colors ${tone}`}
+				className="min-w-0 flex-1 rounded-r-none px-3 text-[12px]"
 			>
-				<CommitIcon className="h-3.5 w-3.5 shrink-0" />
 				<span className="truncate">{label}</span>
-			</button>
+			</Button>
 			<DropdownMenu>
 				<DropdownMenuTrigger asChild>
-					<button
+					<Button
 						type="button"
+						variant={variant}
+						size="icon-sm"
 						disabled={busy}
 						title={moreLabel}
 						aria-label={moreLabel}
-						// 分隔线只占八成高度并居中：通高的那条会把按钮视觉上劈成两半。
-						className={`relative flex h-8 w-8 shrink-0 items-center justify-center transition-colors before:absolute before:top-[10%] before:left-0 before:h-[80%] before:w-px before:bg-white/15 ${tone}`}
+						className="w-6 rounded-l-none border-l-background/25"
 					>
-						<ChevronIcon className="h-3.5 w-3.5" />
-					</button>
+						<ChevronIcon className="size-3.5" />
+					</Button>
 				</DropdownMenuTrigger>
 				<DropdownMenuContent align="end" data-vetta-plugin-root="git">
 					{extras.map((extra) => (

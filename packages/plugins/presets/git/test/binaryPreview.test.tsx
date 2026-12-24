@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, realpathSync, rmSync, unlinkSync, writeFileS
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { PluginCommandApi, PluginFsApi } from "@vetta-org/plugin-sdk";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { HostFilePreviewProvider } from "@vetta-org/theme-ui/file-preview/host-file-preview";
 import type { FilePreviewProps } from "@vetta-org/theme-ui/file-preview/host-file-preview";
 import type { ReactElement } from "react";
@@ -136,10 +136,11 @@ describe("previewing documents git cannot diff as text", () => {
 		expect(await shown()).toBe(`验收报告.docx:${bytesOf(DRAFT)}`);
 
 		// A deleted document only has its old content, and says so.
-		fireEvent.click(screen.getByTitle("旧表格.docx"));
-		expect(await screen.findByText("binaryPreview.deletedHint")).toBeTruthy();
-		expect(await shown()).toBe(`旧表格.docx:${bytesOf(OLD_FORM)}`);
-		expect(screen.queryByRole("button", { name: "binaryPreview.after" })).toBeNull();
+		fireEvent.click(screen.getByRole("button", { name: /旧表格\.docx/ }));
+		const deleted = within(document.querySelector('[data-diff-key="旧表格.docx"]') as HTMLElement);
+		expect(await deleted.findByText("binaryPreview.deletedHint")).toBeTruthy();
+		expect((await deleted.findByTestId("file-preview")).textContent).toBe(`旧表格.docx:${bytesOf(OLD_FORM)}`);
+		expect(deleted.queryByRole("button", { name: "binaryPreview.after" })).toBeNull();
 	});
 
 	it("shows an unstaged document from disk against the version in the index", async () => {

@@ -26,8 +26,3 @@ export function buildGitStatus(entries: readonly ChangeEntry[]): {
 	}
 	return { paths, gitStatus };
 }
-
-/** Find the change entry for a selected tree path (null for directories / stale paths). */
-export function findEntry(entries: readonly ChangeEntry[], path: string): ChangeEntry | null {
-	return entries.find((entry) => entry.path === path) ?? null;
-}

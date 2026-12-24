@@ -13,12 +13,7 @@ export function GitIcon({ className }: IconProps): JSX.Element {
 }
 
 export function RefreshIcon({ className }: IconProps): JSX.Element {
-	return (
-		<svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-			<path d="M21 12a9 9 0 1 1-2.64-6.36" />
-			<path d="M21 3v6h-6" />
-		</svg>
-	);
+	return <span aria-hidden className={`icon-[solar--refresh-linear] shrink-0 ${className ?? ""}`} />;
 }
 
 export function FileIcon({ className }: IconProps): JSX.Element {
@@ -76,15 +71,6 @@ export function BranchIcon({ className }: IconProps): JSX.Element {
 	);
 }
 
-export function CopyIcon({ className }: IconProps): JSX.Element {
-	return (
-		<svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-			<rect x="9" y="9" width="11" height="11" rx="2" />
-			<path d="M5 15V5a2 2 0 0 1 2-2h8" />
-		</svg>
-	);
-}
-
 export function PushIcon({ className }: IconProps): JSX.Element {
 	return (
 		<svg className={className} viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -126,15 +112,6 @@ export function ChevronIcon({ className }: IconProps): JSX.Element {
 	);
 }
 
-/** Stage: a plus, matching the "add to index" mental model. */
-export function StageIcon({ className }: IconProps): JSX.Element {
-	return (
-		<svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-			<path d="M12 5v14M5 12h14" />
-		</svg>
-	);
-}
-
 /** Unstage: a minus, the exact inverse of {@link StageIcon}. */
 export function UnstageIcon({ className }: IconProps): JSX.Element {
 	return (
@@ -150,35 +127,6 @@ export function SparkleIcon({ className }: IconProps): JSX.Element {
 		<svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden>
 			<path d="M12 3l1.8 4.9L18.7 9.7l-4.9 1.8L12 16.4l-1.8-4.9L5.3 9.7l4.9-1.8L12 3Z" />
 			<path d="M18 16l.8 2.2L21 19l-2.2.8L18 22l-.8-2.2L15 19l2.2-.8L18 16Z" />
-		</svg>
-	);
-}
-
-/** Stop: cancel an in-flight generation. */
-export function StopIcon({ className }: IconProps): JSX.Element {
-	return (
-		<svg className={className} viewBox="0 0 24 24" fill="currentColor" aria-hidden>
-			<rect x="7" y="7" width="10" height="10" rx="1.5" />
-		</svg>
-	);
-}
-
-/** Side-by-side diff layout. */
-export function SplitViewIcon({ className }: IconProps): JSX.Element {
-	return (
-		<svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-			<rect x="3" y="4" width="18" height="16" rx="2" />
-			<path d="M12 4v16" />
-		</svg>
-	);
-}
-
-/** Single-column (unified) diff layout. */
-export function UnifiedViewIcon({ className }: IconProps): JSX.Element {
-	return (
-		<svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-			<rect x="3" y="4" width="18" height="16" rx="2" />
-			<path d="M3 12h18" />
 		</svg>
 	);
 }
@@ -204,22 +152,12 @@ export function CommitIcon({ className }: IconProps): JSX.Element {
 
 /** Undo: put a file back to how it was before the turn. */
 export function UndoIcon({ className }: IconProps): JSX.Element {
-	return (
-		<svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-			<path d="M9 14 4 9l5-5" />
-			<path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11" />
-		</svg>
-	);
+	return <span aria-hidden className={`icon-[solar--undo-left-round-linear] shrink-0 ${className ?? ""}`} />;
 }
 
 /** Redo: put a reverted file forward to how the turn left it. */
 export function RedoIcon({ className }: IconProps): JSX.Element {
-	return (
-		<svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-			<path d="m15 14 5-5-5-5" />
-			<path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13" />
-		</svg>
-	);
+	return <span aria-hidden className={`icon-[solar--undo-right-round-linear] shrink-0 ${className ?? ""}`} />;
 }
 
 /** Speech bubble: review comments. */
@@ -227,16 +165,6 @@ export function CommentIcon({ className }: IconProps): JSX.Element {
 	return (
 		<svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
 			<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.6A8 8 0 1 1 21 12Z" />
-		</svg>
-	);
-}
-
-/** Paper plane: hand the review to the agent. */
-export function SendIcon({ className }: IconProps): JSX.Element {
-	return (
-		<svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-			<path d="M21.5 2.5 10.5 13.5" />
-			<path d="m21.5 2.5-7 19-4-8-8-4 19-7Z" />
 		</svg>
 	);
 }
@@ -249,4 +177,19 @@ export function ReviewIcon({ className }: IconProps): JSX.Element {
 			<circle cx="12" cy="12" r="3" />
 		</svg>
 	);
+}
+
+/** Side-by-side diff layout. */
+export function SplitViewIcon({ className }: IconProps): JSX.Element {
+	return <span aria-hidden className={`icon-[solar--mirror-left-linear] shrink-0 ${className ?? ""}`} />;
+}
+
+/** Single-column (unified) diff layout. */
+export function UnifiedViewIcon({ className }: IconProps): JSX.Element {
+	return <span aria-hidden className={`icon-[solar--hamburger-menu-linear] shrink-0 ${className ?? ""}`} />;
+}
+
+/** Stage every change. */
+export function StageAllIcon({ className }: IconProps): JSX.Element {
+	return <span aria-hidden className={`icon-[solar--check-read-linear] shrink-0 ${className ?? ""}`} />;
 }

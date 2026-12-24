@@ -1,18 +1,12 @@
 import type { MouseEvent, ReactNode } from "react";
 import { useMemo, useRef, useState } from "react";
-import { splitPath } from "../git/paths";
 import type { ChangeEntry } from "../git/types";
 import type { MenuPoint } from "./ChangeMenu";
-import { FileTypeIcon } from "./FileTypeIcon";
-import { StatusBadge } from "./StatusBadge";
+import { FileRow } from "./FileRow";
 
 /**
  * Flat ("平铺") view: every changed file as a single row sorted by path, no
  * directory nesting.
- *
- * Rows show the basename plus a dimmed parent directory by default. Callers
- * whose detail pane already prints the full path pass `showDirectory={false}`
- * to keep rows to the file name alone.
  *
  * Mirrors {@link GitFileTree}, including its click semantics: plain click
  * replaces the selection, ctrl/cmd toggles one row, shift extends from the last
@@ -21,18 +15,21 @@ import { StatusBadge } from "./StatusBadge";
 export function GitFlatList({
 	entries,
 	selectedPaths,
+	activePath = null,
 	onSelectionChange,
 	renderMenu,
-	showDirectory = true,
+	renderMeta,
 }: {
 	entries: readonly ChangeEntry[];
 	selectedPaths: readonly string[];
+	/** The file whose diff is on screen, marked on its row. */
+	activePath?: string | null;
 	/** `added` is the path that was just brought into the selection, if any. */
 	onSelectionChange: (paths: string[], added: string | null) => void;
 	/** Context-menu body for the right-clicked paths; omit to disable the menu. */
 	renderMenu?: (paths: string[], close: () => void, point?: MenuPoint) => ReactNode;
-	/** Dimmed parent directory after the name. Off when the pane header already shows the path. */
-	showDirectory?: boolean;
+	/** What each row says at its end: line counts, or a tag. */
+	renderMeta?: (entry: ChangeEntry) => ReactNode;
 }): JSX.Element {
 	const sorted = useMemo(() => [...entries].sort((a, b) => a.path.localeCompare(b.path)), [entries]);
 	// Anchor for shift-range selection: the row of the last unmodified click.
@@ -74,31 +71,20 @@ export function GitFlatList({
 	};
 
 	return (
-		<div className="flex min-h-0 flex-1 flex-col overflow-y-auto py-1">
-			{sorted.map((entry) => {
-				const { dir, name } = splitPath(entry.path);
-				const selected = selectedPaths.includes(entry.path);
-				return (
-					<button
-						type="button"
-						key={entry.path}
-						onClick={(event) => handleClick(entry.path, event)}
-						onContextMenu={(event) => handleContextMenu(entry.path, event)}
-						title={entry.origPath ? `${entry.origPath} → ${entry.path}` : entry.path}
-						className={`flex items-center gap-1.5 px-2 py-1 text-left text-[12px] transition-colors ${
-							selected ? "bg-accent text-foreground" : "text-foreground hover:bg-accent/50"
-						}`}
-					>
-						{/* 按文件类型取图标与配色，和回合卡片、树视图里的同一个文件长得一样。 */}
-						<FileTypeIcon path={entry.path} className="h-4 w-4 shrink-0" />
-						<span className="min-w-0 flex-1 truncate">
-							<span>{name}</span>
-							{showDirectory && dir && <span className="text-muted-foreground/60"> {dir}</span>}
-						</span>
-						<StatusBadge code={entry.code} />
-					</button>
-				);
-			})}
+		<div className="flex min-h-0 flex-1 flex-col overflow-y-auto pb-1">
+			{sorted.map((entry) => (
+				<FileRow
+					key={entry.path}
+					path={entry.path}
+					origPath={entry.origPath}
+					active={entry.path === activePath}
+					// 只选中一个时它就是右侧那个文件，标记一次就够；多选才需要看出选了哪些。
+					selected={selectedPaths.length > 1 && selectedPaths.includes(entry.path)}
+					meta={renderMeta?.(entry)}
+					onClick={(event) => handleClick(entry.path, event)}
+					onContextMenu={(event) => handleContextMenu(entry.path, event)}
+				/>
+			))}
 			{menu && renderMenu?.(menu.paths, () => setMenu(null), { x: menu.x, y: menu.y })}
 		</div>
 	);

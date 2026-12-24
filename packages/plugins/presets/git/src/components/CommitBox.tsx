@@ -1,5 +1,5 @@
 import { useTranslation } from "@vetta-org/plugin-sdk";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@vetta-org/ui";
+import { Button } from "@vetta-org/ui";
 import type { KeyboardEvent } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { resolveDiffScope } from "../git/aiContext";
@@ -12,7 +12,8 @@ import { emitRefreshSignal, notifyError, onCommitRequest } from "../git/runtime"
 import type { StatusGroups } from "../git/types";
 import { CommitActionRow } from "./CommitActionRow";
 import { ConfirmDialog } from "./ConfirmDialog";
-import { CheckIcon, SparkleIcon, StopIcon } from "./icons";
+import { SparkleIcon } from "./icons";
+import { MessageComposer } from "./MessageComposer";
 import { useGitSettings } from "./useGitSettings";
 
 /** Draft writes are debounced so typing does not hit storage on every keystroke. */
@@ -21,7 +22,7 @@ const DRAFT_SAVE_DEBOUNCE_MS = 500;
 type Pending = "commit" | "commitPush" | "amend" | null;
 
 /**
- * Message box + commit controls, pinned above the change sections.
+ * Message box + commit controls, pinned below the change sections.
  *
  * It deliberately sits in the same column as the file list: committing is an
  * action on that list, and in the narrow panel (the common case) the two are the
@@ -175,67 +176,49 @@ export function CommitBox({ root, groups }: { root: string; groups: StatusGroups
 					? t("commit.andPush")
 					: t("commit.action");
 
-	const stagedCount = groups.staged.length;
-
 	return (
-		<div className="shrink-0 px-2 pb-2 pt-1">
-			<div className="overflow-hidden rounded-lg border border-border/70 bg-background transition-shadow focus-within:ring-1 focus-within:ring-ring/40">
-				<div className="px-2.5 pt-1.5 text-[11.5px] font-medium text-muted-foreground">{t("commit.title")}</div>
-
-				<textarea
-					ref={textareaRef}
-					value={message}
-					readOnly={generating}
-					onChange={(event) => setMessage(event.target.value)}
-					onKeyDown={onKeyDown}
-					rows={3}
-					placeholder={t("commit.placeholder")}
-					// resize-y：高度交给用户拖，不再由脚本每次输入都重算（那会把手动拖动的高度顶掉）。
-					className="block max-h-64 min-h-[64px] w-full resize-y bg-transparent px-2.5 py-1.5 text-[12.5px] leading-relaxed text-foreground outline-none placeholder:text-muted-foreground/50"
-				/>
-
-				<div className="flex items-center gap-2 px-1.5 pb-1">
-					{/* 与宿主设置里的「让 Vetta 帮您配置」同款：透明底、主题色文字，不跟提交按钮抢。 */}
-					<button
-						type="button"
-						disabled={pending !== null || (!generating && !hasAnyChange)}
-						title={generating ? t("ai.stop") : t("ai.generateHint")}
-						onClick={() => (generating ? abortRef.current?.abort() : requestGenerate())}
-						className="git-ai-accent inline-flex h-7 min-w-0 shrink items-center gap-1.5 rounded-md border border-transparent bg-transparent px-1 text-[12px] font-medium outline-none transition-opacity hover:opacity-80 focus-visible:border-ring disabled:pointer-events-none disabled:opacity-50"
-					>
-						{generating ? <StopIcon className="h-3.5 w-3.5 shrink-0" /> : <SparkleIcon className="h-3.5 w-3.5 shrink-0" />}
-						<span className="git-ai-shimmer truncate">{generating ? t("ai.stop") : t("ai.generate")}</span>
-					</button>
-					{stagedCount > 0 && (
-						<span className="ml-auto flex min-w-0 shrink-0 items-center gap-1 pr-1 text-[11px] text-muted-foreground">
-							<CheckIcon className="h-3 w-3 shrink-0 text-emerald-500" />
-							<span className="truncate">{t("commit.stagedCount", { count: stagedCount })}</span>
-						</span>
-					)}
-				</div>
-
-
-			</div>
-
-			{/* 主操作放在卡片外：它是对这张卡片的执行，不是卡片的一部分；圆角与卡片同档。
-			    与顶栏气泡共用同一个组件，两处的按钮必须长得一模一样。 */}
-			<div className="mt-1.5">
-				<CommitActionRow
-					label={label}
-					moreLabel={t("commit.more")}
-					canCommit={canCommit}
-					busy={pending !== null}
-					disabledReason={disabledReason}
-					extras={[
-						{ id: "commit-push", label: t("commit.andPush"), onSelect: commitAndPush, disabled: !canCommit },
-						{ id: "amend", label: t("commit.amend"), onSelect: amend, disabled: pending !== null || hasConflicts },
-					]}
-					onCommit={commit}
-				/>
-			</div>
-
-			{/* pre-commit 钩子可能跑很久，必须给出「还在跑」的明确信号，而不是只让按钮转圈。 */}
-			{pending !== null && <div className="px-1 pt-1 text-[11px] text-muted-foreground">{t("commit.hookHint")}</div>}
+		<>
+			<MessageComposer
+				ref={textareaRef}
+				value={message}
+				readOnly={generating}
+				busy={generating}
+				onChange={(event) => setMessage(event.target.value)}
+				onKeyDown={onKeyDown}
+				aria-label={t("commit.title")}
+				placeholder={t("commit.placeholder")}
+				// pre-commit 钩子可能跑很久，必须给出「还在跑」的明确信号。
+				notice={pending !== null ? t("commit.hookHint") : undefined}
+				actions={
+					<>
+						<Button
+							type="button"
+							variant="ghost"
+							size="sm"
+							disabled={pending !== null || (!generating && !hasAnyChange)}
+							title={generating ? t("ai.stop") : t("ai.generateHint")}
+							onClick={() => (generating ? abortRef.current?.abort() : requestGenerate())}
+							className="git-ai-accent gap-1.5 px-2 text-[12px]"
+						>
+							<SparkleIcon className="size-3.5" />
+							{/* 生成中换成流光文字：它是「正在写」的信号。 */}
+							<span className={generating ? "git-ai-shimmer" : ""}>{generating ? t("ai.stop") : t("ai.generate")}</span>
+						</Button>
+						<CommitActionRow
+							label={label}
+							moreLabel={t("commit.more")}
+							canCommit={canCommit}
+							busy={pending !== null}
+							disabledReason={disabledReason}
+							extras={[
+								{ id: "commit-push", label: t("commit.andPush"), onSelect: commitAndPush, disabled: !canCommit },
+								{ id: "amend", label: t("commit.amend"), onSelect: amend, disabled: pending !== null || hasConflicts },
+							]}
+							onCommit={commit}
+						/>
+					</>
+				}
+			/>
 
 			<ConfirmDialog
 				open={askOverwrite}
@@ -248,6 +231,6 @@ export function CommitBox({ root, groups }: { root: string; groups: StatusGroups
 				}}
 				onCancel={() => setAskOverwrite(false)}
 			/>
-		</div>
+		</>
 	);
 }

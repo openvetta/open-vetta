@@ -1,9 +1,8 @@
 // @vitest-environment jsdom
 import { cleanup, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { DiffPane } from "../src/components/DiffPane";
-import { setGitCommand } from "../src/git/runtime";
-import type { ChangeEntry } from "../src/git/types";
+import { DiffStack } from "../src/components/DiffStack";
+import { PatchContent } from "../src/components/PatchContent";
 
 vi.mock("@vetta-org/plugin-sdk", () => ({
 	useTranslation: () => ({ t: (key: string) => key, locale: "en" }),
@@ -25,17 +24,12 @@ function bigPatch(): string {
 	].join("\n");
 }
 
-const entry: ChangeEntry = { path: "src/huge.ts", code: "A" };
-
 function renderedLineCount(container: HTMLElement): number {
 	return container.querySelector("diffs-container")?.shadowRoot?.querySelectorAll("[data-line]").length ?? 0;
 }
 
 beforeEach(() => {
 	localStorage.clear();
-	setGitCommand({
-		run: async () => ({ exitCode: 0, stderr: "", stdout: bigPatch() }),
-	});
 	Object.defineProperty(CSSStyleSheet.prototype, "replaceSync", { configurable: true, value() {} });
 	// jsdom has no layout: give the diff pane a measurable viewport so the
 	// virtualizer can pick a line window.
@@ -67,10 +61,15 @@ afterEach(() => {
 	vi.unstubAllGlobals();
 });
 
-describe("diff pane virtualization", () => {
+describe("diff stack virtualization", () => {
 	it("keeps the rendered line count bounded instead of materializing the whole patch", async () => {
 		const { container } = render(
-			<DiffPane root="/repo" entry={entry} section="unstaged" />,
+			<DiffStack
+				items={[{ key: "src/huge.ts" }]}
+				activeKey="src/huge.ts"
+				onActiveChange={() => {}}
+				renderItem={() => <PatchContent patch={bigPatch()} />}
+			/>,
 		);
 
 		await waitFor(() => expect(renderedLineCount(container)).toBeGreaterThan(0));
