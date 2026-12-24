@@ -30,6 +30,7 @@ function loadedPlugin(id: string, dispose: () => Promise<void>): LoadedPlugin {
 		toolCallSlots: [],
 		turnCards: [],
 		workspaceViews: [],
+		authority: { grantedPermissions: [], trustLevel: "community" },
 		dispose,
 	};
 }
@@ -46,6 +47,7 @@ describe("disposePlugins", () => {
 				}),
 				loadedPlugin("healthy", disposeHealthy),
 			],
+			[],
 			"snapshot-replaced",
 		);
 

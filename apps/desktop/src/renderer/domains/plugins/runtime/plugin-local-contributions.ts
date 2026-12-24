@@ -20,6 +20,7 @@ import type {
 	PluginTurnCardContribution,
 	PluginWorkspaceViewContribution,
 } from "@vetta-org/plugin-sdk";
+import type { PluginSessionAuthority } from "./superseded-capability-sessions";
 
 /**
  * 宿主侧补全的上下文区贡献：`canReadDraft` 在注册时按插件权限定下来。
@@ -70,7 +71,10 @@ export interface LoadedPlugin {
 	toolCallSlots: PluginToolCallSlotContribution[];
 	turnCards: PluginTurnCardContribution[];
 	workspaceViews: ResolvedPluginWorkspaceViewContribution[];
-	dispose(): Promise<void>;
+	/** Permissions this activation's capability session was opened with. */
+	authority: PluginSessionAuthority;
+	/** Pass the instance that replaces this one, so a running Turn can finish on the old handlers. */
+	dispose(successor?: LoadedPlugin): Promise<void>;
 }
 
 export interface ResolvedPluginBottomPanelContribution extends PluginBottomPanelContribution {
@@ -122,7 +126,7 @@ export class PluginLocalContributions {
 		this.workspaceViews.length = 0;
 	}
 
-	toLoadedPlugin(plugin: InstalledPlugin, dispose: () => Promise<void>): LoadedPlugin {
+	toLoadedPlugin(plugin: InstalledPlugin, dispose: LoadedPlugin["dispose"]): LoadedPlugin {
 		return {
 			id: plugin.id,
 			name: plugin.name,
@@ -146,6 +150,10 @@ export class PluginLocalContributions {
 			toolCallSlots: this.toolCallSlots,
 			turnCards: this.turnCards,
 			workspaceViews: this.workspaceViews,
+			authority: {
+				grantedPermissions: [...(plugin.grantedPermissions ?? [])],
+				trustLevel: plugin.trustLevel,
+			},
 			dispose,
 		};
 	}
