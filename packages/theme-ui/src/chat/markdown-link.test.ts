@@ -22,6 +22,30 @@ describe("fileUrlToPath", () => {
 });
 
 describe("chatUrlTransform", () => {
+	const media = (path: string, mime = "image/png") =>
+		`vetta-media://local/stream?path=${encodeURIComponent(path)}&mime=${encodeURIComponent(mime)}`;
+
+	test("keeps plugin-generated images as image sources only", () => {
+		for (const path of [
+			"/Users/u/.vetta/plugin-data/image-gen/blobs/a-1.blob",
+			"C:\\Users\\u\\.vetta\\plugin-data\\image-gen\\blobs\\a-1.blob",
+		]) {
+			expect(chatUrlTransform(media(path), "src")).toBe(media(path));
+			expect(chatUrlTransform(media(path), "href")).toBe("");
+		}
+	});
+
+	test("blocks media URLs outside plugin image storage", () => {
+		for (const url of [
+			media("/Users/u/secret.png"),
+			media("/u/plugin-data/image-gen/blobs/../../../secret.png"),
+			media("/u/plugin-data/image-gen/blobs/a.blob", "text/html"),
+			"vetta-media://local/stream?token=abc",
+		]) {
+			expect(chatUrlTransform(url, "src")).toBe("");
+		}
+	});
+
 	test("preserves windows drive paths that defaultUrlTransform blanks", () => {
 		expect(chatUrlTransform("C:\\Users\\u\\a.html")).toBe("C:\\Users\\u\\a.html");
 		expect(chatUrlTransform("C:/Users/u/a.html")).toBe("C:/Users/u/a.html");

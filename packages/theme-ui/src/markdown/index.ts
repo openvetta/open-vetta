@@ -9,6 +9,7 @@ export { HostMarkdownProvider } from "./host-markdown";
 export type { InlineTokenAnnotation, InlineTokenPiece, InlineTokenSupport } from "./inline-tokens";
 export type { MarkdownContentProps, MarkdownLabels } from "./MarkdownContent";
 export { MarkdownContent } from "./MarkdownContent";
+export { isPluginImageUrl } from "./markdown-link";
 export type { RichContentLabels } from "./rich-labels";
 export type { StableMarkdownSplit, StableSplitOptions } from "./stable-blocks";
 export { splitStableMarkdownBlocks } from "./stable-blocks";
