@@ -86,7 +86,7 @@ describe("Project detail header actions", () => {
 });
 
 describe("Project detail", () => {
-	it("hides the scrollbar and fades the bottom edge only while more content is below", () => {
+	it("fades the bottom edge only while more content is below", () => {
 		const heights = { scrollHeight: 900, clientHeight: 400 };
 		const spies = (Object.keys(heights) as (keyof typeof heights)[]).map((key) =>
 			vi.spyOn(Element.prototype, key, "get").mockReturnValue(heights[key]),
@@ -98,7 +98,6 @@ describe("Project detail", () => {
 		try {
 			renderView();
 			const scroller = container.querySelector<HTMLElement>("[data-scroll-fade]");
-			expect(scroller?.classList.contains("no-scrollbar")).toBe(true);
 			expect(scroller?.style.maskImage).toContain("transparent 100%");
 			act(() => {
 				if (!scroller) return;

@@ -147,8 +147,12 @@ export function ProjectDetailPageView({
 			<div className="flex min-h-0 flex-1 [[data-header-overlay=true]_&]:pt-11">
 				{/* @container：按主栏宽度（非视口）响应，Activity 挤窄时也能正确折叠 */}
 				<div className="@container isolate flex min-h-0 min-w-0 flex-1 flex-col [[data-header-overlay=true]_&]:-mt-11">
-					{/* 不显示滚动条，下方还有内容时用底边渐隐提示；顶边由吸顶标题自己渐隐。 */}
-					<ScrollFade fadeSize={48} className="no-scrollbar flex min-h-0 flex-1 flex-col overflow-y-auto">
+					{/* 下方还有内容时底边渐隐；顶边由吸顶标题自己渐隐。
+					    滚动条轨道让开吸顶标题区（顶栏 + 项目名 + 路径，约 7rem），滑块在最顶部时不会顶到窗口上沿。 */}
+					<ScrollFade
+						fadeSize={48}
+						className="flex min-h-0 flex-1 flex-col overflow-y-auto [&::-webkit-scrollbar-track]:mb-2 [&::-webkit-scrollbar-track]:mt-28"
+					>
 						<header className="sticky top-0 isolate z-20 shrink-0 px-4 pb-7 pt-1 @md:px-8 [[data-header-overlay=true]_&]:pt-13">
 							{/* 标题与路径背后保持实底，只在它们下方那段留白里渐隐，滚上来的内容不会和文字叠在一起。 */}
 							<div
