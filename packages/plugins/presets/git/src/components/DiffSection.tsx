@@ -73,7 +73,7 @@ export function DiffSection<A = undefined>({
 				</span>
 				<span
 					className={`flex shrink-0 items-center gap-0.5 transition-opacity ${
-						active ? "" : "opacity-0 focus-within:opacity-100 group-hover/section:opacity-100"
+						active ? "" : "not-group-hover/section:not-focus-within:opacity-0"
 					}`}
 				>
 					{actions}
