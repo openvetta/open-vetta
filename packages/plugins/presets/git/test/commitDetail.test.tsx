@@ -82,14 +82,8 @@ describe("commit details", () => {
 		await waitFor(() => expect(diffText("src/second.ts")).toContain("src/second.ts"));
 
 		fireEvent.click(screen.getByTitle("view.switchToTree"));
-		expect(container.querySelector("file-tree-container")?.parentElement?.style.height).toBe("192px");
-		const treeFile = await waitFor(() => {
-			const buttons = container.querySelector("file-tree-container")?.shadowRoot?.querySelectorAll("button") ?? [];
-			const button = Array.from(buttons).find((item) => item.getAttribute("aria-label") === "first.ts");
-			if (!button) throw new Error("First file missing from tree");
-			return button;
-		});
-		fireEvent.click(treeFile);
+		expect(screen.getByRole("button", { name: "src" }).getAttribute("aria-expanded")).toBe("true");
+		fireEvent.click(screen.getByRole("button", { name: "first.ts" }));
 		fireEvent.click(screen.getByTitle("view.switchToFlat"));
 		await waitFor(() => expect(screen.getByRole("button", { name: /first.ts/ }).getAttribute("aria-current")).toBe("true"));
 	});

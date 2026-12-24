@@ -2,6 +2,7 @@ import { preloadHighlighter } from "@pierre/diffs";
 import { useTranslation } from "@vetta-org/plugin-sdk";
 import { Button } from "@vetta-org/ui";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { listRows, sortForList } from "../git/fileTree";
 import { workingFileVersions } from "../git/fileVersions";
 import { countChanges } from "../git/parseStatus";
 import type { FileLineCounts } from "../git/run";
@@ -19,12 +20,14 @@ import { DiffStack } from "./DiffStack";
 import { DiffStat } from "./DiffStat";
 import { StageAllIcon, UnstageIcon } from "./icons";
 import { LineCounts } from "./LineCounts";
+import { ListModeButton } from "./ListModeButton";
 import { SplitHandle } from "./SplitHandle";
 import { SummaryBar } from "./SummaryBar";
 import { useChangeActions } from "./useChangeActions";
 import type { DiffStyle } from "./useDiffStyle";
 import { useDiffStyle } from "./useDiffStyle";
 import { useElementWidth } from "./useElementWidth";
+import { useListMode } from "./useListMode";
 import { usePatch } from "./usePatch";
 
 // 容器宽于此值时显示右侧 diff 区；窄于此值只显示文件列表（拖窄自动收起 diff）。
@@ -37,6 +40,10 @@ const DIFF_RESERVED_WIDTH = 260;
 
 /** Files listed by name in the discard confirmation before it says "and N more". */
 const DISCARD_PREVIEW = 5;
+
+const NO_COLLAPSED: ReadonlySet<string> = new Set();
+/** A section starts at most this many times as tall as the shortest one, so a few staged files stay in view next to many changes. */
+const MAX_SECTION_RATIO = 3;
 
 /** Render order of the sections: conflicts first, they block committing. */
 const SECTION_ORDER: readonly ChangeSection[] = ["conflict", "staged", "unstaged"];
@@ -76,6 +83,7 @@ export function GitChanges({ root, groups, onOpenGraph }: { root: string; groups
 	const [activeKey, setActiveKey] = useState<string | null>(null);
 	const [focusToken, setFocusToken] = useState(0);
 	const [diffStyle, toggleDiffStyle] = useDiffStyle();
+	const [listMode, toggleListMode] = useListMode();
 	const [selection, setSelection] = useState<Selection>({ section: "unstaged", paths: [] });
 	const [collapsed, setCollapsed] = useState<Record<ChangeSection, boolean>>({
 		conflict: false,
@@ -99,11 +107,9 @@ export function GitChanges({ root, groups, onOpenGraph }: { root: string; groups
 		() =>
 			SECTION_ORDER.flatMap((section) =>
 				// 与左侧列表同一个顺序，滚动时高亮才会逐行往下走。
-				[...groups[section]]
-					.sort((a, b) => a.path.localeCompare(b.path))
-					.map((entry) => ({ key: lineCountKey(section, entry.path), section, entry })),
+				sortForList(groups[section], listMode).map((entry) => ({ key: lineCountKey(section, entry.path), section, entry })),
 			),
-		[groups],
+		[groups, listMode],
 	);
 	// 选中的文件被移除（提交、撤销后刷新）时回落到第一个。
 	const active = items.find((item) => item.key === activeKey) ?? items[0] ?? null;
@@ -146,7 +152,7 @@ export function GitChanges({ root, groups, onOpenGraph }: { root: string; groups
 	/**
 	 * 分区间的高度权重。
 	 *
-	 * 未拖动时按文件数分配（小数区分区不会挤成一条），一旦用户拖动就冻结成权重：
+	 * 未拖动时按行数分配（最多差 MAX_SECTION_RATIO 倍，小分区不会挤成一条），一旦用户拖动就冻结成权重：
 	 * 高度 = 权重 / 总权重 × 可用高度，所以容器变高变矮时比例仍然成立，不会把
 	 * 最后一个分区顶出可视区。分区增删（例如提交后暂存区清空）时回到默认比例，
 	 * 免得上一次的比例套在完全不同的内容上。
@@ -164,6 +170,11 @@ export function GitChanges({ root, groups, onOpenGraph }: { root: string; groups
 	const isCollapsed = (section: ChangeSection): boolean => !headless && collapsed[section];
 	const visibleSections = filled.filter((section) => !isCollapsed(section));
 	const visibleKey = visibleSections.join(",");
+	const defaultWeights = useMemo(() => {
+		const rows = SECTION_ORDER.map((section) => [section, listRows(groups[section], listMode, NO_COLLAPSED).length] as const);
+		const least = Math.min(...rows.map(([, count]) => count || Number.POSITIVE_INFINITY));
+		return Object.fromEntries(rows.map(([section, count]) => [section, Math.min(count, least * MAX_SECTION_RATIO)])) as Record<ChangeSection, number>;
+	}, [groups, listMode]);
 
 	// 可见分区集合变化时回到默认比例。
 	useEffect(() => {
@@ -177,7 +188,7 @@ export function GitChanges({ root, groups, onOpenGraph }: { root: string; groups
 		const seeded: Partial<Record<ChangeSection, number>> = {};
 		let total = 0;
 		for (const section of visibleSections) {
-			const weight = weightsRef.current[section] ?? groups[section].length;
+			const weight = weightsRef.current[section] ?? defaultWeights[section];
 			seeded[section] = weight;
 			total += weight;
 		}
@@ -185,7 +196,7 @@ export function GitChanges({ root, groups, onOpenGraph }: { root: string; groups
 		setWeights(seeded);
 		weightsRef.current = seeded;
 		dragScaleRef.current = { available: el.clientHeight, total };
-	}, [visibleSections, groups]);
+	}, [visibleSections, defaultWeights]);
 
 	const resizeSections = useCallback(
 		(above: ChangeSection, below: ChangeSection, deltaY: number) => {
@@ -273,19 +284,22 @@ export function GitChanges({ root, groups, onOpenGraph }: { root: string; groups
 							label={t("list.files", { count: total })}
 							counts={<DiffStat root={root} />}
 							action={
-								headless && (
-									<Button
-										type="button"
-										variant="ghost"
-										size="icon-xs"
-										title={t("action.stageAll")}
-										aria-label={t("action.stageAll")}
-										disabled={actions.busy}
-										onClick={actions.stageAllFiles}
-									>
-										<StageAllIcon className="size-3.5" />
-									</Button>
-								)
+								<>
+									<ListModeButton mode={listMode} onToggle={toggleListMode} />
+									{headless && (
+										<Button
+											type="button"
+											variant="ghost"
+											size="icon-xs"
+											title={t("action.stageAll")}
+											aria-label={t("action.stageAll")}
+											disabled={actions.busy}
+											onClick={actions.stageAllFiles}
+										>
+											<StageAllIcon className="size-3.5" />
+										</Button>
+									)}
+								</>
 							}
 						/>
 						{/* 分区自己吃满剩余高度并各自内部滚动，外层不再整体滚动。 */}
@@ -299,6 +313,7 @@ export function GitChanges({ root, groups, onOpenGraph }: { root: string; groups
 										key={section}
 										title={sectionTitles[section]}
 										entries={groups[section]}
+										mode={listMode}
 										headless={headless}
 										collapsed={isCollapsed(section)}
 										onToggleCollapsed={() => setCollapsed((prev) => ({ ...prev, [section]: !prev[section] }))}
@@ -309,7 +324,7 @@ export function GitChanges({ root, groups, onOpenGraph }: { root: string; groups
 										renderMenu={(paths, close, point) => renderSectionMenu(section, paths, close, point)}
 										actions={renderSectionActions(section)}
 										tone={section === "conflict" ? "danger" : undefined}
-										weight={weights[section]}
+										weight={weights[section] ?? defaultWeights[section]}
 										onResizeStart={beginSectionResize}
 										onResize={resizableBelow ? (deltaY) => resizeSections(section, resizableBelow, deltaY) : undefined}
 										resizeTitle={resizableBelow ? t("section.resize") : undefined}

@@ -3,6 +3,7 @@ import { useTranslation } from "@vetta-org/plugin-sdk";
 import { Button } from "@vetta-org/ui";
 import type { KeyboardEvent, ReactNode } from "react";
 import { useCallback, useMemo, useState } from "react";
+import { sortForList } from "../git/fileTree";
 import { turnFileVersions } from "../git/fileVersions";
 import { buildReviewPrompt, excerptFromPatch } from "../git/reviewPrompt";
 import { getConversationApi, notifyError, resizePanel } from "../git/runtime";
@@ -13,8 +14,10 @@ import { snapshotFileDiff } from "../git/turnSnapshot";
 import { DiffSection } from "./DiffSection";
 import { DiffStack } from "./DiffStack";
 import { FileRow } from "./FileRow";
+import { FileRows, useFileRows } from "./FileRows";
 import { RedoIcon, UndoIcon } from "./icons";
 import { LineCounts } from "./LineCounts";
+import { ListModeButton } from "./ListModeButton";
 import { MessageComposer } from "./MessageComposer";
 import type { CommentRange } from "./ReviewAnnotations";
 import { ReviewCommentComposer, ReviewCommentNote } from "./ReviewAnnotations";
@@ -23,6 +26,7 @@ import { SummaryBar } from "./SummaryBar";
 import type { DiffStyle } from "./useDiffStyle";
 import { useDiffStyle } from "./useDiffStyle";
 import { useElementWidth } from "./useElementWidth";
+import { useListMode } from "./useListMode";
 import { usePatch } from "./usePatch";
 import { useTurnFileActions } from "./useTurnFileActions";
 
@@ -69,12 +73,18 @@ export function TurnReviewView({
 	const files = useTurnFileActions(review.key);
 	const [measureRef, containerWidth] = useElementWidth();
 	const [diffStyle, toggleDiffStyle] = useDiffStyle();
+	const [listMode, toggleListMode] = useListMode();
 	const [listWidth, setListWidth] = useState(LIST_DEFAULT_WIDTH);
 	const [sending, setSending] = useState(false);
 
 	const wide = containerWidth >= DIFF_MIN_WIDTH;
 	const { listed: sorted, others, revertable: kept } = useMemo(() => turnFileGroups(review), [review]);
-	const items = useMemo(() => [...sorted, ...others].map((file) => ({ key: file.path, file })), [sorted, others]);
+	const items = useMemo(
+		() => [sorted, others].flatMap((group) => sortForList(group, listMode)).map((file) => ({ key: file.path, file })),
+		[sorted, others, listMode],
+	);
+	const own = useFileRows(sorted, listMode);
+	const foreign = useFileRows(others, listMode);
 	const active = (items.find((item) => item.key === focus.path) ?? items[0])?.file;
 	const commentCounts = useMemo(() => {
 		const counts = new Map<string, number>();
@@ -93,7 +103,7 @@ export function TurnReviewView({
 	// 快照里没有大文件的内容：既撤不回也恢复不了；别人的改动只给看。
 	const canToggle = (file: TurnFileChange): boolean => !file.skipped && file.source !== "other";
 
-	const renderRow = (file: TurnFileChange): JSX.Element => {
+	const renderRow = (file: TurnFileChange, depth: number | undefined): JSX.Element => {
 		const reverted = isReverted(file);
 		const toggleLabel = t(reverted ? "review.restoreFile" : "review.revertFile");
 		return (
@@ -101,6 +111,7 @@ export function TurnReviewView({
 				key={file.path}
 				path={file.path}
 				origPath={file.origPath}
+				depth={depth}
 				active={wide && active?.path === file.path}
 				dimmed={reverted}
 				meta={<RowMeta file={file} reverted={reverted} comments={commentCounts.get(file.path) ?? 0} />}
@@ -123,6 +134,10 @@ export function TurnReviewView({
 			/>
 		);
 	};
+
+	const renderRows = ({ rows, toggleDir }: typeof own): JSX.Element => (
+		<FileRows rows={rows} mode={listMode} activePath={wide ? (active?.path ?? null) : null} onToggleDir={toggleDir} renderFile={renderRow} />
+	);
 
 	const onSplitDrag = useCallback(
 		(deltaX: number) => {
@@ -175,30 +190,33 @@ export function TurnReviewView({
 					label={t("list.files", { count: sorted.length })}
 					counts={<LineCounts additions={review.additions} deletions={review.deletions} />}
 					action={
-						sorted.length > 0 && (
-							<Button
-								type="button"
-								size="icon-xs"
-								variant="ghost"
-								disabled={files.busy}
-								title={revertAllLabel}
-								aria-label={revertAllLabel}
-								onClick={() => files.apply((restoring ? sorted : kept).map((file) => file.path), restoring ? "restore" : "revert")}
-							>
-								{restoring ? <RedoIcon className="size-3.5" /> : <UndoIcon className="size-3.5" />}
-							</Button>
-						)
+						<>
+							<ListModeButton mode={listMode} onToggle={toggleListMode} />
+							{sorted.length > 0 && (
+								<Button
+									type="button"
+									size="icon-xs"
+									variant="ghost"
+									disabled={files.busy}
+									title={revertAllLabel}
+									aria-label={revertAllLabel}
+									onClick={() => files.apply((restoring ? sorted : kept).map((file) => file.path), restoring ? "restore" : "revert")}
+								>
+									{restoring ? <RedoIcon className="size-3.5" /> : <UndoIcon className="size-3.5" />}
+								</Button>
+							)}
+						</>
 					}
 				/>
 				<div className="min-h-0 flex-1 overflow-y-auto pb-1">
-					{sorted.map(renderRow)}
+					{renderRows(own)}
 					{review.unverified && <p className="m-0 px-3 py-1.5 text-[11px] text-muted-foreground">{t("turnCard.unverified")}</p>}
 					{others.length > 0 && (
 						<>
 							<div className="px-3 pb-1 pt-3 text-[11px] font-semibold text-muted-foreground" title={t("review.otherHint")}>
 								{t("review.otherSection", { count: others.length })}
 							</div>
-							{others.map(renderRow)}
+							{renderRows(foreign)}
 						</>
 					)}
 				</div>

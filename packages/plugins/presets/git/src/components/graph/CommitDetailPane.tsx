@@ -1,22 +1,21 @@
 import { useTranslation } from "@vetta-org/plugin-sdk";
 import { Button } from "@vetta-org/ui";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { sortForList } from "../../git/fileTree";
 import { commitFileVersions } from "../../git/fileVersions";
 import { commitFileDiff, commitFiles } from "../../git/log";
 import { parseNameStatus } from "../../git/parseLog";
 import type { ChangeEntry, CommitNode } from "../../git/types";
+import { ChangeFileList } from "../ChangeFileList";
 import { DiffSection } from "../DiffSection";
 import { DiffStack } from "../DiffStack";
-import { GitFileTree } from "../GitFileTree";
-import { GitFlatList } from "../GitFlatList";
-import { ChevronIcon, ListViewIcon, TreeViewIcon } from "../icons";
+import { ChevronIcon } from "../icons";
+import { ListModeButton } from "../ListModeButton";
 import type { DiffStyle } from "../useDiffStyle";
 import { useDiffStyle } from "../useDiffStyle";
+import { useListMode } from "../useListMode";
 import { usePatch } from "../usePatch";
 import { CommitBar, CommitMessage } from "./CommitMeta";
-
-type ViewMode = "tree" | "flat";
-const VIEW_MODE_KEY = "vetta-git-commit-view-mode";
 
 /** One file at a commit (vs its first parent). */
 function CommitFileDiff({
@@ -70,45 +69,26 @@ export function CommitDetailPane({
 	const { t } = useTranslation();
 	const [files, setFiles] = useState<ChangeEntry[] | null>(null);
 	const [error, setError] = useState<string | null>(null);
-	const [activePath, setActivePath] = useState<string | null>(null);
+	const [pickedPath, setPickedPath] = useState<string | null>(null);
 	const [focusToken, setFocusToken] = useState(0);
 	const [diffStyle, toggleDiffStyle] = useDiffStyle();
-	const [viewMode, setViewMode] = useState<ViewMode>(() => {
-		try {
-			return localStorage.getItem(VIEW_MODE_KEY) === "tree" ? "tree" : "flat";
-		} catch {
-			return "flat";
-		}
-	});
+	const [listMode, toggleListMode] = useListMode();
 
-	// 目录里点文件是跳到它的 diff，多选没有意义：选中集固定成当前这一个。
-	const selectedPaths = useMemo(() => (activePath ? [activePath] : []), [activePath]);
 	const handleSelection = useCallback((_paths: string[], added: string | null) => {
 		if (!added) return;
-		setActivePath(added);
+		setPickedPath(added);
 		setFocusToken((n) => n + 1);
 	}, []);
-
-	const toggleView = useCallback(() => {
-		const next: ViewMode = viewMode === "tree" ? "flat" : "tree";
-		setViewMode(next);
-		try {
-			localStorage.setItem(VIEW_MODE_KEY, next);
-		} catch {}
-	}, [viewMode]);
 
 	useEffect(() => {
 		let alive = true;
 		setFiles(null);
 		setError(null);
-		setActivePath(null);
+		setPickedPath(null);
 		commitFiles(root, node.hash)
 			.then((raw) => {
 				if (!alive) return;
-				// 与文件目录同一个顺序，滚动时高亮才会逐行往下走。
-				const parsed = parseNameStatus(raw).sort((a, b) => a.path.localeCompare(b.path));
-				setFiles(parsed);
-				setActivePath(parsed[0]?.path ?? null);
+				setFiles(parseNameStatus(raw));
 			})
 			.catch((err: unknown) => {
 				if (alive) setError(err instanceof Error ? err.message : String(err));
@@ -118,7 +98,11 @@ export function CommitDetailPane({
 		};
 	}, [root, node.hash]);
 
-	const items = useMemo(() => (files ?? []).map((entry) => ({ key: entry.path, entry })), [files]);
+	// 与文件目录同一个顺序，滚动时高亮才会逐行往下走。
+	const items = useMemo(() => sortForList(files ?? [], listMode).map((entry) => ({ key: entry.path, entry })), [files, listMode]);
+	const activePath = pickedPath ?? items[0]?.key ?? null;
+	// 目录里点文件是跳到它的 diff，多选没有意义：选中集固定成当前这一个。
+	const selectedPaths = useMemo(() => (activePath ? [activePath] : []), [activePath]);
 
 	const header = (
 		<>
@@ -145,26 +129,17 @@ export function CommitDetailPane({
 								{t("list.files", { count: files.length })}
 								<ChevronIcon className={`h-3 w-3 transition-transform ${filesOpen ? "" : "-rotate-90"}`} />
 							</Button>
-							{filesOpen && (
-								<Button
-									type="button"
-									variant="ghost"
-									size="icon-xs"
-									onClick={toggleView}
-									title={viewMode === "tree" ? t("view.switchToFlat") : t("view.switchToTree")}
-								>
-									{viewMode === "tree" ? <ListViewIcon className="h-3.5 w-3.5" /> : <TreeViewIcon className="h-3.5 w-3.5" />}
-								</Button>
-							)}
+							{filesOpen && <ListModeButton mode={listMode} onToggle={toggleListMode} />}
 						</div>
 						{filesOpen && (
-							// The virtual tree needs a definite viewport height; max-height alone collapses its host.
-							<div className="flex flex-col overflow-hidden" style={{ height: 192 }}>
-								{viewMode === "tree" ? (
-									<GitFileTree entries={files} selectedPaths={selectedPaths} onSelectionChange={handleSelection} />
-								) : (
-									<GitFlatList entries={files} selectedPaths={selectedPaths} activePath={activePath} onSelectionChange={handleSelection} />
-								)}
+							<div className="flex max-h-48 flex-col overflow-hidden">
+								<ChangeFileList
+									entries={files}
+									mode={listMode}
+									selectedPaths={selectedPaths}
+									activePath={activePath}
+									onSelectionChange={handleSelection}
+								/>
 							</div>
 						)}
 					</div>
@@ -180,7 +155,7 @@ export function CommitDetailPane({
 				items={items}
 				activeKey={activePath}
 				focusToken={focusToken}
-				onActiveChange={setActivePath}
+				onActiveChange={setPickedPath}
 				header={header}
 				renderItem={({ entry }, state) => (
 					<CommitFileDiff

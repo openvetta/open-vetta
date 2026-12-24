@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
+import type { ListMode } from "../git/fileTree";
 import type { ChangeEntry } from "../git/types";
+import { ChangeFileList } from "./ChangeFileList";
 import type { MenuPoint } from "./ChangeMenu";
-import { GitFlatList } from "./GitFlatList";
 import { ChevronIcon } from "./icons";
 import { SplitHandle } from "./SplitHandle";
 
@@ -14,15 +15,13 @@ export const SECTION_MIN_HEIGHT = MIN_BODY + HEADER;
 
 /**
  * One labelled, collapsible section of the change list (conflicts / staged /
- * unstaged) listing its files as flat rows.
- *
- * A flat list keeps every file on one line, its directory dimmed after the name:
- * a nested tree pushed names out of the narrow panel. Each section owns its own
- * selection, so batch actions always address a single, unambiguous side.
+ * unstaged) over its files. Each section owns its own selection, so batch actions
+ * always address a single, unambiguous side.
  */
 export function ChangeSectionList({
 	title,
 	entries,
+	mode,
 	headless = false,
 	collapsed,
 	onToggleCollapsed,
@@ -40,6 +39,7 @@ export function ChangeSectionList({
 }: {
 	title: string;
 	entries: readonly ChangeEntry[];
+	mode: ListMode;
 	/** Drop the header (and with it collapsing): the only section needs no label. */
 	headless?: boolean;
 	collapsed: boolean;
@@ -53,8 +53,8 @@ export function ChangeSectionList({
 	/** Section-level buttons, revealed on hover of the header. */
 	actions?: ReactNode;
 	tone?: "danger";
-	/** Flex weight; defaults to the file count so sections start proportional to their size. */
-	weight?: number;
+	/** Share of the height left for all expanded sections. */
+	weight: number;
 	/** Present when the section below can be resized against this one. */
 	onResize?: (deltaY: number) => void;
 	onResizeStart?: () => void;
@@ -65,11 +65,11 @@ export function ChangeSectionList({
 
 	return (
 		// Expanded sections share all the space left above the commit box, split in
-		// proportion to how many files each holds; the tree scrolls internally once
+		// proportion to their weights; the list scrolls internally once
 		// its share is too small. A collapsed section keeps only its header.
 		<div
 			className={`relative flex flex-col ${collapsed ? "shrink-0" : "min-h-0"}`}
-			style={collapsed ? undefined : { flex: `${weight ?? entries.length} 1 0`, minHeight: MIN_BODY }}
+			style={collapsed ? undefined : { flex: `${weight} 1 0`, minHeight: MIN_BODY }}
 		>
 			{!headless && (
 				<div className="group flex h-7 items-center gap-1 pl-2 pr-1.5">
@@ -87,8 +87,9 @@ export function ChangeSectionList({
 			)}
 			{!collapsed && (
 				<div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-					<GitFlatList
+					<ChangeFileList
 						entries={entries}
+						mode={mode}
 						selectedPaths={selectedPaths}
 						activePath={activePath}
 						onSelectionChange={onSelectionChange}
