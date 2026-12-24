@@ -4,10 +4,7 @@ import { SessionStatusIcon } from "../sidebar/SessionStatusIcon";
 import { AvatarStackView } from "../shared/AvatarStackView";
 import { IMMEDIATE_SESSION_SELECTION_STYLE } from "./session-row-transition";
 import { SessionRenameInputView } from "./SessionRenameInputView";
-import {
-	SESSION_ROW_CONTENT_FADE_CLASS,
-	SessionRowMoreButton,
-} from "./SessionRowMoreButton";
+import { SessionRowMoreButton } from "./SessionRowMoreButton";
 import { SessionTitleMarquee } from "./SessionTitleMarquee";
 import { prepareSidebarSelection } from "./useActiveSessionAutoScroll";
 
@@ -70,8 +67,16 @@ export const SessionRowView = memo(function SessionRowView({
 	nested = false,
 }: SessionRowViewProps): JSX.Element {
 	const title = renaming ? undefined : titleExtra ? `${label}\n${titleExtra}` : label;
+	const showMore = !renaming && groupCount === undefined;
 	return (
-		<div className="group/session-row relative">
+		<div
+			data-session-row="true"
+			className={cn(
+				"group/session-row flex items-stretch rounded-lg",
+				active ? "bg-accent text-foreground" : "hover:bg-accent/50",
+			)}
+			style={IMMEDIATE_SESSION_SELECTION_STYLE}
+		>
 			<button
 				type="button"
 				data-session-active={active ? "true" : undefined}
@@ -85,11 +90,10 @@ export const SessionRowView = memo(function SessionRowView({
 				onContextMenu={groupCount !== undefined ? (event) => event.preventDefault() : onOpenContextMenu}
 				className={cn(
 					// 34px matches ProjectRowView's 10px padding, 16px icon and 8px gap.
-					"relative grid w-full grid-cols-[34px_minmax(0,1fr)] items-center rounded-lg py-[6px] pr-2.5 text-left",
+					"grid min-w-0 flex-1 grid-cols-[34px_minmax(0,1fr)] items-center rounded-lg py-[6px] pr-2.5 text-left",
 					nested && "pl-4",
-					active ? "bg-accent text-foreground" : "hover:bg-accent/50",
+					showMore && "group-hover/session-row:pr-0",
 				)}
-				style={IMMEDIATE_SESSION_SELECTION_STYLE}
 			>
 				{renaming ? (
 					<SessionRenameInputView
@@ -125,7 +129,7 @@ export const SessionRowView = memo(function SessionRowView({
 								<SessionStatusIcon active={active} running={running} scheduled={scheduled} />
 							) : null}
 						</span>
-						<div className={cn("flex min-w-0 items-center gap-2", SESSION_ROW_CONTENT_FADE_CLASS)}>
+						<div className="flex min-w-0 items-center gap-2">
 							<SessionTitleMarquee
 								className={cn("text-[13px]", active ? "font-semibold text-foreground" : "text-foreground")}
 								label={label}
@@ -150,13 +154,13 @@ export const SessionRowView = memo(function SessionRowView({
 					</>
 				)}
 			</button>
-			{renaming || groupCount !== undefined ? null : (
+			{showMore ? (
 				<SessionRowMoreButton
 					className="rounded-r-lg"
 					label={moreLabel}
 					onOpen={onOpenContextMenu}
 				/>
-			)}
+			) : null}
 		</div>
 	);
 });

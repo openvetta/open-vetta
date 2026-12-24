@@ -5,10 +5,7 @@ import { SessionStatusIcon } from "../sidebar/SessionStatusIcon";
 import { ConversationTagDotsView } from "./ConversationTagDotsView";
 import { IMMEDIATE_SESSION_SELECTION_STYLE } from "./session-row-transition";
 import { SessionRenameInputView } from "./SessionRenameInputView";
-import {
-	SESSION_ROW_CONTENT_FADE_CLASS,
-	SessionRowMoreButton,
-} from "./SessionRowMoreButton";
+import { SessionRowMoreButton } from "./SessionRowMoreButton";
 import { SessionTitleMarquee } from "./SessionTitleMarquee";
 import { prepareSidebarSelection } from "./useActiveSessionAutoScroll";
 
@@ -89,8 +86,16 @@ export const DefaultSessionRowView = memo(function DefaultSessionRowView({
 				: pinned
 					? "icon-[solar--pin-linear] text-primary/80"
 					: iconClassName;
+	const showMore = !renaming && contextMenuEnabled && groupCount === undefined;
 	return (
-		<div className="group/session-row relative">
+		<div
+			data-session-row="true"
+			className={cn(
+				"group/session-row flex items-stretch rounded-md",
+				active ? "bg-primary/15 text-foreground" : "hover:bg-accent/50",
+			)}
+			style={IMMEDIATE_SESSION_SELECTION_STYLE}
+		>
 			<button
 				type="button"
 				data-session-active={active ? "true" : undefined}
@@ -107,11 +112,10 @@ export const DefaultSessionRowView = memo(function DefaultSessionRowView({
 					onOpenContextMenu(event);
 				}}
 				className={cn(
-					"flex w-full items-center gap-2 rounded-md py-[6px] pr-2.5 text-left",
+					"flex min-w-0 flex-1 items-center gap-2 rounded-md py-[6px] pr-2.5 text-left",
 					nested ? "pl-7" : "pl-2.5",
-					active ? "bg-primary/15 text-foreground" : "hover:bg-accent/50",
+					showMore && "group-hover/session-row:pr-0",
 				)}
-				style={IMMEDIATE_SESSION_SELECTION_STYLE}
 			>
 				{renaming ? (
 					<SessionRenameInputView
@@ -120,12 +124,7 @@ export const DefaultSessionRowView = memo(function DefaultSessionRowView({
 						onCommit={onRename}
 					/>
 				) : (
-					<div
-						className={cn(
-							"flex min-w-0 flex-1 items-center gap-2",
-							SESSION_ROW_CONTENT_FADE_CLASS,
-						)}
-					>
+					<div className="flex min-w-0 flex-1 items-center gap-2">
 						{waiting ? (
 							<SessionStatusIcon active={active} running={running} scheduled={scheduled} waiting />
 						) : showTagDots ? (
@@ -172,13 +171,13 @@ export const DefaultSessionRowView = memo(function DefaultSessionRowView({
 					</div>
 				)}
 			</button>
-			{renaming || !contextMenuEnabled || groupCount !== undefined ? null : (
+			{showMore ? (
 				<SessionRowMoreButton
 					className="rounded-r-md"
 					label={moreLabel}
 					onOpen={onOpenContextMenu}
 				/>
-			)}
+			) : null}
 		</div>
 	);
 });

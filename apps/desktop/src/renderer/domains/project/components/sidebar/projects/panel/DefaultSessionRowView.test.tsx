@@ -29,7 +29,8 @@ function props(overrides: Partial<DefaultSessionRowViewProps> = {}): DefaultSess
 describe("DefaultSessionRowView leading icon", () => {
 	it("applies the selected background without a color transition", () => {
 		const view = render(<DefaultSessionRowView {...props({ active: true })} />);
-		const row = view.getByRole("button", { name: "Conversation" });
+		const row = view.container.querySelector<HTMLElement>('[data-session-row="true"]');
+		if (!row) throw new Error("missing session row");
 
 		expect(row.className).toContain("bg-primary/15");
 		expect(row.style.transitionProperty).toBe("color, border-color");
@@ -299,7 +300,8 @@ describe("SessionRowView", () => {
 				scheduled={false}
 			/>,
 		);
-		const row = view.getByRole("button", { name: "Conversation" });
+		const row = view.container.querySelector<HTMLElement>('[data-session-row="true"]');
+		if (!row) throw new Error("missing session row");
 
 		expect(row.className).toContain("bg-accent");
 		expect(row.style.transitionProperty).toBe("color, border-color");
@@ -374,6 +376,16 @@ describe("session row hover more trigger", () => {
 
 		expect(onOpenContextMenu).toHaveBeenCalledOnce();
 		expect(onSelect).not.toHaveBeenCalled();
+	});
+
+	it("takes its own space in the row instead of floating over the title", () => {
+		const view = render(<DefaultSessionRowView {...props({ contextMenuEnabled: true })} />);
+		const trigger = moreTrigger(view.container);
+		const select = view.getByRole("button", { name: "Conversation" });
+
+		expect(trigger?.parentElement).toBe(select.parentElement);
+		expect(trigger?.className).not.toContain("absolute");
+		expect(view.container.innerHTML).not.toMatch(/gradient|mask-image/);
 	});
 
 	it("stays out of the way while the row is being renamed", () => {

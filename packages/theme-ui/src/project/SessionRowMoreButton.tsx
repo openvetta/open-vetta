@@ -2,18 +2,18 @@ import { cn } from "@vetta-org/ui/utils";
 import type { JSX } from "react";
 
 export interface SessionRowMoreButtonProps {
-	/** Tailwind radius class matching the row it overlays. */
+	/** Tailwind radius class matching the row it sits in. */
 	className?: string;
 	label?: string;
 	onOpen: (event: React.MouseEvent) => void;
 }
 
 /**
- * 会话行右侧的「更多」入口，hover 时淡入，点开的菜单与右键完全一致。
+ * 会话行右侧的「更多」入口，hover 时出现，点开的菜单与右键完全一致。
  *
- * 之所以是行的兄弟节点而不是行内子节点：行本身就是 <button>，按钮不能嵌套按钮。
- * 渐隐底色用 --accent 而非实色——mac 经典侧边栏是原生毛玻璃，任何不透明底色都会在
- * 那里糊出一块死板的方块（见 styles.css 里侧边栏 --accent 的改写）。
+ * 它是行内的普通 flex 项：平时宽度为 0，出现时占据自己的宽度、标题随之让位，所以不需要
+ * 渐隐蒙层。不用 display:none，是为了键盘仍能聚焦到它；宽度不做过渡，避免标题逐帧重排。
+ * 行的选中区本身是 <button>，按钮不能嵌套按钮，因此两者并列、底色由外层行容器画。
  */
 export function SessionRowMoreButton({
 	className,
@@ -34,17 +34,13 @@ export function SessionRowMoreButton({
 			onClick={open}
 			onContextMenu={open}
 			className={cn(
-				"absolute inset-y-0 right-0 flex w-10 items-center justify-end pr-2",
-				"bg-gradient-to-l from-accent via-accent/80 to-transparent",
-				"opacity-0 transition-opacity group-hover/session-row:opacity-100 focus-visible:opacity-100",
+				"flex w-0 shrink-0 items-center justify-center overflow-hidden opacity-0",
+				"group-hover/session-row:w-8 group-hover/session-row:opacity-100",
+				"focus-visible:w-8 focus-visible:opacity-100",
 				className,
 			)}
 		>
-			<span className="icon-[solar--menu-dots-bold] h-4 w-4 text-muted-foreground" />
+			<span className="icon-[solar--menu-dots-bold] h-4 w-4 shrink-0 text-muted-foreground" />
 		</button>
 	);
 }
-
-/** hover 时把行内容向右淡出，保证「更多」图标下面的文字不会和图标叠在一起。 */
-export const SESSION_ROW_CONTENT_FADE_CLASS =
-	"group-hover/session-row:[mask-image:linear-gradient(to_left,transparent_10px,#000_42px)]";
