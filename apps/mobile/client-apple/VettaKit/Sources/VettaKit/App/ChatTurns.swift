@@ -338,6 +338,32 @@ public enum ChatScroll {
 	public nonisolated static func offersJump(below: Double, viewport: Double) -> Bool {
 		viewport > 0 && below > viewport * 1.5
 	}
+
+	/// The least height the chat's rows take up. A short chat fills the viewport; after a send
+	/// there is a whole viewport from the sent message down, so it can sit at the top.
+	public nonisolated static func minHeight(viewport: Double, sentTop: Double?) -> Double {
+		max(0, viewport) + max(0, sentTop ?? 0)
+	}
+
+	/// The point of a sent message that goes to the top of the viewport: its start, or for one
+	/// taller than half the viewport a later point, which leaves the other half to the reply.
+	public nonisolated static func sentTop(minY: Double, maxY: Double, viewport: Double) -> Double {
+		max(minY, maxY - max(0, viewport) / 2)
+	}
+
+	/// One frame of the chat gliding to its end: a critically damped spring, so it neither
+	/// overshoots nor restarts when the end moves on under it. `velocity` is in points per second.
+	public static func glide(distance: Double, velocity: Double, elapsed: Double) -> (distance: Double, velocity: Double) {
+		let rate = 2 * Double.pi / 0.42
+		let pull = rate * distance - velocity
+		let decay = exp(-rate * elapsed)
+		return ((distance + pull * elapsed) * decay, (velocity + rate * pull * elapsed) * decay)
+	}
+
+	/// The row of the latest message the user sent.
+	public static func lastUserRow(in rows: [ChatDisplayRow]) -> String? {
+		rows.last { if case .user = $0 { true } else { false } }?.id
+	}
 }
 
 /// One virtualized row inside the chat's `LazyVStack`.

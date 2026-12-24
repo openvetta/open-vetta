@@ -52,6 +52,44 @@ import Testing
 		#expect(!ChatScroll.offersJump(below: 5000, viewport: 0), "nothing measured yet")
 	}
 
+	@Test func sentMessageKeepsAScreenOfRoomBelowIt() {
+		#expect(ChatScroll.minHeight(viewport: 600, sentTop: nil) == 600)
+		#expect(ChatScroll.minHeight(viewport: 600, sentTop: 1000) == 1600)
+		#expect(ChatScroll.minHeight(viewport: -24, sentTop: nil) == 0, "nothing measured yet")
+		#expect(ChatScroll.sentTop(minY: 1000, maxY: 1060, viewport: 600) == 1000)
+		#expect(ChatScroll.sentTop(minY: 1000, maxY: 1900, viewport: 600) == 1600, "a long message leaves half the screen to the reply")
+	}
+
+	@Test func lastUserRowIsTheLatestSentMessage() {
+		let rows = ChatDisplayRows.build([
+			.user(id: "u1", text: "查一下", at: 1),
+			reply("a1", text: "查到了"),
+			.user(id: "u2", text: "再查", at: 2),
+			reply("a2", text: "好"),
+		]).rows
+		#expect(ChatScroll.lastUserRow(in: rows) == "u2")
+		#expect(ChatScroll.lastUserRow(in: []) == nil)
+	}
+
+	@Test func glideSettlesWithoutOvershootingAtAnyFrameRate() {
+		for rate in [60.0, 120.0] {
+			var step = (distance: 500.0, velocity: 0.0)
+			for _ in 0 ..< Int(rate) {
+				let next = ChatScroll.glide(distance: step.distance, velocity: step.velocity, elapsed: 1 / rate)
+				#expect(next.distance >= 0 && next.distance <= step.distance)
+				step = next
+			}
+			#expect(step.distance < 0.3)
+		}
+	}
+
+	@Test func glideCarriesItsSpeedWhenTheEndMovesOn() {
+		let moving = ChatScroll.glide(distance: 100, velocity: 0, elapsed: 0.1)
+		let retargeted = ChatScroll.glide(distance: moving.distance + 40, velocity: moving.velocity, elapsed: 1.0 / 120)
+		let restarted = ChatScroll.glide(distance: moving.distance + 40, velocity: 0, elapsed: 1.0 / 120)
+		#expect(retargeted.distance < restarted.distance)
+	}
+
 	@Test func textBetweenToolRoundsClosesTheWorkGroup() {
 		let turn = turns(ChatTurns.build([
 			reply("a1", text: "我先跑测试", tools: [tool("t1")]),

@@ -85,6 +85,7 @@ struct SessionView: View {
 					liveDetail: transcript.sessionState.detail,
 					horizontalInset: horizontalInset,
 					links: links,
+					justStarted: starting,
 					scrollToBottomPending: $scrollToBottomPending,
 					openedTurns: $openedTurns,
 					fetchOlder: { await model.fetchOlder(id) },
@@ -270,16 +271,20 @@ private struct ChatTranscriptView: View {
 	let liveDetail: String?
 	let horizontalInset: CGFloat
 	let links: ReplyLinks
+	/// Opened by sending a new session's first message.
+	let justStarted: Bool
 	@Binding var scrollToBottomPending: Bool
 	@Binding var openedTurns: Set<String>
 	let fetchOlder: () async -> OlderPage?
 	let insertOlder: (OlderPage, String?) -> String?
 
-	/// Starts anchored at the bottom edge so entering a long session lays out from the
-	/// newest blocks upward without estimating or materializing earlier pages.
-	@State private var scrollPosition = ScrollPosition(idType: String.self, edge: .bottom)
-	/// Visible height of the scroll viewport (excluding bars), used to bottom-align short chats
-	/// without out-of-range scroll offsets that make the scroll view bounce.
+	/// Names the row at the top, for older history. Never set to an edge: SwiftUI then scrolls past
+	/// the end of a short chat, or of any chat when the bar below it grows, until it is touched.
+	@State private var scrollPosition = ScrollPosition(idType: String.self)
+	/// Keeps the chat at its end.
+	@State private var follower = ChatFollower()
+	/// Visible height of the scroll viewport (excluding bars). The chat is at least this tall, so
+	/// the bottom scroll position stays in range; out-of-range offsets bounce endlessly.
 	@State private var visibleHeight: CGFloat = 0
 	/// Far enough from the end to offer a jump there.
 	@State private var farFromEnd = false
@@ -291,8 +296,25 @@ private struct ChatTranscriptView: View {
 	@State private var loadingOlder = false
 	/// Read only by live streaming text so starting/stopping scroll touches zero settled rows.
 	@State private var scrollActivity = ScrollActivity()
+	/// Where the message last sent from here starts in the chat. The chat keeps a screen's room
+	/// from there on, so the message rises to the top and its reply fills the room below it.
+	@State private var sentTop: CGFloat?
+	/// How far below its place a new session's first message still is as it rises from the composer.
+	@State private var entrance: CGFloat = 0
+	@State private var entered = false
+	@Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+	/// The blank space above and below the rows.
+	private static let topPadding: CGFloat = 8
+	private static let bottomPadding: CGFloat = 16
+	private static let rowSpace = "chat.rows"
+
+	private var minHeight: CGFloat {
+		CGFloat(ChatScroll.minHeight(viewport: visibleHeight - Self.bottomPadding, sentTop: sentTop.map { Double($0) }))
+	}
 
 	var body: some View {
+		let lastSent = ChatScroll.lastUserRow(in: rows)
 		let prefetch = ChatPagination.prefetchRowId(in: rows, hasOlder: hasOlder, depth: 10)
 		ScrollView {
 			LazyVStack(alignment: .leading, spacing: 0) {
@@ -304,24 +326,32 @@ private struct ChatTranscriptView: View {
 				ForEach(rows) { row in
 					chatRow(row)
 						.padding(.horizontal, horizontalInset)
+						.background {
+							if row.id == lastSent, sentTop != nil { sentRowProbe }
+						}
 						.onAppear {
 							if row.id == prefetch, userScrolled { loadOlder() }
 						}
 				}
 			}
 			.scrollTargetLayout()
-			// At least as tall as the viewport so short chats sit above the composer and the
-			// bottom scroll position stays in range; out-of-range offsets bounce endlessly.
-			.frame(minHeight: max(0, visibleHeight - 24), alignment: .bottom)
-			.padding(.top, 8)
-			.padding(.bottom, 16)
+			.coordinateSpace(.named(Self.rowSpace))
+			.onGeometryChange(for: CGFloat.self, of: \.size.height) { follower.rowsHeight = $0 }
+			.frame(minHeight: minHeight, alignment: .top)
+			.padding(.bottom, Self.bottomPadding)
 			.environment(\.scrollActivity, scrollActivity)
 			// Tapping the conversation puts the keyboard away; buttons inside keep their own taps.
 			.contentShape(Rectangle())
 			.onTapGesture { dismissKeyboard() }
+			.background { ScrollViewFinder { follower.attach($0) } }
 		}
-		// Opens on the newest line, while streaming never hijacks the user's scroll position.
+		// A chat opened from the list lays out from its newest blocks upward, without
+		// materializing earlier pages.
+		.defaultScrollAnchor(justStarted ? .top : .bottom, for: .initialOffset)
 		.scrollPosition($scrollPosition, anchor: .top)
+		// A margin rather than padding: SwiftUI rests rows on the margin's edge, and would nudge a
+		// chat with padding by its height on every change.
+		.contentMargins(.top, Self.topPadding, for: .scrollContent)
 		.onScrollGeometryChange(for: ScrollMetrics.self, of: { g in
 			ScrollMetrics(
 				offsetY: g.contentOffset.y,
@@ -331,6 +361,8 @@ private struct ChatTranscriptView: View {
 			)
 		}) { _, metrics in
 			if abs(metrics.visibleHeight - visibleHeight) > 0.5 { visibleHeight = metrics.visibleHeight }
+			enter()
+			follower.contentChanged()
 			// A flag, not the distance, so scrolling only touches view state when the threshold flips.
 			if metrics.farFromEnd != farFromEnd {
 				withAnimation(.snappy) { farFromEnd = metrics.farFromEnd }
@@ -341,18 +373,27 @@ private struct ChatTranscriptView: View {
 			if scrollActivity.scrolling != activeScroll {
 				scrollActivity.scrolling = activeScroll
 			}
-			if phase == .interacting, !userScrolled { userScrolled = true }
+			if phase == .interacting {
+				follower.release()
+				if !userScrolled { userScrolled = true }
+			} else if phase == .idle {
+				follower.resumeIfAtEnd()
+			}
 			if !activeScroll, let page = heldPage {
 				heldPage = nil
 				applyOlder(page)
 			}
 		}
 		.scrollDismissesKeyboard(.interactively)
+		// Drawn lower but laid out in place: SwiftUI scrolls to hold rows that move inside the
+		// chat where they were, and a chat laid out lower would lose its safe areas on the way.
+		.modifier(SlideEffect(y: entrance).ignoredByLayout())
+		.opacity(justStarted && !entered ? 0 : 1)
 		// Floats just above the composer, which the safe area already keeps clear.
 		.overlay(alignment: .bottom) {
 			if farFromEnd {
 				Button {
-					withAnimation(.smooth(duration: 0.3)) { scrollPosition.scrollTo(edge: .bottom) }
+					follower.follow()
 				} label: {
 					Image(systemName: "arrow.down")
 						.font(.system(size: 17, weight: .semibold))
@@ -370,16 +411,45 @@ private struct ChatTranscriptView: View {
 		// keep the viewport anchored to the bottom instead of stranding it on stale offsets.
 		.onChange(of: historyGeneration) { _, _ in
 			guard !userScrolled else { return }
-			scrollPosition.scrollTo(edge: .bottom)
+			follower.follow(animated: false)
 		}
-		// After sending a message, scroll smoothly to the bottom once the new row lands.
-		.onChange(of: rows.last?.id) { _, _ in
-			guard scrollToBottomPending else { return }
+		// Let go of the end until the new row lands, so the chat does not jump to it.
+		.onChange(of: scrollToBottomPending) { _, pending in
+			// Back to following when the send failed.
+			if pending { follower.hold() } else { follower.resumeIfAtEnd() }
+		}
+		.onChange(of: lastSent) { _, _ in
+			// The desktop's copy of a sent message, or one sent from the desktop, takes over its place.
+			guard scrollToBottomPending || (sentTop != nil && follower.following) else { return }
 			scrollToBottomPending = false
-			userScrolled = false
-			withAnimation(.smooth(duration: 0.25)) {
-				scrollPosition.scrollTo(edge: .bottom)
-			}
+			raiseSent()
+		}
+	}
+
+	/// Brings the message just sent up to the top.
+	private func raiseSent() {
+		userScrolled = false
+		// It lands where the rows ended until now; the probe corrects that once it is laid out.
+		sentTop = follower.rowsHeight
+		follower.follow(animated: !reduceMotion)
+	}
+
+	/// Lets a new session's first message rise from the composer, once the chat's height is known.
+	private func enter() {
+		guard !entered, visibleHeight > 0 else { return }
+		entered = true
+		guard justStarted, !reduceMotion else { return }
+		entrance = max(0, visibleHeight - follower.rowsHeight - Self.bottomPadding)
+		Task { withAnimation(.smooth(duration: 0.5)) { entrance = 0 } }
+	}
+
+	private var sentRowProbe: some View {
+		let viewport = visibleHeight
+		return Color.clear.onGeometryChange(for: CGFloat.self, of: { geometry in
+			let frame = geometry.frame(in: .named(Self.rowSpace))
+			return ChatScroll.sentTop(minY: frame.minY, maxY: frame.maxY, viewport: viewport)
+		}) { top in
+			if let sentTop, abs(top - sentTop) > 0.5 { self.sentTop = top }
 		}
 	}
 
@@ -511,7 +581,20 @@ private final class SessionDisplayCache {
 	}
 }
 
-/// Geometry values the chat updates from a single observer: viewport height for bottom-aligning
+/// Draws a view lower without moving it.
+private struct SlideEffect: GeometryEffect {
+	var y: CGFloat
+	var animatableData: CGFloat {
+		get { y }
+		set { y = newValue }
+	}
+
+	func effectValue(size: CGSize) -> ProjectionTransform {
+		ProjectionTransform(CGAffineTransform(translationX: 0, y: y))
+	}
+}
+
+/// Geometry values the chat updates from a single observer: viewport height for sizing
 /// short chats, and whether the end of the chat is out of reach. Offset and content height make
 /// every layout change a distinct value, so the observer never latches a transient reading.
 private struct ScrollMetrics: Equatable {

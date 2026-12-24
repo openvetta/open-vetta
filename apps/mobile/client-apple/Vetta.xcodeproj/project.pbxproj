@@ -31,6 +31,7 @@
 		572D00AEA0B23590C52BE28A /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A611A3DDE7F1EC89CAD12F7F /* SettingsView.swift */; };
 		5A35CD748B1B06EF47F0A3F2 /* VettaKit in Frameworks */ = {isa = PBXBuildFile; productRef = 96AFB1AF04EBBFA603F4F91B /* VettaKit */; };
 		63581B8EDAF81E8D93112759 /* KeyboardWarmup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 673796C16D0A139458E920DF /* KeyboardWarmup.swift */; };
+		658580D52F9FD4A1DBF0E2F1 /* ChatFollower.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3DC6236A484FCFB223E0C1BD /* ChatFollower.swift */; };
 		6673CF5C1F7565B1C508CB2F /* AnswerQuestionIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2602407278F3CD5FBB62062A /* AnswerQuestionIntent.swift */; };
 		66D6CE7F264FF96A2319C757 /* SessionActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42C75DA38A656366214CFA8E /* SessionActivityAttributes.swift */; };
 		74AFF2CCE51868A8C24DC633 /* VettaRTC in Frameworks */ = {isa = PBXBuildFile; productRef = 922F00843BC108D20D89AC8D /* VettaRTC */; };
@@ -112,6 +113,7 @@
 		2602407278F3CD5FBB62062A /* AnswerQuestionIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnswerQuestionIntent.swift; sourceTree = "<group>"; };
 		3336215DCCD9B5B8DB739834 /* SkillSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SkillSheet.swift; sourceTree = "<group>"; };
 		379D80CBC3E02B088693F66B /* FilesPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FilesPanel.swift; sourceTree = "<group>"; };
+		3DC6236A484FCFB223E0C1BD /* ChatFollower.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatFollower.swift; sourceTree = "<group>"; };
 		405CD81A957E334A0D0E01F1 /* VettaWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VettaWidgets.swift; sourceTree = "<group>"; };
 		42C75DA38A656366214CFA8E /* SessionActivityAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionActivityAttributes.swift; sourceTree = "<group>"; };
 		4351D91117ED64F564EE2106 /* QRScannerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QRScannerView.swift; sourceTree = "<group>"; };
@@ -352,6 +354,7 @@
 			isa = PBXGroup;
 			children = (
 				FCD68BBF1201238A0B705D2E /* AttachmentSheet.swift */,
+				3DC6236A484FCFB223E0C1BD /* ChatFollower.swift */,
 				BC4528B8445F4DFE1B3DAC95 /* ChatInputBar.swift */,
 				4AC44E052FBB4B681994D40B /* ChatViews.swift */,
 				0CAE0C2229A7C06685973CFD /* Common.swift */,
@@ -568,6 +571,7 @@
 				27318431FA5E15775A70082B /* AppDelegate.swift in Sources */,
 				F8A4F125175E25DE8AD46037 /* AttachmentSheet.swift in Sources */,
 				A595B9A5062A9913E96FC5C0 /* BackgroundRefresh.swift in Sources */,
+				658580D52F9FD4A1DBF0E2F1 /* ChatFollower.swift in Sources */,
 				553F60767299442FEB0D3C01 /* ChatInputBar.swift in Sources */,
 				9FE91382A8C78D491B30D92F /* ChatViews.swift in Sources */,
 				3CBF8329E208C7686DE10D15 /* Common.swift in Sources */,
