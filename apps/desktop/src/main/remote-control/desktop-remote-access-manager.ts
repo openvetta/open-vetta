@@ -1301,6 +1301,7 @@ export class DesktopRemoteAccessManager {
 			actions: DESKTOP_REMOTE_CAPABILITIES.actions === true,
 			pluginViews: DESKTOP_REMOTE_CAPABILITIES.pluginViews === true,
 			swarm: true,
+			swarmDetail: true,
 			...(device ? { desktopControl: device.desktopControl !== false } : {}),
 			...(this.config.cloudEnabled && this.config.relayBaseUrl ? { relayBaseUrl: this.config.relayBaseUrl } : {}),
 		};

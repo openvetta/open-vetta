@@ -133,12 +133,12 @@ private func swarmView(_ members: [SwarmMember], phase: SwarmView.Phase = .runni
 
 	@Test func sendsDecisionsToTheComputerAndStopsOnlyARunningSwarm() {
 		defer { L10n.pin(language: nil) }
-		#expect(swarmView([]).desktopNotice == nil)
-		#expect(swarmView([], phase: .paused(.userStop)).desktopNotice == nil, "a stop from the phone is not a decision")
-		#expect(swarmView([], phase: .paused(.appRestart)).desktopNotice == L10n.Swarm.noticeRestart)
-		#expect(swarmView([], phase: .ending).desktopNotice == L10n.Swarm.noticeEnding)
+		#expect(swarmView([]).notice == nil)
+		#expect(swarmView([], phase: .paused(.userStop)).notice == nil, "a stop from the phone is not a decision")
+		#expect(swarmView([], phase: .paused(.appRestart)).notice == L10n.Swarm.noticeRestart)
+		#expect(swarmView([], phase: .ending).notice == L10n.Swarm.noticeEnding)
 		L10n.pin(language: "zh-Hans")
-		#expect(swarmView([], phase: .ending).desktopNotice == "未落地的改动需要你来决定，请到电脑上处理")
+		#expect(swarmView([], phase: .ending).notice == "未落地的改动需要你来决定，请到电脑上处理")
 
 		#expect(swarmView([]).canStop)
 		#expect(!swarmView([], phase: .paused(.userStop)).canStop)
@@ -288,7 +288,7 @@ private func swarmView(_ members: [SwarmMember], phase: SwarmView.Phase = .runni
 
 		_ = try script.connection?.emitEvent(.sessionSwarm, payload: swarmPayload("paused", reason: "app-restart", cost: 2, [member("api", 0, ["kind": "paused"])]), sessionId: "s1")
 		#expect(await eventually { model.swarms["s1"]?.phase == .paused(.appRestart) })
-		#expect(model.swarms["s1"]?.desktopNotice != nil)
+		#expect(model.swarms["s1"]?.notice != nil)
 
 		_ = try script.connection?.emitEvent(.sessionSwarm, payload: ["swarm": .null], sessionId: "s1")
 		#expect(await eventually { model.swarms["s1"] == nil })

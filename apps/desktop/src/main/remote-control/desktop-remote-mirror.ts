@@ -3,6 +3,7 @@ import { type Api, getModelReasoningPreset, type Message, type Model } from "@ve
 import type { CodingAgentQuestionFunctionRequest } from "@vetta/coding-agent/function-extensions";
 import {
 	CODING_AGENT_SWARM_READ_VIEW,
+	type CodingAgentSwarmView,
 	readCodingAgentSwarmViewObservation,
 } from "@vetta/coding-agent/session-extensions";
 import type {
@@ -48,7 +49,8 @@ import { type RemoteActionHost, runRemoteAction } from "./remote-actions.js";
 import { RemoteOperationError } from "./remote-error-mapping.js";
 import type { RemoteFiles } from "./remote-files.js";
 import type { RemotePluginViewsHost } from "./remote-plugin-views.js";
-import { toRemoteSwarm } from "./remote-swarm.js";
+import { toRemoteSwarm, toRemoteSwarmDetail } from "./remote-swarm.js";
+import { readEarlierSwarm, readSwarmBoard, readSwarmRecord, runSwarmAction } from "./remote-swarm-requests.js";
 import {
 	describe,
 	findToolCall,
@@ -208,11 +210,19 @@ interface TrackedSession {
 	/** Keep tracking after the turn ends because a phone explicitly opened it. */
 	pinned: boolean;
 	/** The latest swarm view not yet pushed, held while a burst of changes settles. */
-	pendingSwarm?: { readonly swarm: RemoteSwarmView | null };
+	pendingSwarm?: { readonly view: CodingAgentSwarmView | null };
 	swarmTimer?: ReturnType<typeof setTimeout>;
-	/** The last swarm view pushed, serialized, so a change the phone cannot see is not sent. */
-	pushedSwarm?: string;
+	/** The last swarm view pushed to each kind of phone, serialized, so a change it cannot see is not sent. */
+	pushedSwarm: Partial<Record<SwarmReach, string>>;
 }
+
+/** How much of a swarm a phone draws: the card, or the whole panel. */
+type SwarmReach = "card" | "panel";
+
+const SWARM_VIEW_FOR: Readonly<Record<SwarmReach, (view: CodingAgentSwarmView | null) => RemoteSwarmView | null>> = {
+	card: toRemoteSwarm,
+	panel: toRemoteSwarmDetail,
+};
 
 interface PendingUpload {
 	readonly sessionKey: string;
@@ -244,7 +254,7 @@ export class DesktopRemoteMirror {
 	/** Phones that asked for `plugin.views`; released apps never do and do not know the event. */
 	private readonly pluginViewDevices = new Set<string>();
 	/** Phones that asked for `session.swarm`; released apps never do and do not know the event. */
-	private readonly swarmDevices = new Set<string>();
+	private readonly swarmDevices = new Map<string, SwarmReach>();
 	private listTimer: ReturnType<typeof setTimeout> | undefined;
 	private summariesCache: { at: number; sessions: RemoteSessionSummary[] } | undefined;
 	private readonly coalesceMs: number;
@@ -445,9 +455,34 @@ export class DesktopRemoteMirror {
 			case "session.swarm": {
 				const handle = this.requireHandle(request.sessionId);
 				const tracked = await this.ensureOpen(handle, true);
-				if (deviceId) this.swarmDevices.add(deviceId);
-				return { swarm: await this.readSwarm(tracked.sessionId) };
+				const reach: SwarmReach = asRecord(request.payload).detail === true ? "panel" : "card";
+				if (deviceId) this.swarmDevices.set(deviceId, reach);
+				return { swarm: await this.readSwarm(tracked.sessionId, reach) };
 			}
+			case "swarm.board":
+				return await readSwarmBoard(
+					this.options.runtime,
+					await this.openSessionId(request.sessionId),
+					asRecord(request.payload),
+				);
+			case "swarm.earlier":
+				return await readEarlierSwarm(
+					this.options.runtime,
+					await this.openSessionId(request.sessionId),
+					asRecord(request.payload),
+				);
+			case "swarm.record":
+				return await readSwarmRecord(
+					this.options.runtime,
+					await this.openSessionId(request.sessionId),
+					asRecord(request.payload),
+				);
+			case "swarm.action":
+				return await runSwarmAction(
+					this.options.runtime,
+					await this.openSessionId(request.sessionId),
+					asRecord(request.payload),
+				);
 			case "tool.call": {
 				const handle = this.requireHandle(request.sessionId);
 				const toolCallId = asRecord(request.payload).toolCallId;
@@ -464,11 +499,17 @@ export class DesktopRemoteMirror {
 		return this.options.pluginViews;
 	}
 
-	private async readSwarm(sessionId: string): Promise<RemoteSwarmView | null> {
+	/** The runtime session behind the phone's key, opened if it is not yet. */
+	private async openSessionId(key: string | undefined): Promise<string> {
+		return (await this.ensureOpen(this.requireHandle(key), true)).sessionId;
+	}
+
+	private async readSwarm(sessionId: string, reach: SwarmReach): Promise<RemoteSwarmView | null> {
 		const runtime = this.options.runtime;
 		if (!runtime.hasSessionExtension(sessionId, CODING_AGENT_SWARM_READ_VIEW)) return null;
 		try {
-			return toRemoteSwarm(await runtime.invokeSessionExtension(sessionId, CODING_AGENT_SWARM_READ_VIEW, undefined));
+			const view = await runtime.invokeSessionExtension(sessionId, CODING_AGENT_SWARM_READ_VIEW, undefined);
+			return SWARM_VIEW_FOR[reach](view);
 		} catch (error) {
 			log.debug("remote mirror could not read the swarm", { error: describe(error) });
 			return null;
@@ -476,27 +517,33 @@ export class DesktopRemoteMirror {
 	}
 
 	/** A swarm pushes its whole view on every change; the phone gets the latest one per window. */
-	private queueSwarm(tracked: TrackedSession, swarm: RemoteSwarmView | null): void {
+	private queueSwarm(tracked: TrackedSession, view: CodingAgentSwarmView | null): void {
 		if (this.swarmDevices.size === 0) return;
-		tracked.pendingSwarm = { swarm };
+		tracked.pendingSwarm = { view };
 		if (tracked.swarmTimer) return;
 		tracked.swarmTimer = setTimeout(() => {
 			tracked.swarmTimer = undefined;
 			const pending = tracked.pendingSwarm;
 			tracked.pendingSwarm = undefined;
-			if (pending) void this.pushSwarm(tracked, pending);
+			if (pending) void this.pushSwarm(tracked, pending.view);
 		}, this.swarmCoalesceMs);
 	}
 
-	private async pushSwarm(tracked: TrackedSession, update: { readonly swarm: RemoteSwarmView | null }): Promise<void> {
-		const serialized = JSON.stringify(update);
-		if (serialized === tracked.pushedSwarm) return;
-		tracked.pushedSwarm = serialized;
-		for (const deviceId of [...this.swarmDevices]) {
-			try {
-				await this.options.emitTo(deviceId, "session.swarm", update, tracked.handle.key);
-			} catch (error) {
-				log.debug("remote swarm push failed", { error: describe(error) });
+	private async pushSwarm(tracked: TrackedSession, view: CodingAgentSwarmView | null): Promise<void> {
+		const devices = [...this.swarmDevices];
+		for (const reach of ["card", "panel"] as const) {
+			const targets = devices.filter(([, wanted]) => wanted === reach);
+			if (targets.length === 0) continue;
+			const update = { swarm: SWARM_VIEW_FOR[reach](view) };
+			const serialized = JSON.stringify(update);
+			if (serialized === tracked.pushedSwarm[reach]) continue;
+			tracked.pushedSwarm[reach] = serialized;
+			for (const [deviceId] of targets) {
+				try {
+					await this.options.emitTo(deviceId, "session.swarm", update, tracked.handle.key);
+				} catch (error) {
+					log.debug("remote swarm push failed", { error: describe(error) });
+				}
 			}
 		}
 	}
@@ -790,6 +837,7 @@ export class DesktopRemoteMirror {
 			assistantBuffer: "",
 			thinkingBuffer: "",
 			pendingToolUpdates: new Map(),
+			pushedSwarm: {},
 			observedText: "",
 			lastUserTimestamp: lastUserTimestamp(this.options.runtime.getMessages(session.sessionId)),
 			pinned,
@@ -1071,7 +1119,7 @@ export class DesktopRemoteMirror {
 				return;
 			case "session.extension": {
 				const swarm = readCodingAgentSwarmViewObservation(event);
-				if (swarm !== undefined) this.queueSwarm(tracked, toRemoteSwarm(swarm));
+				if (swarm !== undefined) this.queueSwarm(tracked, swarm);
 				return;
 			}
 			case "session.path_changed":

@@ -1,13 +1,16 @@
 import Foundation
 
-/// A session's swarm as the desktop reports it (`session.swarm`): read-only members, their
-/// state and spend. Decisions are taken on the desktop; the phone can only stop the swarm.
+/// A session's swarm as the desktop reports it (`session.swarm`): its members, their state and spend,
+/// and from a desktop that serves the panel (ADR-0191) its `detail`. Without it decisions are taken on
+/// the desktop and the phone can only stop the swarm.
 public struct SwarmView: Equatable, Sendable {
 	public enum Phase: Equatable, Sendable {
 		case running
 		case paused(PauseReason)
 		/// The desktop asks what happens to changes that have not landed.
 		case ending
+		/// Over, and shown for review. Only a desktop that serves the panel reports it.
+		case ended
 	}
 
 	public enum PauseReason: String, Equatable, Sendable {
@@ -20,11 +23,13 @@ public struct SwarmView: Equatable, Sendable {
 	public var costTotal: Double
 	/// Every member dispatched, retired ones included, in dispatch order.
 	public var members: [SwarmMember]
+	public var detail: SwarmDetail?
 
-	public init(phase: Phase, costTotal: Double, members: [SwarmMember]) {
+	public init(phase: Phase, costTotal: Double, members: [SwarmMember], detail: SwarmDetail? = nil) {
 		self.phase = phase
 		self.costTotal = costTotal
 		self.members = members
+		self.detail = detail
 	}
 }
 
@@ -36,10 +41,12 @@ public struct SwarmMember: Equatable, Sendable, Identifiable {
 	public var state: SwarmMemberState
 	public var todo: SwarmTodo?
 	public var costTotal: Double
+	public var detail: SwarmMemberDetail?
 
 	public var id: String { name }
 
-	public init(name: String, colorIndex: Int, state: SwarmMemberState, todo: SwarmTodo? = nil, costTotal: Double = 0) {
+	public init(name: String, colorIndex: Int, state: SwarmMemberState, todo: SwarmTodo? = nil, costTotal: Double = 0, detail: SwarmMemberDetail? = nil) {
+		self.detail = detail
 		self.name = name
 		self.colorIndex = colorIndex
 		self.state = state
@@ -147,6 +154,9 @@ extension SwarmView {
 		members.count(where: { if case .blocked = $0.state { true } else { false } })
 	}
 
+	/// Not over: the card above the composer shows it.
+	public var isLive: Bool { phase != .ended }
+
 	/// Only a running swarm has anything to stop; the desktop turns the session's stop into a pause.
 	public var canStop: Bool { phase == .running }
 
@@ -163,19 +173,43 @@ extension SwarmView {
 			parts = [L10n.Swarm.pausedSummary(workerCount)]
 		case .ending:
 			parts = [L10n.Swarm.workers(workerCount)]
+		case .ended:
+			return L10n.Swarm.endedSummary(members.count)
 		}
 		parts.append(SwarmCost.format(costTotal))
 		return parts.joined(separator: " · ")
 	}
 
-	/// A decision the desktop is waiting for, which the phone cannot take; nil when there is none.
-	public var desktopNotice: String? {
+	/// The card's line: how far the plan is, then who is at it.
+	public var cardSummary: String {
+		guard let progress = detail?.progress, progress.total > 0 else { return summary }
+		return "\(L10n.Swarm.progress(progress.done, progress.total)) · \(summary)"
+	}
+
+	/// What the swarm waits for the user to decide.
+	public var decision: SwarmDecision? {
 		switch phase {
-		case .running, .paused(.userStop): nil
-		case .paused(.appRestart): L10n.Swarm.noticeRestart
-		case .ending: L10n.Swarm.noticeEnding
+		case .running, .paused(.userStop), .ended: nil
+		case .paused(.appRestart): .restart
+		case .ending: .unlanded
 		}
 	}
+
+	/// The decision in words. Without the panel it can only be taken on the desktop.
+	public var notice: String? {
+		switch decision {
+		case .restart: detail == nil ? L10n.Swarm.noticeRestart : L10n.Swarm.decideRestart
+		case .unlanded: detail == nil ? L10n.Swarm.noticeEnding : L10n.Swarm.decideUnlanded
+		case nil: nil
+		}
+	}
+}
+
+public enum SwarmDecision: Equatable, Sendable {
+	/// The desktop restarted: carry on, or end the swarm.
+	case restart
+	/// The swarm is ending with changes that have not landed.
+	case unlanded
 }
 
 extension SwarmMemberState {
@@ -246,11 +280,12 @@ extension RemoteAPI {
 		switch value["phase"]?.stringValue {
 		case "running": phase = .running
 		case "ending": phase = .ending
+		case "ended": phase = .ended
 		case "paused": phase = .paused(SwarmView.PauseReason(rawValue: value["pauseReason"]?.stringValue ?? "") ?? .userStop)
 		default: return nil
 		}
 		let members = (value["members"]?.arrayValue ?? []).compactMap(readSwarmMember)
-		return SwarmView(phase: phase, costTotal: value["costTotal"]?.numberValue ?? 0, members: members)
+		return SwarmView(phase: phase, costTotal: value["costTotal"]?.numberValue ?? 0, members: members, detail: readSwarmDetail(value["detail"]))
 	}
 
 	private static func readSwarmMember(_ value: JSONValue) -> SwarmMember? {
@@ -265,7 +300,8 @@ extension RemoteAPI {
 			colorIndex: Int(value["colorIndex"]?.numberValue ?? 0),
 			state: readSwarmState(value["state"]),
 			todo: todo,
-			costTotal: value["costTotal"]?.numberValue ?? 0
+			costTotal: value["costTotal"]?.numberValue ?? 0,
+			detail: readSwarmMemberDetail(value["detail"])
 		)
 	}
 

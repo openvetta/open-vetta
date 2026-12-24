@@ -150,7 +150,8 @@ export function postAuthor(post: Post): PostAuthor {
 	return post.author;
 }
 
-export function queryBoard(state: SwarmState, query: BoardQuery): BoardPage {
+/** Takes any run of posts in seq order, so an earlier swarm's record can be paged like the current one. */
+export function queryBoard(state: Pick<SwarmState, "posts">, query: BoardQuery): BoardPage {
 	const limit = Math.min(BOARD_READ_MAX_LIMIT, Math.max(1, Math.trunc(query.limit ?? BOARD_READ_DEFAULT_LIMIT)));
 	const from = query.from?.replace(/^@/, "");
 	const mentions = query.mentions?.replace(/^@/, "");
