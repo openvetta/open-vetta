@@ -45,6 +45,8 @@ export type {
 	ProjectContextMenuViewProps,
 } from "./ProjectContextMenuView";
 export { ProjectContextMenuView } from "./ProjectContextMenuView";
+export type { ProjectDetailHeaderActionsLabels, ProjectDetailHeaderActionsProps } from "./ProjectDetailHeaderActions";
+export { ProjectDetailHeaderActions } from "./ProjectDetailHeaderActions";
 export type {
 	ProjectDetailAutomation,
 	ProjectDetailPageViewLabels,
