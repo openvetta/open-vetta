@@ -122,7 +122,7 @@ export function GitPanel(): JSX.Element {
 		else void load();
 	}, [activeView, load]);
 
-	// 视图切换用宿主的 SegmentedControl，外观由 git-tabs 改成下划线标签。
+	// 视图切换用宿主的 SegmentedControl，外观由 git-tabs 改成幽灵按钮。
 	// 「本轮」只在上一轮确实改了文件时出现，排在最前：它是刚发生的事。
 	const viewItems = useMemo(
 		() => [
@@ -135,8 +135,8 @@ export function GitPanel(): JSX.Element {
 
 	return (
 		<div className="git-panel flex h-full flex-col bg-panel">
-			<div className="@container shrink-0 border-b border-border">
-				<div className="flex h-11 items-center gap-2 pl-3 pr-2">
+			<div className="@container shrink-0">
+				<div className="flex h-11 items-center gap-2 px-2">
 					{state.kind === "ready" ? (
 						<>
 							<SegmentedControl items={viewItems} value={activeView} onChange={setView} className="git-tabs" />
@@ -147,7 +147,7 @@ export function GitPanel(): JSX.Element {
 						</>
 					) : (
 						<>
-							<div className="flex items-center gap-2 text-[13px] font-medium text-foreground">
+							<div className="flex items-center gap-2 pl-1 text-[13px] font-medium text-foreground">
 								{!shadowReview && <GitIcon className="h-3.5 w-3.5 text-muted-foreground" />}
 								{t(shadowReview ? "view.tabReview" : "panel.title")}
 							</div>
