@@ -45,7 +45,16 @@
 	/* 右侧只留 1px，粗细变化时右缘不动、向左长。 */
 	border: 1px solid transparent;
 	border-left-width: calc(var(--presence-scrollbar-width) - 1px - var(--presence-scrollbar-thumb-size));
-	border-radius: 5px;
+	/* 可见部分的圆角 = 外圆角减去该侧边框宽度，左右边框不等宽，所以水平圆角两侧分开算，
+	   否则细线态左侧的圆角会被边框扣成 0，滑块变成半个胶囊。 */
+	--presence-scrollbar-thumb-radius: calc(var(--presence-scrollbar-thumb-size) / 2);
+	--presence-scrollbar-thumb-radius-left: calc(
+		var(--presence-scrollbar-width) - 1px - var(--presence-scrollbar-thumb-radius)
+	);
+	--presence-scrollbar-thumb-radius-right: calc(1px + var(--presence-scrollbar-thumb-radius));
+	border-radius: var(--presence-scrollbar-thumb-radius-left) var(--presence-scrollbar-thumb-radius-right)
+		var(--presence-scrollbar-thumb-radius-right) var(--presence-scrollbar-thumb-radius-left) /
+		var(--presence-scrollbar-thumb-radius-right);
 	background: color-mix(in srgb, var(--muted-foreground) var(--presence-scrollbar-thumb-opacity), transparent);
 	background-clip: padding-box;
 }
