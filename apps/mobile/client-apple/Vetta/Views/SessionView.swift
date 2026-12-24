@@ -86,6 +86,7 @@ struct SessionView: View {
 					horizontalInset: horizontalInset,
 					links: links,
 					justStarted: starting,
+					live: active,
 					scrollToBottomPending: $scrollToBottomPending,
 					openedTurns: $openedTurns,
 					fetchOlder: { await model.fetchOlder(id) },
@@ -273,6 +274,8 @@ private struct ChatTranscriptView: View {
 	let links: ReplyLinks
 	/// Opened by sending a new session's first message.
 	let justStarted: Bool
+	/// A reply is being written.
+	let live: Bool
 	@Binding var scrollToBottomPending: Bool
 	@Binding var openedTurns: Set<String>
 	let fetchOlder: () async -> OlderPage?
@@ -296,7 +299,17 @@ private struct ChatTranscriptView: View {
 	@State private var loadingOlder = false
 	/// Read only by live streaming text so starting/stopping scroll touches zero settled rows.
 	@State private var scrollActivity = ScrollActivity()
-	/// Where the message last sent from here starts in the chat. The chat keeps a screen's room
+	/// The last row of the history the chat opened with; empty when it opened with none. Rows after
+	/// it are laid out for real, outside the lazy stack. The stack guesses the height of rows it has
+	/// not shown from those it has, and one tall reply being written throws the guess, and so the
+	/// end of the chat, off by many screens. In the stack plain fillers of a usual row's height
+	/// take up the same room.
+	@State private var historyEnd: String?
+	/// The height of the recent rows with the room kept below them.
+	@State private var recentHeight: CGFloat = 0
+	/// The usual height of a history row, from when the chat was opened.
+	@State private var fillerHeight: CGFloat = 60
+	/// Where the message last sent from here starts among the recent rows. The chat keeps a screen's room
 	/// from there on, so the message rises to the top and its reply fills the room below it.
 	@State private var sentTop: CGFloat?
 	/// How far below its place a new session's first message still is as it rises from the composer.
@@ -307,15 +320,16 @@ private struct ChatTranscriptView: View {
 	/// The blank space above and below the rows.
 	private static let topPadding: CGFloat = 8
 	private static let bottomPadding: CGFloat = 16
-	private static let rowSpace = "chat.rows"
+	private static let stackSpace = "chat.stack"
+	private static let recentSpace = "chat.recent"
 
-	private var minHeight: CGFloat {
-		CGFloat(ChatScroll.minHeight(viewport: visibleHeight - Self.bottomPadding, sentTop: sentTop.map { Double($0) }))
-	}
+	/// The height the rows have on screen.
+	private var viewport: CGFloat { visibleHeight - Self.bottomPadding }
 
 	var body: some View {
 		let lastSent = ChatScroll.lastUserRow(in: rows)
 		let prefetch = ChatPagination.prefetchRowId(in: rows, hasOlder: hasOlder, depth: 10)
+		let recent = ChatScroll.recentStart(in: rows, historyEnd: historyEnd, live: live)
 		ScrollView {
 			LazyVStack(alignment: .leading, spacing: 0) {
 				if hasOlder {
@@ -323,21 +337,41 @@ private struct ChatTranscriptView: View {
 						.padding(.horizontal, horizontalInset)
 						.task(id: "\(oldestItemId) \(userScrolled)") { if userScrolled { loadOlder() } }
 				}
-				ForEach(rows) { row in
-					chatRow(row)
-						.padding(.horizontal, horizontalInset)
-						.background {
-							if row.id == lastSent, sentTop != nil { sentRowProbe }
-						}
-						.onAppear {
-							if row.id == prefetch, userScrolled { loadOlder() }
-						}
+				ForEach(rows[..<recent]) { placedRow($0, lastSent: lastSent, prefetch: prefetch) }
+				// Stands in for the recent rows, which are drawn over it.
+				if recent < rows.count {
+					ForEach(Array(ChatScroll.fillers(height: recentHeight, rowHeight: fillerHeight).enumerated()), id: \.offset) { index, height in
+						Color.clear
+							.frame(height: height)
+							.anchorPreference(key: FillerAnchor.self, value: .top) { FillerAnchor.Filler(above: height * CGFloat(index), top: $0) }
+					}
 				}
 			}
 			.scrollTargetLayout()
-			.coordinateSpace(.named(Self.rowSpace))
 			.onGeometryChange(for: CGFloat.self, of: \.size.height) { follower.rowsHeight = $0 }
-			.frame(minHeight: minHeight, alignment: .top)
+			.overlayPreferenceValue(FillerAnchor.self) { filler in
+				if recent < rows.count {
+					GeometryReader { stack in
+						VStack(alignment: .leading, spacing: 0) {
+							ForEach(rows[recent...]) { placedRow($0, lastSent: lastSent, prefetch: prefetch) }
+						}
+						.coordinateSpace(.named(Self.recentSpace))
+						.onGeometryChange(for: CGFloat.self, of: \.size.height) { follower.recentHeight = $0 }
+						.frame(minHeight: sentTop.map { CGFloat(ChatScroll.minHeight(viewport: viewport, sentTop: $0)) }, alignment: .top)
+						.fixedSize(horizontal: false, vertical: true)
+						.onGeometryChange(for: CGRect.self, of: { $0.frame(in: .named(Self.stackSpace)) }) { frame in
+							if abs(frame.height - recentHeight) > 0.1 { recentHeight = frame.height }
+							follower.recentChanged(frame, bottomPadding: Self.bottomPadding)
+						}
+						// Measured from a filler on screen; fillers further on are guesses as well.
+						.offset(y: filler.map { stack[$0.top].y - $0.above } ?? stack.size.height - recentHeight)
+						// With no filler on screen its place is a guess, which could be over the history.
+						.opacity(filler == nil ? 0 : 1)
+					}
+				}
+			}
+			.coordinateSpace(.named(Self.stackSpace))
+			.frame(minHeight: max(0, viewport), alignment: .top)
 			.padding(.bottom, Self.bottomPadding)
 			.environment(\.scrollActivity, scrollActivity)
 			// Tapping the conversation puts the keyboard away; buttons inside keep their own taps.
@@ -364,9 +398,7 @@ private struct ChatTranscriptView: View {
 			enter()
 			follower.contentChanged()
 			// A flag, not the distance, so scrolling only touches view state when the threshold flips.
-			if metrics.farFromEnd != farFromEnd {
-				withAnimation(.snappy) { farFromEnd = metrics.farFromEnd }
-			}
+			if metrics.farFromEnd != farFromEnd { farFromEnd = metrics.farFromEnd }
 		}
 		.onScrollPhaseChange { _, phase in
 			let activeScroll = phase.isScrolling
@@ -391,27 +423,39 @@ private struct ChatTranscriptView: View {
 		.opacity(justStarted && !entered ? 0 : 1)
 		// Floats just above the composer, which the safe area already keeps clear.
 		.overlay(alignment: .bottom) {
-			if farFromEnd {
-				Button {
-					follower.follow()
-				} label: {
-					Image(systemName: "arrow.down")
-						.font(.system(size: 17, weight: .semibold))
-						.frame(width: 44, height: 44)
-						.glassEffect(.regular.interactive(), in: .circle)
+			ZStack {
+				if farFromEnd {
+					Button {
+						follower.follow()
+					} label: {
+						Image(systemName: "arrow.down")
+							.font(.system(size: 17, weight: .semibold))
+							.frame(width: 44, height: 44)
+							.glassEffect(.regular.interactive(), in: .circle)
+					}
+					.buttonStyle(.plain)
+					.accessibilityLabel(L10n.Chat.scrollToBottom)
+					.accessibilityIdentifier("chat.scrollToBottom")
+					.padding(.bottom, 12)
+					.transition(.scale(scale: 0.6).combined(with: .opacity))
 				}
-				.buttonStyle(.plain)
-				.accessibilityLabel(L10n.Chat.scrollToBottom)
-				.accessibilityIdentifier("chat.scrollToBottom")
-				.padding(.bottom, 12)
-				.transition(.scale(scale: 0.6).combined(with: .opacity))
 			}
+			// Here rather than around the change, which would animate the rows laid out with it.
+			.animation(.snappy, value: farFromEnd)
 		}
 		// When live history replaces a cached snapshot before the user has scrolled away,
 		// keep the viewport anchored to the bottom instead of stranding it on stale offsets.
-		.onChange(of: historyGeneration) { _, _ in
+		.onChange(of: historyGeneration, initial: true) { _, _ in
+			markHistoryEnd()
 			guard !userScrolled else { return }
 			follower.follow(animated: false)
+		}
+		// A refetched history takes in the recent rows.
+		.onChange(of: recent == rows.count) { _, none in
+			guard none else { return }
+			sentTop = nil
+			recentHeight = 0
+			follower.clearRecent()
 		}
 		// Let go of the end until the new row lands, so the chat does not jump to it.
 		.onChange(of: scrollToBottomPending) { _, pending in
@@ -426,11 +470,20 @@ private struct ChatTranscriptView: View {
 		}
 	}
 
+	/// Fixes where the history ends, so rows never move from one side to the other as the chat goes on.
+	private func markHistoryEnd() {
+		if let historyEnd, historyEnd.isEmpty || rows.contains(where: { $0.id == historyEnd }) { return }
+		let start = ChatScroll.recentStart(in: rows, historyEnd: nil, live: live)
+		historyEnd = start > 0 ? rows[start - 1].id : ""
+		if start > 0, follower.rowsHeight > 0 { fillerHeight = min(200, max(30, follower.rowsHeight / CGFloat(rows.count))) }
+	}
+
 	/// Brings the message just sent up to the top.
 	private func raiseSent() {
 		userScrolled = false
-		// It lands where the rows ended until now; the probe corrects that once it is laid out.
-		sentTop = follower.rowsHeight
+		if recentHeight == 0, follower.rowsHeight > 0 { fillerHeight = min(200, max(30, follower.rowsHeight / CGFloat(max(1, rows.count)))) }
+		// It lands where the recent rows ended until now; the probe corrects that once it is laid out.
+		sentTop = follower.recentHeight
 		follower.follow(animated: !reduceMotion)
 	}
 
@@ -444,9 +497,9 @@ private struct ChatTranscriptView: View {
 	}
 
 	private var sentRowProbe: some View {
-		let viewport = visibleHeight
+		let viewport = viewport
 		return Color.clear.onGeometryChange(for: CGFloat.self, of: { geometry in
-			let frame = geometry.frame(in: .named(Self.rowSpace))
+			let frame = geometry.frame(in: .named(Self.recentSpace))
 			return ChatScroll.sentTop(minY: frame.minY, maxY: frame.maxY, viewport: viewport)
 		}) { top in
 			if let sentTop, abs(top - sentTop) > 0.5 { self.sentTop = top }
@@ -476,6 +529,17 @@ private struct ChatTranscriptView: View {
 				scrollPosition.scrollTo(id: surviving, anchor: .top)
 			}
 		}
+	}
+
+	private func placedRow(_ row: ChatDisplayRow, lastSent: String?, prefetch: String?) -> some View {
+		chatRow(row)
+			.padding(.horizontal, horizontalInset)
+			.background {
+				if row.id == lastSent, sentTop != nil { sentRowProbe }
+			}
+			.onAppear {
+				if row.id == prefetch, userScrolled { loadOlder() }
+			}
 	}
 
 	private func chatRow(_ row: ChatDisplayRow) -> some View {
@@ -579,6 +643,17 @@ private final class SessionDisplayCache {
 		cached = built
 		return built
 	}
+}
+
+/// Where one of the fillers on screen is, and how much of the recent rows' height is above it.
+private struct FillerAnchor: PreferenceKey {
+	struct Filler {
+		let above: CGFloat
+		let top: Anchor<CGPoint>
+	}
+
+	static var defaultValue: Filler? { nil }
+	static func reduce(value: inout Filler?, nextValue: () -> Filler?) { value = value ?? nextValue() }
 }
 
 /// Draws a view lower without moving it.

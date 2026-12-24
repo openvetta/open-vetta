@@ -360,6 +360,25 @@ public enum ChatScroll {
 		return ((distance + pull * elapsed) * decay, (velocity + rate * pull * elapsed) * decay)
 	}
 
+	/// Where the rows that came after the opened history start: past the row `historyEnd`, or at the
+	/// first row when that is empty. A reply being written always belongs to them, with its message.
+	public static func recentStart(in rows: [ChatDisplayRow], historyEnd: String?, live: Bool) -> Int {
+		var start = rows.count
+		if let historyEnd {
+			if historyEnd.isEmpty { return 0 }
+			if let index = rows.lastIndex(where: { $0.id == historyEnd }) { start = index + 1 }
+		}
+		guard live else { return start }
+		return min(start, rows.lastIndex { if case .user = $0 { true } else { false } } ?? start)
+	}
+
+	/// Splits `height` into equal pieces of about `rowHeight`.
+	public static func fillers(height: Double, rowHeight: Double) -> [Double] {
+		guard height > 0, rowHeight > 0 else { return [] }
+		let count = max(1, Int(height / rowHeight))
+		return Array(repeating: height / Double(count), count: count)
+	}
+
 	/// The row of the latest message the user sent.
 	public static func lastUserRow(in rows: [ChatDisplayRow]) -> String? {
 		rows.last { if case .user = $0 { true } else { false } }?.id

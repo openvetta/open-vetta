@@ -71,6 +71,25 @@ import Testing
 		#expect(ChatScroll.lastUserRow(in: []) == nil)
 	}
 
+	@Test func rowsAfterTheOpenedHistoryAreRecent() {
+		let history: [TranscriptItem] = [.user(id: "u1", text: "查一下", at: 1), reply("a1", text: "查到了")]
+		let opened = ChatDisplayRows.build(history).rows
+		let end = opened.last?.id
+		#expect(ChatScroll.recentStart(in: opened, historyEnd: nil, live: false) == opened.count)
+		#expect(ChatScroll.recentStart(in: opened, historyEnd: "", live: false) == 0)
+		let sent = ChatDisplayRows.build(history + [.user(id: "u2", text: "再查", at: 2)], waiting: true).rows
+		#expect(ChatScroll.recentStart(in: sent, historyEnd: end, live: true) == opened.count)
+		let later = ChatDisplayRows.build(history + [.user(id: "u2", text: "再查", at: 2), reply("a2", text: "好"), .user(id: "u3", text: "谢谢", at: 3)]).rows
+		#expect(ChatScroll.recentStart(in: later, historyEnd: end, live: true) == opened.count, "later messages do not move it")
+		#expect(sent[ChatScroll.recentStart(in: sent, historyEnd: "gone", live: true)].id == "u2", "a chat opened mid-reply")
+	}
+
+	@Test func fillersAddUpToTheHeight() {
+		#expect(ChatScroll.fillers(height: 0, rowHeight: 60).isEmpty)
+		#expect(ChatScroll.fillers(height: 40, rowHeight: 60) == [40])
+		#expect(ChatScroll.fillers(height: 150, rowHeight: 60) == [75, 75])
+	}
+
 	@Test func glideSettlesWithoutOvershootingAtAnyFrameRate() {
 		for rate in [60.0, 120.0] {
 			var step = (distance: 500.0, velocity: 0.0)
