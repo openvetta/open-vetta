@@ -68,16 +68,12 @@
 /* 视图标签是幽灵按钮：平时没有底色，选中的有一层淡底。切换和滑动沿用宿主的 SegmentedControl。
    选中底色不用宿主默认的 --secondary：有的主题里它与面板同色，会看不出选中了哪个。
    插件样式所在的层低于宿主的工具类，必须用 !important 才盖得过。 */
-.git-tabs > button,
-.git-tabs > [data-segment-indicator] {
-	border-radius: 8px !important;
-}
 /* 窄面板里三个标签和右侧的分支、同步要排得下。 */
 .git-tabs {
 	gap: 2px !important;
 }
 .git-tabs > button {
-	padding-inline: 8px !important;
+	padding-inline: 10px !important;
 }
 .git-tabs > [data-segment-indicator] {
 	background: color-mix(in srgb, var(--foreground) 9%, transparent) !important;
