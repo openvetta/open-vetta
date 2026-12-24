@@ -46,7 +46,7 @@ export function ReviewCommentNote({ comment, onRemove }: { comment: ReviewCommen
 				onClick={onRemove}
 				title={t("review.removeComment")}
 				aria-label={t("review.removeComment")}
-				className="-my-0.5 shrink-0 text-muted-foreground not-group-hover/note:not-focus-visible:opacity-0"
+				className="-my-0.5 shrink-0 text-muted-foreground not-group-hover/note:not-focus-visible:opacity-0!"
 			>
 				<CloseIcon className="h-3 w-3" />
 			</Button>
