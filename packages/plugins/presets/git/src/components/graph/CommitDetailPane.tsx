@@ -11,6 +11,7 @@ import { DiffSection } from "../DiffSection";
 import { DiffStack } from "../DiffStack";
 import { ChevronIcon } from "../icons";
 import { ListModeButton } from "../ListModeButton";
+import { StatusBadge } from "../StatusBadge";
 import type { DiffStyle } from "../useDiffStyle";
 import { useDiffStyle } from "../useDiffStyle";
 import { useListMode } from "../useListMode";
@@ -139,6 +140,7 @@ export function CommitDetailPane({
 									selectedPaths={selectedPaths}
 									activePath={activePath}
 									onSelectionChange={handleSelection}
+									renderMeta={(entry) => <StatusBadge code={entry.code} />}
 								/>
 							</div>
 						)}

@@ -22,6 +22,7 @@ import { IDLE_ACTION, MessageComposer } from "./MessageComposer";
 import type { CommentRange } from "./ReviewAnnotations";
 import { ReviewCommentComposer, ReviewCommentNote } from "./ReviewAnnotations";
 import { SplitHandle } from "./SplitHandle";
+import { StatusBadge } from "./StatusBadge";
 import { SummaryBar } from "./SummaryBar";
 import type { DiffStyle } from "./useDiffStyle";
 import { useDiffStyle } from "./useDiffStyle";
@@ -280,16 +281,14 @@ export function TurnReviewView({
 	);
 }
 
-/** What the end of a file's row says: its comments, then its state or its line counts. */
+/** What the end of a file's row says: its comments, its line counts or why it has none, then its status letter. */
 function RowMeta({ file, reverted, comments }: { file: TurnFileChange; reverted: boolean; comments: number }): JSX.Element {
 	const { t } = useTranslation();
 	const state = (): ReactNode => {
-		if (reverted) return t("review.revertedTag");
+		// 已撤回的行已经划掉，不再重复写字。
+		if (reverted) return null;
 		if (file.source === "other") return <span title={t("review.otherHint")}>{t("review.otherTag")}</span>;
 		if (file.skipped) return <span title={t("review.skippedBanner")}>{t("review.skippedTag")}</span>;
-		if (file.code === "A" || file.code === "U") return <span className="text-[var(--git-added)]">{t("status.newFile")}</span>;
-		if (file.code === "D") return <span className="text-[var(--git-deleted)]">{t("status.deleted")}</span>;
-		if (file.binary) return t("review.binaryTag");
 		return <LineCounts additions={file.additions} deletions={file.deletions} />;
 	};
 	return (
@@ -301,6 +300,9 @@ function RowMeta({ file, reverted, comments }: { file: TurnFileChange; reverted:
 				</span>
 			)}
 			{state()}
+			<span className={`flex ${reverted ? "opacity-40" : ""}`} title={reverted ? t("review.revertedTag") : undefined}>
+				<StatusBadge code={file.code} />
+			</span>
 		</>
 	);
 }

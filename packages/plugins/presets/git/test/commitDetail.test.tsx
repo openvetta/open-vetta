@@ -83,7 +83,7 @@ describe("commit details", () => {
 
 		fireEvent.click(screen.getByTitle("view.switchToTree"));
 		expect(screen.getByRole("button", { name: "src" }).getAttribute("aria-expanded")).toBe("true");
-		fireEvent.click(screen.getByRole("button", { name: "first.ts" }));
+		fireEvent.click(screen.getByRole("button", { name: /^first.ts/ }));
 		fireEvent.click(screen.getByTitle("view.switchToFlat"));
 		await waitFor(() => expect(screen.getByRole("button", { name: /first.ts/ }).getAttribute("aria-current")).toBe("true"));
 	});

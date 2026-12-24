@@ -239,7 +239,6 @@
 	"branch.allRemote": "所有远程分支",
 	"time.today": "今天 {{time}}",
 	"action.syncMore": "更多同步操作",
-	"status.newFile": "新文件",
 	"branch.search": "搜索分支",
 	"branch.noMatch": "没有匹配的分支"
 }

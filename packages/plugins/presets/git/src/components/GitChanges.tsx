@@ -23,6 +23,7 @@ import { CheckIcon, StageIcon, UndoIcon, UnstageIcon } from "./icons";
 import { LineCounts } from "./LineCounts";
 import { ListModeButton } from "./ListModeButton";
 import { SplitHandle } from "./SplitHandle";
+import { StatusBadge } from "./StatusBadge";
 import { SummaryBar } from "./SummaryBar";
 import { useChangeActions } from "./useChangeActions";
 import type { DiffStyle } from "./useDiffStyle";
@@ -61,21 +62,6 @@ interface StackItem {
 	section: ChangeSection;
 	entry: ChangeEntry;
 }
-
-/** Changes git reports no line counts for say what happened instead. */
-const CODE_TAGS: Partial<Record<ChangeEntry["code"], string>> = {
-	A: "status.newFile",
-	U: "status.newFile",
-	D: "status.deleted",
-	C: "status.conflict",
-};
-
-const TAG_COLORS: Partial<Record<ChangeEntry["code"], string>> = {
-	A: "text-[var(--git-added)]",
-	U: "text-[var(--git-added)]",
-	D: "text-[var(--git-deleted)]",
-	C: "text-[var(--git-note)]",
-};
 
 /** Ready-state body: every changed file on the left, all their diffs in one scroll area on the right. */
 export function GitChanges({ root, groups, onOpenGraph }: { root: string; groups: StatusGroups; onOpenGraph: () => void }): JSX.Element {
@@ -128,12 +114,14 @@ export function GitChanges({ root, groups, onOpenGraph }: { root: string; groups
 		};
 	}, [root, groups]);
 
-	const renderMeta = (section: ChangeSection, entry: ChangeEntry): JSX.Element | null => {
-		const tag = CODE_TAGS[entry.code];
-		if (tag) return <span className={TAG_COLORS[entry.code]}>{t(tag)}</span>;
+	const renderMeta = (section: ChangeSection, entry: ChangeEntry): JSX.Element => {
 		const counts = lineCounts.get(lineCountKey(section, entry.path));
-		if (counts && counts.additions + counts.deletions > 0) return <LineCounts {...counts} />;
-		return entry.code === "R" ? <span>{t("status.renamed")}</span> : null;
+		return (
+			<>
+				{counts && <LineCounts {...counts} />}
+				<StatusBadge code={entry.code} />
+			</>
+		);
 	};
 
 	// 选中变化：只保留一个分区的多选，并把「刚进入选中的那个文件」作为 diff 的对象。

@@ -83,7 +83,7 @@ function setup(sections: StatusGroups = groups) {
 	});
 	setGitCommand({ run });
 	const view = render(<GitChanges root="/repo" groups={sections} onOpenGraph={() => {}} />);
-	// 行的 title 是完整路径，用它定位行；行内文本依次是文件名、目录、行数或状态。
+	// 行的 title 是完整路径，用它定位行；行内文本依次是文件名、目录、行数、状态字母。
 	const row = (path: string): HTMLElement => {
 		const el = view.container.querySelector<HTMLElement>(`button[title="${path}"]`);
 		if (!el) throw new Error(`row missing: ${path}`);
@@ -96,8 +96,8 @@ describe("changes panel", () => {
 	it("lists files flat, each with its directory and what happened to it", async () => {
 		const { row } = setup();
 
-		await waitFor(() => expect(row(NESTED).textContent).toBe("GitChanges.tsxpackages/plugins/presets/git/src/components+4−2"));
-		expect(row(SHALLOW).textContent).toBe("index.tsapps/desktop/src/mainstatus.deleted");
+		await waitFor(() => expect(row(NESTED).textContent).toBe("GitChanges.tsxpackages/plugins/presets/git/src/components+4−2M"));
+		expect(row(SHALLOW).textContent).toBe("index.tsapps/desktop/src/mainD");
 	});
 
 	it("stages or discards everything from the section title", async () => {
@@ -148,7 +148,7 @@ describe("changes panel", () => {
 		const nestedRepo = ".review-base/";
 		const { row } = setup({ conflict: [], staged: [], unstaged: [{ path: nestedRepo, code: "U" }] });
 
-		expect(row(nestedRepo).textContent).toBe(".review-base/status.newFile");
+		expect(row(nestedRepo).textContent).toBe(".review-base/U");
 	});
 
 	it("keeps the file list visible without a collapse control", async () => {
