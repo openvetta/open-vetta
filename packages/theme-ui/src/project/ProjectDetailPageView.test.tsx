@@ -6,6 +6,7 @@ import { ProjectDetailHeaderActions } from "./ProjectDetailHeaderActions";
 import { ProjectDetailPageView, type ProjectDetailPageViewProps } from "./ProjectDetailPageView";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
 let root: Root;
 let container: HTMLDivElement;
 afterEach(() => {
@@ -85,6 +86,31 @@ describe("Project detail header actions", () => {
 });
 
 describe("Project detail", () => {
+	it("hides the scrollbar and fades the bottom edge only while more content is below", () => {
+		const heights = { scrollHeight: 900, clientHeight: 400 };
+		const spies = (Object.keys(heights) as (keyof typeof heights)[]).map((key) =>
+			vi.spyOn(Element.prototype, key, "get").mockReturnValue(heights[key]),
+		);
+		const frame = vi.spyOn(window, "requestAnimationFrame").mockImplementation((run) => {
+			run(0);
+			return 0;
+		});
+		try {
+			renderView();
+			const scroller = container.querySelector<HTMLElement>("[data-scroll-fade]");
+			expect(scroller?.classList.contains("no-scrollbar")).toBe(true);
+			expect(scroller?.style.maskImage).toContain("transparent 100%");
+			act(() => {
+				if (!scroller) return;
+				scroller.scrollTop = 500;
+				scroller.dispatchEvent(new Event("scroll"));
+			});
+			expect(scroller?.style.maskImage).toBe("");
+		} finally {
+			for (const spy of [...spies, frame]) spy.mockRestore();
+		}
+	});
+
 	it("opens a recent session and supports preview and edit modes", () => {
 		const handlers = renderView();
 		const session = [...container.querySelectorAll("button")].find((button) => button.textContent?.includes("Continue project"));

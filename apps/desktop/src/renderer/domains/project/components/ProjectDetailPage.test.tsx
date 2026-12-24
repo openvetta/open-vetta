@@ -49,6 +49,14 @@ vi.mock("../hooks/useProjectDetailPageModel", () => ({
 	}),
 }));
 
+vi.stubGlobal(
+	"ResizeObserver",
+	class {
+		observe() {}
+		disconnect() {}
+	},
+);
+
 function HeaderProbe(): JSX.Element {
 	return <header data-testid="app-header">{useAtomValue(pageHeaderRightSlotAtom)}</header>;
 }
