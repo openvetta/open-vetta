@@ -93,7 +93,6 @@ export function DiffStack<T extends DiffStackItem>({
 		let frame = 0;
 		const report = (): void => {
 			frame = 0;
-			markTitle();
 			if (pinned.current) return;
 			const top = root.getBoundingClientRect().top + CURRENT_SLACK;
 			const list = itemsRef.current;
@@ -111,20 +110,11 @@ export function DiffStack<T extends DiffStackItem>({
 			current.current = key;
 			onActiveChangeRef.current(key);
 		};
-		// 顶端是不是文件标题：滚动条占的那一条要跟着标题的底色，见 style.css。
-		const markTitle = (): void => {
-			const first = content.querySelector("[data-diff-key]");
-			root.toggleAttribute("data-title-on-top", !!first && first.getBoundingClientRect().top <= root.getBoundingClientRect().top + 1);
-		};
 		const onScroll = (): void => {
 			if (!frame) frame = requestAnimationFrame(report);
 		};
-		const observer = new ResizeObserver(() => {
-			align();
-			markTitle();
-		});
+		const observer = new ResizeObserver(align);
 		observer.observe(content);
-		markTitle();
 		root.addEventListener("scroll", onScroll, { passive: true });
 		for (const type of USER_SCROLL_EVENTS) root.addEventListener(type, release, { passive: true });
 		return () => {
@@ -158,7 +148,7 @@ export function DiffStack<T extends DiffStackItem>({
 	}, [scrollRoot, itemKeys]);
 
 	return (
-		<Virtualizer className="git-diff-scroll bg-background min-h-0 flex-1 overflow-y-auto overflow-x-hidden">
+		<Virtualizer className="git-diff-scroll bg-panel min-h-0 flex-1 overflow-y-auto overflow-x-hidden [scrollbar-gutter:stable]">
 			<div ref={contentRef}>
 				{header}
 				{items.map((item) => (
@@ -169,7 +159,7 @@ export function DiffStack<T extends DiffStackItem>({
 							if (el) sections.current.set(item.key, el);
 							else sections.current.delete(item.key);
 						}}
-						className="group/section border-b border-border"
+						className="group/section"
 					>
 						{renderItem(item, { active: item.key === activeKey, near: near.has(item.key) })}
 					</section>

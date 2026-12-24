@@ -13,7 +13,7 @@ import { PatchContent } from "./PatchContent";
 import type { DiffStyle } from "./useDiffStyle";
 import type { PatchState } from "./usePatch";
 
-/** One file of a {@link DiffStack}: a header that sticks while its diff scrolls by. */
+/** One file of a {@link DiffStack}: a slim title that sticks while its diff, a rounded card, scrolls by. */
 export function DiffSection<A = undefined>({
 	path,
 	origPath,
@@ -62,7 +62,7 @@ export function DiffSection<A = undefined>({
 
 	return (
 		<>
-			<div className="sticky top-0 z-10 flex h-9 items-center gap-2 border-b border-border bg-panel pl-3 pr-1.5">
+			<div className="sticky top-0 z-10 flex h-8 items-center gap-2 bg-panel pl-3 pr-1">
 				<span className="flex min-w-0 flex-1 items-center gap-2" title={origPath ? `${origPath} → ${path}` : path}>
 					<FileIcon name={path} className="h-4 w-4" />
 					<span className={`truncate text-[13px] font-medium text-foreground ${dir ? "shrink-0 max-w-full" : "min-w-0"}`}>{name}</span>
@@ -82,23 +82,28 @@ export function DiffSection<A = undefined>({
 					</Button>
 				</span>
 			</div>
-			{banner && <div className="border-b border-border px-4 py-2 text-[12px] text-muted-foreground">{banner}</div>}
-			{hideDiff ? null : error ? (
-				<div className="whitespace-pre-wrap px-4 py-3 text-[12px] text-destructive">{error}</div>
-			) : patch === null ? (
-				// 给未加载的文件留出一段高度，否则几百个空标题会同时落进预加载范围。
-				<div className="min-h-32 px-4 py-3 text-[12px] text-muted-foreground">{t("diff.loading")}</div>
-			) : patch.trim().length === 0 ? (
-				<div className="px-4 py-3 text-[12px] text-muted-foreground">{t("diff.empty")}</div>
-			) : (
-				<PatchContent<A>
-					patch={patch}
-					diffStyle={diffStyle}
-					annotations={annotations}
-					renderAnnotation={renderAnnotation}
-					onCommentRange={onCommentRange}
-					binaryVersions={binaryVersions}
-				/>
+			{banner && <div className="px-3 pb-2 text-[12px] text-muted-foreground">{banner}</div>}
+			{!hideDiff && (
+				// 右边不留边距：滚动区一直为滚动条留着同样宽的一条，两侧看起来相等。
+				<div className="mb-2 ml-2 overflow-clip rounded-lg bg-background">
+					{error ? (
+						<div className="whitespace-pre-wrap px-4 py-3 text-[12px] text-destructive">{error}</div>
+					) : patch === null ? (
+						// 给未加载的文件留出一段高度，否则几百个空标题会同时落进预加载范围。
+						<div className="min-h-32 px-4 py-3 text-[12px] text-muted-foreground">{t("diff.loading")}</div>
+					) : patch.trim().length === 0 ? (
+						<div className="px-4 py-3 text-[12px] text-muted-foreground">{t("diff.empty")}</div>
+					) : (
+						<PatchContent<A>
+							patch={patch}
+							diffStyle={diffStyle}
+							annotations={annotations}
+							renderAnnotation={renderAnnotation}
+							onCommentRange={onCommentRange}
+							binaryVersions={binaryVersions}
+						/>
+					)}
+				</div>
 			)}
 		</>
 	);
