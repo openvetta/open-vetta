@@ -528,7 +528,7 @@ export function registerDesignTools(ctx: PluginContext): void {
 						}
 					: {}),
 				...(proposal ? { direction: { mode: "app", ...proposal } } : {}),
-				note: `${firstStep(dealt, proposal !== null)}Design created and opened on the canvas, with NO frames yet. Its default size is ${defaultFrameSize.width}x${defaultFrameSize.height} — still declare it per frame: every frames/<id>.tsx starts with \`export const frame = { width: ${defaultFrameSize.width}, height: ${defaultFrameSize.height}, title }\`, and a screen of a different product type declares its own. Never edit design.json. ${CREED_LINE} More than one screen? Write the shared chrome FIRST (components/, or frames/_layout.tsx), then each frame once and complete, one per step, the home screen first — the canvas already shows a waiting board for each, so no placeholder frames.${statusBar ? statusBarNote(statusBar) : ""}`,
+				note: `${firstStep(dealt, proposal !== null)}Design created and opened on the canvas, with NO frames yet. Its default size is ${defaultFrameSize.width}x${defaultFrameSize.height} — still declare it per frame: every frames/<id>.tsx starts with \`export const frame = { width: ${defaultFrameSize.width}, height: ${defaultFrameSize.height}, title }\`, and a screen of a different product type declares its own. Never edit design.json. ${CREED_LINE} More than one screen? Write the shared chrome FIRST (components/, or frames/_layout.tsx), then every frame as a short skeleton so the whole set reaches the canvas immediately, and only then fill them in one at a time — see the vetta-ui-design skill.${statusBar ? statusBarNote(statusBar) : ""}`,
 			};
 		},
 	});

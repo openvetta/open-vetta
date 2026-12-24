@@ -43,8 +43,8 @@ errors, retry once, then tell the user; never read the plugin's source.
 2. **Look**: a landing page is dealt directions, app screens propose their own
    with `vetd_direction` `propose`; ask the look question, then `choose`. Apply
    the direction (fonts, `theme.css`, pictures) before any frame.
-3. **Build**: shared shell first, then each frame written once, complete, the home
-   screen first. Each frame's `frame` meta line comes first.
+3. **Build**: shared shell and a short file per frame first, then real content in
+   coherent batches. Each frame's `frame` meta line comes first.
 4. **Verify**: one `vetd_screenshot` batch, Read the overview once, fix with
    `edit`, recheck only the frames you changed.
 5. **Finish**: when you touched a `.vetd` design, the last action is one
@@ -412,20 +412,21 @@ direction or a proposal's `devices` (with the reason) turns one on.
 `issues`. Read `theme.css` and reuse what is there. You do not need to call it
 again afterwards — `vetd_screenshot` returns `issues` per frame.
 
-Then, for a multi-screen product:
+Then, for a multi-screen product, write in two passes:
 
-1. **Shared parts, only what several screens really use** (`_layout.tsx`, nav,
-   a repeated card or row). The canvas already shows a waiting board for every
-   screen you listed in `vetd_create`, so do not write placeholder frames.
-2. **Each frame once, complete**, in the order you listed them, the home screen
-   first. One frame per step: a file reaches the canvas when its step ends, so
-   the user watches the design grow and can stop you after the first screen.
-   That first screen sets the grid, spacing, type steps and card treatment; the
-   others follow it.
-3. **Check them together.** When the set is written, call `vetd_screenshot` once
-   with `frames: [...]`. Read the returned contact sheet once and compare the
-   screens together. Use the single `frame` form only for a targeted recheck
-   after a fix.
+1. **Skeleton pass.** Write the shared parts (`_layout.tsx`, `components/`),
+   then EVERY frame as a short file: the `frame` meta line plus the page's
+   structural blocks — header, the grid, section placeholders. A few dozen lines
+   each. The whole set lands on the canvas within seconds, so the user sees the
+   screen inventory and the layout immediately, and a wrong size or a wrong
+   route shows up before you have written any detail.
+2. **Detail pass in coherent batches.** Fill in real content for a small group
+   of related frames (or the whole set when it is simple), then call
+   `vetd_screenshot` once with `frames: [...]`. Read the returned contact sheet
+   once and compare the screens together. Use the single `frame` form only for
+   a targeted recheck after a fix.
+
+Single screens, posters and slides skip the skeleton pass.
 
 **Going back**: every design keeps its own version history — one version per turn
 that changed it, saved automatically. So "undo that" or "restore the previous
