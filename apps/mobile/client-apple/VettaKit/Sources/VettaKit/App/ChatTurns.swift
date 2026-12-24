@@ -351,6 +351,12 @@ public enum ChatScroll {
 		max(minY, maxY - max(0, viewport) / 2)
 	}
 
+	/// How far the chat's end moved when its content, which now ends at `end`, grew by `growth`.
+	/// A chat shorter than the screen rests at `floor`: growing there moves nothing.
+	public static func endShift(end: Double, growth: Double, floor: Double) -> Double {
+		max(floor, end) - max(floor, end - growth)
+	}
+
 	/// One frame of the chat gliding to its end: a critically damped spring, so it neither
 	/// overshoots nor restarts when the end moves on under it. `velocity` is in points per second.
 	public static func glide(distance: Double, velocity: Double, elapsed: Double) -> (distance: Double, velocity: Double) {

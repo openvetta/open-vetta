@@ -90,6 +90,14 @@ import Testing
 		#expect(ChatScroll.fillers(height: 150, rowHeight: 60) == [75, 75])
 	}
 
+	@Test func growthMovesTheEndOnlyPastOneScreen() {
+		#expect(ChatScroll.endShift(end: -300, growth: 36, floor: -100) == 0, "a short chat stays still as lines arrive")
+		#expect(ChatScroll.endShift(end: -80, growth: 36, floor: -100) == 20, "only the part past the screen counts")
+		#expect(ChatScroll.endShift(end: 500, growth: 36, floor: -100) == 36)
+		#expect(ChatScroll.endShift(end: 500, growth: -8, floor: -100) == -8)
+		#expect(ChatScroll.endShift(end: -110, growth: -30, floor: -100) == -20)
+	}
+
 	@Test func glideSettlesWithoutOvershootingAtAnyFrameRate() {
 		for rate in [60.0, 120.0] {
 			var step = (distance: 500.0, velocity: 0.0)

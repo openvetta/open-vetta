@@ -80,9 +80,12 @@ final class ChatFollower: NSObject {
 
 	/// The recent rows, or the room kept below them, moved or changed height.
 	func recentChanged(_ frame: CGRect, bottomPadding: CGFloat) {
-		let growth = Double(frame.height - recentRoom)
+		var growth = Double(frame.height - recentRoom)
 		recentRoom = frame.height
 		recentEnd = frame.maxY + bottomPadding
+		// While the chat still fits the screen its end stays put. Counted as distance, each new line
+		// would push the whole chat down and let it glide back.
+		if let scrollView { growth = ChatScroll.endShift(end: Double(offset(ofEnd: frame.maxY + bottomPadding, in: scrollView)), growth: growth, floor: Double(-scrollView.adjustedContentInset.top)) }
 		// The end may come up to a chat resting on it, but never past it.
 		distance = growth < 0 ? min(distance, max(0, distance + growth)) : distance + growth
 		contentChanged()
@@ -172,8 +175,12 @@ final class ChatFollower: NSObject {
 	}
 
 	private func end(of view: UIScrollView) -> CGFloat {
-		let inset = view.adjustedContentInset
-		return max(-inset.top, (recentEnd ?? view.contentSize.height) + inset.bottom - view.bounds.height)
+		max(-view.adjustedContentInset.top, offset(ofEnd: recentEnd ?? view.contentSize.height, in: view))
+	}
+
+	/// The scroll offset that puts `y` at the bottom of the viewport.
+	private func offset(ofEnd y: CGFloat, in view: UIScrollView) -> CGFloat {
+		y + view.adjustedContentInset.bottom - view.bounds.height
 	}
 
 	private static func viewport(of view: UIScrollView) -> CGFloat {
