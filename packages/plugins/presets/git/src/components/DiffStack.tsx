@@ -12,6 +12,9 @@ export interface DiffStackItem {
 	key: string;
 }
 
+/** Pin target for "stay at the very top", above the first file and any header. */
+const TOP = Symbol("top");
+
 /** Everything the user can do to scroll by themselves, which ends a pending jump. */
 const USER_SCROLL_EVENTS = ["wheel", "touchstart", "pointerdown", "keydown"] as const;
 
@@ -53,16 +56,23 @@ export function DiffStack<T extends DiffStackItem>({
 	/**
 	 * The file a jump is heading for. Diffs above it are still loading when the
 	 * jump starts and push it down as they arrive, so the jump is redone on every
-	 * size change until the user scrolls.
+	 * size change until the user scrolls. It starts at the top for the same
+	 * reason: a later file that loads first must not hold its place on screen
+	 * while the ones above it grow.
 	 */
-	const pinned = useRef<string | null>(null);
+	const pinned = useRef<string | typeof TOP | null>(TOP);
 	/** The file last named by either side, to tell our own report from a new pick. */
 	const current = useRef<string | null>(null);
 
 	const align = useCallback(() => {
 		const root = scrollRoot();
-		const target = pinned.current ? sections.current.get(pinned.current) : undefined;
-		if (!root || !target) return;
+		if (!root || !pinned.current) return;
+		if (pinned.current === TOP) {
+			if (root.scrollTop > 0) root.scrollTop = 0;
+			return;
+		}
+		const target = sections.current.get(pinned.current);
+		if (!target) return;
 		const delta = target.getBoundingClientRect().top - root.getBoundingClientRect().top;
 		if (Math.abs(delta) >= 1) root.scrollTop += delta;
 	}, [scrollRoot]);
@@ -70,14 +80,16 @@ export function DiffStack<T extends DiffStackItem>({
 	const mounted = useRef(false);
 	const lastToken = useRef(focusToken);
 	useLayoutEffect(() => {
-		const firstRun = !mounted.current;
 		const asked = lastToken.current !== focusToken;
-		mounted.current = true;
 		lastToken.current = focusToken;
-		if (!activeKey || (!asked && current.current === activeKey)) return;
+		if (!activeKey) return;
+		// 文件清单可能晚于挂载才到（提交详情）：第一次有当前文件才算开始。
+		const firstRun = !mounted.current;
+		mounted.current = true;
+		if (!asked && current.current === activeKey) return;
 		current.current = activeKey;
 		// 默认选中的第一个文件本来就在最上面；跳过去反而会把它上方的提交说明滚走。
-		if (firstRun && itemsRef.current[0]?.key === activeKey) return;
+		if (firstRun && !asked && itemsRef.current[0]?.key === activeKey) return;
 		pinned.current = activeKey;
 		align();
 	}, [activeKey, focusToken, align]);
@@ -111,6 +123,8 @@ export function DiffStack<T extends DiffStackItem>({
 			onActiveChangeRef.current(key);
 		};
 		const onScroll = (): void => {
+			// 不是用户滚的：渲染库或浏览器在内容变高时挪了位置，挪回来。
+			align();
 			if (!frame) frame = requestAnimationFrame(report);
 		};
 		const observer = new ResizeObserver(align);
