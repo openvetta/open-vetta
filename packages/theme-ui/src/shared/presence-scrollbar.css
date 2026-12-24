@@ -1,0 +1,56 @@
+/* 随指针变化的滚动条：平时是贴边的淡细线，指到轨道上变粗变实，指针离开应用时隐藏。
+   滚动容器加 `presence-scrollbar`，状态由 `attachScrollbarPresence` 写进 `data-scrollbar`
+   （`active` 为指针在整条轨道上，`hidden` 为指针离开应用）；一般直接用 `ScrollArea`，它两样都带。
+
+   滚动条伪元素自己不支持过渡，所以过渡挂在滚动容器的注册属性上，伪元素取用。
+   属性不继承：过渡中每帧只重算滚动容器，不牵连里面的内容；伪元素用 `inherit` 显式取值。 */
+@property --presence-scrollbar-thumb-size {
+	syntax: "<length>";
+	inherits: false;
+	initial-value: 4px;
+}
+@property --presence-scrollbar-thumb-opacity {
+	syntax: "<percentage>";
+	inherits: false;
+	initial-value: 18%;
+}
+.presence-scrollbar {
+	/* 与 scrollbar-presence.ts 的 SCROLLBAR_TRACK_WIDTH 一致。 */
+	--presence-scrollbar-width: 10px;
+	/* 轨道两端让开的距离，由滚动容器的内联样式覆盖；在这里归零，嵌套的滚动区不会继承外层的值。 */
+	--presence-scrollbar-inset-top: 0px;
+	--presence-scrollbar-inset-bottom: 0px;
+	transition:
+		--presence-scrollbar-thumb-size 160ms ease-out,
+		--presence-scrollbar-thumb-opacity 200ms ease-out;
+}
+.presence-scrollbar[data-scrollbar="active"] {
+	--presence-scrollbar-thumb-size: 8px;
+	--presence-scrollbar-thumb-opacity: 50%;
+}
+.presence-scrollbar[data-scrollbar="hidden"] {
+	--presence-scrollbar-thumb-opacity: 0%;
+}
+.presence-scrollbar::-webkit-scrollbar {
+	width: var(--presence-scrollbar-width);
+}
+.presence-scrollbar::-webkit-scrollbar-track {
+	margin-top: var(--presence-scrollbar-inset-top);
+	margin-bottom: var(--presence-scrollbar-inset-bottom);
+}
+.presence-scrollbar::-webkit-scrollbar-thumb,
+.presence-scrollbar::-webkit-scrollbar-thumb:hover {
+	--presence-scrollbar-thumb-size: inherit;
+	--presence-scrollbar-thumb-opacity: inherit;
+	/* 右侧只留 1px，粗细变化时右缘不动、向左长。 */
+	border: 1px solid transparent;
+	border-left-width: calc(var(--presence-scrollbar-width) - 1px - var(--presence-scrollbar-thumb-size));
+	border-radius: 5px;
+	background: color-mix(in srgb, var(--muted-foreground) var(--presence-scrollbar-thumb-opacity), transparent);
+	background-clip: padding-box;
+}
+@media (prefers-reduced-motion: reduce) {
+	.presence-scrollbar {
+		transition: none;
+	}
+}

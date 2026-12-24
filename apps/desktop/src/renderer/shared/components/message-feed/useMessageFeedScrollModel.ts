@@ -1,8 +1,8 @@
+import { attachScrollbarPresence } from "@vetta-org/theme-ui/shared/scrollbar-presence";
 import { getStreamingMotion } from "@vetta-org/theme-ui/shared/streaming-motion";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { FollowOutput, IndexLocationWithAlign, StateSnapshot, VirtuosoHandle } from "react-virtuoso";
 import { isWindowResizing, onWindowResizeEnd } from "../../lib/window-resize";
-import { attachScrollbarPresence } from "./scrollbar-presence";
 import { createTailClimb, type TailClimb } from "./tail-climb";
 import { createTailStage, MESSAGE_FEED_LIST_SELECTOR, measureExtent, type TailStage } from "./tail-stage";
 

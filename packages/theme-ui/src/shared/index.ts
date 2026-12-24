@@ -36,6 +36,8 @@ export type { MultiplierTagProps } from "./MultiplierTag";
 export { fmtMultiplier, MultiplierTag } from "./MultiplierTag";
 export { readTableCells, toCsv, toMarkdown } from "./markdown-table-clipboard";
 export { getProviderIcon, PROVIDER_ICONS, ProviderIcon } from "./provider-icon";
+export type { ScrollAreaProps } from "./ScrollArea";
+export { ScrollArea } from "./ScrollArea";
 export type { ScrollFadeProps } from "./ScrollFade";
 export { ScrollFade } from "./ScrollFade";
 export type { SegmentedControlItem, SegmentedControlProps } from "./SegmentedControl";
@@ -46,6 +48,7 @@ export type { StageDialogContentProps, StageToolbarAction } from "./StageDialogC
 export { StageDialogContent } from "./StageDialogContent";
 export type { SyntaxHighlightedCodeProps } from "./SyntaxHighlightedCode";
 export { SyntaxHighlightedCode } from "./SyntaxHighlightedCode";
+export { attachScrollbarPresence, SCROLLBAR_TRACK_WIDTH } from "./scrollbar-presence";
 export type { StreamingMotion } from "./streaming-motion";
 export { getStreamingMotion, setStreamingMotionOverride, useStreamingMotion } from "./streaming-motion";
 export type { TabBarDragEvent, TabBarItem, TabBarProps } from "./TabBar";

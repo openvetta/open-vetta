@@ -21,6 +21,8 @@ export interface ScrollFadeProps extends Omit<HTMLAttributes<HTMLDivElement>, "c
 	edges?: "bottom" | "both";
 	/** Scroll direction. `"x"` fades the right edge, and the left one with `edges="both"`. Default `"y"`. */
 	axis?: "x" | "y";
+	/** Width (px) of a strip along the right edge that never fades, e.g. the scrollbar. Vertical only. */
+	opaqueRight?: number;
 }
 
 /**
@@ -33,6 +35,7 @@ export function ScrollFade({
 	fadeSize = DEFAULT_FADE_SIZE,
 	edges = "bottom",
 	axis = "y",
+	opaqueRight = 0,
 	onScrollRef,
 	style,
 	...rest
@@ -105,12 +108,18 @@ export function ScrollFade({
 	}, [el, axis]);
 
 	const fadeTop = edges === "both" && canScrollBack;
-	const maskImage =
+	const fade =
 		canScrollMore || fadeTop
 			? `linear-gradient(to ${axis === "x" ? "right" : "bottom"}, ${fadeTop ? `transparent 0%, black ${fadeSize}px` : "black 0%"}, ${
 					canScrollMore ? `black calc(100% - ${fadeSize}px), transparent 100%` : "black 100%"
 				})`
 			: undefined;
+
+	// 遮罩会连滚动条一起淡出；多叠一层只盖右缘的实底（mask 层默认相加）把它补回来。
+	const maskImage =
+		fade && axis === "y" && opaqueRight > 0
+			? `${fade}, linear-gradient(to left, black ${opaqueRight}px, transparent ${opaqueRight}px)`
+			: fade;
 
 	const mergedStyle: CSSProperties = {
 		...style,
