@@ -112,6 +112,15 @@ export function ChevronIcon({ className }: IconProps): JSX.Element {
 	);
 }
 
+/** Stage: a plus, "take this into the commit". */
+export function StageIcon({ className }: IconProps): JSX.Element {
+	return (
+		<svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+			<path d="M12 5v14M5 12h14" />
+		</svg>
+	);
+}
+
 /** Unstage: a minus, the exact inverse of {@link StageIcon}. */
 export function UnstageIcon({ className }: IconProps): JSX.Element {
 	return (
@@ -187,9 +196,4 @@ export function SplitViewIcon({ className }: IconProps): JSX.Element {
 /** Single-column (unified) diff layout. */
 export function UnifiedViewIcon({ className }: IconProps): JSX.Element {
 	return <span aria-hidden className={`icon-[solar--hamburger-menu-linear] shrink-0 ${className ?? ""}`} />;
-}
-
-/** Stage every change. */
-export function StageAllIcon({ className }: IconProps): JSX.Element {
-	return <span aria-hidden className={`icon-[solar--check-read-linear] shrink-0 ${className ?? ""}`} />;
 }

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { GitChanges } from "../src/components/GitChanges";
 import { setGitCommand } from "../src/git/runtime";
@@ -100,16 +100,46 @@ describe("changes panel", () => {
 		expect(row(SHALLOW).textContent).toBe("index.tsapps/desktop/src/mainstatus.deleted");
 	});
 
-	it("drops the section header when nothing is staged, and offers to stage everything instead", async () => {
-		const { container, run } = setup();
-		expect(container.textContent).not.toContain("section.unstaged");
+	it("stages or discards everything from the section title", async () => {
+		const { run } = setup();
 		fireEvent.click(screen.getByRole("button", { name: "action.stageAll" }));
 		await waitFor(() => expect(run.mock.calls.some(([, args]) => args?.[0] === "add")).toBe(true));
 
-		cleanup();
-		const mixed = setup(MIXED);
-		expect(mixed.container.textContent).toContain("section.staged");
-		expect(mixed.container.textContent).toContain("section.unstaged");
+		await waitFor(() => expect((screen.getByRole("button", { name: "action.discardAll" }) as HTMLButtonElement).disabled).toBe(false));
+		run.mockClear();
+		fireEvent.click(screen.getByRole("button", { name: "action.discardAll" }));
+		// 丢弃不可恢复：先确认，确认前什么都不做。
+		const confirm = await screen.findByRole("button", { name: "discard.confirm" });
+		expect(run).not.toHaveBeenCalled();
+		fireEvent.click(confirm);
+		await waitFor(() => expect(run.mock.calls.some(([, args]) => args?.includes(NESTED) && args.includes(SHALLOW))).toBe(true));
+	});
+
+	it("stages a single file, or a whole directory in the tree", async () => {
+		const { row, run } = setup();
+		const press = (path: string, name: string) =>
+			fireEvent.click(within(row(path).parentElement as HTMLElement).getByRole("button", { name }));
+		const staged = () => run.mock.calls.filter(([, args]) => args?.includes("add")).map(([, args]) => args?.slice(args.indexOf("--") + 1));
+
+		press(SHALLOW, "menu.stage");
+		await waitFor(() => expect(staged()).toEqual([[SHALLOW]]));
+
+		fireEvent.click(screen.getByRole("button", { name: "view.switchToTree" }));
+		const dir = "packages/plugins/presets/git/src/components/";
+		await waitFor(() =>
+			expect((within(row(dir).parentElement as HTMLElement).getByRole("button", { name: "menu.stage" }) as HTMLButtonElement).disabled).toBe(false),
+		);
+		press(dir, "menu.stage");
+		await waitFor(() => expect(staged()).toEqual([[SHALLOW], [NESTED]]));
+	});
+
+	it("takes a staged file back out, and offers no discard there", async () => {
+		const { row, run } = setup(MIXED);
+		const path = "packages/plugins/presets/git/src/staged-a.ts";
+		const actions = within(row(path).parentElement as HTMLElement);
+		expect(actions.queryByRole("button", { name: "menu.discard" })).toBeNull();
+		fireEvent.click(actions.getByRole("button", { name: "menu.unstage" }));
+		await waitFor(() => expect(run.mock.calls.some(([, args]) => args?.at(-1) === path && /reset|restore/.test(args.join(" ")))).toBe(true));
 	});
 
 	it("names an untracked nested repository by its directory", async () => {

@@ -35,6 +35,7 @@
 	"section.unstaged": "更改",
 	"status.conflict": "冲突",
 	"action.stageAll": "暂存全部更改",
+	"action.discardAll": "丢弃全部更改",
 	"action.unstageAll": "取消暂存全部",
 	"menu.stage": "暂存",
 	"menu.unstage": "取消暂存",

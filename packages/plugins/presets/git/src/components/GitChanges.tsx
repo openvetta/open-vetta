@@ -1,6 +1,7 @@
 import { preloadHighlighter } from "@pierre/diffs";
 import { useTranslation } from "@vetta-org/plugin-sdk";
 import { Button } from "@vetta-org/ui";
+import type { ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { listRows, sortForList } from "../git/fileTree";
 import { workingFileVersions } from "../git/fileVersions";
@@ -18,7 +19,7 @@ import { ConfirmDialog } from "./ConfirmDialog";
 import { DiffSection } from "./DiffSection";
 import { DiffStack } from "./DiffStack";
 import { DiffStat } from "./DiffStat";
-import { StageAllIcon, UnstageIcon } from "./icons";
+import { CheckIcon, StageIcon, UndoIcon, UnstageIcon } from "./icons";
 import { LineCounts } from "./LineCounts";
 import { ListModeButton } from "./ListModeButton";
 import { SplitHandle } from "./SplitHandle";
@@ -165,10 +166,7 @@ export function GitChanges({ root, groups, onOpenGraph }: { root: string; groups
 	const dragScaleRef = useRef<{ available: number; total: number } | null>(null);
 
 	const filled = SECTION_ORDER.filter((section) => groups[section].length > 0);
-	// 只有「更改」一段时不需要标题；「全部暂存」改放到上方的汇总条里。
-	const headless = filled.length === 1 && filled[0] === "unstaged";
-	const isCollapsed = (section: ChangeSection): boolean => !headless && collapsed[section];
-	const visibleSections = filled.filter((section) => !isCollapsed(section));
+	const visibleSections = filled.filter((section) => !collapsed[section]);
 	const visibleKey = visibleSections.join(",");
 	const defaultWeights = useMemo(() => {
 		const rows = SECTION_ORDER.map((section) => [section, listRows(groups[section], listMode, NO_COLLAPSED).length] as const);
@@ -246,22 +244,42 @@ export function GitChanges({ root, groups, onOpenGraph }: { root: string; groups
 		[actions.handlers],
 	);
 
-	const renderSectionActions = (section: ChangeSection): JSX.Element | null => {
-		if (section === "staged") {
-			return (
-				<Button type="button" variant="ghost" size="icon-xs" title={t("action.unstageAll")} disabled={actions.busy} onClick={actions.unstageAllFiles}>
-					<UnstageIcon className="h-3.5 w-3.5" />
-				</Button>
-			);
-		}
-		if (section === "unstaged") {
-			return (
-				<Button type="button" variant="ghost" size="icon-xs" title={t("action.stageAll")} disabled={actions.busy} onClick={actions.stageAllFiles}>
-					<StageAllIcon className="size-3.5" />
-				</Button>
-			);
-		}
-		return null;
+	const actionButton = (label: string, icon: JSX.Element, onClick: () => void): JSX.Element => (
+		<Button
+			key={label}
+			type="button"
+			variant="ghost"
+			size="icon-xs"
+			title={label}
+			aria-label={label}
+			disabled={actions.busy}
+			onClick={onClick}
+			className="text-muted-foreground hover:text-foreground"
+		>
+			{icon}
+		</Button>
+	);
+
+	/** Buttons on a section title, for everything in the section. */
+	const renderSectionActions = (section: ChangeSection): ReactNode => {
+		if (section === "staged") return actionButton(t("action.unstageAll"), <UnstageIcon className="size-4" />, actions.unstageAllFiles);
+		if (section === "conflict") return null;
+		return [
+			actionButton(t("action.discardAll"), <UndoIcon className="size-4" />, actions.discardAllFiles),
+			actionButton(t("action.stageAll"), <StageIcon className="size-4" />, actions.stageAllFiles),
+		];
+	};
+
+	/** The same on one file or directory row. */
+	const renderRowActions = (section: ChangeSection, paths: string[]): ReactNode => {
+		const target = { section, paths };
+		const { onStage, onUnstage, onDiscard, onResolve } = actions.handlers;
+		if (section === "staged") return actionButton(t("menu.unstage"), <UnstageIcon className="size-3.5" />, () => onUnstage(target));
+		if (section === "conflict") return actionButton(t("menu.markResolved"), <CheckIcon className="size-3.5" />, () => onResolve(target, "staged"));
+		return [
+			actionButton(t("menu.discard"), <UndoIcon className="size-3.5" />, () => onDiscard(target)),
+			actionButton(t("menu.stage"), <StageIcon className="size-3.5" />, () => onStage(target)),
+		];
 	};
 
 	const discardCount = actions.pendingDiscard ? actions.pendingDiscard.tracked.length + actions.pendingDiscard.untracked.length : 0;
@@ -283,24 +301,7 @@ export function GitChanges({ root, groups, onOpenGraph }: { root: string; groups
 						<SummaryBar
 							label={t("list.files", { count: total })}
 							counts={<DiffStat root={root} />}
-							action={
-								<>
-									<ListModeButton mode={listMode} onToggle={toggleListMode} />
-									{headless && (
-										<Button
-											type="button"
-											variant="ghost"
-											size="icon-xs"
-											title={t("action.stageAll")}
-											aria-label={t("action.stageAll")}
-											disabled={actions.busy}
-											onClick={actions.stageAllFiles}
-										>
-											<StageAllIcon className="size-3.5" />
-										</Button>
-									)}
-								</>
-							}
+							action={<ListModeButton mode={listMode} onToggle={toggleListMode} />}
 						/>
 						{/* 分区自己吃满剩余高度并各自内部滚动，外层不再整体滚动。 */}
 						<div ref={sectionsBodyRef} className="flex min-h-0 flex-1 flex-col overflow-hidden">
@@ -314,12 +315,12 @@ export function GitChanges({ root, groups, onOpenGraph }: { root: string; groups
 										title={sectionTitles[section]}
 										entries={groups[section]}
 										mode={listMode}
-										headless={headless}
-										collapsed={isCollapsed(section)}
+										collapsed={collapsed[section]}
 										onToggleCollapsed={() => setCollapsed((prev) => ({ ...prev, [section]: !prev[section] }))}
 										selectedPaths={selection.section === section ? selection.paths : []}
 										activePath={wide && active?.section === section ? active.entry.path : null}
 										renderMeta={(entry) => renderMeta(section, entry)}
+										renderActions={(paths) => renderRowActions(section, paths)}
 										onSelectionChange={(paths, added) => handleSelection(section, paths, added)}
 										renderMenu={(paths, close, point) => renderSectionMenu(section, paths, close, point)}
 										actions={renderSectionActions(section)}

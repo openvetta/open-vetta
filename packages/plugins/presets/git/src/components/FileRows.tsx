@@ -25,6 +25,7 @@ export function FileRows<T extends { path: string }>({
 	activePath,
 	onToggleDir,
 	onDirContextMenu,
+	renderDirAction,
 	renderFile,
 }: {
 	rows: readonly ListRow<T>[];
@@ -32,6 +33,8 @@ export function FileRows<T extends { path: string }>({
 	activePath: string | null;
 	onToggleDir: (path: string) => void;
 	onDirContextMenu?: (files: readonly T[], event: MouseEvent) => void;
+	/** Buttons on a directory row, for every file in it. */
+	renderDirAction?: (files: readonly T[]) => ReactNode;
 	/** `depth` is undefined in a flat list, where a row spells out its directory instead. */
 	renderFile: (file: T, depth: number | undefined) => ReactNode;
 }): JSX.Element {
@@ -49,6 +52,7 @@ export function FileRows<T extends { path: string }>({
 						collapsed={row.collapsed}
 						// 当前文件收在里面看不见时，由目录行替它标出位置。
 						active={row.collapsed && row.files.some((file) => file.path === activePath)}
+						action={renderDirAction?.(row.files)}
 						onClick={() => onToggleDir(row.path)}
 						onContextMenu={onDirContextMenu && ((event) => onDirContextMenu(row.files, event))}
 					/>

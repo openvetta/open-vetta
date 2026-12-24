@@ -45,7 +45,7 @@ function Row({
 	return (
 		<div
 			ref={rowRef}
-			className={`group/row relative mx-1.5 mb-px flex h-[26px] shrink-0 items-center rounded-md transition-colors ${
+			className={`group/row mx-1.5 mb-px flex h-[26px] shrink-0 items-center rounded-md transition-colors ${
 				filled ? "bg-accent" : "hover:bg-accent/50"
 			}`}
 		>
@@ -64,16 +64,16 @@ function Row({
 				{meta && (
 					<span
 						className={`ml-auto flex shrink-0 items-center gap-1.5 text-[11px] text-muted-foreground ${
-							action ? "group-focus-within/row:invisible group-hover/row:invisible" : ""
+							action ? "group-focus-within/row:hidden! group-hover/row:hidden!" : ""
 						}`}
 					>
 						{meta}
 					</span>
 				)}
 			</button>
-			{action && (
-				<span className="absolute right-0.5 flex opacity-0 transition-opacity focus-within:opacity-100 group-hover/row:opacity-100">{action}</span>
-			)}
+			{/* 占位而不是浮在上面：名字很长时会让出宽度，不会和按钮叠在一起。
+			    宿主的工具类优先级高于插件：先写 hidden 再在悬停时改回来会被宿主压住，只能写成「没悬停才隐藏」。 */}
+			{action && <span className="flex shrink-0 pr-0.5 not-group-hover/row:not-group-focus-within/row:hidden!">{action}</span>}
 		</div>
 	);
 }

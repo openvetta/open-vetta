@@ -21,6 +21,7 @@ export function ChangeFileList({
 	onSelectionChange,
 	renderMenu,
 	renderMeta,
+	renderActions,
 }: {
 	entries: readonly ChangeEntry[];
 	mode: ListMode;
@@ -33,6 +34,8 @@ export function ChangeFileList({
 	renderMenu?: (paths: string[], close: () => void, point?: MenuPoint) => ReactNode;
 	/** What each row says at its end: line counts, or a tag. */
 	renderMeta?: (entry: ChangeEntry) => ReactNode;
+	/** Buttons on a file or directory row while it is hovered or focused. */
+	renderActions?: (paths: string[]) => ReactNode;
 }): JSX.Element {
 	const { rows, toggleDir } = useFileRows(entries, mode);
 	// Anchor for shift-range selection: the row of the last unmodified click.
@@ -86,6 +89,7 @@ export function ChangeFileList({
 						event,
 					)
 				}
+				renderDirAction={renderActions && ((files) => renderActions(files.map((file) => file.path)))}
 				renderFile={(entry, depth) => (
 					<FileRow
 						key={entry.path}
@@ -96,6 +100,7 @@ export function ChangeFileList({
 						// 只选中一个时它就是右侧那个文件，标记一次就够；多选才需要看出选了哪些。
 						selected={selectedPaths.length > 1 && selectedPaths.includes(entry.path)}
 						meta={renderMeta?.(entry)}
+						action={renderActions?.([entry.path])}
 						onClick={(event) => handleClick(entry.path, event)}
 						onContextMenu={(event) => openMenu(menuPaths(entry.path), event)}
 					/>

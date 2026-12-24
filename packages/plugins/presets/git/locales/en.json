@@ -35,6 +35,7 @@
 	"section.unstaged": "Changes",
 	"status.conflict": "conflicting",
 	"action.stageAll": "Stage all changes",
+	"action.discardAll": "Discard All Changes",
 	"action.unstageAll": "Unstage all",
 	"menu.stage": "Stage",
 	"menu.unstage": "Unstage",

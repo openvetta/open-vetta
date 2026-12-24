@@ -22,7 +22,6 @@ export function ChangeSectionList({
 	title,
 	entries,
 	mode,
-	headless = false,
 	collapsed,
 	onToggleCollapsed,
 	selectedPaths,
@@ -30,6 +29,7 @@ export function ChangeSectionList({
 	onSelectionChange,
 	renderMenu,
 	renderMeta,
+	renderActions,
 	actions,
 	tone,
 	weight,
@@ -40,8 +40,6 @@ export function ChangeSectionList({
 	title: string;
 	entries: readonly ChangeEntry[];
 	mode: ListMode;
-	/** Drop the header (and with it collapsing): the only section needs no label. */
-	headless?: boolean;
 	collapsed: boolean;
 	onToggleCollapsed: () => void;
 	selectedPaths: readonly string[];
@@ -50,7 +48,9 @@ export function ChangeSectionList({
 	/** Context-menu body for the right-clicked paths in this section. */
 	renderMenu?: (paths: string[], close: () => void, point?: MenuPoint) => ReactNode;
 	renderMeta: (entry: ChangeEntry) => ReactNode;
-	/** Section-level buttons, revealed on hover of the header. */
+	/** Buttons on a file or directory row, for the paths it stands for. */
+	renderActions: (paths: string[]) => ReactNode;
+	/** Buttons on everything in the section, always in view. */
 	actions?: ReactNode;
 	tone?: "danger";
 	/** Share of the height left for all expanded sections. */
@@ -71,20 +71,21 @@ export function ChangeSectionList({
 			className={`relative flex flex-col ${collapsed ? "shrink-0" : "min-h-0"}`}
 			style={collapsed ? undefined : { flex: `${weight} 1 0`, minHeight: MIN_BODY }}
 		>
-			{!headless && (
-				<div className="group flex h-7 items-center gap-1 pl-2 pr-1.5">
-					<button
-						type="button"
-						onClick={onToggleCollapsed}
-						className="flex min-w-0 flex-1 items-center gap-1 text-left text-[11px] font-semibold text-muted-foreground transition-colors hover:text-foreground"
-					>
-						<ChevronIcon className={`h-3 w-3 shrink-0 text-muted-foreground/60 transition-transform ${collapsed ? "-rotate-90" : ""}`} />
-						<span className={`truncate ${tone === "danger" ? "text-orange-500" : ""}`}>{title}</span>
-						<span className="shrink-0 text-[11px] font-normal tabular-nums text-muted-foreground/70">{entries.length}</span>
-					</button>
-					{actions && <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">{actions}</div>}
-				</div>
-			)}
+			<div className="flex h-7 shrink-0 items-center gap-1 pl-3 pr-3">
+				<button
+					type="button"
+					onClick={onToggleCollapsed}
+					aria-expanded={!collapsed}
+					className="flex min-w-0 flex-1 items-center gap-1.5 text-left text-[12px] font-semibold text-muted-foreground transition-colors hover:text-foreground"
+				>
+					<ChevronIcon className={`h-3 w-3 shrink-0 transition-transform ${collapsed ? "-rotate-90" : ""}`} />
+					<span className={`truncate ${tone === "danger" ? "text-orange-500" : ""}`}>{title}</span>
+				</button>
+				{actions && <span className="flex shrink-0 items-center">{actions}</span>}
+				<span className="min-w-[18px] shrink-0 rounded-full bg-accent px-1.5 text-center text-[11px] leading-[18px] tabular-nums text-muted-foreground">
+					{entries.length}
+				</span>
+			</div>
 			{!collapsed && (
 				<div className="flex min-h-0 flex-1 flex-col overflow-hidden">
 					<ChangeFileList
@@ -95,6 +96,7 @@ export function ChangeSectionList({
 						onSelectionChange={onSelectionChange}
 						renderMenu={renderMenu}
 						renderMeta={renderMeta}
+						renderActions={renderActions}
 					/>
 				</div>
 			)}
