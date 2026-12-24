@@ -298,6 +298,7 @@ export function GitChanges({ root, groups, onOpenGraph }: { root: string; groups
 						}
 						style={wide ? { width: listWidth } : undefined}
 					>
+						<CommitBox root={root} groups={groups} />
 						<SummaryBar
 							label={t("list.files", { count: total })}
 							counts={<DiffStat root={root} />}
@@ -333,7 +334,6 @@ export function GitChanges({ root, groups, onOpenGraph }: { root: string; groups
 								);
 							})}
 						</div>
-						<CommitBox root={root} groups={groups} />
 						{wide && <SplitHandle onDrag={onSplitDrag} />}
 					</div>
 					{wide && (

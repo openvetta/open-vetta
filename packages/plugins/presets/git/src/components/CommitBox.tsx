@@ -22,7 +22,7 @@ const DRAFT_SAVE_DEBOUNCE_MS = 500;
 type Pending = "commit" | "commitPush" | "amend" | null;
 
 /**
- * Message box + commit controls, pinned below the change sections.
+ * Message box + commit controls, pinned above the change sections.
  *
  * It deliberately sits in the same column as the file list: committing is an
  * action on that list, and in the narrow panel (the common case) the two are the
@@ -182,41 +182,40 @@ export function CommitBox({ root, groups }: { root: string; groups: StatusGroups
 				ref={textareaRef}
 				value={message}
 				readOnly={generating}
-				busy={generating}
 				onChange={(event) => setMessage(event.target.value)}
 				onKeyDown={onKeyDown}
 				aria-label={t("commit.title")}
 				placeholder={t("commit.placeholder")}
 				// pre-commit 钩子可能跑很久，必须给出「还在跑」的明确信号。
 				notice={pending !== null ? t("commit.hookHint") : undefined}
-				actions={
-					<>
-						<Button
-							type="button"
-							variant="ghost"
-							size="sm"
-							disabled={pending !== null || (!generating && !hasAnyChange)}
-							title={generating ? t("ai.stop") : t("ai.generateHint")}
-							onClick={() => (generating ? abortRef.current?.abort() : requestGenerate())}
-							className="git-ai-accent gap-1.5 px-2 text-[12px]"
-						>
-							<SparkleIcon className="size-3.5" />
-							{/* 生成中换成流光文字：它是「正在写」的信号。 */}
-							<span className={generating ? "git-ai-shimmer" : ""}>{generating ? t("ai.stop") : t("ai.generate")}</span>
-						</Button>
-						<CommitActionRow
-							label={label}
-							moreLabel={t("commit.more")}
-							canCommit={canCommit}
-							busy={pending !== null}
-							disabledReason={disabledReason}
-							extras={[
-								{ id: "commit-push", label: t("commit.andPush"), onSelect: commitAndPush, disabled: !canCommit },
-								{ id: "amend", label: t("commit.amend"), onSelect: amend, disabled: pending !== null || hasConflicts },
-							]}
-							onCommit={commit}
-						/>
-					</>
+				tool={
+					<Button
+						type="button"
+						variant="ghost"
+						size="icon-xs"
+						disabled={pending !== null || (!generating && !hasAnyChange)}
+						title={generating ? t("ai.stop") : t("ai.generateHint")}
+						aria-label={generating ? t("ai.stop") : t("ai.generate")}
+						onClick={() => (generating ? abortRef.current?.abort() : requestGenerate())}
+						className={generating ? "git-ai-accent" : undefined}
+					>
+						{/* 生成中变色并呼吸：它是「正在写」的信号，再点一下就停。 */}
+						<SparkleIcon className={`size-4 ${generating ? "animate-pulse" : ""}`} />
+					</Button>
+				}
+				action={
+					<CommitActionRow
+						label={label}
+						moreLabel={t("commit.more")}
+						canCommit={canCommit}
+						busy={pending !== null}
+						disabledReason={disabledReason}
+						extras={[
+							{ id: "commit-push", label: t("commit.andPush"), onSelect: commitAndPush, disabled: !canCommit },
+							{ id: "amend", label: t("commit.amend"), onSelect: amend, disabled: pending !== null || hasConflicts },
+						]}
+						onCommit={commit}
+					/>
 				}
 			/>
 

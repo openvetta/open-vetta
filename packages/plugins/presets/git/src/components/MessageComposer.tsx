@@ -1,42 +1,43 @@
-import { cn } from "@vetta-org/ui";
 import type { ComponentProps, ReactNode } from "react";
 
 /**
- * The writing area at the foot of the file column, shaped like the chat's input
- * bar: a commit message in the changes view, feedback for the agent in the
- * last-turn view. It grows with the text and then scrolls, so the file list
- * above keeps its height.
+ * The look of the main action while there is nothing to do yet: still one solid
+ * block, only quieter. The host's `secondary` matches the panel in some themes,
+ * which left the label floating with no button around it.
+ */
+export const IDLE_ACTION = "bg-foreground/[0.08]! text-muted-foreground! opacity-100!";
+
+/**
+ * The writing area at the head of the file column: a filled field with the main
+ * action as a full-width button under it. A commit message in the changes view,
+ * feedback for the agent in the last-turn view. The field starts at one line,
+ * grows with the text and then scrolls.
  */
 export function MessageComposer({
-	actions,
+	action,
+	tool,
 	notice,
-	busy = false,
 	...textarea
 }: {
-	/** The row under the text: a secondary action on the left, the main one on the right. */
-	actions: ReactNode;
-	/** One line of status above the actions. */
+	/** The full-width button under the field. */
+	action: ReactNode;
+	/** An icon button at the end of the field. */
+	tool?: ReactNode;
+	/** One line of status between the field and the button. */
 	notice?: ReactNode;
-	/** Text is being written for the user. */
-	busy?: boolean;
 } & ComponentProps<"textarea">): JSX.Element {
 	return (
-		<div className="shrink-0 p-2">
-			<div
-				className={cn(
-					"overflow-hidden rounded-xl border border-border bg-[var(--input-bar-bg,var(--card))] shadow-sm transition-[border-color,box-shadow]",
-					"focus-within:border-ring/60 focus-within:shadow-[0_0_0_3px_color-mix(in_srgb,var(--ring)_16%,transparent)]",
-					busy && "border-[color-mix(in_srgb,var(--git-ai)_45%,transparent)]",
-				)}
-			>
+		<div className="flex shrink-0 flex-col gap-2 px-2 pb-1 pt-2">
+			<div className="flex items-end rounded-lg bg-foreground/[0.06] transition-colors focus-within:bg-foreground/[0.09]">
 				<textarea
-					rows={2}
+					rows={1}
 					{...textarea}
-					className="block max-h-52 min-h-[60px] w-full resize-none bg-transparent px-3 pb-1 pt-2.5 text-[12.5px] leading-5 text-foreground outline-none [field-sizing:content] placeholder:text-muted-foreground/70"
+					className="block max-h-40 min-h-8 min-w-0 flex-1 resize-none bg-transparent px-2.5 py-1.5 text-[12.5px] leading-5 text-foreground outline-none [field-sizing:content] placeholder:text-muted-foreground/70"
 				/>
-				{notice && <div className="px-3 pb-1 text-[11px] text-muted-foreground">{notice}</div>}
-				<div className="flex items-center justify-between gap-2 p-1.5">{actions}</div>
+				{tool && <span className="flex shrink-0 p-1">{tool}</span>}
 			</div>
+			{notice && <div className="px-1 text-[11px] text-muted-foreground">{notice}</div>}
+			{action}
 		</div>
 	);
 }

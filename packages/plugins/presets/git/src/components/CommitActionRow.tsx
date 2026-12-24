@@ -1,5 +1,6 @@
 import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@vetta-org/ui";
-import { ChevronIcon } from "./icons";
+import { CheckIcon, ChevronIcon } from "./icons";
+import { IDLE_ACTION } from "./MessageComposer";
 
 export interface CommitActionExtra {
 	id: string;
@@ -36,32 +37,34 @@ export function CommitActionRow({
 	extras: readonly CommitActionExtra[];
 	onCommit: () => void;
 }): JSX.Element {
-	// 能提交时用主题色；写好说明之前退成次级底色。两半始终同一种外观，读成一个按钮。
-	const variant = canCommit ? "primary" : "secondary";
+	// 底色画在外层，两半都透明：能不能提交，看起来都是完整的一颗按钮，中间不会裂开。
+	// 宿主 Button 自带的底色、圆角、边框优先级高于插件，要 ! 才盖得过。
+	const half = `border-0! bg-transparent! text-inherit! opacity-100! ${canCommit ? "hover:bg-background/10!" : "hover:bg-foreground/[0.06]!"}`;
 
 	return (
-		<div className="flex min-w-0 items-stretch">
+		<div className={`flex w-full min-w-0 items-stretch overflow-hidden rounded-lg transition-colors ${canCommit ? "bg-foreground text-background" : IDLE_ACTION}`}>
 			<Button
 				type="button"
-				variant={variant}
-				size="sm"
+				variant="ghost"
 				disabled={!canCommit}
 				title={disabledReason ?? undefined}
 				onClick={onCommit}
-				className="min-w-0 flex-1 rounded-r-none px-3 text-[12px]"
+				className={`min-w-0 flex-1 rounded-r-none! text-[12.5px] ${half}`}
 			>
+				<CheckIcon className="size-3.5" />
 				<span className="truncate">{label}</span>
 			</Button>
 			<DropdownMenu>
 				<DropdownMenuTrigger asChild>
 					<Button
 						type="button"
-						variant={variant}
-						size="icon-sm"
+						variant="ghost"
+						size="icon"
 						disabled={busy}
 						title={moreLabel}
 						aria-label={moreLabel}
-						className="w-6 rounded-l-none border-l-background/25"
+						// 两半之间一条不顶边的细线。
+						className={`relative rounded-l-none! before:absolute before:inset-y-2 before:left-0 before:w-px before:bg-current before:opacity-25 ${half}`}
 					>
 						<ChevronIcon className="size-3.5" />
 					</Button>

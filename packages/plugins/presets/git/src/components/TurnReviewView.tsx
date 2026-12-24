@@ -18,7 +18,7 @@ import { FileRows, useFileRows } from "./FileRows";
 import { RedoIcon, UndoIcon } from "./icons";
 import { LineCounts } from "./LineCounts";
 import { ListModeButton } from "./ListModeButton";
-import { MessageComposer } from "./MessageComposer";
+import { IDLE_ACTION, MessageComposer } from "./MessageComposer";
 import type { CommentRange } from "./ReviewAnnotations";
 import { ReviewCommentComposer, ReviewCommentNote } from "./ReviewAnnotations";
 import { SplitHandle } from "./SplitHandle";
@@ -186,6 +186,29 @@ export function TurnReviewView({
 				}
 				style={wide ? { width: listWidth } : undefined}
 			>
+				<MessageComposer
+					value={review.note}
+					onChange={(event) => setReviewNote(review.key, event.target.value)}
+					onKeyDown={onNoteKeyDown}
+					aria-label={t("review.feedbackTitle")}
+					placeholder={t("review.notePlaceholder")}
+					notice={
+						review.comments.length > 0 && (
+							<span className="text-[var(--git-note)]">{t("review.commentCount", { count: review.comments.length })}</span>
+						)
+					}
+					action={
+						<Button
+							type="button"
+							disabled={!hasFeedback || sending}
+							onClick={() => void send()}
+							className={`w-full text-[12.5px] ${hasFeedback ? "" : IDLE_ACTION}`}
+						>
+							<span aria-hidden className="icon-[solar--plain-linear] size-3.5" />
+							{sending ? t("review.sending") : t("review.send")}
+						</Button>
+					}
+				/>
 				<SummaryBar
 					label={t("list.files", { count: sorted.length })}
 					counts={<LineCounts additions={review.additions} deletions={review.deletions} />}
@@ -220,30 +243,6 @@ export function TurnReviewView({
 						</>
 					)}
 				</div>
-				<MessageComposer
-					value={review.note}
-					onChange={(event) => setReviewNote(review.key, event.target.value)}
-					onKeyDown={onNoteKeyDown}
-					aria-label={t("review.feedbackTitle")}
-					placeholder={t("review.notePlaceholder")}
-					actions={
-						<>
-							<span className="min-w-0 truncate pl-1.5 text-[12px] text-[var(--git-note)]">
-								{review.comments.length > 0 && t("review.commentCount", { count: review.comments.length })}
-							</span>
-							<Button
-								type="button"
-								variant={hasFeedback ? "primary" : "secondary"}
-								size="sm"
-								disabled={!hasFeedback || sending}
-								onClick={() => void send()}
-								className="shrink-0 px-3 text-[12px]"
-							>
-								{sending ? t("review.sending") : t("review.send")}
-							</Button>
-						</>
-					}
-				/>
 				{wide && <SplitHandle onDrag={onSplitDrag} />}
 			</div>
 
