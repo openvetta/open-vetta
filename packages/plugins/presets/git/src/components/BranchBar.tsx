@@ -10,7 +10,6 @@ import {
 	DialogTitle,
 	DropdownMenu,
 	DropdownMenuItem,
-	DropdownMenuSeparator,
 	DropdownMenuTrigger,
 	Input,
 } from "@vetta-org/ui";
@@ -96,14 +95,11 @@ export function BranchBar({ root }: { root: string }): JSX.Element {
 					align="end"
 					value={branchValue("local", branch)}
 					branches={{ local: locals, remote: remotes }}
-					leading={
-						<>
-							<DropdownMenuItem onSelect={() => setCreating(true)}>
-								<span aria-hidden className="icon-[solar--add-circle-linear] size-3.5" />
-								{t("branch.create")}
-							</DropdownMenuItem>
-							<DropdownMenuSeparator />
-						</>
+					footer={
+						<DropdownMenuItem onSelect={() => setCreating(true)}>
+							<span aria-hidden className="icon-[solar--add-circle-linear] size-3.5" />
+							{t("branch.create")}
+						</DropdownMenuItem>
 					}
 					onPick={(_scope, name) => name && name !== branch && switchTo(name)}
 				/>

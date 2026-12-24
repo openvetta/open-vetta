@@ -103,4 +103,38 @@ describe("branch switcher", () => {
 		);
 		expect(screen.queryByPlaceholderText("branch.namePlaceholder")).toBeNull();
 	});
+
+	it("searches both scopes once there are many branches", async () => {
+		const calls: string[][] = [];
+		const many = Array.from({ length: 12 }, (_, i) => `feat/${i} ${HASH}`).join("\n");
+		setGitCommand({
+			run: async (_file: string, args: string[] = []) => {
+				calls.push(args);
+				if (args.includes("--show-current")) return { exitCode: 0, stdout: "dev\n", stderr: "" };
+				if (args.includes("-r")) return { exitCode: 0, stdout: `origin/Release ${HASH}\n`, stderr: "" };
+				return { exitCode: 0, stdout: args[0] === "branch" ? `dev ${HASH}\n${many}\n` : "", stderr: "" };
+			},
+		});
+		render(<BranchBar root="/repo" />);
+		await openMenu();
+		const search = await screen.findByLabelText("branch.search");
+		expect(document.activeElement).toBe(search);
+
+		fireEvent.change(search, { target: { value: "nothing" } });
+		expect(screen.getByText("branch.noMatch")).toBeTruthy();
+		// 新建分支始终可点。
+		expect(screen.getByRole("menuitem", { name: "branch.create" })).toBeTruthy();
+
+		fireEvent.change(search, { target: { value: "release" } });
+		expect(screen.getAllByRole("menuitemradio").map((item) => item.textContent)).toEqual(["origin/Release"]);
+		// 回车切到第一个匹配的分支。
+		fireEvent.keyDown(search, { key: "Enter" });
+		await waitFor(() => expect(calls.some((args) => args[0] === "checkout" && args[1] === "origin/Release")).toBe(true));
+	});
+
+	it("leaves the search out when the list is short", async () => {
+		setup();
+		await openMenu();
+		expect(screen.queryByLabelText("branch.search")).toBeNull();
+	});
 });

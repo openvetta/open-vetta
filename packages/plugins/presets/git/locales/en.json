@@ -239,5 +239,6 @@
 	"time.today": "Today {{time}}",
 	"action.syncMore": "More sync actions",
 	"status.newFile": "new file",
-	"panel.views": "Views"
+	"branch.search": "Search branches",
+	"branch.noMatch": "No matching branches"
 }
