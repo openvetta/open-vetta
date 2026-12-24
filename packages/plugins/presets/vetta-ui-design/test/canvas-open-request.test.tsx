@@ -40,6 +40,9 @@ vi.mock("../src/vetd/design-session", () => ({
 		open(): Promise<void> {
 			return Promise.resolve();
 		}
+		on(): { dispose(): void } {
+			return { dispose: () => undefined };
+		}
 		dispose(): void {}
 	},
 }));
