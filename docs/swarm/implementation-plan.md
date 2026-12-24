@@ -135,7 +135,7 @@
 - 输入框 `@工蜂` 补全。
 - 舞台：结束时处理未落地改动、重启后继续或结束。
 - 设置页：实验开关、两个上限、危险参数列表。
-- 手机端（`apps/mobile/client-apple`、`apps/mobile/client-android`）：简化蜂群卡片只读 + 停止；需要决定的舞台提示到电脑上处理。手机端规则见 `CLAUDE.md` 第七节。
+- 手机端（`apps/mobile/client-apple`、`apps/mobile/client-android`）：简化蜂群卡片只读 + 停止；需要决定的舞台提示到电脑上处理。iPhone 之后补上了完整面板（ADR-0191）。手机端规则见 `CLAUDE.md` 第七节。
 
 **验收**：
 
