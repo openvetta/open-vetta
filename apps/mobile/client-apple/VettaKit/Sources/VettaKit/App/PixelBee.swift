@@ -85,12 +85,20 @@ public enum PixelBee {
 		return PixelColor(hex: palette[index])
 	}
 
+	public static let queen = geometry(data.sprites.queen, wingDown: data.wingDown.queen, region: data.wingRegion.queen)
+	public static var queenColor: PixelColor { PixelColor(hex: data.colors.coordinator) }
+
 	public static let worker = geometry(data.sprites.worker, wingDown: data.wingDown.worker, region: data.wingRegion.worker)
 
 	/// docs/swarm/ui.md「状态」and「蜜蜂组件」without the motion: idle and paused fold the wing,
 	/// queued and retired fade, retired turns grey, and the badge marks waiting, blocked, idle and paused.
 	public static func drawing(_ state: SwarmBeeState, dispatchIndex: Int) -> PixelBeeDrawing {
-		let color = state == .retired ? retiredColor : color(dispatchIndex: dispatchIndex)
+		drawing(state, color: state == .retired ? retiredColor : color(dispatchIndex: dispatchIndex))
+	}
+
+	public static func queenDrawing(_ state: SwarmBeeState) -> PixelBeeDrawing { drawing(state, color: queenColor) }
+
+	private static func drawing(_ state: SwarmBeeState, color: PixelColor) -> PixelBeeDrawing {
 		let opacity = switch state {
 		case .queued: 0.38
 		case .retired: 0.55
@@ -126,6 +134,7 @@ public enum PixelBee {
 
 	struct SpriteFile: Decodable {
 		struct Colors: Decodable {
+			var coordinator: String
 			var retired: String
 			var palette: [String]
 		}
@@ -143,6 +152,7 @@ public enum PixelBee {
 
 		struct PerKind<T: Decodable>: Decodable {
 			var worker: T
+			var queen: T
 		}
 
 		var grid: Int

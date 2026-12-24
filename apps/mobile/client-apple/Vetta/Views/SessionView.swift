@@ -103,7 +103,7 @@ struct SessionView: View {
 		.safeAreaBar(edge: .bottom) {
 			VStack(spacing: 0) {
 				// The session's swarm stays in view above the composer while it runs.
-				SwarmCard(sessionId: id)
+				SwarmCard(sessionId: id) { panel = .swarm }
 				// While the agent waits on an answer, the question takes the composer's place.
 				Group {
 					if let request = transcript.pendingQuestion {
@@ -140,7 +140,7 @@ struct SessionView: View {
 			.frame(maxWidth: .infinity)
 		}
 		.animation(.snappy, value: transcript.pendingQuestion?.requestId)
-		.animation(.snappy, value: model.swarms[id] == nil)
+		.animation(.snappy, value: model.swarms[id]?.isLive == true)
 		// The feed moves on even with reading off, so turning it on does not read out a backlog.
 		.onChange(of: speechSource, initial: true) { _, source in
 			guard let source else { return }
@@ -169,7 +169,7 @@ struct SessionView: View {
 				Menu {
 					// The desktop's activity panel tabs, one entry each as the phone gains them.
 					Section(L10n.Files.panels) {
-						ForEach(SessionPanel.allCases) { item in
+						ForEach(model.panels(for: id)) { item in
 							let available = model.isAvailable(item)
 							Button { panel = item } label: {
 								Label(item.title, systemImage: item.systemImage)

@@ -8,11 +8,13 @@
 
 /* Begin PBXBuildFile section */
 		02CB573D8CC2A4AA6ACAF10C /* RemoteScreenUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBA9C8EF1F4C2BF45C99573D /* RemoteScreenUITests.swift */; };
+		09B4D4B4C6CD863381576989 /* SwarmHiveMap.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7410EB48D32E1CF5FA767CA0 /* SwarmHiveMap.swift */; };
 		0AF6F5BEB9F459E2AC4F9F2C /* SelectableText.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9BB05311664030A073FAB0BD /* SelectableText.swift */; };
 		1455060CE6AFA8129543AEFC /* VettaKit in Frameworks */ = {isa = PBXBuildFile; productRef = 5479FB7081D823446C19030A /* VettaKit */; };
 		1751F6BEC22BE28DE42676E2 /* MarkdownView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7F30E48D0595CE66EF6B8A3 /* MarkdownView.swift */; };
 		1BC2ADDD25F6F424A36E542A /* SessionActivityAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42C75DA38A656366214CFA8E /* SessionActivityAttributes.swift */; };
 		1C3ED9E212F22BF40A83A827 /* SessionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7040E8A21BCC88B0A703712D /* SessionView.swift */; };
+		1D44D43F94E4A54E0A06F316 /* SwarmPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 872BB2EE702E0A6865D48F4E /* SwarmPanel.swift */; };
 		23B2A52FC953A618A333D8AE /* VettaRTC in Frameworks */ = {isa = PBXBuildFile; productRef = 05B476E54D0DEE49013A2B42 /* VettaRTC */; };
 		24C87FC386576EB7B87E0B2C /* SwarmCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0412650D39A1E1C8AAD3F699 /* SwarmCard.swift */; };
 		27318431FA5E15775A70082B /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = C1BE9D81A5B38AA4126608EE /* AppDelegate.swift */; };
@@ -45,6 +47,7 @@
 		97E3DC8E241B2B6E710580AC /* PairView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5FE60E74C2993F10053947E /* PairView.swift */; };
 		99925AFD6476F200F1186F5D /* NewSessionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14FB7C60CF7BBB386D64B42C /* NewSessionView.swift */; };
 		9FE91382A8C78D491B30D92F /* ChatViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4AC44E052FBB4B681994D40B /* ChatViews.swift */; };
+		A2FD0EF45A832C9CB51D6E59 /* SwarmBoardList.swift in Sources */ = {isa = PBXBuildFile; fileRef = C9568CAC5E16344271B60A83 /* SwarmBoardList.swift */; };
 		A4C727247A724BC396D2EF75 /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = A13EF44F614DFAF09BEA92D8 /* InfoPlist.xcstrings */; };
 		A595B9A5062A9913E96FC5C0 /* BackgroundRefresh.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F2E8568E29015930ADEE81 /* BackgroundRefresh.swift */; };
 		A703AE42563F066B47569C6B /* AnswerQuestionIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2602407278F3CD5FBB62062A /* AnswerQuestionIntent.swift */; };
@@ -52,6 +55,7 @@
 		AC4E28755EFF19DCF3DC5B3C /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A9C645FF840047E4C04ED92 /* HomeView.swift */; };
 		AD8D1CBE44910819B92E0234 /* FilePreviewScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = A49878D0D659B4398CDFD735 /* FilePreviewScreen.swift */; };
 		AEE9524BBEAF56AD778B1F3D /* SessionCards.swift in Sources */ = {isa = PBXBuildFile; fileRef = DDD1656ECA9BA0A1442B19A3 /* SessionCards.swift */; };
+		B349522238C72FD3739337AE /* SwarmWorkerScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AF3E4AA9E2E12C299EE6103 /* SwarmWorkerScreen.swift */; };
 		B3E19125E863C30778ACE155 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 71BB21C509A581D37A42B7FC /* RootView.swift */; };
 		B5BF4A2E7B64452A1BA4F1B9 /* SessionNotifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6972B8060DA17716B70449AD /* SessionNotifier.swift */; };
 		BF4B6DCEF9D362F781317F6E /* KeychainStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = E33BB88AA6F56D2A00716432 /* KeychainStore.swift */; };
@@ -125,8 +129,11 @@
 		6972B8060DA17716B70449AD /* SessionNotifier.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionNotifier.swift; sourceTree = "<group>"; };
 		7040E8A21BCC88B0A703712D /* SessionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionView.swift; sourceTree = "<group>"; };
 		71BB21C509A581D37A42B7FC /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
+		7410EB48D32E1CF5FA767CA0 /* SwarmHiveMap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwarmHiveMap.swift; sourceTree = "<group>"; };
 		7906FD97A76864E972B9C2AA /* RemoteScreenSurfaceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteScreenSurfaceTests.swift; sourceTree = "<group>"; };
+		7AF3E4AA9E2E12C299EE6103 /* SwarmWorkerScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwarmWorkerScreen.swift; sourceTree = "<group>"; };
 		7CE6378E652FA83EE0F754E0 /* VettaUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = VettaUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		872BB2EE702E0A6865D48F4E /* SwarmPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwarmPanel.swift; sourceTree = "<group>"; };
 		8754BC022E2DA6BE46766DE0 /* VettaUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VettaUITests.swift; sourceTree = "<group>"; };
 		91E9CDFB90F37D5D32E27EAA /* DictationHaptics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DictationHaptics.swift; sourceTree = "<group>"; };
 		92F70A2EBD08731B332C0D94 /* RemoteDesktopScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteDesktopScreen.swift; sourceTree = "<group>"; };
@@ -150,6 +157,7 @@
 		BC4528B8445F4DFE1B3DAC95 /* ChatInputBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatInputBar.swift; sourceTree = "<group>"; };
 		BFEE4568B92E6D902969658A /* SessionActivityWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionActivityWidget.swift; sourceTree = "<group>"; };
 		C1BE9D81A5B38AA4126608EE /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		C9568CAC5E16344271B60A83 /* SwarmBoardList.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwarmBoardList.swift; sourceTree = "<group>"; };
 		CA39B1C0456D27FC25D9A90B /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		CC87D827140BB66CD638FD48 /* Vetta.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Vetta.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		D9EC3367723DEC9190E6178F /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
@@ -295,6 +303,10 @@
 				92F70A2EBD08731B332C0D94 /* RemoteDesktopScreen.swift */,
 				7040E8A21BCC88B0A703712D /* SessionView.swift */,
 				A611A3DDE7F1EC89CAD12F7F /* SettingsView.swift */,
+				C9568CAC5E16344271B60A83 /* SwarmBoardList.swift */,
+				7410EB48D32E1CF5FA767CA0 /* SwarmHiveMap.swift */,
+				872BB2EE702E0A6865D48F4E /* SwarmPanel.swift */,
+				7AF3E4AA9E2E12C299EE6103 /* SwarmWorkerScreen.swift */,
 			);
 			path = Views;
 			sourceTree = "<group>";
@@ -606,7 +618,11 @@
 				572D00AEA0B23590C52BE28A /* SettingsView.swift in Sources */,
 				C3814CBDAD8F06F91F403335 /* SkillSheet.swift in Sources */,
 				E0A26C37CCE910520B415EDC /* SpeechDictation.swift in Sources */,
+				A2FD0EF45A832C9CB51D6E59 /* SwarmBoardList.swift in Sources */,
 				24C87FC386576EB7B87E0B2C /* SwarmCard.swift in Sources */,
+				09B4D4B4C6CD863381576989 /* SwarmHiveMap.swift in Sources */,
+				1D44D43F94E4A54E0A06F316 /* SwarmPanel.swift in Sources */,
+				B349522238C72FD3739337AE /* SwarmWorkerScreen.swift in Sources */,
 				31B8554CEA1268D8C84793F6 /* Theme.swift in Sources */,
 				3D463C9C2C3233BBCDE99B95 /* VettaApp.swift in Sources */,
 			);
