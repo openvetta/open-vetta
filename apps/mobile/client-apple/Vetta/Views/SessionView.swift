@@ -87,6 +87,8 @@ struct SessionView: View {
 					links: links,
 					justStarted: starting,
 					live: active,
+					hasSwarm: model.swarms[id] != nil,
+					openSwarm: { panel = .swarm },
 					scrollToBottomPending: $scrollToBottomPending,
 					openedTurns: $openedTurns,
 					fetchOlder: { await model.fetchOlder(id) },
@@ -102,8 +104,6 @@ struct SessionView: View {
 		// does under the title, instead of running into it.
 		.safeAreaBar(edge: .bottom) {
 			VStack(spacing: 0) {
-				// The session's swarm stays in view above the composer while it runs.
-				SwarmCard(sessionId: id) { panel = .swarm }
 				// While the agent waits on an answer, the question takes the composer's place.
 				Group {
 					if let request = transcript.pendingQuestion {
@@ -140,7 +140,6 @@ struct SessionView: View {
 			.frame(maxWidth: .infinity)
 		}
 		.animation(.snappy, value: transcript.pendingQuestion?.requestId)
-		.animation(.snappy, value: model.swarms[id]?.isLive == true)
 		// The feed moves on even with reading off, so turning it on does not read out a backlog.
 		.onChange(of: speechSource, initial: true) { _, source in
 			guard let source else { return }
@@ -276,6 +275,9 @@ private struct ChatTranscriptView: View {
 	let justStarted: Bool
 	/// A reply is being written.
 	let live: Bool
+	/// The session has a swarm, whose card closes the chat.
+	let hasSwarm: Bool
+	let openSwarm: () -> Void
 	@Binding var scrollToBottomPending: Bool
 	@Binding var openedTurns: Set<String>
 	let fetchOlder: () async -> OlderPage?
@@ -330,6 +332,8 @@ private struct ChatTranscriptView: View {
 		let lastSent = ChatScroll.lastUserRow(in: rows)
 		let prefetch = ChatPagination.prefetchRowId(in: rows, hasOlder: hasOlder, depth: 10)
 		let recent = ChatScroll.recentStart(in: rows, historyEnd: historyEnd, live: live)
+		// The swarm's card always goes with the recent rows, so it stays in one place as the chat goes on.
+		let hasTail = recent < rows.count || hasSwarm
 		ScrollView {
 			LazyVStack(alignment: .leading, spacing: 0) {
 				if hasOlder {
@@ -339,7 +343,7 @@ private struct ChatTranscriptView: View {
 				}
 				ForEach(rows[..<recent]) { placedRow($0, lastSent: lastSent, prefetch: prefetch) }
 				// Stands in for the recent rows, which are drawn over it.
-				if recent < rows.count {
+				if hasTail {
 					ForEach(Array(ChatScroll.fillers(height: recentHeight, rowHeight: fillerHeight).enumerated()), id: \.offset) { index, height in
 						Color.clear
 							.frame(height: height)
@@ -350,13 +354,20 @@ private struct ChatTranscriptView: View {
 			.scrollTargetLayout()
 			.onGeometryChange(for: CGFloat.self, of: \.size.height) { follower.rowsHeight = $0 }
 			.overlayPreferenceValue(FillerAnchor.self) { filler in
-				if recent < rows.count {
+				if hasTail {
 					GeometryReader { stack in
 						VStack(alignment: .leading, spacing: 0) {
-							ForEach(rows[recent...]) { placedRow($0, lastSent: lastSent, prefetch: prefetch) }
+							VStack(alignment: .leading, spacing: 0) {
+								ForEach(rows[recent...]) { placedRow($0, lastSent: lastSent, prefetch: prefetch) }
+							}
+							// Without the card: the next message lands above it.
+							.onGeometryChange(for: CGFloat.self, of: \.size.height) { follower.recentHeight = $0 }
+							if hasSwarm {
+								SwarmCard(sessionId: sessionId, openPanel: openSwarm)
+									.padding(.horizontal, horizontalInset)
+							}
 						}
 						.coordinateSpace(.named(Self.recentSpace))
-						.onGeometryChange(for: CGFloat.self, of: \.size.height) { follower.recentHeight = $0 }
 						.frame(minHeight: sentTop.map { CGFloat(ChatScroll.minHeight(viewport: viewport, sentTop: $0)) }, alignment: .top)
 						.fixedSize(horizontal: false, vertical: true)
 						.onGeometryChange(for: CGRect.self, of: { $0.frame(in: .named(Self.stackSpace)) }) { frame in
@@ -452,8 +463,10 @@ private struct ChatTranscriptView: View {
 		}
 		// A refetched history takes in the recent rows.
 		.onChange(of: recent == rows.count) { _, none in
-			guard none else { return }
-			sentTop = nil
+			if none { sentTop = nil }
+		}
+		.onChange(of: hasTail) { _, hasTail in
+			guard !hasTail else { return }
 			recentHeight = 0
 			follower.clearRecent()
 		}

@@ -53,6 +53,7 @@ private func page(_ posts: [JSONValue], first: Int?, last: Int?, more: Bool = fa
 		let view = try #require(RemoteAPI.readSwarm(detailed(phase: "ended", workers: ["api": "retired"])))
 		#expect(!view.isLive && !view.canStop && view.decision == nil)
 		#expect(view.hive.map(\.id) == [swarmQueenId, "api"], "its workers stay in their cells")
+		#expect(view.cardRow.bees.map(\.name) == ["api"], "and on the card")
 	}
 
 	@Test func asksForDecisionsHereWhenTheDesktopServesThePanel() throws {

@@ -131,9 +131,9 @@ extension SwarmView {
 		return (order.filter { $0.state != .retired }, order.filter { $0.state == .retired })
 	}
 
-	/// The card's row of bees and how many more there are.
+	/// The card's row of bees and how many more there are. In an ended swarm everyone has retired and stays in the row.
 	public var cardRow: (bees: [SwarmMember], more: Int) {
-		let active = roster.active
+		let active = phase == .ended ? dispatched : roster.active
 		return (Array(active.prefix(Self.cardBees)), max(0, active.count - Self.cardBees))
 	}
 
@@ -154,7 +154,7 @@ extension SwarmView {
 		members.count(where: { if case .blocked = $0.state { true } else { false } })
 	}
 
-	/// Not over: the card above the composer shows it.
+	/// Not over: it can still be acted on.
 	public var isLive: Bool { phase != .ended }
 
 	/// Only a running swarm has anything to stop; the desktop turns the session's stop into a pause.

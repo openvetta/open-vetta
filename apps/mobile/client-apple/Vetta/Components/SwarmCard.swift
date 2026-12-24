@@ -1,10 +1,10 @@
 import SwiftUI
 import VettaKit
 
-/// The session's swarm above the composer (docs/swarm/ui.md「对话末尾的蜂群卡片」, phone version):
+/// The session's swarm at the end of the chat, scrolling with it (docs/swarm/ui.md「对话末尾的蜂群卡片」, phone version):
 /// a row of bees and one summary line, a stop while it runs, and word of any decision that waits.
-/// Tapping it opens the panel, or with a desktop that does not serve one the list of members. Draws
-/// nothing while the session runs no swarm.
+/// Tapping it opens the panel, or with a desktop that does not serve one the list of members. It stays
+/// once the swarm has ended, for looking back.
 struct SwarmCard: View {
 	let sessionId: String
 	let openPanel: () -> Void
@@ -12,7 +12,7 @@ struct SwarmCard: View {
 	@State private var showingMembers = false
 
 	var body: some View {
-		if let swarm = model.swarms[sessionId], swarm.isLive {
+		if let swarm = model.swarms[sessionId] {
 			let row = swarm.cardRow
 			HStack(alignment: .center, spacing: 12) {
 				Button {
@@ -60,9 +60,7 @@ struct SwarmCard: View {
 					.accessibilityIdentifier("chat.swarm.stop")
 				}
 			}
-			.padding(.horizontal, 16)
-			.padding(.vertical, 10)
-			.background(Theme.card, in: .rect)
+			.padding(.vertical, 8)
 			.sheet(isPresented: $showingMembers) {
 				SwarmMembersSheet(sessionId: sessionId)
 					.presentationDetents([.medium, .large])
@@ -233,7 +231,7 @@ struct PixelBeeView: View {
 			glyph: drawing.badge.map { PixelBee.glyph($0.glyph) } ?? [],
 			showsBadge: Double(size) >= PixelBee.badgeMinSize,
 			rim: colorScheme == .dark ? Color.white.opacity(0.2) : nil,
-			badgeBackdrop: Theme.card,
+			badgeBackdrop: Theme.page,
 			badgeInk: drawing.badge.map { badge in
 				switch badge.tone {
 				case .foreground: Theme.ink
