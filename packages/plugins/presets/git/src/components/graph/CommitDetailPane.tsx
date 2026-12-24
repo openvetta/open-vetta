@@ -108,16 +108,16 @@ export function CommitDetailPane({
 		<>
 			<CommitMessage node={node} />
 			{error ? (
-				<div className="px-4 py-3 text-[12px] text-destructive">{error}</div>
+				<div className="px-3 py-3 text-[12px] text-destructive">{error}</div>
 			) : files === null ? (
-				<div className="px-4 py-3 text-[12px] text-muted-foreground">{t("state.loading")}</div>
+				<div className="px-3 py-3 text-[12px] text-muted-foreground">{t("state.loading")}</div>
 			) : files.length === 0 ? (
-				<div className="px-4 py-3 text-[12px] text-muted-foreground">{t("commit.noFiles")}</div>
+				<div className="px-3 py-3 text-[12px] text-muted-foreground">{t("commit.noFiles")}</div>
 			) : (
 				// 只改了一个文件时，下面就是它，不需要目录。
 				files.length > 1 && (
-					<div className="border-b border-border">
-						<div className="flex h-9 items-center justify-between pl-2 pr-2">
+					<div className="mb-2">
+						<div className="flex h-8 items-center justify-between pl-1.5 pr-2">
 							<Button
 								type="button"
 								variant="ghost"

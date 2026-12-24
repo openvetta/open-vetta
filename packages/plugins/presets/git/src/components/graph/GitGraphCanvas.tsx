@@ -6,7 +6,9 @@ import { type HostMode, useHostMode } from "../hostTheme";
 import { CommitRow } from "./CommitRow";
 
 // Edge geometry ported from Zed (crates/git_ui/src/git_graph.rs); sizes are the panel's own.
-const ROW_HEIGHT = 26;
+const ROW_HEIGHT = 28;
+/** Gap above and below a row's fill, so it is as tall as a file row and stays centred on its dot. */
+const ROW_GAP = 1;
 const LANE_WIDTH = 14;
 const LEFT_PADDING = 13;
 /** Space above the first row and below the last. */
@@ -196,8 +198,8 @@ export function GitGraphCanvas({
 							node={node}
 							selected={node.hash === selectedHash}
 							graphWidth={graphWidth}
-							top={EDGE_PADDING + i * ROW_HEIGHT}
-							height={ROW_HEIGHT}
+							top={EDGE_PADDING + i * ROW_HEIGHT + ROW_GAP}
+							height={ROW_HEIGHT - ROW_GAP * 2}
 							onContextMenu={onContextMenu}
 							onSelect={onSelect}
 						/>

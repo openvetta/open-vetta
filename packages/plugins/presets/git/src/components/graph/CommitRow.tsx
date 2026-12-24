@@ -2,6 +2,9 @@ import type { MouseEvent } from "react";
 import { splitCommitSubject } from "../../git/commitSubject";
 import type { CommitNode } from "../../git/types";
 
+/** Distance of the fill from both edges, the same as a file row's. */
+const ROW_INSET = 6;
+
 type RefKind = "head" | "branch" | "tag";
 
 /** Branch and tag names at a commit. HEAD is drawn on its dot, so it is only named when it stands alone. */
@@ -45,8 +48,8 @@ export function CommitRow({
 			title={[node.subject, ...refs.map(({ label }) => label)].join("\n")}
 			onContextMenu={(event) => onContextMenu?.(node, event)}
 			onClick={() => onSelect(node.hash)}
-			style={{ position: "absolute", top, height, left: 0, right: 0, paddingLeft: graphWidth }}
-			className={`flex cursor-pointer items-center gap-2 pr-3 text-left text-[12px] text-foreground outline-none transition-colors focus-visible:bg-accent/50 ${
+			style={{ position: "absolute", top, height, left: ROW_INSET, right: ROW_INSET, paddingLeft: graphWidth - ROW_INSET }}
+			className={`flex cursor-pointer items-center gap-2 rounded-md pr-1.5 text-left text-[12px] text-foreground outline-none transition-colors focus-visible:bg-accent/50 ${
 				selected ? "bg-accent" : "hover:bg-accent/50"
 			}`}
 		>

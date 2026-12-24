@@ -165,7 +165,7 @@ export function GraphView({ root, reloadToken }: { root: string; reloadToken: nu
 							}}
 						/>
 						{loadingMore && (
-							<div className="shrink-0 border-t border-border py-1.5 text-center text-[12px] text-muted-foreground">
+							<div className="shrink-0 py-1.5 text-center text-[12px] text-muted-foreground">
 								{t("state.loading")}
 							</div>
 						)}
@@ -180,7 +180,7 @@ export function GraphView({ root, reloadToken }: { root: string; reloadToken: nu
 			<div ref={containerRef} className="flex min-h-0 flex-1 overflow-hidden">
 				{showDetail ? (
 					<div
-						className="relative flex min-h-0 shrink-0 flex-col overflow-hidden border-r border-border"
+						className="relative flex min-h-0 shrink-0 flex-col overflow-hidden"
 						// 默认宽度在刚够宽的面板里会把详情挤没，先按容器收一收。
 						style={{ width: Math.max(GRAPH_MIN_WIDTH, Math.min(graphWidth, containerWidth - DETAIL_RESERVED_WIDTH)) }}
 					>

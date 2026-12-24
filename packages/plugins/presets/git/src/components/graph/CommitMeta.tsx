@@ -27,7 +27,7 @@ export function CommitBar({ node, onClose }: { node: CommitNode; onClose: () => 
 	const { prefix } = splitCommitSubject(node.subject);
 	const date = node.timestamp ? new Date(node.timestamp * 1000) : null;
 	return (
-		<div className="flex h-9 shrink-0 items-center gap-3 border-b border-border pl-3 pr-1.5 text-[11.5px] text-muted-foreground">
+		<div className="flex h-9 shrink-0 items-center gap-3 pl-3 pr-1.5 text-[11.5px] text-muted-foreground">
 			<Button
 				type="button"
 				variant="ghost"
@@ -58,7 +58,7 @@ export function CommitBar({ node, onClose }: { node: CommitNode; onClose: () => 
 export function CommitMessage({ node }: { node: CommitNode }): JSX.Element {
 	const body = node.body.trim();
 	return (
-		<div className="border-b border-border px-4 py-4">
+		<div className="px-3 pb-3 pt-1">
 			<h2 className="m-0 text-[15px] font-semibold leading-snug text-foreground [overflow-wrap:anywhere]">
 				{splitCommitSubject(node.subject).title}
 			</h2>
