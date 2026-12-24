@@ -66,10 +66,10 @@ function setup() {
 }
 
 describe("git panel view switcher", () => {
-	it("switches between changes and graph from the host button group", async () => {
+	it("switches between changes and graph from the host segmented control", async () => {
 		const { calls } = setup();
 
-		// 宿主的按钮组：每个视图一个按钮，标签即视图名。
+		// 宿主的 SegmentedControl：每个视图一个按钮，标签即视图名。
 		const changesTab = await screen.findByRole("button", { name: /view\.tabChanges/ });
 		const graphTab = screen.getByRole("button", { name: /view\.tabGraph/ });
 

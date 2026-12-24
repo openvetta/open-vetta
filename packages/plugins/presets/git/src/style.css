@@ -65,6 +65,33 @@
 	--git-ai: light-dark(#6d28d9, #a78bfa);
 }
 
+/* 宿主的 SegmentedControl 画成下划线标签：切换、滑动和计数沿用宿主，只换外观。
+   高亮横线压在顶栏的下边线上，宽度等于标签文字。
+   插件样式所在的层低于宿主的工具类，必须用 !important 才盖得过。 */
+.git-tabs {
+	height: 100% !important;
+	gap: 20px !important;
+}
+.git-tabs > button {
+	height: 100% !important;
+	padding-inline: 0 !important;
+	border-radius: 0 !important;
+	background: transparent !important;
+	font-size: 13px !important;
+}
+.git-tabs > [data-segment-indicator] {
+	top: auto !important;
+	bottom: -1px !important;
+	height: 2px !important;
+	border-radius: 1px !important;
+	background: var(--foreground) !important;
+}
+.git-tabs > button > span > span {
+	padding: 0 !important;
+	background: transparent !important;
+	font-weight: 400 !important;
+}
+
 /* 批注挂在 diff 的行网格里，会继承渲染器的等宽、pre 排版；这里还原成界面正文。 */
 .git-annotation {
 	font-family: var(--font-sans, system-ui, sans-serif);
