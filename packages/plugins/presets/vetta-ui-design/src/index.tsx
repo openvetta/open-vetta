@@ -13,6 +13,7 @@ import {
 	setPendingDesignPath,
 	wasEngineUsed,
 } from "./canvas/design-runtime";
+import { registerPlannedFramesCleanup, settlePlannedFrames } from "./canvas/planned-frames";
 import { SHARE_EXTENSION, SHARE_PREVIEW_EXTENSIONS } from "./export/share-format";
 import { claimCanvasReveal } from "./gallery/open-project";
 import { DesignIcon, useCanvasHeaderAction } from "./header/canvas-header-action";
@@ -233,6 +234,7 @@ export default definePlugin({
 		// 设计版本历史的自动提交（ADR-0069）。commitTurn 只遍历 cwd 下真实存在的
 		// .vetd 目录，纯代码仓库里是空操作，所以无条件注册不会产生噪音提交。
 		registerTurnHistory(ctx);
+		registerPlannedFramesCleanup(ctx);
 
 		ctx.conversation.on((event) => {
 			if (event.type === "conversation-changed") {
@@ -266,6 +268,7 @@ export default definePlugin({
 			}
 			if (event.type === "turn-end") {
 				notifyFrameSettled(null);
+				if (latestSessionId) void settlePlannedFrames(ctx.fs, latestSessionId);
 			}
 		});
 

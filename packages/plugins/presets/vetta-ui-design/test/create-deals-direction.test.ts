@@ -13,6 +13,7 @@ import type {
 	PluginFsApi,
 } from "@vetta-org/plugin-sdk";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { framePlanOf } from "../src/canvas/planned-frames";
 import { registerDesignTools } from "../src/tools";
 
 type CreateInput = Record<string, unknown>;
@@ -75,6 +76,19 @@ describe("vetd_create 发方向", () => {
 		expect(direction.ingredients.palettes.length).toBeGreaterThan(0);
 		expect(result.note).toMatch(/^FIRST propose three directions/);
 		expect(savedDirection("emby-mobile")).toMatchObject({ mode: "app", choice: null, options: [], proposals: [] });
+	});
+
+	it("页面清单随建稿登记成待画画板；没给清单的落地页也有一块", async () => {
+		await create({ name: "shop", product: "mobile", brief: "a shop", screens: ["home: 首页", "cart: 购物车"] });
+		const shop = framePlanOf(`${CWD}/shop.vetd`);
+		expect(shop?.frames).toEqual([
+			{ id: "home", title: "首页" },
+			{ id: "cart", title: "购物车" },
+		]);
+		expect(shop?.size.width).toBeLessThan(500);
+
+		await create({ name: "site", product: "landing", sector: "saas", brief: "x" });
+		expect(framePlanOf(`${CWD}/site.vetd`)?.frames.map((frame) => frame.title)).toEqual(["site"]);
 	});
 
 	it("用户说清楚的基调存进设计", async () => {

@@ -30,6 +30,14 @@ const VIEWPORT_SAVE_DEBOUNCE_MS = 800;
 const SELF_WRITE_SUPPRESS_MS = 500;
 const RECONCILE_READ_CONCURRENCY = 12;
 
+/** 新 frame 自动落位：排在最右边那个的右侧，顶边对齐。待画画板也按它摆，写出来时原地替换。 */
+export function nextFrameOrigin(frames: readonly VetdFrameEntry[]): { x: number; y: number } {
+	if (frames.length === 0) return { x: 0, y: 0 };
+	const right = Math.max(...frames.map((frame) => frame.x + frame.width));
+	const top = Math.min(...frames.map((frame) => frame.y));
+	return { x: right + FRAME_GAP, y: top };
+}
+
 function normalizePath(path: string): string {
 	return path.replaceAll("\\", "/").replace(/\/+$/, "");
 }
@@ -397,11 +405,7 @@ export class DesignSession {
 	}
 
 	private autoPlacement(placed: VetdFrameEntry[]): { x: number; y: number } {
-		const all = [...this.manifest.frames, ...placed];
-		if (all.length === 0) return { x: 0, y: 0 };
-		const right = Math.max(...all.map((frame) => frame.x + frame.width));
-		const top = Math.min(...all.map((frame) => frame.y));
-		return { x: right + FRAME_GAP, y: top };
+		return nextFrameOrigin([...this.manifest.frames, ...placed]);
 	}
 
 	/**
