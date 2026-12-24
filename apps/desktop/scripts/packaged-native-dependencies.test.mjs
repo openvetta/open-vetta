@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { resolveMainBundleExternals, resolvePackagedNativeDependencies } from "./packaged-native-dependencies.mjs";
+import {
+	isForeignPrebuild,
+	resolveMainBundleExternals,
+	resolvePackagedNativeDependencies,
+} from "./packaged-native-dependencies.mjs";
 
 test("stages sherpa only for Windows targets", () => {
 	const windows = resolvePackagedNativeDependencies(new Set(["win32"]));
@@ -57,16 +61,27 @@ test("stages every dependency the main bundle marks external", () => {
 	}
 });
 
-test("keeps ws in every artifact and koffi only on Windows", () => {
+test("keeps ws and koffi in every artifact", () => {
 	for (const platform of ["darwin", "win32", "linux"]) {
 		const result = resolvePackagedNativeDependencies(new Set([platform]));
 		assert.ok(result.required.includes("ws"), `${platform} 产物缺少 ws`);
+		// 缺了 koffi，手机远程桌面在这个系统上只能看、不能操作。
+		assert.ok(result.required.includes("koffi"), `${platform} 产物缺少 koffi`);
+		assert.ok(result.asarUnpack.includes("node_modules/koffi/**/*"), `${platform} 的 koffi.node 没有被 unpack`);
 	}
-	assert.ok(resolvePackagedNativeDependencies(new Set(["win32"])).required.includes("koffi"));
-	assert.ok(resolvePackagedNativeDependencies(new Set(["win32"])).asarUnpack.includes("node_modules/koffi/**/*"));
-	for (const platform of ["darwin", "linux"]) {
-		assert.ok(!resolvePackagedNativeDependencies(new Set([platform])).required.includes("koffi"));
+});
+
+test("ships only the target system's koffi binaries", () => {
+	const mac = new Set(["darwin"]);
+	for (const kept of ["", "index.js", "build", "build/koffi", "build/koffi/darwin_arm64/koffi.node", "build\\koffi\\darwin_x64"]) {
+		assert.equal(isForeignPrebuild("koffi", kept, mac), false, kept);
 	}
+	for (const dropped of ["build/koffi/win32_x64", "build/koffi/linux_x64/koffi.node", "build\\koffi\\musl_x64"]) {
+		assert.equal(isForeignPrebuild("koffi", dropped, mac), true, dropped);
+	}
+	assert.equal(isForeignPrebuild("koffi", "build/koffi/win32_arm64", new Set(["win32"])), false);
+	assert.equal(isForeignPrebuild("koffi", "build/koffi/musl_x64", new Set(["linux"])), false);
+	assert.equal(isForeignPrebuild("ws", "build/koffi/win32_x64", mac), false);
 });
 
 test("keeps platform-specific packages external regardless of build target", () => {

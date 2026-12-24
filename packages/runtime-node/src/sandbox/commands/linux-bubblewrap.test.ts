@@ -60,4 +60,25 @@ describe("Linux bubblewrap sandbox scope", () => {
 		expect(args).toContainEqual(["--ro-bind", join(home, ".tool-login"), join(home, ".tool-login")]);
 		expect(args).toContainEqual(["--ro-bind", join(home, ".tool-login"), "/tmp/vetta-home/.tool-login"]);
 	});
+
+	it("mounts allowed folders beside the working directory, which stays writable inside a read-only one", async () => {
+		const data = join(home, "data");
+		await mkdir(data);
+		const args = mounts(
+			buildLinuxSandboxArgs(
+				"true",
+				cwd,
+				SHELL,
+				{},
+				{ allowReadRoots: [data, home], allowWriteRoots: [data] },
+				undefined,
+			),
+		);
+
+		const at = (mount: string[]) => args.findIndex((found) => found.join() === mount.join());
+		expect(at(["--ro-bind", home, home])).toBeGreaterThanOrEqual(0);
+		expect(at(["--bind", cwd, cwd])).toBeGreaterThan(at(["--ro-bind", home, home]));
+		expect(at(["--bind", data, data])).toBeGreaterThan(at(["--ro-bind", home, home]));
+		expect(at(["--ro-bind", data, data])).toBe(-1);
+	});
 });

@@ -108,6 +108,12 @@ private class AppViewModelFactory(
     ): T = AppViewModel(container) as T
 }
 
+/**
+ * Remote Control is not mature enough to ship, so Home, Settings and the launcher shortcut do not
+ * offer it. To bring it back, also enable `remote_control` in androidApp's `shortcuts.xml`.
+ */
+private const val REMOTE_CONTROL_OFFERED = false
+
 @Composable
 fun RootApp(
     container: AppContainer = LocalAppContainer.current,
@@ -182,6 +188,7 @@ fun RootApp(
             // Without a paired computer there is no screen to show: pairing comes first.
             LaunchTarget.RemoteControl ->
                 when {
+                    !REMOTE_CONTROL_OFFERED -> Unit
                     viewerUrl != null -> vm.openRemote()
                     !workState.paired -> vm.openPairing()
                 }
@@ -366,7 +373,7 @@ private fun HomeStack(state: AppUiState, workState: MirrorState, vm: AppViewMode
                             computerName = connectComputerDetail(workState.paired, workState.desktop?.desktopName),
                             onNewSession = { vm.startNewSession(workState.workspaces.startTarget(filter.scope)) },
                             onConnect = vm::openPairing,
-                            onRemote = viewerUrl?.let { vm::openRemote },
+                            onRemote = viewerUrl?.takeIf { REMOTE_CONTROL_OFFERED }?.let { vm::openRemote },
                         ),
                     onClose = vm::closeDrawer,
                     onOpenSession = vm::show,
@@ -399,7 +406,7 @@ private fun HomeStack(state: AppUiState, workState: MirrorState, vm: AppViewMode
                     onBack = vm::pop,
                     backgroundLink = state.backgroundLink,
                     onBackgroundLink = vm::setBackgroundLink,
-                    onOpenRemote = viewerUrl?.let { vm::openRemote },
+                    onOpenRemote = viewerUrl?.takeIf { REMOTE_CONTROL_OFFERED }?.let { vm::openRemote },
                     onOpenNotifications = { vm.push(HomePage.Notifications) },
                 )
             HomePage.Notifications ->

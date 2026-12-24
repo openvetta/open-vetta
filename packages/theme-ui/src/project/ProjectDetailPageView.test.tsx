@@ -2,9 +2,11 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { ProjectDetailHeaderActions } from "./ProjectDetailHeaderActions";
 import { ProjectDetailPageView, type ProjectDetailPageViewProps } from "./ProjectDetailPageView";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
 let root: Root;
 let container: HTMLDivElement;
 afterEach(() => {
@@ -13,10 +15,9 @@ afterEach(() => {
 });
 
 function renderView(overrides: Partial<ProjectDetailPageViewProps> = {}) {
-	const handlers = { open: vi.fn(), change: vi.fn(), tab: vi.fn(), start: vi.fn(), save: vi.fn(), openAutomation: vi.fn(), openAll: vi.fn() };
+	const handlers = { open: vi.fn(), change: vi.fn(), tab: vi.fn(), save: vi.fn(), openAutomation: vi.fn(), openAll: vi.fn() };
 	const labels: ProjectDetailPageViewProps["labels"] = {
-		showInFolderTitle: "Folder", showInFolder: "Folder", exportTitle: "Export", export: "Export",
-		newSession: "New", closeActivityPanel: "Close", openActivityPanel: "Open", persona: "Persona",
+		showInFolderTitle: "Folder", persona: "Persona",
 		unsavedChanges: "Unsaved", saved: "Saved", saveFailed: "Failed", save: "Save",
 		editorPlaceholder: "Write instructions", agentsMdHint: "Instructions", quickSave: "Quick save", saveShortcut: "Ctrl+S",
 		recentSessionsTitle: "Recent sessions", recentSessionsEmpty: "No sessions yet", startFirst: "Start a session",
@@ -28,12 +29,12 @@ function renderView(overrides: Partial<ProjectDetailPageViewProps> = {}) {
 		startEditing: "Start writing",
 	};
 	const props: ProjectDetailPageViewProps = {
-		activityOpen: false, activityPanel: null, batchSection: null, activeDocument: "AGENTS.md",
+		activityPanel: null, batchSection: null, activeDocument: "AGENTS.md",
 		content: "Project instructions", createdAtLabel: null,
-		cwd: "/workspace/project", displayName: "Project", editorFocused: false, exportable: false,
+		cwd: "/workspace/project", displayName: "Project", editorFocused: false,
 		isDirty: false, labels, loading: false, onContentChange: handlers.change, onEditorBlur: vi.fn(),
-		onEditorFocus: vi.fn(), onExport: vi.fn(), onNewSession: handlers.start, onSave: handlers.save,
-		onShowInFolder: vi.fn(), onToggleActivity: vi.fn(), onDocumentChange: handlers.tab,
+		onEditorFocus: vi.fn(), onSave: handlers.save,
+		onShowInFolder: vi.fn(), onDocumentChange: handlers.tab,
 		onOpenRecentSession: handlers.open, onOpenAutomation: handlers.openAutomation, onOpenAllAutomations: handlers.openAll,
 		automations: [],
 		projectTypeLabel: null, saveStatus: "idle",
@@ -48,7 +49,67 @@ function renderView(overrides: Partial<ProjectDetailPageViewProps> = {}) {
 	return handlers;
 }
 
+describe("Project detail header actions", () => {
+	function renderActions(activityOpen: boolean, exportable: boolean) {
+		const performed: string[] = [];
+		container = document.createElement("div");
+		document.body.append(container);
+		root = createRoot(container);
+		act(() =>
+			root.render(
+				<ProjectDetailHeaderActions
+					activityOpen={activityOpen}
+					exportable={exportable}
+					labels={{ showInFolderTitle: "Folder", exportTitle: "Export", newSession: "New", closeActivityPanel: "Close", openActivityPanel: "Open" }}
+					onExport={() => performed.push("export")}
+					onNewSession={() => performed.push("new session")}
+					onShowInFolder={() => performed.push("show in folder")}
+					onToggleActivity={() => performed.push("toggle panel")}
+				/>,
+			),
+		);
+		return performed;
+	}
+	const button = (name: string) => container.querySelector<HTMLButtonElement>(`button[aria-label="${name}"]`);
+
+	it("runs each action and offers to open the closed activity panel", () => {
+		const performed = renderActions(false, true);
+		for (const name of ["New", "Folder", "Export", "Open"]) act(() => button(name)?.click());
+		expect(performed).toEqual(["new session", "show in folder", "export", "toggle panel"]);
+	});
+
+	it("offers to close the open panel and hides export when unavailable", () => {
+		renderActions(true, false);
+		expect(button("Close")?.getAttribute("aria-pressed")).toBe("true");
+		expect(button("Export")).toBeNull();
+	});
+});
+
 describe("Project detail", () => {
+	it("fades the bottom edge only while more content is below", () => {
+		const heights = { scrollHeight: 900, clientHeight: 400 };
+		const spies = (Object.keys(heights) as (keyof typeof heights)[]).map((key) =>
+			vi.spyOn(Element.prototype, key, "get").mockReturnValue(heights[key]),
+		);
+		const frame = vi.spyOn(window, "requestAnimationFrame").mockImplementation((run) => {
+			run(0);
+			return 0;
+		});
+		try {
+			renderView();
+			const scroller = container.querySelector<HTMLElement>("[data-scroll-fade]");
+			expect(scroller?.style.maskImage).toContain("transparent 100%");
+			act(() => {
+				if (!scroller) return;
+				scroller.scrollTop = 500;
+				scroller.dispatchEvent(new Event("scroll"));
+			});
+			expect(scroller?.style.maskImage).toBe("");
+		} finally {
+			for (const spy of [...spies, frame]) spy.mockRestore();
+		}
+	});
+
 	it("opens a recent session and supports preview and edit modes", () => {
 		const handlers = renderView();
 		const session = [...container.querySelectorAll("button")].find((button) => button.textContent?.includes("Continue project"));

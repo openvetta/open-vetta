@@ -11,9 +11,10 @@
             android:targetClass="org.vetta.android.MainActivity"
             android:targetPackage="org.vetta.android" />
     </shortcut>
+    <!-- Hidden with the other Remote Control entries: see REMOTE_CONTROL_OFFERED. -->
     <shortcut
         android:shortcutId="remote_control"
-        android:enabled="true"
+        android:enabled="false"
         android:icon="@drawable/ic_shortcut_remote_control"
         android:shortcutShortLabel="@string/shortcut_remote_control">
         <intent

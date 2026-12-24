@@ -22,8 +22,15 @@ export interface EditableEntryListProps {
 	readonly lockedEntries?: readonly string[];
 	readonly entries: readonly string[];
 	/** Saves a new entry, or `replacing` in place. Returns why it was refused; the draft then stays to be corrected. */
-	readonly onSave: (entry: string, replacing: string | null) => string | null;
+	readonly onSave: (entry: string, replacing: string | null) => string | null | Promise<string | null>;
 	readonly onRemove: (entry: string) => void;
+	/** A picker that fills the draft, for entries nobody wants to type out; null when the user backs out. */
+	readonly browse?: EntryBrowse;
+}
+
+export interface EntryBrowse {
+	readonly label: string;
+	readonly pick: () => Promise<string | null>;
 }
 
 /** Which row is an input: an existing entry, or the new one at the end. */
@@ -40,6 +47,7 @@ export function EditableEntryList({
 	entries,
 	onSave,
 	onRemove,
+	browse,
 }: EditableEntryListProps): JSX.Element {
 	const [editing, setEditing] = useState<Editing | null>(null);
 	const addRef = useRef<HTMLButtonElement>(null);
@@ -55,8 +63,9 @@ export function EditableEntryList({
 			initial={entry ?? ""}
 			placeholder={placeholder}
 			labels={labels}
-			onSave={(draft) => {
-				const problem = draft === entry ? null : onSave(draft, entry);
+			browse={browse}
+			onSave={async (draft) => {
+				const problem = draft === entry ? null : await onSave(draft, entry);
 				if (problem === null) close();
 				return problem;
 			}}
@@ -153,6 +162,7 @@ function EntryEditor({
 	initial,
 	placeholder,
 	labels,
+	browse,
 	onSave,
 	onCancel,
 }: {
@@ -160,19 +170,30 @@ function EntryEditor({
 	initial: string;
 	placeholder: string;
 	labels: EditableEntryListLabels;
-	onSave: (entry: string) => string | null;
+	browse?: EntryBrowse;
+	onSave: (entry: string) => Promise<string | null>;
 	onCancel: () => void;
 }): JSX.Element {
 	const [draft, setDraft] = useState(initial);
 	const [problem, setProblem] = useState<string | null>(null);
+	const [saving, setSaving] = useState(false);
 	const problemId = useId();
 	const entry = draft.trim();
+	const submit = async () => {
+		if (!entry || saving) return;
+		setSaving(true);
+		try {
+			setProblem(await onSave(entry));
+		} finally {
+			setSaving(false);
+		}
+	};
 	return (
 		<form
 			className="flex flex-col gap-1 py-0.5"
 			onSubmit={(event) => {
 				event.preventDefault();
-				if (entry) setProblem(onSave(entry));
+				void submit();
 			}}
 		>
 			<div className="flex items-center gap-1.5">
@@ -199,10 +220,27 @@ function EntryEditor({
 						}
 					}}
 				/>
+				{browse ? (
+					<Button
+						type="button"
+						variant="ghost"
+						size="icon-xs"
+						title={browse.label}
+						aria-label={browse.label}
+						onClick={async () => {
+							const picked = await browse.pick();
+							if (picked === null) return;
+							setDraft(picked);
+							setProblem(null);
+						}}
+					>
+						<span className="icon-[mdi--folder-outline] size-3.5" aria-hidden="true" />
+					</Button>
+				) : null}
 				<Button type="button" variant="ghost" size="sm" onClick={onCancel}>
 					{labels.cancel}
 				</Button>
-				<Button type="submit" variant="field" size="sm" disabled={!entry}>
+				<Button type="submit" variant="field" size="sm" disabled={!entry || saving}>
 					{labels.save}
 				</Button>
 			</div>

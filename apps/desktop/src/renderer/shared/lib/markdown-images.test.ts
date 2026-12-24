@@ -22,6 +22,15 @@ describe("Markdown image resources", () => {
 		}
 		expect(read).not.toHaveBeenCalled();
 	});
+	it("passes plugin-generated images through but no other media URL", async () => {
+		const read = vi.fn();
+		const media = (path: string) =>
+			`vetta-media://local/stream?path=${encodeURIComponent(path)}&mime=${encodeURIComponent("image/jpeg")}`;
+		const generated = media("/u/.vetta/plugin-data/image-gen/blobs/a.blob");
+		expect(await resolveMarkdownImage(generated, "/work", read)).toBe(generated);
+		expect(imageFileName(generated)).toMatch(/^image\.jpe?g$/);
+		await expect(resolveMarkdownImage(media("/u/secret.jpg"), "/work", read)).rejects.toThrow();
+	});
 	it("retains SVG format for vector export", () =>
 		expect(imageFileName("data:image/svg+xml;charset=utf-8,%3Csvg%3E")).toBe("image.svg"));
 });

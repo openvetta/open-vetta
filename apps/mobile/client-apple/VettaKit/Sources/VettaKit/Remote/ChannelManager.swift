@@ -108,6 +108,8 @@ public final class ChannelManager {
 	private var p2pTask: Task<Void, Never>?
 	/// P2P attempts failed in a row since the last success, network change or return to the foreground.
 	private var p2pFailures = 0
+	/// Between two P2P attempts, waiting out the backoff.
+	private var p2pWaiting = false
 	private var standbyTimer: Task<Void, Never>?
 	private var rttTimer: Task<Void, Never>?
 	private var rttWindow = RttWindow()
@@ -375,6 +377,15 @@ public final class ChannelManager {
 		}
 	}
 
+	/// The person opened something only P2P carries, the desktop's screen: after failed
+	/// attempts the next may be minutes away, so try now. An attempt under way goes on.
+	public func tryP2pNow() {
+		guard p2pWaiting else { return }
+		p2pFailures = 0
+		clearP2pProbe()
+		launchP2pProbe()
+	}
+
 	/// Upgrades an established LAN or relay link to the WebRTC control channel, and keeps
 	/// trying while it cannot, waiting twice as long after each failure up to
 	/// `p2pMaxProbeIntervalMs`. Only in the foreground, and only
@@ -400,8 +411,10 @@ public final class ChannelManager {
 			guard !Task.isCancelled else { return }
 			let delay = min(self.options.p2pProbeIntervalMs * pow(2, Double(self.p2pFailures)), self.options.p2pMaxProbeIntervalMs)
 			self.p2pFailures += 1
+			self.p2pWaiting = true
 			try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000))
 			guard !Task.isCancelled else { return }
+			self.p2pWaiting = false
 			self.p2pTask = nil
 			self.launchP2pProbe()
 		}
@@ -471,6 +484,7 @@ public final class ChannelManager {
 	}
 
 	private func clearP2pProbe() {
+		p2pWaiting = false
 		p2pTask?.cancel()
 		p2pTask = nil
 	}

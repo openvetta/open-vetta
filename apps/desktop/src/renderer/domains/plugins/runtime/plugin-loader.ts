@@ -10,6 +10,7 @@ import { loadPluginDefinition } from "./plugin-module-loader";
 import { pluginRendererCapabilityHost } from "./plugin-renderer-capability-host";
 import { logPluginRuntimeError, logPluginRuntimeInfo } from "./plugin-runtime-log";
 import { loadPluginStyles } from "./plugin-style-loader";
+import { retainSupersededSession } from "./superseded-capability-sessions";
 
 export type { LoadedPlugin } from "./plugin-local-contributions";
 
@@ -93,7 +94,7 @@ export async function loadPlugin(plugin: InstalledPlugin, onChanged: () => void)
 			count: pendingRuntimeRegistrations.length,
 		});
 		const releaseLiveContext = registerLivePluginContext(plugin.id, activationId, context);
-		return contributions.toLoadedPlugin(plugin, async () => {
+		const loadedPlugin = contributions.toLoadedPlugin(plugin, async (successor) => {
 			releaseLiveContext();
 			logPluginRuntimeInfo("deactivation started", {
 				...logFields,
@@ -131,12 +132,20 @@ export async function loadPlugin(plugin: InstalledPlugin, onChanged: () => void)
 					try {
 						disposeLocalContributions();
 					} finally {
-						await closeCapabilitySession();
+						const retained = retainSupersededSession({
+							pluginId: plugin.id,
+							activationId,
+							authority: loadedPlugin.authority,
+							successor,
+							closeSession: closeCapabilitySession,
+						});
+						if (!retained) await closeCapabilitySession();
 					}
 				}
 			}
 			logPluginRuntimeInfo("deactivation completed", { ...logFields, stage: "closed" });
 		});
+		return loadedPlugin;
 	} catch (error) {
 		logPluginRuntimeError(
 			"activation failed",

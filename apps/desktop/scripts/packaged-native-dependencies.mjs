@@ -20,9 +20,19 @@ const DEFINITIONS = [
 	// 远程接入的中继连接（desktop-websocket）在主进程顶层静态 import，必须随包分发。
 	// 纯 JS，无平台差异，也不需要 unpack。
 	{ name: "ws", platforms: "all", unpack: false },
-	// Windows 远程输入注入通过 koffi 调用 user32.dll：原生模块（dlopen），必须 unpack。
-	// 只有 win32 产物会走到这条路径（createRequire 懒加载）。
-	{ name: "koffi", platforms: ["win32"], unpack: true },
+	// 手机远程桌面的鼠标键盘注入（system-input）三个系统都经 koffi 调系统 API，mac 读光标
+	// 形状（mac-cursor）也用它。原生模块（dlopen），必须 unpack。它是 createRequire 懒加载，
+	// 漏打不会让应用起不来，只会让手机「只能看、不能操作」。
+	// npm 包自带所有系统的二进制（约 25 MB），只留目标系统的。
+	{
+		name: "koffi",
+		platforms: "all",
+		unpack: true,
+		prebuilds: {
+			directory: "build/koffi",
+			prefixes: { darwin: ["darwin_"], win32: ["win32_"], linux: ["linux_", "musl_"] },
+		},
+	},
 	// 底部面板终端的 PTY。`@lydell/node-pty` 本身是纯 JS 壳，真正的 pty.node 在按
 	// 平台+架构拆分的包里，而 prepare-pack 的 stageDepTree 只走 `dependencies`、
 	// 不走 `optionalDependencies`——所以每个平台包都必须在这里显式声明，否则打出来的
@@ -65,10 +75,25 @@ export function resolvePackagedNativeDependencies(platformFamilies, { speechInpu
 }
 
 /**
+ * Whether a file of a staged package (path relative to its root) is a prebuilt binary for a
+ * system the artifact does not target, and so stays out of it.
+ */
+export function isForeignPrebuild(name, relativePath, platformFamilies) {
+	const prebuilds = DEFINITIONS.find((definition) => definition.name === name)?.prebuilds;
+	if (!prebuilds) return false;
+	const path = relativePath.replaceAll("\\", "/");
+	if (!path.startsWith(`${prebuilds.directory}/`)) return false;
+	const target = path.slice(prebuilds.directory.length + 1);
+	return ![...platformFamilies].some((platform) =>
+		prebuilds.prefixes[platform]?.some((prefix) => target.startsWith(prefix)),
+	);
+}
+
+/**
  * Vite 主进程构建要标成 external 的包名。
  *
  * 与 staging 不同，这里**不按平台过滤**：bundle 只构建一份，平台专属的包
- * （glass / sherpa / koffi）在代码里是懒加载或平台分支，标成 external 后
+ * （glass / sherpa）在代码里是懒加载或平台分支，标成 external 后
  * 非目标平台的产物只是没有这个包，不会被 import 到。按平台过滤反而会把它们
  * 打进 bundle，在解析原生模块时直接构建失败。
  */

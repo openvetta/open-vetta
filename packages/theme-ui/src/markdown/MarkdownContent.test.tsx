@@ -56,6 +56,27 @@ describe("MarkdownContent", () => {
 		expect(container.querySelector("strong")?.textContent).toBe("fine");
 	});
 
+	it("图片地址不受支持时提示加载失败，不停在加载占位", async () => {
+		const container = document.createElement("div");
+		const root = createRoot(container);
+		mounted.push(root);
+
+		await act(async () => root.render(<MarkdownContent text="![插画](unknown-scheme://a.png)" {...hostProps} />));
+		expect(container.querySelector('[aria-busy="true"]')).toBeNull();
+		expect(container.querySelector('[role="status"]')?.textContent).toContain("插画");
+		expect(container.querySelector("button")).toBeNull();
+	});
+
+	it("正文里插件生成的图片能显示出来", async () => {
+		const url = "vetta-media://local/stream?path=C%3A%5CUsers%5Cu%5C.vetta%5Cplugin-data%5Cimage-gen%5Cblobs%5Ca.blob&mime=image%2Fpng";
+		const container = document.createElement("div");
+		const root = createRoot(container);
+		mounted.push(root);
+
+		await act(async () => root.render(<MarkdownContent text={`效果：\n\n![插画](${url})`} {...hostProps} />));
+		expect(container.querySelector("img")?.getAttribute("src")).toBe(url);
+	});
+
 	it("超长表格直接按纯文本渲染，不进 Markdown 管线", () => {
 		let text = "| id | user | amount | status |\n|---|---|---|---|\n";
 		for (let index = 0; index < 4000; index += 1) text += `| ${index} | usr_${index} | ${index * 3} | ok |\n`;

@@ -34,6 +34,7 @@ function loadedPlugin(): LoadedPlugin {
 				component: () => null,
 			},
 		],
+		authority: { grantedPermissions: [], trustLevel: "community" },
 		dispose: async () => {},
 	};
 }

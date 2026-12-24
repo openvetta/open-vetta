@@ -111,7 +111,7 @@ describe("reviewing a turn in a folder that is not a Git repository", () => {
 
 		cleanup();
 		render(<GitPanel />);
-		expect(await screen.findByText("review.title(count=1)")).toBeTruthy();
+		expect(await screen.findByText("list.files(count=1)")).toBeTruthy();
 		expect(screen.queryByText("init.title")).toBeNull();
 	});
 });

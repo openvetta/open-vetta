@@ -15,6 +15,7 @@ import "./style.css";
 import { createImageRepository, type ImageRepository } from "./image-repository";
 import { registerImageTools } from "./image-tools";
 import { registerModelChoicePrompt } from "./model-choice";
+import { sessionIdFromPath } from "./session-id";
 
 /**
  * Card type this plugin renders. Both this renderer registration and the
@@ -557,13 +558,6 @@ function pendingPreviewCard(toolCall: PluginPendingToolCall): CardDescriptor | n
 }
 
 // ─── Activity tab: 生图历史 (all edit lineages in the current session) ───
-
-const UUID_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
-
-/** Agent session id = the UUID embedded in the session file path. */
-function sessionIdFromPath(sessionPath: string | null): string | undefined {
-	return sessionPath?.match(UUID_RE)?.[0];
-}
 
 // ─── Stacked group + expandable grid (生图历史 内的紧凑展示) ───
 

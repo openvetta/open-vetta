@@ -1246,28 +1246,6 @@
 		"skipConfirmMessage": "This update has a few changes worth knowing first. You can replay it later in Settings → About Vetta.",
 		"skipConfirmAction": "Skip anyway",
 		"skipConfirmCancel": "Keep reading",
-		"swarm": {
-			"eyebrow": "Swarm mode",
-			"title": "Swarm is on by default",
-			"description": "Multiple workers can handle tasks in parallel, useful when you have a batch of independent jobs.",
-			"imageAlt": "Agent Team is discontinued. Swarm takes over.",
-			"pathSettings": "Settings",
-			"pathSwarm": "Swarm",
-			"retiredNotice": "Agent Team has been completely retired"
-		},
-		"sandbox": {
-			"eyebrow": "Sandbox",
-			"title": "Commands can request network or escalated access",
-			"description": "Commands in the sandbox run offline and inside the project by default. When one needs network or direct system access, it asks per command.",
-			"mock": {
-				"networkRequest": "Network request",
-				"promptTitle": "This command wants network access",
-				"promptDescription": "Allow just this command; the sandbox stays on",
-				"allowOnce": "Allow once",
-				"deny": "Deny",
-				"hint": "Sandbox stays on"
-			}
-		},
 		"description": "This version brings a few changes. Step through them, or skip anytime."
 	}
 }

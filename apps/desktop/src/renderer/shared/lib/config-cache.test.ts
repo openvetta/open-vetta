@@ -34,6 +34,7 @@ describe("wrapHostApiConfigCache", () => {
 						}
 						return Promise.resolve(secondConfig);
 					},
+					checkSandboxDirectory: async () => null,
 					set: async () => {},
 					onProjectsChanged: () => () => {},
 					onShortcutsChanged: () => () => {},

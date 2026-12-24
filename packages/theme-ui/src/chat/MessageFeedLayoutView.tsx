@@ -1,5 +1,6 @@
 import { cn } from "@vetta-org/ui/utils";
 import { Slot } from "radix-ui";
+import "../shared/presence-scrollbar.css";
 import "./message-feed-fade.css";
 import type { ComponentPropsWithoutRef, CSSProperties } from "react";
 import { forwardRef } from "react";
@@ -32,7 +33,7 @@ export const MessageFeedLayoutVirtualizer = createFeedLayoutPart(
 	// position:absolute; top:0; height:100%，会盖住 padding，滚到顶时第一条消息仍从窗口顶边开始，被顶栏和渐隐挡住。
 	// 留白在列表 Header（MessageFeedLayoutTopInset）。滚到顶时第一条消息从顶栏下沿再留一点空隙开始，不必等到渐隐完全结束。
 	// 列表底部留白见 MessageFeedLayoutList。
-	"message-feed-fade min-h-0 flex-1 pt-4",
+	"presence-scrollbar message-feed-fade min-h-0 flex-1 pt-4",
 	{ overflowX: "hidden" },
 );
 export const MessageFeedLayoutLeftRail = createFeedLayoutPart(

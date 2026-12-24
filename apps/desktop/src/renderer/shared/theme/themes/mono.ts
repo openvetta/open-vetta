@@ -11,7 +11,8 @@ export const monoTheme: ThemeDef = {
 		...defaultTheme.dark,
 		background: "#0f0f0f",
 		muted: "rgb(24, 24, 24)",
-		panel: "rgb(24, 24, 24)",
+		// 活动面板底色只比画布(15)略亮一点，层次靠边框区分，不发灰
+		panel: "rgb(18, 18, 18)",
 		secondary: "#171717",
 		card: "rgb(29, 29, 29)",
 		// 覆盖经典偏蓝 popover/border，侧栏设置菜单等浮层保持中性灰

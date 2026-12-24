@@ -1,19 +1,14 @@
-import { Button, ButtonGroup, ButtonGroupItem, cn } from "@vetta-org/ui";
+import { Button, cn } from "@vetta-org/ui";
 import { AnimatePresence, motion } from "motion/react";
 import { useState, type JSX, type ReactNode, type RefObject } from "react";
 import { MarkdownPreviewView } from "../activity/MarkdownPreviewView";
+import { ScrollArea } from "../shared/ScrollArea";
 
 
 export type ProjectDetailSaveStatus = "idle" | "saving" | "saved" | "error";
 
 export interface ProjectDetailPageViewLabels {
 	showInFolderTitle: string;
-	showInFolder: string;
-	exportTitle: string;
-	export: string;
-	newSession: string;
-	closeActivityPanel: string;
-	openActivityPanel: string;
 	persona: string;
 	unsavedChanges: string;
 	saved: string;
@@ -58,7 +53,6 @@ export interface ProjectDetailAutomation {
 }
 
 export interface ProjectDetailPageViewProps {
-	activityOpen: boolean;
 	/** Host ActivityPanel. */
 	activityPanel: ReactNode;
 	/** Host BatchQueueStatus section body (already wrapped or raw). */
@@ -78,18 +72,14 @@ export interface ProjectDetailPageViewProps {
 	cwd: string;
 	displayName: string;
 	editorFocused: boolean;
-	exportable: boolean;
 	isDirty: boolean;
 	labels: ProjectDetailPageViewLabels;
 	loading: boolean;
 	onContentChange: (value: string) => void;
 	onEditorBlur: () => void;
 	onEditorFocus: () => void;
-	onExport: () => void;
-	onNewSession: () => void;
 	onSave: () => void;
 	onShowInFolder: () => void;
-	onToggleActivity: () => void;
 	onDocumentChange: (file: "AGENTS.md" | "CLAUDE.md") => void;
 	onOpenRecentSession: (path: string) => void;
 	onOpenAutomation: (taskId: string) => void;
@@ -102,7 +92,6 @@ export interface ProjectDetailPageViewProps {
 }
 
 export function ProjectDetailPageView({
-	activityOpen,
 	mode: controlledMode,
 	onModeChange: controlledOnModeChange,
 	theme = "dark",
@@ -119,22 +108,18 @@ export function ProjectDetailPageView({
 	cwd,
 	displayName,
 	editorFocused,
-	exportable,
 	isDirty,
 	labels,
 	loading,
 	onContentChange,
 	onEditorBlur,
 	onEditorFocus,
-	onExport,
-	onNewSession,
 	onSave,
 	onShowInFolder,
 	onDocumentChange,
 	onOpenRecentSession,
 	onOpenAutomation,
 	onOpenAllAutomations,
-	onToggleActivity,
 	projectTypeLabel,
 	saveStatus,
 	sessionCountLabel,
@@ -157,103 +142,79 @@ export function ProjectDetailPageView({
 
 	return (
 		<div className="flex h-full w-full flex-col overflow-hidden">
-			<div className="flex min-h-0 flex-1">
+			{/* 沉浸式顶栏（main[data-header-overlay]）浮在内容上：整行先让出顶栏高度，活动面板从顶栏下方开始；
+			    主栏再用负 margin 抵回去，让内容能滚到顶栏底下渐隐。 */}
+			<div className="flex min-h-0 flex-1 [[data-header-overlay=true]_&]:pt-11">
 				{/* @container：按主栏宽度（非视口）响应，Activity 挤窄时也能正确折叠 */}
-				<div className="@container flex min-w-0 flex-1 flex-col">
-					<header className="shrink-0 px-4 pb-8 pt-1 @md:px-8">
-						<div className="flex min-w-0 flex-col gap-3">
-							{/* 标题行：窄宽时允许操作条整行换行，避免挤爆标题 */}
-							<div className="flex min-w-0 flex-wrap items-start justify-between gap-x-2 gap-y-2">
-								<div className="min-w-0 flex-1 basis-[8rem]">
-									<div className="mb-1 flex min-w-0 items-center gap-2">
-										<h1
-											className="min-w-0 truncate text-[20px] font-bold leading-tight tracking-tight text-foreground @md:text-[26px]"
-											title={displayName}
+				<div className="@container isolate flex min-h-0 min-w-0 flex-1 flex-col [[data-header-overlay=true]_&]:-mt-11">
+					{/* 下方还有内容时底边渐隐；顶边由吸顶标题自己渐隐。
+					    滚动条轨道让开吸顶标题区（顶栏 + 项目名 + 路径，约 7rem），滑块在最顶部时不会顶到窗口上沿。 */}
+					<ScrollArea
+						fadeSize={48}
+						scrollbarInsetTop="7rem"
+						scrollbarInsetBottom="0.5rem"
+						className="flex min-h-0 flex-1 flex-col"
+					>
+						<header className="sticky top-0 isolate z-20 shrink-0 px-4 pb-7 pt-1 @md:px-8 [[data-header-overlay=true]_&]:pt-13">
+							{/* 标题与路径背后保持实底，只在它们下方那段留白里渐隐，滚上来的内容不会和文字叠在一起。 */}
+							<div
+								aria-hidden
+								className="pointer-events-none absolute inset-0 -z-10 bg-[linear-gradient(to_bottom,var(--background)_calc(100%-1.75rem),transparent)]"
+							/>
+							<div className="mb-1 flex min-w-0 items-center gap-2">
+								<h1
+									className="min-w-0 truncate text-[20px] font-bold leading-tight tracking-tight text-foreground @md:text-[26px]"
+									title={displayName}
+								>
+									{displayName}
+								</h1>
+								<AnimatePresence mode="popLayout">
+									{projectTypeLabel && (
+										<motion.span
+											key={projectTypeLabel}
+											initial={{ opacity: 0, scale: 0.9 }}
+											animate={{ opacity: 1, scale: 1 }}
+											exit={{ opacity: 0, scale: 0.9 }}
+											transition={{ type: "spring", stiffness: 400, damping: 28 }}
+											className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-primary/20 bg-primary/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-primary"
 										>
-											{displayName}
-										</h1>
-										<AnimatePresence mode="popLayout">
-											{projectTypeLabel && (
-												<motion.span
-													key={projectTypeLabel}
-													initial={{ opacity: 0, scale: 0.9 }}
-													animate={{ opacity: 1, scale: 1 }}
-													exit={{ opacity: 0, scale: 0.9 }}
-													transition={{ type: "spring", stiffness: 400, damping: 28 }}
-													className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-primary/20 bg-primary/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.12em] text-primary"
-												>
-													<span className="h-1 w-1 rounded-full bg-primary" />
-													{projectTypeLabel}
-												</motion.span>
-											)}
-										</AnimatePresence>
-									</div>
-
-									<button
-										type="button"
-										onClick={onShowInFolder}
-										title={labels.showInFolderTitle}
-										className="group inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-md px-0.5 py-0.5 font-mono text-[11px] text-muted-foreground/55 transition-colors hover:bg-accent/60 hover:text-foreground"
-									>
-										<span className="icon-[solar--folder-open-linear] h-3 w-3 shrink-0 opacity-70 group-hover:opacity-100" />
-										<span className="min-w-0 truncate">{cwd}</span>
-									</button>
-								</div>
-
-								<ButtonGroup className="shrink-0">
-									<ButtonGroupItem
-										onClick={onShowInFolder}
-										title={labels.showInFolderTitle}
-										aria-label={labels.showInFolder}
-										icon={<span className="icon-[solar--folder-open-linear] h-4 w-4" />}
-									/>
-									{exportable && (
-										<ButtonGroupItem
-											onClick={onExport}
-											title={labels.exportTitle}
-											aria-label={labels.export}
-											icon={<span className="icon-[solar--export-linear] h-4 w-4" />}
-										/>
+											<span className="h-1 w-1 rounded-full bg-primary" />
+											{projectTypeLabel}
+										</motion.span>
 									)}
-									<ButtonGroupItem
-										onClick={onNewSession}
-										title={labels.newSession}
-										aria-label={labels.newSession}
-										icon={<span className="icon-[solar--add-circle-linear] h-4 w-4" />}
-										label={labels.newSession}
-									/>
-									<ButtonGroupItem
-										active={activityOpen}
-										onClick={onToggleActivity}
-										title={activityOpen ? labels.closeActivityPanel : labels.openActivityPanel}
-										aria-label={activityOpen ? labels.closeActivityPanel : labels.openActivityPanel}
-										icon={<span className="icon-[solar--sidebar-minimalistic-linear] -scale-x-100 h-4 w-4" />}
-									/>
-								</ButtonGroup>
+								</AnimatePresence>
 							</div>
 
-							{metrics.length > 0 && (
-								<div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
-									{metrics.map((item, index) => (
-										<span
-											key={item.value}
-											className="inline-flex max-w-full items-center gap-1.5 text-[11.5px] text-muted-foreground/70"
-										>
-											{index > 0 && (
-												<span className="mr-0.5 h-3 w-px shrink-0 bg-border/50" aria-hidden />
-											)}
-											<span className={cn(item.icon, "h-3.5 w-3.5 shrink-0 opacity-60")} />
-											<span className="min-w-0 truncate whitespace-nowrap tabular-nums">
-												{item.value}
-											</span>
-										</span>
-									))}
-								</div>
-							)}
-						</div>
-					</header>
+							<button
+								type="button"
+								onClick={onShowInFolder}
+								title={labels.showInFolderTitle}
+								className="group inline-flex max-w-full min-w-0 items-center gap-1.5 rounded-md px-0.5 py-0.5 font-mono text-[11px] text-muted-foreground/55 transition-colors hover:bg-accent/60 hover:text-foreground"
+							>
+								<span className="icon-[solar--folder-open-linear] h-3 w-3 shrink-0 opacity-70 group-hover:opacity-100" />
+								<span className="min-w-0 truncate">{cwd}</span>
+							</button>
+						</header>
 
-					<div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+						{metrics.length > 0 && (
+							<div className="flex min-w-0 shrink-0 flex-wrap items-center gap-x-2.5 gap-y-1 px-4 pb-8 @md:px-8">
+								{metrics.map((item, index) => (
+									<span
+										key={item.value}
+										className="inline-flex max-w-full items-center gap-1.5 text-[11.5px] text-muted-foreground/70"
+									>
+										{index > 0 && (
+											<span className="mr-0.5 h-3 w-px shrink-0 bg-border/50" aria-hidden />
+										)}
+										<span className={cn(item.icon, "h-3.5 w-3.5 shrink-0 opacity-60")} />
+										<span className="min-w-0 truncate whitespace-nowrap tabular-nums">
+											{item.value}
+										</span>
+									</span>
+								))}
+							</div>
+						)}
+
 						{batchSection}
 
 						{/* ── Recent Sessions / Automations（有自动化时用 tab 切换）──────── */}
@@ -554,7 +515,7 @@ export function ProjectDetailPageView({
 								</div>
 							</div>
 						</section>
-					</div>
+					</ScrollArea>
 				</div>
 				{activityPanel}
 			</div>

@@ -4,6 +4,7 @@ All notable changes to `@vetta-org/theme-ui` are documented in this file.
 
 ## [Unreleased]
 
+- 项目详情页的按钮组移到页头：新增 `ProjectDetailHeaderActions`，由宿主放进页头右侧插槽；`ProjectDetailPageView` 相应移除 `activityOpen`、`exportable`、`onExport`、`onNewSession`、`onToggleActivity` 与对应的按钮文案。标题与路径吸顶，内容从下方滚过时渐隐；滚动条从标题下方开始，下方还有内容时底边渐隐。
 - 新增 `FoldAway`（`./shared/FoldAway`）：收起后不渲染内容的一段，收起与展开时高度平滑变化，内容不重新挂载。
 - `ThinkingBlockContent` 展开后最高 240px，超出的部分在框内滚动；导出页面仍显示全文。
 - 工具组标题行更安静：去掉悬停底色与左侧留白，与正文左对齐，指到时文字变亮；`ThinkingBlockRoot` 新增 `plain`，让单独的思考行用同一样式。
@@ -11,7 +12,7 @@ All notable changes to `@vetta-org/theme-ui` are documented in this file.
 - `StreamingIndicator` 文字加大到 13px，左侧新增小头像 `BotStatusAvatar`；可选的 `activity`（`waiting`、`thinking`、`tool`、`writing`）决定它的眼神与小动作。
 - 流式新文字的淡入随出字速度缩短（420ms 至 180ms），快模型不再有好几行字半透明；成块到达的文字摊到随后几拍放出。`streamingFadeMs` 接受到达速率，`StreamingReveal` 新增必填的 `fadeMs`。
 - 消息流始终给滚动条留位（两侧各 10px）：内容长到满一屏、滚动条出现时，正文不再横移。
-- 消息流滚动条更贴边、更淡；宿主可在滚动容器上写 `data-scrollbar="active"`（变粗变实）或 `"hidden"`（隐藏），变化带过渡。
+- 新增通用滚动区 `ScrollArea`（`./shared/ScrollArea`）：滚动条平时是贴边的淡细线，指到轨道上变粗变实，指针离开应用时隐藏；内容边缘渐隐时滚动条不跟着淡出，`scrollbarInsetTop`、`scrollbarInsetBottom` 可让轨道避开吸顶标题。滚动容器由别的库创建时，用 `presence-scrollbar` 类名加 `attachScrollbarPresence`（`./shared/scrollbar-presence`）；消息流用的就是这一套。`ScrollFade` 新增 `opaqueRight`。
 - `AssistantMessageFold` 只用于已结束的回复：移除 `state`、`startedAt`、`waitingForFirstActivity` 与标签 `streamingFold`、`waitingFold`，进行中改用 `StreamingIndicator`。
 - 进行中的思考改为与工具调用一样的折叠行：`ThinkingBlockIcon` 新增 `pending`，思考时显示转圈。移除滚动卡片 `LiveThinkingView` 及其导出路径 `./chat/LiveThinkingView`，请改用 `ThinkingBlock`。
 - 流式回复更连贯：新文字按小段错开、以更宽的柔和前沿淡入；写完的段落、列表与表格随即冻结，长回复不再每次整篇重新解析。`splitStableMarkdownBlocks` 新增第二个参数 `{ paragraphs }`，传 `false` 恢复只按闭合代码围栏切分。

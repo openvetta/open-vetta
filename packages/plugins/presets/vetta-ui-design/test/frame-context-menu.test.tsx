@@ -23,9 +23,11 @@ import type { CopyRange } from "../src/materials/copy-frame-image";
 let root: Root;
 let host: HTMLDivElement;
 let copied: CopyRange[];
+let interactions: string[];
 
 beforeEach(() => {
 	copied = [];
+	interactions = [];
 	host = document.createElement("div");
 	document.body.append(host);
 	root = createRoot(host);
@@ -37,12 +39,16 @@ afterEach(() => {
 });
 
 const noop = (): void => {};
+const onRun = (): void => {
+	interactions.push("run");
+};
 function render(canCopyFull: boolean): void {
 	act(() =>
 		root.render(
 			<FrameContextMenu
 				anchor={{ frameId: "index", x: 0, y: 0 }}
 				canCopyFull={canCopyFull}
+				onRun={onRun}
 				onRename={noop}
 				onCopyImage={(range) => copied.push(range)}
 				onExportMockup={noop}
@@ -88,6 +94,7 @@ it("菜单项的指针事件不冒泡到画布根，避免清掉 frame 选中或
 				<FrameContextMenu
 					anchor={{ frameId: "index", x: 0, y: 0 }}
 					canCopyFull={false}
+					onRun={onRun}
 					onRename={noop}
 					onCopyImage={noop}
 					onExportMockup={noop}
@@ -103,4 +110,11 @@ it("菜单项的指针事件不冒泡到画布根，避免清掉 frame 选中或
 		);
 	});
 	expect(reachedCanvasRoot).toBe(false);
+});
+
+it("第一项是「运行交互」", () => {
+	render(true);
+	expect(document.body.querySelector('[role="menuitem"]')?.textContent).toBe("canvas.frame.menu.run");
+	act(() => item("canvas.frame.menu.run")?.click());
+	expect(interactions).toEqual(["run"]);
 });

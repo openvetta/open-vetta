@@ -1,9 +1,9 @@
-/** 与 message-feed-fade.css 的 --message-feed-scrollbar-gutter 一致。 */
-const TRACK_WIDTH_PX = 10;
+/** 滚动条轨道宽度（px），与 presence-scrollbar.css 的 --presence-scrollbar-width 一致。 */
+export const SCROLLBAR_TRACK_WIDTH = 10;
 const ATTRIBUTE = "data-scrollbar";
 
 /**
- * 会话滚动条随指针变化（样式与过渡见 message-feed-fade.css）：
+ * 让带 `presence-scrollbar` 类名的滚动容器的滚动条随指针变化（样式与过渡见 presence-scrollbar.css）：
  * 指针离开应用时隐藏（`hidden`），移到整条轨道上时变粗变实（`active`），其余时候是一条淡淡的细线。
  *
  * 轨道悬停要靠脚本判断：`::-webkit-scrollbar:hover` 只作用在滚动条自己身上，带不动过渡。
@@ -28,7 +28,7 @@ export function attachScrollbarPresence(scroller: HTMLElement): () => void {
 		if (event.buttons !== 0) return;
 		// 指在滚动条上时事件目标就是滚动容器自己；浮在上面的按钮、正文都有各自的目标。
 		const track =
-			event.target === scroller && scroller.getBoundingClientRect().right - event.clientX <= TRACK_WIDTH_PX;
+			event.target === scroller && scroller.getBoundingClientRect().right - event.clientX <= SCROLLBAR_TRACK_WIDTH;
 		update(true, track);
 	};
 	const onLeave = (event: MouseEvent) => {

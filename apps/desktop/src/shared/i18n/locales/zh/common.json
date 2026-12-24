@@ -1246,28 +1246,6 @@
 		"skipConfirmMessage": "这次更新有几项值得先了解的变化。跳过后仍可在「设置 → 关于 Vetta」里重播。",
 		"skipConfirmAction": "仍然跳过",
 		"skipConfirmCancel": "继续查看",
-		"swarm": {
-			"eyebrow": "蜂巢模式",
-			"title": "蜂群已默认开启",
-			"description": "多个工蜂可以并行处理任务，适合把一批互不依赖的工作同时交给它们。",
-			"imageAlt": "智能体团队已停用，由蜂巢协作接棒",
-			"pathSettings": "设置",
-			"pathSwarm": "蜂巢协作",
-			"retiredNotice": "Agent Team 团队智能体已经彻底下线"
-		},
-		"sandbox": {
-			"eyebrow": "沙盒",
-			"title": "命令可按需申请联网或提权",
-			"description": "沙盒里的命令默认断网并限制在项目范围内；需要联网或直接访问系统时，会按单条命令向你申请。",
-			"mock": {
-				"networkRequest": "需要联网",
-				"promptTitle": "这条命令想访问网络",
-				"promptDescription": "只放行这一条命令，沙盒保持开启",
-				"allowOnce": "允许一次",
-				"deny": "拒绝",
-				"hint": "沙盒保持开启"
-			}
-		},
 		"description": "这一版带来了几项新变化，可以一步步看完，也可以跳过。"
 	}
 }

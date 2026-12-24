@@ -147,6 +147,8 @@ interface DesignCanvasProps {
 	titleSlot: ReactNode;
 	/** 右上角最右端的「设计 / 交互」开关（挂在角落按钮组的末尾）。 */
 	modeToggle?: ReactNode;
+	/** 「运行交互」：切到交互模式并直接进入这一帧。引用要稳定，它在 Frame Menu 的依赖里。 */
+	onRunInteraction(frameId: string): void;
 }
 
 interface Rect {
@@ -358,6 +360,7 @@ export const DesignCanvas = memo(function DesignCanvas({
 	onToggleNotes,
 	titleSlot,
 	modeToggle,
+	onRunInteraction,
 }: DesignCanvasProps) {
 	const { t } = useTranslation();
 	/**
@@ -1846,7 +1849,7 @@ export const DesignCanvas = memo(function DesignCanvas({
 
 	const expandAction = menuFrameId === null ? null : expandActionOf(menuFrameId);
 	/**
-	 * Frame Menu 的按钮，自上而下：让 Vetta 去做、展开/收起画布高度。
+	 * Frame Menu 的按钮，自上而下：让 Vetta 去做、运行交互、改尺寸、展开/收起画布高度。
 	 *
 	 * 「让 Vetta 去做」只在选中整个 frame 时放这里；选中的是 frame 里的元素时，徽标仍
 	 * 钉在那个元素的选框上——追问的对象是它，不是整个 frame。
@@ -1870,6 +1873,13 @@ export const DesignCanvas = memo(function DesignCanvas({
 		}
 		const sizeFrame = storedManifest.frames.find((entry) => entry.id === menuFrameId);
 		if (sizeFrame) {
+			items.push({
+				key: "run",
+				icon: frameMenuIcons.run,
+				label: t("canvas.frame.menu.run"),
+				hint: t("canvas.frameMenu.runHint"),
+				onSelect: () => onRunInteraction(menuFrameId),
+			});
 			items.push({
 				key: "size",
 				icon: sizeIcon,
@@ -1897,7 +1907,7 @@ export const DesignCanvas = memo(function DesignCanvas({
 			});
 		}
 		return items;
-	}, [menuFrameId, askInMenu, askMode, askOpen, tool, sizeTargetId, storedManifest.frames, expandAction, toggleExpanded, t]);
+	}, [menuFrameId, askInMenu, askMode, askOpen, tool, sizeTargetId, storedManifest.frames, expandAction, toggleExpanded, onRunInteraction, t]);
 
 	const sizeTarget = useMemo(() => {
 		if (sizeTargetId === null) return null;
@@ -2171,6 +2181,10 @@ export const DesignCanvas = memo(function DesignCanvas({
 					key={`${menuAnchor.frameId}:${menuAnchor.x}:${menuAnchor.y}`}
 					anchor={menuAnchor}
 					canCopyFull={canCopyFull(menuAnchor.frameId)}
+					onRun={() => {
+						setMenuAnchor(null);
+						onRunInteraction(menuAnchor.frameId);
+					}}
 					onRename={() => startRename(menuAnchor.frameId)}
 					onCopyImage={(range) => copyFrameImage(menuAnchor.frameId, range)}
 					onExportMockup={() => {

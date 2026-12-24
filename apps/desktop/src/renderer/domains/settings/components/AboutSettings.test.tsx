@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import settings from "@/shared/i18n/locales/zh/settings.json";
-import { LAUNCH_TIPS_REPLAY_EVENT } from "@domains/launch-tips";
+import { LAUNCH_TIPS_REPLAY_EVENT, type LaunchTipsDefinition } from "@domains/launch-tips";
 import { updaterStateAtom } from "@shared/store/updater-atoms";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { createInstance } from "i18next";
@@ -9,7 +9,11 @@ import { I18nextProvider } from "react-i18next";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AboutSettings } from "./AboutSettings";
 
+const launchTips = vi.hoisted(() => ({ definitions: [] as LaunchTipsDefinition[] }));
+vi.mock("@domains/launch-tips/definitions", () => ({ LAUNCH_TIPS: launchTips.definitions }));
+
 afterEach(() => {
+	launchTips.definitions.length = 0;
 	cleanup();
 	vi.unstubAllGlobals();
 });
@@ -42,7 +46,17 @@ describe("AboutSettings", () => {
 		expect(screen.getByTestId("updater-check")).toBeTruthy();
 	});
 
+	it("没有启动提示时不显示重播入口", async () => {
+		await renderAbout();
+		expect(screen.queryByTestId("launch-tips-replay")).toBeNull();
+	});
+
 	it("当前版本有启动提示时可以在关于页重播", async () => {
+		launchTips.definitions.push({
+			version: "0.6.63",
+			level: "normal",
+			slides: [{ id: "a", component: () => null }],
+		});
 		let replayRequests = 0;
 		const listener = () => {
 			replayRequests += 1;

@@ -189,6 +189,7 @@ export function createSystemApi(
 		config: {
 			get: () => ipc.invoke("vetta:config:get"),
 			set: (config) => ipc.invoke("vetta:config:set", config),
+			checkSandboxDirectory: (path) => ipc.invoke("vetta:config:check-sandbox-directory", path),
 			onShortcutsChanged: (handler) => onIpcEvent(ipc, "vetta:shortcuts:changed", handler),
 			onProjectsChanged: (handler) => onIpcVoidEvent(ipc, PROJECTS_CHANNELS.CHANGED, handler),
 		},

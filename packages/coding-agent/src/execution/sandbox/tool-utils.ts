@@ -87,6 +87,12 @@ export function wrapWorkspaceGuard<TInput extends object>(
 			const requestedPath = resolveGuardedPath(tool.name, request.input);
 			if (requestedPath) {
 				const access = await options.toolSet.hostServices.resolveWorkspacePathAccess(requestedPath, options.cwd);
+				if (
+					READ_ONLY_TOOL_NAMES.has(tool.name) &&
+					(await options.toolSet.hostServices.isSessionResultPath(access.targetBoundary))
+				) {
+					return tool.execute(request);
+				}
 				options.toolSet.hostServices.assertPathNotDenied(access.targetBoundary, tool.name);
 				options.toolSet.hostServices.assertPathNotDenied(access.targetPath, tool.name);
 				if (RECURSIVE_TOOL_NAMES.has(tool.name)) {
@@ -99,7 +105,8 @@ export function wrapWorkspaceGuard<TInput extends object>(
 						sessionId,
 						access.targetBoundary,
 						options.toolSet.hostServices,
-					))
+					)) &&
+					!(await isUserAllowedTarget(tool.name, access.targetBoundary, options.toolSet.hostServices))
 				) {
 					const capability: SandboxPathPermissionRequest["capability"] = READ_ONLY_TOOL_NAMES.has(tool.name)
 						? "file.read"
@@ -166,6 +173,17 @@ async function isSessionReadableTarget(
 	}
 }
 
+/** 用户长期放行的目录：只读工具可进入两类目录，写入类只认可写目录。 */
+async function isUserAllowedTarget(
+	toolName: string,
+	targetBoundary: string,
+	hostServices: CodingAgentSandboxToolSet["hostServices"],
+): Promise<boolean> {
+	const { readable, writable } = await hostServices.resolveUserDirectories();
+	const directories = READ_ONLY_TOOL_NAMES.has(toolName) ? [...readable, ...writable] : writable;
+	return hostServices.isInsideDirectories(targetBoundary, directories);
+}
+
 export function wrapShellPermissionGuard<TInput extends object>(
 	tool: RuntimeToolDefinition<TInput>,
 	options: SandboxRuntimeToolOptions,
@@ -188,15 +206,20 @@ export function wrapShellPermissionGuard<TInput extends object>(
 				);
 			}
 
-			const allowWriteRoots = command ? await approveShellWrites(command, sessionId, request, options) : [];
+			const userDirectories = await hostServices.resolveUserDirectories();
+			const approvedWriteRoots = command
+				? await approveShellWrites(command, sessionId, request, options, userDirectories.writable)
+				: [];
+			const allowWriteRoots = [...new Set([...approvedWriteRoots, ...userDirectories.writable])];
+			const allowReadRoots = [...new Set([...allowWriteRoots, ...userDirectories.readable])];
 			const execute =
 				approved === "network" || !hostServices.restrictsNetwork
 					? () => tool.execute(request)
 					: () => withNetworkBlockHint(() => tool.execute(request));
-			if (allowWriteRoots.length === 0 && !approved) return execute();
+			if (allowReadRoots.length === 0 && !approved) return execute();
 			return hostServices.runWithShellGrant(
 				options.cwd,
-				{ allowReadRoots: allowWriteRoots, allowWriteRoots, escalation: approved },
+				{ allowReadRoots, allowWriteRoots, escalation: approved },
 				execute,
 			);
 		},
@@ -310,10 +333,15 @@ async function approveShellWrites(
 	sessionId: string,
 	request: RuntimeToolExecutionRequest<object>,
 	options: SandboxRuntimeToolOptions,
+	userWritable: readonly string[],
 ): Promise<string[]> {
 	const hostServices = options.toolSet.hostServices;
 	const allowWriteRoots: string[] = [];
 	for (const permissionRequest of hostServices.collectShellWritePermissionRequests(command, options.cwd)) {
+		if (userWritable.length > 0) {
+			const access = await hostServices.resolveWorkspacePathAccess(permissionRequest.resolvedTarget, options.cwd);
+			if (hostServices.isInsideDirectories(access.targetBoundary, userWritable)) continue;
+		}
 		const cached = sessionId ? hostServices.findSessionGrant(sessionId, permissionRequest) : undefined;
 		if (cached) {
 			if (permissionRequest.grantRoot) allowWriteRoots.push(permissionRequest.grantRoot);

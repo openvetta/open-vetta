@@ -56,6 +56,7 @@ function setup() {
 			if (args[0] === "status") return { exitCode: 0, stdout: PORCELAIN, stderr: "" };
 			if (args[0] === "branch" && args.includes("--show-current")) return { exitCode: 0, stdout: "dev\n", stderr: "" };
 			if (args[0] === "branch") return { exitCode: 0, stdout: `dev ${HASH}\n`, stderr: "" };
+			if (args[0] === "rev-list") return { exitCode: 0, stdout: "2\t3\n", stderr: "" };
 			if (args[0] === "log") return { exitCode: 0, stdout: "", stderr: "" };
 			return { exitCode: 0, stdout: "", stderr: "" };
 		},
@@ -68,11 +69,11 @@ describe("git panel view switcher", () => {
 	it("switches between changes and graph from the host segmented control", async () => {
 		const { calls } = setup();
 
-		// 宿主的 SegmentedControl：两个分段都是按钮，标签即视图名。
+		// 宿主的 SegmentedControl：每个视图一个按钮，标签即视图名。
 		const changesTab = await screen.findByRole("button", { name: /view\.tabChanges/ });
 		const graphTab = screen.getByRole("button", { name: /view\.tabGraph/ });
 
-		// 分段里带着「有多少个改动」的计数（porcelain 里只有一个文件）。
+		// 按钮里带着「有多少个改动」的计数（porcelain 里只有一个文件）。
 		expect(changesTab.textContent).toContain("1");
 
 		fireEvent.click(graphTab);
@@ -80,7 +81,23 @@ describe("git panel view switcher", () => {
 		expect(await screen.findByTitle("branch.placeholder")).toBeTruthy();
 
 		fireEvent.click(changesTab);
-		await waitFor(() => expect(screen.getByTitle("action.refresh")).toBeTruthy());
-		expect(screen.queryByTitle("branch.placeholder")).toBeNull();
+		await waitFor(() => expect(screen.queryByTitle("branch.placeholder")).toBeNull());
+		expect(screen.getAllByText(/main\.ts/).length).toBeGreaterThan(0);
+	});
+
+	it("keeps the branch and the distance to the remote in view, with single steps in a menu", async () => {
+		const { calls } = setup();
+
+		const sync = await screen.findByRole("button", { name: "action.sync" });
+		await waitFor(() => expect(sync.textContent).toMatch(/↓\d.*↑\d/));
+		// 切到历史，分支与同步仍在顶栏。
+		fireEvent.click(screen.getByRole("button", { name: /view\.tabGraph/ }));
+		expect(screen.getByTitle("branch.switch")).toBeTruthy();
+
+		const trigger = screen.getByRole("button", { name: "action.syncMore" });
+		trigger.focus();
+		fireEvent.keyDown(trigger, { key: "Enter" });
+		fireEvent.click(await screen.findByRole("menuitem", { name: "action.fetch" }));
+		await waitFor(() => expect(calls.some((args) => args[0] === "fetch")).toBe(true));
 	});
 });

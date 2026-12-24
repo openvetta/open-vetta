@@ -27,7 +27,10 @@ public enum AdaptiveLayout: Sendable {
 	/// Capped so wide panes do not force the navigation bar to squish adjacent leading buttons during resize.
 	public static func toolbarTitleWidth(pageWidth: Double, hasDrawerButton: Bool, trailingSlots: Int) -> Double {
 		let leading: Double = hasDrawerButton ? 110 : 48
-		let trailing: Double = Double(max(0, trailingSlots)) * 51
-		return min(420, max(120, pageWidth - leading - trailing))
+		// The buttons' own width plus slack: without it the bar is exactly full, and iOS folds
+		// the last button into its own "…" menu, which nests the chat's More menu one tap deeper.
+		let trailing: Double = trailingSlots > 0 ? Double(trailingSlots) * 51 + 24 : 0
+		// The floor stays below what a 320pt page leaves, so the narrowest phones keep their buttons too.
+		return min(420, max(80, pageWidth - leading - trailing))
 	}
 }

@@ -102,7 +102,7 @@ export const UserMessage = memo(function UserMessage({
 						<MessageLayout.OutgoingContent>
 							{hasSettingsAssistBadge ? <SettingsAssistBadgeView label={settingsLabel} /> : null}
 							{hasThumbnails ? (
-								<div className="flex max-w-full justify-end gap-2 overflow-x-auto">
+								<div className="flex max-w-full justify-end gap-1 overflow-x-auto">
 									{captures.map((capture) => (
 										<MessageBrowserCapture key={capture.id} capture={capture} />
 									))}

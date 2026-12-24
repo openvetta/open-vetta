@@ -3,6 +3,7 @@ import { GeneralSettingsView as ThemeGeneralSettingsView } from "@vetta-org/them
 import { BUILTIN_NOTIFICATION_SOUND_IDS, isBuiltinNotificationSoundId } from "@/shared/notification-preferences";
 import { SETTINGS_SECTION } from "../registry";
 import { ProxySettingsSection } from "./ProxySettingsSection";
+import { SandboxDirectoriesSection } from "./SandboxDirectoriesSection";
 import type { GeneralSettingsModel } from "./useGeneralSettingsModel";
 import { useProxySettingsModel } from "./useProxySettingsModel";
 
@@ -64,7 +65,12 @@ export function GeneralSettingsView({ model }: GeneralSettingsViewProps): JSX.El
 			onDebugChange={model.actions.toggleDebug}
 			onExportDiagnostics={model.actions.exportDiagnostics}
 			onStartAppGuide={model.actions.startAppGuide}
-			networkSection={<ProxySettingsSection model={proxy} />}
+			networkSection={
+				<>
+					<SandboxDirectoriesSection />
+					<ProxySettingsSection model={proxy} />
+				</>
+			}
 		/>
 	);
 }

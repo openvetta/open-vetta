@@ -231,6 +231,15 @@ export function buildLinuxSandboxArgs(
 		mountedRoots.add(file);
 	}
 	args.push("--proc", "/proc", "--dev", "/dev", "--tmpfs", "/tmp");
+	// 只读放行的目录要在工作目录之前挂载：它可能正好包着工作目录，后挂会把工作目录盖成只读。
+	const writeRoots = new Set((grant?.allowWriteRoots ?? []).map((root) => resolvePath(root)));
+	for (const root of grant?.allowReadRoots ?? []) {
+		const normalizedRoot = resolvePath(root);
+		if (writeRoots.has(normalizedRoot) || !existsSync(normalizedRoot) || mountedRoots.has(normalizedRoot)) continue;
+		appendParentDirs(args, normalizedRoot, createdDirs);
+		args.push("--ro-bind", normalizedRoot, normalizedRoot);
+		mountedRoots.add(normalizedRoot);
+	}
 	appendParentDirs(args, cwd, new Set());
 	if (scope.writableRoots) {
 		args.push("--ro-bind", cwd, cwd);

@@ -498,7 +498,7 @@ Plugin Adapter 负责：
 
 Plugin 开发者仍然只导入 `plugin-sdk` 并调用 `ctx.fs.readFile()`。宿主桥接把调用交给 Plugin Adapter，后者包装 `FS_READ_FILE` Token，不再直接调用原始 `window.vetta.fs.*`。Plugin Adapter 本身不作为第三方 API 导出。
 
-Plugin Loader 激活插件时向宿主打开一个与 `pluginId` 绑定的 Capability Session，并把不透明的 session ID 封装在 `ctx.fs` 实现中；插件停用、激活失败或重新加载时关闭对应 activation 的 session。事务式重新加载会在新 activation 就绪前暂时保留旧 activation 及其 session，成功发布后再按 session ID 精确关闭旧实例，失败则只关闭新实例并继续使用 last-known-good。每次调用都重新读取插件当前的启用状态、声明权限和用户授权，因此撤销 `fs.read`、`fs.write` 或禁用插件后无需等待旧 session 过期。跨进程接口只暴露 Plugin Adapter 已封装的文件操作，不提供任意 Capability ID 调用入口。
+Plugin Loader 激活插件时向宿主打开一个与 `pluginId` 绑定的 Capability Session，并把不透明的 session ID 封装在 `ctx.fs` 实现中；插件停用、激活失败或重新加载时关闭对应 activation 的 session。事务式重新加载会在新 activation 就绪前暂时保留旧 activation 及其 session，成功发布后再按 session ID 精确关闭旧实例，失败则只关闭新实例并继续使用 last-known-good。如果活动 Turn 仍租用旧 activation 的 Agent handler（ADR-0069），旧 session 会保留到最后一个 handler 释放；插件停用、卸载、权限被收回或宿主卸载时不等待，立即关闭。每次调用都重新读取插件当前的启用状态、声明权限和用户授权，因此撤销 `fs.read`、`fs.write` 或禁用插件后无需等待旧 session 过期。跨进程接口只暴露 Plugin Adapter 已封装的文件操作，不提供任意 Capability ID 调用入口。
 
 ### 7.4 Theme Adapter
 

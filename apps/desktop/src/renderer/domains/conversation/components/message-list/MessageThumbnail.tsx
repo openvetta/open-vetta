@@ -23,7 +23,7 @@ export function MessageThumbnail({
 			ref={openRef}
 			type="button"
 			onClick={onOpen}
-			className="group relative h-20 w-20 shrink-0 overflow-hidden rounded-xl border border-border/60 bg-muted/60 transition-colors hover:border-primary/50"
+			className="group relative h-16 w-16 shrink-0 overflow-hidden rounded-lg border border-border/60 bg-muted/60"
 			title={title}
 		>
 			<img src={src} alt={alt} className="h-full w-full object-cover" />

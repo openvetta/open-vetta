@@ -69,6 +69,13 @@ export {
 	setSandboxSessionReadRootResolver,
 } from "./sandbox-permissions.js";
 export {
+	checkSandboxUserDirectory,
+	type SandboxUserDirectories,
+	type SandboxUserDirectoriesResolver,
+	type SandboxUserDirectoryProblem,
+	setSandboxUserDirectoriesResolver,
+} from "./sandbox-user-directories.js";
+export {
 	type NodeWorkspacePathAccess,
 	resolveNodeWorkspacePathAccess,
 } from "./workspace-path-access.js";

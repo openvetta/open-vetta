@@ -508,8 +508,9 @@ struct StreamingMarkdown: View {
 				let reveal = clock.advance(to: context.date.timeIntervalSinceReferenceDate, target: target)
 				// Once the reply is over and every character has faded in, it becomes selectable.
 				let settled = !live && !reveal.animating(toward: target)
+				let shown = reveal.shown == target ? text : String(text.prefix(reveal.shown))
 				MarkdownView(
-					text: reveal.shown == target ? text : String(text.prefix(reveal.shown)),
+					text: live || reveal.shown != target ? StreamingTail.steady(shown) : shown,
 					// A fade lasts `fade` seconds and the head moves at most `backlog / catchUp` per second.
 					fade: settled ? nil : FadeTail(span: 160) { reveal.opacity(at: reveal.shown - 1 - $0) }
 				)

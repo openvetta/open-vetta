@@ -3,6 +3,7 @@ import { watch } from "node:fs";
 import { readdir, stat } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { resolveNodeConfigurationValue } from "@vetta/runtime-node/host";
+import { checkSandboxUserDirectory } from "@vetta/runtime-node/sandbox";
 import { isSshProjectUri } from "@vetta/ssh-transport";
 import { BrowserWindow, clipboard, ipcMain } from "electron";
 import type {
@@ -23,6 +24,7 @@ import type {
 import { FS_READ_TEXT_PREVIEW_CHANNEL } from "../../preload/fs-types.js";
 import { isRemoteMcpServer } from "../../shared/mcp-server-kind.js";
 import { normalizeNotificationPreferences } from "../../shared/notification-preferences.js";
+import { normalizeSandboxDirectories } from "../../shared/sandbox-directories.js";
 import { normalizeSwarmSettings } from "../../shared/swarm-settings.js";
 import { normalizeWorktreeCleanup } from "../../shared/worktrees-ipc.js";
 import {
@@ -156,6 +158,7 @@ const CHANNELS = {
 	DIR_CHANGED: "vetta:fs:dir-changed",
 	CONFIG_GET: "vetta:config:get",
 	CONFIG_SET: "vetta:config:set",
+	CONFIG_CHECK_SANDBOX_DIRECTORY: "vetta:config:check-sandbox-directory",
 	MODELS_GET: "vetta:models:get",
 	MODELS_SET: "vetta:models:set",
 	MODELS_GET_DIAGNOSTICS: "vetta:models:get-diagnostics",
@@ -541,6 +544,10 @@ export function registerFsIpc(): () => void {
 						: current.worktreeCleanup,
 				swarm:
 					patch.swarm !== undefined ? normalizeSwarmSettings({ ...current.swarm, ...patch.swarm }) : current.swarm,
+				sandboxDirectories:
+					patch.sandboxDirectories !== undefined
+						? normalizeSandboxDirectories({ ...current.sandboxDirectories, ...patch.sandboxDirectories })
+						: current.sandboxDirectories,
 			};
 		});
 		// Allow all known roots for file operations
@@ -553,6 +560,11 @@ export function registerFsIpc(): () => void {
 		}
 		// 代理改动必须立刻生效：用户改完地址不该还得重启应用。
 		if (patch.proxy !== undefined) await refreshDesktopProxy();
+	});
+
+	ipcMain.handle(CHANNELS.CONFIG_CHECK_SANDBOX_DIRECTORY, async (_event, path: unknown) => {
+		assertNonEmptyString(path, "path");
+		return (await checkSandboxUserDirectory(path)) ?? null;
 	});
 
 	ipcMain.handle(CHANNELS.MODELS_GET, async (): Promise<ModelsConfig> => {
@@ -738,6 +750,7 @@ export function registerFsIpc(): () => void {
 		ipcMain.removeHandler(CHANNELS.UNWATCH_DIR);
 		ipcMain.removeHandler(CHANNELS.CONFIG_GET);
 		ipcMain.removeHandler(CHANNELS.CONFIG_SET);
+		ipcMain.removeHandler(CHANNELS.CONFIG_CHECK_SANDBOX_DIRECTORY);
 		ipcMain.removeHandler(CHANNELS.MODELS_GET);
 		ipcMain.removeHandler(CHANNELS.MODELS_SET);
 		ipcMain.removeHandler(CHANNELS.MODELS_GET_DIAGNOSTICS);

@@ -185,7 +185,19 @@ export async function findSessionReadRoot(sessionId: string, targetBoundary: str
 	return undefined;
 }
 
-function expandHome(inputPath: string): string {
+/** 目标（已取 realpath）是否在其中某个目录里；目录同样取 realpath，不存在的目录不算。 */
+export async function isInsideExistingDirectory(
+	targetBoundary: string,
+	directories: readonly string[],
+): Promise<boolean> {
+	for (const directory of directories) {
+		const boundary = await realpath(directory).catch(() => undefined);
+		if (boundary && isPathInsideRoot(targetBoundary, boundary)) return true;
+	}
+	return false;
+}
+
+export function expandHome(inputPath: string): string {
 	if (inputPath === "~") return homedir();
 	if (inputPath.startsWith("~/") || inputPath.startsWith("~\\")) return resolvePath(homedir(), inputPath.slice(2));
 	return inputPath;

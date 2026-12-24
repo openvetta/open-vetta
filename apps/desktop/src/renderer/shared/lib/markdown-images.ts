@@ -1,3 +1,5 @@
+import { isPluginImageUrl } from "@vetta-org/theme-ui/markdown";
+
 const MIME: Record<string, string> = {
 	png: "image/png",
 	jpg: "image/jpeg",
@@ -17,6 +19,7 @@ export async function resolveMarkdownImage(
 	if (/^https?:\/\//i.test(source)) return source;
 	if (source.startsWith("//")) return `https:${source}`;
 	if (DATA_IMAGE.test(source) && source.length <= 12_000_000) return source;
+	if (isPluginImageUrl(source)) return source;
 	if (base && /^https?:\/\//i.test(base)) {
 		const url = new URL(source, base.endsWith("/") ? base : `${base}/`);
 		if (/^https?:$/.test(url.protocol)) return url.href;
@@ -32,16 +35,29 @@ export async function resolveMarkdownImage(
 		: `data:${mime};charset=utf-8,${encodeURIComponent(result.content)}`;
 }
 
-export function imageDataForAction(source: string): Promise<string> {
-	if (DATA_IMAGE.test(source) && source.length <= 12_000_000) return Promise.resolve(source);
+export async function imageDataForAction(source: string): Promise<string> {
+	if (DATA_IMAGE.test(source) && source.length <= 12_000_000) return source;
+	// Main only downloads public addresses; plugin images are readable right here.
+	if (isPluginImageUrl(source)) return readAsDataUrl(source);
 	return window.vetta.markdown.imageData(source);
+}
+async function readAsDataUrl(url: string): Promise<string> {
+	const response = await fetch(url);
+	if (!response.ok) throw new Error(`Image unavailable: ${response.status}`);
+	const blob = await response.blob();
+	return new Promise((resolve, reject) => {
+		const reader = new FileReader();
+		reader.onload = () => resolve(String(reader.result));
+		reader.onerror = () => reject(reader.error);
+		reader.readAsDataURL(blob);
+	});
 }
 export function imageFileName(data: string): string {
 	if (/^https?:\/\//i.test(data)) {
 		const extension = new URL(data).pathname.split(".").pop()?.toLowerCase();
 		return `image.${extension && MIME[extension] ? extension : "png"}`;
 	}
-	const mime = data.slice(5).split(/[;,]/, 1)[0];
+	const mime = isPluginImageUrl(data) ? new URL(data).searchParams.get("mime") : data.slice(5).split(/[;,]/, 1)[0];
 	const ext = Object.entries(MIME).find(([, type]) => type === mime)?.[0] ?? "png";
 	return `image.${ext}`;
 }

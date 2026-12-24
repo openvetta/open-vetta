@@ -20,6 +20,7 @@ import {
 	resolveNodeShell,
 	resolveNodeShellCommandPrefix,
 } from "@vetta/runtime-node/coding";
+import { nodeSessionResultDirectories } from "@vetta/runtime-node/host";
 
 export interface CliCodingAgentToolEnvironmentOptions {
 	readonly agentDir: string;
@@ -76,6 +77,10 @@ export function createCliCodingAgentSessionExecutionEnvironmentFactory(
 					createNodeSandboxCodingToolEnvironment({
 						...sandboxOptions,
 						cwd: context.cwd,
+						sessionResultDirectories: nodeSessionResultDirectories(
+							context.agentDir ?? options.agentDir,
+							context.sessionId,
+						),
 						resolveShell: host.resolveShell,
 						environment: command.commandEnvironment,
 						unsandboxedCommandOperations: command.commandOperations,

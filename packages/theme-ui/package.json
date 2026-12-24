@@ -745,6 +745,14 @@
 			"types": "./src/shared/ContextMenuView.tsx",
 			"import": "./src/shared/ContextMenuView.tsx"
 		},
+		"./shared/ScrollArea": {
+			"types": "./src/shared/ScrollArea.tsx",
+			"import": "./src/shared/ScrollArea.tsx"
+		},
+		"./shared/scrollbar-presence": {
+			"types": "./src/shared/scrollbar-presence.ts",
+			"import": "./src/shared/scrollbar-presence.ts"
+		},
 		"./shared/FoldAway": {
 			"types": "./src/shared/FoldAway.tsx",
 			"import": "./src/shared/FoldAway.tsx"
