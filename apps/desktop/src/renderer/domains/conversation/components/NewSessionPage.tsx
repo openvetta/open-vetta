@@ -1,5 +1,5 @@
 import { OrphanRemoteProjectGuard } from "@domains/project/components/orphan-remote/OrphanRemoteProjectGuard";
-import { pageHeaderRightSlotAtom } from "@shared/store/atoms";
+import { pageHeaderImmersiveAtom, pageHeaderRightSlotAtom } from "@shared/store/atoms";
 import { useSearch } from "@tanstack/react-router";
 import { useThemeSurface } from "@vetta-org/theme-sdk/appearance";
 import { useSetAtom } from "jotai";
@@ -22,6 +22,7 @@ function NewSessionPageContent({ cwd }: { readonly cwd: string | null }): JSX.El
 	const surface = useThemeSurface("chat.newSessionPage");
 	const model = useNewSessionPageModel();
 	const setHeaderRightSlot = useSetAtom(pageHeaderRightSlotAtom);
+	const setHeaderImmersive = useSetAtom(pageHeaderImmersiveAtom);
 
 	const headerActions = useMemo(
 		() => (
@@ -50,6 +51,12 @@ function NewSessionPageContent({ cwd }: { readonly cwd: string | null }): JSX.El
 		setHeaderRightSlot(headerActions);
 		return () => setHeaderRightSlot(null);
 	}, [headerActions, setHeaderRightSlot]);
+
+	// 沉浸式顶栏：背景从窗口第一像素铺到边缘，与会话页一致。
+	useEffect(() => {
+		setHeaderImmersive(true);
+		return () => setHeaderImmersive(false);
+	}, [setHeaderImmersive]);
 
 	return <NewSessionPageView {...model} className={surface?.rootClassName} />;
 }

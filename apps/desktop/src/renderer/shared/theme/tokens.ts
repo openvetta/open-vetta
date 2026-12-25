@@ -1,4 +1,5 @@
 import type { ThemeColorTokens } from "@vetta-org/theme-sdk/appearance";
+import type { PluginDecorId } from "./plugin-decor";
 
 // 主题 token 定义。键名对应 styles.css 中 [data-mode] 块下的 CSS 变量名。
 // 任意新增主题必须实现 TokenSet 完整字段，TS 会强制校验。
@@ -23,6 +24,15 @@ export interface TokenSet extends ThemeColorTokens {
 	shadow2xl: string;
 }
 
+/** 主题搭配的背景与装饰件；没写的项不受主题影响。 */
+export interface ThemePairing {
+	/** 新会话页的纹理。 */
+	readonly newSession?: PluginDecorId;
+	/** 对话页的聊天背景。 */
+	readonly chat?: PluginDecorId;
+	readonly ornament?: PluginDecorId;
+}
+
 export interface ThemeDef {
 	id: string;
 	label: string;
@@ -32,6 +42,8 @@ export interface ThemeDef {
 	onlyMode?: "light" | "dark";
 	/** 携带这个主题的插件名；内置主题没有。 */
 	pluginName?: string;
+	/** 选中主题时一起换上的外观，见 theme-pairing.ts。 */
+	pairing?: ThemePairing;
 }
 
 // TokenSet 字段名 → CSS 变量名 的映射。

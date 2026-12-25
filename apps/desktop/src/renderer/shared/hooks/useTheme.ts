@@ -13,6 +13,7 @@ import {
 	type ThemeTransitionOptions,
 	withThemeTransition,
 } from "../theme/apply";
+import { followThemePairingAtom } from "../theme/theme-pairing";
 import { DEFAULT_THEME_ID, getTheme, listThemes, resolveThemeId, themeLabel } from "../theme/themes";
 
 function getThemeSnapshot(): DesktopThemeSnapshot {
@@ -26,6 +27,26 @@ function getThemeSnapshot(): DesktopThemeSnapshot {
 		resolved: resolvedMode === "light" || resolvedMode === "dark" ? resolvedMode : null,
 		appliedThemeId: root.getAttribute("data-theme"),
 	};
+}
+
+/**
+ * 换主题的唯一写入口：立即记下选择，返回「更新界面状态」的函数，由调用方放进过渡动画里执行。
+ * 主题搭配只在真的换了主题时跟着变，重选当前主题不会覆盖用户单独改过的背景与装饰件。
+ */
+function useStageThemeName(): (themeId: string) => () => void {
+	const setThemeNameAtom = useSetAtom(themeNameAtom);
+	const followPairing = useSetAtom(followThemePairingAtom);
+	return useCallback(
+		(themeId: string) => {
+			const changed = localStorage.getItem(THEME_STORAGE_KEY) !== themeId;
+			storeThemeId(themeId);
+			return () => {
+				setThemeNameAtom(themeId);
+				if (changed) followPairing(getTheme(themeId).pairing);
+			};
+		},
+		[followPairing, setThemeNameAtom],
+	);
 }
 
 export interface ThemeActions {
@@ -44,7 +65,7 @@ export interface ThemeActions {
 export function useThemeActions(): ThemeActions {
 	const setModeAtom = useSetAtom(themeModeAtom);
 	const setResolved = useSetAtom(resolvedThemeAtom);
-	const setThemeNameAtom = useSetAtom(themeNameAtom);
+	const stageThemeName = useStageThemeName();
 
 	const setMode = useCallback(
 		(newMode: ThemeMode, transitionOptions?: ThemeTransitionOptions, themeNameOverride?: string): Promise<void> => {
@@ -73,20 +94,20 @@ export function useThemeActions(): ThemeActions {
 				appliedMode === "light" || appliedMode === "dark"
 					? appliedMode
 					: resolveThemeMode((localStorage.getItem(MODE_STORAGE_KEY) as ThemeMode | null) ?? "dark");
-			storeThemeId(nextName);
+			const showThemeName = stageThemeName(nextName);
 			const onlyMode = getTheme(nextName).onlyMode;
 			if (onlyMode && onlyMode !== resolved) {
 				// 只有一种明暗的主题在另一种明暗下看不出变化，选中它就切到它能用的那一种。
-				setThemeNameAtom(nextName);
+				showThemeName();
 				void setMode(onlyMode, transitionOptions, nextName);
 				return;
 			}
 			withThemeTransition(() => {
-				setThemeNameAtom(nextName);
+				showThemeName();
 				applyTheme(resolved, nextName);
 			}, transitionOptions);
 		},
-		[setMode, setThemeNameAtom],
+		[setMode, stageThemeName],
 	);
 
 	return useMemo(() => ({ setMode, setThemeName }), [setMode, setThemeName]);
@@ -105,7 +126,7 @@ export function useTheme() {
 export function useThemeController(): void {
 	const mode = useAtomValue(themeModeAtom);
 	const setResolved = useSetAtom(resolvedThemeAtom);
-	const setThemeNameAtom = useSetAtom(themeNameAtom);
+	const stageThemeName = useStageThemeName();
 	const { setMode, setThemeName } = useThemeActions();
 
 	// applyInitialTheme() 已在 React 挂载前完成页面着色。这里仅异步同步 nativeTheme，
@@ -162,8 +183,7 @@ export function useThemeController(): void {
 			if (requestedMode !== undefined) {
 				if (typeof themeId === "string") {
 					const nextThemeId = resolveThemeId(themeId);
-					storeThemeId(nextThemeId);
-					setThemeNameAtom(nextThemeId);
+					stageThemeName(nextThemeId)();
 					await setMode(requestedMode, undefined, nextThemeId);
 					return getThemeSnapshot();
 				}
@@ -175,7 +195,7 @@ export function useThemeController(): void {
 			}
 			return getThemeSnapshot();
 		});
-	}, [setMode, setThemeName, setThemeNameAtom]);
+	}, [setMode, setThemeName, stageThemeName]);
 
 	useEffect(() => {
 		return window.vetta.theme.onStateRequested(getThemeSnapshot);

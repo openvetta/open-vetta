@@ -4,6 +4,8 @@ All notable changes to `@vetta-org/theme-ui` are documented in this file.
 
 ## [Unreleased]
 
+## [0.7.0] — 2026-12-25
+
 - 项目详情页的按钮组移到页头：新增 `ProjectDetailHeaderActions`，由宿主放进页头右侧插槽；`ProjectDetailPageView` 相应移除 `activityOpen`、`exportable`、`onExport`、`onNewSession`、`onToggleActivity` 与对应的按钮文案。标题与路径吸顶，内容从下方滚过时渐隐；滚动条从标题下方开始，下方还有内容时底边渐隐。
 - 新增 `FoldAway`（`./shared/FoldAway`）：收起后不渲染内容的一段，收起与展开时高度平滑变化，内容不重新挂载。
 - `ThinkingBlockContent` 展开后最高 240px，超出的部分在框内滚动；导出页面仍显示全文。

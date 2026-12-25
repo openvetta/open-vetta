@@ -152,7 +152,12 @@ describe("image generation media tools", () => {
 
 		await expect(
 			tool<GenerateToolInput>("generate-image").handler(toolContext({ prompt: "draw a fox", size: "1280x720" })),
-		).resolves.toMatchObject({ ok: true, images: [image], summary: expect.stringContaining("Do not embed them in your reply") });
+		).resolves.toMatchObject({
+			ok: true,
+			images: [image],
+			// 默认不重复贴图；对比、讲解时允许引用，且地址要在模型可见的文本里。
+			summary: expect.stringMatching(/vetta-media:\/\/local\/blob-1.*by default do not embed.*compare versions/s),
+		});
 		expect(submit).toHaveBeenCalledWith({
 			operation: "generate",
 			providerId: "desktop-app:vetta",

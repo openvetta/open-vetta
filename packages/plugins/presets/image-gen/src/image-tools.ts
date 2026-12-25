@@ -32,9 +32,13 @@ interface EditImageInput extends GenerateImageInput {
 }
 
 const PREVIEW_CARD_TYPE = "image-gen:preview";
-/** 图片卡片固定显示在回复下方；模型再把图贴进正文，用户会看到两份。 */
+/**
+ * 图片卡片固定显示在回复下方，默认再贴进正文就会看到两份；
+ * 但对比、逐张讲解这类回复，图放在对应文字旁才好读，所以留出例外。
+ */
 const ALREADY_SHOWN_NOTE =
-	"The user already sees the image(s) in a card below your reply. Do not embed them in your reply as Markdown images.";
+	"The user already sees the image(s) in a card below your reply, so by default do not embed them again when simply presenting the result. " +
+	"Exception, in this and later replies: when the user asks to compare versions, wants images explained one by one, or asks for images inline with the text, place each relevant image next to the text about it as a Markdown image, using its exact `url` from the tool result.";
 const IMAGE_REFS_OPEN = "<vetta-images>";
 const IMAGE_REFS_CLOSE = "</vetta-images>";
 const SCOPE_USE = ["im-claw", "conversation", "project", "cli"] as const;
