@@ -2,7 +2,7 @@
 	"id": "image-gen",
 	"name": "%plugin.name%",
 	"icon": "icon.png",
-	"version": "0.3.4",
+	"version": "0.3.5",
 	"pluginApiVersion": "^2.0.0",
 	"entry": "dist/mf-manifest.json",
 	"moduleFederation": {
