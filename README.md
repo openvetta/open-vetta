@@ -14,6 +14,7 @@
   <a href="https://discord.gg/qGqkk22Vg9"><img src="https://img.shields.io/badge/Discord-join%20the%20community-5865F2?logo=discord&logoColor=white" alt="Join the Open Vetta Discord"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="Apache-2.0 license"></a>
   <img src="https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-lightgrey" alt="macOS, Windows, and Linux">
+  <a href="https://testflight.apple.com/join/PF18AF4K"><img src="https://img.shields.io/badge/TestFlight-iOS%20public%20beta-0D96F6?logo=apple&logoColor=white" alt="Join the iOS public beta on TestFlight"></a>
   <a href="https://github.com/openvetta/open-vetta/releases"><img src="https://img.shields.io/github/downloads/openvetta/open-vetta/total?label=downloads" alt="Total downloads"></a>
   <a href="https://coderabbit.ai"><img src="https://img.shields.io/coderabbit/prs/github/openvetta/open-vetta?utm_source=oss&utm_medium=github&utm_campaign=openvetta%2Fopen-vetta&labelColor=171717&color=FF570A&link=https%3A%2F%2Fcoderabbit.ai&label=CodeRabbit+Reviews" alt="CodeRabbit Pull Request Reviews"></a>
 </p>
@@ -54,6 +55,7 @@ It is more than a chat interface: Vetta can inspect a workspace, use tools with 
 | I want to… | Start with |
 |---|---|
 | Use the desktop app | [Download for macOS, Windows, or Linux](https://www.openvetta.com/download), then follow [installation and first setup](https://docs.openvetta.com/getting-started/). |
+| Use Vetta on iPhone or iPad | [Join the public beta on TestFlight](https://testflight.apple.com/join/PF18AF4K) (iOS / iPadOS 26 or later). |
 | Complete a real task | Follow the [first-task walkthrough](https://docs.openvetta.com/getting-started/first-task/). |
 | Understand the product | Read the [product guide](https://docs.openvetta.com/product/overview/) and [security and data boundaries](https://docs.openvetta.com/reference/security-and-data/). |
 | Build an extension | Choose between [skills, MCP, plugins, themes, SDK, RPC, and CLI](https://docs.openvetta.com/developers/overview/). |
@@ -150,6 +152,20 @@ Open a folder on an SSH host as a project. The agent's commands, file edits, and
 - **Background tasks keep running.** Dev servers the agent starts survive a dropped connection when Vetta's small helper can run on the host.
 
 Remote hosts need Linux or macOS; you can connect from macOS, Windows, or Linux. Remote projects have no sandbox, so commands run with the permissions of your login account. See [projects on a remote host](https://docs.openvetta.com/core/workspaces-and-sessions/#projects-on-a-remote-host) and [platform support](https://docs.openvetta.com/reference/compatibility/).
+
+## iPhone and iPad
+
+<p align="center">
+  <a href="https://testflight.apple.com/join/PF18AF4K"><img src="docs/assets/ios-app-icon.webp" width="96" alt="Vetta app icon for iPhone and iPad"></a>
+</p>
+
+<p align="center">
+  <a href="https://testflight.apple.com/join/PF18AF4K"><b>Join the public beta on TestFlight</b></a>
+</p>
+
+Pair your phone with Vetta on your computer to follow running sessions, send follow-ups, answer the agent's questions, and stop tasks while you are away from the desk. The connection is end-to-end encrypted, over your local network or a relay.
+
+Requires iOS or iPadOS 26 or later, and the Vetta desktop app on your computer. Install Apple's TestFlight app first, then open the link on your device.
 
 <p align="center">
   <img src="docs/assets/design-banner.webp" alt="Vetta Design">
