@@ -67,7 +67,8 @@ async function launch() {
 			<PluginAppearanceBridge />
 			<Settings />
 			<section aria-label="new session">
-				<NewSessionBackground />
+				<NewSessionBackground layer="page" />
+				<NewSessionBackground layer="column" />
 				<HeroOrnamentSlot autoplay={false} mounted />
 			</section>
 			<section aria-label="chat">
