@@ -3,6 +3,16 @@
   "byNo": {
     "1": [
       {
+        "hash": "9757c28751c69791e0af58d1e5961954dabe41eb",
+        "date": "2026-12-25",
+        "subject": "docs(readme): 合并 dev，公测入口改用 TestFlight 图标"
+      },
+      {
+        "hash": "17b48dfaebc4d98631c5d45cd9da128dc67f319f",
+        "date": "2026-12-25",
+        "subject": "docs(readme): 公测入口改用 TestFlight 图标"
+      },
+      {
         "hash": "addf88024b50e3ec1cc2bd7d8643ebb9845ba3d0",
         "date": "2026-12-25",
         "subject": "docs(readme): 合并 dev，上线 iOS TestFlight 公测入口"
@@ -491,16 +501,6 @@
         "hash": "b3e49f95cf392885cdf9ef39ca12acd8d503b2a5",
         "date": "2026-12-23",
         "subject": "chore(release): 桌面端版本推进到 0.6.66"
-      },
-      {
-        "hash": "baef1fbbfac0e506e7c18d466cb26545906b7062",
-        "date": "2026-12-23",
-        "subject": "docs(release): v0.6.65 标记为已发布"
-      },
-      {
-        "hash": "f0fa2fc91ecfacee435d1ae21f1cfeced6344c09",
-        "date": "2026-12-23",
-        "subject": "chore(release): 合并 dev 发布 v0.6.65"
       }
     ],
     "2": [
