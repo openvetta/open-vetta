@@ -3,6 +3,36 @@
   "byNo": {
     "1": [
       {
+        "hash": "addf88024b50e3ec1cc2bd7d8643ebb9845ba3d0",
+        "date": "2026-12-25",
+        "subject": "docs(readme): 合并 dev，上线 iOS TestFlight 公测入口"
+      },
+      {
+        "hash": "a3d3b91cd59117cfd0e402a631fabd280f3f4524",
+        "date": "2026-12-25",
+        "subject": "docs(readme): 加入 iOS TestFlight 公测入口与应用图标"
+      },
+      {
+        "hash": "8f4548654c71388610cc5a26ec84c997e6732003",
+        "date": "2026-12-25",
+        "subject": "feat(ios): 设置页显示 Vetta 版本号"
+      },
+      {
+        "hash": "58f3356ba85bed63f0f15e316fa637f75160288b",
+        "date": "2026-12-25",
+        "subject": "chore(ios): Build 号升到 7"
+      },
+      {
+        "hash": "1b70de0c145e766ce0bc8dcea93a5f1a49623384",
+        "date": "2026-12-24",
+        "subject": "chore(release): 桌面端版本推进到 0.6.69"
+      },
+      {
+        "hash": "c7d83dbb32261adcea7c1e9afbb89b6f68d22f56",
+        "date": "2026-12-24",
+        "subject": "docs(release): v0.6.68 标记为已发布"
+      },
+      {
         "hash": "f181a1e86500c6958f46a35658968d5a0634444d",
         "date": "2026-12-24",
         "subject": "chore(release): 合并 dev 发布 v0.6.68"
@@ -471,36 +501,6 @@
         "hash": "f0fa2fc91ecfacee435d1ae21f1cfeced6344c09",
         "date": "2026-12-23",
         "subject": "chore(release): 合并 dev 发布 v0.6.65"
-      },
-      {
-        "hash": "f01ac62153fb43da197b1bfb91d1a6279468ee25",
-        "date": "2026-12-23",
-        "subject": "docs(release): v0.6.65 说明改为发下一条后只留最后结论"
-      },
-      {
-        "hash": "c828692d0b2679bdca6da34b9a26bdc5f8557ce2",
-        "date": "2026-12-23",
-        "subject": "feat(chat): 发出下一条消息后，之前的回复只留最后的结论"
-      },
-      {
-        "hash": "3ea14845b7448237de1c454123abdd4785f30f39",
-        "date": "2026-12-23",
-        "subject": "chore(release): 合并 dev 发布 v0.6.65"
-      },
-      {
-        "hash": "4bcbc92de3084b0f65d5f46ed359a25aac650cdd",
-        "date": "2026-12-23",
-        "subject": "docs(release): v0.6.65 说明补上思考块在框内滚动"
-      },
-      {
-        "hash": "310d3eca2f52202e655c0b570f67238f71cd1464",
-        "date": "2026-12-23",
-        "subject": "feat(chat): 展开思考时限定高度，在框内滚动"
-      },
-      {
-        "hash": "9b856c1450fa46e8765a194cb522129b20bbd8a1",
-        "date": "2026-12-23",
-        "subject": "fix(chat): 输出时「正在回复」旁的头像不再抖动、偶尔闪跳一下"
       }
     ],
     "2": [
