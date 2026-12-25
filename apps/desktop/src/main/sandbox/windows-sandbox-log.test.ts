@@ -1,8 +1,8 @@
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
-import { readWindowsSandboxLogs, withoutCommandEntries } from "./windows-sandbox-log.js";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { readWindowsSandboxLogs, windowsSandboxStateDir, withoutCommandEntries } from "./windows-sandbox-log.js";
 
 const dirs: string[] = [];
 
@@ -13,10 +13,16 @@ function scratch(): string {
 }
 
 afterEach(() => {
+	vi.unstubAllEnvs();
 	for (const dir of dirs.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 
 describe("Windows sandbox logs for the diagnostics bundle", () => {
+	it("reads Vetta's own sandbox state even when Codex's home is configured", () => {
+		vi.stubEnv("CODEX_HOME", join(tmpdir(), "codex-home"));
+		expect(windowsSandboxStateDir()).toBe(join(homedir(), ".vetta", "windows-sandbox", ".sandbox"));
+	});
+
 	it("keeps setup errors with their causes and drops every command, including its extra lines", () => {
 		const log = [
 			"[2026-12-25 09:30:57.100 host.exe] START: cmd /c curl -H token=first",

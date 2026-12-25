@@ -10,13 +10,13 @@ export interface SandboxLogFile {
 	readonly content: string;
 }
 
-/** 沙盒组件的状态目录。我们启动它时没有传 `--codex-home`，它按 CODEX_HOME、~/.codex 的顺序取。 */
-function windowsSandboxStateDir(): string {
-	return join(process.env.CODEX_HOME || join(homedir(), ".codex"), ".sandbox");
+/** 沙盒组件的状态目录，由组件自己固定，与 VETTA_HOME、CODEX_HOME 无关（ADR-0192）。 */
+export function windowsSandboxStateDir(): string {
+	return join(homedir(), ".vetta", "windows-sandbox", ".sandbox");
 }
 
 /**
- * 去掉日志里记录的命令原文（START / SUCCESS / FAILURE）：命令里可能带密钥，而且这份日志与本机的 Codex 共用。
+ * 去掉日志里记录的命令原文（START / SUCCESS / FAILURE）：命令里可能带密钥。
  * 命令可能换行，所以没有时间戳开头的续行跟随它所属的那一条。
  */
 export function withoutCommandEntries(log: string): string {
