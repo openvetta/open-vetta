@@ -1216,6 +1216,7 @@
 		"contentsLogs": "Recent app log files",
 		"contentsRecentLogs": "Recent in-memory logs from this run",
 		"contentsSystem": "System info: Vetta version, operating system, CPU architecture and UI language",
+		"contentsSystemWindows": "System information: Vetta version, OS, CPU architecture and interface language, plus the sandbox component's setup log (without command records)",
 		"privacyNote": "Note: the package may contain project paths, file names and error details. Use your judgment before sending it.",
 		"stepsTitle": "How to report",
 		"stepExport": "Click the button below and choose where to save the package",

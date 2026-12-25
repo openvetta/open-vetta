@@ -86,7 +86,12 @@ import type { ModelsConfig } from "../models/model-settings-service.js";
 import { probeModelProvider } from "../models/probe.js";
 import { refreshDesktopProxy } from "../proxy/proxy-host.js";
 import { type DesktopProxyConfigSnapshot, mergeProxyConfigPatch, redactProxyConfig } from "../proxy/proxy-settings.js";
-import { getLinuxSandboxCapability, getSandboxCapability, type SandboxCapability } from "../sandbox/capability.js";
+import {
+	getLinuxSandboxCapability,
+	getSandboxCapability,
+	recheckSandboxCapability,
+	type SandboxCapability,
+} from "../sandbox/capability.js";
 import { getDesktopShortcutService } from "../shortcuts/shortcut-service.js";
 
 export interface LinuxSandboxConfigState {
@@ -159,6 +164,7 @@ const CHANNELS = {
 	CONFIG_GET: "vetta:config:get",
 	CONFIG_SET: "vetta:config:set",
 	CONFIG_CHECK_SANDBOX_DIRECTORY: "vetta:config:check-sandbox-directory",
+	CONFIG_RECHECK_SANDBOX: "vetta:config:recheck-sandbox",
 	MODELS_GET: "vetta:models:get",
 	MODELS_SET: "vetta:models:set",
 	MODELS_GET_DIAGNOSTICS: "vetta:models:get-diagnostics",
@@ -567,6 +573,8 @@ export function registerFsIpc(): () => void {
 		return (await checkSandboxUserDirectory(path)) ?? null;
 	});
 
+	ipcMain.handle(CHANNELS.CONFIG_RECHECK_SANDBOX, () => recheckSandboxCapability());
+
 	ipcMain.handle(CHANNELS.MODELS_GET, async (): Promise<ModelsConfig> => {
 		return models.getRendererConfig();
 	});
@@ -751,6 +759,7 @@ export function registerFsIpc(): () => void {
 		ipcMain.removeHandler(CHANNELS.CONFIG_GET);
 		ipcMain.removeHandler(CHANNELS.CONFIG_SET);
 		ipcMain.removeHandler(CHANNELS.CONFIG_CHECK_SANDBOX_DIRECTORY);
+		ipcMain.removeHandler(CHANNELS.CONFIG_RECHECK_SANDBOX);
 		ipcMain.removeHandler(CHANNELS.MODELS_GET);
 		ipcMain.removeHandler(CHANNELS.MODELS_SET);
 		ipcMain.removeHandler(CHANNELS.MODELS_GET_DIAGNOSTICS);

@@ -47,8 +47,10 @@ import { dismissToast, showToast } from "@shared/store/toast-atoms";
 import { useNavigate } from "@tanstack/react-router";
 import { getDefaultStore, useAtomValue, useSetAtom } from "jotai";
 import { type MutableRefObject, startTransition, useCallback, useRef } from "react";
+import { sandboxUnavailableOf } from "@/shared/sandbox-unavailable";
 import { removedWorktreeOf } from "@/shared/worktrees-ipc";
 import { removedWorktreeSessionAtom } from "../components/RemovedWorktreeSessionStage";
+import { sandboxUnavailableSessionAtom } from "../components/SandboxUnavailableStage";
 import {
 	bumpOpenSessionToken,
 	currentUnsubscribe,
@@ -470,7 +472,17 @@ export function useSessionOpener(): SessionOpenerController {
 				activeSessionRef.current = null;
 				setChatStreamOwner(null);
 				const removedWorktree = removedWorktreeOf(message);
-				const notifyOpenFailure = () =>
+				const sandboxUnavailable = sandboxUnavailableOf(message);
+				const notifyOpenFailure = (): void => {
+					// 沙盒起不来要由用户选下一步（ADR-0175），一闪而过的提示条不够。
+					if (sandboxUnavailable) {
+						getDefaultStore().set(sandboxUnavailableSessionAtom, {
+							...sandboxUnavailable,
+							cwd,
+							...(sessionPath ? { sessionPath } : {}),
+						});
+						return;
+					}
 					showToast(
 						sessionOpenFailureToast({
 							message,
@@ -480,9 +492,10 @@ export function useSessionOpener(): SessionOpenerController {
 								void navigate({ to: "/settings/$tab", params: { tab: "models" }, search: {} }),
 						}),
 					);
+				};
 				if (navigateBeforeCreate) {
 					clearOwnPendingTransition();
-					if (isNoAvailableModelError(message)) notifyOpenFailure();
+					notifyOpenFailure();
 					try {
 						options?.onCreateError?.(error);
 					} catch (restoreError) {
