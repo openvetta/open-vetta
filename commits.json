@@ -3,6 +3,21 @@
   "byNo": {
     "1": [
       {
+        "hash": "4821761328208e83cfb324f91a6663b55b4d1614",
+        "date": "2026-12-25",
+        "subject": "docs(readme): 合并 dev，换上圣诞顶图与高清界面截图"
+      },
+      {
+        "hash": "2146b4191b52426b5f37cc5d01fc876930ab8eee",
+        "date": "2026-12-25",
+        "subject": "docs(readme): 首屏界面图换成原始分辨率的英文界面截图"
+      },
+      {
+        "hash": "4248e9f73c63f2506b262af49726dda56917e931",
+        "date": "2026-12-25",
+        "subject": "docs(readme): 顶图换成圣诞针织 V 的新社交卡片"
+      },
+      {
         "hash": "12c415ff369ee2613700fbc1d1b3250728fbebc8",
         "date": "2026-12-25",
         "subject": "docs(readme): 合并 dev，首屏界面图换成浅色窗口截图"
@@ -486,21 +501,6 @@
         "hash": "855a85f8f18d993af0da14cc2d0e9fa18d3afde1",
         "date": "2026-12-23",
         "subject": "chore(release): 桌面端版本推进到 0.6.67"
-      },
-      {
-        "hash": "eeb0d8e6862ae2ff70512c3f47f48a0eba7efcec",
-        "date": "2026-12-23",
-        "subject": "docs(release): v0.6.66 标记为已发布"
-      },
-      {
-        "hash": "3b3f960977c4118084344157f1990ebfba7fe57e",
-        "date": "2026-12-23",
-        "subject": "chore(release): 合并 dev 发布 v0.6.66"
-      },
-      {
-        "hash": "54d7b38ad40c3051625d4dc68ca0b15e56c21edd",
-        "date": "2026-12-23",
-        "subject": "docs(release): 补充 v0.6.66 说明并合入两处修复"
       }
     ],
     "2": [
