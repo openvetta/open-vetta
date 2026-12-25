@@ -50,6 +50,11 @@ struct SettingsView: View {
 					Text(L10n.Settings.unpairHint)
 				}
 			}
+
+			Section {
+				LabeledContent(L10n.Settings.version, value: AppVersion.label(info: Bundle.main.infoDictionary))
+					.accessibilityIdentifier("settings.version")
+			}
 		}
 		.navigationTitle(L10n.Settings.title)
 		.navigationBarTitleDisplayMode(.large)

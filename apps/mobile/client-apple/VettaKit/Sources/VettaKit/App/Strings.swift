@@ -431,6 +431,7 @@ public enum L10n {
 		public static var unpair: String { tr("settings.unpair") }
 		public static var unpairHint: String { tr("settings.unpairHint") }
 		public static var unpairConfirm: String { tr("settings.unpairConfirm") }
+		public static var version: String { tr("settings.version") }
 	}
 
 	public enum Pair {
