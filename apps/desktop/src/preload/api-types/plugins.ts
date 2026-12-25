@@ -115,6 +115,7 @@ import type {
 	PluginServiceResponse,
 	PluginServiceStatus,
 	PluginThemeFile,
+	PluginThemePairing,
 } from "@vetta-org/plugin-sdk";
 
 export type {
@@ -171,6 +172,8 @@ export interface PluginNpmDistribution {
 export interface InstalledPluginTheme extends PluginThemeFile {
 	id: string;
 	label: string;
+	/** 主题搭配的背景与装饰件，写的是同一插件里的 id。 */
+	pairing?: PluginThemePairing;
 }
 
 /** 同一张图的明暗两版地址；插件只给一张时两版相同。 */

@@ -4,6 +4,7 @@ All notable changes to `@vetta-org/plugin-sdk` are documented in this file.
 
 ## [Unreleased]
 
+- 清单 `themes[]` 新增可选的 `pairing`，需要 Plugin API `^2.22.0`：主题可以指定和自己一起用的新会话页背景、聊天背景与装饰件，用户选中主题时一起换上。此前三者必须由用户分别挑选，成套设计的主题装好后只换了颜色。用户之后仍可单独改，也可以一键恢复；换到别的主题时，没改过的项回到原来的选择。只能引用本插件声明的 id，写错会在校验时报错。旧宿主会拒绝未知字段，用到它的插件必须写 `^2.22.0`。
 - `registerHook` 新增事件 `AssistantMessagePreCommit`，需要 Plugin API `^2.21.0`：模型写完一条回复、还没显示和保存时先交给插件检查，返回 `reject` 与 `feedback` 就在后台让模型重写。此前只能用 `Stop` 的 `continue-agent`，不合格的回复和打回原因都会显示给用户并留在历史里。`maxRetries`（缺省 3，最多 10）限制重写次数，`onExhausted` 决定用完后交出最后一次回复还是显示错误。注册后该会话场景内的回复不再逐字显示，要等检查通过。`Stop` 的行为不变。
 - `ctx.ai` 的 `complete` / `stream` / `chat` 省略 `modelKey` 时，不再要求用户设置过默认模型：没有默认或默认已失效时，依次使用当前会话、最近用过的和第一个可用的模型，与新会话一致。此前用户把默认模型设为「跟随会话」，这些调用会直接失败，即使会话本身能正常对话。`listModels().defaultModel` 同步返回实际会用到的模型。显式传入的 `modelKey` 仍然原样使用，失效时报错。这是宿主行为，类型与 `pluginApiVersion` 不变。
 - 新增 `PluginAiError`，需要 Plugin API `^2.21.0`：没有可用模型、模型失效或缺少凭据时，`ctx.ai` 抛出带 `code` 的错误和按界面语言写好的 `message`。此前只有一串带 IPC 前缀的英文，插件无法判断原因，用户也不知道该怎么办。`ctx.ui.notify({ error })` 收到它时，宿主会说明原因并给出去设置模型的按钮，已有插件不用改代码。`notify` 新增可选的 `modelSettingsAction`，用来指定插件自己选的模型失效后去哪里换。导入 `PluginAiError` 的插件装到旧宿主上会加载失败，必须写 `^2.21.0`；只用 `modelSettingsAction` 时旧宿主会忽略它。

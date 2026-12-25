@@ -33,6 +33,7 @@ export type {
 	PluginThemeColorToken,
 	PluginThemeFile,
 	PluginThemeManifest,
+	PluginThemePairing,
 	PluginThemeShadowToken,
 	PluginThemeTokens,
 } from "./manifest.js";

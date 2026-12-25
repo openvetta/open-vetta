@@ -49,6 +49,7 @@ function model(
 				setGithubStarVisible: vi.fn(),
 				setUiZoom: vi.fn(),
 				resetUiZoom: vi.fn(),
+				restoreThemePairing: vi.fn(),
 			},
 			overrides.actions,
 		),
@@ -67,6 +68,7 @@ function model(
 		labels: {
 			appIcon: { close: "关闭", description: "拖动浏览" },
 			colorThemes: { close: "关闭主题", description: "点一下即可换上", viewMore: "查看更多" },
+			themePairing: { intact: "已跟随主题", changed: "已单独改过", restore: "恢复默认搭配" },
 			githubStarPrompt: "显示 GitHub Star 引导",
 			githubStarPromptHint: "githubStarPromptHint",
 			newSessionDecorHint: "newSessionDecorHint",
@@ -100,6 +102,7 @@ function model(
 			{ active: true, hint: "textureGridHint", id: "grid", label: "网格" },
 		],
 		themeName: "default",
+		themePairing: null,
 		themes: [],
 		uiThemes: [],
 		uiZoom: { default: 1, factor: 1, stepIndex: 2, steps: [0.75, 0.9, 1, 1.1, 1.25, 1.5] },

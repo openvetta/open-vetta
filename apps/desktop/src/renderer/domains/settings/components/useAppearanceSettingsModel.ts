@@ -13,8 +13,9 @@ import { NEW_SESSION_TEXTURE_CATALOG, type NewSessionTextureId } from "@shared/t
 import type { OrnamentId } from "@shared/theme/ornament";
 import { type PluginBackground, type PluginDecorId, pluginBackgroundsFor } from "@shared/theme/plugin-decor";
 import { useThemeRuntime } from "@shared/theme/runtime";
+import { isThemePairingIntactAtom, restoreThemePairingAtom } from "@shared/theme/theme-pairing";
 import type { ThemeDef } from "@shared/theme/tokens";
-import { useAtom, useAtomValue } from "jotai";
+import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { APP_ICON_IDS, type AppIconId } from "@/shared/app-icon";
@@ -98,6 +99,8 @@ export interface AppearanceSettingsModel {
 		setGithubStarVisible: (visible: boolean) => void;
 		setUiZoom: (factor: number) => void;
 		resetUiZoom: () => void;
+		/** 把背景与装饰件恢复成当前主题的默认搭配。 */
+		restoreThemePairing: () => void;
 	};
 	activeUiThemeId: string;
 	appIconOptions: AppearanceAppIconOption[];
@@ -114,6 +117,7 @@ export interface AppearanceSettingsModel {
 		newSessionDecorHint: string;
 		newSessionDecorTitle: string;
 		ornamentHint: string;
+		themePairing: { intact: string; changed: string; restore: string };
 		sections: {
 			appIcon: string;
 			language: string;
@@ -141,6 +145,8 @@ export interface AppearanceSettingsModel {
 	textureId: NewSessionTextureId | PluginDecorId;
 	textureOptions: AppearanceTextureOption[];
 	themeName: string;
+	/** 当前主题的搭配是否原样在用；主题没有搭配时为 null。 */
+	themePairing: "changed" | "intact" | null;
 	themes: AppearanceColorThemeOption[];
 	uiThemes: AppearanceUiThemeOption[];
 	uiZoom: { default: number; factor: number; stepIndex: number; steps: readonly number[] };
@@ -304,10 +310,15 @@ export function useAppearanceSettingsModel(): AppearanceSettingsModel {
 				if (!theme.pluginName) return theme;
 				const modeHint =
 					theme.onlyMode && t(theme.onlyMode === "dark" ? "colorThemeDarkOnly" : "colorThemeLightOnly");
-				return { ...theme, hint: [theme.pluginName, modeHint].filter(Boolean).join(" · ") };
+				const pairingHint = theme.pairing && t("colorThemePairing.hint");
+				return { ...theme, hint: [theme.pluginName, modeHint, pairingHint].filter(Boolean).join(" · ") };
 			}),
 		[colorThemes, t],
 	);
+
+	const pairing = colorThemes.find((theme) => theme.id === themeName)?.pairing;
+	const isPairingIntact = useAtomValue(isThemePairingIntactAtom);
+	const restorePairing = useSetAtom(restoreThemePairingAtom);
 
 	const labels = useMemo(
 		() => ({
@@ -316,6 +327,11 @@ export function useAppearanceSettingsModel(): AppearanceSettingsModel {
 				close: t("colorThemePicker.close"),
 				description: t("colorThemePicker.description"),
 				viewMore: t("colorThemePicker.viewMore"),
+			},
+			themePairing: {
+				intact: t("colorThemePairing.intact"),
+				changed: t("colorThemePairing.changed"),
+				restore: t("colorThemePairing.restore"),
 			},
 			githubStarPrompt: t("githubStarPrompt"),
 			githubStarPromptHint: t("githubStarPromptHint"),
@@ -389,9 +405,16 @@ export function useAppearanceSettingsModel(): AppearanceSettingsModel {
 				resetUiZoom();
 				recordSettingsUsage({ tab: "appearance", action: "changed", target: "ui-zoom", value: "reset" });
 			},
+			restoreThemePairing: () => {
+				if (!pairing) return;
+				restorePairing(pairing);
+				recordSettingsUsage({ tab: "appearance", action: "changed", target: "theme-pairing", value: "reset" });
+			},
 		}),
 		[
+			pairing,
 			resetUiZoom,
+			restorePairing,
 			selectTheme,
 			setAppIcon,
 			setBackground,
@@ -423,6 +446,7 @@ export function useAppearanceSettingsModel(): AppearanceSettingsModel {
 		textureId: texture.id,
 		textureOptions,
 		themeName,
+		themePairing: pairing ? (isPairingIntact(pairing) ? "intact" : "changed") : null,
 		themes,
 		uiThemes,
 		uiZoom: {

@@ -29,8 +29,9 @@
  *   只带外观的插件可以不声明 `entry`。
  * - 2.21.0：`registerHook` 的 `AssistantMessagePreCommit` 事件：回复显示和保存之前检查，不通过就让模型在后台重写；
  *   `ctx.ai` 的模型配置错误 `PluginAiError` 与 `notify` 的 `modelSettingsAction`。
+ * - 2.22.0：清单 `themes[].pairing`：主题声明自己搭配的背景与装饰件，选中主题时一起换上。
  *
  * 清单校验对未知字段 fail-closed。作者把 `pluginApiVersion` 写成用到的那一档，
  * 旧宿主才能给出明确的版本错误。
  */
-export const PLUGIN_API_VERSION = "2.21.0";
+export const PLUGIN_API_VERSION = "2.22.0";

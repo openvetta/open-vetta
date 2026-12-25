@@ -57,6 +57,7 @@ export {
 	PluginBackgroundSurfaceSchema,
 	PluginOrnamentManifestSchema,
 	PluginThemeManifestSchema,
+	PluginThemePairingSchema,
 	PluginVersionSchema,
 } from "./manifest-schema.js";
 export {
@@ -88,6 +89,7 @@ export type {
 	PluginBackgroundSurface,
 	PluginOrnamentManifest,
 	PluginThemeManifest,
+	PluginThemePairing,
 } from "./manifest-schema.js";
 export { PLUGIN_PERMISSIONS } from "./permissions.js";
 export type { PluginPermission } from "./permissions.js";
@@ -239,6 +241,39 @@ function normalizeOrnaments(ornaments: PluginManifestInput["ornaments"]): Plugin
 		...ornament,
 		image: normalizeAppearanceImage(ornament.image, "ornaments.image"),
 	}));
+}
+
+/** A pairing that points nowhere would silently fall back to the host defaults, so it is rejected up front. */
+function assertThemePairings(
+	themes: PluginThemeManifest[] | undefined,
+	backgrounds: PluginBackgroundManifest[] | undefined,
+	ornaments: PluginOrnamentManifest[] | undefined,
+): void {
+	const pages = [
+		["newSession", "new-session"],
+		["chat", "chat"],
+	] as const;
+	for (const { id: themeId, pairing } of themes ?? []) {
+		if (!pairing) continue;
+		for (const [slot, surface] of pages) {
+			const id = pairing[slot];
+			if (id === undefined) continue;
+			const background = backgrounds?.find((candidate) => candidate.id === id);
+			if (!background) {
+				throw new Error(`Invalid plugin themes '${themeId}': pairing.${slot} names an undeclared background '${id}'`);
+			}
+			if (background.surfaces && !background.surfaces.includes(surface)) {
+				throw new Error(
+					`Invalid plugin themes '${themeId}': background '${id}' in pairing.${slot} does not list the surface "${surface}"`,
+				);
+			}
+		}
+		if (pairing.ornament !== undefined && !ornaments?.some((candidate) => candidate.id === pairing.ornament)) {
+			throw new Error(
+				`Invalid plugin themes '${themeId}': pairing.ornament names an undeclared ornament '${pairing.ornament}'`,
+			);
+		}
+	}
 }
 
 /** A plugin either ships code (`entry` + `moduleFederation`) or is a pure appearance pack that ships neither. */
@@ -527,6 +562,7 @@ export function parsePluginManifest(raw: unknown): PluginManifest {
 	const themes = normalizeThemes(raw.themes);
 	const backgrounds = normalizeBackgrounds(raw.backgrounds);
 	const ornaments = normalizeOrnaments(raw.ornaments);
+	assertThemePairings(themes, backgrounds, ornaments);
 	assertEntryContract(raw, Boolean(themes ?? backgrounds ?? ornaments));
 	const commands = parsePluginCommandNames(raw.commands);
 	const icon = raw.icon === undefined ? undefined : trimString(raw.icon);

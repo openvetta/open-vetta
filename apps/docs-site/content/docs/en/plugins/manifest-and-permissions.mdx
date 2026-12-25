@@ -129,7 +129,7 @@ The manifest structure has exactly one implementation: the TypeBox schema export
 
 ## Plugin API versions
 
-The desktop host currently implements Plugin API `2.20.0`. Set `pluginApiVersion` to the tier your plugin actually uses: manifest validation fails closed on unknown fields, so an older host rejects a whole manifest that uses newer fields. With the version declared, the older host reports a clear "version not supported" error instead of silently dropping a contribution. Plugins that only use the basics can declare `^2.0.0`.
+The desktop host currently implements Plugin API `2.22.0`. Set `pluginApiVersion` to the tier your plugin actually uses: manifest validation fails closed on unknown fields, so an older host rejects a whole manifest that uses newer fields. With the version declared, the older host reports a clear "version not supported" error instead of silently dropping a contribution. Plugins that only use the basics can declare `^2.0.0`.
 
 | Version | Adds |
 | --- | --- |
@@ -153,6 +153,7 @@ The desktop host currently implements Plugin API `2.20.0`. Set `pluginApiVersion
 | `2.19.0` | Model providers that manage context externally (`contextManagement: "external"`) |
 | `2.20.0` | `themes`, `backgrounds`, and `ornaments` in the manifest: bundled color themes, backdrops, and ornaments; appearance-only plugins may omit `entry` |
 | `2.21.0` | Reviewing a reply before it is shown and saved (`AssistantMessagePreCommit` on `registerHook`) |
+| `2.22.0` | `themes[].pairing` in the manifest: the backgrounds and ornament a theme brings along |
 
 ## Skill presentation
 
