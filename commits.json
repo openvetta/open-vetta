@@ -3,6 +3,26 @@
   "byNo": {
     "1": [
       {
+        "hash": "12c415ff369ee2613700fbc1d1b3250728fbebc8",
+        "date": "2026-12-25",
+        "subject": "docs(readme): 合并 dev，首屏界面图换成浅色窗口截图"
+      },
+      {
+        "hash": "24291fd968a805922bd5e8a7a2dc04e510de3f9b",
+        "date": "2026-12-25",
+        "subject": "docs(readme): 首屏界面图换成浅色主题的窗口截图"
+      },
+      {
+        "hash": "29f906df62da8528e22e4997fefe9147a50e3163",
+        "date": "2026-12-25",
+        "subject": "chore(release): 桌面端版本推进到 0.6.70"
+      },
+      {
+        "hash": "71887d6e1d6746717a1f46385b02992bddd15695",
+        "date": "2026-12-25",
+        "subject": "docs(release): v0.6.69 标记为已发布"
+      },
+      {
         "hash": "dca012d78670d94d941971ca5ad8db7b469220e0",
         "date": "2026-12-25",
         "subject": "chore(release): 合并 dev 发布 v0.6.69"
@@ -481,26 +501,6 @@
         "hash": "54d7b38ad40c3051625d4dc68ca0b15e56c21edd",
         "date": "2026-12-23",
         "subject": "docs(release): 补充 v0.6.66 说明并合入两处修复"
-      },
-      {
-        "hash": "09ee278fe510b098846ad1fc62ce5696ee3c8569",
-        "date": "2026-12-23",
-        "subject": "fix(theme-ui): 消除点击输入预测胶囊发送时的消息列表抖动"
-      },
-      {
-        "hash": "d2184d73b892f7adac0c81ce8db30e7ccd3b676b",
-        "date": "2026-12-23",
-        "subject": "fix(desktop): 修复 Electron 37 macOS 浮层动画卡顿与 ResizeObserver 日志刷屏"
-      },
-      {
-        "hash": "36f12afaafdf5f749a3507f34064b7a2ae9c1ce1",
-        "date": "2026-12-23",
-        "subject": "chore(release): 合并 dev 发布 v0.6.66"
-      },
-      {
-        "hash": "ff75ff432ca86811bdfc9586dc2689b0472fc85b",
-        "date": "2026-12-23",
-        "subject": "docs(release): 定稿 v0.6.66 的双语发布说明"
       }
     ],
     "2": [
