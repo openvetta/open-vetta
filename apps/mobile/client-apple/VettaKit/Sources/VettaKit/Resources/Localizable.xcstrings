@@ -4478,6 +4478,23 @@
         }
       }
     },
+    "settings.version": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vetta Version"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vetta 版本"
+          }
+        }
+      }
+    },
     "settings.viaLan": {
       "extractionState": "manual",
       "localizations": {

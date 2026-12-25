@@ -14,6 +14,7 @@
   <a href="https://discord.gg/qGqkk22Vg9"><img src="https://img.shields.io/badge/Discord-加入社区-5865F2?logo=discord&logoColor=white" alt="加入 Open Vetta Discord"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/许可-Apache--2.0-blue" alt="Apache-2.0 许可"></a>
   <img src="https://img.shields.io/badge/平台-macOS%20%7C%20Windows%20%7C%20Linux-lightgrey" alt="macOS、Windows 与 Linux">
+  <a href="https://testflight.apple.com/join/PF18AF4K"><img src="https://img.shields.io/badge/TestFlight-iOS%20公测-0D96F6?logo=apple&logoColor=white" alt="通过 TestFlight 加入 iOS 公测"></a>
   <a href="https://github.com/openvetta/open-vetta/releases"><img src="https://img.shields.io/github/downloads/openvetta/open-vetta/total?label=下载" alt="总下载量"></a>
   <a href="https://coderabbit.ai"><img src="https://img.shields.io/coderabbit/prs/github/openvetta/open-vetta?utm_source=oss&utm_medium=github&utm_campaign=openvetta%2Fopen-vetta&labelColor=171717&color=FF570A&link=https%3A%2F%2Fcoderabbit.ai&label=CodeRabbit+Reviews" alt="CodeRabbit Pull Request Reviews"></a>
 </p>
@@ -54,6 +55,7 @@ Open Vetta 把模型、项目文件、本机工具和可复用能力放进同一
 | 我想要…… | 从这里开始 |
 |---|---|
 | 使用桌面应用 | [下载 macOS、Windows 或 Linux 客户端](https://www.openvetta.com/download)，然后完成[安装与首次设置](https://docs.openvetta.com/getting-started/)。 |
+| 在 iPhone 或 iPad 上使用 | [通过 TestFlight 加入公测](https://testflight.apple.com/join/PF18AF4K)（需要 iOS / iPadOS 26 或更高版本）。 |
 | 跑通一个真实任务 | 跟随[第一个任务教程](https://docs.openvetta.com/getting-started/first-task/)。 |
 | 理解产品能力 | 阅读[使用指南](https://docs.openvetta.com/product/overview/)和[安全与数据边界](https://docs.openvetta.com/reference/security-and-data/)。 |
 | 开发扩展 | 在[技能、MCP、插件、主题、SDK、RPC 与 CLI](https://docs.openvetta.com/developers/overview/)之间选择正确入口。 |
@@ -150,6 +152,20 @@ bun run dev
 - **后台任务不中断。** 只要 Vetta 的小程序能在远端运行，Agent 启动的开发服务器在断线后会继续跑。
 
 远端需要是 Linux 或 macOS，本机用 macOS、Windows、Linux 都能连接。远程项目没有沙盒，命令以登录账号的权限执行。详见[远程主机上的项目](https://docs.openvetta.com/core/workspaces-and-sessions/)和[平台支持](https://docs.openvetta.com/reference/compatibility/)。
+
+## iPhone 与 iPad
+
+<p align="center">
+  <a href="https://testflight.apple.com/join/PF18AF4K"><img src="docs/assets/ios-app-icon.webp" width="96" alt="Vetta 的 iPhone 与 iPad 应用图标"></a>
+</p>
+
+<p align="center">
+  <a href="https://testflight.apple.com/join/PF18AF4K"><b>通过 TestFlight 加入公测</b></a>
+</p>
+
+把手机和电脑上的 Vetta 配对，离开电脑也能查看会话进度、继续追问、回答 Agent 的提问、中止任务。连接走局域网或中继，全程端到端加密。
+
+需要 iOS 或 iPadOS 26 及以上，并在电脑上安装 Vetta 桌面端。先安装 Apple 的 TestFlight，再在设备上打开链接。
 
 <p align="center">
   <img src="docs/assets/design-banner.webp" alt="Vetta Design">
