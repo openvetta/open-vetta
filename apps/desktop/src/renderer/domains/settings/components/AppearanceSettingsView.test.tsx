@@ -203,6 +203,7 @@ describe("AppearanceSettingsView 的聊天外观区域", () => {
 			expect(section?.querySelector("svg pattern")).not.toBeNull();
 			await user.click(settings.getByRole("button", { name: "chatAppearanceBackground" }));
 			await user.click(settings.getByRole("button", { name: "无" }));
+			await user.keyboard("{Escape}");
 			expect(section?.querySelector("svg pattern")).toBeNull();
 			expect(localStorage.getItem(CHAT_BACKGROUND_STORAGE_KEY)).toBe("none");
 			expect(root.dataset.userBubbleShape).toBe("default");
@@ -288,18 +289,18 @@ describe("AppearanceSettingsView 的聊天外观区域", () => {
 });
 
 describe("AppearanceSettingsView 的新会话页装饰区域", () => {
-	it("装饰件与纹理是「新会话页装饰」这一组里的两个设置项，选项收在 popover 里", () => {
+	it("装饰件与纹理是「新会话页装饰」这一组里的两个设置项，选项收在舞台里", () => {
 		const view = render(<AppearanceSettingsView model={model()} />);
 
 		const headings = Array.from(view.container.querySelectorAll("h2")).map((h) => h.textContent?.trim());
 		expect(headings).toContain("新会话页装饰");
 		expect(view.getByRole("button", { name: "newSessionDecorHint" })).toBeTruthy();
-		// 触发器只显示当前选中的那一档，别的档在 popover 打开前不渲染。
+		// 触发器只显示当前选中的那一档，别的档在舞台打开前不渲染。
 		expect(view.getByRole("button", { name: "纹理" }).textContent).toContain("网格");
 		expect(view.queryByTitle("textureNoneHint")).toBeNull();
 	});
 
-	it("点开纹理 popover 选「无」，把纹理选择交回模型", async () => {
+	it("点开纹理舞台选「无」，把纹理选择交回模型，舞台留着可以接着比", async () => {
 		const setTexture = vi.fn();
 		const view = render(<AppearanceSettingsView model={model({ actions: { setTexture } })} />);
 
@@ -307,17 +308,19 @@ describe("AppearanceSettingsView 的新会话页装饰区域", () => {
 		await userEvent.click(await view.findByTitle("textureNoneHint"));
 
 		expect(setTexture).toHaveBeenCalledWith("none");
+		await userEvent.click(within(view.getByRole("dialog", { name: "纹理" })).getByRole("button", { name: "关闭主题" }));
+		expect(view.queryByRole("dialog")).toBeNull();
 	});
 
-	it("popover 里当前铺着的那档带选中态，另一档没有", async () => {
+	it("舞台里当前铺着的那档带选中态，另一档没有", async () => {
 		const view = render(<AppearanceSettingsView model={model()} />);
 
 		await userEvent.click(view.getByRole("button", { name: "纹理" }));
 		const grid = await view.findByTitle("textureGridHint");
 		const none = await view.findByTitle("textureNoneHint");
 
-		expect(grid.querySelector('[class*="mdi--check"]')).not.toBeNull();
-		expect(none.querySelector('[class*="mdi--check"]')).toBeNull();
+		expect(grid.getAttribute("aria-pressed")).toBe("true");
+		expect(none.getAttribute("aria-pressed")).toBe("false");
 	});
 
 	it("切换外观模式时不会重新渲染无关的装饰预览", async () => {

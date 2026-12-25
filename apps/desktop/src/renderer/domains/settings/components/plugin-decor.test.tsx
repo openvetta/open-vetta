@@ -92,6 +92,7 @@ async function pick(setting: string, option: string): Promise<void> {
 	await user.click(screen.getByRole("button", { name: setting }));
 	const matches = await screen.findAllByRole("button", { name: option });
 	await user.click(matches.at(-1) as HTMLElement);
+	await user.keyboard("{Escape}");
 }
 
 async function pickEverything(): Promise<void> {
