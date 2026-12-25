@@ -14,7 +14,7 @@
   <a href="https://discord.gg/qGqkk22Vg9"><img src="https://img.shields.io/badge/Discord-join%20the%20community-5865F2?logo=discord&logoColor=white" alt="Join the Open Vetta Discord"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-blue" alt="Apache-2.0 license"></a>
   <img src="https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-lightgrey" alt="macOS, Windows, and Linux">
-  <a href="https://testflight.apple.com/join/PF18AF4K"><img src="https://img.shields.io/badge/TestFlight-iOS%20public%20beta-0D96F6?logo=apple&logoColor=white" alt="Join the iOS public beta on TestFlight"></a>
+  <a href="https://testflight.apple.com/join/PF18AF4K"><img src="https://img.shields.io/badge/TestFlight-iOS%20public%20beta-0D96F6?logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCIgZmlsbD0iI2ZmZiIgc3Ryb2tlPSIjZmZmIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48cGF0aCBkPSJNMTEgMWgybDEuNCA1LjJMMTMgMTFoLTJMOS42IDYuMnoiLz48cGF0aCBkPSJNMTEgMWgybDEuNCA1LjJMMTMgMTFoLTJMOS42IDYuMnoiIHRyYW5zZm9ybT0icm90YXRlKDEyMCAxMiAxMikiLz48cGF0aCBkPSJNMTEgMWgybDEuNCA1LjJMMTMgMTFoLTJMOS42IDYuMnoiIHRyYW5zZm9ybT0icm90YXRlKDI0MCAxMiAxMikiLz48L3N2Zz4%3D" alt="Join the iOS public beta on TestFlight"></a>
   <a href="https://github.com/openvetta/open-vetta/releases"><img src="https://img.shields.io/github/downloads/openvetta/open-vetta/total?label=downloads" alt="Total downloads"></a>
   <a href="https://coderabbit.ai"><img src="https://img.shields.io/coderabbit/prs/github/openvetta/open-vetta?utm_source=oss&utm_medium=github&utm_campaign=openvetta%2Fopen-vetta&labelColor=171717&color=FF570A&link=https%3A%2F%2Fcoderabbit.ai&label=CodeRabbit+Reviews" alt="CodeRabbit Pull Request Reviews"></a>
 </p>
@@ -156,7 +156,7 @@ Remote hosts need Linux or macOS; you can connect from macOS, Windows, or Linux.
 ## iPhone and iPad
 
 <p align="center">
-  <a href="https://testflight.apple.com/join/PF18AF4K"><img src="docs/assets/ios-app-icon.webp" width="96" alt="Vetta app icon for iPhone and iPad"></a>
+  <a href="https://testflight.apple.com/join/PF18AF4K"><img src="docs/assets/testflight-icon.webp" width="96" alt="TestFlight icon"></a>
 </p>
 
 <p align="center">
