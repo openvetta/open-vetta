@@ -7,6 +7,7 @@ import { CRASH_DUMP_DIR, listRecentCrashDumps } from "./crash-dumps.js";
 import { logRingBuffer } from "./logger/log-ring-buffer.js";
 import { APP_LOG_TYPE_LIST, getAppLogBaseDir } from "./logger.js";
 import { getDesktopModelsDiagnosticsReport } from "./models/model-diagnostics.js";
+import { readWindowsSandboxLogs } from "./sandbox/windows-sandbox-log.js";
 
 // 单个诊断包内日志文件的总字节预算：足够带出最近上下文，又不至于产出超大 zip。
 const MAX_LOG_BYTES = 20 * 1024 * 1024;
@@ -31,6 +32,7 @@ export async function buildDiagnosticsBundle(): Promise<DiagnosticsBundleResult>
 	addRingBuffer(zip);
 	addSystemInfo(zip);
 	addModelsDiagnostics(zip);
+	addWindowsSandboxLogs(zip);
 
 	const zipPath = join(app.getPath("temp"), diagnosticsBundleFileName());
 	await zip.writeZipPromise(zipPath);
@@ -101,6 +103,11 @@ function addSystemInfo(zip: AdmZip): void {
 		exportedAt: new Date().toISOString(),
 	};
 	zip.addFile("system-info.json", Buffer.from(JSON.stringify(info, null, 2), "utf-8"));
+}
+
+function addWindowsSandboxLogs(zip: AdmZip): void {
+	if (process.platform !== "win32") return;
+	for (const file of readWindowsSandboxLogs()) zip.addFile(`sandbox/${file.name}`, Buffer.from(file.content, "utf-8"));
 }
 
 function addModelsDiagnostics(zip: AdmZip): void {

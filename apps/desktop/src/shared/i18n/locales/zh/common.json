@@ -1216,6 +1216,7 @@
 		"contentsLogs": "最近的应用日志文件",
 		"contentsRecentLogs": "本次运行期间内存里的最近日志",
 		"contentsSystem": "系统信息：Vetta 版本、操作系统、处理器架构和界面语言",
+		"contentsSystemWindows": "系统信息：Vetta 版本、操作系统、处理器架构和界面语言；以及沙盒组件的安装日志（不含命令记录）",
 		"privacyNote": "注意：诊断包里可能有项目路径、文件名和报错内容，请酌情发送。",
 		"stepsTitle": "怎么反馈",
 		"stepExport": "点下面的按钮，选好位置保存诊断包",
