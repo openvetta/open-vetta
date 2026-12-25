@@ -2,6 +2,12 @@
 
 All notable changes to `@vetta-org/capability-sdk` are documented in this file.
 
+## [0.2.4] — 2026-12-25
+
+### Added
+
+- Agent settings domain: image generation settings accept `textToImageModelChoice` and `imageToImageModelChoice`, which let the agent pick an available model on every call instead of using the fixed provider and model. Additive on version 1.
+
 ## [0.2.3] — 2026-12-22
 
 ### Added
