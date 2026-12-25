@@ -3,6 +3,31 @@
   "byNo": {
     "1": [
       {
+        "hash": "dca012d78670d94d941971ca5ad8db7b469220e0",
+        "date": "2026-12-25",
+        "subject": "chore(release): 合并 dev 发布 v0.6.69"
+      },
+      {
+        "hash": "173597110509ba442c35f1c8eaaafa28bab5dff0",
+        "date": "2026-12-25",
+        "subject": "docs(release): 定稿 v0.6.69 的双语发布说明"
+      },
+      {
+        "hash": "ef7967525c5e5280a66859d10952b316433a6166",
+        "date": "2026-12-25",
+        "subject": "fix(desktop): Windows 沙盒与 Codex 完全分开，同时安装不再失效"
+      },
+      {
+        "hash": "f0dec657004dc460fbe59628f9e312588b7d8281",
+        "date": "2026-12-25",
+        "subject": "feat(desktop): Windows 诊断包带上沙盒组件的安装日志"
+      },
+      {
+        "hash": "73889605606b94ca2874dd98670bbba9616362e7",
+        "date": "2026-12-25",
+        "subject": "fix(desktop): 沙盒不可用时说明原因，并能重新检测或改用完全访问"
+      },
+      {
         "hash": "9757c28751c69791e0af58d1e5961954dabe41eb",
         "date": "2026-12-25",
         "subject": "docs(readme): 合并 dev，公测入口改用 TestFlight 图标"
@@ -476,31 +501,6 @@
         "hash": "ff75ff432ca86811bdfc9586dc2689b0472fc85b",
         "date": "2026-12-23",
         "subject": "docs(release): 定稿 v0.6.66 的双语发布说明"
-      },
-      {
-        "hash": "83edf4c78778314d6301b6b85441cd9dc03c443a",
-        "date": "2026-12-23",
-        "subject": "Merge remote-tracking branch 'origin/dev' into fix/desktop-electron37-resize-crash"
-      },
-      {
-        "hash": "960b315c8fe20aa1cf510fb0372b92d7d3dfd0fc",
-        "date": "2026-12-23",
-        "subject": "perf(desktop): 优化窗口拖拽缩放期间的渲染降载与跟手度"
-      },
-      {
-        "hash": "738f867e96b480cd9fd1c3ec5d8383071d457629",
-        "date": "2026-12-23",
-        "subject": "fix(desktop): 主窗口渲染进程意外崩溃后自动重载恢复"
-      },
-      {
-        "hash": "5cac4238f7293e25d53d6decd687b7370ba7aa52",
-        "date": "2026-12-23",
-        "subject": "chore(desktop): 升级 Electron 至 37.10.3 并适配事件签名"
-      },
-      {
-        "hash": "b3e49f95cf392885cdf9ef39ca12acd8d503b2a5",
-        "date": "2026-12-23",
-        "subject": "chore(release): 桌面端版本推进到 0.6.66"
       }
     ],
     "2": [
