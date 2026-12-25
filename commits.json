@@ -3,6 +3,46 @@
   "byNo": {
     "1": [
       {
+        "hash": "726b4c645ea71fcb0053c6b3b6ecde0006640dd2",
+        "date": "2026-12-25",
+        "subject": "chore(release): 合并 dev 发布 v0.6.70"
+      },
+      {
+        "hash": "c130e574967e10ef3655df022dc9b1fa80256094",
+        "date": "2026-12-25",
+        "subject": "docs(release): 定稿 v0.6.70 的双语发布说明"
+      },
+      {
+        "hash": "411d2cf80b6d70efe565e9a3a4cc8143afd2087d",
+        "date": "2026-12-25",
+        "subject": "chore(release): 定版 capability-sdk 0.2.4、theme-ui 0.7.0 与 plugin-sdk 0.3.28"
+      },
+      {
+        "hash": "96c1924d38bd150ac0e206086f2123d4d65085c3",
+        "date": "2026-12-25",
+        "subject": "feat(appearance): 聊天背景、装饰件与纹理改在舞台里挑选"
+      },
+      {
+        "hash": "af7098760ca40aa8d4f182849fe3d22ddd5086a4",
+        "date": "2026-12-25",
+        "subject": "feat(appearance): 选中主题时一起换上它搭配的背景与装饰件"
+      },
+      {
+        "hash": "7f7ea2cc52c05c5616c618c8667e9496c632d1e0",
+        "date": "2026-12-25",
+        "subject": "fix(new-session): 欢迎页背景铺满整个窗口，顶栏与四边不再露出底色"
+      },
+      {
+        "hash": "9821634471f69b8779942fa3bc12612cc054ea5b",
+        "date": "2026-12-25",
+        "subject": "chore(plugin-image-gen): 版本升到 0.3.5"
+      },
+      {
+        "hash": "9fd46e0cfb202064aa4310815a1af78bc0b6c92e",
+        "date": "2026-12-25",
+        "subject": "fix(image-gen): 对比、讲解图片时，回复正文可以把图放在对应文字旁"
+      },
+      {
         "hash": "4821761328208e83cfb324f91a6663b55b4d1614",
         "date": "2026-12-25",
         "subject": "docs(readme): 合并 dev，换上圣诞顶图与高清界面截图"
@@ -461,46 +501,6 @@
         "hash": "cf46d5166536e169772d5cb1fc90ce25449115cc",
         "date": "2026-12-24",
         "subject": "fix(ios): 会话页右上角「更多」不再要点两次才展开"
-      },
-      {
-        "hash": "d333bc87915eb8f9a940c6e0be979c6f208595cb",
-        "date": "2026-12-24",
-        "subject": "fix(ios): 长会话里发送消息后画面不再上下来回跳"
-      },
-      {
-        "hash": "a91394ab6c1b4a02871c5b58502f0dcc33bfe592",
-        "date": "2026-12-24",
-        "subject": "fix(ios): 发送消息后平滑升到顶部，滑动不再跳回底部"
-      },
-      {
-        "hash": "493b0628444dc2b15b981592bcaf754a8abeb7ee",
-        "date": "2026-12-24",
-        "subject": "feat(android): 暂时隐藏远程控制入口"
-      },
-      {
-        "hash": "753d69dd58ef168c8ba7ef8ed9a20ef59b94caeb",
-        "date": "2026-12-24",
-        "subject": "feat(ios): 暂时隐藏远程控制入口"
-      },
-      {
-        "hash": "b49b26367b0ded20a3d290afc215adc8121192d3",
-        "date": "2026-12-24",
-        "subject": "feat(ios): 重新设计灵动岛与锁屏上的任务卡片"
-      },
-      {
-        "hash": "6f0b63f581995d45b4cce8e9b7603cbf36f038d5",
-        "date": "2026-12-24",
-        "subject": "fix(ios): 打开远程桌面页时立刻重试直连"
-      },
-      {
-        "hash": "475b5336169c49a10c3e2dbace74617421cfecdf",
-        "date": "2026-12-24",
-        "subject": "fix(desktop): 安装版补上 koffi，手机远程桌面恢复鼠标键盘操作"
-      },
-      {
-        "hash": "855a85f8f18d993af0da14cc2d0e9fa18d3afde1",
-        "date": "2026-12-23",
-        "subject": "chore(release): 桌面端版本推进到 0.6.67"
       }
     ],
     "2": [
