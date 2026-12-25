@@ -69,6 +69,8 @@ export function useExecutionModeSelectorModel(binding: ExecutionModeSelectorBind
 	const isRemoteProject = typeof binding.cwd === "string" && isSshProjectUri(binding.cwd);
 	const effectiveMode: SessionExecutionMode = isRemoteProject ? "full-access" : binding.mode;
 
+	// 每次展开都重读：沙盒可能刚被重新检测过，不能一直显示挂载时的结果。
+	// biome-ignore lint/correctness/useExhaustiveDependencies: open 只用来触发重读
 	useEffect(() => {
 		void window.vetta.config.get().then((config) => {
 			const capability = config.sandbox ?? config.linuxSandbox;
@@ -80,7 +82,7 @@ export function useExecutionModeSelectorModel(binding: ExecutionModeSelectorBind
 			}
 			setSandboxUnavailableReason(null);
 		});
-	}, [t]);
+	}, [t, open]);
 
 	const sandboxBlockedReason = isRemoteProject
 		? t("executionModeSelector.sandboxUnavailableRemote")

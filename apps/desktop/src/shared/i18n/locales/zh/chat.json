@@ -1,18 +1,34 @@
 {
 	"sandboxUnavailable": {
-		"title": "沙盒不可用，会话未创建",
-		"body": "这台电脑上的 {{platform}} 沙盒无法启动（{{reason}}）。可以安装所需组件，或仅让这个会话以完全访问运行。",
+		"title": "沙盒不可用，会话没有打开",
+		"body": "你的输入已放回输入框。可以重新检测，或让这个会话改用完全访问，然后重新发送。完全访问下，命令可以读写整台电脑。",
+		"bodyExisting": "可以重新检测，或让这个会话改用完全访问后打开。完全访问下，命令可以读写整台电脑。",
+		"tag": "无法启动",
+		"cardTitle": "{{platform}} 沙盒",
+		"reason": "原因",
+		"details": "详细信息",
+		"recheck": "重新检测",
+		"checking": "正在检测…",
+		"recovered": "沙盒可以用了",
+		"resend": "请重新发送刚才的内容。",
+		"stillUnavailable": "沙盒仍然不可用",
 		"installGuide": "查看安装说明",
 		"useFullAccessOnce": "本会话改用完全访问",
-		"openSettings": "打开设置"
+		"openSettings": "打开设置",
+		"close": "关闭"
 	},
 	"sandboxReason": {
-		"binary_not_found": "未找到 bubblewrap",
+		"binary_not_found": "未找到沙盒组件（Linux 需要 bubblewrap）",
 		"userns_unavailable": "系统禁止非特权 user namespace",
 		"binary_not_executable": "沙盒组件不可执行",
 		"probe_command_failed": "沙盒探测命令失败",
 		"unsupported_platform": "当前平台不支持沙盒",
 		"backend_error": "沙盒后端初始化失败",
+		"unsupported_host_option": "沙盒组件版本不匹配",
+		"limited_host_capabilities": "沙盒组件缺少必要能力",
+		"temp_root_not_isolated": "沙盒临时目录不可用",
+		"write_root_not_enforced": "沙盒没能拦住越界写入",
+		"deny_write_not_enforced": "沙盒没能拦住禁止的写入",
 		"unknown_error": "未知沙盒错误"
 	},
 	"annotations": {

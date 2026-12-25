@@ -701,6 +701,12 @@ export async function assertSandboxAvailableForMode(
 	throw toSandboxUnavailableError(sandboxCapability);
 }
 
+/** 用户要求重新检测：装好组件或排除故障后不必重启应用。仍不可用时抛出最新原因。 */
+export async function recheckSandboxCapability(): Promise<void> {
+	const capability = await initializeSandboxCapability();
+	if (capability.status !== "available") throw toSandboxUnavailableError(capability);
+}
+
 export async function assertLinuxSandboxAvailableForMode(
 	requestedMode: SessionExecutionMode | undefined,
 	resolveDefaultMode: () => Promise<SessionExecutionMode>,

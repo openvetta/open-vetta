@@ -187,6 +187,8 @@ export interface DesktopConfigApi {
 	set(config: DesktopConfigPatchData): Promise<void>;
 	/** 目录能否加进沙箱放行列表；可以时返回 null。 */
 	checkSandboxDirectory(path: string): Promise<SandboxDirectoryProblem | null>;
+	/** 重新检测沙盒，不必重启应用；仍不可用时以最新原因拒绝。 */
+	recheckSandbox(): Promise<void>;
 	/** 全局快捷键绑定被 GUI 或 Action 更新后广播。 */
 	onShortcutsChanged(handler: (event: ShortcutsBindingsChangedEvent) => void): () => void;
 	/**

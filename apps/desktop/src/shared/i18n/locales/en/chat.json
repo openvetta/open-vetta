@@ -1,18 +1,34 @@
 {
 	"sandboxUnavailable": {
-		"title": "Sandbox unavailable — session not created",
-		"body": "The {{platform}} sandbox could not start on this computer ({{reason}}). Install the missing component, or run only this session with full access.",
+		"title": "Sandbox unavailable, session not opened",
+		"body": "Your input is back in the message box. Check again, or switch this session to full access, then resend. With full access, commands can read and write anything on this computer.",
+		"bodyExisting": "Check again, or open this session with full access. With full access, commands can read and write anything on this computer.",
+		"tag": "Can't start",
+		"cardTitle": "{{platform}} sandbox",
+		"reason": "Reason",
+		"details": "Details",
+		"recheck": "Check again",
+		"checking": "Checking…",
+		"recovered": "The sandbox is working",
+		"resend": "Send your message again.",
+		"stillUnavailable": "The sandbox is still unavailable",
 		"installGuide": "Installation guide",
 		"useFullAccessOnce": "Use full access for this session",
-		"openSettings": "Open settings"
+		"openSettings": "Open settings",
+		"close": "Close"
 	},
 	"sandboxReason": {
-		"binary_not_found": "bubblewrap was not found",
+		"binary_not_found": "sandbox component was not found (Linux needs bubblewrap)",
 		"userns_unavailable": "unprivileged user namespaces are disabled",
 		"binary_not_executable": "sandbox helper is not executable",
 		"probe_command_failed": "sandbox probe command failed",
 		"unsupported_platform": "sandbox is not supported on this platform",
 		"backend_error": "sandbox backend failed to initialize",
+		"unsupported_host_option": "sandbox helper version does not match",
+		"limited_host_capabilities": "sandbox helper lacks required capabilities",
+		"temp_root_not_isolated": "sandbox temporary folder is not usable",
+		"write_root_not_enforced": "sandbox did not block writes outside allowed folders",
+		"deny_write_not_enforced": "sandbox did not block a forbidden write",
 		"unknown_error": "unknown sandbox error"
 	},
 	"annotations": {
