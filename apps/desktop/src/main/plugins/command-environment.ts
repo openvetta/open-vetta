@@ -25,6 +25,17 @@ const INHERITED_ENV_KEYS = [
 	"npm_config_prefix",
 	"npm_config_userconfig",
 	"NPM_CONFIG_USERCONFIG",
+	// 代理配置。gh、git、curl 等 CLI（尤其 Go 写的 gh）只读环境变量里的代理，不读系统代理；
+	// 主进程的启动环境与 Vetta「应用代理」（proxy-runtime 的 applyProxyEnv）都写在 process.env 上，
+	// 不透传这几个键，插件子进程就会直连并在代理环境下失败（如 GitHub 工作台连不上 api.github.com）。
+	"HTTP_PROXY",
+	"http_proxy",
+	"HTTPS_PROXY",
+	"https_proxy",
+	"ALL_PROXY",
+	"all_proxy",
+	"NO_PROXY",
+	"no_proxy",
 ] as const;
 
 export function createPluginCommandEnvironment(overrides?: Record<string, string>): NodeJS.ProcessEnv {
