@@ -573,6 +573,10 @@
 			"types": "./src/file-preview/PreviewBodyView.tsx",
 			"import": "./src/file-preview/PreviewBodyView.tsx"
 		},
+		"./file-preview/PreviewConsentView": {
+			"types": "./src/file-preview/PreviewConsentView.tsx",
+			"import": "./src/file-preview/PreviewConsentView.tsx"
+		},
 		"./file-preview/PreviewErrorBoundary": {
 			"types": "./src/file-preview/PreviewErrorBoundary.tsx",
 			"import": "./src/file-preview/PreviewErrorBoundary.tsx"

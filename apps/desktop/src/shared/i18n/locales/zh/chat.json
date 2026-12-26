@@ -358,6 +358,12 @@
 			"failedCount": "有 {{count}} 项传输失败"
 		}
 	},
+	"previewConsent": {
+		"title": "这个文件不在任何项目里",
+		"description": "允许后就能预览它，以及同一文件夹里的其他文件。",
+		"allow": "允许预览…",
+		"error": "找不到这个文件，可能已被移动或删除"
+	},
 	"fileEditor": {
 		"loading": "正在打开文件…",
 		"edit": "编辑",

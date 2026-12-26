@@ -21,7 +21,11 @@ import type {
 	FsSaveEditableTextResult,
 	FsTextPreviewResult,
 } from "../../preload/fs-types.js";
-import { FS_READ_TEXT_PREVIEW_CHANNEL } from "../../preload/fs-types.js";
+import {
+	FS_NEEDS_PREVIEW_CONSENT_CHANNEL,
+	FS_READ_TEXT_PREVIEW_CHANNEL,
+	FS_REQUEST_PREVIEW_CONSENT_CHANNEL,
+} from "../../preload/fs-types.js";
 import { isRemoteMcpServer } from "../../shared/mcp-server-kind.js";
 import { normalizeNotificationPreferences } from "../../shared/notification-preferences.js";
 import { normalizeSandboxDirectories } from "../../shared/sandbox-directories.js";
@@ -73,6 +77,8 @@ import {
 	statFilesystemPath,
 	writeFilesystemFile,
 } from "../filesystem/filesystem-service.js";
+import { needsPreviewConsent, requestPreviewConsent } from "../filesystem/preview-consent.js";
+import { confirmPreviewConsent } from "../filesystem/preview-consent-dialog.js";
 import { watchRemoteDirectory } from "../filesystem/remote-directory-watch.js";
 import { getDesktopMcpOAuthService } from "../mcp/mcp-oauth-service.js";
 import { getDesktopMcpSettingsService, readMcpConfig, writeMcpConfig } from "../mcp/mcp-settings-service.js";
@@ -255,6 +261,18 @@ export function registerFsIpc(): () => void {
 	ipcMain.handle(FS_READ_TEXT_PREVIEW_CHANNEL, async (_event, filePath: unknown): Promise<FsTextPreviewResult> => {
 		assertNonEmptyString(filePath, "filePath");
 		return readTextPreviewFile(filePath);
+	});
+
+	ipcMain.handle(FS_NEEDS_PREVIEW_CONSENT_CHANNEL, (_event, filePath: unknown): boolean => {
+		assertNonEmptyString(filePath, "filePath");
+		return needsPreviewConsent(filePath);
+	});
+
+	ipcMain.handle(FS_REQUEST_PREVIEW_CONSENT_CHANNEL, async (event, filePath: unknown): Promise<boolean> => {
+		assertNonEmptyString(filePath, "filePath");
+		return requestPreviewConsent(filePath, (scope) =>
+			confirmPreviewConsent(scope, BrowserWindow.fromWebContents(event.sender)),
+		);
 	});
 
 	ipcMain.handle(CHANNELS.READ_EDITABLE_TEXT, async (_event, filePath: unknown): Promise<FsEditableTextSnapshot> => {
@@ -742,6 +760,8 @@ export function registerFsIpc(): () => void {
 		ipcMain.removeHandler(CHANNELS.READ_DIR);
 		ipcMain.removeHandler(CHANNELS.READ_FILE);
 		ipcMain.removeHandler(FS_READ_TEXT_PREVIEW_CHANNEL);
+		ipcMain.removeHandler(FS_NEEDS_PREVIEW_CONSENT_CHANNEL);
+		ipcMain.removeHandler(FS_REQUEST_PREVIEW_CONSENT_CHANNEL);
 		ipcMain.removeHandler(CHANNELS.READ_EDITABLE_TEXT);
 		ipcMain.removeHandler(CHANNELS.SAVE_EDITABLE_TEXT);
 		ipcMain.removeHandler(CHANNELS.WRITE_FILE);

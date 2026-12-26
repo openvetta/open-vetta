@@ -141,6 +141,13 @@
 		"saveFile": "保存文件",
 		"exportHtml": "导出会话 HTML"
 	},
+	"previewConsent": {
+		"folderMessage": "允许预览这个文件夹里的文件？",
+		"fileMessage": "允许预览这个文件？",
+		"detail": "{{path}}\n\n它不在任何项目里。允许后只能在 Vetta 里查看，不能修改或删除；退出 Vetta 后失效。",
+		"allow": "允许",
+		"cancel": "取消"
+	},
 	"imBridge": {
 		"pairingConfirmReply": "配对成功，现在可以和 Claw 对话了。",
 		"switchFailedWechat": "切换到微信失败",

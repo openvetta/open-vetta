@@ -141,6 +141,13 @@
 		"saveFile": "Save File",
 		"exportHtml": "Export Conversation as HTML"
 	},
+	"previewConsent": {
+		"folderMessage": "Allow previewing files in this folder?",
+		"fileMessage": "Allow previewing this file?",
+		"detail": "{{path}}\n\nIt is not in any of your projects. This only lets Vetta show the contents, not change or delete them, and ends when you quit Vetta.",
+		"allow": "Allow",
+		"cancel": "Cancel"
+	},
 	"imBridge": {
 		"pairingConfirmReply": "Paired. You can now chat with Claw.",
 		"switchFailedWechat": "Failed to switch to WeChat",

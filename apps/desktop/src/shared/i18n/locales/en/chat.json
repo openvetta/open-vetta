@@ -359,6 +359,12 @@
 			"failedCount": "{{count}} item(s) failed to transfer"
 		}
 	},
+	"previewConsent": {
+		"title": "This file is not in any of your projects",
+		"description": "Allow access to preview it and other files in the same folder.",
+		"allow": "Allow preview…",
+		"error": "This file could not be found. It may have been moved or deleted."
+	},
 	"fileEditor": {
 		"loading": "Opening file…",
 		"edit": "Edit",
