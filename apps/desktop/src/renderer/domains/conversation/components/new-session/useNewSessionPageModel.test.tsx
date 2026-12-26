@@ -278,6 +278,111 @@ describe("useNewSessionPageModel 进入欢迎页时的会话状态重置", () =>
 		expect(unsubscribed).toBe(true);
 	});
 
+	it("上一个项目的会话还在运行时进入欢迎页，插件读不到它的消息，切回后消息仍在", { timeout: 30_000 }, async () => {
+		const { activeSessionAtom, chatMessagesAtom } = await import("@shared/store/atoms");
+		const { useSessionManager } = await import("../../hooks/useSessionManager");
+		const { useNewSessionPageModel } = await import("./useNewSessionPageModel");
+		const { pluginHostBridge } = await vi.importActual<
+			typeof import("@domains/plugins/runtime/plugin-host-bridge")
+		>("@domains/plugins/runtime/plugin-host-bridge");
+		const store = getDefaultStore();
+		store.set(activeSessionAtom, null);
+		store.set(chatMessagesAtom, []);
+		const readTexts = () => pluginHostBridge.conversation.getMessages({ limit: 12 }).map((message) => message.text);
+
+		let emit: ((event: unknown) => void) | undefined;
+		const history = [
+			{
+				type: "message",
+				entryId: "user-a",
+				messageId: "user-a",
+				turnId: "turn-done",
+				message: { role: "user", content: [{ type: "text", text: "项目 A 的任务" }], timestamp: 1 },
+			},
+		];
+		const sessionApi = {
+			autoTitle: vi.fn(),
+			create: vi.fn(async () => ({ cwd: "/project-a", sessionId: "runtime-a", sessionPath })),
+			getFullHistory: vi.fn(async () => history),
+			getQueueState: vi.fn(async () => ({ entries: [], paused: false })),
+			getSessionPath: vi.fn(async () => sessionPath),
+			getState: vi.fn(async () => ({ ...sessionState(42), isStreaming: true, messageCount: 1 })),
+			openViewer: vi.fn(async () => ({ history: [] })),
+			prompt: vi.fn(),
+			// 会话还有一轮在跑：快照带 runningTurnId，历史立即上屏而不是等空闲再补。
+			attach: vi.fn(
+				async (
+					_sessionId: string,
+					handlers: { onSnapshot: (snapshot: unknown) => void; onEvent: (event: unknown) => void },
+				) => {
+					handlers.onSnapshot({ history, runningTurnId: "turn-a" });
+					emit = handlers.onEvent;
+					return vi.fn();
+				},
+			),
+			updateSettings: vi.fn(async () => undefined),
+		};
+		Object.defineProperty(window, "vetta", {
+			configurable: true,
+			value: {
+				batchTasks: { resumeTaskWithText: vi.fn() },
+				config: { get: vi.fn(async () => ({})) },
+				dialog: { persistImages: vi.fn() },
+				session: sessionApi,
+				window: { isAlwaysOnTop: async () => false, toggleAlwaysOnTop: async () => false },
+			},
+		});
+
+		function NewSessionProbe(): null {
+			useNewSessionPageModel();
+			return null;
+		}
+
+		function Probe({ showNewSession }: { readonly showNewSession: boolean }) {
+			manager = useSessionManager();
+			return showNewSession ? createElement(NewSessionProbe) : null;
+		}
+
+		await act(async () => {
+			root = createRoot(container as HTMLDivElement);
+			root.render(createElement(Probe, { showNewSession: false }));
+		});
+		await act(async () => {
+			await manager?.openSession("/project-a", sessionPath);
+		});
+		expect(readTexts()).toContain("项目 A 的任务");
+
+		await act(async () => {
+			root?.render(createElement(Probe, { showNewSession: true }));
+		});
+		expect(readTexts()).toEqual([]);
+
+		// 项目 A 仍在后台运行：迟到的消息也不能写进欢迎页。
+		await act(async () => {
+			emit?.({
+				channel: "runtime",
+				eventId: "event-late",
+				schemaVersion: 1,
+				sessionId: "runtime-a",
+				source: "runtime-core",
+				timestamp: 2,
+				type: "conversation.message.appended",
+				turnId: "turn-a",
+				messageId: "user-late",
+				message: { role: "user", content: [{ type: "text", text: "项目 A 的后续消息" }], timestamp: 2 },
+			});
+		});
+		expect(readTexts()).toEqual([]);
+
+		await act(async () => {
+			root?.render(createElement(Probe, { showNewSession: false }));
+		});
+		await act(async () => {
+			await manager?.openSession("/project-a", sessionPath);
+		});
+		expect(readTexts()).toContain("项目 A 的任务");
+	});
+
 	it("旧会话水合尚未完成时进入欢迎页，迟到的状态不得回写", { timeout: 30_000 }, async () => {
 		const { activeSessionAtom, contextUsageAtom, lastActiveSessionAtom } = await import("@shared/store/atoms");
 		const { useSessionManager } = await import("../../hooks/useSessionManager");

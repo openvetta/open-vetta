@@ -39,6 +39,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from "reac
 import { useTranslation } from "react-i18next";
 import { useSkillList } from "../../hooks/useSkillList";
 import { releaseActiveSessionStream } from "../../services/chat-service";
+import { resetConversationFeed } from "../../services/conversation-feed-store";
 import type { SendInteractionContext } from "../input-bar/types";
 import { PANEL_SHIFT_MIN_ITEMS } from "./constants";
 import { prepareProjectCwd } from "./project-selector/prepare-project-cwd";
@@ -227,6 +228,9 @@ export function useNewSessionPageModel(): NewSessionPageModel {
 	useLayoutEffect(() => {
 		// 离开上一个会话：拆掉旧订阅并作废在途水合，旧会话后续的事件不能写回新页面。
 		releaseActiveSessionStream();
+		// 消息流也要清空：插件的 conversation.getMessages 直接读它，残留会把上一个项目的对话
+		// 带进新会话（如「优化提示词」）。未确认的发送由 resetConversationFeed 按 Runtime 暂存，切回时恢复。
+		resetConversationFeed();
 		switchSessionInputDraftScope(draftKey);
 		setPromptAttachment(null);
 		// 旧 attachedImages 链路兜底清空（正文 token 已由草稿文本恢复）。
