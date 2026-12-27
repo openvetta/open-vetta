@@ -23,6 +23,8 @@ import { getAppLogger } from "../logger.js";
 import { type DesktopMcpResourceScope, resolveDesktopMcpServerResourceScope } from "./mcp-resource-scope.js";
 
 const MCP_CATALOG_CACHE_NAMESPACE = "mcp-catalog";
+/** stdio MCP 子进程连续无调用超过该时长后自动关闭并回退到 idle 状态（保留缓存清单与同代号）。 */
+const DEFAULT_STDIO_MCP_IDLE_TIMEOUT_MS = 10 * 60_000;
 
 export interface DesktopMcpSupervisorOptions {
 	readonly projectRoot: string;
@@ -113,6 +115,7 @@ export function createDesktopMcpSupervisor(options: DesktopMcpSupervisorOptions)
 		catalogCache: new FileMcpServerCatalogCache({
 			directory: getApplicationCacheService().namespace(MCP_CATALOG_CACHE_NAMESPACE).rootDir,
 		}),
+		stdioIdleTimeoutMs: DEFAULT_STDIO_MCP_IDLE_TIMEOUT_MS,
 		clientFactory: (name, config, clientOptions) => {
 			const runtimeId = config.type === "http" ? managedRuntimeId(config) : undefined;
 			const resolvedConfig: McpServerConfig =

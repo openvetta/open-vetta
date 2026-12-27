@@ -1,10 +1,6 @@
-import { extname } from "node:path";
 import type { InstalledPlugin, PluginManifest } from "../../preload/api-types/plugins.js";
-import { VETTA_PLUGIN_PACKAGE_EXTENSION } from "./plugin-package.js";
-
-export function isVettaPluginPackagePath(filePath: string): boolean {
-	return extname(filePath).toLowerCase() === VETTA_PLUGIN_PACKAGE_EXTENSION;
-}
+import { isVettaPluginPackagePath } from "../plugin-package-extension.js";
+export { isVettaPluginPackagePath };
 
 export function findVettaPluginPackagePath(argv: readonly string[]): string | undefined {
 	return argv.find(isVettaPluginPackagePath);

@@ -65,6 +65,7 @@ import {
 } from "../conversations/externalize-images-for-ipc.js";
 import {
 	collectRunningInteractiveSessionIds,
+	IDLE_RESIDENT_SESSION_TTL_MS,
 	InteractiveSessionResidencyTracker,
 	reconcileIdleInteractiveSessions,
 } from "../conversations/idle-session-residency.js";
@@ -423,6 +424,8 @@ export interface SessionIpcHandle {
 	teardown(): void;
 	/** 在首屏内容绘制完成后懒预热共享 runtime 并挂接运行态广播，避免阻塞 markReady()。 */
 	warmRuntime(): void;
+	/** 渲染进程回收时释放所有非运行中的交互式会话，待窗口恢复时按 sessionPath 重建。 */
+	reclaimIdleSessions(): Promise<void>;
 }
 
 export function registerSessionIpc(webContents: WebContents): SessionIpcHandle {
@@ -510,6 +513,9 @@ export function registerSessionIpc(webContents: WebContents): SessionIpcHandle {
 		broadcastToAllWindows(CHANNELS.SESSIONS_CHANGED, event);
 	});
 	const subscriptionMap = new Map<string, () => void>();
+	const subscriptionSessionMap = new Map<string, string>();
+	const viewerSubs = new Map<string, SessionHistoryViewer>();
+	let viewerSeq = 0;
 	const questionMap = new Map<string, (result: CodingAgentQuestionResult) => void>();
 	const mcpElicitationMap = new Map<string, (result: DesktopMcpElicitationResponse) => void>();
 	const sandboxGrants = new SandboxGrantPendingRegistry();
@@ -530,9 +536,18 @@ export function registerSessionIpc(webContents: WebContents): SessionIpcHandle {
 	/** Track turn start time per session for duration calculation */
 	const turnStartMap = new Map<string, number>();
 	const interactiveResidency = new InteractiveSessionResidencyTracker();
+	let idleTtlTimer: ReturnType<typeof setTimeout> | undefined;
+	const clearIdleTtlTimer = (): void => {
+		if (idleTtlTimer !== undefined) {
+			clearTimeout(idleTtlTimer);
+			idleTtlTimer = undefined;
+		}
+	};
+	const subscribedSessionIds = (): Set<string> => new Set(subscriptionSessionMap.values());
 	const touchInteractiveSession = (sessionId: string): void => {
 		interactiveResidency.touch(sessionId);
 		markInteractiveSessionOwned(sessionId);
+		scheduleIdleTtlSweep();
 	};
 	/**
 	 * ADR-0002: 交互式 session 的常驻通知订阅（独立于渲染端视图订阅，不随
@@ -587,21 +602,50 @@ export function registerSessionIpc(webContents: WebContents): SessionIpcHandle {
 		forgetInteractiveSession(sessionId);
 	};
 
-	const scheduleIdleInteractiveSessionReconcile = (): void => {
-		const runtime = getRuntime();
+	const scheduleIdleTtlSweep = (): void => {
+		clearIdleTtlTimer();
+		if (disposed || !runtimeInstance) return;
+		const runningIds = collectRunningInteractiveSessionIds(
+			interactiveResidency.trackedIds(),
+			(sessionId) => runtimeInstance?.getSessionPath(sessionId),
+			getBusySessionPaths(runtimeInstance),
+		);
+		const delayMs = interactiveResidency.nextExpiryDelayMs(runningIds, IDLE_RESIDENT_SESSION_TTL_MS, {
+			protectedIds: subscribedSessionIds(),
+		});
+		if (delayMs === undefined) return;
+		idleTtlTimer = setTimeout(() => {
+			idleTtlTimer = undefined;
+			scheduleIdleInteractiveSessionReconcile();
+		}, delayMs);
+		idleTtlTimer.unref?.();
+	};
+
+	const reconcileInteractiveSessions = async (idleLimit?: number): Promise<void> => {
+		if (disposed) return;
+		const runtime = runtimeInstance;
+		if (!runtime) return;
 		const runningIds = collectRunningInteractiveSessionIds(
 			interactiveResidency.trackedIds(),
 			(sessionId) => runtime.getSessionPath(sessionId),
 			getBusySessionPaths(runtime),
 		);
-		void reconcileIdleInteractiveSessions({
+		await reconcileIdleInteractiveSessions({
 			tracker: interactiveResidency,
 			runningIds,
+			idleLimit,
+			maxIdleMs: idleLimit === 0 ? undefined : IDLE_RESIDENT_SESSION_TTL_MS,
+			protectedIds: idleLimit === 0 ? undefined : subscribedSessionIds(),
 			dispose: disposeInteractiveSession,
 			onDisposeError: (sessionId, error) => {
 				sessionLog.warn("idle interactive session dispose failed", sessionId, error);
 			},
 		});
+		scheduleIdleTtlSweep();
+	};
+
+	const scheduleIdleInteractiveSessionReconcile = (): void => {
+		void reconcileInteractiveSessions();
 	};
 
 	const CANCELLED_QUESTION: CodingAgentQuestionResult = { cancelled: true, answers: [] };
@@ -1827,6 +1871,8 @@ export function registerSessionIpc(webContents: WebContents): SessionIpcHandle {
 			unsubscribe();
 			forwarder.dispose();
 		});
+		subscriptionSessionMap.set(subscriptionId, sessionId);
+		scheduleIdleTtlSweep();
 		await replaySessionRegistries(sessionId, subscriptionId);
 		return { subscriptionId };
 	});
@@ -1843,6 +1889,8 @@ export function registerSessionIpc(webContents: WebContents): SessionIpcHandle {
 			attachment.unsubscribe();
 			forwarder.dispose();
 		});
+		subscriptionSessionMap.set(subscriptionId, sessionId);
+		scheduleIdleTtlSweep();
 		const snapshot = {
 			history: attachment.history,
 			...(attachment.runningTurnId ? { runningTurnId: attachment.runningTurnId } : {}),
@@ -1858,6 +1906,8 @@ export function registerSessionIpc(webContents: WebContents): SessionIpcHandle {
 		if (unsubscribe) {
 			unsubscribe();
 			subscriptionMap.delete(subscriptionId);
+			subscriptionSessionMap.delete(subscriptionId);
+			scheduleIdleTtlSweep();
 		}
 	});
 
@@ -1878,6 +1928,9 @@ export function registerSessionIpc(webContents: WebContents): SessionIpcHandle {
 			unsubscribe();
 		}
 		subscriptionMap.clear();
+		subscriptionSessionMap.clear();
+		for (const viewer of viewerSubs.values()) viewer.close();
+		viewerSubs.clear();
 		for (const resolve of questionMap.values()) {
 			resolve(CANCELLED_QUESTION);
 		}
@@ -1908,8 +1961,6 @@ export function registerSessionIpc(webContents: WebContents): SessionIpcHandle {
 	// ----- read-only viewer (no lock) -----------------------------------
 	// One viewer per subscription id so the renderer can open/close many concurrent
 	// viewers (e.g. several workflow transcripts) without leaking watchers.
-	const viewerSubs = new Map<string, SessionHistoryViewer>();
-	let viewerSeq = 0;
 
 	ipcMain.handle(CHANNELS.VIEWER_OPEN, async (_event, path: unknown) => {
 		assertNonEmptyString(path, "path");
@@ -1942,8 +1993,12 @@ export function registerSessionIpc(webContents: WebContents): SessionIpcHandle {
 			if (disposed || webContents.isDestroyed()) return;
 			getRuntime();
 		},
+		reclaimIdleSessions: async () => {
+			await reconcileInteractiveSessions(0);
+		},
 		teardown: () => {
 			disposed = true;
+			clearIdleTtlTimer();
 			teardownSwarmIpc();
 			unsubscribeConversationListChanged();
 			webContents.removeListener("did-start-navigation", onDidStartNavigation);
@@ -1963,6 +2018,7 @@ export function registerSessionIpc(webContents: WebContents): SessionIpcHandle {
 				unsubscribe();
 			}
 			subscriptionMap.clear();
+			subscriptionSessionMap.clear();
 			for (const resolve of questionMap.values()) {
 				resolve(CANCELLED_QUESTION);
 			}

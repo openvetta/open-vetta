@@ -4,6 +4,7 @@ import { createStore, Provider } from "jotai";
 import { describe, expect, it } from "vitest";
 import {
 	createSubagentsPublisher,
+	SUBAGENT_SESSION_ATOM_CACHE_LIMIT,
 	type SubagentTask,
 	subagentsForSessionAtom,
 	useSessionSubagents,
@@ -112,5 +113,15 @@ describe("subagents by session", () => {
 		frames.next();
 
 		expect(store.get(subagentsForSessionAtom("session-a"))).toEqual([]);
+	});
+
+	it("bounds the per-session atom cache and recreates evicted sessions on demand", () => {
+		const prefix = `lru-session-${process.pid}-`;
+		const first = subagentsForSessionAtom(`${prefix}0`);
+		expect(subagentsForSessionAtom(`${prefix}0`)).toBe(first);
+		for (let index = 1; index <= SUBAGENT_SESSION_ATOM_CACHE_LIMIT; index++) {
+			subagentsForSessionAtom(`${prefix}${index}`);
+		}
+		expect(subagentsForSessionAtom(`${prefix}0`)).not.toBe(first);
 	});
 });

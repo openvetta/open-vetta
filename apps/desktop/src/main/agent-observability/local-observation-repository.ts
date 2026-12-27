@@ -73,6 +73,21 @@ export class LocalAgentObservationRepository {
 		this.tail = task.catch(() => this.reportIssue("TRACE_STORAGE_FAILED"));
 		return this.tail;
 	}
+	/** 落盘后释放内存中的历史记录；下次查询或追加会按需从磁盘重新加载，不丢失数据。 */
+	async reclaimMemory(): Promise<void> {
+		await this.flush();
+		if (
+			this.dirty ||
+			this.records.size === 0 ||
+			this.issue === "TRACE_STORAGE_FAILED" ||
+			this.issue === "TRACE_FORMAT_INVALID"
+		) {
+			return;
+		}
+		this.records.clear();
+		this.loaded = false;
+		this.dropped = 0;
+	}
 	async query(input: unknown): Promise<AgentObservationPage> {
 		const query = parseAgentObservationQuery(input);
 		await this.flush();

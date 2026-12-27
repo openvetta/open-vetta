@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { extname } from "node:path";
-import { type CustomScheme, protocol } from "electron";
+import { protocol } from "electron";
 import { resolvePluginFilePath } from "./plugin-catalog.js";
 
 function contentTypeForPath(path: string): string {
@@ -254,30 +254,7 @@ export const toHex = ui.toHex;
 	return new Response("Not found", { status: 404 });
 }
 
-/**
- * registerSchemesAsPrivileged 整个进程只能调用一次，
- * 故此处只导出特权声明，由 main.ts 合并所有自定义 scheme 统一注册。
- */
-export const PLUGIN_PROTOCOL_PRIVILEGES: CustomScheme[] = [
-	{
-		scheme: "vetta-plugin",
-		privileges: {
-			standard: true,
-			secure: true,
-			supportFetchAPI: true,
-			corsEnabled: true,
-		},
-	},
-	{
-		scheme: "vetta-host",
-		privileges: {
-			standard: true,
-			secure: true,
-			supportFetchAPI: true,
-			corsEnabled: true,
-		},
-	},
-];
+export { PLUGIN_PROTOCOL_PRIVILEGES } from "../protocol-privileges.js";
 
 export function registerPluginProtocols(): void {
 	protocol.handle("vetta-plugin", async (request) => {

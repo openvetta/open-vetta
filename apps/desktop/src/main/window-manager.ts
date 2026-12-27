@@ -65,12 +65,18 @@ const rendererSuspensions = new WeakMap<BrowserWindow, RendererSuspensionControl
 const pendingCrashReloads = new WeakSet<BrowserWindow>();
 let externalSuspensionBlocker: () => boolean = () => false;
 let rendererReportedSuspensionBlocked = false;
+let rendererSuspendedListener: (() => void) | undefined;
 const rendererReadyGate = new RendererReadyGate();
 const rendererBootPaintGate = new RendererReadyGate();
 
 /** 主进程侧需要保留渲染进程的工作（运行中会话、终端等）。 */
 export function setRendererSuspensionBlocker(blocker: () => boolean): void {
 	externalSuspensionBlocker = blocker;
+}
+
+/** 渲染进程被回收后触发，用于联动回收主进程空闲会话与缓存。 */
+export function setRendererSuspendedListener(listener: (() => void) | undefined): void {
+	rendererSuspendedListener = listener;
 }
 
 /** 渲染进程上报的保留原因（未保存编辑、非空输入草稿等）。 */
@@ -190,15 +196,21 @@ export function createWindow(): BrowserWindow {
 		retryMs: RENDERER_SUSPEND_RETRY_MS,
 		isBlocked: shouldBlockRendererSuspension,
 		suspend: () => {
-			// macOS 上窗口被完全挡住也会发 hide，但此时 isVisible() 仍为 true，不能回收。
-			if (win.isDestroyed() || win.isVisible()) return false;
+			// macOS 上窗口被完全挡住也会发 hide，但此时 isVisible() 为 true 且未最小化，不能回收；
+			// 真正隐藏（!isVisible()）或最小化（isMinimized()）才允许回收渲染进程。
+			if (win.isDestroyed() || (win.isVisible() && !win.isMinimized())) return false;
 			if (win.webContents.isDestroyed()) return false;
-			windowLog.info("renderer suspended while hidden");
+			windowLog.info("renderer suspended while hidden or minimized");
 			intentionalSuspendInFlight = true;
 			try {
 				win.webContents.forcefullyCrashRenderer();
 			} finally {
 				intentionalSuspendInFlight = false;
+			}
+			try {
+				rendererSuspendedListener?.();
+			} catch (error) {
+				windowLog.warn("renderer suspended listener failed", error);
 			}
 			return true;
 		},
@@ -218,6 +230,19 @@ export function createWindow(): BrowserWindow {
 		suspension.onHidden();
 		setAppMonitorWindowVisible(false);
 	});
+	mainWindow.on("minimize", () => {
+		windowLog.info("minimize");
+		suspension.onHidden();
+		setAppMonitorWindowVisible(false);
+	});
+	mainWindow.on("restore", () => {
+		windowLog.info("restore");
+		suspension.onShown();
+		if (!resumeSuspendedRenderer(win, false)) {
+			resumeCrashedRendererIfPending(win);
+		}
+		setAppMonitorWindowVisible(true);
+	});
 	mainWindow.on("close", () => {
 		windowLog.info("close");
 	});
@@ -235,9 +260,9 @@ export function createWindow(): BrowserWindow {
 			return;
 		}
 		if (win.isDestroyed() || win.webContents.isDestroyed()) return;
-		if (!win.isVisible()) {
+		if (!win.isVisible() || win.isMinimized()) {
 			pendingCrashReloads.add(win);
-			windowLog.warn("renderer crashed while hidden; deferring reload until shown", {
+			windowLog.warn("renderer crashed while hidden or minimized; deferring reload until shown", {
 				reason: details?.reason,
 				exitCode: details?.exitCode,
 			});

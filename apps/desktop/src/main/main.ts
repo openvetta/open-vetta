@@ -1,111 +1,35 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { getVettaHomePath, VETTA_HOME_ENV } from "@vetta/action-rpc";
-import { setClientVersion } from "@vetta/ai";
 import { app, BrowserWindow, dialog, ipcMain, nativeTheme, powerMonitor, protocol, session, shell } from "electron";
 import { APP_RUNTIME_NAME } from "../shared/app-identity.js";
-import { stopAllOpenMarketplaceMcpRuntimes } from "./abilities/open-marketplace/open-marketplace-mcp-runtime-host.js";
-import { prewarmDesktopApplicationMcp } from "./agent-runtime/composition.js";
-import { whenLegacyAgentDataRetired } from "./agent-team-retirement/agent-team-retirement-startup.js";
-import { ActionApprovalBroker } from "./app-actions/approval-broker.js";
-import { createAppActionSystem } from "./app-actions/index.js";
-import { createActionRpcRuntime } from "./app-actions/rpc.js";
-import { APP_ASSET_PROTOCOL_PRIVILEGE, registerAppAssetProtocol } from "./app-asset-protocol.js";
-import { createAppDebugRuntime } from "./app-debug/index.js";
-import { createDebugRpcRuntime } from "./app-debug/rpc.js";
 import { configureRendererCdp } from "./app-debug/ui/renderer-cdp.js";
-import { applyAppIcon } from "./app-icon/app-icon-service.js";
 import { registerAppLifecycleIpc } from "./app-lifecycle.js";
-import { installApplicationMenu } from "./app-menu.js";
-import { initializeAppMonitor, shutdownAppMonitor } from "./app-monitor/app-monitor-service.js";
-import { shutdownBatchTaskExecutor } from "./batch-tasks/batch-task-executor.js";
-import { initializeDesktopBatchTaskService } from "./batch-tasks/batch-task-service.js";
-import { shutdownBrowserAutomationService } from "./browser-automation/index.js";
-import { parseActionCliCommand, runActionCliCommand } from "./cli/action-command.js";
-import { parseAgentRpcCommand, runAgentRpcCommand } from "./cli/agent-rpc-command.js";
-import { parseHelpCliCommand, runHelpCliCommand } from "./cli/help-command.js";
-import { parseOcrCliCommand, runOcrCliCommand } from "./cli/ocr-command.js";
-import { parsePdfCliCommand, runPdfCliCommand } from "./cli/pdf-command.js";
+import { getAppVersion } from "./app-version.js";
+import { detectCliMode } from "./cli/detect-cli-mode.js";
 import { startLocalCrashReporter } from "./crash-dumps.js";
-import { ensureDevCliShim, ensureDevVettaCliShim, ensureVettaCommandShim } from "./dev-cli-shim.js";
 import {
 	getDiagnosticsLogPath,
 	installChromiumFetchForMain,
 	installMainDiagnostics,
 	registerLocalNetworkAccess,
 } from "./diagnostics.js";
-import { FILE_PROTOCOL_PRIVILEGE, registerFileProtocolHandler } from "./file-protocol.js";
 import { fixPathAsync } from "./fix-path.js";
 import { initAppLanguage } from "./i18n/index.js";
-import { getImHost } from "./im-host/index.js";
-import { cleanupOldImageCaches } from "./image-cache/image-cache-service.js";
-import { registerAppIconIpc } from "./ipc/app-icon.js";
-import { syncAppshotGesture } from "./ipc/appshot.js";
-import { disposeAllRemoteDirectoryWatchers, persistVettaCliPaths } from "./ipc/fs.js";
-import { registerI18nIpc } from "./ipc/i18n.js";
-import {
-	type IpcTeardown,
-	registerAllIpc,
-	registerBatchTasksIpc,
-	registerSchedulerIpc,
-	teardownAllIpc,
-} from "./ipc/index.js";
-import { disposeAllTerminals, hasActiveTerminals } from "./ipc/terminal.js";
-import { registerUiZoomIpc } from "./ipc/ui-zoom.js";
-import { registerKnowledgeIpc } from "./knowledge/ipc.js";
-import { reloadKnowledgePoller, shutdownKnowledgePoller } from "./knowledge/poller.js";
-import { getLocalRpcServerEndpointFilePath } from "./local-rpc/endpoint-file.js";
-import { type DesktopLocalRpcServerHandle, startDesktopLocalRpcServer } from "./local-rpc/server.js";
+import type { IpcTeardown } from "./ipc/index.js";
+import type { DesktopLocalRpcServerHandle } from "./local-rpc/server.js";
 import { getAppLogger } from "./logger.js";
-import { MEDIA_PROTOCOL_PRIVILEGE, registerMediaProtocolHandler } from "./media-protocol.js";
-import { startPresetModelsAutoSync } from "./models/presets/sync.js";
 import { openExternalUrl } from "./open-external.js";
-import { startPetIdleGuard } from "./pet/pet-idle-guard.js";
-import { initializePetWindow } from "./pet-window.js";
-import { stopAllPluginSpawns } from "./plugins/command-spawner.js";
-import { PluginActionService } from "./plugins/plugin-action-service.js";
+import { isVettaPluginPackagePath } from "./plugin-package-extension.js";
 import {
-	discoverSystemPlugins,
-	listPlugins,
-	onPluginsChanged,
-	pluginDevLinkService,
-} from "./plugins/plugin-catalog.js";
-import { startConfiguredPluginDevWatches } from "./plugins/plugin-dev-bootstrap.js";
-import { stopAllPluginDevWatches } from "./plugins/plugin-dev-watch.js";
-import { migrateLegacyPluginSettings } from "./plugins/plugin-legacy-settings-migration.js";
-import { createDesktopPluginPackageOpenService } from "./plugins/plugin-package-open.js";
-import { PLUGIN_PROTOCOL_PRIVILEGES, registerPluginProtocols } from "./plugins/plugin-protocol.js";
-import { refreshDesktopProxy } from "./proxy/proxy-host.js";
+	APP_ASSET_PROTOCOL_PRIVILEGE,
+	FILE_PROTOCOL_PRIVILEGE,
+	MEDIA_PROTOCOL_PRIVILEGE,
+	PLUGIN_PROTOCOL_PRIVILEGES,
+	THEME_PROTOCOL_PRIVILEGE,
+} from "./protocol-privileges.js";
 import { executeBeforeQuit, setQuitCleanup } from "./quit-cleanup.js";
-import {
-	getDesktopRemoteAccessManager,
-	shutdownDesktopRemoteAccess,
-} from "./remote-control/desktop-remote-access-instance.js";
-import {
-	startDesktopRemoteDesktopHost,
-	stopDesktopRemoteDesktopHost,
-} from "./remote-control/desktop-remote-desktop-host.js";
-import { RemotePluginCallBridge } from "./remote-control/remote-plugin-call.js";
-import { RemotePluginViewsHost } from "./remote-control/remote-plugin-views.js";
 import { configureRemoteVideoEncoding } from "./remote-control/remote-video-encoding.js";
-import { startRendererAfterSessionPreparation } from "./renderer-startup.js";
-import {
-	beginSharedRuntimeShutdown,
-	disposeSharedRuntime,
-	getSharedRuntime,
-	onSharedRuntimeCreated,
-	peekSharedRuntime,
-} from "./runtime.js";
-import { getRuntimeManager } from "./runtimes/manager.js";
-import { initializeSandboxCapability } from "./sandbox/capability.js";
-import { createDesktopSchedulerDependencies } from "./scheduler/desktop-scheduler-wiring.js";
-import { initScheduler, shutdownScheduler } from "./scheduler/scheduler.js";
-import { initializeDesktopSchedulerService } from "./scheduler/scheduler-service.js";
-import { disposeSshPortForwardService } from "./ssh/port-forward-service.js";
-import { disposeSshRuntime } from "./ssh/ssh-runtime.js";
-import { getDesktopSwarmActivity } from "./swarm/swarm-activity.js";
-import { registerThemeProtocol, THEME_PROTOCOL_PRIVILEGE } from "./themes/theme-protocol.js";
 import {
 	createTray,
 	getHideToTrayOnClose,
@@ -113,9 +37,8 @@ import {
 	rebuildTrayContextMenu,
 	setHideToTrayOnClose,
 } from "./tray-manager.js";
-import { stopAllUiohookConsumers } from "./uiohook-gestures.js";
 import { consumePendingUpdateRelaunch } from "./update-relaunch-marker.js";
-import { getAppVersion, runUpgradeE2e, updaterService } from "./updater.js";
+import { getVettaHomePath, VETTA_HOME_ENV } from "./vetta-home.js";
 import {
 	createWindow,
 	getMainWindow,
@@ -124,15 +47,13 @@ import {
 	markMainWindowRendererReady,
 	revealMainWindow,
 	setMainWindow,
+	setRendererSuspendedListener,
 	setRendererSuspensionBlocked,
 	setRendererSuspensionBlocker,
 	showMainWindow,
 	wakeSuspendedMainWindowRenderer,
 } from "./window-manager.js";
 import { initWindowsTaskbarIdentity } from "./windows-taskbar-identity.js";
-import { getDesktopWorkingCopies } from "./working-copies/desktop-working-copies.js";
-import { startWorkingCopyCleanup } from "./working-copies/working-copy-cleanup.js";
-import { startDesktopWorktreeAutoCleanup } from "./worktrees/worktree-auto-cleanup-host.js";
 
 configureRemoteVideoEncoding(app.commandLine, process.platform, process.versions.chrome ?? "");
 
@@ -156,28 +77,10 @@ const devMainEntryPath = join(appRoot, "dist/main/index.js");
 const packagedCliBinaryName = process.platform === "win32" ? "vetta.exe" : "vetta";
 const packagedCliPlatformTag = `${process.platform}-${process.arch}`;
 const packagedCliAppPath = join(process.resourcesPath, "cli-app", "bin", packagedCliPlatformTag, packagedCliBinaryName);
-// Command-specific parsers run before the top-level help parser so commands
-// like `action -h` and `ocr -h` can render their own help text.
-const ocrCliCommand = parseOcrCliCommand(process.argv);
-const actionCliCommand = ocrCliCommand === null ? parseActionCliCommand(process.argv) : null;
-const pdfCliCommand = ocrCliCommand === null && actionCliCommand === null ? parsePdfCliCommand(process.argv) : null;
-const helpCliCommand =
-	ocrCliCommand === null && actionCliCommand === null && pdfCliCommand === null
-		? parseHelpCliCommand(process.argv)
-		: null;
-// `--agent-rpc` is the IM sidecar's discriminator: when present we
-// short-circuit into @vetta/coding-agent's main and skip every UI/IPC
-// bring-up below. See cli/agent-rpc-command.ts for the full rationale.
-const agentRpcArgs =
-	pdfCliCommand === null && ocrCliCommand === null && actionCliCommand === null && helpCliCommand === null
-		? parseAgentRpcCommand(process.argv)
-		: null;
-const isCliMode =
-	pdfCliCommand !== null ||
-	ocrCliCommand !== null ||
-	actionCliCommand !== null ||
-	helpCliCommand !== null ||
-	agentRpcArgs !== null;
+// 仅扫描 argv 判断是否 one-shot CLI / agent-rpc，不提前加载各 CLI 实现模块；
+// 具体的 parse/run 在 app.whenReady 对应分支里按需动态导入。
+const cliMode = detectCliMode(process.argv);
+const isCliMode = cliMode !== null;
 
 // 给 V8 老生代一个明确上限：超过会抛 `RangeError: Invalid string length` /
 // JS heap out of memory，能被 uncaughtException 接到并落盘栈；否则任 RSS 自然
@@ -215,7 +118,7 @@ if (!isCliMode) {
 //      interleave with RPC NDJSON, corrupting the protocol. Redirect
 //      every console method to stderr in agent-rpc mode so the only
 //      thing on stdout is coding-agent's own JSON.
-if (agentRpcArgs) {
+if (cliMode === "agent-rpc") {
 	const writeStderr = (level: string, args: unknown[]) => {
 		const line = args.map((a) => (typeof a === "string" ? a : JSON.stringify(a, null, 0))).join(" ");
 		process.stderr.write(`[${level}] ${line}\n`);
@@ -251,13 +154,13 @@ process.env[VETTA_HOME_ENV] = getVettaHomePath();
 
 if (isCliMode) {
 	const cliUserDataDir =
-		ocrCliCommand !== null
+		cliMode === "ocr"
 			? "vetta-ocr-cli"
-			: pdfCliCommand !== null
+			: cliMode === "pdf"
 				? "vetta-pdf-cli"
-				: actionCliCommand !== null
+				: cliMode === "action"
 					? `vetta-action-cli-${process.pid}`
-					: helpCliCommand !== null
+					: cliMode === "help"
 						? `vetta-help-cli-${process.pid}`
 						: `vetta-agent-rpc-${process.pid}`;
 	app.setPath("userData", join(tmpdir(), cliUserDataDir));
@@ -297,9 +200,24 @@ let stopWorktreeAutoCleanup: (() => void) | undefined;
 let stopWorkingCopyCleanup: (() => void) | undefined;
 let localRpcServer: DesktopLocalRpcServerHandle | undefined;
 let appMonitorInitializationPromise: Promise<void> | undefined;
+let teardownAllIpcRef: typeof import("./ipc/index.js").teardownAllIpc | undefined;
+let registerSchedulerIpcRef: typeof import("./ipc/index.js").registerSchedulerIpc | undefined;
+let terminalIpcModule: typeof import("./ipc/terminal.js") | undefined;
+let sharedRuntimeModule: typeof import("./runtime.js") | undefined;
+let pluginPackageOpenService: import("./plugins/plugin-package-open-service.js").PluginPackageOpenService | undefined;
+const pendingPluginPackagePaths: string[] = [];
+
+function enqueuePluginPackagePath(filePath: string): boolean {
+	if (!isVettaPluginPackagePath(filePath)) return false;
+	if (pluginPackageOpenService) pluginPackageOpenService.enqueue(filePath);
+	else pendingPluginPackagePaths.push(filePath);
+	return true;
+}
 
 function ensureAppMonitorInitialized(): Promise<void> {
-	appMonitorInitializationPromise ??= initializeAppMonitor();
+	appMonitorInitializationPromise ??= import("./app-monitor/app-monitor-service.js").then((module) =>
+		module.initializeAppMonitor(),
+	);
 	return appMonitorInitializationPromise;
 }
 
@@ -333,7 +251,7 @@ function attachMainWindowLifecycle(mainWindow: BrowserWindow): void {
 	mainWindow.on("closed", () => {
 		setMainWindow(null);
 		if (ipcTeardown) {
-			teardownAllIpc(ipcTeardown);
+			teardownAllIpcRef?.(ipcTeardown);
 			ipcTeardown = undefined;
 		}
 		if (teardownSchedulerIpc) {
@@ -394,9 +312,6 @@ function receiveProtocolUrl(rawUrl: string): void {
 	}
 }
 
-// 模型请求自报版本（OpenCode 的 User-Agent），版本号随发版自动跟上。
-setClientVersion(getAppVersion());
-
 // macOS: app may already be running when protocol URL is opened
 app.on("open-url", (event, url) => {
 	event.preventDefault();
@@ -405,13 +320,15 @@ app.on("open-url", (event, url) => {
 
 // Windows/Linux: second instance passes URL via argv
 const gotSingleLock = isCliMode ? true : app.requestSingleInstanceLock();
-const pluginPackageOpenService = isCliMode ? undefined : createDesktopPluginPackageOpenService();
-pluginPackageOpenService?.enqueueFromArgv(process.argv);
+if (!isCliMode) {
+	const packagePath = process.argv.find(isVettaPluginPackagePath);
+	if (packagePath) pendingPluginPackagePaths.push(packagePath);
+}
 
 // macOS Finder sends associated files through open-file. The service queues
 // startup events until language, window, and plugin infrastructure are ready.
 app.on("open-file", (event, filePath) => {
-	if (!pluginPackageOpenService?.enqueue(filePath)) return;
+	if (!enqueuePluginPackagePath(filePath)) return;
 	event.preventDefault();
 });
 
@@ -423,12 +340,31 @@ if (!gotSingleLock) {
 		if (protocolUrl) {
 			receiveProtocolUrl(protocolUrl);
 		}
-		pluginPackageOpenService?.enqueueFromArgv(argv);
+		const packagePath = argv.find(isVettaPluginPackagePath);
+		if (packagePath) enqueuePluginPackagePath(packagePath);
 		showMainWindow();
 	});
 	app.whenReady().then(async () => {
-		if (pdfCliCommand) {
-			const exitCode = await runPdfCliCommand(pdfCliCommand);
+		if (cliMode === "ocr") {
+			const { parseOcrCliCommand, runOcrCliCommand } = await import("./cli/ocr-command.js");
+			const command = parseOcrCliCommand(process.argv);
+			const exitCode = command ? await runOcrCliCommand(command) : 1;
+			app.exit(exitCode);
+			return;
+		}
+
+		if (cliMode === "action") {
+			const { parseActionCliCommand, runActionCliCommand } = await import("./cli/action-command.js");
+			const command = parseActionCliCommand(process.argv);
+			const exitCode = command ? await runActionCliCommand(command) : 1;
+			app.exit(exitCode);
+			return;
+		}
+
+		if (cliMode === "pdf") {
+			const { parsePdfCliCommand, runPdfCliCommand } = await import("./cli/pdf-command.js");
+			const command = parsePdfCliCommand(process.argv);
+			const exitCode = command ? await runPdfCliCommand(command) : 1;
 			// `app.quit()` does not honour `process.exitCode` reliably on macOS —
 			// the graceful-quit flow can race with stdio flush and end up reporting
 			// 0. Use `app.exit()` for headless one-shot CLI invocations.
@@ -436,25 +372,14 @@ if (!gotSingleLock) {
 			return;
 		}
 
-		if (ocrCliCommand) {
-			const exitCode = await runOcrCliCommand(ocrCliCommand);
-			app.exit(exitCode);
-			return;
-		}
-
-		if (actionCliCommand) {
-			const exitCode = await runActionCliCommand(actionCliCommand);
-			app.exit(exitCode);
-			return;
-		}
-
-		if (helpCliCommand) {
+		if (cliMode === "help") {
+			const { runHelpCliCommand } = await import("./cli/help-command.js");
 			const exitCode = runHelpCliCommand();
 			app.exit(exitCode);
 			return;
 		}
 
-		if (agentRpcArgs) {
+		if (cliMode === "agent-rpc") {
 			// agent-rpc 子进程会发出 LLM 网络请求；macOS 15 Local Network
 			// Privacy 在 socket 层拦截 Node 默认 fetch 对 192.168.x / 10.x
 			// 等私网地址的访问，OpenAI/Anthropic SDK 在这种情况下只能抛
@@ -465,10 +390,18 @@ if (!gotSingleLock) {
 			// 跨进程网络请求。
 			registerLocalNetworkAccess();
 			installChromiumFetchForMain();
-			const exitCode = await runAgentRpcCommand(agentRpcArgs);
+			const [{ setClientVersion }, { parseAgentRpcCommand, runAgentRpcCommand }] = await Promise.all([
+				import("@vetta/ai"),
+				import("./cli/agent-rpc-command.js"),
+			]);
+			setClientVersion(getAppVersion());
+			const exitCode = await runAgentRpcCommand(parseAgentRpcCommand(process.argv) ?? []);
 			app.exit(exitCode);
 			return;
 		}
+
+		const { setClientVersion } = await import("@vetta/ai");
+		setClientVersion(getAppVersion());
 
 		mainLog.info("diagnostics log", getDiagnosticsLogPath());
 		mainLog.info("ready", {
@@ -484,10 +417,16 @@ if (!gotSingleLock) {
 		initAppLanguage();
 		// 必须在 initAppLanguage 之后：菜单文案在构建期解析。不装配则 mac 会沿用
 		// Electron 默认菜单，打包版把 Reload / DevTools 直接暴露给终端用户。
+		const { installApplicationMenu } = await import("./app-menu.js");
 		installApplicationMenu();
 		// 必须在 createWindow 之前注册：renderer preload 一加载就 sendSync 取初值，
 		// 若晚于 createWindow 注册会与异步 page-load 抢跑、读到 undefined 回落错语言（首帧闪）。
 		// i18n IPC 与具体窗口无关（广播给全部窗口），故脱离 registerAllIpc 独立早注册、app 级常驻。
+		const [{ registerI18nIpc }, { registerUiZoomIpc }, { registerAppIconIpc }] = await Promise.all([
+			import("./ipc/i18n.js"),
+			import("./ipc/ui-zoom.js"),
+			import("./ipc/app-icon.js"),
+		]);
 		registerI18nIpc();
 		registerUiZoomIpc();
 		registerAppIconIpc(syncWindowsTaskbarIdentity);
@@ -505,20 +444,28 @@ if (!gotSingleLock) {
 		// 走 Chromium 网络栈替代 Node undici，绕过 macOS 15 LNP 对裸 socket 的拦截。
 		// 必须在 ready 之后调用（net.fetch 依赖 session）。
 		installChromiumFetchForMain();
-		registerPluginProtocols();
-		registerThemeProtocol();
-		registerAppAssetProtocol();
+		const [pluginProtocol, themeProtocol, appAssetProtocol, mediaProtocol, fileProtocol] = await Promise.all([
+			import("./plugins/plugin-protocol.js"),
+			import("./themes/theme-protocol.js"),
+			import("./app-asset-protocol.js"),
+			import("./media-protocol.js"),
+			import("./file-protocol.js"),
+		]);
+		pluginProtocol.registerPluginProtocols();
+		themeProtocol.registerThemeProtocol();
+		appAssetProtocol.registerAppAssetProtocol();
 
 		// 媒体流协议 handler（scheme 已在 ready 前声明特权）
-		registerMediaProtocolHandler();
+		mediaProtocol.registerMediaProtocolHandler();
 		// 静态文件协议 handler（ADR-0027）
-		registerFileProtocolHandler();
+		fileProtocol.registerFileProtocolHandler();
 
 		// 开发模式每次启动先清空 HTTP 缓存。插件资源的 remoteEntry.js 文件名固定，
 		// Chromium 可能跨重启复用旧 chunk；但 clearCache() 会中断已经开始的网络请求，
 		// 因此必须在创建窗口、加载 Vite renderer 之前完成。打包版使用版本化资源，不清缓存。
 		// 协议响应的 no-store 继续作为插件开发资源的第二层保证。
 		const rendererBootStartedAt = Date.now();
+		const { startRendererAfterSessionPreparation } = await import("./renderer-startup.js");
 		const mainWindow = await startRendererAfterSessionPreparation({
 			resetDevelopmentCache: app.isPackaged ? undefined : () => session.defaultSession.clearCache(),
 			startRenderer: () => {
@@ -533,16 +480,20 @@ if (!gotSingleLock) {
 		const remoteDesktopTarget = process.env.VETTA_REMOTE_DESKTOP_SIGNALING_URL;
 		const remoteDesktopToken = process.env.VETTA_REMOTE_DESKTOP_PAIRING_TOKEN;
 		if (remoteDesktopTarget && remoteDesktopToken) {
-			void startDesktopRemoteDesktopHost({
-				signalingUrl: remoteDesktopTarget,
-				pairingToken: remoteDesktopToken,
-				inputEnabled: process.env.VETTA_REMOTE_DESKTOP_INPUT_ENABLED === "true",
-				appRoot,
-				isPackaged: app.isPackaged,
-				devServerUrl: process.env.VETTA_DESKTOP_DEV_URL,
-			}).catch((error: unknown) => {
-				mainLog.error("remote desktop host failed to start", error);
-			});
+			void import("./remote-control/desktop-remote-desktop-host.js")
+				.then(({ startDesktopRemoteDesktopHost }) =>
+					startDesktopRemoteDesktopHost({
+						signalingUrl: remoteDesktopTarget,
+						pairingToken: remoteDesktopToken,
+						inputEnabled: process.env.VETTA_REMOTE_DESKTOP_INPUT_ENABLED === "true",
+						appRoot,
+						isPackaged: app.isPackaged,
+						devServerUrl: process.env.VETTA_DESKTOP_DEV_URL,
+					}),
+				)
+				.catch((error: unknown) => {
+					mainLog.error("remote desktop host failed to start", error);
+				});
 		}
 		const rendererBootPaintPromise = appLifecycle.waitForRendererBootPaint();
 		const rendererContentPaintPromise = appLifecycle.waitForRendererContentPaint();
@@ -563,16 +514,22 @@ if (!gotSingleLock) {
 		});
 
 		// 提前发现系统插件（ADR-0024）：填充 id 集合供协议解析，staging 不完整时早告警。
-		discoverSystemPlugins();
+		const pluginCatalog = await import("./plugins/plugin-catalog.js");
+		pluginCatalog.discoverSystemPlugins();
 
 		// 旧 contributes.settings 值搬进插件私有存储（ADR-0105）；只在首次启动做一次。
-		void migrateLegacyPluginSettings(mainLog);
+		void import("./plugins/plugin-legacy-settings-migration.js").then(({ migrateLegacyPluginSettings }) =>
+			migrateLegacyPluginSettings(mainLog),
+		);
 
 		// 升级时把 Agent Team 数据迁移为普通会话与技能（ADR-0184）；会话列表与打开会话等它完成。
-		void whenLegacyAgentDataRetired();
+		void import("./agent-team-retirement/agent-team-retirement-startup.js").then(({ whenLegacyAgentDataRetired }) =>
+			whenLegacyAgentDataRetired(),
+		);
 
 		const initializeSandbox = async (): Promise<void> => {
 			const sandboxProbeStartedAt = Date.now();
+			const { initializeSandboxCapability } = await import("./sandbox/capability.js");
 			const capability = await initializeSandboxCapability();
 			mainLog.info("sandbox startup probe", capability, { durationMs: Date.now() - sandboxProbeStartedAt });
 		};
@@ -704,7 +661,10 @@ if (!gotSingleLock) {
 		});
 
 		// Dock 图标按用户在「设置 → 外观 → 应用图标」里的选择套用（开发态默认图标用 icon-dock.png）。
-		if (process.platform === "darwin") applyAppIcon();
+		if (process.platform === "darwin") {
+			const { applyAppIcon } = await import("./app-icon/app-icon-service.js");
+			applyAppIcon();
+		}
 
 		// 默认「对话」项目目录：保证一直存在。
 		// 顺带把 in-tree session 目录（<cwd>/.vetta/sessions）也建好，
@@ -728,11 +688,13 @@ if (!gotSingleLock) {
 		// 再把它们 + 国内镜像源注入全局 process.env。必须早于 getImHost().bootstrap()——
 		// 快速应用已经存在的托管运行时路径；vendor seed、系统探测和 shim 修复放到
 		// 首帧之后执行，避免这些维护工作阻塞窗口出现。
+		const { getRuntimeManager } = await import("./runtimes/manager.js");
 		const runtimeManager = getRuntimeManager();
 		runtimeManager.applyEnv();
 		// 应用代理紧跟托管运行时的 env 注入：它既装 Provider 传输解析器，也写代理
 		// 环境变量，必须早于 im sidecar bootstrap 和任何模型请求。
 		try {
+			const { refreshDesktopProxy } = await import("./proxy/proxy-host.js");
 			await refreshDesktopProxy();
 		} catch (err) {
 			mainLog.error("failed to apply application proxy", err);
@@ -748,6 +710,8 @@ if (!gotSingleLock) {
 			}
 
 			try {
+				const [{ ensureDevCliShim, ensureDevVettaCliShim, ensureVettaCommandShim }, { persistVettaCliPaths }] =
+					await Promise.all([import("./dev-cli-shim.js"), import("./ipc/fs.js")]);
 				let vettaAppPath: string;
 				let vettaCliPath: string;
 				if (app.isPackaged) {
@@ -774,19 +738,64 @@ if (!gotSingleLock) {
 		};
 
 		if (mainWindow.isDestroyed()) return;
+		const [
+			{ ActionApprovalBroker },
+			runtimeModule,
+			terminalIpc,
+			swarmActivityModule,
+			{ initializeDesktopBatchTaskService },
+			{ initializeDesktopSchedulerService },
+			{ createDesktopSchedulerDependencies },
+			{ createAppActionSystem },
+			{ PluginActionService },
+			{ RemotePluginCallBridge },
+			{ RemotePluginViewsHost },
+			{ getDesktopRemoteAccessManager },
+			{ startDesktopRemoteDesktopHost },
+		] = await Promise.all([
+			import("./app-actions/approval-broker.js"),
+			import("./runtime.js"),
+			import("./ipc/terminal.js"),
+			import("./swarm/swarm-activity.js"),
+			import("./batch-tasks/batch-task-service.js"),
+			import("./scheduler/scheduler-service.js"),
+			import("./scheduler/desktop-scheduler-wiring.js"),
+			import("./app-actions/index.js"),
+			import("./plugins/plugin-action-service.js"),
+			import("./remote-control/remote-plugin-call.js"),
+			import("./remote-control/remote-plugin-views.js"),
+			import("./remote-control/desktop-remote-access-instance.js"),
+			import("./remote-control/desktop-remote-desktop-host.js"),
+		]);
+		terminalIpcModule = terminalIpc;
+		sharedRuntimeModule = runtimeModule;
 		const actionApprovalBroker = new ActionApprovalBroker(mainWindow.webContents);
+		const desktopSwarmActivity = swarmActivityModule.getDesktopSwarmActivity();
 		setRendererSuspensionBlocker(
 			() =>
-				(peekSharedRuntime()?.getRunningSessionPaths().length ?? 0) > 0 ||
-				getDesktopSwarmActivity().hasWorking() ||
-				hasActiveTerminals() ||
+				(runtimeModule.peekSharedRuntime()?.getRunningSessionPaths().length ?? 0) > 0 ||
+				desktopSwarmActivity.hasWorking() ||
+				terminalIpc.hasActiveTerminals() ||
 				actionApprovalBroker.hasPendingRequests(),
 		);
-		onSharedRuntimeCreated((runtime) => {
+		setRendererSuspendedListener(() => {
+			ipcTeardown?.reclaimIdleSpeechInput();
+			void Promise.allSettled([
+				import("./ipc/markdown.js").then(({ reclaimMarkdownIdleMemory }) => reclaimMarkdownIdleMemory()),
+				ipcTeardown?.reclaimIdleSessions(),
+				import("./agent-runtime/composition.js").then(({ reclaimDesktopRuntimeIdleMemory }) =>
+					reclaimDesktopRuntimeIdleMemory(),
+				),
+			]).catch((error: unknown) => {
+				mainLog.warn("main idle memory reclamation failed", error);
+			});
+		});
+		runtimeModule.onSharedRuntimeCreated((runtime) => {
 			runtime.onRunningChanged((_sessionPath, running) => {
 				if (running) wakeSuspendedMainWindowRenderer();
 			});
 		});
+		const getSharedRuntime = runtimeModule.getSharedRuntime;
 		const batchTaskService = initializeDesktopBatchTaskService(getSharedRuntime);
 		// 批量项目元数据参与恢复会话的 scenario 判定，需要尽早加载；初始化 Promise
 		// 本身不作为 appLifecycle ready 的门闩。
@@ -800,10 +809,10 @@ if (!gotSingleLock) {
 			send: (channel, request) => mainWindow.webContents.send(channel, request),
 		});
 		const remotePluginViews = new RemotePluginViewsHost({
-			listPlugins,
-			devReloadToken: (pluginId) => pluginDevLinkService.getReloadToken(pluginId),
+			listPlugins: pluginCatalog.listPlugins,
+			devReloadToken: (pluginId) => pluginCatalog.pluginDevLinkService.getReloadToken(pluginId),
 			hostRoot: join(appRoot, app.isPackaged ? "" : "dist", "plugin-view-host"),
-			onPluginsChanged,
+			onPluginsChanged: pluginCatalog.onPluginsChanged,
 			calls: remotePluginCalls,
 		});
 		// 手机接入：这里只构造，不开端口、不连中继。restore() 读到已配对设备才会
@@ -833,25 +842,37 @@ if (!gotSingleLock) {
 		);
 
 		// Register IPC handlers
-		ipcTeardown = registerAllIpc(mainWindow.webContents, {
+		const ipcIndex = await import("./ipc/index.js");
+		teardownAllIpcRef = ipcIndex.teardownAllIpc;
+		registerSchedulerIpcRef = ipcIndex.registerSchedulerIpc;
+		ipcTeardown = ipcIndex.registerAllIpc(mainWindow.webContents, {
 			actionApprovalBroker,
 			pluginActionService,
 			remoteAccessManager,
 			remotePluginViews: { views: remotePluginViews, calls: remotePluginCalls },
 		});
-		teardownBatchTasksIpc = registerBatchTasksIpc(mainWindow.webContents, batchTaskService, batchTaskReadyPromise);
+		teardownBatchTasksIpc = ipcIndex.registerBatchTasksIpc(
+			mainWindow.webContents,
+			batchTaskService,
+			batchTaskReadyPromise,
+		);
 		// 知识库手动操作 IPC 只做桥接，先注册以保证 renderer 不会遇到缺失 handler；
 		// 后台 poller 等真实内容绘制后再启动。
+		const { registerKnowledgeIpc } = await import("./knowledge/ipc.js");
 		registerKnowledgeIpc();
 		appLifecycle.markReady();
-		pluginPackageOpenService?.markReady();
+		const { createDesktopPluginPackageOpenService } = await import("./plugins/plugin-package-open.js");
+		pluginPackageOpenService = createDesktopPluginPackageOpenService();
+		for (const filePath of pendingPluginPackagePaths.splice(0)) pluginPackageOpenService.enqueue(filePath);
+		pluginPackageOpenService.markReady();
 		void remoteAccessManager.restore().catch((error: unknown) => {
 			mainLog.error("remote access restore failed", error);
 		});
 		// 睡眠醒来时，之前的中继连接多半已经断了却不自知；立即重连，不等静默超时。
 		powerMonitor.on("resume", () => remoteAccessManager.reconnectRelays());
 		if (!app.isPackaged) {
-			void startConfiguredPluginDevWatches(appRoot)
+			void import("./plugins/plugin-dev-bootstrap.js")
+				.then(({ startConfiguredPluginDevWatches }) => startConfiguredPluginDevWatches(appRoot))
 				.then(({ ready, failures }) => {
 					if (ready.length > 0) {
 						mainLog.info("plugin development sessions ready", {
@@ -879,39 +900,56 @@ if (!gotSingleLock) {
 
 		// 本地 RPC 与 scheduler 可能在窗口内容完成前收到外部请求，保持尽早启动；
 		// 它们位于 markReady 之后，不再构成 renderer 的全局门闩。
-		void startDesktopLocalRpcServer(
-			{
-				actions: createActionRpcRuntime(actionSystem.runtime),
-				debug: app.isPackaged
-					? undefined
-					: createDebugRpcRuntime(createAppDebugRuntime({ rendererCdp, requestQuit: () => app.quit() })),
-			},
-			{
-				endpointFilePath: getLocalRpcServerEndpointFilePath(),
-			},
-		)
-			.then((server) => {
+		void (async () => {
+			try {
+				const [{ startDesktopLocalRpcServer }, { getLocalRpcServerEndpointFilePath }, { createActionRpcRuntime }] =
+					await Promise.all([
+						import("./local-rpc/server.js"),
+						import("./local-rpc/endpoint-file.js"),
+						import("./app-actions/rpc.js"),
+					]);
+				let debug: ReturnType<typeof import("./app-debug/rpc.js").createDebugRpcRuntime> | undefined;
+				if (!app.isPackaged) {
+					const [{ createAppDebugRuntime }, debugRpcModule] = await Promise.all([
+						import("./app-debug/index.js"),
+						import("./app-debug/rpc.js"),
+					]);
+					debug = debugRpcModule.createDebugRpcRuntime(
+						createAppDebugRuntime({ rendererCdp, requestQuit: () => app.quit() }),
+					);
+				}
+				const server = await startDesktopLocalRpcServer(
+					{
+						actions: createActionRpcRuntime(actionSystem.runtime),
+						debug,
+					},
+					{
+						endpointFilePath: getLocalRpcServerEndpointFilePath(),
+					},
+				);
 				localRpcServer = server;
 				mainLog.info("local RPC server ready", {
 					transport: server.endpoint.transport,
 					url: server.endpoint.url,
 					debugEnabled: !app.isPackaged,
 				});
-			})
-			.catch((err: unknown) => {
+			} catch (err: unknown) {
 				mainLog.error("failed to start local RPC server", err);
-			});
+			}
+		})();
 
 		if (teardownSchedulerIpc) {
 			teardownSchedulerIpc();
 			teardownSchedulerIpc = undefined;
 		}
-		void initScheduler().then(() => {
-			const win = getMainWindow();
-			if (win) {
-				teardownSchedulerIpc = registerSchedulerIpc(win.webContents, schedulerService);
-			}
-		});
+		void import("./scheduler/scheduler.js")
+			.then(({ initScheduler }) => initScheduler())
+			.then(() => {
+				const win = getMainWindow();
+				if (win) {
+					teardownSchedulerIpc = registerSchedulerIpcRef?.(win.webContents, schedulerService);
+				}
+			});
 
 		void rendererContentPaintPromise
 			.then((contentPaintResult) => {
@@ -926,29 +964,38 @@ if (!gotSingleLock) {
 				registerProtocolClient();
 				syncWindowsTaskbarIdentity();
 				createTray();
-				void cleanupOldImageCaches();
+				void import("./image-cache/image-cache-service.js").then(({ cleanupOldImageCaches }) =>
+					cleanupOldImageCaches(),
+				);
 
 				// 共享 runtime 懒初始化 + 应用级 MCP 预热放在首屏内容绘制后，避免阻塞 markReady()。
 				ipcTeardown?.warmSessionRuntime();
-				void prewarmDesktopApplicationMcp();
+				void import("./agent-runtime/composition.js").then(({ prewarmDesktopApplicationMcp }) =>
+					prewarmDesktopApplicationMcp(),
+				);
 
 				// 预设服务商模型列表每 12 小时自动同步一次，延后到首屏内容绘制后启动。
 				if (!stopPresetAutoSync) {
-					stopPresetAutoSync = startPresetModelsAutoSync();
+					void import("./models/presets/sync.js").then(({ startPresetModelsAutoSync }) => {
+						stopPresetAutoSync ??= startPresetModelsAutoSync();
+					});
 				}
 
 				// 按「设置 → 存储」里的规则自动清理 Vetta 建的 worktree（#165）；首次在启动两分钟后。
-				stopWorktreeAutoCleanup ??= startDesktopWorktreeAutoCleanup();
+				void import("./worktrees/worktree-auto-cleanup-host.js").then(({ startDesktopWorktreeAutoCleanup }) => {
+					stopWorktreeAutoCleanup ??= startDesktopWorktreeAutoCleanup();
+				});
 				// 蜂群工蜂的工作副本同样只增不减：删掉长期没用、又没有未落地改动的。
-				stopWorkingCopyCleanup ??= startWorkingCopyCleanup(getDesktopWorkingCopies());
+				void Promise.all([
+					import("./working-copies/desktop-working-copies.js"),
+					import("./working-copies/working-copy-cleanup.js"),
+				]).then(([{ getDesktopWorkingCopies }, { startWorkingCopyCleanup }]) => {
+					stopWorkingCopyCleanup ??= startWorkingCopyCleanup(getDesktopWorkingCopies());
+				});
 
-				// 语音识别宿主（Windows 上加载 sherpa-onnx DLL + Zipformer 权重）延迟到冷启动安静期再预热；
-				// 若用户在此之前主动点击语音输入，start() 会按需立即初始化。
-				const speechPreloadTimer = setTimeout(() => {
-					if (mainWindow.isDestroyed()) return;
-					void ipcTeardown?.preloadSpeechInput();
-				}, 8_000);
-				speechPreloadTimer.unref?.();
+				// 语音识别宿主（Windows 上加载 sherpa-onnx DLL + Zipformer 权重）改为按需拉起：
+				// 首次点击语音输入时由 start() 初始化，录音结束后空闲 5 分钟或窗口挂起时自动回收，
+				// 避免未使用语音输入的用户常驻 100-300 MB 原生权重内存。
 
 				// App Monitor 是纯旁路能力：迁移和历史统计读取不得阻塞 renderer 或业务 IPC。
 				void ensureAppMonitorInitialized().catch((error: unknown) => {
@@ -962,27 +1009,33 @@ if (!gotSingleLock) {
 				}, 500);
 				deferredStartupTimer.unref?.();
 
-				initializePetWindow();
-				startPetIdleGuard();
+				void import("./pet-window.js").then(({ initializePetWindow }) => initializePetWindow());
+				void import("./pet/pet-idle-guard.js").then(({ startPetIdleGuard }) => startPetIdleGuard());
 				// Appshot：据配置启停「双键同按」手势监听。
-				void syncAppshotGesture().catch((err) => {
-					mainLog.error("failed to sync appshot gesture", err);
-				});
+				void import("./ipc/appshot.js")
+					.then(({ syncAppshotGesture }) => syncAppshotGesture())
+					.catch((err) => {
+						mainLog.error("failed to sync appshot gesture", err);
+					});
 
 				// 启动 Updater：绑定主窗口并在打包环境后台检查一次
-				updaterService.setMainWindow(mainWindow);
-				void updaterService.onAppReady();
-				void runUpgradeE2e();
-
-				void reloadKnowledgePoller().catch((err) => {
-					mainLog.error("failed to start knowledge poller:", err);
+				void import("./updater.js").then(({ runUpgradeE2e, updaterService }) => {
+					updaterService.setMainWindow(mainWindow);
+					void updaterService.onAppReady();
+					void runUpgradeE2e();
 				});
+
+				void import("./knowledge/poller.js")
+					.then(({ reloadKnowledgePoller }) => reloadKnowledgePoller())
+					.catch((err) => {
+						mainLog.error("failed to start knowledge poller:", err);
+					});
 
 				// Bootstrap IM bridge subsystem (im-gateway sidecar). Errors during
 				// bootstrap are non-fatal — IM is an opt-in feature and the rest of
 				// the desktop-app must keep working.
-				void getImHost()
-					.bootstrap()
+				void import("./im-host/index.js")
+					.then(({ getImHost }) => getImHost().bootstrap())
 					.catch((err: unknown) => {
 						mainLog.error("im-host bootstrap failed", err);
 					});
@@ -1010,12 +1063,33 @@ setQuitCleanup(async () => {
 	mainLog.info("quit cleanup started");
 	// 远程 SSH 监听、端口转发巡检与连接最先同步中止：既不让本地 ssh / helper / 转发子进程
 	// 残留，也立刻解除可能卡在 SSH I/O 或口令等待上的远程访问、会话创建与 disposeSharedRuntime。
+	const [
+		{ disposeAllRemoteDirectoryWatchers },
+		{ disposeSshPortForwardService },
+		{ disposeSshRuntime },
+		{ shutdownDesktopRemoteAccess },
+		{ stopDesktopRemoteDesktopHost },
+		{ shutdownKnowledgePoller },
+		{ stopAllUiohookConsumers },
+		{ stopAllPluginDevWatches },
+		{ stopAllPluginSpawns },
+	] = await Promise.all([
+		import("./ipc/fs.js"),
+		import("./ssh/port-forward-service.js"),
+		import("./ssh/ssh-runtime.js"),
+		import("./remote-control/desktop-remote-access-instance.js"),
+		import("./remote-control/desktop-remote-desktop-host.js"),
+		import("./knowledge/poller.js"),
+		import("./uiohook-gestures.js"),
+		import("./plugins/plugin-dev-watch.js"),
+		import("./plugins/command-spawner.js"),
+	]);
 	disposeAllRemoteDirectoryWatchers();
 	disposeSshPortForwardService();
 	disposeSshRuntime();
 	await shutdownDesktopRemoteAccess();
 	await stopDesktopRemoteDesktopHost();
-	beginSharedRuntimeShutdown();
+	sharedRuntimeModule?.beginSharedRuntimeShutdown();
 	const knowledgeShutdown = shutdownKnowledgePoller();
 	if (teardownSchedulerIpc) {
 		teardownSchedulerIpc();
@@ -1046,13 +1120,19 @@ setQuitCleanup(async () => {
 	// 终端里跑着的东西同样是我们拉起来的进程，退出时必须收掉：不收的话用户看到应用关了、
 	// 面板没了，dev server 还占着端口在后台跑。同步、且排在所有 await 之前——后面任何
 	// 一步卡住，都不该连累到「关掉我启动的进程」这件事。
-	disposeAllTerminals();
+	terminalIpcModule?.disposeAllTerminals();
 
 	const consumerShutdownResults = await Promise.allSettled([
-		shutdownScheduler(),
-		shutdownBatchTaskExecutor(),
-		shutdownBrowserAutomationService(),
-		stopAllOpenMarketplaceMcpRuntimes(),
+		import("./scheduler/scheduler.js").then(({ shutdownScheduler }) => shutdownScheduler()),
+		import("./batch-tasks/batch-task-executor.js").then(({ shutdownBatchTaskExecutor }) =>
+			shutdownBatchTaskExecutor(),
+		),
+		import("./browser-automation/index.js").then(({ shutdownBrowserAutomationService }) =>
+			shutdownBrowserAutomationService(),
+		),
+		import("./abilities/open-marketplace/open-marketplace-mcp-runtime-host.js").then(
+			({ stopAllOpenMarketplaceMcpRuntimes }) => stopAllOpenMarketplaceMcpRuntimes(),
+		),
 		knowledgeShutdown,
 		uiohookShutdown,
 	]);
@@ -1062,6 +1142,7 @@ setQuitCleanup(async () => {
 		}
 	}
 
+	const { getImHost } = await import("./im-host/index.js");
 	const host = getImHost();
 	if (host.getStatus().sidecarPid) {
 		try {
@@ -1080,13 +1161,16 @@ setQuitCleanup(async () => {
 		}
 		localRpcServer = undefined;
 	}
-	try {
-		await disposeSharedRuntime();
-	} catch (err) {
-		mainLog.error("disposeSharedRuntime failed", err);
+	if (sharedRuntimeModule) {
+		try {
+			await sharedRuntimeModule.disposeSharedRuntime();
+		} catch (err) {
+			mainLog.error("disposeSharedRuntime failed", err);
+		}
 	}
 	try {
 		await ensureAppMonitorInitialized();
+		const { shutdownAppMonitor } = await import("./app-monitor/app-monitor-service.js");
 		await shutdownAppMonitor();
 	} catch (err) {
 		mainLog.warn("app monitor shutdown failed", err);
