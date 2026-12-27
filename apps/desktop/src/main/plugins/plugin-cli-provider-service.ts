@@ -10,7 +10,7 @@ import type {
 } from "../../preload/api-types/plugins.js";
 import { PLUGIN_EXECUTION_CHANNELS } from "../../shared/plugin-ipc.js";
 import { getAppLogger } from "../logger.js";
-import { createPluginCommandEnvironment } from "./command-environment.js";
+import { createPluginCommandEnvironment, resolvePluginSystemProxyEnv } from "./command-environment.js";
 import { spawnCrossPlatformCommand } from "./command-launcher.js";
 import { listPlugins } from "./plugin-catalog.js";
 import {
@@ -214,11 +214,12 @@ export class PluginCliProviderService {
 		args: unknown,
 		options?: PluginCommandSpawnOptions,
 	): Promise<PluginCommandSpawnResult> {
+		const systemProxyEnv = await resolvePluginSystemProxyEnv();
 		const { provider } = this.requireReadyProvider(pluginId, providerId);
 		const normalized = normalizeOptions(options);
 		const child = spawnCrossPlatformCommand(provider.command, normalizeArgs(args), {
 			cwd: normalized.cwd,
-			env: createPluginCommandEnvironment(normalized.env),
+			env: createPluginCommandEnvironment(normalized.env, systemProxyEnv),
 			windowsHide: true,
 			detached: process.platform !== "win32",
 			stdio: ["ignore", "pipe", "pipe"],
@@ -351,7 +352,11 @@ export class PluginCliProviderService {
 				provider.install.args ?? [],
 				clampTimeout(provider.install.timeoutMs, 10 * 60_000),
 				undefined,
-				(child) => this.installProcesses.set(key, child),
+				(child) => {
+					// 查系统代理期间插件可能已被停用或重试，那时还没有进程可停，起来后要立刻收掉。
+					if (this.isCurrentGeneration(key, generation)) this.installProcesses.set(key, child);
+					else killTree(child);
+				},
 				(chunk) => {
 					if (!this.isCurrentGeneration(key, generation)) return;
 					output = appendOutput(output, chunk);
@@ -402,10 +407,11 @@ export class PluginCliProviderService {
 		onStart?: (child: ChildProcess) => void,
 		onOutput?: (chunk: Buffer) => void,
 	): Promise<PluginCommandRunResult> {
+		const systemProxyEnv = await resolvePluginSystemProxyEnv();
 		return await new Promise<PluginCommandRunResult>((resolve, reject) => {
 			const child = spawnCrossPlatformCommand(file, args, {
 				cwd: options.cwd,
-				env: createPluginCommandEnvironment(options.env),
+				env: createPluginCommandEnvironment(options.env, systemProxyEnv),
 				windowsHide: true,
 				stdio: ["ignore", "pipe", "pipe"],
 			});
