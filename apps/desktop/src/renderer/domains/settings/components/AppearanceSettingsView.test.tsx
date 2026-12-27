@@ -220,7 +220,7 @@ describe("AppearanceSettingsView 的聊天外观区域", () => {
 			expect(root.style.getPropertyValue("--user-bubble-bg")).toBe("");
 
 			await user.click(shape);
-			await user.click(settings.getByRole("button", { name: "userBubbleShapes.chat" }));
+			await user.click(settings.getByRole("menuitemradio", { name: "userBubbleShapes.chat" }));
 			expect(root.dataset.userBubbleShape).toBe("chat");
 			// 气泡颜色是一排色点：默认（跟随主题）在最前，选中的那枚标出 aria-checked。
 			expect(colorGroup()).toBeTruthy();
@@ -231,7 +231,7 @@ describe("AppearanceSettingsView 的聊天外观区域", () => {
 			expect(root.style.getPropertyValue("--user-bubble-bg")).toBe(USER_BUBBLE_PALETTE.yellow.background);
 			expect(root.style.getPropertyValue("--user-bubble-fg")).toBe(USER_BUBBLE_PALETTE.yellow.foreground);
 			await user.click(settings.getByRole("button", { name: "userBubbleWeight" }));
-			await user.click(settings.getByRole("button", { name: "userBubbleWeights.semibold" }));
+			await user.click(settings.getByRole("menuitemradio", { name: "userBubbleWeights.semibold" }));
 			expect(root.dataset.userBubbleWeight).toBe("semibold");
 			settings.unmount();
 
@@ -248,7 +248,7 @@ describe("AppearanceSettingsView 的聊天外观区域", () => {
 			expect(root.style.getPropertyValue("--user-bubble-bg")).toBe(USER_BUBBLE_PALETTE.yellow.background);
 
 			await user.click(reopened.getByRole("button", { name: "userBubbleShape" }));
-			await user.click(reopened.getByRole("button", { name: "userBubbleShapes.default" }));
+			await user.click(reopened.getByRole("menuitemradio", { name: "userBubbleShapes.default" }));
 			expect(root.dataset.userBubbleShape).toBe("default");
 			expect(root.dataset.userBubbleColor).toBe("yellow");
 			await user.click(reopened.getByRole("radio", { name: "userBubbleColors.default" }));
