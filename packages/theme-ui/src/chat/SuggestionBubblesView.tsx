@@ -39,7 +39,7 @@ export function SuggestionBubblesView({
 					initial={{ opacity: 0, height: 0 }}
 					animate={{ opacity: 1, height: "auto" }}
 					transition={SOFT}
-					className="mt-3 flex flex-col items-start overflow-hidden pt-1 pb-2"
+					className="mt-1 flex flex-col items-start overflow-hidden pb-2"
 				>
 					{suggestions.map((s, i) => {
 						const highlighted = tabHintVisible && i === 0;
