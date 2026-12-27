@@ -708,7 +708,6 @@
 				"Paste a screenshot or @ a file to get started"
 			],
 			"noSession": "Select or create a session to start",
-			"suggestion": "Tab ⇥  {{suggestion}}",
 			"thinking": "Vetta is thinking…"
 		},
 		"mention": {

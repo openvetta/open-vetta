@@ -375,14 +375,14 @@ export const pendingMcpElicitationsAtom = atom<Record<string, DesktopMcpElicitat
 /**
  * 输入预测建议，按发起会话的 runtimeId 索引（仿 pendingQuestionsAtom 的 Record 形态）。
  * agent 一轮正常完成后异步生成 0-3 条；该会话发出下一个 prompt 即清空。切会话只是
- * 隐藏、切回恢复；纯内存态，不持久化。首条同时作为 InputBar placeholder。
+ * 隐藏、切回恢复；纯内存态，不持久化。首条可按 Tab 填入输入框。
  */
 export const promptSuggestionsAtom = atom<Record<string, string[]>>({});
 
 /**
- * 输入框里那条预测（第一条）已被放弃的会话：记下当时那组预测的数组引用。
- * 用户打字、按 Esc 或按 Tab 填入后，这一组的第一条不再出现在输入框里；
- * 新一轮预测会换一个新数组，自然重新显示，不需要另外清理。
+ * 第一条预测已被放弃（不再响应 Tab）的会话：记下当时那组预测的数组引用。
+ * 用户打字、按 Esc 或按 Tab 填入后，这一组的第一条不再高亮、也不再响应 Tab；
+ * 新一轮预测会换一个新数组，自然重新生效，不需要另外清理。
  */
 export const promptSuggestionDismissedAtom = atom<Record<string, readonly string[]>>({});
 
