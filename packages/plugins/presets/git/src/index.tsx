@@ -1,7 +1,6 @@
 import { definePlugin } from "@vetta-org/plugin-sdk";
+import { type ComponentType, lazy, Suspense } from "react";
 import "./style.css";
-import { GitPanel } from "./components/GitPanel";
-import { GitSettingsView } from "./components/GitSettingsView";
 import { GitTurnCard } from "./components/GitTurnCard";
 import { useGitHeaderAction } from "./components/HeaderStatusAction";
 import { GitIcon } from "./components/icons";
@@ -23,6 +22,26 @@ import {
 import { CHANGES_TAB_ID } from "./git/tab-visibility";
 import { registerTurnLedger } from "./git/turnLedger";
 import { handleConversationEvent, handleSessionRunning, hydrateTurnReviews } from "./git/turnReview";
+
+/**
+ * 面板与设置页按需懒加载：避免启动时把 `@pierre/diffs` 及其高亮引擎随入口 chunk
+ * 一并求值进主渲染进程，仅在用户实际打开 Git 面板或设置页时加载。
+ */
+function lazySurface<P extends object>(load: () => Promise<{ default: ComponentType<P> }>): (props: P) => JSX.Element {
+	const Lazy = lazy(load);
+	return function LazyGitSurface(props: P) {
+		return (
+			<Suspense fallback={null}>
+				<Lazy {...props} />
+			</Suspense>
+		);
+	};
+}
+
+const GitPanel = lazySurface(async () => ({ default: (await import("./components/GitPanel")).GitPanel }));
+const GitSettingsView = lazySurface(async () => ({
+	default: (await import("./components/GitSettingsView")).GitSettingsView,
+}));
 
 export default definePlugin({
 	activate(ctx) {

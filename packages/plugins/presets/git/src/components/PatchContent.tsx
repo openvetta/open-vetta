@@ -3,10 +3,11 @@ import { PatchDiff } from "@pierre/diffs/react";
 import type { PluginTranslate } from "@vetta-org/plugin-sdk";
 import { useTranslation } from "@vetta-org/plugin-sdk";
 import type { ReactNode } from "react";
-import { Component, useLayoutEffect, useMemo, useRef } from "react";
+import { Component, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import type { FileVersions } from "../git/fileVersions";
 import { parseDiff } from "../git/parseDiff";
 import { BinaryFilePreview } from "./BinaryFilePreview";
+import { acquireDiffHighlighter } from "./diffHighlighterLifecycle";
 import { DiffView } from "./DiffView";
 import { useHostMode } from "./hostTheme";
 
@@ -140,6 +141,11 @@ export function PatchContent<A = undefined>({
 	const { t, locale } = useTranslation();
 	const mode = useHostMode();
 	const parsed = useMemo(() => parseDiff(patch), [patch]);
+	const usesRichDiff = !parsed.binary && parsed.lines.length > 0;
+	useEffect(() => {
+		if (!usesRichDiff) return;
+		return acquireDiffHighlighter();
+	}, [usesRichDiff]);
 	const commentable = onCommentRange !== undefined;
 	const translate = useRef(t);
 	translate.current = t;
