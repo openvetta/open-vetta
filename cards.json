@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "generatedAt": "2026-12-25T09:26:33Z",
-  "head": "726b4c645ea71fcb0053c6b3b6ecde0006640dd2",
+  "generatedAt": "2026-12-27T12:13:54Z",
+  "head": "0e48cfbeff188569d7c1865e78bf19a2cf3b71ff",
   "cards": [
     {
       "no": 1,
@@ -10,7 +10,7 @@
       "tier": "core",
       "joined": "2026-02-26",
       "since": "v0.5.48",
-      "commits": 5396,
+      "commits": 5418,
       "firstCommit": "init: based by pi mono",
       "firstHash": "eaf7e9340a161297f19869341da44c00e499dc02",
       "seal": "4db397c74c5d1ee5cc38fe6b7f61569b189986e60841db309e854aa8f951f46810812dbea7e3c08310d4dca70594dbbcd0dfb715900e87631621e2d937e9ac03"
@@ -194,6 +194,18 @@
       "firstCommit": "fix(ssh-transport): 修复远端 PTY 断连退出、监听泄漏与流式 UTF-8 解码",
       "firstHash": "bf890d239cd6fb488597bfa5bda4ae5547604d21",
       "seal": "4883c40bb8b4cca9f2147d3de10e18d0d05dbdac192ab180ad80d7ba03d58b086250d49489992b7b4bc7cbdbfa0c64472cbc78b55d3955846fcb2c63d5182400"
+    },
+    {
+      "no": 17,
+      "handle": "Tflystar",
+      "userId": 266709025,
+      "tier": "contributor",
+      "joined": "2026-12-27",
+      "since": "v0.6.71",
+      "commits": 1,
+      "firstCommit": "fix(desktop): 插件命令子进程透传代理环境变量",
+      "firstHash": "7d3bf4341109537991da724660ab4dd454db0758",
+      "seal": "a948cadc5de16d6cdcff3e59ed278f0650a54ba5ecaaa7922bcf1f2feafad2cda44b310e089bb783dcdc7587a0e32a309dc266dd3eb085c746e4983425d81d01"
     }
   ]
 }

@@ -3,6 +3,116 @@
   "byNo": {
     "1": [
       {
+        "hash": "0e48cfbeff188569d7c1865e78bf19a2cf3b71ff",
+        "date": "2026-12-27",
+        "subject": "chore(release): 合并 dev 发布 v0.6.71"
+      },
+      {
+        "hash": "34d89d488e1ed5d4ae781d9aaf6cc774e9426512",
+        "date": "2026-12-27",
+        "subject": "docs(release): 定稿 v0.6.71 的双语发布说明"
+      },
+      {
+        "hash": "5eb16bdd93926c4e8d90dc4459892c70ada0b405",
+        "date": "2026-12-27",
+        "subject": "style(theme-ui): 输入预测列表左侧和顶部加一点内边距"
+      },
+      {
+        "hash": "9e7bec8a9a706b0935c9eedd78ed342a5b7c200e",
+        "date": "2026-12-27",
+        "subject": "style(settings): 设置里的下拉菜单换成通用玻璃菜单"
+      },
+      {
+        "hash": "bc4b36407912a0e14bb025d078fc9cb5144b1593",
+        "date": "2026-12-27",
+        "subject": "style(theme-ui): 输入预测列表离上方回复更近"
+      },
+      {
+        "hash": "7a200ca6119c3f0af99d12f84c0e5f9e548fc1a4",
+        "date": "2026-12-27",
+        "subject": "style(desktop): 输入预测改成无边框列表，第一条高亮并标出 Tab"
+      },
+      {
+        "hash": "826c562a5d75766025c44b4b6780403f9216a1cc",
+        "date": "2026-12-27",
+        "subject": "chore(vetta-ui-design): 版本升到 0.8.4"
+      },
+      {
+        "hash": "9144ba419e05096a3caf1639c6b64d7a499dded7",
+        "date": "2026-12-27",
+        "subject": "fix(vetta-ui-design): 画框移到面板左上角时圆角不再透出亮边"
+      },
+      {
+        "hash": "5cafd38584b5d82d033ba28450ffa9e616fb25da",
+        "date": "2026-12-27",
+        "subject": "perf(desktop): 首次打开纹理、聊天背景、装饰件舞台不再卡顿"
+      },
+      {
+        "hash": "1cfc46741c774bc739e446f07b63a22a07199efd",
+        "date": "2026-12-27",
+        "subject": "style(desktop): 界面大小调节改用玻璃气泡"
+      },
+      {
+        "hash": "20ccf8455e359b86d85e818a33ba92cb6e5bb5fc",
+        "date": "2026-12-27",
+        "subject": "fix(desktop): 界面大小重启或切换页面后不再跳回 100%"
+      },
+      {
+        "hash": "1f5a9553a006bd053f30316a23f9627a57022056",
+        "date": "2026-12-27",
+        "subject": "style(desktop): 项目详情页列表分割线两端内缩"
+      },
+      {
+        "hash": "b49abb5795d7226db5dc21b84622e4b0619f1871",
+        "date": "2026-12-27",
+        "subject": "Merge pull request #231 from openvetta/fix/plugin-command-system-proxy"
+      },
+      {
+        "hash": "10400fbfe2240dc6e02d6e5763db3fc54b6ade8f",
+        "date": "2026-12-27",
+        "subject": "merge: 同步 dev"
+      },
+      {
+        "hash": "afb37c60ed1cba6029eb05d0a6102f9973952c9f",
+        "date": "2026-12-27",
+        "subject": "fix(desktop): 只开了系统代理时插件命令也走代理"
+      },
+      {
+        "hash": "2675ccf6a1d51894f0663679b501eb3aa03f5746",
+        "date": "2026-12-27",
+        "subject": "Merge pull request #230 from Stardustll/fix/plugin-command-proxy-env"
+      },
+      {
+        "hash": "ae06a5c3b55bea3970e6a89c67b87c68a5c8abdb",
+        "date": "2026-12-27",
+        "subject": "fix(desktop): 插件自己指定的代理不再被继承的代理盖掉"
+      },
+      {
+        "hash": "50e1b88f6675629d18bdedcbcf8ec261157c94f9",
+        "date": "2026-12-27",
+        "subject": "refactor(desktop): 系统代理解析移到 proxy 目录供多处共用"
+      },
+      {
+        "hash": "8305989aa8704602abe52a1a7f934d6cd8d32ee2",
+        "date": "2026-12-26",
+        "subject": "fix(desktop): 新会话里优化提示词不再带上前一个会话的内容"
+      },
+      {
+        "hash": "fbef9f94c33b50cc32c16a1f64cb20cd788fa665",
+        "date": "2026-12-26",
+        "subject": "fix(desktop): 项目外的文件征得同意后可以预览"
+      },
+      {
+        "hash": "3a6b004fa9a811498bf511ff989ddf0c61068a08",
+        "date": "2026-12-25",
+        "subject": "chore(release): 桌面端版本推进到 0.6.71"
+      },
+      {
+        "hash": "2a50e05abef2222012734776d2b0060c81242d3f",
+        "date": "2026-12-25",
+        "subject": "docs(release): v0.6.70 标记为已发布"
+      },
+      {
         "hash": "726b4c645ea71fcb0053c6b3b6ecde0006640dd2",
         "date": "2026-12-25",
         "subject": "chore(release): 合并 dev 发布 v0.6.70"
@@ -391,116 +501,6 @@
         "hash": "851c81c4899e13732c8c29567d1efa5670ba6a5d",
         "date": "2026-12-24",
         "subject": "style(desktop): 项目详情页恢复滚动条，从标题下方开始"
-      },
-      {
-        "hash": "a4564ba2a35e345704e1d3ea348f2a6e19845cd2",
-        "date": "2026-12-24",
-        "subject": "style(desktop): 项目详情页隐藏滚动条，改用底部渐隐提示"
-      },
-      {
-        "hash": "f5c84c50f2434d0c497cf0d8faadce84e2b7d2e1",
-        "date": "2026-12-24",
-        "subject": "feat(desktop): 项目详情页标题吸顶渐隐，按钮组移到顶栏"
-      },
-      {
-        "hash": "fe1c90c6e34e47a04119205aa6db0b200334a48e",
-        "date": "2026-12-24",
-        "subject": "chore(desktop): 去掉蜂巢模式和沙盒的启动提示"
-      },
-      {
-        "hash": "516cbe49b28be242f97c352ebfc7dfc5837377bc",
-        "date": "2026-12-24",
-        "subject": "style(desktop): 用户消息上方的图片保留一圈细边框"
-      },
-      {
-        "hash": "49189fc8be2080c4f496a6237c2ee86a92e36c25",
-        "date": "2026-12-24",
-        "subject": "style(desktop): 用户消息上方的图片更小、更紧凑，去掉边框"
-      },
-      {
-        "hash": "8b9fe18c30ad9e8e4cfeaae257aea2523406067b",
-        "date": "2026-12-24",
-        "subject": "chore(vetta-ui-design): 版本升到 0.8.2"
-      },
-      {
-        "hash": "97dc659d60dbbbbbb71467174dbc20c23693fb71",
-        "date": "2026-12-24",
-        "subject": "fix(plugins): AI 工作途中插件重载，本轮的插件工具不再全部报错"
-      },
-      {
-        "hash": "fcab5f76e73e89eae451eea8a83fcc5f6d10d289",
-        "date": "2026-12-24",
-        "subject": "chore(vetta-ui-design): 清掉待画画板留下的两条文案"
-      },
-      {
-        "hash": "cc559266f1fb72cc13877065e3ac26b44a1904f3",
-        "date": "2026-12-24",
-        "subject": "Revert \"feat(vetta-ui-design): 新设计一打开就能看到要画哪几屏\""
-      },
-      {
-        "hash": "4dc280468baf7875fae62b9d337b4abfb025f056",
-        "date": "2026-12-24",
-        "subject": "Revert \"feat(vetta-ui-design): 多屏设计每屏一次画完，首页最先出来\""
-      },
-      {
-        "hash": "834c7e27397dc795d23ef6eca6c19a0afd63f6ef",
-        "date": "2026-12-24",
-        "subject": "feat(vetta-ui-design): 多屏设计每屏一次画完，首页最先出来"
-      },
-      {
-        "hash": "c8e964362f8a786b0e403b312b510f6287ee0d5c",
-        "date": "2026-12-24",
-        "subject": "feat(vetta-ui-design): 新设计一打开就能看到要画哪几屏"
-      },
-      {
-        "hash": "740602f83c1b8ff39f1bb38fae50a9312cc24990",
-        "date": "2026-12-24",
-        "subject": "feat(sandbox): 可以长期放行工作区外的目录，沙箱会话不再重复询问"
-      },
-      {
-        "hash": "66b5f30dc3f516bef8d6b5dc0a65f172283e8d55",
-        "date": "2026-12-24",
-        "subject": "fix(sandbox): 沙箱会话能读到本会话被截断的完整结果"
-      },
-      {
-        "hash": "154b2138ab4d4fa9c7a9acda9f9f1469eea888be",
-        "date": "2026-12-24",
-        "subject": "fix(image-gen): 生成的图片不再在正文和下方卡片里各出现一次"
-      },
-      {
-        "hash": "80982bec0f8d5b3d184110aa57160271aec7ef17",
-        "date": "2026-12-24",
-        "subject": "fix(chat): 回复正文里引用的生成图片能正常显示，不再留下空白"
-      },
-      {
-        "hash": "de5917264127d3ff32d12a7284f6bcacc0389c67",
-        "date": "2026-12-24",
-        "subject": "fix(image-gen): 「生图历史」重新认得出当前会话"
-      },
-      {
-        "hash": "b4b150933010cdacbaacf9f50d36db636dae5c5b",
-        "date": "2026-12-24",
-        "subject": "feat(vetta-ui-design): 画框菜单新增「运行交互」，直接从这一屏开始点"
-      },
-      {
-        "hash": "10ee304573b185c6b664c64857fcd36b040c0be5",
-        "date": "2026-12-24",
-        "subject": "fix(ios): 回复输出列表和加粗文字时高度不再忽高忽低"
-      },
-      {
-        "hash": "79cde02d7a22a5a10cfb2c03ead7f76ca90760e4",
-        "date": "2026-12-24",
-        "subject": "fix(ios): 新会话第一条回复输出总结时画面不再上下抖动"
-      },
-      {
-        "hash": "fa1772f27a86bb07e24d7740c92486359c5ff37b",
-        "date": "2026-12-24",
-        "subject": "fix(vetta-ui-design): 画布自动打开后，画出内容即可点「交互」"
-      },
-      {
-        "hash": "cf46d5166536e169772d5cb1fc90ce25449115cc",
-        "date": "2026-12-24",
-        "subject": "fix(ios): 会话页右上角「更多」不再要点两次才展开"
       }
     ],
     "2": [
@@ -1541,6 +1541,13 @@
         "hash": "bf890d239cd6fb488597bfa5bda4ae5547604d21",
         "date": "2026-12-22",
         "subject": "fix(ssh-transport): 修复远端 PTY 断连退出、监听泄漏与流式 UTF-8 解码"
+      }
+    ],
+    "17": [
+      {
+        "hash": "7d3bf4341109537991da724660ab4dd454db0758",
+        "date": "2026-12-27",
+        "subject": "fix(desktop): 插件命令子进程透传代理环境变量"
       }
     ]
   }
