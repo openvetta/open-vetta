@@ -38,9 +38,20 @@ const INHERITED_ENV_KEYS = [
 	"no_proxy",
 ] as const;
 
-export function createPluginCommandEnvironment(overrides?: Record<string, string>): NodeJS.ProcessEnv {
+/** 代理变量大小写两种写法都有工具认，同一个变量的两种写法必须当成一个来处理。 */
+const PROXY_VARIABLES: ReadonlySet<string> = new Set(["HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY"]);
+
+export function createPluginCommandEnvironment(overrides: Record<string, string> = {}): NodeJS.ProcessEnv {
+	// 插件指定了某个代理变量时，继承来的另一种写法也要去掉：curl 与 git 优先认小写，Go 优先
+	// 认大写，Windows 按大小写不敏感去重后只留大写，留着就会盖掉插件的值。
+	const overriddenProxyVariables = new Set(
+		Object.keys(overrides)
+			.map((key) => key.toUpperCase())
+			.filter((name) => PROXY_VARIABLES.has(name)),
+	);
 	const environment: NodeJS.ProcessEnv = {};
 	for (const key of INHERITED_ENV_KEYS) {
+		if (overriddenProxyVariables.has(key.toUpperCase())) continue;
 		const value = process.env[key];
 		if (value !== undefined) environment[key] = value;
 	}

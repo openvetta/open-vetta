@@ -113,6 +113,23 @@ describe("plugin command environment", () => {
 		expect(env.HTTPS_PROXY).toBe("http://caller.example.test:8080");
 	});
 
+	it.each([
+		["HTTPS_PROXY", "https_proxy"],
+		["https_proxy", "HTTPS_PROXY"],
+	])("caller setting %s also drops the inherited %s, so tools cannot pick the host proxy instead", (set, other) => {
+		// curl 与 git 优先认小写，Go 优先认大写，Windows 去重后只留大写：留下另一种写法，
+		// 插件指定的代理就会被宿主的盖掉。
+		setEnv("HTTPS_PROXY", "http://inherited.example.test:8080");
+		setEnv("https_proxy", "http://inherited.example.test:8080");
+		setEnv("NO_PROXY", "localhost");
+
+		const env = createPluginCommandEnvironment({ [set]: "http://caller.example.test:8080" });
+
+		expect(env[set]).toBe("http://caller.example.test:8080");
+		expect(env).not.toHaveProperty(other);
+		expect(env.NO_PROXY).toBe("localhost");
+	});
+
 	it("keeps caller overrides above inherited values and still drops unrelated host env", () => {
 		setEnv("npm_config_registry", "https://registry.example.test/");
 		setEnv("VETTA_SECRET_TOKEN", "must-not-leak");
