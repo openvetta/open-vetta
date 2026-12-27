@@ -9,6 +9,19 @@ const MANAGED_KEYS = [
 	"NPM_CONFIG_USERCONFIG",
 ] as const;
 
+// Go/CLI 工具（gh、git、curl…）只读环境变量里的代理，不读系统代理；
+// 主进程的启动环境与「应用代理」都写在 process.env 上，插件命令环境必须认得这些键。
+const PROXY_KEYS = [
+	"HTTP_PROXY",
+	"http_proxy",
+	"HTTPS_PROXY",
+	"https_proxy",
+	"ALL_PROXY",
+	"all_proxy",
+	"NO_PROXY",
+	"no_proxy",
+] as const;
+
 const saved = new Map<string, string | undefined>();
 
 function setEnv(key: string, value: string | undefined): void {
@@ -54,6 +67,50 @@ describe("plugin command environment", () => {
 		const env = createPluginCommandEnvironment();
 
 		for (const key of MANAGED_KEYS) expect(env).not.toHaveProperty(key);
+	});
+
+	it("forwards uppercase proxy variables so CLI plugins reach the network through the same proxy", () => {
+		setEnv("HTTP_PROXY", "http://proxy.example.test:8080");
+		setEnv("HTTPS_PROXY", "http://proxy.example.test:8080");
+		setEnv("ALL_PROXY", "socks5://proxy.example.test:1080");
+		setEnv("NO_PROXY", "localhost,127.0.0.1,::1");
+
+		const env = createPluginCommandEnvironment();
+
+		expect(env.HTTP_PROXY).toBe("http://proxy.example.test:8080");
+		expect(env.HTTPS_PROXY).toBe("http://proxy.example.test:8080");
+		expect(env.ALL_PROXY).toBe("socks5://proxy.example.test:1080");
+		expect(env.NO_PROXY).toBe("localhost,127.0.0.1,::1");
+	});
+
+	it("forwards lowercase proxy variables", () => {
+		setEnv("http_proxy", "http://lower.example.test:8080");
+		setEnv("https_proxy", "http://lower.example.test:8080");
+		setEnv("all_proxy", "socks5://lower.example.test:1080");
+		setEnv("no_proxy", "localhost,127.0.0.1");
+
+		const env = createPluginCommandEnvironment();
+
+		expect(env.http_proxy).toBe("http://lower.example.test:8080");
+		expect(env.https_proxy).toBe("http://lower.example.test:8080");
+		expect(env.all_proxy).toBe("socks5://lower.example.test:1080");
+		expect(env.no_proxy).toBe("localhost,127.0.0.1");
+	});
+
+	it("omits proxy keys the host never configured", () => {
+		for (const key of PROXY_KEYS) setEnv(key, undefined);
+
+		const env = createPluginCommandEnvironment();
+
+		for (const key of PROXY_KEYS) expect(env).not.toHaveProperty(key);
+	});
+
+	it("lets caller proxy overrides win over inherited proxy values", () => {
+		setEnv("HTTPS_PROXY", "http://inherited.example.test:8080");
+
+		const env = createPluginCommandEnvironment({ HTTPS_PROXY: "http://caller.example.test:8080" });
+
+		expect(env.HTTPS_PROXY).toBe("http://caller.example.test:8080");
 	});
 
 	it("keeps caller overrides above inherited values and still drops unrelated host env", () => {
