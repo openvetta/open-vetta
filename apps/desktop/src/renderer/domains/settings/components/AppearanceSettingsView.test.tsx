@@ -28,6 +28,16 @@ vi.mock("react-i18next", () => ({
 	useTranslation: () => ({ t: (key: string) => key, i18n: { exists: () => true } }),
 }));
 
+// jsdom 没有 ResizeObserver，界面大小气泡的尖角定位要用。
+vi.stubGlobal(
+	"ResizeObserver",
+	class {
+		observe() {}
+		unobserve() {}
+		disconnect() {}
+	},
+);
+
 const { AppearanceSettingsView } = await import("./AppearanceSettingsView.js");
 
 function model(
@@ -392,7 +402,7 @@ describe("AppearanceSettingsView 的新会话页装饰区域", () => {
 		expect(view.getByRole("button", { name: "柯基", pressed: true })).toBeTruthy();
 	});
 
-	it("界面大小行只显示当前百分比，点开 popover 后恢复默认在默认值时不可点", async () => {
+	it("界面大小行只显示当前百分比，点开气泡后恢复默认在默认值时不可点", async () => {
 		const view = render(<AppearanceSettingsView model={model()} />);
 
 		expect(view.queryByRole("button", { name: "恢复默认" })).toBeNull();
@@ -401,7 +411,7 @@ describe("AppearanceSettingsView 的新会话页装饰区域", () => {
 		expect(((await view.findByRole("button", { name: "恢复默认" })) as HTMLButtonElement).disabled).toBe(true);
 	});
 
-	it("偏离默认值时可在 popover 里恢复默认", async () => {
+	it("偏离默认值时可在气泡里恢复默认", async () => {
 		const resetUiZoom = vi.fn();
 		const view = render(
 			<AppearanceSettingsView
@@ -418,7 +428,7 @@ describe("AppearanceSettingsView 的新会话页装饰区域", () => {
 		expect(resetUiZoom).toHaveBeenCalledTimes(1);
 	});
 
-	it("在 popover 里点某一档的文字，按该档的比例设置界面大小", async () => {
+	it("在气泡里点某一档的文字，按该档的比例设置界面大小", async () => {
 		const setUiZoom = vi.fn();
 		const view = render(<AppearanceSettingsView model={model({ actions: { setUiZoom } })} />);
 
