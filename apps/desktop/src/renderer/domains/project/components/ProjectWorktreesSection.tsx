@@ -16,6 +16,7 @@ import { confirmDialogAtom } from "@shared/store/atoms";
 import { sessionsMapAtom } from "@shared/store/project-atoms";
 import { showToast } from "@shared/store/toast-atoms";
 import { useNavigate } from "@tanstack/react-router";
+import { settingRowDividerClass } from "@vetta-org/theme-ui/settings";
 import { StageDialogContent } from "@vetta-org/theme-ui/shared";
 import {
 	DropdownMenu,
@@ -131,7 +132,7 @@ export function ProjectWorktreesSection({ projectCwd }: { readonly projectCwd: s
 						{t("detail.worktrees.empty")}
 					</p>
 				) : (
-					<ul className="flex flex-col divide-y divide-border/40 overflow-hidden rounded-xl bg-accent/30">
+					<ul className="flex flex-col overflow-hidden rounded-xl bg-accent/30">
 						{details.map((worktree) => {
 							const sessionCount = sessionCounts.get(worktree.sessionCwd) ?? 0;
 							const fullyApplied = isFullyApplied(worktree.applied);
@@ -151,7 +152,8 @@ export function ProjectWorktreesSection({ projectCwd }: { readonly projectCwd: s
 									key={worktree.path}
 									aria-busy={busy || undefined}
 									className={cn(
-										"group flex items-center gap-2 pr-2 transition-[background-color,opacity]",
+										"group relative flex items-center gap-2 pr-2 transition-[background-color,opacity]",
+										settingRowDividerClass,
 										busy ? "opacity-60" : "hover:bg-accent/50",
 									)}
 								>
