@@ -49,91 +49,145 @@ export class McpToolCatalogChangedError extends Error {
 	}
 }
 
+export interface LazyMcpClientOptions {
+	readonly initialActive?: McpClientHandle;
+	readonly onActivity?: () => void;
+}
+
 /**
  * Stands in for a stdio client whose process has not been started. The first call starts it
  * (single-flight); later calls delegate to the real client, so the owning generation, and the
  * tools published from it, stay the same before and after activation.
+ *
+ * When idle, {@link suspend} closes the underlying process without retiring this proxy so the
+ * next call restarts it transparently under the same server generation.
  */
 export class LazyMcpClient implements McpClientHandle {
 	private active: McpClientHandle | undefined;
 	private activation: Promise<McpClientHandle> | undefined;
+	private suspending: Promise<void> | undefined;
 	private drift = new Map<string, McpToolDrift>();
+	private inFlight = 0;
+	private hasSubscription = false;
 	private closed = false;
+	private readonly onActivity?: () => void;
 
 	constructor(
 		private readonly serverName: string,
 		private readonly activate: () => Promise<McpLazyActivation>,
-	) {}
+		options: LazyMcpClientOptions = {},
+	) {
+		this.active = options.initialActive;
+		this.onActivity = options.onActivity;
+	}
 
 	initialize(_params: McpInitializeParams): Promise<McpInitializeResult> {
 		return Promise.reject(new Error(`MCP server '${this.serverName}' is initialized by its supervisor on first use`));
 	}
 
-	async listTools(cursor?: string, options?: McpRequestOptions): Promise<McpToolsListResult> {
-		return (await this.client()).listTools(cursor, options);
+	listTools(cursor?: string, options?: McpRequestOptions): Promise<McpToolsListResult> {
+		return this.withActivity((client) => client.listTools(cursor, options));
 	}
 
-	async callTool(name: string, args?: McpJsonObject, options?: McpRequestOptions): Promise<McpToolCallResult> {
-		const client = await this.client();
-		this.assertToolCurrent(name);
-		return client.callTool(name, args, options);
+	callTool(name: string, args?: McpJsonObject, options?: McpRequestOptions): Promise<McpToolCallResult> {
+		return this.withActivity((client) => {
+			this.assertToolCurrent(name);
+			return client.callTool(name, args, options);
+		});
 	}
 
-	async listResources(cursor?: string, options?: McpRequestOptions): Promise<McpResourcesListResult> {
-		return (await this.client()).listResources(cursor, options);
+	listResources(cursor?: string, options?: McpRequestOptions): Promise<McpResourcesListResult> {
+		return this.withActivity((client) => client.listResources(cursor, options));
 	}
 
-	async readResource(uri: string, options?: McpRequestOptions): Promise<McpResourceReadResult> {
-		return (await this.client()).readResource(uri, options);
+	readResource(uri: string, options?: McpRequestOptions): Promise<McpResourceReadResult> {
+		return this.withActivity((client) => client.readResource(uri, options));
 	}
 
-	async listPrompts(cursor?: string, options?: McpRequestOptions): Promise<McpPromptsListResult> {
-		return (await this.client()).listPrompts(cursor, options);
+	listPrompts(cursor?: string, options?: McpRequestOptions): Promise<McpPromptsListResult> {
+		return this.withActivity((client) => client.listPrompts(cursor, options));
 	}
 
-	async getPrompt(params: McpPromptGetParams, options?: McpRequestOptions): Promise<McpPromptGetResult> {
-		const client = await this.client();
-		if (!client.getPrompt) throw unsupported("prompts/get");
-		return client.getPrompt(params, options);
+	getPrompt(params: McpPromptGetParams, options?: McpRequestOptions): Promise<McpPromptGetResult> {
+		return this.withActivity((client) => {
+			if (!client.getPrompt) throw unsupported("prompts/get");
+			return client.getPrompt(params, options);
+		});
 	}
 
-	async getTask(params: McpGetTaskParams, options?: McpRequestOptions): Promise<McpGetTaskResult> {
-		const client = await this.client();
-		if (!client.getTask) throw unsupported("tasks/get");
-		return client.getTask(params, options);
+	getTask(params: McpGetTaskParams, options?: McpRequestOptions): Promise<McpGetTaskResult> {
+		return this.withActivity((client) => {
+			if (!client.getTask) throw unsupported("tasks/get");
+			return client.getTask(params, options);
+		});
 	}
 
-	async updateTask(params: McpUpdateTaskParams, options?: McpRequestOptions): Promise<McpUpdateTaskResult> {
-		const client = await this.client();
-		if (!client.updateTask) throw unsupported("tasks/update");
-		return client.updateTask(params, options);
+	updateTask(params: McpUpdateTaskParams, options?: McpRequestOptions): Promise<McpUpdateTaskResult> {
+		return this.withActivity((client) => {
+			if (!client.updateTask) throw unsupported("tasks/update");
+			return client.updateTask(params, options);
+		});
 	}
 
-	async cancelTask(params: McpCancelTaskParams, options?: McpRequestOptions): Promise<McpCancelTaskResult> {
-		const client = await this.client();
-		if (!client.cancelTask) throw unsupported("tasks/cancel");
-		return client.cancelTask(params, options);
+	cancelTask(params: McpCancelTaskParams, options?: McpRequestOptions): Promise<McpCancelTaskResult> {
+		return this.withActivity((client) => {
+			if (!client.cancelTask) throw unsupported("tasks/cancel");
+			return client.cancelTask(params, options);
+		});
 	}
 
-	async waitForTask(params: McpGetTaskParams, options?: McpTaskWaitOptions): Promise<McpGetTaskResult> {
-		const client = await this.client();
-		if (!client.waitForTask) throw unsupported("task waiting");
-		return client.waitForTask(params, options);
+	waitForTask(params: McpGetTaskParams, options?: McpTaskWaitOptions): Promise<McpGetTaskResult> {
+		return this.withActivity((client) => {
+			if (!client.waitForTask) throw unsupported("task waiting");
+			return client.waitForTask(params, options);
+		});
 	}
 
-	async listenSubscriptions(
+	listenSubscriptions(
 		filter: McpSubscriptionFilter,
 		onNotification: McpSubscriptionHandler,
 		options?: McpRequestOptions,
 	): Promise<McpSubscriptionsListenResult> {
-		const client = await this.client();
-		if (!client.listenSubscriptions) throw unsupported("subscriptions");
-		return client.listenSubscriptions(filter, onNotification, options);
+		return this.withActivity(async (client) => {
+			if (!client.listenSubscriptions) throw unsupported("subscriptions");
+			const result = await client.listenSubscriptions(filter, onNotification, options);
+			this.hasSubscription = true;
+			return result;
+		});
+	}
+
+	/**
+	 * Closes the active underlying process while keeping this proxy open for transparent re-activation.
+	 * Returns false if already idle, closed, activating, or serving active calls/subscriptions.
+	 */
+	async suspend(): Promise<boolean> {
+		if (
+			this.closed ||
+			this.activation ||
+			this.suspending ||
+			!this.active ||
+			this.inFlight > 0 ||
+			this.hasSubscription
+		) {
+			return false;
+		}
+		const active = this.active;
+		this.active = undefined;
+		const closing = active
+			.close()
+			.catch(() => undefined)
+			.finally(() => {
+				if (this.suspending === closing) this.suspending = undefined;
+			});
+		this.suspending = closing;
+		await closing;
+		return true;
 	}
 
 	/** Never starts the process. A start already in flight is awaited so its client is closed on arrival. */
 	async close(): Promise<void> {
 		this.closed = true;
+		await this.suspending?.catch(() => undefined);
 		await this.activation?.catch(() => undefined);
 		const active = this.active;
 		this.active = undefined;
@@ -152,9 +206,22 @@ export class LazyMcpClient implements McpClientHandle {
 		return this.active?.isClientInitialized() ?? false;
 	}
 
-	private client(): Promise<McpClientHandle> {
-		if (this.closed) return Promise.reject(new Error(`MCP server connection is closed: ${this.serverName}`));
-		if (this.active) return Promise.resolve(this.active);
+	private async withActivity<T>(run: (client: McpClientHandle) => Promise<T>): Promise<T> {
+		this.inFlight += 1;
+		try {
+			const client = await this.client();
+			return await run(client);
+		} finally {
+			this.inFlight -= 1;
+			if (!this.closed) this.onActivity?.();
+		}
+	}
+
+	private async client(): Promise<McpClientHandle> {
+		if (this.closed) throw new Error(`MCP server connection is closed: ${this.serverName}`);
+		if (this.suspending) await this.suspending;
+		if (this.closed) throw new Error(`MCP server connection is closed: ${this.serverName}`);
+		if (this.active) return this.active;
 		// A failed start leaves no memo behind so the next call retries it.
 		this.activation ??= this.start().finally(() => {
 			this.activation = undefined;

@@ -37,6 +37,8 @@ export interface NodeMcpSupervisorOptions {
 	readonly clientCapabilities?: McpClientCapabilities;
 	/** Lets stdio servers with a fresh cached catalog start on first use instead of at session start. */
 	readonly catalogCache?: McpServerCatalogCache;
+	/** Idle timeout before closing inactive stdio servers back to idle state. */
+	readonly stdioIdleTimeoutMs?: number;
 }
 
 export interface NodeMcpSupervisorComposition {
@@ -90,6 +92,7 @@ export function createNodeMcpSupervisor(options: NodeMcpSupervisorOptions): Node
 		interactionHandlers: options.interactionHandlers,
 		clientCapabilities: options.clientCapabilities,
 		catalogCache: options.catalogCache,
+		stdioIdleTimeoutMs: options.stdioIdleTimeoutMs,
 	});
 	return { supervisor, configSource };
 }

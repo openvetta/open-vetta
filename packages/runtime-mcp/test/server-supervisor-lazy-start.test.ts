@@ -322,11 +322,76 @@ describe("McpServerSupervisor lazy start", () => {
 		expect(supervisor.getServerBinding("docs")?.view.status).toBe("ready");
 		expect(supervisor.getStats().idleServers).toBe(0);
 	});
+
+	it("suspends idle stdio servers back to idle without changing generation and restarts on next call", async () => {
+		vi.useFakeTimers();
+		try {
+			const { clients, cache, supervisor } = setup(
+				{ docs: stdio("docs"), remote: http("remote") },
+				{ stdioIdleTimeoutMs: 1_000 },
+			);
+			cache.seed("docs", stdio("docs"), { tools: [toolNamed("tool-docs")] });
+			await supervisor.initialize();
+
+			const initialBinding = supervisor.getServerBinding("docs");
+			const generation = initialBinding?.view.generation;
+			const client = initialBinding?.client;
+			if (!client) throw new Error("Missing lazy client");
+
+			await client.callTool("tool-docs");
+			expect(clients.created("docs")).toHaveLength(1);
+			expect(supervisor.getServerBinding("docs")?.view.status).toBe("ready");
+
+			await vi.advanceTimersByTimeAsync(1_000);
+			expect(clients.created("docs")[0]?.closeCount).toBe(1);
+			expect(supervisor.getServerBinding("docs")?.view).toMatchObject({
+				status: "idle",
+				generation,
+				pid: undefined,
+			});
+			// HTTP server stays ready.
+			expect(supervisor.getServerBinding("remote")?.view.status).toBe("ready");
+
+			// Next call transparently restarts the stdio process under the same generation and proxy.
+			const result = await client.callTool("tool-docs");
+			expect(result).toEqual({ content: [{ type: "text", text: "docs:tool-docs" }] });
+			expect(clients.created("docs")).toHaveLength(2);
+			expect(supervisor.getServerBinding("docs")?.view).toMatchObject({
+				status: "ready",
+				generation,
+			});
+			await supervisor.shutdown();
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	it("does not suspend a stdio server while a lease is held, and reclaims eager stdio servers on demand", async () => {
+		const { clients, supervisor } = setup({ eager: stdio("eager") }, { stdioIdleTimeoutMs: 60_000 });
+		await supervisor.initialize();
+		expect(clients.created("eager")).toHaveLength(1);
+		expect(supervisor.getServerBinding("eager")?.view.status).toBe("ready");
+
+		const lease = supervisor.getServerBinding("eager")?.acquireLease();
+		if (!lease) throw new Error("Missing lease");
+		expect(await supervisor.reclaimIdleStdioServers()).toBe(0);
+		expect(clients.created("eager")[0]?.closeCount).toBe(0);
+
+		await lease.release();
+		expect(await supervisor.reclaimIdleStdioServers()).toBe(1);
+		expect(clients.created("eager")[0]?.closeCount).toBe(1);
+		expect(supervisor.getServerBinding("eager")?.view.status).toBe("idle");
+
+		const result = await supervisor.getServerBinding("eager")?.client?.callTool("tool-eager");
+		expect(result).toEqual({ content: [{ type: "text", text: "eager:tool-eager" }] });
+		expect(clients.created("eager")).toHaveLength(2);
+		await supervisor.shutdown();
+	});
 });
 
 function setup(
 	servers: Record<string, McpServerConfig>,
-	options: { onDiagnostic?: (message: string) => void } = {},
+	options: { onDiagnostic?: (message: string) => void; stdioIdleTimeoutMs?: number } = {},
 	clients = new FakeClientFactory(),
 ) {
 	const source = new MutableConfigSource(servers);
