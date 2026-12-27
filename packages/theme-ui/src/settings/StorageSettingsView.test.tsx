@@ -6,6 +6,11 @@ import { afterEach, describe, expect, it } from "vitest";
 import { StorageSettingsView, type StorageSettingsViewProps } from "./StorageSettingsView";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+globalThis.ResizeObserver ??= class {
+	observe(): void {}
+	unobserve(): void {}
+	disconnect(): void {}
+};
 
 const mounted: Array<{ root: Root; container: HTMLDivElement }> = [];
 
@@ -150,9 +155,11 @@ describe("StorageSettingsView", () => {
 		expect(container.textContent).toContain("Keep at most");
 		const trigger = button(container, "No limit") ?? [...container.querySelectorAll("button")].find((item) => item.textContent?.includes("No limit"));
 		expect(trigger).toBeDefined();
-		act(() => trigger?.click());
-		const option = [...document.querySelectorAll('[role="option"], button')].find((item) => item.textContent === "5");
-		act(() => (option as HTMLElement | undefined)?.click());
+		act(() => {
+			trigger?.dispatchEvent(new MouseEvent("pointerdown", { bubbles: true, cancelable: true, button: 0 }));
+		});
+		const option = [...document.querySelectorAll<HTMLElement>('[role="menuitemradio"]')].find((item) => item.textContent === "5");
+		act(() => option?.click());
 		expect(changes).toEqual(["5"]);
 	});
 

@@ -80,6 +80,8 @@ const RECURSIVE_IGNORED_DIRS = new Set([
 ]);
 const MAX_RECURSIVE_FILES = 10000;
 const allowedRoots = new Set<string>();
+/** 用户在系统对话框里同意预览的位置。只放宽预览读取，列目录、写入、删除仍只认 {@link allowedRoots}。 */
+const previewRoots = new Set<string>();
 
 function expandTilde(path: string): string {
 	if (path.startsWith("~/") || path === "~") return join(homedir(), path.slice(1));
@@ -96,11 +98,15 @@ function isPathWithin(root: string, targetPath: string): boolean {
 	return rel === "" || (!rel.startsWith("..") && !isAbsolute(rel));
 }
 
-function isWithinAllowedRoots(targetPath: string): boolean {
-	for (const root of allowedRoots) {
+function isWithinRoots(roots: ReadonlySet<string>, targetPath: string): boolean {
+	for (const root of roots) {
 		if (isPathWithin(root, targetPath)) return true;
 	}
 	return false;
+}
+
+function isWithinAllowedRoots(targetPath: string): boolean {
+	return isWithinRoots(allowedRoots, targetPath);
 }
 
 function isAllowedRoot(targetPath: string): boolean {
@@ -166,6 +172,17 @@ export function allowProjectRoot(cwd: string): void {
 	allowedRoots.add(resolve(cwd));
 }
 
+/** 放行一个只读预览位置（目录或单个文件）。调用方必须已取得用户同意，见 preview-consent.ts。 */
+export function allowPreviewRoot(path: string): void {
+	previewRoots.add(resolve(path));
+}
+
+export function isLocalPathReadableForPreview(targetPath: string): boolean {
+	return (
+		isWithinAllowedRoots(targetPath) || isPathWithin(homedir(), targetPath) || isWithinRoots(previewRoots, targetPath)
+	);
+}
+
 export function assertPathReadableForPreview(targetPath: string): void {
 	// 远端文件只按远程项目的授权根判定。本机这套里「家目录一律可预览」的放行在远端没有
 	// 对应物，拿本机规则去判远端路径只会把合法的远端文件一概拒掉。
@@ -173,8 +190,7 @@ export function assertPathReadableForPreview(targetPath: string): void {
 		assertRemotePathWithinProject(targetPath);
 		return;
 	}
-	if (isWithinAllowedRoots(targetPath)) return;
-	if (isPathWithin(homedir(), targetPath)) return;
+	if (isLocalPathReadableForPreview(targetPath)) return;
 	throw new Error("Path is outside any previewable directory");
 }
 

@@ -1,5 +1,5 @@
 import { Button } from "@shared/components/ui/button";
-import { Popover, PopoverContent, PopoverTrigger } from "@shared/components/ui/popover";
+import { Popover, PopoverBubbleContent, PopoverTrigger } from "@shared/components/ui/popover";
 import { SELECT_TRIGGER_CLASS } from "@vetta-org/ui";
 import { StepSlider } from "@shared/components/ui/step-slider";
 import { Switch } from "@shared/components/ui/switch";
@@ -50,7 +50,7 @@ function UiZoomControl({ model }: { model: AppearanceSettingsModel }): JSX.Eleme
 	);
 }
 
-/** 界面大小：设置项右侧只放当前百分比，点开 popover 再拖滑块 / 恢复默认。 */
+/** 界面大小：设置项右侧只放当前百分比，点开玻璃气泡（与 Tooltip 同一套外观）再拖滑块 / 恢复默认。 */
 function UiZoomPopover({ model }: { model: AppearanceSettingsModel }): JSX.Element {
 	const { factor, default: defaultFactor } = model.uiZoom;
 	return (
@@ -58,7 +58,7 @@ function UiZoomPopover({ model }: { model: AppearanceSettingsModel }): JSX.Eleme
 			<PopoverTrigger asChild>
 				<button
 					type="button"
-					// 与 Select / MotionSelect 触发器同源（SELECT_TRIGGER_CLASS），只是弹出的是滑块 popover
+					// 与 Select / MotionSelect 触发器同源（SELECT_TRIGGER_CLASS），只是弹出的是滑块气泡
 					className={cn(
 						"flex h-8 items-center justify-between gap-1.5 rounded-lg px-2.5 text-[12px] font-medium whitespace-nowrap text-foreground outline-none transition-colors",
 						SELECT_TRIGGER_CLASS,
@@ -68,7 +68,7 @@ function UiZoomPopover({ model }: { model: AppearanceSettingsModel }): JSX.Eleme
 					<span className="icon-[mdi--chevron-down] ml-auto h-4 w-4 shrink-0 text-muted-foreground" />
 				</button>
 			</PopoverTrigger>
-			<PopoverContent align="end" className="w-[340px] p-3">
+			<PopoverBubbleContent variant="glass" side="bottom" align="end" surfaceOpacity={0.95} className="w-[340px] p-3">
 				<div className="flex items-center gap-2">
 					<div className="min-w-0 flex-1">
 						<UiZoomControl model={model} />
@@ -84,7 +84,7 @@ function UiZoomPopover({ model }: { model: AppearanceSettingsModel }): JSX.Eleme
 						<span aria-hidden className="icon-[solar--restart-linear] h-3.5 w-3.5" />
 					</Button>
 				</div>
-			</PopoverContent>
+			</PopoverBubbleContent>
 		</Popover>
 	);
 }

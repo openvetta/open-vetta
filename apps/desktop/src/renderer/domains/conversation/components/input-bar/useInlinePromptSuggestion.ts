@@ -11,19 +11,19 @@ export interface InlinePromptSuggestionOptions {
 }
 
 export interface InlinePromptSuggestion {
-	/** 还没被放弃的第一条预测；输入框为空时显示在占位层。 */
+	/** 还没被放弃的第一条预测。 */
 	readonly suggestion: string | undefined;
-	/** 此刻是否正显示在输入框里。 */
+	/** 此刻是否能用 Tab 填入（输入框为空且会话空闲）。 */
 	readonly visible: boolean;
 	/** Tab 填入、Esc 放弃；认领了按键返回 true。 */
 	readonly handleKeyDown: (event: KeyboardEvent) => boolean;
 }
 
 /**
- * 输入框里的「下一句」预测：第一条预测以淡色显示在空输入框里，不写进编辑器。
+ * 「下一句」预测的按键处理：第一条预测高亮显示在输入框上方的建议列表里，按 Tab 才写进编辑器。
  *
  * - Tab：把它写进输入框，光标落在末尾，不发送。
- * - 打字、粘贴、加附件（输入框不再为空）或 Esc：视为不接受，这一轮不再出现，删回空也不回来。
+ * - 打字、粘贴、加附件（输入框不再为空）或 Esc：视为不接受，这一轮不再响应 Tab，删回空也不恢复。
  * - 预测返回时输入框已经有字：直接视为不接受。
  *
  * 不真正预填进编辑器，是为了不让未确认的预测被回车误发、被当成草稿保存、或干扰 ↑ 翻历史。

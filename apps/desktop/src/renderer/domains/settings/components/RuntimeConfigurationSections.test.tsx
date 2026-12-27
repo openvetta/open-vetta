@@ -245,17 +245,16 @@ describe("Agent 设置的图片处理配置", () => {
 
 		await userEvent.click(screen.getByRole("button", { name: "最大宽度" }));
 		const optionNames = ["512 px", "768 px", "1024 px", "1280 px", "1536 px", "2048 px", "自定义"];
-		const labels = screen.getAllByRole("button").map((button) => button.textContent?.trim());
-		const start = labels.indexOf("512 px");
-		expect(labels.slice(start, start + optionNames.length)).toEqual(optionNames);
+		const labels = screen.getAllByRole("menuitemradio").map((item) => item.textContent?.trim());
+		expect(labels).toEqual(optionNames);
 
-		await userEvent.click(screen.getByRole("button", { name: "2048 px" }));
+		await userEvent.click(screen.getByRole("menuitemradio", { name: "2048 px" }));
 		await waitFor(() => expect(set).toHaveBeenCalledWith("coding.images", { resize: { maxWidth: 2048 } }));
 		expect(screen.getByRole("button", { name: "最大宽度" }).textContent).toContain("2048 px");
 		expect(screen.queryByRole("spinbutton", { name: "自定义 最大宽度" })).toBeNull();
 
 		await userEvent.click(screen.getByRole("button", { name: "最大宽度" }));
-		await userEvent.click(screen.getByRole("button", { name: "自定义" }));
+		await userEvent.click(screen.getByRole("menuitemradio", { name: "自定义" }));
 		const custom = screen.getByRole("spinbutton", { name: "自定义 最大宽度" }) as HTMLInputElement;
 		expect(custom.value).toBe("2048");
 		await userEvent.clear(custom);
@@ -386,18 +385,17 @@ describe("Agent 设置的自动重试配置", () => {
 		const trigger = await screen.findByRole("button", { name: "重试次数" });
 		expect(trigger.textContent).toContain("3 次");
 		await userEvent.click(trigger);
-		const labels = screen.getAllByRole("button").map((button) => button.textContent?.trim());
-		const start = labels.lastIndexOf("3 次");
-		expect(labels.slice(start, start + 5)).toEqual(["3 次", "5 次", "10 次", "无限重连", "自定义"]);
+		const labels = screen.getAllByRole("menuitemradio").map((item) => item.textContent?.trim());
+		expect(labels).toEqual(["3 次", "5 次", "10 次", "无限重连", "自定义"]);
 
-		await userEvent.click(screen.getByRole("button", { name: "无限重连" }));
+		await userEvent.click(screen.getByRole("menuitemradio", { name: "无限重连" }));
 		await waitFor(() =>
 			expect(screen.getByRole("button", { name: "重试次数" }).textContent).toContain("无限重连"),
 		);
 		expect(saved).toEqual([["coding.retry", { maxRetries: -1 }]]);
 
 		await userEvent.click(screen.getByRole("button", { name: "重试次数" }));
-		await userEvent.click(screen.getByRole("button", { name: "自定义" }));
+		await userEvent.click(screen.getByRole("menuitemradio", { name: "自定义" }));
 		const custom = screen.getByRole("spinbutton", { name: "自定义 重试次数" }) as HTMLInputElement;
 		expect(custom.value).toBe("");
 		await userEvent.type(custom, "7");

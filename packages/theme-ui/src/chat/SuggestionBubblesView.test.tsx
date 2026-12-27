@@ -49,4 +49,23 @@ describe("SuggestionBubblesView", () => {
 		renderWith([]);
 		expect(container.querySelectorAll("button").length).toBe(0);
 	});
+
+	it("shows the Tab hint only on the first suggestion, and only while Tab can fill it in", () => {
+		const renderWith = (tabHintVisible: boolean) => {
+			act(() => {
+				root.render(
+					<SuggestionBubblesView
+						suggestions={["截个图看看效果", "看看 CI 状态"]}
+						tabHintVisible={tabHintVisible}
+						sendTooltip="Click to send"
+						onSend={() => {}}
+					/>,
+				);
+			});
+			return [...container.querySelectorAll("button")].map((button) => button.querySelector("kbd")?.textContent);
+		};
+
+		expect(renderWith(true)).toEqual(["Tab", undefined]);
+		expect(renderWith(false)).toEqual([undefined, undefined]);
+	});
 });

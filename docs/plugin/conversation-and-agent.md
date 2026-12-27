@@ -528,6 +528,7 @@ const { stdout, exitCode } = await ctx.command.run("git", ["status", "--porcelai
 ```
 
 - 未声明 / 用户关闭 / 无权限：拒绝（关闭时宿主会通知用户）。
+- 代理：`run` 与 `spawn` 启动的本机命令会带上 `HTTP_PROXY` / `HTTPS_PROXY` / `ALL_PROXY` / `NO_PROXY`（含小写），取自 Vetta 的环境或「应用代理」设置，两者都没有时跟随系统代理。在 `env` 里传其中任意一个（大小写均可），该变量就以你的值为准；传空字符串则不使用对应的代理。远程项目的命令不带这些变量。
 - 非零 exit：**resolve** 并带 `exitCode`，不 throw（spawn 失败才 reject）。
 - 粒度 = **可执行文件名**（`git` 的所有子命令共用一条声明）。见 ADR-0032、[manifest commands](./manifest.md#commands)。
 - 输出是二进制时（如 `git cat-file blob` 取出的 docx、图片），传 `stdoutEncoding: "base64"`，`stdout` 是原始字节的 base64，自己解码；默认按 UTF-8 解码，二进制内容会被损坏。`stderr` 始终是 UTF-8。需要 Plugin API `^2.17.0`，旧宿主忽略这个选项、照旧返回 UTF-8 文本。

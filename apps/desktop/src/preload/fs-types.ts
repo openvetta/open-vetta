@@ -26,6 +26,8 @@ export interface FsStatResult {
 }
 
 export const FS_READ_TEXT_PREVIEW_CHANNEL = "vetta:fs:read-text-preview";
+export const FS_NEEDS_PREVIEW_CONSENT_CHANNEL = "vetta:fs:needs-preview-consent";
+export const FS_REQUEST_PREVIEW_CONSENT_CHANNEL = "vetta:fs:request-preview-consent";
 
 export type FsTextPreviewResult =
 	| { status: "text"; content: string; size: number }
@@ -96,6 +98,10 @@ export interface DesktopFsApi {
 	readFile(filePath: string): Promise<{ content: string; encoding: "utf8" | "base64" }>;
 	/** Strict, content-based UTF-8 reader used only as a read-only preview fallback. */
 	readTextPreviewFile(filePath: string): Promise<FsTextPreviewResult>;
+	/** 文件在可预览范围之外、要先征得用户同意时为 true。 */
+	needsPreviewConsent(filePath: string): Promise<boolean>;
+	/** 由主进程弹系统对话框询问；返回用户是否同意。文件不存在或不是文件时抛错。 */
+	requestPreviewConsent(filePath: string): Promise<boolean>;
 	readEditableTextFile(filePath: string): Promise<FsEditableTextSnapshot>;
 	saveEditableTextFile(
 		filePath: string,

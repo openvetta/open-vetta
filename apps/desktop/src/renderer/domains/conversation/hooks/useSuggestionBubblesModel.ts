@@ -1,25 +1,32 @@
-import { activeSessionAtom, promptSuggestionsAtom } from "@shared/store/atoms";
+import {
+	activeSessionAtom,
+	isConversationBusyAtom,
+	promptSuggestionDismissedAtom,
+	promptSuggestionsAtom,
+} from "@shared/store/atoms";
 import { useAtomValue } from "jotai";
-import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
 export interface SuggestionBubblesModel {
-	suggestions: string[];
+	suggestions: readonly string[];
+	/** 第一条还能用 Tab 填入（没被打字、Esc 或 Tab 用掉）。 */
+	tabHintVisible: boolean;
 	sendTooltip: string;
 }
 
+const NO_SUGGESTIONS: readonly string[] = [];
+
 export function useSuggestionBubblesModel(): SuggestionBubblesModel {
 	const { t } = useTranslation("chat");
-	const activeSession = useAtomValue(activeSessionAtom);
+	const runtimeId = useAtomValue(activeSessionAtom)?.runtimeId;
 	const suggestionsMap = useAtomValue(promptSuggestionsAtom);
-	const suggestions = useMemo(() => {
-		const list = activeSession?.runtimeId ? suggestionsMap[activeSession.runtimeId] : undefined;
-		// 第一条显示在输入框里（Tab 填入），气泡只放其余几条，免得重复。
-		return list?.slice(1) ?? [];
-	}, [activeSession?.runtimeId, suggestionsMap]);
+	const dismissed = useAtomValue(promptSuggestionDismissedAtom);
+	const busy = useAtomValue(isConversationBusyAtom);
+	const list = runtimeId ? suggestionsMap[runtimeId] : undefined;
 
 	return {
-		suggestions,
+		suggestions: list ?? NO_SUGGESTIONS,
+		tabHintVisible: Boolean(runtimeId && list && dismissed[runtimeId] !== list && !busy),
 		sendTooltip: t("suggestionBubbles.sendTooltip"),
 	};
 }
