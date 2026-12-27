@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it } from "vitest";
-import { createPluginCommandEnvironment } from "./command-environment.js";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { createPluginCommandEnvironment, resolvePluginSystemProxyEnv } from "./command-environment.js";
 
 const MANAGED_KEYS = [
 	"npm_config_registry",
@@ -113,6 +113,23 @@ describe("plugin command environment", () => {
 		expect(env.HTTPS_PROXY).toBe("http://caller.example.test:8080");
 	});
 
+	it.each([
+		["HTTPS_PROXY", "https_proxy"],
+		["https_proxy", "HTTPS_PROXY"],
+	])("caller setting %s also drops the inherited %s, so tools cannot pick the host proxy instead", (set, other) => {
+		// curl 与 git 优先认小写，Go 优先认大写，Windows 去重后只留大写：留下另一种写法，
+		// 插件指定的代理就会被宿主的盖掉。
+		setEnv("HTTPS_PROXY", "http://inherited.example.test:8080");
+		setEnv("https_proxy", "http://inherited.example.test:8080");
+		setEnv("NO_PROXY", "localhost");
+
+		const env = createPluginCommandEnvironment({ [set]: "http://caller.example.test:8080" });
+
+		expect(env[set]).toBe("http://caller.example.test:8080");
+		expect(env).not.toHaveProperty(other);
+		expect(env.NO_PROXY).toBe("localhost");
+	});
+
 	it("keeps caller overrides above inherited values and still drops unrelated host env", () => {
 		setEnv("npm_config_registry", "https://registry.example.test/");
 		setEnv("VETTA_SECRET_TOKEN", "must-not-leak");
@@ -121,5 +138,89 @@ describe("plugin command environment", () => {
 
 		expect(env.npm_config_registry).toBe("https://caller.example.test/");
 		expect(env).not.toHaveProperty("VETTA_SECRET_TOKEN");
+	});
+});
+
+describe("plugin command system proxy", () => {
+	function clearProxyEnv(): void {
+		for (const key of PROXY_KEYS) setEnv(key, undefined);
+	}
+
+	it("hands the system proxy to commands when the host has no proxy variables", async () => {
+		clearProxyEnv();
+
+		const env = createPluginCommandEnvironment(
+			undefined,
+			await resolvePluginSystemProxyEnv(async () => "PROXY 127.0.0.1:7890"),
+		);
+
+		// curl 对 http:// 只认小写，gh 与 git 大小写都认，所以两种写法都要有。
+		for (const key of ["HTTP_PROXY", "http_proxy", "HTTPS_PROXY", "https_proxy"]) {
+			expect(env[key]).toBe("http://127.0.0.1:7890");
+		}
+		// 局域网与本机服务不该被送进代理。
+		expect(env.NO_PROXY).toContain("127.0.0.1");
+		expect(env.no_proxy).toContain("192.168.0.0/16");
+	});
+
+	it("prefers proxy variables the host already has over the system proxy", async () => {
+		clearProxyEnv();
+		setEnv("HTTPS_PROXY", "http://shell.example.test:8080");
+
+		const env = createPluginCommandEnvironment(
+			undefined,
+			await resolvePluginSystemProxyEnv(async () => "PROXY 127.0.0.1:7890"),
+		);
+
+		expect(env.HTTPS_PROXY).toBe("http://shell.example.test:8080");
+		expect(env).not.toHaveProperty("HTTP_PROXY");
+	});
+
+	it("keeps the bypass list the user exported when only the system has a proxy", async () => {
+		clearProxyEnv();
+		setEnv("NO_PROXY", "git.corp.example.test");
+
+		const env = createPluginCommandEnvironment(
+			undefined,
+			await resolvePluginSystemProxyEnv(async () => "PROXY 127.0.0.1:7890"),
+		);
+
+		expect(env.HTTPS_PROXY).toBe("http://127.0.0.1:7890");
+		expect(env.NO_PROXY).toBe("git.corp.example.test");
+		if (process.platform !== "win32") expect(env).not.toHaveProperty("no_proxy");
+	});
+
+	it.each([
+		["its own proxy", "http://caller.example.test:8080"],
+		["an empty value to go direct", ""],
+	])("stays out of the way when the caller passes %s", async (_label, value) => {
+		clearProxyEnv();
+
+		const env = createPluginCommandEnvironment(
+			{ HTTPS_PROXY: value },
+			await resolvePluginSystemProxyEnv(async () => "PROXY 127.0.0.1:7890"),
+		);
+
+		expect(env.HTTPS_PROXY).toBe(value);
+		for (const key of ["https_proxy", "HTTP_PROXY", "http_proxy"]) expect(env).not.toHaveProperty(key);
+	});
+
+	it("goes direct when the system has no proxy", async () => {
+		clearProxyEnv();
+
+		expect(await resolvePluginSystemProxyEnv(async () => "DIRECT")).toEqual({});
+	});
+
+	it("does not hold commands back when the system proxy lookup never answers", async () => {
+		clearProxyEnv();
+		vi.useFakeTimers();
+		try {
+			const pending = resolvePluginSystemProxyEnv(() => new Promise<string>(() => {}));
+			await vi.runAllTimersAsync();
+
+			expect(await pending).toEqual({});
+		} finally {
+			vi.useRealTimers();
+		}
 	});
 });
