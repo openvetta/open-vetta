@@ -28,7 +28,7 @@ export function SessionViewMenuButton(): JSX.Element {
 						icon={
 							<span
 								aria-hidden="true"
-								className={cn("icon-[famicons--filter-circle-outline] size-4 shrink-0", filtering && "text-primary")}
+								className={cn("icon-[solar--filter-linear] size-4 shrink-0", filtering && "text-primary")}
 							/>
 						}
 					/>

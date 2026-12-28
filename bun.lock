@@ -162,7 +162,6 @@
         "@aws-sdk/lib-storage": "^3.1097.0",
         "@earendil-works/pi-codemode": "1.9.0",
         "@iconify-json/catppuccin": "^1.2.17",
-        "@iconify-json/famicons": "^1.2.2",
         "@iconify-json/flat-color-icons": "^1.2.3",
         "@iconify-json/fluent-emoji-flat": "^1.2.0",
         "@iconify-json/material-icon-theme": "^1.2.78",
@@ -1600,8 +1599,6 @@
     "@hono/node-server": ["@hono/node-server@1.19.14", "https://registry.npmmirror.com/@hono/node-server/-/node-server-1.19.14.tgz", { "peerDependencies": { "hono": "^4" } }, "sha512-GwtvgtXxnWsucXvbQXkRgqksiH2Qed37H9xHZocE5sA3N8O8O8/8FA3uclQXxXVzc9XBZuEOMK7+r02FmSpHtw=="],
 
     "@iconify-json/catppuccin": ["@iconify-json/catppuccin@1.2.17", "https://registry.npmmirror.com/@iconify-json/catppuccin/-/catppuccin-1.2.17.tgz", { "dependencies": { "@iconify/types": "*" } }, "sha512-l1pFOADEUlw+j7V+yfFzBowdE4deeMuI4amqfKaN+7uTI9B0Ho24C86DitQk5zb62NkEM9poOyfuG7WS2bw6jg=="],
-
-    "@iconify-json/famicons": ["@iconify-json/famicons@1.2.2", "", { "dependencies": { "@iconify/types": "*" } }, "sha512-mFgrUk2CYKeFe9EHh6XWdtVDkX344OTb3E6X7RaOp6iwW9saJH/kknNFZRZ2UFQCcFl3RNSTN6IRpCRsRppFxw=="],
 
     "@iconify-json/flat-color-icons": ["@iconify-json/flat-color-icons@1.2.3", "https://registry.npmmirror.com/@iconify-json/flat-color-icons/-/flat-color-icons-1.2.3.tgz", { "dependencies": { "@iconify/types": "*" } }, "sha512-KcmJ7CY0TKFv5GuBjiS4/v++jEcNXna1jfY+yq014tnw/MN/jMI2oYpoMHGuIpYtUqDu7eove+WySnOYO8nS3w=="],
 
