@@ -70,7 +70,7 @@ describe("SidebarNavigation 指示条", () => {
 				setItemRef={() => () => {}}
 			/>,
 		);
-		const knowledge = screen.getByRole("button", { name: "知识库" });
+		const knowledge = screen.getByRole("menuitem", { name: "知识库" });
 		fireEvent.focus(knowledge);
 		expect(onItemIntent).toHaveBeenCalledWith(moreItem);
 		expect(onItemClick).not.toHaveBeenCalled();

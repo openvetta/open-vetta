@@ -4,6 +4,7 @@ All notable changes to `@vetta-org/theme-ui` are documented in this file.
 
 ## [Unreleased]
 
+- 侧边栏「更多」改用通用 `DropdownMenu`：入口的角色由 `button` 变为 `menuitem`，菜单在按下时打开，可用 Alt+↑ / Alt+↓ 调整顺序或跨区移动。`SidebarNavMorePanel` 须放在 `DropdownMenuContent` 里，新增必填的 `onMove` 与可选文案 `labels.reorderHint`。
 - `MotionSelect` 弹出的面板改用 `DropdownMenu` 的 `glass` 外观，支持方向键与首字母选择；选项的角色由 `button` 变为 `menuitemradio`，菜单在按下时打开。属性不变。
 
 ## [0.7.0] — 2026-12-25

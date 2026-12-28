@@ -94,12 +94,9 @@ export function SortableMenuItems({ items, reorderHint, onCheckedChange, onMove 
 						if (beforeId !== draggingId) onMove(draggingId, beforeId);
 					}}
 				>
-					{dropBefore === item.id ? <DropLine className="-top-px" /> : null}
-					{dropBefore === null && index === items.length - 1 ? <DropLine className="-bottom-px" /> : null}
-					<span
-						aria-hidden="true"
-						className="icon-[solar--hamburger-menu-linear] size-3.5 shrink-0 cursor-grab text-muted-foreground/50"
-					/>
+					{dropBefore === item.id ? <MenuDropLine className="-top-px" /> : null}
+					{dropBefore === null && index === items.length - 1 ? <MenuDropLine className="-bottom-px" /> : null}
+					<MenuDragHandle />
 					<span className="min-w-0 flex-1 truncate">{item.label}</span>
 				</DropdownMenuCheckboxItem>
 			))}
@@ -107,6 +104,20 @@ export function SortableMenuItems({ items, reorderHint, onCheckedChange, onMove 
 	);
 }
 
-function DropLine({ className }: { className: string }): JSX.Element {
+/** 可排序菜单项最左侧的拖动把手。 */
+export function MenuDragHandle({ className }: { className?: string }): JSX.Element {
+	return (
+		<span
+			aria-hidden="true"
+			className={cn(
+				"icon-[solar--hamburger-menu-linear] size-3.5 shrink-0 cursor-grab text-muted-foreground/50",
+				className,
+			)}
+		/>
+	);
+}
+
+/** 拖动时标出落点的横线，放在相对定位的菜单项里。 */
+export function MenuDropLine({ className }: { className: string }): JSX.Element {
 	return <span aria-hidden="true" className={cn("pointer-events-none absolute inset-x-1 h-px bg-primary", className)} />;
 }

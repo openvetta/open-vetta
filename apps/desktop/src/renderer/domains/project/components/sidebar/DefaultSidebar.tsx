@@ -1,3 +1,4 @@
+import { formatShortcut } from "@shared/lib/platform";
 import { DefaultSidebar as ThemeDefaultSidebar } from "@vetta-org/theme-ui/sidebar/DefaultSidebar";
 import { useTranslation } from "react-i18next";
 import type { SidebarModel, SidebarProps } from "./types";
@@ -30,6 +31,7 @@ export function DefaultSidebar({ classNames, model, onOpenSession }: DefaultSide
 				unpin: t("sidebar.nav.unpin"),
 				pinFull: t("sidebar.nav.pinFull"),
 				reset: t("sidebar.nav.reset"),
+				reorderHint: t("sidebar.view.sectionReorderHint", { keys: `${formatShortcut("alt")} ↑/↓` }),
 			}}
 			topBar={
 				<SidebarTopBar
