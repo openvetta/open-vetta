@@ -3,9 +3,9 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, expect, it, vi } from "vitest";
 import { useSessionDropZoneModel } from "./useSessionDropZoneModel";
 
-const inserted = vi.hoisted(() => vi.fn());
+const inserted = vi.hoisted((): string[] => []);
 vi.mock("../components/input-bar/editor/inputEditorHandle", () => ({
-	insertFileToken: inserted,
+	insertFileToken: (path: string) => inserted.push(path),
 	insertImageToken: vi.fn(),
 }));
 vi.mock("../components/input-bar/editor/persistImages", () => ({ persistImageFiles: vi.fn() }));
@@ -40,6 +40,5 @@ it("拖入的插件包不当成附件，其余文件照常引用，高亮正常�
 	fireEvent.drop(zone, { dataTransfer: { types: ["Files"], items: [], files } });
 
 	expect(zone.textContent).toBe("idle");
-	await waitFor(() => expect(inserted).toHaveBeenCalled());
-	expect(inserted.mock.calls).toEqual([["/Downloads/notes.txt", false]]);
+	await waitFor(() => expect(inserted).toEqual(["/Downloads/notes.txt"]));
 });

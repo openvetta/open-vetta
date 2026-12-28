@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import type { PluginPackagePreview } from "@preload/api";
+import type { PluginInstallOptions, PluginPackagePreview, PluginSetupInput } from "@preload/api";
 import { pluginPackageInstallQueueAtom, toastsAtom } from "@shared/store/atoms";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -37,11 +37,18 @@ function preview(overrides: Partial<PluginPackagePreview> = {}): PluginPackagePr
 }
 
 let opened: string[];
+/** What the host ended up with, instead of which calls were made. */
+let installed: Array<{ path: string; options?: PluginInstallOptions; setup?: PluginSetupInput }>;
 let announce: () => void;
 const plugins = {
 	previewPackage: vi.fn<(path: string) => Promise<PluginPackagePreview>>(),
-	installFromPath: vi.fn(),
-	applySetup: vi.fn(),
+	installFromPath: vi.fn(async (path: string, options?: PluginInstallOptions) => {
+		installed.push({ path, options });
+	}),
+	applySetup: async (_id: string, setup: PluginSetupInput) => {
+		const latest = installed.at(-1);
+		if (latest) latest.setup = setup;
+	},
 	takeOpenedPackages: vi.fn(async () => opened.splice(0)),
 	onPackageOpened: vi.fn((listener: () => void) => {
 		announce = listener;
@@ -51,10 +58,8 @@ const plugins = {
 
 beforeEach(() => {
 	opened = [];
-	vi.clearAllMocks();
+	installed = [];
 	plugins.previewPackage.mockImplementation(async (path) => preview({ path }));
-	plugins.installFromPath.mockResolvedValue({});
-	plugins.applySetup.mockResolvedValue({});
 	Object.defineProperty(window, "vetta", {
 		configurable: true,
 		value: { plugins, fs: { pathForFile: (file: File) => `/Downloads/${file.name}` } },
@@ -79,22 +84,23 @@ describe("PluginPackageInstallHost", () => {
 		render(<PluginPackageInstallHost />);
 
 		expect(await screen.findByText("Demo Plugin")).toBeTruthy();
-		expect(plugins.installFromPath).not.toHaveBeenCalled();
+		expect(installed).toEqual([]);
 		await user.click(screen.getByRole("switch", { name: "permission.networkFetch" }));
 		await user.click(screen.getByRole("button", { name: "plugin.package.install" }));
 
 		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-		expect(plugins.installFromPath).toHaveBeenCalledWith("/Downloads/demo.vettapkg", {
-			source: "archive",
-			expectedId: "demo",
-			expectedVersion: "1.2.0",
-			expectedSha256: "a".repeat(64),
-		});
-		expect(plugins.applySetup).toHaveBeenCalledWith("demo", {
-			enabled: true,
-			grantedPermissions: ["fs.read"],
-			grantedCommands: ["node"],
-		});
+		expect(installed).toEqual([
+			{
+				path: "/Downloads/demo.vettapkg",
+				options: {
+					source: "archive",
+					expectedId: "demo",
+					expectedVersion: "1.2.0",
+					expectedSha256: "a".repeat(64),
+				},
+				setup: { enabled: true, grantedPermissions: ["fs.read"], grantedCommands: ["node"] },
+			},
+		]);
 		expect(getDefaultStore().get(toastsAtom)).toHaveLength(1);
 	});
 
@@ -109,7 +115,7 @@ describe("PluginPackageInstallHost", () => {
 		expect(await screen.findByText("two.VETTAPKG")).toBeTruthy();
 		await user.click(await screen.findByRole("button", { name: "actions.cancel" }));
 		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-		expect(plugins.installFromPath).not.toHaveBeenCalled();
+		expect(installed).toEqual([]);
 	});
 
 	it("ignores drops without a plugin package", () => {
@@ -139,7 +145,7 @@ describe("PluginPackageInstallHost", () => {
 		await user.click(await screen.findByRole("button", { name: "plugin.package.replace" }));
 
 		await waitFor(() =>
-			expect(plugins.applySetup).toHaveBeenCalledWith("demo", {
+			expect(installed[0]?.setup).toEqual({
 				enabled: false,
 				grantedPermissions: ["network.fetch"],
 				grantedCommands: [],
@@ -173,9 +179,9 @@ describe("PluginPackageInstallHost", () => {
 
 		await user.click(await screen.findByRole("button", { name: "plugin.package.install" }));
 		expect((await screen.findByRole("alert")).textContent).toBe("disk full");
-		expect(plugins.applySetup).not.toHaveBeenCalled();
+		expect(installed).toEqual([]);
 
 		await user.click(screen.getByRole("button", { name: "plugin.package.install" }));
-		await waitFor(() => expect(plugins.applySetup).toHaveBeenCalledOnce());
+		await waitFor(() => expect(installed.map((entry) => entry.setup?.enabled)).toEqual([true]));
 	});
 });

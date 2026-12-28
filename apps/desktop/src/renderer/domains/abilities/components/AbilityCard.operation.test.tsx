@@ -156,14 +156,17 @@ describe("AbilityCard context menu", () => {
 	}
 
 	it("shares a personal plugin from the right-click menu without opening its details", () => {
-		const sharePlugin = vi.fn();
+		const shared: string[] = [];
+		const sharePlugin = async (target: PluginAbility, name: string): Promise<void> => {
+			shared.push(`${target.id} ${name}`);
+		};
 		const item = plugin("archive");
 		render(<AbilityCard item={item} model={{ ...model, sharePlugin } as unknown as AbilitiesModel} />);
 
 		fireEvent.contextMenu(screen.getByText("Demo ability"), { clientX: 40, clientY: 60 });
 		fireEvent.click(screen.getByRole("menuitem", { name: "actions.share" }));
 
-		expect(sharePlugin).toHaveBeenCalledWith(item, "Demo ability");
+		expect(shared).toEqual(["plugin:demo Demo ability"]);
 		expect(screen.queryByRole("menu")).toBeNull();
 	});
 
