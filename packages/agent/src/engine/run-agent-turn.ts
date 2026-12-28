@@ -7,6 +7,11 @@ import {
 	type Message,
 	toProtocolAssistantMessage,
 } from "@vetta/ai";
+import {
+	AgentInvalidToolInputExhaustedError,
+	isInvalidToolInputBatch,
+	MAX_INVALID_TOOL_INPUT_CONTINUATIONS,
+} from "./invalid-tool-inputs.js";
 import { validateAgentRunLimits } from "./limits.js";
 import { executeRuntimeToolCalls } from "./tool-executor.js";
 import {
@@ -33,6 +38,7 @@ interface RunState {
 	/** 自最近一次模型调用产出可用结果以来的连续恢复次数；恢复策略据此区分“重试仍失败”与“推进后再次失败”。 */
 	consecutiveRecoveryAttempts: number;
 	consecutiveTruncatedToolCalls: number;
+	consecutiveInvalidToolInputs: number;
 	lastAssistantMessage?: AgentRunResult["lastAssistantMessage"];
 }
 
@@ -67,6 +73,7 @@ async function executeRun(
 		recoveryAttempts: 0,
 		consecutiveRecoveryAttempts: 0,
 		consecutiveTruncatedToolCalls: 0,
+		consecutiveInvalidToolInputs: 0,
 	};
 	const emit = createEmitter(stream, request.observer);
 	emit({ type: "run_start" });
@@ -170,6 +177,7 @@ async function executeRun(
 			const truncatedCall = assistantMessage ? findTruncatedToolCall(assistantMessage) : undefined;
 			if (toolCalls.length === 0) {
 				state.consecutiveTruncatedToolCalls = 0;
+				state.consecutiveInvalidToolInputs = 0;
 				const completed = await checkpoint(
 					request,
 					"assistant_result",
@@ -230,6 +238,18 @@ async function executeRun(
 				truncatedCall && !userInterjected ? state.consecutiveTruncatedToolCalls + 1 : 0;
 			if (state.consecutiveTruncatedToolCalls > MAX_TRUNCATED_TOOL_CALL_CONTINUATIONS) {
 				finish("failed", state, emit, new AgentOutputLimitExhaustedError(MAX_TRUNCATED_TOOL_CALL_CONTINUATIONS));
+				return;
+			}
+			state.consecutiveInvalidToolInputs =
+				!userInterjected && isInvalidToolInputBatch(batch.results) ? state.consecutiveInvalidToolInputs + 1 : 0;
+			if (state.consecutiveInvalidToolInputs > MAX_INVALID_TOOL_INPUT_CONTINUATIONS) {
+				const toolName = batch.results.at(-1)?.toolName ?? "a tool";
+				finish(
+					"failed",
+					state,
+					emit,
+					new AgentInvalidToolInputExhaustedError(toolName, state.consecutiveInvalidToolInputs),
+				);
 				return;
 			}
 			pendingInput =
