@@ -1,5 +1,5 @@
 import { ProjectsPanelMenusView } from "@vetta-org/theme-ui/project/ProjectsPanelMenusView";
-import { ConversationTagEditorDialog } from "../../../ConversationTagEditorDialog";
+import { ConversationTagEditorSplash } from "../../../ConversationTagEditorSplash";
 import { ManageSessionsSplash } from "../../../ManageSessionsSplash";
 import { useProjectsPanelMenusModel } from "../../../../hooks/useProjectsPanelMenusModel";
 import { ProjectContextMenu } from "../../../ProjectContextMenu";
@@ -17,7 +17,7 @@ export function ProjectsPanelMenus({ model }: ProjectsPanelMenusProps): JSX.Elem
 		<ProjectsPanelMenusView
 			dialogs={
 				<>
-					<ConversationTagEditorDialog />
+					<ConversationTagEditorSplash />
 					<ManageSessionsSplash model={model} />
 				</>
 			}

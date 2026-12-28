@@ -665,9 +665,9 @@
 			"types": "./src/project/BatchQueueStatusView.tsx",
 			"import": "./src/project/BatchQueueStatusView.tsx"
 		},
-		"./project/ConversationTagEditorDialogView": {
-			"types": "./src/project/ConversationTagEditorDialogView.tsx",
-			"import": "./src/project/ConversationTagEditorDialogView.tsx"
+		"./project/ConversationTagEditorSplashView": {
+			"types": "./src/project/ConversationTagEditorSplashView.tsx",
+			"import": "./src/project/ConversationTagEditorSplashView.tsx"
 		},
 		"./project/DefaultConversationSectionView": {
 			"types": "./src/project/DefaultConversationSectionView.tsx",

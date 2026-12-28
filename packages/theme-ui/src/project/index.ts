@@ -10,11 +10,11 @@ export { BatchQueueStatusView } from "./BatchQueueStatusView";
 export type { ConversationTagDotsViewProps } from "./ConversationTagDotsView";
 export { ConversationTagDotsView } from "./ConversationTagDotsView";
 export type {
-	ConversationTagEditorDialogViewLabels,
-	ConversationTagEditorDialogViewProps,
+	ConversationTagEditorSplashViewLabels,
+	ConversationTagEditorSplashViewProps,
 	ConversationTagEditorTagView,
-} from "./ConversationTagEditorDialogView";
-export { ConversationTagEditorDialogView } from "./ConversationTagEditorDialogView";
+} from "./ConversationTagEditorSplashView";
+export { ConversationTagEditorSplashView } from "./ConversationTagEditorSplashView";
 export type {
 	DefaultConversationSectionViewLabels,
 	DefaultConversationSectionViewProps,

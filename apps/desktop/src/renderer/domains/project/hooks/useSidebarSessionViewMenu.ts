@@ -34,20 +34,14 @@ export function useSidebarSessionViewMenu(): ContextMenuNode[] {
 	const [view, setView] = useAtom(sidebarSessionViewAtom);
 	const [layout, setLayout] = useAtom(sidebarSectionLayoutAtom);
 	const tagFilter = useConversationTagFilterModel();
-	// 还没建过标签时没得选；第一个标签从会话的右键菜单里建。
-	const tagMenu: ContextMenuNode[] = tagFilter.hasTags
-		? [
-				{
-					kind: "submenu",
-					id: "session-tags",
-					label: t("sidebar.view.tags"),
-					iconClassName: "icon-[solar--tag-linear]",
-					items: tagFilter.menuItems,
-				},
-			]
-		: [];
 	return [
-		...tagMenu,
+		{
+			kind: "submenu",
+			id: "session-tags",
+			label: t("sidebar.view.tags"),
+			iconClassName: "icon-[solar--tag-linear]",
+			items: tagFilter.menuItems,
+		},
 		{
 			kind: "submenu",
 			id: "session-grouping",

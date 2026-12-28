@@ -505,9 +505,13 @@ describe("ProjectsPanel session view settings", () => {
 		const { store } = renderPanel();
 		await screen.findByRole("button", { name: "Existing conversation" });
 		fireEvent.keyDown(screen.getByRole("button", { name: "View options" }), { key: "Enter" });
-		// 还没有标签时菜单里不出现「标签」。
-		expect(screen.queryByRole("menuitem", { name: "Tag" })).toBeNull();
-		fireEvent.keyDown(screen.getByRole("menuitem", { name: "Group by" }), { key: "Escape" });
+		fireEvent.click(screen.getByRole("menuitem", { name: "Tag" }));
+		// 还没有标签时只有「管理标签」，可以从这里建第一个。
+		expect(screen.queryByRole("menuitem", { name: "All" })).toBeNull();
+		fireEvent.click(screen.getByRole("menuitem", { name: "Manage tags…" }));
+		const manager = await screen.findByRole("dialog", { name: "Manage tags" });
+		fireEvent.keyDown(document.body, { key: "Escape" });
+		await waitFor(() => expect(manager.isConnected).toBe(false));
 		act(() => store.set(conversationTagsAtom, {
 			tags: [
 				{ id: "t1", name: "Urgent", color: "#ff5f57", createdAt: 1 },
