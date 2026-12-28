@@ -253,6 +253,7 @@ function harness(
 			source: "interactive",
 		};
 	};
+	const createdProjects: Array<{ cwd: string; name: string }> = [];
 	const skillScopes: Array<string | undefined> = [];
 	const fileCalls: Array<{ method: string; cwd: string; payload: unknown }> = [];
 	const mirror = new DesktopRemoteMirror({
@@ -276,7 +277,13 @@ function harness(
 			},
 		},
 		questions: broker,
-		listProjects: async () => [{ cwd: PROJECT_CWD, name: "project" }],
+		listProjects: async () => [{ cwd: PROJECT_CWD, name: "project" }, ...createdProjects],
+		createProject: async (name) => {
+			if (name === "project") return { status: "exists" };
+			const path = `/code/${name}`;
+			createdProjects.push({ cwd: path, name });
+			return { status: "created", project: { path, name } };
+		},
 		listSkills: async (cwd) => {
 			skillScopes.push(cwd);
 			return [{ name: "pdf", description: "PDF", type: "skill", source: "builtin" }];
@@ -345,6 +352,11 @@ function harness(
 							assigned.push({ path, spaceId });
 							const current = spaceData ?? initialSpaces;
 							spaceData = { ...current, conversations: { ...current.conversations, [path]: spaceId } };
+						},
+						assignProject: async (path: string, spaceId: string) => {
+							if (options.failAssign) throw new Error("disk full");
+							const current = spaceData ?? initialSpaces;
+							spaceData = { ...current, projects: { ...current.projects, [path]: spaceId } };
 						},
 						onChanged: (listener: () => void) => {
 							spaceListeners.add(listener);
@@ -1413,6 +1425,44 @@ describe("DesktopRemoteMirror", () => {
 			mirror.stop();
 		});
 
+		it("creates a project in the chosen workspace, where a session can start at once", async () => {
+			const { mirror, request } = harness(SPACES);
+			await mirror.start();
+			const project = { cwd: "/code/demo", name: "demo", kind: "project", sessionCount: 0, spaceId: "work" };
+			expect(await request("project.create", { name: "demo", spaceId: "work" })).toEqual({
+				status: "created",
+				project,
+			});
+			expect(((await request("project.list")) as Listed).projects).toContainEqual(project);
+			const { session } = (await request("session.create", { projectCwd: "/code/demo" })) as {
+				session: { projectName: string };
+			};
+			expect(session.projectName).toBe("demo");
+			mirror.stop();
+		});
+
+		it("leaves a project in main when its workspace is unknown or filing it fails", async () => {
+			for (const [options, spaceId] of [
+				[{}, "gone"],
+				[{ failAssign: true }, "work"],
+			] as const) {
+				const { mirror, request } = harness(SPACES, options);
+				await mirror.start();
+				const created = (await request("project.create", { name: "demo", spaceId })) as { project: object };
+				expect(created).toMatchObject({ status: "created", project: { cwd: "/code/demo" } });
+				expect(created.project).not.toHaveProperty("spaceId");
+				mirror.stop();
+			}
+		});
+
+		it("says when the name is taken, and refuses a request without one", async () => {
+			const { mirror, request } = harness(SPACES);
+			await mirror.start();
+			expect(await request("project.create", { name: "project" })).toEqual({ status: "exists" });
+			await expect(request("project.create", {})).rejects.toMatchObject({ code: "invalid_frame" });
+			mirror.stop();
+		});
+
 		it("files a new conversation under the chosen workspace and reports it in the summary", async () => {
 			const { mirror, request, assigned } = harness(SPACES);
 			await mirror.start();
@@ -1535,6 +1585,31 @@ describe("DesktopRemoteMirror", () => {
 			.filter((e) => e.name === "session.tool")
 			.map((e) => (e.payload as { result?: string }).result);
 		expect(updated).toEqual(["line 1", "line 15"]);
+		mirror.stop();
+	});
+
+	it("tells the phone that a turn started on the desktop ended, then lets the session go", async () => {
+		const { mirror, request, runtime, emitted } = harness();
+		await mirror.start();
+		await request("session.list");
+		runtime.setRunning(PROJECT_PATH, "rt-work", true);
+		await flush();
+		runtime.emit("rt-work", { type: "session.lifecycle", phase: "agent_start" } as never);
+		runtime.emit("rt-work", { channel: "assistant", type: "text_delta", contentIndex: 0, delta: "好" } as never);
+		runtime.emit("rt-work", { channel: "assistant", type: "text_delta", contentIndex: 0, delta: "了" } as never);
+		// RuntimeHost says the session no longer runs before it hands out `agent_end`.
+		runtime.setRunning(PROJECT_PATH, "rt-work", false);
+		runtime.emit("rt-work", { type: "session.lifecycle", phase: "agent_end" } as never);
+		await flush();
+
+		const sent = emitted.filter((event) => event.name !== "session.list").map((event) => event.payload);
+		expect(sent).toContainEqual({ kind: "assistant_delta", text: "了" });
+		expect(sent.at(-1)).toEqual({ status: "completed" });
+
+		emitted.length = 0;
+		runtime.emit("rt-work", { channel: "assistant", type: "text_delta", contentIndex: 0, delta: "late" } as never);
+		await flush();
+		expect(emitted.filter((event) => event.name === "session.message")).toEqual([]);
 		mirror.stop();
 	});
 

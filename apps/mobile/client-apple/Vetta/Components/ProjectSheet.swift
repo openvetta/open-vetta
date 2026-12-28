@@ -5,7 +5,8 @@ import VettaKit
 /// every project, most recently active first, with a search once there are many. New Session
 /// picks where to start; Home's filter adds a first row for every session. With custom
 /// workspaces on the desktop, a switcher above the rows picks whose conversations and
-/// projects they list; without any the sheet is just the rows.
+/// projects they list; without any the sheet is just the rows. The plus makes a new project on
+/// the desktop, in the workspace shown, and picks it.
 struct ProjectSheet: View {
 	var selection: ProjectScope
 	/// Adds "All Sessions" above the conversations (Home's filter).
@@ -16,6 +17,10 @@ struct ProjectSheet: View {
 	@State private var query = ""
 	/// The workspace the rows show once the user taps a chip; until then the selection's own.
 	@State private var browsing: String?
+	@State private var naming = false
+	@State private var newName = ""
+	@State private var creating = false
+	@State private var problem: String?
 
 	private var searching: Bool { !query.trimmingCharacters(in: .whitespaces).isEmpty }
 
@@ -71,6 +76,34 @@ struct ProjectSheet: View {
 				ToolbarItem(placement: .cancellationAction) {
 					Button(L10n.Common.close, systemImage: "xmark") { dismiss() }
 				}
+				if creating {
+					ToolbarItem(placement: .primaryAction) {
+						ProgressView().accessibilityLabel(L10n.NewProject.creating)
+					}
+				} else if model.canCreateProjects {
+					ToolbarItem(placement: .primaryAction) {
+						Button(L10n.NewProject.title, systemImage: "plus") {
+							newName = ""
+							naming = true
+						}
+						.accessibilityIdentifier("projectSheet.newProject")
+					}
+				}
+			}
+			.alert(L10n.NewProject.title, isPresented: $naming) {
+				TextField(L10n.NewProject.name, text: $newName)
+				Button(L10n.Common.cancel, role: .cancel) {}
+				Button(L10n.NewProject.create) { Task { await create(in: current) } }
+					.disabled(newName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+			} message: {
+				Text(L10n.NewProject.message)
+			}
+			.alert(L10n.NewProject.failedTitle, isPresented: Binding { problem != nil } set: { if !$0 { problem = nil } }, presenting: problem) { _ in
+				Button(L10n.Common.cancel, role: .cancel) {}
+				// Back to the name, as typed.
+				Button(L10n.NewProject.rename) { naming = true }
+			} message: { problem in
+				Text(problem)
 			}
 		}
 		.presentationDetents(UIDevice.current.userInterfaceIdiom == .pad ? [.large] : [.medium, .large])
@@ -79,6 +112,20 @@ struct ProjectSheet: View {
 		// Brings in projects the phone has no session for yet.
 		.task(id: model.online) {
 			if model.online { await model.refreshProjects() }
+		}
+	}
+
+	private func create(in spaceId: String) async {
+		guard !creating else { return }
+		creating = true
+		defer { creating = false }
+		switch await model.createProject(newName, spaceId: spaceId) {
+		case let .created(project):
+			onPick(.project(project.cwd))
+			dismiss()
+		case .exists: problem = L10n.NewProject.exists(newName.trimmingCharacters(in: .whitespacesAndNewlines))
+		case .invalidName: problem = L10n.NewProject.invalidName
+		case .failed: problem = L10n.NewProject.failed
 		}
 	}
 

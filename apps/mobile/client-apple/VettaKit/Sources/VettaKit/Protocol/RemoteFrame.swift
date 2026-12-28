@@ -71,6 +71,8 @@ public struct RemoteSealed: Equatable, Sendable {
 
 public enum RemoteRequestMethod: String, Sendable, CaseIterable {
 	case projectList = "project.list"
+	/// Makes a project on the desktop (ADR-0195); only sent to a desktop that declares `projectCreate`.
+	case projectCreate = "project.create"
 	case sessionList = "session.list"
 	case sessionCreate = "session.create"
 	case sessionOpen = "session.open"

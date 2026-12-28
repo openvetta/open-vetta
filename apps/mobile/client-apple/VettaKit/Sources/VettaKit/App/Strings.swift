@@ -84,6 +84,20 @@ public enum L10n {
 		}
 	}
 
+	/// Creating a project on the desktop, from the project picker.
+	public enum NewProject {
+		public static var title: String { tr("newProject.title") }
+		public static var message: String { tr("newProject.message") }
+		public static var name: String { tr("newProject.name") }
+		public static var create: String { tr("newProject.create") }
+		public static var creating: String { tr("newProject.creating") }
+		public static var failedTitle: String { tr("newProject.failedTitle") }
+		public static var rename: String { tr("newProject.rename") }
+		public static var invalidName: String { tr("newProject.invalidName") }
+		public static var failed: String { tr("newProject.failed") }
+		public static func exists(_ name: String) -> String { tr("newProject.exists \(name)") }
+	}
+
 	/// The desktop's workspaces in the project picker.
 	public enum Space {
 		public static var main: String { tr("space.main") }

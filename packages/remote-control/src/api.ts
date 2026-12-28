@@ -588,7 +588,20 @@ export interface RemoteDeviceStatus {
 	 * those methods.
 	 */
 	readonly swarmDetail?: boolean;
+	/**
+	 * Whether the desktop answers `project.create` (ADR-0195). Older desktops leave it out and
+	 * drop the link on that method.
+	 */
+	readonly projectCreate?: boolean;
 }
+
+/**
+ * How `project.create` ended. A folder of that name is never taken over: the phone cannot see
+ * what is in it, so the person picks another name.
+ */
+export type RemoteProjectCreateResult =
+	| { readonly status: "created"; readonly project: RemoteProjectSummary }
+	| { readonly status: "exists" | "invalid_name" };
 
 /** Sealed follow-up to a manual pairing approval; carries the long-lived credential. */
 export interface RemoteDevicePaired {
@@ -607,6 +620,8 @@ export interface RemoteDiagnosticsSnapshot extends RemoteDeviceStatus {
 
 export interface RemoteRequestPayloads {
 	readonly "project.list": undefined;
+	/** Makes a folder called `name` in the desktop's workspace directory; `spaceId` as in `session.create`. */
+	readonly "project.create": { readonly name: string; readonly spaceId?: string };
 	readonly "session.list": { readonly projectCwd?: string; readonly limit?: number } | undefined;
 	readonly "session.create":
 		| {
@@ -691,6 +706,7 @@ export interface RemoteResponsePayloads {
 		/** Custom workspaces in desktop order, main excluded. Missing on an older desktop. */
 		readonly spaces?: readonly RemoteSpace[];
 	};
+	readonly "project.create": RemoteProjectCreateResult;
 	readonly "session.list": { readonly sessions: readonly RemoteSessionSummary[] };
 	readonly "session.create": { readonly session: RemoteSessionSummary };
 	readonly "session.open": { readonly session: RemoteSessionSummary; readonly state: RemoteSessionState };
@@ -946,6 +962,7 @@ export function readDeviceStatus(value: unknown): RemoteDeviceStatus | undefined
 		pluginViews: value.pluginViews === true,
 		swarm: value.swarm === true,
 		swarmDetail: value.swarmDetail === true,
+		projectCreate: value.projectCreate === true,
 	};
 }
 

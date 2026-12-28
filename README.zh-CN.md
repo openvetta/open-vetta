@@ -23,6 +23,7 @@
   <a href="README.md">English</a> ·
   <b>简体中文</b> ·
   <a href="https://www.openvetta.com/download">下载</a> ·
+  <a href="https://www.openvetta.com/compare">竞品对比</a> ·
   <a href="https://docs.openvetta.com/getting-started/">快速开始</a> ·
   <a href="https://github.com/openvetta/open-vetta/discussions">社区讨论</a> ·
   <a href="https://discord.gg/qGqkk22Vg9">Discord</a> ·
@@ -55,6 +56,8 @@ Open Vetta 把模型、项目文件、本机工具和可复用能力放进同一
 | 我想要…… | 从这里开始 |
 |---|---|
 | 使用桌面应用 | [下载 macOS、Windows 或 Linux 客户端](https://www.openvetta.com/download)，然后完成[安装与首次设置](https://docs.openvetta.com/getting-started/)。 |
+| 对比主流 AI 编程工具 | 查看 [Open Vetta 与 Cursor、Claude Code、Cline、Goose、OpenHands 选型对比](https://www.openvetta.com/compare)。 |
+| 了解核心应用场景 | [本地大模型私有化（Ollama / LM Studio / vLLM）](https://www.openvetta.com/use-cases/local-models)、[MCP 与多目录批量自动化](https://www.openvetta.com/use-cases/mcp-and-automation)、[React 设计画布](https://www.openvetta.com/use-cases/design-canvas)。 |
 | 在 iPhone 或 iPad 上使用 | [通过 TestFlight 加入公测](https://testflight.apple.com/join/PF18AF4K)（需要 iOS / iPadOS 26 或更高版本）。 |
 | 跑通一个真实任务 | 跟随[第一个任务教程](https://docs.openvetta.com/getting-started/first-task/)。 |
 | 理解产品能力 | 阅读[使用指南](https://docs.openvetta.com/product/overview/)和[安全与数据边界](https://docs.openvetta.com/reference/security-and-data/)。 |

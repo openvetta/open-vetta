@@ -484,6 +484,45 @@ import Testing
 		#expect(platform.settings.get(AppModel.projectsKeyPrefix + desktop.identityKey) == nil)
 	}
 
+	@Test func createsAProjectOnTheDesktopAndStartsASessionInIt() async throws {
+		let log = RequestLog()
+		let desktop = scriptedDesktop(recording: log)
+		let scripted = desktop.onRequest
+		desktop.onRequest = { connection, request in
+			guard request.method == .projectCreate else { scripted?(connection, request); return }
+			log.entries.append(request)
+			let name = request.payload?["name"]?.stringValue ?? ""
+			let answer: JSONValue = switch name {
+			case "demo": ["status": "created", "project": ["cwd": "/code/demo", "name": "demo", "kind": "project", "sessionCount": 0, "spaceId": "work"]]
+			case "a/b": ["status": "invalid_name"]
+			default: ["status": "exists"]
+			}
+			try? connection.respond(requestId: request.requestId, success: true, payload: answer)
+		}
+		let platform = AppPlatform.memory(createTransport: desktop.createTransport)
+		let model = await paired(desktop, platform: platform)
+		#expect(await eventually { !model.projects.isEmpty })
+
+		// An older desktop drops the link on the method, so it is never sent one.
+		#expect(!model.canCreateProjects)
+		#expect(await model.createProject("demo") == .failed)
+		#expect(!log.entries.contains { $0.method == .projectCreate })
+
+		let connection = try #require(desktop.onlineAcceptor())
+		try connection.emitEvent(.deviceStatus, payload: ["deviceName": "Mac", "lanEndpoints": [], "relayEnabled": false, "runningSessionCount": 0, "projectCreate": true])
+		#expect(await eventually { model.canCreateProjects })
+		#expect(await model.createProject("taken") == .exists)
+		#expect(await model.createProject("a/b") == .invalidName)
+		#expect(!model.projects.contains { $0.cwd == "/code/demo" })
+
+		let created = await model.createProject(" demo ", spaceId: "work")
+		#expect(created == .created(RemoteProjectSummary(cwd: "/code/demo", name: "demo", kind: "project", sessionCount: 0, spaceId: "work")))
+		#expect(log.entries.last { $0.method == .projectCreate }?.payload == ["name": "demo", "spaceId": "work"])
+		#expect(model.projects.contains { $0.cwd == "/code/demo" }, "listed before the desktop is asked again")
+		#expect(await model.sendPrompt(nil, "开工", target: .project("/code/demo")) != nil)
+		#expect(log.entries.last { $0.method == .sessionCreate }?.payload?["projectCwd"]?.stringValue == "/code/demo")
+	}
+
 	@Test func keepsTheDesktopsWorkspacesAndStartsConversationsInTheChosenOne() async throws {
 		let desktop = scriptedDesktop(spaces: [["id": "work", "name": "工作", "icon": ["kind": "solar", "value": "code"]]])
 		let platform = AppPlatform.memory(createTransport: desktop.createTransport)
@@ -878,6 +917,67 @@ import Testing
 		try asked.respond(requestId: request.requestId, success: true, payload: ["entries": [["kind": "user", "id": "u9", "text": "完整的", "at": 9]], "state": ["status": "idle"]])
 		#expect(await eventually { model.transcript("s1").items.map(\.id) == ["u9"] })
 	}
+
+	@Test func aTurnThatEndedWhileThePhoneWasAwayStopsRunningOnTheOpenChat() async throws {
+		let desktop = scriptedDesktop()
+		let model = await paired(desktop)
+		let chat = Task { await model.followSession("s1") }
+		defer { chat.cancel() }
+		#expect(await eventually { model.transcript("s1").loaded && !model.transcript("s1").stale })
+		await sleep(ms: 100)
+		let connection = try #require(desktop.onlineAcceptor())
+		try connection.emitEvent(.sessionState, payload: ["status": "running"], sessionId: "s1")
+		#expect(await eventually { model.transcript("s1").sessionState.status == .running })
+
+		// The turn ends while the phone is away: the desktop records no event for it.
+		connection.close()
+		#expect(await eventually { !model.online })
+		#expect(await eventually(timeoutMs: 8_000) { model.online })
+		#expect(await eventually { !model.transcript("s1").sessionState.status.isActive && !model.transcript("s1").stale })
+	}
+
+	/// Older desktops never send the end of a turn they started themselves; only the list tells.
+	@Test func aChatTheListHasFinishedIsReadAgainWhenItsEndNeverCame() async throws {
+		let desktop = scriptedDesktop()
+		intercept(desktop, "s1") { _, connection, request in
+			try? connection.respond(requestId: request.requestId, success: true, payload: ["entries": [["kind": "assistant", "id": "a1", "text": "完整的回复", "at": 2]], "state": ["status": "idle"]])
+			return true
+		}
+		let model = await paired(desktop)
+		let chat = Task { await model.followSession("s1") }
+		defer { chat.cancel() }
+		#expect(await eventually { model.transcript("s1").loaded && !model.transcript("s1").stale })
+		await sleep(ms: 100)
+		let connection = try #require(desktop.onlineAcceptor())
+		try connection.emitEvent(.sessionState, payload: ["status": "running"], sessionId: "s1")
+		try connection.emitEvent(.sessionMessage, payload: ["kind": "assistant_delta", "text": "完整"], sessionId: "s1")
+		#expect(await eventually { model.session("s1")?.status == .running })
+		try connection.emitEvent(.sessionList, payload: Self.finishedList)
+		#expect(await eventually { model.session("s1")?.status == .idle })
+		#expect(model.transcript("s1").sessionState.status == .running, "not taken from the list, which may be behind")
+		#expect(await eventually(timeoutMs: 5_000) { model.transcript("s1").sessionState.status == .idle })
+		#expect(model.transcript("s1").items.map(\.id) == ["a1"])
+	}
+
+	@Test func aListFromBeforeTheTurnStartedDoesNotTouchThePromptJustSent() async throws {
+		let desktop = scriptedDesktop()
+		let model = await paired(desktop)
+		let chat = Task { await model.followSession("s1") }
+		defer { chat.cancel() }
+		#expect(await eventually { model.transcript("s1").loaded && !model.transcript("s1").stale })
+		await sleep(ms: 100)
+		let connection = try #require(desktop.onlineAcceptor())
+		try connection.emitEvent(.sessionMessage, payload: ["kind": "user", "text": "刚发的", "at": 5], sessionId: "s1")
+		try connection.emitEvent(.sessionState, payload: ["status": "running"], sessionId: "s1")
+		#expect(await eventually { model.session("s1")?.status == .running })
+		try connection.emitEvent(.sessionList, payload: Self.finishedList)
+		#expect(await eventually { model.session("s1")?.status == .idle })
+		await sleep(ms: AppModel.missedEndDelayMs + 300)
+		#expect(model.transcript("s1").sessionState.status == .running)
+		#expect(model.transcript("s1").items.count == 2)
+	}
+
+	private static let finishedList: JSONValue = ["sessions": [["id": "s1", "projectCwd": "/conv", "projectName": "对话", "title": "整理周报", "updatedAt": 5_000, "status": "idle", "live": true]]]
 
 	@Test func savesASessionThatFinishesWhileTheAppIsInTheBackground() async throws {
 		let desktop = scriptedDesktop()
