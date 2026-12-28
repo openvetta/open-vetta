@@ -392,6 +392,8 @@ export function createPluginsApi(ipc: IpcRenderer, webUtils: WebUtils): Pick<Des
 				ipc.invoke(PLUGIN_EXECUTION_CHANNELS.CLI_PROVIDER_STATUS_GET, pluginId, providerId),
 			retryCliProvider: (pluginId, providerId) =>
 				ipc.invoke(PLUGIN_EXECUTION_CHANNELS.CLI_PROVIDER_RETRY, pluginId, providerId),
+			installCliProvider: (pluginId, providerId) =>
+				ipc.invoke(PLUGIN_EXECUTION_CHANNELS.CLI_PROVIDER_INSTALL, pluginId, providerId),
 			runCliProvider: (pluginId, providerId, args, options) =>
 				ipc.invoke(PLUGIN_EXECUTION_CHANNELS.CLI_PROVIDER_RUN, pluginId, providerId, args, options),
 			spawnCliProvider: (pluginId, providerId, args, options) =>

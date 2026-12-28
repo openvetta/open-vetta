@@ -915,6 +915,7 @@ export interface DesktopPluginsApi {
 	applySetup(id: string, input: PluginSetupInput): Promise<InstalledPlugin>;
 	getCliProviderStatus(pluginId: string, providerId: string): Promise<PluginCliProviderStatus>;
 	retryCliProvider(pluginId: string, providerId: string): Promise<void>;
+	installCliProvider(pluginId: string, providerId: string): Promise<void>;
 	runCliProvider(
 		pluginId: string,
 		providerId: string,

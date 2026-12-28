@@ -34,6 +34,7 @@ export const PLUGIN_EXECUTION_CHANNELS = {
 	CLI_PROVIDER_STATUS_GET: "vetta:plugins:cli-provider:status-get",
 	CLI_PROVIDER_STATUS: "vetta:plugins:cli-provider:status",
 	CLI_PROVIDER_RETRY: "vetta:plugins:cli-provider:retry",
+	CLI_PROVIDER_INSTALL: "vetta:plugins:cli-provider:install",
 	CLI_PROVIDER_RUN: "vetta:plugins:cli-provider:run",
 	CLI_PROVIDER_SPAWN: "vetta:plugins:cli-provider:spawn",
 	CLI_PROVIDER_SPAWN_STOP: "vetta:plugins:cli-provider:spawn-stop",

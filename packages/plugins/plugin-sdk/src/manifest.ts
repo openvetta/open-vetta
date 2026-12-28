@@ -364,6 +364,7 @@ function normalizeCliProviders(providers: PluginCliProviderManifest[] | undefine
 		return {
 			id: provider.id,
 			command: provider.command,
+			...(provider.optional ? { optional: true } : {}),
 			probe: provider.probe
 				? { args: provider.probe.args ? [...provider.probe.args] : undefined, timeoutMs: provider.probe.timeoutMs }
 				: undefined,

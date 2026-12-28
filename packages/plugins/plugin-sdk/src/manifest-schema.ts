@@ -40,6 +40,11 @@ export const PluginCliProviderManifestSchema = Type.Object(
 	{
 		id: PluginIdSchema,
 		command: PluginCommandNameSchema,
+		/**
+		 * Only probe for the CLI and leave installing to `ctx.cliProviders.install()`. A missing optional CLI
+		 * does not hold back the plugin's Agent contributions. Requires Plugin API `^2.23.0`.
+		 */
+		optional: Type.Optional(Type.Boolean()),
 		probe: Type.Optional(
 			Type.Object(
 				{

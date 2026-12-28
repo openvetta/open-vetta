@@ -86,6 +86,7 @@
 | 注册 App Action | `ctx.appActions.register` | `app.actions.register` + `app.actionHandler.execute` | [app-actions](./app-actions.md) |
 | 跑宿主命令 | `ctx.command.run` + 清单 `commands` | `agent.command.run` | [conversation-and-agent](./conversation-and-agent.md#命令执行-command) |
 | 长驻进程（dev server 等） | `ctx.command.spawn` + 清单 `commands` | `agent.command.spawn` | [conversation-and-agent](./conversation-and-agent.md#长驻进程-commandspawn) |
+| 声明并安装插件依赖的 CLI | 清单 `providers.cli` + `ctx.cliProviders.*` | 由清单声明 | [conversation-and-agent](./conversation-and-agent.md#插件依赖的-cli) |
 | 离屏窗口截图（真实渲染管线） | `ctx.capture.offscreen` | `capture.offscreen` | [conversation-and-agent](./conversation-and-agent.md#离屏截图-captureoffscreen) |
 | 读写文件 | `ctx.fs.*` | `fs.read` / `fs.write` | [conversation-and-agent](./conversation-and-agent.md#文件-api) |
 | 让用户选目录或文件（只授权给本插件） | `ctx.fs.pickDirectory` / `pickFile` | `fs.read` / `fs.write` | [conversation-and-agent](./conversation-and-agent.md#让用户选择目录或文件) |

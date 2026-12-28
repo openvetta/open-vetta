@@ -575,6 +575,40 @@ interface PluginCommandSpawnHandle {
 
 示例：`packages/plugins/presets/vetta-ui-design`（设计引擎 vite dev server 与 `npm install`）。
 
+## 插件依赖的 CLI
+
+插件要用第三方命令行工具时，在清单里声明怎么探测、怎么安装，由宿主执行：
+
+```json
+{
+  "pluginApiVersion": "^2.23.0",
+  "providers": {
+    "cli": [
+      {
+        "id": "lighthouse",
+        "command": "lighthouse",
+        "optional": true,
+        "probe": { "args": ["--version"] },
+        "install": { "command": "npm", "args": ["install", "-g", "lighthouse"] }
+      }
+    ]
+  }
+}
+```
+
+```ts
+const status = await ctx.cliProviders.getStatus("lighthouse"); // { phase, version?, message?, recentOutput }
+if (status.phase === "missing") await ctx.cliProviders.install("lighthouse"); // 放在用户点击「安装」之后
+const result = await ctx.cliProviders.run("lighthouse", [url, "--output=json"], { timeoutMs: 180_000 });
+```
+
+- **不写 `optional`**：启用插件时探测，没有就自动安装；装好之前，**整个插件的 Agent 能力（工具、技能、Hook）都不启用**。只给离了它就没法工作的 CLI 用。
+- **`optional: true`**（Plugin API `^2.23.0`）：只探测，没有时状态为 `"missing"`，不自动安装，也不影响其他能力。适合只有部分功能用到的工具。
+- `install()` 会改动用户的电脑，只在用户点击后调用。进度用 `onStatusChanged` 看，`recentOutput` 是安装日志的末尾；失败时 `phase` 为 `"failed"`，再次调用即重试。
+- `retry()` 重新探测，适合用户自己在终端装完之后。
+- `version` 从探测输出里取，输出不含版本号时没有这个字段。
+- 没就绪时 `run` / `spawn` 会抛错，先检查 `phase === "ready"`。命令和参数不经过 shell。
+
 ## 离屏截图 capture.offscreen
 
 `ctx.capture.offscreen` 让宿主用**主进程隐藏窗口**加载并截取一个 http(s) 页面（权限 `capture.offscreen`）。与 html-to-image 等 DOM 克隆方案不同，它走真实 Chromium 渲染管线，产出与页面在屏显示逐像素一致的位图（无克隆重排的断行/亚像素偏差），且完全不占插件所在渲染进程的主线程。旧宿主上 `ctx.capture` 为 `undefined`，使用前判空。
