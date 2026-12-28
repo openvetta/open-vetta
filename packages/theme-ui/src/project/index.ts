@@ -68,7 +68,7 @@ export { ProjectSessionsView } from "./ProjectSessionsView";
 export { ProjectsLoadingView } from "./ProjectsLoadingView";
 export type { ProjectsPanelMenusViewProps } from "./ProjectsPanelMenusView";
 export { ProjectsPanelMenusView } from "./ProjectsPanelMenusView";
-export type { ProjectsPanelViewProps } from "./ProjectsPanelView";
+export type { ProjectsPanelSection, ProjectsPanelViewProps } from "./ProjectsPanelView";
 export { ProjectsPanelView } from "./ProjectsPanelView";
 export type { QuickScrollLabels, QuickScrollOverlayProps } from "./QuickScrollOverlay";
 export { QuickScrollOverlay } from "./QuickScrollOverlay";

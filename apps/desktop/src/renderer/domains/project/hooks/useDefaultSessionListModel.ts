@@ -1,4 +1,4 @@
-import type { DefaultConversationFilter } from "@shared/store/atoms";
+import type { SidebarSessionListScope } from "@shared/store/atoms";
 import {
 	automationSessionLinksAtom,
 	busySessionPathsAtom,
@@ -96,7 +96,7 @@ export interface DefaultSessionListItemView extends AutomationGroupRowFields {
 interface UseDefaultSessionListModelArgs {
 	activeSessionPath: string;
 	cwd: string;
-	filter: DefaultConversationFilter;
+	filter: SidebarSessionListScope;
 	onNewSession?: () => void;
 	onRenameSession: (cwd: string, sessionPath: string, name: string) => void;
 	onSelectSession: (cwd: string, session: SidebarConversationInfo) => void;
@@ -150,7 +150,9 @@ export function useDefaultSessionListModel({
 	);
 	const [expandedTaskIds, setExpandedTaskIds] = useState<ReadonlySet<string>>(() => new Set<string>());
 	const sessionOrder = useSidebarSessionOrder();
-	const groupByStatus = useAtomValue(sidebarSessionViewAtom).grouping === "status";
+	const isClaw = filter === "claw";
+	// Claw 是自带标题的独立分段，里面不再套一层状态分段。
+	const groupByStatus = useAtomValue(sidebarSessionViewAtom).grouping === "status" && !isClaw;
 	const attentionPaths = useAtomValue(attentionSessionPathsAtom);
 	/** 不按状态分组时为 null。 */
 	const sectionOf = useMemo(() => {
@@ -226,8 +228,6 @@ export function useDefaultSessionListModel({
 		if (groupTaskId) setExpandedTaskIds((prev) => (prev.has(groupTaskId) ? prev : new Set(prev).add(groupTaskId)));
 		if (activeIndex >= buildOrdering(false).visible.length) setShowAll(true);
 	}, [activeConversationKey, revealDecisionKey, activeSessionPath, buildOrdering, collapsed, ordering.all]);
-
-	const isClaw = filter === "claw";
 
 	const { allViews, visibleKeys } = useMemo(() => {
 		const toView = (session: SidebarConversationInfo): DefaultSessionListItemView => {

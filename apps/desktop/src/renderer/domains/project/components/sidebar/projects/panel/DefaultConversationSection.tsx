@@ -12,23 +12,17 @@ interface DefaultConversationSectionProps {
 	activeSessionPath: string;
 	className?: string;
 	defaultConversationFilter: DefaultConversationFilter;
-	/** 标题行上额外的操作（如平铺时的「添加项目」）。 */
+	/** 标题行上额外的操作（如合并时的「添加项目」）。 */
 	headerActions?: ReactNode;
 	listClassName?: string;
 	onNewSession: (cwd: string) => void;
 	onRenameSession: (cwd: string, sessionPath: string, name: string) => void;
 	onSelectSession: (cwd: string, session: SidebarConversationInfo) => void;
 	project: Project;
-	/** 平铺展示时混入的项目会话来源；按项目分组时缺省。 */
+	/** 合并展示时混入的项目会话来源；按项目分组时缺省。 */
 	projectOrigins?: ReadonlyMap<string, SidebarConversationOrigin>;
 	scrollParent: HTMLElement | null;
 	sessions: SidebarConversationInfo[];
-	/**
-	 * `sessions` 真正所属的 cwd。claw 过滤下会话来自 im-gateway 的 cwd（ADR-0005），
-	 * 与 `project.cwd` 是两个物理目录；选中 / 重命名必须用这个值，否则按 project.cwd
-	 * 查不到会话，access 缺失后会错误地走交互式恢复而进不了只读视图。
-	 */
-	sessionsCwd: string;
 	sessionsLoading: boolean;
 }
 
@@ -37,13 +31,12 @@ export function DefaultConversationSection(
 ): JSX.Element {
 	const model = useDefaultConversationSectionModel({
 		project: props.project,
-		defaultConversationFilter: props.defaultConversationFilter,
 		onNewSession: props.onNewSession,
 	});
 	const isEmpty = !props.sessionsLoading && props.sessions.length === 0;
 	return (
 		<DefaultConversationSectionView
-			actionsAlwaysVisible={isEmpty && model.showNewSession}
+			actionsAlwaysVisible={isEmpty}
 			className={props.className}
 			filterSelect={<DefaultConversationFilterSelect />}
 			headerActions={props.headerActions}
@@ -52,7 +45,7 @@ export function DefaultConversationSection(
 				<DefaultSessionList
 					activeSessionPath={props.activeSessionPath}
 					className={cn("project-list-containment -mx-1.5 px-1.5", props.listClassName)}
-					cwd={props.sessionsCwd || props.project.cwd}
+					cwd={props.project.cwd}
 					filter={props.defaultConversationFilter}
 					onNewSession={model.actions.newSession}
 					projectOrigins={props.projectOrigins}
@@ -66,7 +59,7 @@ export function DefaultConversationSection(
 			onMoreClick={model.actions.openMoreMenu}
 			onNewSession={model.actions.newSession}
 			onOpenContextMenu={model.actions.openContextMenu}
-			showNewSession={model.showNewSession}
+			showNewSession
 		/>
 	);
 }

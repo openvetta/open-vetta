@@ -1,6 +1,7 @@
 import { cn } from "@vetta-org/ui/utils";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from "@vetta-org/ui/dropdown-menu";
 import type { JSX, ReactNode } from "react";
+import { SortableMenuItems, type SortableMenuItemsProps } from "./SortableMenuItems";
 
 /**
  * 通用右键菜单节点树。支持任意层级嵌套（submenu 里还能再放 submenu），
@@ -31,6 +32,8 @@ export type ContextMenuNode =
 			iconClassName?: string;
 			items: readonly ContextMenuNode[];
 	  }
+	/** 可勾选、可排序的一组项；操作后菜单不关闭。 */
+	| ({ kind: "sortable"; id: string } & SortableMenuItemsProps)
 	| { kind: "separator"; id: string };
 
 export interface ContextMenuViewProps {
@@ -77,6 +80,17 @@ function NodeIcon({
 function renderNodes(nodes: readonly ContextMenuNode[]): JSX.Element[] {
 	return nodes.map((node) => {
 		if (node.kind === "separator") return <DropdownMenuSeparator key={node.id} />;
+		if (node.kind === "sortable") {
+			return (
+				<SortableMenuItems
+					key={node.id}
+					items={node.items}
+					reorderHint={node.reorderHint}
+					onCheckedChange={node.onCheckedChange}
+					onMove={node.onMove}
+				/>
+			);
+		}
 		if (node.kind === "submenu") {
 			return (
 				<DropdownMenuSub key={node.id}>

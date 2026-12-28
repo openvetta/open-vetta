@@ -28,6 +28,15 @@ export function SidebarFilterSelectView({
 	const [open, setOpen] = useState(false);
 	const current = options.find((option) => option.value === value) ?? options[0];
 
+	// 只有一项时没得选，标题就是文字，不给箭头也不弹层。
+	if (options.length <= 1) {
+		return (
+			<div role="heading" aria-level={3} className={cn(SIDEBAR_SECTION_TRIGGER_CLASS, "cursor-default")}>
+				<span className="truncate">{current?.label ?? ""}</span>
+			</div>
+		);
+	}
+
 	return (
 		<Popover open={open} onOpenChange={setOpen}>
 			<PopoverTrigger asChild>

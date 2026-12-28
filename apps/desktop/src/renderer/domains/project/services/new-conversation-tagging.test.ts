@@ -26,8 +26,8 @@ describe("新会话继承当前标签筛选", () => {
 		expect(assign).toHaveBeenCalledWith({ sessionPath: SESSION_PATH, tagId: "t1", assigned: true });
 	});
 
-	it.each(["conversation", "claw"] as const)("筛选停在「%s」档时不做任何标注", async (filter) => {
-		getDefaultStore().set(defaultConversationFilterAtom, filter);
+	it("筛选停在「对话」档时不做任何标注", async () => {
+		getDefaultStore().set(defaultConversationFilterAtom, "conversation");
 
 		await applyActiveTagFilterToNewConversation(SESSION_PATH);
 

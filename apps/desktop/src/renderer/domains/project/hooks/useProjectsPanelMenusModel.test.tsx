@@ -58,7 +58,8 @@ const conversationSession = {
 function model(deleteSession: ReturnType<typeof vi.fn>): ProjectsPanelModel {
 	return {
 		defaultConversationFilter: "conversation",
-		imCwd: "C:/im",
+		clawProject: undefined,
+		clawSessions: [],
 		projectSessions: () => [],
 		defaultSessions: [],
 		actions: { deleteSession },

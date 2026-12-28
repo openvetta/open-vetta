@@ -2,7 +2,6 @@
 import { createStore } from "jotai";
 import { describe, expect, it } from "vitest";
 import {
-	conversationFilterSource,
 	conversationFilterTagId,
 	defaultConversationFilterAtom,
 	isTagConversationFilter,
@@ -17,10 +16,8 @@ describe("tag conversation filter", () => {
 		expect(conversationFilterTagId(filter)).toBe("t1");
 	});
 
-	it("treats the tag tier as a subset of the conversation source", () => {
-		expect(conversationFilterSource(tagConversationFilter("t1"))).toBe("conversation");
-		expect(conversationFilterSource("claw")).toBe("claw");
-		expect(conversationFilterSource("conversation")).toBe("conversation");
+	it("has no tag outside the tag tier", () => {
+		expect(conversationFilterTagId("conversation")).toBeNull();
 		expect(conversationFilterTagId("claw")).toBeNull();
 	});
 

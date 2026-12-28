@@ -150,6 +150,12 @@
 		},
 		"view": {
 			"menu": "View options",
+			"sections": "Show",
+			"sectionProjects": "Projects",
+			"sectionConversations": "Chats",
+			"sectionClaw": "Claw chats",
+			"sectionArchived": "Archived",
+			"sectionReorderHint": "Drag, or press {{keys}}, to reorder",
 			"grouping": "Group by",
 			"groupByProject": "Project",
 			"groupByStatus": "Status",

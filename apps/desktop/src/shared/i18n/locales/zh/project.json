@@ -150,6 +150,12 @@
 		},
 		"view": {
 			"menu": "视图设置",
+			"sections": "展示",
+			"sectionProjects": "项目列表",
+			"sectionConversations": "对话列表",
+			"sectionClaw": "Claw 对话",
+			"sectionArchived": "已归档",
+			"sectionReorderHint": "拖动，或按 {{keys}} 调整顺序",
 			"grouping": "分组方式",
 			"groupByProject": "按项目",
 			"groupByStatus": "按状态",

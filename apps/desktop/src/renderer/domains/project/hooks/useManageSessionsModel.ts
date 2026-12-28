@@ -81,10 +81,10 @@ export function useManageSessionsModel(panel: ProjectsPanelModel): ManageSession
 	}, [open]);
 
 	const isDefault = shown?.isDefault === true;
-	const isClaw = isDefault && panel.defaultConversationFilter === "claw";
+	const isClaw = isDefault && shown.cwd === panel.clawProject?.cwd;
 	const allowMutations = !isClaw;
 	const canTag = isDefault && !isClaw;
-	const sessionsCwd = shown ? (isDefault ? panel.defaultSessionsCwd || shown.cwd : shown.cwd) : "";
+	const sessionsCwd = shown?.cwd ?? "";
 	// 项目没展开过时 sessionsMap 里还没有它的会话，打开面板就主动加载。
 	const loadSessionsRef = useRef(panel.actions.loadSessions);
 	loadSessionsRef.current = panel.actions.loadSessions;
@@ -92,11 +92,17 @@ export function useManageSessionsModel(panel: ProjectsPanelModel): ManageSession
 		if (open && sessionsCwd) loadSessionsRef.current(sessionsCwd);
 	}, [open, sessionsCwd]);
 	const sessionsLoading = shown
-		? isDefault
+		? isDefault && !isClaw
 			? panel.defaultSessionsLoading
 			: panel.projectSessionsLoading(shown.cwd)
 		: false;
-	const rawSessions = shown ? (isDefault ? panel.defaultSessions : panel.projectSessions(shown.cwd)) : [];
+	const rawSessions = !shown
+		? []
+		: isClaw
+			? panel.clawSessions
+			: isDefault
+				? panel.defaultSessions
+				: panel.projectSessions(shown.cwd);
 
 	const views = useMemo<SessionView[]>(() => {
 		const ordered = buildSidebarSessionOrdering(rawSessions, pinnedPaths, Number.MAX_SAFE_INTEGER, true).all;
@@ -221,7 +227,7 @@ export function useManageSessionsModel(panel: ProjectsPanelModel): ManageSession
 		const sessions = views.map((view) => view.session);
 		close();
 		if (isDefault) {
-			if (isClaw) panel.actions.clearClaw(shown.cwd);
+			if (isClaw) panel.actions.clearClaw();
 			else panel.actions.clearConversation(shown.cwd);
 			return;
 		}

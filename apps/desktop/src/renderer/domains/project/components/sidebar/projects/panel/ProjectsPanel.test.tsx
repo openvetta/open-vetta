@@ -6,6 +6,9 @@ import {
 	archivedSessionPathsAtom,
 	batchProjectsAtom,
 	defaultConversationCwdAtom,
+	conversationTagsAtom,
+	defaultConversationFilterAtom,
+	defaultImConversationCwdAtom,
 	pinnedSessionPathsAtom,
 	setSessionArchivedAtom,
 	sidebarArchivedOpenAtom,
@@ -15,6 +18,7 @@ import {
 	sessionsMapAtom,
 	type SessionInfo,
 } from "@shared/store/atoms";
+import { DEFAULT_SIDEBAR_SECTION_LAYOUT, sidebarSectionLayoutAtom } from "@shared/store/sidebar-sections";
 import { attentionSessionPathsAtom } from "@shared/store/attention-sessions-atoms";
 import { pendingInteractionPathsAtom } from "@shared/store/pending-interactions-atoms";
 import { runningSessionPathsAtom } from "@shared/store/running-sessions-atoms";
@@ -118,6 +122,7 @@ beforeEach(() => {
 	localStorage.removeItem(STORAGE_KEY);
 	localStorage.removeItem(VIEW_STORAGE_KEY);
 	localStorage.removeItem(IDLE_OPEN_STORAGE_KEY);
+	localStorage.removeItem("vetta-sidebar-section-layout");
 	localStorage.removeItem("vetta.desktop-spaces.v1");
 	availableSidebarWidth = undefined;
 	vi.stubGlobal("ResizeObserver", class {
@@ -147,6 +152,7 @@ afterEach(() => {
 	localStorage.removeItem(STORAGE_KEY);
 	localStorage.removeItem(VIEW_STORAGE_KEY);
 	localStorage.removeItem(IDLE_OPEN_STORAGE_KEY);
+	localStorage.removeItem("vetta-sidebar-section-layout");
 	localStorage.removeItem("vetta.desktop-spaces.v1");
 	vi.unstubAllGlobals();
 });
@@ -193,21 +199,28 @@ describe("ProjectsPanel project disclosure", () => {
 		expect(screen.getByRole("button", { name: "Projects" }).getAttribute("aria-expanded")).toBe("true");
 	});
 
-	it("keeps the conversation filter usable when the projects are collapsed", async () => {
+	it("keeps the tag filter usable when the projects are collapsed, and shows a plain title without tags", async () => {
 		localStorage.setItem(STORAGE_KEY, "false");
-		renderPanel();
+		const { store } = renderPanel();
 		await screen.findByRole("button", { name: "Existing conversation" });
+		// 没有标签时只有「对话」一项，标题不可点。
+		expect(screen.getByRole("heading", { name: "Chat" })).toBeDefined();
+		expect(screen.queryByRole("button", { name: "Chat" })).toBeNull();
+
+		act(() => store.set(conversationTagsAtom, {
+			tags: [{ id: "t1", name: "Urgent", color: "#ff5f57", createdAt: 1 }],
+			assignments: {},
+		}));
 		const filter = screen.getByRole("button", { name: "Chat", expanded: false });
-		expect(filter.querySelector('[aria-hidden="true"]')?.classList).toContain("icon-[solar--alt-arrow-right-linear]");
 		fireEvent.click(filter);
-		expect(screen.getByRole("dialog")).toBeDefined();
-		expect(filter.getAttribute("aria-expanded")).toBe("true");
-		expect(filter.querySelector('[aria-hidden="true"]')?.classList).toContain("icon-[solar--alt-arrow-down-linear]");
-		expect(screen.getByRole("button", { name: "Projects", expanded: false })).toBeDefined();
-		fireEvent.click(screen.getByRole("button", { name: "Claw" }));
+		const options = within(screen.getByRole("dialog"));
+		expect(options.queryByRole("button", { name: "Claw" })).toBeNull();
+		fireEvent.click(options.getByRole("button", { name: "Urgent" }));
 		expect(screen.queryByRole("dialog")).toBeNull();
-		expect(screen.getByRole("button", { name: "Claw", expanded: false })).toBe(filter);
+		expect(screen.getByRole("button", { name: "Urgent", expanded: false })).toBeDefined();
+		expect(screen.queryByRole("button", { name: "Existing conversation" })).toBeNull();
 		expect(screen.getByRole("button", { name: "Projects" }).getAttribute("aria-expanded")).toBe("false");
+		act(() => store.set(defaultConversationFilterAtom, "conversation"));
 	});
 
 	it("shows both project types by default, keeps conversations accessible, and restores both saved states", async () => {
@@ -448,6 +461,7 @@ describe("ProjectsPanel session view settings", () => {
 		});
 
 		expect(screen.getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent)).toEqual([
+			"Chat",
 			"In progress1",
 			"Unread1",
 		]);
@@ -545,6 +559,88 @@ describe("ProjectsPanel session view settings", () => {
 	});
 });
 
+
+describe("ProjectsPanel section visibility and order", () => {
+	const IM_CWD = "/test/im";
+	const clawSession: SessionInfo = {
+		id: "claw",
+		path: `${IM_CWD}/claw.jsonl`,
+		cwd: IM_CWD,
+		firstMessage: "From WeChat",
+		modifiedAt: 1,
+		access: { readHistory: true, resume: false, rename: true, delete: true },
+	};
+
+	function openSectionsMenu(): void {
+		fireEvent.keyDown(screen.getByRole("button", { name: "View options" }), { key: "Enter" });
+		fireEvent.click(screen.getByRole("menuitem", { name: "Show" }));
+	}
+	const option = (name: string) => screen.getByRole("menuitemcheckbox", { name });
+	/** 按 DOM 顺序列出各分段标题。 */
+	const sectionTitles = (container: HTMLElement) =>
+		[...container.querySelectorAll('[data-sidebar-selection-scroll] [role="heading"], [data-sidebar-selection-scroll] button[aria-controls]')]
+			.map((node) => node.textContent);
+
+	it("keeps Claw hidden until the user turns it on, then opens its chats read-only from their own folder", async () => {
+		listSessions.mockImplementation(async (cwd: string) => (cwd === IM_CWD ? [clawSession] : listProjectSession(cwd)));
+		const { store, container } = renderPanel();
+		act(() => store.set(defaultImConversationCwdAtom, IM_CWD));
+		await screen.findByRole("button", { name: "Existing conversation" });
+		expect(sectionTitles(container)).toEqual(["Projects", "Chat"]);
+
+		openSectionsMenu();
+		expect(option("Claw chats").getAttribute("aria-checked")).toBe("false");
+		fireEvent.click(option("Claw chats"));
+		// 勾选后菜单不关，可以接着调整。
+		expect(option("Claw chats").getAttribute("aria-checked")).toBe("true");
+		expect(sectionTitles(container)).toEqual(["Projects", "Chat", "Claw"]);
+
+		fireEvent.click(await screen.findByText("From WeChat"));
+		await waitFor(() => expect(routedPath.value).toBe("/viewer/$path"));
+	});
+
+	it("hides a section and reorders with Alt+Arrow, keeping focus on the moved item", async () => {
+		const { container } = renderPanel();
+		await screen.findByRole("button", { name: "Existing conversation" });
+		openSectionsMenu();
+
+		option("Projects").focus();
+		fireEvent.keyDown(option("Projects"), { key: "ArrowDown", altKey: true });
+		expect(sectionTitles(container)).toEqual(["Chat", "Projects"]);
+		expect(document.activeElement).toBe(option("Projects"));
+
+		fireEvent.click(option("Chats"));
+		expect(sectionTitles(container)).toEqual(["Projects"]);
+		expect(screen.queryByText("Existing conversation")).toBeNull();
+	});
+
+	it("reorders by dragging an item onto another one", async () => {
+		const { container } = renderPanel();
+		await screen.findByRole("button", { name: "Existing conversation" });
+		openSectionsMenu();
+
+		const dataTransfer = { setData: vi.fn(), getData: () => "", effectAllowed: "", dropEffect: "" };
+		fireEvent.dragStart(option("Chats"), { dataTransfer });
+		fireEvent.dragOver(option("Projects"), { dataTransfer, clientY: 0 });
+		fireEvent.drop(option("Projects"), { dataTransfer, clientY: 0 });
+		expect(sectionTitles(container)).toEqual(["Chat", "Projects"]);
+	});
+
+	it("lets the switches decide what the status-grouped list contains", async () => {
+		const { store } = renderPanel();
+		await screen.findByRole("button", { name: "Existing conversation" });
+		act(() => store.set(sidebarSessionViewAtom, { grouping: "status" }));
+		expect(await screen.findAllByRole("button", { name: /Loaded project session/ })).toHaveLength(2);
+
+		act(() => store.set(sidebarSectionLayoutAtom, { ...DEFAULT_SIDEBAR_SECTION_LAYOUT, hidden: ["claw", "conversations"] }));
+		expect(screen.queryByRole("button", { name: "Existing conversation" })).toBeNull();
+		expect(screen.getAllByRole("button", { name: /Loaded project session/ })).toHaveLength(2);
+
+		act(() => store.set(sidebarSectionLayoutAtom, { ...DEFAULT_SIDEBAR_SECTION_LAYOUT, hidden: ["claw", "projects"] }));
+		expect(screen.getByRole("button", { name: "Existing conversation" })).toBeDefined();
+		expect(screen.queryByRole("button", { name: /Loaded project session/ })).toBeNull();
+	});
+});
 
 describe("ProjectsPanel archived sessions", () => {
 	it("hides Archived section when empty, moves archived sessions there, unpins on archive, opens history on click, and restores without re-pinning", async () => {
