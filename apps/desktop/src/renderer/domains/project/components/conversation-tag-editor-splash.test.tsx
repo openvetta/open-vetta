@@ -40,6 +40,24 @@ function renderSplash(overrides: Partial<Parameters<typeof ConversationTagEditor
 	return props;
 }
 
+function Host(): JSX.Element {
+	const [open, setOpen] = useState(true);
+	return (
+		<ConversationTagEditorSplashView
+			open={open}
+			mode="manage"
+			tags={[{ id: "t1", name: "重要", color: "#ff5f57", removeHint: "" }]}
+			presetColors={CONVERSATION_TAG_PRESET_COLORS}
+			labels={LABELS}
+			onCreate={() => {}}
+			onRename={() => {}}
+			onRecolor={() => {}}
+			onRemove={() => {}}
+			onClose={() => setOpen(false)}
+		/>
+	);
+}
+
 describe("ConversationTagEditorSplashView", () => {
 	it("creates a tag with the picked preset colour and then closes", () => {
 		const props = renderSplash();
@@ -96,10 +114,9 @@ describe("ConversationTagEditorSplashView", () => {
 		expect(props.onClose).not.toHaveBeenCalled();
 	});
 
-	it("closes on an Esc pressed the moment the panel appears", async () => {
-		// 不走 act：act 会顺带执行完所有副作用，看不出「面板已出现、监听还没挂上」的空隙。
+	it("closes on an Esc pressed the moment the panel appears, leaving no invisible overlay behind", async () => {
+		// 不走 act：act 会顺带执行完所有副作用，看不出「面板已出现、监听和进场动画还没开始」的空隙。
 		vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", false);
-		let closed = false;
 		const container = document.body.appendChild(document.createElement("div"));
 		const root = createRoot(container);
 		const pressed = new Promise<void>((resolve) => {
@@ -111,47 +128,15 @@ describe("ConversationTagEditorSplashView", () => {
 			});
 			observer.observe(document.body, { childList: true, subtree: true });
 		});
-		root.render(
-			<ConversationTagEditorSplashView
-				open
-				mode="manage"
-				tags={[]}
-				presetColors={CONVERSATION_TAG_PRESET_COLORS}
-				labels={LABELS}
-				onCreate={() => {}}
-				onRename={() => {}}
-				onRecolor={() => {}}
-				onRemove={() => {}}
-				onClose={() => {
-					closed = true;
-				}}
-			/>,
-		);
+		root.render(<Host />);
 		await pressed;
-		expect(closed).toBe(true);
+		await waitFor(() => expect(document.querySelector('[data-slot="splash-overlay"]')).toBeNull(), { timeout: 3000 });
 		root.unmount();
 		container.remove();
 		vi.unstubAllGlobals();
 	});
 
 	it("steps back one level at a time on Esc: rename, then new tag, then the panel", async () => {
-		function Host(): JSX.Element {
-			const [open, setOpen] = useState(true);
-			return (
-				<ConversationTagEditorSplashView
-					open={open}
-					mode="manage"
-					tags={[{ id: "t1", name: "重要", color: "#ff5f57", removeHint: "" }]}
-					presetColors={CONVERSATION_TAG_PRESET_COLORS}
-					labels={LABELS}
-					onCreate={() => {}}
-					onRename={() => {}}
-					onRecolor={() => {}}
-					onRemove={() => {}}
-					onClose={() => setOpen(false)}
-				/>
-			);
-		}
 		render(<Host />);
 		const nameInput = () => screen.getByRole<HTMLInputElement>("textbox", { name: "Tag name 重要" });
 		nameInput().focus();
