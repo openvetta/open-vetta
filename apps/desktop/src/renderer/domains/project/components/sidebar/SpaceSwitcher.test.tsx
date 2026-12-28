@@ -219,6 +219,18 @@ describe("SpaceSwitcher 工作空间状态", () => {
 		expect(row.innerHTML).toContain("bg-amber-500");
 	});
 
+	it("未选中的图标压低透明度，但状态角标不跟着变淡", async () => {
+		const path = sessionOf("/test/space-0");
+		const { store, group } = renderSwitcher(1, 180, { waiting: { [path]: 1 } });
+		placeSession(store, "/test/space-0", "space-0");
+
+		const cell = await within(group).findByRole("button", { name: "Space 1 · 1 waiting for you" });
+		const dimmed = [...cell.querySelectorAll(".opacity-60")];
+		expect(dimmed).toHaveLength(1);
+		expect(dimmed[0]?.className).toContain("icon-[");
+		expect(cell.querySelector(".bg-amber-500")?.closest(".opacity-60")).toBeNull();
+	});
+
 	it("没有任何运行或等待的空间不显示状态角标", async () => {
 		const { group } = renderSwitcher(1, 180);
 		const cell = within(group).getByRole("button", { name: "Space 1" });
