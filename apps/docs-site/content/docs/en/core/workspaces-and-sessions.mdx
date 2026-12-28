@@ -45,8 +45,8 @@ Remote projects have no sandbox. A sandbox can constrain only processes on this 
 Workspaces group your sidebar. Keep projects and sessions apart by what you are working on; the sidebar shows only the current workspace, so other work stays out of the way.
 
 <Beats>
-  <li>Click a workspace icon at the bottom of the sidebar, or press `Control` + `1`–`9` to jump to a workspace in sidebar order (only the first nine have shortcuts). The shortcuts are listed under **Settings → Shortcuts**.</li>
-  <li>Click **New workspace** at the bottom of the sidebar to create one with a name and the sibling-project switch described below. Edit or remove existing workspaces under **Settings → Workspaces**; the sidebar's workspace menu also opens **Workspace settings**.</li>
+  <li>The bottom of the sidebar shows the current workspace; click it to switch, or press `Control` + `1`–`9` to jump to a workspace in sidebar order (only the first nine have shortcuts). The shortcuts are listed under **Settings → Shortcuts**.</li>
+  <li>Choose **New workspace** in the same menu to create one with a name and the sibling-project switch described below. Edit or remove existing workspaces under **Settings → Workspaces**; the same menu also opens **Workspace settings**.</li>
   <li>Right-click a project or session and choose **Move to workspace**. Anything unassigned stays in the **Main workspace**.</li>
   <li>Each workspace remembers the project or session you last opened and takes you back to it.</li>
   <li>Creating workspaces and moving items between them only changes grouping. Project files stay where they are, and global search still finds everything. Grouping is stored in `~/.vetta/spaces.v1.json`.</li>
@@ -128,9 +128,11 @@ Do not put one-off tasks, keys, or temporary personal information in project ins
 ## Manage history and artifacts
 
 <Beats>
-  <li>The sidebar's **View options** switch between grouping by **Project** and a **Flat list**, sorted by **Last reply** or **Created**.</li>
+  <li>The filter button at the bottom right of the sidebar (**View options**) groups sessions by **Project** or **Status**. Status sorts every session into **Needs you** (waiting for your answer or approval), **In progress**, **Unread**, and **Idle**. Sort sessions by **Last reply** or **Created**.</li>
+  <li>**Filter by** in the same menu picks which projects in the current workspace to list, and whether to list **Chats** that belong to no project; **Show all** resets it. The filter button changes color while something is filtered out.</li>
+  <li>**Show** controls which sections appear; drag to reorder them. Grouped by project, these are **Projects**, **Chats**, **Claw chats** (hidden by default), and **Archived**. Grouped by status, only **Claw chats** and **Archived** remain, below the status list and hidden by default.</li>
   <li>Right-click a session to rename it, **Pin conversation**, add tags, move it to a workspace, open its artifact folder, **Create automation from this session**, or delete it. Pinned sessions also appear in the project detail's recent and pinned list.</li>
-  <li>The filter in the Chat area switches between **Chat**, **Claw**, and the tags you created.</li>
+  <li>Sessions in projects and chats can both be tagged. **Tag** in the same menu creates and manages tags; pick one to list only its sessions, and click the tag at the top of the list to clear it.</li>
   <li>Right-click a project and choose **Manage sessions** to search, rename, move to a tag, or delete sessions, or to **Clear all**.</li>
   <li>The project detail page shows the session count and offers a new session, export, the activity panel, and running background tasks and ports.</li>
   <li>Exporting a project includes the project files, `.vetta/sessions` history, and batch task state; file locks are excluded.</li>
