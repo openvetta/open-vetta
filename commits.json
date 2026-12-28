@@ -3,6 +3,186 @@
   "byNo": {
     "1": [
       {
+        "hash": "d6d3e842a12c71c27877ad8546e48534f9bcd1d4",
+        "date": "2026-12-28",
+        "subject": "chore(release): 合并 dev 发布 v0.6.72"
+      },
+      {
+        "hash": "fcd8001829a8878aa994e98b8b49c8b78dd6436c",
+        "date": "2026-12-28",
+        "subject": "docs(release): 定稿 v0.6.72 的双语发布说明"
+      },
+      {
+        "hash": "54f64faca4aaf34420d3bd13d1be604a24b9971e",
+        "date": "2026-12-28",
+        "subject": "fix(plugin-git): 启动时不再为已删除的 worktree 报「git 启动失败」"
+      },
+      {
+        "hash": "f5a1219d21b80b219d927c41c2634d688ad5e3c8",
+        "date": "2026-12-28",
+        "subject": "Merge branch 'fix/ios-open-session-blank' into dev"
+      },
+      {
+        "hash": "224f0692d64c5cb3e01059ad3ff273d4737959c1",
+        "date": "2026-12-28",
+        "subject": "Merge branch 'feat/message-annotations' into dev"
+      },
+      {
+        "hash": "53f56d965efd75fb87a75d34b8df146c3950d9f6",
+        "date": "2026-12-28",
+        "subject": "feat(chat): 选中回复里的文字可以写批注，攒几条随下一条消息一起发"
+      },
+      {
+        "hash": "491d944977ecde021ce55b39f214dabbbf29308c",
+        "date": "2026-12-28",
+        "subject": "feat(ui): 把下拉菜单的 glass / flat 面提成可自行定位的 FloatingPanel"
+      },
+      {
+        "hash": "e4060b503a0b5a0caa4201dc842557d392428278",
+        "date": "2026-12-28",
+        "subject": "docs(agents): 日常开发默认直接提交 dev，不再每个任务开 PR"
+      },
+      {
+        "hash": "3e02e695d501fc543193086e7db1406ae180a368",
+        "date": "2026-12-28",
+        "subject": "test(desktop): worktree 用例不再受本机换行设置和 Windows 短路径影响"
+      },
+      {
+        "hash": "029b2314442683c7e2258593e6b59f6f292389aa",
+        "date": "2026-12-28",
+        "subject": "fix(desktop): 换行符不同时，worktree 的改动不再被误判成冲突"
+      },
+      {
+        "hash": "683d6ef870cdd215a524db08f2ac356bc05197fe",
+        "date": "2026-12-28",
+        "subject": "fix(desktop): Windows 短路径或大小写不同的路径也能认出 worktree"
+      },
+      {
+        "hash": "4a5d6abbae014ff0bdf08dc233f7e875cd15864f",
+        "date": "2026-12-28",
+        "subject": "fix(chat): 「添加到输入框」不再冲掉已写了一半的草稿"
+      },
+      {
+        "hash": "e61bb28c66e10453ee9e159593352bdba76c8b3b",
+        "date": "2026-12-28",
+        "subject": "fix(chat): 选中数学公式时得到 LaTeX 原文，不再是打散的字符"
+      },
+      {
+        "hash": "c6f578c1866182eb8445523f89169fe4604c3045",
+        "date": "2026-12-28",
+        "subject": "feat(desktop): dev:home 支持 --pure，不启动插件热更新"
+      },
+      {
+        "hash": "b415c99ec3e1886e15e51cae57550c0665ba2754",
+        "date": "2026-12-28",
+        "subject": "feat(desktop): dev:home 支持 --pure，不启动插件热更新"
+      },
+      {
+        "hash": "ab48e98a4b4fc19e01bf2333aa2d360c611792d4",
+        "date": "2026-12-28",
+        "subject": "fix(ios): App 没在运行时点通知或灵动岛，也能进到对应会话"
+      },
+      {
+        "hash": "323b2be7d81b17de7946759015ee93d92f8fc173",
+        "date": "2026-12-28",
+        "subject": "fix(ios): 离开较久再回到 App 时马上重连，不再先等旧连接超时"
+      },
+      {
+        "hash": "1d2fd96f7f18051e2872c8734a91c1f89a9e3708",
+        "date": "2026-12-28",
+        "subject": "fix(ios): 点通知进会话时先显示手机上存的内容，不再空屏"
+      },
+      {
+        "hash": "8a2f1dc514651f482ffee418f15f0d589b106e5e",
+        "date": "2026-12-28",
+        "subject": "fix(ios): 网络不稳时打开长对话不再一直停在加载中"
+      },
+      {
+        "hash": "4d6e94aab81ef471f788c4013c23af8b32bb675e",
+        "date": "2026-12-28",
+        "subject": "Merge remote-tracking branch 'origin/dev' into dev"
+      },
+      {
+        "hash": "3e49e62db66173f2f289001f167038e72b56dc3c",
+        "date": "2026-12-28",
+        "subject": "Merge pull request #232 from openvetta/perf/desktop-memory-optimizations"
+      },
+      {
+        "hash": "cde043ca9a2df526b8ca59dd895167fee116d3e5",
+        "date": "2026-12-28",
+        "subject": "chore(plugin-content-creation): 版本升到 0.1.4"
+      },
+      {
+        "hash": "c9baf003b574054b8a2de551ae6e008cb2d4a84a",
+        "date": "2026-12-28",
+        "subject": "chore(plugin-git): 版本升到 0.12.6"
+      },
+      {
+        "hash": "2d8933bcd13a9353e382649d0c234b8c4f1bc709",
+        "date": "2026-12-28",
+        "subject": "fix(desktop): 启动加载期间关闭窗口不再继续初始化"
+      },
+      {
+        "hash": "99ed3296053e1ee37791f218bcdccbc4fe897c47",
+        "date": "2026-12-28",
+        "subject": "fix(speech-input): 旧识别进程退出不再打断新录音"
+      },
+      {
+        "hash": "527f402731a58c82fbe9c6dcc17652c859c99cd3",
+        "date": "2026-12-28",
+        "subject": "fix(plugin-git): 面板开着时不回收差异高亮器"
+      },
+      {
+        "hash": "78dba456da718524ae58c675e3feed3381a68d78",
+        "date": "2026-12-28",
+        "subject": "fix(runtime-mcp): 用过的 stdio MCP 不再因空闲被关闭"
+      },
+      {
+        "hash": "28fe0e29a3d1a247d1cd40323742a15bf2a12989",
+        "date": "2026-12-28",
+        "subject": "fix(remote-control): 电脑回收空闲会话后手机仍能继续对话"
+      },
+      {
+        "hash": "558d80897e49396323a90bd7621e6b2c6c43a3ae",
+        "date": "2026-12-28",
+        "subject": "fix(desktop): 回收空闲会话时不再中断后台命令和子代理"
+      },
+      {
+        "hash": "999cf2b54c6d787570ef4a84cf3771f39ae44850",
+        "date": "2026-12-28",
+        "subject": "fix(coding-agent): 不再按上下文占用裁剪旧工具结果"
+      },
+      {
+        "hash": "cf8362cb055da916db54aeb838524ab775033ad0",
+        "date": "2026-12-27",
+        "subject": "perf(desktop): 收敛闲时内存并按需拆分主进程加载"
+      },
+      {
+        "hash": "305fc402da26fce8f6e4a0e38d98d630f8820621",
+        "date": "2026-12-27",
+        "subject": "perf(ui): 收敛代码高亮缓存并延迟重型插件面板加载"
+      },
+      {
+        "hash": "8f3d43d4d2b59975d7548bc5cba3a6a63b21a00f",
+        "date": "2026-12-27",
+        "subject": "perf(runtime): 空闲 stdio MCP 自动回收并限制历史读缓存大小"
+      },
+      {
+        "hash": "cfc64bd0e6257c7580cf6a4717380e18493cb7a1",
+        "date": "2026-12-27",
+        "subject": "perf(ai): Provider SDK 改为首次请求按需动态导入"
+      },
+      {
+        "hash": "012e784f9676f484d89505602e94f355b1a3007d",
+        "date": "2026-12-27",
+        "subject": "chore(release): 桌面端版本推进到 0.6.72"
+      },
+      {
+        "hash": "63545c8f17068154c60d3a3217c7bb7187ee2ca9",
+        "date": "2026-12-27",
+        "subject": "docs(release): v0.6.71 标记为已发布"
+      },
+      {
         "hash": "0e48cfbeff188569d7c1865e78bf19a2cf3b71ff",
         "date": "2026-12-27",
         "subject": "chore(release): 合并 dev 发布 v0.6.71"
@@ -321,186 +501,6 @@
         "hash": "53685c6212989080ba5622d4e94c5b502b0a2b95",
         "date": "2026-12-24",
         "subject": "test(plugins): Git 面板与画框菜单改为断言可观察结果"
-      },
-      {
-        "hash": "c9b86f7145d93a962019854329746bc0d07c490b",
-        "date": "2026-12-24",
-        "subject": "chore(plugin-git): 版本升到 0.12.5"
-      },
-      {
-        "hash": "c24b73e08b9989fa1ecee6d6d8b2d6a44b6037a8",
-        "date": "2026-12-24",
-        "subject": "style(plugin-git): 视图标签选中底色改为全圆角"
-      },
-      {
-        "hash": "d48fbecaca8d5dbb7a4407506a5627e76c738b0d",
-        "date": "2026-12-24",
-        "subject": "style(theme): 默认主题深色下活动面板底色更黑"
-      },
-      {
-        "hash": "86ead57d741503a2bdeddd410fb91572904b16b8",
-        "date": "2026-12-24",
-        "subject": "chore(plugin-git): 版本升到 0.12.4"
-      },
-      {
-        "hash": "64752a3bad01eb1963fb5d4f67c8b83f12345ef7",
-        "date": "2026-12-24",
-        "subject": "style(plugin-git): 文件列表用 A、M、D 字母标出状态"
-      },
-      {
-        "hash": "e18b5e56bf86998dbda81b1c32bebf37511393a5",
-        "date": "2026-12-24",
-        "subject": "style(desktop): 活动面板拉满时会话区略微放宽"
-      },
-      {
-        "hash": "c03fc6f03fd3c18b1b97c59471b2fd651d538886",
-        "date": "2026-12-24",
-        "subject": "fix(plugin-git): 本轮改动卡片变窄时按钮不再换行"
-      },
-      {
-        "hash": "0bebe852fc041262af1593da7ddf0d4b471ceb22",
-        "date": "2026-12-24",
-        "subject": "style(plugin-git): 历史视图去掉分割线，提交行选中改为圆角"
-      },
-      {
-        "hash": "a19990c5284edab277421ada2d60d1008a66605f",
-        "date": "2026-12-24",
-        "subject": "chore(plugin-git): 版本升到 0.12.3"
-      },
-      {
-        "hash": "f8083384ebd677cf2fc5f1cdf28cd50a357d5e59",
-        "date": "2026-12-24",
-        "subject": "style(plugin-git): 去掉文件列表与差异区之间的分割线"
-      },
-      {
-        "hash": "930f767e677d8bd35e31e7b2f0d041d6b403fc3a",
-        "date": "2026-12-24",
-        "subject": "style(desktop): 活动面板拉满时会话区可以更窄"
-      },
-      {
-        "hash": "e19552d7fe32271c4ae5f0dde212bf1be93d9a2e",
-        "date": "2026-12-24",
-        "subject": "chore(plugin-git): 版本升到 0.12.2"
-      },
-      {
-        "hash": "51a67311fe8cf4f322e1390c0e8ef3798396c2dd",
-        "date": "2026-12-24",
-        "subject": "fix(plugin-git): 打开差异时停在最上面"
-      },
-      {
-        "hash": "0c236dbbb75839c3bceca13c9dce4ba7f634c64a",
-        "date": "2026-12-24",
-        "subject": "style(plugin-git): 每个文件的差异改成圆角卡片"
-      },
-      {
-        "hash": "a3b3b691aebb1a388acc3d4a28a2893af7284ab3",
-        "date": "2026-12-24",
-        "subject": "chore(plugin-git): 版本升到 0.12.1"
-      },
-      {
-        "hash": "8aa1589bba3c9310f4e757acdf208fb258192983",
-        "date": "2026-12-24",
-        "subject": "style(plugin-git): 视图标签改成幽灵按钮，去掉顶栏分割线"
-      },
-      {
-        "hash": "ba24c0166a390ce5b532f83e9163ca6980324331",
-        "date": "2026-12-24",
-        "subject": "chore(plugin-git): 版本升到 0.12.0"
-      },
-      {
-        "hash": "8549f13f5774db16811c83355446c94bf730e300",
-        "date": "2026-12-24",
-        "subject": "feat(plugin-git): 提交框移到文件列表上方，提交按钮占满一行"
-      },
-      {
-        "hash": "9b5edd18a676eae1520bce81f321813d13160442",
-        "date": "2026-12-24",
-        "subject": "fix(plugin-git): 撤回和删除批注的按钮只在悬停时出现"
-      },
-      {
-        "hash": "83106937fef2fe5729ee976a93e3c5f38040d8a9",
-        "date": "2026-12-24",
-        "subject": "style(sidebar): 会话行的「更多」按钮改为占位，去掉渐隐蒙层"
-      },
-      {
-        "hash": "94e1621ec549ebd93d2512943d0ec1791c642d44",
-        "date": "2026-12-24",
-        "subject": "chore(plugin-git): 版本升到 0.11.0"
-      },
-      {
-        "hash": "e4798062aa43b287adfe9817b469d1b5b21934bb",
-        "date": "2026-12-24",
-        "subject": "style(plugin-git): 差异区顶部标题铺满到右边缘"
-      },
-      {
-        "hash": "c3c4e440c85e85acd0e04c46b046dbeb91e1fe7b",
-        "date": "2026-12-24",
-        "subject": "fix(plugin-git): 悬停才出现的按钮在桌面端能显示出来"
-      },
-      {
-        "hash": "bb759ef7c06908bd20f323519cfcba36a69ea865",
-        "date": "2026-12-24",
-        "subject": "feat(plugin-git): 分区标题上直接全部暂存、全部丢弃，单个文件和目录也能操作"
-      },
-      {
-        "hash": "88d91a5cd3c9d83c8edaa25475cd3bf84f9451b4",
-        "date": "2026-12-24",
-        "subject": "feat(plugin-git): 文件列表可切换平铺和树状，选中行改为圆角"
-      },
-      {
-        "hash": "9cb27d9e11bef807e4e998a8f2a7f3edac13cbd1",
-        "date": "2026-12-24",
-        "subject": "fix(plugin-git): 文件再次改动后差异会跟着更新"
-      },
-      {
-        "hash": "3704496f059b2e92ce22a25beb2255f648f990d9",
-        "date": "2026-12-24",
-        "subject": "fix(plugin-git): 差异里不再出现一大片空白"
-      },
-      {
-        "hash": "df6d9624c435caa2a5a34e3946bb10f3445b33df",
-        "date": "2026-12-24",
-        "subject": "chore(plugin-git): 版本升到 0.10.1"
-      },
-      {
-        "hash": "749f5e8f10d4e7e87a42374ad6c392626ecc288f",
-        "date": "2026-12-24",
-        "subject": "fix(plugin-git): 分支很多时菜单不再超出面板，并可搜索"
-      },
-      {
-        "hash": "af1c52169aa16c882e5ba5a1f7588386b1af5b37",
-        "date": "2026-12-24",
-        "subject": "style(plugin-git): Git 面板的视图标签改回下划线样式"
-      },
-      {
-        "hash": "847429168c559dae6c52beeaa08ba148dd2bb59c",
-        "date": "2026-12-24",
-        "subject": "fix(theme-ui): 滚动条细线态两侧都是圆角"
-      },
-      {
-        "hash": "69be2aafc9b142e99c5d4d5e9cfa3b190ef43f7f",
-        "date": "2026-12-24",
-        "subject": "style(desktop): 项目详情页滚动条与会话页一致"
-      },
-      {
-        "hash": "03078577787eca8c318a69f9c4bb2be24ee4fc3e",
-        "date": "2026-12-24",
-        "subject": "refactor(theme-ui): 会话页滚动条抽成通用组件 ScrollArea"
-      },
-      {
-        "hash": "21d91d90cb2ae8c0a0a9bc3a6b07f6231ea8de0c",
-        "date": "2026-12-24",
-        "subject": "chore(plugin-git): 版本升到 0.10.0"
-      },
-      {
-        "hash": "11d7bcc60de9d2e9e09cddeee0fd34862facf88f",
-        "date": "2026-12-24",
-        "subject": "feat(plugin-git): Git 面板改成文件面板的样子，所有文件的差异连成一页"
-      },
-      {
-        "hash": "851c81c4899e13732c8c29567d1efa5670ba6a5d",
-        "date": "2026-12-24",
-        "subject": "style(desktop): 项目详情页恢复滚动条，从标题下方开始"
       }
     ],
     "2": [
