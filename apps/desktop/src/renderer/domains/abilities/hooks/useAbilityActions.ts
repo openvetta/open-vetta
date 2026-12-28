@@ -10,6 +10,7 @@ import { useCallback, useMemo, useState } from "react";
 import type { McpSettingsModel } from "../../settings/components/useMcpSettingsModel";
 import { canMakeSwarmSkill } from "../lib/ability-catalog-query";
 import { type InstallOutcome, installSelectedBundleMembers } from "../lib/install-bundle-members";
+import { changeSet } from "../lib/plugin-setup-draft";
 import type {
 	AbilityItem,
 	AbilityOperation,
@@ -36,16 +37,6 @@ export function isPluginLifecycleAbortError(error: unknown): boolean {
 		if ((error as { name?: unknown }).name === "AbortError") return true;
 	}
 	return errorMessage(error).toLowerCase().includes("operation was aborted");
-}
-
-function changeSet<T extends string>(previous: readonly T[], next: readonly T[]): PluginChangeSet<T> {
-	const before = new Set(previous);
-	const after = new Set(next);
-	return {
-		added: next.filter((value) => !before.has(value)),
-		removed: previous.filter((value) => !after.has(value)),
-		retained: next.filter((value) => before.has(value)),
-	};
 }
 
 function hasChanges<T extends string>(changes: PluginChangeSet<T>): boolean {
