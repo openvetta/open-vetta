@@ -27,7 +27,7 @@ export const SettingsMenuTriggerView = forwardRef<HTMLButtonElement, SettingsMen
 					active={Boolean(active)}
 					aria-label={label}
 					title={label}
-					icon={<span aria-hidden="true" className="icon-[solar--settings-minimalistic-linear] size-3.5 shrink-0" />}
+					icon={<span aria-hidden="true" className="icon-[solar--settings-linear] size-3.5 shrink-0" />}
 					label={iconOnly ? undefined : settingsFallbackLabel}
 					badge={
 						clawOnline ? (
