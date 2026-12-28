@@ -448,15 +448,15 @@ describe("ProjectsPanel session view settings", () => {
 		});
 
 		expect(screen.getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent)).toEqual([
-			"In progress",
-			"Unread",
+			"In progress1",
+			"Unread1",
 		]);
-		expect(screen.queryByRole("button", { name: "In progress" })).toBeNull();
-		expect(screen.queryByRole("button", { name: "Unread" })).toBeNull();
+		expect(screen.queryByRole("button", { name: /^In progress/ })).toBeNull();
+		expect(screen.queryByRole("button", { name: /^Unread/ })).toBeNull();
 
 		expect(screen.getByRole("button", { name: "Alpha" })).toBeDefined();
-		fireEvent.click(screen.getByRole("button", { name: "Idle", expanded: true }));
-		expect(screen.getByRole("button", { name: "Idle", expanded: false })).toBeDefined();
+		fireEvent.click(screen.getByRole("button", { name: /^Idle/, expanded: true }));
+		expect(screen.getByRole("button", { name: /^Idle/, expanded: false })).toBeDefined();
 		expect(screen.queryByRole("button", { name: "Alpha" })).toBeNull();
 		expect(screen.getByRole("button", { name: "Beta" })).toBeDefined();
 		expect(screen.getByRole("button", { name: "Gamma" })).toBeDefined();

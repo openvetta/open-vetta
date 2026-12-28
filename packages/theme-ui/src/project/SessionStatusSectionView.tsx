@@ -1,6 +1,6 @@
 import { cn } from "@vetta-org/ui/utils";
 import { type JSX, type ReactNode, useId } from "react";
-import { SIDEBAR_SECTION_TRIGGER_CLASS } from "../sidebar/SidebarSectionTriggerLabel";
+import { SIDEBAR_SECTION_TRIGGER_CLASS, SidebarSectionCount } from "../sidebar/SidebarSectionTriggerLabel";
 import { SidebarProjectDisclosureContent, SidebarProjectDisclosureTrigger } from "./SidebarProjectDisclosure";
 
 export interface SessionStatusSectionViewProps {
@@ -25,6 +25,7 @@ export function SessionStatusSectionView({
 				{disclosure ? (
 					<SidebarProjectDisclosureTrigger
 						contentId={contentId}
+						count={count}
 						label={label}
 						open={disclosure.open}
 						onOpenChange={disclosure.onOpenChange}
@@ -32,9 +33,9 @@ export function SessionStatusSectionView({
 				) : (
 					<div role="heading" aria-level={3} className={cn(SIDEBAR_SECTION_TRIGGER_CLASS, "cursor-default")}>
 						<span className="truncate">{label}</span>
+						<SidebarSectionCount count={count} />
 					</div>
 				)}
-				<span className="ml-auto pr-1.5 text-[11px] tabular-nums text-muted-foreground">{count}</span>
 			</div>
 			{disclosure ? (
 				<SidebarProjectDisclosureContent id={contentId} open={disclosure.open}>
