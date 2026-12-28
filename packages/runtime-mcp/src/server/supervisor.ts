@@ -66,8 +66,9 @@ export interface McpServerSupervisorOptions {
 	/** A cached catalog older than this is ignored. Defaults to 7 days. */
 	readonly catalogMaxAgeMs?: number;
 	/**
-	 * Idle timeout in milliseconds before a started stdio server is closed back to `idle` state.
-	 * Preserves the server generation and published tool catalog; disabled (0) by default.
+	 * How long a stdio server that was started only to list its tools may stay uncalled before its
+	 * process is closed back to `idle`, keeping its generation and published tools. A server that has
+	 * been called keeps running, since it may hold state. Disabled (0) by default.
 	 */
 	readonly stdioIdleTimeoutMs?: number;
 }
@@ -244,7 +245,7 @@ export class McpServerSupervisor {
 		this.log(`Server ${name} disabled`);
 	}
 
-	/** Suspends every idle stdio server back to `idle` state without changing tool definitions or generations. */
+	/** Closes every stdio server that was started but never called back to `idle`, without changing tool definitions or generations. */
 	async reclaimIdleStdioServers(): Promise<number> {
 		let suspended = 0;
 		for (const server of [...this.servers.values()]) {
@@ -354,7 +355,6 @@ export class McpServerSupervisor {
 			if (isStdioServerConfig(config) && this.stdioIdleTimeoutMs > 0) {
 				const lazyClient = new LazyMcpClient(name, () => this.activateServer(server), {
 					initialActive: client,
-					onActivity: () => this.scheduleServerIdleShutdown(server),
 				});
 				server.lazyClient = lazyClient;
 				server.client = lazyClient;
@@ -417,9 +417,7 @@ export class McpServerSupervisor {
 		server.tools = [...catalog.tools];
 		server.resources = [...catalog.resources];
 		server.serverInfo = catalog.serverInfo;
-		const lazyClient = new LazyMcpClient(name, () => this.activateServer(server), {
-			onActivity: () => this.scheduleServerIdleShutdown(server),
-		});
+		const lazyClient = new LazyMcpClient(name, () => this.activateServer(server));
 		server.lazyClient = lazyClient;
 		server.client = lazyClient;
 		if (publish) this.servers.set(name, server);
@@ -444,7 +442,6 @@ export class McpServerSupervisor {
 				this.log(`Server ${server.name} tools changed since cached catalog: ${[...drift.keys()].join(", ")}`);
 			}
 			if (catalogComplete) this.persistCatalog(server);
-			this.scheduleServerIdleShutdown(server);
 			return { client, drift };
 		} catch (error) {
 			this.markFailed(server, error);

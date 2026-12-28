@@ -323,48 +323,62 @@ describe("McpServerSupervisor lazy start", () => {
 		expect(supervisor.getStats().idleServers).toBe(0);
 	});
 
-	it("suspends idle stdio servers back to idle without changing generation and restarts on next call", async () => {
+	it("closes a server started only to list its tools, and starts it again on the first call", async () => {
 		vi.useFakeTimers();
 		try {
-			const { clients, cache, supervisor } = setup(
+			const { clients, supervisor } = setup(
 				{ docs: stdio("docs"), remote: http("remote") },
 				{ stdioIdleTimeoutMs: 1_000 },
 			);
-			cache.seed("docs", stdio("docs"), { tools: [toolNamed("tool-docs")] });
 			await supervisor.initialize();
-
-			const initialBinding = supervisor.getServerBinding("docs");
-			const generation = initialBinding?.view.generation;
-			const client = initialBinding?.client;
-			if (!client) throw new Error("Missing lazy client");
-
-			await client.callTool("tool-docs");
-			expect(clients.created("docs")).toHaveLength(1);
-			expect(supervisor.getServerBinding("docs")?.view.status).toBe("ready");
+			const initial = supervisor.getServerBinding("docs");
+			const client = initial?.client;
+			if (!client) throw new Error("Missing client");
+			expect(initial?.view.status).toBe("ready");
 
 			await vi.advanceTimersByTimeAsync(1_000);
 			expect(clients.created("docs")[0]?.closeCount).toBe(1);
 			expect(supervisor.getServerBinding("docs")?.view).toMatchObject({
 				status: "idle",
-				generation,
+				generation: initial?.view.generation,
 				pid: undefined,
 			});
-			// HTTP server stays ready.
 			expect(supervisor.getServerBinding("remote")?.view.status).toBe("ready");
 
-			// Next call transparently restarts the stdio process under the same generation and proxy.
-			const result = await client.callTool("tool-docs");
-			expect(result).toEqual({ content: [{ type: "text", text: "docs:tool-docs" }] });
+			expect(await client.callTool("tool-docs")).toEqual({ content: [{ type: "text", text: "docs:tool-docs" }] });
 			expect(clients.created("docs")).toHaveLength(2);
 			expect(supervisor.getServerBinding("docs")?.view).toMatchObject({
 				status: "ready",
-				generation,
+				generation: initial?.view.generation,
 			});
 			await supervisor.shutdown();
 		} finally {
 			vi.useRealTimers();
 		}
 	});
+
+	it.each(["eager", "cached"])(
+		"never closes a %s server that has been called, since it may hold state",
+		async (start) => {
+			vi.useFakeTimers();
+			try {
+				const { clients, cache, supervisor } = setup({ browser: stdio("browser") }, { stdioIdleTimeoutMs: 1_000 });
+				if (start === "cached") cache.seed("browser", stdio("browser"), { tools: [toolNamed("tool-browser")] });
+				await supervisor.initialize();
+				await supervisor.getServerBinding("browser")?.client?.callTool("tool-browser");
+
+				await vi.advanceTimersByTimeAsync(60_000);
+				expect(await supervisor.reclaimIdleStdioServers()).toBe(0);
+
+				expect(clients.created("browser")).toHaveLength(1);
+				expect(clients.created("browser")[0]?.closeCount).toBe(0);
+				expect(supervisor.getServerBinding("browser")?.view.status).toBe("ready");
+				await supervisor.shutdown();
+			} finally {
+				vi.useRealTimers();
+			}
+		},
+	);
 
 	it("does not suspend a stdio server while a lease is held, and reclaims eager stdio servers on demand", async () => {
 		const { clients, supervisor } = setup({ eager: stdio("eager") }, { stdioIdleTimeoutMs: 60_000 });

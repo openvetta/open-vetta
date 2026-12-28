@@ -50,8 +50,8 @@ export class McpToolCatalogChangedError extends Error {
 }
 
 export interface LazyMcpClientOptions {
+	/** A client that is already running, so the first call uses it instead of starting another. */
 	readonly initialActive?: McpClientHandle;
-	readonly onActivity?: () => void;
 }
 
 /**
@@ -59,18 +59,17 @@ export interface LazyMcpClientOptions {
  * (single-flight); later calls delegate to the real client, so the owning generation, and the
  * tools published from it, stay the same before and after activation.
  *
- * When idle, {@link suspend} closes the underlying process without retiring this proxy so the
- * next call restarts it transparently under the same server generation.
+ * {@link suspend} closes a process that was started but never called, without retiring this proxy, so
+ * the first call starts it again under the same server generation. A process that has served a call may
+ * hold state the caller relies on (an open browser page, a login, a transaction) and is never suspended.
  */
 export class LazyMcpClient implements McpClientHandle {
 	private active: McpClientHandle | undefined;
 	private activation: Promise<McpClientHandle> | undefined;
 	private suspending: Promise<void> | undefined;
 	private drift = new Map<string, McpToolDrift>();
-	private inFlight = 0;
-	private hasSubscription = false;
+	private called = false;
 	private closed = false;
-	private readonly onActivity?: () => void;
 
 	constructor(
 		private readonly serverName: string,
@@ -78,7 +77,6 @@ export class LazyMcpClient implements McpClientHandle {
 		options: LazyMcpClientOptions = {},
 	) {
 		this.active = options.initialActive;
-		this.onActivity = options.onActivity;
 	}
 
 	initialize(_params: McpInitializeParams): Promise<McpInitializeResult> {
@@ -86,58 +84,58 @@ export class LazyMcpClient implements McpClientHandle {
 	}
 
 	listTools(cursor?: string, options?: McpRequestOptions): Promise<McpToolsListResult> {
-		return this.withActivity((client) => client.listTools(cursor, options));
+		return this.withClient((client) => client.listTools(cursor, options));
 	}
 
 	callTool(name: string, args?: McpJsonObject, options?: McpRequestOptions): Promise<McpToolCallResult> {
-		return this.withActivity((client) => {
+		return this.withClient((client) => {
 			this.assertToolCurrent(name);
 			return client.callTool(name, args, options);
 		});
 	}
 
 	listResources(cursor?: string, options?: McpRequestOptions): Promise<McpResourcesListResult> {
-		return this.withActivity((client) => client.listResources(cursor, options));
+		return this.withClient((client) => client.listResources(cursor, options));
 	}
 
 	readResource(uri: string, options?: McpRequestOptions): Promise<McpResourceReadResult> {
-		return this.withActivity((client) => client.readResource(uri, options));
+		return this.withClient((client) => client.readResource(uri, options));
 	}
 
 	listPrompts(cursor?: string, options?: McpRequestOptions): Promise<McpPromptsListResult> {
-		return this.withActivity((client) => client.listPrompts(cursor, options));
+		return this.withClient((client) => client.listPrompts(cursor, options));
 	}
 
 	getPrompt(params: McpPromptGetParams, options?: McpRequestOptions): Promise<McpPromptGetResult> {
-		return this.withActivity((client) => {
+		return this.withClient((client) => {
 			if (!client.getPrompt) throw unsupported("prompts/get");
 			return client.getPrompt(params, options);
 		});
 	}
 
 	getTask(params: McpGetTaskParams, options?: McpRequestOptions): Promise<McpGetTaskResult> {
-		return this.withActivity((client) => {
+		return this.withClient((client) => {
 			if (!client.getTask) throw unsupported("tasks/get");
 			return client.getTask(params, options);
 		});
 	}
 
 	updateTask(params: McpUpdateTaskParams, options?: McpRequestOptions): Promise<McpUpdateTaskResult> {
-		return this.withActivity((client) => {
+		return this.withClient((client) => {
 			if (!client.updateTask) throw unsupported("tasks/update");
 			return client.updateTask(params, options);
 		});
 	}
 
 	cancelTask(params: McpCancelTaskParams, options?: McpRequestOptions): Promise<McpCancelTaskResult> {
-		return this.withActivity((client) => {
+		return this.withClient((client) => {
 			if (!client.cancelTask) throw unsupported("tasks/cancel");
 			return client.cancelTask(params, options);
 		});
 	}
 
 	waitForTask(params: McpGetTaskParams, options?: McpTaskWaitOptions): Promise<McpGetTaskResult> {
-		return this.withActivity((client) => {
+		return this.withClient((client) => {
 			if (!client.waitForTask) throw unsupported("task waiting");
 			return client.waitForTask(params, options);
 		});
@@ -148,29 +146,18 @@ export class LazyMcpClient implements McpClientHandle {
 		onNotification: McpSubscriptionHandler,
 		options?: McpRequestOptions,
 	): Promise<McpSubscriptionsListenResult> {
-		return this.withActivity(async (client) => {
+		return this.withClient((client) => {
 			if (!client.listenSubscriptions) throw unsupported("subscriptions");
-			const result = await client.listenSubscriptions(filter, onNotification, options);
-			this.hasSubscription = true;
-			return result;
+			return client.listenSubscriptions(filter, onNotification, options);
 		});
 	}
 
 	/**
-	 * Closes the active underlying process while keeping this proxy open for transparent re-activation.
-	 * Returns false if already idle, closed, activating, or serving active calls/subscriptions.
+	 * Closes the running process while keeping this proxy open for transparent re-activation.
+	 * Returns false when there is no running process or it has ever been called.
 	 */
 	async suspend(): Promise<boolean> {
-		if (
-			this.closed ||
-			this.activation ||
-			this.suspending ||
-			!this.active ||
-			this.inFlight > 0 ||
-			this.hasSubscription
-		) {
-			return false;
-		}
+		if (this.closed || this.called || this.suspending || !this.active) return false;
 		const active = this.active;
 		this.active = undefined;
 		const closing = active
@@ -206,15 +193,9 @@ export class LazyMcpClient implements McpClientHandle {
 		return this.active?.isClientInitialized() ?? false;
 	}
 
-	private async withActivity<T>(run: (client: McpClientHandle) => Promise<T>): Promise<T> {
-		this.inFlight += 1;
-		try {
-			const client = await this.client();
-			return await run(client);
-		} finally {
-			this.inFlight -= 1;
-			if (!this.closed) this.onActivity?.();
-		}
+	private async withClient<T>(run: (client: McpClientHandle) => Promise<T>): Promise<T> {
+		this.called = true;
+		return run(await this.client());
 	}
 
 	private async client(): Promise<McpClientHandle> {

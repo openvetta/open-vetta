@@ -120,7 +120,7 @@ export function prewarmDesktopApplicationMcp(): Promise<void> {
 	});
 }
 
-/** 闲时/挂起时释放主进程只读历史缓存、已落盘的 Trace 内存记录与空闲 stdio MCP 子进程。 */
+/** 闲时/挂起时释放主进程只读历史缓存、已落盘的 Trace 内存记录与启动后从未被调用的 stdio MCP 子进程。 */
 export async function reclaimDesktopRuntimeIdleMemory(): Promise<void> {
 	activeFileHistoryReader?.clear();
 	await Promise.allSettled([
