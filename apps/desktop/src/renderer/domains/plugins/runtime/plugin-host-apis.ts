@@ -33,7 +33,7 @@ import {
 import { createPluginPermissionApi as createPermissionApi } from "./plugin-permissions";
 import { logPluginRuntimeError } from "./plugin-runtime-log";
 import { subscribePluginSecretsChanged } from "./plugin-secrets-subscription";
-import { createPluginStorageApi } from "./plugin-storage-api";
+import { createPluginStorageApi, type PluginStorageBridge } from "./plugin-storage-api";
 
 /** 读生成指标只需要 `agent.session.metrics`；能读整个会话（`agent.session.read`）的插件自然也能读指标。 */
 function requireGenerationMetricsPermission(permissions: ReturnType<typeof createPermissionApi>): void {
@@ -550,10 +550,20 @@ function toJsonValue(value: unknown): unknown {
 	return JSON.parse(JSON.stringify(value));
 }
 
-export function createStorageApi(plugin: InstalledPlugin, capabilitySessionId: string) {
+export function createStorageApi(plugin: InstalledPlugin, capabilitySessionId: string, disposers: Array<() => void>) {
 	const requireRead = (): void => createPermissionApi(plugin).require("storage.read");
 	const requireWrite = (): void => createPermissionApi(plugin).require("storage.write");
-	return createPluginStorageApi(capabilitySessionId, window.vetta.plugins, requireRead, requireWrite);
+	const bridge: PluginStorageBridge = {
+		...window.vetta.plugins,
+		onStorageChanged: (listener) => {
+			const dispose = window.vetta.pluginHost.onStorageChanged(({ pluginId, revision, changedPaths }) => {
+				if (pluginId === plugin.id) listener({ revision, changedPaths });
+			});
+			disposers.push(dispose);
+			return dispose;
+		},
+	};
+	return createPluginStorageApi(capabilitySessionId, bridge, requireRead, requireWrite);
 }
 
 export function createI18nApi(plugin: InstalledPlugin): PluginI18nApi {

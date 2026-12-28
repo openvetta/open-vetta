@@ -442,6 +442,7 @@ export type {
 	PluginStorageApi,
 	PluginStorageChange,
 	PluginStorageCommitOptions,
+	PluginStorageChangeEvent,
 	PluginStorageCommitResult,
 	PluginStorageEncoding,
 	PluginStorageSnapshot,

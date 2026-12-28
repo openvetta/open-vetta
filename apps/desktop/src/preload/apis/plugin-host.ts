@@ -14,6 +14,7 @@ export function createPluginHostApi(ipc: IpcRenderer): Pick<DesktopApi, "pluginH
 			releaseFileGrant: (sessionId, grantId) =>
 				ipc.invoke(PLUGIN_HOST_CHANNELS.FILE_GRANT_RELEASE, sessionId, grantId),
 			onFileGrantsChanged: (handler) => onIpcEvent(ipc, PLUGIN_HOST_EVENTS.FILE_GRANTS_CHANGED, handler),
+			onStorageChanged: (handler) => onIpcEvent(ipc, PLUGIN_HOST_EVENTS.STORAGE_CHANGED, handler),
 			manage: {
 				listFileGrants: (pluginId) => ipc.invoke(PLUGIN_HOST_CHANNELS.MANAGE_FILE_GRANT_LIST, pluginId),
 				revokeFileGrant: (pluginId, grantId) =>

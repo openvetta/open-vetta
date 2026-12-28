@@ -14,8 +14,15 @@ export const PLUGIN_HOST_CHANNELS = {
 
 export const PLUGIN_HOST_EVENTS = {
 	FILE_GRANTS_CHANGED: "vetta:plugin-host:file-grants-changed",
+	STORAGE_CHANGED: "vetta:plugin-host:storage-changed",
 } as const;
 
 export interface PluginFileGrantsChangedEvent {
 	readonly pluginId: string;
+}
+
+export interface PluginStorageChangedEvent {
+	readonly pluginId: string;
+	readonly revision: string;
+	readonly changedPaths: readonly string[];
 }

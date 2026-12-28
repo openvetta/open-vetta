@@ -729,7 +729,7 @@ const bytes = await ctx.storage.readBlob(blob.id);
 const ref = await ctx.storage.getBlobRef(blob.id);
 ```
 
-- `storage.read` 门控 `list`、`readFile`、`readSnapshot`、`readBlob`、`getBlobRef`。
+- `storage.read` 门控 `list`、`readFile`、`readSnapshot`、`readBlob`、`getBlobRef`、`onDidChange`。
 - `storage.write` 门控 `writeFile`、`commit`、`putBlob`、`putBlobFromFile`。
 - `readFile/writeFile/readSnapshot` 必须显式传 `"utf8"` 或 `"base64"`；空文件是合法数据，缺失文件才返回 `null`。
 - `commit` 支持 write/remove，并可传 `{ expectedRevision }` 做乐观并发控制；revision 不匹配时抛
@@ -737,6 +737,9 @@ const ref = await ctx.storage.getBlobRef(blob.id);
 - 多文件提交先写不可变对象与 manifest，最后原子切换 `.storage/HEAD`；切换前中断不会发布半成品。
 - `readSnapshot` 先固定 HEAD，再读取该 revision 的所有文件，因此不会混读新旧批次。
 - blob 按声明的 MIME 类型通过宿主媒体 URL 提供，不限定为图片。
+- `onDidChange(({ revision, changedPaths }) => …)` 在本插件的文件提交后触发，需要 Plugin API `^2.23.0`。自己这一侧的提交也会触发，用 `revision` 判断是不是刚写的那次；blob 不触发。
+
+同一个窗口里，插件的工具处理函数、整页视图和活动面板共用同一份模块，直接用内存里的 store 同步最快；`onDidChange` 用来跟上另一个窗口的改动，或者让各处统一以存储为准。
 
 图片生成、供应商协议、编辑谱系等属于插件业务，应由插件基于 `ctx.network`、`ctx.storage` 与 `ctx.agent.registerTool` 组合实现。宿主只保留两类通用 UI 能力：
 

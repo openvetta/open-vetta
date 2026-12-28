@@ -25,6 +25,31 @@ describe("plugin storage API", () => {
 		vi.clearAllMocks();
 	});
 
+	it("reports changes until the listener is disposed and needs read permission", () => {
+		const listeners = new Set<(event: { revision: string; changedPaths: readonly string[] }) => void>();
+		const storage = createPluginStorageApi(
+			"session-1",
+			{
+				...bridge,
+				onStorageChanged: (listener) => {
+					listeners.add(listener);
+					return () => listeners.delete(listener);
+				},
+			},
+			requireRead,
+			requireWrite,
+		);
+		const onChange = vi.fn();
+		const subscription = storage.onDidChange(onChange);
+		expect(requireRead).toHaveBeenCalledOnce();
+
+		const event = { revision: "revision-3", changedPaths: ["city.json"] };
+		for (const listener of listeners) listener(event);
+		subscription.dispose();
+		for (const listener of listeners) listener(event);
+		expect(onChange).toHaveBeenCalledExactlyOnceWith(event);
+	});
+
 	it("requires write permission when deleting a private blob", async () => {
 		const storage = createPluginStorageApi("session-1", bridge, requireRead, requireWrite);
 		await storage.deleteBlob("source-1");

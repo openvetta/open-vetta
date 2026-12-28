@@ -117,7 +117,7 @@ export function createPluginContext({
 		official: createPluginOfficialApi(plugin, capabilitySessionId),
 		network: createPluginNetworkApi(plugin, capabilitySessionId),
 		gateway: plugin.trustLevel === "official" ? createGatewayApi(capabilitySessionId) : undefined,
-		storage: createStorageApi(plugin, capabilitySessionId),
+		storage: createStorageApi(plugin, capabilitySessionId, disposers),
 		secrets: secretsApi,
 		i18n: createI18nApi(plugin),
 		// 模式已不再过滤任何插件能力：插件面板、命令、hook 在所有模式下都常驻。这里给出的是
