@@ -598,7 +598,7 @@ export function useProjectsPanelModel({
 		}
 	}, [archivedSessionPaths, loadSessions, sessionsMap, visibleUserProjects]);
 	const flatConversations = useFlatSidebarConversations({
-		enabled: sessionGrouping === "flat" && defaultConversationSource === "conversation",
+		enabled: sessionGrouping === "status" && defaultConversationSource === "conversation",
 		defaultSessions,
 		projects: visibleUserProjects,
 		projectSessions: projectSidebarSessions,

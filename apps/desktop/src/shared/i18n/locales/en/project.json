@@ -152,7 +152,10 @@
 			"menu": "View options",
 			"grouping": "Group by",
 			"groupByProject": "Project",
-			"flat": "Flat list",
+			"groupByStatus": "Status",
+			"statusActive": "In progress",
+			"statusUnread": "Unread",
+			"statusIdle": "Idle",
 			"sort": "Sort by",
 			"sortUpdated": "Last reply",
 			"sortCreated": "Created"

@@ -5,7 +5,7 @@ import { useTranslation } from "react-i18next";
 
 const GROUPINGS = [
 	{ value: "project", labelKey: "sidebar.view.groupByProject" },
-	{ value: "flat", labelKey: "sidebar.view.flat" },
+	{ value: "status", labelKey: "sidebar.view.groupByStatus" },
 ] as const satisfies readonly { value: SidebarSessionGrouping; labelKey: string }[];
 
 const SORTS = [

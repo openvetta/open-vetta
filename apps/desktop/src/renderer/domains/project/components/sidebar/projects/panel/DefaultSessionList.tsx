@@ -1,6 +1,8 @@
-import type { DefaultConversationFilter } from "@shared/store/atoms";
+import { type DefaultConversationFilter, sidebarIdleSessionsOpenAtom } from "@shared/store/atoms";
 import { DefaultSessionListView } from "@vetta-org/theme-ui/project/DefaultSessionListView";
 import { DefaultSessionRowView } from "@vetta-org/theme-ui/project/DefaultSessionRowView";
+import { SessionStatusSectionView } from "@vetta-org/theme-ui/project/SessionStatusSectionView";
+import { useAtom } from "jotai";
 import { memo, useCallback } from "react";
 import {
 	type DefaultSessionListItemView,
@@ -89,33 +91,65 @@ export const DefaultSessionList = memo(function DefaultSessionList(
 	props: DefaultSessionListProps,
 ): JSX.Element {
 	const model = useDefaultSessionListModel(props);
+	const [idleOpen, setIdleOpen] = useAtom(sidebarIdleSessionsOpenAtom);
+	const listProps = {
+		labels: model.labels,
+		loading: props.loading,
+		onEmptyAction: model.actions.emptyAction,
+		onToggleShowAll: model.actions.toggleShowAll,
+		scrollParent: props.scrollParent,
+		renderSession: (item: DefaultSessionListItemView) => (
+			<DefaultSessionRow
+				key={item.key}
+				item={item}
+				contextMenuEnabled={model.contextMenuEnabled}
+				moreLabel={model.labels.more}
+				onOpenContextMenu={model.actions.openContextMenu}
+				onRename={model.actions.rename}
+				onRenameDone={model.actions.renameDone}
+				onSelect={model.actions.select}
+				onToggleGroup={model.actions.toggleGroup}
+			/>
+		),
+	};
+
+	if (model.statusSections && !props.loading) {
+		return (
+			<div className={props.className}>
+				{model.statusSections.map((section) => {
+					// 「进行中」「未读」始终全部露出；「展开更多」和折叠都只属于「空闲」。
+					const idle = section.id === "idle";
+					return (
+						<SessionStatusSectionView
+							key={section.id}
+							label={section.label}
+							count={section.count}
+							disclosure={idle ? { open: idleOpen, onOpenChange: setIdleOpen } : undefined}
+						>
+							<DefaultSessionListView
+								{...listProps}
+								hasMore={idle && model.hasMore}
+								sessions={section.sessions}
+								showAll={idle && model.showAll}
+								totalCount={section.count}
+								visibleSessions={section.visibleSessions}
+							/>
+						</SessionStatusSectionView>
+					);
+				})}
+			</div>
+		);
+	}
 
 	return (
 		<DefaultSessionListView
+			{...listProps}
 			className={props.className}
 			hasMore={model.hasMore}
-			labels={model.labels}
-			loading={props.loading}
-			onEmptyAction={model.actions.emptyAction}
-			onToggleShowAll={model.actions.toggleShowAll}
-			scrollParent={props.scrollParent}
 			sessions={model.sessions}
 			showAll={model.showAll}
 			totalCount={model.totalCount}
 			visibleSessions={model.visibleSessions}
-			renderSession={(item) => (
-				<DefaultSessionRow
-					key={item.key}
-					item={item}
-					contextMenuEnabled={model.contextMenuEnabled}
-					moreLabel={model.labels.more}
-					onOpenContextMenu={model.actions.openContextMenu}
-					onRename={model.actions.rename}
-					onRenameDone={model.actions.renameDone}
-					onSelect={model.actions.select}
-					onToggleGroup={model.actions.toggleGroup}
-				/>
-			)}
 		/>
 	);
 });

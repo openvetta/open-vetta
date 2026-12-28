@@ -15,6 +15,7 @@ import {
 	sessionsMapAtom,
 	type SessionInfo,
 } from "@shared/store/atoms";
+import { attentionSessionPathsAtom } from "@shared/store/attention-sessions-atoms";
 import { pendingInteractionPathsAtom } from "@shared/store/pending-interactions-atoms";
 import { runningSessionPathsAtom } from "@shared/store/running-sessions-atoms";
 import project from "@/shared/i18n/locales/en/project.json";
@@ -28,6 +29,7 @@ import { ProjectsPanel } from "./ProjectsPanel";
 
 const STORAGE_KEY = "vetta-sidebar-projects-open";
 const VIEW_STORAGE_KEY = "vetta-sidebar-session-view";
+const IDLE_OPEN_STORAGE_KEY = "vetta-sidebar-idle-sessions-open";
 const DEFAULT_CWD = "/test/conversations";
 const i18n = createInstance();
 await i18n.init({ lng: "en", fallbackLng: "en", resources: { en: { project } } });
@@ -115,6 +117,7 @@ beforeEach(() => {
 	listSessions.mockImplementation(listProjectSession);
 	localStorage.removeItem(STORAGE_KEY);
 	localStorage.removeItem(VIEW_STORAGE_KEY);
+	localStorage.removeItem(IDLE_OPEN_STORAGE_KEY);
 	localStorage.removeItem("vetta.desktop-spaces.v1");
 	availableSidebarWidth = undefined;
 	vi.stubGlobal("ResizeObserver", class {
@@ -143,6 +146,7 @@ afterEach(() => {
 	cleanup();
 	localStorage.removeItem(STORAGE_KEY);
 	localStorage.removeItem(VIEW_STORAGE_KEY);
+	localStorage.removeItem(IDLE_OPEN_STORAGE_KEY);
 	localStorage.removeItem("vetta.desktop-spaces.v1");
 	vi.unstubAllGlobals();
 });
@@ -307,10 +311,10 @@ describe("ProjectsPanel add project entry (openvetta/open-vetta#94)", () => {
 		expect(await screen.findByText("Add from remote host")).toBeDefined();
 	});
 
-	it("moves the add project button to the Chat header in the flat list", async () => {
+	it("moves the add project button to the Chat header when grouped by status", async () => {
 		const { store } = renderPanel();
 		await screen.findByRole("button", { name: "Existing conversation" });
-		act(() => store.set(sidebarSessionViewAtom, { grouping: "flat" }));
+		act(() => store.set(sidebarSessionViewAtom, { grouping: "status" }));
 
 		await waitFor(() => expect(screen.queryByRole("button", { name: "Projects" })).toBeNull());
 		expect(addProjectTrigger()?.dataset.reveal).toBe("hover");
@@ -397,12 +401,12 @@ describe("ProjectsPanel session view settings", () => {
 		return screen.getAllByRole("button", { name: /^(Alpha|Beta)$/ }).map((row) => row.textContent ?? "");
 	}
 
-	it("flattens every project's chats into one Chat list and switches back from the same menu", async () => {
+	it("flattens every project's chats into one status-grouped list and switches back from the same menu", async () => {
 		renderPanel();
 		await screen.findByRole("button", { name: "Existing conversation" });
 		expect(screen.getByRole("button", { name: "Projects" })).toBeDefined();
 
-		chooseViewOption("Group by", "Flat list");
+		chooseViewOption("Group by", "Status");
 
 		expect(screen.queryByRole("button", { name: "Projects" })).toBeNull();
 		expect(screen.queryByRole("button", { name: "My batch project", expanded: false })).toBeNull();
@@ -427,6 +431,38 @@ describe("ProjectsPanel session view settings", () => {
 		expect(screen.queryByRole("button", { name: /Loaded project session/ })).toBeNull();
 	});
 
+	it("keeps In progress and Unread always open and only lets Idle collapse, remembering the choice", async () => {
+		const { store } = renderPanel();
+		await screen.findByRole("button", { name: "Existing conversation" });
+		act(() => store.set(sidebarSessionViewAtom, { grouping: "status" }));
+		// 等项目会话补读完：读取按 cwd 在模块级去重，留着没完成的会串到下一个用例。
+		expect(await screen.findAllByRole("button", { name: /Loaded project session/ })).toHaveLength(2);
+		act(() => {
+			store.set(sessionsMapAtom, (prev) => new Map([...prev, [DEFAULT_CWD, [
+				{ id: "a", path: `${DEFAULT_CWD}/a.jsonl`, cwd: DEFAULT_CWD, firstMessage: "Alpha", modifiedAt: 10 },
+				{ id: "b", path: `${DEFAULT_CWD}/b.jsonl`, cwd: DEFAULT_CWD, firstMessage: "Beta", modifiedAt: 5 },
+				{ id: "c", path: `${DEFAULT_CWD}/c.jsonl`, cwd: DEFAULT_CWD, firstMessage: "Gamma", modifiedAt: 1 },
+			]]]));
+			store.set(runningSessionPathsAtom, new Set([`${DEFAULT_CWD}/b.jsonl`]));
+			store.set(attentionSessionPathsAtom, new Set([`${DEFAULT_CWD}/c.jsonl`]));
+		});
+
+		expect(screen.getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent)).toEqual([
+			"In progress",
+			"Unread",
+		]);
+		expect(screen.queryByRole("button", { name: "In progress" })).toBeNull();
+		expect(screen.queryByRole("button", { name: "Unread" })).toBeNull();
+
+		expect(screen.getByRole("button", { name: "Alpha" })).toBeDefined();
+		fireEvent.click(screen.getByRole("button", { name: "Idle", expanded: true }));
+		expect(screen.getByRole("button", { name: "Idle", expanded: false })).toBeDefined();
+		expect(screen.queryByRole("button", { name: "Alpha" })).toBeNull();
+		expect(screen.getByRole("button", { name: "Beta" })).toBeDefined();
+		expect(screen.getByRole("button", { name: "Gamma" })).toBeDefined();
+		expect(localStorage.getItem(IDLE_OPEN_STORAGE_KEY)).toBe("false");
+	});
+
 	it("returns keyboard focus to the view options button when its menu is dismissed", async () => {
 		renderPanel();
 		await screen.findByRole("button", { name: "Existing conversation" });
@@ -441,7 +477,7 @@ describe("ProjectsPanel session view settings", () => {
 		expect(document.activeElement).toBe(trigger);
 	});
 
-	it("opens a project chat from the flat list using that project's session access", async () => {
+	it("opens a project chat from the status-grouped list using that project's session access", async () => {
 		// 只读会话：按所属项目的 cwd 才能查到 access 并进入只读视图；查错 cwd 会退化成交互式恢复。
 		listSessions.mockImplementation(async (cwd: string) =>
 			(await listProjectSession(cwd)).map((session) => ({
@@ -450,7 +486,7 @@ describe("ProjectsPanel session view settings", () => {
 			})),
 		);
 		const { store } = renderPanel();
-		act(() => store.set(sidebarSessionViewAtom, { grouping: "flat" }));
+		act(() => store.set(sidebarSessionViewAtom, { grouping: "status" }));
 		const rows = await screen.findAllByRole("button", { name: /Loaded project session/ });
 		const row = rows.find((candidate) => candidate.textContent?.endsWith("normal-project"));
 
@@ -550,7 +586,7 @@ describe("ProjectsPanel archived sessions", () => {
 		await waitFor(() => expect(opened).toEqual([[DEFAULT_CWD, chatPath]]));
 
 		// Flat view also keeps archived sessions out of the main list.
-		act(() => store.set(sidebarSessionViewAtom, { grouping: "flat" }));
+		act(() => store.set(sidebarSessionViewAtom, { grouping: "status" }));
 		expect(screen.getByRole("button", { name: /Project thread/ })).toBeDefined();
 		expect(screen.getAllByRole("button", { name: "Existing conversation" })).toHaveLength(1);
 

@@ -151,8 +151,11 @@
 		"view": {
 			"menu": "视图设置",
 			"grouping": "分组方式",
-			"groupByProject": "按项目分组",
-			"flat": "平铺展示",
+			"groupByProject": "按项目",
+			"groupByStatus": "按状态",
+			"statusActive": "进行中",
+			"statusUnread": "未读",
+			"statusIdle": "空闲",
 			"sort": "排序方式",
 			"sortUpdated": "回复时间",
 			"sortCreated": "创建时间"

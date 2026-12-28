@@ -9,7 +9,9 @@ import {
 	scheduledSessionPathsAtom,
 	sessionContextMenuAtom,
 	sessionDisplayLabel,
+	sidebarSessionViewAtom,
 } from "@shared/store/atoms";
+import { attentionSessionPathsAtom } from "@shared/store/attention-sessions-atoms";
 import { pendingInteractionPathsAtom } from "@shared/store/pending-interactions-atoms";
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -29,10 +31,31 @@ import {
 } from "../services/sidebar-conversation-projection";
 import type { SidebarConversationOrigin } from "../services/sidebar-flat-conversations";
 import { buildSidebarSessionOrdering } from "../services/sidebar-session-order";
+import {
+	buildStatusSessionOrdering,
+	resolveStatusSection,
+	type SidebarStatusSection,
+} from "../services/sidebar-status-sections";
 import { reuseUnchangedSessionViews } from "./stableSessionViews";
 import { useSidebarSessionOrder } from "./useSidebarSessionOrder";
 
 const DEFAULT_VISIBLE_DEFAULT_SESSIONS = 5;
+
+const STATUS_SECTION_LABEL_KEYS = {
+	active: "sidebar.view.statusActive",
+	unread: "sidebar.view.statusUnread",
+	idle: "sidebar.view.statusIdle",
+} as const satisfies Record<SidebarStatusSection, string>;
+
+/** 按状态分组时的一段；没有会话的段不出现。 */
+export interface SessionStatusSection {
+	id: SidebarStatusSection;
+	label: string;
+	/** 折叠后的行数：自动化会话组计一行。 */
+	count: number;
+	sessions: DefaultSessionListItemView[];
+	visibleSessions: DefaultSessionListItemView[];
+}
 
 /**
  * 未按标签筛选时，行首图标换成标签色点——这是「哪些会话打过标」的唯一线索。
@@ -127,17 +150,42 @@ export function useDefaultSessionListModel({
 	);
 	const [expandedTaskIds, setExpandedTaskIds] = useState<ReadonlySet<string>>(() => new Set<string>());
 	const sessionOrder = useSidebarSessionOrder();
-	const ordering = useMemo(
-		() =>
-			buildSidebarSessionOrdering(
-				collapsed.sessions,
-				pinnedSessionPaths,
-				DEFAULT_VISIBLE_DEFAULT_SESSIONS,
-				showAll,
-				sessionOrder,
-			),
-		[collapsed.sessions, pinnedSessionPaths, sessionOrder, showAll],
+	const groupByStatus = useAtomValue(sidebarSessionViewAtom).grouping === "status";
+	const attentionPaths = useAtomValue(attentionSessionPathsAtom);
+	/** 不按状态分组时为 null。 */
+	const sectionOf = useMemo(() => {
+		if (!groupByStatus) return null;
+		const sources = {
+			busyPaths: runningSessionPaths,
+			waitingPaths: pendingInteractionPaths,
+			attentionPaths,
+		};
+		return (session: SidebarConversationInfo): SidebarStatusSection => {
+			const group = collapsed.groupsByHeadPath.get(session.path);
+			return resolveStatusSection(group ? group.members.map(({ path }) => path) : [session.path], sources);
+		};
+	}, [attentionPaths, collapsed.groupsByHeadPath, groupByStatus, pendingInteractionPaths, runningSessionPaths]);
+	const buildOrdering = useCallback(
+		(expanded: boolean) =>
+			sectionOf
+				? buildStatusSessionOrdering(
+						collapsed.sessions,
+						pinnedSessionPaths,
+						DEFAULT_VISIBLE_DEFAULT_SESSIONS,
+						expanded,
+						sessionOrder,
+						sectionOf,
+					)
+				: buildSidebarSessionOrdering(
+						collapsed.sessions,
+						pinnedSessionPaths,
+						DEFAULT_VISIBLE_DEFAULT_SESSIONS,
+						expanded,
+						sessionOrder,
+					),
+		[collapsed.sessions, pinnedSessionPaths, sectionOf, sessionOrder],
 	);
+	const ordering = useMemo(() => buildOrdering(showAll), [buildOrdering, showAll]);
 	const revealedActiveSessionRef = useRef<string | null>(null);
 	const [prevFilter, setPrevFilter] = useState(filter);
 	if (prevFilter !== filter) {
@@ -146,9 +194,19 @@ export function useDefaultSessionListModel({
 	}
 
 	const activeConversationKey = activeSessionPath ? `conversation:${activeSessionPath}` : "";
-	// 换了排序方式，正在看的会话位置随之改变，需要按新顺序再判断一次是否要展开；
-	// 同一排序下的普通刷新（运行状态变化等）不再重复展开，尊重用户手动收起。
-	const revealDecisionKey = activeConversationKey ? `${sessionOrder.sort}|${activeConversationKey}` : "";
+	const activeSession = sectionOf
+		? ordering.all.find((session) =>
+				(collapsed.groupsByHeadPath.get(session.path)?.members ?? [session]).some(
+					({ path }) => path === activeSessionPath,
+				),
+			)
+		: undefined;
+	const activeSection = sectionOf && activeSession ? sectionOf(activeSession) : "";
+	// 换了排序方式或换了状态分段，正在看的会话位置随之改变，需要按新顺序再判断一次是否要展开；
+	// 位置依据不变的普通刷新（其他会话的运行状态变化等）不再重复展开，尊重用户手动收起。
+	const revealDecisionKey = activeConversationKey
+		? `${sessionOrder.sort}|${activeSection}|${activeConversationKey}`
+		: "";
 	useEffect(() => {
 		if (!revealDecisionKey) {
 			revealedActiveSessionRef.current = null;
@@ -166,23 +224,8 @@ export function useDefaultSessionListModel({
 		if (activeIndex < 0) return;
 		revealedActiveSessionRef.current = revealDecisionKey;
 		if (groupTaskId) setExpandedTaskIds((prev) => (prev.has(groupTaskId) ? prev : new Set(prev).add(groupTaskId)));
-		const collapsedOrdering = buildSidebarSessionOrdering(
-			collapsed.sessions,
-			pinnedSessionPaths,
-			DEFAULT_VISIBLE_DEFAULT_SESSIONS,
-			false,
-			sessionOrder,
-		);
-		if (activeIndex >= collapsedOrdering.visible.length) setShowAll(true);
-	}, [
-		activeConversationKey,
-		revealDecisionKey,
-		activeSessionPath,
-		collapsed,
-		ordering.all,
-		pinnedSessionPaths,
-		sessionOrder,
-	]);
+		if (activeIndex >= buildOrdering(false).visible.length) setShowAll(true);
+	}, [activeConversationKey, revealDecisionKey, activeSessionPath, buildOrdering, collapsed, ordering.all]);
 
 	const isClaw = filter === "claw";
 
@@ -257,6 +300,31 @@ export function useDefaultSessionListModel({
 	]);
 
 	const visibleViews = allViews.filter(({ key }) => visibleKeys.has(key));
+	/** 不按状态分组时为 null，由调用方按单个列表渲染。 */
+	const statusSections = useMemo<SessionStatusSection[] | null>(() => {
+		if (!sectionOf) return null;
+		const sections = new Map<SidebarStatusSection, SessionStatusSection>();
+		// 组员行（nested）只跟在组头后面、归入组头所在的段；其余各行与 ordering.all 一一对应。
+		let rowIndex = -1;
+		for (const view of allViews) {
+			if (!view.nested) rowIndex += 1;
+			const session = ordering.all[rowIndex];
+			if (!session) continue;
+			const id = sectionOf(session);
+			const section = sections.get(id) ?? {
+				id,
+				label: t(STATUS_SECTION_LABEL_KEYS[id]),
+				count: 0,
+				sessions: [],
+				visibleSessions: [],
+			};
+			sections.set(id, section);
+			if (!view.nested) section.count += 1;
+			section.sessions.push(view);
+			if (visibleKeys.has(view.key)) section.visibleSessions.push(view);
+		}
+		return [...sections.values()];
+	}, [allViews, ordering.all, sectionOf, t, visibleKeys]);
 
 	// 项目会话的选中、重命名要用项目自己的 cwd 查 access，不能用默认区的 cwd。
 	const sessionCwd = useCallback(
@@ -326,6 +394,7 @@ export function useDefaultSessionListModel({
 		},
 		sessions: allViews,
 		showAll,
+		statusSections,
 		totalCount: ordering.all.length,
 		visibleSessions: visibleViews,
 		actions: {

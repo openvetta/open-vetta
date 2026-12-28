@@ -4,7 +4,7 @@ import { ContextMenuNodes } from "@vetta-org/theme-ui/shared/ContextMenuView";
 import { useTranslation } from "react-i18next";
 import { useSidebarSessionViewMenu } from "../../hooks/useSidebarSessionViewMenu";
 
-/** 侧边栏底部右侧的漏斗：打开会话列表的分组与排序设置，项目分组和平铺两种视图下都在。 */
+/** 侧边栏底部右侧的漏斗：打开会话列表的分组与排序设置，按项目和按状态两种视图下都在。 */
 export function SessionViewMenuButton(): JSX.Element {
 	const { t } = useTranslation("project");
 	const items = useSidebarSessionViewMenu();

@@ -421,8 +421,18 @@ export const defaultConversationFilterAtom = atom(
 		set(defaultConversationFilterStateAtom, next);
 	},
 );
-/** 侧栏会话的分组方式：按项目分区，或把对话与项目会话平铺成一个列表。 */
-export type SidebarSessionGrouping = "project" | "flat";
+/** 按状态分组时「空闲」段是否展开；「进行中」「未读」始终展开，没有开关。 */
+export const sidebarIdleSessionsOpenAtom = atomWithStorage<boolean>(
+	"vetta-sidebar-idle-sessions-open",
+	true,
+	undefined,
+	{
+		getOnInit: true,
+	},
+);
+
+/** 侧栏会话的分组方式：按项目分区，或把对话与项目会话合成一个列表、按状态分段。 */
+export type SidebarSessionGrouping = "project" | "status";
 /** 侧栏会话的排序依据：最近回复时间（活跃会话靠前）或创建时间。 */
 export type SidebarSessionSort = "updated" | "created";
 
@@ -441,7 +451,8 @@ export function parseSidebarSessionView(value: unknown): SidebarSessionView {
 	const input = value as { schemaVersion?: unknown; grouping?: unknown; sort?: unknown };
 	if (input.schemaVersion !== SIDEBAR_SESSION_VIEW_SCHEMA_VERSION) return DEFAULT_SIDEBAR_SESSION_VIEW;
 	return {
-		grouping: input.grouping === "flat" ? "flat" : "project",
+		// "flat" 是按状态分组的前身（平铺成一个列表），已存的选择直接沿用。
+		grouping: input.grouping === "status" || input.grouping === "flat" ? "status" : "project",
 		sort: input.sort === "created" ? "created" : "updated",
 	};
 }

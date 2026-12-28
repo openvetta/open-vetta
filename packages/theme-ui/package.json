@@ -673,6 +673,10 @@
 			"types": "./src/project/DefaultConversationSectionView.tsx",
 			"import": "./src/project/DefaultConversationSectionView.tsx"
 		},
+		"./project/SessionStatusSectionView": {
+			"types": "./src/project/SessionStatusSectionView.tsx",
+			"import": "./src/project/SessionStatusSectionView.tsx"
+		},
 		"./project/DefaultSessionListView": {
 			"types": "./src/project/DefaultSessionListView.tsx",
 			"import": "./src/project/DefaultSessionListView.tsx"
