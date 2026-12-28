@@ -2,6 +2,7 @@ import type { InputSegment } from "@shared/lib/input-tokens";
 import type { Usage } from "@vetta/ai";
 import type { PromptAttachmentRef, PromptResourceRef } from "@vetta/runtime-core";
 import type { BrowserCapture } from "../../../shared/browser-capture";
+import type { MessageNote } from "../../../shared/message-notes";
 import type { ContentBlock } from "./content-blocks";
 import type { ConversationWakeReason } from "./wake";
 
@@ -32,6 +33,8 @@ export interface ConversationUserMessageViewModel extends ConversationMessageVie
 	promptRef?: PromptResourceRef;
 	attachments?: PromptAttachmentRef[];
 	browserCaptures?: BrowserCapture[];
+	/** 随这条消息发出的批注，指向更早的消息。 */
+	messageNotes?: MessageNote[];
 	memberMentions?: ConversationMemberMentionViewModel[];
 }
 

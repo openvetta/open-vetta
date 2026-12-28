@@ -769,6 +769,7 @@
 		"scrollToBottom": "滚动到底部",
 		"userMessage": {
 			"seeScreenshots": "请看截图",
+			"seeNotes": "请看批注",
 			"seeAttachments": "请看附件",
 			"expand": "展开消息",
 			"skillBadge": "技能",
@@ -1486,6 +1487,23 @@
 		"actionCreate": "新建页面",
 		"actionUpdate": "更新页面",
 		"originalLocation": "原位置：{{path}}"
+	},
+	"messageNotes": {
+		"toolbar": "选中文字的操作",
+		"addTitle": "添加批注",
+		"editTitle": "编辑批注",
+		"comment": "批注内容",
+		"placeholder": "写下你的批注（可留空）",
+		"add": "添加",
+		"save": "保存",
+		"send": "直接发送",
+		"close": "关闭批注",
+		"edit": "编辑批注",
+		"remove": "删除批注",
+		"clear": "清空批注",
+		"count": "{{count}} 条批注",
+		"locate": "回到原文",
+		"marker": "批注 {{number}}"
 	},
 	"browserCapture": {
 		"save": "保存说明",

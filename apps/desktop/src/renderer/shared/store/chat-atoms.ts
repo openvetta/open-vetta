@@ -14,6 +14,7 @@ import { atom } from "jotai";
 import { selectAtom } from "jotai/utils";
 import { DESKTOP_DEFAULT_EXECUTION_MODE } from "@/shared/execution-mode-defaults";
 import type { BrowserCapture } from "../../../shared/browser-capture";
+import type { MessageNote } from "../../../shared/message-notes";
 import type { LastActiveSession } from "./last-active-session-storage";
 import { LAST_ACTIVE_SESSION_STORAGE_KEY, readLastActiveSession } from "./last-active-session-storage";
 import { SELECTED_MODEL_STORAGE_KEY } from "./new-chat-model";
@@ -540,6 +541,7 @@ export interface OpenSessionOptions {
 /** Immutable input captured before a new session has a runtimeId. */
 export interface StagedSendInput {
 	browserCaptures?: BrowserCapture[];
+	messageNotes?: MessageNote[];
 	/** Draft scope that owned the input when the user submitted it. */
 	draftKey: string | null;
 	rawText: string;

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { browserCaptureSchema, buildBrowserCaptureContext } from "../../shared/browser-capture.js";
+import { buildMessageNotesContext } from "../../shared/message-notes.js";
 import { parsePromptRequest } from "./prompt-request-schema.js";
 
 const absolute = process.platform === "win32" ? "C:\\work\\app\\a.ts" : "/work/app/a.ts";
@@ -26,6 +27,19 @@ describe("提示请求里的附件路径", () => {
 		expect(() =>
 			parsePromptRequest({ text: "Review", context: [{ ...context, metadata: { version: 99 } }] }),
 		).toThrow("Invalid browser screenshot");
+	});
+	it("批注上下文原样放行；结构不对或挂在别的消息上时拒绝", () => {
+		const context = buildMessageNotesContext(
+			[{ id: "n", entryId: "e", quote: "原文", comment: "", anchor: { start: 0, text: "原文" } }],
+			"message-a",
+		);
+		expect(parsePromptRequest({ text: "x", messageId: "message-a", context: [context] }).context).toEqual([context]);
+		expect(() => parsePromptRequest({ text: "x", messageId: "message-b", context: [context] })).toThrow(
+			"Invalid message notes identity",
+		);
+		expect(() =>
+			parsePromptRequest({ text: "x", messageId: "message-a", context: [{ ...context, metadata: {} }] }),
+		).toThrow("Invalid message notes context");
 	});
 	it("保留 Renderer 分配的稳定消息身份", () => {
 		expect(parsePromptRequest({ text: "hello", messageId: "user-123" }).messageId).toBe("user-123");

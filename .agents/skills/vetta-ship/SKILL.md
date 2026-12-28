@@ -1,13 +1,13 @@
 ---
 name: vetta-ship
-description: 把 OpenVetta 的改动收尾成可评审的 PR：按影响面分级验证、按仓库规则提交、推分支、按 PR 模板开或更新 PR。在提交、推送、开 PR、更新 PR 时使用；不合并、不发版。
+description: 把 OpenVetta 的改动收尾成可评审的 PR：按影响面分级验证、按仓库规则提交、推分支、按 PR 模板开或更新 PR。只在用户明确要求走 PR、开 PR 或更新 PR 时使用；日常提交和推送不用它；不合并、不发版。
 ---
 
 # OpenVetta 提交与开 PR
 
 ## 硬规则
 
-- 只在任务自己的分支上操作，不在 `dev` / `main` 上直接提交（用户明确说走例外通道时除外）。
+- 只在任务自己的分支上操作，不在 `dev` / `main` 上直接提交；日常直接提交 `dev` 的流程不经过本 skill。
 - **不合并**、不打 tag、不发版、不推 `main`。合并由评审通过后的调用方执行。
 - 不 force-push，不 `git add .` / `git add -A`，不 `--no-verify`，不加 `Co-Authored-By`。
 - 所有 `gh pr` 命令带 `-R openvetta/open-vetta`，base 一律是 `dev`。

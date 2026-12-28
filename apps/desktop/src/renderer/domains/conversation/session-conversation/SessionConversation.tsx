@@ -5,6 +5,7 @@ import { Conversation, EventMessage, SubagentCardsExtension } from "../conversat
 import {
 	AgentAnnotationMarkers,
 	ForkOriginExtension,
+	MessageNoteMarkers,
 	SessionAnnotations,
 	SessionSelectionMenu,
 	SessionWaitingFooter,
@@ -62,6 +63,7 @@ export function SessionConversation({
 			<SubagentCardsExtension />
 			<ForkOriginExtension />
 			<AgentAnnotationMarkers />
+			<MessageNoteMarkers />
 		</Conversation.Root>
 	);
 }

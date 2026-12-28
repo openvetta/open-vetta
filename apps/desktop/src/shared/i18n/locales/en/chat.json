@@ -770,6 +770,7 @@
 		"scrollToBottom": "Scroll to bottom",
 		"userMessage": {
 			"seeScreenshots": "See the screenshots",
+			"seeNotes": "See my notes",
 			"seeAttachments": "See the attachments",
 			"expand": "Expand message",
 			"skillBadge": "Skill",
@@ -1494,6 +1495,24 @@
 		"actionCreate": "Create page",
 		"actionUpdate": "Update page",
 		"originalLocation": "Original: {{path}}"
+	},
+	"messageNotes": {
+		"toolbar": "Selected text actions",
+		"addTitle": "Add note",
+		"editTitle": "Edit note",
+		"comment": "Note",
+		"placeholder": "Write a note (optional)",
+		"add": "Add",
+		"save": "Save",
+		"send": "Send now",
+		"close": "Close note",
+		"edit": "Edit note",
+		"remove": "Delete note",
+		"clear": "Clear all notes",
+		"count_one": "{{count}} note",
+		"count_other": "{{count}} notes",
+		"locate": "Go to passage",
+		"marker": "Note {{number}}"
 	},
 	"browserCapture": {
 		"save": "Save annotation",

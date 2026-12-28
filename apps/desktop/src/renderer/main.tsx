@@ -7,6 +7,7 @@ import { installHairlineVariable } from "./shared/lib/hairline";
 import { installInactiveWindowAnimationPause } from "./shared/lib/inactive-window-animations";
 import { installLiveAnimations } from "./shared/lib/live-animations";
 import { applyPlatformAttribute } from "./shared/lib/platform";
+import { installFormulaCopy } from "./shared/lib/formula-selection";
 import { installScopedSelectAll } from "./shared/lib/scoped-select-all";
 import { installStreamingMotionAb } from "./shared/lib/streaming-motion-ab";
 import { installWindowResizeGuard } from "./shared/lib/window-resize";
@@ -30,6 +31,7 @@ if (import.meta.env.DEV) installStreamingMotionAb();
 installLiveAnimations();
 // ⌘A 只全选点过的那块内容，不像网页那样把整页文字一次选上。
 installScopedSelectAll();
+installFormulaCopy();
 // 拖拽窗口外框缩放期间挂上 data-window-resizing，暂停整屏蒙版、过渡动画与重排，提升跟手度。
 installWindowResizeGuard();
 

@@ -10,6 +10,7 @@ import {
 import { pathBasename, toVettaFileUrl } from "@shared/lib/utils";
 import type { FilePreviewItem } from "@shared/store/atoms";
 import type { InlineTokenAnnotation } from "@vetta-org/theme-ui/chat";
+import { messageNotesToMarkdown } from "../../../../../shared/message-notes";
 import { isSystemAttachmentPath, isUserImageFile, parseUserPrefixes } from "../../services/chat-service";
 import type { AppshotCardData } from "../AppshotCard";
 
@@ -114,7 +115,11 @@ export function projectUserMessage(message: ConversationUserMessageViewModel): U
 	return {
 		appshot,
 		copyImageSources,
-		copyText: [displayText.trim(), ...(message.browserCaptures ?? []).map((capture) => capture.note.trim())]
+		copyText: [
+			messageNotesToMarkdown(message.messageNotes ?? []),
+			displayText.trim(),
+			...(message.browserCaptures ?? []).map((capture) => capture.note.trim()),
+		]
 			.filter(Boolean)
 			.join("\n\n"),
 		displayText,
