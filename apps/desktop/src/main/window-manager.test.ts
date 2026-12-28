@@ -16,12 +16,13 @@ class FakeWebContents extends EventEmitter {
 class FakeWindow extends EventEmitter {
 	readonly webContents = new FakeWebContents();
 	visible = true;
+	minimized = false;
 	opacity = 1;
 	readonly loadFile = vi.fn(async () => {});
 	readonly loadURL = vi.fn(async () => {});
 	isDestroyed = () => false;
 	isVisible = () => this.visible;
-	isMinimized = () => false;
+	isMinimized = () => this.minimized;
 	focus = vi.fn();
 	setOpacity = (value: number): void => {
 		this.opacity = value;
@@ -33,6 +34,14 @@ class FakeWindow extends EventEmitter {
 	hide = (): void => {
 		this.visible = false;
 		this.emit("hide");
+	};
+	minimize = (): void => {
+		this.minimized = true;
+		this.emit("minimize");
+	};
+	restore = (): void => {
+		this.minimized = false;
+		this.emit("restore");
 	};
 	get loads(): number {
 		return this.loadFile.mock.calls.length + this.loadURL.mock.calls.length;
@@ -140,6 +149,38 @@ describe("hidden main window renderer", () => {
 		expect(win.loads).toBe(1);
 		expect(win.visible).toBe(false);
 		expect(win.opacity).toBe(1);
+	});
+
+	it("suspends a minimized window after the delay, notifies listener, and reloads on restore", async () => {
+		const { manager, win } = await openWindow();
+		let suspendedNotifications = 0;
+		manager.setRendererSuspendedListener(() => {
+			suspendedNotifications += 1;
+		});
+
+		win.minimize();
+		vi.advanceTimersByTime(manager.RENDERER_SUSPEND_DELAY_MS);
+		expect(win.webContents.rendererAlive).toBe(false);
+		expect(suspendedNotifications).toBe(1);
+
+		win.restore();
+		expect(win.loads).toBe(1);
+		expect(win.opacity).toBe(0);
+
+		manager.markMainWindowBootPainted();
+		await vi.advanceTimersByTimeAsync(0);
+		expect(win.opacity).toBe(1);
+	});
+
+	it("defers crash reload while minimized until the window is restored", async () => {
+		const { win } = await openWindow();
+		win.minimize();
+
+		win.webContents.emit("render-process-gone", {}, { reason: "crashed", exitCode: 11 });
+		expect(win.loads).toBe(0);
+
+		win.restore();
+		expect(win.loads).toBe(1);
 	});
 });
 

@@ -1,12 +1,12 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { getVettaHomePath } from "@vetta/action-rpc";
 import { app, type BrowserWindow, autoUpdater as nativeAutoUpdater, powerMonitor } from "electron";
 import type { AppUpdater } from "electron-updater";
 import type { UpdaterState } from "../preload/api-types/updater.js";
+import { getAppVersion } from "./app-version.js";
 import { getAppLanguage, mainT } from "./i18n/index.js";
 import {
 	InnoWindowsUpdateController,
@@ -18,16 +18,7 @@ import { runQuitCleanup } from "./quit-cleanup.js";
 import { markPendingUpdateRelaunch } from "./update-relaunch-marker.js";
 import { resolveUpdateMode, UpdaterService } from "./updater-service.js";
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
-
-let cachedAppVersion: string | undefined;
-
-export function getAppVersion(): string {
-	cachedAppVersion ??= app.isPackaged
-		? app.getVersion()
-		: (JSON.parse(readFileSync(join(__dirname, "../../package.json"), "utf-8")).version as string);
-	return cachedAppVersion;
-}
+export { getAppVersion };
 
 /**
  * Packaged E2E runs against an explicitly supplied test feed. Keeping this

@@ -1,13 +1,14 @@
-import Anthropic from "@anthropic-ai/sdk";
+import type Anthropic from "@anthropic-ai/sdk";
 import { isAnthropicSubscriptionToken } from "../../protocol/index.js";
 import { providerAuthenticationError } from "../../provider-kit/index.js";
 import type { FetchFunction, Model } from "../../types.js";
 import { resolveProviderMaxRetries } from "../retry-policy.js";
+import { loadAnthropicSdk } from "../sdk-loaders.js";
 
 const ANTHROPIC_SUBSCRIPTION_TOKEN_MESSAGE =
 	"Anthropic subscription tokens (sk-ant-oat…) are not supported. Create an API key at https://console.anthropic.com/settings/keys and use it instead.";
 
-export function createAnthropicClient(
+export async function createAnthropicClient(
 	model: Model<"anthropic-messages">,
 	apiKey: string,
 	interleavedThinking: boolean,
@@ -15,12 +16,13 @@ export function createAnthropicClient(
 	dynamicHeaders?: Record<string, string>,
 	providerFetch?: FetchFunction,
 	maxRetries?: number,
-): Anthropic {
+): Promise<Anthropic> {
 	if (isAnthropicSubscriptionToken(apiKey)) {
 		throw providerAuthenticationError(model, ANTHROPIC_SUBSCRIPTION_TOKEN_MESSAGE);
 	}
 
 	const resolvedMaxRetries = resolveProviderMaxRetries(maxRetries);
+	const { default: Anthropic } = await loadAnthropicSdk();
 	if (model.provider === "github-copilot") {
 		const betaFeatures = interleavedThinking ? ["interleaved-thinking-2025-05-14"] : [];
 		return new Anthropic({

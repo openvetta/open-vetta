@@ -1,5 +1,20 @@
+import { existsSync } from "node:fs";
+import { readFile } from "node:fs/promises";
+import { createRequire } from "node:module";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import type { WebContents } from "electron";
 import { createMarkdownWindow, isolatedDocument, terminateMarkdownWindow } from "./isolated-window.js";
+
+const HOST_DIR = dirname(fileURLToPath(import.meta.url));
+export const MERMAID_SCRIPT_FILE = "mermaid.min.js";
+
+/** 解析 mermaid.min.js 路径：优先取与主进程入口同目录的静态资产，开发/测试直跑源码时回退到 node_modules。 */
+export function resolveMermaidScriptPath(hostDir: string = HOST_DIR): string {
+	const bundled = join(hostDir, MERMAID_SCRIPT_FILE);
+	if (existsSync(bundled)) return bundled;
+	return createRequire(import.meta.url).resolve("mermaid/dist/mermaid.min.js");
+}
 
 /** Serial, bounded jobs; neither parser nor layout executes in the chat renderer. */
 export class MermaidService {
@@ -41,7 +56,7 @@ export class MermaidService {
 		return job;
 	}
 	private async run(source: string, theme: "light" | "dark"): Promise<string> {
-		const { default: script } = await import("mermaid/dist/mermaid.min.js?raw");
+		const script = await readFile(resolveMermaidScriptPath(), "utf8");
 		if (this.disposed) throw new Error("Diagram owner closed");
 		const window = createMarkdownWindow(this.owner, false);
 		let timer: ReturnType<typeof setTimeout> | undefined;
@@ -69,10 +84,15 @@ export class MermaidService {
 			terminateMarkdownWindow(window);
 		}
 	}
+	/** 清空已渲染 SVG 缓存，供闲时内存回收调用。 */
+	clearCache(): void {
+		this.cache.clear();
+		this.bytes = 0;
+	}
+
 	dispose(): void {
 		this.disposed = true;
 		this.cancel?.();
-		this.cache.clear();
-		this.bytes = 0;
+		this.clearCache();
 	}
 }
