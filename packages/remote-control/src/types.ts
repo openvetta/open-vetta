@@ -77,6 +77,8 @@ export interface RemoteSealed {
 
 export type RemoteRequestMethod =
 	| "project.list"
+	/** Sent only to a desktop that declares `projectCreate` (ADR-0195). */
+	| "project.create"
 	| "session.list"
 	| "session.create"
 	| "session.open"

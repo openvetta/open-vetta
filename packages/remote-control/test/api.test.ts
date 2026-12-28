@@ -285,6 +285,12 @@ describe("remote api payload readers", () => {
 		expect(readDeviceStatus(base)?.swarm).toBe(false);
 	});
 
+	it("treats a desktop that does not mention projectCreate as unable to create projects", () => {
+		const base = { deviceName: "Mac", lanEndpoints: [], relayEnabled: true, runningSessionCount: 0 };
+		expect(readDeviceStatus({ ...base, projectCreate: true })?.projectCreate).toBe(true);
+		expect(readDeviceStatus(base)?.projectCreate).toBe(false);
+	});
+
 	it("treats a desktop that only mentions swarm as unable to answer the panel's requests", () => {
 		const base = { deviceName: "Mac", lanEndpoints: [], relayEnabled: true, runningSessionCount: 0, swarm: true };
 		expect(readDeviceStatus({ ...base, swarmDetail: true })?.swarmDetail).toBe(true);

@@ -253,6 +253,7 @@ function harness(
 			source: "interactive",
 		};
 	};
+	const createdProjects: Array<{ cwd: string; name: string }> = [];
 	const skillScopes: Array<string | undefined> = [];
 	const fileCalls: Array<{ method: string; cwd: string; payload: unknown }> = [];
 	const mirror = new DesktopRemoteMirror({
@@ -276,7 +277,13 @@ function harness(
 			},
 		},
 		questions: broker,
-		listProjects: async () => [{ cwd: PROJECT_CWD, name: "project" }],
+		listProjects: async () => [{ cwd: PROJECT_CWD, name: "project" }, ...createdProjects],
+		createProject: async (name) => {
+			if (name === "project") return { status: "exists" };
+			const path = `/code/${name}`;
+			createdProjects.push({ cwd: path, name });
+			return { status: "created", project: { path, name } };
+		},
 		listSkills: async (cwd) => {
 			skillScopes.push(cwd);
 			return [{ name: "pdf", description: "PDF", type: "skill", source: "builtin" }];
@@ -345,6 +352,11 @@ function harness(
 							assigned.push({ path, spaceId });
 							const current = spaceData ?? initialSpaces;
 							spaceData = { ...current, conversations: { ...current.conversations, [path]: spaceId } };
+						},
+						assignProject: async (path: string, spaceId: string) => {
+							if (options.failAssign) throw new Error("disk full");
+							const current = spaceData ?? initialSpaces;
+							spaceData = { ...current, projects: { ...current.projects, [path]: spaceId } };
 						},
 						onChanged: (listener: () => void) => {
 							spaceListeners.add(listener);
@@ -1410,6 +1422,44 @@ describe("DesktopRemoteMirror", () => {
 			expect(sessions.every((session) => !("spaceId" in session))).toBe(true);
 			const listed = (await request("project.list")) as Listed;
 			expect(listed.projects.every((project) => !("spaceId" in project))).toBe(true);
+			mirror.stop();
+		});
+
+		it("creates a project in the chosen workspace, where a session can start at once", async () => {
+			const { mirror, request } = harness(SPACES);
+			await mirror.start();
+			const project = { cwd: "/code/demo", name: "demo", kind: "project", sessionCount: 0, spaceId: "work" };
+			expect(await request("project.create", { name: "demo", spaceId: "work" })).toEqual({
+				status: "created",
+				project,
+			});
+			expect(((await request("project.list")) as Listed).projects).toContainEqual(project);
+			const { session } = (await request("session.create", { projectCwd: "/code/demo" })) as {
+				session: { projectName: string };
+			};
+			expect(session.projectName).toBe("demo");
+			mirror.stop();
+		});
+
+		it("leaves a project in main when its workspace is unknown or filing it fails", async () => {
+			for (const [options, spaceId] of [
+				[{}, "gone"],
+				[{ failAssign: true }, "work"],
+			] as const) {
+				const { mirror, request } = harness(SPACES, options);
+				await mirror.start();
+				const created = (await request("project.create", { name: "demo", spaceId })) as { project: object };
+				expect(created).toMatchObject({ status: "created", project: { cwd: "/code/demo" } });
+				expect(created.project).not.toHaveProperty("spaceId");
+				mirror.stop();
+			}
+		});
+
+		it("says when the name is taken, and refuses a request without one", async () => {
+			const { mirror, request } = harness(SPACES);
+			await mirror.start();
+			expect(await request("project.create", { name: "project" })).toEqual({ status: "exists" });
+			await expect(request("project.create", {})).rejects.toMatchObject({ code: "invalid_frame" });
 			mirror.stop();
 		});
 

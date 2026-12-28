@@ -16,6 +16,7 @@ export type {
 	RemotePluginCallRequest,
 	RemotePluginView,
 	RemotePluginViews,
+	RemoteProjectCreateResult,
 	RemoteProjectSummary,
 	RemoteQuestionAnswer,
 	RemoteQuestionItem,

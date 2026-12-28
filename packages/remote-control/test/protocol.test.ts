@@ -60,6 +60,7 @@ describe("remote protocol v2", () => {
 			"swarm.earlier",
 			"swarm.record",
 			"swarm.action",
+			"project.create",
 		]) {
 			expect(decodeRemoteFrame({ type: "request", requestId: "r1", method, sessionId: "s1" })).toMatchObject({
 				method,
