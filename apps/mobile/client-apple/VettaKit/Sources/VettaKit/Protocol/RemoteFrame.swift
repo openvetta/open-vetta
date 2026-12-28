@@ -110,6 +110,8 @@ public struct RemoteRequest: Equatable, Sendable {
 	public var method: RemoteRequestMethod
 	public var sessionId: String?
 	public var payload: JSONValue?
+	/// The phone can open a deflated answer; a desktop that does not know the field ignores it.
+	public var acceptDeflate = false
 }
 
 public enum RemoteErrorCode: String, Sendable {
@@ -366,7 +368,8 @@ extension RemoteFrame {
 				requestId: try requiredString(input["requestId"], "requestId", maxLength: 256),
 				method: parsed,
 				sessionId: try optionalString(input["sessionId"], "sessionId"),
-				payload: input["payload"]
+				payload: input["payload"],
+				acceptDeflate: input["acceptDeflate"]?.boolValue == true
 			))
 		case "response":
 			let success = try requiredBoolean(input["success"], "success")
@@ -455,6 +458,7 @@ extension RemoteFrame {
 			fields["method"] = .string(request.method.rawValue)
 			if let sessionId = request.sessionId { fields["sessionId"] = .string(sessionId) }
 			if let payload = request.payload { fields["payload"] = payload }
+			if request.acceptDeflate { fields["acceptDeflate"] = true }
 		case let .response(response):
 			fields["requestId"] = .string(response.requestId)
 			fields["success"] = .bool(response.success)
