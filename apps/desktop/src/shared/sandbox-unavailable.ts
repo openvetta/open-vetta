@@ -26,3 +26,9 @@ export function sandboxUnavailableOf(message: string): SandboxUnavailableInfo | 
 		.trim();
 	return { platform, reason, details };
 }
+
+/** 原因码对应的文案键（`chat:sandboxReason.*`）。缺组件时只有 Linux 需要用户自己装 bubblewrap，单独说明。 */
+export function sandboxReasonKey(reason: string | undefined, platform: string): string {
+	if (reason === "binary_not_found" && platform === "linux") return "binary_not_found_linux";
+	return reason ?? "unknown_error";
+}

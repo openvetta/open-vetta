@@ -1,4 +1,5 @@
 import { DESKTOP_DEFAULT_EXECUTION_MODE } from "@/shared/execution-mode-defaults";
+import { sandboxReasonKey } from "@/shared/sandbox-unavailable";
 import { cn } from "@shared/lib/utils";
 import { type SessionExecutionMode, defaultExecutionModeAtom } from "@shared/store/atoms";
 import { useAtom } from "jotai";
@@ -15,7 +16,7 @@ export interface ExecutionModeStepModel {
 export function useExecutionModeStepModel(): ExecutionModeStepModel {
 	const { t } = useTranslation(["common", "chat"]);
 	const [mode, setMode] = useAtom(defaultExecutionModeAtom);
-	const [sandboxUnavailable, setSandboxUnavailable] = useState<{ reason: string; platform: string } | null>(null);
+	const [sandboxUnavailableReasonKey, setSandboxUnavailableReasonKey] = useState<string | null>(null);
 	const [saving, setSaving] = useState(false);
 
 	useEffect(() => {
@@ -25,10 +26,10 @@ export function useExecutionModeStepModel(): ExecutionModeStepModel {
 			setMode(config.defaultExecutionMode ?? DESKTOP_DEFAULT_EXECUTION_MODE);
 			const capability = config.sandbox ?? config.linuxSandbox;
 			if (capability?.status === "unavailable") {
-				setSandboxUnavailable({ reason: capability.reason ?? "unknown_error", platform: capability.platform });
+				setSandboxUnavailableReasonKey(sandboxReasonKey(capability.reason, config.sandbox?.platform ?? "linux"));
 				return;
 			}
-			setSandboxUnavailable(null);
+			setSandboxUnavailableReasonKey(null);
 		});
 		return () => {
 			cancelled = true;
@@ -49,12 +50,9 @@ export function useExecutionModeStepModel(): ExecutionModeStepModel {
 	);
 
 	const sandboxUnavailableReason =
-		sandboxUnavailable === null
+		sandboxUnavailableReasonKey === null
 			? null
-			: t(`chat:sandboxReason.${sandboxUnavailable.reason}`, {
-					context: sandboxUnavailable.platform,
-					defaultValue: sandboxUnavailable.reason,
-				});
+			: t(`chat:sandboxReason.${sandboxUnavailableReasonKey}`, { defaultValue: sandboxUnavailableReasonKey });
 
 	return { mode, sandboxUnavailableReason, saving, selectMode };
 }

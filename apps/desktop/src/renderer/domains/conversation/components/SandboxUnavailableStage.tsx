@@ -7,7 +7,7 @@ import { atom, useAtom, useSetAtom } from "jotai";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { type SandboxUnavailableInfo, sandboxUnavailableOf } from "@/shared/sandbox-unavailable";
+import { type SandboxUnavailableInfo, sandboxReasonKey, sandboxUnavailableOf } from "@/shared/sandbox-unavailable";
 import { WorktreeStageCard, WorktreeStageRow } from "./WorktreeStageCard";
 
 export const SANDBOX_DOCS_URL = "https://docs.openvetta.com/core/context-tools-and-permissions/";
@@ -78,9 +78,7 @@ export function SandboxUnavailableStage(): JSX.Element {
 					>
 						<WorktreeStageRow label={t("sandboxUnavailable.reason")}>
 							<span className="font-medium text-foreground">
-								{blocked
-									? t(`sandboxReason.${blocked.reason}`, { context: blocked.platform, defaultValue: blocked.reason })
-									: ""}
+								{blocked ? t(`sandboxReason.${sandboxReasonKey(blocked.reason, blocked.platform)}`, { defaultValue: blocked.reason }) : ""}
 							</span>
 						</WorktreeStageRow>
 						{blocked?.details ? (

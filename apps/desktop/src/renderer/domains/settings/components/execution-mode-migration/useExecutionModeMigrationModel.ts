@@ -3,6 +3,7 @@ import { defaultExecutionModeAtom } from "@shared/store/atoms";
 import { useSetAtom } from "jotai";
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { sandboxReasonKey } from "@/shared/sandbox-unavailable";
 
 export interface ExecutionModeMigrationModel {
 	readonly open: boolean;
@@ -18,7 +19,7 @@ export function useExecutionModeMigrationModel(): ExecutionModeMigrationModel {
 	const setDefaultExecutionMode = useSetAtom(defaultExecutionModeAtom);
 	const [open, setOpen] = useState(false);
 	const [saving, setSaving] = useState(false);
-	const [sandboxUnavailable, setSandboxUnavailable] = useState<{ reason: string; platform: string } | null>(null);
+	const [sandboxUnavailableReasonKey, setSandboxUnavailableReasonKey] = useState<string | null>(null);
 
 	useEffect(() => {
 		if (!isSetupWizardCompleted()) return;
@@ -28,9 +29,9 @@ export function useExecutionModeMigrationModel(): ExecutionModeMigrationModel {
 			if (config.executionModeDefaultSource !== "legacy-unconfirmed") return;
 			const capability = config.sandbox ?? config.linuxSandbox;
 			if (capability?.status === "unavailable") {
-				setSandboxUnavailable({ reason: capability.reason ?? "unknown_error", platform: capability.platform });
+				setSandboxUnavailableReasonKey(sandboxReasonKey(capability.reason, config.sandbox?.platform ?? "linux"));
 			} else {
-				setSandboxUnavailable(null);
+				setSandboxUnavailableReasonKey(null);
 			}
 			setOpen(true);
 		});
@@ -58,12 +59,9 @@ export function useExecutionModeMigrationModel(): ExecutionModeMigrationModel {
 	const onDismiss = useCallback(() => setOpen(false), []);
 
 	const sandboxUnavailableReason =
-		sandboxUnavailable === null
+		sandboxUnavailableReasonKey === null
 			? null
-			: t(`chat:sandboxReason.${sandboxUnavailable.reason}`, {
-					context: sandboxUnavailable.platform,
-					defaultValue: sandboxUnavailable.reason,
-				});
+			: t(`chat:sandboxReason.${sandboxUnavailableReasonKey}`, { defaultValue: sandboxUnavailableReasonKey });
 
 	return {
 		open,
