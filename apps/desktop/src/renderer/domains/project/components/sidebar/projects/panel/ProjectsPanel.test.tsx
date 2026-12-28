@@ -534,6 +534,12 @@ describe("ProjectsPanel session view settings", () => {
 		expect(screen.getAllByRole("button", { name: /Loaded project session/ })).toHaveLength(1);
 		act(() => store.set(sidebarSessionViewAtom, { grouping: "project" }));
 
+		// 筛选菜单底部的恢复默认也会清掉标签。
+		fireEvent.keyDown(screen.getByRole("button", { name: "View options" }), { key: "Enter" });
+		fireEvent.click(screen.getByRole("menuitem", { name: "Reset filters" }));
+		expect(await screen.findByRole("button", { name: "Existing conversation" })).toBeDefined();
+		expect(screen.queryByRole("button", { name: "Clear tag filter: Urgent" })).toBeNull();
+
 		chooseViewOption("Tag", "Unused");
 		expect(screen.getByText("No conversations with this tag")).toBeDefined();
 
@@ -706,7 +712,7 @@ describe("ProjectsPanel section visibility and order", () => {
 
 		// 按项目分组：取消勾选的项目不再列出；菜单不关，可以接着勾。
 		openFilter();
-		expect(screen.getByRole("menuitem", { name: "Show all" }).getAttribute("aria-disabled")).toBe("true");
+		expect(screen.getByRole("menuitem", { name: "Reset filters" }).getAttribute("aria-disabled")).toBe("true");
 		fireEvent.click(option("second-project"));
 		fireEvent.click(option("My batch project"));
 		expect(option("second-project").getAttribute("aria-checked")).toBe("false");
@@ -725,7 +731,7 @@ describe("ProjectsPanel section visibility and order", () => {
 		fireEvent.click(option("Chats"));
 		expect(screen.queryByText("Existing conversation")).toBeNull();
 
-		fireEvent.click(screen.getByRole("menuitem", { name: "Show all" }));
+		fireEvent.click(screen.getByRole("menuitem", { name: "Reset filters" }));
 		expect(screen.getByRole("button", { name: "Existing conversation" })).toBeDefined();
 		await waitFor(() => expect(screen.getAllByRole("button", { name: /Loaded project session/ })).toHaveLength(2));
 	});

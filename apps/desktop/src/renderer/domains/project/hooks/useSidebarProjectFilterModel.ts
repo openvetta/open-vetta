@@ -12,6 +12,8 @@ export interface SidebarProjectFilterModel {
 	/** 当前工作空间里有内容被过滤掉。 */
 	filtering: boolean;
 	menuItems: readonly ContextMenuNode[];
+	/** 恢复成全部显示；只动当前工作空间，别的空间各自的选择保留。 */
+	reset: () => void;
 }
 
 /** 侧栏的「过滤」：勾选当前工作空间里要显示的项目，以及要不要显示不属于项目的对话。 */
@@ -48,6 +50,12 @@ export function useSidebarProjectFilterModel(): SidebarProjectFilterModel {
 
 	return {
 		filtering,
+		reset: () => {
+			const next = new Set(hiddenProjects);
+			for (const { key } of entries) next.delete(key);
+			setHiddenProjects(next);
+			setLayout(setSectionVisible(layout, "conversations", true));
+		},
 		menuItems: [
 			{
 				kind: "checkbox",
@@ -72,20 +80,6 @@ export function useSidebarProjectFilterModel(): SidebarProjectFilterModel {
 					},
 				}),
 			),
-			{ kind: "separator", id: "filter-reset-separator" },
-			{
-				kind: "item",
-				id: "filter-reset",
-				label: t("sidebar.view.filterShowAll"),
-				disabled: !filtering,
-				onSelect: () => {
-					// 只恢复当前工作空间，别的空间各自的选择不动。
-					const next = new Set(hiddenProjects);
-					for (const { key } of entries) next.delete(key);
-					setHiddenProjects(next);
-					setLayout(setSectionVisible(layout, "conversations", true));
-				},
-			},
 		],
 	};
 }

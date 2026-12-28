@@ -89,7 +89,7 @@
 			"menu": "View options",
 			"filter": "Filter by",
 			"filterConversations": "Chats",
-			"filterShowAll": "Show all",
+			"filterReset": "Reset filters",
 			"tags": "Tag",
 			"tagAll": "All",
 			"clearTag": "Clear tag filter: {{name}}",
