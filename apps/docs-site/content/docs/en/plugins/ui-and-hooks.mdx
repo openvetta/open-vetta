@@ -12,6 +12,7 @@ React components do not receive `ctx`. Store the `ctx.ui.*` methods a component 
 | Method | Purpose | Permission |
 | --- | --- | --- |
 | `notify({ message, title?, variant?, error?, durationMs? })` | Host toast in the bottom-right corner. With `error`, it adds a "copy stack" action and stays open by default | none |
+| `notify({ system, openView })` | `^2.23.0`: a system notification while Vetta is in the background; clicking it opens a plugin view. `notify` also returns `{ update, close }` | `notifications.system` for `system` |
 | `previewImage(ref, group?)` | Open an image in the host's full-screen previewer; pass `group` for a thumbnail strip and arrows | `ui.slot.message` |
 | `previewFile(file, group?)` | Open any file in the host previewer, dispatched by extension, so file previews registered by other plugins apply too | `fs.read` when an entry has a local `path`; `ui.slot.message` for url-only calls |
 | `captureRegion(rect, defaultFileName)` | Capture a rectangle of the current Vetta window and open a save dialog; coordinates come from `getBoundingClientRect()` | `ui.slot.activity-tab` |

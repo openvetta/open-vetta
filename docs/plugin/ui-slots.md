@@ -443,7 +443,7 @@ interface PluginActivityTabMeta {
 ctx.ui.registerActivityTab({
   id: "stats",
   label: "%tab.label%",
-  icon: <StatsIcon />,
+  icon: <StatsIcon />, // 可省略：自动使用 plugin.json 的 icon
   component: StatsPanel,
   scope_use: ["project", "conversation"],
 });

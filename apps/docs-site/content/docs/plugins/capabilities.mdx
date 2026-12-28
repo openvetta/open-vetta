@@ -25,11 +25,17 @@ description: 按目标查找 ctx 上的界面、对话、Agent、文件、网络
 | 预览、截取与复制图片 | `ctx.ui.previewImage`、`previewFile`、`captureRegion`、`copyImage` | 见[界面辅助](/plugins/ui-and-hooks/) | 预览器按扩展名分发，含本地路径时需要 `fs.read` |
 | 跟随侧边栏布局 | `useSidebarState`、`ctx.ui.getSidebarState` / `onSidebarStateChanged` | 无 | 纯布局信息，不含用户数据 |
 | 读写文件 | `ctx.fs.*` | `fs.read` / `fs.write` | 大文件先 `stat` 再决定读取方式；`listFilesRecursive` 最多 10,000 条，可按文件名筛选 |
+| 让用户选择目录或文件 | `ctx.fs.pickDirectory` / `pickFile` | `fs.read`（可写再加 `fs.write`） | `^2.23.0`；选中即只授权给本插件，用户可撤销，先看 `available` |
 | 取应用图标 | `ctx.command.appIcon` | `agent.command.run` | 仅 macOS；不需要在 `commands` 里声明 |
 | 调用外部网络 | `ctx.network.request` | `network.fetch` | 清单声明最小 `network.allowedHosts` |
 | 浏览器自动化 | `ctx.browser.*` | `browser.open` / `read` / `interact` 等 | 使用逻辑 profile；不获得 Cookie、Token 或任意 JS 执行权 |
 | 插件私有持久化 | `ctx.storage.*` | `storage.read` / `storage.write` | 按插件 id 隔离；多文件一致性用一次 `commit()` 而不是连续 `writeFile()` |
+| 感知存储变化 | `ctx.storage.onDidChange` | `storage.read` | `^2.23.0`；只给出变化的路径，内容自己重读 |
 | 保存密钥 | `ctx.secrets.*` | `secrets.read` / `secrets.write` | 宿主加密凭据库，不要把 Key 写进普通存储 |
+| 连接第三方账号（OAuth） | `ctx.connections.*` 与清单 `providers.oauth` | `connections.manage` | `^2.23.0`；client ID 由插件或用户提供，每次请求前取一次令牌 |
+| 读取项目与工作空间 | `ctx.projects.*`、`ctx.spaces.*` | `projects.read` | `^2.23.0`；只读，不含读文件的权限；用 `projects.resolve(cwd)` 判断归属 |
+| 后台定时任务 | `ctx.schedule.register` | `schedule.register` | `^2.23.0`；最短 5 分钟，Vetta 完全退出后不运行 |
+| 查询能力目录 | `ctx.abilities.list` | `abilities.read` | `^2.23.0`；与能力页的搜索结果一致 |
 | 调用用户已配置模型 | `ctx.ai.listModels`、`complete`、`stream`、`chat` | `ai.models.list` / `ai.complete` | 使用用户配置的凭据，不自行保存 Key |
 | 维护自有模型服务商 | `ctx.models.replaceOwnedProviders`、`listOwnedProviders` | `models.manage` | 写入是原子快照，省略即删除；先读回对账，读到的 apiKey 是掩码 |
 | 转接用户已配置的服务商 | `ctx.models.listGatewayProviders`、`setProviderGateway` | `models.gateway` | 请求先经过插件自己的本地服务，密钥仍由宿主注入；首次开启要用户确认，服务没就绪时直连 |

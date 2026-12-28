@@ -12,6 +12,7 @@ React 组件拿不到 `ctx`。组件里需要的 `ctx.ui.*` 方法，在 `activa
 | 方法 | 用途 | 权限 |
 | --- | --- | --- |
 | `notify({ message, title?, variant?, error?, durationMs? })` | 宿主右下角 Toast。带 `error` 时提供「复制堆栈」并默认常驻 | 无 |
+| `notify({ system, openView })` | `^2.23.0`：Vetta 不在前台时发系统通知，点击打开插件视图。`notify` 同时返回 `{ update, close }` | `system` 需要 `notifications.system` |
 | `previewImage(ref, group?)` | 用宿主全屏图片预览器打开图片；传 `group` 时带缩略图条与左右切换 | `ui.slot.message` |
 | `previewFile(file, group?)` | 打开任意文件的宿主预览器，按扩展名分发，其它插件注册的文件预览也会生效 | 含本地 `path` 时 `fs.read`；只有 `url` 时 `ui.slot.message` |
 | `captureRegion(rect, defaultFileName)` | 截取当前 Vetta 窗口的一块区域并弹出保存对话框，坐标用 `getBoundingClientRect()` 的值 | `ui.slot.activity-tab` |
