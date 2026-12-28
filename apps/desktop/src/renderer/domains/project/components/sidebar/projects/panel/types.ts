@@ -43,14 +43,14 @@ export interface ProjectsPanelModel {
 	 */
 	clawProject: Project | undefined;
 	clawSessions: SidebarConversationInfo[];
-	/** 各分段按用户排好的顺序，已去掉隐藏的和当前工作空间没有的。 */
+	/** 各分段按用户排好的顺序；按状态分组时「对话」是合并后的列表，恒在最前。已去掉隐藏的和当前工作空间没有的。 */
 	visibleSections: readonly SidebarSectionId[];
 	/** 正按标签筛选：只显示有匹配会话的项目与分段。 */
 	filteringByTag: boolean;
 	/** 「对话」里符合当前筛选的会话数；没有筛选时是全部。 */
 	defaultMatchCount: number;
 	isProjectExpanded: (cwd: string) => boolean;
-	/** 列表里要显示的项目及其会话，已按标签筛选；`userProjects` / `projectSessions` 始终是全量。 */
+	/** 列表里要显示的项目及其会话，已按「过滤」和标签筛选；`userProjects` / `projectSessions` 始终是全量。 */
 	projectGroups: BatchProjectEntry[];
 	batchGroups: BatchProjectEntry[];
 	userProjects: Project[];

@@ -17,7 +17,12 @@ import {
 	sidebarSessionViewAtom,
 } from "@shared/store/atoms";
 import { forgetRemovedSessionReferences } from "@shared/store/session-reference-cleanup";
-import { sidebarSectionLayoutAtom } from "@shared/store/sidebar-sections";
+import {
+	type SidebarSectionId,
+	sidebarHiddenProjectsAtom,
+	sidebarSectionLayoutAtom,
+	sidebarStatusSectionLayoutAtom,
+} from "@shared/store/sidebar-sections";
 import { MAIN_SPACE, spaceOf, spacesAtom } from "@shared/store/spaces";
 import { useMatches, useNavigate } from "@tanstack/react-router";
 import { useAtom, useAtomValue, useSetAtom, useStore } from "jotai";
@@ -41,7 +46,6 @@ import { useSidebarSelectionIntent } from "./useSidebarSelectionIntent";
 const EMPTY_SESSIONS: SessionInfo[] = [];
 const EMPTY_BATCH_PROJECTS: BatchProjectEntry[] = [];
 const EMPTY_CONVERSATIONS: SidebarConversationInfo[] = [];
-const EMPTY_PROJECTS: Project[] = [];
 
 /**
  * 侧栏只关心当前会话的 path / cwd。订阅 activeSession 整个对象会让 session 上任何字段
@@ -103,24 +107,27 @@ export function useProjectsPanelModel({
 	const defaultConversationFilter = useAtomValue(defaultConversationFilterAtom);
 	const tagFilterId = conversationFilterTagId(defaultConversationFilter);
 	const tags = useAtomValue(conversationTagsAtom);
-	const sectionLayout = useAtomValue(sidebarSectionLayoutAtom);
+	const { grouping: sessionGrouping } = useAtomValue(sidebarSessionViewAtom);
+	const projectSectionLayout = useAtomValue(sidebarSectionLayoutAtom);
+	const statusSectionLayout = useAtomValue(sidebarStatusSectionLayoutAtom);
+	const hiddenProjects = useAtomValue(sidebarHiddenProjectsAtom);
+	const conversationsShown = !projectSectionLayout.hidden.includes("conversations");
+	const sectionLayout = sessionGrouping === "status" ? statusSectionLayout : projectSectionLayout;
 	// Claw 会话不归属任何自建工作空间，只在主工作空间显示。
-	const visibleSections = useMemo(
-		() =>
-			sectionLayout.order.filter(
-				(id) =>
-					!sectionLayout.hidden.includes(id) &&
-					(id !== "claw" || (spaces.selected === MAIN_SPACE && imCwd !== "")),
-			),
-		[imCwd, sectionLayout, spaces.selected],
-	);
+	const visibleSections = useMemo<SidebarSectionId[]>(() => {
+		const sections = sectionLayout.order.filter(
+			(id) =>
+				!sectionLayout.hidden.includes(id) && (id !== "claw" || (spaces.selected === MAIN_SPACE && imCwd !== "")),
+		);
+		// 按状态分组时项目和对话合成的列表固定在最上面，占「对话」这一段。
+		return sessionGrouping === "status" ? ["conversations", ...sections] : sections;
+	}, [imCwd, sectionLayout, sessionGrouping, spaces.selected]);
 	const clawVisible = visibleSections.includes("claw");
 	const clawProject = useMemo<Project | undefined>(
 		() => (clawVisible ? { cwd: imCwd, name: "Claw", type: "normal", isDefault: true, sessionCount: 0 } : undefined),
 		[clawVisible, imCwd],
 	);
 	const defaultConversationCwd = useAtomValue(defaultConversationCwdAtom);
-	const { grouping: sessionGrouping } = useAtomValue(sidebarSessionViewAtom);
 
 	const expandBatchProject = useCallback(
 		(cwd: string) => {
@@ -187,6 +194,14 @@ export function useProjectsPanelModel({
 	const visibleUserProjects = useMemo(
 		() => userProjects.filter(({ cwd }) => spaceOf(spaces, { kind: "project", key: cwd }) === spaces.selected),
 		[spaces, userProjects],
+	);
+	// 「过滤」只影响列表里显示什么；空状态等判断仍看工作空间里实际有没有项目。
+	const shownUserProjects = useMemo(
+		() =>
+			hiddenProjects.size === 0
+				? visibleUserProjects
+				: visibleUserProjects.filter(({ cwd }) => !hiddenProjects.has(cwd)),
+		[hiddenProjects, visibleUserProjects],
 	);
 	const visibleSpaceBatchProjects = useMemo(
 		() => (spaces.selected === MAIN_SPACE ? batchAsProjects : EMPTY_BATCH_PROJECTS),
@@ -557,7 +572,12 @@ export function useProjectsPanelModel({
 		const seen = new Set<string>();
 		const defaultCwdValue = defaultSessionsCwd ?? "";
 		for (const { sessions, cwd, allowMutations } of [
-			{ sessions: allDefaultSessions, cwd: defaultCwdValue, allowMutations: true },
+			// 按项目分组时「已归档」是独立的一段，不随「对话列表」一起隐藏。
+			{
+				sessions: conversationsShown || sessionGrouping === "project" ? allDefaultSessions : EMPTY_CONVERSATIONS,
+				cwd: defaultCwdValue,
+				allowMutations: true,
+			},
 			{ sessions: allClawSessions, cwd: imCwd, allowMutations: false },
 		]) {
 			for (const session of sessions) {
@@ -567,7 +587,7 @@ export function useProjectsPanelModel({
 				entries.push({ archivedAt, allowMutations, cwd, session });
 			}
 		}
-		for (const project of visibleUserProjects) {
+		for (const project of shownUserProjects) {
 			const projectLabel = project.name ?? pathBasename(project.cwd);
 			for (const session of allProjectSidebarSessions.get(project.cwd) ?? []) {
 				const archivedAt = archivedSessionPaths.get(session.path);
@@ -589,9 +609,11 @@ export function useProjectsPanelModel({
 		allDefaultSessions,
 		allProjectSidebarSessions,
 		archivedSessionPaths,
+		conversationsShown,
 		defaultSessionsCwd,
 		imCwd,
-		visibleUserProjects,
+		sessionGrouping,
+		shownUserProjects,
 	]);
 	// 存在已归档会话但尚未在已加载列表中找到时，首帧绘制后补读未展开的项目，避免重启后丢失已归档入口。
 	const requestedArchivedCwdsRef = useRef(new Set<string>());
@@ -636,16 +658,16 @@ export function useProjectsPanelModel({
 	const projectGroups = useMemo(
 		() =>
 			filterGroups(
-				visibleUserProjects.map((project) => ({
+				shownUserProjects.map((project) => ({
 					project,
 					sessions: projectSidebarSessions.get(project.cwd) ?? EMPTY_CONVERSATIONS,
 				})),
 			),
-		[filterGroups, projectSidebarSessions, visibleUserProjects],
+		[filterGroups, projectSidebarSessions, shownUserProjects],
 	);
 	const batchGroups = useMemo(
-		() => filterGroups(visibleSpaceBatchProjects),
-		[filterGroups, visibleSpaceBatchProjects],
+		() => filterGroups(visibleSpaceBatchProjects.filter(({ project }) => !hiddenProjects.has(project.cwd))),
+		[filterGroups, hiddenProjects, visibleSpaceBatchProjects],
 	);
 	// 筛选中默认全部展开，否则只看到项目名、看不到结果；此间的折叠是临时的，不改用户原来的展开状态。
 	const [collapsedInFilter, setCollapsedInFilter] = useState<ReadonlySet<string>>(() => new Set<string>());
@@ -668,9 +690,8 @@ export function useProjectsPanelModel({
 	const flatConversations = useFlatSidebarConversations({
 		enabled: sessionGrouping === "status",
 		loadAll: sessionGrouping === "status" || tagFilterId !== null,
-		// 两类会话合在一个列表里时，「展示」里的开关决定各自是否混入。
-		defaultSessions: visibleSections.includes("conversations") ? defaultSessions : EMPTY_CONVERSATIONS,
-		projects: visibleSections.includes("projects") ? visibleUserProjects : EMPTY_PROJECTS,
+		defaultSessions: conversationsShown ? defaultSessions : EMPTY_CONVERSATIONS,
+		projects: shownUserProjects,
 		projectSessions: projectSidebarSessions,
 		sessionsMap,
 		loadSessions,

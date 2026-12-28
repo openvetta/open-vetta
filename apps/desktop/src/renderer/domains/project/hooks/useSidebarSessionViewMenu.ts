@@ -5,11 +5,13 @@ import {
 	type SidebarSectionId,
 	setSectionVisible,
 	sidebarSectionLayoutAtom,
+	sidebarStatusSectionLayoutAtom,
 } from "@shared/store/sidebar-sections";
 import type { ContextMenuNode } from "@vetta-org/theme-ui/shared";
 import { useAtom } from "jotai";
 import { useTranslation } from "react-i18next";
 import { useConversationTagFilterModel } from "./useConversationTagFilterModel";
+import { useSidebarProjectFilterModel } from "./useSidebarProjectFilterModel";
 
 const GROUPINGS = [
 	{ value: "project", labelKey: "sidebar.view.groupByProject" },
@@ -28,13 +30,23 @@ const SECTION_LABEL_KEYS = {
 	archived: "sidebar.view.sectionArchived",
 } as const satisfies Record<SidebarSectionId, string>;
 
-/** 侧栏会话的「标签 / 分组方式 / 排序方式 / 展示」菜单，由侧边栏底部的漏斗按钮打开。 */
+/** 侧栏会话的「过滤 / 标签 / 分组方式 / 排序方式 / 展示」菜单，由侧边栏底部的筛选按钮打开。 */
 export function useSidebarSessionViewMenu(): ContextMenuNode[] {
 	const { t } = useTranslation("project");
 	const [view, setView] = useAtom(sidebarSessionViewAtom);
-	const [layout, setLayout] = useAtom(sidebarSectionLayoutAtom);
+	const [layout, setLayout] = useAtom(
+		view.grouping === "status" ? sidebarStatusSectionLayoutAtom : sidebarSectionLayoutAtom,
+	);
+	const projectFilter = useSidebarProjectFilterModel();
 	const tagFilter = useConversationTagFilterModel();
 	return [
+		{
+			kind: "submenu",
+			id: "session-filter",
+			label: t("sidebar.view.filter"),
+			iconClassName: "icon-[solar--filter-linear]",
+			items: projectFilter.menuItems,
+		},
 		{
 			kind: "submenu",
 			id: "session-tags",

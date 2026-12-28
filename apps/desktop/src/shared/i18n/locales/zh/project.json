@@ -150,6 +150,9 @@
 		},
 		"view": {
 			"menu": "视图设置",
+			"filter": "过滤",
+			"filterConversations": "对话",
+			"filterShowAll": "显示全部",
 			"tags": "标签",
 			"tagAll": "全部",
 			"clearTag": "清除标签筛选：{{name}}",

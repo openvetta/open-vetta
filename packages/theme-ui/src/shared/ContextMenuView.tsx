@@ -1,5 +1,5 @@
 import { cn } from "@vetta-org/ui/utils";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from "@vetta-org/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from "@vetta-org/ui/dropdown-menu";
 import type { JSX, ReactNode } from "react";
 import { SortableMenuItems, type SortableMenuItemsProps } from "./SortableMenuItems";
 
@@ -31,6 +31,15 @@ export type ContextMenuNode =
 			label: string;
 			iconClassName?: string;
 			items: readonly ContextMenuNode[];
+	  }
+	/** 可勾选的一项；勾选后菜单不关闭，方便连续调整。 */
+	| {
+			kind: "checkbox";
+			id: string;
+			label: string;
+			iconClassName?: string;
+			checked: boolean;
+			onCheckedChange: (checked: boolean) => void;
 	  }
 	/** 可勾选、可排序的一组项；操作后菜单不关闭。 */
 	| ({ kind: "sortable"; id: string } & SortableMenuItemsProps)
@@ -80,6 +89,19 @@ function NodeIcon({
 function renderNodes(nodes: readonly ContextMenuNode[]): JSX.Element[] {
 	return nodes.map((node) => {
 		if (node.kind === "separator") return <DropdownMenuSeparator key={node.id} />;
+		if (node.kind === "checkbox") {
+			return (
+				<DropdownMenuCheckboxItem
+					key={node.id}
+					checked={node.checked}
+					onCheckedChange={node.onCheckedChange}
+					onSelect={(event) => event.preventDefault()}
+				>
+					<NodeIcon iconClassName={node.iconClassName} />
+					<span className={LABEL_CLASS}>{node.label}</span>
+				</DropdownMenuCheckboxItem>
+			);
+		}
 		if (node.kind === "sortable") {
 			return (
 				<SortableMenuItems

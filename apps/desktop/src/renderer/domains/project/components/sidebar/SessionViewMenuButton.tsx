@@ -5,14 +5,17 @@ import { conversationFilterTagId, defaultConversationFilterAtom } from "@shared/
 import { cn } from "@shared/lib/utils";
 import { useAtomValue } from "jotai";
 import { useTranslation } from "react-i18next";
+import { useSidebarProjectFilterModel } from "../../hooks/useSidebarProjectFilterModel";
 import { useSidebarSessionViewMenu } from "../../hooks/useSidebarSessionViewMenu";
 
-/** 侧边栏底部右侧的筛选按钮：打开会话列表的标签筛选、分组、排序与展示设置；筛选生效时图标变色，按项目和按状态两种视图下都在。 */
+/** 侧边栏底部右侧的筛选按钮：打开会话列表的过滤、标签、分组、排序与展示设置；筛选生效时图标变色，按项目和按状态两种视图下都在。 */
 export function SessionViewMenuButton(): JSX.Element {
 	const { t } = useTranslation("project");
 	const items = useSidebarSessionViewMenu();
 	const label = t("sidebar.view.menu");
-	const filtering = conversationFilterTagId(useAtomValue(defaultConversationFilterAtom)) !== null;
+	const filteringByTag = conversationFilterTagId(useAtomValue(defaultConversationFilterAtom)) !== null;
+	const { filtering: filteringProjects } = useSidebarProjectFilterModel();
+	const filtering = filteringByTag || filteringProjects;
 
 	return (
 		<ButtonGroup variant="ghost" className="no-drag shrink-0">
