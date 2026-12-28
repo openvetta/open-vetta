@@ -236,10 +236,14 @@
 		"createAutomation": "基于此会话创建自动化",
 		"moveToWorktree": "搬到新 worktree",
 		"moveToProject": "搬回项目目录",
-		"copyProjectSessionId": "复制项目会话 ID",
-		"copyConversationId": "复制对话 ID",
-		"projectSessionIdCopied": "已复制项目会话 ID",
-		"conversationIdCopied": "已复制对话 ID",
+		"copySessionId": {
+			"project": "复制项目会话 ID",
+			"conversation": "复制对话 ID",
+			"automation": "复制自动化会话 ID",
+			"batch": "复制批量任务会话 ID",
+			"claw": "复制 Claw 会话 ID"
+		},
+		"sessionIdCopied": "已复制 {{id}}",
 		"copySessionIdFailed": "复制会话 ID 失败"
 	},
 	"tagEditor": {

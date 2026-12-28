@@ -19,3 +19,33 @@ export function resolveSessionId(session: Pick<SessionInfo, "id" | "path">): str
 		return session.id;
 	}
 }
+
+/** 侧栏会话的来源。worktree 会话归它的项目。 */
+export type SessionKind = "project" | "conversation" | "automation" | "batch" | "claw";
+
+/** 复制给用户的 ID 前缀，一眼看出是哪类会话；去掉前缀就是真实会话 ID。 */
+const SESSION_ID_PREFIX: Record<SessionKind, string> = {
+	project: "proj",
+	conversation: "conv",
+	automation: "auto",
+	batch: "batch",
+	claw: "claw",
+};
+
+export function classifySession(facts: {
+	readonly inClaw: boolean;
+	readonly inBatch: boolean;
+	/** 自动化「每次新建会话」产生的；用户绑定给自动化的会话仍按它原本的归属算。 */
+	readonly createdByAutomation: boolean;
+	readonly inProject: boolean;
+}): SessionKind {
+	if (facts.inClaw) return "claw";
+	if (facts.inBatch) return "batch";
+	// 自动化也会在项目里新建会话，来源比所在位置更能说明它是什么。
+	if (facts.createdByAutomation) return "automation";
+	return facts.inProject ? "project" : "conversation";
+}
+
+export function formatSessionId(kind: SessionKind, session: Pick<SessionInfo, "id" | "path">): string {
+	return `${SESSION_ID_PREFIX[kind]}-${resolveSessionId(session)}`;
+}

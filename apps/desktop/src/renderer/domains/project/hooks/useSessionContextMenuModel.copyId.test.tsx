@@ -1,7 +1,9 @@
 // @vitest-environment jsdom
 import {
+	automationSessionLinksAtom,
 	type BatchProject,
 	batchProjectsAtom,
+	defaultImConversationCwdAtom,
 	projectsAtom,
 	type SessionInfo,
 	sessionsMapAtom,
@@ -17,6 +19,7 @@ vi.mock("@tanstack/react-router", () => ({ useNavigate: () => vi.fn() }));
 
 const PROJECT = "/work/widgets";
 const CONVERSATIONS = "/home/.vetta/conversation";
+const CLAW = "/home/.vetta/im-gateway/conversation";
 const SESSION_ID = "eff64632-38b2-4a62-bdff-c15fbcbe5c89";
 const FILE = "ZWZmNjQ2MzItMzhiMi00YTYyLWJkZmYtYzE1ZmJjYmU1Yzg5.conversation.jsonl";
 const WORKSPACE_ID = "d80e8d06-12a3-4d0d-a24a-27d119a7af8b";
@@ -46,6 +49,8 @@ beforeEach(() => {
 	});
 	store.set(toastsAtom, []);
 	store.set(batchProjectsAtom, []);
+	store.set(automationSessionLinksAtom, new Map());
+	store.set(defaultImConversationCwdAtom, CLAW);
 	store.set(projectsAtom, [
 		{ cwd: PROJECT, name: "Widgets", sessionCount: 1, type: "normal" },
 		{ cwd: CONVERSATIONS, name: "Conversations", sessionCount: 1, type: "normal", isDefault: true },
@@ -75,16 +80,16 @@ async function copyFrom(target: SessionInfo) {
 describe("copying a session id from the sidebar menu", () => {
 	it("copies a project session's id", async () => {
 		const { label, copied, toast } = await copyFrom(projectSession);
-		expect(label).toBe("contextMenu.copyProjectSessionId");
-		expect(copied).toBe(SESSION_ID);
-		expect(toast).toMatchObject({ variant: "success", message: "contextMenu.projectSessionIdCopied" });
+		expect(label).toBe("contextMenu.copySessionId.project");
+		expect(copied).toBe(`proj-${SESSION_ID}`);
+		expect(toast).toMatchObject({ variant: "success", message: "contextMenu.sessionIdCopied" });
 	});
 
 	it("copies a conversation's own id, not the uuid of its working directory", async () => {
 		const { label, copied, toast } = await copyFrom(conversation);
-		expect(label).toBe("contextMenu.copyConversationId");
-		expect(copied).toBe(SESSION_ID);
-		expect(toast?.message).toBe("contextMenu.conversationIdCopied");
+		expect(label).toBe("contextMenu.copySessionId.conversation");
+		expect(copied).toBe(`conv-${SESSION_ID}`);
+		expect(toast?.message).toBe("contextMenu.sessionIdCopied");
 	});
 
 	it("copies the session id of a batch task, whose row carries the task id", async () => {
@@ -111,13 +116,33 @@ describe("copying a session id from the sidebar menu", () => {
 		};
 		store.set(batchProjectsAtom, [batch]);
 		const { label, copied } = await copyFrom(session("task-1", path, "/batch/1"));
-		expect(label).toBe("contextMenu.copyProjectSessionId");
-		expect(copied).toBe(SESSION_ID);
+		expect(label).toBe("contextMenu.copySessionId.batch");
+		expect(copied).toBe(`batch-${SESSION_ID}`);
+	});
+
+	it("marks sessions an automation created, but not one the user bound to it", async () => {
+		const link = { sessionPath: projectSession.path, taskId: "t1", taskName: "Daily" };
+		store.set(automationSessionLinksAtom, new Map([[projectSession.path, { ...link, mode: "new-session" }]]));
+		const created = await copyFrom(projectSession);
+		expect(created.label).toBe("contextMenu.copySessionId.automation");
+		expect(created.copied).toBe(`auto-${SESSION_ID}`);
+
+		writeText.mockClear();
+		store.set(automationSessionLinksAtom, new Map([[projectSession.path, { ...link, mode: "same-session" }]]));
+		expect((await copyFrom(projectSession)).copied).toBe(`proj-${SESSION_ID}`);
+	});
+
+	it("marks Claw sessions, including ones running in a dated subdirectory", async () => {
+		const { label, copied } = await copyFrom(session(SESSION_ID, `/s/claw/${FILE}`, `${CLAW}/2026-12-28`));
+		expect(label).toBe("contextMenu.copySessionId.claw");
+		expect(copied).toBe(`claw-${SESSION_ID}`);
 	});
 
 	it("falls back to the listed id for legacy session files", async () => {
-		const { copied } = await copyFrom(session("legacy-id", "/s/2026-03-30T07-33-40-795Z_legacy-id.jsonl", PROJECT));
-		expect(copied).toBe("legacy-id");
+		const legacy = session("legacy-id", "/s/2026-03-30T07-33-40-795Z_legacy-id.jsonl", PROJECT);
+		store.set(sessionsMapAtom, new Map([[PROJECT, [legacy]]]));
+		const { copied } = await copyFrom(legacy);
+		expect(copied).toBe("proj-legacy-id");
 	});
 
 	it("says so when the clipboard refuses", async () => {
