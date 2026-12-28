@@ -722,6 +722,23 @@
         }
       }
     },
+    "chat.loadFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't load the chat"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "对话没能加载出来"
+          }
+        }
+      }
+    },
     "chat.loadingHistory": {
       "extractionState": "manual",
       "localizations": {
@@ -735,6 +752,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在读取对话..."
+          }
+        }
+      }
+    },
+    "chat.updateFailed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't get the latest messages"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没能取到最新消息"
+          }
+        }
+      }
+    },
+    "chat.waitingForLink": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not connected. The chat loads once your computer is reachable."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还没连上电脑，连上后会自动加载对话"
           }
         }
       }

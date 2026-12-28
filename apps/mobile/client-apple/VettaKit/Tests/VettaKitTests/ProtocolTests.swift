@@ -16,6 +16,8 @@ enum Vectors {
 	static let mobileReceive = "ZVa6cVHRj3-7Nrhc7_sxUHnW6LYxx7JzejWaT_P4tFY"
 	static let sealedNonce = "ZGVmZ2hpamtsbW5vcHFyc3R1dnd4eXp7"
 	static let sealedCiphertext = "OLWYn41kNHag8Ra9OiXptS39Y94ycZZ-lePe669kR4P6qgYv0lvvcEuI-FeV257_R2i-0ZXj2vISjJzRKjgnZcxw3IQxTL4Y-nFAlC1QamGizQoxS1aKqpd2DTYk_ZoTZK8RU8XdhpT8FJ8YTWifWDbPi1ka9VKcMtVqaHHqE2cycgWsiOHl0lmC4xkx3gIHZhH6GAroYcdWJNQg9kvhwyoS"
+	/// The same frame key and nonce, deflated: `{"type":"response",…,"payload":{"text":"同样的内容 again "×100}}`.
+	static let deflatedCiphertext = "Qjy6zFQtXhkwxkqSeX8DViTWQGkNL5U3m5TRoHMZZKbD84p2sqmnNIm81U3gbOQLjOe0_pPGWWVGQ9vmUX7XsumFk7g6XQG7bG7yC6WNeZs2QhYfzSeHudomRxUqyIplKoBHbNjnluKyYoo_qv9OZuIU_9h7pTH0zXIgNzvnb08eTLo"
 	static let code = "362234"
 	static let sha = "7609e696580e3b7b6bc52c2c60df9e03f2419358ddf17e60e1013177129b6620"
 
@@ -25,6 +27,15 @@ enum Vectors {
 }
 
 @Suite struct CryptoCompatibilityTests {
+	@Test func opensADeflatedAnswerFromTheDesktop() throws {
+		let sealed = RemoteSealed(nonce: Vectors.sealedNonce, ciphertext: Vectors.deflatedCiphertext)
+		guard case let .response(answer) = try RemoteCrypto.openFrame(key: Base64URL.decode(Vectors.mobileReceive), sealed: sealed) else {
+			Issue.record("expected a response")
+			return
+		}
+		#expect(answer.payload?["text"]?.stringValue == String(repeating: "同样的内容 again ", count: 100))
+	}
+
 	@Test func derivesTheSamePublicKeysAndSessionKeysAsTheDesktop() throws {
 		let mobile = try Vectors.pair(Vectors.mobileIdentitySecret)
 		let mobileEphemeral = try Vectors.pair(Vectors.mobileEphemeralSecret)

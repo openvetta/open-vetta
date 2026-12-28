@@ -71,6 +71,8 @@ public final class AppModel {
 	static let projectsKeyPrefix = "vetta.projects."
 	static let spacesKeyPrefix = "vetta.spaces."
 	static let modelsKeyPrefix = "vetta.models."
+	/// Which version of each recent chat the phone holds, see `syncRecent`.
+	static let syncedKeyPrefix = "vetta.synced."
 	static let lastModelKeyPrefix = "vetta.lastModel."
 	static let favoriteModelsKey = "vetta.favoriteModels"
 
@@ -108,6 +110,8 @@ public final class AppModel {
 	public private(set) var startingSessions: Set<String> = []
 	/// Chats whose last attempt at an older page failed; the chat offers to try again.
 	public private(set) var olderFailed: Set<String> = []
+	/// Chats that could not be loaded after several tries; the chat offers to try again.
+	public private(set) var loadFailed: Set<String> = []
 	public private(set) var preferences: Preferences = .defaults
 	public private(set) var pairing: PairingPhase = .idle
 	public var lastError: String?
@@ -140,6 +144,11 @@ public final class AppModel {
 	@ObservationIgnored private var newSessionModelsLoad: Task<Void, Never>?
 	/// Sessions `startSession` just sent their first prompt to; see `openSession`.
 	@ObservationIgnored private var freshSessions: Set<String> = []
+	/// Sessions whose last load did not go through; the chat on screen loads again once the link is back.
+	@ObservationIgnored private var unsettled: Set<String> = []
+	@ObservationIgnored private var followers: [UUID: (sessionId: String, signal: AsyncStream<Void>.Continuation)] = [:]
+	@ObservationIgnored private var openingSessions = 0
+	@ObservationIgnored private var syncingRecent = false
 	@ObservationIgnored private var olderLoading: Set<String> = []
 	@ObservationIgnored private let fileCache = FileContentCache()
 	@ObservationIgnored private var watch = SessionWatch()
@@ -331,10 +340,14 @@ public final class AppModel {
 			platform.settings.remove(Self.spacesKeyPrefix + key)
 			platform.settings.remove(Self.modelsKeyPrefix + key)
 			platform.settings.remove(Self.lastModelKeyPrefix + key)
+			platform.settings.remove(Self.syncedKeyPrefix + key)
 		}
 		desktopKey = nil
 		paired = false
 		desktop = nil
+		unsettled = []
+		loadFailed = []
+		olderFailed = []
 		sessions = []
 		sessionsLoaded = false
 		projects = []
@@ -430,7 +443,11 @@ public final class AppModel {
 			let couldShowViews = self.canShowPluginViews
 			let couldWatchSwarms = self.canWatchSwarms
 			self.link = next
-			if !wasOnline, next.isUsable { Task { await self.refreshSessions() } }
+			if !wasOnline, next.isUsable {
+				self.olderFailed = []
+				self.reload { self.unsettled.contains($0) }
+				Task { await self.refreshSessions() }
+			}
 			// The desktop's capabilities arrive after the link is up, so this is also where a phone first learns it may ask.
 			if !couldShowViews, self.canShowPluginViews { Task { await self.refreshPluginViews() } }
 			if !couldWatchSwarms, self.canWatchSwarms {
@@ -615,6 +632,7 @@ public final class AppModel {
 			for (sid, state) in resynced {
 				transcriptBoxes[sid]?.state = state
 			}
+			reload { _ in true }
 			Task { await refreshSessions() }
 		case .deviceStatus:
 			followRelay(RemoteAPI.readDeviceStatus(event.payload)?.relayBaseUrl)
@@ -648,9 +666,11 @@ public final class AppModel {
 			// Ready before New Session opens. Only when it is cheap or there is nothing yet:
 			// borrowing a session that is not open makes the desktop load it.
 			if newSessionModels.isEmpty || list.contains(where: \.live) { Task { await loadNewSessionModels() } }
+			Task { await syncRecent() }
 			await refreshProjects()
 		} catch {
-			if !(error is LinkOfflineError) { reportError(error) }
+			// The list is fetched again as soon as the link is back.
+			if !(error is LinkOfflineError), !Self.isLinkFailure(error) { reportError(error) }
 		}
 	}
 
@@ -668,7 +688,8 @@ public final class AppModel {
 				}
 			}
 		} catch {
-			if !(error is LinkOfflineError) { reportError(error) }
+			// The list is fetched again as soon as the link is back.
+			if !(error is LinkOfflineError), !Self.isLinkFailure(error) { reportError(error) }
 		}
 	}
 
@@ -682,48 +703,133 @@ public final class AppModel {
 		return (try? JSONDecoder().decode([RemoteSpace].self, from: Data(text.utf8))) ?? []
 	}
 
-	/// Fetches the session's history, except right after `startSession`: the desktop
-	/// accepts a prompt before its agent records it, so history taken then lacks the
-	/// prompt and would wipe it off the chat. The chat already has everything then.
+	/// Loads the session's chat, trying again when the connection fails it. Right after
+	/// `startSession` the history is left alone: the desktop accepts a prompt before its agent
+	/// records it, so history taken then would wipe the prompt off the chat.
 	public func openSession(_ sessionId: String) async {
 		platform.signals?.withdraw(sessionId)
 		let fresh = freshSessions.remove(sessionId) != nil && _transcripts[sessionId]?.stale == false
-		if _transcripts[sessionId] == nil, let key = desktopKey,
-		   let cached = await platform.cache.loadTranscriptAsync(key, sessionId),
-		   _transcripts[sessionId] == nil
-		{
-			var restored = TranscriptState.empty
-			restored.items = Array(cached.suffix(Self.cachedItems))
-			restored.loaded = true
-			restored.stale = true
-			setTranscript(sessionId, restored, historyLoaded: true)
-		}
+		openingSessions += 1
+		defer { openingSessions -= 1 }
+		loadFailed.remove(sessionId)
+		unsettled.insert(sessionId)
+		await restoreCached(sessionId)
 		do {
-			let manager = try requireManager()
-			let opened = try await manager.request(.sessionOpen, sessionId: sessionId)
-			swarmWatched.insert(sessionId)
-			Task { await refreshSwarm(sessionId) }
-			guard !fresh else {
-				patchSession(sessionId) { $0.live = true }
-				return
+			try await retryingLink {
+				if fresh { try await self.openOnDesktop(sessionId) } else { try await self.loadNewestHistory(sessionId) }
 			}
-			let history = try await manager.request(.sessionHistory, payload: ["limit": .number(Double(Self.historyPage))], sessionId: sessionId)
-			let entries = RemoteAPI.readTranscriptEntries(history)
-			let state = RemoteAPI.readSessionState(history?["state"] ?? opened?["state"])
-			olderFailed.remove(sessionId)
-			dispatch(sessionId, .history(entries: entries, state: state, hasOlder: history?["hasMore"]?.boolValue == true))
-			patchSession(sessionId) {
-				$0.status = state.status
-				$0.live = true
-			}
+			unsettled.remove(sessionId)
+			patchSession(sessionId) { $0.live = true }
 		} catch {
-			if !(error is LinkOfflineError) { reportError(error) }
+			// Offline: what is loaded or cached stays on screen, and the chat loads once the link is back.
+			if error is LinkOfflineError || error is CancellationError { return }
+			loadFailed.insert(sessionId)
+			if !Self.isLinkFailure(error) { reportError(error) }
 		}
 	}
 
+	/// Keeps the chat on screen loaded for as long as the calling task runs: opens it now, and
+	/// again whenever the link is back after a failed load or the desktop calls for a refetch.
+	public func followSession(_ sessionId: String) async {
+		let (signals, continuation) = AsyncStream<Void>.makeStream(bufferingPolicy: .bufferingNewest(1))
+		let follower = UUID()
+		followers[follower] = (sessionId, continuation)
+		defer { followers[follower] = nil }
+		continuation.yield()
+		for await _ in signals {
+			await openSession(sessionId)
+			guard !Task.isCancelled else { return }
+			await loadModels(sessionId)
+		}
+	}
+
+	/// The chat's Retry button.
+	public func retryLoading(_ sessionId: String) { reload { $0 == sessionId } }
+
+	private func reload(where wanted: (String) -> Bool) {
+		for follower in followers.values where wanted(follower.sessionId) { follower.signal.yield() }
+	}
+
+	private func restoreCached(_ sessionId: String) async {
+		guard _transcripts[sessionId] == nil, let key = desktopKey,
+		      let cached = await platform.cache.loadTranscriptAsync(key, sessionId),
+		      _transcripts[sessionId] == nil
+		else { return }
+		var restored = TranscriptState.empty
+		restored.items = Array(cached.suffix(Self.cachedItems))
+		restored.loaded = true
+		restored.stale = true
+		setTranscript(sessionId, restored, historyLoaded: true)
+	}
+
+	/// Shows the newest messages without waiting for the desktop to load the session, which it
+	/// does meanwhile. A session at work is read once more after that: what it said between the
+	/// two answers came before the desktop started passing its events on.
+	private func loadNewestHistory(_ sessionId: String) async throws {
+		// Its body starts once this function first waits, so the history is asked for first.
+		let opening = Task { try await self.openOnDesktop(sessionId) }
+		do {
+			var state = try await fetchNewestHistory(sessionId)
+			let opened = try await opening.value
+			if opened.status.isActive || state.status.isActive {
+				state = try await fetchNewestHistory(sessionId)
+			} else if _transcripts[sessionId]?.sessionState.status.isActive != true {
+				dispatch(sessionId, .state(opened))
+				state = opened
+			}
+			patchSession(sessionId) { $0.status = state.status }
+		} catch {
+			opening.cancel()
+			throw error
+		}
+	}
+
+	@discardableResult
+	private func openOnDesktop(_ sessionId: String) async throws -> RemoteSessionState {
+		let opened = try await requireManager().request(.sessionOpen, sessionId: sessionId)
+		swarmWatched.insert(sessionId)
+		Task { await refreshSwarm(sessionId) }
+		return RemoteAPI.readSessionState(opened?["state"])
+	}
+
+	private func fetchNewestHistory(_ sessionId: String) async throws -> RemoteSessionState {
+		let history = try await requireManager().request(.sessionHistory, payload: ["limit": .number(Double(Self.firstPage))], sessionId: sessionId)
+		let state = RemoteAPI.readSessionState(history?["state"])
+		olderFailed.remove(sessionId)
+		dispatch(sessionId, .history(entries: RemoteAPI.readTranscriptEntries(history), state: state, hasOlder: history?["hasMore"]?.boolValue == true))
+		return state
+	}
+
+	/// Runs `body` again when the connection, not the desktop, failed it. Not once it has
+	/// taken long already: the user then decides, instead of watching it load for minutes.
+	private func retryingLink<Value>(_ body: () async throws -> Value) async throws -> Value {
+		let startedAt = WallClock.nowMs()
+		for delay in Self.retryDelaysMs {
+			do {
+				return try await body()
+			} catch where Self.isLinkFailure(error) && WallClock.nowMs() - startedAt < Self.retryWindowMs {
+				try await Task.sleep(nanoseconds: UInt64(delay * 1_000_000))
+			}
+		}
+		return try await body()
+	}
+
+	/// The request never got an answer, as opposed to one the desktop refused.
+	private static func isLinkFailure(_ error: Error) -> Bool {
+		guard let error = error as? RemoteRequestError else { return false }
+		return error.code == nil || error.code == .requestTimeout || error.code == .transportClosed
+	}
+
+	static let retryDelaysMs: [Double] = [400, 1_500]
+	static let retryWindowMs: Double = 25_000
+
+	/// Entries asked for first: little enough to arrive over a slow connection. The chat asks
+	/// for the rest of `historyPage` once these show.
+	static let firstPage = 12
+
 	/// Entries per history page. A long chat sent whole could outgrow a frame and never
 	/// arrive, and laid out whole it took seconds to open.
-	static let historyPage = 40
+	public static let historyPage = 40
 
 	/// Fetches the page before the oldest item the chat shows, once its history is in;
 	/// nil when there is nothing older, a fetch is under way or it failed. The chat puts
@@ -738,8 +844,10 @@ public final class AppModel {
 		defer { olderLoading.remove(sessionId) }
 		olderFailed.remove(sessionId)
 		do {
-			let payload: JSONValue = ["limit": .number(Double(Self.historyPage)), "before": .string(before)]
-			let page = try await requireManager().request(.sessionHistory, payload: payload, sessionId: sessionId)
+			let missing = Self.historyPage - transcript.items.count
+			let limit = missing > 0 ? max(missing, Self.firstPage) : Self.historyPage
+			let payload: JSONValue = ["limit": .number(Double(limit)), "before": .string(before)]
+			let page = try await retryingLink { try await self.requireManager().request(.sessionHistory, payload: payload, sessionId: sessionId) }
 			return OlderPage(before: before, entries: RemoteAPI.readTranscriptEntries(page), hasOlder: page?["hasMore"]?.boolValue == true)
 		} catch {
 			olderFailed.insert(sessionId)
@@ -747,6 +855,47 @@ public final class AppModel {
 			return nil
 		}
 	}
+
+	// MARK: Recent chats
+
+	/// Keeps the newest page of the most recent sessions on the phone, not only of those opened
+	/// here, so they open at once and read offline. Runs one session at a time once the list is
+	/// fresh, only for sessions that changed, and gives way to a chat the user is opening. The
+	/// desktop reads the saved chat for it without loading the session.
+	private func syncRecent() async {
+		guard !syncingRecent, let key = desktopKey else { return }
+		syncingRecent = true
+		defer { syncingRecent = false }
+		let settingsKey = Self.syncedKeyPrefix + key
+		var synced = platform.settings.get(settingsKey).flatMap { try? JSONDecoder().decode([String: Double].self, from: Data($0.utf8)) } ?? [:]
+		let due = sessions.sorted { $0.updatedAt > $1.updatedAt }.prefix(Self.recentSessions).filter { session in
+			let held = _transcripts[session.id].map { $0.loaded && !$0.stale } ?? false
+			return !session.status.isActive && synced[session.id] != session.updatedAt && !held
+		}
+		for session in due {
+			while openingSessions > 0 { try? await Task.sleep(nanoseconds: 300_000_000) }
+			guard active, desktopKey == key, link.isUsable else { break }
+			do {
+				let history = try await requireManager().request(.sessionHistory, payload: ["limit": .number(Double(Self.historyPage))], sessionId: session.id)
+				guard desktopKey == key else { return }
+				let entries = RemoteAPI.readTranscriptEntries(history)
+				let items = TranscriptReducer.reduce(.empty, .history(entries: entries, state: RemoteSessionState(status: .idle))).items
+				platform.cache.saveTranscript(key, session.id, items)
+				synced[session.id] = session.updatedAt
+			} catch {
+				// One session that cannot be read does not stop the others; a lost link does.
+				if error is LinkOfflineError || Self.isLinkFailure(error) { break }
+			}
+		}
+		guard desktopKey == key else { return }
+		// Only sessions still listed are remembered, so the record does not grow forever.
+		let listed = Set(sessions.map(\.id))
+		if let data = try? JSONEncoder().encode(synced.filter { listed.contains($0.key) }), let text = String(data: data, encoding: .utf8) {
+			platform.settings.set(settingsKey, text)
+		}
+	}
+
+	static let recentSessions = 10
 
 	/// Puts a fetched page in above the oldest item, unless a refetch has started the chat over since.
 	public func insertOlder(_ sessionId: String, _ page: OlderPage) {
@@ -1009,7 +1158,11 @@ public final class AppModel {
 	}
 
 	public func resync(_ sessionId: String) async {
-		dispatch(sessionId, .resync)
+		// Asked for by hand because the chat looks wrong, so nothing of it is kept.
+		var reset = TranscriptState.empty
+		reset.sessionState = transcript(sessionId).sessionState
+		reset.stale = true
+		setTranscript(sessionId, reset)
 		await openSession(sessionId)
 		await refreshSessions()
 	}

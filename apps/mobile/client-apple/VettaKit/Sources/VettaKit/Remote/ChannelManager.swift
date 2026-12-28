@@ -758,6 +758,8 @@ public final class ChannelManager {
 			_ = try await active.connection.request(.diagnosticsSnapshot, timeoutMs: options.probeTimeoutMs)
 		} catch let error as RemoteRequestError where error.code == .requestTimeout {
 			guard self.active === active, snapshot.peerOnline else { return }
+			// The silence timeout still ends a link that brings nothing at all.
+			if !verify, active.connection.transferring { return }
 			missedProbes += 1
 			if verify || missedProbes >= 2 { dropActive(active, reason: "unresponsive") }
 			return

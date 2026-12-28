@@ -163,11 +163,29 @@ import Testing
 		#expect(answered.sessionState.status == .running)
 	}
 
-	@Test func marksTheTranscriptStaleOnResync() {
+	@Test func keepsTheMessagesReadableButStaleOnResync() {
 		let state = run([.message(.user(text: "hi", at: 1)), .state(RemoteSessionState(status: .running)), .resync])
-		#expect(state.items.isEmpty)
+		#expect(state.items.count == 1)
 		#expect(state.stale)
 		#expect(state.sessionState.status == .running)
+	}
+
+	@Test func keepsEarlierMessagesWhenTheNewestPageOverlapsThem() {
+		func user(_ id: String) -> RemoteTranscriptEntry { .user(id: id, text: id, at: 1) }
+		let idle = RemoteSessionState(status: .idle)
+		let whole = run([.history(entries: ["u1", "u2", "u3"].map(user), state: idle)])
+		let page = TranscriptAction.history(entries: ["u3", "u4"].map(user), state: idle, hasOlder: true)
+		let merged = run([page], from: whole)
+		#expect(merged.items.map(\.id) == ["u1", "u2", "u3", "u4"])
+		#expect(!merged.hasOlder, "the phone already knew nothing comes before u1")
+		var cached = whole
+		cached.stale = true
+		#expect(run([page], from: cached).hasOlder, "a cached copy may start later than the chat does")
+
+		let moved = run([.history(entries: ["u8", "u9"].map(user), state: idle, hasOlder: true)], from: whole)
+		#expect(moved.items.map(\.id) == ["u8", "u9"], "messages are missing in between, so the old ones go")
+		let rewound = run([.history(entries: [user("u1")], state: idle)], from: whole)
+		#expect(rewound.items.map(\.id) == ["u1"])
 	}
 
 	@Test func attachesTheErrorToTheStreamingBubble() {
@@ -743,7 +761,7 @@ import Testing
 		#expect(model.transcript("s-paged").items.map(\.id) == ["u2"])
 		#expect(model.transcript("s-paged").hasOlder)
 		let first = try #require(log.entries.last { $0.method == .sessionHistory })
-		#expect(first.payload?["limit"]?.numberValue == 40)
+		#expect(first.payload?["limit"]?.numberValue == 12)
 		#expect(first.payload?["before"] == nil)
 
 		let page = try #require(await model.fetchOlder("s-paged"))
@@ -760,6 +778,88 @@ import Testing
 		// An older desktop says nothing about more; the chat then holds the whole history.
 		await model.openSession("s1")
 		#expect(!model.transcript("s1").hasOlder)
+	}
+
+	private func paired(_ desktop: FakeDesktop, platform: AppPlatform? = nil) async -> AppModel {
+		let model = AppModel(platform: platform ?? .memory(createTransport: desktop.createTransport))
+		model.start()
+		let invite = PairingURI.build(RemotePairingInvite(pairingId: "pair-1234567890abcdef", mobileSecret: "secret-1234567890abcdef", desktopIdentityKey: desktop.identityKey, desktopName: "MacBook Pro", lanEndpoints: ["192.168.1.20:43117"]))
+		#expect(await model.pairWithCode(invite))
+		#expect(await eventually { model.online && model.sessionsLoaded })
+		return model
+	}
+
+	/// Handles the history of one session itself and leaves the rest to the script.
+	private func intercept(_ desktop: FakeDesktop, _ sessionId: String, _ answer: @escaping (Int, RemoteConnection, RemoteRequest) -> Bool) {
+		let scripted = desktop.onRequest
+		var asked = 0
+		desktop.onRequest = { connection, request in
+			if request.method == .sessionHistory, request.sessionId == sessionId {
+				asked += 1
+				if answer(asked, connection, request) { return }
+			}
+			scripted?(connection, request)
+		}
+	}
+
+	@Test func loadsTheChatByItselfAfterTheLinkBrokeInTheMiddle() async throws {
+		let desktop = scriptedDesktop()
+		// The link dies on the first request for the history, and works afterwards.
+		intercept(desktop, "s-paged") { asked, connection, _ in
+			if asked == 1 { connection.close() }
+			return asked == 1
+		}
+		let model = await paired(desktop)
+		let chat = Task { await model.followSession("s-paged") }
+		defer { chat.cancel() }
+		#expect(await eventually { model.transcript("s-paged").items.map(\.id) == ["u2"] })
+		#expect(!model.loadFailed.contains("s-paged"))
+		#expect(model.lastError == nil, "a hiccup that mended itself is not worth an alert")
+	}
+
+	@Test func offersToRetryAChatTheDesktopRefused() async throws {
+		let desktop = scriptedDesktop()
+		var refuse = true
+		intercept(desktop, "s-paged") { _, connection, request in
+			guard refuse else { return false }
+			try? connection.respond(requestId: request.requestId, success: false, error: RemoteError(code: .internalError, message: "boom", retryable: true))
+			return true
+		}
+		let model = await paired(desktop)
+		let chat = Task { await model.followSession("s-paged") }
+		defer { chat.cancel() }
+		#expect(await eventually { model.loadFailed.contains("s-paged") })
+		refuse = false
+		model.retryLoading("s-paged")
+		#expect(await eventually { model.transcript("s-paged").items.map(\.id) == ["u2"] })
+		#expect(!model.loadFailed.contains("s-paged"))
+	}
+
+	@Test func readsASessionAtWorkAgainOnceTheDesktopHasItOpen() async throws {
+		let desktop = scriptedDesktop()
+		// What the desktop wrote between the two answers would otherwise never reach the phone.
+		intercept(desktop, "s-busy") { asked, connection, request in
+			let entries: [JSONValue] = (1 ... min(asked, 2)).map { ["kind": "user", "id": .string("u\($0)"), "text": "问", "at": 1] }
+			try? connection.respond(requestId: request.requestId, success: true, payload: ["entries": .array(entries), "state": ["status": "running"]])
+			return true
+		}
+		let model = await paired(desktop)
+		await model.openSession("s-busy")
+		#expect(model.transcript("s-busy").items.map(\.id) == ["u1", "u2"])
+	}
+
+	@Test func keepsRecentChatsReadyWithoutOpeningThem() async throws {
+		let log = RequestLog()
+		let desktop = scriptedDesktop(recording: log)
+		let platform = AppPlatform.memory(createTransport: desktop.createTransport)
+		let model = await paired(desktop, platform: platform)
+		func fetches() -> Int { log.entries.filter { $0.method == .sessionHistory && $0.sessionId == "s1" }.count }
+		#expect(await eventually { fetches() == 1 })
+		#expect(!log.entries.contains { $0.method == .sessionOpen }, "the desktop need not load it")
+		#expect(await eventually { platform.cache.loadTranscript(desktop.identityKey, "s1")?.map(\.id) == ["u1"] })
+		await model.refreshSessions()
+		await sleep(ms: 50)
+		#expect(fetches() == 1, "an unchanged chat is not fetched again")
 	}
 
 	@Test func aStartThatCannotReachTheDesktopReportsBack() async throws {
