@@ -358,6 +358,7 @@ export function useDefaultSessionListModel({
 		[onSelectSession, sessionCwd],
 	);
 	const toggleShowAll = useCallback(() => setShowAll((value) => !value), []);
+	const collapseToDefault = useCallback(() => setShowAll(false), []);
 	const toggleGroup = useCallback((taskId: string) => {
 		setExpandedTaskIds((prev) => {
 			const next = new Set(prev);
@@ -400,6 +401,7 @@ export function useDefaultSessionListModel({
 		actions: {
 			// 标签档下也给「开始新对话」：新建的会话会继承当前标签，不会开完就看不见。
 			emptyAction: !isClaw && onNewSession ? onNewSession : undefined,
+			collapseToDefault,
 			openContextMenu,
 			rename,
 			renameDone,

@@ -463,6 +463,35 @@ describe("ProjectsPanel session view settings", () => {
 		expect(localStorage.getItem(IDLE_OPEN_STORAGE_KEY)).toBe("false");
 	});
 
+	it("returns the Idle list to its default length after collapsing and reopening the section", async () => {
+		const { store } = renderPanel();
+		await screen.findByRole("button", { name: "Existing conversation" });
+		act(() => store.set(sidebarSessionViewAtom, { grouping: "status" }));
+		// 同上：等补读完成，避免未完成的读取串到下一个用例。
+		expect(await screen.findAllByRole("button", { name: /Loaded project session/ })).toHaveLength(2);
+		act(() => {
+			store.set(sessionsMapAtom, (prev) => new Map([...prev, [DEFAULT_CWD, Array.from({ length: 8 }, (_, index) => ({
+				id: `chat-${index}`,
+				path: `${DEFAULT_CWD}/chat-${index}.jsonl`,
+				cwd: DEFAULT_CWD,
+				firstMessage: `Chat ${index}`,
+				modifiedAt: 100 - index,
+			}))]]));
+		});
+		const more = () => screen.queryByRole("button", { name: "Show more (5)" });
+		const idle = () => screen.getByRole("button", { name: /^Idle/ });
+		expect(more()).not.toBeNull();
+		fireEvent.click(more() as HTMLElement);
+		expect(more()).toBeNull();
+
+		fireEvent.click(idle());
+		fireEvent.click(idle());
+
+		expect(idle().getAttribute("aria-expanded")).toBe("true");
+		expect(more()).not.toBeNull();
+		expect(screen.getAllByRole("button", { name: /^Chat \d$/ })).toHaveLength(5);
+	});
+
 	it("returns keyboard focus to the view options button when its menu is dismissed", async () => {
 		renderPanel();
 		await screen.findByRole("button", { name: "Existing conversation" });

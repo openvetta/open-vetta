@@ -92,6 +92,11 @@ export const DefaultSessionList = memo(function DefaultSessionList(
 ): JSX.Element {
 	const model = useDefaultSessionListModel(props);
 	const [idleOpen, setIdleOpen] = useAtom(sidebarIdleSessionsOpenAtom);
+	const changeIdleOpen = (open: boolean): void => {
+		// 收起时顺带退回默认条数，重新展开不会又是一长串。
+		if (!open) model.actions.collapseToDefault();
+		setIdleOpen(open);
+	};
 	const listProps = {
 		labels: model.labels,
 		loading: props.loading,
@@ -124,7 +129,7 @@ export const DefaultSessionList = memo(function DefaultSessionList(
 							key={section.id}
 							label={section.label}
 							count={section.count}
-							disclosure={idle ? { open: idleOpen, onOpenChange: setIdleOpen } : undefined}
+							disclosure={idle ? { open: idleOpen, onOpenChange: changeIdleOpen } : undefined}
 						>
 							<DefaultSessionListView
 								{...listProps}
