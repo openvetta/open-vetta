@@ -22,7 +22,8 @@
 <p align="center">
   <b>English</b> ·
   <a href="README.zh-CN.md">简体中文</a> ·
-  <a href="https://www.openvetta.com/download">Download</a> ·
+  <a href="https://www.openvetta.com/en/download">Download</a> ·
+  <a href="https://www.openvetta.com/en/compare">Compare</a> ·
   <a href="https://docs.openvetta.com/getting-started/">Get started</a> ·
   <a href="https://github.com/openvetta/open-vetta/discussions">Discussions</a> ·
   <a href="https://discord.gg/qGqkk22Vg9">Discord</a> ·
@@ -54,7 +55,9 @@ It is more than a chat interface: Vetta can inspect a workspace, use tools with 
 
 | I want to… | Start with |
 |---|---|
-| Use the desktop app | [Download for macOS, Windows, or Linux](https://www.openvetta.com/download), then follow [installation and first setup](https://docs.openvetta.com/getting-started/). |
+| Use the desktop app | [Download for macOS, Windows, or Linux](https://www.openvetta.com/en/download), then follow [installation and first setup](https://docs.openvetta.com/getting-started/). |
+| Compare with other tools | See the side-by-side [comparison with Cursor, Claude Code, Cline, Goose, and OpenHands](https://www.openvetta.com/en/compare). |
+| Explore key workflows | [Local LLMs (Ollama / LM Studio / vLLM)](https://www.openvetta.com/en/use-cases/local-models), [MCP & batch automation](https://www.openvetta.com/en/use-cases/mcp-and-automation), and [React design canvas](https://www.openvetta.com/en/use-cases/design-canvas). |
 | Use Vetta on iPhone or iPad | [Join the public beta on TestFlight](https://testflight.apple.com/join/PF18AF4K) (iOS / iPadOS 26 or later). |
 | Complete a real task | Follow the [first-task walkthrough](https://docs.openvetta.com/getting-started/first-task/). |
 | Understand the product | Read the [product guide](https://docs.openvetta.com/product/overview/) and [security and data boundaries](https://docs.openvetta.com/reference/security-and-data/). |
