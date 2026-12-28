@@ -30,9 +30,9 @@ interface SpaceListItem {
 	icon: SpaceIcon;
 }
 
-export function SpaceGlyph({ icon }: { icon: SpaceIcon }): JSX.Element {
+export function SpaceGlyph({ icon, className }: { icon: SpaceIcon; className?: string }): JSX.Element {
 	return icon.kind === "emoji" ? <span aria-hidden="true">{icon.value}</span> :
-		<span aria-hidden="true" className={cn(SPACE_ICONS[icon.value], "size-4 shrink-0")} />;
+		<span aria-hidden="true" className={cn(SPACE_ICONS[icon.value], "size-4 shrink-0", className)} />;
 }
 
 export function SpaceSwitcher(): JSX.Element {
@@ -47,8 +47,8 @@ export function SpaceSwitcher(): JSX.Element {
 	const [open, setOpen] = useState(false);
 	useEffect(() => {
 		if (!row.current || typeof ResizeObserver === "undefined") return;
-		// Each group item is 32px wide and the group adds 2px of padding on each side.
-		const observer = new ResizeObserver(([entry]) => setSlots(Math.max(2, Math.floor((entry.contentRect.width - 4) / 32))));
+		// Each small group item is 28px wide and the group adds 2px of padding on each side.
+		const observer = new ResizeObserver(([entry]) => setSlots(Math.max(2, Math.floor((entry.contentRect.width - 4) / 28))));
 		observer.observe(row.current);
 		return () => observer.disconnect();
 	}, []);
@@ -83,13 +83,13 @@ export function SpaceSwitcher(): JSX.Element {
 	}
 	return (
 		<div ref={row} className="flex min-w-0 flex-1 items-center">
-			<ButtonGroup blur={false} data-chrome-group aria-label={t("spaces.settingsTitle")}>
+			<ButtonGroup size="sm" variant="ghost" aria-label={t("spaces.settingsTitle")}>
 				<ButtonGroupItem
 					active={state.selected === MAIN_SPACE}
 					aria-pressed={state.selected === MAIN_SPACE}
 					aria-label={titledSpaceName(t("spaces.main"), MAIN_SPACE)}
 					title={titledSpaceName(t("spaces.main"), MAIN_SPACE)}
-					icon={<SpaceGlyphWithStatus spaceId={MAIN_SPACE} icon={MAIN_SPACE_ICON} />}
+					icon={<SpaceGlyphWithStatus spaceId={MAIN_SPACE} icon={MAIN_SPACE_ICON} className="size-3.5" />}
 					onClick={() => void switchSpace(MAIN_SPACE)}
 				/>
 				{state.spaces.slice(0, directCount).map((space) => (
@@ -99,7 +99,7 @@ export function SpaceSwitcher(): JSX.Element {
 						aria-pressed={state.selected === space.id}
 						aria-label={titledSpaceName(space.name, space.id)}
 						title={titledSpaceName(space.name, space.id)}
-						icon={<SpaceGlyphWithStatus spaceId={space.id} icon={space.icon} />}
+						icon={<SpaceGlyphWithStatus spaceId={space.id} icon={space.icon} className="size-3.5" />}
 						draggable
 						onDragStart={(event) => event.dataTransfer.setData("application/x-vetta-space", space.id)}
 						onDragOver={(event) => event.preventDefault()}
@@ -178,7 +178,7 @@ export function SpaceSwitcher(): JSX.Element {
 					<ButtonGroupItem
 						aria-label={t("spaces.new")}
 						title={t("spaces.new")}
-						icon={<span aria-hidden="true" className="icon-[solar--add-linear] size-4" />}
+						icon={<span aria-hidden="true" className="icon-[solar--add-linear] size-3.5" />}
 						onClick={createSpace}
 					/>
 				)}
@@ -223,13 +223,17 @@ function statusLabel(
 }
 
 /** 空间图标 + 右上角状态角标：问号优先，其次运行点；两者都用与项目行相同的呼吸样式。 */
-function SpaceGlyphWithStatus({ spaceId, icon }: { spaceId: string; icon: SpaceIcon }): JSX.Element {
+function SpaceGlyphWithStatus({
+	spaceId,
+	icon,
+	className,
+}: { spaceId: string; icon: SpaceIcon; className?: string }): JSX.Element {
 	const totals = useAtomValue(spaceActivityAtom).get(spaceId);
 	const status = statusOf(totals);
-	if (status === "idle") return <SpaceGlyph icon={icon} />;
+	if (status === "idle") return <SpaceGlyph icon={icon} className={className} />;
 	return (
 		<span className="relative flex items-center justify-center">
-			<SpaceGlyph icon={icon} />
+			<SpaceGlyph icon={icon} className={className} />
 			{status === "waiting" ? <WaitingPulseBadge /> : <RunningPulseDot />}
 		</span>
 	);
@@ -238,11 +242,11 @@ function SpaceGlyphWithStatus({ spaceId, icon }: { spaceId: string; icon: SpaceI
 /** 「更多」按钮：被收纳的空间里有人在等 / 在跑时同样点灯。 */
 function MoreDots({ hiddenStatus }: { hiddenStatus: SpaceStatus }): JSX.Element {
 	if (hiddenStatus === "idle") {
-		return <span aria-hidden="true" className="icon-[solar--menu-dots-bold] size-4" />;
+		return <span aria-hidden="true" className="icon-[solar--menu-dots-bold] size-3.5" />;
 	}
 	return (
 		<span className="relative flex items-center justify-center">
-			<span aria-hidden="true" className="icon-[solar--menu-dots-bold] size-4" />
+			<span aria-hidden="true" className="icon-[solar--menu-dots-bold] size-3.5" />
 			{hiddenStatus === "waiting" ? <WaitingPulseBadge /> : <RunningPulseDot />}
 		</span>
 	);

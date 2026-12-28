@@ -21,13 +21,13 @@ export const SettingsMenuTriggerView = forwardRef<HTMLButtonElement, SettingsMen
 		const label = clawOnline && clawTitle ? `${settingsFallbackLabel} · ${clawTitle}` : settingsFallbackLabel;
 
 		return (
-			<ButtonGroup blur={false} data-chrome-group className="no-drag shrink-0">
+			<ButtonGroup size="sm" variant="ghost" className="no-drag shrink-0">
 				<ButtonGroupItem
 					ref={ref}
 					active={Boolean(active)}
 					aria-label={label}
 					title={label}
-					icon={<span aria-hidden="true" className="icon-[solar--settings-minimalistic-linear] size-4 shrink-0" />}
+					icon={<span aria-hidden="true" className="icon-[solar--settings-minimalistic-linear] size-3.5 shrink-0" />}
 					label={iconOnly ? undefined : settingsFallbackLabel}
 					badge={
 						clawOnline ? (

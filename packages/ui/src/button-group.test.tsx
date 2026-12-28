@@ -147,4 +147,24 @@ describe("ButtonGroup", () => {
 		expect(className).toContain("hover:before:opacity-0");
 		expect(className).toContain("[:hover+&]:before:opacity-0");
 	});
+
+	test("small size narrows icon-only items; the default stays unchanged", async () => {
+		await mount(
+			<>
+				<ButtonGroup size="sm">
+					<ButtonGroupItem title="small" />
+				</ButtonGroup>
+				<ButtonGroup>
+					<ButtonGroupItem title="default" />
+				</ButtonGroup>
+			</>,
+		);
+		const small = document.querySelector('button[title="small"]')?.classList;
+		const normal = document.querySelector('button[title="default"]')?.classList;
+		// 侧边栏工作空间切换按 28px 一格（w-7）计算能摆几个。
+		expect(small?.contains("w-7")).toBe(true);
+		expect(small?.contains("h-6")).toBe(true);
+		expect(normal?.contains("w-8")).toBe(true);
+		expect(normal?.contains("h-7")).toBe(true);
+	});
 });

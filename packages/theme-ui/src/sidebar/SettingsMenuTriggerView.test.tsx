@@ -9,6 +9,7 @@ describe("SettingsMenuTriggerView", () => {
 			<SettingsMenuTriggerView active={false} iconOnly settingsFallbackLabel="设置" />,
 		);
 		expect(markup).toContain('data-slot="button-group"');
+		expect(markup).toContain('data-variant="ghost"');
 		expect(markup).toContain('aria-label="设置"');
 		expect(markup).toContain("icon-[solar--settings-minimalistic-linear]");
 	});
