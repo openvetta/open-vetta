@@ -528,3 +528,11 @@ export type {
 	PluginScheduleStatus,
 	PluginScheduleTask,
 } from "./schedule.js";
+export type {
+	PluginAbilitiesApi,
+	PluginAbilityInfo,
+	PluginAbilityQuery,
+	PluginAbilityResult,
+	PluginAbilitySearchField,
+	PluginAbilityType,
+} from "./abilities.js";

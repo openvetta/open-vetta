@@ -1,3 +1,4 @@
+import type { PluginAbilitiesApi } from "./abilities.js";
 import type { PluginAgentApi } from "./agent.js";
 import type { PluginAiApi } from "./ai.js";
 import type { PluginAppActionsApi } from "./app-actions.js";
@@ -55,6 +56,8 @@ export interface PluginContext {
 	projects: PluginProjectsApi;
 	/** The user's spaces, which group projects (`projects.read`, Plugin API `^2.23.0`). */
 	spaces: PluginSpacesApi;
+	/** Installed and available abilities (`abilities.read`, Plugin API `^2.23.0`). */
+	abilities: PluginAbilitiesApi;
 	/** Background tasks on the host clock (`schedule.register`, Plugin API `^2.23.0`). */
 	schedule: PluginScheduleApi;
 	conversation: PluginConversationApi;
