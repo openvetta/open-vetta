@@ -43,6 +43,7 @@ import type { DesktopMcpElicitationResponse, DesktopMcpElicitationValue } from "
 import { PLUGIN_CONTRIBUTION_CHANNELS } from "../../shared/plugin-ipc.js";
 import { SESSION_SEARCH_CHANNELS } from "../../shared/session-search.js";
 import { DEFAULT_AGENT_MODE, isAgentMode, MODE_PROMPTS } from "../agent-modes/index.js";
+import { hasSessionBackgroundWork } from "../agent-runtime/session-background-work.js";
 import { stopSessionBackgroundWork } from "../agent-runtime/stop-session-work.js";
 import { stopMonitoringRuntimeSession } from "../app-monitor/app-monitor-service.js";
 import { withUserExecutionMode } from "../config/desktop-config-store.js";
@@ -637,6 +638,12 @@ export function registerSessionIpc(webContents: WebContents): SessionIpcHandle {
 			maxIdleMs: idleLimit === 0 ? undefined : IDLE_RESIDENT_SESSION_TTL_MS,
 			protectedIds: idleLimit === 0 ? undefined : subscribedSessionIds(),
 			dispose: disposeInteractiveSession,
+			isBusy: async (sessionId) => {
+				if (await hasSessionBackgroundWork(runtime, sessionId)) return true;
+				// 前面的会话逐个释放需要时间，这期间本会话可能又开始了一轮。
+				const sessionPath = runtime.getSessionPath(sessionId);
+				return sessionPath !== undefined && getBusySessionPaths(runtime).includes(sessionPath);
+			},
 			onDisposeError: (sessionId, error) => {
 				sessionLog.warn("idle interactive session dispose failed", sessionId, error);
 			},

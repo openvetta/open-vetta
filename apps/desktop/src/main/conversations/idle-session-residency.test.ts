@@ -225,6 +225,39 @@ describe("reconcileIdleInteractiveSessions user flows", () => {
 	});
 });
 
+describe("sessions with background work", () => {
+	it("survive both the idle timeout and a full reclaim, and go once their work is done", async () => {
+		let now = 0;
+		const live = new Set(["building", "idle"]);
+		const working = new Set(["building"]);
+		const tracker = new InteractiveSessionResidencyTracker(() => now);
+		for (const sessionId of live) tracker.touch(sessionId);
+		const reconcile = (idleLimit?: number) =>
+			reconcileIdleInteractiveSessions({
+				tracker,
+				runningIds: new Set(),
+				idleLimit,
+				maxIdleMs: idleLimit === 0 ? undefined : 1_000,
+				isBusy: async (sessionId) => working.has(sessionId),
+				dispose: async (sessionId) => {
+					live.delete(sessionId);
+					tracker.forget(sessionId);
+				},
+			});
+
+		now = 1_000;
+		expect(await reconcile()).toEqual(["idle"]);
+		// The next check waits a whole period instead of firing again right away.
+		expect(tracker.nextExpiryDelayMs(new Set(), 1_000)).toBe(1_000);
+		expect(await reconcile(0)).toEqual([]);
+		expect([...live]).toEqual(["building"]);
+
+		working.clear();
+		now = 2_000;
+		expect(await reconcile()).toEqual(["building"]);
+	});
+});
+
 describe("collectRunningInteractiveSessionIds", () => {
 	it("marks a tracked session running only when its live path is in the running set", () => {
 		expect([

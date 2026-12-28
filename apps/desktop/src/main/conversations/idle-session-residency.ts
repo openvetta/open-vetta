@@ -65,6 +65,11 @@ export class InteractiveSessionResidencyTracker {
 		this.lastTouchedAtMs.set(sessionId, this.now());
 	}
 
+	/** 重新开始空闲计时，不改变最近使用顺序：会话没人用，但还有后台工作，暂时不能释放。 */
+	deferExpiry(sessionId: string): void {
+		if (this.lastTouchedAtMs.has(sessionId)) this.lastTouchedAtMs.set(sessionId, this.now());
+	}
+
 	forget(sessionId: string): void {
 		this.lastUsedAt.delete(sessionId);
 		this.lastTouchedAtMs.delete(sessionId);
@@ -141,6 +146,8 @@ export async function reconcileIdleInteractiveSessions(input: {
 	readonly tracker: InteractiveSessionResidencyTracker;
 	readonly runningIds: ReadonlySet<string>;
 	readonly dispose: (sessionId: string) => Promise<void>;
+	/** 释放前最后确认：会话仍有后台命令、子代理等工作时返回 true，本次跳过并重新计时。 */
+	readonly isBusy?: (sessionId: string) => Promise<boolean>;
 	readonly idleLimit?: number;
 	readonly maxIdleMs?: number;
 	readonly nowMs?: number;
@@ -155,6 +162,10 @@ export async function reconcileIdleInteractiveSessions(input: {
 	});
 	for (const sessionId of candidates) {
 		try {
+			if (await input.isBusy?.(sessionId)) {
+				input.tracker.deferExpiry(sessionId);
+				continue;
+			}
 			await input.dispose(sessionId);
 			evicted.push(sessionId);
 		} catch (error) {
