@@ -848,6 +848,83 @@ import Testing
 		#expect(model.transcript("s-busy").items.map(\.id) == ["u1", "u2"])
 	}
 
+	/// Tapping "the session finished" opens a chat that was never open since the app started, but
+	/// whose events already came in: the copy on the phone has to show while the desktop is asked.
+	@Test func aTappedSessionShowsItsSavedCopyEvenAfterItsEventsCameIn() async throws {
+		let desktop = scriptedDesktop()
+		var pending: (RemoteConnection, RemoteRequest)?
+		intercept(desktop, "s1") { _, connection, request in
+			pending = (connection, request)
+			return true
+		}
+		let platform = AppPlatform.memory(createTransport: desktop.createTransport)
+		let model = await paired(desktop, platform: platform)
+		platform.cache.saveTranscript(desktop.identityKey, "s1", [.user(id: "u0", text: "存在手机上的", at: 1)])
+		let connection = try #require(desktop.onlineAcceptor())
+		try connection.emitEvent(.sessionMessage, payload: ["kind": "assistant_delta", "text": "新写的"], sessionId: "s1")
+		try connection.emitEvent(.sessionState, payload: ["status": "completed"], sessionId: "s1")
+		#expect(await eventually { model.transcript("s1").sessionState.status == .completed })
+		#expect(!model.transcript("s1").loaded)
+
+		pending = nil
+		let chat = Task { await model.followSession("s1") }
+		defer { chat.cancel() }
+		#expect(await eventually { pending != nil })
+		let shown = model.transcript("s1")
+		#expect(shown.items.count == 2 && shown.items.first?.id == "u0", "the saved copy, then what came in since")
+		#expect(shown.loaded && shown.stale)
+
+		let (asked, request) = try #require(pending)
+		try asked.respond(requestId: request.requestId, success: true, payload: ["entries": [["kind": "user", "id": "u9", "text": "完整的", "at": 9]], "state": ["status": "idle"]])
+		#expect(await eventually { model.transcript("s1").items.map(\.id) == ["u9"] })
+	}
+
+	@Test func savesASessionThatFinishesWhileTheAppIsInTheBackground() async throws {
+		let desktop = scriptedDesktop()
+		var latest = "u1"
+		intercept(desktop, "s1") { _, connection, request in
+			try? connection.respond(requestId: request.requestId, success: true, payload: ["entries": [["kind": "user", "id": .string(latest), "text": "问", "at": 1]], "state": ["status": "idle"]])
+			return true
+		}
+		let platform = AppPlatform.memory(createTransport: desktop.createTransport)
+		let model = await paired(desktop, platform: platform)
+		func saved() -> [String]? { platform.cache.loadTranscript(desktop.identityKey, "s1")?.map(\.id) }
+		#expect(await eventually { saved() == ["u1"] })
+
+		model.setActive(false)
+		latest = "u2"
+		let connection = try #require(desktop.onlineAcceptor())
+		try connection.emitEvent(.sessionState, payload: ["status": "completed"], sessionId: "s1")
+		try connection.emitEvent(.sessionList, payload: ["sessions": [["id": "s1", "projectCwd": "/conv", "projectName": "对话", "title": "整理周报", "updatedAt": 5_000, "status": "completed", "live": false]]])
+		#expect(await eventually { saved() == ["u2"] }, "ready before its notification is tapped")
+		#expect(await eventually { model.transcript("s1").items.map(\.id) == ["u2"] })
+	}
+
+	@Test func aBackgroundRefreshSavesTheChatsBeforeTheAppIsSuspendedAgain() async throws {
+		let desktop = scriptedDesktop()
+		var slow = false
+		intercept(desktop, "s1") { _, connection, request in
+			Task {
+				if slow { await sleep(ms: 200) }
+				try? connection.respond(requestId: request.requestId, success: true, payload: ["entries": [["kind": "user", "id": .string(slow ? "u2" : "u1"), "text": "问", "at": 1]], "state": ["status": "idle"]])
+			}
+			return true
+		}
+		let platform = AppPlatform.memory(createTransport: desktop.createTransport)
+		let model = await paired(desktop, platform: platform)
+		func saved() -> [String]? { platform.cache.loadTranscript(desktop.identityKey, "s1")?.map(\.id) }
+		#expect(await eventually { saved() == ["u1"] })
+		model.setActive(false)
+		slow = true
+		let scripted = desktop.onRequest
+		desktop.onRequest = { connection, request in
+			guard request.method == .sessionList else { scripted?(connection, request); return }
+			try? connection.respond(requestId: request.requestId, success: true, payload: ["sessions": [["id": "s1", "projectCwd": "/conv", "projectName": "对话", "title": "整理周报", "updatedAt": 5_000, "status": "completed", "live": false]]])
+		}
+		await model.refreshInBackground()
+		#expect(saved() == ["u2"])
+	}
+
 	@Test func keepsRecentChatsReadyWithoutOpeningThem() async throws {
 		let log = RequestLog()
 		let desktop = scriptedDesktop(recording: log)

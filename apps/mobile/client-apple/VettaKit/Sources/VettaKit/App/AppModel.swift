@@ -250,8 +250,13 @@ public final class AppModel {
 	/// Woken in the background: reconnects, fetches the list and returns once it is
 	/// in, or when `timeoutMs` runs out. What changed meanwhile raises its alerts.
 	public func refreshInBackground(timeoutMs: Double = 20_000) async {
+		let deadline = WallClock.nowMs() + timeoutMs
 		guard await reconnect(timeoutMs: timeoutMs) else { return }
 		await refreshSessions()
+		// iOS suspends the app once this returns; the chats its notifications open are saved first.
+		while syncingRecent, WallClock.nowMs() < deadline, !Task.isCancelled {
+			try? await Task.sleep(nanoseconds: 100_000_000)
+		}
 	}
 
 	/// Answers a question from the Live Activity, which may have woken the app in
@@ -580,6 +585,8 @@ public final class AppModel {
 			sessions = list
 			sessionsLoaded = true
 			if let key = desktopKey { platform.cache.saveSessions(key, list) }
+			// A session that just finished is about to be opened from its notification.
+			if !active { Task { await syncRecent() } }
 		case .sessionState:
 			guard let sessionId else { return }
 			dispatch(sessionId, .state(RemoteAPI.readSessionState(event.payload)))
@@ -750,13 +757,15 @@ public final class AppModel {
 		for follower in followers.values where wanted(follower.sessionId) { follower.signal.yield() }
 	}
 
+	/// Shows the copy on the phone while the desktop is asked. Events of a session that was never
+	/// opened leave a transcript without its history, which must not pass for the chat.
 	private func restoreCached(_ sessionId: String) async {
-		guard _transcripts[sessionId] == nil, let key = desktopKey,
+		guard _transcripts[sessionId]?.loaded != true, let key = desktopKey,
 		      let cached = await platform.cache.loadTranscriptAsync(key, sessionId),
-		      _transcripts[sessionId] == nil
+		      desktopKey == key, _transcripts[sessionId]?.loaded != true
 		else { return }
-		var restored = TranscriptState.empty
-		restored.items = Array(cached.suffix(Self.cachedItems))
+		var restored = transcript(sessionId)
+		restored.items = cached.suffix(Self.cachedItems) + restored.items
 		restored.loaded = true
 		restored.stale = true
 		setTranscript(sessionId, restored, historyLoaded: true)
@@ -868,19 +877,29 @@ public final class AppModel {
 		defer { syncingRecent = false }
 		let settingsKey = Self.syncedKeyPrefix + key
 		var synced = platform.settings.get(settingsKey).flatMap { try? JSONDecoder().decode([String: Double].self, from: Data($0.utf8)) } ?? [:]
-		let due = sessions.sorted { $0.updatedAt > $1.updatedAt }.prefix(Self.recentSessions).filter { session in
-			let held = _transcripts[session.id].map { $0.loaded && !$0.stale } ?? false
-			return !session.status.isActive && synced[session.id] != session.updatedAt && !held
+		var tried: [String: Double] = [:]
+		// Looked up anew each time: a session may finish while others are being fetched.
+		func nextDue() -> RemoteSessionSummary? {
+			sessions.sorted { $0.updatedAt > $1.updatedAt }.prefix(Self.recentSessions).first { session in
+				let held = _transcripts[session.id].map { $0.loaded && !$0.stale } ?? false
+				return !session.status.isActive && synced[session.id] != session.updatedAt && tried[session.id] != session.updatedAt && !held
+			}
 		}
-		for session in due {
+		while let session = nextDue() {
+			tried[session.id] = session.updatedAt
 			while openingSessions > 0 { try? await Task.sleep(nanoseconds: 300_000_000) }
-			guard active, desktopKey == key, link.isUsable else { break }
+			guard desktopKey == key, link.isUsable else { break }
 			do {
 				let history = try await requireManager().request(.sessionHistory, payload: ["limit": .number(Double(Self.historyPage))], sessionId: session.id)
 				guard desktopKey == key else { return }
 				let entries = RemoteAPI.readTranscriptEntries(history)
 				let items = TranscriptReducer.reduce(.empty, .history(entries: entries, state: RemoteSessionState(status: .idle))).items
 				platform.cache.saveTranscript(key, session.id, items)
+				// What its events left in memory has no history, or is out of date. A chat that is
+				// opening, or was loaded meanwhile, looks after itself.
+				if let held = _transcripts[session.id], !held.loaded || held.stale, !unsettled.contains(session.id) {
+					dispatch(session.id, .history(entries: entries, state: RemoteAPI.readSessionState(history?["state"]), hasOlder: history?["hasMore"]?.boolValue == true))
+				}
 				synced[session.id] = session.updatedAt
 			} catch {
 				// One session that cannot be read does not stop the others; a lost link does.
