@@ -198,4 +198,33 @@ describe("SessionContextMenuView", () => {
 		fireEvent.click(screen.getByRole("menuitem", { name: "Delete" }));
 		expect(actions).toEqual(["toggle-archive", "toggle-archive", "delete"]);
 	});
+
+	it.each([false, true])("offers copying the session id (archived: %s)", (archived) => {
+		const onCopySessionId = vi.fn();
+		render(
+			<SessionContextMenuView
+				archived={archived}
+				canDelete
+				canRename
+				labels={{
+					pin: "Pin",
+					rename: "Rename",
+					openInFolder: "Open folder",
+					copySessionId: "Copy conversation ID",
+					delete: "Delete",
+				}}
+				onClose={vi.fn()}
+				onCopySessionId={onCopySessionId}
+				onDelete={vi.fn()}
+				onOpenInFolder={vi.fn()}
+				onRename={vi.fn()}
+				onTogglePin={vi.fn()}
+				x={10}
+				y={10}
+			/>,
+		);
+
+		fireEvent.click(screen.getByRole("menuitem", { name: "Copy conversation ID" }));
+		expect(onCopySessionId).toHaveBeenCalledOnce();
+	});
 });

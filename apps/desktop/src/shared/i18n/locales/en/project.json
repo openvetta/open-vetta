@@ -235,7 +235,12 @@
 		},
 		"createAutomation": "Create automation from this session",
 		"moveToWorktree": "Move to new worktree",
-		"moveToProject": "Move back to project directory"
+		"moveToProject": "Move back to project directory",
+		"copyProjectSessionId": "Copy project session ID",
+		"copyConversationId": "Copy conversation ID",
+		"projectSessionIdCopied": "Project session ID copied",
+		"conversationIdCopied": "Conversation ID copied",
+		"copySessionIdFailed": "Couldn't copy the session ID"
 	},
 	"tagEditor": {
 		"createTitle": "New tag",
