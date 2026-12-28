@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { PLUGIN_PERMISSION_LABEL_KEYS, pluginSourceLabelKey } from "../../lib/plugin-permission-labels";
 import type { PluginAbility } from "../../types";
 import { PluginContributionsSection } from "./PluginContributionsSection";
+import { PluginFileGrantsSection } from "./PluginFileGrantsSection";
 
 /**
  * plugin 专属区块：版本来源、内聚成员与权限清单（只读）。
@@ -33,6 +34,7 @@ export function PluginAbilitySection({ item }: { item: PluginAbility }): JSX.Ele
 			) : null}
 
 			<PluginContributionsSection item={item} />
+			{plugin ? <PluginFileGrantsSection pluginId={plugin.id} /> : null}
 
 			<div>
 				<div className="mb-2 flex items-center gap-2 text-[11px] font-medium uppercase tracking-wide text-muted-foreground/60">

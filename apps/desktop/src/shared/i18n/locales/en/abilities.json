@@ -217,6 +217,15 @@
 		"commandsHint": "Off means the plugin can't run them",
 		"contributions": "Included in this plugin",
 		"contributionsHint": "Installed and removed together with the plugin",
+		"fileGrants": {
+			"title": "Folders and files you granted",
+			"read": "Read only",
+			"write": "Read and write",
+			"unavailable": "Not found right now",
+			"revoke": "Revoke",
+			"revokeLabel": "Revoke access to {{name}}",
+			"revokeFailed": "Could not revoke access. Try again."
+		},
 		"contributedMcp": "MCP servers",
 		"contributedSkills": "Skills",
 		"expandList": "Show {{count}} more",

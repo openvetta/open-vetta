@@ -640,6 +640,24 @@ const manifests = await ctx.fs.listFilesRecursive(cwd, {
 
 两个字段都只接受单个文件名或目录名（不能带 `/`，也不能是 `.` / `..`），每个最多 64 项。`options` 从 Plugin API `2.8.0` 起可用；更旧的宿主会忽略它并返回全部文件，所以要兼容旧宿主的插件应当自己再按文件名筛一遍。
 
+### 让用户选择目录或文件
+
+`ctx.fs` 平时只能访问已添加的项目。要用项目之外的位置，请用户在系统选择框里选，需要 Plugin API `^2.23.0`：
+
+```ts
+const grant = await ctx.fs.pickDirectory({ access: "read" }); // 取消时为 null
+if (!grant) return;
+const robots = await ctx.fs.readFile(`${grant.path}/robots.txt`);
+await ctx.storage.writeFile("binding.json", JSON.stringify({ grantId: grant.grantId }), "utf8");
+```
+
+- **选中即授权，只授给你这个插件**，重启后仍然有效，不必每次都让用户选。用户可以在插件详情页撤销，卸载时清除。
+- `access: "write"` 包含读，另外需要 `fs.write`。缺省只读；只读授权不能写、改名或删除。
+- `grantId` 不变：再次选择同一位置返回同一个。保存它，不要只存路径。
+- `pickFile({ filters: [{ name: "CSV", extensions: ["csv"] }] })` 只授权那一个文件。
+- 用之前先确认还在：`listGrants()` 返回当前有效的授权，`available: false` 表示目录被移走或磁盘没接上；`onDidChangeGrants` 在增加、归还或被用户撤销时触发。不再需要时用 `releaseGrant(grantId)` 归还。
+- 只支持本机位置。用户要选的是 Vetta 里已有的项目时，用 [`ctx.projects`](./projects-and-spaces.md)，不需要再选一次。
+
 同一份 `fs` API 也通过工具 handler 的 `host.fs` 暴露给 agent 工具 handler。
 
 ## 网络 API

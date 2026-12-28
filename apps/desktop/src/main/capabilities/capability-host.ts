@@ -4,6 +4,7 @@ import { getBrowserAutomationService } from "../browser-automation/index.js";
 import { JobManager } from "../jobs/job-manager.js";
 import { getAppLogger } from "../logger.js";
 import { listPlugins } from "../plugins/plugin-catalog.js";
+import { getPluginFileGrants } from "../plugins/plugin-file-grants-production.js";
 import { registerDesktopDomainProviders } from "./domain-providers.js";
 import { registerDesktopFoundationProviders } from "./foundation-providers.js";
 import { PluginCapabilityAdapter } from "./integrations/plugin/index.js";
@@ -45,6 +46,7 @@ function createDesktopCapabilityHost(): DesktopCapabilityHost {
 			if (!plugin || !plugin.enabled) return [];
 			return plugin.permissions.filter((permission) => plugin.grantedPermissions.includes(permission));
 		},
+		resolveFileGrantRoots: (pluginId, access) => getPluginFileGrants().roots(pluginId, access),
 		resolveBrowserAllowedHosts: (pluginId) => {
 			const plugin = listPlugins().find((candidate) => candidate.id === pluginId);
 			return plugin?.enabled === true ? plugin.allowedBrowserHosts : [];

@@ -217,6 +217,15 @@
 		"commandsHint": "关闭后插件无法调用",
 		"contributions": "本插件提供",
 		"contributionsHint": "随插件一同安装与移除",
+		"fileGrants": {
+			"title": "你授权的文件夹与文件",
+			"read": "只读",
+			"write": "可读写",
+			"unavailable": "暂时找不到",
+			"revoke": "撤销",
+			"revokeLabel": "撤销对 {{name}} 的访问",
+			"revokeFailed": "撤销失败，请重试"
+		},
 		"contributedMcp": "MCP 服务",
 		"contributedSkills": "技能",
 		"expandList": "展开其余 {{count}} 项",

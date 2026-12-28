@@ -295,6 +295,10 @@ export type {
 	PluginFsStatResult,
 	PluginFsReadResult,
 	PluginFsApi,
+	PluginFsGrant,
+	PluginFsGrantAccess,
+	PluginFsPickDirectoryOptions,
+	PluginFsPickFileOptions,
 } from "./fs.js";
 export type {
 	PluginCommandRunOptions,

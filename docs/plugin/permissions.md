@@ -73,7 +73,7 @@ ctx.permissions.require("fs.read");  // 缺则抛 Plugin permission denied: fs.r
 | `agent.continuation.register` | `registerContinuationProvider` | [conversation-and-agent](./conversation-and-agent.md#注册-agent-自动续跑策略) |
 | `app.actions.register` | `ctx.appActions.register()`（注册声明） | [app-actions](./app-actions.md) |
 | `app.actionHandler.execute` | Action handler 被本地 Action RPC 调用时执行 | 同上 |
-| `fs.read` | `readDir` / `readFile` / `stat` / `listFilesRecursive` | [conversation-and-agent](./conversation-and-agent.md#文件-api) |
+| `fs.read` | `readDir` / `readFile` / `stat` / `listFilesRecursive` / `pickDirectory` / `pickFile` | [conversation-and-agent](./conversation-and-agent.md#文件-api) |
 | `fs.write` | `writeFile` / `rename` / `delete` / `move` / `createDirectory` | 同上 |
 | `network.fetch` | `ctx.network.request` | [conversation-and-agent](./conversation-and-agent.md#网络-api) |
 | `browser.read` | 创建/查询/关闭 session，导航、快照、文本与截图 | [browser](./browser.md) |

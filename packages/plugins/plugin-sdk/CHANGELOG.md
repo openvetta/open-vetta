@@ -10,6 +10,7 @@ All notable changes to `@vetta-org/plugin-sdk` are documented in this file.
 - `ctx.ui.openWorkspaceView(viewId, { params })`，需要 Plugin API `^2.23.0`：打开自己的整页视图时带上字符串参数，组件从 `props.params` 收到。此前只能打开到首页，从卡片或通知跳到某一项要靠模块变量传递，后退也回不去。参数写在地址里，视图已打开时只更新属性、不重新挂载。
 - `ctx.ui.notify` 返回 `{ update, close }`，需要 Plugin API `^2.23.0`：长任务可以原地更新进度，此前每次都叠一条新提示，旧的也收不掉。旧宿主返回 `undefined`。
 - `ctx.network.request` 新增 `redirect: "manual"`、`maxBytes`、`overflow` 与 `encoding`，响应新增 `url` 与 `truncated`，需要 Plugin API `^2.23.0`：可以看到完整跳转链、限制抓取大小，并正确读取 GBK 等非 UTF-8 网页。缺省行为不变；旧宿主忽略这些选项。
+- `ctx.fs` 新增 `pickDirectory`、`pickFile`、`listGrants`、`releaseGrant` 与 `onDidChangeGrants`，需要 Plugin API `^2.23.0`：让用户在系统选择框里选项目之外的位置，选中即授权给这个插件，重启后仍有效，用户可在插件详情页撤销。此前只能让用户手填路径，而且 `ctx.fs` 仍会拒绝访问。授权不与其他插件共用。
 
 ## [0.3.28] — 2026-12-25
 

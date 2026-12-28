@@ -58,7 +58,7 @@ export function createPluginContext({
 	 * 已注册的 agent 工具负载，按 toolName 索引。用于「工具先注册、自渲染槽后注册」时回补
 	 * `rendersCard`——同一次激活内两者顺序不固定，靠重推让状态收敛（主进程按 tool.id 覆盖，幂等）。
 	 */
-	const fs = createFsApi(plugin, capabilitySessionId);
+	const fs = createFsApi(plugin, capabilitySessionId, disposers);
 	const conversation = createConversationApi(plugin, disposers);
 	const agentContributions = createPluginAgentApi({
 		plugin,
