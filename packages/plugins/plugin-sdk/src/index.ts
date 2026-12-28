@@ -38,6 +38,15 @@ export type {
 	PluginThemeTokens,
 } from "./manifest.js";
 
+// Projects and spaces
+export type {
+	PluginProject,
+	PluginProjectListOptions,
+	PluginProjectsApi,
+	PluginSpace,
+	PluginSpacesApi,
+} from "./projects.js";
+
 // File explorer
 export type {
 	PluginFileExplorerEntry,

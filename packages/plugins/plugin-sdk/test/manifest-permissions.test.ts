@@ -35,6 +35,15 @@ describe("plugin manifest permissions", () => {
 		expect(manifest.permissions).toEqual(["agent.session.metrics", "ui.slot.header-action"]);
 	});
 
+	it("accepts reading projects and spaces at Plugin API 2.23", () => {
+		const manifest = parsePluginManifest({
+			...baseManifest,
+			pluginApiVersion: "^2.23.0",
+			permissions: ["projects.read"],
+		});
+		expect(manifest.permissions).toEqual(["projects.read"]);
+	});
+
 	it("rejects permission strings the host does not know", () => {
 		expect(() => parsePluginManifest({ ...baseManifest, permissions: ["terminal.exec"] })).toThrow();
 	});

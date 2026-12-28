@@ -25,6 +25,7 @@ import { createPluginModelsApi } from "./plugin-models-api";
 import { createPluginNetworkApi } from "./plugin-network-api";
 import { createPluginOfficialApi } from "./plugin-official-api";
 import { createPluginPermissionApi as createPermissionApi } from "./plugin-permissions";
+import { createPluginProjectsApi, createPluginSpacesApi } from "./plugin-projects-api";
 import { createPluginServiceApi } from "./plugin-service-api";
 import { createPluginUiApi } from "./plugin-ui-context";
 
@@ -91,6 +92,8 @@ export function createPluginContext({
 			onChanged,
 			disposers,
 		}),
+		projects: createPluginProjectsApi(plugin, disposers),
+		spaces: createPluginSpacesApi(plugin, disposers),
 		conversation,
 		fs,
 		command: createCommandApi(plugin, capabilitySessionId, disposers),

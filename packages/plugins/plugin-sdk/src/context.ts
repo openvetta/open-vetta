@@ -19,6 +19,7 @@ import type { PluginModelsApi } from "./models.js";
 import type { PluginNetworkApi } from "./network.js";
 import type { PluginOfficialApi } from "./official.js";
 import type { PluginPermission } from "./permissions.js";
+import type { PluginProjectsApi, PluginSpacesApi } from "./projects.js";
 import type { PluginSecretsApi } from "./secrets.js";
 import type { PluginServiceApi } from "./service-provider.js";
 import type { PluginStorageApi } from "./storage.js";
@@ -49,6 +50,10 @@ export interface PluginContext {
 	permissions: PluginPermissionApi;
 	ui: PluginUiApi;
 	fileExplorer: PluginFileExplorerApi;
+	/** The user's projects (`projects.read`, Plugin API `^2.23.0`). */
+	projects: PluginProjectsApi;
+	/** The user's spaces, which group projects (`projects.read`, Plugin API `^2.23.0`). */
+	spaces: PluginSpacesApi;
 	conversation: PluginConversationApi;
 	agent: PluginAgentApi;
 	appActions: PluginAppActionsApi;

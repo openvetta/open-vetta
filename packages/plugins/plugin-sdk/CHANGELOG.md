@@ -4,6 +4,10 @@ All notable changes to `@vetta-org/plugin-sdk` are documented in this file.
 
 ## [Unreleased]
 
+## [0.3.29] — 2026-12-28
+
+- 新增 `ctx.projects` 与 `ctx.spaces`，需要 Plugin API `^2.23.0` 与新权限 `projects.read`：列出侧边栏里的项目和工作空间、订阅变化，并用 `projects.resolve(cwd)` 查出某个目录（含 worktree 会话）属于哪个项目。此前公开接口只能拿到当前会话的目录，插件做不了项目选择，也没法按项目或工作空间组织数据。只读，不包含读文件与跑命令的权限。两者的区别见手册 `projects-and-spaces.md`。
+
 ## [0.3.28] — 2026-12-25
 
 - 清单 `themes[]` 新增可选的 `pairing`，需要 Plugin API `^2.22.0`：主题可以指定和自己一起用的新会话页背景、聊天背景与装饰件，用户选中主题时一起换上。此前三者必须由用户分别挑选，成套设计的主题装好后只换了颜色。用户之后仍可单独改，也可以一键恢复；换到别的主题时，没改过的项回到原来的选择。只能引用本插件声明的 id，写错会在校验时报错。旧宿主会拒绝未知字段，用到它的插件必须写 `^2.22.0`。
