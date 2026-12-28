@@ -3,6 +3,106 @@
   "byNo": {
     "1": [
       {
+        "hash": "4a2fe023cbbd7f1b5ca2c7f266ddcbf5b4eb9415",
+        "date": "2026-12-28",
+        "subject": "chore(release): 合并 dev 发布 v0.6.75"
+      },
+      {
+        "hash": "f21f2072f08b90fae3ba7fccd1cd714b8f4f82cb",
+        "date": "2026-12-28",
+        "subject": "docs(release): 定稿 v0.6.75 的双语发布说明"
+      },
+      {
+        "hash": "cecb92e61be01a0392679f2656726360f32dc001",
+        "date": "2026-12-28",
+        "subject": "docs(plugin): 补齐 Plugin API 2.23.0 的说明"
+      },
+      {
+        "hash": "1b2c14836f52557e6e2c4229f82fab37baeaea3e",
+        "date": "2026-12-28",
+        "subject": "test(plugin): 新增插件接口的测试改为断言可观察结果"
+      },
+      {
+        "hash": "35c126a13c662c21bdea3ed5f0b8b9bb67258b86",
+        "date": "2026-12-28",
+        "subject": "feat(plugin-sdk): 插件可以通过浏览器授权连接第三方账号"
+      },
+      {
+        "hash": "98c21c78223f05d86f1d1ded9369ad7c96a98285",
+        "date": "2026-12-28",
+        "subject": "feat(plugin-sdk): 插件可以查询能力目录"
+      },
+      {
+        "hash": "1586717f957998662e4cbb9f061e975f420e8a19",
+        "date": "2026-12-28",
+        "subject": "refactor(abilities): 抽出能力目录的取数与组装"
+      },
+      {
+        "hash": "4dfe4a1c44878223cafa4398289e64f472cb2e37",
+        "date": "2026-12-28",
+        "subject": "feat(plugin-sdk): 插件可以在 Vetta 不在前台时发系统通知"
+      },
+      {
+        "hash": "564c2bef1e752ce22f6dff5f3696e31e86f189ce",
+        "date": "2026-12-28",
+        "subject": "feat(plugin-sdk): 插件可以注册由宿主掌管的后台定时任务"
+      },
+      {
+        "hash": "994469ae4a796ae30032accc535ac4ae5c30733e",
+        "date": "2026-12-28",
+        "subject": "feat(plugin-sdk): 插件可以声明可选 CLI 并由用户点击安装"
+      },
+      {
+        "hash": "5473404d3f609c5e888f0305cc5ccd60013002d7",
+        "date": "2026-12-28",
+        "subject": "feat(plugin-sdk): 插件私有存储变化时可以收到通知"
+      },
+      {
+        "hash": "2ecd0804222174e6a1365d637052ce0673de4968",
+        "date": "2026-12-28",
+        "subject": "fix(plugin-sdk): 补齐按插件授权文件访问漏提交的新文件"
+      },
+      {
+        "hash": "467816e0a2721fc3e1ff7270bd0da3b9e00fd3d0",
+        "date": "2026-12-28",
+        "subject": "feat(plugin-sdk): 插件可以请用户选择目录或文件并只授权给自己"
+      },
+      {
+        "hash": "db6a7cba3a21fbfabcd1f87f99db906902dc3c5d",
+        "date": "2026-12-28",
+        "subject": "feat(plugin-sdk): 插件请求支持不跟随重定向、限制大小与识别编码"
+      },
+      {
+        "hash": "f59d6f69f1bd8667fb72fabedc1a0271a98d47ba",
+        "date": "2026-12-28",
+        "subject": "feat(plugin-sdk): 插件提示可以原地更新和关闭"
+      },
+      {
+        "hash": "9c40c6e6feefd7b5d70d93c5cd799360163b54a1",
+        "date": "2026-12-28",
+        "subject": "feat(plugin-sdk): 打开插件整页视图时可以带上参数"
+      },
+      {
+        "hash": "147dd8a129b7e6c6befab37548b7ad4ce8c58448",
+        "date": "2026-12-28",
+        "subject": "feat(plugin-sdk): 插件可以读取项目与工作空间"
+      },
+      {
+        "hash": "a5ce97b6c0e6f17630cfa10eb1a732ae6755c9d6",
+        "date": "2026-12-28",
+        "subject": "chore(release): 桌面端版本推进到 0.6.75"
+      },
+      {
+        "hash": "006df9c23bf44fecdd1c24957131954a9b63c94a",
+        "date": "2026-12-28",
+        "subject": "docs(release): v0.6.74 标记为已发布"
+      },
+      {
+        "hash": "6c024073c3bcf6d01239d9f26a6705d93cf7363c",
+        "date": "2026-12-28",
+        "subject": "chore(release): 定版 ui 0.1.7 与 theme-ui 0.8.0"
+      },
+      {
         "hash": "a1bb19ace108bcf2bbe392b4b96d3c3792ed52f6",
         "date": "2026-12-28",
         "subject": "chore(release): 合并 dev 发布 v0.6.74"
@@ -401,106 +501,6 @@
         "hash": "cd8bf7af47863a0eeaf844fcd2728b4b94a54613",
         "date": "2026-12-28",
         "subject": "feat(desktop): 引导页改版，去线留白、不再卡顿，并邀请去 GitHub 点 Star"
-      },
-      {
-        "hash": "1f4ce4f157daa5262428492d49449031e003ff47",
-        "date": "2026-12-28",
-        "subject": "fix(desktop): Windows 与 Linux 的引导页补上窗口控制按钮"
-      },
-      {
-        "hash": "27bf0061ee07b438d8cdd69d3501415b4e1679a8",
-        "date": "2026-12-28",
-        "subject": "fix(desktop): 修复沙盒提示按系统区分后的类型错误"
-      },
-      {
-        "hash": "f5ac58619db3eb9673ac3a08db320a5c6d13db99",
-        "date": "2026-12-28",
-        "subject": "fix(desktop): 沙盒组件缺失的提示不再在 Windows 上提到 Linux"
-      },
-      {
-        "hash": "b56817a521ff7a054145243580521feb880346a2",
-        "date": "2026-12-28",
-        "subject": "fix(chat): Windows 与 Linux 会话页顶栏改为实心，消息不再与标题重叠"
-      },
-      {
-        "hash": "d6d3e842a12c71c27877ad8546e48534f9bcd1d4",
-        "date": "2026-12-28",
-        "subject": "chore(release): 合并 dev 发布 v0.6.72"
-      },
-      {
-        "hash": "fcd8001829a8878aa994e98b8b49c8b78dd6436c",
-        "date": "2026-12-28",
-        "subject": "docs(release): 定稿 v0.6.72 的双语发布说明"
-      },
-      {
-        "hash": "54f64faca4aaf34420d3bd13d1be604a24b9971e",
-        "date": "2026-12-28",
-        "subject": "fix(plugin-git): 启动时不再为已删除的 worktree 报「git 启动失败」"
-      },
-      {
-        "hash": "f5a1219d21b80b219d927c41c2634d688ad5e3c8",
-        "date": "2026-12-28",
-        "subject": "Merge branch 'fix/ios-open-session-blank' into dev"
-      },
-      {
-        "hash": "224f0692d64c5cb3e01059ad3ff273d4737959c1",
-        "date": "2026-12-28",
-        "subject": "Merge branch 'feat/message-annotations' into dev"
-      },
-      {
-        "hash": "53f56d965efd75fb87a75d34b8df146c3950d9f6",
-        "date": "2026-12-28",
-        "subject": "feat(chat): 选中回复里的文字可以写批注，攒几条随下一条消息一起发"
-      },
-      {
-        "hash": "491d944977ecde021ce55b39f214dabbbf29308c",
-        "date": "2026-12-28",
-        "subject": "feat(ui): 把下拉菜单的 glass / flat 面提成可自行定位的 FloatingPanel"
-      },
-      {
-        "hash": "e4060b503a0b5a0caa4201dc842557d392428278",
-        "date": "2026-12-28",
-        "subject": "docs(agents): 日常开发默认直接提交 dev，不再每个任务开 PR"
-      },
-      {
-        "hash": "3e02e695d501fc543193086e7db1406ae180a368",
-        "date": "2026-12-28",
-        "subject": "test(desktop): worktree 用例不再受本机换行设置和 Windows 短路径影响"
-      },
-      {
-        "hash": "029b2314442683c7e2258593e6b59f6f292389aa",
-        "date": "2026-12-28",
-        "subject": "fix(desktop): 换行符不同时，worktree 的改动不再被误判成冲突"
-      },
-      {
-        "hash": "683d6ef870cdd215a524db08f2ac356bc05197fe",
-        "date": "2026-12-28",
-        "subject": "fix(desktop): Windows 短路径或大小写不同的路径也能认出 worktree"
-      },
-      {
-        "hash": "4a5d6abbae014ff0bdf08dc233f7e875cd15864f",
-        "date": "2026-12-28",
-        "subject": "fix(chat): 「添加到输入框」不再冲掉已写了一半的草稿"
-      },
-      {
-        "hash": "e61bb28c66e10453ee9e159593352bdba76c8b3b",
-        "date": "2026-12-28",
-        "subject": "fix(chat): 选中数学公式时得到 LaTeX 原文，不再是打散的字符"
-      },
-      {
-        "hash": "c6f578c1866182eb8445523f89169fe4604c3045",
-        "date": "2026-12-28",
-        "subject": "feat(desktop): dev:home 支持 --pure，不启动插件热更新"
-      },
-      {
-        "hash": "b415c99ec3e1886e15e51cae57550c0665ba2754",
-        "date": "2026-12-28",
-        "subject": "feat(desktop): dev:home 支持 --pure，不启动插件热更新"
-      },
-      {
-        "hash": "ab48e98a4b4fc19e01bf2333aa2d360c611792d4",
-        "date": "2026-12-28",
-        "subject": "fix(ios): App 没在运行时点通知或灵动岛，也能进到对应会话"
       }
     ],
     "2": [
