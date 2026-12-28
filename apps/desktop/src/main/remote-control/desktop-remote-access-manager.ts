@@ -243,6 +243,12 @@ export class DesktopRemoteAccessManager {
 					void this.handleLinkOnline(deviceId, link).catch((error: unknown) =>
 						log.warn("remote link online handling failed", { error: describe(error) }),
 					),
+				// A phone that knew this desktop before a restart drops the status it got first as already
+				// seen; without it the phone takes the desktop for one that supports nothing.
+				onPeerResynced: (deviceId, link) =>
+					void this.hub
+						.emitToLink(deviceId, link, "device.status", this.deviceStatus(deviceId))
+						.catch((error: unknown) => log.debug("remote status resend failed", { error: describe(error) })),
 				onDeviceOnline: (deviceId) =>
 					void this.handleDeviceOnline(deviceId).catch((error: unknown) =>
 						log.warn("remote device online handling failed", { error: describe(error) }),
