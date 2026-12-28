@@ -182,7 +182,7 @@ export const StatusSessionRowView = memo(function StatusSessionRowView({
 				<span
 					// 「无项目」逐行念出来只是噪音；有项目名时才并入按钮的名称。
 					aria-hidden={projectLabel ? undefined : true}
-					className="flex w-full min-w-0 items-center gap-1.5 text-[12px] leading-4 text-muted-foreground"
+					className="flex w-full min-w-0 items-center gap-1 text-[12px] leading-4 text-muted-foreground"
 				>
 					<span
 						aria-hidden="true"
