@@ -6,6 +6,7 @@ import { SetupWizardStepper } from "./SetupWizardStepper";
 import { ExecutionModeStep } from "./steps/ExecutionModeStep";
 import { LanguageAppearanceStep } from "./steps/LanguageAppearanceStep";
 import { PermissionsStep } from "./steps/PermissionsStep";
+import { SessionGroupingStep } from "./steps/SessionGroupingStep";
 import { WelcomeStep } from "./steps/WelcomeStep";
 
 function StepBody({ step }: { step: SetupWizardStepId }): JSX.Element {
@@ -16,6 +17,8 @@ function StepBody({ step }: { step: SetupWizardStepId }): JSX.Element {
 			return <LanguageAppearanceStep />;
 		case "executionMode":
 			return <ExecutionModeStep />;
+		case "sessionGrouping":
+			return <SessionGroupingStep />;
 		case "welcome":
 			return <WelcomeStep />;
 	}

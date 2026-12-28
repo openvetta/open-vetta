@@ -1095,6 +1095,21 @@
 			"fullAccessDesc": "命令可访问这台电脑上的所有文件，请只对可信任务使用",
 			"unavailable": "此电脑暂不支持沙盒：{{reason}}"
 		},
+		"sessionGrouping": {
+			"title": "会话怎么排列",
+			"subtitle": "选一种你习惯的方式。之后随时可以在侧边栏右下角的筛选菜单里切换",
+			"project": "按项目",
+			"projectDesc": "会话收在各自的项目下面。适合专注一两个项目，习惯先找项目、再找会话",
+			"status": "按状态",
+			"statusDesc": "像收件箱一样：需要你处理的排在最前，然后是进行中和未读。适合同时跑多个任务",
+			"sample": {
+				"website": "官网",
+				"report": "周报",
+				"waiting": "确认配色方案",
+				"running": "重做登录页",
+				"unread": "汇总本周数据"
+			}
+		},
 		"languageAppearance": {
 			"title": "语言与外观",
 			"subtitle": "语言默认跟随系统；也可改主题模式与配色，之后可在设置中随时更改",

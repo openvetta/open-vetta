@@ -4,6 +4,8 @@ import { VETTA_GITHUB_URL } from "@shared/github";
 import { TooltipProvider } from "@shared/components/ui/tooltip";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { sidebarSessionViewAtom } from "@shared/store/atoms";
+import { getDefaultStore } from "jotai";
 import { type ThemeHost, ThemeHostProvider } from "@vetta-org/theme-sdk";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { isSetupWizardCompleted } from "../storage";
@@ -92,6 +94,25 @@ describe("从头走完引导", () => {
 		expect(screen.queryByRole("navigation")).toBeNull();
 		expect(root.hasAttribute("data-setup-wizard-open")).toBe(false);
 		expect(isSetupWizardCompleted()).toBe(true);
+	});
+});
+
+describe("选会话怎么分组", () => {
+	it("默认按项目，点选按状态后侧边栏立即改用状态分组，重启后仍记得", async () => {
+		openWizard();
+		const stepper = screen.getByRole("navigation", { name: "setupWizard.progress" });
+		await userEvent.click(within(stepper).getByRole("button", { name: "setupWizard.sessionGrouping.title" }));
+		const options = screen.getByRole("radiogroup", { name: "setupWizard.sessionGrouping.title" });
+		expect(within(options).getByRole("radio", { checked: true }).textContent).toContain(
+			"setupWizard.sessionGrouping.projectDesc",
+		);
+
+		await userEvent.click(within(options).getByRole("radio", { name: /setupWizard\.sessionGrouping\.statusDesc/ }));
+		expect(within(options).getByRole("radio", { checked: true }).textContent).toContain(
+			"setupWizard.sessionGrouping.statusDesc",
+		);
+		expect(getDefaultStore().get(sidebarSessionViewAtom).grouping).toBe("status");
+		expect(Object.values({ ...localStorage }).some((value) => String(value).includes('"grouping":"status"'))).toBe(true);
 	});
 });
 

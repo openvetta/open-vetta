@@ -1095,6 +1095,21 @@
 			"fullAccessDesc": "Commands can reach every file on this computer; use only for trusted tasks",
 			"unavailable": "Sandbox is not available on this computer: {{reason}}"
 		},
+		"sessionGrouping": {
+			"title": "How to arrange sessions",
+			"subtitle": "Pick what feels natural. You can switch anytime from the filter menu at the bottom right of the sidebar",
+			"project": "By project",
+			"projectDesc": "Sessions sit under their project. Good for focusing on one or two projects and finding work by project",
+			"status": "By status",
+			"statusDesc": "Like an inbox: what needs you comes first, then what's in progress and unread. Good for running many tasks at once",
+			"sample": {
+				"website": "Website",
+				"report": "Report",
+				"waiting": "Confirm colors",
+				"running": "Redo sign-in",
+				"unread": "Sum up the week"
+			}
+		},
 		"languageAppearance": {
 			"title": "Language & appearance",
 			"subtitle": "Language defaults to your system. Adjust theme mode and colors — change anytime in Settings",

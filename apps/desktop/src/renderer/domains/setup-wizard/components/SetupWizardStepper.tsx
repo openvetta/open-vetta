@@ -6,6 +6,7 @@ const STEP_ICONS: Record<SetupWizardStepId, string> = {
 	languageAppearance: "icon-[solar--pallete-2-linear]",
 	permissions: "icon-[solar--key-linear]",
 	executionMode: "icon-[solar--shield-keyhole-linear]",
+	sessionGrouping: "icon-[solar--layers-minimalistic-linear]",
 	welcome: "icon-[solar--rocket-2-linear]",
 };
 
