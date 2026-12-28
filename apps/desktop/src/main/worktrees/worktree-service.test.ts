@@ -478,6 +478,36 @@ describe("applying a worktree to the project directory", () => {
 		expect(clash).toContain("web from worktree");
 	});
 
+	describe("with core.autocrlf, where a checkout writes CRLF but the project's files were saved with LF", () => {
+		let wt: string;
+		beforeEach(async () => {
+			git(repo, "config", "core.autocrlf", "true");
+			wt = (await createProjectWorktree({ projectCwd: repo, branch: "vetta/crlf" })).worktreePath;
+			expect(read(join(wt, "app.ts"))).toBe("one\r\ntwo\r\nthree\r\nfour\r\nfive\r\n");
+		});
+
+		it("carries edits and deletions over instead of taking the project's files as edited", async () => {
+			write(join(wt, "app.ts"), "one\ntwo\nthree\nfour\nFIVE\n");
+			rmSync(join(wt, "apps", "web", "index.ts"));
+
+			const result = await applyWorktreeToProject(wt);
+
+			expect(result).toMatchObject({ applied: ["app.ts", "apps/web/index.ts"], conflicts: [], unmerged: [] });
+			expect(read(join(repo, "app.ts"))).toBe("one\ntwo\nthree\nfour\nFIVE\n");
+			expect(existsSync(join(repo, "apps", "web", "index.ts"))).toBe(false);
+		});
+
+		it("merges edits in different places and keeps the project file's line endings", async () => {
+			write(join(wt, "app.ts"), "one\r\ntwo\r\nthree\r\nfour\r\nFIVE\r\n");
+			write(join(repo, "app.ts"), "ONE\ntwo\nthree\nfour\nfive\n");
+
+			const result = await applyWorktreeToProject(wt);
+
+			expect(result).toMatchObject({ applied: ["app.ts"], conflicts: [], unmerged: [] });
+			expect(read(join(repo, "app.ts"))).toBe("ONE\ntwo\nthree\nfour\nFIVE\n");
+		});
+	});
+
 	it("leaves a binary file both sides changed as the project has it", async () => {
 		write(join(repo, "logo.bin"), "\0base");
 		git(repo, "add", "-A");

@@ -155,7 +155,28 @@ export function decideApply(input: {
 	return "conflict";
 }
 
-/** Git's own test: a NUL byte in the first 8000 bytes. */
+type LineEnding = "lf" | "crlf" | "mixed";
+
+function lineEndingOf(content: Buffer): LineEnding | null {
+	const text = content.toString("latin1");
+	const crlf = text.split("\r\n").length - 1;
+	const all = text.split("\n").length - 1;
+	if (all === 0) return null;
+	return crlf === 0 ? "lf" : crlf === all ? "crlf" : "mixed";
+}
+
+/**
+ * `content` with the line endings of the project's file, so a line-by-line merge does
+ * not take every line as changed when Git's line-ending conversion left the two apart.
+ */
+export function withLineEndingOf(project: Buffer, content: Buffer): Buffer {
+	const wanted = lineEndingOf(project);
+	const current = lineEndingOf(content);
+	if (wanted === null || wanted === "mixed" || current === null || current === wanted) return content;
+	const lf = content.toString("latin1").replaceAll("\r\n", "\n");
+	return Buffer.from(wanted === "crlf" ? lf.replaceAll("\n", "\r\n") : lf, "latin1");
+}
+
 /** A file an apply could not finish: left with conflict markers, or not mergeable line by line. */
 export interface PendingFile {
 	/** Absolute path in the project directory. */
@@ -183,6 +204,7 @@ export function pendingResolved(
 	return contentIdOf(content) !== file.contentId;
 }
 
+/** Git's own test: a NUL byte in the first 8000 bytes. */
 export function looksBinary(content: Buffer): boolean {
 	return content.subarray(0, 8000).includes(0);
 }
