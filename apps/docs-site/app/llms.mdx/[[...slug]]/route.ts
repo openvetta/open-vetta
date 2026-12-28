@@ -1,6 +1,7 @@
 import { getLLMText } from "@/lib/get-llm-text";
 import { getRequestLanguage, isDocsLanguage, type DocsLanguage } from "@/lib/i18n";
 import { createMarkdownResponse } from "@/lib/markdown-response";
+import { toAbsoluteUrl } from "@/lib/site";
 import { source } from "@/lib/source";
 
 export const revalidate = false;
@@ -22,5 +23,8 @@ export async function GET(request: Request, context: RouteContext): Promise<Resp
 	}
 
 	// The proxy adds the language to the path; the public `.md` URL never names it.
-	return createMarkdownResponse(await getLLMText(page), { languageInUrl: false });
+	return createMarkdownResponse(await getLLMText(page), {
+		languageInUrl: false,
+		canonicalUrl: toAbsoluteUrl(page.url),
+	});
 }

@@ -53,12 +53,19 @@ describe("proxy", () => {
 });
 
 describe("Markdown caching", () => {
-	it("shares only responses whose URL names the language", () => {
+	it("shares only responses whose URL names the language and marks raw Markdown noindex", () => {
 		const explicit = createMarkdownResponse("# Vetta", { languageInUrl: true });
 		expect(explicit.headers.get("cache-control")).toContain("s-maxage=600");
+		expect(explicit.headers.get("x-robots-tag")).toBe("noindex");
+		expect(explicit.headers.get("link")).toBeNull();
 
-		const negotiated = createMarkdownResponse("# Vetta", { languageInUrl: false });
+		const negotiated = createMarkdownResponse("# Vetta", {
+			languageInUrl: false,
+			canonicalUrl: `${origin}/product/models/`,
+		});
 		expect(negotiated.headers.get("cache-control")).toBe("private, no-cache");
 		expect(negotiated.headers.get("vary")).toBe("Accept-Language, Cookie");
+		expect(negotiated.headers.get("x-robots-tag")).toBe("noindex");
+		expect(negotiated.headers.get("link")).toBe(`<${origin}/product/models/>; rel="canonical"`);
 	});
 });
