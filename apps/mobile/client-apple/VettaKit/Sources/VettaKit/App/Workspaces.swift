@@ -138,3 +138,12 @@ public enum SessionTarget: Hashable, Sendable {
 		if case let .conversation(spaceId) = self { .conversation(spaceId: workspaces.resolve(spaceId)) } else { self }
 	}
 }
+
+/// How creating a project on the desktop ended.
+public enum ProjectCreation: Equatable, Sendable {
+	case created(RemoteProjectSummary)
+	/// A folder or project of that name is already there; it is left alone.
+	case exists
+	case invalidName
+	case failed
+}
