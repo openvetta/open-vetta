@@ -3,6 +3,291 @@
   "byNo": {
     "1": [
       {
+        "hash": "49080062e61ce706a7ddb571b4a5278f9f3b98a6",
+        "date": "2026-12-28",
+        "subject": "chore(release): 合并 dev 发布 v0.6.72"
+      },
+      {
+        "hash": "bb50e0c8a3fc77b8bd450aa63edad98d241c52a3",
+        "date": "2026-12-28",
+        "subject": "docs(release): 更新 v0.6.72 的双语发布说明并配图"
+      },
+      {
+        "hash": "70f328111293186d9c960d08a81efc77981159a0",
+        "date": "2026-12-28",
+        "subject": "style(mobile): 手机端的主工作空间改名为「主空间 / Main」"
+      },
+      {
+        "hash": "bd8176c044efd09ce2d8037449707952c3419b24",
+        "date": "2026-12-28",
+        "subject": "style(spaces): 主工作空间改名为「主空间 / Main」"
+      },
+      {
+        "hash": "7dcf9b1098133748443084cbeded637833ea31ef",
+        "date": "2026-12-28",
+        "subject": "feat(sidebar): 工作空间菜单支持拖动排序"
+      },
+      {
+        "hash": "34cc08f8d9b0f5b838a176ec9bfad399dea11e54",
+        "date": "2026-12-28",
+        "subject": "refactor(settings): App 引导从通用设置移到关于 Vetta"
+      },
+      {
+        "hash": "59398880e2888ca53878459d793a9cf5d5c5086c",
+        "date": "2026-12-28",
+        "subject": "style(desktop): 引导最后一页去掉三栏功能介绍"
+      },
+      {
+        "hash": "d187f484eaeb1906b606ad14b8ae413de9ff4f54",
+        "date": "2026-12-28",
+        "subject": "style(automation): 自动化详情的卡片改成与设置页一致的无边框样式"
+      },
+      {
+        "hash": "afb08a15d3e7b7b91035fb3f9d6f4f0a178ba3e5",
+        "date": "2026-12-28",
+        "subject": "feat(desktop): 首次引导可选择会话按项目还是按状态排列"
+      },
+      {
+        "hash": "26dc95580e79fde87d706b8e399b26a796dca0d3",
+        "date": "2026-12-28",
+        "subject": "feat(sidebar): 按状态分组时，项目会话的右键菜单可打开项目详情"
+      },
+      {
+        "hash": "eec10475d87e0f922c6eb488a4875d01fcffe6ba",
+        "date": "2026-12-28",
+        "subject": "feat(sidebar): 项目会话的右键菜单可直接管理该项目的会话"
+      },
+      {
+        "hash": "6672d06ef4ddd248f6c83fed1105688e7004181a",
+        "date": "2026-12-28",
+        "subject": "feat(sidebar): 筛选生效时图标变蓝，菜单里可一键恢复默认"
+      },
+      {
+        "hash": "09c3b7b0f7fbf4b3613fafb83f32c05c0832428c",
+        "date": "2026-12-28",
+        "subject": "style(sidebar): 筛选菜单改在按钮正上方弹出，左边对齐"
+      },
+      {
+        "hash": "9e72021b056cd75cb04b77c98a837e95207970b1",
+        "date": "2026-12-28",
+        "subject": "feat(sidebar): 筛选菜单顶部直接切换按项目或按状态分组"
+      },
+      {
+        "hash": "0680b857a5ed4f2defc911a28e25d6cfb0ea577d",
+        "date": "2026-12-28",
+        "subject": "fix(sidebar): 工作空间菜单限制高度，悬停改用普通菜单的底色"
+      },
+      {
+        "hash": "08c8579bf2dd5624f5d7c4e09bce0b03065cc5a9",
+        "date": "2026-12-28",
+        "subject": "feat(spaces): 工作空间名称最多 20 个字"
+      },
+      {
+        "hash": "e002c7ea87bb1c039ed78257f26037759cef9f47",
+        "date": "2026-12-28",
+        "subject": "style(ui): 浅色模式下加深玻璃按钮的底色"
+      },
+      {
+        "hash": "c171a33c02e82526b02f37b888b090c7f26d74ee",
+        "date": "2026-12-28",
+        "subject": "style(sidebar): 工作空间胶囊的箭头与文字同色"
+      },
+      {
+        "hash": "f4f562b16ce1bc9d05862838c2a3a086a4ceac8b",
+        "date": "2026-12-28",
+        "subject": "style(sidebar): 工作空间菜单收窄，对勾放左侧，快捷键改为纯文字"
+      },
+      {
+        "hash": "76d1ca82d5b6e6f5940d6e6afba48fd5dfe8b92a",
+        "date": "2026-12-28",
+        "subject": "docs(docs-site): 英文文档补上侧边栏的分组、过滤与工作空间切换"
+      },
+      {
+        "hash": "e28d15767590a058bd4c10a4facb35ce417eb0b0",
+        "date": "2026-12-28",
+        "subject": "feat(spaces): 工作空间不再需要图标，新建只填名称"
+      },
+      {
+        "hash": "00da9874e63120672e1d0c29b708f361a8ced20d",
+        "date": "2026-12-28",
+        "subject": "style(sidebar): 工作空间胶囊的箭头换成高亮色的上下双箭头"
+      },
+      {
+        "hash": "cf609eb3bd81e245b6399a2ba1f90a568991ae82",
+        "date": "2026-12-28",
+        "subject": "feat(sidebar): 侧边栏底部的工作空间切换改为居中胶囊"
+      },
+      {
+        "hash": "54393248d44d2d8c097cec156ef5ad548ca984f8",
+        "date": "2026-12-28",
+        "subject": "feat(ui): 新增通用的玻璃按钮 GlassButton"
+      },
+      {
+        "hash": "4498da7a701598c618d42b24e5df50d833d97880",
+        "date": "2026-12-28",
+        "subject": "style(sidebar): 设置与筛选按钮换回 Solar 图标"
+      },
+      {
+        "hash": "0e0314254c8d90e640d36ee5d008e2eae0b177d4",
+        "date": "2026-12-28",
+        "subject": "feat(sidebar): 筛选菜单新增「过滤」，可选择显示哪些项目和对话"
+      },
+      {
+        "hash": "c6dae6e81e672c574b30ee9a4b34877d411aaee2",
+        "date": "2026-12-28",
+        "subject": "fix(ui): 居中面板刚弹出就关闭时，不再留下挡住点击的透明遮罩"
+      },
+      {
+        "hash": "023b9bc5a4424b818e66e000fc6c880c8dd221f3",
+        "date": "2026-12-28",
+        "subject": "style(sidebar): 侧边栏底部按钮恢复到缩小前的大小"
+      },
+      {
+        "hash": "dcaca41a58d10632d1d0018e2029d77c93cbc2c6",
+        "date": "2026-12-28",
+        "subject": "fix(sidebar): 标签管理面板刚弹出时按 Esc 也能关闭"
+      },
+      {
+        "hash": "e03b70a943add39a38ca8e888529e4921bcc6b2f",
+        "date": "2026-12-28",
+        "subject": "style(sidebar): 侧边栏底部的设置与筛选按钮换成 Famicons 图标"
+      },
+      {
+        "hash": "3b765267321c479c49319b565ec55ed4d91bd682",
+        "date": "2026-12-28",
+        "subject": "style(sidebar): 两行会话的项目图标与名称靠近一点"
+      },
+      {
+        "hash": "fa4b6a2ae234d8041bb68f852c6ec35c1459fcee",
+        "date": "2026-12-28",
+        "subject": "style(sidebar): 两行会话的项目图标与项目行一致，远程项目单独区分"
+      },
+      {
+        "hash": "598f71bb54793b080c490007df7565ba903fd55d",
+        "date": "2026-12-28",
+        "subject": "feat(sidebar): 按状态分组的会话改为两行，下方显示所属项目，右上角显示状态"
+      },
+      {
+        "hash": "577d0dd96b7905174ab3ddfa2916d304d4daca49",
+        "date": "2026-12-28",
+        "subject": "docs(theme-ui): 记录侧边栏分段与标签面板的接口变动"
+      },
+      {
+        "hash": "2e45705f66c86d348286771a4e5b9a6fe7b59b58",
+        "date": "2026-12-28",
+        "subject": "feat(sidebar): 按状态分组新增「需要你」，等你回答或审批的会话排在最前"
+      },
+      {
+        "hash": "b9f680fa3ce8e42d34abd827648aa4b95d06954a",
+        "date": "2026-12-28",
+        "subject": "feat(sidebar): 标签管理改用居中面板，漏斗的标签菜单里可直接打开"
+      },
+      {
+        "hash": "b825c96240ef0798c975e49ea20f20fe5dbadc7a",
+        "date": "2026-12-28",
+        "subject": "style(sidebar): 「更多」换成通用玻璃菜单，并支持键盘排序"
+      },
+      {
+        "hash": "d427bff06accb925360a0e3f5aaa5f652354fd8c",
+        "date": "2026-12-28",
+        "subject": "style(sidebar): 分段标题调淡一档，层级介于会话与数量之间"
+      },
+      {
+        "hash": "7303e46dfe6b7a6d2a018ccc21f31e8dd397f8c2",
+        "date": "2026-12-28",
+        "subject": "style(sidebar): 折叠的分段在标题旁显示数量，箭头只在悬停时出现"
+      },
+      {
+        "hash": "01d7a9e78ba7cbd271a7cc8b151ea5e4c658e287",
+        "date": "2026-12-28",
+        "subject": "fix(sidebar): 导航项往下拖时不再多越过一项"
+      },
+      {
+        "hash": "acb247eec6caf201b9a7fbdc0198894acd2c0a37",
+        "date": "2026-12-28",
+        "subject": "feat(sidebar): 项目会话也能打标签，标签筛选统一到漏斗，按状态分组更简洁"
+      },
+      {
+        "hash": "ab5d6355e2b3e93915e17d4bda3e6bbe47614354",
+        "date": "2026-12-28",
+        "subject": "feat(sidebar): 漏斗菜单可控制各分段的显示与顺序，Claw 独立成段"
+      },
+      {
+        "hash": "2fe2aaea6ef6f03fa811a3bb2f237ee676b8d95a",
+        "date": "2026-12-28",
+        "subject": "fix(sidebar): 重新展开「空闲」时退回默认的 5 条"
+      },
+      {
+        "hash": "cf76abaff0ed3564ded06aa1ce2177bf15f5e419",
+        "date": "2026-12-28",
+        "subject": "style(sidebar): 状态分段的会话数量移到标题文字右侧"
+      },
+      {
+        "hash": "e239633afcb3b861de3d6a9c922634ec32330e7d",
+        "date": "2026-12-28",
+        "subject": "feat(sidebar): 会话列表可按状态分成进行中、未读、空闲"
+      },
+      {
+        "hash": "cc7d7510afc213dae26f389c08296af6c49ce950",
+        "date": "2026-12-28",
+        "subject": "fix(chat): 项目外的文件链接右键可在访达中显示"
+      },
+      {
+        "hash": "ca6828a11b67ae732c49d7adee6e9c6e970e2bfa",
+        "date": "2026-12-28",
+        "subject": "fix(sidebar): 过滤菜单改从漏斗按钮右侧弹出"
+      },
+      {
+        "hash": "b4a9bf6665b91ba253839445121598bac8bc943c",
+        "date": "2026-12-28",
+        "subject": "style(sidebar): 未选中的工作空间图标调淡"
+      },
+      {
+        "hash": "629c722d66fc654948e3aac809200331b189d7d0",
+        "date": "2026-12-28",
+        "subject": "style(sidebar): 侧边栏设置按钮换成齿轮图标"
+      },
+      {
+        "hash": "735e2d3efb6c72de5a50505261f27124c2a2253e",
+        "date": "2026-12-28",
+        "subject": "style(sidebar): 侧边栏底部按钮的悬停与点击区域改为正圆"
+      },
+      {
+        "hash": "a4f93066720bff23c2108513d6cf46b4c45b592b",
+        "date": "2026-12-28",
+        "subject": "feat(sidebar): 侧边栏底部改为左设置、中工作空间、右漏斗，分组与排序移到漏斗里"
+      },
+      {
+        "hash": "a1e2b4421993e8dfa41bd3554dbf663085ce5a88",
+        "date": "2026-12-28",
+        "subject": "style(sidebar): 侧边栏底部的工作空间与设置按钮缩小一档并去掉玻璃底"
+      },
+      {
+        "hash": "cd8bf7af47863a0eeaf844fcd2728b4b94a54613",
+        "date": "2026-12-28",
+        "subject": "feat(desktop): 引导页改版，去线留白、不再卡顿，并邀请去 GitHub 点 Star"
+      },
+      {
+        "hash": "1f4ce4f157daa5262428492d49449031e003ff47",
+        "date": "2026-12-28",
+        "subject": "fix(desktop): Windows 与 Linux 的引导页补上窗口控制按钮"
+      },
+      {
+        "hash": "27bf0061ee07b438d8cdd69d3501415b4e1679a8",
+        "date": "2026-12-28",
+        "subject": "fix(desktop): 修复沙盒提示按系统区分后的类型错误"
+      },
+      {
+        "hash": "f5ac58619db3eb9673ac3a08db320a5c6d13db99",
+        "date": "2026-12-28",
+        "subject": "fix(desktop): 沙盒组件缺失的提示不再在 Windows 上提到 Linux"
+      },
+      {
+        "hash": "b56817a521ff7a054145243580521feb880346a2",
+        "date": "2026-12-28",
+        "subject": "fix(chat): Windows 与 Linux 会话页顶栏改为实心，消息不再与标题重叠"
+      },
+      {
         "hash": "d6d3e842a12c71c27877ad8546e48534f9bcd1d4",
         "date": "2026-12-28",
         "subject": "chore(release): 合并 dev 发布 v0.6.72"
@@ -216,291 +501,6 @@
         "hash": "826c562a5d75766025c44b4b6780403f9216a1cc",
         "date": "2026-12-27",
         "subject": "chore(vetta-ui-design): 版本升到 0.8.4"
-      },
-      {
-        "hash": "9144ba419e05096a3caf1639c6b64d7a499dded7",
-        "date": "2026-12-27",
-        "subject": "fix(vetta-ui-design): 画框移到面板左上角时圆角不再透出亮边"
-      },
-      {
-        "hash": "5cafd38584b5d82d033ba28450ffa9e616fb25da",
-        "date": "2026-12-27",
-        "subject": "perf(desktop): 首次打开纹理、聊天背景、装饰件舞台不再卡顿"
-      },
-      {
-        "hash": "1cfc46741c774bc739e446f07b63a22a07199efd",
-        "date": "2026-12-27",
-        "subject": "style(desktop): 界面大小调节改用玻璃气泡"
-      },
-      {
-        "hash": "20ccf8455e359b86d85e818a33ba92cb6e5bb5fc",
-        "date": "2026-12-27",
-        "subject": "fix(desktop): 界面大小重启或切换页面后不再跳回 100%"
-      },
-      {
-        "hash": "1f5a9553a006bd053f30316a23f9627a57022056",
-        "date": "2026-12-27",
-        "subject": "style(desktop): 项目详情页列表分割线两端内缩"
-      },
-      {
-        "hash": "b49abb5795d7226db5dc21b84622e4b0619f1871",
-        "date": "2026-12-27",
-        "subject": "Merge pull request #231 from openvetta/fix/plugin-command-system-proxy"
-      },
-      {
-        "hash": "10400fbfe2240dc6e02d6e5763db3fc54b6ade8f",
-        "date": "2026-12-27",
-        "subject": "merge: 同步 dev"
-      },
-      {
-        "hash": "afb37c60ed1cba6029eb05d0a6102f9973952c9f",
-        "date": "2026-12-27",
-        "subject": "fix(desktop): 只开了系统代理时插件命令也走代理"
-      },
-      {
-        "hash": "2675ccf6a1d51894f0663679b501eb3aa03f5746",
-        "date": "2026-12-27",
-        "subject": "Merge pull request #230 from Stardustll/fix/plugin-command-proxy-env"
-      },
-      {
-        "hash": "ae06a5c3b55bea3970e6a89c67b87c68a5c8abdb",
-        "date": "2026-12-27",
-        "subject": "fix(desktop): 插件自己指定的代理不再被继承的代理盖掉"
-      },
-      {
-        "hash": "50e1b88f6675629d18bdedcbcf8ec261157c94f9",
-        "date": "2026-12-27",
-        "subject": "refactor(desktop): 系统代理解析移到 proxy 目录供多处共用"
-      },
-      {
-        "hash": "8305989aa8704602abe52a1a7f934d6cd8d32ee2",
-        "date": "2026-12-26",
-        "subject": "fix(desktop): 新会话里优化提示词不再带上前一个会话的内容"
-      },
-      {
-        "hash": "fbef9f94c33b50cc32c16a1f64cb20cd788fa665",
-        "date": "2026-12-26",
-        "subject": "fix(desktop): 项目外的文件征得同意后可以预览"
-      },
-      {
-        "hash": "3a6b004fa9a811498bf511ff989ddf0c61068a08",
-        "date": "2026-12-25",
-        "subject": "chore(release): 桌面端版本推进到 0.6.71"
-      },
-      {
-        "hash": "2a50e05abef2222012734776d2b0060c81242d3f",
-        "date": "2026-12-25",
-        "subject": "docs(release): v0.6.70 标记为已发布"
-      },
-      {
-        "hash": "726b4c645ea71fcb0053c6b3b6ecde0006640dd2",
-        "date": "2026-12-25",
-        "subject": "chore(release): 合并 dev 发布 v0.6.70"
-      },
-      {
-        "hash": "c130e574967e10ef3655df022dc9b1fa80256094",
-        "date": "2026-12-25",
-        "subject": "docs(release): 定稿 v0.6.70 的双语发布说明"
-      },
-      {
-        "hash": "411d2cf80b6d70efe565e9a3a4cc8143afd2087d",
-        "date": "2026-12-25",
-        "subject": "chore(release): 定版 capability-sdk 0.2.4、theme-ui 0.7.0 与 plugin-sdk 0.3.28"
-      },
-      {
-        "hash": "96c1924d38bd150ac0e206086f2123d4d65085c3",
-        "date": "2026-12-25",
-        "subject": "feat(appearance): 聊天背景、装饰件与纹理改在舞台里挑选"
-      },
-      {
-        "hash": "af7098760ca40aa8d4f182849fe3d22ddd5086a4",
-        "date": "2026-12-25",
-        "subject": "feat(appearance): 选中主题时一起换上它搭配的背景与装饰件"
-      },
-      {
-        "hash": "7f7ea2cc52c05c5616c618c8667e9496c632d1e0",
-        "date": "2026-12-25",
-        "subject": "fix(new-session): 欢迎页背景铺满整个窗口，顶栏与四边不再露出底色"
-      },
-      {
-        "hash": "9821634471f69b8779942fa3bc12612cc054ea5b",
-        "date": "2026-12-25",
-        "subject": "chore(plugin-image-gen): 版本升到 0.3.5"
-      },
-      {
-        "hash": "9fd46e0cfb202064aa4310815a1af78bc0b6c92e",
-        "date": "2026-12-25",
-        "subject": "fix(image-gen): 对比、讲解图片时，回复正文可以把图放在对应文字旁"
-      },
-      {
-        "hash": "4821761328208e83cfb324f91a6663b55b4d1614",
-        "date": "2026-12-25",
-        "subject": "docs(readme): 合并 dev，换上圣诞顶图与高清界面截图"
-      },
-      {
-        "hash": "2146b4191b52426b5f37cc5d01fc876930ab8eee",
-        "date": "2026-12-25",
-        "subject": "docs(readme): 首屏界面图换成原始分辨率的英文界面截图"
-      },
-      {
-        "hash": "4248e9f73c63f2506b262af49726dda56917e931",
-        "date": "2026-12-25",
-        "subject": "docs(readme): 顶图换成圣诞针织 V 的新社交卡片"
-      },
-      {
-        "hash": "12c415ff369ee2613700fbc1d1b3250728fbebc8",
-        "date": "2026-12-25",
-        "subject": "docs(readme): 合并 dev，首屏界面图换成浅色窗口截图"
-      },
-      {
-        "hash": "24291fd968a805922bd5e8a7a2dc04e510de3f9b",
-        "date": "2026-12-25",
-        "subject": "docs(readme): 首屏界面图换成浅色主题的窗口截图"
-      },
-      {
-        "hash": "29f906df62da8528e22e4997fefe9147a50e3163",
-        "date": "2026-12-25",
-        "subject": "chore(release): 桌面端版本推进到 0.6.70"
-      },
-      {
-        "hash": "71887d6e1d6746717a1f46385b02992bddd15695",
-        "date": "2026-12-25",
-        "subject": "docs(release): v0.6.69 标记为已发布"
-      },
-      {
-        "hash": "dca012d78670d94d941971ca5ad8db7b469220e0",
-        "date": "2026-12-25",
-        "subject": "chore(release): 合并 dev 发布 v0.6.69"
-      },
-      {
-        "hash": "173597110509ba442c35f1c8eaaafa28bab5dff0",
-        "date": "2026-12-25",
-        "subject": "docs(release): 定稿 v0.6.69 的双语发布说明"
-      },
-      {
-        "hash": "ef7967525c5e5280a66859d10952b316433a6166",
-        "date": "2026-12-25",
-        "subject": "fix(desktop): Windows 沙盒与 Codex 完全分开，同时安装不再失效"
-      },
-      {
-        "hash": "f0dec657004dc460fbe59628f9e312588b7d8281",
-        "date": "2026-12-25",
-        "subject": "feat(desktop): Windows 诊断包带上沙盒组件的安装日志"
-      },
-      {
-        "hash": "73889605606b94ca2874dd98670bbba9616362e7",
-        "date": "2026-12-25",
-        "subject": "fix(desktop): 沙盒不可用时说明原因，并能重新检测或改用完全访问"
-      },
-      {
-        "hash": "9757c28751c69791e0af58d1e5961954dabe41eb",
-        "date": "2026-12-25",
-        "subject": "docs(readme): 合并 dev，公测入口改用 TestFlight 图标"
-      },
-      {
-        "hash": "17b48dfaebc4d98631c5d45cd9da128dc67f319f",
-        "date": "2026-12-25",
-        "subject": "docs(readme): 公测入口改用 TestFlight 图标"
-      },
-      {
-        "hash": "addf88024b50e3ec1cc2bd7d8643ebb9845ba3d0",
-        "date": "2026-12-25",
-        "subject": "docs(readme): 合并 dev，上线 iOS TestFlight 公测入口"
-      },
-      {
-        "hash": "a3d3b91cd59117cfd0e402a631fabd280f3f4524",
-        "date": "2026-12-25",
-        "subject": "docs(readme): 加入 iOS TestFlight 公测入口与应用图标"
-      },
-      {
-        "hash": "8f4548654c71388610cc5a26ec84c997e6732003",
-        "date": "2026-12-25",
-        "subject": "feat(ios): 设置页显示 Vetta 版本号"
-      },
-      {
-        "hash": "58f3356ba85bed63f0f15e316fa637f75160288b",
-        "date": "2026-12-25",
-        "subject": "chore(ios): Build 号升到 7"
-      },
-      {
-        "hash": "1b70de0c145e766ce0bc8dcea93a5f1a49623384",
-        "date": "2026-12-24",
-        "subject": "chore(release): 桌面端版本推进到 0.6.69"
-      },
-      {
-        "hash": "c7d83dbb32261adcea7c1e9afbb89b6f68d22f56",
-        "date": "2026-12-24",
-        "subject": "docs(release): v0.6.68 标记为已发布"
-      },
-      {
-        "hash": "f181a1e86500c6958f46a35658968d5a0634444d",
-        "date": "2026-12-24",
-        "subject": "chore(release): 合并 dev 发布 v0.6.68"
-      },
-      {
-        "hash": "0ef6775320ebe0070427dde46ba5fc9f164a64f2",
-        "date": "2026-12-24",
-        "subject": "docs(release): 定稿 v0.6.68 的双语发布说明"
-      },
-      {
-        "hash": "7e2b7afa31ea92a0cac423e9b1fcbc7ecd5e5aad",
-        "date": "2026-12-24",
-        "subject": "fix(ios): 蜂群卡片移到对话末尾，随对话滚动"
-      },
-      {
-        "hash": "0c68809db21b5589a114e3d35dc41964696937e5",
-        "date": "2026-12-24",
-        "subject": "Merge branch 'feat/ios-swarm-views' into dev"
-      },
-      {
-        "hash": "3372ad71aba8f47b40ad342a00bf53f0eef47ecd",
-        "date": "2026-12-24",
-        "subject": "chore(vetta-ui-design): 版本升到 0.8.3"
-      },
-      {
-        "hash": "f794cb278225c4d22383745cf34d612240af343d",
-        "date": "2026-12-24",
-        "subject": "fix(vetta-ui-design): 切换设备菜单右侧补回边距"
-      },
-      {
-        "hash": "d59f13c7272716ee7dea412e972328bcca68cc3b",
-        "date": "2026-12-24",
-        "subject": "chore(release): 桌面端版本推进到 0.6.68"
-      },
-      {
-        "hash": "871e66ea1824aca68d2594d39f6d31e963c19556",
-        "date": "2026-12-24",
-        "subject": "docs(release): v0.6.67 标记为已发布"
-      },
-      {
-        "hash": "58953f3855eaebe715842934443a8290ccae18cd",
-        "date": "2026-12-24",
-        "subject": "docs(swarm): 记录手机端蜂群面板的协议与取舍（ADR-0191）"
-      },
-      {
-        "hash": "48c91771d69ab23bcc26942b8366e6fa9bf80109",
-        "date": "2026-12-24",
-        "subject": "feat(ios): 蜂群面板——概览、留言板、蜂巢图、落地与工蜂记录"
-      },
-      {
-        "hash": "369fc2ad1276e383713839cd90d9ca024b5bd38e",
-        "date": "2026-12-24",
-        "subject": "feat(remote): 手机端可以读取蜂群的完整内容并替用户做决定"
-      },
-      {
-        "hash": "9837d9e2b2e97b26f72930272445b2760de45995",
-        "date": "2026-12-24",
-        "subject": "chore(release): 合并 dev 发布 v0.6.67"
-      },
-      {
-        "hash": "7405f4b03cc5bb5af889dab9b4c8a1fbda407013",
-        "date": "2026-12-24",
-        "subject": "docs(release): 定稿 v0.6.67 的双语发布说明"
-      },
-      {
-        "hash": "53685c6212989080ba5622d4e94c5b502b0a2b95",
-        "date": "2026-12-24",
-        "subject": "test(plugins): Git 面板与画框菜单改为断言可观察结果"
       }
     ],
     "2": [
