@@ -659,6 +659,29 @@ const response = await ctx.network.request<{ data: unknown[] }>({
 
 `body.type` 也可取 `"multipart"`，通过 `fields` 和 base64 `files` 组装表单。API 返回 `{ ok, status, statusText, headers, body }`，非 2xx 不自动抛错；JSON 错误响应若不是合法 JSON，会以文本返回。响应按流读取，超过上限会立即中止。
 
+### 抓取网页
+
+`GET` 默认跟随最多 5 次重定向，每一跳都重新检查 `allowedHosts`。下面几项需要 Plugin API `^2.23.0`：
+
+```ts
+const page = await ctx.network.request<string>({
+  url,
+  responseType: "text",
+  encoding: "auto",      // 按 BOM、Content-Type、<meta charset> 识别；缺省始终按 UTF-8
+  maxBytes: 2_000_000,   // 自己的上限，最大仍是 32 MiB
+  overflow: "truncate",  // 超出时截断并置 truncated: true；缺省报错
+});
+page.url;                // 跟随重定向之后的最终地址
+```
+
+| 选项 | 说明 |
+| --- | --- |
+| `redirect: "manual"` | 不跟随，直接返回 3xx；`headers.location` 是下一跳的绝对地址。逐跳请求就能得到完整跳转链 |
+| `maxBytes` / `overflow` | JSON 响应不能截断，截断后必然解析失败 |
+| `encoding` | `"auto"`，或 `"gbk"`、`"shift_jis"` 等编码名；只对 `responseType: "text"` 有效。非法字节替换成 `�`，不报错 |
+
+要原始字节就用 `responseType: "base64"`。选项写错会报错，不发请求。旧宿主会忽略这些选项（全部跟随、按 UTF-8 解码），依赖它们的插件必须写 `^2.23.0`。
+
 ## 插件私有存储 API
 
 `ctx.storage` 是按插件 id 隔离的持久化文件命名空间，物理目录位于 `~/.vetta/plugin-data/<plugin-id>/`。
