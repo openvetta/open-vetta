@@ -14,6 +14,7 @@ import {
 	installMainDiagnostics,
 	registerLocalNetworkAccess,
 } from "./diagnostics.js";
+import { revealItemInFolder } from "./filesystem/reveal-item.js";
 import { fixPathAsync } from "./fix-path.js";
 import { initAppLanguage } from "./i18n/index.js";
 import type { IpcTeardown } from "./ipc/index.js";
@@ -579,9 +580,9 @@ if (!gotSingleLock) {
 			await shell.openPath(fullPath);
 		});
 
-		ipcMain.handle("vetta:shell:show-item-in-folder", (_event, fullPath: string) => {
-			shell.showItemInFolder(fullPath);
-		});
+		ipcMain.handle("vetta:shell:show-item-in-folder", (_event, fullPath: string) =>
+			revealItemInFolder(fullPath, (path) => shell.showItemInFolder(path)),
+		);
 
 		ipcMain.handle("vetta:shell:open-external", async (_event, url: string) => {
 			await openExternalUrl(url);

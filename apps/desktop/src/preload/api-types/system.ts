@@ -4,7 +4,8 @@ import type { UserMessageClipboardPasteResult, UserMessageClipboardWriteRequest 
 
 export interface DesktopShellApi {
 	showInFolder(fullPath: string): Promise<void>;
-	showItemInFolder(fullPath: string): Promise<void>;
+	/** 在系统文件管理器里定位该路径；路径不存在时返回 false。 */
+	showItemInFolder(fullPath: string): Promise<boolean>;
 	openExternal(url: string): Promise<void>;
 }
 
