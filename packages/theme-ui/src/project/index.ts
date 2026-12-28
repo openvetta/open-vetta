@@ -97,6 +97,8 @@ export type { SidebarProjectsSectionViewProps } from "./SidebarProjectsSectionVi
 export { SidebarProjectsSectionView } from "./SidebarProjectsSectionView";
 export type { StatusConversationSectionViewProps } from "./StatusConversationSectionView";
 export { StatusConversationSectionView } from "./StatusConversationSectionView";
+export type { StatusSessionRowViewProps } from "./StatusSessionRowView";
+export { StatusSessionRowView } from "./StatusSessionRowView";
 export type { ProjectSessionRowItem, ProjectTypeIconKey } from "./types";
 export {
 	DEFAULT_VISIBLE_SESSIONS,

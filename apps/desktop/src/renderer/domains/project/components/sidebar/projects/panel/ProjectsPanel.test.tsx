@@ -412,7 +412,7 @@ describe("ProjectsPanel session view settings", () => {
 		expect(projectRows.map((row) => row.textContent)).toEqual(
 			expect.arrayContaining(["Loaded project sessionnormal-project", "Loaded project sessionsecond-project"]),
 		);
-		expect(screen.getByRole("button", { name: "Existing conversation" }).textContent).toBe("Existing conversation");
+		expect(screen.getByRole("button", { name: "Existing conversation" }).textContent).toBe("Existing conversationNo project");
 
 		// 第一段标题行的更多菜单不重复提供分组与排序；它的「更多」在 DOM 上先于各会话行的「更多」。
 		const [sectionMore] = screen.getAllByRole("button", { name: "More" });
@@ -448,6 +448,10 @@ describe("ProjectsPanel session view settings", () => {
 			"In progress1",
 			"Unread1",
 		]);
+		// 右上角的状态：运行中转圈、未读圆点，空闲不画。
+		const status = (name: string) =>
+			screen.getByRole("button", { name }).querySelector("[data-session-status]")?.getAttribute("data-session-status");
+		expect(["Beta", "Gamma", "Alpha"].map(status)).toEqual(["running", "unread", undefined]);
 		expect(screen.queryByRole("button", { name: /^In progress/ })).toBeNull();
 		expect(screen.queryByRole("button", { name: /^Unread/ })).toBeNull();
 
