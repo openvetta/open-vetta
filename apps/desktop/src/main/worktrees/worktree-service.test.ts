@@ -172,6 +172,16 @@ describe("worktrees of a project", () => {
 });
 
 describe("removing a worktree", () => {
+	it("knows a worktree by a path in another letter case, where the file system does", async ({ skip }) => {
+		const created = await createProjectWorktree({ projectCwd: repo, branch: "vetta/case" });
+		const otherCase = join(repo.toUpperCase(), ".vetta", "worktrees", "vetta-case");
+		if (!existsSync(otherCase)) skip();
+
+		await removeWorktree(otherCase, true);
+
+		expect(existsSync(created.worktreePath)).toBe(false);
+	});
+
 	it("deletes a branch Vetta made when nothing was committed on it", async () => {
 		const created = await createProjectWorktree({ projectCwd: repo, branch: "vetta/empty1" });
 		await resolveWorktreeSessionCwd(repo, created.worktreePath);
