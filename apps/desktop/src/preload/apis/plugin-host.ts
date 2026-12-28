@@ -14,6 +14,8 @@ export function createPluginHostApi(ipc: IpcRenderer): Pick<DesktopApi, "pluginH
 			releaseFileGrant: (sessionId, grantId) =>
 				ipc.invoke(PLUGIN_HOST_CHANNELS.FILE_GRANT_RELEASE, sessionId, grantId),
 			onFileGrantsChanged: (handler) => onIpcEvent(ipc, PLUGIN_HOST_EVENTS.FILE_GRANTS_CHANGED, handler),
+			showSystemNotification: (sessionId, request) =>
+				ipc.invoke(PLUGIN_HOST_CHANNELS.SYSTEM_NOTIFICATION, sessionId, request),
 			registerSchedule: (sessionId, task) => ipc.invoke(PLUGIN_HOST_CHANNELS.SCHEDULE_REGISTER, sessionId, task),
 			unregisterSchedule: (sessionId, taskId) =>
 				ipc.invoke(PLUGIN_HOST_CHANNELS.SCHEDULE_UNREGISTER, sessionId, taskId),

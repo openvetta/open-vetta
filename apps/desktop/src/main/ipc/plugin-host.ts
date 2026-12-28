@@ -1,8 +1,13 @@
 import type { PluginScheduleProgress } from "@vetta-org/plugin-sdk";
 import { ipcMain } from "electron";
-import { PLUGIN_HOST_CHANNELS, PLUGIN_HOST_EVENTS } from "../../shared/plugin-host-ipc.js";
+import {
+	PLUGIN_HOST_CHANNELS,
+	PLUGIN_HOST_EVENTS,
+	type PluginSystemNotificationRequest,
+} from "../../shared/plugin-host-ipc.js";
 import { type PluginScheduleInput, parsePluginSchedule } from "../../shared/plugin-schedule.js";
 import { getDesktopCapabilityHost } from "../capabilities/capability-host.js";
+import { notify } from "../notifications/notification-service.js";
 import {
 	getPluginFileGrants,
 	type PluginFilePickRequest,
@@ -13,6 +18,26 @@ import type { PluginScheduleRunResult } from "../plugins/plugin-schedule-service
 import { asPluginId, asRequiredString } from "./plugin-input-parsers.js";
 
 const SCHEDULE_PERMISSION = "schedule.register";
+
+function asSystemNotification(value: unknown): PluginSystemNotificationRequest {
+	const raw = (value ?? {}) as Record<string, unknown>;
+	const view = raw.openView as { viewId?: unknown; params?: unknown } | undefined;
+	return {
+		title: asRequiredString(raw.title, "notification title").slice(0, 120),
+		message: asRequiredString(raw.message, "notification message").slice(0, 500),
+		...(typeof view?.viewId === "string"
+			? { openView: { viewId: view.viewId, params: asStringRecord(view.params) } }
+			: {}),
+	};
+}
+
+function asStringRecord(value: unknown): Record<string, string> {
+	return Object.fromEntries(
+		Object.entries((value ?? {}) as Record<string, unknown>).filter(
+			(entry): entry is [string, string] => typeof entry[1] === "string",
+		),
+	);
+}
 
 function asScheduleProgress(value: unknown): PluginScheduleProgress {
 	const { fraction, message } = (value ?? {}) as { fraction?: unknown; message?: unknown };
@@ -66,6 +91,10 @@ export function registerPluginHostIpc(): () => void {
 	ipcMain.handle(PLUGIN_HOST_CHANNELS.FILE_GRANT_RELEASE, (_event, sessionId: unknown, grantId: unknown) =>
 		getPluginFileGrants().remove(pluginIdFor(sessionId, "fs.read"), asRequiredString(grantId, "grant id")),
 	);
+	ipcMain.handle(PLUGIN_HOST_CHANNELS.SYSTEM_NOTIFICATION, (_event, sessionId: unknown, input: unknown) => {
+		const pluginId = pluginIdFor(sessionId, "notifications.system");
+		return notify({ type: "plugin", pluginId, ...asSystemNotification(input) });
+	});
 	ipcMain.handle(PLUGIN_HOST_CHANNELS.SCHEDULE_REGISTER, (event, sessionId: unknown, input: unknown) => {
 		const pluginId = pluginIdFor(sessionId, SCHEDULE_PERMISSION);
 		const { sender } = event;

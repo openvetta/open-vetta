@@ -61,7 +61,7 @@
 
 | 能力 | 入口 | 权限 | 文档 |
 | --- | --- | --- | --- |
-| **全局 Toast / 错误通知** | `ctx.ui.notify` | 无 | [ui-slots](./ui-slots.md#全局通知-notify) |
+| **全局 Toast / 错误通知** | `ctx.ui.notify` | 无；系统通知需 `notifications.system` | [ui-slots](./ui-slots.md#全局通知-notify) |
 | **持久化诊断日志** | `logger`（`@vetta-org/plugin-sdk/logger`） | 无 | [logging](./logging.md) |
 | 全局浮层 UI | `ctx.ui.registerGlobalSlot` | `ui.slot.global` | [ui-slots](./ui-slots.md#全局浮层-registerglobalslot) |
 | **工作区视图**（整页 + 侧边栏入口） | `ctx.ui.registerWorkspaceView` | `ui.slot.workspace-view` | [ui-slots](./ui-slots.md#工作区视图-registerworkspaceview) |

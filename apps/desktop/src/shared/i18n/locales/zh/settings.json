@@ -432,6 +432,7 @@
     "fillCredentials": "前往设置"
   },
   "pluginNotify": {
+    "view": "查看",
     "copyStack": "复制堆栈",
     "stackCopied": "错误堆栈已复制到剪贴板",
     "stackCopyFailed": "复制失败，请到日志里查看"

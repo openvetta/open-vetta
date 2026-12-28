@@ -11,6 +11,7 @@ import type {
 	PluginScheduleChangedEvent,
 	PluginScheduleRunEvent,
 	PluginStorageChangedEvent,
+	PluginSystemNotificationRequest,
 } from "../../shared/plugin-host-ipc.js";
 import type { PluginScheduleInput } from "../../shared/plugin-schedule.js";
 
@@ -21,6 +22,8 @@ export interface DesktopPluginHostApi {
 	listFileGrants(sessionId: string): Promise<PluginFsGrant[]>;
 	releaseFileGrant(sessionId: string, grantId: string): Promise<void>;
 	onFileGrantsChanged(handler: (event: PluginFileGrantsChangedEvent) => void): () => void;
+	/** 应用不在前台时发一条系统通知；是否真的弹出由主进程按用户设置与频率决定。 */
+	showSystemNotification(sessionId: string, request: PluginSystemNotificationRequest): Promise<void>;
 	registerSchedule(sessionId: string, task: PluginScheduleInput): Promise<void>;
 	unregisterSchedule(sessionId: string, taskId: string): Promise<void>;
 	runScheduleNow(sessionId: string, taskId: string): Promise<boolean>;

@@ -10,6 +10,7 @@ export const PLUGIN_HOST_CHANNELS = {
 	FILE_GRANT_PICK: "vetta:plugin-host:file-grant:pick",
 	FILE_GRANT_LIST: "vetta:plugin-host:file-grant:list",
 	FILE_GRANT_RELEASE: "vetta:plugin-host:file-grant:release",
+	SYSTEM_NOTIFICATION: "vetta:plugin-host:system-notification",
 	SCHEDULE_REGISTER: "vetta:plugin-host:schedule:register",
 	SCHEDULE_UNREGISTER: "vetta:plugin-host:schedule:unregister",
 	SCHEDULE_RUN_NOW: "vetta:plugin-host:schedule:run-now",
@@ -58,4 +59,10 @@ export interface PluginScheduleAbortEvent {
 export interface PluginScheduleChangedEvent {
 	readonly pluginId: string;
 	readonly status: PluginScheduleStatus;
+}
+
+export interface PluginSystemNotificationRequest {
+	readonly title: string;
+	readonly message: string;
+	readonly openView?: { readonly viewId: string; readonly params?: Readonly<Record<string, string>> };
 }

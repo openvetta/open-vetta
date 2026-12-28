@@ -108,6 +108,47 @@ describe("agent notification delivery", () => {
 	});
 });
 
+describe("plugin notifications", () => {
+	const openView = { viewId: "main", params: { site: "acme" } };
+	const send = (pluginId: string, view?: typeof openView) =>
+		service.notify({ type: "plugin", pluginId, title: "SEO", message: "掉出索引", openView: view });
+	const click = async () => {
+		const instance = mocks.Notification.instances.at(-1);
+		instance?.on.mock.calls.find(([event]) => event === "click")?.[1]();
+		await Promise.resolve();
+		await Promise.resolve();
+	};
+
+	it("opens the plugin's own view on click, or only brings the app forward without one", async () => {
+		await send("seo", openView);
+		expect(mocks.Notification.instances[0]?.options).toMatchObject({ title: "SEO", body: "掉出索引" });
+		await click();
+		expect(mocks.send).toHaveBeenCalledWith(service.NOTIFICATION_NAVIGATE_CHANNEL, {
+			type: "plugin-view",
+			pluginId: "seo",
+			...openView,
+		});
+
+		mocks.send.mockReset();
+		await send("seo");
+		await click();
+		expect(mocks.send).not.toHaveBeenCalled();
+	});
+
+	it("stays quiet while the user is looking at Vetta or turned notifications off, without using up the limit", async () => {
+		mocks.isFocused.mockReturnValue(true);
+		for (let index = 0; index < 6; index++) await send("quiet");
+		mocks.isFocused.mockReturnValue(false);
+		mocks.readConfigSync.mockReturnValue({ notificationsEnabled: false });
+		await send("quiet");
+		expect(mocks.Notification.instances).toHaveLength(0);
+
+		mocks.readConfigSync.mockReturnValue({ notificationsEnabled: true });
+		for (let index = 0; index < 7; index++) await send("quiet");
+		expect(mocks.Notification.instances).toHaveLength(5);
+	});
+});
+
 describe("Dock attention badge", () => {
 	let svc: typeof service;
 

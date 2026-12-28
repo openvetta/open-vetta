@@ -22,6 +22,8 @@ interface PluginNotifyOptions {
   variant?: "info" | "success" | "warning" | "error";
   error?: unknown;                 // 有则附加「复制堆栈」
   durationMs?: number;             // 0 = 手动关闭；有 error 时默认 0
+  system?: boolean;                // 应用不在前台时另发系统通知，需要 notifications.system
+  openView?: { viewId: string; params?: Record<string, string> }; // 点击后打开本插件的整页视图
   modelSettingsAction?: () => void; // 插件自己选的模型失效时，「更换模型」按钮打开的位置；不提供就没有按钮
 }
 ```
@@ -43,6 +45,24 @@ try {
 - `update` 没写的字段保持原值，所以**最后一次要写 `durationMs`**，否则 `0` 会让它一直留着
 - 用户已经关掉时 `update` 返回 `false`，不会重新弹出来；结果必须让用户看到时再调用一次 `notify`
 - `close()` 主动收掉；插件停用时，没有自动消失的进度提示由宿主收掉，报错保留
+
+### 系统通知
+
+后台任务的结果，用户切走以后看不到应用内提示。加上 `system: true`，Vetta 不在前台时另发一条系统通知（权限 `notifications.system`，Plugin API `^2.23.0`）：
+
+```ts
+ctx.ui.notify({
+  message: "acme.com 有 3 个页面掉出索引",
+  variant: "warning",
+  system: true,
+  openView: { viewId: "main", params: { site: "acme", tab: "index" } },
+});
+```
+
+- 应用内提示总会显示；用户正看着 Vetta 时不发系统通知
+- 受用户的通知总开关控制，每个插件 10 分钟内最多 5 条，同一插件只保留最新一条。只通知用户需要处理的事，正常完成不必打扰
+- `openView` 让系统通知和应用内提示的「查看」按钮打开你的整页视图；`params` 用法见 `ctx.ui.openWorkspaceView`。带 `error` 时按钮仍是「复制堆栈」
+- 用 `update` 更新进度时不会再发系统通知，除非这次更新里也写了 `system: true`
 
 ### 在组件里使用
 

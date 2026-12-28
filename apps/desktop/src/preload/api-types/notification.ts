@@ -8,7 +8,8 @@ export type NotificationNavigatePayload =
 			sessionPath: string;
 			cwd: string;
 	  }
-	| { type: "remote-settings" };
+	| { type: "remote-settings" }
+	| { type: "plugin-view"; pluginId: string; viewId: string; params?: Readonly<Record<string, string>> };
 
 export interface NotificationSoundPayload {
 	soundId: BuiltinNotificationSoundId;

@@ -62,6 +62,43 @@ describe("插件通知", () => {
 	});
 });
 
+describe("插件系统通知", () => {
+	const withPermissions = (permissions: InstalledPlugin["permissions"]): InstalledPlugin => ({
+		...plugin,
+		permissions,
+		grantedPermissions: permissions,
+	});
+	const showSystemNotification = vi.fn(async () => undefined);
+
+	beforeEach(() => {
+		showSystemNotification.mockClear();
+		Object.assign(window, { vetta: { pluginHost: { showSystemNotification } } });
+	});
+
+	it("同时显示应用内提示，并带上要打开的视图；更新进度不会再发一条", () => {
+		const openView = { viewId: "main", params: { site: "acme" } };
+		const handle = createPluginNotify(
+			withPermissions(["notifications.system"]),
+			"s",
+		)({ message: "掉出索引", system: true, openView });
+
+		expect(toasts()).toMatchObject([{ message: "掉出索引", action: { label: "查看" } }]);
+		expect(showSystemNotification).toHaveBeenCalledWith("s", { title: "Demo", message: "掉出索引", openView });
+
+		handle.update({ message: "正在复查" });
+		expect(showSystemNotification).toHaveBeenCalledOnce();
+		handle.update({ message: "已恢复", system: true });
+		expect(showSystemNotification).toHaveBeenCalledTimes(2);
+	});
+
+	it("没有权限时拒绝，不留下半截提示", () => {
+		expect(() => createPluginNotify(withPermissions([]), "s")({ message: "x", system: true })).toThrow(
+			"notifications.system",
+		);
+		expect(toasts()).toEqual([]);
+	});
+});
+
 describe("插件遇到模型配置问题", () => {
 	const settings = (section: string) => ({ to: "/settings/$tab", params: { tab: "models" }, search: { section } });
 

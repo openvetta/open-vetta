@@ -629,6 +629,18 @@ export interface PluginNotifyOptions {
 	 * Defaults: sticky (`0`) when `error` is present, otherwise host default (~4s).
 	 */
 	durationMs?: number;
+	/**
+	 * Also send a system notification when Vetta is not the focused app, for results the user
+	 * would otherwise miss. Requires `notifications.system` and Plugin API `^2.23.0`. The host
+	 * follows the user's notification setting and sends at most 5 per plugin in 10 minutes;
+	 * the toast is always shown.
+	 */
+	system?: boolean;
+	/**
+	 * One of this plugin's workspace views, opened when the user clicks the system notification
+	 * or the toast's "View" action. An `error` keeps its own action. Plugin API `^2.23.0`.
+	 */
+	openView?: { readonly viewId: string; readonly params?: Readonly<Record<string, string>> };
 }
 
 /** A toast shown by {@link PluginUiApi.notify}. Needs Plugin API `^2.23.0`; older hosts return `undefined`. */
@@ -636,7 +648,8 @@ export interface PluginNotification {
 	/**
 	 * Change the toast in place, for example to report progress. Omitted fields keep their
 	 * value, and the auto-dismiss timer restarts: pass `durationMs` with the final message
-	 * when the toast was created with `0`.
+	 * when the toast was created with `0`. A new system notification is only sent when the
+	 * patch itself has `system: true`.
 	 *
 	 * Returns `false` without showing anything when the toast is already gone; call `notify`
 	 * again if the user must see the message.
