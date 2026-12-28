@@ -40,8 +40,7 @@ it("从左到右依次是设置、工作空间切换、视图设置，Tab 顺序
 	);
 	expect(screen.getAllByRole("button").map((button) => button.getAttribute("aria-label"))).toEqual([
 		"Settings",
-		"Main workspace",
-		"New workspace",
+		"Workspaces · Main workspace",
 		"View options",
 	]);
 });

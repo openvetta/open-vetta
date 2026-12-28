@@ -9,6 +9,7 @@ All notable changes to `@vetta-org/theme-ui` are documented in this file.
 - 标签管理改用 Splash 面板：`ConversationTagEditorDialogView` 更名为 `ConversationTagEditorSplashView`，新增必填的 `open`；`labels` 移除 `cancel`、`done`，新增 `back`、`hintBack`、`hintClose`。
 - 新增按状态分组的两行会话行 `StatusSessionRowView`；`DefaultSessionListView` 新增可选的 `rowHeight`。
 - 菜单节点新增类型 `checkbox`：可勾选的一项，勾选后菜单不关闭。
+- `SettingsMenuTriggerView` 改用 `@vetta-org/ui` 的 `GlassButton`，不再套一层按钮组。
 - 新增 `StatusConversationSectionView`、`SortableMenuItems` 与菜单节点类型 `sortable`；`SessionRowView` 新增 `tagColors`。
 - 侧边栏「更多」改用通用 `DropdownMenu`：入口的角色由 `button` 变为 `menuitem`，菜单在按下时打开，可用 Alt+↑ / Alt+↓ 调整顺序或跨区移动。`SidebarNavMorePanel` 须放在 `DropdownMenuContent` 里，新增必填的 `onMove` 与可选文案 `labels.reorderHint`。
 - `MotionSelect` 弹出的面板改用 `DropdownMenu` 的 `glass` 外观，支持方向键与首字母选择；选项的角色由 `button` 变为 `menuitemradio`，菜单在按下时打开。属性不变。

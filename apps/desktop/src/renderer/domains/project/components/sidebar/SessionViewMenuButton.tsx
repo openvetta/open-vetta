@@ -1,5 +1,5 @@
-import { ButtonGroup, ButtonGroupItem } from "@vetta-org/ui/button-group";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@vetta-org/ui/dropdown-menu";
+import { GlassButton } from "@vetta-org/ui/glass-button";
 import { ContextMenuNodes } from "@vetta-org/theme-ui/shared/ContextMenuView";
 import { conversationFilterTagId, defaultConversationFilterAtom } from "@shared/store/atoms";
 import { cn } from "@shared/lib/utils";
@@ -18,25 +18,23 @@ export function SessionViewMenuButton(): JSX.Element {
 	const filtering = filteringByTag || filteringProjects;
 
 	return (
-		<ButtonGroup variant="ghost" className="no-drag shrink-0">
-			<DropdownMenu modal={false}>
-				<DropdownMenuTrigger asChild>
-					<ButtonGroupItem
-						aria-label={label}
-						title={label}
-						className="w-7 data-[state=open]:bg-foreground/[0.1]"
-						icon={
-							<span
-								aria-hidden="true"
-								className={cn("icon-[solar--filter-linear] size-4 shrink-0", filtering && "text-primary")}
-							/>
-						}
-					/>
-				</DropdownMenuTrigger>
-				<DropdownMenuContent side="right" align="end" className="w-max min-w-[170px]">
-					<ContextMenuNodes nodes={items} />
-				</DropdownMenuContent>
-			</DropdownMenu>
-		</ButtonGroup>
+		<DropdownMenu modal={false}>
+			<DropdownMenuTrigger asChild>
+				<GlassButton
+					className="no-drag"
+					aria-label={label}
+					title={label}
+					icon={
+						<span
+							aria-hidden="true"
+							className={cn("icon-[solar--filter-linear] size-4 shrink-0", filtering && "text-primary")}
+						/>
+					}
+				/>
+			</DropdownMenuTrigger>
+			<DropdownMenuContent side="right" align="end" className="w-max min-w-[170px]">
+				<ContextMenuNodes nodes={items} />
+			</DropdownMenuContent>
+		</DropdownMenu>
 	);
 }

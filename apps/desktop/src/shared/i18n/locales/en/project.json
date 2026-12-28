@@ -1,7 +1,7 @@
 {
 	"spaces": {
 		"main": "Main workspace",
-		"more": "More workspaces",
+		"otherActivity": "Other workspaces: {{status}}",
 		"settings": "Settings",
 		"settingsTitle": "Workspaces",
 		"spaceSettings": "Workspace settings",
@@ -34,7 +34,7 @@
 			},
 			"switch": {
 				"title": "Switch from the bottom of the sidebar",
-				"description": "Click a workspace icon at the bottom of the sidebar, or press Control + a number key to jump straight to it."
+				"description": "Click the workspace name at the bottom of the sidebar, or press Control + a number key to jump straight to it."
 			},
 			"resume": {
 				"title": "Pick up where you left off",

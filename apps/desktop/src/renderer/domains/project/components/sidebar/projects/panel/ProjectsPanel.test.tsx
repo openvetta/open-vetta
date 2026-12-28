@@ -54,7 +54,14 @@ vi.mock("@tanstack/react-router", () => ({
 	useNavigate: () => navigate,
 }));
 
-let availableSidebarWidth: number | undefined;
+function openSpaceMenu(): HTMLElement {
+	fireEvent.keyDown(screen.getByRole("button", { name: /^Workspaces/ }), { key: "Enter" });
+	return screen.getByRole("menu");
+}
+
+function chooseSpace(name: string): void {
+	fireEvent.click(within(openSpaceMenu()).getByRole("menuitemradio", { name }));
+}
 
 function renderPanel(withSpaces = false, extraSpaces = false, extraSpaceCount = 0) {
 	const store = createStore();
@@ -129,12 +136,8 @@ beforeEach(() => {
 	localStorage.removeItem("vetta-sidebar-conversations-open");
 	localStorage.removeItem("vetta-default-conversation-filter");
 	localStorage.removeItem("vetta.desktop-spaces.v1");
-	availableSidebarWidth = undefined;
 	vi.stubGlobal("ResizeObserver", class {
-		constructor(private readonly callback: (entries: { contentRect: { width: number } }[]) => void) {}
-		observe() {
-			if (availableSidebarWidth !== undefined) this.callback([{ contentRect: { width: availableSidebarWidth } }]);
-		}
+		observe() {}
 		unobserve() {}
 		disconnect() {}
 	});
@@ -270,11 +273,11 @@ it("switches project and chat membership together, preserving the global page", 
 	renderPanel(true);
 	await screen.findByRole("button", { name: "My batch project", expanded: false });
 	expect(screen.queryByRole("button", { name: "normal-project", expanded: false })).toBeNull();
-	fireEvent.click(screen.getByRole("button", { name: "Work" }));
+	chooseSpace("Work");
 	await screen.findByRole("button", { name: "Existing conversation" });
 	expect(screen.getByRole("button", { name: "normal-project", expanded: false })).toBeDefined();
 	expect(screen.queryByRole("button", { name: "My batch project", expanded: false })).toBeNull();
-	fireEvent.click(screen.getByRole("button", { name: "Main workspace" }));
+	chooseSpace("Main workspace");
 	await screen.findByRole("button", { name: "My batch project", expanded: false });
 	expect(screen.queryByRole("button", { name: "Existing conversation" })).toBeNull();
 	expect(routedPath.value).toBe("/settings/spaces");
@@ -293,13 +296,13 @@ it("keeps section header actions visible only while their list is empty", async 
 	expect(reveal("New Session")).toBe("always");
 
 	// Work：项目和对话都有。
-	fireEvent.click(screen.getByRole("button", { name: "Work" }));
+	chooseSpace("Work");
 	await screen.findByRole("button", { name: "Existing conversation" });
 	expect(reveal("Add Project")).toBe("hover");
 	expect(reveal("New Session")).toBe("hover");
 
 	// Personal：项目和对话都没有。
-	fireEvent.click(screen.getByRole("button", { name: "Personal" }));
+	chooseSpace("Personal");
 	await waitFor(() => expect(screen.queryByRole("button", { name: "Existing conversation" })).toBeNull());
 	expect(reveal("Add Project")).toBe("always");
 });
@@ -323,49 +326,30 @@ describe("ProjectsPanel add project entry (openvetta/open-vetta#94)", () => {
 
 });
 
-it("opens an overflow workspace and highlights the grouped trigger in a narrow sidebar", async () => {
-	availableSidebarWidth = 68;
-	renderPanel(true, true);
-	const more = screen.getByRole("button", { name: "More workspaces" });
-	expect(screen.queryByRole("button", { name: "Work" })).toBeNull();
-	fireEvent.click(more);
-	expect(more.getAttribute("aria-expanded")).toBe("true");
-	fireEvent.click(await screen.findByRole("button", { name: "Work" }));
-	await screen.findByRole("button", { name: "Existing conversation" });
-	expect(more.getAttribute("aria-expanded")).toBe("false");
-	expect(more.getAttribute("aria-pressed")).toBe("true");
-});
-
 it("lists every workspace in the switcher menu with its shortcut and ends with the workspace settings entry", async () => {
-	availableSidebarWidth = 68;
 	renderPanel(true, false, 9);
-	fireEvent.click(screen.getByRole("button", { name: "More workspaces" }));
-	const dialog = await screen.findByRole("dialog");
+	const menu = openSpaceMenu();
 	const rows: Array<[string, number]> = [
 		["Main workspace", 1],
 		["Work", 2],
 		...Array.from({ length: 9 }, (_, index): [string, number] => [`Extra ${index + 1}`, index + 3]),
 	];
 	for (const [name, position] of rows) {
-		const row = within(dialog).getByRole("button", { name });
+		const row = within(menu).getByRole("menuitemradio", { name });
 		const hints = [...row.querySelectorAll("kbd")].map((hint) => hint.textContent);
-		if (position <= 9) {
-			expect(hints).toEqual(shortcutParts(`ctrl+${position}`));
-		} else {
-			expect(hints).toEqual([]);
-		}
+		expect(hints).toEqual(position <= 9 ? shortcutParts(`ctrl+${position}`) : []);
 	}
 
-	fireEvent.click(within(dialog).getByRole("button", { name: "Workspace settings" }));
+	fireEvent.click(within(menu).getByRole("menuitem", { name: "Workspace settings" }));
 	expect(navigate).toHaveBeenLastCalledWith({ to: "/settings/$tab", params: { tab: "spaces" } });
 });
 
 it("restores the last project in the destination workspace and opens a new chat when it has no saved page", async () => {
 	routedPath.value = "/new-session/default";
 	renderPanel(true);
-	fireEvent.click(screen.getByRole("button", { name: "Work" }));
+	chooseSpace("Work");
 	await waitFor(() => expect(routedPath.value).toBe("/project/$cwd"));
-	fireEvent.click(screen.getByRole("button", { name: "Main workspace" }));
+	chooseSpace("Main workspace");
 	await waitFor(() => expect(routedPath.value).toBe("/new-session/$cwd"));
 });
 

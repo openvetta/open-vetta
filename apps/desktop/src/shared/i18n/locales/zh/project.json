@@ -1,7 +1,7 @@
 {
 	"spaces": {
 		"main": "主工作空间",
-		"more": "更多工作空间",
+		"otherActivity": "其他工作空间：{{status}}",
 		"settings": "设置",
 		"settingsTitle": "工作空间",
 		"spaceSettings": "工作空间设置",
@@ -34,7 +34,7 @@
 			},
 			"switch": {
 				"title": "在侧栏底部切换",
-				"description": "点侧栏底部的空间图标，或按 Control + 数字键直接跳到对应空间。"
+				"description": "点侧栏底部的工作空间名称选择，或按 Control + 数字键直接跳到对应空间。"
 			},
 			"resume": {
 				"title": "切回来接着做",
