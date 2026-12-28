@@ -1,12 +1,14 @@
 import { useSessionHandoff } from "@domains/conversation/components/worktree-handoff";
 import type { SessionInfo } from "@shared/store/atoms";
 import {
+	activeSessionAtom,
 	archivedSessionPathsAtom,
 	automationCreateRequestAtom,
 	conversationBucketCwd,
 	conversationTagEditorAtom,
 	conversationTagsAtom,
 	defaultConversationCwdAtom,
+	inlineFilePreviewAtom,
 	manageSessionsProjectAtom,
 	pinnedSessionPathsAtom,
 	projectsAtom,
@@ -15,6 +17,7 @@ import {
 	sessionsMapAtom,
 	setSessionArchivedAtom,
 	setSessionPinnedAtom,
+	sidebarSessionViewAtom,
 } from "@shared/store/atoms";
 import { useNavigate } from "@tanstack/react-router";
 import { isSshProjectUri } from "@vetta/ssh-transport/project-uri";
@@ -49,6 +52,9 @@ export function useSessionContextMenuModel(
 	const projects = useAtomValue(projectsAtom);
 	const handoff = useSessionHandoff();
 	const setManageSessionsProject = useSetAtom(manageSessionsProjectAtom);
+	const setActiveSession = useSetAtom(activeSessionAtom);
+	const setInlineFilePreview = useSetAtom(inlineFilePreviewAtom);
+	const { grouping } = useAtomValue(sidebarSessionViewAtom);
 	const archived = archivedSessionPaths.has(session.path);
 	const pinned = pinnedSessionPaths.has(session.path);
 	// 只有能续写的普通会话才能作为自动化的绑定会话；团队会话由团队编排，不接受外部投递。
@@ -178,6 +184,26 @@ export function useSessionContextMenuModel(
 		};
 	}, [onClose, project, setManageSessionsProject, t]);
 
+	// 按状态分组时侧栏没有项目行，只能从会话进项目详情；按项目分组时点项目行就行，不重复提供。
+	const projectDetailItem = useMemo<ContextMenuNode | undefined>(() => {
+		if (!project || grouping !== "status") return undefined;
+		return {
+			kind: "item",
+			id: "project-detail",
+			label: t("contextMenu.projectDetail"),
+			iconClassName: "icon-[tabler--folder]",
+			onSelect: () => {
+				onClose();
+				void (async () => {
+					// 与侧边栏点项目一致：进详情页后不再有当前会话。
+					setInlineFilePreview(null);
+					await navigate({ to: "/project/$cwd", params: { cwd: encodeURIComponent(project.cwd) } });
+					setActiveSession(null);
+				})();
+			},
+		};
+	}, [grouping, navigate, onClose, project, setActiveSession, setInlineFilePreview, t]);
+
 	// 本机项目下的普通会话可以在项目目录与 worktree 之间搬（#165）：运行目录就是项目目录的，搬到新 worktree；
 	// 列在项目下、却在别处运行的（worktree 里），搬回项目目录。
 	const handoffItem = useMemo<ContextMenuNode | undefined>(() => {
@@ -212,10 +238,11 @@ export function useSessionContextMenuModel(
 			...(tagItems ?? []),
 			...(automationItem ? [automationItem] : []),
 			...(handoffItem ? [handoffItem] : []),
+			...(projectDetailItem ? [projectDetailItem] : []),
 			...(manageItem ? [manageItem] : []),
 		];
 		return items.length > 0 ? items : undefined;
-	}, [automationItem, handoffItem, manageItem, tagItems]);
+	}, [automationItem, handoffItem, manageItem, projectDetailItem, tagItems]);
 
 	return {
 		archived,

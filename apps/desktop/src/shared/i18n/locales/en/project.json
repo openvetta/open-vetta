@@ -212,6 +212,7 @@
 		"openInFinder": "Reveal in Finder",
 		"openInExplorer": "Show in Explorer",
 		"manageSessions": "Manage sessions",
+		"projectDetail": "Project details",
 		"manageProjectSessions": "Manage this project's sessions",
 		"clearConversation": "Clear sessions",
 		"clearConversationDisabled": "Stop the running session first",
