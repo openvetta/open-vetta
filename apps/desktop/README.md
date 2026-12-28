@@ -196,7 +196,11 @@ Two scripts make the common pair explicit:
 ```bash
 bun run dev:isolated   # ~/.vetta-dev (same as `bun dev`)
 bun run dev:home       # ~/.vetta
+bun run dev:home --pure # ~/.vetta, without plugin hot reload
 ```
+
+By default every bundled plugin gets its own hot-reload process, which together take about 2 GB of
+memory. Use `--pure` when not working on plugins: they still load, but source changes need a restart.
 
 Saved credentials are shared too: `safeStorage` derives its master key from the Electron app name, so
 that name is fixed by `src/shared/app-identity.ts` and must stay equal to the name written into the
