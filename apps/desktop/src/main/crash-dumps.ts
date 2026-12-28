@@ -1,7 +1,7 @@
 import { type Dirent, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { getVettaHomePath } from "@vetta/action-rpc";
 import { app, crashReporter } from "electron";
+import { getVettaHomePath } from "./vetta-home.js";
 
 /**
  * 原生崩溃（Chromium CHECK/FATAL、GPU 进程起不来时的 "Goodbye" 等）发生时 JS 层一行日志都来不及写，

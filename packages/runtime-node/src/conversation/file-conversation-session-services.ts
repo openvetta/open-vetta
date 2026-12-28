@@ -244,10 +244,14 @@ interface FileHistoryCacheEntry {
 export interface FileConversationRuntimeSessionFileHistoryReaderOptions {
 	/** 缓存几份会话的解析结果；一次性批量读取（如搜索）传 0。 */
 	readonly cacheEntries?: number;
+	/** 按原始 JSONL 字节数约束缓存总大小，避免多份超大会话把主进程堆撑大。 */
+	readonly maxBytes?: number;
 }
 
 /** 同时打开的子代理记录可达并发上限 8 个，再加上用户自己打开的几个，缓存要装得下，否则互相挤出后每次都整份重读。 */
 const DEFAULT_FILE_HISTORY_CACHE_ENTRIES = 16;
+/** 按原始 JSONL 字节数约束只读历史缓存总大小（解析后对象约为原始字节数倍）；仍保留最新 1 条以维持增量读取。 */
+const DEFAULT_FILE_HISTORY_CACHE_BYTES = 16 * 1024 * 1024;
 
 /**
  * Native conversation 文件到 Runtime 历史合同的只读投影。
@@ -261,9 +265,18 @@ export class FileConversationRuntimeSessionFileHistoryReader implements RuntimeS
 	private readonly cache = new Map<string, FileHistoryCacheEntry>();
 	private readonly reading = new Map<string, Promise<FileHistoryCacheEntry>>();
 	private readonly cacheEntries: number;
+	private readonly maxBytes: number;
+	private totalBytes = 0;
 
 	constructor(options: FileConversationRuntimeSessionFileHistoryReaderOptions = {}) {
 		this.cacheEntries = options.cacheEntries ?? DEFAULT_FILE_HISTORY_CACHE_ENTRIES;
+		this.maxBytes = options.maxBytes ?? DEFAULT_FILE_HISTORY_CACHE_BYTES;
+	}
+
+	/** 清空已缓存的解析文档与历史投影，供闲时内存回收调用。 */
+	clear(): void {
+		this.cache.clear();
+		this.totalBytes = 0;
 	}
 
 	async canRead(sessionPath: string): Promise<boolean> {
@@ -301,7 +314,7 @@ export class FileConversationRuntimeSessionFileHistoryReader implements RuntimeS
 					return extended;
 				}
 			}
-			this.cache.delete(key);
+			this.deleteEntry(key);
 		}
 		return this.readWhole(key);
 	}
@@ -329,12 +342,22 @@ export class FileConversationRuntimeSessionFileHistoryReader implements RuntimeS
 		return entry;
 	}
 
-	private remember(sessionPath: string, entry: FileHistoryCacheEntry): void {
+	private deleteEntry(sessionPath: string): void {
+		const existing = this.cache.get(sessionPath);
+		if (!existing) return;
 		this.cache.delete(sessionPath);
+		this.totalBytes = Math.max(0, this.totalBytes - existing.size);
+	}
+
+	private remember(sessionPath: string, entry: FileHistoryCacheEntry): void {
+		this.deleteEntry(sessionPath);
 		if (this.cacheEntries <= 0) return;
 		this.cache.set(sessionPath, entry);
-		while (this.cache.size > this.cacheEntries) {
-			this.cache.delete(this.cache.keys().next().value as string);
+		this.totalBytes += entry.size;
+		// 始终保留最新访问的 1 条，避免单个超大会话在持续追加时反复整份重读。
+		while (this.cache.size > this.cacheEntries || (this.cache.size > 1 && this.totalBytes > this.maxBytes)) {
+			const oldest = this.cache.keys().next().value as string;
+			this.deleteEntry(oldest);
 		}
 	}
 }

@@ -350,6 +350,46 @@ describe("Greenfield runtime session services", () => {
 		await catalog.deleteSessionArtifacts(sessionPath);
 		expect(existsSync(sessionPath)).toBe(false);
 	});
+
+	it("evicts older history reader entries when maxBytes is exceeded and drops all entries on clear()", async () => {
+		const rootDir = await createTemporaryRoot();
+		const repository = new FileConversationRepository({ rootDir });
+		await repository.create({ sessionId: "first", createdAt: 10 });
+		await repository.append("first", 0, [
+			started("first", 10),
+			userMessage("first", "x".repeat(400), 11),
+			completed("first", 12),
+		]);
+		await repository.create({ sessionId: "second", createdAt: 20 });
+		await repository.append("second", 0, [
+			started("second", 20),
+			userMessage("second", "y".repeat(400), 21),
+			completed("second", 22),
+		]);
+		const firstPath = repository.resolveConversationPath("first");
+		const secondPath = repository.resolveConversationPath("second");
+		await repository.close();
+
+		// Budget fits one session file (~600 bytes) but not both.
+		const reader = new FileConversationRuntimeSessionFileHistoryReader({ cacheEntries: 16, maxBytes: 900 });
+		const firstA = await reader.read(firstPath);
+		const firstB = await reader.read(firstPath);
+		expect(firstB.history).toBe(firstA.history);
+
+		const secondA = await reader.read(secondPath);
+		const secondB = await reader.read(secondPath);
+		expect(secondB.history).toBe(secondA.history);
+
+		// Reading second exceeded maxBytes and evicted first, so reading first again parses fresh objects.
+		const firstAfterEviction = await reader.read(firstPath);
+		expect(firstAfterEviction.history).not.toBe(firstA.history);
+		expect(firstAfterEviction.history).toEqual(firstA.history);
+
+		reader.clear();
+		const firstAfterClear = await reader.read(firstPath);
+		expect(firstAfterClear.history).not.toBe(firstAfterEviction.history);
+		expect(firstAfterClear.history).toEqual(firstAfterEviction.history);
+	});
 });
 
 async function createTemporaryRoot(): Promise<string> {

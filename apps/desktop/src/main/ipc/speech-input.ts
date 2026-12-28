@@ -6,8 +6,10 @@ const MAX_AUDIO_SAMPLES_PER_MESSAGE = 32_000;
 
 export interface SpeechInputIpcHandle {
 	teardown(): void;
-	/** 供主进程在首屏内容绘制完成后按需延迟预热识别宿主，不阻塞冷启动。 */
+	/** 供主进程在需要时显式预热识别宿主；默认按首次录音按需拉起。 */
 	preload(): Promise<void>;
+	/** 空闲时关闭独立识别宿主以释放模型内存。 */
+	reclaimIdle(): void;
 }
 
 export function registerSpeechInputIpc(webContents: WebContents): SpeechInputIpcHandle {
@@ -57,6 +59,10 @@ export function registerSpeechInputIpc(webContents: WebContents): SpeechInputIpc
 		preload: async () => {
 			if (disposed || webContents.isDestroyed()) return;
 			await service.preload();
+		},
+		reclaimIdle: () => {
+			if (disposed) return;
+			service.reclaimIdle();
 		},
 		teardown: () => {
 			disposed = true;

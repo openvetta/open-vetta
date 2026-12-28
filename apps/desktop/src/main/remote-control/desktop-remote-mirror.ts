@@ -76,6 +76,7 @@ export interface RemoteMirrorRuntime extends Pick<RuntimeHost, "hasSessionExtens
 	readSessionHistoryFromFile(path: string): Promise<{ history: HistoryEntry[] }>;
 	getRunningSessionPaths(): string[];
 	onRunningChanged(handler: (sessionPath: string, running: boolean, sessionId?: string) => void): () => void;
+	onSessionDisposed(handler: (sessionId: string) => void): () => void;
 	getSessionPath(sessionId: string): string | undefined;
 	abort(sessionId: string): Promise<void>;
 	readSessionAvailableModels(sessionId: string): readonly Model<Api>[];
@@ -277,6 +278,7 @@ export class DesktopRemoteMirror {
 			this.options.runtime.onRunningChanged((sessionPath, running, sessionId) => {
 				void this.handleRunningChanged(sessionPath, running, sessionId);
 			}),
+			this.options.runtime.onSessionDisposed((sessionId) => this.releaseSession(sessionId)),
 			this.options.questions.onQuestionAsked((request) => void this.handleQuestionAsked(request)),
 			this.options.questions.onQuestionResolved(({ requestId, sessionId }) => {
 				void this.handleQuestionResolved(requestId, sessionId);
@@ -847,6 +849,15 @@ export class DesktopRemoteMirror {
 		);
 		this.tracked.set(session.sessionId, tracked);
 		return tracked;
+	}
+
+	/** The desktop closed an idle session; the phone keeps its key, and its next request opens the file again. */
+	private releaseSession(sessionId: string): void {
+		const tracked = this.tracked.get(sessionId);
+		if (tracked) this.untrack(tracked, true);
+		for (const handle of this.handles.values()) {
+			if (handle.sessionId === sessionId) handle.sessionId = undefined;
+		}
 	}
 
 	private untrack(tracked: TrackedSession, forget: boolean): void {
