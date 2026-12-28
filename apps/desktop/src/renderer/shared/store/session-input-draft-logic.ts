@@ -6,6 +6,7 @@ export interface SessionInputDraftLike {
 	text: string;
 	appshot: unknown;
 	captures?: readonly unknown[];
+	notes?: readonly unknown[];
 	attachedImages?: readonly unknown[];
 }
 
@@ -18,6 +19,7 @@ export function isSessionInputDraftEmpty(draft: SessionInputDraftLike): boolean 
 		draft.text.trim().length === 0 &&
 		draft.appshot === null &&
 		!draft.captures?.length &&
+		!draft.notes?.length &&
 		!draft.attachedImages?.length
 	);
 }

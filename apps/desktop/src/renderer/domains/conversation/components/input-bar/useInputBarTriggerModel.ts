@@ -33,6 +33,7 @@ export function useInputBarTriggerModel({
 	firstSuggestion,
 	activeSession,
 	focusInputRequest,
+	submitInputRequest = 0,
 	activityWorkspaceId,
 	attentionDrawerTabId,
 	onExpandedChange,
@@ -47,6 +48,8 @@ export function useInputBarTriggerModel({
 	firstSuggestion?: string;
 	activeSession: { cwd: string; runtimeId: string } | null;
 	focusInputRequest: number;
+	/** 递增一次就按「按下回车」处理一次，走同一套能否发送的判断。 */
+	submitInputRequest?: number;
 	activityWorkspaceId?: string;
 	attentionDrawerTabId?: string | null;
 	onExpandedChange?: (expanded: boolean) => void;
@@ -132,6 +135,12 @@ export function useInputBarTriggerModel({
 		},
 		[canSend, firstSuggestion, hasSession, isEmpty, isStreaming, onSend, steerShortcut],
 	);
+	const handledSubmitRequest = useRef(submitInputRequest);
+	useEffect(() => {
+		if (handledSubmitRequest.current === submitInputRequest) return;
+		handledSubmitRequest.current = submitInputRequest;
+		handleEnter();
+	}, [handleEnter, submitInputRequest]);
 
 	const handleTriggerChange = useCallback((next: TriggerMatch | null) => {
 		setTrigger(next);

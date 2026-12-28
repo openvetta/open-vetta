@@ -2,6 +2,7 @@ import { AttachmentThumbnail } from "@shared/components/AttachmentThumbnail";
 import { BrowserCaptureDraftCards } from "@shared/components/BrowserCaptures";
 import type { AppshotAttachment } from "@shared/store/atoms";
 import { AppshotCard } from "../AppshotCard";
+import { DraftMessageNotes } from "../message-notes/MessageNoteList";
 
 export interface InputBarAttachmentPreviewProps {
 	readonly open: boolean;
@@ -66,6 +67,8 @@ export function InputBarAttachmentPreview({
 						) : null}
 
 						{appshotAttachment ? <AppshotCard data={appshotAttachment} onRemove={onRemoveAppshot} /> : null}
+
+						<DraftMessageNotes />
 
 						{/* 图片缩略图行：文本流里对应「图 N」胶囊，编号在角标上复现 */}
 						<div className="flex flex-wrap items-center gap-1.5">

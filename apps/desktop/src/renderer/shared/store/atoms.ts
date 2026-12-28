@@ -16,6 +16,7 @@ export * from "./file-preview-atoms";
 export * from "./goal-atoms";
 export * from "./knowledge-base-atoms";
 export * from "./mcp-task-atoms";
+export * from "./message-note-atoms";
 export * from "./model-catalog";
 export * from "./plan-mode-atoms";
 export * from "./plugin-atoms";

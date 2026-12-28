@@ -8,6 +8,8 @@ export interface MessageSelectionMenuState {
 	entryId?: string;
 	origin?: HTMLElement;
 	selectedText: string;
+	/** 打开菜单那一刻的选区；菜单获得焦点后浏览器选区可能已经变了。 */
+	range: Range;
 	x: number;
 	y: number;
 }
@@ -51,8 +53,10 @@ export function useMessageSelectionContextMenu(): MessageSelectionContextMenuMod
 		const textSelection = window.getSelection();
 		const anchor = textSelection?.anchorNode?.parentElement?.closest<HTMLElement>("[data-entry-id]");
 		const focus = textSelection?.focusNode?.parentElement?.closest<HTMLElement>("[data-entry-id]");
+		if (!textSelection || textSelection.rangeCount === 0) return;
 		setSelection({
 			selectedText,
+			range: textSelection.getRangeAt(0).cloneRange(),
 			x: event.clientX,
 			y: event.clientY,
 			entryId: anchor && anchor === focus ? anchor.dataset.entryId : undefined,

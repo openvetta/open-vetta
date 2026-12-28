@@ -6,6 +6,7 @@ import { AnnotationMessageMarker } from "../components/annotations/AnnotationMen
 import { AnnotationScope } from "../components/annotations/AnnotationScope";
 import { ForkOriginBanner, resolveForkOriginPlacement } from "./ForkOriginBanner";
 import { MessageListFooter } from "./MessageListFooter";
+import { MessageNoteRow } from "../components/message-notes/MessageNoteRow";
 import { SessionSelection } from "../components/message-list/SessionSelection";
 import {
 	type ConversationRowDecoratorProps,
@@ -62,6 +63,12 @@ function AgentAnnotationRow({ message, children }: ConversationRowDecoratorProps
 /** Shows a reply's saved annotations on hover at its top-right corner. */
 export function AgentAnnotationMarkers() {
 	useConversationExtension(useMemo(() => ({ id: "agent-annotation-markers", decorateRow: AgentAnnotationRow }), []));
+	return null;
+}
+
+/** Notes waiting in the composer, highlighted and numbered on the passages they point at. */
+export function MessageNoteMarkers() {
+	useConversationExtension(useMemo(() => ({ id: "message-note-markers", decorateRow: MessageNoteRow }), []));
 	return null;
 }
 

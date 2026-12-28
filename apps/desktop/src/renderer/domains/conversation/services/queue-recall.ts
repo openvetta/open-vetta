@@ -13,6 +13,7 @@ import {
 	inputValueAtom,
 	type MentionedFile,
 	mentionedFilesAtom,
+	messageNotesAtom,
 	pendingMessageEditAtom,
 	persistCurrentSessionInputDraft,
 	persistSessionInputDraft,
@@ -27,6 +28,7 @@ import {
 	type BrowserCapture,
 	parseBrowserCaptureContext,
 } from "../../../../shared/browser-capture";
+import { MESSAGE_NOTES_CONTEXT, type MessageNote, parseMessageNotesContext } from "../../../../shared/message-notes";
 import { isUserImageFile, nextId } from "./chat-service";
 import { dispatchConversationFeed } from "./conversation-feed-store";
 
@@ -39,7 +41,8 @@ export function composerHasDraft(store: JotaiStore = getDefaultStore()): boolean
 		store.get(attachedImagesAtom).length > 0 ||
 		store.get(mentionedFilesAtom).length > 0 ||
 		store.get(appshotAttachmentAtom) !== null ||
-		store.get(browserCapturesAtom).length > 0
+		store.get(browserCapturesAtom).length > 0 ||
+		store.get(messageNotesAtom).length > 0
 	);
 }
 
@@ -51,6 +54,7 @@ export function composerDraftSnapshot(store: JotaiStore = getDefaultStore()): {
 	readonly mentionedFiles: readonly MentionedFile[];
 	readonly appshot: AppshotAttachment | null;
 	readonly browserCaptures: readonly BrowserCapture[];
+	readonly messageNotes: readonly MessageNote[];
 } {
 	return {
 		text: store.get(inputValueAtom),
@@ -59,6 +63,7 @@ export function composerDraftSnapshot(store: JotaiStore = getDefaultStore()): {
 		mentionedFiles: store.get(mentionedFilesAtom),
 		appshot: store.get(appshotAttachmentAtom),
 		browserCaptures: store.get(browserCapturesAtom),
+		messageNotes: store.get(messageNotesAtom),
 	};
 }
 
@@ -72,7 +77,8 @@ export function composerDraftChangedSince(
 		store.get(attachedImagesAtom) !== before.attachedImages ||
 		store.get(mentionedFilesAtom) !== before.mentionedFiles ||
 		store.get(appshotAttachmentAtom) !== before.appshot ||
-		store.get(browserCapturesAtom) !== before.browserCaptures
+		store.get(browserCapturesAtom) !== before.browserCaptures ||
+		store.get(messageNotesAtom) !== before.messageNotes
 	);
 }
 
@@ -87,6 +93,15 @@ function extractRecalledBrowserCaptures(recalled: RuntimeRecalledQueuedMessage):
 		if (record.type !== BROWSER_CAPTURE_CONTEXT) continue;
 		const parsed = parseBrowserCaptureContext(record.metadata);
 		if (parsed) return parsed.captures.map((capture) => ({ ...capture }));
+	}
+	return [];
+}
+
+function extractRecalledMessageNotes(recalled: RuntimeRecalledQueuedMessage): MessageNote[] {
+	for (const record of recalled.context ?? []) {
+		if (record.type !== MESSAGE_NOTES_CONTEXT) continue;
+		const parsed = parseMessageNotesContext(record.metadata);
+		if (parsed) return parsed.notes;
 	}
 	return [];
 }
@@ -217,6 +232,7 @@ export function buildRecalledComposerDraft(
 		mentionedFiles: toMentionedFiles(segments),
 		appshot,
 		browserCaptures,
+		messageNotes: queuedSnapshot ? (queuedSnapshot.messageNotes ?? []) : extractRecalledMessageNotes(recalled),
 	};
 }
 
@@ -232,6 +248,7 @@ export function applyRecalledDraftToComposer(
 	store.set(mentionedFilesAtom, draft.mentionedFiles);
 	store.set(appshotAttachmentAtom, draft.appshot);
 	store.set(browserCapturesAtom, draft.browserCaptures);
+	store.set(messageNotesAtom, draft.messageNotes);
 	if (store === getDefaultStore()) {
 		persistCurrentSessionInputDraft();
 	}
@@ -250,6 +267,7 @@ export function saveRecalledDraftToSession(
 		segments: draft.segments.slice(),
 		appshot: draft.appshot,
 		captures: draft.browserCaptures,
+		notes: draft.messageNotes,
 		attachedImages: draft.attachedImages.slice(),
 	};
 	if (store === getDefaultStore()) {

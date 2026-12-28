@@ -23,7 +23,7 @@ Object.defineProperty(window, "vetta", {
 
 function renderTriggerModel(overrides: Partial<Parameters<typeof useInputBarTriggerModel>[0]> = {}) {
 	return renderHook(
-		(props: { attentionDrawerTabId?: string | null }) =>
+		(props: { attentionDrawerTabId?: string | null; submitInputRequest?: number; canSend?: boolean }) =>
 			useInputBarTriggerModel({
 				hasSession: true,
 				isStreaming: false,
@@ -37,7 +37,13 @@ function renderTriggerModel(overrides: Partial<Parameters<typeof useInputBarTrig
 				...overrides,
 				...props,
 			}),
-		{ initialProps: { attentionDrawerTabId: overrides.attentionDrawerTabId ?? null } },
+		{
+			initialProps: { attentionDrawerTabId: overrides.attentionDrawerTabId ?? null } as {
+				attentionDrawerTabId?: string | null;
+				submitInputRequest?: number;
+				canSend?: boolean;
+			},
+		},
 	);
 }
 
@@ -53,6 +59,19 @@ describe("useInputBarTriggerModel", () => {
 
 		expect(result.current.slashOpen).toBe(true);
 		expect(focusInputEditor).toHaveBeenCalledOnce();
+	});
+
+	it("submits once per request, and not when the composer mounts with an old request", () => {
+		const sent: unknown[] = [];
+		const onSend = async (text?: string) => {
+			sent.push(text ?? "draft");
+		};
+		const { rerender } = renderTriggerModel({ onSend, canSend: true, isEmpty: false, submitInputRequest: 3 });
+		expect(sent).toEqual([]);
+		rerender({ submitInputRequest: 4 });
+		rerender({ submitInputRequest: 4, canSend: false });
+		rerender({ submitInputRequest: 4, canSend: true });
+		expect(sent).toEqual(["draft"]);
 	});
 
 	it("reopens a dismissed @ panel after the trigger is deleted and pasted again", () => {

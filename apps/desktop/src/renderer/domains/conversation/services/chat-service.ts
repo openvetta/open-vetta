@@ -26,6 +26,7 @@ import type { HistoryEntry, PromptAttachmentRef, PromptResourceRef } from "@vett
 import { readMcpAppAttachment, selectMcpMediaCandidates } from "@vetta/runtime-mcp/browser";
 import type { CardDescriptor } from "@vetta-org/plugin-sdk";
 import { BROWSER_CAPTURE_CONTEXT, parseBrowserCaptureContext } from "../../../../shared/browser-capture";
+import { MESSAGE_NOTES_CONTEXT, parseMessageNotesContext } from "../../../../shared/message-notes";
 import { parseCodemodeDetails } from "../../../shared/conversation/codemode-details";
 import { parseToolSearchDetails } from "../../../shared/conversation/tool-search-details";
 import { classifyChatError } from "./classifyChatError";
@@ -701,6 +702,7 @@ export function createHistoryChatFold(): HistoryChatFold {
 	/** Next user message carries structured filesystem attachments. */
 	let pendingAttachments: PromptAttachmentRef[] | undefined;
 	let pendingCaptures: ReturnType<typeof parseBrowserCaptureContext> = null;
+	let pendingNotes: ReturnType<typeof parseMessageNotesContext> = null;
 
 	function push(entry: HistoryEntry): void {
 		const retriedTurnId = failedTurnId;
@@ -729,6 +731,7 @@ export function createHistoryChatFold(): HistoryChatFold {
 			pendingPromptRef = undefined;
 			pendingAttachments = undefined;
 			pendingCaptures = null;
+			pendingNotes = null;
 			messages.push({
 				kind: "event",
 				id: entry.entryId ?? `hist-compact-${messages.length}`,
@@ -750,6 +753,10 @@ export function createHistoryChatFold(): HistoryChatFold {
 		}
 		if (entry.type === "custom_marker" && entry.customType === BROWSER_CAPTURE_CONTEXT) {
 			pendingCaptures = parseBrowserCaptureContext(entry.details);
+			return;
+		}
+		if (entry.type === "custom_marker" && entry.customType === MESSAGE_NOTES_CONTEXT) {
+			pendingNotes = parseMessageNotesContext(entry.details);
 			return;
 		}
 		if (entry.type === "custom_marker") {
@@ -875,6 +882,9 @@ export function createHistoryChatFold(): HistoryChatFold {
 					pendingCaptures && pendingCaptures.messageId === (entry.type === "message" ? entry.messageId : undefined)
 						? pendingCaptures.captures
 						: undefined,
+				...(pendingNotes && pendingNotes.messageId === (entry.type === "message" ? entry.messageId : undefined)
+					? { messageNotes: pendingNotes.notes }
+					: {}),
 				timestamp: m.timestamp,
 				// Only absolute (panel/system) prefixes; hand-typed @text stays in body.
 				// Exclude image-cache so system images/appshot don't become file badges.
@@ -887,6 +897,7 @@ export function createHistoryChatFold(): HistoryChatFold {
 			pendingPromptRef = undefined;
 			pendingAttachments = undefined;
 			pendingCaptures = null;
+			pendingNotes = null;
 			messages.push(userMsg);
 		} else if (m.role === "assistant") {
 			if (m.stopReason !== "error" && m.stopReason !== "aborted") historyErrors.recover();
@@ -894,6 +905,7 @@ export function createHistoryChatFold(): HistoryChatFold {
 			pendingPromptRef = undefined;
 			pendingAttachments = undefined;
 			pendingCaptures = null;
+			pendingNotes = null;
 			const entryId = entry.type === "message" ? entry.entryId : undefined;
 			const turnId = entry.type === "message" ? entry.turnId : undefined;
 			const failedReply = messages.at(-1);
