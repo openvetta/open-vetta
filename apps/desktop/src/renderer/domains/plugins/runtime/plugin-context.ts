@@ -6,6 +6,7 @@ import { createPluginAbilitiesApi } from "./plugin-abilities-api";
 import { createPluginAgentApi, createPluginAppActionsApi } from "./plugin-agent-context";
 import { createPluginAiApi } from "./plugin-ai";
 import { createPluginCliProviderApi } from "./plugin-cli-provider-api";
+import { createPluginConnectionsApi } from "./plugin-connections-api";
 import { createPluginFileExplorerApi } from "./plugin-file-explorer-context";
 import {
 	createArtifactsApi,
@@ -97,6 +98,7 @@ export function createPluginContext({
 		projects: createPluginProjectsApi(plugin, disposers),
 		spaces: createPluginSpacesApi(plugin, disposers),
 		abilities: createPluginAbilitiesApi(plugin),
+		connections: createPluginConnectionsApi(plugin, capabilitySessionId, disposers),
 		schedule: createPluginScheduleApi(plugin, capabilitySessionId, disposers, pendingRuntimeRegistrations),
 		conversation,
 		fs,

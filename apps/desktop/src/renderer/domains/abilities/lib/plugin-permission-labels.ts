@@ -28,6 +28,7 @@ export const PLUGIN_PERMISSION_LABEL_KEYS = {
 	"workspace.read": "permission.workspaceRead",
 	"projects.read": "permission.projectsRead",
 	"abilities.read": "permission.abilitiesRead",
+	"connections.manage": "permission.connectionsManage",
 	"schedule.register": "permission.scheduleRegister",
 	"notifications.system": "permission.notificationsSystem",
 	"agent.session.read": "permission.agentSessionRead",
@@ -265,6 +266,12 @@ export const PLUGIN_PERMISSION_PRESENTATIONS = {
 		group: "projectData",
 		risk: "low",
 		visual: "data",
+	},
+	"connections.manage": {
+		descriptionKey: "permission.description.connectionsManage",
+		group: "execution",
+		risk: "high",
+		visual: "external",
 	},
 	"notifications.system": {
 		descriptionKey: "permission.description.notificationsSystem",

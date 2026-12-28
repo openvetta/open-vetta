@@ -22,6 +22,7 @@ export const PLUGIN_PERMISSIONS = [
 	"workspace.read",
 	"projects.read",
 	"abilities.read",
+	"connections.manage",
 	"schedule.register",
 	"notifications.system",
 	"agent.session.read",

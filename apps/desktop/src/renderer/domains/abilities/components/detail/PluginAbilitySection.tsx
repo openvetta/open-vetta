@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { PLUGIN_PERMISSION_LABEL_KEYS, pluginSourceLabelKey } from "../../lib/plugin-permission-labels";
 import type { PluginAbility } from "../../types";
+import { PluginConnectionsSection } from "./PluginConnectionsSection";
 import { PluginContributionsSection } from "./PluginContributionsSection";
 import { PluginFileGrantsSection } from "./PluginFileGrantsSection";
 import { PluginSchedulesSection } from "./PluginSchedulesSection";
@@ -35,6 +36,7 @@ export function PluginAbilitySection({ item }: { item: PluginAbility }): JSX.Ele
 			) : null}
 
 			<PluginContributionsSection item={item} />
+			{plugin ? <PluginConnectionsSection pluginId={plugin.id} /> : null}
 			{plugin ? <PluginSchedulesSection pluginId={plugin.id} /> : null}
 			{plugin ? <PluginFileGrantsSection pluginId={plugin.id} /> : null}
 

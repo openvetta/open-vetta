@@ -1,4 +1,6 @@
 import type {
+	PluginConnectionClient,
+	PluginConnectionStatus,
 	PluginFsGrant,
 	PluginFsPickDirectoryOptions,
 	PluginFsPickFileOptions,
@@ -6,6 +8,7 @@ import type {
 	PluginScheduleStatus,
 } from "@vetta-org/plugin-sdk";
 import type {
+	PluginConnectionChangedEvent,
 	PluginFileGrantsChangedEvent,
 	PluginScheduleAbortEvent,
 	PluginScheduleChangedEvent,
@@ -38,11 +41,23 @@ export interface DesktopPluginHostApi {
 	onScheduleRun(handler: (event: PluginScheduleRunEvent) => void): () => void;
 	onScheduleAbort(handler: (event: PluginScheduleAbortEvent) => void): () => void;
 	onScheduleChanged(handler: (event: PluginScheduleChangedEvent) => void): () => void;
+	getConnectionStatus(sessionId: string, providerId: string): Promise<PluginConnectionStatus>;
+	setConnectionClient(sessionId: string, providerId: string, client: PluginConnectionClient | null): Promise<void>;
+	authorizeConnection(
+		sessionId: string,
+		providerId: string,
+		scopes?: readonly string[],
+	): Promise<PluginConnectionStatus>;
+	getConnectionAccessToken(sessionId: string, providerId: string, forceRefresh: boolean): Promise<string | null>;
+	disconnectConnection(sessionId: string, providerId: string): Promise<void>;
+	onConnectionChanged(handler: (event: PluginConnectionChangedEvent) => void): () => void;
 	/** 任一插件提交私有文件后触发，由接收方按 pluginId 过滤。 */
 	onStorageChanged(handler: (event: PluginStorageChangedEvent) => void): () => void;
 	manage: {
 		listFileGrants(pluginId: string): Promise<PluginFsGrant[]>;
 		revokeFileGrant(pluginId: string, grantId: string): Promise<void>;
+		listConnections(pluginId: string): Promise<PluginConnectionStatus[]>;
+		disconnect(pluginId: string, providerId: string): Promise<void>;
 		listSchedules(pluginId: string): Promise<PluginScheduleStatus[]>;
 		setScheduleEnabled(pluginId: string, taskId: string, enabled: boolean): Promise<void>;
 	};

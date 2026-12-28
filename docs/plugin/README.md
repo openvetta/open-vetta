@@ -31,6 +31,7 @@
 | [projects-and-spaces.md](./projects-and-spaces.md) | **项目与工作空间**：两者的区别、列出与订阅、目录属于哪个项目、按项目保存数据 |
 | [background-tasks.md](./background-tasks.md) | **后台任务与定时运行**：间隔与 cron、错过补跑、进度、取消与重试、什么时候不会运行 |
 | [abilities-catalog.md](./abilities-catalog.md) | **查询能力目录**：市场、内置与本机能力，搜索规则与排序 |
+| [connections.md](./connections.md) | **连接第三方账号**：声明 OAuth 服务、授权、自动续期、用户自带 client ID |
 | [file-explorer.md](./file-explorer.md) | 文件列表右键菜单、工具栏、装饰、定位、刷新与事件 |
 | [ui-slots.md](./ui-slots.md) | **notify 全局 Toast** / 文件预览（**含大文件 getUrl 规范**）/ 全局浮层 / **工作区视图（整页）** / 活动 Tab / 输入栏动作 / **新会话上下文区** / **Turn 卡** / **Tool-call 槽** |
 | [message-cards.md](./message-cards.md) | 消息卡片：`details.cards`、`registerCardRenderer`、`pendingFor`、跨轮去重 |
@@ -71,6 +72,7 @@
 | 文件预览 | `ctx.ui.registerFilePreview` | `ui.slot.file-preview` | [ui-slots](./ui-slots.md#文件预览-registerfilepreview) |
 | **项目与工作空间**（列出、订阅、反查归属） | `ctx.projects` / `ctx.spaces` | `projects.read` | [projects-and-spaces](./projects-and-spaces.md) |
 | 查询能力目录（与能力页搜索一致） | `ctx.abilities.list` | `abilities.read` | [abilities-catalog](./abilities-catalog.md) |
+| 连接第三方账号（OAuth） | 清单 `providers.oauth` + `ctx.connections.*` | `connections.manage` | [connections](./connections.md) |
 | 文件列表扩展 | `ctx.fileExplorer.*` | `ui.file-explorer.*` / `workspace.read` | [file-explorer](./file-explorer.md) |
 | 活动面板 Tab | `ctx.ui.registerActivityTab` / `openActivityTab` | `ui.slot.activity-tab` | [ui-slots](./ui-slots.md#活动面板-tab-registeractivitytab) |
 | 会话底部面板 | `ctx.ui.registerBottomPanel` | `ui.slot.bottom-panel` | [ui-slots](./ui-slots.md#会话底部面板-registerbottompanel) |

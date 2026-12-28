@@ -153,6 +153,7 @@ export type PluginVersionProjection = Pick<
 	| "ornaments"
 	| "agent"
 	| "cliProviders"
+	| "oauthProviders"
 	| "serviceProviders"
 	| "guidingWords"
 	| "defaultLocale"
@@ -191,6 +192,7 @@ export function projectPluginVersion(input: {
 		...projectPluginDecor(manifest, toResourceUrl),
 		agent: manifest.agent,
 		cliProviders: manifest.providers?.cli ?? [],
+		oauthProviders: manifest.providers?.oauth ?? [],
 		serviceProviders: manifest.providers?.services ?? [],
 		guidingWords: manifest.guidingWords,
 		defaultLocale: manifest.defaultLocale ?? "zh",

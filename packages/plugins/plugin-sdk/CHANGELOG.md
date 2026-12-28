@@ -16,6 +16,7 @@ All notable changes to `@vetta-org/plugin-sdk` are documented in this file.
 - 新增 `ctx.schedule` 与权限 `schedule.register`，需要 Plugin API `^2.23.0`：由宿主按间隔或 cron 在后台运行插件任务，带进度、取消、重试与超时，重启后记得上次运行时间，错过的只补一次；用户可在插件详情页逐个关闭。应用完全退出后不运行。
 - `ctx.ui.notify` 新增 `system` 与 `openView`，以及权限 `notifications.system`，需要 Plugin API `^2.23.0`：Vetta 不在前台时可以发系统通知，点击直接打开插件的指定视图。受用户的通知开关控制，每个插件 10 分钟最多 5 条。
 - 新增 `ctx.abilities.list` 与权限 `abilities.read`，需要 Plugin API `^2.23.0`：查询市场、内置与本机的技能、MCP、插件和套装，匹配与排序和能力页的搜索一致，并说明命中了哪个字段。
+- 新增 `ctx.connections`、清单 `providers.oauth` 与权限 `connections.manage`，需要 Plugin API `^2.23.0`：宿主负责浏览器授权（授权码 + PKCE）、加密保存与自动续期，插件只取短期 access token。client ID 由插件或用户提供；用户可在插件详情页断开账号。此前只能让用户手动复制 token。
 
 ## [0.3.28] — 2026-12-25
 

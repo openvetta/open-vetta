@@ -56,6 +56,7 @@ ctx.permissions.require("fs.read");  // 缺则抛 Plugin permission denied: fs.r
 | `workspace.read` | 文件列表查询、定位、刷新与事件 | [file-explorer](./file-explorer.md#工作区选择与定位) |
 | `projects.read` | `ctx.projects.*` / `ctx.spaces.*`（只知道项目在哪，不含读文件、跑命令） | [projects-and-spaces](./projects-and-spaces.md) |
 | `abilities.read` | `ctx.abilities.list` | [abilities-catalog](./abilities-catalog.md) |
+| `connections.manage` | `ctx.connections.*` | [connections](./connections.md) |
 | `schedule.register` | `ctx.schedule.register` | [background-tasks](./background-tasks.md) |
 | `notifications.system` | `ctx.ui.notify({ system: true })` | [ui-slots](./ui-slots.md#系统通知) |
 | `agent.session.read` | `ctx.conversation.on()` / `getMessages()` + 对话 hook | [conversation-and-agent](./conversation-and-agent.md#对话读状态) |

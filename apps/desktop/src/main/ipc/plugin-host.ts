@@ -1,4 +1,4 @@
-import type { PluginScheduleProgress } from "@vetta-org/plugin-sdk";
+import type { PluginConnectionClient, PluginScheduleProgress } from "@vetta-org/plugin-sdk";
 import { ipcMain } from "electron";
 import {
 	PLUGIN_HOST_CHANNELS,
@@ -8,6 +8,7 @@ import {
 import { type PluginScheduleInput, parsePluginSchedule } from "../../shared/plugin-schedule.js";
 import { getDesktopCapabilityHost } from "../capabilities/capability-host.js";
 import { notify } from "../notifications/notification-service.js";
+import { getPluginConnectionService, listPluginConnections } from "../plugins/plugin-connections-production.js";
 import {
 	getPluginFileGrants,
 	type PluginFilePickRequest,
@@ -18,6 +19,9 @@ import type { PluginScheduleRunResult } from "../plugins/plugin-schedule-service
 import { asPluginId, asRequiredString } from "./plugin-input-parsers.js";
 
 const SCHEDULE_PERMISSION = "schedule.register";
+const CONNECTION_PERMISSION = "connections.manage";
+
+const asProviderId = (value: unknown): string => asRequiredString(value, "OAuth provider id");
 
 function asSystemNotification(value: unknown): PluginSystemNotificationRequest {
 	const raw = (value ?? {}) as Record<string, unknown>;
@@ -75,6 +79,7 @@ function asFilePickRequest(value: unknown): PluginFilePickRequest {
 export function registerPluginHostIpc(): () => void {
 	const adapter = getDesktopCapabilityHost().adapters.plugin;
 	const schedules = getPluginScheduleService();
+	const connections = getPluginConnectionService();
 	/** 插件身份只认 capability session，不接受调用方自报的 id。 */
 	const pluginIdFor = (sessionId: unknown, permission: string): string =>
 		adapter.pluginIdForSession(asPluginId(sessionId), { permission });
@@ -142,6 +147,45 @@ export function registerPluginHostIpc(): () => void {
 		PLUGIN_HOST_CHANNELS.MANAGE_SCHEDULE_SET_ENABLED,
 		(_event, pluginId: unknown, taskId: unknown, enabled: unknown) =>
 			schedules.setDisabled(asPluginId(pluginId), asRequiredString(taskId, "schedule id"), enabled !== true),
+	);
+	ipcMain.handle(PLUGIN_HOST_CHANNELS.CONNECTION_STATUS, (_event, sessionId: unknown, providerId: unknown) =>
+		connections.status(pluginIdFor(sessionId, CONNECTION_PERMISSION), asProviderId(providerId)),
+	);
+	ipcMain.handle(
+		PLUGIN_HOST_CHANNELS.CONNECTION_SET_CLIENT,
+		(_event, sessionId: unknown, providerId: unknown, client: unknown) =>
+			connections.setClient(
+				pluginIdFor(sessionId, CONNECTION_PERMISSION),
+				asProviderId(providerId),
+				client === null ? null : (client as PluginConnectionClient),
+			),
+	);
+	ipcMain.handle(
+		PLUGIN_HOST_CHANNELS.CONNECTION_AUTHORIZE,
+		(_event, sessionId: unknown, providerId: unknown, scopes: unknown) =>
+			connections.authorize(
+				pluginIdFor(sessionId, CONNECTION_PERMISSION),
+				asProviderId(providerId),
+				Array.isArray(scopes) ? scopes.filter((scope): scope is string => typeof scope === "string") : undefined,
+			),
+	);
+	ipcMain.handle(
+		PLUGIN_HOST_CHANNELS.CONNECTION_ACCESS_TOKEN,
+		(_event, sessionId: unknown, providerId: unknown, forceRefresh: unknown) =>
+			connections.getAccessToken(
+				pluginIdFor(sessionId, CONNECTION_PERMISSION),
+				asProviderId(providerId),
+				forceRefresh === true,
+			),
+	);
+	ipcMain.handle(PLUGIN_HOST_CHANNELS.CONNECTION_DISCONNECT, (_event, sessionId: unknown, providerId: unknown) =>
+		connections.disconnect(pluginIdFor(sessionId, CONNECTION_PERMISSION), asProviderId(providerId)),
+	);
+	ipcMain.handle(PLUGIN_HOST_CHANNELS.MANAGE_CONNECTION_LIST, (_event, pluginId: unknown) =>
+		listPluginConnections(asPluginId(pluginId)),
+	);
+	ipcMain.handle(PLUGIN_HOST_CHANNELS.MANAGE_CONNECTION_DISCONNECT, (_event, pluginId: unknown, providerId: unknown) =>
+		connections.disconnect(asPluginId(pluginId), asProviderId(providerId)),
 	);
 	ipcMain.handle(PLUGIN_HOST_CHANNELS.MANAGE_FILE_GRANT_LIST, (_event, pluginId: unknown) =>
 		getPluginFileGrants().list(asPluginId(pluginId)),

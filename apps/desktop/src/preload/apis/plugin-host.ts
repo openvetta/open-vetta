@@ -29,9 +29,23 @@ export function createPluginHostApi(ipc: IpcRenderer): Pick<DesktopApi, "pluginH
 			onScheduleRun: (handler) => onIpcEvent(ipc, PLUGIN_HOST_EVENTS.SCHEDULE_RUN, handler),
 			onScheduleAbort: (handler) => onIpcEvent(ipc, PLUGIN_HOST_EVENTS.SCHEDULE_ABORT, handler),
 			onScheduleChanged: (handler) => onIpcEvent(ipc, PLUGIN_HOST_EVENTS.SCHEDULE_CHANGED, handler),
+			getConnectionStatus: (sessionId, providerId) =>
+				ipc.invoke(PLUGIN_HOST_CHANNELS.CONNECTION_STATUS, sessionId, providerId),
+			setConnectionClient: (sessionId, providerId, client) =>
+				ipc.invoke(PLUGIN_HOST_CHANNELS.CONNECTION_SET_CLIENT, sessionId, providerId, client),
+			authorizeConnection: (sessionId, providerId, scopes) =>
+				ipc.invoke(PLUGIN_HOST_CHANNELS.CONNECTION_AUTHORIZE, sessionId, providerId, scopes),
+			getConnectionAccessToken: (sessionId, providerId, forceRefresh) =>
+				ipc.invoke(PLUGIN_HOST_CHANNELS.CONNECTION_ACCESS_TOKEN, sessionId, providerId, forceRefresh),
+			disconnectConnection: (sessionId, providerId) =>
+				ipc.invoke(PLUGIN_HOST_CHANNELS.CONNECTION_DISCONNECT, sessionId, providerId),
+			onConnectionChanged: (handler) => onIpcEvent(ipc, PLUGIN_HOST_EVENTS.CONNECTION_CHANGED, handler),
 			onStorageChanged: (handler) => onIpcEvent(ipc, PLUGIN_HOST_EVENTS.STORAGE_CHANGED, handler),
 			manage: {
 				listFileGrants: (pluginId) => ipc.invoke(PLUGIN_HOST_CHANNELS.MANAGE_FILE_GRANT_LIST, pluginId),
+				listConnections: (pluginId) => ipc.invoke(PLUGIN_HOST_CHANNELS.MANAGE_CONNECTION_LIST, pluginId),
+				disconnect: (pluginId, providerId) =>
+					ipc.invoke(PLUGIN_HOST_CHANNELS.MANAGE_CONNECTION_DISCONNECT, pluginId, providerId),
 				listSchedules: (pluginId) => ipc.invoke(PLUGIN_HOST_CHANNELS.MANAGE_SCHEDULE_LIST, pluginId),
 				setScheduleEnabled: (pluginId, taskId, enabled) =>
 					ipc.invoke(PLUGIN_HOST_CHANNELS.MANAGE_SCHEDULE_SET_ENABLED, pluginId, taskId, enabled),

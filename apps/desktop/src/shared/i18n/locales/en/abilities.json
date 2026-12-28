@@ -217,6 +217,14 @@
 		"commandsHint": "Off means the plugin can't run them",
 		"contributions": "Included in this plugin",
 		"contributionsHint": "Installed and removed together with the plugin",
+		"connections": {
+			"title": "Connected accounts",
+			"connected": "Connected",
+			"needsReauth": "Sign in again",
+			"disconnect": "Disconnect",
+			"disconnectLabel": "Disconnect {{name}}",
+			"disconnectFailed": "Could not disconnect. Try again."
+		},
 		"schedules": {
 			"title": "Background tasks",
 			"hint": "They run only while Vetta is running, even with the window closed. Nothing runs after you quit.",
@@ -467,6 +475,7 @@
 			"workspaceRead": "Views metadata for open workspaces, folders, and file lists without directly reading file contents.",
 			"projectsRead": "Sees every project you added (name, folder path, archived or not) and your workspaces. It does not read files inside them.",
 			"abilitiesRead": "Sees the skills, MCP servers, plugins and bundles on the Abilities page (name, description, source, installed or not). It cannot install or change them.",
+			"connectionsManage": "Opens the browser so you can sign in to third-party services, then accesses the data you agree to on your behalf. Tokens are stored encrypted on this computer, and you can disconnect on the plugin page.",
 			"scheduleRegister": "Runs plugin tasks in the background at set times while Vetta is running, even with its window closed. You can turn each one off on the plugin page.",
 			"notificationsSystem": "Lets the plugin send system notifications while Vetta is in the background. They are rate limited and follow your notification setting.",
 			"agentSessionRead": "Reads messages, state, and related context from the current Agent session.",
@@ -539,6 +548,7 @@
 		"workspaceRead": "Read workspace and file-list metadata",
 		"projectsRead": "See projects and workspaces",
 		"abilitiesRead": "See the list of abilities",
+		"connectionsManage": "Connect third-party accounts",
 		"scheduleRegister": "Run in the background on a schedule",
 		"notificationsSystem": "Send system notifications",
 		"agentSessionRead": "Read agent session",

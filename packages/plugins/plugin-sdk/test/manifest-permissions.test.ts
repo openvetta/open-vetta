@@ -35,7 +35,7 @@ describe("plugin manifest permissions", () => {
 		expect(manifest.permissions).toEqual(["agent.session.metrics", "ui.slot.header-action"]);
 	});
 
-	it.each(["projects.read", "abilities.read", "schedule.register", "notifications.system"])("accepts %s at Plugin API 2.23", (permission) => {
+	it.each(["projects.read", "abilities.read", "connections.manage", "schedule.register", "notifications.system"])("accepts %s at Plugin API 2.23", (permission) => {
 		const manifest = parsePluginManifest({
 			...baseManifest,
 			pluginApiVersion: "^2.23.0",

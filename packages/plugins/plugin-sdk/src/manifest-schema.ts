@@ -148,10 +148,40 @@ export const PluginServiceProviderManifestSchema = Type.Object(
 	{ additionalProperties: false },
 );
 
+const HttpsUrlSchema = Type.String({ minLength: 9, maxLength: 2_048, pattern: "^https://[^\\s]+$" });
+
+/** OAuth 2.0 authorization code flow with PKCE, run by the host. See `ctx.connections`. */
+export const PluginOAuthProviderManifestSchema = Type.Object(
+	{
+		id: PluginIdSchema,
+		/** Shown to the user. `%key%` uses the plugin's own catalog. */
+		label: Type.String({ minLength: 1, maxLength: 80, pattern: NON_WHITESPACE_PATTERN }),
+		authorizationUrl: HttpsUrlSchema,
+		tokenUrl: HttpsUrlSchema,
+		revocationUrl: Type.Optional(HttpsUrlSchema),
+		/** Read once after authorizing, only to show which account is connected. */
+		userInfoUrl: Type.Optional(HttpsUrlSchema),
+		/** Field of the user info or id token with the account name. Common names are tried by default. */
+		accountField: Type.Optional(Type.String({ minLength: 1, maxLength: 64 })),
+		scopes: Type.Optional(Type.Array(Type.String({ minLength: 1, maxLength: 256 }), { maxItems: 64 })),
+		/** Public client id. Leave out when every user brings their own client. Never ship a client secret. */
+		clientId: Type.Optional(Type.String({ minLength: 1, maxLength: 512, pattern: NON_WHITESPACE_PATTERN })),
+		/** How the token endpoint expects the client. Defaults to `post` with a secret and `none` without. */
+		clientAuth: Type.Optional(Type.Union([Type.Literal("none"), Type.Literal("basic"), Type.Literal("post")])),
+		/** Extra query parameters of the authorization page, such as `access_type=offline`. */
+		extraParams: Type.Optional(Type.Record(Type.String(), Type.String({ maxLength: 512 }))),
+		/** Only when the service insists on an exact redirect address: `http://127.0.0.1:<port>/callback`. */
+		redirectPort: Type.Optional(Type.Integer({ minimum: 1_024, maximum: 65_535 })),
+		redirectHost: Type.Optional(Type.Union([Type.Literal("127.0.0.1"), Type.Literal("localhost")])),
+	},
+	{ additionalProperties: false },
+);
+
 export const PluginProvidersManifestSchema = Type.Object(
 	{
 		cli: Type.Optional(Type.Array(PluginCliProviderManifestSchema, { minItems: 1, maxItems: 16 })),
 		services: Type.Optional(Type.Array(PluginServiceProviderManifestSchema, { minItems: 1, maxItems: 8 })),
+		oauth: Type.Optional(Type.Array(PluginOAuthProviderManifestSchema, { minItems: 1, maxItems: 16 })),
 	},
 	{ additionalProperties: false },
 );
@@ -423,6 +453,7 @@ export type PluginAgentManifest = Static<typeof PluginAgentManifestSchema>;
 export type PluginSkillPresentation = Static<typeof PluginSkillPresentationSchema>;
 export type PluginSkillPresentationRule = Static<typeof PluginSkillPresentationRuleSchema>;
 export type PluginCliProviderManifest = Static<typeof PluginCliProviderManifestSchema>;
+export type PluginOAuthProviderManifest = Static<typeof PluginOAuthProviderManifestSchema>;
 export type PluginServiceArtifact = Static<typeof PluginServiceArtifactSchema>;
 export type PluginServicePlatform = Static<typeof PluginServicePlatformSchema>;
 export type PluginServiceProviderManifest = Static<typeof PluginServiceProviderManifestSchema>;
