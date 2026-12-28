@@ -77,7 +77,7 @@ export function SessionViewMenuButton(): JSX.Element {
 					}
 				/>
 			</DropdownMenuTrigger>
-			<DropdownMenuContent side="right" align="end" className="w-max min-w-[170px]">
+			<DropdownMenuContent side="top" align="start" className="w-max min-w-[170px]">
 				<GroupingTabs />
 				<ContextMenuNodes nodes={items} />
 			</DropdownMenuContent>
