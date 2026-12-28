@@ -1,3 +1,4 @@
+import { WindowControls } from "@shared/app-shell/window-controls";
 import { cn } from "@shared/lib/utils";
 import { Button } from "@vetta-org/ui/button";
 import type { SetupWizardModel } from "../hooks/useSetupWizard";
@@ -53,8 +54,9 @@ export function SetupWizardView({ model }: { model: SetupWizardModel }): JSX.Ele
 
 	return (
 		<div className="fixed inset-0 z-[100] flex flex-col bg-background text-foreground">
-			{/* macOS traffic-light 区拖拽 + 右上角 Skip */}
-			<div className="relative flex h-12 shrink-0 items-center justify-end px-4 [-webkit-app-region:drag]">
+			{/* 整条可拖拽，右上角 Skip。引导页盖住了页头，Windows / Linux 的窗口按钮要在这里另放一份，
+			    否则没走完引导就无法关闭应用；macOS 用系统红绿灯，WindowControls 不渲染。 */}
+			<div className="relative flex h-12 shrink-0 items-center justify-end gap-2 px-4 [-webkit-app-region:drag]">
 				<Button
 					variant="ghost"
 					size="sm"
@@ -63,6 +65,7 @@ export function SetupWizardView({ model }: { model: SetupWizardModel }): JSX.Ele
 				>
 					{labels.skip}
 				</Button>
+				<WindowControls className="[-webkit-app-region:no-drag]" />
 			</div>
 
 			<div className="flex min-h-0 flex-1 flex-col items-center overflow-y-auto px-6 pb-2 pt-1">
