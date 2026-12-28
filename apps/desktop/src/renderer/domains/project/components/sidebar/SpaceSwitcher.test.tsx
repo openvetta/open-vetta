@@ -142,8 +142,8 @@ describe("SpaceSwitcher 工作空间状态", () => {
 
 		await user.click(pill());
 		const row = await screen.findByRole("menuitemradio", { name: "Space 1 · 1 waiting for you" });
-		expect(row.innerHTML).toContain("bg-amber-500");
-		expect(screen.getByRole("menuitemradio", { name: "Space 2" }).innerHTML).not.toContain("bg-amber-500");
+		expect(row.querySelector("[data-session-waiting]")).not.toBeNull();
+		expect(screen.getByRole("menuitemradio", { name: "Space 2" }).querySelector("[data-session-waiting]")).toBeNull();
 	});
 
 	it("只有当前工作空间有动静时，胶囊不点灯", async () => {

@@ -833,6 +833,10 @@
 			"types": "./src/sidebar/RunningPulseDot.tsx",
 			"import": "./src/sidebar/RunningPulseDot.tsx"
 		},
+		"./sidebar/SessionStatusIcon": {
+			"types": "./src/sidebar/SessionStatusIcon.tsx",
+			"import": "./src/sidebar/SessionStatusIcon.tsx"
+		},
 		"./sidebar/SettingsMenuDivider": {
 			"types": "./src/sidebar/SettingsMenuDivider.tsx",
 			"import": "./src/sidebar/SettingsMenuDivider.tsx"

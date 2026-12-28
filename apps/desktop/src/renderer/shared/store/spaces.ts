@@ -1,82 +1,17 @@
 import { atom } from "jotai";
 import { atomWithStorage, createJSONStorage } from "jotai/utils";
+import type { StoredSpaceIcon } from "@/shared/spaces-ipc";
 
 export const MAIN_SPACE = "main";
-export const SPACE_ICONS = {
-	folder: "icon-[solar--folder-linear]",
-	code: "icon-[solar--code-linear]",
-	star: "icon-[solar--star-linear]",
-	book: "icon-[solar--book-linear]",
-	rocket: "icon-[solar--rocket-linear]",
-	case: "icon-[solar--case-linear]",
-	cup: "icon-[solar--cup-linear]",
-	gamepad: "icon-[solar--gamepad-linear]",
-	music: "icon-[solar--music-note-linear]",
-	pen: "icon-[solar--pen-linear]",
-	palette: "icon-[solar--palette-linear]",
-	camera: "icon-[solar--camera-linear]",
-	video: "icon-[solar--video-frame-linear]",
-	globe: "icon-[solar--globe-linear]",
-	idea: "icon-[solar--lightbulb-linear]",
-	heart: "icon-[solar--heart-linear]",
-	cart: "icon-[solar--cart-large-linear]",
-	chart: "icon-[solar--chart-2-linear]",
-	growth: "icon-[solar--graph-up-linear]",
-	notebook: "icon-[solar--notebook-linear]",
-	document: "icon-[solar--document-text-linear]",
-	layers: "icon-[solar--layers-minimalistic-linear]",
-	chip: "icon-[solar--cpu-bolt-linear]",
-	planet: "icon-[solar--planet-linear]",
-	cloud: "icon-[solar--cloud-linear]",
-	bolt: "icon-[solar--bolt-linear]",
-	leaf: "icon-[solar--leaf-linear]",
-	shop: "icon-[solar--shop-linear]",
-	gallery: "icon-[solar--gallery-linear]",
-	bookmark: "icon-[solar--bookmark-linear]",
-	clipboard: "icon-[solar--clipboard-list-linear]",
-	checklist: "icon-[solar--checklist-linear]",
-	target: "icon-[solar--target-linear]",
-	medal: "icon-[solar--medal-star-linear]",
-	testTube: "icon-[solar--test-tube-linear]",
-	server: "icon-[solar--server-square-linear]",
-	moon: "icon-[solar--moon-linear]",
-	sun: "icon-[solar--sun-2-linear]",
-	confetti: "icon-[solar--confetti-linear]",
-	key: "icon-[solar--key-linear]",
-	lock: "icon-[solar--lock-keyhole-linear]",
-	mapPin: "icon-[solar--map-point-linear]",
-	routing: "icon-[solar--routing-2-linear]",
-	shield: "icon-[solar--shield-check-linear]",
-	chat: "icon-[solar--chat-round-linear]",
-	wallet: "icon-[solar--wallet-linear]",
-	basketball: "icon-[solar--basketball-linear]",
-	football: "icon-[solar--football-linear]",
-	buildings: "icon-[solar--buildings-2-linear]",
-	bed: "icon-[solar--bed-linear]",
-	paw: "icon-[solar--paw-linear]",
-	snowflake: "icon-[solar--snowflake-linear]",
-	crown: "icon-[solar--crown-star-linear]",
-	atom: "icon-[solar--atom-linear]",
-	user: "icon-[solar--user-linear]",
-	team: "icon-[solar--users-group-rounded-linear]",
-	compass: "icon-[solar--compass-linear]",
-	flag: "icon-[solar--flag-2-linear]",
-	telescope: "icon-[solar--telescope-linear]",
-	satellite: "icon-[solar--satellite-linear]",
-	/** 主工作空间的图标。保留在集合内以兼容既有配置，但不出现在可选列表里，避免与列表项重复。 */
-	home: "icon-[solar--home-smile-angle-linear]",
-};
+/**
+ * 界面上已经没有工作空间图标。字段仍要写：手机端和旧版桌面端会丢掉没有图标的空间；已有的值原样保留。
+ */
+export const DEFAULT_SPACE_ICON: StoredSpaceIcon = { kind: "solar", value: "folder" };
 
-export type SpaceIconValue = keyof typeof SPACE_ICONS;
-export type SpaceIcon = { kind: "solar"; value: SpaceIconValue } | { kind: "emoji"; value: string };
-/** 新建/编辑工作空间时可选的图标：主工作空间专用的 `home` 不在其中。 */
-export const SPACE_ICON_VALUES = (Object.keys(SPACE_ICONS) as SpaceIconValue[]).filter((value) => value !== "home");
-export const MAIN_SPACE_ICON: SpaceIcon = { kind: "solar", value: "home" };
-const FALLBACK_SPACE_ICON: SpaceIcon = { kind: "solar", value: "folder" };
 export interface Space {
 	id: string;
 	name: string;
-	icon: SpaceIcon;
+	icon: StoredSpaceIcon;
 	/**
 	 * 空间内的会话能否看见同空间的兄弟项目（ADR-0159）。缺省视为开启，旧配置无需迁移；
 	 * 只有明确关闭时才写 `false`。
@@ -114,21 +49,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-export function isSpaceEmoji(value: string): boolean {
-	return (
-		/\p{Emoji_Presentation}|\p{Extended_Pictographic}|\u20e3/u.test(value) &&
-		[...new Intl.Segmenter().segment(value)].length === 1 &&
-		value.length <= 32
-	);
-}
-
-function isIcon(icon: unknown): icon is SpaceIcon {
-	return (
-		isRecord(icon) &&
-		typeof icon.value === "string" &&
-		((icon.kind === "solar" && Object.hasOwn(SPACE_ICONS, icon.value)) ||
-			(icon.kind === "emoji" && isSpaceEmoji(icon.value)))
-	);
+function readIcon(icon: unknown): StoredSpaceIcon {
+	return isRecord(icon) && typeof icon.kind === "string" && typeof icon.value === "string"
+		? { kind: icon.kind, value: icon.value }
+		: DEFAULT_SPACE_ICON;
 }
 
 export function spaceExists(state: SpaceState, id: string): boolean {
@@ -169,9 +93,7 @@ export function readSpaces(value: unknown): SpaceState {
 		spaces.push({
 			id: item.id,
 			name: item.name,
-			// 不认识的图标（例如更新版本新增的）回退为文件夹而不是丢掉整个空间：空间数据
-			// 跨版本共享（ADR-0160），丢弃会在下次保存时把它从共享存储里删掉。
-			icon: isIcon(item.icon) ? item.icon : FALLBACK_SPACE_ICON,
+			icon: readIcon(item.icon),
 			...(item.siblingProjects === false ? { siblingProjects: false } : {}),
 		});
 	}

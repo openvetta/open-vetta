@@ -47,32 +47,21 @@ afterEach(() => {
 	vi.unstubAllGlobals();
 });
 
-it("shows the full icon set with a selected state and saves the chosen icon", () => {
+it("creates a workspace from just a name", () => {
 	const store = renderDialog();
-	const icons = screen.getByRole("group", { name: "Workspace icon" }).querySelectorAll("button");
-	expect(icons).toHaveLength(60);
-	expect(screen.queryByRole("textbox", { name: "Emoji" })).toBeNull();
-	expect(screen.queryByRole("button", { name: "Home" })).toBeNull();
-	expect(screen.getByRole("button", { name: "Folder" }).getAttribute("aria-pressed")).toBe("true");
-	expect(screen.getByRole("button", { name: "Rocket" }).getAttribute("aria-pressed")).toBe("false");
-
-	fireEvent.click(screen.getByRole("button", { name: "Rocket" }));
-	expect(screen.getByRole("button", { name: "Rocket" }).getAttribute("aria-pressed")).toBe("true");
-	expect(screen.getByRole("button", { name: "Folder" }).getAttribute("aria-pressed")).toBe("false");
-
 	fireEvent.change(screen.getByRole("textbox", { name: "Workspace name" }), { target: { value: "Launch" } });
 	fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
-	const [space] = store.get(spacesAtom).spaces;
-	expect(space).toMatchObject({ name: "Launch", icon: { kind: "solar", value: "rocket" } });
+	// 手机端和旧版本会丢掉没有图标的空间，所以仍写入默认值。
+	expect(store.get(spacesAtom).spaces).toEqual([
+		{ id: expect.any(String), name: "Launch", icon: { kind: "solar", value: "folder" } },
+	]);
 	expect(store.get(spaceEditorAtom)).toBeNull();
 });
 
-it("keeps the icon of an existing workspace selected while editing its name", () => {
-	const existing = { id: "work", name: "Work", icon: { kind: "solar" as const, value: "code" as const } };
+it("leaves an icon chosen in an earlier version untouched when renaming", () => {
+	const existing = { id: "work", name: "Work", icon: { kind: "emoji", value: "🎮" } };
 	const store = renderDialog({ ...INITIAL_SPACES, spaces: [existing] }, { space: existing });
-	expect(screen.getByRole("button", { name: "Code" }).getAttribute("aria-pressed")).toBe("true");
-
 	fireEvent.change(screen.getByRole("textbox", { name: "Workspace name" }), { target: { value: "Studio" } });
 	fireEvent.click(screen.getByRole("button", { name: "Save" }));
 	expect(store.get(spacesAtom).spaces).toEqual([{ ...existing, name: "Studio" }]);
