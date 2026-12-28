@@ -2,6 +2,7 @@
 import { INITIAL_SPACES, spaceEditorAtom, spacesAtom } from "@shared/store/spaces";
 import project from "@/shared/i18n/locales/en/project.json";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { createInstance } from "i18next";
 import { createStore, Provider } from "jotai";
 import { I18nextProvider } from "react-i18next";
@@ -57,6 +58,14 @@ it("creates a workspace from just a name", () => {
 		{ id: expect.any(String), name: "Launch", icon: { kind: "solar", value: "folder" } },
 	]);
 	expect(store.get(spaceEditorAtom)).toBeNull();
+});
+
+it("stops accepting characters once the name reaches its limit", async () => {
+	const store = renderDialog();
+	await userEvent.setup().type(screen.getByRole("textbox", { name: "Workspace name" }), "abcdefghijklmnopqrstuvwxyz");
+	expect(screen.getByText("20/20")).toBeTruthy();
+	fireEvent.click(screen.getByRole("button", { name: "Save" }));
+	expect(store.get(spacesAtom).spaces[0].name).toBe("abcdefghijklmnopqrst");
 });
 
 it("leaves an icon chosen in an earlier version untouched when renaming", () => {

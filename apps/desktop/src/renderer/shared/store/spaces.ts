@@ -3,6 +3,8 @@ import { atomWithStorage, createJSONStorage } from "jotai/utils";
 import type { StoredSpaceIcon } from "@/shared/spaces-ipc";
 
 export const MAIN_SPACE = "main";
+/** 工作空间名称的字数上限：再长在侧边栏胶囊和菜单里都显示不全。只限制输入，已有的长名称照常显示。 */
+export const SPACE_NAME_MAX_LENGTH = 20;
 /**
  * 界面上已经没有工作空间图标。字段仍要写：手机端和旧版桌面端会丢掉没有图标的空间；已有的值原样保留。
  */

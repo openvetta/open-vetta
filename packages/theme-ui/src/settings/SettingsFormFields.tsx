@@ -39,6 +39,7 @@ export function InputField({
 	onBlur,
 	onKeyDown,
 	autoFocus,
+	maxLength,
 	id,
 	"aria-label": ariaLabel,
 	"aria-invalid": ariaInvalid,
@@ -54,6 +55,8 @@ export function InputField({
 	onBlur?: FocusEventHandler<HTMLInputElement>;
 	onKeyDown?: (event: KeyboardEvent<HTMLInputElement>) => void;
 	autoFocus?: boolean;
+	/** 最多可输入的字符数；已超出的旧值不会被截断，只是不能再加长。 */
+	maxLength?: number;
 	/** 供外部 `<label htmlFor>` 绑定，点标签即可聚焦。 */
 	id?: string;
 	"aria-label"?: string;
@@ -74,6 +77,7 @@ export function InputField({
 			onKeyDown={onKeyDown}
 			placeholder={placeholder}
 			autoFocus={autoFocus}
+			maxLength={maxLength}
 			id={id}
 			aria-label={ariaLabel}
 			aria-invalid={ariaInvalid}

@@ -4,6 +4,7 @@ All notable changes to `@vetta-org/theme-ui` are documented in this file.
 
 ## [Unreleased]
 
+- `SpaceEditorDialogView` 新增必填的 `nameMaxLength`；`InputField` 新增可选的 `maxLength`。
 - `VettaKbd` 新增外观 `plain`：不画键帽，只有一段文字，用在菜单行尾。
 - 侧边栏分段可排序：`ProjectsPanelView` 用 `sections` 取代 `projectsSection`、`defaultSection`、`archivedSection`、`showProjectsRegion`、`showDefaultRegion`。
 - 「对话」分段可折叠：`DefaultConversationSectionView` 新增 `open`、`onOpenChange`、`count`、`labels.title`，移除 `filterSelect`、`headerActions`、`showNewSession`。移除 `SidebarFilterSelectView`，标签筛选改用 `ContextMenuNodes` 加 `ActiveTagChip`。

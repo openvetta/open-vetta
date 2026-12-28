@@ -1,5 +1,6 @@
 import {
 	DEFAULT_SPACE_ICON,
+	SPACE_NAME_MAX_LENGTH,
 	spaceEditorAtom,
 	spaceShowsSiblingProjects,
 	spacesAtom,
@@ -63,6 +64,7 @@ function SpaceEditor({ editor, onClose }: { editor: SpaceEditor; onClose: () => 
 				save: t("spaces.save"),
 			}}
 			name={name}
+			nameMaxLength={SPACE_NAME_MAX_LENGTH}
 			siblingProjects={siblingProjects}
 			canSave={canSave}
 			onNameChange={setName}

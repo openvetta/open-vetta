@@ -26,6 +26,8 @@ export interface SpaceEditorDialogViewLabels {
 export interface SpaceEditorDialogViewProps {
 	readonly labels: SpaceEditorDialogViewLabels;
 	readonly name: string;
+	/** 名称最多几个字符，输入框上方显示已用字数。 */
+	readonly nameMaxLength: number;
 	/** 空间内的会话能否看见同空间的兄弟项目（ADR-0159）。 */
 	readonly siblingProjects: boolean;
 	readonly canSave: boolean;
@@ -38,6 +40,7 @@ export interface SpaceEditorDialogViewProps {
 export function SpaceEditorDialogView({
 	labels,
 	name,
+	nameMaxLength,
 	siblingProjects,
 	canSave,
 	onNameChange,
@@ -77,12 +80,18 @@ export function SpaceEditorDialogView({
 						}}
 					>
 						<div className="grid gap-1.5">
-							<span className="text-[12px] font-medium text-muted-foreground">{labels.name}</span>
+							<div className="flex items-baseline justify-between text-[12px] text-muted-foreground">
+								<span className="font-medium">{labels.name}</span>
+								<span aria-hidden="true" className="tabular-nums opacity-70">
+									{name.length}/{nameMaxLength}
+								</span>
+							</div>
 							<InputField
 								value={name}
 								onChange={onNameChange}
 								placeholder={labels.namePlaceholder}
 								autoFocus
+								maxLength={nameMaxLength}
 								aria-label={labels.name}
 							/>
 						</div>
